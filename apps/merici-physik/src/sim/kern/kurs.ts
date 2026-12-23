@@ -6,7 +6,7 @@
 // Jedes Level hat eine Musterlösung; freigegeben werden darf es nur, wenn die Musterlösung das Ziel erreicht (pruefeMusterloesung).
 import { zeileGueltig } from "./messtabelle";
 import { auswerten } from "./messtabelle";
-import type { Messtabelle, SimDef, SimZustand } from "./typen";
+import type { AuswertungDef, Messtabelle, SimDef, SimZustand } from "./typen";
 
 /** Bedingung auf eine Kennzahl der Simulation: Zahl mit Toleranz oder genauer Wert (Text, Schalter) */
 export type Bedingung =
@@ -51,9 +51,13 @@ export interface LevelSetup {
   auswertungen?: string[];
   /** Die Auswertung zeigt nur Steigung (und Achsenabschnitt), nicht das fertige Ergebnis: Das Kind rechnet selbst weiter */
   ergebnisVerbergen?: boolean;
+  /** Den Infokasten des Versuchs (SimDef.erklaerung) in diesem Level nicht zeigen, z. B. weil er ein Ergebnis vorwegnähme */
+  ohneErklaerung?: boolean;
 }
 
 export interface KursLevel {
+  /** Freiwilliges Level: steht am gewohnten Platz mit dem Wort „freiwillig“, „Weiter“ und „Nächstes Level“ überspringen es, und es zählt für Kinder nicht als Pflicht */
+  zusatz?: boolean;
   id: string;
   titel: string;
   sim: string;
@@ -111,6 +115,8 @@ export type ErklaerBlock =
 /** Erklär-Level: eine ruhige Lese-Seite mit kurzer Abschlussfrage statt Simulation und Aufgabe. Zählt wie ein Level (Haken, Lehrkraft-Stand), steht dort aber als „Erklären“ */
 export interface ErklaerLevel {
   art: "erklaeren";
+  /** wie KursLevel.zusatz */
+  zusatz?: boolean;
   id: string;
   titel: string;
   lernziel?: string;
@@ -126,6 +132,12 @@ export interface ErklaerLevel {
 /** Ein Schritt im Kapitel: Simulations-Level oder Erklär-Level */
 export type KursSchritt = KursLevel | ErklaerLevel;
 export const istErklaer = (l: KursSchritt): l is ErklaerLevel => (l as ErklaerLevel).art === "erklaeren";
+
+/** Die Level, die zählen (ohne freiwillige); besteht eine Liste nur aus freiwilligen, alle */
+export const pflichtLevel = <T extends KursSchritt>(level: T[]): T[] => {
+  const p = level.filter((l) => !l.zusatz);
+  return p.length ? p : level;
+};
 
 export interface KursKapitel {
   id: string;
@@ -168,6 +180,8 @@ export interface Pruefung {
   ok: boolean;
   meldung: string;
   teile: { text: string; ok: boolean }[];
+  /** nur eine Erinnerung (z. B. es fehlen Messwerte): zählt nicht als Versuch */
+  zaehltNicht?: boolean;
 }
 
 const de = (v: number) => String(Number(v.toPrecision(4))).replace(".", ",");
@@ -199,7 +213,7 @@ function bedingungen(def: SimDef, z: SimZustand, liste: Bedingung[]): Pruefung["
 
 const fertig = (teile: Pruefung["teile"], gut = "Geschafft."): Pruefung => {
   const ok = teile.every((t) => t.ok);
-  return { ok, meldung: ok ? gut : "Noch nicht: " + teile.filter((t) => !t.ok).map((t) => t.text).join("; ") + ".", teile };
+  return { ok, meldung: ok ? gut : "Das fehlt noch: " + teile.filter((t) => !t.ok).map((t) => t.text.replace(/\.$/, "")).join("; ") + ".", teile };
 };
 
 /** Zustand gegen die Bedingungen des Levels prüfen; gesperrte Regler müssen unverändert sein */
@@ -223,6 +237,39 @@ export function pruefeErgebnis(level: KursLevel, wert: number): Pruefung {
   const faktor = Math.abs(potenz) <= 3 ? String(10 ** Math.abs(potenz)) : `10^${Math.abs(potenz)}`;
   const einheitMeldung = einheitsFehler ? `Prüfe die Einheit: Dein Wert ist ungefähr um den Faktor ${faktor} ${potenz > 0 ? "zu groß" : "zu klein"}. Gefragt ist die Einheit am Eingabefeld${(z.anzeige?.einheit ?? z.einheit) ? ` (${z.anzeige?.einheit ?? z.einheit})` : ""}.` : null;
   return { ok, meldung: ok ? "Das passt innerhalb der Toleranz." : einheitMeldung ?? `Dein Ergebnis ist noch zu ${wert > z.wert ? "groß" : "klein"} (mehr als ${de(z.relTol * 100)} % daneben). Prüfe deine Messwerte und die Rechnung.`, teile: [{ text: `${z.groesse} auf ${de(z.relTol * 100)} % genau`, ok }] };
+}
+
+/** Verschiedene eigene Messungen, die in die Auswertung eingehen: gültige Zeilen mit verschiedenem x-Wert (und, wenn gespeichert, verschiedener Einstellung) */
+export function ergebnisMesswerte(aus: AuswertungDef, tabelle: Messtabelle): number {
+  const zeilen = tabelle.zeilen.filter((z) => zeileGueltig(z));
+  const x = new Set(aus.punkte(zeilen).filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1])).map((p) => p[0].toPrecision(3)));
+  const gespeichert = zeilen.every((z) => z.einstellung);
+  return gespeichert ? Math.min(x.size, new Set(zeilen.map((z) => JSON.stringify(z.einstellung))).size) : x.size;
+}
+
+/** Ergebnis-Level prüfen. Mit `mindest` zählt die Eingabe erst, wenn so viele eigene, verschiedene Messwerte in der Tabelle stehen,
+ *  und sie muss zur eigenen Ausgleichsgeraden passen (sonst eine Nachfrage statt „Geschafft“) */
+export function pruefeErgebnisMitMessung(level: KursLevel, def: SimDef, wert: number, tabelle: Messtabelle): Pruefung {
+  const z = level.ziel;
+  if (z.typ !== "ergebnis" || !z.mindest) return pruefeErgebnis(level, wert);
+  const aus = def.auswertungen.find((a) => a.id === z.auswertung);
+  if (!aus) return pruefeErgebnis(level, wert);
+  const offen = (meldung: string): Pruefung => ({ ok: false, meldung, teile: [], zaehltNicht: true });
+  const n = ergebnisMesswerte(aus, tabelle);
+  if (n < z.mindest) {
+    const fehlt = z.mindest - n;
+    return offen(`Erst messen, dann rechnen: Dir ${fehlt === 1 ? "fehlt noch 1 Messwert" : `fehlen noch ${fehlt} Messwerte`} mit verschiedenen Einstellungen (${n} von ${z.mindest}).`);
+  }
+  const p = pruefeErgebnis(level, wert);
+  if (!p.ok) return p;
+  const lauf = auswerten(aus, tabelle, z.mindest, Object.fromEntries(def.spalten.map((s) => [s.id, s.symbol])));
+  if ("fehler" in lauf.ergebnis) return offen(lauf.ergebnis.fehler);
+  const eigen = lauf.ergebnis.wert;
+  // „deutlich außerhalb“: mehr als die Toleranz des Levels (mindestens 5 %, so viel können Ablesen an der Geraden und Runden ausmachen)
+  if (Math.abs(wert - eigen) > Math.max(z.relTol, 0.05) * Math.abs(eigen)) {
+    return { ok: false, meldung: "Deine Zahl passt nicht zu deiner eigenen Ausgleichsgeraden. Rechne noch einmal mit deiner Steigung. Liegt ein Messpunkt weit daneben, miss ihn neu.", teile: [] };
+  }
+  return p;
 }
 
 /** Anzahl verschiedener Messwerte der Spalte im Bereich (gleiche Werte auf 4 Stellen zählen einmal) */
@@ -328,7 +375,7 @@ export function pruefeVorhersage(level: KursLevel, def: SimDef, e: Eingabe): Pru
   if (z.versuch) teile.push(...bedingungen(def, zs, z.versuch));
   teile.push({ text: "Begründung stimmt", ok: gueltig(z.begruendung, e.begruendung) && e.begruendung === z.begruendung.richtig });
   const p = fertig(teile);
-  if (!p.ok && teile.at(-1)!.ok === false && teile.slice(0, -1).every((t) => t.ok)) p.meldung = "Noch nicht: Die Begründung passt nicht zu dem, was die Simulation zeigt. Probiere es aus und lies die Antworten noch einmal.";
+  if (!p.ok && teile.at(-1)!.ok === false && teile.slice(0, -1).every((t) => t.ok)) p.meldung = "Die Begründung passt noch nicht zu dem, was der Versuch zeigt. Probiere es aus und lies die Antworten noch einmal.";
   if (p.ok) p.meldung = e.wahl === z.vorhersage.richtig ? "Richtig vorhergesagt und richtig begründet." : "Deine Vorhersage war anders. Das ist normal, du hast es ausprobiert und richtig begründet.";
   return p;
 }
@@ -347,7 +394,7 @@ export function pruefeFehlersuche(level: KursLevel, def: SimDef, e: Eingabe): Pr
 export function pruefeLevel(level: KursLevel, def: SimDef, eingabe: Eingabe): Pruefung {
   switch (level.ziel.typ) {
     case "zustand": return pruefeZustand(level, def, eingabe.zustand ?? {});
-    case "ergebnis": return pruefeErgebnis(level, eingabe.ergebnis ?? NaN);
+    case "ergebnis": return pruefeErgebnisMitMessung(level, def, eingabe.ergebnis ?? NaN, eingabe.tabelle ?? { zeilen: [] });
     case "messreihe": return pruefeMessreihe(level, eingabe.tabelle ?? { zeilen: [] });
     case "kontrollreihe": return pruefeKontrollreihe(level, def, eingabe.tabelle ?? { zeilen: [] });
     case "vorhersage": return pruefeVorhersage(level, def, eingabe);
@@ -445,7 +492,9 @@ export function pruefeMusterloesung(level: KursLevel, def: SimDef): Pruefung {
     case "zustand": return pruefeZustand(level, def, start);
     case "ergebnis": {
       const w = musterErgebnis(level, def);
-      return typeof w === "number" ? pruefeErgebnis(level, w) : { ok: false, meldung: w.fehler, teile: [] };
+      const tab = musterTabelle(level, def);
+      if ("fehler" in tab) return { ok: false, meldung: tab.fehler, teile: [] };
+      return typeof w === "number" ? pruefeErgebnisMitMessung(level, def, w, tab) : { ok: false, meldung: w.fehler, teile: [] };
     }
     case "messreihe": {
       const tab = musterTabelle(level, def);

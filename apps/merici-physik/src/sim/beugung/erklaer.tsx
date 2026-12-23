@@ -41,7 +41,9 @@ export function WellenlaengeWidget() {
   ];
   return (
     <div className="erkl-widget">
-      <ErklaerRegler label="Beschleunigungsspannung $U_{A}$ =" wert={uV} text={`${de(uV / 1000, 1)} kV`} min={2000} max={10000} schritt={1000} onChange={setUV} />
+      <div className="sp-knoepfe erkl-knoepfe" role="group" aria-label="Beschleunigungsspannung wählen">
+        {[2000, 5000, 10000].map((u) => <button key={u} type="button" className={"sp-knopf" + (uV === u ? " gewaehlt" : "")} aria-pressed={uV === u} onClick={() => setUV(u)}>{de(u / 1000, 0)} kV</button>)}
+      </div>
       <p className="erkl-zeile">Rechnung für diese Spannung:</p>
       <div className="erkl-rechnung">
         {rechnung.map((t) => <MathView key={t} tex={t} align="left" />)}

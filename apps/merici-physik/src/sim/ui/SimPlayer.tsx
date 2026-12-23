@@ -32,8 +32,10 @@ export interface SimLabor {
   antwort?: ReactNode;
   /** weitere Abschnitte am Ende (Entwicklerseite) */
   weitere?: AkkordeonAbschnitt[];
-  /** Der Antwortbereich ist groß (Vorhersage mit Antworten zur Auswahl): Er bekommt so viel Platz, dass alle Optionen ohne Innenscrollen sichtbar sind */
-  antwortGross?: boolean;
+  /** Vor dem Versuch (Vorhersage, Messplan): Aufgabe und Fragen in einer scrollenden Spalte */
+  einSpalte?: boolean;
+  /** feste Zeile darunter (Knopf) */
+  antwortFuss?: ReactNode;
 }
 
 export interface SimPlayerProps {
@@ -54,6 +56,8 @@ export interface SimPlayerProps {
   fehlerquellen?: boolean;
   /** Auswertungsfläche unter der Bühne (Schirmbild, Zeiger, Schema), falls die Simulation eine hat (Standard ja) */
   panel?: boolean;
+  /** Infokasten des Versuchs (SimDef.erklaerung) nicht zeigen (LevelSetup.ohneErklaerung) */
+  ohneErklaerung?: boolean;
   /** Gerätedaten (bei Fadenstrahlrohr: Spulendaten mit Formel) zum Aufklappen */
   spulendaten?: boolean;
   /** Mindestzahl der Messungen, die das Level verlangt (Hinweis in der Auswertung) */
@@ -151,6 +155,8 @@ function SimPlayerInnen(props: SimPlayerProps) {
   const [bewegt, setBewegt] = useState(false);
   /** Schilder in der 3D-Szene (gilt für alle Simulationen, die Bühne liest die Wahl bei jedem Bild) */
   const [schilder, setSchilder] = useState(schilderAn);
+  /** Kamera-Knöpfe: je Versuch oder Zustand eigene möglich (SimDef.ansichtenFuer) */
+  const ansichten = def.ansichtenFuer?.(z) ?? def.ansichten;
   const hatSzene = !!SZENEN[props.simId];
   const [lade, setLade] = useState<"laedt" | "bereit" | "fehler" | "verloren">(hatSzene ? "laedt" : "bereit");
   /** Zähler: jeder Wert baut die Szene neu auf (Knopf „3D-Ansicht neu starten“ und der eine automatische Versuch), Regler und Tabelle bleiben */
@@ -294,6 +300,8 @@ function SimPlayerInnen(props: SimPlayerProps) {
     szene.current?.setAnsicht(id);
   };
   const waehleModus = (m: Modus) => { modusWahl.current = m; setModus(m); };
+  // Gibt es die gewählte Ansicht im neuen Zustand nicht mehr, gilt die erste
+  useEffect(() => { if (!ansichten.some((a) => a.id === ansicht)) waehleAnsicht(ansichten[0]!.id); });
   /** Die Ansicht „schema“ gibt es nur als Schema: Dort entfällt der Schalter für die Darstellung */
   const hatReal = ansicht !== "schema";
 
@@ -315,9 +323,12 @@ function SimPlayerInnen(props: SimPlayerProps) {
   const spalten = def.spaltenFuer?.(z) ?? def.spalten;
   const angebot = useMemo(() => (props.auswertungen ? def.auswertungen.filter((a) => props.auswertungen!.includes(a.id)) : def.auswertungen).filter((a) => def.auswertungGilt?.(a.id, z) ?? true), [def, props.auswertungen, z]);
   const daten = def.datenFuer?.(z) ?? def.daten;
+  const erklaerung = props.ohneErklaerung ? undefined : def.erklaerung;
   const loesche = (zeile: Zeile) => setTab((alt) => ({ zeilen: alt.zeilen.filter((x) => x !== zeile) }));
   const messen = () => {
     const e = uebernehmen(def, z, tab, 30, uhr.t);
+    // auch Messen ist Bedienen: Die Aufgabe klappt zu, damit die Tabelle Platz hat
+    if (!aufgabeZuGetan.current) { aufgabeZuGetan.current = true; setAufgabeZu((n) => n + 1); }
     setTab(e.tabelle);
     meldungSeit.current = Date.now();
     // Ablesen: Die Zeit hält an, damit das Bild beim Ablesen stehen bleibt (weiter geht es mit dem Startknopf der Zeitsteuerung)
@@ -420,7 +431,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
   const chipsAnsicht = (
     <div className="sim-ansichten" role="group" aria-label="Ansicht">
             <span className="sim-gruppe" aria-hidden="true">Ansicht</span>
-            {def.ansichten.map((a) => <button key={a.id} type="button" className={"sim-chip" + (a.id === ansicht ? " selected" : "")} aria-pressed={a.id === ansicht} onClick={() => waehleAnsicht(a.id)}>{def.ansichtName?.(z, a.id) ?? a.name}</button>)}
+            {ansichten.map((a) => <button key={a.id} type="button" className={"sim-chip" + (a.id === ansicht ? " selected" : "")} aria-pressed={a.id === ansicht} onClick={() => waehleAnsicht(a.id)}>{def.ansichtName?.(z, a.id) ?? a.name}</button>)}
             <button type="button" className={"sim-chip" + (schilder ? " selected" : "")} aria-pressed={schilder} onClick={() => { setzeSchilderAn(!schilder); setSchilder(!schilder); }}>Beschriftung</button>
           </div>
   );
@@ -434,7 +445,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
   // Laborplatz: Ansicht und Darstellung als Umschalter (gewählt = hell gefüllt, ohne Häkchen: die Breite bleibt gleich), Beschriftung als runder Symbolknopf
   const segAnsicht = (
     <div className="sim-seg" role="group" aria-label="Ansicht">
-      {def.ansichten.map((a) => <button key={a.id} type="button" className={"sim-seg-knopf" + (a.id === ansicht ? " an" : "")} aria-pressed={a.id === ansicht} onClick={() => waehleAnsicht(a.id)}>{def.ansichtName?.(z, a.id) ?? a.name}</button>)}
+      {ansichten.map((a) => <button key={a.id} type="button" className={"sim-seg-knopf" + (a.id === ansicht ? " an" : "")} aria-pressed={a.id === ansicht} onClick={() => waehleAnsicht(a.id)}>{def.ansichtName?.(z, a.id) ?? a.name}</button>)}
     </div>
   );
   const segModus = hatReal && (
@@ -473,7 +484,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
                     {menueAuf && (
                       <div className="sim-labor-menue" role="group" aria-label="Ansicht und Darstellung">
                         <p className="sim-menue-titel">Ansicht</p>
-                        {def.ansichten.map((a) => <button key={a.id} type="button" className={"sim-menue-zeile" + (a.id === ansicht ? " an" : "")} aria-pressed={a.id === ansicht} onClick={() => { waehleAnsicht(a.id); setMenueAuf(false); }}><span className="sim-menue-punkt" aria-hidden="true" />{def.ansichtName?.(z, a.id) ?? a.name}</button>)}
+                        {ansichten.map((a) => <button key={a.id} type="button" className={"sim-menue-zeile" + (a.id === ansicht ? " an" : "")} aria-pressed={a.id === ansicht} onClick={() => { waehleAnsicht(a.id); setMenueAuf(false); }}><span className="sim-menue-punkt" aria-hidden="true" />{def.ansichtName?.(z, a.id) ?? a.name}</button>)}
                         {hatReal && <>
                           <p className="sim-menue-titel">Darstellung</p>
                           <button type="button" className={"sim-menue-zeile" + (modus === "real" ? " an" : "")} aria-pressed={modus === "real"} onClick={() => { waehleModus("real"); setMenueAuf(false); }}><span className="sim-menue-punkt" aria-hidden="true" />Realansicht</button>
@@ -549,7 +560,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
     abschnitte.push({ id: "einstellen", titel: "Einstellungen", kurz: "Einstellen", inhalt: status.length > 80 ? <>{regler}{statusZeile}</> : <>{statusZeile}{regler}</>, offen: !vorhersageAn, hochVorn: true });
     // Auf der Bühne liegt der Messknopf unten mittig (immer erreichbar, wie am Gerät); ohne Bühne schwebt er unten rechts über der Anzeige
     if (zeigeTabelle) abschnitte.push({ id: "messen", titel: "Messen", zusatz: sichtbar.zeilen.length ? `${sichtbar.zeilen.length} ${sichtbar.zeilen.length === 1 ? "Messwert" : "Messwerte"}` : undefined, inhalt: <>{tabelleEl}</>, offen: true });
-    if (def.erklaerung) abschnitte.push({ id: "erklaerung", titel: def.erklaerung.titel, kurz: "Erklärung", inhalt: def.erklaerung.absaetze.map((t, i) => <p key={i} className="sim-absatz"><RichText text={t} /></p>) });
+    if (erklaerung) abschnitte.push({ id: "erklaerung", titel: erklaerung.titel, kurz: "Erklärung", inhalt: erklaerung.absaetze.map((t, i) => <p key={i} className="sim-absatz"><RichText text={t} /></p>) });
     if (zeigeDaten) abschnitte.push({ id: "daten", titel: daten!.titel, kurz: "Gerätedaten", inhalt: daten!.absaetze.map((t, i) => <p key={i} className="sim-absatz"><RichText text={t} /></p>) });
     abschnitte.push(...(l.weitere ?? []));
     return (
@@ -571,7 +582,8 @@ function SimPlayerInnen(props: SimPlayerProps) {
           schliessen={l.aufgabe ? { id: "aufgabe", nr: aufgabeZu } : undefined}
           zeigen={zeigen}
           antwort={l.antwort}
-          antwortGross={l.antwortGross}
+          einSpalte={l.einSpalte}
+          antwortFuss={l.antwortFuss}
           schwebend={zeigeTabelle && !zeigeBuehne ? messKnopf : undefined}
           handyHinweis="Am besten geht das auf dem iPad oder am Computer."
           seitenName="Bedienung"
@@ -603,9 +615,9 @@ function SimPlayerInnen(props: SimPlayerProps) {
             </div>
           )}
           <ReglerLeiste regler={def.regler} zustand={z} gesperrt={gesperrt} fehlerquellen={props.fehlerquellen ?? false} onAendern={aendern} />
-          {def.erklaerung && (
-            <Aufklapp klasse="sim-daten" titel={def.erklaerung.titel}>
-              {def.erklaerung.absaetze.map((t, i) => <p key={i}><RichText text={t} /></p>)}
+          {erklaerung && (
+            <Aufklapp klasse="sim-daten" titel={erklaerung.titel}>
+              {erklaerung.absaetze.map((t, i) => <p key={i}><RichText text={t} /></p>)}
             </Aufklapp>
           )}
           {props.spulendaten !== false && daten && (

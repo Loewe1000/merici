@@ -60,10 +60,16 @@ export type SchwingZustand = {
   einzel: boolean;
   /** Messen: 0 = „Messwert übernehmen“ trägt T selbst ein, 1 = T am Standbild ablesen (mit Maxima-Linien, großzügigere Toleranz), 2 = ablesen ohne Hilfslinien (das Level legt es fest, Standard 0) */
   ablesen: number;
+  /** Kernfaktor: um so viel vergrößert der Eisenkern die Induktivität (Standard K.muKern; ein Messauftrag nimmt einen unbekannten Kern) */
+  mu: number;
+  /** 1 = schlichte Ansicht für den Kurs: ohne Zeitdehnung, Einzelschuss und ohne Periodendauer als Zahl in der Schaltung */
+  schlicht: number;
+  /** Vergleich mit dem Feder-Masse-Pendel anbieten (im Kurs erst, wenn er eingeführt ist) */
+  pendel: boolean;
 };
 
 export const START: SchwingZustand = {
-  C: 2e-6, n: 1000, kern: false, R: 0, U0: 6, schwingen: false, betrieb: 0, fBand: 0, fG: 1300, UG: 4, zeitbasis: 1e-4, dehnung: 1000, einzel: false, ablesen: 0,
+  C: 2e-6, n: 1000, kern: false, R: 0, U0: 6, schwingen: false, betrieb: 0, fBand: 0, fG: 1300, UG: 4, zeitbasis: 1e-4, dehnung: 1000, einzel: false, ablesen: 0, mu: K.muKern, schlicht: 0, pendel: true,
 };
 
 const grenze = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -97,20 +103,23 @@ export function normalisiere(z: Partial<Record<string, number | boolean>>): Schw
     dehnung: naechster(zahl(z.dehnung, START.dehnung), K.dehnungen),
     einzel: z.einzel === undefined ? START.einzel : !!z.einzel,
     ablesen: Math.min(2, Math.max(0, Math.round(zahl(z.ablesen, START.ablesen)))),
+    mu: grenze(zahl(z.mu, START.mu), 2, 20),
+    schlicht: zahl(z.schlicht, START.schlicht) >= 0.5 ? 1 : 0,
+    pendel: z.pendel === undefined ? START.pendel : !!z.pendel,
   };
 }
 
 /** Induktivität der Spule L = µ0·µr·n²·A/l */
-export const induktivitaet = (n: number, kern: boolean): number => MU0 * (kern ? K.muKern : 1) * n * n * K.A / K.l;
+export const induktivitaet = (n: number, kern: boolean, mu: number = K.muKern): number => MU0 * (kern ? mu : 1) * n * n * K.A / K.l;
 
-export const kreis = (z: SchwingZustand): Rlc => ({ R: z.R, L: induktivitaet(z.n, z.kern), C: z.C });
+export const kreis = (z: SchwingZustand): Rlc => ({ R: z.R, L: induktivitaet(z.n, z.kern, z.mu), C: z.C });
 export const eigenschaften = (z: SchwingZustand): Schwingung => schwingung(kreis(z));
 /** Periodendauer der freien Schwingung (mit Dämpfung); Infinity, wenn der Kreis nicht schwingt */
 export const periode = (z: SchwingZustand): number => eigenschaften(z).T;
-export const periodeThomson = (z: SchwingZustand): number => thomson(induktivitaet(z.n, z.kern), z.C);
+export const periodeThomson = (z: SchwingZustand): number => thomson(induktivitaet(z.n, z.kern, z.mu), z.C);
 /** Größter Widerstand, bei dem die gedämpfte Periode höchstens 1 % länger ist als nach Thomson (R = rKrit · √(1 − 1/1,01²)) */
 export const rGrenzeThomson = (z: SchwingZustand): number => eigenschaften(z).rKrit * Math.sqrt(1 - 1 / 1.01 ** 2);
-export const resonanzfrequenz = (z: SchwingZustand): number => 1 / (2 * Math.PI * Math.sqrt(induktivitaet(z.n, z.kern) * z.C));
+export const resonanzfrequenz = (z: SchwingZustand): number => 1 / (2 * Math.PI * Math.sqrt(induktivitaet(z.n, z.kern, z.mu) * z.C));
 export const erzwungenAmplitude = (z: SchwingZustand, f = z.fG): Erzwungen => erzwungen(kreis(z), z.UG, f);
 
 /** Das Fenster des Schirms in s */
@@ -135,7 +144,7 @@ export const ampereProKasten = (z: SchwingZustand): number => niceStufe(stromMax
 
 export function kennzahlen(z: SchwingZustand): Record<string, number | string | boolean> {
   const e = eigenschaften(z);
-  const L = induktivitaet(z.n, z.kern);
+  const L = induktivitaet(z.n, z.kern, z.mu);
   return {
     L, C: z.C, R: z.R, U0: z.U0, T: e.T, f: e.T === Infinity ? 0 : 1 / e.T, delta: e.delta, rKrit: e.rKrit,
     /** Zahl der Schwingungen, die auf den Schirm passen (Schirmdauer durch Periodendauer) */

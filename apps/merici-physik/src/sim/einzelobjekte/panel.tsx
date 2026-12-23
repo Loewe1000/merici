@@ -1,23 +1,85 @@
-// Hauptfläche des Doppelspalts mit einzelnen Quantenobjekten (2D, ohne 3D-Bühne): Aufbau, Schirm mit einzelnen Treffern (Leinwand), Histogramm der Treffer gegen
-// die vorhergesagte Verteilung (Zeigerquadrat), Zeiger am Beobachtungspunkt und Zähler. Die Treffer kommen mit festem Zeitschritt der Uhr aus physik.ts.
+// Anzeige unter der Bühne: Kamerabild mit einzelnen Treffern (Leinwand) und Histogramm mit Skala gegen die berechnete Verteilung (Zeigerquadrat),
+// Zeiger am Beobachtungspunkt, beim Strahlteiler die Zähler. Die Treffer kommen mit festem Zeitschritt der Uhr aus physik.ts.
 import { useEffect, useRef, useState } from "react";
 import { RichText } from "../../ui/content/richText";
-import { sinWinkel, spektralRgb, zeigerKette } from "../kern/welle";
+import { sinWinkel, zeigerKette } from "../kern/welle";
+import { useVorhersage } from "../ui/vorhersage";
 import type { PanelProps } from "../ui/panelTyp";
 import { useUhr } from "../ui/useUhr";
 import { ZeitSteuerung } from "../ui/ZeitSteuerung";
-import { K, Trefferliste, aufbau, erwartung, histogrammSaeulen, kontrast, normalisiere, sichtbar, type EinzelZustand } from "./physik";
+import { BuehnenPlatz } from "../ui/buehnenSlot";
+import "./einzelobjekte.css";
+import { K, Trefferliste, aufbau, einSpalt, anzeigeFarbe, erwartung, histogrammSaeulen, kontrast, normalisiere, sichtbar, trefferSchluessel, verteilung, zaehlAnteil, zaehlSchluessel, zaehlStand, zaehlung, zeigerQuadrat, type EinzelZustand } from "./physik";
 
 const de = (v: number, stellen: number) => v.toFixed(stellen).replace(".", ",").replace("-", "−");
 const tex = (v: number, stellen: number) => de(v, stellen).replace(",", "{,}");
 
-export default function EinzelPanel({ zustand, uhr, onAendern, gesperrt }: PanelProps) {
+export default function EinzelPanel(p: PanelProps) {
+  const z = normalisiere(p.zustand);
+  return z.versuch === 1 ? <Zaehlkarte z={z} lauf={p.gesperrt.includes("lauf") ? null : (n) => p.onAendern("lauf", n)} /> : <Bildkarten {...p} />;
+}
+
+function Zaehlkarte({ z, lauf }: { z: EinzelZustand; lauf: ((n: number) => void) | null }) {
+  const n = zaehlung(z);
+  const paar = z.kq === 1;
+  const vorab = useVorhersage();
+  const schluessel = zaehlSchluessel(z);
+  const [, neuZeichnen] = useState(0);
+  const [start, setStart] = useState<string | null>(null);
+  // Zähler laufen zeitgerafft hoch: 1 s bis 100 s Messzeit dauern auf dem Bildschirm knapp 2 s
+  useEffect(() => {
+    if (start !== schluessel) return;
+    zaehlStand.schluessel = schluessel;
+    const beginn = Date.now();
+    const takt = window.setInterval(() => {
+      zaehlStand.anteil = Math.min(1, (Date.now() - beginn) / 1800);
+      neuZeichnen((x) => x + 1);
+      if (zaehlStand.anteil >= 1) window.clearInterval(takt);
+    }, 60);
+    return () => window.clearInterval(takt);
+  }, [start, schluessel]);
+  const anteil = zaehlAnteil(z);
+  const fertig = anteil >= 1;
+  const zahl = (v: number) => Math.round(v * anteil).toLocaleString("de-DE");
+  const messen = () => {
+    if (fertig && lauf) {
+      const neu = z.lauf >= 20 ? 1 : z.lauf + 1;
+      lauf(neu);
+      const k = zaehlSchluessel({ ...z, lauf: neu });
+      zaehlStand.anteil = 0;
+      setStart(k);
+    } else setStart(schluessel);
+  };
+  return (
+    <div className="sim-panel s15">
+      <section className="sp-karte eo-zaehlkarte" aria-labelledby="eo-zaehler">
+        <h3 id="eo-zaehler">Zähler, Messzeit {z.tor} s</h3>
+        <div className="sp-knoepfe">
+          <button type="button" className="sp-knopf" disabled={anteil > 0 && !fertig} onClick={messen}>{fertig ? "Neu messen" : "Messung starten"}</button>
+          <span role="status">{anteil === 0 ? "Noch nicht gemessen." : fertig ? `Fertig nach ${z.tor} s.` : "Die Zähler laufen (zeitgerafft)."}</span>
+        </div>
+        <div className="sp-kasten eo-zaehler" aria-label="Zählergebnisse">
+          {n.T !== null && <div><b>Auslöser T</b><span>{zahl(n.T)}</span></div>}
+          <div><b>{paar ? "A mit T" : "Detektor A"}</b><span>{zahl(n.A)}</span></div>
+          <div><b>{paar ? "B mit T" : "Detektor B"}</b><span>{zahl(n.B)}</span></div>
+          <div><b>{paar ? "A und B mit T" : "A und B gleichzeitig"}</b><span>{zahl(n.AB)}</span></div>
+          {!vorab && <div><b>zufällig erwartet</b><span>{fertig ? Math.round(n.zufall).toLocaleString("de-DE") : "?"}</span></div>}
+        </div>
+        {!vorab && <p className="eo-formel"><RichText text={paar ? "Zufällig erwartet, wenn A und B unabhängig wären: $N_{\\mathsf{zuf}} = \\frac{N_{A} \\cdot N_{B}}{N_{T}}$" : `Zufällig erwartet bei unabhängigem Ansprechen mit $\\tau = ${z.tau}\\,\\mathsf{ns}$: $N_{\\mathsf{zuf}} = \\frac{N_{A} \\cdot N_{B} \\cdot \\tau}{T}$`} /></p>}
+      </section>
+    </div>
+  );
+}
+
+function Bildkarten({ zustand, uhr, onAendern, gesperrt }: PanelProps) {
   const z = normalisiere(zustand);
   useUhr(uhr);
   const [vorhersage, setVorhersage] = useState(false);
+  const [mitte, setMitte] = useState(false);
+  const hell = z.rate === K.hell;
   const BINS = histogrammSaeulen(z);
-  const einstellung = JSON.stringify([z.quelle, z.farbe, z.U, z.detektor, z.guete, z.lauf, z.rate]);
-  const schluessel = JSON.stringify([z.quelle, z.farbe, z.U, z.detektor, z.guete, z.lauf]) + ":" + uhr.epoche;
+  const einstellung = JSON.stringify([trefferSchluessel(z), z.rate]);
+  const schluessel = trefferSchluessel(z) + ":" + uhr.epoche;
   const liste = useRef<{ k: string; l: Trefferliste } | null>(null);
   const verloren = useRef(0);
   if (!liste.current || liste.current.k !== schluessel) {
@@ -40,60 +102,58 @@ export default function EinzelPanel({ zustand, uhr, onAendern, gesperrt }: Panel
   rate.current = z.rate;
   const rest = useRef(0);
   useEffect(() => {
-    uhr.schritt = (ds) => { rest.current += rate.current * ds; const m = Math.floor(rest.current); if (m > 0) { rest.current -= m; const l = liste.current?.l; if (l) { l.add(m); if (l.n >= K.maxTreffer) uhr.laeuft = false; } } };
+    uhr.schritt = (ds) => { if (rate.current === K.hell) return; rest.current += rate.current * ds; const m = Math.floor(rest.current); if (m > 0) { rest.current -= m; const l = liste.current?.l; if (l) { l.add(m); if (l.n >= K.maxTreffer) uhr.laeuft = false; } } };
     return () => { uhr.schritt = null; };
   }, [uhr]);
 
   const n = L.n;
-  const erw = vorhersage ? erwartung(z, Math.max(n, 1), BINS) : null;
-  const spitze = Math.max(1, ...Array.from(L.zaehler), ...(erw ?? []));
+  const erw = hell ? erwartung(z, 100000, BINS) : vorhersage && z.ablesen !== 1 ? erwartung(z, Math.max(n, 1), BINS) : null;
+  const spitze = Math.max(1, ...(hell ? [] : Array.from(L.zaehler)), ...(erw ?? []));
   const sFreigabe = !gesperrt.includes("s");
+  const streifen = kontrast(z) > 0.5;
 
   return (
     <div className="sim-panel s15">
-      <section className="sp-karte" aria-labelledby="eo-schirm">
-        <h3 id="eo-schirm">Schirm mit einzelnen Treffern</h3>
-        <Schirm z={z} L={L} n={n} />
-        <ZeitSteuerung uhr={uhr} schritt={1} />
-        <div className="sp-knoepfe" role="group" aria-label="Viele Treffer auf einmal">
-          {[{ m: 10, name: "+10" }, { m: 100, name: "+100" }, { m: 1000, name: "+1000" }, { m: 10000, name: "+10 000" }].map((x) => <button key={x.m} type="button" className="sp-knopf" onClick={() => { const v = L.n; L.add(x.m); uhr.t += (L.n - v) / z.rate; uhr.aendere(); }}>{x.name}</button>)}
+      <section className="sp-karte eo-bild" aria-labelledby="eo-bild">
+        <h3 id="eo-bild">Kamerabild und Histogramm</h3>
+        <div className="eo-schirm"><Schirm z={z} L={L} n={n} mitte={mitte} /></div>
+        <Histogramm z={z} L={L} erw={erw} spitze={spitze} mitte={mitte} hell={hell} punkt={sFreigabe} onS={(s) => { if (sFreigabe) onAendern("s", s); }} />
+        <div className="sp-knoepfe" role="group" aria-label="Treffer und Darstellung">
+          {!hell && [{ m: 100, name: "+100" }, { m: 1000, name: "+1000" }, { m: 10000, name: "+10 000" }].map((x) => <button key={x.m} type="button" className="sp-knopf" onClick={() => { const v = L.n; L.add(x.m); uhr.t += (L.n - v) / z.rate; uhr.aendere(); }}>{x.name}</button>)}
+          <button type="button" className={"sp-knopf" + (mitte ? " gewaehlt" : "")} aria-pressed={mitte} onClick={() => setMitte(!mitte)}>Mitte vergrößern</button>
+          {!hell && !gesperrt.includes("lauf") && <button type="button" className="sp-knopf" onClick={() => onAendern("lauf", z.lauf >= 20 ? 1 : z.lauf + 1)}>Neuer Durchlauf (jetzt Nr. {z.lauf})</button>}
+          {!hell && z.ablesen !== 1 && <button type="button" className={"sp-knopf" + (vorhersage ? " gewaehlt" : "")} aria-pressed={vorhersage} onClick={() => setVorhersage(!vorhersage)}>{vorhersage ? "Rechnung aus" : "Rechnung zeigen"}</button>}
         </div>
-        <div className="sp-kasten" aria-label="Zähler">
-          <div><b>Treffer</b><span>{n}</span></div>
+        {!hell && <BuehnenPlatz ort="steuerung"><ZeitSteuerung uhr={uhr} schritt={1} /></BuehnenPlatz>}
+        {!hell && <BuehnenPlatz ort="werte"><div className="sp-kasten" aria-label="Zähler">
+          <div><b>Treffer</b><span>{n} Treffer</span></div>
           <div><b>Zeit</b><RichText text={`$t = ${tex(uhr.t, 1)}\\,\\mathsf{s}$`} /></div>
-          <div><b>Zählrate</b><RichText text={`$${z.rate}\\,\\mathsf{\\frac{1}{s}}$`} /></div>
-        </div>
-        <p className="sp-hinweis" role="status" aria-live="polite">{verworfen && n === 0 ? "Neue Einstellung: Die bisherigen Treffer sind weg, das Muster entsteht neu." : n >= K.maxTreffer ? `Mehr als ${K.maxTreffer} Treffer speichert der Schirm nicht. Starte neu für ein frisches Muster.` : n === 0 ? "Noch kein Treffer. Starte die Quelle." : n < 30 ? "Die ersten Treffer scheinen wild verteilt: Du kannst nicht vorhersagen, wo der nächste liegt." : n < 1000 ? "Das Muster deutet sich an." : kontrast(z) > 0.5 ? "Das Muster ist da: Streifen mit hellen und dunklen Bereichen." : "Ein breiter Fleck ohne Streifen."}</p>
+        </div></BuehnenPlatz>}
+        <p className="sp-hinweis" role="status" aria-live="polite">{hell ? "Ohne Graufilter: Die Kamera sieht eine durchgehende Helligkeit." : verworfen && n === 0 ? "Neue Einstellung: Die bisherigen Treffer sind weg, das Bild entsteht neu." : n >= K.maxTreffer ? `Mehr als ${K.maxTreffer} Treffer speichert die Kamera nicht. Starte neu für ein frisches Bild.` : n === 0 ? "Noch kein Treffer. Starte die Quelle." : n < 30 ? "Die ersten Treffer liegen verstreut." : n < 1000 ? "Es kommen immer mehr Treffer dazu." : streifen ? "Viele Treffer: Es gibt Streifen mit hellen und dunklen Bereichen." : einSpalt(z) ? "Viele Treffer: ein breites mittleres Maximum mit schwachen Rändern." : "Viele Treffer: ein breiter Fleck ohne Streifen."}</p>
       </section>
 
-      <section className="sp-karte" aria-labelledby="eo-histo">
-        <h3 id="eo-histo">Histogramm der Treffer</h3>
-        <Histogramm z={z} L={L} erw={erw} spitze={spitze} onS={(s) => { if (sFreigabe) onAendern("s", s); }} />
-        <div className="sp-knoepfe" role="group" aria-label="Vorhersage">
-          <button type="button" className={"sp-knopf" + (vorhersage ? " gewaehlt" : "")} aria-pressed={vorhersage} onClick={() => setVorhersage(!vorhersage)}>{vorhersage ? "Vorhersage verbergen" : "Vorhersage zeigen"}</button>
-        </div>
-        <p className="sp-hinweis"><RichText text={`Das Histogramm zählt, wie viele Treffer in jedem schmalen Streifen des Schirms liegen. ${vorhersage ? "Die orange Linie zeigt die Wahrscheinlichkeit: das Quadrat des resultierenden Zeigers. " : ""}Lies am Histogramm ab, wie weit benachbarte Maxima auseinanderliegen. Für kleine Winkel gilt $d = \\frac{\\lambda \\cdot a}{g}$.`} /></p>
-      </section>
-
-      <section className="sp-karte" aria-labelledby="eo-zeiger">
+      {!einSpalt(z) && <section className="sp-karte eo-zeiger" aria-labelledby="eo-zeiger">
         <h3 id="eo-zeiger">Zeiger am Beobachtungspunkt</h3>
+        <div className="sp-knoepfe eo-punkt" role="group" aria-label="Beobachtungspunkt verschieben">
+          {sFreigabe && <button type="button" className="sp-knopf" aria-label="Punkt nach links" onClick={() => onAendern("s", Math.max(-1, Number((z.s - 0.01).toFixed(2))))}>← Punkt</button>}
+          {sFreigabe && <button type="button" className="sp-knopf" aria-label="Punkt nach rechts" onClick={() => onAendern("s", Math.min(1, Number((z.s + 0.01).toFixed(2))))}>Punkt →</button>}
+          <strong>Länge² der Summe: {de(zeigerQuadrat(z), 3)}</strong>
+        </div>
         <Zeiger z={z} />
-      </section>
-
-      <section className="sp-karte" aria-labelledby="eo-aufbau">
-        <h3 id="eo-aufbau">Aufbau</h3>
-        <Aufbauskizze z={z} />
-        <p className="sp-hinweis">Der Welcher-Weg-Detektor verrät, durch welchen Spalt ein Objekt geflogen ist. Die Güte sagt, wie sicher er das tut: 0 Prozent heißt, er verrät nichts, 100 Prozent heißt, er verrät es immer.</p>
-      </section>
+      </section>}
     </div>
   );
 }
 
 // ---------------------------------------------------------------------------
 
-function Schirm({ z, L, n }: { z: EinzelZustand; L: Trefferliste; n: number }) {
+const css = (f: readonly [number, number, number], a: number) => `rgba(${Math.round(f[0] * 255)}, ${Math.round(f[1] * 255)}, ${Math.round(f[2] * 255)}, ${a})`;
+
+function Schirm({ z, L, n, mitte }: { z: EinzelZustand; L: Trefferliste; n: number; mitte: boolean }) {
   const cv = useRef<HTMLCanvasElement>(null);
-  const W = 460, H = 96;
+  /** schon gezeichnet: Liste, Treffer, Ausschnitt. Neue Treffer kommen dazu, ohne alles neu zu zeichnen */
+  const stand = useRef<{ L: Trefferliste | null; n: number; mitte: boolean; hell: boolean }>({ L: null, n: 0, mitte: false, hell: false });
+  const W = 460, H = 48;
   useEffect(() => {
     const c = cv.current;
     if (!c) return;
@@ -102,49 +162,84 @@ function Schirm({ z, L, n }: { z: EinzelZustand; L: Trefferliste; n: number }) {
     const g = c.getContext("2d");
     if (!g) return;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.fillStyle = "#05080e";
-    g.fillRect(0, 0, W, H);
-    const farbe = z.quelle === 0 ? spektralRgb(K.photon.farben[z.farbe]!.nm * 1e-9) : [0.45, 1, 0.55] as const;
-    const col = `rgba(${Math.round(farbe[0] * 255)}, ${Math.round(farbe[1] * 255)}, ${Math.round(farbe[2] * 255)}, 0.55)`;
-    g.globalCompositeOperation = "lighter";
-    g.fillStyle = col;
+    const alt = stand.current;
+    const hell = z.rate === K.hell;
+    // ab der Schwelle für kleinere Punkte oder bei neuem Bild alles neu zeichnen
+    const weiter = !hell && alt.L === L && alt.mitte === mitte && alt.hell === hell && n >= alt.n && alt.n >= 3000;
+    const ab = weiter ? alt.n : 0;
+    stand.current = { L, n, mitte, hell };
+    if (!weiter) { g.fillStyle = "#05080e"; g.fillRect(0, 0, W, H); }
+    const farbe = anzeigeFarbe(z);
+    const zoom = mitte ? 2 : 1;
+    // Bildschirmkante x0 = 12 wie beim Histogramm darunter
+    const xVon = (o: number) => 12 + ((o * zoom + 1) / 2) * (W - 24);
+    if (hell) {
+      const p = verteilung(z);
+      const max = Math.max(...p);
+      for (let px = 12; px < W - 12; px++) {
+        const o = (((px - 12) / (W - 24)) * 2 - 1) / zoom;
+        const v = p[Math.min(p.length - 1, Math.max(0, Math.floor(((o + 1) / 2) * p.length)))]! / max;
+        g.fillStyle = css(farbe, v);
+        g.fillRect(px, 0, 1.2, H);
+      }
+      return;
+    }
+    g.fillStyle = css(farbe, 0.55);
     const r = n > 3000 ? 0.9 : n > 400 ? 1.3 : 2;
-    for (let i = 0; i < n; i++) {
-      const x = ((L.orte[i]! + 1) / 2) * W;
-      // senkrechte Lage: fest aus dem Index (die Streifen sind senkrecht)
-      const y = 6 + (((i * 2654435761) >>> 0) / 4294967296) * (H - 12);
-      g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
+    const hoehe = (i: number) => 4 + (((i * 2654435761) >>> 0) / 4294967296) * (H - 8);
+    for (let i = ab; i < n; i++) {
+      const x = xVon(L.orte[i]!);
+      if (x < 12 || x > W - 12) continue;
+      if (r < 1) g.fillRect(x - r, hoehe(i) - r, 2 * r, 2 * r);
+      else { g.beginPath(); g.arc(x, hoehe(i), r, 0, 6.283); g.fill(); }
     }
     if (n > 0 && n < 400) {
-      const x = ((L.orte[n - 1]! + 1) / 2) * W;
       g.fillStyle = "rgba(255,255,255,0.9)";
-      g.beginPath(); g.arc(x, 6 + (((((n - 1) * 2654435761) >>> 0) / 4294967296) * (H - 12)), 3.5, 0, 6.283); g.fill();
+      g.beginPath(); g.arc(xVon(L.orte[n - 1]!), hoehe(n - 1), 3.5, 0, 6.283); g.fill();
     }
-    g.globalCompositeOperation = "source-over";
-  }, [z, L, n]);
-  return <canvas ref={cv} className="sp-leinwand sp-flach" style={{ aspectRatio: `${W} / ${H}` }} role="img" aria-label={`Schirm mit ${n} einzelnen Treffern${n > 200 ? (kontrast(z) > 0.5 ? ", sie bilden Streifen" : ", sie bilden einen breiten Fleck") : ""}`} />;
+  }, [z, L, n, mitte]);
+  return <canvas ref={cv} className="sp-leinwand sp-flach" style={{ aspectRatio: `${W} / ${H}` }} role="img" aria-label={z.rate === K.hell ? "Kamerabild: durchgehende Helligkeit" : `Kamerabild mit ${n} einzelnen Treffern${n > 200 ? (kontrast(z) > 0.5 ? ", sie bilden Streifen" : ", sie bilden einen breiten Fleck") : ""}`} />;
 }
 
-function Histogramm({ z, L, erw, spitze, onS }: { z: EinzelZustand; L: Trefferliste; erw: number[] | null; spitze: number; onS: (s: number) => void }) {
-  const B = 460, H = 216, x0 = 12, x1 = B - 12, yU = H - 56, yO = 12;
+/** Skala: Hauptstriche (mit Zahl) und Nebenstriche in der Anzeigeeinheit */
+function teilung(halb: number): { gross: number; klein: number } {
+  return halb > 600 ? { gross: 200, klein: 50 } : halb > 200 ? { gross: 100, klein: 20 } : halb > 100 ? { gross: 50, klein: 10 } : halb > 40 ? { gross: 20, klein: 5 } : halb > 8 ? { gross: 4, klein: 1 } : halb > 3 ? { gross: 2, klein: 0.5 } : { gross: 1, klein: 0.2 };
+}
+
+function Histogramm({ z, L, erw, spitze, mitte, hell, punkt, onS }: { z: EinzelZustand; L: Trefferliste; erw: number[] | null; spitze: number; mitte: boolean; hell: boolean; punkt: boolean; onS: (s: number) => void }) {
+  const B = 460, H = 172, x0 = 12, x1 = B - 12, yU = H - 52, yO = 8;
   const A = aufbau(z);
-  const sx = (s: number) => x0 + ((s + 1) / 2) * (x1 - x0);
+  const zoom = mitte ? 2 : 1;
+  const sx = (s: number) => x0 + ((s * zoom + 1) / 2) * (x1 - x0);
   const sy = (c: number) => yU - (c / (spitze * 1.12)) * (yU - yO);
   const BINS = L.bins;
-  const bw = (x1 - x0) / BINS;
+  const bw = ((x1 - x0) / BINS) * zoom;
   const einheit = z.quelle === 0 ? "mm" : "µm";
   const f = z.quelle === 0 ? 1e3 : 1e6;
-  const halb = A.halb * f;
+  const halb = (A.halb * f) / zoom;
+  const { gross, klein } = teilung(halb);
+  const striche: { v: number; lang: boolean }[] = [];
+  for (let k = -Math.floor(halb / klein + 1e-6); k <= Math.floor(halb / klein + 1e-6); k++) {
+    const v = k * klein;
+    striche.push({ v, lang: Math.abs(v / gross - Math.round(v / gross)) < 1e-6 });
+  }
+  const px = (v: number) => (x0 + x1) / 2 + (v / halb) * ((x1 - x0) / 2);
+  const clip = "eo-clip";
   return (
-    <svg className="sp-svg" viewBox={`0 0 ${B} ${H}`} role="img" aria-label={`Histogramm: Zahl der Treffer in ${BINS} Streifen des Schirms; Beobachtungspunkt bei ${de(z.s * halb, 2)} ${einheit}`}
+    <svg className="sp-svg" viewBox={`0 0 ${B} ${H}`} role="img" aria-label={`Histogramm: Zahl der Treffer in ${BINS} schmalen Streifen des Schirms; Skala in ${einheit}`}
       style={{ touchAction: "manipulation", cursor: "pointer" }}
-      onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); const px = ((e.clientX - r.left) / r.width) * B; onS(Math.max(-1, Math.min(1, Number((((px - x0) / (x1 - x0)) * 2 - 1).toFixed(2))))); }}>
-      {Array.from(L.zaehler).map((c, i) => <rect key={i} x={x0 + i * bw + (bw > 4 ? 0.5 : 0.2)} y={sy(c)} width={Math.max(0.6, bw - (bw > 4 ? 1 : 0.4))} height={Math.max(0, yU - sy(c))} fill="#2563eb" opacity={0.85} />)}
-      {erw && <polyline fill="none" stroke="#d97706" strokeWidth={2.6} points={erw.map((c, i) => `${(x0 + (i + 0.5) * bw).toFixed(1)},${sy(c).toFixed(1)}`).join(" ")} />}
+      onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); const pos = ((e.clientX - r.left) / r.width) * B; onS(Math.max(-1, Math.min(1, Number(((((pos - x0) / (x1 - x0)) * 2 - 1) / zoom).toFixed(2))))); }}>
+      <clipPath id={clip}><rect x={x0} y={0} width={x1 - x0} height={yU + 1} /></clipPath>
+      {striche.map((t) => <line key={"r" + t.v} x1={px(t.v)} y1={yO} x2={px(t.v)} y2={yU} stroke="var(--line)" strokeWidth={t.lang ? 1.2 : 0.5} />)}
+      <g clipPath={`url(#${clip})`}>
+        {!hell && Array.from(L.zaehler).map((c, i) => <rect key={i} x={sx(-1 + (2 * i) / BINS) + (bw > 4 ? 0.5 : 0.1)} y={sy(c)} width={Math.max(0.6, bw - (bw > 4 ? 1 : 0.2))} height={Math.max(0, yU - sy(c))} fill="#2563eb" opacity={0.85} />)}
+        {erw && <polyline fill="none" stroke="#d97706" strokeWidth={2.4} points={erw.map((c, i) => `${sx(-1 + (2 * (i + 0.5)) / BINS).toFixed(1)},${sy(c).toFixed(1)}`).join(" ")} />}
+        {punkt && !einSpalt(z) && <line x1={sx(z.s)} y1={yO} x2={sx(z.s)} y2={yU} stroke="#d23b2f" strokeWidth={2.2} strokeDasharray="5 4" />}
+      </g>
       <line x1={x0} y1={yU} x2={x1} y2={yU} stroke="var(--ink)" strokeWidth={1.8} />
-      <line x1={sx(z.s)} y1={yO} x2={sx(z.s)} y2={yU} stroke="#d23b2f" strokeWidth={2.4} strokeDasharray="5 4" />
-      {[-1, -0.5, 0, 0.5, 1].map((t) => <g key={t}><line x1={sx(t)} y1={yU} x2={sx(t)} y2={yU + 5} stroke="var(--ink)" /><text x={sx(t)} y={yU + 24} textAnchor={t === -1 ? "start" : t === 1 ? "end" : "middle"} className="t19">{de(t * halb, halb < 1 ? 2 : halb < 10 ? 1 : 0)}</text></g>)}
-      <text x={x1} y={H - 4} textAnchor="end" className="t19">Ort <tspan className="kursiv">s</tspan> in {einheit}</text>
+      {striche.map((t) => <line key={t.v} x1={px(t.v)} y1={yU} x2={px(t.v)} y2={yU + (t.lang ? 9 : 5)} stroke="var(--ink)" strokeWidth={t.lang ? 1.6 : 1} />)}
+      {striche.filter((t) => t.lang && Math.abs(px(t.v) - (x0 + x1) / 2) < (x1 - x0) / 2 - 12).map((t) => <text key={t.v} x={px(t.v)} y={yU + 28} textAnchor="middle" className="t19">{de(t.v, gross < 1 ? 1 : 0)}</text>)}
+      <text x={x1} y={H - 4} textAnchor="end" className="t19">Ort <tspan className="kursiv">s</tspan> in {einheit}, Nebenstrich {String(klein).replace(".", ",")}</text>
     </svg>
   );
 }
@@ -175,7 +270,7 @@ function Zeiger({ z }: { z: EinzelZustand }) {
   const zeilen = [{ y: cy - 36, farbe: "#2563eb", name: "Spalt 1" }, { y: cy + 36, farbe: "#138a5c", name: "Spalt 2" }];
   return (
     <div>
-      <svg className="sp-svg" viewBox={`0 0 290 ${H}`} role="img" aria-label={getrennt ? `Zwei getrennte Teilzeiger, jeder mit dem Längenquadrat ${drei(l * l)}; die Längenquadrate werden addiert, die Wahrscheinlichkeit ist ${drei(P)}` : `Zwei Teilzeiger addiert zum resultierenden Zeiger mit Länge zum Quadrat ${drei(I2)}`}>
+      <svg className="sp-svg" viewBox={`0 0 290 ${H}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={getrennt ? `Zwei getrennte Teilzeiger, jeder mit dem Längenquadrat ${drei(l * l)}; die Längenquadrate werden addiert, die Wahrscheinlichkeit ist ${drei(P)}` : `Zwei Teilzeiger addiert zum resultierenden Zeiger mit Länge zum Quadrat ${drei(I2)}`}>
         {!vergroessert && <circle cx={cx} cy={cy} r={M} fill="none" stroke="var(--line-strong)" strokeDasharray="2 5" opacity={0.7} />}
         {mitKette && <circle cx={cx} cy={cy} r={2.5} fill="var(--ink)" />}
         {mitKette && p.slice(0, -1).map((a, i) => <g key={i}><line x1={a[0]} y1={a[1]} x2={p[i + 1]![0]} y2={p[i + 1]![1]} stroke={i === 0 ? "#2563eb" : "#138a5c"} strokeWidth={4} /><circle cx={p[i + 1]![0]} cy={p[i + 1]![1]} r={4} fill={i === 0 ? "#2563eb" : "#138a5c"} /></g>)}
@@ -199,30 +294,12 @@ function Zeiger({ z }: { z: EinzelZustand }) {
         <li>Zum Vergleich: Im größten Maximum der Interferenz ist Länge² = <b>1</b>{vergroessert ? `. Die Pfeile sind hier um den Faktor ${drei(f)} vergrößert gezeichnet, damit du sie erkennst.` : " (der gepunktete Kreis zeigt diese Länge)"}</li>
       </ul>
       <p className="sp-hinweis" role="status">{D === 1 ? "Detektor an: Der Weg ist bekannt. Es gibt keinen Summenzeiger. Beide Pfeile starten getrennt im Ursprung, ihre Richtung hat keine Bedeutung. Die Wahrscheinlichkeiten (die Längen²) der beiden Wege addieren sich." : D > 0 ? `Detektor an (Güte ${Math.round(D * 100)} %): Der Weg ist nur teilweise bekannt. Das Ergebnis mischt die Interferenz mit der Summe der Wahrscheinlichkeiten. Die beiden Pfeile sind getrennt gezeichnet, ihre Richtung hat keine Bedeutung.` : "Detektor aus: Die Zeiger werden addiert, dann wird quadriert."}</p>
-      <p className="sp-hinweis">Der Zeiger ist ein Pfeil: Seine Länge sagt, wie stark der Beitrag eines Spalts ist, seine Richtung, in welchem Takt die Welle ankommt. Der Beobachtungspunkt ist der Ort auf dem Schirm, für den die Pfeile gezeichnet sind.</p>
-      <p className="sp-hinweis">Verschiebe den Beobachtungspunkt im Histogramm (antippen) oder mit dem Regler „Beobachtungspunkt“. In den Maxima zeigen die Teilzeiger in dieselbe Richtung, in den Minima gegeneinander.</p>
+      <details className="eo-mehr">
+        <summary>Was zeigt der Zeiger?</summary>
+        <p>Der Zeiger ist ein Pfeil: Seine Länge sagt, wie stark der Beitrag eines Spalts ist, seine Richtung, in welchem Takt die Welle ankommt. Der Beobachtungspunkt ist der Ort auf dem Schirm, für den die Pfeile gezeichnet sind.</p>
+        <p>Verschiebe den Beobachtungspunkt im Histogramm (antippen) oder mit den Tasten. In den Maxima zeigen die Teilzeiger in dieselbe Richtung, in den Minima gegeneinander.</p>
+      </details>
     </div>
   );
 }
 
-/** Abstand des Schirms aus dem Aufbau (Photonen 1,0 m, Elektronen 40 cm): derselbe Wert wie in Aufgabe und Auswertung */
-const abstandText = (z: EinzelZustand): string => { const a = aufbau(z).a; return a >= 1 ? `${de(a, 1)} m` : `${Math.round(a * 100)} cm`; };
-
-function Aufbauskizze({ z }: { z: EinzelZustand }) {
-  const farbe = z.quelle === 0 ? spektralRgb(K.photon.farben[z.farbe]!.nm * 1e-9) : [0.45, 0.85, 1] as const;
-  const c = `rgb(${Math.round(farbe[0] * 255)}, ${Math.round(farbe[1] * 255)}, ${Math.round(farbe[2] * 255)})`;
-  return (
-    <svg className="sp-svg" viewBox="0 0 460 178" role="img" aria-label={`Quelle für einzelne ${z.quelle === 0 ? "Photonen" : "Elektronen"}, Doppelspalt${z.detektor ? " mit Welcher-Weg-Detektor am oberen Spalt" : ""}, Schirm`}>
-      <rect x={4} y={66} width={66} height={38} rx={6} fill={z.quelle === 0 ? "#6d28d9" : "#4b5563"} stroke="#10151b" strokeWidth={2} />
-      <text x={37} y={91} textAnchor="middle" style={{ fill: "#fff" }} className="t19">Quelle</text>
-      <line x1={70} y1={85} x2={190} y2={85} stroke={c} strokeWidth={2.5} strokeDasharray="2 7" />
-      <rect x={190} y={10} width={9} height={52} fill="#4b5563" /><rect x={190} y={74} width={9} height={22} fill="#4b5563" /><rect x={190} y={108} width={9} height={52} fill="#4b5563" />
-      <text x={194} y={174} textAnchor="middle" className="t19">Doppelspalt</text>
-      {z.detektor && <g><circle cx={168} cy={68} r={12} fill="#f4c542" stroke="#10151b" strokeWidth={2} /><circle cx={168} cy={68} r={4} fill="#10151b" /><text x={150} y={46} textAnchor="end" className="t19">Detektor</text></g>}
-      <path d="M 199 70 Q 300 50 400 40" fill="none" stroke={c} strokeWidth={1.5} opacity={0.6} /><path d="M 199 100 Q 300 110 400 125" fill="none" stroke={c} strokeWidth={1.5} opacity={0.6} />
-      <rect x={400} y={14} width={10} height={142} fill="#8aa2b8" />
-      <text x={405} y={174} textAnchor="middle" className="t19">Schirm</text>
-      <text x={300} y={22} textAnchor="middle" className="t19">Abstand <tspan className="kursiv">a</tspan> = {abstandText(z)}</text>
-    </svg>
-  );
-}

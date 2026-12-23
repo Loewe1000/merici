@@ -8,4 +8,6 @@ export const RC_BILDER: Record<(typeof RC_BILD_IDS)[number], ErklaerBild> = {
   "rc-tau": lazy(() => import("./erklaer").then((m) => ({ default: m.TauWidget }))),
   "rc-kurven": lazy(() => import("./erklaer").then((m) => ({ default: m.KurvenBild }))),
   "rc-gerade": lazy(() => import("./erklaer").then((m) => ({ default: m.GeradeWidget }))),
+  "rc-flaeche": lazy(() => import("./erklaer").then((m) => ({ default: m.FlaecheWidget }))),
+  "rc-kaestchen": lazy(() => import("./erklaer").then((m) => ({ default: m.KaestchenBild }))),
 };

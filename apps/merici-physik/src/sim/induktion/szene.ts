@@ -21,10 +21,10 @@ import { K, eintauchlaenge, feldSpule, normalisiere, omega, ringHoehe, stromFeld
 
 const POSEN: Record<number, Record<string, Pose>> = {
   // schmal: Abstandsfaktor im Handy-Hochformat (Breite unter 500 px), der Aufbau füllt dort sonst nur ein Drittel der Höhe
-  0: { aufbau: { az: 28, el: 30, dist: 0.5, ziel: [0.06, -0.005, 0], schmal: 0.85 }, draufsicht: { az: 0, el: 84, dist: 0.4, ziel: [0.07, 0, 0], schmal: 0.85 }, schema: { az: 20, el: 40, dist: 0.56, ziel: [0.06, -0.005, 0], schmal: 0.85 } },
-  1: { aufbau: { az: 30, el: 22, dist: 0.6, ziel: [0, 0, 0], schmal: 0.92 }, draufsicht: { az: 0, el: 62, dist: 0.6, ziel: [0, 0, 0.01], schmal: 0.92 }, schema: { az: 40, el: 35, dist: 0.62, ziel: [0, 0, 0], schmal: 0.92 } },
-  2: { aufbau: { az: 35, el: 24, dist: 0.5, ziel: [0, 0.032, 0], schmal: 0.9 }, draufsicht: { az: 0, el: 85, dist: 0.42, ziel: [0, 0, 0.01], schmal: 0.9 }, schema: { az: 25, el: 40, dist: 0.58, ziel: [0, 0.05, 0], schmal: 0.9 } },
-  3: { aufbau: { az: 30, el: 18, dist: 0.45, ziel: [0, 0.108, 0], schmal: 0.78 }, draufsicht: { az: 0, el: 5, dist: 0.4, ziel: [0, 0.12, 0], schmal: 0.78 }, schema: { az: 30, el: 20, dist: 0.47, ziel: [0, 0.122, 0], schmal: 0.78 } },
+  0: { aufbau: { az: 24, el: 30, dist: 0.54, ziel: [0.05, -0.012, 0.02], schmal: 0.85 }, draufsicht: { az: 0, el: 84, dist: 0.4, ziel: [0.07, 0, 0], schmal: 0.85 }, schema: { az: 20, el: 40, dist: 0.56, ziel: [0.06, -0.005, 0], schmal: 0.85 } },
+  1: { aufbau: { az: 14, el: 24, dist: 0.66, ziel: [0, -0.004, 0.02], schmal: 0.92 }, draufsicht: { az: 0, el: 62, dist: 0.6, ziel: [0, 0, 0.01], schmal: 0.92 }, schema: { az: 40, el: 35, dist: 0.62, ziel: [0, 0, 0], schmal: 0.92 } },
+  2: { aufbau: { az: 30, el: 26, dist: 0.64, ziel: [0.01, -0.008, 0.03], schmal: 0.9 }, draufsicht: { az: 0, el: 85, dist: 0.42, ziel: [0, 0, 0.01], schmal: 0.9 }, schema: { az: 25, el: 40, dist: 0.58, ziel: [0, 0.05, 0], schmal: 0.9 } },
+  3: { aufbau: { az: 20, el: 16, dist: 0.66, ziel: [0.025, 0.165, 0], schmal: 0.85 }, draufsicht: { az: 0, el: 5, dist: 0.64, ziel: [0.025, 0.165, 0], schmal: 0.85 }, schema: { az: 25, el: 18, dist: 0.68, ziel: [0.025, 0.165, 0], schmal: 0.85 } },
 };
 const FARBEN = { real: { bg: 0x0b1018, text: 0xffffff }, schema: { bg: 0xf1f4f8, text: 0x1c2733 } };
 const UP = new Vector3(0, 1, 0);
@@ -180,13 +180,6 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     if ((m as unknown as InstancedMesh).isInstancedMesh) (m as unknown as InstancedMesh).dispose();
   });
 
-  /** Leitung: Stecker in einer Buchse (von = Lage des Kabelendes am Stecker, dir = Richtung der Buchsenmündung), Kabel mit Durchhang nach hinten oder zur Seite aus dem Bild */
-  const leitung = (ziel: Object3D, von: Vector3, dir: Vector3, via: Vector3[], nach: Vector3, farbe: IsolierFarbe, vorlauf = 0.03) => {
-    const p = stecker(bs, farbe);
-    p.position.copy(von);
-    p.quaternion.setFromUnitVectors(Z, dir.clone().negate());
-    ziel.add(p, kabel(bs, von, nach, farbe, { via: [von.clone().addScaledVector(dir, vorlauf), ...via], stecker: false, durchhang: 0.008 }));
-  };
   /** Lage des Steckerkabelendes vor einer Buchse, deren Mündung bei `mund` liegt und nach `dir` zeigt */
   const steckerEnde = (mund: Vector3, dir: Vector3) => mund.clone().addScaledVector(dir, 0.0289);
   /** Kontaktschatten unter einem Gerät: Mitte (x, z), Boden auf Höhe y */
@@ -195,6 +188,51 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     g.add(kontaktschatten(bs, breite, tiefe, 0.7));
     g.position.set(x, y, zz);
     return g;
+  };
+
+  /** Zuleitung zwischen zwei Buchsenmündungen mit Stecker an beiden Enden; `tief` = Höhe, auf der das Kabel dazwischen liegt */
+  const zuleitung = (ziel: Object3D, a: Vector3, da: Vector3, b: Vector3, db: Vector3, farbe: IsolierFarbe, tief: number) => {
+    const va = steckerEnde(a, da), vb = steckerEnde(b, db);
+    for (const [v, d] of [[va, da], [vb, db]] as const) { const p = stecker(bs, farbe); p.position.copy(v); p.quaternion.setFromUnitVectors(Z, d.clone().negate()); ziel.add(p); }
+    const mitte = va.clone().add(vb).multiplyScalar(0.5); mitte.y = tief;
+    ziel.add(kabel(bs, va, vb, farbe, { via: [va.clone().addScaledVector(da, 0.016), mitte, vb.clone().addScaledVector(db, 0.016)], stecker: false, durchhang: 0.004 }));
+  };
+  /** Gerät der Sammlung als kleiner Kasten: „messen“ mit Zeigerfeld (Nullpunkt in der Mitte), „quelle“ mit Taster und Kontrolllampe. Zwei Buchsen oben. Boden bei (x, y, z) */
+  const kasten = (art: "messen" | "quelle", name: string, x: number, y: number, zz: number) => {
+    const g = new Group(), B0 = 0.07, H0 = 0.046, T0 = 0.04;
+    g.add(fq(B0, H0, T0, 0.003, ms.kunststoffGrau, x, y + H0 / 2, zz));
+    const zeiger = new Group();
+    let lampe: MeshStandardMaterial | null = null;
+    if (art === "messen") {
+      const feld = new Mesh(new PlaneGeometry(0.048, 0.026), eigen(new MeshBasicMaterial({ color: 0xf2efe4 })));
+      feld.position.set(x, y + H0 / 2 + 0.004, zz + T0 / 2 + 0.0004);
+      const nadel = new Mesh(new BoxGeometry(0.0012, 0.02, 0.0006), eigen(new MeshBasicMaterial({ color: 0xd23b2f })));
+      nadel.position.y = 0.01;
+      zeiger.add(nadel);
+      zeiger.position.set(x, y + H0 / 2 - 0.007, zz + T0 / 2 + 0.001);
+      g.add(feld, zeiger);
+    } else {
+      lampe = eigen(new MeshStandardMaterial({ color: 0x2f3a33, emissive: 0x35d07f, emissiveIntensity: 0, roughness: 0.35 }));
+      const l = new Mesh(new SphereGeometry(0.005, 12, 8), lampe);
+      l.position.set(x + 0.018, y + H0 / 2, zz + T0 / 2);
+      const taster = zyl(0.008, 0.006, lack(0xd23b2f), x - 0.014, y + H0 / 2, zz + T0 / 2 + 0.002, 20);
+      taster.rotation.x = Math.PI / 2;
+      g.add(l, taster);
+    }
+    const buchsen = ([[-0.018, "rot"], [0.018, "schwarz"]] as [number, IsolierFarbe][]).map(([dx, f]) => {
+      const bu = buchse(bs, f);
+      bu.rotation.x = -Math.PI / 2; bu.position.set(x + dx, y + H0, zz);
+      g.add(bu);
+      return new Vector3(x + dx, y + H0 + 0.0066, zz);
+    });
+    const et = beschr([{ text: name }], 0.012);
+    et.position.set(x, y - 0.004, zz + T0 / 2 + 0.012);
+    g.add(et);
+    return {
+      gruppe: g, buchsen,
+      zeige(w: number) { zeiger.rotation.z = -klemme(w, -1, 1) * 0.9; },
+      an(an: boolean) { if (lampe) lampe.emissiveIntensity = an ? 1 : 0; },
+    };
   };
 
   // =================== Versuch 0: Leiterschleife im Feld ===================
@@ -212,11 +250,11 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       fq(K.feldLaenge, 0.19, 0.012, 0.002, eisen, K.feldLaenge / 2, -0.005, -0.056), fq(K.feldLaenge, 0.01, poleBreite, 0.002, eisen, K.feldLaenge / 2, -0.095),
     );
     const pm0 = plattenMat();
-    const platte = grundplatte(bs, 0.5, 0.14, { material: pm0 });
+    const platte = grundplatte(bs, 0.5, 0.23, { material: pm0 });
     const boden = -0.1 - platte.oberseite;
-    platte.gruppe.position.set(0.08, boden, 0);
+    platte.gruppe.position.set(0.08, boden, 0.04);
     g0.add(platte.gruppe);
-    const sch = schatten(0.5, 0.14, 0.08, boden, 0);
+    const sch = schatten(0.5, 0.23, 0.08, boden, 0.04);
     g0.add(sch); detail.push(sch);
     const poleN0 = beschr([{ text: "N" }], 0.02, 0xffffff, true), poleS0 = beschr([{ text: "S" }], 0.02, 0xffffff, true);
     poleN0.position.set(K.feldLaenge - 0.018, poleY, poleBreite / 2 + 0.004); poleS0.position.set(K.feldLaenge - 0.018, -poleY, poleBreite / 2 + 0.004);
@@ -274,6 +312,15 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     schema0.add(bV, bA);
     g0.add(schema0);
 
+    const mess0 = kasten("messen", "Messverstärker", -0.015, -0.1, 0.11);
+    g0.add(mess0.gruppe);
+    const adern = [0x9d2a22, 0x17191d].map((farbe) => {
+      const m = new Mesh(bs.geometrie("ind0:ader", () => new CylinderGeometry(0.0014, 0.0014, 1, 6)), lack(farbe));
+      g0.add(m);
+      return m;
+    });
+    const ende = new Vector3(), strecke = new Vector3();
+
     let dr = false;
     const aktualisiereFeld = () => {
       const b = z.magnet === 1 ? 0.5 : z.B;
@@ -287,6 +334,16 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       zeichne(t) {
         const xf = vorderkante(z, t);
         schleife.position.set(xf - K.a / 2, 0, 0);
+        adern.forEach((m, i) => {
+          const von = mess0.buchsen[i]!;
+          ende.set(xf - K.a - 0.12, 0, i ? -0.002 : 0.002);
+          strecke.copy(ende).sub(von);
+          m.position.copy(von).addScaledVector(strecke, 0.5);
+          m.scale.y = strecke.length();
+          m.quaternion.setFromUnitVectors(UP, strecke.normalize());
+        });
+        // Zeiger: beim Eintauchen nach links, beim Austauchen nach rechts, sonst in der Mitte
+        mess0.zeige(-(eintauchlaenge(z, t + 0.002) - eintauchlaenge(z, t - 0.002)) / (0.004 * z.v) * 0.7);
         const s = eintauchlaenge(z, t);
         flaeche.visible = s > 1e-4;
         if (flaeche.visible) {
@@ -324,12 +381,12 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     const detail: Object3D[] = [];
     const L = 0.3, rF = 0.0455, ft = 0.005;
     const pm1 = plattenMat();
-    const platte = grundplatte(bs, 0.4, 0.14, { material: pm1 });
+    const platte = grundplatte(bs, 0.44, 0.22, { material: pm1 });
     const plattenTop = -0.062;
     const bodenY = plattenTop - platte.oberseite;
-    platte.gruppe.position.set(0, bodenY, 0);
+    platte.gruppe.position.set(0, bodenY, 0.035);
     g1.add(platte.gruppe);
-    const sch = schatten(0.4, 0.14, 0, bodenY, 0);
+    const sch = schatten(0.44, 0.22, 0, bodenY, 0.035);
     g1.add(sch); detail.push(sch);
     // Feldspule: schwarzer Spulenkörper (rauchfarbenes Rohr, durch das die Induktionsspule zu sehen bleibt) mit Endflanschen,
     // darauf Kupferlackdraht als Schraubenlinie, Windungsabstand etwa 1,2 Drahtdicken (echte Röhre statt Streifentextur: kein Moiré)
@@ -375,14 +432,21 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     g1.add(fq(0.02, 0.016, 0.07, 0.002, ms.kunststoffSchwarz, -0.14, sattelY), fq(0.032, 0.016, 0.07, 0.002, ms.kunststoffSchwarz, 0.138, sattelY));
     const bx = 0.154;
     const dirX = new Vector3(1, 0, 0);
-    ([[0.014, "rot", 1], [-0.014, "schwarz", -1]] as [number, IsolierFarbe, number][]).forEach(([zz, f, vor]) => {
+    // zwei getrennte Stromkreise: Netzgerät nur an der Feldspule, Messverstärker nur an der Induktionsspule
+    const netz1 = kasten("quelle", "Netzgerät", 0.145, plattenTop, 0.105);
+    const mess1 = kasten("messen", "Messverstärker", -0.09, plattenTop, 0.105);
+    g1.add(netz1.gruppe, mess1.gruppe);
+    ([[0.014, "rot", 1], [-0.014, "schwarz", 0]] as [number, IsolierFarbe, number][]).forEach(([zz, f, i]) => {
       const bu = buchse(bs, f);
       bu.rotation.y = Math.PI / 2; bu.position.set(bx, sattelY, zz);
       detail.push(bu); g1.add(bu);
-      const mund = new Vector3(bx + 0.0066, sattelY, zz);
       const lg = new Group();
-      // kurzer Vorlauf, dann am Plattenrand entlang nach vorn (rot) bzw. hinten (schwarz); das Kabel endet auf der Platte, läuft nicht aus dem Bild
-      leitung(lg, steckerEnde(mund, dirX), dirX, [new Vector3(0.196, sattelY - 0.004, zz + vor * 0.02), new Vector3(0.194, plattenTop + 0.005, vor * 0.045)], new Vector3(0.19, plattenTop + 0.003, vor * 0.064), f, 0.006);
+      zuleitung(lg, new Vector3(bx + 0.0066, sattelY, zz), dirX, netz1.buchsen[i ? 0 : 1]!, UP, f, plattenTop + 0.02);
+      g1.add(lg); detail.push(lg);
+    });
+    (["rot", "schwarz"] as IsolierFarbe[]).forEach((f, i) => {
+      const lg = new Group();
+      zuleitung(lg, new Vector3(-0.175, 0.004, i ? -0.004 : 0.008), new Vector3(-1, 0, 0), mess1.buchsen[i]!, UP, f, -0.005);
       g1.add(lg); detail.push(lg);
     });
     const post = fq(0.016, 0.07, 0.016, 0.002, ms.kunststoffSchwarz, -0.175, plattenTop + 0.035);
@@ -394,7 +458,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     let etInnen: Sprite | null = null;
     let innenS: ReturnType<typeof spule> | null = null;
     // Beschriftung der Induktionsspule: im Aufbau über dem Spulenkörper der Feldspule (nie auf dem Orange), von oben hinter der Feldspule
-    const setzeEtInnen = () => { if (etInnen) { const d = ansichtId === "draufsicht"; etInnen.position.set(d ? 0.04 : 0.075, d ? 0.03 : 0.1, d ? -0.082 : 0); } };
+    const setzeEtInnen = () => { if (etInnen) { const d = ansichtId === "draufsicht"; etInnen.position.set(d ? 0.04 : 0.02, d ? 0.03 : -0.045, d ? -0.082 : 0.085); } };
     const baueInnen = () => {
       if (innenS) { innen.remove(innenS.gruppe); gpuFrei(innenS.gruppe); }
       const n = ringeInduktion(z.Ni);
@@ -419,6 +483,8 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     return {
       gruppe: g1, schema: schema1, detail, reg,
       zeichne(t) {
+        netz1.an(true);
+        mess1.zeige(t < K.rampe ? -z.Idot / K.idMax * 0.8 : 0);
         const I = stromFeld(z, t);
         feldMat.emissiveIntensity = Math.min(0.6, I / 4);
         const bmax = (MU0 * K.nS * 4) / K.lS;
@@ -442,12 +508,12 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     const detail: Object3D[] = [];
     const nord = lack(0xd23b2f), sued = lack(0x2563eb), eisen = ms.alu;
     const pm2 = plattenMat();
-    const platte = grundplatte(bs, 0.36, 0.18, { material: pm2 });
+    const platte = grundplatte(bs, 0.36, 0.27, { material: pm2 });
     const plattenTop = -0.074;
     const boden = plattenTop - platte.oberseite;
-    platte.gruppe.position.set(0, boden, 0);
+    platte.gruppe.position.set(0, boden, 0.045);
     g2.add(platte.gruppe);
-    const sch = schatten(0.36, 0.18, 0, boden, 0);
+    const sch = schatten(0.36, 0.27, 0, boden, 0.045);
     g2.add(sch); detail.push(sch);
     // Magnete auf Sockeln, Joch aus Stahl bis auf die Platte
     const jochH = 0.05 - plattenTop, jochY = (0.05 + plattenTop) / 2;
@@ -506,12 +572,14 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     // Anschlüsse in der Platte (rechte Stirnseite), Kabel auf den Boden nach hinten
     const px = 0.18, py = boden + 0.012;
     const dirX = new Vector3(1, 0, 0);
-    ([[-0.026, "rot", 1], [-0.064, "schwarz", -1]] as [number, IsolierFarbe, number][]).forEach(([zz, f, vor]) => {
+    const mess2 = kasten("messen", "Messverstärker", 0.09, plattenTop, 0.125);
+    g2.add(mess2.gruppe);
+    ([[-0.026, "rot", 0], [-0.064, "schwarz", 1]] as [number, IsolierFarbe, number][]).forEach(([zz, f, i]) => {
       const bu = buchse(bs, f);
       bu.rotation.y = Math.PI / 2; bu.position.set(px, py, zz);
       detail.push(bu); g2.add(bu);
       const lg = new Group();
-      leitung(lg, steckerEnde(new Vector3(px + 0.0066, py, zz), dirX), dirX, [new Vector3(px + 0.07, py - 0.004, zz + vor * 0.012), new Vector3(px + 0.09, boden + 0.003, -0.1 + vor * 0.01)], new Vector3(px + 0.07 + vor * 0.01, boden + 0.003, -0.22), f);
+      zuleitung(lg, new Vector3(px + 0.0066, py, zz), dirX, mess2.buchsen[i]!, UP, f, plattenTop + 0.012);
       g2.add(lg); detail.push(lg);
     });
     const schema2 = new Group();
@@ -531,6 +599,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       zeichne(t) {
         const th = omega(z) * t;
         dreh.rotation.y = th;
+        mess2.zeige(Math.sin(th) * 0.9);
         nPfeil.setze(new Vector3(0, 0, 0), new Vector3(Math.cos(th), 0, -Math.sin(th)), 0.07);
         bN.position.set(Math.cos(th) * 0.095, 0.0, -Math.sin(th) * 0.095);
       },
@@ -553,10 +622,11 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     const detail: Object3D[] = [];
     const pm3 = plattenMat();
     const PLATTE3 = 0x3a3d44;
-    const platte = grundplatte(bs, 0.16, 0.16, { hoehe: 0.015, material: pm3 });
+    const platte = grundplatte(bs, 0.3, 0.2, { hoehe: 0.015, material: pm3 });
     const top = platte.oberseite;
+    platte.gruppe.position.set(0.05, 0, 0.01);
     g3.add(platte.gruppe);
-    const sch = schatten(0.16, 0.16, 0, 0, 0);
+    const sch = schatten(0.3, 0.2, 0.05, 0, 0.01);
     g3.add(sch); detail.push(sch);
     // Spule mit schwarzem Körper und Kupferlackdraht, Achse senkrecht; der Anschlussblock zeigt nach vorn rechts (zur Kamera)
     const phi = -60;
@@ -569,12 +639,10 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     g3.add(zyl(0.0385, 0.004, ms.kunststoffSchwarz, 0, top + 0.002, 0, 32), zyl(0.0385, 0.004, ms.kunststoffSchwarz, 0, 0.109, 0, 32));
     // Eisenkern: kurzer, dunkler gebürsteter Stahl (der Ring springt bei kleiner Spannung gerade vom Kern, bei großer weit darüber)
     const stahl = bs.material("ind3:stahl2", () => { const m = ms.alu.clone(); m.color.setHex(0x6b7078); m.metalness = 0.45; m.roughness = 0.5; return m; });
-    const kern3 = new Mesh(bs.geometrie("ind3:kern", () => new CylinderGeometry(0.0145, 0.0145, 0.19, 24)), stahl);
-    kern3.position.y = top + 0.095;
-    // Lampe mit Fassung, Glaskolben leuchtet bei eingeschalteter Spule
-    const lampe = new Mesh(new SphereGeometry(0.012, 16, 12), eigen(new MeshStandardMaterial({ color: 0x555555, emissive: 0xffc83d, emissiveIntensity: 0, roughness: 0.2 })));
-    lampe.position.set(0.055, top + 0.02, -0.045);
-    g3.add(kern3, lampe, zyl(0.0085, 0.012, ms.messing, 0.055, top + 0.006, -0.045, 16));
+    const kern3 = new Mesh(bs.geometrie("ind3:kern2", () => new CylinderGeometry(0.0145, 0.0145, 0.27, 24)), stahl);
+    kern3.position.y = top + 0.135;
+    const netz3 = kasten("quelle", "Netzgerät mit Taster", 0.13, top, 0.035);
+    g3.add(kern3, netz3.gruppe);
     const ringMat = bs.material("ind3:ring", () => new MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.85, roughness: 0.28 }));
     const ringZu = new Mesh(bs.geometrie("ind3:ringzu", () => new TorusGeometry(0.025, 0.0055, 12, 36)), ringMat);
     // der aufgeschnittene Ring: Lücke deutlich, zur Kamera (rechts vorn) gedreht
@@ -595,13 +663,11 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       const mund = p.clone().applyMatrix4(sp.gruppe.matrixWorld);
       const f: IsolierFarbe = i === 0 ? "rot" : "schwarz";
       const lg = new Group();
-      const v = i === 0 ? 1 : -1;
-      // kurzer Vorlauf, dann über die Platte nach rechts; das Kabel endet am Rand der Grundplatte (x = 0,08)
-      leitung(lg, steckerEnde(mund, nl), nl, [new Vector3(0.05 + v * 0.004, top + 0.012, 0.058 + v * 0.008), new Vector3(0.07, top + 0.005, 0.05 + v * 0.014)], new Vector3(0.078, top + 0.003, 0.046 + v * 0.016), f, 0.012);
+      zuleitung(lg, mund, nl, netz3.buchsen[i === 0 ? 0 : 1]!, UP, f, top + 0.012);
       g3.add(lg); detail.push(lg);
     });
     const etSpule3 = beschr([{ text: "Spule" }], 0.016), etKern3 = beschr([{ text: "Eisenkern" }], 0.016);
-    etSpule3.position.set(-0.066, 0.066, 0); etKern3.position.set(-0.082, 0.2, 0);
+    etSpule3.position.set(-0.066, 0.066, 0); etKern3.position.set(-0.082, 0.27, 0);
     g3.add(etSpule3, etKern3);
     const schema3 = new Group();
     const kraft3 = new Pfeil(0x138a5c, 0.0028, eigen);
@@ -612,8 +678,6 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     const bF = beschr([{ text: "F", kursiv: true }], 0.03, 0x138a5c), bBr = beschr([{ text: "B", kursiv: true }], 0.03, 0x2563eb), bI = beschr([{ text: "I", kursiv: true }, { text: "Ring", tief: true }], 0.03, 0xd97706);
     schema3.add(kraft3.gruppe, bF, bBr, bI);
     g3.add(schema3);
-    // Kupfer glüht bei eingeschalteter Spule (der Materialsatz gehört dieser Bühne, es gibt nur diesen Versuch gleichzeitig)
-    ms.kupfer.emissive.setHex(0xff7a1a);
     return {
       gruppe: g3, schema: schema3, detail, reg,
       zeichne(t) {
@@ -622,8 +686,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
         ringZu.visible = z.ring === 0; ringAuf.visible = z.ring === 1;
         etRingZu.visible = z.ring === 0; etRingAuf.visible = z.ring === 1;
         const an = z.an;
-        (lampe.material as MeshStandardMaterial).emissiveIntensity = an ? 1 : 0;
-        ms.kupfer.emissiveIntensity = an ? 0.5 : 0;
+        netz3.an(an);
         kraft3.gruppe.visible = an && z.ring === 0 && h > 0.001;
         kraft3.setze(new Vector3(0.0, yRuhe + h + 0.02, 0), new Vector3(0, 1, 0), 0.08);
         bF.position.set(-0.03, yRuhe + h + 0.075, 0);
@@ -641,7 +704,6 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       ansicht() { /* keine ansichtsabhängigen Teile */ },
       aenderung() { /* Zustand wirkt nur im Zeichnen */ },
       farbe(schemaAn) { plattenFarbe(pm3, schemaAn, PLATTE3); },
-      weg() { ms.kupfer.emissiveIntensity = 0; },
     };
   };
 

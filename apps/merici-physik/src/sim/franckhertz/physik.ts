@@ -3,17 +3,19 @@
 // Aufbau: Glühkathode K, Gitter G im Abstand d, Auffänger A kurz hinter dem Gitter. Zwischen K und G liegt die Beschleunigungsspannung U₁, zwischen G und A
 // die kleine Gegenspannung U₂. Die Elektronen gewinnen auf dem Weg x die Energie e·(U₁ − U_K)·x/d (U_K: Kontaktspannung) und stoßen mit den Gasatomen. Ab der
 // Energie E_a regen sie ein Atom an und verlieren dabei genau E_a (unelastischer Stoß); darunter bleibt die Energie erhalten (elastische Stöße ändern sie kaum).
+// Die Kontaktspannung ist so gewählt, dass die ganze Kennlinie wie am echten Gerät gut 2 V nach rechts verschoben ist: Das erste Maximum liegt nicht bei E_a.
 // Modell: Wahrscheinlichkeitsverteilung über die Zahl j der Anregungen entlang des Wegs (Schritt für Schritt, ohne Zufall); die Anfangsenergie der
 // Elektronen streut mit 0,4 eV. Am Gitter kommt ein Elektron mit E = E₀ + e·(U₁ − U_K) − j·E_a an und erreicht den Auffänger, wenn E größer als e·U₂ ist.
 // Der Auffängerstrom ist I_A = I_E(U₁) · (Anteil der Elektronen, die ankommen); I_E wächst wie U₁^1,5 (Raumladung). So entstehen die Maxima im Abstand E_a.
 //   Neon:        E_a = 18,7 eV, feste Dichte, Abstand K–G 5 cm
 //   Quecksilber: E_a = 4,9 eV, Dampfdruck aus der Ofentemperatur T, Abstand K–G 1 cm
+//   Gas X:       unbekanntes Edelgas für den Messauftrag, Aufbau wie Neon
 import { C_LICHT, E_LADUNG, H_PLANCK } from "../kern/welle";
 
 export const KB = 1.380649e-23;
 
 export const K = {
-  kontakt: 1.5,
+  kontakt: 3.5,
   /** Streuung der Anfangsenergie der Elektronen in eV */
   sigmaE0: 0.4,
   /** Schritte zwischen Kathode und Gitter im Modell */
@@ -39,7 +41,7 @@ export const K = {
 } as const;
 
 export interface Gas {
-  id: "neon" | "hg";
+  id: "neon" | "hg" | "x";
   name: string;
   symbol: string;
   /** Anregungsenergie in eV */
@@ -53,10 +55,12 @@ export interface Gas {
 export const GASE: readonly Gas[] = [
   { id: "neon", name: "Neon", symbol: "Ne", Ea: 18.7, d: 0.05, u1Max: 80 },
   { id: "hg", name: "Quecksilber", symbol: "Hg", Ea: 4.9, d: 0.01, u1Max: 30 },
+  // unbekanntes Edelgas für den Messauftrag (Werte wie bei Argon), Aufbau und Weglänge wie bei Neon
+  { id: "x", name: "Gas X", symbol: "X", Ea: 11.6, d: 0.05, u1Max: 60 },
 ];
 
 export type FhZustand = {
-  /** 0 = Neon, 1 = Quecksilber */
+  /** 0 = Neon, 1 = Quecksilber, 2 = unbekanntes Gas X */
   gas: number;
   /** Beschleunigungsspannung bei Neon in V */
   U1: number;
@@ -69,9 +73,18 @@ export type FhZustand = {
   /** Temperatur des Ofens in °C (nur Quecksilber) */
   T: number;
   ablesefehler: boolean;
+  /** Beschleunigungs- und Gegenspannung beim Gas X in V */
+  U1x: number;
+  U2x: number;
+  /** 1: U₁ wird am Zeigerinstrument abgelesen (keine Zahl am Regler, Ablese-Spalte in der Tabelle) */
+  ablesen: number;
+  /** Elektronen-Ansicht: 0 = keine, 1 = ohne Energiebalken, 2 = vollständig */
+  innen: number;
+  /** Diagramm: 0 = Strom über U₁, 1 = Strom über der Gegenspannung, 2 = über U₁ ohne automatische Aufnahme */
+  kurve: number;
 };
 
-export const START: FhZustand = { gas: 1, U1: 0, U1h: 0, U2: 6, U2h: 1.5, T: 180, ablesefehler: false };
+export const START: FhZustand = { gas: 1, U1: 0, U1h: 0, U2: 6, U2h: 1.5, T: 180, ablesefehler: false, U1x: 0, U2x: 4, ablesen: 0, innen: 2, kurve: 0 };
 
 const grenze = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const raster = (v: number, s: number) => Number((Math.round(v / s) * s).toFixed(6));
@@ -79,27 +92,32 @@ const zahl = (v: unknown, std: number) => (typeof v === "number" && Number.isFin
 
 export function normalisiere(z: Partial<Record<string, number | boolean>>): FhZustand {
   return {
-    gas: Math.round(grenze(zahl(z.gas, START.gas), 0, 1)),
+    gas: Math.round(grenze(zahl(z.gas, START.gas), 0, 2)),
     U1: raster(grenze(zahl(z.U1, START.U1), 0, GASE[0]!.u1Max), 0.1),
     U1h: raster(grenze(zahl(z.U1h, START.U1h), 0, GASE[1]!.u1Max), 0.1),
     U2: raster(grenze(zahl(z.U2, START.U2), 0, K.u2Max), 0.1),
     U2h: raster(grenze(zahl(z.U2h, START.U2h), 0, K.u2Max), 0.1),
     T: raster(grenze(zahl(z.T, START.T), K.tMin, K.tMax), 5),
     ablesefehler: z.ablesefehler === undefined ? START.ablesefehler : !!z.ablesefehler,
+    U1x: raster(grenze(zahl(z.U1x, START.U1x), 0, GASE[2]!.u1Max), 0.1),
+    U2x: raster(grenze(zahl(z.U2x, START.U2x), 0, K.u2Max), 0.1),
+    ablesen: Math.round(grenze(zahl(z.ablesen, START.ablesen), 0, 1)),
+    innen: Math.round(grenze(zahl(z.innen, START.innen), 0, 2)),
+    kurve: Math.round(grenze(zahl(z.kurve, START.kurve), 0, 2)),
   };
 }
 
 export const gasVon = (z: FhZustand): Gas => GASE[z.gas]!;
 /** die eingestellte Beschleunigungsspannung U₁ (je nach Gas der passende Regler) */
-export const u1 = (z: FhZustand): number => (z.gas === 0 ? z.U1 : z.U1h);
+export const u1 = (z: FhZustand): number => (z.gas === 0 ? z.U1 : z.gas === 1 ? z.U1h : z.U1x);
 /** die eingestellte Gegenspannung U₂ */
-export const u2 = (z: FhZustand): number => (z.gas === 0 ? z.U2 : z.U2h);
+export const u2 = (z: FhZustand): number => (z.gas === 0 ? z.U2 : z.gas === 1 ? z.U2h : z.U2x);
 
 /** Dampfdruck von Quecksilber in Pa bei der Temperatur T in °C */
 export const dampfdruck = (tC: number): number => 10 ** (10.122 - 3190 / (tC + 273.15));
 /** mittlere freie Weglänge der Anregung in m */
 export function freieWeglaenge(z: FhZustand): number {
-  if (z.gas === 0) return K.lNeon;
+  if (z.gas !== 1) return K.lNeon;
   const n = dampfdruck(z.T) / (KB * (z.T + 273.15));
   return 1 / (n * K.sigmaHg);
 }
@@ -157,7 +175,7 @@ export function verteilung(gas: Gas, l: number, U1: number, U2: number): Verteil
 }
 
 /** Strom an der Kathode in nA (Raumladungsgesetz: wächst mit U₁^1,5) */
-export const emission = (gas: Gas, U1: number): number => (gas.id === "neon" ? K.iMax.neon : K.iMax.hg) * (U1 / gas.u1Max) ** 1.5;
+export const emission = (gas: Gas, U1: number): number => (gas.id === "hg" ? K.iMax.hg : K.iMax.neon) * (U1 / gas.u1Max) ** 1.5;
 
 /** Auffängerstrom in nA */
 export function auffaengerStrom(z: FhZustand, U1: number = u1(z)): number {
@@ -218,15 +236,27 @@ export function maxima(z: FhZustand): number[] {
 }
 
 /** Nummer des Maximums (ab 1), das höchstens `tol` V von U₁ entfernt liegt, sonst 0 */
-export function maximumNummer(z: FhZustand, tol = 0.25): number {
+/** Bei den Gasen mit weiten Abständen (Neon, X) sind die Spitzen breit: 0,6 V Spielraum, bei Quecksilber 0,25 V */
+export function maximumNummer(z: FhZustand, tol = z.gas === 1 ? 0.25 : 0.6): number {
   const m = maxima(z);
   const u = u1(z);
   for (let i = 0; i < m.length; i++) if (Math.abs(m[i]! - u) <= tol) return i + 1;
   return 0;
 }
 
+/** Nummer des nächstliegenden Maximums (ab 1), ohne Maximum 0 */
+export function naechstesMaximum(z: FhZustand): number {
+  const m = maxima(z);
+  const u = u1(z);
+  let n = 0;
+  for (let i = 0; i < m.length; i++) if (n === 0 || Math.abs(m[i]! - u) < Math.abs(m[n - 1]! - u)) n = i + 1;
+  return n;
+}
+
 /** Zahl der Leuchtschichten: Orte im Rohr, an denen die Elektronen die Energie E_a erreichen (je 1 pro ganzem E_a der Spannung) */
 export const schichtenZahl = (z: FhZustand): number => Math.max(0, Math.floor(Math.max(0, u1(z) - K.kontakt + 0.8) / gasVon(z).Ea));
+/** Ort der ersten Leuchtschicht (die der Kathode am nächsten liegt) von 0 (Kathode) bis 1 (Gitter); ohne Schicht 2 */
+export const schichtOrt = (z: FhZustand): number => (schichtenZahl(z) === 0 ? 2 : (gasVon(z).Ea - 0.8) / (u1(z) - K.kontakt));
 
 /** Profil der Anregungen entlang des Rohrs in `n` Abschnitten, größter Wert 1 (für das Leuchten); helligkeit: 0 bis 1 insgesamt */
 export function leuchtProfil(z: FhZustand, n = 48): { profil: number[]; helligkeit: number } {
@@ -270,6 +300,13 @@ export function kennzahlen(z: FhZustand): Record<string, number | string | boole
     maximaZahl: m.length,
     abstand: m.length >= 2 ? (m[m.length - 1]! - m[0]!) / (m.length - 1) : 0,
     schichten: schichtenZahl(z),
+    schichtOrt: schichtOrt(z),
+    // Abstand der ersten Schicht zur Kathode und zum Gitter (für Rückmeldungen mit Richtung)
+    vorKathode: schichtOrt(z),
+    vorGitter: 1 - schichtOrt(z),
+    // Spielraum zum zweiten Maximum: negativ heißt „noch davor“ (abZweitem) oder „schon dahinter“ (bisZweitem)
+    abZweitem: m.length > 1 ? u1(z) - (m[1]! - 0.25) : -1,
+    bisZweitem: m.length > 1 ? m[1]! + 0.25 - u1(z) : -1,
     lambdaRueckfall: wellenlaengeRueckfall(gas.Ea),
     weglaenge: freieWeglaenge(z),
   };
@@ -362,4 +399,4 @@ export class ElektronenLauf {
 }
 
 /** Id des Reglers für die Beschleunigungsspannung je Gas */
-export const u1Id = (z: FhZustand): "U1" | "U1h" => (z.gas === 0 ? "U1" : "U1h");
+export const u1Id = (z: FhZustand): "U1" | "U1h" | "U1x" => (z.gas === 0 ? "U1" : z.gas === 1 ? "U1h" : "U1x");

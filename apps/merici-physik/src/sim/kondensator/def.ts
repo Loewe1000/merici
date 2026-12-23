@@ -2,13 +2,15 @@
 import type { Fit } from "@schule/luecken/src/content/fit";
 import type { AuswertungDef, MessErgebnis, ReglerDef, SimDef, SpaltenDef } from "../kern/typen";
 import { EPS0 } from "../kern/schaltung";
-import { TOLERANZ_ALPHA, kraftAusWinkel, toleranzQ } from "./ablese";
+import { TOLERANZ_ALPHA, toleranzQ } from "./ablese";
 import { K, START, ablesenQ, ablesenU, kennzahlen, normalisiere, spannung, winkelProbe, type KondZustand } from "./physik";
 
 export const KOND_REGLER: ReglerDef[] = [
-  { id: "Uq", art: "regler", symbol: "U_0", name: "Spannung der Quelle", kurz: "Spannung", einheit: "V", min: K.uMin, max: K.uMax, schritt: 10, stellen: 0, gruppe: "haupt", wenn: { id: "getrennt", in: [0] } },
+  { id: "Uq", art: "regler", symbol: "U", name: "Spannung der Quelle", kurz: "Spannung", einheit: "V", min: K.uMin, max: K.uMax, schritt: 10, stellen: 0, gruppe: "haupt", wenn: [{ id: "getrennt", in: [0] }, { id: "probe", in: [0] }] },
+  { id: "Uq", art: "regler", symbol: "U", name: "Spannung der Quelle", kurz: "Spannung", einheit: "kV", faktor: 1e-3, min: K.uMinFeld, max: K.uMaxFeld, schritt: 100, stellen: 1, gruppe: "haupt", wenn: [{ id: "getrennt", in: [0] }, { id: "probe", in: [1] }] },
   { id: "getrennt", art: "schalter", name: "Quelle", an: "getrennt", aus: "angeschlossen", gruppe: "haupt" },
-  { id: "d", art: "regler", symbol: "d", name: "Plattenabstand", einheit: "mm", faktor: 1000, min: K.dMin, max: K.dMax, schritt: 5e-4, stellen: 1, gruppe: "haupt" },
+  { id: "d", art: "regler", symbol: "d", name: "Plattenabstand", einheit: "mm", faktor: 1000, min: K.dMin, max: K.dMax, schritt: 5e-4, stellen: 1, gruppe: "haupt", wenn: { id: "probe", in: [0] } },
+  { id: "d", art: "regler", symbol: "d", name: "Plattenabstand", einheit: "cm", faktor: 100, min: K.dMinFeld, max: K.dMaxFeld, schritt: 5e-3, stellen: 1, gruppe: "haupt", wenn: { id: "probe", in: [1] } },
   { id: "A", art: "regler", symbol: "A", name: "Plattenfläche", einheit: "cm²", faktor: 1e4, min: K.aMin, max: K.aMax, schritt: 1e-3, stellen: 0, gruppe: "haupt" },
   { id: "eps", art: "wahl", name: "Dielektrikum zwischen den Platten", optionen: K.eps.map((e, i) => ({ wert: e, name: K.epsNamen[i]! })), gruppe: "haupt" },
   { id: "einschub", art: "regler", name: "Dielektrikum eingeschoben", kurz: "Einschub", einheit: "%", faktor: 100, min: 0, max: 1, schritt: 0.05, stellen: 0, gruppe: "haupt", wenn: { id: "eps", in: [2.3, 3.4, 6] } },
@@ -48,9 +50,9 @@ const auswertungen: AuswertungDef[] = [
     id: "C-1/d",
     titel: "$C$ gegen $\\frac{1}{d}$",
     hinweis: "Die Kapazität ist $C = \\frac{Q}{U}$. Nach $C = \\varepsilon_{0} \\cdot \\varepsilon_{r} \\cdot \\frac{A}{d}$ ist $C$ proportional zu $\\frac{1}{d}$. Die Steigung der Ursprungsgeraden ist $\\varepsilon_{0} \\cdot \\varepsilon_{r} \\cdot A$. Das gilt, wenn das Dielektrikum ganz eingeschoben ist (sonst gilt $C = \\varepsilon_{0} \\cdot \\frac{A}{d} \\cdot \\left(x \\cdot \\varepsilon_{r} + (1 - x)\\right)$ mit dem eingeschobenen Anteil $x$).",
-    x: { symbol: "1/d", tex: "\\frac{1}{d}", einheit: "1/mm", faktor: 1e-3 },
+    x: { symbol: "1/d", tex: "\\frac{1}{d}", einheit: "1/m", faktor: 1 },
     y: { symbol: "C", einheit: "pF", faktor: 1e12 },
-    steigungEinheit: "pF·mm",
+    steigungEinheit: "pF·m",
     modell: "proportional",
     // Wächter: die Gerade gilt nur bei gleicher Plattenfläche und gleicher Spannung in allen Zeilen
     konstant: ["A", "U"],
@@ -81,16 +83,40 @@ const auswertungen: AuswertungDef[] = [
     },
   },
   {
-    // Nur für das Level „Kraft auf die Probeladung“ (Gradbogen): Die Auswertung rechnet die Kraft aus den abgelesenen Winkeln. Das Level bietet sie dem Kind nicht an,
-    // sie liefert die Musterlösung (Mittelwert von F = m · g · tan(α) über die Zeilen). Sonst gilt sie nie (auswertungGilt).
+    // Nur für das Level „Kraft auf die Probeladung“ (Gradbogen): tan(α) gegen U. Die Gerade liefert die Kraft bei der höchsten Spannung F = m · g · tan(α).
     id: "F-alpha",
-    titel: "$F$ aus dem Ausschlagwinkel $\\alpha$",
-    hinweis: "Die Kraft folgt aus dem Ausschlag: $F = m \\cdot g \\cdot \\tan(\\alpha)$ mit $m = 0{,}20\\,\\mathsf{g}$ und $g = 9{,}81\\,\\mathsf{\\frac{N}{kg}}$.",
-    x: { symbol: "U", einheit: "V", faktor: 1 },
-    y: { symbol: "F", einheit: "mN", faktor: 1e3 },
+    titel: "$\\tan(\\alpha)$ gegen $U$",
+    hinweis: "Die Kraft folgt aus dem Ausschlag: $F = m \\cdot g \\cdot \\tan(\\alpha)$. Liegen die Punkte auf einer Ursprungsgeraden, ist $\\tan(\\alpha)$ und damit $F$ proportional zu $U$. Lies an der Geraden $\\tan(\\alpha)$ für $6\\,\\mathsf{kV}$ ab (Steigung mal $6\\,\\mathsf{kV}$).",
+    x: { symbol: "U", einheit: "kV", faktor: 1e-3 },
+    y: { symbol: "tan α", tex: "\\tan(\\alpha)", einheit: "", faktor: 1 },
+    steigungEinheit: "1/kV",
     modell: "proportional",
-    punkte: (zeilen) => zeilen.map((z) => [z.werte.U!, kraftAusWinkel(z.werte.alpha!)] as [number, number]),
-    ergebnis: (_fit: Fit, zeilen) => ({ symbol: "F", name: "Kraft auf die Probeladung", wert: zeilen.reduce((sum, z) => sum + kraftAusWinkel(z.werte.alpha!), 0) / zeilen.length, einheit: "N", anzeige: { einheit: "mN", faktor: 1e3 } }),
+    konstant: ["d"],
+    punkte: (zeilen) => zeilen.map((z) => [z.werte.U!, Math.tan((z.werte.alpha! * Math.PI) / 180)] as [number, number]),
+    ergebnis: (fit: Fit, zeilen) => {
+      if (gleich(zeilen, "U")) return { fehler: "Ändere zwischen den Messungen die Spannung. Mit nur einer Spannung gibt es keine Gerade." };
+      if (!gleich(zeilen, "d")) return { fehler: "Halte den Plattenabstand bei allen Messungen gleich." };
+      return { symbol: "F", name: "Kraft auf die Probeladung bei 6 kV", wert: K.mProbe * K.g * fit.params[0]! * K.uMaxFeld, einheit: "N", anzeige: { einheit: "mN", faktor: 1e3 } };
+    },
+  },
+  {
+    // Messauftrag Feldkonstante: nur Luft. Das Level zeigt allein die Steigung, ε0 rechnet das Kind selbst.
+    id: "C-1/d-luft",
+    titel: "$C$ gegen $\\frac{1}{d}$",
+    hinweis: "Die Kapazität ist $C = \\frac{Q}{U}$. Die Ursprungsgerade $C$ über $\\frac{1}{d}$ hat die Steigung $\\varepsilon_{0} \\cdot A$.",
+    x: { symbol: "1/d", tex: "\\frac{1}{d}", einheit: "1/m", faktor: 1 },
+    y: { symbol: "C", einheit: "pF", faktor: 1e12 },
+    steigungEinheit: "pF·m",
+    modell: "proportional",
+    konstant: ["A", "U"],
+    punkte: (zeilen) => zeilen.map((z) => [1 / z.werte.d!, z.werte.Q! / z.werte.U!] as [number, number]),
+    ergebnis: (fit: Fit, zeilen) => {
+      const a = fit.params[0]!;
+      if (gleich(zeilen, "d")) return { fehler: "Ändere zwischen den Messungen den Plattenabstand. Mit nur einem Abstand lässt sich keine Gerade bestimmen." };
+      if (!gleich(zeilen, "A")) return { fehler: "Halte die Plattenfläche bei allen Messungen gleich." };
+      if (!(a > 0)) return { fehler: "Die Steigung ist nicht positiv." };
+      return { symbol: "ε_0", name: "Elektrische Feldkonstante", wert: a / mittel(zeilen, "A"), einheit: "F/m", anzeige: { einheit: "pF/m", faktor: 1e12 } };
+    },
   },
 ];
 
@@ -107,11 +133,10 @@ export function statusText(z: KondZustand): string {
 const DATEN: { titel: string; absaetze: string[] } = {
     titel: "Gerätedaten anzeigen",
     absaetze: [
-      "Zwei runde Metallplatten stehen sich gegenüber. Die Fläche $A$ und den Abstand $d$ stellst du ein. Die Zeichnung ist nicht maßstäblich: Der Abstand ist vergrößert, damit du die Probeladung zwischen den Platten siehst.",
-      "Im Plattenkondensator gilt $E = \\frac{U}{d}$ und $C = \\varepsilon_{0} \\cdot \\varepsilon_{r} \\cdot \\frac{A}{d}$ mit $\\varepsilon_{0} = 8{,}85 \\cdot 10^{-12}\\,\\mathsf{\\frac{A \\cdot s}{V \\cdot m}}$. Kunststoff hat $\\varepsilon_{r} = 2{,}3$, Glas $\\varepsilon_{r} = 6{,}0$. Das Material X ist unbekannt.",
-      "Ist das Dielektrikum nur zum Teil eingeschoben (Anteil $x$ der Plattenfläche), sind Luftanteil und Dielektrikumsanteil zwei parallele Teilkondensatoren, ihre Kapazitäten addieren sich: $C = \\varepsilon_{0} \\cdot \\frac{A}{d} \\cdot \\left(x \\cdot \\varepsilon_{r} + (1 - x)\\right)$.",
-      "Die Probeladung ist eine Kugel mit $q = 10\\,\\mathsf{nC}$ und $m = 0{,}20\\,\\mathsf{g}$. Der Faden schlägt aus, bis $\\tan(\\alpha) = \\frac{q \\cdot E}{m \\cdot g}$ gilt. Hinter der Kugel steht ein Gradbogen mit der Teilung $1^{\\circ}$ und Zahlen alle $10^{\\circ}$: Dort liest du den Ausschlagwinkel $\\alpha$ ab. Die Kraft auf die Kugel ist dann $F = m \\cdot g \\cdot \\tan(\\alpha)$. Der Messverstärker zeigt die Ladung $Q$ auf den Platten.",
-      "In der Schemaansicht stehen an den hellen Flächen im Spalt die Potenziale $\\varphi$ gegenüber der rechten Platte: Die linke Platte liegt bei $\\varphi = U$, die rechte bei $0\\,\\mathsf{V}$.",
+      "Zwei Metallplatten stehen sich gegenüber. Die Fläche $A$ und den Abstand $d$ stellst du ein. Die Zeichnung ist nicht maßstäblich.",
+      "Zwischen die Platten passt Luft oder Kunststoff, Glas oder das unbekannte Material X, jeweils als Stapel dünner Schichten, der den Abstand ganz füllt. Ohne Probeladung reicht $d$ von $1$ bis $20\\,\\mathsf{mm}$, $A$ von $100$ bis $500\\,\\mathsf{cm}^{2}$ und die Quelle von $10$ bis $500\\,\\mathsf{V}$.",
+      "Der Messverstärker zeigt die Ladung $Q$. Im echten Aufbau lädst du die Platten, trennst die Quelle und entlädst sie über den Messverstärker. Hier übernimmt das Gerät diese Schritte.",
+      "Für den Versuch mit der Probeladung stehen die Platten $4$ bis $8\\,\\mathsf{cm}$ auseinander, ein Hochspannungsnetzgerät liefert bis $6\\,\\mathsf{kV}$. Die Kugel hat $q = 5\\,\\mathsf{nC}$ und $m = 0{,}20\\,\\mathsf{g}$. Den Ausschlagwinkel $\\alpha$ liest du am Gradbogen ab.",
     ],
   };
 
@@ -141,10 +166,10 @@ export const KONDENSATOR: SimDef = {
   ansichtName: (zs, id) => (id === "messblick" && normalisiere(zs).ablesen === 3 ? "Gradbogen" : undefined),
   auswertungen,
   /** „F aus α“ gilt nur beim Ablesen am Gradbogen (ablesen = 3), dort gelten die anderen nicht (es gibt keine Ladung Q in der Tabelle) */
-  auswertungGilt: (id, zs) => (id === "F-alpha") === (normalisiere(zs).ablesen === 3),
+  auswertungGilt: (id, zs) => (id === "F-alpha") === (normalisiere(zs).ablesen === 3) && (id !== "C-1/d-luft" || normalisiere(zs).eps === 1),
   start: START,
   // Beim Ablesen am Gradbogen ohne die Ladung q: sonst ließe sich F als q · E ausrechnen, ohne abzulesen
-  datenFuer: (zs) => (normalisiere(zs).ablesen === 3 ? { ...DATEN, absaetze: DATEN.absaetze.map((a) => (a.startsWith("Die Probeladung") ? "Die Probeladung ist eine geladene Kugel mit $m = 0{,}20\\,\\mathsf{g}$. Hinter der Kugel steht ein Gradbogen mit der Teilung $1^{\\circ}$ und Zahlen alle $10^{\\circ}$: Dort liest du den Ausschlagwinkel $\\alpha$ ab. Die Kraft auf die Kugel ist dann $F = m \\cdot g \\cdot \\tan(\\alpha)$." : a)) } : DATEN),
+  datenFuer: (zs) => (normalisiere(zs).ablesen === 3 ? { ...DATEN, absaetze: DATEN.absaetze.map((a) => (a.startsWith("Für den Versuch") ? "Für den Versuch mit der Probeladung stehen die Platten $4$ bis $8\\,\\mathsf{cm}$ auseinander, ein Hochspannungsnetzgerät liefert bis $6\\,\\mathsf{kV}$. Die geladene Kugel hat $m = 0{,}20\\,\\mathsf{g}$. Hinter ihr steht ein Gradbogen mit der Teilung $1^{\\circ}$: Dort liest du den Ausschlagwinkel $\\alpha$ ab. Die Kraft auf die Kugel ist dann $F = m \\cdot g \\cdot \\tan(\\alpha)$." : a)) } : DATEN),
   daten: DATEN,
   normalisiere: (z) => normalisiere(z),
   messen(zs): MessErgebnis {

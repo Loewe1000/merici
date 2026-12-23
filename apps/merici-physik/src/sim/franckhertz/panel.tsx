@@ -2,21 +2,26 @@
 // Elektronen-Ansicht mit Energiebalken (Elektronen gewinnen Energie und geben beim Stoß genau E_a ab). Rechnet nur mit physik.ts.
 import { useEffect, useRef, useState } from "react";
 import { RichText } from "../../ui/content/richText";
+import { SkalaView } from "../../ui/content/skala";
 import { Kurvenbild, type Marke, type Punkte } from "../ui/Kurvenbild";
 import type { PanelProps } from "../ui/panelTyp";
 import { useUhr } from "../ui/useUhr";
 import { ZeitSteuerung } from "../ui/ZeitSteuerung";
 import { BuehnenPlatz } from "../ui/buehnenSlot";
-import { ElektronenLauf, K, auffaengerStrom, elektronEnergie, gasVon, kennlinie, leuchtProfil, maxima, normalisiere, stromAblesen, u1, u1Id, u2 } from "./physik";
+import { bereichU, strommesser, voltmeter } from "./ablese";
+import { ElektronenLauf, K, auffaengerStrom, elektronEnergie, gasVon, kennlinie, leuchtProfil, maxima, normalisiere, stromAblesen, u1, u1Id, u2, type FhZustand } from "./physik";
 
 const de = (v: number, stellen: number) => v.toFixed(stellen).replace(".", ",").replace("-", "−");
 const tex = (v: number, stellen: number) => de(v, stellen).replace(",", "{,}");
+/** Auffängerstrom über der Gegenspannung von 0 bis `bis` bei fester Beschleunigungsspannung */
+const stromUeberU2 = (z: FhZustand, bis: number): Punkte =>
+  Array.from({ length: Math.round(bis * 10) + 1 }, (_, i) => [i / 10, auffaengerStrom({ ...z, U2: i / 10, U2h: i / 10, U2x: i / 10 })]) as Punkte;
 const FARBE = { strom: "#d97706", marke: "#d23b2f", maxima: "#7c3aed" };
 
-/** Farbe eines Elektrons nach seiner Energie (blau = langsam, orange = kurz vor der Anregung) */
+/** Farbe eines Elektrons nach seiner Energie (blau = langsam, violett-rot = kurz vor der Anregung); Orange bleibt dem Leuchten vorbehalten */
 const energieFarbe = (e: number, ea: number): string => {
   const t = Math.max(0, Math.min(1, e / ea));
-  return `rgb(${Math.round(37 + 190 * t)}, ${Math.round(99 + 30 * t)}, ${Math.round(235 - 200 * t)})`;
+  return `rgb(${Math.round(37 + 155 * t)}, ${Math.round(99 - 70 * t)}, ${Math.round(235 - 35 * t)})`;
 };
 
 export default function FranckHertzPanel({ zustand, uhr, gesperrt, onAendern }: PanelProps) {
@@ -24,10 +29,18 @@ export default function FranckHertzPanel({ zustand, uhr, gesperrt, onAendern }: 
   useUhr(uhr);
   const gas = gasVon(z);
   const U = u1(z);
-  const schluessel = JSON.stringify([z.gas, z.U2, z.U2h, z.T]);
+  const schluessel = JSON.stringify([z.gas, u2(z), z.T]);
+  const lesen = z.ablesen === 1;
+  // Elektronen-Ansicht: beim unbekannten Gas nie (Energiebalken und Schichtorte würden das Ergebnis zeigen)
+  const innen = z.gas === 2 ? 0 : z.innen;
+  const vm = voltmeter(z), am = strommesser(z);
 
   // ---- Kennlinie: bis zur größten bisher eingestellten Spannung gezeichnet
   const [erreicht, setErreicht] = useState(U);
+  // Diagramm über der Gegenspannung (kurve = 1): bis zum größten bisher eingestellten U₂ gezeichnet
+  const ueberU2 = z.kurve === 1;
+  const [erreicht2, setErreicht2] = useState(u2(z));
+  useEffect(() => { setErreicht2((alt) => (u2(z) === 0 ? 0 : Math.max(alt, u2(z)))); }, [z.U2, z.U2h, z.U2x]);
   const [marken, setMarken] = useState(false);
   const [auto, setAuto] = useState(false);
   const letzterSchluessel = useRef(schluessel);
@@ -95,35 +108,61 @@ export default function FranckHertzPanel({ zustand, uhr, gesperrt, onAendern }: 
 
   return (
     <div className="sim-panel s7">
+      {lesen && (
+        <section className="sp-karte" aria-labelledby="fh-geraete">
+          <h3 id="fh-geraete">Messgeräte</h3>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+            <div style={{ flex: "1 1 150px", maxWidth: 320 }}>
+              <p style={{ margin: 0, fontWeight: 700 }}><RichText text={`$U_{1}$: $0$ bis $${bereichU(z).max}\\,\\mathsf{V}$`} /></p>
+              <SkalaView node={{ t: "skala", geraet: vm }} />
+            </div>
+            <div style={{ flex: "1 1 150px", maxWidth: 320 }}>
+              <p style={{ margin: 0, fontWeight: 700 }}><RichText text={`$I_{A}$: $0$ bis $${am.bereiche[0]!.max}\\,\\mathsf{nA}$`} /></p>
+              <SkalaView node={{ t: "skala", geraet: am }} />
+            </div>
+          </div>
+          <p className="sp-hinweis">Links das Voltmeter, rechts der Messverstärker für den Auffängerstrom. Schau senkrecht auf die Skala. Liegt der Zeiger zwischen zwei Strichen, schätze die Mitte.</p>
+        </section>
+      )}
       <section className="sp-karte" aria-labelledby="fh-kennlinie">
-        <h3 id="fh-kennlinie">Kennlinie des Auffängerstroms</h3>
-        <Kurvenbild
-          titel={`Diagramm: Auffängerstrom gegen Beschleunigungsspannung bei ${gas.name}. Die Kurve ist bis ${de(Math.max(erreicht, U), 1)} V gezeichnet.`}
+        <h3 id="fh-kennlinie">{ueberU2 ? "Strom über der Gegenspannung" : "Kennlinie des Auffängerstroms"}</h3>
+        {ueberU2 ? <Kurvenbild
+          titel={`Diagramm: Auffängerstrom gegen Gegenspannung, gezeichnet bis ${de(Math.max(erreicht2, u2(z)), 1)} V.`}
+          reihen={[{ name: "I_A", farbe: FARBE.strom, punkte: stromUeberU2(z, Math.max(erreicht2, u2(z))) }]}
+          x={{ min: 0, max: K.u2Max }} y={{ min: 0, max: Math.max(0.1, Math.ceil(auffaengerStrom({ ...z, U2: 0, U2h: 0, U2x: 0 }) * 12) / 10) }}
+          marken={[{ x: u2(z), y: iJetzt, farbe: FARBE.marke }]}
+          xAchse={{ tex: "U_{2}", einheit: "V" }} yAchse={{ tex: "I_{A}", einheit: "nA" }} yFein
+        /> : <Kurvenbild
+          titel={lesen ? `Diagramm: Auffängerstrom gegen Beschleunigungsspannung bei ${gas.name}.` : `Diagramm: Auffängerstrom gegen Beschleunigungsspannung bei ${gas.name}. Die Kurve ist bis ${de(Math.max(erreicht, U), 1)} V gezeichnet.`}
           reihen={[{ name: "I_A", farbe: FARBE.strom, punkte: spur as Punkte }]}
           x={{ min: 0, max: gas.u1Max }} y={{ min: 0, max: yMax }} marken={kennMarken}
           xAchse={{ tex: "U_{1}", einheit: "V" }} yAchse={{ tex: "I_{A}", einheit: "nA" }} yFein
-        />
-        <div className="sp-kasten" aria-label="Momentanwerte">
-          <div><b>Beschleunigungsspannung</b><RichText text={`$U_{1} = ${tex(U, 1)}\\,\\mathsf{V}$`} /></div>
-          <div><b>Auffängerstrom</b><RichText text={`$I_{A} = ${tex(stromAblesen(iJetzt), iJetzt < 10 ? 2 : 1)}\\,\\mathsf{nA}$`} /></div>
-        </div>
-        <div className="sp-knoepfe" role="group" aria-label="Aufnahme der Kennlinie">
+        />}
+        {/* eine Zeile statt zweier Kästen: Das Diagramm braucht die Höhe (Hochformat) */}
+        {!lesen && <p className="sp-werte" aria-label="Momentanwerte" style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", columnGap: 24 }}>
+          {ueberU2
+            ? <span>Gegenspannung <RichText text={`$U_{2} = ${tex(u2(z), 1)}\\,\\mathsf{V}$`} /></span>
+            : <span>Beschleunigungsspannung <RichText text={`$U_{1} = ${tex(U, 1)}\\,\\mathsf{V}$`} /></span>}
+          <span>Auffängerstrom <RichText text={`$I_{A} = ${tex(stromAblesen(iJetzt), iJetzt < 10 ? 2 : 1)}\\,\\mathsf{nA}$`} /></span>
+        </p>}
+        {/* beim Ablesen dreht das Kind selbst: keine Aufnahmeautomatik, dafür mehr Höhe für die Kurve */}
+        {!lesen && z.kurve === 0 && !gesperrtU && <div className="sp-knoepfe" role="group" aria-label="Aufnahme der Kennlinie">
           <button type="button" className="sp-knopf" disabled={gesperrtU} onClick={starteAufnahme}>Kennlinie aufnehmen</button>
           <button type="button" className="sp-knopf" disabled={!auto} onClick={() => setAuto(false)}>Anhalten</button>
           <button type="button" className="sp-knopf" onClick={() => setErreicht(U)}>Kurve löschen</button>
-          <button type="button" className={"sp-knopf" + (marken ? " gewaehlt" : "")} aria-pressed={marken} onClick={() => setMarken(!marken)}>Maxima markieren</button>
-        </div>
-        <p className="sp-hinweis" role="status" aria-live="polite">{auto ? <RichText text={`Die Kennlinie läuft und die Spannung steigt gerade (jetzt $U_{1} = ${tex(U, 1)}\\,\\mathsf{V}$). Mit „Anhalten“ bleibt der erreichte Wert stehen.`} /> : "Stelle die Beschleunigungsspannung hoch: Die Kurve wird live mitgeschrieben. Der rote Punkt zeigt den aktuellen Wert. Der Abstand der Maxima ist die Anregungsenergie in eV. Kontaktspannung und Anfangsenergie der Elektronen verschieben die ganze Kurve im Modell nur um etwa 0,1 V."}</p>
+          {<button type="button" className={"sp-knopf" + (marken ? " gewaehlt" : "")} aria-pressed={marken} onClick={() => setMarken(!marken)}>Maxima markieren</button>}
+        </div>}
+        {!lesen && !ueberU2 && <p className="sp-hinweis" role="status" aria-live="polite">{auto ? "Die Kennlinie läuft und die Spannung steigt. Mit „Anhalten“ bleibt der erreichte Wert stehen." : "Stelle die Beschleunigungsspannung hoch: Die Kurve wird mitgeschrieben. Der rote Punkt zeigt den aktuellen Wert."}</p>}
       </section>
 
-      <section className="sp-karte" aria-labelledby="fh-elektronen">
+      {innen > 0 && <section className="sp-karte" aria-labelledby="fh-elektronen">
         <h3 id="fh-elektronen">Elektronen im Rohr</h3>
         <svg className="sp-svg" viewBox={`0 0 ${BW} 168`} role="img" aria-label={`Rohr von der Kathode zum Gitter. Zehn Elektronen laufen nach rechts. Bisher kamen ${L.gesamt} am Gitter an, ${L.anode} erreichten den Auffänger.`}>
-          <text x={BW / 2} y={18} textAnchor="middle" className="t19">{z.gas === 0 ? "Orange Schichten:" : "Violett (Falschfarbe, in Wirklichkeit UV):"}</text>
-          <text x={BW / 2} y={40} textAnchor="middle" className="t19">Hier regen Stöße die Atome an</text>
+          <text x={BW / 2} y={18} textAnchor="middle" className="t19">{z.gas === 0 ? "Orange Streifen: Leuchtschicht" : "Violette Streifen: UV (Falschfarbe)"}</text>
+          <text x={BW / 2} y={40} textAnchor="middle" className="t19">Punkte: blau wenig Energie, pink viel</text>
           <g transform="translate(0, 30)">
           <rect x={X0 - 10} y={22} width={X1 - X0 + 44} height={64} rx={8} fill="none" stroke="var(--line-strong)" strokeWidth={2} />
-          {profil.map((p, i) => <rect key={i} x={X0 + i * bandB} y={24} width={bandB + 0.5} height={60} fill={farbeBand} opacity={Math.min(0.85, p * helligkeit * 1.3)} />)}
+          {profil.map((p, i) => <rect key={i} x={X0 + i * bandB} y={24} width={bandB + 0.5} height={60} fill={farbeBand} opacity={p * helligkeit > 0.01 ? Math.min(0.95, 0.25 * p + p * helligkeit * 1.6) : 0} />)}
           <line x1={X0} y1={24} x2={X0} y2={84} stroke="#8a8f98" strokeWidth={5} />
           <line x1={X1} y1={24} x2={X1} y2={84} stroke="#4b5563" strokeWidth={2.5} strokeDasharray="3 3" />
           <line x1={X1 + 24} y1={24} x2={X1 + 24} y2={84} stroke="#4b5563" strokeWidth={5} />
@@ -143,6 +182,7 @@ export default function FranckHertzPanel({ zustand, uhr, gesperrt, onAendern }: 
           </g>
           <text x={BW / 2} y={162} textAnchor="middle" className="t19">K Kathode, G Gitter, A Auffänger</text>
         </svg>
+        {innen === 2 && <>
         <svg className="sp-svg" viewBox={`0 0 ${BW} ${balkenH + 38}`} role="img" aria-label="Energiebalken der zehn Elektronen mit Skala in Elektronvolt; eine rote Linie zeigt die Anregungsenergie">
           <g transform="translate(0, 22)">
             <text x={4} y={-4} className="t19"><tspan className="kursiv">E</tspan> in eV</text>
@@ -166,18 +206,20 @@ export default function FranckHertzPanel({ zustand, uhr, gesperrt, onAendern }: 
           </g>
         </svg>
         <p className="sp-hinweis">Jeder Balken ist ein Elektron. Bei einem Stoß mit Anregung sinkt sein Balken um die Höhe der roten Linie.</p>
+        </>}
         {/* Zeitsteuerung und Zähler liegen im Laborplatz auf der Bühne (BuehnenPlatz), sonst hier im Panel */}
         <BuehnenPlatz ort="steuerung"><ZeitSteuerung uhr={uhr} schritt={0.05} /></BuehnenPlatz>
         <BuehnenPlatz ort="werte">
           <div className="sp-kasten" data-werte role="group" aria-label="Zähler">
-            <div><b>Elektronen am Gitter</b><span>{L.gesamt}</span></div>
-            <div><b>davon am Auffänger</b><span>{L.anode}</span></div>
-            <div><b>Stöße mit Anregung</b><span>{L.stoesse}</span></div>
+            {/* auf der Bühne sind die <b>-Namen ausgeblendet: Der Wert nennt sich selbst */}
+            <div><b>Elektronen am Gitter</b><span>am Gitter: {L.gesamt}</span></div>
+            <div><b>davon am Auffänger</b><span>am Auffänger: {L.anode}</span></div>
+            {innen === 2 && <div><b>Stöße mit Anregung</b><span>Stöße: {L.stoesse}</span></div>}
           </div>
         </BuehnenPlatz>
-        <p className="sp-hinweis">Das Gitter beschleunigt die Elektronen, doch die meisten fliegen durch die Maschen hindurch. Der Auffänger fängt die Elektronen ein, die dahinter ankommen. Sein Strom ist der Auffängerstrom. Im Modell liegen die Leuchtschichten dort, wo die Elektronen die Anregungsenergie erreicht haben.</p>
-        <p className="sp-hinweis"><RichText text={`Die Gegenspannung ist $U_{2} = ${tex(u2(z), 1)}\\,\\mathsf{V}$: Elektronen, die am Gitter weniger Energie haben, kehren um und erreichen den Auffänger nicht.`} /></p>
-      </section>
+        {innen === 2 && <p className="sp-hinweis">Das Gitter beschleunigt die Elektronen, doch die meisten fliegen durch die Maschen hindurch. Der Auffänger fängt die Elektronen ein, die dahinter ankommen. Sein Strom ist der Auffängerstrom.</p>}
+        {innen === 2 && <p className="sp-hinweis"><RichText text={`Die Gegenspannung ist $U_{2} = ${tex(u2(z), 1)}\\,\\mathsf{V}$: Elektronen, die am Gitter weniger Energie haben, kehren um und erreichen den Auffänger nicht.`} /></p>}
+      </section>}
     </div>
   );
 }

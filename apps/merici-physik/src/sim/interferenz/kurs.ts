@@ -1,8 +1,8 @@
-// Kurs „Wellenlänge messen“ (Plan, Abschnitt S3): dreizehn Level in fünf Kapiteln. Muster erzeugen und vorhersagen (g, λ, N, a), Zeiger am Maximum und
-// Minimum, λ eines unbekannten Lasers, Weißlicht am Gitter, Fehlersuche am Gitter und (eA) Einzelspalt mit Spaltbreite und λ.
+// Kurs „Wie misst man die Wellenlänge von Licht mit einem Lineal?“ (Plan, Abschnitt S3). gA: Muster vorhersagen und erklären, Zeiger, vom Doppelspalt
+// zum Gitter, λ eines unbekannten Lasers messen, Weißlicht. eA: Einzelspalt, Silberscheibe als Reflexionsgitter, subjektive Methode.
 // Die Level sind Daten; der Selbsttest prüft jedes gegen seine Musterlösung. Alle Zahlen der Musterlösungen kommen aus der Physik (physik.ts).
 import type { ErklaerLevel, KursDef, KursLevel } from "../kern/kurs";
-import { hauptmaximumLage, normalisiere, START } from "./physik";
+import { hauptmaximumLage, normalisiere, SCHEIBE, START } from "./physik";
 
 /** Wellenlänge von Laser X im Level „Die Wellenlänge von Laser X bestimmen“ (m) */
 export const LASER_X = 473e-9;
@@ -14,7 +14,7 @@ const lage = (setup: Record<string, number | boolean>, k: number) => hauptmaximu
 
 /** Start von Laser X und Laser X2: Schirm bei 2 m (der Schirmabstand ist eine Messentscheidung des Kindes, siehe LEVEL-FREIHEIT.md 5.3).
  *  Das Kind zählt k und liest d_k an der Lupe ab (`ablesen: 2`, Toleranz 1 mm); der Ablesefehler entsteht dort wirklich, der Schalter bleibt aus. */
-const SETUP_X = { licht: 4, lambdaX: LASER_X, blende: 0, N: 2, b: 100e-6, a: 2, s: 0, ablesefehler: false, ablesen: 2 };
+const SETUP_X = { licht: 4, lambdaX: LASER_X, blende: 0, N: 2, b: 100e-6, a: 2, s: 0, kurve: false, ablesefehler: false, ablesen: 2 };
 /** Musterlösung: Schirm bei 5 m, damit der feste Ablesefehler von 1 mm klein gegen die Abstände bleibt */
 const A_MUSTER = 5;
 /** Messpunkte der Musterlösung: die Maxima 1. bis 4. Ordnung am Doppelspalt mit dem Schirm bei 5 m (die 5. Ordnung fehlt wegen der Spaltbreite) */
@@ -26,19 +26,23 @@ const messreiheE = [1, 2, 3, 4, 5].map((k) => ({ a: A_MUSTER, s: lage({ ...SETUP
 
 const GITTER_300 = 1e-3 / 300;
 
+/** Silberscheibe: grüner Laser; am Start steht die Scheibe so weit weg, dass kein Maximum den Schirm trifft */
+const SETUP_S = { licht: 1, scheibe: 1, a: 2, s: 0, kurve: false, ablesefehler: false, ablesen: 2 };
+const messreiheS = [[0.5, 1], [0.5, 2], [0.8, 1]].map(([a, k]) => ({ a: a!, s: lage({ ...SETUP_S, a: a! }, k!) }));
+
 const ALLE_LEVEL: KursLevel[] = [
   {
     id: "interferenz-1-muster",
     titel: "Das Doppelspaltmuster erzeugen",
     sim: "interferenz",
-    aufgabe: "Auf dem Blendenrad sitzt ein Gitter mit 600 Linien je Millimeter und alle 100 Spalte sind beleuchtet. Stelle stattdessen einen Doppelspalt mit dem Spaltabstand $g = 0{,}25\\,\\mathsf{mm}$ ein. Beleuchtet sollen genau zwei Spalte sein. Setze danach den Messpunkt $s$ auf das erste helle Maximum neben der Mitte.",
+    aufgabe: "Auf dem Blendenrad sitzt ein Gitter mit 600 Linien je Millimeter und alle 100 Spalte sind beleuchtet. Stelle stattdessen einen Doppelspalt mit dem Spaltabstand $g = 0{,}25\\,\\mathsf{mm}$ ein. Setze dann den Messpunkt $s$ auf den ersten hellen Streifen neben der Mitte. Die hellen Streifen zählt man von der Mitte aus: 0, 1, 2. Diese Zahl heißt Ordnung.",
     setup: { start: { licht: 0, blende: 4, N: 100, b: 50e-6, a: 2, s: 0, kurve: false }, gesperrt: ["licht", "b", "a"], schema: false, werkzeuge: ["schirmbild"] },
     anzeigen: ["sp-schirm"],
     ziel: {
       typ: "zustand",
       bedingungen: [
         { groesse: "einzel", ist: false, beschreibung: "Es ist ein Mehrfachspalt eingestellt, kein Einzelspalt" },
-        { groesse: "g", wert: 250e-6, tol: 1e-7, beschreibung: "Der Spaltabstand ist $g = 0{,}25\\,\\mathsf{mm}$" },
+        { groesse: "g", wert: 250e-6, tol: 1e-7, beschreibung: "Der Spaltabstand ist g = 0,25 mm" },
         { groesse: "N", wert: 2, tol: 0, beschreibung: "Es sind genau zwei Spalte beleuchtet" },
         { groesse: "markeK", wert: 1, tol: 0, beschreibung: "Der Messpunkt steht auf dem Maximum 1. Ordnung" },
       ],
@@ -46,15 +50,15 @@ const ALLE_LEVEL: KursLevel[] = [
     tipps: [
       "Im Blendenrad gibt es Mehrfachspalte mit zwei verschiedenen Abständen und mehrere Gitter. Dazu gehört die Einstellung „Zahl der Spalte“.",
       "Wähle den Mehrfachspalt mit dem kleineren Abstand und stelle die Zahl der Spalte auf 2. Dann siehst du viele ähnlich helle Maxima nebeneinander.",
-      "Das erste Maximum liegt nur wenige Millimeter neben der Mitte. Bewege den Messpunkt in kleinen Schritten, bis die Anzeige das Maximum 1. Ordnung meldet.",
+      "Das erste Maximum liegt nur wenige Millimeter neben der Mitte. Tippe im Schirmbild auf den Streifen oder nutze den Knopf „Maximum“, bis die Anzeige das Maximum 1. Ordnung meldet.",
     ],
     lernziel: "Du stellst einen Doppelspalt ein und findest die Maxima auf dem Schirm.",
     fragen: { vorher: "Woran erkennst du auf dem Schirm, ob ein Doppelspalt oder ein Gitter eingestellt ist?" },
     verstaendnis: {
       frage: "Welche Zahl gehört zum Maximum in der Mitte des Schirms?",
-      optionen: ["Die Ordnung $k = 0$, weil dort der Wegunterschied null ist", "Die Ordnung $k = 1$, weil es das erste Maximum ist", "Die Ordnung $k = 2$, weil zwei Spalte beleuchtet sind"],
+      optionen: ["Die Ordnung $k = 0$, weil dort beide Wege gleich lang sind", "Die Ordnung $k = 1$, weil es das erste Maximum ist", "Die Ordnung $k = 2$, weil zwei Spalte beleuchtet sind"],
       richtig: 0,
-      erklaerung: "In der Mitte ist der Wegunterschied null, alle Wellen kommen in Phase an. Das ist das Maximum 0. Ordnung und es ist das hellste.",
+      erklaerung: "In der Mitte sind die Wege von beiden Spalten gleich lang. Ihr Unterschied, der Gangunterschied (auch Wegunterschied), ist null: Die Wellen kommen im Gleichtakt an. Das ist das Maximum 0. Ordnung, das hellste.",
     },
     kriterien: "Blende, Spaltzahl und Messpunkt einstellen. Musterlösung: Mehrfachspalt 0,25 mm, $N = 2$, Messpunkt auf dem 1. Maximum (rotes Licht, Schirm bei 2 m: etwa 5,2 mm).",
     musterloesung: { zustand: { blende: 0, N: 2, s: lage({ licht: 0, blende: 0, N: 2, a: 2 }, 1) } },
@@ -73,24 +77,24 @@ const ALLE_LEVEL: KursLevel[] = [
         optionen: ["Die Maxima rücken näher zusammen", "Die Maxima liegen an denselben Stellen", "Die Maxima rücken weiter auseinander"],
         richtig: 2,
       },
-      versuch: [{ groesse: "g", wert: 250e-6, tol: 1e-7, beschreibung: "Du hast den Doppelspalt mit $g = 0{,}25\\,\\mathsf{mm}$ eingestellt" }],
+      versuch: [{ groesse: "g", wert: 250e-6, tol: 1e-7, beschreibung: "Du hast den Doppelspalt mit g = 0,25 mm eingestellt" }],
       begruendung: {
         frage: "Wie erklärst du, was du gesehen hast?",
         optionen: [
-          "Bei kleinerem $g$ ist der Wegunterschied $g \\cdot \\sin(\\alpha)$ kleiner und erreicht $\\lambda$ erst bei größerem Winkel.",
+          "Bei engeren Spalten muss man weiter zur Seite, bis die beiden Wege sich um ein ganzes Wellenstück unterscheiden.",
           "Bei kleinerem $g$ ist weniger Licht da, deshalb liegen die Maxima dichter an der Mitte und sind schwächer.",
           "Bei kleinerem $g$ wird die Wellenlänge des Lichts größer, deshalb liegen die Maxima weiter außen.",
         ],
         richtig: 0,
-        erklaerung: "Für das Maximum 1. Ordnung gilt $g \\cdot \\sin(\\alpha_{1}) = \\lambda$. Wird $g$ halb so groß, muss $\\sin(\\alpha_{1})$ doppelt so groß werden. Die Wellenlänge bleibt dabei gleich.",
+        erklaerung: "Neben der Mitte sind die Wege von den zwei Spalten verschieden lang. Hell ist es, wo der Unterschied eine ganze Wellenlänge ausmacht. Liegen die Spalte enger, entsteht dieser Unterschied erst bei größerem Winkel. Die Wellenlänge selbst bleibt gleich.",
       },
     },
     tipps: [
       "Vergleiche den Schirm vor und nach dem Wechsel der Blende. Achte auf den Abstand zwischen der Mitte und dem ersten Maximum.",
-      "Das Maximum 1. Ordnung liegt dort, wo der Wegunterschied zwischen benachbarten Spalten genau eine Wellenlänge beträgt.",
-      "Der Wegunterschied ist $g \\cdot \\sin(\\alpha)$. Ist $g$ kleiner, braucht $\\sin(\\alpha)$ einen größeren Wert, damit der Wegunterschied $\\lambda$ erreicht.",
+      "Der erste helle Streifen liegt dort, wo die Welle von einem Spalt genau eine Wellenlänge weiter läuft als die vom anderen.",
+      "Stell dir die zwei Wege zu einem Punkt auf dem Schirm vor. Rücken die Spalte zusammen, werden die Wege ähnlicher. Wie weit musst du dann zur Seite, bis wieder eine ganze Welle Unterschied da ist?",
     ],
-    lernziel: "Du sagst vorher, wie der Spaltabstand $g$ die Lage der Maxima verändert, und begründest es mit dem Wegunterschied.",
+    lernziel: "Du sagst vorher, wie der Spaltabstand $g$ die Lage der Maxima verändert, und begründest es mit den beiden Wegen des Lichts.",
     fragen: { vorher: "Wovon hängt es ab, wo das erste helle Maximum liegt?" },
     verstaendnis: {
       frage: "Du ersetzt den Doppelspalt durch ein Gitter mit noch viel kleinerem Spaltabstand. Was erwartest du?",
@@ -119,18 +123,18 @@ const ALLE_LEVEL: KursLevel[] = [
       begruendung: {
         frage: "Wie erklärst du, was du gesehen hast?",
         optionen: [
-          "Blaues Licht hat die kleinere Wellenlänge. Der Wegunterschied $\\lambda$ wird schon bei einem kleineren Winkel erreicht.",
+          "Blaues Licht hat die kleinere Wellenlänge. Ein ganzes Wellenstück Unterschied der Wege entsteht schon bei kleinerem Winkel.",
           "Blaues Licht hat die größere Wellenlänge. Es wird deshalb weniger stark abgelenkt.",
           "Blaues Licht ist energiereicher und bringt deshalb mehr Maxima auf den Schirm, die Lage bleibt gleich.",
         ],
         richtig: 0,
-        erklaerung: "Rot hat etwa $650\\,\\mathsf{nm}$, Blau etwa $445\\,\\mathsf{nm}$. Wegen $g \\cdot \\sin(\\alpha_{1}) = \\lambda$ gehört zur kleineren Wellenlänge der kleinere Winkel.",
+        erklaerung: "Rot hat etwa $650\\,\\mathsf{nm}$, Blau etwa $445\\,\\mathsf{nm}$. Hell ist es, wo sich die Wege um eine Wellenlänge unterscheiden. Für die kürzere blaue Welle reicht dazu ein kleinerer Winkel.",
       },
     },
     tipps: [
       "Schau auf die Lage des ersten Maximums, bevor und nachdem du die Lichtfarbe wechselst.",
       "Die Lichtfarbe bestimmt die Wellenlänge $\\lambda$. Rotes Licht hat eine andere Wellenlänge als blaues. Vergleiche, welche größer ist.",
-      "Es gilt $g \\cdot \\sin(\\alpha_{1}) = \\lambda$. Bei gleichem $g$ gehört zu einem kleineren $\\lambda$ auch ein kleinerer $\\sin(\\alpha_{1})$.",
+      "Der erste helle Streifen liegt dort, wo die beiden Wege sich um eine Wellenlänge unterscheiden. Welche Farbe braucht dafür weniger Abstand von der Mitte?",
     ],
     lernziel: "Du sagst vorher, wie die Wellenlänge $\\lambda$ die Lage der Maxima verändert.",
     fragen: { vorher: "Hat rotes oder blaues Licht die größere Wellenlänge?" },
@@ -171,7 +175,7 @@ const ALLE_LEVEL: KursLevel[] = [
     },
     tipps: [
       "Vergleiche die Lage der hellen Stellen mit zwei Spalten und mit 100 Spalten. Vergleiche auch ihre Breite.",
-      "Die Lage der Hauptmaxima kommt aus dem Wegunterschied zwischen benachbarten Spalten. Was davon ändert sich, wenn weitere Spalte dazukommen?",
+      "Die Lage der Hauptmaxima kommt aus dem Gangunterschied zwischen benachbarten Spalten. Was davon ändert sich, wenn weitere Spalte dazukommen?",
       "Die Gleichung $g \\cdot \\sin(\\alpha_{k}) = k \\cdot \\lambda$ enthält die Zahl der Spalte nicht. Mit mehr Spalten ändert sich nur, wie schnell die Helligkeit neben dem Maximum abfällt.",
     ],
     lernziel: "Du erkennst, dass viele Spalte die Maxima nicht verschieben, sondern schärfer machen. So wird aus dem Doppelspalt ein Gitter.",
@@ -189,7 +193,8 @@ const ALLE_LEVEL: KursLevel[] = [
     id: "interferenz-5-gitter",
     titel: "Das erste Maximum auf 20 cm bringen",
     sim: "interferenz",
-    aufgabe: "Gerade fällt rotes Licht auf ein Gitter mit 80 Linien je Millimeter, der Schirm steht $1{,}0\\,\\mathsf{m}$ entfernt. Das Maximum 1. Ordnung soll etwa 20 cm von der Mitte entfernt liegen. Erreiche das auf einem Weg deiner Wahl. Lichtquelle, Blendenrad und Schirmabstand darfst du ändern. Den Messpunkt $s$ kannst du auf das Maximum setzen und ablesen.",
+    zusatz: true,
+    aufgabe: "Rotes Licht fällt auf ein Gitter mit 80 Linien je Millimeter, der Schirm steht $1{,}0\\,\\mathsf{m}$ entfernt. Das Maximum 1. Ordnung soll 20 cm neben der Mitte liegen. Überlege zuerst, was du dafür ändern kannst, und stelle es dann ein: Lichtquelle, Blendenrad oder Schirmabstand.",
     setup: { start: { licht: 0, blende: 2, N: 100, b: 100e-6, a: 1, s: 0 }, gesperrt: ["N", "b"], schema: false, werkzeuge: ["tabelle", "schirmbild"] },
     anzeigen: ["sp-schirm"],
     ziel: {
@@ -202,7 +207,7 @@ const ALLE_LEVEL: KursLevel[] = [
     tipps: [
       "Der Abstand des ersten Maximums von der Mitte hängt von der Wellenlänge, vom Gitter und vom Schirmabstand ab. Probiere nacheinander aus, was jede Einstellung auf dem Schirm bewirkt.",
       "Beim Schirmabstand $1\\,\\mathsf{m}$ liegt das erste Maximum bei Rot und diesem Gitter etwa $5\\,\\mathsf{cm}$ von der Mitte. Es wächst gleichmäßig mit dem Schirmabstand $a$. Ein Gitter mit mehr Linien je Millimeter lenkt stärker ab.",
-      "Mit $5{,}2\\,\\mathsf{cm}$ bei $1\\,\\mathsf{m}$ brauchst du für $20\\,\\mathsf{cm}$ einen Schirmabstand von etwa $3{,}85\\,\\mathsf{m}$. Ein anderes Gitter bringt dich schon bei einem anderen Abstand ans Ziel.",
+      "Rechne mit dem Dreisatz: Liegt das Maximum bei $1\\,\\mathsf{m}$ Abstand $5{,}2\\,\\mathsf{cm}$ weit außen, dann gehören zu $10\\,\\mathsf{cm}$ fast $2\\,\\mathsf{m}$. Rechne genauso für dein Ziel.",
     ],
     lernziel: "Du erkennst, dass der Abstand der Maxima mit dem Schirmabstand $a$, dem Gitter und der Wellenlänge zusammenhängt, und erreichst ein Ziel auf mehr als einem Weg.",
     fragen: { vorher: "Was passiert mit dem Abstand der Maxima, wenn du den Schirm weiter von der Blende wegschiebst?", nachher: "Welchen anderen Weg gibt es noch, den Abstand von 20 cm zu erreichen? Was ändert sich dabei außer der Lage des ersten Maximums?" },
@@ -219,25 +224,25 @@ const ALLE_LEVEL: KursLevel[] = [
     id: "interferenz-6-zeiger-maximum",
     titel: "Zeiger am Maximum",
     sim: "interferenz",
-    aufgabe: "Unter dem Schirm siehst du die Zeigerkette für den Messpunkt $s$. Jeder Spalt liefert einen Zeiger. Verschiebe den Messpunkt, bis beide Zeiger in dieselbe Richtung zeigen und der Summenzeiger am längsten ist, aber nicht in der Mitte. Es soll das Maximum 1. Ordnung sein.",
-    setup: { start: { licht: 0, blende: 0, N: 2, b: 50e-6, a: 2, s: 0, kurve: false }, gesperrt: ["licht", "blende", "N", "b", "a"], schema: false, werkzeuge: ["schirmbild"] },
+    aufgabe: "Die Zeigerkette zeigt für den Messpunkt, wie die Wellen beider Spalte stehen. Ziehe den Messpunkt im Schirmbild von der Mitte nach rechts, bis beide Zeiger zum ersten Mal wieder in dieselbe Richtung zeigen: Das ist das Maximum 1. Ordnung.",
+    setup: { start: { licht: 0, blende: 0, N: 2, b: 50e-6, a: 2, s: 0, kurve: false, freihand: 1 }, gesperrt: ["licht", "blende", "N", "b", "a", "kurve", "freihand"], schema: false, werkzeuge: ["schirmbild"] },
     anzeigen: ["sp-schirm", "sp-zeiger"],
     ziel: {
       typ: "zustand",
       bedingungen: [{ groesse: "markeK", wert: 1, tol: 0, beschreibung: "Der Messpunkt steht auf dem Maximum 1. Ordnung" }],
     },
     tipps: [
-      "Beobachte die Zeigerkette, während du den Messpunkt langsam von der Mitte nach rechts schiebst.",
+      "Schau auf den grünen Zeiger, während du den Messpunkt langsam von der Mitte nach rechts ziehst. Mit den Knöpfen „fein“ rückst du in kleinen Schritten.",
       "In der Mitte zeigen beide Zeiger in dieselbe Richtung. Weiter rechts dreht sich der zweite Zeiger gegen den ersten. Du suchst die Stelle, an der er sich genau einmal ganz herumgedreht hat.",
-      "Ein ganzer Umlauf bedeutet einen Wegunterschied von einer Wellenlänge. Das passiert bei etwa $5\\,\\mathsf{mm}$ neben der Mitte. Die Anzeige meldet dir das Maximum 1. Ordnung.",
+      "Ein ganzer Umlauf bedeutet $\\Delta s = \\lambda$, also $\\sin(\\alpha) = \\frac{\\lambda}{g}$. Berechne das für $\\lambda = 650\\,\\mathsf{nm}$ und $g = 0{,}25\\,\\mathsf{mm}$ und daraus mit $a = 2\\,\\mathsf{m}$ die Stelle auf dem Schirm.",
     ],
-    lernziel: "Du erkennst, dass im Maximum die Zeiger aller Spalte in dieselbe Richtung zeigen, weil der Wegunterschied ein ganzes Vielfaches von $\\lambda$ ist.",
-    fragen: { vorher: "Wie viele Zeiger siehst du bei einem Doppelspalt und wie liegen sie in der Mitte des Schirms?" },
+    lernziel: "Du erkennst, dass im Maximum die Zeiger aller Spalte in dieselbe Richtung zeigen, weil der Gangunterschied ein ganzes Vielfaches von $\\lambda$ ist.",
+    fragen: { vorher: "Um welchen Winkel muss sich Zeiger 2 gegen Zeiger 1 drehen, bis beide wieder gleich zeigen?" },
     verstaendnis: {
-      frage: "Wie groß ist der Wegunterschied zwischen den beiden Spalten im Maximum 1. Ordnung?",
+      frage: "Wie groß ist der Gangunterschied zwischen den beiden Spalten im Maximum 1. Ordnung?",
       optionen: ["Null, wie in der Mitte des Schirms", "Genau eine Wellenlänge $\\lambda$", "Eine halbe Wellenlänge $\\frac{\\lambda}{2}$"],
       richtig: 1,
-      erklaerung: "Im Maximum k. Ordnung beträgt der Wegunterschied $k \\cdot \\lambda$. Der zweite Zeiger hat sich genau $k$-mal herumgedreht und zeigt wieder wie der erste.",
+      erklaerung: "Im Maximum k. Ordnung beträgt der Gangunterschied $k \\cdot \\lambda$. Der zweite Zeiger hat sich genau $k$-mal herumgedreht und zeigt wieder wie der erste.",
     },
     kriterien: "Zeiger als Phasenbild. Maximum: Phasenunterschied $2\\pi \\cdot k$.",
     musterloesung: { zustand: { s: lage({ licht: 0, blende: 0, N: 2, a: 2 }, 1) } },
@@ -246,22 +251,22 @@ const ALLE_LEVEL: KursLevel[] = [
     id: "interferenz-7-zeiger-minimum",
     titel: "Zeiger am Minimum",
     sim: "interferenz",
-    aufgabe: "Beim Doppelspalt gibt es zwischen den hellen Maxima dunkle Stellen. Finde mit der Zeigerkette eine dunkle Stelle zwischen der Mitte und dem Maximum 1. Ordnung. Die Intensität soll dort fast null sein. Beschreibe, wie die beiden Zeiger dort stehen.",
-    setup: { start: { licht: 0, blende: 0, N: 2, b: 50e-6, a: 2, s: 0, kurve: false }, gesperrt: ["licht", "blende", "N", "b", "a"], schema: false, werkzeuge: ["schirmbild"] },
+    aufgabe: "Beim Doppelspalt gibt es zwischen den hellen Maxima dunkle Stellen. Finde mit der Zeigerkette eine dunkle Stelle zwischen der Mitte und dem Maximum 1. Ordnung. Die Intensität soll dort fast null sein. Sieh dir an, wie die beiden Zeiger dort stehen: Danach kommt eine Frage zum Gangunterschied.",
+    setup: { start: { licht: 0, blende: 0, N: 2, b: 50e-6, a: 2, s: 0, kurve: false, freihand: 1 }, gesperrt: ["licht", "blende", "N", "b", "a", "kurve", "freihand"], schema: false, werkzeuge: ["schirmbild"] },
     anzeigen: ["sp-schirm", "sp-zeiger"],
     ziel: {
       typ: "zustand",
-      bedingungen: [{ groesse: "intensitaet", wert: 0, tol: 0.03, beschreibung: "Die Intensität $\\frac{I}{I_{0}}$ am Messpunkt ist fast null (unter 0,03)" }],
+      bedingungen: [{ groesse: "intensitaet", wert: 0, tol: 0.03, beschreibung: "Die Intensität I/I₀ am Messpunkt ist fast null (unter 0,03)" }],
     },
     tipps: [
       "Schau auf die Länge des Summenzeigers. Das Quadrat seiner Länge ist die Helligkeit.",
       "Das Minimum liegt genau in der Mitte zwischen dem Maximum 0. und dem Maximum 1. Ordnung.",
-      "Dort ist der zweite Zeiger um eine halbe Umdrehung gedreht. Beide Zeiger zeigen entgegengesetzt und heben sich auf. Das passiert bei etwa $2{,}6\\,\\mathsf{mm}$.",
+      "Dort ist Zeiger 2 um eine halbe Umdrehung gedreht. Rechne die Lage des Maximums 1. Ordnung mit $s_{1} \\approx \\frac{\\lambda \\cdot a}{g}$ aus ($\\lambda = 650\\,\\mathsf{nm}$, $a = 2\\,\\mathsf{m}$, $g = 0{,}25\\,\\mathsf{mm}$) und nimm die Hälfte.",
     ],
-    lernziel: "Du erkennst, dass im Minimum die Zeiger sich aufheben, weil der Wegunterschied eine halbe Wellenlänge beträgt.",
+    lernziel: "Du erkennst, dass im Minimum die Zeiger sich aufheben, weil der Gangunterschied eine halbe Wellenlänge beträgt.",
     fragen: { vorher: "Wie müssen zwei gleich lange Zeiger stehen, damit ihre Summe null ist?" },
     verstaendnis: {
-      frage: "Wie groß ist der Wegunterschied im ersten Minimum neben der Mitte?",
+      frage: "Wie groß ist der Gangunterschied im ersten Minimum neben der Mitte?",
       optionen: ["Eine halbe Wellenlänge", "Eine ganze Wellenlänge", "Null, weil sich die Wellen auslöschen"],
       richtig: 0,
       erklaerung: "Bei einer halben Wellenlänge Unterschied treffen Wellenberg und Wellental aufeinander. Die beiden Zeiger zeigen entgegengesetzt, die Summe ist null.",
@@ -271,14 +276,29 @@ const ALLE_LEVEL: KursLevel[] = [
   },
   {
     id: "interferenz-8-laser-x",
-    titel: "Die Wellenlänge von Laser X bestimmen",
+    titel: "Selbst messen: Die Wellenlänge von Laser X",
     sim: "interferenz",
-    aufgabe: "Ein Laser X hat eine dir unbekannte Wellenlänge (jedes Level hat seinen eigenen Laser X). Er leuchtet auf den Doppelspalt mit $g = 0{,}25\\,\\mathsf{mm}$. Den Schirmabstand wählst du selbst, er darf zwischen $0{,}5\\,\\mathsf{m}$ und $5{,}0\\,\\mathsf{m}$ liegen. Setze den Messpunkt nacheinander auf die Maxima und übernimm sie in die Tabelle. Zähle die Ordnung $k$ vom Maximum in der Mitte aus und lies den Abstand $d_{k}$ an der Lupe ab, das geht nur auf etwa $1\\,\\mathsf{mm}$ genau. Trag beides ein und bestimme $\\lambda$ aus der Steigung von $\\sin(\\alpha_{k})$ gegen $k$.",
-    setup: { start: SETUP_X, gesperrt: ["licht", "blende", "N", "b", "ablesefehler", "ablesen"], schema: false, werkzeuge: ["tabelle", "schirmbild", "auswertung"] },
+    messauftrag: true,
+    messplan: [
+      {
+        frage: "Was veränderst du von Messwert zu Messwert?",
+        optionen: ["Die Ordnung $k$ des Maximums, das du abliest", "Die Wellenlänge des Lasers, der die Blende beleuchtet", "Den Spaltabstand $g$ nach jedem einzelnen Messwert"],
+        richtig: 0,
+        erklaerung: "Der Laser ist das, was du untersuchst, er bleibt. Wechselst du nach jedem Wert die Blende, passen die Werte nicht auf eine gemeinsame Gerade.",
+      },
+      {
+        frage: "Was trägst du gegeneinander auf, damit eine Ursprungsgerade entsteht?",
+        optionen: ["$d_{k}$ über dem Spaltabstand $g$", "$\\sin(\\alpha_{k})$ über der Ordnung $k$", "Die Ordnung $k$ über dem Schirmabstand $a$"],
+        richtig: 1,
+        erklaerung: "In der Gleichung $g \\cdot \\sin(\\alpha_{k}) = k \\cdot \\lambda$ sind $g$ und $\\lambda$ fest. Proportional zueinander sind die beiden Größen, die sich von Maximum zu Maximum ändern.",
+      },
+    ],
+    aufgabe: "Bestimme die Wellenlänge von Laser X so genau wie möglich. Blende und Schirmabstand wählst du. Setze den Messpunkt auf ein Maximum, tippe „Messwert übernehmen“ und lies Ordnung $k$ und Abstand $d_{k}$ an der Lupe ab. Nimm mindestens drei Maxima und rechne aus der Steigung.",
+    setup: { start: SETUP_X, gesperrt: ["licht", "kurve", "ablesefehler", "ablesen"], schema: false, werkzeuge: ["tabelle", "schirmbild", "auswertung"], ergebnisVerbergen: true },
     anzeigen: ["sp-schirm"],
-    ziel: { typ: "ergebnis", groesse: "\\lambda", wert: LASER_X, relTol: 0.05, einheit: "m", anzeige: { einheit: "nm", faktor: 1e9 }, auswertung: "sin-k" },
+    ziel: { typ: "ergebnis", groesse: "\\lambda", wert: LASER_X, relTol: 0.05, einheit: "m", anzeige: { einheit: "nm", faktor: 1e9 }, auswertung: "sin-k", mindest: 3 },
     tipps: [
-      "Der Fehler beim Ablesen ist immer etwa gleich groß, egal wo das Maximum liegt. Wie groß ist er im Vergleich zum Abstand $d_{k}$, wenn der Schirm nah steht und wenn er weit weg steht? Nimm außerdem mehrere Maxima auf, nicht nur eines. Das Maximum in der Mitte zählt nicht, es hat die Ordnung 0. Manche Ordnungen fehlen, weil sie im Minimum der Spaltfunktion liegen.",
+      "Der Ablesefehler ist überall etwa gleich groß. Wo fällt er weniger ins Gewicht: bei nahem oder fernem Schirm? Achtung: Ist eine Lücke zwischen zwei hellen Streifen doppelt so groß, fehlt dort eine Ordnung, sie zählt trotzdem mit.",
       "Aus dem Abstand $d_{k}$ und dem Schirmabstand $a$ berechnest du den Winkel mit $\\tan(\\alpha_{k}) = \\frac{d_{k}}{a}$. Die Auswertung der Tabelle macht das für dich. Je weiter der Schirm steht, desto größer sind die Abstände $d_{k}$ und desto weniger fällt der Ablesefehler ins Gewicht.",
       "Aus $g \\cdot \\sin(\\alpha_{k}) = k \\cdot \\lambda$ folgt $\\lambda = g \\cdot \\frac{\\sin(\\alpha_{k})}{k}$, also $\\lambda = g \\cdot$ Steigung.",
     ],
@@ -294,19 +314,20 @@ const ALLE_LEVEL: KursLevel[] = [
       richtig: 0,
       erklaerung: "Der Ablesefehler von etwa $1\\,\\mathsf{mm}$ hängt nicht vom Schirmabstand ab, die Abstände $d_{k} \\approx k \\cdot \\frac{\\lambda \\cdot a}{g}$ wachsen aber mit $a$. Der relative Fehler $\\frac{1\\,\\mathsf{mm}}{d_{k}}$ sinkt also. Aus demselben Grund helfen höhere Ordnungen: Sie liegen weiter außen. Die Helligkeit auf dem Schirm spielt in der Simulation keine Rolle.",
     },
-    kriterien: "Ergebnis innerhalb von 5 % von 473 nm. Schirmabstand frei. Das Kind zählt $k$ selbst und liest $d_{k}$ an der Lupe ab (Toleranz $1\\,\\mathsf{mm}$, ohne Hilfslinie); der Schalter Ablesefehler ist aus, weil der Fehler beim Ablesen wirklich entsteht. Selbsttest: Auch im ungünstigsten Fall (alle Ablesungen $1\\,\\mathsf{mm}$ zu groß) bleibt das Ergebnis mit den Ordnungen 1 bis 4 bei $a \\geq 4\\,\\mathsf{m}$ unter 5 %; bei kleinem Schirmabstand ist der Fehler größer. Musterlösung $a = 5{,}0\\,\\mathsf{m}$.",
+    kriterien: "Ergebnis innerhalb von 5 % von 473 nm. Blende, Spaltzahl und Schirmabstand frei. Das Kind zählt $k$ selbst und liest $d_{k}$ an der Lupe ab (Toleranz $1\\,\\mathsf{mm}$, ohne Hilfslinie); der Schalter Ablesefehler ist aus, weil der Fehler beim Ablesen wirklich entsteht. Selbsttest: Auch im ungünstigsten Fall (alle Ablesungen $1\\,\\mathsf{mm}$ zu groß) bleibt das Ergebnis mit den Ordnungen 1 bis 4 bei $a \\geq 4\\,\\mathsf{m}$ unter 5 %; bei kleinem Schirmabstand ist der Fehler größer. Musterlösung $a = 5{,}0\\,\\mathsf{m}$.",
     musterloesung: { messreihe: messreiheX },
   },
   {
     id: "interferenz-9-fehlersuche-gitter",
-    titel: "Fehlersuche: Das Gitter wirkt wie ein Doppelspalt",
+    titel: "Fehlersuche: Das Gitter liefert keine Linien",
+    zusatz: true,
     sim: "interferenz",
     aufgabe: "Du hast ein Gitter mit 300 Linien je Millimeter eingesetzt. Es soll scharfe Hauptmaxima liefern. Auf dem Schirm siehst du aber breite, verwaschene Maxima und keine scharfen Linien. Irgendwo im Aufbau steckt ein Fehler. Alle Einstellungen darfst du ändern. Finde den Fehler, behebe ihn und nenne die Ursache.",
-    setup: { start: { licht: 0, blende: 3, N: 2, b: 50e-6, a: 1, s: 0, kurve: false }, gesperrt: [], schema: false, werkzeuge: ["schirmbild"] },
+    setup: { start: { licht: 0, blende: 3, N: 2, b: 50e-6, a: 1, s: 0, kurve: false }, gesperrt: ["scheibe"], schema: false, werkzeuge: ["schirmbild"] },
     anzeigen: ["sp-schirm"],
     ziel: {
       typ: "fehlersuche",
-      bedingungen: [{ groesse: "N", wert: 100, tol: 0, beschreibung: "Das ganze Gitter ist beleuchtet (100 Spalte)" }],
+      bedingungen: [{ groesse: "N", wert: 100, tol: 0, beschreibung: "Auf dem Schirm stehen scharfe, sehr schmale Linien" }],
       ursache: {
         frage: "Was war falsch eingestellt?",
         optionen: [
@@ -332,7 +353,7 @@ const ALLE_LEVEL: KursLevel[] = [
       richtig: 0,
       erklaerung: "Die Schärfe der Maxima hängt von der Zahl der Spalte ab, die mitwirken. Beleuchtet ein dünner Laserstrahl nur wenige Spalte, sind die Maxima breit. Ein schmaler Strahl macht sie also nicht schärfer. Die Zahl der Spalte bestimmt nicht nur die Helligkeit, sondern vor allem die Breite.",
     },
-    kriterien: "Fehler: Zahl der beleuchteten Spalte $N = 2$ statt 100 (typische Falle am Übergang Doppelspalt zu Gitter). Keine Regler gesperrt: Der Selbsttest prüft, dass kein anderer Regler allein das Ziel erreicht.",
+    kriterien: "Fehler: Zahl der beleuchteten Spalte $N = 2$ statt 100 (typische Falle am Übergang Doppelspalt zu Gitter). Alle Regler des Aufbaus sind frei: Der Selbsttest prüft, dass kein anderer Regler allein das Ziel erreicht.",
     musterloesung: { zustand: { N: 100 }, ursache: 2 },
   },
   {
@@ -370,7 +391,7 @@ const ALLE_LEVEL: KursLevel[] = [
       "Vergleiche $\\sin(\\alpha_{1}) = \\frac{\\lambda}{g}$ für Rot und für Blau. Welche Wellenlänge ist größer? Wo liegt dann das Maximum?",
     ],
     lernziel: "Du erklärst das Farbspektrum am Gitter und siehst, dass sich höhere Ordnungen überlappen.",
-    fragen: { vorher: "Weißes Licht besteht aus allen Farben. Was macht das Gitter mit ihnen?" },
+    fragen: { vorher: "Weißes Licht besteht aus allen Farben. Was macht das Gitter mit ihnen?", nachher: "Sieh dir den Aufbau im 3D-Bild an: Wozu stehen vor dem Gitter ein Spalt und eine Linse?" },
     verstaendnis: {
       frage: "Das sichtbare Licht reicht von etwa $400\\,\\mathsf{nm}$ bis $700\\,\\mathsf{nm}$. Welche Spektren überlappen sich am Gitter?",
       optionen: ["Das 1. und das 2. Spektrum", "Das 2. und das 3. Spektrum", "Keine, sie liegen immer getrennt"],
@@ -384,28 +405,28 @@ const ALLE_LEVEL: KursLevel[] = [
     id: "interferenz-11-einzelspalt-breite",
     titel: "eA: Die Spaltbreite am Einzelspalt wählen",
     sim: "interferenz",
-    aufgabe: "Rotes Laserlicht ($\\lambda = 650\\,\\mathsf{nm}$) fällt auf einen Einzelspalt. Gerade ist der Spalt $50\\,\\mathsf{\\mu m}$ breit und der Schirm steht $2{,}0\\,\\mathsf{m}$ entfernt. Das helle Maximum in der Mitte soll bis zum ersten dunklen Minimum etwa $13\\,\\mathsf{mm}$ von der Mitte reichen. Rechne aus, wie du Spaltbreite $b$ und Schirmabstand $a$ dafür einstellen kannst, und stelle es ein. Beide darfst du ändern.",
+    aufgabe: "Rotes Laserlicht fällt auf einen $50\\,\\mathsf{\\mu m}$ breiten Einzelspalt, der Schirm steht $2{,}0\\,\\mathsf{m}$ entfernt. Ändere Spaltbreite $b$ und Schirmabstand $a$ und beobachte das helle Band in der Mitte. Bringe das erste dunkle Minimum auf etwa $13\\,\\mathsf{mm}$ von der Mitte.",
     setup: { start: { licht: 0, blende: 5, N: 2, b: 50e-6, a: 2, s: 0, kurve: false }, gesperrt: ["licht", "blende", "N"], schema: false, werkzeuge: ["schirmbild"] },
     anzeigen: ["sp-schirm"],
     ziel: {
       typ: "zustand",
       bedingungen: [
         { groesse: "einzel", ist: true, beschreibung: "Es ist der Einzelspalt eingestellt" },
-        { groesse: "d1", wert: 0.013, tol: 0.001, beschreibung: "Das erste Minimum liegt $13\\,\\mathsf{mm}$ von der Mitte entfernt (auf 1 mm genau)" },
+        { groesse: "d1", wert: 0.013, tol: 0.001, beschreibung: "Das erste Minimum liegt 13 mm von der Mitte entfernt (auf 1 mm genau)" },
       ],
     },
     tipps: [
       "Je schmaler der Spalt und je weiter der Schirm, desto weiter liegt das erste Minimum von der Mitte. Probiere aus, was jeder Regler allein bewirkt.",
-      "Für das erste Minimum gilt $b \\cdot \\sin(\\alpha_{1}) = \\lambda$. Bei kleinen Winkeln ist $\\sin(\\alpha_{1}) \\approx \\frac{d_{1}}{a}$.",
-      "Löse nach $b$ auf. Es gilt $b = \\frac{\\lambda \\cdot a}{d_{1}}$. Setze $\\lambda = 650\\,\\mathsf{nm}$, $d_{1} = 13\\,\\mathsf{mm}$ und einen Schirmabstand $a$ deiner Wahl ein. Zu jedem Abstand gehört eine Spaltbreite.",
+      "Ändere erst nur $b$ und merke dir, wo die erste dunkle Stelle liegt. Ändere dann nur $a$.",
+      "Am Start liegt die erste dunkle Stelle etwa $26\\,\\mathsf{mm}$ neben der Mitte. Du brauchst die Hälfte. Welchen Regler musst du dafür verdoppeln oder halbieren?",
     ],
-    lernziel: "Du bestimmst am Einzelspalt die Spaltbreite $b$ aus dem ersten Minimum und findest mehrere passende Kombinationen aus $b$ und $a$ (eA).",
+    lernziel: "Du beobachtest, wie Spaltbreite $b$ und Schirmabstand $a$ die Lage des ersten Minimums verändern (eA).",
     fragen: { vorher: "Was passiert mit der Breite des hellen Streifens in der Mitte, wenn der Spalt schmaler wird?", nachher: "Du hast mehr als einen Weg zu 13 mm. Welche der beiden Größen würdest du ändern, wenn der Schirm nicht verstellbar wäre?" },
     verstaendnis: {
       frage: "Du halbierst die Spaltbreite $b$. Was passiert mit dem Abstand des ersten Minimums von der Mitte?",
       optionen: ["Er halbiert sich", "Er verdoppelt sich", "Er bleibt gleich"],
       richtig: 1,
-      erklaerung: "Aus $b \\cdot \\sin(\\alpha_{1}) = \\lambda$ folgt: Halbes $b$ braucht doppelten $\\sin(\\alpha_{1})$. Ein schmalerer Spalt beugt das Licht stärker.",
+      erklaerung: "Du hast es am Versuch gesehen: Je schmaler der Spalt, desto breiter das Muster. Halbes $b$ rückt das Minimum etwa doppelt so weit hinaus. Ein schmalerer Spalt beugt das Licht stärker.",
     },
     kriterien: "Einzelspalt: $b = \\frac{\\lambda \\cdot a}{d_{1}}$. Der Regler bietet 50, 100 und 200 µm. Drei Wege: $b = 50\\,\\mathsf{\\mu m}$ mit $a = 1{,}0\\,\\mathsf{m}$, $b = 100\\,\\mathsf{\\mu m}$ mit $a = 2{,}0\\,\\mathsf{m}$ (Musterlösung), $b = 200\\,\\mathsf{\\mu m}$ mit $a = 4{,}0\\,\\mathsf{m}$.",
     musterloesung: { zustand: { b: 100e-6 } },
@@ -414,10 +435,10 @@ const ALLE_LEVEL: KursLevel[] = [
     id: "interferenz-12-einzelspalt-lambda",
     titel: "eA: Laser X am Einzelspalt",
     sim: "interferenz",
-    aufgabe: "Hier steht ein anderer Laser X als im vorigen Level, seine Wellenlänge ist dir unbekannt. Er leuchtet auf einen Einzelspalt der Breite $b = 100\\,\\mathsf{\\mu m}$. Den Schirmabstand wählst du selbst. Setze den Messpunkt nacheinander auf mindestens drei passende Stellen des Musters und übernimm sie in die Tabelle. Zähle die dunklen Minima von der Mitte aus: Das erste dunkle Minimum neben dem breiten hellen Maximum hat die Ordnung $k = 1$. Lies den Abstand $d_{k}$ an der Lupe ab, das geht nur auf etwa $1\\,\\mathsf{mm}$ genau. Trag beides ein und bestimme $\\lambda$ aus der Steigung von $\\sin(\\alpha_{k})$ gegen $k$.",
-    setup: { start: SETUP_E, gesperrt: ["licht", "blende", "N", "b", "kurve", "ablesefehler", "ablesen"], schema: false, werkzeuge: ["tabelle", "schirmbild", "auswertung"] },
+    aufgabe: "Ein anderer Laser X beleuchtet einen Einzelspalt der Breite $b = 100\\,\\mathsf{\\mu m}$. Bestimme seine Wellenlänge aus mindestens drei dunklen Minima. Das erste Minimum neben dem breiten hellen Streifen hat $k = 1$. Den Schirmabstand wählst du.",
+    setup: { start: SETUP_E, gesperrt: ["licht", "blende", "N", "b", "kurve", "ablesefehler", "ablesen"], schema: false, werkzeuge: ["tabelle", "schirmbild", "auswertung"], ergebnisVerbergen: true },
     anzeigen: ["sp-schirm"],
-    ziel: { typ: "ergebnis", groesse: "\\lambda", wert: LASER_X2, relTol: 0.05, einheit: "m", anzeige: { einheit: "nm", faktor: 1e9 }, auswertung: "sin-k" },
+    ziel: { typ: "ergebnis", groesse: "\\lambda", wert: LASER_X2, relTol: 0.05, einheit: "m", anzeige: { einheit: "nm", faktor: 1e9 }, auswertung: "sin-k", mindest: 3 },
     tipps: [
       "Beim Einzelspalt gibt es dunkle Minima neben dem breiten hellen Maximum. Die Tabelle nimmt nur Stellen, die zu einem Minimum gehören. Setze den Messpunkt auf die dunklen Stellen. Je weiter der Schirm steht, desto weniger fällt der Ablesefehler ins Gewicht.",
       "Für die Minima gilt $b \\cdot \\sin(\\alpha_{k}) = k \\cdot \\lambda$. In der Tabelle steht in der Spalte $g$ jetzt die Spaltbreite $b$.",
@@ -438,8 +459,8 @@ const ALLE_LEVEL: KursLevel[] = [
     id: "interferenz-13-ablesen-ueben",
     titel: "Am Schirm ablesen",
     sim: "interferenz",
-    aufgabe: "Rotes Laserlicht fällt auf einen Doppelspalt. Unter dem Schirmbild zeigt dir die Lupe einen kleinen Ausschnitt des Schirms mit einem Maßband in Millimetern. Setze den Messpunkt nacheinander auf drei verschiedene Maxima neben der Mitte und übernimm jede Einstellung in die Tabelle. Zähle die Ordnung $k$ vom Maximum in der Mitte aus ($k = 0$). Lies am Maßband ab, wie weit die Mitte des hellen Streifens von der Mitte des Schirms entfernt ist, das ist $d_{k}$. Trag $k$ und $d_{k}$ in der Tabelle ein.",
-    setup: { start: { licht: 0, blende: 0, N: 2, b: 50e-6, a: 2, s: 0, ablesefehler: false, ablesen: 1 }, gesperrt: ["licht", "blende", "N", "b", "a", "ablesefehler", "ablesen"], schema: false, werkzeuge: ["tabelle", "schirmbild"] },
+    aufgabe: "Am Schirmbild zeigt eine Lupe den Schirm mit Maßband in Millimetern. Miss an drei Maxima neben der Mitte: Setze den Messpunkt darauf, übernimm ihn, zähle die Ordnung $k$ von der Mitte ($k = 0$) aus und trag den Abstand $d_{k}$ ein.",
+    setup: { start: { licht: 0, blende: 0, N: 2, b: 50e-6, a: 2, s: 0, kurve: false, ablesefehler: false, ablesen: 1 }, gesperrt: ["licht", "blende", "N", "b", "a", "ablesefehler", "ablesen"], schema: false, werkzeuge: ["tabelle", "schirmbild"] },
     anzeigen: ["sp-schirm"],
     ziel: { typ: "messreihe", spalte: "d", von: 0.002, bis: 0.5, n: 3, beschreibung: "Drei abgelesene Abstände verschiedener Maxima" },
     tipps: [
@@ -458,11 +479,69 @@ const ALLE_LEVEL: KursLevel[] = [
     kriterien: "Einstieg in das Messen am Schirm: $k$ und $d_{k}$ kommen nicht mehr automatisch in die Tabelle, das Kind zählt und liest ab. Die Lupe zeigt eine Hilfslinie vom Streifen zum Maßband, die Toleranz für $d_{k}$ ist $1{,}5\\,\\mathsf{mm}$ (später ohne Hilfslinie $1{,}0\\,\\mathsf{mm}$), $k$ muss genau stimmen. Schirmabstand und Laser sind fest. Die Tabelle erkennt falsche Ordnung, falsche Einheit und die Richtung der Abweichung.",
     musterloesung: { messreihe: [1, 2, 3].map((k) => ({ s: lage({ licht: 0, blende: 0, N: 2, a: 2 }, k) })) },
   },
+  {
+    id: "interferenz-14-scheibe",
+    titel: "Selbst messen: Die Rillen der Silberscheibe",
+    sim: "interferenz",
+    messauftrag: true,
+    messplan: [
+      {
+        frage: "Welche Größe ist diesmal bekannt, welche suchst du?",
+        optionen: ["Bekannt ist der Rillenabstand, gesucht die Wellenlänge", "Bekannt ist die Wellenlänge, gesucht der Rillenabstand", "Bekannt sind beide, gesucht ist nur der Schirmabstand"],
+        richtig: 1,
+        erklaerung: "Die Farbe des Lasers und seine Wellenlänge kennst du. Von der Scheibe weißt du nur, dass sie feine Rillen hat. Den Schirmabstand stellst du selbst ein.",
+      },
+      {
+        frage: "Wie misst du den Winkel eines Maximums?",
+        optionen: ["Aus dem Abstand vom Loch und der Breite des Schirms", "Aus der Ordnung und dem Durchmesser der Scheibe", "Aus dem Abstand vom Loch und dem Abstand zur Scheibe"],
+        richtig: 2,
+        erklaerung: "Der Winkel liegt an der Scheibe zwischen dem Strahl zum Loch und dem Strahl zum hellen Punkt. Breite des Schirms und Durchmesser der Scheibe gehören nicht zu diesem Dreieck.",
+      },
+    ],
+    aufgabe: "Grünes Laserlicht ($\\lambda = 532\\,\\mathsf{nm}$) trifft durch ein Loch im Schirm auf eine silberne Scheibe mit feinen Rillen. Bestimme den Rillenabstand $g$: Miss beide Ordnungen und prüfe eine davon bei einem anderen Abstand. Eine CD hat etwa $1{,}6\\,\\mathsf{\\mu m}$, eine DVD etwa $0{,}74\\,\\mathsf{\\mu m}$: Was liegt hier?",
+    setup: { start: SETUP_S, gesperrt: ["licht", "scheibe", "kurve", "ablesefehler", "ablesen"], schema: false, werkzeuge: ["tabelle", "schirmbild", "auswertung"], auswertungen: ["scheibe-g"], ergebnisVerbergen: true },
+    anzeigen: ["sp-schirm"],
+    ziel: { typ: "ergebnis", groesse: "g", wert: SCHEIBE.g, relTol: 0.05, einheit: "m", anzeige: { einheit: "µm", faktor: 1e6 }, auswertung: "scheibe-g", mindest: 2 },
+    tipps: [
+      "Die hellen Punkte liegen weit außen. Schau, ab welchem Abstand zur Scheibe sie auf den Schirm passen. $a$ ist der Abstand zwischen Schirm und Scheibe.",
+      "Die Rillen wirken wie ein Gitter. Es gilt $g \\cdot \\sin(\\alpha_{k}) = k \\cdot \\lambda$ mit $\\tan(\\alpha_{k}) = \\frac{d_{k}}{a}$. Die Winkel sind groß, nähere also nicht.",
+      "Die Steigung von $\\sin(\\alpha_{k})$ gegen $k$ ist $\\frac{\\lambda}{g}$, also $g = \\lambda : $ Steigung. Bei der Steigung $0{,}5$ und $\\lambda = 600\\,\\mathsf{nm}$ wären das $1{,}2\\,\\mathsf{\\mu m}$.",
+    ],
+    lernziel: "Du bestimmst den Rillenabstand einer spiegelnden Scheibe wie bei einem Gitter, nur in Reflexion (eA).",
+    fragen: { vorher: "Wo landet das Licht, das an fein gerillten Flächen zurückgeworfen wird?", nachher: "Warum durftest du hier nicht mit der Kleinwinkelnäherung rechnen? Du liest $d_{k}$ auf $1\\,\\mathsf{mm}$ und $a$ auf $1\\,\\mathsf{cm}$ genau ab: Was begrenzt die Genauigkeit von $g$ stärker?" },
+    verstaendnis: {
+      frage: "Du legst eine Scheibe mit halb so großem Rillenabstand ein. Was ändert sich auf dem Schirm?",
+      optionen: ["Die hellen Punkte liegen näher am Loch als vorher", "Die hellen Punkte liegen weiter vom Loch entfernt", "Die hellen Punkte bleiben an denselben Stellen"],
+      richtig: 1,
+      erklaerung: "Aus $\\sin(\\alpha_{k}) = \\frac{k \\cdot \\lambda}{g}$ folgt: Halbes $g$ verlangt den doppelten Sinus, also einen größeren Winkel. Manche Ordnungen gibt es dann gar nicht mehr, weil der Sinus nicht größer als 1 wird.",
+    },
+    kriterien: "Reflexionsgitter: $g = 1{,}6\\,\\mathsf{\\mu m}$ (CD) auf 5 %. Am Start steht die Scheibe zu weit weg, kein Maximum ist auf dem Schirm; der Abstand ist eine Messentscheidung. Fehlvorstellung: Kleinwinkelnäherung bei großen Winkeln.",
+    musterloesung: { messreihe: messreiheS },
+  },
 ];
+
+/** Der Faden: Jeder Schritt knüpft an den vorigen an */
+const ANKNUEPFUNG: Record<string, string> = {
+  "interferenz-1-muster": "Du willst die Wellenlänge von Licht mit einem Lineal messen. Dafür brauchst du zuerst etwas Sichtbares, das mit der Wellenlänge zusammenhängt.",
+  "interferenz-2-vorhersage-g": "Hinter zwei Spalten liegen viele helle Stellen nebeneinander. Wovon hängt ihr Abstand ab?",
+  "interferenz-3-vorhersage-lambda": "Der Spaltabstand verschiebt die hellen Stellen. Spielt auch das Licht selbst eine Rolle?",
+  "interferenz-6-zeiger-maximum": "Jede Welle lässt sich durch einen Zeiger darstellen. Wie stehen die Zeiger dort, wo es hell ist?",
+  "interferenz-7-zeiger-minimum": "Im Maximum zeigen beide Zeiger in dieselbe Richtung. Und an den dunklen Stellen?",
+  "interferenz-4-vorhersage-N": "Am Doppelspalt sind die hellen Streifen breit, ihre Mitte ist schwer zu treffen. Hilft es, mehr Spalte zu beleuchten?",
+  "interferenz-9-fehlersuche-gitter": "Viele Spalte sollen scharfe Linien liefern. Prüfe das an einem Aufbau, bei dem es nicht klappt.",
+  "interferenz-5-gitter": "Du kennst jetzt den Zusammenhang zwischen Abstand, Schirm, Gitter und Wellenlänge. Nutze ihn gezielt.",
+  "interferenz-13-ablesen-ueben": "Für eine Messung musst du Ordnung und Abstand selbst ablesen. Übe das zuerst mit bekanntem Licht.",
+  "interferenz-8-laser-x": "Du kannst Ordnung und Abstand ablesen. Jetzt kommt ein Laser, dessen Wellenlänge dir niemand verrät.",
+  "interferenz-10-weisslicht": "Bisher hatte dein Licht immer nur eine Farbe. Was macht das Gitter mit weißem Licht?",
+  "interferenz-11-einzelspalt-breite": "Bisher war jeder Spalt nur eine Quelle von vielen. Was macht ein einzelner Spalt allein mit dem Licht?",
+  "interferenz-12-einzelspalt-lambda": "Die dunklen Stellen des Einzelspalts liegen nach einer festen Regel. Damit kannst du wieder messen.",
+  "interferenz-14-scheibe": "Ein Gitter muss das Licht nicht durchlassen: Auch feine Rillen auf einer spiegelnden Fläche wirken so. Kannst du sie vermessen?",
+};
 
 /** Liste für das Register: die beiden Messlevel des Selbsttests (Gitter, Laser X) stehen vorn, die Reihenfolge im Kurs legt KURS fest */
 const VORN = ["interferenz-5-gitter", "interferenz-8-laser-x"];
-export const INTERFERENZ_LEVEL: KursLevel[] = [...VORN.map((id) => ALLE_LEVEL.find((l) => l.id === id)!), ...ALLE_LEVEL.filter((l) => !VORN.includes(l.id))];
+export const INTERFERENZ_LEVEL: KursLevel[] = [...VORN.map((id) => ALLE_LEVEL.find((l) => l.id === id)!), ...ALLE_LEVEL.filter((l) => !VORN.includes(l.id))]
+  .map((l) => ({ ...l, anknuepfung: ANKNUEPFUNG[l.id]! }));
 
 const nach = (id: string) => INTERFERENZ_LEVEL.find((l) => l.id === id)!;
 
@@ -471,16 +550,17 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
   {
     art: "erklaeren",
     id: "interferenz-e-gangunterschied",
+    anknuepfung: "Die Lage der hellen Stellen hängt vom Spaltabstand und von der Farbe des Lichts ab. Warum?",
     titel: "Wie entstehen Maxima und Minima?",
     lernziel: "Du erklärst mit Elementarwellen und dem Gangunterschied $\\Delta s = g \\cdot \\sin(\\alpha)$, wo am Doppelspalt Maxima und Minima liegen.",
     bloecke: [
-      { typ: "text", text: "Du hast gesehen, dass der Doppelspalt helle und dunkle Streifen erzeugt und dass ihre Lage von $g$ und $\\lambda$ abhängt. Jetzt geht es darum, warum das so ist.\nLicht ist eine Welle. Nach Huygens ist jeder Punkt, den eine Welle erreicht, Ausgangspunkt einer neuen Kreiswelle, einer Elementarwelle. Am Doppelspalt gehen von beiden Spalten Elementarwellen aus, und sie laufen ineinander. Wo Berg auf Berg trifft, verstärken sich die Wellen. Wo Berg auf Tal trifft, löschen sie sich aus. Das nennt man Interferenz." },
-      { typ: "bild", bild: "interferenz-huygens", unterschrift: "Von jedem Spalt laufen Kreiswellen aus, blau von Spalt 1, grün von Spalt 2. Die Bögen sind Wellenberge im Abstand $\\lambda$. Die gestrichelten Linien zeigen die Richtungen der Maxima. Spaltabstand und Winkel sind stark vergrößert, in Wirklichkeit ist $g$ mehrere hundert Mal so groß wie $\\lambda$." },
-      { typ: "text", text: "Entscheidend ist der Gangunterschied $\\Delta s$: Wie viel länger ist der Weg der Welle von einem Spalt als der Weg der Welle vom anderen? Der Schirm ist weit weg, deshalb laufen die Strahlen zu einem Schirmpunkt praktisch parallel unter dem Winkel $\\alpha$. Aus dem rechtwinkligen Dreieck mit dem Spaltabstand $g$ als Hypotenuse folgt der Umweg:" },
-      { typ: "formel", tex: "\\Delta s = g \\cdot \\sin(\\alpha)", text: "$g$ ist der Abstand der beiden Spalte, $\\alpha$ der Winkel zwischen der Richtung zum Schirmpunkt und der Mittellinie. $\\Delta s$ ist das Stück, das die Welle von Spalt 2 zusätzlich läuft." },
-      { typ: "bild", bild: "interferenz-gang", unterschrift: "Verstelle den Winkel $\\alpha$ und beobachte den Gangunterschied. Das braun markierte Stück ist $\\Delta s$. Rechts siehst du die beiden Wellen, die am Schirmpunkt ankommen, und ihre Summe. In der Zeichnung ist $g = 3\\,\\lambda$, stark vergrößert, damit schon bei kleinen Winkeln Maxima entstehen." },
-      { typ: "formel", tex: "g \\cdot \\sin(\\alpha_{k}) = k \\cdot \\lambda \\quad (k = 0, 1, 2, \\dots)", text: "Bedingung für das Maximum $k$-ter Ordnung. Der Gangunterschied ist ein ganzes Vielfaches von $\\lambda$, die Wellen kommen im Gleichtakt an. In der Mitte ist $k = 0$." },
-      { typ: "merke", text: "Maximum: $\\Delta s = k \\cdot \\lambda$, Berg trifft auf Berg. Minimum: $\\Delta s = (k + \\frac{1}{2}) \\cdot \\lambda$, Berg trifft auf Tal. Das erste Minimum neben der Mitte hat $k = 0$ und liegt bei $\\Delta s = \\frac{\\lambda}{2}$.\nIst $g$ kleiner, braucht $\\sin(\\alpha)$ einen größeren Wert, damit $\\Delta s$ die Länge $\\lambda$ erreicht. Deshalb rücken die Maxima weiter auseinander.\nIm Minimum geht kein Licht verloren. Die Energie kommt in den Maxima an: Dort ist es vierfach so hell wie bei einem einzelnen Spalt, im Mittel über den Schirm doppelt so hell." },
+      { typ: "text", text: "Licht ist eine Welle. Jeder Spalt sendet eine neue Kreiswelle aus, eine Elementarwelle, und beide laufen ineinander.\nWo Berg auf Berg trifft, verstärken sie sich. Wo Berg auf Tal trifft, löschen sie sich aus: Das heißt Interferenz." },
+      { typ: "bild", bild: "interferenz-huygens", unterschrift: "Kreiswellen von Spalt 1 (blau) und Spalt 2 (grün). Gestrichelt sind die Richtungen der Maxima. Alles ist stark vergrößert." },
+      { typ: "text", text: "Über hell und dunkel entscheidet der Gangunterschied $\\Delta s$: das Stück, das eine Welle weiter läuft als die andere (auch Wegunterschied genannt). Du erhältst ihn in drei Schritten.\n1. Der Schirm ist weit weg. Deshalb sind beide Strahlen zum selben Punkt fast parallel, unter dem Winkel $\\alpha$.\n2. Ein Lot von einem Spalt auf den anderen Strahl ergibt ein rechtwinkliges Dreieck mit der langen Seite $g$.\n3. Das Lot steht senkrecht auf dem Strahl und $g$ senkrecht auf der Mittellinie. Deshalb liegt zwischen $g$ und Lot wieder der Winkel $\\alpha$, und $\\Delta s$ liegt ihm gegenüber: Es gilt der Sinus." },
+      { typ: "formel", tex: "\\Delta s = g \\cdot \\sin(\\alpha)", text: "$g$ ist der Abstand der beiden Spalte, $\\alpha$ der Winkel zwischen Mittellinie und Richtung zum Schirmpunkt." },
+      { typ: "bild", bild: "interferenz-gang", unterschrift: "Verstelle den Winkel $\\alpha$. Braun markiert ist $\\Delta s$, rechts stehen beide Wellen und ihre Summe." },
+      { typ: "formel", tex: "g \\cdot \\sin(\\alpha_{k}) = k \\cdot \\lambda \\quad (k = 0, 1, 2, \\dots)", text: "Maximum $k$-ter Ordnung: Der Gangunterschied $g \\cdot \\sin(\\alpha_{k})$ ist ein ganzes Vielfaches der Wellenlänge $\\lambda$." },
+      { typ: "merke", text: "Am Doppelspalt mit Spaltabstand $g$ gilt für die Wellenlänge $\\lambda$: Maximum bei $\\Delta s = k \\cdot \\lambda$, Minimum bei $\\Delta s = (k + \\frac{1}{2}) \\cdot \\lambda$, mit $\\Delta s = g \\cdot \\sin(\\alpha)$.\nKleineres $g$ oder größeres $\\lambda$ rückt die Maxima weiter auseinander. Im Minimum geht keine Energie verloren, sie kommt in den Maxima an." },
     ],
     fragen: [
       {
@@ -509,15 +589,15 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
   {
     art: "erklaeren",
     id: "interferenz-e-gitter",
+    anknuepfung: "Mit 100 Spalten bleiben die Maxima an ihrem Ort und werden schmal. Warum?",
     titel: "Warum werden die Maxima schärfer?",
     lernziel: "Du erklärst, warum viele Spalte die Hauptmaxima nicht verschieben, sondern schmaler und heller machen.",
     bloecke: [
-      { typ: "text", text: "Du hast gesehen, dass die Maxima bei 100 statt 2 Spalten an ihrem Ort bleiben und viel schmaler werden. Warum?\nDie Maxima liegen bei $g \\cdot \\sin(\\alpha_{k}) = k \\cdot \\lambda$. Diese Bedingung vergleicht nur benachbarte Spalte. Sie enthält die Spaltzahl $N$ nicht. In einem Maximum kommen die Wellen aller Spalte im Gleichtakt an, ganz gleich, wie viele es sind. Deshalb bleibt der Ort gleich." },
-      { typ: "text", text: "Neben dem Maximum ändert sich viel. Weicht $\\Delta s$ nur wenig von $k \\cdot \\lambda$ ab, sind die Wellen benachbarter Spalte fast in Phase. Der Gangunterschied vom ersten bis zum letzten Spalt ist aber $(N - 1)$ mal so groß. Bei vielen Spalten sind die Wellen schon bei einer kleinen Abweichung gleichmäßig über eine ganze Schwingung verteilt. Zu fast jeder Welle gibt es eine, die genau entgegengesetzt schwingt. Ihre Summe ist null." },
-      { typ: "formel", tex: "\\Delta s = \\frac{\\lambda}{N}", text: "So weit neben dem Maximum liegt das erste Minimum, gemessen als Gangunterschied benachbarter Spalte. Beim Doppelspalt ($N = 2$) sind es $\\frac{\\lambda}{2}$, bei $N = 20$ nur $\\frac{\\lambda}{20}$. Das Maximum ist dann etwa $10$ mal so schmal." },
-      { typ: "bild", bild: "interferenz-gitter", unterschrift: "Wähle die Spaltzahl $N$. Die Kurve zeigt die Helligkeit, bezogen auf die Höhe des Hauptmaximums. Die Maxima bleiben bei $k = -1$, $0$ und $1$ und werden schmaler, gestrichelt der Doppelspalt zum Vergleich. Der Balken zeigt die Helligkeit eines Hauptmaximums. $I_{1}$ ist die Helligkeit, die ein einzelner Spalt allein am selben Ort liefert. Die Spalte sind hier sehr schmal angenommen." },
-      { typ: "text", text: "Zwischen zwei Hauptmaxima liegen bei $N$ Spalten $N - 1$ Minima und $N - 2$ schwache Nebenmaxima. Bei großem $N$ sind sie kaum zu sehen.\nAuch die Helligkeit ändert sich. Im Maximum addieren sich die Amplituden aller $N$ Wellen, das ergibt das $N$-fache einer Welle. Die Helligkeit wächst mit dem Quadrat, also auf $N^{2} \\cdot I_{1}$. Durch das Gitter kommt aber nur etwa $N$ mal so viel Licht wie durch einen Spalt. Das passt zusammen: Die Maxima sind $N^{2}$ mal so hoch, aber etwa $N$ mal so schmal." },
-      { typ: "merke", text: "Mehr Spalte verschieben die Hauptmaxima nicht, denn $g \\cdot \\sin(\\alpha_{k}) = k \\cdot \\lambda$ gilt für jede Spaltzahl. Sie machen die Maxima schmaler (Breite etwa $\\frac{1}{N}$) und heller (Höhe $N^{2} \\cdot I_{1}$).\nEin Gitter liefert deshalb scharfe Linien, an denen du den Ort genau ablesen kannst. Sind nur wenige Spalte beleuchtet, bleibt es unscharf, auch bei vielen Linien je Millimeter." },
+      { typ: "text", text: "Die Bedingung $g \\cdot \\sin(\\alpha_{k}) = k \\cdot \\lambda$ vergleicht nur benachbarte Spalte. Die Spaltzahl $N$ kommt darin nicht vor, deshalb bleiben die Maxima an ihrem Ort.\nKnapp daneben sieht es anders aus. Bei vielen Spalten sammelt sich die kleine Abweichung, und zu fast jeder Welle gibt es eine entgegengesetzte." },
+      { typ: "formel", tex: "\\Delta s = \\frac{\\lambda}{N}", text: "So weit neben dem Maximum liegt schon das erste Minimum (Gangunterschied benachbarter Spalte)." },
+      { typ: "bild", bild: "interferenz-gitter", unterschrift: "Wähle die Spaltzahl $N$. Gestrichelt: der Doppelspalt zum Vergleich. $I_{1}$ ist die Helligkeit eines einzelnen Spalts." },
+      { typ: "text", text: "Im Maximum addieren sich alle $N$ Wellen. Die Helligkeit wächst mit dem Quadrat der Amplitude, also auf das $N^{2}$-fache eines Spalts." },
+      { typ: "merke", text: "Mehr Spalte verschieben die Hauptmaxima nicht. Sie machen sie schmaler (Breite etwa $\\frac{1}{N}$) und heller (Höhe $N^{2} \\cdot I_{1}$, mit der Spaltzahl $N$).\nDeshalb misst man mit einem Gitter: Seine scharfen Linien lassen sich genau ablesen." },
     ],
     fragen: [
       {
@@ -546,16 +626,17 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
   {
     art: "erklaeren",
     id: "interferenz-e-schirm",
+    anknuepfung: "Du hast jetzt scharfe Marken auf dem Schirm. Wie kommst du von ihrer Lage zur Wellenlänge?",
     titel: "Vom Winkel zum Abstand auf dem Schirm",
     lernziel: "Du rechnest vom Winkel $\\alpha_{k}$ auf den Abstand $d_{k}$ auf dem Schirm und weißt, warum bei kleinen Winkeln $d_{k} \\approx \\frac{k \\cdot \\lambda \\cdot a}{g}$ gilt.",
     bloecke: [
-      { typ: "text", text: "Bisher hast du mit dem Winkel $\\alpha_{k}$ gerechnet. Auf dem Schirm kannst du aber nur Abstände messen: den Abstand $d_{k}$ des Maximums $k$-ter Ordnung von der Mitte und den Schirmabstand $a$ zwischen Blende und Schirm. Im rechtwinkligen Dreieck aus $a$, $d_{k}$ und dem Strahl zum Maximum gilt:" },
-      { typ: "formel", tex: "\\tan(\\alpha_{k}) = \\frac{d_{k}}{a}", text: "$d_{k}$ ist der Abstand des Maximums von der Mitte, $a$ der Abstand zwischen Blende und Schirm. Die Maximumbedingung $g \\cdot \\sin(\\alpha_{k}) = k \\cdot \\lambda$ enthält aber den Sinus, nicht den Tangens." },
-      { typ: "bild", bild: "interferenz-schirm", unterschrift: "Verstelle den Winkel. Im Dreieck gilt $\\tan(\\alpha_{k}) = \\frac{d_{k}}{a}$ und $\\sin(\\alpha_{k}) = \\frac{d_{k}}{r}$, wenn $r$ die Länge des Strahls bis zum Maximum ist. Der Winkel ist stark vergrößert. Am echten Doppelspalt ist er viel kleiner, dann sind $a$ und $r$ kaum zu unterscheiden." },
-      { typ: "text", text: "Bei kleinen Winkeln ist $r$ fast so lang wie $a$. Dann sind $\\sin(\\alpha_{k})$ und $\\tan(\\alpha_{k})$ fast gleich, und du darfst $\\sin(\\alpha_{k}) \\approx \\frac{d_{k}}{a}$ schreiben. Das ist die Kleinwinkelnäherung. Bis etwa $5^{\\circ}$ ist der Fehler kleiner als $0{,}4\\,\\%$. Setzt du das in die Maximumbedingung ein, erhältst du eine Formel für den Abstand." },
-      { typ: "formel", tex: "d_{k} \\approx \\frac{k \\cdot \\lambda \\cdot a}{g}", text: "Abstand des Maximums $k$-ter Ordnung von der Mitte. Die Näherung gilt, wenn $d_{k}$ viel kleiner als $a$ ist. Doppelte Ordnung, doppelter Schirmabstand oder halber Spaltabstand verdoppeln $d_{k}$." },
-      { typ: "bild", bild: "interferenz-zahlen", unterschrift: "Rotes Laserlicht ($\\lambda = 650\\,\\mathsf{nm}$) am Doppelspalt mit $g = 0{,}25\\,\\mathsf{mm}$. Wähle Schirmabstand und Ordnung und vergleiche die genaue Rechnung mit der Näherung." },
-      { typ: "merke", text: "Bei kleinen Winkeln gilt $\\sin(\\alpha) \\approx \\tan(\\alpha)$, und $d_{k} \\approx \\frac{k \\cdot \\lambda \\cdot a}{g}$. Der Abstand $d_{k}$ wächst mit der Ordnung $k$ und mit dem Schirmabstand $a$ im gleichen Verhältnis.\nDer Winkel $\\alpha_{k}$ selbst hängt nicht von $a$ ab, nur von $g$ und $\\lambda$. In den Messleveln rechnet die Tabelle den Winkel genau aus $\\tan(\\alpha_{k}) = \\frac{d_{k}}{a}$, ohne Näherung." },
+      { typ: "text", text: "Einen Winkel kannst du am Schirm nicht direkt messen. Mit dem Lineal misst du zwei Längen: den Abstand $d_{k}$ des Maximums von der Mitte und den Schirmabstand $a$." },
+      { typ: "formel", tex: "\\tan(\\alpha_{k}) = \\frac{d_{k}}{a}", text: "$d_{k}$: Abstand des Maximums von der Mitte, $a$: Abstand zwischen Blende und Schirm." },
+      { typ: "bild", bild: "interferenz-schirm", unterschrift: "Verstelle den Winkel und vergleiche Sinus und Tangens. Am echten Doppelspalt ist der Winkel viel kleiner." },
+      { typ: "text", text: "Bei kleinen Winkeln sind $\\sin(\\alpha_{k})$ und $\\tan(\\alpha_{k})$ fast gleich. Das heißt Kleinwinkelnäherung. Damit folgt aus der Maximumbedingung eine Formel für den Abstand." },
+      { typ: "formel", tex: "d_{k} \\approx \\frac{k \\cdot \\lambda \\cdot a}{g}", text: "Gilt, wenn $d_{k}$ viel kleiner als $a$ ist." },
+      { typ: "bild", bild: "interferenz-zahlen", unterschrift: "Rotes Licht am Doppelspalt: genaue Rechnung und Näherung im Vergleich." },
+      { typ: "merke", text: "So wird aus zwei Längen die Wellenlänge: Winkel aus $\\tan(\\alpha_{k}) = \\frac{d_{k}}{a}$, dann $\\lambda = \\frac{g \\cdot \\sin(\\alpha_{k})}{k}$ mit Spaltabstand $g$ und Ordnung $k$.\nBei kleinen Winkeln gilt genähert $d_{k} \\approx \\frac{k \\cdot \\lambda \\cdot a}{g}$. Der Winkel selbst hängt nicht vom Schirmabstand $a$ ab." },
     ],
     fragen: [
       {
@@ -584,15 +665,15 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
   {
     art: "erklaeren",
     id: "interferenz-e-zeiger",
+    anknuepfung: "Ganze Wellenlängen Gangunterschied bedeuten hell, halbe dazu dunkel. Aber wie hell ist es dazwischen?",
     titel: "Zeiger: Wellen addieren",
     lernziel: "Du addierst zwei Wellen mit Zeigern und liest daran ab, wann sie sich verstärken und wann sie sich auslöschen.",
     bloecke: [
-      { typ: "text", text: "Im nächsten Level siehst du unter dem Schirm eine Kette aus Zeigern. Sie ist eine Kurzschrift für Wellen. Alle Wellen am Schirmpunkt schwingen mit derselben Frequenz und fast derselben Amplitude, nur die Phase ist verschieden. Ein Zeiger stellt eine solche Schwingung dar: Seine Länge ist die Amplitude, seine Richtung die Phase. Eine volle Umdrehung entspricht einer ganzen Schwingung.\nZwei Wellen addierst du, indem du ihre Zeiger aneinanderlegst. Der Pfeil vom Anfang der Kette bis zum Ende ist die Summe." },
-      { typ: "formel", tex: "\\varphi = 360^{\\circ} \\cdot \\frac{\\Delta s}{\\lambda}", text: "Der zweite Zeiger ist gegen den ersten um den Phasenwinkel $\\varphi$ gedreht. Ein Gangunterschied von $\\lambda$ entspricht $360^{\\circ}$, ein Gangunterschied von $\\frac{\\lambda}{2}$ entspricht $180^{\\circ}$." },
-      { typ: "bild", bild: "interferenz-zeiger", unterschrift: "Verstelle den Gangunterschied $\\Delta s$. Links siehst du die Zeiger der beiden Spalte und ihre Summe, rechts die Helligkeit auf dem Schirm. Der Punkt markiert die gewählte Stelle." },
-      { typ: "text", text: "Die Helligkeit ist proportional zum Quadrat der Länge der Summe. Zeigen beide Zeiger in dieselbe Richtung, ist die Summe doppelt so lang wie ein einzelner Zeiger, und es ist viermal so hell wie bei einem einzelnen Spalt. Zeigen sie entgegengesetzt, ist die Summe null. Für zwei sehr schmale Spalte ergibt sich:" },
-      { typ: "formel", tex: "I = I_{0} \\cdot \\cos^{2}(\\pi \\cdot \\frac{\\Delta s}{\\lambda})", text: "$I_{0}$ ist die Helligkeit im Maximum. Sind die Spalte nicht sehr schmal, kommt noch die Spaltfunktion dazu. Sie ändert die Höhe der Maxima, nicht ihre Lage." },
-      { typ: "merke", text: "Gleiche Richtung der Zeiger: Die Summe ist am längsten, das ist ein Maximum bei $\\Delta s = k \\cdot \\lambda$. Der zweite Zeiger hat sich dann $k$ mal ganz gedreht. Entgegengesetzte Richtung: Die Summe ist null, das ist ein Minimum bei $\\Delta s = (k + \\frac{1}{2}) \\cdot \\lambda$.\nBei $N$ Spalten legst du $N$ Zeiger aneinander. Im Maximum zeigen alle in dieselbe Richtung. Direkt daneben bilden sie eine geschlossene Kette, dann ist die Summe null." },
+      { typ: "text", text: "Am Schirmpunkt schwingen alle Wellen gleich schnell, nur versetzt: Sie haben verschiedene Phasen. Ein Zeiger ist eine Kurzschrift dafür. Seine Länge ist die Amplitude, seine Richtung die Phase.\nWellen addierst du, indem du ihre Zeiger aneinanderlegst. Der Pfeil vom Anfang zum Ende ist die Summe." },
+      { typ: "formel", tex: "\\varphi = 360^{\\circ} \\cdot \\frac{\\Delta s}{\\lambda}", text: "Um den Winkel $\\varphi$ ist der zweite Zeiger gegen den ersten gedreht. Eine Wellenlänge Gangunterschied ist eine volle Umdrehung." },
+      { typ: "bild", bild: "interferenz-zeiger", unterschrift: "Verstelle den Gangunterschied $\\Delta s$: links die Zeiger und ihre Summe, rechts die Helligkeit." },
+      { typ: "text", text: "Die Helligkeit ist proportional zum Quadrat der Länge der Summe. Doppelt so langer Summenzeiger heißt also viermal so hell." },
+      { typ: "merke", text: "Ein Zeiger steht für eine Welle: Länge Amplitude, Richtung Phase. Helligkeit: Quadrat der Länge der Zeigersumme.\nZeigen alle Zeiger gleich, ist ein Maximum ($\\Delta s = k \\cdot \\lambda$). Schließt sich die Zeigerkette, ist es dunkel (beim Doppelspalt $\\Delta s = (k + \\frac{1}{2}) \\cdot \\lambda$)." },
     ],
     fragen: [
       {
@@ -618,43 +699,182 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     ],
     kriterien: "Zeiger als Kurzschrift für Wellen: Länge Amplitude, Richtung Phase, Summe als Kette, $\\varphi = 360^{\\circ} \\cdot \\frac{\\Delta s}{\\lambda}$, Helligkeit proportional zum Quadrat der Summe. Bereitet die Level „Zeiger am Maximum“ und „Zeiger am Minimum“ vor. Das Widget zeigt zwei Zeiger für $\\Delta s = 0$ bis $2\\,\\lambda$ und die Helligkeit $(\\cos(\\pi \\cdot \\frac{\\Delta s}{\\lambda}))^{2}$ für sehr schmale Spalte. Fehlvorstellungen in den Fragen: Helligkeit proportional zur Länge statt zum Quadrat, Gangunterschied in Grad statt Wellenlängen, ungerades Vielfaches von $\\lambda$ löscht aus.",
   },
+  {
+    art: "erklaeren",
+    id: "interferenz-e-spektrum",
+    titel: "Licht im elektromagnetischen Spektrum",
+    anknuepfung: "Das Gitter zerlegt weißes Licht in Farben, jede an ihrem Ort. Welche Wellenlängen stecken darin?",
+    lernziel: "Du ordnest sichtbares Licht nach Wellenlänge und Frequenz in das elektromagnetische Spektrum ein.",
+    bloecke: [
+      { typ: "text", text: "Weißes Licht ist eine Mischung. Jede Farbe darin hat ihre eigene Wellenlänge, und deshalb schickt das Gitter jede Farbe in eine eigene Richtung.\nLicht ist eine elektromagnetische Welle. Funk, Wärmestrahlung und Röntgenstrahlung sind Wellen derselben Art, nur mit anderen Wellenlängen." },
+      { typ: "bild", bild: "interferenz-spektrum", unterschrift: "Oben das ganze Spektrum, unten der sichtbare Ausschnitt. Wähle eine Wellenlänge." },
+      { typ: "text", text: "Scharfe Farbbänder bekommst du nur mit zwei weiteren Teilen. Die Lampe beleuchtet einen schmalen Spalt, und eine Linse bildet diesen Spalt auf den Schirm ab. Das Gitter steht dicht hinter der Linse." },
+      { typ: "bild", bild: "interferenz-weisslicht-aufbau", unterschrift: "Ohne Spalt überlappen sich die Farben, ohne Linse wird das Bild des Spalts unscharf." },
+      { typ: "formel", tex: "c = \\lambda \\cdot f", text: "Lichtgeschwindigkeit $c \\approx 3 \\cdot 10^{8}\\,\\mathsf{\\frac{m}{s}}$, Wellenlänge $\\lambda$, Frequenz $f$." },
+      { typ: "merke", text: "Sichtbares Licht hat Wellenlängen $\\lambda$ von etwa $400\\,\\mathsf{nm}$ (violett) bis $700\\,\\mathsf{nm}$ (rot), das sind Frequenzen $f$ von etwa $750\\,\\mathsf{THz}$ bis $430\\,\\mathsf{THz}$. Es gilt $c = \\lambda \\cdot f$.\nLängere Wellen: Infrarot, Mikrowellen, Funk. Kürzere Wellen: Ultraviolett, Röntgen- und Gammastrahlung." },
+    ],
+    fragen: [
+      {
+        frage: "Eine Welle hat die Frequenz $f = 6 \\cdot 10^{14}\\,\\mathsf{Hz}$. Was ist das?",
+        optionen: ["Sichtbares Licht mit der Wellenlänge $500\\,\\mathsf{nm}$", "Eine Funkwelle mit der Wellenlänge $500\\,\\mathsf{m}$", "Röntgenstrahlung mit der Wellenlänge $0{,}5\\,\\mathsf{nm}$"],
+        richtig: 0,
+        erklaerung: "Teile die Lichtgeschwindigkeit durch die Frequenz und achte auf die Zehnerpotenzen. $10^{8}$ geteilt durch $10^{14}$ ergibt eine Länge von millionstel Metern, keine Meter und kein Milliardstel.",
+      },
+      {
+        frage: "Welche Reihe ist nach wachsender Wellenlänge geordnet?",
+        optionen: ["Infrarot, sichtbares Licht, Ultraviolett", "Ultraviolett, sichtbares Licht, Infrarot", "Sichtbares Licht, Ultraviolett, Infrarot"],
+        richtig: 1,
+        erklaerung: "Ultraviolett schließt an das violette Ende an, Infrarot an das rote. Rot hat eine größere Wellenlänge als Violett.",
+      },
+    ],
+    kriterien: "Einordnung des sichtbaren Lichts in das elektromagnetische Spektrum, $c = \\lambda \\cdot f$.",
+  },
+  {
+    art: "erklaeren",
+    id: "interferenz-e-einzelspalt",
+    titel: "Warum macht ein einzelner Spalt dunkle Stellen?",
+    anknuepfung: "Auch ein einzelner Spalt erzeugt dunkle Stellen. Woher kommen dort die Wellen, die sich auslöschen?",
+    lernziel: "Du erklärst die Minima des Einzelspalts, indem du den Spalt in zwei Hälften teilst (eA).",
+    bloecke: [
+      { typ: "text", text: "Denke dir viele Elementarwellen nebeneinander, die alle im selben Spalt der Breite $b$ starten. Zwischen den Wellen vom oberen und vom unteren Rand liegt der Gangunterschied $b \\cdot \\sin(\\alpha)$.\nBeträgt er genau $\\lambda$, teilst du den Spalt in zwei Hälften. Zu jeder Welle der oberen Hälfte gibt es eine in der unteren, die um $\\frac{\\lambda}{2}$ versetzt ist." },
+      { typ: "bild", bild: "interferenz-einzelspalt", unterschrift: "Verstelle den Winkel. Gleich gefärbte Strahlen bilden je ein Paar aus oberer und unterer Hälfte." },
+      { typ: "formel", tex: "b \\cdot \\sin(\\alpha_{k}) = k \\cdot \\lambda \\quad (k = 1, 2, \\dots)", text: "Minima des Einzelspalts mit der Breite $b$. In der Mitte ($k = 0$) liegt das helle Hauptmaximum." },
+      { typ: "text", text: "Prüfe es an deinem Versuch: Mit $\\lambda = 650\\,\\mathsf{nm}$, $b = 100\\,\\mathsf{\\mu m}$ und $a = 2\\,\\mathsf{m}$ liegt das erste Minimum bei $d_{1} \\approx \\frac{\\lambda \\cdot a}{b} = 13\\,\\mathsf{mm}$." },
+      { typ: "merke", text: "Einzelspalt der Breite $b$: dunkel bei $b \\cdot \\sin(\\alpha_{k}) = k \\cdot \\lambda$ für $k \\geq 1$. Achtung: Beim Doppelspalt gehört diese Form zu den Maxima, beim Einzelspalt zu den Minima.\nJe schmaler der Spalt, desto breiter das helle Band in der Mitte." },
+    ],
+    fragen: [
+      {
+        frage: "Der Gangunterschied zwischen den Randstrahlen ist genau $\\lambda$. Warum ist es dort dunkel?",
+        optionen: ["Die beiden Randstrahlen sind gegenphasig und löschen sich aus, der Rest trägt nichts bei.", "Zu jeder Welle der oberen Hälfte gibt es in der unteren eine um $\\frac{\\lambda}{2}$ versetzte.", "Eine ganze Wellenlänge heißt Maximum, deshalb wird es dort in Wahrheit hell."],
+        richtig: 1,
+        erklaerung: "Die Randstrahlen allein haben den Gangunterschied $\\lambda$ und sind sogar in Phase. Erst wenn du alle Wellen paarweise ansiehst, erkennst du die Auslöschung.",
+      },
+      {
+        frage: "Du machst den Spalt breiter. Was passiert mit dem hellen Band in der Mitte?",
+        optionen: ["Es wird breiter, weil mehr Licht durch den Spalt kommt.", "Es bleibt gleich breit, nur seine Helligkeit nimmt zu.", "Es wird schmaler, weil die Minima näher an die Mitte rücken."],
+        richtig: 2,
+        erklaerung: "Die Breite hängt am Winkel des ersten Minimums: $\\sin(\\alpha_{1}) = \\frac{\\lambda}{b}$. Mehr Licht ändert daran nichts, ein größeres $b$ verkleinert den Winkel.",
+      },
+    ],
+    kriterien: "Minima am Einzelspalt durch Halbierung. Verwechslung mit der Maximumbedingung des Doppelspalts ausdrücklich angesprochen (eA).",
+  },
+  {
+    art: "erklaeren",
+    id: "interferenz-e-scheibe",
+    titel: "Gitter in Reflexion: CD und DVD",
+    anknuepfung: "Du hast den Rillenabstand bestimmt, ohne eine einzige Rille zu sehen. Warum gilt dieselbe Gleichung wie beim Gitter?",
+    lernziel: "Du erklärst, warum eine CD oder DVD als Reflexionsgitter wirkt (eA).",
+    bloecke: [
+      { typ: "text", text: "Auf einer CD oder DVD liegen die Datenspuren wie feine Rillen nebeneinander. Von jedem spiegelnden Streifen dazwischen geht beim Auftreffen des Lichts eine Elementarwelle zurück.\nTrifft der Laser senkrecht auf, starten alle Wellen im Gleichtakt. Der Gangunterschied benachbarter Streifen ist wieder $g \\cdot \\sin(\\alpha)$." },
+      { typ: "bild", bild: "interferenz-scheibe", unterschrift: "Wähle Scheibe und Farbe. Gezeichnet sind alle Richtungen, in die ein Maximum zurückläuft." },
+      { typ: "formel", tex: "g \\cdot \\sin(\\alpha_{k}) = k \\cdot \\lambda", text: "$g$ ist hier der Spurabstand der Scheibe." },
+      { typ: "merke", text: "CD und DVD wirken als Reflexionsgitter: Bei senkrechtem Einfall gilt $g \\cdot \\sin(\\alpha_{k}) = k \\cdot \\lambda$ mit dem Spurabstand $g$ (CD etwa $1{,}6\\,\\mathsf{\\mu m}$, DVD etwa $0{,}74\\,\\mathsf{\\mu m}$).\nEngere Spuren lenken stärker ab. Die bunten Farben einer Scheibe im weißen Licht entstehen genau so." },
+    ],
+    fragen: [
+      {
+        frage: "Grünes Licht ($532\\,\\mathsf{nm}$) trifft senkrecht auf eine DVD ($g = 0{,}74\\,\\mathsf{\\mu m}$). Wie viele Maxima gibt es je Seite?",
+        optionen: ["Eines, denn für $k = 2$ müsste der Sinus größer als 1 sein.", "Zwei, denn auch bei der CD sieht man zwei Ordnungen.", "Beliebig viele, denn jede Ordnung hat ihren Winkel."],
+        richtig: 0,
+        erklaerung: "Rechne $\\frac{k \\cdot \\lambda}{g}$ aus. Schon bei $k = 2$ ist der Wert größer als 1, und so einen Sinus gibt es nicht. Die CD hat einen anderen Spurabstand und damit andere Ordnungen.",
+      },
+      {
+        frage: "An einer Scheibe hast du $g \\approx 1{,}6\\,\\mathsf{\\mu m}$ gemessen. Was für eine Scheibe war das?",
+        optionen: ["Eine CD, denn ihre Spuren liegen etwa $1{,}6\\,\\mathsf{\\mu m}$ auseinander.", "Eine DVD, denn sie speichert mehr und hat deshalb das größere $g$.", "Das zeigt nur die Farbe der Scheibe, nicht der Spurabstand."],
+        richtig: 0,
+        erklaerung: "Eine DVD speichert mehr, weil ihre Spuren enger liegen, also ist ihr $g$ kleiner (etwa $0{,}74\\,\\mathsf{\\mu m}$). Die schillernden Farben entstehen erst durch die Beugung und sagen allein nichts aus.",
+      },
+    ],
+    kriterien: "Spurabstand CD und DVD als Anwendung des Gitters in Reflexion (eA).",
+  },
+  {
+    art: "erklaeren",
+    id: "interferenz-e-subjektiv",
+    titel: "Ohne Schirm: Der Blick durch das Gitter",
+    anknuepfung: "Bisher fiel das Muster auf einen Schirm. Es geht auch ohne: Dein Auge übernimmt seine Rolle.",
+    lernziel: "Du beschreibst die subjektive Methode und wertest sie aus (eA).",
+    bloecke: [
+      { typ: "text", text: "Du hältst ein Gitter vor das Auge und schaust auf eine schmale Lampe, neben der ein Maßstab liegt. Links und rechts der Lampe siehst du farbige Bilder von ihr.\nDie Bilder stehen nicht wirklich dort. Dein Auge verlängert das abgelenkte Licht geradlinig nach hinten bis zum Maßstab." },
+      { typ: "bild", bild: "interferenz-subjektiv", unterschrift: "Stelle den Abstand zwischen Gitter und Lampe ein und lies die Lage der farbigen Bilder am Maßstab ab." },
+      { typ: "formel", tex: "\\tan(\\alpha_{1}) = \\frac{x}{a}, \\quad \\lambda = g \\cdot \\sin(\\alpha_{1})", text: "$x$: Abstand des Bildes von der Lampe am Maßstab, $a$: Abstand zwischen Gitter und Maßstab, $g$: Gitterkonstante." },
+      { typ: "merke", text: "Subjektive Methode: Man schaut durch das Gitter auf die Lichtquelle und liest am Maßstab den Abstand $x$ des farbigen Bildes ab. Mit dem Abstand $a$ folgt $\\tan(\\alpha_{1}) = \\frac{x}{a}$ und daraus $\\lambda = g \\cdot \\sin(\\alpha_{1})$.\nObjektiv heißt: Das Muster fällt auf einen Schirm." },
+    ],
+    fragen: [
+      {
+        frage: "Du siehst das grüne Bild $x = 33\\,\\mathsf{cm}$ neben der Lampe, $a = 2{,}0\\,\\mathsf{m}$, das Gitter hat 300 Linien je Millimeter. Wie groß ist $\\lambda$?",
+        optionen: ["Etwa $990\\,\\mathsf{nm}$", "Etwa $543\\,\\mathsf{nm}$", "Etwa $49\\,\\mathsf{nm}$"],
+        richtig: 1,
+        erklaerung: "Zuerst $\\tan(\\alpha_{1}) = \\frac{0{,}33}{2{,}0}$, dann den Winkel und seinen Sinus, zuletzt mal $g = \\frac{1\\,\\mathsf{mm}}{300}$. Prüfe die Einheit von $g$ und ob das Ergebnis zu grünem Licht passt.",
+      },
+    ],
+    kriterien: "Subjektive Methode (eA). Typischer Fehler: $a$ als Abstand Auge bis Gitter gedeutet.",
+  },
 ];
 
 const erkl = (id: string) => ERKLAER_LEVEL.find((l) => l.id === id)!;
 
-/** Der Kurs „Wellenlänge messen“: Reihenfolge der Kapitel und Level */
+/** Der Kurs: Reihenfolge der Kapitel und Level */
 export const KURS: KursDef = {
-  beschreibung: "Licht als Welle: Du erzeugst Muster am Doppelspalt und am Gitter, sagst Veränderungen voraus, deutest die Zeiger und misst die Wellenlänge eines unbekannten Lasers.",
+  beschreibung: "Licht als Welle: Muster am Doppelspalt und am Gitter erklären und damit die Wellenlänge eines unbekannten Lasers messen.",
+  leitfrage: "Wie misst man die Wellenlänge von Licht mit einem Lineal?",
+  antwort: "Licht ist eine Welle: Hinter einem Doppelspalt oder Gitter ist es dort hell, wo der Gangunterschied $g \\cdot \\sin(\\alpha_{k})$ genau $k$ Wellenlängen beträgt. Den Winkel bekommst du aus zwei Längen, die du mit dem Lineal misst: $\\tan(\\alpha_{k}) = \\frac{d_{k}}{a}$. Daraus folgt $\\lambda = \\frac{g \\cdot \\sin(\\alpha_{k})}{k}$, und ein Gitter macht die hellen Stellen scharf. Stehende Wellen und das Michelson-Interferometer gehören auch zur Interferenz, kommen in diesem Kurs aber nicht vor.",
   kapitel: [
     {
       id: "interferenz-muster",
-      titel: "Muster erzeugen und vorhersagen",
-      lernziel: "Du erzeugst das Muster am Doppelspalt und weißt, wie Spaltabstand, Wellenlänge, Spaltzahl und Schirmabstand es verändern.",
-      level: [nach("interferenz-1-muster"), nach("interferenz-2-vorhersage-g"), nach("interferenz-3-vorhersage-lambda"), erkl("interferenz-e-gangunterschied"), nach("interferenz-4-vorhersage-N"), erkl("interferenz-e-gitter"), erkl("interferenz-e-schirm"), nach("interferenz-5-gitter")],
+      titel: "Streifen hinter zwei Spalten",
+      lernziel: "Du erzeugst das Muster am Doppelspalt, sagst Veränderungen voraus und erklärst sie mit dem Gangunterschied.",
+      frage: "Was macht Licht hinter zwei Spalten?",
+      fazit: "Die Wellen beider Spalte überlagern sich: Ganze Wellenlängen Gangunterschied geben helle, halbe dazu dunkle Stellen. Offen ist, wie hell es dazwischen ist.",
+      level: [nach("interferenz-1-muster"), nach("interferenz-2-vorhersage-g"), nach("interferenz-3-vorhersage-lambda"), erkl("interferenz-e-gangunterschied")],
     },
     {
       id: "interferenz-zeiger",
       titel: "Zeiger deuten",
       lernziel: "Du erklärst Maximum und Minimum mit der Zeigerkette: gleiche Richtung verstärkt, entgegengesetzte Richtung löscht aus.",
+      frage: "Wie bestimmt man die Helligkeit an jeder Stelle?",
+      fazit: "Jeder Spalt liefert einen Zeiger, das Quadrat der Zeigersumme ist die Helligkeit. Zum genauen Messen sind die hellen Streifen aber noch zu breit.",
       level: [erkl("interferenz-e-zeiger"), nach("interferenz-6-zeiger-maximum"), nach("interferenz-7-zeiger-minimum")],
+    },
+    {
+      id: "interferenz-gitter",
+      titel: "Vom Doppelspalt zum Gitter",
+      lernziel: "Du erklärst, warum viele Spalte die Maxima schärfer machen, ohne sie zu verschieben.",
+      frage: "Wie werden aus breiten Streifen scharfe Marken?",
+      fazit: "Viele Spalte machen die Maxima schmal und hell, ihre Lage bleibt. Jetzt fehlt der Weg von der Lage auf dem Schirm zur Wellenlänge.",
+      level: [nach("interferenz-4-vorhersage-N"), erkl("interferenz-e-gitter"), nach("interferenz-9-fehlersuche-gitter")],
     },
     {
       id: "interferenz-messen",
       titel: "Die Wellenlänge messen",
-      lernziel: "Du zählst die Ordnung eines Maximums und liest seinen Abstand am Schirm ab. Aus mehreren Maxima bestimmst du die Wellenlänge eines unbekannten Lasers.",
-      level: [nach("interferenz-13-ablesen-ueben"), nach("interferenz-8-laser-x")],
+      lernziel: "Du rechnest von zwei Längen zum Winkel, liest Ordnung und Abstand ab und bestimmst die Wellenlänge eines unbekannten Lasers.",
+      frage: "Wie kommst du mit dem Lineal zur Wellenlänge?",
+      fazit: "Aus $d_{k}$, $a$ und $g$ (ein Millimeter durch die Zahl der Linien je Millimeter) folgt $\\lambda$. Genau misst du mit großem $a$ und mehreren Ordnungen: $\\sin(\\alpha_{k})$ über $k$ aufgetragen hat die Steigung $\\frac{\\lambda}{g}$.",
+      level: [erkl("interferenz-e-schirm"), nach("interferenz-5-gitter"), nach("interferenz-13-ablesen-ueben"), nach("interferenz-8-laser-x")],
     },
     {
-      id: "interferenz-gitter",
-      titel: "Gitter und Weißlicht",
-      lernziel: "Du findest typische Fehler am Gitter und erklärst das Spektrum von Weißlicht, auch die Überlappung der Ordnungen.",
-      level: [nach("interferenz-9-fehlersuche-gitter"), nach("interferenz-10-weisslicht")],
+      id: "interferenz-farben",
+      titel: "Weißes Licht",
+      lernziel: "Du erklärst das Spektrum am Gitter und ordnest sichtbares Licht in das elektromagnetische Spektrum ein.",
+      frage: "Was macht das Gitter mit weißem Licht?",
+      fazit: "Jede Wellenlänge bekommt ihr Maximum an einem eigenen Ort, so wird weißes Licht in Farben zerlegt. Sichtbar sind etwa $400\\,\\mathsf{nm}$ bis $700\\,\\mathsf{nm}$.",
+      level: [nach("interferenz-10-weisslicht"), erkl("interferenz-e-spektrum")],
     },
     {
       id: "interferenz-einzelspalt",
-      titel: "Einzelspalt (erhöhtes Niveau)",
+      titel: "Einzelspalt",
+      niveau: "eA",
       lernziel: "Du bestimmst am Einzelspalt die Spaltbreite und die Wellenlänge aus den Minima (eA).",
-      level: [nach("interferenz-11-einzelspalt-breite"), nach("interferenz-12-einzelspalt-lambda")],
+      frage: "Was passiert an einem einzigen Spalt?",
+      fazit: "Auch ein einzelner Spalt erzeugt Minima, bei $b \\cdot \\sin(\\alpha_{k}) = k \\cdot \\lambda$. Damit lässt sich ebenfalls messen.",
+      level: [nach("interferenz-11-einzelspalt-breite"), erkl("interferenz-e-einzelspalt"), nach("interferenz-12-einzelspalt-lambda")],
+    },
+    {
+      id: "interferenz-anwenden",
+      titel: "Scheibe und Blick durch das Gitter",
+      niveau: "eA",
+      lernziel: "Du bestimmst den Spurabstand einer spiegelnden Scheibe und kennst die subjektive Methode (eA).",
+      frage: "Wo steckt noch ein Gitter, und geht es auch ohne Schirm?",
+      fazit: "Die Gittergleichung gilt auch in Reflexion und beim Blick durch das Gitter. So misst man Spurabstände und Wellenlängen.",
+      level: [nach("interferenz-14-scheibe"), erkl("interferenz-e-scheibe"), erkl("interferenz-e-subjektiv")],
     },
   ],
 };

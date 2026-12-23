@@ -6,8 +6,8 @@ import { lupeStriche, type LupenFenster, type Strich } from "../kern/ablese";
 import { noniusLesen } from "../../content/physik/skalaGeo";
 import { K } from "./physik";
 
-/** Maße der Lupe in mm der Hauptskala: Fenster von `vor` mm links der ganzen Millimeter bis `breite` mm Breite, Nonius-Teilung 0,9 mm */
-export const NONIUS = { teile: 10, teil: 0.9, vor: 2, breite: 13, skalaBis: K.schieberMax * 1000 + 20 } as const;
+/** Maße der Lupe in mm der Hauptskala: Fenster `breite` mm breit, links mindestens `vor` mm und immer bis zur Zentimeterzahl links vom Nullstrich; Nonius-Teilung 0,9 mm */
+export const NONIUS = { teile: 10, teil: 0.9, vor: 2, breite: 19, skalaBis: K.schieberMax * 1000 + 20 } as const;
 
 export interface NoniusAnsicht {
   /** Öffnung in mm (Vielfaches von 0,1) */
@@ -31,7 +31,7 @@ export const inMm = (offen: number): number => clean(Math.round(offen * 1e4) / 1
 export function noniusAnsicht(offen: number): NoniusAnsicht {
   const mm = inMm(offen);
   const { ganz, strich } = noniusLesen(mm);
-  const von = Math.max(0, ganz - NONIUS.vor);
+  const von = Math.max(0, Math.min(ganz - NONIUS.vor, Math.floor(ganz / 10) * 10));
   const fenster = { von, bis: von + NONIUS.breite };
   return {
     mm, ganz, strich, fenster,

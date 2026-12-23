@@ -343,6 +343,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     const sp = beschriftung([{ text: t.text }], 0.0095);
     const pl = alsSchild(new Sprite(new SpriteMaterial({ color: 0x05080e, transparent: true, opacity: 0.8, depthTest: false, depthWrite: false })));
     pl.renderOrder = 9;
+    pl.userData.schild.zu = sp;
     sp.position.set(...t.pos);
     scene.add(pl, sp);
     teilePlatten.push(pl);
@@ -466,6 +467,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   vglText.visible = false;
   const vglPlatte = alsSchild(new Sprite(new SpriteMaterial({ color: 0x05080e, transparent: true, opacity: 0.8, depthTest: false, depthWrite: false })));
   vglPlatte.renderOrder = 9;
+  vglPlatte.userData.schild.zu = vglText;
   vglPlatte.visible = false;
   scene.add(vglPlatte, vglText);
   const vglMass = vglText.scale.clone();

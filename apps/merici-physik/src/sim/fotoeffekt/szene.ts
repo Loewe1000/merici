@@ -71,9 +71,8 @@ function ziffernBild(g: CanvasRenderingContext2D, w: number, h: number, text: st
 }
 
 export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
-  const posen: Record<string, Pose> = { ...POSEN_JE_VERSUCH[normalisiere(opts.zustand).versuch]! };
   let ansicht = opts.ansicht;
-  const B = baueBuehne(host, { label: opts.label, poses: posen, start: opts.ansicht, zoom: [0.2, 1.6], onBewegt: opts.onBewegt, onVerloren: opts.onVerloren });
+  const B = baueBuehne(host, { label: opts.label, poses: POSEN_JE_VERSUCH[normalisiere(opts.zustand).versuch]!, start: opts.ansicht, zoom: [0.2, 1.6], onBewegt: opts.onBewegt, onVerloren: opts.onVerloren });
   const { scene } = B;
   let z: FotoZustand = normalisiere(opts.zustand);
   let modus: Modus = opts.modus;
@@ -510,7 +509,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     setZustand(neu: SimZustand) {
       const vorher = z.versuch;
       z = normalisiere(neu);
-      if (z.versuch !== vorher) { Object.assign(posen, POSEN_JE_VERSUCH[z.versuch]); B.setAnsicht(ansicht); }
+      if (z.versuch !== vorher) B.setzePosen(POSEN_JE_VERSUCH[z.versuch]!, ansicht);
       zeichnen();
       bewegen();
     },

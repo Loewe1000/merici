@@ -24,6 +24,8 @@ const SC = 0.25;
 const AXH = 0.085;
 const X_LASER = 0.1;
 const X_BLENDE = 0.24;
+/** Schirm im Aufbau mit der Silberscheibe: kurz hinter dem Laser, mit Loch für den Strahl */
+const X_SCHIRM_REFLEX = 0.2;
 const BREITE = 2 * K.schirmHalb * SC;
 const HOEHE = 0.12;
 const TEX_B = 1024, TEX_H = 64;
@@ -44,7 +46,9 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   // Realansicht: bei großem Abstand wird die Bank gestaucht gezeichnet (der Schirm bleibt im Bild); das Schema ist maßstäblich
   /** Maßstab der Bank (m der Szene je m Abstand) */
   const massstab = (zs: InterferenzZustand) => (modus === "schema" ? SC : Math.min(SC, 0.6 / zs.a));
-  const xSchirm = (zs: InterferenzZustand) => X_BLENDE + massstab(zs) * zs.a;
+  const xSchirm = (zs: InterferenzZustand) => (zs.scheibe === 1 ? X_SCHIRM_REFLEX : X_BLENDE + massstab(zs) * zs.a);
+  /** Lage des Gitters: Blendenrad, bei der Silberscheibe hinter dem Schirm (Reflexion) */
+  const xGitter = (zs: InterferenzZustand) => (zs.scheibe === 1 ? X_SCHIRM_REFLEX + massstab(zs) * zs.a : X_BLENDE);
   let z: InterferenzZustand = normalisiere(opts.zustand);
   /** halbe Breite des gezeigten Schirmausschnitts (m): Das Bild auf dem Schirm ist vergrößert, sonst wäre das Muster nur ein Strich */
   let halbAus = ausschnittHalb(z);
@@ -61,6 +65,14 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   // schmal: Abstandsfaktor für schmale Zeichenflächen (unter 500 px): die lange Bank ist breit und würde sonst links und rechts abgeschnitten
   const posen = (): Record<string, Pose> => {
     const X = xSchirm(z);
+    if (z.scheibe === 1) {
+      const G = xGitter(z);
+      return {
+        aufbau: { az: 38, el: 30, dist: 0.55 + 0.75 * G, ziel: [G * 0.55 + 0.04, AXH - 0.01, 0], schmal: 1.25, schmalQuer: 1.1 },
+        messblick: { az: 70, el: 14, dist: 0.46, ziel: [X, AXH, 0], schmal: 1 },
+        schema: { az: 0, el: 87, dist: 0.45 + 0.85 * G, ziel: [G / 2 + 0.03, AXH, 0], schmal: 1.7, schmalQuer: 1.35 },
+      };
+    }
     return {
       aufbau: { az: -52, el: 20, dist: 0.5 + 0.8 * X, ziel: [X * 0.62 + 0.03, AXH - 0.01, 0], schmal: 1.25, schmalQuer: 1.1 },
       messblick: { az: -68, el: 8, dist: 0.4 * Math.max(1, Math.min(2, z.a / 2.5)) + 0.05, ziel: [X, AXH, 0], schmal: 1 },
@@ -221,6 +233,19 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   ]);
   detail.add(kabelLaser, kabelLampe);
 
+  // ---- Nur bei Weißlicht: beleuchteter Spalt und Abbildungslinse zwischen Lampe und Gitter (ohne sie gäbe es keine scharfen Spektren)
+  const optik = new Group();
+  scene.add(optik);
+  const stab = (x: number) => new CylinderGeometry(0.003, 0.003, AXH - 0.02 - SCHIENE_OBEN, 10).translate(x, (AXH - 0.02 + SCHIENE_OBEN) / 2, 0);
+  const fuss = (x: number) => fasenQuader(0.012, 0.006, 0.03, 0.001).translate(x, SCHIENE_OBEN + 0.003, 0);
+  const X_SPALT = 0.178, X_LINSE = 0.208;
+  optik.add(new Mesh(bs.geometrie("ifz:optik-halter", () => verb([stab(X_SPALT), fuss(X_SPALT), stab(X_LINSE), fuss(X_LINSE)])), alu));
+  optik.add(new Mesh(bs.geometrie("ifz:spalt", () => verb([1, -1].map((sg) => new BoxGeometry(0.003, 0.042, 0.018).translate(X_SPALT, AXH, sg * 0.0102)))), eloxal));
+  optik.add(new Mesh(bs.geometrie("ifz:linsenfassung", () => new RingGeometry(0.018, 0.022, 28).rotateY(-Math.PI / 2).translate(X_LINSE, AXH, 0)),
+    bs.material("ifz:linsenfassung", () => new MeshStandardMaterial({ color: 0xb9c3cf, metalness: 0.7, roughness: 0.4, side: DoubleSide }))));
+  optik.add(new Mesh(bs.geometrie("ifz:linse", () => new CircleGeometry(0.018, 28).rotateY(-Math.PI / 2).translate(X_LINSE, AXH, 0)),
+    bs.material("ifz:linse", () => new MeshBasicMaterial({ color: 0x9fd0ff, transparent: true, opacity: 0.35, side: DoubleSide, depthWrite: false }))));
+
   // ---- Blendenrad: Scheibe mit Rändelrand und sechs Löchern, das aktive Loch steht in der Strahlhöhe; Gabelhalter (Konsole) auf einem Reiter
   const RING = 0.026;
   const ACHSE_Y = AXH - RING;
@@ -268,6 +293,39 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const radZiel = (idx: number) => -(idx * 2 * Math.PI) / BLENDEN.length;
   radSoll = radIst = radZiel(z.blende);
   rad.rotation.x = radIst;
+
+  // ---- Silberscheibe (Reflexionsgitter): 12 cm, senkrecht auf einem Reiter, der Strahl trifft sie seitlich neben dem Loch (dort laufen die Rillen senkrecht)
+  const scheibeGruppe = new Group();
+  scene.add(scheibeGruppe);
+  const scheibeTex = bs.textur("ifz:scheibe", () => {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+    const g = c.getContext("2d")!;
+    const v = g.createConicGradient(0, 128, 128);
+    ["#c9d2dc", "#b9a6e8", "#9fd8e8", "#d9f0c0", "#f2d9a8", "#e8b0c0", "#c9d2dc", "#eef2f6", "#aebacb", "#c9d2dc"].forEach((f, i, l) => v.addColorStop(i / (l.length - 1), f));
+    g.fillStyle = v; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = "rgba(60,70,90,.18)";
+    for (let r = 40; r < 126; r += 3) { g.beginPath(); g.arc(128, 128, r, 0, 2 * Math.PI); g.stroke(); }
+    g.fillStyle = "#e4e8ee"; g.beginPath(); g.arc(128, 128, 36, 0, 2 * Math.PI); g.fill();
+    g.fillStyle = "#1a1e26"; g.beginPath(); g.arc(128, 128, 16, 0, 2 * Math.PI); g.fill();
+    return ms.canvasTextur(c, { farbe: true });
+  });
+  const DISC = 0.06;
+  const disc = new Mesh(
+    bs.geometrie("ifz:scheibe", () => new CircleGeometry(DISC, 48).rotateY(-Math.PI / 2)),
+    bs.material("ifz:scheibe", () => new MeshBasicMaterial({ map: scheibeTex, side: DoubleSide })),
+  );
+  disc.position.set(0, AXH, 0.036);
+  scheibeGruppe.add(disc);
+  const rScheibe = reiter(bs, { stiel: Math.max(0.002, AXH - DISC - FUSS_OBEN + 0.008) });
+  rScheibe.position.set(0.006, SCHIENE_OBEN, 0);
+  scheibeGruppe.add(rScheibe);
+  /** Im Schirm-Blick steht die Scheibe vor dem Schirm: dort wird sie durchsichtig */
+  const scheibeBlick = () => {
+    const m = disc.material;
+    const durch = ansichtId === "messblick";
+    m.transparent = durch; m.opacity = durch ? 0.22 : 1; m.depthWrite = !durch; m.needsUpdate = true;
+    rScheibe.visible = !durch;
+  };
 
   // ---- Schirm: gefaster Rahmen, Bildfläche; getragen von einem Arm auf einem Reiter hinter dem Schirm (der Arm wird nicht mit dem Schirm gestreckt)
   const schirmGruppe = new Group();
@@ -319,6 +377,8 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       }
     }
     g.putImageData(bild, 0, 0);
+    // Loch für den Laser (nur im Aufbau mit der Silberscheibe)
+    if (z.scheibe === 1) { g.fillStyle = "#000"; g.beginPath(); g.ellipse(TEX_B / 2, TEX_H / 2, (0.0035 / BREITE) * TEX_B, (0.0035 / HOEHE) * TEX_H, 0, 0, 2 * Math.PI); g.fill(); }
     tex.needsUpdate = true;
   };
 
@@ -344,20 +404,21 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   let blendeText: Sprite | null = null;
   let blendeTextKey = "";
   // Draufsicht: neben dem Rad (die Höhe sieht man von oben nicht); sonst über dem Rad, unter dem Wort „Blende“
-  const blendeTextOrt = () => { if (blendeText) { const oben = ansichtId === "schema"; blendeText.position.set(X_BLENDE, AXH + (oben ? 0 : 0.07), oben ? 0.075 : 0); } };
+  const blendeTextOrt = () => { if (blendeText) { const oben = ansichtId === "schema"; blendeText.position.set(xGitter(z), AXH + (oben ? 0 : z.scheibe === 1 ? 0.085 : 0.07), oben ? (z.scheibe === 1 ? 0.13 : 0.075) : 0); } };
   const blendeBeschriften = () => {
     const A = aufbau(z);
-    const key = `${z.blende}|${z.b}`;
+    const key = `${z.blende}|${z.b}|${z.scheibe}`;
     if (key === blendeTextKey) return;
     blendeTextKey = key;
     if (blendeText) { blendeText.material.map?.dispose(); blendeText.material.dispose(); scene.remove(blendeText); }
     const bl = A.blende;
-    const teile: TextTeil[] = bl.art === "gitter" ? [{ text: `${bl.linien} Linien/mm` }]
+    const teile: TextTeil[] = z.scheibe === 1 ? [{ text: "Scheibe" }] : bl.art === "gitter" ? [{ text: `${bl.linien} Linien/mm` }]
       : bl.art === "einzel" ? [{ text: "b", kursiv: true }, { text: ` = ${Math.round(z.b * 1e6)} µm` }]
         : [{ text: "g", kursiv: true }, { text: ` = ${String(bl.g * 1e3).replace(".", ",")} mm` }];
     blendeText = beschriftung(teile, 0.022);
     blendeTextOrt();
     blendeText.material.color.set(modus === "real" ? 0xd9e2ee : 0x1c2733);
+    blendeText.visible = !(z.scheibe === 1 && ansichtId === "messblick");
     scene.add(blendeText);
   };
 
@@ -378,7 +439,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     const drauf = ansichtId === "schema";
     const ziele: [number, string, number][] = schemaAn
       ? [[-1, `−${text(mm)} mm`, 0], [0, "0", 0], [1, `${text(mm)} mm`, 0]]
-      : [[0, `Ausschnitt ${text(2 * mm)} mm breit`, 0]];
+      : [[0, ansichtId === "aufbau" ? `Muster vergrößert: ${text(2 * mm)} mm breit` : `Ausschnitt ${text(2 * mm)} mm breit`, 0]];
     skala = ziele.map(([p, t]) => {
       const innen = schemaAn && !drauf;
       const sp = beschriftung([{ text: t }], (innen ? 0.014 : schemaAn ? 0.022 : ansichtId === "messblick" ? 0.017 : 0.033) * Math.sqrt(gr), { mess: true });
@@ -393,9 +454,11 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       // Realansicht: über dem Schirm (dort ist frei: weder auf der Bank noch hinter dem Knopf „Messwert übernehmen“ unten mittig)
       // Im Schirm-Blick (Kamera nah) linksbündig über dem Rahmen, damit der Text nicht unter die Schalter oben rechts läuft
       else if (ansichtId === "messblick") sp.position.set(-0.004, AXH + HOEHE / 2 + 0.014 + sp.scale.y / 2, -(BREITE / 2 * gr + 0.008 - sp.scale.x / 2));
-      else sp.position.set(-0.004, AXH + HOEHE / 2 + 0.034 + sp.scale.y / 2, 0);
+      // Im Aufbau-Blick unter dem Schirm: oben liegen die Umschalter der Ansicht
+      else { sp.position.set(-0.004, AXH - HOEHE / 2 - 0.016 - sp.scale.y / 2, 0); sp.material.depthTest = false; sp.renderOrder = 6; }
       // Im Aufbau-Blick ist der Schirm klein: die Skala wäre dort nur Gedränge, sie steht im Schirm-Blick und in der Draufsicht
-      sp.visible = !(schemaAn && ansichtId === "aufbau");
+      // Aufbau-Blick: Das Schild warnt nur vor der Vergrößerung; zeigt der Schirm alles, entfällt es
+      sp.visible = !(ansichtId === "aufbau" && (schemaAn || halbBild() >= K.schirmHalb - 1e-9)) && !(z.scheibe === 1 && ansichtId !== "schema");
       schirmGruppe.add(sp);
       return sp;
     });
@@ -409,21 +472,25 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const strahlenZeichnen = () => {
     const A = aufbau(z);
     const X = xSchirm(z);
+    const G = xGitter(z);
+    /** Richtung vom Gitter zum Schirm: +1 im Durchlicht, −1 in Reflexion */
+    const r1 = z.scheibe === 1 ? -1 : 1;
     const f = FARBEN[modus];
     const hexLaser = A.weiss ? 0xffffff : new Color().setRGB(...farbeRgb(z)).getHex();
     const dick = modus === "schema" ? 1.7 : 1;
     kappeMat.color.setHex(A.weiss ? 0xffffff : hexLaser);
     laser.visible = !A.weiss; lampe.visible = A.weiss;
+    optik.visible = A.weiss && z.scheibe !== 1;
     kabelLaser.visible = !A.weiss; kabelLampe.visible = A.weiss;
     // Weißlicht: breiterer, heller Lichtweg, sonst bliebe er als dünner grauer Strich unsichtbar
-    strahl.setze([X_QUELLE_VORNE + 0.0005, AXH, 0, X_BLENDE - 0.004, AXH, 0], () => (A.weiss ? 0.0026 : 0.0012) * dick);
+    strahl.setze([X_QUELLE_VORNE + 0.0005, AXH, 0, G - (r1 > 0 ? 0.004 : 0.001), AXH, 0], () => (A.weiss ? 0.0026 : 0.0012) * dick);
     strahl.stil(modus === "schema" && A.weiss ? 0x8e96a2 : hexLaser, A.weiss && modus === "real" ? 1 : f.strahlA + 0.1, modus === "real");
     // Hauptstrahlen zu den Maxima (Einzelspalt: zu den Minima)
     let n = 0;
     const setze = (zS: number, farbe: number, a: number) => {
       if (n >= POOL) return;
       const r = faecher[n++]!;
-      r.setze([X_BLENDE + 0.004, AXH, 0, X - 0.0012, AXH, bildZ(zS)], () => 0.0005 * dick);
+      r.setze([G + r1 * 0.004, AXH, 0, X + r1 * -0.0012, AXH, bildZ(zS)], () => 0.0005 * dick);
       r.stil(farbe, a, modus === "real");
     };
     const einzel = A.blende.art === "einzel";
@@ -448,26 +515,33 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     for (let i = n; i < POOL; i++) faecher[i]!.mesh.visible = false;
     // Schema: Achse und Strahl zum Messpunkt
     const sx = Math.max(-K.schirmHalb, Math.min(K.schirmHalb, z.s));
-    schemaAchse.setze([X_BLENDE, AXH + 0.0005, 0, X, AXH + 0.0005, 0], () => 0.0007 * dick);
-    schemaZeiger.setze([X_BLENDE, AXH + 0.001, 0, X, AXH + 0.001, SC * sx], () => 0.0013 * dick);
+    schemaAchse.setze([G, AXH + 0.0005, 0, X, AXH + 0.0005, 0], () => 0.0007 * dick);
+    schemaZeiger.setze([G, AXH + 0.001, 0, X, AXH + 0.001, SC * sx], () => 0.0013 * dick);
     const schema = modus === "schema";
     schemaAchse.mesh.visible = schemaZeiger.mesh.visible = schema;
     for (const t of flaeche) t.visible = schema;
-    tA.position.set((X_BLENDE + X) / 2, AXH + 0.02, -0.05);
-    tS.position.set(X - 0.02, AXH + 0.02, (SC * sx) / 2 + (sx >= 0 ? 0.012 : -0.012));
-    tAlpha.position.set(X_BLENDE + 0.075, AXH + 0.02, Math.sign(sx || 1) * 0.011);
+    tA.position.set((G + X) / 2, AXH + 0.02, -0.05);
+    tS.position.set(X - r1 * 0.02, AXH + 0.02, (SC * sx) / 2 + (sx >= 0 ? 0.012 : -0.012));
+    tAlpha.position.set(G + r1 * 0.075, AXH + 0.02, Math.sign(sx || 1) * 0.011);
     // Draufsicht von oben: Platz neben den Dingen statt darüber (die Höhe sieht man von oben nicht)
     const drauf = ansichtId === "schema";
     // im Schirm-Blick ist die Kamera nah, dort kleiner
     tSchirm.scale.copy(tSchirmGross).multiplyScalar(ansichtId === "messblick" ? 0.6 : 1);
     tSchirm.position.set(X, drauf ? AXH : AXH + HOEHE / 2 + (ansichtId === "messblick" ? 0.03 : 0.035), drauf ? -(BREITE / 2 + 0.034) : 0);
     tBlende.position.set(X_BLENDE, drauf ? AXH : AXH + 0.1, drauf ? -0.075 : 0);
+    if (z.scheibe === 1) tBlende.visible = false;
     tAlpha.visible = schema && Math.abs(sx) > 0.002;
     tS.visible = schema && Math.abs(sx) > 0.002;
   };
 
   const anordnung = () => {
-    const X = xSchirm(z);
+    const reflex = z.scheibe === 1;
+    const S = xSchirm(z);
+    const X = Math.max(S, xGitter(z));
+    rad.visible = konsole.visible = rBlende.visible = !reflex;
+    scheibeGruppe.visible = reflex;
+    scheibeGruppe.position.x = xGitter(z);
+    schirmGruppe.rotation.y = schirmTraeger.rotation.y = reflex ? Math.PI : 0;
     const lang = X + 0.14;
     schiene.scale.x = lang + 0.1;
     schiene.position.set(-0.1, 0, 0);
@@ -482,10 +556,10 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     schatten.position.x = (lang - 0.1) / 2;
     boden.scale.set(lang + 0.7, 1, 0.55);
     boden.position.x = (lang - 0.1) / 2;
-    schirmTraeger.position.x = X;
-    schirmGruppe.position.x = X;
+    schirmTraeger.position.x = S;
+    schirmGruppe.position.x = S;
     schirmGruppe.scale.set(1, 1, ks());
-    marke.position.z = bildZ(z.s) / ks();
+    marke.position.z = (reflex ? -bildZ(z.s) : bildZ(z.s)) / ks();
     markenKopf.position.z = marke.position.z;
     // Kamerapositionen folgen dem Schirmabstand, solange das Kind nicht selbst gedreht hat
     Object.assign(POSEN, posen());
@@ -510,7 +584,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   let mustersatz = "";
   const zustandAnwenden = () => {
     radSoll = radZiel(z.blende);
-    const satz = JSON.stringify([z.licht, z.lambdaX, z.blende, z.N, z.b, z.a, modus]);
+    const satz = JSON.stringify([z.licht, z.lambdaX, z.blende, z.N, z.b, z.a, z.scheibe, modus]);
     if (satz !== mustersatz) { mustersatz = satz; halbAus = ausschnittHalb(z); musterZeichnen(); }
     skalaBeschriften();
     anordnung();
@@ -519,6 +593,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   };
   farben();
   zustandAnwenden();
+  scheibeBlick();
   skalaBeschriften();
 
   // ---- Antippen des Schirms setzt den Messpunkt
@@ -549,7 +624,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   return {
     setZustand(neu: SimZustand) { z = normalisiere(neu); zustandAnwenden(); },
     setModus(m) { if (m === modus) return; modus = m; farben(); zustandAnwenden(); },
-    setAnsicht(id) { ansichtId = id; bewegt = false; B.setAnsicht(id); skalaBeschriften(); blendeTextOrt(); strahlenZeichnen(); },
+    setAnsicht(id) { ansichtId = id; bewegt = false; B.setAnsicht(id); scheibeBlick(); skalaBeschriften(); blendeTextOrt(); if (blendeText) blendeText.visible = !(z.scheibe === 1 && id === "messblick"); strahlenZeichnen(); },
     zuruecksetzen() { bewegt = false; B.zuruecksetzen(); },
     dispose() {
       if (blendeText) { blendeText.material.map?.dispose(); blendeText.material.dispose(); }

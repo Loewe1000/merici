@@ -1,9 +1,10 @@
 // Bühne für alle 3D-Simulationen (three.js): Zeichenfläche, Kamera mit festen Ansichten, Drehen mit einem Finger, Zoomen mit zwei Fingern
 // (oder Mausrad), Pfeiltasten, fester Physik-Zeitschritt getrennt vom Zeichnen, Pause im Hintergrund, Anpassung bei schwachem Gerät.
 // Wird nur von den Szenen geladen (Chunk mit three.js).
-import { Color, type Material, type Object3D, PerspectiveCamera, Scene, type Texture, WebGLRenderer } from "three";
+import { Color, type Material, type Object3D, PerspectiveCamera, Scene, type Sprite, type Texture, Vector3, WebGLRenderer } from "three";
 import { FestZeit } from "../kern/zeit";
 import { schilderAn } from "./schilder";
+import { SCHILD_MAX_PX, SCHILD_MIN_PX, SCHILD_ZEILE, type SchildInfo } from "./beschriftung";
 
 export interface Pose {
   /** Drehung um die senkrechte Achse in Grad (0 = Blick von +z) */
@@ -43,6 +44,8 @@ export interface Buehne {
   /** schwaches Gerät erkannt: Szenen sollen Effekte sparen */
   readonly leicht: boolean;
   setAnsicht(id: string): void;
+  /** andere Lagen für die Ansichten (Versuch gewechselt, anderer Aufbau) und `ansicht` anfliegen */
+  setzePosen(poses: Record<string, Pose>, ansicht: string): void;
   zuruecksetzen(): void;
   /** Physik: läuft mit festem Zeitschritt */
   beiSchritt(fn: (dt: number) => void): void;
@@ -113,6 +116,8 @@ export const anzahlBuehnen = () => lebende.size;
 /** Entsorgt eine Bühne, die zu diesem Host noch lebt (z. B. wenn der Aufbau der Szene nach dem Aufbau der Bühne scheiterte) */
 export function entsorgeBuehne(host: HTMLElement) { lebende.get(host)?.dispose(); }
 const grenze = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+/** Ein Objekt wird nur gezeichnet, wenn es selbst und alle Eltern sichtbar sind */
+const sichtbarImBaum = (o: Object3D): boolean => { for (let x: Object3D | null = o; x; x = x.parent) if (!x.visible) return false; return true; };
 
 export function baueBuehne(host: HTMLElement, opts: BuehneOpts): Buehne {
   entsorgeBuehne(host);
@@ -321,16 +326,54 @@ export function baueBuehne(host: HTMLElement, opts: BuehneOpts): Buehne {
     const bezug = (opts.poses[ansicht] ?? pose0).dist;
     const fk = Math.min(1, cur.dist / bezug);
     const an = schilderAn();
-    const vorher = schilder.map((o) => ({ v: o.visible, x: o.scale.x, y: o.scale.y, z: o.scale.z }));
+    const vorher = schilder.map((o) => ({ v: o.visible, x: o.scale.x, y: o.scale.y, z: o.scale.z, cy: (o as Sprite).center.y }));
     for (const o of schilder) {
       if (fk < 1) o.scale.set(o.scale.x * fk, o.scale.y * fk, o.scale.z);
       // „Beschriftung aus“ blendet alle Schilder aus, auch Messhilfen (cm-Marken): wer misst, schaltet sie wieder ein
       if (!an) o.visible = false;
     }
+    if (an) ordneSchilder();
     const t0 = perfAn ? performance.now() : 0;
     renderer.render(scene, camera);
     if (perfAn) lastZeichnen = performance.now() - t0;
-    schilder.forEach((o, i) => { const w = vorher[i]!; o.visible = w.v; o.scale.set(w.x, w.y, w.z); });
+    schilder.forEach((o, i) => { const w = vorher[i]!; o.visible = w.v; o.scale.set(w.x, w.y, w.z); (o as Sprite).center.y = w.cy; });
+  };
+
+  /** Wort-Schilder auf lesbare Größe bringen und überlappende nach oben schieben (nur für das gerade gezeichnete Bild) */
+  const lage = new Vector3();
+  const ordneSchilder = () => {
+    const w = host.clientWidth, h = host.clientHeight;
+    scene.updateMatrixWorld();
+    camera.updateMatrixWorld();
+    const jeMeter = h / (2 * Math.tan((camera.fov * RAD) / 2));
+    const gesetzt: { l: number; r: number; o: number; u: number }[] = [];
+    const platten = schilder.filter((o) => (o.userData.schild as SchildInfo).zu);
+    for (const o of schilder as Sprite[]) {
+      if (!(o.userData.schild as SchildInfo).wort || !sichtbarImBaum(o)) continue;
+      o.getWorldPosition(lage).applyMatrix4(camera.matrixWorldInverse);
+      const tiefe = -lage.z;
+      if (tiefe <= camera.near) continue;
+      const px = jeMeter / tiefe;
+      const schrift = (o.scale.y * px) / SCHILD_ZEILE;
+      const k = schrift > 0 ? Math.min(2.5, Math.min(SCHILD_MAX_PX, Math.max(SCHILD_MIN_PX, schrift)) / schrift) : 1;
+      const mit = platten.filter((p) => (p.userData.schild as SchildInfo).zu === o) as Sprite[];
+      for (const s of [o, ...mit]) s.scale.set(s.scale.x * k, s.scale.y * k, s.scale.z);
+      lage.applyMatrix4(camera.projectionMatrix);
+      const x = (lage.x * 0.5 + 0.5) * w, y = (0.5 - lage.y * 0.5) * h;
+      const b = o.scale.x * px, hoch = o.scale.y * px;
+      // sichtbare Schrift ist niedriger als die Leinwand
+      const rect = { l: x - b * o.center.x, r: x + b * (1 - o.center.x), o: y - hoch * 0.36, u: y + hoch * 0.36 };
+      let schub = 0;
+      for (let i = 0; i < 6; i++) {
+        const t = gesetzt.find((g) => g.l < rect.r && g.r > rect.l && g.o < rect.u - schub && g.u > rect.o - schub);
+        if (!t) break;
+        schub = rect.u - t.o + 1;
+      }
+      // nicht über den oberen Rand hinaus
+      if (rect.o - schub < 2) schub = rect.o - 2;
+      gesetzt.push({ l: rect.l, r: rect.r, o: rect.o - schub, u: rect.u - schub });
+      if (schub) for (const s of [o, ...mit]) s.center.y -= schub / (s.scale.y * px);
+    }
   };
 
   const frame = (jetzt: number) => {
@@ -390,6 +433,7 @@ export function baueBuehne(host: HTMLElement, opts: BuehneOpts): Buehne {
     scene, camera, renderer,
     get leicht() { return leicht; },
     setAnsicht(id) { zuPose(id); setBewegt(false); },
+    setzePosen(poses, id) { opts.poses = poses; zuPose(poses[id] ? id : Object.keys(poses)[0]!); setBewegt(false); },
     zuruecksetzen() { zuPose(ansicht); setBewegt(false); },
     beiSchritt(fn) { schritte.push(fn); },
     beiZeichnen(fn) { zeichner.push(fn); },

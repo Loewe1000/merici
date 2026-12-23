@@ -14,6 +14,10 @@ import * as rc from "./rc/kurs";
 import * as kondensator from "./kondensator/kurs";
 import * as induktion from "./induktion/kurs";
 import * as fotoeffekt from "./fotoeffekt/kurs";
+import * as spektrometer from "./spektrometer/kurs";
+import * as potenzialtopf from "./potenzialtopf/kurs";
+import * as franckhertz from "./franckhertz/kurs";
+import * as einzelobjekte from "./einzelobjekte/kurs";
 
 export interface KursEintrag {
   /** Adresse: #/kurs/<id> */
@@ -49,12 +53,16 @@ function kurs(id: string, sim: string, titel: string, modul: object, ordnung: { 
 export const KURSE: KursEintrag[] = [
   kurs("fadenstrahl", "fadenstrahlrohr", "Fadenstrahlrohr: Elektronen im Magnetfeld", fadenstrahl, { jahrgang: 12, thema: "phy12-magfeld" }),
   kurs("interferenz", "interferenz", "Doppelspalt und Gitter: Licht als Welle", interferenz, { jahrgang: 12 }),
-  kurs("beugung", "elektronenbeugung", "Elektronenbeugung: Elektronen als Welle", beugung, { jahrgang: 13 }),
+  kurs("beugung", "elektronenbeugung", "Elektronenbeugung: Teilchen oder Welle?", beugung, { jahrgang: 13 }),
   kurs("schwingkreis", "schwingkreis", "Schwingkreis: Strom und Spannung schwingen", schwingkreis, { jahrgang: 12 }),
   kurs("rc", "rc-kreis", "Laden und Entladen eines Kondensators", rc, { jahrgang: 12, thema: "phy12-elfeld" }),
   kurs("kondensator", "kondensator", "Plattenkondensator", kondensator, { jahrgang: 12, thema: "phy12-elfeld" }),
   kurs("induktion", "induktion", "Induktion: Spannung durch Magnetfeld", induktion, { jahrgang: 12, thema: "phy12-induktion" }),
   kurs("fotoeffekt", "fotoeffekt", "Fotoeffekt: Licht in Portionen", fotoeffekt, { jahrgang: 13 }),
+  kurs("spektrometer", "spektrometer", "Linienspektren: Fingerabdrücke des Lichts", spektrometer, { jahrgang: 13 }),
+  kurs("franckhertz", "franck-hertz", "Franck-Hertz-Versuch: Energie in Portionen", franckhertz, { jahrgang: 13 }),
+  kurs("einzelobjekte", "einzelobjekte", "Doppelspalt mit einzelnen Quantenobjekten", einzelobjekte, { jahrgang: 13 }),
+  kurs("potenzialtopf", "potenzialtopf", "Elektronen im Potenzialtopf", potenzialtopf, { jahrgang: 13 }),
 ];
 
 /** Kurse eines Jahrgangs des Katalogs (12 und 13 zusammen); ohne Angabe (null) alle */

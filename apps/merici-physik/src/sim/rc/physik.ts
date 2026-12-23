@@ -11,6 +11,10 @@ export const K = {
   laufTau: 6,
   /** Rechenschritte pro Zeitkonstante */
   schritteProTau: 500,
+  /** Messauftrag „unbekannter Kondensator“: seine Kapazität in F */
+  cX: 2.7e-4,
+  /** dort läuft die Stoppuhr in Echtzeit bis so viele Sekunden (nicht bis 6τ, das verriete τ) */
+  laufX: 120,
 } as const;
 
 export type RcZustand = {
@@ -26,9 +30,17 @@ export type RcZustand = {
   tempo: number;
   /** Messen: 0 = „Messwert übernehmen“ trägt I selbst ein, 1 = I am Strommesser ablesen (Toleranz ein Teilstrich), 2 = ablesen (halber Teilstrich); das Level legt es fest, Standard 0 */
   ablesen: number;
+  /** 1 = die Kapazität ist unbekannt (fester Wert, nirgends angezeigt), die Stoppuhr läuft in Echtzeit; das Level legt es fest, Standard 0 */
+  unbekannt: number;
+  /** Zeitachse in s: fest, die Uhr läuft dann in Echtzeit (Level, in denen man Aufbauten vergleicht). Fehlt sie, reicht die Achse bis 6τ. */
+  fenster?: number;
+  /** 1 = keine Hilfen, die etwas vorwegnehmen (τ-Zeile, Markierungen, Halbwertszeit, ln-Diagramm) */
+  neutral?: number;
+  /** Spannungsmesser statt Strommesser (nur mit `ablesen`): 1 = U_C ablesen, 2 = Zeit bis zur halben Startspannung messen */
+  volt?: number;
 };
 
-export const START: RcZustand = { R: 1e4, C: 1e-4, U0: 6, entladen: false, tempo: 1, ablesen: 0 };
+export const START: RcZustand = { R: 1e4, C: 1e-4, U0: 6, entladen: false, tempo: 1, ablesen: 0, unbekannt: 0 };
 
 const grenze = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const runde = (v: number, schritt: number) => Number((Math.round(v / schritt) * schritt).toPrecision(10));
@@ -36,13 +48,18 @@ const naechster = (v: number, liste: readonly number[]) => liste.reduce((b, x) =
 const zahl = (v: unknown, std: number) => (typeof v === "number" && Number.isFinite(v) ? v : std);
 
 export function normalisiere(z: Partial<Record<string, number | boolean>>): RcZustand {
+  const unbekannt = Math.min(1, Math.max(0, Math.round(zahl(z.unbekannt, START.unbekannt))));
   return {
     R: runde(grenze(zahl(z.R, START.R), K.rMin, K.rMax), 500),
-    C: runde(grenze(zahl(z.C, START.C), K.cMin, K.cMax), 1e-5),
+    C: unbekannt ? K.cX : runde(grenze(zahl(z.C, START.C), K.cMin, K.cMax), 1e-5),
     U0: runde(grenze(zahl(z.U0, START.U0), K.uMin, K.uMax), 1),
     entladen: z.entladen === undefined ? START.entladen : !!z.entladen,
     tempo: naechster(zahl(z.tempo, START.tempo), K.tempi),
     ablesen: Math.min(2, Math.max(0, Math.round(zahl(z.ablesen, START.ablesen)))),
+    unbekannt,
+    ...(zahl(z.fenster, 0) > 0 ? { fenster: grenze(zahl(z.fenster, 0), 1, 120) } : {}),
+    ...(zahl(z.neutral, 0) > 0 ? { neutral: 1 } : {}),
+    ...(zahl(z.volt, 0) > 0 ? { volt: Math.min(2, Math.round(zahl(z.volt, 0))) } : {}),
   };
 }
 
@@ -55,7 +72,12 @@ export const uC = (z: RcZustand, t: number): number => (z.entladen ? rcEntladenU
 export const strom = (z: RcZustand, t: number): number => (z.entladen ? rcEntladenI(z.U0, z.R, tau(z), t) : rcLadenI(z.U0, z.R, tau(z), t));
 /** Halbwertszeit des Stroms (und der Spannung beim Entladen) T½ = τ·ln(2) */
 export const halbwert = (z: RcZustand): number => tau(z) * Math.LN2;
-export const laufDauer = (z: RcZustand): number => K.laufTau * tau(z);
+export const laufDauer = (z: RcZustand): number => (z.unbekannt ? K.laufX : z.fenster ?? K.laufTau * tau(z));
+
+/** Halbwertsmessung: so nah muss der Spannungsmesser beim Anhalten an der halben Startspannung stehen (V) */
+export const HALB_TOL = 0.1;
+/** Ablesetoleranz am Spannungsmesser in V: ein halber Teilstrich im Bereich 10 V */
+export const VOLT_TOL = 0.1;
 /** Ladung, die insgesamt fließt: Q = C·U0 */
 export const ladung = (z: RcZustand): number => z.C * z.U0;
 

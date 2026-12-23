@@ -146,6 +146,8 @@ export interface SimDef {
   regler: ReglerDef[];
   spalten: SpaltenDef[];
   ansichten: AnsichtDef[];
+  /** Eigene Kamera-Knöpfe je Versuch oder Zustand (ersetzen `ansichten`, das alle Ansichten des Startzustands nennt). Die Szene liefert die Lagen dazu über `Buehne.setzePosen` */
+  ansichtenFuer?(z: SimZustand): AnsichtDef[];
   /** Name einer Ansicht je Versuch, wenn er vom Standardnamen in `ansichten` abweicht (Induktion: „Seitenblick“ beim Thomson-Ring); undefined = Standardname */
   ansichtName?(z: SimZustand, id: string): string | undefined;
   /** false: In diesem Versuch gibt es keine Messtabelle; „Messwert übernehmen“ und Tabelle entfallen (Standard true) */

@@ -18,6 +18,8 @@ import "./erklaer.css";
 export function Wiederholen({ kurs, kapitel, offen }: { kurs: KursEintrag; kapitel: KursKapitel[]; offen: (levelId: string) => boolean }) {
   const [stand] = useState<KursStand>(() => fortschrittSpeicher().lesen(kurs.id));
   const beantwortet = kursGeschafft(kurs.kapitel, stand);
+  const [alles, setAlles] = useState(false);
+  const verdeckt = (!!kurs.antwort && !beantwortet) || kapitel.some((k) => !kapitelGeschafft(k, stand));
   return (
     <main className="page kurs-erklaer kurs-wiederholen">
       <nav className="erkl-nav" aria-label="Navigation">
@@ -27,11 +29,12 @@ export function Wiederholen({ kurs, kapitel, offen }: { kurs: KursEintrag; kapit
         <header className="erkl-kopf">
           <p className="erkl-art"><RichText text={kurs.titel} /></p>
           <h1>Wiederholen</h1>
+          {verdeckt && <button type="button" className="button secondary wdh-alles" aria-pressed={alles} onClick={() => setAlles(!alles)}>{alles ? "Wieder verdecken" : "Alles anzeigen"}</button>}
         </header>
         {kurs.leitfrage && <p className="kurs-leitfrage"><RichText text={kurs.leitfrage} /></p>}
         {kurs.antwort && (beantwortet
           ? <div className="kurs-antwort"><p><RichText text={kurs.antwort} /></p></div>
-          : <Verdeckt hinweis="Du hast den Kurs noch nicht geschafft." knopf="Antwort trotzdem zeigen"><div className="kurs-antwort"><p><RichText text={kurs.antwort} /></p></div></Verdeckt>)}
+          : <Verdeckt alles={alles} hinweis="Du hast den Kurs noch nicht geschafft." knopf="Antwort trotzdem zeigen"><div className="kurs-antwort"><p><RichText text={kurs.antwort} /></p></div></Verdeckt>)}
         {kapitel.map((k) => {
           const inhalt = <Zusammenfassung kurs={kurs} kapitel={k} offen={offen} />;
           return (
@@ -41,7 +44,7 @@ export function Wiederholen({ kurs, kapitel, offen }: { kurs: KursEintrag; kapit
                 {k.niveau === "eA" && <span className="kurs-ea">erhöhtes Niveau</span>}
               </div>
               {k.frage && <p className="wdh-frage"><RichText text={k.frage} /></p>}
-              {kapitelGeschafft(k, stand) ? inhalt : <Verdeckt hinweis="Dieses Kapitel hast du noch nicht geschafft." knopf="Trotzdem ansehen">{inhalt}</Verdeckt>}
+              {kapitelGeschafft(k, stand) ? inhalt : <Verdeckt alles={alles} hinweis="Dieses Kapitel hast du noch nicht geschafft." knopf="Trotzdem ansehen">{inhalt}</Verdeckt>}
             </section>
           );
         })}
@@ -53,9 +56,9 @@ export function Wiederholen({ kurs, kapitel, offen }: { kurs: KursEintrag; kapit
 }
 
 /** Eingeklappter Inhalt, damit nichts vorweggenommen wird; wer will, klappt ihn auf */
-function Verdeckt({ hinweis, knopf, children }: { hinweis: string; knopf: string; children: ReactNode }) {
+function Verdeckt({ alles, hinweis, knopf, children }: { /** „Alles anzeigen“ ist an */ alles: boolean; hinweis: string; knopf: string; children: ReactNode }) {
   const [auf, setAuf] = useState(false);
-  if (auf) return <>{children}</>;
+  if (alles || auf) return <>{children}</>;
   return (
     <div className="wdh-verdeckt">
       <span>{hinweis}</span>

@@ -1,19 +1,10 @@
 /* Ergänzungen nur für den Fotoeffekt-Versuch im Laborplatz */
 
-/* Die Spannung wird in Schritten von 0,01 V gesucht: Plus und Minus bleiben auch in der schmalen Seitenspalte, der Regler bekommt eine eigene Zeile */
-@container seite (max-width: 500px) {
-  .sim-labor[data-sim="fotoeffekt"] .sim-regler > .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) { display: flex; flex-direction: column; align-items: stretch; }
-  .sim-labor[data-sim="fotoeffekt"] .sim-regler > .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-kopfzeile { max-width: none; }
-  .sim-labor[data-sim="fotoeffekt"] .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-bedienung { grid-template-columns: auto minmax(0, 1fr) auto auto; }
-  .sim-labor[data-sim="fotoeffekt"] .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-bedienung .rg-knopf { display: grid; width: 44px; height: 44px; }
-  .sim-labor[data-sim="fotoeffekt"] .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-bedienung .rg-wert { min-width: 3.5rem; }
-}
-
 /* Teilchen-Ansicht: hoch genug, dass man die umkehrenden Elektronen sieht */
 .sim-labor[data-sim="fotoeffekt"] section[aria-labelledby="ft-teilchen"] svg.sp-svg { min-height: 170px; flex-shrink: 0; }
 
 /* iPad quer: Der Antwortbereich lässt den Einstellungen genug Höhe, damit der Spannungsregler ohne Schieben zu sehen ist (er selbst scrollt) */
-.sim-labor[data-sim="fotoeffekt"] .labor[data-form="quer"] .labor-antwort.nach-inhalt:not(:has(.kurs-plan, [aria-label="Vorhersage"], .kurs-fertig)) { max-height: 30%; }
+.sim-labor[data-sim="fotoeffekt"] .labor[data-form="quer"] .labor-antwort.nach-inhalt:not(:has(.kurs-fertig, .kurs-auswahl)) { max-height: 30%; }
 
 /* iPad hoch, Messauftrag mit Ergebnisfeld: Tabelle und Diagramm brauchen Platz (größer ziehen geht weiterhin) */
 .sim-labor[data-sim="fotoeffekt"] .labor[data-form="hoch"] .labor-seite:has(.kurs-ergebnis) { min-height: 52%; }

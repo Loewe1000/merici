@@ -1,6 +1,6 @@
 // Selbsttest der Simulations-Kurse (Teil der Einheit „simulation“): alle Level aller registrierten Kurse sind mit ihrer Musterlösung lösbar,
 // Zieltypen messreihe, vorhersage und fehlersuche prüfen richtig und falsch, Fortschritt (lokal, auch ohne Speicher), Zahleingabe, Texte ohne Gedankenstriche.
-import { anderePfade, auswahlFehler, auswahlHinweise, istErklaer, levelFehler, levelHinweise, levelStart, pruefeFehlersuche, pruefeKontrollreihe, sollEindeutigSein, pruefeLevel, pruefeMessreihe, pruefeMusterloesung, pruefeVorhersage, type Auswahl, type ErklaerLevel, type KursLevel } from "./kern/kurs";
+import { anderePfade, auswahlFehler, auswahlHinweise, istErklaer, levelFehler, levelHinweise, levelStart, pruefeFehlersuche, pruefeKontrollreihe, sollEindeutigSein, pruefeLevel, pruefeMessreihe, pruefeMusterloesung, pruefeVorhersage, ergebnisMesswerte, pflichtLevel, type Auswahl, type ErklaerLevel, type KursLevel } from "./kern/kurs";
 import { SIMS } from "./registry";
 import { KURSE, alleKursLevel, alleKursSchritte } from "./kurse";
 import { ERKLAER_BILD_IDS, hatErklaerBild } from "./erklaer/bildIds";
@@ -36,6 +36,8 @@ export function runKurseSelftest(fail: Fail) {
   roterFadenTest(fail, w);
   wiederholenTest(fail, w);
   messplanTest(fail, w);
+  messenErzwingenTest(fail, w);
+  zusatzTest(fail, w);
   if (hinweise.length) console.log(`Hinweis (${w}, ${hinweise.length}):\n` + hinweise.map((h) => "  " + h).join("\n"));
   hinweise.length = 0;
 }
@@ -174,6 +176,49 @@ function fortschrittTest(fail: Fail, w: string) {
   try { gesperrt.schreiben("rc", "x", { geschafft: true, versuche: 1, tipps: 0, zuletzt: "" }); if (Object.keys(gesperrt.lesen("rc")).length) fail(w, "Gesperrter Speicher liefert Daten"); } catch { fail(w, "Gesperrter Speicher wirft eine Ausnahme"); }
   const voll = lokalerSpeicher((k) => k, () => ({ getItem: () => null, setItem: () => { throw new Error("voll"); } }));
   try { voll.schreiben("rc", "x", { geschafft: true, versuche: 1, tipps: 0, zuletzt: "" }); } catch { fail(w, "Voller Speicher wirft eine Ausnahme"); }
+}
+
+/** Ergebnis-Ziele mit `mindest`: erst messen, dann zählt die Zahl; sie muss zur eigenen Reihe passen */
+function messenErzwingenTest(fail: Fail, w: string) {
+  const def = FADENSTRAHL;
+  const level = KURSE.flatMap((k) => alleKursLevel(k)).find((l) => l.id === "faden-6-em")!;
+  const z = level.ziel;
+  if (z.typ !== "ergebnis" || !z.mindest) { fail(w, "faden-6-em: Ergebnis-Ziel mit mindest erwartet"); return; }
+  const aus = def.auswertungen.find((a) => a.id === z.auswertung)!;
+  const zeilen = level.musterloesung.messreihe!.map((t) => {
+    const zust = def.normalisiere({ ...levelStart(def, level), ...t });
+    const m = def.messen(zust);
+    return { werte: m.ok ? m.werte : {}, einstellung: { ...zust } };
+  });
+  const voll: Messtabelle = { zeilen };
+  const pruefe = (ergebnis: number, tabelle: Messtabelle) => pruefeLevel(level, def, { ergebnis, tabelle });
+  const leer = pruefe(z.wert, { zeilen: [] });
+  if (leer.ok || !leer.zaehltNicht || !leer.meldung.includes(`fehlen noch ${z.mindest} Messwerte`)) fail(w, `Literaturwert ohne Messung gilt oder die Meldung fehlt (${leer.meldung})`);
+  const gleich = pruefe(z.wert, { zeilen: Array.from({ length: 6 }, () => zeilen[0]!) });
+  if (gleich.ok || ergebnisMesswerte(aus, { zeilen: [zeilen[0]!, zeilen[0]!] }) !== 1) fail(w, "Sechsmal dieselbe Messung gilt");
+  if (!pruefe(z.wert, voll).ok) fail(w, `Gültige Messreihe mit richtigem Ergebnis gilt nicht (${pruefe(z.wert, voll).meldung})`);
+  // Messreihe, deren Gerade um 30 % daneben liegt: der Literaturwert passt nicht zu ihr
+  const schief: Messtabelle = { zeilen: zeilen.map((r) => ({ ...r, werte: { ...r.werte, r: r.werte.r! * 1.2 } })) };
+  const p = pruefe(z.wert, schief);
+  if (p.ok || !p.meldung.includes("Ausgleichsgeraden")) fail(w, `Ergebnis passt nicht zur eigenen Geraden und gilt trotzdem (${p.meldung})`);
+  if (pruefe(z.wert * 2, voll).ok) fail(w, "Falscher Wert gilt trotz Messreihe");
+}
+
+/** Freiwillige Level zählen nicht: „Weiter“ überspringt sie, Kapitel und Kurs sind ohne sie geschafft */
+function zusatzTest(fail: Fail, w: string) {
+  const basis = KURSE.find((k) => k.id === "rc")!.kapitel.flatMap((k) => k.level).slice(0, 4);
+  const [a, b, c, d] = ["a", "b", "c", "d"].map((id, i) => ({ ...basis[i]!, id, zusatz: id === "b" || id === "d" }));
+  const kap: KursKapitel[] = [{ id: "k1", titel: "1", lernziel: "x", fazit: "f", level: [a!, b!] }, { id: "k2", titel: "2", lernziel: "x", level: [c!, d!] }];
+  const s = arbeitsspeicher();
+  if (folgeLevel(kap, "a") !== "c" || folgeLevel(kap, "b") !== "c" || folgeLevel(kap, "c") !== null) fail(w, "Freiwillig: „Nächstes Level“ überspringt nicht");
+  aktualisiere(s, "x", "a", () => ({ geschafft: true }));
+  const st = s.lesen("x");
+  if (naechstesOffenes(kap, st)?.levelId !== "c") fail(w, "Freiwillig: „Weiter“ überspringt nicht");
+  const f = kapitelFortschritt(kap[0]!, st);
+  if (f.gesamt !== 1 || f.geschafft !== 1 || pflichtLevel(kap[1]!.level).length !== 1) fail(w, "Freiwillig: Zähler");
+  if (!kursGeschafft(kap, { ...st, c: st.a! })) fail(w, "Freiwillig: Kurs gilt ohne das freiwillige Level nicht");
+  if (kapitelSchluss(kap, "a")?.fazit !== "f" || kapitelSchluss(kap, "b")) fail(w, "Freiwillig: Kapitelschluss steht nicht beim letzten Pflicht-Level");
+  if (pflichtLevel([b!]).length !== 1) fail(w, "Freiwillig: Kapitel nur aus freiwilligen Leveln");
 }
 
 function zahlTest(fail: Fail, w: string) {

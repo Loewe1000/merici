@@ -17,7 +17,7 @@ import { KONDENSATOR, statusText as koStatus } from "./kondensator/def";
 import { KOND_LEVEL, MATERIAL_X } from "./kondensator/kurs";
 import * as RC from "./rc/physik";
 import { RC_KREIS, statusText as rcStatus } from "./rc/def";
-import { RC_LEVEL, RC_TAU_ENTLADEN } from "./rc/kurs";
+import { RC_LEVEL } from "./rc/kurs";
 import * as IN from "./induktion/physik";
 import { INDUKTION, statusText as inStatus } from "./induktion/def";
 import { INDUKTION_LEVEL, MAGNET_X } from "./induktion/kurs";
@@ -301,7 +301,7 @@ function rcTest(fail: Fail) {
   let tab = leereTabelle();
   for (const t of [0, 1, 2, 3, 4, 5, 6]) { const r = uebernehmen(def, p, tab, 30, t); if (r.fehler) fail(w, r.fehler); tab = r.tabelle; }
   const lauf = auswerten(def.auswertungen[0]!, tab);
-  if ("fehler" in lauf.ergebnis || rel(lauf.ergebnis.wert, RC_TAU_ENTLADEN) > 0.01) fail(w, `τ aus ln(I): ${JSON.stringify(lauf.ergebnis)}`);
+  if ("fehler" in lauf.ergebnis || rel(lauf.ergebnis.wert, RC.tau(RC.normalisiere(p))) > 0.01) fail(w, `τ aus ln(I): ${JSON.stringify(lauf.ergebnis)}`);
   if (def.messen(p).ok) fail(w, "Messen ohne Zeit soll nicht gehen");
   if (JSON.stringify(tabelleAusJson(JSON.parse(JSON.stringify(tab)), def)) !== JSON.stringify(tab)) fail(w, "Tabelle übersteht JSON nicht");
   // Auswertung ohne Strom unter 1 µA: zu wenig Punkte

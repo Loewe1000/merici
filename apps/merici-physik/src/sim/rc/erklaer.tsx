@@ -6,7 +6,7 @@ import { RichText } from "../../ui/content/richText";
 import { TypstBild, useTypstStufe, type TypstStufen } from "@schule/kern/src/ui/TypstBild";
 import { ErklaerRegler } from "../erklaer/Regler";
 import kurven from "./svg/kurven.svg?raw";
-import { halbwert, normalisiere, strom0, tau, uC } from "./physik";
+import { normalisiere, strom0, tau, uC } from "./physik";
 
 /** Zahl mit deutschem Komma und echtem Minuszeichen */
 const de = (v: number, stellen: number): string => v.toFixed(stellen).replace(".", ",").replace("-", "−");
@@ -67,7 +67,6 @@ export function TauWidget() {
   const rechnung = [
     `\\tau = R \\cdot C = ${r}\\,\\mathsf{k\\Omega} \\cdot ${c}\\,\\mathsf{\\mu F} = ${tex(ta, 1)}\\,\\mathsf{s}`,
     `I_{0} = \\frac{U_{0}}{R} = \\frac{${tex(z.U0, 1)}\\,\\mathsf{V}}{${r}\\,\\mathsf{k\\Omega}} = ${Math.round(i0)}\\,\\mathsf{\\mu A}`,
-    `T_{\\frac{1}{2}} = \\tau \\cdot \\ln(2) = ${tex(halbwert(z), 2)}\\,\\mathsf{s}`,
   ];
   return (
     <div className="erkl-widget">
@@ -120,6 +119,64 @@ export function GeradeWidget() {
         <p className="erkl-status erkl-status-fest" role="status" aria-live="polite">
           <RichText text={`Der Kondensator hat $C = 100\\,\\mathsf{\\mu F}$. Bei $R = ${r}\\,\\mathsf{k\\Omega}$ ist $\\tau = R \\cdot C = ${tex(ta, 1)}\\,\\mathsf{s}$. Je größer $\\tau$, desto flacher fällt die Gerade.`} />
         </p>
+      </div>
+    </div>
+  );
+}
+
+const FLAECHE_DT = [2, 1, 0.5, 0.25, 0.1];
+
+/** Entladekurve auf Kästchenraster zum Auszählen (10 kΩ, 200 µF, 6 V, also τ = 2 s); ein Kästchen: 1 s mal 100 µA */
+export function KaestchenBild() {
+  const x = (t: number) => 56 + t * 44;
+  const y = (i: number) => 260 - i * 0.36;
+  const kurve = Array.from({ length: 101 }, (_, n) => n / 10).map((t) => `${x(t).toFixed(1)},${y(600 * Math.exp(-t / 2)).toFixed(1)}`).join(" ");
+  return (
+    <div className="erkl-widget">
+      <svg viewBox="0 0 510 302" role="img" style={{ width: "100%", maxWidth: 560, height: "auto" }} aria-label="Stromstärke gegen Zeit beim Entladen auf einem Raster. Ein Kästchen ist 1 Sekunde breit und 100 Mikroampere hoch. Die Kurve beginnt bei 600 Mikroampere, hat bei 2 Sekunden etwa 220, bei 4 Sekunden etwa 80 und bei 8 Sekunden fast null.">
+        <polygon points={`${x(0)},${y(0)} ${kurve} ${x(10)},${y(0)}`} fill="#d97706" fillOpacity={0.22} />
+        {Array.from({ length: 11 }, (_, t) => <line key={"x" + t} x1={x(t)} x2={x(t)} y1={y(600)} y2={y(0)} stroke="currentColor" strokeOpacity={t ? 0.3 : 1} />)}
+        {Array.from({ length: 7 }, (_, k) => <line key={"y" + k} x1={x(0)} x2={x(10)} y1={y(k * 100)} y2={y(k * 100)} stroke="currentColor" strokeOpacity={k ? 0.3 : 1} />)}
+        <polyline points={kurve} fill="none" stroke="#d97706" strokeWidth={2.5} />
+        {Array.from({ length: 11 }, (_, t) => <text key={t} x={x(t)} y={277} fontSize={13} textAnchor="middle" fill="currentColor">{t}</text>)}
+        {Array.from({ length: 7 }, (_, k) => <text key={k} x={49} y={y(k * 100) + 4} fontSize={13} textAnchor="end" fill="currentColor">{k * 100}</text>)}
+        <text x={276} y={296} fontSize={13} textAnchor="middle" fill="currentColor">Zeit in s</text>
+        <text x={12} y={24} fontSize={13} fill="currentColor">Strom in µA</text>
+      </svg>
+    </div>
+  );
+}
+
+/** Ladung als Fläche: Rechtecke unter der Entladekurve (20 kΩ, 100 µF, 6 V, also τ = 2 s), Breite wählbar */
+export function FlaecheWidget() {
+  const [k, setK] = useState(0);
+  const dt = FLAECHE_DT[k]!;
+  const z = normalisiere({ R: 2e4, C: 1e-4, U0: 6, entladen: true });
+  const i0 = strom0(z) * 1e6, ta = tau(z), tEnde = 12;
+  const x = (t: number) => 56 + (t / tEnde) * 370;
+  const y = (i: number) => 180 - (i / i0) * 150;
+  const stuecke = Array.from({ length: Math.round(tEnde / dt) }, (_, n) => ({ t: n * dt, i: i0 * Math.exp((-n * dt) / ta) }));
+  // µA · s = µC
+  const summe = stuecke.reduce((s, r) => s + r.i * dt, 0) / 1000;
+  const kurve = Array.from({ length: 61 }, (_, n) => (n * tEnde) / 60).map((t) => `${x(t).toFixed(1)},${y(i0 * Math.exp(-t / ta)).toFixed(1)}`).join(" ");
+  return (
+    <div className="erkl-widget">
+      <svg viewBox="0 0 450 222" role="img" style={{ width: "100%", maxWidth: 520, height: "auto" }} aria-label={`Stromstärke gegen Zeit beim Entladen mit Rechtecken der Breite ${de(dt, 2)} Sekunden unter der Kurve. Die Summe der Rechtecke ist ${de(summe, 2)} Millicoulomb.`}>
+        {stuecke.map((r) => <rect key={r.t} x={x(r.t)} y={y(r.i)} width={x(dt) - x(0)} height={y(0) - y(r.i)} fill="#d97706" fillOpacity={0.22} stroke="#d97706" strokeWidth={1} />)}
+        <polyline points={kurve} fill="none" stroke="#d97706" strokeWidth={2.5} />
+        <path d={`M56 20 V180 H436`} fill="none" stroke="currentColor" strokeWidth={1.5} />
+        {[0, 2, 4, 6, 8, 10, 12].map((t) => <text key={t} x={x(t)} y={196} fontSize={13} textAnchor="middle" fill="currentColor">{t}</text>)}
+        {[0, 100, 200, 300].map((i) => <text key={i} x={49} y={y(i) + 4} fontSize={13} textAnchor="end" fill="currentColor">{i}</text>)}
+        <text x={246} y={216} fontSize={13} textAnchor="middle" fill="currentColor">Zeit in s</text>
+        <text x={12} y={14} fontSize={13} fill="currentColor">Strom in µA</text>
+      </svg>
+      <div className="erkl-bedienung">
+        <ErklaerRegler label="Breite der Rechtecke =" wert={k} text={`${de(dt, 2)} s`} min={0} max={FLAECHE_DT.length - 1} schritt={1} onChange={setK} />
+        <div className="erkl-rechnung">
+          <MathView tex={`\\text{Summe} = ${tex(summe, 2)}\\,\\mathsf{mC}`} align="left" />
+          <MathView tex={`Q = C \\cdot U_{0} = ${tex(z.C * z.U0 * 1000, 2)}\\,\\mathsf{mC}`} align="left" />
+        </div>
+        <p className="erkl-status erkl-status-fest" role="status" aria-live="polite">Jedes Rechteck nimmt den Strom am Anfang seines Stücks, deshalb ist die Summe zu groß. {dt >= 0.5 ? "Hier noch deutlich: Mach die Rechtecke schmaler." : "Jetzt nur noch wenig."}</p>
       </div>
     </div>
   );

@@ -67,6 +67,7 @@ span.erkl-chip { cursor: default; }
 .erkl-pruefen { margin-top: 4px; padding-top: 14px; border-top: 2px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
 .erkl-pruefen h2 { margin: 0; font-size: 1.25rem; }
 .erkl-frage { display: flex; flex-direction: column; gap: 8px; }
+.erkl-erklaerung.falsch { border-left: 4px solid var(--bad); padding-left: 10px; }
 .erkl-erklaerung { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); font-size: .96rem; line-height: 1.5; }
 .erkl-pruefen .kurs-rueck:empty { display: none; }
 .erkl-weiter { scroll-margin-top: 8px; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--good); background: var(--good-soft); }

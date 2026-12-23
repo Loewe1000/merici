@@ -4,7 +4,6 @@
 .kurs-kopf { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .kurs-kopf h1 { margin: 0; overflow-wrap: anywhere; }
 .kurs-kopf p { margin: 0; }
-.kurs-kapitelname { color: var(--muted); font-weight: 650; font-size: .95rem; }
 .kurs-schon { display: inline-flex; gap: 6px; align-items: center; color: var(--good-strong); font-weight: 650; }
 
 /* Kursliste */
@@ -106,6 +105,8 @@ p.kurs-rueck { display: block; }
 .kurs-labor-aufgabe { display: flex; flex-direction: column; gap: 10px; line-height: 1.5; }
 .kurs-labor-aufgabe h1 { margin: 0; font-size: 1.3rem; line-height: 1.25; overflow-wrap: anywhere; }
 .kurs-labor-aufgabe p { margin: 0; }
+.kurs-labor-aufgabe .kurs-anknuepfung { font-size: .9rem; line-height: 1.35; border-left-width: 2px; padding: 0 0 0 9px; }
+.labor-fuss .kurs-labor-hinweis { text-align: center; }
 .kurs-labor-teil { display: flex; flex-direction: column; gap: 12px; }
 .kurs-labor-teil h2 { margin: 0; font-size: 1.1rem; }
 .kurs-labor-teil + .kurs-labor-teil { padding-top: 12px; border-top: 2px solid var(--line); }
@@ -127,12 +128,10 @@ p.kurs-rueck { display: block; }
 .kurs-option.gewaehlt { border-width: 3px; padding: 7px 13px; box-shadow: inset 0 0 0 1px var(--accent); }
 .kurs-option.gewaehlt .kurs-option-text::before { content: "\25CF"; color: var(--accent); margin-right: 8px; }
 .kurs-labor-hinweis { margin: 0; color: var(--muted); font-size: .92rem; }
-/* Prüfen und „Das erwarte ich“ bleiben im Antwortbereich unten stehen, auch wenn der Bereich innen scrollt */
+/* „Prüfen“ bleibt im Antwortbereich unten stehen, auch wenn der Bereich innen scrollt */
 .labor-antwort .kurs-ziel > .kurs-knoepfe {
   position: sticky; bottom: -12px; z-index: 2; padding: 8px 0 12px; margin-bottom: -12px; background: var(--surface-2);
 }
-/* der Knopf selbst behält seine Farbe; der Rand um ihn deckt den Text darunter ab */
-.labor-antwort .kurs-labor-teil[aria-label="Vorhersage"] > .button { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 0 0 10px var(--surface-2); }
 
 /* Runde Kursseiten (Kinder): Niveau als Schild, gleich hohe Kacheln, Kopfbild klein und nur, wo Platz ist */
 @media (max-width: 599px) { .kurs-kopf-vorschau { display: none; } }
@@ -146,7 +145,6 @@ p.kurs-rueck { display: block; }
 .kurs-labor-hinweis:empty { display: none; }
 .kurs-labor-hinweis.erinnern { color: var(--bad); font-weight: 650; }
 .kurs-schon-schild { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--good-soft); color: var(--good-strong); font-size: .78rem; font-weight: 700; vertical-align: 3px; white-space: nowrap; }
-.kurs-labor-aufgabe .kurs-kapitelname { font-size: .88rem; }
 
 /* ---- Runde Kritik Kursseiten (Kinder) ---- */
 /* Einleitung auf dem Handy gekürzt */
@@ -200,9 +198,6 @@ p.kurs-rueck { display: block; }
 .kurs-messzaehler { font-size: 1.05rem; font-weight: 650; }
 .kurs-messzahl { font-size: 1.4rem; font-weight: 800; color: var(--accent-2, var(--ink)); font-variant-numeric: tabular-nums; }
 .labor-antwort .kurs-messstand progress { height: 14px; border-radius: 7px; }
-/* Vorhersage: alles in einem Bild, ohne klebenden Knopf (der Antwortbereich wächst, bis die Optionen passen) */
-.labor-antwort.gross .kurs-labor-teil[aria-label="Vorhersage"] > .button { position: static; box-shadow: none; }
-.labor-antwort.gross { padding-bottom: 12px; }
 
 .labor-antwort .kurs-messstand progress { appearance: none; -webkit-appearance: none; border: 0; background: var(--line, #d8dde6); overflow: hidden; }
 .labor-antwort .kurs-messstand progress::-webkit-progress-bar { background: var(--line, #d8dde6); border-radius: 7px; }
@@ -241,6 +236,7 @@ a.kurs-level-kachel:focus-visible { outline: 3px solid var(--focus); outline-off
 .kurs-level-kachel.fertig .kurs-level-nr { color: var(--good-strong); }
 .kurs-level-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .kurs-level-titel { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.kurs-freiwillig { margin-left: 8px; font-size: .82rem; font-weight: 500; color: var(--muted); }
 .kurs-art-icon { margin-left: 8px; vertical-align: -2px; color: var(--muted); }
 .kurs-level-kachel.naechstes { background: var(--accent-soft); }
 .kurs-level-kachel.naechstes .kurs-level-nr, .kurs-level-kachel.naechstes .kurs-level-titel { color: var(--accent-strong); font-weight: 700; }
@@ -248,6 +244,8 @@ a.kurs-level-kachel:focus-visible { outline: 3px solid var(--focus); outline-off
 .kurs-level-kachel.gesperrt { color: var(--muted); cursor: default; }
 .kurs-level-kachel.gesperrt .kurs-level-titel { font-weight: 500; }
 .kurs-level-sperre { font-size: .85rem; line-height: 1.3; color: var(--muted); }
+
+.wdh-alles { align-self: flex-start; min-height: 48px; }
 
 /* ---------- Roter Faden: Leitfrage, Kapitelfragen, Fazit, Anknüpfung, Messplan ---------- */
 .kurs-leitfrage { margin: 0; max-width: 34ch; font-size: 1.55rem; font-weight: 600; line-height: 1.3; text-wrap: balance; overflow-wrap: anywhere; }
@@ -264,11 +262,7 @@ a.kurs-level-kachel:focus-visible { outline: 3px solid var(--focus); outline-off
 .kurs-schluss > p { margin: 0; }
 .erkl-weiter .kurs-schluss { margin-bottom: 12px; }
 .kurs-plan-frage { display: flex; flex-direction: column; gap: 8px; }
-.labor-antwort .kurs-plan { gap: 14px; }
-/* Messplan: Der Antwortbereich darf schrumpfen und scrollt innen, statt die ganze Spalte zu verlängern */
-.labor[data-form] .labor-antwort.nach-inhalt.gross:has(> .kurs-plan) { flex-shrink: 1; }
-/* der Knopf bleibt im Antwortbereich unten stehen, auch wenn die Fragen scrollen */
-.kurs-plan > .button { flex: none; position: sticky; bottom: 0; z-index: 2; box-shadow: 0 0 0 12px var(--surface-2); }
+.kurs-labor-teil.kurs-plan { gap: 14px; }
 .kurs-plan-erklaerung { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--bad-soft); line-height: 1.45; scroll-margin-bottom: 84px; }
 .kurs-plan-fest { line-height: 1.45; }
 .kurs-plan-fest ul { margin: 4px 0 0; padding-left: 1.2em; }

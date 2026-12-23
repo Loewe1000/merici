@@ -576,7 +576,7 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
   .sim-labor .sim-buehne-unten { right: 60px; }
 }
 
-/* Regler kompakt: eine Zeile je Regler (Name, Schieber, Wert; Plus und Minus nur, wenn die Bedienspalte breit genug ist), etwa 48 px hoch, Ziele mindestens 40 px */
+/* Regler kompakt: eine Zeile je Regler (Name, Minus, Schieber, Plus, Wert), etwa 48 px hoch, Ziele mindestens 40 px; in schmaler Spalte steht der Name darüber (unten) */
 .sim-labor .sim-regler { gap: 6px; }
 .sim-labor .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) {
   display: grid; grid-template-columns: minmax(4.2rem, 6.4rem) minmax(0, 1fr); align-items: center; column-gap: 6px; min-height: 48px; padding: 2px 10px; border-radius: 10px;
@@ -592,11 +592,6 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 .sim-labor .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-wert, .sim-labor .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-eingabe { min-width: 5rem; min-height: 40px; padding: 0 8px; }
 .sim-labor .rg-zeile.schalter, .sim-labor .rg-zeile.wahl { padding: 4px 10px; min-height: 48px; }
 .sim-labor .rg-zeile.wahl { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-@container seite (max-width: 500px) {
-  .sim-labor .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-bedienung { grid-template-columns: minmax(0, 1fr) auto; }
-  .sim-labor .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-bedienung .rg-wert, .sim-labor .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-bedienung .rg-eingabe { grid-column: auto; justify-self: auto; }
-  .sim-labor .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-bedienung .rg-knopf { display: none; }
-}
 /* „Fest eingestellt“ als eine graue Zeile statt Karten: Symbol und Wert hintereinander */
 .sim-labor .rg-fest-gruppe { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 14px; padding: 6px 12px; border-radius: 10px; background: var(--surface-2); color: var(--muted); }
 .sim-labor .rg-fest-titel { margin: 0; font-size: .85rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
@@ -627,9 +622,6 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 .sim-labor .rg-fest-gruppe .rg-zeile.gesperrt.schalter { display: inline-flex; flex: none; flex-wrap: nowrap; gap: 6px; padding: 0; border: 0; background: transparent; opacity: 1; min-height: 0; border-radius: 0; }
 .sim-labor .rg-fest-gruppe .rg-zeile.gesperrt.schalter .rg-schalter { min-width: 0; min-height: 0; padding: 0; border: 0; background: transparent; color: var(--ink); }
 .sim-labor .rg-fest-gruppe .rg-zeile.gesperrt.schalter .rg-stellung { display: none; }
-@supports (grid-template-columns: subgrid) {
-  @container seite (max-width: 500px) { .sim-labor .sim-regler > .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-kopfzeile { max-width: 8rem; } }
-}
 
 /* ---------- Laborplatz iPad Runde 1 ---------- */
 /* Reglerbeschriftung: im Laborplatz der Kurzname einzeilig (Symbol und Name), der lange Name bleibt für Bildschirmleser (und als title); ohne Kurznamen bricht der Name sauber um statt mit „…“ zu enden */
@@ -726,7 +718,6 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 .sim-labor .rg-zeile .rg-name .rg-kurz { flex: none; min-width: max-content; }
 /* Namensspalte der Regler: so breit wie der längste Name (fit-content() rechnet im Unterraster zu schmal), höchstens 12 rem */
 .sim-labor .sim-regler > .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-kopfzeile { max-width: 12rem; }
-@container seite (max-width: 500px) { .sim-labor .sim-regler > .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-kopfzeile { max-width: 8rem; } }
 /* Zeigerinstrument (Strommesser, Messverstärker): passt in die Höhe der Karte, der Zeigerfuß bleibt sichtbar */
 .sim-labor[data-anzeige-braucht] .sp-karte > figure.ct-skala { flex: 1 1 0; min-height: 0; margin: 0; display: flex; flex-direction: column; align-items: center; }
 .sim-labor[data-anzeige-braucht] .sp-karte > figure.ct-skala > svg { flex: 1 1 0; min-height: 0; height: auto; width: 100%; }
@@ -848,3 +839,23 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 
 /* Werte mit langen Formeln (Brüche, Wurzeln): breitere Spalten, sonst überlappen Zahl und Einheit */
 .sp-werte.sp-werte-formeln, .sim-labor[data-anzeige-braucht] .sp-karte > .sp-werte.sp-werte-formeln { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+
+/* Schmale Bedienspalte: Name in eigener Zeile, darunter Minus, Schieber, Plus und Wert. Plus und Minus bleiben immer sichtbar (feine Schritte). */
+@container seite (max-width: 500px) {
+  .sim-labor .sim-regler > .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding-top: 4px; padding-bottom: 4px; }
+  .sim-labor .sim-regler > .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-kopfzeile { max-width: none; }
+  .sim-labor .sim-regler .rg-zeile .rg-grenze { top: 4px; }
+  .sim-labor .sim-regler .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-bedienung { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .sim-labor .sim-regler .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-bedienung .rg-knopf { width: 44px; height: 44px; }
+  .sim-labor .sim-regler .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-bedienung .rg-wert, .sim-labor .sim-regler .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-bedienung .rg-eingabe { min-width: 4.2rem; grid-column: auto; justify-self: auto; }
+}
+/* Tablet hoch: größere Regler und Tabelle (mit dem Finger am ganzen Gerät) */
+@media (min-width: 700px) {
+  .sim-labor .labor[data-form="hoch"] .sim-regler .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) { min-height: 58px; }
+  .sim-labor .labor[data-form="hoch"] .sim-regler .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-bedienung { grid-template-columns: 48px minmax(0, 1fr) 48px auto; }
+  .sim-labor .labor[data-form="hoch"] .sim-regler .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-knopf { width: 48px; height: 48px; }
+  .sim-labor .labor[data-form="hoch"] .sim-regler .rg-zeile .rg-schieber { height: 48px; }
+  .sim-labor .labor[data-form="hoch"] .sim-regler .rg-zahl { font-size: 1.15rem; }
+  .sim-labor .labor[data-form="hoch"] .sim-tabelle { font-size: 1.1rem; }
+  .sim-labor .labor[data-form="hoch"] .sim-tabelle th, .sim-labor .labor[data-form="hoch"] .sim-tabelle td { padding: 9px 8px; }
+}

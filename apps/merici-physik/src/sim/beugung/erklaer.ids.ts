@@ -7,4 +7,6 @@ export const BEUGUNG_BILD_IDS = [
   "beugung-kegel",
   "beugung-zahlen",
   "beugung-nonius",
+  "beugung-optik",
+  "beugung-einzeln",
 ] as const;

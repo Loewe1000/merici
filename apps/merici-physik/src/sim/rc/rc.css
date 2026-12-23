@@ -1,0 +1,8 @@
+/* RC-Kreis im Hochformat: Schaltbild, Knöpfe und Momentanwerte bleiben in einer Spalte (kein Umbruch in eine abgeschnittene zweite Spalte),
+   die Werte stehen zu zweit nebeneinander, das Schaltbild behält eine lesbare Höhe. */
+@media (orientation: portrait) and (min-width: 561px) {
+  .sim-labor[data-anzeige-braucht] .sim-panel.s5rc.s5rc > .sp-karte:has(> svg.sp-svg) { flex-flow: column nowrap; overflow: auto; }
+  .sim-labor[data-anzeige-braucht] .sim-panel.s5rc.s5rc > .sp-karte > svg.sp-svg { flex: 0 0 150px; width: 100%; height: 150px; min-height: 150px; }
+  .sim-labor[data-anzeige-braucht] .sim-panel.s5rc.s5rc > .sp-karte > .sp-kasten { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; flex: none; width: auto; margin: 4px 0 0; }
+  .sim-labor[data-anzeige-braucht] .sim-panel.s5rc.s5rc > .sp-karte > .sp-kasten > div { padding: 2px 8px; }
+}

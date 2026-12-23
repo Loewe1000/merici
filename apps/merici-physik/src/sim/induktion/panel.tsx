@@ -11,7 +11,7 @@ import { BuehnenPlatz } from "../ui/buehnenSlot";
 import { Draht, Knoten, QuelleSenkrecht, SpuleWaagerecht, WiderstandWaagerecht, Zeichen } from "../ui/schaltsymbole";
 import { Raster } from "./raster";
 import {
-  K, bFeld, dauer, eintauchlaenge, fluss, flussAenderung, ringHoehe, spannungInd, sprungHoehe, stromSpule, tauSpule, windungen,
+  K, bFeld, dauer, massstab, eintauchlaenge, fluss, flussAenderung, ringHoehe, spannungInd, sprungHoehe, stromSpule, tauSpule, windungen,
   normalisiere, type InduktionZustand,
 } from "./physik";
 
@@ -38,17 +38,18 @@ export default function InduktionPanel({ zustand, uhr, gesperrt }: PanelProps) {
   const [tangente, setTangente] = useState(false);
   const [tauMarke, setTauMarke] = useState(true);
 
-  // Fehlersuche am Ring (Spule gesperrt, Ring frei): Die Erklärung zum aufgeschnittenen Ring verrät die Lösung und bleibt verborgen
-  if (z.versuch === 3) return <Ring z={z} t={uhr.t} uhr={uhr} verdeckt={gesperrt.includes("an") && !gesperrt.includes("ring")} />;
+  // Die Erklärschritte zum Ring stehen nur im freien Versuch: In den Kurs-Leveln verrieten sie Vorhersage und Fehlersuche
+  if (z.versuch === 3) return <Ring z={z} t={uhr.t} uhr={uhr} erklaeren={gesperrt.length === 0} />;
   if (z.versuch === 4) return <Spule z={z} t={uhr.t} uhr={uhr} tauMarke={tauMarke} setTauMarke={setTauMarke} />;
 
   // Ablesen (Leiterschleife): Die Spannung steht nur als Kurve im Raster. Zahlen und Tangente mit der Spannung entfallen. Beim unbekannten Magneten bleibt
   // auch der Fluss verborgen, denn aus ihm ließe sich B ablesen.
   const lesen = z.versuch === 0 && z.ablesen > 0;
-  const W = z.versuch === 2 ? 2 / z.f : dauer(z);
+  const zm = massstab(z);
+  const W = z.versuch === 2 ? 2 / z.f : dauer(zm);
   const t = z.versuch === 2 ? uhr.t % W : Math.min(uhr.t, W);
-  const phiMax = Math.max(...kurve((x) => fluss(z, x), W, 1, 120).map((p) => Math.abs(p[1])), 1e-12);
-  const uMax = Math.max(...kurve((x) => spannungInd(z, x), W, 1, 120).map((p) => Math.abs(p[1])), 1e-9);
+  const phiMax = Math.max(...kurve((x) => fluss(zm, x), W, 1, 120).map((p) => Math.abs(p[1])), 1e-12);
+  const uMax = Math.max(...kurve((x) => spannungInd(zm, x), W, 1, 120).map((p) => Math.abs(p[1])), 1e-9);
   const eP = einheit(phiMax, "Wb"), eU = einheit(uMax, "V");
   const phiPkt = kurve((x) => fluss(z, x), W, eP.faktor);
   const uPkt = kurve((x) => spannungInd(z, x), W, eU.faktor);
@@ -85,7 +86,7 @@ export default function InduktionPanel({ zustand, uhr, gesperrt }: PanelProps) {
         {!lesen && <div className="sp-knoepfe" role="group" aria-label="Steigung">
           <button type="button" className={"sp-knopf nach-vorhersage" + (tangente ? " gewaehlt" : "")} aria-pressed={tangente} onClick={() => setTangente(!tangente)}>Steigung als Tangente zeigen</button>
         </div>}
-        <p className="sp-hinweis"><RichText text={tangente && !lesen ? `Die Steigung der grünen Tangente ist $\\frac{\\Delta \\Phi}{\\Delta t} = ${tex(steig * (z.versuch === 1 ? 1e6 : 1e3), 2)}\\,\\mathsf{${z.versuch === 1 ? "\\mu Wb" : "mWb"}/s}$. Mit $N = ${N}$ Windungen ist $-N \\cdot \\frac{\\Delta \\Phi}{\\Delta t} = ${tex(uJetzt * 1000, 2)}\\,\\mathsf{mV}$.` : "Je steiler die Kurve, desto größer die Spannung. Ist die Kurve waagerecht, ist die Spannung null."} /></p>
+        <p className="sp-hinweis nach-vorhersage"><RichText text={tangente && !lesen ? `Die Steigung der grünen Tangente ist $\\frac{\\Delta \\Phi}{\\Delta t} = ${tex(steig * (z.versuch === 1 ? 1e6 : 1e3), 2)}\\,\\mathsf{${z.versuch === 1 ? "\\mu Wb" : "mWb"}/s}$. Mit $N = ${N}$ Windungen ist $-N \\cdot \\frac{\\Delta \\Phi}{\\Delta t} = ${tex(uJetzt * 1000, 2)}\\,\\mathsf{mV}$.` : "Je steiler die Kurve, desto größer die Spannung. Ist die Kurve waagerecht, ist die Spannung null."} /></p>
       </section>
       )}
     </>
@@ -98,19 +99,23 @@ export default function InduktionPanel({ zustand, uhr, gesperrt }: PanelProps) {
           <div className="sp-kasten" data-werte role="group" aria-label="Momentanwerte">
             <div><b>Zeit</b><RichText text={`$t = ${tex(t, W < 2 ? 3 : 2)}\\,\\mathsf{s}$`} /></div>
             {!lesen && <div><b>Fluss durch eine Windung</b><RichText text={`$\\Phi = ${tex(phiJetzt * eP.faktor, 2)}\\,\\mathsf{${eP.einheit}}$`} /></div>}
-            {!lesen && <div><b>Induktionsspannung</b><RichText text={`$U_{\\mathrm{ind}} = ${tex(uJetzt * eU.faktor, 2)}\\,\\mathsf{${eU.einheit}}$`} /></div>}
+            {!lesen && <div className="nach-vorhersage"><b>Induktionsspannung</b><RichText text={`$U_{\\mathrm{ind}} = ${tex(uJetzt * eU.faktor, 2)}\\,\\mathsf{${eU.einheit}}$`} /></div>}
             {z.versuch === 0 && <div><b>Fläche im Feld</b><RichText text={`$A = ${tex(K.b * eintauchlaenge(z, uhr.t) * 1e4, 1)}\\,\\mathsf{cm}^{2}$`} /></div>}
           </div>
         </BuehnenPlatz>
-        <p className="sp-hinweis nach-vorhersage" role="status" aria-live="polite">{phase}</p>
+        <p className="sp-hinweis nach-vorhersage" role="status" aria-live="polite" style={lesen ? { paddingRight: 44 } : undefined}>{phase}</p>
         {lesen
-          ? <p className="sp-hinweis"><RichText text="Beim Eintauchen ist die Spannung konstant: Das flache Stück der Kurve unter der Mittellinie zeigt sie. Lies seine Höhe in Kästchen ab (die kleinen Striche teilen ein Kästchen in fünf Teile) und rechne mit der Angabe über dem Bild um. Trage den Betrag ohne Vorzeichen ein." /></p>
-          : <p className="sp-hinweis"><RichText text={fazit(z)} /></p>}
+          ? z.ablesen === 1 && <ol className="sp-hinweis" style={{ paddingLeft: "1.2em", margin: 0 }}>
+              <li>Zähle beim Eintauchen die Kästchen bis zum flachen Stück.</li>
+              <li>Nimm die Zahl mal „mV je Kästchen“.</li>
+              <li>Trage den Betrag ohne Minus ein.</li>
+            </ol>
+          : <p className="sp-hinweis"><RichText text={geraet(z)} /></p>}
     </>
   );
   const uKarte = (
-      <section className="sp-karte" aria-labelledby="in-u">
-        <h3 id="in-u">{lesen ? "Oszilloskop: Induktionsspannung" : "Induktionsspannung"}</h3>
+      <section className={"sp-karte" + (lesen ? "" : " nach-vorhersage")} aria-labelledby="in-u">
+        <h3 id="in-u">{lesen ? "Messverstärker und Oszilloskop" : "Induktionsspannung"}</h3>
         {lesen ? <Raster z={z} t={uhr.t} /> : (
           <Kurvenbild
             titel="Diagramm: Induktionsspannung gegen die Zeit, im Gleichschritt mit dem Fluss"
@@ -142,17 +147,17 @@ function phaseSchleife(z: InduktionZustand, t: number): string {
   return "Die Schleife ist ganz im Feld: Der Fluss ist konstant, also ist die Spannung null.";
 }
 
-/** Fazit unter den Diagrammen: nur Zusammenhänge, keine ausgerechneten Werte (sonst stünde die Lösung der Ablese-Aufgaben hier) */
-function fazit(z: InduktionZustand): string {
+/** Hinweis unter den Diagrammen: nur Angaben zum Aufbau, keine Zusammenhänge (die sollen die Kinder selbst finden) */
+function geraet(z: InduktionZustand): string {
   switch (z.versuch) {
-    case 0: return `Beim Eintauchen gilt $\\left|U_{\\mathrm{ind}}\\right| = N \\cdot B \\cdot b \\cdot v$.${z.magnet === 0 ? ` Dabei ist $B = ${tex(bFeld(z) * 1000, 0)}\\,\\mathsf{mT}$.` : ""}`;
-    case 1: return "Solange der Strom steigt, wächst das Magnetfeld gleichmäßig: Der Fluss steigt linear, die Spannung ist konstant. Danach ist beides konstant, die Spannung ist null.";
-    default: return `Die Spannung hat die Amplitude $\\hat{U} = N \\cdot B \\cdot A \\cdot 2\\pi \\cdot f$. Den Wert liest du im Diagramm ab. Sie ist null, wenn der Fluss maximal ist (die Spulenfläche steht senkrecht zum Feld), und maximal, wenn der Fluss null ist (die Spulenfläche liegt parallel zum Feld). Sie eilt dem Fluss um eine Viertelperiode $\\frac{T}{4}$ nach.`;
+    case 0: return `Die Schleife ist $4{,}0\\,\\mathsf{cm}$ breit.${z.magnet === 0 ? ` Eingestellt ist $B = ${tex(bFeld(z) * 1000, 0)}\\,\\mathsf{mT}$.` : ""}`;
+    case 1: return "Der Strom der Feldspule steigt $2\\,\\mathsf{s}$ lang und bleibt dann gleich.";
+    default: return "Den Höchstwert der Spannung liest du im Diagramm ab.";
   }
 }
 
 /** Thomson-Ring: Höhe über der Zeit und die Schritte der Lenzschen Regel */
-function Ring({ z, t, uhr, verdeckt }: { z: InduktionZustand; t: number; uhr: PanelProps["uhr"]; verdeckt: boolean }) {
+function Ring({ z, t, uhr, erklaeren }: { z: InduktionZustand; t: number; uhr: PanelProps["uhr"]; erklaeren: boolean }) {
   const h = ringHoehe(z, t) * 100;
   const hMax = sprungHoehe(z) * 100;
   const pkt = kurve((x) => ringHoehe(z, x), K.ringDauer, 100, 240);
@@ -167,18 +172,18 @@ function Ring({ z, t, uhr, verdeckt }: { z: InduktionZustand; t: number; uhr: Pa
           xAchse={{ tex: "t", einheit: "s" }} yAchse={{ tex: "h", einheit: "cm" }} yFein
         />
         <BuehnenPlatz ort="steuerung"><ZeitSteuerung uhr={uhr} schritt={K.ringDauer / 60} /></BuehnenPlatz>
-        <p className="sp-hinweis" role="status" aria-live="polite">{z.an ? (z.ring === 0 ? `Der geschlossene Ring springt etwa ${de(hMax, 0)} cm hoch und fällt zurück (Zeitlupe). Mit größerer Spannung fließt mehr Strom, die Kraft wächst, und der Ring springt höher.` : "Der Ring bleibt liegen.") : "Schalte die Spule ein."}</p>
+        <p className="sp-hinweis" role="status" aria-live="polite">{z.an ? (z.ring === 0 ? `Der geschlossene Ring springt etwa ${de(hMax, 0)} cm hoch und fällt zurück (Zeitlupe).` : "Der Ring bleibt liegen.") : "Schalte die Spule ein."}</p>
       </section>
-      <section className="sp-karte" aria-labelledby="in-lenz">
+      {erklaeren && <section className="sp-karte" aria-labelledby="in-lenz">
         <h3 id="in-lenz">Warum springt der Ring?</h3>
         <ol className="in-schritte">
           <li><RichText text="Du schaltest ein: Der Strom in der Spule und das Magnetfeld im Eisenkern wachsen. Der Fluss $\Phi$ durch den Ring nimmt zu." /></li>
           <li><RichText text="Der Fluss ändert sich, also wird im Ring eine Spannung induziert: $U_{\mathrm{ind}} = -N \cdot \frac{\Delta \Phi}{\Delta t}$. Im geschlossenen Ring fließt dadurch ein Strom." /></li>
           <li><RichText text="Lenzsche Regel: Der Strom im Ring wirkt der Flussänderung entgegen. Sein Magnetfeld zeigt dem Spulenfeld entgegen." /></li>
           <li><RichText text="Gleiche Pole stoßen sich ab. Die Kraft treibt den Ring nach oben." /></li>
-          {!verdeckt && <li><RichText text="Beim aufgeschnittenen Ring wird zwar auch eine Spannung induziert, aber es fließt kein Strom. Darum gibt es keine Kraft." /></li>}
+          <li><RichText text="Beim aufgeschnittenen Ring wird zwar auch eine Spannung induziert, aber es fließt kein Strom. Darum gibt es keine Kraft." /></li>
         </ol>
-      </section>
+      </section>}
     </div>
   );
 }
@@ -215,7 +220,7 @@ function Schaltbild({ z }: { z: InduktionZustand }) {
 /** Selbstinduktion: Strom und Spannung der Spule beim Ein- oder Ausschalten */
 function Spule({ z, t, uhr, tauMarke, setTauMarke }: { z: InduktionZustand; t: number; uhr: PanelProps["uhr"]; tauMarke: boolean; setTauMarke: (b: boolean) => void }) {
   const tau = tauSpule(z);
-  const W = 6 * tau;
+  const W = 6 * tauSpule(massstab(z));
   const tt = Math.min(t, W);
   const iMax = z.U0 / z.Rv;
   const eU = einheit(iMax, "A");
@@ -223,7 +228,7 @@ function Spule({ z, t, uhr, tauMarke, setTauMarke }: { z: InduktionZustand; t: n
   // Induktionsspannung U_ind = −L·dI/dt, in Stromrichtung gezählt: beim Einschalten negativ (Gegenspannung), beim Ausschalten positiv
   const uPkt = kurve((x) => spannungInd(z, x), W, 1);
   const tf = W >= 1 ? 1 : 1e3;
-  const marken: Marke[] = tauMarke ? [1, 2, 3].map((k) => ({ x: k * tau * tf, farbe: "#8a8f98" })) : [];
+  const marken: Marke[] = tauMarke && !z.ohneTau && !z.fest ? [1, 2, 3].map((k) => ({ x: k * tau * tf, farbe: "#8a8f98" })) : [];
   const skal = (p: Punkte): Punkte => p.map((q) => [q[0] * tf, q[1]] as [number, number]);
   return (
     <div className="sim-panel zweispaltig" aria-label="Selbstinduktion">
@@ -246,10 +251,10 @@ function Spule({ z, t, uhr, tauMarke, setTauMarke }: { z: InduktionZustand; t: n
           marken={[...marken, { x: tt * tf, y: spannungInd(z, tt), farbe: FARBE.jetzt }]}
           xAchse={{ tex: "t", einheit: tf === 1 ? "s" : "ms" }} yAchse={{ tex: "U_{\\mathrm{ind}}", einheit: "V" }} yFein
         />
-        <div className="sp-knoepfe" role="group" aria-label="Markierungen">
+        {!z.ohneTau && <div className="sp-knoepfe" role="group" aria-label="Markierungen">
           <button type="button" className={"sp-knopf nach-vorhersage" + (tauMarke ? " gewaehlt" : "")} aria-pressed={tauMarke} onClick={() => setTauMarke(!tauMarke)}>τ, 2τ, 3τ markieren</button>
-        </div>
-        <p className="sp-hinweis"><RichText text={`Zeitkonstante $\\tau = \\frac{L}{R} = ${tex(tau * 1000, 2)}\\,\\mathsf{ms}$. Der Vorgang läuft in Zeitlupe, etwa ${Math.round(1 / (0.6 * tau))}-mal langsamer als in Wirklichkeit. Die Achse zeigt die Zeit der Schaltung in Millisekunden.`} /></p>
+        </div>}
+        {!z.ohneTau && <p className="sp-hinweis"><RichText text={`Zeitkonstante $\\tau = \\frac{L}{R} = ${tex(tau * 1000, 2)}\\,\\mathsf{ms}$. Der Vorgang läuft in Zeitlupe, etwa ${Math.round(1 / (0.6 * tau))}-mal langsamer als in Wirklichkeit. Die Achse zeigt die Zeit der Schaltung in Millisekunden.`} /></p>}
         <p className="sp-hinweis"><RichText text={`Die Induktionsspannung $U_{\\mathrm{ind}} = -L \\cdot \\frac{\\Delta I}{\\Delta t}$ ist in Richtung des Stroms gezählt. ${z.an ? `Beim Einschalten ist sie negativ: Sie wirkt dem Strom entgegen (Gegenspannung). Am Anfang hat sie den Betrag der Quellenspannung $U_{0} = ${tex(z.U0, 0)}\\,\\mathsf{V}$, deshalb beginnt der Strom bei null.` : `Beim Ausschalten ist sie positiv: Sie treibt den Strom noch eine Weile weiter. Am Anfang hat sie den Betrag $U_{0} = ${tex(z.U0, 0)}\\,\\mathsf{V}$.`}`} /></p>
       </section>
     </div>

@@ -1,12 +1,12 @@
-// Kurs „Induktion“ (Plan, Abschnitt S10): vier Kapitel, elf Level und vier Erklär-Level (Fluss, Induktionsgesetz, Lenzsche Regel, Selbstinduktion).
-//   1 Das Induktionsgesetz (gA): Vorhersage U_ind aus dem Φ-Diagramm, Vorhersage Windungszahl, Spannung auf einen Wert bringen (v, N oder B)
-//   2 Messen und Generator (eA, gA): Ablesen üben (Oszilloskopbild), Kontrollreihe U gegen v (N und B konstant), Flussdichte des Magneten X, Generator auf eine Spitzenspannung bringen (f, N oder B)
-//   3 Die Lenzsche Regel (gA): Vorhersage Thomson-Ring, Fehlersuche aufgeschnittener Ring (ohne Sperren)
-//   4 Selbstinduktion (eA): Vorhersage Eisenkern, Zeitkonstante einstellen (R oder n) und L bestimmen
+// Kurs „Induktion“ (Plan, Abschnitt S10). Leitfrage: Wie entsteht eine Spannung ganz ohne Batterie?
+//   1 Wann entsteht Spannung? (gA): Beobachten am Zeiger, Fläche ändert sich, Feld ändert sich (Feldspule), Windungszahl, Induktionsgesetz für lineare Änderungen, Diagramm auswerten
+//   2 Messen und Anwenden (gA): Ablesen üben, Gesetz prüfen (Kontrollreihe, freiwillig), Flussdichte selbst messen, Spannung einstellen (freiwillig), Technik
+//   3 Wechselspannung und Richtung (eA): Generator, differenzielle Form, Lenzsche Regel am Thomson-Ring, Fehlersuche (freiwillig)
+//   4 Selbstinduktion (eA): Eisenkern, Zeitkonstante, Ausschalten, Energie der Spule und Induktivität
 // Jedes Level hat Lernziel, drei Tipps (vom Allgemeinen zum Konkreten, der dritte zeigt den Rechenweg und nie den Zahlwert), Verständnisfrage und eine Musterlösung,
 // die der Selbsttest gegen das Ziel prüft. Ziel-Beschreibungen ohne $…$: sie erscheinen auch in der Rückmeldung als reiner Text.
 import type { ErklaerLevel, KursDef, KursLevel } from "../kern/kurs";
-import { K } from "./physik";
+import { K, normalisiere, spannungFeldspule } from "./physik";
 
 /** Flussdichte des unbekannten Magneten X (Soll des Ergebnislevels) */
 export const MAGNET_X = K.bX;
@@ -22,8 +22,9 @@ const L_GENERATOR: KursLevel = {
   id: "ind-4-generator",
   titel: "Den Generator auf 3,0 V bringen",
   sim: "induktion",
-  lernziel: "Du erkennst, dass die Spitzenspannung eines Generators proportional zur Drehfrequenz ist (gA).",
-  aufgabe: "Die Spule mit 200 Windungen dreht sich im Magnetfeld von $500\\,\\mathsf{mT}$. Bringe die Induktionsspannung bis auf $3{,}0\\,\\mathsf{V}$. Dafür kannst du die Drehfrequenz, die Windungszahl der Spule und die Flussdichte verändern. Lies den Höchstwert im Diagramm ab.",
+  anknuepfung: "Ein gleichmäßig wachsender Fluss gibt eine gleichbleibende Spannung. Was liefert eine Spule, die sich im Feld dreht?",
+  lernziel: "Du erkennst, dass ein Generator eine Wechselspannung liefert, deren Spitzenwert mit der Drehfrequenz wächst (eA).",
+  aufgabe: "Eine Spule mit 200 Windungen dreht sich im Feld von $500\\,\\mathsf{mT}$. Bringe den Höchstwert der Spannung auf $3{,}0\\,\\mathsf{V}$. Überlege zuerst, welche Einstellungen ihn vergrößern. Lies ihn im Diagramm ab.",
   setup: { start: { versuch: 2, magnet: 0, B: 0.5, Ng: 200, f: 1 }, gesperrt: ["versuch", "magnet"], schema: false, werkzeuge: ["diagramme"] },
   anzeigen: ["in-u"],
   ziel: {
@@ -57,19 +58,41 @@ const L_FLUSSDICHTE: KursLevel = {
   id: "ind-3-flussdichte",
   titel: "Die Flussdichte des Magneten X bestimmen",
   sim: "induktion",
-  lernziel: "Du bestimmst die Flussdichte eines unbekannten Magneten aus der Steigung der Geraden $\\left|U_{\\mathrm{ind}}\\right|$ gegen $v$ (eA).",
-  aufgabe: "Eine Schleife der Breite $b = 4{,}0\\,\\mathsf{cm}$ fährt in das Feld des Magneten X. Zu Beginn hat sie 4 Windungen, du kannst auch eine andere Windungszahl wählen. Miss den Betrag der Induktionsspannung bei mindestens fünf Geschwindigkeiten: Übernimm jede Einstellung in die Tabelle, lies die Höhe des flachen Stücks im Oszilloskopbild ab, rechne sie mit der Angabe „mV je Kästchen“ um und trage den Betrag in mV ein. Trage $\\left|U_{\\mathrm{ind}}\\right|$ gegen $v$ auf und bestimme die Flussdichte $B$. Überlege vorher, was du bei allen Messungen festhalten musst.",
+  anknuepfung: "Du kannst eine Spannung am Oszilloskop ablesen. Jetzt nutzt du das Gesetz: Damit lässt sich die Stärke eines unbekannten Magneten messen.",
+  messauftrag: true,
+  messplan: [
+    {
+      frage: "Was veränderst du von Messung zu Messung?",
+      optionen: ["nur die Geschwindigkeit der Schleife", "die Geschwindigkeit und die Windungszahl", "nur die Windungszahl der Schleife"],
+      richtig: 0,
+      erklaerung: "Für eine Gerade, aus deren Steigung du die Flussdichte bekommst, ändert sich genau eine Größe, und zwar die auf der $x$-Achse. Sonst weißt du nicht, woher eine Änderung kommt.",
+    },
+    {
+      frage: "Was hältst du dabei fest?",
+      optionen: ["die Geschwindigkeit und die Zeit je Kästchen", "die Windungszahl und den Magneten", "die Höhe der Kurve und die Windungszahl"],
+      richtig: 1,
+      erklaerung: "Fest bleiben muss alles, was die Spannung sonst noch beeinflusst. Die Geschwindigkeit veränderst du gerade, und die Höhe der Kurve ist das, was du misst.",
+    },
+    {
+      frage: "Was trägst du gegeneinander auf?",
+      optionen: ["die Spannung gegen die Geschwindigkeit", "die Spannung gegen die Zeit je Kästchen", "die Geschwindigkeit gegen die Windungszahl"],
+      richtig: 0,
+      erklaerung: "Gesucht ist ein Zusammenhang zwischen deiner gemessenen Größe und der Größe, die du verstellst. Zeit je Kästchen und Windungszahl verstellst du dabei nicht.",
+    },
+  ],
+  lernziel: "Du bestimmst die Flussdichte eines unbekannten Magneten aus der Steigung der Geraden $\\left|U_{\\mathrm{ind}}\\right|$ gegen $v$.",
+  aufgabe: "Wie groß ist die Flussdichte $B$ des Magneten X? Dir stehen eine Leiterschleife (Breite $b = 4{,}0\\,\\mathsf{cm}$) und ein Oszilloskop zur Verfügung. Plane selbst. Du brauchst mindestens fünf Messwerte.",
   setup: { start: { versuch: 0, magnet: 1, N: 4, v: 0.05, ablesen: 2 }, gesperrt: ["versuch", "magnet", "ablesen"], schema: false, werkzeuge: ["diagramme", "tabelle", "auswertung"], ergebnisVerbergen: true },
   anzeigen: ["in-u"],
-  ziel: { typ: "ergebnis", groesse: "B", wert: MAGNET_X, relTol: 0.06, einheit: "T", auswertung: "U-v" },
+  ziel: { typ: "ergebnis", groesse: "B", wert: MAGNET_X, relTol: 0.06, einheit: "T", auswertung: "U-v", mindest: 5 },
   tipps: [
     "Das flache Stück der Kurve beim Eintauchen zeigt die Spannung. Zähle seine Höhe in Kästchen, die kleinen Striche sind Fünftel. Multipliziere mit der Angabe „mV je Kästchen“. Ändere danach die Geschwindigkeit, und nur diese.",
     "Beim Eintauchen gilt $\\left|U_{\\mathrm{ind}}\\right| = N \\cdot B \\cdot b \\cdot v$. Bei gleichem $N$ und $B$ liegen die Messwerte auf einer Ursprungsgeraden.",
-    "Die Steigung ist $N \\cdot B \\cdot b$. Löse nach $B$ auf: $B = \\frac{\\text{Steigung}}{N \\cdot b}$.",
+    "Die Steigung ist $N \\cdot B \\cdot b$, also $B = \\frac{\\text{Steigung}}{N \\cdot b}$. Rechne die Steigung zuerst um: $0{,}30\\,\\mathsf{mV \\cdot \\frac{s}{cm}}$ sind zum Beispiel $0{,}030\\,\\mathsf{V \\cdot \\frac{s}{m}}$. Setze $b$ in Metern ein.",
   ],
   fragen: {
     vorher: "Wie ändert sich die Induktionsspannung, wenn du die Schleife doppelt so schnell ins Feld ziehst?",
-    nachher: "Wie würde sich die Steigung der Geraden ändern, wenn du eine Schleife mit 8 Windungen nimmst?",
+    nachher: "Ein Ablesefehler von einem halben kleinen Teil: Schadet er mehr bei einem niedrigen oder bei einem hohen flachen Stück, und wie kannst du ihn verkleinern?",
   },
   verstaendnis: {
     frage: "Du verdoppelst die Windungszahl der Schleife. Was geschieht mit der Steigung der Geraden $\\left|U_{\\mathrm{ind}}\\right|$ gegen $v$?",
@@ -85,8 +108,9 @@ const L_PHI: KursLevel = {
   id: "ind-phi-vorhersage",
   titel: "Vorhersage: Spannung aus dem Fluss-Diagramm",
   sim: "induktion",
-  lernziel: "Du sagst aus dem Fluss-Diagramm den Verlauf der Induktionsspannung voraus: Sie folgt der Steigung von $\\Phi$ (gA).",
-  aufgabe: "Eine Leiterschleife wird mit gleichbleibender Geschwindigkeit durch ein Magnetfeld gezogen: erst hinein, dann auf der anderen Seite wieder hinaus. Der Fluss $\\Phi$ steigt zuerst gleichmäßig, bleibt dann konstant und sinkt am Ende gleichmäßig. Entscheide zuerst, wie die Induktionsspannung $U_{\\mathrm{ind}}$ verläuft. Schau dir dann Fluss und Spannung im Versuch an und begründe.",
+  anknuepfung: "Der Zeiger schlug nur aus, während die Schleife hinein- oder herausfuhr. Wie sieht das im Verlauf über die Zeit aus?",
+  lernziel: "Du sagst aus dem Verlauf des Flusses voraus, wann eine Spannung entsteht und welches Vorzeichen sie hat.",
+  aufgabe: "Eine Schleife wird gleichmäßig durch ein Magnetfeld gezogen. Der magnetische Fluss $\\Phi$ sagt, wie viel Feld durch die Schleife tritt. Er steigt, bleibt gleich und sinkt. Sage voraus, wie die Induktionsspannung $U_{\\mathrm{ind}}$ verläuft, die Spannung in der Schleife. Prüfe dann im Versuch.",
   setup: { start: { ...SCHLEIFE }, gesperrt: ["versuch", "magnet", "B", "N", "v"], schema: false, werkzeuge: ["diagramme"] },
   anzeigen: ["in-phi", "in-u"],
   ziel: {
@@ -103,9 +127,9 @@ const L_PHI: KursLevel = {
     begruendung: {
       frage: "Wie erklärst du, was du gesehen hast?",
       optionen: [
-        "Die Spannung ist proportional zum Fluss: Wo $\\Phi$ groß ist, ist auch $U_{\\mathrm{ind}}$ groß.",
-        "$U_{\\mathrm{ind}}$ folgt der Steigung von $\\Phi$: Ein ansteigendes oder fallendes Stück im Diagramm gibt eine konstante Spannung, ein waagrechtes Stück gibt null.",
-        "Die Spannung entsteht durch das Magnetfeld selbst, solange die Schleife im Feld liegt, auch ohne Änderung des Flusses.",
+        "Die Spannung wächst mit dem Fluss: Wo die Kurve von $\\Phi$ hoch liegt, ist sie groß, sonst klein.",
+        "Die Spannung folgt der Steigung: Wo die Kurve von $\\Phi$ steigt oder fällt, ist sie da, sonst null.",
+        "Die Spannung kommt vom Feld selbst: Wo die Schleife im Feld liegt, ist sie da, sonst null.",
       ],
       richtig: 1,
       erklaerung: "Nicht der Fluss selbst, sondern seine Änderung erzeugt die Spannung. Im mittleren Abschnitt ist der Fluss groß, aber konstant, deshalb ist dort $U_{\\mathrm{ind}} = 0$.",
@@ -114,17 +138,17 @@ const L_PHI: KursLevel = {
   tipps: [
     "Schau im Diagramm auf die Steigung der Kurve für den Fluss. Wo ist sie steil, wo waagrecht?",
     "Eine Spannung wird nur induziert, wenn sich der Fluss ändert. Solange er konstant ist, ist sie null, auch wenn der Fluss groß ist.",
-    "Das Induktionsgesetz $U_{\\mathrm{ind}} = -N \\cdot \\frac{\\Delta \\Phi}{\\Delta t}$ macht aus der Steigung von $\\Phi$ die Spannung. Lies die Steigung in jedem Abschnitt ab und setze sie ein.",
+    "Teile die Zeit in drei Abschnitte: steigt, bleibt gleich, sinkt. Lies für jeden Abschnitt im unteren Diagramm ab, ob die Spannung positiv, null oder negativ ist.",
   ],
   verstaendnis: {
     frage: "Die Schleife fährt wieder aus dem Feld. Warum hat die Spannung jetzt das umgekehrte Vorzeichen?",
     optionen: [
-      "Der Fluss nimmt jetzt ab, also ist $\\frac{\\Delta \\Phi}{\\Delta t}$ negativ.",
+      "Der Fluss nimmt jetzt ab, die Kurve von $\\Phi$ fällt, statt zu steigen.",
       "Außerhalb des Magneten zeigt das Feld in die Gegenrichtung, deshalb kehrt sich die Spannung um.",
       "Die Schleife verlässt das Feld, deshalb ändert sich die Richtung der Geschwindigkeit.",
     ],
     richtig: 0,
-    erklaerung: "Beim Hineinfahren wächst der Fluss, beim Herausfahren sinkt er. Die Steigung von $\\Phi$ wechselt ihr Vorzeichen, also auch $U_{\\mathrm{ind}}$.",
+    erklaerung: "Beim Hineinfahren wächst der Fluss, beim Herausfahren sinkt er. Die Steigung der Kurve von $\\Phi$ wechselt ihr Vorzeichen, also auch $U_{\\mathrm{ind}}$.",
   },
   kriterien: "Vorhersage vor dem Versuch festlegen, Begründung nach dem Versuch. Gewertet wird die Begründung. Typische Fehlvorstellung: Spannung sei proportional zum Fluss statt zu seiner Änderung (Format diagramm-umwandeln).",
   musterloesung: { vorhersage: { wahl: 1, begruendung: 1 } },
@@ -134,9 +158,10 @@ const L_WINDUNGEN: KursLevel = {
   id: "ind-windungen",
   titel: "Vorhersage: Doppelte Windungszahl",
   sim: "induktion",
+  anknuepfung: "Jetzt ändert sich das Feld, ohne dass sich etwas bewegt, und wieder entsteht Spannung. Lässt sie sich durch mehr Draht vergrößern?",
   lernziel: "Du sagst voraus, wie die Induktionsspannung von der Windungszahl abhängt (gA).",
-  aufgabe: "Die Schleife hat 4 Windungen und fährt mit $5\\,\\mathsf{\\frac{cm}{s}}$ ins Feld. Du ersetzt sie durch eine gleich große Schleife mit 8 Windungen. Entscheide zuerst, was mit der Spannung im Feld geschieht. Probiere es dann aus und begründe.",
-  setup: { start: { ...SCHLEIFE }, gesperrt: ["versuch", "magnet", "B", "v"], schema: false, werkzeuge: ["diagramme"] },
+  aufgabe: "Die Schleife mit 4 Windungen fährt ins Feld. Du tauschst sie gegen eine gleich große mit 8 Windungen. Sage voraus, was mit der Spannung geschieht. Probiere es aus und begründe.",
+  setup: { start: { ...SCHLEIFE, fest: 1 }, gesperrt: ["versuch", "magnet", "B", "v"], schema: false, werkzeuge: ["diagramme"] },
   anzeigen: ["in-u"],
   ziel: {
     typ: "vorhersage",
@@ -145,7 +170,7 @@ const L_WINDUNGEN: KursLevel = {
       optionen: ["Sie wird halb so groß.", "Sie bleibt gleich.", "Sie wird doppelt so groß."],
       richtig: 2,
     },
-    versuch: [{ groesse: "plateau", wert: 0.008, tol: 2e-4, beschreibung: "Du hast die Schleife mit 8 Windungen gewählt" }],
+    versuch: [{ groesse: "plateau", wert: 0.008, tol: 2e-4, beschreibung: "Wähle die Schleife mit 8 Windungen" }],
     begruendung: {
       frage: "Wie erklärst du, was du gesehen hast?",
       optionen: [
@@ -154,13 +179,13 @@ const L_WINDUNGEN: KursLevel = {
         "Jede Windung liefert dieselbe Spannung, und die Spannungen addieren sich: $U_{\\mathrm{ind}} \\sim N$.",
       ],
       richtig: 2,
-      erklaerung: "Im Induktionsgesetz $U_{\\mathrm{ind}} = -N \\cdot \\frac{\\Delta \\Phi}{\\Delta t}$ steht $N$ als Faktor. Jede Windung wird vom gleichen Fluss durchsetzt.",
+      erklaerung: "Jede Windung wird vom gleichen Fluss durchsetzt und liefert dieselbe Spannung. Das Magnetfeld wird durch mehr Windungen der Schleife nicht stärker.",
     },
   },
   tipps: [
     "Wähle bei „Windungen der Schleife“ die 8 und vergleiche den Höchstwert der Spannung im Diagramm mit vorher.",
     "Jede Windung ist eine kleine Schleife, die mit den anderen in Reihe liegt. Was geschieht mit den Spannungen, wenn man Spannungsquellen hintereinander schaltet?",
-    "Im Induktionsgesetz $U_{\\mathrm{ind}} = -N \\cdot \\frac{\\Delta \\Phi}{\\Delta t}$ steht $N$ als Faktor. Setze $N = 8$ statt $N = 4$ ein und vergleiche.",
+    "Liefert eine Windung zum Beispiel $2\\,\\mathsf{mV}$, wie viel liefern dann 4 und wie viel 8 Windungen in Reihe?",
   ],
   verstaendnis: {
     frage: "Wie schnell musst du eine Schleife mit 2 Windungen ziehen, damit sie dieselbe Spannung liefert wie die mit 4 Windungen bei $5\\,\\mathsf{\\frac{cm}{s}}$?",
@@ -176,8 +201,10 @@ const L_GESCHWINDIGKEIT: KursLevel = {
   id: "ind-geschwindigkeit",
   titel: "Die Spannung über die Geschwindigkeit einstellen",
   sim: "induktion",
-  lernziel: "Du erkennst, dass die Induktionsspannung proportional zur Geschwindigkeit ist, mit der sich die Fläche im Feld ändert (gA).",
-  aufgabe: "Die Schleife mit 4 Windungen fährt in ein Feld von $500\\,\\mathsf{mT}$. Bringe die Spannung im Feld auf $12\\,\\mathsf{mV}$. Dafür kannst du die Geschwindigkeit, die Windungszahl und die Flussdichte verändern. Lies die Spannung im Diagramm ab.",
+  anknuepfung: "Du hast das Gesetz geprüft und damit gemessen. Jetzt nutzt du es, um eine Wunschspannung einzustellen.",
+  zusatz: true,
+  lernziel: "Du stellst eine gewünschte Induktionsspannung über Geschwindigkeit, Windungszahl oder Flussdichte ein.",
+  aufgabe: "Die Schleife mit 4 Windungen fährt in ein Feld von $500\\,\\mathsf{mT}$. Bringe die Spannung auf $12\\,\\mathsf{mV}$. Rechne zuerst, um welchen Faktor sie wachsen muss. Du darfst $v$, $N$ und $B$ verändern.",
   setup: { start: { ...SCHLEIFE }, gesperrt: ["versuch", "magnet"], schema: false, werkzeuge: ["diagramme"] },
   anzeigen: ["in-u"],
   ziel: {
@@ -211,8 +238,9 @@ const L_LENZ: KursLevel = {
   id: "ind-lenz-vorhersage",
   titel: "Vorhersage: Der Thomson-Ring",
   sim: "induktion",
-  lernziel: "Du wendest die Lenzsche Regel an und erklärst, warum der geschlossene Ring beim Einschalten der Spule wegspringt (gA).",
-  aufgabe: "Ein geschlossener Metallring liegt auf dem Eisenkern einer Spule. Du schaltest die Spule ein. Entscheide zuerst, was mit dem Ring geschieht. Probiere es dann aus und begründe.",
+  anknuepfung: "Die Spannung hat mal das eine, mal das andere Vorzeichen. Wohin treibt sie den Strom, und was bewirkt dieser Strom?",
+  lernziel: "Du erklärst mit der Lenzschen Regel, warum der geschlossene Ring beim Einschalten der Spule wegspringt (eA).",
+  aufgabe: "Ein geschlossener Metallring liegt auf dem Eisenkern einer Spule. Sage voraus, was beim Einschalten mit dem Ring geschieht. Probiere es aus und begründe.",
   setup: { start: { ...RING }, gesperrt: ["versuch", "ring", "U0"], schema: false, werkzeuge: ["diagramme"] },
   anzeigen: [],
   ziel: {
@@ -222,7 +250,7 @@ const L_LENZ: KursLevel = {
       optionen: ["Er bleibt liegen.", "Er springt vom Kern weg.", "Er wird fest auf den Kern gezogen."],
       richtig: 1,
     },
-    versuch: [{ groesse: "ringSpringt", ist: true, beschreibung: "Du hast die Spule eingeschaltet" }],
+    versuch: [{ groesse: "ringSpringt", ist: true, beschreibung: "Schalte die Spule ein" }],
     begruendung: {
       frage: "Wie erklärst du, was du gesehen hast?",
       optionen: [
@@ -231,12 +259,12 @@ const L_LENZ: KursLevel = {
         "Der wachsende Fluss im Ring wird durch den induzierten Strom bekämpft. Dessen Gegenfeld stößt den Ring ab.",
       ],
       richtig: 2,
-      erklaerung: "Das ist die Lenzsche Regel: Die Induktionsspannung wirkt ihrer Ursache, der Flussänderung, entgegen. Das Gegenfeld des Ringstroms stößt den Ring vom Spulenfeld ab.",
+      erklaerung: "Der Ring ist nicht an die Spule angeschlossen, und ein Eisenkern allein stößt kein unmagnetisches Metall ab. Entscheidend ist der wachsende Fluss: Er treibt im Ring einen Strom, der sich ihm widersetzt.",
     },
   },
   tipps: [
-    "Beobachte den Ring beim Einschalten und lies die Schritte, die unter der Szene stehen.",
-    "Beim Einschalten wächst der Fluss durch den Ring. Nach der Lenzschen Regel wirkt der induzierte Strom dieser Änderung entgegen.",
+    "Frage dich zuerst: Ändert sich beim Einschalten der Fluss durch den Ring? Und kann im Ring ein Strom fließen?",
+    "Beim Einschalten wächst der Fluss durch den Ring. Er induziert eine Spannung, und im geschlossenen Ring fließt ein Strom mit eigenem Magnetfeld.",
     "Das Minuszeichen in $U_{\\mathrm{ind}} = -N \\cdot \\frac{\\Delta \\Phi}{\\Delta t}$ steht für die Gegenwirkung. Der Ringstrom erzeugt ein Feld, das dem Spulenfeld entgegenzeigt. Überlege, ob sich entgegengesetzte Felder anziehen oder abstoßen.",
   ],
   verstaendnis: {
@@ -257,9 +285,11 @@ const L_RING_FEHLER: KursLevel = {
   id: "ind-lenz-fehlersuche",
   titel: "Fehlersuche: Der Ring springt nicht",
   sim: "induktion",
-  lernziel: "Du erkennst, dass die Gegenwirkung nach Lenz einen geschlossenen Ring braucht, und findest den Fehler durch Beobachten und Ausprobieren (gA).",
+  anknuepfung: "Du kennst jetzt die Lenzsche Regel. Was braucht es, damit der Ring wirklich springt?",
+  zusatz: true,
+  lernziel: "Du erkennst, dass die Kraft auf den Ring einen geschlossenen Stromkreis braucht (eA).",
   aufgabe: "Du schaltest die Spule ein, aber der Ring auf dem Eisenkern springt nicht weg. Eine Einstellung ist falsch. Finde sie, korrigiere sie und nenne den Fehler.",
-  setup: { start: { ...RING, ring: 1, an: true }, gesperrt: ["versuch"], schema: false, werkzeuge: ["diagramme"] },
+  setup: { start: { ...RING, ring: 1, an: true, U0: 2 }, gesperrt: ["versuch"], schema: false, werkzeuge: ["diagramme"] },
   anzeigen: [],
   ziel: {
     typ: "fehlersuche",
@@ -287,7 +317,7 @@ const L_RING_FEHLER: KursLevel = {
     richtig: 1,
     erklaerung: "Kunststoff leitet nicht. Es wird eine Spannung induziert, aber es fließt kein Strom, der ein Gegenfeld aufbauen könnte.",
   },
-  kriterien: "Fehler: Ring aufgeschnitten. Alle Regler außer dem Versuch sind frei (Ring, Spule, Spannung); der Eindeutigkeitstest stellt sicher, dass nur der Ring das Ziel erreicht. Der Zusammenhang ist die Voraussetzung für die Lenzsche Regel im Ring.",
+  kriterien: "Fehler: Ring aufgeschnitten. Alle Regler außer dem Versuch sind frei (Ring, Spule, Spannung). Die niedrig eingestellte Spannung ist eine falsche Fährte; der Eindeutigkeitstest stellt sicher, dass nur der Ring das Ziel erreicht. Der Zusammenhang ist die Voraussetzung für die Lenzsche Regel im Ring.",
   musterloesung: { zustand: { ring: 0 }, ursache: 1 },
 };
 
@@ -295,23 +325,24 @@ const L_SELBST_KERN: KursLevel = {
   id: "ind-selbst-kern",
   titel: "Vorhersage: Einschalten mit Eisenkern",
   sim: "induktion",
-  lernziel: "Du erkennst, dass die Induktivität das Einschalten verlangsamt: Die Zeitkonstante $\\tau = \\frac{L}{R}$ wächst mit $L$ (eA).",
-  aufgabe: "Du schaltest eine Spule mit 2000 Windungen und $10\\,\\mathsf{\\Omega}$ Gesamtwiderstand ein. Der Strom steigt nicht sofort auf seinen Endwert, denn die Spule induziert eine Gegenspannung. Jetzt schiebst du den Eisenkern in die Spule. Er macht die Induktivität $L$ achtmal so groß. Entscheide zuerst, wie sich der Anstieg des Stroms verändert. Probiere es dann aus und begründe.",
-  setup: { start: { ...SELBST, kern: false }, gesperrt: ["versuch", "n", "Rv", "U0", "an"], schema: false, werkzeuge: ["diagramme"] },
+  anknuepfung: "Der wachsende Strom einer Spule ändert auch den Fluss durch die Spule selbst. Was bedeutet das beim Einschalten?",
+  lernziel: "Du erkennst, dass eine größere Induktivität den Anstieg des Stroms verlangsamt (eA).",
+  aufgabe: "Beim Einschalten steigt der Strom dieser Spule erst nach und nach. Ein Eisenkern macht ihre Induktivität $L$, eine Eigenschaft der Spule, achtmal so groß. Sage voraus, was sich am Verlauf des Stroms ändert. Prüfe und begründe.",
+  setup: { start: { ...SELBST, kern: false, fest: 1, ohneTau: 1 }, gesperrt: ["versuch", "n", "Rv", "U0", "an"], schema: false, werkzeuge: ["diagramme"] },
   anzeigen: ["sl-i"],
   ziel: {
     typ: "vorhersage",
     vorhersage: {
       frage: "Wie verändert der Kern den Anstieg des Stroms?",
-      optionen: ["Der Strom steigt schneller auf den Endwert.", "Der Strom steigt gleich schnell.", "Der Strom steigt langsamer auf den Endwert."],
+      optionen: ["Er steigt schneller auf denselben Endwert.", "Er erreicht einen achtmal größeren Endwert.", "Er steigt langsamer auf denselben Endwert."],
       richtig: 2,
     },
-    versuch: [{ groesse: "tau", wert: 0.02413, tol: 5e-4, beschreibung: "Der Eisenkern steckt in der Spule" }],
+    versuch: [{ groesse: "tau", wert: 0.02413, tol: 5e-4, beschreibung: "Schiebe den Eisenkern in die Spule" }],
     begruendung: {
       frage: "Wie erklärst du, was du gesehen hast?",
       optionen: [
         "Der Eisenkern erhöht den Widerstand der Spule, deshalb fließt weniger Strom und der Anstieg verläuft flacher.",
-        "Mehr $L$ gibt mehr Gegenspannung beim Einschalten, $\\tau = \\frac{L}{R}$ wächst, der Endwert bleibt.",
+        "Die Spule wehrt sich stärker gegen den Anstieg, er dauert länger, der Endwert bleibt gleich.",
         "Der Kern ändert nur das Magnetfeld in der Spule, am Strom und an der Zeit ändert sich nichts.",
       ],
       richtig: 1,
@@ -321,7 +352,7 @@ const L_SELBST_KERN: KursLevel = {
   tipps: [
     "Schau dir die Kurve des Stroms vor und nach dem Einschieben des Kerns an. Wann erreicht der Strom welchen Wert?",
     "Beim Einschalten wächst der Strom, und die Spule induziert eine Gegenspannung, die diesem Wachstum entgegenwirkt. Wovon hängt ab, wie stark sie ist?",
-    "Die Zeitkonstante ist $\\tau = \\frac{L}{R}$. Setze für $L$ das Achtfache ein, $R$ bleibt gleich, und vergleiche $\\tau_{\\mathrm{neu}}$ mit $\\tau_{\\mathrm{alt}}$.",
+    "Vergleiche die Zeit, nach der der Strom die Hälfte des Endwerts erreicht, einmal ohne und einmal mit Kern.",
   ],
   verstaendnis: {
     frage: "Wie verändert der Eisenkern den Endwert des Stroms nach langer Zeit?",
@@ -335,11 +366,12 @@ const L_SELBST_KERN: KursLevel = {
 
 const L_SELBST_TAU: KursLevel = {
   id: "ind-selbst-tau",
-  titel: "Die Zeitkonstante einstellen und L bestimmen",
+  titel: "Die Zeitkonstante einstellen",
   sim: "induktion",
-  lernziel: "Du stellst die Zeitkonstante $\\tau = \\frac{L}{R}$ über den Widerstand oder über die Spule ein und bestimmst daraus die Induktivität $L$ der Spule (eA).",
-  aufgabe: "Die Spule hat 2000 Windungen und den Eisenkern. Du schaltest sie ein. Bringe die Zeitkonstante auf etwa $6\\,\\mathsf{ms}$. Dafür kannst du den Widerstand im Kreis, die Windungszahl und den Eisenkern verändern. Die Zeitkonstante steht unter dem Diagramm.",
-  setup: { start: { ...SELBST }, gesperrt: ["versuch", "U0", "an"], schema: false, werkzeuge: ["diagramme"] },
+  anknuepfung: "Mit Kern dauert alles länger. Lässt sich die Dauer auch über den Widerstand steuern?",
+  lernziel: "Du stellst die Zeitkonstante $\\tau = \\frac{L}{R}$ über den Widerstand oder über die Spule ein und liest sie am Verlauf des Stroms ab (eA).",
+  aufgabe: "Die Spule mit 2000 Windungen und Eisenkern wird eingeschaltet. Bringe die Zeitkonstante $\\tau$ auf $6\\,\\mathsf{ms}$. Nach der Zeit $\\tau$ sind 63 % des Endwerts erreicht, so liest du sie am Stromdiagramm ab. Rechne zuerst, um welchen Faktor sie kleiner werden muss.",
+  setup: { start: { ...SELBST, ohneTau: 1 }, gesperrt: ["versuch", "U0", "an"], schema: false, werkzeuge: ["diagramme"] },
   anzeigen: ["sl-i", "sl-u"],
   ziel: {
     typ: "zustand",
@@ -355,7 +387,7 @@ const L_SELBST_TAU: KursLevel = {
     nachher: "Welchen zweiten Weg gibt es, und was ändert er an der Induktivität $L$ und am Endwert des Stroms?",
   },
   verstaendnis: {
-    frage: "Bei $R = 20\\,\\mathsf{\\Omega}$ zeigt das Diagramm eine Zeitkonstante von $12\\,\\mathsf{ms}$. Wie groß ist die Induktivität $L$ der Spule?",
+    frage: "In einem anderen Versuch liest du bei $R = 20\\,\\mathsf{\\Omega}$ eine Zeitkonstante von $12\\,\\mathsf{ms}$ ab. Wie groß ist die Induktivität $L$ der Spule?",
     optionen: ["Etwa $0{,}24\\,\\mathsf{H}$.", "Etwa $0{,}6\\,\\mathsf{mH}$.", "Etwa $2{,}4\\,\\mathsf{H}$."],
     richtig: 0,
     erklaerung: "Aus $\\tau = \\frac{L}{R}$ folgt $L = \\tau \\cdot R$. Mit $12\\,\\mathsf{ms}$ und $20\\,\\mathsf{\\Omega}$ ist das etwa $0{,}24\\,\\mathsf{H}$.",
@@ -366,10 +398,12 @@ const L_SELBST_TAU: KursLevel = {
 
 const L_KONTROLLE: KursLevel = {
   id: "ind-5-kontrollreihe-v",
+  zusatz: true,
   titel: "Messreihe: Spannung gegen Geschwindigkeit",
   sim: "induktion",
-  lernziel: "Du hältst bei einer Messreihe die übrigen Größen fest und erkennst, dass die Induktionsspannung proportional zur Geschwindigkeit ist (eA).",
-  aufgabe: "Eine Schleife fährt in ein Feld, das du einstellen kannst. Du kannst Geschwindigkeit, Windungszahl und Flussdichte verändern. Wie hängt der Betrag der Induktionsspannung von der Geschwindigkeit ab? Miss ihn bei mindestens fünf Geschwindigkeiten zwischen $2\\,\\mathsf{\\frac{cm}{s}}$ und $14\\,\\mathsf{\\frac{cm}{s}}$: Übernimm jede Einstellung in die Tabelle, lies die Höhe des flachen Stücks im Oszilloskopbild ab und trage den Betrag in mV ein. Alles andere muss bei allen Messungen gleich bleiben.",
+  anknuepfung: "Nach dem Gesetz gehört zur doppelten Geschwindigkeit die doppelte Spannung. Stimmt das auch, wenn du selbst nachmisst?",
+  lernziel: "Du prüfst das Induktionsgesetz mit einer Messreihe, bei der sich nur die Geschwindigkeit ändert.",
+  aufgabe: "Prüfe: Ist die Spannung proportional zur Geschwindigkeit? Miss bei mindestens fünf Geschwindigkeiten von $2$ bis $14\\,\\mathsf{\\frac{cm}{s}}$. Lies jede Höhe im Oszilloskopbild ab und halte alles andere gleich.",
   setup: { start: { ...SCHLEIFE, ablesen: 2 }, gesperrt: ["versuch", "magnet", "ablesen"], schema: false, werkzeuge: ["diagramme", "tabelle", "auswertung"], auswertungen: ["U-v"] },
   anzeigen: ["in-u"],
   ziel: {
@@ -388,7 +422,7 @@ const L_KONTROLLE: KursLevel = {
     "Beim Eintauchen gilt $\\left|U_{\\mathrm{ind}}\\right| = N \\cdot B \\cdot b \\cdot v$. Bei festem $N$ und $B$ ist das eine Ursprungsgerade in $v$. Die Auswertung zeigt dir ihre Steigung.",
   ],
   fragen: {
-    vorher: "Was erwartest du für die Spannung, wenn die Schleife doppelt so schnell fährt, und woran erkennst du es in der Tabelle?",
+    vorher: "Was erwartest du für die Spannung in mV, wenn die Schleife doppelt so schnell fährt? Achtung: Das Gerät stellt „mV je Kästchen“ selbst um.",
     nachher: "Was wäre passiert, wenn du bei einer Messung zusätzlich die Windungszahl geändert hättest?",
   },
   verstaendnis: {
@@ -409,8 +443,9 @@ const L_ABLESEN: KursLevel = {
   id: "ind-6-ablesen-ueben",
   titel: "Ablesen üben: Spannung im Oszilloskopbild",
   sim: "induktion",
-  lernziel: "Du liest eine Spannung im Oszilloskopbild mit Raster ab: Du zählst die Höhe in Kästchen und rechnest mit „mV je Kästchen“ um (gA).",
-  aufgabe: "Die Spannung der Leiterschleife zeigt ein Oszilloskop. Eine Zahl steht nirgends, nur die Kurve im Raster. Stelle nacheinander drei verschiedene Geschwindigkeiten ein. Übernimm jede Einstellung in die Tabelle und lies die Höhe des flachen Stücks beim Eintauchen ab. Die kleinen Striche teilen ein Kästchen in fünf Teile. Rechne die Höhe mit der Angabe „mV je Kästchen“ über dem Bild um und trage den Betrag in mV ein.",
+  anknuepfung: "Jetzt prüfst du das Gesetz mit eigenen Messwerten. Im Labor zeigt ein Oszilloskop die Spannung nur als Kurve.",
+  lernziel: "Du liest eine Spannung im Oszilloskopbild mit Raster ab: Kästchen zählen und mit „mV je Kästchen“ umrechnen.",
+  aufgabe: "Stelle drei verschiedene Geschwindigkeiten ein und übernimm jede in die Tabelle. Lies die Höhe des flachen Stücks beim Eintauchen ab. Kleine Striche sind Fünftel eines Kästchens. Trage den Betrag in $\\mathsf{mV}$ ein.",
   setup: { start: { ...SCHLEIFE, ablesen: 1 }, gesperrt: ["versuch", "magnet", "B", "N", "ablesen"], schema: false, werkzeuge: ["diagramme", "tabelle"] },
   anzeigen: ["in-u"],
   ziel: { typ: "messreihe", spalte: "v", von: 0.01, bis: 0.2, n: 3, beschreibung: "Drei abgelesene Spannungen bei verschiedenen Geschwindigkeiten" },
@@ -419,7 +454,7 @@ const L_ABLESEN: KursLevel = {
     "Zähle die Kästchen von der Mittellinie bis zur Hilfslinie und ergänze die kleinen Fünftel. Multipliziere die Zahl der Kästchen mit der Angabe „mV je Kästchen“ über dem Bild.",
     "Die Kurve liegt unter der Mittellinie, die Spannung ist beim Eintauchen negativ. Du trägst den Betrag ein, also ohne Vorzeichen, zum Beispiel 3,2.",
   ],
-  fragen: { vorher: "Was erwartest du für die Höhe des flachen Stücks, wenn die Schleife doppelt so schnell ins Feld fährt?" },
+  fragen: { vorher: "Was erwartest du für die Spannung in mV, wenn die Schleife doppelt so schnell fährt? Achtung: Das Gerät stellt „mV je Kästchen“ selbst um." },
   verstaendnis: {
     frage: "Das flache Stück liegt 3 Kästchen unter der Mittellinie. Unter dem Bild steht „$2\\,\\mathsf{mV}$ je Kästchen“. Welchen Betrag trägst du ein?",
     optionen: ["$6\\,\\mathsf{mV}$", "$1{,}5\\,\\mathsf{mV}$", "$3\\,\\mathsf{mV}$"],
@@ -430,20 +465,174 @@ const L_ABLESEN: KursLevel = {
   musterloesung: { messreihe: [0.04, 0.08, 0.12].map((v) => ({ v })) },
 };
 
+const L_FELDSPULE: KursLevel = {
+  id: "ind-feldspule-vorhersage",
+  titel: "Vorhersage: Spannung ohne Bewegung",
+  sim: "induktion",
+  anknuepfung: "Der Fluss änderte sich bisher, weil sich die Fläche im Feld änderte. Geht es auch, wenn sich gar nichts bewegt?",
+  lernziel: "Du erkennst, dass auch ein sich änderndes Feld eine Spannung induziert, umso größer, je schneller es sich ändert.",
+  aufgabe: "Eine kleine Spule ruht in einer großen Feldspule. Deren Strom steigt $2\\,\\mathsf{s}$ lang gleichmäßig und bleibt dann gleich. Sage voraus, wann die kleine Spule eine Spannung zeigt. Lass ihn danach doppelt so schnell steigen ($2\\,\\mathsf{\\frac{A}{s}}$).",
+  setup: { start: { versuch: 1, Idot: 1, Ni: 500, fest: 1 }, gesperrt: ["versuch", "Ni"], schema: false, werkzeuge: ["diagramme"] },
+  anzeigen: ["in-phi", "in-u"],
+  ziel: {
+    typ: "vorhersage",
+    vorhersage: {
+      frage: "Wann zeigt die kleine Spule eine Spannung?",
+      optionen: ["Nur solange der Strom steigt.", "Solange überhaupt Strom fließt.", "Nie, weil sich nichts bewegt."],
+      richtig: 0,
+    },
+    versuch: [{ groesse: "feldspule", wert: spannungFeldspule(normalisiere({ versuch: 1, Idot: 2, Ni: 500 })), tol: 1e-4, beschreibung: "Stelle den Stromanstieg auf 2 A je Sekunde" }],
+    begruendung: {
+      frage: "Wie erklärst du, was du gesehen hast?",
+      optionen: [
+        "Nur ein sich änderndes Feld ändert den Fluss. Ändert er sich schneller, ist die Spannung größer.",
+        "Ein starkes Feld erzeugt Spannung. Je größer der Strom gerade ist, desto größer die Spannung.",
+        "Der Strom der großen Spule geht über das Feld in die kleine über. Wächst er, kommt mehr an.",
+      ],
+      richtig: 0,
+      erklaerung: "Am Ende fließt viel Strom und das Feld ist stark, trotzdem ist die Spannung null. Die Spulen sind nicht leitend verbunden. Nur die Änderung des Flusses zählt.",
+    },
+  },
+  tipps: [
+    "Vergleiche im Diagramm, wann der Fluss steigt und wann er gleich bleibt. Was zeigt die Spannung jeweils?",
+    "Das Feld der großen Spule wächst mit ihrem Strom. Damit ändert sich der Fluss durch die kleine Spule, ohne dass sie sich bewegt.",
+    "Stelle den Stromanstieg auf $2\\,\\mathsf{\\frac{A}{s}}$ und vergleiche den Höchstwert der Spannung mit dem bei $1\\,\\mathsf{\\frac{A}{s}}$.",
+  ],
+  verstaendnis: {
+    frage: "Der Strom in der Feldspule sinkt gleichmäßig auf null. Was zeigt die kleine Spule währenddessen?",
+    optionen: ["Eine Spannung mit umgekehrtem Vorzeichen.", "Keine Spannung, denn das Feld wird schwächer.", "Dieselbe Spannung wie beim Ansteigen."],
+    richtig: 0,
+    erklaerung: "Auch eine Abnahme ist eine Änderung. Der Fluss sinkt, seine Steigung ist negativ, und die Spannung wechselt das Vorzeichen.",
+  },
+  kriterien: "Lineare Änderung von $B$. Typische Fehlvorstellungen: Spannung nur durch Bewegung; Spannung proportional zum Strom statt zu seiner Änderung.",
+  musterloesung: { zustand: { Idot: 2 }, vorhersage: { wahl: 0, begruendung: 0 } },
+};
+
+const L_SELBST_AUS: KursLevel = {
+  id: "ind-selbst-aus",
+  titel: "Vorhersage: Die Spule abklemmen",
+  sim: "induktion",
+  anknuepfung: "Beim Einschalten bremst die Spule den Strom. Und wenn du die Quelle wegnimmst?",
+  lernziel: "Du erkennst, dass die Spule beim Ausschalten den Strom noch weitertreibt und damit Energie abgibt (eA).",
+  aufgabe: "Der Strom fließt durch Spule und Widerstand. Beim Ausschalten wird die Quelle durch eine Brücke ersetzt. Sage voraus, was der Strom dann tut. Schalte aus und begründe.",
+  setup: { start: { ...SELBST, ohneTau: 1 }, gesperrt: ["versuch", "n", "kern", "Rv", "U0"], schema: false, werkzeuge: ["diagramme"] },
+  anzeigen: ["sl-i"],
+  ziel: {
+    typ: "vorhersage",
+    vorhersage: {
+      frage: "Was tut der Strom, nachdem die Quelle durch die Brücke ersetzt ist?",
+      optionen: ["Er ist sofort null.", "Er klingt nach und nach ab.", "Er bleibt für immer gleich."],
+      richtig: 1,
+    },
+    versuch: [{ groesse: "an", ist: false, beschreibung: "Schalte die Spule aus" }],
+    begruendung: {
+      frage: "Wie erklärst du, was du gesehen hast?",
+      optionen: [
+        "Die Quelle hat Ladung in den Leitungen gespeichert und gibt sie nach und nach wieder ab.",
+        "Der sinkende Strom induziert in der Spule eine Spannung, die ihn in gleicher Richtung weitertreibt.",
+        "Der Widerstand lässt die Elektronen nur langsam durch, deshalb kommen manche erst später an.",
+      ],
+      richtig: 1,
+      erklaerung: "Die Quelle ist nicht mehr im Stromkreis, und ein Widerstand speichert nichts. Nur das Magnetfeld der Spule bleibt. Während es abnimmt, ändert sich der Fluss.",
+    },
+  },
+  tipps: [
+    "Betrachte nach dem Ausschalten den Verlauf der Kurve: Springt sie oder fällt sie allmählich?",
+    "Beim Ausschalten sinkt der Strom, also auch der Fluss in der Spule. Nach Lenz wirkt die Induktion dieser Abnahme entgegen.",
+    "Schalte die Spule über den Schalter „Spule“ aus und vergleiche den Anfangswert der neuen Kurve mit dem Endwert beim Einschalten.",
+  ],
+  verstaendnis: {
+    frage: "Woher kommt die Energie, die der Widerstand nach dem Ausschalten noch in Wärme umsetzt?",
+    optionen: ["Aus dem Magnetfeld der Spule.", "Aus der abgeklemmten Quelle.", "Aus dem kalten Widerstand selbst."],
+    richtig: 0,
+    erklaerung: "Die Quelle ist getrennt. Die Energie war im Magnetfeld der Spule gespeichert und wird beim Abbau des Feldes abgegeben.",
+  },
+  kriterien: "Ausschalten durch Selbstinduktion, Vorbereitung der Energie im Magnetfeld. Typische Fehlvorstellung: ohne Quelle sofort kein Strom.",
+  musterloesung: { zustand: { an: false }, vorhersage: { wahl: 1, begruendung: 1 } },
+};
+
 /** Erklär-Level: ruhige Lese-Seiten zwischen den Simulations-Leveln (erst ausprobieren oder vorhersagen, dann erklären, dann messen). Ids der Widgets: erklaer.ids.ts */
 const ERKLAER_LEVEL: ErklaerLevel[] = [
   {
     art: "erklaeren",
+    id: "induktion-e-beobachten",
+    titel: "Beobachten: Wann schlägt der Zeiger aus?",
+    anknuepfung: "Keine Batterie, nur ein Magnet, eine Drahtschleife und ein Messgerät. Schiebe die Schleife und schau auf den Zeiger.",
+    lernziel: "Du beschreibst, wann in einer bewegten Schleife eine Spannung entsteht und wie das Tempo sie verändert.",
+    bloecke: [
+      { typ: "text", text: "Die Schleife ist an ein empfindliches Spannungsmessgerät angeschlossen. Steht sein Zeiger in der Mitte, ist die Spannung null." },
+      { typ: "bild", bild: "induktion-beobachten", unterschrift: "Verschiebe die Schleife mit dem Regler oder den Knöpfen: hinein, anhalten, hinaus, einmal langsam und einmal schnell. Probiere auch, sie ganz im Feld hin und her zu schieben." },
+    ],
+    fragen: [
+      {
+        frage: "Wann schlägt der Zeiger aus?",
+        optionen: [
+          "Immer wenn die Schleife im Feld liegt, auch wenn sie dort ruht.",
+          "Nur beim Hinein- und Herausschieben, wenn der Feldrand sie teilt.",
+          "Immer wenn sich die Schleife bewegt, auch mitten im Feld.",
+        ],
+        richtig: 1,
+        erklaerung: "Schiebe die Schleife ganz ins Feld und bewege sie dort: Der Zeiger bleibt in der Mitte. Weder das Feld allein noch die Bewegung allein genügt.",
+      },
+      {
+        frage: "Du schiebst die Schleife schneller ins Feld. Was tut der Zeiger?",
+        optionen: [
+          "Er schlägt weiter aus, aber nur für kürzere Zeit.",
+          "Er schlägt gleich weit aus, aber für kürzere Zeit.",
+          "Er schlägt weniger weit aus, weil weniger Zeit bleibt.",
+        ],
+        richtig: 0,
+        erklaerung: "Schiebe einmal mit „langsam“ und einmal mit „schnell“ und vergleiche, wie weit der Zeiger kommt.",
+      },
+    ],
+    kriterien: "Qualitativer Einstieg ohne Fluss und Formel: Ausschlag nur, während sich der Teil der Schleife im Feld ändert, Richtung je nach Hinein oder Heraus, größer bei höherem Tempo. Typische Fehlvorstellungen: Das Feld allein oder jede Bewegung erzeuge eine Spannung.",
+  },
+  {
+    art: "erklaeren",
+    id: "induktion-e-diagramm",
+    titel: "Die Spannung aus einem Diagramm berechnen",
+    anknuepfung: "Du kennst das Gesetz. Jetzt wendest du es auf ein Feld an, das verschieden schnell zu- und abnimmt.",
+    lernziel: "Du berechnest aus einem abschnittsweise linearen Diagramm von $B(t)$ die Induktionsspannung in jedem Abschnitt.",
+    bloecke: [
+      { typ: "text", text: "Eine Spule mit $N = 500$ Windungen und der Fläche $A = 20\\,\\mathsf{cm^{2}}$ liegt senkrecht in einem Feld. Das Diagramm zeigt, wie sich die Flussdichte ändert." },
+      { typ: "bild", bild: "induktion-diagramm", unterschrift: "Flussdichte $B$ gegen die Zeit $t$." },
+      { typ: "text", text: "Zerlege die Zeit in Abschnitte, in denen die Kurve gerade ist. Lies für jeden $\\Delta B$ und $\\Delta t$ ab, mit Vorzeichen." },
+      { typ: "formel", tex: "U_{\\mathrm{ind}} = -N \\cdot A \\cdot \\frac{\\Delta B}{\\Delta t}", text: "$N$ Windungen, $A$ Fläche in $\\mathsf{m^{2}}$, $\\Delta B$ Änderung der Flussdichte in der Zeit $\\Delta t$. Zum Umrechnen: $1\\,\\mathsf{cm^{2}} = 0{,}0001\\,\\mathsf{m^{2}}$." },
+      { typ: "merke", text: "Diagramm auswerten:\n1. Gerade Abschnitte trennen.\n2. Je Abschnitt die Änderung durch die Zeit teilen.\n3. Mit $-N$ und der Fläche $A$ malnehmen. Waagrecht heißt: keine Spannung." },
+    ],
+    fragen: [
+      {
+        frage: "Wie groß ist die Induktionsspannung im ersten Abschnitt, von $0$ bis $2\\,\\mathsf{s}$?",
+        optionen: ["$-0{,}40\\,\\mathsf{mV}$", "$-0{,}20\\,\\mathsf{V}$", "$-100\\,\\mathsf{V}$"],
+        richtig: 1,
+        erklaerung: "Rechne $-N \\cdot A \\cdot \\frac{\\Delta B}{\\Delta t}$ mit allen drei Teilen. Ohne $N$ fehlt der Faktor 500, ohne die Fläche $A$ kommt keine Spannung in Volt heraus.",
+      },
+      {
+        frage: "Welcher Verlauf der Spannung gehört zu den drei Abschnitten?",
+        optionen: [
+          "Negativ, dann null, dann positiv und doppelt so groß.",
+          "Positiv, dann doppelt so groß und positiv, dann null.",
+          "Negativ, dann null, dann positiv und gleich groß.",
+        ],
+        richtig: 0,
+        erklaerung: "Die Spannung folgt der Steigung, nicht dem Wert von $B$. Im letzten Abschnitt fällt $B$ um $0{,}40\\,\\mathsf{T}$ in nur $1\\,\\mathsf{s}$, also doppelt so schnell, wie es vorher gestiegen ist.",
+      },
+    ],
+    kriterien: "Auswertung abschnittsweise linearer $B(t)$-Diagramme mit Zahlen und Vorzeichen. Werte: $-0{,}20\\,\\mathsf{V}$, $0$, $+0{,}40\\,\\mathsf{V}$. Typische Fehlvorstellung: Die Spannung folge dem Wert von $B$ statt seiner Änderung.",
+  },
+  {
+    art: "erklaeren",
     id: "induktion-e-fluss",
     titel: "Der magnetische Fluss",
+    anknuepfung: "Die Spannung folgte dem Fluss, genauer seiner Änderung. Was genau ist dieser Fluss?",
     lernziel: "Du erklärst, was der magnetische Fluss $\\Phi$ angibt, und berechnest ihn aus $B$, der Fläche und dem Winkel.",
     bloecke: [
-      { typ: "text", text: "Im Level „Vorhersage: Spannung aus dem Fluss-Diagramm“ hast du das Diagramm des Flusses $\\Phi$ gesehen. Aber was ist dieser Fluss eigentlich?\nDer magnetische Fluss sagt, wie viel Magnetfeld durch eine Fläche hindurchtritt. Denk an Feldlinien: Je mehr Feldlinien durch die Schleife gehen, desto größer ist der Fluss. Steht die Fläche senkrecht zum Feld, gilt:" },
-      { typ: "formel", tex: "\\Phi = B \\cdot A", text: "$\\Phi$ ist der magnetische Fluss, $B$ die magnetische Flussdichte (die Stärke des Feldes) und $A$ die Fläche der Schleife. Die Einheit ist das Weber: $1\\,\\mathsf{Wb} = 1\\,\\mathsf{T \\cdot m^{2}}$." },
-      { typ: "text", text: "Oft steht die Fläche aber schief zum Feld. Dann zählt nur der Teil der Fläche, der senkrecht zu den Feldlinien steht. Er ist der Schatten der Fläche auf einem Schirm senkrecht zum Feld. Drehe die Schleife und beobachte ihn:" },
-      { typ: "bild", bild: "induktion-fluss", unterschrift: "Stell den Winkel $\\alpha$ ein. $n$ ist die Flächennormale, eine Senkrechte auf der Fläche. Die Schleife ist von der Seite gezeichnet, ihr Schatten ist die wirksame Fläche. Rechts siehst du $\\Phi$ gegen $\\alpha$: eine Kosinuskurve. Die Zahlen gehören zur Generatorspule aus dem Versuch, $B = 0{,}5\\,\\mathsf{T}$ und $A = 24\\,\\mathsf{cm^{2}}$." },
-      { typ: "formel", tex: "\\Phi = B \\cdot A \\cdot \\cos(\\alpha)", text: "$\\alpha$ ist der Winkel zwischen dem Feld $B$ und der Flächennormale $n$. Bei $\\alpha = 0^{\\circ}$ ist der Fluss am größten, bei $\\alpha = 90^{\\circ}$ ist er null. Bei $\\alpha > 90^{\\circ}$ ist er negativ: Das Feld tritt von der anderen Seite durch die Fläche." },
-      { typ: "merke", text: "Der Fluss $\\Phi = B \\cdot A \\cdot \\cos(\\alpha)$ kann sich auf drei Arten ändern:\n1. $B$ ändert sich, zum Beispiel wächst der Strom in einer Feldspule.\n2. $A$ ändert sich, zum Beispiel fährt eine Schleife ins Feld und die Fläche im Feld wächst.\n3. $\\alpha$ ändert sich, zum Beispiel dreht sich eine Spule im Feld wie im Generator.\nDie Spannung entsteht erst bei einer Änderung des Flusses. Wie genau, zeigt das Level „Das Induktionsgesetz“." },
+      { typ: "text", text: "Der magnetische Fluss sagt, wie viel Magnetfeld durch eine Fläche tritt. Denk an Feldlinien: Je mehr davon durch die Schleife gehen, desto größer ist der Fluss." },
+      { typ: "formel", tex: "\\Phi = B \\cdot A", text: "Gilt, wenn die Fläche senkrecht zum Feld steht. $B$ ist die magnetische Flussdichte (Stärke des Feldes), $A$ die Fläche im Feld. Einheit: $1\\,\\mathsf{Wb} = 1\\,\\mathsf{T \\cdot m^{2}}$." },
+      { typ: "text", text: "Steht die Fläche schief, zählt nur ihr Schatten senkrecht zum Feld. Drehe die Schleife und beobachte ihn." },
+      { typ: "bild", bild: "induktion-fluss", unterschrift: "$n$ ist die Flächennormale, eine Senkrechte auf der Fläche. $\\alpha$ ist der Winkel zwischen $B$ und $n$." },
+      { typ: "formel", tex: "\\Phi = B \\cdot A \\cdot \\cos(\\alpha)", text: "$\\alpha$ ist der Winkel zwischen $B$ und der Flächennormale, einer Senkrechten auf der Fläche. Bei $\\alpha = 0^{\\circ}$ ist der Fluss am größten, bei $90^{\\circ}$ null, darüber negativ." },
+      { typ: "merke", text: "Der Fluss $\\Phi = B \\cdot A \\cdot \\cos(\\alpha)$ kann sich auf drei Arten ändern:\n1. Die Flussdichte $B$ ändert sich.\n2. Die Fläche $A$ im Feld ändert sich.\n3. Der Winkel $\\alpha$ zwischen $B$ und der Senkrechten auf der Fläche $A$ ändert sich, die Spule dreht sich." },
     ],
     fragen: [
       {
@@ -473,14 +662,15 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     art: "erklaeren",
     id: "induktion-e-gesetz",
     titel: "Das Induktionsgesetz",
-    lernziel: "Du erklärst, warum die Induktionsspannung der Steigung des Flusses folgt, und berechnest sie mit $U_{\\mathrm{ind}} = -N \\cdot \\frac{\\Delta \\Phi}{\\Delta t}$.",
+    anknuepfung: "Größere Änderungsrate, mehr Windungen: beides vergrößert die Spannung. Jetzt fasst du das in eine Formel.",
+    lernziel: "Du berechnest die Induktionsspannung mit $U_{\\mathrm{ind}} = -N \\cdot \\frac{\\Delta \\Phi}{\\Delta t}$.",
     bloecke: [
-      { typ: "text", text: "Im Level „Vorhersage: Doppelte Windungszahl“ hast du gesehen, dass die Spannung mit der Windungszahl wächst. Jetzt kommt der Rest des Gesetzes. Im Fluss-Diagramm hast du gesehen: Nicht der Fluss selbst erzeugt die Spannung, sondern seine Änderung. Ein steiles Stück im Diagramm gibt eine große Spannung, ein waagrechtes Stück gibt null.\nBeobachte das an der Schleife, die durch ein Feld fährt:" },
-      { typ: "bild", bild: "induktion-schleife", unterschrift: "Stell die Zeit ein und wähle die Windungszahl. Die Zahlen sind die des Versuchs: $B = 0{,}5\\,\\mathsf{T}$, die Schleife ist $6\\,\\mathsf{cm}$ lang und $4\\,\\mathsf{cm}$ breit, $v = 5\\,\\mathsf{\\frac{cm}{s}}$. Die farbige Fläche ist der Teil der Schleife im Feld. Warum die Spannung erst negativ und dann positiv ist, erklärt das Level „Die Richtung des Induktionsstroms“." },
-      { typ: "formel", tex: "U_{\\mathrm{ind}} = -N \\cdot \\frac{\\Delta \\Phi}{\\Delta t}", text: "$N$ ist die Windungszahl: Jede Windung liefert dieselbe Spannung, und die Spannungen addieren sich. $\\frac{\\Delta \\Phi}{\\Delta t}$ ist die Änderungsrate des Flusses durch eine Windung, also die Steigung im Fluss-Diagramm. Das Minuszeichen steht für die Gegenwirkung. Die Einheit passt: $1\\,\\mathsf{V} = 1\\,\\mathsf{\\frac{Wb}{s}}$." },
-      { typ: "text", text: "Jetzt rechnest du die Schleife durch. Beim Eintauchen schiebt die Schleife ihre Breite $b$ mit der Geschwindigkeit $v$ ins Feld. In der Zeit $\\Delta t$ kommt die Fläche $\\Delta A = b \\cdot v \\cdot \\Delta t$ dazu. Das Feld $B$ bleibt gleich, also wächst der Fluss um $\\Delta \\Phi = B \\cdot b \\cdot v \\cdot \\Delta t$. Setzt du das ein, fällt $\\Delta t$ heraus:" },
-      { typ: "formel", tex: "\\left|U_{\\mathrm{ind}}\\right| = N \\cdot B \\cdot b \\cdot v", text: "$b$ ist die Breite der Schleife quer zur Bewegung, $v$ ihre Geschwindigkeit. Für eine einzelne Seite, einen bewegten Leiter der Länge $l$ im Feld, gilt $U = B \\cdot l \\cdot v$. Mit dieser Formel bestimmst du im Level „Die Flussdichte des Magneten X bestimmen“ die Flussdichte aus der Steigung der Geraden." },
-      { typ: "merke", text: "Die Spannung entsteht nur, solange sich der Fluss ändert. Sie ist umso größer, je schneller er sich ändert und je mehr Windungen die Spule hat.\nDreht sich eine Spule mit der Frequenz $f$ im Feld, wie im Generator, ist $\\Phi(t) = B \\cdot A \\cdot \\cos(2\\pi \\cdot f \\cdot t)$. Die Steigung davon ist die Spannung: $U_{\\mathrm{ind}}(t) = N \\cdot B \\cdot A \\cdot 2\\pi \\cdot f \\cdot \\sin(2\\pi \\cdot f \\cdot t)$. Die Spitzenspannung ist $\\hat{U} = N \\cdot B \\cdot A \\cdot 2\\pi \\cdot f$." },
+      { typ: "text", text: "Nicht der Fluss selbst erzeugt die Spannung, sondern seine Änderung. Beobachte das an der Schleife, die durch ein Feld fährt." },
+      { typ: "bild", bild: "induktion-schleife", unterschrift: "Stell die Zeit und die Windungszahl ein. Die farbige Fläche ist der Teil der Schleife im Feld." },
+      { typ: "formel", tex: "U_{\\mathrm{ind}} = -N \\cdot \\frac{\\Delta \\Phi}{\\Delta t}", text: "$N$ Windungen, $\\Delta \\Phi$ Änderung des Flusses in der Zeit $\\Delta t$. Das Minuszeichen: Wächst der Fluss, ist die Spannung negativ gezählt, sinkt er, positiv. Gilt so für gleichmäßige (lineare) Änderungen." },
+      { typ: "text", text: "Für die Schleife folgt daraus eine nützliche Formel. In der Zeit $\\Delta t$ kommt die Fläche $\\Delta A = b \\cdot v \\cdot \\Delta t$ ins Feld ($b$ Breite, $v$ Geschwindigkeit). Der Fluss wächst um $\\Delta \\Phi = B \\cdot \\Delta A$." },
+      { typ: "formel", tex: "\\left|U_{\\mathrm{ind}}\\right| = N \\cdot B \\cdot b \\cdot v", text: "$N$ Windungen, $B$ Flussdichte, $b$ Breite der Schleife, $v$ Geschwindigkeit. $\\Delta t$ kürzt sich heraus. Ob das stimmt, misst du gleich selbst nach." },
+      { typ: "merke", text: "Eine Induktionsspannung entsteht nur, solange sich der magnetische Fluss $\\Phi$ durch die Spule ändert. Für lineare Änderungen gilt $U_{\\mathrm{ind}} = -N \\cdot \\frac{\\Delta \\Phi}{\\Delta t}$ mit der Windungszahl $N$." },
     ],
     fragen: [
       {
@@ -490,30 +680,94 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
         erklaerung: "Die Änderungsrate ist $\\frac{4\\,\\mathsf{mWb}}{0{,}2\\,\\mathsf{s}} = 20\\,\\mathsf{\\frac{mWb}{s}}$. Mit $N = 100$ ergibt sich $100 \\cdot 20\\,\\mathsf{\\frac{mWb}{s}} = 2\\,\\mathsf{V}$. Ohne den Faktor $N$ kämen $0{,}02\\,\\mathsf{V}$ heraus. Wer mit $\\Delta t$ malnimmt statt teilt, erhält $0{,}08\\,\\mathsf{V}$.",
       },
       {
-        frage: "Eine Spule dreht sich gleichmäßig im Magnetfeld, wie im Generator. Wann ist die Induktionsspannung am größten?",
+        frage: "Der Fluss steigt in $1\\,\\mathsf{s}$ von null auf $2\\,\\mathsf{mWb}$, bleibt $2\\,\\mathsf{s}$ gleich und fällt dann in $0{,}5\\,\\mathsf{s}$ auf null. Wann ist der Betrag der Spannung am größten?",
         optionen: [
-          "Wenn die Fläche der Spule senkrecht zu den Feldlinien steht, denn dann ist der Fluss am größten.",
-          "Immer gleich, denn die Drehung ist gleichmäßig.",
-          "Wenn die Fläche parallel zu den Feldlinien steht, denn dort ändert sich der Fluss am schnellsten, obwohl er null ist.",
+          "Beim Anstieg, denn dort ändert sich der Fluss als Erstes.",
+          "In der Mitte, denn dort ist der Fluss am längsten groß.",
+          "Beim Abfall, denn dort ändert sich der Fluss am schnellsten.",
         ],
         richtig: 2,
-        erklaerung: "Die Spannung folgt der Steigung von $\\Phi$, nicht dem Fluss selbst. Die Kosinuskurve ist bei $\\Phi = 0$ am steilsten, dort ist $U_{\\mathrm{ind}}$ am größten. Beim größten Fluss verläuft die Kurve waagrecht, dort ist die Spannung null. Gleichmäßige Drehung ergibt eine sinusförmige, keine konstante Spannung.",
+        erklaerung: "Es zählt, wie viel sich der Fluss je Sekunde ändert, also die Steilheit im Diagramm. Beim Anstieg sind es $2\\,\\mathsf{\\frac{mWb}{s}}$, beim Abfall $4\\,\\mathsf{\\frac{mWb}{s}}$. In der Mitte ändert sich nichts.",
       },
     ],
-    kriterien: "Induktionsgesetz aus der Steigung des Flusses. Herleitung von $\\left|U_{\\mathrm{ind}}\\right| = N \\cdot B \\cdot b \\cdot v$ für die Schleife (dieselbe Formel wie in den Leveln „Die Spannung über die Geschwindigkeit einstellen“ und „Die Flussdichte des Magneten X bestimmen“), Spitzenspannung des Generators für die drehende Spule. Das Vorzeichen wird hier nur gezeigt, die Begründung folgt in „Die Richtung des Induktionsstroms“. Typische Fehlvorstellung: Die Spannung sei dort am größten, wo der Fluss am größten ist (zweite Frage).",
+    kriterien: "Induktionsgesetz für lineare Änderungen, Vorzeichen aus der Steigung. Herleitung von $\\left|U_{\\mathrm{ind}}\\right| = N \\cdot B \\cdot b \\cdot v$, die im Messkapitel geprüft wird. Typische Fehlvorstellung: Die Spannung sei dort am größten, wo der Fluss am größten ist (zweite Frage).",
+  },
+  {
+    art: "erklaeren",
+    id: "induktion-e-anwendung",
+    titel: "Auswerten und anwenden",
+    anknuepfung: "Du kannst jetzt voraussagen und nachmessen, wann eine Spannung entsteht. Wo steckt das im Alltag?",
+    lernziel: "Du erklärst, wie du aus einer Messreihe eine Flussdichte bestimmst, und beschreibst eine Anwendung der Induktion.",
+    bloecke: [
+      { typ: "merke", text: "Messung auswerten:\n1. Ändere nur eine Größe, die Geschwindigkeit $v$. Windungszahl $N$ und Feld $B$ bleiben gleich.\n2. Trage den Betrag der Spannung gegen $v$ auf. Es entsteht eine Ursprungsgerade mit der Steigung $N \\cdot B \\cdot b$ ($b$ Breite der Schleife).\n3. Rechne in $\\mathsf{V}$, $\\mathsf{m}$ und $\\mathsf{s}$ um: $B = \\frac{\\text{Steigung}}{N \\cdot b}$." },
+      { typ: "text", text: "Ein Handy auf der Ladestation hat keine Verbindung zum Netz. In der Station liegt eine Spule, im Handy eine zweite." },
+      { typ: "bild", bild: "induktion-anwendung", unterschrift: "Wähle, welcher Strom durch die Spule der Ladestation fließt, und verstelle die Zeit." },
+      { typ: "text", text: "Die Station schickt Wechselstrom durch ihre Spule, also Strom, dessen Stärke und Richtung sich ständig ändern. Damit ändert sich auch ihr Magnetfeld." },
+      { typ: "text", text: "Dieses Feld durchsetzt die Spule im Handy. Ihr Fluss ändert sich, also wird dort eine Spannung induziert, die den Akku lädt (nach dem Gleichrichten)." },
+      { typ: "merke", text: "Induktion überträgt Energie ohne Kabel und wandelt Bewegung in elektrische Energie um. Beispiele sind kabellose Ladestationen, Induktionsherde, Fahrraddynamos und Generatoren in Kraftwerken. Immer ändert sich ein magnetischer Fluss." },
+    ],
+    fragen: [
+      {
+        frage: "Du schließt die Ladestation an eine Batterie an, sodass ein gleichbleibender Strom fließt. Was passiert im Handy?",
+        optionen: ["Es wird keine Spannung induziert.", "Es wird gleichmäßig schwach geladen.", "Es wird stärker geladen als sonst."],
+        richtig: 0,
+        erklaerung: "Ein gleichbleibender Strom erzeugt ein gleichbleibendes Feld. Der Fluss ändert sich nicht, auch wenn das Feld stark ist. Nur beim Ein- und Ausschalten gäbe es einen kurzen Stoß.",
+      },
+      {
+        frage: "Am Oszilloskop liest du immer gleich genau ab. Einmal ist das flache Stück 1,5 Kästchen hoch, einmal 3,5. Wo ist der relative Fehler kleiner?",
+        optionen: [
+          "Bei 1,5 Kästchen, denn dort gibt es weniger zu zählen.",
+          "Bei beiden gleich, denn die kleinen Striche sind dieselben.",
+          "Bei 3,5 Kästchen, denn der Fehler ist dort ein kleinerer Anteil.",
+        ],
+        richtig: 2,
+        erklaerung: "Der Ablesefehler ist in beiden Fällen etwa gleich viele kleine Striche. Verglichen mit der ganzen Höhe fällt er bei einem hohen Stück weniger ins Gewicht.",
+      },
+    ],
+    kriterien: "Technische Anwendung. Typische Fehlvorstellung: Ein starkes Feld allein genüge. Der Induktionsherd nutzt dieselbe Idee, die Ströme fließen dort im Topfboden.",
+  },
+  {
+    art: "erklaeren",
+    id: "induktion-e-sinus",
+    titel: "Wechselspannung: die Steigung zählt überall",
+    anknuepfung: "Die drehende Spule liefert eine Spannung, die ständig wächst und fällt. Wie passt das zum Induktionsgesetz?",
+    lernziel: "Du wendest das Induktionsgesetz in differenzieller Form auf sinusförmige Änderungen an.",
+    bloecke: [
+      { typ: "text", text: "Bei der drehenden Spule ändert sich der Fluss ungleichmäßig. Dann gilt die Steigung in jedem einzelnen Moment, die Ableitung." },
+      { typ: "formel", tex: "U_{\\mathrm{ind}}(t) = -N \\cdot \\frac{\\mathrm{d}\\Phi}{\\mathrm{d}t}", text: "$\\frac{\\mathrm{d}\\Phi}{\\mathrm{d}t}$ ist die Steigung der Tangente an die Kurve von $\\Phi$." },
+      { typ: "bild", bild: "induktion-sinus", unterschrift: "Verschiebe den Zeitpunkt. Vergleiche die Tangente an $\\Phi$ mit dem Wert der Spannung." },
+      { typ: "text", text: "Dreht sich die Spule mit der Frequenz $f$, ist $\\Phi(t) = B \\cdot A \\cdot \\cos(\\omega t)$ mit $\\omega = 2\\pi f$. Beim Ableiten wird aus dem Kosinus minus Sinus, und die innere Ableitung bringt den Faktor $\\omega$." },
+      { typ: "formel", tex: "U_{\\mathrm{ind}}(t) = N \\cdot B \\cdot A \\cdot \\omega \\cdot \\sin(\\omega t)", text: "$N$ Windungen, $B$ Flussdichte, $A$ Spulenfläche, $\\omega = 2\\pi f$ Kreisfrequenz. Der Spitzenwert ist $\\hat{U} = N \\cdot \\hat{\\Phi} \\cdot \\omega$ mit dem größten Fluss $\\hat{\\Phi} = B \\cdot A$." },
+      { typ: "merke", text: "Ein Generator liefert eine sinusförmige Wechselspannung. Es gilt $U_{\\mathrm{ind}}(t) = -N \\cdot \\frac{\\mathrm{d}\\Phi}{\\mathrm{d}t}$. Die Spannung ist null, wenn der Fluss $\\Phi$ am größten ist, und am größten, wenn $\\Phi$ null ist. Ihr Spitzenwert $\\hat{U}$ wächst mit $N$, $B$, der Spulenfläche $A$ und der Frequenz $f$." },
+    ],
+    fragen: [
+      {
+        frage: "Der Fluss durch eine Spule wächst wie $\\Phi(t) = c \\cdot t^{2}$. Wie verläuft die Induktionsspannung?",
+        optionen: ["Ihr Betrag wächst gleichmäßig mit der Zeit.", "Ihr Betrag bleibt über die Zeit konstant.", "Ihr Betrag wächst wie die Zeit zum Quadrat."],
+        richtig: 0,
+        erklaerung: "Die Spannung folgt der Ableitung. Die Ableitung von $c \\cdot t^{2}$ ist $2 c \\cdot t$, sie wächst gleichmäßig. Konstant wäre sie nur bei linearem $\\Phi$.",
+      },
+      {
+        frage: "Ein sinusförmiges Fluss-Diagramm hat den Höchstwert $4{,}0\\,\\mathsf{mWb}$ und die Periodendauer $T = 0{,}50\\,\\mathsf{s}$. Die Spule hat $100$ Windungen. Wie groß ist der Spitzenwert $\\hat{U}$?",
+        optionen: ["Etwa $0{,}80\\,\\mathsf{V}$.", "Etwa $5{,}0\\,\\mathsf{V}$.", "Etwa $0{,}40\\,\\mathsf{V}$."],
+        richtig: 1,
+        erklaerung: "Es gilt $\\hat{U} = N \\cdot \\hat{\\Phi} \\cdot \\frac{2\\pi}{T}$. Wer nur durch $T$ teilt, vergisst den Faktor $2\\pi$. Wer nur $N \\cdot \\hat{\\Phi}$ rechnet, erhält gar keine Spannung, denn die Zeit fehlt.",
+      },
+    ],
+    kriterien: "Differenzielle Form, Verlauf der Spannung bei sinusförmigem Fluss, technische Erzeugung von Wechselspannung. Typische Fehlvorstellung: Spannung und Fluss seien gleichzeitig am größten.",
   },
   {
     art: "erklaeren",
     id: "induktion-e-lenz",
     titel: "Die Richtung des Induktionsstroms",
-    lernziel: "Du bestimmst mit der Lenzschen Regel die Richtung des Induktionsstroms und erklärst damit, warum der Thomson-Ring wegspringt.",
+    anknuepfung: "Der Ring ist weggesprungen, vom Spulenfeld fort. Wie findest du die Stromrichtung in jedem Fall?",
+    lernziel: "Du bestimmst mit der Lenzschen Regel die Richtung des Induktionsstroms.",
     bloecke: [
-      { typ: "text", text: "Im Level „Vorhersage: Der Thomson-Ring“ ist der Ring beim Einschalten weggesprungen. Warum nach oben? Und wie findest du in anderen Fällen heraus, in welche Richtung der Induktionsstrom fließt?\nDas sagt die Lenzsche Regel: Der Induktionsstrom fließt so, dass sein Magnetfeld der Änderung des Flusses entgegenwirkt. Das Minuszeichen im Induktionsgesetz steht für diese Gegenwirkung. Wächst der Fluss, soll das Gegenfeld ihn verkleinern. Sinkt der Fluss, soll das Gegenfeld ihn stützen." },
-      { typ: "bild", bild: "induktion-lenz", unterschrift: "Wähle die Richtung des Feldes und ändere seine Stärke. Der Strom ist orange, sein Gegenfeld $B_{\\mathrm{ind}}$ steht in der Mitte der Schleife. Bei konstantem Feld fließt kein Strom. Die Pfeile am Strom werden dicker, je schneller sich das Feld ändert." },
-      { typ: "text", text: "Die Stromrichtung folgt aus dem Gegenfeld mit der Rechte-Hand-Regel: Zeigt der Daumen in die Richtung des Gegenfeldes in der Schleife, zeigen die Finger in die Stromrichtung. Zeigt das Gegenfeld auf dich zu, fließt der Strom gegen den Uhrzeigersinn. Zeigt es von dir weg, fließt er im Uhrzeigersinn." },
-      { typ: "text", text: "Beim Thomson-Ring wächst der Fluss im Ring, wenn du die Spule einschaltest. Das Gegenfeld des Ringstroms zeigt deshalb entgegengesetzt zum Feld der Spule. Dazu muss der Ringstrom gegen den Spulenstrom fließen." },
-      { typ: "bild", bild: "induktion-ring", unterschrift: "Schnitt durch die Anordnung, nicht maßstäblich. Gegensinnige Ströme stoßen sich ab. Hätte der Ring einen Schnitt, würde zwar eine Spannung induziert, aber es flösse kein Strom und es gäbe keine Kraft. Das untersuchst du im Level „Fehlersuche: Der Ring springt nicht“." },
-      { typ: "merke", text: "So findest du die Stromrichtung.\n1. Bestimme die Richtung des Feldes $B$ in der Schleife.\n2. Prüfe, ob der Fluss wächst oder sinkt. Ist er konstant, fließt kein Strom.\n3. Wächst der Fluss, zeigt das Gegenfeld entgegen $B$. Sinkt er, zeigt es in dieselbe Richtung wie $B$.\n4. Rechte-Hand-Regel: Der Daumen zeigt in Richtung des Gegenfeldes, die Finger zeigen die Stromrichtung." },
+      { typ: "text", text: "Die Lenzsche Regel sagt: Der Induktionsstrom fließt so, dass sein Magnetfeld der Änderung des Flusses entgegenwirkt." },
+      { typ: "bild", bild: "induktion-lenz", unterschrift: "Wähle die Feldrichtung und ändere die Stärke. Der Strom ist orange, sein Gegenfeld steht in der Mitte der Schleife." },
+      { typ: "text", text: "Die Stromrichtung folgt aus dem Gegenfeld mit der Rechte-Hand-Regel: Zeigt der Daumen in Richtung des Gegenfeldes, zeigen die Finger in Stromrichtung." },
+      { typ: "bild", bild: "induktion-ring", unterschrift: "Beim Einschalten: Gegensinnige Ströme stoßen sich ab, der Ring springt weg." },
+      { typ: "merke", text: "Lenzsche Regel: Der Induktionsstrom wirkt seiner Ursache entgegen.\n1. Wächst der Fluss, zeigt das Gegenfeld entgegen dem äußeren Feld.\n2. Sinkt der Fluss, zeigt es in dieselbe Richtung.\n3. Ist der Fluss konstant, fließt kein Induktionsstrom.\nStromrichtung: Zeigt der rechte Daumen in Richtung des Gegenfeldes, zeigen die Finger in Stromrichtung.\nDie Regel folgt aus der Energieerhaltung: Sonst würde sich die Änderung selbst verstärken." },
     ],
     fragen: [
       {
@@ -529,9 +783,9 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
       {
         frage: "Beim Thomson-Ring schaltest du die Spule wieder aus, und der Fluss im Ring sinkt. Was geschieht mit dem Ring?",
         optionen: [
-          "Er springt wieder weg, denn der Ringstrom fließt wie vorher.",
+          "Er springt noch einmal weg, denn der Ringstrom fließt wieder genauso wie beim Einschalten.",
           "Er wird zur Spule hingezogen, denn der Ringstrom fließt jetzt in derselben Richtung wie der Spulenstrom.",
-          "Nichts, denn ohne Spulenstrom gibt es kein Feld und keine Kraft.",
+          "Gar nichts, denn mit dem Ausschalten sind Feld, Ringstrom und Kraft sofort verschwunden.",
         ],
         richtig: 1,
         erklaerung: "Sinkt der Fluss, stützt das Gegenfeld ihn, und der Ringstrom hat die Richtung des Spulenstroms. Gleichsinnige Ströme ziehen sich an. Das Feld verschwindet nicht schlagartig. Solange es abnimmt, ändert sich der Fluss und im Ring fließt ein Strom.",
@@ -543,14 +797,15 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     art: "erklaeren",
     id: "induktion-e-selbst",
     titel: "Selbstinduktion und Zeitkonstante",
-    lernziel: "Du erklärst, warum der Strom in einer Spule beim Einschalten nur langsam steigt, und berechnest die Zeitkonstante $\\tau = \\frac{L}{R}$.",
+    anknuepfung: "Mit Eisenkern stieg der Strom langsamer. Wer bremst ihn da?",
+    lernziel: "Du erklärst, warum der Strom in einer Spule nur langsam steigt, und berechnest $\\tau = \\frac{L}{R}$.",
     bloecke: [
-      { typ: "text", text: "Im Level „Vorhersage: Einschalten mit Eisenkern“ ist der Strom mit Kern langsamer gestiegen. Das liegt an der Selbstinduktion.\nEin Strom in einer Spule erzeugt ein Magnetfeld, und dieses Feld durchsetzt die Windungen der Spule selbst. Der Fluss ist also proportional zum Strom. Wächst der Strom beim Einschalten, wächst der Fluss, und in der Spule selbst wird eine Spannung induziert. Nach Lenz wirkt sie dem Anwachsen des Stroms entgegen: Sie ist eine Gegenspannung." },
-      { typ: "formel", tex: "U_{\\mathrm{ind}} = -L \\cdot \\frac{\\Delta I}{\\Delta t}", text: "$L$ ist die Induktivität der Spule, $\\frac{\\Delta I}{\\Delta t}$ die Änderungsrate des Stroms. Die Einheit ist das Henry: $1\\,\\mathsf{H} = 1\\,\\mathsf{\\frac{V \\cdot s}{A}}$. Mehr Windungen und ein Eisenkern machen $L$ größer." },
-      { typ: "text", text: "Beim Einschalten teilt sich die Spannung $U_{0}$ der Quelle auf den Widerstand $R$ und die Spule auf. Am Anfang ist der Strom null, also liegt die ganze Spannung an der Spule: Die Gegenspannung gleicht die Quelle aus. Dann steigt der Strom, die Gegenspannung wird kleiner, und der Strom nähert sich seinem Endwert." },
-      { typ: "bild", bild: "induktion-einschalten", unterschrift: "Wähle Eisenkern und Widerstand. Oben siehst du den Strom, unten die Induktionsspannung der Spule. Die gestrichelte Gerade ist die Anfangssteigung. Sie erreicht den Endwert nach der Zeit $\\tau$. Die Spule hat 2000 Windungen und liegt an $6\\,\\mathsf{V}$." },
-      { typ: "formel", tex: "\\tau = \\frac{L}{R} \\qquad I(t) = \\frac{U_{0}}{R} \\cdot \\left(1 - e^{-\\frac{t}{\\tau}}\\right)", text: "$\\tau$ ist die Zeitkonstante. Nach der Zeit $\\tau$ hat der Strom 63 % seines Endwerts $\\frac{U_{0}}{R}$ erreicht, nach etwa $5\\,\\tau$ praktisch den ganzen. Der Endwert hängt nicht von $L$ ab." },
-      { typ: "merke", text: "Eine große Induktivität $L$ macht das Einschalten langsam, ein großer Widerstand $R$ macht es schneller.\nDer Endwert $\\frac{U_{0}}{R}$ hängt nur von $R$ ab. Die Spule verzögert den Anstieg des Stroms, den Endwert verkleinert sie nicht." },
+      { typ: "text", text: "Der Strom einer Spule erzeugt ein Magnetfeld, das ihre eigenen Windungen durchsetzt. Wächst der Strom, wächst dieser Fluss, und die Spule induziert in sich selbst eine Gegenspannung." },
+      { typ: "formel", tex: "U_{\\mathrm{ind}} = -L \\cdot \\frac{\\mathrm{d}I}{\\mathrm{d}t}", text: "$L$ ist die Induktivität der Spule, Einheit Henry: $1\\,\\mathsf{H} = 1\\,\\mathsf{\\frac{V \\cdot s}{A}}$. Mehr Windungen und ein Eisenkern vergrößern $L$." },
+      { typ: "text", text: "Am Anfang gleicht die Gegenspannung die Quellenspannung $U_{0}$ aus, der Strom ist null. Dann steigt er, immer langsamer, bis zu seinem Endwert." },
+      { typ: "bild", bild: "induktion-einschalten", unterschrift: "Oben der Strom, unten die Induktionsspannung. Die gestrichelte Anfangssteigung erreicht den Endwert nach der Zeit $\\tau$." },
+      { typ: "formel", tex: "\\tau = \\frac{L}{R} \\qquad I(t) = \\frac{U_{0}}{R} \\cdot \\left(1 - e^{-\\frac{t}{\\tau}}\\right)", text: "$L$ Induktivität, $R$ Widerstand, $U_{0}$ Spannung der Quelle, $t$ Zeit seit dem Einschalten. Nach der Zeit $\\tau$ sind 63 % des Endwerts erreicht." },
+      { typ: "merke", text: "Selbstinduktion: Eine Spule mit der Induktivität $L$ widersetzt sich jeder Änderung ihres Stroms. Die Zeitkonstante ist $\\tau = \\frac{L}{R}$. Der Endwert $\\frac{U_{0}}{R}$ hängt nur vom Widerstand $R$ ab." },
     ],
     fragen: [
       {
@@ -574,7 +829,42 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
         erklaerung: "Es gilt $\\tau = \\frac{L}{R} = \\frac{0{,}30\\,\\mathsf{H}}{15\\,\\mathsf{\\Omega}} = 20\\,\\mathsf{ms}$ und $I_{\\infty} = \\frac{U_{0}}{R} = \\frac{6\\,\\mathsf{V}}{15\\,\\mathsf{\\Omega}} = 0{,}40\\,\\mathsf{A}$. Wer $\\frac{R}{L}$ rechnet, erhält $50\\,\\mathsf{ms}$. Wer $U_{0}$ durch $L$ teilt, erhält $20\\,\\mathsf{A}$. Der Endwert hängt nur vom Widerstand ab, nicht von der Induktivität.",
       },
     ],
-    kriterien: "Selbstinduktion als Anwendung der Lenzschen Regel auf die eigene Spule, $U_{\\mathrm{ind}} = -L \\cdot \\frac{\\Delta I}{\\Delta t}$ und $\\tau = \\frac{L}{R}$. Das Widget nutzt die Spule aus dem Versuch (2000 Windungen, $6\\,\\mathsf{V}$, Eisenkern mit Faktor 8 als Modellannahme). Typische Fehlvorstellung: Die Spule habe einen großen Widerstand oder die Quelle liefere langsam. Die Rechnung mit der Zeitkonstante geht im Level „Die Zeitkonstante einstellen und L bestimmen“ weiter.",
+    kriterien: "Selbstinduktion als Anwendung der Lenzschen Regel auf die eigene Spule, $U_{\\mathrm{ind}} = -L \\cdot \\frac{\\Delta I}{\\Delta t}$ und $\\tau = \\frac{L}{R}$. Das Widget nutzt die Spule aus dem Versuch (2000 Windungen, $6\\,\\mathsf{V}$, Eisenkern mit Faktor 8 als Modellannahme). Typische Fehlvorstellung: Die Spule habe einen großen Widerstand oder die Quelle liefere langsam. Die Rechnung mit der Zeitkonstante geht im Level „Die Zeitkonstante einstellen“ weiter.",
+  },
+  {
+    art: "erklaeren",
+    id: "induktion-e-energie",
+    titel: "Die Spule als Energiespeicher",
+    anknuepfung: "Ohne Quelle floss noch Strom, der Widerstand wurde warm. Wie viel Energie steckte in der Spule?",
+    lernziel: "Du berechnest die Energie im Magnetfeld einer Spule und verstehst damit die Induktivität.",
+    bloecke: [
+      { typ: "text", text: "Nach dem Ausschalten setzt der Widerstand die Leistung $P = R \\cdot I^{2}$ um, solange noch Strom fließt. Die Energie ist die Fläche unter der Kurve von $P$." },
+      { typ: "bild", bild: "induktion-energie", unterschrift: "Verstelle $L$ und den Anfangsstrom $I_{0}$. Die farbige Fläche ist die abgegebene Energie." },
+      { typ: "text", text: "Die Rechnung dieser Fläche ergibt $R \\cdot I_{0}^{2} \\cdot \\frac{\\tau}{2}$. Mit $\\tau = \\frac{L}{R}$ fällt der Widerstand heraus." },
+      { typ: "formel", tex: "E = \\frac{1}{2} \\cdot L \\cdot I^{2}", text: "Energie des Magnetfeldes einer Spule. Vergleiche den Kondensator: $E = \\frac{1}{2} \\cdot C \\cdot U^{2}$." },
+      { typ: "text", text: "Damit lässt sich die Induktivität auch als Speichereigenschaft lesen: $L = \\frac{2E}{I^{2}}$. Sie sagt, wie viel Energie die Spule bei einem bestimmten Strom speichert." },
+      { typ: "merke", text: "Beim Ausschalten treibt die Spule den Strom weiter. Über eine Brücke klingt er mit $\\tau = \\frac{L}{R}$ ab. Öffnest du den Schalter ohne Brücke, muss der Strom in winziger Zeit auf null fallen: Dann ist $\\frac{\\Delta I}{\\Delta t}$ riesig, und es entsteht eine sehr hohe Spannung." },
+      { typ: "merke", text: "Die Spule speichert Energie im Magnetfeld, $E = \\frac{1}{2} L \\cdot I^{2}$ ($L$ Induktivität, $I$ Strom). Der Kondensator speichert sie im elektrischen Feld, $E = \\frac{1}{2} C \\cdot U^{2}$ ($C$ Kapazität, $U$ Spannung)." },
+    ],
+    fragen: [
+      {
+        frage: "Du verdoppelst den Strom durch dieselbe Spule. Wie ändert sich die gespeicherte Energie?",
+        optionen: ["Sie wird viermal so groß.", "Sie wird doppelt so groß.", "Sie bleibt gleich groß."],
+        richtig: 0,
+        erklaerung: "Der Strom steht im Quadrat: $E = \\frac{1}{2} L \\cdot I^{2}$. Doppelter Strom heißt vierfache Energie. Die Spule selbst ändert sich nicht.",
+      },
+      {
+        frage: "Parallel zu einer Spule an $6\\,\\mathsf{V}$ liegt eine Glimmlampe, die erst ab etwa $80\\,\\mathsf{V}$ leuchtet. Wann blitzt sie auf?",
+        optionen: [
+          "Beim Öffnen des Schalters, weil der Strom dann sehr schnell abfällt.",
+          "Beim Schließen des Schalters, weil die Quelle dann neu dazukommt.",
+          "Gar nicht, weil die Quelle nur ein Bruchteil der nötigen Spannung hat.",
+        ],
+        richtig: 0,
+        erklaerung: "Die Spannung der Spule richtet sich nach $\\frac{\\Delta I}{\\Delta t}$, nicht nach der Quelle. Beim Schließen steigt der Strom nur langsam, die Spannung bleibt bei höchstens $6\\,\\mathsf{V}$.",
+      },
+    ],
+    kriterien: "Energie im Magnetfeld, Induktivität aus der Energiebetrachtung, Analogie zum Kondensator. Die Fläche unter $P(t)$ wird nur benutzt, nicht integriert.",
   },
 ];
 
@@ -582,36 +872,48 @@ const erkl = (id: string) => ERKLAER_LEVEL.find((l) => l.id === id)!;
 
 /** alle Level; die ersten beiden bleiben an ihrer Stelle (Selbsttest der Simulation greift darauf zu), neue Level stehen am Ende */
 export const INDUKTION_LEVEL: KursLevel[] = [
-  L_GENERATOR, L_FLUSSDICHTE, L_PHI, L_WINDUNGEN, L_GESCHWINDIGKEIT, L_LENZ, L_RING_FEHLER, L_SELBST_KERN, L_SELBST_TAU, L_KONTROLLE, L_ABLESEN,
+  L_GENERATOR, L_FLUSSDICHTE, L_PHI, L_WINDUNGEN, L_GESCHWINDIGKEIT, L_LENZ, L_RING_FEHLER, L_SELBST_KERN, L_SELBST_TAU, L_KONTROLLE, L_ABLESEN, L_FELDSPULE, L_SELBST_AUS,
 ];
 
 /** Der Kurs „Induktion“: Reihenfolge der Kapitel und Level */
 export const KURS: KursDef = {
-  beschreibung: "Wie entsteht eine Spannung durch ein Magnetfeld? Du liest sie aus dem Fluss-Diagramm und am Oszilloskop ab, sagst Änderungen voraus, bestimmst die Flussdichte eines Magneten, baust einen Generator, erklärst den Thomson-Ring und untersuchst die Selbstinduktion einer Spule.",
+  beschreibung: "Wie entsteht eine Spannung durch ein Magnetfeld? Du sagst sie voraus, misst sie am Oszilloskop, bestimmst die Stärke eines Magneten und erkundest Generator, Thomson-Ring und Selbstinduktion.",
+  leitfrage: "Wie entsteht eine Spannung ganz ohne Batterie?",
+  antwort: "Eine Spannung entsteht, sobald sich der magnetische Fluss durch eine Spule ändert. Das geschieht, wenn sich das Feld, die Fläche im Feld oder die Stellung der Spule ändert. Je schneller die Änderung und je mehr Windungen, desto größer ist sie: $U_{\\mathrm{ind}} = -N \\cdot \\frac{\\Delta \\Phi}{\\Delta t}$.",
   kapitel: [
     {
       id: "ind-gesetz",
-      titel: "Das Induktionsgesetz",
-      lernziel: "Du erklärst, wovon die Induktionsspannung abhängt: von der Flussänderung, der Windungszahl und der Geschwindigkeit. Es gilt $U_{\\mathrm{ind}} = -N \\cdot \\frac{\\Delta \\Phi}{\\Delta t}$ (gA).",
-      level: [L_PHI, erkl("induktion-e-fluss"), L_WINDUNGEN, erkl("induktion-e-gesetz"), L_GESCHWINDIGKEIT],
+      titel: "Wann entsteht Spannung?",
+      lernziel: "Du erklärst, wann eine Induktionsspannung entsteht und wovon ihr Betrag und ihr Vorzeichen abhängen.",
+      frage: "Wann entsteht in einer Spule eine Spannung, und wovon hängt ab, wie groß sie ist?",
+      fazit: "Eine Spannung entsteht nur, während sich der Fluss ändert. Sie wächst mit der Änderungsrate und der Windungszahl.",
+      level: [erkl("induktion-e-beobachten"), L_PHI, erkl("induktion-e-fluss"), L_FELDSPULE, L_WINDUNGEN, erkl("induktion-e-gesetz"), erkl("induktion-e-diagramm")],
     },
     {
       id: "ind-messen",
-      titel: "Messen und Generator",
-      lernziel: "Du liest die Spannung im Oszilloskopbild ab, hältst bei Messreihen die übrigen Größen fest, bestimmst die Flussdichte eines unbekannten Magneten aus Messwerten und erklärst die sinusförmige Spannung eines Generators (eA).",
-      level: [L_ABLESEN, L_KONTROLLE, L_FLUSSDICHTE, L_GENERATOR],
+      titel: "Nachmessen und anwenden",
+      lernziel: "Du prüfst das Induktionsgesetz mit eigenen Messungen, bestimmst eine Flussdichte und beschreibst eine Anwendung.",
+      frage: "Stimmt das Gesetz, wenn du selbst nachmisst, und wozu taugt es?",
+      fazit: "Deine Messwerte passen zum Gesetz, und aus ihnen folgt die Stärke eines unbekannten Magneten. Die Technik nutzt es für Strom aus Bewegung und Laden ohne Kabel.",
+      level: [L_ABLESEN, L_KONTROLLE, L_FLUSSDICHTE, L_GESCHWINDIGKEIT, erkl("induktion-e-anwendung")],
     },
     {
       id: "ind-lenz",
-      titel: "Die Lenzsche Regel",
-      lernziel: "Du erklärst am Thomson-Ring, dass die Induktion ihrer Ursache entgegenwirkt und einen geschlossenen Stromkreis braucht (gA).",
-      level: [L_LENZ, erkl("induktion-e-lenz"), L_RING_FEHLER],
+      titel: "Wechselspannung und Richtung",
+      lernziel: "Du erklärst die Wechselspannung eines Generators und bestimmst die Richtung des Induktionsstroms.",
+      frage: "Welche Spannung liefert eine drehende Spule, und wohin fließt der Strom?",
+      fazit: "Die drehende Spule liefert eine sinusförmige Spannung, und der Strom wirkt stets seiner Ursache entgegen. Offen ist, was eine Spule mit sich selbst macht.",
+      niveau: "eA",
+      level: [L_GENERATOR, erkl("induktion-e-sinus"), L_LENZ, erkl("induktion-e-lenz"), L_RING_FEHLER],
     },
     {
       id: "ind-selbst",
       titel: "Selbstinduktion",
-      lernziel: "Du erklärst, warum eine Spule das Einschalten verlangsamt, und bestimmst ihre Induktivität aus der Zeitkonstante $\\tau = \\frac{L}{R}$ (eA).",
-      level: [L_SELBST_KERN, erkl("induktion-e-selbst"), L_SELBST_TAU],
+      lernziel: "Du erklärst Ein- und Ausschalten einer Spule, ihre Induktivität und die gespeicherte Energie.",
+      frage: "Was geschieht, wenn eine Spule den Fluss durch sich selbst ändert?",
+      fazit: "Die Spule bremst jede Änderung ihres Stroms, mit der Zeitkonstante $\\tau = \\frac{L}{R}$, und speichert Energie in ihrem Magnetfeld.",
+      niveau: "eA",
+      level: [L_SELBST_KERN, erkl("induktion-e-selbst"), L_SELBST_TAU, L_SELBST_AUS, erkl("induktion-e-energie")],
     },
   ],
 };

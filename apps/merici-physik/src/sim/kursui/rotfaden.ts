@@ -1,9 +1,9 @@
 // Reine Logik (ohne React) für den roten Faden eines Kurses: Was ist geschafft, was steht am Ende eines Kapitels, wohin führt „Selbst messen“
 // und welche Fragen kommen beim Wiederholen. Getestet in ../kurse.selftest.ts.
-import { istErklaer, type Auswahl, type KursKapitel } from "../kern/kurs";
+import { istErklaer, pflichtLevel, type Auswahl, type KursKapitel } from "../kern/kurs";
 import type { KursStand } from "./fortschritt";
 
-export const kapitelGeschafft = (kapitel: KursKapitel, stand: KursStand): boolean => kapitel.level.length > 0 && kapitel.level.every((l) => stand[l.id]?.geschafft);
+export const kapitelGeschafft = (kapitel: KursKapitel, stand: KursStand): boolean => kapitel.level.length > 0 && pflichtLevel(kapitel.level).every((l) => stand[l.id]?.geschafft);
 
 /** Kapitel, die für die Antwort auf die Leitfrage nötig sind: alle ohne „eA“ (gibt es nur eA-Kapitel, alle) */
 const pflichtKapitel = (kapitel: KursKapitel[]): KursKapitel[] => {
@@ -21,9 +21,9 @@ export interface KapitelSchluss {
   naechste?: { frage: string; erhoeht: boolean };
 }
 
-/** Was nach diesem Level steht, wenn es das letzte seines Kapitels ist; sonst null. `kapitel`: alle Kapitel des Kurses */
+/** Was nach diesem Level steht, wenn es das letzte Pflicht-Level seines Kapitels ist; sonst null. `kapitel`: alle Kapitel des Kurses */
 export function kapitelSchluss(kapitel: KursKapitel[], levelId: string): KapitelSchluss | null {
-  const i = kapitel.findIndex((k) => k.level.at(-1)?.id === levelId);
+  const i = kapitel.findIndex((k) => pflichtLevel(k.level).at(-1)?.id === levelId);
   if (i < 0) return null;
   const k = kapitel[i]!;
   const nach = kapitel[i + 1];

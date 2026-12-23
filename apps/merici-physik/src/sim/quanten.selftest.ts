@@ -264,10 +264,11 @@ function franckHertzTest(fail: Fail, w: string) {
   // Level
   levelTest(def, FH_LEVEL, fail, w);
   const l1 = FH_LEVEL[0]!;
-  const ok1 = (u: number) => pruefeZustand(l1, def, { ...levelStart(def, l1), U1h: u }).ok;
+  const ok1 = (u: number) => pruefeZustand(l1, def, { ...levelStart(def, l1), U1h: u, T: 180 }).ok;
   const m2 = FH.maxima(hg())[1]!;
   if (!ok1(m2) || ok1(0) || ok1(FH.maxima(hg())[0]!) || ok1(FH.maxima(hg())[2]!) || ok1(m2 + 2.4)) fail(w, "Level Maximum: falsche Spannungen gelten");
-  if (pruefeZustand(l1, def, { ...levelStart(def, l1), U1h: m2, T: 150 }).ok) fail(w, "Level Maximum: gesperrte Temperatur verstellt gilt");
+  if (pruefeZustand(l1, def, { ...levelStart(def, l1), U1h: m2, T: 180, U2h: 4 }).ok) fail(w, "Level Maximum: gesperrte Gegenspannung verstellt gilt");
+  if (pruefeZustand(l1, def, { ...levelStart(def, l1), U1h: m2 }).ok) fail(w, "Level Maximum: kalter Ofen gilt");
 }
 
 // ---------------------------------------------------------------- S17 Linienspektren
@@ -386,17 +387,17 @@ function topfTest(fail: Fail, w: string) {
   if (rel(lam21, (H_PLANCK * C_LICHT) / (3 * PT.energie(1, L))) > 1e-12 || rel(lam21 * 1e9, 1100.1) > 2e-3) fail(w, `λ(2 → 1) bei 1 nm: ${lam21 * 1e9} nm`);
   if (PT.photonLambda(3, 3, L) !== null || PT.photonLambda(1, 2, L) !== lam21) fail(w, "Übergang: gleiche Niveaus oder Umkehrung");
   if (!PT.emission(N({ von: 3, nach: 1 })) || PT.emission(N({ von: 1, nach: 3 }))) fail(w, "Richtung des Übergangs");
-  // Farbstoffkette: L = (2Z + 1)·0,139 nm, Absorption Z → Z + 1
+  // Farbstoffkette: L = 2Z·0,139 nm, Absorption Z → Z + 1
   for (let Z = 2; Z <= 10; Z++) {
     const z = N({ versuch: 1, Z });
-    if (rel(PT.breite(z), (2 * Z + 1) * 0.139e-9) > 1e-12) fail(w, `Länge der Kette bei Z = ${Z}`);
+    if (rel(PT.breite(z), 2 * Z * 0.139e-9) > 1e-12) fail(w, `Länge der Kette bei Z = ${Z}`);
     if (z.von !== Z || z.nach !== Z + 1 || z.n !== Z + 1 || PT.emission(z)) fail(w, `Übergang der Kette bei Z = ${Z}`);
     const soll = (8 * M_ELEKTRON * C_LICHT * PT.breite(z) ** 2) / (H_PLANCK * (2 * Z + 1));
     if (rel(PT.kettenLambda(z), soll) > 1e-12 || rel(PT.photonLambda(z.von, z.nach, PT.breite(z))!, soll) > 1e-12) fail(w, `λ der Kette bei Z = ${Z}`);
     if (PT.niveauZahl(z) !== Z + 2) fail(w, "Zahl der Niveaus der Kette");
   }
   const farb = (Z: number) => PT.stoffFarbe(PT.kettenLambda(N({ versuch: 1, Z })));
-  if (farb(2) !== null || farb(3) === null || farb(4) === null || farb(5) === null || farb(7) !== null) fail(w, "Farbe der Ketten: UV farblos, sichtbar farbig, IR farblos");
+  if (farb(3) !== null || farb(4) === null || farb(5) === null || farb(6) === null || farb(7) !== null) fail(w, "Farbe der Ketten: UV farblos, sichtbar farbig, IR farblos");
   if (!(PT.kettenLambda(N({ versuch: 1, Z: 6 })) > PT.kettenLambda(N({ versuch: 1, Z: 4 })))) fail(w, "längere Kette absorbiert nicht bei größerer Wellenlänge");
   // Messtabelle: λ gegen L²/(n_i² − n_f²) → h, auch gemischt mit Kette; gleiche Niveaus gelten nicht
   const tab = fuellen(def, [0.4, 0.6, 0.8, 1.0, 1.3].map((l) => N({ ...PT.START, L: l * 1e-9 }) as SimZustand), fail, w);
@@ -418,12 +419,12 @@ function topfTest(fail: Fail, w: string) {
   if (!(PT.photonLambda(2, 1, 0.9e-9)! < PT.photonLambda(2, 1, 1e-9)!) || !(PT.photonLambda(2, 1, 0.74e-9)! * 1e9 > 595 && PT.photonLambda(2, 1, 0.74e-9)! * 1e9 < 610)) fail(w, "Schmaler = kürzere Wellenlänge; 600 nm bei etwa 0,74 nm");
   if (l1.tipps.some((t) => /breiter machen|im UV|ultraviolett/i.test(t)) || !l1.tipps.some((t) => /schmaler/.test(t))) fail(w, "Orange-Level: Tipps nennen nicht die Richtung „schmaler“ oder sagen UV");
   if (ok1({})) fail(w, "Orange-Level ist am Start schon gelöst");
-  // Farbstoffkette: Kuhn-Modell als Näherung für Cyanine, Abweichung gegen Literaturwerte (Z = 2 bis 5) zwischen 0 und 15 % und immer zu hoch
-  for (const Z of [2, 3, 4, 5]) {
+  // Farbstoffkette: Kuhn-Modell als Näherung für Cyanine, Abweichung gegen Literaturwerte (Z = 3 bis 6) zwischen 0 und 15 % und immer zu hoch
+  for (const Z of [3, 4, 5, 6]) {
     const modell = PT.kettenLambda(N({ versuch: 1, Z })) * 1e9, lit = PT.literaturLambda(Z)!;
     if (!(modell > lit && (modell - lit) / lit < 0.15)) fail(w, `Kuhn-Modell Z = ${Z}: ${modell} nm gegen Literatur ${lit} nm`);
   }
-  if (PT.literaturLambda(8) !== null) fail(w, "Literaturwert nur für Z = 2 bis 5");
+  if (PT.literaturLambda(8) !== null) fail(w, "Literaturwert nur für Z = 3 bis 6");
   if (!/Näherung/.test(ptStatus(N({ versuch: 1, Z: 3 }))) || !POTENZIALTOPF.daten!.absaetze.some((a) => /Näherung/.test(a) && /Cyanin/.test(a))) fail(w, "Kette: Modell nicht als Näherung gekennzeichnet");
   if (!ok1({ L: 0.74e-9 }) || ok1({ L: 1e-9 }) || ok1({ L: 0.5e-9 }) || ok1({ L: 0.74e-9, von: 3 }) || ok1({ L: 0.74e-9, versuch: 1 })) fail(w, "Level orange: falsche Breiten gelten oder die richtige nicht");
 }
@@ -509,9 +510,9 @@ function einzelTest(fail: Fail, w: string) {
   if (uebernehmen(def, N({ ...el, detektor: true, guete: 0.1 }), leereTabelle()).fehler) fail(w, "Messen mit sehr schwachem Detektor geht nicht");
   // Level
   levelTest(def, EINZEL_LEVEL, fail, w);
-  const l1 = EINZEL_LEVEL[0]!;
+  const l1 = EINZEL_LEVEL.find((l) => l.id === "einzel-3-detektor")!;
   const ok1 = (u: Partial<EO.EinzelZustand>) => pruefeZustand(l1, def, { ...levelStart(def, l1), ...u }).ok;
-  if (!ok1({ detektor: true }) || ok1({ detektor: false }) || ok1({ detektor: true, guete: 0.5 }) || ok1({ detektor: true, quelle: 1 })) fail(w, "Level Detektor: falsche Einstellungen gelten oder die richtige nicht");
+  if (!ok1({ detektor: true, guete: 1 }) || ok1({ detektor: false, guete: 1 }) || ok1({ detektor: true }) || ok1({ detektor: true, guete: 1, quelle: 1 })) fail(w, "Level Detektor: falsche Einstellungen gelten oder die richtige nicht");
 }
 
 // ---------------------------------------------------------------- Verzeichnis
@@ -519,7 +520,7 @@ function einzelTest(fail: Fail, w: string) {
 function verzeichnisTest(fail: Fail, w: string) {
   const lies = (rel2: string) => readFileSync(fileURLToPath(new URL(rel2, import.meta.url)), "utf8");
   const szenen = lies("./ui/szenentyp.ts"), panele = lies("./ui/panelTyp.ts");
-  for (const [id, ordner, mitSzene] of [["fotoeffekt", "fotoeffekt", true], ["franck-hertz", "franckhertz", true], ["spektrometer", "spektrometer", false], ["potenzialtopf", "potenzialtopf", false], ["einzelobjekte", "einzelobjekte", false]] as const) {
+  for (const [id, ordner, mitSzene] of [["fotoeffekt", "fotoeffekt", true], ["franck-hertz", "franckhertz", true], ["spektrometer", "spektrometer", true], ["potenzialtopf", "potenzialtopf", false], ["einzelobjekte", "einzelobjekte", true]] as const) {
     const e = SIMS[id];
     if (!e) { fail(w, `${id} fehlt im Verzeichnis`); continue; }
     if (e.def.id !== id) fail(w, `${id}: falsche Kennung`);

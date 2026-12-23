@@ -10,4 +10,6 @@ export const BEUGUNG_BILDER: Record<(typeof BEUGUNG_BILD_IDS)[number], ErklaerBi
   "beugung-kegel": lazy(() => import("./erklaer").then((m) => ({ default: m.KegelWidget }))),
   "beugung-zahlen": lazy(() => import("./erklaer").then((m) => ({ default: m.ZahlenWidget }))),
   "beugung-nonius": lazy(() => import("./erklaer").then((m) => ({ default: m.NoniusWidget }))),
+  "beugung-optik": lazy(() => import("./analogie").then((m) => ({ default: m.KreuzgitterWidget }))),
+  "beugung-einzeln": lazy(() => import("./analogie").then((m) => ({ default: m.EinzelElektronenWidget }))),
 };

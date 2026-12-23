@@ -1,0 +1,9 @@
+/* Sehr breite, niedrige Schirm-Karte (iPad hoch): Die Lupe passt nicht unter das Schirmbild und steht in der zweiten Spalte, dort schmaler, damit nichts abgeschnitten wird. */
+@container karte (min-aspect-ratio: 3/1) {
+  .sim-labor[data-anzeige-braucht] .sim-panel.ifz .sp-karte > figure.sim-lupe { width: 40%; margin-left: 1%; }
+}
+/* Schmale oder hohe Schirm-Karte: nichts bricht in eine zweite Spalte um (dort würde es abgeschnitten), die Karte scrollt stattdessen. */
+@container karte (max-aspect-ratio: 149/100) {
+  .sim-labor[data-anzeige-braucht] .sim-panel.ifz .sp-karte:has(> canvas.sp-leinwand) { flex-wrap: nowrap; overflow: auto; }
+  .sim-labor[data-anzeige-braucht] .sim-panel.ifz .sp-karte:has(> canvas.sp-leinwand) > * { flex-shrink: 0; }
+}

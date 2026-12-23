@@ -136,11 +136,13 @@ export function ErklaerAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fa
                 onWahl={(w) => setWahl((alt2) => alt2.map((x, j) => (j === i ? w : x)))}
               />
               {geschafft && f.erklaerung && <p className="erkl-erklaerung"><RichText text={f.erklaerung} /></p>}
+              {/* falsche Wahl: sagen, warum; die Erklärung verschwindet, sobald neu gewählt wird */}
+              {!geschafft && urteil(i) === "falsch" && f.erklaerung && <p className="erkl-erklaerung falsch" role="status"><RichText text={f.erklaerung} /></p>}
             </div>
           ))}
           <p ref={rueckEl} className={"kurs-rueck" + (geschafft ? " ok" : meldung === "nein" ? " nein" : "")} role="status" aria-live="polite">
             {geschafft && <><Check size={22} aria-hidden="true" /><span>Richtig. Du hast die Erklärung geschafft.</span></>}
-            {!geschafft && meldung === "nein" && <><X size={22} aria-hidden="true" /><span>Noch nicht ganz. Lies die Erklärung noch einmal und wähle neu.</span></>}
+            {!geschafft && meldung === "nein" && <><X size={22} aria-hidden="true" /><span>Noch nicht ganz. Lies, warum, und wähle dann neu.</span></>}
             {!geschafft && meldung === "leer" && <span>Beantworte zuerst alle Fragen.</span>}
           </p>
           {!geschafft && <div className="kurs-knoepfe"><button type="button" className="button primary big" onClick={pruefen}>Prüfen</button></div>}

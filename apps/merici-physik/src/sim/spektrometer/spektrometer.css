@@ -1,0 +1,35 @@
+/* Laborplatz: Fernrohr und Nonius (oder Termschema) nebeneinander in der ersten Reihe, der flache Überblick darunter über die ganze Breite. */
+.sim-labor[data-anzeige-braucht] .labor-anzeige > .sim-panel.s17 { grid-template-rows: minmax(0, 1fr); grid-auto-rows: auto; }
+.sim-panel.s17 > .sp-karte.s17-flach { grid-column: 1 / -1; }
+.sim-labor[data-anzeige-braucht] .sim-panel.s17 > .sp-karte.s17-flach > svg.sp-svg { min-height: 44px; flex: 0 0 auto; height: auto; }
+.sim-labor[data-anzeige-braucht] .sim-panel.s17 > .sp-karte.s17-flach:only-child > svg.sp-svg { margin: auto 0; }
+/* kleinere Wahlknöpfe, damit Termschema und Bilder genug Höhe behalten */
+.sim-panel.s17 .sp-knopf { min-height: 36px; padding: 3px 10px; }
+/* Fernrohr und Nonius behalten eine Mindesthöhe, auch wenn der Überblick darunter viel Platz nimmt */
+.sim-labor[data-anzeige-braucht] .labor-anzeige > .sim-panel.s17 { grid-template-rows: minmax(104px, 1fr); }
+/* In niedrigen Karten schrumpft das Bild, damit die Zeile darunter lesbar bleibt */
+.sim-labor[data-anzeige-braucht] .sim-panel.s17 > .sp-karte > svg.sp-svg { flex: 1 1 0; min-height: 0; }
+/* Termschema zum Ablesen: breite Karte, die Wahlknöpfe stehen neben dem Schema statt darunter. Umbrechende Reihe statt Raster,
+   damit ausgeblendete Karten keine Lücke lassen */
+@media (min-width: 700px) {
+  .sim-labor[data-anzeige-braucht] .labor-anzeige > .sim-panel.s17.s17-mit-term { display: flex; flex-wrap: wrap; align-items: stretch; }
+  .sim-panel.s17.s17-mit-term > .sp-karte { flex: 1 1 240px; }
+  .sim-panel.s17.s17-mit-term > .sp-karte.s17-term { flex: 2.6 1 440px; }
+  .sim-panel.s17.s17-mit-term > .sp-karte.s17-flach { flex: 1 1 100%; }
+  .sim-labor[data-anzeige-braucht] .sim-panel.s17 .s17-termfeld { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; column-gap: 8px; }
+  .sim-labor[data-anzeige-braucht] .sim-panel.s17 .s17-termfeld > svg.sp-svg { grid-area: 1 / 1; width: 100%; height: 100%; min-height: 0; }
+  .sim-labor[data-anzeige-braucht] .sim-panel.s17 .s17-termfeld > .sp-knoepfe { grid-area: 1 / 2; display: flex; flex-direction: column; justify-content: center; flex-wrap: nowrap; }
+  .sim-labor[data-anzeige-braucht] .sim-panel.s17 .s17-termfeld > .sp-hinweis { grid-area: 2 / 1 / 3 / 3; margin: 4px 0 0; font-size: .85rem; line-height: 1.3; }
+}
+/* Lupe: Nonius und Termschema lassen sich groß über die ganze Breite holen. Der Nonius-Knopf liegt in der freien Ecke unter der Hauptskala */
+.sim-panel.s17 > .sp-karte.s17-nonius, .sim-panel.s17 > .sp-karte.s17-term { position: relative; }
+.sim-panel.s17 > .sp-karte > .sp-knopf.s17-lupe { position: absolute; left: 6px; bottom: 6px; min-width: 34px; min-height: 34px; padding: 0; font-size: 1.2rem; }
+.sim-panel.s17.s17-gross-nonius > .sp-karte.s17-nonius, .sim-panel.s17.s17-gross-term > .sp-karte.s17-term { grid-column: 1 / -1; flex-basis: 100%; order: -1; }
+.sim-labor[data-anzeige-braucht] .labor-anzeige > .sim-panel.s17.s17-gross { grid-template-rows: none; grid-auto-rows: max-content; overflow-y: auto; align-content: start; }
+.sim-labor[data-anzeige-braucht] .sim-panel.s17.s17-gross > .sp-karte { flex-shrink: 0; min-height: 110px; }
+.sim-labor[data-anzeige-braucht] .sim-panel.s17.s17-gross-term > .sp-karte.s17-term { min-height: 380px; }
+.sim-labor[data-anzeige-braucht] .sim-panel.s17.s17-gross-term .s17-termfeld > svg.sp-svg { max-width: 620px; }
+.sim-panel.s17 > .sp-karte.s17-term .s17-termfeld > .sp-hinweis { padding-left: 34px; }
+/* Überblick mit Intensitätskurve: nicht zu klein, notfalls scrollt die Anzeige */
+.sim-labor[data-anzeige-braucht] .labor-anzeige > .sim-panel.s17:has(.s17-kurve) { overflow-y: auto; }
+.sim-labor[data-anzeige-braucht] .sim-panel.s17 > .sp-karte.s17-flach > svg.sp-svg.s17-kurve { min-height: 112px; }

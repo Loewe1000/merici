@@ -5,11 +5,11 @@
 // Koordinaten in m: Folie im Ursprung, Röhrenachse +x (zum Schirm bei x = L), Blick von vorn auf den Schirm von +x aus (rechts im Bild ist −z).
 import {
   BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Group, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, RingGeometry, SRGBColorSpace, Sprite, SpriteMaterial, TorusGeometry,
+  MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RingGeometry, SRGBColorSpace, Sprite, SpriteMaterial, TorusGeometry, Vector3,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { SimZustand } from "../kern/typen";
-import { bausatzVon, drehkoerper, fasenQuader, kontaktschatten, muffe, stativstange } from "../ui/bausatz";
+import { bausatzVon, drehkoerper, fasenQuader, kabel, kontaktschatten, muffe, stativstange } from "../ui/bausatz";
 import { baueBuehne, type Pose } from "../ui/buehne";
 import { beschriftung, type TextTeil } from "../ui/beschriftung";
 import { glasMaterial, glasStil, glasteil, halsProfil, quetschfuss } from "../ui/glas";
@@ -94,6 +94,42 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   })));
   achseT.add(new Mesh(stifteGeo, ms.messing));
 
+  // ---- Hochspannungsnetzgerät mit Anzeige für U_A, hinter der Röhre auf dem Tisch; zwei Heizleitungen und das Hochspannungskabel zu den Sockelstiften
+  const NETZ = { x: -0.19, z: 0.075, b: 0.11, h: 0.072, t: 0.06 };
+  const netz = new Mesh(bs.geometrie("beugung-netz", () => fasenQuader(NETZ.b, NETZ.h, NETZ.t, 0.002)), ms.blech(0x3a414d));
+  // zum Betrachter der Ansicht „Aufbau“ gedreht, damit die Anzeige lesbar ist
+  const netzGr = new Group();
+  netzGr.position.set(NETZ.x, BODEN_Y, NETZ.z);
+  netzGr.rotation.y = 0.9;
+  netz.position.y = NETZ.h / 2;
+  netzGr.add(netz);
+  traeger.add(netzGr);
+  const anzeigeCv = Object.assign(document.createElement("canvas"), { width: 256, height: 96 });
+  const anzeigeTex = new CanvasTexture(anzeigeCv);
+  anzeigeTex.colorSpace = SRGBColorSpace;
+  const anzeige = new Mesh(new PlaneGeometry(0.08, 0.03), new MeshBasicMaterial({ map: anzeigeTex }));
+  anzeige.position.set(0, NETZ.h - 0.022, NETZ.t / 2 + 0.0006);
+  netzGr.add(anzeige);
+  const anzeigeZeichnen = () => {
+    const g = anzeigeCv.getContext("2d")!;
+    g.fillStyle = "#06140c";
+    g.fillRect(0, 0, 256, 96);
+    g.fillStyle = "#6ee7a0";
+    g.font = "bold 56px sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(`${(z.U / 1000).toFixed(1).replace(".", ",")} kV`, 128, 50);
+    anzeigeTex.needsUpdate = true;
+  };
+  (["rot", "schwarz", "schwarz"] as const).forEach((farbe, i) => {
+    const von = new Vector3(NETZ.x - 0.03 + i * 0.03, BODEN_Y + 0.016, NETZ.z - NETZ.t / 2);
+    const nach = new Vector3(-0.222, 0.012 - i * 0.012, i === 1 ? -0.006 : 0.006);
+    traeger.add(kabel(bs, von, nach, farbe, { stecker: false, via: [new Vector3(-0.245 + i * 0.012, -0.09, 0.012)] }));
+  });
+  const netzSchatten = kontaktschatten(bs, 0.17, 0.1, 0.6);
+  netzSchatten.position.set(NETZ.x, BODEN_Y + 0.0004, NETZ.z);
+  traeger.add(netzSchatten);
+
   // ---- Kanone: klein (Maßstab 0,6), ohne Wehnelt-Becher, Anode am Strahlaustritt; die Mitteldurchführung des Quetschfußes trägt sie von hinten
   const kn = baueKanone(bs, { massstab: 0.6, wehnelt: false, stiel: 0 });
   kn.gruppe.position.set(KANONE_X, 0, 0);
@@ -165,6 +201,34 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   rand.position.x = K.L;
   geraet.add(rand);
 
+  /** Maßstab auf dem Schirm (Level mit dem Magneten): feste Mitte bei 0, Striche alle 5 mm, damit sich die Verschiebung ablesen lässt */
+  const massstab = (g: CanvasRenderingContext2D) => {
+    const px = (m: number) => ((m + K.schirmR) / (2 * K.schirmR)) * TEX;
+    const y = px(0.031);
+    g.strokeStyle = g.fillStyle = "#ffffff";
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(px(-0.031), y);
+    g.lineTo(px(0.031), y);
+    for (let mm = -30; mm <= 30; mm += 5) {
+      const lang = mm % 15 === 0 ? 9 : 5;
+      g.moveTo(px(mm / 1000), y - lang);
+      g.lineTo(px(mm / 1000), y + lang);
+    }
+    g.stroke();
+    g.font = "bold 14px sans-serif";
+    g.textAlign = "center";
+    for (const mm of [-30, -15, 0, 15, 30]) g.fillText(String(Math.abs(mm)), px(mm / 1000), y + 24);
+    g.fillText("mm", px(0.038), y + 24);
+    // Mittenmarke
+    g.setLineDash([3, 4]);
+    g.beginPath();
+    g.moveTo(px(0), y);
+    g.lineTo(px(0), px(-0.012));
+    g.stroke();
+    g.setLineDash([]);
+  };
+
   const bildZeichnen = () => {
     const g = cv.getContext("2d")!;
     const img = g.createImageData(TEX, TEX);
@@ -184,6 +248,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       }
     }
     g.putImageData(img, 0, 0);
+    if (z.magnetDa) massstab(g);
     tex.needsUpdate = true;
   };
 
@@ -331,9 +396,9 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     tD1.position.set(K.L + 0.004, 0.0075 + 0.012, -v);
     tD2.position.set(K.L + 0.004, -0.0075 - 0.012, -v);
     // Beim Ablesen gibt es nur das innere Backenpaar (D₂ bestimmt die App selbst, die äußeren Backen wären nicht einstellbar)
-    const nurInnen = z.ablesen > 0;
-    backen[1]!.gr.visible = !nurInnen;
-    tD2.visible = !nurInnen;
+    const nurInnen = z.ablesen > 0 || z.backen < 2;
+    backen[0]!.gr.visible = tD1.visible = z.backen > 0;
+    backen[1]!.gr.visible = tD2.visible = !nurInnen && z.backen > 0;
     // Schilder liegen auf dem dunklen Schirm: immer hell (weiß, magenta), die Rückmeldung „sitzt auf dem Ring“ zeigen nur die Backen
     // Backen liegen auf dem dunklen Schirm: Grundfarbe weiß bzw. magenta mit schwarzer Kontur; am Ring kräftiges Grün mit weißer Kontur
     [0, 1].forEach((i) => {
@@ -362,19 +427,26 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     sichtbar();
   };
 
+  const MAGNET_WEG = -0.1;
   // Schirmblick: nur Ringe und Messschieber (kein Magnet, keine Schilder der Bauteile, kein L)
   let ansichtId = opts.ansicht;
   const sichtbar = () => {
     const nah = ansichtId === "messblick";
+    // Bei B = 0 ist der Magnet nur im Magnet-Level zu sehen, abgerückt neben der Röhre
     const an = Math.abs(z.Bm) > 1e-6;
-    magnet.visible = an && !nah;
-    texte.forEach((t) => { t.visible = an && !nah; });
+    const da = (an || z.magnetDa) && !nah;
+    magnet.visible = da;
+    magnet.position.z = an ? 0 : MAGNET_WEG;
+    texte.forEach((t) => { t.visible = da; t.position.z = magnet.position.z; });
+    // N und S stehen ohne Verdeckung im Bild: nur, wenn der Magnet an der Röhre ist
+    tN.visible = tS.visible = da && an;
     bauteile.forEach((t) => { t.visible = !nah; });
     tL.visible = !nah;
     strL.mesh.visible = !nah;
   };
 
   const anwenden = () => {
+    anzeigeZeichnen();
     bildZeichnen();
     kegelZeichnen();
     backenZeichnen();
@@ -389,17 +461,17 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   farben();
   anwenden();
 
-  let satz = JSON.stringify([z.U, z.Bm, z.rel, z.folie]);
+  let satz = JSON.stringify([z.U, z.Bm, z.rel, z.folie, z.magnetDa]);
   return {
     setZustand(neu: SimZustand) {
       z = normalisiere(neu);
-      const s = JSON.stringify([z.U, z.Bm, z.rel, z.folie]);
+      const s = JSON.stringify([z.U, z.Bm, z.rel, z.folie, z.magnetDa]);
       if (s !== satz) { satz = s; anwenden(); } else { backenZeichnen(); }
       sichtbar();
     },
     setModus(m) { if (m === modus) return; modus = m; farben(); },
     setAnsicht(id) { B.setAnsicht(id); ansichtId = id; backenZeichnen(); sichtbar(); },
     zuruecksetzen() { B.zuruecksetzen(); },
-    dispose() { tex.dispose(); B.dispose(); },
+    dispose() { tex.dispose(); anzeigeTex.dispose(); B.dispose(); },
   };
 };

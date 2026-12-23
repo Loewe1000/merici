@@ -7,7 +7,7 @@ import { ablesungEintragen, auswerten, leereTabelle, offeneAblesungen, uebernehm
 import type { Messtabelle, SimZustand } from "../kern/typen";
 import { SCHWINGKREIS } from "./def";
 import { SCHWING_LEVEL } from "./kurs";
-import { K, START, ableseToleranz, kennzahlen, maximaInKaesten, normalisiere, periode, standbildKurve, voltProKasten } from "./physik";
+import { K, START, ableseToleranz, erzwungenAmplitude, kennzahlen, maximaInKaesten, normalisiere, periode, standbildKurve, voltProKasten } from "./physik";
 
 type Fail = (where: string, message: string) => void;
 
@@ -24,6 +24,30 @@ export function runSchwingAbleseSelftest(fail: Fail) {
   reihenTest(fail, w);
   standbildTest(fail, w);
   textTest(fail, w);
+  resonanzTest(fail, w);
+}
+
+/** Resonanz-Messauftrag: Wer je Kapazität die Frequenz mit der größten Amplitude nimmt (auch um 2 % daneben), trifft L */
+function resonanzTest(fail: Fail, w: string) {
+  const l = level("schwing-12-resonanz-c");
+  const z0 = zustandVon(l.id);
+  const aus = SCHWINGKREIS.auswertungen.find((a) => a.id === "f-C")!;
+  const soll = l.ziel.typ === "ergebnis" ? l.ziel.wert : 0, relTol = l.ziel.typ === "ergebnis" ? l.ziel.relTol : 0;
+  if (SCHWINGKREIS.spaltenFuer!(z0).map((s) => s.id).join() !== "C,f") fail(w, "Resonanz: Spalten sind nicht C und f");
+  if (!SCHWINGKREIS.auswertungGilt!("f-C", z0) || SCHWINGKREIS.auswertungGilt!("T2-C", z0)) fail(w, "Resonanz: falsche Auswertung angeboten");
+  if (SCHWINGKREIS.messen(SCHWINGKREIS.normalisiere({ ...z0, ablesen: 0 })).ok) fail(w, "Generator ohne Messauftrag liefert Messwerte");
+  for (const vz of [-0.02, 0, 0.02]) {
+    let t = leereTabelle();
+    for (const C of [5e-7, 1e-6, 2e-6, 3e-6, 5e-6]) {
+      // Maximum der Amplitude über das Raster des Reglers suchen
+      let best = 100, max = 0;
+      for (let f = 100; f <= 2000; f++) { const v = erzwungenAmplitude(normalisiere({ ...z0, C, fG: f })).verhaeltnis; if (v > max) { max = v; best = f; } }
+      t = uebernehmen(SCHWINGKREIS, SCHWINGKREIS.normalisiere({ ...z0, C, fG: Math.round(best * (1 + vz)) }), t).tabelle;
+    }
+    const e = auswerten(aus, t).ergebnis;
+    if ("fehler" in e) fail(w, `Resonanz: ${e.fehler}`);
+    else if (Math.abs(e.wert / soll - 1) > relTol) fail(w, `Resonanz bei ${vz}: L weicht um ${((e.wert / soll - 1) * 100).toFixed(1)} % ab`);
+  }
 }
 
 function spaltenTest(fail: Fail, w: string) {
@@ -35,7 +59,7 @@ function spaltenTest(fail: Fail, w: string) {
     if (t(z).modus !== "ablesen") fail(w, `Level ${id}: T ist keine Ablese-Spalte`);
     if (!(level(id).setup.gesperrt ?? []).includes("ablesen")) fail(w, `Level ${id}: Regler „ablesen“ nicht gesperrt (das Kind könnte auf „wird eingetragen“ umstellen)`);
   }
-  for (const l of SCHWING_LEVEL) if (!ABLESE_LEVEL.includes(l.id) && zustandVon(l.id).ablesen !== 0) fail(w, `Level ${l.id}: Ablesen ist an`);
+  for (const l of SCHWING_LEVEL) if (!ABLESE_LEVEL.includes(l.id) && l.id !== "schwing-12-resonanz-c" && l.id !== "schwing-10-resonanz" && zustandVon(l.id).ablesen !== 0) fail(w, `Level ${l.id}: Ablesen ist an`);
   // C und L bleiben automatisch, nur T wird abgelesen
   const z = zustandVon("schwing-7-messreihe");
   const spalten = SCHWINGKREIS.spaltenFuer!(z);
@@ -129,14 +153,14 @@ function worstCaseTest(fail: Fail, w: string) {
   // auch bei anderer Spule (Windungen, Kern) bleibt der relative Fehler gleich
   for (const [n, kern] of [[500, false], [2000, true], [250, true]] as const) {
     const lauf = auswerten(SCHWINGKREIS.auswertungen[0]!, reihe(id, cs, 1, { n, kern }));
-    const L = periode(normalisiere({ ...START, n, kern, C: 1e-6, R: 0 })) ** 2 / (4 * Math.PI ** 2 * 1e-6);
+    const L = periode(normalisiere({ ...zustandVon(id), n, kern, C: 1e-6, R: 0 })) ** 2 / (4 * Math.PI ** 2 * 1e-6);
     if ("fehler" in lauf.ergebnis) { fail(w, `Worst-Case n=${n}: ${lauf.ergebnis.fehler}`); continue; }
     if (Math.abs(lauf.ergebnis.wert / L - 1) > relTol) fail(w, `Worst-Case bei n = ${n}, Kern ${kern}: L weicht um ${((lauf.ergebnis.wert / L - 1) * 100).toFixed(1)} % ab`);
   }
   // Das Level lässt sich mit sauberem Ablesen (Musterlösung als Eingabe) lösen
   const lauf = auswerten(SCHWINGKREIS.auswertungen[0]!, reihe(id, cs, 0.0001));
   if ("fehler" in lauf.ergebnis) fail(w, `Ergebnis-Level mit sauberem Ablesen: ${lauf.ergebnis.fehler}`);
-  else if (!pruefeLevel(l, SCHWINGKREIS, { ergebnis: lauf.ergebnis.wert }).ok) fail(w, "Ergebnis-Level mit sauberem Ablesen gilt nicht");
+  else if (!pruefeLevel(l, SCHWINGKREIS, { ergebnis: lauf.ergebnis.wert, tabelle: reihe(id, cs, 0.0001) }).ok) fail(w, "Ergebnis-Level mit sauberem Ablesen gilt nicht");
 }
 
 function reihenTest(fail: Fail, w: string) {

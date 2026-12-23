@@ -21,7 +21,7 @@ export function NoniusLupe({ offen, hilfslinie, name }: { offen: number; hilfsli
   const yLinie = 26 + Math.round(fs * 1.5) + 34; // gemeinsame Kante von Hauptskala (oben) und Nonius (unten)
   const yOben = 6;
   const lang = 34, mittel = 22, kurz = 14;
-  const H = yLinie + 30 + Math.round(fs) + 28;
+  const H = yLinie + 30 + Math.round(fs) * 2 + 28;
   const x0 = x(a.mm);
   return (
     <figure ref={bild} className="sim-lupe">
@@ -39,13 +39,13 @@ export function NoniusLupe({ offen, hilfslinie, name }: { offen: number; hilfsli
           );
         })}
         {/* Schieber mit dem Nonius: Der Nullstrich ist die Kante der beweglichen Backe */}
-        <rect x={x0} y={yLinie} width={B - 4 - x0} height={H - yLinie - 6} rx={4} fill="#cdd8e6" stroke="#8aa0b8" strokeWidth={1.5} />
+        <rect x={x0 - 7} y={yLinie} width={B + 3 - x0} height={H - yLinie - 6} rx={4} fill="#cdd8e6" stroke="#8aa0b8" strokeWidth={1.5} />
         {a.nonius.map((n) => {
           const gross = n.i === 0 || n.i === 5 || n.i === NONIUS.teile;
           return (
             <g key={n.i}>
               <line className={"sl-strich " + (gross ? "gross" : "klein")} x1={x(n.x)} x2={x(n.x)} y1={yLinie} y2={yLinie + (gross ? lang : mittel)} />
-              <text className="sl-zahl" style={{ fontSize: Math.round(fs * 0.9) }} x={x(n.x) + (n.i === 0 ? 4 : 0)} y={yLinie + lang + Math.round(fs) + 2} textAnchor={n.i === 0 ? "start" : "middle"}>{n.i}</text>
+              <text className="sl-zahl" style={{ fontSize: Math.round(fs * 0.9) }} x={x(n.x)} y={yLinie + lang + Math.round(fs) + 2} textAnchor="middle">{n.i}</text>
             </g>
           );
         })}
