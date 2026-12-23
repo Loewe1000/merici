@@ -144,8 +144,8 @@ export function Tour({ firstName, preview = false, onDone, onSkip }: TourProps) 
               <span className="kt-tile kt-tile-hw tone-coral breit">
                 <span className="kt-head"><span className="kt-icon"><ClipboardCheck size={18} /></span><span className="kt-head-text"><span className="kt-title">Hausaufgaben</span><span className="kt-head-sub">Bis zum Termin erledigen</span></span><span className="kt-all">Alle 3 <ChevronRight size={15} /></span></span>
                 <span className="kt-cards">
-                  <span className="kt-card haupt"><span className="kt-card-top"><span className="kt-cal nah"><span className="kt-cal-wt">Do</span><span className="kt-cal-tag">15</span><span className="kt-cal-mon">Okt</span></span><span className="kt-card-text"><span className="kt-card-title">Welches Wort ist das?</span><span className="kt-card-when nah">morgen fällig</span></span></span><span className="kt-card-go">Üben <ChevronRight size={16} /></span></span>
-                  <span className="kt-card"><span className="kt-card-top"><span className="kt-cal"><span className="kt-cal-wt">Mo</span><span className="kt-cal-tag">19</span><span className="kt-cal-mon">Okt</span></span><span className="kt-card-text"><span className="kt-card-title">Zeichencodes</span><span className="kt-card-when">noch 5 Tage</span></span></span><span className="kt-card-go"><span className="kt-card-go-wort">Üben</span> <ChevronRight size={16} /></span></span>
+                  <span className="kt-card haupt"><span className="kt-card-top"><span className="kt-cal nah"><span className="kt-cal-wt">Do</span><span className="kt-cal-tag">15</span><span className="kt-cal-mon">Okt</span></span><span className="kt-card-text"><span className="kt-card-title">Der Bauplan von Dur</span><span className="kt-card-when nah">morgen fällig</span></span></span><span className="kt-card-go">Üben <ChevronRight size={16} /></span></span>
+                  <span className="kt-card"><span className="kt-card-top"><span className="kt-cal"><span className="kt-cal-wt">Mo</span><span className="kt-cal-tag">19</span><span className="kt-cal-mon">Okt</span></span><span className="kt-card-text"><span className="kt-card-title">Der Punkt verlängert</span><span className="kt-card-when">noch 5 Tage</span></span></span><span className="kt-card-go"><span className="kt-card-go-wort">Üben</span> <ChevronRight size={16} /></span></span>
                 </span>
               </span>
               <span className="kt-tile kt-tile-practice tone-green breit">
@@ -179,7 +179,7 @@ export function Tour({ firstName, preview = false, onDone, onSkip }: TourProps) 
                 <p className="kid-kicker">Hausaufgabe</p>
                 <span className="tag due-soon"><Calendar size={13} strokeWidth={2.4} /> bis morgen</span>
               </div>
-              <h3>Zeichencodes</h3>
+              <h3>Der Punkt verlängert</h3>
               <p className="kid-meta-row"><span className="kid-todo">{count} Aufgaben · eine Runde, dann erledigt</span></p>
               <div className="kid-card-foot">
                 <span className="button primary lg">Üben <ChevronRight size={20} /></span>
@@ -188,7 +188,7 @@ export function Tour({ firstName, preview = false, onDone, onSkip }: TourProps) 
             <ul className="done-list" aria-label="Erledigt">
               <li>
                 <Check size={22} className="done-check" />
-                <span className="done-text"><span className="done-title">Zeichencodes</span><span className="done-sub">erledigt</span></span>
+                <span className="done-text"><span className="done-title">Der Punkt verlängert</span><span className="done-sub">erledigt</span></span>
                 <span className="done-go">Wiederholen <ChevronRight size={18} /></span>
               </li>
             </ul>
