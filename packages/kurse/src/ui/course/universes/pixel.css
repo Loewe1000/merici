@@ -1,118 +1,161 @@
-/* Malroboter: Leinwand mit Zielbild-Vorschau. */
+/* Malroboter: Atelier in 3D, Zettel mit dem Hinweis der Aufgabe; darunter die gezeichnete Ansicht ohne WebGL. */
+.pixel3d-view {
+  min-width: 0;
+}
+.pixel3d-canvas {
+  position: absolute;
+  inset: 0;
+}
+.pixel-vorlesen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* Hinweis der Aufgabe als Zettel mit Klebestreifen; Platz und Breite rechnet pixelAufbau.ts aus */
+.pixel-zettel {
+  margin: 0;
+  padding: 9px 9px 7px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 17px;
+  list-style: none;
+  text-wrap: pretty;
+}
+.pixel3d-view .pixel-zettel {
+  position: absolute;
+  width: max-content;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.pixel-zettel::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 44px;
+  height: 13px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--w-gelb) 72%, transparent);
+  transform: translateX(-50%) rotate(-3deg);
+}
+.pixel-zettel li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 23px;
+}
+.pixel-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--w-tinte) 40%, transparent);
+}
+
+/* ---------- Ohne WebGL: dieselbe Leinwand als Zeichnung ---------- */
 .pixel-view {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
   min-height: 0;
+  padding: calc(var(--w-oben, 58px) + 4px) 12px 12px;
+  background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--w-holz-dunkel) 45%, transparent) 0 2px, transparent 2px 46px), linear-gradient(var(--w-holz-hell), var(--w-boden));
 }
 .pixel-head {
   flex: none;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
 }
+.pixel-head .pixel-zettel {
+  position: relative;
+}
 .pixel-goal {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
   margin: 0;
+  padding: 0 6px 6px;
+  border-radius: 7px;
+  background: var(--w-holz-dunkel);
+  box-shadow: var(--w-schatten-klein);
 }
 .pixel-goal figcaption {
-  font-size: var(--fs-xs);
+  font-size: 13px;
   font-weight: 700;
-  color: #27509b;
+  line-height: 20px;
+  text-align: center;
+  color: #fff6de;
 }
 .pixel-preview {
   display: block;
-  height: 64px;
-  max-width: 140px;
-  border-radius: 6px;
-  border: 1px solid #96b3df;
-  background: #fff;
-}
-.pixel-legend {
-  font-size: 0.82rem;
-  color: var(--muted, #5a6579);
-  min-width: 0;
-}
-.pixel-legend p {
-  margin: 0;
-}
-.pixel-legend ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.pixel-legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-}
-.pixel-swatch {
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  border: 1px solid rgba(39, 80, 155, 0.35);
+  height: 72px;
+  max-width: 160px;
+  margin: 0 auto;
 }
 .pixel-canvas {
   flex: 1;
   min-height: 0;
   width: 100%;
-  border-radius: 14px;
-  background: #f1f3f7;
+}
+@media (max-width: 520px) {
+  .pixel-view {
+    flex-direction: row-reverse;
+    gap: 8px;
+    padding-inline: 8px;
+  }
+  .pixel-head {
+    flex-direction: column;
+    gap: 14px;
+    width: 96px;
+  }
+  .pixel-preview {
+    height: auto;
+    width: 82px;
+    max-height: 110px;
+  }
+}
+.pixel-rahmen {
+  fill: #8b5632;
+  stroke: #6b3f23;
+  stroke-width: 2;
+}
+.pixel-kante,
+.pixel-marke {
+  fill: #e5ab35;
 }
 .pixel-grid {
-  stroke: #cdd4e2;
-  stroke-width: 1;
+  stroke: #cbb48f;
+  stroke-width: 1.4;
 }
 .pixel-axis {
-  font-size: var(--fs-xs);
-  fill: #7a859b;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 800;
+  fill: #fff1d3;
+}
+.pixel-axis.ist-hier {
+  fill: #3a2414;
 }
 .pixel-number {
-  font-size: 18px;
-  font-weight: 700;
-  pointer-events: none;
+  font-size: 19px;
+  font-weight: 800;
 }
 .pixel-aim {
   fill: none;
-  stroke: #27509b;
-  stroke-width: 2.4;
-  stroke-dasharray: 5 3;
+  stroke: #15747c;
+  stroke-width: 2.6;
 }
-@media (max-width: 520px) {
-  .pixel-preview {
-    height: 52px;
-  }
+.pixel-falsch rect {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4.6;
 }
-
-/* 3D-Ansicht: Kopfzeile mit Zielbild, darunter der Canvas. */
-.pixel3d-view {
-  flex: 1;
+.pixel-falsch rect + rect {
+  stroke: #d8432f;
+  stroke-width: 2.6;
 }
-.pixel3d-canvas {
-  flex: 1;
-  min-height: 160px;
-  min-width: 0;
-}
-.pixel3d-canvas canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-@media (max-width: 520px) {
-  /* Die ganze Leinwand soll in den Weltbereich passen, nicht unten abgeschnitten werden. */
-  .pixel3d-canvas {
-    min-height: 90px;
-  }
+.pixel-ecken {
+  fill: none;
+  stroke-width: 1.4;
 }
 
 /* Nutrotto/Nutrina am Rand der 2D-Leinwand: dezente Reaktionen; bei reduzierter Bewegung nur gehaltene Haltung */
