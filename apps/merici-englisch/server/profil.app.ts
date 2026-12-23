@@ -7,8 +7,9 @@ export const serverProfil: ServerProfil = {
   salts: { mcpPseudonym: "mericienglisch-mcp-pseudonym-v1", aiKeys: "mericienglisch" },
   mcpIntro: "Übungs-App für Englisch (ab Klasse 5)",
   workshopRolle: "eine erfahrene Englischlehrkraft und Aufgabenautor:in",
+  // Klassen („6a“, „Klasse 6a“) und Kurse des Fachs („en6-1“): Kürzel, Jahrgang, dahinter ein Buchstabe, eine Kursnummer mit Trennzeichen oder nichts
   klassenMuster:
-"^(?:klasse|kl)?[\\s._-]*0?(?<grade>[1-9]|1[0-3])[\\s._-]?[a-z]{1,2}$",
+"^(?=(?:klasse|kl)?[\\s._-]*\\d{1,2}[\\s._-]?[a-z]{1,2}$|(?:englisch|en|e)[\\s._-]*\\d{1,2}(?:[\\s._-]?[a-z]{1,2}|[\\s._-]\\d{1,2})?$)\\D*0?(?<grade>[1-9]|1[0-3])(?!\\d)",
   teacherRights: ["review"],
   kursniveau: false,
 };

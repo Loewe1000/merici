@@ -261,9 +261,8 @@ test("Startseite: Haken gilt für Code und Fachkarten, ist anfangs leer und wand
   try {
     const felder = [...s.w.document.querySelectorAll<HTMLInputElement>(".geraet-haken input")];
     assert.equal(felder.length, 2);
-    assert.ok(felder.every((f) => /nach 45 Minuten ohne Eingabe/.test(f.closest("label")!.textContent!)), "Frist des Servers");
+    assert.ok(felder.every((f) => f.closest("label")!.querySelector("small")!.textContent === "Nur auf deinem eigenen Gerät. Sonst wirst du nach 45 Minuten ohne Eingabe abgemeldet."), "kurzer Text mit der Frist des Servers");
     assert.ok(felder.every((f) => !f.checked && !f.closest("label")!.hidden));
-    assert.deepEqual(felder.map((f) => /bevor du ein Fach wählst/.test(f.closest("label")!.textContent!)), [false, true], "nur über den Fachkarten");
     assert.equal(s.w.document.getElementById("leerlauf-hinweis")!.hidden, false);
     assert.equal(s.w.mericiGeraet!(), undefined);
     felder[0]!.click();

@@ -14,7 +14,7 @@ export const profil: AppProfil = {
   mitLoesung: "mit Lösung",
   gearbeitet: "gearbeitet",
   geuebt: "geübt",
-  kursCode: "es",
+  kursCode: "sn",
   unterricht: "Spanischunterricht",
   stunde: "Spanischstunde",
   stunden: "Spanischstunden",

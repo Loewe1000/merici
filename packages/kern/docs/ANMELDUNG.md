@@ -241,6 +241,7 @@ ihr Name oder Account zu `CLASS_GROUP_PATTERN` passt **oder** in `CLASS_GROUP_AL
 
 trifft z. B. `Klasse 5a`, `klasse.5a`, `klasse-05a`, `5a`, `10b`, `MA-5a`, `Mathe 6c`, `Mathematik 7b`, `Kl. 9d` –
 aber nicht `Schüler`, `Kollegium`, `Eltern 5a`, `Abitur 2025`, `Q1`. Der Jahrgang wird aus dem Namen gelesen.
+In den Sprach-Apps trifft es neben Klassen auch die Kurse des eigenen Fachs, z. B. `la6`, `fr6-1` oder `sn6-2`.
 Eigene Muster sind reguläre Ausdrücke (JavaScript, ohne Groß-/Kleinschreibung); die benannte Gruppe `(?<grade>…)`
 liefert den Jahrgang, fehlt sie, nimmt Merici die erste Zahl 1–13 im Namen. Beispiele:
 
