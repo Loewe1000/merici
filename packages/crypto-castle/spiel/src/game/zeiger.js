@@ -21,7 +21,7 @@ export function createZeiger({ dom, controls, camera, lage = () => 'laufen', tem
   try { if (new URLSearchParams(location.search).get('maus') === 'frei' || sessionStorage.getItem('cryptocastle3d-maus') === 'frei') art = 'frei'; } catch (e) { /* kein Speicher */ }
   const Z = {
     get art() { return art; }, get gefangen() { return controls.isLocked; }, get zieht() { return !!druck && druck.zug; }, lauf: null, get liegt() { return F.fest; },
-    punkt: () => (I.finger ? lage() === 'laufen' && !tippt : art === 'fang' && lage() === 'laufen' ? MITTE : ort),
+    punkt: () => (lage() === 'laufen' && (I.finger ? !tippt : art === 'fang') ? MITTE : ort),
     on(n, f) { (hoerer[n] ||= []).push(f); },
     fange() { if (I.finger || art === 'frei' || controls.isLocked) return; const mitKlick = navigator.userActivation ? navigator.userActivation.isActive : true, nein = () => { if (controls.isLocked || !mitKlick) return sage('weg', { art: 'verweigert' }); if (++fehl >= 2) zeigerbetrieb(); else sage('weg', { art: 'verweigert' }); }; try { const p = document.body.requestPointerLock(); if (p && p.catch) p.catch(nein); } catch (e) { nein(); } },
     frei() { if (document.pointerLockElement) { gewollt = true; document.exitPointerLock(); } },

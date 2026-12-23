@@ -13,7 +13,7 @@ export function createEinweisung({ state, save, P, camera, raven, say, F, E, ken
     { id: 'tor', text: 'Lauf über den Weg bis zum Burgtor.', bild: 'tasten', wenn: () => !!da.tor, ziel: 'ding:tor', schimmer: [] },
     { id: 'brief', text: 'Geh nah an den Brief am Tor und klick darauf.', bild: 'klick', wenn: () => kennt(brief), ziel: 'zettel:' + brief, schimmer: ['zettel:' + brief] },
     { id: 'rand', text: 'Öffne den Brief und klick darunter auf „An den Rand heften“.', bild: 'klick', wenn: () => !!da.rand, ziel: 'zettel:' + brief, schimmer: ['zettel:' + brief] },
-    { id: 'licht', text: 'Drück H und folge dem Licht.', bild: 'h', wenn: () => !!da.licht, ziel: null, schimmer: [] }] };
+    { id: 'licht', text: 'Drück ⟦H|„Hilfe“⟧ und folge dem Licht.', bild: 'h', wenn: () => !!da.licht, ziel: null, schimmer: [] }] };
   const vorbei = () => !!state.flags.tutDone, NACH = { rabe: 'Gut gesehen. Komm, ich fliege vor.', tor: 'Hier hängt ein Brief für dich.', rand: 'Jetzt hängt er rechts oben. Mit <kbd>N</kbd> holst du ihn jederzeit wieder.' }, sag = (s, teil) => say('Kolk', s, 0, { vor: true, fuer: 'einweisung/' + teil });
   const W = { S, da, brief, schritt: () => (vorbei() ? null : S),
     beiH() { if (vorbei() || !da.rand) return false; da.licht = true; W.beenden(); say('Kolk', SATZ, 0, { vor: true }); return true; },

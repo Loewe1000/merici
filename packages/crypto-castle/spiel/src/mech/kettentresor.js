@@ -1,6 +1,7 @@
 // Ketten-Tresor (chain371): Schlüssel aus einem Buchstabenpaar. Auf dem Pergament steht das Bild einer Caesar-Scheibe mit V unter A, dazu drei verschlüsselte Zahlwörter. Entschlüsselt wird mit dem großen Rad im Hof (RAD in raum/hof_regeln.js): Man stellt es an der Winde ein und kann es vom Tresor aus noch einmal ansehen.
 // Klick auf ein Fenster zählt die Ziffer hoch, das Griffrad prüft. Stimmt die Zahl, reißen die Ketten und der Kasten stürzt, danach fährt die Kettentür zur Seite.
 import * as THREE from 'three';
+import { I as EINGABE } from '../game/eingabe.js';
 import { Kit, BAKED, surf } from '../gfx/materials.js';
 import { MAT } from '../engine.js';
 import { schilder } from '../raum/raum.js';
@@ -33,7 +34,7 @@ export function chain371(ctx) {
   const pruefe = () => { const r = pruefeTresor(text()); if (ctx.check(r.ok, r.msg, r.sig)) won = true; };
   const mech = { group: g, size: [W + 0.1, H + 0.12], title: 'Ketten-Tresor', lamp: 0.6, help: 'Stelle drei Ziffern ein, dann dreh das Griffrad.', solveDelay: 3300, row,
     frage: { text: 'Welche drei Zahlwörter stehen auf dem Pergament? Stelle drei Ziffern ein.', format: '' }, knoepfe: () => (won ? [] : [{ text: 'Griffrad drehen', haupt: true, tu: dreheRad }, ...(ctx.istDran('zahlen') ? [{ text: 'Großes Rad ansehen', taste: 'R', tu: () => RAD.zeig?.() }] : [])]),
-    parts: [...row.map((d, i) => ({ obj: flaeche(0.3, 0.32, WX(i), WY, 0.04), umriss: d.group, get label() { return `Fenster ${i + 1}: eins weiter`; }, enabled: frei, step: s => { d.step(s); save(); }, onClick: () => { d.step(1); save(); } })), { obj: flaeche(0.46, 0.46, 0, RY, 0.14), umriss: rad, label: 'Griffrad drehen', enabled: frei, onClick: dreheRad }],
+    parts: [...row.map((d, i) => ({ obj: flaeche(0.3, 0.32, WX(i), WY, 0.04), umriss: d.group, get label() { return EINGABE.finger ? `Fenster ${i + 1}` : `Fenster ${i + 1}: eins weiter`; }, enabled: frei, step: s => { d.step(s); save(); }, onClick: e => { d.step(EINGABE.finger && e.local?.y < WY ? -1 : 1); /* am Finger wie bei allen Walzen: untere Hälfte zurück */ save(); } })), { obj: flaeche(0.46, 0.46, 0, RY, 0.14), umriss: rad, label: 'Griffrad drehen', enabled: frei, onClick: dreheRad }],
     onChar(ch, sel) { const i = DIGITS.indexOf(ch); if (i < 0 || !frei()) return false; const n = sel >= 0 && sel < 3 ? sel : 0; row[n].set(ch); save(); return { sel: (n + 1) % 3 }; },
     update(dt) {
       row.forEach(d => d.update(dt));

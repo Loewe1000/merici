@@ -22,8 +22,12 @@ const finger = {
   async abbruch() { if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }); else for (const [id, [x, y]] of da) await kuenstlich('pointercancel', id, x, y); da.clear(); },
   async tipp(x, y, { zitter = 0, ms = 60 } = {}) { await finger.an(0, x, y); if (zitter) { await finger.hin(0, x + zitter * 0.7, y - zitter * 0.7); } await warte(ms); await finger.ab(0); }, // hebt dort ab, wo der Finger hingezittert ist
   async zieh(L, { ms = 300, id = 0 } = {}) { await finger.an(id, ...L[0]); for (let i = 1; i < L.length; i++) for (let j = 1; j <= 8; j++) { await finger.hin(id, L[i - 1][0] + (L[i][0] - L[i - 1][0]) * j / 8, L[i - 1][1] + (L[i][1] - L[i - 1][1]) * j / 8); await warte(ms / 8 / (L.length - 1)); } await finger.ab(id); } };
+// Ohne --finger dieselben Griffe mit der echten Maus. Sie zittert weniger
+const maus = { async an(id, x, y) { da.set(0, [x, y]); await s.mouse.move(x, y); await warte(40); await s.mouse.down(); }, async hin(id, x, y) { da.set(0, [x, y]); await s.mouse.move(x, y); }, async ab() { await s.mouse.up(); da.clear(); }, async abbruch() { await s.mouse.up(); da.clear(); },
+  async tipp(x, y, { zitter = 0, ms = 60 } = {}) { await maus.an(0, x, y); if (zitter) await maus.hin(0, x + 1, y - 1); await warte(ms); await maus.ab(0); }, zieh: (L, q) => finger.zieh.call(null, L, q) };
+if (!o.finger) for (const n of ['an', 'hin', 'ab', 'abbruch', 'tipp']) finger[n] = maus[n];
 const p = { o, seite: s, finger, url, w, h, wait: warte, eval: js => s.evaluate(js), js: async t => JSON.parse(await s.evaluate(`JSON.stringify(${t}) ?? 'null'`)), errors: () => fehler, leereFehler: () => { fehler = []; }, bild: async n => { if (!o.out) return; fs.mkdirSync(o.out, { recursive: true }); await s.screenshot({ path: path.join(o.out, n + '.png') }); },
-  async reset() { fehler = []; await s.goto(url); await s.waitForFunction(() => window.cc && !document.getElementById('loading'), null, { timeout: 120000 }); } };
+  async reset() { fehler = []; await s.goto(url); await s.waitForFunction(() => window.cc && !document.getElementById('loading'), null, { timeout: 60000 }).catch(e => { throw new Error('Spiel startet nicht: ' + (fehler.join(' · ') || e.message)); }); } };
 const uhr = setTimeout(() => { console.log('ZEIT um'); process.exit(3); }, o.limit * 1000); let code = 0;
 try { code = (await (await import(pathToFileURL(path.resolve(datei)))).default(p)) || 0; } catch (e) { console.log('ABBRUCH', e.stack || e); code = 2; } finally { clearTimeout(uhr); await b.close(); srv?.zu(); }
 process.exit(code);

@@ -15,11 +15,14 @@
 // createSitze(R) nutzt R.host.sitz = { hinein(s), hinaus(s), rand() → { oben, rechts, unten }, punkt() → Vector2, darf(), liest() } aus main.js. liest: Ein Zettel oder Fenster ist offen, so lange bleibt der Sitz. Ohne host.sitz (dev/raum.html) gelten einfache Vorgaben.
 import * as THREE from 'three';
 import { ECKEN as RAND8, dunkel, istTaste, nummeriere, richtung, umriss, weiter } from '../game/wahl.js';
+import { I } from '../game/eingabe.js';
 
+const FANG = 22; // Finger: Wer nichts trifft, meint das nächste Ziel in diesem Umkreis (Pixel)
 const DAUER = 0.9, SEITEN = 1.6, FUELL = 0.92, NAH = 0.5, NAHEBENE = 0.06; // SEITEN: Ist die freie Fläche schmaler, wird ein fester Blick (huelle: false) weiter, damit seitlich nichts fehlt · FUELL: so viel der freien Fläche füllt die Hülle · NAH: Abstand zur nächsten Ecke
 export function createSitze(R) {
   const { host } = R, { camera, player: P } = host, K = host.sitz || {}, V = a => new THREE.Vector3(...a), ray = new THREE.Raycaster(), M = new THREE.Matrix4(), q0 = new THREE.Quaternion(), p0 = new THREE.Vector3(), ECKEN = [-0.5, 0.5].flatMap(x => [-0.5, 0.5].flatMap(y => [-0.5, 0.5].map(z => [x, y, z]))); let sig = '', soll = null, ist = null, radT = 0;
-  const S = { offen: null, hover: null, get blende() { return k; }, get weite() { return S.offen && soll ? soll.w * k : 0; }, // Abstand zum Gerät
+  const S = { offen: null, hover: null, get blende() { return k; }, get leuchtet() { return I.finger && S.offen && !weg && S.offen.o.leuchtet ? S.offen.o.leuchtet() || [] : []; }, // Ziele, die der Finger jetzt antippen kann (o.leuchtet: () => [Objekte])
+    get weite() { return S.offen && soll ? soll.w * k : 0; }, // Abstand zum Gerät
     get heim() { return heim; } }; let k = 0, weg = false, heim = null, basis = { fov: 72 }, von = null, zug = null; ray.far = 60;
   const weich = x => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
   const rand = () => ({ oben: 0, rechts: 0, unten: 0, ...(K.rand ? K.rand() : {}) });
@@ -49,12 +52,19 @@ export function createSitze(R) {
   function ziel() {
     const s = S.offen; if (!s || weg || k < 0.98) return null; ray.setFromCamera(K.punkt ? K.punkt() : p0, camera);
     for (const h of ray.intersectObjects([...s.it.ziele], false)) { const d = h.object.userData.interact; if (!d || d.sitz || !sichtbar(h.object)) continue; const label = d.label(h); if (label) return { it: d, label, obj: h.object, hit: h }; }
+    return I.finger ? daneben() : null;
+  }
+  function daneben() {
+    const p = K.punkt ? K.punkt() : p0, x = (p.x + 1) / 2 * innerWidth, y = (1 - p.y) / 2 * innerHeight, Z = [...S.offen.it.ziele], L = [], voll = new Set(), dazu = (f, d, o, hit) => { if (!f) return; const w = Math.hypot(Math.max(f[0] - x, 0, x - f[2]), Math.max(f[1] - y, 0, y - f[3])); if (w <= FANG) L.push({ w, f, d, o, hit }); };
+    for (const o of Z) { const d = o.userData.interact; if (!d || d.sitz || !sichtbar(o)) continue; if (d.ding.zellen) { if (!voll.has(d)) for (const z of d.ding.zellen()) dazu(umriss(z.ecken(), camera), d, o, z.hit); voll.add(d); } else if (!o.isInstancedMesh) { o.updateWorldMatrix(true, false); dazu(flaeche([o]), d, o, null); } }
+    for (const q of L.sort((a, b) => a.w - b.w).slice(0, 4)) { let hit = q.hit; if (!hit) { const f = q.f, m = [(f[0] + f[2]) / 2, (f[1] + f[3]) / 2], n = [Math.max(f[0], Math.min(f[2], x)), Math.max(f[1], Math.min(f[3], y))]; for (const k of [0.15, 0.5, 1]) { ray.setFromCamera(pkt.set((n[0] + (m[0] - n[0]) * k) / innerWidth * 2 - 1, 1 - (n[1] + (m[1] - n[1]) * k) / innerHeight * 2), camera); const h = ray.intersectObjects(Z, false).find(h => { const d = h.object.userData.interact; return d && !d.sitz && sichtbar(h.object) && d.label(h); }); if (h && h.object.userData.interact === q.d) { hit = h; break; } } } const label = hit && q.d.label(hit); if (label) return { it: q.d, label, obj: q.o, hit }; }
     return null;
   }
+  S.finger = () => { const f = K.liegt?.(), h = S.hover; if (!f || !h || !bereit() || (zug && f.zug)) return null; let r = null; if (h.it.ding?.zellen) { const z = h.it.ding.zellen().find(z => z.hit?.instanceId !== undefined && z.hit.instanceId === h.hit?.instanceId); r = z ? umriss(z.ecken(), camera) : null; } else if (!h.obj.isInstancedMesh) { h.obj.updateWorldMatrix(true, false); r = flaeche([h.obj]); } return { x: f.x, y: f.y, seit: f.seit, gleitet: f.zug, r, name: h.label }; }; // für game/lupe.js
   const sichtbar = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   S.klick = () => { const h = ziel(); S.hover = h; tast = false; if (h) h.it.use(h.hit); else R.griffe.waehle(null); return !!h; };
   const walze = d => { let s = 0; return { zieht(dx, dy) { s += dy; const n = Math.trunc(s / 26); if (n) { s -= n * 26; d(n); } } }; };
-  S.zug = e => { if (e.phase === 'an') { const h = ziel(), z = h && (h.it.zieh || (h.it.dreh && walze(h.it.dreh))); zug = z ? { ...z, hit: h.hit, summe: 0 } : null; zug && zug.an && zug.an(h.hit); } else if (zug && e.phase === 'zieht') zug.zieht(e.dx, e.dy, zug.hit); else if (zug && e.phase === 'ab') { zug.ab && zug.ab(); zug = null; } return !!zug; };
+  S.zug = e => { if (e.phase === 'an') { const h = ziel(), z = h && (h.it.zieh || (h.it.dreh && walze(h.it.dreh))); zug = z ? { ...z, hit: h.hit, summe: 0 } : null; if (zug && zug.an && zug.an(h.hit) === false) zug = null; } else if (zug && e.phase === 'zieht') zug.zieht(e.dx, e.dy, zug.hit); else if (zug && e.phase === 'ab') { zug.ab && zug.ab(); zug = null; } return !!zug; };
   S.rad = dy => { const d = S.hover?.it.dreh; if (!d || !dy) return R.griffe.radImSitz(dy, S.hover); const t = performance.now(); if (t - radT > 70) { radT = t; d(dy < 0 ? 1 : -1); } return true; }; // ein Wisch auf dem Tastfeld schickt viele kleine Schritte
   S.knoepfe = () => { const s = S.offen; if (!s || weg || (s.it.zustand !== 'aktiv' && !s.o.immer)) return []; const g = R.griffe.knoepfe(); return g ? g.slice(0, 3) : nummeriere((s.o.knoepfe && s.o.knoepfe() || []).slice(0, 3), ![...s.it.ziele].some(o => o.userData.interact?.ding?.zahl)); };
   S.eingabe = () => { const b = S.knoepfe().find(x => x.haupt); if (b && !b.aus) b.tu(); return !!b; };
@@ -86,7 +96,7 @@ export function createSitze(R) {
   S.update = (dt, t) => {
     const s = S.offen; if (!s) return; k = Math.max(0, Math.min(1, k + (weg ? -1 : 1) * dt / (R.ruhig ? 0.01 : weg ? 0.5 : DAUER))); S.n++; if (!weg || k > 0) stelle(weich(k), dt);
     if (weg && k <= 0) { S.offen = null; dunkel(0); von = null; frei(); camera.position.copy(heim.p); camera.quaternion.copy(heim.q); R.neueZiele(); P.resetNear && P.resetNear(); K.hinaus && K.hinaus(s); return; }
-    if (!weg && !zug && S.n % 2 === 0) { const p = K.punkt?.(); if (p && maus.distanceTo(p) > 0.004) { maus.copy(p); if (S.n > 4) tast = false; } S.hover = ziel(); if (!tast && S.hover?.it.dreh && !S.hover.it.griff && S.hover.it !== wahl?.d) { const s = S.hover.it.umriss?.()?.[0] || S.hover.it; if (s !== wahl?.s) wahl = liste().find(q => q.s === s) || wahl; } }
+    if (!weg && !zug && S.n % 2 === 0) { const p = K.punkt?.(); if (p && maus.distanceTo(p) > 0.004) { maus.copy(p); if (S.n > 4) tast = false; } if (I.finger && !K.liegt?.()) { if (S.hover && (!sichtbar(S.hover.obj) || !(S.hover.label = S.hover.it.label(S.hover.hit)))) S.hover = null; } /* abgehoben: Das angetippte Ziel bleibt gewählt */ else S.hover = ziel(); if (!tast && S.hover?.it.dreh && !S.hover.it.griff && S.hover.it !== wahl?.d) { const s = S.hover.it.umriss?.()?.[0] || S.hover.it; if (s !== wahl?.s) wahl = liste().find(q => q.s === s) || wahl; } }
     if (K.liest?.()) return; if (s.it.zustand === 'geloest' && !weg && !s.o.immer) { const n = s.o.nachher ?? 1.8; if (n !== false && (s.ende += dt) >= n) S.zu(); } else if (s.it.zustand !== 'aktiv' && !s.o.immer && !weg) S.zu();
   };
   S.neu = (C, it, o) => {

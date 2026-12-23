@@ -1,13 +1,13 @@
 // Liefert das Spiel ohne Merici aus, nur für Prüfungen: die Seiten unter /burg/dev/ und ein erfundenes Konto unter /api/burg/<Bereich>. Nichts wird gespeichert.
 //   node server.mjs [Port] [Adresse]     Port 0: ein freier. Adresse 0.0.0.0 macht das Spiel im eigenen WLAN erreichbar, etwa für ein iPad: http://<Rechner>:<Port>/burg/dev/index.html?konto=alles&messen
-//   Bereiche: turm, hof, gruft, hoehle, alles
+//   Bereiche: turm, hof, gruft, hoehle, alles, zweit und dritt (Stationen, die in „alles“ nicht vorkommen)
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const SPIEL = fileURLToPath(new URL('../spiel/', import.meta.url));
-export const WAHL = { turm: { k: 'c12345' }, hof: { k: 's12' }, gruft: { k: 'a123' }, hoehle: { k: 'c12345-s12-a123-f2', g: 'csa' }, alles: { k: 'c12345-s12-a123-f2' } };
+export const WAHL = { turm: { k: 'c12345' }, hof: { k: 's12' }, gruft: { k: 'a123' }, hoehle: { k: 'c12345-s12-a123-f2', g: 'csa' }, alles: { k: 'c12345-s12-a123-f2' }, zweit: { k: 'c16-s34-a1-f2' }, dritt: { k: 'c1-s34-a1-f2' } };
 const TYP = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', txt: 'text/plain; charset=utf-8', gltf: 'model/gltf+json', glb: 'model/gltf-binary', bin: 'application/octet-stream', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2', pdf: 'application/pdf' };
 export function starte(port = 0, adresse = '127.0.0.1') {
   const s = http.createServer((q, a) => {
