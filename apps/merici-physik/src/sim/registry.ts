@@ -2,8 +2,12 @@
 // geladen (dynamischer Import, eigener Chunk). Eine neue Simulation trägt sich hier mit SimDef, Level und Szenen-Loader ein.
 import type { KursLevel } from "./kern/kurs";
 import type { SimDef } from "./kern/typen";
+import { ABLENKROEHRE } from "./ablenkroehre/def";
+import { ABLENK_LEVEL } from "./ablenkroehre/kurs";
 import { FADENSTRAHL } from "./fadenstrahl/def";
 import { FADEN_LEVEL } from "./fadenstrahl/kurs";
+import { WIENFILTER } from "./wienfilter/def";
+import { WIEN_LEVEL } from "./wienfilter/kurs";
 import { INTERFERENZ } from "./interferenz/def";
 import { INTERFERENZ_LEVEL } from "./interferenz/kurs";
 import { ELEKTRONENBEUGUNG } from "./beugung/def";
@@ -26,6 +30,23 @@ import { POTENZIALTOPF } from "./potenzialtopf/def";
 import { TOPF_LEVEL } from "./potenzialtopf/kurs";
 import { EINZELOBJEKTE } from "./einzelobjekte/def";
 import { EINZEL_LEVEL } from "./einzelobjekte/kurs";
+import { SPULENFELD } from "./spulenfeld/def";
+import { SPULENFELD_LEVEL } from "./spulenfeld/kurs";
+import { STROMWAAGE } from "./stromwaage/def";
+import { STROM_LEVEL } from "./stromwaage/kurs";
+
+import { HALLEFFEKT } from "./halleffekt/def";
+import { HALL_LEVEL } from "./halleffekt/kurs";
+import { WELLEN } from "./stehendewellen/def";
+import { WELLEN_LEVEL } from "./stehendewellen/kurs";
+
+import { MICHELSON } from "./michelson/def";
+import { MICHELSON_LEVEL } from "./michelson/kurs";
+
+import { PENDEL } from "./pendel/def";
+import { PENDEL_LEVEL } from "./pendel/kurs";
+import { POLARISATION } from "./polarisation/def";
+import { POL_LEVEL } from "./polarisation/kurs";
 
 export interface SimEintrag {
   def: SimDef;
@@ -33,7 +54,12 @@ export interface SimEintrag {
 }
 
 export const SIMS: Record<string, SimEintrag> = {
+  polarisation: { def: POLARISATION, level: POL_LEVEL },
+  stehendewellen: { def: WELLEN, level: WELLEN_LEVEL },
+  pendel: { def: PENDEL, level: PENDEL_LEVEL },
   fadenstrahlrohr: { def: FADENSTRAHL, level: FADEN_LEVEL },
+  ablenkroehre: { def: ABLENKROEHRE, level: ABLENK_LEVEL },
+  wienfilter: { def: WIENFILTER, level: WIEN_LEVEL },
   interferenz: { def: INTERFERENZ, level: INTERFERENZ_LEVEL },
   elektronenbeugung: { def: ELEKTRONENBEUGUNG, level: BEUGUNG_LEVEL },
   schwingkreis: { def: SCHWINGKREIS, level: SCHWING_LEVEL },
@@ -44,7 +70,11 @@ export const SIMS: Record<string, SimEintrag> = {
   "franck-hertz": { def: FRANCK_HERTZ, level: FH_LEVEL },
   spektrometer: { def: SPEKTROMETER, level: SPEKTRO_LEVEL },
   potenzialtopf: { def: POTENZIALTOPF, level: TOPF_LEVEL },
+  halleffekt: { def: HALLEFFEKT, level: HALL_LEVEL },
   einzelobjekte: { def: EINZELOBJEKTE, level: EINZEL_LEVEL },
+  spulenfeld: { def: SPULENFELD, level: SPULENFELD_LEVEL },
+  stromwaage: { def: STROMWAAGE, level: STROM_LEVEL },
+  michelson: { def: MICHELSON, level: MICHELSON_LEVEL },
 };
 
 export const SIM_IDS = Object.keys(SIMS);

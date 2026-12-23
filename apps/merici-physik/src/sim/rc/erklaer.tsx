@@ -58,7 +58,7 @@ const TAU_C = [50, 100, 150, 200];
 
 /** Einfluss von R und C: Stromkurve beim Laden mit Tangente bei t = 0 und Marke bei τ */
 export function TauWidget() {
-  const [r, setR] = useState(20);
+  const [r, setR] = useState(30);
   const [c, setC] = useState(100);
   const bild = useTypstStufe(TAU, `${r}-${c}`);
   const z = normalisiere({ R: r * 1e3, C: c * 1e-6, U0: 6, entladen: false });

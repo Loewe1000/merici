@@ -18,3 +18,14 @@
 .sim-labor[data-sim="fotoeffekt"] .labor[data-form="hoch"] section[aria-labelledby="ft-messer"] > .sim-lupe { flex: 1 1 280px; }
 .sim-labor[data-sim="fotoeffekt"] .labor[data-form="hoch"] section[aria-labelledby="ft-messer"] > .sim-lupe ~ .sp-hinweis, .sim-labor[data-sim="fotoeffekt"] .labor[data-form="hoch"] section[aria-labelledby="ft-messer"] > .sp-hinweis:has(~ .sim-lupe) { order: 1; }
 .sim-labor[data-sim="fotoeffekt"] section[aria-labelledby="ft-messer"] .sim-lupe .sl-unter { display: none; }
+
+/* iPad hoch: etwas schmaler, damit die Lupe samt Rahmen in die Karte passt */
+.sim-labor[data-sim="fotoeffekt"] .labor[data-form="hoch"] section[aria-labelledby="ft-messer"] > .sim-lupe { max-width: 295px; }
+
+/* Handy hoch: Die Anzeigefläche ist niedrig. Strom und Skala stehen nebeneinander, damit beides ohne Schieben zu sehen ist */
+@media (max-width: 500px) {
+  .sim-labor[data-sim="fotoeffekt"] .labor[data-form="hoch"] section[aria-labelledby="ft-messer"]:has(.sim-lupe) { flex-wrap: wrap; align-items: flex-start; gap: 4px 6px; padding: 4px 6px; }
+  .sim-labor[data-sim="fotoeffekt"] .labor[data-form="hoch"] section[aria-labelledby="ft-messer"] > .sp-kasten:has(~ .sim-lupe) { flex: 0 0 136px; padding: 2px 4px; font-size: 12px; line-height: 1.2; }
+  .sim-labor[data-sim="fotoeffekt"] .labor[data-form="hoch"] section[aria-labelledby="ft-messer"] > .sp-kasten:has(~ .sim-lupe) b { font-size: 11px; }
+  .sim-labor[data-sim="fotoeffekt"] .labor[data-form="hoch"] section[aria-labelledby="ft-messer"] > .sim-lupe { flex: 1 1 0; min-width: 0; max-width: 185px; }
+}

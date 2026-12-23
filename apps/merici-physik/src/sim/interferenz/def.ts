@@ -12,9 +12,9 @@ export const INTERFERENZ_REGLER: ReglerDef[] = [
   },
   { id: "N", art: "wahl", symbol: "N", name: "Zahl der Spalte", gruppe: "haupt", wenn: [{ id: "blende", in: [0, 1, 2, 3, 4] }, { id: "scheibe", in: [0] }], optionen: K.spaltzahlen.map((n) => ({ wert: n, name: String(n) })) },
   { id: "b", art: "wahl", symbol: "b", name: "Spaltbreite", gruppe: "haupt", wenn: [{ id: "blende", in: [0, 1, 5] }, { id: "scheibe", in: [0] }], optionen: K.breiten.map((b) => ({ wert: b, name: `${Math.round(b * 1e6)} µm` })) },
-  // Zweimal „a“, je nach Aufbau nur einer sichtbar: Bei der Silberscheibe gibt es keine Blende
-  { id: "a", art: "regler", symbol: "a", name: "Abstand Scheibe bis Schirm", kurz: "Schirmabstand", einheit: "m", min: K.aMin, max: K.aMax, schritt: 0.05, stellen: 2, gruppe: "haupt", wenn: { id: "scheibe", in: [1] } },
+  // Zweimal „a“, je nach Aufbau nur einer sichtbar: Bei der Silberscheibe gibt es keine Blende. Der erste Eintrag nennt den Regler in Meldungen
   { id: "a", art: "regler", symbol: "a", name: "Abstand Blende bis Schirm", wenn: { id: "scheibe", in: [0] }, kurz: "Schirmabstand", einheit: "m", min: K.aMin, max: K.aMax, schritt: 0.05, stellen: 2, gruppe: "haupt" },
+  { id: "a", art: "regler", symbol: "a", name: "Abstand Scheibe bis Schirm", kurz: "Schirmabstand", einheit: "m", min: K.aMin, max: K.aMax, schritt: 0.05, stellen: 2, gruppe: "haupt", wenn: { id: "scheibe", in: [1] } },
   { id: "s", art: "regler", symbol: "s", name: "Messpunkt auf dem Schirm", kurz: "Messpunkt", einheit: "mm", faktor: 1000, min: -K.schirmHalb, max: K.schirmHalb, schritt: 0.0005, stellen: 1, gruppe: "haupt", versteckt: true },
   // Ausschnitt des Schirmbilds: Das Level legt ihn fest, der Knopf „Ausschnitt anpassen“ ändert ihn
   { id: "halb", art: "regler", name: "Halbe Breite des Ausschnitts", einheit: "mm", faktor: 1000, min: 0, max: K.schirmHalb, schritt: 0.001, stellen: 0, gruppe: "zusatz", versteckt: true },

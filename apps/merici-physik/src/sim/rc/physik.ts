@@ -88,6 +88,15 @@ export function einzelSchritt(z: RcZustand): number {
   return Number(((grob >= 5 * p * 0.999 ? 5 : grob >= 2 * p * 0.999 ? 2 : 1) * p).toPrecision(6));
 }
 
+/** Rechenschritt der Uhr in s: höchstens τ/500 (bei fester Zeitachse höchstens etwa 3000 je Durchlauf, nie gröber als τ/20) und immer
+ *  ein ganzer Teil des Einzelschritts, damit die angezeigte Zeit nach Einzelschritten glatt ist. Beim unbekannten Kondensator 1 ms. */
+export function uhrSchritt(z: RcZustand): number {
+  if (z.unbekannt) return 1e-3;
+  const fein = z.fenster ? Math.min(tau(z) / 20, Math.max(tau(z) / K.schritteProTau, z.fenster / 3000)) : tau(z) / K.schritteProTau;
+  const s = einzelSchritt(z);
+  return s / Math.ceil(s / fein - 1e-6);
+}
+
 /** Halbwertsmessung: so nah muss der Spannungsmesser beim Anhalten an der halben Startspannung stehen (V) */
 export const HALB_TOL = 0.1;
 /** Ablesetoleranz am Spannungsmesser in V: ein halber Teilstrich im Bereich 10 V */

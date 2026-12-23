@@ -7,6 +7,7 @@ import { baueBuehne, type Buehne } from "./buehne";
 import {
   bausatzVon, buchse, buchsenSatz, grundplatte, kabel, kontaktschatten, kosten, muffe, reiter, spule, stativstange, type Kosten,
 } from "./bausatz";
+import { digitalGeraet, kraftmesserGeraet, lichtschrankeGeraet, massband, sonde, teilkreis, waagenGeraet } from "./messgeraete3d";
 import { hemisphaerenlicht, umgebung, type Umgebung } from "./material";
 import "./sim.css";
 
@@ -20,6 +21,7 @@ function bauen(host: HTMLElement): Aufbau {
       spule: { az: 24, el: 40, dist: 0.6, ziel: [-0.45, 0.17, 0] },
       buchsen: { az: 18, el: 24, dist: 0.2, ziel: [0.12, 0.03, 0.05] },
       geraete: { az: 20, el: 16, dist: 0.6, ziel: [0.5, 0.1, 0] },
+      messen: { az: 8, el: 30, dist: 1.25, ziel: [0, 0.08, 0.5] },
     },
     onBewegt: () => {}, onVerloren: () => {},
   });
@@ -97,6 +99,26 @@ function bauen(host: HTMLElement): Aufbau {
   teile.push({ name: "Reiter", objekt: r });
   buehne.scene.add(r);
 
+  // Messgeräte (messgeraete3d.ts), in einer Reihe vor der Platte
+  const mg = new Group();
+  const zaehler = digitalGeraet(bs, "zaehler");
+  zaehler.anzeige.zeige("12,3", "ms");
+  const waagerecht = waagenGeraet(bs);
+  waagerecht.anzeige.zeige("250,0", "g");
+  const kraft = kraftmesserGeraet(bs, 5);
+  kraft.setAnteil(0.6);
+  kraft.gruppe.position.y = 0.34;
+  const kreis = teilkreis(bs, 0.08);
+  kreis.setWinkel(35);
+  [zaehler.gruppe, lichtschrankeGeraet(bs).gruppe, waagerecht.gruppe, kraft.gruppe, kreis.gruppe, sonde(bs, "hall"), sonde(bs, "zaehlrohr"), sonde(bs, "mikrofon")]
+    .forEach((o, i) => { o.position.x = -0.56 + i * 0.16; mg.add(o); });
+  const band = massband(bs, 1);
+  band.position.set(-0.5, 0, 0.14);
+  mg.add(band);
+  mg.position.set(0, y0, 0.5);
+  teile.push({ name: "Messgeräte", objekt: mg });
+  buehne.scene.add(mg);
+
   buehne.scene.updateMatrixWorld(true);
   return { buehne, teile, details, umgebung: u };
 }
@@ -152,8 +174,8 @@ export function BausatzTest() {
       <header style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: "8px 12px", alignItems: "center" }}>
         <a href="#/dev" style={{ color: "#9fc4ff" }}>‹ Entwickler</a>
         <strong>Bausatz der 3D-Szenen</strong>
-        {(["alles", "spule", "buchsen", "geraete"] as const).map((id) => (
-          <button key={id} type="button" className="button small secondary" aria-pressed={ansicht === id} onClick={() => pose(id)}>{{ alles: "Alles", spule: "Spulen", buchsen: "Buchsen", geraete: "Stativ und Reiter" }[id]}</button>
+        {(["alles", "spule", "buchsen", "geraete", "messen"] as const).map((id) => (
+          <button key={id} type="button" className="button small secondary" aria-pressed={ansicht === id} onClick={() => pose(id)}>{{ alles: "Alles", spule: "Spulen", buchsen: "Buchsen", geraete: "Stativ und Reiter", messen: "Messgeräte" }[id]}</button>
         ))}
         <button type="button" className="button small secondary" aria-pressed={detail} onClick={() => setDetail(!detail)}>Detail {detail ? "an" : "aus"}</button>
         <button type="button" className="button small secondary" aria-pressed={schema} onClick={() => setSchema(!schema)}>{schema ? "Schema" : "Real"}</button>

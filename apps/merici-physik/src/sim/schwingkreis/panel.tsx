@@ -132,7 +132,7 @@ export default function SchwingkreisPanel({ zustand, uhr }: PanelProps) {
 
   return (
     <div className="sim-panel s4">
-      <section className="sp-karte" aria-labelledby="s4-oszi">
+      <section className="sp-karte" aria-labelledby="s4-oszi" ref={z.betrieb === 1 ? breiterSchirm : undefined}>
         <h3 id="s4-oszi">Oszilloskop</h3>
         <Kurvenbild oszi titel={`Oszilloskop mit ${z.betrieb === 1 ? "Generatorspannung und " : ""}Kondensatorspannung${z.betrieb === 0 ? " und Strom" : ""}`} reihen={reihen} x={{ min: 0, max: K.kaesten }} y={{ min: -4, max: 4 }} />
         <ul className="s4-skala">
@@ -187,6 +187,10 @@ export default function SchwingkreisPanel({ zustand, uhr }: PanelProps) {
     </div>
   );
 }
+
+/** Mit Generator ist der Schirm in der Höhe begrenzt: Die Kästchen werden breiter statt kleiner, das Raster füllt die ganze Karte.
+ *  Die Strichstärken bleiben (vector-effect in schwingkreis.css), Text steht keiner im Schirm. */
+const breiterSchirm = (karte: HTMLElement | null) => { karte?.querySelector(".kv.oszi svg")?.setAttribute("preserveAspectRatio", "none"); };
 
 /** Schaltbild: Netzgerät links, Kondensator in der Mitte, Spule mit Widerstand rechts, Umschalter oben; der benutzte Weg ist farbig */
 export function Schaltbild({ z, uC, i, iRef, uRef }: { z: SchwingZustand; uC: number; i: number; iRef: number; uRef: number }) {

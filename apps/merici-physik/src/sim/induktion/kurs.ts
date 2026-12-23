@@ -100,7 +100,7 @@ const L_FLUSSDICHTE: KursLevel = {
     richtig: 0,
     erklaerung: "Die Steigung ist $N \\cdot B \\cdot b$. Sie wächst mit der Windungszahl $N$. Die Flussdichte $B$ des Magneten ändert sich dadurch nicht.",
   },
-  kriterien: "Ergebnis innerhalb von 6 % von $B = 0{,}37\\,\\mathsf{T}$ (vorher 5 %: mit ehrlichem Ablesen im Raster reichen 5 % bei sehr kleinen Spannungen nicht ganz). $\\left|U_{\\mathrm{ind}}\\right|$ wird im Oszilloskopbild abgelesen (ein halber kleiner Teil Toleranz, Selbsttest: auch im ungünstigsten Fall innerhalb der Toleranz). Die Windungszahl ist frei; wechselt sie zwischen den Zeilen, meldet die Auswertung (Wächter) den Grund und rechnet nicht.",
+  kriterien: "Ergebnis innerhalb von 6 % von $B = 0{,}37\\,\\mathsf{T}$. $\\left|U_{\\mathrm{ind}}\\right|$ wird im Oszilloskopbild abgelesen (ein halber kleiner Teil Toleranz, Selbsttest: auch im ungünstigsten Fall innerhalb der Toleranz). Die Windungszahl ist frei; wechselt sie zwischen den Zeilen, meldet die Auswertung (Wächter) den Grund und rechnet nicht.",
   musterloesung: { messreihe: [0.02, 0.04, 0.06, 0.08, 0.1, 0.12].map((v) => ({ v })) },
 };
 
@@ -163,7 +163,7 @@ const L_WINDUNGEN: KursLevel = {
   id: "ind-windungen",
   titel: "Vorhersage: Doppelte Windungszahl",
   sim: "induktion",
-  anknuepfung: "Jetzt ändert sich das Feld, ohne dass sich etwas bewegt, und wieder entsteht Spannung. Lässt sie sich durch mehr Draht vergrößern?",
+  anknuepfung: "Auch ohne Bewegung entstand in der Feldspule eine Spannung. Zurück zur Schleife: Lässt sich ihre Spannung durch mehr Draht vergrößern?",
   lernziel: "Du sagst voraus, wie die Induktionsspannung von der Windungszahl abhängt (gA).",
   aufgabe: "Die Schleife mit 4 Windungen fährt ins Feld. Du tauschst sie gegen eine gleich große mit 8 Windungen. Sage voraus, was mit der Spannung geschieht. Probiere es aus und begründe.",
   setup: { start: { ...SCHLEIFE, fest: 1 }, gesperrt: ["versuch", "magnet", "B", "v"], schema: false, werkzeuge: ["diagramme"] },
@@ -482,7 +482,7 @@ const L_ABLESEN: KursLevel = {
     richtig: 0,
     erklaerung: "Jedes Kästchen sind $2\\,\\mathsf{mV}$. Bei 3 Kästchen ist der Betrag $3 \\cdot 2\\,\\mathsf{mV} = 6\\,\\mathsf{mV}$. Das Vorzeichen lässt du weg, denn die Tabelle will den Betrag.",
   },
-  kriterien: "Einstieg in das Messen: Die Spannung steht nicht mehr in der Tabelle und nicht im Kasten, das Kind liest das Oszilloskopbild ab. Eine Hilfslinie führt vom flachen Stück zum Rand mit den kleinen Strichen, die Toleranz sind zwei kleine Teile (später ohne Hilfslinie ein halber). Das Gerät wählt „mV je Kästchen“ selbst. Windungszahl und Flussdichte sind fest, nur $v$ ändert sich.",
+  kriterien: "Einstieg in das Messen: Die Spannung steht nicht mehr in der Tabelle und nicht im Kasten, das Kind liest das Oszilloskopbild ab. Eine Hilfslinie führt vom flachen Stück zum Rand mit den kleinen Strichen, die Toleranz ist ein kleiner Teil (später ohne Hilfslinie ein halber). Das Gerät wählt „mV je Kästchen“ selbst. Windungszahl und Flussdichte sind fest, nur $v$ ändert sich.",
   musterloesung: { messreihe: [0.04, 0.08, 0.12].map((v) => ({ v })) },
 };
 

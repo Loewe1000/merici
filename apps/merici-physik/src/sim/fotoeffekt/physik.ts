@@ -165,11 +165,16 @@ export const entladeRate = (z: FotoZustand): number => (entlaedt(z) ? (K.entlade
 export const stromNull = (z: FotoZustand): boolean => stromAblesen(fotostrom(z)) === 0;
 
 const streu = (x: number): number => { const t = Math.sin(x * 12.9898 + 78.233) * 43758.5453; return (t - Math.floor(t)) * 2 - 1; };
-/** abgelesene Spannung in V (auf 0,01 V; mit Ablesefehler bis ±0,02 V) */
+/** abgelesene Spannung in V (auf 0,01 V). Der Ablesefehler (bis ±0,02 V) hängt nur vom Aufbau ab (LED bzw. Filter und Kathode), nicht von der
+ *  eingestellten Spannung: So folgt die Anzeige dem Regler und läuft nie rückwärts, die Messpunkte streuen trotzdem. */
 export function spannungAblesen(z: FotoZustand): number {
-  const roh = z.versuch === 2 ? ledSpannung(z) : z.Uc;
-  const fehler = z.ablesefehler ? streu(roh * 31.7 + z.filter + z.led) * K.ablese : 0;
-  return Number(raster(roh + fehler, 0.01).toFixed(2));
+  const led = z.versuch === 2;
+  const roh = led ? ledSpannung(z) : z.Uc;
+  // bei ausgeschalteter Quelle zeigt die LED-Messung null
+  if (!z.ablesefehler || (led && roh === 0)) return Number(raster(roh, 0.01).toFixed(2));
+  const fehler = raster(streu(led ? 101 + z.led : 1 + z.filter + 10 * z.kathode) * K.ablese, 0.01);
+  const u = raster(raster(roh, 0.01) + fehler, 0.01);
+  return Number((led ? Math.max(0, u) : u).toFixed(2));
 }
 
 export function kennzahlen(z: FotoZustand): Record<string, number | string | boolean> {

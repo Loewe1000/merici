@@ -47,8 +47,8 @@ function Vorschau({ z }: { z: TopfZustand }) {
   if (z.versuch === 3) return (
     <section className="sp-karte sp-breit" aria-labelledby="pt-orbital">
       <h3 id="pt-orbital">Zum Vergleich: der Zustand 1s</h3>
-      <p className="sp-hinweis">Zum Vergleich der Zustand 1s: Jeder Punkt ist ein Nachweis. Der gelbe Punkt ist der Kern.</p>
-      <Wolke punkte={punkte} halb={6} titel="Punktwolke des Zustands 1s." gross />
+      <p className="sp-hinweis">Jeder Punkt ist ein Nachweis. Der gelbe Punkt ist der Kern. Rand des Bildes: {RAND} Bohr-Radien vom Kern.</p>
+      <Wolke punkte={punkte} halb={RAND} titel="Punktwolke des Zustands 1s." gross />
     </section>
   );
   if (z.versuch === 4) return (
@@ -320,6 +320,9 @@ export function CyaninKette({ Z }: { Z: number }) {
 
 // --------------------------------------------------------------------------- Wasserstoffatom
 
+/** Bildrand in Bohr-Radien: in beiden Ansichten und für alle Zustände gleich, damit sich 1s, 2s und 2p in der Größe vergleichen lassen */
+const RAND = 11;
+
 function Atom({ z, onAendern }: { z: TopfZustand; onAendern: PanelProps["onAendern"] }) {
   const o = ORBITALE[z.orbital]!;
   const punkte = useMemo<Punkt3[]>(() => {
@@ -329,13 +332,12 @@ function Atom({ z, onAendern }: { z: TopfZustand; onAendern: PanelProps["onAende
     for (let i = 0; i < 60000 && scheibe.length < z.treffer; i++) { const p = atomPunkt(z.orbital, i); if (Math.abs(p[1]) < 0.6) scheibe.push([p[0], 0, p[2]]); }
     return scheibe;
   }, [z.orbital, z.treffer, z.schnitt]);
-  const rand = z.schnitt === 1 ? (o.n === 1 ? 4 : 8) : o.n === 1 ? 6 : 11;
   return (
     <>
       <section className="sp-karte" aria-labelledby="pt-orbital">
         <h3 id="pt-orbital">Nachweise im Atom</h3>
-        <Wolke punkte={punkte} halb={rand} gross={z.schnitt === 1} drehbar={z.schnitt === 0} titel={`Punktwolke mit ${punkte.length} Nachweisen im Zustand ${o.name}.`} />
-        <p className="sp-hinweis">Zustand {o.name}. {z.schnitt === 1 ? "Gezeigt: nur Nachweise aus einer dünnen Scheibe durch den Kern (gelber Punkt)." : "Zum Drehen mit dem Finger wischen."} Rand des Bildes: {rand} Bohr-Radien vom Kern. Nachweise: {punkte.length}. Energie: {de(energieWasserstoff(o.n), 1)} eV</p>
+        <Wolke punkte={punkte} halb={RAND} gross={z.schnitt === 1} drehbar={z.schnitt === 0} titel={`Punktwolke mit ${punkte.length} Nachweisen im Zustand ${o.name}.`} />
+        <p className="sp-hinweis">Zustand {o.name}. {z.schnitt === 1 ? "Gezeigt: nur Nachweise aus einer dünnen Scheibe durch den Kern (gelber Punkt)." : "Zum Drehen mit dem Finger wischen."} Rand des Bildes: {RAND} Bohr-Radien vom Kern, bei jedem Zustand gleich. Nachweise: {punkte.length}. Energie: {de(energieWasserstoff(o.n), 1)} eV</p>
         <Treffer z={z} onAendern={onAendern} schritte={[20, 200, 1000]} />
       </section>
       <section className="sp-karte" aria-labelledby="pt-radial">
@@ -357,8 +359,8 @@ function Radial({ orbital, treffer }: { orbital: number; treffer: number }) {
   const punkte: Punkte = h.flatMap((v, i) => [[i * d, v] as const, [(i + 1) * d, v] as const]);
   const max = orbital === 0 ? 0.65 : 0.25;
   return (
-    <Kurvenbild titel={`Diagramm: Anteil der Nachweise je Abstand vom Kern, gemessen bis ${rMax} Bohr-Radien.`} reihen={[{ name: "Anteil", farbe: "#2563eb", art: "flaeche", punkte }, { name: "Anteil", farbe: "#2563eb", dicke: 1.8, punkte }]}
-      x={{ min: 0, max: rMax }} y={{ min: 0, max: Math.max(max, ...h, ...Array.from({ length: 40 }, (_, i) => radialDichte(orbital, (i / 40) * rMax))) * 1.05 }} xAchse={{ tex: "\\text{Abstand } r \\text{ in Bohr-Radien}" }} yAchse={{ tex: "\\text{Anteil der Nachweise}" }} />
+    <Kurvenbild titel={`Diagramm: Anteil der Nachweise je Bohr-Radius über dem Abstand vom Kern, gemessen bis ${rMax} Bohr-Radien.`} reihen={[{ name: "Anteil", farbe: "#2563eb", art: "flaeche", punkte }, { name: "Anteil", farbe: "#2563eb", dicke: 1.8, punkte }]}
+      x={{ min: 0, max: rMax }} y={{ min: 0, max: Math.max(max, ...h, ...Array.from({ length: 40 }, (_, i) => radialDichte(orbital, (i / 40) * rMax))) * 1.05 }} xAchse={{ tex: "\\text{Abstand } r \\text{ in Bohr-Radien}" }} yAchse={{ tex: "\\text{Anteil je Bohr-Radius}" }} />
   );
 }
 

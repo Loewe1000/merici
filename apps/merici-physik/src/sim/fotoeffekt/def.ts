@@ -111,7 +111,9 @@ export const FOTOEFFEKT: SimDef = {
   normalisiere: (z) => normalisiere(z) as SimZustand,
   spaltenFuer(zs) {
     const z = normalisiere(zs);
-    const spalten = z.ablesen === 1 ? SPALTEN_ABLESEN : FOTO_SPALTEN;
+    // Im jeweiligen Versuch heißt die Spannung nur so, wie sie dort heißt (Grenzspannung kommt im LED-Versuch nicht vor)
+    const name = z.versuch === 2 ? "Einsatzspannung" : "Grenzspannung";
+    const spalten = (z.ablesen === 1 ? SPALTEN_ABLESEN : FOTO_SPALTEN).map((s) => (s.id === "U" ? { ...s, name } : s));
     return z.versuch === 2 ? [...spalten, SPALTE_I] : spalten;
   },
   // Beim Hallwachs-Versuch gibt es keine Messreihe: kein Messen-Knopf, keine Tabelle

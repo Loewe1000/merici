@@ -71,6 +71,8 @@ export interface SimPlayerProps {
   onTabelle?: (t: Messtabelle, alle: Messtabelle) => void;
   /** Fehlersuche: Statuszeile und Messmeldungen nennen die Ursache nicht (das Kind soll sie finden) */
   fehlersuche?: boolean;
+  /** Vorhersage bzw. Messplan ist festgelegt, jetzt wird bedient: Aufgabentext zuklappen und das freie Bedienelement ins Bild holen */
+  freigegeben?: boolean;
   /** als Laborplatz über den ganzen Bildschirm (Kurs-Level, Entwicklerseite) */
   labor?: SimLabor;
   /** Laborplatz: Ids der Karten der Anzeige, die beim Start an sind (die übrigen starten aus, bleiben per Chip einschaltbar). Gesetzt = das Level braucht die Anzeige; leer = braucht keine (die Anzeige startet eingeklappt). */
@@ -282,6 +284,18 @@ function SimPlayerInnen(props: SimPlayerProps) {
     if (vorhersageVorher.current && !vorhersageAn) setZeigen((alt) => ({ id: "einstellen", nr: alt.nr + 1 }));
     vorhersageVorher.current = vorhersageAn;
   }, [vorhersageAn]);
+  const freigegeben = !!props.freigegeben && !!props.labor;
+  useEffect(() => {
+    if (!freigegeben) return;
+    setAufgabeZu((n) => n + 1);
+    // erst nach dem Aufklappen der Einstellungen rollen; nur die Spalte selbst, nie die ganze Seite
+    const t = window.setTimeout(() => {
+      const spalte = wurzel.current?.querySelector<HTMLElement>(".labor-abschnitte");
+      const frei = spalte?.querySelector<HTMLElement>(".rg-zeile:not(.gesperrt)");
+      if (spalte && frei) spalte.scrollTop += frei.getBoundingClientRect().top - spalte.getBoundingClientRect().top - 8;
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [freigegeben]);
   const aufgabeZuGetan = useRef(false);
   const aendern = useCallback((id: string, wert: number | boolean) => {
     setZ((alt) => def.normalisiere({ ...alt, [id]: wert }));

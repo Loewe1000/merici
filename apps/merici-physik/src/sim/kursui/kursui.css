@@ -191,7 +191,7 @@ p.kurs-rueck { display: block; }
   .labor-antwort .kurs-ziel.kompakt > .kurs-zielliste { grid-column: 1; grid-row: 1; }
   .labor-antwort .kurs-ziel.kompakt > .kurs-knoepfe { grid-column: 2; grid-row: 1; position: static; padding: 0; margin: 0; background: transparent; }
 }
-.labor-antwort .kurs-ziel > .kurs-knoepfe { padding: 0; margin: 0; bottom: 0; }
+.labor-antwort .kurs-ziel > .kurs-knoepfe { padding: 0 0 8px; margin: 0 0 -8px; bottom: -8px; }
 
 /* Rollout Runde 2: Messfortschritt („0 von 3“) gut sichtbar */
 .kurs-messstand { gap: 4px; }
@@ -267,5 +267,8 @@ a.kurs-level-kachel:focus-visible { outline: 3px solid var(--focus); outline-off
 .kurs-plan-fest { line-height: 1.45; }
 .kurs-plan-fest ul { margin: 4px 0 0; padding-left: 1.2em; }
 
-/* Hinweis über „Prüfen“, solange Antworten darunter verborgen sind */
-.kurs-mehr { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); min-height: 32px; padding: 0 14px; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; border: 2px solid var(--accent); background: var(--surface); color: var(--ink); font: inherit; font-size: .85rem; font-weight: 650; white-space: nowrap; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); cursor: pointer; }
+/* Hinweis über „Prüfen“, solange Antworten darunter verborgen sind: eine eigene Zeile der Knopfleiste, er liegt auf keinem Text */
+.labor-antwort .kurs-knoepfe:has(.kurs-mehr-antworten) { flex-wrap: wrap; }
+.kurs-mehr-antworten { order: -1; flex: 1 0 100%; min-height: 32px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; border: 2px solid var(--accent); background: var(--surface); color: var(--ink); font: inherit; font-size: .85rem; font-weight: 650; cursor: pointer; }
+/* nach „Geschafft“ bleibt die Knopfzeile an ihrem Platz und schiebt sich nicht über die Meldung */
+.labor-antwort .kurs-ziel.erreicht > .kurs-knoepfe { position: static; }

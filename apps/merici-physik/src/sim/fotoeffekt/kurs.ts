@@ -43,6 +43,11 @@ const L_FARBEN: KursLevel = {
         "Die blaue LED beginnt früher zu leuchten, weil sie dunkler aussieht.",
       ],
       richtig: 0,
+      rueckmeldungen: [
+        null,
+        "Vergleiche die Zahlen am Spannungsmesser: Bei welcher Spannung beginnt jede der beiden LEDs?",
+        "Wie hell ein Licht wirkt, sagt nichts darüber. Achte darauf, ab welcher Spannung Strom fließt.",
+      ],
       erklaerung: "Die blaue LED braucht etwa $0{,}7\\,\\mathsf{V}$ mehr als die rote. Unterhalb ihrer Spannung bleibt jede LED dunkel. Warum das an der Farbe liegt, klärt der nächste Schritt.",
     },
     versuch: [
@@ -69,9 +74,10 @@ const E_PORTION: ErklaerLevel = {
   bloecke: [
     { typ: "text", text: "Fließt ein Elektron durch eine Spannung $U$, bekommt es die Energie $e \\cdot U$. Dabei ist $e$ die Ladung eines Elektrons, die Elementarladung." },
     { typ: "text", text: "In der LED gibt das Elektron diese Energie an einer Grenzschicht ab. Sie verlässt die LED als Licht. Die LED ist also ein Energiewandler." },
+    { typ: "text", text: "Wir vermuten: Jedes Elektron macht daraus genau eine Portion Licht." },
     { typ: "bild", bild: "fotoeffekt-led", unterschrift: "Wähle eine Farbe: Frequenz und Wellenlänge des Lichts, das die LED aussendet." },
     { typ: "text", text: "Licht hat eine Frequenz $f = \\frac{c}{\\lambda}$, wobei $c$ die Lichtgeschwindigkeit und $\\lambda$ die Wellenlänge ist. Blaues Licht hat eine größere Frequenz als rotes." },
-    { typ: "merke", text: "Unsere Vermutung, die spätere Messungen bestätigen: Jedes Elektron erzeugt genau eine Portion Lichtenergie, ein Photon. Ein Photon ist kein Kügelchen, sondern die kleinste Portion, in der Licht Energie abgibt. Ungefähr gilt $E_{\\mathrm{Photon}} = e \\cdot U_{\\mathrm{E}}$, wobei $U_{\\mathrm{E}}$ die Spannung ist, ab der die LED leuchtet." },
+    { typ: "merke", text: "Vereinfacht gilt: Ein Elektron gibt seine Energie als eine Portion Licht ab, ein Photon. Ein Photon ist kein Kügelchen, sondern die kleinste Portion, in der Licht Energie abgibt. Ungefähr gilt $E_{\\mathrm{Photon}} = e \\cdot U_{\\mathrm{E}}$, wobei $U_{\\mathrm{E}}$ die Spannung ist, ab der die LED leuchtet." },
   ],
   fragen: [
     {
@@ -107,6 +113,11 @@ const L_HELLER: KursLevel = {
         "Mehr Strom erwärmt die LED. Deshalb werden aus wenigen Photonen viele kleine.",
       ],
       richtig: 0,
+      rueckmeldungen: [
+        null,
+        "Die Farbe blieb beim Hochdrehen gleich. Mehr Energie je Portion hätte sie verändert.",
+        "Die Farbe blieb gleich, auch bei viel Strom. Aus einer Portion werden nicht viele kleine.",
+      ],
       erklaerung: "Die Helligkeit zählt die Photonen je Sekunde. Die Farbe gehört zur Energie eines Photons. Diese wird von der LED selbst festgelegt und nicht durch mehr Strom.",
     },
     versuch: [{ groesse: "ledHell", ist: true, beschreibung: "Durch die LED fließen mindestens 5 mA" }],
@@ -161,14 +172,14 @@ const L_H_LED: KursLevel = {
   ],
   fragen: { vorher: "Wo ungefähr schneidet die Gerade die Spannungsachse, wenn die Vermutung genau stimmt?", nachher: "Lösche die Tabelle und lies alle LEDs bei etwa $1\\,\\mathsf{mA}$ ab. Was ändert sich an der Steigung, was am Achsenabschnitt?" },
   verstaendnis: {
-    frage: "Was ist bei diesem Verfahren die größte Unsicherheit?",
+    frage: "Warum ist die Einsatzspannung einer LED selbst nicht scharf festgelegt?",
     optionen: [
       "Ab wann eine LED „leuchtet“, ist eine Festlegung: Sie hängt vom gewählten Ablesestrom ab.",
       "Jede LED ist verschieden hell, und die Helligkeit ändert die Energie eines Photons.",
       "Der Ablesefehler von 0,02 V am Spannungsmesser ist viel größer als alles andere.",
     ],
     richtig: 0,
-    erklaerung: "Die Kennlinie knickt nicht scharf, sie steigt allmählich. Liest du bei allen LEDs beim selben Strom ab, verschiebt das alle Spannungen ähnlich. Die Steigung bleibt dann fast gleich.",
+    erklaerung: "Auch ein perfektes Messgerät würde hier nicht helfen: Die Kennlinie knickt nicht scharf, sie steigt allmählich. Die Helligkeit einer LED ändert die Energie eines Photons nicht. Liest du bei allen LEDs beim selben Strom ab, verschiebt sich die Gerade, die Steigung bleibt fast gleich.",
   },
   kriterien: "Messauftrag: Die Spannung wird am Messgerät abgelesen, Ablesefehler und Streuung sind an. Mindestens vier LEDs, Ergebnis innerhalb von 8 % vom Literaturwert. Ein Achsenabschnitt von etwa $-0{,}1\\,\\mathsf{V}$ ist normal und verfälscht die Steigung nicht.",
   musterloesung: { messreihe: K.leds.map((_, i) => ({ versuch: 2, led: i, Ul: uLed(i) })) },
@@ -230,6 +241,11 @@ const L_LAMPEN: KursLevel = {
         "Die Glühlampe erwärmt die Platte und hält die Ladung dadurch darin fest.",
       ],
       richtig: 0,
+      rueckmeldungen: [
+        null,
+        "Die Quecksilberlampe wirkte auch bei $20\\,\\%$ Helligkeit. Die Glühlampe bei $100\\,\\%$ tat das nicht.",
+        "Die Glühlampe wärmt kräftig, die Quecksilberlampe bei $20\\,\\%$ kaum. Trotzdem sank der Zeiger nur bei der zweiten.",
+      ],
       erklaerung: "Die Glühlampe kann noch so hell sein, der Zeiger bleibt stehen. Das ultraviolette Licht der Quecksilberlampe hat eine viel höhere Frequenz.",
     },
     versuch: [
@@ -339,7 +355,7 @@ const L_GRENZ: KursLevel = {
     frage: "Was sagt die Gegenspannung aus, bei der der Strom gerade null wird?",
     optionen: ["Wie viel Energie die schnellsten Elektronen haben.", "Wie viele Elektronen je Sekunde austreten.", "Wie groß die Austrittsarbeit des Metalls ist."],
     richtig: 0,
-    erklaerung: "Die schnellsten Elektronen schaffen gerade noch das Feld: $E_{\\mathrm{max}} = e \\cdot U_{\\mathrm{G}}$. Die Zahl zeigt der Sättigungsstrom, die Austrittsarbeit folgt erst aus mehreren Messungen.",
+    erklaerung: "Die schnellsten Elektronen schaffen gerade noch das Feld: $E_{\\mathrm{max}} = e \\cdot U_{\\mathrm{G}}$. Wie viele Elektronen austreten, zeigt die Stromstärke ohne Gegenspannung. Die Austrittsarbeit folgt erst aus mehreren Messungen.",
   },
   kriterien: `Gegenspannung als Maß für die größte Energie der Elektronen. Musterlösung $U_{\\mathrm{G}} \\approx ${tex(ucNull(3, 0), 2)}\\,\\mathsf{V}$ (die Grenzspannung ist $${tex(grenzspannung(normalisiere({ ...START, versuch: 1, filter: 3, kathode: 0 })), 3)}\\,\\mathsf{V}$).`,
   musterloesung: { zustand: { Uc: ucNull(3, 0) } },
@@ -369,6 +385,11 @@ const L_DIMMEN: KursLevel = {
         "Die Lampe wird rötlicher. Dadurch hat jedes Photon weniger Energie.",
       ],
       richtig: 0,
+      rueckmeldungen: [
+        null,
+        "Dann müsste der Strom schon bei kleinerer Gegenspannung null werden. Das war nicht so.",
+        "Der Filter lässt weiter dieselbe Linie durch. Die Farbe ändert sich beim Dimmen nicht.",
+      ],
       erklaerung: "Weniger Licht bedeutet weniger Photonen und deshalb weniger Strom. Die Energie eines Photons und damit die größte Energie der Elektronen bleibt gleich.",
     },
     versuch: [
@@ -411,6 +432,11 @@ const L_FARBE: KursLevel = {
         "Die violette Linie ist schwächer. Deshalb braucht jedes Elektron mehr Gegenspannung.",
       ],
       richtig: 0,
+      rueckmeldungen: [
+        null,
+        "Mehr Elektronen machen den Strom größer, aber keines schneller. Du hast das beim Dimmen gesehen.",
+        "Eine schwächere Linie bedeutet nur weniger Photonen. Die Helligkeit hatte die Grenzspannung nicht verändert.",
+      ],
       erklaerung: "Die Grenzspannung misst die Energie der schnellsten Elektronen. Violettes Licht hat die größere Frequenz und damit die größere Portion. Die Zahl der Elektronen und die Helligkeit ändern daran nichts.",
     },
     versuch: [

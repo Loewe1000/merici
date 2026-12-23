@@ -22,7 +22,7 @@ import { K, eintauchlaenge, feldSpule, normalisiere, omega, ringHoehe, stromFeld
 const POSEN: Record<number, Record<string, Pose>> = {
   // schmal: Abstandsfaktor im Handy-Hochformat (Breite unter 500 px), der Aufbau füllt dort sonst nur ein Drittel der Höhe
   0: { aufbau: { az: 24, el: 30, dist: 0.54, ziel: [0.05, -0.012, 0.02], schmal: 0.85 }, draufsicht: { az: 0, el: 84, dist: 0.4, ziel: [0.07, 0, 0], schmal: 0.85 }, schema: { az: 20, el: 40, dist: 0.56, ziel: [0.06, -0.005, 0], schmal: 0.85 } },
-  1: { aufbau: { az: 14, el: 24, dist: 0.66, ziel: [0, -0.004, 0.02], schmal: 0.92 }, draufsicht: { az: 0, el: 62, dist: 0.6, ziel: [0, 0, 0.01], schmal: 0.92 }, schema: { az: 40, el: 35, dist: 0.62, ziel: [0, 0, 0], schmal: 0.92 } },
+  1: { aufbau: { az: 14, el: 24, dist: 0.66, ziel: [0, -0.004, 0.02], schmal: 0.92 }, draufsicht: { az: 0, el: 62, dist: 0.6, ziel: [0, 0, 0.01], schmal: 0.92 }, schema: { az: 40, el: 35, dist: 0.7, ziel: [0, 0, 0], schmal: 0.92 } },
   2: { aufbau: { az: 30, el: 26, dist: 0.64, ziel: [0.01, -0.008, 0.03], schmal: 0.9 }, draufsicht: { az: 0, el: 85, dist: 0.42, ziel: [0, 0, 0.01], schmal: 0.9 }, schema: { az: 25, el: 40, dist: 0.58, ziel: [0, 0.05, 0], schmal: 0.9 } },
   3: { aufbau: { az: 20, el: 16, dist: 0.66, ziel: [0.025, 0.165, 0], schmal: 0.85 }, draufsicht: { az: 0, el: 5, dist: 0.64, ziel: [0.025, 0.165, 0], schmal: 0.85 }, schema: { az: 25, el: 18, dist: 0.68, ziel: [0.025, 0.165, 0], schmal: 0.85 } },
 };
@@ -457,8 +457,8 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     g1.add(innen);
     let etInnen: Sprite | null = null;
     let innenS: ReturnType<typeof spule> | null = null;
-    // Beschriftung der Induktionsspule: im Aufbau über dem Spulenkörper der Feldspule (nie auf dem Orange), von oben hinter der Feldspule
-    const setzeEtInnen = () => { if (etInnen) { const d = ansichtId === "draufsicht"; etInnen.position.set(d ? 0.04 : 0.02, d ? 0.03 : -0.045, d ? -0.082 : 0.085); } };
+    // Beschriftung der Induktionsspule, nie auf dem Orange: im Aufbau unter der Feldspule, von oben davor zwischen den Geräten, in der Schemaansicht darüber
+    const setzeEtInnen = () => { if (etInnen) { const [x, y, zz] = ansichtId === "draufsicht" ? [0.028, 0, 0.082] : ansichtId === "schema" ? [0.075, 0.105, -0.02] : [0.02, -0.045, 0.085]; etInnen.position.set(x!, y!, zz!); } };
     const baueInnen = () => {
       if (innenS) { innen.remove(innenS.gruppe); gpuFrei(innenS.gruppe); }
       const n = ringeInduktion(z.Ni);

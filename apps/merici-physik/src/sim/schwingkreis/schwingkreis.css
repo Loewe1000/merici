@@ -14,5 +14,7 @@
 /* Tablet hoch: Die Anzeige über der Bedienung ist niedrig. Das Oszilloskop wird flacher, damit beide Diagramme darunter ohne Scrollen zu sehen sind */
 @media (min-width: 700px) and (orientation: portrait) {
   .sim-labor[data-anzeige-braucht] .sim-panel.s4:has(.s4-resonanz) > .sp-karte > .kv.oszi { height: 170px; }
-  .sim-labor[data-anzeige-braucht] .s4-resonanz .sp-gitter2 { grid-template-columns: repeat(2, minmax(0, 1fr)); height: 200px; }
+  .sim-labor[data-anzeige-braucht] .s4-resonanz .sp-gitter2 { grid-template-columns: repeat(2, minmax(0, 1fr)); height: 180px; }
 }
+/* Mit Generator wird der Schirm in die Breite gezogen (panel.tsx): Linien behalten dabei ihre Stärke */
+.s4:has(.s4-resonanz) .kv.oszi svg * { vector-effect: non-scaling-stroke; }

@@ -58,7 +58,7 @@ const AUSW_R2_U: AuswertungDef = {
 const AUSW_1R_B: AuswertungDef = {
   id: "1r-B",
   titel: "$\\frac{1}{r}$ gegen $B$",
-  hinweis: "Bei fester Spannung gilt $\\frac{1}{r} = \\sqrt{\\frac{e}{2 \\cdot m \\cdot U_B}} \\cdot B$. Aus der Steigung $s$ folgt $\\frac{e}{m} = 2 \\cdot U_B \\cdot s^{2}$.",
+  hinweis: "Bei fester Spannung gilt $\\frac{1}{r} = \\sqrt{\\frac{e}{2 \\cdot m \\cdot U_B}} \\cdot B$. Aus der Steigung $s$ folgt $\\frac{e}{m} = 2 \\cdot U_B \\cdot s^{2}$. Rechne $s$ vorher um, denn $B$ steht in $\\mathsf{mT}$ und $1\\,\\mathsf{mT} = 0{,}001\\,\\mathsf{T}$. Zum Beispiel gilt $5\\,\\frac{1}{\\mathsf{m \\cdot mT}} = 5000\\,\\frac{1}{\\mathsf{m \\cdot T}}$.",
   x: { symbol: "B", einheit: "mT", faktor: 1000 },
   y: { symbol: "1/r", tex: "\\frac{1}{r}", einheit: "1/m", faktor: 1 },
   modell: "proportional",

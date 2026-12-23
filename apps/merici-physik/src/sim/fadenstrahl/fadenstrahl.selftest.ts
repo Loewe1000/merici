@@ -1,7 +1,7 @@
 // Selbsttest des Fadenstrahl-Kurses: Ablesen an der Skala (Sollwert, Toleranz, Lupe), Worst-Case für e/m und m, Kontrollreihe mit abgelesenen Radien,
 // Auswertungs-Wächter, Skala deckt alle Kreise ab, Texte der neuen Zielarten ohne Gedankenstriche.
 // Einbinden: `runFadenSelftest(fail)` in sim.selftest.ts aufrufen (neben runAbleseSelftest).
-import { levelStart, pruefeKontrollreihe, pruefeLevel, pruefeMessreihe } from "../kern/kurs";
+import { levelStart, pruefeErgebnisMitMessung, pruefeKontrollreihe, pruefeLevel, pruefeMessreihe } from "../kern/kurs";
 import { ablesungEintragen, auswerten, leereTabelle, offeneAblesungen, uebernehmen } from "../kern/messtabelle";
 import { imFenster } from "../kern/ablese";
 import type { Messtabelle, SimZustand } from "../kern/typen";
@@ -20,6 +20,7 @@ export function runFadenSelftest(fail: Fail) {
   spaltenTest(fail, w);
   worstCaseTest(fail, w);
   kontrollreiheTest(fail, w);
+  stromReiheTest(fail, w);
   waechterTest(fail, w);
   skalaTest(fail, w);
   textTest(fail, w);
@@ -128,6 +129,23 @@ function kontrollreiheTest(fail: Fail, w: string) {
   if (!pruefeMessreihe(u, t).ok) fail(w, "Ablesen üben: drei abgelesene Radien gelten nicht");
   if (pruefeMessreihe(u, t2).ok) fail(w, "Ablesen üben: nicht abgelesene Zeilen zählen");
   if (pruefeLevel(u, FADENSTRAHL, { tabelle: t }).ok !== true) fail(w, "Ablesen üben: pruefeLevel");
+}
+
+/** e/m über den Spulenstrom (1/r gegen B): auch mit dieser Reihe muss das Level lösbar sein, selbst wenn jede Ablesung an der Grenze liegt */
+function stromReiheTest(fail: Fail, w: string) {
+  const l = level("faden-6-em");
+  const aus = FADENSTRAHL.auswertungen.find((a) => a.id === "1r-B")!;
+  for (const [U, stroeme] of [[200, [1, 1.3, 1.6, 1.9, 2.2]], [100, [1, 1.1, 1.2, 1.4, 1.6]]] as const) for (const vz of [1, -1]) {
+    let t = leereTabelle();
+    for (const I of stroeme) {
+      const z = normalisiere({ ...START, U, I, ablesen: 2 });
+      t = uebernehmen(FADENSTRAHL, z, t, 30, undefined, { r: radiusExakt(z)! + vz * K.ableseTol.ohne }).tabelle;
+    }
+    const lauf = auswerten(aus, t).ergebnis;
+    if ("fehler" in lauf) { fail(w, `Stromreihe bei ${U} V: ${lauf.fehler}`); continue; }
+    const p = pruefeErgebnisMitMessung(l, FADENSTRAHL, lauf.wert, t);
+    if (!p.ok) fail(w, `Stromreihe bei ${U} V (Ablesungen ${vz > 0 ? "zu groß" : "zu klein"}): ${p.meldung}`);
+  }
 }
 
 function waechterTest(fail: Fail, w: string) {

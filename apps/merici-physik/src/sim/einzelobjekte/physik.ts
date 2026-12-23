@@ -10,6 +10,7 @@
 // Bei Photonen lässt sich ein Spalt schließen (spalt = 1): dann entsteht das Beugungsbild eines Einzelspalts der Breite bE (Unbestimmtheit).
 // Zweiter Versuch (versuch = 1): Strahlteiler mit zwei Detektoren und Koinzidenzzähler.
 import { E_LADUNG, H_PLANCK, M_ELEKTRON, intensitaet, sinWinkel, spektralRgb, zeigerKette, type Struktur } from "../kern/welle";
+import { poisson, zufallszahl } from "../kern/zufall";
 
 export const K = {
   photon: {
@@ -157,14 +158,7 @@ export function verteilung(z: EinzelZustand): Float64Array {
   return p;
 }
 
-/** Zufallszahl 0 bis 1 aus Durchlauf und Nummer (fester Zufallsstrom) */
-export function zufallszahl(lauf: number, i: number): number {
-  let x = (Math.imul(lauf, 0x9e3779b1) + Math.imul(i + 1, 0x85ebca6b)) >>> 0;
-  x ^= x >>> 16; x = Math.imul(x, 0x7feb352d) >>> 0;
-  x ^= x >>> 15; x = Math.imul(x, 0x846ca68b) >>> 0;
-  x ^= x >>> 16;
-  return (x >>> 0) / 4294967296;
-}
+export { zufallszahl };
 
 /** Ort des i-ten Treffers auf dem Schirm von −1 bis 1 (Anteil der halben Breite) */
 export function trefferOrt(z: EinzelZustand, i: number): number {
@@ -350,19 +344,6 @@ export const ZAEHLRATEN = {
   /** Photonenpaare: Der Auslösedetektor T meldet ein Photon, das zweite läuft zum Strahlteiler. Von 100 Meldungen kommen je 5 bei A oder B an */
   paar: { t: 100000, ta: 5000, tb: 5000, /** Anteil gegenüber zufälligem Zusammentreffen bei 10 ns Fenster (mehrere Paare gleichzeitig) */ rest: 0.02 },
 };
-
-/** Poisson-verteilte Zahl mit dem Mittelwert m aus zwei festen Zufallszahlen */
-function poisson(m: number, lauf: number, i: number): number {
-  if (m <= 0) return 0;
-  if (m < 40) {
-    let p = Math.exp(-m), summe = p, k = 0;
-    const u = zufallszahl(lauf + 101, i);
-    while (u > summe && k < 200) { k++; p *= m / k; summe += p; }
-    return k;
-  }
-  const u = Math.max(1e-9, zufallszahl(lauf + 101, i)), v = zufallszahl(lauf + 211, i);
-  return Math.max(0, Math.round(m + Math.sqrt(m) * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)));
-}
 
 export interface Zaehlung {
   /** Auslösedetektor T (nur bei Photonenpaaren) */

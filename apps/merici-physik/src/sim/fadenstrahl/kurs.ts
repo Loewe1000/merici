@@ -2,7 +2,7 @@
 //   1 Strahl und Kreisbahn (gA): Strahl, Kreisbahn, Fehlersuche Kolben gedreht, Lorentzkraft
 //   2 Was die Größe des Kreises bestimmt (gA): Vorhersage Strom, Untersuchung, Vorhersage Spannung, Kreisbahn, Energiesatz, Marke (zweite Marke freiwillig)
 //   3 Vom Kreis zur Masse (gA): Fehlersuche Heizung (freiwillig), Ablesen, eigene Messreihe (Messauftrag), Auswertungsweg, andere Teilchen
-//   4 Die Masse selbst bestimmen (eA): schräger Start, e/m aus der Steigung (Messauftrag), Masse aus zweiter Messreihe, Zusammenfassung mit Genauigkeit
+//   4 Die Masse selbst bestimmen (eA): schräger Start, Herleitung der Formel für e/m, e/m aus der Steigung (Messauftrag), Masse aus zweiter Messreihe, Zusammenfassung mit Genauigkeit
 // Messen heißt hier ablesen: In den Leveln mit Zustand `ablesen` (1 mit Hilfslinie, 2 ohne) liest das Kind den Durchmesser an der Skala, rechnet r = d : 2 und trägt r ein.
 // Jedes Level hat Lernziel, drei Tipps (vom Allgemeinen zum Konkreten), meist eine Verständnisfrage und eine Musterlösung, die der Selbsttest gegen das Ziel prüft.
 // Statuszeile und Ziel-Beschreibungen ohne $…$: sie erscheinen auch in der Rückmeldung als reiner Text.
@@ -78,7 +78,7 @@ const L_EM: KursLevel = {
   anzeigen: ["fs-lupe"],
   ziel: { typ: "ergebnis", groesse: "e/m", wert: FADEN_E_MIT_M, relTol: 0.06, einheit: "C/kg", auswertung: "r2-U", mindest: 5 },
   tipps: [
-    "Nimm mehrere Messungen mit verschiedenen Spannungen auf. Lies jedes Mal den Durchmesser an der Skala ab (die Lupe hilft), halbiere ihn und trage den Radius ein. Unter etwa 3 cm Radius wird die Ablesung ungenau.",
+    "Nimm mehrere Messungen auf, mit verschiedenen Spannungen oder mit verschiedenen Spulenströmen. Lies jedes Mal den Durchmesser an der Skala ab (die Lupe hilft), halbiere ihn und trage den Radius ein. Unter etwa 3 cm Radius wird die Ablesung ungenau.",
     "Das Magnetfeld $B$ steht in der Tabelle, berechnet aus dem Spulenstrom. Die Formel für Helmholtzspulen steht unter „Spulendaten anzeigen“.",
     "Bei $r^{2}$ gegen $U_B$ mit der Steigung $a$ gilt $\\frac{e}{m} = \\frac{2}{a \\cdot B^{2}}$, bei $\\frac{1}{r}$ gegen $B$ mit der Steigung $s$ gilt $\\frac{e}{m} = 2 \\cdot U_B \\cdot s^{2}$. Rechne zuerst um: $1\\,\\mathsf{cm^{2}} = 0{,}0001\\,\\mathsf{m^{2}}$ und $1\\,\\mathsf{mT} = 0{,}001\\,\\mathsf{T}$.",
   ],
@@ -94,7 +94,7 @@ const L_EM: KursLevel = {
     erklaerung: "Aus $e \\cdot U_B = \\frac{1}{2} m v^{2}$ folgt $v^{2} \\sim U_B$. Wegen $r = \\frac{m \\cdot v}{e \\cdot B}$ ist $r^{2} \\sim v^{2}$. Der Radius allein ist nicht proportional zu $U_B$, sondern zu $\\sqrt{U_B}$, und das Magnetfeld hängt nur vom Spulenstrom ab, nicht von der Spannung.",
   },
   kriterien: "Ergebnis innerhalb von 6 % vom Literaturwert $1{,}76 \\cdot 10^{11}\\,\\mathsf{\\frac{C}{kg}}$ (der Selbsttest rechnet den schlechtesten Fall: alle Ablesungen um die Toleranz von $0{,}75\\,\\mathsf{mm}$ daneben). Der Spulenstrom ist frei, die Auswertung meldet, wenn er sich zwischen den Messungen geändert hat. Bei Radien unter etwa 3 cm wird die Ablesung ungenau, die Musterlösung bleibt darüber.",
-  musterloesung: { messreihe: [{ U: 100 }, { U: 140 }, { U: 180 }, { U: 220 }, { U: 260 }, { U: 300 }] },
+  musterloesung: { messreihe: [{ U: 100 }, { U: 140 }, { U: 180 }, { U: 220 }, { U: 260 }, { U: 300 }], reihen: { "1r-B": [1, 1.2, 1.4, 1.6, 1.8, 2].map((I) => ({ U: 200, I })) } },
 };
 
 const L_SICHTBAR: KursLevel = {
@@ -385,7 +385,7 @@ const L_WOVON: KursLevel = {
   sim: "fadenstrahlrohr",
   lernziel: "Du planst eine Untersuchung: Du änderst eine Größe, hältst die anderen fest und findest so heraus, wovon der Radius der Kreisbahn abhängt (gA).",
   anknuepfung: "Der Spulenstrom ändert die Größe des Kreises. Ist er der einzige Regler, der das kann?",
-  aufgabe: "Welche Regler ändern die Größe des Kreises? Plane zuerst. Ändere dann nur $U_B$ und übernimm Messwerte, danach nur $I$. Gehe dabei bis mindestens $220\\,\\mathsf{V}$ und $2\\,\\mathsf{A}$. Erkläre am Ende, was du gesehen hast.",
+  aufgabe: "Welche Regler ändern die Größe des Kreises? Plane zuerst. Erhöhe dann nur $U_B$ auf mindestens $220\\,\\mathsf{V}$ und übernimm Messwerte. Lass $U_B$ oben und erhöhe danach nur $I$ auf mindestens $2\\,\\mathsf{A}$. Erkläre am Ende, was du gesehen hast.",
   setup: { start: { heizung: true, U: 150, I: 1.5, umgepolt: false, winkel: 90 }, gesperrt: ["winkel", ...FEHLERQUELLEN], schema: false, werkzeuge: ["tabelle", "spulendaten"] },
   anzeigen: [],
   ziel: {
@@ -426,11 +426,11 @@ const L_WOVON: KursLevel = {
   },
   tipps: [
     "Welche Regler kannst du verändern? Überlege, welche Größe du als Erstes untersuchst und was dabei gleich bleiben muss.",
-    "Ändere nur $U_B$ und beobachte den Kreis an der Skala. Stelle $U_B$ dann zurück und ändere nur $I$. Wie verändert sich der Kreis jeweils?",
+    "Ändere zuerst nur $U_B$ und beobachte den Kreis an der Skala. Lass $U_B$ dann oben stehen und ändere nur $I$. Wie verändert sich der Kreis jeweils?",
     "Die Tabelle hält deine Einstellungen und die Radien fest. Vergleiche Zeilen, in denen sich nur eine Größe unterscheidet.",
   ],
   fragen: { vorher: "Welche Größen könnten den Radius des Kreises verändern? Nenne dir selbst zwei Vermutungen." },
-  kriterien: "Planungslevel (Stufe F4): Die Aufbauregler $U_B$, $I$, Polwender und Heizung sind frei, gesperrt sind nur Winkel und Fehlerquellen. Zuerst wählt das Kind den Plan (nur eine Größe ändern, die andere festhalten), dann untersucht es frei und begründet. Gewertet wird die Begründung. Musterlösung: $r \\sim \\frac{\\sqrt{U_B}}{I}$, beide Größen wirken, in verschiedene Richtungen.",
+  kriterien: "Planungslevel (Stufe F4): Die Aufbauregler $U_B$, $I$, Polwender und Heizung sind frei, gesperrt sind nur Winkel und Fehlerquellen. Zuerst wählt das Kind den Plan (nur eine Größe ändern, die andere festhalten), dann untersucht es frei und begründet. Gewertet wird die Begründung. Geprüft werden nur die Endstellungen der Regler (beide oben), ob nacheinander geändert wurde, zeigt die Messtabelle. Musterlösung: $r \\sim \\frac{\\sqrt{U_B}}{I}$, beide Größen wirken, in verschiedene Richtungen.",
   musterloesung: { zustand: { U: 220, I: 2 }, vorhersage: { wahl: 1, begruendung: 2 } },
 };
 
@@ -487,6 +487,7 @@ const L_MASSE: KursLevel = {
   lernziel: "Du verbindest die spezifische Ladung mit der Elementarladung und berechnest die Masse des Elektrons (eA).",
   anknuepfung: "Du hast $\\frac{e}{m}$ gemessen, aber noch nicht die Masse allein. Was fehlt?",
   aufgabe: "Wie groß ist die Masse $m$ des Elektrons? Die Elementarladung $e = 1{,}602 \\cdot 10^{-19}\\,\\mathsf{C}$ kennt man aus einem anderen Versuch. Prüfe dabei deinen Wert für $\\frac{e}{m}$: Miss mindestens fünf Radien bei einem anderen Spulenstrom als vorher und gib dann $m$ an.",
+  fragen: { nachher: "Welches $\\frac{e}{m}$ folgt aus dieser zweiten Messreihe? Vergleiche es mit deinem notierten Wert. Um wie viel Prozent weichen beide ab, und passt das zu deiner Ablesegenauigkeit?" },
   setup: { start: { heizung: true, U: 100, I: 1.1, umgepolt: false, winkel: 90, ablesen: 2 }, gesperrt: ["umgepolt", "winkel", "erdfeld", "ablesefehler", "ablesen"], schema: false, werkzeuge: ["tabelle", "spulendaten", "auswertung"], auswertungen: ["masse"], ergebnisVerbergen: true },
   anzeigen: ["fs-lupe"],
   ziel: { typ: "ergebnis", groesse: "m", wert: K.m, relTol: 0.06, einheit: "kg", auswertung: "masse", mindest: 5 },
@@ -501,7 +502,7 @@ const L_MASSE: KursLevel = {
     "Die Steigung von $r^{2}$ gegen $U_B$ liefert $\\frac{e}{m}$. Es gilt $\\frac{e}{m} = e : m$. Stelle diese Gleichung nach $m$ um.",
     "$m = \\frac{e}{e/m}$ mit $e = 1{,}602 \\cdot 10^{-19}\\,\\mathsf{C}$. Setze im Nenner deinen Wert ein, er liegt in der Größenordnung $10^{11}\\,\\mathsf{\\frac{C}{kg}}$. Achte auf die Vorzeichen der Zehnerpotenzen.",
   ],
-  kriterien: "Ergebnis innerhalb von 6 % von $m = 9{,}11 \\cdot 10^{-31}\\,\\mathsf{kg}$ (derselbe relative Fehler wie bei $\\frac{e}{m}$). Rechnung: $m = \\frac{e}{e/m}$. Verlangt sind mindestens fünf eigene Messwerte: Die zweite Messreihe bei anderem Spulenstrom prüft, ob dasselbe $\\frac{e}{m}$ herauskommt. Die Frage danach greift die Fehlerfortpflanzung auf.",
+  kriterien: "Ergebnis innerhalb von 6 % von $m = 9{,}11 \\cdot 10^{-31}\\,\\mathsf{kg}$ (derselbe relative Fehler wie bei $\\frac{e}{m}$). Rechnung: $m = \\frac{e}{e/m}$. Verlangt sind mindestens fünf eigene Messwerte: Die zweite Messreihe bei anderem Spulenstrom prüft, ob dasselbe $\\frac{e}{m}$ herauskommt. Die Fragen danach vergleichen die beiden Werte für $\\frac{e}{m}$ und greifen die Fehlerfortpflanzung auf.",
   musterloesung: { messreihe: [{ U: 80 }, { U: 120 }, { U: 160 }, { U: 200 }, { U: 240 }] },
 };
 
@@ -528,7 +529,7 @@ const L_SCHRAUBE: KursLevel = {
     },
     versuch: [
       { groesse: "winkel", wert: 60, tol: 15, beschreibung: "Stelle den Winkel zwischen 45° und 75°" },
-      { groesse: "typ", ist: "schraube", beschreibung: "Der Strahl soll den Kreis in der Bildebene verlassen" },
+      { groesse: "typ", ist: "schraube", beschreibung: "Der Strahl soll nicht mehr auf einem Kreis laufen" },
     ],
     begruendung: {
       frage: "Wie erklärst du, was du gesehen hast?",
@@ -716,7 +717,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
       { typ: "text", text: "Zwei gleiche Spulen im Abstand ihres Radius $R$ heißen Helmholtzspulen. Zwischen ihnen ist das Feld fast homogen, deshalb hat $B$ auf der ganzen Kreisbahn denselben Wert." },
       { typ: "bild", bild: "fadenstrahl-spulen", unterschrift: "Helmholtzspulen von der Seite gesehen, schematisch. Die Feldlinien im Kolben sind parallel und gleich dicht." },
       { typ: "formel", tex: "B = \\left(\\frac{4}{5}\\right)^{\\frac{3}{2}} \\cdot \\frac{\\mu_{0} \\cdot n \\cdot I}{R}", text: "Feld zwischen den Spulen mit $\\mu_{0} = 1{,}26 \\cdot 10^{-6}\\,\\mathsf{\\frac{V \\cdot s}{A \\cdot m}}$, $n = 130$ Windungen je Spule, Radius $R = 0{,}15\\,\\mathsf{m}$ und Spulenstrom $I$. Bei $I = 1\\,\\mathsf{A}$ ist $B$ etwa $0{,}78\\,\\mathsf{mT}$." },
-      { typ: "formel", tex: "\\frac{e}{m} = \\frac{2 \\cdot U_{B}}{r^{2} \\cdot B^{2}}", text: "$U_{B}$ ist die Beschleunigungsspannung, $r$ der Radius und $B$ das Feld. Mit der Steigung $a$ der Geraden von $r^{2}$ gegen $U_{B}$ wird daraus $\\frac{e}{m} = \\frac{2}{a \\cdot B^{2}}$. Die Gerade nutzt alle Messpunkte." },
+      { typ: "formel", tex: "\\frac{e}{m} = \\frac{2 \\cdot U_{B}}{r^{2} \\cdot B^{2}}", text: "$U_{B}$ ist die Beschleunigungsspannung, $r$ der Radius und $B$ das Feld. Sie entsteht, wenn du $v$ aus der Kreisbahn in den Energiesatz einsetzt. Mit der Steigung $a$ der Geraden von $r^{2}$ gegen $U_{B}$ wird daraus $\\frac{e}{m} = \\frac{2}{a \\cdot B^{2}}$. Die Gerade nutzt alle Messpunkte." },
       { typ: "bild", bild: "fadenstrahl-em", unterschrift: "Wähle einen Messpunkt. Der Radius ist auf 1 mm gerundet, wie bei einer Ablesung. Je größer der Kreis, desto weniger streut das Ergebnis." },
       { typ: "text", text: "Am echten Rohr liegt die Skala hinter dem Strahl. Schaust du schräg darauf, liest du falsch ab: Das heißt Parallaxe. Ein Spiegel hinter der Skala hilft, wenn du den Strahl mit seinem Spiegelbild zur Deckung bringst." },
       { typ: "merke", text: "So wird aus einem Kreis eine Masse. Rechne mit Metern und Tesla.\n1. Berechne $B$ aus dem Spulenstrom.\n2. Lies den Durchmesser $d$ ab und rechne $r = \\frac{d}{2}$.\n3. Trage $r^{2}$ gegen $U_{B}$ auf und bestimme die Steigung $a$.\n4. Berechne $\\frac{e}{m} = \\frac{2}{a \\cdot B^{2}}$.\n5. Teile die bekannte Elementarladung $e = 1{,}60 \\cdot 10^{-19}\\,\\mathsf{C}$ durch $\\frac{e}{m}$. Das Ergebnis ist die Masse $m$." },
@@ -744,6 +745,43 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
       },
     ],
     kriterien: "Helmholtzfeld $B = \\left(\\frac{4}{5}\\right)^{\\frac{3}{2}} \\cdot \\frac{\\mu_{0} \\cdot n \\cdot I}{R}$, Radius an der Skala ablesen ($r = \\frac{d}{2}$) und $\\frac{e}{m} = \\frac{2}{a \\cdot B^{2}}$ aus der Steigung von $r^{2}$ gegen $U_{B}$. Bereitet das Level „e/m aus der Steigung bestimmen“ vor; die Rechnung dort bleibt dem Kind überlassen. Das Widget rechnet nur einen Einzelpunkt und zeigt den Einfluss der Ablesegenauigkeit.",
+  },
+  {
+    art: "erklaeren",
+    id: "fadenstrahl-e-herleitung",
+    titel: "Woher kommt die Formel für e/m?",
+    lernziel: "Du leitest $\\frac{e}{m} = \\frac{2 \\cdot U_{B}}{r^{2} \\cdot B^{2}}$ aus der Kreisbahn und dem Energiesatz her und begründest jeden Schritt (eA).",
+    anknuepfung: "Zurück zum senkrechten Start. Die Formel für $\\frac{e}{m}$ kennst du schon: Jetzt leitest du sie selbst her.",
+    bloecke: [
+      { typ: "text", text: "Du kennst zwei Beziehungen für dasselbe Elektron: die Kreisbahn und den Energiesatz. In beiden steckt die Geschwindigkeit $v$.\nDas Tempo kannst du nicht messen. Deshalb bringst du $v$ aus den Gleichungen heraus." },
+      { typ: "formel", tex: "e \\cdot v \\cdot B = \\frac{m \\cdot v^{2}}{r} \\quad\\Rightarrow\\quad v = \\frac{e \\cdot B \\cdot r}{m}", text: "Schritt 1: Die Lorentzkraft liefert die Zentripetalkraft. Teile durch $v$ und löse nach $v$ auf." },
+      { typ: "formel", tex: "e \\cdot U_{B} = \\frac{1}{2} \\cdot m \\cdot \\left(\\frac{e \\cdot B \\cdot r}{m}\\right)^{2} = \\frac{e^{2} \\cdot B^{2} \\cdot r^{2}}{2 \\cdot m}", text: "Schritt 2: Setze $v$ in den Energiesatz ein. Das darfst du, weil die Spannung dem Elektron genau das Tempo gibt, mit dem es auf dem Kreis läuft. Ein $m$ kürzt sich." },
+      { typ: "formel", tex: "\\frac{e}{m} = \\frac{2 \\cdot U_{B}}{r^{2} \\cdot B^{2}}", text: "Schritt 3: Teile beide Seiten durch $e$, dann bleibt rechts $\\frac{e}{m}$ einmal stehen. Löse danach auf." },
+      { typ: "merke", text: "Setzt du $v$ aus der Kreisbahn in den Energiesatz ein, erhältst du $\\frac{e}{m} = \\frac{2 \\cdot U_{B}}{r^{2} \\cdot B^{2}}$. Spannung $U_{B}$, Radius $r$ und Feld $B$ kannst du messen oder berechnen, das Tempo $v$ brauchst du nicht." },
+    ],
+    fragen: [
+      {
+        frage: "Warum darfst du $v$ aus der Kreisbahn in den Energiesatz einsetzen?",
+        optionen: [
+          "Beide Gleichungen beschreiben dasselbe Elektron mit demselben Tempo $v$.",
+          "Die Lorentzkraft beschleunigt das Elektron auf dasselbe Tempo wie die Spannung.",
+          "Zentripetalkraft und Bewegungsenergie sind dieselbe Größe in anderen Einheiten.",
+        ],
+        richtig: 0,
+        erklaerung: "Die Lorentzkraft steht senkrecht zur Bewegung und ändert das Tempo nicht, sie beschleunigt also auf kein Tempo. Eine Kraft ist auch keine Energie. Entscheidend ist, woher und wohin das Elektron fliegt: Die Spannung gibt ihm das Tempo, und genau damit läuft es auf dem Kreis.",
+      },
+      {
+        frage: "Nach Schritt 2 steht da $e \\cdot U_{B} = \\frac{e^{2} \\cdot B^{2} \\cdot r^{2}}{2 \\cdot m}$. Welche Umformung führt zu $\\frac{e}{m}$?",
+        optionen: [
+          "Durch $e$ teilen, mit 2 multiplizieren, durch $B^{2} \\cdot r^{2}$ teilen",
+          "Durch $e^{2}$ teilen, durch 2 teilen, mit $B^{2} \\cdot r^{2}$ multiplizieren",
+          "Mit $e$ multiplizieren, mit 2 multiplizieren, durch $B^{2} \\cdot r^{2}$ teilen",
+        ],
+        richtig: 0,
+        erklaerung: "Rechts soll nur $\\frac{e}{m}$ übrig bleiben. Von $e^{2}$ muss also ein $e$ weg, und die 2 im Nenner wird durch Multiplizieren aufgehoben. $B^{2} \\cdot r^{2}$ steht rechts als Faktor und wird deshalb durch Teilen auf die andere Seite gebracht.",
+      },
+    ],
+    kriterien: "Herleitung von $\\frac{e}{m} = \\frac{2 \\cdot U_{B}}{r^{2} \\cdot B^{2}}$ in drei Schritten (eA): Kreisbahn nach $v$ auflösen, in den Energiesatz einsetzen, nach $\\frac{e}{m}$ auflösen. Typische Fehlvorstellung: Das Magnetfeld mache die Elektronen auf der Bahn schneller.",
   },
   {
     art: "erklaeren",
@@ -833,11 +871,11 @@ export const KURS: KursDef = {
     {
       id: "faden-masse",
       titel: "Die Masse selbst bestimmen",
-      lernziel: "Du deutest die Bahn bei schrägem Start, bestimmst mit einer eigenen Messreihe die spezifische Ladung und die Masse des Elektrons und schätzt die Genauigkeit ab (eA).",
+      lernziel: "Du deutest die Bahn bei schrägem Start, leitest die Formel für $\\frac{e}{m}$ her, bestimmst mit einer eigenen Messreihe die spezifische Ladung und die Masse des Elektrons und schätzt die Genauigkeit ab (eA).",
       niveau: "eA",
       frage: "Was passiert bei schrägem Start, und wie genau kannst du die Masse selbst bestimmen?",
       fazit: "Schräg gestartete Elektronen laufen auf einer Schraubenbahn und folgen denselben Regeln. Eine Ausgleichsgerade über mehrere Radien liefert die Masse auf wenige Prozent.",
-      level: [L_SCHRAUBE, L_EM, L_MASSE, erkl("fadenstrahl-e-genau")],
+      level: [L_SCHRAUBE, erkl("fadenstrahl-e-herleitung"), L_EM, L_MASSE, erkl("fadenstrahl-e-genau")],
     },
   ],
 };

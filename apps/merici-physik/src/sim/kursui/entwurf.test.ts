@@ -121,7 +121,7 @@ const schreibe = (text: string) => act(async () => {
 });
 const messzeilen = () => document.querySelectorAll(".mt-loeschen").length;
 /** Level mit eingetippter Antwort, dessen Versuch sich am Anfang messen lässt */
-const mitAntwort = simLevel.find(({ level }) => { const def = SIMS[level.sim]!.def; return level.ziel.typ === "ergebnis" && uebernehmen(def, levelStart(def, level), leereTabelle(), 30, 0).tabelle.zeilen.length === 1; })!;
+const mitAntwort = simLevel.find(({ level }) => { const def = SIMS[level.sim]!.def; return level.ziel.typ === "ergebnis" && !level.messplan && uebernehmen(def, levelStart(def, level), leereTabelle(), 30, 0).tabelle.zeilen.length === 1; })!;
 
 test("Ablauf mitten im Level: Antwort, Messwerte und Tipps liegen im Konto, sind nach der Anmeldung wieder da, nie bei einer anderen Person", async () => {
   const id = mitAntwort.level.id;

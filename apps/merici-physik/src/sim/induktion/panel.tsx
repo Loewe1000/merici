@@ -3,7 +3,7 @@
 // Schritte der Lenzschen Regel. Selbstinduktion: Strom und Spannung der Spule beim Ein- und Ausschalten. Alles geschlossene Funktionen (physik.ts).
 import { useState } from "react";
 import { RichText } from "../../ui/content/richText";
-import { Kurvenbild, type Marke, type Punkte, type Reihe } from "../ui/Kurvenbild";
+import { Kurvenbild, Legende, type Marke, type Punkte, type Reihe } from "../ui/Kurvenbild";
 import type { PanelProps } from "../ui/panelTyp";
 import { useUhr } from "../ui/useUhr";
 import { ZeitSteuerung } from "../ui/ZeitSteuerung";
@@ -230,14 +230,19 @@ function Spule({ z, t, uhr, tauMarke, setTauMarke }: { z: InduktionZustand; t: n
   const tf = W >= 1 ? 1 : 1e3;
   const marken: Marke[] = tauMarke && !z.ohneTau && !z.fest ? [1, 2, 3].map((k) => ({ x: k * tau * tf, farbe: "#8a8f98" })) : [];
   const skal = (p: Punkte): Punkte => p.map((q) => [q[0] * tf, q[1]] as [number, number]);
+  // Vergleich vorher und nachher (festes Maß): Ist der Kern drin, bleibt die Kurve ohne Kern gestrichelt stehen
+  const ohne = z.fest && z.kern ? { ...z, kern: false } : null;
+  const vorher = (punkte: Punkte): Reihe[] => [{ name: "ohne Kern", farbe: "#8a8f98", punkte: skal(punkte), art: "gestrichelt" }];
+  const legende = ohne && <Legende eintraege={[{ farbe: FARBE.u, tex: "\\mathsf{mit\\ Eisenkern}" }, { farbe: "#8a8f98", tex: "\\mathsf{ohne\\ Eisenkern}", gestrichelt: true }]} />;
   return (
     <div className="sim-panel zweispaltig" aria-label="Selbstinduktion">
       <section className="sp-karte" aria-labelledby="sl-i">
         <h3 id="sl-i">Schaltung und Strom in der Spule</h3>
         <Schaltbild z={z} />
+        {legende}
         <Kurvenbild
           titel={`Diagramm: Strom in der Spule gegen die Zeit nach dem ${z.an ? "Einschalten" : "Ausschalten"}`}
-          reihen={[{ name: "I", farbe: FARBE.u, punkte: skal(iPkt) }]} x={{ min: 0, max: W * tf }} y={{ min: 0, max: iMax * eU.faktor * 1.1 }}
+          reihen={[...(ohne ? vorher(kurve((x) => stromSpule(ohne, x), W, eU.faktor)) : []), { name: "I", farbe: FARBE.u, punkte: skal(iPkt) }]} x={{ min: 0, max: W * tf }} y={{ min: 0, max: iMax * eU.faktor * 1.1 }}
           marken={[...marken, { x: tt * tf, y: stromSpule(z, tt) * eU.faktor, farbe: FARBE.jetzt }]}
           xAchse={{ tex: "t", einheit: tf === 1 ? "s" : "ms" }} yAchse={{ tex: "I", einheit: eU.einheit }} yFein
         />
@@ -247,7 +252,7 @@ function Spule({ z, t, uhr, tauMarke, setTauMarke }: { z: InduktionZustand; t: n
         <h3 id="sl-u">Induktionsspannung der Spule</h3>
         <Kurvenbild
           titel="Diagramm: Induktionsspannung der Spule gegen die Zeit"
-          reihen={[{ name: "U", farbe: FARBE.phi, punkte: skal(uPkt) }]} x={{ min: 0, max: W * tf }} y={{ min: -z.U0 * 1.15, max: z.U0 * 1.15 }}
+          reihen={[...(ohne ? vorher(kurve((x) => spannungInd(ohne, x), W, 1)) : []), { name: "U", farbe: FARBE.phi, punkte: skal(uPkt) }]} x={{ min: 0, max: W * tf }} y={{ min: -z.U0 * 1.15, max: z.U0 * 1.15 }}
           marken={[...marken, { x: tt * tf, y: spannungInd(z, tt), farbe: FARBE.jetzt }]}
           xAchse={{ tex: "t", einheit: tf === 1 ? "s" : "ms" }} yAchse={{ tex: "U_{\\mathrm{ind}}", einheit: "V" }} yFein
         />

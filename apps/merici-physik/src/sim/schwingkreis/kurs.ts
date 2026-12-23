@@ -1,7 +1,7 @@
 // Kurs „Wie stellt man einen Sender auf seine Frequenz ein?“ am Schwingkreis.
 //   1 Was schwingt im Sender? (alle): Schwingung auslösen, Aufbau und Frequenz, T am Oszilloskop ablesen
 //   2 Die Frequenz einstellen (alle): Vorhersage Kapazität, Thomson, T = 1,0 ms, unbekannte Induktivität (Messauftrag), Kontrollreihe (freiwillig)
-//   3 Energie und Dämpfung (eA): Energie, Federpendel, Phase, Grenzfall, Fehlersuche (freiwillig)
+//   3 Energie und Dämpfung (eA): Energie, Federpendel, Phase, Grenzfall, Dämpfung, Fehlersuche (freiwillig)
 //   4 Resonanz (eA): Resonanz finden, Resonanzkurve, Eigenfrequenz gegen C (Messauftrag)
 // Messen heißt ablesen: Mit Zustand `ablesen` (1 mit Maxima-Linien, 2 ohne) zählt das Kind am Standbild die Kästchen; im Betrieb mit Generator heißt `ablesen`, dass die Resonanzkurve nicht vorgezeichnet wird.
 // Jedes Level hat Lernziel, drei Tipps und eine Musterlösung, die der Selbsttest gegen das Ziel prüft. Ziel-Beschreibungen ohne $…$: sie erscheinen auch in der Rückmeldung als reiner Text.
@@ -122,7 +122,7 @@ const L_AUSLOESEN: KursLevel = {
   sim: "schwingkreis",
   lernziel: "Du erkennst, dass ein geladener Kondensator über eine Spule hin und her schwingt, und liest die Periodendauer am Oszilloskop ab (gA).",
   anknuepfung: "Ein Sender braucht etwas, das von selbst tausende Male in der Sekunde hin und her geht. Ein Kondensator und eine Spule können das vielleicht.",
-  aufgabe: "Stelle das Netzgerät auf $9{,}0\\,\\mathsf{V}$ und lege den Umschalter von „Laden“ auf „Schwingen“. Wähle die Zeitbasis des Oszilloskops so, dass du zwei bis drei Schwingungen siehst. Schätze dann am Schirm, wie lange eine Schwingung dauert, von Berg zu Berg.",
+  aufgabe: "Stelle das Netzgerät auf $9{,}0\\,\\mathsf{V}$ und lege den Umschalter von „Laden“ auf „Schwingen“. Wähle die Zeitbasis des Oszilloskops so, dass du zwei bis drei Schwingungen siehst. Schätze dann am Schirm, wie lange eine Schwingung dauert, von Berg zu Berg. Unter dem Schirm steht $\\mathsf{ms}$: $1\\,\\mathsf{ms} = 1000\\,\\mathsf{\\mu s}$.",
   setup: { start: { ...BASIS, schwingen: false, zeitbasis: 2e-5 }, gesperrt: ["n", "kern", "R", "C", "betrieb"], schema: false, werkzeuge: ["oszilloskop"] },
   anzeigen: ["s4-schaltung", "s4-oszi"],
   ziel: {
@@ -155,7 +155,7 @@ const L_VORHERSAGE_C: KursLevel = {
   sim: "schwingkreis",
   lernziel: "Du sagst voraus, wie die Periodendauer von der Kapazität abhängt, und prüfst es am Versuch (gA).",
   anknuepfung: "Du kannst die Periodendauer ablesen. Bei anderen Kapazitäten kam ein anderer Wert heraus. Aber welche Regel steckt dahinter?",
-  aufgabe: "Der Kreis schwingt mit $C = 2{,}0\\,\\mathsf{\\mu F}$. Du wechselst auf $8{,}0\\,\\mathsf{\\mu F}$, also auf die vierfache Kapazität. Entscheide zuerst, was mit der Periodendauer $T$ geschieht. Probiere es dann aus und begründe.",
+  aufgabe: "Der Kreis schwingt mit $C = 2{,}0\\,\\mathsf{\\mu F}$. Du wechselst auf $8{,}0\\,\\mathsf{\\mu F}$, also auf die vierfache Kapazität. Entscheide zuerst, was mit der Periodendauer $T$ geschieht. Zähle dann, wie viele Kästchen eine Schwingung bei $2{,}0\\,\\mathsf{\\mu F}$ dauert. Wechsle erst danach und begründe.",
   setup: { start: { ...BASIS, zeitbasis: 5e-4 }, gesperrt: ["n", "kern", "R", "U0", "schwingen", "betrieb"], schema: false, werkzeuge: ["oszilloskop"] },
   anzeigen: ["s4-oszi"],
   ziel: {
@@ -406,7 +406,7 @@ const L_FEHLERSUCHE: KursLevel = {
   zusatz: true,
   lernziel: "Du erkennst an der abklingenden Kurve, dass ein Widerstand im Kreis die Periodendauer verlängert, und behebst den Fehler (eA).",
   anknuepfung: "Ein Widerstand dämpft die Schwingung. Er kann auch dafür sorgen, dass dein Sender die falsche Frequenz hat.",
-  aufgabe: "Geplant sind $C = 2{,}0\\,\\mathsf{\\mu F}$ und die Spule mit 1000 Windungen ohne Kern, also $T = 0{,}77\\,\\mathsf{ms}$. Dein Aufbau braucht aber etwa $1{,}0\\,\\mathsf{ms}$. Finde die Abweichung, stelle den Plan her und nenne den Fehler.",
+  aufgabe: "Geplant sind $C = 2{,}0\\,\\mathsf{\\mu F}$ und die Spule mit 1000 Windungen ohne Kern, also $T = 0{,}77\\,\\mathsf{ms}$. Ein Zeitmessgerät hat an deinem Aufbau aber etwa $1{,}0\\,\\mathsf{ms}$ für eine Schwingung gemessen. Finde die Abweichung, stelle den Plan her und nenne den Fehler.",
   setup: { start: { ...BASIS, pendel: true, R: 80, zeitbasis: 5e-4 }, gesperrt: [], schema: false, werkzeuge: ["oszilloskop", "spulendaten"] },
   anzeigen: ["s4-oszi"],
   ziel: {
@@ -454,7 +454,7 @@ const L_RESONANZ: KursLevel = {
   sim: "schwingkreis",
   lernziel: "Du findest die Resonanzfrequenz eines angeregten Kreises und beschreibst die Phase zwischen Generator und Kondensatorspannung (eA).",
   anknuepfung: "Ein Sender strahlt auf seiner Frequenz. Jetzt drehen wir die Sache um: Was tut ein Kreis, wenn er von außen mit irgendeiner Frequenz angeregt wird?",
-  aufgabe: "Ein Generator regt den Kreis an. Fahre mit seiner Frequenz $f$ durch den Bereich und stelle die Stelle ein, an der der Kreis am stärksten mitschwingt. Beobachte am Oszilloskop, wie die blaue Kurve gegen die grüne verschoben ist.",
+  aufgabe: "Ein Generator regt den Kreis an. Fahre mit seiner Frequenz $f$ durch den Bereich und stelle die Stelle ein, an der der Kreis am stärksten mitschwingt. Beobachte am Oszilloskop, wie die blaue Kurve gegen die grüne verschoben ist. Beide haben verschiedene Skalen: Vergleiche Höhen mit den Volt pro Kästchen.",
   setup: { start: { ...BASIS, pendel: true, betrieb: 1, R: 10, fG: 600, UG: 4, zeitbasis: 2e-4, ablesen: 1 }, gesperrt: ["n", "kern", "C", "R", "UG", "betrieb", "fBand", "ablesen"], schema: false, werkzeuge: ["oszilloskop", "spulendaten"] },
   anzeigen: ["s4-res", "s4-oszi"],
   ziel: {
@@ -492,7 +492,7 @@ const L_EIGENFREQUENZ: KursLevel = {
   sim: "schwingkreis",
   lernziel: "Du ermittelst mit einem Resonanzversuch, wie die Eigenfrequenz von der Kapazität abhängt, und bestimmst daraus die Induktivität der Spule (eA).",
   anknuepfung: "Am stärksten schwingt der Kreis bei seiner Eigenfrequenz. Damit kannst du sie messen, ganz ohne Oszilloskop-Kästchen.",
-  aufgabe: "Wie hängt die Eigenfrequenz $f_{0}$ von der Kapazität ab? Untersuche es an dieser Spule mit unbekanntem Kern und bestimme ihre Induktivität $L$. Du hast den Generator, verschiedene Kondensatoren, die Messtabelle und die Auswertung.",
+  aufgabe: "Wie hängt die Eigenfrequenz $f_{0}$ von der Kapazität ab? Untersuche es an dieser Spule mit unbekanntem Kern und bestimme ihre Induktivität $L$. Du hast den Generator, verschiedene Kondensatoren, die Messtabelle und die Auswertung. Am Oszilloskop hat jede Kurve ihre eigene Skala.",
   messauftrag: true,
   messplan: [
     {
@@ -550,11 +550,9 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     anknuepfung: "Nach dem Umschalten ging die Spannung von selbst immer wieder hin und her.",
     bloecke: [
       { typ: "bild", bild: "schwingkreis-aufbau", unterschrift: "Das Schaltbild. Lege den Umschalter um und verfolge, welcher Weg geschlossen ist." },
-      { typ: "text", text: "Ein Schwingkreis besteht aus einem Kondensator und einer Spule in einem Stromkreis. Das Netzgerät lädt nur den Kondensator auf. Danach trennt der Umschalter es ab." },
+      { typ: "text", text: "Ein Schwingkreis besteht aus einem Kondensator und einer Spule in einem Stromkreis. Das Netzgerät lädt nur den Kondensator auf. Danach trennt der Umschalter es ab.\nDer Kondensator entlädt sich, der Strom wächst. Ändert sich der Strom, erzeugt die Spule selbst eine Spannung, die dagegen wirkt (Selbstinduktion). Ist der Kondensator leer, treibt sie den Strom deshalb weiter.\nSo wird der Kondensator umgekehrt geladen. Dann läuft alles rückwärts, bis der Anfang wieder erreicht ist. Echte Kreise haben Widerstand, darum klingt die Schwingung langsam ab.\nDie Amplitude ist der größte Wert der Spannung, die Periodendauer $T$ die Zeit für eine ganze Schwingung. Die Frequenz $f$ sagt, wie viele Schwingungen in eine Sekunde passen." },
       { typ: "bild", bild: "schwingkreis-tisch", unterschrift: "So kann der Aufbau auf dem Tisch aussehen." },
-      { typ: "text", text: "Der Kondensator entlädt sich, der Strom wächst. Ändert sich der Strom, erzeugt die Spule selbst eine Spannung, die dagegen wirkt (Selbstinduktion). Ist der Kondensator leer, treibt sie den Strom deshalb weiter.\nSo wird der Kondensator umgekehrt geladen. Dann läuft alles rückwärts, bis der Anfang wieder erreicht ist. Echte Kreise haben Widerstand, darum klingt die Schwingung langsam ab." },
       { typ: "bild", bild: "schwingkreis-frequenz", unterschrift: "Ändere Periodendauer und Amplitude. Zähle, wie viele ganze Schwingungen in zehn Millisekunden passen." },
-      { typ: "text", text: "Die Amplitude ist der größte Wert der Spannung, die Periodendauer $T$ die Zeit für eine ganze Schwingung. Die Frequenz $f$ sagt, wie viele Schwingungen in eine Sekunde passen." },
       { typ: "formel", tex: "f = \\frac{1}{T}", text: "$f$ in Hertz, $T$ in Sekunden. Es gilt $1\\,\\mathsf{kHz} = 1000\\,\\mathsf{Hz}$ und $1\\,\\mathsf{ms} = 1000\\,\\mathsf{\\mu s}$. Zu $T = 4\\,\\mathsf{ms} = 0{,}004\\,\\mathsf{s}$ gehört $f = 250\\,\\mathsf{Hz}$." },
       { typ: "merke", text: "Ein Schwingkreis besteht aus Kondensator und Spule. Der Kondensator entlädt sich über die Spule, die durch Selbstinduktion den Strom weitertreibt und ihn umgekehrt auflädt. So pendeln Ladung und Strom hin und her. Die Periodendauer $T$ ist die Zeit für eine Schwingung, die Frequenz ist $f = \\frac{1}{T}$." },
     ],
@@ -698,7 +696,6 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
   {
     art: "erklaeren",
     id: "schwing-e-phase",
-    zusatz: true,
     titel: "Spannung und Strom sind eine Viertelperiode versetzt",
     lernziel: "Du beschreibst Spannung und Strom im Schwingkreis als zwei Kurven, die um eine Viertelperiode gegeneinander verschoben sind, und erklärst die Verschiebung mit der Energie.",
     anknuepfung: "Strom und Spannung entsprechen Geschwindigkeit und Auslenkung. Wie das zeitlich zusammenspielt, zeigen zwei Kurven.",
@@ -733,7 +730,6 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
   {
     art: "erklaeren",
     id: "schwing-e-daempfung",
-    zusatz: true,
     titel: "Warum klingt die Schwingung ab?",
     lernziel: "Du erklärst, wie ein Widerstand die Schwingung dämpft, beschreibst die Einhüllende $U_{0} \\cdot e^{-\\delta \\cdot t}$ und erklärst, warum der Kreis ab $R_{\\mathrm{krit}}$ nicht mehr schwingt.",
     anknuepfung: "Du hast den Widerstand erhöht, bis der Kreis nicht mehr schwang.",

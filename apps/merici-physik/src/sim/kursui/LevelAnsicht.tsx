@@ -167,7 +167,7 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
     </section>
   ) : (
     <>
-      <section className={"kurs-labor-teil kurs-ziel" + (ziel.typ === "zustand" ? " kompakt" : "")} aria-label="Ziel und Prüfung">
+      <section className={"kurs-labor-teil kurs-ziel" + (ziel.typ === "zustand" ? " kompakt" : "") + (geschafft ? " erreicht" : "")} aria-label="Ziel und Prüfung">
         {ziel.typ === "zustand" && <ZielListe titel="Das musst du erreichen" texte={ziel.bedingungen.map((b) => b.beschreibung)} pruefung={pruefung} />}
         {ziel.typ === "fehlersuche" && (
           <>
@@ -215,7 +215,7 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
         </section>
       )}
         <div className="kurs-knoepfe">
-          <MehrAntworten />
+          {!geschafft && <MehrAntworten />}
           <button type="button" className="button primary big kurs-pruefen" disabled={!kannPruefen} onClick={pruefen}>Prüfen</button>
           <button type="button" className="button secondary kurs-klein" onClick={von} aria-label="Von vorn" title="Von vorn: alles zurück auf den Anfang"><RotateCcw size={18} aria-hidden="true" /><span className="kk-text">Von vorn</span></button>
           {tipps < 3 && !geschafft && (
@@ -297,6 +297,7 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
         anzeigen={level.anzeigen}
         levelId={level.id}
         vorhersage={gesperrtVorab}
+        freigegeben={!gesperrtVorab && (ziel.typ === "vorhersage" || !!messplan)}
         ohneErklaerung={level.setup.ohneErklaerung}
         labor={{ navigation, aufgabe: aufgabeKopf, antwort, antwortFuss, einSpalte: gesperrtVorab }}
       />

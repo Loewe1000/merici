@@ -229,7 +229,11 @@ const ALLE_LEVEL: KursLevel[] = [
     anzeigen: ["sp-schirm", "sp-zeiger"],
     ziel: {
       typ: "zustand",
-      bedingungen: [{ groesse: "markeK", wert: 1, tol: 0, beschreibung: "Der Messpunkt steht auf dem Maximum 1. Ordnung" }],
+      // ein Umlauf auf 20° genau; markeK wäre zu grob (dort stehen die Zeiger noch rund 55° auseinander)
+      bedingungen: [
+        { groesse: "zeigerDrehung", mindest: 340, beschreibung: "Zeiger 2 hat sich weit genug gedreht (sonst: weiter von der Mitte weg)" },
+        { groesse: "zeigerDrehungNeg", mindest: -380, beschreibung: "Zeiger 2 hat sich nicht zu weit gedreht (sonst: zurück zur Mitte)" },
+      ],
     },
     tipps: [
       "Schau auf den grünen Zeiger, während du den Messpunkt langsam von der Mitte nach rechts ziehst. Mit den Knöpfen „fein“ rückst du in kleinen Schritten.",
@@ -244,7 +248,7 @@ const ALLE_LEVEL: KursLevel[] = [
       richtig: 1,
       erklaerung: "Im Maximum k. Ordnung beträgt der Gangunterschied $k \\cdot \\lambda$. Der zweite Zeiger hat sich genau $k$-mal herumgedreht und zeigt wieder wie der erste.",
     },
-    kriterien: "Zeiger als Phasenbild. Maximum: Phasenunterschied $2\\pi \\cdot k$.",
+    kriterien: "Zeiger als Phasenbild. Maximum: Phasenunterschied $2\\pi \\cdot k$. Gewertet wird die Stellung der Zeiger auf 20° genau.",
     musterloesung: { zustand: { s: lage({ licht: 0, blende: 0, N: 2, a: 2 }, 1) } },
   },
   {
@@ -499,7 +503,7 @@ const ALLE_LEVEL: KursLevel[] = [
         erklaerung: "Der Winkel liegt an der Scheibe zwischen dem Strahl zum Loch und dem Strahl zum hellen Punkt. Breite des Schirms und Durchmesser der Scheibe gehören nicht zu diesem Dreieck.",
       },
     ],
-    aufgabe: "Grünes Laserlicht ($\\lambda = 532\\,\\mathsf{nm}$) trifft durch ein Loch im Schirm auf eine silberne Scheibe mit feinen Rillen. Bestimme den Rillenabstand $g$: Miss die beiden Ordnungen, die auf den Schirm passen, und prüfe eine davon bei einem anderen Abstand. Eine CD hat etwa $1{,}6\\,\\mathsf{\\mu m}$, eine DVD etwa $0{,}74\\,\\mathsf{\\mu m}$: Was liegt hier?",
+    aufgabe: "Grünes Laserlicht ($\\lambda = 532\\,\\mathsf{nm}$) trifft durch ein Loch im Schirm auf eine silberne Scheibe mit feinen Rillen. Bestimme den Rillenabstand $g$: Miss dreimal oder öfter: die beiden Ordnungen, die auf den Schirm passen, und eine davon noch bei einem anderen Abstand. Eine CD hat etwa $1{,}6\\,\\mathsf{\\mu m}$, eine DVD etwa $0{,}74\\,\\mathsf{\\mu m}$: Was liegt hier?",
     setup: { start: SETUP_S, gesperrt: ["licht", "scheibe", "kurve", "ablesefehler", "ablesen"], schema: false, werkzeuge: ["tabelle", "schirmbild", "auswertung"], auswertungen: ["scheibe-g"], ergebnisVerbergen: true },
     anzeigen: ["sp-schirm"],
     ziel: { typ: "ergebnis", groesse: "g", wert: SCHEIBE.g, relTol: 0.05, einheit: "m", anzeige: { einheit: "µm", faktor: 1e6 }, auswertung: "scheibe-g", mindest: 2 },

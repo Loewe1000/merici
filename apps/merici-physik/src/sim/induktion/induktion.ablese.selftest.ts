@@ -65,9 +65,9 @@ function rasterTest(fail: Fail, w: string) {
     kleinster = Math.min(kleinster, k);
     if (10 * td < dauer(z) * (1 - 1e-9) || td < dauer(z) / 10 * (1 - 1e-9)) { fail(w, "Zeit je Kästchen passt nicht zum Durchlauf"); return; }
     if (Math.abs(plateauKaestchen(z) - k) > 1e-12) { fail(w, "plateauKaestchen"); return; }
-    // Toleranz: Stufe 1 zwei kleine Teile (Fünftel Kästchen), Stufe 2 ein halber
+    // Toleranz: Stufe 1 ein kleiner Teil (Fünftel Kästchen), Stufe 2 ein halber
     const t1 = toleranzU({ ...z, ablesen: 1 }), t2 = toleranzU({ ...z, ablesen: 2 });
-    if (Math.abs(t1 - 2 * vd / RASTER.teile) > 1e-12 * vd || Math.abs(t2 - vd / RASTER.teile / 2) > 1e-12 * vd || tolFuer(teilSpannung(z), "erhoeht") !== t2) { fail(w, "Toleranz nicht ein beziehungsweise ein halber kleiner Teil"); return; }
+    if (Math.abs(t1 - vd / RASTER.teile) > 1e-12 * vd || Math.abs(t2 - vd / RASTER.teile / 2) > 1e-12 * vd || tolFuer(teilSpannung(z), "erhoeht") !== t2) { fail(w, "Toleranz nicht ein beziehungsweise ein halber kleiner Teil"); return; }
     // Spur: beim Eintauchen genau das flache Stück (negativ), beim Austauchen dasselbe positiv, davor und dazwischen null
     if (n % 37 === 0) {
       const sp = spur(z);

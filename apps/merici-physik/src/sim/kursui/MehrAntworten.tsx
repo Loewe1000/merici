@@ -28,7 +28,7 @@ export function MehrAntworten() {
   };
   return (
     <span ref={marke} hidden={!verdeckt} style={{ display: verdeckt ? "contents" : "none" }}>
-      {verdeckt && <button type="button" className="kurs-mehr" onClick={zeigen}><ChevronDown size={16} aria-hidden="true" /> Weitere Antworten</button>}
+      {verdeckt && <button type="button" className="kurs-mehr-antworten" onClick={zeigen}><ChevronDown size={16} aria-hidden="true" /> Weitere Antworten</button>}
     </span>
   );
 }

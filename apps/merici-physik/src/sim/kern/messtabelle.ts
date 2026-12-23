@@ -107,7 +107,8 @@ export function tabelleAusJson(roh: unknown, def: SimDef): Messtabelle {
     if (ids.some((id) => !zahl(w[id]) && !(ablesen[id] && w[id] === undefined))) continue;
     const aufbau = (z as { aufbau?: unknown }).aufbau;
     out.push({
-      werte: Object.fromEntries([...new Set([...def.spalten.map((x) => x.id), ...ids])].filter((id) => zahl(w[id])).map((id) => [id, w[id] as number])),
+      // alle Zahlen behalten, auch die ohne eigene Spalte (messen() legt dort ab, was die Auswertung braucht, z. B. U0 oder die Schalterstellung)
+      werte: Object.fromEntries(Object.entries(w).filter((kv): kv is [string, number] => /^\w{1,24}$/.test(kv[0]) && zahl(kv[1])).slice(0, 40)),
       ...(typeof aufbau === "string" ? { aufbau } : {}),
       ...(einstellung ? { einstellung } : {}),
       ...(Object.keys(ablesen).length > 0 ? { ablesen } : {}),

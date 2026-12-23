@@ -1,12 +1,13 @@
 // Selbsttest der Simulations-Kurse (Teil der Einheit „simulation“): alle Level aller registrierten Kurse sind mit ihrer Musterlösung lösbar,
 // Zieltypen messreihe, vorhersage und fehlersuche prüfen richtig und falsch, Fortschritt (lokal, auch ohne Speicher), Zahleingabe, Texte ohne Gedankenstriche.
-import { anderePfade, auswahlFehler, auswahlHinweise, istErklaer, levelFehler, levelHinweise, levelStart, pruefeFehlersuche, pruefeKontrollreihe, sollEindeutigSein, pruefeLevel, pruefeMessreihe, pruefeMusterloesung, pruefeVorhersage, ergebnisMesswerte, falscheBegruendung, pflichtLevel, type Auswahl, type ErklaerLevel, type KursLevel } from "./kern/kurs";
+import { anderePfade, auswahlFehler, auswahlHinweise, istErklaer, levelFehler, levelHinweise, levelStart, pruefeFehlersuche, pruefeKontrollreihe, sollEindeutigSein, pruefeLevel, pruefeMessreihe, pruefeMusterloesung, pruefeVorhersage, ergebnisMesswerte, angeboteneAuswertungen, falscheBegruendung, pflichtLevel, type Auswahl, type ErklaerLevel, type KursLevel } from "./kern/kurs";
 import { SIMS } from "./registry";
 import { KURSE, alleKursLevel, alleKursSchritte } from "./kurse";
 import { ERKLAER_BILD_IDS, hatErklaerBild } from "./erklaer/bildIds";
 import { RC_LEVEL } from "./rc/kurs";
 import { RC_KREIS } from "./rc/def";
 import { FADENSTRAHL } from "./fadenstrahl/def";
+import { auswerten } from "./kern/messtabelle";
 import type { Messtabelle } from "./kern/typen";
 import { aktualisiere, arbeitsspeicher, folgeLevel, kapitelFortschritt, lokalerSpeicher, naechstesOffenes } from "./kursui/fortschritt";
 import { parseZahl } from "./kursui/zahl";
@@ -39,6 +40,8 @@ export function runKurseSelftest(fail: Fail) {
   messenErzwingenTest(fail, w);
   zusatzTest(fail, w);
   zeitreiheTest(fail, w);
+  auswertungenTest(fail, w);
+  meldungTest(fail, w);
   begruendungTest(fail, w);
   if (hinweise.length) console.log(`Hinweis (${w}, ${hinweise.length}):\n` + hinweise.map((h) => "  " + h).join("\n"));
   hinweise.length = 0;
@@ -178,6 +181,33 @@ function fortschrittTest(fail: Fail, w: string) {
   try { gesperrt.schreiben("rc", "x", { geschafft: true, versuche: 1, tipps: 0, zuletzt: "" }); if (Object.keys(gesperrt.lesen("rc")).length) fail(w, "Gesperrter Speicher liefert Daten"); } catch { fail(w, "Gesperrter Speicher wirft eine Ausnahme"); }
   const voll = lokalerSpeicher((k) => k, () => ({ getItem: () => null, setItem: () => { throw new Error("voll"); } }));
   try { voll.schreiben("rc", "x", { geschafft: true, versuche: 1, tipps: 0, zuletzt: "" }); } catch { fail(w, "Voller Speicher wirft eine Ausnahme"); }
+}
+
+/** Jede angebotene Auswertung eines Ergebnis-Levels führt mit einer Musterreihe zu „Geschafft“ */
+function auswertungenTest(fail: Fail, w: string) {
+  for (const level of KURSE.flatMap((k) => alleKursLevel(k))) {
+    if (level.ziel.typ !== "ergebnis") continue;
+    const def = SIMS[level.sim]!.def;
+    for (const aus of angeboteneAuswertungen(level, def)) {
+      const tab: Messtabelle = { zeilen: [] };
+      for (const teil of level.musterloesung.reihen?.[aus.id] ?? level.musterloesung.messreihe ?? []) {
+        const z = def.normalisiere({ ...levelStart(def, level), ...teil });
+        const m = def.messen(z, typeof teil.t === "number" ? teil.t : undefined);
+        if (m.ok) tab.zeilen.push({ werte: m.werte, einstellung: { ...z } });
+      }
+      const e = auswerten(aus, tab).ergebnis;
+      if ("fehler" in e) { fail(w, `${level.id}, Auswertung ${aus.id}: keine Musterreihe (musterloesung.reihen), ${e.fehler}`); continue; }
+      const p = pruefeLevel(level, def, { ergebnis: e.wert, tabelle: tab });
+      if (!p.ok) fail(w, `${level.id}, Auswertung ${aus.id}: ${p.meldung}`);
+    }
+  }
+}
+
+/** Meldungen nennen nur, was fehlt, und sagen getrennt, was schon passt */
+function meldungTest(fail: Fail, w: string) {
+  const l = RC_LEVEL.find((x) => x.id === "rc-1-vorhersage")!;
+  const p = pruefeVorhersage(l, RC_KREIS, { zustand: levelStart(RC_KREIS, l), wahl: 2, begruendung: 0 });
+  if (p.ok || !p.meldung.startsWith("Noch offen: ") || !p.meldung.endsWith("Deine Begründung passt schon.") || p.meldung.includes("Begründung stimmt")) fail(w, `Meldung mit richtiger Begründung: ${p.meldung}`);
 }
 
 /** Ergebnis-Ziele mit `mindest`: erst messen, dann zählt die Zahl; sie muss zur eigenen Reihe passen */

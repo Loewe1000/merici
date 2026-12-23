@@ -1,0 +1,2 @@
+/* Resonanzkurve: Der Text unter den Messpunkten ist ein Auftrag, kein Fehler */
+.sim-labor[data-sim="pendel"] .mt-fehler { color: var(--ink); font-weight: 500; }

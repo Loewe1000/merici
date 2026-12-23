@@ -36,7 +36,13 @@ export interface SzenenModul { baueSzene: SzenenBauer }
 
 /** Szenen-Lader je Simulation: der Import steht in der Funktion, damit three.js nicht in den Hauptteil der App gelangt */
 export const SZENEN: Record<string, () => Promise<SzenenModul>> = {
+  polarisation: () => import("../polarisation/szene"),
+  stehendewellen: () => import("../stehendewellen/szene"),
+  pendel: () => import("../pendel/szene"),
+  spulenfeld: () => import("../spulenfeld/szene"),
   fadenstrahlrohr: () => import("../fadenstrahl/szene"),
+  wienfilter: () => import("../wienfilter/szene"),
+  ablenkroehre: () => import("../ablenkroehre/szene"),
   interferenz: () => import("../interferenz/szene"),
   elektronenbeugung: () => import("../beugung/szene"),
   kondensator: () => import("../kondensator/szene"),
@@ -45,4 +51,7 @@ export const SZENEN: Record<string, () => Promise<SzenenModul>> = {
   fotoeffekt: () => import("../fotoeffekt/szene"),
   einzelobjekte: () => import("../einzelobjekte/szene"),
   spektrometer: () => import("../spektrometer/szene"),
+  stromwaage: () => import("../stromwaage/szene"),
+  michelson: () => import("../michelson/szene"),
+  halleffekt: () => import("../halleffekt/szene"),
 };

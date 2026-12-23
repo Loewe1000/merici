@@ -9,7 +9,6 @@ import { useUhr } from "../ui/useUhr";
 import { ZeitSteuerung } from "../ui/ZeitSteuerung";
 import { BuehnenPlatz } from "../ui/buehnenSlot";
 import { bereichU, strommesser, voltmeter } from "./ablese";
-import "./franckhertz.css";
 import { ElektronenLauf, K, auffaengerStrom, elektronEnergie, gasVon, kennlinie, leuchtProfil, maxima, normalisiere, stromAblesen, u1, u1Id, u2, type FhZustand } from "./physik";
 
 const de = (v: number, stellen: number) => v.toFixed(stellen).replace(".", ",").replace("-", "−");

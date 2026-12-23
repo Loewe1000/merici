@@ -7,6 +7,7 @@ import { lupenVerstaerkung } from "./ablese";
 import { deZahl } from "../../content/physik/skalaGeo";
 import { useSkala } from "../ui/skala";
 import "../ui/sim.css";
+import "./lupe.css";
 
 const B = 480;
 const R = 18;

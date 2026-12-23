@@ -7,7 +7,6 @@ import type { PanelProps } from "../ui/panelTyp";
 import { intensitaetsKurve, sinWinkel, zeigerKette, spektralRgb } from "../kern/welle";
 import { SchirmLupe } from "./lupe";
 import { musterFarben } from "./weiss";
-import "./interferenz.css";
 import { SKALA, lupeFuer, lupeMoeglich, lupenProfil } from "./ablese";
 import { aufbau, ausschnittHalb, ausschnittPassend, intensitaetAm, marken, naechsteMarke, normalisiere, K, type InterferenzZustand } from "./physik";
 
@@ -183,7 +182,7 @@ export default function InterferenzPanel({ zustand, gesperrt, onAendern }: Panel
 
   return (
     <div className="sim-panel zweispaltig ifz" aria-label="Schirmbild, Zeiger und Draufsicht">
-      <section className="sp-karte" aria-labelledby="sp-schirm">
+      <section className={"sp-karte" + (lupe ? " mit-lupe" : "")} aria-labelledby="sp-schirm">
         <h3 id="sp-schirm">Schirmbild</h3>
         <canvas
           ref={leinwand}

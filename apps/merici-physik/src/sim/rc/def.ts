@@ -2,7 +2,7 @@
 import type { Fit } from "@schule/luecken/src/content/fit";
 import type { AuswertungDef, MessErgebnis, ReglerDef, SimDef, SpaltenDef } from "../kern/typen";
 import { ableseToleranzA } from "./ablese";
-import { HALB_TOL, K, MESS_ABSTAND_TAU, START, VOLT_TOL, ablesen, kennzahlen, laufDauer, normalisiere, strom, tau, uC, zeitRate, zeitStellen, type RcZustand } from "./physik";
+import { HALB_TOL, K, MESS_ABSTAND_TAU, START, VOLT_TOL, ablesen, kennzahlen, laufDauer, normalisiere, strom, tau, uC, uhrSchritt, zeitRate, zeitStellen, type RcZustand } from "./physik";
 
 export const RC_REGLER: ReglerDef[] = [
   { id: "entladen", art: "schalter", name: "Schalter", an: "Entladen", aus: "Laden", gruppe: "haupt" },
@@ -175,9 +175,7 @@ export const RC_KREIS: SimDef = {
   },
   buehne: () => false,
   zeit: {
-    // beim unbekannten Kondensator 1 ms: Ein Einzelschritt ist dann genau 1 s auf der Stoppuhr
-    // bei fester Zeitachse höchstens etwa 3000 Schritte je Durchlauf, aber nie gröber als τ/20
-    ds: (z) => { const n = normalisiere(z); return n.unbekannt ? 1e-3 : n.fenster ? Math.min(tau(n) / 20, Math.max(tau(n) / K.schritteProTau, n.fenster / 3000)) : tau(n) / K.schritteProTau; },
+    ds: (z) => uhrSchritt(normalisiere(z)),
     tempo: (z) => zeitRate(normalisiere(z)),
     dauer: (z) => laufDauer(normalisiere(z)),
     schleife: () => false,

@@ -5,6 +5,7 @@
 import { levelStart, pruefeLevel, pruefeMessreihe } from "../kern/kurs";
 import { ablesungEintragen, auswerten, leereTabelle, offeneAblesungen, uebernehmen } from "../kern/messtabelle";
 import type { Messtabelle, SimZustand } from "../kern/typen";
+import { Uhr } from "../kern/uhr";
 import { KLEINSTER_BEREICH, ableseToleranzA, messbereich, skalaStriche, teilstrich } from "./ablese";
 import { RC_KREIS, statusText } from "./def";
 import { RC_LEVEL } from "./kurs";
@@ -250,6 +251,19 @@ function zeitTest(fail: Fail, w: string) {
     let treffer = false;
     for (let i = 1; i * dt < laufDauer(z); i++) if (Math.abs(uC(z, i * dt) - z.U0 / 2) <= HALB_TOL) treffer = true;
     if (!treffer) fail(w, `Halbwert R=${R}, C=${C}: kein Einzelschritt trifft die halbe Spannung`);
+  }
+  // Die angezeigte Uhrzeit: Nach Einzelschritten steht die Uhr der Simulation auf Vielfachen des Einzelschritts
+  for (const id of ABLESE_LEVEL) {
+    const z = zustandVon(id);
+    const uhr = new Uhr();
+    uhr.laeuft = false;
+    uhr.ds = RC_KREIS.zeit!.ds(z);
+    uhr.dauer = RC_KREIS.zeit!.dauer(z);
+    const dt = einzelSchritt(normalisiere(z));
+    for (let i = 1; i <= 30 && i * dt < uhr.dauer - dt; i++) {
+      uhr.weiter(dt);
+      if (Math.abs(uhr.t - i * dt) > 1e-9) { fail(w, `Level ${id}: nach ${i} Einzelschritten steht die Uhr bei ${uhr.t} s statt ${i * dt} s`); break; }
+    }
   }
   const s = einzelSchritt(normalisiere(zustandVon("rc-3-messreihe")));
   if (Math.abs(1 / s - Math.round(1 / s)) > 1e-9) fail(w, `rc-3: Einzelschritt ${s} s trifft keine ganzen Sekunden`);

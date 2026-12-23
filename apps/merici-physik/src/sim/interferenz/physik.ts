@@ -250,6 +250,8 @@ export function kennzahlen(zs: InterferenzZustand): Record<string, number | stri
   const m = marken(zs);
   const k1 = hauptmaximumLage(zs, 1);
   const naehe = naechsteMarke(zs);
+  // Drehung von Zeiger 2 gegen Zeiger 1 in Grad (0 in der Mitte, 360 im 1. Maximum); ohne eine einzelne Wellenlänge oder ohne Nachbarspalt 0
+  const drehung = A.lam1 > 0 && A.struktur.g > 0 ? (360 * A.struktur.g * Math.abs(sinWinkel(zs.s, zs.a))) / A.lam1 : 0;
   return {
     licht: A.lichtName,
     weiss: A.weiss,
@@ -262,6 +264,9 @@ export function kennzahlen(zs: InterferenzZustand): Record<string, number | stri
     // wie viele Ordnungen (je Seite) auf dem Schirm zu sehen sind
     ordnungen: m.length,
     markeK: naehe,
+    zeigerDrehung: drehung,
+    // Kurs-Bedingungen kennen nur Untergrenzen: die Obergrenze läuft über den negativen Wert
+    zeigerDrehungNeg: -drehung,
     intensitaet: intensitaetAm(zs),
   };
 }

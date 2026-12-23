@@ -98,6 +98,8 @@ export interface KursLevel {
     zustand?: Partial<SimZustand>;
     /** Zustände der Messreihe (Ziele „ergebnis“ und „messreihe“) */
     messreihe?: Partial<SimZustand>[];
+    /** Ergebnis-Level mit mehreren angebotenen Auswertungen: eigene Messreihe je weiterer Auswertungs-id, falls `messreihe` dort nicht passt */
+    reihen?: Record<string, Partial<SimZustand>[]>;
     /** gewählte Antworten (Ziel „vorhersage“) */
     vorhersage?: { wahl: number; begruendung: number };
     /** Index der benannten Ursache (Ziel „fehlersuche“) */
@@ -215,9 +217,12 @@ function bedingungen(def: SimDef, z: SimZustand, liste: Bedingung[]): Pruefung["
   });
 }
 
+/** „Noch offen: A; B.“ Nur was fehlt wird aufgezählt, nie zusammen mit dem, was schon passt */
+const offeneZiele = (teile: Pruefung["teile"]) => "Noch offen: " + teile.filter((t) => !t.ok).map((t) => t.text.replace(/\.$/, "")).join("; ") + ".";
+
 const fertig = (teile: Pruefung["teile"], gut = "Geschafft."): Pruefung => {
   const ok = teile.every((t) => t.ok);
-  return { ok, meldung: ok ? gut : "Das fehlt noch: " + teile.filter((t) => !t.ok).map((t) => t.text.replace(/\.$/, "")).join("; ") + ".", teile };
+  return { ok, meldung: ok ? gut : offeneZiele(teile), teile };
 };
 
 /** Zustand gegen die Bedingungen des Levels prüfen; gesperrte Regler müssen unverändert sein */
@@ -252,26 +257,37 @@ export function ergebnisMesswerte(aus: AuswertungDef, tabelle: Messtabelle): num
   return gespeichert ? Math.min(x.size, new Set(zeilen.map((z) => JSON.stringify([z.einstellung, z.werte.t?.toPrecision(3) ?? null]))).size) : x.size;
 }
 
-/** Ergebnis-Level prüfen. Mit `mindest` zählt die Eingabe erst, wenn so viele eigene, verschiedene Messwerte in der Tabelle stehen,
- *  und sie muss zur eigenen Ausgleichsgeraden passen (sonst eine Nachfrage statt „Geschafft“) */
+/** Auswertungen, die das Level anbietet (die des Ziels zuerst): jede Messreihe, die zu einer davon passt, zählt */
+export function angeboteneAuswertungen(level: KursLevel, def: SimDef): AuswertungDef[] {
+  if (level.ziel.typ !== "ergebnis") return [];
+  const ziel = level.ziel.auswertung;
+  const z = levelStart(def, level);
+  const liste = def.auswertungen.filter((a) => a.id === ziel || ((level.setup.auswertungen?.includes(a.id) ?? true) && (def.auswertungGilt?.(a.id, z) ?? true)));
+  return [...liste.filter((a) => a.id === ziel), ...liste.filter((a) => a.id !== ziel)];
+}
+
+/** Ergebnis-Level prüfen. Mit `mindest` zählt die Eingabe erst, wenn so viele eigene, verschiedene Messwerte in der Tabelle stehen (gezählt
+ *  je angebotener Auswertung), und sie muss zur eigenen Ausgleichsgeraden passen (sonst eine Nachfrage statt „Geschafft“) */
 export function pruefeErgebnisMitMessung(level: KursLevel, def: SimDef, wert: number, tabelle: Messtabelle): Pruefung {
   const z = level.ziel;
   if (z.typ !== "ergebnis" || !z.mindest) return pruefeErgebnis(level, wert);
-  const aus = def.auswertungen.find((a) => a.id === z.auswertung);
-  if (!aus) return pruefeErgebnis(level, wert);
+  const staende = angeboteneAuswertungen(level, def).map((aus) => ({ aus, n: ergebnisMesswerte(aus, tabelle) }));
+  if (!staende.length) return pruefeErgebnis(level, wert);
   const offen = (meldung: string): Pruefung => ({ ok: false, meldung, teile: [], zaehltNicht: true });
-  const n = ergebnisMesswerte(aus, tabelle);
-  if (n < z.mindest) {
-    const fehlt = z.mindest - n;
-    return offen(`Erst messen, dann rechnen: Dir ${fehlt === 1 ? "fehlt noch 1 Messwert" : `fehlen noch ${fehlt} Messwerte`} ${aus.x.symbol === "t" ? "zu verschiedenen Zeiten" : "mit verschiedenen Einstellungen"} (${n} von ${z.mindest}).`);
+  const best = staende.reduce((a, b) => (b.n > a.n ? b : a));
+  const mindest = z.mindest;
+  if (best.n < mindest) {
+    const fehlt = mindest - best.n;
+    return offen(`Erst messen, dann rechnen: Dir ${fehlt === 1 ? "fehlt noch 1 Messwert" : `fehlen noch ${fehlt} Messwerte`} ${best.aus.x.symbol === "t" ? "zu verschiedenen Zeiten" : "mit verschiedenen Einstellungen"} (${best.n} von ${mindest}).`);
   }
   const p = pruefeErgebnis(level, wert);
   if (!p.ok) return p;
-  const lauf = auswerten(aus, tabelle, z.mindest, Object.fromEntries(def.spalten.map((s) => [s.id, `$${s.tex ?? s.symbol}$`])));
-  if ("fehler" in lauf.ergebnis) return offen(lauf.ergebnis.fehler);
-  const eigen = lauf.ergebnis.wert;
+  const namen = Object.fromEntries(def.spalten.map((s) => [s.id, `$${s.tex ?? s.symbol}$`]));
+  const laeufe = staende.filter((s) => s.n >= mindest).map((s) => auswerten(s.aus, tabelle, mindest, namen).ergebnis);
+  const eigene = laeufe.flatMap((e) => ("fehler" in e ? [] : [e.wert]));
+  if (!eigene.length) return offen(laeufe.flatMap((e) => ("fehler" in e ? [e.fehler] : []))[0]!);
   // „deutlich außerhalb“: mehr als die Toleranz des Levels (mindestens 5 %, so viel können Ablesen an der Geraden und Runden ausmachen)
-  if (Math.abs(wert - eigen) > Math.max(z.relTol, 0.05) * Math.abs(eigen)) {
+  if (!eigene.some((eigen) => Math.abs(wert - eigen) <= Math.max(z.relTol, 0.05) * Math.abs(eigen))) {
     return { ok: false, meldung: "Deine Zahl passt nicht zu deiner eigenen Ausgleichsgeraden. Rechne noch einmal mit deiner Steigung. Liegt ein Messpunkt weit daneben, miss ihn neu.", teile: [] };
   }
   return p;
@@ -392,7 +408,12 @@ export function pruefeVorhersage(level: KursLevel, def: SimDef, e: Eingabe): Pru
   if (z.versuch) teile.push(...bedingungen(def, zs, z.versuch));
   teile.push({ text: "Begründung stimmt", ok: gueltig(z.begruendung, e.begruendung) && e.begruendung === z.begruendung.richtig });
   const p = fertig(teile);
-  if (!p.ok && teile.at(-1)!.ok === false && teile.slice(0, -1).every((t) => t.ok)) p.meldung = falscheBegruendung(z.begruendung, e.begruendung);
+  if (!p.ok) {
+    // Versuch und Begründung in getrennten Sätzen: „…; Begründung stimmt“ las sich, als wäre sie richtig
+    const versuch = teile.slice(0, -1);
+    p.meldung = versuch.every((t) => t.ok) ? falscheBegruendung(z.begruendung, e.begruendung)
+      : `${offeneZiele(versuch)} ${teile.at(-1)!.ok ? "Deine Begründung passt schon." : "Auch die Begründung passt noch nicht."}`;
+  }
   if (p.ok) p.meldung = e.wahl === z.vorhersage.richtig ? "Richtig vorhergesagt und richtig begründet." : "Deine Vorhersage war anders. Das ist normal, du hast es ausprobiert und richtig begründet.";
   return p;
 }
@@ -404,8 +425,15 @@ export function pruefeFehlersuche(level: KursLevel, def: SimDef, e: Eingabe): Pr
   const verstellt = gesperrtVerstellt(level, def, zs);
   if (verstellt) return verstellt;
   const teile = bedingungen(def, zs, z.bedingungen);
-  teile.push({ text: "Ursache richtig benannt", ok: gueltig(z.ursache, e.ursache) && e.ursache === z.ursache.richtig });
-  return fertig(teile);
+  const benannt = gueltig(z.ursache, e.ursache) && e.ursache === z.ursache.richtig;
+  const aufbau = teile.every((t) => t.ok);
+  teile.push({ text: "Ursache richtig benannt", ok: benannt });
+  const p = fertig(teile);
+  if (!p.ok) {
+    p.meldung = aufbau ? "Der Aufbau stimmt jetzt. Die Ursache hast du noch nicht richtig benannt."
+      : `${offeneZiele(teile.slice(0, -1))} ${benannt ? "Die Ursache hast du schon richtig benannt." : "Auch die Ursache stimmt noch nicht."}`;
+  }
+  return p;
 }
 
 export function pruefeLevel(level: KursLevel, def: SimDef, eingabe: Eingabe): Pruefung {

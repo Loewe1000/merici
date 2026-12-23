@@ -7,6 +7,8 @@
 import { bookGradeOf } from "@schule/kern/src/shared/grades";
 import { istErklaer, type KursDef, type KursKapitel, type KursLevel, type KursSchritt } from "./kern/kurs";
 import * as fadenstrahl from "./fadenstrahl/kurs";
+import * as ablenkroehre from "./ablenkroehre/kurs";
+import * as wienfilter from "./wienfilter/kurs";
 import * as interferenz from "./interferenz/kurs";
 import * as beugung from "./beugung/kurs";
 import * as schwingkreis from "./schwingkreis/kurs";
@@ -18,6 +20,16 @@ import * as spektrometer from "./spektrometer/kurs";
 import * as potenzialtopf from "./potenzialtopf/kurs";
 import * as franckhertz from "./franckhertz/kurs";
 import * as einzelobjekte from "./einzelobjekte/kurs";
+import * as spulenfeld from "./spulenfeld/kurs";
+import * as stromwaage from "./stromwaage/kurs";
+
+import * as halleffekt from "./halleffekt/kurs";
+import * as stehendewellen from "./stehendewellen/kurs";
+
+import * as michelson from "./michelson/kurs";
+
+import * as pendel from "./pendel/kurs";
+import * as polarisation from "./polarisation/kurs";
 
 export interface KursEintrag {
   /** Adresse: #/kurs/<id> */
@@ -51,12 +63,21 @@ function kurs(id: string, sim: string, titel: string, modul: object, ordnung: { 
 }
 
 export const KURSE: KursEintrag[] = [
+  kurs("spulenfeld", "spulenfeld", "Magnetfelder ausmessen", spulenfeld, { jahrgang: 12, thema: "phy12-magfeld" }),
   kurs("fadenstrahl", "fadenstrahlrohr", "Fadenstrahlrohr: Elektronen im Magnetfeld", fadenstrahl, { jahrgang: 12, thema: "phy12-magfeld" }),
+  kurs("ablenkroehre", "ablenkroehre", "Ablenkröhre: Elektronen im elektrischen Feld", ablenkroehre, { jahrgang: 12, thema: "phy12-elfeld" }),
+  kurs("stromwaage", "stromwaage", "Kraft auf Ströme: Wie stark ist ein Magnet?", stromwaage, { jahrgang: 12, thema: "phy12-magfeld" }),
+  kurs("wienfilter", "wienfilter", "Wien-Filter und Massenspektrometer", wienfilter, { jahrgang: 12, thema: "phy12-magfeld" }),
+  kurs("stehendewellen", "stehendewellen", "Wellen und stehende Wellen", stehendewellen, { jahrgang: 12 }),
   kurs("interferenz", "interferenz", "Doppelspalt und Gitter: Licht als Welle", interferenz, { jahrgang: 12 }),
+  kurs("michelson", "michelson", "Michelson-Interferometer", michelson, { jahrgang: 12 }),
+  kurs("polarisation", "polarisation", "Polarisation: Filter, Licht und Photonen", polarisation, { jahrgang: 12 }),
   kurs("beugung", "elektronenbeugung", "Elektronenbeugung: Teilchen oder Welle?", beugung, { jahrgang: 13 }),
+  kurs("pendel", "pendel", "Schwingungen und Resonanz", pendel, { jahrgang: 12 }),
   kurs("schwingkreis", "schwingkreis", "Schwingkreis: Strom und Spannung schwingen", schwingkreis, { jahrgang: 12 }),
   kurs("rc", "rc-kreis", "Laden und Entladen eines Kondensators", rc, { jahrgang: 12, thema: "phy12-elfeld" }),
   kurs("kondensator", "kondensator", "Plattenkondensator", kondensator, { jahrgang: 12, thema: "phy12-elfeld" }),
+  kurs("halleffekt", "halleffekt", "Hall-Effekt: Magnetfelder messen", halleffekt, { jahrgang: 12, thema: "phy12-magfeld" }),
   kurs("induktion", "induktion", "Induktion: Spannung durch Magnetfeld", induktion, { jahrgang: 12, thema: "phy12-induktion" }),
   kurs("fotoeffekt", "fotoeffekt", "Fotoeffekt: Licht in Portionen", fotoeffekt, { jahrgang: 13 }),
   kurs("spektrometer", "spektrometer", "Linienspektren: Fingerabdrücke des Lichts", spektrometer, { jahrgang: 13 }),

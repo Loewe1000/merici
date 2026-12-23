@@ -76,6 +76,7 @@ export function statusText(z: TopfZustand): string {
   if (z.versuch === 3) return `Jeder Punkt ist ein Nachweis eines Elektrons im Zustand ${ORBITALE[z.orbital]!.name}. Nach jedem Nachweis wird der Zustand neu hergestellt.`;
   if (z.versuch === 4) return `Das Elektron sitzt im Würfel, Zustand ${z.nx}, ${z.ny}, ${z.nz}. Jeder Punkt ist ein Nachweis.`;
   if (z.nachweis === 1) return "Jeder Punkt ist ein Nachweis eines Elektrons. Nach jedem Nachweis wird derselbe Zustand neu hergestellt.";
+  if (z.unbest === 1) return `Gezeigt ist die Welle des Zustands n = ${z.n}. Δx und Δp sagen, wie weit Ort und Impuls bei vielen Messungen streuen.`;
   if (z.zeig === 0) return `Gezeigt ist die Welle des Zustands n = ${z.n}. An den Wänden ist sie null.`;
   if (z.zeig === 1) return `Gezeigt sind die Energieniveaus und die Welle des Zustands n = ${z.n}.`;
   if (z.von === z.nach) return `Anfangs- und Endniveau sind gleich: Das Elektron bleibt auf Niveau ${z.von}. Für ein Photon braucht es zwei verschiedene Niveaus.`;
