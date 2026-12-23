@@ -15,6 +15,9 @@ import { energie7KettenbauBlocks } from "./energie-7-kettenbau";
 import { phy11KinBlocks } from "./phy11-kin";
 import { phy11DynBlocks } from "./phy11-dyn";
 import { phy11EmechBlocks } from "./phy11-emech";
+import { phy11AkustikABlocks } from "./phy11-akustik-a";
+import { phy11AkustikBBlocks } from "./phy11-akustik-b";
+import { phy11AkustikCBlocks } from "./phy11-akustik-c";
 import { phy12Blocks } from "./jg12-index";
 import { phy5MagnetBlocks } from "./phy5-magnete";
 import { phy5StromBlocks } from "./phy5-strom";
@@ -51,6 +54,9 @@ export const blockDefs: BlockDef[] = [
   ...phy11KinBlocks,
   ...phy11DynBlocks,
   ...phy11EmechBlocks,
+  ...phy11AkustikABlocks,
+  ...phy11AkustikBBlocks,
+  ...phy11AkustikCBlocks,
   ...phy12Blocks,
   ...phy5MagnetBlocks,
   ...phy5StromBlocks,
