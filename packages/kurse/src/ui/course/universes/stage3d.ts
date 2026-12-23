@@ -12,6 +12,9 @@ export interface Stage {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera | THREE.OrthographicCamera;
   controls: OrbitControls;
+  /** Sonne und Himmelslicht (Farbe und Stärke stellt `stimmung` in ../welt ein). */
+  sonne: THREE.DirectionalLight;
+  himmelslicht: THREE.HemisphereLight;
   /** Render one frame now. */
   render(): void;
   /**
@@ -44,6 +47,11 @@ export interface StageOptions {
    * view (the world never rotates), "none" disables orbiting. Default "free".
    */
   rotate?: "free" | "limited" | "tilt" | "none";
+  /**
+   * Die Zeichenfläche füllt den ganzen Rahmen der Welt, auch hinter der Leiste mit dem Stand. Der eingepasste Kasten bleibt darunter
+   * frei: oben hält die Bühne `--w-oben` (setzt UniverseView, px) und unten `--w-unten` (setzt die Welt bei Bedarf) Abstand.
+   */
+  randlos?: boolean;
 }
 
 /** Returns null when WebGL is unavailable; the view then shows its 2D fallback. */
@@ -64,7 +72,7 @@ export function createStage(
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   }
   renderer.domElement.style.display = "block";
-  renderer.domElement.style.borderRadius = "14px";
+  renderer.domElement.style.borderRadius = options.randlos ? "0" : "14px";
   element.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(options.background);
@@ -79,7 +87,8 @@ export function createStage(
   const rotate = options.rotate ?? "free";
   controls.enableRotate = rotate !== "none";
 
-  scene.add(new THREE.HemisphereLight("#ffffff", "#9aa6b8", 1.5));
+  const himmelslicht = new THREE.HemisphereLight("#ffffff", "#9aa6b8", 1.5);
+  scene.add(himmelslicht);
   const sun = new THREE.DirectionalLight("#ffffff", 1.7);
   sun.castShadow = options.shadows !== false;
   sun.shadow.mapSize.set(1024, 1024);
@@ -92,6 +101,8 @@ export function createStage(
     padding: number;
   } | null = null;
   let aspect = 1;
+  /** Freizuhaltende Ränder in px und Höhe der Fläche (nur `randlos`) */
+  let rand = { oben: 0, unten: 0, hoehe: 1 };
   let disposed = false;
   let fitDistance = 0;
   /** Centre the last fit aimed at; a view that moves the camera (rocket) leaves target - fitCenter as shift. */
@@ -128,9 +139,12 @@ export function createStage(
     const direction = view.clone().normalize();
     const elevation = Math.asin(Math.min(1, Math.abs(direction.y)));
     const halfWidth = size.x / 2 + padding;
+    // Randlos: der Kasten passt in den freien Teil der Höhe, der Rest ist Umgebung.
+    const frei = Math.max(0.35, 1 - (rand.oben + rand.unten) / rand.hoehe);
     const halfHeight =
-      (size.y * Math.cos(elevation) + size.z * Math.sin(elevation)) / 2 +
-      padding;
+      ((size.y * Math.cos(elevation) + size.z * Math.sin(elevation)) / 2 +
+        padding) /
+      frei;
     const depth =
       (size.z * Math.cos(elevation) + size.y * Math.sin(elevation)) / 2;
     fitCenter = center.clone();
@@ -209,6 +223,13 @@ export function createStage(
     if (!clientWidth || !clientHeight) return;
     renderer.setSize(clientWidth, clientHeight);
     aspect = clientWidth / clientHeight;
+    if (options.randlos) {
+      const stil = getComputedStyle(element);
+      const px = (name: string) => parseFloat(stil.getPropertyValue(name)) || 0;
+      rand = { oben: px("--w-oben"), unten: px("--w-unten"), hoehe: clientHeight };
+      const schub = (rand.oben - rand.unten) / 2;
+      camera.setViewOffset(clientWidth, clientHeight, 0, -schub, clientWidth, clientHeight);
+    }
     if (camera instanceof THREE.PerspectiveCamera) camera.aspect = aspect;
     camera.updateProjectionMatrix();
     applyFit(true);
@@ -216,6 +237,7 @@ export function createStage(
   };
   const observer = new ResizeObserver(resize);
   observer.observe(element);
+  if (options.randlos) window.addEventListener("weltrand", resize);
   controls.addEventListener("change", render);
   resize();
   return {
@@ -223,6 +245,8 @@ export function createStage(
     scene,
     camera,
     controls,
+    sonne: sun,
+    himmelslicht,
     render,
     fit(
       box,
@@ -242,6 +266,7 @@ export function createStage(
     dispose() {
       disposed = true;
       observer.disconnect();
+      window.removeEventListener("weltrand", resize);
       controls.dispose();
       disposeObject(scene);
       renderer.dispose();

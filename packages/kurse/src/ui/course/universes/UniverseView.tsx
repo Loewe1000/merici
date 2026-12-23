@@ -9,6 +9,7 @@ import {
 import type { Task, WorldState } from "../../../course/engine";
 import type { UniverseId } from "../../../course/universes";
 import "./universes.css";
+import "../welt/welt.css";
 
 /**
  * Contract for every world view. `state.universe` holds the world's JSON state.
@@ -76,8 +77,13 @@ export default function UniverseView({
         top: `${focus.top - bounds.top}px`,
         width: `${focus.width}px`,
         height: `${focus.height}px`,
-        paddingTop: `${Math.max(58, statsBottom)}px`,
       });
+      // Freier Rand unter der Leiste: Innenabstand (universes.css) oder, bei randlosen Bühnen, Abstand der Kamera (stage3d.ts)
+      const oben = `${Math.max(58, statsBottom)}px`;
+      if (element.style.getPropertyValue("--w-oben") !== oben) {
+        element.style.setProperty("--w-oben", oben);
+        window.dispatchEvent(new Event("weltrand"));
+      }
     };
     const observer = new ResizeObserver(resize);
     observer.observe(stage);
