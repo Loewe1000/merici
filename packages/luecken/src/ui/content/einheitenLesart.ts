@@ -187,6 +187,23 @@ const UNBEKANNT = "Diese Einheit kenne ich noch nicht.";
 /** Maßzahl am Anfang, auch mit „·10^…“ */
 const ZAHL = /^([-−]?\s*[\d,.][\d.,\s]*(?:[eE][-+]?\d+)?(?:\s*[·*⋅×x]\s*10(?!\d)\s*(?:\^\s*\(?-?\d*\)?|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)?)?)\s*(.*)$/;
 
+/** Formen eines unbekannten Worts, die sich nur in Groß- und Kleinschreibung unterscheiden („hz“ → Hz), mit schulüblichen Vorsätzen */
+function andereSchreibung(wort: string): string[] {
+  if (wort.length > 4) return [];
+  let formen = [""];
+  for (const c of wort) formen = formen.flatMap((f) => [...new Set([c.toLowerCase(), c.toUpperCase()])].map((x) => f + x));
+  return formen.filter((f) => { const w = symbol(f); return !!w && !!parseUnit(f) && (!w.vorsatz || /^[GMkcmµnp]/.test(f)); });
+}
+
+/** „j“ → „Meinst du J?“: höchstens zwei Möglichkeiten, bei mehreren unbekannten Zeichen je genau eine; korrigiert wird nichts von selbst */
+function vorschlag(einheit: string): string {
+  const unbekannt = [...new Set((einheit.match(/[A-Za-zΩµ]+/g) ?? []).filter((w) => !zerlege(w)))];
+  const formen = unbekannt.map(andereSchreibung);
+  if (!formen.length || formen.some((f) => !f.length)) return "";
+  if (formen.length === 1) return formen[0]!.length <= 2 ? ` Meinst du ${formen[0]!.join(" oder ")}?` : "";
+  return formen.length === 2 && formen.every((f) => f.length === 1) ? ` Meinst du ${formen.join(" und ")}?` : "";
+}
+
 /** Satz unter dem Feld zur gespeicherten Eingabe; leer = nichts anzeigen */
 export function lesart(value: string, unit: string): string {
   let zahl = value.trim();
@@ -203,7 +220,7 @@ export function lesart(value: string, unit: string): string {
   if (/\(\)\/|\/\(\)|\/$/.test(einheit)) return "Im Bruch fehlt noch etwas.";
   const halb = /\(\)|·$/.test(einheit);
   const aufbau = halb || parseUnit(einheit) ? zerlege(einheit.replace(/(?<!\^)\(\)/g, "( )")) : null;
-  if (!aufbau) return UNBEKANNT;
+  if (!aufbau) return UNBEKANNT + vorschlag(einheit);
   const satz = worte(aufbau, false, !!zahl && parseNumber(zahl) !== 1);
   return `Gelesen als: ${zahl ? `${zahlSatz(zahl)} ` : ""}${satz}`;
 }

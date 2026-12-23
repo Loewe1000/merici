@@ -15,7 +15,7 @@ export type Aktion =
   | { a: "pot10" }
   | { a: "bruch" }
   | { a: "umschalt" }
-  | { a: "ebene"; ebene: "buchstaben" | "griechisch" | "zahlen" }
+  | { a: "ebene"; ebene: "buchstaben" | "griechisch" }
   | { a: "enter" }
   /** Zwischenablage einfügen (Taschenrechner-Ergebnis): gelesen und als Größe gesetzt */
   | { a: "einfuegen" }
@@ -46,8 +46,7 @@ export interface Taste {
 }
 
 export type Ebene = "klein" | "gross" | "griechisch" | "griechischGross";
-/** zahlen = zusätzliche erste Seite mit Ziffern und Zeichen (schmale Belegung) */
-export type Belegung = Record<Ebene, Taste[][]> & { zahlen?: Taste[][] };
+export type Belegung = Record<Ebene, Taste[][]>;
 
 const text = (c: string): Aktion => ({ a: "text", text: c });
 const alt = (label: string, name: string, tun: Aktion, chars = label): Alternative => ({ label, name, tun, chars });
@@ -140,42 +139,34 @@ export const BELEGUNG: Belegung = {
   griechischGross: griechisch(true),
 };
 
-// Schmale Belegung fürs Handy: höchstens sieben Tasten je Reihe (auch bei 360 px mindestens 44 px breit), dafür zwei Seiten
-const ZAHLEN_TASTE: Taste = { id: "zahlen", label: "123", name: "Ziffern und Zeichen", tun: { a: "ebene", ebene: "zahlen" }, chars: "", fn: true };
-const schmalUnten = (...links: Taste[]): Taste[] => [...links, { ...PRUEFEN, breit: 2 }, { ...WEG, breit: 1 }];
-const gleich = (t: Taste): Taste => ({ ...t, breit: 1 });
-
-const ZAHLEN: Taste[][] = [
-  [..."12345"].map(ziffer).concat([KOMMA, gleich(LOESCHEN)]),
-  [..."67890"].map(ziffer).concat([MINUS, gleich(POT10)]),
-  [BRUCH, HOCH, KLAMMER, MAL, MIKRO, OHM, GRAD],
-  [PROZENT, LINKS, RECHTS, gleich(LEER), { ...EINFUEGEN, breit: 2 }],
-  schmalUnten({ ...ABC_TASTE, breit: 2 }, gleich(GRIECH_TASTE)),
-];
+// Schmale Belegung fürs Handy: QWERTZ mit denselben Reihen wie auf der Tastatur des Handys (zehn Tasten je Reihe, bei 390 px gut 35 px
+// breit), Ziffern, Komma und Bruch auf derselben Seite. Nur seltene Zeichen und Griechisch liegen eine Taste weiter.
+const gleich = (t: Taste, breit = 1): Taste => ({ ...t, breit });
+const ZEICHEN_TASTE: Taste = { ...GRIECH_TASTE, label: "µΩ°", name: "Weitere Zeichen und griechische Buchstaben", breit: 1.3 };
+const schmalUnten = (seite: Taste): Taste[] => [seite, MINUS, MAL, gleich(POT10, 1.3), BRUCH, HOCH, gleich(PRUEFEN, 1.9), gleich(WEG)];
 
 function schmalLateinisch(gross: boolean): Taste[][] {
   return [
-    zeile("qwertzu", gross),
-    zeile("iopasdf", gross),
-    zeile("ghjklyx", gross),
-    [gleich(UMSCHALT), ...zeile("cvbnm", gross), gleich(LOESCHEN)],
-    schmalUnten(ZAHLEN_TASTE, BRUCH, MAL),
+    [..."1234567890"].map(ziffer),
+    zeile("qwertzuiop", gross),
+    [...zeile("asdfghjkl", gross), KOMMA],
+    [gleich(UMSCHALT, 1.5), ...zeile("yxcvbnm", gross), gleich(LOESCHEN, 1.5)],
+    schmalUnten(ZEICHEN_TASTE),
   ];
 }
 
 function schmalGriechisch(gross: boolean): Taste[][] {
-  const zeichen = griechisch(gross).flat().filter((t) => !t.fn && GRIECHISCH.some((g) => g[0] === t.id || g[1] === t.id));
+  const zeichen = griechisch(gross).flat().filter((t) => !t.fn && t.id !== MIKRO.label && GRIECHISCH.some((g) => g[0] === t.id || g[1] === t.id));
   return [
-    zeichen.slice(0, 7),
-    zeichen.slice(7, 14),
-    zeichen.slice(14, 21),
-    [gleich(UMSCHALT), ...zeichen.slice(21), gleich(LOESCHEN)],
-    schmalUnten(ZAHLEN_TASTE, { ...ABC_TASTE, breit: 1 }, BRUCH),
+    [MIKRO, OHM, GRAD, PROZENT, KLAMMER, gleich(LEER), LINKS, RECHTS, gleich(EINFUEGEN, 2)],
+    zeichen.slice(0, 10),
+    zeichen.slice(10, 20),
+    [gleich(UMSCHALT, 1.5), ...zeichen.slice(20), KOMMA, gleich(LOESCHEN, 1.5)],
+    schmalUnten(gleich(ABC_TASTE, 1.3)),
   ];
 }
 
 export const BELEGUNG_SCHMAL: Belegung = {
-  zahlen: ZAHLEN,
   klein: schmalLateinisch(false),
   gross: schmalLateinisch(true),
   griechisch: schmalGriechisch(false),

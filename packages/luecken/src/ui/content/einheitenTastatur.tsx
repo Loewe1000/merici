@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "re
 import { createPortal } from "react-dom";
 import type { MathfieldElement } from "mathlive";
 import { abstandVorEinheit, bruchEinfuegen, fuegeGroesseEin } from "./einheitenFeld";
-import { BELEGUNG, type Aktion, type Belegung, type Ebene, type Taste } from "./einheitenBelegung";
+import { BELEGUNG, BELEGUNG_SCHMAL, type Aktion, type Belegung, type Ebene, type Taste } from "./einheitenBelegung";
 import "./einheitenTastatur.css";
 
 const LANG_MS = 400;
@@ -35,8 +35,6 @@ let letzterZeiger = 0;
 
 export function EinheitenTastatur({ field, anchor, onChange, onEnter, onClose, belegung = BELEGUNG }: Props) {
   const [griechisch, setGriechisch] = useState(false);
-  // schmale Belegung (Handy): eigene Seite mit Ziffern und Zeichen, sie ist zuerst offen
-  const [zahlen, setZahlen] = useState(!!belegung.zahlen);
   const [umschalt, setUmschalt] = useState<Umschalt>("aus");
   const [lang, setLang] = useState<{ taste: Taste; links: number; unten: number } | null>(null);
   const padRef = useRef<HTMLDivElement>(null);
@@ -103,7 +101,7 @@ export function EinheitenTastatur({ field, anchor, onChange, onEnter, onClose, b
     setLang(null);
     switch (aktion.a) {
       case "umschalt": setUmschalt((u) => (u === "aus" ? "einmal" : u === "einmal" ? "fest" : "aus")); return;
-      case "ebene": setZahlen(aktion.ebene === "zahlen"); setGriechisch(aktion.ebene === "griechisch"); return;
+      case "ebene": setGriechisch(aktion.ebene === "griechisch"); return;
       case "enter": latest.current.onEnter(); return;
       case "weg": latest.current.onClose(); return;
       case "einfuegen": {
@@ -157,6 +155,8 @@ export function EinheitenTastatur({ field, anchor, onChange, onEnter, onClose, b
     }
     // Umschalt einmal = ein Großbuchstabe
     if (umschalt === "einmal") setUmschalt("aus");
+    // Handy: nach einem Zeichen der zweiten Seite („µ“) geht es mit den Buchstaben weiter
+    if (griechisch && belegung === BELEGUNG_SCHMAL && (aktion.a === "text" || aktion.a === "latex")) setGriechisch(false);
     latest.current.onChange();
     requestAnimationFrame(() => sichtbarRef.current());
   };
@@ -178,7 +178,7 @@ export function EinheitenTastatur({ field, anchor, onChange, onEnter, onClose, b
       onMouseDown={(event) => event.preventDefault()}
       onContextMenu={(event) => event.preventDefault()}
     >
-      {((zahlen && belegung.zahlen) || belegung[ebene]).map((reihe, r) => (
+      {belegung[ebene].map((reihe, r) => (
         <div className="ek-row" key={r}>
           {reihe.map((taste) => (
             <Knopf key={taste.id} taste={taste} umschalt={taste.tun.a === "umschalt" ? umschalt : undefined} onTun={tun} onLang={langOeffnen} />

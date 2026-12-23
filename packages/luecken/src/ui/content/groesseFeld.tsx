@@ -139,7 +139,7 @@ export function GroesseField({ value, unit, readOnly, label, onChange, onEnter }
       {zeigen && !hardware && (
         <EinheitenTastatur
           field={field}
-          // auf dem Handy die schmale Belegung mit zwei Seiten (Tasten mindestens 44 px breit)
+          // auf dem Handy die schmale Belegung (QWERTZ mit zehn Tasten je Reihe wie auf dem Handy)
           belegung={window.matchMedia("(max-width: 520px)").matches ? BELEGUNG_SCHMAL : undefined}
           anchor={box}
           onChange={() => { const mf = field.current; if (mf) latest.current.onChange(groesseFromLatex(mf.getValue("latex"))); }}

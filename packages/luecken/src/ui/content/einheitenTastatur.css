@@ -36,6 +36,8 @@
   .ek-key { padding: 0; font-size: 1rem; border-width: 1.5px; border-radius: 7px; }
   .ek-key.is-fn { font-size: .88rem; }
 }
+/* Handy quer: flachere Reihen, damit Feld und Lesart sichtbar bleiben */
+@media (max-height: 480px) { .ek-pad { gap: 3px; padding-top: 4px; } .ek-key { height: 36px; min-height: 36px; } }
 /* Seitenende bekommt unten Platz für die Tastatur, damit das Feld darüber sichtbar bleibt */
 html.ek-offen body { padding-bottom: calc(var(--ek-hoehe, 260px) + 16px); }
 @media (prefers-reduced-motion: reduce) { .ek-pad, .ek-lang { transition: none; } }
