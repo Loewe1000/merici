@@ -6,7 +6,7 @@
 // Ist das Abo im Browser noch da, beim Server aber nicht mehr (aufgeräumt nach einer Abmeldung, neues Geheimnis), meldet die Seite das Gerät
 // für die angemeldete Person wieder an, mit der zuletzt hier gewählten Auswahl (localStorage) oder der Vorauswahl, wie syncPush bei den Fach-Abos.
 // Dazu der Zähler am Symbol: offene Hausaufgaben der gewählten Fächer (GET <fach>/api/mail/offen), wo der Browser es kann.
-// Der Abschnitt ist zu, bis man unter den Fachkacheln auf „Mitteilungen“ tippt. Im Safari-Tab auf iPad und iPhone heißt der Knopf „Als App nutzen“ und
+// Der Abschnitt ist zu, bis man unter den Fächern auf „Mitteilungen“ tippt. Im Safari-Tab auf iPad und iPhone heißt der Knopf „Als App nutzen“ und
 // öffnet die Anleitung „Merici als App auf den Home-Bildschirm legen“ (drei Schritte, mit Grund). Kann der Browser keine Mitteilungen, fehlt der Knopf.
 // Klassisches Skript (CSP: script-src 'self'), ohne eigene Abhängigkeiten. Die reinen Teile sind über module.exports testbar.
 (function (global) {

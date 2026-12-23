@@ -1,5 +1,5 @@
 // Anmeldezustand auf der Startseite „Fach wählen“ (Plan 3.5): fragt GET <fach>/api/konto/me eines laufenden Fachs (ohne Fachdaten, als Name nur
-// der Vorname der eigenen Person) begrüßt sie im Kopf, zeigt unter den Kacheln „Mein Konto · Abmelden“ und, in welchen Fächern sie noch kein Konto hat.
+// der Vorname der eigenen Person) begrüßt sie im Kopf, zeigt unter den Fächern „Mein Konto · Abmelden“ und, in welchen Fächern sie noch kein Konto hat.
 // „Überall abmelden“ steht nur in Mein Konto und in den Menüs. Dass IServ angemeldet bleibt, sagt die Seite nach dem Abmelden, dann ist es wichtig.
 // „Dein Fach fehlt?“ erscheint nur für Lehrkräfte. Abmelden geht über POST <fach>/api/logout mit JSON (derselbe Weg wie in den Fächern, mit dem
 // CSRF-Schutz der Fächer). Antwortet kein Fach oder läuft die Konto-Schicht nicht, bleibt die Seite wie sie ist („nicht angemeldet“).
@@ -108,7 +108,7 @@
   }
 
   /**
-   * Zeigt den Zustand: Kacheln der Fächer mit Konto markiert, im Kopf „Hallo <Vorname>, wähle dein Fach.“, unter den Kacheln „Mein Konto · Abmelden“,
+   * Zeigt den Zustand: Knöpfe der Fächer mit Konto markiert, im Kopf „Hallo <Vorname>, wähle dein Fach.“, unter den Fächern „Mein Konto · Abmelden“,
    * „Dein Fach fehlt?“ nur für Lehrkräfte. `z` ist ein Zustand (oder, wie früher, nur die Liste der Fächer). Text nur über textContent.
    */
   function zeige(dokument, z, optionen) {
@@ -152,11 +152,14 @@
       knopf.textContent = "Abmelden";
       var abmelder = (optionen && optionen.abmelden) || abmelden;
       var neuLaden = (optionen && optionen.neuLaden) || function () { if (global.location) global.location.reload(); };
+      var fehlersatz = null;
       var ruhe = function () {
         knopf.disabled = false;
         knopf.textContent = "Abmelden";
       };
       var los = function () {
+        // eine Meldung vom letzten Versuch geht weg; die neue wird so auch erneut vorgelesen
+        if (fehlersatz && fehlersatz.remove) { fehlersatz.remove(); fehlersatz = null; }
         knopf.disabled = true;
         knopf.textContent = "Einen Moment …";
         abmelder(abmeldeFach).then(function (ab) {
@@ -168,10 +171,12 @@
         }, function () {
           ruhe();
           zeile.setAttribute("data-fehler", "");
-          var hinweis = dokument.createElement("span");
-          hinweis.className = "abmelden-fehler";
-          hinweis.textContent = " Abmelden hat nicht geklappt. Bitte versuch es nochmal.";
-          zeile.appendChild(hinweis);
+          if (fehlersatz) return;
+          fehlersatz = dokument.createElement("span");
+          fehlersatz.className = "abmelden-fehler";
+          fehlersatz.setAttribute("role", "alert");
+          fehlersatz.textContent = " Abmelden hat nicht geklappt. Bitte versuch es nochmal.";
+          zeile.appendChild(fehlersatz);
         });
       };
       knopf.addEventListener("click", los);

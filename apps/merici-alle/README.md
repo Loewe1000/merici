@@ -13,6 +13,14 @@ Mathe, Physik und Informatik laufen in einem Container unter einer Adresse:
 Die Schul-IT braucht also eine Domain, ein Zertifikat und eine Regel im Reverse-Proxy. Die einzelnen Container
 (`apps/merici-mathe` usw.) gibt es weiter; wer schon je Fach eine eigene Adresse hat, muss nichts ändern.
 
+## Startseite
+
+`start/index.html`: ein Logo, der Gruß und je Fachart eine Spalte („Sprachen“, „Mathe und Naturwissenschaften“, „Musik und Gesellschaft“) mit
+einem farbigen Knopf je Fach, am Telefon untereinander. Der Verteiler baut sie beim Ausliefern (`startseiteFaecherTeile` in `faecher.mjs`):
+Nicht laufende Fächer und leere Gruppen fallen weg, die Spaltenzahl folgt den übrigen Gruppen. Angemeldet sind Fächer ohne Konto weiße Knöpfe
+mit farbigem Rand. Die Knopffarbe ist `feld` in `branding/faecher.mjs` und steht im HTML am Knopf; ein neues Fach braucht dort einen Eintrag
+und in `start/index.html` einen Knopf in genau einer Gruppe (prüft `fach-zeichen.test.ts`).
+
 ## So ist es gebaut
 
 - Ein Prozess: `verteiler.mjs` startet jedes Fach als Worker-Thread (`fach-worker.mjs`, intern auf 8801 bis 8809, nur für Tests mit `FACH_PORT_BASIS` verschiebbar) und leitet
@@ -108,7 +116,7 @@ Fach mit zwei Unterstrichen davor setzen, z. B. `MATHE__ADMIN_ACCOUNTS=…` oder
 | `PUBLIC_URL` | Adresse ohne Fach, z. B. `https://merici.meine-schule.de` |
 | `FAECHER` | welche Fächer laufen, Standard `mathe,physik,informatik`, Musik mit `…,musik`; Sprachfächer (im Aufbau): `deutsch`, `englisch`, `franzoesisch`, `spanisch`, `latein` |
 | `FAECHER_NUR_ADMIN` | Fächer, die nur Plattform-Admins sehen und erreichen, Standard (nicht gesetzt) die fünf Sprachfächer, leer = keine Sperre, ohne Fach-Präfix; siehe „Fächer nur für Plattform-Admins“ |
-| `FAECHER_IM_AUFBAU` | laufende Fächer, die die Startseite nur klein im Fuß zeigt („Im Aufbau“), Standard `musik`; leer = alle als Kachel |
+| `FAECHER_IM_AUFBAU` | laufende Fächer, die die Startseite nur klein im Fuß zeigt („Im Aufbau“), Standard `musik`; leer = alle als Knopf in ihrer Gruppe |
 | `STANDARD_FACH` | Ziel alter Links ohne Fach, Standard: das erste Fach |
 | `KONTO_SCHICHT` | gemeinsames Konto über die Fächer (Tabellen `konto__*`, Personen, Zuordnungen), Standard `aus`; gilt für alle Fächer gleich (ohne Fach-Präfix, `MATHE__KONTO_SCHICHT` bricht den Start ab), wirkt erst nach Neustart des Containers und nur mit mindestens zwei Fächern in `FAECHER`. Der Verteiler setzt `FAECHER` und die internen Ports der laufenden Fächer (`FACH_PORTS`, Form `mathe:8801,physik:8802`, nicht einzustellen) sowie die Fächer mit Konto-Sitzung (`KONTO_SITZUNG_FAECHER`, nicht einzustellen) in jeder Fach-Umgebung ausdrücklich |
 | `KONTO_SITZUNG` | Konto-Sitzung (ein Cookie für alle Fächer), Standard `aus`, braucht `KONTO_SCHICHT`. Je Fach einstellbar (`MATHE__KONTO_SITZUNG=an`). Dauer in Tagen: `KONTO_SESSION_DAYS` (gleitend, 1 bis 365, Standard 30, ohne Fach-Präfix). Damit gibt es auch die Merici-App als Ganzes: `/manifest.webmanifest` und `/sw.js` an der Wurzel, Mitteilungen aus allen Fächern auf der Startseite (Schlüssel aus `KONTO_CODE_GEHEIMNIS`, ohne es keine Mitteilungen der Merici-App) und „Benachrichtigungen“ in „Mein Konto“ (dort nur Fächer mit Konto-Sitzung, die übrigen mit Hinweis). Ein neues `KONTO_CODE_GEHEIMNIS` (oder ein neues `SESSION_SECRET`, wenn es daraus abgeleitet ist) ergibt neue Schlüssel: Anmeldungen mit dem alten Schlüssel fallen vor dem nächsten Versand weg, jedes Gerät meldet sich beim nächsten Öffnen der Startseite von selbst neu an und bekommt bis dahin nichts. „Abmelden“ beendet in Fächern mit `KONTO_SITZUNG=an` die Konto-Sitzung dieses Browsers in allen Fächern, andere Geräte bleiben angemeldet; „Überall abmelden“ setzt zusätzlich eine Abmelde-Marke für die Person (alle Geräte). In Fächern ohne Konto-Sitzung endet wie vorher nur die Fach-Sitzung dieses Browsers. **Deckel für alte Fach-Sitzungen:** Der erste Start mit `KONTO_SITZUNG=an` merkt sich je Fach den Tag (`konto__meta`, Schlüssel `einschaltstichtag:<fach>`). 30 Tage danach gelten gleitende Fach-Sitzungen, die vor diesem Tag angelegt wurden und deren Person noch keine Zuordnung hat, obwohl eine möglich wäre (IServ-Anmeldung mit `sub` oder `iserv_uuid`), nicht mehr; die Person meldet sich einmal neu an. Demo-, lokale und Code-Sitzungen bleiben unberührt |
@@ -191,9 +199,9 @@ Fach mit zwei Unterstrichen davor setzen, z. B. `MATHE__ADMIN_ACCOUNTS=…` oder
 (`nur-admin.mjs`), vor jeder Weiterleitung an ein solches Fach: Seite, Dateien, `/api`, `/auth`, `/mcp`, `/<fach>` ohne Schrägstrich, der
 Rückfall über den Referer und der gemeinsame Callback.
 
-- Ohne Recht antwortet alles mit 404 (Seiten mit Hinweis und Link zur Startseite). Die Startseite enthält weder Kachel noch Name, `/healthz`
+- Ohne Recht antwortet alles mit 404 (Seiten mit Hinweis und Link zur Startseite). Die Startseite enthält weder Knopf noch Name noch Farbe (eine Gruppe ohne sichtbares Fach fehlt ganz), `/healthz`
   nennt das Fach nicht (es zählt trotzdem mit).
-- Plattform-Admins (`KONTO_ADMIN_UUIDS`) sehen auf der Startseite die Gruppe „Nur für dich sichtbar“. Antworten aus diesen Fächern werden nie
+- Plattform-Admins (`KONTO_ADMIN_UUIDS`) sehen diese Fächer auf der Startseite in ihrer Gruppe mit „Nur für dich sichtbar“ (im Gruppenkopf, wenn die ganze Gruppe gesperrt ist, sonst am Fach). Antworten aus diesen Fächern werden nie
   zwischengespeichert.
 - Der Verteiler fragt dafür die offenen Fächer mit `KONTO_SITZUNG=an` intern. Nötig sind also `KONTO_SCHICHT=an`, `KONTO_ADMIN_UUIDS` und
   mindestens ein offenes Fach mit Konto-Sitzung, sonst sieht die Fächer niemand. Der Admin braucht in diesem Fach ein Konto als Lehrkraft.

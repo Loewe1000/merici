@@ -25,7 +25,7 @@
 //   KONTO_VERWALTUNG  fachunabhängige Verwaltung unter /verwaltung/ (Paket 17), Standard aus; gilt für alle Fächer gleich, ein Fach-Präfix bricht den
 //                   Start ab. Ohne Konto-Schicht und ohne ein Fach mit KONTO_SITZUNG=an wirkt er nicht
 //   FAECHER_NUR_ADMIN  Fächer, die nur Plattform-Admins sehen und erreichen (nur-admin.mjs). Nicht gesetzt: die fünf Sprachfächer; leer: keine
-//                   Sperre; unbekanntes Fach bricht den Start ab. Gesperrt ist alles unter /<fach> (404), die Startseite zeigt die Kacheln nur Admins,
+//                   Sperre; unbekanntes Fach bricht den Start ab. Gesperrt ist alles unter /<fach> (404), die Startseite zeigt die Knöpfe nur Admins,
 //                   /healthz nennt diese Fächer nicht. Braucht KONTO_SCHICHT, KONTO_ADMIN_UUIDS und ein offenes Fach mit KONTO_SITZUNG=an, sonst
 //                   sieht sie niemand. Gilt für alle Fächer gleich (kein Fach-Präfix)
 //   FAECHER_IM_AUFBAU  laufende Fächer, die die Startseite nur klein im Fuß zeigt („Im Aufbau“), Standard „musik“; leer = keine
@@ -61,7 +61,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
-import { ALLE, codeRueckfallFach, codeZielFach, fachUmgebung, faecherOhneEnvIserv, istKennzahlenPfad, kontoCodeGeheimnisLage, kontoSchalterFehler, kontoSitzungFaecher, nurAdminFaecher, startseiteCodeTeile } from "./faecher.mjs";
+import { ALLE, codeRueckfallFach, codeZielFach, fachUmgebung, faecherOhneEnvIserv, istKennzahlenPfad, kontoCodeGeheimnisLage, kontoSchalterFehler, kontoSitzungFaecher, nurAdminFaecher, startseiteCodeTeile, startseiteFaecherTeile } from "./faecher.mjs";
 import { erzeugeAdminPruefung, privateKopfzeilen, sperrAntwort } from "./nur-admin.mjs";
 import { legeGesamtdateiAn, schliesseSauber, startentscheidung } from "./startentscheidung.mjs";
 import { spikeBehandeln } from "./spike-0b.mjs";
@@ -257,25 +257,7 @@ const startHtml = (pfad = "/", admin = false) => {
   const fachDerCodes = codeFach ?? (pfad === "/anmelden" ? rueckfallFach : null);
   let html = startseiteCodeTeile(fs.readFileSync(path.join(START, "index.html"), "utf8").replaceAll("{{STANDARD}}", standard), fachDerCodes, codeFach ? pruefFaecher : []);
   html = startseiteSitzungTeile(startseiteWurzelTeile(html, wurzelFach), sitzungStart);
-  for (const f of Object.keys(ALLE)) if (!faecher.includes(f)) html = html.replace(new RegExp(`\\s*<li data-fach="${f}">.*?</li>`, "s"), "");
-  // Fächer nur für Plattform-Admins: Kachel heraus, für Admins in eine eigene Gruppe darunter; für alle anderen steht nichts davon im HTML
-  let eigene = "";
-  for (const f of gesperrt) {
-    const kachel = html.match(new RegExp(`\\s*<li data-fach="${f}">.*?</li>`, "s"));
-    if (!kachel) continue;
-    html = html.replace(kachel[0], "");
-    if (admin) eigene += kachel[0];
-  }
-  if (eigene) html = html.replace('<nav class="konto-zeile"', () => `<section class="nur-admin" aria-labelledby="nur-admin-titel">\n        <h2 id="nur-admin-titel">Nur für dich sichtbar</h2>\n        <p>Im Aufbau. Alle anderen sehen diese Fächer nicht.</p>\n        <ul>${eigene}\n        </ul>\n      </section>\n      <nav class="konto-zeile"`);
-  // Fächer im Aufbau: Kachel heraus, dafür ein kleiner Verweis im Fuß (Name aus der Kachel); ohne solche Fächer kein Fuß
-  let aufbau = "";
-  for (const f of imAufbau) {
-    const kachel = html.match(new RegExp(`\\s*<li data-fach="${f}">.*?<strong>(.*?)</strong>.*?</li>`, "s"));
-    if (!kachel) continue;
-    html = html.replace(kachel[0], "");
-    aufbau += ` <a href="${f}/"><img src="${f}/icon.svg" alt="" />${kachel[1]}</a>`;
-  }
-  return aufbau ? html.replace("Im Aufbau:{{AUFBAU}}", `Im Aufbau:${aufbau}`) : html.replace(/\s*<footer class="aufbau">.*?<\/footer>/s, "");
+  return startseiteFaecherTeile(html, { faecher, gesperrt: [...gesperrt], imAufbau, admin });
 };
 const TYPEN = { ".svg": "image/svg+xml", ".png": "image/png", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".html": "text/html; charset=utf-8" };
 const START_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'";

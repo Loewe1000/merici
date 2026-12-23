@@ -222,6 +222,43 @@ export function startseiteCodeTeile(html, codeFach, sitzungFaecher = codeFach ? 
 }
 
 /**
+ * Fachknöpfe der Startseite (start/index.html) je nach Person: Knöpfe nicht laufender Fächer fallen weg, die aus `gesperrt` (FAECHER_NUR_ADMIN)
+ * auch für alle außer Plattform-Admins (`admin`), sodass nichts davon im HTML steht; Fächer aus `imAufbau` werden kleine Verweise im Fuß.
+ * Leere Gruppen fallen weg, die übrigen zählen als Spalten (--n). Admins sehen bei gesperrten Fächern „Nur für dich sichtbar“: einmal im
+ * Gruppenkopf, wenn die ganze Gruppe gesperrt ist, sonst am Fach. Die Überschrift nennt Mathe nur, wenn Mathe in der Gruppe steht
+ */
+export function startseiteFaecherTeile(html, { faecher, gesperrt = [], imAufbau = [], admin = false }) {
+  const knopf = (fach) => new RegExp(`\\s*<li data-fach="${fach}">.*?</li>`, "s");
+  for (const f of Object.keys(ALLE)) if (!faecher.includes(f) || (!admin && gesperrt.includes(f))) html = html.replace(knopf(f), "");
+  let aufbau = "";
+  for (const f of imAufbau) {
+    const treffer = html.match(knopf(f));
+    if (!treffer) continue;
+    html = html.replace(treffer[0], "");
+    const farbe = treffer[0].match(/style="([^"]*)"/)[1];
+    const name = treffer[0].match(/<strong>(.*?)<\/strong>/)[1];
+    aufbau += ` <a href="${f}/"><span class="farbe" style="${farbe}" aria-hidden="true"></span>${name}</a>`;
+  }
+  let spalten = 0;
+  html = html.replace(/\s*<section class="gruppe"[\s\S]*?<\/section>/g, (gruppe) => {
+    const drin = [...gruppe.matchAll(/<li data-fach="([a-z]+)">/g)].map((m) => m[1]);
+    if (!drin.length) return "";
+    spalten++;
+    if (!drin.includes("mathe")) {
+      const titel = [drin.includes("physik") && "Naturwissenschaften", drin.includes("informatik") && "Informatik"].filter(Boolean).join(" und ");
+      gruppe = gruppe.replace("Mathe und Naturwissenschaften", titel);
+    }
+    const eigene = drin.filter((f) => gesperrt.includes(f));
+    if (eigene.length === drin.length) return gruppe.replace("</h2>", "</h2>\n            <p>Nur für dich sichtbar</p>");
+    for (const f of eigene) gruppe = gruppe.replace(knopf(f), (k) => k.replace("</strong>", '</strong><span class="hinweis">Nur für dich sichtbar</span>'));
+    return gruppe;
+  });
+  if (!spalten) html = html.replace(/\s*<div class="gruppen">\s*<\/div>/, "");
+  html = html.replace('style="--n:3"', `style="--n:${Math.max(spalten, 1)}"`);
+  return aufbau ? html.replace("Im Aufbau:{{AUFBAU}}", `Im Aufbau:${aufbau}`) : html.replace(/\s*<footer class="aufbau">.*?<\/footer>/s, "");
+}
+
+/**
  * Ist das ein Pfad zu den internen Kennzahlen-Routen (/api/konto/kennzahlen/…) oder den internen Routen der Verwaltung (/api/konto/intern/…), mit oder ohne Fach-Präfix? Browser-Anfragen dorthin leitet der
  * Verteiler nie weiter (404), weder über den Pfad mit Fach (/mathe/api/konto/kennzahlen/…) noch über den Referer-Rückfall mit absolutem Pfad.
  * Der Pfad wird vorher so gelesen, wie der Fach-Server ihn lesen würde: Prozentkodierung aufgelöst (auch mehrfach), Rückwärts-Schrägstriche und

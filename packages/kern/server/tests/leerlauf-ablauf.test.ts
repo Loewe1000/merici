@@ -294,7 +294,8 @@ test("Startseite: dieselbe Person bleibt stehen, eine andere oder niemand lädt 
 test("Startseite bei gestaffeltem Einschalten: antwortet zuerst ein Fach ohne Konto-Sitzung, zählt das erste Fach mit", async () => {
   const s = await startseite({ fach: "mathe", antwort: { schicht: true, sitzungAn: false, angemeldet: false, faecher: [] } }, { "informatik/api/konto/me": { ...ME, angemeldet: false, faecher: [] } });
   try {
-    assert.deepEqual(s.gefragt, ["GET physik/api/konto/me", "GET informatik/api/konto/me"]);
+    // der Reihe der Knöpfe nach (erste Gruppe zuerst)
+    assert.deepEqual(s.gefragt, ["deutsch", "englisch", "franzoesisch", "spanisch", "latein", "physik", "informatik"].map((f) => `GET ${f}/api/konto/me`));
     assert.equal(s.w.document.querySelector<HTMLElement>(".geraet-haken")!.hidden, false);
   } finally { s.zu(); }
 });

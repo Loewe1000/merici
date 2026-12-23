@@ -237,6 +237,8 @@ async function istGesperrt(port: number, wer: string, cookie?: string) {
   assert.equal(start.kopf["cache-control"], "private, no-store");
   assert.doesNotMatch(start.text, /latein|deutsch\/|spanisch|französisch|englisch|Nur für dich|class="nur-admin"/i, `${wer}: Startseite`);
   assert.match(start.text, /<li data-fach="informatik">/);
+  assert.match(start.text, /<main style="--n:1">/);
+  assert.doesNotMatch(start.text, />Sprachen</, `${wer}: leere Gruppe`);
 }
 
 test("Verteiler: gesperrtes Fach nur für Plattform-Admins, alle anderen 404 auf jedem Weg", { timeout: 240_000 }, async () => {
@@ -316,7 +318,9 @@ test("Verteiler: gesperrtes Fach nur für Plattform-Admins, alle anderen 404 auf
     assert.equal((await hole(port, "/icon.svg", { cookie: admin.cookie, referer: "/latein/" })).kopf.vary, "Referer");
     const start = await hole(port, "/", { cookie: admin.cookie });
     assert.equal(start.kopf["cache-control"], "private, no-store");
-    assert.match(start.text, /<li data-fach="informatik">[\s\S]*<\/ul>[\s\S]*Nur für dich sichtbar[\s\S]*<li data-fach="latein">[\s\S]*<strong>Latein<\/strong>/);
+    assert.match(start.text, /<main style="--n:2">/);
+    assert.match(start.text, />Sprachen<\/h2>\s*<p>Nur für dich sichtbar<\/p>[\s\S]*<li data-fach="latein">[\s\S]*<strong>Latein<\/strong>[\s\S]*<li data-fach="informatik">/);
+    assert.equal(start.text.match(/Nur für dich/g)!.length, 1);
     assert.equal(start.text.match(/data-fach="latein"/g)!.length, 1);
 
     // die interne Route gibt es von außen nicht, auch nicht für den Admin

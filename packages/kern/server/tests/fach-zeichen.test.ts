@@ -15,7 +15,7 @@ import { M_PFAD, M_STRICH, PUNKT, SICHER, faviconSvg, iconSvg, pngDateien, publi
 // @ts-expect-error reines JavaScript ohne Typen
 import { ALLE } from "../../../../apps/merici-alle/faecher.mjs";
 
-interface Fach { key: string; name: string; kuerzel: string; hell: string; dunkel: string }
+interface Fach { key: string; name: string; kuerzel: string; hell: string; dunkel: string; feld: string }
 const faecher = FAECHER as Fach[];
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const lies = (...teile: string[]) => fs.readFileSync(path.join(WURZEL, ...teile), "utf8");
@@ -102,5 +102,18 @@ test("gemeinsames Thema: Text mit 4,5:1, Zeichen auf der Fachfarbe mit 3:1, hell
       for (const text of ["ink", "accent-strong"]) assert.ok(kontrast(rgb(t[text]), kopf) >= 4.5, `${modus}: --${text} auf der Kopfzeile ${f.key}`);
       assert.ok(kontrast(rgb(t["on-fach"]), fach) >= 3, `${modus}: Zeichen auf ${f.key}`);
     }
+  }
+});
+
+test("Startseite: jedes Fach in genau einer Gruppe, Name und Knopffarbe wie in der Liste, Weiß darauf mit 4,5:1", () => {
+  const html = lies("apps/merici-alle/start/index.html");
+  const gruppen = [...html.matchAll(/<section class="gruppe"[\s\S]*?<\/section>/g)].map((m) => m[0]);
+  const knoepfe = gruppen.flatMap((g) => [...g.matchAll(/<li data-fach="([a-z]+)"><a class="fach" href="\1\/" style="--f:(#[0-9a-f]{6});--fd:(#[0-9a-f]{6})"><strong>(.*?)<\/strong><\/a><\/li>/g)]);
+  assert.equal(html.match(/<li data-fach=/g)!.length, knoepfe.length, "kein Knopf außerhalb der Gruppen");
+  assert.deepEqual(knoepfe.map((k) => k[1]).sort(), faecher.map((f) => f.key).sort());
+  for (const [, key, feld, dunkel, name] of knoepfe) {
+    const f = faecher.find((x) => x.key === key)!;
+    assert.deepEqual([name, feld, dunkel], [f.name, f.feld, f.dunkel], key);
+    assert.ok(kontrast(rgb("#ffffff"), rgb(feld!)) >= 4.5, `${key}: Weiß auf ${feld} nur ${kontrast(rgb("#ffffff"), rgb(feld!)).toFixed(2)}`);
   }
 });

@@ -14,6 +14,8 @@ import { MERICI_ANWENDUNG, MERICI_LAYOUT_VERSION } from "../fach-db/fach-databas
 import { dateiStand } from "../merge/dateien.ts";
 import { FAECHER, quellDatei } from "../merge/faecher.ts";
 import { fachPort, fachPortsUmgebung } from "./fach-ports.ts";
+// @ts-expect-error reines JavaScript ohne Typen
+import { ALLE, startseiteFaecherTeile } from "../../../../apps/merici-alle/faecher.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const ALLE_DIR = path.join(ROOT, "apps/merici-alle");
@@ -422,6 +424,41 @@ test("merici-daten sichern im laufenden Betrieb: wird unter ständigen Schreibzu
   s.close();
 });
 
+test("Startseite: Gruppen und Spalten je nach Fächern und Rolle; leere Gruppen fallen weg, Gesperrtes steht für andere nirgends", () => {
+  const html = fs.readFileSync(path.join(ROOT, "apps/merici-alle/start/index.html"), "utf8");
+  const alle = Object.keys(ALLE);
+  const sprachen = ["deutsch", "englisch", "franzoesisch", "spanisch", "latein"];
+  const titel = (h: string) => [...h.matchAll(/<h2 id="gruppe-[a-z]+">(.*?)<\/h2>/g)].map((m) => m[1]);
+  const knoepfe = (h: string) => [...h.matchAll(/<li data-fach="([a-z]+)">/g)].map((m) => m[1]);
+
+  const kind = startseiteFaecherTeile(html, { faecher: alle, gesperrt: sprachen });
+  assert.deepEqual(titel(kind), ["Mathe und Naturwissenschaften", "Musik und Gesellschaft"]);
+  assert.deepEqual(knoepfe(kind), ["mathe", "physik", "informatik", "musik"]);
+  assert.match(kind, /<main style="--n:2">/);
+  assert.doesNotMatch(kind, /deutsch|englisch|französisch|franzoesisch|spanisch|latein|Sprachen|Nur für dich|#900642|#364e00/i, "weder Knopf noch Farbe, Kommentar oder Gruppe");
+
+  const admin = startseiteFaecherTeile(html, { faecher: alle, gesperrt: sprachen, admin: true });
+  assert.deepEqual(titel(admin), ["Sprachen", "Mathe und Naturwissenschaften", "Musik und Gesellschaft"]);
+  assert.match(admin, /<main style="--n:3">/);
+  assert.match(admin, />Sprachen<\/h2>\s*<p>Nur für dich sichtbar<\/p>/);
+  assert.equal(admin.match(/Nur für dich/g)!.length, 1, "ganze Gruppe gesperrt: einmal im Kopf");
+
+  const gemischt = startseiteFaecherTeile(html, { faecher: ["physik", "latein", "deutsch"], gesperrt: ["latein"], admin: true });
+  assert.match(gemischt, /<strong>Latein<\/strong><span class="hinweis">Nur für dich sichtbar<\/span>/);
+  assert.equal(gemischt.match(/Nur für dich/g)!.length, 1);
+  assert.doesNotMatch(gemischt, /<\/h2>\s*<p>/);
+
+  // ohne Mathe (gesperrt oder nicht laufend) nennt die Überschrift Mathe nicht
+  const ohneMathe = startseiteFaecherTeile(html, { faecher: ["mathe", "physik", "informatik"], gesperrt: ["mathe"] });
+  assert.match(ohneMathe, /<h2 id="gruppe-natur">Naturwissenschaften und Informatik<\/h2>/);
+  assert.doesNotMatch(ohneMathe, /Mathe und/);
+  assert.match(startseiteFaecherTeile(html, { faecher: ["informatik"] }), /<h2 id="gruppe-natur">Informatik<\/h2>/);
+  const eines = startseiteFaecherTeile(html, { faecher: ["physik"] });
+  assert.deepEqual([titel(eines), knoepfe(eines)], [["Naturwissenschaften"], ["physik"]]);
+  assert.match(eines, /<main style="--n:1">/);
+  assert.doesNotMatch(eines, /class="aufbau">|\{\{AUFBAU/);
+});
+
 async function startseite(extra: Record<string, string>, port: number) {
   const v = verteiler(tmp(), port, extra);
   try {
@@ -438,13 +475,14 @@ async function startseite(extra: Record<string, string>, port: number) {
 test("Startseite: Musik als Fach im Aufbau (Standard) nur klein im Fuß, nicht als Kachel", async () => {
   const start = await startseite({}, 18797);
   assert.doesNotMatch(start, /<li data-fach=/);
-  assert.match(start, /<footer class="aufbau">Im Aufbau: <a href="musik\/"><img src="musik\/icon.svg" alt="" \/>Musik<\/a><\/footer>/);
+  assert.match(start, /<footer class="aufbau">Im Aufbau: <a href="musik\/"><span class="farbe" style="--f:#6a3fa6;--fd:#908acc" aria-hidden="true"><\/span>Musik<\/a><\/footer>/);
+  assert.doesNotMatch(start, /<section class="gruppe"|class="gruppen"/, "ohne Knopf keine Gruppe");
   assert.doesNotMatch(start, /\{\{/);
 });
 
 test("Startseite: FAECHER_IM_AUFBAU leer zeigt Musik als Kachel und keinen Fuß", async () => {
   const start = await startseite({ FAECHER_IM_AUFBAU: "" }, 18798);
-  assert.match(start, /<li data-fach="musik"><a class="fach" href="musik\/">/);
+  assert.match(start, /<li data-fach="musik"><a class="fach" href="musik\/" style="[^"]*"><strong>Musik<\/strong>/);
   assert.doesNotMatch(start, /(src|href)="(sitzung\.js|leerlauf\.css)"|class="geraet-haken/, "ohne Konto-Sitzung nichts von Paket 19");
   assert.doesNotMatch(start, /class="aufbau">|\{\{/);
 });
