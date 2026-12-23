@@ -1,5 +1,5 @@
 import type { Value } from "../engine.ts";
-import { UniverseError, type Universe } from "./types.ts";
+import { gruppe, UniverseError, type Universe } from "./types.ts";
 
 /**
  * Codierwerkstatt (Vertiefen, docs/KODIERWELT.md): eine Schalterreihe mit Glühlampen. Jeder Schalter ist ein Bit,
@@ -46,6 +46,9 @@ export const kodier: Universe<KodierState, KodierSetup> = {
   title: "Codierwerkstatt",
   tagline: "Schalter, Lampen und Zahlen: Stelle Binärzahlen ein und lass ein Programm sie berechnen.",
   colour: "#2f7f8f",
+  gruppen: [
+    gruppe("Schalten", "action", "toggleSwitch", "setBit", "allOff"),
+  ],
   commands: [
     {
       name: "toggleSwitch",

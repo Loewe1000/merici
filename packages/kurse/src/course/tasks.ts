@@ -1609,7 +1609,7 @@ export const tasks: Task[] = [
     slot: 2,
     concept: "Eingaben statt Beispielzahlen",
     description:
-      "Lies die Zahl mit „nächste Eingabe“ (sie steht unter „Eingabe“). Sammle genau diese Menge und stoppe. Zähle in anzahl; übrige Karotten bleiben liegen. Die Fahne ist hier unerheblich.",
+      "Lies die Zahl mit „nächste Eingabe“ (sie steht unter „Text und Ausgabe“). Sammle genau diese Menge und stoppe. Zähle in anzahl; übrige Karotten bleiben liegen. Die Fahne ist hier unerheblich.",
     cases: [0, 2, 5].map((auftrag) =>
       straight(`Auftrag: ${auftrag}`, 6, [1, 2, 3, 4, 5, 6], {
         inputs: [auftrag],

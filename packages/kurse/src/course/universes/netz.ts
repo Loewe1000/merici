@@ -1,5 +1,5 @@
 import type { Value } from "../engine.ts";
-import { UniverseError, type Universe } from "./types.ts";
+import { gruppe, UniverseError, type Universe } from "./types.ts";
 
 /**
  * Netzwerkzentrale: Das Programm des Kindes ist die Software eines Geräts im Netz (Switch, Router, Client, Server,
@@ -1253,6 +1253,11 @@ export const netz: Universe<NetzState, NetzSetup> = {
   title: "Netzwerkzentrale",
   tagline: "Pakete, Adressen und Router: Bring Nachrichten sicher durchs Netz.",
   colour: "#2f7f8f",
+  gruppen: [
+    gruppe("Weiterleiten", "motion", "nextPacket", "routePacket", "floodPacket", "dropPacket"),
+    gruppe("Senden", "action", "sendPacket", "askAgain", "ackPacket", "replyWith", "askDns", "askServer"),
+    gruppe("Speichern", "extra", "cacheStore", "cacheHas", "cacheGet"),
+  ],
   commands: [
     {
       name: "routePacket",

@@ -1,5 +1,5 @@
 import type { Value } from "../engine.ts";
-import { UniverseError, type Universe } from "./types.ts";
+import { gruppe, UniverseError, type Universe } from "./types.ts";
 
 /**
  * Zeichenschildkröte: eine Schildkröte bewegt sich frei auf einer Zeichenfläche
@@ -407,6 +407,10 @@ export const turtle: Universe<TurtleState, TurtleSetup> = {
   tagline:
     "Eine Schildkröte zieht mit dem Stift Linien: Figuren aus Strecken und Winkeln.",
   colour: "#0f8a8a",
+  gruppen: [
+    gruppe("Bewegen", "motion", "forward", "turnLeft", "turnRight"),
+    gruppe("Zeichnen", "action", "penUp", "penDown", "penColor"),
+  ],
   commands: [
     {
       name: "forward",

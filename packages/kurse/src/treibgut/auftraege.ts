@@ -243,7 +243,7 @@ export const AUFTRAEGE: readonly Auftrag[] = [
   ...gruppe("merker", "steg", [
     {
       titel: "Wie viele waren es?", text: "Fang alle Flaschen. Am Ende will der Schiffbauer wissen, wie viele es waren: Gib die Zahl aus.",
-      tipps: ["Lege unter „Merken“ eine neue Variable an und nenne sie anzahl. Ganz am Anfang setzt du sie auf 0.", "Nach jedem Fischen wird anzahl um 1 größer. Der Block „ändere anzahl um 1“ gehört direkt unter „fische“.", "Zwölf Runden: Ist eine Flasche da, dann fische und zähle, sonst warte 1 Takt. Ganz am Ende, unter der Schleife: gib anzahl aus."],
+      tipps: ["Lege unter „Variablen“ eine neue Variable an und nenne sie anzahl. Ganz am Anfang setzt du sie auf 0.", "Nach jedem Fischen wird anzahl um 1 größer. Der Block „ändere anzahl um 1“ gehört direkt unter „fische“.", "Zwölf Runden: Ist eine Flasche da, dann fische und zähle, sonst warte 1 Takt. Ganz am Ende, unter der Schleife: gib anzahl aus."],
       takte: 20, bloecke: 8, ohne: ["for"], strecken: [{ fluss: { 2: "F..FF...F.F." }, sagt: 5 }, { fluss: { 2: ".F....F....F" }, sagt: 3 }, { fluss: { 2: "FF.F.FF.F..F" }, sagt: 7 }],
     },
     {
@@ -301,7 +301,7 @@ export const AUFTRAEGE: readonly Auftrag[] = [
   ...gruppe("jolle", "steg", [
     {
       titel: "Ohne Ende", text: "Der freie Fluss hört nie auf, also soll dein Programm auch nie aufhören. Schaffe in 100 Takten zwölf Stämme und sechs Flaschen.",
-      tipps: ["Mit „wiederhole 40 mal“ ist nach 40 Runden Schluss, der Fluss fließt aber weiter.", "„solange“ läuft, solange die Bedingung stimmt. Welche Bedingung stimmt immer?", "Tausche die äußere Schleife gegen „solange wahr“. Den Block „wahr“ findest du unter „Entscheiden“."],
+      tipps: ["Mit „wiederhole 40 mal“ ist nach 40 Runden Schluss, der Fluss fließt aber weiter.", "„solange“ läuft, solange die Bedingung stimmt. Welche Bedingung stimmt immer?", "Tausche die äußere Schleife gegen „solange wahr“. Den Block „wahr“ findest du unter „Bedingungen“."],
       takte: 100, strecken: [], anlauf: 300, fluss: { holz: 12, flasche: 6 }, weiter: "befehle-6",
     },
   ]),

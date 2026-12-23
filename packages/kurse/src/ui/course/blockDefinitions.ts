@@ -3,6 +3,7 @@ import type * as BlocklyTypes from "blockly/core";
 import { blockColors as colors, schoolColors } from "../../course/theme";
 import type { Task } from "../../course/engine";
 import { getUniverse, UNIVERSES, type Universe } from "../../course/universes";
+import { gruppenVon } from "../../course/universes/types";
 import { worldBlockType } from "../../course/blockProgram";
 import { figurText } from "../../course/figur";
 import { sensorMenus } from "../../course/sensorMenus";
@@ -302,7 +303,7 @@ Blockly.common.defineBlocksWithJsonArray([
     "Nummer des Jungtiers hier",
     [],
     "Number",
-    colors.math,
+    colors.sensor,
     "Die Nummer des Jungtiers auf Nutrottos Feld (0, wenn dort keins sitzt).",
   ),
   reporter(
@@ -310,7 +311,7 @@ Blockly.common.defineBlocksWithJsonArray([
     "Jungtiere auf dem Rücken",
     [],
     "Number",
-    colors.math,
+    colors.sensor,
     "Wie viele Jungtiere gerade auf Nutrottos Rücken sitzen (höchstens 3).",
   ),
   reporter(
@@ -400,7 +401,7 @@ Blockly.common.defineBlocksWithJsonArray([
     "String",
     colors.text,
   ),
-  reporter("collected", "gesammelte Karotten", [], "Number", colors.action),
+  reporter("collected", "gesammelte Karotten", [], "Number", colors.sensor),
   {
     ...command(
       "return",
@@ -503,7 +504,7 @@ for (const [type, label, field, menu, entries, tooltip] of [
         )
         .appendField("?");
       this.setOutput(true, "Boolean");
-      this.setColour(colors.condition);
+      this.setColour(colors.sensor);
       this.setInputsInline(true);
       this.setTooltip(tooltip);
     },
@@ -761,7 +762,7 @@ Blockly.common.defineBlocksWithJsonArray(
           ? dropdown(`ARG${i}`, param.options)
           : value(`ARG${i}`, param.type === "number" ? "Number" : "String"),
       ),
-      colour: universe.gruppen?.[spec.gruppe ?? ""]?.colour ?? universe.colour,
+      colour: gruppenVon(universe).find((g) => g.befehle.includes(spec.name))?.colour ?? universe.colour,
       tooltip: spec.tooltip,
       inputsInline: true,
       ...("returns" in spec
@@ -869,16 +870,19 @@ function worldToolboxBlock(spec: Universe["commands"][number]) {
   };
 }
 /** Erst damit legt das Kind selbst Variablen an; Zählvariable und Eingaben eigener Befehle bringen ihren Block mit. */
-const MERKEN_FEATURES = ["set", "change", "append", "setItem"];
+const VARIABLEN_FEATURES = ["set", "change", "append", "setItem"];
+/** Überschrift in der Seitenleiste: Befehle der Welt oder die Sprache, die in jedem Kurs gleich ist */
+export type Bereich = "Welt" | "Programmieren";
 export type Toolbox = {
   kind: "categoryToolbox";
-  contents: { kind: string; name: string; colour: string; contents: any[] }[];
+  contents: { kind: string; name: string; colour: string; bereich: Bereich; contents: any[] }[];
 };
+type Kategorie = (name: string, colour: string, contents: any[], bereich?: Bereich) => Toolbox["contents"];
 export function taskToolbox(task: Task): Toolbox {
   const shown = task.toolbox ?? task.available;
   const has = (name: string) => shown.includes(name);
-  const category = (name: string, colour: string, contents: any[]) =>
-    contents.length ? [{ kind: "category", name, colour, contents }] : [];
+  const category: Kategorie = (name, colour, contents, bereich = "Programmieren") =>
+    contents.length ? [{ kind: "category", name, colour, bereich, contents }] : [];
   const universe = getUniverse(task.universe);
   if (universe) return worldToolbox(task, universe, has, category);
   return {
@@ -888,19 +892,30 @@ export function taskToolbox(task: Task): Toolbox {
         "Bewegen",
         colors.motion,
         ["move", "left", "right"].filter(has).map((n) => block(n)),
+        "Welt",
       ),
       ...category("Sammeln", colors.action, [
         ...(has("collect") ? [block("collect")] : []),
         ...(has("putDown") ? [block("putDown")] : []),
+      ], "Welt"),
+      ...category("Bauen und benutzen", colors.extra, [
+        ...(has("build") ? [block("build")] : []),
+        ...(has("interact") ? [block("interact")] : []),
+      ], "Welt"),
+      ...category("Schauen", colors.sensor, [
+        ...(has("if") || has("while")
+          ? [
+              block("senseAhead", undefined, { AHEAD: "path" }),
+              block("senseHere", undefined, {
+                HERE: [...sensorMenus(shown, task).here][0] ?? "goal",
+              }),
+            ]
+          : []),
         ...(has("collected") ? [block("collected")] : []),
         ...(has("backCount") ? [block("backCount")] : []),
         ...(has("babyNumber") ? [block("babyNumber")] : []),
-      ]),
-      ...category("Welt verändern", colors.action, [
-        ...(has("build") ? [block("build")] : []),
-        ...(has("interact") ? [block("interact")] : []),
-      ]),
-      ...category("Wiederholen", colors.loop, [
+      ], "Welt"),
+      ...category("Schleifen", colors.loop, [
         ...(has("repeat") ? [block("repeat", { COUNT: shadowNumber(3) })] : []),
         ...(has("while")
           ? [block("while", { CONDITION: shadowSensor() })]
@@ -912,21 +927,13 @@ export function taskToolbox(task: Task): Toolbox {
                 END: shadowNumber(3),
                 STEP: shadowNumber(1),
               }),
-              // Ohne „setze“ gibt es keine Kategorie „Merken“: Die Zählvariable liegt dann gleich beim Block.
-              ...(MERKEN_FEATURES.some(has) ? [] : [block("var")]),
+              // Ohne „setze“ gibt es keine Kategorie „Variablen“: Die Zählvariable liegt dann gleich beim Block.
+              ...(VARIABLEN_FEATURES.some(has) ? [] : [block("var")]),
             ]
           : []),
       ]),
-      ...category("Entscheiden", colors.condition, [
+      ...category("Bedingungen", colors.condition, [
         ...(has("if") ? [block("if", { CONDITION: shadowSensor() })] : []),
-        ...(has("if") || has("while")
-          ? [
-              block("senseAhead", undefined, { AHEAD: "path" }),
-              block("senseHere", undefined, {
-                HERE: [...sensorMenus(shown, task).here][0] ?? "goal",
-              }),
-            ]
-          : []),
         ...(has("logic")
           ? [
               block("compare", {
@@ -939,7 +946,7 @@ export function taskToolbox(task: Task): Toolbox {
             ]
           : []),
       ]),
-      ...category("Merken", colors.variable, !MERKEN_FEATURES.some(has) ? [] : [
+      ...category("Variablen", colors.variable, !VARIABLEN_FEATURES.some(has) ? [] : [
         // Variablen werden hier angelegt, nicht in Blöcken getippt.
         newVariableButton(),
         ...(has("set") ? [block("set", { VALUE: shadowNumber(0) })] : []),
@@ -1024,7 +1031,7 @@ function worldToolbox(
   task: Task,
   universe: Universe,
   has: (name: string) => boolean,
-  category: (name: string, colour: string, contents: any[]) => any[],
+  category: Kategorie,
 ): Toolbox {
   const commands = universe.commands.filter((spec) => has(spec.name));
   const sensors = universe.queries.filter((spec) => has(spec.name));
@@ -1033,33 +1040,19 @@ function worldToolbox(
     ? { shadow: { type: worldBlockType(firstBoolean.name) } }
     : { shadow: { type: "nut_boolean", fields: { VALUE: "true" } } };
   const garden: Toolbox = taskToolbox({ ...task, universe: undefined, stations: [] });
-  const shared: Toolbox["contents"] = garden.contents.filter(
-    (entry: any) =>
-      !["Bewegen", "Sammeln", "Welt verändern"].includes(entry.name),
-  );
-  for (const entry of shared as any[])
-    entry.contents = entry.contents
-      .filter(
-        (item: any) =>
-          !["nut_senseAhead", "nut_senseHere"].includes(item.type),
-      )
-      .map((item: any) =>
-        item.type === "nut_if" || item.type === "nut_while"
-          ? { ...item, inputs: { CONDITION: condition } }
-          : item,
-      );
+  const shared = garden.contents.filter((entry) => entry.bereich === "Programmieren");
+  for (const entry of shared)
+    entry.contents = entry.contents.map((item: any) =>
+      item.type === "nut_if" || item.type === "nut_while"
+        ? { ...item, inputs: { CONDITION: condition } }
+        : item,
+    );
   return {
     kind: "categoryToolbox",
     contents: [
-      // Im Hof heißt die Kategorie „Drohne“ (die Welt heißt Hof-Schule, der Spielplatz Drohnenhof).
-      ...(universe.gruppen
-        ? Object.entries(universe.gruppen).flatMap(([id, g]) =>
-            category(g.name, g.colour, [...commands, ...sensors].filter((spec) => spec.gruppe === id).map(worldToolboxBlock)))
-        : [
-            ...category(universe.title, universe.colour, commands.map(worldToolboxBlock)),
-            ...category("Schauen", colors.sensor, sensors.map(worldToolboxBlock)),
-          ]),
-      ...shared.filter((entry: any) => entry.contents.length),
+      ...gruppenVon(universe).flatMap((g) =>
+        category(g.name, g.colour, [...commands, ...sensors].filter((spec) => g.befehle.includes(spec.name)).map(worldToolboxBlock), "Welt")),
+      ...shared,
     ],
   };
 }

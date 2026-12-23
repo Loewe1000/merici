@@ -1,5 +1,5 @@
 import type { Value } from "../engine.ts";
-import { UniverseError, type Universe } from "./types.ts";
+import { gruppe, UniverseError, type Universe } from "./types.ts";
 
 /**
  * Greifarm-Lager: a gantry crane above a row of slots. Every slot holds at most
@@ -582,6 +582,11 @@ export const lager: Universe<LagerState, LagerSetup> = {
   tagline:
     "Ein Greifarm sortiert nummerierte Kisten: Listenalgorithmen zum Anfassen.",
   colour: "#b7791f",
+  gruppen: [
+    gruppe("Fahren", "motion", "armLeft", "armRight", "armBack", "armFront"),
+    gruppe("Greifen", "action", "grab", "drop", "swap"),
+    gruppe("Turm", "extra", "towerEnter", "towerLeft", "towerRight", "towerUp", "placeNode", "towerExit"),
+  ],
   commands: [
     {
       name: "armLeft",

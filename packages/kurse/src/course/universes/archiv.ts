@@ -7,7 +7,7 @@ import {
   type SqlValue,
 } from "../sql/types.ts";
 import { archivDatabase, archivEinstieg } from "./archivData.ts";
-import { UniverseError, type Universe } from "./types.ts";
+import { gruppe, UniverseError, type Universe } from "./types.ts";
 /** Query text without comments and string literals, for hints about its form. */
 const sqlCode = (query: string) =>
   query.replace(/--.*$|\/\*[\s\S]*?\*\/|'(?:''|[^'])*'/gm, "");
@@ -362,6 +362,9 @@ export const archiv: Universe<ArchivState, ArchivSetup> = {
   tagline:
     "Frage das Archiv einer Naturstation mit SQL ab: filtern, sortieren, zählen, verknüpfen.",
   colour: "#7b5ea7",
+  gruppen: [
+    gruppe("Abfragen", "action", "runQuery"),
+  ],
   commands: [
     {
       name: "runQuery",

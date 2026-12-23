@@ -1,5 +1,5 @@
 import type { Value } from "../engine.ts";
-import { UniverseError, type Universe } from "./types.ts";
+import { gruppe, UniverseError, type Universe } from "./types.ts";
 
 /**
  * Raketenflug: ein senkrechter Korridor aus Spuren. Jeder Flugbefehl bringt die
@@ -184,6 +184,9 @@ export const rakete: Universe<RaketeState, RaketeSetup> = {
   tagline:
     "Mit jedem Befehl steigt die Rakete eine Reihe. Plane ihren Weg durchs Asteroidenfeld zur Station.",
   colour: "#5b4fc4",
+  gruppen: [
+    gruppe("Fliegen", "motion", "fly", "steerLeft", "steerRight"),
+  ],
   commands: [
     {
       name: "fly",

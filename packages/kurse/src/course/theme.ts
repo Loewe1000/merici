@@ -13,6 +13,9 @@ export const blockColors = {
   entry: "#47556b",
   motion: "#1f6fd1",
   action: "#0f7b6c",
+  /** Zweite und dritte Tätigkeit einer Welt */
+  extra: "#6b6a1f",
+  wait: "#5b6478",
   sensor: "#0a7a9b",
   loop: "#c8500a",
   condition: "#7048d6",

@@ -1,5 +1,5 @@
 import type { Value } from "../engine.ts";
-import { UniverseError, type Universe } from "./types.ts";
+import { gruppe, UniverseError, type Universe } from "./types.ts";
 
 /**
  * Nutrottos Küche: Abläufe planen. Nutrotto und die Geräte (bis zu zwei Herdplatten, ein Ofen) tun höchstens eine
@@ -209,6 +209,11 @@ export const kueche: Universe<KuecheState, KuecheSetup> = {
   title: "Nutrottos Küche",
   tagline: "Während der Topf kocht, geht noch etwas anderes: Plane Abläufe in der Küche.",
   colour: "#a85b2a",
+  gruppen: [
+    gruppe("Kochen", "action", "cook", "turnOn", "serve"),
+    gruppe("Warten", "wait", "waitMinutes", "waitUntil"),
+    gruppe("Ansagen", "extra", "sayMinute"),
+  ],
   commands: [
     {
       name: "cook",

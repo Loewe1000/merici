@@ -1,5 +1,5 @@
 import type { Value } from "../engine.ts";
-import { UniverseError, type Universe } from "./types.ts";
+import { gruppe, UniverseError, type Universe } from "./types.ts";
 
 /**
  * Malroboter: a robot drives over a canvas of fields and paints the field it
@@ -575,6 +575,10 @@ export const pixel: Universe<PixelState, PixelSetup> = {
   tagline:
     "Ein Roboter malt Muster und Diagramme auf eine Leinwand aus Feldern.",
   colour: "#c2477a",
+  gruppen: [
+    gruppe("Fahren", "motion", "goUp", "goDown", "goLeft", "goRight", "nextField"),
+    gruppe("Malen", "action", "paint", "erase"),
+  ],
   commands: [
     {
       name: "goUp",
