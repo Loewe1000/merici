@@ -7,7 +7,7 @@
 // • Vektorpfeil „AB⃗“ (U+20D7) als Formel, Lage-Zeichen ∥ ⊥ in Mathe-Schrift (Systemschriften setzen sie oft falsch).
 // • formulas: Klartext-Rechnungen als Formel („calc“ = Rechenzeile im Lösungsweg, „text“/true = nur eindeutige Formeln im
 //   Fließtext, siehe src/content/formula.ts).
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Check, X } from "lucide-react";
 import { MathView, splitMath } from "./MathView";
 import { formulaParts } from "../../content/formula";
@@ -182,6 +182,29 @@ export function RichText({ text: roh, fractions = false, formulas: gewollt = fal
   const raw = roh ? fachAnsicht().text?.(roh) ?? roh : roh;
   const formulas = fachAnsicht().formeln === false ? false : gewollt;
   const lenient = useFormulaLenient();
+  // Zeilenumbrüche (Lösungsweg, Tipps, Rückmeldungen, Code): jede Zeile für sich setzen; Einrückungen am Zeilenanfang bleiben,
+  // Leerzeilen werden zu einem Absatzabstand
+  if (raw && raw.includes("\n")) {
+    let blank = false;
+    return (
+      <>{raw.split("\n").map((line, index, lines) => {
+        const body = line.trim();
+        // leere Zeile zwischen zwei Zeilen: Abstand vor der nächsten; ganz am Ende bleibt der Umbruch selbst
+        if (!body && index > 0 && index < lines.length - 1) { blank = true; return null; }
+        const gap = blank;
+        blank = false;
+        const indent = body ? /^[ \t]*/.exec(line)![0].replaceAll("\t", "    ").replaceAll(" ", "\u00A0") : "";
+        return (
+          <Fragment key={index}>
+            {index > 0 && <br className="line-break" />}
+            {gap && <span style={{ display: "block", height: "0.6em" }} />}
+            {indent}
+            {body && <RichText text={body} fractions={fractions} formulas={gewollt} />}
+          </Fragment>
+        );
+      })}</>
+    );
+  }
   // „x = −2: 2 · (4 − (−2))“: Doppelpunkt direkt vor einer Rechnung liest sich wie Geteilt – Beschriftung oben, Rechnung darunter
   const labelled = raw && fachAnsicht().beschriftungUmbrechen ? splitLabelColon(raw) : null;
   if (labelled) return (

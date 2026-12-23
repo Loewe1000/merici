@@ -124,7 +124,10 @@ button.ks-box:not(.strahlung):not(.umgebung):hover { background: color-mix(in sr
 .gr-row > .gap-flag { align-self: flex-start; margin-top: 12px; }
 .gr-label { font-weight: 600; font-size: 1.1rem; white-space: nowrap; }
 .gr-input { box-sizing: border-box; min-height: 48px; padding: 8px 12px; font: inherit; font-size: 1.15rem; color: var(--ink); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 12px; }
-.gr-wert { width: 9.5em; max-width: 100%; text-align: right; font-variant-numeric: tabular-nums; }
+.gr-minus { min-width: 44px; min-height: 48px; padding: 0; font: inherit; font-size: 1.4rem; color: var(--ink); background: var(--surface-2); border: 2px solid var(--line-strong); border-radius: 12px; cursor: pointer; touch-action: manipulation; }
+.gr-minus:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.gr-feld { display: inline-flex; align-items: flex-start; gap: 8px; min-width: 0; max-width: 100%; }
+.gr-wert { flex: 0 1 auto; min-width: 0; width: 9.5em; max-width: 100%; text-align: right; font-variant-numeric: tabular-nums; }
 .gr-input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-color: var(--accent); }
 .gr-input:read-only { cursor: default; }
 .ct-groesse.is-ok .gr-input, .ct-groesse.is-ok .unit-host { border-color: var(--good); background: var(--good-soft); }

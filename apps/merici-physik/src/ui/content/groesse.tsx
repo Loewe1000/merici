@@ -42,6 +42,9 @@ export function GroesseView({ node }: { node: GroesseContent }) {
   const set = (patch: Partial<GroesseInput>) => view.set({ kind: "groesse", value: view.input.value, unit: fest ? gap.unit : view.input.unit, ...patch, ...(fest ? { unit: gap.unit } : {}) });
   const leiste = useMemo(() => (gap.units && gap.units.length > 0 ? mischeEinheiten(gap.units, gap.answer, gap.unit) : null), [gap.units, gap.answer, gap.unit]);
   const enter = (event: React.KeyboardEvent) => { if (event.key === "Enter" && view.editable) { event.preventDefault(); view.submit?.(); } };
+  // Die Zifferntastatur von iPhone und iPad hat kein Minus: eigene Taste wie im Ziffernblock der Zahlenlücken. Sie steht an
+  // jedem Zahlfeld, unabhängig vom Vorzeichen der Lösung.
+  const minus = () => set({ value: /^\s*[-−]/.test(view.input.value) ? view.input.value.replace(/^\s*[-−]\s*/, "") : `−${view.input.value}` });
   // „v =“ → „v“ für die Beschriftung der Felder („v: Maßzahl“)
   const label = gap.label?.replace(/\$/g, "").replace(/\s*=\s*$/, "") || "Ergebnis";
   // ohne feste Einheit und ohne Einheiten-Knöpfe: die ganze Größe in einem Feld
@@ -50,8 +53,8 @@ export function GroesseView({ node }: { node: GroesseContent }) {
     <div className={"ct-groesse" + markClass(view)} data-gap={view.index >= 0 ? view.index : undefined}>
       <div className="gr-row">
         {gap.label && (ganz
-          ? <span className="gr-label" id={`${id}-label`}><RichText text={gap.label} /></span>
-          : <label className="gr-label" htmlFor={`${id}-wert`}><RichText text={gap.label} /></label>)}
+          ? <span className="gr-label" id={`${id}-label`}><span><RichText text={gap.label} /></span></span>
+          : <label className="gr-label" htmlFor={`${id}-wert`}><span><RichText text={gap.label} /></span></label>)}
         {ganz ? (
           <GroesseField
             value={shown.value}
@@ -62,26 +65,33 @@ export function GroesseView({ node }: { node: GroesseContent }) {
             onEnter={() => view.submit?.()}
           />
         ) : (
-          <input
-            {...FELD}
-            id={`${id}-wert`}
-            className="gr-input gr-wert"
-            inputMode="decimal"
-            maxLength={24}
-            placeholder={view.editable ? "Zahl" : undefined}
-            aria-label={`${label}: Maßzahl`}
-            value={shown.value}
-            readOnly={!view.editable}
-            onChange={(event) => set({ value: event.target.value })}
-            onKeyDown={enter}
-          />
+          // Minus-Taste, Zahlfeld und Einheit bleiben in einer Zeile (am Handy rutscht die ganze Gruppe unter die Beschriftung)
+          <span className="gr-feld">
+            {view.editable && (
+              // pointerdown verhindern: die Tastatur bleibt offen und der Fokus im Feld
+              <button type="button" className="gr-minus" aria-label="Vorzeichen: Minus" onPointerDown={(event) => event.preventDefault()} onClick={minus}>−</button>
+            )}
+            <input
+              {...FELD}
+              id={`${id}-wert`}
+              className="gr-input gr-wert"
+              inputMode="decimal"
+              maxLength={24}
+              placeholder={view.editable ? "Zahl" : undefined}
+              aria-label={`${label}: Maßzahl`}
+              value={shown.value}
+              readOnly={!view.editable}
+              onChange={(event) => set({ value: event.target.value })}
+              onKeyDown={enter}
+            />
+            {fest
+              // ältere Runden (vor der festen Einheit) zeigen ihre gespeicherte Einheit
+              ? <span className="gr-fest" aria-label={`Einheit ${gap.unit}`}><UnitMath unit={shown.unit || gap.unit} /></span>
+              : leiste
+                ? view.editable ? null : <span className="gr-fest gr-gewaehlt"><UnitMath unit={shown.unit} /></span>
+                : null}
+          </span>
         )}
-        {fest
-          // ältere Runden (vor der festen Einheit) zeigen ihre gespeicherte Einheit
-          ? <span className="gr-fest" aria-label={`Einheit ${gap.unit}`}><UnitMath unit={shown.unit || gap.unit} /></span>
-          : leiste
-            ? view.editable ? null : <span className="gr-fest gr-gewaehlt"><UnitMath unit={shown.unit} /></span>
-            : null}
         <ErrorFlag show={view.mark === "error" && view.mode === "edit"} ok={okFlag(view)} className="corner" />
       </div>
       {view.editable && !fest && leiste && (

@@ -922,7 +922,8 @@ function SortView({ node }: { node: Extract<Content, { t: "sort" }> }) {
                   onClick={() => { if (!dnd.consumed()) view.set({ kind: "sort", order: picked.filter((entry) => entry !== item) }); }}
                   aria-label={`${node.items[item]}${clickable ? ", antippen zum Zurücklegen" : ""}`}
                 >
-                  {face(item)}
+                  {/* ein Kind im Kärtchen: in der Flex-Zeile (lange Texte) gingen sonst die Leerzeichen um $…$ verloren */}
+                  {cards ? face(item) : <span className="ct-card-text">{face(item)}</span>}
                 </button>
               )}
           </li>
