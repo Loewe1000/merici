@@ -2,13 +2,14 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Check, CirclePlay, Copy, Lock, NotebookPen, Pencil, Trash2, Undo2 } from "lucide-react";
 import { apiRequest } from "@app/src/api";
-import { fromCode } from "../../course/code";
+import { fromCode, toCode } from "../../course/code";
 import type { TreibgutKind } from "../../shared/treibgut-types";
 import { FREIE_AUFGABE } from "../../treibgut/aufgabe";
 import { ausbau, ausbauStand, BAUM, GUT_NAME, ROBOTER_NAME, SCHIFFE, verbindung, type Ausbau } from "../../treibgut/baum";
 import { pannenZahl, TEST_TAKTE } from "../../treibgut/betrieb";
-import { aktive, ART, ART_NAME, besteFassung, findeProgramm, MAX_NAME, punkte, type Art, type Fassung, type Programm } from "../../treibgut/programme";
+import { aktive, ART, ART_NAME, besteFassung, findeProgramm, MAX_NAME, fassungSprache, punkte, type Art, type Fassung, type Programm } from "../../treibgut/programme";
 import { WIMPEL } from "../../treibgut/wimpel";
+import { SPRACHEN, spracheName, textsprache, type Sprache, type Textsprache } from "../../treibgut/sprachen";
 import type { Gut, Lager } from "../../treibgut/welt";
 import { Button, ConfirmDialog, Dialog, EmptyState, IconButton, Loading, Segmented } from "../course/ds";
 import { gueterText, REITER, roboterDa, type Spiel, type TestErgebnis } from "./spiel";
@@ -18,11 +19,11 @@ const BlockPreview = lazy(() => import("../course/BlockPreview"));
 
 const tag = (zeit: number) => new Date(zeit).toLocaleString("de-DE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-/** Zeigt Python-Text als Blöcke oder als Text. */
-export function Programmbild({ code, als }: { code: string; als: "blocks" | "python" }) {
-  const program = useMemo(() => { try { return fromCode(code, "python", FREIE_AUFGABE); } catch { return null; } }, [code]);
+/** Zeigt einen Programmtext als Blöcke, in Python oder in JavaScript. */
+export function Programmbild({ code, von = "python", als }: { code: string; von?: Textsprache; als: Sprache }) {
+  const program = useMemo(() => { try { return fromCode(code, von, FREIE_AUFGABE); } catch { return null; } }, [code, von]);
   if (!code.trim()) return <p className="muted">Noch leer.</p>;
-  if (als === "python" || !program) return <pre className="tg-code">{code.trimEnd()}</pre>;
+  if (als !== "blocks" || !program) return <pre className="tg-code">{(als === "blocks" || als === von || !program ? code : toCode(program, als)).trimEnd()}</pre>;
   return <div className="tg-blockbild"><Suspense fallback={<Loading />}><BlockPreview program={program} nurBild /></Suspense></div>;
 }
 
@@ -100,7 +101,7 @@ export function BaumFenster({ spiel, start, onKauf, onClose }: { spiel: Spiel; s
 
 export function NeuFenster({ spiel, id, onClose, onBeispiel }: { spiel: Spiel; id: string; onClose: () => void; onBeispiel: (a: Ausbau) => void }) {
   const a = ausbau(id)!;
-  const [als, setAls] = useState<"blocks" | "python">(spiel.programm()?.sprache ?? "blocks");
+  const [als, setAls] = useState<Sprache>(spiel.programm()?.sprache ?? "blocks");
   const schiff = (SCHIFFE as readonly string[]).includes(id);
   return (
     <Dialog title={schiff ? `${a.name} schwimmt!` : a.name} subtitle={schiff ? undefined : `Neue Idee: ${a.idee}`} size="wide" className="tg-fenster" onClose={onClose}
@@ -112,7 +113,7 @@ export function NeuFenster({ spiel, id, onClose, onBeispiel }: { spiel: Spiel; i
       <p className="tg-auftrag-kasten"><strong>Dein Auftrag</strong>{a.auftrag}</p>
       {a.beispiel && (
         <div className="tg-neu__beispiel">
-          <div className="tg-zeile"><h3>So sieht es aus</h3><Segmented label="Darstellung" value={als} onChange={setAls} options={[{ id: "blocks", label: "Blöcke" }, { id: "python", label: "Python" }]} /></div>
+          <div className="tg-zeile"><h3>So sieht es aus</h3><Segmented label="Darstellung" value={als} onChange={setAls} options={SPRACHEN} /></div>
           <Programmbild code={a.beispiel} als={als} />
         </div>
       )}
@@ -172,7 +173,7 @@ export function BibliothekFenster({ spiel, start, onClose }: { spiel: Spiel; sta
                   <li key={x.id}>
                     <button type="button" className="tg-heft" aria-pressed={x === p} onClick={() => setWahl(x.id)}>
                       <span className="tg-heft__name">{x.name}</span>
-                      <span className="tg-heft__meta">{ART_NAME[x.art]} · {x.sprache === "blocks" ? "Blöcke" : "Python"}{bei.length > 0 && ` · bei: ${bei.map((r) => ROBOTER_NAME[r]).join(", ")}`}</span>
+                      <span className="tg-heft__meta">{ART_NAME[x.art]} · {spracheName(x.sprache)}{bei.length > 0 && ` · bei: ${bei.map((r) => ROBOTER_NAME[r]).join(", ")}`}</span>
                       {beste?.werte && Object.keys(beste.werte).length > 0 && <Gueter gut={beste.werte} size={18} />}
                     </button>
                   </li>
@@ -237,8 +238,8 @@ function Heft({ spiel, p, onOeffnen, onKopie }: { spiel: Spiel; p: Programm; onO
           )}
         </section>
         <section>
-          <div className="tg-zeile"><h4>{fassung ? `Fassung ${fassung.nr}` : "Programm"}</h4><Segmented label="Darstellung" value={als} onChange={setAls} options={[{ id: "blocks", label: "Blöcke" }, { id: "python", label: "Python" }]} /></div>
-          <Programmbild key={`${nr}${als}`} code={fassung ? fassung.code : p.code} als={als} />
+          <div className="tg-zeile"><h4>{fassung ? `Fassung ${fassung.nr}` : "Programm"}</h4><Segmented label="Darstellung" value={als} onChange={setAls} options={SPRACHEN} /></div>
+          <Programmbild key={`${nr}${als}`} code={fassung ? fassung.code : p.code} von={fassung ? fassungSprache(fassung) : textsprache(p.sprache)} als={als} />
           {fassung && !p.weg && (
             <div className="tg-zeile">
               <Button variant="secondary" disabled={fassung.code === p.code} onClick={() => { spiel.holFassung(p.id, fassung); setNr(null); }}><Undo2 size={18} aria-hidden="true" /> Diese Fassung zurückholen</Button>

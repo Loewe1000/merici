@@ -572,12 +572,14 @@ export function baueSzene(element: HTMLElement, figur: Figur = "nutrotto"): Szen
     const p0 = camera.position.clone();
     const z0 = controls.target.clone();
     const kasten = (a: [number, number, number], b: [number, number, number]) => new THREE.Box3(new THREE.Vector3(...a), new THREE.Vector3(...b));
-    if (name === "fluss") stage!.fit(kasten([-7.1, 0, -6.3], [6.9, 1.2, 5.6]), new THREE.Vector3(0.12, 0.98, 1), 0.1);
-    else if (name === "werkbank") stage!.fit(kasten([WERK.x - 2.7, UFER, WERK.z - 2.6], [WERK.x + 2.6, UFER + ((camera as THREE.PerspectiveCamera).aspect < 1.3 ? 4 : 2.3), WERK.z + 0.4]), new THREE.Vector3(0.12, 0.5, 1), 0.2);
+    // Schmaler Streifen (viel Platz fürs Programm): näher heran, dafür nur die Spalten vor den Greifern
+    const seite = (camera as THREE.PerspectiveCamera).aspect;
+    if (name === "fluss") stage!.fit(kasten([-7.1 + 5.7 * weich((1.05 - seite) / 0.45), 0, -6.3], [6.9, 1.2, 5.6]), new THREE.Vector3(0.12, 0.98, 1), 0.1);
+    else if (name === "werkbank") stage!.fit(kasten([WERK.x - 2.7, UFER, WERK.z - 2.6], [WERK.x + 2.6, UFER + (seite < 1.3 ? 4 : 2.3), WERK.z + 0.4]), new THREE.Vector3(0.12, 0.5, 1), 0.2);
     else if (name === "schiff") stage!.fit(kasten([HELLING.x - 3.4, 0, HELLING.z - 1.2], [HELLING.x + 3.6, 3.4, 1.4]), new THREE.Vector3(0.3, 0.5, 1), 0.3);
     else {
       const [bw, bh] = [(netzMass.breite * PLATZ) / 2 + 0.3, (netzMass.hoehe * PLATZ) / 2 + 0.3];
-      stage!.fit(kasten([SEE.x - bw, 0, SEE.z - bh - ((camera as THREE.PerspectiveCamera).aspect < 1.3 ? bh * 1.1 : 0)], [SEE.x + bw, 0.8, SEE.z + bh]), new THREE.Vector3(0.08, 1.15, 1), 0.2);
+      stage!.fit(kasten([SEE.x - bw, 0, SEE.z - bh - (seite < 1.3 ? bh * 1.1 : 0)], [SEE.x + bw, 0.8, SEE.z + bh]), new THREE.Vector3(0.08, 1.15, 1), 0.2);
     }
     if (sofort || ruhig) { fahrt = null; return; }
     fahrt = { t: 0, p0, z0, p1: camera.position.clone(), z1: controls.target.clone() };

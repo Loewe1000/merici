@@ -1,9 +1,9 @@
 /**
- * Treibgut: die Spielseite. Links die Welt in 3D, rechts das Programm des gewählten Roboters (Blöcke oder Python).
+ * Treibgut: die Spielseite. Links die Welt in 3D, rechts das Programm des gewählten Roboters (Blöcke, Python oder JavaScript).
  * Regeln und Rechnung liegen in src/treibgut, der Ablauf in spiel.ts; hier steht nur die Oberfläche.
  */
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ChevronLeft, FlaskConical, Flag, Hammer, Library, Lightbulb, Pause, Play, Plus, RotateCw, Sailboat, Square, StepForward, Waves, Waypoints, Wrench } from "lucide-react";
+import { ChevronDown, ChevronLeft, FlaskConical, Flag, Grab, Hammer, Library, Lightbulb, Pause, Play, Plus, RotateCw, Sailboat, Square, StepForward, Waves, Waypoints, Wrench } from "lucide-react";
 import { apiRequest } from "@app/src/api";
 import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
 import { fromCode } from "../../course/code";
@@ -12,9 +12,11 @@ import type { Program } from "../../course/engine";
 import { useFigur } from "../../course/useFigur";
 import { ausbau, ausbauStand, BAUM, ROBOTER_NAME, type Ausbau } from "../../treibgut/baum";
 import { ART } from "../../treibgut/programme";
+import { SPRACHEN, spracheName, textsprache, type Sprache } from "../../treibgut/sprachen";
 import { pruefeStand, type Spielstand } from "../../treibgut/stand";
 import { hat, type Gut, type RoboterId } from "../../treibgut/welt";
 import type { BlockEditorHandle } from "../course/BlockEditor";
+import Splitter from "../course/Splitter";
 import { Button, IconButton, Menu, Segmented, useToast } from "../course/ds";
 import { BaumFenster, BibliothekFenster, KlasseFenster, naechstesZiel, NeuFenster, TestFenster, WimpelFenster } from "./Fenster";
 import { REITER, roboterDa, Spiel, type KaufAntwort, type Tempo, type TestErgebnis } from "./spiel";
@@ -49,6 +51,9 @@ function Seite({ daten, onBack, lehrkraft }: { daten: { stand: Spielstand | null
   const [fenster, setFenster] = useState<Fenster>(null);
   const [stufen, setStufen] = useState<{ id: string; name: string }[]>([]);
   const [tab, setTab] = useState<"welt" | "programm">("programm");
+  const hochkant = useMedia("(max-width: 900px) and (orientation: portrait)");
+  const teilung = useRef<{ set: (value: number | null) => void } | null>(null);
+  const [anteil, setAnteil] = useState<number | null>(null);
   spiel.meldung = (text, duration) => toast.show({ text, duration });
   spiel.konflikt = () => toast.show({ text: "Du hast in einem anderen Fenster weitergespielt. Hier geht es jetzt mit dem neueren Stand weiter.", duration: 10_000 });
   // Zeigt ein Fenster die Welt nicht mehr, ruht der Fluss: Beim Lesen soll nichts verloren gehen.
@@ -89,6 +94,7 @@ function Seite({ daten, onBack, lehrkraft }: { daten: { stand: Spielstand | null
         <h1>Treibgut</h1>
         <LagerLeiste spiel={spiel} />
         <div className="tg-kopf__knoepfe">
+          <Aufteilung hochkant={hochkant} anteil={anteil} onWahl={(n) => teilung.current?.set(n)} />
           <Button variant={kaufbar ? "primary" : "secondary"} onClick={() => oeffne({ art: "baum" })}><Hammer size={20} aria-hidden="true" /> <span>Ausbau</span>{kaufbar > 0 && <span className="tg-zahl" aria-label={`${kaufbar} möglich`}>{kaufbar}</span>}</Button>
           <Button variant="secondary" onClick={() => oeffne({ art: "bib" })}><Library size={20} aria-hidden="true" /> <span>Programme</span></Button>
           <IconButton label="Wimpel" onClick={() => oeffne({ art: "wimpel" })}><Flag size={22} aria-hidden="true" /></IconButton>
@@ -98,12 +104,15 @@ function Seite({ daten, onBack, lehrkraft }: { daten: { stand: Spielstand | null
       {spiel.vorfuehrung && <div className="tg-band"><span>Vorführung mit Beispielprogrammen. Nichts davon wird gespeichert.</span><Button variant="secondary" onClick={() => spiel.beendeVorfuehrung()}>Beenden</Button></div>}
       {spiel.speicher === "fehler" && <div className="tg-band ist-fehler"><span>Gerade kann ich nicht speichern. Ich versuche es gleich noch einmal.</span></div>}
       <div className="tg-umschalter"><Segmented label="Ansicht" value={tab} onChange={setTab} options={[{ id: "welt", label: "Fluss" }, { id: "programm", label: "Programm" }]} /></div>
+      <div className="tg-mitte">
       <section className="tg-welt" aria-label="Der Fluss">
         <Buehne spiel={spiel} />
         {!spiel.feier && <Auftrag spiel={spiel} onBaum={(id) => oeffne({ art: "baum", id })} />}
         {!spiel.feier && <Steuerung spiel={spiel} />}
       </section>
+      <Splitter key={String(hochkant)} orientation={hochkant ? "horizontal" : "vertical"} label="Platz für Fluss und Programm" storageKey={hochkant ? "treibgut.teilung.y" : "treibgut.teilung.x"} minFirst={hochkant ? 150 : 250} minSecond={hochkant ? 300 : 380} low={0.15} high={0.8} handle={teilung} onRatio={setAnteil} />
       <Werkzeug spiel={spiel} onTest={() => oeffne({ art: "test", test: spiel.teste() })} onBib={(id) => oeffne({ art: "bib", id })} />
+      </div>
       {fenster?.art === "baum" && <BaumFenster spiel={spiel} start={fenster.id} onKauf={kaufe} onClose={() => oeffne(null)} />}
       {fenster?.art === "neu" && <NeuFenster key={fenster.id} spiel={spiel} id={fenster.id} onClose={() => { spiel.gelesen(fenster.id); oeffne(null); }} onBeispiel={(a) => { spiel.gelesen(a.id); beispiel(a); }} />}
       {fenster?.art === "bib" && <BibliothekFenster spiel={spiel} start={fenster.id} onClose={() => oeffne(null)} />}
@@ -111,6 +120,38 @@ function Seite({ daten, onBack, lehrkraft }: { daten: { stand: Spielstand | null
       {fenster?.art === "klasse" && <KlasseFenster onClose={() => oeffne(null)} />}
       {fenster?.art === "test" && <TestFenster test={fenster.test} pruefung={fenster.kauf?.offen} name={fenster.kauf && ausbau(fenster.kauf.id)!.name} onClose={() => oeffne(null)} />}
     </main>
+  );
+}
+
+function useMedia(frage: string): boolean {
+  const mq = useMemo(() => window.matchMedia(frage), [frage]);
+  return useSyncExternalStore((f) => { mq.addEventListener("change", f); return () => mq.removeEventListener("change", f); }, () => mq.matches);
+}
+
+/** Feste Aufteilungen zum Antippen; dazwischen hilft die Leiste zum Ziehen. Zahl = Anteil der Welt. */
+const TEILUNG = [
+  { id: "planen", name: "Planen: viel Platz für das Programm", quer: 0.26, hoch: 0.2 },
+  { id: "beides", name: "Beides gleich groß", quer: 0.5, hoch: 0.42 },
+  { id: "zusehen", name: "Zusehen: viel Platz für den Fluss", quer: 0.68, hoch: 0.62 },
+] as const;
+function Aufteilung({ hochkant, anteil, onWahl }: { hochkant: boolean; anteil: number | null; onWahl: (n: number) => void }) {
+  const wert = (t: (typeof TEILUNG)[number]) => (hochkant ? t.hoch : t.quer);
+  const jetzt = anteil ?? wert(TEILUNG[1]);
+  const nah = TEILUNG.reduce((a, b) => (Math.abs(wert(b) - jetzt) < Math.abs(wert(a) - jetzt) ? b : a));
+  return (
+    <div className="tg-teilung" role="group" aria-label="Aufteilung">
+      {TEILUNG.map((t) => {
+        const n = 3 + wert(t) * (hochkant ? 14 : 20);
+        return (
+          <button key={t.id} type="button" title={t.name} aria-label={t.name} aria-pressed={nah === t} onClick={() => onWahl(wert(t))}>
+            <svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true">
+              {hochkant ? <rect x="2" y={n} width="22" height={18 - n} rx="2" fill="currentColor" /> : <rect x={n} y="2" width={24 - n} height="16" rx="2" fill="currentColor" />}
+              <rect x="2" y="2" width="22" height="16" rx="3" fill="none" stroke="currentColor" strokeWidth="2" />
+            </svg>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -155,12 +196,25 @@ function Auftrag({ spiel, onBaum }: { spiel: Spiel; onBaum: (id: string) => void
   const letzter = BAUM.filter((a) => ab[a.id] !== undefined && a.tipps.length > 0 && passt.includes(a.ast)).sort((a, b) => ab[b.id] - ab[a.id] || BAUM.indexOf(b) - BAUM.indexOf(a))[0];
   const { auftrag, tipps } = letzter ?? START;
   const id = letzter?.id ?? "start";
-  const [offen, setOffen] = useState(() => window.innerWidth > 600);
+  // Ist die Welt schmal, macht die Karte von selbst Platz. Wer sie öffnet oder schließt, entscheidet bis zum nächsten Wechsel.
+  const karte = useRef<HTMLElement>(null);
+  const [schmal, setSchmal] = useState(() => window.innerWidth <= 600);
+  const [wunsch, setOffen] = useState<boolean | null>(null);
+  useEffect(() => {
+    const welt = karte.current?.parentElement;
+    if (!welt) return;
+    const messe = () => setSchmal(welt.clientWidth < 440 || welt.clientHeight < 330);
+    const beobachter = new ResizeObserver(messe);
+    beobachter.observe(welt);
+    return () => beobachter.disconnect();
+  }, []);
+  useEffect(() => setOffen(null), [schmal]);
+  const offen = wunsch ?? !schmal;
   const [tipp, setTipp] = useState<{ id: string; n: number }>({ id, n: 0 });
   const n = tipp.id === id ? tipp.n : 0;
   const ziel = naechstesZiel(ab, lager);
   return (
-    <aside className={"tg-auftrag" + (offen ? "" : " ist-zu")}>
+    <aside ref={karte} className={"tg-auftrag" + (offen ? "" : " ist-zu")}>
       <button type="button" className="tg-auftrag__kopf" aria-expanded={offen} onClick={() => setOffen(!offen)}>{offen ? "Auftrag" : "Auftrag zeigen"}</button>
       {offen && (
         <>
@@ -198,6 +252,12 @@ function Steuerung({ spiel }: { spiel: Spiel }) {
 
 // ------------------------------------------------------------------ Programmseite
 
+/** Zeichen der Roboter: die Greifer in der Farbe ihres Krans, sonst wie die Ansicht in der Welt */
+const ROBOTER_BILD: Record<RoboterId, React.ReactNode> = {
+  steg: <Grab className="ist-rot" size={20} aria-hidden="true" />, steg2: <Grab className="ist-blau" size={20} aria-hidden="true" />,
+  werkbank: <Wrench size={20} aria-hidden="true" />, floss: <Waypoints size={20} aria-hidden="true" />,
+};
+
 function Werkzeug({ spiel, onTest, onBib }: { spiel: Spiel; onTest: () => void; onBib: (id?: string) => void }) {
   const r = spiel.roboter;
   const p = spiel.programm(r);
@@ -207,58 +267,65 @@ function Werkzeug({ spiel, onTest, onBib }: { spiel: Spiel; onTest: () => void; 
   const laeuft = motor?.stand === "laeuft";
   const veraendert = !!lauf && !!p && (lauf.programm !== p.id || lauf.code !== p.code);
   const fehler = spiel.fehler[r];
-  const zeigt = !!lauf && !veraendert && spiel.tempo <= 4 ? motor?.aktiv : undefined;
+  const zeigt = !!lauf && !!p && !veraendert && spiel.tempo <= 4 && lauf.sprache === p.sprache ? motor?.aktiv : undefined;
   const abZahl = Object.keys(spiel.stand.werft.ab).length;
   if (!p) return null;
   return (
     <section className="tg-werkzeug" aria-label="Programm">
+      <div className="tg-programm-kopf">
       {da.length > 1 && (
         <div className="tg-roboter" role="group" aria-label="Roboter">
           {da.map((x) => {
             const m = spiel.betrieb.motoren[x]?.stand;
             const text = spiel.fehler[x] ? "Fehler" : m === "laeuft" ? "arbeitet" : m === "fertig" ? "fertig" : "ruht";
-            return <button key={x} type="button" aria-pressed={x === r} onClick={() => spiel.waehle(x)}><i className={`tg-licht ist-${spiel.fehler[x] ? "fehler" : (m ?? "aus")}`} aria-hidden="true" />{ROBOTER_NAME[x]}<span className="tg-vorlesen">, {text}</span></button>;
+            return <button key={x} type="button" title={ROBOTER_NAME[x]} aria-pressed={x === r} onClick={() => spiel.waehle(x)}><i className={`tg-licht ist-${spiel.fehler[x] ? "fehler" : (m ?? "aus")}`} aria-hidden="true" />{ROBOTER_BILD[x]}<span className="tg-roboter__name">{ROBOTER_NAME[x]}</span><span className="tg-vorlesen">, {text}</span></button>;
           })}
         </div>
       )}
-      <div className="tg-programm-kopf">
         <button type="button" className="tg-programmname" onClick={() => onBib(p.id)} title="In der Bibliothek ansehen"><Library size={18} aria-hidden="true" /><span>{p.name}</span></button>
         <IconButton label="Neues Programm" onClick={() => spiel.neuesProgramm(r)}><Plus size={22} aria-hidden="true" /></IconButton>
-        <Segmented label="Sprache" value={p.sprache} onChange={(s) => spiel.wechsleSprache(p.id, s)} options={[{ id: "blocks", label: "Blöcke" }, { id: "python", label: "Python" }]} />
+        <Menu label={`Sprache: ${spracheName(p.sprache)}`} button={<>{spracheName(p.sprache)} <ChevronDown size={18} aria-hidden="true" /></>} buttonClassName="tg-sprache" items={SPRACHEN.map((s) => ({ label: s.label, current: s.id === p.sprache, onSelect: () => spiel.wechsleSprache(p.id, s.id) }))} />
       </div>
       <div className="tg-editor">
-        <Editor key={`${p.id}:${p.sprache}:${r}:${abZahl}:${spiel.ladung}`} spiel={spiel} r={r} id={p.id} code={p.code} blocks={p.sprache === "blocks"} aktiv={zeigt} fehlerId={fehler?.nodeId} fehlerZeile={fehler?.zeile} fehlerText={fehler?.text} />
+        <Editor key={`${p.id}:${p.sprache}:${r}:${abZahl}:${spiel.ladung}`} spiel={spiel} r={r} id={p.id} code={p.code} sprache={p.sprache} aktiv={zeigt} fehlerId={fehler?.nodeId} fehlerZeile={fehler?.zeile} fehlerText={fehler?.text} />
       </div>
-      <Ergebnis spiel={spiel} r={r} veraendert={veraendert && laeuft} />
+      <Meldung spiel={spiel} r={r} />
       <div className="tg-start">
         <Button variant="primary" onClick={() => spiel.starte(r)}>{laeuft ? <RotateCw size={22} aria-hidden="true" /> : <Play size={22} aria-hidden="true" />} {laeuft ? "Neu starten" : "Starten"}</Button>
-        {laeuft && <Button variant="secondary" onClick={() => spiel.halte(r)}><Square size={18} aria-hidden="true" /> Anhalten</Button>}
+        {laeuft && <Button variant="secondary" className="tg-knapp" aria-label="Anhalten" title="Anhalten" onClick={() => spiel.halte(r)}><Square size={18} aria-hidden="true" /></Button>}
         {da.length > 1 && !spiel.betrieb.laeuft() && <Button variant="secondary" onClick={() => spiel.starteAlle()}>Alle starten</Button>}
-        <Button variant="ghost" onClick={onTest}><FlaskConical size={20} aria-hidden="true" /> Testbecken</Button>
+        <Button variant="ghost" className="tg-test" title="Testbecken" onClick={onTest}><FlaskConical size={20} aria-hidden="true" /> <span>Testbecken</span></Button>
+        <Ergebnis spiel={spiel} r={r} veraendert={veraendert && laeuft} />
       </div>
     </section>
   );
 }
 
-function Ergebnis({ spiel, r, veraendert }: { spiel: Spiel; r: RoboterId; veraendert: boolean }) {
+/** Eigene Zeile über den Knöpfen, nur wenn es etwas zu lesen gibt: Fehler oder Ausgaben */
+function Meldung({ spiel, r }: { spiel: Spiel; r: RoboterId }) {
   const fehler = spiel.fehler[r];
+  const ausgaben = spiel.betrieb.motoren[r]?.ausgaben.slice(-5) ?? [];
+  if (fehler) return <div className="tg-meldung ist-fehler" role="alert"><strong>Das klappt noch nicht.</strong> {fehler.text}</div>;
+  if (!ausgaben.length) return null;
+  return <div className="tg-meldung"><span className="muted">Ausgabe:</span> {ausgaben.map((a, i) => <code key={i}>{Array.isArray(a) ? `[${a.join(", ")}]` : a === true ? "wahr" : a === false ? "falsch" : String(a)}</code>)}</div>;
+}
+
+function Ergebnis({ spiel, r, veraendert }: { spiel: Spiel; r: RoboterId; veraendert: boolean }) {
   const e = spiel.ergebnis[r];
   const motor = spiel.betrieb.motoren[r];
-  const ausgaben = motor?.ausgaben.slice(-5) ?? [];
-  if (fehler) return <div className="tg-ergebnis ist-fehler" role="alert"><strong>Das klappt noch nicht.</strong> {fehler.text}</div>;
-  if (!e && !motor) return null;
+  if (spiel.fehler[r] || (!e && !motor)) return null;
   return (
     <div className="tg-ergebnis" aria-live="polite">
       {motor?.stand === "fertig" && <span>Das Programm ist zu Ende.</span>}
       {veraendert && <span className="muted">Es läuft noch die alte Fassung.</span>}
       {e && <span className="tg-zeile"><span>In 100 Takten:</span>{Object.values(e.gut).some((n) => n > 0) ? <Gueter gut={Object.fromEntries(Object.entries(e.gut).map(([g, n]) => [g, Math.max(0, n)]))} size={20} /> : <strong>nichts</strong>}{e.pannen > 0 && <span className="tg-schlecht">{e.pannen} Pannen</span>}</span>}
-      {e?.vorher?.werte && <span className="tg-zeile muted"><span>Vorige Fassung:</span><Gueter gut={e.vorher.werte} size={18} /></span>}
-      {ausgaben.length > 0 && <span className="tg-ausgaben"><span className="muted">Ausgabe:</span> {ausgaben.map((a, i) => <code key={i}>{Array.isArray(a) ? `[${a.join(", ")}]` : a === true ? "wahr" : a === false ? "falsch" : String(a)}</code>)}</span>}
+      {e?.vorher?.werte && <span className="tg-zeile tg-vorher muted"><span>Vorher:</span><Gueter gut={e.vorher.werte} size={18} /></span>}
     </div>
   );
 }
 
-const Editor = memo(function Editor({ spiel, r, id, code, blocks, aktiv, fehlerId, fehlerZeile, fehlerText }: { spiel: Spiel; r: RoboterId; id: string; code: string; blocks: boolean; aktiv?: string; fehlerId?: string; fehlerZeile?: number; fehlerText?: string }) {
+const Editor = memo(function Editor({ spiel, r, id, code, sprache, aktiv, fehlerId, fehlerZeile, fehlerText }: { spiel: Spiel; r: RoboterId; id: string; code: string; sprache: Sprache; aktiv?: string; fehlerId?: string; fehlerZeile?: number; fehlerText?: string }) {
+  const blocks = sprache === "blocks";
   const task = useMemo(() => spiel.aufgabe(r), [spiel, r]);
   const griff = useRef<BlockEditorHandle>(null);
   const anfang = useRef<{ program: Program; workspace: never | null } | null>(null);
@@ -276,7 +343,7 @@ const Editor = memo(function Editor({ spiel, r, id, code, blocks, aktiv, fehlerI
     <Suspense fallback={<Loading text={blocks ? "Blöcke laden …" : "Editor lädt …"} />}>
       {blocks
         ? <BlockEditor ref={griff} task={task} initial={anfang.current!.program} initialWorkspace={anfang.current!.workspace} allowLoose onChange={() => {}} onWorkspaceChange={geaendert} onReady={setBereit} disabled={false} />
-        : <CodeEditor task={task} language="python" value={code} disabled={false} activeLine={zeile} errorLine={fehlerZeile ?? null} onChange={(text) => spiel.aendereProgramm(id, { code: text, bloecke: undefined })} />}
+        : <CodeEditor task={task} language={textsprache(sprache)} value={code} disabled={false} activeLine={zeile} errorLine={fehlerZeile ?? null} onChange={(text) => spiel.aendereProgramm(id, { code: text, bloecke: undefined })} />}
     </Suspense>
   );
 });

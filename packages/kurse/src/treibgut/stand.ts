@@ -59,11 +59,14 @@ export function pruefeStand(roh: unknown): Spielstand | null {
       const c = text(f.code, MAX_CODE);
       if (c === null) continue;
       const werte = obj(f.werte) ? Object.fromEntries(GUETER.flatMap((g) => { const n = zahl((f.werte as Record<string, unknown>)[g], 1e5); return n ? [[g, n]] : []; })) : undefined;
-      logbuch.push({ nr: zahl(f.nr) ?? logbuch.length + 1, zeit: zahl(f.zeit, 1e14) ?? 0, code: c, ...(werte ? { werte, pannen: zahl(f.pannen) ?? 0 } : {}) });
+      logbuch.push({ nr: zahl(f.nr) ?? logbuch.length + 1, zeit: zahl(f.zeit, 1e14) ?? 0, code: c, ...(f.js === true ? { js: true as const } : {}), ...(werte ? { werte, pannen: zahl(f.pannen) ?? 0 } : {}) });
     }
     const weg = zahl(p.weg, 1e14);
+    const zweitCode = obj(p.zweit) ? text(p.zweit.code, MAX_CODE) : null;
+    const zweit: Programm["zweit"] | null = zweitCode && obj(p.zweit) ? { sprache: p.zweit.sprache === "javascript" ? "javascript" : "python", code: zweitCode } : null;
     programme.push({
-      id, name: text(p.name, MAX_NAME)?.trim() || "Programm", art: p.art as Programm["art"], sprache: p.sprache === "python" ? "python" : "blocks", code,
+      id, name: text(p.name, MAX_NAME)?.trim() || "Programm", art: p.art as Programm["art"], sprache: p.sprache === "python" || p.sprache === "javascript" ? p.sprache : "blocks", code,
+      ...(zweit ? { zweit } : {}),
       ...(obj(p.bloecke) && JSON.stringify(p.bloecke).length <= 60_000 ? { bloecke: p.bloecke } : {}),
       notiz: text(p.notiz, 400) ?? "", geaendert: zahl(p.geaendert, 1e14) ?? 0, logbuch, ...(weg ? { weg } : {}),
     });

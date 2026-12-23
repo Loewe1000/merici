@@ -8,6 +8,7 @@ import { ausbau, BAUM, bausteine, SCHIFFE, schaltetFrei, verbindung } from "../.
 import { Betrieb, messe, pannenZahl, pruefungOffen, type Flotte, type Messung } from "../../src/treibgut/betrieb.ts";
 import { fass, fassOrt, flossZiel, kanalNetz, kisteZahl, netzVon, neueWerft, REZEPTE, zettelLang, zettelText } from "../../src/treibgut/welt.ts";
 import { aendere, besteFassung, legeAn, MAX_FASSUNGEN, MAX_PROGRAMME, passtHinein, trageEin, type Programm } from "../../src/treibgut/programme.ts";
+import { gleichesProgramm, uebersetze } from "../../src/treibgut/sprachen.ts";
 import { geschafft, neuerStand, pruefeStand } from "../../src/treibgut/stand.ts";
 import { neueWimpel, WIMPEL } from "../../src/treibgut/wimpel.ts";
 import { FREIE_AUFGABE, spielAufgabe } from "../../src/treibgut/aufgabe.ts";
@@ -262,4 +263,24 @@ test("Ausbaubaum: keine Verbindung läuft durch einen fremden Ausbau oder dessen
       }
     }
   }
+});
+
+test("JavaScript: jedes Musterprogramm überlebt den Weg hin und zurück, und das Logbuch zählt die Übersetzung nicht als neue Fassung", () => {
+  for (const [name, m] of Object.entries(MUSTER)) {
+    const python = toCode(lies(m.code), "python");
+    const js = uebersetze(python, "python", "javascript");
+    assert.notEqual(js, python, name);
+    assert.equal(uebersetze(js, "javascript", "python"), python, name);
+    assert.ok(gleichesProgramm(js, "javascript", python, "python"), name);
+  }
+  for (const a of BAUM) if (a.beispiel) assert.ok(uebersetze(a.beispiel, "python", "javascript").trim(), a.id);
+  let p = trageEin(legeAn([], { art: "greifer", sprache: "python", code: "while True:\n    greife()\n" }, 1)!.programm, 1, { holz: 80 });
+  p = trageEin({ ...p, sprache: "javascript", code: uebersetze(p.code, "python", "javascript") }, 2, { holz: 80 });
+  assert.equal(p.logbuch.length, 1);
+  assert.equal(p.logbuch[0].js, true);
+  p = trageEin({ ...p, code: "greife();\n" }, 3, { holz: 1 });
+  assert.equal(p.logbuch.length, 2);
+  const s = neuerStand();
+  s.programme = [{ ...p, zweit: { sprache: "python", code: "# mein Kommentar\ngreife()\n" } }];
+  assert.deepEqual(pruefeStand(JSON.parse(JSON.stringify(s)))!.programme, s.programme);
 });

@@ -47,7 +47,7 @@ export const BAUM: readonly Ausbau[] = [
     id: "kescher", name: "Kescher und Uhr", ast: "fluss", ort: [1, 1], von: ["schleife"], preis: { holz: 20 },
     kurz: "Im Fluss treiben jetzt Flaschen. Die Zange zerdrückt sie, der Kescher fängt sie heil.",
     idee: "Bedingung und Rest beim Teilen", bausteine: ["scoop", "riverClock", "if", "math", "logic"],
-    auftrag: "Beobachte die Flaschen: Unter jeder steht der Takt, in dem sie ankommt. Fange Holz und Flaschen mit einem Programm.",
+    auftrag: "Beobachte die Flaschen: An jeder steht der Takt, in dem sie ankommt. Fange Holz und Flaschen mit einem Programm.",
     tipps: ["Schreib dir die Takte von drei Flaschen auf. Wie groß ist der Abstand?", "Der Abstand ist immer gleich. Der Rest beim Teilen durch diesen Abstand ist dann bei jeder Flasche derselbe.", "Wenn der Rest der Uhr zur Flasche passt, nimm den Kescher, sonst die Zange. Und das ohne Ende."],
     beispiel: "if uhr() % 4 == 1:\n    kescher()\nelse:\n    greife()\n",
   },

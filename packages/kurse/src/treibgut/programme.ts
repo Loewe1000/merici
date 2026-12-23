@@ -2,20 +2,23 @@
  * Treibgut: die Programmbibliothek. Kein Programm geht verloren: Jedes hat einen Namen, sein Logbuch mit allen gestarteten
  * Fassungen und die Fangwerte dazu. Gelöschtes liegt im Papierkorb. Alles reine Funktionen auf einer Liste.
  */
+import { gleichesProgramm, textsprache, type Sprache, type Textsprache } from "./sprachen.ts";
 import { GUETER, type Lager, type RoboterId } from "./welt.ts";
 
 export type Art = "greifer" | "werkbank" | "floss";
 export const ART: Record<RoboterId, Art> = { steg: "greifer", steg2: "greifer", werkbank: "werkbank", floss: "floss" };
 export const ART_NAME: Record<Art, string> = { greifer: "Greifer", werkbank: "Werkbank", floss: "Floß" };
-export type Sprache = "blocks" | "python";
-/** Eine Fassung im Logbuch. Gespeichert wird immer der Python-Text; Blöcke entstehen daraus neu. */
-export interface Fassung { nr: number; zeit: number; code: string; werte?: Partial<Lager>; pannen?: number }
+export type { Sprache } from "./sprachen.ts";
+/** Eine Fassung im Logbuch, als Text in Python oder JavaScript (`js`). Blöcke werden als Python gespeichert und entstehen daraus neu. */
+export interface Fassung { nr: number; zeit: number; code: string; js?: true; werte?: Partial<Lager>; pannen?: number }
 export interface Programm {
   id: string;
   name: string;
   art: Art;
   sprache: Sprache;
   code: string;
+  /** Derselbe Inhalt zuletzt in der anderen Textsprache: So bleiben Kommentare beim Hin- und Herwechseln erhalten. */
+  zweit?: { sprache: Textsprache; code: string };
   /** Anordnung der Blöcke samt losen Blöcken (nur im Blockmodus) */
   bloecke?: unknown;
   notiz: string;
@@ -66,12 +69,16 @@ export function dupliziere(liste: readonly Programm[], id: string, zeit: number)
   return p ? legeAn(liste, { ...p, name: p.name }, zeit) : null;
 }
 
+export const fassungSprache = (f: Fassung): Textsprache => (f.js ? "javascript" : "python");
 /** Trägt eine gestartete Fassung ins Logbuch ein. Dieselbe Fassung wie zuletzt bekommt nur neue Werte. */
 export function trageEin(p: Programm, zeit: number, werte?: Partial<Lager>, pannen?: number): Programm {
   const letzte = p.logbuch.at(-1);
   const knapp = werte && (Object.fromEntries(GUETER.filter((g) => werte[g]).map((g) => [g, werte[g]])) as Partial<Lager>);
-  const eintrag: Fassung = { nr: letzte?.code === p.code ? letzte.nr : (letzte?.nr ?? 0) + 1, zeit, code: p.code, ...(knapp ? { werte: knapp, pannen: pannen ?? 0 } : {}) };
-  let logbuch = letzte?.code === p.code ? [...p.logbuch.slice(0, -1), eintrag] : [...p.logbuch, eintrag];
+  const sprache = textsprache(p.sprache);
+  // Derselbe Text oder nur in die andere Sprache übersetzt: keine neue Fassung
+  const gleich = !!letzte && (fassungSprache(letzte) === sprache ? letzte.code === p.code : gleichesProgramm(letzte.code, fassungSprache(letzte), p.code, sprache));
+  const eintrag: Fassung = { nr: gleich ? letzte.nr : (letzte?.nr ?? 0) + 1, zeit, code: p.code, ...(sprache === "javascript" ? { js: true } : {}), ...(knapp ? { werte: knapp, pannen: pannen ?? 0 } : {}) };
+  let logbuch = gleich ? [...p.logbuch.slice(0, -1), eintrag] : [...p.logbuch, eintrag];
   while (logbuch.length > MAX_FASSUNGEN) {
     // Die beste Fassung bleibt, auch wenn sie alt ist.
     const beste = besteFassung({ ...p, logbuch });

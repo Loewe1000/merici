@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 
 /**
  * Ziehleiste in der Aufgabenansicht (breites Layout). Sie liegt direkt im Container, den sie teilt, und schreibt das
@@ -16,6 +16,10 @@ type Props = {
   /** Grenzen als Anteil (Breite 25–75 %, Höhe weiter, weil die Welt standardmäßig den meisten Platz bekommt). */
   low?: number;
   high?: number;
+  /** Von außen setzen, z. B. mit Knöpfen für feste Aufteilungen (null = Standard). */
+  handle?: React.RefObject<{ set: (value: number | null) => void } | null>;
+  /** Meldet das Verhältnis nach dem Laden, Ziehen und Setzen (nicht bei jeder Bewegung). */
+  onRatio?: (value: number | null) => void;
 };
 
 const STEP = 0.02;
@@ -32,6 +36,7 @@ export default function Splitter(props: Props) {
   const [measured, setMeasured] = useState(0.5);
   const [limits, setLimits] = useState({ min: LOW, max: HIGH });
   const current = useRef<number | null>(null);
+  const [dragging, setDragging] = useState(false);
 
   const area = useCallback(() => {
     const host = bar.current?.parentElement;
@@ -147,11 +152,20 @@ export default function Splitter(props: Props) {
     requestAnimationFrame(measure);
   };
 
+  useImperativeHandle(props.handle, () => ({ set: (value) => set(value) }));
+  const onRatio = useRef(props.onRatio);
+  onRatio.current = props.onRatio;
+  const melde = !dragging;
+  useEffect(() => {
+    if (melde) onRatio.current?.(ratio);
+  }, [ratio, melde]);
+
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 && event.pointerType === "mouse") return;
     event.preventDefault();
     const element = event.currentTarget;
     element.setPointerCapture(event.pointerId);
+    setDragging(true);
     document.body.classList.add("st-dragging", vertical ? "is-col" : "is-row");
     element.focus({ preventScroll: true });
   };
@@ -168,6 +182,7 @@ export default function Splitter(props: Props) {
     if (event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId);
     document.body.classList.remove("st-dragging", "is-col", "is-row");
+    setDragging(false);
     if (current.current !== null) save(current.current);
   };
   useEffect(

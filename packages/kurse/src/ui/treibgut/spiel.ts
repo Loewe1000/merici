@@ -9,7 +9,8 @@ import { validateProgram, type Program, type Task } from "../../course/engine";
 import { spielAufgabe } from "../../treibgut/aufgabe";
 import { ausbau, ausbauStand, GUT_NAME, ROBOTER_AB, ROBOTER_NAME, SCHIFFE } from "../../treibgut/baum";
 import { Betrieb, messe, pannenZahl, pruefungOffen, type Flotte, type Messung } from "../../treibgut/betrieb";
-import { aendere, aktive, ART, ART_NAME, dupliziere, findeProgramm, legeAn, MAX_CODE, passtHinein, trageEin, type Fassung, type Programm, type Sprache } from "../../treibgut/programme";
+import { aendere, aktive, ART, ART_NAME, dupliziere, findeProgramm, legeAn, MAX_CODE, passtHinein, fassungSprache, trageEin, type Fassung, type Programm, type Sprache } from "../../treibgut/programme";
+import { gleichesProgramm, textsprache, uebersetze } from "../../treibgut/sprachen";
 import { neuerStand, pruefeStand, type Spielstand } from "../../treibgut/stand";
 import { neueWimpel, WIMPEL } from "../../treibgut/wimpel";
 import { hat, ROBOTER, type Gut, type Lager, type RoboterId, type Tat } from "../../treibgut/welt";
@@ -18,7 +19,7 @@ import type { Sicht, Szene } from "./szene";
 export type Tempo = 1 | 4 | 16 | 64;
 const TAKTE_JE_SEKUNDE: Record<Tempo, number> = { 1: 1.4, 4: 5, 16: 20, 64: 90 };
 export interface Fehler { text: string; nodeId?: string; zeile?: number }
-export interface Lauf { programm: string; code: string; program: Program }
+export interface Lauf { programm: string; code: string; sprache: Sprache; program: Program }
 export interface TestErgebnis { messung: Messung; roboter: RoboterId[]; ohne: { roboter: RoboterId; text: string }[] }
 export type KaufAntwort = { art: "gekauft"; id: string } | { art: "stapellauf"; id: string } | { art: "pruefung"; id: string; offen: { gut: Gut; ist: number; soll: number }[]; test: TestErgebnis } | { art: "nein" };
 export type SpeicherStand = "gespeichert" | "offen" | "fehler" | "vorfuehrung";
@@ -172,7 +173,7 @@ export class Spiel {
   /** Liest das Programm so, wie es im Editor steht. Wirft mit einem Satz für das Kind. */
   lies(r: RoboterId, p: Programm): Program {
     const task = this.aufgabe(r);
-    const program = p.sprache === "blocks" && p.bloecke !== undefined ? programFromWorkspace(p.bloecke, { allowLoose: true }) : fromCode(p.code, "python", task);
+    const program = p.sprache === "blocks" && p.bloecke !== undefined ? programFromWorkspace(p.bloecke, { allowLoose: true }) : fromCode(p.code, textsprache(p.sprache), task);
     validateProgram(program, task);
     return program;
   }
@@ -190,7 +191,7 @@ export class Spiel {
       const program = this.lies(r, p);
       if (!program.length) throw new Error(p.sprache === "blocks" ? "Hänge zuerst einen Block an den Start-Block." : "Schreibe zuerst einen Befehl.");
       this.betrieb.starte(r, program);
-      this.laeufe[r] = { programm: p.id, code: p.code, program };
+      this.laeufe[r] = { programm: p.id, code: p.code, sprache: p.sprache, program };
       this.laeuft = true;
       this.melde();
       // Erst zeigen, dann im Testbecken messen: Der Greifer soll sofort loslegen.
@@ -215,8 +216,8 @@ export class Spiel {
     const m = messe(flotte, this.stand.werft.ab);
     const gut = m.von[r]!;
     const eigenePannen = Object.keys(flotte).length === 1 ? pannenZahl(m.pannen) : pannenZahl(messe({ [r]: lauf.program }, this.stand.werft.ab).pannen);
-    const vorher = p.logbuch.filter((f) => f.code !== lauf.code && f.werte).at(-1);
-    const neu = trageEin({ ...p, code: lauf.code }, Date.now(), gut, eigenePannen);
+    const neu = trageEin({ ...p, code: lauf.code, sprache: lauf.sprache }, Date.now(), gut, eigenePannen);
+    const vorher = neu.logbuch.slice(0, -1).filter((f) => f.werte).at(-1);
     this.stand.programme = aendere(this.stand.programme, p.id, { logbuch: neu.logbuch });
     this.ergebnis[r] = { gut, pannen: eigenePannen, vorher, nr: neu.logbuch.at(-1)!.nr };
     this.holeWimpel(flotte, m);
@@ -284,7 +285,9 @@ export class Spiel {
   // ---------------------------------------------------------------- Bibliothek
   neuesProgramm(r: RoboterId, vorlage?: { name: string; code: string }): Programm | null {
     const alt = this.programm(r);
-    const neu = legeAn(this.stand.programme, { name: vorlage?.name, art: ART[r], sprache: alt?.sprache ?? "blocks", code: vorlage?.code }, Date.now());
+    const sprache = alt?.sprache ?? "blocks";
+    // Vorlagen stehen in Python
+    const neu = legeAn(this.stand.programme, { name: vorlage?.name, art: ART[r], sprache, code: vorlage && uebersetze(vorlage.code, "python", textsprache(sprache)) }, Date.now());
     if (!neu) { this.meldung("Deine Bibliothek ist voll. Wirf ein altes Programm in den Papierkorb."); return null; }
     this.stand.programme = neu.liste;
     this.gib(r, neu.programm.id);
@@ -325,26 +328,41 @@ export class Spiel {
     const p = findeProgramm(this.stand.programme, id);
     if (!p) return;
     const gesichert = p.code.trim() && p.logbuch.at(-1)?.code !== p.code ? trageEin(p, Date.now()) : p;
-    this.stand.programme = aendere(this.stand.programme, id, { ...gesichert, code: f.code, bloecke: undefined, geaendert: Date.now() });
+    // Die gewählte Sprache bleibt; nur wenn sich die Fassung nicht übersetzen lässt, kommt ihre eigene mit.
+    let inhalt: Pick<Programm, "code" | "sprache">;
+    try { inhalt = { sprache: p.sprache, code: uebersetze(f.code, fassungSprache(f), textsprache(p.sprache)) }; }
+    catch { inhalt = { sprache: fassungSprache(f), code: f.code }; }
+    this.stand.programme = aendere(this.stand.programme, id, { ...gesichert, ...inhalt, zweit: undefined, bloecke: undefined, geaendert: Date.now() });
     this.ladung++;
     this.beruehrt();
     this.melde();
   }
-  /** Blöcke und Python: Der Text ist immer da, die Blöcke entstehen daraus. */
+  /** Blöcke, Python und JavaScript: Gespeichert ist immer ein Text, alles andere entsteht daraus. */
   wechsleSprache(id: string, sprache: Sprache): boolean {
     const p = findeProgramm(this.stand.programme, id);
     if (!p || p.sprache === sprache) return true;
-    if (sprache === "blocks") {
-      try { fromCode(p.code, "python", this.aufgabe(this.roboter)); }
-      catch (e) { this.fehler[this.roboter] = this.leseFehler(e); this.melde(); this.meldung("Im Text steckt noch ein Fehler. Danach werden daraus Blöcke."); return false; }
+    const von = textsprache(p.sprache), nach = textsprache(sprache);
+    let code = p.code;
+    try {
+      if (p.sprache !== "blocks" && p.code.trim()) fromCode(p.code, von, this.aufgabe(this.roboter));
+      code = uebersetze(p.code, von, nach);
+    } catch (e) {
+      this.fehler[this.roboter] = this.leseFehler(e);
+      this.melde();
+      this.meldung(sprache === "blocks" ? "Im Text steckt noch ein Fehler. Danach werden daraus Blöcke." : "Im Text steckt noch ein Fehler. Danach kannst du die Sprache wechseln.");
+      return false;
     }
-    this.aendereProgramm(id, { sprache }, true);
+    if (von === nach) { this.aendereProgramm(id, { sprache }, true); return true; }
+    // Eigener Text mit Kommentaren von vorhin gilt weiter, wenn er noch dasselbe tut.
+    if (p.zweit?.sprache === nach && gleichesProgramm(p.zweit.code, nach, code, nach)) code = p.zweit.code;
+    for (const lauf of Object.values(this.laeufe)) if (lauf.programm === id && lauf.code === p.code) lauf.code = code;
+    this.aendereProgramm(id, { sprache, code, zweit: { sprache: von, code: p.code } }, true);
     return true;
   }
   /** Meldung des Blockeditors: Text nur neu schreiben, wenn sich am Programm etwas geändert hat (Kommentare bleiben). */
   ausBloecken(id: string, program: Program, bloecke: unknown) {
     const p = findeProgramm(this.stand.programme, id);
-    if (!p) return;
+    if (!p || p.sprache !== "blocks") return;
     const code = toCode(program, "python");
     let gleich = false;
     // Beide Seiten einmal durch die Blöcke geschickt: Der Text darf kürzer sein (range(0, 5) statt range(0, 5, 1)).
