@@ -39,6 +39,7 @@
   #heute { max-width:31rem; margin:0 0 4px; } #heute .auftrag { margin:0 0 8px; color:var(--dim); font-size:1.12rem; } #heute ul { list-style:none; margin:0; padding:0; border-top:1px solid var(--line); } #heute li { display:grid; grid-template-columns:26px 1fr auto 44px; gap:12px; align-items:center; padding:clamp(3px,.75vh,9px) 2px; border-bottom:1px solid var(--line); font-size:1.05rem; }
   #heute canvas, #heute em { width:1.6rem; height:1.85rem; } #heute canvas[data-an="0"] { opacity:.45; filter:grayscale(1); } #heute b { font:600 1.05rem var(--head); color:var(--text); } #heute span { color:var(--dim); font-size:1rem; } #heute i { text-align:right; font:700 1rem "Courier Prime", monospace; color:var(--dim); } #heute li.ok i { color:#a9dc94; }
   a.ghost { font:600 1rem var(--head); padding:10px 20px; border-radius:4px; border:1px solid var(--line); color:var(--text); text-decoration:none; } a.ghost:hover { background:rgba(232,192,104,.12); } a:focus-visible { outline:2px solid #fff; outline-offset:2px; } a.aus { opacity:.4; pointer-events:none; }
+  @media (max-height:700px){ .finger #start { padding-block:.7rem; } .finger #start p { margin-bottom:.6rem; } .finger #start .row { margin:.7rem 0 .3rem; gap:.5rem .7rem; } .finger #start .drei { gap:.1rem; } } /* iPad in Safari mit Leisten: „Zurück zu Merici“ bleibt im Bild */
   #start { scrollbar-width:thin; scrollbar-color:rgba(232,192,104,.4) transparent; }
 
   /* Startseite ohne Auswahl und Lehrkraftseite */
@@ -137,7 +138,7 @@
   <p id="s-pause" hidden><span class="nur-maus">Klick ins Bild, dann geht es weiter.</span><span class="nur-finger">Tipp auf „Weiter“, dann geht es weiter.</span></p>
   <ul class="drei nur-finger"><li><b>Linker Daumen:</b> laufen</li><li><b>Rechter Daumen:</b> ziehen und umschauen</li><li><b>Antippen:</b> lesen, nehmen, öffnen</li></ul>
   <ul class="drei nur-maus"><li><b>Maus:</b> umschauen</li><li><b>W A S D oder Pfeile:</b> laufen</li><li><b>Linksklick oder E:</b> lesen, nehmen, öffnen</li><li><b>Am Schloss:</b> A und D wählen, W und S stellen, E bestätigen, Q zurück</li></ul>
-  <div class="row"><button id="play">Spiel starten</button><button id="s-buch" class="ghost" hidden>Notizbuch</button><button id="s-stand" class="ghost" hidden>Spielstand</button><button id="s-einst" class="ghost">Einstellungen</button><button id="s-voll" class="ghost nur-finger" hidden>Vollbild</button></div>
+  <div class="row"><button id="play">Spiel starten</button><button id="s-buch" class="ghost" hidden>Notizbuch</button><button id="s-stand" class="ghost" hidden>Spielstand</button><button id="s-einst" class="ghost">Einstellungen</button><button id="s-ton" class="ghost" hidden>Ton einschalten</button><button id="s-voll" class="ghost nur-finger" hidden>Vollbild</button></div>
   <div class="neben"><button id="fest" hidden>Ich stecke fest</button><button id="s-einw" hidden>Einweisung überspringen</button><button id="s-merici">Zurück zu Merici</button></div><p id="s-melde" role="status" hidden></p>
   <section id="feld-stand" hidden></section>
   <section id="feld-einst" hidden>

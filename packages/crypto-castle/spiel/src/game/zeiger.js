@@ -52,7 +52,8 @@ export function createZeiger({ dom, controls, camera, lage = () => 'laufen', tem
   function fingerAn(e) {
     const l = lage(); if (!l) return; const f = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, seit: performance.now(), l, zug: false }; try { dom.setPointerCapture(e.pointerId); } catch (x) { /* Finger schon weg */ }
     if (l === 'station') { if (F.fest) return; F.fest = f; setze(e); sage('druck', { x: ort.x, y: ort.y }); return; }
-    if (!F.kreuz && f.x >= RAND && f.x < innerWidth * 0.36 && f.y > innerHeight * 0.3) { F.kreuz = f; kreuz.an(f.x, f.y); } else if (!F.blick) F.blick = f;
+    const unten = f.y > innerHeight - RAND / 2; // Wisch vom unteren Rand: Home oder Dock, nicht laufen und nicht umsehen
+    if (!F.kreuz && f.x >= RAND && f.x < innerWidth * 0.36 && f.y > innerHeight * 0.3 && !unten) { F.kreuz = f; kreuz.an(f.x, f.y); } else if (!F.blick && !unten) F.blick = f;
   }
   function fingerHin(e) {
     const f = [F.kreuz, F.blick, F.fest].find(q => q && q.id === e.pointerId); if (!f) return; if (f === F.fest) setze(e); if (!f.zug && Math.hypot(e.clientX - f.x0, e.clientY - f.y0) < ZITTER) return; const dx = e.clientX - f.x, dy = e.clientY - f.y;

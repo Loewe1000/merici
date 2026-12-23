@@ -50,4 +50,14 @@ node packages/crypto-castle/pruefen/cc.mjs packages/crypto-castle/pruefen/touch_
 - Gemeldet werden auch zu kleine Flächen, Mauswörter am Finger und Teile, die nach einem Abbruch hängen bleiben.
 - `?messen` an der Adresse zeigt im Spiel Bildrate, Zeichenaufrufe und Grafikspeicher.
 
+Am echten iPad mit Demo-Konto und Spielstand ausprobieren (Rechner und iPad im selben WLAN, aus `apps/merici-informatik`):
+
+```bash
+PORT=8940 DEMO_MODE=true DATABASE_PATH="$HOME/burg-ipad-test.sqlite" npx concurrently -k "tsx server/index.ts" "vite --port 5940 --strictPort"
+```
+
+- Am iPad `http://<IP-Adresse des Rechners>:5940` öffnen und als Lehrkraft anmelden. Ein Rechnername statt der IP-Adresse geht nicht.
+- Messen in Safari: `/burg/dev/index.html?konto=alles&messen`. Die App vom Startbildschirm hat einen eigenen Speicher und zeigt die Werte nicht.
+- Auf Tablets startet das Spiel stumm. Wer den Ton einschaltet, behält ihn.
+
 Gesteuert wird mit Maus und Tastatur oder mit den Fingern. Auf einem echten iPad ist die Burg noch nicht ganz durchgespielt. Bis dahin nennt die Levelseite nur den Computer.

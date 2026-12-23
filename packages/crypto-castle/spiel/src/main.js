@@ -12,7 +12,7 @@ import { FOLGE, KAPITEL, baue, leseLink, nachziehen, strandAt, wahlLink } from '
 import { heute, modus, nurNeu, plan } from './startseite.js';
 import { konto } from './game/konto.js';
 import { packe, createNachschub } from './gfx/knapp.js';
-import { Q, firstRun, suggest, wacheKontext, meldeAusfall, kontext } from './gfx/quality.js';
+import { Q, firstRun, suggest, wacheKontext, meldeAusfall, kontext, TABLET } from './gfx/quality.js';
 const first = firstRun(); // vor dem ersten Speichern der Stufe auswerten
 import { initMaterials } from './gfx/materials.js';
 import { createSky } from './gfx/sky.js';
@@ -99,7 +99,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.06, 700); camera.rotation.order = 'YXZ'; scene.add(camera);
-const audio = createAudio();
+const audio = createAudio({ stumm: TABLET });
 progress('Mauern werden gemörtelt …', 0.65); await breath();
 await initMaterials(renderer, Q); setupMechEnv(renderer);
 const sky = createSky(scene, renderer, Q); sky.onThunder = () => setTimeout(() => audio.play('thunder', { vol: 0.5 }), 1800);
@@ -109,7 +109,7 @@ let bright = Math.min(2.4, Math.max(0.6, parseFloat(store('cryptocastle3d-bright
 function setBright(v, st = true) { bright = v; renderer.toneMappingExposure = 1.1 * Math.pow(v, 1.25); $('bright').value = v; $('brightv').textContent = Math.round(v * 100) + ' %'; if (st) keep('cryptocastle3d-bright', v); }
 $('bright').addEventListener('input', e => setBright(parseFloat(e.target.value))); setBright(bright, false);
 $('quality').value = Q.name; $('quality').addEventListener('change', e => { keep('cryptocastle3d-quality', e.target.value); save(); location.reload(); });
-$('vol').value = audio.volume; const showVol = () => ($('volv').textContent = Math.round(audio.volume * 100) + ' %'); showVol(); $('vol').addEventListener('input', e => { audio.setVolume(parseFloat(e.target.value)); showVol(); });
+const showVol = () => { const v = audio.muted ? 0 : audio.volume; $('vol').value = v; $('volv').textContent = Math.round(v * 100) + ' %'; $('s-ton').textContent = v ? 'Ton ausschalten' : 'Ton einschalten'; }; $('s-ton').hidden = !TABLET; showVol(); $('vol').addEventListener('input', e => { audio.setVolume(parseFloat(e.target.value)); showVol(); }); $('s-ton').onclick = e => { e.currentTarget.blur(); if (audio.muted || audio.volume) audio.toggleMute(); else audio.setVolume(0.7); showVol(); };
 let sens = parseFloat(store('cryptocastle3d-sens', '1')) || 1;
 const showSens = () => ($('sensv').textContent = Math.round(sens * 100) + ' %'); $('sens').value = sens; showSens(); $('sens').addEventListener('input', e => { sens = parseFloat(e.target.value); keep('cryptocastle3d-sens', sens); showSens(); });
 let spooks = store('cryptocastle3d-spooks', '1') === '1'; $('spooks').checked = spooks; $('spooks').addEventListener('change', e => { spooks = e.target.checked; keep('cryptocastle3d-spooks', spooks ? '1' : '0'); shadows.setEnabled(spooks); }); $('spooks').closest('label').hidden = !L.l;
