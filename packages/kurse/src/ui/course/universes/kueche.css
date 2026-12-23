@@ -1,25 +1,46 @@
-/* Nutrottos Küche: Bestellzettel, Rezeptkarte, Zeitplan und Küchenbild. Nur Tokens der App (hell und dunkel). */
+/* Nutrottos Küche: Bühne, Bestellungen an der Leiste, Rezept und Zeitplan auf Papierstreifen. Farben aus welt.css (Tag und Abend).
+   Handarbeit petrol, Herd orange, Ofen rot: dieselben Farben wie Ring und Gerät in der 3D-Küche. */
 .ku-view {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
   min-width: 0;
   min-height: 0;
-  overflow: hidden;
-  color: var(--ink);
-  --ku-geraet: var(--warn);
+  color: var(--w-tinte);
+  --ku-hand: var(--w-petrol);
+  --ku-hand-hell: var(--w-petrol-flaeche);
+  --ku-herd: var(--w-orange);
+  --ku-herd-hell: color-mix(in srgb, var(--w-orange) 20%, var(--w-papier));
+  --ku-ofen: var(--w-rot);
+  --ku-ofen-hell: var(--w-rot-flaeche);
 }
-.ku-flaeche {
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
-  position: relative;
+/* Handy: etwas mehr Höhe, damit Küche, Rezept und Plan unter der zweizeiligen Leiste zugleich Platz haben */
+@media (max-width: 560px) {
+  .st-stage:has(.ku-view) {
+    height: clamp(330px, 48dvh, 440px);
+  }
 }
-.ku-svg {
+.ku-buehne {
   position: absolute;
-  inset: 0 auto auto 0;
-  display: block;
-  font-family: inherit;
+  inset: 0;
+}
+.is-ohne-bild .ku-buehne {
+  display: none;
+}
+.ku-oben {
+  position: absolute;
+  inset: 0 10px auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+.ku-unten {
+  position: absolute;
+}
+.is-ohne-bild .ku-unten {
+  top: 50%;
+  bottom: auto !important;
+  transform: translateY(-50%);
 }
 .ku-nur-vorlesen {
   position: absolute;
@@ -30,166 +51,211 @@
   margin: 0;
 }
 
-/* Bestellzettel */
-.ku-kopf {
+/* Bestellungen hängen an einer Schiene */
+.ku-bons {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
-  font-size: clamp(0.75rem, 1.1vw, 1.25rem);
-}
-.ku-zettel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  list-style: none;
+  flex: 1;
+  gap: 5px;
+  min-width: 0;
   margin: 0;
-  padding: 0;
-}
-.ku-zettel-titel {
-  color: var(--muted);
-  font-weight: 600;
-}
-.ku-chip {
-  display: inline-flex;
-  gap: 0.35em;
-  padding: 0.1em 0.55em;
-  border-radius: 999px;
-  border: 1.5px solid var(--line-strong);
-  background: var(--surface);
-  line-height: 1.4;
-}
-.ku-chip.is-da {
-  border-color: var(--good);
-  background: var(--good-soft);
-}
-.ku-chip b {
-  color: var(--good);
-}
-
-.ku-vergleich {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 15em;
-}
-.ku-vergleich span {
-  position: relative;
-  display: block;
-  line-height: 1.4;
-}
-.ku-vergleich i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--accent-soft);
-  border-right: 3px solid var(--accent);
+  padding: 5px 8px 0;
+  list-style: none;
+  border-top: 5px solid var(--w-metall);
   border-radius: 4px;
 }
-.ku-vergleich b {
-  position: relative;
-  padding: 0 0.4em;
-  font-weight: 600;
+.ku-bon {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  min-width: 0;
+  margin-top: -9px;
+  padding: 5px 8px 2px;
+  border-radius: 2px 2px 5px 5px;
+  background: linear-gradient(var(--w-papier-2), var(--w-papier) 40%);
+  box-shadow: var(--w-schatten-klein);
+  font-size: clamp(0.8125rem, 1.05vw, 1.125rem);
+  font-weight: 650;
+  line-height: 1.35;
+}
+.ku-bon.is-da {
+  background: var(--w-gruen-flaeche);
+}
+.ku-bon b {
+  color: var(--w-gruen);
   white-space: nowrap;
 }
 
+/* Wartezeiten nach dem Erfolg, auf dem Rezeptstreifen */
+.ku-vergleich rect {
+  fill: var(--w-petrol-flaeche);
+  stroke: var(--w-petrol);
+  stroke-width: 1.8;
+}
+.ku-vergleich rect.is-kurz {
+  fill: var(--w-gruen-flaeche);
+  stroke: var(--w-gruen);
+}
+.ku-vergleich line {
+  stroke: var(--w-tinte);
+  stroke-width: 2;
+}
+
+/* Papierstreifen */
+.ku-papier {
+  position: relative;
+}
+.ku-streif {
+  position: absolute;
+  inset: 0 0 auto;
+  border-radius: 5px;
+  background: linear-gradient(175deg, var(--w-papier), var(--w-papier-2));
+  box-shadow: 0 1px 2px rgba(60, 34, 14, 0.3), 0 6px 16px rgba(60, 34, 14, 0.26);
+}
+.ku-streif.is-rezept {
+  transform: rotate(-0.25deg);
+}
+.ku-streif.is-rezept::before,
+.ku-streif.is-rezept::after {
+  content: "";
+  position: absolute;
+  top: -6px;
+  width: 46px;
+  height: 14px;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--w-gelb) 82%, transparent) 0 6px, color-mix(in srgb, var(--w-gelb) 62%, transparent) 6px 12px);
+}
+.ku-streif.is-rezept::before {
+  left: 26px;
+  transform: rotate(-4deg);
+}
+.ku-streif.is-rezept::after {
+  right: 26px;
+  transform: rotate(3deg);
+}
+.ku-svg {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: block;
+  overflow: visible;
+  font-family: inherit;
+}
+
 /* Rezeptkarte */
+.art-hand {
+  --ku-art: var(--ku-hand);
+  --ku-art-hell: var(--ku-hand-hell);
+}
+.art-herd {
+  --ku-art: var(--ku-herd);
+  --ku-art-hell: var(--ku-herd-hell);
+}
+.art-ofen {
+  --ku-art: var(--ku-ofen);
+  --ku-art-hell: var(--ku-ofen-hell);
+}
 .ku-pfeil {
   fill: none;
-  stroke: var(--muted);
-  stroke-width: 1.5;
+  stroke: var(--w-tinte-leise);
+  stroke-width: 1.8;
 }
 .ku-pfeilkopf {
-  fill: var(--muted);
+  fill: var(--w-tinte-leise);
 }
 .ku-karte-flaeche {
-  fill: var(--surface);
-  stroke: var(--line-strong);
+  fill: var(--ku-art-hell);
+  stroke: var(--ku-art);
   stroke-width: 1.5;
 }
 .ku-karte.is-laeuft .ku-karte-flaeche {
-  fill: var(--accent-soft);
-  stroke: var(--accent);
-  stroke-width: 3;
+  stroke-width: 3.2;
 }
 .ku-karte.is-bereit .ku-karte-flaeche {
-  fill: var(--good-soft);
-  stroke: var(--good);
+  fill: var(--w-gruen-flaeche);
+  stroke: var(--w-gruen);
   stroke-width: 2;
 }
 .ku-karte.is-kaputt .ku-karte-flaeche {
-  fill: var(--bad-soft);
-  stroke: var(--bad);
+  fill: var(--w-rot-flaeche);
+  stroke: var(--w-rot);
   stroke-width: 3;
 }
 .ku-kaputt-strich {
-  fill: var(--bad);
+  fill: var(--w-rot);
   opacity: 0.3;
 }
+/* Fortschritt als Füllung hinter der Schrift */
 .ku-fortschritt {
-  fill: var(--accent);
+  fill: var(--ku-art);
+  opacity: 0.3;
 }
 .ku-name {
-  fill: var(--ink);
+  fill: var(--w-tinte);
   font-weight: 700;
 }
 .ku-dauer {
-  fill: var(--muted);
+  fill: var(--w-tinte);
+  opacity: 0.86;
 }
 .ku-symbol {
-  fill: var(--muted);
+  fill: var(--ku-art);
 }
 .ku-haken {
-  fill: var(--good);
+  fill: var(--w-gruen);
   font-weight: 800;
 }
 .ku-karte.is-kaputt .ku-haken {
-  fill: var(--bad);
+  fill: var(--w-rot);
 }
 .ku-marke rect {
-  fill: var(--good);
+  fill: var(--w-gruen);
 }
 .ku-karte.is-kaputt .ku-marke rect {
-  fill: var(--bad);
+  fill: var(--w-rot);
 }
 .ku-marke text {
-  fill: var(--surface);
+  fill: var(--w-papier);
   font-weight: 700;
 }
 .ku-teller-rand {
-  fill: var(--surface);
-  stroke: var(--line-strong);
+  fill: var(--w-papier);
+  stroke: var(--w-blau);
   stroke-width: 1.5;
 }
 .ku-teller-innen {
   fill: none;
-  stroke: var(--line);
-  stroke-width: 1.5;
+  stroke: var(--w-blau);
+  stroke-width: 1;
+  opacity: 0.45;
 }
 .ku-teller.is-da .ku-teller-rand {
-  fill: var(--good-soft);
-  stroke: var(--good);
+  fill: var(--w-gruen-flaeche);
+  stroke: var(--w-gruen);
   stroke-width: 2.5;
 }
 
 /* Zeitplan */
 .ku-zeile {
-  fill: var(--surface);
+  fill: color-mix(in srgb, var(--w-karton) 34%, transparent);
+}
+.ku-ort > rect {
+  fill: var(--ku-art);
+}
+.ku-ort .ku-symbol {
+  fill: var(--w-papier);
 }
 .ku-zeilenname {
-  fill: var(--ink);
-  font-weight: 600;
+  fill: var(--w-tinte);
+  font-weight: 650;
 }
 .ku-gitter {
-  stroke: var(--line);
+  stroke: color-mix(in srgb, var(--w-tinte-leise) 34%, transparent);
   stroke-width: 1;
 }
 .ku-tick {
-  fill: var(--muted);
+  fill: var(--w-tinte-leise);
+  font-weight: 600;
 }
 .ku-warten {
-  stroke: var(--muted);
+  stroke: var(--w-tinte-leise);
   stroke-width: 2.5;
   stroke-dasharray: 1 6;
   stroke-linecap: round;
@@ -197,164 +263,112 @@
 .ku-balken {
   cursor: pointer;
 }
-.ku-balken.is-hand .ku-balken-flaeche {
-  fill: var(--accent);
+.ku-balken .ku-balken-flaeche {
+  fill: var(--ku-art-hell);
+  stroke: var(--ku-art);
+  stroke-width: 1.8;
 }
-.ku-balken.is-geraet .ku-balken-flaeche {
-  fill: var(--warn-soft);
-  stroke: var(--ku-geraet);
-  stroke-width: 1.5;
+.ku-balken.art-hand .ku-balken-flaeche {
+  fill: var(--ku-art);
 }
 .ku-streifen {
-  fill: var(--ku-geraet);
-  opacity: 0.18;
+  fill: var(--w-tinte);
+  opacity: 0.09;
 }
 .ku-geplant {
-  fill: var(--surface);
-  stroke: var(--line-strong);
+  fill: var(--w-papier);
+  stroke: var(--ku-art);
   stroke-width: 1.5;
   stroke-dasharray: 4 3;
 }
 .ku-balken.is-spaet .ku-balken-flaeche,
 .ku-balken.is-spaet .ku-geplant {
-  stroke: var(--bad);
+  stroke: var(--w-rot);
   stroke-width: 2.5;
 }
 .ku-balken.is-gewaehlt .ku-balken-flaeche,
 .ku-balken.is-gewaehlt .ku-geplant {
-  stroke: var(--ink);
-  stroke-width: 2.5;
+  stroke: var(--w-tinte);
+  stroke-width: 2.8;
 }
 .ku-balkentext {
-  fill: var(--ink);
-  font-weight: 600;
+  fill: var(--w-tinte);
+  font-weight: 650;
+}
+/* Schmaler Rand in Papierfarbe, damit die Jetzt-Linie und die Streifen die Schrift nicht stören */
+.ku-balkentext.is-hell {
+  paint-order: stroke;
+  stroke: var(--w-papier);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
 .ku-balkentext.is-auf-voll {
-  fill: var(--surface);
+  fill: var(--w-papier);
+}
+.ku-schrift {
+  pointer-events: none;
 }
 .ku-ausruf {
-  fill: var(--bad);
+  fill: var(--w-rot);
   font-weight: 800;
 }
 .ku-warm {
-  fill: var(--warn-soft);
-  stroke: var(--ku-geraet);
+  fill: var(--w-gelb-flaeche);
+  stroke: var(--w-messing);
   stroke-width: 1;
   stroke-dasharray: 2 3;
 }
 .ku-warm-text {
-  fill: var(--muted);
+  fill: var(--w-tinte-leise);
+}
+.ku-serviert {
+  pointer-events: none;
 }
 .ku-serviert circle {
-  fill: var(--good);
-  stroke: var(--surface);
+  fill: var(--w-gruen);
+  stroke: var(--w-papier);
   stroke-width: 2;
 }
 .ku-serviert path {
   fill: none;
-  stroke: var(--surface);
+  stroke: var(--w-papier);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .ku-jetzt {
-  stroke: var(--ink);
-  stroke-width: 2;
+  stroke: var(--w-tinte);
+  stroke-width: 2.2;
 }
 .ku-ziel line {
-  stroke: var(--bad);
-  stroke-width: 2;
+  stroke: var(--w-rot);
+  stroke-width: 2.5;
   stroke-dasharray: 6 4;
 }
 .ku-ziel rect {
-  fill: var(--bad-soft);
-  stroke: var(--bad);
+  fill: var(--w-rot);
 }
 .ku-ziel text {
-  fill: var(--bad);
+  fill: var(--w-papier);
   font-weight: 700;
 }
-.ku-satz {
-  fill: var(--muted);
-}
-.ku-tipp rect {
-  fill: var(--surface);
-  stroke: var(--ink);
-}
-.ku-tipp text {
-  fill: var(--ink);
-}
-
-/* Küchenbild */
-.ku-boden {
-  stroke: var(--line-strong);
-  stroke-width: 2;
-}
-.ku-moebel {
-  fill: var(--surface);
-  stroke: var(--line-strong);
-  stroke-width: 2;
-}
-.ku-brett {
-  fill: #c89b66;
-}
-.ku-platte {
-  fill: var(--line-strong);
-}
-.ku-platte.is-an {
-  fill: var(--ku-geraet);
-}
-.ku-topf {
-  fill: var(--muted);
-}
-.ku-topfrand {
-  fill: none;
-  stroke: var(--muted);
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-.ku-dampf {
-  fill: none;
-  stroke: var(--line-strong);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-}
-.ku-ofenfenster {
-  fill: var(--line);
-  stroke: var(--line-strong);
-}
-.ku-ofenfenster.is-an {
-  fill: #ffb347;
-}
-.ku-geschirr {
-  fill: var(--surface);
-  stroke: var(--line-strong);
+.ku-ziel .ku-ansage rect {
+  fill: var(--w-papier);
+  stroke: var(--w-rot);
   stroke-width: 1.5;
 }
-.ku-muetze {
-  fill: #fff;
-  stroke: #b9c2d0;
-  stroke-width: 1;
+.ku-ziel .ku-ansage text {
+  fill: var(--w-tinte);
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .ku-figur {
-    transition: transform 0.45s ease-in-out;
-  }
-  .ku-dampf {
-    animation: ku-dampf 1.8s ease-in-out infinite;
-  }
+.ku-satz {
+  fill: var(--w-tinte-leise);
+  font-weight: 550;
 }
-@keyframes ku-dampf {
-  0% {
-    opacity: 0;
-    transform: translateY(3px);
-  }
-  40% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
+.ku-tipp rect {
+  fill: var(--w-papier);
+  stroke: var(--w-tinte);
+}
+.ku-tipp text {
+  fill: var(--w-tinte);
+  font-weight: 600;
 }
