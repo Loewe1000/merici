@@ -1,7 +1,7 @@
 {
   "name": "schulplattform",
   "private": true,
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "version": "0.0.0",
   "description": "Gemeinsames Repo für die Merici-Apps Mathe, Physik, Informatik, Musik und die Sprachfächer (Plan: docs/GEMEINSAMER-KERN.md)",
   "workspaces": [

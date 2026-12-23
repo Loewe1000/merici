@@ -1,5 +1,5 @@
 import type { Value } from "../engine.ts";
-import { UniverseError, type Universe } from "./types.ts";
+import { gruppe, UniverseError, type Universe } from "./types.ts";
 
 /**
  * Eine kleine Ausgabewelt für Programm-Aufgaben zu Codierungen. Das Programm liest die Aufgabe über Sensoren
@@ -25,6 +25,9 @@ export const werkstatt: Universe<WerkstattState, WerkstattSetup> = {
   title: "Codierwerkstatt",
   tagline: "Schreibe ein Programm, das einen Code decodiert und das Ergebnis ausgibt.",
   colour: "#2f7f8f",
+  gruppen: [
+    gruppe("Ausgeben", "action", "showText"),
+  ],
   commands: [
     {
       name: "showText",

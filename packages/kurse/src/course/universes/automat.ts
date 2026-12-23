@@ -22,7 +22,7 @@ import {
   show,
   type Grammar,
 } from "./automatGrammar.ts";
-import { UniverseError, type Universe } from "./types.ts";
+import { gruppe, UniverseError, type Universe } from "./types.ts";
 
 /**
  * Automatenwerkstatt: a machine with an input tape. The learner builds its
@@ -602,6 +602,10 @@ export const automat: Universe<AutomatState, AutomatSetup> = {
   tagline:
     "Baue Automaten für Drehkreuz, Codeschloss, Ampel und Getränkeautomat: vom Zustandsgraphen bis zum Programm.",
   colour: "#c06a2b",
+  gruppen: [
+    gruppe("Lesen", "motion", "runAutomaton", "nextSymbol"),
+    gruppe("Antworten", "action", "accept", "reject", "emit"),
+  ],
   commands: [
     {
       name: AUTOMATON_COMMAND,

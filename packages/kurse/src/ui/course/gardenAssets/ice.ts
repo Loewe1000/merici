@@ -18,11 +18,10 @@ export type IceParams = {
 const TOP = 0.151;
 const ICE = { clear: "#d6eefb", frost: "#e8f6fd", deep: "#8fc4e6" };
 
-/** Heller, unbeleuchteter Rand wie beim Wegfeld, aber eisblau. */
+/** Heller Rand wie beim Wegfeld, aber eisblau. */
 function rim(kit: Kit, group: THREE.Group, color: string) {
-  const item = mesh(kit.geo("tile-rim", () => slab(0.96, 0.96, 0.05, 0.055, 0.005, 2, 1)), kit.basic(color), [0, 0.1, 0]);
+  const item = mesh(kit.geo("tile-rim", () => slab(0.96, 0.96, 0.05, 0.055, 0.005, 2, 1)), kit.mat(color), [0, 0.1, 0]);
   item.castShadow = false;
-  item.receiveShadow = false;
   group.add(item);
 }
 
@@ -35,8 +34,12 @@ const unique = (p: IceParams) => {
 
 /** Glänzendes Eis: Klarlack, Frostfarne, zarte Brüche und Relief aus dem Atlas (siehe iceSurface.ts). */
 const glossy = (color: string, roughness = 0.1, frost = 1) => iceMaterial({ color, roughness, frost });
-const base = (kit: Kit, p: IceParams, color: string, roughness?: number, frost = 1) =>
-  mesh(kit.geo(`ice-base|${unique(p)}`, () => iceUv(slab(0.91, 0.91, 0.075, 0.045, 0.012, 3, 1), cellOf(p))), glossy(color, roughness, frost), [0, 0.107, 0]);
+const base = (kit: Kit, p: IceParams, color: string, roughness?: number, frost = 1) => {
+  const platte = mesh(kit.geo(`ice-base|${unique(p)}`, () => iceUv(slab(0.91, 0.91, 0.075, 0.045, 0.012, 3, 1), cellOf(p))), glossy(color, roughness, frost), [0, 0.107, 0]);
+  // Die Welt legt alle Eisplatten zu einem Netz zusammen.
+  platte.name = "eis";
+  return platte;
+};
 
 /** A: Klareis mit Frostfarnen, Relief und zarten Brüchen (aus dem Atlas, über Feldkanten fortlaufend). */
 function clear(kit: Kit, params: IceParams): IceRig {

@@ -92,6 +92,10 @@ export function dingGeometrie(ding: Ding): THREE.BufferGeometry {
     for (const z of [-0.24, 0.24]) b.ring(0.283, 0.03, FARBE.metall, { p: [0, 0, z] });
     for (const z of [-1, 1]) b.rohr(0.2, 0.2, 0.02, FARBE.holzHell, { p: [0, 0, z * 0.355], r: [Q, 0, 0] });
     b.ring(0.306, 0.035, FARBE.rot, {}).kugel(0.05, FARBE.dunkel, { p: [0, 0.3, 0.08] }, 8);
+  } else if (ding === "Ente") {
+    b.kugel(0.27, FARBE.gelb, { p: [0, 0.06, 0], s: [1.25, 0.8, 1] }).kegel(0.13, 0.26, FARBE.gelb, { p: [-0.33, 0.17, 0], r: [0, 0, 0.95] }, 10);
+    b.kugel(0.17, "#ffd25e", { p: [0.21, 0.35, 0] }).kegel(0.075, 0.17, "#ee8a2c", { p: [0.41, 0.33, 0], r: [0, 0, -Q], s: [1.3, 1, 0.6] }, 10);
+    for (const z of [-1, 1]) b.kugel(0.03, FARBE.dunkel, { p: [0.31, 0.4, z * 0.11] }, 8).kugel(0.15, "#eeaa2e", { p: [-0.05, 0.12, z * 0.21], s: [1.3, 0.65, 0.45], r: [0, 0, 0.2] }, 10);
   } else {
     b.quader(0.62, 0.5, 0.56, FARBE.holzHell, {}, 0.04);
     for (const y of [-0.2, 0.2]) b.quader(0.66, 0.08, 0.6, FARBE.holzDunkel, { p: [0, y, 0] }, 0.02);
@@ -110,6 +114,38 @@ export function vorratGeometrie(gut: "messing" | "plan" | "baugruppe" | "bernste
   if (gut === "plan") return b.rohr(0.07, 0.07, 0.62, FARBE.papier, { r: [Q, 0, 0] }, 10).ring(0.075, 0.02, FARBE.rot, {}).geometrie();
   if (gut === "bernstein") return b.klumpen(0.17, FARBE.bernstein, { s: [1, 0.8, 0.9] }).geometrie();
   return b.quader(0.5, 0.1, 0.5, FARBE.holzHell, { p: [0, 0.05, 0] }).quader(0.1, 0.42, 0.42, FARBE.holz, { p: [-0.12, 0.3, 0] }).ring(0.15, 0.04, FARBE.holzDunkel, { p: [0.12, 0.28, 0] }).geometrie();
+}
+
+/** Zwei Felder nebeneinander, eines hell getönt: So sieht man auf dem Wasser, welches Stück Fluss zu welchem Takt gehört. */
+export function streifenMaterial(): THREE.MeshBasicMaterial {
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 64;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "rgba(255,255,255,.26)";
+  g.fillRect(0, 0, 64, 64);
+  g.fillStyle = "rgba(8,58,72,.16)";
+  g.fillRect(64, 0, 64, 64);
+  g.fillStyle = "rgba(255,255,255,.75)";
+  for (const x of [0, 63]) g.fillRect(x, 0, 2, 64);
+  const map = new THREE.CanvasTexture(c);
+  map.wrapS = THREE.RepeatWrapping;
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  return new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false });
+}
+/** Weiche Nebelschwade */
+export function nebelMaterial(): THREE.SpriteMaterial {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d")!;
+  const v = g.createRadialGradient(64, 64, 6, 64, 64, 62);
+  v.addColorStop(0, "rgba(245,250,252,.85)");
+  v.addColorStop(0.55, "rgba(240,247,250,.45)");
+  v.addColorStop(1, "rgba(240,247,250,0)");
+  g.fillStyle = v;
+  g.fillRect(0, 0, 128, 128);
+  return new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0.95 });
 }
 
 // ------------------------------------------------------------------ Landschaft

@@ -4,3 +4,22 @@
 @import "./ds/components.css";
 @import "./student.css";
 @import "./world-camera.css";
+
+/* ---------- Dialog „Neuer Befehl“ ---------- */
+.function-dialog { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.function-dialog p { margin: 0; }
+.function-dialog__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-2); }
+.function-dialog__piece { display: flex; flex: 1 1 12rem; align-items: flex-end; gap: 2px; min-width: 0; }
+.function-dialog__piece .ui-field { flex: 1; }
+.function-dialog__piece input { width: 100%; box-sizing: border-box; }
+.function-dialog__piece--param { flex: 0 1 11rem; }
+.function-dialog__piece--param .ui-field input { border-color: #a13f75; border-radius: 999px; }
+.function-dialog__add { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.function-dialog__preview { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.function-dialog__preview-title, .function-dialog__code { color: var(--muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.function-dialog__preview--off { opacity: .7; }
+.function-dialog__block {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; padding: 10px 14px;
+  border-radius: 8px; background: #a13f75; color: #fff; font-weight: var(--fw-semi); overflow-wrap: anywhere;
+}
+.function-dialog__slot { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #fff; color: #23232b; }

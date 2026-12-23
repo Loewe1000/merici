@@ -5,6 +5,7 @@
  * only contribute world-specific `do` instructions and `query` expressions.
  */
 import type { Value } from "../engine.ts";
+import { blockColors } from "../theme.ts";
 
 export type UniverseId =
   | "garten"
@@ -21,7 +22,8 @@ export type UniverseId =
   | "kueche"
   | "netz"
   | "ki"
-  | "treibgut";
+  | "treibgut"
+  | "burg";
 
 export interface UniverseParam {
   /** Short German label shown in tooltips. */
@@ -71,14 +73,25 @@ export interface UniverseStat {
   value: string;
 }
 
+/** Kategorie einer Welt: ein Verb und die Befehle dazu. Gleicher Name heißt in jeder Welt gleiche Farbe. */
+export interface Gruppe { name: string; colour: string; befehle: readonly string[] }
+export const gruppe = (name: string, farbe: "motion" | "action" | "extra" | "wait", ...befehle: string[]): Gruppe => ({ name, colour: blockColors[farbe], befehle });
+/** Alle Kategorien einer Welt, am Ende „Schauen“ mit allen übrigen Fragen */
+export function gruppenVon(u: Pick<Universe, "gruppen" | "queries">): Gruppe[] {
+  const rest = u.queries.map((q) => q.name).filter((name) => !u.gruppen.some((g) => g.befehle.includes(name)));
+  return [...u.gruppen, { name: "Schauen", colour: blockColors.sensor, befehle: rest }];
+}
+
 export interface Universe<S = any, Setup = any> {
   id: UniverseId;
   /** Display name, e.g. „Greifarm-Lager“. */
   title: string;
   /** One sentence for the world picker. */
   tagline: string;
-  /** Blockly colour for the world's own blocks. */
+  /** Colour of the world, e.g. on its card. Blocks take the colour of their group. */
   colour: string;
+  /** Kategorien im Blockvorrat nach Tätigkeit, in dieser Reihenfolge; Fragen ohne Eintrag stehen unter „Schauen“ (`gruppenVon`). */
+  gruppen: readonly Gruppe[];
   commands: UniverseCommandSpec[];
   queries: UniverseQuerySpec[];
   /** Initial JSON state for one run. */

@@ -144,8 +144,8 @@ export function Tour({ firstName, preview = false, onDone, onSkip }: TourProps) 
               <span className="kt-tile kt-tile-hw tone-coral breit">
                 <span className="kt-head"><span className="kt-icon"><ClipboardCheck size={18} /></span><span className="kt-head-text"><span className="kt-title">Hausaufgaben</span><span className="kt-head-sub">Bis zum Termin erledigen</span></span><span className="kt-all">Alle 3 <ChevronRight size={15} /></span></span>
                 <span className="kt-cards">
-                  <span className="kt-card haupt"><span className="kt-card-top"><span className="kt-cal nah"><span className="kt-cal-wt">Do</span><span className="kt-cal-tag">15</span><span className="kt-cal-mon">Okt</span></span><span className="kt-card-text"><span className="kt-card-title">Welches Wort ist das?</span><span className="kt-card-when nah">morgen fällig</span></span></span><span className="kt-card-go">Üben <ChevronRight size={16} /></span></span>
-                  <span className="kt-card"><span className="kt-card-top"><span className="kt-cal"><span className="kt-cal-wt">Mo</span><span className="kt-cal-tag">19</span><span className="kt-cal-mon">Okt</span></span><span className="kt-card-text"><span className="kt-card-title">Zeichencodes</span><span className="kt-card-when">noch 5 Tage</span></span></span><span className="kt-card-go"><span className="kt-card-go-wort">Üben</span> <ChevronRight size={16} /></span></span>
+                  <span className="kt-card haupt"><span className="kt-card-top"><span className="kt-cal nah"><span className="kt-cal-wt">Do</span><span className="kt-cal-tag">15</span><span className="kt-cal-mon">Okt</span></span><span className="kt-card-text"><span className="kt-card-title">Ein Funkspruch</span><span className="kt-card-when nah">morgen fällig</span></span></span><span className="kt-card-go">Üben <ChevronRight size={16} /></span></span>
+                  <span className="kt-card"><span className="kt-card-top"><span className="kt-cal"><span className="kt-cal-wt">Mo</span><span className="kt-cal-tag">19</span><span className="kt-cal-mon">Okt</span></span><span className="kt-card-text"><span className="kt-card-title">Welche Figur zeigt das?</span><span className="kt-card-when">noch 5 Tage</span></span></span><span className="kt-card-go"><span className="kt-card-go-wort">Üben</span> <ChevronRight size={16} /></span></span>
                 </span>
               </span>
               <span className="kt-tile kt-tile-practice tone-green breit">
@@ -167,7 +167,7 @@ export function Tour({ firstName, preview = false, onDone, onSkip }: TourProps) 
     case "hausaufgaben":
       body = (
         <>
-          <TourHeading icon={<CalendarCheck size={26} />} title="Hausaufgaben und Trainingspläne" headingRef={headingRef} />
+          <TourHeading icon={<CalendarCheck size={26} />} title="Deine Hausaufgaben" headingRef={headingRef} />
           <p className="tour-lead">Oben in der Leiste findest du „Hausaufgaben“. Dort stehen alle offenen Aufgaben mit Termin. Du wählst die Stufe und startest. Erledigte stehen darunter; mit „Wiederholen“ übst du sie noch einmal.</p>
           <div className="tour-try">
             <p className="tour-try-label">Manchmal wählst du selbst, wie viele Aufgaben es sind. Probier es aus:</p>
@@ -179,7 +179,7 @@ export function Tour({ firstName, preview = false, onDone, onSkip }: TourProps) 
                 <p className="kid-kicker">Hausaufgabe</p>
                 <span className="tag due-soon"><Calendar size={13} strokeWidth={2.4} /> bis morgen</span>
               </div>
-              <h3>Zeichencodes</h3>
+              <h3>Welche Figur zeigt das?</h3>
               <p className="kid-meta-row"><span className="kid-todo">{count} Aufgaben · eine Runde, dann erledigt</span></p>
               <div className="kid-card-foot">
                 <span className="button primary lg">Üben <ChevronRight size={20} /></span>
@@ -188,7 +188,7 @@ export function Tour({ firstName, preview = false, onDone, onSkip }: TourProps) 
             <ul className="done-list" aria-label="Erledigt">
               <li>
                 <Check size={22} className="done-check" />
-                <span className="done-text"><span className="done-title">Zeichencodes</span><span className="done-sub">erledigt</span></span>
+                <span className="done-text"><span className="done-title">Welche Figur zeigt das?</span><span className="done-sub">erledigt</span></span>
                 <span className="done-go">Wiederholen <ChevronRight size={18} /></span>
               </li>
             </ul>
@@ -222,7 +222,7 @@ export function Tour({ firstName, preview = false, onDone, onSkip }: TourProps) 
       body = (
         <>
           <TourHeading icon={<BookOpen size={26} />} title="Frei üben" headingRef={headingRef} />
-          <p className="tour-lead">Auf der Startseite klappst du „Frei üben“ auf (am Handy ist es zugeklappt). Wähle eine Station und eine Übung. Die Aufgaben sind jedes Mal neu, du kannst so oft üben, wie du magst. Nichts ist gesperrt. {hasGoalBlocks()
+          <p className="tour-lead">Auf der Startseite tippst du bei „Frei üben“ auf „Kapitel wählen“. Wähle ein Kapitel und eine Übung. Die Aufgaben sind jedes Mal neu, du kannst so oft üben, wie du magst. Nichts ist gesperrt. {hasGoalBlocks()
             ? "Gibt es bei einer Übung mehrere Stufen, wählst du selbst, wie schwer es sein soll. Das Ziel ist mittel: Ab dort trägt eine Stufe „✓ sicher“, bei leicht steht „✓ auf leicht geschafft“. Die fünf Punkte unter den Stufen zeigen, wie nah du am Ziel bist. Bei „Wie viele Aufgaben?“ gibt es auch „bis ich sicher bin“: Dann übst du, bis du auf mittel sicher bist, höchstens 15 Aufgaben."
             : "Übungen, in denen du schon sicher bist, tragen ein „✓ sicher“. Gibt es bei einer Übung mehrere Stufen, wählst du selbst, wie schwer es sein soll."}</p>
           {blockId && levelsOf(blockId).length > 1 && (
@@ -246,7 +246,7 @@ export function Tour({ firstName, preview = false, onDone, onSkip }: TourProps) 
       body = (
         <>
           <TourHeading icon={<Award size={26} />} title="Am Ende einer Runde" headingRef={headingRef} />
-          <p className="tour-lead">Du siehst sofort, wie es gelaufen ist. Fehler sind hier ganz normal: Du lernst aus ihnen. Einen Stern gibt es nur, wenn eine Stufe neu sicher wird. Das ist nicht jede Runde, und das ist in Ordnung.</p>
+          <p className="tour-lead">Du siehst sofort, wie es gelaufen ist. Fehler sind hier ganz normal: Du lernst aus ihnen. Einen Stern gibt es, wenn eine Stufe neu sicher wird, wenn die Runde sehr gut läuft oder wenn du so viele geschafft hast wie noch nie. Das ist nicht jede Runde, und das ist in Ordnung.</p>
           <Mock>
             <div className="tour-end">
               <h3><span className="tour-end-n">5</span> von 6 geschafft</h3>

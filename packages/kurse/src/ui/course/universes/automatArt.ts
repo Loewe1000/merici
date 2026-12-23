@@ -1,419 +1,214 @@
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { FARBE, schein, weltMaterial } from "../welt";
 
 /**
- * Building blocks for the Automatenwerkstatt: sharp text labels, rounded boxes,
- * lamps with a soft glow and contact shadows. Everything that can be reused
- * (geometries, label textures, materials) is cached per workshop and freed by `dispose()`.
- *
- * Text: the camera of the workshop is orthographic and fixed (see WORKSHOP_VIEW), so a
- * flat surface appears squeezed by a known factor (cos of the elevation for upright
- * faces, sin for faces lying down). Label canvases are drawn in *screen proportions*
- * (height times that factor) and stretched back onto their plane; the letters then
- * look undistorted. The canvas is sized in pixels per world unit (twice as dense on
- * high-DPI screens) with mipmaps and anisotropic filtering, the text is fitted to the
- * plaque width instead of being clipped, and the font is awaited before drawing.
+ * Schrift, Lampen und Speicher der Automatenwerkstatt. Alle Beschriftungen entstehen auf kleinen Leinwänden in echter
+ * Bildschirmdichte, passen sich der Breite ihres Schilds an (nie abgeschnitten) und werden neu gemalt, sobald die
+ * Schriftart geladen ist. Gleiche Schilder teilen sich ein Bild; `frei` löst einzelne Dinge, `dispose` alles.
  */
 
-/** Direction from target to camera of the workshop view. */
-export const WORKSHOP_VIEW = new THREE.Vector3(0, 1, 1.15);
-const ELEVATION = Math.atan2(WORKSHOP_VIEW.y, Math.hypot(WORKSHOP_VIEW.x, WORKSHOP_VIEW.z));
-/** How much an upright face (wall) / a flat face (floor) is squeezed on screen. */
-export const WALL_SQUEEZE = Math.cos(ELEVATION);
-export const FLOOR_SQUEEZE = Math.sin(ELEVATION);
+export const SCHRIFT = '"DM Sans Variable", "DM Sans", system-ui, sans-serif';
 
-const FONT = '"DM Sans Variable", "DM Sans", system-ui, sans-serif';
-
-// ---- font loading ----------------------------------------------------------------
-
-let fontsReady = typeof document === "undefined" || !document.fonts;
-const waiting = new Set<() => void>();
-if (!fontsReady) {
-  const done = () => {
-    fontsReady = true;
-    waiting.forEach((redraw) => redraw());
-    waiting.clear();
+let schriftDa = typeof document === "undefined" || !document.fonts;
+const wartende = new Set<() => void>();
+if (!schriftDa) {
+  const fertig = () => {
+    schriftDa = true;
+    wartende.forEach((male) => male());
+    wartende.clear();
   };
-  Promise.all([
-    document.fonts.load('700 48px "DM Sans Variable"', "Münze ÄÖÜäöüß0123456789()#*"),
-    document.fonts.load('800 48px "DM Sans Variable"', "Münze ÄÖÜäöüß0123456789()#*"),
-  ]).then(done, done);
+  Promise.all(["700", "800"].map((g) => document.fonts.load(`${g} 48px "DM Sans Variable"`, "Münze ÄÖÜäöüß0123456789()#*"))).then(fertig, fertig);
 }
 
-// ---- text ------------------------------------------------------------------------
-
-export type Orient = "wall" | "floor" | "flat";
-
-export interface LabelOptions {
-  colour?: string;
-  /** Plaque colour; "transparent" (default) draws only the text. */
-  background?: string;
-  border?: string;
-  /** Corner radius as a fraction of the plaque height. */
-  radius?: number;
-  weight?: number;
-  /** Largest font height as a fraction of the plaque height. */
-  font?: number;
-  /** Free space left and right as a fraction of the plaque height. */
-  margin?: number;
-  orient?: Orient;
-  /** Letter spacing in em. */
-  tracking?: number;
+export interface TextStil {
+  farbe?: string;
+  /** Grund des Schilds; ohne Angabe nur die Schrift */
+  grund?: string;
+  rand?: string;
+  /** Eckenradius als Anteil der Höhe */
+  rund?: number;
+  gewicht?: number;
+  /** Größte Schrifthöhe als Anteil der Schildhöhe */
+  gross?: number;
+  /** Freier Rand links und rechts als Anteil der Schildhöhe */
+  luft?: number;
+  /** Laufweite in em */
+  weite?: number;
 }
 
-const squeeze = (orient: Orient) => (orient === "wall" ? WALL_SQUEEZE : orient === "floor" ? FLOOR_SQUEEZE : 1);
-
-function pixelsPerUnit() {
-  const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
-  return dpr >= 1.5 ? 224 : 160;
-}
-
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  ctx.beginPath();
-  ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
-}
-
-function drawLabel(canvas: HTMLCanvasElement, text: string, options: LabelOptions) {
-  const ctx = canvas.getContext("2d")!;
-  const { width: W, height: H } = canvas;
-  ctx.clearRect(0, 0, W, H);
-  const background = options.background ?? "transparent";
-  if (background !== "transparent") {
-    const inset = options.border ? Math.max(1, H * 0.035) / 2 : 0;
-    roundRect(ctx, inset, inset, W - 2 * inset, H - 2 * inset, (options.radius ?? 0.22) * H);
-    ctx.fillStyle = background;
-    ctx.fill();
-    if (options.border) {
-      ctx.lineWidth = inset * 2;
-      ctx.strokeStyle = options.border;
-      ctx.stroke();
+/** Malt ein Schild mit einer oder mehreren Zeilen in das Rechteck (x, y, b, h). */
+export function maleText(g: CanvasRenderingContext2D, text: string | string[], x: number, y: number, b: number, h: number, stil: TextStil = {}): void {
+  const zeilen = Array.isArray(text) ? text : [text];
+  if (stil.grund) {
+    const r = stil.rand ? h * 0.05 : 0;
+    g.beginPath();
+    g.roundRect(x + r / 2, y + r / 2, b - r, h - r, (stil.rund ?? 0.22) * h);
+    g.fillStyle = stil.grund;
+    g.fill();
+    if (stil.rand) {
+      g.lineWidth = r;
+      g.strokeStyle = stil.rand;
+      g.stroke();
     }
   }
-  const weight = options.weight ?? 700;
-  const tracking = options.tracking ?? 0;
-  let size = H * (options.font ?? 0.62);
-  const setFont = () => {
-    ctx.font = `${weight} ${size}px ${FONT}`;
-    (ctx as unknown as { letterSpacing: string }).letterSpacing = `${(tracking * size).toFixed(2)}px`;
+  let s = (h * (stil.gross ?? 0.62)) / (zeilen.length > 1 ? zeilen.length * 0.74 : 1);
+  const setze = () => {
+    g.font = `${stil.gewicht ?? 700} ${s}px ${SCHRIFT}`;
+    (g as unknown as { letterSpacing: string }).letterSpacing = `${((stil.weite ?? 0) * s).toFixed(2)}px`;
   };
-  setFont();
-  const room = W - 2 * H * (options.margin ?? 0.18);
-  const width = ctx.measureText(text).width;
-  if (width > room && width > 0) {
-    size *= room / width;
-    setFont();
+  setze();
+  const platz = b - 2 * h * (stil.luft ?? 0.18);
+  const breite = Math.max(...zeilen.map((z) => g.measureText(z).width));
+  if (breite > platz && breite > 0) {
+    s *= platz / breite;
+    setze();
   }
-  ctx.fillStyle = options.colour ?? "#24334d";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "alphabetic";
-  // The baseline is chosen so that capital letters and digits are centred vertically.
-  ctx.fillText(text, W / 2 + (tracking * size) / 2, H / 2 + size * 0.36);
+  g.fillStyle = stil.farbe ?? FARBE.tinte;
+  g.textAlign = "center";
+  g.textBaseline = "alphabetic";
+  zeilen.forEach((z, i) => g.fillText(z, x + b / 2 + ((stil.weite ?? 0) * s) / 2, y + h / 2 + s * 0.36 + (i - (zeilen.length - 1) / 2) * s * 1.08));
 }
 
-export interface DisplayText {
-  mesh: THREE.Mesh;
-  set(text: string, colour?: string): void;
+export interface Tafel {
+  netz: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  /** Neu malen */
+  neu(): void;
+}
+export interface Anzeige {
+  netz: THREE.Mesh;
+  setze(text: string, farbe?: string): void;
 }
 
-export interface Art {
-  /** Rounded box (cached by size). */
-  rbox(width: number, height: number, depth: number, radius?: number): THREE.BufferGeometry;
-  /** A plane with sharp text on it; the plaque is `width` x `height` world units. */
-  label(text: string, width: number, height: number, options?: LabelOptions): THREE.Mesh;
-  /** A plane whose text can change (e.g. the display of the code lock). */
-  display(width: number, height: number, options: LabelOptions & { text: string }): DisplayText;
-  /** A simple vector symbol (check, cross, exclamation mark, dot) on a transparent plane. */
-  icon(name: "ok" | "wrong" | "stuck" | "plain", size: number, colour: string): THREE.Mesh;
-  /** A lamp: lens plus a halo that shows when it is lit. */
-  lamp(radius: number): THREE.Mesh;
-  setLamp(lamp: THREE.Mesh, color: string, on: boolean): void;
-  /** Soft contact shadow lying on the floor. */
-  blob(width: number, depth: number, opacity?: number): THREE.Mesh;
-  /** Seamless floor tiles. */
-  floorTexture(): THREE.Texture;
-  /** Marks a geometry/material as shared: `discard` leaves it alone, `dispose` frees it. */
-  share<T extends THREE.BufferGeometry | THREE.Material | THREE.Texture>(item: T): T;
-  /** Frees geometries, textures and materials of the cache. */
-  discard(object: THREE.Object3D | null): void;
-  onRedraw: (() => void) | null;
-  dispose(): void;
-}
-
-const OFF = new THREE.Color("#2b3347");
-
-export function createArt(renderer: THREE.WebGLRenderer | null): Art {
-  const anisotropy = renderer ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
-  const geometries = new Map<string, THREE.BufferGeometry>();
-  const labels = new Map<string, { texture: THREE.CanvasTexture; material: THREE.MeshBasicMaterial }>();
-  const shared = new Set<THREE.BufferGeometry | THREE.Material | THREE.Texture>();
-  const extras: THREE.Texture[] = [];
-  let haloTexture: THREE.CanvasTexture | null = null;
-  let blobTexture: THREE.CanvasTexture | null = null;
-  let floorTile: THREE.CanvasTexture | null = null;
-  let disposed = false;
-
-  const redrawers = new Set<() => void>();
-  const redraw = () => {
-    if (disposed) return;
-    redrawers.forEach((fn) => fn());
-    art.onRedraw?.();
-  };
-  const onFonts = () => redraw();
-  if (!fontsReady) waiting.add(onFonts);
-
-  const configure = (texture: THREE.CanvasTexture) => {
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = anisotropy;
-    texture.minFilter = THREE.LinearMipmapLinearFilter;
-    texture.magFilter = THREE.LinearFilter;
-    texture.generateMipmaps = true;
-    texture.premultiplyAlpha = true;
-    return texture;
+export class Kunst {
+  /** Das eine Material aller Netze aus dem Baukasten */
+  readonly mat = weltMaterial({ roughness: 0.68 });
+  private bilder = new Map<string, THREE.MeshBasicMaterial>();
+  private flaechen = new Map<string, THREE.PlaneGeometry>();
+  private geteilt = new Set<THREE.BufferGeometry | THREE.Material | THREE.Texture>([this.mat]);
+  private maler = new Set<() => void>();
+  private kugeln = new Map<number, THREE.SphereGeometry>();
+  private nachher = () => {
+    this.maler.forEach((m) => m());
+    this.bei();
   };
 
-  const canvasFor = (width: number, height: number, orient: Orient) => {
-    const ppu = pixelsPerUnit();
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(16, Math.min(1024, Math.round(width * ppu)));
-    canvas.height = Math.max(16, Math.min(1024, Math.round(height * ppu * squeeze(orient))));
-    return canvas;
-  };
+  /** `bei` wird gerufen, wenn Schilder nachträglich neu gemalt wurden (dann einmal zeichnen). */
+  constructor(private bei: () => void) {
+    if (!schriftDa) wartende.add(this.nachher);
+  }
 
-  const plane = (width: number, height: number, material: THREE.Material) => {
-    const key = `plane:${width}:${height}`;
-    let geometry = geometries.get(key);
-    if (!geometry) {
-      geometry = new THREE.PlaneGeometry(width, height);
-      geometry.userData.shared = true;
-      geometries.set(key, geometry);
-      shared.add(geometry);
+  private bild(b: number, h: number, male: (g: CanvasRenderingContext2D, b: number, h: number) => void) {
+    const dichte = (window.devicePixelRatio || 1) >= 1.5 ? 210 : 150;
+    const c = document.createElement("canvas");
+    c.width = Math.max(16, Math.min(1024, Math.round(b * dichte)));
+    c.height = Math.max(16, Math.min(1024, Math.round(h * dichte)));
+    const map = new THREE.CanvasTexture(c);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
+    const neu = () => {
+      const g = c.getContext("2d")!;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, c.width, c.height);
+      male(g, c.width, c.height);
+      map.needsUpdate = true;
+    };
+    neu();
+    if (!schriftDa) this.maler.add(neu);
+    return { map, neu };
+  }
+  private flaeche(b: number, h: number): THREE.PlaneGeometry {
+    const k = `${b}:${h}`;
+    let f = this.flaechen.get(k);
+    if (!f) this.flaechen.set(k, this.teile((f = new THREE.PlaneGeometry(b, h))));
+    return f;
+  }
+  /** Fläche mit eigenem Bild, das sich ändern darf (Zustandstafel, Anzeigen) */
+  tafel(b: number, h: number, male: (g: CanvasRenderingContext2D, b: number, h: number) => void): Tafel {
+    const { map, neu } = this.bild(b, h, male);
+    const netz = new THREE.Mesh(this.flaeche(b, h), new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false }));
+    netz.renderOrder = 2;
+    return { netz, neu };
+  }
+  /** Material eines festen Schilds (geteilt) */
+  textMat(text: string, b: number, h: number, stil: TextStil = {}): THREE.MeshBasicMaterial {
+    const k = JSON.stringify([text, b, h, stil]);
+    let m = this.bilder.get(k);
+    if (!m) {
+      const { map } = this.bild(b, h, (g, w, ho) => maleText(g, text, 0, 0, w, ho, stil));
+      m = this.teile(new THREE.MeshBasicMaterial({ map: this.teile(map), transparent: true, toneMapped: false }));
+      this.bilder.set(k, m);
     }
-    const object = new THREE.Mesh(geometry, material);
-    return object;
-  };
-
-  const art: Art = {
-    onRedraw: null,
-    rbox(width, height, depth, radius = 0.06) {
-      const r = Math.min(radius, width / 2 - 0.001, height / 2 - 0.001, depth / 2 - 0.001);
-      const key = `rbox:${width}:${height}:${depth}:${r}`;
-      let geometry = geometries.get(key);
-      if (!geometry) {
-        geometry = new RoundedBoxGeometry(width, height, depth, 3, r);
-        geometries.set(key, geometry);
-        shared.add(geometry);
+    return m;
+  }
+  /** Festes Schild; `ort` ist die Mitte */
+  text(text: string, b: number, h: number, stil?: TextStil, ort: [number, number, number] = [0, 0, 0]): THREE.Mesh {
+    const m = new THREE.Mesh(this.flaeche(b, h), this.textMat(text, b, h, stil));
+    m.renderOrder = 2;
+    m.position.set(...ort);
+    return m;
+  }
+  /** Anzeige, deren Text sich im Lauf ändert */
+  anzeige(b: number, h: number, stil: TextStil, ort: [number, number, number]): Anzeige {
+    let text = "";
+    let farbe = stil.farbe;
+    const { netz, neu } = this.tafel(b, h, (g, w, ho) => maleText(g, text, 0, 0, w, ho, { ...stil, farbe }));
+    netz.position.set(...ort);
+    return {
+      netz,
+      setze(t, f) {
+        if (t === text && (f ?? stil.farbe) === farbe) return;
+        text = t;
+        farbe = f ?? stil.farbe;
+        neu();
+      },
+    };
+  }
+  /** Glühlampe: Glas mit Schein, der nur an ist, wenn sie leuchtet */
+  lampe(r: number, ort: [number, number, number] = [0, 0, 0]): THREE.Mesh {
+    let k = this.kugeln.get(r);
+    if (!k) this.kugeln.set(r, this.teile((k = new THREE.SphereGeometry(r, 18, 12))));
+    const l = new THREE.Mesh(k, new THREE.MeshStandardMaterial({ roughness: 0.25 }));
+    l.position.set(...ort);
+    const s = schein("#ffffff", r * 2.6, 0.75);
+    s.position.z = r * 0.7;
+    l.add(s);
+    l.userData.schein = s;
+    this.stelle(l, FARBE.lampe, false);
+    return l;
+  }
+  stelle(lampe: THREE.Mesh, farbe: string, an: boolean): void {
+    const m = lampe.material as THREE.MeshStandardMaterial;
+    m.color.set(an ? farbe : "#6b5a4c").lerp(new THREE.Color(farbe), an ? 0 : 0.28);
+    m.emissive.set(farbe);
+    m.emissiveIntensity = an ? 0.95 : 0;
+    const s = lampe.userData.schein as THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+    s.visible = an;
+    s.material.color.set(farbe);
+  }
+  /** Merkt etwas Geteiltes: `frei` lässt es stehen, erst `dispose` gibt es frei. */
+  teile<T extends THREE.BufferGeometry | THREE.Material | THREE.Texture>(ding: T): T {
+    this.geteilt.add(ding);
+    return ding;
+  }
+  /** Nimmt ein Ding aus der Szene und gibt frei, was nur ihm gehört. */
+  frei(ding: THREE.Object3D | null | undefined): void {
+    if (!ding) return;
+    ding.removeFromParent();
+    ding.traverse((o) => {
+      const n = o as THREE.Mesh;
+      if (n.geometry && !this.geteilt.has(n.geometry)) n.geometry.dispose();
+      for (const m of Array.isArray(n.material) ? n.material : n.material ? [n.material] : []) {
+        if (this.geteilt.has(m)) continue;
+        const map = (m as THREE.MeshBasicMaterial).map;
+        if (map && !this.geteilt.has(map)) map.dispose();
+        m.dispose();
       }
-      return geometry;
-    },
-    label(text, width, height, options = {}) {
-      const orient = options.orient ?? "wall";
-      const key = JSON.stringify([text, width, height, options, orient]);
-      let entry = labels.get(key);
-      if (!entry) {
-        const canvas = canvasFor(width, height, orient);
-        drawLabel(canvas, text, options);
-        const texture = configure(new THREE.CanvasTexture(canvas));
-        const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, premultipliedAlpha: true });
-        entry = { texture, material };
-        labels.set(key, entry);
-        shared.add(texture);
-        shared.add(material);
-        if (!fontsReady) {
-          const again = () => {
-            drawLabel(canvas, text, options);
-            texture.needsUpdate = true;
-          };
-          redrawers.add(again);
-        }
-      }
-      const object = plane(width, height, entry.material);
-      object.renderOrder = 2;
-      return object;
-    },
-    display(width, height, options) {
-      const orient = options.orient ?? "wall";
-      const canvas = canvasFor(width, height, orient);
-      let text = options.text;
-      let colour = options.colour;
-      const paint = () => drawLabel(canvas, text, { ...options, colour });
-      paint();
-      const texture = configure(new THREE.CanvasTexture(canvas));
-      const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, premultipliedAlpha: true });
-      extras.push(texture);
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
-      mesh.renderOrder = 2;
-      if (!fontsReady) redrawers.add(() => (paint(), (texture.needsUpdate = true)));
-      return {
-        mesh,
-        set(next, nextColour) {
-          if (next === text && (nextColour ?? colour) === colour) return;
-          text = next;
-          colour = nextColour ?? colour;
-          paint();
-          texture.needsUpdate = true;
-        },
-      };
-    },
-    icon(name, size, colour) {
-      const key = `icon:${name}:${size}:${colour}`;
-      let entry = labels.get(key);
-      if (!entry) {
-        const canvas = canvasFor(size, size, "wall");
-        const ctx = canvas.getContext("2d")!;
-        const u = canvas.height;
-        ctx.translate(canvas.width / 2, canvas.height / 2);
-        ctx.strokeStyle = ctx.fillStyle = colour;
-        ctx.lineCap = ctx.lineJoin = "round";
-        ctx.lineWidth = u * 0.17;
-        ctx.beginPath();
-        if (name === "ok") {
-          ctx.moveTo(-0.3 * u, 0.02 * u);
-          ctx.lineTo(-0.1 * u, 0.24 * u);
-          ctx.lineTo(0.32 * u, -0.22 * u);
-          ctx.stroke();
-        } else if (name === "wrong") {
-          ctx.moveTo(-0.24 * u, -0.24 * u);
-          ctx.lineTo(0.24 * u, 0.24 * u);
-          ctx.moveTo(0.24 * u, -0.24 * u);
-          ctx.lineTo(-0.24 * u, 0.24 * u);
-          ctx.stroke();
-        } else if (name === "stuck") {
-          ctx.moveTo(0, -0.3 * u);
-          ctx.lineTo(0, 0.06 * u);
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(0, 0.28 * u, 0.09 * u, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          ctx.arc(0, 0, 0.17 * u, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        const texture = configure(new THREE.CanvasTexture(canvas));
-        const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, premultipliedAlpha: true });
-        entry = { texture, material };
-        labels.set(key, entry);
-        shared.add(texture);
-        shared.add(material);
-      }
-      const object = plane(size, size, entry.material);
-      object.renderOrder = 2;
-      return object;
-    },
-    lamp(radius) {
-      if (!haloTexture) {
-        const canvas = document.createElement("canvas");
-        canvas.width = canvas.height = 128;
-        const ctx = canvas.getContext("2d")!;
-        const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-        gradient.addColorStop(0, "rgba(255,255,255,0.85)");
-        gradient.addColorStop(0.35, "rgba(255,255,255,0.4)");
-        gradient.addColorStop(1, "rgba(255,255,255,0)");
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, 128, 128);
-        haloTexture = new THREE.CanvasTexture(canvas);
-        haloTexture.colorSpace = THREE.SRGBColorSpace;
-        shared.add(haloTexture);
-      }
-      const lens = new THREE.Mesh(
-        new THREE.SphereGeometry(radius, 20, 12),
-        new THREE.MeshStandardMaterial({ color: "#2b3347", roughness: 0.25, metalness: 0.05, emissive: new THREE.Color("#000"), emissiveIntensity: 0 }),
-      );
-      lens.castShadow = true;
-      lens.scale.z = 0.7;
-      const halo = new THREE.Sprite(
-        new THREE.SpriteMaterial({ map: haloTexture, color: "#ffffff", transparent: true, opacity: 0.55, depthTest: false, depthWrite: false }),
-      );
-      halo.scale.setScalar(radius * 5);
-      halo.renderOrder = 5;
-      halo.visible = false;
-      lens.add(halo);
-      lens.userData.halo = halo;
-      return lens;
-    },
-    setLamp(lamp, color, on) {
-      const surface = lamp.material as THREE.MeshStandardMaterial;
-      const halo = lamp.userData.halo as THREE.Sprite | undefined;
-      const base = new THREE.Color(color);
-      surface.color.copy(on ? base : base.clone().lerp(OFF, 0.74));
-      surface.emissive.copy(base);
-      surface.emissiveIntensity = on ? 1.15 : 0;
-      if (halo) {
-        halo.visible = on;
-        (halo.material as THREE.SpriteMaterial).color.copy(base);
-      }
-    },
-    blob(width, depth, opacity = 0.35) {
-      if (!blobTexture) {
-        const canvas = document.createElement("canvas");
-        canvas.width = canvas.height = 128;
-        const ctx = canvas.getContext("2d")!;
-        const gradient = ctx.createRadialGradient(64, 64, 8, 64, 64, 64);
-        gradient.addColorStop(0, "rgba(40,52,80,1)");
-        gradient.addColorStop(0.55, "rgba(40,52,80,0.55)");
-        gradient.addColorStop(1, "rgba(40,52,80,0)");
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, 0, 128, 128);
-        blobTexture = new THREE.CanvasTexture(canvas);
-        blobTexture.colorSpace = THREE.SRGBColorSpace;
-        shared.add(blobTexture);
-      }
-      const object = new THREE.Mesh(
-        new THREE.PlaneGeometry(width, depth),
-        new THREE.MeshBasicMaterial({ map: blobTexture, transparent: true, opacity, depthWrite: false }),
-      );
-      object.rotation.x = -Math.PI / 2;
-      object.renderOrder = 1;
-      return object;
-    },
-    floorTexture() {
-      if (floorTile) return floorTile;
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 256;
-      const ctx = canvas.getContext("2d")!;
-      ctx.fillStyle = "#ebe4d8";
-      ctx.fillRect(0, 0, 256, 256);
-      ctx.fillStyle = "#e4dccd";
-      ctx.fillRect(0, 0, 128, 128);
-      ctx.fillRect(128, 128, 128, 128);
-      ctx.strokeStyle = "rgba(160,140,110,0.35)";
-      ctx.lineWidth = 3;
-      ctx.strokeRect(1.5, 1.5, 253, 253);
-      floorTile = new THREE.CanvasTexture(canvas);
-      floorTile.colorSpace = THREE.SRGBColorSpace;
-      floorTile.wrapS = floorTile.wrapT = THREE.RepeatWrapping;
-      floorTile.anisotropy = anisotropy;
-      floorTile.repeat.set(30, 3);
-      shared.add(floorTile);
-      return floorTile;
-    },
-    share(item) {
-      shared.add(item);
-      return item;
-    },
-    discard(object) {
-      if (!object) return;
-      object.removeFromParent();
-      object.traverse((child) => {
-        const item = child as THREE.Mesh;
-        if (item.geometry && !shared.has(item.geometry)) item.geometry.dispose();
-        const surfaces = Array.isArray(item.material) ? item.material : item.material ? [item.material] : [];
-        for (const surface of surfaces) {
-          if (shared.has(surface)) continue;
-          for (const value of Object.values(surface)) if (value instanceof THREE.Texture && !shared.has(value)) value.dispose();
-          surface.dispose();
-        }
-      });
-    },
-    dispose() {
-      disposed = true;
-      waiting.delete(onFonts);
-      redrawers.clear();
-      shared.forEach((item) => item.dispose());
-      shared.clear();
-      extras.forEach((texture) => texture.dispose());
-      geometries.clear();
-      labels.clear();
-    },
-  };
-  return art;
+    });
+  }
+  dispose(): void {
+    wartende.delete(this.nachher);
+    this.maler.clear();
+    this.geteilt.forEach((d) => d.dispose());
+    this.geteilt.clear();
+  }
 }

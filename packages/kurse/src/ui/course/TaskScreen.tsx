@@ -922,8 +922,8 @@ function EditorPanel(props: TaskScreenProps) {
       {mode === "blocks" && task.universe === "musik" && detailsReady && countBlocks(program) === 0 && (
         <div className="st-editor__hint">
           <Hint>
-            Die Blöcke findest du links: zum Spielen unter „Musikwerkstatt“
-            {task.requirements?.types?.includes("if") ? ", für „wenn … dann … sonst“ unter „Entscheiden“" : ""}
+            Die Blöcke findest du links: zum Spielen unter „Spielen“
+            {task.requirements?.types?.includes("if") ? ", für „wenn … dann … sonst“ unter „Bedingungen“" : ""}
             {task.requirements?.types?.some((t) => t === "for" || t === "while" || t === "repeat") ? ", für Wiederholungen unter „Schleifen“" : ""}
             . Klicke eine Kategorie an und ziehe den Block unter „Start“.
           </Hint>

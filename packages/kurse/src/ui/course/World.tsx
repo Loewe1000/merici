@@ -5,22 +5,19 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Task, WorldState, WorldStation } from "../../course/engine";
 import { START_CAMERA, fitLessonView, lessonBounds, overviewTilePx, startQuarter } from "../../course/worldFraming";
 import { STEP_HEIGHT, heightAt } from "../../course/heights";
-import { ICE_LABEL, REED_SITE_LABEL, nutriaCell } from "../../course/nutriaCell";
 import { sichtVon } from "../../course/sicht";
 import { figurName, figurText } from "../../course/figur";
 import { useFigur } from "../../course/useFigur";
+import GartenKarte from "./GartenKarte";
 import SichtKarte from "./SichtKarte";
 import { NutrottoAnimation } from "./NutrottoAnimation";
 import { WorldWind } from "./WorldWind";
 import {
   ASSETS,
   GROUND,
-  PALETTE,
   countTriangles,
   createKit,
   buildNutrotto,
-  material,
-  mesh,
   placeAtEdge,
   placeAtCorner,
   placeOnTile,
@@ -32,19 +29,22 @@ import {
   animationState,
   buildReedBridges,
   usesReeds,
-  animateWater,
   animateIce,
-  sortTransparent,
-  shoreOf,
   keepOutOf,
   buildGroundMarks,
-  waterBody,
-  buildTerrain,
-  animateFalls,
-  bakeStatic,
-  freezeStatic,
-  InstancedProxies,
-  type WaterStyle,
+  karteVon,
+  schilfPlatz,
+  abendBoden,
+  bodenBauen,
+  wasserBauen,
+  landschaftBauen,
+  landschaftsBlick,
+  gluehwuermchen,
+  GartenLicht,
+  type Ansicht,
+  verbinden,
+  verschmelzen,
+  festhalten,
   objectTiles,
   type BedRig,
   type BridgeRig,
@@ -59,14 +59,12 @@ import {
   CAMERA_MODE_LABEL,
   DEFAULT_CAMERA,
   EYE,
-  EYE_FOG,
   FOLLOW_TILE_PX,
   MAX_FOLLOW_ZOOM,
   MAX_YAW_SPEED,
   PIP_BORDER,
   PIP_HIDDEN,
   PIP_HOLD_MS,
-  SICHT_FOG,
   SICHT_HINWEIS,
   autoCamera,
   cameraPhase,
@@ -87,6 +85,7 @@ import {
   type PipFade,
 } from "./worldCamera";
 import "./world-camera.css";
+import { beiThemaWechsel, istDunkel, weltMaterial } from "./welt";
 import { SLOW_MOTION } from "../../course/slowMotion";
 import { flagTarget } from "../../course/flag";
 
@@ -111,8 +110,8 @@ function disposeScene(scene: THREE.Scene) {
       object instanceof THREE.SpotLight
     )
       object.shadow.dispose();
-    if ((object as THREE.InstancedMesh).isInstancedMesh) (object as THREE.InstancedMesh).dispose();
-    if (object instanceof THREE.Mesh || object instanceof THREE.Line) {
+    if (object instanceof THREE.SkinnedMesh) object.skeleton.dispose();
+    if (object instanceof THREE.Mesh || object instanceof THREE.Line || object instanceof THREE.Points) {
       geometries.add(object.geometry);
       for (const value of Array.isArray(object.material)
         ? object.material
@@ -226,6 +225,13 @@ export default function World({
       });
     };
     invalidate.current = requestFrame;
+    let bewegt = 0;
+    const kameraBewegt = () => {
+      bewegt = performance.now();
+      requestFrame();
+    };
+    let themaAb: (() => void) | undefined;
+    let lichtWeg: (() => void) | undefined;
     const visibilityChanged = () => {
       if (document.hidden) stopFrames();
       else requestFrame();
@@ -329,8 +335,8 @@ export default function World({
       // Der Schatten wird einmal je Bild berechnet und von beiden Durchgängen (Haupt- und Bild-im-Bild) genutzt.
       renderer.shadowMap.autoUpdate = false;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.22;
+      // Wie in Treibgut: keine Tonwertkurve, die Farben der gemeinsamen Palette bleiben satt.
+      renderer.toneMapping = THREE.NoToneMapping;
       renderer.domElement.setAttribute("aria-hidden", "true");
       renderer.domElement.style.width = "100%";
       renderer.domElement.style.height = "100%";
@@ -341,178 +347,104 @@ export default function World({
         "webglcontextrestored",
         contextWasRestored,
       );
-      scene.background = new THREE.Color(PALETTE.sky);
-      scene.add(new THREE.HemisphereLight("#fff7e0", "#b8bfce", 2.8));
-      const sunlight = new THREE.DirectionalLight("#fff4d6", 3.5);
-      sunlight.position.set(-5, 11, 7);
-      sunlight.castShadow = true;
-      sunlight.shadow.mapSize.set(2048, 2048);
-      sunlight.shadow.camera.left = -9;
-      sunlight.shadow.camera.right = 9;
-      sunlight.shadow.camera.top = 9;
-      sunlight.shadow.camera.bottom = -9;
-      sunlight.shadow.normalBias = 0.04;
-      sunlight.shadow.bias = -0.0001;
-      sunlight.shadow.radius = 4;
-      scene.add(sunlight);
-
       const rows = task.world.length,
         columns = Math.max(...task.world.map((row) => row.length));
       const offsetX = (columns - 1) / 2,
         offsetZ = (rows - 1) / 2;
-      const width = columns + 1.4,
-        depth = rows + 1.4;
-      // Der Schattenbereich muss die ganze Insel abdecken, sonst werfen Möhren in großen Welten keinen Schatten.
-      const shadowReach = Math.max(9, Math.hypot(width, depth) / 2 + 1);
-      sunlight.shadow.camera.left = sunlight.shadow.camera.bottom =
-        -shadowReach;
-      sunlight.shadow.camera.right = sunlight.shadow.camera.top = shadowReach;
-      sunlight.shadow.camera.updateProjectionMatrix();
+      // Der Schattenbereich deckt die ganze Lektion ab, auch in großen Welten.
+      const weite = Math.hypot(columns, rows) / 2;
+      const licht = new GartenLicht(scene, Math.max(6, weite + 1.5));
+      licht.setzeDunkel(istDunkel());
+      themaAb = beiThemaWechsel((dunkel) => {
+        licht.setzeDunkel(dunkel);
+        requestFrame();
+      });
+      lichtWeg = () => licht.dispose();
       // Alle Gegenstände kommen aus der Auswahl in gardenAssets (Voreinstellung, ?assets=… oder gespeicherte Wahl).
       const kit = createKit();
       const { build } = pickAssets();
-      const island = new THREE.Group();
-      // Starre Teile (Inselkörper, Bodenfelder, Eis, Felsen, Zeichen im Boden, Wasserkörper, Bäume): werden nach dem
-      // Aufbau je Material zusammengefasst (siehe gardenAssets/bake.ts).
-      const staticParts: THREE.Object3D[] = [];
+      const garten = new THREE.Group();
+      scene.add(garten);
+      // Starre Teile (Felsen, Eisfelder, Zeichen im Boden): ihre Lage wird nur einmal berechnet.
+      const starr: THREE.Object3D[] = [];
       // Höhen (docs/HOEHEN_KONZEPT.md): jedes Feld liegt `level(x, z)` Meter über dem Grundniveau, eine Stufe ist ein halbes Feld.
       const level = (x: number, z: number) => heightAt(task, { x, z }) * STEP_HEIGHT;
       // Gras neben dem Weg (Rübe, Nest, Jungtiere, Stationen, Schalter, Fahne): das Nachbarfeld ist für Gelände und Ufer Land in Höhe des Feldes
       const sidePlan = sideLandTiles(task);
-      const meadows = sideLandCells(task);
-      const meadowAt = (x: number, z: number) => meadows.find((cell) => cell.x === x && cell.z === z);
-      const islandRig = build(ASSETS.island)(kit, {
-        width,
-        depth,
-        rows,
-        offsetX,
-        offsetZ,
-        // Mulden für die Wasserfelder (nur auf dem Grundniveau): Sandboden und Uferwände sind durch das Wasser zu sehen.
-        pools: task.world.flatMap((line, z) =>
-          [...line].flatMap((tile, x) => (tile === "~" && level(x, z) === 0 && !meadowAt(x, z) ? [{ x, z }] : [])),
-        ),
-      });
-      const islandBase = islandRig.group;
-      island.add(islandBase);
-      staticParts.push(islandBase);
-      // Sockel der höheren Ebenen mit Erdwand, Grasnarbe, Fußschatten und Wasserfällen
-      const terrainTask = {
-        world: task.world.map((row, z) => [...row].map((tile, x) => (meadowAt(x, z) ? "." : tile)).join("")),
-        heights: task.heights?.map((row, z) => row.map((height, x) => meadowAt(x, z)?.height ?? height)),
-      };
-      const terrain = buildTerrain(kit, terrainTask, { x: offsetX, z: offsetZ }, islandRig.colors, sideLandPads(task));
-      if (terrain.group.children.length) {
-        island.add(terrain.group);
-        staticParts.push(terrain.group);
-      }
-      scene.add(island);
-      const backdrop = mesh(
-        new THREE.PlaneGeometry(200, 200),
-        material(PALETTE.sky),
-        [0, -0.79, 0],
-      );
-      backdrop.rotation.x = -Math.PI / 2;
-      backdrop.castShadow = false;
-      scene.add(backdrop);
-
+      const offset = { x: offsetX, z: offsetZ };
+      const karte = karteVon(task, sideLandCells(task), sideLandPads(task));
+      const gipfel = karte.stufen[karte.stufen.length - 1] * STEP_HEIGHT;
       const keepOut = keepOutOf(task, { x: offsetX, z: offsetZ });
       const occupied = new Set(objectTiles(task).map((tile) => `${tile.x},${tile.z}`));
-      const buildPath = build(ASSETS.path),
-        buildIce = build(ASSETS.ice),
+      // Boden (Wiese, Ufer, Platten, Erdwände), Wasser und Landschaft: je ein Netz (gardenAssets/garten*.ts).
+      const blick = landschaftsBlick();
+      const boden = bodenBauen(karte, offset, STEP_HEIGHT, abendBoden(weltMaterial(), blick), (x, z) => !occupied.has(`${x},${z}`));
+      const uhr = { value: 12 };
+      const wasser = wasserBauen(karte, boden, offset, STEP_HEIGHT, uhr);
+      if (wasser) boden.group.add(wasser);
+      const bildhoehe = { value: 1 };
+      const leuchtpunkte = gluehwuermchen(karte, uhr, blick, bildhoehe);
+      garten.add(leuchtpunkte);
+      // Dinge am Rand der Karte brauchen draußen Platz: Dort wächst kein Schmuck.
+      const rand = objectTiles(task);
+      // Startblick: Mit Höhen aus der Ecke, die am wenigsten verdeckt. Schilf steht nie zwischen ihm und einem Feld.
+      let startX = START_CAMERA.x,
+        startZ = START_CAMERA.z;
+      for (let k = startQuarter(task); k > 0; k--) [startX, startZ] = [-startZ, startX];
+      const startWeit = Math.hypot(startX, startZ);
+      const schilfFrei = schilfPlatz(karte, { x: startX / startWeit, z: startZ / startWeit }, [...rand, ...task.carrots]);
+      const landschaft = landschaftBauen(karte, boden.ufer.get(0)!, offset, blick, (x, z) => rand.every((feld) => Math.hypot(feld.x - x, feld.z - z) > 1.5), schilfFrei);
+      boden.group.add(landschaft.netz);
+      garten.add(boden.group);
+      starr.push(boden.group);
+      const buildIce = build(ASSETS.ice),
         buildWater = build(ASSETS.water),
         buildRock = build(ASSETS.rock);
       const reedStems: THREE.Group[] = [];
-      const waterReedStems: THREE.Group[] = [];
-      // Schilfhalme und Wellenringe bewegen sich; sie werden als Instanzen gezeichnet (siehe `InstancedProxies`).
-      const movingParts: THREE.Object3D[] = [];
       const waterRipples: THREE.Mesh[] = [];
-      // Gewässer je Ebene: eine Oberfläche, ein Grund und Ufer nur dort, wo Land oder eine andere Ebene beginnt.
-      const waterLevels = new Map<number, { x: number; z: number }[]>();
-      let waterStyle: WaterStyle | undefined;
       for (let z = 0; z < rows; z++) {
         for (let x = 0; x < task.world[z].length; x++) {
           const tile = task.world[z][x],
             px = x - offsetX,
             pz = z - offsetZ;
-          if (tile === "~" && meadowAt(x, z)) continue;
+          if (tile === "~" && !karte.wasser(x, z)) continue;
           if (tile === "~") {
             const water = buildWater(kit, {
-              accent: (x * 3 + z) % 3 === 0,
-              edge: x === 0 || z === rows - 1,
               seed: x + z * 3,
-              shore: shoreOf((dx, dz) => task.world[z + dz]?.[x + dx] === "~"),
+              ufer: (dx, dz, hoehe) => {
+                const tief = boden.ufer.get(karte.stufe(x, z))!.wert(x + dx, z + dz);
+                return tief < -0.06 && tief > -0.24 && schilfFrei(x + dx, z + dz, hoehe);
+              },
               cell: { x: px, z: pz },
               keepOut,
             });
             water.group.position.set(px, level(x, z), pz);
-            island.add(water.group);
-            staticParts.push(water.group);
+            garten.add(water.group);
             water.ripples.forEach((ripple) => {
               ripple.userData.base = ripple.scale.clone();
               waterRipples.push(ripple);
-              movingParts.push(ripple);
             });
             reedStems.push(...water.reeds);
-            waterReedStems.push(...water.reeds);
-            movingParts.push(...water.reeds);
-            const cells = waterLevels.get(heightAt(task, { x, z })) ?? [];
-            cells.push({ x, z });
-            waterLevels.set(heightAt(task, { x, z }), cells);
-            waterStyle ??= water.style;
           } else if (tile === "i") {
             // Eis ist ein ganzes Bodenfeld wie der Weg (Nutrotto rutscht darüber).
             const ice = buildIce(kit, { seed: x + z * 3, cell: { x, z } });
             ice.group.position.set(px, level(x, z), pz);
-            island.add(ice.group);
-            staticParts.push(ice.group);
-          } else {
-            const ground = buildPath(kit, {
-              kind: tile === "#" ? "rock" : "path",
-              parity: ((x + z) % 2) as 0 | 1,
-              cell: { x, z },
-              occupied: occupied.has(`${x},${z}`),
-            });
-            ground.group.position.set(px, level(x, z), pz);
-            island.add(ground.group);
-            staticParts.push(ground.group);
-            if (tile === "#") {
-              const rock = buildRock(kit, { seed: x * 0.7 + z * 0.3 });
-              rock.group.position.set(px, GROUND + level(x, z), pz);
-              island.add(rock.group);
-              staticParts.push(rock.group);
-            }
+            garten.add(ice.group);
+            starr.push(ice.group);
+          } else if (tile === "#") {
+            const rock = buildRock(kit, { seed: x * 0.7 + z * 0.3 });
+            rock.group.position.set(px, GROUND + level(x, z), pz);
+            garten.add(rock.group);
+            starr.push(rock.group);
           }
         }
       }
 
       // In den Boden geritzte Zeichen auf den Feldern, die zu Jungtieren, Nest, Rübe, Tor, Bau, Schilfstelle und Start gehören.
       const marks = buildGroundMarks(task, { x: offsetX, z: offsetZ });
-      island.add(marks);
-      staticParts.push(marks);
+      garten.add(marks);
+      starr.push(marks);
 
-      // Benachbarte Wasserfelder bilden ein zusammenhängendes Gewässer (eine Oberfläche, ein Grund, Ufer nur am Land).
-      if (waterStyle)
-        for (const [step, cells] of waterLevels) {
-          const body = waterBody(kit, waterStyle, cells, { x: offsetX, z: offsetZ });
-          body.position.y = step * STEP_HEIGHT;
-          island.add(body);
-          staticParts.push(body);
-        }
-
-      // Trunks stand on the dry bank beyond the grid, clear of water and paths.
-      const buildTree = build(ASSETS.tree);
-      const treePositions: [number, number, number][] = [
-        [-columns / 2 - 0.37, -offsetZ, 1.05],
-        [columns / 2 + 0.37, -offsetZ, 1.35],
-        [-columns / 2 - 0.37, offsetZ, 0.9],
-      ];
-      treePositions.forEach(([x, z, height]) => {
-        const tree = buildTree(kit, { height }).group;
-        tree.name = "tree";
-        tree.position.set(x, 0.1, z);
-        island.add(tree);
-        staticParts.push(tree);
-      });
       const buildCarrot = build(ASSETS.carrot);
       const carrots = new Map<string, THREE.Group>();
       task.carrots.forEach(({ x, z }) => {
@@ -520,10 +452,10 @@ export default function World({
         const carrot = rig.group;
         carrot.position.set(x - offsetX, level(x, z), z - offsetZ);
         carrot.rotation.y = (x + z) * 0.5;
-        island.add(carrot);
+        garten.add(carrot);
         // Das Erdloch bleibt zurück, wenn die Karotte gezogen ist.
         rig.hole.position.set(x - offsetX, level(x, z), z - offsetZ);
-        island.add(rig.hole);
+        garten.add(rig.hole);
         carrots.set(`${x},${z}`, carrot);
       });
 
@@ -536,7 +468,7 @@ export default function World({
         id = "",
       ) => {
         if (task.objectsBlock && kind !== "flag") {
-          placeOnTile(island, rig, tile, { x: offsetX, z: offsetZ }, GROUND + level(tile.x, tile.z));
+          placeOnTile(garten, rig, tile, { x: offsetX, z: offsetZ }, GROUND + level(tile.x, tile.z));
           return;
         }
         // Die Seite kommt aus der gemeinsamen Planung (gardenAssets/sideLand.ts); sie ist leer, wenn der Mast allein an der
@@ -545,10 +477,10 @@ export default function World({
         if (side === undefined && rig.mount) {
           // Auf dem Startfeld verdeckt Nutrotto die Ecke 0.
           const corner = kind === "flag" && tile.x === task.start.x && tile.z === task.start.z ? 1 : 0;
-          placeAtCorner(island, rig as { group: THREE.Object3D; mount: THREE.Object3D }, tile, { x: offsetX, z: offsetZ }, corner, GROUND + level(tile.x, tile.z));
+          placeAtCorner(garten, rig as { group: THREE.Object3D; mount: THREE.Object3D }, tile, { x: offsetX, z: offsetZ }, corner, GROUND + level(tile.x, tile.z));
           return;
         }
-        placeAtEdge(kit, island, rig, tile, { x: offsetX, z: offsetZ }, side ?? 0, GROUND + level(tile.x, tile.z));
+        placeAtEdge(kit, garten, rig, tile, { x: offsetX, z: offsetZ }, side ?? 0, GROUND + level(tile.x, tile.z));
       };
       const stations = new Map<
         string,
@@ -576,7 +508,7 @@ export default function World({
         ? buildReedBridges(kit, task, { x: offsetX, z: offsetZ }, build)
         : undefined;
       if (reedBridges) {
-        island.add(reedBridges.group);
+        garten.add(reedBridges.group);
         reedStems.push(...reedBridges.reeds);
       }
       (reedLook ? [] : (task.bridges ?? [])).forEach(({ x, z }) => {
@@ -592,7 +524,7 @@ export default function World({
         rig.group.rotation.y = alongX ? Math.PI / 2 : 0;
         rig.deck.name = `bridge-${x},${z}`;
         rig.update(!!latest.current.built?.includes(`${x},${z}`), 1);
-        island.add(rig.group);
+        garten.add(rig.group);
         bridges.set(`${x},${z}`, rig);
       });
       const buildLever = build(ASSETS.switch),
@@ -618,7 +550,7 @@ export default function World({
             task.world[point.z - 1]?.[point.x] === "." ||
             task.world[point.z + 1]?.[point.x] === ".";
           rig.group.rotation.y = northSouth ? 0 : Math.PI / 2;
-          island.add(rig.group);
+          garten.add(rig.group);
           gates.set(key, { rig, owners: [item.id] });
         });
       });
@@ -637,7 +569,7 @@ export default function World({
         latest.current.z - offsetZ,
       );
       nutria.group.rotation.y = (-latest.current.direction * Math.PI) / 2;
-      island.add(nutria.group);
+      garten.add(nutria.group);
       // Jungtiere, Nest, Bau, Riegelrüben mit Ranke und Steintore (siehe gardenAssets/nutriaWorld.ts).
       const nutriaThings = buildNutriaThings(
         kit,
@@ -646,18 +578,13 @@ export default function World({
         nutria,
         build,
       );
-      island.add(nutriaThings.group);
+      garten.add(nutriaThings.group);
 
-      const camera = new THREE.OrthographicCamera(-6, 6, 6, -6, 0.1, 100);
+      const camera = new THREE.OrthographicCamera(-6, 6, 6, -6, -40, 120);
       // Ich-Perspektive: eigene Kamera, gleiche Szene, gleicher Kontext.
       const eyeCamera = new THREE.PerspectiveCamera(75, 4 / 3, 0.06, 80);
       eyeCamera.rotation.order = "YXZ";
       const eye = { position: new THREE.Vector3(), yaw: 0, ready: false };
-      const fog = new THREE.Fog(PALETTE.sky, EYE_FOG.near, EYE_FOG.far);
-      // Nur Nutrottos Sicht: normaler Himmel, etwas früherer heller Dunst (siehe SICHT_FOG).
-      const sightFog = new THREE.Fog(SICHT_FOG.color ?? PALETTE.sky, SICHT_FOG.near, SICHT_FOG.far);
-      const sightBackground = new THREE.Color(SICHT_FOG.color ?? PALETTE.sky);
-      const skyBackground = scene.background;
       // Weiches Ein- und Ausblenden des Bild-im-Bild: Das Bild entsteht erst in einer Textur und wird mit Deckkraft eingeblendet.
       const pipScene = new THREE.Scene();
       pipScene.add(new THREE.Mesh(pipQuadGeometry, pipQuad));
@@ -674,11 +601,8 @@ export default function World({
       const framing = lessonBounds(task);
       const centre = framing.getCenter(new THREE.Vector3());
       // mit Höhen blickt die Kamera etwas höher auf die Mitte und aus der Ecke, die am wenigsten verdeckt
-      centre.y = 0.3 + terrain.top * 0.5;
-      let startX = START_CAMERA.x,
-        startZ = START_CAMERA.z;
-      for (let k = startQuarter(task); k > 0; k--) [startX, startZ] = [-startZ, startX];
-      camera.position.set(centre.x + startX, START_CAMERA.y + terrain.top * 0.5, centre.z + startZ);
+      centre.y = 0.3 + gipfel * 0.5;
+      camera.position.set(centre.x + startX, START_CAMERA.y + gipfel * 0.5, centre.z + startZ);
       controls = new OrbitControls(camera, renderer.domElement);
       controls.target.copy(centre);
       controls.enableDamping = !motionReduced;
@@ -692,7 +616,7 @@ export default function World({
       controls.rotateSpeed = 0.55;
       controls.update();
       controls.saveState();
-      controls.addEventListener("change", requestFrame);
+      controls.addEventListener("change", kameraBewegt);
       resetCamera.current = () => {
         controls?.reset();
         requestFrame();
@@ -777,7 +701,7 @@ export default function World({
       resize();
 
       const burst = build(ASSETS.sparkle)(kit, {}).group;
-      island.add(burst);
+      garten.add(burst);
       restoreAnimation = () => {
         animation.current = new NutrottoAnimation(
           nutria,
@@ -794,31 +718,32 @@ export default function World({
       restoreAnimation();
       const cargoRig = build(ASSETS.cargo)(kit, {});
       nutria.group.add(cargoRig.group);
-      // Leistung: starre Teile zusammenfassen, Wellenringe und Schilf als Instanzen, ruhende Matrizen festhalten.
-      const moving = new Set<THREE.Object3D>(movingParts);
-      const isMoving = (object: THREE.Object3D) => moving.has(object);
-      const instances = new InstancedProxies(
-        [
-          ...waterRipples,
-          ...waterReedStems.flatMap((reed) => reed.children.filter((child): child is THREE.Mesh => (child as THREE.Mesh).isMesh)),
-        ],
-        island,
-      );
-      bakeStatic(staticParts, island, isMoving);
-      scene.updateMatrixWorld(true);
-      freezeStatic(
-        staticParts.filter((part) => part.parent),
-        isMoving,
-      );
-      island.matrixAutoUpdate = false;
+      // Leistung: Eis zu einem Netz, alle deckenden Einzelteile zu einem Aufruf (gardenAssets/gartenVerbund.ts).
+      festhalten(starr);
+      const eisplatten: THREE.Mesh[] = [];
+      garten.traverse((object) => {
+        if (object.name === "eis") eisplatten.push(object as THREE.Mesh);
+      });
+      verschmelzen(eisplatten, garten);
+      const auffrischen = verbinden(garten);
+      garten.matrixAutoUpdate = false;
       scene.matrixAutoUpdate = false;
-      sortTransparent(scene);
       // Dreiecke der Szene (für den Vergleich der Darstellungen und die Leistungsprüfung).
       container.parentElement!.dataset.sceneTriangles = String(
         countTriangles(scene),
       );
       renderFrame = (time: number) => {
         if (disposed || contextLost || document.hidden || !renderer) return;
+        // Im Stillstand genügt die halbe Bildrate: Wind und Wasser bleiben weich, das Gerät bleibt kühl.
+        const still =
+          !animation.current?.isBusy &&
+          cameraPhase(latest.current) !== "run" &&
+          cameraState.current.pip.level === 0 &&
+          time - bewegt > 500;
+        if (still && previousTime && time - previousTime < 26) {
+          requestFrame();
+          return;
+        }
         // Zeitlupe (?zeitlupe=0.1): eine eigene, verlangsamte Uhr für alle Animationen.
         const step = previousTime ? Math.max(0, time - previousTime) : 16;
         previousTime = time;
@@ -852,9 +777,8 @@ export default function World({
         wind.update(elapsed, motionReduced);
         // Wasser bewegt sich nur mit der ohnehin laufenden Bildschleife; bei reduzierter Bewegung steht es still.
         if (!motionReduced) {
-          animateWater(elapsed);
+          uhr.value = elapsed;
           animateIce(elapsed);
-          animateFalls(elapsed);
         }
         flagRig.update(current.status === "success", elapsed, motionReduced);
         if (!motionReduced)
@@ -869,8 +793,6 @@ export default function World({
             const base = ripple.userData.base as THREE.Vector3;
             ripple.scale.set(base.x * pulse, base.y * pulse, base.z);
           });
-        // Instanzen übernehmen die Lage von Schilf (Wind) und Wellenringen (Pulsieren).
-        instances.update();
         const { snap } = cameraState.current;
         cameraState.current.snap = false;
         // Welche Ansicht gilt jetzt: Wahl der Lernenden oder Automatik (Bauen/Lauf/danach).
@@ -1005,6 +927,20 @@ export default function World({
           eyeCamera.fov = eyeFov(aspect);
           eyeCamera.updateProjectionMatrix();
         };
+        // Licht, Dunst und Landschaft für den nächsten Durchgang
+        const einstellen = (ansicht: Ansicht, hoehe: number) => {
+          const ziel = controls?.target ?? centre;
+          const [dx, dz] = [camera.position.x - ziel.x, camera.position.z - ziel.z];
+          blick.zurKamera.value.set(dx, dz).normalize();
+          blick.steil.value = (camera.position.y - ziel.y) / Math.max(0.1, Math.hypot(dx, dz));
+          blick.rundum.value = ansicht === "uebersicht" ? 0 : 1;
+          blick.abend.value = licht.abend(ansicht) ? 1 : 0;
+          landschaft.scheinen();
+          // Punkte zählen in Gerätepixeln
+          bildhoehe.value = hoehe * renderer!.getPixelRatio();
+          leuchtpunkte.visible = licht.abend(ansicht);
+          licht.fuer(ansicht, camera.position.distanceTo(ziel), weite);
+        };
         renderer.shadowMap.needsUpdate = true;
         renderer.setScissorTest(false);
         renderer.setViewport(0, 0, layout.width, layout.height);
@@ -1020,13 +956,11 @@ export default function World({
             layout.height,
           );
           nutria.group.visible = false;
-          scene.fog = cameraState.current.sight ? sightFog : fog;
-          if (cameraState.current.sight) scene.background = sightBackground;
+          einstellen(cameraState.current.sight ? "sicht" : "augen", layout.height);
           renderer.render(scene, eyeCamera);
-          scene.fog = null;
-          scene.background = skyBackground;
           nutria.group.visible = true;
         } else {
+          einstellen("uebersicht", layout.height);
           renderer.render(scene, camera);
           if (pipOn && pipBox) {
             aim(pipBox.width / pipBox.height);
@@ -1034,7 +968,8 @@ export default function World({
             const bottom = layout.height - (pipBox.y + pipBox.height);
             renderer.shadowMap.needsUpdate = false;
             nutria.group.visible = false;
-            scene.fog = fog;
+            einstellen("augen", pipBox.height);
+            auffrischen();
             if (fade.level >= 1) {
               renderer.setViewport(pipBox.x, bottom, pipBox.width, pipBox.height);
               renderer.setScissor(pipBox.x, bottom, pipBox.width, pipBox.height);
@@ -1067,7 +1002,6 @@ export default function World({
               renderer.render(pipScene, pipQuadCamera);
               renderer.autoClear = clear;
             }
-            scene.fog = null;
             nutria.group.visible = true;
             renderer.setScissorTest(false);
             renderer.setViewport(0, 0, layout.width, layout.height);
@@ -1088,7 +1022,7 @@ export default function World({
       document.removeEventListener("visibilitychange", visibilityChanged);
       motionPreference.removeEventListener("change", preferenceChanged);
       observer?.disconnect();
-      controls?.removeEventListener("change", requestFrame);
+      controls?.removeEventListener("change", kameraBewegt);
       controls?.dispose();
       invalidate.current = null;
       resetCamera.current = null;
@@ -1098,6 +1032,8 @@ export default function World({
       pipQuad.dispose();
       pipQuadGeometry.dispose();
       onAnimationBusyChange(false);
+      themaAb?.();
+      lichtWeg?.();
       disposeScene(scene);
       if (renderer) {
         renderer.domElement.removeEventListener(
@@ -1215,178 +1151,14 @@ export default function World({
       </span>
       {fallback ? (
         <div
-          className="world-fallback"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 20,
-            background: PALETTE.sky,
-          }}
+          className={`world-fallback world-fallback--garten${sight ? " world-fallback--sicht" : ""}`}
         >
           {sight ? (
             <SichtKarte task={task} state={state} />
           ) : (
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: `repeat(${Math.max(...task.world.map((row) => row.length))}, minmax(0, 1fr))`,
-              width: `min(100%, ${Math.max(...task.world.map((row) => row.length)) * 52 - 4}px, calc((var(--focus-height) - 74px) * ${Math.max(...task.world.map((row) => row.length)) / task.world.length}))`,
-              gap: 4,
-            }}
-            aria-label="Spielfeld in der 2D-Ansicht"
-          >
-            {task.world.flatMap((row, z) =>
-              [...row].map((tile, x) => {
-                const here = state.x === x && state.z === z;
-                const key = `${x},${z}`;
-                const crushed = state.crushed?.includes(key);
-                const bridge = task.bridges?.some(
-                  (p) => p.x === x && p.z === z,
-                );
-                const built = state.built?.includes(key);
-                const station = task.stations?.find(
-                  (item) => item.position.x === x && item.position.z === z,
-                );
-                const serviced =
-                  station && state.serviced?.includes(station.id);
-                const stationLabel = station
-                  ? {
-                      beacon: "Laterne",
-                      garden: "Blumenbeet",
-                      pickup: "Paketabholung",
-                      delivery: "Paketlieferung",
-                    }[station.kind] + (serviced ? ", erledigt" : ", offen")
-                  : "";
-                const lever = task.switches?.find(
-                  (s) => s.position.x === x && s.position.z === z,
-                );
-                const gateOwners = task.switches?.filter((s) =>
-                  s.gates.some((p) => p.x === x && p.z === z),
-                );
-                const gate = !!gateOwners?.length;
-                const gateOpen = gateOwners?.some((s) =>
-                  state.activated?.includes(s.id),
-                );
-                const carrot =
-                  task.carrots.some(
-                    (point) => point.x === x && point.z === z,
-                  ) &&
-                  !state.collected.includes(key) &&
-                  !crushed;
-                const target = flagTarget(task);
-                const goal = target?.x === x && target.z === z;
-                const nutria = nutriaCell(task, state, x, z);
-                const label = here
-                  ? `${figurName(figur)}, Blick nach ${facing}`
-                  : nutria
-                    ? nutria.label
-                    : station
-                    ? stationLabel
-                    : crushed
-                      ? "Zerdrückte Karotte"
-                      : built
-                        ? reedLook
-                          ? "Schilfbrücke"
-                          : "Brücke"
-                        : bridge
-                          ? reedLook
-                            ? REED_SITE_LABEL
-                            : "Hier kannst du eine Brücke bauen"
-                          : lever
-                            ? "Schalter"
-                            : gate
-                              ? gateOpen
-                                ? "Offenes Tor"
-                                : "Geschlossenes Tor"
-                              : carrot
-                                ? "Karotte"
-                                : goal
-                                  ? "Ziel"
-                                  : tile === "~"
-                                    ? "Wasser"
-                                    : tile === "#"
-                                      ? "Felsen"
-                                      : tile === "i"
-                                        ? ICE_LABEL
-                                        : "Weg";
-                return (
-                  <div
-                    key={`${x},${z}`}
-                    title={`Feld ${x + 1}, ${z + 1}: ${label}`}
-                    style={{
-                      aspectRatio: "1",
-                      display: "grid",
-                      placeItems: "center",
-                      borderRadius: 7,
-                      background: built
-                        ? "#b99468"
-                        : tile === "~"
-                          ? PALETTE.water
-                          : tile === "#"
-                            ? PALETTE.rock
-                            : tile === "i"
-                              ? "#cfe8f6"
-                              : PALETTE.path,
-                      border: here
-                        ? `2px solid ${PALETTE.accent}`
-                        : `2px solid ${tile === "~" ? PALETTE.waterEdge : tile === "#" ? PALETTE.rockEdge : PALETTE.pathEdge}`,
-                      fontSize: `clamp(11px, calc((var(--focus-height) - 74px) / ${task.world.length} - 8px), 23px)`,
-                    }}
-                  >
-                    <span aria-label={label}>
-                      {here
-                        ? ["↑", "→", "↓", "←"][state.direction]
-                        : nutria
-                          ? nutria.glyph
-                          : station
-                          ? {
-                              beacon: serviced ? "☀" : "◯",
-                              garden: serviced ? "✿" : "♧",
-                              pickup: serviced ? "✓" : "📦",
-                              delivery: serviced ? "✓" : "▣",
-                            }[station.kind]
-                          : crushed
-                            ? "✹"
-                            : built
-                              ? "≡"
-                              : bridge
-                                ? reedLook
-                                  ? "⌇"
-                                  : "+"
-                                : lever
-                                  ? "⏚"
-                                  : gate
-                                    ? gateOpen
-                                      ? "⌜"
-                                      : "▥"
-                                    : carrot
-                                      ? "🥕"
-                                      : goal
-                                        ? "⚑"
-                                        : tile === "#"
-                                          ? "◆"
-                                          : tile === "i"
-                                            ? "❄"
-                                            : ""}
-                    </span>
-                  </div>
-                );
-              }),
-            )}
-          </div>
+            <GartenKarte task={task} state={state} />
           )}
-          <p
-            style={{
-              color: "#526687",
-              fontSize: 12,
-              margin: "16px 0 0",
-              textAlign: "center",
-            }}
-          >
-            2D-Ansicht
-          </p>
+          <p className="world-fallback__name">2D-Ansicht</p>
         </div>
       ) : (
         <>
@@ -1444,8 +1216,10 @@ export default function World({
                 </button>
               )}
               {sight && (
-                <p className="world-sight__hint" role="note">
-                  <Eye size={16} aria-hidden="true" /> {SICHT_HINWEIS}
+                <p className="world-sight__hint" role="note" aria-label={figurText(SICHT_HINWEIS, figur)}>
+                  <Eye size={16} aria-hidden="true" />
+                  <span className="world-sight__lang">{figurText(SICHT_HINWEIS, figur)}</span>
+                  <span className="world-sight__kurz">{figurText("Nur Nutrottos Sicht", figur)}</span>
                 </p>
               )}
             </div>

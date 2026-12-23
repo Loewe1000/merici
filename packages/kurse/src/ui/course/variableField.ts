@@ -129,6 +129,10 @@ export function variableFlyout(
   workspace: BlocklyTypes.WorkspaceSvg,
   contents: readonly Item[],
 ): Item[] {
+  const types = contents.map((item) => item.type);
+  // Zählschleife ohne eigene Variablen: „i“ ist schon da.
+  if (types.includes("nut_for") && types.includes("nut_var") && !workspace.getVariableMap().getAllVariables().length)
+    workspace.getVariableMap().createVariable("i");
   const all = workspace.getVariableMap().getAllVariables();
   const sorted = [...all].sort(Blockly.Variables.compareByName);
   const newest = all[all.length - 1];

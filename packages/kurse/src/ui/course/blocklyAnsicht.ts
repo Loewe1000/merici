@@ -42,6 +42,11 @@ export function programmRahmen(ws: Ws) {
   };
 }
 
+/** Öffnet die erste Kategorie; davor kann eine Überschrift stehen. */
+export function waehleErste(toolbox: BlocklyTypes.Toolbox) {
+  toolbox.selectItemByPosition(toolbox.getToolboxItems().findIndex((item) => item.isSelectable()));
+}
+
 /**
  * Entscheidet über den Blockvorrat. Er liegt über der Arbeitsfläche, darum gilt für alle Aufgaben: Offen ist er nur, wenn das
  * Programm in voller Breite daneben sichtbar bleibt. `oeffnen` (Level geöffnet, Programm geladen) darf ihn aufklappen, sonst wird
@@ -57,7 +62,7 @@ export function ordneVorrat(ws: Ws, { oeffnen, klein }: { oeffnen: boolean; klei
     flyout.autoClose = true;
     // Blockly wählt eine schon gewählte Kategorie sonst wieder ab (nach „Programm neu beginnen“ wäre der Vorrat dann zu).
     toolbox.clearSelection();
-    toolbox.selectItemByPosition(0);
+    waehleErste(toolbox);
   }
   const innen = ws.getInjectionDiv().getBoundingClientRect();
   const vorrat = flyout.getWidth();

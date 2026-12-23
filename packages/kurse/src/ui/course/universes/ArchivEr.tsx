@@ -14,21 +14,21 @@ import {
  * einmal als Satz (für Screenreader und zum Nachlesen).
  */
 
-const ROW = 15;
-const HEAD = 24;
+const ROW = 17;
+const HEAD = 26;
 const boxHeight = (rows: number) => HEAD + rows * ROW + 6;
 
 /** Position der Entitäten im Bild (Kopfzeile links oben). */
 const AT: Record<string, { x: number; y: number }> = {
   pfleger: { x: 10, y: 10 },
   gehege: { x: 330, y: 10 },
-  tiere: { x: 330, y: 190 },
-  patenschaften: { x: 330, y: 380 },
+  tiere: { x: 330, y: 205 },
+  patenschaften: { x: 330, y: 440 },
 };
 /** Zwischentabellen im Bild (Ansicht "Als Tabellen"). */
 const JUNCTION_AT: Record<string, { x: number; y: number; w: number }> = {
-  dienste: { x: 180, y: 10, w: 100 },
-  fuetterungen: { x: 170, y: 190, w: 120 },
+  dienste: { x: 173, y: 10, w: 114 },
+  fuetterungen: { x: 170, y: 205, w: 120 },
 };
 const WIDTH = 120;
 
@@ -45,30 +45,35 @@ interface Drawn {
 function EntityBox({ box }: { box: Drawn }) {
   const h = boxHeight(box.columns.length);
   return (
-    <g>
+    <g className={`t-${box.name}`}>
+      <rect
+        x={box.x + 2}
+        y={box.y + 4}
+        width={box.w}
+        height={h}
+        rx={7}
+        className="archiv-er-schatten"
+      />
       <rect
         x={box.x}
         y={box.y}
         width={box.w}
         height={h}
-        rx={6}
+        rx={7}
         className="archiv-er-box"
       />
-      <text x={box.x + box.w / 2} y={box.y + 16} className="archiv-er-name">
+      <path
+        d={`M${box.x} ${box.y + HEAD - 3}V${box.y + 7}q0-7 7-7h${box.w - 14}q7 0 7 7v${HEAD - 10}z`}
+        className="archiv-er-kopf"
+      />
+      <text x={box.x + box.w / 2} y={box.y + 17} className="archiv-er-name">
         {box.name}
       </text>
-      <line
-        x1={box.x}
-        x2={box.x + box.w}
-        y1={box.y + HEAD - 2}
-        y2={box.y + HEAD - 2}
-        className="archiv-er-rule"
-      />
       {box.columns.map((column, i) => (
         <text
           key={column}
           x={box.x + 8}
-          y={box.y + HEAD + 11 + i * ROW}
+          y={box.y + HEAD + 12 + i * ROW}
           className="archiv-er-attr"
           textDecoration={column === box.primaryKey ? "underline" : undefined}
           fontStyle={box.foreign.has(column) ? "italic" : undefined}
@@ -186,37 +191,37 @@ export function ErDiagram({
             {/* Linien zuerst, darüber Kästen und Rauten */}
             {resolved ? (
               <>
-                <Line d="M130 45 H180 M280 45 H330" />
-                <Line d="M70 85 V250 H170 M290 250 H330" />
+                <Line d="M130 45 H173 M287 45 H330" />
+                <Line d="M70 93 V268 H170 M290 268 H330" />
                 <Card x={134} y={38} text="1" />
-                <Card x={166} y={38} text="n" />
-                <Card x={284} y={38} text="n" />
+                <Card x={160} y={38} text="n" />
+                <Card x={291} y={38} text="n" />
                 <Card x={316} y={38} text="1" />
-                <Card x={76} y={104} text="1" />
-                <Card x={150} y={244} text="n" />
-                <Card x={294} y={244} text="n" />
-                <Card x={314} y={244} text="1" />
-                <Line d="M390 100 V190" />
-                <Card x={396} y={116} text="1" />
-                <Card x={396} y={184} text="n" />
-                <Line d="M390 310 V380" />
-                <Card x={396} y={338} text="1" />
-                <Card x={396} y={374} text="n" />
+                <Card x={77} y={109} text="1" />
+                <Card x={156} y={262} text="n" />
+                <Card x={294} y={262} text="n" />
+                <Card x={317} y={262} text="1" />
+                <Line d="M390 110 V205" />
+                <Card x={397} y={126} text="1" />
+                <Card x={397} y={199} text="n" />
+                <Line d="M390 356 V440" />
+                <Card x={397} y={372} text="1" />
+                <Card x={397} y={434} text="n" />
               </>
             ) : (
               <>
                 <Line d="M130 45 H185 M275 45 H330" />
-                <Line d="M70 85 V250 H190 M270 250 H330" />
-                <Line d="M390 100 V125 M390 165 V190" />
-                <Line d="M390 310 V325 M390 365 V380" />
+                <Line d="M70 93 V268 H190 M270 268 H330" />
+                <Line d="M390 110 V133 M390 173 V205" />
+                <Line d="M390 339 V369 M390 409 V440" />
                 <Card x={136} y={38} text="n" />
                 <Card x={312} y={38} text="m" />
-                <Card x={76} y={104} text="n" />
-                <Card x={306} y={244} text="m" />
-                <Card x={396} y={118} text="1" />
-                <Card x={396} y={184} text="n" />
-                <Card x={396} y={322} text="1" />
-                <Card x={396} y={376} text="n" />
+                <Card x={77} y={109} text="n" />
+                <Card x={311} y={262} text="m" />
+                <Card x={397} y={126} text="1" />
+                <Card x={397} y={199} text="n" />
+                <Card x={397} y={355} text="1" />
+                <Card x={397} y={434} text="n" />
                 <Diamond
                   cx={230}
                   cy={45}
@@ -225,19 +230,19 @@ export function ErDiagram({
                 />
                 <Diamond
                   cx={230}
-                  cy={250}
+                  cy={268}
                   hw={40}
                   label={verb("pfleger", "tiere")}
                 />
                 <Diamond
                   cx={390}
-                  cy={145}
-                  hw={45}
+                  cy={153}
+                  hw={50}
                   label={verb("gehege", "tiere")}
                 />
                 <Diamond
                   cx={390}
-                  cy={345}
+                  cy={389}
                   hw={45}
                   label={verb("tiere", "patenschaften")}
                 />

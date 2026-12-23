@@ -1,94 +1,93 @@
 import * as THREE from "three";
-import { material, mesh } from "./stage3d";
+import { Bau, FARBE, Q, weltMaterial } from "../welt";
 import { WeltFigur, type Geste } from "./weltFigur";
 import type { FigurPlatz } from "./pixelReaktion";
 
 /**
- * Nutrotto/Nutrina als Maler/in am Rand der Leinwand: steht neben einem kleinen Maltisch mit Farbpalette und Pinseltopf,
- * dem Betrachter und der Leinwand zugewandt, einen Pinsel in der Pfote. Reaktionen: Nicken, Kopf schief, Applaus
- * (dazu steckt der Pinsel im Topf). Die Figur steht außerhalb der Leinwand und ihres Rahmens.
+ * Nutrotto/Nutrina als Maler/in am Rand der Leinwand: Baskenmütze, Farbpalette in der einen, Pinsel in der anderen Pfote, auf einem runden
+ * Teppich, dem Betrachter und der Leinwand zugewandt. Reaktionen: Nicken, Kopf schief, Applaus (dabei sind die Pfoten frei). Die Figur
+ * steht außerhalb der Leinwand und ihres Rahmens und blickt dem Roboter nach.
  */
 export interface Maler {
   group: THREE.Group;
   figur: WeltFigur;
   /** Farbe an der Pinselspitze */
   setBrush(colour: string): void;
-  /** Lage und Größe nach Platz: rechts neben, unter der Leinwand */
-  place(mode: Exclude<FigurPlatz, "aus">, cols: number, rows: number, margin: number): void;
+  /**
+   * Lage nach Platz (rechts neben, unter der Leinwand) in Feldern: `groesse` ist der Maßstab der Figur, `weiter` rückt sie zusätzlich von
+   * der Leinwand weg, `quer` verschiebt sie an der Leinwand entlang, `boden` ist die Höhe des Bodens.
+   */
+  place(mode: Exclude<FigurPlatz, "aus">, cols: number, rows: number, margin: number, lage?: { groesse?: number; weiter?: number; quer?: number; boden?: number }): void;
+  /** Kopf und Augen folgen dem Roboter (Ort in der Szene); zeichnet nicht selbst */
+  schaue(ziel: { x: number; z: number }): void;
 }
 
-export const MALER_SCALE = { rechts: 2.1, unten: 1.9 };
-/** Boden unter der Figur (Fläche der Szene liegt bei y = -0,4) */
-const FLOOR = -0.4;
+/** Halbe Breite, Tiefe nach hinten (mit Kopf in der Ansicht) der Figur bei Maßstab 1 */
+export const MALER_MASS = { halb: 0.66, hinten: 1.02 };
 
 export function buildMaler(palette: string[], options: { render?: () => void; reduced?: () => boolean } = {}): Maler {
   const group = new THREE.Group();
-  const wood = material("#d9b98a", { roughness: 0.8 });
-  const darkWood = material("#8a6a4a", { roughness: 0.8 });
+  const material = weltMaterial();
 
-  // Maltisch: runde Platte auf einem Fuß, Farbpalette und Pinseltopf darauf
-  const table = new THREE.Group();
-  table.add(mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.62, 10), darkWood, [0, 0.31 + FLOOR, 0]));
-  table.add(mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.07, 22), wood, [0, 0.65 + FLOOR, 0]));
-  const paletteBoard = new THREE.Group();
-  const board = mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.035, 22), material("#f1e3c6"), [0, 0, 0]);
-  board.scale.set(1, 1, 0.72);
-  paletteBoard.add(board);
-  const dabs = palette.filter(Boolean);
-  dabs.slice(0, 5).forEach((colour, i, all) => {
-    const a = Math.PI * (0.15 + (0.7 * i) / Math.max(1, all.length - 1 || 1)) - Math.PI / 2;
-    const dab = mesh(new THREE.SphereGeometry(0.065, 10, 8), material(colour, { roughness: 0.5 }), [Math.sin(a) * 0.2, 0.03, -Math.cos(a) * 0.12 - 0.02]);
-    dab.scale.y = 0.5;
-    paletteBoard.add(dab);
-  });
-  paletteBoard.position.set(-0.12, 0.7 + FLOOR + 0.02, 0.06);
-  paletteBoard.rotation.y = 0.35;
-  table.add(paletteBoard);
-  const jar = mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.16, 12), material("#96b3df"), [0.3, 0.69 + FLOOR + 0.08, -0.12]);
-  table.add(jar);
-  for (const [dx, tilt] of [
-    [-0.025, 0.18],
-    [0.03, -0.14],
-  ]) {
-    const stick = mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.34, 6), darkWood, [0.3 + dx, 0.69 + FLOOR + 0.2, -0.12]);
-    stick.rotation.z = tilt;
-    table.add(stick);
-    const tip = mesh(new THREE.SphereGeometry(0.022, 8, 6), material("#2b3140"), [0.3 + dx + Math.sin(-tilt) * 0.17, 0.69 + FLOOR + 0.2 + Math.cos(tilt) * 0.17, -0.12]);
-    table.add(tip);
-  }
-  group.add(table);
-  // Heller Teppich unter Figur und Tisch: hebt sie auch auf dunklem oder schmalem Bild vom Untergrund ab
-  const rugMaterial = material("#f6f8fc", { roughness: 0.9 });
-  const rug = mesh(new THREE.CylinderGeometry(1, 1, 0.02, 32), rugMaterial, [0, FLOOR + 0.01, 0]);
+  // Teppich: hebt die Figur vom Dielenboden ab
+  const rug = new Bau()
+    .rohr(0.52, 0.52, 0.012, FARBE.petrol, { p: [0, 0.006, 0] }, 40).rohr(0.46, 0.46, 0.014, FARBE.creme, { p: [0, 0.008, 0] }, 40).rohr(0.4, 0.4, 0.016, "#58b0a8", { p: [0, 0.01, 0] }, 40)
+    .netz(material);
   rug.castShadow = false;
   group.add(rug);
 
-  // Pinsel in der rechten Pfote: Griff und Borsten, die Spitze nimmt die zuletzt gemalte Farbe an
-  const brushColour = material("#ffffff", { roughness: 0.6 });
+  const brushColour = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.5 });
   const brush = new THREE.Group();
-  brush.add(mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.26, 6), darkWood, [0, 0.07, 0]));
-  const bristles = mesh(new THREE.ConeGeometry(0.026, 0.07, 8), brushColour, [0, 0.225, 0]);
+  brush.add(new Bau().rohr(0.014, 0.02, 0.3, FARBE.holz, { p: [0, 0.07, 0] }, 8).rohr(0.024, 0.02, 0.05, FARBE.messing, { p: [0, 0.235, 0] }, 10).netz(material));
+  const bristles = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 8), brushColour);
+  bristles.scale.set(1, 1.7, 1);
+  bristles.position.y = 0.295;
   brush.add(bristles);
+
+  // Palette der Aufgabe: nur die Farben, die hier vorkommen
+  const brett = new Bau().rohr(0.16, 0.16, 0.018, "#efd3a2", { s: [1.2, 1, 0.9] }, 24);
+  palette.filter(Boolean).slice(0, 5).forEach((colour, i) => {
+    const w = -0.4 + i * 0.95;
+    brett.kugel(0.034, colour, { p: [Math.cos(w) * 0.12, 0.012, -Math.sin(w) * 0.085], s: [1, 0.5, 1] }, 10);
+  });
+  const board = brett.netz(material);
 
   const figur = new WeltFigur({
     render: options.render,
     reduced: options.reduced,
     onGeste: (kind: Geste | null) => {
-      brush.visible = kind !== "applaus" && kind !== "jubel";
+      brush.visible = board.visible = kind !== "applaus" && kind !== "jubel";
     },
   });
+  // Baskenmütze, etwas schräg
+  const beret = new Bau()
+    .kugel(0.235, FARBE.rot, { s: [1.05, 0.42, 1.0] }, 22).rohr(0.17, 0.18, 0.05, FARBE.rotDunkel, { p: [0, -0.055, 0] }, 20).rohr(0.012, 0.016, 0.06, FARBE.rotDunkel, { p: [0, 0.115, 0] }, 7)
+    .netz(material);
+  beret.position.set(0.03, 0.265, 0.03);
+  beret.rotation.set(0.12, 0, -0.16);
+  figur.rig.head.add(beret);
+
   figur.setBase({
     lean: 0.32,
-    yaw: 0,
     headPitch: -0.05,
     arms: [
-      { x: 0.12, out: 0.25, elbow: 0.2 },
+      { x: 0.7, out: 0.2, elbow: 1.0 },
       { x: 0.95, out: 0.02, elbow: 0.95 },
     ],
   });
   figur.rig.elbows[1].add(brush);
   brush.position.set(0.02, -0.15, -0.07);
   brush.rotation.set(-2.1, 0, 0);
+  figur.rig.elbows[0].add(board);
+  board.position.set(-0.03, -0.17, -0.16);
+  board.rotation.set(-Q + 0.25, 0, 0.1);
+  // Schatten werfen nur die großen Teile: das spart die Hälfte der Zeichenaufrufe
+  figur.rig.group.traverse((o) => {
+    const netz = o as THREE.Mesh;
+    if (!netz.isMesh) return;
+    netz.geometry.computeBoundingSphere();
+    netz.castShadow = netz === beret || (netz.geometry.boundingSphere?.radius ?? 0) * Math.max(...netz.scale.toArray()) > 0.17;
+  });
   group.add(figur.group);
 
   return {
@@ -97,26 +96,28 @@ export function buildMaler(palette: string[], options: { render?: () => void; re
     setBrush(colour) {
       brushColour.color.set(colour);
     },
-    place(mode, cols, rows, margin) {
+    place(mode, cols, rows, margin, { groesse = 2.1, weiter = 0, quer = 0, boden = -0.4 } = {}) {
       const halfW = cols / 2 + margin,
         halfD = rows / 2 + margin;
-      const scale = MALER_SCALE[mode];
-      figur.group.scale.setScalar(scale);
-      rug.scale.set(scale * 0.62, 1, scale * 0.62);
-      figur.group.position.y = FLOOR;
+      figur.group.scale.setScalar(groesse);
+      rug.scale.setScalar(groesse);
       if (mode === "rechts") {
-        // rechts neben der Leinwand, unten; der Tisch steht darüber (zur Leinwandmitte hin)
-        figur.group.position.set(halfW + 1.4, FLOOR, halfD - 1.0);
-        figur.group.rotation.y = Math.PI - 0.45;
-        table.position.set(halfW + 2.9, 0, halfD - 3.0);
-        rug.position.set(halfW + 1.4, FLOOR + 0.01, halfD - 1.0);
+        // rechts neben der Leinwand, unten
+        figur.group.position.set(halfW + MALER_MASS.halb * groesse + Math.max(0, weiter), boden, halfD - 0.5 * groesse + quer);
+        figur.group.rotation.y = Math.PI - 0.4;
       } else {
-        // unter der Leinwand, rechts; der Tisch steht links daneben
-        figur.group.position.set(halfW - 1.5, FLOOR, halfD + 2.4);
-        figur.group.rotation.y = Math.PI + 0.35;
-        table.position.set(halfW - 3.9, 0, halfD + 2.4);
-        rug.position.set(halfW - 1.5, FLOOR + 0.01, halfD + 2.4);
+        // unter der Leinwand, rechts
+        figur.group.position.set(halfW - MALER_MASS.halb * groesse + quer, boden, halfD + MALER_MASS.hinten * groesse + Math.max(0, weiter));
+        figur.group.rotation.y = Math.PI + 0.3;
       }
+      rug.position.copy(figur.group.position);
+    },
+    schaue(ziel) {
+      const p = figur.group.position;
+      // Die Figur blickt nach −z ihres eigenen Raums
+      const soll = Math.atan2(p.x - ziel.x, p.z - ziel.z);
+      const diff = ((soll - figur.group.rotation.y + Math.PI * 5) % (Math.PI * 2)) - Math.PI;
+      figur.setBase({ headYaw: Math.max(-0.65, Math.min(0.65, diff * 0.5)) });
     },
   };
 }

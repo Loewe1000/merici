@@ -1311,6 +1311,12 @@ export const SETUP_FELDER: Record<string, Record<string, SetupFeld>> = {
       "typ": "RoboterId",
       "doku": "Welcher Roboter das Programm bekommt (Standard: der Greifer am unteren Steg)"
     },
+    "strecke": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "Strecke",
+      "doku": "Fester Abschnitt statt des freien Flusses, z. B. { \"fluss\": { \"2\": \"HHH\" } }"
+    },
     "uhr": {
       "pflicht": false,
       "form": "number",
@@ -1322,6 +1328,14 @@ export const SETUP_FELDER: Record<string, Record<string, SetupFeld>> = {
       "form": "object",
       "typ": "Partial<Record<Gut, number>>",
       "doku": "So viel soll am Ende im Lager liegen, z. B. { \"holz\": 3 }"
+    }
+  },
+  "burg": {
+    "code": {
+      "pflicht": true,
+      "form": "array",
+      "typ": "number[]",
+      "doku": "Zahlen, auf die das Rad nacheinander gestellt werden muss, z. B. [5, 2]"
     }
   }
 };

@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { PALETTE, mesh, post, rbox, type Kit } from "./kit";
+import { GROUND, PALETTE, mesh, post, rbox, type Kit } from "./kit";
+import { WASSER } from "./gartenBoden";
 import type { AssetDef } from "./types";
 
 /**
@@ -37,13 +38,13 @@ const smooth = (p: number, a: number, b: number) => {
 const CYCLES = 3;
 const CYCLE_START = 0.03;
 const CYCLE_LENGTH = 0.22;
-const LOW = -0.04; // Wasseroberfläche relativ zur Wegoberkante
+const LOW = WASSER - GROUND; // Wasseroberfläche relativ zur Wegoberkante
 
 /** Eine Schilfgruppe (mehrere Halme, davon zwei mit braunem Kolben). Ursprung am Fuß. */
 function clump(kit: Kit, count: number, height: number, spread: number, lean: number, seed: number, sway = true) {
   const group = new THREE.Group();
   if (sway) group.name = "reed";
-  const stemMat = [kit.mat("#7a9a55"), kit.mat("#8aa860"), kit.mat("#6c8b4b")];
+  const stemMat = [kit.mat("#6fae4a"), kit.mat("#86c05a"), kit.mat("#5c9a45")];
   for (let i = 0; i < count; i++) {
     const h = height * (0.78 + ((i * 7 + seed) % 5) * 0.07);
     const a = (i / count) * Math.PI * 2 + seed;
@@ -63,7 +64,7 @@ function sheaf(kit: Kit, seed: number) {
   const group = new THREE.Group();
   group.name = "sheaf";
   const stem = kit.geo("sheafStem", () => new THREE.CylinderGeometry(0.01, 0.02, 0.5, 5));
-  const shade = [kit.mat("#a8b86a"), kit.mat("#8fa65a"), kit.mat("#b9c27a")];
+  const shade = [kit.mat("#a3c85c"), kit.mat("#83b34f"), kit.mat("#bcd46c")];
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2 + seed;
     const blade = new THREE.Group();
@@ -253,7 +254,7 @@ function makeRig(kit: Kit, buildDeck: (deck: THREE.Group) => void): ReedBridgeRi
   return rig;
 }
 
-const straw = ["#d9bf6e", "#c9a950"];
+const straw = ["#f0cd72", "#dcae4c"];
 
 /** A: Steg aus quer gebündeltem Schilf, mit zwei Seilen und dicken Randbündeln. */
 function bundles(kit: Kit): ReedBridgeRig {
@@ -264,7 +265,7 @@ function bundles(kit: Kit): ReedBridgeRig {
       deck.add(bundle);
     }
     for (const side of [-1, 1]) {
-      const rail = mesh(kit.geo("reedA-rail", () => new THREE.CylinderGeometry(0.05, 0.05, 0.98, 8)), kit.mat("#bda04c"), [side * 0.43, -0.042, 0]);
+      const rail = mesh(kit.geo("reedA-rail", () => new THREE.CylinderGeometry(0.065, 0.065, 0.98, 9)), kit.mat("#c99a3f"), [side * 0.42, -0.066, 0]);
       rail.rotation.x = Math.PI / 2;
       deck.add(rail);
       deck.add(mesh(kit.geo("reedA-rope", () => rbox(0.04, 0.012, 0.9, 0.005)), kit.mat(PALETTE.cream), [side * 0.28, -0.003, 0]));

@@ -59,7 +59,7 @@ export function* fuehreProgramm(program: Program, umwelt: Umwelt): Generator<Bef
   const fehler = (text: string, id = aktiv): never => { throw new ProgrammFehler(text, id); };
   const zaehle = () => {
     if (++schritte > SCHRITTE_JE_TAKT)
-      fehler("Dein Programm rechnet und rechnet, aber es vergeht keine Zeit. In jeder Runde einer Schleife braucht der Roboter einen Befehl, zum Beispiel „einen Takt warten“.");
+      fehler("Dein Programm rechnet und rechnet, aber es vergeht keine Zeit. In jeder Runde einer Schleife braucht der Roboter einen Befehl, zum Beispiel „warte 1 Takt“.");
   };
   const zahl = (v: Value, was = "Dieser Ausdruck"): number => {
     if (Array.isArray(v)) return fehler(`${was} braucht eine Zahl, bekommt aber eine Liste.`);

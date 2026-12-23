@@ -262,7 +262,7 @@ export const musikBausteine = worldTasks("musik", "welt-musik-bausteine", [
     tips: [
       "Welche Zahl liegt bei jedem Paar zwischen dem ersten und dem zweiten Ton?",
       "Die Funktion bekommt einen Ton und gibt den Zweitton zurück. Gespielt wird außerhalb der Funktion.",
-      "Der Block „Ergebnis von“ steht als Zahl im Block „Ton spielen“. Er ruft die Funktion mit dem Ton auf.",
+      "Der runde Block mit dem Namen deiner Funktion steht als Zahl im Block „Ton spielen“. Er ruft die Funktion mit dem Ton auf.",
     ],
     check: {
       prompt: "Was passiert, wenn in der Funktion statt „gib zurück“ ein Block „Ton spielen“ steht?",

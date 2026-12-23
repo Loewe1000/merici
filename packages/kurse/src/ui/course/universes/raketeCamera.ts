@@ -13,6 +13,8 @@ export const FOV = 42;
 export const CHASE_ELEVATION = 0.6;
 /** Blickwinkel der Übersicht (steiler, damit das ganze Feld in den Rahmen passt). */
 export const OVERVIEW_ELEVATION = 1.3;
+/** Lange Felder etwas flacher: Die nahen Reihen werden größer. */
+const OVERVIEW_ELEVATION_LONG = 1.18;
 /** Wie viele Reihen vor der Rakete mindestens zu sehen sind. */
 export const AHEAD_ROWS = 8.5;
 /** Höhe der Rakete über dem Boden (wie FLY_Y in der Ansicht). */
@@ -103,49 +105,40 @@ export function chaseRig(aspect: number, lanes: number): Rig {
 }
 
 /**
- * Übersicht: das ganze Feld samt Station im Bild, steilere Sicht. `top` ist die oberste Reihe.
- * Der Blickpunkt liegt in der Mitte des Feldes (x relativ zur Spurenmitte).
+ * Übersicht: das ganze Feld im Bild, steile Sicht. `top` ist die oberste Reihe. Eng ums Spielfeld: links die Reihennummern, unten
+ * die Spurnummern, oben die Andockwand. `station` (0 bis 1) nimmt zusätzlich die Station bis zur Fahne mit ins Bild.
  */
-export function overviewRig(aspect: number, lanes: number, top: number): Rig {
+export function overviewRig(aspect: number, lanes: number, top: number, station = 0): Rig {
   const safeAspect = Math.max(0.2, aspect);
-  // Eng ums Spielfeld: Reihennummern links, Spurnummern unten, oben nur der Fuß der Andockwand (Wohnmodul
-  // und Solarflügel dürfen abgeschnitten sein).
-  // x relativ zur Spurenmitte, symmetrisch (Reihennummern liegen links bei −(lanes/2 + 1.2)).
-  const left = -(lanes / 2 + 1.2);
-  const right = lanes / 2 + 1.2;
-  const points = [
-    [left, 0, 1.5],
-    [right, 0, 1.5],
-    [left, 0.8, -top - 1.05],
-    [right, 0.8, -top - 1.05],
+  const elevation = top >= 10 ? OVERVIEW_ELEVATION_LONG : OVERVIEW_ELEVATION;
+  const side = lanes / 2 + 1.2;
+  const back = [
+    [side, 0.8, -top - 1.05],
+    [0, 1.4 + station * 0.5, -top - 1.1 - station * 1.6],
   ];
-  // Das Feld liegt um die Mitte der Strecke; der Blickpunkt ist dort.
-  const middle = -(top / 2) + 0.2;
   let best: Rig | null = null;
   for (let distance = 4; distance <= 220; distance += 0.25) {
-    const camera = new THREE.PerspectiveCamera(FOV, safeAspect, 0.1, 600);
-    const target = new THREE.Vector3(0, 0, middle);
-    camera.position
-      .copy(target)
-      .add(
-        new THREE.Vector3(
-          0,
-          Math.sin(OVERVIEW_ELEVATION),
-          Math.cos(OVERVIEW_ELEVATION),
-        ).multiplyScalar(distance),
-      );
-    camera.lookAt(target);
-    camera.updateMatrixWorld();
-    camera.updateProjectionMatrix();
+    // Blickpunkt so wählen, dass oben und unten gleich viel Rand bleibt (Bisektion).
+    let [low, high] = [0, top + 4];
+    let camera = probeFor(safeAspect, elevation, distance, 0);
+    let ahead = 0;
+    for (let i = 0; i < 20; i++) {
+      ahead = (low + high) / 2;
+      camera = probeFor(safeAspect, elevation, distance, ahead);
+      const above = 1 - Math.max(...back.map((p) => project(camera, p[0], p[1], p[2]).y));
+      const below = 1 + project(camera, 0, 0, 1.5).y;
+      if (above < below) low = ahead;
+      else high = ahead;
+    }
     best = {
-      offset: camera.position.clone().sub(target),
-      ahead: -middle,
+      offset: camera.position.clone().sub(new THREE.Vector3(0, 0, -ahead)),
+      ahead,
       distance,
     };
     if (
-      points.every((p) => {
+      [[side, 0, 1.5], ...back].every((p) => {
         const v = project(camera, p[0], p[1], p[2]);
-        return Math.abs(v.x) <= 0.95 && Math.abs(v.y) <= 0.97;
+        return v.z < 1 && Math.abs(v.x) <= 0.95 && Math.abs(v.y) <= 0.97;
       })
     )
       break;

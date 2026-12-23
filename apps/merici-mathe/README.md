@@ -169,5 +169,5 @@ Die ausführliche Beschreibung steht in [docs/ISERV-SSO.md](docs/ISERV-SSO.md), 
 
 ## Lizenz
 
-Code: MIT, siehe [LICENSE](LICENSE). Inhalte (Aufgaben-Kataloge, Rückmeldetexte, Dokumentation, Bilder): CC BY-SA 4.0, siehe
+Code: PolyForm Noncommercial 1.0.0, siehe [LICENSE](LICENSE). Inhalte (Aufgaben-Kataloge, Rückmeldetexte, Dokumentation, Bilder): CC BY-NC-SA 4.0, siehe
 [LICENSE-CONTENT.md](../../LICENSE-CONTENT.md). Schriften und Bibliotheken: [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md).

@@ -1,342 +1,317 @@
-/* KI-Labor: Streudiagramm, Datentabelle, Perzeptron-Schema. Farben der App (Tokens) plus Klassenfarben. */
+/* KI-Labor: Forschertisch aus Holz mit Papier, Messing und Glas. Farben: --w-… (welt.css) und je Thema zwei oder drei
+   Klassenfarben --k0, --k1, --k2 (Fläche) mit --k0t … (Schrift auf Papier). --ki-takt: 1 geteilt durch das Tempo. */
 .ki-view {
-  --ki-c0: #1c7ed6;
-  --ki-c1: #e8590c;
-  --ki-c2: #2f9e44;
-  --ki-plot-bg: #fbfcfe;
-  --ki-plot-frame: #aeb6c4;
-  --ki-grid: #e4e8ef;
-  --ki-line: #7048e8;
-  --ki-wrong: #c92a2a;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
-  container: ki / inline-size;
-  font-size: var(--fs-sm);
-  color: var(--ink);
+  --blau: #3b80c4; --blau-t: #1f5a94; --orange: #ea8427; --orange-t: #a4500a; --rot: #d44c36; --rot-t: #b03420;
+  --gruen: #90ae2e; --gruen-t: #54700f; --gelb: #eaae2b; --gelb-t: #875700; --lila: #9a62c2; --lila-t: #75409c;
+  --k0: var(--blau); --k0t: var(--blau-t); --k1: var(--orange); --k1t: var(--orange-t); --k2: var(--gelb); --k2t: var(--gelb-t);
+  --ki-mm: #e8b48a; --ki-mm-stark: #d9925c; --ki-blattgruen: #5e8f3a; --ki-kontur: #fffaf0; --ki-anzeige: #fff6e0; --ki-stiel: #6d4526; --ki-strich: var(--w-holz-dunkel); --ki-gravur: #442712;
+  color: var(--w-tinte); font-size: clamp(.875rem, .62rem + .62cqw, 1.5rem);
 }
+.universe-frame:has(> .ki-view) { container: ki-rahmen / size; }
 :root[data-theme="dark"] .ki-view {
-  --ki-c0: #4dabf7;
-  --ki-c1: #ff922b;
-  --ki-c2: #69db7e;
-  --ki-plot-bg: #1d2230;
-  --ki-plot-frame: #55607a;
-  --ki-grid: #2b3245;
-  --ki-line: #b197fc;
-  --ki-wrong: #ff8787;
+  --blau: #5aa3e8; --blau-t: #9ccbf7; --orange: #f79a45; --orange-t: #ffbd80; --rot: #ef6a52; --rot-t: #ff9d88;
+  --gruen: #a9c847; --gruen-t: #c8e07c; --gelb: #f2bf4a; --gelb-t: #f9d584; --lila: #b886dd; --lila-t: #d6b2f2;
+  --ki-mm: #6b5148; --ki-mm-stark: #92705a; --ki-blattgruen: #7fb05a; --ki-kontur: #2a252e; --ki-anzeige: #efe2c4; --ki-stiel: #c08a5b; --ki-strich: #2b1d12; --ki-gravur: #fff0d6;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .ki-view {
-    --ki-c0: #4dabf7;
-    --ki-c1: #ff922b;
-    --ki-c2: #69db7e;
-    --ki-plot-bg: #1d2230;
-    --ki-plot-frame: #55607a;
-    --ki-grid: #2b3245;
-    --ki-line: #b197fc;
-    --ki-wrong: #ff8787;
+    --blau: #5aa3e8; --blau-t: #9ccbf7; --orange: #f79a45; --orange-t: #ffbd80; --rot: #ef6a52; --rot-t: #ff9d88;
+    --gruen: #a9c847; --gruen-t: #c8e07c; --gelb: #f2bf4a; --gelb-t: #f9d584; --lila: #b886dd; --lila-t: #d6b2f2;
+    --ki-mm: #6b5148; --ki-mm-stark: #92705a; --ki-blattgruen: #7fb05a; --ki-kontur: #2a252e; --ki-anzeige: #efe2c4; --ki-stiel: #c08a5b; --ki-strich: #2b1d12; --ki-gravur: #fff0d6;
   }
 }
+.ki-view.ki-thema-obst { --k0: var(--rot); --k0t: var(--rot-t); --k1: var(--gruen); --k1t: var(--gruen-t); }
+.ki-view.ki-thema-wetter, .ki-view.ki-thema-tage { --k0: var(--gelb); --k0t: var(--gelb-t); --k1: var(--blau); --k1t: var(--blau-t); }
+.ki-view.ki-thema-pinguin { --k0: var(--rot); --k0t: var(--rot-t); --k1: var(--blau); --k1t: var(--blau-t); }
+.ki-view.ki-thema-blumen { --k0: var(--lila); --k0t: var(--lila-t); }
 
-/* Die Schrift wächst mit der Bühne (iPad bis Beamer). */
-.ki-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 1em 1.5em;
-  min-width: 0;
-  font-size: clamp(0.9375rem, 0.55rem + 0.85cqw, 1.625rem);
+/* ---------- Tisch und Aufteilung ---------- */
+.ki-tisch {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(130% 100% at 50% 38%, transparent 52%, rgba(60, 32, 12, .34)),
+    repeating-linear-gradient(181deg, transparent 0 11px, color-mix(in srgb, var(--w-holz-dunkel) 13%, transparent) 11px 12px, transparent 12px 27px, color-mix(in srgb, var(--w-holz-dunkel) 9%, transparent) 27px 29px),
+    repeating-linear-gradient(180deg, transparent 0 94px, color-mix(in srgb, var(--w-holz-dunkel) 60%, transparent) 94px 97px, color-mix(in srgb, var(--w-holz-hell) 70%, transparent) 97px 98px),
+    linear-gradient(100deg, var(--w-holz-hell), var(--w-holz) 60%, color-mix(in srgb, var(--w-holz) 80%, var(--w-holz-dunkel)));
 }
-.ki-main {
-  flex: 2 1 22em;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5em;
+.ki-raum {
+  position: absolute; inset: var(--w-oben, 58px) 0 0; box-sizing: border-box; padding: 6px 14px 14px;
+  display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(18.2em, 1fr); gap: 14px;
 }
-.ki-side {
-  flex: 1 1 15em;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75em;
-}
-.ki-view h3 {
-  margin: 0;
-  font-size: 1em;
-  font-weight: var(--fw-bold);
-  color: var(--ink);
-}
-.ki-view h3 small {
-  font-size: 0.85em;
-  font-weight: var(--fw);
-  color: var(--muted);
-}
+.ki-haupt, .ki-seite { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
+.ki-thema-pinguin .ki-raum { grid-template-columns: minmax(0, 1.4fr) minmax(19.6em, 1fr); }
+.is-maschine .ki-raum { display: block; }
+.is-maschine .ki-haupt { height: 100%; }
+.ki-werkstatt { flex: 1 1 0; min-height: 0; position: relative; }
+.ki-ecke { flex: 1 1 0; min-height: 0; container: ki-ecke / size; display: flex; align-items: flex-end; justify-content: flex-end; margin-bottom: -14px; pointer-events: none; }
+.ki-ecke.is-frei { position: absolute; right: 8px; bottom: 14px; width: 170px; height: 160px; z-index: -1; }
+.tisch-figur { display: none; width: min(100%, 100cqh * 1.1, 170px); height: auto; overflow: visible; }
+@container ki-ecke (min-height: 74px) and (min-width: 90px) { .tisch-figur { display: block; } }
 
-/* Streudiagramm */
-.ki-plot,
-.ki-neuron,
-.ki-bars {
-  width: 100%;
-  height: auto;
-  max-height: 70vh;
-  display: block;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--ki-plot-bg);
-}
-/* Niedrig genug, dass die x-Achse auch auf dem Tablet im Fenster der Welt bleibt. */
-.ki-plot {
-  max-height: 34vh;
-}
-.ki-frame {
-  fill: none;
-  stroke: var(--ki-plot-frame);
-  stroke-width: 1.5;
-}
-.ki-grid {
-  stroke: var(--ki-grid);
-  stroke-width: 1;
-}
-.ki-tick {
-  fill: var(--muted);
-  font-size: 13px;
-}
-.ki-axis {
-  fill: var(--ink);
-  font-size: 14px;
-  font-weight: var(--fw-semi);
-}
-.ki-band {
-  fill: var(--muted);
-  font-size: 12px;
-  font-weight: var(--fw-semi);
-  letter-spacing: 0.04em;
-}
-.ki-mark {
-  stroke: var(--ki-plot-bg);
-  stroke-width: 1.5;
-}
-.ki-mark.c0 {
-  fill: var(--ki-c0);
-}
-.ki-mark.c1 {
-  fill: var(--ki-c1);
-}
-.ki-mark.c2 {
-  fill: var(--ki-c2);
-}
-.ki-mark.plain {
-  fill: var(--accent-strong);
-}
-.ki-mark.is-test {
-  fill-opacity: 0.85;
-  stroke: var(--ink);
-  stroke-width: 1.5;
-}
-.ki-mark.is-open {
-  fill: var(--ki-plot-bg);
-  fill-opacity: 1;
-  stroke: var(--muted);
-  stroke-dasharray: 3 2;
-}
-.ki-q {
-  fill: var(--muted);
-  font-size: 13px;
-  font-weight: var(--fw-bold);
-}
-.ki-num {
-  fill: var(--muted);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.ki-num.is-test {
-  fill: var(--ink);
-}
-.ki-ring {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 3;
-}
-.ki-wrong {
-  fill: var(--ki-wrong);
-  font-size: 18px;
-  font-weight: var(--fw-bold);
-}
-.ki-line {
-  stroke: var(--ki-line);
-  stroke-width: 3.5;
-  stroke-linecap: round;
-}
-.ki-line.is-old {
-  stroke-width: 2;
-  opacity: 0.28;
-}
-.ki-shade {
-  fill: var(--ki-c1);
-  opacity: 0.18;
-}
-.ki-border {
-  stroke: var(--ink);
-  stroke-width: 2;
-  stroke-dasharray: 6 4;
-}
-.ki-legend text {
-  fill: var(--ink);
-  font-size: 13px;
-}
+/* ---------- Papier ---------- */
+.ki-blatt, .ki-zettel { position: relative; color: var(--w-tinte); background: linear-gradient(168deg, var(--w-papier), var(--w-papier-2)); box-shadow: var(--w-schatten); }
+.ki-blatt { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; border-radius: 4px 4px 14px 4px; padding: 10px 10px 4px; }
+.ki-klebeband { position: absolute; left: 50%; top: -9px; width: 84px; height: 20px; margin-left: -42px; transform: rotate(-1.4deg); border-radius: 2px; background: color-mix(in srgb, var(--w-gelb) 62%, transparent); box-shadow: 0 1px 2px rgba(60, 32, 12, .22); }
+.ki-blattkopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 14px; padding: 0 4px 4px; }
+.ki-view h3, .ki-view h4 { margin: 0; font-weight: var(--fw-bold); }
+.ki-view h3 { font-size: 1.08em; }
+.ki-view h3 small { font-size: .84em; font-weight: var(--fw); color: var(--w-tinte-leise); }
+.ki-legende { list-style: none; display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; padding: 0; font-size: .94em; font-weight: var(--fw-semi); }
+.ki-legende li { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.ki-zeichen { display: inline-block; width: 1.5em; height: 1.5em; flex: none; vertical-align: -.42em; overflow: visible; }
+.ki-plotfeld { flex: 1 1 0; min-height: 0; position: relative; }
+.ki-plot { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ki-plot text, .ki-maschine text, .ki-baum text { font-family: var(--font); font-variant-numeric: tabular-nums; }
 
-/* Säulendiagramm der Ausgabe */
-.ki-slot {
-  fill: none;
-  stroke: var(--ki-grid);
-  stroke-width: 1.5;
-}
-.ki-bar {
-  fill: var(--accent);
-}
-.ki-bar-num {
-  fill: var(--ink);
-  font-size: 14px;
-  font-weight: var(--fw-bold);
-}
-.ki-bar-label {
-  fill: var(--muted);
-  font-size: 12px;
-}
-.ki-base {
-  stroke: var(--ki-plot-frame);
-  stroke-width: 1.5;
-}
+.ki-feld { fill: color-mix(in srgb, var(--w-papier) 86%, white 0%); }
+.ki-mm { fill: none; stroke: var(--ki-mm); stroke-width: 1; opacity: .38; }
+.ki-raster { fill: none; stroke: var(--ki-mm-stark); stroke-width: 1.2; opacity: .75; }
+.ki-raster.is-stark { stroke: var(--w-tinte-leise); stroke-dasharray: 2 5; stroke-linecap: round; opacity: 1; }
+.ki-achse { fill: none; stroke: var(--w-tinte); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.ki-wert { fill: var(--w-tinte-leise); font-size: 13.5px; font-weight: var(--fw-semi); }
+.ki-achsname { fill: var(--w-tinte); font-size: 14.5px; font-weight: var(--fw-bold); paint-order: stroke; stroke: var(--w-papier); stroke-width: 5px; stroke-linejoin: round; }
+.ki-band { fill: var(--w-tinte-leise); font-size: 13.5px; font-weight: var(--fw-bold); paint-order: stroke; stroke: var(--ki-kontur); stroke-width: 4px; }
 
-/* Perzeptron-Schema */
-.ki-wire {
-  stroke: var(--ki-plot-frame);
-  stroke-width: 2.5;
-  marker-end: none;
-}
-.ki-wire.is-bias {
-  stroke-dasharray: 5 4;
-}
-.ki-node {
-  fill: var(--surface);
-  stroke: var(--accent);
-  stroke-width: 3;
-}
-.ki-node.is-sum {
-  fill: var(--accent-soft);
-}
-.ki-step {
-  fill: var(--accent-soft);
-  stroke: var(--accent);
-  stroke-width: 3;
-}
-.ki-node-t {
-  fill: var(--ink);
-  font-size: 15px;
-  font-weight: var(--fw-bold);
-}
-.ki-node-v {
-  fill: var(--ink);
-  font-size: 14px;
-}
-.ki-weight {
-  fill: var(--accent-strong);
-  font-size: 15px;
-  font-weight: var(--fw-semi);
-}
+/* ---------- Dinge, Kärtchen, Lupe ---------- */
+.ki-glanz { fill: none; stroke: #fff; stroke-opacity: .72; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.ki-stiel { fill: none; stroke: var(--ki-stiel); stroke-width: 1.9; stroke-linecap: round; }
+.ki-ziffer { fill: #fff; font-size: 15.5px; font-weight: 800; }
+.ki-punkt.is-gewaehlt { opacity: 0; }
+.ki-punkt > g:first-of-type { filter: drop-shadow(0 1.5px 1px rgba(60, 32, 12, .32)); }
+.ki-nummer { fill: var(--w-tinte); font-size: 13px; font-weight: var(--fw-bold); paint-order: stroke; stroke: var(--ki-kontur); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
+.ki-nummer.is-test { fill: var(--w-petrol); }
+.ki-karte { stroke-width: 2.2; fill: var(--w-papier); stroke: var(--w-petrol); }
+.ki-karte.is-open { stroke-dasharray: 4 2.6; }
+.ki-karte.c0 { fill: color-mix(in srgb, var(--k0) 20%, var(--w-papier)); }
+.ki-karte.c1 { fill: color-mix(in srgb, var(--k1) 20%, var(--w-papier)); }
+.ki-karte.c2 { fill: color-mix(in srgb, var(--k2) 20%, var(--w-papier)); }
+.ki-frage { fill: var(--w-petrol); font-size: 14px; font-weight: 800; }
+.ki-markiert { fill: color-mix(in srgb, var(--w-gelb) 46%, transparent); stroke: var(--w-messing); stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: ki-stempel .32s var(--w-feder) backwards; }
+.ki-falsch circle { fill: var(--w-rot); stroke: var(--ki-kontur); stroke-width: 1.5; }
+.ki-falsch path { stroke: var(--ki-kontur); stroke-width: 2.4; stroke-linecap: round; }
+.ki-welle { fill: none; stroke-width: 3; opacity: 0; animation: ki-welle calc(.5s * var(--ki-takt)) ease-out; }
+.ki-welle.c0 { stroke: var(--k0); } .ki-welle.c1 { stroke: var(--k1); } .ki-welle.c2 { stroke: var(--k2); }
+.ki-ankunft { animation: ki-ankunft calc(.42s * var(--ki-takt)) var(--w-feder); }
+.ki-lupe circle { fill: rgba(255, 255, 255, .12); stroke: var(--w-messing); stroke-width: 4; }
+.ki-lupe-stiel { stroke: var(--w-holz-dunkel); stroke-width: 6; stroke-linecap: round; }
+.ki-lupe-glanz { fill: none; stroke: #fff; stroke-opacity: .8; stroke-width: 2.4; stroke-linecap: round; }
+.ki-lupe { pointer-events: none; }
 
-/* Tabellen */
-.ki-caption {
-  margin: 0 0 0.25em;
-  color: var(--muted);
-  font-size: 0.8em;
-  font-weight: var(--fw-semi);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.ki-sheet {
-  min-width: 0;
-}
-.ki-scroll {
-  max-width: 100%;
-  overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-}
-.ki-scroll.is-tall {
-  max-height: 20em;
-}
-.ki-table {
-  border-collapse: collapse;
-  width: 100%;
-  font-size: 1em;
-}
-.ki-table th,
-.ki-table td {
-  padding: 0.25em 0.35em;
-  text-align: left;
-  white-space: nowrap;
-  line-height: var(--lh-tight);
-  border-bottom: 1px solid var(--line);
-}
-.ki-table th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--accent-soft);
-  color: var(--ink);
-  font-size: 0.875em;
-  font-weight: var(--fw-bold);
-  border-bottom: 2px solid var(--line-strong);
-}
-.ki-table th small {
-  display: block;
-  font-weight: var(--fw);
-  color: var(--muted);
-}
-.ki-table td.is-number {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.ki-table td.is-off {
-  color: var(--muted);
-}
-.ki-table tr.is-hit td {
-  background: var(--accent-soft);
-  font-weight: var(--fw-semi);
-}
-.ki-cls {
-  font-weight: var(--fw-semi);
-}
-.ki-cls.c0 {
-  color: var(--ki-c0);
-}
-.ki-cls.c1 {
-  color: var(--ki-c1);
-}
-.ki-cls.c2 {
-  color: var(--ki-c2);
-}
+/* ---------- Lineal, Gebiete, Nachbarn, Befunde ---------- */
+.ki-gleiten { transition: transform calc(.42s * var(--ki-takt)) var(--w-aus); }
+.ki-lupe.ki-gleiten { transition-duration: calc(.16s * var(--ki-takt)); }
+.ki-gebiet { opacity: .2; }
+.ki-gebiet.c0 { fill: var(--k0); } .ki-gebiet.c1 { fill: var(--k1); } .ki-gebiet.c2 { fill: var(--k2); }
+.ki-flaechen { animation: ki-ein .8s ease-out; shape-rendering: crispEdges; }
+.ki-lineal { animation: ki-anlegen .5s var(--w-aus); }
+.ki-lineal-holz { fill: var(--w-holz-hell); stroke: var(--w-holz-dunkel); stroke-width: 1.2; opacity: .93; }
+.ki-lineal-strich { stroke: var(--ki-strich); stroke-width: 1.2; }
+.ki-lineal-kante { stroke: var(--w-tinte); stroke-width: 3; }
+.ki-altgerade { stroke: var(--w-tinte); stroke-width: 1.6; stroke-dasharray: 3 5; stroke-linecap: round; opacity: .32; }
+.ki-grenze { fill: none; stroke: var(--w-tinte); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; animation: ki-zeichnen .7s ease-out backwards; }
+.ki-nachbar, .ki-wahl > .is-rand, .ki-wahl > .is-farbe { fill: none; stroke-linecap: round; }
+.ki-nachbar { stroke-width: 2.4; opacity: .85; stroke-dasharray: 1; animation: ki-zeichnen .4s ease-out backwards; }
+.ki-wahl > .is-rand { stroke: var(--ki-kontur); stroke-width: 6; }
+.ki-wahl > .is-farbe > circle { fill: var(--w-papier); }
+/* Die Umrissfarbe gilt nur für Ring und Linie, nicht für das Ding darin. */
+.ki-wahl > .is-farbe > g { stroke: none; }
+.ki-wahl > .is-farbe { stroke-width: 3; animation: ki-ein calc(.24s * var(--ki-takt)) ease-out; }
+.ki-nachbar.c0, .ki-wahl > .is-farbe.c0 { stroke: var(--k0t); } .ki-nachbar.c1, .ki-wahl > .is-farbe.c1 { stroke: var(--k1t); }
+.ki-wahl, .ki-messung { pointer-events: none; }
+.ki-wahl > .is-ort { stroke: var(--w-tinte); stroke-width: 1.6; } .ki-wahl > .is-ort circle { stroke: var(--ki-kontur); stroke-width: 1.2; }
+.is-ort.c0 circle { fill: var(--k0t); } .is-ort.c1 circle { fill: var(--k1t); }
+.ki-messung { fill: none; stroke: var(--w-petrol); stroke-width: 3; stroke-linecap: round; }
+.ki-messung .is-alt { stroke-width: 1.3; opacity: .42; }
+.ki-messung .is-rand { stroke: var(--ki-kontur); stroke-width: 6.5; }
+.ki-messung circle { stroke: var(--w-messing); stroke-width: 3; }
+.ki-urteil rect { fill: var(--w-papier); stroke-width: 2.6; }
+.ki-urteil.c0 rect { stroke: var(--k0t); } .ki-urteil.c1 rect { stroke: var(--k1t); }
+.ki-grenzschild { animation: ki-ein .5s ease-out; }
+.ki-grenzschild rect { fill: var(--w-tinte); }
+.ki-grenzschild text { fill: var(--w-papier); font-size: 13.5px; font-weight: 800; }
+.ki-urteil text { fill: var(--w-tinte); font-size: 14px; font-weight: 800; }
+.ki-hinweis { stroke: var(--w-tinte-leise); stroke-width: 1.2; pointer-events: none; }
+.ki-befund { animation: ki-ein .5s ease-out; }
+.ki-befund path { stroke: var(--w-petrol); stroke-width: 2.6; stroke-dasharray: 7 5; }
+.ki-befund circle { fill: var(--w-messing); stroke: var(--w-petrol); stroke-width: 2; }
+.ki-befund text { fill: var(--w-petrol); font-size: 14px; font-weight: var(--fw-bold); }
 
-@container ki (max-width: 36rem) {
-  .ki-inner {
-    flex-direction: column;
-    align-items: stretch;
-  }
+/* ---------- Stapel ---------- */
+.ki-schacht { fill: color-mix(in srgb, var(--w-holz) 9%, transparent); stroke: var(--w-linie); stroke-width: 1.5; }
+.ki-klotz { animation: ki-fallen .36s var(--w-aus) backwards; }
+.ki-klotz rect, .ki-saeule { fill: var(--w-holz-hell); stroke: var(--w-holz-dunkel); stroke-width: 1.4; }
+.ki-klotz path { stroke: #fff; stroke-opacity: .4; stroke-width: 2; stroke-linecap: round; }
+.ki-anzahl { fill: var(--w-tinte); font-size: 16px; font-weight: var(--fw-bold); paint-order: stroke; stroke: var(--ki-kontur); stroke-width: 4px; }
+
+/* ---------- Tabelle ---------- */
+.ki-zettel { flex: 0 1 auto; min-height: 7.5em; display: flex; flex-direction: column; border-radius: 4px 12px 4px 4px; padding: 8px 8px 8px; }
+.ki-zettel.is-test { flex-shrink: 0; max-height: 68%; box-sizing: border-box; }
+.ki-zettel h4 { padding: 0 6px 5px; font-size: .92em; color: var(--w-tinte-leise); }
+.ki-zettel.is-test h4 { color: var(--w-petrol); }
+.ki-rolle { flex: 0 1 auto; min-height: 0; overflow: auto; position: relative; overscroll-behavior: contain; }
+.ki-tabelle { border-collapse: separate; border-spacing: 0; width: 100%; line-height: 1.25; }
+.ki-tabelle th, .ki-tabelle td { padding: .22em .42em; text-align: left; white-space: nowrap; }
+.ki-tabelle th { position: sticky; top: 0; z-index: 2; background: var(--w-papier-2); border-bottom: 2px solid var(--w-linie-stark); font-size: .9em; vertical-align: bottom; }
+.ki-tabelle th small { display: block; font-weight: var(--fw); color: var(--w-tinte-leise); }
+.ki-tabelle td { border-bottom: 1px solid var(--w-linie); transition: background .14s; }
+.ki-tabelle .is-zahl { text-align: right; font-variant-numeric: tabular-nums; }
+.ki-tabelle .is-nr { position: relative; padding-left: 1em; color: var(--w-tinte-leise); font-variant-numeric: tabular-nums; }
+.ki-tabelle .ki-zeichen { margin-block: -.3em; vertical-align: -.12em; }
+.ki-tabelle .is-offen { color: var(--w-petrol); font-weight: var(--fw-bold); }
+.ki-tabelle .is-klasse { font-weight: var(--fw-semi); }
+.is-klasse.c0 { color: var(--k0t); } .is-klasse.c1 { color: var(--k1t); } .is-klasse.c2 { color: var(--k2t); }
+.is-klasse.is-neu .ki-zeichen { animation: ki-ankunft calc(.42s * var(--ki-takt)) var(--w-feder); }
+.ki-tabelle tr.is-markiert td { background: var(--w-gelb-flaeche); font-weight: var(--fw-semi); }
+.ki-tabelle tr.is-aktiv td { background: color-mix(in srgb, var(--w-messing) 34%, var(--w-papier)); }
+.ki-tabelle tr.is-aktiv .is-nr { color: var(--w-tinte); font-weight: var(--fw-bold); }
+.ki-tabelle tr:has(.is-mess) td { background: var(--w-petrol-flaeche); transition: none; }
+.ki-tabelle tr.is-befragt td { background: var(--w-gelb-flaeche); font-weight: var(--fw-bold); }
+.ki-tabelle tr.is-befragt .is-nr { color: var(--w-tinte); box-shadow: inset 4px 0 0 var(--w-messing); }
+.ki-zeiger { position: absolute; left: 0; top: 50%; transform: translateY(-50%); min-width: .5em; height: 1.25em; padding: 0 .55em 0 .35em; font-size: .8em; line-height: 1.25em; font-weight: 800; font-style: italic; color: #3d2b1b; background: var(--w-messing); clip-path: polygon(0 0, 68% 0, 100% 50%, 68% 100%, 0 100%); }
+
+.ki-zeiger.is-mess { color: var(--w-papier); background: var(--w-petrol); }
+
+/* ---------- Entscheidungsbaum ---------- */
+.ki-baum { flex: none; width: 100%; height: auto; max-height: 40%; filter: drop-shadow(0 2px 3px rgba(60, 32, 12, .3)); }
+.ki-ast { fill: none; stroke: var(--w-papier); stroke-width: 5; stroke-linecap: round; }
+.ki-ast.is-an { stroke: var(--w-messing); stroke-width: 7; }
+.ki-frageschild rect, .ki-schale > rect, .ki-schale > circle { fill: var(--w-papier); stroke: var(--w-holz-dunkel); stroke-width: 2; }
+.ki-baum text { fill: var(--w-tinte); font-size: 16px; font-weight: var(--fw-bold); }
+.ki-baum .ki-ja { fill: var(--w-tinte); font-size: 15.5px; paint-order: stroke; stroke: var(--w-papier); stroke-width: 6px; stroke-linejoin: round; }
+.ki-baum .ki-schale-zahl { font-size: 15.5px; font-weight: var(--fw-semi); fill: var(--w-tinte-leise); }
+.ki-schale.is-an > rect, .ki-schale.is-an > circle { stroke: var(--w-messing); stroke-width: 4; }
+
+/* ---------- Perzeptron-Maschine ---------- */
+.ki-maschine { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ki-brett-schatten { fill: rgba(60, 32, 12, .3); filter: blur(5px); }
+.ki-maser { fill: none; stroke: var(--w-holz-dunkel); stroke-width: 1.6; opacity: .22; }
+.ki-messing { fill: url(#ki-messing); }
+.ki-messing-dunkel { fill: #8a5a16; }
+.ki-leitung { fill: none; stroke: #7d4a22; stroke-width: 9; stroke-linejoin: round; stroke-linecap: round; }
+.ki-strom { fill: none; stroke: #e09a5c; stroke-width: 4; stroke-linejoin: round; }
+.is-an .ki-strom { stroke: #ffe08a; stroke-dasharray: 9 9; animation: ki-strom .7s linear 3; }
+.ki-glas { fill: var(--ki-anzeige); }
+.ki-ein-name { fill: #7a5f45; font-size: 15px; font-weight: var(--fw-bold); }
+.ki-ein-wert { fill: #3d2b1b; font-size: 23px; font-weight: 800; }
+.ki-skala { stroke: #4a2c12; stroke-width: 1.6; }
+.ki-skala.is-null { stroke-width: 3; }
+.ki-knopf-kappe { fill: #5a3a22; }
+.ki-knopf-vorher { stroke: #ffe9b8; stroke-width: 3; stroke-linecap: round; opacity: .38; stroke-dasharray: 3.5 4; }
+.ki-knopf-zeiger { stroke: #ffe9b8; stroke-width: 3.6; stroke-linecap: round; }
+.ki-knopf .ki-gleiten { transition-duration: calc(.6s * var(--ki-takt)); transition-timing-function: var(--w-feder); }
+.ki-plakette rect { fill: var(--w-papier); stroke: var(--w-holz-dunkel); stroke-width: 1.6; }
+.ki-plakette text { fill: var(--w-tinte); font-size: 16px; font-weight: var(--fw-bold); }
+.ki-plakette.is-neu rect { fill: var(--w-gruen-flaeche); stroke: var(--w-gruen); }
+.ki-anzeige { fill: var(--ki-anzeige); }
+.ki-anzeige-minus, .ki-anzeige-plus { fill: none; stroke-width: 5; }
+.ki-anzeige-minus { stroke: #b9a88c; } .ki-anzeige-plus { stroke: #f0a52a; }
+.ki-anzeige-zahl { fill: #4a2c12; font-size: 13px; font-weight: 800; }
+.ki-anzeige-feld { fill: #3d2b1b; }
+.ki-anzeige-wert { fill: #ffe9b8; font-size: 15px; font-weight: var(--fw-bold); }
+.ki-nadel path { fill: #c9432b; } .ki-nadel circle { fill: #3d2b1b; }
+.ki-nadel.ki-gleiten { transition-duration: calc(.9s * var(--ki-takt)); transition-timing-function: var(--w-feder); }
+.ki-nadel.is-ruhe { opacity: .55; }
+.ki-lampe-glas { fill: #f3ead4; fill-opacity: .8; stroke: #a8701c; stroke-width: 2; transition: fill .3s; }
+.ki-lampe-draht { fill: none; stroke: #7a5f45; stroke-width: 1.8; stroke-linejoin: round; }
+.ki-lampe-schein { fill: var(--w-licht); opacity: 0; filter: blur(9px); transition: opacity .35s; }
+.ki-lampe.is-an .ki-lampe-glas { fill: #ffd54d; fill-opacity: 1; }
+.ki-lampe.is-an .ki-lampe-draht { stroke: #fff; }
+.ki-lampe.is-an .ki-lampe-schein { opacity: .95; }
+.ki-klein { fill: var(--ki-gravur); font-size: 14px; font-weight: var(--fw-bold); }
+.ki-formel { fill: var(--ki-gravur); font-size: 16px; font-weight: 800; }
+.ki-regler { flex: none; align-self: center; display: flex; box-sizing: border-box; width: 100%; max-width: 27em; border: 5px solid var(--w-holz-dunkel); border-radius: 12px; background: linear-gradient(var(--w-holz-hell), var(--w-holz)); box-shadow: var(--w-schatten-klein); }
+.ki-regler > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 2px 3px 6px; }
+.ki-regler svg { width: 4em; height: auto; overflow: visible; }
+.ki-regler span { width: 100%; max-width: 6.2em; box-sizing: border-box; padding: .05em .2em; border: 1.6px solid var(--w-holz-dunkel); border-radius: 5px; background: var(--w-papier); font-weight: var(--fw-bold); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ---------- Figur (auch im Datenarchiv) ---------- */
+.tisch-figur-koerper { transform-box: fill-box; transform-origin: 50% 100%; }
+.tisch-figur-kopf { transform-box: fill-box; transform-origin: 50% 90%; transition: transform .4s var(--w-feder); }
+.tisch-figur.is-ratlos .tisch-figur-kopf { transform: rotate(-9deg); }
+.tisch-figur.is-froh .tisch-figur-koerper { animation: ki-huepf .5s var(--w-aus) 2; }
+.tisch-figur.is-froh .tisch-figur-hand { animation: ki-huepf .5s var(--w-aus) 2; }
+
+@keyframes ki-stempel { from { opacity: 0; transform: scale(1.8); } }
+@keyframes ki-welle { from { opacity: .95; transform: scale(.8); } to { opacity: 0; transform: scale(2.6); } }
+@keyframes ki-ankunft { from { opacity: 0; transform: translateY(-16px) scale(1.5) rotate(-24deg); } }
+@keyframes ki-ein { from { opacity: 0; } }
+@keyframes ki-anlegen { from { transform: translateX(-90px); opacity: 0; } }
+@keyframes ki-zeichnen { from { stroke-dashoffset: 1; } }
+@keyframes ki-fallen { from { opacity: 0; transform: translateY(-60px); } }
+@keyframes ki-strom { to { stroke-dashoffset: -36; } }
+@keyframes ki-huepf { 45% { transform: translateY(-9px) scale(1.02, 1.03); } }
+
+/* ---------- Schmal (Handy, schmale Spalte): alles untereinander, der Tisch rollt ---------- */
+@container ki-rahmen (max-width: 33rem) {
+  .ki-raum { display: flex; flex-direction: column; overflow-y: auto; padding-inline: 10px; gap: 12px; }
+  .is-maschine .ki-raum { display: flex; }
+  .ki-haupt { flex: none; }
+  .is-maschine .ki-haupt { flex: 1 0 15em; height: auto; }
+  .ki-blatt { flex: none; height: max(230px, calc(100cqh - 78px)); }
+  .ki-seite { flex: none; }
+  .ki-zettel { min-height: 0; }
+  .ki-zettel .ki-rolle { max-height: 17em; }
+  .ki-baum { max-height: none; }
+  .ki-ecke, .ki-ecke.is-frei { display: none; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .ki-mark,
-  .ki-ring,
-  .ki-line {
-    transition: opacity 0.25s;
-  }
+/* Mittlere Höhe (iPad): Tabellen dichter. Beim Training stehen Blatt, Knöpfe und Tabelle nebeneinander, alle über die volle Höhe. */
+@container ki-rahmen (max-height: 34rem) and (min-width: 33.01rem) {
+  .ki-tabelle { line-height: 1.2; }
+  .ki-tabelle td { padding-block: .1em; }
+  .ki-haupt, .ki-seite { gap: 9px; }
+  .ki-zettel { min-height: 6.6em; padding-block: 6px; }
+  .ki-zettel h4 { padding-bottom: 2px; }
+  .is-training .ki-raum { grid-template-columns: minmax(0, 1fr) minmax(22.6em, .9fr); gap: 10px; }
+  .is-training .ki-seite { flex-direction: row; align-items: flex-start; }
+  .is-training .ki-zettel { flex: 1 1 0; min-width: 0; max-height: 100%; box-sizing: border-box; }
+  /* Mit Testdaten liegen beide Tabellen übereinander neben den Knöpfen. */
+  .is-training .ki-seite:has(.is-test) { display: grid; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr); align-items: start; }
+  .is-training .ki-seite:has(.is-test) .ki-regler { grid-area: 1 / 1 / 3 / 2; }
+  .is-training .ki-seite:has(.is-test) .ki-zettel { grid-column: 2; }
+  .is-training .ki-ecke { display: none; }
+  .is-training .ki-regler { order: -1; flex-direction: column; align-self: flex-start; width: 6.8em; }
+  .is-training .ki-regler > div { padding: 0 4px 5px; }
 }
-@media (orientation: portrait) {
-  .ki-plot {
-    max-height: 23vh;
-  }
+/* Mit Testdaten stehen die Knöpfe schon vor dem Start als Spalte: Die Bühne wird im Lauf niedriger, die Anordnung bleibt. */
+@container ki-rahmen (min-height: 34.01rem) and (max-height: 42rem) and (min-width: 33.01rem) {
+  .is-training .ki-raum:has(.is-test) { grid-template-columns: minmax(0, 1fr) minmax(22.6em, .9fr); gap: 10px; }
+  .is-training .ki-seite:has(.is-test) { display: grid; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr); align-items: start; gap: 9px; }
+  .is-training .ki-seite:has(.is-test) .ki-regler { grid-area: 1 / 1 / 3 / 2; align-self: start; flex-direction: column; width: 6.8em; }
+  .is-training .ki-seite:has(.is-test) .ki-regler > div { padding: 0 4px 5px; }
+  .is-training .ki-seite:has(.is-test) .ki-zettel { grid-column: 2; min-width: 0; max-height: 100%; box-sizing: border-box; }
+  .is-training .ki-seite:has(.is-test) .ki-ecke { display: none; }
+}
+/* Wenige Datensätze (Logik-Tabelle): Knöpfe als Reihe unter der Tabelle, das Blatt bekommt die Breite, in der Ecke sitzt die Figur. */
+@container ki-rahmen (max-height: 34rem) and (min-width: 33.01rem) {
+  .is-klein .ki-raum { grid-template-columns: minmax(0, 1fr) minmax(15em, .5fr); gap: 12px; }
+  .is-klein .ki-seite { flex-direction: column; align-items: stretch; }
+  .is-klein .ki-zettel { flex: 0 0 auto; }
+  .is-klein .ki-ecke { display: flex; }
+  .is-klein .ki-regler { order: 0; flex-direction: row; align-self: stretch; width: 100%; }
+  .is-klein .ki-regler > div { padding: 2px 2px 5px; }
+  .is-klein .ki-regler span { font-size: .9em; padding-inline: 0; }
+}
+/* Niedrige Bühne (iPad mit Ausgabe und Variablen darunter): das Blatt bekommt jeden Bildpunkt. */
+@container ki-rahmen (max-height: 24rem) and (min-width: 33.01rem) {
+  .ki-raum { padding: 2px 12px 8px; }
+  .ki-blatt { padding: 4px 8px 2px; }
+  .ki-zettel { min-height: 5em; padding-block: 4px; }
+  .ki-klebeband, .ki-view h3 small { display: none; }
+  /* Klassen und Zeichen stehen direkt daneben in der Tabelle. */
+  .is-training .ki-blattkopf, .is-training .ki-zettel h4 { display: none; }
+  .is-training:not(.is-klein) .ki-regler { width: 8.8em; border-width: 4px; }
+  .is-training:not(.is-klein) .ki-regler > div { flex-direction: row; gap: 3px; padding: 4px 4px 2px 2px; }
+  .is-training:not(.is-klein) .ki-regler svg { flex: none; width: 3.2em; }
+  /* Dieselbe Anordnung wie vor dem Start, nur dichter. */
+  .is-klein .ki-seite { gap: 6px; }
+  .is-klein .ki-tabelle { line-height: 1.15; }
+  .is-klein .ki-tabelle td { padding-block: 0; }
+  .is-klein .ki-regler { border-width: 3px; }
+  .is-klein .ki-regler > div { padding: 0 2px 3px; }
+  .is-klein .ki-regler svg { width: 2.9em; }
+}
+/* Die Geradengleichung bricht auf dem Handy um, statt unter den Knopf zu laufen. */
+@media (max-width: 599px) { .st-stage:has(.ki-view) .world-stat { white-space: normal; } }
+@media (prefers-reduced-motion: reduce) {
+  .ki-view *, .tisch-figur * { animation: none !important; transition: none !important; }
 }

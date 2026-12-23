@@ -40,7 +40,7 @@ export const TABELLEN: Record<string, { art: Behandlung; grund: string }> = (() 
   setze("bereinigen", "mcp_tokens: alle Schlüssel widerrufen", "mcp_tokens");
   // behalten: nur Daten im System, kein Versand
   setze("behalten", "nur im System sichtbar, kein Versand",
-    "ai_usage", "ai_user_limits", "assignment_groups", "assignments", "auth_audit", "block_states", "builtin_text_fixes",
+    "ai_usage", "ai_user_limits", "assignment_groups", "assignments", "auth_audit", "block_states", "builtin_text_fixes", "burg_auswahl", "burg_staende",
     "challenge_members", "challenge_teams", "challenges", "class_challenge_prefs", "class_hidden", "class_releases", "class_removals",
     "class_shares", "classes", "course_attempts", "course_drafts", "course_homework", "course_homework_recipients", "course_labs",
     "course_progress", "course_releases", "course_world_rounds", "duel_classes", "duels", "exam_attempts", "exams", "export_log",

@@ -58,5 +58,5 @@ npx tsx src/content/selftest.ts --changed    # Selbsttest der geänderten Aufgab
 
 ## Lizenz
 
-Mit einem Beitrag stimmst du zu, dass Code unter der MIT-Lizenz ([LICENSE](LICENSE)) und Inhalte (Aufgaben, Texte, Bilder)
-unter CC BY-SA 4.0 ([LICENSE-CONTENT.md](LICENSE-CONTENT.md)) stehen, und versicherst, dass du die Rechte daran hast.
+Mit einem Beitrag stimmst du zu, dass Code unter der Lizenz PolyForm Noncommercial 1.0.0 ([LICENSE](LICENSE)) und Inhalte (Aufgaben, Texte, Bilder)
+unter CC BY-NC-SA 4.0 ([LICENSE-CONTENT.md](LICENSE-CONTENT.md)) stehen, und versicherst, dass du die Rechte daran hast.

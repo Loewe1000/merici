@@ -62,7 +62,7 @@ function pennant(kit: Kit): FlagRig {
   mount.add(mesh(post(kit, 0.026, 1.6), kit.mat(PALETTE.woodLight), [x, 0.83, z]));
   mount.add(mesh(kit.geo("flagA-knob", () => new THREE.SphereGeometry(0.055, 12, 8)), kit.mat(PALETTE.gold, { emissive: "#936323", emissiveIntensity: 0.1 }), [x, 1.65, z]));
   const cloth = createCloth(0.78, 0.44, "pennant");
-  const flag = mesh(cloth, kit.mat(PALETTE.accent, { side: THREE.DoubleSide }), [x, 1.52, z]);
+  const flag = mesh(cloth, kit.mat("#f0553a", { side: THREE.DoubleSide, emissive: "#c03a22", emissiveIntensity: 0.45 }), [x, 1.52, z]);
   flag.name = "flag-cloth";
   flag.rotation.y = -0.35;
   mount.add(flag);
@@ -164,7 +164,7 @@ function hill(kit: Kit): FlagRig {
   mount.add(mesh(post(kit, 0.022, 1.55), kit.mat(PALETTE.paper), [x, 0.8, z]));
   mount.add(mesh(sphere, kit.mat(PALETTE.paper), [x, 1.6, z], [0.04, 0.04, 0.04]));
   const cloth = createCloth(0.82, 0.5, "swallow");
-  const flag = mesh(cloth, kit.mat(PALETTE.accent, { side: THREE.DoubleSide }), [x, 1.52, z]);
+  const flag = mesh(cloth, kit.mat("#f0553a", { side: THREE.DoubleSide, emissive: "#c03a22", emissiveIntensity: 0.45 }), [x, 1.52, z]);
   flag.name = "flag-cloth";
   flag.rotation.y = -0.35;
   mount.add(flag);
@@ -188,7 +188,7 @@ export const flagAsset: AssetDef<Record<string, never>, FlagRig> = {
   reason:
     "Der Wimpel am Holzmast ist die ruhigste Silhouette: dünner Mast, kleines Tuch, nichts, was Nutrotto im Ziel verdeckt, und das Blau der Schultertuch-Farbe.",
   variants: [
-    { id: "a", label: "Wimpel am Holzmast", note: "Blauer Wimpel, Holzmast mit goldenem Knauf, runder Steinfuß", build: pennant },
+    { id: "a", label: "Wimpel am Holzmast", note: "Roter Wimpel, Holzmast mit goldenem Knauf, runder Steinfuß", build: pennant },
     { id: "b", label: "Banner mit Nutrotto-Zeichen", note: "Hängendes cremefarbenes Banner mit Nutrotto-Kopf an einem Querholz", build: banner },
     { id: "c", label: "Fahne auf dem Hügel", note: "Blaue Schwalbenschwanz-Fahne auf einem Mooshügel mit Blumen", build: hill },
   ],

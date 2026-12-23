@@ -41,6 +41,7 @@ import { ferienAbgleich, loadFerien } from "@schule/kern/server/ferien.ts";
 import { activityRoutes } from "@schule/kern/server/activities.ts";
 import { createFingerprinter, type Fingerprinter } from "@schule/kern/server/reviews.ts";
 import { basisPfad, indexSeite as indexSeiteFuer } from "@schule/kern/server/basis.ts";
+import { burgSeite } from "@schule/kurse/server/burg-seite.ts";
 import { BESETZT_SEKUNDEN, BESETZT_TEXT, istDatenbankBesetzt } from "@schule/kern/server/db-besetzt.ts";
 
 export function createApp({ db, config, secret, catalog, builtinSheets = [], makeTask, prints = createFingerprinter(makeTask) }: {
@@ -178,6 +179,9 @@ export function createApp({ db, config, secret, catalog, builtinSheets = [], mak
 
   // Web-App: Hintergrunddienst für Mitteilungen (gemeinsam im Kern)
   app.route("/", pwaRoutes());
+
+  // --- Crypto-Castle: fertige Seite mit eigenem Schutzkopf, auch in der Entwicklung von hier ---
+  app.route("/burg", burgSeite(config));
 
   // --- Oberfläche (nur Produktion; in der Entwicklung liefert Vite aus) ---
   if (config.isProduction) {

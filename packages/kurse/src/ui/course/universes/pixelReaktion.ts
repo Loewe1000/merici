@@ -18,6 +18,24 @@ const targetFor = (setup: PixelSetup) => {
   if (!found) targets.set(setup, (found = targetOf(setup)));
   return found;
 };
+/** Hat das Feld eine Farbe, die nicht zum Zielbild passt? */
+export const istFalsch = (state: PixelState, setup: PixelSetup, col: number, row: number): boolean =>
+  state.cells[row][col] !== (targetFor(setup)[row]?.[col] ?? "");
+/**
+ * Führt die falsch bemalten Felder (Nummer = Zeile mal Spaltenzahl plus Spalte) weiter: Ein Feld bleibt vermerkt, bis es richtig übermalt
+ * wird. Gibt das neu falsch bemalte Feld zurück.
+ */
+export function merkeFalsche(falsche: Set<number>, von: PixelState, nach: PixelState, setup: PixelSetup): number | null {
+  let neu: number | null = null;
+  for (let row = 0; row < nach.rows; row++)
+    for (let col = 0; col < nach.cols; col++) {
+      if (von.cells[row]?.[col] === nach.cells[row][col]) continue;
+      const nummer = row * nach.cols + col;
+      if (istFalsch(nach, setup, col, row)) falsche.add((neu = nummer));
+      else falsche.delete(nummer);
+    }
+  return neu;
+}
 const wrongCount = (state: PixelState, target: string[][]) => {
   let n = 0;
   for (let row = 0; row < state.rows; row++)

@@ -1,5 +1,5 @@
 import type { Value } from "../engine.ts";
-import { UniverseError, type Universe } from "./types.ts";
+import { gruppe, UniverseError, type Universe } from "./types.ts";
 
 /**
  * KI-Labor: eine Datentabelle mit einem Streudiagramm. Jeder Datensatz ist eine Zeile mit ganzzahligen
@@ -1203,6 +1203,10 @@ export const ki: Universe<KiState, KiSetup> = {
   title: "KI-Labor",
   tagline: "Daten auswerten, Regeln finden und ein Perzeptron trainieren.",
   colour: "#3a7d44",
+  gruppen: [
+    gruppe("Zuordnen", "action", "assignClass", "markRow"),
+    gruppe("Zeigen", "extra", "showLine"),
+  ],
   // Viele kleine Rechenschritte je Ergebnis: bei 250 ms stünde die Welt minutenlang still.
   stepMs: () => 20,
   commands: [

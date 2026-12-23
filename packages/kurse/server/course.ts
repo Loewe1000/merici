@@ -24,6 +24,7 @@ import {
   type Task,
 } from "../src/course/engine.ts";
 import { fromCode } from "../src/course/code.ts";
+import { istBurgBereich } from "../src/burg/stand.ts";
 import { isPlayable } from "../src/course/playable.ts";
 import { isPrerequisite } from "../src/course/access.ts";
 import { programFromWorkspace } from "../src/course/blockProgram.ts";
@@ -428,11 +429,15 @@ export function courseRoutes({ db, config, secret }: { db: Db; config: Config; s
     return send(c, { next: next ? { taskId: next.id, title: next.title, chapterTitle: chapter?.title ?? "", course: courseIdOf(next), number: chapter ? chapter.number : 0 } : null });
   });
 
+  /** Crypto-Castle läuft als eigenes Spiel (burg.ts): Dort zählt der Spielstand, eine Abgabe gibt es nicht */
+  const requireRunner = (task: Task): void => { if (istBurgBereich(task.id)) throw new HttpError(400, "Dieses Level spielst du in der Burg."); };
+
   // --- Welt holen ---
   app.post("/world", async (c) => {
     const user = requireUser(c);
     const body = await readJson(c);
     const task = taskOf(body.taskId);
+    requireRunner(task);
     const version = requireVersion(task, body.version);
     requireOpen(user, task);
     const now = Date.now();
@@ -514,6 +519,7 @@ export function courseRoutes({ db, config, secret }: { db: Db; config: Config; s
     const user = requireUser(c);
     const body = await readJson(c);
     const task = taskOf(body.taskId);
+    requireRunner(task);
     requireVersion(task, body.version);
     requireOpen(user, task);
     const document = readDocument(body);
@@ -527,6 +533,7 @@ export function courseRoutes({ db, config, secret }: { db: Db; config: Config; s
     const user = requireUser(c);
     const body = await readJson(c);
     const task = taskOf(body.taskId);
+    requireRunner(task);
 
     // Ein nachgesendetes Ergebnis wird nicht doppelt gespeichert: die erste Antwort kommt noch einmal.
     let key: string | null = null;

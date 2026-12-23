@@ -1139,7 +1139,8 @@
             "netz",
             "ki",
             "kueche",
-            "treibgut"
+            "treibgut",
+            "burg"
           ],
           "description": "Die Welt des Levels"
         },
@@ -2824,6 +2825,10 @@
                           ],
                           "description": "Welcher Roboter das Programm bekommt (Standard: der Greifer am unteren Steg) [Typ: RoboterId]"
                         },
+                        "strecke": {
+                          "type": "object",
+                          "description": "Fester Abschnitt statt des freien Flusses, z. B. { \"fluss\": { \"2\": \"HHH\" } } [Typ: Strecke]"
+                        },
                         "uhr": {
                           "type": "number",
                           "description": "Takt, bei dem es losgeht [Typ: number]"
@@ -2834,6 +2839,41 @@
                         }
                       },
                       "required": [],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "welt": {
+                "const": "burg"
+              }
+            },
+            "required": [
+              "welt"
+            ]
+          },
+          "then": {
+            "properties": {
+              "runden": {
+                "items": {
+                  "properties": {
+                    "setup": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "array",
+                          "description": "Zahlen, auf die das Rad nacheinander gestellt werden muss, z. B. [5, 2] [Typ: number[]]"
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ],
                       "additionalProperties": false
                     }
                   }

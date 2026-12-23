@@ -43,22 +43,27 @@ const WORLD_WORDS = new Set([
 /** Stabile Kennung, damit gleiche Programme gleiche Arbeitsbereiche ergeben (Vergleiche, Tests, Entwürfe). */
 export const variableId = (name: string) => `nv_${name}`;
 
+/** Getippte Leerzeichen werden still zu einem Unterstrich; Umlaute bleiben (als ein Zeichen, NFC). */
+export const cleanName = (raw: string) => raw.normalize("NFC").trim().replace(/\s+/g, "_");
+
 /**
  * Deutsche Rückmeldung zur Form eines Namens (Variable, Funktion, Parameter), oder `null`, wenn er gültig ist.
  * `what` ist das Dingwort im Satz („der Variable“, „der Funktion“).
  */
 export function identifierProblem(raw: string, what = "der Variable"): string | null {
-  const name = raw.trim();
+  const name = cleanName(raw);
   if (!name) return `Gib ${what} einen Namen.`;
   if (name.length > 64) return "Der Name darf höchstens 64 Zeichen haben.";
   if (/^[0-9]/.test(name))
     return "Der Name darf nicht mit einer Ziffer beginnen.";
-  if (!/^[A-Za-z_0-9]+$/.test(name))
-    return "Erlaubt sind Buchstaben, Ziffern und Unterstriche, ohne Leerzeichen und ohne Umlaute. Zum Beispiel summe oder anzahl_2.";
+  if (!/^[A-Za-z_0-9ÄÖÜäöüß]+$/.test(name))
+    return "Erlaubt sind Buchstaben, Ziffern und Unterstriche. Zum Beispiel summe oder anzahl_2.";
   if (name === "_") return "Ein einzelner Unterstrich ist kein Name.";
   if (LANGUAGE_WORDS.has(name))
     return `„${name}“ ist ein festes Wort der Programmiersprache. Wähle einen anderen Namen.`;
-  if (WORLD_WORDS.has(name) || !validName(name))
+  // „vorwärts“ ist derselbe Block wie „vorwaerts“.
+  const ascii = name.replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue");
+  if (WORLD_WORDS.has(name) || GERMAN_RESERVED_WORDS.includes(ascii) || !validName(name))
     return `„${name}“ ist schon ein Befehl, ein Sensor oder ein fester Name. Wähle einen anderen Namen.`;
   return null;
 }
@@ -73,7 +78,7 @@ export function variableNameProblem(
 ): string | null {
   const problem = identifierProblem(raw);
   if (problem) return problem;
-  const name = raw.trim();
+  const name = cleanName(raw);
   for (const other of taken)
     if (other === name) return `Eine Variable „${name}“ gibt es schon.`;
   return null;

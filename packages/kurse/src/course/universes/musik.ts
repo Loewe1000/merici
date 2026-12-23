@@ -1,5 +1,5 @@
 import type { Value } from "../engine.ts";
-import { UniverseError, type Universe } from "./types.ts";
+import { gruppe, UniverseError, type Universe } from "./types.ts";
 
 /**
  * Musikwerkstatt („Nutrottos Spieluhr“): Eine Spieluhr mit Notenrolle. Zeit läuft nach rechts (in Schlägen),
@@ -568,6 +568,10 @@ export const musik: Universe<MusikState, MusikSetup> = {
   title: "Musikwerkstatt",
   tagline: "Nutrottos Spieluhr: Setze Töne und Trommelschläge auf die Notenrolle und spiele eine Melodie.",
   colour: "#b0508f",
+  gruppen: [
+    gruppe("Spielen", "action", "play", "playCard", "drum", "rest"),
+    gruppe("Einstellen", "extra", "setInstrument", "setVolume"),
+  ],
   commands: [
     {
       name: "play",

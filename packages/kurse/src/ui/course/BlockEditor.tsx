@@ -40,6 +40,7 @@ import {
   kompakteKnoepfe,
   mindestMass,
   ordneVorrat,
+  waehleErste,
   randImBild,
   randRechts,
   schliesseVorrat,
@@ -74,6 +75,18 @@ Blockly.registry.register(
   true,
 );
 
+/** Überschrift in der Seitenleiste: trennt die Befehle der Welt von der Sprache, die in jedem Kurs gleich ist. */
+class Ueberschrift extends Blockly.ToolboxItem {
+  private zeile: HTMLElement | null = null;
+  override init() {
+    this.zeile = document.createElement("div");
+    this.zeile.className = "nut-vorrat-titel";
+    this.zeile.textContent = (this.toolboxItemDef_ as unknown as { text: string }).text;
+  }
+  override getDiv() { return this.zeile; }
+}
+Blockly.registry.register(Blockly.registry.Type.TOOLBOX_ITEM, "nut-titel", Ueberschrift, true);
+
 /**
  * Kategorien mit Variablenblöcken zeigen ihre Blöcke erst beim Öffnen (dann kennt der Vorrat die angelegten
  * Variablen). `contents` merkt sich den statischen Inhalt je Schlüssel.
@@ -97,17 +110,20 @@ function dynamicToolbox(
   contents.clear();
   return {
     ...toolbox,
-    contents: toolbox.contents.map((category, i) => {
+    contents: toolbox.contents.flatMap((category, i, alle) => {
+      // Überschriften nur, wenn es beide Bereiche gibt; am Anfang reicht eine kurze Liste.
+      const titel = alle.some((c) => c.bereich !== category.bereich) && category.bereich !== alle[i - 1]?.bereich
+        ? [{ kind: "nut-titel", text: category.bereich } as unknown as Toolbox["contents"][number]] : [];
       const functions = usesFunctions(category.contents);
-      if (!functions && !usesVariables(category.contents)) return category;
+      if (!functions && !usesVariables(category.contents)) return [...titel, category];
       const key = `${functions ? FUNCTION_CATEGORY_PREFIX : "nut-variables-"}${i}`;
       contents.set(key, category.contents);
-      return {
+      return [...titel, {
         kind: "category",
         name: category.name,
         colour: category.colour,
         custom: key,
-      } as unknown as Toolbox["contents"][number];
+      } as unknown as Toolbox["contents"][number]];
     }),
   };
 }
@@ -400,7 +416,7 @@ const BlockEditor = forwardRef<
       if (current.open) {
         toolbox?.setVisible(true);
         toolbox?.clearSelection();
-        toolbox?.selectItemByPosition(0);
+        if (toolbox) waehleErste(toolbox);
       } else {
         toolbox?.clearSelection();
         toolbox?.setVisible(false);

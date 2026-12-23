@@ -1,5 +1,5 @@
 import type { Value } from "../engine.ts";
-import { UniverseError, type Universe } from "./types.ts";
+import { gruppe, UniverseError, type Universe } from "./types.ts";
 
 /**
  * Smarthaus: ein Haus mit Sensoren (Eingabe) und Aktoren (Ausgabe). Die Zeit läuft in Takten, einem Messzeitpunkt
@@ -558,6 +558,11 @@ export const haus: Universe<HausState, HausSetup> = {
   title: "Smarthaus",
   tagline: "Sensoren messen, Aktoren schalten: Programmiere die Steuerung eines Hauses.",
   colour: "#3a7d44",
+  gruppen: [
+    gruppe("Schalten", "action", "lampOn", "lampOff", "heaterOn", "heaterOff", "windowOpen", "windowClose", "alarmOn", "alarmOff"),
+    gruppe("Anzeigen", "extra", "showValue", "displayText"),
+    gruppe("Warten", "wait", "nextTick"),
+  ],
   commands: [
     { name: "lampOn", block: "Lampe einschalten", tooltip: "Aktor: Schaltet die Lampe an. Sie bleibt an, bis du sie ausschaltest." },
     { name: "lampOff", block: "Lampe ausschalten", tooltip: "Aktor: Schaltet die Lampe aus." },

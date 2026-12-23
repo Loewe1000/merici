@@ -3,6 +3,7 @@ import type * as BlocklyTypes from "blockly/core";
 import { blockColors as colors, schoolColors } from "../../course/theme";
 import type { Task } from "../../course/engine";
 import { getUniverse, UNIVERSES, type Universe } from "../../course/universes";
+import { gruppenVon } from "../../course/universes/types";
 import { worldBlockType } from "../../course/blockProgram";
 import { figurText } from "../../course/figur";
 import { sensorMenus } from "../../course/sensorMenus";
@@ -10,7 +11,10 @@ import { newVariableButton } from "./variableField";
 import {
   deleteFunction,
   functionDefinitions,
+  NutNameField,
   NutParamField,
+  labelCall,
+  labelDefinition,
   openEditFunction,
 } from "./functionBlocks";
 
@@ -299,7 +303,7 @@ Blockly.common.defineBlocksWithJsonArray([
     "Nummer des Jungtiers hier",
     [],
     "Number",
-    colors.math,
+    colors.sensor,
     "Die Nummer des Jungtiers auf Nutrottos Feld (0, wenn dort keins sitzt).",
   ),
   reporter(
@@ -307,7 +311,7 @@ Blockly.common.defineBlocksWithJsonArray([
     "Jungtiere auf dem Rücken",
     [],
     "Number",
-    colors.math,
+    colors.sensor,
     "Wie viele Jungtiere gerade auf Nutrottos Rücken sitzen (höchstens 3).",
   ),
   reporter(
@@ -397,7 +401,7 @@ Blockly.common.defineBlocksWithJsonArray([
     "String",
     colors.text,
   ),
-  reporter("collected", "gesammelte Karotten", [], "Number", colors.action),
+  reporter("collected", "gesammelte Karotten", [], "Number", colors.sensor),
   {
     ...command(
       "return",
@@ -500,7 +504,7 @@ for (const [type, label, field, menu, entries, tooltip] of [
         )
         .appendField("?");
       this.setOutput(true, "Boolean");
-      this.setColour(colors.condition);
+      this.setColour(colors.sensor);
       this.setInputsInline(true);
       this.setTooltip(tooltip);
     },
@@ -516,20 +520,17 @@ const icon = (plus: boolean) =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"><circle cx="11" cy="11" r="10" fill="white" fill-opacity=".22"/><path d="M6 11h10${plus ? "M11 6v10" : ""}" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>`)}`;
 for (const [type, prefix, label, colour, isList] of [
   ["nut_list", "ITEM", "Liste", colors.data, true],
-  ["nut_call", "ARG", "rufe", colors.function, false],
-  ["nut_callValue", "ARG", "Ergebnis von", colors.function, false],
+  ["nut_call", "ARG", "", colors.function, false],
+  ["nut_callValue", "ARG", "", colors.function, false],
 ] as const) {
   const reporterCall = type === "nut_callValue";
   Blockly.Blocks[type] = {
     init(this: VariableBlock) {
-      const header = this.appendDummyInput("HEADER").appendField(label);
-      // Der Name eines Aufrufs ist fester Text aus der Palette („Neue Funktion anlegen“), nie ein Eingabefeld.
-      if (!isList)
-        header.appendField(
-          new Blockly.FieldLabelSerializable(""),
-          "NAME",
-        );
+      const header = this.appendDummyInput("HEADER");
+      // Der Name eines Aufrufs kommt aus der Palette („Neue Funktion anlegen“), nie aus einem Eingabefeld.
+      if (!isList) header.appendField(new NutNameField(""), "NAME");
       else {
+        header.appendField(label);
         header.appendField(
           new Blockly.FieldImage(icon(false), 22, 22, "Eingabe entfernen", () =>
             this.changeCount_(-1),
@@ -596,20 +597,25 @@ for (const [type, prefix, label, colour, isList] of [
           : 0,
       );
       // Der Vorrat nennt die Parameternamen gleich mit (sie werden nicht gespeichert, sondern aus der Definition gelesen).
-      if (!isList && Array.isArray(state.params))
-        state.params.forEach((name, i) => {
-          const field = this.getInput(`${prefix}${i}`)?.fieldRow[0];
-          if (field && typeof name === "string") field.setValue(`${name}:`);
-        });
+      if (!isList && Array.isArray(state.params)) {
+        (this as any).params_ = state.params.map(String);
+        (this as any).relabel_();
+      }
     },
+    ...(!isList && {
+      relabel_(this: BlocklyTypes.Block & { params_?: string[] }) {
+        labelCall(this, this.params_ ?? []);
+      },
+    }),
     updateShape_(this: VariableBlock, count: number) {
       for (let i = this.count_ - 1; i >= count; i--)
         this.removeInput(`${prefix}${i}`);
       for (let i = this.count_; i < count; i++)
         this.appendValueInput(`${prefix}${i}`).appendField(
-          isList ? (i ? "," : "") : `${i + 1}:`,
+          isList ? (i ? "," : "") : new Blockly.FieldLabel(""),
         );
       this.count_ = count;
+      (this as any).relabel_?.();
     },
     changeCount_(this: VariableBlock, delta: number) {
       if (this.isInFlyout || !this.isEditable()) return;
@@ -720,12 +726,12 @@ Blockly.Blocks["nut_define"] = {
     const label = name ?? this.getFieldValue("NAME") ?? "befehl";
     if (this.getInput("HEADER")) this.removeInput("HEADER");
     const header = this.appendDummyInput("HEADER").appendField("definiere");
-    header.appendField(new Blockly.FieldLabelSerializable(label), "NAME");
-    if (params.length) header.appendField("mit");
+    header.appendField(new NutNameField(label), "NAME");
     params.forEach((id, i) => {
-      if (i) header.appendField("und");
+      header.appendField(new Blockly.FieldLabel(""), `T${i}`);
       header.appendField(new NutParamField(id), `PARAM${i}`);
     });
+    header.appendField(new Blockly.FieldLabel(""), `T${params.length}`);
     header.appendField(
       new Blockly.FieldImage(pencil, pencilSize, pencilSize, "Befehl bearbeiten", () =>
         openEditFunction(this.workspace, this),
@@ -737,6 +743,10 @@ Blockly.Blocks["nut_define"] = {
       if (id && this.workspace.getVariableMap().getVariableById(id))
         this.setFieldValue(id, `PARAM${i}`);
     });
+    labelDefinition(this);
+  },
+  relabel_(this: DefineBlock) {
+    if (this.getField("T0")) labelDefinition(this);
   },
 };
 
@@ -752,7 +762,7 @@ Blockly.common.defineBlocksWithJsonArray(
           ? dropdown(`ARG${i}`, param.options)
           : value(`ARG${i}`, param.type === "number" ? "Number" : "String"),
       ),
-      colour: universe.colour,
+      colour: gruppenVon(universe).find((g) => g.befehle.includes(spec.name))?.colour ?? universe.colour,
       tooltip: spec.tooltip,
       inputsInline: true,
       ...("returns" in spec
@@ -859,16 +869,20 @@ function worldToolboxBlock(spec: Universe["commands"][number]) {
     ...(Object.keys(inputs).length ? { inputs } : {}),
   };
 }
-const VARIABLE_FEATURES = ["set", "change", "for", "define", "append", "setItem"];
+/** Erst damit legt das Kind selbst Variablen an; Zählvariable und Eingaben eigener Befehle bringen ihren Block mit. */
+const VARIABLEN_FEATURES = ["set", "change", "append", "setItem"];
+/** Überschrift in der Seitenleiste: Befehle der Welt oder die Sprache, die in jedem Kurs gleich ist */
+export type Bereich = "Welt" | "Programmieren";
 export type Toolbox = {
   kind: "categoryToolbox";
-  contents: { kind: string; name: string; colour: string; contents: any[] }[];
+  contents: { kind: string; name: string; colour: string; bereich: Bereich; contents: any[] }[];
 };
+type Kategorie = (name: string, colour: string, contents: any[], bereich?: Bereich) => Toolbox["contents"];
 export function taskToolbox(task: Task): Toolbox {
   const shown = task.toolbox ?? task.available;
   const has = (name: string) => shown.includes(name);
-  const category = (name: string, colour: string, contents: any[]) =>
-    contents.length ? [{ kind: "category", name, colour, contents }] : [];
+  const category: Kategorie = (name, colour, contents, bereich = "Programmieren") =>
+    contents.length ? [{ kind: "category", name, colour, bereich, contents }] : [];
   const universe = getUniverse(task.universe);
   if (universe) return worldToolbox(task, universe, has, category);
   return {
@@ -878,18 +892,29 @@ export function taskToolbox(task: Task): Toolbox {
         "Bewegen",
         colors.motion,
         ["move", "left", "right"].filter(has).map((n) => block(n)),
+        "Welt",
       ),
       ...category("Sammeln", colors.action, [
         ...(has("collect") ? [block("collect")] : []),
         ...(has("putDown") ? [block("putDown")] : []),
+      ], "Welt"),
+      ...category("Bauen und benutzen", colors.extra, [
+        ...(has("build") ? [block("build")] : []),
+        ...(has("interact") ? [block("interact")] : []),
+      ], "Welt"),
+      ...category("Schauen", colors.sensor, [
+        ...(has("if") || has("while")
+          ? [
+              block("senseAhead", undefined, { AHEAD: "path" }),
+              block("senseHere", undefined, {
+                HERE: [...sensorMenus(shown, task).here][0] ?? "goal",
+              }),
+            ]
+          : []),
         ...(has("collected") ? [block("collected")] : []),
         ...(has("backCount") ? [block("backCount")] : []),
         ...(has("babyNumber") ? [block("babyNumber")] : []),
-      ]),
-      ...category("Welt verändern", colors.action, [
-        ...(has("build") ? [block("build")] : []),
-        ...(has("interact") ? [block("interact")] : []),
-      ]),
+      ], "Welt"),
       ...category("Schleifen", colors.loop, [
         ...(has("repeat") ? [block("repeat", { COUNT: shadowNumber(3) })] : []),
         ...(has("while")
@@ -902,19 +927,13 @@ export function taskToolbox(task: Task): Toolbox {
                 END: shadowNumber(3),
                 STEP: shadowNumber(1),
               }),
+              // Ohne „setze“ gibt es keine Kategorie „Variablen“: Die Zählvariable liegt dann gleich beim Block.
+              ...(VARIABLEN_FEATURES.some(has) ? [] : [block("var")]),
             ]
           : []),
       ]),
-      ...category("Entscheiden", colors.condition, [
+      ...category("Bedingungen", colors.condition, [
         ...(has("if") ? [block("if", { CONDITION: shadowSensor() })] : []),
-        ...(has("if") || has("while")
-          ? [
-              block("senseAhead", undefined, { AHEAD: "path" }),
-              block("senseHere", undefined, {
-                HERE: [...sensorMenus(shown, task).here][0] ?? "goal",
-              }),
-            ]
-          : []),
         ...(has("logic")
           ? [
               block("compare", {
@@ -927,9 +946,9 @@ export function taskToolbox(task: Task): Toolbox {
             ]
           : []),
       ]),
-      ...category("Variablen", colors.variable, [
+      ...category("Variablen", colors.variable, !VARIABLEN_FEATURES.some(has) ? [] : [
         // Variablen werden hier angelegt, nicht in Blöcken getippt.
-        ...(VARIABLE_FEATURES.some(has) ? [newVariableButton()] : []),
+        newVariableButton(),
         ...(has("set") ? [block("set", { VALUE: shadowNumber(0) })] : []),
         ...(has("set") || has("for") || has("define") ? [block("var")] : []),
         ...(has("change") ? [block("change", { VALUE: shadowNumber(1) })] : []),
@@ -959,7 +978,7 @@ export function taskToolbox(task: Task): Toolbox {
             ]
           : []),
       ]),
-      ...category("Ein / Ausgabe", colors.text, [
+      ...category("Text und Ausgabe", colors.text, [
         ...(has("read") ? [block("read")] : []),
         ...(has("write")
           ? [block("write", { VALUE: shadowText("Fertig") }), block("text")]
@@ -1012,7 +1031,7 @@ function worldToolbox(
   task: Task,
   universe: Universe,
   has: (name: string) => boolean,
-  category: (name: string, colour: string, contents: any[]) => any[],
+  category: Kategorie,
 ): Toolbox {
   const commands = universe.commands.filter((spec) => has(spec.name));
   const sensors = universe.queries.filter((spec) => has(spec.name));
@@ -1021,32 +1040,19 @@ function worldToolbox(
     ? { shadow: { type: worldBlockType(firstBoolean.name) } }
     : { shadow: { type: "nut_boolean", fields: { VALUE: "true" } } };
   const garden: Toolbox = taskToolbox({ ...task, universe: undefined, stations: [] });
-  const shared: Toolbox["contents"] = garden.contents.filter(
-    (entry: any) =>
-      !["Bewegen", "Sammeln", "Welt verändern"].includes(entry.name),
-  );
-  for (const entry of shared as any[])
-    entry.contents = entry.contents
-      .filter(
-        (item: any) =>
-          !["nut_senseAhead", "nut_senseHere"].includes(item.type),
-      )
-      .map((item: any) =>
-        item.type === "nut_if" || item.type === "nut_while"
-          ? { ...item, inputs: { CONDITION: condition } }
-          : item,
-      );
+  const shared = garden.contents.filter((entry) => entry.bereich === "Programmieren");
+  for (const entry of shared)
+    entry.contents = entry.contents.map((item: any) =>
+      item.type === "nut_if" || item.type === "nut_while"
+        ? { ...item, inputs: { CONDITION: condition } }
+        : item,
+    );
   return {
     kind: "categoryToolbox",
     contents: [
-      // Im Hof heißt die Kategorie „Drohne“ (die Welt heißt Hof-Schule, der Spielplatz Drohnenhof).
-      ...category(
-        universe.title,
-        universe.colour,
-        commands.map(worldToolboxBlock),
-      ),
-      ...category("Sensoren", universe.colour, sensors.map(worldToolboxBlock)),
-      ...shared.filter((entry: any) => entry.contents.length),
+      ...gruppenVon(universe).flatMap((g) =>
+        category(g.name, g.colour, [...commands, ...sensors].filter((spec) => g.befehle.includes(spec.name)).map(worldToolboxBlock), "Welt")),
+      ...shared,
     ],
   };
 }

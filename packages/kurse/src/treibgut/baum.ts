@@ -1,7 +1,4 @@
-/**
- * Treibgut: der Ausbaubaum. Jeder Ausbau bringt genau eine neue Idee aus dem Programmieren und ein neues Stück Welt.
- * Die Texte stehen hier zusammen, damit Baum, Karte „Neu“ und Tipps dasselbe sagen.
- */
+/** Treibgut: der Ausbaubaum. Jeder Ausbau bringt genau eine neue Idee aus dem Programmieren und ein neues Stück Welt. */
 import type { Gut, Lager, RoboterId } from "./welt.ts";
 
 export type Ast = "fluss" | "werkstatt" | "kanal" | "schiff" | "komfort";
@@ -21,12 +18,7 @@ export interface Ausbau {
   idee: string;
   /** Neue Bausteine: Befehle und Sensoren der Welt, Sprachbausteine */
   bausteine: readonly string[];
-  /** Sprachbausteine, die im Text erlaubt sind, im Blockvorrat aber noch nicht stehen */
-  still?: readonly string[];
   roboter?: RoboterId;
-  /** Der nächste kleine Auftrag */
-  auftrag: string;
-  tipps: readonly string[];
   /** Kleines Beispiel in Python (die Blöcke werden daraus gebaut) und für welchen Roboter */
   beispiel?: string;
 }
@@ -34,133 +26,151 @@ export interface Ausbau {
 /** Was von Anfang an da ist */
 export const START_BAUSTEINE = ["grasp", "holdStill"] as const;
 
+/**
+ * Bis zur Jolle eine einzige Reihe, je Ausbau ein neuer Baustein: erst Anweisungen, dann die drei Schleifen, dann Fragen und
+ * Entscheidungen, dann Variablen und eigene Befehle. Gelernt wird in der Übungsbucht (auftraege.ts); wer alle Aufträge eines
+ * Ausbaus geschafft hat, bekommt den nächsten. Erst nach der Jolle fließt der freie Fluss, und die Ausbauten kosten Material.
+ */
 export const BAUM: readonly Ausbau[] = [
   {
-    id: "schleife", name: "Dauerlauf", ast: "fluss", ort: [0, 1], von: [], preis: { holz: 6 },
-    kurz: "Dein Greifer kann Befehle wiederholen und hört erst auf, wenn du es sagst.",
-    idee: "Schleifen", bausteine: ["repeat", "while"], still: ["for"],
-    auftrag: "Lass den Greifer ohne Ende Holz fangen. Mit nur zwei Blöcken.",
-    tipps: ["Was soll sich immer wieder wiederholen? Nur dieser Befehl gehört in die Schleife.", "Nimm „solange wahr“. Diese Bedingung bleibt immer wahr, also läuft die Schleife weiter.", "solange wahr: mit der Zange greifen."],
-    beispiel: "for _ in range(3):\n    greife()\n",
+    id: "schienen", name: "Schienen", ast: "fluss", ort: [1, 1], von: [], preis: {},
+    kurz: "Dein Greifer kann jetzt fahren: eine Bahn hoch oder eine Bahn runter. Jede Fahrt dauert einen Takt.",
+    idee: "Den Weg vorher planen", bausteine: ["moveUp", "moveDown"],
+    beispiel: "hoch()\ngreife()\nrunter()\n",
   },
   {
-    id: "kescher", name: "Kescher und Uhr", ast: "fluss", ort: [1, 1], von: ["schleife"], preis: { holz: 20 },
-    kurz: "Im Fluss treiben jetzt Flaschen. Die Zange zerdrückt sie, der Kescher fängt sie heil.",
-    idee: "Bedingung und Rest beim Teilen", bausteine: ["scoop", "riverClock", "if", "math", "logic"],
-    auftrag: "Beobachte die Flaschen: An jeder steht der Takt, in dem sie ankommt. Fange Holz und Flaschen mit einem Programm.",
-    tipps: ["Schreib dir die Takte von drei Flaschen auf. Wie groß ist der Abstand?", "Der Abstand ist immer gleich. Der Rest beim Teilen durch diesen Abstand ist dann bei jeder Flasche derselbe.", "Wenn der Rest der Uhr zur Flasche passt, nimm den Kescher, sonst die Zange. Und das ohne Ende."],
-    beispiel: "if uhr() % 4 == 1:\n    kescher()\nelse:\n    greife()\n",
+    id: "kescher", name: "Kescher", ast: "fluss", ort: [2, 1], von: ["schienen"], preis: {},
+    kurz: "Im Fluss treiben jetzt auch Flaschen. Die Zange zerdrückt sie, der Kescher fängt sie heil. Holz verheddert sich dafür im Netz.",
+    idee: "Für jedes Ding das richtige Werkzeug", bausteine: ["scoop"],
+    beispiel: "fische()\n",
   },
   {
-    id: "schienen", name: "Schienen", ast: "fluss", ort: [2, 1], von: ["kescher"], preis: { holz: 30, flasche: 5 },
-    kurz: "Der Greifer fährt jetzt über alle fünf Bahnen. Jede hat ihren eigenen Fahrplan.",
-    idee: "Eigene Befehle und Variablen", bausteine: ["moveUp", "moveDown", "myLane", "define", "call", "set", "change", "for"],
-    auftrag: "Baue einen eigenen Befehl, der den Greifer zu einer bestimmten Bahn bringt. Den wirst du immer wieder brauchen.",
-    tipps: ["Jede Fahrt um eine Bahn kostet einen Takt, in dem du nichts fängst. Welche Bahn lohnt sich?", "Dein Befehl braucht einen Wert: die Zielbahn. Solange die Bahn kleiner ist als das Ziel, fahre nach unten.", "Und solange die Bahn größer ist als das Ziel, fahre nach oben. Danach steht der Greifer richtig."],
-    beispiel: "def ganz_nach_oben():\n    while bahn() > 0:\n        hoch()\nganz_nach_oben()\n",
+    id: "schleife", name: "Wiederholer", ast: "fluss", ort: [3, 1], von: ["kescher"], preis: {},
+    kurz: "Der Steuerkasten hat nur wenige Steckplätze. Mit „wiederhole“ macht ein Block die Arbeit von vielen.",
+    idee: "Schleife mit fester Anzahl", bausteine: ["repeat"],
+    beispiel: "for _ in range(3):\n    warte(1)\n    greife()\n",
   },
   {
-    id: "zeitraffer", name: "Zeitraffer", ast: "komfort", ort: [2, 2], von: ["kescher"], preis: { holz: 40, flasche: 5 },
+    id: "zaehler", name: "Zählschleife", ast: "fluss", ort: [4, 1], von: ["schleife"], preis: {},
+    kurz: "Diese Schleife zählt mit. In jeder Runde steckt eine andere Zahl in i, und mit i kannst du weiterarbeiten.",
+    idee: "Schleife, die mitzählt", bausteine: ["for"],
+    beispiel: "for i in range(2, 5):\n    warte(i)\n    fische()\n",
+  },
+  {
+    id: "auge", name: "Das Auge", ast: "fluss", ort: [5, 1], von: ["zaehler"], preis: {},
+    kurz: "Ab jetzt treibt bei jedem Start etwas anderes vorbei. Zum Glück sieht dein Greifer nun, was gerade vor ihm liegt.",
+    idee: "Schleife mit Bedingung", bausteine: ["while", "atCrane"],
+    beispiel: "while ist_da(\"Flasche\"):\n    fische()\n",
+  },
+  {
+    id: "weiche", name: "Entscheidung", ast: "fluss", ort: [6, 1], von: ["auge"], preis: {},
+    kurz: "Dein Programm kann sich entscheiden: Wenn etwas stimmt, tut es das eine, sonst das andere.",
+    idee: "Entscheiden mit wenn und sonst", bausteine: ["if"],
+    beispiel: "if ist_da(\"Ente\"):\n    warte(2)\nelse:\n    fische()\n",
+  },
+  {
+    id: "fernrohr", name: "Fernrohr", ast: "fluss", ort: [7, 1], von: ["weiche"], preis: {},
+    kurz: "Dein Greifer sieht jetzt alle Bahnen, bis zu vier Takte voraus. So kann er losfahren, bevor es zu spät ist.",
+    idee: "Vorausschauen", bausteine: ["drifts"],
+    beispiel: "if kommt(\"Flasche\", 4, 2):\n    runter()\nelse:\n    warte(1)\n",
+  },
+  {
+    id: "merker", name: "Zählbrett", ast: "fluss", ort: [8, 1], von: ["fernrohr"], preis: {},
+    kurz: "Auf dem Zählbrett merkt sich dein Programm Zahlen. So ein Merkplatz mit Namen heißt Variable.",
+    idee: "Variablen", bausteine: ["set", "change", "write", "math", "logic"],
+    beispiel: "fahrten = 0\nhoch()\nfahrten += 1\nausgeben(fahrten)\n",
+  },
+  {
+    id: "befehle", name: "Eigene Befehle", ast: "fluss", ort: [9, 1], von: ["merker"], preis: {},
+    kurz: "Was du immer wieder brauchst, bekommt einen Namen und wird ein eigener Block. Du darfst ihm Werte mitgeben.",
+    idee: "Eigene Befehle mit Parametern", bausteine: ["define", "call", "myLane"],
+    beispiel: "def schaue_X_Takte_zu(n):\n    warte(n)\nschaue_X_Takte_zu(3)\ngreife()\nschaue_X_Takte_zu(2)\n",
+  },
+  {
+    id: "jolle", name: "Die Jolle", ast: "schiff", ort: [10, 1], von: ["befehle"], preis: {},
+    kurz: "Dein erstes Schiff schwimmt, und das Wehr ist offen. Jetzt fließt der freie Fluss ohne Ende. Was du dort fängst, bezahlt die nächsten Ausbauten.",
+    idee: "Programme ohne Ende", bausteine: [],
+    beispiel: "while True:\n    warte(1)\n",
+  },
+  {
+    id: "zeitraffer", name: "Zeitraffer", ast: "komfort", ort: [11, 0], von: ["jolle"], preis: { holz: 10, flasche: 6 },
     kurz: "Ein neues Tempo: 64-mal so schnell. Gut für Programme, denen du schon vertraust.",
-    idee: "Komfort", bausteine: [], auftrag: "Lass ein gutes Programm im Zeitraffer laufen.", tipps: [],
+    idee: "Komfort", bausteine: [],
   },
   {
-    id: "fernrohr", name: "Fernrohr", ast: "fluss", ort: [3, 0], von: ["schienen"], preis: { holz: 30, flasche: 12 },
-    kurz: "Der Greifer sieht bis zu vier Takte voraus. Neben der Mitte treiben jetzt auch Flaschen, die sich an keinen Fahrplan halten.",
-    idee: "Messen statt raten", bausteine: ["drifts"],
-    auftrag: "Ersetze deinen Fahrplan durch das Fernrohr. Lohnt sich ein Ausflug auf eine andere Bahn?",
-    tipps: ["„in 0 Takten“ heißt: genau jetzt vor dem Greifer.", "Eine Bahn weiter bist du in einem Takt. Schau also auf der Nachbarbahn einen Takt voraus.", "Allgemein: Wie viele Bahnen entfernt, so viele Takte voraus. Eine Zählschleife über alle Bahnen prüft das für jede."],
-    beispiel: "if kommt(\"Flasche\", bahn(), 0):\n    kescher()\nelse:\n    greife()\n",
+    id: "uhr", name: "Hafenuhr", ast: "werkstatt", ort: [11, 2], von: ["jolle"], preis: { holz: 12, flasche: 6 },
+    kurz: "In der Bucht dreht ein Dampfer seine Runden, seine Bugwelle kommt nach der Uhr. Kein Auge sieht sie vorher, aber man kann sie ausrechnen.",
+    idee: "Rest beim Teilen", bausteine: ["riverClock"],
+    beispiel: "ausgeben(17 % 5)\nausgeben(uhr() % 5)\nwarte(1)\n",
   },
   {
-    id: "haken", name: "Fasshaken", ast: "fluss", ort: [3, 2], von: ["schienen"], preis: { holz: 40, flasche: 8 },
-    kurz: "Fässer treiben im Zickzack den Fluss hinab. Die Zange packt sie, wenn du richtig stehst.",
-    idee: "Vorhersagen und Ergebnisse zurückgeben", bausteine: ["barrelColumn", "barrelLane", "barrelDirection", "return"],
-    auftrag: "Hinterherfahren bringt nichts. Rechne aus, auf welcher Bahn das Fass am Steg ankommt, und warte dort.",
-    tipps: ["Ein Fass wechselt je Takt eine Bahn und prallt an den Ufern ab. Spiele den Weg auf Papier nach.", "Der untere Steg liegt in Spalte 9. So oft wie noch Spalten fehlen, wechselt das Fass die Bahn.", "Eine Funktion mit drei Variablen: Bahn, Richtung und eine Zählschleife. Bei Bahn 0 wird die Richtung 1, bei Bahn 4 wird sie −1. Am Ende gibt sie die Bahn zurück."],
-    beispiel: "if fass_spalte() >= 0:\n    ausgeben(fass_bahn())\nwarte()\n",
+    id: "haken", name: "Fasshaken", ast: "fluss", ort: [11, 1], von: ["jolle"], preis: { holz: 40, flasche: 20 },
+    kurz: "Fässer treiben den Fluss hinab. Die Zange packt sie, wenn du rechtzeitig auf der richtigen Bahn wartest.",
+    idee: "Vorhersagen und ein Ergebnis zurückgeben", bausteine: ["barrelTicks", "barrelLane", "barrelDirection", "return"],
+    beispiel: "if fass_takte() >= 0:\n    ausgeben(fass_bahn())\nwarte(1)\n",
   },
   {
-    id: "doppel", name: "Doppelzange", ast: "fluss", ort: [4, 0], von: ["fernrohr"], preis: { holz: 40, flasche: 15 },
-    kurz: "Jeder Griff bringt zwei Stück Holz.", idee: "Komfort", bausteine: [], auftrag: "Rechne nach: Lohnt sich Holz jetzt mehr als vorher?", tipps: [],
+    id: "doppel", name: "Doppelzange", ast: "komfort", ort: [12, 0], von: ["haken"], preis: { holz: 25, flasche: 10, fass: 4 },
+    kurz: "Jeder Griff bringt zwei Stück Holz.", idee: "Komfort", bausteine: [],
   },
   {
-    id: "jolle", name: "Die Jolle", ast: "schiff", ort: [4, 1], von: ["fernrohr", "haken"], preis: { holz: 100, flasche: 25, fass: 8 }, pruefung: { holz: 20, flasche: 12, fass: 4 },
-    kurz: "Dein erstes Schiff läuft vom Stapel. Danach kommt die Flut: Der Fluss hält sich an keinen Fahrplan mehr.",
-    idee: "Alles in einem Programm", bausteine: [],
-    auftrag: "Nach der Flut hilft die Uhr nicht mehr. Baue deinen Greifer so um, dass er nur noch hinschaut.",
-    tipps: ["Für die Prüfung muss dein Programm von allem etwas fangen. Entscheide in jeder Runde neu, was gerade wichtig ist.", "Fässer sind selten. Ist eines unterwegs, fahre rechtzeitig los. Bis dahin ist Zeit für Holz und Flaschen.", "Rechtzeitig heißt: Die Zahl der fehlenden Spalten ist höchstens so groß wie die Zahl der Bahnen bis zum Treffpunkt."],
-  },
-  {
-    id: "steg2", name: "Zweiter Steg", ast: "fluss", ort: [5, 0], von: ["jolle"], preis: { holz: 90, flasche: 20, fass: 6 }, roboter: "steg2",
+    id: "steg2", name: "Zweiter Steg", ast: "fluss", ort: [12, 1], von: ["haken"], preis: { holz: 30, flasche: 15, fass: 4 }, roboter: "steg2",
     kurz: "Flussauf steht ein zweiter Greifer. Er bekommt sein eigenes Programm und sieht alles vier Takte früher.",
-    idee: "Arbeit aufteilen", bausteine: ["notePut", "noteGet"],
-    auftrag: "Teile die Arbeit auf. Was der obere Greifer fängt, kommt unten nicht mehr an.",
-    tipps: ["Zwei gleiche Programme nehmen sich gegenseitig das Holz weg. Gib jedem eine eigene Aufgabe.", "Auf der Tafel können die Roboter sich Zahlen hinterlassen, zum Beispiel: Auf welcher Bahn bin ich gerade?", "Der obere Greifer steht in Spalte 5. Ein Programm für Fässer muss also mit 5 rechnen statt mit 9."],
-    beispiel: "tafel_schreiben(0, bahn())\nwarte()\n",
+    idee: "Arbeit aufteilen", bausteine: [],
   },
   {
-    id: "werkbank", name: "Werkbank", ast: "werkstatt", ort: [5, 1], von: ["jolle"], preis: { holz: 80, flasche: 15 }, roboter: "werkbank",
+    id: "werkbank", name: "Werkbank", ast: "werkstatt", ort: [12, 2], von: ["uhr"], preis: { holz: 25, flasche: 10 }, roboter: "werkbank",
     kurz: "Kisten mit Zahlenschloss treiben vorbei. Greif sie, dann knackt der Werkbank-Roboter das Schloss. Drin ist Messing.",
-    idee: "Halbieren", bausteine: ["tryNumber", "chestCount", "chestMax", "wasOpen", "wasTooSmall", "set", "change", "define", "call", "return"],
-    auftrag: "Nach 12 falschen Zahlen klemmt ein Schloss für immer. Finde jede Zahl zwischen 1 und 100 rechtzeitig.",
-    tipps: ["Denk an Zahlenraten mit „zu klein“ und „zu groß“. Mit welcher Zahl fängst du an?", "Probiere immer die Mitte. Danach bleibt nur noch die Hälfte der Zahlen übrig.", "Zwei Variablen: von und bis. War die Mitte zu klein, wird von = Mitte + 1, sonst bis = Mitte − 1. Für die Mitte brauchst du eine ganze Zahl."],
-    beispiel: "if kisten() > 0:\n    probiere(1)\nelse:\n    warte()\n",
+    idee: "Halbieren", bausteine: ["tryNumber", "chestCount", "chestMax", "wasOpen", "wasTooSmall", "return"],
+    beispiel: "if kisten() > 0:\n    probiere(1)\nelse:\n    warte(1)\n",
   },
   {
-    id: "zettel", name: "Flaschenpost", ast: "werkstatt", ort: [6, 1], von: ["werkbank"], preis: { messing: 12, flasche: 25 },
+    id: "zettel", name: "Flaschenpost", ast: "werkstatt", ort: [13, 2], von: ["werkbank"], preis: { messing: 9, flasche: 15 },
     kurz: "In manchen Flaschen stecken Baupläne in Kurzschrift: 3H2N heißt HHHNN. Lies sie dem Schiffbauer vor.",
-    idee: "Texte Zeichen für Zeichen lesen", bausteine: ["answerNote", "noteCount", "noteText", "textPart", "number", "length", "for"],
-    auftrag: "Schreibe eine Funktion, die aus der Kurzschrift den ganzen Text macht.",
-    tipps: ["Die Kurzschrift besteht aus Paaren: erst eine Ziffer, dann ein Buchstabe.", "Gehe in Zweierschritten durch den Text. „in … von i bis vor i + 1“ holt ein einzelnes Zeichen.", "Fang mit einem leeren Text an. Hänge den Buchstaben so oft an, wie die Ziffer sagt. „Zahl aus …“ macht aus der Ziffer eine Zahl."],
-    beispiel: "if post() > 0:\n    ausgeben(zettel())\nwarte()\n",
+    idee: "Texte Zeichen für Zeichen lesen", bausteine: ["answerNote", "noteCount", "noteText", "textPart", "number", "length"],
+    beispiel: "if post() > 0:\n    ausgeben(zettel())\nwarte(1)\n",
   },
   {
-    id: "tresor", name: "Große Schlösser", ast: "werkstatt", ort: [6, 3], von: ["werkbank"], preis: { messing: 12, fass: 10 },
-    kurz: "Jede zweite Kiste hat ein Schloss bis 1000. Darin liegt dreimal so viel Messing.",
+    id: "tresor", name: "Große Schlösser", ast: "werkstatt", ort: [13, 4], von: ["werkbank"], preis: { messing: 9, holz: 20 },
+    kurz: "Jede zweite Kiste hat ein Schloss bis 1023. Darin liegt fast dreimal so viel Messing.",
     idee: "Halbieren wächst langsam", bausteine: [],
-    auftrag: "Reichen 12 Versuche auch für 1000 Zahlen? Mach dein Programm unabhängig von der höchsten Zahl.",
-    tipps: ["Der Sensor „höchste Zahl am Schloss“ sagt dir, wo du mit dem Halbieren anfängst.", "1000, 500, 250, 125 … Zähle, wie oft du halbieren kannst, bis nur eine Zahl übrig ist."],
   },
   {
-    id: "saege", name: "Werkstatt", ast: "werkstatt", ort: [7, 1], von: ["zettel"], preis: { holz: 60, messing: 15, plan: 5 },
+    id: "saege", name: "Werkstatt", ast: "werkstatt", ort: [14, 2], von: ["zettel"], preis: { holz: 30, messing: 12, plan: 4 },
     kurz: "Die Werkbank baut Schiffsteile. Jedes Teil besteht aus kleineren Teilen, und die wieder aus kleineren.",
-    idee: "Rekursion", bausteine: ["craft", "recipe", "stockOf", "orderName", "lists", "item", "append", "setItem"],
-    auftrag: "Baue das bestellte Teil. Schreibe dafür einen einzigen Befehl, der jedes Teil bauen kann.",
-    tipps: ["Um eine Wand zu bauen, brauchst du Bretter. Und wer baut die Bretter? Derselbe Befehl.", "Dein Befehl baue_teil(teil) geht die Zutaten durch. Jede Zutat, die selbst Zutaten hat, baut er zuerst mit sich selbst.", "Rohstoffe erkennst du daran, dass ihre Zutatenliste leer ist. Dort hört die Funktion auf, sich aufzurufen."],
-    beispiel: "ausgeben(bestellung())\nausgeben(rezept(bestellung()))\nwarte()\n",
+    idee: "Listen und Befehle, die sich selbst benutzen", bausteine: ["craft", "recipe", "stockOf", "orderName", "lists", "item", "append", "setItem"],
+    beispiel: "ausgeben(bestellung())\nausgeben(rezept(bestellung()))\nwarte(1)\n",
   },
   {
-    id: "floss", name: "Floß in den Kanälen", ast: "kanal", ort: [6, 2], von: ["werkbank"], preis: { holz: 80, messing: 10 }, roboter: "floss",
+    id: "floss", name: "Floß in den Kanälen", ast: "kanal", ort: [13, 3], von: ["werkbank"], preis: { holz: 30, messing: 9 }, roboter: "floss",
     kurz: "Hinter dem Ufer liegt ein Netz aus Kanälen. Irgendwo dort leuchtet Bernstein.",
-    idee: "Wege suchen", bausteine: ["sailTo", "raftPlace", "raftGoal", "neighbours", "lists", "item", "append", "setItem", "length", "set", "change", "for", "define", "call", "return"],
-    auftrag: "Bring dein Floß zum Bernstein. Erst irgendwie, dann auf dem kürzesten Weg.",
-    tipps: ["Für den Anfang reicht: Merke dir, wo du schon warst, und fahre zu einem Nachbarn, bei dem du am seltensten warst.", "Für den kürzesten Weg: Fange in Gedanken beim Bernstein an. Seine Nachbarn sind 1 entfernt, deren Nachbarn 2 …", "Eine Liste mit der Entfernung jedes Platzes und eine Warteliste der Plätze, die du noch ansehen musst. Danach fährst du immer zu dem Nachbarn mit der kleineren Entfernung."],
-    beispiel: "n = nachbarn(ort())\nfahre(n[0])\n",
+    idee: "Wege suchen", bausteine: ["sailTo", "raftPlace", "raftGoal", "neighbours", "lists", "item", "append", "setItem", "length", "return"],
+    beispiel: "ausgeben(nachbarn(ort()))\nfahre(1)\n",
   },
   {
-    id: "seekarte", name: "Seekarte", ast: "kanal", ort: [7, 3], von: ["floss"], preis: { messing: 15, bernstein: 25 },
+    id: "seekarte", name: "Seekarte", ast: "kanal", ort: [14, 3], von: ["floss"], preis: { messing: 12, bernstein: 25 },
     kurz: "Das Kanalnetz wird doppelt so groß, dafür bringt jeder Fund zwei Stück Bernstein.",
     idee: "Gute Suche zahlt sich aus", bausteine: [],
-    auftrag: "Funktioniert dein Programm auch auf der großen Karte, ohne dass du etwas änderst?",
-    tipps: ["Steht irgendwo die Zahl der Plätze fest im Programm? Es sind jetzt 24 statt 12."],
   },
   {
-    id: "kutter", name: "Der Kutter", ast: "schiff", ort: [8, 1], von: ["saege", "steg2"], preis: { holz: 400, flasche: 80, fass: 20, baugruppe: 12 }, pruefung: { holz: 60, messing: 4, baugruppe: 3 },
-    kurz: "Ein Schiff mit Kajüte und Ruder. Danach bestellt der Schiffbauer auch ganz große Teile.",
-    idee: "Mehrere Roboter arbeiten zusammen", bausteine: [],
-    auftrag: "In der Prüfung laufen alle Roboter gleichzeitig. Sie teilen sich ein Lager.",
-    tipps: ["Die Werkbank hat jetzt drei Aufgaben: Kisten, Zettel, Teile. Was ist gerade am wichtigsten?", "Verbraucht die Werkstatt mehr Holz, als die Stege fangen? Dann ist die Werkbank nicht das Problem."],
+    id: "kutter", name: "Der Kutter", ast: "schiff", ort: [15, 1], von: ["steg2", "saege"], preis: { holz: 60, flasche: 40, fass: 15, baugruppe: 8 }, pruefung: { holz: 18, messing: 4, baugruppe: 2 },
+    kurz: "Ein Schiff mit Kajüte und Ruder. An Bord hängt eine Tafel: Dort schreiben sich deine Roboter Nachrichten. Der Schiffbauer bestellt jetzt auch ganz große Teile. Lass die Werkbank ruhen, wenn du Holz sparen willst.",
+    idee: "Roboter tauschen Nachrichten aus", bausteine: ["notePut", "noteGet"],
+    beispiel: "tafel_schreiben(0, uhr())\nwarte(1)\n",
   },
   {
-    id: "dreimaster", name: "Der Dreimaster", ast: "schiff", ort: [9, 1], von: ["kutter", "floss"], preis: { holz: 900, flasche: 150, fass: 40, messing: 60, baugruppe: 30, bernstein: 150 }, pruefung: { holz: 80, flasche: 20, messing: 6, baugruppe: 4, bernstein: 20 },
+    id: "dreimaster", name: "Der Dreimaster", ast: "schiff", ort: [16, 1], von: ["kutter", "doppel", "tresor", "seekarte"], preis: { holz: 100, flasche: 60, fass: 25, messing: 40, baugruppe: 16, bernstein: 100 }, pruefung: { holz: 30, flasche: 10, messing: 9, baugruppe: 3, bernstein: 30 },
     kurz: "Das große Schiff. Wer es vom Stapel lässt, hat den Fluss gemeistert.",
     idee: "Meisterstück", bausteine: [],
-    auftrag: "Alle vier Roboter laufen gleichzeitig und jeder kann seine Aufgabe.",
-    tipps: ["Miss im Testbecken, welcher Wert noch fehlt, und verbessere nur diesen einen Roboter."],
   },
 ];
-export const ausbau = (id: string): Ausbau | undefined => BAUM.find((a) => a.id === id);
+/** Der Anfang des Baums: Damit geht es los, es gibt nichts zu bauen. */
+export const ANFANG: Ausbau = {
+  id: "start", name: "Die Zange", ast: "fluss", ort: [0, 1], von: [], preis: {},
+  kurz: "Dein Greifer kann zupacken und warten. Mehr braucht es für den Anfang nicht.",
+  idee: "Befehle der Reihe nach", bausteine: [...START_BAUSTEINE],
+};
+export const ausbau = (id: string): Ausbau | undefined => (id === "start" ? ANFANG : BAUM.find((a) => a.id === id));
 /**
  * Verbindung im Baum als Ecken in Spalten und Reihen: waagerecht in der Reihe des Vorgängers, senkrecht in der Lücke vor der
  * Spalte des Ziels, dann hinein. So bleibt sie frei von Namen und fremden Ausbauten (der Test prüft das für jede Verbindung).
@@ -177,7 +187,7 @@ export const ROBOTER_NAME: Record<RoboterId, string> = { steg: "Greifer", steg2:
 export const ROBOTER_AB: Record<RoboterId, string | null> = { steg: null, steg2: "steg2", werkbank: "werkbank", floss: "floss" };
 
 /** Welche Weltbefehle ein Roboter versteht */
-const GREIFER = ["grasp", "scoop", "moveUp", "moveDown", "myLane", "drifts", "barrelColumn", "barrelLane", "barrelDirection"];
+const GREIFER = ["grasp", "scoop", "moveUp", "moveDown", "atCrane", "drifts", "myLane", "barrelTicks", "barrelLane", "barrelDirection"];
 const WERKBANK = ["tryNumber", "chestCount", "chestMax", "wasOpen", "wasTooSmall", "answerNote", "noteCount", "noteText", "craft", "recipe", "stockOf", "orderName"];
 const FLOSS = ["sailTo", "raftPlace", "raftGoal", "neighbours"];
 const GEMEINSAM = ["holdStill", "riverClock", "notePut", "noteGet"];
@@ -188,23 +198,20 @@ export const ALLE_WELTBEFEHLE = [...new Set([...GREIFER, ...WERKBANK, ...FLOSS, 
 /** Sprachbausteine, die kein Weltbefehl sind */
 export const SPRACHE = ["repeat", "while", "if", "for", "set", "change", "define", "call", "return", "write", "math", "logic", "lists", "item", "length", "append", "setItem", "textPart", "number"];
 
-/** Bausteine, die ein Roboter mit diesen Ausbauten hat; `sichtbar` = Blockvorrat (ohne stille Bausteine) */
-export function bausteine(ab: Record<string, number>, roboter: RoboterId, sichtbar = false): string[] {
+/** Bausteine, die ein Roboter mit diesen Ausbauten hat */
+export function bausteine(ab: Record<string, number>, roboter: RoboterId): string[] {
   const frei = new Set<string>(START_BAUSTEINE);
-  for (const a of BAUM) {
-    if (ab[a.id] === undefined) continue;
-    a.bausteine.forEach((b) => frei.add(b));
-    if (!sichtbar) a.still?.forEach((b) => frei.add(b));
-    if (a.id === "schleife") frei.add("write");
-  }
+  for (const a of BAUM) if (ab[a.id] !== undefined) a.bausteine.forEach((b) => frei.add(b));
   return [...frei].filter((b) => !ALLE_WELTBEFEHLE.includes(b) || BEFEHLE[roboter].includes(b));
 }
 /** Welcher Ausbau schaltet einen Baustein frei? */
 export const schaltetFrei = (baustein: string): Ausbau | undefined => BAUM.find((a) => a.bausteine.includes(baustein));
 
-export type AusbauStand = "da" | "kaufbar" | "zu-teuer" | "gesperrt";
-export function ausbauStand(a: Ausbau, ab: Record<string, number>, lager: Lager): AusbauStand {
+export type AusbauStand = "da" | "kaufbar" | "zu-teuer" | "auftrag" | "gesperrt";
+/** `offen`: Gibt es bei diesem Ausbau noch Aufträge zu schaffen? (Text „start“ für den Anfang) */
+export function ausbauStand(a: Ausbau, ab: Record<string, number>, lager: Lager, offen: (id: string) => boolean): AusbauStand {
   if (ab[a.id] !== undefined) return "da";
   if (!a.von.every((v) => ab[v] !== undefined)) return "gesperrt";
+  if ((a.von.length ? a.von : ["start"]).some(offen)) return "auftrag";
   return (Object.keys(a.preis) as Gut[]).every((g) => lager[g] >= a.preis[g]!) ? "kaufbar" : "zu-teuer";
 }

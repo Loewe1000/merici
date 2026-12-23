@@ -429,7 +429,7 @@ const featureLabels: Record<string, string> = {
   set: "eine Variable („setze … auf …“)",
   change: "„ändere … um …“",
   define: "eine eigene Funktion („definiere …“)",
-  call: "den Aufruf einer eigenen Funktion („rufe …“)",
+  call: "den Aufruf einer eigenen Funktion",
   return: "„gib zurück“",
   write: "die Ausgabe („gib … aus“)",
   read: "die Eingabe („nächste Eingabe“)",
@@ -657,7 +657,7 @@ export function validName(name: unknown): name is string {
   return (
     typeof name === "string" &&
     name !== "_" &&
-    /^[A-Za-z_][A-Za-z_0-9]{0,63}$/.test(name) &&
+    /^[A-Za-z_ÄÖÜäöüß][A-Za-z_0-9ÄÖÜäöüß]{0,63}$/.test(name) &&
     !forbiddenNames.has(name)
   );
 }
@@ -747,6 +747,17 @@ export function validateProgram(
       )
       .map((node) => node.name),
   );
+  const bound = new Set<unknown>();
+  const collect = (list: unknown, depth: number): void => {
+    if (!Array.isArray(list) || depth > 40) return;
+    for (const node of list as (Record<string, unknown> | null)[]) {
+      if (!node || typeof node !== "object") continue;
+      if (node.type === "for") bound.add(node.name);
+      if (node.type === "define" && Array.isArray(node.params)) node.params.slice(0, 8).forEach((param) => bound.add(param));
+      for (const inner of [node.body, node.then, node.otherwise]) collect(inner, depth + 1);
+    }
+  };
+  collect(program, 1);
   const universe = getUniverse(task?.universe);
   // Without a task only the shape is checked; world names are unique across worlds.
   const worlds = task ? (universe ? [universe] : []) : UNIVERSES;
@@ -865,7 +876,8 @@ export function validateProgram(
       case "var":
         exact(node, ["kind", "name"], id);
         name(node.name, id);
-        enabled("set", id);
+        // Zählvariablen und Eingaben eigener Befehle gehören zu ihrem Baustein, nicht zu „setze“.
+        if (!bound.has(node.name as string)) enabled("set", id);
         break;
       case "binary":
         exact(node, ["kind", "op", "left", "right"], id);
@@ -887,9 +899,9 @@ export function validateProgram(
       case "not": {
         exact(node, ["kind", "value"], id);
         expression(node.value, depth + 1, id);
-        // „nicht“ vor einem Sensor kennt jedes Level mit „solange“ (dort als „solange nicht“).
+        // „nicht“ vor einem Sensor oder einer Frage der Welt kennt jedes Level mit „solange“ (dort als „solange nicht“).
         const inner = node.value as { kind?: unknown } | null;
-        if (!(inner?.kind === "sensor" && task?.available.includes("while")))
+        if (!((inner?.kind === "sensor" || inner?.kind === "query") && task?.available.includes("while")))
           enabled("logic", id);
         break;
       }

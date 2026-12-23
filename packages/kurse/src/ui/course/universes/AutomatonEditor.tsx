@@ -617,6 +617,7 @@ function GraphEditor({
       selection.to === to;
     const text = lines.join("; ") || "noch ohne Beschriftung";
     const label = `Übergang von ${a.name} nach ${b.name}: ${text}`;
+    const active = trace?.state === to && trace.previous === from;
     const open = () => {
       if (connect) return;
       setSelection({ kind: "edge", from, to });
@@ -624,7 +625,7 @@ function GraphEditor({
     return (
       <g
         key={`${draft ? "d" : "e"}-${from}-${to}`}
-        className={`automat-edge ${selected ? "is-selected" : ""} ${draft ? "is-draft" : ""} ${trace?.state === to && trace.previous === from ? "is-active" : ""}`}
+        className={`automat-edge ${selected ? "is-selected" : ""} ${draft ? "is-draft" : ""} ${active ? "is-active" : ""}`}
         role="button"
         tabIndex={0}
         aria-label={label}
@@ -644,11 +645,14 @@ function GraphEditor({
         }}
       >
         <path d={geo.d} className="automat-edge-hit" />
+        {active && <path d={geo.d} className="automat-edge-glow" />}
         <path
           d={geo.d}
           className="automat-edge-line"
           markerEnd={
-            selected ? "url(#automat-arrow-sel)" : "url(#automat-arrow)"
+            selected || active
+              ? "url(#automat-arrow-sel)"
+              : "url(#automat-arrow)"
           }
         />
         {lines.length > 0 && (
@@ -676,8 +680,9 @@ function GraphEditor({
     else {
       const xs = def.states.map((state) => state.x),
         ys = def.states.map((state) => state.y);
-      const pad = 95;
-      let left = Math.min(...xs) - pad,
+      // Rand um die Kreise: links Platz für den Startpfeil, sonst nur für Griff und Leuchten, damit der Graph groß bleibt.
+      const pad = 72;
+      let left = Math.min(...def.states.map((state) => state.x - (state.id === def.start ? 95 : pad))),
         top = Math.min(...ys) - pad,
         right = Math.max(...xs) + pad,
         bottom = Math.max(...ys) + pad;
@@ -723,22 +728,24 @@ function GraphEditor({
             viewBox="0 0 10 10"
             refX="9"
             refY="5"
-            markerWidth="8"
-            markerHeight="8"
+            markerUnits="userSpaceOnUse"
+            markerWidth="21"
+            markerHeight="21"
             orient="auto-start-reverse"
           >
-            <path d="M 0 0 L 10 5 L 0 10 z" fill="#27509b" />
+            <path d="M 0 0.6 L 10 5 L 0 9.4 L 2.4 5 z" className="automat-tip" />
           </marker>
           <marker
             id="automat-arrow-sel"
             viewBox="0 0 10 10"
             refX="9"
             refY="5"
-            markerWidth="8"
-            markerHeight="8"
+            markerUnits="userSpaceOnUse"
+            markerWidth="21"
+            markerHeight="21"
             orient="auto-start-reverse"
           >
-            <path d="M 0 0 L 10 5 L 0 10 z" fill="#c06a2b" />
+            <path d="M 0 0.6 L 10 5 L 0 9.4 L 2.4 5 z" className="automat-tip is-sel" />
           </marker>
           <pattern
             id="automat-grid"
@@ -746,17 +753,22 @@ function GraphEditor({
             height="50"
             patternUnits="userSpaceOnUse"
           >
-            <path
-              d="M 50 0 L 0 0 0 50"
-              fill="none"
-              stroke="#e7edf8"
-              strokeWidth="1"
-            />
+            <circle cx="25" cy="25" r="2.2" className="automat-dot" />
           </pattern>
+          <radialGradient id="automat-ball" cx="0.38" cy="0.3" r="0.85">
+            <stop offset="0" className="automat-ball-1" />
+            <stop offset="1" className="automat-ball-2" />
+          </radialGradient>
+          <radialGradient id="automat-glow" cx="0.42" cy="0.36" r="0.8">
+            <stop offset="0" className="automat-glow-1" />
+            <stop offset="1" className="automat-glow-2" />
+          </radialGradient>
         </defs>
         <rect
-          width={CANVAS_W}
-          height={CANVAS_H}
+          x={-2 * CANVAS_W}
+          y={-2 * CANVAS_H}
+          width={5 * CANVAS_W}
+          height={5 * CANVAS_H}
           fill="url(#automat-grid)"
           pointerEvents="none"
         />
@@ -802,9 +814,11 @@ function GraphEditor({
                   markerEnd="url(#automat-arrow)"
                 />
               )}
+              {trace?.state === state.id && <circle r={STATE_R + 13} className="automat-halo" />}
+              <ellipse cx={3} cy={6} rx={STATE_R + 2} ry={STATE_R + 1} className="automat-shade" />
               <circle
                 r={STATE_R}
-                className={`automat-circle ${isStart ? "is-start" : ""}`}
+                className="automat-circle"
               />
               {accepting && <circle r={STATE_R - 7} className="automat-ring" />}
               {((lines) => {
@@ -973,10 +987,15 @@ function GraphEditor({
     return null;
   };
 
-  // Open until the first change, afterwards behind the "?" button.
-  const showHelp = help ?? history.length === 0;
+  // Die Anleitung liegt in der festen Fläche unter dem Graphen: Dort steht sie, bis etwas ausgewählt ist, oder auf Wunsch („?“).
+  const inspector = renderInspector();
+  const howToShown = disabled ? !inspector : (help ?? !inspector);
   const renderHowTo = () =>
-    disabled || !showHelp ? null : (
+    disabled ? (
+      <div className="automat-howto" role="note">
+        Im Lauf leuchten der aktuelle Zustand und der letzte Übergang.
+      </div>
+    ) : (
       <div className="automat-howto" role="note">
         Doppelt tippen oder „+ Zustand“: neuer Zustand. „Übergang“: erst Start,
         dann Ziel antippen.
@@ -1094,9 +1113,9 @@ function GraphEditor({
         <button
           type="button"
           className="automat-btn"
-          aria-expanded={showHelp}
+          aria-expanded={howToShown}
           aria-label="Hilfe zur Bedienung"
-          onClick={() => setHelp(!showHelp)}
+          onClick={() => setHelp(!howToShown)}
         >
           ?
         </button>
@@ -1111,6 +1130,7 @@ function GraphEditor({
       onKeyDown={rootKey}
       data-kind={def.kind}
       data-compact={compact || undefined}
+      data-low={low || undefined}
     >
       <div className="automat-head">
         <strong
@@ -1168,9 +1188,13 @@ function GraphEditor({
       )}
       {shownView === "graph" ? (
         <>
-          {renderHowTo()}
           {renderGraph()}
-          {!compact && <div className="automat-slot">{renderInspector()}</div>}
+          {!compact && (
+            <div className="automat-slot">
+              {howToShown && renderHowTo()}
+              {inspector}
+            </div>
+          )}
         </>
       ) : shownView === "definition" ? (
         <DefinitionView def={def} setup={setup} />
