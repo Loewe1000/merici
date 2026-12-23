@@ -1,0 +1,49 @@
+/* Simulation in einer Aufgabe (nur unter .ct-sim, Kurs-Level und Entwicklerseite bleiben unberührt):
+   Bild, bedienbare Regler und Anzeige stehen dicht zusammen, gesperrte Regler sind nur eine kurze Textzeile. */
+.ct-sim { container: simaufgabe / inline-size; }
+.ct-sim .sim { gap: 8px; }
+.ct-sim .sim .sim-buehne { aspect-ratio: auto; height: clamp(280px, 46vh, 560px); min-height: 0; max-height: none; }
+
+/* ---------- Fest eingestellt: Text statt Regler ---------- */
+.ct-sim .sim .rg-fest-gruppe { display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 0; padding: 0; border: 0; font-size: .9rem; line-height: 1.4; color: var(--muted); }
+.ct-sim .rg-fest-titel { margin: 0; font: inherit; font-weight: 700; letter-spacing: normal; text-transform: none; }
+.ct-sim .rg-fest-titel::after, .ct-sim .rg-zeile.gesperrt .rg-kopf::after { content: ":"; }
+.ct-sim .rg-zeile.gesperrt { display: inline-flex; flex-direction: row; flex-wrap: nowrap; align-items: baseline; justify-content: flex-start; gap: 4px; margin: 0; padding: 0; border: 0; background: none; opacity: 1; }
+.ct-sim .rg-zeile.gesperrt :is(.rg-kopfzeile, .rg-bedienung, .rg-optionen) { display: contents; }
+.ct-sim .rg-zeile.gesperrt :is(.rg-knopf, .rg-schieber, .rg-schloss, .rg-grenze, .rg-stellung, .rg-option:not(.gewaehlt)) { display: none; }
+.ct-sim .rg-zeile.gesperrt .rg-kopf { display: inline-flex; gap: 0; min-height: 0; font-weight: 500; }
+.ct-sim .rg-zeile.gesperrt :is(.rg-symbol, .rg-text) { font-size: inherit; }
+.ct-sim .rg-zeile.gesperrt :is(.rg-wert, .rg-option, .rg-schalter) { display: inline-flex; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; gap: .2em; }
+.ct-sim .rg-zeile.gesperrt .rg-einheit:not(:has(*)) { margin-left: -.2em; }
+
+/* ---------- schmale Spalte (Tablet hochkant, Aufgabe neben der Frage): eine Spalte ---------- */
+@container simaufgabe (max-width: 879px) {
+  /* Die Hüllen lösen sich auf, damit sich die Reihenfolge ändern lässt: Bild, Bedienung, Anzeige, danach das Feste und die Erklärungen */
+  .ct-sim .sim .sim-oben, .ct-sim .sim .sim-seite, .ct-sim .sim .sim-regler,
+  .ct-sim .sim .sim-oben > .sim-flaeche, .ct-sim .sim .sim-oben > .sim-flaeche > .sim-panel { display: contents; }
+  .ct-sim .sim > *, .ct-sim .sim .sim-flaeche > .sim-panel > * { order: 4; }
+  .ct-sim .sim .sim-buehne-rahmen { order: 1; }
+  .ct-sim .sim .sim-flaeche > .sim-panel > :first-child { order: 2; }
+  .ct-sim .sim .sim-messen, .ct-sim .sim .sim-regler > .rg-zeile { order: 3; }
+  .ct-sim .sim .sim-regler > .rg-fest-gruppe { order: 5; }
+  .ct-sim .sim .sim-status { order: 6; }
+  .ct-sim .sim .sim-seite > :not(.sim-status, .sim-messen, .sim-regler), .ct-sim .sim .sim-regler > :not(.rg-zeile, .rg-fest-gruppe) { order: 7; }
+  .ct-sim .sim .sim-status { min-height: 0; padding: 6px 12px; font-size: .9rem; }
+  .ct-sim .sim .sim-messen .mt-meldung { min-height: 1.4em; }
+  .ct-sim .sim .rg-zeile:not(.gesperrt) { padding: 4px 10px 6px; }
+
+  /* Ansicht und Darstellung in einer Zeile über dem Bild, das Bild niedriger, Kamera-Knöpfe als Reihe */
+  .ct-sim .sim .sim-buehne-rahmen:not([hidden]) { display: flex; flex-direction: row; flex-wrap: wrap; padding: 6px; gap: 6px; }
+  .ct-sim .sim .sim-buehne-rahmen > :is(.sim-ansichten, .sim-modus) { display: contents; }
+  .ct-sim .sim .sim-buehne-rahmen .sim-chip { order: 1; }
+  .ct-sim .sim .sim-buehne-rahmen .sim-gruppe { display: none; }
+  .ct-sim .sim .sim-buehne-rahmen .sim-chip { padding: 0 8px; gap: 4px; font-size: .82rem; }
+  .ct-sim .sim .sim-buehne { order: 3; flex: 1 0 100%; height: clamp(250px, 32vh, 440px); border-radius: 8px; overflow: hidden; }
+  .ct-sim .sim .sim-kamera { position: absolute; display: flex; right: 10px; bottom: 10px; z-index: 2; }
+  .ct-sim .sim .sim-zurueck { position: absolute; left: 10px; bottom: 10px; width: 44px; padding: 0; justify-content: center; z-index: 2; }
+  .ct-sim .sim .sim-zurueck-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ct-sim .sim .sim-buehne-rahmen .sim-lade { position: absolute; inset: auto; left: 8px; right: 8px; top: 50%; }
+  /* die Chips liegen auf dem dunklen Rahmen, auch im Schema */
+  .ct-sim .sim .sim-buehne[data-modus="schema"] ~ :is(.sim-ansichten, .sim-modus) .sim-chip { background: rgba(14, 20, 30, .72); color: #f2f6fb; border-color: rgba(255, 255, 255, .55); }
+  .ct-sim .sim .sim-buehne[data-modus="schema"] ~ :is(.sim-ansichten, .sim-modus) .sim-chip.selected { background: #f2f6fb; color: #0d1420; border-color: #f2f6fb; }
+}

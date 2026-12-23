@@ -1,8 +1,9 @@
-// Katalog Physik Jahrgang 11 (Einführungsphase), Kapitel 1 bis 3: Bewegungen, Ursache von Bewegungen, Erhaltungsgrößen.
+// Katalog Physik Jahrgang 11 (Einführungsphase), Kapitel 1 bis 4: Bewegungen, Ursache von Bewegungen, Erhaltungsgrößen, Akustik.
 // Plan und Quellen: docs/physik/plan/KATALOG-JG11.md (Kerncurriculum Sek II).
 // Die Generatoren stehen in blocks/phy11-*.ts und sind in blocks/index.ts eingetragen. Blöcke ohne Generator gelten als „noch nicht
 // umgesetzt“ (isReady = false): Dort fehlt ein Format (zum Beispiel wurf-bahn) oder eine Simulation.
 import type { Book } from "./types";
+import { phy11Akustik } from "./catalog-physik11-akustik";
 
 export const physik11: Book = {
   id: "physik-11",
@@ -962,5 +963,6 @@ export const physik11: Book = {
         },
       ],
     },
+    phy11Akustik,
   ],
 };

@@ -150,7 +150,7 @@ function schaltplanTest(fail: Fail) {
   const vReihe = wiring(MG, [[1, 1, 3, 0], [3, 1, 4, 0], [4, 1, 2, 0]], mgTeile);
   if (c(MG, vReihe) !== "error:schalt.spannungsmesser-reihe") fail(w, `Spannungsmesser in Reihe: ${c(MG, vReihe)}`);
   const msgA = checkSchaltGap(MG, aParallel) as { message?: string };
-  if (!msgA.message?.includes("in Reihe")) fail(w, "Strommesser-Rückmeldung nennt Reihe nicht");
+  if (!msgA.message?.includes("derselbe Strom") || msgA.message.includes("Reihe")) fail(w, "Strommesser-Rückmeldung soll fragen, nicht die Lösung nennen");
   // Strommesser nur in die Leitung gesetzt, Spannungsmesser fehlt
   const nurA = eingabe(MG, { teile: [mgTeile[0]!, null], drahte: [[1, 1, 3, 0], [3, 1, 2, 0]] });
   if (c(MG, nurA) !== "remark:schalt.fehlt") fail(w, `Spannungsmesser fehlt: ${c(MG, nurA)}`);

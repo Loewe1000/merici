@@ -2097,7 +2097,7 @@ const lessons: Lesson[] = [
     tips: [
       "Beobachte im Einzelschritt: Bewegt sich Nutrotto überhaupt?",
       "Der Rumpf der Wiederholung ist leer.",
-      "Setze „rufe licht“ in die Dreier-Schleife.",
+      "Setze den Block „licht“ in die Dreier-Schleife.",
     ],
   },
   {

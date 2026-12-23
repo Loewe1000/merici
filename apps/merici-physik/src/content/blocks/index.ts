@@ -15,6 +15,9 @@ import { energie7KettenbauBlocks } from "./energie-7-kettenbau";
 import { phy11KinBlocks } from "./phy11-kin";
 import { phy11DynBlocks } from "./phy11-dyn";
 import { phy11EmechBlocks } from "./phy11-emech";
+import { phy11AkustikABlocks } from "./phy11-akustik-a";
+import { phy11AkustikBBlocks } from "./phy11-akustik-b";
+import { phy11AkustikCBlocks } from "./phy11-akustik-c";
 import { phy12Blocks } from "./jg12-index";
 import { phy5MagnetBlocks } from "./phy5-magnete";
 import { phy5StromBlocks } from "./phy5-strom";
@@ -29,6 +32,10 @@ import { phy7StromstBlocks } from "./phy7-stromst";
 import { phy8MechanikBlocks } from "./phy8-bewegung";
 import { phy8KraftBlocks } from "./phy8-kraft";
 import { phy8ElektrikBlocks } from "./phy8-elektrik";
+import { phy8NeuMessenBlocks } from "./phy8-neu-messen";
+import { phy8NeuMessreiheBlocks } from "./phy8-neu-messreihe";
+import { phy8NeuTsBlocks } from "./phy8-neu-ts";
+import { phy8NeuBeschlBlocks } from "./phy8-neu-beschl";
 import { phy9EnergieBlocks } from "./phy9-energie";
 import { phy10ElektrikBlocks } from "./phy10-elektrik";
 import { phy10AtomBlocks } from "./phy10-atom";
@@ -47,6 +54,9 @@ export const blockDefs: BlockDef[] = [
   ...phy11KinBlocks,
   ...phy11DynBlocks,
   ...phy11EmechBlocks,
+  ...phy11AkustikABlocks,
+  ...phy11AkustikBBlocks,
+  ...phy11AkustikCBlocks,
   ...phy12Blocks,
   ...phy5MagnetBlocks,
   ...phy5StromBlocks,
@@ -61,6 +71,10 @@ export const blockDefs: BlockDef[] = [
   ...phy8MechanikBlocks,
   ...phy8KraftBlocks,
   ...phy8ElektrikBlocks,
+  ...phy8NeuMessenBlocks,
+  ...phy8NeuMessreiheBlocks,
+  ...phy8NeuTsBlocks,
+  ...phy8NeuBeschlBlocks,
   ...phy9EnergieBlocks,
   ...phy10ElektrikBlocks,
   ...phy10AtomBlocks,

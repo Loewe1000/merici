@@ -1021,7 +1021,7 @@ export const gardenQuiz: Record<string, GardenQuiz> = {
     "Funktionen dürfen keine Funktionen aufrufen",
   ],
   "funktion-lokaler-wert": [
-    "Welchen Wert hat das globale n nach „rufe zeige mit 2“?",
+    "Welchen Wert hat das globale n nach dem Aufruf von „zeige“ mit 2?",
     "Weiterhin 9, denn der Parameter n gilt nur in der Funktion.",
     "2, denn der Aufruf überschreibt das gleichnamige n.",
     "0, denn nach dem Aufruf wird der Wert gelöscht.",

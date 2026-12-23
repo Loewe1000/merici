@@ -90,9 +90,26 @@ export function CoordView({ node }: { node: CoordNode }) {
   const ux = square || nx * u >= 0.75 * ny * u ? u : Math.max(u, Math.floor(Math.min((avail - L - R) / nx, (0.75 * ny * u) / nx, 90)));
   const uy = u;
   const VW = L + nx * ux + R;
-  const VH = T + ny * uy + B;
   const X = (x: number) => L + ((x - xMin) / xStep) * ux;
   const Y = (y: number) => T + ((node.yMax - y) / yStep) * uy;
+  // Lücke an der waagerechten Kathete eines steigenden Steigungsdreiecks auf oder dicht über der x-Achse: unter der Kathete
+  // stünde das Feld in den Achsenzahlen. Dann ins Dreieck an die hohe Ecke, wo die schräge Seite frei bleibt; ist das Dreieck
+  // dafür zu flach, unter die Achsenzahlen (die Zeichnung wird unten so viel höher, wie das Feld braucht).
+  // Felder sind HTML und schrumpfen nicht mit: Maße in Zeichnungseinheiten.
+  const shrink = Math.min(1, avail / VW);
+  const fieldH = 50 / shrink, fieldW = 84 / shrink;
+  const nearAxis = (y0: number) => y0 > Y(xAxisAt) - fieldH && y0 < Y(xAxisAt) + 20;
+  const slopeFields = (node.slopes ?? []).map((item): { at: XY; anchor: "below" | "inside-right" | "inside-left" } | null => {
+    const [x0, y0, x1, y1] = [X(item.at[0]), Y(item.at[1]), X(item.at[0] + item.dx), Y(item.at[1] + item.dy)];
+    if (typeof item.dxLabel !== "object" || item.dy <= 0 || !nearAxis(y0)) return null;
+    const width = Math.abs(x1 - x0);
+    if ((y0 - y1) * (1 - (fieldW + 6) / width) >= fieldH) return { at: [x1 - Math.sign(item.dx) * 6, y0 - 4], anchor: item.dx > 0 ? "inside-left" : "inside-right" };
+    return { at: [(x0 + x1) / 2, Math.max(y0 + 6, Y(xAxisAt) + 28)], anchor: "below" };
+  });
+  const under = Math.max(0, ...slopeFields.map((field) => (field?.anchor === "below" ? field.at[1] + fieldH - (T + ny * uy + B) : 0)));
+  // ein langer x-Achsenname unter den Zahlen rückt dann noch eine Zeile tiefer als das Feld
+  const nameShift = under > 0 && longX && nameBelow ? under + 16 : 0;
+  const VH = T + ny * uy + B + Math.max(under, nameShift);
   const toPx = (p: Pt): XY => [X(p[0]), Y(p[1])];
 
   const xText = (v: number) => (node.xPi ? piLabel(v, node.xPi) : fmt(v));
@@ -155,7 +172,7 @@ export function CoordView({ node }: { node: CoordNode }) {
   const svgRef = constructing ? construct.svgRef : drawing ? curves.svgRef : state.svgRef;
   const handlers = constructing ? construct.handlers : drawing ? curves.handlers : state.handlers;
   // Beschriftungen/Lücken als HTML über dem SVG (Prozent der Zeichenfläche → skaliert mit)
-  const overlays: { key: string; at: XY; gap?: NumberGap; text?: string; anchor: "below" | "right" | "left" | "center"; before?: string }[] = [];
+  const overlays: { key: string; at: XY; gap?: NumberGap; text?: string; anchor: "below" | "right" | "left" | "center" | "inside-left" | "inside-right"; before?: string }[] = [];
   const slopeParts = (node.slopes ?? []).map((item, index) => {
     const [x0, y0] = toPx(item.at);
     const [x1] = toPx([item.at[0] + item.dx, item.at[1]]);
@@ -163,12 +180,15 @@ export function CoordView({ node }: { node: CoordNode }) {
     const hLabel: XY = [(x0 + x1) / 2, y0 + (item.dy > 0 ? 6 : -6)];
     let hAbove = item.dy <= 0;
     const vLabel: XY = [x1 + (item.dx > 0 ? 8 : -8), (y0 + y1) / 2];
+    // flaches Dreieck auf der Achse: das Feld der senkrechten Kathete rückt so weit hoch, dass es die Achsenzahlen frei lässt
+    if (typeof item.dyLabel === "object" && item.dy > 0 && nearAxis(y0)) vLabel[1] = Math.min(vLabel[1], Y(xAxisAt) - fieldH / 2 + 4);
     // liegt die waagerechte Kathete auf oder dicht über der x-Achse, stünde ihre Beschriftung auf den Achsenzahlen: dann über
     // die Kathete, sofern das Dreieck hoch genug dafür ist
     if (item.dy > 0 && Math.abs(y0 - Y(xAxisAt)) < 20 && y0 - y1 >= 48) { hLabel[1] = y0 - 6; hAbove = true; }
     for (const [label, at, anchor, key] of [[item.dxLabel, hLabel, hAbove ? "above" : "below", "h"], [item.dyLabel, vLabel, item.dx > 0 ? "right" : "left", "v"]] as const) {
       if (label === undefined) continue;
-      if (typeof label === "object") overlays.push({ key: `s${index}${key}`, at, gap: label, anchor: anchor === "above" ? "center" : anchor });
+      const moved = key === "h" ? slopeFields[index] : null;
+      if (typeof label === "object") overlays.push({ key: `s${index}${key}`, gap: label, ...(moved ?? { at, anchor: anchor === "above" ? "center" : anchor }) });
     }
     return { index, item, x0, y0, x1, y1, hLabel, vLabel, hAbove };
   });
@@ -269,7 +289,7 @@ export function CoordView({ node }: { node: CoordNode }) {
         {showYAxis && <line className="coord-axis" x1={ax} y1={Y(yMin) + (yMin < 0 ? 8 : 0)} x2={ax} y2={Y(node.yMax) - T + 8 + yHead} />}
         {showYAxis && <path className="coord-arrow" d={`M ${ax} ${Y(node.yMax) - T + 4 + yHead} l -6 11 h 12 z`} />}
         {longX
-          ? <SvgUnitText className="coord-axis-name long" size={15} x={X(node.xMax) + R - 4} y={nameBelow ? ay + (fracX ? 49 : 46) : ay - (fracX ? 17 : 10)} textAnchor="end" text={xName} />
+          ? <SvgUnitText className="coord-axis-name long" size={15} x={X(node.xMax) + R - 4} y={nameBelow ? ay + (fracX ? 49 : 46) + nameShift : ay - (fracX ? 17 : 10)} textAnchor="end" text={xName} />
           : <SvgUnitText className="coord-axis-name" size={17} x={X(node.xMax) + R - 12} y={ay + 26} textAnchor="middle" text={xName} />}
         {!showYAxis ? null : longY
           ? <SvgUnitText className="coord-axis-name long" size={15} x={yNameX} y={fracY ? 23 : 18} textAnchor="start" text={yName} />

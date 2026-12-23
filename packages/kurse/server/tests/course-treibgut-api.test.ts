@@ -56,7 +56,7 @@ test("Der erste Stapellauf löst das Level einmal, vorher nicht", async () => {
   await req("a", "PUT", "/", { stand: s, revision: 0 });
   const level = () => get<{ completed_at: string }>(db, "SELECT completed_at FROM course_progress WHERE user_id = ? AND task_id = 'treibgut-fluss'", wer.a.id);
   assert.equal(level(), undefined);
-  for (const id of ["schleife", "kescher", "schienen", "fernrohr", "haken", "jolle"]) s.werft.ab[id] = 5;
+  for (const id of ["schienen", "kescher", "schleife", "zaehler", "auge", "weiche", "fernrohr", "merker", "befehle", "jolle"]) s.werft.ab[id] = 5;
   await req("a", "PUT", "/", { stand: s, revision: 1 });
   const wann = level()!.completed_at;
   assert.ok(wann);
@@ -67,7 +67,8 @@ test("Der erste Stapellauf löst das Level einmal, vorher nicht", async () => {
 test("Lehrkraft: alphabetische Übersicht der eigenen Klasse, ohne Programmtexte", async () => {
   const { req, db, wer } = welt();
   const s = neuerStand();
-  s.werft.ab.schleife = 6;
+  s.werft.ab.schienen = 6;
+  s.geschafft = ["start-1", "start-2"];
   s.programme = legeAn([], { art: "greifer", sprache: "python", code: "greife()" }, 1)!.liste;
   await req("a", "PUT", "/", { stand: s, revision: 0 });
   const klasse = get<{ class_id: string }>(db, "SELECT class_id FROM memberships WHERE user_id = ?", wer.a.id)!.class_id;
@@ -75,7 +76,7 @@ test("Lehrkraft: alphabetische Übersicht der eigenen Klasse, ohne Programmtexte
   const { status, body } = await req("lehrer", "GET", `/klasse/${klasse}`);
   assert.equal(status, 200);
   assert.deepEqual(body.kinder.map((k: { name: string }) => k.name), ["Anton Zwei", "Zoe Eins"]);
-  assert.deepEqual([body.kinder[1].ausbauten, body.kinder[1].programme, body.kinder[0].zuletzt], [["schleife"], 1, null]);
+  assert.deepEqual([body.kinder[1].ausbauten, body.kinder[1].auftraege, body.kinder[1].programme, body.kinder[0].zuletzt], [["schienen"], 2, 1, null]);
   assert.doesNotMatch(JSON.stringify(body), /greife/);
   assert.equal((await req("a", "GET", `/klasse/${klasse}`)).status, 403);
   assert.equal((await req("fremd", "GET", `/klasse/${klasse}`)).status, 404);

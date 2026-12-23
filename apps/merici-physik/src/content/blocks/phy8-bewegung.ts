@@ -2,13 +2,83 @@
 // Die Zahlen rechnen die Formate (ggfra, messreihe, steigungFlaeche, rechenformate), nicht der Generator.
 // Hausbegriffe: „Geschwindigkeit“, „Masse“, „Kraft“; Taschenrechner ab Stufe 2, wo ein Wert nicht glatt ist.
 import type { BlockDef, Content, Level, Pt, Rng } from "../types";
-import { zahlGap } from "../physik/formatkit";
-import { einheitUmrechnen, schaetzen } from "../physik/rechenformate";
+import { punktZahl, zahlGap, zg } from "../physik/formatkit";
+import { einheitUmrechnen, schaetzen, umrechnenErgebnis, type UmrechnenSpec } from "../physik/rechenformate";
 import { messreihe } from "../physik/messreihe";
 import { steigungFlaeche } from "../physik/steigungFlaeche";
 import { between, block, deutsch, F, G, groesseFeld, pick, poolAufgabe, rechne, rund, sample, schritt, wahl, type Gen, type Hilfsmittel } from "./phy8-kit";
 
 const WTR: Hilfsmittel = { 1: "none", 2: "wtr", 3: "wtr" };
+
+// ---------------------------------------------------------------------------
+// Nachbearbeitung der Schritte aus den gemeinsamen Formaten (nur für dieses Kapitel)
+
+/** Inhalt eines Schritts, soweit hier daran etwas geändert wird */
+type Teil = {
+  t: string;
+  draw?: { label?: string; answer?: number; absTolerance?: number; relTolerance?: number; fehler?: { value: number; message: string; tag?: string }[] };
+  options?: string[]; answer?: number[]; mistakes?: { option: number; message: string }[];
+  parts?: unknown[];
+};
+const teile = (c: Content[]) => c as unknown as Teil[];
+
+/** Feldbeschriftungen wie „Zeit t =“: geschütztes Leerzeichen, sonst klebt das Formelzeichen am Wort */
+function mitAbstand(gen: Gen): Gen {
+  for (const st of gen.steps) for (const c of teile(st.content)) if (c.t === "groesse" && c.draw?.label) c.draw.label = c.draw.label.replace(" $", "\u00A0$");
+  return gen;
+}
+
+/** Vertauschte Rechnung beim Einsetzen mit eigener Rückmeldung (Schritt, in dem nur die Zahlen eingesetzt werden) */
+function mitTermFehlern(gen: Gen, fehler: { term: string; message: string }[]): Gen {
+  for (const st of gen.steps) for (const c of teile(st.content)) {
+    if (c.t !== "text") continue;
+    for (const teil of c.parts ?? []) {
+      const g = teil as { gap?: string; answer?: string; mistakes?: { term: string; message: string }[] };
+      if (g?.gap === "term") {
+        // gleiche Werte (etwa bei s = 1) nur einmal, sonst käme die falsche Rückmeldung an
+        const wert = (term: string) => { const [a, b] = term.split(/[/*]/).map(Number); return Number((term.includes("/") ? a! / b! : a! * b!).toPrecision(9)); };
+        const belegt = new Set([wert(g.answer!)]);
+        g.mistakes = [...(g.mistakes ?? []), ...fehler.filter((f) => !belegt.has(wert(f.term)) && belegt.add(wert(f.term)))];
+      }
+    }
+  }
+  return gen;
+}
+const bruchTerm = (a: number, b: number) => `${punktZahl(a)}/${punktZahl(b)}`;
+const malTerm = (a: number, b: number) => `${punktZahl(a)}*${punktZahl(b)}`;
+
+/** Einheit umrechnen: Rückmeldungen für falsche Richtung und falschen Faktor, Tipp mit der Frage nach dem Zusammenhang der Einheiten */
+function umrechnen(spec: UmrechnenSpec, rng: Rng): Gen {
+  const a = einheitUmrechnen(spec, rng);
+  const ergebnis = umrechnenErgebnis(spec);
+  const faktor = ergebnis / spec.wert;
+  const zusammengesetzt = spec.von.includes("/") || spec.nach.includes("/");
+  const [gross, klein] = faktor >= 1 ? [spec.von, spec.nach] : [spec.nach, spec.von];
+  const frage = zusammengesetzt
+    ? "Wie viele Meter sind 1 km, und wie viele Sekunden sind 1 h?"
+    : `Wie viele ${klein} sind 1 ${gross}?`;
+  const fehler: { value: number; message: string; tag?: string }[] = [];
+  const merke = (value: number, message: string, tag: string) => {
+    const v = Number(value.toPrecision(10));
+    if (Math.abs(v - ergebnis) <= 0.02 * Math.abs(ergebnis)) return;
+    if (!fehler.some((f) => Math.abs(f.value - v) <= 1e-9 * Math.abs(v))) fehler.push({ value: v, message, tag });
+  };
+  merke(spec.wert / faktor, `Du hast in die falsche Richtung gerechnet. Wird die Zahl in ${spec.nach} größer oder kleiner?`, "falsche Richtung");
+  for (const z of [10, 100, 1000]) for (const v of [ergebnis * z, ergebnis / z]) merke(v, `Prüfe den Umrechnungsfaktor: ${frage}`, "falscher Faktor");
+  for (const st of a.steps) {
+    for (const c of teile(st.content)) {
+      if (c.t === "groesse" && c.draw) c.draw.fehler = fehler;
+      // „Was passiert mit der Zahl?“: auch die Optionen mit falschem Faktor bekommen einen Grund
+      if (c.t === "choice" && c.options) {
+        const vorhanden = new Set((c.mistakes ?? []).map((m) => m.option));
+        c.mistakes = [...(c.mistakes ?? []), ...c.options.flatMap((_, option) => (c.answer!.includes(option) || vorhanden.has(option) ? [] : [{ option, message: `Prüfe den Faktor: ${frage}` }]))];
+        st.hint = frage;
+      }
+    }
+    if (st.hint === "Je kleiner die Einheit, desto größer die Zahl.") st.hint = frage;
+  }
+  return a;
+}
 
 // ---------------------------------------------------------------------------
 // 2.1 Größen, Zahlenwert und Einheit
@@ -33,6 +103,7 @@ const ANGABEN: { symbol: string; name: string; wert: string; einheit: string }[]
 ];
 const texEinheit = (e: string) => `\\mathsf{${e.replace("²", "^2")}}`;
 const texZahl = (z: string) => z.replace(",", "{,}");
+const EINHEIT_LANG: Record<string, string> = { m: "Meter", s: "Sekunde", "m/s": "Meter je Sekunde", kg: "Kilogramm", N: "Newton", "m/s²": "Meter je Quadratsekunde" };
 
 /** Stufe 3: Angaben mit fehlender oder falscher Einheit; gefragt ist die passende Einheit */
 const EINHEIT_GROESSE: Record<string, string> = { m: "Länge", cm: "Länge", km: "Länge", s: "Zeit", min: "Zeit", h: "Zeit", g: "Masse", kg: "Masse", N: "Kraft", kN: "Kraft", "km/h": "Geschwindigkeit", "m/s": "Geschwindigkeit", "m/s²": "Beschleunigung" };
@@ -75,7 +146,7 @@ function groesseWertEinheit(level: Level, rng: Rng): Gen {
       intro: [{ t: "text", parts: [`Im Protokoll steht: ${tex}`] }],
       steps: [schritt(gesucht === "einheit" ? "Welcher Teil der Angabe ist die Einheit?" : "Welcher Teil der Angabe ist der Zahlenwert?",
         [wahl(rng, richtig.text, teile.filter((t) => t !== richtig).map((t) => ({ text: t.text, grund: t.grund })))],
-        "Eine Größe besteht aus Formelzeichen, Zahlenwert und Einheit. Der Zahlenwert sagt, wie viel. Die Einheit sagt, worin gemessen wurde.",
+        gesucht === "einheit" ? "Was sagt dir, worin gemessen wurde?" : "Was sagt dir, wie viel?",
         `${tex}: Formelzeichen $${g.symbol}$ (${g.name}), Zahlenwert $${texZahl(g.wert)}$, Einheit $${texEinheit(g.einheit)}$.`)],
       context: `groesse-wert-einheit 1 ${g.symbol}${g.wert}${g.einheit} ${gesucht}`,
     };
@@ -85,7 +156,7 @@ function groesseWertEinheit(level: Level, rng: Rng): Gen {
     const rechts = paare.map((g) => g.einheit);
     return {
       intro: [{ t: "text", parts: ["Jede Größe hat ein Formelzeichen und eine Einheit.", "Ordne die Einheiten den Formelzeichen zu."] }],
-      steps: [schritt("Verbinde jedes Formelzeichen mit seiner Einheit.", [{ t: "match", left: paare.map((g) => `$${g.symbol}$`), right: [...rechts].reverse(), answer: paare.map((g) => [...rechts].reverse().indexOf(g.einheit)), mistakes: paare.flatMap((g, left) => [...rechts].reverse().filter((e) => e !== g.einheit).map((e) => ({ left, right: [...rechts].reverse().indexOf(e), message: `Für welche Größe steht das Formelzeichen $${g.symbol}$, und worin misst man sie?` }))) }], "Nimm eine Größe nach der anderen: Für welche Größe steht das Formelzeichen?", paare.map((g) => `$${g.symbol}$ (${g.name}) in $${g.einheit}$`).join(", "))],
+      steps: [schritt("Verbinde jedes Formelzeichen mit seiner Einheit.", [{ t: "match", left: paare.map((g) => `$${g.symbol}$`), right: [...rechts].reverse(), answer: paare.map((g) => [...rechts].reverse().indexOf(g.einheit)), mistakes: paare.flatMap((g, left) => [...rechts].reverse().filter((e) => e !== g.einheit).map((e) => ({ left, right: [...rechts].reverse().indexOf(e), message: `${e} heißt ${EINHEIT_LANG[e]}. Misst man damit die Größe zu $${g.symbol}$?` }))) }], "Nimm eine Größe nach der anderen: Für welche Größe steht das Formelzeichen?", paare.map((g) => `$${g.symbol}$ (${g.name}) in $${texEinheit(g.einheit)}$`).join(", "))],
       context: `groesse-wert-einheit 2 ${paare.map((g) => g.symbol).join("")}`,
     };
   }
@@ -95,9 +166,14 @@ function groesseWertEinheit(level: Level, rng: Rng): Gen {
   const nachGroesse = new Map<string, string[]>();
   for (const [e, g] of Object.entries(EINHEIT_GROESSE)) if (g !== groesse) nachGroesse.set(g, [...(nachGroesse.get(g) ?? []), e]);
   const falscheEinheiten = sample(rng, [...nachGroesse.values()], 3).map((liste) => pick(rng, liste));
+  // Endet der Satz auf eine Zahl, fehlt die Einheit; sonst steht dort die falsche
+  const fehlt = /\d\.$/.test(f.falsch);
   return {
-    intro: [{ t: "text", parts: [`In einem Protokoll steht ein Fehler: „${f.falsch}“`] }],
-    steps: [schritt("Welche Einheit muss in diesem Satz stehen?", [wahl(rng, f.einheit, falscheEinheiten.map((e) => ({ text: e, grund: `${e} ist eine Einheit ${EINHEIT_DER[EINHEIT_GROESSE[e]!]}. Um welche Größe geht es in dem Satz?` })))],
+    intro: [
+      { t: "text", parts: [fehlt ? "In diesem Satz aus einem Protokoll fehlt die Einheit:" : "Dieser Satz aus einem Protokoll ist falsch:"] },
+      { t: "text", parts: [`„${f.falsch}“`] },
+    ],
+    steps: [schritt(fehlt ? "Welche Einheit gehört hinein?" : "Welche Einheit gehört richtig hinein?", [wahl(rng, f.einheit, falscheEinheiten.map((e) => ({ text: e, grund: `${e} ist eine Einheit ${EINHEIT_DER[EINHEIT_GROESSE[e]!]}. Um welche Größe geht es in dem Satz?` })))],
       "Um welche Größe geht es in dem Satz: Länge, Zeit, Masse, Kraft, Geschwindigkeit oder Beschleunigung?", `Richtig ist: „${f.richtig}“ Zur ${groesse} gehört eine Einheit ${EINHEIT_DER[groesse]}.`)],
     context: `groesse-wert-einheit 3 ${f.falsch.slice(0, 24)}`,
   };
@@ -128,13 +204,15 @@ function groesseUmrechnen(level: Level, rng: Rng): Gen {
   const u = pick(rng, UMRECHNEN[level]);
   const spec = { stufe: level, wert: pick(rng, u.werte), von: u.von, nach: u.nach, symbol: u.symbol };
   if (level === 2) {
-    // zwei Umrechnungen derselben Größe in beide Richtungen
+    // zwei Umrechnungen derselben Größe in beide Richtungen; die zweite darf nicht die Umkehrung der ersten sein
     const zurueck = UMRECHNEN[2].find((x) => x.von === u.nach && x.nach === u.von)!;
-    const b = { stufe: level, wert: pick(rng, zurueck.werte), von: zurueck.von, nach: zurueck.nach, symbol: zurueck.symbol };
-    const A = einheitUmrechnen(spec, rng), B = einheitUmrechnen(b, rng);
+    const hin = umrechnenErgebnis(spec);
+    const werte = zurueck.werte.filter((w) => w !== hin && umrechnenErgebnis({ wert: w, von: zurueck.von, nach: zurueck.nach }) !== spec.wert);
+    const b = { stufe: level, wert: pick(rng, werte), von: zurueck.von, nach: zurueck.nach, symbol: zurueck.symbol };
+    const A = umrechnen(spec, rng), B = umrechnen(b, rng);
     return { intro: A.intro, steps: [...A.steps, ...B.steps], context: `umrechnen 2 ${u.von}${u.nach}${spec.wert} ${b.von}${b.nach}${b.wert}` };
   }
-  const A = einheitUmrechnen(spec, rng);
+  const A = umrechnen(spec, rng);
   return { intro: A.intro, steps: A.steps, context: `umrechnen ${level} ${u.von}${u.nach}${spec.wert}` };
 }
 
@@ -142,35 +220,35 @@ function groesseUmrechnen(level: Level, rng: Rng): Gen {
 const SCHAETZEN = [
   { frage: "Wie lang ist ein Klassenraum ungefähr?", wert: 8, einheit: "m", antwort: "Ein Klassenraum ist etwa 8 m lang.", bezug: [{ name: "Schreibtisch", wert: 1.5, einheit: "m" }] },
   { frage: "Welche Masse hat ein gepackter Schulrucksack ungefähr?", wert: 5, einheit: "kg", antwort: "Ein gepackter Schulrucksack hat etwa 5 kg.", bezug: [{ name: "Buch", wert: 1, einheit: "kg" }] },
-  { frage: "Wie hoch ist eine Zimmertür ungefähr?", wert: 2, einheit: "m", antwort: "Eine Zimmertür ist etwa 2 m hoch.", bezug: [{ name: "Erwachsener Mensch", wert: 1.75, einheit: "m" }] },
-  { frage: "Wie breit ist ein Schulheft ungefähr?", wert: 21, einheit: "cm", antwort: "Ein Heft im DIN-A4-Format ist 21 cm breit.", bezug: [{ name: "Langes Lineal", wert: 30, einheit: "cm" }] },
+  { frage: "Wie hoch ist eine Zimmertür ungefähr?", wert: 2, einheit: "m", antwort: "Eine Zimmertür ist etwa 2 m hoch.", bezug: [{ name: "Breite eines Schulhefts", wert: 21, einheit: "cm" }] },
+  { frage: "Wie breit ist ein Schulheft ungefähr?", wert: 21, einheit: "cm", antwort: "Ein Heft im DIN-A4-Format ist 21 cm breit.", bezug: [{ name: "Breite eines Daumennagels", wert: 1, einheit: "cm" }] },
   { frage: "Wie lang ist ein Fußballfeld ungefähr?", wert: 100, einheit: "m", antwort: "Ein Fußballfeld ist etwa 100 m lang.", bezug: [{ name: "Klassenraum", wert: 8, einheit: "m" }] },
-  { frage: "Wie breit ist ein Daumennagel ungefähr?", wert: 1, einheit: "cm", antwort: "Ein Daumennagel ist etwa 1 cm breit.", bezug: [{ name: "Kästchen im Matheheft", wert: 0.5, einheit: "cm" }] },
+  { frage: "Wie breit ist ein Daumennagel ungefähr?", wert: 1, einheit: "cm", antwort: "Ein Daumennagel ist etwa 1 cm breit.", bezug: [{ name: "Breite eines Schulhefts", wert: 21, einheit: "cm" }] },
   { frage: "Welche Masse hat eine Tafel Schokolade?", wert: 100, einheit: "g", antwort: "Eine Tafel Schokolade hat meist 100 g.", bezug: [{ name: "Packung Mehl", wert: 1000, einheit: "g" }] },
-  { frage: "Welche Masse hat ein Apfel ungefähr?", wert: 150, einheit: "g", antwort: "Ein Apfel hat etwa 150 g.", bezug: [{ name: "Hühnerei", wert: 60, einheit: "g" }] },
+  { frage: "Welche Masse hat ein Apfel ungefähr?", wert: 150, einheit: "g", antwort: "Ein Apfel hat etwa 150 g.", bezug: [{ name: "Packung Mehl", wert: 1000, einheit: "g" }] },
   { frage: "Welche Masse hat ein Auto ungefähr?", wert: 1500, einheit: "kg", antwort: "Ein Auto hat etwa 1500 kg, also 1,5 t.", bezug: [{ name: "Fahrrad", wert: 15, einheit: "kg" }] },
   { frage: "Welche Masse hat eine Hauskatze ungefähr?", wert: 4, einheit: "kg", antwort: "Eine Hauskatze hat etwa 4 kg.", bezug: [{ name: "Milchtüte (1 Liter)", wert: 1, einheit: "kg" }] },
-  { frage: "Wie lange dauert gründliches Zähneputzen?", wert: 3, einheit: "min", antwort: "Gründliches Zähneputzen dauert etwa 3 min.", bezug: [{ name: "Lied im Radio", wert: 3.5, einheit: "min" }] },
+  { frage: "Wie lange dauert gründliches Zähneputzen?", wert: 3, einheit: "min", antwort: "Gründliches Zähneputzen dauert etwa 3 min.", bezug: [{ name: "Unterrichtsstunde", wert: 45, einheit: "min" }] },
   { frage: "Wie lange dauert ein Wimpernschlag ungefähr?", wert: 0.1, einheit: "s", antwort: "Ein Wimpernschlag dauert etwa 0,1 s.", bezug: [{ name: "Sekundentakt der Uhr", wert: 1, einheit: "s" }] },
   { frage: "Wie schnell fährt ein Fahrrad in der Stadt ungefähr?", wert: 18, einheit: "km/h", antwort: "Mit dem Fahrrad fährt man in der Stadt etwa 18 km/h.", bezug: [{ name: "Fußgänger", wert: 5, einheit: "km/h" }] },
-  { frage: "Wie schnell geht ein Mensch beim normalen Gehen?", wert: 5, einheit: "km/h", antwort: "Beim Gehen schafft man etwa 5 km in einer Stunde, also 5 km/h.", bezug: [{ name: "Jogger", wert: 10, einheit: "km/h" }] },
-  { frage: "Wie lange dauert eine Unterrichtsstunde?", wert: 45, einheit: "min", antwort: "Eine Unterrichtsstunde dauert 45 min.", bezug: [{ name: "Pause", wert: 15, einheit: "min" }] },
+  { frage: "Wie schnell geht ein Mensch beim normalen Gehen?", wert: 5, einheit: "km/h", antwort: "Beim Gehen schafft man etwa 5 km in einer Stunde, also 5 km/h.", bezug: [{ name: "Auto in der Stadt", wert: 50, einheit: "km/h" }] },
+  { frage: "Wie lange dauert eine Unterrichtsstunde?", wert: 45, einheit: "min", antwort: "Eine Unterrichtsstunde dauert 45 min.", bezug: [{ name: "Lied im Radio", wert: 3.5, einheit: "min" }] },
   { frage: "Wie hoch ist ein Haus mit drei Stockwerken ungefähr?", wert: 10, einheit: "m", antwort: "Ein Stockwerk ist etwa 3 m hoch, drei Stockwerke etwa 10 m.", bezug: [{ name: "Zimmertür", wert: 2, einheit: "m" }] },
-  { frage: "Wie lang ist ein Bleistift ungefähr?", wert: 17, einheit: "cm", antwort: "Ein neuer Bleistift ist etwa 17 cm lang.", bezug: [{ name: "Langes Lineal", wert: 30, einheit: "cm" }] },
-  { frage: "Welche Masse hat ein Handy ungefähr?", wert: 200, einheit: "g", antwort: "Ein Handy hat etwa 200 g.", bezug: [{ name: "Tafel Schokolade", wert: 100, einheit: "g" }] },
-  { frage: "Wie hoch ist ein Tisch im Klassenraum ungefähr?", wert: 75, einheit: "cm", antwort: "Ein Tisch ist etwa 75 cm hoch.", bezug: [{ name: "Langes Lineal", wert: 30, einheit: "cm" }] },
+  { frage: "Wie lang ist ein Bleistift ungefähr?", wert: 17, einheit: "cm", antwort: "Ein neuer Bleistift ist etwa 17 cm lang.", bezug: [{ name: "Breite eines Daumennagels", wert: 1, einheit: "cm" }] },
+  { frage: "Welche Masse hat ein Handy ungefähr?", wert: 200, einheit: "g", antwort: "Ein Handy hat etwa 200 g.", bezug: [{ name: "Büroklammer", wert: 1, einheit: "g" }] },
+  { frage: "Wie hoch ist ein Tisch im Klassenraum ungefähr?", wert: 75, einheit: "cm", antwort: "Ein Tisch ist etwa 75 cm hoch.", bezug: [{ name: "Breite eines Schulhefts", wert: 21, einheit: "cm" }] },
   { frage: "Wie lange braucht man zu Fuß für 1 km ungefähr?", wert: 12, einheit: "min", antwort: "Für 1 km braucht man zu Fuß etwa 12 min.", bezug: [{ name: "Unterrichtsstunde", wert: 45, einheit: "min" }] },
-  { frage: "Wie schnell fährt ein Auto in der Stadt ungefähr?", wert: 50, einheit: "km/h", antwort: "In der Stadt fährt ein Auto meist bis 50 km/h.", bezug: [{ name: "Fahrrad", wert: 18, einheit: "km/h" }] },
-  { frage: "Welche Masse hat ein Fahrrad ungefähr?", wert: 15, einheit: "kg", antwort: "Ein Fahrrad hat etwa 15 kg.", bezug: [{ name: "Schulrucksack", wert: 5, einheit: "kg" }] },
-  { frage: "Wie lang ist ein Bus ungefähr?", wert: 12, einheit: "m", antwort: "Ein Linienbus ist etwa 12 m lang.", bezug: [{ name: "Auto", wert: 4.5, einheit: "m" }] },
+  { frage: "Wie schnell fährt ein Auto in der Stadt ungefähr?", wert: 50, einheit: "km/h", antwort: "In der Stadt fährt ein Auto meist bis 50 km/h.", bezug: [{ name: "Fußgänger", wert: 5, einheit: "km/h" }] },
+  { frage: "Welche Masse hat ein Fahrrad ungefähr?", wert: 15, einheit: "kg", antwort: "Ein Fahrrad hat etwa 15 kg.", bezug: [{ name: "Packung Mehl", wert: 1, einheit: "kg" }] },
+  { frage: "Wie lang ist ein Bus ungefähr?", wert: 12, einheit: "m", antwort: "Ein Linienbus ist etwa 12 m lang.", bezug: [{ name: "Zimmertür", wert: 2, einheit: "m" }] },
   // eindeutige Größenordnungen (nahe an einer Zehnerpotenz), damit Stufe 1 genug Aufgaben hat
   { frage: "Welche Masse hat eine Büroklammer ungefähr?", wert: 1, einheit: "g", antwort: "Eine Büroklammer hat etwa 1 g.", bezug: [{ name: "Tafel Schokolade", wert: 100, einheit: "g" }] },
-  { frage: "Welche Masse hat ein Liter Wasser?", wert: 1, einheit: "kg", antwort: "Ein Liter Wasser hat eine Masse von 1 kg.", bezug: [{ name: "Packung Mehl", wert: 1, einheit: "kg" }] },
+  { frage: "Welche Masse hat ein Liter Wasser?", wert: 1, einheit: "kg", antwort: "Ein Liter Wasser hat eine Masse von 1 kg.", bezug: [{ name: "Tafel Schokolade", wert: 100, einheit: "g" }] },
   { frage: "Wie hoch ist ein Hochhaus mit 30 Stockwerken ungefähr?", wert: 100, einheit: "m", antwort: "30 Stockwerke mit je etwa 3 m sind rund 100 m.", bezug: [{ name: "Haus mit drei Stockwerken", wert: 10, einheit: "m" }] },
-  { frage: "Wie lange dauert ein Fußballspiel ohne Pause?", wert: 90, einheit: "min", antwort: "Ein Fußballspiel dauert 2 mal 45 min, also 90 min.", bezug: [{ name: "Unterrichtsstunde", wert: 45, einheit: "min" }] },
+  { frage: "Wie lange dauert ein Fußballspiel ohne Pause?", wert: 90, einheit: "min", antwort: "Ein Fußballspiel dauert 2 mal 45 min, also 90 min.", bezug: [{ name: "Große Pause", wert: 15, einheit: "min" }] },
   { frage: "Wie lange dauert ein Herzschlag in Ruhe ungefähr?", wert: 1, einheit: "s", antwort: "In Ruhe schlägt das Herz etwa einmal pro Sekunde.", bezug: [{ name: "Wimpernschlag", wert: 0.1, einheit: "s" }] },
   { frage: "Wie schnell fliegt ein Passagierflugzeug ungefähr?", wert: 900, einheit: "km/h", antwort: "Ein Passagierflugzeug fliegt etwa 900 km/h.", bezug: [{ name: "Auto auf der Autobahn", wert: 120, einheit: "km/h" }] },
-  { frage: "Wie lang ist ein Schritt eines Erwachsenen ungefähr?", wert: 0.8, einheit: "m", antwort: "Ein Schritt ist etwa 0,8 m lang.", bezug: [{ name: "Zimmertür", wert: 2, einheit: "m" }] },
+  { frage: "Wie lang ist ein Schritt eines Erwachsenen ungefähr?", wert: 0.8, einheit: "m", antwort: "Ein Schritt ist etwa 0,8 m lang.", bezug: [{ name: "Klassenraum", wert: 8, einheit: "m" }] },
   { frage: "Welche Masse hat ein Erwachsener ungefähr?", wert: 70, einheit: "kg", antwort: "Ein Erwachsener hat etwa 70 kg.", bezug: [{ name: "Fahrrad", wert: 15, einheit: "kg" }] },
 ];
 
@@ -220,67 +298,121 @@ function groesseSchaetzen(level: Level, rng: Rng): Gen {
   const kandidaten = level === 1 ? SCHAETZEN.filter((f) => Math.abs(Math.log10(f.wert) - Math.round(Math.log10(f.wert))) < 0.29) : SCHAETZEN;
   const fall = pick(rng, kandidaten);
   const a = schaetzen({ stufe: level, frage: fall.frage, wert: fall.wert, einheit: fall.einheit, bezug: fall.bezug, vergleich: fall.antwort }, rng);
+  for (const st of a.steps) for (const c of teile(st.content)) {
+    if (level === 1 && c.t === "choice" && c.options) {
+      // vier Zehnerpotenzen aufsteigend; die Lage des Fensters ist gewürfelt, damit die richtige nicht immer an derselben Stelle steht
+      const hoch = (o: string) => Number(/10\^\{(-?\d+)\}/.exec(o)![1]);
+      const richtig = c.options[c.answer![0]!]!;
+      const k = hoch(richtig), stelle = Math.floor(rng() * 4);
+      const grund = (groesser: boolean) => c.mistakes!.find((m) => (hoch(c.options![m.option]!) > k) === groesser)!.message;
+      const zuKlein = grund(false), zuGross = grund(true);
+      const hochzahlen = [0, 1, 2, 3].map((i) => k - stelle + i);
+      c.options = hochzahlen.map((e) => richtig.replace(`10^{${k}}`, `10^{${e}}`));
+      c.answer = [stelle];
+      c.mistakes = hochzahlen.flatMap((e, option) => (e === k ? [] : [{ option, message: e > k ? zuGross : zuKlein }]));
+    }
+    if (level === 2 && c.t === "text") {
+      // angezeigte und geprüfte Grenzen aus denselben gerundeten Werten
+      const lo = Number((fall.wert / 3).toPrecision(2)), hi = Number((fall.wert * 3).toPrecision(2));
+      const g = (c.parts ?? []).find((x) => (x as { gap?: string })?.gap === "number") as { accept?: string } | undefined;
+      if (g) {
+        g.accept = `${punktZahl(lo)} <= x <= ${punktZahl(hi)}`;
+        // zu klein / zu groß: Fehlerwerte mit Fangbereich knapp außerhalb der Grenzen
+        const b = fall.bezug[0]!;
+        const zum = `Zum Vergleich: ${b.name} etwa ${zg(b.wert, b.einheit)}.`;
+        const bereich = (von: number, bis: number, message: string, tag: string) => ({ value: (von + bis) / 2, near: (bis - von) / 2, message, tag });
+        (g as { mistakes?: unknown[] }).mistakes = [
+          bereich(lo * 1e-4, lo * 0.9999, `Das ist zu klein. ${zum}`, "zu klein geschätzt"),
+          bereich(hi * 1.0001, hi * 1e5, `Das ist zu groß. ${zum}`, "zu groß geschätzt"),
+        ];
+        st.explanation = `${fall.antwort} Alles von ${zg(lo, fall.einheit, undefined, 2)} bis ${zg(hi, fall.einheit, undefined, 2)} gilt als gute Schätzung.`;
+      }
+    }
+  }
   return { intro: a.intro, steps: a.steps, context: `schaetzen ${level} ${fall.frage}` };
 }
 
-/** Gleichungen umstellen: Produkt (Stufe 1), Quotient mit Einheit (Stufe 2), drei Größen mit Einheitenprobe (Stufe 3) */
+/** Gleichungen umstellen: Produkt (Stufe 1), Quotient mit Zahlen (Stufe 2), drei Größen mit Einheitenprobe (Stufe 3).
+ *  Nur Gleichungen aus diesem Kapitel und aus der Geometrie, jede mit Namen */
 interface Umstellung {
+  /** Wofür die Gleichung steht */ was: string;
   /** Gleichung als TeX */ gleichung: string;
   /** gesuchte Größe als TeX */ nach: string;
   /** richtige Umstellung als TeX (ohne „nach =“) */ richtig: string;
   /** typische Fehler als TeX */ falsch: { tex: string; grund: string }[];
 }
 const KEHR = "Setze zur Probe einfache Zahlen ein: Stimmt die Gleichung dann noch?";
+/** g = ergebnis (links), a = gesuchter Faktor, b = anderer Faktor */
+const produkt = (was: string, g: string, gleichung: string, nach: string, b: string): Umstellung => ({
+  was, gleichung, nach, richtig: `\\frac{${g}}{${b}}`,
+  falsch: [
+    { tex: `${g} \\cdot ${b}`, grund: `Mit $${b}$ malnehmen macht $${b}$ nicht weg. Was hebt das Malnehmen auf?` },
+    { tex: `\\frac{${b}}{${g}}`, grund: KEHR },
+    { tex: `${g} - ${b}`, grund: "Ein Produkt löst man nicht durch Abziehen auf. Was hebt das Malnehmen auf?" },
+  ],
+});
 const PRODUKT: Umstellung[] = [
-  { gleichung: "s = v \\cdot t", nach: "t", richtig: "\\frac{s}{v}", falsch: [{ tex: "s \\cdot v", grund: "Mit $v$ malnehmen macht $v$ nicht weg. Was hebt das Malnehmen auf?" }, { tex: "\\frac{v}{s}", grund: KEHR }, { tex: "s - v", grund: "Ein Produkt löst man nicht durch Abziehen auf. Was hebt das Malnehmen auf?" }] },
-  { gleichung: "s = v \\cdot t", nach: "v", richtig: "\\frac{s}{t}", falsch: [{ tex: "s \\cdot t", grund: "Mit $t$ malnehmen macht $t$ nicht weg. Was hebt das Malnehmen auf?" }, { tex: "\\frac{t}{s}", grund: KEHR }, { tex: "s - t", grund: "Ein Produkt löst man nicht durch Abziehen auf. Was hebt das Malnehmen auf?" }] },
-  { gleichung: "F = D \\cdot s", nach: "s", richtig: "\\frac{F}{D}", falsch: [{ tex: "F \\cdot D", grund: "Mit $D$ malnehmen macht $D$ nicht weg. Was hebt das Malnehmen auf?" }, { tex: "\\frac{D}{F}", grund: KEHR }, { tex: "F - D", grund: "Ein Produkt löst man nicht durch Abziehen auf. Was hebt das Malnehmen auf?" }] },
-  { gleichung: "F = D \\cdot s", nach: "D", richtig: "\\frac{F}{s}", falsch: [{ tex: "F \\cdot s", grund: "Mit $s$ malnehmen macht $s$ nicht weg. Was hebt das Malnehmen auf?" }, { tex: "\\frac{s}{F}", grund: KEHR }, { tex: "F - s", grund: "Ein Produkt löst man nicht durch Abziehen auf. Was hebt das Malnehmen auf?" }] },
-  { gleichung: "F_G = m \\cdot g", nach: "m", richtig: "\\frac{F_G}{g}", falsch: [{ tex: "F_G \\cdot g", grund: "Mit $g$ malnehmen macht $g$ nicht weg. Was hebt das Malnehmen auf?" }, { tex: "\\frac{g}{F_G}", grund: KEHR }, { tex: "F_G - g", grund: "Ein Produkt löst man nicht durch Abziehen auf. Was hebt das Malnehmen auf?" }] },
-  { gleichung: "F_G = m \\cdot g", nach: "g", richtig: "\\frac{F_G}{m}", falsch: [{ tex: "F_G \\cdot m", grund: "Mit $m$ malnehmen macht $m$ nicht weg. Was hebt das Malnehmen auf?" }, { tex: "\\frac{m}{F_G}", grund: KEHR }, { tex: "F_G - m", grund: "Ein Produkt löst man nicht durch Abziehen auf. Was hebt das Malnehmen auf?" }] },
-  { gleichung: "m = n \\cdot m_1", nach: "n", richtig: "\\frac{m}{m_1}", falsch: [{ tex: "m \\cdot m_1", grund: "Mit $m_1$ malnehmen macht $m_1$ nicht weg. Was hebt das Malnehmen auf?" }, { tex: "\\frac{m_1}{m}", grund: KEHR }, { tex: "m - m_1", grund: "Ein Produkt löst man nicht durch Abziehen auf. Was hebt das Malnehmen auf?" }] },
-  { gleichung: "m = n \\cdot m_1", nach: "m_1", richtig: "\\frac{m}{n}", falsch: [{ tex: "m \\cdot n", grund: "Mit $n$ malnehmen macht $n$ nicht weg. Was hebt das Malnehmen auf?" }, { tex: "\\frac{n}{m}", grund: KEHR }, { tex: "m - n", grund: "Ein Produkt löst man nicht durch Abziehen auf. Was hebt das Malnehmen auf?" }] },
+  produkt("Weg bei gleichförmiger Bewegung", "s", "s = v \\cdot t", "t", "v"),
+  produkt("Weg bei gleichförmiger Bewegung", "s", "s = v \\cdot t", "v", "t"),
+  produkt("Fläche eines Rechtecks", "A", "A = a \\cdot b", "a", "b"),
+  produkt("Fläche eines Rechtecks", "A", "A = a \\cdot b", "b", "a"),
+  produkt("Volumen eines Quaders mit Grundfläche $A$", "V", "V = A \\cdot h", "h", "A"),
+  produkt("Volumen eines Quaders mit Grundfläche $A$", "V", "V = A \\cdot h", "A", "h"),
 ];
-const QUOTIENT: (Umstellung & { rechnen: { text: string; symbol: string; wert: number; einheit: string; weg: string } })[] = [
-  { gleichung: "v = \\frac{s}{t}", nach: "s", richtig: "v \\cdot t", falsch: [{ tex: "\\frac{v}{t}", grund: "Durch $t$ teilen macht $t$ nicht weg. Was hebt das Teilen auf?" }, { tex: "\\frac{t}{v}", grund: KEHR }, { tex: "v + t", grund: "Einen Bruch löst man nicht durch Addieren auf. Was hebt das Teilen auf?" }],
-    rechnen: { text: "Ein Radfahrer fährt 120 s lang mit $v = 5\\,\\mathsf{m/s}$. Welchen Weg legt er zurück?", symbol: "s", wert: 600, einheit: "m", weg: "$s = v \\cdot t = 5\\,\\mathsf{\\tfrac{m}{s}} \\cdot 120\\,\\mathsf{s} = 600\\,\\mathsf{m}$" } },
-  { gleichung: "v = \\frac{s}{t}", nach: "t", richtig: "\\frac{s}{v}", falsch: [{ tex: "s \\cdot v", grund: "Probe mit Zahlen: Bei $s = 100\\,\\mathsf{m}$ und $v = 10\\,\\mathsf{m/s}$ müsste die Zeit 10 s sein. Kommt das heraus?" }, { tex: "\\frac{v}{s}", grund: KEHR }, { tex: "s - v", grund: "Einen Bruch löst man nicht durch Abziehen auf. Bringe zuerst $t$ aus dem Nenner." }],
-    rechnen: { text: "Ein Zug fährt mit $v = 25\\,\\mathsf{m/s}$ eine Strecke von $s = 1000\\,\\mathsf{m}$. Wie lange braucht er?", symbol: "t", wert: 40, einheit: "s", weg: "$t = \\frac{s}{v} = \\frac{1000\\,\\mathsf{m}}{25\\,\\mathsf{m/s}} = 40\\,\\mathsf{s}$" } },
-  { gleichung: "D = \\frac{F}{s}", nach: "F", richtig: "D \\cdot s", falsch: [{ tex: "\\frac{D}{s}", grund: "Durch $s$ teilen macht $s$ nicht weg. Was hebt das Teilen auf?" }, { tex: "\\frac{s}{D}", grund: KEHR }, { tex: "D + s", grund: "Einen Bruch löst man nicht durch Addieren auf. Was hebt das Teilen auf?" }],
-    rechnen: { text: "Eine Feder mit $D = 20\\,\\mathsf{N/m}$ wird um $s = 0{,}15\\,\\mathsf{m}$ gedehnt. Wie groß ist die Kraft?", symbol: "F", wert: 3, einheit: "N", weg: "$F = D \\cdot s = 20\\,\\mathsf{\\tfrac{N}{m}} \\cdot 0{,}15\\,\\mathsf{m} = 3\\,\\mathsf{N}$" } },
-  { gleichung: "D = \\frac{F}{s}", nach: "s", richtig: "\\frac{F}{D}", falsch: [{ tex: "F \\cdot D", grund: "Probe mit Zahlen: Bei $F = 10\\,\\mathsf{N}$ und $D = 100\\,\\mathsf{N/m}$ müsste die Dehnung 0,1 m sein. Kommt das heraus?" }, { tex: "\\frac{D}{F}", grund: KEHR }, { tex: "F - D", grund: "Einen Bruch löst man nicht durch Abziehen auf. Bringe zuerst $s$ aus dem Nenner." }],
-    rechnen: { text: "Eine Feder mit $D = 50\\,\\mathsf{N/m}$ wird mit $F = 4\\,\\mathsf{N}$ gezogen. Wie weit dehnt sie sich?", symbol: "s", wert: 0.08, einheit: "m", weg: "$s = \\frac{F}{D} = \\frac{4\\,\\mathsf{N}}{50\\,\\mathsf{N/m}} = 0{,}08\\,\\mathsf{m}$" } },
-];
-/** Zahlen zur Quotientengleichung je Fall gewürfelt (gleiche Reihenfolge wie QUOTIENT) */
-function quotientZahlen(i: number, rng: Rng): { text: string; symbol: string; wert: number; einheit: string; weg: string } {
-  const z = (n: number) => deutsch(n).replace(",", "{,}");
-  if (i === 0) {
-    const v = pick(rng, [2, 4, 5, 8, 10]), t = pick(rng, [30, 60, 90, 120]);
+/** g = a / b: nach a („mal“) oder nach b („geteilt“) */
+const zaehler = (was: string, g: string, gleichung: string, a: string, b: string): Umstellung => ({
+  was, gleichung, nach: a, richtig: `${g} \\cdot ${b}`,
+  falsch: [
+    { tex: `\\frac{${g}}{${b}}`, grund: `Durch $${b}$ teilen macht $${b}$ nicht weg. Was hebt das Teilen auf?` },
+    { tex: `\\frac{${b}}{${g}}`, grund: KEHR },
+    { tex: `${g} + ${b}`, grund: "Einen Bruch löst man nicht durch Addieren auf. Was hebt das Teilen auf?" },
+  ],
+});
+const nenner = (was: string, g: string, gleichung: string, a: string, b: string): Umstellung => ({
+  was, gleichung, nach: b, richtig: `\\frac{${a}}{${g}}`,
+  falsch: [
+    { tex: `${a} \\cdot ${g}`, grund: KEHR },
+    { tex: `\\frac{${g}}{${a}}`, grund: KEHR },
+    { tex: `${a} - ${g}`, grund: `Einen Bruch löst man nicht durch Abziehen auf. Bringe zuerst $${b}$ aus dem Nenner.` },
+  ],
+});
+type Rechenfall = { text: string; symbol: string; wert: number; einheit: string; weg: string };
+const tz = (n: number) => deutsch(n).replace(",", "{,}");
+const QUOTIENT: (Umstellung & { rechnen: (rng: Rng) => Rechenfall })[] = [
+  { ...zaehler("Geschwindigkeit", "v", "v = \\frac{s}{t}", "s", "t"), rechnen: (rng) => {
+    const v = pick(rng, [2, 4, 5, 8]), t = pick(rng, [30, 60, 90, 120]);
     return { text: `Ein Radfahrer fährt ${t} s lang mit $v = ${v}\\,\\mathsf{m/s}$. Welchen Weg legt er zurück?`, symbol: "s", wert: v * t, einheit: "m", weg: `$s = v \\cdot t = ${v}\\,\\mathsf{\\tfrac{m}{s}} \\cdot ${t}\\,\\mathsf{s} = ${v * t}\\,\\mathsf{m}$` };
-  }
-  if (i === 1) {
+  } },
+  { ...nenner("Geschwindigkeit", "v", "v = \\frac{s}{t}", "s", "t"), rechnen: (rng) => {
     const v = pick(rng, [5, 10, 20, 25]), sw = pick(rng, [100, 200, 500, 1000]);
-    return { text: `Ein Zug fährt mit $v = ${v}\\,\\mathsf{m/s}$ eine Strecke von $s = ${sw}\\,\\mathsf{m}$. Wie lange braucht er?`, symbol: "t", wert: sw / v, einheit: "s", weg: `$t = \\frac{s}{v} = \\frac{${sw}\\,\\mathsf{m}}{${v}\\,\\mathsf{m/s}} = ${z(sw / v)}\\,\\mathsf{s}$` };
-  }
-  if (i === 2) {
-    const D = pick(rng, [20, 40, 50, 100]), sw = pick(rng, [0.05, 0.1, 0.15, 0.2]);
-    const F = Math.round(D * sw * 100) / 100;
-    return { text: `Eine Feder mit $D = ${D}\\,\\mathsf{N/m}$ wird um $s = ${z(sw)}\\,\\mathsf{m}$ gedehnt. Wie groß ist die Kraft?`, symbol: "F", wert: F, einheit: "N", weg: `$F = D \\cdot s = ${D}\\,\\mathsf{\\tfrac{N}{m}} \\cdot ${z(sw)}\\,\\mathsf{m} = ${z(F)}\\,\\mathsf{N}$` };
-  }
-  const D = pick(rng, [20, 40, 50, 100]), F = pick(rng, [2, 4, 5, 10]);
-  const sw = Math.round((F / D) * 1000) / 1000;
-  return { text: `Eine Feder mit $D = ${D}\\,\\mathsf{N/m}$ wird mit $F = ${F}\\,\\mathsf{N}$ gezogen. Wie weit dehnt sie sich?`, symbol: "s", wert: sw, einheit: "m", weg: `$s = \\frac{F}{D} = \\frac{${F}\\,\\mathsf{N}}{${D}\\,\\mathsf{N/m}} = ${z(sw)}\\,\\mathsf{m}$` };
-}
+    return { text: `Ein Zug fährt mit $v = ${v}\\,\\mathsf{m/s}$ eine Strecke von $s = ${sw}\\,\\mathsf{m}$. Wie lange braucht er?`, symbol: "t", wert: sw / v, einheit: "s", weg: `$t = \\frac{s}{v} = \\frac{${sw}\\,\\mathsf{m}}{${v}\\,\\mathsf{m/s}} = ${tz(sw / v)}\\,\\mathsf{s}$` };
+  } },
+  { ...zaehler("Seite eines Rechtecks", "a", "a = \\frac{A}{b}", "A", "b"), rechnen: (rng) => {
+    const a = pick(rng, [3, 4, 6, 8]), b = pick(rng, [2, 5, 7, 9]);
+    return { text: `Ein Rechteck hat die Seiten $a = ${a}\\,\\mathsf{m}$ und $b = ${b}\\,\\mathsf{m}$. Wie groß ist seine Fläche?`, symbol: "A", wert: a * b, einheit: "m²", weg: `$A = a \\cdot b = ${a}\\,\\mathsf{m} \\cdot ${b}\\,\\mathsf{m} = ${a * b}\\,\\mathsf{m^2}$` };
+  } },
+  { ...nenner("Seite eines Rechtecks", "a", "a = \\frac{A}{b}", "A", "b"), rechnen: (rng) => {
+    const a = pick(rng, [4, 5, 8]), b = pick(rng, [3, 6, 7, 9]);
+    return { text: `Ein Beet hat die Fläche $A = ${a * b}\\,\\mathsf{m^2}$ und eine Seite $a = ${a}\\,\\mathsf{m}$. Wie lang ist die andere Seite?`, symbol: "b", wert: b, einheit: "m", weg: `$b = \\frac{A}{a} = \\frac{${a * b}\\,\\mathsf{m^2}}{${a}\\,\\mathsf{m}} = ${b}\\,\\mathsf{m}$` };
+  } },
+  { ...zaehler("Masse eines von $n$ gleichen Teilen", "m_1", "m_1 = \\frac{m}{n}", "m", "n"), rechnen: (rng) => {
+    const m1 = pick(rng, [5, 8, 12, 25]), n = pick(rng, [20, 30, 50, 100]);
+    return { text: `${n} gleiche Schrauben wiegen einzeln je $m_1 = ${m1}\\,\\mathsf{g}$. Welche Masse haben sie zusammen?`, symbol: "m", wert: m1 * n, einheit: "g", weg: `$m = m_1 \\cdot n = ${m1}\\,\\mathsf{g} \\cdot ${n} = ${m1 * n}\\,\\mathsf{g}$` };
+  } },
+  { ...nenner("Masse eines von $n$ gleichen Teilen", "m_1", "m_1 = \\frac{m}{n}", "m", "n"), rechnen: (rng) => {
+    const m1 = pick(rng, [5, 8, 12, 25]), n = pick(rng, [20, 30, 40, 60]);
+    return { text: `Ein Päckchen Schrauben wiegt $m = ${m1 * n}\\,\\mathsf{g}$, jede Schraube $m_1 = ${m1}\\,\\mathsf{g}$. Wie viele Schrauben sind es?`, symbol: "n", wert: n, einheit: "", weg: `$n = \\frac{m}{m_1} = \\frac{${m1 * n}\\,\\mathsf{g}}{${m1}\\,\\mathsf{g}} = ${n}$` };
+  } },
+];
 
-/** Einheitenprobe: welche Einheit ergibt die umgestellte Gleichung? */
-const PROBE: { umstellung: Umstellung; einsetzen: string; richtig: string; falsch: string[] }[] = [
-  { umstellung: PRODUKT[0]!, einsetzen: "$s$ in $\\mathsf{m}$ und $v$ in $\\mathsf{m/s}$", richtig: "$\\mathsf{s}$", falsch: ["$\\mathsf{m}$", "$\\mathsf{m \\cdot s}$", "$\\mathsf{m/s^2}$"] },
-  { umstellung: PRODUKT[1]!, einsetzen: "$s$ in $\\mathsf{m}$ und $t$ in $\\mathsf{s}$", richtig: "$\\mathsf{m/s}$", falsch: ["$\\mathsf{m \\cdot s}$", "$\\mathsf{s/m}$", "$\\mathsf{m}$"] },
-  { umstellung: PRODUKT[2]!, einsetzen: "$F$ in $\\mathsf{N}$ und $D$ in $\\mathsf{N/m}$", richtig: "$\\mathsf{m}$", falsch: ["$\\mathsf{N}$", "$\\mathsf{N^2/m}$", "$\\mathsf{1/m}$"] },
-  { umstellung: PRODUKT[3]!, einsetzen: "$F$ in $\\mathsf{N}$ und $s$ in $\\mathsf{m}$", richtig: "$\\mathsf{N/m}$", falsch: ["$\\mathsf{N \\cdot m}$", "$\\mathsf{m/N}$", "$\\mathsf{N}$"] },
-  { umstellung: PRODUKT[4]!, einsetzen: "$F_G$ in $\\mathsf{N}$ und $g$ in $\\mathsf{N/kg}$", richtig: "$\\mathsf{kg}$", falsch: ["$\\mathsf{N}$", "$\\mathsf{N^2/kg}$", "$\\mathsf{1/kg}$"] },
-  { umstellung: PRODUKT[5]!, einsetzen: "$F_G$ in $\\mathsf{N}$ und $m$ in $\\mathsf{kg}$", richtig: "$\\mathsf{N/kg}$", falsch: ["$\\mathsf{N \\cdot kg}$", "$\\mathsf{kg/N}$", "$\\mathsf{N}$"] },
-  { umstellung: PRODUKT[7]!, einsetzen: "$m$ in $\\mathsf{g}$ und $n$ ohne Einheit", richtig: "$\\mathsf{g}$", falsch: ["$\\mathsf{1/g}$", "$\\mathsf{g^2}$", "keine Einheit"] },
+/** Einheitenprobe an einer fremden Umstellung: richtig ist die umgestellte Gleichung in `umstellung`, `fehler` sind falsche mit der Einheit, die sie ergeben */
+const PROBE: { umstellung: Umstellung; einsetzen: string; richtig: string; fehler: { tex: string; einheit: string }[] }[] = [
+  { umstellung: PRODUKT[0]!, einsetzen: "$s$ in $\\mathsf{m}$ und $v$ in $\\mathsf{m/s}$", richtig: "$\\mathsf{s}$", fehler: [{ tex: "s \\cdot v", einheit: "$\\mathsf{m^2/s}$" }, { tex: "\\frac{v}{s}", einheit: "$\\mathsf{1/s}$" }] },
+  { umstellung: PRODUKT[1]!, einsetzen: "$s$ in $\\mathsf{m}$ und $t$ in $\\mathsf{s}$", richtig: "$\\mathsf{m/s}$", fehler: [{ tex: "s \\cdot t", einheit: "$\\mathsf{m \\cdot s}$" }, { tex: "\\frac{t}{s}", einheit: "$\\mathsf{s/m}$" }] },
+  { umstellung: PRODUKT[2]!, einsetzen: "$A$ in $\\mathsf{m^2}$ und $b$ in $\\mathsf{m}$", richtig: "$\\mathsf{m}$", fehler: [{ tex: "A \\cdot b", einheit: "$\\mathsf{m^3}$" }, { tex: "\\frac{b}{A}", einheit: "$\\mathsf{1/m}$" }] },
+  { umstellung: PRODUKT[3]!, einsetzen: "$A$ in $\\mathsf{cm^2}$ und $a$ in $\\mathsf{cm}$", richtig: "$\\mathsf{cm}$", fehler: [{ tex: "A \\cdot a", einheit: "$\\mathsf{cm^3}$" }, { tex: "\\frac{a}{A}", einheit: "$\\mathsf{1/cm}$" }] },
+  { umstellung: PRODUKT[4]!, einsetzen: "$V$ in $\\mathsf{m^3}$ und $A$ in $\\mathsf{m^2}$", richtig: "$\\mathsf{m}$", fehler: [{ tex: "V \\cdot A", einheit: "$\\mathsf{m^5}$" }, { tex: "\\frac{A}{V}", einheit: "$\\mathsf{1/m}$" }] },
+  { umstellung: PRODUKT[5]!, einsetzen: "$V$ in $\\mathsf{cm^3}$ und $h$ in $\\mathsf{cm}$", richtig: "$\\mathsf{cm^2}$", fehler: [{ tex: "V \\cdot h", einheit: "$\\mathsf{cm^4}$" }, { tex: "\\frac{h}{V}", einheit: "$\\mathsf{1/cm^2}$" }] },
 ];
 
 const umstellWahl = (rng: Rng, u: Umstellung) => wahl(rng, `$${u.nach} = ${u.richtig}$`, u.falsch.map((f) => ({ text: `$${u.nach} = ${f.tex}$`, grund: f.grund })));
@@ -290,7 +422,7 @@ function groesseGleichungUmstellen(level: Level, rng: Rng): Gen {
     const zwei = sample(rng, PRODUKT, 2);
     return {
       intro: [{ t: "text", parts: ["Stelle die Gleichungen nach der gesuchten Größe um."] }],
-      steps: zwei.map((u) => schritt(`Stelle $${u.gleichung}$ nach $${u.nach}$ um.`, [umstellWahl(rng, u)],
+      steps: zwei.map((u) => schritt(`${u.was}: Stelle $${u.gleichung}$ nach $${u.nach}$ um.`, [umstellWahl(rng, u)],
         `Auf der rechten Seite wird $${u.nach}$ mit einer anderen Größe malgenommen. Was musst du auf beiden Seiten tun, damit $${u.nach}$ allein steht?`,
         `Beide Seiten durch den anderen Faktor teilen:\n$${u.nach} = ${u.richtig}$`)),
       context: `umstellen 1 ${zwei.map((u) => `${u.gleichung} ${u.nach}`).join("|")}`,
@@ -298,33 +430,47 @@ function groesseGleichungUmstellen(level: Level, rng: Rng): Gen {
   }
   if (level === 2) {
     const u = pick(rng, QUOTIENT);
-    const r = quotientZahlen(QUOTIENT.indexOf(u), rng);
+    const r = u.rechnen(rng);
     return {
-      intro: [{ t: "text", parts: [`Die Gleichung $${u.gleichung}$ soll nach $${u.nach}$ umgestellt werden.`] }],
+      intro: [{ t: "text", parts: [`${u.was}: Die Gleichung $${u.gleichung}$ soll nach $${u.nach}$ umgestellt werden.`] }],
       steps: [
         schritt("Wähle die richtig umgestellte Gleichung.", [umstellWahl(rng, u)],
           "Steht die gesuchte Größe im Zähler oder im Nenner? Was hebt das Teilen auf?", `$${u.nach} = ${u.richtig}$`),
-        schritt(`${r.text} Rechne mit Einheiten.`, [groesseFeld(r.wert, r.einheit, `$${r.symbol} =$`)],
-          "Setze die Werte mit ihren Einheiten in die umgestellte Gleichung ein.", r.weg),
+        schritt(`${r.text} Rechne mit Einheiten.`, r.einheit ? [groesseFeld(r.wert, r.einheit, `$${r.symbol} =$`)] : [{ t: "text", parts: [`$${r.symbol} =$ `, zahlGap(r.wert)] }],
+          "Stelle zuerst die Gleichung nach der gesuchten Größe um und setze dann die Werte mit ihren Einheiten ein.", r.weg),
       ],
       context: `umstellen 2 ${u.gleichung} ${u.nach} ${r.wert}`,
     };
   }
-  const [p, p2] = sample(rng, PROBE, 2) as [(typeof PROBE)[number], (typeof PROBE)[number]];
-  const u = p.umstellung;
+  // Stufe 3: erst selbst umstellen, dann an einer anderen Gleichung eine fremde Umstellung mit den Einheiten prüfen.
+  // Die Hälfte dieser Umstellungen ist falsch, die Einheit folgt also nicht aus dem Namen der gesuchten Größe.
+  const u = pick(rng, PRODUKT);
+  const p = pick(rng, PROBE.filter((x) => x.umstellung.gleichung !== u.gleichung));
+  const nach = p.umstellung.nach;
+  const fehler = rng() < 0.5 ? pick(rng, p.fehler) : null;
+  const mia = fehler ? fehler.tex : p.umstellung.richtig;
+  const einheit = fehler ? fehler.einheit : p.richtig;
+  const andere = [...new Set(p.fehler.map((f) => f.einheit))].filter((e) => e !== einheit);
+  const weitere = ["$\\mathsf{m}$", "$\\mathsf{s}$", "$\\mathsf{m/s}$", "$\\mathsf{m^2}$"].filter((e) => e !== einheit && e !== p.richtig && !andere.includes(e));
+  const auswahl = [...new Set([...(fehler ? [p.richtig] : []), ...andere, ...sample(rng, weitere, 2)])].slice(0, 3);
+  const passt = `Ja: Es kommt die Einheit heraus, die zu $${nach}$ gehört.`;
+  const passtNicht = `Nein: Es kommt nicht die Einheit heraus, die zu $${nach}$ gehört.`;
   return {
-    intro: [{ t: "text", parts: [`Die Gleichung $${u.gleichung}$ soll nach $${u.nach}$ umgestellt werden.`] }],
+    intro: [{ t: "text", parts: [`${u.was}: Die Gleichung $${u.gleichung}$ soll nach $${u.nach}$ umgestellt werden.`] }],
     steps: [
       schritt("Wähle die richtig umgestellte Gleichung.", [umstellWahl(rng, u)],
         `Was musst du auf beiden Seiten tun, damit $${u.nach}$ allein steht?`, `$${u.nach} = ${u.richtig}$`),
-      schritt(`Einheitenprobe: Du setzt ${p.einsetzen} ein. Welche Einheit kommt für $${u.nach}$ heraus?`,
-        [wahl(rng, p.richtig, p.falsch.map((f) => ({ text: f, grund: "Setze nur die Einheiten in die umgestellte Gleichung ein und kürze: Was bleibt übrig?" })))],
-        "Rechne nur mit den Einheiten: Gleiche Einheiten in Zähler und Nenner kürzen sich.", `Die Einheiten gekürzt ergeben ${p.richtig}. Das passt zur Größe $${u.nach}$: Die Umstellung stimmt.`),
-      schritt(`Noch eine Einheitenprobe: $${p2.umstellung.nach} = ${p2.umstellung.richtig}$. Du setzt ${p2.einsetzen} ein. Welche Einheit kommt heraus?`,
-        [wahl(rng, p2.richtig, p2.falsch.map((f) => ({ text: f, grund: "Setze nur die Einheiten ein und kürze: Was bleibt übrig?" })))],
-        "Rechne nur mit den Einheiten: Gleiche Einheiten in Zähler und Nenner kürzen sich.", `Die Einheiten gekürzt ergeben ${p2.richtig}.`),
+      schritt(`Mia hat $${p.umstellung.gleichung}$ umgestellt zu $${nach} = ${mia}$. Sie setzt ${p.einsetzen} ein. Welche Einheit liefert ihre rechte Seite?`,
+        [wahl(rng, einheit, auswahl.map((f) => ({ text: f, grund: "Setze nur die Einheiten in Mias rechte Seite ein und kürze: Was bleibt übrig?" })))],
+        "Rechne nur mit den Einheiten: Gleiche Einheiten in Zähler und Nenner kürzen sich.", `Die rechte Seite $${mia}$ ergibt die Einheit ${einheit}.`),
+      schritt(`Kann Mias Gleichung $${nach} = ${mia}$ stimmen?`,
+        [wahl(rng, fehler ? passtNicht : passt, [{ text: fehler ? passt : passtNicht, grund: `Welche Einheit gehört zu $${nach}$? Vergleiche sie mit deinem Ergebnis der Einheitenprobe.` }])],
+        `Welche Einheit muss $${nach}$ haben? Vergleiche mit deinem Ergebnis.`,
+        fehler
+          ? `Zu $${nach}$ gehört ${p.richtig}, Mias rechte Seite liefert aber ${einheit}. Richtig ist $${nach} = ${p.umstellung.richtig}$.`
+          : `Zu $${nach}$ gehört ${p.richtig}, und genau das liefert die rechte Seite. Die Einheiten passen.`),
     ],
-    context: `umstellen 3 ${u.gleichung} ${u.nach} | ${p2.umstellung.gleichung} ${p2.umstellung.nach}`,
+    context: `umstellen 3 ${u.gleichung} ${u.nach} | ${p.umstellung.gleichung} ${nach} ${mia}`,
   };
 }
 
@@ -334,82 +480,111 @@ function groesseGleichungUmstellen(level: Level, rng: Rng): Gen {
 
 function gleichfoermigErkennen(level: Level, rng: Rng): Gen {
   const zeit = pick(rng, [2, 4, 5, 10]);
-  const weg = zeit * between(rng, 3, 12);
+  /** Positionen aus Startwert und Zuwächsen */
+  const positionen = (start: number, zuwachs: number[]) => zuwachs.reduce((p, z) => [...p, p[p.length - 1]! + z], [start]);
   if (level === 1) {
-    const b = weg + 5, c = weg + 8;
+    const d = between(rng, 8, 30), k = between(rng, 2, 4);
+    const start = () => pick(rng, [0, 5, 10, 20, 30]);
+    const reihe = (zuwachs: number[]) => `${positionen(start(), zuwachs).map((x) => `${x} m`).join(", ")}`;
+    const grund = "Rechne den Zuwachs von Messung zu Messung aus: Ist er jedes Mal gleich?";
+    const falsch = sample(rng, [[d, d + k, d + 2 * k], [d + 2 * k, d + k, d], [d, d + 2 * k, d], [d + k, d, d + k]], 2);
     return {
-      intro: [{ t: "text", parts: [`Drei Fahrzeuge fahren geradeaus. Gemessen wird der Weg nach ${zeit} s, ${2 * zeit} s und ${3 * zeit} s.`] }],
-      steps: [schritt("Welches Fahrzeug bewegt sich gleichförmig?", [wahl(rng,
-        `Wege: ${deutsch(weg)} m, ${deutsch(2 * weg)} m, ${deutsch(3 * weg)} m`,
-        [
-          { text: `Wege: ${deutsch(weg)} m, ${deutsch(2 * weg + 5)} m, ${deutsch(3 * weg + 15)} m`, grund: "Rechne den Zuwachs von Messung zu Messung aus: Ist er jedes Mal gleich?" },
-          { text: `Wege: ${deutsch(weg)} m, ${deutsch(b)} m, ${deutsch(c)} m`, grund: "Rechne den Zuwachs von Messung zu Messung aus: Ist er jedes Mal gleich?" },
-        ],
-      )], "Bei gleichförmiger Bewegung wächst der Weg in gleichen Zeiten um gleich viel.", `Gleichförmig bedeutet: gleiche Wege in gleichen Zeiten. Hier kommen alle ${zeit} s genau ${deutsch(weg)} m dazu.`)],
-      context: `gleichfoermig 1 ${zeit}${weg}`,
+      intro: [{ t: "text", parts: [`Drei Fahrzeuge fahren geradeaus. Alle ${zeit} s wird gemessen, wie weit jedes von der Startmarke entfernt ist.`] }],
+      steps: [schritt("Welches Fahrzeug bewegt sich gleichförmig?", [wahl(rng, reihe([d, d, d]), falsch.map((z) => ({ text: reihe(z), grund })))],
+        "Bei gleichförmiger Bewegung wächst der Weg in gleichen Zeiten um gleich viel.", `Gleichförmig bedeutet: gleiche Wege in gleichen Zeiten. Hier kommen alle ${zeit} s genau ${d} m dazu.`)],
+      context: `gleichfoermig 1 ${zeit} ${d} ${k}`,
     };
   }
   if (level === 2) {
+    const art = pick(rng, ["gleich", "schneller", "langsamer"] as const);
+    const d = between(rng, 4, 12), k = between(rng, 2, 3), start = pick(rng, [0, 5, 10, 20]);
+    const zuwachs = [0, 1, 2, 3].map((i) => (art === "gleich" ? d : art === "schneller" ? d + i * k : d + (3 - i) * k));
+    const pos = positionen(start, zuwachs);
+    const texte = {
+      gleich: "Ja: In gleichen Zeiten kommen gleiche Wege dazu.",
+      position: "Ja: Die Position wird von Zeile zu Zeile größer.",
+      schneller: "Nein: Die Wege je Abschnitt werden immer größer.",
+      langsamer: "Nein: Die Wege je Abschnitt werden immer kleiner.",
+    };
+    const gruende = {
+      gleich: "Vergleiche die letzte Spalte: Sind alle Zuwächse gleich?",
+      position: "Die Position wird bei jeder Fahrt nach vorn größer. Vergleiche die letzte Spalte.",
+      schneller: "Lies die letzte Spalte von oben nach unten: Werden die Werte größer?",
+      langsamer: "Lies die letzte Spalte von oben nach unten: Werden die Werte kleiner?",
+    };
     return {
-      intro: [{ t: "text", parts: ["Die Tabelle zeigt Messwerte eines Wagens."] }],
+      intro: [{ t: "text", parts: [`Ein Wagen fährt an einer Messlatte entlang. Alle ${zeit} s wird seine Position $s$ abgelesen.`] }],
       steps: [
-        schritt("Ergänze die fehlenden Wege.", [{ t: "table", head: [["t in s"], ["s in m"]], rows: [[[`${zeit}`], [`${deutsch(weg)}`]], [[`${2 * zeit}`], [zahlGap(2 * weg)]], [[`${3 * zeit}`], [zahlGap(3 * weg)]]], rowHeads: false }], "Der Weg wächst in gleichen Zeitabständen um den gleichen Betrag.", `Nach ${3 * zeit} s sind es ${deutsch(3 * weg)} m.`),
-        schritt("Welche Aussage beschreibt die Bewegung?", [wahl(rng, "Der Wagen bewegt sich gleichförmig, weil der Weg gleichmäßig wächst.", [
-          { text: "Der Wagen bewegt sich beschleunigt, weil der Weg immer größer wird.", grund: "Der Weg wird größer, aber um wie viel in jedem Zeitabschnitt?" },
-          { text: "Der Wagen steht, weil die Zeitabstände gleich bleiben.", grund: "Der Weg ändert sich von Zeile zu Zeile. Steht der Wagen dann?" },
-        ])], "Bilde den Quotienten aus Weg und Zeit.", "Gleiche Wege in gleichen Zeiten bedeuten konstante Geschwindigkeit.")],
-      context: `gleichfoermig 2 ${zeit}${weg}`,
+        schritt("Wie viele Meter kommen in jedem Zeitabschnitt dazu? Ergänze die letzte Spalte.", [{ t: "table", head: [["$t$ in $\\mathsf{s}$"], ["$s$ in $\\mathsf{m}$"], ["dazu in $\\mathsf{m}$"]], rows: pos.map((p, i) => [[String(i * zeit)], [String(p)], i === 0 ? [""] : [zahlGap(zuwachs[i - 1]!)]]), rowHeads: false }],
+          "Ziehe von jeder Position die Position in der Zeile darüber ab.", `Die Zuwächse sind ${zuwachs.map((z) => `${z} m`).join(", ")}.`),
+        schritt("Fährt der Wagen gleichförmig?", [wahl(rng, texte[art], (Object.keys(texte) as (keyof typeof texte)[]).filter((x) => x !== art).map((x) => ({ text: texte[x], grund: gruende[x] })))],
+          "Was muss bei gleichförmiger Bewegung für die Wege in gleichen Zeiten gelten?",
+          art === "gleich" ? "Gleiche Wege in gleichen Zeiten: Die Bewegung ist gleichförmig." : `Die Wege in gleichen Zeiten werden ${art === "schneller" ? "größer" : "kleiner"}: Die Bewegung ist nicht gleichförmig.`),
+      ],
+      context: `gleichfoermig 2 ${art} ${zeit} ${d} ${k} ${start}`,
     };
   }
   // Stufe 3 (Katalog): Alltagsbewegung einordnen und begründen; nur Bewegungen ohne Diagramme (die kommen in 2.4)
   const TEMPO = "Ändert sich das Tempo, oder bleibt es gleich?";
   return poolAufgabe([
-    { frage: "Welche Bewegung ist ungefähr gleichförmig?", richtig: "Eine Rolltreppe, die gleichmäßig nach oben fährt.", falsch: [
-      { text: "Ein Zug, der gerade aus dem Bahnhof anfährt.", grund: "Beim Anfahren wird der Zug schneller. Bleibt sein Tempo gleich?" },
+    { frage: "Welche Bewegung ist ungefähr gleichförmig?", richtig: "Eine Rolltreppe, die dich nach oben trägt.", falsch: [
+      { text: "Ein Zug, der aus dem Bahnhof losfährt.", grund: "Beim Anfahren wird der Zug schneller. Bleibt sein Tempo gleich?" },
       { text: "Ein Ball, der vom Tisch auf den Boden fällt.", grund: "Beim Fallen wird der Ball immer schneller. Bleibt sein Tempo gleich?" },
-      { text: "Ein Fahrrad, das an der Ampel abbremst.", grund: "Beim Bremsen wird das Fahrrad langsamer. Bleibt sein Tempo gleich?" },
-    ], hint: TEMPO, erklaerung: "Gleichförmig ist eine Bewegung mit gleichbleibender Geschwindigkeit: gleiche Wege in gleichen Zeiten. Die Rolltreppe fährt immer gleich schnell." },
-    { frage: "Welcher Gegenstand bewegt sich ungefähr gleichförmig?", richtig: "Ein Koffer auf einem gleichmäßig laufenden Gepäckband.", falsch: [
+      { text: "Ein Fahrrad, das vor der Ampel bremst.", grund: "Beim Bremsen wird das Fahrrad langsamer. Bleibt sein Tempo gleich?" },
+    ], hint: TEMPO, erklaerung: "Eine Rolltreppe fährt immer gleich schnell. Gleiche Wege in gleichen Zeiten: Die Bewegung ist gleichförmig." },
+    { frage: "Welcher Gegenstand bewegt sich ungefähr gleichförmig?", richtig: "Ein Koffer, der auf dem Gepäckband an dir vorbeizieht.", falsch: [
       { text: "Ein Apfel, der vom Baum auf die Wiese fällt.", grund: "Beim Fallen wird der Apfel immer schneller. Bleibt sein Tempo gleich?" },
       { text: "Ein Auto, das zum Überholen Gas gibt.", grund: "Beim Gasgeben wird das Auto schneller. Bleibt sein Tempo gleich?" },
       { text: "Eine Schaukel, die hin und her schwingt.", grund: "Die Schaukel wird schneller und wieder langsamer. Bleibt ihr Tempo gleich?" },
-    ], hint: TEMPO, erklaerung: "Das Gepäckband läuft gleichmäßig: Der Koffer legt in gleichen Zeiten gleiche Wege zurück." },
-    { frage: "Ein Auto fährt mit Tempomat auf einer geraden, ebenen Autobahn. Wie bewegt es sich?", richtig: "gleichförmig, denn das Tempo bleibt gleich", falsch: [
-      { text: "beschleunigt, denn es fährt sehr schnell", grund: "Schnell fahren heißt nicht schneller werden. Ändert sich das Tempo?" },
-      { text: "verzögert, denn der Tempomat bremst es", grund: "Der Tempomat hält das Tempo fest. Wird das Auto langsamer?" },
-    ], hint: TEMPO, erklaerung: "Der Tempomat hält die Geschwindigkeit fest: Die Bewegung ist gleichförmig." },
-    { frage: "Eine Seilbahngondel fährt auf freier Strecke mit gleichbleibendem Tempo bergauf. Wie bewegt sie sich?", richtig: "gleichförmig, denn das Tempo bleibt gleich", falsch: [
-      { text: "beschleunigt, denn es geht bergauf", grund: "Bergauf heißt nicht schneller werden. Ändert sich das Tempo der Gondel?" },
-      { text: "beschleunigt, denn das Seil zieht sie", grund: "Das Seil zieht auch bei gleichem Tempo. Ändert sich das Tempo der Gondel?" },
-    ], hint: TEMPO, erklaerung: "Gleichbleibendes Tempo heißt gleichförmig, auch wenn es bergauf geht." },
-    { frage: "Ein Läufer schafft in jeder Minute genau 200 m. Wie bewegt er sich?", richtig: "gleichförmig, denn in gleichen Zeiten schafft er gleiche Wege", falsch: [
-      { text: "beschleunigt, denn sein Weg wird immer länger", grund: "Der Weg wird länger, aber in jeder Minute um gleich viel. Ändert sich das Tempo?" },
-      { text: "verzögert, denn er wird mit der Zeit müde", grund: "Davon steht nichts im Text: Er schafft in jeder Minute genau 200 m." },
+    ], hint: TEMPO, erklaerung: "Das Gepäckband läuft immer gleich schnell: Der Koffer legt in gleichen Zeiten gleiche Wege zurück." },
+    { frage: "Auf der Autobahn steht der Tacho eines Autos zehn Minuten lang auf 120 km/h. Die Straße ist gerade. Wie bewegt sich das Auto?", richtig: "gleichförmig, denn der Tacho zeigt immer dasselbe", falsch: [
+      { text: "gleichförmig, denn die Straße ist völlig gerade", grund: "Auch auf einer geraden Straße kann man schneller werden. Was zeigt der Tacho?" },
+      { text: "beschleunigt, denn 120 km/h ist sehr schnell", grund: "Schnell fahren heißt nicht schneller werden. Ändert sich die Anzeige des Tachos?" },
+      { text: "verzögert, denn der Fahrtwind bremst das Auto", grund: "Sieh auf den Tacho: Zeigt er mit der Zeit weniger an?" },
+    ], hint: TEMPO, erklaerung: "Der Tacho zeigt die ganze Zeit denselben Wert: Die Bewegung ist gleichförmig." },
+    { frage: "Eine Seilbahngondel kommt auf ihrem Weg bergauf in jeder Sekunde 5 m weit. Wie bewegt sie sich?", richtig: "gleichförmig, denn jede Sekunde kommen 5 m dazu", falsch: [
+      { text: "gleichförmig, denn das Seil ist straff gespannt", grund: "Ein straffes Seil allein sagt nichts über das Tempo. Vergleiche die Wege in jeder Sekunde." },
+      { text: "beschleunigt, denn es geht die ganze Zeit bergauf", grund: "Bergauf heißt nicht schneller werden. Vergleiche die Wege in jeder Sekunde." },
+      { text: "verzögert, denn bergauf wird jede Fahrt langsamer", grund: "Lies noch einmal: Wie weit kommt die Gondel in jeder Sekunde?" },
+    ], hint: "Vergleiche die Wege in jeder Sekunde.", erklaerung: "In jeder Sekunde kommt derselbe Weg dazu: Die Bewegung ist gleichförmig, auch wenn es bergauf geht." },
+    { frage: "Ein Läufer schafft in jeder Minute genau 200 m. Wie bewegt er sich?", richtig: "gleichförmig, denn jede Minute kommen 200 m dazu", falsch: [
+      { text: "gleichförmig, denn er läuft ohne Pause immer weiter", grund: "Ohne Pause kann man auch schneller oder langsamer werden. Wie weit kommt er in jeder Minute?" },
+      { text: "beschleunigt, denn er hat immer mehr Weg hinter sich", grund: "Der gesamte Weg wird länger, aber in jeder Minute um gleich viel. Ändert sich das Tempo?" },
+      { text: "verzögert, denn er wird mit der Zeit müde", grund: "Davon steht nichts im Text. Wie weit kommt er in jeder Minute?" },
     ], hint: "Vergleiche die Wege in jeder Minute.", erklaerung: "Gleiche Wege in gleichen Zeiten: Die Bewegung ist gleichförmig." },
-    { frage: "Ein Flugzeug fliegt auf Reiseflughöhe mit 850 km/h geradeaus. Wie bewegt es sich?", richtig: "gleichförmig, denn das Tempo bleibt gleich", falsch: [
-      { text: "beschleunigt, denn es ist sehr schnell", grund: "Schnell sein heißt nicht schneller werden. Ändert sich das Tempo?" },
-      { text: "verzögert, denn die Luft bremst es", grund: "Die Triebwerke gleichen das Bremsen der Luft aus. Ändert sich das Tempo?" },
-    ], hint: TEMPO, erklaerung: "Geradeaus mit gleichem Tempo: Die Bewegung ist gleichförmig." },
+    { frage: "Die Anzeige in einem Flugzeug meldet um 10 Uhr, um 11 Uhr und um 12 Uhr jedes Mal 850 km/h. Wie fliegt das Flugzeug in dieser Zeit vermutlich?", richtig: "gleichförmig, denn die Anzeige bleibt gleich", falsch: [
+      { text: "gleichförmig, denn es fliegt hoch über den Wolken", grund: "Auch hoch oben kann ein Flugzeug schneller werden. Vergleiche die drei Werte." },
+      { text: "beschleunigt, denn es ist sehr schnell unterwegs", grund: "Schnell sein heißt nicht schneller werden. Vergleiche die drei Werte." },
+      { text: "verzögert, denn die Luft bremst das Flugzeug", grund: "Vergleiche die drei Werte: Werden sie kleiner?" },
+    ], hint: "Vergleiche die drei Werte.", erklaerung: "Dreimal derselbe Wert: Das Flugzeug fliegt vermutlich die ganze Zeit gleichförmig." },
     { frage: "Ein Bus fährt an der Haltestelle los. Wie bewegt er sich in den ersten Sekunden?", richtig: "beschleunigt, denn er wird schneller", falsch: [
+      { text: "beschleunigt, denn sein Motor ist laut", grund: "Die Art stimmt, die Begründung nicht: Ein lauter Motor sagt nichts über das Tempo." },
       { text: "gleichförmig, denn er fährt geradeaus", grund: "Geradeaus allein reicht nicht. Ändert sich das Tempo beim Losfahren?" },
-      { text: "gleichförmig, denn der Motor läuft gleichmäßig", grund: "Entscheidend ist das Tempo des Busses. Bleibt es beim Losfahren gleich?" },
+      { text: "verzögert, denn er ist noch ziemlich langsam", grund: "Langsam sein heißt nicht langsamer werden. Wie ändert sich das Tempo beim Losfahren?" },
     ], hint: TEMPO, erklaerung: "Beim Losfahren nimmt die Geschwindigkeit zu: Die Bewegung ist beschleunigt, nicht gleichförmig." },
     { frage: "Ein Radfahrer rollt auf eine rote Ampel zu und bremst. Wie bewegt er sich?", richtig: "verzögert, denn er wird langsamer", falsch: [
+      { text: "verzögert, denn die Ampel zeigt Rot", grund: "Die Art stimmt, die Begründung nicht: Die Farbe der Ampel sagt nichts über das Tempo." },
       { text: "gleichförmig, denn die Straße ist gerade", grund: "Eine gerade Straße allein reicht nicht. Ändert sich das Tempo beim Bremsen?" },
-      { text: "beschleunigt, denn er tritt fest auf die Bremse", grund: "Beim Bremsen nimmt das Tempo ab. Wird er schneller oder langsamer?" },
+      { text: "beschleunigt, denn er bremst sehr kräftig", grund: "Kräftig bremsen: Wird er dabei schneller oder langsamer?" },
     ], hint: TEMPO, erklaerung: "Beim Bremsen nimmt die Geschwindigkeit ab: Die Bewegung ist nicht gleichförmig." },
-    { frage: "Ein Fallschirmspringer sinkt mit offenem Schirm mit gleichbleibendem Tempo nach unten. Wie bewegt er sich?", richtig: "gleichförmig, denn das Tempo bleibt gleich", falsch: [
-      { text: "beschleunigt, denn alles, was fällt, wird schneller", grund: "Mit offenem Schirm bleibt das Tempo gleich. Lies noch einmal, was im Text steht." },
-      { text: "verzögert, denn der Schirm bremst ihn immer weiter ab", grund: "Der Schirm bremst so, dass das Tempo gleich bleibt. Wird er noch langsamer?" },
-    ], hint: TEMPO, erklaerung: "Gleichbleibendes Tempo: Die Bewegung ist gleichförmig, auch wenn es nach unten geht." },
-    { frage: "Ein Fahrzeug fährt in 10 s 150 m, in 20 s 300 m und in 30 s 450 m. Wie bewegt es sich?", richtig: "gleichförmig, in jeweils 10 s schafft es 150 m", falsch: [
-      { text: "beschleunigt, die Wege werden immer länger", grund: "Vergleiche den Zuwachs: Um wie viel wächst der Weg in jeweils 10 s?" },
-      { text: "verzögert, die Zeiten werden immer länger", grund: "Die Zeiten wachsen gleichmäßig. Um wie viel wächst der Weg in jeweils 10 s?" },
-    ], hint: "Um wie viel wächst der Weg in jeweils 10 s?", erklaerung: "In jeweils 10 s kommen 150 m dazu: gleiche Wege in gleichen Zeiten, also gleichförmig mit 15 m/s." },
+    { frage: "Ein Fallschirmspringer mit offenem Schirm sinkt in jeder Sekunde 5 m tiefer. Wie bewegt er sich?", richtig: "gleichförmig, denn jede Sekunde sind es 5 m", falsch: [
+      { text: "gleichförmig, denn sein Schirm ist offen", grund: "Gleich nach dem Öffnen wird er erst langsamer. Was sagt der Text über jede Sekunde?" },
+      { text: "beschleunigt, denn wer fällt, wird immer schneller", grund: "Lies noch einmal: Wie weit sinkt er in jeder Sekunde?" },
+      { text: "verzögert, denn der Schirm bremst ihn", grund: "Vergleiche die Wege in jeder Sekunde: Werden sie kleiner?" },
+    ], hint: "Vergleiche die Wege in jeder Sekunde.", erklaerung: "In jeder Sekunde derselbe Weg: Die Bewegung ist gleichförmig, auch wenn es nach unten geht." },
+    { frage: "Ein Fahrzeug fährt in 10 s 150 m, in 20 s 300 m und in 30 s 450 m. Wie bewegt es sich?", richtig: "gleichförmig, denn alle 10 s kommen 150 m dazu", falsch: [
+      { text: "gleichförmig, denn es fährt immer weiter weg", grund: "Immer weiter weg kommt man auch, wenn man schneller wird. Um wie viel wächst der Weg in jeweils 10 s?" },
+      { text: "beschleunigt, denn die Wege werden immer länger", grund: "Vergleiche den Zuwachs: Um wie viel wächst der Weg in jeweils 10 s?" },
+      { text: "verzögert, denn die Zeiten werden immer länger", grund: "Die Zeiten wachsen gleichmäßig. Um wie viel wächst der Weg in jeweils 10 s?" },
+    ], hint: "Um wie viel wächst der Weg in jeweils 10 s?", erklaerung: "In jeweils 10 s kommen 150 m dazu: gleiche Wege in gleichen Zeiten, also gleichförmig mit $15\\,\\mathsf{m/s}$." },
   ], rng, "bew-gleichfoermig-erkennen 3");
 }
 
-const V_FALSCH = [{ gleichung: "v = s·t", grund: "Die Geschwindigkeit ist der Weg pro Zeit, also geteilt." }, { gleichung: "v = t/s", grund: "Verwechselt: oben steht der Weg, unten die Zeit." }];
+const V_PROBE_MAL = "Probe: Jemand braucht für denselben Weg länger. Wird die Geschwindigkeit nach deiner Formel größer oder kleiner?";
+const V_PROBE_KEHR = "Probe: Jemand schafft in derselben Zeit mehr Weg. Wird die Geschwindigkeit nach deiner Formel größer oder kleiner?";
+const V_FALSCH = [{ gleichung: "v = s·t", grund: V_PROBE_MAL }, { gleichung: "v = t/s", grund: V_PROBE_KEHR }];
+/** beim Einsetzen vertauscht oder malgenommen */
+const vTerme = (s: number, t: number) => [{ term: bruchTerm(t, s), message: V_PROBE_KEHR }, { term: malTerm(s, t), message: V_PROBE_MAL }];
 
 /** v = s : t. Stufe 1: m und s, glatte Zahlen; Stufe 2: km und h mit Dezimalzahlen; Stufe 3: Zeit in min, Ergebnis in m/s (Umrechnung als eigener Schritt) */
 function geschwBerechnen(level: Level, rng: Rng): Gen {
@@ -418,15 +593,15 @@ function geschwBerechnen(level: Level, rng: Rng): Gen {
     const v = pick(rng, f.v);
     const t = f.wer === "Die Schnecke" ? pick(rng, [50, 100, 200, 500]) : pick(rng, [10, 20, 25, 40, 50]);
     const s = rund(v * t, 4);
-    return rechne({
+    return mitTermFehlern(rechne({
       kontext: `geschwindigkeit 1 ${f.wer} ${v}`,
       aufgabe: `${f.wer} ${f.verb} gleichförmig ${deutsch(s)} m in ${deutsch(t)} s. Wie groß ist die Geschwindigkeit?`,
       gegeben: [G("s", "Weg", s, "m"), G("t", "Zeit", t, "s")],
       gesucht: ["v", "Geschwindigkeit", "m/s"],
       formel: F("v = s/t", "s/t", ["v", "s", "t"], V_FALSCH, "s/t", "Du suchst den Weg, der in einer Sekunde zurückgelegt wird."),
       antwort: "Die Geschwindigkeit beträgt {wert}.",
-      antwortsatz: true,
-    }, 1, rng);
+      antwortsatz: false,
+    }, 1, rng), vTerme(s, t));
   }
   if (level === 2) {
     const f = pick(rng, [{ wer: "Der Radfahrer", verb: "fährt", v: [12, 15, 18, 20, 24] }, { wer: "Der Bus", verb: "fährt", v: [30, 36, 40, 45, 60] }, { wer: "Der Zug", verb: "fährt", v: [72, 90, 100, 120, 140] }, { wer: "Die Läuferin", verb: "läuft", v: [8, 10, 12, 14, 16] }]);
@@ -447,7 +622,7 @@ function geschwBerechnen(level: Level, rng: Rng): Gen {
   const v = pick(rng, f.v);
   const tMin = pick(rng, [2, 4, 5, 10, 12]);
   const s = v * tMin * 60;
-  return rechne({
+  return mitAbstand(rechne({
     kontext: `geschwindigkeit 3 ${f.wer} ${v} ${tMin}`,
     aufgabe: `${f.wer} ${f.verb} gleichförmig ${deutsch(s)} m in ${deutsch(tMin)} min. Wie groß ist die Geschwindigkeit in m/s?`,
     gegeben: [G("s", "Weg", s, "m"), G("t", "Zeit", tMin, "min")],
@@ -455,67 +630,72 @@ function geschwBerechnen(level: Level, rng: Rng): Gen {
     formel: F("v = s/t", "s/t", ["v", "s", "t"], V_FALSCH, "s/t", "Du suchst den Weg, der in einer Sekunde zurückgelegt wird."),
     antwort: "Die Geschwindigkeit beträgt {wert}.",
     zusammen: true,
-  }, 3, rng);
+  }, 3, rng));
 }
 
-/** s = v · t. Stufe 1: km/h und h; Stufe 2: m/s und s; Stufe 3: m/s und min (Umrechnung als eigener Schritt) */
+/** s = v · t. Stufe 1: km/h und h; Stufe 2: m/s und min (eine Umrechnung); Stufe 3: km/h und min (zwei Umrechnungen) */
 function wegBerechnen(level: Level, rng: Rng): Gen {
-  const S_FALSCH = [{ gleichung: "s = v/t", grund: "Geschwindigkeit durch Zeit ergibt keinen Weg. Wie kommst du von der Geschwindigkeit zum Weg?" }, { gleichung: "s = t/v", grund: "Verwechselt: Der Weg ist Geschwindigkeit mal Zeit." }];
+  const PROBE_ZEIT = "Probe: Jemand ist länger unterwegs. Kommt er nach deiner Formel weiter oder weniger weit?";
+  const PROBE_TEMPO = "Probe: Jemand ist schneller. Kommt er nach deiner Formel in derselben Zeit weiter oder weniger weit?";
+  const S_FALSCH = [{ gleichung: "s = v/t", grund: PROBE_ZEIT }, { gleichung: "s = t/v", grund: PROBE_TEMPO }];
   if (level === 1) {
     const f = pick(rng, [{ wer: "Ein Auto", pron: "es", verb: "fährt", v: [50, 60, 80, 100, 120] }, { wer: "Ein Radfahrer", pron: "er", verb: "fährt", v: [12, 15, 18, 20] }, { wer: "Ein Zug", pron: "er", verb: "fährt", v: [80, 120, 160, 200] }]);
     const kmh = pick(rng, f.v);
     const zeitH = pick(rng, [0.5, 1.5, 2, 3]);
-    return rechne({
+    return mitTermFehlern(rechne({
       kontext: `weg 1 ${f.wer} ${kmh} ${zeitH}`,
       aufgabe: `${f.wer} ${f.verb} gleichförmig mit ${deutsch(kmh)} km/h. Welchen Weg legt ${f.pron} in ${deutsch(zeitH)} h zurück?`,
       gegeben: [G("v", "Geschwindigkeit", kmh, "km/h"), G("t", "Zeit", zeitH, "h")],
       gesucht: ["s", "Weg", "km"],
       formel: F("s = v · t", "v*t", ["s", "v", "t"], S_FALSCH, "v*t", "In jeder Stunde kommt derselbe Weg dazu."),
       antwort: "Der Weg beträgt {wert}.",
-      antwortsatz: true,
-    }, 1, rng);
+      antwortsatz: false,
+    }, 1, rng), [{ term: bruchTerm(kmh, zeitH), message: PROBE_ZEIT }, { term: bruchTerm(zeitH, kmh), message: PROBE_TEMPO }]);
   }
-  const f = pick(rng, [{ wer: "Eine Läuferin", pron: "sie", verb: "läuft", v: [3, 4, 5, 6] }, { wer: "Ein Radfahrer", pron: "er", verb: "fährt", v: [5, 6, 8, 10] }, { wer: "Ein Auto", pron: "es", verb: "fährt", v: [15, 20, 25, 30] }]);
-  const v = pick(rng, f.v);
+  const tMin = pick(rng, [2, 3, 5, 10]);
   if (level === 2) {
-    const t = pick(rng, [20, 30, 45, 60, 90]);
-    return rechne({
-      kontext: `weg 2 ${f.wer} ${v} ${t}`,
-      aufgabe: `${f.wer} ${f.verb} gleichförmig mit ${deutsch(v)} m/s. Welchen Weg legt ${f.pron} in ${deutsch(t)} s zurück?`,
-      gegeben: [G("v", "Geschwindigkeit", v, "m/s"), G("t", "Zeit", t, "s")],
+    const f = pick(rng, [{ wer: "Eine Läuferin", pron: "sie", verb: "läuft", v: [3, 4, 5, 6] }, { wer: "Ein Radfahrer", pron: "er", verb: "fährt", v: [5, 6, 8, 10] }, { wer: "Ein Auto", pron: "es", verb: "fährt", v: [15, 20, 25, 30] }]);
+    const v = pick(rng, f.v);
+    return mitAbstand(rechne({
+      kontext: `weg 2 ${f.wer} ${v} ${tMin}`,
+      aufgabe: `${f.wer} ${f.verb} gleichförmig mit ${deutsch(v)} m/s. Welchen Weg legt ${f.pron} in ${deutsch(tMin)} min zurück?`,
+      gegeben: [G("v", "Geschwindigkeit", v, "m/s"), G("t", "Zeit", tMin, "min")],
       gesucht: ["s", "Weg", "m"],
       formel: F("s = v · t", "v*t", ["s", "v", "t"], S_FALSCH, "v*t", "In jeder Sekunde kommt derselbe Weg dazu."),
       antwort: "Der Weg beträgt {wert}.",
       zusammen: true,
-    }, 2, rng);
+    }, 2, rng));
   }
-  const tMin = pick(rng, [2, 3, 5, 10]);
-  return rechne({
+  const f = pick(rng, [{ wer: "Eine Läuferin", pron: "sie", verb: "läuft", v: [9, 10.8, 14.4, 18] }, { wer: "Ein Radfahrer", pron: "er", verb: "fährt", v: [18, 27, 36] }, { wer: "Ein Auto", pron: "es", verb: "fährt", v: [54, 72, 90, 108] }]);
+  const v = pick(rng, f.v);
+  return mitAbstand(rechne({
     kontext: `weg 3 ${f.wer} ${v} ${tMin}`,
-    aufgabe: `${f.wer} ${f.verb} gleichförmig mit ${deutsch(v)} m/s. Welchen Weg legt ${f.pron} in ${deutsch(tMin)} min zurück?`,
-    gegeben: [G("v", "Geschwindigkeit", v, "m/s"), G("t", "Zeit", tMin, "min")],
+    aufgabe: `${f.wer} ${f.verb} gleichförmig mit ${deutsch(v)} km/h. Wie viele Meter legt ${f.pron} in ${deutsch(tMin)} min zurück?`,
+    gegeben: [G("v", "Geschwindigkeit", v, "km/h"), G("t", "Zeit", tMin, "min")],
     gesucht: ["s", "Weg", "m"],
     formel: F("s = v · t", "v*t", ["s", "v", "t"], S_FALSCH, "v*t", "In jeder Sekunde kommt derselbe Weg dazu."),
     antwort: "Der Weg beträgt {wert}.",
     zusammen: true,
-  }, 3, rng);
+  }, 3, rng));
 }
 
 /** t = s : v. Stufe 1: km und km/h, Ergebnis in h; Stufe 2: m und m/s; Stufe 3: km und m/s (Umrechnung als eigener Schritt) */
 function zeitBerechnen(level: Level, rng: Rng): Gen {
-  const T_FALSCH = [{ gleichung: "t = v/s", grund: "Verwechselt: Oben steht der Weg, unten die Geschwindigkeit." }, { gleichung: "t = s·v", grund: "Die Zeit ist der Weg geteilt durch die Geschwindigkeit. Probe: 100 km mit 50 km/h dauern 2 h." }];
+  const PROBE_WEG = "Probe: Braucht man für einen längeren Weg nach deiner Formel mehr oder weniger Zeit?";
+  const PROBE_TEMPO = "Probe: Braucht man mit größerer Geschwindigkeit nach deiner Formel mehr oder weniger Zeit?";
+  const T_FALSCH = [{ gleichung: "t = v/s", grund: PROBE_WEG }, { gleichung: "t = s·v", grund: PROBE_TEMPO }];
   if (level === 1) {
     const kmh = pick(rng, [20, 30, 40, 50, 60, 80]);
     const weg = kmh * pick(rng, [0.5, 1.5, 2, 3, 4]);
-    return rechne({
+    return mitTermFehlern(rechne({
       kontext: `zeit 1 ${kmh} ${weg}`,
       aufgabe: `Ein Auto legt ${deutsch(weg)} km mit gleichbleibend ${deutsch(kmh)} km/h zurück. Wie lange ist es unterwegs?`,
       gegeben: [G("s", "Weg", weg, "km"), G("v", "Geschwindigkeit", kmh, "km/h")],
       gesucht: ["t", "Zeit", "h", { units: ["h", "min", "s"] }],
       formel: F("t = s/v", "s/v", ["t", "s", "v"], T_FALSCH, "s/v", "Wie oft passt die Strecke einer Stunde in den ganzen Weg?"),
       antwort: "Das Auto ist {wert} unterwegs.",
-      antwortsatz: true,
-    }, 1, rng);
+      antwortsatz: false,
+    }, 1, rng), [{ term: bruchTerm(kmh, weg), message: PROBE_WEG }, { term: malTerm(weg, kmh), message: PROBE_TEMPO }]);
   }
   if (level === 2) {
     const v = pick(rng, [2, 4, 5, 8, 10, 25]);
@@ -532,7 +712,7 @@ function zeitBerechnen(level: Level, rng: Rng): Gen {
   }
   const v = pick(rng, [4, 5, 8, 10, 20, 25]);
   const km = pick(rng, [1, 1.2, 2, 2.4, 3, 6]);
-  return rechne({
+  return mitAbstand(rechne({
     kontext: `zeit 3 ${v} ${km}`,
     aufgabe: `Ein Fahrzeug fährt gleichförmig mit ${deutsch(v)} m/s. Wie lange braucht es für ${deutsch(km)} km?`,
     gegeben: [G("s", "Weg", km, "km"), G("v", "Geschwindigkeit", v, "m/s")],
@@ -540,38 +720,99 @@ function zeitBerechnen(level: Level, rng: Rng): Gen {
     formel: F("t = s/v", "s/v", ["t", "s", "v"], T_FALSCH, "s/v", "Wie oft passt der Weg einer Sekunde in den ganzen Weg?"),
     antwort: "Das Fahrzeug braucht {wert}.",
     zusammen: true,
-  }, 3, rng);
+  }, 3, rng));
 }
 
+const KETTE_MS = [{ zaehler: "1000 m", nenner: "1 km" }, { zaehler: "1 h", nenner: "3600 s" }];
+const KETTE_KMH = [{ zaehler: "1 km", nenner: "1000 m" }, { zaehler: "3600 s", nenner: "1 h" }];
+const nachMs = (stufe: Level, wert: number, rng: Rng) => umrechnen({ stufe, wert, von: "km/h", nach: "m/s", symbol: "v", kette: KETTE_MS }, rng);
+const nachKmh = (stufe: Level, wert: number, rng: Rng) => umrechnen({ stufe, wert, von: "m/s", nach: "km/h", symbol: "v", kette: KETTE_KMH }, rng);
+
+/** Stufe 3: zwei Geschwindigkeiten in verschiedenen Einheiten vergleichen (a in m/s, b in km/h) */
+const VERGLEICHE: { a: string; aWer: string; ms: number; b: string; bWer: string; kmh: number }[] = [
+  { a: "Eine Sprinterin läuft", aWer: "Die Sprinterin", ms: 10, b: "ein Radfahrer fährt", bWer: "Der Radfahrer", kmh: 30 },
+  { a: "Ein Sprinter läuft", aWer: "Der Sprinter", ms: 9, b: "ein Mofa fährt", bWer: "Das Mofa", kmh: 36 },
+  { a: "Eine Radfahrerin fährt", aWer: "Die Radfahrerin", ms: 6, b: "ein Roller fährt", bWer: "Der Roller", kmh: 25 },
+  { a: "Eine Läuferin läuft", aWer: "Die Läuferin", ms: 5, b: "ein Radfahrer fährt", bWer: "Der Radfahrer", kmh: 17 },
+  { a: "Eine Schwalbe fliegt", aWer: "Die Schwalbe", ms: 15, b: "ein Auto fährt", bWer: "Das Auto", kmh: 50 },
+  { a: "Ein Pferd galoppiert", aWer: "Das Pferd", ms: 12, b: "ein Roller fährt", bWer: "Der Roller", kmh: 45 },
+  { a: "Ein Jogger läuft", aWer: "Der Jogger", ms: 3, b: "eine Inlineskaterin fährt", bWer: "Die Inlineskaterin", kmh: 15 },
+  { a: "Eine Schwimmerin schwimmt", aWer: "Die Schwimmerin", ms: 1.5, b: "ein Fußgänger geht", bWer: "Der Fußgänger", kmh: 5 },
+  { a: "Eine Brieftaube fliegt", aWer: "Die Brieftaube", ms: 20, b: "ein Zug fährt", bWer: "Der Zug", kmh: 80 },
+  { a: "Ein Skifahrer fährt", aWer: "Der Skifahrer", ms: 15, b: "ein Reh läuft", bWer: "Das Reh", kmh: 60 },
+  { a: "Ein Windhund läuft", aWer: "Der Windhund", ms: 16, b: "ein Rennpferd läuft", bWer: "Das Rennpferd", kmh: 60 },
+  { a: "Ein Hase rennt", aWer: "Der Hase", ms: 14, b: "ein Moped fährt", bWer: "Das Moped", kmh: 45 },
+  { a: "Eine Katze rennt", aWer: "Die Katze", ms: 8, b: "ein Junge fährt Fahrrad", bWer: "Der Junge", kmh: 20 },
+  { a: "Ein Delfin schwimmt", aWer: "Der Delfin", ms: 11, b: "ein Motorboot fährt", bWer: "Das Motorboot", kmh: 35 },
+  { a: "Eine Biene fliegt", aWer: "Die Biene", ms: 7, b: "ein Mädchen fährt Skateboard", bWer: "Das Mädchen", kmh: 18 },
+  { a: "Ein Strauß rennt", aWer: "Der Strauß", ms: 19, b: "ein Bus fährt", bWer: "Der Bus", kmh: 60 },
+  { a: "Eine Ente fliegt", aWer: "Die Ente", ms: 22, b: "eine Straßenbahn fährt", bWer: "Die Straßenbahn", kmh: 50 },
+  { a: "Ein Eisschnellläufer läuft", aWer: "Der Eisschnellläufer", ms: 13, b: "ein Pferd trabt", bWer: "Das Pferd", kmh: 15 },
+  { a: "Eine Wanderin geht", aWer: "Die Wanderin", ms: 1.2, b: "ein Kanu fährt", bWer: "Das Kanu", kmh: 6 },
+  { a: "Ein Lastenrad fährt", aWer: "Das Lastenrad", ms: 4, b: "ein Traktor fährt", bWer: "Der Traktor", kmh: 25 },
+];
+
+/** Stufe 1: nur km/h in m/s mit glatten Werten; Stufe 2: beide Richtungen, Runden; Stufe 3: vergleichen */
 function kmhMs(level: Level, rng: Rng): Gen {
-  const glatt = pick(rng, [18, 36, 54, 72, 90, 108, 20, 40, 60, 80, 100, 120]);
-  const a = einheitUmrechnen({ stufe: level, wert: glatt, von: "km/h", nach: "m/s", symbol: "v", kette: [{ zaehler: "1000 m", nenner: "1 km" }, { zaehler: "1 h", nenner: "3600 s" }] }, rng);
-  const b = einheitUmrechnen({ stufe: level, wert: pick(rng, [2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25]), von: "m/s", nach: "km/h", symbol: "v", kette: [{ zaehler: "1 km", nenner: "1000 m" }, { zaehler: "3600 s", nenner: "1 h" }] }, rng);
-  return { intro: [...a.intro, ...b.intro.slice(1)], steps: [...a.steps, ...b.steps], context: `kmh-ms ${glatt}` };
+  if (level === 1) {
+    const [x, y] = sample(rng, [18, 36, 54, 72, 90, 108, 126, 144], 2) as [number, number];
+    const a = nachMs(1, x, rng), b = nachMs(1, y, rng);
+    return { intro: a.intro, steps: [...a.steps, ...b.steps], context: `kmh-ms 1 ${x} ${y}` };
+  }
+  if (level === 2) {
+    const x = pick(rng, [20, 25, 30, 40, 45, 50, 70, 80, 100, 130]);
+    const y = pick(rng, [3.5, 4.5, 7, 8, 11, 12.5, 14, 22, 28]);
+    const a = nachMs(2, x, rng), b = nachKmh(2, y, rng);
+    const genau = x / 3.6, gerundet = Math.round(genau * 10) / 10;
+    for (const st of a.steps) {
+      st.instruction = `${st.instruction} Runde auf eine Nachkommastelle.`;
+      st.explanation = `${st.explanation}\nGerundet: $v = ${deutsch(gerundet).replace(",", "{,}")}\\,\\mathsf{m/s}$`;
+      for (const c of teile(st.content)) if (c.t === "groesse" && c.draw) { c.draw.answer = gerundet; c.draw.absTolerance = 0.051; }
+    }
+    return { intro: a.intro, steps: [...a.steps, ...b.steps], context: `kmh-ms 2 ${x} ${y}` };
+  }
+  const f = pick(rng, VERGLEICHE);
+  const aKmh = Math.round(f.ms * 36) / 10;
+  const a = nachKmh(3, f.ms, rng);
+  // nur der Rechenschritt: die Frage nach der Richtung gehört zur Übung „Einheiten umrechnen“
+  const rechnen = a.steps[a.steps.length - 1]!;
+  // nie gleich schnell: sonst stünde das Ergebnis der Umrechnung schon im Text
+  const art = aKmh > f.kmh ? "a" : "b";
+  const texte = { a: `${f.aWer} ist schneller.`, b: `${f.bWer} ist schneller.`, offen: "Das hängt von der Strecke ab." };
+  return {
+    intro: [{ t: "text", parts: [`${f.a} mit ${deutsch(f.ms)} m/s, ${f.b} mit ${f.kmh} km/h.`] }],
+    steps: [
+      rechnen,
+      schritt("Wer ist schneller?", [wahl(rng, texte[art], (["a", "b", "offen"] as const).filter((x) => x !== art).map((x) => ({ text: texte[x], grund: x === "offen" ? "Die Geschwindigkeit sagt schon, wie weit jemand in derselben Zeit kommt." : "Vergleiche die beiden Werte in derselben Einheit." })))],
+        "Zahlen lassen sich nur vergleichen, wenn sie dieselbe Einheit haben.", `${deutsch(f.ms)} m/s sind ${deutsch(aKmh)} km/h. Verglichen mit ${f.kmh} km/h: ${texte[art]}`),
+    ],
+    context: `kmh-ms 3 ${f.aWer} ${f.ms} ${f.kmh}`,
+  };
 }
 
 /** Durchschnittsgeschwindigkeit: Gesamtweg durch Gesamtzeit. Stufe 1: Fahrt mit Pause; Stufe 2: zwei gleich lange Teilstrecken mit verschiedener Geschwindigkeit; Stufe 3: Fehlvorstellung „Mittelwert“ widerlegen */
 function durchschnitt(level: Level, rng: Rng): Gen {
   if (level === 1) {
-    const a = between(rng, 10, 60, 10);
-    const zeit = pick(rng, [1, 2]);
-    const pause = pick(rng, [1, 2]);
+    // Fahrradtempo, Ergebnis mit höchstens zwei Nachkommastellen
+    const faelle = [12, 14, 15, 16, 18, 20, 21, 24].flatMap((a) => [1, 2].flatMap((zeit) => [1, 2].map((pause) => ({ a, zeit, pause })))).filter((x) => Number.isInteger(Math.round((x.a * x.zeit * 1e6) / (x.zeit + x.pause)) / 1e4));
+    const { a, zeit, pause } = pick(rng, faelle);
     const weg = a * zeit;
-    return rechne({
+    return mitTermFehlern(rechne({
       kontext: `durchschnitt 1 ${a} ${zeit} ${pause}`,
       aufgabe: `Ein Radfahrer fährt ${deutsch(zeit)} h lang mit ${deutsch(a)} km/h und macht danach ${deutsch(pause)} h Pause. Wie groß ist seine Durchschnittsgeschwindigkeit über die gesamte Zeit?`,
       gegeben: [G("s", "Gesamtweg", weg, "km"), G("t", "Gesamtzeit", zeit + pause, "h")],
       gesucht: ["v", "Durchschnittsgeschwindigkeit", "km/h"],
-      formel: F("v = s/t", "s/t", ["v", "s", "t"], [{ gleichung: "v = s·t", grund: "Die Geschwindigkeit ist der Weg pro Zeit." }, { gleichung: "v = t/s", grund: "Verwechselt: Oben steht der Weg." }], "s/t", "Nimm den Gesamtweg und die gesamte Zeit, auch die Pause."),
+      formel: F("v = s/t", "s/t", ["v", "s", "t"], V_FALSCH, "s/t", "Nimm den Gesamtweg und die gesamte Zeit, auch die Pause."),
       antwort: "Die Durchschnittsgeschwindigkeit beträgt {wert}.",
-      antwortsatz: true,
-    }, 1, rng);
+      antwortsatz: false,
+    }, 1, rng), [...vTerme(weg, zeit + pause), { term: bruchTerm(weg, zeit), message: "Das ist nur die Fahrzeit. Gehört die Pause nicht zur gesamten Zeit?" }]);
   }
   if (level === 2) {
-    // gleiche Teilstrecken, glatte Teilzeiten: Teilstrecke als gemeinsames Vielfaches beider Geschwindigkeiten
-    const paar = pick(rng, [[20, 60], [30, 60], [40, 120], [20, 30], [30, 90], [40, 60], [60, 90], [20, 40], [45, 90], [30, 45], [15, 30], [40, 80]] as const);
-    const [va, vb] = paar;
-    const teil = pick(rng, [60, 120, 180, 240].filter((x) => x % va === 0 && x % vb === 0).length ? [60, 120, 180, 240].filter((x) => x % va === 0 && x % vb === 0) : [va * vb / 10]);
+    // gleiche Teilstrecken, Teilzeiten in ganzen oder halben Stunden, je Hälfte höchstens 3 h; unter 50 km/h nur kurze Strecken
+    const paar = pick(rng, [[30, 60], [40, 120], [30, 90], [40, 60], [60, 90], [45, 90], [50, 100], [60, 120], [30, 45], [60, 100]] as const);
+    const [va, vb] = rng() < 0.5 ? paar : [paar[1], paar[0]];
+    const teil = pick(rng, [30, 45, 60, 75, 90, 100, 120, 150, 180].filter((x) =>
+      [va, vb].every((v) => Number.isInteger((2 * x) / v) && x / v <= 3) && (Math.min(va, vb) >= 50 || x <= 90)));
     const ta = teil / va, tb = teil / vb, vd = (2 * teil) / (ta + tb);
     const zeitFeld = (wert: number, symbol: string) => groesseFeld(wert, "h", `$${symbol} =$`, { units: ["h", "min"] });
     return {
@@ -585,60 +826,74 @@ function durchschnitt(level: Level, rng: Rng): Gen {
       context: `durchschnitt 2 ${va} ${vb} ${teil}`,
     };
   }
-  // Stufe 3: Wer hat recht? (Mittelwert gegen Gesamtweg durch Gesamtzeit)
-  const paar = pick(rng, [[20, 60], [30, 90], [40, 120], [30, 60], [20, 30], [60, 90]] as const);
+  // Stufe 3: erst rechnen, dann Wer hat recht? Gleiche Strecken: kleiner als der Mittelwert; gleiche Fahrzeiten: genau der Mittelwert
+  const paar = pick(rng, [[30, 60], [30, 90], [40, 120], [45, 90], [50, 100], [60, 90]] as const);
   const [va, vb] = paar;
-  const teil = va * vb / 10;
-  const vd = (2 * teil) / (teil / va + teil / vb);
+  const gleicheZeit = rng() < 0.4;
+  // kleinste Teilstrecke, für die beide Fahrzeiten glatt sind
+  let teil: number = va;
+  while (teil % vb !== 0) teil += va;
   const mittel = (va + vb) / 2;
+  const vd = gleicheZeit ? mittel : (2 * teil) / (teil / va + teil / vb);
   const [a, b] = pick(rng, [["Mia", "Ben"], ["Lea", "Tim"], ["Ida", "Finn"], ["Emma", "Paul"]] as const);
   const mittelZuerst = rng() < 0.5;
-  const sMittel = `Die Durchschnittsgeschwindigkeit ist ${deutsch(mittel)} km/h, denn das liegt genau zwischen ${va} km/h und ${vb} km/h.`;
-  const sRichtig = `Die Durchschnittsgeschwindigkeit ist kleiner als ${deutsch(mittel)} km/h, denn auf der langsamen Hälfte ist das Auto länger unterwegs.`;
-  const [satzA, satzB] = mittelZuerst ? [sMittel, sRichtig] : [sRichtig, sMittel];
-  const recht = mittelZuerst ? b : a;
+  const sMittel = `Die Durchschnittsgeschwindigkeit ist ${deutsch(mittel)} km/h, denn beide Geschwindigkeiten zählen gleich viel.`;
+  const sKleiner = `Die Durchschnittsgeschwindigkeit ist kleiner als ${deutsch(mittel)} km/h, denn das langsame Tempo zählt länger.`;
+  const [satzA, satzB] = mittelZuerst ? [sMittel, sKleiner] : [sKleiner, sMittel];
+  const recht = (mittelZuerst === gleicheZeit) ? a : b;
+  const tz2 = (n: number) => deutsch(n).replace(",", "{,}");
+  const rechnung = gleicheZeit
+    ? schritt(`Angenommen, jede Hälfte der Fahrzeit dauert 1 h. Wie groß ist die Durchschnittsgeschwindigkeit?`,
+      [groesseFeld(vd, "km/h", "$v =$")],
+      "Welchen Weg schafft das Auto in jeder der beiden Stunden? Teile den Gesamtweg durch die Gesamtzeit.",
+      `$v = \\frac{${va}\\,\\mathsf{km} + ${vb}\\,\\mathsf{km}}{2\\,\\mathsf{h}} = ${tz2(vd)}\\,\\mathsf{km/h}$`)
+    : schritt(`Angenommen, die Strecke ist ${deutsch(2 * teil)} km lang (je ${deutsch(teil)} km). Wie groß ist die Durchschnittsgeschwindigkeit?`,
+      [groesseFeld(vd, "km/h", "$v =$", { fehler: [{ wert: mittel, frage: "Das ist der Mittelwert. Berechne zuerst die Zeiten für beide Hälften.", tag: "Mittelwert" }] })],
+      "Berechne die Zeit für jede Hälfte, addiere sie und teile den Gesamtweg durch die Gesamtzeit.",
+      `$t_1 = ${tz2(teil / va)}\\,\\mathsf{h}$, $t_2 = ${tz2(teil / vb)}\\,\\mathsf{h}$\n$v = \\frac{${2 * teil}\\,\\mathsf{km}}{${tz2(teil / va + teil / vb)}\\,\\mathsf{h}} = ${tz2(vd)}\\,\\mathsf{km/h}$`);
   return {
-    intro: [{ t: "text", parts: [`Ein Auto fährt die erste Hälfte einer Strecke mit ${va} km/h, die zweite Hälfte mit ${vb} km/h.`] }],
+    intro: [{ t: "text", parts: [gleicheZeit
+      ? `Ein Auto fährt die erste Hälfte der Fahrzeit mit ${va} km/h, die zweite Hälfte der Fahrzeit mit ${vb} km/h.`
+      : `Ein Auto fährt die erste Hälfte der Strecke mit ${va} km/h, die zweite Hälfte der Strecke mit ${vb} km/h.`] }],
     steps: [
+      rechnung,
       schritt("Wer hat recht?", [
         { t: "text", parts: [`**${a}:** ${satzA}`] }, { t: "text", parts: [`**${b}:** ${satzB}`] },
-        wahl(rng, `${recht} hat recht.`, [{ text: `${recht === a ? b : a} hat recht.`, grund: "Rechne mit einer Beispielstrecke: Wie lange dauert jede Hälfte, und wie groß ist dann Gesamtweg durch Gesamtzeit?" }]),
-      ], "Für welche Hälfte braucht das Auto länger?", `${recht} hat recht. Die Durchschnittsgeschwindigkeit ist Gesamtweg durch Gesamtzeit, und die langsame Hälfte dauert länger.`),
-      schritt(`Prüfe mit einer Strecke von ${deutsch(2 * teil)} km (je ${deutsch(teil)} km). Wie groß ist die Durchschnittsgeschwindigkeit?`,
-        [groesseFeld(vd, "km/h", "$v =$", { fehler: [{ wert: mittel, frage: "Das ist der Mittelwert. Berechne zuerst die Zeiten für beide Hälften.", tag: "Mittelwert" }] })],
-        "Berechne die Zeit für jede Hälfte, addiere sie und teile den Gesamtweg durch die Gesamtzeit.",
-        `$t_1 = ${deutsch(teil / va).replace(",", "{,}")}\\,\\mathsf{h}$, $t_2 = ${deutsch(teil / vb).replace(",", "{,}")}\\,\\mathsf{h}$\n$v = \\frac{${2 * teil}\\,\\mathsf{km}}{${deutsch(teil / va + teil / vb).replace(",", "{,}")}\\,\\mathsf{h}} = ${deutsch(vd).replace(",", "{,}")}\\,\\mathsf{km/h}$`),
+        wahl(rng, `${recht} hat recht.`, [{ text: `${recht === a ? b : a} hat recht.`, grund: "Vergleiche mit deinem Ergebnis: Liegt es genau beim Mittelwert oder darunter?" }]),
+      ], "Vergleiche dein Ergebnis mit dem Mittelwert der beiden Geschwindigkeiten.",
+      `${recht} hat recht. ${gleicheZeit ? "Beide Geschwindigkeiten dauern gleich lange, deshalb ist hier der Mittelwert richtig." : "Die langsame Hälfte dauert länger, deshalb liegt das Ergebnis unter dem Mittelwert."}`),
     ],
-    context: `durchschnitt 3 ${va} ${vb} ${mittelZuerst}`,
+    context: `durchschnitt 3 ${va} ${vb} ${mittelZuerst} ${gleicheZeit}`,
   };
 }
 
 /** Zwei Bewegungen. Stufe 1: Wer ist schneller (Tabelle)? Stufe 2: Treffen bei Bewegung aufeinander zu; Stufe 3: Einholen (Vorsprung, Geschwindigkeitsunterschied) */
 function begegnung(level: Level, rng: Rng): Gen {
   if (level === 1) {
-    for (let i = 0; i < 40; i++) {
+    const gleich = rng() < 0.25;
+    for (let i = 0; i < 200; i++) {
       const [na, nb] = pick(rng, [["Anna", "Ben"], ["Lina", "Tom"], ["Ella", "Noah"], ["Maja", "Ole"]] as const);
-      const va = pick(rng, [12, 15, 16, 18, 20, 24]), vb = pick(rng, [12, 15, 16, 18, 20, 24]);
-      if (va === vb) continue;
+      const va = pick(rng, [12, 15, 16, 18, 20, 24]), vb = gleich ? va : pick(rng, [12, 15, 16, 18, 20, 24]);
       const ta = pick(rng, [0.5, 1, 1.5, 2]), tb = pick(rng, [0.5, 1, 1.5, 2]);
-      if (ta === tb) continue;
+      if (ta === tb || (!gleich && va === vb)) continue;
       const sa = va * ta, sb = vb * tb;
-      // Ablenker: Wer weiter fährt, ist nicht unbedingt schneller; nur Fälle, in denen der längere Weg zum Langsameren gehört, oder gemischte
-      const schneller = va > vb ? na : nb, langsamer = va > vb ? nb : na;
+      // der längere Weg allein darf nicht zum Schnelleren führen
+      if (!gleich && (sa - sb) * (va - vb) > 0) continue;
+      const texte = { a: `${na} fährt schneller.`, b: `${nb} fährt schneller.`, gleich: "Beide fahren gleich schnell." };
+      const art = gleich ? "gleich" : va > vb ? "a" : "b";
+      const tz2 = (n: number) => deutsch(n).replace(",", "{,}");
       return {
         intro: [{ t: "text", parts: [`${na} und ${nb} fahren mit dem Fahrrad, jeweils mit gleichbleibender Geschwindigkeit.`] }, { t: "table", head: [["Person"], ["Weg"], ["Zeit"]], rows: [[[na], [`${deutsch(sa)} km`], [`${deutsch(ta)} h`]], [[nb], [`${deutsch(sb)} km`], [`${deutsch(tb)} h`]]], rowHeads: true }],
-        steps: [schritt("Wer fährt schneller?", [wahl(rng, `${schneller} fährt schneller.`, [
-          { text: `${langsamer} fährt schneller.`, grund: "Berechne für beide die Geschwindigkeit: Weg durch Zeit. Wessen Wert ist größer?" },
-          { text: "Beide fahren gleich schnell.", grund: "Berechne für beide die Geschwindigkeit: Weg durch Zeit. Sind die Werte gleich?" },
-        ])], "Vergleiche nicht nur die Wege: Wie viele Kilometer schafft jede Person in einer Stunde?",
-          `${na}: $v = \\frac{${deutsch(sa).replace(",", "{,}")}\\,\\mathsf{km}}{${deutsch(ta).replace(",", "{,}")}\\,\\mathsf{h}} = ${va}\\,\\mathsf{km/h}$\n${nb}: $v = \\frac{${deutsch(sb).replace(",", "{,}")}\\,\\mathsf{km}}{${deutsch(tb).replace(",", "{,}")}\\,\\mathsf{h}} = ${vb}\\,\\mathsf{km/h}$\n${schneller} fährt schneller.`)],
+        steps: [schritt("Wer fährt schneller?", [wahl(rng, texte[art], (["a", "b", "gleich"] as const).filter((x) => x !== art).map((x) => ({ text: texte[x], grund: x === "gleich" ? "Berechne für beide die Geschwindigkeit: Weg durch Zeit. Sind die Werte gleich?" : "Berechne für beide die Geschwindigkeit: Weg durch Zeit. Wessen Wert ist größer?" })))],
+          "Vergleiche nicht nur die Wege: Wie viele Kilometer schafft jede Person in einer Stunde?",
+          `${na}: $v = \\frac{${tz2(sa)}\\,\\mathsf{km}}{${tz2(ta)}\\,\\mathsf{h}} = ${va}\\,\\mathsf{km/h}$\n${nb}: $v = \\frac{${tz2(sb)}\\,\\mathsf{km}}{${tz2(tb)}\\,\\mathsf{h}} = ${vb}\\,\\mathsf{km/h}$\n${texte[art]}`)],
         context: `begegnung 1 ${va} ${ta} ${vb} ${tb}`,
       };
     }
   }
   if (level === 2) {
-    const v1 = between(rng, 10, 40, 5);
-    const v2 = between(rng, 20, 60, 5);
+    const v1 = pick(rng, [12, 14, 15, 16, 18]);
+    const v2 = pick(rng, [18, 20, 21, 22, 24, 25]);
     const zeit = pick(rng, [0.5, 1, 1.5, 2]);
     const strecke = (v1 + v2) * zeit;
     return rechne({
@@ -670,30 +925,75 @@ function begegnung(level: Level, rng: Rng): Gen {
 // ---------------------------------------------------------------------------
 // 2.3 Messreihe auswerten
 
+/** Zusammenhang wählen: drei kurze Möglichkeiten; Stufe 3 trägt die Punkte in einem eigenen Schritt ein */
+function kurzerZusammenhang(steps: Gen["steps"], linear: boolean, rng: Rng): Gen["steps"] {
+  const [erster, ...rest] = steps;
+  type Koord = { t: string; dots?: Pt[]; place?: { answer: Pt }[] };
+  const inhalt = erster!.content as unknown as (Koord & Teil)[];
+  const tabelle = erster!.content[0]!;
+  const koord = inhalt.find((c) => c.t === "coord")!;
+  const texte = ["Gerade durch den Ursprung", "Gerade, die nicht durch den Ursprung geht", "Kurve, die immer steiler wird"];
+  const gruende = linear
+    ? ["Wie viel kommt von Sekunde zu Sekunde dazu? Wo läge s dann bei t = 0?", "", "Wie viel kommt von Sekunde zu Sekunde dazu? Wird das immer mehr?"]
+    : ["", "Vergleiche s bei t = 2 s und bei t = 4 s: Was passiert beim Verdoppeln der Zeit?", "Wie viel kommt von Sekunde zu Sekunde dazu? Wird das immer mehr?"];
+  const richtig = linear ? 1 : 0;
+  const folge = sample(rng, [0, 1, 2], 3);
+  const auswahl: Content = { t: "choice", options: folge.map((i) => texte[i]!), answer: [folge.indexOf(richtig)], mistakes: folge.flatMap((i, option) => (gruende[i] ? [{ option, message: gruende[i]! }] : [])) };
+  const punkte = [...(koord.dots ?? []), ...(koord.place ?? []).map((p) => p.answer)];
+  const { place: _weg, ...ohnePlace } = koord;
+  const wahlSchritt = schritt("Wie liegen die Messpunkte?", [{ ...ohnePlace, dots: punkte } as unknown as Content, auswahl],
+    "Lege in Gedanken eine Linie durch die Punkte. Ist sie gerade, und wo trifft sie die senkrechte Achse?",
+    linear ? "Die Punkte liegen auf einer Geraden. Bei $t = 0$ ist $s$ nicht $0$, sie geht also nicht durch den Ursprung." : "Die Punkte liegen auf einer Geraden durch den Ursprung: $s$ ist proportional zu $t$.");
+  if (!koord.place?.length) return [{ ...wahlSchritt, content: [tabelle, ...wahlSchritt.content] }, ...rest];
+  const eintragen = schritt("Trage die fehlenden Messpunkte ins Diagramm ein.", [tabelle, koord as unknown as Content],
+    "Suche t auf der waagerechten Achse und s auf der senkrechten Achse. Dort liegt der Punkt.",
+    erster!.explanation!.split(". ")[0] + ".");
+  return [eintragen, wahlSchritt, ...rest];
+}
+
 function messreiheBewegung(level: Level, rng: Rng): Gen {
-const v = pick(rng, [0.5, 1, 1.5, 2, 2.5, 3, 4, 5]);
-  const s0 = v * pick(rng, [1, 2, 3]);
+  const v = pick(rng, [0.5, 1, 1.5, 2, 2.5, 3, 4, 5]);
+  // Stufe 3 startet immer mit Vorsprung; in Stufe 1 und 2 manchmal (dort mit deutlichem Vorsprung, damit die Gerade klar neben dem Ursprung liegt)
+  const linear = level === 3 || rng() < 0.4;
+  const s0 = v * pick(rng, level === 3 ? [1, 2, 3] : [2, 3]);
   const aufgabe = messreihe({
-aufgabe: level === 3 ? `Ein Wagen rollt auf einer geraden Bahn. Die Uhr wird erst gestartet, als er schon ${deutsch(s0)} m an der Startmarke vorbei ist.` : "Ein Wagen rollt auf einer geraden Bahn. Miss den Weg in Abhängigkeit von der Zeit.",
+    aufgabe: linear
+      ? `Ein Wagen rollt auf einer geraden Bahn. Die Uhr wird erst gestartet, als er schon ${deutsch(s0)} m an der Startmarke vorbei ist.`
+      : "Die Tabelle zeigt, wie weit ein Wagen auf gerader Bahn nach der Zeit $t$ gekommen ist.",
     stufe: level,
     x: { symbol: "t", name: "Zeit", einheit: "s" },
     y: { symbol: "s", name: "Weg", einheit: "m" },
     xs: [1, 2, 3, 4, 5, 6],
-modell: level === 3 ? "linear" : "proportional",
-params: level === 3 ? [v, s0] : [v],
-rauschen: level === 2 ? 0.06 : 0.02,
+    modell: linear ? "linear" : "proportional",
+    params: linear ? [v, s0] : [v],
+    rauschen: level === 2 ? 0.06 : 0.02,
     punkteSelbst: level === 3 ? 2 : 0,
     steigung: { einheit: "m/s", symbol: "v" },
     deutung: {
       frage: "Was bedeutet die Steigung?",
       richtig: "Die Steigung ist die Geschwindigkeit des Wagens.",
       falsch: [
-        { text: "Die Steigung ist der Weg des Wagens.", grund: "Der Weg steht auf der y-Achse. Die Steigung ist Weg durch Zeit." },
-        { text: "Die Steigung ist die Zeit, die der Wagen braucht.", grund: "Die Zeit steht auf der x-Achse. Die Steigung ist Weg durch Zeit." },
+        { text: "Die Steigung ist der Weg des Wagens.", grund: "Der Weg steht an der senkrechten Achse. Welche Größe ergibt Weg durch Zeit?" },
+        { text: "Die Steigung ist die Zeit, die der Wagen braucht.", grund: "Die Zeit steht an der waagerechten Achse. Welche Größe ergibt Weg durch Zeit?" },
       ],
     },
   }, rng);
-  return { intro: aufgabe.intro, steps: aufgabe.steps, context: `messreihe ${level}` };
+  return { intro: aufgabe.intro, steps: kurzerZusammenhang(aufgabe.steps, linear, rng), context: `messreihe ${level}` };
+}
+
+/** Lücken am Steigungsdreieck als Zeilen unter das Diagramm (das Feld für Δt läge sonst auf den Zahlen der Zeitachse);
+ *  gezeichnet wird nur das Dreieck des gefragten Abschnitts */
+function felderUntersBild(st: Gen["steps"][number]): Gen["steps"][number] {
+  type Dreieck = { dxLabel?: unknown; dyLabel?: unknown };
+  const content = st.content.flatMap((c): Content[] => {
+    const slopes = (c as unknown as { slopes?: Dreieck[] }).slopes;
+    const gefragt = slopes?.find((d) => typeof d.dxLabel === "object");
+    if (!gefragt) return [c];
+    const { dxLabel, dyLabel, ...dreieck } = gefragt;
+    const zeile = (zeichen: string, luecke: unknown) => ({ t: "text", parts: [`Δ$${zeichen}$ = `, luecke] }) as unknown as Content;
+    return [{ ...c, slopes: [dreieck] } as unknown as Content, zeile("t", dxLabel), zeile("s", dyLabel)];
+  });
+  return { ...st, content };
 }
 
 /** mess-steigung: Steigung einer Messgeraden mit dem Steigungsdreieck (Katalog 2.3). Stufe 3: zwei Abschnitte mit verschiedener Geschwindigkeit,
@@ -705,8 +1005,8 @@ function messSteigung(stufe: Level, rng: Rng): Gen {
   const t = pick(rng, [10, 20]);
   const a = steigungFlaeche({
     aufgabe: stufe === 3
-      ? "Ein Wagen fährt auf einer Messstrecke. Die Gerade aus den Messwerten hat einen Knick: Danach fährt der Wagen mit einer anderen Geschwindigkeit."
-      : "Ein Wagen fährt auf einer Messstrecke. Durch die Messwerte ist die Ausgleichsgerade gezeichnet.",
+      ? "Das Diagramm zeigt die Fahrt eines Wagens auf einer Messstrecke. Der Graph hat einen Knick."
+      : "Das Diagramm zeigt die Fahrt eines Wagens auf einer Messstrecke.",
     stufe,
     art: "steigung",
     ...(stufe === 3 ? { eigeneFormen: STEIGEND_ZWEI } : {}),
@@ -722,7 +1022,16 @@ function messSteigung(stufe: Level, rng: Rng): Gen {
       ],
     },
   }, rng);
-  return { intro: a.intro, steps: a.steps, context: `mess-steigung ${stufe}` };
+  if (stufe !== 3) return { intro: a.intro, steps: a.steps, context: `mess-steigung ${stufe}` };
+  // Stufe 3: statt der Deutung am Anfang (sie nähme den Knick vorweg) am Ende die beiden Abschnitte vergleichen
+  const schneller = a.teile[1]! > a.teile[0]! ? 2 : 1;
+  const graph = teile(a.steps[0]!.content).find((c) => c.t === "coord") as unknown as Content;
+  const grund = "Vergleiche deine beiden Steigungen: Wo kommt in jeder Sekunde mehr Weg dazu?";
+  const vergleich = schritt("In welchem Abschnitt ist der Wagen schneller?",
+    [graph, wahl(rng, `im Abschnitt ${schneller}`, [{ text: `im Abschnitt ${3 - schneller}`, grund }, { text: "in beiden gleich schnell", grund }])],
+    "Die Steigung ist die Geschwindigkeit. Welcher Teil des Graphen ist steiler?",
+    `Im Abschnitt ${schneller} ist die Steigung größer, der Graph ist dort steiler: Der Wagen ist dort schneller.`);
+  return { intro: a.intro, steps: [...a.steps.slice(1).map(felderUntersBild), vergleich], context: `mess-steigung ${stufe}` };
 }
 
 // ---------------------------------------------------------------------------
@@ -731,25 +1040,25 @@ function messSteigung(stufe: Level, rng: Rng): Gen {
 /** ts-diagramm-lesen (Katalog): Stufe 1 Weg zu einer Zeit ablesen; Stufe 2 Zeit zu einem Weg und die Pause; Stufe 3 Fahrt mit Rückweg:
  *  Auf der senkrechten Achse steht die Entfernung vom Start (sie nimmt beim Rückweg ab), der zurückgelegte Weg wächst dagegen weiter. */
 function tsDiagramm(stufe: Level, rng: Rng): Gen {
-  const tk = pick(rng, [2, 5, 10]); // Sekunden je Kästchen
-  const sk = pick(rng, [5, 10, 20, 25]); // Meter je Kästchen
-  const ganz = (p: number[]): Pt => [p[0]! * tk, p[1]! * sk];
+  /** Maßstäbe passend zum Fahrzeug: Sekunden und Meter je Kästchen, Tempo in m/s */
+  const massstab = (tks: number[], sks: number[]) => ({ tk: pick(rng, tks), sk: pick(rng, sks) });
+  const passt = (v: number, min: number, max: number) => v >= min && v <= max;
   const feld = (wert: number, unit: string, label: string, toleranz: number, fehler: { wert: number; frage: string; tag?: string }[] = []) => groesseFeld(wert, unit, label, { abs: toleranz, fehler });
-  const koord = (pts: Pt[], X: number, Y: number, yName: string) => ({
+  const koord = (pts: Pt[], X: number, Y: number, tk: number, sk: number, yName: string) => ({
     t: "coord" as const, xMin: 0, xMax: X * tk, xStep: tk, xLabelEvery: tk, yMin: 0, yMax: Y * sk, yStep: sk, yLabelEvery: sk,
-    xLabel: "$t$ in $\\mathsf{s}$", yLabel: yName, lines: [{ points: pts }],
+    xLabel: "$t$ in s", yLabel: yName, lines: [{ points: pts.map((p): Pt => [p[0]! * tk, p[1]! * sk]) }],
   }) as unknown as Content;
   if (stufe === 1) {
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 300; i++) {
+      const { tk, sk } = massstab([2, 5, 10], [1, 2, 5]);
       const x1 = between(rng, 4, 8), h = between(rng, 3, 7);
       const k = between(rng, 1, x1 - 1);
-      if ((h * k) % x1 !== 0) continue;
+      if ((h * k) % x1 !== 0 || !passt((h * sk) / (x1 * tk), 0.25, 1)) continue;
       const sWert = (h * k / x1) * sk, tWert = k * tk;
-      const pts = [ganz([0, 0]), ganz([x1, h])];
       return {
         intro: [{ t: "text", parts: ["Das t-s-Diagramm zeigt die Fahrt eines Spielzeugautos."] }],
         steps: [schritt(`Welchen Weg hat das Auto nach $t = ${tWert}\\,\\mathsf{s}$ zurückgelegt? Lies im Diagramm ab.`,
-          [koord(pts, x1 + 2, h + 2, "$s$ in $\\mathsf{m}$"), feld(sWert, "m", "$s =$", sk / 2, [{ wert: tWert, frage: "Das ist die Zeit. Gehe von dieser Zeit senkrecht nach oben bis zum Graphen und dann waagerecht zur Achse s.", tag: "Zeit statt Weg" }])],
+          [koord([[0, 0], [x1, h]], x1 + 2, h + 2, tk, sk, "$s$ in m"), feld(sWert, "m", "$s =$", sk / 10, [{ wert: tWert, frage: "Das ist die Zeit. Gehe von dieser Zeit senkrecht nach oben bis zum Graphen und dann waagerecht zur Achse s.", tag: "Zeit statt Weg" }])],
           "Suche die Zeit auf der waagerechten Achse. Gehe senkrecht nach oben bis zum Graphen und dann waagerecht nach links zur senkrechten Achse.",
           `Bei $t = ${tWert}\\,\\mathsf{s}$ zeigt der Graph $s = ${deutsch(sWert)}\\,\\mathsf{m}$.`)],
         context: `ts-lesen 1 ${tk} ${sk} ${x1} ${h} ${k}`,
@@ -757,21 +1066,21 @@ function tsDiagramm(stufe: Level, rng: Rng): Gen {
     }
   }
   if (stufe === 2) {
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 300; i++) {
+      const { tk, sk } = massstab([5, 10], [10, 20, 25, 50]);
       const x1 = between(rng, 3, 6), h = between(rng, 2, 6), w = between(rng, 2, 4);
       const j = between(rng, 1, h - 1);
-      if ((x1 * j) % h !== 0) continue;
+      if ((x1 * j) % h !== 0 || !passt((h * sk) / (x1 * tk), 3, 8)) continue;
       const sWert = j * sk, tWert = (x1 * j / h) * tk;
-      const pts = [ganz([0, 0]), ganz([x1, h]), ganz([x1 + w, h])];
       return {
         intro: [{ t: "text", parts: ["Das t-s-Diagramm zeigt die Fahrt eines Radfahrers mit einer Pause."] }],
         steps: [
           schritt(`Nach welcher Zeit hat der Radfahrer $s = ${sWert}\\,\\mathsf{m}$ zurückgelegt?`,
-            [koord(pts, x1 + w + 2, h + 2, "$s$ in $\\mathsf{m}$"), feld(tWert, "s", "$t =$", tk / 2, [{ wert: sWert, frage: "Das ist der Weg. Gehe von diesem Weg waagerecht bis zum Graphen und dann senkrecht nach unten zur Zeitachse.", tag: "Weg statt Zeit" }])],
+            [koord([[0, 0], [x1, h], [x1 + w, h]], x1 + w + 2, h + 2, tk, sk, "$s$ in m"), feld(tWert, "s", "$t =$", tk / 10, [{ wert: sWert, frage: "Das ist der Weg. Gehe von diesem Weg waagerecht bis zum Graphen und dann senkrecht nach unten zur Zeitachse.", tag: "Weg statt Zeit" }])],
             "Suche den Weg auf der senkrechten Achse. Gehe waagerecht bis zum Graphen und dann senkrecht nach unten zur Zeitachse.",
             `Bei $s = ${sWert}\\,\\mathsf{m}$ zeigt der Graph $t = ${deutsch(tWert)}\\,\\mathsf{s}$.`),
           schritt("Wie lange macht der Radfahrer Pause?",
-            [feld(w * tk, "s", "$t_{\\text{Pause}} =$", tk / 2, [{ wert: (x1 + w) * tk, frage: "Das ist die Zeit am Ende der Pause. Wie lange dauert der waagerechte Abschnitt vom Anfang bis zum Ende?", tag: "Endzeit statt Dauer" }])],
+            [feld(w * tk, "s", "$t_{\\text{Pause}} =$", tk / 10, [{ wert: (x1 + w) * tk, frage: "Das ist die Zeit am Ende der Pause. Wie lange dauert der waagerechte Abschnitt vom Anfang bis zum Ende?", tag: "Endzeit statt Dauer" }])],
             "Woran erkennst du im t-s-Diagramm, dass der Radfahrer steht? Lies Anfang und Ende dieses Abschnitts auf der Zeitachse ab.",
             `Der Graph ist von $t = ${x1 * tk}\\,\\mathsf{s}$ bis $t = ${(x1 + w) * tk}\\,\\mathsf{s}$ waagerecht: Der Weg wächst nicht, der Radfahrer steht.\n$${(x1 + w) * tk}\\,\\mathsf{s} - ${x1 * tk}\\,\\mathsf{s} = ${w * tk}\\,\\mathsf{s}$`),
         ],
@@ -780,25 +1089,25 @@ function tsDiagramm(stufe: Level, rng: Rng): Gen {
     }
   }
   // Stufe 3: Hin- und Rückweg; senkrechte Achse = Entfernung vom Start
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 300; i++) {
+    const { tk, sk } = massstab([2, 5], [1, 2, 5]);
     const x1 = between(rng, 3, 5), h = between(rng, 3, 6), w = between(rng, 2, 4);
     const k = between(rng, 1, w - 1);
-    if ((h * k) % w !== 0) continue;
+    if ((h * k) % w !== 0 || !passt((h * sk) / (x1 * tk), 0.25, 2) || !passt((h * sk) / (w * tk), 0.25, 2)) continue;
     const dWert = (h - h * k / w) * sk, tWert = (x1 + k) * tk;
-    const pts = [ganz([0, 0]), ganz([x1, h]), ganz([x1 + w, 0])];
     return {
-      intro: [{ t: "text", parts: ["Ein Wagen fährt von der Startlinie geradeaus weg und kehrt dann zur Startlinie zurück. Das Diagramm zeigt seine Entfernung $d$ vom Start."] }],
+      intro: [{ t: "text", parts: ["Ein Modellauto fährt von der Startlinie geradeaus weg und kehrt dann zur Startlinie zurück. Das Diagramm zeigt seine Entfernung $d$ vom Start."] }],
       steps: [
-        schritt(`Wie weit ist der Wagen bei $t = ${tWert}\\,\\mathsf{s}$ vom Start entfernt?`,
-          [koord(pts, x1 + w + 2, h + 2, "$d$ in $\\mathsf{m}$"), feld(dWert, "m", "$d =$", sk / 2)],
+        schritt(`Wie weit ist das Auto bei $t = ${tWert}\\,\\mathsf{s}$ vom Start entfernt?`,
+          [koord([[0, 0], [x1, h], [x1 + w, 0]], x1 + w + 2, h + 2, tk, sk, "$d$ in m"), feld(dWert, "m", "$d =$", sk / 10)],
           "Suche die Zeit auf der waagerechten Achse, gehe senkrecht bis zum Graphen und lies die Entfernung an der senkrechten Achse ab.",
-          `Bei $t = ${tWert}\\,\\mathsf{s}$ zeigt der Graph $d = ${deutsch(dWert)}\\,\\mathsf{m}$. Der Wagen ist schon auf dem Rückweg.`),
-        schritt("Welchen Weg hat der Wagen insgesamt zurückgelegt, wenn er wieder am Start ist?",
+          `Bei $t = ${tWert}\\,\\mathsf{s}$ zeigt der Graph $d = ${deutsch(dWert)}\\,\\mathsf{m}$. Das Auto ist schon auf dem Rückweg.`),
+        schritt("Welchen Weg hat das Auto insgesamt zurückgelegt, wenn es wieder am Start ist?",
           [feld(2 * h * sk, "m", "$s =$", 0.01, [
             { wert: h * sk, frage: "Das ist die größte Entfernung vom Start, also nur der Hinweg. Gehört der Rückweg nicht auch zum Weg?", tag: "nur Hinweg" },
-            { wert: 0, frage: "Er ist wieder am Start, seine Entfernung ist 0. Gefahren ist er aber trotzdem: Wie weit hin und wie weit zurück?", tag: "Entfernung statt Weg" },
+            { wert: 0, frage: "Es ist wieder am Start, seine Entfernung ist 0. Gefahren ist es aber trotzdem: Wie weit hin und wie weit zurück?", tag: "Entfernung statt Weg" },
           ])],
-          "Die Entfernung vom Start wird beim Rückweg wieder kleiner. Der zurückgelegte Weg wächst aber weiter: Wie weit fährt er hin, wie weit zurück?",
+          "Die Entfernung vom Start wird beim Rückweg wieder kleiner. Der zurückgelegte Weg wächst aber weiter: Wie weit fährt das Auto hin, wie weit zurück?",
           `Hinweg ${h * sk} m, Rückweg ${h * sk} m:\n$s = ${h * sk}\\,\\mathsf{m} + ${h * sk}\\,\\mathsf{m} = ${2 * h * sk}\\,\\mathsf{m}$\nAm Ende ist die Entfernung vom Start 0 m, der Weg aber ${2 * h * sk} m.`),
       ],
       context: `ts-lesen 3 ${tk} ${sk} ${x1} ${h} ${w} ${k}`,
@@ -816,13 +1125,13 @@ function tvDiagramm(stufe: Level, rng: Rng): Gen {
   const tk = pick(rng, [2, 5, 10]); // s je Kästchen
   const tvKoord = (h: number, x1: number): Content => ({
     t: "coord", xMin: 0, xMax: (x1 + 2) * tk, xStep: tk, xLabelEvery: tk, yMin: 0, yMax: (h + 2) * vk, yStep: vk, yLabelEvery: vk,
-    xLabel: "$t$ in $\\mathsf{s}$", yLabel: "$v$ in $\\mathsf{m/s}$", lines: [{ points: [[0, h * vk], [x1 * tk, h * vk]] }],
+    xLabel: "$t$ in s", yLabel: "$v$ in m/s", lines: [{ points: [[0, h * vk], [x1 * tk, h * vk]] }],
   }) as unknown as Content;
   if (stufe === 1) {
     const h = between(rng, 2, 6), x1 = between(rng, 4, 8);
     return {
       intro: [{ t: "text", parts: ["Das t-v-Diagramm zeigt die Fahrt eines Wagens mit gleichbleibender Geschwindigkeit."] }],
-      steps: [schritt("Wie groß ist die Geschwindigkeit des Wagens? Lies im Diagramm ab.", [tvKoord(h, x1), groesseFeld(h * vk, "m/s", "$v =$", { abs: vk / 2, units: ["m/s", "km/h"], fehler: [{ wert: x1 * tk, frage: "Das ist die Zeit am Ende der Fahrt. Die Geschwindigkeit steht an der senkrechten Achse.", tag: "Zeit statt Geschwindigkeit" }] })],
+      steps: [schritt("Wie groß ist die Geschwindigkeit des Wagens? Lies im Diagramm ab.", [tvKoord(h, x1), groesseFeld(h * vk, "m/s", "$v =$", { abs: vk / 10, units: ["m/s", "km/h"], fehler: [{ wert: x1 * tk, frage: "Das ist die Zeit am Ende der Fahrt. Die Geschwindigkeit steht an der senkrechten Achse.", tag: "Zeit statt Geschwindigkeit" }] })],
         "Die Geschwindigkeit steht an der senkrechten Achse. In welcher Höhe verläuft die Gerade?",
         `Die Gerade verläuft waagerecht in der Höhe $v = ${h * vk}\\,\\mathsf{m/s}$: Die Geschwindigkeit bleibt gleich.`)],
       context: `tv 1 ${vk} ${tk} ${h} ${x1}`,
@@ -844,6 +1153,7 @@ function tvDiagramm(stufe: Level, rng: Rng): Gen {
         ],
       },
     }, rng);
+    for (const st of a.steps) st.instruction = st.instruction?.replace("Welche Größe bedeutet ein Kästchen unter dem Graphen?", "Welchen Weg bedeutet ein Kästchen unter dem Graphen?");
     return { intro: a.intro, steps: a.steps, context: `tv 2 ${vk} ${tk}` };
   }
   // Stufe 3: passendes t-s-Diagramm wählen
@@ -853,7 +1163,7 @@ function tvDiagramm(stufe: Level, rng: Rng): Gen {
   const sk = sMax / 4; // senkrechte Achse in vier Kästchen bis zum Endweg
   const tsKarte = (punkte: Pt[], titel: string): Content => ({
     t: "coord", xMin: 0, xMax: (x1 + 1) * tk, xStep: tk, xLabelEvery: tk, yMin: 0, yMax: sMax * 1.25, yStep: sk, yLabelEvery: sk * 2,
-    xLabel: "$t$ in $\\mathsf{s}$", yLabel: "$s$ in $\\mathsf{m}$", lines: [{ points: punkte }], caption: titel,
+    xLabel: "$t$ in s", yLabel: "$s$ in m", lines: [{ points: punkte }], caption: titel,
   }) as unknown as Content;
   const richtig = tsKarte([[0, 0], [T, sMax]], "");
   const falsch = [
@@ -883,7 +1193,7 @@ const B_ALLTAG: { wer: string; art: BArt }[] = [
   { wer: "ein Auto mit Tempomat auf gerader, ebener Landstraße", art: "gleich" }, { wer: "ein Skateboarder, der einen steilen Weg hinabrollt", art: "zu" },
   { wer: "eine Sprinterin beim Start aus dem Startblock", art: "zu" }, { wer: "ein Zug, der in den Bahnhof einfährt und anhält", art: "ab" },
   { wer: "ein Koffer auf einem gleichmäßig laufenden Gepäckband", art: "gleich" }, { wer: "ein Stein, kurz nachdem man ihn fallen lässt", art: "zu" },
-  { wer: "eine Rolltreppe im Kaufhaus", art: "gleich" }, { wer: "ein Schlitten, der im flachen Auslauf ausrollt", art: "ab" },
+  { wer: "eine Rolltreppe im Kaufhaus", art: "gleich" }, { wer: "ein Schlitten, der im flachen Auslauf ausgleitet", art: "ab" },
   { wer: "eine Rakete in den ersten Sekunden nach dem Abheben", art: "zu" }, { wer: "ein Radfahrer, der auf ebener Straße ohne zu treten ausrollt", art: "ab" },
   { wer: "ein Ball, der senkrecht nach oben geworfen wird, auf dem Weg nach oben", art: "ab" }, { wer: "eine Seilbahngondel bei ruhiger Fahrt auf freier Strecke", art: "gleich" },
   { wer: "ein Flugzeug beim Anrollen auf der Startbahn", art: "zu" }, { wer: "ein Fahrstuhl, der kurz vor dem Stockwerk abbremst", art: "ab" },
@@ -893,44 +1203,105 @@ const B_ALLTAG: { wer: string; art: BArt }[] = [
 ];
 const B_GRUND = "Stell dir einen Tacho vor: Würde er einen größeren, einen kleineren oder denselben Wert zeigen?";
 
+const B_KURZ: Record<BArt, string> = { zu: "nimmt zu", ab: "nimmt ab", gleich: "bleibt gleich" };
+const B_FACH: Record<BArt, string> = { zu: "beschleunigt", ab: "verzögert", gleich: "gleichförmig" };
+const artVon = (a: number, b: number): BArt => (b > a ? "zu" : b < a ? "ab" : "gleich");
+
+/** Stufe 3: Geschichte in drei Teilen, v an den vier Grenzen (in Kästchen) */
+const GESCHICHTEN: { text: string; v: [number, number, number, number] }[] = [
+  { text: "Ein Bus fährt von der Haltestelle los, fährt dann gleich schnell und hält an der nächsten Haltestelle an.", v: [0, 3, 3, 0] },
+  { text: "Ein Auto fährt gleich schnell, bremst vor einer Baustelle ab und fährt dort langsamer mit gleichem Tempo weiter.", v: [4, 4, 2, 2] },
+  { text: "Ein Motorrad fährt mit gleichem Tempo durch den Ort, gibt am Ortsausgang Gas und fährt dann schneller mit gleichem Tempo weiter.", v: [2, 2, 4, 4] },
+  { text: "Eine Radfahrerin rollt bergab und wird dabei schneller, bremst dann bis zum Stehen und wartet an der Ampel.", v: [1, 4, 0, 0] },
+  { text: "Ein Zug wartet im Bahnhof, fährt dann an und fährt schließlich mit gleichem Tempo weiter.", v: [0, 0, 3, 3] },
+  { text: "Ein Läufer läuft gleich schnell, legt dann einen Endspurt ein und läuft nach dem Ziel langsam aus.", v: [2, 2, 4, 1] },
+  { text: "Ein Auto bremst vor der Ampel bis zum Stehen, wartet und fährt wieder an.", v: [3, 0, 0, 3] },
+  { text: "Ein Schlitten wird am Hang schneller, gleitet auf dem flachen Stück immer langsamer und steht dann still.", v: [1, 4, 0, 0] },
+  { text: "Ein Aufzug steht im Erdgeschoss, fährt an und fährt dann gleichmäßig nach oben.", v: [0, 0, 2, 2] },
+  { text: "Ein Skater rollt gleich schnell, fährt dann eine Rampe hinauf und wird langsamer und rollt danach wieder hinab und wird schneller.", v: [3, 3, 1, 4] },
+];
+
+const tvBild = (v: readonly number[], extra: Record<string, unknown> = {}): Content => ({
+  t: "coord", xMin: 0, xMax: 10, xStep: 1, yMin: 0, yMax: 5, yStep: 1, xLabelEvery: 99, yNumbers: false, xLabel: "$t$", yLabel: "$v$",
+  lines: [{ points: v.map((y, i): Pt => [i * 3, y]) }], ...extra,
+}) as unknown as Content;
+
+/** Stufe 1: Messwerte oder Alltagsvorgang; Stufe 2: Diagramm Abschnitt für Abschnitt; Stufe 3: zur Geschichte das Diagramm wählen und benennen */
 function beschlErkennen(level: Level, rng: Rng): Gen {
   const arten: BArt[] = ["zu", "ab", "gleich"];
   const wahlArt = (art: BArt, grund: string) => wahl(rng, B_TEXT[art], arten.filter((a) => a !== art).map((a) => ({ text: B_TEXT[a], grund })));
   if (level === 1) {
-    const art = pick(rng, arten);
-    const v0 = pick(rng, [2, 4, 6, 10]), dv = pick(rng, [1, 2, 3]);
-    const vs = [0, 1, 2, 3].map((i) => (art === "zu" ? v0 + i * dv : art === "ab" ? v0 + (3 - i) * dv : v0 + dv));
+    if (rng() < 0.5) {
+      const art = pick(rng, arten);
+      const v0 = pick(rng, [2, 4, 6, 10]), dv = pick(rng, [1, 2, 3]);
+      const vs = [0, 1, 2, 3].map((i) => (art === "zu" ? v0 + i * dv : art === "ab" ? v0 + (3 - i) * dv : v0 + dv));
+      return {
+        intro: [{ t: "text", parts: ["Bei einer Fahrt wird jede Sekunde die Geschwindigkeit gemessen."] }, { t: "table", head: [["$t$ in $\\mathsf{s}$"], ["$v$ in $\\mathsf{m/s}$"]], rows: vs.map((v, i) => [[String(i)], [String(v)]]), rowHeads: false }],
+        steps: [schritt("Wie ändert sich die Geschwindigkeit?", [wahlArt(art, "Vergleiche die Werte von $v$ von Zeile zu Zeile: Werden sie größer, kleiner, oder bleiben sie gleich?")],
+          "Lies die Spalte $v$ von oben nach unten.", `${B_TEXT[art]} ${art === "gleich" ? "Die Bewegung ist gleichförmig." : art === "zu" ? `In jeder Sekunde kommen ${dv} m/s dazu: Die Bewegung ist beschleunigt.` : `In jeder Sekunde werden es ${dv} m/s weniger: Die Bewegung ist verzögert.`}`)],
+        context: `beschl-erkennen 1 ${art} ${v0} ${dv}`,
+      };
+    }
+    const f = pick(rng, B_ALLTAG);
     return {
-      intro: [{ t: "text", parts: ["Bei einer Fahrt wird jede Sekunde die Geschwindigkeit gemessen."] }, { t: "table", head: [["$t$ in $\\mathsf{s}$"], ["$v$ in $\\mathsf{m/s}$"]], rows: vs.map((v, i) => [[String(i)], [String(v)]]), rowHeads: false }],
-      steps: [schritt("Wie ändert sich die Geschwindigkeit?", [wahlArt(art, "Vergleiche die Werte von $v$ von Zeile zu Zeile: Werden sie größer, kleiner, oder bleiben sie gleich?")],
-        "Lies die Spalte $v$ von oben nach unten.", `${B_TEXT[art]} ${art === "gleich" ? "Die Bewegung ist gleichförmig." : art === "zu" ? `In jeder Sekunde kommen ${dv} m/s dazu: Die Bewegung ist beschleunigt.` : `In jeder Sekunde werden es ${dv} m/s weniger: Die Bewegung ist verzögert.`}`)],
-      context: `beschl-erkennen 1 ${art} ${v0} ${dv}`,
+      intro: [{ t: "text", parts: [`Beobachtet wird ${f.wer}.`] }],
+      steps: [schritt("Wie ändert sich die Geschwindigkeit?", [wahlArt(f.art, B_GRUND)],
+        "Denk an den Vorgang: Wird es schneller, langsamer, oder bleibt das Tempo gleich?",
+        `${B_TEXT[f.art]} ${f.art === "gleich" ? "Die Bewegung ist gleichförmig." : f.art === "zu" ? "Die Bewegung ist beschleunigt." : "Die Bewegung ist verzögert: Auch Bremsen ist eine Änderung der Geschwindigkeit."}`)],
+      context: `beschl-erkennen 1 ${f.wer}`,
     };
   }
   if (level === 2) {
-    const art = pick(rng, arten);
-    const tk = pick(rng, [1, 2, 5]), vk = pick(rng, [1, 2, 5]);
-    const x1 = between(rng, 4, 7), lo = between(rng, 1, 2), hi = lo + between(rng, 2, 4);
-    const pts: Pt[] = art === "zu" ? [[0, lo * vk], [x1 * tk, hi * vk]] : art === "ab" ? [[0, hi * vk], [x1 * tk, lo * vk]] : [[0, hi * vk], [x1 * tk, hi * vk]];
+    // drei Abschnitte, nebeneinander nie dieselbe Art
+    const a1 = pick(rng, arten);
+    const a2 = pick(rng, arten.filter((a) => a !== a1));
+    const a3 = pick(rng, arten.filter((a) => a !== a2));
+    const folge = [a1, a2, a3];
+    const roh = folge.reduce((v, a) => [...v, v[v.length - 1]! + (a === "zu" ? 1 : a === "ab" ? -1 : 0) * between(rng, 1, 2)], [0]);
+    const tief = Math.min(...roh), hebung = between(rng, 1, 2);
+    const v = roh.map((x) => x - tief + hebung);
     const koord = {
-      t: "coord", xMin: 0, xMax: (x1 + 1) * tk, xStep: tk, xLabelEvery: tk, yMin: 0, yMax: (hi + 2) * vk, yStep: vk, yLabelEvery: vk,
-      xLabel: "$t$ in $\\mathsf{s}$", yLabel: "$v$ in $\\mathsf{m/s}$", lines: [{ points: pts }],
+      t: "coord", xMin: 0, xMax: 10, xStep: 1, xLabelEvery: 3, yMin: 0, yMax: Math.max(...v) + 1, yStep: 1, yLabelEvery: 1,
+      xLabel: "$t$ in s", yLabel: "$v$ in m/s", lines: [{ points: v.map((y, i): Pt => [i * 3, y]) }], vlines: [{ x: 3 }, { x: 6 }, { x: 9 }],
     } as unknown as Content;
+    const zelle = (a: BArt) => ({
+      gap: "select" as const, options: arten.map((x) => B_KURZ[x]), answer: arten.indexOf(a),
+      mistakes: arten.flatMap((x, option) => (x === a ? [] : [{ option, message: "Verfolge diesen Abschnitt von links nach rechts: Geht der Graph nach oben, nach unten, oder bleibt er auf gleicher Höhe?" }])),
+    });
     return {
-      intro: [{ t: "text", parts: ["Das t-v-Diagramm zeigt eine Fahrt."] }, koord],
-      steps: [schritt("Wie ändert sich die Geschwindigkeit während der Fahrt?", [wahlArt(art, "Auf der senkrechten Achse steht die Geschwindigkeit. Geht die Gerade nach oben, nach unten, oder bleibt sie auf gleicher Höhe?")],
-        "Verfolge die Gerade von links nach rechts: Was passiert mit dem Wert auf der senkrechten Achse?",
-        art === "gleich" ? "Die Gerade ist waagerecht: Die Geschwindigkeit bleibt gleich, die Bewegung ist gleichförmig." : art === "zu" ? "Die Gerade steigt: Die Geschwindigkeit nimmt gleichmäßig zu, die Bewegung ist beschleunigt." : "Die Gerade fällt: Die Geschwindigkeit nimmt gleichmäßig ab, die Bewegung ist verzögert.")],
-      context: `beschl-erkennen 2 ${art} ${tk} ${vk} ${x1} ${lo} ${hi}`,
+      intro: [{ t: "text", parts: ["Das t-v-Diagramm zeigt eine Fahrt in drei Abschnitten."] }, koord],
+      steps: [schritt("Wie ändert sich die Geschwindigkeit in jedem Abschnitt?", [{ t: "table", head: [["Abschnitt"], ["Die Geschwindigkeit"]], rows: folge.map((a, i) => [[`von $${3 * i}\\,\\mathsf{s}$ bis $${3 * i + 3}\\,\\mathsf{s}$`], [zelle(a)]]), rowHeads: false }],
+        "Auf der senkrechten Achse steht die Geschwindigkeit. Sieh dir jeden Abschnitt einzeln an.",
+        folge.map((a, i) => `Abschnitt ${i + 1}: Die Geschwindigkeit ${B_KURZ[a]}, die Bewegung ist ${B_FACH[a]}.`).join(" "))],
+      context: `beschl-erkennen 2 ${folge.join(" ")} ${v.join(" ")}`,
     };
   }
-  const f = pick(rng, B_ALLTAG);
+  const g = pick(rng, GESCHICHTEN);
+  const folge = (v: readonly number[]) => [0, 1, 2].map((i) => artVon(v[i]!, v[i + 1]!));
+  const schluessel = (v: readonly number[]) => folge(v).join(" ");
+  const andere = new Map(GESCHICHTEN.filter((x) => schluessel(x.v) !== schluessel(g.v)).map((x) => [schluessel(x.v), x.v]));
+  const falsch = sample(rng, [...andere.values()], 3);
+  const karten = sample(rng, [g.v, ...falsch], 4);
+  const richtig = karten.indexOf(g.v);
+  const ersterFehler = (v: readonly number[]) => folge(v).findIndex((a, i) => a !== folge(g.v)[i]);
+  const ordnung = ["ersten", "zweiten", "dritten"];
+  const auswahl = {
+    t: "choice", options: karten.map((_, i) => `Bild ${"ABCD"[i]}`), answer: [richtig], cards: karten.map((v) => tvBild(v)),
+    mistakes: karten.flatMap((v, option) => (option === richtig ? [] : [{ option, message: `Vergleiche den ${ordnung[ersterFehler(v)]} Teil: Was sagt die Geschichte, und was zeigt der Graph dort?` }])),
+  } as unknown as Content;
+  // nach einem Teil fragen, in dem sich das Fahrzeug bewegt
+  const i = pick(rng, [0, 1, 2].filter((k) => g.v[k]! > 0 || g.v[k + 1]! > 0));
+  const art = folge(g.v)[i]!;
   return {
-    intro: [{ t: "text", parts: [`Beobachtet wird ${f.wer}.`] }],
-    steps: [schritt("Wie ändert sich die Geschwindigkeit?", [wahlArt(f.art, B_GRUND)],
-      "Denk an den Vorgang: Wird es schneller, langsamer, oder bleibt das Tempo gleich?",
-      `${B_TEXT[f.art]} ${f.art === "gleich" ? "Die Bewegung ist gleichförmig." : f.art === "zu" ? "Die Bewegung ist beschleunigt." : "Die Bewegung ist verzögert: Auch Bremsen ist eine Änderung der Geschwindigkeit."}`)],
-    context: `beschl-erkennen 3 ${f.wer}`,
+    intro: [{ t: "text", parts: [g.text] }],
+    steps: [
+      schritt("Welches t-v-Diagramm passt zu dieser Fahrt?", [auswahl],
+        "Zerlege die Geschichte in drei Teile: Wird es in jedem Teil schneller, langsamer, oder bleibt das Tempo gleich?",
+        `Teil für Teil: Die Geschwindigkeit ${folge(g.v).map((a) => B_KURZ[a]).join(", dann ")}.`),
+      schritt(`Wie nennt man die Bewegung im ${ordnung[i]} Teil?`, [wahl(rng, B_FACH[art], arten.filter((a) => a !== art).map((a) => ({ text: B_FACH[a], grund: `Überlege, was „${B_FACH[a]}“ für die Geschwindigkeit bedeutet. Passt das zu diesem Teil?` })))],
+        "Was passiert in diesem Teil mit der Geschwindigkeit?", `Die Geschwindigkeit ${B_KURZ[art]}: Die Bewegung ist ${B_FACH[art]}.`),
+    ],
+    context: `beschl-erkennen 3 ${g.text.slice(0, 40)} ${i}`,
   };
 }
 

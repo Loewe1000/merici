@@ -51,7 +51,7 @@ function canUseElse(context: CompletionContext, indent: number) {
     if (spaces < indent) return false;
     if (spaces === indent) {
       if (/^\s*}\s*$/.test(text)) continue;
-      return /^\s*if\b/.test(text);
+      return /^\s*if(?![\wÄÖÜäöüß])/.test(text);
     }
   }
   return false;
@@ -128,7 +128,7 @@ export function lessonCompletions(
     ) {
       if (/Comment|String/.test(node.name)) return null;
     }
-    const word = context.matchBefore(/[A-Za-z_]\w*/);
+    const word = context.matchBefore(/[A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*/);
     if (!word && !context.explicit) return null;
     const from = word?.from ?? context.pos;
     const line = context.state.doc.lineAt(context.pos);
@@ -164,8 +164,8 @@ export function lessonCompletions(
     }[] = [];
     for (const match of documentBefore.matchAll(
       language === "python"
-        ? /def\s+([A-Za-z_]\w*)\(([^)]*)\):/g
-        : /function\s+([A-Za-z_]\w*)\(([^)]*)\)/g,
+        ? /def\s+([A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*)\(([^)]*)\):/g
+        : /function\s+([A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*)\(([^)]*)\)/g,
     )) {
       const params = match[2]
         .split(",")
@@ -221,7 +221,7 @@ export function lessonCompletions(
     const accessible = (position: number) =>
       scopeAt(position) === undefined || scopeAt(position) === currentScope;
     for (const match of documentBefore.matchAll(
-      /(?:^|\n)\s*(?:let\s+)?([A-Za-z_]\w*)\s*(?:=(?!=)|\+=)/g,
+      /(?:^|\n)\s*(?:let\s+)?([A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*)\s*(?:=(?!=)|\+=)/g,
     ))
       if (
         validName(match[1]) &&
@@ -230,8 +230,8 @@ export function lessonCompletions(
         variables.add(match[1]);
     for (const match of documentBefore.matchAll(
       language === "python"
-        ? /for\s+([A-Za-z_]\w*)\s+in\s+range/g
-        : /for\s*\(\s*let\s+([A-Za-z_]\w*)/g,
+        ? /for\s+([A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*)\s+in\s+range/g
+        : /for\s*\(\s*let\s+([A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*)/g,
     ))
       if (validName(match[1]) && accessible(match.index!))
         variables.add(match[1]);
@@ -302,7 +302,7 @@ export function lessonCompletions(
         : /^(if|while)\s*\(\s*!?$/.exec(before);
     if (
       condition?.[1] === "if" &&
-      (language === "python" ? /\bnot\b/.test(before) : before.includes("!")) &&
+      (language === "python" ? /(?<![\wÄÖÜäöüß])not(?![\wÄÖÜäöüß])/.test(before) : before.includes("!")) &&
       !task.available.includes("logic")
     )
       return null;
@@ -516,14 +516,14 @@ export function lessonCompletions(
           detail: "Leerer Rumpf",
         });
     }
-    if (!options.length && before && !/^(?:def|function)\b/.test(before)) {
+    if (!options.length && before && !/^(?:def|function)(?![\wÄÖÜäöüß])/.test(before)) {
       const expressionContext =
         /(?:=|\+=|\(|\[|,|\+|\-|\*|\/|%|<|>)\s*[^;]*$/.test(before) ||
-        /^(?:if|while)\b/.test(before) ||
-        /^for\b/.test(before);
+        /^(?:if|while)(?![\wÄÖÜäöüß])/.test(before) ||
+        /^for(?![\wÄÖÜäöüß])/.test(before);
       if (expressionContext)
         options.push(...variableOptions(), ...builtinOptions());
     }
-    return options.length ? { from, options, validFor: /^\w*$/ } : null;
+    return options.length ? { from, options, validFor: /^[\wÄÖÜäöüß]*$/ } : null;
   };
 }

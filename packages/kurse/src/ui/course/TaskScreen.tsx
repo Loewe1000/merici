@@ -924,7 +924,7 @@ function EditorPanel(props: TaskScreenProps) {
           <Hint>
             Die Blöcke findest du links: zum Spielen unter „Musikwerkstatt“
             {task.requirements?.types?.includes("if") ? ", für „wenn … dann … sonst“ unter „Entscheiden“" : ""}
-            {task.requirements?.types?.some((t) => t === "for" || t === "while" || t === "repeat") ? ", für Wiederholungen unter „Schleifen“" : ""}
+            {task.requirements?.types?.some((t) => t === "for" || t === "while" || t === "repeat") ? ", für Wiederholungen unter „Wiederholen“" : ""}
             . Klicke eine Kategorie an und ziehe den Block unter „Start“.
           </Hint>
         </div>
