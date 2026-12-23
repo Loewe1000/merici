@@ -10,6 +10,7 @@ import { api, errorMessage } from "../api";
 import { ErrorBox, formatClassName, Loading } from "@schule/kern/src/ui/common";
 import { KidNiveauProvider } from "@schule/kern/src/ui/niveau";
 import { FreiRegelProvider } from "@schule/kern/src/ui/freiRegel";
+import { KlassenKapitelVorschau } from "@schule/kern/src/ui/student/klassenkapitel";
 import { blockPlace, blockTitle, StudentFreePracticePage, StudentHome, StudentHomeworkPage, StudentToPracticePage } from "./Book";
 import { MyProgressPage } from "@schule/kern/src/ui/lernstand/MyProgress";
 import { PreviewSheetPage } from "./Sheet";
@@ -200,6 +201,7 @@ export function ClassPreviewPage({ teacher, classId, page = "start", item, count
         <div onClickCapture={intercept}>
           <KidNiveauProvider niveau={niveau}>
             <FreiRegelProvider regel={data?.freiUeben ?? null}>
+              <KlassenKapitelVorschau classId={classId}>
               {page === "fortschritt"
                 ? <MyProgressPage user={beispielkind} preview={{ classId, ...(niveau ? { niveau } : {}) }} />
                 : data && page === "hausaufgaben" ? (
@@ -231,6 +233,7 @@ export function ClassPreviewPage({ teacher, classId, page = "start", item, count
                     preview={{ cards: data.cards, partial }}
                   />
                 ) : null}
+              </KlassenKapitelVorschau>
             </FreiRegelProvider>
           </KidNiveauProvider>
         </div>

@@ -1,4 +1,4 @@
-// Tests: „Euer Kapitel gerade“ (GET /api/me/klassenkapitel) – npx tsx --test server/tests/klassenkapitel.test.ts
+// Tests: „Euer Kapitel gerade“ (GET /api/me/klassenkapitel, Vorschau: GET /api/classes/:id/klassenkapitel) – npx tsx --test server/tests/klassenkapitel.test.ts
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -49,6 +49,11 @@ test("klassenkapitel: ohne Aktivität leer, feste Wahl erscheint, nur für Kinde
 
   assert.equal((await waehle("5-2")).status, 200);
   assert.deepEqual(await liste(), [{ classId, grade: 5, number: "2", title: "Größen", reason: "fixed" }], "die Wahl kommt sofort an");
+
+  // Kindersicht der Lehrkraft: dieselbe Wahl über die Klasse; Kinder dürfen diese Route nicht
+  const vorschau = (who: "t" | "s") => app.request(`/api/classes/${classId}/klassenkapitel`, { headers: { Cookie: cookie[who] } });
+  assert.deepEqual(((await (await vorschau("t")).json()) as { kapitel: Klassenkapitel[] }).kapitel, [{ classId, grade: 5, number: "2", title: "Größen", reason: "fixed" }]);
+  assert.equal((await vorschau("s")).status, 403);
 
   assert.equal((await waehle(null)).status, 200);
   assert.deepEqual(await liste(), []);
