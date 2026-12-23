@@ -159,7 +159,7 @@ export function MessTabelle({ spalten, tabelle, onUebernehmen, onLoeschen, meldu
         <h3>Messtabelle</h3>
         {knopf && <button type="button" className="button primary mt-uebernehmen" onClick={onUebernehmen}><Plus size={18} aria-hidden="true" /> Messwert übernehmen</button>}
       </div>
-      {knopf && <p className="mt-meldung" role="status" aria-live="polite">{meldung}</p>}
+      {knopf && <p className="mt-meldung" role="status" aria-live="polite"><RichText text={meldung ?? ""} /></p>}
       {ausgeblendet > 0 && <p className="mt-aufbau" role="status">{ausgeblendet === 1 ? "Eine Messung mit einem anderen Aufbau ist ausgeblendet. Sie kommt" : `${ausgeblendet} Messungen mit einem anderen Aufbau sind ausgeblendet. Sie kommen`} zurück, wenn du den Aufbau wieder so einstellst.</p>}
       {rueck?.ok && <p className="mt-meldung mt-ablese-ok" role="status" aria-live="polite">{rueck.text}</p>}
       <div className="mt-rahmen">
@@ -226,9 +226,9 @@ export function MessTabelle({ spalten, tabelle, onUebernehmen, onLoeschen, meldu
           {ergebnisVerbergen && lauf?.fit && lauf.def.modell === "linear" && lauf.fit.params[1] !== undefined && (
             <p className="mt-steigung">Achsenabschnitt: <strong>{zahlText(lauf.fit.params[1] * lauf.def.y.faktor, 3)}</strong>{lauf.def.y.einheit && <> <UnitMath unit={lauf.def.y.einheit} /></>}</p>
           )}
-          {e && "fehler" in e && lauf?.zuWenig && lauf.punkte.length > 0 && <p className="mt-hinweis" role="status">{e.fehler}</p>}
+          {e && "fehler" in e && lauf?.zuWenig && lauf.punkte.length > 0 && <p className="mt-hinweis" role="status"><RichText text={e.fehler} /></p>}
           {e && !lauf?.zuWenig && ("fehler" in e
-            ? <p className="mt-fehler" role="status">{e.fehler}</p>
+            ? <p className="mt-fehler" role="status"><RichText text={e.fehler} /></p>
             : ergebnisVerbergen ? null : <p className="mt-ergebnis"><RichText text={`Ergebnis: $${symTex(e.symbol)} = ${e.anzeige ? zahlTex(e.wert * e.anzeige.faktor, 3) : zahlTex(e.wert, 3)}\\,${gradZeichen(einheitTex(e.anzeige?.einheit ?? e.einheit))}$`} /></p>)}
         </div>
       )}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { MathView } from "@schule/luecken/src/ui/content/MathView";
 import { RichText } from "../../ui/content/richText";
 import roehre from "./svg/roehre.svg?raw";
+import winkel from "./svg/winkel.svg?raw";
 import { TypstBild, useTypstStufe, type TypstStufen } from "@schule/kern/src/ui/TypstBild";
 import { ErklaerRegler } from "../erklaer/Regler";
 import { E_LADUNG, H_PLANCK, M_ELEKTRON } from "../kern/welle";
@@ -26,6 +27,13 @@ const KEGEL = import.meta.glob("./svg/kegel/*.svg", { query: "?raw", import: "de
 export function RoehreBild() {
   return (
     <TypstBild svg={roehre} label="Schema der Elektronenbeugungsröhre: links die Glühkathode mit ihrem Heizkreis und der Heizspannung, dann die Anode mit der Anodenspannung, der Elektronenstrahl trifft die Graphitfolie, dahinter entsteht ein Kegel und auf dem Leuchtschirm zwei Ringe, der innere durchgezogen, der äußere gestrichelt, in der Mitte der ungebeugte Strahl. Im Kolben ist Vakuum. Unten der Abstand L zwischen Folie und Schirm." />
+  );
+}
+
+/** Winkel und Längen für die Auswertung eines Rings (statisch, aus Typst) */
+export function WinkelBild() {
+  return (
+    <TypstBild svg={winkel} label="Seitenansicht: Die Elektronen treffen die Folie und werden um den Winkel α abgelenkt. Im Abstand L hinter der Folie steht der Schirm, dort hat der Ring den Durchmesser D. Ein Ausschnitt der Folie zeigt parallele Atomreihen im Abstand d." />
   );
 }
 

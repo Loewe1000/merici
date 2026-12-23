@@ -1,0 +1,5 @@
+/* Tablet hoch, vor dem Festlegen der Vorhersage: Die Fragen nehmen mehr als die halbe Höhe ein. Mit kleinerer Mindesthöhe passt das Diagramm
+   mit seiner Achse in den Rest, statt unter die Bedienspalte zu rutschen. */
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 900px) {
+  .sim-labor[data-vorhersage][data-anzeige-braucht] .labor[data-form="hoch"] .labor-anzeige:not(.allein):has(.s7) { min-height: min(340px, 28vh); }
+}

@@ -1,8 +1,8 @@
 // Kurs „Elektronen im Magnetfeld“ am Fadenstrahlrohr: eine Untersuchung zur Frage, wie man die Masse eines Elektrons bestimmt.
 //   1 Strahl und Kreisbahn (gA): Strahl, Kreisbahn, Fehlersuche Kolben gedreht, Lorentzkraft
-//   2 Was die Größe des Kreises bestimmt (gA): Vorhersage Strom, Untersuchung, Vorhersage Spannung, Kreisbahn, Energiesatz, Marke
-//   3 Vom Kreis zur Masse (gA): Ablesen, eigene Messreihe (Messauftrag), Auswertungsweg, andere Teilchen
-//   4 Die Masse selbst bestimmen (eA): schräger Start, e/m aus der Steigung (Messauftrag), Masse, Zusammenfassung mit Genauigkeit
+//   2 Was die Größe des Kreises bestimmt (gA): Vorhersage Strom, Untersuchung, Vorhersage Spannung, Kreisbahn, Energiesatz, Marke (zweite Marke freiwillig)
+//   3 Vom Kreis zur Masse (gA): Fehlersuche Heizung (freiwillig), Ablesen, eigene Messreihe (Messauftrag), Auswertungsweg, andere Teilchen
+//   4 Die Masse selbst bestimmen (eA): schräger Start, e/m aus der Steigung (Messauftrag), Masse aus zweiter Messreihe, Zusammenfassung mit Genauigkeit
 // Messen heißt hier ablesen: In den Leveln mit Zustand `ablesen` (1 mit Hilfslinie, 2 ohne) liest das Kind den Durchmesser an der Skala, rechnet r = d : 2 und trägt r ein.
 // Jedes Level hat Lernziel, drei Tipps (vom Allgemeinen zum Konkreten), meist eine Verständnisfrage und eine Musterlösung, die der Selbsttest gegen das Ziel prüft.
 // Statuszeile und Ziel-Beschreibungen ohne $…$: sie erscheinen auch in der Rückmeldung als reiner Text.
@@ -82,7 +82,7 @@ const L_EM: KursLevel = {
     "Das Magnetfeld $B$ steht in der Tabelle, berechnet aus dem Spulenstrom. Die Formel für Helmholtzspulen steht unter „Spulendaten anzeigen“.",
     "Bei $r^{2}$ gegen $U_B$ mit der Steigung $a$ gilt $\\frac{e}{m} = \\frac{2}{a \\cdot B^{2}}$, bei $\\frac{1}{r}$ gegen $B$ mit der Steigung $s$ gilt $\\frac{e}{m} = 2 \\cdot U_B \\cdot s^{2}$. Rechne zuerst um: $1\\,\\mathsf{cm^{2}} = 0{,}0001\\,\\mathsf{m^{2}}$ und $1\\,\\mathsf{mT} = 0{,}001\\,\\mathsf{T}$.",
   ],
-  fragen: { nachher: "Notiere dir deinen Wert für $\\frac{e}{m}$, du brauchst ihn gleich. Welche abgelesene oder eingestellte Größe macht bei deinem Ergebnis die größte Unsicherheit? Bedenke, dass $r$ quadratisch eingeht." },
+  fragen: { nachher: "Notiere dir deinen Wert für $\\frac{e}{m}$, du vergleichst ihn gleich. Welche abgelesene oder eingestellte Größe macht bei deinem Ergebnis die größte Unsicherheit? Bedenke, dass $r$ quadratisch eingeht." },
   verstaendnis: {
     frage: "Warum liegen die Punkte von $r^{2}$ gegen $U_B$ auf einer Ursprungsgeraden?",
     optionen: [
@@ -189,6 +189,11 @@ const L_VORHERSAGE_I: KursLevel = {
         "Das stärkere Feld lenkt die gleich schnellen Elektronen stärker ab, der Kreis wird enger.",
       ],
       richtig: 2,
+      rueckmeldungen: [
+        "Vergleiche die Kreise vorher und nachher: In welche Richtung hat sich die Größe geändert? Überlege auch, ob ein Magnetfeld am Tempo überhaupt etwas ändert.",
+        "Würden die Elektronen gebremst, müsste die Bahn auf ihrem Weg immer enger werden. Der Kreis schließt sich aber sauber. In welche Richtung zeigt die Kraft?",
+        null,
+      ],
       erklaerung: "Das Magnetfeld ändert nur die Richtung der Geschwindigkeit, nicht ihren Betrag. Bei doppeltem Strom ist das Feld doppelt so stark und damit auch die Lorentzkraft. Dieselben schnellen Elektronen laufen nun auf einem halb so großen Kreis.",
     },
   },
@@ -255,6 +260,7 @@ const L_MARKE_I: KursLevel = {
   id: "faden-5-marke-strom",
   titel: "Strahl mit dem Spulenstrom auf die 6-cm-Marke legen",
   sim: "fadenstrahlrohr",
+  zusatz: true,
   lernziel: "Du erkennst, dass der Kreis mit wachsendem Spulenstrom kleiner wird, und erreichst dieselbe Marke auf einem zweiten Weg (gA).",
   anknuepfung: "Eine Marke hast du durch Probieren getroffen. Jetzt rechnest du vorher aus, wohin du drehen musst.",
   aufgabe: "Die Spannung bleibt fest. Bei $I = 1{,}00\\,\\mathsf{A}$ hat der Kreis einen Durchmesser von etwa $9{,}5\\,\\mathsf{cm}$. Rechne zuerst aus, bei welchem Strom er $6\\,\\mathsf{cm}$ hat, und stelle ihn dann ein.",
@@ -302,6 +308,11 @@ const L_VORHERSAGE_U: KursLevel = {
         "Aus $B \\sim U_B$ folgt: Bei doppeltem $U_B$ wird auch das Feld stärker, und $r = \\frac{m \\cdot v}{e \\cdot B}$ wird kleiner.",
       ],
       richtig: 1,
+      rueckmeldungen: [
+        "$e \\cdot U_B$ ist eine Energie, $m \\cdot v$ aber nicht. Welche Energie hat ein bewegtes Teilchen?",
+        null,
+        "Das Feld kommt nur von den Spulen, und der Spulenstrom ist hier fest. Vergleiche außerdem, ob der Kreis größer oder kleiner geworden ist.",
+      ],
       erklaerung: "Aus $e \\cdot U_B = \\frac{1}{2} m v^{2}$ folgt $v = \\sqrt{\\frac{2 \\cdot e \\cdot U_B}{m}}$. Wegen $r = \\frac{m \\cdot v}{e \\cdot B}$ gilt $r \\sim \\sqrt{U_B}$, und $\\sqrt{2} \\approx 1{,}4$. Der Kreis wächst also nicht auf das Doppelte, und der Spulenstrom und damit das Magnetfeld bleiben gleich.",
     },
   },
@@ -324,8 +335,9 @@ const L_FEHLER_HEIZUNG: KursLevel = {
   id: "faden-8-fehler-heizung",
   titel: "Fehlersuche: Der Messaufbau zeigt nichts",
   sim: "fadenstrahlrohr",
+  zusatz: true,
   lernziel: "Du prüfst einen Aufbau systematisch und erkennst, dass ohne glühende Kathode keine Elektronen austreten (gA).",
-  anknuepfung: "Im Radius steckt die Masse, also willst du ihn jetzt messen. Vor jeder Messung prüfst du den Aufbau.",
+  anknuepfung: "Du willst den Radius messen. Am echten Gerät läuft aber nicht jeder Aufbau auf Anhieb.",
   aufgabe: "Du willst messen, aber im Kolben ist kein Strahl zu sehen. Prüfe den ganzen Aufbau: Es kann mehr als ein Fehler sein. Am Ende soll ein Kreis stehen, den du an der Skala messen kannst.",
   // Alle Aufbauregler sind frei; der Eindeutigkeitstest im Selbsttest sichert, dass nur die Heizung zum Strahl führt.
   setup: { start: { heizung: false, U: 150, I: 1.5, umgepolt: true, winkel: 90 }, gesperrt: [...FEHLERQUELLEN], schema: false, werkzeuge: ["tabelle"] },
@@ -403,6 +415,12 @@ const L_WOVON: KursLevel = {
         "Von beiden gleich: Mehr Spannung und mehr Strom vergrößern den Kreis.",
       ],
       richtig: 2,
+      rueckmeldungen: [
+        "Vergleiche zwei Kreise mit gleicher Spannung und verschiedenem Strom. Sind sie wirklich gleich groß?",
+        "Vergleiche zwei Kreise mit gleichem Strom und verschiedener Spannung. Ändert sich wirklich nur die Helligkeit?",
+        null,
+        "Prüfe jede Größe einzeln: Was macht der Kreis, wenn du nur den Strom erhöhst?",
+      ],
       erklaerung: "$U_B$ beschleunigt die Elektronen: Schnellere Elektronen laufen auf einem größeren Kreis. $I$ bestimmt das Magnetfeld: Ein stärkeres Feld lenkt stärker ab und macht den Kreis kleiner.",
     },
   },
@@ -468,10 +486,10 @@ const L_MASSE: KursLevel = {
   sim: "fadenstrahlrohr",
   lernziel: "Du verbindest die spezifische Ladung mit der Elementarladung und berechnest die Masse des Elektrons (eA).",
   anknuepfung: "Du hast $\\frac{e}{m}$ gemessen, aber noch nicht die Masse allein. Was fehlt?",
-  aufgabe: "Berechne die Masse $m$ des Elektrons. Die Elementarladung $e = 1{,}602 \\cdot 10^{-19}\\,\\mathsf{C}$ stammt aus einem anderen Versuch. Nimm deinen notierten Wert für $\\frac{e}{m}$. Hast du ihn nicht mehr, dann miss noch einmal.",
-  setup: { start: { heizung: true, U: 100, I: 1.3, umgepolt: false, winkel: 90, ablesen: 2 }, gesperrt: ["umgepolt", "winkel", "erdfeld", "ablesefehler", "ablesen"], schema: false, werkzeuge: ["tabelle", "spulendaten", "auswertung"], auswertungen: ["masse"], ergebnisVerbergen: true },
+  aufgabe: "Wie groß ist die Masse $m$ des Elektrons? Die Elementarladung $e = 1{,}602 \\cdot 10^{-19}\\,\\mathsf{C}$ kennt man aus einem anderen Versuch. Prüfe dabei deinen Wert für $\\frac{e}{m}$: Miss mindestens fünf Radien bei einem anderen Spulenstrom als vorher und gib dann $m$ an.",
+  setup: { start: { heizung: true, U: 100, I: 1.1, umgepolt: false, winkel: 90, ablesen: 2 }, gesperrt: ["umgepolt", "winkel", "erdfeld", "ablesefehler", "ablesen"], schema: false, werkzeuge: ["tabelle", "spulendaten", "auswertung"], auswertungen: ["masse"], ergebnisVerbergen: true },
   anzeigen: ["fs-lupe"],
-  ziel: { typ: "ergebnis", groesse: "m", wert: K.m, relTol: 0.06, einheit: "kg", auswertung: "masse" },
+  ziel: { typ: "ergebnis", groesse: "m", wert: K.m, relTol: 0.06, einheit: "kg", auswertung: "masse", mindest: 5 },
   verstaendnis: {
     frage: "Du hast jeden Radius um 2 % zu groß abgelesen. Wie wirkt sich das auf deine Masse aus?",
     optionen: ["$m$ wird etwa 4 % zu groß.", "$m$ wird etwa 2 % zu groß.", "$m$ wird etwa 4 % zu klein."],
@@ -479,12 +497,12 @@ const L_MASSE: KursLevel = {
     erklaerung: "Es gilt $m = \\frac{e \\cdot r^{2} \\cdot B^{2}}{2 \\cdot U_B}$, also $m \\sim r^{2}$. Ein um 2 % zu großer Radius gibt $1{,}02^{2} \\approx 1{,}04$, also etwa 4 %. Deshalb lohnt sich sorgfältiges Ablesen besonders.",
   },
   tipps: [
-    "Das Fadenstrahlrohr liefert nur das Verhältnis $\\frac{e}{m}$, nicht $e$ und $m$ einzeln. Welche der beiden Größen ist aus einem anderen Versuch bekannt?",
-    "Es gilt $\\frac{e}{m} = e : m$. Stelle diese Gleichung nach $m$ um.",
+    "Miss wie vorher: Der Spulenstrom bleibt fest, nur $U_B$ ändert sich. Das Rohr liefert aus den Radien nur das Verhältnis $\\frac{e}{m}$. Welche der beiden Größen ist schon bekannt?",
+    "Die Steigung von $r^{2}$ gegen $U_B$ liefert $\\frac{e}{m}$. Es gilt $\\frac{e}{m} = e : m$. Stelle diese Gleichung nach $m$ um.",
     "$m = \\frac{e}{e/m}$ mit $e = 1{,}602 \\cdot 10^{-19}\\,\\mathsf{C}$. Setze im Nenner deinen Wert ein, er liegt in der Größenordnung $10^{11}\\,\\mathsf{\\frac{C}{kg}}$. Achte auf die Vorzeichen der Zehnerpotenzen.",
   ],
-  kriterien: "Ergebnis innerhalb von 6 % von $m = 9{,}11 \\cdot 10^{-31}\\,\\mathsf{kg}$ (derselbe relative Fehler wie bei $\\frac{e}{m}$). Rechnung: $m = \\frac{e}{e/m}$. Der Wert für $\\frac{e}{m}$ aus dem vorigen Level darf weiterverwendet werden, eine neue Messreihe ist möglich, aber nicht nötig. Die Frage danach greift die Fehlerfortpflanzung auf.",
-  musterloesung: { messreihe: [{ U: 100 }, { U: 140 }, { U: 180 }, { U: 220 }, { U: 260 }, { U: 300 }] },
+  kriterien: "Ergebnis innerhalb von 6 % von $m = 9{,}11 \\cdot 10^{-31}\\,\\mathsf{kg}$ (derselbe relative Fehler wie bei $\\frac{e}{m}$). Rechnung: $m = \\frac{e}{e/m}$. Verlangt sind mindestens fünf eigene Messwerte: Die zweite Messreihe bei anderem Spulenstrom prüft, ob dasselbe $\\frac{e}{m}$ herauskommt. Die Frage danach greift die Fehlerfortpflanzung auf.",
+  musterloesung: { messreihe: [{ U: 80 }, { U: 120 }, { U: 160 }, { U: 200 }, { U: 240 }] },
 };
 
 const L_SCHRAUBE: KursLevel = {
@@ -520,6 +538,11 @@ const L_SCHRAUBE: KursLevel = {
         "Das Magnetfeld bremst die Elektronen, deshalb laufen sie auf einer Bahn nach innen.",
       ],
       richtig: 1,
+      rueckmeldungen: [
+        "Die Kraft des Magnetfeldes steht immer senkrecht auf den Feldlinien. Kann sie die Elektronen dann an ihnen entlang ziehen?",
+        null,
+        "Vergleiche die Windungen im Seitenblick: Wird der Radius kleiner? Überlege auch, ob eine Kraft quer zur Bewegung bremsen kann.",
+      ],
       erklaerung: "Der Anteil $v \\cdot \\sin(\\alpha)$ senkrecht zu $B$ gibt einen Kreis mit dem Radius $r = \\frac{m \\cdot v \\cdot \\sin(\\alpha)}{e \\cdot B}$. Der Anteil $v \\cdot \\cos(\\alpha)$ parallel zu $B$ bleibt unverändert. Beides zusammen ergibt die Schraubenlinie.",
     },
   },
@@ -544,7 +567,7 @@ const L_ABLESEN: KursLevel = {
   titel: "Ablesen üben: Radius an der Skala",
   sim: "fadenstrahlrohr",
   lernziel: "Du liest den Durchmesser des Kreises an einer Skala mit Millimeterteilung ab und rechnest daraus den Radius (gA).",
-  anknuepfung: "Der Aufbau läuft. Für die Masse musst du den Radius genau messen, und die Marken im Kolben reichen dafür nicht: Du brauchst eine Skala.",
+  anknuepfung: "Im Radius steckt die Masse, also musst du ihn genau messen. Die Marken im Kolben reichen dafür nicht: Du brauchst eine Skala.",
   aufgabe: "Hinter dem Strahl steht eine Skala in cm, ein kleiner Strich ist 1 mm. Übernimm drei verschiedene Spannungen in die Tabelle, lies jeweils den Durchmesser $d$ ab und trage den Radius $r = \\frac{d}{2}$ in cm ein.",
   setup: { start: { heizung: true, U: 100, I: 1.5, umgepolt: false, winkel: 90, ablesen: 1 }, gesperrt: ["I", "umgepolt", "winkel", "heizung", ...FEHLERQUELLEN, "ablesen"], schema: false, werkzeuge: ["tabelle"] },
   anzeigen: ["fs-lupe"],
@@ -802,7 +825,7 @@ export const KURS: KursDef = {
     {
       id: "faden-messen",
       titel: "Vom Kreis zur Masse",
-      lernziel: "Du prüfst den Aufbau, liest Radien an der Skala ab, nimmst eine Messreihe auf, erklärst, wie daraus die Masse folgt, und überträgst das auf andere Teilchen (gA).",
+      lernziel: "Du liest Radien an der Skala ab, nimmst eine Messreihe auf, erklärst, wie daraus die Masse folgt, und überträgst das auf andere Teilchen (gA).",
       frage: "Wie wird aus einem Kreis eine Masse?",
       fazit: "Aus Spannung, Feld und abgelesenem Radius folgt $\\frac{e}{m}$, und mit der Elementarladung $e$ die Masse. Deine Messreihe liefert dafür die Steigung, und dasselbe Prinzip trennt auch andere Teilchen nach ihrer Masse.",
       level: [L_FEHLER_HEIZUNG, L_ABLESEN, L_MESSREIHE, erkl("fadenstrahl-e-auswertung"), erkl("fadenstrahl-e-teilchen")],

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, ChevronLeft, Lightbulb, RotateCcw, X } from "lucide-react";
 import { UnitMath } from "@schule/luecken/src/ui/content/unitMath";
 import { RichText } from "../../ui/content/richText";
+import { MehrAntworten } from "./MehrAntworten";
 import { SymbolMath } from "../../ui/content/symbolMath";
 import { levelStart, messplanStimmt, messwerteFuerZiel, pruefeLevel, type Eingabe, type KursKapitel, type KursLevel, type Pruefung } from "../kern/kurs";
 import type { KursEintrag } from "../kurse";
@@ -206,7 +207,7 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
 
         <div ref={rueckEl} className={"kurs-rueck" + (pruefung ? (pruefung.ok ? " ok" : " nein") : "")} role="status" aria-live="polite">
           {pruefung && (pruefung.ok ? <Check size={22} aria-hidden="true" /> : <X size={22} aria-hidden="true" />)}
-          {pruefung && <span>{pruefung.meldung}</span>}
+          {pruefung && <span><RichText text={pruefung.meldung} /></span>}
         </div>
         {tipps > 0 && (
         <section ref={tippsEl} className="kurs-tipps" aria-label="Tipps">
@@ -214,6 +215,7 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
         </section>
       )}
         <div className="kurs-knoepfe">
+          <MehrAntworten />
           <button type="button" className="button primary big kurs-pruefen" disabled={!kannPruefen} onClick={pruefen}>Prüfen</button>
           <button type="button" className="button secondary kurs-klein" onClick={von} aria-label="Von vorn" title="Von vorn: alles zurück auf den Anfang"><RotateCcw size={18} aria-hidden="true" /><span className="kk-text">Von vorn</span></button>
           {tipps < 3 && !geschafft && (
@@ -278,6 +280,7 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
         key={neustart}
         simId={level.sim}
         start={neustart === 0 && entwurf ? entwurf.zustand : level.setup.start}
+        ansicht={level.setup.ansicht}
         startTabelle={neustart === 0 ? entwurf?.tabelle : undefined}
         gesperrt={gesperrtVorab ? alleRegler : level.setup.gesperrt}
         modus={level.setup.schema ? "schema" : "real"}

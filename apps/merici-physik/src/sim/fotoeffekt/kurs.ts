@@ -125,7 +125,7 @@ const L_HELLER: KursLevel = {
 
 const L_H_LED: KursLevel = {
   id: "foto-3-h-led",
-  titel: "Selbst messen: die Konstante h mit fünf LEDs",
+  titel: "Selbst messen: die Konstante h mit Leuchtdioden",
   sim: "fotoeffekt",
   messauftrag: true,
   anknuepfung: "Blaues Licht hat die höhere Frequenz und die höhere Einsatzspannung. Ist die Energie eines Photons sogar proportional zur Frequenz?",
@@ -181,12 +181,10 @@ const E_PHOTON: ErklaerLevel = {
   anknuepfung: "Deine Messpunkte liegen auf einer Geraden. Jetzt kannst du sagen, was eine Portion Licht wert ist.",
   lernziel: "Du erklärst das Photonenmodell und rechnest mit E = h · f.",
   bloecke: [
-    { typ: "text", text: "Die Gerade zeigt: Die Energie je Elektron und damit je Photon wächst proportional zur Frequenz. Der Faktor ist überall derselbe." },
+    { typ: "text", text: "Deine Gerade zeigt: Die Energie je Photon wächst proportional zur Frequenz. Dass sie knapp unter null beginnt, liegt an der Festlegung „gerade eben leuchten“. Auf die Steigung wirkt sich das kaum aus." },
     { typ: "formel", tex: "E = h \\cdot f", text: "$E$: Energie eines Photons, $f$: Frequenz des Lichts, $h$: plancksches Wirkungsquantum mit $h = 6{,}63 \\cdot 10^{-34}\\,\\mathsf{J \\cdot s}$" },
     { typ: "bild", bild: "fotoeffekt-photon", unterschrift: "Ändere Farbe und Helligkeit: Was wird größer, die Portion oder die Zahl der Portionen?" },
-    { typ: "text", text: "Weil Energien einzelner Photonen winzig sind, rechnet man in Elektronenvolt. $1\\,\\mathsf{eV}$ ist die Energie, die ein Elektron bei $1\\,\\mathsf{V}$ bekommt: $1\\,\\mathsf{eV} = 1{,}602 \\cdot 10^{-19}\\,\\mathsf{J}$." },
-    { typ: "text", text: "Deine Gerade schneidet die Spannungsachse knapp unter null. „Gerade eben leuchten“ ist nämlich eine Festlegung: Auch wegen der Wärmebewegung fließt schon etwas unter $\\frac{h \\cdot f}{e}$ ein kleiner Strom." },
-    { typ: "text", text: "Es gibt andere Wege zu $U_{\\mathrm{E}}$, etwa den steilen Teil der Kennlinie bis $I = 0$ verlängern oder im Dunkeln das erste Leuchten ablesen. An der Steigung ändert das kaum etwas." },
+    { typ: "text", text: "Solche Energien sind winzig. Deshalb rechnet man in Elektronenvolt: $1\\,\\mathsf{eV}$ ist die Energie, die ein Elektron bei $1\\,\\mathsf{V}$ bekommt, also $1{,}602 \\cdot 10^{-19}\\,\\mathsf{J}$." },
     { typ: "merke", text: "Licht gibt Energie nur in Portionen ab, den Photonen. Ein Photon hat die Energie $E = h \\cdot f$. Die Farbe bestimmt die Größe der Portion, die Helligkeit die Zahl der Portionen je Sekunde." },
     { typ: "merke", text: "Messung mit Leuchtdioden: Lies bei jeder LED die Einsatzspannung $U_{\\mathrm{E}}$ beim selben Strom ab und trage sie gegen die Frequenz $f$ auf. Die Steigung der Geraden ist $\\frac{h}{e}$." },
   ],
@@ -251,6 +249,7 @@ const L_LAMPEN: KursLevel = {
 
 const L_SCHEIBE: KursLevel = {
   id: "foto-hw-2-fehler",
+  zusatz: true,
   titel: "Fehlersuche: Der Zeiger bleibt stehen",
   sim: "fotoeffekt",
   anknuepfung: "Mit ultraviolettem Licht entlädt sich die Platte. Jemand hat den Versuch aufgebaut, aber der Zeiger rührt sich nicht.",
@@ -282,7 +281,7 @@ const E_AUSTRITT: ErklaerLevel = {
   art: "erklaeren",
   id: "foto-hw-3-austritt",
   titel: "Ein Photon, ein Elektron",
-  anknuepfung: "Nur ultraviolettes Licht hilft, und Glas verhindert es. Das passt zum Photonenmodell.",
+  anknuepfung: "Nur ultraviolettes Licht entlädt die Platte, helles sichtbares Licht nicht. Das passt zum Photonenmodell.",
   lernziel: "Du erklärst den Hallwachs-Versuch mit Photonen und Austrittsarbeit und benennst, woran das Wellenbild scheitert.",
   bloecke: [
     { typ: "text", text: "Licht, das auf ein Metall trifft, kann Elektronen herausschlagen. Das heißt Fotoeffekt. Jedes Elektron muss dafür eine Mindestenergie aufbringen, die Austrittsarbeit $W_{\\mathrm{A}}$." },
@@ -291,7 +290,7 @@ const E_AUSTRITT: ErklaerLevel = {
     { typ: "formel", tex: "h \\cdot f \\geq W_{\\mathrm{A}}", text: "Nur dann werden Elektronen ausgelöst. Die kleinste Frequenz heißt Grenzfrequenz $f_{0} = \\frac{W_{\\mathrm{A}}}{h}$." },
     { typ: "text", text: "Wäre Licht nur eine Welle, müsste auch schwaches sichtbares Licht nach einiger Zeit genug Energie ansammeln. Im Versuch passiert das nie." },
     { typ: "merke", text: "Ob Elektronen austreten, entscheidet allein die Energie eines Photons $h \\cdot f$ im Vergleich zur Austrittsarbeit $W_{\\mathrm{A}}$. Helleres Licht löst mehr Elektronen aus, aber nur wenn jedes Photon ausreicht." },
-    { typ: "merke", text: "Hallwachs-Versuch: Eine negativ geladene Zinkplatte am Elektroskop entlädt sich unter ultraviolettem Licht, auch wenn es schwach ist. Helles sichtbares Licht oder eine Glasscheibe im Lichtweg verhindern das, und eine positive Platte bleibt geladen." },
+    { typ: "merke", text: "Hallwachs-Versuch: Eine negativ geladene Zinkplatte am Elektroskop entlädt sich unter ultraviolettem Licht, auch wenn es schwach ist. Helles sichtbares Licht reicht dafür nicht, Fensterglas hält das ultraviolette Licht ab, und eine positive Platte bleibt geladen." },
   ],
   fragen: [
     {
@@ -437,12 +436,10 @@ const E_EINSTEIN: ErklaerLevel = {
   anknuepfung: "Die Helligkeit ändert die Grenzspannung nicht, die Farbe dagegen deutlich. Woher kommt also die Energie der Elektronen?",
   lernziel: "Du stellst die Energiebilanz des Fotoeffekts auf und liest ihre Gerade.",
   bloecke: [
-    { typ: "text", text: "Die Gegenspannung $U_{\\mathrm{G}}$ nimmt den schnellsten Elektronen ihre ganze Bewegungsenergie. Deshalb gilt $E_{\\mathrm{max}} = e \\cdot U_{\\mathrm{G}}$." },
-    { typ: "text", text: "Die Energie kommt von einem Photon. Ein Teil davon, die Austrittsarbeit, ist nötig, um das Metall zu verlassen. Der Rest wird zu Bewegungsenergie." },
+    { typ: "text", text: "Die Energie eines Elektrons kommt von einem einzigen Photon. Ein Teil davon, die Austrittsarbeit $W_{\\mathrm{A}}$, ist nötig, um das Metall zu verlassen. Den schnellsten Elektronen bleibt der ganze Rest als Bewegungsenergie: $E_{\\mathrm{max}} = e \\cdot U_{\\mathrm{G}}$." },
     { typ: "formel", tex: "e \\cdot U_{\\mathrm{G}} = h \\cdot f - W_{\\mathrm{A}}", text: "Gleichung von Einstein: $U_{\\mathrm{G}}$ Grenzspannung, $e$ Elementarladung, $f$ Frequenz, $W_{\\mathrm{A}}$ Austrittsarbeit" },
-    { typ: "text", text: "Teile durch $e$: Es ergibt sich $U_{\\mathrm{G}} = \\frac{h}{e} \\cdot f - \\frac{W_{\\mathrm{A}}}{e}$. Gegen $f$ aufgetragen ist das eine Gerade mit der Steigung $\\frac{h}{e}$." },
+    { typ: "text", text: "Teile durch $e$, dann steht da $U_{\\mathrm{G}} = \\frac{h}{e} \\cdot f - \\frac{W_{\\mathrm{A}}}{e}$, eine Gerade in $f$. In echten Zellen verschiebt eine Spannung zwischen den beiden Metallen die Gerade, die Steigung bleibt." },
     { typ: "bild", bild: "fotoeffekt-gerade", unterschrift: "Wechsle das Metall: Was bleibt an der Geraden gleich, was verschiebt sich?" },
-    { typ: "text", text: "Vereinfachung: Wir rechnen ohne die Kontaktspannung zwischen Kathode und Anode. In echten Zellen verschiebt sie den Achsenabschnitt, die Steigung bleibt." },
     { typ: "merke", text: "Die Grenzspannung $U_{\\mathrm{G}}$ ist die Gegenspannung, bei der der Fotostrom gerade null wird. Dann gilt für die schnellsten Elektronen $E_{\\mathrm{max}} = e \\cdot U_{\\mathrm{G}}$." },
     { typ: "merke", text: "Die Einstein-Gerade hat für jedes Metall dieselbe Steigung $\\frac{h}{e}$. Der Achsenabschnitt $-\\frac{W_{\\mathrm{A}}}{e}$ und die Grenzfrequenz $f_{0} = \\frac{W_{\\mathrm{A}}}{h}$ hängen vom Metall ab." },
   ],

@@ -23,6 +23,8 @@ export interface Auswahl {
   richtig: number;
   /** Erklärung, die nach dem Beantworten erscheint */
   erklaerung?: string;
+  /** Vorhersage-Level: je Begründung ein kurzer Satz, warum sie nicht passt (null bei der richtigen) */
+  rueckmeldungen?: (string | null)[];
 }
 
 export type Ziel =
@@ -53,6 +55,8 @@ export interface LevelSetup {
   ergebnisVerbergen?: boolean;
   /** Den Infokasten des Versuchs (SimDef.erklaerung) in diesem Level nicht zeigen, z. B. weil er ein Ergebnis vorwegnähme */
   ohneErklaerung?: boolean;
+  /** Startansicht der Kamera (Id aus SimDef.ansichten) */
+  ansicht?: string;
 }
 
 export interface KursLevel {
@@ -244,7 +248,8 @@ export function ergebnisMesswerte(aus: AuswertungDef, tabelle: Messtabelle): num
   const zeilen = tabelle.zeilen.filter((z) => zeileGueltig(z));
   const x = new Set(aus.punkte(zeilen).filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1])).map((p) => p[0].toPrecision(3)));
   const gespeichert = zeilen.every((z) => z.einstellung);
-  return gespeichert ? Math.min(x.size, new Set(zeilen.map((z) => JSON.stringify(z.einstellung))).size) : x.size;
+  // Zeitreihen: Bei fester Einstellung ist jede Messzeit (Spalte t) ein eigener Messwert
+  return gespeichert ? Math.min(x.size, new Set(zeilen.map((z) => JSON.stringify([z.einstellung, z.werte.t?.toPrecision(3) ?? null]))).size) : x.size;
 }
 
 /** Ergebnis-Level prüfen. Mit `mindest` zählt die Eingabe erst, wenn so viele eigene, verschiedene Messwerte in der Tabelle stehen,
@@ -258,11 +263,11 @@ export function pruefeErgebnisMitMessung(level: KursLevel, def: SimDef, wert: nu
   const n = ergebnisMesswerte(aus, tabelle);
   if (n < z.mindest) {
     const fehlt = z.mindest - n;
-    return offen(`Erst messen, dann rechnen: Dir ${fehlt === 1 ? "fehlt noch 1 Messwert" : `fehlen noch ${fehlt} Messwerte`} mit verschiedenen Einstellungen (${n} von ${z.mindest}).`);
+    return offen(`Erst messen, dann rechnen: Dir ${fehlt === 1 ? "fehlt noch 1 Messwert" : `fehlen noch ${fehlt} Messwerte`} ${aus.x.symbol === "t" ? "zu verschiedenen Zeiten" : "mit verschiedenen Einstellungen"} (${n} von ${z.mindest}).`);
   }
   const p = pruefeErgebnis(level, wert);
   if (!p.ok) return p;
-  const lauf = auswerten(aus, tabelle, z.mindest, Object.fromEntries(def.spalten.map((s) => [s.id, s.symbol])));
+  const lauf = auswerten(aus, tabelle, z.mindest, Object.fromEntries(def.spalten.map((s) => [s.id, `$${s.tex ?? s.symbol}$`])));
   if ("fehler" in lauf.ergebnis) return offen(lauf.ergebnis.fehler);
   const eigen = lauf.ergebnis.wert;
   // „deutlich außerhalb“: mehr als die Toleranz des Levels (mindestens 5 %, so viel können Ablesen an der Geraden und Runden ausmachen)
@@ -326,8 +331,13 @@ export function kontrollStand(ziel: Extract<Ziel, { typ: "kontrollreihe" }>, tab
 export const messwerteFuerZiel = (ziel: Extract<Ziel, { typ: "messreihe" | "kontrollreihe" }>, tabelle: Messtabelle): number =>
   ziel.typ === "messreihe" ? messwerteImBereich(ziel, tabelle) : kontrollStand(ziel, tabelle).n;
 
-/** Anzeigename einer Größe in der Meldung: Formelzeichen der Spalte oder des Reglers, sonst die id */
-const groessenName = (def: SimDef, id: string) => def.spalten.find((s) => s.id === id)?.symbol ?? def.regler.find((r) => r.id === id)?.symbol ?? def.regler.find((r) => r.id === id)?.name ?? id;
+/** Anzeigename einer Größe in der Meldung: Formelzeichen (als $…$, die Oberfläche setzt es) der Spalte oder des Reglers, sonst Name oder id */
+const groessenName = (def: SimDef, id: string) => {
+  const spalte = def.spalten.find((s) => s.id === id);
+  const regler = def.regler.find((r) => r.id === id);
+  const zeichen = spalte?.tex ?? spalte?.symbol ?? regler?.symbol;
+  return zeichen ? `$${zeichen}$` : regler?.name ?? id;
+};
 const aufzaehlung = (xs: string[]) => xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " und " + xs.at(-1);
 
 export function pruefeKontrollreihe(level: KursLevel, def: SimDef, tabelle: Messtabelle): Pruefung {
@@ -364,6 +374,13 @@ export const messplanStimmt = (messplan: Auswahl[], wahl: (number | null)[]): bo
 
 const gueltig = (a: Auswahl, i: number | undefined): i is number => typeof i === "number" && Number.isInteger(i) && i >= 0 && i < a.optionen.length;
 
+/** Meldung zu einer falschen Begründung: die Rückmeldung der gewählten Antwort, sonst die Erklärung. Nennt nie die richtige Antwort im Wortlaut. */
+export function falscheBegruendung(a: Auswahl, wahl: number | undefined): string {
+  const richtig = a.optionen[a.richtig];
+  const grund = [gueltig(a, wahl) ? a.rueckmeldungen?.[wahl] : null, a.erklaerung].find((t) => t && !(richtig && t.includes(richtig.replace(/\.$/, ""))));
+  return grund ? `Die Begründung passt noch nicht. ${grund}` : "Die Begründung passt noch nicht zu dem, was der Versuch zeigt. Probiere es aus und lies die Antworten noch einmal.";
+}
+
 export function pruefeVorhersage(level: KursLevel, def: SimDef, e: Eingabe): Pruefung {
   const z = level.ziel;
   if (z.typ !== "vorhersage") return { ok: false, meldung: "Dieses Level verlangt keine Vorhersage.", teile: [] };
@@ -375,7 +392,7 @@ export function pruefeVorhersage(level: KursLevel, def: SimDef, e: Eingabe): Pru
   if (z.versuch) teile.push(...bedingungen(def, zs, z.versuch));
   teile.push({ text: "Begründung stimmt", ok: gueltig(z.begruendung, e.begruendung) && e.begruendung === z.begruendung.richtig });
   const p = fertig(teile);
-  if (!p.ok && teile.at(-1)!.ok === false && teile.slice(0, -1).every((t) => t.ok)) p.meldung = "Die Begründung passt noch nicht zu dem, was der Versuch zeigt. Probiere es aus und lies die Antworten noch einmal.";
+  if (!p.ok && teile.at(-1)!.ok === false && teile.slice(0, -1).every((t) => t.ok)) p.meldung = falscheBegruendung(z.begruendung, e.begruendung);
   if (p.ok) p.meldung = e.wahl === z.vorhersage.richtig ? "Richtig vorhergesagt und richtig begründet." : "Deine Vorhersage war anders. Das ist normal, du hast es ausprobiert und richtig begründet.";
   return p;
 }

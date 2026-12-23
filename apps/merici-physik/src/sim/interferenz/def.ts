@@ -2,7 +2,7 @@
 // Statuszeile, Kennzahlen für Kurs-Ziele.
 import type { Fit } from "@schule/luecken/src/content/fit";
 import type { AuswertungDef, ReglerDef, SimDef, SimZustand, SpaltenDef, Zeile } from "../kern/typen";
-import { K, START, abstandAblesen, ableseSoll, ableseToleranz, aufbau, kennzahlen, naechsteMarke, normalisiere, ordnungen, type InterferenzZustand } from "./physik";
+import { K, START, abstandAblesen, ableseSoll, ableseToleranz, aufbau, kennzahlen, marken, naechsteMarke, normalisiere, ordnungen, type InterferenzZustand } from "./physik";
 
 export const INTERFERENZ_REGLER: ReglerDef[] = [
   { id: "licht", art: "wahl", name: "Lichtquelle", gruppe: "haupt", optionen: [{ wert: 0, name: "Rot" }, { wert: 1, name: "Grün" }, { wert: 2, name: "Blau" }, { wert: 3, name: "Weißlicht" }, { wert: 4, name: "Laser X" }] },
@@ -12,8 +12,12 @@ export const INTERFERENZ_REGLER: ReglerDef[] = [
   },
   { id: "N", art: "wahl", symbol: "N", name: "Zahl der Spalte", gruppe: "haupt", wenn: [{ id: "blende", in: [0, 1, 2, 3, 4] }, { id: "scheibe", in: [0] }], optionen: K.spaltzahlen.map((n) => ({ wert: n, name: String(n) })) },
   { id: "b", art: "wahl", symbol: "b", name: "Spaltbreite", gruppe: "haupt", wenn: [{ id: "blende", in: [0, 1, 5] }, { id: "scheibe", in: [0] }], optionen: K.breiten.map((b) => ({ wert: b, name: `${Math.round(b * 1e6)} µm` })) },
-  { id: "a", art: "regler", symbol: "a", name: "Abstand Blende bis Schirm", kurz: "Schirmabstand", einheit: "m", min: K.aMin, max: K.aMax, schritt: 0.05, stellen: 2, gruppe: "haupt" },
+  // Zweimal „a“, je nach Aufbau nur einer sichtbar: Bei der Silberscheibe gibt es keine Blende
+  { id: "a", art: "regler", symbol: "a", name: "Abstand Scheibe bis Schirm", kurz: "Schirmabstand", einheit: "m", min: K.aMin, max: K.aMax, schritt: 0.05, stellen: 2, gruppe: "haupt", wenn: { id: "scheibe", in: [1] } },
+  { id: "a", art: "regler", symbol: "a", name: "Abstand Blende bis Schirm", wenn: { id: "scheibe", in: [0] }, kurz: "Schirmabstand", einheit: "m", min: K.aMin, max: K.aMax, schritt: 0.05, stellen: 2, gruppe: "haupt" },
   { id: "s", art: "regler", symbol: "s", name: "Messpunkt auf dem Schirm", kurz: "Messpunkt", einheit: "mm", faktor: 1000, min: -K.schirmHalb, max: K.schirmHalb, schritt: 0.0005, stellen: 1, gruppe: "haupt", versteckt: true },
+  // Ausschnitt des Schirmbilds: Das Level legt ihn fest, der Knopf „Ausschnitt anpassen“ ändert ihn
+  { id: "halb", art: "regler", name: "Halbe Breite des Ausschnitts", einheit: "mm", faktor: 1000, min: 0, max: K.schirmHalb, schritt: 0.001, stellen: 0, gruppe: "zusatz", versteckt: true },
   { id: "kurve", art: "schalter", name: "Intensitätskurve im Schirmbild", an: "an", aus: "aus", gruppe: "zusatz" },
   { id: "ablesefehler", art: "schalter", name: "Ablesefehler von 1 mm", an: "an", aus: "aus", gruppe: "fehler" },
   // Wie k und d_k in die Tabelle kommen: Das Level legt es fest und sperrt es. Der Regler erscheint nur dort, wo das Kind abliest (Wert 1 oder 2).
@@ -45,7 +49,7 @@ const SPALTEN_EINZEL_ABLESEN: SpaltenDef[] = mitAblesen(SPALTEN_EINZEL, "Zähle 
 
 /** Silberscheibe: Der Abstand der Rillen ist gesucht, er steht nirgends; dafür gehört die Wellenlänge des Lasers in die Zeile */
 const SPALTEN_SCHEIBE: SpaltenDef[] = [
-  ...SPALTEN_ABLESEN.filter((s) => s.id !== "g"),
+  ...SPALTEN_ABLESEN.filter((s) => s.id !== "g").map((s) => (s.id === "a" ? { ...s, name: "Abstand Scheibe bis Schirm" } : s)),
   { id: "lam", symbol: "λ", tex: "\\lambda", name: "Wellenlänge des Lasers", einheit: "nm", faktor: 1e9, stellen: 0 },
 ];
 
@@ -152,7 +156,9 @@ export function statusText(zs: InterferenzZustand): string {
   const gitter = A.blende.art === "gitter";
   // „sichtbar“ ist hier eine Schwelle der Darstellung: heller als 0,2 % der Mitte
   const luecke = m.some((e, i) => i > 0 && e.k !== m[i - 1]!.k + 1);
-  const sicht = orden === 0 ? "Außer der Mitte ist auf dem Schirm kein Maximum zu sehen. Stelle den Schirm näher an die Blende oder wechsle das Gitter."
+  const weiterAussen = orden === 0 && marken({ ...zs, halb: K.schirmHalb }).length > 0;
+  const sicht = weiterAussen ? "Im gezeigten Ausschnitt ist außer der Mitte kein Maximum zu sehen. Weiter außen liegen welche."
+    : orden === 0 ? "Außer der Mitte ist auf dem Schirm kein Maximum zu sehen. Stelle den Schirm näher an die Blende oder wechsle das Gitter."
     : luecke ? `Hell sichtbar sind die Ordnungen ${laeufe(m.map((e) => e.k))} je Seite (heller als 0,2 % der Mitte).`
     : `Deutlich sichtbar ${orden === 1 ? "ist 1 Ordnung" : `sind ${orden} Ordnungen`} je Seite (heller als 0,2 % der Mitte).`;
   const grund = gitter ? "weil die Spalte ein Viertel so breit sind wie ihr Abstand" : "weil dort aus jedem einzelnen Spalt kein Licht in diese Richtung geht";

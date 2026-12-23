@@ -74,6 +74,20 @@ export const strom = (z: RcZustand, t: number): number => (z.entladen ? rcEntlad
 export const halbwert = (z: RcZustand): number => tau(z) * Math.LN2;
 export const laufDauer = (z: RcZustand): number => (z.unbekannt ? K.laufX : z.fenster ?? K.laufTau * tau(z));
 
+/** Simulationssekunden je echter Sekunde: Wo gemessen wird (Ablesen, feste Zeitachse), zeigt „normal“ Echtzeit, sonst dauert jeder Durchlauf etwa gleich lang.
+ *  Beim Messen mit gedehnter oder geraffter Zeit sähe die Halbwertszeit bei jedem Aufbau gleich lang aus. */
+export const zeitRate = (z: RcZustand): number => (z.unbekannt || z.fenster || z.ablesen ? z.tempo : (z.tempo * tau(z)) / 2);
+
+/** Länge eines Einzelschritts in s. Beim Ablesen eine glatte Zahl (1, 2 oder 5 mal Zehnerpotenz), damit sich glatte Zeiten treffen lassen;
+ *  bei der Halbwertsmessung höchstens 0,05 τ, damit kein Schritt das erlaubte Spannungsfenster (etwa 0,067 τ) überspringt. */
+export function einzelSchritt(z: RcZustand): number {
+  if (z.unbekannt) return 1;
+  const grob = laufDauer(z) / (z.volt === 2 ? 120 : 60);
+  if (!z.ablesen) return grob;
+  const p = 10 ** Math.floor(Math.log10(grob));
+  return Number(((grob >= 5 * p * 0.999 ? 5 : grob >= 2 * p * 0.999 ? 2 : 1) * p).toPrecision(6));
+}
+
 /** Halbwertsmessung: so nah muss der Spannungsmesser beim Anhalten an der halben Startspannung stehen (V) */
 export const HALB_TOL = 0.1;
 /** Ablesetoleranz am Spannungsmesser in V: ein halber Teilstrich im Bereich 10 V */

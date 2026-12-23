@@ -123,6 +123,8 @@ export const streifenAbstand = (z: EinzelZustand): number => { const A = aufbau(
 export const wegGuete = (z: EinzelZustand): number => (z.detektor && !einSpalt(z) ? z.guete : 0);
 /** Kontrast der Streifen 1 − D (bei nur einem Spalt gibt es keine Doppelspaltstreifen) */
 export const kontrast = (z: EinzelZustand): number => (einSpalt(z) ? 0 : 1 - wegGuete(z));
+/** Wie deutlich die Streifen noch sind: Teilweise Weginformation lässt sie schwächer, aber nicht verschwinden */
+export const streifenStufe = (z: EinzelZustand): "deutlich" | "schwach" | "keine" => (kontrast(z) > 0.8 ? "deutlich" : kontrast(z) > 0.05 ? "schwach" : "keine");
 /** Kennung aller Größen, die die Verteilung und damit die Treffer festlegen (ohne die Zählrate) */
 export const trefferSchluessel = (z: EinzelZustand): string => JSON.stringify([z.quelle, z.quelle === 0 ? z.farbe : z.quelle === 1 ? z.U : z.v, einSpalt(z) ? z.bE : 0, wegGuete(z), z.lauf]);
 

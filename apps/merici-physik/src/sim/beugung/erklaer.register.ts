@@ -5,6 +5,7 @@ import type { BEUGUNG_BILD_IDS } from "./erklaer.ids";
 
 export const BEUGUNG_BILDER: Record<(typeof BEUGUNG_BILD_IDS)[number], ErklaerBild> = {
   "beugung-roehre": lazy(() => import("./erklaer").then((m) => ({ default: m.RoehreBild }))),
+  "beugung-winkel": lazy(() => import("./erklaer").then((m) => ({ default: m.WinkelBild }))),
   "beugung-wellenlaenge": lazy(() => import("./erklaer").then((m) => ({ default: m.WellenlaengeWidget }))),
   "beugung-kristall": lazy(() => import("./BraggWidget").then((m) => ({ default: m.BraggWidget }))),
   "beugung-kegel": lazy(() => import("./erklaer").then((m) => ({ default: m.KegelWidget }))),

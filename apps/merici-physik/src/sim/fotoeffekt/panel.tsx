@@ -149,7 +149,7 @@ function HallwachsBild({ z, q, t }: { z: FotoZustand; q: number; t: number }) {
       {ladungen.map((i) => <text key={i} x={px - 42 + i * 14} y={py - 11} className="t19" style={{ fill: farbeLadung, fontWeight: 700 }}>{zeichen}</text>)}
       {/* Lampe, Strahlen, Glasscheibe */}
       <rect x={318} y={20} width={110} height={50} rx={8} fill={z.lampe === 2 ? "#6d28d9" : "#c8a24a"} opacity={lampeAn ? 1 : 0.35} stroke="#10151b" strokeWidth={2} />
-      <text x={373} y={50} textAnchor="middle" className="t19" style={{ fill: "#fff" }}>{z.lampe === 2 ? "Hg-Lampe" : z.lampe === 1 ? "Glühlampe" : "Lampe aus"}</text>
+      <text x={373} y={50} textAnchor="middle" className="t19" style={{ fill: lampeAn ? "#fff" : "var(--ink)" }}>{z.lampe === 2 ? "Hg-Lampe" : z.lampe === 1 ? "Glühlampe" : "Lampe aus"}</text>
       {lampeAn && strahlen.map((st, i) => {
         const ende = z.glas && z.lampe === 2 ? am(st, glasX) : { x: st.x1, y: st.y1 };
         return <line key={i} x1={st.x0} y1={st.y0} x2={ende.x} y2={ende.y} stroke={z.lampe === 2 ? "#7c3aed" : "#e8b923"} strokeWidth={3} strokeDasharray="7 5" />;

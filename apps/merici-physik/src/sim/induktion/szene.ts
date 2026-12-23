@@ -484,7 +484,8 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       gruppe: g1, schema: schema1, detail, reg,
       zeichne(t) {
         netz1.an(true);
-        mess1.zeige(t < K.rampe ? -z.Idot / K.idMax * 0.8 : 0);
+        // bei t = 0 (Uhr steht, z. B. vor einer Vorhersage) noch kein Ausschlag
+        mess1.zeige(t > 0 && t < K.rampe ? -z.Idot / K.idMax * 0.8 : 0);
         const I = stromFeld(z, t);
         feldMat.emissiveIntensity = Math.min(0.6, I / 4);
         const bmax = (MU0 * K.nS * 4) / K.lS;
@@ -749,6 +750,9 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       z = normalisiere(neu);
       if (alt.versuch !== z.versuch) setzeVersuch();
       else { aktiv.aenderung(alt); hell(); }
+      // Thomson-Ring: Zum Umbauen (Ring, Spannung) geht die Spule aus. Sonst spränge der Ring bei eingeschalteter Spule, obwohl sich kein Fluss ändert.
+      // Hier in der Szene, weil sie immer da ist (die Diagramme können ausgeblendet sein).
+      if (z.versuch === 3 && z.an && (alt.versuch !== 3 || alt.ring !== z.ring || alt.U0 !== z.U0)) opts.onAendern("an", false);
     },
     setModus(m) { modus = m; B.hintergrund(FARBEN[m].bg); hell(); },
     setAnsicht(id) { ansichtId = id; B.setAnsicht(id); ansichtAnwenden(); },

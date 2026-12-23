@@ -8,7 +8,7 @@ import type { Messtabelle, SimZustand } from "../kern/typen";
 import { KLEINSTER_BEREICH, ableseToleranzA, messbereich, skalaStriche, teilstrich } from "./ablese";
 import { RC_KREIS, statusText } from "./def";
 import { RC_LEVEL } from "./kurs";
-import { K, START, laufDauer, normalisiere, strom } from "./physik";
+import { HALB_TOL, K, START, einzelSchritt, laufDauer, normalisiere, strom, tau, uC, zeitRate } from "./physik";
 
 type Fail = (where: string, message: string) => void;
 
@@ -26,6 +26,7 @@ export function runRcAbleseSelftest(fail: Fail) {
   reihenTest(fail, w);
   spannungTest(fail, w);
   halbwertTest(fail, w);
+  zeitTest(fail, w);
   textTest(fail, w);
 }
 
@@ -236,6 +237,22 @@ function halbwertTest(fail: Fail, w: string) {
   const lauf = auswerten(RC_KREIS.auswertungen.find((x) => x.id === "t-halb")!, tab);
   if ("fehler" in lauf.ergebnis) fail(w, `${id}: ${lauf.ergebnis.fehler}`);
   else if (!pruefeLevel(l, RC_KREIS, { ergebnis: lauf.ergebnis.wert, tabelle: tab }).ok) fail(w, `${id}: saubere Messung gilt nicht`);
+}
+
+/** Messlevel laufen in Echtzeit, und bei der Halbwertsmessung überspringt kein Einzelschritt das erlaubte Fenster */
+function zeitTest(fail: Fail, w: string) {
+  for (const id of ABLESE_LEVEL) if (zeitRate(normalisiere(zustandVon(id))) !== 1) fail(w, `Level ${id}: Messen läuft nicht in Echtzeit`);
+  for (const R of [1e3, 1e4, 2e4, 3.35e4, 4e4, 1e5]) for (const C of [1e-5, 1e-4, 2.2e-4, 4.7e-4]) {
+    const z = normalisiere(zustandVon("rc-12-halbwert", { R, C }));
+    const fenster = tau(z) * Math.log((z.U0 / 2 + HALB_TOL) / (z.U0 / 2 - HALB_TOL));
+    const dt = einzelSchritt(z);
+    if (!(dt > 0 && dt < fenster)) fail(w, `Halbwert R=${R}, C=${C}: Einzelschritt ${dt} s ist nicht kleiner als das Fenster ${fenster} s`);
+    let treffer = false;
+    for (let i = 1; i * dt < laufDauer(z); i++) if (Math.abs(uC(z, i * dt) - z.U0 / 2) <= HALB_TOL) treffer = true;
+    if (!treffer) fail(w, `Halbwert R=${R}, C=${C}: kein Einzelschritt trifft die halbe Spannung`);
+  }
+  const s = einzelSchritt(normalisiere(zustandVon("rc-3-messreihe")));
+  if (Math.abs(1 / s - Math.round(1 / s)) > 1e-9) fail(w, `rc-3: Einzelschritt ${s} s trifft keine ganzen Sekunden`);
 }
 
 function textTest(fail: Fail, w: string) {

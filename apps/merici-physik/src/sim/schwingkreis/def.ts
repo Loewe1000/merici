@@ -21,6 +21,8 @@ export const SCHWING_REGLER: ReglerDef[] = [
   { id: "einzel", art: "schalter", name: "Einzelschuss", an: "an", aus: "aus", wenn: { id: "schlicht", in: [0] }, gruppe: "haupt" },
   { id: "betrieb", art: "wahl", name: "Betrieb", optionen: [{ wert: 0, name: "freie Schwingung" }, { wert: 1, name: "erzwungen (Generator)" }], gruppe: "haupt" },
   { id: "UG", art: "regler", symbol: "U_G", name: "Amplitude des Generators", kurz: "Amplitude", einheit: "V", min: K.uMin, max: K.uMax, schritt: 0.5, stellen: 1, wenn: { id: "betrieb", in: [1] }, gruppe: "haupt" },
+  // Schlichte Ansicht des Kurses (ohne Zeitdehnung und Einzelschuss): Das Level legt sie fest, in der Bedienung erscheint sie nie
+  { id: "schlicht", art: "wahl", name: "Ansicht", gruppe: "zusatz", versteckt: true, optionen: [{ wert: 0, name: "mit allen Bedienelementen" }, { wert: 1, name: "schlicht" }] },
   // Wie T in die Tabelle kommt: Das Level legt es fest und sperrt es. Der Regler erscheint nur dort, wo das Kind abliest (Wert 1 oder 2).
   {
     id: "ablesen", art: "wahl", name: "Messwert", gruppe: "zusatz", versteckt: true, wenn: { id: "ablesen", in: [1, 2] },
@@ -171,6 +173,8 @@ export const SCHWINGKREIS: SimDef = {
     if (!Number.isFinite(T)) return { ok: false, grund: "Bei diesem Widerstand schwingt der Kreis nicht mehr." };
     // Die Auswertung rechnet nach Thomson (gilt ohne Dämpfung): Ist die gedämpfte Periode mehr als 1 % länger, verfälscht sie L
     if (T > periodeThomson(z) * 1.01) {
+      // Liest das Kind selbst ab, soll es die Ursache selbst finden: kein Sollwert
+      if (z.ablesen > 0) return { ok: false, grund: "Die Schwingung ist hier so stark gedämpft, dass sie länger dauert als nach Thomson. Was im Kreis verursacht das?" };
       const r = Math.floor(rGrenzeThomson(z) / 5) * 5;
       return { ok: false, grund: `Mit diesem Widerstand ist die Schwingung gedämpft und dauert länger als nach Thomson. Für die Thomson-Messung stelle den Widerstand auf 0 Ω${r >= 5 ? ` (höchstens ${r} Ω)` : ""}.` };
     }

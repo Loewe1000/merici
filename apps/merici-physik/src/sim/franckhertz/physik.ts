@@ -103,7 +103,7 @@ export function normalisiere(z: Partial<Record<string, number | boolean>>): FhZu
     U2x: raster(grenze(zahl(z.U2x, START.U2x), 0, K.u2Max), 0.1),
     ablesen: Math.round(grenze(zahl(z.ablesen, START.ablesen), 0, 1)),
     innen: Math.round(grenze(zahl(z.innen, START.innen), 0, 2)),
-    kurve: Math.round(grenze(zahl(z.kurve, START.kurve), 0, 2)),
+    kurve: Math.round(grenze(zahl(z.kurve, START.kurve), 0, 3)),
   };
 }
 

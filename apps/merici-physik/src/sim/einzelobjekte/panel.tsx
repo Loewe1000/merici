@@ -9,7 +9,7 @@ import { useUhr } from "../ui/useUhr";
 import { ZeitSteuerung } from "../ui/ZeitSteuerung";
 import { BuehnenPlatz } from "../ui/buehnenSlot";
 import "./einzelobjekte.css";
-import { K, Trefferliste, aufbau, einSpalt, anzeigeFarbe, erwartung, histogrammSaeulen, kontrast, normalisiere, sichtbar, trefferSchluessel, verteilung, zaehlAnteil, zaehlSchluessel, zaehlStand, zaehlung, zeigerQuadrat, type EinzelZustand } from "./physik";
+import { K, Trefferliste, aufbau, einSpalt, anzeigeFarbe, erwartung, histogrammSaeulen, normalisiere, sichtbar, streifenStufe, trefferSchluessel, verteilung, zaehlAnteil, zaehlSchluessel, zaehlStand, zaehlung, zeigerQuadrat, type EinzelZustand } from "./physik";
 
 const de = (v: number, stellen: number) => v.toFixed(stellen).replace(".", ",").replace("-", "−");
 const tex = (v: number, stellen: number) => de(v, stellen).replace(",", "{,}");
@@ -110,17 +110,19 @@ function Bildkarten({ zustand, uhr, onAendern, gesperrt }: PanelProps) {
   const erw = hell ? erwartung(z, 100000, BINS) : vorhersage && z.ablesen !== 1 ? erwartung(z, Math.max(n, 1), BINS) : null;
   const spitze = Math.max(1, ...(hell ? [] : Array.from(L.zaehler)), ...(erw ?? []));
   const sFreigabe = !gesperrt.includes("s");
-  const streifen = kontrast(z) > 0.5;
+  const stufe = streifenStufe(z);
+  // Beim Einzelspalt liegen die Minima außerhalb der Vergrößerung
+  const zoomAn = mitte && !einSpalt(z);
 
   return (
     <div className="sim-panel s15">
       <section className="sp-karte eo-bild" aria-labelledby="eo-bild">
         <h3 id="eo-bild">Kamerabild und Histogramm</h3>
-        <div className="eo-schirm"><Schirm z={z} L={L} n={n} mitte={mitte} /></div>
-        <Histogramm z={z} L={L} erw={erw} spitze={spitze} mitte={mitte} hell={hell} punkt={sFreigabe} onS={(s) => { if (sFreigabe) onAendern("s", s); }} />
+        <div className="eo-schirm"><Schirm z={z} L={L} n={n} mitte={zoomAn} /></div>
+        <Histogramm z={z} L={L} erw={erw} spitze={spitze} mitte={zoomAn} hell={hell} punkt={sFreigabe} onS={(s) => { if (sFreigabe) onAendern("s", s); }} />
         <div className="sp-knoepfe" role="group" aria-label="Treffer und Darstellung">
           {!hell && [{ m: 100, name: "+100" }, { m: 1000, name: "+1000" }, { m: 10000, name: "+10 000" }].map((x) => <button key={x.m} type="button" className="sp-knopf" onClick={() => { const v = L.n; L.add(x.m); uhr.t += (L.n - v) / z.rate; uhr.aendere(); }}>{x.name}</button>)}
-          <button type="button" className={"sp-knopf" + (mitte ? " gewaehlt" : "")} aria-pressed={mitte} onClick={() => setMitte(!mitte)}>Mitte vergrößern</button>
+          {!einSpalt(z) && <button type="button" className={"sp-knopf" + (mitte ? " gewaehlt" : "")} aria-pressed={mitte} onClick={() => setMitte(!mitte)}>Mitte vergrößern</button>}
           {!hell && !gesperrt.includes("lauf") && <button type="button" className="sp-knopf" onClick={() => onAendern("lauf", z.lauf >= 20 ? 1 : z.lauf + 1)}>Neuer Durchlauf (jetzt Nr. {z.lauf})</button>}
           {!hell && z.ablesen !== 1 && <button type="button" className={"sp-knopf" + (vorhersage ? " gewaehlt" : "")} aria-pressed={vorhersage} onClick={() => setVorhersage(!vorhersage)}>{vorhersage ? "Rechnung aus" : "Rechnung zeigen"}</button>}
         </div>
@@ -129,7 +131,7 @@ function Bildkarten({ zustand, uhr, onAendern, gesperrt }: PanelProps) {
           <div><b>Treffer</b><span>{n} Treffer</span></div>
           <div><b>Zeit</b><RichText text={`$t = ${tex(uhr.t, 1)}\\,\\mathsf{s}$`} /></div>
         </div></BuehnenPlatz>}
-        <p className="sp-hinweis" role="status" aria-live="polite">{hell ? "Ohne Graufilter: Die Kamera sieht eine durchgehende Helligkeit." : verworfen && n === 0 ? "Neue Einstellung: Die bisherigen Treffer sind weg, das Bild entsteht neu." : n >= K.maxTreffer ? `Mehr als ${K.maxTreffer} Treffer speichert die Kamera nicht. Starte neu für ein frisches Bild.` : n === 0 ? "Noch kein Treffer. Starte die Quelle." : n < 30 ? "Die ersten Treffer liegen verstreut." : n < 1000 ? "Es kommen immer mehr Treffer dazu." : streifen ? "Viele Treffer: Es gibt Streifen mit hellen und dunklen Bereichen." : einSpalt(z) ? "Viele Treffer: ein breites mittleres Maximum mit schwachen Rändern." : "Viele Treffer: ein breiter Fleck ohne Streifen."}</p>
+        <p className="sp-hinweis" role="status" aria-live="polite">{hell ? "Ohne Graufilter: Die Kamera sieht eine durchgehende Helligkeit." : verworfen && n === 0 ? "Neue Einstellung: Die bisherigen Treffer sind weg, das Bild entsteht neu." : n >= K.maxTreffer ? `Mehr als ${K.maxTreffer} Treffer speichert die Kamera nicht. Starte neu für ein frisches Bild.` : n === 0 ? "Noch kein Treffer. Starte die Quelle." : n < 30 ? "Die ersten Treffer liegen verstreut." : n < 1000 ? "Es kommen immer mehr Treffer dazu." : einSpalt(z) ? "Viele Treffer: ein breites mittleres Maximum mit schwachen Rändern." : stufe === "deutlich" ? "Viele Treffer: Es gibt Streifen mit hellen und dunklen Bereichen." : stufe === "schwach" ? "Viele Treffer: Die Streifen sind nur noch schwach zu erkennen." : "Viele Treffer: ein breiter Fleck ohne Streifen."}</p>
       </section>
 
       {!einSpalt(z) && <section className="sp-karte eo-zeiger" aria-labelledby="eo-zeiger">
@@ -137,7 +139,7 @@ function Bildkarten({ zustand, uhr, onAendern, gesperrt }: PanelProps) {
         <div className="sp-knoepfe eo-punkt" role="group" aria-label="Beobachtungspunkt verschieben">
           {sFreigabe && <button type="button" className="sp-knopf" aria-label="Punkt nach links" onClick={() => onAendern("s", Math.max(-1, Number((z.s - 0.01).toFixed(2))))}>← Punkt</button>}
           {sFreigabe && <button type="button" className="sp-knopf" aria-label="Punkt nach rechts" onClick={() => onAendern("s", Math.min(1, Number((z.s + 0.01).toFixed(2))))}>Punkt →</button>}
-          <strong>Länge² der Summe: {de(zeigerQuadrat(z), 3)}</strong>
+          <strong>{z.detektor ? "Wahrscheinlichkeit an diesem Ort" : "Länge² der Summe"}: {de(zeigerQuadrat(z), 3)}</strong>
         </div>
         <Zeiger z={z} />
       </section>}
@@ -198,12 +200,12 @@ function Schirm({ z, L, n, mitte }: { z: EinzelZustand; L: Trefferliste; n: numb
       g.beginPath(); g.arc(xVon(L.orte[n - 1]!), hoehe(n - 1), 3.5, 0, 6.283); g.fill();
     }
   }, [z, L, n, mitte]);
-  return <canvas ref={cv} className="sp-leinwand sp-flach" style={{ aspectRatio: `${W} / ${H}` }} role="img" aria-label={z.rate === K.hell ? "Kamerabild: durchgehende Helligkeit" : `Kamerabild mit ${n} einzelnen Treffern${n > 200 ? (kontrast(z) > 0.5 ? ", sie bilden Streifen" : ", sie bilden einen breiten Fleck") : ""}`} />;
+  return <canvas ref={cv} className="sp-leinwand sp-flach" style={{ aspectRatio: `${W} / ${H}` }} role="img" aria-label={z.rate === K.hell ? "Kamerabild: durchgehende Helligkeit" : `Kamerabild mit ${n} einzelnen Treffern${n > 200 ? (streifenStufe(z) === "deutlich" ? ", sie bilden Streifen" : streifenStufe(z) === "schwach" ? ", sie bilden schwache Streifen" : ", sie bilden einen breiten Fleck") : ""}`} />;
 }
 
 /** Skala: Hauptstriche (mit Zahl) und Nebenstriche in der Anzeigeeinheit */
 function teilung(halb: number): { gross: number; klein: number } {
-  return halb > 600 ? { gross: 200, klein: 50 } : halb > 200 ? { gross: 100, klein: 20 } : halb > 100 ? { gross: 50, klein: 10 } : halb > 40 ? { gross: 20, klein: 5 } : halb > 8 ? { gross: 4, klein: 1 } : halb > 3 ? { gross: 2, klein: 0.5 } : { gross: 1, klein: 0.2 };
+  return halb > 600 ? { gross: 200, klein: 50 } : halb > 300 ? { gross: 200, klein: 20 } : halb > 200 ? { gross: 100, klein: 20 } : halb > 100 ? { gross: 50, klein: 10 } : halb > 40 ? { gross: 20, klein: 5 } : halb > 8 ? { gross: 4, klein: 1 } : halb > 3 ? { gross: 2, klein: 0.5 } : { gross: 1, klein: 0.2 };
 }
 
 function Histogramm({ z, L, erw, spitze, mitte, hell, punkt, onS }: { z: EinzelZustand; L: Trefferliste; erw: number[] | null; spitze: number; mitte: boolean; hell: boolean; punkt: boolean; onS: (s: number) => void }) {
@@ -290,8 +292,8 @@ function Zeiger({ z }: { z: EinzelZustand }) {
         {mitKette && <li><span style={{ color: "#d23b2f", fontWeight: 700 }}>Rot gestrichelt</span>: der resultierende Zeiger der Interferenz, Länge² <b>{drei(I2)}</b></li>}
         {getrennt && D < 1 && <li>Mit Interferenz (ohne Weginformation) hätte der resultierende Zeiger die Länge² <b>{drei(I2)}</b></li>}
         {getrennt && <li>Ohne Interferenz addieren sich die Längen² der Teilzeiger: <b>{drei(I1)}</b></li>}
-        <li>Wahrscheinlichkeit an diesem Ort: Länge² <b>{drei(P)}</b>{getrennt && D < 1 ? ` (Mischung nach der Güte ${Math.round(D * 100)} %)` : ""}</li>
-        <li>Zum Vergleich: Im größten Maximum der Interferenz ist Länge² = <b>1</b>{vergroessert ? `. Die Pfeile sind hier um den Faktor ${drei(f)} vergrößert gezeichnet, damit du sie erkennst.` : " (der gepunktete Kreis zeigt diese Länge)"}</li>
+        <li>Wahrscheinlichkeit an diesem Ort: {!getrennt && "Länge² "}<b>{drei(P)}</b>{getrennt && D < 1 ? ` (Mischung nach der Güte ${Math.round(D * 100)} %)` : ""}</li>
+        <li>Zum Vergleich: Im größten Maximum der Interferenz ist {getrennt ? "die Wahrscheinlichkeit" : "Länge²"} = <b>1</b>{vergroessert ? `. Die Pfeile sind hier um den Faktor ${drei(f)} vergrößert gezeichnet, damit du sie erkennst.` : " (der gepunktete Kreis zeigt diese Länge)"}</li>
       </ul>
       <p className="sp-hinweis" role="status">{D === 1 ? "Detektor an: Der Weg ist bekannt. Es gibt keinen Summenzeiger. Beide Pfeile starten getrennt im Ursprung, ihre Richtung hat keine Bedeutung. Die Wahrscheinlichkeiten (die Längen²) der beiden Wege addieren sich." : D > 0 ? `Detektor an (Güte ${Math.round(D * 100)} %): Der Weg ist nur teilweise bekannt. Das Ergebnis mischt die Interferenz mit der Summe der Wahrscheinlichkeiten. Die beiden Pfeile sind getrennt gezeichnet, ihre Richtung hat keine Bedeutung.` : "Detektor aus: Die Zeiger werden addiert, dann wird quadriert."}</p>
       <details className="eo-mehr">

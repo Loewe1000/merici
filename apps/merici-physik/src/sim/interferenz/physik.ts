@@ -73,9 +73,11 @@ export type InterferenzZustand = {
   scheibe: number;
   /** 1 = Messpunkt nur von Hand schieben: keine Sprungknöpfe, keine Ordnungsmarken (das Level legt es fest, Standard 0; beim Ablesen ohne Hilfslinie gilt das immer) */
   freihand: number;
+  /** halbe Breite des Ausschnitts im Schirmbild in m, bleibt beim Verstellen gleich (das Level legt sie fest); 0 = auf das Muster zugeschnitten */
+  halb: number;
 };
 
-export const START: InterferenzZustand = { licht: 0, lambdaX: K.lamXStandard, blende: 0, N: 2, b: 50e-6, a: 2, s: 0, kurve: true, ablesefehler: false, ablesen: 0, scheibe: 0, freihand: 0 };
+export const START: InterferenzZustand = { licht: 0, lambdaX: K.lamXStandard, blende: 0, N: 2, b: 50e-6, a: 2, s: 0, kurve: true, ablesefehler: false, ablesen: 0, scheibe: 0, freihand: 0, halb: 0 };
 
 const grenze = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const raster = (v: number, schritt: number) => Math.round(v / schritt) * schritt;
@@ -97,6 +99,7 @@ export function normalisiere(z: Partial<Record<string, number | boolean>>): Inte
     ablesen: Math.round(grenze(zahl("ablesen"), 0, 2)),
     scheibe: Math.round(grenze(zahl("scheibe"), 0, 1)),
     freihand: Math.round(grenze(zahl("freihand"), 0, 1)),
+    halb: Number(raster(grenze(zahl("halb"), 0, K.schirmHalb), 0.001).toFixed(4)),
   };
 }
 
@@ -185,8 +188,13 @@ export function intensitaetAm(zs: InterferenzZustand, s = zs.s): number {
   return A.lam.reduce((sum, l) => sum + intensitaet(A.struktur, l, sinA), 0) / A.lam.length;
 }
 
-/** halbe Breite des gezeigten Ausschnitts im Schirmbild (m): Hauptmaxima bis zur 6. Ordnung, bei Beugung am Spalt bis zum 5. Minimum, höchstens der Schirm */
+/** halbe Breite des gezeigten Ausschnitts im Schirmbild (m): der festgelegte Ausschnitt, sonst auf das Muster zugeschnitten */
 export function ausschnittHalb(zs: InterferenzZustand): number {
+  return zs.halb > 0 && zs.scheibe !== 1 ? zs.halb : ausschnittPassend(zs);
+}
+
+/** Ausschnitt, der auf das Muster zugeschnitten ist (m): Hauptmaxima bis zur 6. Ordnung, bei Beugung am Spalt bis zum 5. Minimum, höchstens der Schirm */
+export function ausschnittPassend(zs: InterferenzZustand): number {
   // Scheibe: große Winkel, der ganze Schirm
   if (zs.scheibe === 1) return K.schirmHalb;
   const A = aufbau(zs);

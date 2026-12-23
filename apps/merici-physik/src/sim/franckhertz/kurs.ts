@@ -31,7 +31,7 @@ const E_AUFBAU: ErklaerLevel = {
   bloecke: [
     { typ: "text", text: "Die Röhre ist mit einem Gas gefüllt. Die Kathode wird mit einer Heizspannung zum Glühen gebracht und gibt Elektronen ab." },
     { typ: "bild", bild: "franckhertz-aufbau" },
-    { typ: "text", text: "Die Beschleunigungsspannung $U_{1}$ zieht die Elektronen zum Gitter. Ein Elektron gewinnt dabei Energie, höchstens $e \\cdot U_{1}$. Viele fliegen durch die Maschen hindurch." },
+    { typ: "text", text: "Die Beschleunigungsspannung $U_{1}$ zieht die Elektronen zum Gitter. Ein Elektron gewinnt dabei Energie, höchstens $e \\cdot U_{1}$. Am echten Gerät gehen davon an der Kathode rund $3\\,\\mathsf{eV}$ verloren. Viele fliegen durch die Maschen hindurch." },
     { typ: "text", text: "Hinter dem Gitter wartet die Gegenspannung $U_{2}$. Sie bremst die Elektronen. Nur wer noch genug Energie hat, erreicht den Auffänger. Sein Strom $I_{A}$ wird gemessen." },
     { typ: "merke", text: "Die Beschleunigungsspannung $U_{1}$ gibt den Elektronen Energie, die Gegenspannung $U_{2}$ hält langsame Elektronen vom Auffänger fern. Der Auffängerstrom $I_{A}$ zählt also, wie viele Elektronen noch genug Energie haben." },
   ],
@@ -73,7 +73,12 @@ const L_GEGEN: KursLevel = {
         "Die Gegenspannung hält die Elektronen in der Kathode fest, sodass weniger starten.",
       ],
       richtig: 0,
-      erklaerung: "Die Gegenspannung wirkt hinter dem Gitter, nicht an der Kathode. Sie zieht die Elektronen dort zurück, statt sie zu beschleunigen.",
+      rueckmeldungen: [
+        null,
+        "Überlege, wohin ein negativ geladenes Elektron zwischen Gitter und Auffänger gezogen wird. Kommt dann mehr oder weniger Strom an?",
+        "$U_{2}$ liegt zwischen Gitter und Auffänger. An der Kathode, wo die Elektronen starten, ändert sich durch sie nichts.",
+      ],
+      erklaerung: "Die Gegenspannung liegt hinter dem Gitter, nicht an der Kathode. Überlege, in welche Richtung sie ein Elektron dort zieht.",
     },
   },
   tipps: [
@@ -111,6 +116,11 @@ const L_STROM: KursLevel = {
         "Die Kurve wird immer flacher und bleibt ab etwa $20\\,\\mathsf{V}$ auf genau gleicher Höhe.",
       ],
       richtig: 0,
+      rueckmeldungen: [
+        null,
+        "Vergleiche den Strom bei $20$ und bei $24\\,\\mathsf{V}$. Bei einer Geraden durch den Ursprung könnte er dort nicht kleiner werden.",
+        "Schau rechts von $20\\,\\mathsf{V}$ genau hin: Die Höhe der Kurve ändert sich dort noch deutlich.",
+      ],
       erklaerung: "Schau dir die Kurve ab etwa 20 V noch einmal an. Sie bleibt dort weder gerade noch flach.",
     },
   },
@@ -141,6 +151,11 @@ const L_LEUCHTEN: KursLevel = {
       frage: "Was tut die Schicht, wenn $U_{1}$ weiter wächst?",
       optionen: ["Sie wandert zur Kathode.", "Sie wandert zum Auffänger.", "Sie bleibt liegen und wird nur heller."],
       richtig: 0,
+      rueckmeldungen: [
+        null,
+        "Vergleiche bei $25$ und $35\\,\\mathsf{V}$, wie weit die Schicht vom Gitter entfernt ist. Rückt sie wirklich zum Auffänger?",
+        "Halte bei $25$ und bei $35\\,\\mathsf{V}$ an und vergleiche nicht nur die Helligkeit, sondern auch den Ort.",
+      ],
       erklaerung: "Halte die Spannung nacheinander bei 25 V, 30 V und 35 V an und vergleiche den Ort der orangen Schicht.",
     },
   },
@@ -305,8 +320,8 @@ const L_MAXIMUM: KursLevel = {
   sim: "franck-hertz",
   anknuepfung: "Der Abstand der Maxima gehört zum Gas. Jetzt kommt Quecksilber in die Röhre: Bei Zimmertemperatur ist es flüssig.",
   lernziel: "Du findest ein Maximum der Kennlinie bei Quecksilber (eA).",
-  aufgabe: "Ein Ofen verdampft das Quecksilber. Nimm die Kennlinie bei $140\\,°\\mathsf{C}$ auf, dann bei $190\\,°\\mathsf{C}$, und vergleiche. Stelle danach bei mindestens $170\\,°\\mathsf{C}$ die Spannung $U_{1}$ auf das zweite Maximum.",
-  setup: { start: { gas: 1, U1h: 0, U2h: 1.5, T: 140, ablesefehler: false, innen: 1, kurve: 0 }, gesperrt: ["gas", "U2h", "ablesefehler", "innen", "kurve"], schema: false, werkzeuge: ["kennlinie"] },
+  aufgabe: "Ein Ofen verdampft das Quecksilber. Nimm die Kennlinie bei $140\\,°\\mathsf{C}$ auf, dann bei $190\\,°\\mathsf{C}$. Die erste Kurve bleibt blass stehen: Vergleiche. Stelle danach bei mindestens $170\\,°\\mathsf{C}$ die Spannung $U_{1}$ auf das zweite Maximum.",
+  setup: { start: { gas: 1, U1h: 0, U2h: 1.5, T: 140, ablesefehler: false, innen: 1, kurve: 3 }, gesperrt: ["gas", "U2h", "ablesefehler", "innen", "kurve"], schema: false, werkzeuge: ["kennlinie"] },
   anzeigen: ["fh-kennlinie"],
   ziel: {
     typ: "zustand",
@@ -360,9 +375,9 @@ const L_GASX: KursLevel = {
   fragen: { nachher: "Vergleiche die Lage des ersten Maximums mit deinem $\\Delta U$. Vergleiche dein Ergebnis außerdem mit diesen Werten: Krypton $10{,}0\\,\\mathsf{eV}$, Argon $11{,}6\\,\\mathsf{eV}$, Xenon $8{,}4\\,\\mathsf{eV}$. Welches Gas war es vermutlich?" },
   verstaendnis: {
     frage: "Was begrenzt die Genauigkeit deines Werts am stärksten?",
-    optionen: ["das Finden und Ablesen der breiten Maxima", "die Zahl der Stellen im Taschenrechner", "die Reihenfolge der einzelnen Messungen"],
+    optionen: ["das Treffen der Spitzen und das Ablesen am Zeiger", "die Zahl der Stellen im Taschenrechner", "die Reihenfolge der einzelnen Messungen"],
     richtig: 0,
-    erklaerung: "Die Spitzen sind nicht scharf, und am Voltmeter liest du nur auf etwa einen halben Teilstrich ab. Mehr Rechnerstellen und eine andere Reihenfolge ändern daran nichts.",
+    erklaerung: "Die Spitze triffst du nur ungefähr, und am Voltmeter liest du nur auf etwa einen halben Teilstrich ab. Mehr Rechnerstellen und eine andere Reihenfolge ändern daran nichts.",
   },
   kriterien: "Messauftrag: $E_{\\mathrm{a}} = 11{,}6\\,\\mathsf{eV}$ (wie Argon) auf 5 %. Typische Fehler: Stelle des ersten Maximums statt Abstand verwendet; Gegenspannung während der Reihe verändert.",
   musterloesung: { messreihe: FH_MAXIMA_X.slice(0, 4).map((u) => ({ U1x: u, U2x: 3 })) },
@@ -376,7 +391,7 @@ const L_WELLENLAENGE: KursLevel = {
   anknuepfung: "Angeregte Atome geben die Portion als Licht ab, als Photon mit der Energie $E = \\frac{h \\cdot c}{\\lambda}$. Welche Wellenlänge hat es bei Quecksilber?",
   lernziel: "Du bestimmst die Wellenlänge des Quecksilberlichts aus dem Abstand der Maxima (eA).",
   aufgabe: "Quecksilber bei $180\\,°\\mathsf{C}$: Miss mindestens vier Maxima und berechne die Wellenlänge $\\lambda$ beim Rückfall in den Grundzustand. $h = 6{,}63 \\cdot 10^{-34}\\,\\mathsf{Js}$, $c = 3{,}00 \\cdot 10^{8}\\,\\mathsf{\\frac{m}{s}}$, $1\\,\\mathsf{eV} = 1{,}60 \\cdot 10^{-19}\\,\\mathsf{J}$.",
-  setup: { start: { gas: 1, U1h: 0, U2h: 1.5, T: 180, ablesefehler: false, innen: 1 }, gesperrt: ["gas", "U2h", "T", "ablesefehler", "innen"], schema: false, werkzeuge: ["kennlinie", "tabelle", "auswertung", "geraetedaten"], auswertungen: ["lambda"], ergebnisVerbergen: true },
+  setup: { start: { gas: 1, U1h: 0, U2h: 1.5, T: 180, ablesefehler: false, innen: 1, kurve: 3 }, gesperrt: ["gas", "U2h", "T", "ablesefehler", "innen", "kurve"], schema: false, werkzeuge: ["kennlinie", "tabelle", "auswertung", "geraetedaten"], auswertungen: ["lambda"], ergebnisVerbergen: true },
   anzeigen: ["fh-kennlinie"],
   ziel: { typ: "ergebnis", groesse: "λ", wert: FH_LAMBDA_HG, relTol: 0.05, einheit: "m", anzeige: { einheit: "nm", faktor: 1e9 }, auswertung: "lambda", mindest: 4 },
   tipps: [

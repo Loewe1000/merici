@@ -21,7 +21,7 @@ export const FH_REGLER: ReglerDef[] = [
   // Steuergrößen der Level (nie in der Bedienung)
   { id: "ablesen", art: "regler", name: "Ablesen am Voltmeter", min: 0, max: 1, schritt: 1, versteckt: true },
   { id: "innen", art: "regler", name: "Elektronen-Ansicht", min: 0, max: 2, schritt: 1, versteckt: true },
-  { id: "kurve", art: "regler", name: "Art des Diagramms", min: 0, max: 2, schritt: 1, versteckt: true },
+  { id: "kurve", art: "regler", name: "Art des Diagramms", min: 0, max: 3, schritt: 1, versteckt: true },
 ];
 
 export const FH_SPALTEN: SpaltenDef[] = [
@@ -71,8 +71,8 @@ export function statusText(z: FhZustand): string {
   if (z.gas === 0) {
     const n = schichtenZahl(z);
     if (U <= 0) return "Die Spannung ist null. Es fließt kein Strom und im Rohr leuchtet nichts.";
-    if (n === 0) return "Die Elektronen haben auf ihrem Weg zum Gitter noch nicht genug Energie für einen Stoß mit Anregung: Im Rohr leuchtet nichts.";
-    return `Im Rohr ${n === 1 ? "leuchtet eine orange Schicht" : "leuchten " + n + " orange Schichten"}: Dort haben die Elektronen genug Energie gewonnen und regen die Neonatome zum Leuchten an.`;
+    if (n === 0) return "Im Rohr leuchtet noch nichts.";
+    return `Im Rohr ${n === 1 ? "leuchtet eine orange Schicht" : "leuchten " + n + " orange Schichten"}.`;
   }
   if (U <= 0) return "Die Spannung ist null. Es fließt kein Strom.";
   return `Im Ofen verdampft das Quecksilber (${z.T} °C). Das Licht der angeregten Atome ist ultraviolett und für das Auge unsichtbar: Du erkennst die Stöße nur an der Kennlinie des Auffängerstroms. ${z.T < 160 ? "Bei dieser niedrigen Temperatur sind nur wenige Atome im Rohr: Die Maxima sind flach." : "Bei dieser Temperatur sind viele Atome im Rohr: Die Maxima sind deutlich."}`;

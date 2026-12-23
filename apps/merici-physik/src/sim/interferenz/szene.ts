@@ -11,7 +11,8 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { SimZustand } from "../kern/typen";
-import { schirmFarben, schirmLage, spektralRgb } from "../kern/welle";
+import { schirmLage, spektralRgb } from "../kern/welle";
+import { musterFarben } from "./weiss";
 import { baueBuehne, type Pose } from "../ui/buehne";
 import { beschriftung, type TextTeil } from "../ui/beschriftung";
 import { bausatzVon, drehkoerper, fasenQuader, kontaktschatten, reiter } from "../ui/bausatz";
@@ -362,7 +363,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
 
   const musterZeichnen = () => {
     const A = aufbau(z);
-    const rgb = schirmFarben({ struktur: A.struktur, lam: A.lam, farbe: A.weiss ? undefined : farbeRgb(z), a: z.a, halb: halbBild(), n: TEX_B, proben: B.leicht ? 3 : 5 });
+    const rgb = musterFarben({ struktur: A.struktur, lam: A.lam, farbe: A.weiss ? undefined : farbeRgb(z), a: z.a, halb: halbBild(), n: TEX_B, proben: B.leicht ? 3 : 5 });
     const cv = tex.image as HTMLCanvasElement;
     const g = cv.getContext("2d")!;
     const bild = g.createImageData(TEX_B, TEX_H);
@@ -584,7 +585,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   let mustersatz = "";
   const zustandAnwenden = () => {
     radSoll = radZiel(z.blende);
-    const satz = JSON.stringify([z.licht, z.lambdaX, z.blende, z.N, z.b, z.a, z.scheibe, modus]);
+    const satz = JSON.stringify([z.licht, z.lambdaX, z.blende, z.N, z.b, z.a, z.scheibe, z.halb, modus]);
     if (satz !== mustersatz) { mustersatz = satz; halbAus = ausschnittHalb(z); musterZeichnen(); }
     skalaBeschriften();
     anordnung();

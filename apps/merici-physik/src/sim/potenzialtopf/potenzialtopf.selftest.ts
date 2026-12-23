@@ -10,8 +10,11 @@ type Fail = (where: string, message: string) => void;
 export function runPotenzialtopfSelftest(fail: Fail) {
   const w = "Potenzialtopf-Kurs";
   const nah = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol * Math.abs(b);
-  // gemessene Cyanin-Wellenlängen (6, 8, 10, 12 π-Elektronen) ergeben etwa 0,126 nm je Bindung
-  if (!nah(P.bindungGemessen(), 0.126e-9, 0.01)) fail(w, `Bindungslänge ${P.bindungGemessen()}`);
+  // gemessene Cyanin-Wellenlängen (6, 8, 10, 12 π-Elektronen) ergeben etwa 0,131 nm je Bindung
+  if (!nah(P.bindungGemessen(), 0.131e-9, 0.01)) fail(w, `Bindungslänge ${P.bindungGemessen()}`);
+  // der genaue Weg (jeden Farbstoff einzeln nach d auflösen, dann mitteln) gilt auch
+  const einzeln = P.FARBSTOFFE.map((f) => P.bindungAusSteigung((P.literaturLambda(f)! * 1e-9) / P.kettenX(P.bindungsZahl(f))));
+  if (!nah(einzeln.reduce((a, b) => a + b, 0) / einzeln.length, P.bindungGemessen(), 0.02)) fail(w, `Bindungslänge einzeln ${einzeln.join()}`);
   for (const f of P.FARBSTOFFE) {
     const peak = P.literaturLambda(f)!;
     for (const d of [-20, 20]) if (!(P.extinktion(f, peak) > P.extinktion(f, peak + d))) fail(w, `Farbstoff ${f}: Maximum falsch`);

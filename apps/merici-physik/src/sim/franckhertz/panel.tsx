@@ -9,6 +9,7 @@ import { useUhr } from "../ui/useUhr";
 import { ZeitSteuerung } from "../ui/ZeitSteuerung";
 import { BuehnenPlatz } from "../ui/buehnenSlot";
 import { bereichU, strommesser, voltmeter } from "./ablese";
+import "./franckhertz.css";
 import { ElektronenLauf, K, auffaengerStrom, elektronEnergie, gasVon, kennlinie, leuchtProfil, maxima, normalisiere, stromAblesen, u1, u1Id, u2, type FhZustand } from "./physik";
 
 const de = (v: number, stellen: number) => v.toFixed(stellen).replace(".", ",").replace("-", "−");
@@ -16,7 +17,7 @@ const tex = (v: number, stellen: number) => de(v, stellen).replace(",", "{,}");
 /** Auffängerstrom über der Gegenspannung von 0 bis `bis` bei fester Beschleunigungsspannung */
 const stromUeberU2 = (z: FhZustand, bis: number): Punkte =>
   Array.from({ length: Math.round(bis * 10) + 1 }, (_, i) => [i / 10, auffaengerStrom({ ...z, U2: i / 10, U2h: i / 10, U2x: i / 10 })]) as Punkte;
-const FARBE = { strom: "#d97706", marke: "#d23b2f", maxima: "#7c3aed" };
+const FARBE = { strom: "#d97706", marke: "#d23b2f", maxima: "#7c3aed", blass: "#9ca3af" };
 
 /** Farbe eines Elektrons nach seiner Energie (blau = langsam, violett-rot = kurz vor der Anregung); Orange bleibt dem Leuchten vorbehalten */
 const energieFarbe = (e: number, ea: number): string => {
@@ -48,6 +49,18 @@ export default function FranckHertzPanel({ zustand, uhr, gesperrt, onAendern }: 
     if (letzterSchluessel.current !== schluessel) { letzterSchluessel.current = schluessel; setErreicht(U); setAuto(false); }
     else if (U > erreicht) setErreicht(U);
   }, [U, erreicht, schluessel]);
+  // Quecksilber: Die zuletzt aufgenommene Kurve einer anderen Ofentemperatur bleibt blass stehen. Gemerkt wird nur, wenn U₁ sich ändert
+  // (wer am Ofenregler zieht, nimmt nichts auf). Die letzten zwei Temperaturen reichen: die aktuelle und die davor.
+  const aufgenommen = useRef<{ T: number; z: FhZustand; bis: number }[]>([]);
+  const vorher = useRef({ U, T: z.T });
+  if (vorher.current.U !== U || vorher.current.T !== z.T) {
+    if (z.gas === 1 && vorher.current.T === z.T && U > 5) {
+      const alt = aufgenommen.current.find((a) => a.T === z.T);
+      aufgenommen.current = [{ T: z.T, z, bis: Math.max(U, alt?.bis ?? 0) }, ...aufgenommen.current.filter((a) => a.T !== z.T)].slice(0, 2);
+    }
+    vorher.current = { U, T: z.T };
+  }
+  const blass = z.gas === 1 ? aufgenommen.current.find((a) => a.T !== z.T) : undefined;
   const aktuell = useRef({ z, onAendern, gesperrt });
   aktuell.current = { z, onAendern, gesperrt };
   useEffect(() => {
@@ -77,12 +90,20 @@ export default function FranckHertzPanel({ zustand, uhr, gesperrt, onAendern }: 
   for (let i = 0; i <= bis; i += schrittSpur) spur.push([i * K.rasterU, I[i]!]);
   if (bis % schrittSpur !== 0) spur.push([bis * K.rasterU, I[bis]!]);
   const iJetzt = auffaengerStrom(z);
+  const blassI = blass ? kennlinie(blass.z) : null;
+  const blassSpur: [number, number][] = [];
+  if (blass && blassI) {
+    const ende = Math.min(blassI.length - 1, Math.round(blass.bis / K.rasterU));
+    for (let i = 0; i <= ende; i++) blassSpur.push([i * K.rasterU, blassI[i]!]);
+  }
+  // „Maxima markieren“ nähme den Leveln zum Finden der Spitzen die Aufgabe ab (kurve = 3)
+  const markierbar = z.kurve === 0;
   const mx = maxima(z).filter((m) => m <= Math.max(erreicht, U) + 0.05);
   const kennMarken: Marke[] = [
-    ...(marken ? mx.map((m) => ({ x: m, farbe: FARBE.maxima })) : []),
+    ...(marken && markierbar ? mx.map((m) => ({ x: m, farbe: FARBE.maxima })) : []),
     { x: U, y: iJetzt, farbe: FARBE.marke },
   ];
-  const yMax = Math.ceil((iMax * 1.1) / 5) * 5;
+  const yMax = Math.ceil((Math.max(iMax, blassI ? Math.max(...blassI) : 0) * 1.1) / 5) * 5;
 
   // ---- Elektronen-Ansicht
   const lauf = useRef<{ k: string; l: ElektronenLauf } | null>(null);
@@ -134,7 +155,10 @@ export default function FranckHertzPanel({ zustand, uhr, gesperrt, onAendern }: 
           xAchse={{ tex: "U_{2}", einheit: "V" }} yAchse={{ tex: "I_{A}", einheit: "nA" }} yFein
         /> : <Kurvenbild
           titel={lesen ? `Diagramm: Auffängerstrom gegen Beschleunigungsspannung bei ${gas.name}.` : `Diagramm: Auffängerstrom gegen Beschleunigungsspannung bei ${gas.name}. Die Kurve ist bis ${de(Math.max(erreicht, U), 1)} V gezeichnet.`}
-          reihen={[{ name: "I_A", farbe: FARBE.strom, punkte: spur as Punkte }]}
+          reihen={[
+            ...(blass ? [{ name: "I_A vorher", farbe: FARBE.blass, punkte: blassSpur as Punkte, art: "gestrichelt" as const }] : []),
+            { name: "I_A", farbe: FARBE.strom, punkte: spur as Punkte },
+          ]}
           x={{ min: 0, max: gas.u1Max }} y={{ min: 0, max: yMax }} marken={kennMarken}
           xAchse={{ tex: "U_{1}", einheit: "V" }} yAchse={{ tex: "I_{A}", einheit: "nA" }} yFein
         />}
@@ -143,14 +167,15 @@ export default function FranckHertzPanel({ zustand, uhr, gesperrt, onAendern }: 
           {ueberU2
             ? <span>Gegenspannung <RichText text={`$U_{2} = ${tex(u2(z), 1)}\\,\\mathsf{V}$`} /></span>
             : <span>Beschleunigungsspannung <RichText text={`$U_{1} = ${tex(U, 1)}\\,\\mathsf{V}$`} /></span>}
+          {blass && !ueberU2 && <span style={{ color: "var(--muted)" }}>grau gestrichelt: {blass.T} °C</span>}
           <span>Auffängerstrom <RichText text={`$I_{A} = ${tex(stromAblesen(iJetzt), iJetzt < 10 ? 2 : 1)}\\,\\mathsf{nA}$`} /></span>
         </p>}
         {/* beim Ablesen dreht das Kind selbst: keine Aufnahmeautomatik, dafür mehr Höhe für die Kurve */}
-        {!lesen && z.kurve === 0 && !gesperrtU && <div className="sp-knoepfe" role="group" aria-label="Aufnahme der Kennlinie">
+        {!lesen && (z.kurve === 0 || z.kurve === 3) && !gesperrtU && <div className="sp-knoepfe" role="group" aria-label="Aufnahme der Kennlinie">
           <button type="button" className="sp-knopf" disabled={gesperrtU} onClick={starteAufnahme}>Kennlinie aufnehmen</button>
           <button type="button" className="sp-knopf" disabled={!auto} onClick={() => setAuto(false)}>Anhalten</button>
-          <button type="button" className="sp-knopf" onClick={() => setErreicht(U)}>Kurve löschen</button>
-          {<button type="button" className={"sp-knopf" + (marken ? " gewaehlt" : "")} aria-pressed={marken} onClick={() => setMarken(!marken)}>Maxima markieren</button>}
+          <button type="button" className="sp-knopf" onClick={() => { aufgenommen.current = []; setErreicht(U); }}>Kurve löschen</button>
+          {markierbar && <button type="button" className={"sp-knopf" + (marken ? " gewaehlt" : "")} aria-pressed={marken} onClick={() => setMarken(!marken)}>Maxima markieren</button>}
         </div>}
         {!lesen && !ueberU2 && <p className="sp-hinweis" role="status" aria-live="polite">{auto ? "Die Kennlinie läuft und die Spannung steigt. Mit „Anhalten“ bleibt der erreichte Wert stehen." : "Stelle die Beschleunigungsspannung hoch: Die Kurve wird mitgeschrieben. Der rote Punkt zeigt den aktuellen Wert."}</p>}
       </section>

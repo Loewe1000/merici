@@ -1,6 +1,7 @@
 // Selbsttest „Ablesen“ im Induktions-Kurs: |U_ind| als Ablese-Spalte (Sollwert, Toleranz, Raster des Oszilloskops), Worst-Case für B (ind-3), Kontrollreihe und Übung
 // mit abgelesenen Werten, Standard ohne Ablesen unverändert, Texte ohne Gedankenstriche.
 // Einbinden: `runInduktionAbleseSelftest(fail)` in sim.selftest.ts oder schaltung.selftest.ts aufrufen (noch nicht eingehängt).
+import { renderMath } from "@schule/luecken/src/content/math";
 import { tolFuer } from "../kern/ablese";
 import { levelStart, pruefeKontrollreihe, pruefeLevel, pruefeMessreihe } from "../kern/kurs";
 import { ablesungEintragen, auswerten, leereTabelle, offeneAblesungen, uebernehmen } from "../kern/messtabelle";
@@ -206,6 +207,18 @@ function textTest(fail: Fail, w: string) {
     const ohne = t.replace(/\$[^$]*\$/g, "");
     if (/[—–]/.test(t) || / - /.test(ohne)) fail(w, `Gedankenstrich im Text: ${t}`);
     if (/"/.test(t)) fail(w, `gerades Anführungszeichen im Text: ${t}`);
+  }
+  // Formeln: jede lässt sich setzen, kein verlorener Backslash (Steuerzeichen wie \f oder \t im Text)
+  const formeln = [
+    ...texte, ...INDUKTION.auswertungen.flatMap((a) => [a.titel, a.hinweis ?? ""]), ...(INDUKTION.daten?.absaetze ?? []),
+    ...INDUKTION_LEVEL.flatMap((l) => (l.ziel.typ === "vorhersage" ? (l.ziel.begruendung.rueckmeldungen ?? []).map((x) => x ?? "") : [])),
+  ];
+  for (const t of formeln) {
+    if (/[\x00-\x09\x0b-\x1f]/.test(t)) fail(w, `Steuerzeichen im Text (einfacher Backslash?): ${t}`);
+    if ((t.match(/\$/g)?.length ?? 0) % 2) fail(w, `ungerade Zahl von $: ${t}`);
+    for (const m of t.matchAll(/\$([^$]+)\$/g)) {
+      try { renderMath(m[1]!, { throwOnError: true }); } catch { fail(w, `Formel lässt sich nicht setzen: ${m[1]}`); }
+    }
   }
   // Level-ids bleiben (Fortschritt hängt daran), neue sind eindeutig
   const ids = INDUKTION_LEVEL.map((l) => l.id);

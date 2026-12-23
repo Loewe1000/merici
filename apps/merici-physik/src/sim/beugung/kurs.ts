@@ -83,6 +83,11 @@ const ALLE_LEVEL: KursLevel[] = [
           "Bei höherer Spannung treffen mehr Elektronen auf den Schirm. Dadurch wird der Ring dünner und kleiner.",
         ],
         richtig: 1,
+        rueckmeldungen: [
+          "Auch schnelle Elektronen werden an den Atomreihen gebeugt. Wie stark, hängt bei einer Welle davon ab, wie lang sie ist.",
+          null,
+          "Mehr Elektronen machen den Ring heller, sie ändern aber seinen Durchmesser nicht. Was ändert die Spannung an jedem einzelnen Elektron?",
+        ],
         erklaerung: "Die de-Broglie-Wellenlänge $\\lambda = \\frac{h}{p}$ wird mit dem Impuls $p$ kleiner. Ein kleineres $\\lambda$ gibt, wie beim Licht, kleinere Ringe.",
       },
     },
@@ -325,6 +330,11 @@ const ALLE_LEVEL: KursLevel[] = [
           "Die Elektronen fliegen bei $10\\,\\mathsf{kV}$ mit etwa einem Fünftel der Lichtgeschwindigkeit, deshalb ändert sich die Wellenlänge um etwa ein Fünftel.",
         ],
         richtig: 0,
+        rueckmeldungen: [
+          null,
+          "Vergleiche die Energie $e \\cdot U_{A}$ mit der Ruheenergie von $511\\,\\mathsf{keV}$. So nah an die Lichtgeschwindigkeit kommen die Elektronen damit nicht.",
+          "Der Anteil an der Lichtgeschwindigkeit geht nicht eins zu eins in die Wellenlänge ein. Entscheidend ist, wie groß die Energie $e \\cdot U_{A}$ neben der Ruheenergie ist.",
+        ],
         erklaerung: "Mit Korrektur gilt $\\lambda = \\frac{h}{\\sqrt{2 \\cdot m \\cdot e \\cdot U_{A} \\cdot (1 + \\frac{e \\cdot U_{A}}{2 \\cdot m \\cdot c^{2}})}}$. Der Faktor in der Klammer ist bei $10\\,\\mathsf{kV}$ nur etwa $1{,}01$. Die Wellenlänge ändert sich um etwa $0{,}5\\,\\%$. Erst bei viel höheren Spannungen zählt die Korrektur.",
       },
     },
@@ -429,8 +439,8 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
       { typ: "bild", bild: "beugung-roehre", unterschrift: "Schema der Röhre, nicht maßstäblich. Die Glühkathode sendet Elektronen aus, $U_{A}$ beschleunigt sie, die Graphitfolie beugt sie, auf dem Schirm entstehen Ringe." },
       { typ: "text", text: "Auf dem Weg zur Anode nimmt jedes Elektron die Energie $e \\cdot U_{A}$ auf. Sie wird zu $\\frac{1}{2} \\cdot m \\cdot v^{2}$, also wächst $v$ wie $\\sqrt{U_{A}}$. Daraus folgt:" },
       { typ: "formel", tex: "\\lambda = \\frac{h}{\\sqrt{2 \\cdot m \\cdot e \\cdot U_{A}}}", text: "$U_{A}$ ist die Beschleunigungsspannung, $m$ die Masse des Elektrons, $e$ die Elementarladung." },
-      { typ: "bild", bild: "beugung-wellenlaenge", unterschrift: "Verstelle die Spannung. Netzebenen sind die parallelen Atomreihen im Kristall. Die Welle zeigt nur die Wellenlänge, das Elektron fliegt nicht auf dieser Kurve." },
-      { typ: "merke", text: "De Broglie: $\\lambda = \\frac{h}{m \\cdot v}$. Je schneller das Elektron, desto kleiner die Wellenlänge. Bei $5\\,\\mathsf{kV}$ ist $\\lambda$ etwa $17\\,\\mathsf{pm}$, weniger als ein Zehntel der Atomabstände im Kristall. Deshalb wird nur um wenige Grad gebeugt." },
+      { typ: "bild", bild: "beugung-wellenlaenge", unterschrift: "Verstelle die Spannung. Die parallelen Atomreihen im Kristall heißen Netzebenen. Die Welle zeigt nur die Wellenlänge, das Elektron fliegt nicht auf dieser Kurve." },
+      { typ: "merke", text: "De Broglie: $\\lambda = \\frac{h}{m \\cdot v}$. Je schneller das Elektron, desto kleiner die Wellenlänge. Bei $5\\,\\mathsf{kV}$ ist $\\lambda$ etwa $17\\,\\mathsf{pm}$, rund ein Zehntel der Atomabstände im Kristall. Deshalb wird nur um wenige Grad gebeugt." },
     ],
     fragen: [
       {
@@ -463,11 +473,12 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     lernziel: "Du bestimmst aus dem Durchmesser eines Rings die Wellenlänge der Elektronen.",
     anknuepfung: "Beim Licht gibt eine größere Wellenlänge größere Ringe. Wie viel Wellenlänge steckt in einem Ring auf dem Schirm?",
     bloecke: [
-      { typ: "bild", bild: "beugung-roehre", unterschrift: "In der Röhre liegen Folie und Schirm im Abstand $L$ voneinander." },
-      { typ: "text", text: "Die Elektronenwelle wird an den Atomreihen der Folie gebeugt. Ihr Abstand heißt $d$. Weil $\\lambda$ viel kleiner als $d$ ist, sind die Winkel klein.\n\nDann ist der Ring einfach proportional zur Wellenlänge: doppeltes $\\lambda$, doppelter Durchmesser $D$. Ein fernerer Schirm vergrößert den Ring, weiter auseinander liegende Atomreihen verkleinern ihn." },
-      { typ: "formel", tex: "D \\approx \\frac{2 \\cdot L \\cdot \\lambda}{d}", text: "$L = 13{,}5\\,\\mathsf{cm}$ ist der Abstand zwischen Folie und Schirm, $d = 213\\,\\mathsf{pm}$ gehört zum inneren Ring von Graphit." },
-      { typ: "text", text: "Nach der Wellenlänge aufgelöst:" },
-      { typ: "formel", tex: "\\lambda \\approx \\frac{D \\cdot d}{2 \\cdot L}", text: "Zum Beispiel $D = 25\\,\\mathsf{mm}$: $\\lambda \\approx 19{,}7\\,\\mathsf{pm}$." },
+      { typ: "bild", bild: "beugung-winkel", unterschrift: "Nicht maßstäblich, der Winkel ist stark vergrößert. $\\alpha$ ist der Winkel, um den die Folie den Strahl ablenkt." },
+      { typ: "text", text: "Die Atomreihen der Folie wirken auf die Elektronenwelle wie ein Gitter mit dem Abstand $d$. Wie beim optischen Gitter gehört zum ersten hellen Ring:" },
+      { typ: "formel", tex: "\\sin(\\alpha) \\approx \\frac{\\lambda}{d}", text: "Auf dem Schirm liegt der Ring um den halben Durchmesser $D$ neben der Mitte. Zwischen Folie und Schirm liegt die Strecke $L = 13{,}5\\,\\mathsf{cm}$. Deshalb gilt:" },
+      { typ: "formel", tex: "\\tan(\\alpha) = \\frac{D / 2}{L}", text: "Weil $\\lambda$ viel kleiner als $d$ ist, ist $\\alpha$ klein. Bei kleinen Winkeln sind Sinus und Tangens fast gleich. Setze also beide Ausdrücke gleich:" },
+      { typ: "formel", tex: "D \\approx \\frac{2 \\cdot L \\cdot \\lambda}{d}", text: "Nach der Wellenlänge aufgelöst:" },
+      { typ: "formel", tex: "\\lambda \\approx \\frac{D \\cdot d}{2 \\cdot L}", text: "Zum Beispiel $D = 25\\,\\mathsf{mm}$ und $d = 213\\,\\mathsf{pm}$ (innerer Ring von Graphit): $\\lambda \\approx 19{,}7\\,\\mathsf{pm}$." },
       { typ: "merke", text: "Für die kleinen Winkel der Röhre gilt $\\lambda \\approx \\frac{D \\cdot d}{2 \\cdot L}$ ($D$ Ringdurchmesser, $d$ Abstand der Atomreihen, $L$ Abstand Folie bis Schirm). Weil $\\lambda$ wie $\\frac{1}{\\sqrt{U_{A}}}$ kleiner wird, gilt auch $D \\sim \\frac{1}{\\sqrt{U_{A}}}$." },
     ],
     fragen: [
@@ -477,8 +488,14 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
         richtig: 1,
         erklaerung: "$D$ ist proportional zu $\\lambda$: Der Faktor beim Durchmesser ist derselbe wie bei der Wellenlänge. Halb so groß wäre es, wenn der Ring mit wachsendem $\\lambda$ schrumpfte. Ein Quadrat kommt in der Beziehung nicht vor.",
       },
+      {
+        frage: "Ein Ring hat $D = 30\\,\\mathsf{mm}$, dazu gehören $d = 213\\,\\mathsf{pm}$ und $L = 13{,}5\\,\\mathsf{cm}$. Wie groß ist $\\lambda$?",
+        optionen: ["$23{,}7\\,\\mathsf{pm}$", "$47{,}3\\,\\mathsf{pm}$", "$23{,}7\\,\\mathsf{nm}$"],
+        richtig: 0,
+        erklaerung: "Im Nenner steht $2 \\cdot L$, ohne die $2$ kommt das Doppelte heraus. Außerdem müssen alle Längen in derselben Einheit stehen: $30\\,\\mathsf{mm} = 0{,}030\\,\\mathsf{m}$. Setzt du $30$ statt $0{,}030$ ein, ist das Ergebnis um den Faktor $1000$ zu groß.",
+      },
     ],
-    kriterien: "Auswertung der Ringe für alle: $D \\approx \\frac{2 \\cdot L \\cdot \\lambda}{d}$ anschaulich, ohne Bragg-Winkel. Die Herleitung folgt im Kapitel für erhöhtes Niveau.",
+    kriterien: "Auswertung der Ringe für alle: $D \\approx \\frac{2 \\cdot L \\cdot \\lambda}{d}$ aus der Gitterbeugung ($\\sin(\\alpha) \\approx \\frac{\\lambda}{d}$) und der Geometrie ($\\tan(\\alpha) = \\frac{D / 2}{L}$) bei kleinen Winkeln, ohne Bragg-Winkel. Die genaue Rechnung folgt im Kapitel für erhöhtes Niveau.",
   },
   {
     art: "erklaeren",
@@ -525,7 +542,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     lernziel: "Du rechnest vom Ringdurchmesser auf den Winkel und die Wellenlänge und weißt, warum der Durchmesser proportional zu $\\frac{1}{\\sqrt{U_{A}}}$ ist.",
     anknuepfung: "Du kennst den Winkel aus Bragg. Auf dem Schirm misst du aber einen Durchmesser.",
     bloecke: [
-      { typ: "text", text: "Auf dem Schirm misst du den Durchmesser $D$ eines Rings. Zwischen Folie und Schirm liegt die Strecke $L$. Der abgelenkte Strahl schließt mit dem ursprünglichen Strahl den Winkel $2\\theta$ ein. Er trifft den Schirm im Abstand $L \\cdot \\tan(2\\theta)$ von der Mitte, das ist der Radius des Rings." },
+      { typ: "text", text: "Auf dem Schirm misst du den Durchmesser $D$ eines Rings. Zwischen Folie und Schirm liegt die Strecke $L$. Der abgelenkte Strahl schließt mit dem ursprünglichen Strahl den Winkel $2\\theta$ ein, das ist der Ablenkwinkel $\\alpha$ von früher. Er trifft den Schirm im Abstand $L \\cdot \\tan(2\\theta)$ von der Mitte, das ist der Radius des Rings." },
       { typ: "formel", tex: "D = 2 \\cdot L \\cdot \\tan(2\\theta)", text: "$L = 13{,}5\\,\\mathsf{cm}$ ist der Abstand zwischen Folie und Schirm." },
       { typ: "text", text: "Die Winkel sind in dieser Röhre klein, nur wenige Grad. Dann gilt für den Winkel im Bogenmaß $\\sin(\\theta) \\approx \\theta$ und $\\tan(2\\theta) \\approx 2\\theta$. Mit $\\theta \\approx \\frac{\\lambda}{2 \\cdot d}$ aus der Bragg-Bedingung ergibt sich eine einfache Näherung:" },
       { typ: "formel", tex: "D \\approx \\frac{2 \\cdot L \\cdot \\lambda}{d}", text: "Ein größerer Netzebenenabstand $d$ gibt einen kleineren Ring, eine größere Wellenlänge $\\lambda$ einen größeren Ring. Mit $\\lambda = \\frac{h}{\\sqrt{2 \\cdot m \\cdot e \\cdot U_{A}}}$ folgt $D \\sim \\frac{1}{\\sqrt{U_{A}}}$." },

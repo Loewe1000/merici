@@ -153,7 +153,9 @@ export const SPEKTROMETER: SimDef = {
     return `${z.lampe}|${z.gitter}${lampeVon(z).kontinuum ? "|" + (z.dampf ? "dampf" : "frei") : ""}`;
   },
   /** Gleicher Winkel (auf 0,01°) und gleiche Ordnung wie die vorige Zeile dieses Aufbaus: dieselbe Linie nicht zweimal übernehmen */
-  doppelt(_zs, tab, m) {
+  doppelt(zs, tab, m) {
+    // Sternlicht: Jede dunkle Linie zählt nur einmal, auch wenn sie ein zweites Mal etwas anders getroffen wird (Nachbarlinien liegen über 0,5° auseinander)
+    if (normalisiere(zs).lampe === 9 && m && tab.zeilen.some((x) => x.werte.k === m.k && x.werte.g === m.g && Math.abs(x.werte.alpha! - m.alpha!) < 0.2 * (Math.PI / 180))) return "Diese dunkle Linie steht schon in deiner Tabelle. Führe eine andere ans Fadenkreuz.";
     const r = tab.zeilen[tab.zeilen.length - 1]?.werte;
     const gleich = r !== undefined && m !== undefined && r.k === m.k && r.g === m.g && Math.abs(r.alpha! - m.alpha!) < 1e-4 && r.n === m.n;
     return gleich ? `Diese Linie (${m!.k}. Ordnung bei ${(m!.alpha! * 180 / Math.PI).toFixed(2).replace(".", ",")}°) hast du gerade schon gemessen. Führe eine andere Linie oder eine andere Ordnung ans Fadenkreuz.` : null;

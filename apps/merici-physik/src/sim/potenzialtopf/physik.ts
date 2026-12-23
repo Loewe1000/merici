@@ -186,14 +186,18 @@ export const extinktion = (farbstoff: number, lam: number): number => {
 };
 /** Länge der Kette in Bindungslängen (gleich der Zahl der π-Elektronen) */
 export const bindungsZahl = (farbstoff: number): number => 2 * farbstoff;
-/** Bindungslänge d aus der Steigung (m je Bindung) der Geraden λ gegen b. Im Modell ist λ = (8·m·c·d²/h)·b²/(b+1), für b von 6 bis 12 wächst das je Bindung fast um 8·m·c·d²/h */
+/** x-Wert der Auswertung: Im Modell ist λ = (8·m·c·d²/h)·b²/(b+1), gegen b²/(b+1) entsteht also eine Ursprungsgerade */
+export const kettenX = (b: number): number => (b * b) / (b + 1);
+/** Bindungslänge d aus der Steigung (m) der Ursprungsgeraden λ gegen b²/(b+1) */
 export const bindungAusSteigung = (s: number): number => Math.sqrt((s * H_PLANCK) / (8 * M_ELEKTRON * C_LICHT));
-/** Ergebnis der gemessenen Wellenlängen (Ausgleichsgerade über alle vier Farbstoffe) */
+/** Ergebnis der gemessenen Wellenlängen (Ursprungsgerade durch alle vier Farbstoffe) */
 export const bindungGemessen = (): number => {
-  const xs = FARBSTOFFE.map(bindungsZahl), ys = FARBSTOFFE.map((z) => LITERATUR_CYANIN[z]! * 1e-9);
-  const mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length;
   let sxy = 0, sxx = 0;
-  xs.forEach((x, i) => { sxy += (x - mx) * (ys[i]! - my); sxx += (x - mx) ** 2; });
+  for (const z of FARBSTOFFE) {
+    const x = kettenX(bindungsZahl(z));
+    sxy += x * LITERATUR_CYANIN[z]! * 1e-9;
+    sxx += x * x;
+  }
   return bindungAusSteigung(sxy / sxx);
 };
 

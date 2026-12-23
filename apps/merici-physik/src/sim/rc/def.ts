@@ -2,7 +2,7 @@
 import type { Fit } from "@schule/luecken/src/content/fit";
 import type { AuswertungDef, MessErgebnis, ReglerDef, SimDef, SpaltenDef } from "../kern/typen";
 import { ableseToleranzA } from "./ablese";
-import { HALB_TOL, K, MESS_ABSTAND_TAU, START, VOLT_TOL, ablesen, kennzahlen, laufDauer, normalisiere, strom, tau, uC, zeitStellen, type RcZustand } from "./physik";
+import { HALB_TOL, K, MESS_ABSTAND_TAU, START, VOLT_TOL, ablesen, kennzahlen, laufDauer, normalisiere, strom, tau, uC, zeitRate, zeitStellen, type RcZustand } from "./physik";
 
 export const RC_REGLER: ReglerDef[] = [
   { id: "entladen", art: "schalter", name: "Schalter", an: "Entladen", aus: "Laden", gruppe: "haupt" },
@@ -170,7 +170,7 @@ export const RC_KREIS: SimDef = {
     absaetze: [
       "Netzgerät: $2\\,\\mathsf{V}$ bis $12\\,\\mathsf{V}$. Widerstände: $1\\,\\mathsf{k\\Omega}$ bis $100\\,\\mathsf{k\\Omega}$. Kondensatoren: $10\\,\\mathsf{\\mu F}$ bis $470\\,\\mathsf{\\mu F}$. Widerstand und Kondensator liegen in Reihe.",
       "Der Strommesser liegt in Reihe, der Spannungsmesser parallel zum Kondensator. Das Zeigerinstrument wählt seinen Messbereich selbst, er steht unter dem Gerät.",
-      "Der Ablauf läuft nicht immer in Echtzeit, die Zeitachse und die Stoppuhr zeigen aber die Zeit, die in der Schaltung vergeht. Der Pfeil im Schaltbild zeigt die technische Stromrichtung, vom Pluspol durch den Kreis zum Minuspol. Die Diagramme zeigen den Betrag des Stroms.",
+      "Beim Messen läuft der Ablauf in der Einstellung „normal“ in Echtzeit, sonst nicht immer. Die Zeitachse und die Stoppuhr zeigen aber die Zeit, die in der Schaltung vergeht. Der Pfeil im Schaltbild zeigt die technische Stromrichtung, vom Pluspol durch den Kreis zum Minuspol. Die Diagramme zeigen den Betrag des Stroms.",
     ],
   },
   buehne: () => false,
@@ -178,7 +178,7 @@ export const RC_KREIS: SimDef = {
     // beim unbekannten Kondensator 1 ms: Ein Einzelschritt ist dann genau 1 s auf der Stoppuhr
     // bei fester Zeitachse höchstens etwa 3000 Schritte je Durchlauf, aber nie gröber als τ/20
     ds: (z) => { const n = normalisiere(z); return n.unbekannt ? 1e-3 : n.fenster ? Math.min(tau(n) / 20, Math.max(tau(n) / K.schritteProTau, n.fenster / 3000)) : tau(n) / K.schritteProTau; },
-    tempo: (z) => { const n = normalisiere(z); return n.unbekannt || n.fenster ? n.tempo : (n.tempo * tau(n)) / 2; },
+    tempo: (z) => zeitRate(normalisiere(z)),
     dauer: (z) => laufDauer(normalisiere(z)),
     schleife: () => false,
     neustartBei: ["R", "C", "U0", "entladen", "unbekannt"],

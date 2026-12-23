@@ -12,8 +12,7 @@ import { useUhr } from "../ui/useUhr";
 import { useVorhersage } from "../ui/vorhersage";
 import { ZeitSteuerung } from "../ui/ZeitSteuerung";
 import { messbereich } from "./ablese";
-import "./rc.css";
-import { K, halbwert, laufDauer, normalisiere, strom, strom0, tau, uC, type RcZustand } from "./physik";
+import { K, halbwert, laufDauer, normalisiere, strom, strom0, tau, uC, type RcZustand, einzelSchritt, zeitRate } from "./physik";
 
 const de = (v: number, stellen: number) => v.toFixed(stellen).replace(".", ",").replace("-", "−");
 const tex = (v: number, stellen: number) => de(v, stellen).replace(",", "{,}");
@@ -78,8 +77,8 @@ export default function RcPanel({ zustand, uhr }: PanelProps) {
   const vergleich = !!z.fenster && (a0.R !== z.R || a0.C !== z.C || a0.U0 !== z.U0 || a0.entladen !== z.entladen);
   const alt = (f: (s: number) => number): Punkte => Array.from({ length: 121 }, (_, k) => [(k * tEnde) / 120, f((k * tEnde) / 120)] as [number, number]);
   const achsen = fest ?? { t: tEnde, i0: vergleich ? Math.max(strom0(z), strom0(a0)) : strom0(z), u0: vergleich ? Math.max(z.U0, a0.U0) : z.U0 };
-  // Ohne feste Zeitachse dauert der Ablauf immer etwa 12 s (bei Grundtempo): kleine τ laufen also langsamer als echt, große schneller
-  const rate = z.fenster ? z.tempo : (z.tempo * T) / 2;
+  // Ohne Messen und ohne feste Zeitachse dauert der Ablauf immer etwa 12 s (bei Grundtempo): kleine τ laufen also langsamer als echt, große schneller
+  const rate = zeitRate(z);
   const tempoSatz = rate < 0.9 ? "Die Zeit läuft langsamer als echt." : rate > 1.1 + 1e-9 ? "Die Zeit läuft schneller als echt." : Math.abs(rate - 1) < 0.02 ? "Die Zeit läuft in Echtzeit." : "Die Zeit läuft etwa in Echtzeit.";
   const uJetzt = L.loeser.y[0]!, iJetzt = L.strom();
   const t = uhr.t;
@@ -105,7 +104,7 @@ export default function RcPanel({ zustand, uhr }: PanelProps) {
       <section className="sp-karte" aria-labelledby="rc-schaltung">
         <h3 id="rc-schaltung">{z.unbekannt ? "Schaltung und Stoppuhr" : "Schaltung"}</h3>
         <Schaltbild z={z} uC={uJetzt} i={iJetzt} />
-        {!vorher && <ZeitSteuerung uhr={uhr} schritt={z.unbekannt ? 1 : tEnde / 60} />}
+        {!vorher && <ZeitSteuerung uhr={uhr} schritt={einzelSchritt(z)} />}
         <div className="sp-kasten" aria-label="Momentanwerte">
           <div><b>{z.unbekannt ? "Stoppuhr" : "Zeit"}</b><RichText text={`$t = ${tex(t, 2)}\\,\\mathsf{s}$`} /></div>
           {!liest && <div><b>Stromstärke</b><RichText text={`$I = ${tex(iJetzt * 1000, 3)}\\,\\mathsf{mA}$`} /></div>}

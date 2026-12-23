@@ -2,7 +2,7 @@
 // Auswertung (λ gegen L² → h), Statuszeile, Kennzahlen.
 import type { AuswertungDef, MessErgebnis, ReglerDef, SimDef, SimZustand, SpaltenDef } from "../kern/typen";
 import { C_LICHT, M_ELEKTRON } from "../kern/welle";
-import { K, START, ORBITALE, FARBSTOFFE, bereich, bindungAusSteigung, bindungsZahl, breite, emission, extinktion, kennzahlen, kettenLambda, lambdaAblesen, normalisiere, type TopfZustand } from "./physik";
+import { K, START, ORBITALE, FARBSTOFFE, bereich, bindungAusSteigung, bindungsZahl, breite, kettenX, emission, extinktion, kennzahlen, kettenLambda, lambdaAblesen, normalisiere, type TopfZustand } from "./physik";
 
 
 const zahlen = (bis: number) => Array.from({ length: bis }, (_, i) => ({ wert: i + 1, name: String(i + 1) }));
@@ -55,13 +55,13 @@ const auswertungen: AuswertungDef[] = [
   },
   {
     id: "lam-b",
-    titel: "$\\lambda$ gegen $b$: Länge einer Bindung",
-    hinweis: "Die Kette ist $b$ Bindungen der Länge $d$ lang, also $L = b \\cdot d$, und hat $b$ $\\pi$-Elektronen. Im Topfmodell gilt $\\lambda = \\frac{8 \\cdot m \\cdot c \\cdot d^{2}}{h} \\cdot \\frac{b^{2}}{b + 1}$. Für $b$ von 6 bis 12 ist $\\frac{b^{2}}{b + 1}$ fast $b - 1$. Die Steigung der Ausgleichsgeraden ist deshalb etwa $\\frac{8 \\cdot m \\cdot c \\cdot d^{2}}{h}$. Sie steht in $\\mathsf{nm}$ je Bindung, $1\\,\\mathsf{nm} = 10^{-9}\\,\\mathsf{m}$.",
-    x: { symbol: "b", einheit: "", faktor: 1 },
+    titel: "$\\lambda$ gegen $\\frac{b^{2}}{b + 1}$: Länge einer Bindung",
+    hinweis: "Die Kette ist $b$ Bindungen der Länge $d$ lang, also $L = b \\cdot d$, und hat $b$ $\\pi$-Elektronen. Im Topfmodell gilt $\\lambda = \\frac{8 \\cdot m \\cdot c \\cdot d^{2}}{h} \\cdot \\frac{b^{2}}{b + 1}$. Trägst du $\\lambda$ gegen $\\frac{b^{2}}{b + 1}$ auf, liegen die Punkte im Modell auf einer Ursprungsgeraden mit der Steigung $\\frac{8 \\cdot m \\cdot c \\cdot d^{2}}{h}$. Sie steht in $\\mathsf{nm}$, $1\\,\\mathsf{nm} = 10^{-9}\\,\\mathsf{m}$.",
+    x: { symbol: "b²/(b+1)", tex: "\\frac{b^{2}}{b + 1}", einheit: "", faktor: 1 },
     y: { symbol: "λ", einheit: "nm", faktor: 1e9 },
     steigungEinheit: "nm",
-    modell: "linear",
-    punkte: (zeilen) => zeilen.map((z) => [z.werte.b!, z.werte.lam!] as [number, number]),
+    modell: "proportional",
+    punkte: (zeilen) => zeilen.map((z) => [kettenX(z.werte.b!), z.werte.lam!] as [number, number]),
     ergebnis: (fit) => (fit.params[0]! > 0 ? { symbol: "d", name: "Länge einer Bindung", wert: bindungAusSteigung(fit.params[0]!), einheit: "m", anzeige: { einheit: "nm", faktor: 1e9 } } : { fehler: "Die Steigung ist nicht positiv." }),
   },
 ];

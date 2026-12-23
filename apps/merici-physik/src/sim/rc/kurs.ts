@@ -55,7 +55,7 @@ export const RC_LEVEL: KursLevel[] = [
     aufgabe: "Miss eine Entladung mit neuem Widerstand: mindestens sechs Zeiten, etwa alle $1{,}5\\,\\mathsf{s}$. Halte an, tippe auf „Messwert übernehmen“ und trage $I$ in µA ein. Bestimme aus der Geraden $\\ln(I)$ gegen $t$ die Zeitkonstante $\\tau$.",
     setup: { start: { R: 33e3, C: 1e-4, U0: 6, entladen: true, tempo: 1, ablesen: 2 }, gesperrt: ["R", "C", "U0", "entladen", "ablesen"], schema: false, werkzeuge: ["kurven", "tabelle", "auswertung", "geraetedaten"], auswertungen: ["lnI-t"], ergebnisVerbergen: true },
     anzeigen: ["rc-schaltung", "rc-messer"],
-    ziel: { typ: "ergebnis", groesse: "τ", wert: RC_TAU_ENTLADEN, relTol: 0.05, einheit: "s", auswertung: "lnI-t", mindest: 1 },
+    ziel: { typ: "ergebnis", groesse: "τ", wert: RC_TAU_ENTLADEN, relTol: 0.05, einheit: "s", auswertung: "lnI-t", mindest: 6 },
     tipps: [
       "Halte den Ablauf mit „Pause“ an, übernimm die Einstellung und lies $I$ am Strommesser ab, bevor der Ablauf weiterläuft. Nimm Werte vom Anfang bis etwa $8\\,\\mathsf{s}$, später ist der Strom zu klein zum genauen Ablesen. Der Strommesser zeigt µA.",
       "Der Strom sinkt wie $I = I_{0} \\cdot \\mathrm{e}^{-\\frac{t}{\\tau}}$. Dann ist $\\ln(I) = \\ln(I_{0}) - \\frac{t}{\\tau}$, also eine Gerade.",
@@ -100,6 +100,11 @@ export const RC_LEVEL: KursLevel[] = [
           "Die Spannung der Quelle wird kleiner. Deshalb fließt weniger Strom.",
         ],
         richtig: 0,
+        rueckmeldungen: [
+          null,
+          "Der Widerstand speichert keine Ladung. Die Ladung sitzt auf den Platten des Kondensators. Überlege, was der Widerstand mit dem Strom macht.",
+          "Die Quelle behält ihre Spannung, ihr Regler ist fest. Schau, ob $U_{C}$ am Ende in beiden Fällen denselben Wert erreicht.",
+        ],
         erklaerung: "Bei gleicher Spannung fließt durch den doppelten Widerstand nur der halbe Strom. Am Ende muss dieselbe Ladung im Kondensator sein, also dauert es doppelt so lange.",
       },
     },
@@ -127,7 +132,7 @@ export const RC_LEVEL: KursLevel[] = [
     anknuepfung: "Behauptet ist: In gleichen Zeiten sinkt der Strom um denselben Faktor. Prüfe das mit eigenen Messwerten über die ganze Entladung.",
     titel: "Eine Messreihe beim Entladen aufnehmen",
     sim: "rc-kreis",
-    aufgabe: "Miss die Entladung: sechs Zeiten von $0\\,\\mathsf{s}$ bis $6\\,\\mathsf{s}$, etwa jede Sekunde. Halte an, tippe auf „Messwert übernehmen“, lies $I$ ab und trage den Wert in µA ein.",
+    aufgabe: "Miss die Entladung möglichst bei $0$, $1$, $2$, $3$, $4$ und $5\\,\\mathsf{s}$: Die Uhr steht am Anfang, mit „Einzelschritt“ rückst du sie weiter. Tippe jeweils auf „Messwert übernehmen“, lies $I$ ab und trage den Wert in µA ein.",
     setup: { start: { R: 22e3, C: 1e-4, U0: 6, entladen: true, tempo: 1, ablesen: 1 }, gesperrt: ["R", "C", "U0", "entladen", "ablesen"], schema: false, werkzeuge: ["kurven", "tabelle", "auswertung", "geraetedaten"], auswertungen: ["i-t"], ergebnisVerbergen: true },
     anzeigen: ["rc-schaltung", "rc-messer"],
     ziel: { typ: "messreihe", spalte: "t", von: 0, bis: 6, n: 6, beschreibung: "Mindestens sechs verschiedene Zeiten zwischen 0 s und 6 s" },
@@ -247,6 +252,11 @@ export const RC_LEVEL: KursLevel[] = [
           "Der Widerstand wird mit der Zeit größer und lässt deshalb immer weniger Strom durch den Kreis.",
         ],
         richtig: 0,
+        rueckmeldungen: [
+          null,
+          "Vergleiche, um wie viel der Strom in den ersten $1{,}4\\,\\mathsf{s}$ und in den nächsten $1{,}4\\,\\mathsf{s}$ sinkt. Flösse je Sekunde gleich viel ab, wäre der Strom konstant.",
+          "Der Widerstand ist ein festes Bauteil. Sein Wert bleibt während der ganzen Entladung gleich.",
+        ],
         erklaerung: "Der Kondensator treibt den Strom selbst. Sinkt seine Ladung, sinkt seine Spannung und damit der Strom. Flösse je Sekunde gleich viel ab, wäre der Strom konstant. Der Widerstand ändert seinen Wert nicht.",
       },
     },
@@ -329,7 +339,7 @@ export const RC_LEVEL: KursLevel[] = [
     ],
     setup: { start: { R: 5e3, U0: 9, entladen: true, tempo: 1, ablesen: 2, unbekannt: 1 }, gesperrt: ["ablesen", "unbekannt"], schema: false, werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["c-lnI"], ergebnisVerbergen: true },
     anzeigen: ["rc-schaltung", "rc-messer"],
-    ziel: { typ: "ergebnis", groesse: "C", wert: K.cX, relTol: 0.08, einheit: "F", anzeige: { einheit: "µF", faktor: 1e6 }, auswertung: "c-lnI", mindest: 1 },
+    ziel: { typ: "ergebnis", groesse: "C", wert: K.cX, relTol: 0.08, einheit: "F", anzeige: { einheit: "µF", faktor: 1e6 }, auswertung: "c-lnI", mindest: 5 },
     tipps: [
       "Starte die Entladung und beobachte den Zeiger. Fällt er zu schnell zum Ablesen, wähle einen anderen Widerstand. Mit „Einzelschritt“ rückt die Stoppuhr um $1\\,\\mathsf{s}$ vor.",
       "Die Zeitkonstante $\\tau$ ist die Zeit, nach der noch 37 % des Anfangsstroms fließen. Genauer bekommst du sie aus der Auswertung mit $\\tau = -\\frac{1}{m}$, dabei ist $m$ die Steigung. Dann gilt $C = \\frac{\\tau}{R}$.",
@@ -380,7 +390,7 @@ export const RC_LEVEL: KursLevel[] = [
     titel: "Messauftrag: Ist auch die Spannung exponentiell?",
     sim: "rc-kreis",
     anknuepfung: "Beim Entladestrom ergibt der Logarithmus eine Gerade. Gilt das auch für die Spannung am Kondensator, sogar beim Laden?",
-    aufgabe: "Bestimme die Zeitkonstante $\\tau$ allein aus der Spannung $U_{C}$. Ob du beim Laden oder beim Entladen misst, entscheidest du. Lies am Spannungsmesser ab, werte aus und gib $\\tau$ in s an.",
+    aufgabe: "Bestimme die Zeitkonstante $\\tau$ allein aus der Spannung $U_{C}$. Ob du beim Laden oder beim Entladen misst, entscheidest du. Lies zu mindestens vier Zeiten am Spannungsmesser ab, werte aus und gib $\\tau$ in s an.",
     messauftrag: true,
     messplan: [
       {
@@ -396,7 +406,7 @@ export const RC_LEVEL: KursLevel[] = [
     ],
     setup: { start: { R: 27e3, C: 1e-4, U0: 6, entladen: true, tempo: 1, ablesen: 2, volt: 1 }, gesperrt: ["R", "C", "U0", "ablesen"], schema: false, werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["lnU-t"], ergebnisVerbergen: true },
     anzeigen: ["rc-schaltung", "rc-messer"],
-    ziel: { typ: "ergebnis", groesse: "τ", wert: RC_TAU_SPANNUNG, relTol: 0.08, einheit: "s", auswertung: "lnU-t", mindest: 1 },
+    ziel: { typ: "ergebnis", groesse: "τ", wert: RC_TAU_SPANNUNG, relTol: 0.08, einheit: "s", auswertung: "lnU-t", mindest: 4 },
     tipps: [
       "Stelle den Schalter auf den Vorgang, den du messen willst. Halte an, tippe auf „Messwert übernehmen“ und lies $U_{C}$ ab. Miss zu mindestens vier Zeiten zwischen $0\\,\\mathsf{s}$ und $6\\,\\mathsf{s}$.",
       "Die Auswertung bildet den Logarithmus der Spannung, die exponentiell sinkt, und zeigt dir die Steigung $m$.",
@@ -602,7 +612,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
         frage: "Die Punkte von $\\ln(I)$ gegen $t$ liegen auf einer Geraden mit der Steigung $m = -0{,}50\\,\\frac{1}{\\mathsf{s}}$. Wie groß ist $\\tau$?",
         optionen: ["$\\tau = 2{,}0\\,\\mathsf{s}$", "$\\tau = 0{,}50\\,\\mathsf{s}$", "$\\tau = 1{,}4\\,\\mathsf{s}$"],
         richtig: 0,
-        erklaerung: "Es gilt $\\tau = -\\frac{1}{m} = \\frac{1}{0{,}50\\,\\frac{1}{\\mathsf{s}}} = 2{,}0\\,\\mathsf{s}$. Die Steigung selbst ist nicht $\\tau$, sondern bis aufs Vorzeichen sein Kehrwert. Die $1{,}4\\,\\mathsf{s}$ wären die Halbwertszeit $T_{\\frac{1}{2}} = \\tau \\cdot \\ln(2)$, nicht die Zeitkonstante.",
+        erklaerung: "Es gilt $\\tau = -\\frac{1}{m} = \\frac{1}{0{,}50\\,\\frac{1}{\\mathsf{s}}} = 2{,}0\\,\\mathsf{s}$. Die Steigung selbst ist nicht $\\tau$, sondern bis aufs Vorzeichen sein Kehrwert. Für $1{,}4\\,\\mathsf{s}$ müsstest du zusätzlich mit einer Zahl malnehmen, die in dieser Beziehung nicht vorkommt.",
       },
       {
         frage: "Zwei Kinder messen beim Entladen. Die Gerade von Kind A fällt steiler als die von Kind B. Was folgt daraus?",
@@ -706,7 +716,7 @@ export const KURS: KursDef = {
       titel: "Entladen: Nie ganz leer?",
       lernziel: "Du erkennst, dass der Entladestrom in gleichen Zeiten um denselben Faktor sinkt, und misst das selbst.",
       frage: "Wird der Kondensator beim Entladen irgendwann ganz leer?",
-      fazit: "In gleichen Zeiten verschwindet immer derselbe Anteil: Es bleibt ein Rest, der bald winzig ist. Offen ist, wie viel Ladung überhaupt darin war.",
+      fazit: "Rechnerisch wird der Kondensator nie ganz leer, der Rest wird aber bald winzig. Offen ist, wie viel Ladung überhaupt darin war.",
       level: [nach("rc-7-halbieren"), erkl("rc-e-entladen"), nach("rc-3-messreihe")],
     },
     {

@@ -2,7 +2,7 @@
 // Messspalten, Auswertungen (h aus Elektronen, Masse aus Geschwindigkeit, Unbestimmtheit), Statuszeile, Kennzahlen.
 import type { AuswertungDef, ReglerDef, SimDef, SimZustand, SpaltenDef, Zeile } from "../kern/typen";
 import { E_LADUNG, H_PLANCK, M_ELEKTRON } from "../kern/welle";
-import { FENSTER, K, START, TORZEITEN, abstandAusTreffern, aufbau, einSpalt, kennzahlen, kontrast, messTreffer, normalisiere, unsicherheit, wegGuete, type EinzelZustand } from "./physik";
+import { FENSTER, K, START, TORZEITEN, abstandAusTreffern, aufbau, einSpalt, kennzahlen, kontrast, messTreffer, normalisiere, streifenStufe, unsicherheit, wegGuete, type EinzelZustand } from "./physik";
 
 /** Zahl für die Anzeige im Text: Gleitkomma-Reste wegrunden (0,7999999999999999 → 0,8), deutsches Komma in Formeln */
 const zahlTex = (v: number): string => String(Number(v.toPrecision(6))).replace(".", "{,}");
@@ -41,7 +41,7 @@ export const EINZEL_SPALTEN: SpaltenDef[] = [
 
 const ablesenHinweis = "Lies am Histogramm ab: Abstand über mehrere Streifen messen und durch ihre Zahl teilen. Mit „Mitte vergrößern“ geht es genauer.";
 
-const ablesenHinweisEinSpalt = "Lies am Histogramm die beiden ersten Minima links und rechts der Mitte ab. B ist der Abstand dazwischen, von −3 mm bis 3 mm wären es also 6 mm. Mit „Mitte vergrößern“ geht es genauer.";
+const ablesenHinweisEinSpalt = "Lies am Histogramm die beiden ersten Minima links und rechts der Mitte ab. B ist der Abstand dazwischen, von −3 mm bis 3 mm wären es also 6 mm.";
 
 function spaltenFuer(zs: SimZustand): readonly SpaltenDef[] {
   const z = normalisiere(zs);
@@ -106,8 +106,8 @@ export function statusText(z: EinzelZustand): string {
   if (z.rate === K.hell) return "Ohne Graufilter ist das Bild hell: Man sieht ein durchgehendes Helligkeitsmuster und keine einzelnen Treffer.";
   if (einSpalt(z)) return `Nur ein Spalt ist offen. Jedes ${objekt} erzeugt genau einen Treffer an einem zufälligen Ort. Mit vielen Treffern entsteht ein Beugungsbild mit einem breiten mittleren Maximum.`;
   const wo = z.detektor ? `Ein Detektor verrät, durch welchen Spalt das ${objekt} geflogen ist${z.guete < 1 ? " (nicht immer sicher)" : ""}.` : "Niemand kann wissen, durch welchen Spalt das " + objekt + " geflogen ist.";
-  const k = kontrast(z);
-  const bild = k > 0.8 ? "Mit vielen Treffern entstehen helle und dunkle Streifen." : k > 0.1 ? "Mit vielen Treffern sind die Streifen nur noch schwach zu erkennen." : "Mit vielen Treffern entsteht ein breiter Fleck ohne Streifen.";
+  const stufe = streifenStufe(z);
+  const bild = stufe === "deutlich" ? "Mit vielen Treffern entstehen helle und dunkle Streifen." : stufe === "schwach" ? "Mit vielen Treffern sind die Streifen nur noch schwach zu erkennen." : "Mit vielen Treffern entsteht ein breiter Fleck ohne Streifen.";
   return `Jedes ${objekt} erzeugt genau einen Treffer an einem zufälligen Ort. ${wo} ${bild}`;
 }
 

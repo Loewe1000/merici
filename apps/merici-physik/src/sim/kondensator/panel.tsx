@@ -65,15 +65,15 @@ export default function KondensatorPanel({ zustand }: PanelProps) {
       <section className="sp-karte" aria-labelledby="kd-zahlen">
         <h3 id="kd-zahlen">Zahlen zum Kondensator</h3>
         <div className="sp-kasten" aria-label="Werte des Kondensators">
-          {!lesen && <div><b>Kapazität</b>{z.eps !== 1 && !vorher && <RichText text={formelC} />}{teil && <div><RichText text={`$x = ${zahl(z.einschub * 100, 0)}\\,\\%$`} /></div>}<div><RichText text={`$C = ${zahl(C * 1e12, 1).replace(",", "{,}")}\\,\\mathsf{pF}$`} /></div></div>}
+          {!lesen && !winkel && <div><b>Kapazität</b>{z.eps !== 1 && !vorher && <RichText text={formelC} />}{teil && <div><RichText text={`$x = ${zahl(z.einschub * 100, 0)}\\,\\%$`} /></div>}<div><RichText text={`$C = ${zahl(C * 1e12, 1).replace(",", "{,}")}\\,\\mathsf{pF}$`} /></div></div>}
           <div><b>Spannung</b><RichText text={groesseMath(U < 100 ? zahl(U, 1).replace(/,0$/, "") : zahl(U, 0), "V", "U")} /></div>
-          {!lesen && <div><b>Ladung</b><RichText text={vorher ? `$Q = ${mitEinheit(z.Q, LADUNG)}$` : `$Q = C \\cdot U = ${mitEinheit(z.Q, LADUNG)}$`} /></div>}
+          {!lesen && !winkel && <div><b>Ladung</b><RichText text={vorher ? `$Q = ${mitEinheit(z.Q, LADUNG)}$` : `$Q = C \\cdot U = ${mitEinheit(z.Q, LADUNG)}$`} /></div>}
           {(z.probe || z.getrennt) && !winkel && <div><b>Feldstärke</b><RichText text={`$E = ${vorher ? "" : "\\frac{U}{d} = "}${zahl(E / 1000, 1).replace(",", "{,}")}\\,\\mathsf{\\frac{kV}{m}}$`} /></div>}
           {!lesen && z.getrennt && !z.probe && z.energie && <div><b>Energie im Feld</b><RichText text={`$W = ${mitEinheit(W, ENERGIE)}$`} /></div>}
-          {z.probe && winkel && <div><b>Probeladung</b><RichText text={`$m = 0{,}20\\,\\mathsf{g}$`} /><RichText text={`$g = 9{,}81\\,\\mathsf{\\frac{N}{kg}}$`} /></div>}
-          {z.probe && !winkel && <div><b>Probeladung</b><RichText text={`$F = q \\cdot E = ${zahl(kraftProbe(z) * 1000, 2).replace(",", "{,}")}\\,\\mathsf{mN}$`} /><RichText text={`$\\alpha = ${zahl(winkelProbe(z), 1).replace(",", "{,}")}^{\\circ}$`} /></div>}
+          {z.probe && winkel && <div><b>Probeladung</b><div><RichText text={`$m = 0{,}20\\,\\mathsf{g}$`} /></div><div><RichText text={`$g = 9{,}81\\,\\mathsf{\\frac{N}{kg}}$`} /></div></div>}
+          {z.probe && !winkel && <div><b>Probeladung</b><div><RichText text={`$F = q \\cdot E = ${zahl(kraftProbe(z) * 1000, 2).replace(",", "{,}")}\\,\\mathsf{mN}$`} /></div><div><RichText text={`$\\alpha = ${zahl(winkelProbe(z), 1).replace(",", "{,}")}^{\\circ}$`} /></div></div>}
         </div>
-        {z.probe && <p className="sp-hinweis"><RichText text={"$\\alpha$ ist der Ausschlagwinkel der Probeladung am Faden, gemessen von der Senkrechten. Die Kraft $F = q \\cdot E$ zieht die Ladung zur Seite, ihr Gewicht zieht sie nach unten. Es gilt $\\tan(\\alpha) = \\frac{F}{m \\cdot g}$."} /></p>}
+        {z.probe && <p className="sp-hinweis"><RichText text={"$\\alpha$ ist der Ausschlagwinkel der Probeladung am Faden, gemessen von der Senkrechten. " + (winkel ? "Die Kraft $F$ des Feldes" : "Die Kraft $F = q \\cdot E$") + " zieht die Ladung zur Seite, ihr Gewicht zieht sie nach unten. Es gilt $\\tan(\\alpha) = \\frac{F}{m \\cdot g}$."} /></p>}
         {teil && <p className="sp-hinweis"><RichText text={"Das Dielektrikum füllt nur den Anteil $x$ der Plattenfläche. Der Teil mit Dielektrikum und der Teil mit Luft sind zwei parallele Teilkondensatoren, ihre Kapazitäten addieren sich."} /></p>}
         {sprung && <p className="sp-hinweis" role="status">Bei dieser Feldstärke würde die Luft zwischen den Platten leitend: Es gäbe Funken. Echte Kondensatoren dieser Art halten das nicht aus.</p>}
         <p className="sp-hinweis"><RichText text={z.getrennt ? "Die Quelle ist getrennt: Die Ladung $Q$ kann weder zu den Platten noch von ihnen weg." : "Die Quelle ist angeschlossen und hält die Spannung $U$ fest."} /></p>

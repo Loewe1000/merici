@@ -4,11 +4,12 @@ import { useEffect, useMemo, useRef } from "react";
 import { ChevronLeft, ChevronRight, Crosshair } from "lucide-react";
 import { RichText } from "../../ui/content/richText";
 import type { PanelProps } from "../ui/panelTyp";
-import { intensitaetsKurve, schirmFarben, sinWinkel, zeigerKette, spektralRgb } from "../kern/welle";
+import { intensitaetsKurve, sinWinkel, zeigerKette, spektralRgb } from "../kern/welle";
 import { SchirmLupe } from "./lupe";
+import { musterFarben } from "./weiss";
 import "./interferenz.css";
 import { SKALA, lupeFuer, lupeMoeglich, lupenProfil } from "./ablese";
-import { aufbau, ausschnittHalb, intensitaetAm, marken, naechsteMarke, normalisiere, K, type InterferenzZustand } from "./physik";
+import { aufbau, ausschnittHalb, ausschnittPassend, intensitaetAm, marken, naechsteMarke, normalisiere, K, type InterferenzZustand } from "./physik";
 
 const B = 900, H = 250;
 const STREIFEN = 64;
@@ -28,7 +29,7 @@ function musterBild(z: InterferenzZustand, halb: number): HTMLCanvasElement {
   const c = document.createElement("canvas");
   c.width = B; c.height = 1;
   const g = c.getContext("2d")!;
-  const rgb = schirmFarben({ struktur: A.struktur, lam: A.lam, farbe: A.weiss ? undefined : farbeLaser(z), a: z.a, halb, n: B, proben: 8 });
+  const rgb = musterFarben({ struktur: A.struktur, lam: A.lam, farbe: A.weiss ? undefined : farbeLaser(z), a: z.a, halb, n: B, proben: 8 });
   const bild = g.createImageData(B, 1);
   for (let i = 0; i < B; i++) {
     bild.data[i * 4] = Math.round(rgb[i * 3]! * 255); bild.data[i * 4 + 1] = Math.round(rgb[i * 3 + 1]! * 255); bild.data[i * 4 + 2] = Math.round(rgb[i * 3 + 2]! * 255); bild.data[i * 4 + 3] = 255;
@@ -47,7 +48,7 @@ export default function InterferenzPanel({ zustand, gesperrt, onAendern }: Panel
   const A = aufbau(z);
   const halb = ausschnittHalb(z);
   const leinwand = useRef<HTMLCanvasElement>(null);
-  const schluessel = JSON.stringify([z.licht, z.lambdaX, z.blende, z.N, z.b, z.a, z.kurve, z.scheibe]);
+  const schluessel = JSON.stringify([z.licht, z.lambdaX, z.blende, z.N, z.b, z.a, z.kurve, z.scheibe, z.halb]);
   // Muster und Kurven ändern sich nur mit dem Aufbau, nicht mit dem Messpunkt (schnelles Ziehen)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const muster = useMemo(() => musterBild(z, halb), [schluessel, halb]);
@@ -61,8 +62,14 @@ export default function InterferenzPanel({ zustand, gesperrt, onAendern }: Panel
   const frei = z.freihand === 1 || z.ablesen === 2;
   const feinSchritt = Math.max(0.0001, Math.round((halb / 300) * 1e4) / 1e4);
   const fein = (richtung: 1 | -1) => onAendern("s", Math.max(-K.schirmHalb, Math.min(K.schirmHalb, Number((s + richtung * feinSchritt).toFixed(4)))));
-  const lupe = useMemo(() => (ab && lupeMoeglich(z) ? lupeFuer(z) : null), [ab, z.licht, z.lambdaX, z.blende, z.N, z.b, z.a, z.s, z.scheibe]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lupe = useMemo(() => (ab && lupeMoeglich(z) ? lupeFuer(z) : null), [ab, z.licht, z.lambdaX, z.blende, z.N, z.b, z.a, z.s, z.scheibe, z.halb]); // eslint-disable-line react-hooks/exhaustive-deps
   const profil = useMemo(() => (lupe ? lupenProfil(z, lupe.fenster, 240) : []), [lupe, z.licht, z.lambdaX, z.blende, z.N, z.b, z.a]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Ausschnitt anpassen: nur anbieten, wenn der festgelegte deutlich nicht zum Muster passt */
+  const passend = ausschnittPassend(z);
+  const anpassbar = z.halb > 0 && z.scheibe !== 1 && !gesperrt.includes("halb") && Math.abs(passend / z.halb - 1) > 0.25;
+  /** auf dem Schirm liegen Maxima, aber keines im Ausschnitt */
+  const weiterAussen = !A.weiss && liste.length === 0 && marken({ ...z, halb: K.schirmHalb }).length > 0;
 
   // ---- Zeichnen
   useEffect(() => {
@@ -207,6 +214,7 @@ export default function InterferenzPanel({ zustand, gesperrt, onAendern }: Panel
           <button type="button" className="sp-knopf" disabled={!sFrei || (!frei && !hatLinks)} onClick={() => (frei ? fein(-1) : spring(-1))}><ChevronLeft size={18} aria-hidden="true" /> {frei ? "fein" : einzel ? "Minimum" : "Maximum"}</button>
           <button type="button" className="sp-knopf" disabled={!sFrei} onClick={() => onAendern("s", 0)}><Crosshair size={18} aria-hidden="true" /> Mitte</button>
           <button type="button" className="sp-knopf" disabled={!sFrei || (!frei && !hatRechts)} onClick={() => (frei ? fein(1) : spring(1))}>{frei ? "fein" : einzel ? "Minimum" : "Maximum"} <ChevronRight size={18} aria-hidden="true" /></button>
+          {anpassbar && <button type="button" className="sp-knopf" onClick={() => onAendern("halb", Number(passend.toFixed(3)))}>Ausschnitt anpassen</button>}
         </div>
         {lupe && (
           <SchirmLupe
@@ -221,9 +229,10 @@ export default function InterferenzPanel({ zustand, gesperrt, onAendern }: Panel
           {!ab && <li className="sp-nebenwert"><span className="sp-bez">Winkel:</span><RichText text={`$\\alpha = ${de(alphaGrad, 3).replace(",", "{,}")}\\,^{\\circ}$`} /></li>}
           {ab && draussen && <li className="sp-breit"><RichText text="Der Messpunkt liegt außerhalb des gezeigten Ausschnitts. Ziehe ihn oder nutze die Knöpfe, um ihn zurückzuholen." /></li>}
           {!ab && !frei && <li className="sp-breit"><RichText text={draussen ? "Der Messpunkt liegt außerhalb des gezeigten Ausschnitts. Ziehe ihn oder nutze die Knöpfe, um ihn zurückzuholen." : inMitte && !A.weiss ? (einzel ? "Der Messpunkt steht auf dem Hauptmaximum in der Mitte, $k = 0$." : "Der Messpunkt steht auf dem Maximum der Ordnung $k = 0$ (Mitte).") : mit > 0 ? `Der Messpunkt steht auf dem ${einzel ? "Minimum" : "Maximum"} der Ordnung $k = ${mit}$.` : (A.weiss ? "Weißlicht: kein einzelnes Maximum, die Farben liegen nebeneinander." : !einzel && intensitaetAm(z) < 0.01 ? "Der Messpunkt steht auf einem Minimum (dunkle Stelle)." : `Der Messpunkt steht auf keinem ${einzel ? "Minimum" : "Maximum"}.`)} /></li>}
+          {weiterAussen && <li className="sp-breit">Die nächsten {einzel ? "Minima" : "Maxima"} liegen außerhalb des gezeigten Ausschnitts.</li>}
           <li className={ab ? "sp-nebenwert" : undefined}><span className="sp-bez">Intensität:</span><RichText text={`$\\frac{I}{I_{0}} = ${de(intensitaetAm(z), 3).replace(",", "{,}")}$`} /></li>
         </ul>
-        <p className="sp-hinweis">Tippe oder ziehe im Schirmbild, um den Messpunkt zu setzen. Der Ausschnitt ist auf das Muster zugeschnitten, die Skala zeigt Millimeter.{ab ? " Zähle die Ordnung vom Maximum in der Mitte aus und lies den Abstand an der Lupe ab." : ""}{z.kurve && !A.weiss && A.blende.art !== "einzel" ? " Die gestrichelte Kurve ist die Hülle des Einzelspalts." : ""}</p>
+        <p className="sp-hinweis">Tippe oder ziehe im Schirmbild, um den Messpunkt zu setzen.{z.halb > 0 && z.scheibe !== 1 ? " Der Ausschnitt bleibt beim Verstellen gleich" : " Der Ausschnitt ist auf das Muster zugeschnitten"}, die Skala zeigt Millimeter.{ab ? " Zähle die Ordnung vom Maximum in der Mitte aus und lies den Abstand an der Lupe ab." : ""}{z.kurve && !A.weiss && A.blende.art !== "einzel" ? " Die gestrichelte Kurve ist die Hülle des Einzelspalts." : ""}</p>
       </section>
 
       <div className="sp-spalte">

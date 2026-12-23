@@ -2,7 +2,7 @@
 //   1 Wann entsteht Spannung? (gA): Beobachten am Zeiger, Fläche ändert sich, Feld ändert sich (Feldspule), Windungszahl, Induktionsgesetz für lineare Änderungen, Diagramm auswerten
 //   2 Messen und Anwenden (gA): Ablesen üben, Gesetz prüfen (Kontrollreihe, freiwillig), Flussdichte selbst messen, Spannung einstellen (freiwillig), Technik
 //   3 Wechselspannung und Richtung (eA): Generator, differenzielle Form, Lenzsche Regel am Thomson-Ring, Fehlersuche (freiwillig)
-//   4 Selbstinduktion (eA): Eisenkern, Zeitkonstante, Ausschalten, Energie der Spule und Induktivität
+//   4 Selbstinduktion (eA): Eisenkern, Zeitkonstante, Ausschalten, Energie der Spule und Induktivität (Zeitkonstante einstellen: freiwillig)
 // Jedes Level hat Lernziel, drei Tipps (vom Allgemeinen zum Konkreten, der dritte zeigt den Rechenweg und nie den Zahlwert), Verständnisfrage und eine Musterlösung,
 // die der Selbsttest gegen das Ziel prüft. Ziel-Beschreibungen ohne $…$: sie erscheinen auch in der Rückmeldung als reiner Text.
 import type { ErklaerLevel, KursDef, KursLevel } from "../kern/kurs";
@@ -132,6 +132,11 @@ const L_PHI: KursLevel = {
         "Die Spannung kommt vom Feld selbst: Wo die Schleife im Feld liegt, ist sie da, sonst null.",
       ],
       richtig: 1,
+      rueckmeldungen: [
+        "Im mittleren Abschnitt ist der Fluss am größten, die Spannung aber null. Die Höhe der Kurve von $\\Phi$ sagt also nichts über die Spannung.",
+        null,
+        "Im mittleren Abschnitt liegt die Schleife im Feld, und trotzdem ist die Spannung null. Das Feld allein genügt nicht.",
+      ],
       erklaerung: "Nicht der Fluss selbst, sondern seine Änderung erzeugt die Spannung. Im mittleren Abschnitt ist der Fluss groß, aber konstant, deshalb ist dort $U_{\\mathrm{ind}} = 0$.",
     },
   },
@@ -162,7 +167,7 @@ const L_WINDUNGEN: KursLevel = {
   lernziel: "Du sagst voraus, wie die Induktionsspannung von der Windungszahl abhängt (gA).",
   aufgabe: "Die Schleife mit 4 Windungen fährt ins Feld. Du tauschst sie gegen eine gleich große mit 8 Windungen. Sage voraus, was mit der Spannung geschieht. Probiere es aus und begründe.",
   setup: { start: { ...SCHLEIFE, fest: 1 }, gesperrt: ["versuch", "magnet", "B", "v"], schema: false, werkzeuge: ["diagramme"] },
-  anzeigen: ["in-u"],
+  anzeigen: ["in-phi", "in-u"],
   ziel: {
     typ: "vorhersage",
     vorhersage: {
@@ -179,6 +184,11 @@ const L_WINDUNGEN: KursLevel = {
         "Jede Windung liefert dieselbe Spannung, und die Spannungen addieren sich: $U_{\\mathrm{ind}} \\sim N$.",
       ],
       richtig: 2,
+      rueckmeldungen: [
+        "Das Feld kommt vom Magneten. Mehr Draht in der Schleife macht es nicht stärker, und durch jede Windung tritt gleich viel Fluss.",
+        "Im Diagramm hat sich die Spannung geändert, obwohl Feld und Geschwindigkeit gleich geblieben sind.",
+        null,
+      ],
       erklaerung: "Jede Windung wird vom gleichen Fluss durchsetzt und liefert dieselbe Spannung. Das Magnetfeld wird durch mehr Windungen der Schleife nicht stärker.",
     },
   },
@@ -259,6 +269,11 @@ const L_LENZ: KursLevel = {
         "Der wachsende Fluss im Ring wird durch den induzierten Strom bekämpft. Dessen Gegenfeld stößt den Ring ab.",
       ],
       richtig: 2,
+      rueckmeldungen: [
+        "Ein Eisenkern allein stößt kein unmagnetisches Metall ab. Ohne eigenen Strom hat der Ring keine Pole.",
+        "Der Ring hat keinen Anschluss an die Spule. Aus ihrem Draht kann kein Strom in den Ring fließen.",
+        null,
+      ],
       erklaerung: "Der Ring ist nicht an die Spule angeschlossen, und ein Eisenkern allein stößt kein unmagnetisches Metall ab. Entscheidend ist der wachsende Fluss: Er treibt im Ring einen Strom, der sich ihm widersetzt.",
     },
   },
@@ -288,7 +303,7 @@ const L_RING_FEHLER: KursLevel = {
   anknuepfung: "Du kennst jetzt die Lenzsche Regel. Was braucht es, damit der Ring wirklich springt?",
   zusatz: true,
   lernziel: "Du erkennst, dass die Kraft auf den Ring einen geschlossenen Stromkreis braucht (eA).",
-  aufgabe: "Du schaltest die Spule ein, aber der Ring auf dem Eisenkern springt nicht weg. Eine Einstellung ist falsch. Finde sie, korrigiere sie und nenne den Fehler.",
+  aufgabe: "Du schaltest die Spule ein, aber der Ring auf dem Eisenkern springt nicht weg. Eine Einstellung ist falsch. Finde sie, korrigiere sie, schalte erneut ein und nenne den Fehler.",
   setup: { start: { ...RING, ring: 1, an: true, U0: 2 }, gesperrt: ["versuch"], schema: false, werkzeuge: ["diagramme"] },
   anzeigen: [],
   ziel: {
@@ -307,7 +322,7 @@ const L_RING_FEHLER: KursLevel = {
     },
   },
   tipps: [
-    "Probiere die Einstellungen nacheinander aus und beobachte nach jeder Änderung den Ring. Bei welcher Einstellung passiert etwas, bei welcher nicht?",
+    "Ändere eine Einstellung, schalte die Spule wieder ein und beobachte den Ring. Bei welcher Änderung passiert etwas, bei welcher nicht?",
     "Vergleiche den Ring mit dem Ring im Vorhersage-Level, der gesprungen ist. Was ist im Bild anders?",
     "Der Strom im Ring ist $I = \\frac{U_{\\mathrm{ind}}}{R}$. Für welchen Zustand des Rings ist der Widerstand unendlich groß, sodass $I = 0$ gilt?",
   ],
@@ -317,8 +332,8 @@ const L_RING_FEHLER: KursLevel = {
     richtig: 1,
     erklaerung: "Kunststoff leitet nicht. Es wird eine Spannung induziert, aber es fließt kein Strom, der ein Gegenfeld aufbauen könnte.",
   },
-  kriterien: "Fehler: Ring aufgeschnitten. Alle Regler außer dem Versuch sind frei (Ring, Spule, Spannung). Die niedrig eingestellte Spannung ist eine falsche Fährte; der Eindeutigkeitstest stellt sicher, dass nur der Ring das Ziel erreicht. Der Zusammenhang ist die Voraussetzung für die Lenzsche Regel im Ring.",
-  musterloesung: { zustand: { ring: 0 }, ursache: 1 },
+  kriterien: "Fehler: Ring aufgeschnitten. Alle Regler außer dem Versuch sind frei (Ring, Spule, Spannung). Beim Umbauen geht die Spule von selbst aus, der Ring springt erst beim erneuten Einschalten, also nur bei einer Flussänderung. Die niedrig eingestellte Spannung ist eine falsche Fährte; der Eindeutigkeitstest stellt sicher, dass nur der Ring das Ziel erreicht. Der Zusammenhang ist die Voraussetzung für die Lenzsche Regel im Ring.",
+  musterloesung: { zustand: { ring: 0, an: true }, ursache: 1 },
 };
 
 const L_SELBST_KERN: KursLevel = {
@@ -346,6 +361,11 @@ const L_SELBST_KERN: KursLevel = {
         "Der Kern ändert nur das Magnetfeld in der Spule, am Strom und an der Zeit ändert sich nichts.",
       ],
       richtig: 1,
+      rueckmeldungen: [
+        "Am Ende fließt genauso viel Strom wie ohne Kern. Der Widerstand ist also nicht größer geworden.",
+        null,
+        "Vergleiche die beiden Stromkurven: Mit Kern wird derselbe Strom erst viel später erreicht. Am Zeitverlauf ändert sich also etwas.",
+      ],
       erklaerung: "Die Spule widersetzt sich der Stromänderung umso stärker, je größer $L$ ist. Der Strom erreicht denselben Endwert, braucht aber achtmal so lange.",
     },
   },
@@ -369,6 +389,7 @@ const L_SELBST_TAU: KursLevel = {
   titel: "Die Zeitkonstante einstellen",
   sim: "induktion",
   anknuepfung: "Mit Kern dauert alles länger. Lässt sich die Dauer auch über den Widerstand steuern?",
+  zusatz: true,
   lernziel: "Du stellst die Zeitkonstante $\\tau = \\frac{L}{R}$ über den Widerstand oder über die Spule ein und liest sie am Verlauf des Stroms ab (eA).",
   aufgabe: "Die Spule mit 2000 Windungen und Eisenkern wird eingeschaltet. Bringe die Zeitkonstante $\\tau$ auf $6\\,\\mathsf{ms}$. Nach der Zeit $\\tau$ sind 63 % des Endwerts erreicht, so liest du sie am Stromdiagramm ab. Rechne zuerst, um welchen Faktor sie kleiner werden muss.",
   setup: { start: { ...SELBST, ohneTau: 1 }, gesperrt: ["versuch", "U0", "an"], schema: false, werkzeuge: ["diagramme"] },
@@ -490,6 +511,11 @@ const L_FELDSPULE: KursLevel = {
         "Der Strom der großen Spule geht über das Feld in die kleine über. Wächst er, kommt mehr an.",
       ],
       richtig: 0,
+      rueckmeldungen: [
+        null,
+        "Am Ende ist der Strom am größten, die Spannung aber null. Die Höhe des Stroms bestimmt sie also nicht.",
+        "Die beiden Spulen sind nicht leitend verbunden. Es kann kein Strom von der großen in die kleine gelangen.",
+      ],
       erklaerung: "Am Ende fließt viel Strom und das Feld ist stark, trotzdem ist die Spannung null. Die Spulen sind nicht leitend verbunden. Nur die Änderung des Flusses zählt.",
     },
   },
@@ -533,6 +559,11 @@ const L_SELBST_AUS: KursLevel = {
         "Der Widerstand lässt die Elektronen nur langsam durch, deshalb kommen manche erst später an.",
       ],
       richtig: 1,
+      rueckmeldungen: [
+        "Die Quelle ist nach dem Ausschalten nicht mehr im Stromkreis, und die Leitungen speichern fast keine Ladung.",
+        null,
+        "Ein Widerstand hält keine Ladung zurück und gibt sie später ab. Er bremst den Strom, antreiben kann er ihn nicht.",
+      ],
       erklaerung: "Die Quelle ist nicht mehr im Stromkreis, und ein Widerstand speichert nichts. Nur das Magnetfeld der Spule bleibt. Während es abnimmt, ändert sich der Fluss.",
     },
   },

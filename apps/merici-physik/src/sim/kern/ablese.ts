@@ -135,4 +135,8 @@ export function lupeStriche(f: LupenFenster, teil: number, zahlenJe: number, ska
 export const lupeX = (wert: number, f: LupenFenster, breite: number): number => ((wert - f.von) / (f.bis - f.von)) * breite;
 
 /** Liegt der Wert im Fenster? */
-export const imFenster = (wert: number, f: LupenFenster): boolean => wert >= f.von - 1e-9 && wert <= f.bis + 1e-9;
+export const imFenster = (wert: number, f: LupenFenster): boolean => {
+  // Reserve relativ zur Fensterbreite: absolut wäre sie bei sehr kleinen Größen (Q in C) größer als die Skala
+  const reserve = EPS * (f.bis - f.von);
+  return wert >= f.von - reserve && wert <= f.bis + reserve;
+};

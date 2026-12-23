@@ -19,7 +19,7 @@ import { K, bahn, feldlinie, normalisiere, type BahnErgebnis, type FadenZustand 
 
 /** Aufbau-Ansicht: Standard und für die Schraubenbahn (von der Seite, damit der Weg entlang der Feldlinien zu sehen ist) */
 const AUFBAU_STANDARD: Pose = { az: 26, el: 13, dist: 0.69, ziel: [0, -0.02, 0], schmal: 0.92, schmalQuer: 1.12, schmalAz: -5 };
-const AUFBAU_SCHRAUBE: Pose = { az: 82, el: 8, dist: 0.3, ziel: [0, -0.035, 0.022] };
+const AUFBAU_SCHRAUBE: Pose = { az: 90, el: 6, dist: 0.44, ziel: [0, -0.015, 0] };
 const POSEN: Record<string, Pose> = {
   aufbau: AUFBAU_STANDARD,
   messblick: { az: 0, el: 0, dist: 0.36, ziel: [0, 0, 0] },

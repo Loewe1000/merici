@@ -54,6 +54,7 @@ const L_SPEKTREN: KursLevel = {
         "Die Röhre ist schwächer, deshalb fehlen manche Farben.",
       ],
       richtig: 0,
+      rueckmeldungen: [null, "Das Gitter ist bei beiden Lampen dasselbe. Warum sollte es bei Gaslicht mehr verschlucken als vorher?", "Eine schwächere Lampe wäre überall dunkler. Lücken entstehen dadurch nicht."],
       erklaerung: "Das Gitter ist bei beiden Lampen dasselbe, es verschluckt also nichts. Eine schwächere Lampe wäre überall schwächer, aber ohne Lücken. Dass nur einzelne Linien da sind, liegt am Gas selbst.",
     },
   },
@@ -79,7 +80,7 @@ const L_ROT: KursLevel = {
   lernziel: "Du stellst eine Linie mit grobem Trieb und Feintrieb ans Fadenkreuz (gA).",
   anknuepfung: "Jede Linie sitzt bei einem bestimmten Winkel. Wie bekommst du ihn genau?",
   aufgabe: "Die Wasserstoffröhre leuchtet, das Gitter hat 600 Linien je mm, das Fernrohr dreht sich darum. Von der Mitte (0°) nach außen kommt jede Farbe mehrmals: Beim ersten Mal heißt das 1. Ordnung. Stelle die rote Linie der 1. Ordnung aufs Fadenkreuz, erst grob, dann mit dem Feintrieb.",
-  setup: { start: { lampe: 0, gitter: 600, winkel: 0, fein: 0, dampf: false, ablesefehler: false }, gesperrt: ["lampe", "gitter", "dampf", ...FEST], schema: false, werkzeuge: [] },
+  setup: { start: { lampe: 0, gitter: 600, winkel: 0, fein: 0, dampf: false, ablesefehler: false, lambdaZeigen: false }, gesperrt: ["lampe", "gitter", "dampf", ...FEST], schema: false, werkzeuge: [] },
   anzeigen: ["sp-fernrohr"],
   ziel: {
     typ: "zustand",
@@ -180,7 +181,7 @@ const L_BALMER: KursLevel = {
   sim: "spektrometer",
   lernziel: "Du bestimmst aus der Balmer-Serie die Rydberg-Konstante (gA).",
   anknuepfung: "Beim Natrium hast du eine Linie vorhergesagt. Wasserstoff ist das einfachste Atom: Steckt hinter seinen Linien eine Regel?",
-  aufgabe: "Beim Wasserstoff heißen die Niveaus $n = 1, 2, 3, \\ldots$ Seine vier sichtbaren Linien sind Sprünge von $n = 6, 5, 4, 3$ nach 2. Miss sie in der 1. Ordnung (600 Linien je mm). Liegt $\\frac{1}{\\lambda}$ gegen $\\frac{1}{n^{2}}$ auf einer Geraden? Bestimme daraus die Rydberg-Konstante $R$ in $\\mathsf{\\frac{1}{m}}$.",
+  aufgabe: "Die Niveaus des Wasserstoffs sind nummeriert: $n = 1, 2, 3, \\ldots$ Seine vier sichtbaren Linien sind Sprünge von $n = 6, 5, 4, 3$ nach 2, die Balmer-Serie. Vermutung: Mit einer festen Zahl $R$, der Rydberg-Konstante, gilt $\\frac{1}{\\lambda} = R \\cdot \\left(\\frac{1}{4} - \\frac{1}{n^{2}}\\right)$. Prüfe das und bestimme $R$ in $\\mathsf{\\frac{1}{m}}$.",
   messauftrag: true,
   messplan: [
     {
@@ -201,7 +202,7 @@ const L_BALMER: KursLevel = {
   ziel: { typ: "ergebnis", groesse: "R", wert: SPEKTRO_R, relTol: 0.03, einheit: "1/m", auswertung: "balmer", mindest: 4 },
   tipps: [
     "Die vier Linien sind violett, blau, türkis und rot. Sie gehören zu den Sprüngen von $n = 6, 5, 4, 3$ nach 2. Die Nummer $n$ trägt die Tabelle selbst ein.",
-    "Die Vermutung lautet $\\frac{1}{\\lambda} = R \\cdot \\left(\\frac{1}{2^{2}} - \\frac{1}{n^{2}}\\right)$. Welche Steigung hat dann die Gerade gegen $\\frac{1}{n^{2}}$?",
+    "Lies die Vermutung als Gerade: $\\frac{1}{\\lambda}$ nach oben, $\\frac{1}{n^{2}}$ nach rechts. Welcher Faktor steht vor $\\frac{1}{n^{2}}$?",
     "Die Steigung steht in $\\mathsf{\\frac{1}{\\mu m}}$. Umrechnen: $1\\,\\mathsf{\\frac{1}{\\mu m}} = 10^{6}\\,\\mathsf{\\frac{1}{m}}$. Ein Betrag von $5{,}0$ wäre also $5{,}0 \\cdot 10^{6}\\,\\mathsf{\\frac{1}{m}}$.",
   ],
   fragen: { nachher: "Welche der vier Linien bestimmt die Steigung am stärksten? Welche war am schwersten zu messen?" },
@@ -223,7 +224,7 @@ const L_LEUCHT: KursLevel = {
   sim: "spektrometer",
   lernziel: "Du erkennst, dass eine Leuchtstoffröhre Gaslinien und breite Leuchtstoffbanden zeigt (gA).",
   anknuepfung: "Gase zeigen Linien. In einer Leuchtstoffröhre ist Quecksilbergas, aber sie leuchtet weiß. Wie passt das zusammen?",
-  aufgabe: "In der Leuchtstoffröhre leuchtet Quecksilbergas, außen ist die Röhre innen mit einem weißen Pulver beschichtet. Entscheide zuerst, was du im Spektrum siehst. Wähle dann die Lampe „Leuchtstoffröhre“ und begründe.",
+  aufgabe: "In der Leuchtstoffröhre leuchtet Quecksilbergas. Die Glaswand ist innen mit einem weißen Pulver beschichtet. Entscheide zuerst, was du im Spektrum siehst. Wähle dann die Lampe „Leuchtstoffröhre“ und begründe.",
   setup: { start: { lampe: 3, gitter: 600, winkel: 0, fein: 0, dampf: false, ablesefehler: false, lambdaZeigen: false }, gesperrt: ["gitter", "winkel", "fein", "dampf", ...FEST], schema: false, werkzeuge: [] },
   anzeigen: ["sp-uebersicht"],
   ziel: {
@@ -242,6 +243,7 @@ const L_LEUCHT: KursLevel = {
         "Das Glas der Röhre zerlegt das Licht des Gases in neue Farben.",
       ],
       richtig: 0,
+      rueckmeldungen: [null, "Ein Filter kann nur Licht wegnehmen. Hier siehst du aber Farben, die bei der Quecksilberlampe fehlen.", "Die Quecksilberlampe hat auch ein Glasgefäß und zeigt trotzdem keine breiten Bereiche. Das Zerlegen übernimmt erst das Gitter."],
       erklaerung: "Ein Filter kann nur wegnehmen, aber keine neue Farbe erzeugen. Die breiten Bereiche entstehen neu. Glas zerlegt das Licht in dieser Form nicht, dafür sorgt erst das Gitter.",
     },
   },
@@ -287,7 +289,7 @@ const L_LED: KursLevel = {
     richtig: 0,
     erklaerung: "Beim Fluoreszieren geht ein Teil der Energie als Wärme verloren, das neue Photon hat also weniger Energie. Blau hat mehr Energie als Gelb. Helligkeit ändert die Energie eines einzelnen Photons nicht.",
   },
-  fragen: { nachher: "Vergleiche die Diagramme von Glühlampe, Leuchtstoffröhre und LED: Wo geht viel Energie in Farben, die das Auge kaum sieht? Welchem Licht fehlen Farben?" },
+  fragen: { nachher: "Die Glühlampe hat ein lückenloses Farbband. Bei welchen Farben liefert die LED im Vergleich dazu nur wenig Licht?" },
   kriterien: "$\\alpha = \\arcsin(0{,}27) \\approx 15{,}7^{\\circ}$. Weiße LED: blauer Chip plus gelber Leuchtstoff, die Mischung wirkt weiß.",
   musterloesung: { zustand: auf(600, 450) },
 };
@@ -298,6 +300,8 @@ const L_GASX: KursLevel = {
   id: "spektro-9-gas-x",
   titel: "Welches Gas ist in Röhre X?",
   sim: "spektrometer",
+  // Messverfahren wie bei der grünen Linie, Elemente erkennen folgt beim Sternlicht
+  zusatz: true,
   lernziel: "Du bestimmst ein unbekanntes Gas an der Lage seiner Linien (gA).",
   anknuepfung: "Jedes Gas hat eigene Linien. Jetzt steht eine Röhre ohne Aufschrift vor dir.",
   aufgabe: "In Röhre X leuchtet ein unbekanntes Gas (300 Linien je mm). Bestimme die Wellenlänge der hellsten gelben Linie in nm aus mehreren Ordnungen. Sieh dir dann mindestens zwei weitere Farben an und finde in den Gerätedaten, welches Gas passt.",
@@ -353,6 +357,7 @@ const L_FLAMME: KursLevel = {
         "Die Atome verwandeln das gelbe Licht in unsichtbares Licht und lassen es hindurch.",
       ],
       richtig: 0,
+      rueckmeldungen: [null, "Die übrigen Farben kommen ungehindert durch die Flamme. Nur an einer schmalen Stelle fehlt Licht.", "Ins Unsichtbare wandert hier nichts. Überlege, warum es genau die Wellenlänge trifft, die Natrium selbst aussendet."],
       erklaerung: "Die Flamme lässt das übrige Farbband ungehindert durch. Gefehlt wird nur an einer Stelle, und zwar dort, wo Natrium selbst leuchtet. Die aufgenommene Energie wird wieder abgegeben, aber nicht nur in Richtung des Gitters.",
     },
   },
@@ -381,12 +386,12 @@ const L_STERN: KursLevel = {
   sim: "spektrometer",
   lernziel: "Du misst dunkle Linien im Sternlicht und erkennst an ihnen Elemente (gA).",
   anknuepfung: "Dunkle Linien entstehen, wenn Atome auf dem Weg Licht schlucken. Sternlicht hat solche Linien.",
-  aufgabe: "Du leitest Sternlicht in das Spektrometer. Miss vier verschiedene dunkle Linien der 1. Ordnung am Nonius. Berechne zu jedem Winkel die Wellenlänge ($g = 1667\\,\\mathsf{nm}$) und trag sie in die Tabelle ein. Welche Elemente stecken dahinter?",
+  aufgabe: "Du leitest Sternlicht in das Spektrometer. Miss alle dunklen Linien der 1. Ordnung am Nonius. Berechne aus jedem Winkel mit $g = 1667\\,\\mathsf{nm}$ die Wellenlänge und trag sie in die Tabelle ein. Welche Elemente stecken dahinter?",
   setup: { start: { lampe: 9, gitter: 600, winkel: 0, fein: 0, dampf: false, ablesefehler: true, ablesen: 1, lambdaZeigen: false }, gesperrt: ["lampe", "gitter", "dampf", ...FEST], schema: false, werkzeuge: ["tabelle", "geraetedaten"] },
   anzeigen: ["sp-fernrohr", "sp-nonius", "sp-uebersicht"],
-  ziel: { typ: "messreihe", spalte: "alpha", von: 13 * RAD, bis: 24.5 * RAD, n: 4, beschreibung: "Miss vier verschiedene dunkle Linien der 1. Ordnung" },
+  ziel: { typ: "messreihe", spalte: "alpha", von: 13 * RAD, bis: 24.5 * RAD, n: 5, beschreibung: "Miss alle dunklen Linien der 1. Ordnung" },
   tipps: [
-    "Im Überblick über das Spektrum siehst du, wo dunkle Linien liegen. Drehe das Fernrohr dorthin und bringe jede ans Fadenkreuz.",
+    "Zähle im Überblick über das Spektrum, wie viele dunkle Linien es sind. Drehe das Fernrohr dorthin und bringe jede ans Fadenkreuz.",
     "Aus dem Winkel folgt $\\lambda = g \\cdot \\sin(\\alpha)$ für die 1. Ordnung. Vergleiche mit den Vergleichslinien in den Gerätedaten.",
     "Zum Beispiel gehört $\\alpha = 17{,}0^{\\circ}$ zu $\\lambda = 487\\,\\mathsf{nm}$, nahe an einer Wasserstofflinie.",
   ],
@@ -396,8 +401,8 @@ const L_STERN: KursLevel = {
     richtig: 0,
     erklaerung: "Die dunklen Linien bei $410$, $434$, $486$ und $656\\,\\mathsf{nm}$ gehören zur Balmer-Serie, die bei $589\\,\\mathsf{nm}$ zu Natrium. Helium hätte Linien bei $447$ und $668\\,\\mathsf{nm}$, Quecksilber bei $546\\,\\mathsf{nm}$.",
   },
-  kriterien: "Vier Winkel am Nonius abgelesen (etwa $14{,}3^{\\circ}$, $15{,}1^{\\circ}$, $17{,}0^{\\circ}$, $20{,}7^{\\circ}$, $23{,}2^{\\circ}$). Die Linien: Balmer-Serie und Natrium. Die Wellenlängen rechnet das Kind selbst. Unsicherheit: Einstellen auf die Mitte und Ablesen.",
-  musterloesung: { messreihe: [434.2, 486.3, 589.3, 656.5].map((nm) => auf(600, nm)) },
+  kriterien: "Fünf Winkel am Nonius abgelesen (etwa $14{,}3^{\\circ}$, $15{,}1^{\\circ}$, $17{,}0^{\\circ}$, $20{,}7^{\\circ}$, $23{,}2^{\\circ}$). Die Linien: Balmer-Serie und Natrium. Die Wellenlängen rechnet das Kind selbst. Unsicherheit: Einstellen auf die Mitte und Ablesen.",
+  musterloesung: { messreihe: [410.3, 434.2, 486.3, 589.3, 656.5].map((nm) => auf(600, nm)) },
 };
 
 // ---------------------------------------------------------------- Kapitel 5 (eA)
@@ -503,7 +508,7 @@ const E_BALMER: ErklaerLevel = {
   anknuepfung: "Deine Messpunkte lagen auf einer Geraden. Woher kommt die Regel mit $n^{2}$?",
   bloecke: [
     { typ: "text", text: "Die Niveaus des Wasserstoffs folgen einer einfachen Formel. Die Sprünge, die auf $n = 2$ enden, ergeben sichtbares Licht. Sie heißen Balmer-Serie." },
-    { typ: "formel", tex: "E_n = -\\frac{13{,}6\\,\\mathsf{eV}}{n^{2}}", text: "Energie des Niveaus $n$. Das Minuszeichen heißt: Das Elektron ist gebunden. Bei $0\\,\\mathsf{eV}$ ist es frei." },
+    { typ: "formel", tex: "E_n = -\\frac{13{,}6\\,\\mathsf{eV}}{n^{2}}", text: "Energie des Niveaus $n$. Das Minuszeichen heißt: Das Elektron ist gebunden. Bei $0\\,\\mathsf{eV}$ ist es frei. Manche Schemata zählen vom Grundzustand aus. Die Differenzen sind dieselben." },
     { typ: "formel", tex: "\\frac{1}{\\lambda} = R \\cdot \\left(\\frac{1}{2^{2}} - \\frac{1}{n^{2}}\\right)", text: "Balmerformel für $n = 3, 4, 5, \\ldots$ Der genaue Wert der Rydberg-Konstanten ist $R = 1{,}097 \\cdot 10^{7}\\,\\mathsf{\\frac{1}{m}}$. Vergleiche ihn mit deiner Messung." },
     { typ: "bild", bild: "spektro-balmer", unterschrift: "Verstelle $n$. Größere Sprünge geben kürzere Wellen." },
     { typ: "merke", text: "Wasserstoff: $E_n = -\\frac{13{,}6\\,\\mathsf{eV}}{n^{2}}$, sichtbare Linien sind die Balmer-Serie mit $\\frac{1}{\\lambda} = R \\cdot \\left(\\frac{1}{4} - \\frac{1}{n^{2}}\\right)$ und $R = 1{,}097 \\cdot 10^{7}\\,\\mathsf{\\frac{1}{m}}$." },
@@ -524,7 +529,7 @@ const E_FLUOR: ErklaerLevel = {
   id: "spektro-e-fluoreszenz",
   titel: "Fluoreszenz",
   lernziel: "Du beschreibst Fluoreszenz am einfachen Niveauschema und erklärst Leuchtstoffröhre und weiße LED (gA).",
-  anknuepfung: "Das Pulver in der Röhre leuchtet in neuen Farben, obwohl nur UV-Licht es trifft. Wie geht das?",
+  anknuepfung: "Das Pulver leuchtet in neuen Farben, angeregt vom unsichtbaren UV-Licht des Quecksilbers. Wie geht das?",
   bloecke: [
     { typ: "text", text: "Fluoreszenz heißt: Ein Stoff nimmt ein Photon auf und sendet sofort ein Photon mit kleinerer Energie aus.\nDazwischen gibt er einen Teil der Energie als Wärme ab." },
     { typ: "bild", bild: "spektro-fluoreszenz", unterschrift: "Klicke die vier Schritte durch. Das neue Photon hat weniger Energie als das aufgenommene." },

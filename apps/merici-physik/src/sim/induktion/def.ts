@@ -46,7 +46,7 @@ const auswertungen: AuswertungDef[] = [
   {
     id: "U-v",
     titel: "$\\left|U_{\\mathrm{ind}}\\right|$ gegen $v$",
-    hinweis: "Die Steigung steht in $\mathsf{mV \cdot \frac{s}{cm}}$. Für die Rechnung in Volt, Sekunden und Metern gilt: $1\,\mathsf{mV \cdot \frac{s}{cm}} = 0{,}1\,\mathsf{V \cdot \frac{s}{m}}$. Die Schleife ist $b = 4{,}0\,\mathsf{cm} = 0{,}040\,\mathsf{m}$ breit.",
+    hinweis: "Die Steigung steht in $\\mathsf{mV \\cdot \\frac{s}{cm}}$. Für die Rechnung in Volt, Sekunden und Metern gilt: $1\\,\\mathsf{mV \\cdot \\frac{s}{cm}} = 0{,}1\\,\\mathsf{V \\cdot \\frac{s}{m}}$. Die Schleife ist $b = 4{,}0\\,\\mathsf{cm} = 0{,}040\\,\\mathsf{m}$ breit.",
     x: { symbol: "v", einheit: "cm/s", faktor: 100 },
     y: { symbol: "U", tex: "\\left|U_{\\mathrm{ind}}\\right|", einheit: "mV", faktor: 1000 },
     steigungEinheit: "mV·s/cm",
@@ -69,7 +69,7 @@ export function statusText(z: InduktionZustand): string {
     case 0: return "Die Leiterschleife wird mit gleichbleibender Geschwindigkeit in ein Magnetfeld gezogen und wieder hinaus.";
     case 1: return "Der Strom in der großen Feldspule steigt 2 s lang gleichmäßig und bleibt dann gleich. Die kleine Spule darin ruht.";
     case 2: return "Die Spule dreht sich gleichmäßig im Magnetfeld: Das ist ein Generator.";
-    case 3: return !z.an ? "Der Ring liegt auf dem Eisenkern der Spule. Schalte die Spule ein." : z.ring === 1 ? "Die Spule ist eingeschaltet, aber der Ring bleibt liegen." : "Die Spule ist eingeschaltet, und der Ring springt weg (Zeitlupe). Mit Wechselspannung und großem Strom würde er über der Spule schweben.";
+    case 3: return !z.an ? "Der Ring liegt auf dem Eisenkern, die Spule ist aus. Schalte sie ein. Wenn du etwas umbaust, schaltet sie sich von selbst aus." : z.ring === 1 ? "Die Spule ist eingeschaltet, aber der Ring bleibt liegen." : "Die Spule ist eingeschaltet, und der Ring springt weg (Zeitlupe). Mit Wechselspannung und großem Strom würde er über der Spule schweben.";
     default: if (z.ohneTau) return z.an ? "Du schaltest die Spule ein." : "Du schaltest die Spule aus.";
       return z.an ? `Du schaltest die Spule ein. Die Zeitkonstante ist ${de(tauSpule(z) * 1000, 2)} ms.` : `Du schaltest die Spule aus. Die Zeitkonstante ist ${de(tauSpule(z) * 1000, 2)} ms.`;
   }

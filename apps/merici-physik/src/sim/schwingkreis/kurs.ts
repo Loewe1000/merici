@@ -175,6 +175,11 @@ const L_VORHERSAGE_C: KursLevel = {
       ],
       richtig: 1,
       erklaerung: "Nach $T = 2\\pi \\cdot \\sqrt{L \\cdot C}$ steht $C$ unter der Wurzel. Vervierfachst du $C$, wird $T$ nur $\\sqrt{4} = 2$ mal so groß.",
+      rueckmeldungen: [
+        "Vergleiche die Kästchen je Schwingung vor und nach der Änderung: Die Dauer ist nicht im gleichen Verhältnis gewachsen wie die Ladung.",
+        null,
+        "Schau noch einmal auf den Schirm: Nach der Änderung am Kondensator sieht die Kurve anders aus.",
+      ],
     },
   },
   tipps: [
@@ -218,6 +223,11 @@ const L_ENERGIE: KursLevel = {
       ],
       richtig: 2,
       erklaerung: "Die Summe $\\frac{1}{2} \\cdot C \\cdot U^{2} + \\frac{1}{2} \\cdot L \\cdot I^{2}$ bleibt ohne Widerstand gleich. Ist $U = 0$, steckt die ganze Energie im zweiten Anteil.",
+      rueckmeldungen: [
+        "Bei der Spannung null ist der Kondensator leer. Ohne Ladung gibt es dort kein elektrisches Feld, das Energie halten könnte.",
+        "Eine Spule kann keine Energie erzeugen. Prüfe an den Balken, ob sich die Summe ändert.",
+        null,
+      ],
     },
   },
   tipps: [
@@ -265,6 +275,11 @@ const L_ANALOGIE: KursLevel = {
       ],
       richtig: 2,
       erklaerung: "Aus $T = 2\\pi \\cdot \\sqrt{L \\cdot C}$ folgt: Das Achtfache von $L$ gibt $T$ mal $\\sqrt{8} \\approx 2{,}8$, also etwa das Dreifache. Beim Federpendel gilt dasselbe für die Masse. Der Kern ändert die Spule, nicht den Kondensator. Und $T$ wächst nicht im gleichen Verhältnis wie $L$, weil $L$ unter der Wurzel steht.",
+      rueckmeldungen: [
+        "Der Eisenkern steckt in der Spule. Am Kondensator ändert er nichts.",
+        "Vergleiche am Schirm die Dauer einer Schwingung mit und ohne Kern: Sie ist nicht achtmal so lang.",
+        null,
+      ],
     },
   },
   tipps: [
@@ -440,7 +455,7 @@ const L_RESONANZ: KursLevel = {
   lernziel: "Du findest die Resonanzfrequenz eines angeregten Kreises und beschreibst die Phase zwischen Generator und Kondensatorspannung (eA).",
   anknuepfung: "Ein Sender strahlt auf seiner Frequenz. Jetzt drehen wir die Sache um: Was tut ein Kreis, wenn er von außen mit irgendeiner Frequenz angeregt wird?",
   aufgabe: "Ein Generator regt den Kreis an. Fahre mit seiner Frequenz $f$ durch den Bereich und stelle die Stelle ein, an der der Kreis am stärksten mitschwingt. Beobachte am Oszilloskop, wie die blaue Kurve gegen die grüne verschoben ist.",
-  setup: { start: { ...BASIS, pendel: true, betrieb: 1, R: 10, fG: 600, UG: 4, zeitbasis: 5e-4, ablesen: 2 }, gesperrt: ["n", "kern", "C", "R", "UG", "betrieb", "fBand", "ablesen"], schema: false, werkzeuge: ["oszilloskop", "spulendaten"] },
+  setup: { start: { ...BASIS, pendel: true, betrieb: 1, R: 10, fG: 600, UG: 4, zeitbasis: 2e-4, ablesen: 1 }, gesperrt: ["n", "kern", "C", "R", "UG", "betrieb", "fBand", "ablesen"], schema: false, werkzeuge: ["oszilloskop", "spulendaten"] },
   anzeigen: ["s4-res", "s4-oszi"],
   ziel: {
     typ: "zustand",
@@ -576,7 +591,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     ],
     fragen: [
       {
-        frage: "Ein Empfänger soll statt eines Senders einen mit höherer Frequenz empfangen. Was tust du mit dem Drehkondensator?",
+        frage: "Ein Empfänger soll statt eines Senders einen mit höherer Frequenz empfangen. Was tust du mit der Kapazität $C$ seines Schwingkreises?",
         optionen: ["Die Kapazität verkleinern.", "Die Kapazität vergrößern.", "Nichts, die Spule regelt das selbst."],
         richtig: 0,
         erklaerung: "Sieh dir an, wo $C$ in der Formel für die Eigenfrequenz steht. Größeres $C$ senkt die Eigenfrequenz, und die Spule ändert sich nicht von allein.",
@@ -627,6 +642,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
   {
     art: "erklaeren",
     id: "schwing-e-auswertung",
+    zusatz: true,
     titel: "Vom Schirm zur Induktivität",
     lernziel: "Du beschreibst, wie man $T$ am Oszilloskop abliest und aus einer Messreihe die Induktivität bestimmt (gA).",
     anknuepfung: "Du hast eine unbekannte Induktivität gemessen. Halte den Weg fest: Du kannst ihn für jede Spule wieder gehen.",
@@ -682,6 +698,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
   {
     art: "erklaeren",
     id: "schwing-e-phase",
+    zusatz: true,
     titel: "Spannung und Strom sind eine Viertelperiode versetzt",
     lernziel: "Du beschreibst Spannung und Strom im Schwingkreis als zwei Kurven, die um eine Viertelperiode gegeneinander verschoben sind, und erklärst die Verschiebung mit der Energie.",
     anknuepfung: "Strom und Spannung entsprechen Geschwindigkeit und Auslenkung. Wie das zeitlich zusammenspielt, zeigen zwei Kurven.",
@@ -716,6 +733,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
   {
     art: "erklaeren",
     id: "schwing-e-daempfung",
+    zusatz: true,
     titel: "Warum klingt die Schwingung ab?",
     lernziel: "Du erklärst, wie ein Widerstand die Schwingung dämpft, beschreibst die Einhüllende $U_{0} \\cdot e^{-\\delta \\cdot t}$ und erklärst, warum der Kreis ab $R_{\\mathrm{krit}}$ nicht mehr schwingt.",
     anknuepfung: "Du hast den Widerstand erhöht, bis der Kreis nicht mehr schwang.",

@@ -85,6 +85,10 @@ export default function SchwingkreisPanel({ zustand, uhr }: PanelProps) {
   const e = eigenschaften(z);
   const W = fenster(z);
   const vk = voltProKasten(z), ik = ampereProKasten(z);
+  // Die Generatorspannung ist in der Resonanz viel kleiner als U_C: eigene Skala, damit sie gut zu sehen bleibt (Ausschlag höchstens 2,5 Kästchen)
+  const vkG = [0.5, 1, 2, 5].find((s) => z.UG / s <= 2.5) ?? 5;
+  /** Resonanz am Generator untersuchen (Kurskurve nicht vorgezeichnet): nur Oszilloskop und Kurven, keine weiteren Anzeigen */
+  const nurResonanz = z.betrieb === 1 && z.ablesen > 0;
   const t = uhr.t;
   const yAkt = L.loeser.y;
   const uCJetzt = aktiv ? yAkt[0]! : z.U0;
@@ -101,7 +105,7 @@ export default function SchwingkreisPanel({ zustand, uhr }: PanelProps) {
   };
   const reihen: Reihe[] = [];
   if (aktiv) {
-    if (z.betrieb === 1) reihen.push({ name: "U_G", farbe: FARBE.ug, punkte: spur(L.uG, vk), dicke: 2.2 });
+    if (z.betrieb === 1) reihen.push({ name: "U_G", farbe: FARBE.ug, punkte: spur(L.uG, vkG), dicke: 2.6 });
     reihen.push({ name: "U_C", farbe: FARBE.uc, punkte: spur(L.uC, vk), dicke: z.betrieb === 0 ? 5 : undefined });
     // I dünn über der dicken U_C-Linie: Liegen beide auf null, bleiben beide zu sehen
     // Bei Dämpfung liegen U_C und I am Ende beide auf der Nulllinie: I gestrichelt, so bleibt sie neben der dicken U_C-Linie zu erkennen
@@ -135,10 +139,10 @@ export default function SchwingkreisPanel({ zustand, uhr }: PanelProps) {
           <li><RichText text={`Zeit: ${groesseMath(de(z.zeitbasis * 1000, z.zeitbasis < 1e-3 ? 2 : 1), "ms")} pro Kästchen`} /></li>
           <li style={{ color: FARBE.uc }}><RichText text={`$U_{C}$: ${groesseMath(de(vk, vk < 1 ? 1 : 0), "V")} pro Kästchen`} /></li>
           {z.betrieb === 0 && <li style={{ color: FARBE.i }}><RichText text={`$I$: ${groesseMath(de(ik * 1000, ik < 0.01 ? 1 : 0), "mA")} pro Kästchen`} /></li>}
-          {z.betrieb === 1 && <li style={{ color: FARBE.ug }}><RichText text={`$U_{G}$: ${groesseMath(de(vk, vk < 1 ? 1 : 0), "V")} pro Kästchen`} /></li>}
+          {z.betrieb === 1 && <li style={{ color: FARBE.ug }}><RichText text={`$U_{G}$: ${groesseMath(de(vkG, vkG < 1 ? 1 : 0), "V")} pro Kästchen (eigene Skala)`} /></li>}
         </ul>
         {liest && <p className="sp-hinweis">Das Standbild unten genügt zum Ablesen. Dieses Oszilloskop steht still, bis du „Start“ drückst.</p>}
-        <p className="sp-hinweis">Die Skalen für Spannung und Strom passen sich deinen Einstellungen an: Die Kurve soll höchstens drei Kästchen hoch ausschlagen. Lies darum nach jeder Änderung die Werte „pro Kästchen“ neu ab.</p>
+        {!nurResonanz && <p className="sp-hinweis">Die Skalen für Spannung und Strom passen sich deinen Einstellungen an: Die Kurve soll höchstens drei Kästchen hoch ausschlagen. Lies darum nach jeder Änderung die Werte „pro Kästchen“ neu ab.</p>}
         {z.betrieb === 0 && e.art === "schwach" && <Legende eintraege={[{ farbe: FARBE.huell, tex: z.schlicht ? "\\text{Grenze der Ausschläge}" : "\\pm U_{0} \\cdot \\mathrm{e}^{-\\delta \\cdot t}", gestrichelt: true }]} />}
         <ZeitSteuerung uhr={uhr} schritt={W / 50} />
         <p className="sp-hinweis" role="status" aria-live="polite">
@@ -149,7 +153,7 @@ export default function SchwingkreisPanel({ zustand, uhr }: PanelProps) {
 
       {liest && <Standbild z={z} aktiv={aktiv} vk={vk} ik={ik} />}
 
-      <section className="sp-karte" aria-labelledby="s4-schaltung">
+      {!nurResonanz && <section className="sp-karte" aria-labelledby="s4-schaltung">
         <h3 id="s4-schaltung">Schaltung</h3>
         <Schaltbild z={z} uC={uCJetzt} i={iJetzt} iRef={Math.max(1e-9, aktiv ? (z.betrieb === 1 ? erzwungenAmplitude(z).iAmp : z.U0 * Math.sqrt(z.C / kreis(z).L)) : 1)} uRef={z.betrieb === 1 ? Math.max(z.UG, 1e-9) : z.U0} />
         <div className="sp-kasten" aria-label="Momentanwerte">
@@ -159,15 +163,15 @@ export default function SchwingkreisPanel({ zustand, uhr }: PanelProps) {
           {z.betrieb === 0 && e.art === "schwach" && !liest && !z.schlicht && <div><b>Nach Thomson (ohne Widerstand)</b><RichText text={`$T_{0} = ${de(thomsonT * 1000, 3).replace(",", "{,}")}\\,\\mathsf{ms}$`} /></div>}
           {z.betrieb === 0 && e.art === "schwach" && !z.schlicht && <div><b>Abklingzeit</b><RichText text={`$\\frac{1}{\\delta} = ${de(1000 / e.delta, 2).replace(",", "{,}")}\\,\\mathsf{ms}$`} /></div>}
         </div>
-      </section>
+      </section>}
 
-      <section className="sp-karte" aria-labelledby="s4-energie">
+      {!nurResonanz && <section className="sp-karte" aria-labelledby="s4-energie">
         <h3 id="s4-energie">Energie</h3>
         <EnergieBalken werte={eBalken} ref0={eRefAnzeige} />
         <p className="sp-hinweis"><RichText text={z.betrieb === 1 ? "Der Generator liefert ständig Energie nach. Die Summe der Balken ist die bisher gelieferte Energie." : e.art === "ungedaempft" ? "Ohne Widerstand bleibt die Summe der Balken gleich: Die Energie pendelt zwischen Kondensator und Spule." : "Der Widerstand wandelt Energie in Wärme um, sie geht an die Umgebung. Die Summe der Balken bleibt gleich der Anfangsenergie."} /></p>
-      </section>
+      </section>}
 
-      {z.pendel && <section className="sp-karte" aria-labelledby="s4-pendel">
+      {z.pendel && !nurResonanz && <section className="sp-karte" aria-labelledby="s4-pendel">
         <h3 id="s4-pendel">Vergleich mit dem Feder-Masse-Pendel</h3>
         <Pendel x={uCJetzt / (z.betrieb === 1 ? Math.max(erzwungenAmplitude(z).uCAmp, z.UG) : z.U0)} v={iJetzt / Math.max(1e-9, z.betrieb === 1 ? erzwungenAmplitude(z).iAmp : z.U0 * Math.sqrt(z.C / kreis(z).L))} reibung={z.R > 0} />
         <ul className="s4-analogie nach-vorhersage">
@@ -179,7 +183,7 @@ export default function SchwingkreisPanel({ zustand, uhr }: PanelProps) {
         </ul>
       </section>}
 
-      {z.betrieb === 1 && <Resonanz z={z} />}
+      {z.betrieb === 1 && <Resonanz z={z} mitTabelle={z.ablesen === 2} />}
     </div>
   );
 }
@@ -192,7 +196,7 @@ export function Schaltbild({ z, uC, i, iRef, uRef }: { z: SchwingZustand; uC: nu
   const blattEnde = links ? [160, 48] : [280, 48];
   const pfeilA = Math.min(1, Math.abs(i) / iRef);
   return (
-    <svg className="sp-svg" viewBox="0 0 440 220" role="img" aria-label={`Schaltung: Umschalter steht auf ${erz ? "Generator" : z.schwingen ? "Schwingen" : "Laden"}`}>
+    <svg className="sp-svg" viewBox="0 0 440 220" role="img" aria-label={erz ? "Schaltung mit Generator, Kondensator, Spule und Widerstand" : `Schaltung: Umschalter steht auf ${z.schwingen ? "Schwingen" : "Laden"}`}>
       {/* Drähte */}
       {!erz && <Draht aktiv={links} punkte={[[160, 48], [60, 48], [60, 70]]} />}
       {!erz && <Draht aktiv={links} punkte={[[60, 112], [60, 172], [220, 172]]} />}
@@ -210,11 +214,13 @@ export function Schaltbild({ z, uC, i, iRef, uRef }: { z: SchwingZustand; uC: nu
       <KondensatorSenkrecht x={220} y={128} q={uC / uRef} />
       <SpuleWaagerecht x={320} y={48} kern={z.kern} />
       <WiderstandSenkrecht x={380} y={98} />
-      {/* Umschalter: Drehpunkt, zwei Kontakte, Blatt */}
-      <circle className="sp-punkt" cx={220} cy={64} r={5} />
-      {!erz && <circle className="sp-rund" cx={160} cy={48} r={5} />}
-      <circle className="sp-rund" cx={280} cy={48} r={5} />
-      <line className="sp-linie sp-blatt" x1={220} y1={64} x2={blattEnde[0]} y2={blattEnde[1]} style={{ stroke: "var(--accent)", strokeWidth: 4.5 }} />
+      {/* Umschalter: Drehpunkt, zwei Kontakte, Blatt; mit Generator gibt es nur einen Weg, also eine durchgehende Leitung */}
+      {erz ? <Draht aktiv punkte={[[220, 64], [220, 48], [280, 48]]} /> : <>
+        <circle className="sp-punkt" cx={220} cy={64} r={5} />
+        <circle className="sp-rund" cx={160} cy={48} r={5} />
+        <circle className="sp-rund" cx={280} cy={48} r={5} />
+        <line className="sp-linie sp-blatt" x1={220} y1={64} x2={blattEnde[0]} y2={blattEnde[1]} style={{ stroke: "var(--accent)", strokeWidth: 4.5 }} />
+      </>}
       {/* Strompfeil auf dem unteren Draht */}
       <g opacity={0.25 + 0.75 * pfeilA}>
         <polygon points={i >= 0 ? "246,160 264,172 246,184" : "264,160 246,172 264,184"} fill={FARBE.i} stroke="var(--ink)" strokeWidth={1.2} />
@@ -288,7 +294,7 @@ function Pendel({ x, v, reibung }: { x: number; v: number; reibung: boolean }) {
 
 /** Resonanzkurve Û_C/Û_G über f und Phase von U_C gegenüber U_G (nur erzwungene Schwingung); Messpunkte lassen sich notieren.
  *  Ist die Resonanz schmal, zeigt der Ausschnitt um f₀ den Gipfel (Halbwertsbreite ≈ f₀/Q mit Q = √(L/C)/R); die Abtastung liegt dicht um f₀. */
-function Resonanz({ z }: { z: SchwingZustand }) {
+function Resonanz({ z, mitTabelle }: { z: SchwingZustand; mitTabelle: boolean }) {
   const p = kreis(z);
   const f0 = resonanzfrequenz(z);
   const fb = fBereich(z.fBand);
@@ -383,11 +389,11 @@ function Resonanz({ z }: { z: SchwingZustand }) {
       <p className="s4-res-zeile"><RichText text={`${passend !== null && !imBereich && !selbst ? `Die Eigenfrequenz liegt außerhalb des eingestellten Frequenzbereichs: Wähle „${K.fBaender[passend]!.name}“. ` : ""}Bei der Frequenz des Generators ($f = ${de(z.fG, 0)}\\,\\mathsf{Hz}$) ist $\\frac{\\hat{U}_{C}}{\\hat{U}_{G}} = ${de(jetzt.verhaeltnis, 2).replace(",", "{,}")}$ und die Kondensatorspannung ist um $${de(-(jetzt.phiC * 180) / Math.PI, 0)}^{\\circ}$ gegen die Generatorspannung verzögert.`} /></p>
       <div className="sp-knoepfe">
         {imBereich && <button type="button" className="sp-knopf" aria-pressed={zoom} onClick={() => setZoomWahl(!zoom)}>{zoom ? "Ganzen Bereich zeigen" : "Ausschnitt um die Resonanz zeigen"}</button>}
-        <button type="button" className="sp-knopf" onClick={notieren}>Messpunkt notieren</button>
-        <button type="button" className="sp-knopf" onClick={() => { setGeloescht(false); setPkt({ k: einstellung, p: [] }); }} disabled={meine.length === 0}>Punkte löschen</button>
+        {!mitTabelle && <button type="button" className="sp-knopf" onClick={notieren}>Messpunkt notieren</button>}
+        {!mitTabelle && <button type="button" className="sp-knopf" onClick={() => { setGeloescht(false); setPkt({ k: einstellung, p: [] }); }} disabled={meine.length === 0}>Punkte löschen</button>}
       </div>
       {geloescht && meine.length === 0 && <p className="sp-hinweis" role="status">Du hast die Einstellung des Kreises geändert (Kapazität, Windungen, Kern, Widerstand, Amplitude oder Frequenzbereich). Darum sind die alten Messpunkte gelöscht: Sie gehörten zu einer anderen Kurve.</p>}
-      <p className="sp-hinweis">{selbst ? "Die Kurve wird hier nicht vorgezeichnet. " : ""}Fahre mit dem Regler für die Frequenz durch den Bereich und notiere Punkte. Der Regler stellt die Frequenz in Schritten von {fb.schritt} Hz ein, eingetippte Werte werden auf diesen Schritt gerundet. {selbst ? "" : " In der Resonanz ist die Schwingung am stärksten, und die Kondensatorspannung ist um 90° verzögert."}</p>
+      <p className="sp-hinweis">{selbst ? "Die Kurve wird hier nicht vorgezeichnet. " : ""}{mitTabelle ? "Fahre mit dem Regler für die Frequenz durch den Bereich. In die Tabelle schreibt „Messwert übernehmen“." : "Fahre mit dem Regler für die Frequenz durch den Bereich und notiere Punkte."} Der Regler stellt die Frequenz in Schritten von {fb.schritt} Hz ein, eingetippte Werte werden auf diesen Schritt gerundet. {selbst ? "" : " In der Resonanz ist die Schwingung am stärksten, und die Kondensatorspannung ist um 90° verzögert."}</p>
     </section>
   );
 }

@@ -33,3 +33,14 @@
 /* Überblick mit Intensitätskurve: nicht zu klein, notfalls scrollt die Anzeige */
 .sim-labor[data-anzeige-braucht] .labor-anzeige > .sim-panel.s17:has(.s17-kurve) { overflow-y: auto; }
 .sim-labor[data-anzeige-braucht] .sim-panel.s17 > .sp-karte.s17-flach > svg.sp-svg.s17-kurve { min-height: 112px; }
+/* Hochformat: Die Einstellungen (Lampenwahl) behalten Platz, auch wenn Aufgabe und Auswahlfrage darunter lang sind */
+@media (orientation: portrait) and (min-width: 700px) {
+  .sim-labor:has(.sim-panel.s17) .labor-seite > .labor-abschnitte { min-height: 134px; }
+}
+/* Hochformat: Fernrohr und Spektrum mit Kurve stehen nebeneinander, damit beides ohne Scrollen ganz zu sehen ist. Umbrechende Reihe wie
+   beim Termschema, damit ein Überblick ohne Nachbarkarte die ganze Breite bekommt */
+@media (orientation: portrait) and (min-width: 700px) {
+  .sim-labor[data-anzeige-braucht] .labor-anzeige > .sim-panel.s17:has(.s17-kurve) { display: flex; flex-wrap: wrap; align-items: stretch; }
+  .sim-panel.s17:has(.s17-kurve) > .sp-karte { flex: 1 1 300px; }
+  .sim-labor[data-anzeige-braucht] .sim-panel.s17 > .sp-karte.s17-flach > svg.sp-svg.s17-kurve { min-height: 80px; margin: auto 0; }
+}

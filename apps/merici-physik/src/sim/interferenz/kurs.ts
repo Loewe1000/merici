@@ -14,13 +14,13 @@ const lage = (setup: Record<string, number | boolean>, k: number) => hauptmaximu
 
 /** Start von Laser X und Laser X2: Schirm bei 2 m (der Schirmabstand ist eine Messentscheidung des Kindes, siehe LEVEL-FREIHEIT.md 5.3).
  *  Das Kind zählt k und liest d_k an der Lupe ab (`ablesen: 2`, Toleranz 1 mm); der Ablesefehler entsteht dort wirklich, der Schalter bleibt aus. */
-const SETUP_X = { licht: 4, lambdaX: LASER_X, blende: 0, N: 2, b: 100e-6, a: 2, s: 0, kurve: false, ablesefehler: false, ablesen: 2 };
+const SETUP_X = { licht: 4, lambdaX: LASER_X, blende: 0, N: 2, b: 100e-6, a: 2, s: 0, kurve: false, ablesefehler: false, ablesen: 2, halb: 0.04 };
 /** Musterlösung: Schirm bei 5 m, damit der feste Ablesefehler von 1 mm klein gegen die Abstände bleibt */
 const A_MUSTER = 5;
 /** Messpunkte der Musterlösung: die Maxima 1. bis 4. Ordnung am Doppelspalt mit dem Schirm bei 5 m (die 5. Ordnung fehlt wegen der Spaltbreite) */
 const messreiheX = [1, 2, 3, 4].map((k) => ({ a: A_MUSTER, s: lage({ ...SETUP_X, a: A_MUSTER }, k) }));
 
-const SETUP_E = { licht: 4, lambdaX: LASER_X2, blende: 5, N: 2, b: 100e-6, a: 2, s: 0, kurve: false, ablesefehler: false, ablesen: 2 };
+const SETUP_E = { licht: 4, lambdaX: LASER_X2, blende: 5, N: 2, b: 100e-6, a: 2, s: 0, kurve: false, ablesefehler: false, ablesen: 2, halb: 0.16 };
 /** Messpunkte der Musterlösung: die Minima 1. bis 5. Ordnung am Einzelspalt mit dem Schirm bei 5 m */
 const messreiheE = [1, 2, 3, 4, 5].map((k) => ({ a: A_MUSTER, s: lage({ ...SETUP_E, a: A_MUSTER }, k) }));
 
@@ -68,7 +68,7 @@ const ALLE_LEVEL: KursLevel[] = [
     titel: "Vorhersage: Der Spaltabstand wird kleiner",
     sim: "interferenz",
     aufgabe: "Rotes Licht fällt auf einen Doppelspalt mit dem Spaltabstand $g = 0{,}50\\,\\mathsf{mm}$. Du wechselst zum Doppelspalt mit $g = 0{,}25\\,\\mathsf{mm}$. Entscheide zuerst, was mit den Maxima passiert. Probiere es dann aus und begründe.",
-    setup: { start: { licht: 0, blende: 1, N: 2, b: 50e-6, a: 2, s: 0, kurve: false }, gesperrt: ["licht", "N", "b", "a"], schema: false, werkzeuge: ["schirmbild"] },
+    setup: { start: { licht: 0, blende: 1, N: 2, b: 50e-6, a: 2, s: 0, kurve: false, halb: 0.035 }, gesperrt: ["licht", "N", "b", "a", "halb"], schema: false, werkzeuge: ["schirmbild"] },
     anzeigen: ["sp-schirm"],
     ziel: {
       typ: "vorhersage",
@@ -110,7 +110,7 @@ const ALLE_LEVEL: KursLevel[] = [
     titel: "Vorhersage: Blau statt Rot",
     sim: "interferenz",
     aufgabe: "Rotes Laserlicht fällt auf einen Doppelspalt. Du tauschst den Laser gegen einen blauen. Der Doppelspalt und der Schirmabstand bleiben gleich. Entscheide zuerst, was mit den Maxima passiert. Probiere es dann aus und begründe.",
-    setup: { start: { licht: 0, blende: 0, N: 2, b: 50e-6, a: 2, s: 0, kurve: false }, gesperrt: ["blende", "N", "b", "a"], schema: false, werkzeuge: ["schirmbild"] },
+    setup: { start: { licht: 0, blende: 0, N: 2, b: 50e-6, a: 2, s: 0, kurve: false, halb: 0.035 }, gesperrt: ["blende", "N", "b", "a", "halb"], schema: false, werkzeuge: ["schirmbild"] },
     anzeigen: ["sp-schirm"],
     ziel: {
       typ: "vorhersage",
@@ -195,7 +195,7 @@ const ALLE_LEVEL: KursLevel[] = [
     sim: "interferenz",
     zusatz: true,
     aufgabe: "Rotes Licht fällt auf ein Gitter mit 80 Linien je Millimeter, der Schirm steht $1{,}0\\,\\mathsf{m}$ entfernt. Das Maximum 1. Ordnung soll 20 cm neben der Mitte liegen. Überlege zuerst, was du dafür ändern kannst, und stelle es dann ein: Lichtquelle, Blendenrad oder Schirmabstand.",
-    setup: { start: { licht: 0, blende: 2, N: 100, b: 100e-6, a: 1, s: 0 }, gesperrt: ["N", "b"], schema: false, werkzeuge: ["tabelle", "schirmbild"] },
+    setup: { start: { licht: 0, blende: 2, N: 100, b: 100e-6, a: 1, s: 0, halb: 0.4 }, gesperrt: ["N", "b"], schema: false, werkzeuge: ["tabelle", "schirmbild"] },
     anzeigen: ["sp-schirm"],
     ziel: {
       typ: "zustand",
@@ -251,6 +251,7 @@ const ALLE_LEVEL: KursLevel[] = [
     id: "interferenz-7-zeiger-minimum",
     titel: "Zeiger am Minimum",
     sim: "interferenz",
+    zusatz: true,
     aufgabe: "Beim Doppelspalt gibt es zwischen den hellen Maxima dunkle Stellen. Finde mit der Zeigerkette eine dunkle Stelle zwischen der Mitte und dem Maximum 1. Ordnung. Die Intensität soll dort fast null sein. Sieh dir an, wie die beiden Zeiger dort stehen: Danach kommt eine Frage zum Gangunterschied.",
     setup: { start: { licht: 0, blende: 0, N: 2, b: 50e-6, a: 2, s: 0, kurve: false, freihand: 1 }, gesperrt: ["licht", "blende", "N", "b", "a", "kurve", "freihand"], schema: false, werkzeuge: ["schirmbild"] },
     anzeigen: ["sp-schirm", "sp-zeiger"],
@@ -323,7 +324,7 @@ const ALLE_LEVEL: KursLevel[] = [
     zusatz: true,
     sim: "interferenz",
     aufgabe: "Du hast ein Gitter mit 300 Linien je Millimeter eingesetzt. Es soll scharfe Hauptmaxima liefern. Auf dem Schirm siehst du aber breite, verwaschene Maxima und keine scharfen Linien. Irgendwo im Aufbau steckt ein Fehler. Alle Einstellungen darfst du ändern. Finde den Fehler, behebe ihn und nenne die Ursache.",
-    setup: { start: { licht: 0, blende: 3, N: 2, b: 50e-6, a: 1, s: 0, kurve: false }, gesperrt: ["scheibe"], schema: false, werkzeuge: ["schirmbild"] },
+    setup: { start: { licht: 0, blende: 3, N: 2, b: 50e-6, a: 1, s: 0, kurve: false, halb: 0.5 }, gesperrt: ["scheibe"], schema: false, werkzeuge: ["schirmbild"] },
     anzeigen: ["sp-schirm"],
     ziel: {
       typ: "fehlersuche",
@@ -341,7 +342,7 @@ const ALLE_LEVEL: KursLevel[] = [
       },
     },
     tipps: [
-      "Lies den Text unter dem Schirmbild. Was sagt er über die Breite der Maxima?",
+      "Sieh dir im Schirmbild die hellen Streifen an: Wie breit ist ein Streifen im Vergleich zum Abstand bis zum nächsten?",
       "Ändere die Einstellungen nacheinander und beobachte jedes Mal die Maxima: Werden sie schmaler, wenn du die Lichtfarbe, den Schirmabstand oder das Gitter wechselst? Welche Einstellung bestimmt, wie viele Wellen sich überlagern?",
       "Ein Gitter wirkt nur scharf, wenn viele Spalte mitwirken. Suche die Einstellung für die Zahl der beleuchteten Spalte und prüfe, ob die Maxima mit dem größten Wert schmal werden.",
     ],
@@ -406,7 +407,7 @@ const ALLE_LEVEL: KursLevel[] = [
     titel: "eA: Die Spaltbreite am Einzelspalt wählen",
     sim: "interferenz",
     aufgabe: "Rotes Laserlicht fällt auf einen $50\\,\\mathsf{\\mu m}$ breiten Einzelspalt, der Schirm steht $2{,}0\\,\\mathsf{m}$ entfernt. Ändere Spaltbreite $b$ und Schirmabstand $a$ und beobachte das helle Band in der Mitte. Bringe das erste dunkle Minimum auf etwa $13\\,\\mathsf{mm}$ von der Mitte.",
-    setup: { start: { licht: 0, blende: 5, N: 2, b: 50e-6, a: 2, s: 0, kurve: false }, gesperrt: ["licht", "blende", "N"], schema: false, werkzeuge: ["schirmbild"] },
+    setup: { start: { licht: 0, blende: 5, N: 2, b: 50e-6, a: 2, s: 0, kurve: false, halb: 0.08 }, gesperrt: ["licht", "blende", "N", "halb"], schema: false, werkzeuge: ["schirmbild"] },
     anzeigen: ["sp-schirm"],
     ziel: {
       typ: "zustand",
@@ -498,7 +499,7 @@ const ALLE_LEVEL: KursLevel[] = [
         erklaerung: "Der Winkel liegt an der Scheibe zwischen dem Strahl zum Loch und dem Strahl zum hellen Punkt. Breite des Schirms und Durchmesser der Scheibe gehören nicht zu diesem Dreieck.",
       },
     ],
-    aufgabe: "Grünes Laserlicht ($\\lambda = 532\\,\\mathsf{nm}$) trifft durch ein Loch im Schirm auf eine silberne Scheibe mit feinen Rillen. Bestimme den Rillenabstand $g$: Miss beide Ordnungen und prüfe eine davon bei einem anderen Abstand. Eine CD hat etwa $1{,}6\\,\\mathsf{\\mu m}$, eine DVD etwa $0{,}74\\,\\mathsf{\\mu m}$: Was liegt hier?",
+    aufgabe: "Grünes Laserlicht ($\\lambda = 532\\,\\mathsf{nm}$) trifft durch ein Loch im Schirm auf eine silberne Scheibe mit feinen Rillen. Bestimme den Rillenabstand $g$: Miss die beiden Ordnungen, die auf den Schirm passen, und prüfe eine davon bei einem anderen Abstand. Eine CD hat etwa $1{,}6\\,\\mathsf{\\mu m}$, eine DVD etwa $0{,}74\\,\\mathsf{\\mu m}$: Was liegt hier?",
     setup: { start: SETUP_S, gesperrt: ["licht", "scheibe", "kurve", "ablesefehler", "ablesen"], schema: false, werkzeuge: ["tabelle", "schirmbild", "auswertung"], auswertungen: ["scheibe-g"], ergebnisVerbergen: true },
     anzeigen: ["sp-schirm"],
     ziel: { typ: "ergebnis", groesse: "g", wert: SCHEIBE.g, relTol: 0.05, einheit: "m", anzeige: { einheit: "µm", faktor: 1e6 }, auswertung: "scheibe-g", mindest: 2 },
@@ -765,7 +766,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     anknuepfung: "Du hast den Rillenabstand bestimmt, ohne eine einzige Rille zu sehen. Warum gilt dieselbe Gleichung wie beim Gitter?",
     lernziel: "Du erklärst, warum eine CD oder DVD als Reflexionsgitter wirkt (eA).",
     bloecke: [
-      { typ: "text", text: "Auf einer CD oder DVD liegen die Datenspuren wie feine Rillen nebeneinander. Von jedem spiegelnden Streifen dazwischen geht beim Auftreffen des Lichts eine Elementarwelle zurück.\nTrifft der Laser senkrecht auf, starten alle Wellen im Gleichtakt. Der Gangunterschied benachbarter Streifen ist wieder $g \\cdot \\sin(\\alpha)$." },
+      { typ: "text", text: "Auf einer CD oder DVD liegen die Datenspuren wie feine Rillen nebeneinander. Von jedem spiegelnden Streifen dazwischen geht beim Auftreffen des Lichts eine Elementarwelle zurück.\nTrifft der Laser senkrecht auf, starten alle Wellen im Gleichtakt. Der Gangunterschied benachbarter Streifen ist wieder $g \\cdot \\sin(\\alpha)$.\nBei der CD und grünem Licht läuft die 3. Ordnung fast flach an der Scheibe entlang, unter $86^{\\circ}$. Sie trifft deshalb den Schirm nicht." },
       { typ: "bild", bild: "interferenz-scheibe", unterschrift: "Wähle Scheibe und Farbe. Gezeichnet sind alle Richtungen, in die ein Maximum zurückläuft." },
       { typ: "formel", tex: "g \\cdot \\sin(\\alpha_{k}) = k \\cdot \\lambda", text: "$g$ ist hier der Spurabstand der Scheibe." },
       { typ: "merke", text: "CD und DVD wirken als Reflexionsgitter: Bei senkrechtem Einfall gilt $g \\cdot \\sin(\\alpha_{k}) = k \\cdot \\lambda$ mit dem Spurabstand $g$ (CD etwa $1{,}6\\,\\mathsf{\\mu m}$, DVD etwa $0{,}74\\,\\mathsf{\\mu m}$).\nEngere Spuren lenken stärker ab. Die bunten Farben einer Scheibe im weißen Licht entstehen genau so." },
@@ -773,7 +774,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     fragen: [
       {
         frage: "Grünes Licht ($532\\,\\mathsf{nm}$) trifft senkrecht auf eine DVD ($g = 0{,}74\\,\\mathsf{\\mu m}$). Wie viele Maxima gibt es je Seite?",
-        optionen: ["Eines, denn für $k = 2$ müsste der Sinus größer als 1 sein.", "Zwei, denn auch bei der CD sieht man zwei Ordnungen.", "Beliebig viele, denn jede Ordnung hat ihren Winkel."],
+        optionen: ["Eines, denn für $k = 2$ müsste der Sinus größer als 1 sein.", "Zwei, denn auch auf dem Schirm der CD-Messung waren zwei Ordnungen zu sehen.", "Beliebig viele, denn jede Ordnung hat ihren Winkel."],
         richtig: 0,
         erklaerung: "Rechne $\\frac{k \\cdot \\lambda}{g}$ aus. Schon bei $k = 2$ ist der Wert größer als 1, und so einen Sinus gibt es nicht. Die CD hat einen anderen Spurabstand und damit andere Ordnungen.",
       },

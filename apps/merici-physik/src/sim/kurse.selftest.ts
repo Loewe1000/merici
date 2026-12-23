@@ -1,6 +1,6 @@
 // Selbsttest der Simulations-Kurse (Teil der Einheit „simulation“): alle Level aller registrierten Kurse sind mit ihrer Musterlösung lösbar,
 // Zieltypen messreihe, vorhersage und fehlersuche prüfen richtig und falsch, Fortschritt (lokal, auch ohne Speicher), Zahleingabe, Texte ohne Gedankenstriche.
-import { anderePfade, auswahlFehler, auswahlHinweise, istErklaer, levelFehler, levelHinweise, levelStart, pruefeFehlersuche, pruefeKontrollreihe, sollEindeutigSein, pruefeLevel, pruefeMessreihe, pruefeMusterloesung, pruefeVorhersage, ergebnisMesswerte, pflichtLevel, type Auswahl, type ErklaerLevel, type KursLevel } from "./kern/kurs";
+import { anderePfade, auswahlFehler, auswahlHinweise, istErklaer, levelFehler, levelHinweise, levelStart, pruefeFehlersuche, pruefeKontrollreihe, sollEindeutigSein, pruefeLevel, pruefeMessreihe, pruefeMusterloesung, pruefeVorhersage, ergebnisMesswerte, falscheBegruendung, pflichtLevel, type Auswahl, type ErklaerLevel, type KursLevel } from "./kern/kurs";
 import { SIMS } from "./registry";
 import { KURSE, alleKursLevel, alleKursSchritte } from "./kurse";
 import { ERKLAER_BILD_IDS, hatErklaerBild } from "./erklaer/bildIds";
@@ -38,6 +38,8 @@ export function runKurseSelftest(fail: Fail) {
   messplanTest(fail, w);
   messenErzwingenTest(fail, w);
   zusatzTest(fail, w);
+  zeitreiheTest(fail, w);
+  begruendungTest(fail, w);
   if (hinweise.length) console.log(`Hinweis (${w}, ${hinweise.length}):\n` + hinweise.map((h) => "  " + h).join("\n"));
   hinweise.length = 0;
 }
@@ -202,6 +204,31 @@ function messenErzwingenTest(fail: Fail, w: string) {
   const p = pruefe(z.wert, schief);
   if (p.ok || !p.meldung.includes("Ausgleichsgeraden")) fail(w, `Ergebnis passt nicht zur eigenen Geraden und gilt trotzdem (${p.meldung})`);
   if (pruefe(z.wert * 2, voll).ok) fail(w, "Falscher Wert gilt trotz Messreihe");
+}
+
+/** Zeitreihe bei fester Einstellung: Jede Messzeit ist ein Messwert, dieselbe Zeit zweimal nur einer */
+function zeitreiheTest(fail: Fail, w: string) {
+  const aus = RC_KREIS.auswertungen.find((a) => a.id === "lnI-t")!;
+  const zeile = (t: number) => ({ werte: { t, I: 1e-4 * Math.exp(-t / 3.3), U: 1 }, einstellung: { R: 33e3, C: 1e-4 } });
+  if (ergebnisMesswerte(aus, { zeilen: [0, 1.5, 3, 4.5].map(zeile) }) !== 4) fail(w, "Vier Messzeiten zählen nicht als vier Messwerte");
+  if (ergebnisMesswerte(aus, { zeilen: [1.5, 1.5, 1.5].map(zeile) }) !== 1) fail(w, "Dieselbe Messzeit zählt mehrfach");
+  const level = RC_LEVEL.find((l) => l.id === "rc-5-tau-aus-ln")!;
+  const p = pruefeLevel(level, RC_KREIS, { ergebnis: 3.3, tabelle: { zeilen: [zeile(0)] } });
+  if (p.ok || !p.meldung.includes("zu verschiedenen Zeiten")) fail(w, `Meldung zur Zeitreihe fehlt (${p.meldung})`);
+}
+
+/** Falsche Begründung: Die Meldung erklärt, nennt aber die richtige Antwort nicht im Wortlaut */
+function begruendungTest(fail: Fail, w: string) {
+  for (const level of KURSE.flatMap((k) => alleKursLevel(k))) {
+    if (level.ziel.typ !== "vorhersage") continue;
+    const a = level.ziel.begruendung;
+    const richtig = a.optionen[a.richtig]!.replace(/\.$/, "");
+    a.optionen.forEach((_, i) => {
+      if (i === a.richtig) return;
+      const meldung = falscheBegruendung(a, i);
+      if (!meldung.startsWith("Die Begründung passt noch nicht") || meldung.includes(richtig)) fail(w, `${level.id}: Meldung zur falschen Begründung verrät die Lösung oder fehlt`);
+    });
+  }
 }
 
 /** Freiwillige Level zählen nicht: „Weiter“ überspringt sie, Kapitel und Kurs sind ohne sie geschafft */

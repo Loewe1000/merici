@@ -85,7 +85,8 @@ export function NoniusWidget() {
   );
 }
 
-interface Stufe { name: string; e: number }
+/** e bestimmt die Lage des Strichs, wert die angeschriebene Energie, falls das Schema anders zählt */
+interface Stufe { name: string; e: number; wert?: number }
 /** Niveauschema mit Pfeil: dient mehreren Widgets */
 function Schema({ stufen, von, nach, farbe, label }: { stufen: Stufe[]; von: number; nach: number; farbe: string; label: string }) {
   const H = 230, unten = H - 24, oben = 20;
@@ -101,7 +102,7 @@ function Schema({ stufen, von, nach, farbe, label }: { stufen: Stufe[]; von: num
           <line x1={90} y1={y(s.e)} x2={290} y2={y(s.e)} stroke={INK} strokeWidth={2} />
           <line x1={290} y1={y(s.e)} x2={304} y2={ly[i]!} stroke={MUTED} strokeWidth={1} />
           <text x={8} y={ly[i]! + 6} className="t19">{s.name}</text>
-          <text x={388} y={ly[i]! + 6} textAnchor="end" className="t17">{de(s.e, 2)} eV</text>
+          <text x={388} y={ly[i]! + 6} textAnchor="end" className="t17">{de(s.wert ?? s.e, 2)} eV</text>
         </g>
       ))}
       <line x1={200} y1={y(stufen[von]!.e)} x2={200} y2={y(stufen[nach]!.e) - 8} stroke={farbe} strokeWidth={4} />
@@ -134,7 +135,7 @@ export function NiveauWidget() {
 export function BalmerWidget() {
   const [n, setN] = useState(3);
   const e = (m: number) => 13.6 * (1 - 1 / (m * m));
-  const stufen: Stufe[] = [2, 3, 4, 5, 6].map((m) => ({ name: `n = ${m}`, e: e(m) - e(2) }));
+  const stufen: Stufe[] = [2, 3, 4, 5, 6].map((m) => ({ name: `n = ${m}`, e: e(m) - e(2), wert: -13.6 / (m * m) }));
   const nm = 1e9 / (R_H * (1 / 4 - 1 / (n * n)));
   return (
     <div className="erkl-widget">

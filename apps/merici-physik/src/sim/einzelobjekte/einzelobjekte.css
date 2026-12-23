@@ -13,3 +13,7 @@
 .eo-formel { margin: 8px 0 0; line-height: 1.6; }
 .eo-mehr { flex: none; margin: 6px 0 0; font-size: .9rem; }
 .eo-mehr > summary { cursor: pointer; min-height: 36px; display: list-item; align-content: center; }
+/* iPad hoch: Bild und Histogramm etwas schmaler, damit die Treffer-Knöpfe darunter ohne Scrollen zu sehen sind */
+@media (orientation: portrait) and (min-width: 700px) {
+  .eo-schirm, .sim-labor[data-anzeige-braucht] .sim-panel.s15 > .sp-karte.eo-bild > svg.sp-svg { max-width: 350px; }
+}

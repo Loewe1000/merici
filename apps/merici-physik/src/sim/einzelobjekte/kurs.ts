@@ -34,6 +34,11 @@ const L_DIMMEN: KursLevel = {
         "Jeder Punkt ist ein kleines Streifenmuster, und viele davon werden übereinandergelegt.",
       ],
       richtig: 0,
+      rueckmeldungen: [
+        null,
+        "Schau aufs Histogramm: Es wachsen mehr als zwei Häufungen, auch in der Mitte zwischen den Spalten.",
+        "Schau auf die ersten Treffer: Jeder ist ein winziger Punkt, in dem keine Streifen stecken.",
+      ],
       erklaerung: "Jeder Nachweis in der Kamera ist ein einzelner kleiner Punkt, nie ein Streifen. Und die Punkte sammeln sich nicht nur hinter den Spalten: Es entstehen mehrere Streifen.",
     },
     versuch: [
@@ -57,8 +62,8 @@ const L_ZUFALL: KursLevel = {
   sim: "einzelobjekte",
   anknuepfung: "Die Treffer scheinen zufällig zu landen, und trotzdem entstehen Streifen. Ist der Zufall echt?",
   lernziel: "Du erkennst, dass der Ort eines einzelnen Treffers nicht vorhersagbar ist, die Verteilung vieler Treffer aber schon.",
-  aufgabe: "Lass 1000 Treffer entstehen und merke dir, wo die ersten lagen. Drücke dann „Neuer Durchlauf“: Alles andere bleibt gleich. Entscheide vorher, was sich beim zweiten Mal wiederholt.",
-  setup: { start: { versuch: 0, quelle: 0, farbe: 1, rate: 100, detektor: false, guete: 1, s: 0.3, lauf: 1 }, gesperrt: ["s", "versuch", "quelle", "farbe", "guete", "spalt", "detektor"], schema: false, werkzeuge: [] },
+  aufgabe: "Entscheide zuerst, was sich bei einem zweiten Durchlauf wiederholt. Merke dir dann, wo die ersten Treffer landen, und ergänze mit „+1000“. Drücke danach „Neuer Durchlauf“: Alles andere bleibt gleich.",
+  setup: { start: { versuch: 0, quelle: 0, farbe: 1, rate: 5, detektor: false, guete: 1, s: 0.3, lauf: 1 }, gesperrt: ["s", "versuch", "quelle", "farbe", "guete", "spalt", "detektor"], schema: false, werkzeuge: [] },
   anzeigen: ["eo-bild"],
   ziel: {
     typ: "vorhersage",
@@ -75,6 +80,11 @@ const L_ZUFALL: KursLevel = {
         "Die Photonen sprechen sich untereinander ab, deshalb entstehen am Ende Streifen.",
       ],
       richtig: 0,
+      rueckmeldungen: [
+        null,
+        "Der Aufbau war beide Male genau gleich, die Treffer lagen trotzdem woanders. Nichts am Gerät sagt eine Bahn voraus.",
+        "Die Photonen kommen nacheinander. Mit einem, das längst angekommen ist, kann sich keines absprechen.",
+      ],
       erklaerung: "Die Photonen kommen einzeln, eins nach dem anderen: Absprechen können sie sich nicht. Und im Versuch findet man keine feste Bahn, die den Ort vorhersagt. Fest ist nur, wie wahrscheinlich jeder Ort ist.",
     },
     versuch: [
@@ -83,7 +93,7 @@ const L_ZUFALL: KursLevel = {
     ],
   },
   tipps: [
-    "Achte auf die ersten zehn Treffer: Wo liegen sie im ersten und wo im zweiten Durchlauf?",
+    "Stelle auf 1 Treffer je Sekunde und vergleiche nach „Neuer Durchlauf“, wo die ersten zehn Treffer liegen.",
     "Vergleiche danach die Säulen im Histogramm: Liegen die hohen Säulen an denselben Stellen?",
     "Drücke beim Kamerabild auf „Neuer Durchlauf“ und dann auf „+1000“.",
   ],
@@ -261,12 +271,17 @@ const L_ELEKTRON: KursLevel = {
         "Die Spaltränder lenken Elektronen nur in wenige feste Richtungen ab.",
       ],
       richtig: 0,
+      rueckmeldungen: [
+        null,
+        "Die Elektronen kommen einzeln an. Eines, das schon gelandet ist, stößt kein späteres mehr ab.",
+        "Vergleiche deine Bilder bei 50 V und 100 V: Die Spaltränder waren dieselben, das Muster nicht.",
+      ],
       erklaerung: "Die Elektronen kommen wie die Photonen einzeln, sie können sich also nicht abstoßen. Und Ränder allein erklären nicht, dass der Abstand von der Spannung abhängt. Das Muster entsteht wie bei Wellen.",
     },
     versuch: [
       { groesse: "quelle", ist: "elektron", beschreibung: "Die Quelle liefert Elektronen" },
-      { groesse: "beschleunigung", mindest: 100, beschreibung: "Die Spannung steht jetzt auf 100 V" },
-      { groesse: "treffer", mindest: 1000, beschreibung: "Mindestens 1000 Elektronen sind angekommen" },
+      { groesse: "beschleunigung", mindest: 100, beschreibung: "Erst bei 50 V 1000 Treffer sammeln und den Abstand merken, dann die Spannung auf 100 V stellen" },
+      { groesse: "treffer", mindest: 1000, beschreibung: "Bei 100 V sind mindestens 1000 Elektronen angekommen" },
     ],
   },
   tipps: [
@@ -379,7 +394,7 @@ const L_H: KursLevel = {
   tipps: [
     "Lass bei jeder Spannung mehrere Tausend Treffer entstehen, dann sind die Maxima gut zu sehen. Die Tasten „+1000“ und „+10 000“ gehen schneller.",
     "Der Abstand benachbarter Maxima ist $d = \\frac{\\lambda \\cdot a}{g}$. Mit $\\lambda = \\frac{h}{\\sqrt{2 \\cdot m \\cdot e \\cdot U}}$ ist $d$ proportional zu $\\frac{1}{\\sqrt{U}}$.",
-    "Die Steigung der Ursprungsgeraden ist $\\frac{h \\cdot a}{g \\cdot \\sqrt{2 \\cdot m \\cdot e}}$. Löse nach $h$ auf.",
+    "Die Steigung enthält $\\mathsf{\\mu m}$: Multipliziere sie mit $10^{-6}$, dann steht sie in Metern. Danach ist $h = \\frac{\\text{Steigung} \\cdot g \\cdot \\sqrt{2 \\cdot m \\cdot e}}{a}$ mit $g = 8 \\cdot 10^{-7}\\,\\mathsf{m}$ und $a = 0{,}4\\,\\mathsf{m}$.",
   ],
   fragen: { vorher: "Was passiert mit dem Abstand der Maxima, wenn du die Beschleunigungsspannung vervierfachst?" },
   kriterien: "Ergebnis innerhalb von 3 % vom Literaturwert $6{,}63 \\cdot 10^{-34}\\,\\mathsf{J \\cdot s}$.",
@@ -412,6 +427,11 @@ const L_KOINZ: KursLevel = {
         "Die Detektoren sind zu langsam und verpassen die meisten gleichzeitigen Treffer.",
       ],
       richtig: 0,
+      rueckmeldungen: [
+        null,
+        "Dann müssten A und B sehr oft zugleich melden. Vergleiche diese Zahl mit dem, was der Zufall erwarten lässt.",
+        "Beim Laser zählen dieselben Detektoren viele gleichzeitige Treffer. Sie sind also schnell genug.",
+      ],
       erklaerung: "Würde sich das Photon teilen, meldeten A und B oft gemeinsam. Dass das fast nie passiert, liegt nicht an den Detektoren: Beim Laser zählen dieselben Geräte so viele wie zufällig erwartet.",
     },
     versuch: [

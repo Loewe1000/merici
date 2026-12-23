@@ -298,7 +298,7 @@ export function CyaninKette({ Z }: { Z: number }) {
   const x = (i: number) => links + i * dx;
   const y = (i: number) => (i % 2 === 0 ? 58 : 30);
   return (
-    <svg className="sp-svg" viewBox={`0 0 ${B} 82`} role="img" aria-label={`Kette zwischen zwei Stickstoffatomen mit ${n} π-Elektronen. Der Topf reicht an jedem Ende eine Bindung weiter und ist ${n} Bindungen lang.`}>
+    <svg className="sp-svg" viewBox={`0 0 ${B} 82`} role="img" aria-label={`Kette zwischen zwei Stickstoffatomen mit ${n} π-Elektronen und ${Z - 1} Doppelbindungen, am linken Stickstoffatom ein freies Elektronenpaar. Der Topf reicht an jedem Ende eine Bindung weiter und ist ${n} Bindungen lang.`}>
       {Array.from({ length: n }, (_, i) => {
         const aussen = i === 0 || i === n - 1;
         const doppelt = !aussen && (i - 1) % 2 === 1;
@@ -312,6 +312,8 @@ export function CyaninKette({ Z }: { Z: number }) {
       {Array.from({ length: n - 1 }, (_, k) => k + 1).map((i) => (i === 1 || i === n - 1
         ? <g key={i}><circle cx={x(i)} cy={y(i)} r={11} fill="var(--surface)" stroke="var(--ink)" strokeWidth={1.5} /><text x={x(i)} y={y(i) + 6} textAnchor="middle" className="t17">N</text>{i === n - 1 && <text x={x(i) + 14} y={y(i) - 6} className="t17">+</text>}</g>
         : <circle key={i} cx={x(i)} cy={y(i)} r={4} fill="var(--ink)" />))}
+      {/* freies Elektronenpaar am linken N: liefert zwei der π-Elektronen */}
+      {[-5, 5].map((v) => <circle key={v} cx={x(1) + v} cy={y(1) - 17} r={3} fill="var(--ink)" />)}
     </svg>
   );
 }
@@ -331,9 +333,9 @@ function Atom({ z, onAendern }: { z: TopfZustand; onAendern: PanelProps["onAende
   return (
     <>
       <section className="sp-karte" aria-labelledby="pt-orbital">
-        <h3 id="pt-orbital">Nachweise im Zustand {o.name}</h3>
+        <h3 id="pt-orbital">Nachweise im Atom</h3>
         <Wolke punkte={punkte} halb={rand} gross={z.schnitt === 1} drehbar={z.schnitt === 0} titel={`Punktwolke mit ${punkte.length} Nachweisen im Zustand ${o.name}.`} />
-        <p className="sp-hinweis">{z.schnitt === 1 ? "Gezeigt: nur Nachweise aus einer dünnen Scheibe durch den Kern (gelber Punkt)." : "Zum Drehen mit dem Finger wischen."} Rand des Bildes: {rand} Bohr-Radien vom Kern. Nachweise: {punkte.length}. Energie: {de(energieWasserstoff(o.n), 1)} eV</p>
+        <p className="sp-hinweis">Zustand {o.name}. {z.schnitt === 1 ? "Gezeigt: nur Nachweise aus einer dünnen Scheibe durch den Kern (gelber Punkt)." : "Zum Drehen mit dem Finger wischen."} Rand des Bildes: {rand} Bohr-Radien vom Kern. Nachweise: {punkte.length}. Energie: {de(energieWasserstoff(o.n), 1)} eV</p>
         <Treffer z={z} onAendern={onAendern} schritte={[20, 200, 1000]} />
       </section>
       <section className="sp-karte" aria-labelledby="pt-radial">

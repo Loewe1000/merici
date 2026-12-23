@@ -152,12 +152,17 @@ const L_VORHERSAGE_ABSTAND: KursLevel = {
         "$C$ verdoppelt sich, weil sich die näheren Ladungen stärker anziehen und so mehr auf die Platten passt.",
       ],
       richtig: 2,
-      erklaerung: "Die Quelle hält die Spannung fest, sie liefert bei kleinerem Abstand nicht mehr. Auch geht zwischen den Platten keine Ladung verloren. Überlege, was die ungleichen Ladungen aufeinander ausüben.",
+      rueckmeldungen: [
+        "Die Quelle hält ihre Spannung fest, auch bei halbem Abstand. Vergleiche die Spannung im Zahlenkasten vorher und nachher.",
+        "Durch die Luft zwischen den Platten wandert keine Ladung. Deshalb geht auch auf einem längeren Weg nichts verloren.",
+        null,
+      ],
+      erklaerung: "Die Quelle hält die Spannung fest. Bei halbem Abstand fließt doppelt so viel Ladung auf die Platten, also ist $C = \\frac{Q}{U}$ doppelt so groß.",
     },
   },
   tipps: [
     "Stelle den Abstand kleiner und achte auf die Zahl für die Kapazität. Wird sie größer oder kleiner?",
-    "Bei kleinerem Abstand ziehen sich die Ladungen auf den Platten stärker an. Dann passt bei gleicher Spannung mehr Ladung auf die Platten.",
+    "Die Spannung bleibt gleich. Sieh nach, was mit der Ladung $Q$ passiert. Was wirkt zwischen den ungleichen Ladungen, wenn sie näher rücken?",
     "Die Spannung bleibt fest. Vergleiche die Ladung bei $5{,}0\\,\\mathsf{mm}$ und bei $2{,}5\\,\\mathsf{mm}$: Teile den neuen Wert durch den alten.",
   ],
   verstaendnis: {
@@ -195,6 +200,11 @@ const L_VORHERSAGE_DIELEKTRIKUM: KursLevel = {
         "Das Glas verstärkt die Spannung im Feld der Platten, deshalb steigt auch die Ladung $Q$.",
       ],
       richtig: 1,
+      rueckmeldungen: [
+        "Die Ladung fließt nicht durch das Glas, sondern über die Leitungen, und die Quelle ist noch angeschlossen. Sieh nach, was mit $Q$ passiert ist.",
+        null,
+        "Die Spannung gibt allein die Quelle vor. Vergleiche die Spannung im Zahlenkasten vorher und nachher.",
+      ],
       erklaerung: "Das Dielektrikum vergrößert $C$ um den Faktor $\\varepsilon_{r}$. Bei fester Spannung wächst $Q = C \\cdot U$ im selben Verhältnis.",
     },
   },
@@ -271,10 +281,15 @@ const L_VORHERSAGE_GETRENNT: KursLevel = {
       frage: "Wie erklärst du, was du gesehen hast?",
       optionen: [
         "Das Glas nimmt einen Teil der Ladung von den Platten auf, deshalb sinkt die Spannung zwischen ihnen.",
-        "Die Ladung bleibt gleich. Das $C$ wird sechsmal so groß, also sinkt $U = \\frac{Q}{C}$ auf ein Sechstel.",
+        "Die Ladung bleibt gleich und $C$ wird sechsmal so groß, also sinkt $U = \\frac{Q}{C}$ auf ein Sechstel.",
         "Das Glas ist ein Isolator, deshalb kann sich zwischen den Platten keine Spannung aufbauen. Sie fällt auf null.",
       ],
       richtig: 1,
+      rueckmeldungen: [
+        "Glas leitet nicht, es kann keine Ladung von den Platten wegtragen. Vergleiche die Ladung im Zahlenkasten vorher und nachher.",
+        null,
+        "Sieh in den Zahlenkasten: Nach dem Einschieben ist die Spannung nicht null. Auch über einem Isolator kann eine Spannung liegen.",
+      ],
       erklaerung: "Ohne Quelle bleibt $Q$ gleich. Mit sechsmal so großem $C$ wird $U = \\frac{Q}{C}$ nur noch ein Sechstel so groß, hier etwa $16{,}7\\,\\mathsf{V}$.",
     },
   },
@@ -384,7 +399,12 @@ const L_ENERGIE: KursLevel = {
         "$W$ verdoppelt sich, weil die Luft zwischen den Platten dabei Energie an das Feld abgibt.",
       ],
       richtig: 1,
-      erklaerung: "Die Quelle ist getrennt, es kommt keine Ladung dazu. Auch die Luft gibt keine Energie ab. Überlege, was du selbst beim Ziehen an den Platten tust.",
+      rueckmeldungen: [
+        "Die Quelle ist getrennt, woher sollte neue Ladung kommen? Vergleiche die Ladung im Zahlenkasten vorher und nachher.",
+        null,
+        "Die Luft zwischen den Platten bleibt, wie sie ist, sie liefert keine Energie. Überlege, wer beim Auseinanderziehen etwas tut.",
+      ],
+      erklaerung: "$Q$ bleibt gleich und $U$ verdoppelt sich. Die zusätzliche Energie stammt aus deiner Arbeit beim Ziehen. Auch die Luft gibt keine Energie ab.",
     },
   },
   tipps: [
@@ -426,7 +446,7 @@ const L_WOVON: KursLevel = {
   },
   tipps: [
     "Wenn sich in einer Reihe zwei Größen gleichzeitig ändern, weißt du nicht, welche die Wirkung hat. Welche beiden Größen musst du also festhalten, während du die Spannung veränderst?",
-    "In der Tabelle stehen $U$ und das abgelesene $Q$. Die Kapazität ist $C = \\frac{Q}{U}$. Wie verhält sich $Q$, wenn du $U$ verdoppelst, und was folgt dann für $C$?",
+    "In der Tabelle stehen $U$ und das abgelesene $Q$. Die Kapazität ist $C = \\frac{Q}{U}$. Wie verhält sich $Q$, wenn du $U$ verdoppelst, und was folgt dann für $C$? Für die Umrechnung gilt $1\\,\\mathsf{\\frac{nC}{V}} = 1000\\,\\mathsf{pF}$, zum Beispiel $0{,}012\\,\\mathsf{\\frac{nC}{V}} = 12\\,\\mathsf{pF}$.",
     "Teile in jeder Zeile $Q$ durch $U$ und vergleiche die Ergebnisse. Oder lass dir die Steigung der Geraden „$Q$ gegen $U$“ von der Auswertung zeigen: Sie ist die Kapazität.",
   ],
   fragen: {
@@ -661,7 +681,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     bloecke: [
       { typ: "formel", tex: "F = m \\cdot g \\cdot \\tan(\\alpha)", text: "So hast du die Kraft $F$ gemessen. $\\alpha$ ist der Ausschlag des Fadens aus der Senkrechten, $m$ die Masse der Kugel und $g = 9{,}81\\,\\mathsf{\\frac{N}{kg}}$." },
       { typ: "text", text: "Zwischen den Platten ist ein elektrisches Feld. Deine Gerade zeigt: Die Kraft wächst wie die Spannung. Eine Kugel mit doppelter Ladung erfährt an derselben Stelle die doppelte Kraft." },
-      { typ: "formel", tex: "E = \\frac{F}{q}", text: "Der Quotient gehört also zum Ort. $E$ heißt elektrische Feldstärke, $q$ ist die Probeladung." },
+      { typ: "formel", tex: "E = \\frac{F}{q}", text: "Der Quotient gehört also zum Ort. $E$ heißt elektrische Feldstärke, $q$ ist die Probeladung. Deine Kugel trug die Ladung $q = 5\\,\\mathsf{nC}$." },
       { typ: "formel", tex: "\\frac{F}{q} = \\frac{0{,}50\\,\\mathsf{mN}}{5\\,\\mathsf{nC}} = 100\\,\\mathsf{\\frac{kV}{m}} = \\frac{6\\,\\mathsf{kV}}{0{,}060\\,\\mathsf{m}} = \\frac{U}{d}", text: "Die Werte deiner Messung bei $6\\,\\mathsf{kV}$ und $6{,}0\\,\\mathsf{cm}$: Beides ist gleich." },
       { typ: "bild", bild: "kondensator-feldlinien", unterschrift: "Feldlinien von Plus nach Minus. In der Mitte sind sie parallel und gleich dicht: Das Feld ist dort homogen. Am Rand wölben sie sich nach außen (Randfeld)." },
       { typ: "formel", tex: "E = \\frac{U}{d}", text: "$U$ ist die Spannung zwischen den Platten, $d$ ihr Abstand. Die Gleichung gilt im homogenen Feld: Dort ist $E$ überall gleich groß und gleich gerichtet." },

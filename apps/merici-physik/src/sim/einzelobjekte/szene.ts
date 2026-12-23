@@ -196,7 +196,6 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   monitor.add(schirm);
   kasten(monitor, 0.02, 0.09, 0.012, ms.alu, 0, 0.06, -0.004);
   kasten(monitor, 0.1, 0.01, 0.07, ms.alu, 0, 0.006);
-  schild(monitor, "Kamerabild", 0, 0.31);
   const anzeige = canvasTex(384, 128);
   kasten(spalt, 0.17, 0.075, 0.08, ms.blech(0x3a414d), 0.17, 0.038, 0.15);
   const ziffern = new Mesh(bs.geometrie("eo:ziffern", () => new PlaneGeometry(0.14, 0.047)), new MeshBasicMaterial({ map: anzeige.t }));
