@@ -42,6 +42,7 @@ import { kontoKontext, kontoPruefung, type KontoKontext } from "./sitzung.ts";
 import type { KontoSender } from "./push-konto.ts";
 import { rollenRouten, rollenTor } from "./rollen-routes.ts";
 import { schuljahrStand } from "./schuljahr.ts";
+import { fachFilter } from "./sichtbare-faecher.ts";
 import { kontoJetzt } from "./uhr.ts";
 import { ansichtRechtVorhanden } from "./ansicht-recht.ts";
 import { mcpSchluesselRouten } from "./mcp-schluessel-routen.ts";
@@ -171,13 +172,16 @@ export function verwaltungsRouten(deps: VerwaltungsRoutenDeps): Hono {
     const faecher = (roh.lehrkraft ? await rollenAllerFaecher(roh, { tor: torHolen(k), env: env(), jetzt: jetzt() }) : [])
       .map((f) => (f.status === "ok" ? f : { ...f, zugeordnet: eigene.has(f.fach) }));
     const plattformAdmin = roh.plattformAdmin && lehrkraftBestaetigt(faecher);
+    // erst jetzt steht fest, ob die Person Plattform-Admin ist: sonst verschwinden die gesperrten Fächer auch aus Liste und Menü
+    const genannt = fachFilter(plattformAdmin, env());
+    const sichtbare = faecher.filter((f) => genannt(f.fach));
     if (roh.plattformAdmin) merke(roh.personId, plattformAdmin);
     const s: VerwaltungsSicht = { ...roh, plattformAdmin };
     const antwort: VerwaltungIch = {
       angemeldet: true, lehrkraft: s.lehrkraft, plattformAdmin, ansichtAdmin: s.ansichtAdmin, schulzahlen: s.schulzahlen,
       klassenleitungen: s.klassenleitungen, einzelkinder: s.einzelkinder.length, frisch: s.frisch, zweitbestaetigung: plattformAdmin && zweitbestaetigungAktiv(env()),
       ...(s.offenerAntrag && kontoUebersichtAn(env()) ? { antragOffen: true } : {}),
-      menue: verwaltungsMenue(s, faecher, env()), faecher,
+      menue: verwaltungsMenue(s, sichtbare, env()), faecher: sichtbare,
     };
     return c.json(antwort);
   });

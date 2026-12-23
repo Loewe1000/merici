@@ -83,7 +83,7 @@
 .pa-kurve { stroke: var(--accent-2); stroke-width: 2.2; stroke-linecap: round; }
 .pa-punkt { fill: var(--accent-2); stroke: var(--surface); stroke-width: 1; }
 .pa-teil { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
-.pa-teil.voll { fill: var(--accent); }
+.pa-teil.voll { fill: var(--spiel); }
 
 .pw-balken { stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
 .pw-saeule { stroke: var(--ink); stroke-width: 5; }
@@ -91,8 +91,8 @@
 .pw-gelenk { fill: var(--surface); stroke: var(--ink); stroke-width: 3; }
 .pw-seil { stroke: var(--muted); stroke-width: 1.2; }
 .pw-platte { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
-.pw-sack { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; }
-.pw-x { fill: var(--accent-strong); font-size: 30px; font-style: italic; font-weight: 700; font-family: Georgia, "Times New Roman", serif; }
+.pw-sack { fill: var(--spiel-soft); stroke: var(--spiel); stroke-width: 2.5; }
+.pw-x { fill: var(--spiel-stark); font-size: 30px; font-style: italic; font-weight: 700; font-family: Georgia, "Times New Roman", serif; }
 .pw-gew { fill: var(--surface-2); stroke: var(--ink); stroke-width: 2; }
 .pw-zahl { fill: var(--ink); font-size: 28px; font-weight: 800; }
 .pw-buendel { fill: color-mix(in srgb, #ffb020 30%, var(--surface)); stroke: #b7791f; stroke-width: 2.5; }

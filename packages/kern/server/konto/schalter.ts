@@ -130,10 +130,10 @@ export function kontoCookieName(secure: boolean): string {
 }
 
 /**
- * Die Namen der vier Fach-Cookies (alte Namen, ändern sich nie, `cookies.session` in server/profil.app.ts jeder App). Die Konto-Sitzung gilt
- * für alle Fächer, und alle Fach-Cookies liegen unter `Path=/` derselben Domain: Abmelden löscht deshalb alle vier (Plan 2.3).
+ * Die Namen aller Fach-Cookies (alte Namen, ändern sich nie, `cookies.session` in server/profil.app.ts jeder App). Die Konto-Sitzung gilt
+ * für alle Fächer, und alle Fach-Cookies liegen unter `Path=/` derselben Domain: Abmelden löscht deshalb alle (Plan 2.3).
  */
-export const FACH_COOKIES: readonly string[] = ["mm_session", "ae_session", "nutrotto_session", "mu_session"];
+export const FACH_COOKIES: readonly string[] = ["mm_session", "ae_session", "nutrotto_session", "mu_session", "mde_session", "men_session", "mfr_session", "mes_session", "mla_session"];
 
 /** Plattform-Admins aus KONTO_ADMIN_UUIDS: iserv_uuid-Werte in Kleinschreibung ohne Dubletten (Komma, Semikolon oder Leerraum getrennt) */
 export function plattformAdminUuids(env: Umgebung = process.env): string[] {

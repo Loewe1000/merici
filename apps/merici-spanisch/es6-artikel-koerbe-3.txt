@@ -1,0 +1,270 @@
+## seed 1
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la idioma -> el ; plato -> el ; televisión -> la ; actor -> el ; foto -> la ; tema -> el ; planta -> la ; mano -> la
+ F tema+la {ausnahme-genus: Die Endung von „tema“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F idioma+la {ausnahme-genus: Die Endung von „idioma“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F foto+el {ausnahme-genus: Die Endung von „foto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mano+el {ausnahme-genus: Die Endung von „mano“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „tema“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el tema, el idioma, la foto, la mano, el actor, la televisión, el plato, la planta. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 2
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la clima -> el ; tema -> el ; moto -> la ; libro -> el ; foto -> la ; silla -> la ; ordenador -> el ; canción -> la
+ F tema+la {ausnahme-genus: Die Endung von „tema“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F clima+la {ausnahme-genus: Die Endung von „clima“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F moto+el {ausnahme-genus: Die Endung von „moto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F foto+el {ausnahme-genus: Die Endung von „foto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „tema“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el tema, el clima, la moto, la foto, el ordenador, la canción, el libro, la silla. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 3
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la actividad -> la ; bolígrafo -> el ; cama -> la ; tractor -> el ; mano -> la ; tema -> el ; mapa -> el ; radio -> la
+ F tema+la {ausnahme-genus: Die Endung von „tema“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mapa+la {ausnahme-genus: Die Endung von „mapa“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mano+el {ausnahme-genus: Die Endung von „mano“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F radio+el {ausnahme-genus: Die Endung von „radio“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „tema“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el tema, el mapa, la mano, la radio, el tractor, la actividad, el bolígrafo, la cama. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 4
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la sofá -> el ; actividad -> la ; radio -> la ; moto -> la ; perro -> el ; manzana -> la ; planeta -> el ; director -> el
+ F sofá+la {ausnahme-genus: Die Endung von „sofá“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F planeta+la {ausnahme-genus: Die Endung von „planeta“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F radio+el {ausnahme-genus: Die Endung von „radio“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F moto+el {ausnahme-genus: Die Endung von „moto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „sofá“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el sofá, el planeta, la radio, la moto, el director, la actividad, el perro, la manzana. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 5
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la clima -> el ; problema -> el ; taza -> la ; foto -> la ; moto -> la ; tambor -> el ; caballo -> el ; tradición -> la
+ F clima+la {ausnahme-genus: Die Endung von „clima“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F problema+la {ausnahme-genus: Die Endung von „problema“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F moto+el {ausnahme-genus: Die Endung von „moto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F foto+el {ausnahme-genus: Die Endung von „foto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „clima“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el clima, el problema, la moto, la foto, el tambor, la tradición, el caballo, la taza. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 6
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la escritor -> el ; mano -> la ; moto -> la ; día -> el ; planta -> la ; ciudad -> la ; armario -> el ; clima -> el
+ F día+la {ausnahme-genus: Die Endung von „día“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F clima+la {ausnahme-genus: Die Endung von „clima“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mano+el {ausnahme-genus: Die Endung von „mano“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F moto+el {ausnahme-genus: Die Endung von „moto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „día“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el día, el clima, la mano, la moto, el escritor, la ciudad, el armario, la planta. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 7
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la motor -> el ; idioma -> el ; mano -> la ; teléfono -> el ; radio -> la ; universidad -> la ; sofá -> el ; niña -> la
+ F idioma+la {ausnahme-genus: Die Endung von „idioma“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F sofá+la {ausnahme-genus: Die Endung von „sofá“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mano+el {ausnahme-genus: Die Endung von „mano“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F radio+el {ausnahme-genus: Die Endung von „radio“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „idioma“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el idioma, el sofá, la mano, la radio, el motor, la universidad, el teléfono, la niña. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 8
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la globo -> el ; moto -> la ; tambor -> el ; problema -> el ; televisión -> la ; mapa -> el ; planta -> la ; radio -> la
+ F mapa+la {ausnahme-genus: Die Endung von „mapa“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F problema+la {ausnahme-genus: Die Endung von „problema“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F radio+el {ausnahme-genus: Die Endung von „radio“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F moto+el {ausnahme-genus: Die Endung von „moto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „mapa“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el mapa, el problema, la radio, la moto, el tambor, la televisión, el globo, la planta. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 9
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la sofá -> el ; radio -> la ; monitor -> el ; niño -> el ; idioma -> el ; tradición -> la ; chica -> la ; mano -> la
+ F sofá+la {ausnahme-genus: Die Endung von „sofá“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F idioma+la {ausnahme-genus: Die Endung von „idioma“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F radio+el {ausnahme-genus: Die Endung von „radio“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mano+el {ausnahme-genus: Die Endung von „mano“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „sofá“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el sofá, el idioma, la radio, la mano, el monitor, la tradición, el niño, la chica. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 10
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la tema -> el ; mano -> la ; taza -> la ; zapato -> el ; habitación -> la ; color -> el ; foto -> la ; clima -> el
+ F clima+la {ausnahme-genus: Die Endung von „clima“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F tema+la {ausnahme-genus: Die Endung von „tema“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mano+el {ausnahme-genus: Die Endung von „mano“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F foto+el {ausnahme-genus: Die Endung von „foto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „clima“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el clima, el tema, la mano, la foto, el color, la habitación, el zapato, la taza. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 11
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la mano -> la ; foto -> la ; idioma -> el ; motor -> el ; vaso -> el ; planeta -> el ; excursión -> la ; taza -> la
+ F planeta+la {ausnahme-genus: Die Endung von „planeta“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F idioma+la {ausnahme-genus: Die Endung von „idioma“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F foto+el {ausnahme-genus: Die Endung von „foto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mano+el {ausnahme-genus: Die Endung von „mano“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „planeta“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el planeta, el idioma, la foto, la mano, el motor, la excursión, el vaso, la taza. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 12
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la tambor -> el ; problema -> el ; planeta -> el ; mano -> la ; dirección -> la ; puerta -> la ; radio -> la ; gato -> el
+ F problema+la {ausnahme-genus: Die Endung von „problema“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F planeta+la {ausnahme-genus: Die Endung von „planeta“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mano+el {ausnahme-genus: Die Endung von „mano“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F radio+el {ausnahme-genus: Die Endung von „radio“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „problema“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el problema, el planeta, la mano, la radio, el tambor, la dirección, el gato, la puerta. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 13
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la foto -> la ; tema -> el ; televisión -> la ; casa -> la ; mano -> la ; problema -> el ; vaso -> el ; doctor -> el
+ F problema+la {ausnahme-genus: Die Endung von „problema“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F tema+la {ausnahme-genus: Die Endung von „tema“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F foto+el {ausnahme-genus: Die Endung von „foto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mano+el {ausnahme-genus: Die Endung von „mano“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „problema“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el problema, el tema, la foto, la mano, el doctor, la televisión, el vaso, la casa. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 14
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la problema -> el ; casa -> la ; radio -> la ; tema -> el ; teléfono -> el ; invitación -> la ; mano -> la ; profesor -> el
+ F problema+la {ausnahme-genus: Die Endung von „problema“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F tema+la {ausnahme-genus: Die Endung von „tema“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mano+el {ausnahme-genus: Die Endung von „mano“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F radio+el {ausnahme-genus: Die Endung von „radio“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „problema“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el problema, el tema, la mano, la radio, el profesor, la invitación, el teléfono, la casa. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 15
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la tractor -> el ; cama -> la ; tema -> el ; mano -> la ; planeta -> el ; globo -> el ; radio -> la ; canción -> la
+ F tema+la {ausnahme-genus: Die Endung von „tema“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F planeta+la {ausnahme-genus: Die Endung von „planeta“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mano+el {ausnahme-genus: Die Endung von „mano“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F radio+el {ausnahme-genus: Die Endung von „radio“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „tema“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el tema, el planeta, la mano, la radio, el tractor, la canción, el globo, la cama. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 16
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la ventana -> la ; idioma -> el ; radio -> la ; escritor -> el ; plato -> el ; ciudad -> la ; sofá -> el ; mano -> la
+ F sofá+la {ausnahme-genus: Die Endung von „sofá“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F idioma+la {ausnahme-genus: Die Endung von „idioma“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mano+el {ausnahme-genus: Die Endung von „mano“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F radio+el {ausnahme-genus: Die Endung von „radio“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „sofá“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el sofá, el idioma, la mano, la radio, el escritor, la ciudad, el plato, la ventana. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 17
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la foto -> la ; conversación -> la ; profesor -> el ; bolígrafo -> el ; día -> el ; silla -> la ; mano -> la ; sofá -> el
+ F día+la {ausnahme-genus: Die Endung von „día“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F sofá+la {ausnahme-genus: Die Endung von „sofá“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F foto+el {ausnahme-genus: Die Endung von „foto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mano+el {ausnahme-genus: Die Endung von „mano“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „día“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el día, el sofá, la foto, la mano, el profesor, la conversación, el bolígrafo, la silla. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 18
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la conversación -> la ; doctor -> el ; problema -> el ; planta -> la ; mano -> la ; radio -> la ; bocadillo -> el ; tema -> el
+ F problema+la {ausnahme-genus: Die Endung von „problema“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F tema+la {ausnahme-genus: Die Endung von „tema“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F radio+el {ausnahme-genus: Die Endung von „radio“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mano+el {ausnahme-genus: Die Endung von „mano“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „problema“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el problema, el tema, la radio, la mano, el doctor, la conversación, el bocadillo, la planta. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 19
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la chico -> el ; foto -> la ; mano -> la ; día -> el ; ciudad -> la ; idioma -> el ; profesor -> el ; taza -> la
+ F día+la {ausnahme-genus: Die Endung von „día“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F idioma+la {ausnahme-genus: Die Endung von „idioma“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mano+el {ausnahme-genus: Die Endung von „mano“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F foto+el {ausnahme-genus: Die Endung von „foto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „día“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el día, el idioma, la mano, la foto, el profesor, la ciudad, el chico, la taza. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 20
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la sofá -> el ; invitación -> la ; planeta -> el ; actor -> el ; regla -> la ; mano -> la ; cuaderno -> el ; radio -> la
+ F sofá+la {ausnahme-genus: Die Endung von „sofá“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F planeta+la {ausnahme-genus: Die Endung von „planeta“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F radio+el {ausnahme-genus: Die Endung von „radio“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mano+el {ausnahme-genus: Die Endung von „mano“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „sofá“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el sofá, el planeta, la radio, la mano, el actor, la invitación, el cuaderno, la regla. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 21
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la lección -> la ; teléfono -> el ; clima -> el ; idioma -> el ; ordenador -> el ; manzana -> la ; radio -> la ; moto -> la
+ F idioma+la {ausnahme-genus: Die Endung von „idioma“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F clima+la {ausnahme-genus: Die Endung von „clima“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F moto+el {ausnahme-genus: Die Endung von „moto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F radio+el {ausnahme-genus: Die Endung von „radio“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „idioma“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el idioma, el clima, la moto, la radio, el ordenador, la lección, el teléfono, la manzana. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 22
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la tema -> el ; foto -> la ; radio -> la ; plato -> el ; tradición -> la ; mesa -> la ; día -> el ; profesor -> el
+ F día+la {ausnahme-genus: Die Endung von „día“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F tema+la {ausnahme-genus: Die Endung von „tema“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F radio+el {ausnahme-genus: Die Endung von „radio“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F foto+el {ausnahme-genus: Die Endung von „foto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „día“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el día, el tema, la radio, la foto, el profesor, la tradición, el plato, la mesa. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 23
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la mano -> la ; bocadillo -> el ; invitación -> la ; motor -> el ; problema -> el ; foto -> la ; pelota -> la ; idioma -> el
+ F problema+la {ausnahme-genus: Die Endung von „problema“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F idioma+la {ausnahme-genus: Die Endung von „idioma“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F foto+el {ausnahme-genus: Die Endung von „foto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mano+el {ausnahme-genus: Die Endung von „mano“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „problema“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el problema, el idioma, la foto, la mano, el motor, la invitación, el bocadillo, la pelota. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 24
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la foto -> la ; moto -> la ; bolígrafo -> el ; planeta -> el ; director -> el ; regla -> la ; tradición -> la ; problema -> el
+ F planeta+la {ausnahme-genus: Die Endung von „planeta“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F problema+la {ausnahme-genus: Die Endung von „problema“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F foto+el {ausnahme-genus: Die Endung von „foto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F moto+el {ausnahme-genus: Die Endung von „moto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „planeta“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el planeta, el problema, la foto, la moto, el director, la tradición, el bolígrafo, la regla. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 25
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la día -> el ; mano -> la ; excursión -> la ; taza -> la ; zapato -> el ; motor -> el ; mapa -> el ; moto -> la
+ F mapa+la {ausnahme-genus: Die Endung von „mapa“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F día+la {ausnahme-genus: Die Endung von „día“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mano+el {ausnahme-genus: Die Endung von „mano“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F moto+el {ausnahme-genus: Die Endung von „moto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „mapa“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el mapa, el día, la mano, la moto, el motor, la excursión, el zapato, la taza. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 26
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la planeta -> el ; mapa -> el ; foto -> la ; gato -> el ; actor -> el ; planta -> la ; moto -> la ; tradición -> la
+ F planeta+la {ausnahme-genus: Die Endung von „planeta“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mapa+la {ausnahme-genus: Die Endung von „mapa“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F foto+el {ausnahme-genus: Die Endung von „foto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F moto+el {ausnahme-genus: Die Endung von „moto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „planeta“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el planeta, el mapa, la foto, la moto, el actor, la tradición, el gato, la planta. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 27
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la cuaderno -> el ; televisión -> la ; rotulador -> el ; clima -> el ; mapa -> el ; moto -> la ; regla -> la ; mano -> la
+ F clima+la {ausnahme-genus: Die Endung von „clima“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mapa+la {ausnahme-genus: Die Endung von „mapa“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F moto+el {ausnahme-genus: Die Endung von „moto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mano+el {ausnahme-genus: Die Endung von „mano“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „clima“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el clima, el mapa, la moto, la mano, el rotulador, la televisión, el cuaderno, la regla. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 28
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la monitor -> el ; excursión -> la ; moto -> la ; planeta -> el ; idioma -> el ; vaso -> el ; mano -> la ; mesa -> la
+ F idioma+la {ausnahme-genus: Die Endung von „idioma“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F planeta+la {ausnahme-genus: Die Endung von „planeta“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F moto+el {ausnahme-genus: Die Endung von „moto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mano+el {ausnahme-genus: Die Endung von „mano“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „idioma“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el idioma, el planeta, la moto, la mano, el monitor, la excursión, el vaso, la mesa. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 29
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la tema -> el ; radio -> la ; tractor -> el ; foto -> la ; niña -> la ; excursión -> la ; libro -> el ; planeta -> el
+ F tema+la {ausnahme-genus: Die Endung von „tema“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F planeta+la {ausnahme-genus: Die Endung von „planeta“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F foto+el {ausnahme-genus: Die Endung von „foto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F radio+el {ausnahme-genus: Die Endung von „radio“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „tema“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el tema, el planeta, la foto, la radio, el tractor, la excursión, el libro, la niña. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.
+## seed 30
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la idioma -> el ; día -> el ; foto -> la ; habitación -> la ; doctor -> el ; mochila -> la ; mano -> la ; zapato -> el
+ F idioma+la {ausnahme-genus: Die Endung von „idioma“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F día+la {ausnahme-genus: Die Endung von „día“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F foto+el {ausnahme-genus: Die Endung von „foto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ F mano+el {ausnahme-genus: Die Endung von „mano“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „idioma“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Manche Wörter auf -a sind männlich und manche auf -o weiblich. Wörter auf -ión und -dad sind weiblich.
+ ERKL: Richtig ist: el idioma, el día, la foto, la mano, el doctor, la habitación, el zapato, la mochila. Meist gilt -o männlich und -a weiblich, aber es gibt Ausnahmen wie bei Tag, Hand und Landkarte.

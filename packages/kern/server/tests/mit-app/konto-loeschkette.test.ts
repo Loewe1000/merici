@@ -3,6 +3,7 @@
 // das Löschprotokoll hat einen Eintrag; ist es nicht schreibbar, bleibt alles stehen (503). Ohne Konto-Schema wie bisher.
 //   npx tsx --test ../../packages/kern/server/tests/mit-app/konto-loeschkette.test.ts   (in einer App; läuft in allen vieren)
 
+import { ALLE_MIT_EIGENEM } from "./eigenes-fach.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -20,8 +21,8 @@ async function mitUmgebung<T>(env: Record<string, string | undefined>, f: () => 
   for (const k of Object.keys(env)) { alt[k] = process.env[k]; if (env[k] === undefined) delete process.env[k]; else process.env[k] = env[k]; }
   try { return await f(); } finally { for (const k of Object.keys(alt)) { if (alt[k] === undefined) delete process.env[k]; else process.env[k] = alt[k]; } }
 }
-const MIT = { MERICI_TEST_PRAEFIX: "1", KONTO_SCHICHT: "an", KONTO_SITZUNG: "an", FAECHER: "mathe,physik,informatik,musik" };
-const OHNE = { MERICI_TEST_PRAEFIX: "1", KONTO_SCHICHT: undefined, KONTO_SITZUNG: undefined, FAECHER: "mathe,physik,informatik,musik" };
+const MIT = { MERICI_TEST_PRAEFIX: "1", KONTO_SCHICHT: "an", KONTO_SITZUNG: "an", FAECHER: ALLE_MIT_EIGENEM };
+const OHNE = { MERICI_TEST_PRAEFIX: "1", KONTO_SCHICHT: undefined, KONTO_SITZUNG: undefined, FAECHER: ALLE_MIT_EIGENEM };
 
 type Roh = { prepare(s: string): { all(...p: unknown[]): Record<string, unknown>[]; get(...p: unknown[]): Record<string, unknown> | undefined; run(...p: unknown[]): { changes: number | bigint } }; exec(s: string): void };
 const roh = (db: Db) => (db as unknown as { roh(): Roh }).roh();

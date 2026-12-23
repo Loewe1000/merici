@@ -15,8 +15,8 @@
 /* Knöpfe in allen Rollen gleich (Rand und Rundung): html[data-role] hebt die Spezifität über die Rollenregel der Lehrkraft-Hülle (border-width: 1px) */
 .konto-seite .button.secondary, html[data-role] .konto-seite .button.secondary { border: 1px solid var(--line-strong, #c9cfdb); border-radius: 14px; }
 .konto-faecher { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.konto-fach { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; border: 1px solid var(--line, #d8dde3); border-radius: 12px; background: var(--card, #fff); font-size: 1rem; }
-.konto-fach-hier { border-color: var(--accent, #2f6b4f); background: color-mix(in srgb, var(--accent, #2f6b4f) 7%, var(--card, #fff)); }
+.konto-fach { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; border: 1px solid var(--line, #d8dde3); border-radius: 12px; background: var(--surface, #fff); font-size: 1rem; }
+.konto-fach-hier { border-color: var(--accent, #2f6b4f); background: color-mix(in srgb, var(--accent, #2f6b4f) 7%, var(--surface, #fff)); }
 .konto-fach-text { display: flex; flex-direction: column; min-width: 0; }
 .konto-fach-name { font-weight: 600; flex: 0 0 auto; }
 .konto-fach .button, .konto-hier { margin-left: auto; flex: none; }
@@ -58,7 +58,7 @@
 /* Mitteilungen für alle Fächer (KontoBenachrichtigungen.tsx): je Art eine Karte, oben Titel und EIN Schalter (rechts), darunter eingeklappt
    die Abweichungen je Fach als feste Tabelle (Beschriftung links, Wahl rechts, alle Wahlen gleich breit). Schmal: Beschriftung über der Wahl. */
 .konto-mitteilungen-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.konto-mitteilung { display: grid; gap: 4px; padding: 12px 16px; border: 1px solid var(--line, #d8dde3); border-radius: 12px; background: var(--card, #fff); }
+.konto-mitteilung { display: grid; gap: 4px; padding: 12px 16px; border: 1px solid var(--line, #d8dde3); border-radius: 12px; background: var(--surface, #fff); }
 .konto-mitteilung-kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
 .konto-mitteilung-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .konto-seite h3.konto-mitteilung-art { font-size: 1rem; margin: 0; }

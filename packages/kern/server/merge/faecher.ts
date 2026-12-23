@@ -19,6 +19,11 @@ export const FAECHER: readonly FachInfo[] = [
   { fach: "physik", app: "merici-physik", datei: "angelektron.sqlite", aiSalz: "angelektron" },
   { fach: "informatik", app: "merici-informatik", datei: "nutrotto.sqlite", aiSalz: "nutrotto" },
   { fach: "musik", app: "merici-musik", datei: "mericimusik.sqlite", aiSalz: "mericimusik" },
+  { fach: "deutsch", app: "merici-deutsch", datei: "mericideutsch.sqlite", aiSalz: "mericideutsch" },
+  { fach: "englisch", app: "merici-englisch", datei: "mericienglisch.sqlite", aiSalz: "mericienglisch" },
+  { fach: "franzoesisch", app: "merici-franzoesisch", datei: "mericifranzoesisch.sqlite", aiSalz: "mericifranzoesisch" },
+  { fach: "spanisch", app: "merici-spanisch", datei: "mericispanisch.sqlite", aiSalz: "mericispanisch" },
+  { fach: "latein", app: "merici-latein", datei: "mericilatein.sqlite", aiSalz: "mericilatein" },
 ];
 
 /** Einzeldatei eines Fachs als Quelle der Übernahme: <FACH>__DATABASE_PATH, sonst der alte Name im Datenordner (wie apps/merici-alle/faecher.mjs, einzelDatei) */

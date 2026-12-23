@@ -1,0 +1,380 @@
+## seed 1
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: el balón → ___
+ LOES: los balones
+ F balones {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F el balones {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F las balones {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F los balón {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F los balóns {plural-nur-s: „balón“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F los balónes {plural-akzent: Die Endung stimmt. Prüfe aber, ob der Akzent in der Mehrzahl noch gebraucht wird.}
+ TIPPS: Du brauchst die Mehrzahl von „balón“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „balón“ endet auf einen Konsonanten, deshalb kommt -es dazu: „balones“. Der Akzent auf der letzten Silbe fällt dabei weg. Aus „el“ wird „los“.
+## seed 2
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: el antifaz → ___
+ LOES: los antifaces
+ F antifaces {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F el antifaces {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F las antifaces {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F los antifaz {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F los antifazs {plural-nur-s: „antifaz“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F los antifazes {plural-z: Vor der Endung ändert sich beim z die Schreibweise. Welcher Buchstabe steht vor e?}
+ F los antifases {plural-z: Aus dem z wird vor e ein anderer Buchstabe, aber kein s.}
+ TIPPS: Du brauchst die Mehrzahl von „antifaz“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Bei einem z am Ende ändert sich vor der Endung ein Buchstabe.
+ ERKL: „antifaz“ endet auf z. In der Mehrzahl wird z zu c und es kommt -es dazu: „antifaces“. Aus „el“ wird „los“.
+## seed 3
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: el lápiz → ___
+ LOES: los lápices
+ F lápices {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F el lápices {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F las lápices {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F los lápiz {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F los lápizs {plural-nur-s: „lápiz“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F los lápizes {plural-z: Vor der Endung ändert sich beim z die Schreibweise. Welcher Buchstabe steht vor e?}
+ F los lápises {plural-z: Aus dem z wird vor e ein anderer Buchstabe, aber kein s.}
+ TIPPS: Du brauchst die Mehrzahl von „lápiz“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Bei einem z am Ende ändert sich vor der Endung ein Buchstabe.
+ ERKL: „lápiz“ endet auf z. In der Mehrzahl wird z zu c und es kommt -es dazu: „lápices“. Aus „el“ wird „los“.
+## seed 4
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: la cruz → ___
+ LOES: las cruces
+ F cruces {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F la cruces {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F los cruces {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F las cruz {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F las cruzs {plural-nur-s: „cruz“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F las cruzes {plural-z: Vor der Endung ändert sich beim z die Schreibweise. Welcher Buchstabe steht vor e?}
+ F las cruses {plural-z: Aus dem z wird vor e ein anderer Buchstabe, aber kein s.}
+ TIPPS: Du brauchst die Mehrzahl von „cruz“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Bei einem z am Ende ändert sich vor der Endung ein Buchstabe.
+ ERKL: „cruz“ endet auf z. In der Mehrzahl wird z zu c und es kommt -es dazu: „cruces“. Aus „la“ wird „las“.
+## seed 5
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: la nariz → ___
+ LOES: las narices
+ F narices {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F la narices {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F los narices {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F las nariz {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F las narizs {plural-nur-s: „nariz“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F las narizes {plural-z: Vor der Endung ändert sich beim z die Schreibweise. Welcher Buchstabe steht vor e?}
+ F las narises {plural-z: Aus dem z wird vor e ein anderer Buchstabe, aber kein s.}
+ TIPPS: Du brauchst die Mehrzahl von „nariz“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Bei einem z am Ende ändert sich vor der Endung ein Buchstabe.
+ ERKL: „nariz“ endet auf z. In der Mehrzahl wird z zu c und es kommt -es dazu: „narices“. Aus „la“ wird „las“.
+## seed 6
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: la voz → ___
+ LOES: las voces
+ F voces {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F la voces {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F los voces {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F las voz {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F las vozs {plural-nur-s: „voz“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F las vozes {plural-z: Vor der Endung ändert sich beim z die Schreibweise. Welcher Buchstabe steht vor e?}
+ F las voses {plural-z: Aus dem z wird vor e ein anderer Buchstabe, aber kein s.}
+ TIPPS: Du brauchst die Mehrzahl von „voz“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Bei einem z am Ende ändert sich vor der Endung ein Buchstabe.
+ ERKL: „voz“ endet auf z. In der Mehrzahl wird z zu c und es kommt -es dazu: „voces“. Aus „la“ wird „las“.
+## seed 7
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: el disfraz → ___
+ LOES: los disfraces
+ F disfraces {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F el disfraces {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F las disfraces {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F los disfraz {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F los disfrazs {plural-nur-s: „disfraz“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F los disfrazes {plural-z: Vor der Endung ändert sich beim z die Schreibweise. Welcher Buchstabe steht vor e?}
+ F los disfrases {plural-z: Aus dem z wird vor e ein anderer Buchstabe, aber kein s.}
+ TIPPS: Du brauchst die Mehrzahl von „disfraz“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Bei einem z am Ende ändert sich vor der Endung ein Buchstabe.
+ ERKL: „disfraz“ endet auf z. In der Mehrzahl wird z zu c und es kommt -es dazu: „disfraces“. Aus „el“ wird „los“.
+## seed 8
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: el lápiz → ___
+ LOES: los lápices
+ F lápices {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F el lápices {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F las lápices {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F los lápiz {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F los lápizs {plural-nur-s: „lápiz“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F los lápizes {plural-z: Vor der Endung ändert sich beim z die Schreibweise. Welcher Buchstabe steht vor e?}
+ F los lápises {plural-z: Aus dem z wird vor e ein anderer Buchstabe, aber kein s.}
+ TIPPS: Du brauchst die Mehrzahl von „lápiz“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Bei einem z am Ende ändert sich vor der Endung ein Buchstabe.
+ ERKL: „lápiz“ endet auf z. In der Mehrzahl wird z zu c und es kommt -es dazu: „lápices“. Aus „el“ wird „los“.
+## seed 9
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: el autobús → ___
+ LOES: los autobuses
+ F autobuses {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F el autobuses {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F las autobuses {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F los autobús {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F los autobúss {plural-nur-s: „autobús“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F los autobúses {plural-akzent: Die Endung stimmt. Prüfe aber, ob der Akzent in der Mehrzahl noch gebraucht wird.}
+ TIPPS: Du brauchst die Mehrzahl von „autobús“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „autobús“ endet auf einen Konsonanten, deshalb kommt -es dazu: „autobuses“. Der Akzent auf der letzten Silbe fällt dabei weg. Aus „el“ wird „los“.
+## seed 10
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: el león → ___
+ LOES: los leones
+ F leones {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F el leones {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F las leones {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F los león {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F los leóns {plural-nur-s: „león“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F los leónes {plural-akzent: Die Endung stimmt. Prüfe aber, ob der Akzent in der Mehrzahl noch gebraucht wird.}
+ TIPPS: Du brauchst die Mehrzahl von „león“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „león“ endet auf einen Konsonanten, deshalb kommt -es dazu: „leones“. Der Akzent auf der letzten Silbe fällt dabei weg. Aus „el“ wird „los“.
+## seed 11
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: la televisión → ___
+ LOES: las televisiones
+ F televisiones {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F la televisiones {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F los televisiones {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F las televisión {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F las televisións {plural-nur-s: „televisión“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F las televisiónes {plural-akzent: Die Endung stimmt. Prüfe aber, ob der Akzent in der Mehrzahl noch gebraucht wird.}
+ TIPPS: Du brauchst die Mehrzahl von „televisión“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „televisión“ endet auf einen Konsonanten, deshalb kommt -es dazu: „televisiones“. Der Akzent auf der letzten Silbe fällt dabei weg. Aus „la“ wird „las“.
+## seed 12
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: el juez → ___
+ LOES: los jueces
+ F jueces {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F el jueces {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F las jueces {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F los juez {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F los juezs {plural-nur-s: „juez“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F los juezes {plural-z: Vor der Endung ändert sich beim z die Schreibweise. Welcher Buchstabe steht vor e?}
+ F los jueses {plural-z: Aus dem z wird vor e ein anderer Buchstabe, aber kein s.}
+ TIPPS: Du brauchst die Mehrzahl von „juez“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Bei einem z am Ende ändert sich vor der Endung ein Buchstabe.
+ ERKL: „juez“ endet auf z. In der Mehrzahl wird z zu c und es kommt -es dazu: „jueces“. Aus „el“ wird „los“.
+## seed 13
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: el corazón → ___
+ LOES: los corazones
+ F corazones {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F el corazones {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F las corazones {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F los corazón {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F los corazóns {plural-nur-s: „corazón“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F los corazónes {plural-akzent: Die Endung stimmt. Prüfe aber, ob der Akzent in der Mehrzahl noch gebraucht wird.}
+ TIPPS: Du brauchst die Mehrzahl von „corazón“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „corazón“ endet auf einen Konsonanten, deshalb kommt -es dazu: „corazones“. Der Akzent auf der letzten Silbe fällt dabei weg. Aus „el“ wird „los“.
+## seed 14
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: el antifaz → ___
+ LOES: los antifaces
+ F antifaces {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F el antifaces {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F las antifaces {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F los antifaz {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F los antifazs {plural-nur-s: „antifaz“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F los antifazes {plural-z: Vor der Endung ändert sich beim z die Schreibweise. Welcher Buchstabe steht vor e?}
+ F los antifases {plural-z: Aus dem z wird vor e ein anderer Buchstabe, aber kein s.}
+ TIPPS: Du brauchst die Mehrzahl von „antifaz“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Bei einem z am Ende ändert sich vor der Endung ein Buchstabe.
+ ERKL: „antifaz“ endet auf z. In der Mehrzahl wird z zu c und es kommt -es dazu: „antifaces“. Aus „el“ wird „los“.
+## seed 15
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: el limón → ___
+ LOES: los limones
+ F limones {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F el limones {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F las limones {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F los limón {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F los limóns {plural-nur-s: „limón“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F los limónes {plural-akzent: Die Endung stimmt. Prüfe aber, ob der Akzent in der Mehrzahl noch gebraucht wird.}
+ TIPPS: Du brauchst die Mehrzahl von „limón“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „limón“ endet auf einen Konsonanten, deshalb kommt -es dazu: „limones“. Der Akzent auf der letzten Silbe fällt dabei weg. Aus „el“ wird „los“.
+## seed 16
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: el lápiz → ___
+ LOES: los lápices
+ F lápices {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F el lápices {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F las lápices {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F los lápiz {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F los lápizs {plural-nur-s: „lápiz“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F los lápizes {plural-z: Vor der Endung ändert sich beim z die Schreibweise. Welcher Buchstabe steht vor e?}
+ F los lápises {plural-z: Aus dem z wird vor e ein anderer Buchstabe, aber kein s.}
+ TIPPS: Du brauchst die Mehrzahl von „lápiz“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Bei einem z am Ende ändert sich vor der Endung ein Buchstabe.
+ ERKL: „lápiz“ endet auf z. In der Mehrzahl wird z zu c und es kommt -es dazu: „lápices“. Aus „el“ wird „los“.
+## seed 17
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: la nariz → ___
+ LOES: las narices
+ F narices {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F la narices {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F los narices {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F las nariz {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F las narizs {plural-nur-s: „nariz“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F las narizes {plural-z: Vor der Endung ändert sich beim z die Schreibweise. Welcher Buchstabe steht vor e?}
+ F las narises {plural-z: Aus dem z wird vor e ein anderer Buchstabe, aber kein s.}
+ TIPPS: Du brauchst die Mehrzahl von „nariz“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Bei einem z am Ende ändert sich vor der Endung ein Buchstabe.
+ ERKL: „nariz“ endet auf z. In der Mehrzahl wird z zu c und es kommt -es dazu: „narices“. Aus „la“ wird „las“.
+## seed 18
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: la habitación → ___
+ LOES: las habitaciones
+ F habitaciones {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F la habitaciones {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F los habitaciones {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F las habitación {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F las habitacións {plural-nur-s: „habitación“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F las habitaciónes {plural-akzent: Die Endung stimmt. Prüfe aber, ob der Akzent in der Mehrzahl noch gebraucht wird.}
+ TIPPS: Du brauchst die Mehrzahl von „habitación“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „habitación“ endet auf einen Konsonanten, deshalb kommt -es dazu: „habitaciones“. Der Akzent auf der letzten Silbe fällt dabei weg. Aus „la“ wird „las“.
+## seed 19
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: la luz → ___
+ LOES: las luces
+ F luces {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F la luces {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F los luces {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F las luz {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F las luzs {plural-nur-s: „luz“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F las luzes {plural-z: Vor der Endung ändert sich beim z die Schreibweise. Welcher Buchstabe steht vor e?}
+ F las luses {plural-z: Aus dem z wird vor e ein anderer Buchstabe, aber kein s.}
+ TIPPS: Du brauchst die Mehrzahl von „luz“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Bei einem z am Ende ändert sich vor der Endung ein Buchstabe.
+ ERKL: „luz“ endet auf z. In der Mehrzahl wird z zu c und es kommt -es dazu: „luces“. Aus „la“ wird „las“.
+## seed 20
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: el lápiz → ___
+ LOES: los lápices
+ F lápices {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F el lápices {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F las lápices {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F los lápiz {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F los lápizs {plural-nur-s: „lápiz“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F los lápizes {plural-z: Vor der Endung ändert sich beim z die Schreibweise. Welcher Buchstabe steht vor e?}
+ F los lápises {plural-z: Aus dem z wird vor e ein anderer Buchstabe, aber kein s.}
+ TIPPS: Du brauchst die Mehrzahl von „lápiz“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Bei einem z am Ende ändert sich vor der Endung ein Buchstabe.
+ ERKL: „lápiz“ endet auf z. In der Mehrzahl wird z zu c und es kommt -es dazu: „lápices“. Aus „el“ wird „los“.
+## seed 21
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: el lápiz → ___
+ LOES: los lápices
+ F lápices {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F el lápices {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F las lápices {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F los lápiz {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F los lápizs {plural-nur-s: „lápiz“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F los lápizes {plural-z: Vor der Endung ändert sich beim z die Schreibweise. Welcher Buchstabe steht vor e?}
+ F los lápises {plural-z: Aus dem z wird vor e ein anderer Buchstabe, aber kein s.}
+ TIPPS: Du brauchst die Mehrzahl von „lápiz“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Bei einem z am Ende ändert sich vor der Endung ein Buchstabe.
+ ERKL: „lápiz“ endet auf z. In der Mehrzahl wird z zu c und es kommt -es dazu: „lápices“. Aus „el“ wird „los“.
+## seed 22
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: el camión → ___
+ LOES: los camiones
+ F camiones {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F el camiones {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F las camiones {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F los camión {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F los camións {plural-nur-s: „camión“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F los camiónes {plural-akzent: Die Endung stimmt. Prüfe aber, ob der Akzent in der Mehrzahl noch gebraucht wird.}
+ TIPPS: Du brauchst die Mehrzahl von „camión“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „camión“ endet auf einen Konsonanten, deshalb kommt -es dazu: „camiones“. Der Akzent auf der letzten Silbe fällt dabei weg. Aus „el“ wird „los“.
+## seed 23
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: el pez → ___
+ LOES: los peces
+ F peces {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F el peces {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F las peces {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F los pez {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F los pezs {plural-nur-s: „pez“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F los pezes {plural-z: Vor der Endung ändert sich beim z die Schreibweise. Welcher Buchstabe steht vor e?}
+ F los peses {plural-z: Aus dem z wird vor e ein anderer Buchstabe, aber kein s.}
+ TIPPS: Du brauchst die Mehrzahl von „pez“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Bei einem z am Ende ändert sich vor der Endung ein Buchstabe.
+ ERKL: „pez“ endet auf z. In der Mehrzahl wird z zu c und es kommt -es dazu: „peces“. Aus „el“ wird „los“.
+## seed 24
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: el lápiz → ___
+ LOES: los lápices
+ F lápices {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F el lápices {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F las lápices {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F los lápiz {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F los lápizs {plural-nur-s: „lápiz“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F los lápizes {plural-z: Vor der Endung ändert sich beim z die Schreibweise. Welcher Buchstabe steht vor e?}
+ F los lápises {plural-z: Aus dem z wird vor e ein anderer Buchstabe, aber kein s.}
+ TIPPS: Du brauchst die Mehrzahl von „lápiz“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Bei einem z am Ende ändert sich vor der Endung ein Buchstabe.
+ ERKL: „lápiz“ endet auf z. In der Mehrzahl wird z zu c und es kommt -es dazu: „lápices“. Aus „el“ wird „los“.
+## seed 25
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: el camión → ___
+ LOES: los camiones
+ F camiones {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F el camiones {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F las camiones {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F los camión {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F los camións {plural-nur-s: „camión“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F los camiónes {plural-akzent: Die Endung stimmt. Prüfe aber, ob der Akzent in der Mehrzahl noch gebraucht wird.}
+ TIPPS: Du brauchst die Mehrzahl von „camión“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „camión“ endet auf einen Konsonanten, deshalb kommt -es dazu: „camiones“. Der Akzent auf der letzten Silbe fällt dabei weg. Aus „el“ wird „los“.
+## seed 26
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: el camión → ___
+ LOES: los camiones
+ F camiones {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F el camiones {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F las camiones {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F los camión {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F los camións {plural-nur-s: „camión“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F los camiónes {plural-akzent: Die Endung stimmt. Prüfe aber, ob der Akzent in der Mehrzahl noch gebraucht wird.}
+ TIPPS: Du brauchst die Mehrzahl von „camión“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „camión“ endet auf einen Konsonanten, deshalb kommt -es dazu: „camiones“. Der Akzent auf der letzten Silbe fällt dabei weg. Aus „el“ wird „los“.
+## seed 27
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: la actriz → ___
+ LOES: las actrices
+ F actrices {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F la actrices {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F los actrices {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F las actriz {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F las actrizs {plural-nur-s: „actriz“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F las actrizes {plural-z: Vor der Endung ändert sich beim z die Schreibweise. Welcher Buchstabe steht vor e?}
+ F las actrises {plural-z: Aus dem z wird vor e ein anderer Buchstabe, aber kein s.}
+ TIPPS: Du brauchst die Mehrzahl von „actriz“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Bei einem z am Ende ändert sich vor der Endung ein Buchstabe.
+ ERKL: „actriz“ endet auf z. In der Mehrzahl wird z zu c und es kommt -es dazu: „actrices“. Aus „la“ wird „las“.
+## seed 28
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: la cruz → ___
+ LOES: las cruces
+ F cruces {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F la cruces {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F los cruces {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F las cruz {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F las cruzs {plural-nur-s: „cruz“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F las cruzes {plural-z: Vor der Endung ändert sich beim z die Schreibweise. Welcher Buchstabe steht vor e?}
+ F las cruses {plural-z: Aus dem z wird vor e ein anderer Buchstabe, aber kein s.}
+ TIPPS: Du brauchst die Mehrzahl von „cruz“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Bei einem z am Ende ändert sich vor der Endung ein Buchstabe.
+ ERKL: „cruz“ endet auf z. In der Mehrzahl wird z zu c und es kommt -es dazu: „cruces“. Aus „la“ wird „las“.
+## seed 29
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: la luz → ___
+ LOES: las luces
+ F luces {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F la luces {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F los luces {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F las luz {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F las luzs {plural-nur-s: „luz“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F las luzes {plural-z: Vor der Endung ändert sich beim z die Schreibweise. Welcher Buchstabe steht vor e?}
+ F las luses {plural-z: Aus dem z wird vor e ein anderer Buchstabe, aber kein s.}
+ TIPPS: Du brauchst die Mehrzahl von „luz“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Bei einem z am Ende ändert sich vor der Endung ein Buchstabe.
+ ERKL: „luz“ endet auf z. In der Mehrzahl wird z zu c und es kommt -es dazu: „luces“. Aus „la“ wird „las“.
+## seed 30
+[W] Schreibe alles in der Mehrzahl, mit Artikel.
+REIZ: la voz → ___
+ LOES: las voces
+ F voces {artikel-fehlt: Das Nomen allein reicht nicht. Schreibe auch den Artikel in der Mehrzahl davor.}
+ F la voces {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+ F los voces {genus-verwechselt: Prüfe das Geschlecht: Der Artikel in der Aufgabe zeigt es dir.}
+ F las voz {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F las vozs {plural-nur-s: „voz“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ F las vozes {plural-z: Vor der Endung ändert sich beim z die Schreibweise. Welcher Buchstabe steht vor e?}
+ F las voses {plural-z: Aus dem z wird vor e ein anderer Buchstabe, aber kein s.}
+ TIPPS: Du brauchst die Mehrzahl von „voz“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Bei einem z am Ende ändert sich vor der Endung ein Buchstabe.
+ ERKL: „voz“ endet auf z. In der Mehrzahl wird z zu c und es kommt -es dazu: „voces“. Aus „la“ wird „las“.

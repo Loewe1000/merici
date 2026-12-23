@@ -40,7 +40,7 @@ KI_NETZ="${MERICI_ALLE_KI_NETZ:-}"
 SCHRITTE="${SCHRITTE:-bauen starten}"
 KEEP_BACKUPS="${KEEP_BACKUPS:-30}"
 APP=apps/merici-alle
-FAECHER_APPS="apps/merici-mathe apps/merici-physik apps/merici-informatik apps/merici-musik"
+FAECHER_APPS="apps/merici-mathe apps/merici-physik apps/merici-informatik apps/merici-musik apps/merici-deutsch apps/merici-englisch apps/merici-franzoesisch apps/merici-spanisch apps/merici-latein"
 
 # MERICI_TROCKEN=1 (nur über scripts/deploy-merici-test.sh --trocken): jeden Befehl nur drucken, nichts ausführen, nichts hochladen
 remote() {
@@ -228,9 +228,9 @@ echo "→ Warte, bis alle Fächer laufen …"
 HEALTH='fetch("http://127.0.0.1:8787/healthz").then(async r=>{const j=await r.json().catch(()=>({}));console.log(r.status,j.phase??"");process.exit(r.ok?0:1)}).catch(()=>{console.log("-");process.exit(1)})'
 for _ in $(seq 1 100); do
   if stand=$(remote "$DOCKER exec $NAME node -e '$HEALTH'" 2>/dev/null); then
-    # Probe je Fach im Container: /<fach>/api/config über den Verteiler
+    # Probe je Fach im Container: /<fach>/api/config über den Verteiler (Fächer aus FAECHER_NUR_ADMIN müssen ohne Anmeldung 404 liefern)
     FAECHER="$(wert FAECHER)"; FAECHER="${FAECHER:-mathe,physik,informatik}"
-    PROBE='Promise.all(process.argv[1].split(",").map(f=>fetch("http://127.0.0.1:8787/"+f.trim()+"/api/config").then(r=>[f,r.status]).catch(()=>[f,0]))).then(e=>{for(const[f,s]of e)console.log("  "+f+": "+s);process.exit(e.every(([,s])=>s===200)?0:1)})'
+    PROBE='import("/repo/apps/merici-alle/faecher.mjs").then(m=>m.nurAdminFaecher?m.nurAdminFaecher(process.env):[]).then(zu=>Promise.all(process.argv[1].split(",").map(f=>f.trim().toLowerCase()).filter(Boolean).map(f=>fetch("http://127.0.0.1:8787/"+f+"/api/config").then(r=>[f,r.status]).catch(()=>[f,0]))).then(e=>{for(const[f,s]of e)console.log("  "+f+": "+s+(zu.includes(f)?" (nur Plattform-Admins)":""));process.exit(e.every(([f,s])=>s===(zu.includes(f)?404:200))?0:1)}))'
     if ! remote "$DOCKER exec $NAME node -e '$PROBE' '$FAECHER'"; then
       echo "✗ Nicht jedes Fach antwortet. Logs:" >&2; remote "$DOCKER logs --tail 60 $NAME" >&2; exit 1
     fi

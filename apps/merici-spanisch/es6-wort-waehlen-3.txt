@@ -1,0 +1,270 @@
+## seed 1
+[S] Welches Wort passt in die Lücke?
+REIZ: Los hijos de mis tíos son mis ___.
+ - hermanos  {verwandtschaft-verwechselt: „hermanos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - abuelos  {verwandtschaft-verwechselt: „abuelos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ * primos
+ - tíos  {verwandtschaft-verwechselt: „tíos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Die Kinder von Onkel und Tante.
+ ERKL: „Los hijos de mis tíos son mis primos.“ Gesucht war „primos“.
+## seed 2
+[S] Welches Wort passt in die Lücke?
+REIZ: Hugo es hijo de mis padres. Hugo es mi ___.
+ * hermano
+ - hermana  {verwandtschaft-verwechselt: „hermana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - madre  {verwandtschaft-verwechselt: „madre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - abuelo  {verwandtschaft-verwechselt: „abuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Ihr habt dieselben Eltern.
+ ERKL: „Hugo es hijo de mis padres. Hugo es mi hermano.“ Gesucht war „hermano“.
+## seed 3
+[S] Welches Wort passt in die Lücke?
+REIZ: Mi abuelo y mi abuela son mis ___.
+ - tíos  {verwandtschaft-verwechselt: „tíos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - primos  {verwandtschaft-verwechselt: „primos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - hermanos  {verwandtschaft-verwechselt: „hermanos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ * abuelos
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Die Eltern deiner Eltern, beide zusammen.
+ ERKL: „Mi abuelo y mi abuela son mis abuelos.“ Gesucht war „abuelos“.
+## seed 4
+[S] Welches Wort passt in die Lücke?
+REIZ: Sara es hija de mis padres. Sara es mi ___.
+ * hermana
+ - tío  {verwandtschaft-verwechselt: „tío“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - nieta  {verwandtschaft-verwechselt: „nieta“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - sobrino  {verwandtschaft-verwechselt: „sobrino“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Ihr habt dieselben Eltern.
+ ERKL: „Sara es hija de mis padres. Sara es mi hermana.“ Gesucht war „hermana“.
+## seed 5
+[S] Welches Wort passt in die Lücke?
+REIZ: La hija de mi hermano es mi ___.
+ - hermana  {verwandtschaft-verwechselt: „hermana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ * sobrina
+ - abuelo  {verwandtschaft-verwechselt: „abuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - bisabuelo  {verwandtschaft-verwechselt: „bisabuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Das Kind deines Bruders, ein Mädchen.
+ ERKL: „La hija de mi hermano es mi sobrina.“ Gesucht war „sobrina“.
+## seed 6
+[S] Welches Wort passt in die Lücke?
+REIZ: Para mi abuelo, mi prima es su ___.
+ - abuela  {verwandtschaft-verwechselt: „abuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ * nieta
+ - hijo  {verwandtschaft-verwechselt: „hijo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - bisabuela  {verwandtschaft-verwechselt: „bisabuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Was ist sie von ihrem Opa aus gesehen?
+ ERKL: „Para mi abuelo, mi prima es su nieta.“ Gesucht war „nieta“.
+## seed 7
+[S] Welches Wort passt in die Lücke?
+REIZ: La madre de mi abuela es mi ___.
+ - prima  {verwandtschaft-verwechselt: „prima“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ * bisabuela
+ - abuela  {verwandtschaft-verwechselt: „abuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - hermana  {verwandtschaft-verwechselt: „hermana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Drei Generationen zurück, eine Frau.
+ ERKL: „La madre de mi abuela es mi bisabuela.“ Gesucht war „bisabuela“.
+## seed 8
+[S] Welches Wort passt in die Lücke?
+REIZ: La hija de mi hermano es mi ___.
+ * sobrina
+ - nieto  {verwandtschaft-verwechselt: „nieto“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - hijo  {verwandtschaft-verwechselt: „hijo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - bisabuelo  {verwandtschaft-verwechselt: „bisabuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Das Kind deines Bruders, ein Mädchen.
+ ERKL: „La hija de mi hermano es mi sobrina.“ Gesucht war „sobrina“.
+## seed 9
+[S] Welches Wort passt in die Lücke?
+REIZ: Busco una palabra nueva en el ___.
+ - pegamento  {wort-verwechselt: „pegamento“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - estuche  {wort-verwechselt: „estuche“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - bolígrafo  {wort-verwechselt: „bolígrafo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ * diccionario
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Stell dir die Szene in der Schule vor. || Darin stehen Wörter mit ihrer Bedeutung.
+ ERKL: „Busco una palabra nueva en el diccionario.“ Gesucht war „diccionario“.
+## seed 10
+[S] Welches Wort passt in die Lücke?
+REIZ: Para borrar uso la ___.
+ * goma
+ - pizarra  {wort-verwechselt: „pizarra“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - calculadora  {wort-verwechselt: „calculadora“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - ventana  {wort-verwechselt: „ventana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Stell dir die Szene in der Schule vor. || Damit verschwindet ein Bleistiftstrich.
+ ERKL: „Para borrar uso la goma.“ Gesucht war „goma“.
+## seed 11
+[S] Welches Wort passt in die Lücke?
+REIZ: A mediodía comemos sopa en el ___.
+ - estuche  {wort-verwechselt: „estuche“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - pasillo  {wort-verwechselt: „pasillo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - gimnasio  {wort-verwechselt: „gimnasio“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ * comedor
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Stell dir die Szene in der Schule vor. || Der Raum zum Essen.
+ ERKL: „A mediodía comemos sopa en el comedor.“ Gesucht war „comedor“.
+## seed 12
+[S] Welches Wort passt in die Lücke?
+REIZ: La hermana de mi madre es mi ___.
+ - bisabuela  {verwandtschaft-verwechselt: „bisabuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - prima  {verwandtschaft-verwechselt: „prima“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ * tía
+ - sobrino  {verwandtschaft-verwechselt: „sobrino“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Die Schwester eines Elternteils.
+ ERKL: „La hermana de mi madre es mi tía.“ Gesucht war „tía“.
+## seed 13
+[S] Welches Wort passt in die Lücke?
+REIZ: Para hacer una línea recta uso la ___.
+ - calculadora  {wort-verwechselt: „calculadora“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ * regla
+ - mochila  {wort-verwechselt: „mochila“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - ventana  {wort-verwechselt: „ventana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Stell dir die Szene in der Schule vor. || Damit wird ein Strich gerade.
+ ERKL: „Para hacer una línea recta uso la regla.“ Gesucht war „regla“.
+## seed 14
+[S] Welches Wort passt in die Lücke?
+REIZ: El padre de mi madre es mi ___.
+ - primo  {verwandtschaft-verwechselt: „primo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - bisabuelo  {verwandtschaft-verwechselt: „bisabuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ * abuelo
+ - sobrino  {verwandtschaft-verwechselt: „sobrino“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Zwei Generationen zurück, ein Mann.
+ ERKL: „El padre de mi madre es mi abuelo.“ Gesucht war „abuelo“.
+## seed 15
+[S] Welches Wort passt in die Lücke?
+REIZ: Para pegar una foto uso el ___.
+ - diccionario  {wort-verwechselt: „diccionario“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - bolígrafo  {wort-verwechselt: „bolígrafo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - papel  {wort-verwechselt: „papel“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ * pegamento
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Stell dir die Szene in der Schule vor. || Damit hält Papier zusammen.
+ ERKL: „Para pegar una foto uso el pegamento.“ Gesucht war „pegamento“.
+## seed 16
+[S] Welches Wort passt in die Lücke?
+REIZ: El hijo de mi tía es mi ___.
+ - nieta  {verwandtschaft-verwechselt: „nieta“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - hermana  {verwandtschaft-verwechselt: „hermana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ * primo
+ - hijo  {verwandtschaft-verwechselt: „hijo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Das Kind deiner Tante, ein Junge.
+ ERKL: „El hijo de mi tía es mi primo.“ Gesucht war „primo“.
+## seed 17
+[S] Welches Wort passt in die Lücke?
+REIZ: Mi padre y mi madre son mis ___.
+ * padres
+ - abuelos  {verwandtschaft-verwechselt: „abuelos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - primos  {verwandtschaft-verwechselt: „primos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - hermanos  {verwandtschaft-verwechselt: „hermanos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Beide zusammen.
+ ERKL: „Mi padre y mi madre son mis padres.“ Gesucht war „padres“.
+## seed 18
+[S] Welches Wort passt in die Lücke?
+REIZ: Miro la calle por la ___.
+ - calculadora  {wort-verwechselt: „calculadora“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - pizarra  {wort-verwechselt: „pizarra“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - silla  {wort-verwechselt: „silla“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ * ventana
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Stell dir die Szene in der Schule vor. || Sie ist aus Glas.
+ ERKL: „Miro la calle por la ventana.“ Gesucht war „ventana“.
+## seed 19
+[S] Welches Wort passt in die Lücke?
+REIZ: La madre de mi abuela es mi ___.
+ * bisabuela
+ - primo  {verwandtschaft-verwechselt: „primo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - nieto  {verwandtschaft-verwechselt: „nieto“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - prima  {verwandtschaft-verwechselt: „prima“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Drei Generationen zurück, eine Frau.
+ ERKL: „La madre de mi abuela es mi bisabuela.“ Gesucht war „bisabuela“.
+## seed 20
+[S] Welches Wort passt in die Lücke?
+REIZ: Sara es hija de mis padres. Sara es mi ___.
+ - bisabuela  {verwandtschaft-verwechselt: „bisabuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - primo  {verwandtschaft-verwechselt: „primo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ * hermana
+ - prima  {verwandtschaft-verwechselt: „prima“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Ihr habt dieselben Eltern.
+ ERKL: „Sara es hija de mis padres. Sara es mi hermana.“ Gesucht war „hermana“.
+## seed 21
+[S] Welches Wort passt in die Lücke?
+REIZ: El hijo de mi tía es mi ___.
+ * primo
+ - madre  {verwandtschaft-verwechselt: „madre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - bisabuelo  {verwandtschaft-verwechselt: „bisabuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - padre  {verwandtschaft-verwechselt: „padre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Das Kind deiner Tante, ein Junge.
+ ERKL: „El hijo de mi tía es mi primo.“ Gesucht war „primo“.
+## seed 22
+[S] Welches Wort passt in die Lücke?
+REIZ: Escribo los deberes en mi ___.
+ * cuaderno
+ - diccionario  {wort-verwechselt: „diccionario“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - estuche  {wort-verwechselt: „estuche“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - bolígrafo  {wort-verwechselt: „bolígrafo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Stell dir die Szene in der Schule vor. || Es hat Linien oder Kästchen.
+ ERKL: „Escribo los deberes en mi cuaderno.“ Gesucht war „cuaderno“.
+## seed 23
+[S] Welches Wort passt in die Lücke?
+REIZ: Hugo es hijo de mis padres. Hugo es mi ___.
+ - padre  {verwandtschaft-verwechselt: „padre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ * hermano
+ - hermana  {verwandtschaft-verwechselt: „hermana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - hijo  {verwandtschaft-verwechselt: „hijo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Ihr habt dieselben Eltern.
+ ERKL: „Hugo es hijo de mis padres. Hugo es mi hermano.“ Gesucht war „hermano“.
+## seed 24
+[S] Welches Wort passt in die Lücke?
+REIZ: Mi padre y mi madre son mis ___.
+ * padres
+ - primos  {verwandtschaft-verwechselt: „primos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - tíos  {verwandtschaft-verwechselt: „tíos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - hermanos  {verwandtschaft-verwechselt: „hermanos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Beide zusammen.
+ ERKL: „Mi padre y mi madre son mis padres.“ Gesucht war „padres“.
+## seed 25
+[S] Welches Wort passt in die Lücke?
+REIZ: Los hijos de mis tíos son mis ___.
+ - padres  {verwandtschaft-verwechselt: „padres“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ * primos
+ - hermanos  {verwandtschaft-verwechselt: „hermanos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - tíos  {verwandtschaft-verwechselt: „tíos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Die Kinder von Onkel und Tante.
+ ERKL: „Los hijos de mis tíos son mis primos.“ Gesucht war „primos“.
+## seed 26
+[S] Welches Wort passt in die Lücke?
+REIZ: Para pegar una foto uso el ___.
+ - diccionario  {wort-verwechselt: „diccionario“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ * pegamento
+ - libro  {wort-verwechselt: „libro“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - estuche  {wort-verwechselt: „estuche“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Stell dir die Szene in der Schule vor. || Damit hält Papier zusammen.
+ ERKL: „Para pegar una foto uso el pegamento.“ Gesucht war „pegamento“.
+## seed 27
+[S] Welches Wort passt in die Lücke?
+REIZ: Para mi abuela, mi primo es su ___.
+ - sobrina  {verwandtschaft-verwechselt: „sobrina“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ * nieto
+ - tío  {verwandtschaft-verwechselt: „tío“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - nieta  {verwandtschaft-verwechselt: „nieta“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Was ist er von seiner Oma aus gesehen?
+ ERKL: „Para mi abuela, mi primo es su nieto.“ Gesucht war „nieto“.
+## seed 28
+[S] Welches Wort passt in die Lücke?
+REIZ: El padre de mi madre es mi ___.
+ - primo  {verwandtschaft-verwechselt: „primo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - abuela  {verwandtschaft-verwechselt: „abuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - madre  {verwandtschaft-verwechselt: „madre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ * abuelo
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Zwei Generationen zurück, ein Mann.
+ ERKL: „El padre de mi madre es mi abuelo.“ Gesucht war „abuelo“.
+## seed 29
+[S] Welches Wort passt in die Lücke?
+REIZ: El padre de mi madre es mi ___.
+ - nieta  {verwandtschaft-verwechselt: „nieta“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ * abuelo
+ - bisabuela  {verwandtschaft-verwechselt: „bisabuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - hermano  {verwandtschaft-verwechselt: „hermano“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Zwei Generationen zurück, ein Mann.
+ ERKL: „El padre de mi madre es mi abuelo.“ Gesucht war „abuelo“.
+## seed 30
+[S] Welches Wort passt in die Lücke?
+REIZ: Mi padre y mi madre son mis ___.
+ - primos  {verwandtschaft-verwechselt: „primos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ * padres
+ - abuelos  {verwandtschaft-verwechselt: „abuelos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ - tíos  {verwandtschaft-verwechselt: „tíos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Beide zusammen.
+ ERKL: „Mi padre y mi madre son mis padres.“ Gesucht war „padres“.

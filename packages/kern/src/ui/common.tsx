@@ -2,14 +2,16 @@
 import { ReactNode, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { shortDue } from "../shared/schedule";
-import { LogoMark } from "@app/src/ui/logoMark.app";
+import { LogoMark } from "./LogoMark";
 import { profil } from "../shared/profil";
 
 export function Logo({ size = "normal" }: { size?: "normal" | "large" }) {
+  // „Merici“ getrennt, damit schmale Kopfzeilen nur den Fachnamen zeigen können
+  const marke = profil.name.startsWith("Merici ") ? "Merici " : "";
   return (
     <span className={"logo logo-" + size}>
       <span className="logo-mark" aria-hidden="true"><LogoMark /></span>
-      <span className="logo-text">{profil.name}</span>
+      <span className="logo-text">{marke && <span className="logo-marke">{marke}</span>}{profil.name.slice(marke.length)}</span>
     </span>
   );
 }

@@ -152,6 +152,7 @@ test("Auskunfts- und Freigabetexte", () => {
   assert.equal(antragText({ kind: { userId: "k", name: "Anna" }, fach: "mathe", zielFach: "physik" }), "Anna (Mathe) hat auch Zugang in Physik.");
   assert.equal(antragText({ kind: { userId: "k", name: "" }, fach: "mathe", zielFach: null }), "Ein Kind (Mathe) hat auch Zugang in einem anderen Fach.");
   assert.deepEqual(antragZielFaecher("mathe"), ["physik", "informatik", "musik"]);
+  assert.deepEqual(antragZielFaecher("mathe", ["mathe", "latein"]), ["physik", "informatik", "musik", "latein"], "weitere Fächer nur, wenn sie laufen");
   assert.equal(zeitText("kein Datum"), "");
   assert.match(zeitText("2026-12-10T12:00:00.000Z"), /^10\.12\.2026, \d{2}:\d{2}$/, "Datum mit vierstelligem Jahr");
   assert.match(zweitHinweis({ zweitbestaetigung: true }), /zweite Plattform-Admin-Person/);

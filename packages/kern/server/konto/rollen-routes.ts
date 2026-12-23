@@ -32,6 +32,7 @@ import { FRISCH_NOETIG, KEIN_PLATTFORM_ADMIN, zweitbestaetigungAktiv } from "./p
 import { sendeKontoMitteilung, type KontoSender } from "./push-konto.ts";
 import { ROLLEN_INTERN_BASIS, setzZiel } from "./rollen-intern.ts";
 import { faecherListe } from "./schalter.ts";
+import { fachFilter } from "./sichtbare-faecher.ts";
 import { kontoPruefung, type KontoKontext } from "./sitzung.ts";
 import { ART_KOPF, bildeVerwaltungsBeleg, PERSON_KOPF, verlangeVerwaltung, type BelegArt, type VerwaltungsSicht } from "./verwaltung-recht.ts";
 
@@ -136,11 +137,12 @@ export function rollenRouten(deps: RollenRoutenDeps): Hono {
     };
   };
 
-  const eingabe = async (c: Context) => {
+  /** `genannt`: ein gesperrtes Fach scheitert ohne Plattform-Recht an derselben Stelle mit demselben Text wie ein unbekanntes */
+  const eingabe = async (c: Context, genannt: (fach: string) => boolean) => {
     let body: Record<string, unknown>;
     try { body = (await c.req.json()) as Record<string, unknown>; } catch { throw new HttpError(400, "Die Anfrage enthält kein gültiges JSON."); }
     const { fach, person, rolle, vergeben } = body ?? {};
-    if (typeof fach !== "string" || !FACH_NAME.test(fach) || !faecherListe(env()).includes(fach)) throw new HttpError(400, "Dieses Fach gibt es nicht.");
+    if (typeof fach !== "string" || !FACH_NAME.test(fach) || !faecherListe(env()).includes(fach) || !genannt(fach)) throw new HttpError(400, "Dieses Fach gibt es nicht.");
     if (typeof person !== "string" || !person || person.length > 100) throw new HttpError(400, "Ungültige Angabe: Person.");
     if (typeof rolle !== "string" || !ROLLE.test(rolle)) throw new HttpError(400, "Ungültige Angabe: Rolle.");
     if (typeof vergeben !== "boolean") throw new HttpError(400, "vergeben muss true oder false sein.");
@@ -149,7 +151,8 @@ export function rollenRouten(deps: RollenRoutenDeps): Hono {
 
   app.get("/", async (c) => {
     const { k, s, plattform } = await wer(c);
-    const faecher = faecherListe(env()).filter((f) => FACH_NAME.test(f));
+    const genannt = fachFilter(plattform, env());
+    const faecher = faecherListe(env()).filter((f) => FACH_NAME.test(f) && genannt(f));
     const antworten = await Promise.all(faecher.map(async (fach) => ({ fach, r: await liste(k, s, plattform, fach) })));
     const matrix: RollenMatrix = {
       ich: s.personId, plattformAdmin: plattform, frisch: s.frisch, zweitbestaetigung: zweitbestaetigungAktiv(env()), faecher: [], personen: [], freigaben: [],
@@ -175,15 +178,15 @@ export function rollenRouten(deps: RollenRoutenDeps): Hono {
       if (!plattform && matrix.faecher.every((f) => f.status === "kein-zugriff")) throw new HttpError(403, KEIN_PLATTFORM_ADMIN, { code: "kein-fach-admin" });
       matrix.personen = [...personen.values()].sort((a, b) => a.name.localeCompare(b.name, "de"));
       matrix.freigaben = offeneFreigaben(k.roh, jetztIso())
-        .filter((f) => f.art === "rolle-vergeben" && (plattform || f.angefragtVon === s.personId))
+        .filter((f) => f.art === "rolle-vergeben" && (plattform || f.angefragtVon === s.personId) && genannt(String(f.parameter.fach ?? "")))
         .map((f) => freigabeSicht(k, f, s.personId));
       return c.json(matrix);
     });
   });
 
   app.put("/", async (c) => {
-    const a = await eingabe(c);
     const { k, s, plattform } = await wer(c);
+    const a = await eingabe(c, fachFilter(plattform, env()));
     if (!plattform && a.rolle === "admin") throw new HttpError(403, "Fach-Admin vergeben nur Plattform-Admins.", { code: "nur-plattform" });
     if (a.vergeben && a.rolle === "admin" && !s.frisch) throw new HttpError(403, FRISCH_NOETIG, { code: "konto-frisch" });
     if (a.vergeben && a.person === s.personId) {

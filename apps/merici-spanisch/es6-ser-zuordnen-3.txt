@@ -1,0 +1,270 @@
+## seed 1
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Son de Perú. -> Sie sind aus Peru. ; Eres de Perú. -> Du bist aus Peru. ; Sois de Perú. -> Ihr seid aus Peru. ; Es de Perú. -> Er oder sie ist aus Peru.
+ F Son de Perú.+Du bist aus Peru. {einzahl-mehrzahl: Die Form in „Son de Perú.“ meint eine andere Person als „Du bist aus Peru.“.}
+ F Son de Perú.+Ihr seid aus Peru. {person-verwechselt: Die Form in „Son de Perú.“ meint eine andere Person als „Ihr seid aus Peru.“.}
+ F Son de Perú.+Er oder sie ist aus Peru. {einzahl-mehrzahl: Die Form in „Son de Perú.“ meint eine andere Person als „Er oder sie ist aus Peru.“.}
+ F Eres de Perú.+Sie sind aus Peru. {einzahl-mehrzahl: Die Form in „Eres de Perú.“ meint eine andere Person als „Sie sind aus Peru.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Eres de Perú.“.
+ ERKL: Son de Perú = Sie sind aus Peru; Eres de Perú = Du bist aus Peru; Sois de Perú = Ihr seid aus Peru; Es de Perú = Er oder sie ist aus Peru. Jede Person hat bei ser ihre eigene Form.
+## seed 2
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Somos de Ecuador. -> Wir sind aus Ecuador. ; Son de Ecuador. -> Sie sind aus Ecuador. ; Es de Ecuador. -> Er oder sie ist aus Ecuador. ; Soy de Ecuador. -> Ich bin aus Ecuador.
+ F Somos de Ecuador.+Sie sind aus Ecuador. {person-verwechselt: Die Form in „Somos de Ecuador.“ meint eine andere Person als „Sie sind aus Ecuador.“.}
+ F Somos de Ecuador.+Er oder sie ist aus Ecuador. {einzahl-mehrzahl: Die Form in „Somos de Ecuador.“ meint eine andere Person als „Er oder sie ist aus Ecuador.“.}
+ F Somos de Ecuador.+Ich bin aus Ecuador. {einzahl-mehrzahl: Die Form in „Somos de Ecuador.“ meint eine andere Person als „Ich bin aus Ecuador.“.}
+ F Son de Ecuador.+Wir sind aus Ecuador. {person-verwechselt: Die Form in „Son de Ecuador.“ meint eine andere Person als „Wir sind aus Ecuador.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Son de Ecuador.“.
+ ERKL: Somos de Ecuador = Wir sind aus Ecuador; Son de Ecuador = Sie sind aus Ecuador; Es de Ecuador = Er oder sie ist aus Ecuador; Soy de Ecuador = Ich bin aus Ecuador. Jede Person hat bei ser ihre eigene Form.
+## seed 3
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Son de Cuba. -> Sie sind aus Kuba. ; Sois de Cuba. -> Ihr seid aus Kuba. ; Somos de Cuba. -> Wir sind aus Kuba. ; Es de Cuba. -> Er oder sie ist aus Kuba.
+ F Son de Cuba.+Ihr seid aus Kuba. {person-verwechselt: Die Form in „Son de Cuba.“ meint eine andere Person als „Ihr seid aus Kuba.“.}
+ F Son de Cuba.+Wir sind aus Kuba. {person-verwechselt: Die Form in „Son de Cuba.“ meint eine andere Person als „Wir sind aus Kuba.“.}
+ F Son de Cuba.+Er oder sie ist aus Kuba. {einzahl-mehrzahl: Die Form in „Son de Cuba.“ meint eine andere Person als „Er oder sie ist aus Kuba.“.}
+ F Sois de Cuba.+Sie sind aus Kuba. {person-verwechselt: Die Form in „Sois de Cuba.“ meint eine andere Person als „Sie sind aus Kuba.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Sois de Cuba.“.
+ ERKL: Son de Cuba = Sie sind aus Kuba; Sois de Cuba = Ihr seid aus Kuba; Somos de Cuba = Wir sind aus Kuba; Es de Cuba = Er oder sie ist aus Kuba. Jede Person hat bei ser ihre eigene Form.
+## seed 4
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Sois de Colombia. -> Ihr seid aus Kolumbien. ; Soy de Colombia. -> Ich bin aus Kolumbien. ; Somos de Colombia. -> Wir sind aus Kolumbien. ; Son de Colombia. -> Sie sind aus Kolumbien.
+ F Sois de Colombia.+Ich bin aus Kolumbien. {einzahl-mehrzahl: Die Form in „Sois de Colombia.“ meint eine andere Person als „Ich bin aus Kolumbien.“.}
+ F Sois de Colombia.+Wir sind aus Kolumbien. {person-verwechselt: Die Form in „Sois de Colombia.“ meint eine andere Person als „Wir sind aus Kolumbien.“.}
+ F Sois de Colombia.+Sie sind aus Kolumbien. {person-verwechselt: Die Form in „Sois de Colombia.“ meint eine andere Person als „Sie sind aus Kolumbien.“.}
+ F Soy de Colombia.+Ihr seid aus Kolumbien. {einzahl-mehrzahl: Die Form in „Soy de Colombia.“ meint eine andere Person als „Ihr seid aus Kolumbien.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Soy de Colombia.“.
+ ERKL: Sois de Colombia = Ihr seid aus Kolumbien; Soy de Colombia = Ich bin aus Kolumbien; Somos de Colombia = Wir sind aus Kolumbien; Son de Colombia = Sie sind aus Kolumbien. Jede Person hat bei ser ihre eigene Form.
+## seed 5
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Sois de Francia. -> Ihr seid aus Frankreich. ; Eres de Francia. -> Du bist aus Frankreich. ; Soy de Francia. -> Ich bin aus Frankreich. ; Son de Francia. -> Sie sind aus Frankreich.
+ F Sois de Francia.+Du bist aus Frankreich. {einzahl-mehrzahl: Die Form in „Sois de Francia.“ meint eine andere Person als „Du bist aus Frankreich.“.}
+ F Sois de Francia.+Ich bin aus Frankreich. {einzahl-mehrzahl: Die Form in „Sois de Francia.“ meint eine andere Person als „Ich bin aus Frankreich.“.}
+ F Sois de Francia.+Sie sind aus Frankreich. {person-verwechselt: Die Form in „Sois de Francia.“ meint eine andere Person als „Sie sind aus Frankreich.“.}
+ F Eres de Francia.+Ihr seid aus Frankreich. {einzahl-mehrzahl: Die Form in „Eres de Francia.“ meint eine andere Person als „Ihr seid aus Frankreich.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Eres de Francia.“.
+ ERKL: Sois de Francia = Ihr seid aus Frankreich; Eres de Francia = Du bist aus Frankreich; Soy de Francia = Ich bin aus Frankreich; Son de Francia = Sie sind aus Frankreich. Jede Person hat bei ser ihre eigene Form.
+## seed 6
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Sois de Turquía. -> Ihr seid aus der Türkei. ; Soy de Turquía. -> Ich bin aus der Türkei. ; Somos de Turquía. -> Wir sind aus der Türkei. ; Eres de Turquía. -> Du bist aus der Türkei.
+ F Sois de Turquía.+Ich bin aus der Türkei. {einzahl-mehrzahl: Die Form in „Sois de Turquía.“ meint eine andere Person als „Ich bin aus der Türkei.“.}
+ F Sois de Turquía.+Wir sind aus der Türkei. {person-verwechselt: Die Form in „Sois de Turquía.“ meint eine andere Person als „Wir sind aus der Türkei.“.}
+ F Sois de Turquía.+Du bist aus der Türkei. {einzahl-mehrzahl: Die Form in „Sois de Turquía.“ meint eine andere Person als „Du bist aus der Türkei.“.}
+ F Soy de Turquía.+Ihr seid aus der Türkei. {einzahl-mehrzahl: Die Form in „Soy de Turquía.“ meint eine andere Person als „Ihr seid aus der Türkei.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Soy de Turquía.“.
+ ERKL: Sois de Turquía = Ihr seid aus der Türkei; Soy de Turquía = Ich bin aus der Türkei; Somos de Turquía = Wir sind aus der Türkei; Eres de Turquía = Du bist aus der Türkei. Jede Person hat bei ser ihre eigene Form.
+## seed 7
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Es de Perú. -> Er oder sie ist aus Peru. ; Somos de Perú. -> Wir sind aus Peru. ; Soy de Perú. -> Ich bin aus Peru. ; Son de Perú. -> Sie sind aus Peru.
+ F Es de Perú.+Wir sind aus Peru. {einzahl-mehrzahl: Die Form in „Es de Perú.“ meint eine andere Person als „Wir sind aus Peru.“.}
+ F Es de Perú.+Ich bin aus Peru. {person-verwechselt: Die Form in „Es de Perú.“ meint eine andere Person als „Ich bin aus Peru.“.}
+ F Es de Perú.+Sie sind aus Peru. {einzahl-mehrzahl: Die Form in „Es de Perú.“ meint eine andere Person als „Sie sind aus Peru.“.}
+ F Somos de Perú.+Er oder sie ist aus Peru. {einzahl-mehrzahl: Die Form in „Somos de Perú.“ meint eine andere Person als „Er oder sie ist aus Peru.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Somos de Perú.“.
+ ERKL: Es de Perú = Er oder sie ist aus Peru; Somos de Perú = Wir sind aus Peru; Soy de Perú = Ich bin aus Peru; Son de Perú = Sie sind aus Peru. Jede Person hat bei ser ihre eigene Form.
+## seed 8
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Son de Bolivia. -> Sie sind aus Bolivien. ; Eres de Bolivia. -> Du bist aus Bolivien. ; Somos de Bolivia. -> Wir sind aus Bolivien. ; Sois de Bolivia. -> Ihr seid aus Bolivien.
+ F Son de Bolivia.+Du bist aus Bolivien. {einzahl-mehrzahl: Die Form in „Son de Bolivia.“ meint eine andere Person als „Du bist aus Bolivien.“.}
+ F Son de Bolivia.+Wir sind aus Bolivien. {person-verwechselt: Die Form in „Son de Bolivia.“ meint eine andere Person als „Wir sind aus Bolivien.“.}
+ F Son de Bolivia.+Ihr seid aus Bolivien. {person-verwechselt: Die Form in „Son de Bolivia.“ meint eine andere Person als „Ihr seid aus Bolivien.“.}
+ F Eres de Bolivia.+Sie sind aus Bolivien. {einzahl-mehrzahl: Die Form in „Eres de Bolivia.“ meint eine andere Person als „Sie sind aus Bolivien.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Eres de Bolivia.“.
+ ERKL: Son de Bolivia = Sie sind aus Bolivien; Eres de Bolivia = Du bist aus Bolivien; Somos de Bolivia = Wir sind aus Bolivien; Sois de Bolivia = Ihr seid aus Bolivien. Jede Person hat bei ser ihre eigene Form.
+## seed 9
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Somos de Alemania. -> Wir sind aus Deutschland. ; Es de Alemania. -> Er oder sie ist aus Deutschland. ; Soy de Alemania. -> Ich bin aus Deutschland. ; Eres de Alemania. -> Du bist aus Deutschland.
+ F Somos de Alemania.+Er oder sie ist aus Deutschland. {einzahl-mehrzahl: Die Form in „Somos de Alemania.“ meint eine andere Person als „Er oder sie ist aus Deutschland.“.}
+ F Somos de Alemania.+Ich bin aus Deutschland. {einzahl-mehrzahl: Die Form in „Somos de Alemania.“ meint eine andere Person als „Ich bin aus Deutschland.“.}
+ F Somos de Alemania.+Du bist aus Deutschland. {einzahl-mehrzahl: Die Form in „Somos de Alemania.“ meint eine andere Person als „Du bist aus Deutschland.“.}
+ F Es de Alemania.+Wir sind aus Deutschland. {einzahl-mehrzahl: Die Form in „Es de Alemania.“ meint eine andere Person als „Wir sind aus Deutschland.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Es de Alemania.“.
+ ERKL: Somos de Alemania = Wir sind aus Deutschland; Es de Alemania = Er oder sie ist aus Deutschland; Soy de Alemania = Ich bin aus Deutschland; Eres de Alemania = Du bist aus Deutschland. Jede Person hat bei ser ihre eigene Form.
+## seed 10
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Eres de Polonia. -> Du bist aus Polen. ; Sois de Polonia. -> Ihr seid aus Polen. ; Soy de Polonia. -> Ich bin aus Polen. ; Es de Polonia. -> Er oder sie ist aus Polen.
+ F Eres de Polonia.+Ihr seid aus Polen. {einzahl-mehrzahl: Die Form in „Eres de Polonia.“ meint eine andere Person als „Ihr seid aus Polen.“.}
+ F Eres de Polonia.+Ich bin aus Polen. {person-verwechselt: Die Form in „Eres de Polonia.“ meint eine andere Person als „Ich bin aus Polen.“.}
+ F Eres de Polonia.+Er oder sie ist aus Polen. {person-verwechselt: Die Form in „Eres de Polonia.“ meint eine andere Person als „Er oder sie ist aus Polen.“.}
+ F Sois de Polonia.+Du bist aus Polen. {einzahl-mehrzahl: Die Form in „Sois de Polonia.“ meint eine andere Person als „Du bist aus Polen.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Sois de Polonia.“.
+ ERKL: Eres de Polonia = Du bist aus Polen; Sois de Polonia = Ihr seid aus Polen; Soy de Polonia = Ich bin aus Polen; Es de Polonia = Er oder sie ist aus Polen. Jede Person hat bei ser ihre eigene Form.
+## seed 11
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Es de Polonia. -> Er oder sie ist aus Polen. ; Somos de Polonia. -> Wir sind aus Polen. ; Soy de Polonia. -> Ich bin aus Polen. ; Eres de Polonia. -> Du bist aus Polen.
+ F Es de Polonia.+Wir sind aus Polen. {einzahl-mehrzahl: Die Form in „Es de Polonia.“ meint eine andere Person als „Wir sind aus Polen.“.}
+ F Es de Polonia.+Ich bin aus Polen. {person-verwechselt: Die Form in „Es de Polonia.“ meint eine andere Person als „Ich bin aus Polen.“.}
+ F Es de Polonia.+Du bist aus Polen. {person-verwechselt: Die Form in „Es de Polonia.“ meint eine andere Person als „Du bist aus Polen.“.}
+ F Somos de Polonia.+Er oder sie ist aus Polen. {einzahl-mehrzahl: Die Form in „Somos de Polonia.“ meint eine andere Person als „Er oder sie ist aus Polen.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Somos de Polonia.“.
+ ERKL: Es de Polonia = Er oder sie ist aus Polen; Somos de Polonia = Wir sind aus Polen; Soy de Polonia = Ich bin aus Polen; Eres de Polonia = Du bist aus Polen. Jede Person hat bei ser ihre eigene Form.
+## seed 12
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Sois de Colombia. -> Ihr seid aus Kolumbien. ; Eres de Colombia. -> Du bist aus Kolumbien. ; Son de Colombia. -> Sie sind aus Kolumbien. ; Es de Colombia. -> Er oder sie ist aus Kolumbien.
+ F Sois de Colombia.+Du bist aus Kolumbien. {einzahl-mehrzahl: Die Form in „Sois de Colombia.“ meint eine andere Person als „Du bist aus Kolumbien.“.}
+ F Sois de Colombia.+Sie sind aus Kolumbien. {person-verwechselt: Die Form in „Sois de Colombia.“ meint eine andere Person als „Sie sind aus Kolumbien.“.}
+ F Sois de Colombia.+Er oder sie ist aus Kolumbien. {einzahl-mehrzahl: Die Form in „Sois de Colombia.“ meint eine andere Person als „Er oder sie ist aus Kolumbien.“.}
+ F Eres de Colombia.+Ihr seid aus Kolumbien. {einzahl-mehrzahl: Die Form in „Eres de Colombia.“ meint eine andere Person als „Ihr seid aus Kolumbien.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Eres de Colombia.“.
+ ERKL: Sois de Colombia = Ihr seid aus Kolumbien; Eres de Colombia = Du bist aus Kolumbien; Son de Colombia = Sie sind aus Kolumbien; Es de Colombia = Er oder sie ist aus Kolumbien. Jede Person hat bei ser ihre eigene Form.
+## seed 13
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Eres de Francia. -> Du bist aus Frankreich. ; Soy de Francia. -> Ich bin aus Frankreich. ; Sois de Francia. -> Ihr seid aus Frankreich. ; Son de Francia. -> Sie sind aus Frankreich.
+ F Eres de Francia.+Ich bin aus Frankreich. {person-verwechselt: Die Form in „Eres de Francia.“ meint eine andere Person als „Ich bin aus Frankreich.“.}
+ F Eres de Francia.+Ihr seid aus Frankreich. {einzahl-mehrzahl: Die Form in „Eres de Francia.“ meint eine andere Person als „Ihr seid aus Frankreich.“.}
+ F Eres de Francia.+Sie sind aus Frankreich. {einzahl-mehrzahl: Die Form in „Eres de Francia.“ meint eine andere Person als „Sie sind aus Frankreich.“.}
+ F Soy de Francia.+Du bist aus Frankreich. {person-verwechselt: Die Form in „Soy de Francia.“ meint eine andere Person als „Du bist aus Frankreich.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Soy de Francia.“.
+ ERKL: Eres de Francia = Du bist aus Frankreich; Soy de Francia = Ich bin aus Frankreich; Sois de Francia = Ihr seid aus Frankreich; Son de Francia = Sie sind aus Frankreich. Jede Person hat bei ser ihre eigene Form.
+## seed 14
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Es de Francia. -> Er oder sie ist aus Frankreich. ; Son de Francia. -> Sie sind aus Frankreich. ; Eres de Francia. -> Du bist aus Frankreich. ; Somos de Francia. -> Wir sind aus Frankreich.
+ F Es de Francia.+Sie sind aus Frankreich. {einzahl-mehrzahl: Die Form in „Es de Francia.“ meint eine andere Person als „Sie sind aus Frankreich.“.}
+ F Es de Francia.+Du bist aus Frankreich. {person-verwechselt: Die Form in „Es de Francia.“ meint eine andere Person als „Du bist aus Frankreich.“.}
+ F Es de Francia.+Wir sind aus Frankreich. {einzahl-mehrzahl: Die Form in „Es de Francia.“ meint eine andere Person als „Wir sind aus Frankreich.“.}
+ F Son de Francia.+Er oder sie ist aus Frankreich. {einzahl-mehrzahl: Die Form in „Son de Francia.“ meint eine andere Person als „Er oder sie ist aus Frankreich.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Son de Francia.“.
+ ERKL: Es de Francia = Er oder sie ist aus Frankreich; Son de Francia = Sie sind aus Frankreich; Eres de Francia = Du bist aus Frankreich; Somos de Francia = Wir sind aus Frankreich. Jede Person hat bei ser ihre eigene Form.
+## seed 15
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Somos de Polonia. -> Wir sind aus Polen. ; Sois de Polonia. -> Ihr seid aus Polen. ; Soy de Polonia. -> Ich bin aus Polen. ; Eres de Polonia. -> Du bist aus Polen.
+ F Somos de Polonia.+Ihr seid aus Polen. {person-verwechselt: Die Form in „Somos de Polonia.“ meint eine andere Person als „Ihr seid aus Polen.“.}
+ F Somos de Polonia.+Ich bin aus Polen. {einzahl-mehrzahl: Die Form in „Somos de Polonia.“ meint eine andere Person als „Ich bin aus Polen.“.}
+ F Somos de Polonia.+Du bist aus Polen. {einzahl-mehrzahl: Die Form in „Somos de Polonia.“ meint eine andere Person als „Du bist aus Polen.“.}
+ F Sois de Polonia.+Wir sind aus Polen. {person-verwechselt: Die Form in „Sois de Polonia.“ meint eine andere Person als „Wir sind aus Polen.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Sois de Polonia.“.
+ ERKL: Somos de Polonia = Wir sind aus Polen; Sois de Polonia = Ihr seid aus Polen; Soy de Polonia = Ich bin aus Polen; Eres de Polonia = Du bist aus Polen. Jede Person hat bei ser ihre eigene Form.
+## seed 16
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Somos de España. -> Wir sind aus Spanien. ; Es de España. -> Er oder sie ist aus Spanien. ; Sois de España. -> Ihr seid aus Spanien. ; Eres de España. -> Du bist aus Spanien.
+ F Somos de España.+Er oder sie ist aus Spanien. {einzahl-mehrzahl: Die Form in „Somos de España.“ meint eine andere Person als „Er oder sie ist aus Spanien.“.}
+ F Somos de España.+Ihr seid aus Spanien. {person-verwechselt: Die Form in „Somos de España.“ meint eine andere Person als „Ihr seid aus Spanien.“.}
+ F Somos de España.+Du bist aus Spanien. {einzahl-mehrzahl: Die Form in „Somos de España.“ meint eine andere Person als „Du bist aus Spanien.“.}
+ F Es de España.+Wir sind aus Spanien. {einzahl-mehrzahl: Die Form in „Es de España.“ meint eine andere Person als „Wir sind aus Spanien.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Es de España.“.
+ ERKL: Somos de España = Wir sind aus Spanien; Es de España = Er oder sie ist aus Spanien; Sois de España = Ihr seid aus Spanien; Eres de España = Du bist aus Spanien. Jede Person hat bei ser ihre eigene Form.
+## seed 17
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Es de Ecuador. -> Er oder sie ist aus Ecuador. ; Soy de Ecuador. -> Ich bin aus Ecuador. ; Sois de Ecuador. -> Ihr seid aus Ecuador. ; Son de Ecuador. -> Sie sind aus Ecuador.
+ F Es de Ecuador.+Ich bin aus Ecuador. {person-verwechselt: Die Form in „Es de Ecuador.“ meint eine andere Person als „Ich bin aus Ecuador.“.}
+ F Es de Ecuador.+Ihr seid aus Ecuador. {einzahl-mehrzahl: Die Form in „Es de Ecuador.“ meint eine andere Person als „Ihr seid aus Ecuador.“.}
+ F Es de Ecuador.+Sie sind aus Ecuador. {einzahl-mehrzahl: Die Form in „Es de Ecuador.“ meint eine andere Person als „Sie sind aus Ecuador.“.}
+ F Soy de Ecuador.+Er oder sie ist aus Ecuador. {person-verwechselt: Die Form in „Soy de Ecuador.“ meint eine andere Person als „Er oder sie ist aus Ecuador.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Soy de Ecuador.“.
+ ERKL: Es de Ecuador = Er oder sie ist aus Ecuador; Soy de Ecuador = Ich bin aus Ecuador; Sois de Ecuador = Ihr seid aus Ecuador; Son de Ecuador = Sie sind aus Ecuador. Jede Person hat bei ser ihre eigene Form.
+## seed 18
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Es de Colombia. -> Er oder sie ist aus Kolumbien. ; Somos de Colombia. -> Wir sind aus Kolumbien. ; Son de Colombia. -> Sie sind aus Kolumbien. ; Soy de Colombia. -> Ich bin aus Kolumbien.
+ F Es de Colombia.+Wir sind aus Kolumbien. {einzahl-mehrzahl: Die Form in „Es de Colombia.“ meint eine andere Person als „Wir sind aus Kolumbien.“.}
+ F Es de Colombia.+Sie sind aus Kolumbien. {einzahl-mehrzahl: Die Form in „Es de Colombia.“ meint eine andere Person als „Sie sind aus Kolumbien.“.}
+ F Es de Colombia.+Ich bin aus Kolumbien. {person-verwechselt: Die Form in „Es de Colombia.“ meint eine andere Person als „Ich bin aus Kolumbien.“.}
+ F Somos de Colombia.+Er oder sie ist aus Kolumbien. {einzahl-mehrzahl: Die Form in „Somos de Colombia.“ meint eine andere Person als „Er oder sie ist aus Kolumbien.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Somos de Colombia.“.
+ ERKL: Es de Colombia = Er oder sie ist aus Kolumbien; Somos de Colombia = Wir sind aus Kolumbien; Son de Colombia = Sie sind aus Kolumbien; Soy de Colombia = Ich bin aus Kolumbien. Jede Person hat bei ser ihre eigene Form.
+## seed 19
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Somos de Uruguay. -> Wir sind aus Uruguay. ; Es de Uruguay. -> Er oder sie ist aus Uruguay. ; Son de Uruguay. -> Sie sind aus Uruguay. ; Sois de Uruguay. -> Ihr seid aus Uruguay.
+ F Somos de Uruguay.+Er oder sie ist aus Uruguay. {einzahl-mehrzahl: Die Form in „Somos de Uruguay.“ meint eine andere Person als „Er oder sie ist aus Uruguay.“.}
+ F Somos de Uruguay.+Sie sind aus Uruguay. {person-verwechselt: Die Form in „Somos de Uruguay.“ meint eine andere Person als „Sie sind aus Uruguay.“.}
+ F Somos de Uruguay.+Ihr seid aus Uruguay. {person-verwechselt: Die Form in „Somos de Uruguay.“ meint eine andere Person als „Ihr seid aus Uruguay.“.}
+ F Es de Uruguay.+Wir sind aus Uruguay. {einzahl-mehrzahl: Die Form in „Es de Uruguay.“ meint eine andere Person als „Wir sind aus Uruguay.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Es de Uruguay.“.
+ ERKL: Somos de Uruguay = Wir sind aus Uruguay; Es de Uruguay = Er oder sie ist aus Uruguay; Son de Uruguay = Sie sind aus Uruguay; Sois de Uruguay = Ihr seid aus Uruguay. Jede Person hat bei ser ihre eigene Form.
+## seed 20
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Somos de Polonia. -> Wir sind aus Polen. ; Es de Polonia. -> Er oder sie ist aus Polen. ; Sois de Polonia. -> Ihr seid aus Polen. ; Son de Polonia. -> Sie sind aus Polen.
+ F Somos de Polonia.+Er oder sie ist aus Polen. {einzahl-mehrzahl: Die Form in „Somos de Polonia.“ meint eine andere Person als „Er oder sie ist aus Polen.“.}
+ F Somos de Polonia.+Ihr seid aus Polen. {person-verwechselt: Die Form in „Somos de Polonia.“ meint eine andere Person als „Ihr seid aus Polen.“.}
+ F Somos de Polonia.+Sie sind aus Polen. {person-verwechselt: Die Form in „Somos de Polonia.“ meint eine andere Person als „Sie sind aus Polen.“.}
+ F Es de Polonia.+Wir sind aus Polen. {einzahl-mehrzahl: Die Form in „Es de Polonia.“ meint eine andere Person als „Wir sind aus Polen.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Es de Polonia.“.
+ ERKL: Somos de Polonia = Wir sind aus Polen; Es de Polonia = Er oder sie ist aus Polen; Sois de Polonia = Ihr seid aus Polen; Son de Polonia = Sie sind aus Polen. Jede Person hat bei ser ihre eigene Form.
+## seed 21
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Somos de Polonia. -> Wir sind aus Polen. ; Eres de Polonia. -> Du bist aus Polen. ; Es de Polonia. -> Er oder sie ist aus Polen. ; Sois de Polonia. -> Ihr seid aus Polen.
+ F Somos de Polonia.+Du bist aus Polen. {einzahl-mehrzahl: Die Form in „Somos de Polonia.“ meint eine andere Person als „Du bist aus Polen.“.}
+ F Somos de Polonia.+Er oder sie ist aus Polen. {einzahl-mehrzahl: Die Form in „Somos de Polonia.“ meint eine andere Person als „Er oder sie ist aus Polen.“.}
+ F Somos de Polonia.+Ihr seid aus Polen. {person-verwechselt: Die Form in „Somos de Polonia.“ meint eine andere Person als „Ihr seid aus Polen.“.}
+ F Eres de Polonia.+Wir sind aus Polen. {einzahl-mehrzahl: Die Form in „Eres de Polonia.“ meint eine andere Person als „Wir sind aus Polen.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Eres de Polonia.“.
+ ERKL: Somos de Polonia = Wir sind aus Polen; Eres de Polonia = Du bist aus Polen; Es de Polonia = Er oder sie ist aus Polen; Sois de Polonia = Ihr seid aus Polen. Jede Person hat bei ser ihre eigene Form.
+## seed 22
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Soy de Francia. -> Ich bin aus Frankreich. ; Son de Francia. -> Sie sind aus Frankreich. ; Es de Francia. -> Er oder sie ist aus Frankreich. ; Somos de Francia. -> Wir sind aus Frankreich.
+ F Soy de Francia.+Sie sind aus Frankreich. {einzahl-mehrzahl: Die Form in „Soy de Francia.“ meint eine andere Person als „Sie sind aus Frankreich.“.}
+ F Soy de Francia.+Er oder sie ist aus Frankreich. {person-verwechselt: Die Form in „Soy de Francia.“ meint eine andere Person als „Er oder sie ist aus Frankreich.“.}
+ F Soy de Francia.+Wir sind aus Frankreich. {einzahl-mehrzahl: Die Form in „Soy de Francia.“ meint eine andere Person als „Wir sind aus Frankreich.“.}
+ F Son de Francia.+Ich bin aus Frankreich. {einzahl-mehrzahl: Die Form in „Son de Francia.“ meint eine andere Person als „Ich bin aus Frankreich.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Son de Francia.“.
+ ERKL: Soy de Francia = Ich bin aus Frankreich; Son de Francia = Sie sind aus Frankreich; Es de Francia = Er oder sie ist aus Frankreich; Somos de Francia = Wir sind aus Frankreich. Jede Person hat bei ser ihre eigene Form.
+## seed 23
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Somos de España. -> Wir sind aus Spanien. ; Es de España. -> Er oder sie ist aus Spanien. ; Sois de España. -> Ihr seid aus Spanien. ; Son de España. -> Sie sind aus Spanien.
+ F Somos de España.+Er oder sie ist aus Spanien. {einzahl-mehrzahl: Die Form in „Somos de España.“ meint eine andere Person als „Er oder sie ist aus Spanien.“.}
+ F Somos de España.+Ihr seid aus Spanien. {person-verwechselt: Die Form in „Somos de España.“ meint eine andere Person als „Ihr seid aus Spanien.“.}
+ F Somos de España.+Sie sind aus Spanien. {person-verwechselt: Die Form in „Somos de España.“ meint eine andere Person als „Sie sind aus Spanien.“.}
+ F Es de España.+Wir sind aus Spanien. {einzahl-mehrzahl: Die Form in „Es de España.“ meint eine andere Person als „Wir sind aus Spanien.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Es de España.“.
+ ERKL: Somos de España = Wir sind aus Spanien; Es de España = Er oder sie ist aus Spanien; Sois de España = Ihr seid aus Spanien; Son de España = Sie sind aus Spanien. Jede Person hat bei ser ihre eigene Form.
+## seed 24
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Son de Colombia. -> Sie sind aus Kolumbien. ; Es de Colombia. -> Er oder sie ist aus Kolumbien. ; Sois de Colombia. -> Ihr seid aus Kolumbien. ; Somos de Colombia. -> Wir sind aus Kolumbien.
+ F Son de Colombia.+Er oder sie ist aus Kolumbien. {einzahl-mehrzahl: Die Form in „Son de Colombia.“ meint eine andere Person als „Er oder sie ist aus Kolumbien.“.}
+ F Son de Colombia.+Ihr seid aus Kolumbien. {person-verwechselt: Die Form in „Son de Colombia.“ meint eine andere Person als „Ihr seid aus Kolumbien.“.}
+ F Son de Colombia.+Wir sind aus Kolumbien. {person-verwechselt: Die Form in „Son de Colombia.“ meint eine andere Person als „Wir sind aus Kolumbien.“.}
+ F Es de Colombia.+Sie sind aus Kolumbien. {einzahl-mehrzahl: Die Form in „Es de Colombia.“ meint eine andere Person als „Sie sind aus Kolumbien.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Es de Colombia.“.
+ ERKL: Son de Colombia = Sie sind aus Kolumbien; Es de Colombia = Er oder sie ist aus Kolumbien; Sois de Colombia = Ihr seid aus Kolumbien; Somos de Colombia = Wir sind aus Kolumbien. Jede Person hat bei ser ihre eigene Form.
+## seed 25
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Soy de aquí. -> Ich bin von hier. ; Es de aquí. -> Er oder sie ist von hier. ; Son de aquí. -> Sie sind von hier. ; Sois de aquí. -> Ihr seid von hier.
+ F Soy de aquí.+Er oder sie ist von hier. {person-verwechselt: Die Form in „Soy de aquí.“ meint eine andere Person als „Er oder sie ist von hier.“.}
+ F Soy de aquí.+Sie sind von hier. {einzahl-mehrzahl: Die Form in „Soy de aquí.“ meint eine andere Person als „Sie sind von hier.“.}
+ F Soy de aquí.+Ihr seid von hier. {einzahl-mehrzahl: Die Form in „Soy de aquí.“ meint eine andere Person als „Ihr seid von hier.“.}
+ F Es de aquí.+Ich bin von hier. {person-verwechselt: Die Form in „Es de aquí.“ meint eine andere Person als „Ich bin von hier.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Es de aquí.“.
+ ERKL: Soy de aquí = Ich bin von hier; Es de aquí = Er oder sie ist von hier; Son de aquí = Sie sind von hier; Sois de aquí = Ihr seid von hier. Jede Person hat bei ser ihre eigene Form.
+## seed 26
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Es de Chile. -> Er oder sie ist aus Chile. ; Soy de Chile. -> Ich bin aus Chile. ; Somos de Chile. -> Wir sind aus Chile. ; Sois de Chile. -> Ihr seid aus Chile.
+ F Es de Chile.+Ich bin aus Chile. {person-verwechselt: Die Form in „Es de Chile.“ meint eine andere Person als „Ich bin aus Chile.“.}
+ F Es de Chile.+Wir sind aus Chile. {einzahl-mehrzahl: Die Form in „Es de Chile.“ meint eine andere Person als „Wir sind aus Chile.“.}
+ F Es de Chile.+Ihr seid aus Chile. {einzahl-mehrzahl: Die Form in „Es de Chile.“ meint eine andere Person als „Ihr seid aus Chile.“.}
+ F Soy de Chile.+Er oder sie ist aus Chile. {person-verwechselt: Die Form in „Soy de Chile.“ meint eine andere Person als „Er oder sie ist aus Chile.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Soy de Chile.“.
+ ERKL: Es de Chile = Er oder sie ist aus Chile; Soy de Chile = Ich bin aus Chile; Somos de Chile = Wir sind aus Chile; Sois de Chile = Ihr seid aus Chile. Jede Person hat bei ser ihre eigene Form.
+## seed 27
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Soy de Cuba. -> Ich bin aus Kuba. ; Sois de Cuba. -> Ihr seid aus Kuba. ; Eres de Cuba. -> Du bist aus Kuba. ; Somos de Cuba. -> Wir sind aus Kuba.
+ F Soy de Cuba.+Ihr seid aus Kuba. {einzahl-mehrzahl: Die Form in „Soy de Cuba.“ meint eine andere Person als „Ihr seid aus Kuba.“.}
+ F Soy de Cuba.+Du bist aus Kuba. {person-verwechselt: Die Form in „Soy de Cuba.“ meint eine andere Person als „Du bist aus Kuba.“.}
+ F Soy de Cuba.+Wir sind aus Kuba. {einzahl-mehrzahl: Die Form in „Soy de Cuba.“ meint eine andere Person als „Wir sind aus Kuba.“.}
+ F Sois de Cuba.+Ich bin aus Kuba. {einzahl-mehrzahl: Die Form in „Sois de Cuba.“ meint eine andere Person als „Ich bin aus Kuba.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Sois de Cuba.“.
+ ERKL: Soy de Cuba = Ich bin aus Kuba; Sois de Cuba = Ihr seid aus Kuba; Eres de Cuba = Du bist aus Kuba; Somos de Cuba = Wir sind aus Kuba. Jede Person hat bei ser ihre eigene Form.
+## seed 28
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Sois de Italia. -> Ihr seid aus Italien. ; Son de Italia. -> Sie sind aus Italien. ; Somos de Italia. -> Wir sind aus Italien. ; Eres de Italia. -> Du bist aus Italien.
+ F Sois de Italia.+Sie sind aus Italien. {person-verwechselt: Die Form in „Sois de Italia.“ meint eine andere Person als „Sie sind aus Italien.“.}
+ F Sois de Italia.+Wir sind aus Italien. {person-verwechselt: Die Form in „Sois de Italia.“ meint eine andere Person als „Wir sind aus Italien.“.}
+ F Sois de Italia.+Du bist aus Italien. {einzahl-mehrzahl: Die Form in „Sois de Italia.“ meint eine andere Person als „Du bist aus Italien.“.}
+ F Son de Italia.+Ihr seid aus Italien. {person-verwechselt: Die Form in „Son de Italia.“ meint eine andere Person als „Ihr seid aus Italien.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Son de Italia.“.
+ ERKL: Sois de Italia = Ihr seid aus Italien; Son de Italia = Sie sind aus Italien; Somos de Italia = Wir sind aus Italien; Eres de Italia = Du bist aus Italien. Jede Person hat bei ser ihre eigene Form.
+## seed 29
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Son de Ecuador. -> Sie sind aus Ecuador. ; Es de Ecuador. -> Er oder sie ist aus Ecuador. ; Somos de Ecuador. -> Wir sind aus Ecuador. ; Sois de Ecuador. -> Ihr seid aus Ecuador.
+ F Son de Ecuador.+Er oder sie ist aus Ecuador. {einzahl-mehrzahl: Die Form in „Son de Ecuador.“ meint eine andere Person als „Er oder sie ist aus Ecuador.“.}
+ F Son de Ecuador.+Wir sind aus Ecuador. {person-verwechselt: Die Form in „Son de Ecuador.“ meint eine andere Person als „Wir sind aus Ecuador.“.}
+ F Son de Ecuador.+Ihr seid aus Ecuador. {person-verwechselt: Die Form in „Son de Ecuador.“ meint eine andere Person als „Ihr seid aus Ecuador.“.}
+ F Es de Ecuador.+Sie sind aus Ecuador. {einzahl-mehrzahl: Die Form in „Es de Ecuador.“ meint eine andere Person als „Sie sind aus Ecuador.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Es de Ecuador.“.
+ ERKL: Son de Ecuador = Sie sind aus Ecuador; Es de Ecuador = Er oder sie ist aus Ecuador; Somos de Ecuador = Wir sind aus Ecuador; Sois de Ecuador = Ihr seid aus Ecuador. Jede Person hat bei ser ihre eigene Form.
+## seed 30
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  Soy de Francia. -> Ich bin aus Frankreich. ; Son de Francia. -> Sie sind aus Frankreich. ; Somos de Francia. -> Wir sind aus Frankreich. ; Sois de Francia. -> Ihr seid aus Frankreich.
+ F Soy de Francia.+Sie sind aus Frankreich. {einzahl-mehrzahl: Die Form in „Soy de Francia.“ meint eine andere Person als „Sie sind aus Frankreich.“.}
+ F Soy de Francia.+Wir sind aus Frankreich. {einzahl-mehrzahl: Die Form in „Soy de Francia.“ meint eine andere Person als „Wir sind aus Frankreich.“.}
+ F Soy de Francia.+Ihr seid aus Frankreich. {einzahl-mehrzahl: Die Form in „Soy de Francia.“ meint eine andere Person als „Ihr seid aus Frankreich.“.}
+ F Son de Francia.+Ich bin aus Frankreich. {einzahl-mehrzahl: Die Form in „Son de Francia.“ meint eine andere Person als „Ich bin aus Frankreich.“.}
+ TIPPS: Alle Sätze nennen denselben Ort. Es kommt also auf die Form von ser an. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Son de Francia.“.
+ ERKL: Soy de Francia = Ich bin aus Frankreich; Son de Francia = Sie sind aus Frankreich; Somos de Francia = Wir sind aus Frankreich; Sois de Francia = Ihr seid aus Frankreich. Jede Person hat bei ser ihre eigene Form.

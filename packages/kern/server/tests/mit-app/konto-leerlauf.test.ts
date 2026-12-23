@@ -3,6 +3,7 @@
 // zweites Gerät, Merkmal für die neue Anmeldung, Schalter aus und Einzel-Container. Die Zeit vergeht, indem die Zeitpunkte in der Datenbank zurückwandern.
 //   npx tsx --test ../../packages/kern/server/tests/mit-app/konto-leerlauf.test.ts   (in einer App; läuft in allen vieren)
 
+import { ALLE_MIT_EIGENEM } from "./eigenes-fach.ts";
 import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
@@ -21,7 +22,7 @@ import { startMockOidc, type MockOidc } from "./mock-oidc.ts";
 
 const options: ProvisioningOptions = { teacherRoles: ["Lehrer"].map(normalizeName), teacherGroups: [], classPattern: new RegExp(DEFAULT_CLASS_GROUP_PATTERN, "i"), classAllowlist: [], secret: "s" };
 const catalog = buildCatalog({ grade: 5, chapters: [{ number: "1", title: "Zahlen", sections: [{ number: "1.1", title: "Daten", blocks: [{ id: "a", title: "Übung a", coverage: "taught", levels: { 1: "x", 2: "y", 3: "z" } }] }] }] }, () => ({ levels: [1, 2, 3] as (1 | 2 | 3)[] }));
-const MIT = { MERICI_TEST_PRAEFIX: "1", KONTO_SCHICHT: "an", KONTO_SITZUNG: "an", FAECHER: "mathe,physik,informatik,musik", KONTO_LEERLAUF_MINUTEN: "45", OIDC_NACH_ABMELDEN: "login" };
+const MIT = { MERICI_TEST_PRAEFIX: "1", KONTO_SCHICHT: "an", KONTO_SITZUNG: "an", FAECHER: ALLE_MIT_EIGENEM, KONTO_LEERLAUF_MINUTEN: "45", OIDC_NACH_ABMELDEN: "login" };
 const KONTO = kontoCookieName(false);
 
 const mocks: MockOidc[] = [];

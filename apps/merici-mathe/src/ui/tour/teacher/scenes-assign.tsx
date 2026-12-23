@@ -78,7 +78,7 @@ const CLASS_TABS: { id: ClassTab; label: string; x: number; w: number }[] = [
 ];
 /** Mitte der Reiter (Bühnenkoordinaten) – für den Zeiger */
 export const CLASS_TAB_POS = Object.fromEntries(CLASS_TABS.map((t) => [t.id, [t.x + t.w / 2, 112]])) as Record<ClassTab, [number, number]>;
-/** Kopf der Klassenseite: Klassenname, grüner Knopf „Verteilen …“ (nicht bei Fragen, Lob, Einstellungen), die sechs Reiter */
+/** Kopf der Klassenseite: Klassenname, blauer Knopf „Verteilen …“ (nicht bei Fragen, Lob, Einstellungen), die sechs Reiter */
 export function ClassPage({ tab, button = true, children }: { tab: ClassTab; button?: boolean; children?: React.ReactNode }) {
   const showButton = button && tab !== "fragen" && tab !== "lob" && tab !== "einst";
   return (

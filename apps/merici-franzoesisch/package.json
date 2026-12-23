@@ -1,0 +1,39 @@
+{
+  "name": "merici-franzoesisch",
+  "private": true,
+  "license": "MIT",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c blue,green \"npm:dev:server\" \"npm:dev:web\"",
+    "dev:web": "vite",
+    "dev:server": "tsx watch --env-file-if-exists=.env server/index.ts",
+    "build": "tsc --noEmit && tsc --noEmit -p server && vite build && node ../../packages/kern/scripts/precompress.mjs dist",
+    "build:docker": "vite build && node ../../packages/kern/scripts/precompress.mjs dist",
+    "start": "NODE_ENV=production tsx --env-file-if-exists=.env server/index.ts",
+    "admin:reset-password": "tsx --env-file-if-exists=.env ../../packages/kern/scripts/admin-reset-password.ts",
+    "lint:ui": "node ../../packages/kern/scripts/check-no-native-select.mjs",
+    "test:content": "tsx src/content/selftest.ts",
+    "check": "tsc --noEmit -p . && tsc --noEmit -p server && npm run test:content && vite build"
+  },
+  "dependencies": {
+    "@schule/kern": "*",
+    "@schule/luecken": "*",
+    "@schule/sprachen": "*",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.2",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "concurrently": "^10.0.5",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.0",
+    "vite": "^8.3.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

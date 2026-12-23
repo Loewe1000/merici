@@ -1,0 +1,25 @@
+/* Dialog „Einstellungen“ (Schrift) */
+.padset-dialog { border: 0; padding: 0; border-radius: 18px; width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: var(--surface); color: var(--ink); box-shadow: 0 20px 60px rgba(10, 30, 25, .35); }
+.padset-dialog::backdrop { background: rgba(10, 25, 20, .45); }
+.padset { padding: 18px 20px 20px; display: grid; gap: 14px; overflow-y: auto; max-height: calc(100dvh - 24px); }
+.padset-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.padset-head h2 { margin: 0; font-size: 1.25rem; }
+.padset-head p { margin: 4px 0 0; color: var(--muted); font-size: .95rem; }
+.padset-panel { display: grid; gap: 14px; }
+.padset-options { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.padset-options.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 560px) { .padset-options, .padset-options.two { grid-template-columns: 1fr; } }
+.padset-sub { font-size: 1.02rem; margin: 18px 0 8px; }
+.padset-opt {
+  position: relative; display: grid; gap: 8px; text-align: left; padding: 12px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer;
+}
+.padset-opt:hover { border-color: var(--line-strong); }
+.padset-opt[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.padset-opt strong { font-size: 1.02rem; display: flex; align-items: center; gap: 6px; }
+.padset-opt .padset-check { margin-left: auto; color: var(--accent-strong); }
+.padset-opt span.padset-text { color: var(--muted); font-size: .9rem; line-height: 1.35; }
+.padset-actions { display: flex; justify-content: flex-end; }
+/* Vorschau der Textschrift im Einstellungsdialog: zeigt immer ihre eigene Schrift */
+.padset-textfont { display: block; min-height: 56px; font-size: 1.15rem; line-height: 1.5; }
+.padset-textfont.tf-dyslexic { font-family: "MM OpenDyslexic", sans-serif; font-size: 1rem; }
+.padset-textfont.tf-lexend { font-family: "MM Lexend", sans-serif; }

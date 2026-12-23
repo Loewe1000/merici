@@ -248,9 +248,11 @@ test("Verwaltung an der Wurzel: neutrale Akzentfarben hell und dunkel, dieselben
   assert.deepEqual(dunkel, gewaehlt);
   const seite = verwaltungSeite("<html><head></head></html>");
   assert.ok(seite.includes(`content="${hell["--bg"]}" media="(prefers-color-scheme: light)"`) && seite.includes(`content="${dunkel["--bg"]}" media="(prefers-color-scheme: dark)"`));
-  for (const fach of ["mathe", "physik", "informatik", "musik"]) {
-    const thema = fs.readFileSync(path.join(wurzel, `apps/merici-${fach}/src/theme.css`), "utf8");
-    const akzente = [...thema.matchAll(/--(?:brand|accent|accent-strong|accent-soft|focus):\s*(#[0-9a-fA-F]{3,8})/g)].map((m) => m[1]!.toLowerCase());
+  // Bedienfarben stehen im gemeinsamen Thema, die Fachfarbe (--fach) je App in theme.css: beides hat in der Verwaltung nichts zu suchen
+  const gemeinsam = fs.readFileSync(path.join(wurzel, "packages/kern/src/ui/thema.css"), "utf8");
+  for (const fach of ["mathe", "physik", "informatik", "musik", "deutsch", "englisch", "franzoesisch", "spanisch", "latein"]) {
+    const thema = gemeinsam + fs.readFileSync(path.join(wurzel, `apps/merici-${fach}/src/theme.css`), "utf8");
+    const akzente = [...thema.matchAll(/--(?:fach|brand|accent|accent-strong|accent-soft|focus):\s*(#[0-9a-fA-F]{3,8})/g)].map((m) => m[1]!.toLowerCase());
     assert.ok(akzente.length > 0);
     for (const name of ["--brand", "--accent", "--accent-strong", "--accent-soft", "--focus"]) {
       for (const b of [hell, dunkel]) assert.ok(b[name] && !akzente.includes(b[name]!.toLowerCase()), `${name} ist eine Farbe von ${fach}`);

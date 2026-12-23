@@ -27,6 +27,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { alle, eine, inTransaktion, schreibe, type KontoRoh } from "./db.ts";
 import { aboAnmeldungBeendet, vergissAboAnmeldung } from "./leerlauf.ts";
 import { personDerFachPerson } from "./personen.ts";
+import { fachFilterDerPerson } from "./sichtbare-faecher.ts";
 import { kontoCodeGeheimnis, kontoSitzungFaecherListe } from "./schalter.ts";
 import { kontoKontext, type KontoKontext } from "./sitzung.ts";
 import { fachName } from "../../src/shared/konto-types.ts";
@@ -210,6 +211,8 @@ export function kontoAbosFuerVersand(db: DatabaseSync, userId: string, env: Umge
   const kennung = aktuelleSchluesselKennung(env);
   if (kennung) schreibe(k.roh, "DELETE FROM konto__push_abo WHERE person_id = ? AND schluessel <> '' AND schluessel <> ?", person, kennung);
   loescheBeendeteAbos(k, person);
+  // der Titel nennt das Fach: ein Fach nur für Plattform-Admins schickt an niemanden sonst (die Abos bleiben für die anderen Fächer)
+  if (!fachFilterDerPerson(k.roh, person, env)(k.fach)) return { fach: k.fach, abos: [] };
   const abos = alle<KontoAboZeile>(
     k.roh,
     `SELECT ${ABO_SPALTEN} FROM konto__push_abo WHERE person_id = ? AND (',' || faecher || ',') LIKE ? ORDER BY created_at`,
@@ -341,8 +344,10 @@ export function entscheideBenachrichtigung(zeilen: readonly BenachrichtigungZeil
 }
 
 /** Fächer der Person mit Rolle (für die Liste in „Mein Konto“), in fester Reihenfolge */
-export function faecherMitRolle(roh: KontoRoh, personId: string): { fach: string; rolle: "teacher" | "student" }[] {
+export function faecherMitRolle(roh: KontoRoh, personId: string, env: Umgebung = process.env): { fach: string; rolle: "teacher" | "student" }[] {
+  const sichtbar = fachFilterDerPerson(roh, personId, env);
   return alle<{ fach: string; rolle: string }>(roh, "SELECT fach, rolle FROM konto__zuordnung WHERE person_id = ? ORDER BY fach", personId)
+    .filter((z) => sichtbar(z.fach))
     .map((z) => ({ fach: z.fach, rolle: z.rolle === "teacher" ? "teacher" as const : "student" as const }));
 }
 
@@ -352,7 +357,7 @@ export function faecherMitRolle(roh: KontoRoh, personId: string): { fach: string
  */
 export function wirksameFaecher(k: KontoKontext, personId: string, env: Umgebung = process.env): { fach: string; rolle: "teacher" | "student" }[] {
   const mitSitzung = new Set([...kontoSitzungFaecherListe(k.fach, env), k.fach]);
-  return faecherMitRolle(k.roh, personId).filter((f) => mitSitzung.has(f.fach));
+  return faecherMitRolle(k.roh, personId, env).filter((f) => mitSitzung.has(f.fach));
 }
 
 /**
@@ -363,7 +368,7 @@ export function kontoBenachrichtigungsLage(db: DatabaseSync, userId: string, env
   const p = kontoPersonFuerPush(db, userId, env);
   if (!p) return null;
   const faecher = wirksameFaecher(p.k, p.person, env);
-  const ohneKonto = faecherMitRolle(p.k.roh, p.person).map((f) => f.fach).filter((f) => !faecher.some((x) => x.fach === f));
+  const ohneKonto = faecherMitRolle(p.k.roh, p.person, env).map((f) => f.fach).filter((f) => !faecher.some((x) => x.fach === f));
   return { fach: p.k.fach, faecher, ohneKonto, zeilen: benachrichtigungenDerPerson(p.k.roh, p.person) };
 }
 
@@ -409,6 +414,8 @@ export async function sendeKontoMitteilung(
     const p = eine<{ state: string }>(roh, "SELECT state FROM konto__person WHERE id = ?", personId);
     if (!p) return 0;
     if (p.state === "gesperrt") { schreibe(roh, "DELETE FROM konto__push_abo WHERE person_id = ?", personId); return 0; }
+    // die Mitteilung nennt das Fach im Titel
+    if (!fachFilterDerPerson(roh, personId, env)(fach)) return 0;
     const marke = eine<{ zeit: string }>(roh, "SELECT zeit FROM konto__abmeldung WHERE person_id = ?", personId);
     if (marke) schreibe(roh, "DELETE FROM konto__push_abo WHERE person_id = ? AND created_at < ?", personId, marke.zeit);
     const kennung = schluesselKennung(keys.publicKey);

@@ -1,0 +1,270 @@
+## seed 1
+[Z] Welches Wort passt zu welcher Umschreibung?
+  el hijo de mi tío -> el primo ; el hijo de mi hermano -> el sobrino ; una sala grande para hacer deporte -> el gimnasio ; la hija de mi tía -> la prima ; un lugar para jugar en el recreo -> el patio
+ F el hijo de mi tío+el sobrino {verwandtschaft-verwechselt: „el sobrino“ passt nicht zu „el hijo de mi tío“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F el hijo de mi tío+el gimnasio {verwandtschaft-verwechselt: „el gimnasio“ passt nicht zu „el hijo de mi tío“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F el hijo de mi tío+la prima {verwandtschaft-verwechselt: „la prima“ passt nicht zu „el hijo de mi tío“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F el hijo de mi tío+el patio {verwandtschaft-verwechselt: „el patio“ passt nicht zu „el hijo de mi tío“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „el hijo de mi tío“, welche Karten noch übrig sind.
+ ERKL: el hijo de mi tío: el primo; el hijo de mi hermano: el sobrino; una sala grande para hacer deporte: el gimnasio; la hija de mi tía: la prima; un lugar para jugar en el recreo: el patio.
+## seed 2
+[Z] Welches Wort passt zu welcher Umschreibung?
+  la madre de mi madre -> la abuela ; el hijo de mi tío -> el primo ; la madre de mi abuelo -> la bisabuela ; la hija de mi hermana -> la sobrina ; una bolsa para llevar los libros -> la mochila
+ F la madre de mi madre+el primo {verwandtschaft-verwechselt: „el primo“ passt nicht zu „la madre de mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la madre de mi madre+la bisabuela {verwandtschaft-verwechselt: „la bisabuela“ passt nicht zu „la madre de mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la madre de mi madre+la sobrina {verwandtschaft-verwechselt: „la sobrina“ passt nicht zu „la madre de mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la madre de mi madre+la mochila {verwandtschaft-verwechselt: „la mochila“ passt nicht zu „la madre de mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „la madre de mi madre“, welche Karten noch übrig sind.
+ ERKL: la madre de mi madre: la abuela; el hijo de mi tío: el primo; la madre de mi abuelo: la bisabuela; la hija de mi hermana: la sobrina; una bolsa para llevar los libros: la mochila.
+## seed 3
+[Z] Welches Wort passt zu welcher Umschreibung?
+  una sala llena de libros -> la biblioteca ; una bolsa para llevar los libros -> la mochila ; una máquina para calcular -> la calculadora ; la hija de mi hermana -> la sobrina ; mi abuelo y mi abuela -> los abuelos
+ F una sala llena de libros+la mochila {verwandtschaft-verwechselt: „la mochila“ passt nicht zu „una sala llena de libros“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una sala llena de libros+la calculadora {verwandtschaft-verwechselt: „la calculadora“ passt nicht zu „una sala llena de libros“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una sala llena de libros+la sobrina {verwandtschaft-verwechselt: „la sobrina“ passt nicht zu „una sala llena de libros“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una sala llena de libros+los abuelos {verwandtschaft-verwechselt: „los abuelos“ passt nicht zu „una sala llena de libros“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „una sala llena de libros“, welche Karten noch übrig sind.
+ ERKL: una sala llena de libros: la biblioteca; una bolsa para llevar los libros: la mochila; una máquina para calcular: la calculadora; la hija de mi hermana: la sobrina; mi abuelo y mi abuela: los abuelos.
+## seed 4
+[Z] Welches Wort passt zu welcher Umschreibung?
+  una sala grande para hacer deporte -> el gimnasio ; mi padre y mi madre -> los padres ; la madre de mi abuelo -> la bisabuela ; una cosa para borrar -> la goma ; el hijo de mi hermano -> el sobrino
+ F una sala grande para hacer deporte+los padres {verwandtschaft-verwechselt: „los padres“ passt nicht zu „una sala grande para hacer deporte“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una sala grande para hacer deporte+la bisabuela {verwandtschaft-verwechselt: „la bisabuela“ passt nicht zu „una sala grande para hacer deporte“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una sala grande para hacer deporte+la goma {verwandtschaft-verwechselt: „la goma“ passt nicht zu „una sala grande para hacer deporte“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una sala grande para hacer deporte+el sobrino {verwandtschaft-verwechselt: „el sobrino“ passt nicht zu „una sala grande para hacer deporte“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „una sala grande para hacer deporte“, welche Karten noch übrig sind.
+ ERKL: una sala grande para hacer deporte: el gimnasio; mi padre y mi madre: los padres; la madre de mi abuelo: la bisabuela; una cosa para borrar: la goma; el hijo de mi hermano: el sobrino.
+## seed 5
+[Z] Welches Wort passt zu welcher Umschreibung?
+  la madre de mi abuelo -> la bisabuela ; una sala grande para hacer deporte -> el gimnasio ; un lugar para jugar en el recreo -> el patio ; la hija de mi tía -> la prima ; la madre de mi madre -> la abuela
+ F la madre de mi abuelo+el gimnasio {verwandtschaft-verwechselt: „el gimnasio“ passt nicht zu „la madre de mi abuelo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la madre de mi abuelo+el patio {verwandtschaft-verwechselt: „el patio“ passt nicht zu „la madre de mi abuelo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la madre de mi abuelo+la prima {verwandtschaft-verwechselt: „la prima“ passt nicht zu „la madre de mi abuelo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la madre de mi abuelo+la abuela {verwandtschaft-verwechselt: „la abuela“ passt nicht zu „la madre de mi abuelo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „la madre de mi abuelo“, welche Karten noch übrig sind.
+ ERKL: la madre de mi abuelo: la bisabuela; una sala grande para hacer deporte: el gimnasio; un lugar para jugar en el recreo: el patio; la hija de mi tía: la prima; la madre de mi madre: la abuela.
+## seed 6
+[Z] Welches Wort passt zu welcher Umschreibung?
+  mi padre y mi madre -> los padres ; una cosa para borrar -> la goma ; el padre de mi abuela -> el bisabuelo ; mi abuelo y mi abuela -> los abuelos ; un lugar para jugar en el recreo -> el patio
+ F mi padre y mi madre+la goma {verwandtschaft-verwechselt: „la goma“ passt nicht zu „mi padre y mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F mi padre y mi madre+el bisabuelo {verwandtschaft-verwechselt: „el bisabuelo“ passt nicht zu „mi padre y mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F mi padre y mi madre+los abuelos {verwandtschaft-verwechselt: „los abuelos“ passt nicht zu „mi padre y mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F mi padre y mi madre+el patio {verwandtschaft-verwechselt: „el patio“ passt nicht zu „mi padre y mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „mi padre y mi madre“, welche Karten noch übrig sind.
+ ERKL: mi padre y mi madre: los padres; una cosa para borrar: la goma; el padre de mi abuela: el bisabuelo; mi abuelo y mi abuela: los abuelos; un lugar para jugar en el recreo: el patio.
+## seed 7
+[Z] Welches Wort passt zu welcher Umschreibung?
+  la hija de mi hermana -> la sobrina ; una persona que enseña en el colegio (hombre) -> el profesor ; mi abuelo y mi abuela -> los abuelos ; el padre de mi abuela -> el bisabuelo ; una sala grande para hacer deporte -> el gimnasio
+ F la hija de mi hermana+el profesor {verwandtschaft-verwechselt: „el profesor“ passt nicht zu „la hija de mi hermana“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la hija de mi hermana+los abuelos {verwandtschaft-verwechselt: „los abuelos“ passt nicht zu „la hija de mi hermana“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la hija de mi hermana+el bisabuelo {verwandtschaft-verwechselt: „el bisabuelo“ passt nicht zu „la hija de mi hermana“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la hija de mi hermana+el gimnasio {verwandtschaft-verwechselt: „el gimnasio“ passt nicht zu „la hija de mi hermana“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „la hija de mi hermana“, welche Karten noch übrig sind.
+ ERKL: la hija de mi hermana: la sobrina; una persona que enseña en el colegio (hombre): el profesor; mi abuelo y mi abuela: los abuelos; el padre de mi abuela: el bisabuelo; una sala grande para hacer deporte: el gimnasio.
+## seed 8
+[Z] Welches Wort passt zu welcher Umschreibung?
+  una máquina para calcular -> la calculadora ; la hija de mi hermana -> la sobrina ; mi padre y mi madre -> los padres ; el hijo de mi hermano -> el sobrino ; una cosa para cortar -> las tijeras
+ F una máquina para calcular+la sobrina {verwandtschaft-verwechselt: „la sobrina“ passt nicht zu „una máquina para calcular“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una máquina para calcular+los padres {verwandtschaft-verwechselt: „los padres“ passt nicht zu „una máquina para calcular“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una máquina para calcular+el sobrino {verwandtschaft-verwechselt: „el sobrino“ passt nicht zu „una máquina para calcular“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una máquina para calcular+las tijeras {verwandtschaft-verwechselt: „las tijeras“ passt nicht zu „una máquina para calcular“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „una máquina para calcular“, welche Karten noch übrig sind.
+ ERKL: una máquina para calcular: la calculadora; la hija de mi hermana: la sobrina; mi padre y mi madre: los padres; el hijo de mi hermano: el sobrino; una cosa para cortar: las tijeras.
+## seed 9
+[Z] Welches Wort passt zu welcher Umschreibung?
+  la madre de mi madre -> la abuela ; una máquina para calcular -> la calculadora ; el padre de mi padre -> el abuelo ; un lugar para jugar en el recreo -> el patio ; el padre de mi abuela -> el bisabuelo
+ F la madre de mi madre+la calculadora {verwandtschaft-verwechselt: „la calculadora“ passt nicht zu „la madre de mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la madre de mi madre+el abuelo {verwandtschaft-verwechselt: „el abuelo“ passt nicht zu „la madre de mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la madre de mi madre+el patio {verwandtschaft-verwechselt: „el patio“ passt nicht zu „la madre de mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la madre de mi madre+el bisabuelo {verwandtschaft-verwechselt: „el bisabuelo“ passt nicht zu „la madre de mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „la madre de mi madre“, welche Karten noch übrig sind.
+ ERKL: la madre de mi madre: la abuela; una máquina para calcular: la calculadora; el padre de mi padre: el abuelo; un lugar para jugar en el recreo: el patio; el padre de mi abuela: el bisabuelo.
+## seed 10
+[Z] Welches Wort passt zu welcher Umschreibung?
+  la madre de mi abuelo -> la bisabuela ; el hijo de mi tío -> el primo ; una cosa para borrar -> la goma ; la hermana de mi padre -> la tía ; una cosa para cortar -> las tijeras
+ F la madre de mi abuelo+el primo {verwandtschaft-verwechselt: „el primo“ passt nicht zu „la madre de mi abuelo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la madre de mi abuelo+la goma {verwandtschaft-verwechselt: „la goma“ passt nicht zu „la madre de mi abuelo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la madre de mi abuelo+la tía {verwandtschaft-verwechselt: „la tía“ passt nicht zu „la madre de mi abuelo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la madre de mi abuelo+las tijeras {verwandtschaft-verwechselt: „las tijeras“ passt nicht zu „la madre de mi abuelo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „la madre de mi abuelo“, welche Karten noch übrig sind.
+ ERKL: la madre de mi abuelo: la bisabuela; el hijo de mi tío: el primo; una cosa para borrar: la goma; la hermana de mi padre: la tía; una cosa para cortar: las tijeras.
+## seed 11
+[Z] Welches Wort passt zu welcher Umschreibung?
+  el padre de mi padre -> el abuelo ; mi abuelo y mi abuela -> los abuelos ; mi padre y mi madre -> los padres ; un lugar para jugar en el recreo -> el patio ; una bolsa para llevar los libros -> la mochila
+ F el padre de mi padre+los abuelos {verwandtschaft-verwechselt: „los abuelos“ passt nicht zu „el padre de mi padre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F el padre de mi padre+los padres {verwandtschaft-verwechselt: „los padres“ passt nicht zu „el padre de mi padre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F el padre de mi padre+el patio {verwandtschaft-verwechselt: „el patio“ passt nicht zu „el padre de mi padre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F el padre de mi padre+la mochila {verwandtschaft-verwechselt: „la mochila“ passt nicht zu „el padre de mi padre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „el padre de mi padre“, welche Karten noch übrig sind.
+ ERKL: el padre de mi padre: el abuelo; mi abuelo y mi abuela: los abuelos; mi padre y mi madre: los padres; un lugar para jugar en el recreo: el patio; una bolsa para llevar los libros: la mochila.
+## seed 12
+[Z] Welches Wort passt zu welcher Umschreibung?
+  mi padre y mi madre -> los padres ; un lugar para jugar en el recreo -> el patio ; el hijo de mi tío -> el primo ; la hermana de mi padre -> la tía ; la hija de mi tía -> la prima
+ F mi padre y mi madre+el patio {verwandtschaft-verwechselt: „el patio“ passt nicht zu „mi padre y mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F mi padre y mi madre+el primo {verwandtschaft-verwechselt: „el primo“ passt nicht zu „mi padre y mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F mi padre y mi madre+la tía {verwandtschaft-verwechselt: „la tía“ passt nicht zu „mi padre y mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F mi padre y mi madre+la prima {verwandtschaft-verwechselt: „la prima“ passt nicht zu „mi padre y mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „mi padre y mi madre“, welche Karten noch übrig sind.
+ ERKL: mi padre y mi madre: los padres; un lugar para jugar en el recreo: el patio; el hijo de mi tío: el primo; la hermana de mi padre: la tía; la hija de mi tía: la prima.
+## seed 13
+[Z] Welches Wort passt zu welcher Umschreibung?
+  una sala llena de libros -> la biblioteca ; la madre de mi madre -> la abuela ; una máquina para calcular -> la calculadora ; el hijo de mi tío -> el primo ; el hijo de mi hermano -> el sobrino
+ F una sala llena de libros+la abuela {verwandtschaft-verwechselt: „la abuela“ passt nicht zu „una sala llena de libros“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una sala llena de libros+la calculadora {verwandtschaft-verwechselt: „la calculadora“ passt nicht zu „una sala llena de libros“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una sala llena de libros+el primo {verwandtschaft-verwechselt: „el primo“ passt nicht zu „una sala llena de libros“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una sala llena de libros+el sobrino {verwandtschaft-verwechselt: „el sobrino“ passt nicht zu „una sala llena de libros“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „una sala llena de libros“, welche Karten noch übrig sind.
+ ERKL: una sala llena de libros: la biblioteca; la madre de mi madre: la abuela; una máquina para calcular: la calculadora; el hijo de mi tío: el primo; el hijo de mi hermano: el sobrino.
+## seed 14
+[Z] Welches Wort passt zu welcher Umschreibung?
+  el padre de mi padre -> el abuelo ; una persona que enseña en el colegio (hombre) -> el profesor ; la hija de mi tía -> la prima ; una bolsa para llevar los libros -> la mochila ; el hijo de mi tío -> el primo
+ F el padre de mi padre+el profesor {verwandtschaft-verwechselt: „el profesor“ passt nicht zu „el padre de mi padre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F el padre de mi padre+la prima {verwandtschaft-verwechselt: „la prima“ passt nicht zu „el padre de mi padre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F el padre de mi padre+la mochila {verwandtschaft-verwechselt: „la mochila“ passt nicht zu „el padre de mi padre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F el padre de mi padre+el primo {verwandtschaft-verwechselt: „el primo“ passt nicht zu „el padre de mi padre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „el padre de mi padre“, welche Karten noch übrig sind.
+ ERKL: el padre de mi padre: el abuelo; una persona que enseña en el colegio (hombre): el profesor; la hija de mi tía: la prima; una bolsa para llevar los libros: la mochila; el hijo de mi tío: el primo.
+## seed 15
+[Z] Welches Wort passt zu welcher Umschreibung?
+  una sala llena de libros -> la biblioteca ; un lugar para jugar en el recreo -> el patio ; una sala grande para hacer deporte -> el gimnasio ; el hijo de mi hermano -> el sobrino ; una bolsa para llevar los libros -> la mochila
+ F una sala llena de libros+el patio {verwandtschaft-verwechselt: „el patio“ passt nicht zu „una sala llena de libros“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una sala llena de libros+el gimnasio {verwandtschaft-verwechselt: „el gimnasio“ passt nicht zu „una sala llena de libros“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una sala llena de libros+el sobrino {verwandtschaft-verwechselt: „el sobrino“ passt nicht zu „una sala llena de libros“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una sala llena de libros+la mochila {verwandtschaft-verwechselt: „la mochila“ passt nicht zu „una sala llena de libros“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „una sala llena de libros“, welche Karten noch übrig sind.
+ ERKL: una sala llena de libros: la biblioteca; un lugar para jugar en el recreo: el patio; una sala grande para hacer deporte: el gimnasio; el hijo de mi hermano: el sobrino; una bolsa para llevar los libros: la mochila.
+## seed 16
+[Z] Welches Wort passt zu welcher Umschreibung?
+  una máquina para calcular -> la calculadora ; una cosa para cortar -> las tijeras ; una persona que enseña en el colegio (hombre) -> el profesor ; el padre de mi abuela -> el bisabuelo ; una cosa para borrar -> la goma
+ F una máquina para calcular+las tijeras {verwandtschaft-verwechselt: „las tijeras“ passt nicht zu „una máquina para calcular“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una máquina para calcular+el profesor {verwandtschaft-verwechselt: „el profesor“ passt nicht zu „una máquina para calcular“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una máquina para calcular+el bisabuelo {verwandtschaft-verwechselt: „el bisabuelo“ passt nicht zu „una máquina para calcular“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una máquina para calcular+la goma {verwandtschaft-verwechselt: „la goma“ passt nicht zu „una máquina para calcular“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „una máquina para calcular“, welche Karten noch übrig sind.
+ ERKL: una máquina para calcular: la calculadora; una cosa para cortar: las tijeras; una persona que enseña en el colegio (hombre): el profesor; el padre de mi abuela: el bisabuelo; una cosa para borrar: la goma.
+## seed 17
+[Z] Welches Wort passt zu welcher Umschreibung?
+  la madre de mi madre -> la abuela ; una sala llena de libros -> la biblioteca ; el hermano de mi madre -> el tío ; el hijo de mi hermano -> el sobrino ; una sala grande para hacer deporte -> el gimnasio
+ F la madre de mi madre+la biblioteca {verwandtschaft-verwechselt: „la biblioteca“ passt nicht zu „la madre de mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la madre de mi madre+el tío {verwandtschaft-verwechselt: „el tío“ passt nicht zu „la madre de mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la madre de mi madre+el sobrino {verwandtschaft-verwechselt: „el sobrino“ passt nicht zu „la madre de mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la madre de mi madre+el gimnasio {verwandtschaft-verwechselt: „el gimnasio“ passt nicht zu „la madre de mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „la madre de mi madre“, welche Karten noch übrig sind.
+ ERKL: la madre de mi madre: la abuela; una sala llena de libros: la biblioteca; el hermano de mi madre: el tío; el hijo de mi hermano: el sobrino; una sala grande para hacer deporte: el gimnasio.
+## seed 18
+[Z] Welches Wort passt zu welcher Umschreibung?
+  un lugar para jugar en el recreo -> el patio ; la madre de mi abuelo -> la bisabuela ; la madre de mi madre -> la abuela ; una persona que enseña en el colegio (hombre) -> el profesor ; una sala llena de libros -> la biblioteca
+ F un lugar para jugar en el recreo+la bisabuela {verwandtschaft-verwechselt: „la bisabuela“ passt nicht zu „un lugar para jugar en el recreo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F un lugar para jugar en el recreo+la abuela {verwandtschaft-verwechselt: „la abuela“ passt nicht zu „un lugar para jugar en el recreo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F un lugar para jugar en el recreo+el profesor {verwandtschaft-verwechselt: „el profesor“ passt nicht zu „un lugar para jugar en el recreo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F un lugar para jugar en el recreo+la biblioteca {verwandtschaft-verwechselt: „la biblioteca“ passt nicht zu „un lugar para jugar en el recreo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „un lugar para jugar en el recreo“, welche Karten noch übrig sind.
+ ERKL: un lugar para jugar en el recreo: el patio; la madre de mi abuelo: la bisabuela; la madre de mi madre: la abuela; una persona que enseña en el colegio (hombre): el profesor; una sala llena de libros: la biblioteca.
+## seed 19
+[Z] Welches Wort passt zu welcher Umschreibung?
+  una máquina para calcular -> la calculadora ; un lugar para jugar en el recreo -> el patio ; una persona que enseña en el colegio (hombre) -> el profesor ; la hija de mi hermana -> la sobrina ; una bolsa para llevar los libros -> la mochila
+ F una máquina para calcular+el patio {verwandtschaft-verwechselt: „el patio“ passt nicht zu „una máquina para calcular“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una máquina para calcular+el profesor {verwandtschaft-verwechselt: „el profesor“ passt nicht zu „una máquina para calcular“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una máquina para calcular+la sobrina {verwandtschaft-verwechselt: „la sobrina“ passt nicht zu „una máquina para calcular“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una máquina para calcular+la mochila {verwandtschaft-verwechselt: „la mochila“ passt nicht zu „una máquina para calcular“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „una máquina para calcular“, welche Karten noch übrig sind.
+ ERKL: una máquina para calcular: la calculadora; un lugar para jugar en el recreo: el patio; una persona que enseña en el colegio (hombre): el profesor; la hija de mi hermana: la sobrina; una bolsa para llevar los libros: la mochila.
+## seed 20
+[Z] Welches Wort passt zu welcher Umschreibung?
+  una máquina para calcular -> la calculadora ; mi abuelo y mi abuela -> los abuelos ; una sala llena de libros -> la biblioteca ; una cosa para cortar -> las tijeras ; una bolsa para llevar los libros -> la mochila
+ F una máquina para calcular+los abuelos {verwandtschaft-verwechselt: „los abuelos“ passt nicht zu „una máquina para calcular“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una máquina para calcular+la biblioteca {verwandtschaft-verwechselt: „la biblioteca“ passt nicht zu „una máquina para calcular“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una máquina para calcular+las tijeras {verwandtschaft-verwechselt: „las tijeras“ passt nicht zu „una máquina para calcular“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una máquina para calcular+la mochila {verwandtschaft-verwechselt: „la mochila“ passt nicht zu „una máquina para calcular“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „una máquina para calcular“, welche Karten noch übrig sind.
+ ERKL: una máquina para calcular: la calculadora; mi abuelo y mi abuela: los abuelos; una sala llena de libros: la biblioteca; una cosa para cortar: las tijeras; una bolsa para llevar los libros: la mochila.
+## seed 21
+[Z] Welches Wort passt zu welcher Umschreibung?
+  la madre de mi abuelo -> la bisabuela ; la hija de mi tía -> la prima ; el padre de mi padre -> el abuelo ; el hermano de mi madre -> el tío ; mi abuelo y mi abuela -> los abuelos
+ F la madre de mi abuelo+la prima {verwandtschaft-verwechselt: „la prima“ passt nicht zu „la madre de mi abuelo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la madre de mi abuelo+el abuelo {verwandtschaft-verwechselt: „el abuelo“ passt nicht zu „la madre de mi abuelo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la madre de mi abuelo+el tío {verwandtschaft-verwechselt: „el tío“ passt nicht zu „la madre de mi abuelo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la madre de mi abuelo+los abuelos {verwandtschaft-verwechselt: „los abuelos“ passt nicht zu „la madre de mi abuelo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „la madre de mi abuelo“, welche Karten noch übrig sind.
+ ERKL: la madre de mi abuelo: la bisabuela; la hija de mi tía: la prima; el padre de mi padre: el abuelo; el hermano de mi madre: el tío; mi abuelo y mi abuela: los abuelos.
+## seed 22
+[Z] Welches Wort passt zu welcher Umschreibung?
+  el hijo de mi hermano -> el sobrino ; una bolsa para llevar los libros -> la mochila ; el hermano de mi madre -> el tío ; la madre de mi madre -> la abuela ; el padre de mi padre -> el abuelo
+ F el hijo de mi hermano+la mochila {verwandtschaft-verwechselt: „la mochila“ passt nicht zu „el hijo de mi hermano“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F el hijo de mi hermano+el tío {verwandtschaft-verwechselt: „el tío“ passt nicht zu „el hijo de mi hermano“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F el hijo de mi hermano+la abuela {verwandtschaft-verwechselt: „la abuela“ passt nicht zu „el hijo de mi hermano“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F el hijo de mi hermano+el abuelo {verwandtschaft-verwechselt: „el abuelo“ passt nicht zu „el hijo de mi hermano“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „el hijo de mi hermano“, welche Karten noch übrig sind.
+ ERKL: el hijo de mi hermano: el sobrino; una bolsa para llevar los libros: la mochila; el hermano de mi madre: el tío; la madre de mi madre: la abuela; el padre de mi padre: el abuelo.
+## seed 23
+[Z] Welches Wort passt zu welcher Umschreibung?
+  una persona que enseña en el colegio (hombre) -> el profesor ; mi padre y mi madre -> los padres ; el hijo de mi hermano -> el sobrino ; la madre de mi abuelo -> la bisabuela ; una cosa para borrar -> la goma
+ F una persona que enseña en el colegio (hombre)+los padres {verwandtschaft-verwechselt: „los padres“ passt nicht zu „una persona que enseña en el colegio (hombre)“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una persona que enseña en el colegio (hombre)+el sobrino {verwandtschaft-verwechselt: „el sobrino“ passt nicht zu „una persona que enseña en el colegio (hombre)“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una persona que enseña en el colegio (hombre)+la bisabuela {verwandtschaft-verwechselt: „la bisabuela“ passt nicht zu „una persona que enseña en el colegio (hombre)“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una persona que enseña en el colegio (hombre)+la goma {verwandtschaft-verwechselt: „la goma“ passt nicht zu „una persona que enseña en el colegio (hombre)“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „una persona que enseña en el colegio (hombre)“, welche Karten noch übrig sind.
+ ERKL: una persona que enseña en el colegio (hombre): el profesor; mi padre y mi madre: los padres; el hijo de mi hermano: el sobrino; la madre de mi abuelo: la bisabuela; una cosa para borrar: la goma.
+## seed 24
+[Z] Welches Wort passt zu welcher Umschreibung?
+  mi padre y mi madre -> los padres ; mi abuelo y mi abuela -> los abuelos ; la hija de mi hermana -> la sobrina ; una sala grande para hacer deporte -> el gimnasio ; la hermana de mi padre -> la tía
+ F mi padre y mi madre+los abuelos {verwandtschaft-verwechselt: „los abuelos“ passt nicht zu „mi padre y mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F mi padre y mi madre+la sobrina {verwandtschaft-verwechselt: „la sobrina“ passt nicht zu „mi padre y mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F mi padre y mi madre+el gimnasio {verwandtschaft-verwechselt: „el gimnasio“ passt nicht zu „mi padre y mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F mi padre y mi madre+la tía {verwandtschaft-verwechselt: „la tía“ passt nicht zu „mi padre y mi madre“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „mi padre y mi madre“, welche Karten noch übrig sind.
+ ERKL: mi padre y mi madre: los padres; mi abuelo y mi abuela: los abuelos; la hija de mi hermana: la sobrina; una sala grande para hacer deporte: el gimnasio; la hermana de mi padre: la tía.
+## seed 25
+[Z] Welches Wort passt zu welcher Umschreibung?
+  una persona que enseña en el colegio (hombre) -> el profesor ; una cosa para cortar -> las tijeras ; la madre de mi abuelo -> la bisabuela ; la hermana de mi padre -> la tía ; el padre de mi padre -> el abuelo
+ F una persona que enseña en el colegio (hombre)+las tijeras {verwandtschaft-verwechselt: „las tijeras“ passt nicht zu „una persona que enseña en el colegio (hombre)“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una persona que enseña en el colegio (hombre)+la bisabuela {verwandtschaft-verwechselt: „la bisabuela“ passt nicht zu „una persona que enseña en el colegio (hombre)“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una persona que enseña en el colegio (hombre)+la tía {verwandtschaft-verwechselt: „la tía“ passt nicht zu „una persona que enseña en el colegio (hombre)“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una persona que enseña en el colegio (hombre)+el abuelo {verwandtschaft-verwechselt: „el abuelo“ passt nicht zu „una persona que enseña en el colegio (hombre)“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „una persona que enseña en el colegio (hombre)“, welche Karten noch übrig sind.
+ ERKL: una persona que enseña en el colegio (hombre): el profesor; una cosa para cortar: las tijeras; la madre de mi abuelo: la bisabuela; la hermana de mi padre: la tía; el padre de mi padre: el abuelo.
+## seed 26
+[Z] Welches Wort passt zu welcher Umschreibung?
+  la madre de mi abuelo -> la bisabuela ; mi padre y mi madre -> los padres ; una bolsa para llevar los libros -> la mochila ; una máquina para calcular -> la calculadora ; el hermano de mi madre -> el tío
+ F la madre de mi abuelo+los padres {verwandtschaft-verwechselt: „los padres“ passt nicht zu „la madre de mi abuelo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la madre de mi abuelo+la mochila {verwandtschaft-verwechselt: „la mochila“ passt nicht zu „la madre de mi abuelo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la madre de mi abuelo+la calculadora {verwandtschaft-verwechselt: „la calculadora“ passt nicht zu „la madre de mi abuelo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F la madre de mi abuelo+el tío {verwandtschaft-verwechselt: „el tío“ passt nicht zu „la madre de mi abuelo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „la madre de mi abuelo“, welche Karten noch übrig sind.
+ ERKL: la madre de mi abuelo: la bisabuela; mi padre y mi madre: los padres; una bolsa para llevar los libros: la mochila; una máquina para calcular: la calculadora; el hermano de mi madre: el tío.
+## seed 27
+[Z] Welches Wort passt zu welcher Umschreibung?
+  una cosa para borrar -> la goma ; la hermana de mi padre -> la tía ; el padre de mi padre -> el abuelo ; el hijo de mi hermano -> el sobrino ; una sala grande para hacer deporte -> el gimnasio
+ F una cosa para borrar+la tía {verwandtschaft-verwechselt: „la tía“ passt nicht zu „una cosa para borrar“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una cosa para borrar+el abuelo {verwandtschaft-verwechselt: „el abuelo“ passt nicht zu „una cosa para borrar“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una cosa para borrar+el sobrino {verwandtschaft-verwechselt: „el sobrino“ passt nicht zu „una cosa para borrar“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una cosa para borrar+el gimnasio {verwandtschaft-verwechselt: „el gimnasio“ passt nicht zu „una cosa para borrar“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „una cosa para borrar“, welche Karten noch übrig sind.
+ ERKL: una cosa para borrar: la goma; la hermana de mi padre: la tía; el padre de mi padre: el abuelo; el hijo de mi hermano: el sobrino; una sala grande para hacer deporte: el gimnasio.
+## seed 28
+[Z] Welches Wort passt zu welcher Umschreibung?
+  una sala grande para hacer deporte -> el gimnasio ; el padre de mi padre -> el abuelo ; una cosa para cortar -> las tijeras ; el hijo de mi tío -> el primo ; la hermana de mi padre -> la tía
+ F una sala grande para hacer deporte+el abuelo {verwandtschaft-verwechselt: „el abuelo“ passt nicht zu „una sala grande para hacer deporte“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una sala grande para hacer deporte+las tijeras {verwandtschaft-verwechselt: „las tijeras“ passt nicht zu „una sala grande para hacer deporte“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una sala grande para hacer deporte+el primo {verwandtschaft-verwechselt: „el primo“ passt nicht zu „una sala grande para hacer deporte“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F una sala grande para hacer deporte+la tía {verwandtschaft-verwechselt: „la tía“ passt nicht zu „una sala grande para hacer deporte“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „una sala grande para hacer deporte“, welche Karten noch übrig sind.
+ ERKL: una sala grande para hacer deporte: el gimnasio; el padre de mi padre: el abuelo; una cosa para cortar: las tijeras; el hijo de mi tío: el primo; la hermana de mi padre: la tía.
+## seed 29
+[Z] Welches Wort passt zu welcher Umschreibung?
+  el padre de mi abuela -> el bisabuelo ; el padre de mi padre -> el abuelo ; una sala llena de libros -> la biblioteca ; un lugar para jugar en el recreo -> el patio ; una bolsa para llevar los libros -> la mochila
+ F el padre de mi abuela+el abuelo {verwandtschaft-verwechselt: „el abuelo“ passt nicht zu „el padre de mi abuela“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F el padre de mi abuela+la biblioteca {verwandtschaft-verwechselt: „la biblioteca“ passt nicht zu „el padre de mi abuela“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F el padre de mi abuela+el patio {verwandtschaft-verwechselt: „el patio“ passt nicht zu „el padre de mi abuela“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F el padre de mi abuela+la mochila {verwandtschaft-verwechselt: „la mochila“ passt nicht zu „el padre de mi abuela“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „el padre de mi abuela“, welche Karten noch übrig sind.
+ ERKL: el padre de mi abuela: el bisabuelo; el padre de mi padre: el abuelo; una sala llena de libros: la biblioteca; un lugar para jugar en el recreo: el patio; una bolsa para llevar los libros: la mochila.
+## seed 30
+[Z] Welches Wort passt zu welcher Umschreibung?
+  un lugar para jugar en el recreo -> el patio ; una sala grande para hacer deporte -> el gimnasio ; el hermano de mi madre -> el tío ; el hijo de mi hermano -> el sobrino ; el padre de mi abuela -> el bisabuelo
+ F un lugar para jugar en el recreo+el gimnasio {verwandtschaft-verwechselt: „el gimnasio“ passt nicht zu „un lugar para jugar en el recreo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F un lugar para jugar en el recreo+el tío {verwandtschaft-verwechselt: „el tío“ passt nicht zu „un lugar para jugar en el recreo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F un lugar para jugar en el recreo+el sobrino {verwandtschaft-verwechselt: „el sobrino“ passt nicht zu „un lugar para jugar en el recreo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ F un lugar para jugar en el recreo+el bisabuelo {verwandtschaft-verwechselt: „el bisabuelo“ passt nicht zu „un lugar para jugar en el recreo“. Lies die Umschreibung noch einmal Wort für Wort.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Übersetze jede Umschreibung Stück für Stück. || Überlege zum Schluss bei „un lugar para jugar en el recreo“, welche Karten noch übrig sind.
+ ERKL: un lugar para jugar en el recreo: el patio; una sala grande para hacer deporte: el gimnasio; el hermano de mi madre: el tío; el hijo de mi hermano: el sobrino; el padre de mi abuela: el bisabuelo.

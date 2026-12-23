@@ -30,7 +30,7 @@
 .wg-deckel { transform-origin: -34px -38px; }
 .wg-auf-zahl { font-size: 22px; font-weight: 800; text-anchor: middle; fill: #fff; paint-order: stroke; stroke: #5c3817; stroke-width: 5px; }
 .wg-gleichung { margin: 0; min-height: 1.6em; font-size: 1.6rem; text-align: center; }
-.wg-strich { margin-left: .8em; font-weight: 800; color: var(--accent-strong); white-space: nowrap; }
+.wg-strich { margin-left: .8em; font-weight: 800; color: var(--spiel-stark); white-space: nowrap; }
 .wg-strich.leer { color: var(--muted); }
 .wg-werkbank { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 16px; padding: 8px; border-radius: 16px; background: color-mix(in srgb, #9a6a3a 16%, var(--surface)); border: 2px solid color-mix(in srgb, #9a6a3a 50%, var(--line)); }
 .wg-arten, .wg-zahl { display: inline-flex; align-items: center; gap: 6px; }

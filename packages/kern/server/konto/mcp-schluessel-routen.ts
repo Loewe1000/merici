@@ -15,6 +15,7 @@ import type { FachRollen } from "../../src/shared/verwaltung-types.ts";
 import { mcpAblaufAktiv } from "./mcp-ablauf.ts";
 import { legeMcpSchluesselAn, listeMcpSchluessel, pruefeSchluesselWunsch, widerrufeAlleMcpSchluessel, widerrufeMcpSchluessel } from "./mcp-schluessel.ts";
 import { FRISCH_NOETIG } from "./plattform-admin.ts";
+import { fachFilter } from "./sichtbare-faecher.ts";
 import { kontoPruefung, type KontoKontext } from "./sitzung.ts";
 import { verlangeVerwaltung, type VerwaltungsSicht } from "./verwaltung-recht.ts";
 
@@ -50,7 +51,7 @@ export function mcpSchluesselRouten(deps: McpSchluesselRoutenDeps): Hono {
     const { k, s } = wer(c);
     const faecher = (await deps.rollen(k, s)).map(hatRolle);
     const antwort: McpGesamtListe = {
-      schluessel: kontoPruefung(() => listeMcpSchluessel(k.roh, s.personId, opt())), faecher, adresse: mcpGesamtAdresse(deps.publicUrl, k.fach), frisch: s.frisch, ablauf: mcpAblaufAktiv(deps.env()),
+      schluessel: kontoPruefung(() => listeMcpSchluessel(k.roh, s.personId, opt())).map((x) => ({ ...x, faecher: x.faecher.filter(fachFilter(s.plattformAdmin, deps.env())) })), faecher, adresse: mcpGesamtAdresse(deps.publicUrl, k.fach), frisch: s.frisch, ablauf: mcpAblaufAktiv(deps.env()),
     };
     return c.json(antwort);
   });
@@ -62,7 +63,9 @@ export function mcpSchluesselRouten(deps: McpSchluesselRoutenDeps): Hono {
     const rollen = (await deps.rollen(k, s)).map(hatRolle);
     const unklar = wunsch.faecher.filter((f) => rollen.find((r) => r.fach === f)?.rolle === null);
     const ohne = wunsch.faecher.filter((f) => !rollen.some((r) => r.fach === f && r.rolle !== false));
-    if (ohne.length) throw new HttpError(403, `Dafür fehlt Ihnen die Rolle „MCP“: ${ohne.map(fachName).join(", ")}.`, { code: "keine-rolle" });
+    // ein gesperrtes Fach steht wie ein unbekanntes nur mit seinem Schlüssel da
+    const genannt = fachFilter(s.plattformAdmin, deps.env());
+    if (ohne.length) throw new HttpError(403, `Dafür fehlt Ihnen die Rolle „MCP“: ${ohne.map((f) => (genannt(f) ? fachName(f) : f)).join(", ")}.`, { code: "keine-rolle" });
     if (unklar.length) throw new HttpError(503, `Gerade nicht erreichbar: ${unklar.map(fachName).join(", ")}. Bitte gleich noch einmal versuchen.`, { code: "nicht-erreichbar" });
     const { token, info } = kontoPruefung(() => legeMcpSchluesselAn(k.roh, s.personId, wunsch, opt()));
     const antwort: McpGesamtErstellt = { token, info, befehl: mcpGesamtBefehl(mcpGesamtAdresse(deps.publicUrl, k.fach), token) };

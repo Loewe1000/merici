@@ -21,8 +21,8 @@
 @keyframes bk-band { to { background-position: 36px 38px; } }
 .bk-eingang, .bk-maschine { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 58px; }
 .bk-eingang > b, .bk-maschine > b { display: flex; align-items: center; justify-content: center; min-height: 48px; min-width: 58px; padding: 0 10px; border-radius: 12px; border: 2px solid var(--line-strong); background: var(--surface); font-size: 1.15rem; white-space: nowrap; }
-.bk-maschine > b { border-top: 6px solid var(--accent); }
-.bk-maschine.an > b { background: var(--accent-soft); border-color: var(--accent); }
+.bk-maschine > b { border-top: 6px solid var(--spiel); }
+.bk-maschine.an > b { background: var(--spiel-soft); border-color: var(--spiel); }
 .bk-ball { padding: 1px 9px; border-radius: 999px; background: var(--star, #e8a800); color: #201600; font-weight: 800; font-variant-numeric: tabular-nums; }
 .bk-leer { align-self: center; color: var(--muted); font-size: 1.4rem; }
 .bk-term { font-size: 1.3rem; min-height: 2.6rem; padding: 4px 12px; border-radius: 12px; background: var(--surface-2); overflow-x: auto; display: flex; align-items: center; }

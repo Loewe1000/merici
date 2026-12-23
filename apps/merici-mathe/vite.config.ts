@@ -23,7 +23,7 @@ export default defineConfig({
   plugins: [react()],
   // Versionsvermerk im Kontomenü (Commit, Deploy-Zeit): packages/kern/build-info.ts, src/ui/BuildStamp.tsx
   define: { __BUILD_INFO__: JSON.stringify(readBuildInfo(fileURLToPath(new URL(".", import.meta.url)))) },
-  // @app = Ordner der App: der gemeinsame Kern (packages/kern) greift darüber auf App-Eigenes zu (src/profil.app, server/profil.app, logoMark.app)
+  // @app = Ordner der App: der gemeinsame Kern (packages/kern) greift darüber auf App-Eigenes zu (src/profil.app, server/profil.app)
   resolve: { alias: { "@app": fileURLToPath(new URL(".", import.meta.url)).replace(/\/$/, "") } },
   server: {
     host: true, // im WLAN erreichbar, z. B. zum Testen auf dem iPad

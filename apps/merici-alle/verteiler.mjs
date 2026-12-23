@@ -14,7 +14,7 @@
 //                 Trägt die Anfrage x-konto-intern oder x-konto-beleg, antwortet der Verteiler mit 404. Nur mit KONTO_VERWALTUNG wie /verwaltung/,
 //                 sonst wie vorher. /mathe/mcp und die anderen Fach-Zugänge bleiben
 //   /mathe/…      → Mathe-Server, ohne „/mathe“ (die App sieht weiter /api/…; PUBLIC_URL der App endet auf /mathe)
-//   /physik/…, /informatik/…, /musik/… ebenso
+//   /physik/…, /informatik/…, /musik/… ebenso, auch die Sprachfächer (/deutsch/…, /englisch/…, /franzoesisch/…, /spanisch/…, /latein/…)
 // Ohne Abhängigkeiten (nur Node), läuft als Hauptprozess im Container (Dockerfile). Einstellungen über Umgebungsvariablen:
 //   PUBLIC_URL      öffentliche Adresse ohne Fach, z. B. https://merici.schule.example (Pflicht im Betrieb)
 //   FAECHER         welche Fächer laufen, Standard „mathe,physik,informatik“ (Musik mit „…,musik“ dazunehmen); der Verteiler setzt sie
@@ -24,10 +24,14 @@
 //                   (MATHE__KONTO_SCHICHT) bricht den Start ab
 //   KONTO_VERWALTUNG  fachunabhängige Verwaltung unter /verwaltung/ (Paket 17), Standard aus; gilt für alle Fächer gleich, ein Fach-Präfix bricht den
 //                   Start ab. Ohne Konto-Schicht und ohne ein Fach mit KONTO_SITZUNG=an wirkt er nicht
+//   FAECHER_NUR_ADMIN  Fächer, die nur Plattform-Admins sehen und erreichen (nur-admin.mjs). Nicht gesetzt: die fünf Sprachfächer; leer: keine
+//                   Sperre; unbekanntes Fach bricht den Start ab. Gesperrt ist alles unter /<fach> (404), die Startseite zeigt die Kacheln nur Admins,
+//                   /healthz nennt diese Fächer nicht. Braucht KONTO_SCHICHT, KONTO_ADMIN_UUIDS und ein offenes Fach mit KONTO_SITZUNG=an, sonst
+//                   sieht sie niemand. Gilt für alle Fächer gleich (kein Fach-Präfix)
 //   FAECHER_IM_AUFBAU  laufende Fächer, die die Startseite nur klein im Fuß zeigt („Im Aufbau“), Standard „musik“; leer = keine
 //   STANDARD_FACH   Ziel alter Links ohne Fach (…/#/tp/x), Standard: das erste Fach
 //   PORT            Port des Verteilers, Standard 8787
-//   FACH_PORT_BASIS nur für Tests: erster interner Fach-Port (Mathe; Physik, Informatik, Musik je +1), Standard 8801, im Betrieb nicht setzen
+//   FACH_PORT_BASIS nur für Tests: erster interner Fach-Port (Mathe; die übrigen in der Reihenfolge von ALLE je +1), Standard 8801, im Betrieb nicht setzen
 //   TRUST_PROXY_HOPS Zahl der Proxys vor dem Container (Standard 1); für die Fach-Server zählt der Verteiler einen dazu
 //   OIDC_GEMEINSAMER_CALLBACK  eine einzige Redirect-URI beim Anmeldeanbieter für alle Fächer (<PUBLIC_URL>/auth/iserv/callback), Standard aus. Der state
 //                   trägt das Fach als Präfix („mathe.<zufall>“); der Verteiler nimmt den Callback am Wurzelpfad an, prüft das Präfix gegen die laufenden
@@ -57,7 +61,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
-import { ALLE, codeRueckfallFach, codeZielFach, fachUmgebung, faecherOhneEnvIserv, istKennzahlenPfad, kontoCodeGeheimnisLage, kontoSchalterFehler, kontoSitzungFaecher, startseiteCodeTeile } from "./faecher.mjs";
+import { ALLE, codeRueckfallFach, codeZielFach, fachUmgebung, faecherOhneEnvIserv, istKennzahlenPfad, kontoCodeGeheimnisLage, kontoSchalterFehler, kontoSitzungFaecher, nurAdminFaecher, startseiteCodeTeile } from "./faecher.mjs";
+import { erzeugeAdminPruefung, privateKopfzeilen, sperrAntwort } from "./nur-admin.mjs";
 import { legeGesamtdateiAn, schliesseSauber, startentscheidung } from "./startentscheidung.mjs";
 import { spikeBehandeln } from "./spike-0b.mjs";
 import { istVerwaltungsHerkunft, startseiteSitzungTeile, startseiteWurzelTeile, verwaltungAn, verwaltungSeite, verwaltungsSymbol, verwaltungsWeg, wurzelAppFach, wurzelManifest, wurzelServiceWorker, WURZEL_MANIFEST, WURZEL_SW } from "./wurzel-app.mjs";
@@ -77,7 +82,7 @@ if (!faecher.length) { console.error("[verteiler] FAECHER ist leer."); process.e
 {
   // KONTO_SCHICHT gilt für den ganzen Container (ohne Fach-Präfix): sonst liefe das gemeinsame Konto nur in manchen Fächern
   const fehler = kontoSchalterFehler(env);
-  if (fehler.length) { console.error(`[verteiler] ${fehler.join(", ")} nicht erlaubt: Die Konto-Schalter (KONTO_SCHICHT, KONTO_ADMIN_UUIDS, KONTO_UEBERSICHT, KLASSENLEHRKRAFT_BESTAETIGUNG, KONTO_KLASSENGRUPPEN, OIDC_GEMEINSAMER_CALLBACK, KONTO_CODE_GEHEIMNIS, OIDC_NACH_ABMELDEN, KONTO_LEERLAUF_MINUTEN, KONTO_VERWALTUNG) gelten für alle Fächer gleich und haben kein Fach-Präfix. Start abgebrochen.`); process.exit(1); }
+  if (fehler.length) { console.error(`[verteiler] ${fehler.join(", ")} nicht erlaubt: Die Konto-Schalter (KONTO_SCHICHT, KONTO_ADMIN_UUIDS, KONTO_UEBERSICHT, KLASSENLEHRKRAFT_BESTAETIGUNG, KONTO_KLASSENGRUPPEN, OIDC_GEMEINSAMER_CALLBACK, KONTO_CODE_GEHEIMNIS, OIDC_NACH_ABMELDEN, KONTO_LEERLAUF_MINUTEN, KONTO_VERWALTUNG, FAECHER_NUR_ADMIN) gelten für alle Fächer gleich und haben kein Fach-Präfix. Start abgebrochen.`); process.exit(1); }
   // Geheimnis der Codes für alle Fächer: zu kurz bricht ab (sonst still keine Codes), fehlt es bei Konto-Schicht an, eine Warnzeile
   const geheimnis = kontoCodeGeheimnisLage(env);
   if (geheimnis.fehler) { console.error(`[verteiler] ${geheimnis.fehler} Start abgebrochen.`); process.exit(1); }
@@ -88,8 +93,14 @@ if (!faecher.length) { console.error("[verteiler] FAECHER ist leer."); process.e
 }
 /** Eine Redirect-URI für alle Fächer (Paket 1C): nur mit dem Schalter nimmt der Verteiler Callbacks am Wurzelpfad an, sonst bleibt alles wie vorher */
 const gemeinsamerCallback = gemeinsamerCallbackAn(env);
-const imAufbau = (env.FAECHER_IM_AUFBAU ?? "musik").split(",").map((f) => f.trim().toLowerCase()).filter((f) => faecher.includes(f));
-const standard = faecher.includes(env.STANDARD_FACH ?? "") ? env.STANDARD_FACH : (faecher.find((f) => !imAufbau.includes(f)) ?? faecher[0]);
+// Fächer nur für Plattform-Admins (nur-admin.mjs). `offene` sind die übrigen: Nur sie werden Standard-, Code- oder Wurzel-Fach.
+let nurAdmin;
+try { nurAdmin = nurAdminFaecher(env); } catch (e) { console.error(`[verteiler] ${e.message} Start abgebrochen.`); process.exit(1); }
+const gesperrt = new Set(faecher.filter((f) => nurAdmin.includes(f)));
+const offene = faecher.filter((f) => !gesperrt.has(f));
+if (!offene.length) { console.error("[verteiler] Jedes Fach in FAECHER steht in FAECHER_NUR_ADMIN (Standard: die Sprachfächer): Niemand könnte sich anmelden. Start abgebrochen."); process.exit(1); }
+const imAufbau = (env.FAECHER_IM_AUFBAU ?? "musik").split(",").map((f) => f.trim().toLowerCase()).filter((f) => offene.includes(f));
+const standard = offene.includes(env.STANDARD_FACH ?? "") ? env.STANDARD_FACH : (offene.find((f) => !imAufbau.includes(f)) ?? offene[0]);
 const port = Number(env.PORT ?? 8787);
 const publicUrl = (env.PUBLIC_URL ?? `http://localhost:${port}`).replace(/\/+$/, "");
 const hops = Math.max(0, Number.parseInt(env.TRUST_PROXY_HOPS ?? "1", 10) || 0);
@@ -117,6 +128,17 @@ let phase = "pruefen";
 
 // Geheimnis der internen Kennzahlen-Routen (/api/konto/kennzahlen/…, Header x-konto-intern): bei jedem Start neu, nur im Speicher, in jeder Worker-Umgebung gleich
 const kontoIntern = crypto.randomBytes(32).toString("hex");
+/** Prüfung „Plattform-Admin?“ für die gesperrten Fächer: gefragt werden alle offenen Fächer mit Konto-Sitzung */
+const pruefFaecher = kontoSitzungFaecher(env, offene);
+const pruefeAdmin = erzeugeAdminPruefung({ ports: pruefFaecher.map((f) => ALLE[f].port), kontoIntern });
+if (gesperrt.size) {
+  const namen = [...gesperrt].join(", ");
+  if (!/^(an|ein|ja|true|1|on)$/i.test((env.KONTO_SCHICHT ?? "").trim()) || !pruefFaecher.length || !(env.KONTO_ADMIN_UUIDS ?? "").trim()) {
+    console.warn(`[verteiler] ${namen}: nur für Plattform-Admins, aber dafür fehlt KONTO_SCHICHT=an, KONTO_ADMIN_UUIDS oder ein offenes Fach mit KONTO_SITZUNG=an. So sieht sie niemand.`);
+  }
+  const ohneSitzung = [...gesperrt].filter((f) => !kontoSitzungFaecher(env, [f]).length);
+  if (pruefFaecher.length && ohneSitzung.length) console.warn(`[verteiler] ${ohneSitzung.join(", ")}: ohne KONTO_SITZUNG=an. Eine Anmeldung dort beendet die Konto-Sitzung, danach ist das Fach auch für den Admin zu.`);
+}
 const umgebungFuer = (fach) => fachUmgebung(fach, env, { publicUrl, hops, datenOrdner, faecher, kontoIntern, warn: (z) => console.warn(`[verteiler] ${z}`) });
 
 /** Ausgaben eines Threads zeilenweise mit Fach-Kennung weitergeben */
@@ -211,11 +233,11 @@ process.on("SIGINT", () => beenden("SIGINT"));
 // ---------- Startseite ----------
 
 // Anmeldung mit Code auf der Startseite: nur, wenn ein Fach Codes für alle Fächer annimmt (KONTO_SITZUNG und Geheimnis); dorthin schickt code.js
-const codeFach = codeZielFach(env, faecher, standard);
+const codeFach = codeZielFach(env, faecher, standard, [...gesperrt]);
 const codeAnmeldung = codeFach !== null;
 // Rückfall (Konto-Schicht an, Geheimnis da, kein Fach mit Konto-Sitzung): nur der QR-Link /anmelden mit dem Code an das Standardfach; die Startseite
 // unter / bleibt ohne Code-Teile wie vorher
-const rueckfallFach = codeAnmeldung ? null : codeRueckfallFach(env, faecher, standard);
+const rueckfallFach = codeAnmeldung ? null : codeRueckfallFach(env, faecher, standard, [...gesperrt]);
 const anmeldenSeite = codeAnmeldung || rueckfallFach !== null;
 if (!codeAnmeldung && /^(an|ein|ja|true|1|on)$/i.test((env.KONTO_SCHICHT ?? "").trim()) && faecher.length > 1) {
   console.warn(rueckfallFach
@@ -223,19 +245,28 @@ if (!codeAnmeldung && /^(an|ein|ja|true|1|on)$/i.test((env.KONTO_SCHICHT ?? "").
     : "[verteiler] Anmeldung mit Code auf der Startseite aus: kein Fach mit KONTO_SITZUNG=an und Geheimnis der Codes für alle Fächer.");
 }
 // Merici-App als Ganzes (Paket 16): nur mit Konto-Schicht und Konto-Sitzung; das Fach, über das die Startseite die Mitteilungen anmeldet
-const wurzelFach = wurzelAppFach(env, faecher, standard);
+const wurzelFach = wurzelAppFach(env, faecher, standard, [...gesperrt]);
 const wurzelDateien = wurzelFach ? { manifest: wurzelManifest(), sw: wurzelServiceWorker() } : null;
 // Fachunabhängige Verwaltung (Paket 17): nur mit KONTO_VERWALTUNG und der Merici-App; ihr Bundle und ihre Routen kommen vom Wurzel-Fach
-const verwaltungFach = verwaltungAn(env, faecher, standard);
+const verwaltungFach = verwaltungAn(env, faecher, standard, [...gesperrt]);
 // Abmelden nach Inaktivität (Paket 19): Dateien der Startseite, zwei davon aus dem Kern (dieselben wie in den Fächern)
-const sitzungStart = kontoSitzungFaecher(env, faecher).length > 0;
+const sitzungStart = pruefFaecher.length > 0;
 const KERN_LEERLAUF = path.join(HIER, "../../packages/kern/src/leerlauf");
 const SITZUNG_DATEIEN = { "sitzung.js": path.join(START, "sitzung.js"), "leerlauf-kern.js": path.join(KERN_LEERLAUF, "leerlauf-kern.mjs"), "leerlauf.css": path.join(KERN_LEERLAUF, "leerlauf.css") };
-const startHtml = (pfad = "/") => {
+const startHtml = (pfad = "/", admin = false) => {
   const fachDerCodes = codeFach ?? (pfad === "/anmelden" ? rueckfallFach : null);
-  let html = startseiteCodeTeile(fs.readFileSync(path.join(START, "index.html"), "utf8").replaceAll("{{STANDARD}}", standard), fachDerCodes, codeFach ? kontoSitzungFaecher(env, faecher) : []);
+  let html = startseiteCodeTeile(fs.readFileSync(path.join(START, "index.html"), "utf8").replaceAll("{{STANDARD}}", standard), fachDerCodes, codeFach ? pruefFaecher : []);
   html = startseiteSitzungTeile(startseiteWurzelTeile(html, wurzelFach), sitzungStart);
   for (const f of Object.keys(ALLE)) if (!faecher.includes(f)) html = html.replace(new RegExp(`\\s*<li data-fach="${f}">.*?</li>`, "s"), "");
+  // Fächer nur für Plattform-Admins: Kachel heraus, für Admins in eine eigene Gruppe darunter; für alle anderen steht nichts davon im HTML
+  let eigene = "";
+  for (const f of gesperrt) {
+    const kachel = html.match(new RegExp(`\\s*<li data-fach="${f}">.*?</li>`, "s"));
+    if (!kachel) continue;
+    html = html.replace(kachel[0], "");
+    if (admin) eigene += kachel[0];
+  }
+  if (eigene) html = html.replace('<nav class="konto-zeile"', () => `<section class="nur-admin" aria-labelledby="nur-admin-titel">\n        <h2 id="nur-admin-titel">Nur für dich sichtbar</h2>\n        <p>Im Aufbau. Alle anderen sehen diese Fächer nicht.</p>\n        <ul>${eigene}\n        </ul>\n      </section>\n      <nav class="konto-zeile"`);
   // Fächer im Aufbau: Kachel heraus, dafür ein kleiner Verweis im Fuß (Name aus der Kachel); ohne solche Fächer kein Fuß
   let aufbau = "";
   for (const f of imAufbau) {
@@ -250,10 +281,15 @@ const TYPEN = { ".svg": "image/svg+xml", ".png": "image/png", ".js": "text/javas
 const START_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'";
 const sicherheit = { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin" };
 
-function startseite(req, res, pfad) {
+async function startseite(req, res, pfad) {
   if (pfad === "/" || pfad === "/index.html" || (anmeldenSeite && pfad === "/anmelden")) {
-    res.writeHead(200, { "Content-Type": TYPEN[".html"], "Cache-Control": "no-cache", "Content-Security-Policy": START_CSP, ...sicherheit });
-    res.end(req.method === "HEAD" ? undefined : startHtml(pfad));
+    // mit gesperrten Fächern hängt die Seite an der Person: nie zwischenspeichern
+    const p = gesperrt.size && req.method === "GET" ? await pruefeAdmin(req.headers.cookie) : { admin: false, setCookies: [] };
+    res.writeHead(200, {
+      "Content-Type": TYPEN[".html"], "Cache-Control": gesperrt.size ? "private, no-store" : "no-cache", "Content-Security-Policy": START_CSP, ...sicherheit,
+      ...(p.setCookies.length ? { "Set-Cookie": p.setCookies } : {}),
+    });
+    res.end(req.method === "HEAD" ? undefined : startHtml(pfad, p.admin));
     return true;
   }
   const name = pfad.slice(1);
@@ -324,7 +360,27 @@ function kopfzeilen(req, fach) {
   return kopf;
 }
 
-function weiter(req, res, z) {
+/**
+ * Sperre der Fächer nur für Plattform-Admins, vor JEDEM Weg zu einem Fach. Offene Fächer: sofort null. Gesperrte: Für Admins die Cookie-Zeilen
+ * der Prüfung, für alle anderen ist mit 404 geantwortet und das Ergebnis false.
+ */
+async function zugang(req, res, fach, pfad) {
+  if (!gesperrt.has(fach)) return null;
+  const p = await pruefeAdmin(req.headers.cookie);
+  if (p.admin) return p.setCookies;
+  sperrAntwort(req, res, pfad, p.setCookies, sicherheit);
+  return false;
+}
+
+async function weiter(req, res, z) {
+  const cookies = await zugang(req, res, z.fach, z.pfad);
+  // gesperrt, oder der Browser ist während der Prüfung gegangen
+  if (cookies === false || res.destroyed) return;
+  leiteWeiter(req, res, z, cookies);
+}
+
+/** `privat`: null für offene Fächer, sonst die Cookie-Zeilen der Admin-Prüfung (Antwort dann nie zwischenspeichern) */
+function leiteWeiter(req, res, z, privat) {
   const kopfAnFach = kopfzeilen(req, z.fach);
   if (z.verwaltungSeite) {
     // index.html der Verwaltung: unkomprimiert und vollständig holen, damit der Verteiler die Kopfangaben des Fachs ersetzen kann
@@ -349,7 +405,7 @@ function weiter(req, res, z) {
         antwort.on("error", () => res.destroy());
         return;
       }
-      const kopf = [...antwort.rawHeaders];
+      const kopf = privat ? privateKopfzeilen(antwort.rawHeaders, privat) : [...antwort.rawHeaders];
       // gleicher Pfad, je nach Fach andere Datei (/lob/…): der Browser-Cache muss die Herkunft mit beachten
       if (z.ueberReferer) kopf.push("Vary", "Referer");
       res.writeHead(antwort.statusCode ?? 502, antwort.statusMessage, kopf);
@@ -429,13 +485,16 @@ const server = http.createServer(async (req, res) => {
     const stand = phase === "laeuft" ? await gesund() : {};
     const ok = phase === "laeuft" && Object.values(stand).every(Boolean);
     res.writeHead(ok ? 200 : 503, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-    res.end(JSON.stringify({ phase, ...stand }));
+    // öffentlich: Fächer nur für Plattform-Admins zählen in `ok` mit, werden aber nicht genannt
+    res.end(JSON.stringify({ phase, ...Object.fromEntries(Object.entries(stand).filter(([f]) => !gesperrt.has(f))) }));
     return;
   }
   // /mathe ohne Schrägstrich → /mathe/ (sonst stimmen die relativen Pfade der Oberfläche nicht)
   const teil = pfad.slice(1);
   if (faecher.includes(teil)) {
-    res.writeHead(301, { Location: `/${teil}/${suche(req.url)}` });
+    const cookies = await zugang(req, res, teil, "/");
+    if (cookies === false) return;
+    res.writeHead(301, { Location: `/${teil}/${suche(req.url)}`, ...(cookies ? { "Cache-Control": "private, no-store", ...(cookies.length ? { "Set-Cookie": cookies } : {}) } : {}) });
     res.end();
     return;
   }
@@ -448,7 +507,7 @@ const server = http.createServer(async (req, res) => {
   // Verwaltung an der Wurzel (nur mit KONTO_VERWALTUNG): /verwaltung → /verwaltung/, /verwaltung/… an das Wurzel-Fach ohne das Präfix
   if (verwaltungFach) {
     const symbol = verwaltungsSymbol(pfad);
-    if (symbol && (req.method === "GET" || req.method === "HEAD") && startseite(req, res, symbol)) return;
+    if (symbol && (req.method === "GET" || req.method === "HEAD") && await startseite(req, res, symbol)) return;
     const w = verwaltungsWeg(pfad);
     if (w?.art === "umleiten") {
       res.writeHead(301, { Location: `/verwaltung/${suche(req.url)}`, ...sicherheit });
@@ -482,7 +541,7 @@ const server = http.createServer(async (req, res) => {
   }
   const z = ziel(req, pfad);
   if (z) { weiter(req, res, z); return; }
-  if ((req.method === "GET" || req.method === "HEAD") && startseite(req, res, pfad)) return;
+  if ((req.method === "GET" || req.method === "HEAD") && await startseite(req, res, pfad)) return;
   res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", ...sicherheit });
   res.end("Nicht gefunden.");
 });

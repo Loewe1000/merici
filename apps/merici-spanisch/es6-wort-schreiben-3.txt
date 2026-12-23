@@ -1,0 +1,518 @@
+## seed 1
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: Los hijos de mis tíos son mis ___.
+ LOES: primos
+ F padres {verwandtschaft-verwechselt: „padres“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F abuelos {verwandtschaft-verwechselt: „abuelos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermanos {verwandtschaft-verwechselt: „hermanos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tíos {verwandtschaft-verwechselt: „tíos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Die Kinder von Onkel und Tante.
+ ERKL: „Los hijos de mis tíos son mis primos.“ Gesucht war „primos“.
+## seed 2
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: Hugo es hijo de mis padres. Hugo es mi ___.
+ LOES: hermano
+ F abuelo {verwandtschaft-verwechselt: „abuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tío {verwandtschaft-verwechselt: „tío“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F primo {verwandtschaft-verwechselt: „primo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrino {verwandtschaft-verwechselt: „sobrino“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuelo {verwandtschaft-verwechselt: „bisabuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieto {verwandtschaft-verwechselt: „nieto“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F padre {verwandtschaft-verwechselt: „padre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hijo {verwandtschaft-verwechselt: „hijo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F abuela {verwandtschaft-verwechselt: „abuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tía {verwandtschaft-verwechselt: „tía“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F prima {verwandtschaft-verwechselt: „prima“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermana {verwandtschaft-verwechselt: „hermana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrina {verwandtschaft-verwechselt: „sobrina“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuela {verwandtschaft-verwechselt: „bisabuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieta {verwandtschaft-verwechselt: „nieta“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F madre {verwandtschaft-verwechselt: „madre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hija {verwandtschaft-verwechselt: „hija“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Ihr habt dieselben Eltern.
+ ERKL: „Hugo es hijo de mis padres. Hugo es mi hermano.“ Gesucht war „hermano“.
+## seed 3
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: Mi abuelo y mi abuela son mis ___.
+ LOES: abuelos
+ F padres {verwandtschaft-verwechselt: „padres“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermanos {verwandtschaft-verwechselt: „hermanos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tíos {verwandtschaft-verwechselt: „tíos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F primos {verwandtschaft-verwechselt: „primos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Die Eltern deiner Eltern, beide zusammen.
+ ERKL: „Mi abuelo y mi abuela son mis abuelos.“ Gesucht war „abuelos“.
+## seed 4
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: Sara es hija de mis padres. Sara es mi ___.
+ LOES: hermana
+ F abuelo {verwandtschaft-verwechselt: „abuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tío {verwandtschaft-verwechselt: „tío“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F primo {verwandtschaft-verwechselt: „primo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermano {verwandtschaft-verwechselt: „hermano“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrino {verwandtschaft-verwechselt: „sobrino“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuelo {verwandtschaft-verwechselt: „bisabuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieto {verwandtschaft-verwechselt: „nieto“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F padre {verwandtschaft-verwechselt: „padre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hijo {verwandtschaft-verwechselt: „hijo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F abuela {verwandtschaft-verwechselt: „abuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tía {verwandtschaft-verwechselt: „tía“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F prima {verwandtschaft-verwechselt: „prima“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrina {verwandtschaft-verwechselt: „sobrina“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuela {verwandtschaft-verwechselt: „bisabuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieta {verwandtschaft-verwechselt: „nieta“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F madre {verwandtschaft-verwechselt: „madre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hija {verwandtschaft-verwechselt: „hija“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Ihr habt dieselben Eltern.
+ ERKL: „Sara es hija de mis padres. Sara es mi hermana.“ Gesucht war „hermana“.
+## seed 5
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: La hija de mi hermano es mi ___.
+ LOES: sobrina
+ F abuelo {verwandtschaft-verwechselt: „abuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tío {verwandtschaft-verwechselt: „tío“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F primo {verwandtschaft-verwechselt: „primo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermano {verwandtschaft-verwechselt: „hermano“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrino {verwandtschaft-verwechselt: „sobrino“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuelo {verwandtschaft-verwechselt: „bisabuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieto {verwandtschaft-verwechselt: „nieto“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F padre {verwandtschaft-verwechselt: „padre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hijo {verwandtschaft-verwechselt: „hijo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F abuela {verwandtschaft-verwechselt: „abuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tía {verwandtschaft-verwechselt: „tía“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F prima {verwandtschaft-verwechselt: „prima“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermana {verwandtschaft-verwechselt: „hermana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuela {verwandtschaft-verwechselt: „bisabuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieta {verwandtschaft-verwechselt: „nieta“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F madre {verwandtschaft-verwechselt: „madre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hija {verwandtschaft-verwechselt: „hija“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Das Kind deines Bruders, ein Mädchen.
+ ERKL: „La hija de mi hermano es mi sobrina.“ Gesucht war „sobrina“.
+## seed 6
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: Para mi abuelo, mi prima es su ___.
+ LOES: nieta
+ F abuelo {verwandtschaft-verwechselt: „abuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tío {verwandtschaft-verwechselt: „tío“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F primo {verwandtschaft-verwechselt: „primo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermano {verwandtschaft-verwechselt: „hermano“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrino {verwandtschaft-verwechselt: „sobrino“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuelo {verwandtschaft-verwechselt: „bisabuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieto {verwandtschaft-verwechselt: „nieto“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F padre {verwandtschaft-verwechselt: „padre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hijo {verwandtschaft-verwechselt: „hijo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F abuela {verwandtschaft-verwechselt: „abuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tía {verwandtschaft-verwechselt: „tía“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F prima {verwandtschaft-verwechselt: „prima“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermana {verwandtschaft-verwechselt: „hermana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrina {verwandtschaft-verwechselt: „sobrina“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuela {verwandtschaft-verwechselt: „bisabuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F madre {verwandtschaft-verwechselt: „madre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hija {verwandtschaft-verwechselt: „hija“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Was ist sie von ihrem Opa aus gesehen?
+ ERKL: „Para mi abuelo, mi prima es su nieta.“ Gesucht war „nieta“.
+## seed 7
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: La madre de mi abuela es mi ___.
+ LOES: bisabuela
+ F abuelo {verwandtschaft-verwechselt: „abuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tío {verwandtschaft-verwechselt: „tío“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F primo {verwandtschaft-verwechselt: „primo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermano {verwandtschaft-verwechselt: „hermano“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrino {verwandtschaft-verwechselt: „sobrino“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuelo {verwandtschaft-verwechselt: „bisabuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieto {verwandtschaft-verwechselt: „nieto“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F padre {verwandtschaft-verwechselt: „padre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hijo {verwandtschaft-verwechselt: „hijo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F abuela {verwandtschaft-verwechselt: „abuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tía {verwandtschaft-verwechselt: „tía“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F prima {verwandtschaft-verwechselt: „prima“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermana {verwandtschaft-verwechselt: „hermana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrina {verwandtschaft-verwechselt: „sobrina“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieta {verwandtschaft-verwechselt: „nieta“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F madre {verwandtschaft-verwechselt: „madre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hija {verwandtschaft-verwechselt: „hija“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Drei Generationen zurück, eine Frau.
+ ERKL: „La madre de mi abuela es mi bisabuela.“ Gesucht war „bisabuela“.
+## seed 8
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: La hija de mi hermano es mi ___.
+ LOES: sobrina
+ F abuelo {verwandtschaft-verwechselt: „abuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tío {verwandtschaft-verwechselt: „tío“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F primo {verwandtschaft-verwechselt: „primo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermano {verwandtschaft-verwechselt: „hermano“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrino {verwandtschaft-verwechselt: „sobrino“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuelo {verwandtschaft-verwechselt: „bisabuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieto {verwandtschaft-verwechselt: „nieto“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F padre {verwandtschaft-verwechselt: „padre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hijo {verwandtschaft-verwechselt: „hijo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F abuela {verwandtschaft-verwechselt: „abuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tía {verwandtschaft-verwechselt: „tía“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F prima {verwandtschaft-verwechselt: „prima“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermana {verwandtschaft-verwechselt: „hermana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuela {verwandtschaft-verwechselt: „bisabuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieta {verwandtschaft-verwechselt: „nieta“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F madre {verwandtschaft-verwechselt: „madre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hija {verwandtschaft-verwechselt: „hija“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Das Kind deines Bruders, ein Mädchen.
+ ERKL: „La hija de mi hermano es mi sobrina.“ Gesucht war „sobrina“.
+## seed 9
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: Busco una palabra nueva en el ___.
+ LOES: diccionario
+ F estuche {wort-verwechselt: „estuche“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F pegamento {wort-verwechselt: „pegamento“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bolígrafo {wort-verwechselt: „bolígrafo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Stell dir die Szene in der Schule vor. || Darin stehen Wörter mit ihrer Bedeutung.
+ ERKL: „Busco una palabra nueva en el diccionario.“ Gesucht war „diccionario“.
+## seed 10
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: Para borrar uso la ___.
+ LOES: goma
+ F regla {wort-verwechselt: „regla“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F mochila {wort-verwechselt: „mochila“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F calculadora {wort-verwechselt: „calculadora“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F silla {wort-verwechselt: „silla“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F ventana {wort-verwechselt: „ventana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F puerta {wort-verwechselt: „puerta“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F pizarra {wort-verwechselt: „pizarra“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Stell dir die Szene in der Schule vor. || Damit verschwindet ein Bleistiftstrich.
+ ERKL: „Para borrar uso la goma.“ Gesucht war „goma“.
+## seed 11
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: A mediodía comemos sopa en el ___.
+ LOES: comedor
+ F gimnasio {wort-verwechselt: „gimnasio“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F pasillo {wort-verwechselt: „pasillo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F estuche {wort-verwechselt: „estuche“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Stell dir die Szene in der Schule vor. || Der Raum zum Essen.
+ ERKL: „A mediodía comemos sopa en el comedor.“ Gesucht war „comedor“.
+## seed 12
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: La hermana de mi madre es mi ___.
+ LOES: tía
+ F abuelo {verwandtschaft-verwechselt: „abuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tío {verwandtschaft-verwechselt: „tío“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F primo {verwandtschaft-verwechselt: „primo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermano {verwandtschaft-verwechselt: „hermano“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrino {verwandtschaft-verwechselt: „sobrino“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuelo {verwandtschaft-verwechselt: „bisabuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieto {verwandtschaft-verwechselt: „nieto“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F padre {verwandtschaft-verwechselt: „padre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hijo {verwandtschaft-verwechselt: „hijo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F abuela {verwandtschaft-verwechselt: „abuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F prima {verwandtschaft-verwechselt: „prima“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermana {verwandtschaft-verwechselt: „hermana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrina {verwandtschaft-verwechselt: „sobrina“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuela {verwandtschaft-verwechselt: „bisabuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieta {verwandtschaft-verwechselt: „nieta“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F madre {verwandtschaft-verwechselt: „madre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hija {verwandtschaft-verwechselt: „hija“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Die Schwester eines Elternteils.
+ ERKL: „La hermana de mi madre es mi tía.“ Gesucht war „tía“.
+## seed 13
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: Para hacer una línea recta uso la ___.
+ LOES: regla
+ F goma {wort-verwechselt: „goma“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F mochila {wort-verwechselt: „mochila“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F calculadora {wort-verwechselt: „calculadora“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F silla {wort-verwechselt: „silla“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F ventana {wort-verwechselt: „ventana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F puerta {wort-verwechselt: „puerta“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F pizarra {wort-verwechselt: „pizarra“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Stell dir die Szene in der Schule vor. || Damit wird ein Strich gerade.
+ ERKL: „Para hacer una línea recta uso la regla.“ Gesucht war „regla“.
+## seed 14
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: El padre de mi madre es mi ___.
+ LOES: abuelo
+ F tío {verwandtschaft-verwechselt: „tío“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F primo {verwandtschaft-verwechselt: „primo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermano {verwandtschaft-verwechselt: „hermano“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrino {verwandtschaft-verwechselt: „sobrino“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuelo {verwandtschaft-verwechselt: „bisabuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieto {verwandtschaft-verwechselt: „nieto“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F padre {verwandtschaft-verwechselt: „padre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hijo {verwandtschaft-verwechselt: „hijo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F abuela {verwandtschaft-verwechselt: „abuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tía {verwandtschaft-verwechselt: „tía“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F prima {verwandtschaft-verwechselt: „prima“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermana {verwandtschaft-verwechselt: „hermana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrina {verwandtschaft-verwechselt: „sobrina“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuela {verwandtschaft-verwechselt: „bisabuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieta {verwandtschaft-verwechselt: „nieta“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F madre {verwandtschaft-verwechselt: „madre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hija {verwandtschaft-verwechselt: „hija“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Zwei Generationen zurück, ein Mann.
+ ERKL: „El padre de mi madre es mi abuelo.“ Gesucht war „abuelo“.
+## seed 15
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: Para pegar una foto uso el ___.
+ LOES: pegamento
+ F estuche {wort-verwechselt: „estuche“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F cuaderno {wort-verwechselt: „cuaderno“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bolígrafo {wort-verwechselt: „bolígrafo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F libro {wort-verwechselt: „libro“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F diccionario {wort-verwechselt: „diccionario“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F papel {wort-verwechselt: „papel“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Stell dir die Szene in der Schule vor. || Damit hält Papier zusammen.
+ ERKL: „Para pegar una foto uso el pegamento.“ Gesucht war „pegamento“.
+## seed 16
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: El hijo de mi tía es mi ___.
+ LOES: primo
+ F abuelo {verwandtschaft-verwechselt: „abuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tío {verwandtschaft-verwechselt: „tío“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermano {verwandtschaft-verwechselt: „hermano“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrino {verwandtschaft-verwechselt: „sobrino“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuelo {verwandtschaft-verwechselt: „bisabuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieto {verwandtschaft-verwechselt: „nieto“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F padre {verwandtschaft-verwechselt: „padre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hijo {verwandtschaft-verwechselt: „hijo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F abuela {verwandtschaft-verwechselt: „abuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tía {verwandtschaft-verwechselt: „tía“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F prima {verwandtschaft-verwechselt: „prima“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermana {verwandtschaft-verwechselt: „hermana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrina {verwandtschaft-verwechselt: „sobrina“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuela {verwandtschaft-verwechselt: „bisabuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieta {verwandtschaft-verwechselt: „nieta“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F madre {verwandtschaft-verwechselt: „madre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hija {verwandtschaft-verwechselt: „hija“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Das Kind deiner Tante, ein Junge.
+ ERKL: „El hijo de mi tía es mi primo.“ Gesucht war „primo“.
+## seed 17
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: Mi padre y mi madre son mis ___.
+ LOES: padres
+ F abuelos {verwandtschaft-verwechselt: „abuelos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermanos {verwandtschaft-verwechselt: „hermanos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tíos {verwandtschaft-verwechselt: „tíos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F primos {verwandtschaft-verwechselt: „primos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Beide zusammen.
+ ERKL: „Mi padre y mi madre son mis padres.“ Gesucht war „padres“.
+## seed 18
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: Miro la calle por la ___.
+ LOES: ventana
+ F goma {wort-verwechselt: „goma“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F regla {wort-verwechselt: „regla“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F mochila {wort-verwechselt: „mochila“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F calculadora {wort-verwechselt: „calculadora“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F silla {wort-verwechselt: „silla“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F pizarra {wort-verwechselt: „pizarra“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Stell dir die Szene in der Schule vor. || Sie ist aus Glas.
+ ERKL: „Miro la calle por la ventana.“ Gesucht war „ventana“.
+## seed 19
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: La madre de mi abuela es mi ___.
+ LOES: bisabuela
+ F abuelo {verwandtschaft-verwechselt: „abuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tío {verwandtschaft-verwechselt: „tío“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F primo {verwandtschaft-verwechselt: „primo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermano {verwandtschaft-verwechselt: „hermano“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrino {verwandtschaft-verwechselt: „sobrino“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuelo {verwandtschaft-verwechselt: „bisabuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieto {verwandtschaft-verwechselt: „nieto“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F padre {verwandtschaft-verwechselt: „padre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hijo {verwandtschaft-verwechselt: „hijo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F abuela {verwandtschaft-verwechselt: „abuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tía {verwandtschaft-verwechselt: „tía“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F prima {verwandtschaft-verwechselt: „prima“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermana {verwandtschaft-verwechselt: „hermana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrina {verwandtschaft-verwechselt: „sobrina“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieta {verwandtschaft-verwechselt: „nieta“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F madre {verwandtschaft-verwechselt: „madre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hija {verwandtschaft-verwechselt: „hija“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Drei Generationen zurück, eine Frau.
+ ERKL: „La madre de mi abuela es mi bisabuela.“ Gesucht war „bisabuela“.
+## seed 20
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: Sara es hija de mis padres. Sara es mi ___.
+ LOES: hermana
+ F abuelo {verwandtschaft-verwechselt: „abuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tío {verwandtschaft-verwechselt: „tío“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F primo {verwandtschaft-verwechselt: „primo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermano {verwandtschaft-verwechselt: „hermano“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrino {verwandtschaft-verwechselt: „sobrino“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuelo {verwandtschaft-verwechselt: „bisabuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieto {verwandtschaft-verwechselt: „nieto“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F padre {verwandtschaft-verwechselt: „padre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hijo {verwandtschaft-verwechselt: „hijo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F abuela {verwandtschaft-verwechselt: „abuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tía {verwandtschaft-verwechselt: „tía“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F prima {verwandtschaft-verwechselt: „prima“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrina {verwandtschaft-verwechselt: „sobrina“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuela {verwandtschaft-verwechselt: „bisabuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieta {verwandtschaft-verwechselt: „nieta“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F madre {verwandtschaft-verwechselt: „madre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hija {verwandtschaft-verwechselt: „hija“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Ihr habt dieselben Eltern.
+ ERKL: „Sara es hija de mis padres. Sara es mi hermana.“ Gesucht war „hermana“.
+## seed 21
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: El hijo de mi tía es mi ___.
+ LOES: primo
+ F abuelo {verwandtschaft-verwechselt: „abuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tío {verwandtschaft-verwechselt: „tío“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermano {verwandtschaft-verwechselt: „hermano“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrino {verwandtschaft-verwechselt: „sobrino“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuelo {verwandtschaft-verwechselt: „bisabuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieto {verwandtschaft-verwechselt: „nieto“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F padre {verwandtschaft-verwechselt: „padre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hijo {verwandtschaft-verwechselt: „hijo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F abuela {verwandtschaft-verwechselt: „abuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tía {verwandtschaft-verwechselt: „tía“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F prima {verwandtschaft-verwechselt: „prima“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermana {verwandtschaft-verwechselt: „hermana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrina {verwandtschaft-verwechselt: „sobrina“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuela {verwandtschaft-verwechselt: „bisabuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieta {verwandtschaft-verwechselt: „nieta“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F madre {verwandtschaft-verwechselt: „madre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hija {verwandtschaft-verwechselt: „hija“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Das Kind deiner Tante, ein Junge.
+ ERKL: „El hijo de mi tía es mi primo.“ Gesucht war „primo“.
+## seed 22
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: Escribo los deberes en mi ___.
+ LOES: cuaderno
+ F estuche {wort-verwechselt: „estuche“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F pegamento {wort-verwechselt: „pegamento“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bolígrafo {wort-verwechselt: „bolígrafo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F diccionario {wort-verwechselt: „diccionario“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Stell dir die Szene in der Schule vor. || Es hat Linien oder Kästchen.
+ ERKL: „Escribo los deberes en mi cuaderno.“ Gesucht war „cuaderno“.
+## seed 23
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: Hugo es hijo de mis padres. Hugo es mi ___.
+ LOES: hermano
+ F abuelo {verwandtschaft-verwechselt: „abuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tío {verwandtschaft-verwechselt: „tío“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F primo {verwandtschaft-verwechselt: „primo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrino {verwandtschaft-verwechselt: „sobrino“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuelo {verwandtschaft-verwechselt: „bisabuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieto {verwandtschaft-verwechselt: „nieto“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F padre {verwandtschaft-verwechselt: „padre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hijo {verwandtschaft-verwechselt: „hijo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F abuela {verwandtschaft-verwechselt: „abuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tía {verwandtschaft-verwechselt: „tía“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F prima {verwandtschaft-verwechselt: „prima“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermana {verwandtschaft-verwechselt: „hermana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrina {verwandtschaft-verwechselt: „sobrina“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuela {verwandtschaft-verwechselt: „bisabuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieta {verwandtschaft-verwechselt: „nieta“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F madre {verwandtschaft-verwechselt: „madre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hija {verwandtschaft-verwechselt: „hija“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Ihr habt dieselben Eltern.
+ ERKL: „Hugo es hijo de mis padres. Hugo es mi hermano.“ Gesucht war „hermano“.
+## seed 24
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: Mi padre y mi madre son mis ___.
+ LOES: padres
+ F abuelos {verwandtschaft-verwechselt: „abuelos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermanos {verwandtschaft-verwechselt: „hermanos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tíos {verwandtschaft-verwechselt: „tíos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F primos {verwandtschaft-verwechselt: „primos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Beide zusammen.
+ ERKL: „Mi padre y mi madre son mis padres.“ Gesucht war „padres“.
+## seed 25
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: Los hijos de mis tíos son mis ___.
+ LOES: primos
+ F padres {verwandtschaft-verwechselt: „padres“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F abuelos {verwandtschaft-verwechselt: „abuelos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermanos {verwandtschaft-verwechselt: „hermanos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tíos {verwandtschaft-verwechselt: „tíos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Die Kinder von Onkel und Tante.
+ ERKL: „Los hijos de mis tíos son mis primos.“ Gesucht war „primos“.
+## seed 26
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: Para pegar una foto uso el ___.
+ LOES: pegamento
+ F estuche {wort-verwechselt: „estuche“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F cuaderno {wort-verwechselt: „cuaderno“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bolígrafo {wort-verwechselt: „bolígrafo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F libro {wort-verwechselt: „libro“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F diccionario {wort-verwechselt: „diccionario“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F papel {wort-verwechselt: „papel“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Stell dir die Szene in der Schule vor. || Damit hält Papier zusammen.
+ ERKL: „Para pegar una foto uso el pegamento.“ Gesucht war „pegamento“.
+## seed 27
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: Para mi abuela, mi primo es su ___.
+ LOES: nieto
+ F abuelo {verwandtschaft-verwechselt: „abuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tío {verwandtschaft-verwechselt: „tío“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F primo {verwandtschaft-verwechselt: „primo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermano {verwandtschaft-verwechselt: „hermano“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrino {verwandtschaft-verwechselt: „sobrino“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuelo {verwandtschaft-verwechselt: „bisabuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F padre {verwandtschaft-verwechselt: „padre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hijo {verwandtschaft-verwechselt: „hijo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F abuela {verwandtschaft-verwechselt: „abuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tía {verwandtschaft-verwechselt: „tía“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F prima {verwandtschaft-verwechselt: „prima“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermana {verwandtschaft-verwechselt: „hermana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrina {verwandtschaft-verwechselt: „sobrina“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuela {verwandtschaft-verwechselt: „bisabuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieta {verwandtschaft-verwechselt: „nieta“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F madre {verwandtschaft-verwechselt: „madre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hija {verwandtschaft-verwechselt: „hija“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Was ist er von seiner Oma aus gesehen?
+ ERKL: „Para mi abuela, mi primo es su nieto.“ Gesucht war „nieto“.
+## seed 28
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: El padre de mi madre es mi ___.
+ LOES: abuelo
+ F tío {verwandtschaft-verwechselt: „tío“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F primo {verwandtschaft-verwechselt: „primo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermano {verwandtschaft-verwechselt: „hermano“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrino {verwandtschaft-verwechselt: „sobrino“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuelo {verwandtschaft-verwechselt: „bisabuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieto {verwandtschaft-verwechselt: „nieto“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F padre {verwandtschaft-verwechselt: „padre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hijo {verwandtschaft-verwechselt: „hijo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F abuela {verwandtschaft-verwechselt: „abuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tía {verwandtschaft-verwechselt: „tía“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F prima {verwandtschaft-verwechselt: „prima“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermana {verwandtschaft-verwechselt: „hermana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrina {verwandtschaft-verwechselt: „sobrina“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuela {verwandtschaft-verwechselt: „bisabuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieta {verwandtschaft-verwechselt: „nieta“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F madre {verwandtschaft-verwechselt: „madre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hija {verwandtschaft-verwechselt: „hija“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Zwei Generationen zurück, ein Mann.
+ ERKL: „El padre de mi madre es mi abuelo.“ Gesucht war „abuelo“.
+## seed 29
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: El padre de mi madre es mi ___.
+ LOES: abuelo
+ F tío {verwandtschaft-verwechselt: „tío“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F primo {verwandtschaft-verwechselt: „primo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermano {verwandtschaft-verwechselt: „hermano“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrino {verwandtschaft-verwechselt: „sobrino“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuelo {verwandtschaft-verwechselt: „bisabuelo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieto {verwandtschaft-verwechselt: „nieto“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F padre {verwandtschaft-verwechselt: „padre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hijo {verwandtschaft-verwechselt: „hijo“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F abuela {verwandtschaft-verwechselt: „abuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tía {verwandtschaft-verwechselt: „tía“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F prima {verwandtschaft-verwechselt: „prima“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermana {verwandtschaft-verwechselt: „hermana“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F sobrina {verwandtschaft-verwechselt: „sobrina“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F bisabuela {verwandtschaft-verwechselt: „bisabuela“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F nieta {verwandtschaft-verwechselt: „nieta“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F madre {verwandtschaft-verwechselt: „madre“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hija {verwandtschaft-verwechselt: „hija“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Zwei Generationen zurück, ein Mann.
+ ERKL: „El padre de mi madre es mi abuelo.“ Gesucht war „abuelo“.
+## seed 30
+[W] Schreibe das fehlende Wort auf Spanisch.
+REIZ: Mi padre y mi madre son mis ___.
+ LOES: padres
+ F abuelos {verwandtschaft-verwechselt: „abuelos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F hermanos {verwandtschaft-verwechselt: „hermanos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F tíos {verwandtschaft-verwechselt: „tíos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ F primos {verwandtschaft-verwechselt: „primos“ passt nicht zu dem, was der Satz beschreibt. Lies ihn Wort für Wort.}
+ TIPPS: Lies den ganzen Satz und überlege, was er beschreibt. || Zeichne dir im Kopf einen kleinen Stammbaum. || Beide zusammen.
+ ERKL: „Mi padre y mi madre son mis padres.“ Gesucht war „padres“.

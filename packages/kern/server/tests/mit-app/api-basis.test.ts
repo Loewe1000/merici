@@ -6,12 +6,12 @@ import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import {
   ApiError, aktuelleKeineZuordnung, abmeldenUeberall, bumpSessionEpoch, configLaden, currentSessionEpoch, faecherAusKeineZuordnung, kontoMeLaden,
-  kontoSitzungAktiv, meLaden, onKeineZuordnung, setExamActiveHandler, setUnauthorizedHandler, setzeKeineZuordnung, starteStilleAnmeldung,
+  kontoSitzungAktiv, meLaden, onKeineZuordnung, setExamActiveHandler, setNichtGefundenHandler, setUnauthorizedHandler, setzeKeineZuordnung, starteStilleAnmeldung,
 } from "../../../src/api-basis.ts";
 import { startUrl } from "../../../src/shared/start.ts";
 
 const echtesFetch = globalThis.fetch;
-afterEach(() => { globalThis.fetch = echtesFetch; setzeKeineZuordnung(null); setUnauthorizedHandler(null); setExamActiveHandler(null); });
+afterEach(() => { globalThis.fetch = echtesFetch; setzeKeineZuordnung(null); setUnauthorizedHandler(null); setExamActiveHandler(null); setNichtGefundenHandler(null); });
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const stub = (f: (url: string, init?: RequestInit) => Response | Promise<Response>) => { globalThis.fetch = (async (u: string, i?: RequestInit) => f(String(u), i)) as typeof fetch; };
@@ -44,6 +44,19 @@ test("me: andere Fehler werden weitergereicht und lassen den Zustand stehen", as
   stub(() => json(503, { error: "gerade nicht" }));
   await assert.rejects(meLaden(), (e) => e instanceof ApiError && e.status === 503);
   assert.deepEqual(aktuelleKeineZuordnung(), FAECHER);
+});
+
+test("404 ohne Meldung des Servers ruft den Handler (Sprach-Apps), eine 404 mit Meldung oder ein anderer Fehler nicht", async () => {
+  let gerufen = 0;
+  setNichtGefundenHandler(() => { gerufen += 1; });
+  for (const antwort of [() => json(404, { error: "Nicht gefunden." }), () => json(503, { error: "gerade nicht" })]) {
+    stub(antwort);
+    await assert.rejects(meLaden());
+  }
+  assert.equal(gerufen, 0);
+  stub(() => new Response("Nicht gefunden.", { status: 404 }));
+  await assert.rejects(meLaden(), (e) => e instanceof ApiError && e.status === 404);
+  assert.equal(gerufen, 1);
 });
 
 test("faecherAusKeineZuordnung: nur Code no-assignment mit Liste, kaputte Einträge fallen weg", () => {

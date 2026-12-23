@@ -23,7 +23,7 @@
   .zsch-spiel.strahl .zsch-mitte .sm-meldung { font-size: 1rem; }
   .zsch-spiel.strahl .zsch-seite > .sm-leiste { flex-wrap: wrap; }
 }
-.zsch-code-titel { flex-basis: 100%; margin: 0; text-align: center; font-weight: 800; color: var(--accent); }
+.zsch-code-titel { flex-basis: 100%; margin: 0; text-align: center; font-weight: 800; color: var(--spiel); }
 .zsch-code-wahl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 340px; }
 .zsch-probe > .sm-meldung { width: 100%; }
 .zsch-probe > .sm-meldung > span { width: 100%; }
@@ -33,7 +33,7 @@
 .zsch-auswertung { flex-direction: column; align-items: stretch; gap: 4px; }
 .zsch-auswertung p { margin: 0; }
 .zsch-zeile { display: block; }
-.zsch-serie { color: var(--accent); animation: zsch-stempel .45s cubic-bezier(.2, 1.6, .4, 1) both; }
+.zsch-serie { color: var(--spiel); animation: zsch-stempel .45s cubic-bezier(.2, 1.6, .4, 1) both; }
 .zsch-rekord { color: var(--muted); font-size: .85em; white-space: nowrap; }
 .zsch-auswertung.info { color: var(--ink); background: var(--surface-2); }
 .zsch-hinweis { margin: 0; text-align: center; color: var(--muted); font-weight: 600; }
@@ -50,7 +50,7 @@
 .zsch-tafel { display: inline-flex; align-items: center; gap: 10px; }
 .zsch-felder { display: inline-flex; gap: 4px; }
 .zsch-felder i { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--line-strong); font-style: normal; font-weight: 800; color: #14232b; box-sizing: border-box; }
-.zsch-felder i.jetzt { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.zsch-felder i.jetzt { border-color: var(--spiel); box-shadow: 0 0 0 3px var(--spiel-soft); }
 .zsch-felder i.p3 { background: #ffd34d; border-color: #a87400; }
 .zsch-felder i.p2 { background: #dbe3ea; border-color: #7b8a96; }
 .zsch-felder i.p1 { background: #eec39a; border-color: #9a6434; }

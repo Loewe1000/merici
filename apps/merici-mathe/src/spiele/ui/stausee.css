@@ -2,7 +2,7 @@
 .se-legende { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .92rem; font-weight: 600; }
 .se-zu-l::before, .se-ab-l::before { content: ""; display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
 .se-zu-l::before { background: var(--chart); }
-.se-ab-l::before { background: var(--accent); }
+.se-ab-l::before { background: var(--spiel); }
 .se-max-l::before { content: ""; display: inline-block; width: 18px; height: 0; margin-right: 6px; vertical-align: 3px; border-top: 2px dashed var(--bad); }
 .se-saeulen { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; align-items: end; }
 .se-spalte { display: flex; flex-direction: column; gap: 4px; align-items: stretch; min-width: 0; border-radius: 8px; }
@@ -10,7 +10,7 @@
 .se-balken { position: relative; height: 150px; margin-top: 18px; display: flex; align-items: flex-end; justify-content: center; gap: 2px; border-bottom: 2px solid var(--ink); background: var(--surface); border-left: 1px solid var(--line); }
 .se-zu, .se-ab { position: relative; width: 42%; border-radius: 4px 4px 0 0; min-height: 2px; transition: height .15s; }
 .se-zu { background: var(--chart); }
-.se-ab { background: var(--accent); }
+.se-ab { background: var(--spiel); }
 .se-zu span, .se-ab span { position: absolute; left: 50%; top: -1.3em; transform: translateX(-50%); font-size: .76rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
 .se-grenze { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--bad); z-index: 1; }
 .se-minmarke { position: absolute; left: 0; right: 0; border-top: 2px dotted var(--hint); z-index: 1; }

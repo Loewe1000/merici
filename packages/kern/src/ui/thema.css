@@ -1,0 +1,67 @@
+/* Gemeinsames Thema aller Fächer: neutrale Flächen, Bedienung in Merici-Blau, Rückmeldefarben. Eine App bindet es oben in ihrer
+   src/theme.css ein und setzt dort nur noch --fach (hell und dunkel, Werte aus branding/faecher.mjs) und echte Besonderheiten:
+     @import "@schule/kern/src/ui/thema.css";
+     :root { --fach: #2b8c72; }
+     @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fach: #2aba9c; } }
+     :root[data-theme="dark"] { --fach: #2aba9c; }
+   Die Fachfarbe ist nur Wegweiser: Zeichen, getönte Kopfzeile (--fach-kopf) mit Zeichen und Fachname auf den normalen Seiten, Kachel
+   der Startseite. Beim Üben (.player-top) stehen weder Fachname noch Zeichen, höchstens eine feine Linie in --fach am oberen Rand.
+   Knöpfe, Links, Auswahl, Fokus und Fortschritt nehmen nie --fach. Kontraste prüft packages/kern/server/tests/fach-zeichen.test.ts.
+   Die Verwaltung bleibt schiefergrau (verwaltung/verwaltung.css steht mit höherem Rang darüber). */
+:root {
+  --bg: #f6f5f2; --surface: #ffffff; --surface-2: #eeece7;
+  --ink: #1f2421; --muted: #555a57; --line: #e3e1dc; --line-strong: #c9c6bf;
+  /* Bedienung (Knöpfe, Links, Auswahl, Fokus): in allen Fächern Merici-Blau */
+  --brand: #27509b; --accent: #27509b; --accent-strong: #1d3d78; --accent-soft: #e7edf8; --on-accent: #ffffff; --focus: #1d3d78;
+  --lv1: var(--accent); --lv1-strong: var(--accent-strong); --lv1-soft: var(--accent-soft);
+  /* Zeichen und Schrift auf der Fachfarbe */
+  --on-fach: #ffffff;
+  --fach-anteil: 11%;
+  /* Lernstand: Stufen-Punkte und „geschafft“ (nie Fachfarbe) */
+  --lv-low: #d85a30; --lv-mid: #e2b448; --lv-high: #1f6f4a; --lv-ring: #9aa8a3;
+  /* richtig grün, falsch rot, Hinweis gelb */
+  --good: #1f7a4d; --good-soft: #e3f4ea; --good-strong: #17603b;
+  --bad: #c62828; --bad-soft: #fdeceb; --on-bad: #ffffff;
+  --hint: #8a5a00; --hint-soft: #fff6dc; --hint-line: #efd48a;
+  /* zweite Akzentfarbe Koralle (sparsam: Nummern, mittel und schwer) */
+  --accent-2: #d85a30; --accent-2-strong: #993c1d; --accent-2-soft: #faece7;
+  --star: #f0b400; --chart: #6a8fb5;
+  --shadow-rgb: 31, 36, 33;
+  /* Tönung der Kopfzeile: etwas Fachfarbe in der Fläche, Text darauf bleibt --ink */
+  --fach-kopf: color-mix(in srgb, var(--fach, var(--accent)) var(--fach-anteil), var(--surface));
+  --logo-radius: 22%; --logo-radius-large: 22%; --logo-bg: transparent;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #171917; --surface: #222523; --surface-2: #2c302d;
+    --ink: #eceeeb; --muted: #b0b6b2; --line: #343835; --line-strong: #525853;
+    --brand: #8fb0f0; --accent: #8fb0f0; --accent-strong: #b7cbf6; --accent-soft: #22304d; --on-accent: #0d1a33; --focus: #b7cbf6;
+    --on-fach: #121416;
+    --fach-anteil: 17%;
+    --lv-low: #f0997b; --lv-mid: #b98f2c; --lv-high: #7fe0b0; --lv-ring: #6b7b76;
+    --good: #52cc8f; --good-soft: #143424; --good-strong: #7fe0b0;
+    --bad: #ff8a80; --bad-soft: #3d1614; --on-bad: #2a0d0b;
+    --hint: #f2cb63; --hint-soft: #30280f; --hint-line: #6b5518;
+    --accent-2: #f0997b; --accent-2-strong: #f5c4b3; --accent-2-soft: #3a241b;
+    --star: #f5c400; --chart: #7fa3cc;
+    --shadow: none;
+  }
+}
+/* manueller Dunkelmodus (data-theme an <html>): dieselben Werte wie oben */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #171917; --surface: #222523; --surface-2: #2c302d;
+  --ink: #eceeeb; --muted: #b0b6b2; --line: #343835; --line-strong: #525853;
+  --brand: #8fb0f0; --accent: #8fb0f0; --accent-strong: #b7cbf6; --accent-soft: #22304d; --on-accent: #0d1a33; --focus: #b7cbf6;
+  --on-fach: #121416;
+  --fach-anteil: 17%;
+  --lv-low: #f0997b; --lv-mid: #b98f2c; --lv-high: #7fe0b0; --lv-ring: #6b7b76;
+  --good: #52cc8f; --good-soft: #143424; --good-strong: #7fe0b0;
+  --bad: #ff8a80; --bad-soft: #3d1614; --on-bad: #2a0d0b;
+  --hint: #f2cb63; --hint-soft: #30280f; --hint-line: #6b5518;
+  --accent-2: #f0997b; --accent-2-strong: #f5c4b3; --accent-2-soft: #3a241b;
+  --star: #f5c400; --chart: #7fa3cc;
+  --shadow: none;
+}

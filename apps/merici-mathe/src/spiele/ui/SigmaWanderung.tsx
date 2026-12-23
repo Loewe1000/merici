@@ -159,7 +159,7 @@ function Strahl({ n, von, bis, aus, onVon, onBis }: { n: number; von: number | n
       onPointerDown={(e) => { if (!aus) e.currentTarget.setPointerCapture(e.pointerId); }}
       onPointerMove={(e) => { if (!aus && e.currentTarget.hasPointerCapture(e.pointerId)) setze(String(grenze(zahlBei(e)))); }}>
       <circle cx={xAuf(wert, n)} cy={30} r={28} fill="transparent" />
-      <path d={zeichen === "[" ? `M${xAuf(wert, n) + 6},6h-14v48h14` : `M${xAuf(wert, n) - 6},6h14v48h-14`} fill="none" stroke="var(--accent)" strokeWidth={7} strokeLinejoin="round" />
+      <path d={zeichen === "[" ? `M${xAuf(wert, n) + 6},6h-14v48h14` : `M${xAuf(wert, n) - 6},6h14v48h-14`} fill="none" stroke="var(--spiel)" strokeWidth={7} strokeLinejoin="round" />
       <title>{name}</title>
     </g>
   );

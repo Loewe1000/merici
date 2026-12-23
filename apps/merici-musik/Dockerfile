@@ -34,6 +34,7 @@ COPY packages/kern/package.json ./packages/kern/
 COPY packages/kurse/package.json ./packages/kurse/
 COPY packages/luecken/package.json ./packages/luecken/
 COPY packages/noten/package.json ./packages/noten/
+COPY packages/sprachen/package.json ./packages/sprachen/
 COPY apps/merici-musik/package.json ./apps/merici-musik/
 RUN npm ci --workspace apps/merici-musik --include-workspace-root
 COPY packages ./packages

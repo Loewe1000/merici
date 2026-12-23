@@ -1,0 +1,270 @@
+## seed 1
+[Z] Welche Form von pintar gehört zu welchem Pronomen?
+  Él -> pinta ; Vosotras -> pintáis ; Nosotras -> pintamos ; Yo -> pinto
+ F Él+pintáis {einzahl-mehrzahl: „Él“ und „pintáis“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Él+pintamos {einzahl-mehrzahl: „Él“ und „pintamos“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Él+pinto {person-verwechselt: „Él“ und „pinto“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Vosotras+pinta {einzahl-mehrzahl: „Vosotras“ und „pinta“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Él“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Vosotras“, und ordne die sichersten zuerst zu.
+ ERKL: Él pinta; Vosotras pintáis; Nosotras pintamos; Yo pinto. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 2
+[Z] Welche Form von hablar gehört zu welchem Pronomen?
+  Nosotros -> hablamos ; Ellos -> hablan ; Tú -> hablas ; Ella -> habla
+ F Nosotros+hablan {person-verwechselt: „Nosotros“ und „hablan“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Nosotros+hablas {einzahl-mehrzahl: „Nosotros“ und „hablas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Nosotros+habla {einzahl-mehrzahl: „Nosotros“ und „habla“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ellos+hablamos {person-verwechselt: „Ellos“ und „hablamos“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Nosotros“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Ellos“, und ordne die sichersten zuerst zu.
+ ERKL: Nosotros hablamos; Ellos hablan; Tú hablas; Ella habla. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 3
+[Z] Welche Form von caminar gehört zu welchem Pronomen?
+  Él -> camina ; Yo -> camino ; Tú -> caminas ; Vosotras -> camináis
+ F Él+camino {person-verwechselt: „Él“ und „camino“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Él+caminas {person-verwechselt: „Él“ und „caminas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Él+camináis {einzahl-mehrzahl: „Él“ und „camináis“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Yo+camina {person-verwechselt: „Yo“ und „camina“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Él“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Yo“, und ordne die sichersten zuerst zu.
+ ERKL: Él camina; Yo camino; Tú caminas; Vosotras camináis. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 4
+[Z] Welche Form von preparar gehört zu welchem Pronomen?
+  Tú -> preparas ; Ellos -> preparan ; Nosotras -> preparamos ; Vosotras -> preparáis
+ F Tú+preparan {einzahl-mehrzahl: „Tú“ und „preparan“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+preparamos {einzahl-mehrzahl: „Tú“ und „preparamos“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+preparáis {einzahl-mehrzahl: „Tú“ und „preparáis“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ellos+preparas {einzahl-mehrzahl: „Ellos“ und „preparas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Tú“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Ellos“, und ordne die sichersten zuerst zu.
+ ERKL: Tú preparas; Ellos preparan; Nosotras preparamos; Vosotras preparáis. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 5
+[Z] Welche Form von practicar gehört zu welchem Pronomen?
+  Ella -> practica ; Ellas -> practican ; Vosotros -> practicáis ; Tú -> practicas
+ F Ella+practican {einzahl-mehrzahl: „Ella“ und „practican“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ella+practicáis {einzahl-mehrzahl: „Ella“ und „practicáis“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ella+practicas {person-verwechselt: „Ella“ und „practicas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ellas+practica {einzahl-mehrzahl: „Ellas“ und „practica“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Ella“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Ellas“, und ordne die sichersten zuerst zu.
+ ERKL: Ella practica; Ellas practican; Vosotros practicáis; Tú practicas. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 6
+[Z] Welche Form von estudiar gehört zu welchem Pronomen?
+  Ellas -> estudian ; Yo -> estudio ; Vosotras -> estudiáis ; Nosotras -> estudiamos
+ F Ellas+estudio {einzahl-mehrzahl: „Ellas“ und „estudio“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ellas+estudiáis {person-verwechselt: „Ellas“ und „estudiáis“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ellas+estudiamos {person-verwechselt: „Ellas“ und „estudiamos“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Yo+estudian {einzahl-mehrzahl: „Yo“ und „estudian“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Ellas“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Yo“, und ordne die sichersten zuerst zu.
+ ERKL: Ellas estudian; Yo estudio; Vosotras estudiáis; Nosotras estudiamos. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 7
+[Z] Welche Form von practicar gehört zu welchem Pronomen?
+  Nosotros -> practicamos ; Ella -> practica ; Vosotras -> practicáis ; Yo -> practico
+ F Nosotros+practica {einzahl-mehrzahl: „Nosotros“ und „practica“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Nosotros+practicáis {person-verwechselt: „Nosotros“ und „practicáis“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Nosotros+practico {einzahl-mehrzahl: „Nosotros“ und „practico“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ella+practicamos {einzahl-mehrzahl: „Ella“ und „practicamos“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Nosotros“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Ella“, und ordne die sichersten zuerst zu.
+ ERKL: Nosotros practicamos; Ella practica; Vosotras practicáis; Yo practico. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 8
+[Z] Welche Form von preparar gehört zu welchem Pronomen?
+  Tú -> preparas ; Nosotros -> preparamos ; Yo -> preparo ; Ellos -> preparan
+ F Tú+preparamos {einzahl-mehrzahl: „Tú“ und „preparamos“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+preparo {person-verwechselt: „Tú“ und „preparo“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+preparan {einzahl-mehrzahl: „Tú“ und „preparan“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Nosotros+preparas {einzahl-mehrzahl: „Nosotros“ und „preparas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Tú“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Nosotros“, und ordne die sichersten zuerst zu.
+ ERKL: Tú preparas; Nosotros preparamos; Yo preparo; Ellos preparan. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 9
+[Z] Welche Form von bailar gehört zu welchem Pronomen?
+  Tú -> bailas ; Ellos -> bailan ; Yo -> bailo ; Él -> baila
+ F Tú+bailan {einzahl-mehrzahl: „Tú“ und „bailan“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+bailo {person-verwechselt: „Tú“ und „bailo“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+baila {person-verwechselt: „Tú“ und „baila“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ellos+bailas {einzahl-mehrzahl: „Ellos“ und „bailas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Tú“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Ellos“, und ordne die sichersten zuerst zu.
+ ERKL: Tú bailas; Ellos bailan; Yo bailo; Él baila. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 10
+[Z] Welche Form von buscar gehört zu welchem Pronomen?
+  Él -> busca ; Vosotras -> buscáis ; Tú -> buscas ; Yo -> busco
+ F Él+buscáis {einzahl-mehrzahl: „Él“ und „buscáis“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Él+buscas {person-verwechselt: „Él“ und „buscas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Él+busco {person-verwechselt: „Él“ und „busco“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Vosotras+busca {einzahl-mehrzahl: „Vosotras“ und „busca“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Él“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Vosotras“, und ordne die sichersten zuerst zu.
+ ERKL: Él busca; Vosotras buscáis; Tú buscas; Yo busco. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 11
+[Z] Welche Form von preparar gehört zu welchem Pronomen?
+  Él -> prepara ; Nosotras -> preparamos ; Ellos -> preparan ; Tú -> preparas
+ F Él+preparamos {einzahl-mehrzahl: „Él“ und „preparamos“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Él+preparan {einzahl-mehrzahl: „Él“ und „preparan“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Él+preparas {person-verwechselt: „Él“ und „preparas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Nosotras+prepara {einzahl-mehrzahl: „Nosotras“ und „prepara“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Él“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Nosotras“, und ordne die sichersten zuerst zu.
+ ERKL: Él prepara; Nosotras preparamos; Ellos preparan; Tú preparas. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 12
+[Z] Welche Form von caminar gehört zu welchem Pronomen?
+  Nosotros -> caminamos ; Tú -> caminas ; Vosotras -> camináis ; Él -> camina
+ F Nosotros+caminas {einzahl-mehrzahl: „Nosotros“ und „caminas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Nosotros+camináis {person-verwechselt: „Nosotros“ und „camináis“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Nosotros+camina {einzahl-mehrzahl: „Nosotros“ und „camina“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+caminamos {einzahl-mehrzahl: „Tú“ und „caminamos“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Nosotros“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Tú“, und ordne die sichersten zuerst zu.
+ ERKL: Nosotros caminamos; Tú caminas; Vosotras camináis; Él camina. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 13
+[Z] Welche Form von practicar gehört zu welchem Pronomen?
+  Ellas -> practican ; Nosotros -> practicamos ; Tú -> practicas ; Ella -> practica
+ F Ellas+practicamos {person-verwechselt: „Ellas“ und „practicamos“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ellas+practicas {einzahl-mehrzahl: „Ellas“ und „practicas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ellas+practica {einzahl-mehrzahl: „Ellas“ und „practica“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Nosotros+practican {person-verwechselt: „Nosotros“ und „practican“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Ellas“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Nosotros“, und ordne die sichersten zuerst zu.
+ ERKL: Ellas practican; Nosotros practicamos; Tú practicas; Ella practica. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 14
+[Z] Welche Form von desayunar gehört zu welchem Pronomen?
+  Vosotros -> desayunáis ; Ellos -> desayunan ; Nosotras -> desayunamos ; Yo -> desayuno
+ F Vosotros+desayunan {person-verwechselt: „Vosotros“ und „desayunan“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Vosotros+desayunamos {person-verwechselt: „Vosotros“ und „desayunamos“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Vosotros+desayuno {einzahl-mehrzahl: „Vosotros“ und „desayuno“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ellos+desayunáis {person-verwechselt: „Ellos“ und „desayunáis“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Vosotros“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Ellos“, und ordne die sichersten zuerst zu.
+ ERKL: Vosotros desayunáis; Ellos desayunan; Nosotras desayunamos; Yo desayuno. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 15
+[Z] Welche Form von estudiar gehört zu welchem Pronomen?
+  Tú -> estudias ; Vosotros -> estudiáis ; Yo -> estudio ; Nosotras -> estudiamos
+ F Tú+estudiáis {einzahl-mehrzahl: „Tú“ und „estudiáis“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+estudio {person-verwechselt: „Tú“ und „estudio“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+estudiamos {einzahl-mehrzahl: „Tú“ und „estudiamos“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Vosotros+estudias {einzahl-mehrzahl: „Vosotros“ und „estudias“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Tú“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Vosotros“, und ordne die sichersten zuerst zu.
+ ERKL: Tú estudias; Vosotros estudiáis; Yo estudio; Nosotras estudiamos. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 16
+[Z] Welche Form von cantar gehört zu welchem Pronomen?
+  Él -> canta ; Vosotras -> cantáis ; Tú -> cantas ; Yo -> canto
+ F Él+cantáis {einzahl-mehrzahl: „Él“ und „cantáis“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Él+cantas {person-verwechselt: „Él“ und „cantas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Él+canto {person-verwechselt: „Él“ und „canto“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Vosotras+canta {einzahl-mehrzahl: „Vosotras“ und „canta“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Él“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Vosotras“, und ordne die sichersten zuerst zu.
+ ERKL: Él canta; Vosotras cantáis; Tú cantas; Yo canto. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 17
+[Z] Welche Form von escuchar gehört zu welchem Pronomen?
+  Ellos -> escuchan ; Vosotros -> escucháis ; Tú -> escuchas ; Nosotras -> escuchamos
+ F Ellos+escucháis {person-verwechselt: „Ellos“ und „escucháis“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ellos+escuchas {einzahl-mehrzahl: „Ellos“ und „escuchas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ellos+escuchamos {person-verwechselt: „Ellos“ und „escuchamos“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Vosotros+escuchan {person-verwechselt: „Vosotros“ und „escuchan“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Ellos“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Vosotros“, und ordne die sichersten zuerst zu.
+ ERKL: Ellos escuchan; Vosotros escucháis; Tú escuchas; Nosotras escuchamos. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 18
+[Z] Welche Form von dibujar gehört zu welchem Pronomen?
+  Tú -> dibujas ; Vosotros -> dibujáis ; Yo -> dibujo ; Él -> dibuja
+ F Tú+dibujáis {einzahl-mehrzahl: „Tú“ und „dibujáis“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+dibujo {person-verwechselt: „Tú“ und „dibujo“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+dibuja {person-verwechselt: „Tú“ und „dibuja“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Vosotros+dibujas {einzahl-mehrzahl: „Vosotros“ und „dibujas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Tú“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Vosotros“, und ordne die sichersten zuerst zu.
+ ERKL: Tú dibujas; Vosotros dibujáis; Yo dibujo; Él dibuja. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 19
+[Z] Welche Form von dibujar gehört zu welchem Pronomen?
+  Tú -> dibujas ; Vosotras -> dibujáis ; Ella -> dibuja ; Yo -> dibujo
+ F Tú+dibujáis {einzahl-mehrzahl: „Tú“ und „dibujáis“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+dibuja {person-verwechselt: „Tú“ und „dibuja“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+dibujo {person-verwechselt: „Tú“ und „dibujo“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Vosotras+dibujas {einzahl-mehrzahl: „Vosotras“ und „dibujas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Tú“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Vosotras“, und ordne die sichersten zuerst zu.
+ ERKL: Tú dibujas; Vosotras dibujáis; Ella dibuja; Yo dibujo. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 20
+[Z] Welche Form von caminar gehört zu welchem Pronomen?
+  Tú -> caminas ; Nosotros -> caminamos ; Yo -> camino ; Ella -> camina
+ F Tú+caminamos {einzahl-mehrzahl: „Tú“ und „caminamos“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+camino {person-verwechselt: „Tú“ und „camino“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+camina {person-verwechselt: „Tú“ und „camina“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Nosotros+caminas {einzahl-mehrzahl: „Nosotros“ und „caminas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Tú“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Nosotros“, und ordne die sichersten zuerst zu.
+ ERKL: Tú caminas; Nosotros caminamos; Yo camino; Ella camina. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 21
+[Z] Welche Form von cocinar gehört zu welchem Pronomen?
+  Yo -> cocino ; Vosotros -> cocináis ; Ellas -> cocinan ; Tú -> cocinas
+ F Yo+cocináis {einzahl-mehrzahl: „Yo“ und „cocináis“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Yo+cocinan {einzahl-mehrzahl: „Yo“ und „cocinan“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Yo+cocinas {person-verwechselt: „Yo“ und „cocinas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Vosotros+cocino {einzahl-mehrzahl: „Vosotros“ und „cocino“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Yo“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Vosotros“, und ordne die sichersten zuerst zu.
+ ERKL: Yo cocino; Vosotros cocináis; Ellas cocinan; Tú cocinas. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 22
+[Z] Welche Form von desayunar gehört zu welchem Pronomen?
+  Vosotras -> desayunáis ; Nosotros -> desayunamos ; Yo -> desayuno ; Tú -> desayunas
+ F Vosotras+desayunamos {person-verwechselt: „Vosotras“ und „desayunamos“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Vosotras+desayuno {einzahl-mehrzahl: „Vosotras“ und „desayuno“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Vosotras+desayunas {einzahl-mehrzahl: „Vosotras“ und „desayunas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Nosotros+desayunáis {person-verwechselt: „Nosotros“ und „desayunáis“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Vosotras“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Nosotros“, und ordne die sichersten zuerst zu.
+ ERKL: Vosotras desayunáis; Nosotros desayunamos; Yo desayuno; Tú desayunas. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 23
+[Z] Welche Form von llevar gehört zu welchem Pronomen?
+  Yo -> llevo ; Nosotras -> llevamos ; Ella -> lleva ; Vosotras -> lleváis
+ F Yo+llevamos {einzahl-mehrzahl: „Yo“ und „llevamos“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Yo+lleva {person-verwechselt: „Yo“ und „lleva“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Yo+lleváis {einzahl-mehrzahl: „Yo“ und „lleváis“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Nosotras+llevo {einzahl-mehrzahl: „Nosotras“ und „llevo“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Yo“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Nosotras“, und ordne die sichersten zuerst zu.
+ ERKL: Yo llevo; Nosotras llevamos; Ella lleva; Vosotras lleváis. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 24
+[Z] Welche Form von llevar gehört zu welchem Pronomen?
+  Tú -> llevas ; Nosotros -> llevamos ; Ella -> lleva ; Yo -> llevo
+ F Tú+llevamos {einzahl-mehrzahl: „Tú“ und „llevamos“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+lleva {person-verwechselt: „Tú“ und „lleva“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+llevo {person-verwechselt: „Tú“ und „llevo“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Nosotros+llevas {einzahl-mehrzahl: „Nosotros“ und „llevas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Tú“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Nosotros“, und ordne die sichersten zuerst zu.
+ ERKL: Tú llevas; Nosotros llevamos; Ella lleva; Yo llevo. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 25
+[Z] Welche Form von dibujar gehört zu welchem Pronomen?
+  Nosotras -> dibujamos ; Tú -> dibujas ; Él -> dibuja ; Yo -> dibujo
+ F Nosotras+dibujas {einzahl-mehrzahl: „Nosotras“ und „dibujas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Nosotras+dibuja {einzahl-mehrzahl: „Nosotras“ und „dibuja“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Nosotras+dibujo {einzahl-mehrzahl: „Nosotras“ und „dibujo“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+dibujamos {einzahl-mehrzahl: „Tú“ und „dibujamos“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Nosotras“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Tú“, und ordne die sichersten zuerst zu.
+ ERKL: Nosotras dibujamos; Tú dibujas; Él dibuja; Yo dibujo. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 26
+[Z] Welche Form von hablar gehört zu welchem Pronomen?
+  Vosotros -> habláis ; Yo -> hablo ; Él -> habla ; Tú -> hablas
+ F Vosotros+hablo {einzahl-mehrzahl: „Vosotros“ und „hablo“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Vosotros+habla {einzahl-mehrzahl: „Vosotros“ und „habla“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Vosotros+hablas {einzahl-mehrzahl: „Vosotros“ und „hablas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Yo+habláis {einzahl-mehrzahl: „Yo“ und „habláis“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Vosotros“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Yo“, und ordne die sichersten zuerst zu.
+ ERKL: Vosotros habláis; Yo hablo; Él habla; Tú hablas. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 27
+[Z] Welche Form von llevar gehört zu welchem Pronomen?
+  Nosotras -> llevamos ; Yo -> llevo ; Tú -> llevas ; Vosotras -> lleváis
+ F Nosotras+llevo {einzahl-mehrzahl: „Nosotras“ und „llevo“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Nosotras+llevas {einzahl-mehrzahl: „Nosotras“ und „llevas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Nosotras+lleváis {person-verwechselt: „Nosotras“ und „lleváis“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Yo+llevamos {einzahl-mehrzahl: „Yo“ und „llevamos“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Nosotras“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Yo“, und ordne die sichersten zuerst zu.
+ ERKL: Nosotras llevamos; Yo llevo; Tú llevas; Vosotras lleváis. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 28
+[Z] Welche Form von dibujar gehört zu welchem Pronomen?
+  Ellos -> dibujan ; Vosotros -> dibujáis ; Tú -> dibujas ; Yo -> dibujo
+ F Ellos+dibujáis {person-verwechselt: „Ellos“ und „dibujáis“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ellos+dibujas {einzahl-mehrzahl: „Ellos“ und „dibujas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ellos+dibujo {einzahl-mehrzahl: „Ellos“ und „dibujo“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Vosotros+dibujan {person-verwechselt: „Vosotros“ und „dibujan“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Ellos“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Vosotros“, und ordne die sichersten zuerst zu.
+ ERKL: Ellos dibujan; Vosotros dibujáis; Tú dibujas; Yo dibujo. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 29
+[Z] Welche Form von cocinar gehört zu welchem Pronomen?
+  Ella -> cocina ; Yo -> cocino ; Nosotros -> cocinamos ; Ellos -> cocinan
+ F Ella+cocino {person-verwechselt: „Ella“ und „cocino“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ella+cocinamos {einzahl-mehrzahl: „Ella“ und „cocinamos“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ella+cocinan {einzahl-mehrzahl: „Ella“ und „cocinan“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Yo+cocina {person-verwechselt: „Yo“ und „cocina“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Ella“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Yo“, und ordne die sichersten zuerst zu.
+ ERKL: Ella cocina; Yo cocino; Nosotros cocinamos; Ellos cocinan. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 30
+[Z] Welche Form von practicar gehört zu welchem Pronomen?
+  Él -> practica ; Nosotros -> practicamos ; Ellos -> practican ; Tú -> practicas
+ F Él+practicamos {einzahl-mehrzahl: „Él“ und „practicamos“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Él+practican {einzahl-mehrzahl: „Él“ und „practican“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Él+practicas {person-verwechselt: „Él“ und „practicas“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Nosotros+practica {einzahl-mehrzahl: „Nosotros“ und „practica“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Él“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Nosotros“, und ordne die sichersten zuerst zu.
+ ERKL: Él practica; Nosotros practicamos; Ellos practican; Tú practicas. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.

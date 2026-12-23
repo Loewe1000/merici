@@ -4,7 +4,7 @@
 .vw .stab.s1 { stroke: #e0824a; } .vw .stab.s2 { stroke: #6c8fd1; } .vw .stab.s3 { stroke: #3fa37e; }
 .vw .niete { fill: #e9e9ef; stroke: #555; stroke-width: 1.5; }
 .vw text { font-size: 17px; font-weight: 800; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
-.vw .ort { fill: none; stroke-width: 3.5; } .vw .ort.a { stroke: var(--accent); } .vw .ort.b { stroke: #c2493f; }
+.vw .ort { fill: none; stroke-width: 3.5; } .vw .ort.a { stroke: var(--spiel); } .vw .ort.b { stroke: #c2493f; }
 .vw .stelle { fill: var(--ink); stroke: var(--surface); stroke-width: 2.5; }
 .vw .gold { stroke: #e2a400; stroke-width: 6; fill: none; }
 .vw .strecke { stroke: var(--ink); stroke-width: 3.5; }
@@ -16,4 +16,4 @@
 .vw text.x { font-style: italic; fill: #2b1a08; stroke: #f0d3a8; }
 .vw .gewicht { fill: #56718f; stroke: #2d3f55; stroke-width: 1.5; }
 .vw .gitter { stroke: color-mix(in srgb, var(--ink) 22%, transparent); stroke-width: 1; fill: none; }
-.vw .seil { fill: none; stroke-width: 5; stroke-linecap: round; } .vw .seil.a { stroke: var(--accent); } .vw .seil.b { stroke: #c2392f; stroke-dasharray: 14 9; }
+.vw .seil { fill: none; stroke-width: 5; stroke-linecap: round; } .vw .seil.a { stroke: var(--spiel); } .vw .seil.b { stroke: #c2392f; stroke-dasharray: 14 9; }

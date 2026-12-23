@@ -13,6 +13,7 @@ import { fachName, type KeineZuordnung, type KontoFach, type KontoMe, type Konto
 import { plausibleEndpoint, sendPush } from "../push/webpush.ts";
 import { entferneKontoAbo, faecherAusText, kontoAboDerPerson, kontoPushKontext, kontoVapid, schluesselKennung, speichereKontoAbo, type KontoAboZeile } from "./push-konto.ts";
 import { alle, eine } from "./db.ts";
+import { fachFilterDerPerson } from "./sichtbare-faecher.ts";
 import { personDerFachPerson } from "./personen.ts";
 import { meldeAb } from "./abmelden.ts";
 import { aktivitaet, merkeAboDerAnfrage } from "./aktivitaet.ts";
@@ -28,8 +29,9 @@ import { kontoKontext, kontoPruefung, kontoSitzungDesBrowsers, type KontoKontext
 type Umgebung = Record<string, string | undefined>;
 
 /** Fächer, in denen die Person ein Konto hat, in fester Reihenfolge des Fachschlüssels; nurKind: nur Zuordnungen als Kind (Code-Sitzung, Paket 15) */
-export function faecherDerPerson(k: KontoKontext, personId: string, nurKind = false): KontoFach[] {
-  return alle<{ fach: string; rolle: string }>(k.roh, "SELECT fach, rolle FROM konto__zuordnung WHERE person_id = ? ORDER BY fach", personId).filter((z) => !nurKind || z.rolle === "student").map((z) => ({
+export function faecherDerPerson(k: KontoKontext, personId: string, nurKind = false, env: Umgebung = process.env): KontoFach[] {
+  const sichtbar = fachFilterDerPerson(k.roh, personId, env);
+  return alle<{ fach: string; rolle: string }>(k.roh, "SELECT fach, rolle FROM konto__zuordnung WHERE person_id = ? ORDER BY fach", personId).filter((z) => (!nurKind || z.rolle === "student") && sichtbar(z.fach)).map((z) => ({
     fach: z.fach,
     rolle: z.rolle === "teacher" ? "teacher" : "student",
     hier: z.fach === k.fach,
@@ -55,7 +57,7 @@ export function kontoMe(db: DatabaseSync, c: Context, fachUserId: string | null,
       person = sitzung.personId;
       perCode = sitzung.perCode;
     }
-    const faecher = person ? faecherDerPerson(k, person, perCode) : [];
+    const faecher = person ? faecherDerPerson(k, person, perCode, env) : [];
     const vorname = vornameImFach(db, k, fachUserId, person);
     // Merici beendet die IServ-Sitzung nicht: ohne OIDC_NACH_ABMELDEN sagt „Mein Konto“ das beim Abmelden (geteilte Geräte, Plan 2.3). Nur nach
     // einer Anmeldung über IServ: angemeldete Fach-Person mit IServ-Kennung, sonst eine Konto-Sitzung dieses Browsers, die nicht per Code
@@ -64,7 +66,7 @@ export function kontoMe(db: DatabaseSync, c: Context, fachUserId: string | null,
     // Link „Verwaltung“ der Startseite (Paket 17): nur mit Schalter, für Lehrkräfte mit Konto-Sitzung dieses Browsers (nicht per Code)
     const verwaltung = kontoVerwaltungAn(env) && k.sitzungAn && faecher.some((f) => f.rolle === "teacher")
       && (() => { const s = sitzung ?? kontoSitzungDesBrowsers(k, c); return !!s && !s.perCode && s.personId === person; })();
-    return { schicht: true, sitzungAn: k.sitzungAn, angemeldet: fachUserId !== null || person !== null, faecher, laufend: faecherListe(env), ...(vorname ? { vorname } : {}), ...(iservBleibt ? { iservBleibt } : {}), ...(verwaltung ? { verwaltung: true as const } : {}),
+    return { schicht: true, sitzungAn: k.sitzungAn, angemeldet: fachUserId !== null || person !== null, faecher, laufend: faecherListe(env).filter(fachFilterDerPerson(k.roh, perCode ? null : person, env)), ...(vorname ? { vorname } : {}), ...(iservBleibt ? { iservBleibt } : {}), ...(verwaltung ? { verwaltung: true as const } : {}),
       ...(k.leerlaufMs > 0 ? { leerlaufMinuten: k.leerlaufMs / 60_000 } : {}),
       ...(k.leerlaufMs > 0 && fachUserId === null && person === null && endeteDurchLeerlauf(c) ? { abgelaufen: true as const } : {}) };
   });
@@ -113,7 +115,7 @@ export function werfeKeineZuordnung(db: DatabaseSync, c: Context, secure: boolea
     const sitzung = kontoSitzungDesBrowsers(k, c);
     if (!sitzung && k.leerlaufMs > 0 && endeteDurchLeerlauf(c)) return "leerlauf" as const;
     // Code-Sitzung (Paket 15): kein Fach ohne Zuordnung, also auch kein „Fach öffnen“; das Fach antwortet wie ohne Anmeldung
-    return sitzung && !sitzung.perCode ? faecherDerPerson(k, sitzung.personId) : null;
+    return sitzung && !sitzung.perCode ? faecherDerPerson(k, sitzung.personId, false, env) : null;
   });
   if (!faecher) return;
   if (faecher === "leerlauf") throw new HttpError(401, LEERLAUF_TEXT, { code: "leerlauf" });
@@ -154,7 +156,7 @@ function pushPerson(db: DatabaseSync, c: Context, fachUserId: string | null, sec
     if (!person) return null;
     // gesperrt: keine Anmeldung von Geräten (der Fach-Cookie-Weg prüft die Konto-Person sonst erst beim Versand)
     if (eine<{ state: string }>(k.roh, "SELECT state FROM konto__person WHERE id = ?", person)?.state !== "aktiv") return null;
-    return { k, person, faecher: faecherDerPerson(k, person, perCode) };
+    return { k, person, faecher: faecherDerPerson(k, person, perCode, env) };
   });
 }
 
@@ -224,7 +226,7 @@ function pushRouten(deps: KontoRoutenAbhaengigkeiten) {
     const p = brauche(c);
     const body = await readJson(c);
     const abo = typeof body.endpoint === "string" ? mitSchluessel(kontoPruefung(() => kontoAboDerPerson(p.k.roh, p.person, body.endpoint as string)), kontoVapid()!.publicKey) : undefined;
-    const stand: KontoPushAboStand = { abo: abo ? { faecher: faecherAusText(abo.faecher) } : null };
+    const stand: KontoPushAboStand = { abo: abo ? { faecher: faecherAusText(abo.faecher).filter(fachFilterDerPerson(p.k.roh, p.person)) } : null };
     return c.json(stand);
   });
   app.post("/abo", async (c) => {
@@ -237,7 +239,7 @@ function pushRouten(deps: KontoRoutenAbhaengigkeiten) {
     kontoPruefung(() => speichereKontoAbo(p.k.roh, p.person, { endpoint, p256dh: keys.p256dh as string, auth: keys.auth as string, device: typeof body.device === "string" ? body.device : null, schluessel: schluesselKennung(kontoVapid()!.publicKey) }, faecher));
     merkeAboDerAnfrage(deps.db, c, endpoint, { userId: deps.userId(c), secure: deps.secure, fachCookie: deps.fachCookie, merici: true });
     const abo = kontoPruefung(() => kontoAboDerPerson(p.k.roh, p.person, endpoint));
-    const stand: KontoPushAboStand = { abo: abo ? { faecher: faecherAusText(abo.faecher) } : null };
+    const stand: KontoPushAboStand = { abo: abo ? { faecher: faecherAusText(abo.faecher).filter(fachFilterDerPerson(p.k.roh, p.person)) } : null };
     return c.json(stand);
   });
   // `entfernt`: nur true, wenn dieses Fach Konto-Sitzungen annimmt und die Person kennt, das Abo also (falls es ihr gehörte) gelöscht ist.

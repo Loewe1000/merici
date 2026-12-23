@@ -29,6 +29,7 @@ import { kontoAudit } from "./audit.ts";
 import { alle, eine, inTransaktion, schreibe, type KontoRoh } from "./db.ts";
 import { KETTE, personDerFachPerson, zielPerson } from "./personen.ts";
 import type { KontoKontext } from "./sitzung.ts";
+import { fachFilterDerPerson } from "./sichtbare-faecher.ts";
 
 /** Zweck für HMAC und Verschlüsselung (getrennt von den Codes je Fach „login-code“ und den Einladungen „invitation“) */
 export const KONTO_CODE_ZWECK = "konto-login-code";
@@ -229,12 +230,13 @@ export interface KontoCodeKind {
 export function kontoCodesDerKinder(k: KontoKontext, lehrkraftUserId: string, kindUserIds: readonly string[], jetzt = new Date()): Map<string, KontoCodeKind> {
   const iso = jetzt.toISOString();
   const aus = new Map<string, KontoCodeKind>();
+  const sichtbar = fachFilterDerPerson(k.roh, personDerFachPerson(k.roh, k.fach, lehrkraftUserId));
   for (const kind of kindUserIds) {
     const person = kindPerson(k, kind);
     if (!person) { aus.set(kind, { moeglich: false, eigener: null, weitere: { anzahl: 0, faecher: [] } }); continue; }
     const codes = alle<CodeZeile>(k.roh, `SELECT * FROM konto__login_code WHERE person_id = ? AND ${GUELTIG} ORDER BY ausgestellt_am DESC`, person, iso);
     const eigen = codes.find((c) => c.ausgestellt_fach === k.fach && c.ausgestellt_von === lehrkraftUserId) ?? null;
-    const andere = codes.filter((c) => c !== eigen);
+    const andere = codes.filter((c) => c !== eigen && sichtbar(c.ausgestellt_fach));
     aus.set(kind, {
       moeglich: true,
       eigener: eigen && { id: eigen.id, ausgestelltAm: eigen.ausgestellt_am, laeuftAb: eigen.laeuft_ab, zuletztGenutzt: eigen.zuletzt_genutzt, anzeigbar: eigen.code_enc !== null },

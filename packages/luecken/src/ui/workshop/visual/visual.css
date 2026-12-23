@@ -59,7 +59,7 @@ textarea.wv-input { resize: vertical; }
 .wv-pt-mirror { color: transparent; pointer-events: none; min-width: 2ch; }
 .wv-pt textarea { width: 0; min-width: 100%; height: 100%; resize: none; overflow: hidden; background: transparent; color: var(--ink); outline: none; }
 .wv-pt.bold textarea, .wv-pt.bold .wv-pt-mirror { font-weight: 700; }
-.wv-chip { color: transparent; background: var(--accent-soft); box-shadow: 0 0 0 1px #9ed2c0; border-radius: 4px; }
+.wv-chip { color: transparent; background: var(--accent-soft); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 4px; }
 .wv-chip.bad { background: var(--bad-soft); box-shadow: 0 0 0 1px var(--bad); }
 .wv-pt-tip { display: block; margin-top: 3px; font-size: .82rem; padding: 3px 8px; border-radius: 8px; background: var(--hint-soft); color: var(--hint); }
 .wv-pt-tip.bad { background: var(--bad-soft); color: var(--bad); }
@@ -187,7 +187,7 @@ textarea.wv-input { resize: vertical; }
 .wv-pt-piece { display: inline-grid; max-width: 100%; min-width: 1.5ch; }
 .wv-pt-piece.last { flex: 1 1 6ch; }
 .wv-pt-piece .wv-pt-mirror, .wv-pt-piece textarea { padding: 4px 3px; }
-.wv-vchip { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 8px 0 6px; border: 1px solid #9ed2c0; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font: inherit; font-size: .88rem; font-weight: 600; cursor: default; }
+.wv-vchip { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 8px 0 6px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font: inherit; font-size: .88rem; font-weight: 600; cursor: default; }
 .wv-vchip.calc { border-style: dashed; }
 .wv-vchip.bad { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
 .wv-vchip:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }

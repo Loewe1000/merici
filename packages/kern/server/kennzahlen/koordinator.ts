@@ -26,6 +26,7 @@ import {
 import { getFerien } from "../../src/shared/schoolcalendar.ts";
 import { HttpError } from "../errors.ts";
 import { faecherListe } from "../konto/schalter.ts";
+import { fachFilter, zaehlerFach, type FachFilter } from "../konto/sichtbare-faecher.ts";
 import { ankerErlaubt, vereinigeDauerpruefung } from "../konto/klassen-mitglieder.ts";
 import type { Berechtigung } from "../konto/ansicht-recht.ts";
 import { TEXT_KEIN_RECHT } from "../konto/ansicht-recht.ts";
@@ -154,6 +155,8 @@ export function statusAusAntwort(a: TorAntwort): UebersichtStatus {
 
 export interface AnsichtAnfrage {
   b: Berechtigung;
+  /** welche Fächer die Person genannt bekommt; ohne Angabe fehlen die nur für Plattform-Admins */
+  sichtbar?: FachFilter;
   /** Cookie-Kopfzeile nur mit dem Konto-Cookie (`name=wert`), sonst null */
   kontoCookie: string | null;
   /** Nachfrage zu „wird-gerechnet“: zählt nicht gegen die Drosselung */
@@ -186,11 +189,18 @@ export class Koordinator {
 
   private uhr(): number { return (this.deps.uhr ?? Date.now)(); }
 
-  /** Die Fächer dieser Installation in der Reihenfolge von FAECHER; ohne die Variable nur das eigene (Einzelstart) */
-  faecher(): string[] {
+  /**
+   * Die Fächer, die in einer Ansicht vorkommen, in der Reihenfolge von FAECHER; ohne die Variable nur das eigene (Einzelstart). Ohne `sichtbar`
+   * fehlen die Fächer nur für Plattform-Admins (konto/sichtbare-faecher.ts): lieber zu wenig nennen.
+   */
+  faecher(sichtbar: FachFilter = fachFilter(false, this.env())): string[] {
     const liste = faecherListe(this.env());
-    return liste.length ? (liste.includes(this.deps.eigenesFach) ? liste : [...liste, this.deps.eigenesFach]) : [this.deps.eigenesFach];
+    const alle = liste.length ? (liste.includes(this.deps.eigenesFach) ? liste : [...liste, this.deps.eigenesFach]) : [this.deps.eigenesFach];
+    return alle.filter(sichtbar);
   }
+
+  /** Drosselung und Referenzkalender hängen nicht daran, wer fragt */
+  private zaehler(): string { return zaehlerFach(this.env()) ?? this.deps.eigenesFach; }
 
   private kopf(a: AnsichtAnfrage, extra: Record<string, string> = {}): Record<string, string> {
     return { ...(a.kontoCookie ? { cookie: a.kontoCookie } : {}), ...extra };
@@ -237,7 +247,7 @@ export class Koordinator {
    * Exporte fail-closed (503 mit Retry-After). Liefert null (erlaubt) oder die Wartezeit in Sekunden bei 429.
    */
   async drosseln(personId: string, art: DrosselArt, nachfrage: boolean): Promise<{ warteSek: number } | null> {
-    const erstes = this.faecher()[0]!;
+    const erstes = this.zaehler();
     const antwort = await this.deps.tor(erstes, { methode: "POST", pfad: "/drossel", body: { person: personId, art, nachfrage }, fristMs: 1500 });
     if (antwort.status === 200) return null;
     if (antwort.status === 429) return { warteSek: Math.max(1, antwort.retryAfter ?? 5) };
@@ -249,7 +259,7 @@ export class Koordinator {
 
   /** Nimmt die letzte Zählung einer Art zurück (Export, der nicht zustande kam). Best effort: Ein Fehler hält die Antwort nie auf. */
   async erstatteDrossel(personId: string, art: DrosselArt): Promise<void> {
-    const erstes = this.faecher()[0]!;
+    const erstes = this.zaehler();
     await this.deps.tor(erstes, { methode: "POST", pfad: "/drossel", body: { person: personId, art, erstatten: true }, fristMs: 1500 }).catch(() => undefined);
   }
 
@@ -258,7 +268,7 @@ export class Koordinator {
   /** Referenzkalender des ersten Fachs (Plan 8.2 „Ferienkalender“); bei Ausfall der eigene Kalender dieses Prozesses */
   async kalender(a: AnsichtAnfrage): Promise<Kalender> {
     const eigen = () => kalenderAusFerien(getFerien().map(([von, bis]) => [von, bis] as const));
-    const erstes = this.faecher()[0]!;
+    const erstes = this.zaehler();
     if (erstes === this.deps.eigenesFach) return eigen();
     const jetzt = this.uhr();
     if (this.kalenderCache && this.kalenderCache.bis > jetzt) return this.kalenderCache.kalender;
@@ -280,7 +290,7 @@ export class Koordinator {
     const kopf = this.kopf(a);
 
     // Runde 1
-    const runde1 = await this.parallel(this.faecher(), async (fach) => {
+    const runde1 = await this.parallel(this.faecher(a.sichtbar), async (fach) => {
       const r = await this.deps.tor(fach, { methode: "GET", pfad: `/mitglieder/${encodeURIComponent(gruppenKey)}`, header: kopf, fristMs: TEILFRIST_MS });
       return { fach, r, status: statusAusAntwort(r) };
     });
@@ -390,7 +400,7 @@ export class Koordinator {
    * die Lehrkraft noch als Lehrkraft der Klasse (Dauerprüfung, nicht bei Admins), fehlen die Angaben dieser Klasse (`null`).
    */
   async klassenKurz(a: AnsichtAnfrage, gruppen: readonly string[]): Promise<Map<string, { kinder: number; faecher: string[] } | null>> {
-    const faecher = this.faecher();
+    const faecher = this.faecher(a.sichtbar);
     const kopf = this.kopf(a);
     const aus = new Map<string, { kinder: number; faecher: string[] } | null>();
     await Promise.all(gruppen.map(async (g) => {
@@ -421,7 +431,7 @@ export class Koordinator {
     if (a.b.ohneAnker) return { kopf: {}, klasse: null };
     const kopf = this.kopf(a);
     const pfad = `/kind/${encodeURIComponent(personId)}`;
-    const runde = await this.parallel(this.faecher(), async (fach) => {
+    const runde = await this.parallel(this.faecher(a.sichtbar), async (fach) => {
       const r = await this.deps.tor(fach, { methode: "GET", pfad, query: { modus: "anker" }, header: kopf, fristMs: TEILFRIST_MS });
       return { fach, r, status: statusAusAntwort(r) };
     });
@@ -443,7 +453,7 @@ export class Koordinator {
    * „ja“, gibt es 404. Einzelkind-Recht und Plattform-Admin brauchen keine Anker-Runde. Danach die Daten aller Fächer, mit dem Beleg „Anker: Fach X“.
    */
   async kind(a: AnsichtAnfrage, personId: string, name: string | null): Promise<KindGesamt> {
-    const faecher = this.faecher();
+    const faecher = this.faecher(a.sichtbar);
     const pfad = `/kind/${encodeURIComponent(personId)}`;
     const { kopf: zusatz, klasse } = await this.pruefeKindAnker(a, personId);
     const teile = await this.parallel(faecher, async (fach): Promise<FachTeil> => {
@@ -464,7 +474,7 @@ export class Koordinator {
    * Mitglied sein). Plattform-Admins brauchen nur die Antwort des Fachs.
    */
   private async pruefeKindEinesFachs(a: AnsichtAnfrage, fach: string, userId: string): Promise<"ja" | "nein" | "nicht-erreichbar"> {
-    if (!this.faecher().includes(fach)) return "nein";
+    if (!this.faecher(a.sichtbar).includes(fach)) return "nein";
     const kopf = this.kopf(a);
     const r = await this.deps.tor(fach, { methode: "GET", pfad: `/kind-fach/${encodeURIComponent(userId)}`, query: { modus: "anker" }, header: kopf, fristMs: TEILFRIST_MS });
     if (statusAusAntwort(r) === "nicht-erreichbar") return "nicht-erreichbar";
@@ -472,7 +482,7 @@ export class Koordinator {
     if (anker?.anker !== "ja") return "nein";
     if (a.b.admin) return "ja";
     for (const g of anker.gruppen ?? []) {
-      const runde = await this.parallel(this.faecher(), (f) => this.deps.tor(f, { methode: "GET", pfad: `/mitglieder/${encodeURIComponent(g)}`, header: kopf, fristMs: TEILFRIST_MS }));
+      const runde = await this.parallel(this.faecher(a.sichtbar), (f) => this.deps.tor(f, { methode: "GET", pfad: `/mitglieder/${encodeURIComponent(g)}`, header: kopf, fristMs: TEILFRIST_MS }));
       const meldungen = runde.map((x) => (x.status === 200 ? (x.body as unknown as MitgliederAntwort | null)?.lehrkraftIn : null)).filter((l): l is string[] => Array.isArray(l));
       if (vereinigeDauerpruefung([g], meldungen).length) return "ja";
     }
@@ -508,7 +518,7 @@ export class Koordinator {
    * Wirft 503, wenn kein Fach antwortet.
    */
   async schule(a: AnsichtAnfrage, klassenInfos: (schluessel: readonly string[]) => ReadonlyMap<string, { name: string; jahrgang: number | null }>): Promise<SchuleGesamt> {
-    const faecher = this.faecher();
+    const faecher = this.faecher(a.sichtbar);
     const kopf = this.kopf(a);
     const jetzt = this.uhr();
     const heute = tagVon(jetzt);
@@ -547,7 +557,7 @@ export class Koordinator {
   async namen(a: AnsichtAnfrage, personen: readonly string[]): Promise<Record<string, string>> {
     const aus: Record<string, string> = {};
     if (!personen.length) return aus;
-    const antworten = await this.parallel(this.faecher(), (fach) => this.deps.tor(fach, { methode: "POST", pfad: "/namen", header: this.kopf(a), body: { personen: [...personen].slice(0, MAX_LISTE) }, fristMs: TEILFRIST_MS }));
+    const antworten = await this.parallel(this.faecher(a.sichtbar), (fach) => this.deps.tor(fach, { methode: "POST", pfad: "/namen", header: this.kopf(a), body: { personen: [...personen].slice(0, MAX_LISTE) }, fristMs: TEILFRIST_MS }));
     for (const r of antworten) {
       const namen = (r.body as NamenAntwort | null)?.namen;
       if (r.status === 200 && namen && typeof namen === "object") for (const [p, n] of Object.entries(namen)) if (typeof n === "string" && !(p in aus)) aus[p] = n;

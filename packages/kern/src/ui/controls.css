@@ -47,7 +47,7 @@
 .cchip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
 .cchip:disabled { opacity: .45; cursor: default; }
 .cchip-box { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--line-strong); background: var(--surface); }
-.cchip.on .cchip-box { border-color: var(--accent-strong); background: var(--accent-strong); color: #fff; }
+.cchip.on .cchip-box { border-color: var(--accent-strong); background: var(--accent-strong); color: var(--on-accent, #fff); }
 .cchip-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
 .cchip-sub { font-weight: 500; font-size: .78rem; color: var(--muted); }
 .cchip.on .cchip-sub { color: var(--accent-strong); }

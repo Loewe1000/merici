@@ -3,6 +3,7 @@
 // Fach-Cookie (die Konto-Sitzung bleibt); ohne Schicht löscht destroySession wie bisher nur die Fach-Sitzung; /api/me-Zustand dazu.
 //   npx tsx --test ../../packages/kern/server/tests/mit-app/konto-sitzung-loeschen.test.ts   (in einer App; läuft in allen vieren)
 
+import { ALLE_MIT_EIGENEM } from "./eigenes-fach.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Hono } from "hono";
@@ -14,7 +15,7 @@ import { legeKontoSitzungAn } from "../../konto/sitzung.ts";
 import { kontoCookieName } from "../../konto/schalter.ts";
 
 const OPT = { days: 7, secure: false };
-const FAECHER = "mathe,physik,informatik,musik";
+const FAECHER = ALLE_MIT_EIGENEM;
 
 async function mitUmgebung<T>(env: Record<string, string | undefined>, f: () => Promise<T>): Promise<T> {
   const alt: Record<string, string | undefined> = {};

@@ -35,7 +35,8 @@ test("Darstellung: ohne Text nichts, mit Text die Zeile mit der Kennzeichnung", 
 
 test("Einbau: jede App liest TESTSYSTEM_HINWEIS, liefert es in /api/config, kennt das Feld im Typ und zeigt das Banner", () => {
   for (const f of FAECHER) {
-    const a = `apps/${f.app}`;
+    // Die Sprach-Apps haben Server und Oberfläche gemeinsam in packages/sprachen
+    const a = fs.existsSync(path.join(ROOT, "apps", f.app, "server/config.ts")) ? `apps/${f.app}` : "packages/sprachen";
     assert.match(lies(`${a}/server/config.ts`), /testsystemHinweis: .*TESTSYSTEM_HINWEIS/, `${f.fach}: config.ts`);
     assert.match(lies(`${a}/server/api.ts`), /config\.testsystemHinweis \? \{ testsystemHinweis: config\.testsystemHinweis \}/, `${f.fach}: api.ts`);
     assert.match(lies(`${a}/src/shared/api-types.ts`), /testsystemHinweis\?: string/, `${f.fach}: api-types.ts`);

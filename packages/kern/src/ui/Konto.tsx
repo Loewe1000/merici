@@ -78,7 +78,7 @@ export function KontoSeite({ user, onLogout }: { user: User; onLogout: Abmelder 
   // anderen Fach bliebe gültig. Dann stimmte „in allen Fächern und auf allen Geräten“ nicht, es bleibt beim Abmelden in diesem Fach.
   const mehrere = kannUeberall(me);
   // gleiche Reihenfolge wie auf der Startseite „Fach wählen“
-  const REIHENFOLGE = ["mathe", "physik", "informatik", "musik"];
+  const REIHENFOLGE = ["mathe", "physik", "informatik", "musik", "deutsch", "englisch", "franzoesisch", "spanisch", "latein"];
   const rang = (fach: string) => { const i = REIHENFOLGE.indexOf(fach); return i < 0 ? REIHENFOLGE.length : i; };
   const sortiert = [...faecher].sort((a, b) => rang(a.fach) - rang(b.fach));
   // Rolle einmal in der Kopfzeile; eine Unterzeile je Fach nur, wenn die Rollen in den Fächern voneinander abweichen
@@ -136,7 +136,7 @@ export function KontoSeite({ user, onLogout }: { user: User; onLogout: Abmelder 
             {/* Einstellungen für alle Fächer (Paket 17.5): nur mit gemeinsamem Konto und KONTO_VERWALTUNG; sonst antwortet der Server mit 404 und der Abschnitt fehlt */}
             {me.schicht && me.sitzungAn && me.faecher.some((f) => f.hier) && <KontoEinstellungen student={kid} />}
             {/* Antrag nur mit Konto-Person in diesem Fach (sonst endet er beim Server mit 403, z. B. beim lokalen Notfall-Admin); Admins verbinden selbst in der Verwaltung */}
-            {user.role === "teacher" && !user.isAdmin && me.schicht && me.faecher.some((f) => f.hier) && <KontoAntrag eigenesFach={me.faecher.find((f) => f.hier)!.fach} />}
+            {user.role === "teacher" && !user.isAdmin && me.schicht && me.faecher.some((f) => f.hier) && <KontoAntrag eigenesFach={me.faecher.find((f) => f.hier)!.fach} laufend={me.laufend} />}
             {user.role === "teacher" && me.schicht && me.sitzungAn && kontoUebersichtAktiv() && <KlassenleitungMeinKonto admin={!!user.isAdmin} />}
             {user.role === "teacher" && me.verwaltung && <MeineRollen />}
             {/* Verwaltung an der Wurzel (Paket 17): nur für Lehrkräfte mit Konto-Sitzung, wenn der Server sie anbietet (KONTO_VERWALTUNG) */}

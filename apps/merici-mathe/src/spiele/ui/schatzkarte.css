@@ -3,7 +3,7 @@
 .schatzk-gitter { stroke: color-mix(in srgb, var(--ink) 22%, transparent); stroke-width: 1; }
 .schatzk-ort { fill: none; stroke-width: 4.5; stroke-linecap: round; }
 .schatzk-ort.neu { stroke-dasharray: 1; animation: schatzk-zeichnen .8s ease-out both; }
-.schatzk-f0 { stroke: var(--accent); }
+.schatzk-f0 { stroke: var(--spiel); }
 .schatzk-f1 { stroke: color-mix(in srgb, #d0413a 80%, var(--ink)); }
 .schatzk-f2 { stroke: color-mix(in srgb, #7b4bd1 80%, var(--ink)); }
 .schatzk-falsch { stroke: var(--muted); stroke-dasharray: .018 .012; }
@@ -37,9 +37,9 @@
 
 .schatzk-hinweis { border: 1.5px solid color-mix(in srgb, #b98a2e 45%, var(--line)); border-radius: 14px; padding: 8px 12px; background: color-mix(in srgb, #e9c877 16%, var(--surface)); line-height: 1.4; }
 .schatzk-hinweis p { margin: 0; }
-.schatzk-hinweis.aktuell { border: 2.5px solid var(--accent); }
+.schatzk-hinweis.aktuell { border: 2.5px solid var(--spiel); }
 .schatzk-hinweis.spaeter { opacity: .6; }
-.schatzk-hinweis.erledigt { border-left: 8px solid var(--accent); }
+.schatzk-hinweis.erledigt { border-left: 8px solid var(--spiel); }
 .schatzk-hinweis.erledigt.schatzk-f1 { border-left-color: color-mix(in srgb, #d0413a 80%, var(--ink)); }
 .schatzk-hinweis.erledigt.schatzk-f2 { border-left-color: color-mix(in srgb, #7b4bd1 80%, var(--ink)); }
 .schatzk-hinweis summary strong { white-space: nowrap; }

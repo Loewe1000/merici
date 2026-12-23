@@ -1,0 +1,180 @@
+## seed 1
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: vecinos / sois / de Marta? / los / ¿No
+ LOES: ¿No sois los vecinos de Marta?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿No sois los vecinos de Marta? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 2
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: no / clase. / de / somos / la / Nosotros / misma
+ LOES: Nosotros no somos de la misma clase.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: Nosotros no somos de la misma clase. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 3
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: perro / muy / grande. / es / no / Mi
+ LOES: Mi perro no es muy grande.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: Mi perro no es muy grande. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 4
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: de / son / Mis / abuelos / Madrid. / no
+ LOES: Mis abuelos no son de Madrid.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: Mis abuelos no son de Madrid. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 5
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: Bolivia? / amigo / de / ¿Tu / no / es
+ LOES: ¿Tu amigo no es de Bolivia?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: ¿Tu amigo no es de Bolivia? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 6
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: sexto? / ¿Vosotros / de / no / sois
+ LOES: ¿Vosotros no sois de sexto?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: ¿Vosotros no sois de sexto? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 7
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: de / no / es / nueva / La / chica / Italia.
+ LOES: La chica nueva no es de Italia.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: La chica nueva no es de Italia. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 8
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: amigo / es / no / de / Bolivia? / ¿Tu
+ LOES: ¿Tu amigo no es de Bolivia?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: ¿Tu amigo no es de Bolivia? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 9
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: de aquí, / mi madre / no / pero / Yo / soy / sí.
+ LOES: Yo no soy de aquí, pero mi madre sí.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: Yo no soy de aquí, pero mi madre sí. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 10
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: de Yara? / es / dónde / ¿De / el / padre
+ LOES: ¿De dónde es el padre de Yara?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Nach dem Fragewort kommt die Form von ser. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿De dónde es el padre de Yara? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 11
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: no / somos / No, / nosotras / hermanas.
+ LOES: No, nosotras no somos hermanas.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: No, nosotras no somos hermanas. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 12
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: es / Ana / Perú. / No, / no / de
+ LOES: No, Ana no es de Perú.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: No, Ana no es de Perú. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 13
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: los / dónde / ¿De / de Samir? / abuelos / son
+ LOES: ¿De dónde son los abuelos de Samir?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Nach dem Fragewort kommt die Form von ser. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿De dónde son los abuelos de Samir? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 14
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: soy / No, / no / de / Chile.
+ LOES: No, no soy de Chile.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: No, no soy de Chile. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 15
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: tuya? / doctora, / la / Mi madre / es / ¿y
+ LOES: Mi madre es doctora, ¿y la tuya?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Mi madre es doctora, ¿y la tuya? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 16
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: ellos / mis / son / primos. / no / No,
+ LOES: No, ellos no son mis primos.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: No, ellos no son mis primos. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 17
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: no / Madrid. / Mis / de / abuelos / son
+ LOES: Mis abuelos no son de Madrid.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: Mis abuelos no son de Madrid. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 18
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: Ecuador, / ¿y / tú? / Soy / de
+ LOES: Soy de Ecuador, ¿y tú?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Soy de Ecuador, ¿y tú? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 19
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: La / de / es / nueva / no / Italia. / chica
+ LOES: La chica nueva no es de Italia.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: La chica nueva no es de Italia. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 20
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: son / no / de / Madrid. / abuelos / Mis
+ LOES: Mis abuelos no son de Madrid.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: Mis abuelos no son de Madrid. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 21
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: primos. / son / mis / no / ellos / No,
+ LOES: No, ellos no son mis primos.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: No, ellos no son mis primos. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 22
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: Somos / vosotros? / sexto, / ¿y / de
+ LOES: Somos de sexto, ¿y vosotros?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Somos de sexto, ¿y vosotros? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 23
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: somos / misma / de / la / Nosotros / clase. / no
+ LOES: Nosotros no somos de la misma clase.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: Nosotros no somos de la misma clase. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 24
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: son / no / abuelos / Madrid. / de / Mis
+ LOES: Mis abuelos no son de Madrid.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: Mis abuelos no son de Madrid. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 25
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: ¿No / los / vecinos / de Marta? / sois
+ LOES: ¿No sois los vecinos de Marta?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿No sois los vecinos de Marta? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 26
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: la / ¿y / Mi madre / doctora, / tuya? / es
+ LOES: Mi madre es doctora, ¿y la tuya?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Mi madre es doctora, ¿y la tuya? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 27
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: ¿Vosotros / sexto? / no / de / sois
+ LOES: ¿Vosotros no sois de sexto?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: ¿Vosotros no sois de sexto? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 28
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: es / Ana / No, / de / Perú. / no
+ LOES: No, Ana no es de Perú.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: No, Ana no es de Perú. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 29
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: No, / es / no / de / Perú. / Ana
+ LOES: No, Ana no es de Perú.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: No, Ana no es de Perú. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 30
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: Mis / abuelos / de / son / Madrid. / no
+ LOES: Mis abuelos no son de Madrid.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Das Wort no steht direkt vor der Form von ser.
+ ERKL: Richtig ist: Mis abuelos no son de Madrid. Zuerst steht meist, wer gemeint ist, dann die Form von ser.

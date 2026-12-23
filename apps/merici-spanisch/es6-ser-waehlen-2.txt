@@ -1,0 +1,270 @@
+## seed 1
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Tú y tus padres ___ muy simpáticos.
+ * sois
+ - soy  {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - somos  {person-verwechselt: „somos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ - son  {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Tú y tus padres“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Tú y tus padres“ entspricht vosotros (ihr).
+ ERKL: Zu vosotros (ihr) gehört bei ser die Form „sois“.
+## seed 2
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Yo ___ alumna de sexto.
+ - eres  {person-verwechselt: „eres“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ - sois  {einzahl-mehrzahl: „sois“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ * soy
+ - son  {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Yo“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Yo“ entspricht yo (ich).
+ ERKL: Zu yo (ich) gehört bei ser die Form „soy“.
+## seed 3
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Mi amiga y yo ___ de la misma clase.
+ - son  {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ - eres  {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - soy  {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ * somos
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Mi amiga y yo“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Mi amiga y yo“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört bei ser die Form „somos“.
+## seed 4
+[S] Welche Form von ser passt in die Lücke?
+REIZ: La profesora ___ de Madrid.
+ - soy  {person-verwechselt: „soy“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ - sois  {einzahl-mehrzahl: „sois“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ * es
+ - son  {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „La profesora“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „La profesora“ entspricht él oder ella (er oder sie).
+ ERKL: Zu él oder ella (er oder sie) gehört bei ser die Form „es“.
+## seed 5
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Tú y Pablo ___ muy amables.
+ - eres  {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ * sois
+ - somos  {person-verwechselt: „somos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ - son  {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Tú y Pablo“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Tú y Pablo“ entspricht vosotros (ihr).
+ ERKL: Zu vosotros (ihr) gehört bei ser die Form „sois“.
+## seed 6
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Tú y tu prima ___ de Bilbao.
+ - son  {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ * sois
+ - somos  {person-verwechselt: „somos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ - soy  {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Tú y tu prima“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Tú y tu prima“ entspricht vosotros (ihr).
+ ERKL: Zu vosotros (ihr) gehört bei ser die Form „sois“.
+## seed 7
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Yo ___ de Perú.
+ * soy
+ - son  {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - eres  {person-verwechselt: „eres“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ - somos  {einzahl-mehrzahl: „somos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Yo“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Yo“ entspricht yo (ich).
+ ERKL: Zu yo (ich) gehört bei ser die Form „soy“.
+## seed 8
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Mi padre y yo ___ de Colombia.
+ * somos
+ - sois  {person-verwechselt: „sois“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ - eres  {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - son  {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Mi padre y yo“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Mi padre y yo“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört bei ser die Form „somos“.
+## seed 9
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Tú ___ de Chile.
+ - son  {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - sois  {einzahl-mehrzahl: „sois“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ * eres
+ - somos  {einzahl-mehrzahl: „somos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Tú“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Tú“ entspricht tú (du).
+ ERKL: Zu tú (du) gehört bei ser die Form „eres“.
+## seed 10
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Mi perro ___ pequeño.
+ - son  {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - soy  {person-verwechselt: „soy“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ - somos  {einzahl-mehrzahl: „somos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ * es
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Mi perro“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Mi perro“ entspricht él oder ella (er oder sie).
+ ERKL: Zu él oder ella (er oder sie) gehört bei ser die Form „es“.
+## seed 11
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Yo ___ alumna de sexto.
+ * soy
+ - es  {person-verwechselt: „es“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ - eres  {person-verwechselt: „eres“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ - somos  {einzahl-mehrzahl: „somos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Yo“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Yo“ entspricht yo (ich).
+ ERKL: Zu yo (ich) gehört bei ser die Form „soy“.
+## seed 12
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Tú y Mateo ___ del mismo equipo.
+ - son  {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ - es  {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ * sois
+ - eres  {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Tú y Mateo“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Tú y Mateo“ entspricht vosotros (ihr).
+ ERKL: Zu vosotros (ihr) gehört bei ser die Form „sois“.
+## seed 13
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Las profesoras ___ muy simpáticas.
+ - soy  {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ * son
+ - eres  {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - sois  {person-verwechselt: „sois“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Las profesoras“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Las profesoras“ entspricht ellos oder ellas (sie, Mehrzahl).
+ ERKL: Zu ellos oder ellas (sie, Mehrzahl) gehört bei ser die Form „son“.
+## seed 14
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Mis padres ___ de Uruguay.
+ * son
+ - eres  {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - es  {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - sois  {person-verwechselt: „sois“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Mis padres“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Mis padres“ entspricht ellos oder ellas (sie, Mehrzahl).
+ ERKL: Zu ellos oder ellas (sie, Mehrzahl) gehört bei ser die Form „son“.
+## seed 15
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Mi hermana y yo ___ de Ecuador.
+ - eres  {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ * somos
+ - soy  {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - sois  {person-verwechselt: „sois“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Mi hermana y yo“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Mi hermana y yo“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört bei ser die Form „somos“.
+## seed 16
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Mi hermana y yo ___ de Ecuador.
+ - son  {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ - es  {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - sois  {person-verwechselt: „sois“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ * somos
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Mi hermana y yo“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Mi hermana y yo“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört bei ser die Form „somos“.
+## seed 17
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Yo ___ el hermano de Nora.
+ - son  {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - somos  {einzahl-mehrzahl: „somos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - es  {person-verwechselt: „es“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ * soy
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Yo“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Yo“ entspricht yo (ich).
+ ERKL: Zu yo (ich) gehört bei ser die Form „soy“.
+## seed 18
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Yo ___ muy alto.
+ * soy
+ - somos  {einzahl-mehrzahl: „somos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - eres  {person-verwechselt: „eres“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ - son  {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Yo“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Yo“ entspricht yo (ich).
+ ERKL: Zu yo (ich) gehört bei ser die Form „soy“.
+## seed 19
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Lucía ___ muy divertida.
+ - son  {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - sois  {einzahl-mehrzahl: „sois“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ * es
+ - somos  {einzahl-mehrzahl: „somos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Lucía“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Lucía“ entspricht él oder ella (er oder sie).
+ ERKL: Zu él oder ella (er oder sie) gehört bei ser die Form „es“.
+## seed 20
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Tú y Pablo ___ muy amables.
+ * sois
+ - somos  {person-verwechselt: „somos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ - es  {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - son  {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Tú y Pablo“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Tú y Pablo“ entspricht vosotros (ihr).
+ ERKL: Zu vosotros (ihr) gehört bei ser die Form „sois“.
+## seed 21
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Yo ___ muy alto.
+ * soy
+ - son  {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - eres  {person-verwechselt: „eres“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ - es  {person-verwechselt: „es“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Yo“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Yo“ entspricht yo (ich).
+ ERKL: Zu yo (ich) gehört bei ser die Form „soy“.
+## seed 22
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Mi padre ___ profesor.
+ * es
+ - son  {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - eres  {person-verwechselt: „eres“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ - somos  {einzahl-mehrzahl: „somos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Mi padre“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Mi padre“ entspricht él oder ella (er oder sie).
+ ERKL: Zu él oder ella (er oder sie) gehört bei ser die Form „es“.
+## seed 23
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Tú y tu hermano ___ de Argentina.
+ - son  {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ - eres  {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - soy  {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ * sois
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Tú y tu hermano“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Tú y tu hermano“ entspricht vosotros (ihr).
+ ERKL: Zu vosotros (ihr) gehört bei ser die Form „sois“.
+## seed 24
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Yo ___ el hermano de Nora.
+ - eres  {person-verwechselt: „eres“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ - sois  {einzahl-mehrzahl: „sois“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ * soy
+ - es  {person-verwechselt: „es“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Yo“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Yo“ entspricht yo (ich).
+ ERKL: Zu yo (ich) gehört bei ser die Form „soy“.
+## seed 25
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Mi madre ___ de Cuba.
+ - somos  {einzahl-mehrzahl: „somos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ * es
+ - son  {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - soy  {person-verwechselt: „soy“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Mi madre“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Mi madre“ entspricht él oder ella (er oder sie).
+ ERKL: Zu él oder ella (er oder sie) gehört bei ser die Form „es“.
+## seed 26
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Tú y tus padres ___ muy simpáticos.
+ - es  {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ * sois
+ - son  {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ - eres  {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Tú y tus padres“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Tú y tus padres“ entspricht vosotros (ihr).
+ ERKL: Zu vosotros (ihr) gehört bei ser die Form „sois“.
+## seed 27
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Tú y Pablo ___ muy amables.
+ - soy  {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - somos  {person-verwechselt: „somos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ - eres  {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ * sois
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Tú y Pablo“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Tú y Pablo“ entspricht vosotros (ihr).
+ ERKL: Zu vosotros (ihr) gehört bei ser die Form „sois“.
+## seed 28
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Yo ___ de Sevilla.
+ * soy
+ - es  {person-verwechselt: „es“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ - eres  {person-verwechselt: „eres“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ - somos  {einzahl-mehrzahl: „somos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Yo“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Yo“ entspricht yo (ich).
+ ERKL: Zu yo (ich) gehört bei ser die Form „soy“.
+## seed 29
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Los chicos ___ de Málaga.
+ * son
+ - eres  {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - es  {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - soy  {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Los chicos“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Los chicos“ entspricht ellos oder ellas (sie, Mehrzahl).
+ ERKL: Zu ellos oder ellas (sie, Mehrzahl) gehört bei ser die Form „son“.
+## seed 30
+[S] Welche Form von ser passt in die Lücke?
+REIZ: Lucía ___ muy divertida.
+ * es
+ - sois  {einzahl-mehrzahl: „sois“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ - eres  {person-verwechselt: „eres“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ - soy  {person-verwechselt: „soy“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Lucía“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Lucía“ entspricht él oder ella (er oder sie).
+ ERKL: Zu él oder ella (er oder sie) gehört bei ser die Form „es“.

@@ -64,6 +64,38 @@ jobs:
       - name: Probe des Images
         run: apps/merici-alle/probe-container.sh merici:probe
 
+  sprachen:
+    # Die Sprach-Apps teilen Server, Oberfläche und Prüfung (packages/sprachen); je App nur Typen, geänderte Übungen und Bau
+    name: Sprachfächer
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # ganze Historie: der Selbsttest vergleicht mit dem Basis-Commit
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Gemeinsamer Teil (lint:ui und Tests)
+        run: npm run check:sprachen
+      - name: Typen, Selbsttest (nur geändert) und Bau je App
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          basis="${PR_BASE:-$PUSH_BEFORE}"
+          if [ -z "$basis" ] || [ "$basis" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$basis^{commit}" 2>/dev/null; then
+            basis="$(git rev-parse HEAD~1)"
+          fi
+          export SELFTEST_BASIS="$basis"
+          for fach in deutsch englisch franzoesisch spanisch latein; do
+            echo "::group::merici-$fach"
+            ( cd "apps/merici-$fach" && npm run lint:ui && npx tsc --noEmit -p . && npx tsc --noEmit -p server && npx tsx src/content/selftest.ts --changed && npx vite build )
+            echo "::endgroup::"
+          done
+
   app:
     name: ${{ matrix.app }}
     runs-on: ubuntu-latest

@@ -7,9 +7,9 @@
 .mt-himmel { flex-shrink: 0; position: relative; }
 .mt-weiter { position: absolute; right: 14px; bottom: 30%; min-height: 52px; padding: 0 22px; border: 0; border-radius: 99px; background: #ffd23f; color: #2b1d00; font-size: 1.15rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
 .mt-stand { display: flex; gap: 18px; justify-content: center; width: 100%; font-weight: 800; }
-.mt-stand i { display: inline-block; width: 18px; height: 18px; margin-left: 4px; border-radius: 50%; border: 3px solid var(--accent); vertical-align: -3px; }
+.mt-stand i { display: inline-block; width: 18px; height: 18px; margin-left: 4px; border-radius: 50%; border: 3px solid var(--spiel); vertical-align: -3px; }
 .mt-stand .andere i { border-color: var(--accent-2); border-radius: 4px; }
-.mt-stand .ich i.voll { background: var(--accent); }
+.mt-stand .ich i.voll { background: var(--spiel); }
 .mt-stand .andere i.voll { background: var(--accent-2); }
 .mt-hilfe { min-height: 48px; }
 .mt-pult .mt-entdeckung .zb-tasten { flex-direction: column; max-width: 250px; }
@@ -62,7 +62,7 @@
 .mt-rakete .zeiger { stroke: #fff; stroke-width: 2; stroke-dasharray: 3 4; }
 .mt-pult { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .mt-zahl { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 16px; padding: 8px; border-radius: 18px; background: var(--surface); border: 1.5px solid var(--line); }
-.mt-zahl strong { font-size: 3.4rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--accent-strong); animation: mt-huepf .45s ease-out; }
+.mt-zahl strong { font-size: 3.4rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--spiel-stark); animation: mt-huepf .45s ease-out; }
 .mt-zahl span { color: var(--muted); font-weight: 650; }
 .mt-knoepfe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .mt-knoepfe button { min-height: 68px; border-radius: 18px; font-size: 1.7rem; font-weight: 800; border: 0; background: var(--accent); color: var(--on-accent); box-shadow: 0 5px 0 var(--accent-strong); cursor: pointer; touch-action: manipulation; font-variant-numeric: tabular-nums; }
@@ -70,7 +70,7 @@
 .mt-knoepfe button:disabled { opacity: .45; cursor: default; }
 .mt-knoepfe button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .mt-verlauf { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.1rem; }
-.mt-verlauf li { padding: 5px 12px; border-radius: 4px 10px 10px 4px; border-left: 4px solid var(--accent); background: var(--surface); }
+.mt-verlauf li { padding: 5px 12px; border-radius: 4px 10px 10px 4px; border-left: 4px solid var(--spiel); background: var(--surface); }
 .mt-verlauf li.andere { border-left-color: var(--accent-2); }
 .mt-verlauf span { display: inline-block; min-width: 4.5em; color: var(--muted); font-size: .9rem; }
 .mt-entdeckung { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }

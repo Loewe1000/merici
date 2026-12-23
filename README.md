@@ -208,6 +208,8 @@ npx tsx src/content/selftest.ts --changed      # nur geänderte Blöcke prüfen
 Kern an, ohne dass der Kern etwas aus der App importiert ([Liste der Weichen](packages/kern/README.md)). Als Vorlage eignen
 sich `apps/merici-informatik` und `apps/merici-physik`.
 
+**Zeichen und Fachfarben** stehen in [`branding/faecher.mjs`](branding/faecher.mjs); `node branding/icons-bauen.mjs` baut daraus die Symbole aller Apps (braucht Chrome).
+
 Vor einem Pull Request bitte [CONTRIBUTING.md](CONTRIBUTING.md) lesen; dort stehen die Prüfungen und die Stilregeln.
 Alle Prüfungen einer App: `npm run check:mathe`, `npm run check:physik`, `npm run check:informatik`.
 

@@ -9,6 +9,7 @@
 //   - ohne Schalter: verhaltensgleich (kein stiller Weg)
 //   npx tsx --test ../../packages/kern/server/tests/mit-app/konto-stille-anmeldung.test.ts   (in einer App; läuft in allen vieren)
 
+import { ALLE_MIT_EIGENEM } from "./eigenes-fach.ts";
 import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -29,7 +30,7 @@ import { startMockOidc, type MockOidc } from "./mock-oidc.ts";
 
 const catalog = buildCatalog({ grade: 5, chapters: [{ number: "1", title: "Zahlen", sections: [{ number: "1.1", title: "Daten", blocks: [{ id: "a", title: "Übung a", coverage: "taught", levels: { 1: "x", 2: "y", 3: "z" } }] }] }] }, () => ({ levels: [1, 2, 3] as (1 | 2 | 3)[] }));
 
-const FAECHER = "mathe,physik,informatik,musik";
+const FAECHER = ALLE_MIT_EIGENEM;
 const MIT = { MERICI_TEST_PRAEFIX: "1", KONTO_SCHICHT: "an", KONTO_SITZUNG: "an", FAECHER };
 const SITZUNG_AUS = { ...MIT, KONTO_SITZUNG: "aus" };
 const OHNE = { MERICI_TEST_PRAEFIX: "1", KONTO_SCHICHT: undefined, KONTO_SITZUNG: undefined, FAECHER };

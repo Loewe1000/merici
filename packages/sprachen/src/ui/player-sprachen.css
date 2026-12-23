@@ -1,0 +1,57 @@
+/* Anpassungen des gemeinsamen Players (packages/luecken) für die Sprach-Apps. Eingebunden in main.tsx nach styles.css. */
+
+/* Zeilenumbrüche im Satz (reiz) bleiben erhalten: Minidialoge, Latein mit Übersetzung und Vokabelhilfe */
+.ct-text { white-space: pre-line; }
+
+/* ---------- Ketten: gelöste Schritte als eine Zeile ---------- */
+
+/* Ab Schritt 2 steht der Satz der Kette im Schritt selbst, die Erinnerungszeile wäre dann nur der Auftrag noch einmal */
+.player-main .step-box:has(> .ct > .ct-text) > .step-situation-ref { display: none; }
+.player-main .step-box.past { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 14px; padding: 3px 14px; }
+.player-main .step-box.past > :is(.step-situation, .step-situation-ref) { display: none; }
+.player-main .step-box.past > .step-head { flex: 0 0 auto; flex-wrap: nowrap; align-items: baseline; gap: 10px; }
+/* „Schritt 2 von 3“ braucht in der Zeile keinen Platz (der Abschnitt heißt für Vorlese-Programme weiter so) */
+.player-main .step-box.past .step-number { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.player-main .step-box.past { position: relative; }
+/* nur die fett gesetzte Überschrift des Schritts („Artikel.“), die Frage entfällt */
+.player-main .step-box.past .step-instruction { flex: none; font-size: 0; }
+.player-main .step-box.past .step-instruction strong { font-size: 1rem; }
+.player-main .step-box.past > .ct { flex: 1 1 200px; min-width: 0; gap: 4px; }
+.player-main .step-box.past > .ct > .ct-text { display: none; }
+.player-main .step-box.past .ct-choice-chips { margin: 0; }
+.player-main .step-box.past .choice-chip { min-height: 32px; padding-top: 2px; padding-bottom: 2px; }
+.player-main .step-box.past :is(.choice-more, .help-tab) { min-height: 36px; }
+.player-main .step-box.past .help-tabs { padding: 2px; }
+.player-main .step-box.past .sp-wortfeld { align-items: flex-start; gap: 4px; margin: 0; }
+.player-main .step-box.past .sp-wortfeld__vor, .player-main .step-box.past .sp-wortfeld__nach { font-size: 1.05rem; }
+.player-main .step-box.past .sp-wortfeld__eingabe { min-height: 36px; padding: 2px 10px; font-size: 1.05rem; }
+.player-main .step-box.past .sp-wortfeld__loesung { font-size: 1rem; }
+.player-main .step-box.past > .help-bar { flex: 0 0 auto; margin: 0 0 0 auto; }
+.player-main .step-box.past > .help-bar.has-panel { flex-basis: 100%; }
+
+/* ---------- Zuordnen und Reihenfolge ---------- */
+
+/* niedriges Querformat (iPad): flachere Zeilen, damit 4 bis 5 Paare samt Rückmeldung passen */
+@media (orientation: landscape) and (max-height: 900px) {
+  .player-main .ct-match:not(.has-cards):not(.ct-venn) .match-rows { gap: 5px; }
+  .player-main .ct-match:not(.has-cards):not(.ct-venn) .match-row { min-height: 0; padding: 2px 6px 2px 12px; border-width: 2px; font-size: 1.1rem; }
+  .player-main .ct-match:not(.has-cards):not(.ct-venn) :is(.match-slot, .match-drop, .match-chip) { min-height: 44px; }
+  .player-main .ct-match:not(.has-cards):not(.ct-venn) .match-pool { gap: 8px; padding: 4px; }
+}
+/* liegen alle Kärtchen, braucht die leere Ablage keinen Platz mehr (mit Tastatur bleibt sie, solange der Fokus darin ist) */
+.player-main .ct-match:not(.ct-venn) .match-pool:not(:focus-within):not(:has(.match-chip:not(.used))) { display: none; }
+.player-main .ct-match:not(.ct-venn):has(.match-pool:not(:focus-within)):not(:has(.match-pool .match-chip:not(.used))) > .ct-note { display: none; }
+.player-main .ct-card-pool:not(:focus-within):not(:has(> :not(.ghost))) { display: none; }
+
+/* „So geht’s“: Sortierkörbe brauchen die ganze Breite, sonst brechen Wörter auseinander */
+.example-dialog .ex-pair:not(.stacked):has(.ct-bins) { grid-template-columns: minmax(0, 1fr); }
+.example-dialog .ex-pair:not(.stacked):has(.ct-bins) > .ex-pair-show { position: static; }
+
+/* ---------- Beamer: große Schrift und breitere Karte ---------- */
+
+@media (min-width: 1600px) and (min-height: 850px) {
+  html:has(.player) { font-size: 24px; }
+  .player-main { max-width: 1300px; }
+  .player-main .choice-button, .player-main .ct-card, .player-main .match-chip { min-height: 68px; }
+  .player-main .sp-wortfeld__eingabe { min-height: 68px; }
+}

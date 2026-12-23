@@ -8,7 +8,7 @@
 .algen-karte:focus-visible, .algen-woche:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .algen-kopf { display: flex; align-items: center; gap: 8px; }
 .algen-sym { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--ink); color: var(--surface); font-size: .95rem; }
-.algen-karte.sperre .algen-sym { background: var(--accent-strong); color: var(--on-accent); }
+.algen-karte.sperre .algen-sym { background: var(--spiel-stark); color: var(--on-accent); }
 .algen-karte.segel .algen-sym { background: var(--star); color: var(--ink); }
 .algen-preis { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
 .algen-wirkung { font-size: .9rem; line-height: 1.35; }
@@ -18,7 +18,7 @@
 .algen-woche .algen-nr { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .algen-woche .algen-mark { font-size: 1.25rem; font-weight: 800; }
 .algen-woche.filter { background: var(--surface-2); border-color: var(--ink); }
-.algen-woche.sperre { background: var(--accent-soft); border-color: var(--accent-strong); }
+.algen-woche.sperre { background: var(--spiel-soft); border-color: var(--spiel-stark); }
 .algen-woche.segel { background: var(--hint-soft); border-color: var(--star); }
 .algen-woche:disabled { cursor: default; }
 @media (max-width: 600px) { .algen-wochen { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
@@ -30,10 +30,10 @@
 .algen-hoechst { stroke: var(--bad); stroke-width: 2.5; stroke-dasharray: 3 4; }
 .algen-beschr { fill: var(--good-strong); font-size: 13px; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
 .algen-beschr.hoch { fill: var(--bad); }
-.algen-kurve { fill: none; stroke: var(--accent-strong); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.algen-kurve { fill: none; stroke: var(--spiel-stark); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
 .algen-kurve.live { stroke-dasharray: 8 6; stroke-width: 3; }
 .algen-kurve.alt { stroke: var(--muted); stroke-width: 2.5; opacity: .5; }
-.algen-punkt { fill: var(--accent-strong); }
+.algen-punkt { fill: var(--spiel-stark); }
 .algen-fuss { margin: 0; color: var(--muted); font-size: .95rem; }
 
 /* ---- Seeszene ---- */

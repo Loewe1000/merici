@@ -29,6 +29,9 @@ export const OFFLINE_MESSAGE = `Der ${profil.name}-Server ist gerade nicht errei
 export const ISERV_LOGIN_URL = "/auth/iserv/login";
 
 let unauthorizedHandler: ((code?: string) => void) | null = null;
+/** 404 ohne Meldung des Servers: nur die Sprach-Apps hören darauf (Fächer nur für Plattform-Admins, packages/sprachen/src/ui/gesperrt.ts) */
+let nichtGefundenHandler: (() => void) | null = null;
+export function setNichtGefundenHandler(handler: (() => void) | null) { nichtGefundenHandler = handler; }
 /** Testmodus (nur Mathe): Server 423 „exam-active“ → die Testseite übernimmt */
 let examActiveHandler: ((examId: string) => void) | null = null;
 export function setExamActiveHandler(handler: ((examId: string) => void) | null) { examActiveHandler = handler; }
@@ -119,6 +122,7 @@ export function responseError(response: Response, data: unknown, quiet401?: bool
   if (response.status === 423 && serverCode === "exam-active" && typeof (data as { examId?: unknown } | null)?.examId === "string") examActiveHandler?.((data as { examId: string }).examId);
 
   if (serverMessage) return new ApiError(serverMessage, response.status, false, data as Record<string, unknown>);
+  if (response.status === 404) nichtGefundenHandler?.();
   // Kein JSON-Fehler: z. B. der Vite-Proxy antwortet mit 500/502, wenn der Server nicht läuft.
   if (response.status >= 500 || response.status === 404) return new ApiError(OFFLINE_MESSAGE, response.status, true);
   if (response.status === 401) return new ApiError("Du bist nicht mehr angemeldet. Bitte melde dich neu an.", 401);

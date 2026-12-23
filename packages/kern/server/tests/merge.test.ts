@@ -67,12 +67,12 @@ function hashesEinzel(datei: string): Record<string, string> {
   return out;
 }
 
-test("alle vier Fächer: zusammenführen, Originale unberührt, zurück Hash-gleich mit dem Original", () => {
+test("alle Fächer: zusammenführen, Originale unberührt, zurück Hash-gleich mit dem Original", () => {
   const dir = ordnerMitVorrat("rund");
   const vorher = staende(dir);
   const bericht = zusammenfuehren({ ordner: dir, env: ENV });
   assert.deepEqual(staende(dir), vorher, "Originale (Hauptdatei und -wal) byte-gleich");
-  assert.equal(bericht.faecher.length, 4);
+  assert.equal(bericht.faecher.length, FAECHER.length);
   for (const f of bericht.faecher) {
     assert.ok(f.tabellen > 50 && f.zeilen > 100, `${f.fach}: ${f.tabellen} Tabellen, ${f.zeilen} Zeilen`);
     assert.ok(f.geheimnis.ok && f.geheimnis.geprueft.length >= 2, `${f.fach}: Geheimnisprobe`);
@@ -448,7 +448,7 @@ test("harter Abbruch (SIGKILL) zu beliebiger Zeit: Ziel fehlt oder ist vollstän
     if (ausgabe.includes("FERTIG")) fertig++;
     assert.deepEqual(staende(dir), vorher, `Originale nach Abbruch bei ${stelle}`);
     if (fs.existsSync(ziel)) {
-      assert.equal(vergleicheMitQuellen(ziel, quellen).length, 4, `Ziel nach Abbruch bei ${stelle} vollständig`);
+      assert.equal(vergleicheMitQuellen(ziel, quellen).length, FAECHER.length, `Ziel nach Abbruch bei ${stelle} vollständig`);
       for (const t of ["", "-wal", "-shm"]) fs.rmSync(ziel + t, { force: true });
       fs.rmSync(path.join(dir, "merici-migration-bericht.json"), { force: true });
     } else {
@@ -457,8 +457,8 @@ test("harter Abbruch (SIGKILL) zu beliebiger Zeit: Ziel fehlt oder ist vollstän
   }
   assert.ok(fertig < stellen.length, "mindestens ein Lauf wurde wirklich abgebrochen");
   const b = zusammenfuehren({ ordner: dir, env: ENV });
-  assert.equal(b.faecher.length, 4);
-  assert.equal(vergleicheMitQuellen(ziel, quellen).length, 4);
+  assert.equal(b.faecher.length, FAECHER.length);
+  assert.equal(vergleicheMitQuellen(ziel, quellen).length, FAECHER.length);
 });
 
 /** Startet merge-lauf.ts als eigenen Prozess (node --import tsx) und liefert Exit-Code und Ausgabe */
@@ -488,7 +488,7 @@ test("zwei Läufe gleichzeitig: genau einer legt ein vollständiges Ziel an, der
     assert.equal(abbruch.length, 1, `der andere bricht ab (Versatz ${versatz} ms)`);
     assert.match(abbruch[0].err, /existiert schon|während der Migration entstanden/, `Abbruch wegen des vorhandenen Ziels (Versatz ${versatz} ms)`);
     assert.deepEqual(staende(dir), vorher, `Originale unberührt (Versatz ${versatz} ms)`);
-    assert.equal(vergleicheMitQuellen(ziel, quellen).length, 4, `Ziel vollständig (Versatz ${versatz} ms)`);
+    assert.equal(vergleicheMitQuellen(ziel, quellen).length, FAECHER.length, `Ziel vollständig (Versatz ${versatz} ms)`);
     assert.deepEqual(arbeitsordnerIn(dir), [], `beide Arbeitsordner aufgeräumt (Versatz ${versatz} ms)`);
     for (const t of ["", "-wal", "-shm"]) fs.rmSync(ziel + t, { force: true });
     fs.rmSync(path.join(dir, "merici-migration-bericht.json"), { force: true });

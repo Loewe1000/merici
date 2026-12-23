@@ -3,7 +3,7 @@
   "private": true,
   "license": "MIT",
   "version": "0.0.0",
-  "description": "Gemeinsames Repo für Merici Mathe, Merici Physik, Merici Informatik und Merici Musik (Plan: docs/GEMEINSAMER-KERN.md)",
+  "description": "Gemeinsames Repo für die Merici-Apps Mathe, Physik, Informatik, Musik und die Sprachfächer (Plan: docs/GEMEINSAMER-KERN.md)",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -17,12 +17,23 @@
     "check:physik": "npm run check --workspace apps/merici-physik",
     "check:informatik": "npm run check --workspace apps/merici-informatik",
     "check:musik": "npm run check --workspace apps/merici-musik",
+    "check:deutsch": "npm run check --workspace apps/merici-deutsch",
+    "check:englisch": "npm run check --workspace apps/merici-englisch",
+    "check:franzoesisch": "npm run check --workspace apps/merici-franzoesisch",
+    "check:spanisch": "npm run check --workspace apps/merici-spanisch",
+    "check:latein": "npm run check --workspace apps/merici-latein",
+    "check:sprachen": "npm run test --workspace packages/sprachen",
     "check:alle": "node scripts/check-alle.mjs",
     "check:betroffen": "node scripts/check-alle.mjs --betroffen",
-    "check:alle:seriell": "npm run check:kern && npm run check:mathe && npm run check:physik && npm run check:informatik && npm run check:musik",
+    "check:alle:seriell": "npm run check:kern && npm run check:mathe && npm run check:physik && npm run check:informatik && npm run check:musik && npm run check:sprachen && npm run check:deutsch && npm run check:englisch && npm run check:franzoesisch && npm run check:spanisch && npm run check:latein",
     "dev:mathe": "npm run dev --workspace apps/merici-mathe",
     "dev:physik": "npm run dev --workspace apps/merici-physik",
     "dev:informatik": "npm run dev --workspace apps/merici-informatik",
-    "dev:musik": "npm run dev --workspace apps/merici-musik"
+    "dev:musik": "npm run dev --workspace apps/merici-musik",
+    "dev:deutsch": "npm run dev --workspace apps/merici-deutsch",
+    "dev:englisch": "npm run dev --workspace apps/merici-englisch",
+    "dev:franzoesisch": "npm run dev --workspace apps/merici-franzoesisch",
+    "dev:spanisch": "npm run dev --workspace apps/merici-spanisch",
+    "dev:latein": "npm run dev --workspace apps/merici-latein"
   }
 }

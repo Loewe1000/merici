@@ -1,0 +1,270 @@
+## seed 1
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las gatos -> los ; abuelo -> el ; pelota -> la ; chico -> el ; libros -> los ; niñas -> las ; regla -> la ; mochilas -> las
+ F abuelo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „abuelo“ an.}
+ F abuelo+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „abuelo“ eine oder mehrere meint.}
+ F abuelo+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „abuelo“ eine oder mehrere meint.}
+ F chico+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „chico“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „abuelo“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el abuelo, el chico, la regla, la pelota, los libros, los gatos, las mochilas, las niñas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 2
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las mochilas -> las ; niña -> la ; bocadillos -> los ; armarios -> los ; pizarra -> la ; chico -> el ; ventanas -> las ; cuaderno -> el
+ F cuaderno+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „cuaderno“ an.}
+ F cuaderno+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „cuaderno“ eine oder mehrere meint.}
+ F cuaderno+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „cuaderno“ eine oder mehrere meint.}
+ F chico+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „chico“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „cuaderno“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el cuaderno, el chico, la niña, la pizarra, los armarios, los bocadillos, las ventanas, las mochilas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 3
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las camas -> las ; pizarra -> la ; mesas -> las ; bolígrafo -> el ; cuadernos -> los ; armarios -> los ; teléfono -> el ; goma -> la
+ F teléfono+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „teléfono“ an.}
+ F teléfono+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „teléfono“ eine oder mehrere meint.}
+ F teléfono+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „teléfono“ eine oder mehrere meint.}
+ F bolígrafo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „bolígrafo“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „teléfono“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el teléfono, el bolígrafo, la goma, la pizarra, los armarios, los cuadernos, las mesas, las camas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 4
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las perros -> los ; abuelos -> los ; goma -> la ; cuaderno -> el ; puertas -> las ; pelota -> la ; tazas -> las ; chico -> el
+ F cuaderno+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „cuaderno“ an.}
+ F cuaderno+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „cuaderno“ eine oder mehrere meint.}
+ F cuaderno+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „cuaderno“ eine oder mehrere meint.}
+ F chico+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „chico“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „cuaderno“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el cuaderno, el chico, la goma, la pelota, los abuelos, los perros, las puertas, las tazas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 5
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las libros -> los ; casa -> la ; planta -> la ; ventanas -> las ; sillas -> las ; chico -> el ; globo -> el ; perros -> los
+ F globo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „globo“ an.}
+ F globo+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „globo“ eine oder mehrere meint.}
+ F globo+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „globo“ eine oder mehrere meint.}
+ F chico+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „chico“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „globo“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el globo, el chico, la planta, la casa, los perros, los libros, las ventanas, las sillas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 6
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las puerta -> la ; mesas -> las ; armarios -> los ; globos -> los ; abuelo -> el ; casa -> la ; gomas -> las ; niño -> el
+ F abuelo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „abuelo“ an.}
+ F abuelo+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „abuelo“ eine oder mehrere meint.}
+ F abuelo+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „abuelo“ eine oder mehrere meint.}
+ F niño+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „niño“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „abuelo“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el abuelo, el niño, la puerta, la casa, los globos, los armarios, las mesas, las gomas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 7
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las armario -> el ; teléfono -> el ; niña -> la ; taza -> la ; abuelos -> los ; reglas -> las ; vasos -> los ; pizarras -> las
+ F armario+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „armario“ an.}
+ F armario+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „armario“ eine oder mehrere meint.}
+ F armario+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „armario“ eine oder mehrere meint.}
+ F teléfono+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „teléfono“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „armario“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el armario, el teléfono, la taza, la niña, los abuelos, los vasos, las reglas, las pizarras. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 8
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las manzana -> la ; tazas -> las ; gatos -> los ; globo -> el ; perros -> los ; pelotas -> las ; chica -> la ; niño -> el
+ F niño+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „niño“ an.}
+ F niño+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „niño“ eine oder mehrere meint.}
+ F niño+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „niño“ eine oder mehrere meint.}
+ F globo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „globo“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „niño“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el niño, el globo, la manzana, la chica, los gatos, los perros, las tazas, las pelotas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 9
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las armario -> el ; chicos -> los ; chicas -> las ; platos -> los ; pizarras -> las ; niña -> la ; regla -> la ; vaso -> el
+ F armario+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „armario“ an.}
+ F armario+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „armario“ eine oder mehrere meint.}
+ F armario+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „armario“ eine oder mehrere meint.}
+ F vaso+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „vaso“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „armario“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el armario, el vaso, la regla, la niña, los chicos, los platos, las chicas, las pizarras. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 10
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las gomas -> las ; niños -> los ; plato -> el ; cama -> la ; gatos -> los ; mesa -> la ; globo -> el ; casas -> las
+ F globo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „globo“ an.}
+ F globo+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „globo“ eine oder mehrere meint.}
+ F globo+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „globo“ eine oder mehrere meint.}
+ F plato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „plato“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „globo“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el globo, el plato, la mesa, la cama, los gatos, los niños, las casas, las gomas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 11
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las chica -> la ; mochila -> la ; pizarras -> las ; caballos -> los ; chico -> el ; gatos -> los ; tazas -> las ; zapato -> el
+ F chico+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „chico“ an.}
+ F chico+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „chico“ eine oder mehrere meint.}
+ F chico+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „chico“ eine oder mehrere meint.}
+ F zapato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „zapato“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „chico“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el chico, el zapato, la mochila, la chica, los caballos, los gatos, las pizarras, las tazas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 12
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las chico -> el ; mesa -> la ; caballo -> el ; cama -> la ; manzanas -> las ; bolígrafos -> los ; platos -> los ; reglas -> las
+ F chico+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „chico“ an.}
+ F chico+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „chico“ eine oder mehrere meint.}
+ F chico+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „chico“ eine oder mehrere meint.}
+ F caballo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „caballo“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „chico“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el chico, el caballo, la mesa, la cama, los platos, los bolígrafos, las reglas, las manzanas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 13
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las camas -> las ; bocadillo -> el ; mesas -> las ; ventana -> la ; armarios -> los ; chica -> la ; gatos -> los ; caballo -> el
+ F caballo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „caballo“ an.}
+ F caballo+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „caballo“ eine oder mehrere meint.}
+ F caballo+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „caballo“ eine oder mehrere meint.}
+ F bocadillo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „bocadillo“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „caballo“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el caballo, el bocadillo, la chica, la ventana, los gatos, los armarios, las camas, las mesas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 14
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las platos -> los ; chica -> la ; armario -> el ; zapatos -> los ; sillas -> las ; pizarras -> las ; bolígrafo -> el ; ventana -> la
+ F armario+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „armario“ an.}
+ F armario+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „armario“ eine oder mehrere meint.}
+ F armario+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „armario“ eine oder mehrere meint.}
+ F bolígrafo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „bolígrafo“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „armario“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el armario, el bolígrafo, la ventana, la chica, los zapatos, los platos, las sillas, las pizarras. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 15
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las zapatos -> los ; mesas -> las ; taza -> la ; niños -> los ; casas -> las ; goma -> la ; gato -> el ; teléfono -> el
+ F gato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „gato“ an.}
+ F gato+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „gato“ eine oder mehrere meint.}
+ F gato+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „gato“ eine oder mehrere meint.}
+ F teléfono+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „teléfono“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „gato“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el gato, el teléfono, la goma, la taza, los niños, los zapatos, las casas, las mesas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 16
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las globos -> los ; mesas -> las ; pelota -> la ; perro -> el ; chico -> el ; caballos -> los ; camas -> las ; mochila -> la
+ F chico+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „chico“ an.}
+ F chico+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „chico“ eine oder mehrere meint.}
+ F chico+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „chico“ eine oder mehrere meint.}
+ F perro+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „perro“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „chico“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el chico, el perro, la mochila, la pelota, los caballos, los globos, las camas, las mesas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 17
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las gatos -> los ; niñas -> las ; goma -> la ; puerta -> la ; mesas -> las ; abuelos -> los ; teléfono -> el ; caballo -> el
+ F teléfono+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „teléfono“ an.}
+ F teléfono+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „teléfono“ eine oder mehrere meint.}
+ F teléfono+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „teléfono“ eine oder mehrere meint.}
+ F caballo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „caballo“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „teléfono“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el teléfono, el caballo, la goma, la puerta, los abuelos, los gatos, las niñas, las mesas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 18
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las mesas -> las ; vaso -> el ; caballos -> los ; ventana -> la ; armarios -> los ; chica -> la ; casas -> las ; niño -> el
+ F niño+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „niño“ an.}
+ F niño+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „niño“ eine oder mehrere meint.}
+ F niño+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „niño“ eine oder mehrere meint.}
+ F vaso+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „vaso“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „niño“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el niño, el vaso, la ventana, la chica, los armarios, los caballos, las mesas, las casas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 19
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las plato -> el ; chicos -> los ; silla -> la ; caballo -> el ; taza -> la ; gomas -> las ; niños -> los ; reglas -> las
+ F caballo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „caballo“ an.}
+ F caballo+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „caballo“ eine oder mehrere meint.}
+ F caballo+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „caballo“ eine oder mehrere meint.}
+ F plato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „plato“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „caballo“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el caballo, el plato, la taza, la silla, los niños, los chicos, las reglas, las gomas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 20
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las gomas -> las ; niños -> los ; reglas -> las ; bocadillo -> el ; vaso -> el ; caballos -> los ; niña -> la ; ventana -> la
+ F bocadillo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „bocadillo“ an.}
+ F bocadillo+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „bocadillo“ eine oder mehrere meint.}
+ F bocadillo+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „bocadillo“ eine oder mehrere meint.}
+ F vaso+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „vaso“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „bocadillo“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el bocadillo, el vaso, la niña, la ventana, los caballos, los niños, las gomas, las reglas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 21
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las perros -> los ; ventana -> la ; zapatos -> los ; abuelo -> el ; bolígrafo -> el ; regla -> la ; pizarras -> las ; casas -> las
+ F bolígrafo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „bolígrafo“ an.}
+ F bolígrafo+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „bolígrafo“ eine oder mehrere meint.}
+ F bolígrafo+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „bolígrafo“ eine oder mehrere meint.}
+ F abuelo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „abuelo“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „bolígrafo“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el bolígrafo, el abuelo, la ventana, la regla, los zapatos, los perros, las casas, las pizarras. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 22
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las sillas -> las ; armarios -> los ; regla -> la ; bolígrafo -> el ; chica -> la ; vaso -> el ; gatos -> los ; puertas -> las
+ F vaso+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „vaso“ an.}
+ F vaso+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „vaso“ eine oder mehrere meint.}
+ F vaso+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „vaso“ eine oder mehrere meint.}
+ F bolígrafo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „bolígrafo“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „vaso“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el vaso, el bolígrafo, la regla, la chica, los armarios, los gatos, las puertas, las sillas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 23
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las ventanas -> las ; chica -> la ; vasos -> los ; teléfonos -> los ; niño -> el ; casas -> las ; niña -> la ; libro -> el
+ F libro+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „libro“ an.}
+ F libro+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „libro“ eine oder mehrere meint.}
+ F libro+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „libro“ eine oder mehrere meint.}
+ F niño+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „niño“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „libro“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el libro, el niño, la niña, la chica, los teléfonos, los vasos, las ventanas, las casas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 24
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las caballo -> el ; zapato -> el ; teléfonos -> los ; regla -> la ; goma -> la ; cuadernos -> los ; manzanas -> las ; mochilas -> las
+ F zapato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „zapato“ an.}
+ F zapato+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „zapato“ eine oder mehrere meint.}
+ F zapato+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „zapato“ eine oder mehrere meint.}
+ F caballo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „caballo“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „zapato“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el zapato, el caballo, la regla, la goma, los teléfonos, los cuadernos, las manzanas, las mochilas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 25
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las manzanas -> las ; puertas -> las ; perro -> el ; niña -> la ; bocadillos -> los ; abuelo -> el ; niños -> los ; chica -> la
+ F perro+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „perro“ an.}
+ F perro+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „perro“ eine oder mehrere meint.}
+ F perro+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „perro“ eine oder mehrere meint.}
+ F abuelo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „abuelo“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „perro“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el perro, el abuelo, la niña, la chica, los niños, los bocadillos, las puertas, las manzanas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 26
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las globo -> el ; gatos -> los ; silla -> la ; niños -> los ; mesa -> la ; reglas -> las ; plato -> el ; pizarras -> las
+ F plato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „plato“ an.}
+ F plato+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „plato“ eine oder mehrere meint.}
+ F plato+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „plato“ eine oder mehrere meint.}
+ F globo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „globo“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „plato“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el plato, el globo, la mesa, la silla, los niños, los gatos, las pizarras, las reglas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 27
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las bocadillos -> los ; regla -> la ; pizarra -> la ; pelotas -> las ; libro -> el ; teléfonos -> los ; chico -> el ; manzanas -> las
+ F chico+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „chico“ an.}
+ F chico+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „chico“ eine oder mehrere meint.}
+ F chico+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „chico“ eine oder mehrere meint.}
+ F libro+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „libro“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „chico“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el chico, el libro, la pizarra, la regla, los bocadillos, los teléfonos, las pelotas, las manzanas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 28
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las gatos -> los ; cuaderno -> el ; perro -> el ; teléfonos -> los ; chicas -> las ; taza -> la ; pelota -> la ; mochilas -> las
+ F cuaderno+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „cuaderno“ an.}
+ F cuaderno+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „cuaderno“ eine oder mehrere meint.}
+ F cuaderno+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „cuaderno“ eine oder mehrere meint.}
+ F perro+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „perro“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „cuaderno“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el cuaderno, el perro, la taza, la pelota, los teléfonos, los gatos, las chicas, las mochilas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 29
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las ventanas -> las ; mochilas -> las ; chica -> la ; chicos -> los ; libros -> los ; perro -> el ; taza -> la ; bolígrafo -> el
+ F bolígrafo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „bolígrafo“ an.}
+ F bolígrafo+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „bolígrafo“ eine oder mehrere meint.}
+ F bolígrafo+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „bolígrafo“ eine oder mehrere meint.}
+ F perro+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „perro“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „bolígrafo“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el bolígrafo, el perro, la chica, la taza, los chicos, los libros, las ventanas, las mochilas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 30
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la,los,las caballos -> los ; mochila -> la ; cuaderno -> el ; armario -> el ; taza -> la ; sillas -> las ; manzanas -> las ; platos -> los
+ F armario+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „armario“ an.}
+ F armario+los {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „armario“ eine oder mehrere meint.}
+ F armario+las {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „armario“ eine oder mehrere meint.}
+ F cuaderno+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „cuaderno“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „armario“, und achte auf ihr Ende. || Trenne zuerst Einzahl und Mehrzahl. Danach entscheidest du männlich oder weiblich. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el armario, el cuaderno, la taza, la mochila, los caballos, los platos, las sillas, las manzanas. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.

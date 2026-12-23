@@ -1,0 +1,270 @@
+## seed 1
+[S] Wie heißt das auf Spanisch?
+REIZ: die Schülerin
+ - el compañero  {wort-verwechselt: „el compañero“ bedeutet „der Mitschüler“. Gesucht ist etwas anderes.}
+ - la compañera  {wort-verwechselt: „la compañera“ bedeutet „die Mitschülerin“. Gesucht ist etwas anderes.}
+ * la alumna
+ - el alumno  {wort-verwechselt: „el alumno“ bedeutet „der Schüler“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Schülerin“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la alumna“ bedeutet „die Schülerin“.
+## seed 2
+[S] Wie heißt das auf Spanisch?
+REIZ: das Buch
+ - la tiza  {wort-verwechselt: „la tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ - el cuaderno  {wort-verwechselt: „el cuaderno“ bedeutet „das Heft“. Gesucht ist etwas anderes.}
+ * el libro
+ - el pegamento  {wort-verwechselt: „el pegamento“ bedeutet „der Klebstoff“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „das Buch“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el libro“ bedeutet „das Buch“.
+## seed 3
+[S] Wie heißt das auf Spanisch?
+REIZ: der Computer
+ - el horario  {wort-verwechselt: „el horario“ bedeutet „der Stundenplan“. Gesucht ist etwas anderes.}
+ * el ordenador
+ - la regla  {wort-verwechselt: „la regla“ bedeutet „das Lineal“. Gesucht ist etwas anderes.}
+ - el lápiz  {wort-verwechselt: „el lápiz“ bedeutet „der Bleistift“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Computer“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el ordenador“ bedeutet „der Computer“.
+## seed 4
+[S] Wie heißt das auf Spanisch?
+REIZ: das Wörterbuch
+ - la calculadora  {wort-verwechselt: „la calculadora“ bedeutet „der Taschenrechner“. Gesucht ist etwas anderes.}
+ * el diccionario
+ - la mochila  {wort-verwechselt: „la mochila“ bedeutet „der Rucksack“. Gesucht ist etwas anderes.}
+ - la tiza  {wort-verwechselt: „la tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „das Wörterbuch“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el diccionario“ bedeutet „das Wörterbuch“.
+## seed 5
+[S] Wie heißt das auf Spanisch?
+REIZ: der Schulhof
+ - la biblioteca  {wort-verwechselt: „la biblioteca“ bedeutet „die Bibliothek“. Gesucht ist etwas anderes.}
+ - la cafetería  {wort-verwechselt: „la cafetería“ bedeutet „die Cafeteria“. Gesucht ist etwas anderes.}
+ * el patio
+ - el aula  {wort-verwechselt: „el aula“ bedeutet „der Klassenraum“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Schulhof“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el patio“ bedeutet „der Schulhof“.
+## seed 6
+[S] Wie heißt das auf Spanisch?
+REIZ: der Bleistift
+ - la tiza  {wort-verwechselt: „la tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ - el diccionario  {wort-verwechselt: „el diccionario“ bedeutet „das Wörterbuch“. Gesucht ist etwas anderes.}
+ - el pegamento  {wort-verwechselt: „el pegamento“ bedeutet „der Klebstoff“. Gesucht ist etwas anderes.}
+ * el lápiz
+ TIPPS: Du suchst das spanische Wort für „der Bleistift“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el lápiz“ bedeutet „der Bleistift“.
+## seed 7
+[S] Wie heißt das auf Spanisch?
+REIZ: der Schulhof
+ - el aula  {wort-verwechselt: „el aula“ bedeutet „der Klassenraum“. Gesucht ist etwas anderes.}
+ * el patio
+ - la cafetería  {wort-verwechselt: „la cafetería“ bedeutet „die Cafeteria“. Gesucht ist etwas anderes.}
+ - la biblioteca  {wort-verwechselt: „la biblioteca“ bedeutet „die Bibliothek“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Schulhof“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el patio“ bedeutet „der Schulhof“.
+## seed 8
+[S] Wie heißt das auf Spanisch?
+REIZ: der Stundenplan
+ * el horario
+ - la calculadora  {wort-verwechselt: „la calculadora“ bedeutet „der Taschenrechner“. Gesucht ist etwas anderes.}
+ - la tiza  {wort-verwechselt: „la tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ - el sacapuntas  {wort-verwechselt: „el sacapuntas“ bedeutet „der Anspitzer“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Stundenplan“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el horario“ bedeutet „der Stundenplan“.
+## seed 9
+[S] Wie heißt das auf Spanisch?
+REIZ: das Fenster
+ - el estuche  {wort-verwechselt: „el estuche“ bedeutet „das Mäppchen“. Gesucht ist etwas anderes.}
+ - el bolígrafo  {wort-verwechselt: „el bolígrafo“ bedeutet „der Kugelschreiber“. Gesucht ist etwas anderes.}
+ * la ventana
+ - el sacapuntas  {wort-verwechselt: „el sacapuntas“ bedeutet „der Anspitzer“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „das Fenster“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la ventana“ bedeutet „das Fenster“.
+## seed 10
+[S] Wie heißt das auf Spanisch?
+REIZ: die Turnhalle
+ * el gimnasio
+ - la cafetería  {wort-verwechselt: „la cafetería“ bedeutet „die Cafeteria“. Gesucht ist etwas anderes.}
+ - el comedor  {wort-verwechselt: „el comedor“ bedeutet „der Speisesaal“. Gesucht ist etwas anderes.}
+ - el aula  {wort-verwechselt: „el aula“ bedeutet „der Klassenraum“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Turnhalle“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el gimnasio“ bedeutet „die Turnhalle“.
+## seed 11
+[S] Wie heißt das auf Spanisch?
+REIZ: der Stundenplan
+ - las tijeras  {wort-verwechselt: „las tijeras“ bedeutet „die Schere“. Gesucht ist etwas anderes.}
+ - la mochila  {wort-verwechselt: „la mochila“ bedeutet „der Rucksack“. Gesucht ist etwas anderes.}
+ - la tiza  {wort-verwechselt: „la tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ * el horario
+ TIPPS: Du suchst das spanische Wort für „der Stundenplan“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el horario“ bedeutet „der Stundenplan“.
+## seed 12
+[S] Wie heißt das auf Spanisch?
+REIZ: der Computer
+ - el diccionario  {wort-verwechselt: „el diccionario“ bedeutet „das Wörterbuch“. Gesucht ist etwas anderes.}
+ - el papel  {wort-verwechselt: „el papel“ bedeutet „das Papier“. Gesucht ist etwas anderes.}
+ * el ordenador
+ - la goma  {wort-verwechselt: „la goma“ bedeutet „der Radiergummi“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Computer“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el ordenador“ bedeutet „der Computer“.
+## seed 13
+[S] Wie heißt das auf Spanisch?
+REIZ: die Bibliothek
+ - el pasillo  {wort-verwechselt: „el pasillo“ bedeutet „der Flur“. Gesucht ist etwas anderes.}
+ - el comedor  {wort-verwechselt: „el comedor“ bedeutet „der Speisesaal“. Gesucht ist etwas anderes.}
+ - la cafetería  {wort-verwechselt: „la cafetería“ bedeutet „die Cafeteria“. Gesucht ist etwas anderes.}
+ * la biblioteca
+ TIPPS: Du suchst das spanische Wort für „die Bibliothek“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la biblioteca“ bedeutet „die Bibliothek“.
+## seed 14
+[S] Wie heißt das auf Spanisch?
+REIZ: die Mitschülerin
+ - el compañero  {wort-verwechselt: „el compañero“ bedeutet „der Mitschüler“. Gesucht ist etwas anderes.}
+ - el profesor  {wort-verwechselt: „el profesor“ bedeutet „der Lehrer“. Gesucht ist etwas anderes.}
+ * la compañera
+ - la alumna  {wort-verwechselt: „la alumna“ bedeutet „die Schülerin“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Mitschülerin“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la compañera“ bedeutet „die Mitschülerin“.
+## seed 15
+[S] Wie heißt das auf Spanisch?
+REIZ: der Bleistift
+ - la silla  {wort-verwechselt: „la silla“ bedeutet „der Stuhl“. Gesucht ist etwas anderes.}
+ * el lápiz
+ - la mesa  {wort-verwechselt: „la mesa“ bedeutet „der Tisch“. Gesucht ist etwas anderes.}
+ - la goma  {wort-verwechselt: „la goma“ bedeutet „der Radiergummi“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Bleistift“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el lápiz“ bedeutet „der Bleistift“.
+## seed 16
+[S] Wie heißt das auf Spanisch?
+REIZ: der Tisch
+ - el papel  {wort-verwechselt: „el papel“ bedeutet „das Papier“. Gesucht ist etwas anderes.}
+ * la mesa
+ - la silla  {wort-verwechselt: „la silla“ bedeutet „der Stuhl“. Gesucht ist etwas anderes.}
+ - la goma  {wort-verwechselt: „la goma“ bedeutet „der Radiergummi“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Tisch“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la mesa“ bedeutet „der Tisch“.
+## seed 17
+[S] Wie heißt das auf Spanisch?
+REIZ: das Mäppchen
+ - la mesa  {wort-verwechselt: „la mesa“ bedeutet „der Tisch“. Gesucht ist etwas anderes.}
+ - el sacapuntas  {wort-verwechselt: „el sacapuntas“ bedeutet „der Anspitzer“. Gesucht ist etwas anderes.}
+ * el estuche
+ - la ventana  {wort-verwechselt: „la ventana“ bedeutet „das Fenster“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „das Mäppchen“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el estuche“ bedeutet „das Mäppchen“.
+## seed 18
+[S] Wie heißt das auf Spanisch?
+REIZ: die Tür
+ - el lápiz  {wort-verwechselt: „el lápiz“ bedeutet „der Bleistift“. Gesucht ist etwas anderes.}
+ - la pizarra  {wort-verwechselt: „la pizarra“ bedeutet „die Tafel“. Gesucht ist etwas anderes.}
+ * la puerta
+ - la mochila  {wort-verwechselt: „la mochila“ bedeutet „der Rucksack“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Tür“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la puerta“ bedeutet „die Tür“.
+## seed 19
+[S] Wie heißt das auf Spanisch?
+REIZ: das Papier
+ * el papel
+ - la puerta  {wort-verwechselt: „la puerta“ bedeutet „die Tür“. Gesucht ist etwas anderes.}
+ - el bolígrafo  {wort-verwechselt: „el bolígrafo“ bedeutet „der Kugelschreiber“. Gesucht ist etwas anderes.}
+ - la mochila  {wort-verwechselt: „la mochila“ bedeutet „der Rucksack“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „das Papier“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el papel“ bedeutet „das Papier“.
+## seed 20
+[S] Wie heißt das auf Spanisch?
+REIZ: der Anspitzer
+ - el diccionario  {wort-verwechselt: „el diccionario“ bedeutet „das Wörterbuch“. Gesucht ist etwas anderes.}
+ * el sacapuntas
+ - la goma  {wort-verwechselt: „la goma“ bedeutet „der Radiergummi“. Gesucht ist etwas anderes.}
+ - las tijeras  {wort-verwechselt: „las tijeras“ bedeutet „die Schere“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Anspitzer“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el sacapuntas“ bedeutet „der Anspitzer“.
+## seed 21
+[S] Wie heißt das auf Spanisch?
+REIZ: der Lehrer
+ - el compañero  {wort-verwechselt: „el compañero“ bedeutet „der Mitschüler“. Gesucht ist etwas anderes.}
+ * el profesor
+ - el alumno  {wort-verwechselt: „el alumno“ bedeutet „der Schüler“. Gesucht ist etwas anderes.}
+ - la profesora  {wort-verwechselt: „la profesora“ bedeutet „die Lehrerin“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Lehrer“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el profesor“ bedeutet „der Lehrer“.
+## seed 22
+[S] Wie heißt das auf Spanisch?
+REIZ: die Mitschülerin
+ - el profesor  {wort-verwechselt: „el profesor“ bedeutet „der Lehrer“. Gesucht ist etwas anderes.}
+ * la compañera
+ - la alumna  {wort-verwechselt: „la alumna“ bedeutet „die Schülerin“. Gesucht ist etwas anderes.}
+ - la profesora  {wort-verwechselt: „la profesora“ bedeutet „die Lehrerin“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Mitschülerin“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la compañera“ bedeutet „die Mitschülerin“.
+## seed 23
+[S] Wie heißt das auf Spanisch?
+REIZ: der Flur
+ * el pasillo
+ - el aula  {wort-verwechselt: „el aula“ bedeutet „der Klassenraum“. Gesucht ist etwas anderes.}
+ - la secretaría  {wort-verwechselt: „la secretaría“ bedeutet „das Sekretariat“. Gesucht ist etwas anderes.}
+ - el patio  {wort-verwechselt: „el patio“ bedeutet „der Schulhof“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Flur“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el pasillo“ bedeutet „der Flur“.
+## seed 24
+[S] Wie heißt das auf Spanisch?
+REIZ: der Klassenraum
+ - la biblioteca  {wort-verwechselt: „la biblioteca“ bedeutet „die Bibliothek“. Gesucht ist etwas anderes.}
+ - el pasillo  {wort-verwechselt: „el pasillo“ bedeutet „der Flur“. Gesucht ist etwas anderes.}
+ - el gimnasio  {wort-verwechselt: „el gimnasio“ bedeutet „die Turnhalle“. Gesucht ist etwas anderes.}
+ * el aula
+ TIPPS: Du suchst das spanische Wort für „der Klassenraum“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el aula“ bedeutet „der Klassenraum“.
+## seed 25
+[S] Wie heißt das auf Spanisch?
+REIZ: die Tür
+ - el diccionario  {wort-verwechselt: „el diccionario“ bedeutet „das Wörterbuch“. Gesucht ist etwas anderes.}
+ * la puerta
+ - la calculadora  {wort-verwechselt: „la calculadora“ bedeutet „der Taschenrechner“. Gesucht ist etwas anderes.}
+ - el cuaderno  {wort-verwechselt: „el cuaderno“ bedeutet „das Heft“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Tür“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la puerta“ bedeutet „die Tür“.
+## seed 26
+[S] Wie heißt das auf Spanisch?
+REIZ: das Heft
+ * el cuaderno
+ - el sacapuntas  {wort-verwechselt: „el sacapuntas“ bedeutet „der Anspitzer“. Gesucht ist etwas anderes.}
+ - el lápiz  {wort-verwechselt: „el lápiz“ bedeutet „der Bleistift“. Gesucht ist etwas anderes.}
+ - la puerta  {wort-verwechselt: „la puerta“ bedeutet „die Tür“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „das Heft“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el cuaderno“ bedeutet „das Heft“.
+## seed 27
+[S] Wie heißt das auf Spanisch?
+REIZ: der Flur
+ * el pasillo
+ - el aula  {wort-verwechselt: „el aula“ bedeutet „der Klassenraum“. Gesucht ist etwas anderes.}
+ - la biblioteca  {wort-verwechselt: „la biblioteca“ bedeutet „die Bibliothek“. Gesucht ist etwas anderes.}
+ - el patio  {wort-verwechselt: „el patio“ bedeutet „der Schulhof“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Flur“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el pasillo“ bedeutet „der Flur“.
+## seed 28
+[S] Wie heißt das auf Spanisch?
+REIZ: die Tür
+ * la puerta
+ - el lápiz  {wort-verwechselt: „el lápiz“ bedeutet „der Bleistift“. Gesucht ist etwas anderes.}
+ - el libro  {wort-verwechselt: „el libro“ bedeutet „das Buch“. Gesucht ist etwas anderes.}
+ - la ventana  {wort-verwechselt: „la ventana“ bedeutet „das Fenster“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Tür“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la puerta“ bedeutet „die Tür“.
+## seed 29
+[S] Wie heißt das auf Spanisch?
+REIZ: der Lehrer
+ - la profesora  {wort-verwechselt: „la profesora“ bedeutet „die Lehrerin“. Gesucht ist etwas anderes.}
+ - la compañera  {wort-verwechselt: „la compañera“ bedeutet „die Mitschülerin“. Gesucht ist etwas anderes.}
+ - la alumna  {wort-verwechselt: „la alumna“ bedeutet „die Schülerin“. Gesucht ist etwas anderes.}
+ * el profesor
+ TIPPS: Du suchst das spanische Wort für „der Lehrer“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el profesor“ bedeutet „der Lehrer“.
+## seed 30
+[S] Wie heißt das auf Spanisch?
+REIZ: die Bibliothek
+ - el comedor  {wort-verwechselt: „el comedor“ bedeutet „der Speisesaal“. Gesucht ist etwas anderes.}
+ - el pasillo  {wort-verwechselt: „el pasillo“ bedeutet „der Flur“. Gesucht ist etwas anderes.}
+ - el aula  {wort-verwechselt: „el aula“ bedeutet „der Klassenraum“. Gesucht ist etwas anderes.}
+ * la biblioteca
+ TIPPS: Du suchst das spanische Wort für „die Bibliothek“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la biblioteca“ bedeutet „die Bibliothek“.

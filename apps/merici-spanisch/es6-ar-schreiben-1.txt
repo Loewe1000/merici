@@ -1,0 +1,510 @@
+## seed 1
+[W] Schreibe die passende Form von comprar.
+REIZ: Ellos ___ pan.
+ LOES: compran
+ F compro {einzahl-mehrzahl: „compro“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F compras {einzahl-mehrzahl: „compras“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F compra {einzahl-mehrzahl: „compra“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F compramos {person-verwechselt: „compramos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F compráis {person-verwechselt: „compráis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F compres {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F compre {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F compremos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F compréis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F compren {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F comprar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Ellos“. || Streiche bei comprar die Endung -ar und hänge die passende Endung an. || „Ellos“ entspricht ellos oder ellas (sie, Mehrzahl).
+ ERKL: Zu ellos oder ellas (sie, Mehrzahl) gehört die Endung -an, also „compran“.
+## seed 2
+[W] Schreibe die passende Form von estudiar.
+REIZ: Yo ___ en la biblioteca.
+ LOES: estudio
+ F estudias {person-verwechselt: „estudias“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F estudia {person-verwechselt: „estudia“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F estudiamos {einzahl-mehrzahl: „estudiamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F estudiáis {einzahl-mehrzahl: „estudiáis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F estudian {einzahl-mehrzahl: „estudian“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F estudies {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von estudiar.}
+ F estudie {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von estudiar.}
+ F estudiemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von estudiar.}
+ F estudiéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von estudiar.}
+ F estudien {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von estudiar.}
+ F estudiar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Yo“. || Streiche bei estudiar die Endung -ar und hänge die passende Endung an. || „Yo“ entspricht yo (ich).
+ ERKL: Zu yo (ich) gehört die Endung -o, also „estudio“.
+## seed 3
+[W] Schreibe die passende Form von pintar.
+REIZ: Nosotras ___ la puerta.
+ LOES: pintamos
+ F pinto {einzahl-mehrzahl: „pinto“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F pintas {einzahl-mehrzahl: „pintas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F pinta {einzahl-mehrzahl: „pinta“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F pintáis {person-verwechselt: „pintáis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F pintan {person-verwechselt: „pintan“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F pintes {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von pintar.}
+ F pinte {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von pintar.}
+ F pintemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von pintar.}
+ F pintéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von pintar.}
+ F pinten {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von pintar.}
+ F pintar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Nosotras“. || Streiche bei pintar die Endung -ar und hänge die passende Endung an. || „Nosotras“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört die Endung -amos, also „pintamos“.
+## seed 4
+[W] Schreibe die passende Form von cantar.
+REIZ: Nosotros ___ en el coro.
+ LOES: cantamos
+ F canto {einzahl-mehrzahl: „canto“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F cantas {einzahl-mehrzahl: „cantas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F canta {einzahl-mehrzahl: „canta“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F cantáis {person-verwechselt: „cantáis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F cantan {person-verwechselt: „cantan“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F cantes {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cantar.}
+ F cante {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cantar.}
+ F cantemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cantar.}
+ F cantéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cantar.}
+ F canten {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cantar.}
+ F cantar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Nosotros“. || Streiche bei cantar die Endung -ar und hänge die passende Endung an. || „Nosotros“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört die Endung -amos, also „cantamos“.
+## seed 5
+[W] Schreibe die passende Form von trabajar.
+REIZ: Nosotras ___ en casa.
+ LOES: trabajamos
+ F trabajo {einzahl-mehrzahl: „trabajo“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F trabajas {einzahl-mehrzahl: „trabajas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F trabaja {einzahl-mehrzahl: „trabaja“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F trabajáis {person-verwechselt: „trabajáis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F trabajan {person-verwechselt: „trabajan“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F trabajes {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von trabajar.}
+ F trabaje {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von trabajar.}
+ F trabajemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von trabajar.}
+ F trabajéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von trabajar.}
+ F trabajen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von trabajar.}
+ F trabajar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Nosotras“. || Streiche bei trabajar die Endung -ar und hänge die passende Endung an. || „Nosotras“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört die Endung -amos, also „trabajamos“.
+## seed 6
+[W] Schreibe die passende Form von comprar.
+REIZ: Yo ___ pan.
+ LOES: compro
+ F compras {person-verwechselt: „compras“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F compra {person-verwechselt: „compra“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F compramos {einzahl-mehrzahl: „compramos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F compráis {einzahl-mehrzahl: „compráis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F compran {einzahl-mehrzahl: „compran“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F compres {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F compre {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F compremos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F compréis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F compren {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F comprar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Yo“. || Streiche bei comprar die Endung -ar und hänge die passende Endung an. || „Yo“ entspricht yo (ich).
+ ERKL: Zu yo (ich) gehört die Endung -o, also „compro“.
+## seed 7
+[W] Schreibe die passende Form von mirar.
+REIZ: Nosotros ___ las fotos.
+ LOES: miramos
+ F miro {einzahl-mehrzahl: „miro“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F miras {einzahl-mehrzahl: „miras“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F mira {einzahl-mehrzahl: „mira“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F miráis {person-verwechselt: „miráis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F miran {person-verwechselt: „miran“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F mires {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von mirar.}
+ F mire {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von mirar.}
+ F miremos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von mirar.}
+ F miréis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von mirar.}
+ F miren {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von mirar.}
+ F mirar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Nosotros“. || Streiche bei mirar die Endung -ar und hänge die passende Endung an. || „Nosotros“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört die Endung -amos, also „miramos“.
+## seed 8
+[W] Schreibe die passende Form von nadar.
+REIZ: Nosotras ___ en el mar.
+ LOES: nadamos
+ F nado {einzahl-mehrzahl: „nado“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F nadas {einzahl-mehrzahl: „nadas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F nada {einzahl-mehrzahl: „nada“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F nadáis {person-verwechselt: „nadáis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F nadan {person-verwechselt: „nadan“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F nades {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von nadar.}
+ F nade {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von nadar.}
+ F nademos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von nadar.}
+ F nadéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von nadar.}
+ F naden {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von nadar.}
+ F nadar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Nosotras“. || Streiche bei nadar die Endung -ar und hänge die passende Endung an. || „Nosotras“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört die Endung -amos, also „nadamos“.
+## seed 9
+[W] Schreibe die passende Form von buscar.
+REIZ: Ella ___ el estuche.
+ LOES: busca
+ F busco {person-verwechselt: „busco“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F buscas {person-verwechselt: „buscas“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F buscamos {einzahl-mehrzahl: „buscamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F buscáis {einzahl-mehrzahl: „buscáis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F buscan {einzahl-mehrzahl: „buscan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F busces {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von buscar.}
+ F busce {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von buscar.}
+ F buscemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von buscar.}
+ F buscéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von buscar.}
+ F buscen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von buscar.}
+ F buscar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Ella“. || Streiche bei buscar die Endung -ar und hänge die passende Endung an. || „Ella“ entspricht él oder ella (er oder sie).
+ ERKL: Zu él oder ella (er oder sie) gehört die Endung -a, also „busca“.
+## seed 10
+[W] Schreibe die passende Form von cocinar.
+REIZ: Vosotras ___ una sopa.
+ LOES: cocináis
+ F cocino {einzahl-mehrzahl: „cocino“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F cocinas {einzahl-mehrzahl: „cocinas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F cocina {einzahl-mehrzahl: „cocina“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F cocinamos {person-verwechselt: „cocinamos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F cocinan {person-verwechselt: „cocinan“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F cocines {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F cocine {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F cocinemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F cocinéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F cocinen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F cocinar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Vosotras“. || Streiche bei cocinar die Endung -ar und hänge die passende Endung an. || „Vosotras“ entspricht vosotros (ihr).
+ ERKL: Zu vosotros (ihr) gehört die Endung -áis, also „cocináis“.
+## seed 11
+[W] Schreibe die passende Form von nadar.
+REIZ: Nosotros ___ en el mar.
+ LOES: nadamos
+ F nado {einzahl-mehrzahl: „nado“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F nadas {einzahl-mehrzahl: „nadas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F nada {einzahl-mehrzahl: „nada“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F nadáis {person-verwechselt: „nadáis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F nadan {person-verwechselt: „nadan“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F nades {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von nadar.}
+ F nade {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von nadar.}
+ F nademos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von nadar.}
+ F nadéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von nadar.}
+ F naden {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von nadar.}
+ F nadar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Nosotros“. || Streiche bei nadar die Endung -ar und hänge die passende Endung an. || „Nosotros“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört die Endung -amos, also „nadamos“.
+## seed 12
+[W] Schreibe die passende Form von desayunar.
+REIZ: Nosotros ___ en la cocina.
+ LOES: desayunamos
+ F desayuno {einzahl-mehrzahl: „desayuno“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F desayunas {einzahl-mehrzahl: „desayunas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F desayuna {einzahl-mehrzahl: „desayuna“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F desayunáis {person-verwechselt: „desayunáis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F desayunan {person-verwechselt: „desayunan“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F desayunes {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von desayunar.}
+ F desayune {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von desayunar.}
+ F desayunemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von desayunar.}
+ F desayunéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von desayunar.}
+ F desayunen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von desayunar.}
+ F desayunar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Nosotros“. || Streiche bei desayunar die Endung -ar und hänge die passende Endung an. || „Nosotros“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört die Endung -amos, also „desayunamos“.
+## seed 13
+[W] Schreibe die passende Form von nadar.
+REIZ: Nosotros ___ en el mar.
+ LOES: nadamos
+ F nado {einzahl-mehrzahl: „nado“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F nadas {einzahl-mehrzahl: „nadas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F nada {einzahl-mehrzahl: „nada“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F nadáis {person-verwechselt: „nadáis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F nadan {person-verwechselt: „nadan“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F nades {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von nadar.}
+ F nade {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von nadar.}
+ F nademos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von nadar.}
+ F nadéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von nadar.}
+ F naden {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von nadar.}
+ F nadar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Nosotros“. || Streiche bei nadar die Endung -ar und hänge die passende Endung an. || „Nosotros“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört die Endung -amos, also „nadamos“.
+## seed 14
+[W] Schreibe die passende Form von mirar.
+REIZ: Ellas ___ las fotos.
+ LOES: miran
+ F miro {einzahl-mehrzahl: „miro“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F miras {einzahl-mehrzahl: „miras“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F mira {einzahl-mehrzahl: „mira“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F miramos {person-verwechselt: „miramos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F miráis {person-verwechselt: „miráis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F mires {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von mirar.}
+ F mire {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von mirar.}
+ F miremos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von mirar.}
+ F miréis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von mirar.}
+ F miren {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von mirar.}
+ F mirar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Ellas“. || Streiche bei mirar die Endung -ar und hänge die passende Endung an. || „Ellas“ entspricht ellos oder ellas (sie, Mehrzahl).
+ ERKL: Zu ellos oder ellas (sie, Mehrzahl) gehört die Endung -an, also „miran“.
+## seed 15
+[W] Schreibe die passende Form von pintar.
+REIZ: Yo ___ la puerta.
+ LOES: pinto
+ F pintas {person-verwechselt: „pintas“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F pinta {person-verwechselt: „pinta“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F pintamos {einzahl-mehrzahl: „pintamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F pintáis {einzahl-mehrzahl: „pintáis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F pintan {einzahl-mehrzahl: „pintan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F pintes {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von pintar.}
+ F pinte {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von pintar.}
+ F pintemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von pintar.}
+ F pintéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von pintar.}
+ F pinten {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von pintar.}
+ F pintar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Yo“. || Streiche bei pintar die Endung -ar und hänge die passende Endung an. || „Yo“ entspricht yo (ich).
+ ERKL: Zu yo (ich) gehört die Endung -o, also „pinto“.
+## seed 16
+[W] Schreibe die passende Form von preparar.
+REIZ: Ella ___ la cena.
+ LOES: prepara
+ F preparo {person-verwechselt: „preparo“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F preparas {person-verwechselt: „preparas“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F preparamos {einzahl-mehrzahl: „preparamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F preparáis {einzahl-mehrzahl: „preparáis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F preparan {einzahl-mehrzahl: „preparan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F prepares {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von preparar.}
+ F prepare {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von preparar.}
+ F preparemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von preparar.}
+ F preparéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von preparar.}
+ F preparen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von preparar.}
+ F preparar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Ella“. || Streiche bei preparar die Endung -ar und hänge die passende Endung an. || „Ella“ entspricht él oder ella (er oder sie).
+ ERKL: Zu él oder ella (er oder sie) gehört die Endung -a, also „prepara“.
+## seed 17
+[W] Schreibe die passende Form von hablar.
+REIZ: Tú ___ español.
+ LOES: hablas
+ F hablo {person-verwechselt: „hablo“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F habla {person-verwechselt: „habla“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F hablamos {einzahl-mehrzahl: „hablamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F habláis {einzahl-mehrzahl: „habláis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F hablan {einzahl-mehrzahl: „hablan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F hables {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F hable {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F hablemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F habléis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F hablen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F hablar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Tú“. || Streiche bei hablar die Endung -ar und hänge die passende Endung an. || „Tú“ entspricht tú (du).
+ ERKL: Zu tú (du) gehört die Endung -as, also „hablas“.
+## seed 18
+[W] Schreibe die passende Form von cocinar.
+REIZ: Ella ___ una sopa.
+ LOES: cocina
+ F cocino {person-verwechselt: „cocino“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F cocinas {person-verwechselt: „cocinas“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F cocinamos {einzahl-mehrzahl: „cocinamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F cocináis {einzahl-mehrzahl: „cocináis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F cocinan {einzahl-mehrzahl: „cocinan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F cocines {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F cocine {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F cocinemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F cocinéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F cocinen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F cocinar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Ella“. || Streiche bei cocinar die Endung -ar und hänge die passende Endung an. || „Ella“ entspricht él oder ella (er oder sie).
+ ERKL: Zu él oder ella (er oder sie) gehört die Endung -a, also „cocina“.
+## seed 19
+[W] Schreibe die passende Form von practicar.
+REIZ: Ella ___ judo.
+ LOES: practica
+ F practico {person-verwechselt: „practico“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F practicas {person-verwechselt: „practicas“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F practicamos {einzahl-mehrzahl: „practicamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F practicáis {einzahl-mehrzahl: „practicáis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F practican {einzahl-mehrzahl: „practican“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F practices {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von practicar.}
+ F practice {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von practicar.}
+ F practicemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von practicar.}
+ F practicéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von practicar.}
+ F practicen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von practicar.}
+ F practicar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Ella“. || Streiche bei practicar die Endung -ar und hänge die passende Endung an. || „Ella“ entspricht él oder ella (er oder sie).
+ ERKL: Zu él oder ella (er oder sie) gehört die Endung -a, also „practica“.
+## seed 20
+[W] Schreibe die passende Form von buscar.
+REIZ: Nosotras ___ el estuche.
+ LOES: buscamos
+ F busco {einzahl-mehrzahl: „busco“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F buscas {einzahl-mehrzahl: „buscas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F busca {einzahl-mehrzahl: „busca“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F buscáis {person-verwechselt: „buscáis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F buscan {person-verwechselt: „buscan“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F busces {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von buscar.}
+ F busce {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von buscar.}
+ F buscemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von buscar.}
+ F buscéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von buscar.}
+ F buscen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von buscar.}
+ F buscar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Nosotras“. || Streiche bei buscar die Endung -ar und hänge die passende Endung an. || „Nosotras“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört die Endung -amos, also „buscamos“.
+## seed 21
+[W] Schreibe die passende Form von bailar.
+REIZ: Ellas ___ en la fiesta.
+ LOES: bailan
+ F bailo {einzahl-mehrzahl: „bailo“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F bailas {einzahl-mehrzahl: „bailas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F baila {einzahl-mehrzahl: „baila“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F bailamos {person-verwechselt: „bailamos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F bailáis {person-verwechselt: „bailáis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F bailes {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F baile {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F bailemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F bailéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F bailen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F bailar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Ellas“. || Streiche bei bailar die Endung -ar und hänge die passende Endung an. || „Ellas“ entspricht ellos oder ellas (sie, Mehrzahl).
+ ERKL: Zu ellos oder ellas (sie, Mehrzahl) gehört die Endung -an, also „bailan“.
+## seed 22
+[W] Schreibe die passende Form von bailar.
+REIZ: Ellas ___ en la fiesta.
+ LOES: bailan
+ F bailo {einzahl-mehrzahl: „bailo“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F bailas {einzahl-mehrzahl: „bailas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F baila {einzahl-mehrzahl: „baila“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F bailamos {person-verwechselt: „bailamos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F bailáis {person-verwechselt: „bailáis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F bailes {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F baile {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F bailemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F bailéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F bailen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F bailar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Ellas“. || Streiche bei bailar die Endung -ar und hänge die passende Endung an. || „Ellas“ entspricht ellos oder ellas (sie, Mehrzahl).
+ ERKL: Zu ellos oder ellas (sie, Mehrzahl) gehört die Endung -an, also „bailan“.
+## seed 23
+[W] Schreibe die passende Form von mirar.
+REIZ: Vosotros ___ las fotos.
+ LOES: miráis
+ F miro {einzahl-mehrzahl: „miro“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F miras {einzahl-mehrzahl: „miras“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F mira {einzahl-mehrzahl: „mira“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F miramos {person-verwechselt: „miramos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F miran {person-verwechselt: „miran“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F mires {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von mirar.}
+ F mire {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von mirar.}
+ F miremos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von mirar.}
+ F miréis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von mirar.}
+ F miren {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von mirar.}
+ F mirar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Vosotros“. || Streiche bei mirar die Endung -ar und hänge die passende Endung an. || „Vosotros“ entspricht vosotros (ihr).
+ ERKL: Zu vosotros (ihr) gehört die Endung -áis, also „miráis“.
+## seed 24
+[W] Schreibe die passende Form von cocinar.
+REIZ: Vosotras ___ una sopa.
+ LOES: cocináis
+ F cocino {einzahl-mehrzahl: „cocino“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F cocinas {einzahl-mehrzahl: „cocinas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F cocina {einzahl-mehrzahl: „cocina“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F cocinamos {person-verwechselt: „cocinamos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F cocinan {person-verwechselt: „cocinan“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F cocines {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F cocine {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F cocinemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F cocinéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F cocinen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F cocinar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Vosotras“. || Streiche bei cocinar die Endung -ar und hänge die passende Endung an. || „Vosotras“ entspricht vosotros (ihr).
+ ERKL: Zu vosotros (ihr) gehört die Endung -áis, also „cocináis“.
+## seed 25
+[W] Schreibe die passende Form von buscar.
+REIZ: Ella ___ el estuche.
+ LOES: busca
+ F busco {person-verwechselt: „busco“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F buscas {person-verwechselt: „buscas“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F buscamos {einzahl-mehrzahl: „buscamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F buscáis {einzahl-mehrzahl: „buscáis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F buscan {einzahl-mehrzahl: „buscan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F busces {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von buscar.}
+ F busce {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von buscar.}
+ F buscemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von buscar.}
+ F buscéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von buscar.}
+ F buscen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von buscar.}
+ F buscar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Ella“. || Streiche bei buscar die Endung -ar und hänge die passende Endung an. || „Ella“ entspricht él oder ella (er oder sie).
+ ERKL: Zu él oder ella (er oder sie) gehört die Endung -a, also „busca“.
+## seed 26
+[W] Schreibe die passende Form von desayunar.
+REIZ: Yo ___ en la cocina.
+ LOES: desayuno
+ F desayunas {person-verwechselt: „desayunas“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F desayuna {person-verwechselt: „desayuna“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F desayunamos {einzahl-mehrzahl: „desayunamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F desayunáis {einzahl-mehrzahl: „desayunáis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F desayunan {einzahl-mehrzahl: „desayunan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F desayunes {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von desayunar.}
+ F desayune {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von desayunar.}
+ F desayunemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von desayunar.}
+ F desayunéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von desayunar.}
+ F desayunen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von desayunar.}
+ F desayunar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Yo“. || Streiche bei desayunar die Endung -ar und hänge die passende Endung an. || „Yo“ entspricht yo (ich).
+ ERKL: Zu yo (ich) gehört die Endung -o, also „desayuno“.
+## seed 27
+[W] Schreibe die passende Form von cocinar.
+REIZ: Vosotras ___ una sopa.
+ LOES: cocináis
+ F cocino {einzahl-mehrzahl: „cocino“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F cocinas {einzahl-mehrzahl: „cocinas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F cocina {einzahl-mehrzahl: „cocina“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F cocinamos {person-verwechselt: „cocinamos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F cocinan {person-verwechselt: „cocinan“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F cocines {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F cocine {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F cocinemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F cocinéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F cocinen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F cocinar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Vosotras“. || Streiche bei cocinar die Endung -ar und hänge die passende Endung an. || „Vosotras“ entspricht vosotros (ihr).
+ ERKL: Zu vosotros (ihr) gehört die Endung -áis, also „cocináis“.
+## seed 28
+[W] Schreibe die passende Form von bailar.
+REIZ: Ella ___ en la fiesta.
+ LOES: baila
+ F bailo {person-verwechselt: „bailo“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F bailas {person-verwechselt: „bailas“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F bailamos {einzahl-mehrzahl: „bailamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F bailáis {einzahl-mehrzahl: „bailáis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F bailan {einzahl-mehrzahl: „bailan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F bailes {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F baile {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F bailemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F bailéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F bailen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F bailar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Ella“. || Streiche bei bailar die Endung -ar und hänge die passende Endung an. || „Ella“ entspricht él oder ella (er oder sie).
+ ERKL: Zu él oder ella (er oder sie) gehört die Endung -a, also „baila“.
+## seed 29
+[W] Schreibe die passende Form von buscar.
+REIZ: Ellos ___ el estuche.
+ LOES: buscan
+ F busco {einzahl-mehrzahl: „busco“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F buscas {einzahl-mehrzahl: „buscas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F busca {einzahl-mehrzahl: „busca“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F buscamos {person-verwechselt: „buscamos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F buscáis {person-verwechselt: „buscáis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F busces {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von buscar.}
+ F busce {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von buscar.}
+ F buscemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von buscar.}
+ F buscéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von buscar.}
+ F buscen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von buscar.}
+ F buscar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Ellos“. || Streiche bei buscar die Endung -ar und hänge die passende Endung an. || „Ellos“ entspricht ellos oder ellas (sie, Mehrzahl).
+ ERKL: Zu ellos oder ellas (sie, Mehrzahl) gehört die Endung -an, also „buscan“.
+## seed 30
+[W] Schreibe die passende Form von hablar.
+REIZ: Nosotras ___ español.
+ LOES: hablamos
+ F hablo {einzahl-mehrzahl: „hablo“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F hablas {einzahl-mehrzahl: „hablas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F habla {einzahl-mehrzahl: „habla“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F habláis {person-verwechselt: „habláis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F hablan {person-verwechselt: „hablan“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F hables {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F hable {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F hablemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F habléis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F hablen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F hablar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Wer tut hier etwas? Schau auf „Nosotras“. || Streiche bei hablar die Endung -ar und hänge die passende Endung an. || „Nosotras“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört die Endung -amos, also „hablamos“.

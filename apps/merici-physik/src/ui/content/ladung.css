@@ -102,7 +102,7 @@
 /* Beobachtungen */
 .ld-beob { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(15em, 1fr)); gap: 6px; width: 100%; max-width: 680px; }
 .ld-beob li { display: flex; align-items: center; gap: 12px; padding: 6px 4px; min-height: 44px; }
-.ld-pfeile { font-weight: 800; font-size: 1.2rem; letter-spacing: .08em; color: var(--accent-2-strong); }
+.ld-pfeile { font-weight: 800; font-size: 1.2rem; letter-spacing: .08em; color: var(--daten-2-strong); }
 /* abstoßen in derselben Farbe wie anziehen: Rot ist die Fehlerfarbe, die Pfeilrichtung sagt den Unterschied */
 
 @media (prefers-reduced-motion: reduce) {

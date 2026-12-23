@@ -385,7 +385,7 @@ function ClassDetail({ classId, tab, sub, world, show, kapitel, chapterPage, toF
   const actions = (
     <>
       {data && <KidSearch key={classId} classId={classId} students={data.students} />}
-      <a className="button secondary" href={href.teacherClassPreview(classId)}><Eye size={18} aria-hidden="true" /> So sieht es ein Kind</a>
+      <a className="button secondary" href={href.teacherClassPreview(classId)} aria-label="So sieht es ein Kind" title="So sieht es ein Kind"><Eye size={18} aria-hidden="true" /> <span className="kind-ansicht-text">So sieht es ein Kind</span></a>
       {canEdit && <a className="button primary" href={href.teacherAssign(classId)}><Send size={18} aria-hidden="true" /> {BEGRIFF.verteilen}</a>}
     </>
   );

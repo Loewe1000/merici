@@ -42,7 +42,7 @@ export const TOURS: readonly TourDef[] = [
     steps: [
       { title: "Das gibt es", text: "Oben stehen „Start“, „Klassen“ und „Aufgaben“, rechts das Kontomenü. Mehr brauchst du für den Alltag nicht.", scene: A.overview, spot: ".teacher-bar .teacher-nav" },
       { title: "Klasse finden", text: "Tippe unter „Klassen“ auf deine Klasse. Sie öffnet mit dem „Überblick“, daneben stehen die Reiter Verteilt, Lernstand, Fragen, Lob und Einstellungen.", scene: A.findClass },
-      { title: "Übungen auswählen", text: "Der grüne Knopf „Verteilen …“ führt zu den Aufgaben, die Klasse ist schon vorgewählt. Hake Übungen an und tippe unten auf „Verteilen …“.", scene: A.selectScene(true) },
+      { title: "Übungen auswählen", text: "Der Knopf „Verteilen …“ führt zu den Aufgaben, die Klasse ist schon vorgewählt. Hake Übungen an und tippe unten auf „Verteilen …“.", scene: A.selectScene(true) },
       { title: "Hausaufgabe oder freiwillig", text: "Wähle im Dialog Klasse und Art, bei Hausaufgaben einen Termin. Den letzten Klick auf „Verteilen“ machst immer du.", scene: A.dialogHw },
       { title: "Stand der Klasse", text: "Unter „Verteilt“ siehst du je Hausaufgabe, wer noch fehlt. „Hausaufgabe ansehen ›“ öffnet eine Seite mit allen Schüler:innen.", scene: A.classTasks },
       { title: "Hilfe und Touren", text: "Im Kontomenü findest du unter „Hilfe“ die „Touren“ und „Meine Nachrichten“, unter „Einstellungen“ „Tastenfeld und Anzeige“. Das „?“ oben auf den Seiten startet die passende Tour.", scene: I.menuScene, spot: ".user-menu .pop-button" },

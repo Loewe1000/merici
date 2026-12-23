@@ -1,0 +1,180 @@
+## seed 1
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: pequeño / gafas. / hermano / Mi / lleva
+ LOES: Mi hermano pequeño lleva gafas.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Mi hermano pequeño lleva gafas. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 2
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: No / biblioteca. / en / estudiáis / la
+ LOES: No estudiáis en la biblioteca.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: No estudiáis en la biblioteca. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 3
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: en / Los / chicos / la / no / pared. / dibujan
+ LOES: Los chicos no dibujan en la pared.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: Los chicos no dibujan en la pared. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 4
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: habla / muy / La / profesora / rápido. / no
+ LOES: La profesora no habla muy rápido.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: La profesora no habla muy rápido. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 5
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: hermano / lleva / gafas. / pequeño / Mi
+ LOES: Mi hermano pequeño lleva gafas.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Mi hermano pequeño lleva gafas. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 6
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: para Lola. / flores / Mi / compra / vecina
+ LOES: Mi vecina compra flores para Lola.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Mi vecina compra flores para Lola. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 7
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: hablamos / en / casa. / alemán / No
+ LOES: No hablamos alemán en casa.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: No hablamos alemán en casa. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 8
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: en / no / chicos / pared. / Los / dibujan / la
+ LOES: Los chicos no dibujan en la pared.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: Los chicos no dibujan en la pared. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 9
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: el / en / coro. / cantan / No
+ LOES: No cantan en el coro.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: No cantan en el coro. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 10
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: no / Mi / deporte. / practica / primo / ningún
+ LOES: Mi primo no practica ningún deporte.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: Mi primo no practica ningún deporte. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 11
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: escuchamos / No / en / clase. / música
+ LOES: No escuchamos música en clase.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: No escuchamos música en clase. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 12
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: y / al / Leo / caminan / Ana / colegio.
+ LOES: Ana y Leo caminan al colegio.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Ana y Leo caminan al colegio. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 13
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: niña / La / el / no / cuento. / escucha
+ LOES: La niña no escucha el cuento.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: La niña no escucha el cuento. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 14
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: nunca / dibujo / caballos. / No
+ LOES: No dibujo nunca caballos.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: No dibujo nunca caballos. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 15
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: bien. / hermana / y / pintáis / muy / tu / Tú
+ LOES: Tú y tu hermana pintáis muy bien.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Tú y tu hermana pintáis muy bien. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 16
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: cocina / sopa / una / rica. / abuela / Mi
+ LOES: Mi abuela cocina una sopa rica.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Mi abuela cocina una sopa rica. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 17
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: los / trabajo / No / domingos.
+ LOES: No trabajo los domingos.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: No trabajo los domingos. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 18
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: estudiáis / la / No / biblioteca. / en
+ LOES: No estudiáis en la biblioteca.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: No estudiáis en la biblioteca. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 19
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: no / ningún / deporte. / Mi / primo / practica
+ LOES: Mi primo no practica ningún deporte.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: Mi primo no practica ningún deporte. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 20
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: compra / flores / vecina / para Lola. / Mi
+ LOES: Mi vecina compra flores para Lola.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Mi vecina compra flores para Lola. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 21
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: casa. / No / en / alemán / hablamos
+ LOES: No hablamos alemán en casa.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: No hablamos alemán en casa. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 22
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: rojo. / libro / el / No / buscan
+ LOES: No buscan el libro rojo.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: No buscan el libro rojo. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 23
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: vecina / para Lola. / flores / compra / Mi
+ LOES: Mi vecina compra flores para Lola.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Mi vecina compra flores para Lola. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 24
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: No / la / compro / aquí. / fruta
+ LOES: No compro la fruta aquí.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: No compro la fruta aquí. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 25
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: no / muy / rápido. / profesora / habla / La
+ LOES: La profesora no habla muy rápido.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: La profesora no habla muy rápido. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 26
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: jardín. / desayunamos / No / en / el
+ LOES: No desayunamos en el jardín.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: No desayunamos en el jardín. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 27
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: colegio. / Ana / caminan / al / Leo / y
+ LOES: Ana y Leo caminan al colegio.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Ana y Leo caminan al colegio. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 28
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: escuchamos / No / música / en / clase.
+ LOES: No escuchamos música en clase.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: No escuchamos música en clase. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 29
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: preparas / solo. / tu / mochila / No
+ LOES: No preparas tu mochila solo.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: No preparas tu mochila solo. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 30
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: rápido. / profesora / La / no / muy / habla
+ LOES: La profesora no habla muy rápido.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: La profesora no habla muy rápido. Bei der Verneinung steht no direkt vor dem Verb.

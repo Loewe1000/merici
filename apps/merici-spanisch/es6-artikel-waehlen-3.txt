@@ -1,0 +1,270 @@
+## seed 1
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En el salón hay ___ sofá verde.
+ - unos  {numerus-artikel: „unos“ steht vor einer Mehrzahl. Schau, ob „sofá“ eine oder mehrere meint.}
+ - unas  {numerus-artikel: „unas“ steht vor einer Mehrzahl. Schau, ob „sofá“ eine oder mehrere meint.}
+ - una  {ausnahme-genus: Die Endung von „sofá“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ * un
+ TIPPS: Schau dir das Nomen „sofá“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „sofá“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „un sofá“: Das Wort ist männlich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Einzahl.
+## seed 2
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Lavo ___ manos antes de comer.
+ * las
+ - el  {numerus-artikel: „el“ steht vor der Einzahl. Achte auf das Ende von „manos“.}
+ - la  {numerus-artikel: „la“ steht vor der Einzahl. Achte auf das Ende von „manos“.}
+ - los  {ausnahme-genus: Die Endung von „manos“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Schau dir das Nomen „manos“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „manos“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „las manos“: Das Wort ist weiblich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Mehrzahl.
+## seed 3
+[S] Welcher Artikel passt in die Lücke?
+REIZ: ___ problema es muy fácil.
+ - La  {ausnahme-genus: Die Endung von „problema“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ - Los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „problema“ eine oder mehrere meint.}
+ * El
+ - Las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „problema“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „problema“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „problema“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „el problema“: Das Wort ist männlich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Einzahl.
+## seed 4
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Mira ___ foto de la clase.
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „foto“ eine oder mehrere meint.}
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „foto“ eine oder mehrere meint.}
+ * la
+ - el  {ausnahme-genus: Die Endung von „foto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Schau dir das Nomen „foto“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „foto“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „la foto“: Das Wort ist weiblich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Einzahl.
+## seed 5
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Conozco ___ planetas.
+ - las  {ausnahme-genus: Die Endung von „planetas“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ - el  {numerus-artikel: „el“ steht vor der Einzahl. Achte auf das Ende von „planetas“.}
+ - la  {numerus-artikel: „la“ steht vor der Einzahl. Achte auf das Ende von „planetas“.}
+ * los
+ TIPPS: Schau dir das Nomen „planetas“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „planetas“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „los planetas“: Das Wort ist männlich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Mehrzahl.
+## seed 6
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Mira ___ foto de la clase.
+ * la
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „foto“ eine oder mehrere meint.}
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „foto“ eine oder mehrere meint.}
+ - el  {ausnahme-genus: Die Endung von „foto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Schau dir das Nomen „foto“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „foto“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „la foto“: Das Wort ist weiblich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Einzahl.
+## seed 7
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Lavo ___ manos antes de comer.
+ - la  {numerus-artikel: „la“ steht vor der Einzahl. Achte auf das Ende von „manos“.}
+ - los  {ausnahme-genus: Die Endung von „manos“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ - el  {numerus-artikel: „el“ steht vor der Einzahl. Achte auf das Ende von „manos“.}
+ * las
+ TIPPS: Schau dir das Nomen „manos“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „manos“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „las manos“: Das Wort ist weiblich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Mehrzahl.
+## seed 8
+[S] Welcher Artikel passt in die Lücke?
+REIZ: ¿Cuál es ___ día de tu fiesta?
+ - la  {ausnahme-genus: Die Endung von „día“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „día“ eine oder mehrere meint.}
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „día“ eine oder mehrere meint.}
+ * el
+ TIPPS: Schau dir das Nomen „día“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „día“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „el día“: Das Wort ist männlich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Einzahl.
+## seed 9
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En el libro hay ___ fotos antiguas.
+ - un  {numerus-artikel: „un“ steht vor der Einzahl. Achte auf das Ende von „fotos“.}
+ - una  {numerus-artikel: „una“ steht vor der Einzahl. Achte auf das Ende von „fotos“.}
+ - unos  {ausnahme-genus: Die Endung von „fotos“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ * unas
+ TIPPS: Schau dir das Nomen „fotos“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „fotos“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „unas fotos“: Das Wort ist weiblich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Mehrzahl.
+## seed 10
+[S] Welcher Artikel passt in die Lücke?
+REIZ: La profesora tiene ___ mapas viejos.
+ - unas  {ausnahme-genus: Die Endung von „mapas“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ - una  {numerus-artikel: „una“ steht vor der Einzahl. Achte auf das Ende von „mapas“.}
+ - un  {numerus-artikel: „un“ steht vor der Einzahl. Achte auf das Ende von „mapas“.}
+ * unos
+ TIPPS: Schau dir das Nomen „mapas“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „mapas“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „unos mapas“: Das Wort ist männlich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Mehrzahl.
+## seed 11
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En el libro hay ___ fotos antiguas.
+ - unos  {ausnahme-genus: Die Endung von „fotos“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ - un  {numerus-artikel: „un“ steht vor der Einzahl. Achte auf das Ende von „fotos“.}
+ - una  {numerus-artikel: „una“ steht vor der Einzahl. Achte auf das Ende von „fotos“.}
+ * unas
+ TIPPS: Schau dir das Nomen „fotos“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „fotos“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „unas fotos“: Das Wort ist weiblich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Mehrzahl.
+## seed 12
+[S] Welcher Artikel passt in die Lücke?
+REIZ: ¿Dónde están ___ fotos del viaje?
+ - los  {ausnahme-genus: Die Endung von „fotos“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ - el  {numerus-artikel: „el“ steht vor der Einzahl. Achte auf das Ende von „fotos“.}
+ - la  {numerus-artikel: „la“ steht vor der Einzahl. Achte auf das Ende von „fotos“.}
+ * las
+ TIPPS: Schau dir das Nomen „fotos“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „fotos“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „las fotos“: Das Wort ist weiblich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Mehrzahl.
+## seed 13
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En la cocina hay ___ radio pequeña.
+ - unas  {numerus-artikel: „unas“ steht vor einer Mehrzahl. Schau, ob „radio“ eine oder mehrere meint.}
+ - un  {ausnahme-genus: Die Endung von „radio“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ * una
+ - unos  {numerus-artikel: „unos“ steht vor einer Mehrzahl. Schau, ob „radio“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „radio“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „radio“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „una radio“: Das Wort ist weiblich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Einzahl.
+## seed 14
+[S] Welcher Artikel passt in die Lücke?
+REIZ: ¿Dónde están ___ fotos del viaje?
+ - la  {numerus-artikel: „la“ steht vor der Einzahl. Achte auf das Ende von „fotos“.}
+ * las
+ - los  {ausnahme-genus: Die Endung von „fotos“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ - el  {numerus-artikel: „el“ steht vor der Einzahl. Achte auf das Ende von „fotos“.}
+ TIPPS: Schau dir das Nomen „fotos“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „fotos“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „las fotos“: Das Wort ist weiblich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Mehrzahl.
+## seed 15
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Julio tiene ___ días largos.
+ - unas  {ausnahme-genus: Die Endung von „días“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ - una  {numerus-artikel: „una“ steht vor der Einzahl. Achte auf das Ende von „días“.}
+ - un  {numerus-artikel: „un“ steht vor der Einzahl. Achte auf das Ende von „días“.}
+ * unos
+ TIPPS: Schau dir das Nomen „días“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „días“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „unos días“: Das Wort ist männlich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Mehrzahl.
+## seed 16
+[S] Welcher Artikel passt in die Lücke?
+REIZ: ___ problema es muy fácil.
+ - La  {ausnahme-genus: Die Endung von „problema“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ - Los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „problema“ eine oder mehrere meint.}
+ - Las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „problema“ eine oder mehrere meint.}
+ * El
+ TIPPS: Schau dir das Nomen „problema“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „problema“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „el problema“: Das Wort ist männlich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Einzahl.
+## seed 17
+[S] Welcher Artikel passt in die Lücke?
+REIZ: ¿Dónde están ___ mapas?
+ - la  {numerus-artikel: „la“ steht vor der Einzahl. Achte auf das Ende von „mapas“.}
+ - las  {ausnahme-genus: Die Endung von „mapas“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ * los
+ - el  {numerus-artikel: „el“ steht vor der Einzahl. Achte auf das Ende von „mapas“.}
+ TIPPS: Schau dir das Nomen „mapas“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „mapas“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „los mapas“: Das Wort ist männlich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Mehrzahl.
+## seed 18
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Hoy es ___ día bonito.
+ * un
+ - unas  {numerus-artikel: „unas“ steht vor einer Mehrzahl. Schau, ob „día“ eine oder mehrere meint.}
+ - una  {ausnahme-genus: Die Endung von „día“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ - unos  {numerus-artikel: „unos“ steht vor einer Mehrzahl. Schau, ob „día“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „día“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „día“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „un día“: Das Wort ist männlich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Einzahl.
+## seed 19
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Mira ___ mapa de la ciudad.
+ * el
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „mapa“ eine oder mehrere meint.}
+ - la  {ausnahme-genus: Die Endung von „mapa“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „mapa“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „mapa“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „mapa“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „el mapa“: Das Wort ist männlich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Einzahl.
+## seed 20
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Mira ___ mapa de la ciudad.
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „mapa“ eine oder mehrere meint.}
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „mapa“ eine oder mehrere meint.}
+ - la  {ausnahme-genus: Die Endung von „mapa“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ * el
+ TIPPS: Schau dir das Nomen „mapa“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „mapa“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „el mapa“: Das Wort ist männlich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Einzahl.
+## seed 21
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Mira ___ mapa de la ciudad.
+ * el
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „mapa“ eine oder mehrere meint.}
+ - la  {ausnahme-genus: Die Endung von „mapa“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „mapa“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „mapa“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „mapa“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „el mapa“: Das Wort ist männlich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Einzahl.
+## seed 22
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En la cocina hay ___ radio pequeña.
+ - un  {ausnahme-genus: Die Endung von „radio“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ * una
+ - unos  {numerus-artikel: „unos“ steht vor einer Mehrzahl. Schau, ob „radio“ eine oder mehrere meint.}
+ - unas  {numerus-artikel: „unas“ steht vor einer Mehrzahl. Schau, ob „radio“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „radio“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „radio“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „una radio“: Das Wort ist weiblich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Einzahl.
+## seed 23
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Mira ___ mapa de la ciudad.
+ - la  {ausnahme-genus: Die Endung von „mapa“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „mapa“ eine oder mehrere meint.}
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „mapa“ eine oder mehrere meint.}
+ * el
+ TIPPS: Schau dir das Nomen „mapa“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „mapa“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „el mapa“: Das Wort ist männlich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Einzahl.
+## seed 24
+[S] Welcher Artikel passt in die Lücke?
+REIZ: ___ clima de aquí es frío.
+ - Las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „clima“ eine oder mehrere meint.}
+ - Los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „clima“ eine oder mehrere meint.}
+ - La  {ausnahme-genus: Die Endung von „clima“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ * El
+ TIPPS: Schau dir das Nomen „clima“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „clima“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „el clima“: Das Wort ist männlich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Einzahl.
+## seed 25
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Tengo ___ foto de mi perro.
+ * una
+ - un  {ausnahme-genus: Die Endung von „foto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ - unas  {numerus-artikel: „unas“ steht vor einer Mehrzahl. Schau, ob „foto“ eine oder mehrere meint.}
+ - unos  {numerus-artikel: „unos“ steht vor einer Mehrzahl. Schau, ob „foto“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „foto“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „foto“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „una foto“: Das Wort ist weiblich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Einzahl.
+## seed 26
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Tengo ___ foto de mi perro.
+ - un  {ausnahme-genus: Die Endung von „foto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ - unas  {numerus-artikel: „unas“ steht vor einer Mehrzahl. Schau, ob „foto“ eine oder mehrere meint.}
+ * una
+ - unos  {numerus-artikel: „unos“ steht vor einer Mehrzahl. Schau, ob „foto“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „foto“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „foto“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „una foto“: Das Wort ist weiblich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Einzahl.
+## seed 27
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Amira habla ___ idiomas de su familia.
+ - el  {numerus-artikel: „el“ steht vor der Einzahl. Achte auf das Ende von „idiomas“.}
+ * los
+ - las  {ausnahme-genus: Die Endung von „idiomas“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ - la  {numerus-artikel: „la“ steht vor der Einzahl. Achte auf das Ende von „idiomas“.}
+ TIPPS: Schau dir das Nomen „idiomas“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „idiomas“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „los idiomas“: Das Wort ist männlich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Mehrzahl.
+## seed 28
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Mira ___ foto de la clase.
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „foto“ eine oder mehrere meint.}
+ - el  {ausnahme-genus: Die Endung von „foto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ * la
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „foto“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „foto“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „foto“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „la foto“: Das Wort ist weiblich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Einzahl.
+## seed 29
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Mira ___ mapa de la ciudad.
+ * el
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „mapa“ eine oder mehrere meint.}
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „mapa“ eine oder mehrere meint.}
+ - la  {ausnahme-genus: Die Endung von „mapa“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ TIPPS: Schau dir das Nomen „mapa“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „mapa“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „el mapa“: Das Wort ist männlich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Einzahl.
+## seed 30
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Aquí está ___ moto de Lucas.
+ * la
+ - el  {ausnahme-genus: Die Endung von „moto“ führt hier in die Irre. Denk an die Ausnahmen beim Geschlecht.}
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „moto“ eine oder mehrere meint.}
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „moto“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „moto“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Bei „moto“ verrät die Endung das Geschlecht nicht sicher. Erinnere dich an die Ausnahmen.
+ ERKL: „la moto“: Das Wort ist weiblich, obwohl die Endung etwas anderes vermuten lässt. Es steht in der Einzahl.

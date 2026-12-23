@@ -1,0 +1,270 @@
+## seed 1
+[Z] Welches Satzende gehört zu welchem Anfang?
+  El abuelo de Karim -> compra pan. ; Los chicos -> practican judo. ; Tú -> caminas por el parque. ; Yo -> pinto la puerta.
+ F El abuelo de Karim+practican judo. {einzahl-mehrzahl: „El abuelo de Karim“ und „practican judo.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F El abuelo de Karim+caminas por el parque. {person-verwechselt: „El abuelo de Karim“ und „caminas por el parque.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F El abuelo de Karim+pinto la puerta. {person-verwechselt: „El abuelo de Karim“ und „pinto la puerta.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Los chicos+compra pan. {einzahl-mehrzahl: „Los chicos“ und „compra pan.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „El abuelo de Karim“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Los chicos“, und ordne die sichersten zuerst zu.
+ ERKL: El abuelo de Karim compra pan; Los chicos practican judo; Tú caminas por el parque; Yo pinto la puerta. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 2
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Las profesoras -> caminan por el parque. ; Tú y Mateo -> cocináis una sopa. ; Mi madre -> desayuna en la cocina. ; Tú -> preparas la cena.
+ F Las profesoras+cocináis una sopa. {person-verwechselt: „Las profesoras“ und „cocináis una sopa.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Las profesoras+desayuna en la cocina. {einzahl-mehrzahl: „Las profesoras“ und „desayuna en la cocina.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Las profesoras+preparas la cena. {einzahl-mehrzahl: „Las profesoras“ und „preparas la cena.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú y Mateo+caminan por el parque. {person-verwechselt: „Tú y Mateo“ und „caminan por el parque.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Las profesoras“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Tú y Mateo“, und ordne die sichersten zuerst zu.
+ ERKL: Las profesoras caminan por el parque; Tú y Mateo cocináis una sopa; Mi madre desayuna en la cocina; Tú preparas la cena. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 3
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Yo -> trabajo en casa. ; Ana y Leo -> hablan español. ; Tú -> escuchas música. ; Tú y tus padres -> practicáis judo.
+ F Yo+hablan español. {einzahl-mehrzahl: „Yo“ und „hablan español.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Yo+escuchas música. {person-verwechselt: „Yo“ und „escuchas música.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Yo+practicáis judo. {einzahl-mehrzahl: „Yo“ und „practicáis judo.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ana y Leo+trabajo en casa. {einzahl-mehrzahl: „Ana y Leo“ und „trabajo en casa.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Yo“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Ana y Leo“, und ordne die sichersten zuerst zu.
+ ERKL: Yo trabajo en casa; Ana y Leo hablan español; Tú escuchas música; Tú y tus padres practicáis judo. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 4
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Lucas y yo -> escuchamos música. ; Yo -> preparo la cena. ; Tú -> llevas una mochila azul. ; Tú y tus padres -> cantáis en el coro.
+ F Lucas y yo+preparo la cena. {einzahl-mehrzahl: „Lucas y yo“ und „preparo la cena.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Lucas y yo+llevas una mochila azul. {einzahl-mehrzahl: „Lucas y yo“ und „llevas una mochila azul.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Lucas y yo+cantáis en el coro. {person-verwechselt: „Lucas y yo“ und „cantáis en el coro.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Yo+escuchamos música. {einzahl-mehrzahl: „Yo“ und „escuchamos música.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Lucas y yo“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Yo“, und ordne die sichersten zuerst zu.
+ ERKL: Lucas y yo escuchamos música; Yo preparo la cena; Tú llevas una mochila azul; Tú y tus padres cantáis en el coro. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 5
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú -> hablas español. ; Mi padre y yo -> pintamos la puerta. ; Mis padres -> desayunan en la cocina. ; Mi madre -> baila en la fiesta.
+ F Tú+pintamos la puerta. {einzahl-mehrzahl: „Tú“ und „pintamos la puerta.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+desayunan en la cocina. {einzahl-mehrzahl: „Tú“ und „desayunan en la cocina.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+baila en la fiesta. {person-verwechselt: „Tú“ und „baila en la fiesta.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Mi padre y yo+hablas español. {einzahl-mehrzahl: „Mi padre y yo“ und „hablas español.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Tú“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Mi padre y yo“, und ordne die sichersten zuerst zu.
+ ERKL: Tú hablas español; Mi padre y yo pintamos la puerta; Mis padres desayunan en la cocina; Mi madre baila en la fiesta. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 6
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Los chicos -> preparan la cena. ; Mis amigos y yo -> trabajamos en casa. ; Yo -> miro las fotos. ; Mi vecina -> camina por el parque.
+ F Los chicos+trabajamos en casa. {person-verwechselt: „Los chicos“ und „trabajamos en casa.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Los chicos+miro las fotos. {einzahl-mehrzahl: „Los chicos“ und „miro las fotos.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Los chicos+camina por el parque. {einzahl-mehrzahl: „Los chicos“ und „camina por el parque.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Mis amigos y yo+preparan la cena. {person-verwechselt: „Mis amigos y yo“ und „preparan la cena.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Los chicos“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Mis amigos y yo“, und ordne die sichersten zuerst zu.
+ ERKL: Los chicos preparan la cena; Mis amigos y yo trabajamos en casa; Yo miro las fotos; Mi vecina camina por el parque. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 7
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú -> estudias en la biblioteca. ; Lucas y yo -> cantamos en el coro. ; Tú y tu hermano -> pintáis la puerta. ; El abuelo de Karim -> mira las fotos.
+ F Tú+cantamos en el coro. {einzahl-mehrzahl: „Tú“ und „cantamos en el coro.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+pintáis la puerta. {einzahl-mehrzahl: „Tú“ und „pintáis la puerta.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+mira las fotos. {person-verwechselt: „Tú“ und „mira las fotos.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Lucas y yo+estudias en la biblioteca. {einzahl-mehrzahl: „Lucas y yo“ und „estudias en la biblioteca.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Tú“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Lucas y yo“, und ordne die sichersten zuerst zu.
+ ERKL: Tú estudias en la biblioteca; Lucas y yo cantamos en el coro; Tú y tu hermano pintáis la puerta; El abuelo de Karim mira las fotos. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 8
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú y Mateo -> trabajáis en casa. ; Tú -> cantas en el coro. ; Yo -> estudio en la biblioteca. ; Mi primo -> prepara la cena.
+ F Tú y Mateo+cantas en el coro. {einzahl-mehrzahl: „Tú y Mateo“ und „cantas en el coro.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú y Mateo+estudio en la biblioteca. {einzahl-mehrzahl: „Tú y Mateo“ und „estudio en la biblioteca.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú y Mateo+prepara la cena. {einzahl-mehrzahl: „Tú y Mateo“ und „prepara la cena.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+trabajáis en casa. {einzahl-mehrzahl: „Tú“ und „trabajáis en casa.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Tú y Mateo“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Tú“, und ordne die sichersten zuerst zu.
+ ERKL: Tú y Mateo trabajáis en casa; Tú cantas en el coro; Yo estudio en la biblioteca; Mi primo prepara la cena. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 9
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Mi padre y yo -> estudiamos en la biblioteca. ; Mi madre -> cocina una sopa. ; Tú y Elif -> trabajáis en casa. ; Mis padres -> caminan por el parque.
+ F Mi padre y yo+cocina una sopa. {einzahl-mehrzahl: „Mi padre y yo“ und „cocina una sopa.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Mi padre y yo+trabajáis en casa. {person-verwechselt: „Mi padre y yo“ und „trabajáis en casa.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Mi padre y yo+caminan por el parque. {person-verwechselt: „Mi padre y yo“ und „caminan por el parque.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Mi madre+estudiamos en la biblioteca. {einzahl-mehrzahl: „Mi madre“ und „estudiamos en la biblioteca.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Mi padre y yo“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Mi madre“, und ordne die sichersten zuerst zu.
+ ERKL: Mi padre y yo estudiamos en la biblioteca; Mi madre cocina una sopa; Tú y Elif trabajáis en casa; Mis padres caminan por el parque. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 10
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Yo -> pinto la puerta. ; Tú y tus padres -> cocináis una sopa. ; Mis primos -> compran pan. ; Tú -> caminas por el parque.
+ F Yo+cocináis una sopa. {einzahl-mehrzahl: „Yo“ und „cocináis una sopa.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Yo+compran pan. {einzahl-mehrzahl: „Yo“ und „compran pan.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Yo+caminas por el parque. {person-verwechselt: „Yo“ und „caminas por el parque.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú y tus padres+pinto la puerta. {einzahl-mehrzahl: „Tú y tus padres“ und „pinto la puerta.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Yo“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Tú y tus padres“, und ordne die sichersten zuerst zu.
+ ERKL: Yo pinto la puerta; Tú y tus padres cocináis una sopa; Mis primos compran pan; Tú caminas por el parque. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 11
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú -> cocinas una sopa. ; Ana y Leo -> nadan en el mar. ; Mis amigos y yo -> caminamos por el parque. ; Tú y tu hermano -> lleváis una mochila azul.
+ F Tú+nadan en el mar. {einzahl-mehrzahl: „Tú“ und „nadan en el mar.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+caminamos por el parque. {einzahl-mehrzahl: „Tú“ und „caminamos por el parque.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+lleváis una mochila azul. {einzahl-mehrzahl: „Tú“ und „lleváis una mochila azul.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ana y Leo+cocinas una sopa. {einzahl-mehrzahl: „Ana y Leo“ und „cocinas una sopa.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Tú“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Ana y Leo“, und ordne die sichersten zuerst zu.
+ ERKL: Tú cocinas una sopa; Ana y Leo nadan en el mar; Mis amigos y yo caminamos por el parque; Tú y tu hermano lleváis una mochila azul. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 12
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Lucas y yo -> practicamos judo. ; Tú -> buscas el estuche. ; Lucía -> escucha música. ; Yo -> cocino una sopa.
+ F Lucas y yo+buscas el estuche. {einzahl-mehrzahl: „Lucas y yo“ und „buscas el estuche.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Lucas y yo+escucha música. {einzahl-mehrzahl: „Lucas y yo“ und „escucha música.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Lucas y yo+cocino una sopa. {einzahl-mehrzahl: „Lucas y yo“ und „cocino una sopa.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+practicamos judo. {einzahl-mehrzahl: „Tú“ und „practicamos judo.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Lucas y yo“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Tú“, und ordne die sichersten zuerst zu.
+ ERKL: Lucas y yo practicamos judo; Tú buscas el estuche; Lucía escucha música; Yo cocino una sopa. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 13
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Yo -> trabajo en casa. ; Lucas y yo -> desayunamos en la cocina. ; Tú -> nadas en el mar. ; Tú y tu prima -> cantáis en el coro.
+ F Yo+desayunamos en la cocina. {einzahl-mehrzahl: „Yo“ und „desayunamos en la cocina.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Yo+nadas en el mar. {person-verwechselt: „Yo“ und „nadas en el mar.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Yo+cantáis en el coro. {einzahl-mehrzahl: „Yo“ und „cantáis en el coro.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Lucas y yo+trabajo en casa. {einzahl-mehrzahl: „Lucas y yo“ und „trabajo en casa.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Yo“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Lucas y yo“, und ordne die sichersten zuerst zu.
+ ERKL: Yo trabajo en casa; Lucas y yo desayunamos en la cocina; Tú nadas en el mar; Tú y tu prima cantáis en el coro. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 14
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Mis amigos y yo -> compramos pan. ; Tú -> nadas en el mar. ; La profesora -> estudia en la biblioteca. ; Tú y tus padres -> miráis las fotos.
+ F Mis amigos y yo+nadas en el mar. {einzahl-mehrzahl: „Mis amigos y yo“ und „nadas en el mar.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Mis amigos y yo+estudia en la biblioteca. {einzahl-mehrzahl: „Mis amigos y yo“ und „estudia en la biblioteca.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Mis amigos y yo+miráis las fotos. {person-verwechselt: „Mis amigos y yo“ und „miráis las fotos.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+compramos pan. {einzahl-mehrzahl: „Tú“ und „compramos pan.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Mis amigos y yo“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Tú“, und ordne die sichersten zuerst zu.
+ ERKL: Mis amigos y yo compramos pan; Tú nadas en el mar; La profesora estudia en la biblioteca; Tú y tus padres miráis las fotos. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 15
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú y tu prima -> cantáis en el coro. ; Mi vecina -> pinta la puerta. ; Las profesoras -> dibujan un gato. ; Tú -> cocinas una sopa.
+ F Tú y tu prima+pinta la puerta. {einzahl-mehrzahl: „Tú y tu prima“ und „pinta la puerta.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú y tu prima+dibujan un gato. {person-verwechselt: „Tú y tu prima“ und „dibujan un gato.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú y tu prima+cocinas una sopa. {einzahl-mehrzahl: „Tú y tu prima“ und „cocinas una sopa.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Mi vecina+cantáis en el coro. {einzahl-mehrzahl: „Mi vecina“ und „cantáis en el coro.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Tú y tu prima“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Mi vecina“, und ordne die sichersten zuerst zu.
+ ERKL: Tú y tu prima cantáis en el coro; Mi vecina pinta la puerta; Las profesoras dibujan un gato; Tú cocinas una sopa. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 16
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Mis primos -> preparan la cena. ; Mi vecina -> compra pan. ; Tú y Mateo -> cocináis una sopa. ; Tú -> practicas judo.
+ F Mis primos+compra pan. {einzahl-mehrzahl: „Mis primos“ und „compra pan.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Mis primos+cocináis una sopa. {person-verwechselt: „Mis primos“ und „cocináis una sopa.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Mis primos+practicas judo. {einzahl-mehrzahl: „Mis primos“ und „practicas judo.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Mi vecina+preparan la cena. {einzahl-mehrzahl: „Mi vecina“ und „preparan la cena.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Mis primos“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Mi vecina“, und ordne die sichersten zuerst zu.
+ ERKL: Mis primos preparan la cena; Mi vecina compra pan; Tú y Mateo cocináis una sopa; Tú practicas judo. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 17
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú -> compras pan. ; Amira y yo -> escuchamos música. ; Mi primo -> canta en el coro. ; Las profesoras -> trabajan en casa.
+ F Tú+escuchamos música. {einzahl-mehrzahl: „Tú“ und „escuchamos música.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+canta en el coro. {person-verwechselt: „Tú“ und „canta en el coro.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+trabajan en casa. {einzahl-mehrzahl: „Tú“ und „trabajan en casa.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Amira y yo+compras pan. {einzahl-mehrzahl: „Amira y yo“ und „compras pan.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Tú“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Amira y yo“, und ordne die sichersten zuerst zu.
+ ERKL: Tú compras pan; Amira y yo escuchamos música; Mi primo canta en el coro; Las profesoras trabajan en casa. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 18
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú -> nadas en el mar. ; Amira y yo -> miramos las fotos. ; Ana y Leo -> desayunan en la cocina. ; Tú y Elif -> buscáis el estuche.
+ F Tú+miramos las fotos. {einzahl-mehrzahl: „Tú“ und „miramos las fotos.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+desayunan en la cocina. {einzahl-mehrzahl: „Tú“ und „desayunan en la cocina.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+buscáis el estuche. {einzahl-mehrzahl: „Tú“ und „buscáis el estuche.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Amira y yo+nadas en el mar. {einzahl-mehrzahl: „Amira y yo“ und „nadas en el mar.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Tú“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Amira y yo“, und ordne die sichersten zuerst zu.
+ ERKL: Tú nadas en el mar; Amira y yo miramos las fotos; Ana y Leo desayunan en la cocina; Tú y Elif buscáis el estuche. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 19
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú y tu hermano -> buscáis el estuche. ; Los chicos -> llevan una mochila azul. ; Yo -> desayuno en la cocina. ; Tú -> bailas en la fiesta.
+ F Tú y tu hermano+llevan una mochila azul. {person-verwechselt: „Tú y tu hermano“ und „llevan una mochila azul.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú y tu hermano+desayuno en la cocina. {einzahl-mehrzahl: „Tú y tu hermano“ und „desayuno en la cocina.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú y tu hermano+bailas en la fiesta. {einzahl-mehrzahl: „Tú y tu hermano“ und „bailas en la fiesta.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Los chicos+buscáis el estuche. {person-verwechselt: „Los chicos“ und „buscáis el estuche.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Tú y tu hermano“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Los chicos“, und ordne die sichersten zuerst zu.
+ ERKL: Tú y tu hermano buscáis el estuche; Los chicos llevan una mochila azul; Yo desayuno en la cocina; Tú bailas en la fiesta. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 20
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Mi vecina -> trabaja en casa. ; Mi hermana y yo -> desayunamos en la cocina. ; Tú -> dibujas un gato. ; Mis padres -> hablan español.
+ F Mi vecina+desayunamos en la cocina. {einzahl-mehrzahl: „Mi vecina“ und „desayunamos en la cocina.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Mi vecina+dibujas un gato. {person-verwechselt: „Mi vecina“ und „dibujas un gato.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Mi vecina+hablan español. {einzahl-mehrzahl: „Mi vecina“ und „hablan español.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Mi hermana y yo+trabaja en casa. {einzahl-mehrzahl: „Mi hermana y yo“ und „trabaja en casa.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Mi vecina“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Mi hermana y yo“, und ordne die sichersten zuerst zu.
+ ERKL: Mi vecina trabaja en casa; Mi hermana y yo desayunamos en la cocina; Tú dibujas un gato; Mis padres hablan español. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 21
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú y tu prima -> miráis las fotos. ; Mis padres -> buscan el estuche. ; Amira y yo -> hablamos español. ; El abuelo de Karim -> prepara la cena.
+ F Tú y tu prima+buscan el estuche. {person-verwechselt: „Tú y tu prima“ und „buscan el estuche.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú y tu prima+hablamos español. {person-verwechselt: „Tú y tu prima“ und „hablamos español.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú y tu prima+prepara la cena. {einzahl-mehrzahl: „Tú y tu prima“ und „prepara la cena.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Mis padres+miráis las fotos. {person-verwechselt: „Mis padres“ und „miráis las fotos.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Tú y tu prima“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Mis padres“, und ordne die sichersten zuerst zu.
+ ERKL: Tú y tu prima miráis las fotos; Mis padres buscan el estuche; Amira y yo hablamos español; El abuelo de Karim prepara la cena. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 22
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú y Mateo -> miráis las fotos. ; Mi padre y yo -> buscamos el estuche. ; Mis padres -> dibujan un gato. ; Yo -> escucho música.
+ F Tú y Mateo+buscamos el estuche. {person-verwechselt: „Tú y Mateo“ und „buscamos el estuche.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú y Mateo+dibujan un gato. {person-verwechselt: „Tú y Mateo“ und „dibujan un gato.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú y Mateo+escucho música. {einzahl-mehrzahl: „Tú y Mateo“ und „escucho música.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Mi padre y yo+miráis las fotos. {person-verwechselt: „Mi padre y yo“ und „miráis las fotos.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Tú y Mateo“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Mi padre y yo“, und ordne die sichersten zuerst zu.
+ ERKL: Tú y Mateo miráis las fotos; Mi padre y yo buscamos el estuche; Mis padres dibujan un gato; Yo escucho música. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 23
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú -> estudias en la biblioteca. ; Las profesoras -> hablan español. ; Mi hermana y yo -> practicamos judo. ; Mi madre -> camina por el parque.
+ F Tú+hablan español. {einzahl-mehrzahl: „Tú“ und „hablan español.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+practicamos judo. {einzahl-mehrzahl: „Tú“ und „practicamos judo.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+camina por el parque. {person-verwechselt: „Tú“ und „camina por el parque.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Las profesoras+estudias en la biblioteca. {einzahl-mehrzahl: „Las profesoras“ und „estudias en la biblioteca.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Tú“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Las profesoras“, und ordne die sichersten zuerst zu.
+ ERKL: Tú estudias en la biblioteca; Las profesoras hablan español; Mi hermana y yo practicamos judo; Mi madre camina por el parque. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 24
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Los chicos -> caminan por el parque. ; Mi madre -> baila en la fiesta. ; Tú -> practicas judo. ; Tú y Elif -> cantáis en el coro.
+ F Los chicos+baila en la fiesta. {einzahl-mehrzahl: „Los chicos“ und „baila en la fiesta.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Los chicos+practicas judo. {einzahl-mehrzahl: „Los chicos“ und „practicas judo.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Los chicos+cantáis en el coro. {person-verwechselt: „Los chicos“ und „cantáis en el coro.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Mi madre+caminan por el parque. {einzahl-mehrzahl: „Mi madre“ und „caminan por el parque.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Los chicos“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Mi madre“, und ordne die sichersten zuerst zu.
+ ERKL: Los chicos caminan por el parque; Mi madre baila en la fiesta; Tú practicas judo; Tú y Elif cantáis en el coro. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 25
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Lucas y yo -> estudiamos en la biblioteca. ; Tú y Elif -> preparáis la cena. ; Tú -> dibujas un gato. ; Los chicos -> miran las fotos.
+ F Lucas y yo+preparáis la cena. {person-verwechselt: „Lucas y yo“ und „preparáis la cena.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Lucas y yo+dibujas un gato. {einzahl-mehrzahl: „Lucas y yo“ und „dibujas un gato.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Lucas y yo+miran las fotos. {person-verwechselt: „Lucas y yo“ und „miran las fotos.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú y Elif+estudiamos en la biblioteca. {person-verwechselt: „Tú y Elif“ und „estudiamos en la biblioteca.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Lucas y yo“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Tú y Elif“, und ordne die sichersten zuerst zu.
+ ERKL: Lucas y yo estudiamos en la biblioteca; Tú y Elif preparáis la cena; Tú dibujas un gato; Los chicos miran las fotos. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 26
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Ana y Leo -> desayunan en la cocina. ; Tú -> compras pan. ; Yo -> camino por el parque. ; La profesora -> baila en la fiesta.
+ F Ana y Leo+compras pan. {einzahl-mehrzahl: „Ana y Leo“ und „compras pan.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ana y Leo+camino por el parque. {einzahl-mehrzahl: „Ana y Leo“ und „camino por el parque.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ana y Leo+baila en la fiesta. {einzahl-mehrzahl: „Ana y Leo“ und „baila en la fiesta.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+desayunan en la cocina. {einzahl-mehrzahl: „Tú“ und „desayunan en la cocina.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Ana y Leo“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Tú“, und ordne die sichersten zuerst zu.
+ ERKL: Ana y Leo desayunan en la cocina; Tú compras pan; Yo camino por el parque; La profesora baila en la fiesta. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 27
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Yo -> practico judo. ; Mi hermana y yo -> bailamos en la fiesta. ; Los chicos -> dibujan un gato. ; Lucía -> nada en el mar.
+ F Yo+bailamos en la fiesta. {einzahl-mehrzahl: „Yo“ und „bailamos en la fiesta.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Yo+dibujan un gato. {einzahl-mehrzahl: „Yo“ und „dibujan un gato.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Yo+nada en el mar. {person-verwechselt: „Yo“ und „nada en el mar.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Mi hermana y yo+practico judo. {einzahl-mehrzahl: „Mi hermana y yo“ und „practico judo.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Yo“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Mi hermana y yo“, und ordne die sichersten zuerst zu.
+ ERKL: Yo practico judo; Mi hermana y yo bailamos en la fiesta; Los chicos dibujan un gato; Lucía nada en el mar. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 28
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú -> practicas judo. ; Ana y Leo -> bailan en la fiesta. ; La profesora -> lleva una mochila azul. ; Mi padre y yo -> pintamos la puerta.
+ F Tú+bailan en la fiesta. {einzahl-mehrzahl: „Tú“ und „bailan en la fiesta.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+lleva una mochila azul. {person-verwechselt: „Tú“ und „lleva una mochila azul.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+pintamos la puerta. {einzahl-mehrzahl: „Tú“ und „pintamos la puerta.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Ana y Leo+practicas judo. {einzahl-mehrzahl: „Ana y Leo“ und „practicas judo.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Tú“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Ana y Leo“, und ordne die sichersten zuerst zu.
+ ERKL: Tú practicas judo; Ana y Leo bailan en la fiesta; La profesora lleva una mochila azul; Mi padre y yo pintamos la puerta. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 29
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú -> trabajas en casa. ; Tú y Elif -> pintáis la puerta. ; Mi vecina -> dibuja un gato. ; Mi hermana y yo -> nadamos en el mar.
+ F Tú+pintáis la puerta. {einzahl-mehrzahl: „Tú“ und „pintáis la puerta.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+dibuja un gato. {person-verwechselt: „Tú“ und „dibuja un gato.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú+nadamos en el mar. {einzahl-mehrzahl: „Tú“ und „nadamos en el mar.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Tú y Elif+trabajas en casa. {einzahl-mehrzahl: „Tú y Elif“ und „trabajas en casa.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Tú“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Tú y Elif“, und ordne die sichersten zuerst zu.
+ ERKL: Tú trabajas en casa; Tú y Elif pintáis la puerta; Mi vecina dibuja un gato; Mi hermana y yo nadamos en el mar. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 30
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Mis primos -> trabajan en casa. ; Yo -> nado en el mar. ; Tú -> miras las fotos. ; Tú y Mateo -> escucháis música.
+ F Mis primos+nado en el mar. {einzahl-mehrzahl: „Mis primos“ und „nado en el mar.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Mis primos+miras las fotos. {einzahl-mehrzahl: „Mis primos“ und „miras las fotos.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Mis primos+escucháis música. {person-verwechselt: „Mis primos“ und „escucháis música.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F Yo+trabajan en casa. {einzahl-mehrzahl: „Yo“ und „trabajan en casa.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ TIPPS: Lies „Mis primos“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Gehe alle Karten durch, auch „Yo“, und ordne die sichersten zuerst zu.
+ ERKL: Mis primos trabajan en casa; Yo nado en el mar; Tú miras las fotos; Tú y Mateo escucháis música. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.

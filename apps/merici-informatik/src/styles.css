@@ -187,6 +187,8 @@ button, a.button, .number-pad, .choice-button, .ct-card, .chapter-tile, .gap-num
   max-width: 1100px; margin: 0 auto;
   top: var(--testsystem-hoehe, 0px);
   padding: calc(12px + var(--safe-top)) max(16px, var(--safe-right)) 12px max(16px, var(--safe-left));
+  /* leicht in Fachfarbe getönt; die Tönung läuft über die ganze Breite (border-image mit Überstand, schneidet keine Menüs ab) */
+  border-image: linear-gradient(var(--fach-kopf), var(--fach-kopf)) fill 0 // 0 100vmax;
 }
 /* Druck: ohne Kopfleiste und ohne die Navigation der Verwaltung (Brotkrumen und Reiter über der Seite) */
 @media print {
@@ -344,7 +346,7 @@ a.block-row-main:active { background: var(--surface-2); }
 .level-option-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
 .level-option-name { font-size: 1.3rem; font-weight: 800; text-transform: capitalize; }
 .level-option.selected .level-option-name { color: var(--lv-strong); }
-.level-option-done { color: var(--accent-2); display: inline-flex; }
+.level-option-done { color: var(--good); display: inline-flex; }
 .level-option-text { color: var(--muted); font-size: .92rem; line-height: 1.3; overflow-wrap: anywhere; }
 .level-choice.compact .level-options { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
 .level-choice.compact .level-option { min-height: 52px; align-items: center; }
@@ -361,6 +363,8 @@ a.block-row-main:active { background: var(--surface-2); }
   height: 100dvh; background: var(--bg);
   padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
 }
+/* beim Üben stehen weder Fachname noch Zeichen, nur diese feine Linie ganz oben; der sichere Rand darunter gehört zur Kopfzeile */
+.player:has(> .player-top) { border-top: 3px solid var(--fach); background: linear-gradient(var(--surface), var(--surface)) top / 100% var(--safe-top) no-repeat var(--bg); }
 .player-top {
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px;
   padding: 6px 16px; border-bottom: 1px solid var(--line); background: var(--surface);
@@ -998,7 +1002,10 @@ button.cell:active { transform: scale(.94); }
 .menu-item.narrow-only { display: none; }
 .menu-group.narrow-only { display: none; }
 @media (max-width: 639px) {
-  .teacher-bar .logo-text { display: none; }
+  .teacher-bar .logo-marke { display: none; }
+  .teacher-bar .logo { gap: 6px; }
+  .kind-ansicht-text { display: none; }
+  a.button:has(> .kind-ansicht-text) { flex: 0 0 auto; min-width: 48px; padding: 0 12px; }
   .teacher-nav { margin-left: 4px; }
   .teacher-bar .nav-link { padding: 0 9px; font-size: .92rem; }
   .menu-item.narrow-only { display: flex; }
@@ -1006,6 +1013,8 @@ button.cell:active { transform: scale(.94); }
   /* Werkstatt (Editor vor allem für den Rechner): auf schmalen Bildschirmen im Kontomenü statt in der Leiste */
   .teacher-bar .nav-workshop, .teacher-bar .nav-challenges { display: none; }
 }
+/* am Handy passt neben den drei Bereichen kein Fachname: dort nur das Zeichen auf der getönten Zeile */
+@media (max-width: 519px) { .teacher-bar .logo-text { display: none; } }
 @media (max-width: 359px) { .teacher-bar .nav-link { padding: 0 6px; font-size: .88rem; } }
 
 /* ---------- Lehrkräfte: Seitenkopf, Brotkrumen, Reiter ---------- */
@@ -2631,7 +2640,7 @@ button.lv-cell:focus-visible { outline: 3px solid var(--focus, var(--accent-stro
 }
 
 /* Startseite Kind: geschaffte Zeilen eines freigegebenen Plans */
-.practice-page-done { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-strong); font-weight: 650; }
+.practice-page-done { display: inline-flex; align-items: center; gap: 4px; color: var(--good-strong); font-weight: 650; }
 
 /* schmal (Handy): Namensspalte schmaler */
 @media (max-width: 560px) {

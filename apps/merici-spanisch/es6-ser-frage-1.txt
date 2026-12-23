@@ -1,0 +1,180 @@
+## seed 1
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: es / tu padre? / ¿Quién
+ LOES: ¿Quién es tu padre?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Nach dem Fragewort kommt die Form von ser. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Quién es tu padre? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 2
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: eres? / dónde / ¿De
+ LOES: ¿De dónde eres?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Nach dem Fragewort kommt die Form von ser. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿De dónde eres? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 3
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: de / ¿Sois / Chile?
+ LOES: ¿Sois de Chile?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Sois de Chile? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 4
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: nuevo? / ¿Eres / el
+ LOES: ¿Eres el nuevo?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Eres el nuevo? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 5
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: abuelos? / tus / ¿Son
+ LOES: ¿Son tus abuelos?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Son tus abuelos? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 6
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: dónde / sois? / ¿De
+ LOES: ¿De dónde sois?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Nach dem Fragewort kommt die Form von ser. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿De dónde sois? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 7
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: tus / abuelos? / ¿Son
+ LOES: ¿Son tus abuelos?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Son tus abuelos? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 8
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: tu / ¿Es / hermana?
+ LOES: ¿Es tu hermana?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Es tu hermana? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 9
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: son / ¿Quiénes / esas chicas?
+ LOES: ¿Quiénes son esas chicas?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Nach dem Fragewort kommt die Form von ser. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Quiénes son esas chicas? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 10
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: de / sexto? / ¿Sois
+ LOES: ¿Sois de sexto?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Sois de sexto? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 11
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: tu / ¿Es / hermana?
+ LOES: ¿Es tu hermana?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Es tu hermana? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 12
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: de / ¿Sois / Chile?
+ LOES: ¿Sois de Chile?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Sois de Chile? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 13
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: tus / ¿Son / abuelos?
+ LOES: ¿Son tus abuelos?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Son tus abuelos? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 14
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: la clase? / es / ¿Cómo
+ LOES: ¿Cómo es la clase?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Nach dem Fragewort kommt die Form von ser. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Cómo es la clase? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 15
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: dónde / ¿De / sois?
+ LOES: ¿De dónde sois?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Nach dem Fragewort kommt die Form von ser. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿De dónde sois? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 16
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: ¿Cómo / la profesora? / es
+ LOES: ¿Cómo es la profesora?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Nach dem Fragewort kommt die Form von ser. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Cómo es la profesora? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 17
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: tu madre? / es / dónde / ¿De
+ LOES: ¿De dónde es tu madre?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Nach dem Fragewort kommt die Form von ser. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿De dónde es tu madre? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 18
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: son / ¿Quiénes / esas chicas?
+ LOES: ¿Quiénes son esas chicas?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Nach dem Fragewort kommt die Form von ser. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Quiénes son esas chicas? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 19
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: ¿Eres / Perú? / de
+ LOES: ¿Eres de Perú?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Eres de Perú? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 20
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: el / ¿Eres / nuevo?
+ LOES: ¿Eres el nuevo?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Eres el nuevo? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 21
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: Mi padre / profesor. / es
+ LOES: Mi padre es profesor.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Mi padre es profesor. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 22
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: ¿Cómo / la clase? / es
+ LOES: ¿Cómo es la clase?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Nach dem Fragewort kommt die Form von ser. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Cómo es la clase? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 23
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: es / mi tía. / Ella
+ LOES: Ella es mi tía.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Ella es mi tía. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 24
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: amigos. / somos / Nosotros
+ LOES: Nosotros somos amigos.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Nosotros somos amigos. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 25
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: esas chicas? / son / ¿Quiénes
+ LOES: ¿Quiénes son esas chicas?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Nach dem Fragewort kommt die Form von ser. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Quiénes son esas chicas? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 26
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: ¿De / eres? / dónde
+ LOES: ¿De dónde eres?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Nach dem Fragewort kommt die Form von ser. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿De dónde eres? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 27
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: Nosotros / amigos. / somos
+ LOES: Nosotros somos amigos.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Nosotros somos amigos. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 28
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: ¿Quiénes / esas chicas? / son
+ LOES: ¿Quiénes son esas chicas?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Nach dem Fragewort kommt die Form von ser. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Quiénes son esas chicas? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.
+## seed 29
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: es / Mi padre / profesor.
+ LOES: Mi padre es profesor.
+ TIPPS: Suche das Kärtchen mit dem Großbuchstaben und das mit dem Punkt. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Mi padre es profesor. Zuerst steht meist, wer gemeint ist, dann die Form von ser.
+## seed 30
+[R] Lege die Wörter in die richtige Reihenfolge.
+ TEILE: sexto? / de / ¿Sois
+ LOES: ¿Sois de sexto?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Überlege, wer etwas ist, und stelle das Verb dazu. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Sois de sexto? Eine Frage beginnt im Spanischen mit ¿ und endet mit ?.

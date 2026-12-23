@@ -122,7 +122,7 @@
 
 /* Stände wie in der App */
 .hb-inhalt .stand { display: inline-block; width: 1em; height: 1em; border-radius: 50%; vertical-align: -.12em; }
-.hb-inhalt .stand.sicher { background: var(--accent-strong); }
+.hb-inhalt .stand.sicher { background: var(--good); }
 .hb-inhalt .stand.weg { border: 2px solid #b98f2c; background: linear-gradient(90deg, transparent 50%, #e2b448 50%); }
 .hb-inhalt .stand.schwierig { background: var(--hb-koralle); }
 .hb-inhalt .stand.offen { border: 2px dotted var(--muted); }

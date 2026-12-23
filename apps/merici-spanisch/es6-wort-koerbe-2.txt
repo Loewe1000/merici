@@ -1,0 +1,270 @@
+## seed 1
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule la pizarra -> Dinge im Klassenraum ; el sacapuntas -> Dinge im Klassenraum ; el sobrino -> Familie ; la secretaría -> Orte in der Schule ; los padres -> Familie ; la mesa -> Dinge im Klassenraum ; el gimnasio -> Orte in der Schule ; la cafetería -> Orte in der Schule ; los primos -> Familie
+ F los padres+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „los padres“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F los padres+Orte in der Schule {wortfeld-verwechselt: Überlege, was „los padres“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F los primos+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „los primos“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F los primos+Orte in der Schule {wortfeld-verwechselt: Überlege, was „los primos“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „los padres“.
+ ERKL: los padres: die Eltern; los primos: die Cousins und Cousinen; el sobrino: der Neffe; la pizarra: die Tafel; el sacapuntas: der Anspitzer; la mesa: der Tisch; la cafetería: die Cafeteria; la secretaría: das Sekretariat; el gimnasio: die Turnhalle.
+## seed 2
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule el pasillo -> Orte in der Schule ; la tía -> Familie ; el sacapuntas -> Dinge im Klassenraum ; el gimnasio -> Orte in der Schule ; la goma -> Dinge im Klassenraum ; la cafetería -> Orte in der Schule ; el tío -> Familie ; el papel -> Dinge im Klassenraum ; la hermanastra -> Familie
+ F el tío+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el tío“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el tío+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el tío“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F la hermanastra+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la hermanastra“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la hermanastra+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la hermanastra“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „el tío“.
+ ERKL: el tío: der Onkel; la hermanastra: die Stiefschwester; la tía: die Tante; el papel: das Papier; la goma: der Radiergummi; el sacapuntas: der Anspitzer; la cafetería: die Cafeteria; el gimnasio: die Turnhalle; el pasillo: der Flur.
+## seed 3
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule la secretaría -> Orte in der Schule ; el patio -> Orte in der Schule ; el pasillo -> Orte in der Schule ; el bebé -> Familie ; el tío -> Familie ; el bolígrafo -> Dinge im Klassenraum ; la calculadora -> Dinge im Klassenraum ; la mesa -> Dinge im Klassenraum ; el padre -> Familie
+ F el padre+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el padre“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el padre+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el padre“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F el bebé+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el bebé“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el bebé+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el bebé“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „el padre“.
+ ERKL: el padre: der Vater; el bebé: das Baby; el tío: der Onkel; la mesa: der Tisch; la calculadora: der Taschenrechner; el bolígrafo: der Kugelschreiber; la secretaría: das Sekretariat; el pasillo: der Flur; el patio: der Schulhof.
+## seed 4
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule la bisabuela -> Familie ; el gimnasio -> Orte in der Schule ; el aula -> Orte in der Schule ; la tía -> Familie ; el sacapuntas -> Dinge im Klassenraum ; la regla -> Dinge im Klassenraum ; el hermanastro -> Familie ; el pasillo -> Orte in der Schule ; el diccionario -> Dinge im Klassenraum
+ F la bisabuela+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la bisabuela“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la bisabuela+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la bisabuela“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F la tía+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la tía“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la tía+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la tía“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „la bisabuela“.
+ ERKL: la bisabuela: die Urgroßmutter; la tía: die Tante; el hermanastro: der Stiefbruder; el diccionario: das Wörterbuch; la regla: das Lineal; el sacapuntas: der Anspitzer; el gimnasio: die Turnhalle; el aula: der Klassenraum; el pasillo: der Flur.
+## seed 5
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule el bebé -> Familie ; el primo -> Familie ; la secretaría -> Orte in der Schule ; la cafetería -> Orte in der Schule ; la calculadora -> Dinge im Klassenraum ; la madre -> Familie ; el lápiz -> Dinge im Klassenraum ; la mochila -> Dinge im Klassenraum ; el patio -> Orte in der Schule
+ F la madre+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la madre“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la madre+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la madre“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F el bebé+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el bebé“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el bebé+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el bebé“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „la madre“.
+ ERKL: la madre: die Mutter; el bebé: das Baby; el primo: der Cousin; la calculadora: der Taschenrechner; la mochila: der Rucksack; el lápiz: der Bleistift; la secretaría: das Sekretariat; la cafetería: die Cafeteria; el patio: der Schulhof.
+## seed 6
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule la pizarra -> Dinge im Klassenraum ; la cafetería -> Orte in der Schule ; la hermanastra -> Familie ; el tío -> Familie ; el nieto -> Familie ; el pasillo -> Orte in der Schule ; el bolígrafo -> Dinge im Klassenraum ; la silla -> Dinge im Klassenraum ; el comedor -> Orte in der Schule
+ F la hermanastra+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la hermanastra“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la hermanastra+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la hermanastra“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F el nieto+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el nieto“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el nieto+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el nieto“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „la hermanastra“.
+ ERKL: la hermanastra: die Stiefschwester; el nieto: der Enkel; el tío: der Onkel; la silla: der Stuhl; el bolígrafo: der Kugelschreiber; la pizarra: die Tafel; el pasillo: der Flur; la cafetería: die Cafeteria; el comedor: der Speisesaal.
+## seed 7
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule el comedor -> Orte in der Schule ; el libro -> Dinge im Klassenraum ; la goma -> Dinge im Klassenraum ; el patio -> Orte in der Schule ; los tíos -> Familie ; los hermanos -> Familie ; el hijo -> Familie ; el gimnasio -> Orte in der Schule ; el ordenador -> Dinge im Klassenraum
+ F los tíos+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „los tíos“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F los tíos+Orte in der Schule {wortfeld-verwechselt: Überlege, was „los tíos“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F los hermanos+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „los hermanos“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F los hermanos+Orte in der Schule {wortfeld-verwechselt: Überlege, was „los hermanos“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „los tíos“.
+ ERKL: los tíos: Onkel und Tante; los hermanos: die Geschwister; el hijo: der Sohn; la goma: der Radiergummi; el ordenador: der Computer; el libro: das Buch; el gimnasio: die Turnhalle; el comedor: der Speisesaal; el patio: der Schulhof.
+## seed 8
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule la hermana -> Familie ; el pegamento -> Dinge im Klassenraum ; el tío -> Familie ; el pasillo -> Orte in der Schule ; el patio -> Orte in der Schule ; el sacapuntas -> Dinge im Klassenraum ; la mochila -> Dinge im Klassenraum ; la prima -> Familie ; el gimnasio -> Orte in der Schule
+ F la prima+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la prima“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la prima+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la prima“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F la hermana+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la hermana“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la hermana+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la hermana“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „la prima“.
+ ERKL: la prima: die Cousine; la hermana: die Schwester; el tío: der Onkel; el sacapuntas: der Anspitzer; la mochila: der Rucksack; el pegamento: der Klebstoff; el gimnasio: die Turnhalle; el patio: der Schulhof; el pasillo: der Flur.
+## seed 9
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule el pasillo -> Orte in der Schule ; el patio -> Orte in der Schule ; la pizarra -> Dinge im Klassenraum ; el padrastro -> Familie ; el gimnasio -> Orte in der Schule ; la hermana -> Familie ; la silla -> Dinge im Klassenraum ; el ordenador -> Dinge im Klassenraum ; la sobrina -> Familie
+ F el padrastro+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el padrastro“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el padrastro+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el padrastro“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F la sobrina+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la sobrina“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la sobrina+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la sobrina“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „el padrastro“.
+ ERKL: el padrastro: der Stiefvater; la sobrina: die Nichte; la hermana: die Schwester; la silla: der Stuhl; la pizarra: die Tafel; el ordenador: der Computer; el patio: der Schulhof; el gimnasio: die Turnhalle; el pasillo: der Flur.
+## seed 10
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule la secretaría -> Orte in der Schule ; el patio -> Orte in der Schule ; la puerta -> Dinge im Klassenraum ; la mochila -> Dinge im Klassenraum ; las tijeras -> Dinge im Klassenraum ; el bebé -> Familie ; el comedor -> Orte in der Schule ; el hermano -> Familie ; el primo -> Familie
+ F el bebé+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el bebé“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el bebé+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el bebé“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F el hermano+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el hermano“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el hermano+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el hermano“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „el bebé“.
+ ERKL: el bebé: das Baby; el hermano: der Bruder; el primo: der Cousin; la mochila: der Rucksack; las tijeras: die Schere; la puerta: die Tür; el patio: der Schulhof; la secretaría: das Sekretariat; el comedor: der Speisesaal.
+## seed 11
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule la biblioteca -> Orte in der Schule ; la cafetería -> Orte in der Schule ; la regla -> Dinge im Klassenraum ; los padres -> Familie ; el gimnasio -> Orte in der Schule ; la madre -> Familie ; los abuelos -> Familie ; la pizarra -> Dinge im Klassenraum ; el sacapuntas -> Dinge im Klassenraum
+ F la madre+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la madre“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la madre+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la madre“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F los abuelos+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „los abuelos“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F los abuelos+Orte in der Schule {wortfeld-verwechselt: Überlege, was „los abuelos“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „la madre“.
+ ERKL: la madre: die Mutter; los abuelos: die Großeltern; los padres: die Eltern; la regla: das Lineal; el sacapuntas: der Anspitzer; la pizarra: die Tafel; la biblioteca: die Bibliothek; el gimnasio: die Turnhalle; la cafetería: die Cafeteria.
+## seed 12
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule el padre -> Familie ; el pegamento -> Dinge im Klassenraum ; el patio -> Orte in der Schule ; el ordenador -> Dinge im Klassenraum ; el aula -> Orte in der Schule ; el abuelo -> Familie ; la abuela -> Familie ; la biblioteca -> Orte in der Schule ; el bolígrafo -> Dinge im Klassenraum
+ F el abuelo+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el abuelo“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el abuelo+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el abuelo“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F la abuela+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la abuela“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la abuela+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la abuela“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „el abuelo“.
+ ERKL: el abuelo: der Großvater; la abuela: die Großmutter; el padre: der Vater; el bolígrafo: der Kugelschreiber; el pegamento: der Klebstoff; el ordenador: der Computer; la biblioteca: die Bibliothek; el patio: der Schulhof; el aula: der Klassenraum.
+## seed 13
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule la ventana -> Dinge im Klassenraum ; el aula -> Orte in der Schule ; la nieta -> Familie ; el ordenador -> Dinge im Klassenraum ; la madrastra -> Familie ; la calculadora -> Dinge im Klassenraum ; la tía -> Familie ; el comedor -> Orte in der Schule ; la cafetería -> Orte in der Schule
+ F la madrastra+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la madrastra“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la madrastra+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la madrastra“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F la nieta+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la nieta“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la nieta+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la nieta“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „la madrastra“.
+ ERKL: la madrastra: die Stiefmutter; la nieta: die Enkelin; la tía: die Tante; la ventana: das Fenster; la calculadora: der Taschenrechner; el ordenador: der Computer; el comedor: der Speisesaal; la cafetería: die Cafeteria; el aula: der Klassenraum.
+## seed 14
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule el cuaderno -> Dinge im Klassenraum ; el padrastro -> Familie ; las tijeras -> Dinge im Klassenraum ; el sacapuntas -> Dinge im Klassenraum ; el comedor -> Orte in der Schule ; el patio -> Orte in der Schule ; el hermanastro -> Familie ; el pasillo -> Orte in der Schule ; la prima -> Familie
+ F la prima+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la prima“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la prima+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la prima“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F el hermanastro+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el hermanastro“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el hermanastro+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el hermanastro“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „la prima“.
+ ERKL: la prima: die Cousine; el hermanastro: der Stiefbruder; el padrastro: der Stiefvater; el sacapuntas: der Anspitzer; las tijeras: die Schere; el cuaderno: das Heft; el pasillo: der Flur; el patio: der Schulhof; el comedor: der Speisesaal.
+## seed 15
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule el marido -> Familie ; la tiza -> Dinge im Klassenraum ; el diccionario -> Dinge im Klassenraum ; el sobrino -> Familie ; la biblioteca -> Orte in der Schule ; el abuelo -> Familie ; la cafetería -> Orte in der Schule ; el aula -> Orte in der Schule ; la pizarra -> Dinge im Klassenraum
+ F el sobrino+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el sobrino“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el sobrino+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el sobrino“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F el marido+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el marido“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el marido+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el marido“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „el sobrino“.
+ ERKL: el sobrino: der Neffe; el marido: der Ehemann; el abuelo: der Großvater; el diccionario: das Wörterbuch; la pizarra: die Tafel; la tiza: die Kreide; la cafetería: die Cafeteria; el aula: der Klassenraum; la biblioteca: die Bibliothek.
+## seed 16
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule la puerta -> Dinge im Klassenraum ; la pizarra -> Dinge im Klassenraum ; la biblioteca -> Orte in der Schule ; el lápiz -> Dinge im Klassenraum ; el aula -> Orte in der Schule ; el primo -> Familie ; el sobrino -> Familie ; los hermanos -> Familie ; la secretaría -> Orte in der Schule
+ F el sobrino+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el sobrino“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el sobrino+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el sobrino“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F los hermanos+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „los hermanos“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F los hermanos+Orte in der Schule {wortfeld-verwechselt: Überlege, was „los hermanos“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „el sobrino“.
+ ERKL: el sobrino: der Neffe; los hermanos: die Geschwister; el primo: der Cousin; la pizarra: die Tafel; el lápiz: der Bleistift; la puerta: die Tür; el aula: der Klassenraum; la biblioteca: die Bibliothek; la secretaría: das Sekretariat.
+## seed 17
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule el pegamento -> Dinge im Klassenraum ; el hijo -> Familie ; el comedor -> Orte in der Schule ; el gimnasio -> Orte in der Schule ; la hermana -> Familie ; el tío -> Familie ; el papel -> Dinge im Klassenraum ; la biblioteca -> Orte in der Schule ; la mochila -> Dinge im Klassenraum
+ F la hermana+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la hermana“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la hermana+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la hermana“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F el hijo+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el hijo“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el hijo+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el hijo“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „la hermana“.
+ ERKL: la hermana: die Schwester; el hijo: der Sohn; el tío: der Onkel; el pegamento: der Klebstoff; el papel: das Papier; la mochila: der Rucksack; la biblioteca: die Bibliothek; el comedor: der Speisesaal; el gimnasio: die Turnhalle.
+## seed 18
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule la cafetería -> Orte in der Schule ; el marido -> Familie ; la secretaría -> Orte in der Schule ; la mochila -> Dinge im Klassenraum ; la sobrina -> Familie ; los abuelos -> Familie ; el diccionario -> Dinge im Klassenraum ; la regla -> Dinge im Klassenraum ; el patio -> Orte in der Schule
+ F la sobrina+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la sobrina“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la sobrina+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la sobrina“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F el marido+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el marido“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el marido+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el marido“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „la sobrina“.
+ ERKL: la sobrina: die Nichte; el marido: der Ehemann; los abuelos: die Großeltern; el diccionario: das Wörterbuch; la regla: das Lineal; la mochila: der Rucksack; la secretaría: das Sekretariat; la cafetería: die Cafeteria; el patio: der Schulhof.
+## seed 19
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule la secretaría -> Orte in der Schule ; la nieta -> Familie ; el libro -> Dinge im Klassenraum ; el patio -> Orte in der Schule ; el pegamento -> Dinge im Klassenraum ; la sobrina -> Familie ; el papel -> Dinge im Klassenraum ; la cafetería -> Orte in der Schule ; los tíos -> Familie
+ F los tíos+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „los tíos“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F los tíos+Orte in der Schule {wortfeld-verwechselt: Überlege, was „los tíos“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F la sobrina+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la sobrina“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la sobrina+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la sobrina“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „los tíos“.
+ ERKL: los tíos: Onkel und Tante; la sobrina: die Nichte; la nieta: die Enkelin; el pegamento: der Klebstoff; el papel: das Papier; el libro: das Buch; el patio: der Schulhof; la secretaría: das Sekretariat; la cafetería: die Cafeteria.
+## seed 20
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule el pasillo -> Orte in der Schule ; el sacapuntas -> Dinge im Klassenraum ; la puerta -> Dinge im Klassenraum ; el nieto -> Familie ; la cafetería -> Orte in der Schule ; el gimnasio -> Orte in der Schule ; el primo -> Familie ; la regla -> Dinge im Klassenraum ; la nieta -> Familie
+ F el primo+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el primo“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el primo+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el primo“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F la nieta+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la nieta“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la nieta+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la nieta“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „el primo“.
+ ERKL: el primo: der Cousin; la nieta: die Enkelin; el nieto: der Enkel; el sacapuntas: der Anspitzer; la regla: das Lineal; la puerta: die Tür; el pasillo: der Flur; el gimnasio: die Turnhalle; la cafetería: die Cafeteria.
+## seed 21
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule la abuela -> Familie ; el patio -> Orte in der Schule ; el comedor -> Orte in der Schule ; la tía -> Familie ; la mochila -> Dinge im Klassenraum ; el lápiz -> Dinge im Klassenraum ; la silla -> Dinge im Klassenraum ; el padre -> Familie ; la secretaría -> Orte in der Schule
+ F la tía+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la tía“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la tía+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la tía“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F la abuela+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la abuela“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la abuela+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la abuela“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „la tía“.
+ ERKL: la tía: die Tante; la abuela: die Großmutter; el padre: der Vater; la silla: der Stuhl; el lápiz: der Bleistift; la mochila: der Rucksack; la secretaría: das Sekretariat; el comedor: der Speisesaal; el patio: der Schulhof.
+## seed 22
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule el comedor -> Orte in der Schule ; el abuelo -> Familie ; la mochila -> Dinge im Klassenraum ; las tijeras -> Dinge im Klassenraum ; la madrastra -> Familie ; la madre -> Familie ; el lápiz -> Dinge im Klassenraum ; el aula -> Orte in der Schule ; la secretaría -> Orte in der Schule
+ F la madrastra+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la madrastra“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la madrastra+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la madrastra“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F el abuelo+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el abuelo“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el abuelo+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el abuelo“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „la madrastra“.
+ ERKL: la madrastra: die Stiefmutter; el abuelo: der Großvater; la madre: die Mutter; las tijeras: die Schere; la mochila: der Rucksack; el lápiz: der Bleistift; el comedor: der Speisesaal; el aula: der Klassenraum; la secretaría: das Sekretariat.
+## seed 23
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule el gimnasio -> Orte in der Schule ; la ventana -> Dinge im Klassenraum ; el ordenador -> Dinge im Klassenraum ; el hermano -> Familie ; la silla -> Dinge im Klassenraum ; el patio -> Orte in der Schule ; el pasillo -> Orte in der Schule ; la madre -> Familie ; el bebé -> Familie
+ F el hermano+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el hermano“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el hermano+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el hermano“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F la madre+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la madre“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la madre+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la madre“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „el hermano“.
+ ERKL: el hermano: der Bruder; la madre: die Mutter; el bebé: das Baby; la silla: der Stuhl; la ventana: das Fenster; el ordenador: der Computer; el patio: der Schulhof; el pasillo: der Flur; el gimnasio: die Turnhalle.
+## seed 24
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule el aula -> Orte in der Schule ; el bolígrafo -> Dinge im Klassenraum ; la hija -> Familie ; la puerta -> Dinge im Klassenraum ; el patio -> Orte in der Schule ; la biblioteca -> Orte in der Schule ; la prima -> Familie ; el diccionario -> Dinge im Klassenraum ; el primo -> Familie
+ F la hija+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la hija“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la hija+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la hija“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F el primo+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el primo“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el primo+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el primo“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „la hija“.
+ ERKL: la hija: die Tochter; el primo: der Cousin; la prima: die Cousine; el bolígrafo: der Kugelschreiber; el diccionario: das Wörterbuch; la puerta: die Tür; el aula: der Klassenraum; el patio: der Schulhof; la biblioteca: die Bibliothek.
+## seed 25
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule el hermanastro -> Familie ; la prima -> Familie ; el cuaderno -> Dinge im Klassenraum ; la ventana -> Dinge im Klassenraum ; el patio -> Orte in der Schule ; los hermanos -> Familie ; el gimnasio -> Orte in der Schule ; el comedor -> Orte in der Schule ; el diccionario -> Dinge im Klassenraum
+ F la prima+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la prima“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la prima+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la prima“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F los hermanos+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „los hermanos“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F los hermanos+Orte in der Schule {wortfeld-verwechselt: Überlege, was „los hermanos“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „la prima“.
+ ERKL: la prima: die Cousine; los hermanos: die Geschwister; el hermanastro: der Stiefbruder; el diccionario: das Wörterbuch; el cuaderno: das Heft; la ventana: das Fenster; el patio: der Schulhof; el gimnasio: die Turnhalle; el comedor: der Speisesaal.
+## seed 26
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule el pasillo -> Orte in der Schule ; la tiza -> Dinge im Klassenraum ; la prima -> Familie ; el gimnasio -> Orte in der Schule ; el sobrino -> Familie ; la cafetería -> Orte in der Schule ; la regla -> Dinge im Klassenraum ; la nieta -> Familie ; la goma -> Dinge im Klassenraum
+ F el sobrino+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el sobrino“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el sobrino+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el sobrino“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F la prima+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la prima“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la prima+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la prima“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „el sobrino“.
+ ERKL: el sobrino: der Neffe; la prima: die Cousine; la nieta: die Enkelin; la tiza: die Kreide; la regla: das Lineal; la goma: der Radiergummi; el pasillo: der Flur; la cafetería: die Cafeteria; el gimnasio: die Turnhalle.
+## seed 27
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule la pizarra -> Dinge im Klassenraum ; el pasillo -> Orte in der Schule ; el gimnasio -> Orte in der Schule ; el sobrino -> Familie ; los padres -> Familie ; las tijeras -> Dinge im Klassenraum ; el aula -> Orte in der Schule ; la mochila -> Dinge im Klassenraum ; los abuelos -> Familie
+ F el sobrino+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el sobrino“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el sobrino+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el sobrino“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F los padres+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „los padres“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F los padres+Orte in der Schule {wortfeld-verwechselt: Überlege, was „los padres“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „el sobrino“.
+ ERKL: el sobrino: der Neffe; los padres: die Eltern; los abuelos: die Großeltern; la mochila: der Rucksack; las tijeras: die Schere; la pizarra: die Tafel; el pasillo: der Flur; el aula: der Klassenraum; el gimnasio: die Turnhalle.
+## seed 28
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule el marido -> Familie ; la sobrina -> Familie ; el aula -> Orte in der Schule ; el comedor -> Orte in der Schule ; las tijeras -> Dinge im Klassenraum ; el abuelo -> Familie ; el lápiz -> Dinge im Klassenraum ; la cafetería -> Orte in der Schule ; el sacapuntas -> Dinge im Klassenraum
+ F el marido+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el marido“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el marido+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el marido“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F el abuelo+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „el abuelo“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F el abuelo+Orte in der Schule {wortfeld-verwechselt: Überlege, was „el abuelo“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „el marido“.
+ ERKL: el marido: der Ehemann; el abuelo: der Großvater; la sobrina: die Nichte; el lápiz: der Bleistift; el sacapuntas: der Anspitzer; las tijeras: die Schere; el aula: der Klassenraum; la cafetería: die Cafeteria; el comedor: der Speisesaal.
+## seed 29
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule la pizarra -> Dinge im Klassenraum ; el comedor -> Orte in der Schule ; el pegamento -> Dinge im Klassenraum ; los abuelos -> Familie ; los primos -> Familie ; el aula -> Orte in der Schule ; la regla -> Dinge im Klassenraum ; la nieta -> Familie ; el patio -> Orte in der Schule
+ F la nieta+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la nieta“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la nieta+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la nieta“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F los abuelos+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „los abuelos“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F los abuelos+Orte in der Schule {wortfeld-verwechselt: Überlege, was „los abuelos“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „la nieta“.
+ ERKL: la nieta: die Enkelin; los abuelos: die Großeltern; los primos: die Cousins und Cousinen; la pizarra: die Tafel; el pegamento: der Klebstoff; la regla: das Lineal; el comedor: der Speisesaal; el patio: der Schulhof; el aula: der Klassenraum.
+## seed 30
+[Z] Lege jedes Wort in den passenden Korb.
+ KOERBE Familie,Dinge im Klassenraum,Orte in der Schule el comedor -> Orte in der Schule ; la goma -> Dinge im Klassenraum ; el abuelo -> Familie ; el aula -> Orte in der Schule ; la bisabuela -> Familie ; el papel -> Dinge im Klassenraum ; la madre -> Familie ; la secretaría -> Orte in der Schule ; la calculadora -> Dinge im Klassenraum
+ F la bisabuela+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la bisabuela“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la bisabuela+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la bisabuela“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ F la madre+Dinge im Klassenraum {wortfeld-verwechselt: Überlege, was „la madre“ auf Deutsch heißt. In den Korb „Dinge im Klassenraum“ passt es nicht.}
+ F la madre+Orte in der Schule {wortfeld-verwechselt: Überlege, was „la madre“ auf Deutsch heißt. In den Korb „Orte in der Schule“ passt es nicht.}
+ TIPPS: Übersetze jedes Wort zuerst in Gedanken. || Fang mit den Wörtern an, die du sicher kennst. || Manche Wörter ähneln dem Deutschen oder Englischen. Prüfe das auch bei „la bisabuela“.
+ ERKL: la bisabuela: die Urgroßmutter; la madre: die Mutter; el abuelo: der Großvater; la calculadora: der Taschenrechner; la goma: der Radiergummi; el papel: das Papier; el comedor: der Speisesaal; el aula: der Klassenraum; la secretaría: das Sekretariat.

@@ -230,5 +230,11 @@ export function kontenInventar(db: DatabaseSync, opt: { jetzt?: Date; personen?:
   };
 }
 
+/** Fächer im Aufbau: „fehlen“ erst, wenn die Installation sie in FAECHER nennt */
+const IM_AUFBAU = new Set(["deutsch", "englisch", "franzoesisch", "spanisch", "latein"]);
+
 /** Fächer, die der Container kennt, aber ohne Personentabelle in der Datei (Hinweis in der Ausgabe) */
-export const fehlendeFaecher = (db: DatabaseSync): string[] => FAECHER.map((f) => f.fach).filter((f) => !tabelleDa(db, `${f}__users`));
+export function fehlendeFaecher(db: DatabaseSync, env: Record<string, string | undefined> = process.env): string[] {
+  const laufen = new Set((env.FAECHER ?? "").split(",").map((f) => f.trim().toLowerCase()));
+  return FAECHER.map((f) => f.fach).filter((f) => (!IM_AUFBAU.has(f) || laufen.has(f)) && !tabelleDa(db, `${f}__users`));
+}

@@ -1,0 +1,570 @@
+## seed 1
+[W] Ergänze den spanischen Satz mit dem Verb hablar und der Verneinung.
+REIZ: „Wir sprechen kein Spanisch.“ / ___ español.
+ LOES: no hablamos | nosotros no hablamos | nosotras no hablamos
+ F hablamos {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F hablamos no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no hablo {einzahl-mehrzahl: „hablo“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no hablas {einzahl-mehrzahl: „hablas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no habla {einzahl-mehrzahl: „habla“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no habláis {person-verwechselt: „habláis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F no hablan {person-verwechselt: „hablan“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F no hables {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F no hable {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F no hablemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F no habléis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F no hablen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F no hablar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Wir“? Bilde dazu die Form von hablar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no hablamos“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 2
+[W] Ergänze den spanischen Satz mit dem Verb cocinar und der Verneinung.
+REIZ: „Du kochst keine Suppe.“ / ___ una sopa.
+ LOES: no cocinas | tú no cocinas
+ F cocinas {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F cocinas no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no cocino {person-verwechselt: „cocino“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F no cocina {person-verwechselt: „cocina“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F no cocinamos {einzahl-mehrzahl: „cocinamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no cocináis {einzahl-mehrzahl: „cocináis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no cocinan {einzahl-mehrzahl: „cocinan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no cocines {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F no cocine {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F no cocinemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F no cocinéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F no cocinen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F no cocinar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Du“? Bilde dazu die Form von cocinar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no cocinas“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 3
+[W] Ergänze den spanischen Satz mit dem Verb estudiar und der Verneinung.
+REIZ: „Du lernst nicht in der Bibliothek.“ / ___ en la biblioteca.
+ LOES: no estudias | tú no estudias
+ F estudias {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F estudias no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no estudio {person-verwechselt: „estudio“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F no estudia {person-verwechselt: „estudia“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F no estudiamos {einzahl-mehrzahl: „estudiamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no estudiáis {einzahl-mehrzahl: „estudiáis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no estudian {einzahl-mehrzahl: „estudian“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no estudies {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von estudiar.}
+ F no estudie {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von estudiar.}
+ F no estudiemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von estudiar.}
+ F no estudiéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von estudiar.}
+ F no estudien {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von estudiar.}
+ F no estudiar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Du“? Bilde dazu die Form von estudiar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no estudias“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 4
+[W] Ergänze den spanischen Satz mit dem Verb bailar und der Verneinung.
+REIZ: „Du tanzt nicht auf der Feier.“ / ___ en la fiesta.
+ LOES: no bailas | tú no bailas
+ F bailas {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F bailas no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no bailo {person-verwechselt: „bailo“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F no baila {person-verwechselt: „baila“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F no bailamos {einzahl-mehrzahl: „bailamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no bailáis {einzahl-mehrzahl: „bailáis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no bailan {einzahl-mehrzahl: „bailan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no bailes {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F no baile {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F no bailemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F no bailéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F no bailen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F no bailar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Du“? Bilde dazu die Form von bailar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no bailas“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 5
+[W] Ergänze den spanischen Satz mit dem Verb preparar und der Verneinung.
+REIZ: „Sie (eine Person) macht das Abendessen nicht.“ / ___ la cena.
+ LOES: no prepara | ella no prepara
+ F prepara {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F prepara no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no preparo {person-verwechselt: „preparo“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F no preparas {person-verwechselt: „preparas“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F no preparamos {einzahl-mehrzahl: „preparamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no preparáis {einzahl-mehrzahl: „preparáis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no preparan {einzahl-mehrzahl: „preparan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no prepares {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von preparar.}
+ F no prepare {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von preparar.}
+ F no preparemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von preparar.}
+ F no preparéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von preparar.}
+ F no preparen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von preparar.}
+ F no preparar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Sie (eine Person)“? Bilde dazu die Form von preparar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no prepara“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 6
+[W] Ergänze den spanischen Satz mit dem Verb dibujar und der Verneinung.
+REIZ: „Er zeichnet keine Katze.“ / ___ un gato.
+ LOES: no dibuja | él no dibuja
+ F dibuja {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F dibuja no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no dibujo {person-verwechselt: „dibujo“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F no dibujas {person-verwechselt: „dibujas“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F no dibujamos {einzahl-mehrzahl: „dibujamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no dibujáis {einzahl-mehrzahl: „dibujáis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no dibujan {einzahl-mehrzahl: „dibujan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no dibujes {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von dibujar.}
+ F no dibuje {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von dibujar.}
+ F no dibujemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von dibujar.}
+ F no dibujéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von dibujar.}
+ F no dibujen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von dibujar.}
+ F no dibujar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Er“? Bilde dazu die Form von dibujar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no dibuja“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 7
+[W] Ergänze den spanischen Satz mit dem Verb desayunar und der Verneinung.
+REIZ: „Du frühstückst nicht in der Küche.“ / ___ en la cocina.
+ LOES: no desayunas | tú no desayunas
+ F desayunas {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F desayunas no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no desayuno {person-verwechselt: „desayuno“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F no desayuna {person-verwechselt: „desayuna“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F no desayunamos {einzahl-mehrzahl: „desayunamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no desayunáis {einzahl-mehrzahl: „desayunáis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no desayunan {einzahl-mehrzahl: „desayunan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no desayunes {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von desayunar.}
+ F no desayune {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von desayunar.}
+ F no desayunemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von desayunar.}
+ F no desayunéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von desayunar.}
+ F no desayunen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von desayunar.}
+ F no desayunar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Du“? Bilde dazu die Form von desayunar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no desayunas“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 8
+[W] Ergänze den spanischen Satz mit dem Verb hablar und der Verneinung.
+REIZ: „Er spricht kein Spanisch.“ / ___ español.
+ LOES: no habla | él no habla
+ F habla {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F habla no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no hablo {person-verwechselt: „hablo“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F no hablas {person-verwechselt: „hablas“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F no hablamos {einzahl-mehrzahl: „hablamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no habláis {einzahl-mehrzahl: „habláis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no hablan {einzahl-mehrzahl: „hablan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no hables {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F no hable {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F no hablemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F no habléis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F no hablen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F no hablar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Er“? Bilde dazu die Form von hablar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no habla“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 9
+[W] Ergänze den spanischen Satz mit dem Verb cocinar und der Verneinung.
+REIZ: „Sie (Mehrzahl) kochen keine Suppe.“ / ___ una sopa.
+ LOES: no cocinan | ellos no cocinan | ellas no cocinan
+ F cocinan {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F cocinan no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no cocino {einzahl-mehrzahl: „cocino“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no cocinas {einzahl-mehrzahl: „cocinas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no cocina {einzahl-mehrzahl: „cocina“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no cocinamos {person-verwechselt: „cocinamos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F no cocináis {person-verwechselt: „cocináis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F no cocines {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F no cocine {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F no cocinemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F no cocinéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F no cocinen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von cocinar.}
+ F no cocinar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Sie (Mehrzahl)“? Bilde dazu die Form von cocinar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no cocinan“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 10
+[W] Ergänze den spanischen Satz mit dem Verb llevar und der Verneinung.
+REIZ: „Wir tragen keinen blauen Rucksack.“ / ___ una mochila azul.
+ LOES: no llevamos | nosotros no llevamos | nosotras no llevamos
+ F llevamos {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F llevamos no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no llevo {einzahl-mehrzahl: „llevo“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no llevas {einzahl-mehrzahl: „llevas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no lleva {einzahl-mehrzahl: „lleva“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no lleváis {person-verwechselt: „lleváis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F no llevan {person-verwechselt: „llevan“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F no lleves {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von llevar.}
+ F no lleve {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von llevar.}
+ F no llevemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von llevar.}
+ F no llevéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von llevar.}
+ F no lleven {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von llevar.}
+ F no llevar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Wir“? Bilde dazu die Form von llevar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no llevamos“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 11
+[W] Ergänze den spanischen Satz mit dem Verb pintar und der Verneinung.
+REIZ: „Sie (Mehrzahl) streichen die Tür nicht.“ / ___ la puerta.
+ LOES: no pintan | ellos no pintan | ellas no pintan
+ F pintan {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F pintan no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no pinto {einzahl-mehrzahl: „pinto“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no pintas {einzahl-mehrzahl: „pintas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no pinta {einzahl-mehrzahl: „pinta“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no pintamos {person-verwechselt: „pintamos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F no pintáis {person-verwechselt: „pintáis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F no pintes {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von pintar.}
+ F no pinte {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von pintar.}
+ F no pintemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von pintar.}
+ F no pintéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von pintar.}
+ F no pinten {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von pintar.}
+ F no pintar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Sie (Mehrzahl)“? Bilde dazu die Form von pintar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no pintan“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 12
+[W] Ergänze den spanischen Satz mit dem Verb llevar und der Verneinung.
+REIZ: „Ich trage keinen blauen Rucksack.“ / ___ una mochila azul.
+ LOES: no llevo | yo no llevo
+ F llevo {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F llevo no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no llevas {person-verwechselt: „llevas“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F no lleva {person-verwechselt: „lleva“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F no llevamos {einzahl-mehrzahl: „llevamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no lleváis {einzahl-mehrzahl: „lleváis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no llevan {einzahl-mehrzahl: „llevan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no lleves {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von llevar.}
+ F no lleve {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von llevar.}
+ F no llevemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von llevar.}
+ F no llevéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von llevar.}
+ F no lleven {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von llevar.}
+ F no llevar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Ich“? Bilde dazu die Form von llevar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no llevo“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 13
+[W] Ergänze den spanischen Satz mit dem Verb dibujar und der Verneinung.
+REIZ: „Wir zeichnen keine Katze.“ / ___ un gato.
+ LOES: no dibujamos | nosotros no dibujamos | nosotras no dibujamos
+ F dibujamos {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F dibujamos no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no dibujo {einzahl-mehrzahl: „dibujo“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no dibujas {einzahl-mehrzahl: „dibujas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no dibuja {einzahl-mehrzahl: „dibuja“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no dibujáis {person-verwechselt: „dibujáis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F no dibujan {person-verwechselt: „dibujan“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F no dibujes {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von dibujar.}
+ F no dibuje {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von dibujar.}
+ F no dibujemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von dibujar.}
+ F no dibujéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von dibujar.}
+ F no dibujen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von dibujar.}
+ F no dibujar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Wir“? Bilde dazu die Form von dibujar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no dibujamos“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 14
+[W] Ergänze den spanischen Satz mit dem Verb pintar und der Verneinung.
+REIZ: „Ich streiche die Tür nicht.“ / ___ la puerta.
+ LOES: no pinto | yo no pinto
+ F pinto {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F pinto no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no pintas {person-verwechselt: „pintas“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F no pinta {person-verwechselt: „pinta“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F no pintamos {einzahl-mehrzahl: „pintamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no pintáis {einzahl-mehrzahl: „pintáis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no pintan {einzahl-mehrzahl: „pintan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no pintes {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von pintar.}
+ F no pinte {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von pintar.}
+ F no pintemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von pintar.}
+ F no pintéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von pintar.}
+ F no pinten {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von pintar.}
+ F no pintar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Ich“? Bilde dazu die Form von pintar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no pinto“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 15
+[W] Ergänze den spanischen Satz mit dem Verb caminar und der Verneinung.
+REIZ: „Sie (Mehrzahl) laufen nicht durch den Park.“ / ___ por el parque.
+ LOES: no caminan | ellos no caminan | ellas no caminan
+ F caminan {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F caminan no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no camino {einzahl-mehrzahl: „camino“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no caminas {einzahl-mehrzahl: „caminas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no camina {einzahl-mehrzahl: „camina“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no caminamos {person-verwechselt: „caminamos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F no camináis {person-verwechselt: „camináis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F no camines {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von caminar.}
+ F no camine {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von caminar.}
+ F no caminemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von caminar.}
+ F no caminéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von caminar.}
+ F no caminen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von caminar.}
+ F no caminar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Sie (Mehrzahl)“? Bilde dazu die Form von caminar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no caminan“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 16
+[W] Ergänze den spanischen Satz mit dem Verb estudiar und der Verneinung.
+REIZ: „Ich lerne nicht in der Bibliothek.“ / ___ en la biblioteca.
+ LOES: no estudio | yo no estudio
+ F estudio {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F estudio no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no estudias {person-verwechselt: „estudias“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F no estudia {person-verwechselt: „estudia“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F no estudiamos {einzahl-mehrzahl: „estudiamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no estudiáis {einzahl-mehrzahl: „estudiáis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no estudian {einzahl-mehrzahl: „estudian“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no estudies {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von estudiar.}
+ F no estudie {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von estudiar.}
+ F no estudiemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von estudiar.}
+ F no estudiéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von estudiar.}
+ F no estudien {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von estudiar.}
+ F no estudiar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Ich“? Bilde dazu die Form von estudiar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no estudio“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 17
+[W] Ergänze den spanischen Satz mit dem Verb practicar und der Verneinung.
+REIZ: „Du übst kein Judo.“ / ___ judo.
+ LOES: no practicas | tú no practicas
+ F practicas {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F practicas no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no practico {person-verwechselt: „practico“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F no practica {person-verwechselt: „practica“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F no practicamos {einzahl-mehrzahl: „practicamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no practicáis {einzahl-mehrzahl: „practicáis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no practican {einzahl-mehrzahl: „practican“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no practices {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von practicar.}
+ F no practice {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von practicar.}
+ F no practicemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von practicar.}
+ F no practicéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von practicar.}
+ F no practicen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von practicar.}
+ F no practicar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Du“? Bilde dazu die Form von practicar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no practicas“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 18
+[W] Ergänze den spanischen Satz mit dem Verb escuchar und der Verneinung.
+REIZ: „Ihr hört keine Musik.“ / ___ música.
+ LOES: no escucháis | vosotros no escucháis | vosotras no escucháis
+ F escucháis {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F escucháis no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no escucho {einzahl-mehrzahl: „escucho“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no escuchas {einzahl-mehrzahl: „escuchas“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no escucha {einzahl-mehrzahl: „escucha“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no escuchamos {person-verwechselt: „escuchamos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F no escuchan {person-verwechselt: „escuchan“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F no escuches {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von escuchar.}
+ F no escuche {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von escuchar.}
+ F no escuchemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von escuchar.}
+ F no escuchéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von escuchar.}
+ F no escuchen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von escuchar.}
+ F no escuchar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Ihr“? Bilde dazu die Form von escuchar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no escucháis“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 19
+[W] Ergänze den spanischen Satz mit dem Verb escuchar und der Verneinung.
+REIZ: „Du hörst keine Musik.“ / ___ música.
+ LOES: no escuchas | tú no escuchas
+ F escuchas {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F escuchas no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no escucho {person-verwechselt: „escucho“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F no escucha {person-verwechselt: „escucha“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F no escuchamos {einzahl-mehrzahl: „escuchamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no escucháis {einzahl-mehrzahl: „escucháis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no escuchan {einzahl-mehrzahl: „escuchan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no escuches {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von escuchar.}
+ F no escuche {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von escuchar.}
+ F no escuchemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von escuchar.}
+ F no escuchéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von escuchar.}
+ F no escuchen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von escuchar.}
+ F no escuchar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Du“? Bilde dazu die Form von escuchar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no escuchas“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 20
+[W] Ergänze den spanischen Satz mit dem Verb estudiar und der Verneinung.
+REIZ: „Du lernst nicht in der Bibliothek.“ / ___ en la biblioteca.
+ LOES: no estudias | tú no estudias
+ F estudias {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F estudias no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no estudio {person-verwechselt: „estudio“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F no estudia {person-verwechselt: „estudia“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F no estudiamos {einzahl-mehrzahl: „estudiamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no estudiáis {einzahl-mehrzahl: „estudiáis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no estudian {einzahl-mehrzahl: „estudian“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no estudies {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von estudiar.}
+ F no estudie {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von estudiar.}
+ F no estudiemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von estudiar.}
+ F no estudiéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von estudiar.}
+ F no estudien {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von estudiar.}
+ F no estudiar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Du“? Bilde dazu die Form von estudiar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no estudias“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 21
+[W] Ergänze den spanischen Satz mit dem Verb hablar und der Verneinung.
+REIZ: „Ich spreche kein Spanisch.“ / ___ español.
+ LOES: no hablo | yo no hablo
+ F hablo {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F hablo no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no hablas {person-verwechselt: „hablas“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F no habla {person-verwechselt: „habla“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F no hablamos {einzahl-mehrzahl: „hablamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no habláis {einzahl-mehrzahl: „habláis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no hablan {einzahl-mehrzahl: „hablan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no hables {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F no hable {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F no hablemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F no habléis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F no hablen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F no hablar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Ich“? Bilde dazu die Form von hablar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no hablo“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 22
+[W] Ergänze den spanischen Satz mit dem Verb comprar und der Verneinung.
+REIZ: „Ihr kauft kein Brot.“ / ___ pan.
+ LOES: no compráis | vosotros no compráis | vosotras no compráis
+ F compráis {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F compráis no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no compro {einzahl-mehrzahl: „compro“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no compras {einzahl-mehrzahl: „compras“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no compra {einzahl-mehrzahl: „compra“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no compramos {person-verwechselt: „compramos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F no compran {person-verwechselt: „compran“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F no compres {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F no compre {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F no compremos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F no compréis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F no compren {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F no comprar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Ihr“? Bilde dazu die Form von comprar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no compráis“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 23
+[W] Ergänze den spanischen Satz mit dem Verb trabajar und der Verneinung.
+REIZ: „Du arbeitest nicht zu Hause.“ / ___ en casa.
+ LOES: no trabajas | tú no trabajas
+ F trabajas {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F trabajas no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no trabajo {person-verwechselt: „trabajo“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F no trabaja {person-verwechselt: „trabaja“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F no trabajamos {einzahl-mehrzahl: „trabajamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no trabajáis {einzahl-mehrzahl: „trabajáis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no trabajan {einzahl-mehrzahl: „trabajan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no trabajes {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von trabajar.}
+ F no trabaje {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von trabajar.}
+ F no trabajemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von trabajar.}
+ F no trabajéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von trabajar.}
+ F no trabajen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von trabajar.}
+ F no trabajar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Du“? Bilde dazu die Form von trabajar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no trabajas“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 24
+[W] Ergänze den spanischen Satz mit dem Verb hablar und der Verneinung.
+REIZ: „Du sprichst kein Spanisch.“ / ___ español.
+ LOES: no hablas | tú no hablas
+ F hablas {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F hablas no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no hablo {person-verwechselt: „hablo“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F no habla {person-verwechselt: „habla“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F no hablamos {einzahl-mehrzahl: „hablamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no habláis {einzahl-mehrzahl: „habláis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no hablan {einzahl-mehrzahl: „hablan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no hables {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F no hable {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F no hablemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F no habléis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F no hablen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von hablar.}
+ F no hablar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Du“? Bilde dazu die Form von hablar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no hablas“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 25
+[W] Ergänze den spanischen Satz mit dem Verb comprar und der Verneinung.
+REIZ: „Wir kaufen kein Brot.“ / ___ pan.
+ LOES: no compramos | nosotros no compramos | nosotras no compramos
+ F compramos {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F compramos no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no compro {einzahl-mehrzahl: „compro“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no compras {einzahl-mehrzahl: „compras“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no compra {einzahl-mehrzahl: „compra“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no compráis {person-verwechselt: „compráis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F no compran {person-verwechselt: „compran“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F no compres {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F no compre {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F no compremos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F no compréis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F no compren {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F no comprar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Wir“? Bilde dazu die Form von comprar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no compramos“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 26
+[W] Ergänze den spanischen Satz mit dem Verb comprar und der Verneinung.
+REIZ: „Sie (Mehrzahl) kaufen kein Brot.“ / ___ pan.
+ LOES: no compran | ellos no compran | ellas no compran
+ F compran {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F compran no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no compro {einzahl-mehrzahl: „compro“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no compras {einzahl-mehrzahl: „compras“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no compra {einzahl-mehrzahl: „compra“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no compramos {person-verwechselt: „compramos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F no compráis {person-verwechselt: „compráis“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F no compres {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F no compre {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F no compremos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F no compréis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F no compren {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von comprar.}
+ F no comprar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Sie (Mehrzahl)“? Bilde dazu die Form von comprar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no compran“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 27
+[W] Ergänze den spanischen Satz mit dem Verb preparar und der Verneinung.
+REIZ: „Sie (eine Person) macht das Abendessen nicht.“ / ___ la cena.
+ LOES: no prepara | ella no prepara
+ F prepara {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F prepara no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no preparo {person-verwechselt: „preparo“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F no preparas {person-verwechselt: „preparas“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F no preparamos {einzahl-mehrzahl: „preparamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no preparáis {einzahl-mehrzahl: „preparáis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no preparan {einzahl-mehrzahl: „preparan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no prepares {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von preparar.}
+ F no prepare {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von preparar.}
+ F no preparemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von preparar.}
+ F no preparéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von preparar.}
+ F no preparen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von preparar.}
+ F no preparar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Sie (eine Person)“? Bilde dazu die Form von preparar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no prepara“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 28
+[W] Ergänze den spanischen Satz mit dem Verb bailar und der Verneinung.
+REIZ: „Ich tanze nicht auf der Feier.“ / ___ en la fiesta.
+ LOES: no bailo | yo no bailo
+ F bailo {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F bailo no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no bailas {person-verwechselt: „bailas“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F no baila {person-verwechselt: „baila“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F no bailamos {einzahl-mehrzahl: „bailamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no bailáis {einzahl-mehrzahl: „bailáis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no bailan {einzahl-mehrzahl: „bailan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no bailes {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F no baile {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F no bailemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F no bailéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F no bailen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von bailar.}
+ F no bailar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Ich“? Bilde dazu die Form von bailar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no bailo“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 29
+[W] Ergänze den spanischen Satz mit dem Verb escuchar und der Verneinung.
+REIZ: „Ich höre keine Musik.“ / ___ música.
+ LOES: no escucho | yo no escucho
+ F escucho {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F escucho no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no escuchas {person-verwechselt: „escuchas“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F no escucha {person-verwechselt: „escucha“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F no escuchamos {einzahl-mehrzahl: „escuchamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no escucháis {einzahl-mehrzahl: „escucháis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no escuchan {einzahl-mehrzahl: „escuchan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no escuches {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von escuchar.}
+ F no escuche {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von escuchar.}
+ F no escuchemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von escuchar.}
+ F no escuchéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von escuchar.}
+ F no escuchen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von escuchar.}
+ F no escuchar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Ich“? Bilde dazu die Form von escuchar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no escucho“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.
+## seed 30
+[W] Ergänze den spanischen Satz mit dem Verb dibujar und der Verneinung.
+REIZ: „Du zeichnest keine Katze.“ / ___ un gato.
+ LOES: no dibujas | tú no dibujas
+ F dibujas {verneinung-fehlt: Der deutsche Satz ist verneint. Welches kleine Wort gehört vor das Verb?}
+ F dibujas no {no-falsche-stelle: Im Spanischen steht no nicht hinter dem Verb.}
+ F no dibujo {person-verwechselt: „dibujo“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F no dibuja {person-verwechselt: „dibuja“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F no dibujamos {einzahl-mehrzahl: „dibujamos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no dibujáis {einzahl-mehrzahl: „dibujáis“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no dibujan {einzahl-mehrzahl: „dibujan“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F no dibujes {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von dibujar.}
+ F no dibuje {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von dibujar.}
+ F no dibujemos {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von dibujar.}
+ F no dibujéis {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von dibujar.}
+ F no dibujen {endung-von-er: Ein Verb auf -ar behält meist das a in der Endung. Prüfe die Endung von dibujar.}
+ F no dibujar {grundform-statt-form: Das ist die Grundform. Tausche die Endung -ar passend zur Person aus.}
+ TIPPS: Der Satz ist verneint. Du brauchst zwei Wörter. || Welche Person ist „Du“? Bilde dazu die Form von dibujar. || Das Verneinungswort steht vor dem Verb.
+ ERKL: Die Verneinung steht mit „no“ direkt vor dem Verb: „no dibujas“. Die Endung zeigt die Person, ein Pronomen ist nicht nötig.

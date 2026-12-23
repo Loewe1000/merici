@@ -3,6 +3,7 @@
 // ein Fehler im Konto-Schritt bricht die Anmeldung einer Person mit Zuordnung nicht ab, eine ohne Zuordnung (Sperre nicht prüfbar) schon.
 //   npx tsx --test ../../packages/kern/server/tests/mit-app/konto-login.test.ts   (in einer App; läuft in allen vieren)
 
+import { ALLE_MIT_EIGENEM } from "./eigenes-fach.ts";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
@@ -27,8 +28,8 @@ async function mitUmgebung<T>(env: Record<string, string | undefined>, f: () => 
   try { return await f(); } finally { for (const k of Object.keys(alt)) { if (alt[k] === undefined) delete process.env[k]; else process.env[k] = alt[k]; } }
 }
 
-const MIT = { MERICI_TEST_PRAEFIX: "1", KONTO_SCHICHT: "an", FAECHER: "mathe,physik,informatik,musik" };
-const OHNE = { MERICI_TEST_PRAEFIX: "1", KONTO_SCHICHT: undefined, FAECHER: "mathe,physik,informatik,musik" };
+const MIT = { MERICI_TEST_PRAEFIX: "1", KONTO_SCHICHT: "an", FAECHER: ALLE_MIT_EIGENEM };
+const OHNE = { MERICI_TEST_PRAEFIX: "1", KONTO_SCHICHT: undefined, FAECHER: ALLE_MIT_EIGENEM };
 
 async function welt(mock: MockOidc, db: Db) {
   resetOidcCache();

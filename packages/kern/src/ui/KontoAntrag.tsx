@@ -16,7 +16,7 @@ import "./konto-admin.css";
 interface KlasseKurz { id: string; name: string; studentCount: number; access?: string }
 interface KindKurz { id: string; name: string }
 
-export function KontoAntrag({ eigenesFach }: { eigenesFach: string }) {
+export function KontoAntrag({ eigenesFach, laufend }: { eigenesFach: string; laufend?: readonly string[] }) {
   const [klassen, setKlassen] = useState<KlasseKurz[] | null>(null);
   const [kinder, setKinder] = useState<KindKurz[] | null>(null);
   const [klasse, setKlasse] = useState<string | null>(null);
@@ -90,7 +90,7 @@ export function KontoAntrag({ eigenesFach }: { eigenesFach: string }) {
         </div>
         <div className="field">
           <span id="ka-antrag-fach">Zugang auch in</span>
-          <Select aria-labelledby="ka-antrag-fach" value={ziel} onChange={setZiel} placeholder="Fach wählen" options={antragZielFaecher(eigenesFach).map((f) => ({ value: f, label: fachName(f) }))} />
+          <Select aria-labelledby="ka-antrag-fach" value={ziel} onChange={setZiel} placeholder="Fach wählen" options={antragZielFaecher(eigenesFach, laufend).map((f) => ({ value: f, label: fachName(f) }))} />
         </div>
         <label className="field">
           <span>Hinweis (freiwillig)</span>

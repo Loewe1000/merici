@@ -39,6 +39,7 @@ import { istRechtArt, vergibRecht } from "./recht.ts";
 import { plattformAdminDerAnfrage, verlangeFrisch, verlangePlattformAdmin, zweitbestaetigungAktiv, type PlattformAdminSicht } from "./plattform-admin.ts";
 import { datenOrdnerVon, protokolliereFachPersonen } from "./protokoll-betrieb.ts";
 import { faecherListe, kontoUebersichtAn, kontoVerwaltungAn } from "./schalter.ts";
+import { fachFilterDerPerson } from "./sichtbare-faecher.ts";
 import { leseZugriffe, ZUGRIFF_ARTEN, ZUGRIFF_TAGE, type ZugriffArt } from "./zugriff.ts";
 import { kontoKontext, kontoPruefung, kontoSitzungDesBrowsers, type KontoKontext } from "./sitzung.ts";
 import {
@@ -283,7 +284,7 @@ export function kontoAdminRouten(deps: KontoAdminAbhaengigkeiten) {
       if (u.role !== "teacher") throw new HttpError(403, "Dafür fehlt die Berechtigung.");
       const person = personDerFachPerson(k.roh, k.fach, u.id);
       if (!person) throw new HttpError(403, "Dafür fehlt die Berechtigung.");
-      const faecher = faecherListe(env());
+      const faecher = faecherListe(env()).filter(fachFilterDerPerson(k.roh, person, env()));
       if (zielFach === k.fach || !faecher.includes(zielFach) || !FACH_NAME.test(zielFach)) throw new HttpError(400, "Ungültige Angabe: Fach.");
       // das Kind gehört zum eigenen Fach und die Lehrkraft darf es sehen (gemeinsame Klasse oder Admin des Fachs)
       const kind = deps.db.prepare("SELECT id, role FROM users WHERE id = ?").get(kindUserId) as { id: string; role: string } | undefined;

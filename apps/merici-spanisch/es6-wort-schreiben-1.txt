@@ -1,0 +1,520 @@
+## seed 1
+[W] Schreibe das Wort auf Spanisch.
+REIZ: die Schülerin
+ LOES: alumna | la alumna | estudiante | la estudiante (vor: la)
+ F compañera {wort-verwechselt: „compañera“ bedeutet „die Mitschülerin“. Gesucht ist etwas anderes.}
+ F la compañera {wort-verwechselt: „la compañera“ bedeutet „die Mitschülerin“. Gesucht ist etwas anderes.}
+ F compañero {wort-verwechselt: „compañero“ bedeutet „der Mitschüler“. Gesucht ist etwas anderes.}
+ F el compañero {wort-verwechselt: „el compañero“ bedeutet „der Mitschüler“. Gesucht ist etwas anderes.}
+ F profesor {wort-verwechselt: „profesor“ bedeutet „der Lehrer“. Gesucht ist etwas anderes.}
+ F el profesor {wort-verwechselt: „el profesor“ bedeutet „der Lehrer“. Gesucht ist etwas anderes.}
+ F profesora {wort-verwechselt: „profesora“ bedeutet „die Lehrerin“. Gesucht ist etwas anderes.}
+ F la profesora {wort-verwechselt: „la profesora“ bedeutet „die Lehrerin“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Schülerin“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „a“ und hat 6 Buchstaben.
+ ERKL: „die Schülerin“ heißt auf Spanisch „la alumna“.
+## seed 2
+[W] Schreibe das Wort auf Spanisch.
+REIZ: das Buch
+ LOES: libro | el libro (vor: el)
+ F tiza {wort-verwechselt: „tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ F la tiza {wort-verwechselt: „la tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ F cuaderno {wort-verwechselt: „cuaderno“ bedeutet „das Heft“. Gesucht ist etwas anderes.}
+ F el cuaderno {wort-verwechselt: „el cuaderno“ bedeutet „das Heft“. Gesucht ist etwas anderes.}
+ F pegamento {wort-verwechselt: „pegamento“ bedeutet „der Klebstoff“. Gesucht ist etwas anderes.}
+ F el pegamento {wort-verwechselt: „el pegamento“ bedeutet „der Klebstoff“. Gesucht ist etwas anderes.}
+ F mochila {wort-verwechselt: „mochila“ bedeutet „der Rucksack“. Gesucht ist etwas anderes.}
+ F la mochila {wort-verwechselt: „la mochila“ bedeutet „der Rucksack“. Gesucht ist etwas anderes.}
+ F papel {wort-verwechselt: „papel“ bedeutet „das Papier“. Gesucht ist etwas anderes.}
+ F el papel {wort-verwechselt: „el papel“ bedeutet „das Papier“. Gesucht ist etwas anderes.}
+ F mesa {wort-verwechselt: „mesa“ bedeutet „der Tisch“. Gesucht ist etwas anderes.}
+ F la mesa {wort-verwechselt: „la mesa“ bedeutet „der Tisch“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „das Buch“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „l“ und hat 5 Buchstaben.
+ ERKL: „das Buch“ heißt auf Spanisch „el libro“.
+## seed 3
+[W] Schreibe das Wort auf Spanisch.
+REIZ: der Computer
+ LOES: ordenador | el ordenador | computadora | la computadora | computador | el computador
+ F regla {wort-verwechselt: „regla“ bedeutet „das Lineal“. Gesucht ist etwas anderes.}
+ F la regla {wort-verwechselt: „la regla“ bedeutet „das Lineal“. Gesucht ist etwas anderes.}
+ F lápiz {wort-verwechselt: „lápiz“ bedeutet „der Bleistift“. Gesucht ist etwas anderes.}
+ F el lápiz {wort-verwechselt: „el lápiz“ bedeutet „der Bleistift“. Gesucht ist etwas anderes.}
+ F horario {wort-verwechselt: „horario“ bedeutet „der Stundenplan“. Gesucht ist etwas anderes.}
+ F el horario {wort-verwechselt: „el horario“ bedeutet „der Stundenplan“. Gesucht ist etwas anderes.}
+ F puerta {wort-verwechselt: „puerta“ bedeutet „die Tür“. Gesucht ist etwas anderes.}
+ F la puerta {wort-verwechselt: „la puerta“ bedeutet „die Tür“. Gesucht ist etwas anderes.}
+ F goma {wort-verwechselt: „goma“ bedeutet „der Radiergummi“. Gesucht ist etwas anderes.}
+ F la goma {wort-verwechselt: „la goma“ bedeutet „der Radiergummi“. Gesucht ist etwas anderes.}
+ F calculadora {wort-verwechselt: „calculadora“ bedeutet „der Taschenrechner“. Gesucht ist etwas anderes.}
+ F la calculadora {wort-verwechselt: „la calculadora“ bedeutet „der Taschenrechner“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Computer“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „o“ und hat 9 Buchstaben.
+ ERKL: „der Computer“ heißt auf Spanisch „el ordenador“.
+## seed 4
+[W] Schreibe das Wort auf Spanisch.
+REIZ: das Wörterbuch
+ LOES: diccionario | el diccionario (vor: el)
+ F mochila {wort-verwechselt: „mochila“ bedeutet „der Rucksack“. Gesucht ist etwas anderes.}
+ F la mochila {wort-verwechselt: „la mochila“ bedeutet „der Rucksack“. Gesucht ist etwas anderes.}
+ F tiza {wort-verwechselt: „tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ F la tiza {wort-verwechselt: „la tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ F calculadora {wort-verwechselt: „calculadora“ bedeutet „der Taschenrechner“. Gesucht ist etwas anderes.}
+ F la calculadora {wort-verwechselt: „la calculadora“ bedeutet „der Taschenrechner“. Gesucht ist etwas anderes.}
+ F puerta {wort-verwechselt: „puerta“ bedeutet „die Tür“. Gesucht ist etwas anderes.}
+ F la puerta {wort-verwechselt: „la puerta“ bedeutet „die Tür“. Gesucht ist etwas anderes.}
+ F silla {wort-verwechselt: „silla“ bedeutet „der Stuhl“. Gesucht ist etwas anderes.}
+ F la silla {wort-verwechselt: „la silla“ bedeutet „der Stuhl“. Gesucht ist etwas anderes.}
+ F bolígrafo {wort-verwechselt: „bolígrafo“ bedeutet „der Kugelschreiber“. Gesucht ist etwas anderes.}
+ F el bolígrafo {wort-verwechselt: „el bolígrafo“ bedeutet „der Kugelschreiber“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „das Wörterbuch“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „d“ und hat 11 Buchstaben.
+ ERKL: „das Wörterbuch“ heißt auf Spanisch „el diccionario“.
+## seed 5
+[W] Schreibe das Wort auf Spanisch.
+REIZ: der Schulhof
+ LOES: patio | el patio (vor: el)
+ F cafetería {wort-verwechselt: „cafetería“ bedeutet „die Cafeteria“. Gesucht ist etwas anderes.}
+ F la cafetería {wort-verwechselt: „la cafetería“ bedeutet „die Cafeteria“. Gesucht ist etwas anderes.}
+ F aula {wort-verwechselt: „aula“ bedeutet „der Klassenraum“. Gesucht ist etwas anderes.}
+ F el aula {wort-verwechselt: „el aula“ bedeutet „der Klassenraum“. Gesucht ist etwas anderes.}
+ F biblioteca {wort-verwechselt: „biblioteca“ bedeutet „die Bibliothek“. Gesucht ist etwas anderes.}
+ F la biblioteca {wort-verwechselt: „la biblioteca“ bedeutet „die Bibliothek“. Gesucht ist etwas anderes.}
+ F secretaría {wort-verwechselt: „secretaría“ bedeutet „das Sekretariat“. Gesucht ist etwas anderes.}
+ F la secretaría {wort-verwechselt: „la secretaría“ bedeutet „das Sekretariat“. Gesucht ist etwas anderes.}
+ F comedor {wort-verwechselt: „comedor“ bedeutet „der Speisesaal“. Gesucht ist etwas anderes.}
+ F el comedor {wort-verwechselt: „el comedor“ bedeutet „der Speisesaal“. Gesucht ist etwas anderes.}
+ F pasillo {wort-verwechselt: „pasillo“ bedeutet „der Flur“. Gesucht ist etwas anderes.}
+ F el pasillo {wort-verwechselt: „el pasillo“ bedeutet „der Flur“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Schulhof“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „p“ und hat 5 Buchstaben.
+ ERKL: „der Schulhof“ heißt auf Spanisch „el patio“.
+## seed 6
+[W] Schreibe das Wort auf Spanisch.
+REIZ: der Bleistift
+ LOES: lápiz | el lápiz (vor: el)
+ F tiza {wort-verwechselt: „tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ F la tiza {wort-verwechselt: „la tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ F diccionario {wort-verwechselt: „diccionario“ bedeutet „das Wörterbuch“. Gesucht ist etwas anderes.}
+ F el diccionario {wort-verwechselt: „el diccionario“ bedeutet „das Wörterbuch“. Gesucht ist etwas anderes.}
+ F pegamento {wort-verwechselt: „pegamento“ bedeutet „der Klebstoff“. Gesucht ist etwas anderes.}
+ F el pegamento {wort-verwechselt: „el pegamento“ bedeutet „der Klebstoff“. Gesucht ist etwas anderes.}
+ F silla {wort-verwechselt: „silla“ bedeutet „der Stuhl“. Gesucht ist etwas anderes.}
+ F la silla {wort-verwechselt: „la silla“ bedeutet „der Stuhl“. Gesucht ist etwas anderes.}
+ F bolígrafo {wort-verwechselt: „bolígrafo“ bedeutet „der Kugelschreiber“. Gesucht ist etwas anderes.}
+ F el bolígrafo {wort-verwechselt: „el bolígrafo“ bedeutet „der Kugelschreiber“. Gesucht ist etwas anderes.}
+ F horario {wort-verwechselt: „horario“ bedeutet „der Stundenplan“. Gesucht ist etwas anderes.}
+ F el horario {wort-verwechselt: „el horario“ bedeutet „der Stundenplan“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Bleistift“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „l“ und hat 5 Buchstaben.
+ ERKL: „der Bleistift“ heißt auf Spanisch „el lápiz“.
+## seed 7
+[W] Schreibe das Wort auf Spanisch.
+REIZ: der Schulhof
+ LOES: patio | el patio (vor: el)
+ F aula {wort-verwechselt: „aula“ bedeutet „der Klassenraum“. Gesucht ist etwas anderes.}
+ F el aula {wort-verwechselt: „el aula“ bedeutet „der Klassenraum“. Gesucht ist etwas anderes.}
+ F biblioteca {wort-verwechselt: „biblioteca“ bedeutet „die Bibliothek“. Gesucht ist etwas anderes.}
+ F la biblioteca {wort-verwechselt: „la biblioteca“ bedeutet „die Bibliothek“. Gesucht ist etwas anderes.}
+ F cafetería {wort-verwechselt: „cafetería“ bedeutet „die Cafeteria“. Gesucht ist etwas anderes.}
+ F la cafetería {wort-verwechselt: „la cafetería“ bedeutet „die Cafeteria“. Gesucht ist etwas anderes.}
+ F pasillo {wort-verwechselt: „pasillo“ bedeutet „der Flur“. Gesucht ist etwas anderes.}
+ F el pasillo {wort-verwechselt: „el pasillo“ bedeutet „der Flur“. Gesucht ist etwas anderes.}
+ F secretaría {wort-verwechselt: „secretaría“ bedeutet „das Sekretariat“. Gesucht ist etwas anderes.}
+ F la secretaría {wort-verwechselt: „la secretaría“ bedeutet „das Sekretariat“. Gesucht ist etwas anderes.}
+ F comedor {wort-verwechselt: „comedor“ bedeutet „der Speisesaal“. Gesucht ist etwas anderes.}
+ F el comedor {wort-verwechselt: „el comedor“ bedeutet „der Speisesaal“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Schulhof“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „p“ und hat 5 Buchstaben.
+ ERKL: „der Schulhof“ heißt auf Spanisch „el patio“.
+## seed 8
+[W] Schreibe das Wort auf Spanisch.
+REIZ: der Stundenplan
+ LOES: horario | el horario (vor: el)
+ F calculadora {wort-verwechselt: „calculadora“ bedeutet „der Taschenrechner“. Gesucht ist etwas anderes.}
+ F la calculadora {wort-verwechselt: „la calculadora“ bedeutet „der Taschenrechner“. Gesucht ist etwas anderes.}
+ F tiza {wort-verwechselt: „tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ F la tiza {wort-verwechselt: „la tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ F sacapuntas {wort-verwechselt: „sacapuntas“ bedeutet „der Anspitzer“. Gesucht ist etwas anderes.}
+ F el sacapuntas {wort-verwechselt: „el sacapuntas“ bedeutet „der Anspitzer“. Gesucht ist etwas anderes.}
+ F mesa {wort-verwechselt: „mesa“ bedeutet „der Tisch“. Gesucht ist etwas anderes.}
+ F la mesa {wort-verwechselt: „la mesa“ bedeutet „der Tisch“. Gesucht ist etwas anderes.}
+ F estuche {wort-verwechselt: „estuche“ bedeutet „das Mäppchen“. Gesucht ist etwas anderes.}
+ F el estuche {wort-verwechselt: „el estuche“ bedeutet „das Mäppchen“. Gesucht ist etwas anderes.}
+ F ordenador {wort-verwechselt: „ordenador“ bedeutet „der Computer“. Gesucht ist etwas anderes.}
+ F el ordenador {wort-verwechselt: „el ordenador“ bedeutet „der Computer“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Stundenplan“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „h“ und hat 7 Buchstaben.
+ ERKL: „der Stundenplan“ heißt auf Spanisch „el horario“.
+## seed 9
+[W] Schreibe das Wort auf Spanisch.
+REIZ: das Fenster
+ LOES: ventana | la ventana (vor: la)
+ F sacapuntas {wort-verwechselt: „sacapuntas“ bedeutet „der Anspitzer“. Gesucht ist etwas anderes.}
+ F el sacapuntas {wort-verwechselt: „el sacapuntas“ bedeutet „der Anspitzer“. Gesucht ist etwas anderes.}
+ F bolígrafo {wort-verwechselt: „bolígrafo“ bedeutet „der Kugelschreiber“. Gesucht ist etwas anderes.}
+ F el bolígrafo {wort-verwechselt: „el bolígrafo“ bedeutet „der Kugelschreiber“. Gesucht ist etwas anderes.}
+ F estuche {wort-verwechselt: „estuche“ bedeutet „das Mäppchen“. Gesucht ist etwas anderes.}
+ F el estuche {wort-verwechselt: „el estuche“ bedeutet „das Mäppchen“. Gesucht ist etwas anderes.}
+ F papel {wort-verwechselt: „papel“ bedeutet „das Papier“. Gesucht ist etwas anderes.}
+ F el papel {wort-verwechselt: „el papel“ bedeutet „das Papier“. Gesucht ist etwas anderes.}
+ F calculadora {wort-verwechselt: „calculadora“ bedeutet „der Taschenrechner“. Gesucht ist etwas anderes.}
+ F la calculadora {wort-verwechselt: „la calculadora“ bedeutet „der Taschenrechner“. Gesucht ist etwas anderes.}
+ F tiza {wort-verwechselt: „tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ F la tiza {wort-verwechselt: „la tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „das Fenster“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „v“ und hat 7 Buchstaben.
+ ERKL: „das Fenster“ heißt auf Spanisch „la ventana“.
+## seed 10
+[W] Schreibe das Wort auf Spanisch.
+REIZ: die Turnhalle
+ LOES: gimnasio | el gimnasio (vor: el)
+ F cafetería {wort-verwechselt: „cafetería“ bedeutet „die Cafeteria“. Gesucht ist etwas anderes.}
+ F la cafetería {wort-verwechselt: „la cafetería“ bedeutet „die Cafeteria“. Gesucht ist etwas anderes.}
+ F comedor {wort-verwechselt: „comedor“ bedeutet „der Speisesaal“. Gesucht ist etwas anderes.}
+ F el comedor {wort-verwechselt: „el comedor“ bedeutet „der Speisesaal“. Gesucht ist etwas anderes.}
+ F aula {wort-verwechselt: „aula“ bedeutet „der Klassenraum“. Gesucht ist etwas anderes.}
+ F el aula {wort-verwechselt: „el aula“ bedeutet „der Klassenraum“. Gesucht ist etwas anderes.}
+ F biblioteca {wort-verwechselt: „biblioteca“ bedeutet „die Bibliothek“. Gesucht ist etwas anderes.}
+ F la biblioteca {wort-verwechselt: „la biblioteca“ bedeutet „die Bibliothek“. Gesucht ist etwas anderes.}
+ F patio {wort-verwechselt: „patio“ bedeutet „der Schulhof“. Gesucht ist etwas anderes.}
+ F el patio {wort-verwechselt: „el patio“ bedeutet „der Schulhof“. Gesucht ist etwas anderes.}
+ F pasillo {wort-verwechselt: „pasillo“ bedeutet „der Flur“. Gesucht ist etwas anderes.}
+ F el pasillo {wort-verwechselt: „el pasillo“ bedeutet „der Flur“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Turnhalle“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „g“ und hat 8 Buchstaben.
+ ERKL: „die Turnhalle“ heißt auf Spanisch „el gimnasio“.
+## seed 11
+[W] Schreibe das Wort auf Spanisch.
+REIZ: der Stundenplan
+ LOES: horario | el horario (vor: el)
+ F tijeras {wort-verwechselt: „tijeras“ bedeutet „die Schere“. Gesucht ist etwas anderes.}
+ F las tijeras {wort-verwechselt: „las tijeras“ bedeutet „die Schere“. Gesucht ist etwas anderes.}
+ F tiza {wort-verwechselt: „tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ F la tiza {wort-verwechselt: „la tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ F mochila {wort-verwechselt: „mochila“ bedeutet „der Rucksack“. Gesucht ist etwas anderes.}
+ F la mochila {wort-verwechselt: „la mochila“ bedeutet „der Rucksack“. Gesucht ist etwas anderes.}
+ F ventana {wort-verwechselt: „ventana“ bedeutet „das Fenster“. Gesucht ist etwas anderes.}
+ F la ventana {wort-verwechselt: „la ventana“ bedeutet „das Fenster“. Gesucht ist etwas anderes.}
+ F puerta {wort-verwechselt: „puerta“ bedeutet „die Tür“. Gesucht ist etwas anderes.}
+ F la puerta {wort-verwechselt: „la puerta“ bedeutet „die Tür“. Gesucht ist etwas anderes.}
+ F regla {wort-verwechselt: „regla“ bedeutet „das Lineal“. Gesucht ist etwas anderes.}
+ F la regla {wort-verwechselt: „la regla“ bedeutet „das Lineal“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Stundenplan“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „h“ und hat 7 Buchstaben.
+ ERKL: „der Stundenplan“ heißt auf Spanisch „el horario“.
+## seed 12
+[W] Schreibe das Wort auf Spanisch.
+REIZ: der Computer
+ LOES: ordenador | el ordenador | computadora | la computadora | computador | el computador
+ F goma {wort-verwechselt: „goma“ bedeutet „der Radiergummi“. Gesucht ist etwas anderes.}
+ F la goma {wort-verwechselt: „la goma“ bedeutet „der Radiergummi“. Gesucht ist etwas anderes.}
+ F diccionario {wort-verwechselt: „diccionario“ bedeutet „das Wörterbuch“. Gesucht ist etwas anderes.}
+ F el diccionario {wort-verwechselt: „el diccionario“ bedeutet „das Wörterbuch“. Gesucht ist etwas anderes.}
+ F papel {wort-verwechselt: „papel“ bedeutet „das Papier“. Gesucht ist etwas anderes.}
+ F el papel {wort-verwechselt: „el papel“ bedeutet „das Papier“. Gesucht ist etwas anderes.}
+ F pegamento {wort-verwechselt: „pegamento“ bedeutet „der Klebstoff“. Gesucht ist etwas anderes.}
+ F el pegamento {wort-verwechselt: „el pegamento“ bedeutet „der Klebstoff“. Gesucht ist etwas anderes.}
+ F cuaderno {wort-verwechselt: „cuaderno“ bedeutet „das Heft“. Gesucht ist etwas anderes.}
+ F el cuaderno {wort-verwechselt: „el cuaderno“ bedeutet „das Heft“. Gesucht ist etwas anderes.}
+ F regla {wort-verwechselt: „regla“ bedeutet „das Lineal“. Gesucht ist etwas anderes.}
+ F la regla {wort-verwechselt: „la regla“ bedeutet „das Lineal“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Computer“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „o“ und hat 9 Buchstaben.
+ ERKL: „der Computer“ heißt auf Spanisch „el ordenador“.
+## seed 13
+[W] Schreibe das Wort auf Spanisch.
+REIZ: die Bibliothek
+ LOES: biblioteca | la biblioteca (vor: la)
+ F comedor {wort-verwechselt: „comedor“ bedeutet „der Speisesaal“. Gesucht ist etwas anderes.}
+ F el comedor {wort-verwechselt: „el comedor“ bedeutet „der Speisesaal“. Gesucht ist etwas anderes.}
+ F pasillo {wort-verwechselt: „pasillo“ bedeutet „der Flur“. Gesucht ist etwas anderes.}
+ F el pasillo {wort-verwechselt: „el pasillo“ bedeutet „der Flur“. Gesucht ist etwas anderes.}
+ F cafetería {wort-verwechselt: „cafetería“ bedeutet „die Cafeteria“. Gesucht ist etwas anderes.}
+ F la cafetería {wort-verwechselt: „la cafetería“ bedeutet „die Cafeteria“. Gesucht ist etwas anderes.}
+ F gimnasio {wort-verwechselt: „gimnasio“ bedeutet „die Turnhalle“. Gesucht ist etwas anderes.}
+ F el gimnasio {wort-verwechselt: „el gimnasio“ bedeutet „die Turnhalle“. Gesucht ist etwas anderes.}
+ F aula {wort-verwechselt: „aula“ bedeutet „der Klassenraum“. Gesucht ist etwas anderes.}
+ F el aula {wort-verwechselt: „el aula“ bedeutet „der Klassenraum“. Gesucht ist etwas anderes.}
+ F patio {wort-verwechselt: „patio“ bedeutet „der Schulhof“. Gesucht ist etwas anderes.}
+ F el patio {wort-verwechselt: „el patio“ bedeutet „der Schulhof“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Bibliothek“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „b“ und hat 10 Buchstaben.
+ ERKL: „die Bibliothek“ heißt auf Spanisch „la biblioteca“.
+## seed 14
+[W] Schreibe das Wort auf Spanisch.
+REIZ: die Mitschülerin
+ LOES: compañera | la compañera (vor: la)
+ F alumno {wort-verwechselt: „alumno“ bedeutet „der Schüler“. Gesucht ist etwas anderes.}
+ F el alumno {wort-verwechselt: „el alumno“ bedeutet „der Schüler“. Gesucht ist etwas anderes.}
+ F profesor {wort-verwechselt: „profesor“ bedeutet „der Lehrer“. Gesucht ist etwas anderes.}
+ F el profesor {wort-verwechselt: „el profesor“ bedeutet „der Lehrer“. Gesucht ist etwas anderes.}
+ F alumna {wort-verwechselt: „alumna“ bedeutet „die Schülerin“. Gesucht ist etwas anderes.}
+ F la alumna {wort-verwechselt: „la alumna“ bedeutet „die Schülerin“. Gesucht ist etwas anderes.}
+ F profesora {wort-verwechselt: „profesora“ bedeutet „die Lehrerin“. Gesucht ist etwas anderes.}
+ F la profesora {wort-verwechselt: „la profesora“ bedeutet „die Lehrerin“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Mitschülerin“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „c“ und hat 9 Buchstaben.
+ ERKL: „die Mitschülerin“ heißt auf Spanisch „la compañera“.
+## seed 15
+[W] Schreibe das Wort auf Spanisch.
+REIZ: der Bleistift
+ LOES: lápiz | el lápiz (vor: el)
+ F mesa {wort-verwechselt: „mesa“ bedeutet „der Tisch“. Gesucht ist etwas anderes.}
+ F la mesa {wort-verwechselt: „la mesa“ bedeutet „der Tisch“. Gesucht ist etwas anderes.}
+ F silla {wort-verwechselt: „silla“ bedeutet „der Stuhl“. Gesucht ist etwas anderes.}
+ F la silla {wort-verwechselt: „la silla“ bedeutet „der Stuhl“. Gesucht ist etwas anderes.}
+ F goma {wort-verwechselt: „goma“ bedeutet „der Radiergummi“. Gesucht ist etwas anderes.}
+ F la goma {wort-verwechselt: „la goma“ bedeutet „der Radiergummi“. Gesucht ist etwas anderes.}
+ F ventana {wort-verwechselt: „ventana“ bedeutet „das Fenster“. Gesucht ist etwas anderes.}
+ F la ventana {wort-verwechselt: „la ventana“ bedeutet „das Fenster“. Gesucht ist etwas anderes.}
+ F tijeras {wort-verwechselt: „tijeras“ bedeutet „die Schere“. Gesucht ist etwas anderes.}
+ F las tijeras {wort-verwechselt: „las tijeras“ bedeutet „die Schere“. Gesucht ist etwas anderes.}
+ F tiza {wort-verwechselt: „tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ F la tiza {wort-verwechselt: „la tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Bleistift“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „l“ und hat 5 Buchstaben.
+ ERKL: „der Bleistift“ heißt auf Spanisch „el lápiz“.
+## seed 16
+[W] Schreibe das Wort auf Spanisch.
+REIZ: der Tisch
+ LOES: mesa | la mesa | pupitre | el pupitre
+ F silla {wort-verwechselt: „silla“ bedeutet „der Stuhl“. Gesucht ist etwas anderes.}
+ F la silla {wort-verwechselt: „la silla“ bedeutet „der Stuhl“. Gesucht ist etwas anderes.}
+ F papel {wort-verwechselt: „papel“ bedeutet „das Papier“. Gesucht ist etwas anderes.}
+ F el papel {wort-verwechselt: „el papel“ bedeutet „das Papier“. Gesucht ist etwas anderes.}
+ F goma {wort-verwechselt: „goma“ bedeutet „der Radiergummi“. Gesucht ist etwas anderes.}
+ F la goma {wort-verwechselt: „la goma“ bedeutet „der Radiergummi“. Gesucht ist etwas anderes.}
+ F cuaderno {wort-verwechselt: „cuaderno“ bedeutet „das Heft“. Gesucht ist etwas anderes.}
+ F el cuaderno {wort-verwechselt: „el cuaderno“ bedeutet „das Heft“. Gesucht ist etwas anderes.}
+ F ordenador {wort-verwechselt: „ordenador“ bedeutet „der Computer“. Gesucht ist etwas anderes.}
+ F el ordenador {wort-verwechselt: „el ordenador“ bedeutet „der Computer“. Gesucht ist etwas anderes.}
+ F calculadora {wort-verwechselt: „calculadora“ bedeutet „der Taschenrechner“. Gesucht ist etwas anderes.}
+ F la calculadora {wort-verwechselt: „la calculadora“ bedeutet „der Taschenrechner“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Tisch“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „m“ und hat 4 Buchstaben.
+ ERKL: „der Tisch“ heißt auf Spanisch „la mesa“.
+## seed 17
+[W] Schreibe das Wort auf Spanisch.
+REIZ: das Mäppchen
+ LOES: estuche | el estuche (vor: el)
+ F mesa {wort-verwechselt: „mesa“ bedeutet „der Tisch“. Gesucht ist etwas anderes.}
+ F la mesa {wort-verwechselt: „la mesa“ bedeutet „der Tisch“. Gesucht ist etwas anderes.}
+ F ventana {wort-verwechselt: „ventana“ bedeutet „das Fenster“. Gesucht ist etwas anderes.}
+ F la ventana {wort-verwechselt: „la ventana“ bedeutet „das Fenster“. Gesucht ist etwas anderes.}
+ F sacapuntas {wort-verwechselt: „sacapuntas“ bedeutet „der Anspitzer“. Gesucht ist etwas anderes.}
+ F el sacapuntas {wort-verwechselt: „el sacapuntas“ bedeutet „der Anspitzer“. Gesucht ist etwas anderes.}
+ F pizarra {wort-verwechselt: „pizarra“ bedeutet „die Tafel“. Gesucht ist etwas anderes.}
+ F la pizarra {wort-verwechselt: „la pizarra“ bedeutet „die Tafel“. Gesucht ist etwas anderes.}
+ F lápiz {wort-verwechselt: „lápiz“ bedeutet „der Bleistift“. Gesucht ist etwas anderes.}
+ F el lápiz {wort-verwechselt: „el lápiz“ bedeutet „der Bleistift“. Gesucht ist etwas anderes.}
+ F ordenador {wort-verwechselt: „ordenador“ bedeutet „der Computer“. Gesucht ist etwas anderes.}
+ F el ordenador {wort-verwechselt: „el ordenador“ bedeutet „der Computer“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „das Mäppchen“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „e“ und hat 7 Buchstaben.
+ ERKL: „das Mäppchen“ heißt auf Spanisch „el estuche“.
+## seed 18
+[W] Schreibe das Wort auf Spanisch.
+REIZ: die Tür
+ LOES: puerta | la puerta (vor: la)
+ F pizarra {wort-verwechselt: „pizarra“ bedeutet „die Tafel“. Gesucht ist etwas anderes.}
+ F la pizarra {wort-verwechselt: „la pizarra“ bedeutet „die Tafel“. Gesucht ist etwas anderes.}
+ F lápiz {wort-verwechselt: „lápiz“ bedeutet „der Bleistift“. Gesucht ist etwas anderes.}
+ F el lápiz {wort-verwechselt: „el lápiz“ bedeutet „der Bleistift“. Gesucht ist etwas anderes.}
+ F mochila {wort-verwechselt: „mochila“ bedeutet „der Rucksack“. Gesucht ist etwas anderes.}
+ F la mochila {wort-verwechselt: „la mochila“ bedeutet „der Rucksack“. Gesucht ist etwas anderes.}
+ F calculadora {wort-verwechselt: „calculadora“ bedeutet „der Taschenrechner“. Gesucht ist etwas anderes.}
+ F la calculadora {wort-verwechselt: „la calculadora“ bedeutet „der Taschenrechner“. Gesucht ist etwas anderes.}
+ F ventana {wort-verwechselt: „ventana“ bedeutet „das Fenster“. Gesucht ist etwas anderes.}
+ F la ventana {wort-verwechselt: „la ventana“ bedeutet „das Fenster“. Gesucht ist etwas anderes.}
+ F tiza {wort-verwechselt: „tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ F la tiza {wort-verwechselt: „la tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Tür“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „p“ und hat 6 Buchstaben.
+ ERKL: „die Tür“ heißt auf Spanisch „la puerta“.
+## seed 19
+[W] Schreibe das Wort auf Spanisch.
+REIZ: das Papier
+ LOES: papel | el papel (vor: el)
+ F bolígrafo {wort-verwechselt: „bolígrafo“ bedeutet „der Kugelschreiber“. Gesucht ist etwas anderes.}
+ F el bolígrafo {wort-verwechselt: „el bolígrafo“ bedeutet „der Kugelschreiber“. Gesucht ist etwas anderes.}
+ F mochila {wort-verwechselt: „mochila“ bedeutet „der Rucksack“. Gesucht ist etwas anderes.}
+ F la mochila {wort-verwechselt: „la mochila“ bedeutet „der Rucksack“. Gesucht ist etwas anderes.}
+ F puerta {wort-verwechselt: „puerta“ bedeutet „die Tür“. Gesucht ist etwas anderes.}
+ F la puerta {wort-verwechselt: „la puerta“ bedeutet „die Tür“. Gesucht ist etwas anderes.}
+ F tiza {wort-verwechselt: „tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ F la tiza {wort-verwechselt: „la tiza“ bedeutet „die Kreide“. Gesucht ist etwas anderes.}
+ F goma {wort-verwechselt: „goma“ bedeutet „der Radiergummi“. Gesucht ist etwas anderes.}
+ F la goma {wort-verwechselt: „la goma“ bedeutet „der Radiergummi“. Gesucht ist etwas anderes.}
+ F sacapuntas {wort-verwechselt: „sacapuntas“ bedeutet „der Anspitzer“. Gesucht ist etwas anderes.}
+ F el sacapuntas {wort-verwechselt: „el sacapuntas“ bedeutet „der Anspitzer“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „das Papier“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „p“ und hat 5 Buchstaben.
+ ERKL: „das Papier“ heißt auf Spanisch „el papel“.
+## seed 20
+[W] Schreibe das Wort auf Spanisch.
+REIZ: der Anspitzer
+ LOES: sacapuntas | el sacapuntas (vor: el)
+ F diccionario {wort-verwechselt: „diccionario“ bedeutet „das Wörterbuch“. Gesucht ist etwas anderes.}
+ F el diccionario {wort-verwechselt: „el diccionario“ bedeutet „das Wörterbuch“. Gesucht ist etwas anderes.}
+ F tijeras {wort-verwechselt: „tijeras“ bedeutet „die Schere“. Gesucht ist etwas anderes.}
+ F las tijeras {wort-verwechselt: „las tijeras“ bedeutet „die Schere“. Gesucht ist etwas anderes.}
+ F goma {wort-verwechselt: „goma“ bedeutet „der Radiergummi“. Gesucht ist etwas anderes.}
+ F la goma {wort-verwechselt: „la goma“ bedeutet „der Radiergummi“. Gesucht ist etwas anderes.}
+ F cuaderno {wort-verwechselt: „cuaderno“ bedeutet „das Heft“. Gesucht ist etwas anderes.}
+ F el cuaderno {wort-verwechselt: „el cuaderno“ bedeutet „das Heft“. Gesucht ist etwas anderes.}
+ F calculadora {wort-verwechselt: „calculadora“ bedeutet „der Taschenrechner“. Gesucht ist etwas anderes.}
+ F la calculadora {wort-verwechselt: „la calculadora“ bedeutet „der Taschenrechner“. Gesucht ist etwas anderes.}
+ F pizarra {wort-verwechselt: „pizarra“ bedeutet „die Tafel“. Gesucht ist etwas anderes.}
+ F la pizarra {wort-verwechselt: „la pizarra“ bedeutet „die Tafel“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Anspitzer“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „s“ und hat 10 Buchstaben.
+ ERKL: „der Anspitzer“ heißt auf Spanisch „el sacapuntas“.
+## seed 21
+[W] Schreibe das Wort auf Spanisch.
+REIZ: der Lehrer
+ LOES: profesor | el profesor | maestro | el maestro (vor: el)
+ F compañero {wort-verwechselt: „compañero“ bedeutet „der Mitschüler“. Gesucht ist etwas anderes.}
+ F el compañero {wort-verwechselt: „el compañero“ bedeutet „der Mitschüler“. Gesucht ist etwas anderes.}
+ F alumno {wort-verwechselt: „alumno“ bedeutet „der Schüler“. Gesucht ist etwas anderes.}
+ F el alumno {wort-verwechselt: „el alumno“ bedeutet „der Schüler“. Gesucht ist etwas anderes.}
+ F compañera {wort-verwechselt: „compañera“ bedeutet „die Mitschülerin“. Gesucht ist etwas anderes.}
+ F la compañera {wort-verwechselt: „la compañera“ bedeutet „die Mitschülerin“. Gesucht ist etwas anderes.}
+ F alumna {wort-verwechselt: „alumna“ bedeutet „die Schülerin“. Gesucht ist etwas anderes.}
+ F la alumna {wort-verwechselt: „la alumna“ bedeutet „die Schülerin“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Lehrer“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „p“ und hat 8 Buchstaben.
+ ERKL: „der Lehrer“ heißt auf Spanisch „el profesor“.
+## seed 22
+[W] Schreibe das Wort auf Spanisch.
+REIZ: die Mitschülerin
+ LOES: compañera | la compañera (vor: la)
+ F alumno {wort-verwechselt: „alumno“ bedeutet „der Schüler“. Gesucht ist etwas anderes.}
+ F el alumno {wort-verwechselt: „el alumno“ bedeutet „der Schüler“. Gesucht ist etwas anderes.}
+ F profesor {wort-verwechselt: „profesor“ bedeutet „der Lehrer“. Gesucht ist etwas anderes.}
+ F el profesor {wort-verwechselt: „el profesor“ bedeutet „der Lehrer“. Gesucht ist etwas anderes.}
+ F alumna {wort-verwechselt: „alumna“ bedeutet „die Schülerin“. Gesucht ist etwas anderes.}
+ F la alumna {wort-verwechselt: „la alumna“ bedeutet „die Schülerin“. Gesucht ist etwas anderes.}
+ F profesora {wort-verwechselt: „profesora“ bedeutet „die Lehrerin“. Gesucht ist etwas anderes.}
+ F la profesora {wort-verwechselt: „la profesora“ bedeutet „die Lehrerin“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Mitschülerin“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „c“ und hat 9 Buchstaben.
+ ERKL: „die Mitschülerin“ heißt auf Spanisch „la compañera“.
+## seed 23
+[W] Schreibe das Wort auf Spanisch.
+REIZ: der Flur
+ LOES: pasillo | el pasillo (vor: el)
+ F secretaría {wort-verwechselt: „secretaría“ bedeutet „das Sekretariat“. Gesucht ist etwas anderes.}
+ F la secretaría {wort-verwechselt: „la secretaría“ bedeutet „das Sekretariat“. Gesucht ist etwas anderes.}
+ F patio {wort-verwechselt: „patio“ bedeutet „der Schulhof“. Gesucht ist etwas anderes.}
+ F el patio {wort-verwechselt: „el patio“ bedeutet „der Schulhof“. Gesucht ist etwas anderes.}
+ F aula {wort-verwechselt: „aula“ bedeutet „der Klassenraum“. Gesucht ist etwas anderes.}
+ F el aula {wort-verwechselt: „el aula“ bedeutet „der Klassenraum“. Gesucht ist etwas anderes.}
+ F cafetería {wort-verwechselt: „cafetería“ bedeutet „die Cafeteria“. Gesucht ist etwas anderes.}
+ F la cafetería {wort-verwechselt: „la cafetería“ bedeutet „die Cafeteria“. Gesucht ist etwas anderes.}
+ F gimnasio {wort-verwechselt: „gimnasio“ bedeutet „die Turnhalle“. Gesucht ist etwas anderes.}
+ F el gimnasio {wort-verwechselt: „el gimnasio“ bedeutet „die Turnhalle“. Gesucht ist etwas anderes.}
+ F comedor {wort-verwechselt: „comedor“ bedeutet „der Speisesaal“. Gesucht ist etwas anderes.}
+ F el comedor {wort-verwechselt: „el comedor“ bedeutet „der Speisesaal“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Flur“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „p“ und hat 7 Buchstaben.
+ ERKL: „der Flur“ heißt auf Spanisch „el pasillo“.
+## seed 24
+[W] Schreibe das Wort auf Spanisch.
+REIZ: der Klassenraum
+ LOES: aula | el aula | clase | la clase
+ F biblioteca {wort-verwechselt: „biblioteca“ bedeutet „die Bibliothek“. Gesucht ist etwas anderes.}
+ F la biblioteca {wort-verwechselt: „la biblioteca“ bedeutet „die Bibliothek“. Gesucht ist etwas anderes.}
+ F gimnasio {wort-verwechselt: „gimnasio“ bedeutet „die Turnhalle“. Gesucht ist etwas anderes.}
+ F el gimnasio {wort-verwechselt: „el gimnasio“ bedeutet „die Turnhalle“. Gesucht ist etwas anderes.}
+ F pasillo {wort-verwechselt: „pasillo“ bedeutet „der Flur“. Gesucht ist etwas anderes.}
+ F el pasillo {wort-verwechselt: „el pasillo“ bedeutet „der Flur“. Gesucht ist etwas anderes.}
+ F cafetería {wort-verwechselt: „cafetería“ bedeutet „die Cafeteria“. Gesucht ist etwas anderes.}
+ F la cafetería {wort-verwechselt: „la cafetería“ bedeutet „die Cafeteria“. Gesucht ist etwas anderes.}
+ F patio {wort-verwechselt: „patio“ bedeutet „der Schulhof“. Gesucht ist etwas anderes.}
+ F el patio {wort-verwechselt: „el patio“ bedeutet „der Schulhof“. Gesucht ist etwas anderes.}
+ F secretaría {wort-verwechselt: „secretaría“ bedeutet „das Sekretariat“. Gesucht ist etwas anderes.}
+ F la secretaría {wort-verwechselt: „la secretaría“ bedeutet „das Sekretariat“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Klassenraum“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „a“ und hat 4 Buchstaben.
+ ERKL: „der Klassenraum“ heißt auf Spanisch „el aula“.
+## seed 25
+[W] Schreibe das Wort auf Spanisch.
+REIZ: die Tür
+ LOES: puerta | la puerta (vor: la)
+ F cuaderno {wort-verwechselt: „cuaderno“ bedeutet „das Heft“. Gesucht ist etwas anderes.}
+ F el cuaderno {wort-verwechselt: „el cuaderno“ bedeutet „das Heft“. Gesucht ist etwas anderes.}
+ F calculadora {wort-verwechselt: „calculadora“ bedeutet „der Taschenrechner“. Gesucht ist etwas anderes.}
+ F la calculadora {wort-verwechselt: „la calculadora“ bedeutet „der Taschenrechner“. Gesucht ist etwas anderes.}
+ F diccionario {wort-verwechselt: „diccionario“ bedeutet „das Wörterbuch“. Gesucht ist etwas anderes.}
+ F el diccionario {wort-verwechselt: „el diccionario“ bedeutet „das Wörterbuch“. Gesucht ist etwas anderes.}
+ F horario {wort-verwechselt: „horario“ bedeutet „der Stundenplan“. Gesucht ist etwas anderes.}
+ F el horario {wort-verwechselt: „el horario“ bedeutet „der Stundenplan“. Gesucht ist etwas anderes.}
+ F lápiz {wort-verwechselt: „lápiz“ bedeutet „der Bleistift“. Gesucht ist etwas anderes.}
+ F el lápiz {wort-verwechselt: „el lápiz“ bedeutet „der Bleistift“. Gesucht ist etwas anderes.}
+ F regla {wort-verwechselt: „regla“ bedeutet „das Lineal“. Gesucht ist etwas anderes.}
+ F la regla {wort-verwechselt: „la regla“ bedeutet „das Lineal“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Tür“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „p“ und hat 6 Buchstaben.
+ ERKL: „die Tür“ heißt auf Spanisch „la puerta“.
+## seed 26
+[W] Schreibe das Wort auf Spanisch.
+REIZ: das Heft
+ LOES: cuaderno | el cuaderno (vor: el)
+ F lápiz {wort-verwechselt: „lápiz“ bedeutet „der Bleistift“. Gesucht ist etwas anderes.}
+ F el lápiz {wort-verwechselt: „el lápiz“ bedeutet „der Bleistift“. Gesucht ist etwas anderes.}
+ F sacapuntas {wort-verwechselt: „sacapuntas“ bedeutet „der Anspitzer“. Gesucht ist etwas anderes.}
+ F el sacapuntas {wort-verwechselt: „el sacapuntas“ bedeutet „der Anspitzer“. Gesucht ist etwas anderes.}
+ F puerta {wort-verwechselt: „puerta“ bedeutet „die Tür“. Gesucht ist etwas anderes.}
+ F la puerta {wort-verwechselt: „la puerta“ bedeutet „die Tür“. Gesucht ist etwas anderes.}
+ F mochila {wort-verwechselt: „mochila“ bedeutet „der Rucksack“. Gesucht ist etwas anderes.}
+ F la mochila {wort-verwechselt: „la mochila“ bedeutet „der Rucksack“. Gesucht ist etwas anderes.}
+ F pegamento {wort-verwechselt: „pegamento“ bedeutet „der Klebstoff“. Gesucht ist etwas anderes.}
+ F el pegamento {wort-verwechselt: „el pegamento“ bedeutet „der Klebstoff“. Gesucht ist etwas anderes.}
+ F mesa {wort-verwechselt: „mesa“ bedeutet „der Tisch“. Gesucht ist etwas anderes.}
+ F la mesa {wort-verwechselt: „la mesa“ bedeutet „der Tisch“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „das Heft“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „c“ und hat 8 Buchstaben.
+ ERKL: „das Heft“ heißt auf Spanisch „el cuaderno“.
+## seed 27
+[W] Schreibe das Wort auf Spanisch.
+REIZ: der Flur
+ LOES: pasillo | el pasillo (vor: el)
+ F patio {wort-verwechselt: „patio“ bedeutet „der Schulhof“. Gesucht ist etwas anderes.}
+ F el patio {wort-verwechselt: „el patio“ bedeutet „der Schulhof“. Gesucht ist etwas anderes.}
+ F aula {wort-verwechselt: „aula“ bedeutet „der Klassenraum“. Gesucht ist etwas anderes.}
+ F el aula {wort-verwechselt: „el aula“ bedeutet „der Klassenraum“. Gesucht ist etwas anderes.}
+ F biblioteca {wort-verwechselt: „biblioteca“ bedeutet „die Bibliothek“. Gesucht ist etwas anderes.}
+ F la biblioteca {wort-verwechselt: „la biblioteca“ bedeutet „die Bibliothek“. Gesucht ist etwas anderes.}
+ F gimnasio {wort-verwechselt: „gimnasio“ bedeutet „die Turnhalle“. Gesucht ist etwas anderes.}
+ F el gimnasio {wort-verwechselt: „el gimnasio“ bedeutet „die Turnhalle“. Gesucht ist etwas anderes.}
+ F comedor {wort-verwechselt: „comedor“ bedeutet „der Speisesaal“. Gesucht ist etwas anderes.}
+ F el comedor {wort-verwechselt: „el comedor“ bedeutet „der Speisesaal“. Gesucht ist etwas anderes.}
+ F cafetería {wort-verwechselt: „cafetería“ bedeutet „die Cafeteria“. Gesucht ist etwas anderes.}
+ F la cafetería {wort-verwechselt: „la cafetería“ bedeutet „die Cafeteria“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Flur“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „p“ und hat 7 Buchstaben.
+ ERKL: „der Flur“ heißt auf Spanisch „el pasillo“.
+## seed 28
+[W] Schreibe das Wort auf Spanisch.
+REIZ: die Tür
+ LOES: puerta | la puerta (vor: la)
+ F libro {wort-verwechselt: „libro“ bedeutet „das Buch“. Gesucht ist etwas anderes.}
+ F el libro {wort-verwechselt: „el libro“ bedeutet „das Buch“. Gesucht ist etwas anderes.}
+ F ventana {wort-verwechselt: „ventana“ bedeutet „das Fenster“. Gesucht ist etwas anderes.}
+ F la ventana {wort-verwechselt: „la ventana“ bedeutet „das Fenster“. Gesucht ist etwas anderes.}
+ F lápiz {wort-verwechselt: „lápiz“ bedeutet „der Bleistift“. Gesucht ist etwas anderes.}
+ F el lápiz {wort-verwechselt: „el lápiz“ bedeutet „der Bleistift“. Gesucht ist etwas anderes.}
+ F pegamento {wort-verwechselt: „pegamento“ bedeutet „der Klebstoff“. Gesucht ist etwas anderes.}
+ F el pegamento {wort-verwechselt: „el pegamento“ bedeutet „der Klebstoff“. Gesucht ist etwas anderes.}
+ F goma {wort-verwechselt: „goma“ bedeutet „der Radiergummi“. Gesucht ist etwas anderes.}
+ F la goma {wort-verwechselt: „la goma“ bedeutet „der Radiergummi“. Gesucht ist etwas anderes.}
+ F diccionario {wort-verwechselt: „diccionario“ bedeutet „das Wörterbuch“. Gesucht ist etwas anderes.}
+ F el diccionario {wort-verwechselt: „el diccionario“ bedeutet „das Wörterbuch“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Tür“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „p“ und hat 6 Buchstaben.
+ ERKL: „die Tür“ heißt auf Spanisch „la puerta“.
+## seed 29
+[W] Schreibe das Wort auf Spanisch.
+REIZ: der Lehrer
+ LOES: profesor | el profesor | maestro | el maestro (vor: el)
+ F compañera {wort-verwechselt: „compañera“ bedeutet „die Mitschülerin“. Gesucht ist etwas anderes.}
+ F la compañera {wort-verwechselt: „la compañera“ bedeutet „die Mitschülerin“. Gesucht ist etwas anderes.}
+ F alumno {wort-verwechselt: „alumno“ bedeutet „der Schüler“. Gesucht ist etwas anderes.}
+ F el alumno {wort-verwechselt: „el alumno“ bedeutet „der Schüler“. Gesucht ist etwas anderes.}
+ F alumna {wort-verwechselt: „alumna“ bedeutet „die Schülerin“. Gesucht ist etwas anderes.}
+ F la alumna {wort-verwechselt: „la alumna“ bedeutet „die Schülerin“. Gesucht ist etwas anderes.}
+ F compañero {wort-verwechselt: „compañero“ bedeutet „der Mitschüler“. Gesucht ist etwas anderes.}
+ F el compañero {wort-verwechselt: „el compañero“ bedeutet „der Mitschüler“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Lehrer“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „p“ und hat 8 Buchstaben.
+ ERKL: „der Lehrer“ heißt auf Spanisch „el profesor“.
+## seed 30
+[W] Schreibe das Wort auf Spanisch.
+REIZ: die Bibliothek
+ LOES: biblioteca | la biblioteca (vor: la)
+ F aula {wort-verwechselt: „aula“ bedeutet „der Klassenraum“. Gesucht ist etwas anderes.}
+ F el aula {wort-verwechselt: „el aula“ bedeutet „der Klassenraum“. Gesucht ist etwas anderes.}
+ F comedor {wort-verwechselt: „comedor“ bedeutet „der Speisesaal“. Gesucht ist etwas anderes.}
+ F el comedor {wort-verwechselt: „el comedor“ bedeutet „der Speisesaal“. Gesucht ist etwas anderes.}
+ F pasillo {wort-verwechselt: „pasillo“ bedeutet „der Flur“. Gesucht ist etwas anderes.}
+ F el pasillo {wort-verwechselt: „el pasillo“ bedeutet „der Flur“. Gesucht ist etwas anderes.}
+ F gimnasio {wort-verwechselt: „gimnasio“ bedeutet „die Turnhalle“. Gesucht ist etwas anderes.}
+ F el gimnasio {wort-verwechselt: „el gimnasio“ bedeutet „die Turnhalle“. Gesucht ist etwas anderes.}
+ F cafetería {wort-verwechselt: „cafetería“ bedeutet „die Cafeteria“. Gesucht ist etwas anderes.}
+ F la cafetería {wort-verwechselt: „la cafetería“ bedeutet „die Cafeteria“. Gesucht ist etwas anderes.}
+ F secretaría {wort-verwechselt: „secretaría“ bedeutet „das Sekretariat“. Gesucht ist etwas anderes.}
+ F la secretaría {wort-verwechselt: „la secretaría“ bedeutet „das Sekretariat“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Bibliothek“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „b“ und hat 10 Buchstaben.
+ ERKL: „die Bibliothek“ heißt auf Spanisch „la biblioteca“.

@@ -43,7 +43,7 @@
 .bb-gitter { display: grid; grid-template-columns: repeat(4, 44px); gap: 4px; }
 .bb-feld { display: grid; place-items: center; height: 44px; padding: 0; font: inherit; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 10px; touch-action: manipulation; }
 button.bb-feld { cursor: pointer; }
-.bb-feld.belegt { color: var(--ink); background: var(--accent-soft); border-color: var(--accent); }
+.bb-feld.belegt { color: var(--ink); background: var(--spiel-soft); border-color: var(--spiel); }
 .bb-feld:active:not(:disabled) { transform: scale(.94); }
 .bb-feld:focus-visible, .bb-tasten button:focus-visible, .bb-werkzeug button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .vorlage .bb-gitter { grid-template-columns: repeat(4, 40px); }

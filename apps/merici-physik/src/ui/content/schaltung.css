@@ -28,19 +28,19 @@
 .sp-strahl path { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .sp-draht { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
 .sp-draht-treffer { fill: none; stroke: transparent; stroke-width: 22; pointer-events: stroke; }
-.sp-draht-g.gewaehlt .sp-draht { stroke: var(--accent); stroke-width: 5; }
+.sp-draht-g.gewaehlt .sp-draht { stroke: var(--brand); stroke-width: 5; }
 .sp-klemme { fill: var(--ink); stroke: var(--surface); stroke-width: 1.5; pointer-events: none; }
 .sp-klemme.frei { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; }
 .sp-klemme.viele { fill: var(--ink); }
-.sp-klemme.wartet { fill: var(--accent); stroke: var(--accent); stroke-width: 3; }
-.sp-klemme-hof { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 3; opacity: .55; pointer-events: none; }
+.sp-klemme.wartet { fill: var(--brand); stroke: var(--brand); stroke-width: 3; }
+.sp-klemme-hof { fill: none; stroke: var(--brand); stroke-width: 1.5; stroke-dasharray: 3 3; opacity: .55; pointer-events: none; }
 .sp-teil.tippbar { cursor: pointer; }
 .sp-teil .sp-treffer { fill: transparent; }
 .sp-teil:focus-visible .sp-ring { stroke: var(--focus); }
-.sp-ring { fill: none; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 5 4; pointer-events: none; }
-.sp-ring.vermutung { fill: color-mix(in srgb, var(--accent) 14%, transparent); stroke-dasharray: none; stroke-width: 3.5; }
+.sp-ring { fill: none; stroke: var(--brand); stroke-width: 3; stroke-dasharray: 5 4; pointer-events: none; }
+.sp-ring.vermutung { fill: color-mix(in srgb, var(--brand) 14%, transparent); stroke-dasharray: none; stroke-width: 3.5; }
 .sp-teil.zieht { opacity: .35; }
-.sp-geist { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 3 3; pointer-events: none; }
+.sp-geist { fill: none; stroke: var(--brand); stroke-width: 2.5; stroke-dasharray: 3 3; pointer-events: none; }
 .sp-svg .sp-name, .sp-svg .sp-marke { fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
 .sp-svg .sp-marke { font-weight: 600; }
 /* Schriftgröße kommt aus schaltplan.tsx (gemessene Breite): .ct-svg text würde das Attribut sonst auf 17 setzen */

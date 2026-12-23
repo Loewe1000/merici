@@ -23,7 +23,7 @@
 .tj-tafel button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .tj-seite { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .tj-schaetze { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.tj-hort { display: flex; flex-direction: column; align-items: center; padding: 6px 8px; border-radius: 16px; border: 2px solid var(--accent); background: var(--accent-soft); }
+.tj-hort { display: flex; flex-direction: column; align-items: center; padding: 6px 8px; border-radius: 16px; border: 2px solid var(--spiel); background: var(--spiel-soft); }
 .tj-hort.andere { border-color: var(--accent-2); background: var(--accent-2-soft); border-style: dashed; }
 .tj-hort svg { width: 80px; height: 64px; }
 .tj-hort span { color: var(--muted); font-size: .9rem; font-weight: 700; }
@@ -42,21 +42,21 @@
 .tj-drache .zahn { fill: #fff; }
 .tj-drache.froh { animation: tj-huepf .6s .6s ease-out; }
 .tj-tau { height: 16px; border-radius: 99px; overflow: hidden; background: var(--accent-2); border: 1.5px solid var(--line-strong); }
-.tj-tau i { display: block; height: 100%; background: var(--accent); border-right: 4px solid var(--surface); transition: width .7s cubic-bezier(.3, 1.3, .4, 1); }
+.tj-tau i { display: block; height: 100%; background: var(--spiel); border-right: 4px solid var(--surface); transition: width .7s cubic-bezier(.3, 1.3, .4, 1); }
 .tj-knoepfe { display: flex; gap: 8px; }
 .tj-knoepfe .button { min-height: 56px; font-size: 1.1rem; }
 .tj-knoepfe .button.primary { flex: 1; }
 .tj-blick { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--hint-soft); border: 1px solid var(--hint-line); font-weight: 650; line-height: 1.4; }
 .tj-verlauf { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-variant-numeric: tabular-nums; font-size: .95rem; }
 .tj-verlauf li { padding: 5px 10px; border-left: 4px solid var(--line-strong); background: var(--surface); border-radius: 4px 10px 10px 4px; }
-.tj-verlauf li.ich { border-left-color: var(--accent); }
+.tj-verlauf li.ich { border-left-color: var(--spiel); }
 .tj-verlauf li.andere { border-left-color: var(--accent-2); }
 .tj-verlauf li.mehr { border: 0; padding: 0; background: none; }
 .tj-verlauf summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 650; }
 .tj-verlauf b { font-weight: 700; }
 .tj-verlauf span { display: block; color: var(--muted); }
 .tj-vorschau .kachel { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.500; }
-.tj-vorschau .kachel.ich { fill: var(--accent-soft); stroke: var(--accent); }
+.tj-vorschau .kachel.ich { fill: var(--spiel-soft); stroke: var(--spiel); }
 .tj-vorschau .kachel.andere { fill: var(--accent-2-soft); stroke: var(--accent-2); stroke-dasharray: 4 3; }
 .tj-vorschau text { fill: var(--ink); font-size: 15px; font-weight: 600; text-anchor: middle; }
 @keyframes tj-dreh { 0% { transform: rotateY(0) scale(1.15); } 100% { transform: rotateY(360deg) scale(1); } }

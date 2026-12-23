@@ -1,0 +1,270 @@
+## seed 1
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En el dibujo hay ___ pizarra.
+ - un  {genus-verwechselt: „un“ steht bei männlichen Wörtern. Schau dir die Endung von „pizarra“ an.}
+ * una
+ - unas  {numerus-artikel: „unas“ steht vor einer Mehrzahl. Schau, ob „pizarra“ eine oder mehrere meint.}
+ - unos  {numerus-artikel: „unos“ steht vor einer Mehrzahl. Schau, ob „pizarra“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „pizarra“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „pizarra“ zeigt dir Zahl und Geschlecht.
+ ERKL: „pizarra“ ist weiblich und steht in der Einzahl. Deshalb heißt es „una pizarra“.
+## seed 2
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En la foto hay ___ armario.
+ - unas  {numerus-artikel: „unas“ steht vor einer Mehrzahl. Schau, ob „armario“ eine oder mehrere meint.}
+ * un
+ - unos  {numerus-artikel: „unos“ steht vor einer Mehrzahl. Schau, ob „armario“ eine oder mehrere meint.}
+ - una  {genus-verwechselt: „una“ steht bei weiblichen Wörtern. Schau dir die Endung von „armario“ an.}
+ TIPPS: Schau dir das Nomen „armario“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „armario“ zeigt dir Zahl und Geschlecht.
+ ERKL: „armario“ ist männlich und steht in der Einzahl. Deshalb heißt es „un armario“.
+## seed 3
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En mi cuento hay ___ conversación.
+ - unas  {numerus-artikel: „unas“ steht vor einer Mehrzahl. Schau, ob „conversación“ eine oder mehrere meint.}
+ - un  {genus-verwechselt: „un“ steht bei männlichen Wörtern. Schau dir die Endung von „conversación“ an.}
+ * una
+ - unos  {numerus-artikel: „unos“ steht vor einer Mehrzahl. Schau, ob „conversación“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „conversación“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „conversación“ zeigt dir Zahl und Geschlecht.
+ ERKL: „conversación“ ist weiblich und steht in der Einzahl. Deshalb heißt es „una conversación“.
+## seed 4
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En el dibujo hay ___ pintores.
+ - unas  {genus-verwechselt: „unas“ steht bei weiblichen Wörtern. Schau dir die Endung von „pintores“ an.}
+ * unos
+ - una  {numerus-artikel: „una“ steht vor der Einzahl. Achte auf das Ende von „pintores“.}
+ - un  {numerus-artikel: „un“ steht vor der Einzahl. Achte auf das Ende von „pintores“.}
+ TIPPS: Schau dir das Nomen „pintores“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „pintores“ zeigt dir Zahl und Geschlecht.
+ ERKL: „pintores“ ist männlich und steht in der Mehrzahl. Deshalb heißt es „unos pintores“.
+## seed 5
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En el dibujo hay ___ ciudades.
+ - una  {numerus-artikel: „una“ steht vor der Einzahl. Achte auf das Ende von „ciudades“.}
+ - un  {numerus-artikel: „un“ steht vor der Einzahl. Achte auf das Ende von „ciudades“.}
+ * unas
+ - unos  {genus-verwechselt: „unos“ steht bei männlichen Wörtern. Schau dir die Endung von „ciudades“ an.}
+ TIPPS: Schau dir das Nomen „ciudades“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „ciudades“ zeigt dir Zahl und Geschlecht.
+ ERKL: „ciudades“ ist weiblich und steht in der Mehrzahl. Deshalb heißt es „unas ciudades“.
+## seed 6
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En la foto hay ___ universidades.
+ - unos  {genus-verwechselt: „unos“ steht bei männlichen Wörtern. Schau dir die Endung von „universidades“ an.}
+ - un  {numerus-artikel: „un“ steht vor der Einzahl. Achte auf das Ende von „universidades“.}
+ - una  {numerus-artikel: „una“ steht vor der Einzahl. Achte auf das Ende von „universidades“.}
+ * unas
+ TIPPS: Schau dir das Nomen „universidades“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „universidades“ zeigt dir Zahl und Geschlecht.
+ ERKL: „universidades“ ist weiblich und steht in der Mehrzahl. Deshalb heißt es „unas universidades“.
+## seed 7
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En el dibujo hay ___ actores.
+ - unas  {genus-verwechselt: „unas“ steht bei weiblichen Wörtern. Schau dir die Endung von „actores“ an.}
+ - una  {numerus-artikel: „una“ steht vor der Einzahl. Achte auf das Ende von „actores“.}
+ - un  {numerus-artikel: „un“ steht vor der Einzahl. Achte auf das Ende von „actores“.}
+ * unos
+ TIPPS: Schau dir das Nomen „actores“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „actores“ zeigt dir Zahl und Geschlecht.
+ ERKL: „actores“ ist männlich und steht in der Mehrzahl. Deshalb heißt es „unos actores“.
+## seed 8
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En mi cuento hay ___ habitación.
+ * una
+ - un  {genus-verwechselt: „un“ steht bei männlichen Wörtern. Schau dir die Endung von „habitación“ an.}
+ - unas  {numerus-artikel: „unas“ steht vor einer Mehrzahl. Schau, ob „habitación“ eine oder mehrere meint.}
+ - unos  {numerus-artikel: „unos“ steht vor einer Mehrzahl. Schau, ob „habitación“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „habitación“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „habitación“ zeigt dir Zahl und Geschlecht.
+ ERKL: „habitación“ ist weiblich und steht in der Einzahl. Deshalb heißt es „una habitación“.
+## seed 9
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En la foto hay ___ perros.
+ - una  {numerus-artikel: „una“ steht vor der Einzahl. Achte auf das Ende von „perros“.}
+ * unos
+ - unas  {genus-verwechselt: „unas“ steht bei weiblichen Wörtern. Schau dir die Endung von „perros“ an.}
+ - un  {numerus-artikel: „un“ steht vor der Einzahl. Achte auf das Ende von „perros“.}
+ TIPPS: Schau dir das Nomen „perros“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „perros“ zeigt dir Zahl und Geschlecht.
+ ERKL: „perros“ ist männlich und steht in der Mehrzahl. Deshalb heißt es „unos perros“.
+## seed 10
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En la foto hay ___ globo.
+ - unos  {numerus-artikel: „unos“ steht vor einer Mehrzahl. Schau, ob „globo“ eine oder mehrere meint.}
+ - unas  {numerus-artikel: „unas“ steht vor einer Mehrzahl. Schau, ob „globo“ eine oder mehrere meint.}
+ * un
+ - una  {genus-verwechselt: „una“ steht bei weiblichen Wörtern. Schau dir die Endung von „globo“ an.}
+ TIPPS: Schau dir das Nomen „globo“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „globo“ zeigt dir Zahl und Geschlecht.
+ ERKL: „globo“ ist männlich und steht in der Einzahl. Deshalb heißt es „un globo“.
+## seed 11
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En la foto hay ___ motor.
+ * un
+ - unos  {numerus-artikel: „unos“ steht vor einer Mehrzahl. Schau, ob „motor“ eine oder mehrere meint.}
+ - unas  {numerus-artikel: „unas“ steht vor einer Mehrzahl. Schau, ob „motor“ eine oder mehrere meint.}
+ - una  {genus-verwechselt: „una“ steht bei weiblichen Wörtern. Schau dir die Endung von „motor“ an.}
+ TIPPS: Schau dir das Nomen „motor“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „motor“ zeigt dir Zahl und Geschlecht.
+ ERKL: „motor“ ist männlich und steht in der Einzahl. Deshalb heißt es „un motor“.
+## seed 12
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En mi cuento hay ___ taza.
+ - unos  {numerus-artikel: „unos“ steht vor einer Mehrzahl. Schau, ob „taza“ eine oder mehrere meint.}
+ * una
+ - unas  {numerus-artikel: „unas“ steht vor einer Mehrzahl. Schau, ob „taza“ eine oder mehrere meint.}
+ - un  {genus-verwechselt: „un“ steht bei männlichen Wörtern. Schau dir die Endung von „taza“ an.}
+ TIPPS: Schau dir das Nomen „taza“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „taza“ zeigt dir Zahl und Geschlecht.
+ ERKL: „taza“ ist weiblich und steht in der Einzahl. Deshalb heißt es „una taza“.
+## seed 13
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En mi cuento hay ___ conversación.
+ - unas  {numerus-artikel: „unas“ steht vor einer Mehrzahl. Schau, ob „conversación“ eine oder mehrere meint.}
+ * una
+ - unos  {numerus-artikel: „unos“ steht vor einer Mehrzahl. Schau, ob „conversación“ eine oder mehrere meint.}
+ - un  {genus-verwechselt: „un“ steht bei männlichen Wörtern. Schau dir die Endung von „conversación“ an.}
+ TIPPS: Schau dir das Nomen „conversación“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „conversación“ zeigt dir Zahl und Geschlecht.
+ ERKL: „conversación“ ist weiblich und steht in der Einzahl. Deshalb heißt es „una conversación“.
+## seed 14
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En la foto hay ___ tazas.
+ - una  {numerus-artikel: „una“ steht vor der Einzahl. Achte auf das Ende von „tazas“.}
+ * unas
+ - unos  {genus-verwechselt: „unos“ steht bei männlichen Wörtern. Schau dir die Endung von „tazas“ an.}
+ - un  {numerus-artikel: „un“ steht vor der Einzahl. Achte auf das Ende von „tazas“.}
+ TIPPS: Schau dir das Nomen „tazas“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „tazas“ zeigt dir Zahl und Geschlecht.
+ ERKL: „tazas“ ist weiblich und steht in der Mehrzahl. Deshalb heißt es „unas tazas“.
+## seed 15
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En la foto hay ___ puertas.
+ * unas
+ - un  {numerus-artikel: „un“ steht vor der Einzahl. Achte auf das Ende von „puertas“.}
+ - unos  {genus-verwechselt: „unos“ steht bei männlichen Wörtern. Schau dir die Endung von „puertas“ an.}
+ - una  {numerus-artikel: „una“ steht vor der Einzahl. Achte auf das Ende von „puertas“.}
+ TIPPS: Schau dir das Nomen „puertas“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „puertas“ zeigt dir Zahl und Geschlecht.
+ ERKL: „puertas“ ist weiblich und steht in der Mehrzahl. Deshalb heißt es „unas puertas“.
+## seed 16
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En el dibujo hay ___ sillas.
+ - un  {numerus-artikel: „un“ steht vor der Einzahl. Achte auf das Ende von „sillas“.}
+ - una  {numerus-artikel: „una“ steht vor der Einzahl. Achte auf das Ende von „sillas“.}
+ * unas
+ - unos  {genus-verwechselt: „unos“ steht bei männlichen Wörtern. Schau dir die Endung von „sillas“ an.}
+ TIPPS: Schau dir das Nomen „sillas“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „sillas“ zeigt dir Zahl und Geschlecht.
+ ERKL: „sillas“ ist weiblich und steht in der Mehrzahl. Deshalb heißt es „unas sillas“.
+## seed 17
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En el dibujo hay ___ caballo.
+ - unas  {numerus-artikel: „unas“ steht vor einer Mehrzahl. Schau, ob „caballo“ eine oder mehrere meint.}
+ - una  {genus-verwechselt: „una“ steht bei weiblichen Wörtern. Schau dir die Endung von „caballo“ an.}
+ * un
+ - unos  {numerus-artikel: „unos“ steht vor einer Mehrzahl. Schau, ob „caballo“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „caballo“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „caballo“ zeigt dir Zahl und Geschlecht.
+ ERKL: „caballo“ ist männlich und steht in der Einzahl. Deshalb heißt es „un caballo“.
+## seed 18
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En la foto hay ___ actores.
+ - un  {numerus-artikel: „un“ steht vor der Einzahl. Achte auf das Ende von „actores“.}
+ * unos
+ - unas  {genus-verwechselt: „unas“ steht bei weiblichen Wörtern. Schau dir die Endung von „actores“ an.}
+ - una  {numerus-artikel: „una“ steht vor der Einzahl. Achte auf das Ende von „actores“.}
+ TIPPS: Schau dir das Nomen „actores“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „actores“ zeigt dir Zahl und Geschlecht.
+ ERKL: „actores“ ist männlich und steht in der Mehrzahl. Deshalb heißt es „unos actores“.
+## seed 19
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En el dibujo hay ___ gato.
+ - una  {genus-verwechselt: „una“ steht bei weiblichen Wörtern. Schau dir die Endung von „gato“ an.}
+ - unas  {numerus-artikel: „unas“ steht vor einer Mehrzahl. Schau, ob „gato“ eine oder mehrere meint.}
+ * un
+ - unos  {numerus-artikel: „unos“ steht vor einer Mehrzahl. Schau, ob „gato“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „gato“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „gato“ zeigt dir Zahl und Geschlecht.
+ ERKL: „gato“ ist männlich und steht in der Einzahl. Deshalb heißt es „un gato“.
+## seed 20
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En el dibujo hay ___ reglas.
+ * unas
+ - unos  {genus-verwechselt: „unos“ steht bei männlichen Wörtern. Schau dir die Endung von „reglas“ an.}
+ - una  {numerus-artikel: „una“ steht vor der Einzahl. Achte auf das Ende von „reglas“.}
+ - un  {numerus-artikel: „un“ steht vor der Einzahl. Achte auf das Ende von „reglas“.}
+ TIPPS: Schau dir das Nomen „reglas“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „reglas“ zeigt dir Zahl und Geschlecht.
+ ERKL: „reglas“ ist weiblich und steht in der Mehrzahl. Deshalb heißt es „unas reglas“.
+## seed 21
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En la foto hay ___ directores.
+ - unas  {genus-verwechselt: „unas“ steht bei weiblichen Wörtern. Schau dir die Endung von „directores“ an.}
+ - un  {numerus-artikel: „un“ steht vor der Einzahl. Achte auf das Ende von „directores“.}
+ - una  {numerus-artikel: „una“ steht vor der Einzahl. Achte auf das Ende von „directores“.}
+ * unos
+ TIPPS: Schau dir das Nomen „directores“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „directores“ zeigt dir Zahl und Geschlecht.
+ ERKL: „directores“ ist männlich und steht in der Mehrzahl. Deshalb heißt es „unos directores“.
+## seed 22
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En el dibujo hay ___ caballos.
+ * unos
+ - unas  {genus-verwechselt: „unas“ steht bei weiblichen Wörtern. Schau dir die Endung von „caballos“ an.}
+ - un  {numerus-artikel: „un“ steht vor der Einzahl. Achte auf das Ende von „caballos“.}
+ - una  {numerus-artikel: „una“ steht vor der Einzahl. Achte auf das Ende von „caballos“.}
+ TIPPS: Schau dir das Nomen „caballos“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „caballos“ zeigt dir Zahl und Geschlecht.
+ ERKL: „caballos“ ist männlich und steht in der Mehrzahl. Deshalb heißt es „unos caballos“.
+## seed 23
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En la foto hay ___ actividades.
+ - una  {numerus-artikel: „una“ steht vor der Einzahl. Achte auf das Ende von „actividades“.}
+ - un  {numerus-artikel: „un“ steht vor der Einzahl. Achte auf das Ende von „actividades“.}
+ - unos  {genus-verwechselt: „unos“ steht bei männlichen Wörtern. Schau dir die Endung von „actividades“ an.}
+ * unas
+ TIPPS: Schau dir das Nomen „actividades“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „actividades“ zeigt dir Zahl und Geschlecht.
+ ERKL: „actividades“ ist weiblich und steht in der Mehrzahl. Deshalb heißt es „unas actividades“.
+## seed 24
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En la foto hay ___ color.
+ - unas  {numerus-artikel: „unas“ steht vor einer Mehrzahl. Schau, ob „color“ eine oder mehrere meint.}
+ * un
+ - unos  {numerus-artikel: „unos“ steht vor einer Mehrzahl. Schau, ob „color“ eine oder mehrere meint.}
+ - una  {genus-verwechselt: „una“ steht bei weiblichen Wörtern. Schau dir die Endung von „color“ an.}
+ TIPPS: Schau dir das Nomen „color“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „color“ zeigt dir Zahl und Geschlecht.
+ ERKL: „color“ ist männlich und steht in der Einzahl. Deshalb heißt es „un color“.
+## seed 25
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En el dibujo hay ___ colores.
+ * unos
+ - un  {numerus-artikel: „un“ steht vor der Einzahl. Achte auf das Ende von „colores“.}
+ - una  {numerus-artikel: „una“ steht vor der Einzahl. Achte auf das Ende von „colores“.}
+ - unas  {genus-verwechselt: „unas“ steht bei weiblichen Wörtern. Schau dir die Endung von „colores“ an.}
+ TIPPS: Schau dir das Nomen „colores“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „colores“ zeigt dir Zahl und Geschlecht.
+ ERKL: „colores“ ist männlich und steht in der Mehrzahl. Deshalb heißt es „unos colores“.
+## seed 26
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En mi cuento hay ___ estación.
+ * una
+ - unos  {numerus-artikel: „unos“ steht vor einer Mehrzahl. Schau, ob „estación“ eine oder mehrere meint.}
+ - un  {genus-verwechselt: „un“ steht bei männlichen Wörtern. Schau dir die Endung von „estación“ an.}
+ - unas  {numerus-artikel: „unas“ steht vor einer Mehrzahl. Schau, ob „estación“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „estación“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „estación“ zeigt dir Zahl und Geschlecht.
+ ERKL: „estación“ ist weiblich und steht in der Einzahl. Deshalb heißt es „una estación“.
+## seed 27
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En mi cuento hay ___ conversaciones.
+ - unos  {genus-verwechselt: „unos“ steht bei männlichen Wörtern. Schau dir die Endung von „conversaciones“ an.}
+ - una  {numerus-artikel: „una“ steht vor der Einzahl. Achte auf das Ende von „conversaciones“.}
+ * unas
+ - un  {numerus-artikel: „un“ steht vor der Einzahl. Achte auf das Ende von „conversaciones“.}
+ TIPPS: Schau dir das Nomen „conversaciones“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „conversaciones“ zeigt dir Zahl und Geschlecht.
+ ERKL: „conversaciones“ ist weiblich und steht in der Mehrzahl. Deshalb heißt es „unas conversaciones“.
+## seed 28
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En la foto hay ___ tambor.
+ - unas  {numerus-artikel: „unas“ steht vor einer Mehrzahl. Schau, ob „tambor“ eine oder mehrere meint.}
+ - unos  {numerus-artikel: „unos“ steht vor einer Mehrzahl. Schau, ob „tambor“ eine oder mehrere meint.}
+ - una  {genus-verwechselt: „una“ steht bei weiblichen Wörtern. Schau dir die Endung von „tambor“ an.}
+ * un
+ TIPPS: Schau dir das Nomen „tambor“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „tambor“ zeigt dir Zahl und Geschlecht.
+ ERKL: „tambor“ ist männlich und steht in der Einzahl. Deshalb heißt es „un tambor“.
+## seed 29
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En el dibujo hay ___ invitaciones.
+ - unos  {genus-verwechselt: „unos“ steht bei männlichen Wörtern. Schau dir die Endung von „invitaciones“ an.}
+ - un  {numerus-artikel: „un“ steht vor der Einzahl. Achte auf das Ende von „invitaciones“.}
+ - una  {numerus-artikel: „una“ steht vor der Einzahl. Achte auf das Ende von „invitaciones“.}
+ * unas
+ TIPPS: Schau dir das Nomen „invitaciones“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „invitaciones“ zeigt dir Zahl und Geschlecht.
+ ERKL: „invitaciones“ ist weiblich und steht in der Mehrzahl. Deshalb heißt es „unas invitaciones“.
+## seed 30
+[S] Welcher Artikel passt in die Lücke?
+REIZ: En el dibujo hay ___ rotulador.
+ * un
+ - una  {genus-verwechselt: „una“ steht bei weiblichen Wörtern. Schau dir die Endung von „rotulador“ an.}
+ - unas  {numerus-artikel: „unas“ steht vor einer Mehrzahl. Schau, ob „rotulador“ eine oder mehrere meint.}
+ - unos  {numerus-artikel: „unos“ steht vor einer Mehrzahl. Schau, ob „rotulador“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „rotulador“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „rotulador“ zeigt dir Zahl und Geschlecht.
+ ERKL: „rotulador“ ist männlich und steht in der Einzahl. Deshalb heißt es „un rotulador“.

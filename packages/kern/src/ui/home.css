@@ -14,11 +14,11 @@
 
 /* Stufenwahl: die gewählte Stufe deutlich gefüllt, „sicher“ als kleiner Haken daneben */
 .kid-seg.kid-seg button { border: 2px solid transparent; }
-.kid-seg.kid-seg button.on { background: var(--accent-strong, var(--accent)); border-color: var(--accent-strong, var(--accent)); color: #fff; font-weight: 750; box-shadow: none; }
+.kid-seg.kid-seg button.on { background: var(--accent-strong, var(--accent)); border-color: var(--accent-strong, var(--accent)); color: var(--on-accent, #fff); font-weight: 750; box-shadow: none; }
 .kid-seg.kid-seg button .kid-seg-done { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--good-soft, #e3f2e8); color: var(--good-strong, var(--good)); }
 /* auf leicht geschafft: wie „auf dem Weg“ (gelb) mit dunklem unterem Drittel, kein Häkchen */
 .kid-seg.kid-seg button .kid-seg-done.part { background: linear-gradient(to bottom, #f0d27c 0 64%, #6b4a05 64% 100%); box-shadow: inset 0 0 0 1.5px #9a6d0e; }
-.kid-seg.kid-seg button.on .kid-seg-done { background: #fff; color: var(--accent-strong, var(--accent)); }
+.kid-seg.kid-seg button.on .kid-seg-done { background: var(--on-accent, #fff); color: var(--accent-strong, var(--accent)); }
 
 .kid-fixed-note { color: var(--muted); font-weight: 500; font-size: .85rem; margin-left: 4px; }
 

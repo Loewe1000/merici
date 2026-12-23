@@ -224,7 +224,7 @@
 .ue-heat td.ue-heat-1 { background: color-mix(in srgb, var(--accent) 15%, var(--surface)); }
 .ue-heat td.ue-heat-2 { background: color-mix(in srgb, var(--accent) 32%, var(--surface)); }
 .ue-heat td.ue-heat-3 { background: color-mix(in srgb, var(--accent) 52%, var(--surface)); }
-.ue-heat td.ue-heat-4 { background: color-mix(in srgb, var(--accent) 72%, var(--surface)); color: #fff; }
+.ue-heat td.ue-heat-4 { background: color-mix(in srgb, var(--accent) 72%, var(--surface)); color: var(--on-accent, #fff); }
 .ue-spanne .ue-achse { stroke: var(--line); stroke-width: 1; }
 .ue-spanne .ue-median { stroke: var(--text, currentColor); stroke-width: 2; }
 .ue-spanne .ue-punkt { fill: var(--text, currentColor); }

@@ -1,0 +1,240 @@
+## seed 1
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Aquí hay una cama. Allí hay dos ___.
+ LOES: camas
+ F cama {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F camaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „cama“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „cama“ endet auf einen Vokal, deshalb kommt nur -s dazu: „camas“.
+## seed 2
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Aquí hay un libro. Allí hay dos ___.
+ LOES: libros
+ F libro {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F libroes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „libro“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „libro“ endet auf einen Vokal, deshalb kommt nur -s dazu: „libros“.
+## seed 3
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve una mesa. Iker ve cuatro ___.
+ LOES: mesas
+ F mesa {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F mesaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „mesa“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „mesa“ endet auf einen Vokal, deshalb kommt nur -s dazu: „mesas“.
+## seed 4
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Yo dibujo una casa. Tú dibujas tres ___.
+ LOES: casas
+ F casa {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F casaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „casa“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „casa“ endet auf einen Vokal, deshalb kommt nur -s dazu: „casas“.
+## seed 5
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Aquí hay una chica. Allí hay dos ___.
+ LOES: chicas
+ F chica {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F chicaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „chica“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „chica“ endet auf einen Vokal, deshalb kommt nur -s dazu: „chicas“.
+## seed 6
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Aquí hay un cuaderno. Allí hay dos ___.
+ LOES: cuadernos
+ F cuaderno {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F cuadernoes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „cuaderno“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „cuaderno“ endet auf einen Vokal, deshalb kommt nur -s dazu: „cuadernos“.
+## seed 7
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Aquí hay una niña. Allí hay dos ___.
+ LOES: niñas
+ F niña {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F niñaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „niña“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „niña“ endet auf einen Vokal, deshalb kommt nur -s dazu: „niñas“.
+## seed 8
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve una niña. Iker ve cuatro ___.
+ LOES: niñas
+ F niña {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F niñaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „niña“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „niña“ endet auf einen Vokal, deshalb kommt nur -s dazu: „niñas“.
+## seed 9
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve un globo. Iker ve cuatro ___.
+ LOES: globos
+ F globo {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F globoes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „globo“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „globo“ endet auf einen Vokal, deshalb kommt nur -s dazu: „globos“.
+## seed 10
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve una mochila. Iker ve cuatro ___.
+ LOES: mochilas
+ F mochila {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F mochilaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „mochila“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „mochila“ endet auf einen Vokal, deshalb kommt nur -s dazu: „mochilas“.
+## seed 11
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve una niña. Iker ve cuatro ___.
+ LOES: niñas
+ F niña {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F niñaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „niña“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „niña“ endet auf einen Vokal, deshalb kommt nur -s dazu: „niñas“.
+## seed 12
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve una mesa. Iker ve cuatro ___.
+ LOES: mesas
+ F mesa {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F mesaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „mesa“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „mesa“ endet auf einen Vokal, deshalb kommt nur -s dazu: „mesas“.
+## seed 13
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve una chica. Iker ve cuatro ___.
+ LOES: chicas
+ F chica {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F chicaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „chica“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „chica“ endet auf einen Vokal, deshalb kommt nur -s dazu: „chicas“.
+## seed 14
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Aquí hay una planta. Allí hay dos ___.
+ LOES: plantas
+ F planta {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F plantaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „planta“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „planta“ endet auf einen Vokal, deshalb kommt nur -s dazu: „plantas“.
+## seed 15
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve un cuaderno. Iker ve cuatro ___.
+ LOES: cuadernos
+ F cuaderno {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F cuadernoes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „cuaderno“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „cuaderno“ endet auf einen Vokal, deshalb kommt nur -s dazu: „cuadernos“.
+## seed 16
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Yo dibujo un armario. Tú dibujas tres ___.
+ LOES: armarios
+ F armario {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F armarioes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „armario“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „armario“ endet auf einen Vokal, deshalb kommt nur -s dazu: „armarios“.
+## seed 17
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Aquí hay un bolígrafo. Allí hay dos ___.
+ LOES: bolígrafos
+ F bolígrafo {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F bolígrafoes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „bolígrafo“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „bolígrafo“ endet auf einen Vokal, deshalb kommt nur -s dazu: „bolígrafos“.
+## seed 18
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve un zapato. Iker ve cuatro ___.
+ LOES: zapatos
+ F zapato {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F zapatoes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „zapato“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „zapato“ endet auf einen Vokal, deshalb kommt nur -s dazu: „zapatos“.
+## seed 19
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Yo dibujo un caballo. Tú dibujas tres ___.
+ LOES: caballos
+ F caballo {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F caballoes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „caballo“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „caballo“ endet auf einen Vokal, deshalb kommt nur -s dazu: „caballos“.
+## seed 20
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve una silla. Iker ve cuatro ___.
+ LOES: sillas
+ F silla {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F sillaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „silla“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „silla“ endet auf einen Vokal, deshalb kommt nur -s dazu: „sillas“.
+## seed 21
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Yo dibujo una manzana. Tú dibujas tres ___.
+ LOES: manzanas
+ F manzana {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F manzanaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „manzana“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „manzana“ endet auf einen Vokal, deshalb kommt nur -s dazu: „manzanas“.
+## seed 22
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Yo dibujo una planta. Tú dibujas tres ___.
+ LOES: plantas
+ F planta {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F plantaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „planta“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „planta“ endet auf einen Vokal, deshalb kommt nur -s dazu: „plantas“.
+## seed 23
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Aquí hay una puerta. Allí hay dos ___.
+ LOES: puertas
+ F puerta {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F puertaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „puerta“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „puerta“ endet auf einen Vokal, deshalb kommt nur -s dazu: „puertas“.
+## seed 24
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve una ventana. Iker ve cuatro ___.
+ LOES: ventanas
+ F ventana {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F ventanaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „ventana“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „ventana“ endet auf einen Vokal, deshalb kommt nur -s dazu: „ventanas“.
+## seed 25
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve un zapato. Iker ve cuatro ___.
+ LOES: zapatos
+ F zapato {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F zapatoes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „zapato“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „zapato“ endet auf einen Vokal, deshalb kommt nur -s dazu: „zapatos“.
+## seed 26
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve un cuaderno. Iker ve cuatro ___.
+ LOES: cuadernos
+ F cuaderno {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F cuadernoes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „cuaderno“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „cuaderno“ endet auf einen Vokal, deshalb kommt nur -s dazu: „cuadernos“.
+## seed 27
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve una puerta. Iker ve cuatro ___.
+ LOES: puertas
+ F puerta {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F puertaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „puerta“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „puerta“ endet auf einen Vokal, deshalb kommt nur -s dazu: „puertas“.
+## seed 28
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Yo dibujo un zapato. Tú dibujas tres ___.
+ LOES: zapatos
+ F zapato {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F zapatoes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „zapato“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „zapato“ endet auf einen Vokal, deshalb kommt nur -s dazu: „zapatos“.
+## seed 29
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve una goma. Iker ve cuatro ___.
+ LOES: gomas
+ F goma {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F gomaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „goma“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „goma“ endet auf einen Vokal, deshalb kommt nur -s dazu: „gomas“.
+## seed 30
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Aquí hay una mochila. Allí hay dos ___.
+ LOES: mochilas
+ F mochila {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F mochilaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+ TIPPS: Du brauchst die Mehrzahl von „mochila“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Vokal ist die Endung nur ein Buchstabe.
+ ERKL: „mochila“ endet auf einen Vokal, deshalb kommt nur -s dazu: „mochilas“.

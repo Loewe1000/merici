@@ -106,7 +106,7 @@
 
 /* Sigma-Wanderung */
 .sw-strahl { width: 100%; max-height: 110px; touch-action: none; }
-.sw-korb { fill: var(--accent); opacity: .22; }
+.sw-korb { fill: var(--spiel); opacity: .22; }
 .sw-tick { fill: var(--muted); font-size: 15px; }
 .sw-griff { cursor: ew-resize; }
 .sw-grenzen { justify-content: center; }

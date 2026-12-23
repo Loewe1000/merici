@@ -1,0 +1,570 @@
+## seed 1
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: cama
+  [S] Welcher Artikel gehört zu „cama“?
+   - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „cama“ an.}
+   * la
+   TIPPS: Überlege bei „cama“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „cama“ ist weiblich: „la cama“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: las camas
+   F camas {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F la camas {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F los camas {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F las cama {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F las camaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „la cama“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „la cama“ wird „las camas“.
+ TIPPS: Sieh dir „cama“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „la cama“ heißt in der Mehrzahl „las camas“.
+## seed 2
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: libro
+  [S] Welcher Artikel gehört zu „libro“?
+   - la  {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „libro“ an.}
+   * el
+   TIPPS: Überlege bei „libro“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „libro“ ist männlich: „el libro“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: los libros
+   F libros {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F el libros {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F las libros {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F los libro {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F los libroes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „el libro“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „el libro“ wird „los libros“.
+ TIPPS: Sieh dir „libro“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „el libro“ heißt in der Mehrzahl „los libros“.
+## seed 3
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: mesa
+  [S] Welcher Artikel gehört zu „mesa“?
+   * la
+   - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „mesa“ an.}
+   TIPPS: Überlege bei „mesa“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „mesa“ ist weiblich: „la mesa“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: las mesas
+   F mesas {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F la mesas {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F los mesas {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F las mesa {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F las mesaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „la mesa“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „la mesa“ wird „las mesas“.
+ TIPPS: Sieh dir „mesa“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „la mesa“ heißt in der Mehrzahl „las mesas“.
+## seed 4
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: casa
+  [S] Welcher Artikel gehört zu „casa“?
+   - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „casa“ an.}
+   * la
+   TIPPS: Überlege bei „casa“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „casa“ ist weiblich: „la casa“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: las casas
+   F casas {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F la casas {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F los casas {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F las casa {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F las casaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „la casa“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „la casa“ wird „las casas“.
+ TIPPS: Sieh dir „casa“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „la casa“ heißt in der Mehrzahl „las casas“.
+## seed 5
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: chica
+  [S] Welcher Artikel gehört zu „chica“?
+   - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „chica“ an.}
+   * la
+   TIPPS: Überlege bei „chica“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „chica“ ist weiblich: „la chica“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: las chicas
+   F chicas {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F la chicas {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F los chicas {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F las chica {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F las chicaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „la chica“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „la chica“ wird „las chicas“.
+ TIPPS: Sieh dir „chica“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „la chica“ heißt in der Mehrzahl „las chicas“.
+## seed 6
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: cuaderno
+  [S] Welcher Artikel gehört zu „cuaderno“?
+   - la  {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „cuaderno“ an.}
+   * el
+   TIPPS: Überlege bei „cuaderno“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „cuaderno“ ist männlich: „el cuaderno“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: los cuadernos
+   F cuadernos {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F el cuadernos {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F las cuadernos {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F los cuaderno {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F los cuadernoes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „el cuaderno“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „el cuaderno“ wird „los cuadernos“.
+ TIPPS: Sieh dir „cuaderno“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „el cuaderno“ heißt in der Mehrzahl „los cuadernos“.
+## seed 7
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: niña
+  [S] Welcher Artikel gehört zu „niña“?
+   - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „niña“ an.}
+   * la
+   TIPPS: Überlege bei „niña“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „niña“ ist weiblich: „la niña“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: las niñas
+   F niñas {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F la niñas {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F los niñas {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F las niña {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F las niñaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „la niña“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „la niña“ wird „las niñas“.
+ TIPPS: Sieh dir „niña“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „la niña“ heißt in der Mehrzahl „las niñas“.
+## seed 8
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: niña
+  [S] Welcher Artikel gehört zu „niña“?
+   * la
+   - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „niña“ an.}
+   TIPPS: Überlege bei „niña“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „niña“ ist weiblich: „la niña“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: las niñas
+   F niñas {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F la niñas {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F los niñas {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F las niña {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F las niñaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „la niña“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „la niña“ wird „las niñas“.
+ TIPPS: Sieh dir „niña“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „la niña“ heißt in der Mehrzahl „las niñas“.
+## seed 9
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: globo
+  [S] Welcher Artikel gehört zu „globo“?
+   * el
+   - la  {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „globo“ an.}
+   TIPPS: Überlege bei „globo“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „globo“ ist männlich: „el globo“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: los globos
+   F globos {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F el globos {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F las globos {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F los globo {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F los globoes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „el globo“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „el globo“ wird „los globos“.
+ TIPPS: Sieh dir „globo“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „el globo“ heißt in der Mehrzahl „los globos“.
+## seed 10
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: mochila
+  [S] Welcher Artikel gehört zu „mochila“?
+   * la
+   - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „mochila“ an.}
+   TIPPS: Überlege bei „mochila“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „mochila“ ist weiblich: „la mochila“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: las mochilas
+   F mochilas {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F la mochilas {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F los mochilas {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F las mochila {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F las mochilaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „la mochila“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „la mochila“ wird „las mochilas“.
+ TIPPS: Sieh dir „mochila“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „la mochila“ heißt in der Mehrzahl „las mochilas“.
+## seed 11
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: niña
+  [S] Welcher Artikel gehört zu „niña“?
+   * la
+   - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „niña“ an.}
+   TIPPS: Überlege bei „niña“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „niña“ ist weiblich: „la niña“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: las niñas
+   F niñas {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F la niñas {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F los niñas {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F las niña {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F las niñaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „la niña“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „la niña“ wird „las niñas“.
+ TIPPS: Sieh dir „niña“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „la niña“ heißt in der Mehrzahl „las niñas“.
+## seed 12
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: mesa
+  [S] Welcher Artikel gehört zu „mesa“?
+   * la
+   - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „mesa“ an.}
+   TIPPS: Überlege bei „mesa“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „mesa“ ist weiblich: „la mesa“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: las mesas
+   F mesas {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F la mesas {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F los mesas {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F las mesa {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F las mesaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „la mesa“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „la mesa“ wird „las mesas“.
+ TIPPS: Sieh dir „mesa“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „la mesa“ heißt in der Mehrzahl „las mesas“.
+## seed 13
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: chica
+  [S] Welcher Artikel gehört zu „chica“?
+   * la
+   - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „chica“ an.}
+   TIPPS: Überlege bei „chica“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „chica“ ist weiblich: „la chica“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: las chicas
+   F chicas {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F la chicas {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F los chicas {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F las chica {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F las chicaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „la chica“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „la chica“ wird „las chicas“.
+ TIPPS: Sieh dir „chica“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „la chica“ heißt in der Mehrzahl „las chicas“.
+## seed 14
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: planta
+  [S] Welcher Artikel gehört zu „planta“?
+   - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „planta“ an.}
+   * la
+   TIPPS: Überlege bei „planta“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „planta“ ist weiblich: „la planta“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: las plantas
+   F plantas {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F la plantas {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F los plantas {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F las planta {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F las plantaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „la planta“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „la planta“ wird „las plantas“.
+ TIPPS: Sieh dir „planta“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „la planta“ heißt in der Mehrzahl „las plantas“.
+## seed 15
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: cuaderno
+  [S] Welcher Artikel gehört zu „cuaderno“?
+   * el
+   - la  {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „cuaderno“ an.}
+   TIPPS: Überlege bei „cuaderno“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „cuaderno“ ist männlich: „el cuaderno“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: los cuadernos
+   F cuadernos {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F el cuadernos {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F las cuadernos {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F los cuaderno {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F los cuadernoes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „el cuaderno“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „el cuaderno“ wird „los cuadernos“.
+ TIPPS: Sieh dir „cuaderno“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „el cuaderno“ heißt in der Mehrzahl „los cuadernos“.
+## seed 16
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: armario
+  [S] Welcher Artikel gehört zu „armario“?
+   * el
+   - la  {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „armario“ an.}
+   TIPPS: Überlege bei „armario“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „armario“ ist männlich: „el armario“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: los armarios
+   F armarios {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F el armarios {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F las armarios {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F los armario {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F los armarioes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „el armario“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „el armario“ wird „los armarios“.
+ TIPPS: Sieh dir „armario“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „el armario“ heißt in der Mehrzahl „los armarios“.
+## seed 17
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: bolígrafo
+  [S] Welcher Artikel gehört zu „bolígrafo“?
+   - la  {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „bolígrafo“ an.}
+   * el
+   TIPPS: Überlege bei „bolígrafo“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „bolígrafo“ ist männlich: „el bolígrafo“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: los bolígrafos
+   F bolígrafos {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F el bolígrafos {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F las bolígrafos {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F los bolígrafo {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F los bolígrafoes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „el bolígrafo“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „el bolígrafo“ wird „los bolígrafos“.
+ TIPPS: Sieh dir „bolígrafo“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „el bolígrafo“ heißt in der Mehrzahl „los bolígrafos“.
+## seed 18
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: zapato
+  [S] Welcher Artikel gehört zu „zapato“?
+   * el
+   - la  {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „zapato“ an.}
+   TIPPS: Überlege bei „zapato“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „zapato“ ist männlich: „el zapato“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: los zapatos
+   F zapatos {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F el zapatos {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F las zapatos {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F los zapato {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F los zapatoes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „el zapato“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „el zapato“ wird „los zapatos“.
+ TIPPS: Sieh dir „zapato“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „el zapato“ heißt in der Mehrzahl „los zapatos“.
+## seed 19
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: caballo
+  [S] Welcher Artikel gehört zu „caballo“?
+   * el
+   - la  {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „caballo“ an.}
+   TIPPS: Überlege bei „caballo“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „caballo“ ist männlich: „el caballo“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: los caballos
+   F caballos {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F el caballos {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F las caballos {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F los caballo {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F los caballoes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „el caballo“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „el caballo“ wird „los caballos“.
+ TIPPS: Sieh dir „caballo“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „el caballo“ heißt in der Mehrzahl „los caballos“.
+## seed 20
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: silla
+  [S] Welcher Artikel gehört zu „silla“?
+   * la
+   - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „silla“ an.}
+   TIPPS: Überlege bei „silla“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „silla“ ist weiblich: „la silla“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: las sillas
+   F sillas {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F la sillas {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F los sillas {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F las silla {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F las sillaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „la silla“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „la silla“ wird „las sillas“.
+ TIPPS: Sieh dir „silla“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „la silla“ heißt in der Mehrzahl „las sillas“.
+## seed 21
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: manzana
+  [S] Welcher Artikel gehört zu „manzana“?
+   - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „manzana“ an.}
+   * la
+   TIPPS: Überlege bei „manzana“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „manzana“ ist weiblich: „la manzana“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: las manzanas
+   F manzanas {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F la manzanas {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F los manzanas {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F las manzana {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F las manzanaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „la manzana“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „la manzana“ wird „las manzanas“.
+ TIPPS: Sieh dir „manzana“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „la manzana“ heißt in der Mehrzahl „las manzanas“.
+## seed 22
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: planta
+  [S] Welcher Artikel gehört zu „planta“?
+   - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „planta“ an.}
+   * la
+   TIPPS: Überlege bei „planta“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „planta“ ist weiblich: „la planta“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: las plantas
+   F plantas {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F la plantas {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F los plantas {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F las planta {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F las plantaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „la planta“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „la planta“ wird „las plantas“.
+ TIPPS: Sieh dir „planta“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „la planta“ heißt in der Mehrzahl „las plantas“.
+## seed 23
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: puerta
+  [S] Welcher Artikel gehört zu „puerta“?
+   - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „puerta“ an.}
+   * la
+   TIPPS: Überlege bei „puerta“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „puerta“ ist weiblich: „la puerta“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: las puertas
+   F puertas {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F la puertas {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F los puertas {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F las puerta {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F las puertaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „la puerta“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „la puerta“ wird „las puertas“.
+ TIPPS: Sieh dir „puerta“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „la puerta“ heißt in der Mehrzahl „las puertas“.
+## seed 24
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: ventana
+  [S] Welcher Artikel gehört zu „ventana“?
+   * la
+   - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „ventana“ an.}
+   TIPPS: Überlege bei „ventana“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „ventana“ ist weiblich: „la ventana“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: las ventanas
+   F ventanas {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F la ventanas {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F los ventanas {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F las ventana {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F las ventanaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „la ventana“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „la ventana“ wird „las ventanas“.
+ TIPPS: Sieh dir „ventana“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „la ventana“ heißt in der Mehrzahl „las ventanas“.
+## seed 25
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: zapato
+  [S] Welcher Artikel gehört zu „zapato“?
+   * el
+   - la  {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „zapato“ an.}
+   TIPPS: Überlege bei „zapato“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „zapato“ ist männlich: „el zapato“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: los zapatos
+   F zapatos {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F el zapatos {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F las zapatos {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F los zapato {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F los zapatoes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „el zapato“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „el zapato“ wird „los zapatos“.
+ TIPPS: Sieh dir „zapato“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „el zapato“ heißt in der Mehrzahl „los zapatos“.
+## seed 26
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: cuaderno
+  [S] Welcher Artikel gehört zu „cuaderno“?
+   * el
+   - la  {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „cuaderno“ an.}
+   TIPPS: Überlege bei „cuaderno“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „cuaderno“ ist männlich: „el cuaderno“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: los cuadernos
+   F cuadernos {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F el cuadernos {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F las cuadernos {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F los cuaderno {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F los cuadernoes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „el cuaderno“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „el cuaderno“ wird „los cuadernos“.
+ TIPPS: Sieh dir „cuaderno“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „el cuaderno“ heißt in der Mehrzahl „los cuadernos“.
+## seed 27
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: puerta
+  [S] Welcher Artikel gehört zu „puerta“?
+   * la
+   - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „puerta“ an.}
+   TIPPS: Überlege bei „puerta“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „puerta“ ist weiblich: „la puerta“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: las puertas
+   F puertas {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F la puertas {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F los puertas {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F las puerta {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F las puertaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „la puerta“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „la puerta“ wird „las puertas“.
+ TIPPS: Sieh dir „puerta“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „la puerta“ heißt in der Mehrzahl „las puertas“.
+## seed 28
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: zapato
+  [S] Welcher Artikel gehört zu „zapato“?
+   - la  {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „zapato“ an.}
+   * el
+   TIPPS: Überlege bei „zapato“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „zapato“ ist männlich: „el zapato“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: los zapatos
+   F zapatos {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F el zapatos {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F las zapatos {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F los zapato {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F los zapatoes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „el zapato“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „el zapato“ wird „los zapatos“.
+ TIPPS: Sieh dir „zapato“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „el zapato“ heißt in der Mehrzahl „los zapatos“.
+## seed 29
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: goma
+  [S] Welcher Artikel gehört zu „goma“?
+   * la
+   - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „goma“ an.}
+   TIPPS: Überlege bei „goma“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „goma“ ist weiblich: „la goma“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: las gomas
+   F gomas {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F la gomas {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F los gomas {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F las goma {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F las gomaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „la goma“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „la goma“ wird „las gomas“.
+ TIPPS: Sieh dir „goma“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „la goma“ heißt in der Mehrzahl „las gomas“.
+## seed 30
+[C] Erst der Artikel, dann die Mehrzahl.
+REIZ: mochila
+  [S] Welcher Artikel gehört zu „mochila“?
+   - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „mochila“ an.}
+   * la
+   TIPPS: Überlege bei „mochila“: männlich oder weiblich? || Die Endung hilft oft, aber nicht immer. || Denk an die Regeln zu -o, -a, -or, -ión und -dad.
+   ERKL: „mochila“ ist weiblich: „la mochila“.
+  [W] Schreibe jetzt die Mehrzahl mit Artikel.
+   LOES: las mochilas
+   F mochilas {artikel-fehlt: Schreibe auch den Artikel in der Mehrzahl davor.}
+   F la mochilas {numerus-artikel: Der Artikel steht noch in der Einzahl. Er muss auch in die Mehrzahl.}
+   F los mochilas {genus-verwechselt: Das Geschlecht bleibt in der Mehrzahl gleich. Vergleiche mit deinem ersten Schritt.}
+   F las mochila {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+   F las mochilaes {plural-es-nach-vokal: Das Wort endet auf einen Vokal. Dann ist die Endung kürzer.}
+   TIPPS: Setze „la mochila“ in die Mehrzahl. || Ändere beides: den Artikel und das Nomen. || Prüfe den letzten Buchstaben des Nomens und auch den Akzent.
+   ERKL: Aus „la mochila“ wird „las mochilas“.
+ TIPPS: Sieh dir „mochila“ an. || Geh Schritt für Schritt vor. || Geschlecht zuerst, dann die Zahl.
+ ERKL: „la mochila“ heißt in der Mehrzahl „las mochilas“.

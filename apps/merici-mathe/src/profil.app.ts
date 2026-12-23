@@ -17,7 +17,7 @@ export const profil: AppProfil = {
   unterrichtstage: "Mathe-Unterrichtstage",
   claim: "Ich unterrichte hier Mathe",
   uebungen: "Übungen",
-  mailFarben: { kraeftig: "#1f6f5a", hell: "#e2f3ed" },
+  mailFarben: { kraeftig: "#27509b", hell: "#e7edf8" },
   loginLead: "Mathe üben in deinem Tempo.",
   beispiele: {
     suche: "runden, Brüche kürzen, Quader",

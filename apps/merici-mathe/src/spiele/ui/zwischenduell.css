@@ -8,7 +8,7 @@
 .zd-ueber { display: flex; align-items: center; gap: 12px; padding: 4px 6px; font-size: 1.1rem; }
 .zd-linie { position: relative; flex: 1; height: 6px; border-radius: 3px; background: var(--line-strong); }
 .zd-ausschnitt { position: absolute; top: -6px; bottom: -6px; min-width: 5px; border-radius: 6px; background: #ffd23f; border: 2px solid #a66f0a; transition: left .7s, width .7s; }
-.zd-punkt { position: absolute; top: 50%; width: 10px; height: 10px; border-radius: 50%; translate: -50% -50%; background: var(--accent); border: 2px solid var(--surface); z-index: 1; }
+.zd-punkt { position: absolute; top: 50%; width: 10px; height: 10px; border-radius: 50%; translate: -50% -50%; background: var(--spiel); border: 2px solid var(--surface); z-index: 1; }
 .zd-punkt.andere { background: var(--accent-2); border-radius: 2px; }
 .zd-feld { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 .zd-buehne, .zd-pult { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -35,7 +35,7 @@
 .zd-wand > span { position: absolute; top: 34px; font-size: 1.7rem; font-weight: 900; color: #2b1606; background: #fff3d6; border: 2px solid #5c2f16; border-radius: 12px; padding: 4px 6px; min-width: 1.7em; display: flex; justify-content: center; }
 .zd-wand.links > span { right: calc(7.4% + 12px); }
 .zd-wand.rechts > span { left: calc(7.4% + 12px); }
-.zd-saeule { position: absolute; bottom: 0; height: 34%; width: 18px; translate: -50% 0; border-radius: 8px 8px 0 0; background: var(--accent); border: 2px solid #fff; z-index: 1; animation: zd-faellt .55s .7s cubic-bezier(.5, 1.7, .5, 1) both; }
+.zd-saeule { position: absolute; bottom: 0; height: 34%; width: 18px; translate: -50% 0; border-radius: 8px 8px 0 0; background: var(--spiel); border: 2px solid #fff; z-index: 1; animation: zd-faellt .55s .7s cubic-bezier(.5, 1.7, .5, 1) both; }
 .zd-saeule.andere { background: var(--accent-2); border-style: dashed; }
 .zd-saeule > span { position: absolute; bottom: calc(100% + 2px); left: 50%; translate: -50% 0; font-size: 1.4rem; font-weight: 900; background: #fff; color: #1c1408; border-radius: 12px; padding: 2px 7px; border: 3px solid var(--accent); display: flex; }
 .zd-saeule.andere > span { border-color: var(--accent-2); border-style: dashed; }
@@ -76,7 +76,7 @@
 .zd-kacheln button:disabled:not(.ich):not(.andere) { opacity: .65; }
 .zd-kacheln button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .zd-verlauf { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.zd-verlauf li { display: flex; align-items: center; gap: 8px; padding: 3px 10px; border-radius: 12px; border: 2px solid var(--accent); background: var(--accent-soft); font-weight: 800; }
+.zd-verlauf li { display: flex; align-items: center; gap: 8px; padding: 3px 10px; border-radius: 12px; border: 2px solid var(--spiel); background: var(--spiel-soft); font-weight: 800; }
 .zd-verlauf li.andere { border-color: var(--accent-2); border-style: dashed; background: var(--accent-2-soft); }
 .zd-verlauf li.verfallen { opacity: .6; text-decoration: line-through; }
 .zd-verlauf span:first-child { font-size: .85rem; color: var(--muted); }

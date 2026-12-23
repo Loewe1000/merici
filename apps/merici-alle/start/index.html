@@ -1,7 +1,8 @@
 <!doctype html>
 <!-- Startseite des gemeinsamen Containers (apps/merici-alle): Fach wählen. Der Verteiler (verteiler.mjs) setzt beim Ausliefern
      das Standardfach ein ({{STANDARD}}), lässt Kacheln nicht laufender Fächer weg und rückt Fächer im Aufbau (FAECHER_IM_AUFBAU)
-     als kleinen Verweis in den Fuß (Platzhalter AUFBAU). Ziel von „Fach wechseln“ in den Apps.
+     als kleinen Verweis in den Fuß (Platzhalter AUFBAU). Fächer aus FAECHER_NUR_ADMIN zeigt er nur Plattform-Admins, in einer eigenen
+     Gruppe unter den Kacheln. Ziel von „Fach wechseln“ in den Apps.
      „Dein Fach fehlt?“ führt zum Ideen-Board ideen.mathemensch.de (Fider), dort schlagen Lehrkräfte vor und stimmen ab; anmeldezustand.js zeigt
      den Satz nur angemeldeten Lehrkräften. Angemeldet steht im Kopf „Hallo <Vorname>, wähle dein Fach.“ und unter den Kacheln eine Zeile
      „Mein Konto · Mitteilungen · Abmelden“ (Lehrkräfte mit „Verwaltung“). Mehr soll dort nicht stehen: Die Seite ist zum Fachwählen da.
@@ -29,11 +30,11 @@
     <script src="sitzung.js" type="module"></script>
     <style>
       :root {
-        --bg: #f6f5f2; --card: #fff; --fg: #1f2421; --muted: #555a57; --line: #e3e1dc; --focus: #1f7a63; --konto: #1f7a63; --hint-soft: #fff6dc; --hint-line: #efd48a; --bad: #c62828; --line-strong: #b9b6ae;
+        --bg: #f6f5f2; --card: #fff; --fg: #1f2421; --muted: #555a57; --line: #e3e1dc; --focus: #27509b; --konto: #27509b; --hint-soft: #fff6dc; --hint-line: #efd48a; --bad: #c62828; --line-strong: #b9b6ae;
         color-scheme: light;
       }
       @media (prefers-color-scheme: dark) {
-        :root { --bg: #171917; --card: #222523; --fg: #eceeeb; --muted: #b0b6b2; --line: #343835; --focus: #5fcfb0; --konto: #5fcfb0; --hint-soft: #30280f; --hint-line: #6b5518; --bad: #ff8a80; --line-strong: #5a615c; --on-bad: #2a0d0b; --on-accent: #0b1f19; color-scheme: dark; }
+        :root { --bg: #171917; --card: #222523; --fg: #eceeeb; --muted: #b0b6b2; --line: #343835; --focus: #8fb0f0; --konto: #8fb0f0; --hint-soft: #30280f; --hint-line: #6b5518; --bad: #ff8a80; --line-strong: #5a615c; --on-bad: #2a0d0b; --on-accent: #0d1a33; color-scheme: dark; }
       }
       * { box-sizing: border-box; }
       html { -webkit-text-size-adjust: 100%; }
@@ -48,12 +49,16 @@
       h1 { margin: 0; font-size: clamp(2rem, 6vw, 2.8rem); font-weight: 750; }
       h1 .marke { display: block; height: clamp(56px, 12vw, 84px); width: auto; margin: 0 auto 6px; }
       header p { margin: 0; color: var(--muted); font-size: 1.05rem; }
-      /* Fachkacheln immer mittig, egal wie viele Fächer laufen (Fächer im Aufbau stehen im Fuß, dann sind es z. B. nur drei) */
-      ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
-      ul > li { flex: 0 0 calc((100% - 48px) / 4); min-width: 0; }
+      /* Fachkacheln immer mittig, egal wie viele Fächer laufen. Die Reihen richten sich nach der Zahl der Kacheln je Liste: bis 4 in einer
+         Reihe, 5 = 3 + 2, 6 = 3 + 3, 7 = 4 + 3, 8 = 4 + 4, 9 = 5 + 4 */
+      ul { --spalten: 4; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+      ul > li { flex: 0 0 calc((100% - (var(--spalten) - 1) * 16px) / var(--spalten)); min-width: 0; }
+      ul:has(> li:nth-child(5)):not(:has(> li:nth-child(7))) { --spalten: 3; }
+      ul:has(> li:nth-child(9)) { --spalten: 5; }
       @media (max-width: 900px) {
-        ul > li { flex-basis: calc((100% - 16px) / 2); }
-        ul > li:first-child:nth-last-child(3), ul > li:first-child:nth-last-child(3) ~ li { flex-basis: calc((100% - 32px) / 3); }
+        ul { --spalten: 2; }
+        ul:has(> li:nth-child(3):last-child), ul:has(> li:nth-child(5)) { --spalten: 3; }
+        ul:has(> li:nth-child(7)):not(:has(> li:nth-child(9))) { --spalten: 4; }
       }
       a.fach {
         box-sizing: border-box; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 28px 16px 24px;
@@ -63,13 +68,21 @@
       a.fach:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgb(0 0 0 / .08); }
       a.fach:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
       a.fach img { width: 96px; height: 96px; border-radius: 22px; }
-      a.fach strong { font-size: 1.35rem; font-weight: 700; }
+      a.fach strong { max-width: 100%; font-size: 1.25rem; font-weight: 700; overflow-wrap: anywhere; hyphens: auto; }
       @media (max-width: 600px) {
         ul { gap: 12px; }
-        ul > li, ul > li:first-child:nth-last-child(3), ul > li:first-child:nth-last-child(3) ~ li { flex-basis: 100%; }
+        ul > li { flex-basis: 100%; }
         a.fach { flex-direction: row; justify-content: flex-start; padding: 16px; gap: 16px; text-align: left; }
         a.fach img { width: 60px; height: 60px; border-radius: 15px; flex: none; }
+        /* ab fünf Fächern zwei Spalten mit Zeichen über dem Namen, damit alle ohne langes Wischen zu sehen sind */
+        ul:has(> li:nth-child(5)) > li { flex-basis: calc((100% - 12px) / 2); }
+        ul:has(> li:nth-child(5)) a.fach { flex-direction: column; justify-content: flex-start; padding: 16px 8px 14px; gap: 8px; text-align: center; }
+        ul:has(> li:nth-child(5)) a.fach strong { font-size: 1.1rem; }
       }
+      /* Fächer nur für Plattform-Admins (der Verteiler setzt die Gruppe ein) */
+      .nur-admin { display: flex; flex-direction: column; gap: 12px; padding-top: 20px; border-top: 1px solid var(--line); text-align: center; }
+      .nur-admin h2 { margin: 0; font-size: 1.05rem; font-weight: 650; }
+      .nur-admin p { margin: -8px 0 0; color: var(--muted); font-size: .95rem; }
       .idee { margin: 4px auto 0; text-align: center; color: var(--muted); font-size: .95rem; line-height: 1.5; }
       .idee a { color: var(--fg); font-weight: 600; text-underline-offset: 3px; }
       .idee a:hover { color: var(--focus); }
@@ -106,7 +119,7 @@
       footer.aufbau a { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; padding: 4px 8px; border-radius: 8px; }
       footer.aufbau a:hover { color: var(--fg); background: var(--card); }
       footer.aufbau a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-      footer.aufbau img { width: 20px; height: 20px; border-radius: 5px; opacity: .85; }
+      footer.aufbau img { width: 20px; height: 20px; border-radius: 22%; }
       @media (prefers-reduced-motion: reduce) { a.fach { transition: none; } a.fach:hover { transform: none; } }
       /* Anmeldung mit Code (code.js): nur unter /anmelden oder mit #code=… sichtbar; so breit wie das Fachraster, ohne leere Zeile
          (die Meldung erscheint nur, wenn es eine gibt) */
@@ -192,6 +205,11 @@
         <li data-fach="physik"><a class="fach" href="physik/"><img src="physik/icon.svg" alt="" /><strong>Physik</strong></a></li>
         <li data-fach="informatik"><a class="fach" href="informatik/"><img src="informatik/icon.svg" alt="" /><strong>Informatik</strong></a></li>
         <li data-fach="musik"><a class="fach" href="musik/"><img src="musik/icon.svg" alt="" /><strong>Musik</strong></a></li>
+        <li data-fach="deutsch"><a class="fach" href="deutsch/"><img src="deutsch/icon.svg" alt="" /><strong>Deutsch</strong></a></li>
+        <li data-fach="englisch"><a class="fach" href="englisch/"><img src="englisch/icon.svg" alt="" /><strong>Englisch</strong></a></li>
+        <li data-fach="franzoesisch"><a class="fach" href="franzoesisch/"><img src="franzoesisch/icon.svg" alt="" /><strong>Französisch</strong></a></li>
+        <li data-fach="spanisch"><a class="fach" href="spanisch/"><img src="spanisch/icon.svg" alt="" /><strong>Spanisch</strong></a></li>
+        <li data-fach="latein"><a class="fach" href="latein/"><img src="latein/icon.svg" alt="" /><strong>Latein</strong></a></li>
       </ul>
       <nav class="konto-zeile" aria-label="Konto"><button id="mitteilungen-oeffnen" type="button" aria-expanded="false" aria-controls="mitteilungen" hidden>Mitteilungen</button></nav>
       <p class="code-link"><a href="anmelden"><strong>Ich habe einen Anmeldecode</strong><span>Ohne IServ: mit dem Code von deiner Lehrkraft anmelden</span></a></p>

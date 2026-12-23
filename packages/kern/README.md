@@ -55,7 +55,6 @@ Kern-Dateien dürfen nichts aus einer App importieren, außer den App-eigenen We
 | --- | --- |
 | `@app/src/profil.app` | `src/profil.app.ts` (Name, Fach, Schlüssel, Wortschatz) |
 | `@app/server/profil.app.ts` | `server/profil.app.ts` (Cookies, Salze, Gruppenmuster, `teacherRights`: Rechte, die eine Lehrkraft einzeln bekommen kann, `kursniveau`: Kursniveau aus Gruppennamen erkennen) |
-| `@app/src/ui/logoMark.app` | `src/ui/logoMark.app.tsx` (Logo-Zeichen) |
 | `@app/server/activities.app.ts` | `server/activities.app.ts` (meldet die Aktivitäten der App an; Mathe/Physik leer, Informatik: Kurse) |
 | `@app/src/ui/activities.app` | `src/ui/activities.app.ts` (dasselbe für die Oberfläche) |
 | `@app/server/challenge.app.ts` | `server/challenge.app.ts` (Fach für Challenges und Klasse gegen Klasse: Punktequellen, Thema; Schnittstelle `server/challenge/subject.ts`) |

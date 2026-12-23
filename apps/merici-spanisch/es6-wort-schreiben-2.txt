@@ -1,0 +1,468 @@
+## seed 1
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: die Urgroßmutter
+ LOES: la bisabuela
+ F bisabuela {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F el bisabuela {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F el bisabuelo {maennlich-weiblich-wort: „el bisabuelo“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F bisabuelo {maennlich-weiblich-wort: „bisabuelo“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F la hija {verwandtschaft-verwechselt: „la hija“ bedeutet „die Tochter“. Gesucht ist jemand anderes.}
+ F los tíos {verwandtschaft-verwechselt: „los tíos“ bedeutet „Onkel und Tante“. Gesucht ist jemand anderes.}
+ F el primo {verwandtschaft-verwechselt: „el primo“ bedeutet „der Cousin“. Gesucht ist jemand anderes.}
+ F los primos {verwandtschaft-verwechselt: „los primos“ bedeutet „die Cousins und Cousinen“. Gesucht ist jemand anderes.}
+ F la madre {verwandtschaft-verwechselt: „la madre“ bedeutet „die Mutter“. Gesucht ist jemand anderes.}
+ F el padrastro {verwandtschaft-verwechselt: „el padrastro“ bedeutet „der Stiefvater“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Urgroßmutter“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „b“ und hat 9 Buchstaben.
+ ERKL: „die Urgroßmutter“ heißt auf Spanisch „la bisabuela“.
+## seed 2
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: der Großvater
+ LOES: el abuelo
+ F abuelo {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F la abuelo {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F la abuela {maennlich-weiblich-wort: „la abuela“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F abuela {maennlich-weiblich-wort: „abuela“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F el nieto {verwandtschaft-verwechselt: „el nieto“ bedeutet „der Enkel“. Gesucht ist jemand anderes.}
+ F la madrastra {verwandtschaft-verwechselt: „la madrastra“ bedeutet „die Stiefmutter“. Gesucht ist jemand anderes.}
+ F el sobrino {verwandtschaft-verwechselt: „el sobrino“ bedeutet „der Neffe“. Gesucht ist jemand anderes.}
+ F los abuelos {verwandtschaft-verwechselt: „los abuelos“ bedeutet „die Großeltern“. Gesucht ist jemand anderes.}
+ F el primo {verwandtschaft-verwechselt: „el primo“ bedeutet „der Cousin“. Gesucht ist jemand anderes.}
+ F los primos {verwandtschaft-verwechselt: „los primos“ bedeutet „die Cousins und Cousinen“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Großvater“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „a“ und hat 6 Buchstaben.
+ ERKL: „der Großvater“ heißt auf Spanisch „el abuelo“.
+## seed 3
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: die Geschwister
+ LOES: los hermanos
+ F hermanos {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F las hermanos {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F el padre {verwandtschaft-verwechselt: „el padre“ bedeutet „der Vater“. Gesucht ist jemand anderes.}
+ F los primos {verwandtschaft-verwechselt: „los primos“ bedeutet „die Cousins und Cousinen“. Gesucht ist jemand anderes.}
+ F el tío {verwandtschaft-verwechselt: „el tío“ bedeutet „der Onkel“. Gesucht ist jemand anderes.}
+ F el primo {verwandtschaft-verwechselt: „el primo“ bedeutet „der Cousin“. Gesucht ist jemand anderes.}
+ F el padrastro {verwandtschaft-verwechselt: „el padrastro“ bedeutet „der Stiefvater“. Gesucht ist jemand anderes.}
+ F el bisabuelo {verwandtschaft-verwechselt: „el bisabuelo“ bedeutet „der Urgroßvater“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Geschwister“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „h“ und hat 8 Buchstaben.
+ ERKL: „die Geschwister“ heißt auf Spanisch „los hermanos“.
+## seed 4
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: die Eltern
+ LOES: los padres
+ F padres {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F las padres {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F el padrastro {verwandtschaft-verwechselt: „el padrastro“ bedeutet „der Stiefvater“. Gesucht ist jemand anderes.}
+ F la tía {verwandtschaft-verwechselt: „la tía“ bedeutet „die Tante“. Gesucht ist jemand anderes.}
+ F la hermanastra {verwandtschaft-verwechselt: „la hermanastra“ bedeutet „die Stiefschwester“. Gesucht ist jemand anderes.}
+ F los primos {verwandtschaft-verwechselt: „los primos“ bedeutet „die Cousins und Cousinen“. Gesucht ist jemand anderes.}
+ F la hermana {verwandtschaft-verwechselt: „la hermana“ bedeutet „die Schwester“. Gesucht ist jemand anderes.}
+ F el sobrino {verwandtschaft-verwechselt: „el sobrino“ bedeutet „der Neffe“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Eltern“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „p“ und hat 6 Buchstaben.
+ ERKL: „die Eltern“ heißt auf Spanisch „los padres“.
+## seed 5
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: der Urgroßvater
+ LOES: el bisabuelo
+ F bisabuelo {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F la bisabuelo {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F la bisabuela {maennlich-weiblich-wort: „la bisabuela“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F bisabuela {maennlich-weiblich-wort: „bisabuela“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F los primos {verwandtschaft-verwechselt: „los primos“ bedeutet „die Cousins und Cousinen“. Gesucht ist jemand anderes.}
+ F la madre {verwandtschaft-verwechselt: „la madre“ bedeutet „die Mutter“. Gesucht ist jemand anderes.}
+ F el hijo {verwandtschaft-verwechselt: „el hijo“ bedeutet „der Sohn“. Gesucht ist jemand anderes.}
+ F el padre {verwandtschaft-verwechselt: „el padre“ bedeutet „der Vater“. Gesucht ist jemand anderes.}
+ F la hermanastra {verwandtschaft-verwechselt: „la hermanastra“ bedeutet „die Stiefschwester“. Gesucht ist jemand anderes.}
+ F la madrastra {verwandtschaft-verwechselt: „la madrastra“ bedeutet „die Stiefmutter“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Urgroßvater“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „b“ und hat 9 Buchstaben.
+ ERKL: „der Urgroßvater“ heißt auf Spanisch „el bisabuelo“.
+## seed 6
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: der Stiefvater
+ LOES: el padrastro
+ F padrastro {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F la padrastro {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F la madrastra {maennlich-weiblich-wort: „la madrastra“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F madrastra {maennlich-weiblich-wort: „madrastra“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F el bebé {verwandtschaft-verwechselt: „el bebé“ bedeutet „das Baby“. Gesucht ist jemand anderes.}
+ F la prima {verwandtschaft-verwechselt: „la prima“ bedeutet „die Cousine“. Gesucht ist jemand anderes.}
+ F la abuela {verwandtschaft-verwechselt: „la abuela“ bedeutet „die Großmutter“. Gesucht ist jemand anderes.}
+ F el marido {verwandtschaft-verwechselt: „el marido“ bedeutet „der Ehemann“. Gesucht ist jemand anderes.}
+ F los primos {verwandtschaft-verwechselt: „los primos“ bedeutet „die Cousins und Cousinen“. Gesucht ist jemand anderes.}
+ F el tío {verwandtschaft-verwechselt: „el tío“ bedeutet „der Onkel“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Stiefvater“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „p“ und hat 9 Buchstaben.
+ ERKL: „der Stiefvater“ heißt auf Spanisch „el padrastro“.
+## seed 7
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: der Bruder
+ LOES: el hermano
+ F hermano {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F la hermano {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F la hermana {maennlich-weiblich-wort: „la hermana“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F hermana {maennlich-weiblich-wort: „hermana“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F la hija {verwandtschaft-verwechselt: „la hija“ bedeutet „die Tochter“. Gesucht ist jemand anderes.}
+ F el padrastro {verwandtschaft-verwechselt: „el padrastro“ bedeutet „der Stiefvater“. Gesucht ist jemand anderes.}
+ F el abuelo {verwandtschaft-verwechselt: „el abuelo“ bedeutet „der Großvater“. Gesucht ist jemand anderes.}
+ F los padres {verwandtschaft-verwechselt: „los padres“ bedeutet „die Eltern“. Gesucht ist jemand anderes.}
+ F el bisabuelo {verwandtschaft-verwechselt: „el bisabuelo“ bedeutet „der Urgroßvater“. Gesucht ist jemand anderes.}
+ F el nieto {verwandtschaft-verwechselt: „el nieto“ bedeutet „der Enkel“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Bruder“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „h“ und hat 7 Buchstaben.
+ ERKL: „der Bruder“ heißt auf Spanisch „el hermano“.
+## seed 8
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: die Geschwister
+ LOES: los hermanos
+ F hermanos {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F las hermanos {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F la prima {verwandtschaft-verwechselt: „la prima“ bedeutet „die Cousine“. Gesucht ist jemand anderes.}
+ F la hermana {verwandtschaft-verwechselt: „la hermana“ bedeutet „die Schwester“. Gesucht ist jemand anderes.}
+ F el tío {verwandtschaft-verwechselt: „el tío“ bedeutet „der Onkel“. Gesucht ist jemand anderes.}
+ F la bisabuela {verwandtschaft-verwechselt: „la bisabuela“ bedeutet „die Urgroßmutter“. Gesucht ist jemand anderes.}
+ F el hijo {verwandtschaft-verwechselt: „el hijo“ bedeutet „der Sohn“. Gesucht ist jemand anderes.}
+ F la madrastra {verwandtschaft-verwechselt: „la madrastra“ bedeutet „die Stiefmutter“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Geschwister“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „h“ und hat 8 Buchstaben.
+ ERKL: „die Geschwister“ heißt auf Spanisch „los hermanos“.
+## seed 9
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: der Onkel
+ LOES: el tío
+ F tío {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F la tío {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F la tía {maennlich-weiblich-wort: „la tía“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F tía {maennlich-weiblich-wort: „tía“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F la abuela {verwandtschaft-verwechselt: „la abuela“ bedeutet „die Großmutter“. Gesucht ist jemand anderes.}
+ F el hermano {verwandtschaft-verwechselt: „el hermano“ bedeutet „der Bruder“. Gesucht ist jemand anderes.}
+ F el padrastro {verwandtschaft-verwechselt: „el padrastro“ bedeutet „der Stiefvater“. Gesucht ist jemand anderes.}
+ F la nieta {verwandtschaft-verwechselt: „la nieta“ bedeutet „die Enkelin“. Gesucht ist jemand anderes.}
+ F los padres {verwandtschaft-verwechselt: „los padres“ bedeutet „die Eltern“. Gesucht ist jemand anderes.}
+ F la hermana {verwandtschaft-verwechselt: „la hermana“ bedeutet „die Schwester“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Onkel“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „t“ und hat 3 Buchstaben.
+ ERKL: „der Onkel“ heißt auf Spanisch „el tío“.
+## seed 10
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: die Tochter
+ LOES: la hija
+ F hija {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F el hija {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F el hijo {maennlich-weiblich-wort: „el hijo“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F hijo {maennlich-weiblich-wort: „hijo“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F el primo {verwandtschaft-verwechselt: „el primo“ bedeutet „der Cousin“. Gesucht ist jemand anderes.}
+ F el marido {verwandtschaft-verwechselt: „el marido“ bedeutet „der Ehemann“. Gesucht ist jemand anderes.}
+ F el bebé {verwandtschaft-verwechselt: „el bebé“ bedeutet „das Baby“. Gesucht ist jemand anderes.}
+ F la prima {verwandtschaft-verwechselt: „la prima“ bedeutet „die Cousine“. Gesucht ist jemand anderes.}
+ F el abuelo {verwandtschaft-verwechselt: „el abuelo“ bedeutet „der Großvater“. Gesucht ist jemand anderes.}
+ F la bisabuela {verwandtschaft-verwechselt: „la bisabuela“ bedeutet „die Urgroßmutter“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Tochter“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „h“ und hat 4 Buchstaben.
+ ERKL: „die Tochter“ heißt auf Spanisch „la hija“.
+## seed 11
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: der Vater
+ LOES: el padre
+ F padre {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F la padre {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F la madre {maennlich-weiblich-wort: „la madre“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F madre {maennlich-weiblich-wort: „madre“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F los primos {verwandtschaft-verwechselt: „los primos“ bedeutet „die Cousins und Cousinen“. Gesucht ist jemand anderes.}
+ F la hermana {verwandtschaft-verwechselt: „la hermana“ bedeutet „die Schwester“. Gesucht ist jemand anderes.}
+ F el padrastro {verwandtschaft-verwechselt: „el padrastro“ bedeutet „der Stiefvater“. Gesucht ist jemand anderes.}
+ F la abuela {verwandtschaft-verwechselt: „la abuela“ bedeutet „die Großmutter“. Gesucht ist jemand anderes.}
+ F el bebé {verwandtschaft-verwechselt: „el bebé“ bedeutet „das Baby“. Gesucht ist jemand anderes.}
+ F el hermanastro {verwandtschaft-verwechselt: „el hermanastro“ bedeutet „der Stiefbruder“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Vater“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „p“ und hat 5 Buchstaben.
+ ERKL: „der Vater“ heißt auf Spanisch „el padre“.
+## seed 12
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: die Urgroßmutter
+ LOES: la bisabuela
+ F bisabuela {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F el bisabuela {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F el bisabuelo {maennlich-weiblich-wort: „el bisabuelo“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F bisabuelo {maennlich-weiblich-wort: „bisabuelo“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F el abuelo {verwandtschaft-verwechselt: „el abuelo“ bedeutet „der Großvater“. Gesucht ist jemand anderes.}
+ F el padre {verwandtschaft-verwechselt: „el padre“ bedeutet „der Vater“. Gesucht ist jemand anderes.}
+ F el primo {verwandtschaft-verwechselt: „el primo“ bedeutet „der Cousin“. Gesucht ist jemand anderes.}
+ F la nieta {verwandtschaft-verwechselt: „la nieta“ bedeutet „die Enkelin“. Gesucht ist jemand anderes.}
+ F los abuelos {verwandtschaft-verwechselt: „los abuelos“ bedeutet „die Großeltern“. Gesucht ist jemand anderes.}
+ F los padres {verwandtschaft-verwechselt: „los padres“ bedeutet „die Eltern“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Urgroßmutter“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „b“ und hat 9 Buchstaben.
+ ERKL: „die Urgroßmutter“ heißt auf Spanisch „la bisabuela“.
+## seed 13
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: die Stiefschwester
+ LOES: la hermanastra
+ F hermanastra {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F el hermanastra {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F el hermanastro {maennlich-weiblich-wort: „el hermanastro“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F hermanastro {maennlich-weiblich-wort: „hermanastro“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F el hijo {verwandtschaft-verwechselt: „el hijo“ bedeutet „der Sohn“. Gesucht ist jemand anderes.}
+ F el tío {verwandtschaft-verwechselt: „el tío“ bedeutet „der Onkel“. Gesucht ist jemand anderes.}
+ F el abuelo {verwandtschaft-verwechselt: „el abuelo“ bedeutet „der Großvater“. Gesucht ist jemand anderes.}
+ F el padre {verwandtschaft-verwechselt: „el padre“ bedeutet „der Vater“. Gesucht ist jemand anderes.}
+ F la sobrina {verwandtschaft-verwechselt: „la sobrina“ bedeutet „die Nichte“. Gesucht ist jemand anderes.}
+ F el bisabuelo {verwandtschaft-verwechselt: „el bisabuelo“ bedeutet „der Urgroßvater“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Stiefschwester“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „h“ und hat 11 Buchstaben.
+ ERKL: „die Stiefschwester“ heißt auf Spanisch „la hermanastra“.
+## seed 14
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: die Stiefschwester
+ LOES: la hermanastra
+ F hermanastra {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F el hermanastra {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F el hermanastro {maennlich-weiblich-wort: „el hermanastro“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F hermanastro {maennlich-weiblich-wort: „hermanastro“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F el bebé {verwandtschaft-verwechselt: „el bebé“ bedeutet „das Baby“. Gesucht ist jemand anderes.}
+ F el primo {verwandtschaft-verwechselt: „el primo“ bedeutet „der Cousin“. Gesucht ist jemand anderes.}
+ F el hijo {verwandtschaft-verwechselt: „el hijo“ bedeutet „der Sohn“. Gesucht ist jemand anderes.}
+ F la madre {verwandtschaft-verwechselt: „la madre“ bedeutet „die Mutter“. Gesucht ist jemand anderes.}
+ F la sobrina {verwandtschaft-verwechselt: „la sobrina“ bedeutet „die Nichte“. Gesucht ist jemand anderes.}
+ F la prima {verwandtschaft-verwechselt: „la prima“ bedeutet „die Cousine“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Stiefschwester“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „h“ und hat 11 Buchstaben.
+ ERKL: „die Stiefschwester“ heißt auf Spanisch „la hermanastra“.
+## seed 15
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: die Nichte
+ LOES: la sobrina
+ F sobrina {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F el sobrina {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F el sobrino {maennlich-weiblich-wort: „el sobrino“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F sobrino {maennlich-weiblich-wort: „sobrino“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F la hija {verwandtschaft-verwechselt: „la hija“ bedeutet „die Tochter“. Gesucht ist jemand anderes.}
+ F la bisabuela {verwandtschaft-verwechselt: „la bisabuela“ bedeutet „die Urgroßmutter“. Gesucht ist jemand anderes.}
+ F la nieta {verwandtschaft-verwechselt: „la nieta“ bedeutet „die Enkelin“. Gesucht ist jemand anderes.}
+ F el primo {verwandtschaft-verwechselt: „el primo“ bedeutet „der Cousin“. Gesucht ist jemand anderes.}
+ F el abuelo {verwandtschaft-verwechselt: „el abuelo“ bedeutet „der Großvater“. Gesucht ist jemand anderes.}
+ F el hermanastro {verwandtschaft-verwechselt: „el hermanastro“ bedeutet „der Stiefbruder“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Nichte“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „s“ und hat 7 Buchstaben.
+ ERKL: „die Nichte“ heißt auf Spanisch „la sobrina“.
+## seed 16
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: der Enkel
+ LOES: el nieto
+ F nieto {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F la nieto {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F la nieta {maennlich-weiblich-wort: „la nieta“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F nieta {maennlich-weiblich-wort: „nieta“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F los abuelos {verwandtschaft-verwechselt: „los abuelos“ bedeutet „die Großeltern“. Gesucht ist jemand anderes.}
+ F la tía {verwandtschaft-verwechselt: „la tía“ bedeutet „die Tante“. Gesucht ist jemand anderes.}
+ F los padres {verwandtschaft-verwechselt: „los padres“ bedeutet „die Eltern“. Gesucht ist jemand anderes.}
+ F la prima {verwandtschaft-verwechselt: „la prima“ bedeutet „die Cousine“. Gesucht ist jemand anderes.}
+ F el padrastro {verwandtschaft-verwechselt: „el padrastro“ bedeutet „der Stiefvater“. Gesucht ist jemand anderes.}
+ F la hija {verwandtschaft-verwechselt: „la hija“ bedeutet „die Tochter“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Enkel“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „n“ und hat 5 Buchstaben.
+ ERKL: „der Enkel“ heißt auf Spanisch „el nieto“.
+## seed 17
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: die Mutter
+ LOES: la madre
+ F madre {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F el madre {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F el padre {maennlich-weiblich-wort: „el padre“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F padre {maennlich-weiblich-wort: „padre“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F el sobrino {verwandtschaft-verwechselt: „el sobrino“ bedeutet „der Neffe“. Gesucht ist jemand anderes.}
+ F la tía {verwandtschaft-verwechselt: „la tía“ bedeutet „die Tante“. Gesucht ist jemand anderes.}
+ F el abuelo {verwandtschaft-verwechselt: „el abuelo“ bedeutet „der Großvater“. Gesucht ist jemand anderes.}
+ F el padrastro {verwandtschaft-verwechselt: „el padrastro“ bedeutet „der Stiefvater“. Gesucht ist jemand anderes.}
+ F la nieta {verwandtschaft-verwechselt: „la nieta“ bedeutet „die Enkelin“. Gesucht ist jemand anderes.}
+ F el hijo {verwandtschaft-verwechselt: „el hijo“ bedeutet „der Sohn“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Mutter“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „m“ und hat 5 Buchstaben.
+ ERKL: „die Mutter“ heißt auf Spanisch „la madre“.
+## seed 18
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: der Großvater
+ LOES: el abuelo
+ F abuelo {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F la abuelo {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F la abuela {maennlich-weiblich-wort: „la abuela“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F abuela {maennlich-weiblich-wort: „abuela“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F la madrastra {verwandtschaft-verwechselt: „la madrastra“ bedeutet „die Stiefmutter“. Gesucht ist jemand anderes.}
+ F el primo {verwandtschaft-verwechselt: „el primo“ bedeutet „der Cousin“. Gesucht ist jemand anderes.}
+ F el bisabuelo {verwandtschaft-verwechselt: „el bisabuelo“ bedeutet „der Urgroßvater“. Gesucht ist jemand anderes.}
+ F el hermanastro {verwandtschaft-verwechselt: „el hermanastro“ bedeutet „der Stiefbruder“. Gesucht ist jemand anderes.}
+ F la nieta {verwandtschaft-verwechselt: „la nieta“ bedeutet „die Enkelin“. Gesucht ist jemand anderes.}
+ F el marido {verwandtschaft-verwechselt: „el marido“ bedeutet „der Ehemann“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Großvater“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „a“ und hat 6 Buchstaben.
+ ERKL: „der Großvater“ heißt auf Spanisch „el abuelo“.
+## seed 19
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: die Tochter
+ LOES: la hija
+ F hija {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F el hija {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F el hijo {maennlich-weiblich-wort: „el hijo“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F hijo {maennlich-weiblich-wort: „hijo“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F la hermanastra {verwandtschaft-verwechselt: „la hermanastra“ bedeutet „die Stiefschwester“. Gesucht ist jemand anderes.}
+ F los abuelos {verwandtschaft-verwechselt: „los abuelos“ bedeutet „die Großeltern“. Gesucht ist jemand anderes.}
+ F la prima {verwandtschaft-verwechselt: „la prima“ bedeutet „die Cousine“. Gesucht ist jemand anderes.}
+ F el nieto {verwandtschaft-verwechselt: „el nieto“ bedeutet „der Enkel“. Gesucht ist jemand anderes.}
+ F la madre {verwandtschaft-verwechselt: „la madre“ bedeutet „die Mutter“. Gesucht ist jemand anderes.}
+ F la bisabuela {verwandtschaft-verwechselt: „la bisabuela“ bedeutet „die Urgroßmutter“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Tochter“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „h“ und hat 4 Buchstaben.
+ ERKL: „die Tochter“ heißt auf Spanisch „la hija“.
+## seed 20
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: der Stiefvater
+ LOES: el padrastro
+ F padrastro {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F la padrastro {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F la madrastra {maennlich-weiblich-wort: „la madrastra“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F madrastra {maennlich-weiblich-wort: „madrastra“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F el bebé {verwandtschaft-verwechselt: „el bebé“ bedeutet „das Baby“. Gesucht ist jemand anderes.}
+ F el hermanastro {verwandtschaft-verwechselt: „el hermanastro“ bedeutet „der Stiefbruder“. Gesucht ist jemand anderes.}
+ F el nieto {verwandtschaft-verwechselt: „el nieto“ bedeutet „der Enkel“. Gesucht ist jemand anderes.}
+ F los hermanos {verwandtschaft-verwechselt: „los hermanos“ bedeutet „die Geschwister“. Gesucht ist jemand anderes.}
+ F el padre {verwandtschaft-verwechselt: „el padre“ bedeutet „der Vater“. Gesucht ist jemand anderes.}
+ F los abuelos {verwandtschaft-verwechselt: „los abuelos“ bedeutet „die Großeltern“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Stiefvater“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „p“ und hat 9 Buchstaben.
+ ERKL: „der Stiefvater“ heißt auf Spanisch „el padrastro“.
+## seed 21
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: die Schwester
+ LOES: la hermana
+ F hermana {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F el hermana {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F el hermano {maennlich-weiblich-wort: „el hermano“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F hermano {maennlich-weiblich-wort: „hermano“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F la madre {verwandtschaft-verwechselt: „la madre“ bedeutet „die Mutter“. Gesucht ist jemand anderes.}
+ F la hermanastra {verwandtschaft-verwechselt: „la hermanastra“ bedeutet „die Stiefschwester“. Gesucht ist jemand anderes.}
+ F la nieta {verwandtschaft-verwechselt: „la nieta“ bedeutet „die Enkelin“. Gesucht ist jemand anderes.}
+ F el primo {verwandtschaft-verwechselt: „el primo“ bedeutet „der Cousin“. Gesucht ist jemand anderes.}
+ F el padre {verwandtschaft-verwechselt: „el padre“ bedeutet „der Vater“. Gesucht ist jemand anderes.}
+ F la madrastra {verwandtschaft-verwechselt: „la madrastra“ bedeutet „die Stiefmutter“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Schwester“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „h“ und hat 7 Buchstaben.
+ ERKL: „die Schwester“ heißt auf Spanisch „la hermana“.
+## seed 22
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: der Sohn
+ LOES: el hijo
+ F hijo {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F la hijo {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F la hija {maennlich-weiblich-wort: „la hija“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F hija {maennlich-weiblich-wort: „hija“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F el marido {verwandtschaft-verwechselt: „el marido“ bedeutet „der Ehemann“. Gesucht ist jemand anderes.}
+ F la madre {verwandtschaft-verwechselt: „la madre“ bedeutet „die Mutter“. Gesucht ist jemand anderes.}
+ F el padrastro {verwandtschaft-verwechselt: „el padrastro“ bedeutet „der Stiefvater“. Gesucht ist jemand anderes.}
+ F el bisabuelo {verwandtschaft-verwechselt: „el bisabuelo“ bedeutet „der Urgroßvater“. Gesucht ist jemand anderes.}
+ F el tío {verwandtschaft-verwechselt: „el tío“ bedeutet „der Onkel“. Gesucht ist jemand anderes.}
+ F los abuelos {verwandtschaft-verwechselt: „los abuelos“ bedeutet „die Großeltern“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Sohn“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „h“ und hat 4 Buchstaben.
+ ERKL: „der Sohn“ heißt auf Spanisch „el hijo“.
+## seed 23
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: die Stiefmutter
+ LOES: la madrastra
+ F madrastra {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F el madrastra {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F el padrastro {maennlich-weiblich-wort: „el padrastro“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F padrastro {maennlich-weiblich-wort: „padrastro“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F la madre {verwandtschaft-verwechselt: „la madre“ bedeutet „die Mutter“. Gesucht ist jemand anderes.}
+ F el hermano {verwandtschaft-verwechselt: „el hermano“ bedeutet „der Bruder“. Gesucht ist jemand anderes.}
+ F la bisabuela {verwandtschaft-verwechselt: „la bisabuela“ bedeutet „die Urgroßmutter“. Gesucht ist jemand anderes.}
+ F la prima {verwandtschaft-verwechselt: „la prima“ bedeutet „die Cousine“. Gesucht ist jemand anderes.}
+ F la tía {verwandtschaft-verwechselt: „la tía“ bedeutet „die Tante“. Gesucht ist jemand anderes.}
+ F la hermanastra {verwandtschaft-verwechselt: „la hermanastra“ bedeutet „die Stiefschwester“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Stiefmutter“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „m“ und hat 9 Buchstaben.
+ ERKL: „die Stiefmutter“ heißt auf Spanisch „la madrastra“.
+## seed 24
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: der Großvater
+ LOES: el abuelo
+ F abuelo {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F la abuelo {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F la abuela {maennlich-weiblich-wort: „la abuela“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F abuela {maennlich-weiblich-wort: „abuela“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F el hermano {verwandtschaft-verwechselt: „el hermano“ bedeutet „der Bruder“. Gesucht ist jemand anderes.}
+ F el hijo {verwandtschaft-verwechselt: „el hijo“ bedeutet „der Sohn“. Gesucht ist jemand anderes.}
+ F el tío {verwandtschaft-verwechselt: „el tío“ bedeutet „der Onkel“. Gesucht ist jemand anderes.}
+ F la hermanastra {verwandtschaft-verwechselt: „la hermanastra“ bedeutet „die Stiefschwester“. Gesucht ist jemand anderes.}
+ F el bisabuelo {verwandtschaft-verwechselt: „el bisabuelo“ bedeutet „der Urgroßvater“. Gesucht ist jemand anderes.}
+ F la hija {verwandtschaft-verwechselt: „la hija“ bedeutet „die Tochter“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Großvater“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „a“ und hat 6 Buchstaben.
+ ERKL: „der Großvater“ heißt auf Spanisch „el abuelo“.
+## seed 25
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: die Eltern
+ LOES: los padres
+ F padres {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F las padres {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F la prima {verwandtschaft-verwechselt: „la prima“ bedeutet „die Cousine“. Gesucht ist jemand anderes.}
+ F el nieto {verwandtschaft-verwechselt: „el nieto“ bedeutet „der Enkel“. Gesucht ist jemand anderes.}
+ F la hermanastra {verwandtschaft-verwechselt: „la hermanastra“ bedeutet „die Stiefschwester“. Gesucht ist jemand anderes.}
+ F los primos {verwandtschaft-verwechselt: „los primos“ bedeutet „die Cousins und Cousinen“. Gesucht ist jemand anderes.}
+ F la tía {verwandtschaft-verwechselt: „la tía“ bedeutet „die Tante“. Gesucht ist jemand anderes.}
+ F el bebé {verwandtschaft-verwechselt: „el bebé“ bedeutet „das Baby“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Eltern“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „p“ und hat 6 Buchstaben.
+ ERKL: „die Eltern“ heißt auf Spanisch „los padres“.
+## seed 26
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: die Stiefmutter
+ LOES: la madrastra
+ F madrastra {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F el madrastra {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F el padrastro {maennlich-weiblich-wort: „el padrastro“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F padrastro {maennlich-weiblich-wort: „padrastro“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F la nieta {verwandtschaft-verwechselt: „la nieta“ bedeutet „die Enkelin“. Gesucht ist jemand anderes.}
+ F el primo {verwandtschaft-verwechselt: „el primo“ bedeutet „der Cousin“. Gesucht ist jemand anderes.}
+ F el nieto {verwandtschaft-verwechselt: „el nieto“ bedeutet „der Enkel“. Gesucht ist jemand anderes.}
+ F la hermanastra {verwandtschaft-verwechselt: „la hermanastra“ bedeutet „die Stiefschwester“. Gesucht ist jemand anderes.}
+ F los padres {verwandtschaft-verwechselt: „los padres“ bedeutet „die Eltern“. Gesucht ist jemand anderes.}
+ F la hermana {verwandtschaft-verwechselt: „la hermana“ bedeutet „die Schwester“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Stiefmutter“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „m“ und hat 9 Buchstaben.
+ ERKL: „die Stiefmutter“ heißt auf Spanisch „la madrastra“.
+## seed 27
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: die Urgroßmutter
+ LOES: la bisabuela
+ F bisabuela {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F el bisabuela {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F el bisabuelo {maennlich-weiblich-wort: „el bisabuelo“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F bisabuelo {maennlich-weiblich-wort: „bisabuelo“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F el padrastro {verwandtschaft-verwechselt: „el padrastro“ bedeutet „der Stiefvater“. Gesucht ist jemand anderes.}
+ F los padres {verwandtschaft-verwechselt: „los padres“ bedeutet „die Eltern“. Gesucht ist jemand anderes.}
+ F la madrastra {verwandtschaft-verwechselt: „la madrastra“ bedeutet „die Stiefmutter“. Gesucht ist jemand anderes.}
+ F la abuela {verwandtschaft-verwechselt: „la abuela“ bedeutet „die Großmutter“. Gesucht ist jemand anderes.}
+ F el padre {verwandtschaft-verwechselt: „el padre“ bedeutet „der Vater“. Gesucht ist jemand anderes.}
+ F la sobrina {verwandtschaft-verwechselt: „la sobrina“ bedeutet „die Nichte“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Urgroßmutter“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „b“ und hat 9 Buchstaben.
+ ERKL: „die Urgroßmutter“ heißt auf Spanisch „la bisabuela“.
+## seed 28
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: der Vater
+ LOES: el padre
+ F padre {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F la padre {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F la madre {maennlich-weiblich-wort: „la madre“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F madre {maennlich-weiblich-wort: „madre“ ist die Form für das andere Geschlecht. Lies das deutsche Wort noch einmal.}
+ F el nieto {verwandtschaft-verwechselt: „el nieto“ bedeutet „der Enkel“. Gesucht ist jemand anderes.}
+ F el bisabuelo {verwandtschaft-verwechselt: „el bisabuelo“ bedeutet „der Urgroßvater“. Gesucht ist jemand anderes.}
+ F el bebé {verwandtschaft-verwechselt: „el bebé“ bedeutet „das Baby“. Gesucht ist jemand anderes.}
+ F el sobrino {verwandtschaft-verwechselt: „el sobrino“ bedeutet „der Neffe“. Gesucht ist jemand anderes.}
+ F el abuelo {verwandtschaft-verwechselt: „el abuelo“ bedeutet „der Großvater“. Gesucht ist jemand anderes.}
+ F los abuelos {verwandtschaft-verwechselt: „los abuelos“ bedeutet „die Großeltern“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Vater“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „p“ und hat 5 Buchstaben.
+ ERKL: „der Vater“ heißt auf Spanisch „el padre“.
+## seed 29
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: das Baby
+ LOES: el bebé
+ F bebé {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F la bebé {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F la nieta {verwandtschaft-verwechselt: „la nieta“ bedeutet „die Enkelin“. Gesucht ist jemand anderes.}
+ F los abuelos {verwandtschaft-verwechselt: „los abuelos“ bedeutet „die Großeltern“. Gesucht ist jemand anderes.}
+ F los tíos {verwandtschaft-verwechselt: „los tíos“ bedeutet „Onkel und Tante“. Gesucht ist jemand anderes.}
+ F la prima {verwandtschaft-verwechselt: „la prima“ bedeutet „die Cousine“. Gesucht ist jemand anderes.}
+ F el marido {verwandtschaft-verwechselt: „el marido“ bedeutet „der Ehemann“. Gesucht ist jemand anderes.}
+ F el hijo {verwandtschaft-verwechselt: „el hijo“ bedeutet „der Sohn“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „das Baby“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „b“ und hat 4 Buchstaben.
+ ERKL: „das Baby“ heißt auf Spanisch „el bebé“.
+## seed 30
+[W] Schreibe das Wort auf Spanisch, mit Artikel.
+REIZ: die Eltern
+ LOES: los padres
+ F padres {artikel-fehlt: Schreibe auch den Artikel davor.}
+ F las padres {genus-verwechselt: Das Nomen stimmt, aber der Artikel passt nicht zum Geschlecht.}
+ F el padrastro {verwandtschaft-verwechselt: „el padrastro“ bedeutet „der Stiefvater“. Gesucht ist jemand anderes.}
+ F la madre {verwandtschaft-verwechselt: „la madre“ bedeutet „die Mutter“. Gesucht ist jemand anderes.}
+ F el abuelo {verwandtschaft-verwechselt: „el abuelo“ bedeutet „der Großvater“. Gesucht ist jemand anderes.}
+ F la abuela {verwandtschaft-verwechselt: „la abuela“ bedeutet „die Großmutter“. Gesucht ist jemand anderes.}
+ F los hermanos {verwandtschaft-verwechselt: „los hermanos“ bedeutet „die Geschwister“. Gesucht ist jemand anderes.}
+ F los abuelos {verwandtschaft-verwechselt: „los abuelos“ bedeutet „die Großeltern“. Gesucht ist jemand anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Eltern“. || Erinnere dich, in welchem Zusammenhang du das Wort gelernt hast. || Das Nomen beginnt mit „p“ und hat 6 Buchstaben.
+ ERKL: „die Eltern“ heißt auf Spanisch „los padres“.

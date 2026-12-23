@@ -74,7 +74,7 @@
 .ek-ring.leer { fill-opacity: 0; }
 .ek-ring.is-error { stroke: var(--bad); stroke-opacity: .9; stroke-width: 3; }
 .ek-ring.ok { stroke: var(--good); stroke-opacity: .9; }
-.ek-stelle:hover .ek-stelle-treffer { fill: color-mix(in srgb, var(--accent) 10%, transparent); }
+.ek-stelle:hover .ek-stelle-treffer { fill: color-mix(in srgb, var(--brand) 10%, transparent); }
 .ek-stelle:focus-visible .ek-stelle-treffer { stroke: var(--focus); stroke-width: 3; }
 .ek-stelle .ek-pfeil-hinter, .ek-stelle .ek-pfeil-hinter-k { stroke: none; display: none; }
 

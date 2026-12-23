@@ -23,9 +23,10 @@ export const WURZEL_SW = "/sw.js";
  * Ganzes nicht. Verlangt Konto-Schicht, mindestens zwei Fächer und ein Fach mit Konto-Sitzung (KONTO_SITZUNG an, je Fach vor gemeinsam);
  * zuerst das Standardfach, sonst das erste solche Fach.
  */
-export function wurzelAppFach(env, faecher, standard) {
+export function wurzelAppFach(env, faecher, standard, gesperrt = []) {
   if (!istAn(env.KONTO_SCHICHT) || faecher.length < 2) return null;
-  const mitSitzung = kontoSitzungFaecher(env, faecher);
+  // ein Fach nur für Plattform-Admins (FAECHER_NUR_ADMIN) ist nie das Wurzel-Fach
+  const mitSitzung = kontoSitzungFaecher(env, faecher).filter((f) => !gesperrt.includes(f));
   if (!mitSitzung.length) return null;
   return mitSitzung.includes(standard) ? standard : mitSitzung[0];
 }
@@ -188,9 +189,9 @@ export function startseiteSitzungTeile(html, an) {
 export const VERWALTUNG = "/verwaltung";
 
 /** Wurzel-Fach der Verwaltung oder null (Schalter aus, keine Konto-Schicht, kein Fach mit Konto-Sitzung, nur ein Fach) */
-export function verwaltungAn(env, faecher, standard) {
+export function verwaltungAn(env, faecher, standard, gesperrt = []) {
   if (!istAn(env.KONTO_VERWALTUNG)) return null;
-  return wurzelAppFach(env, faecher, standard);
+  return wurzelAppFach(env, faecher, standard, gesperrt);
 }
 
 /**

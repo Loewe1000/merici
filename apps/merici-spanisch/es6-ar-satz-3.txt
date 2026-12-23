@@ -1,0 +1,180 @@
+## seed 1
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: hablo / bien / no / inglés. / muy / No,
+ LOES: No, no hablo muy bien inglés.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: No, no hablo muy bien inglés. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 2
+[R] Baue aus den Kärtchen eine Frage.
+ TEILE: con / practicas / judo / ¿Dónde / Samir?
+ LOES: ¿Dónde practicas judo con Samir?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Dónde practicas judo con Samir? Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 3
+[R] Baue aus den Kärtchen eine Frage.
+ TEILE: dibujáis / clase / de arte? / la / en / ¿Qué
+ LOES: ¿Qué dibujáis en la clase de arte?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Qué dibujáis en la clase de arte? Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 4
+[R] Baue aus den Kärtchen eine Frage.
+ TEILE: de Iker? / ¿Qué / hermana / escucha / la
+ LOES: ¿Qué escucha la hermana de Iker?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Qué escucha la hermana de Iker? Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 5
+[R] Baue aus den Kärtchen eine Frage.
+ TEILE: casa? / padres / en / ¿Tus / no / trabajan
+ LOES: ¿Tus padres no trabajan en casa?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: ¿Tus padres no trabajan en casa? Bei der Verneinung steht no direkt vor dem Verb.
+## seed 6
+[R] Baue aus den Kärtchen eine Frage.
+ TEILE: español? / ¿Tu / habla / prima / no
+ LOES: ¿Tu prima no habla español?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: ¿Tu prima no habla español? Bei der Verneinung steht no direkt vor dem Verb.
+## seed 7
+[R] Baue aus den Kärtchen eine Frage.
+ TEILE: bailas / en / la / ¿Con / quién / fiesta?
+ LOES: ¿Con quién bailas en la fiesta?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Con quién bailas en la fiesta? Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 8
+[R] Baue aus den Kärtchen eine Frage.
+ TEILE: padres / trabajan / no / en / casa? / ¿Tus
+ LOES: ¿Tus padres no trabajan en casa?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: ¿Tus padres no trabajan en casa? Bei der Verneinung steht no direkt vor dem Verb.
+## seed 9
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: y / preparo / padre / yo / Mi / cocina / la mesa.
+ LOES: Mi padre cocina y yo preparo la mesa.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Mi padre cocina y yo preparo la mesa. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 10
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: inglés. / hablo / no / No, / muy / bien
+ LOES: No, no hablo muy bien inglés.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: No, no hablo muy bien inglés. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 11
+[R] Baue aus den Kärtchen eine Frage.
+ TEILE: hablan / mucho, / Mis / primos / ¿verdad?
+ LOES: Mis primos hablan mucho, ¿verdad?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Mis primos hablan mucho, ¿verdad? Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 12
+[R] Baue aus den Kärtchen eine Frage.
+ TEILE: trabaja / qué / tío? / ¿Por / no / tu
+ LOES: ¿Por qué no trabaja tu tío?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: ¿Por qué no trabaja tu tío? Bei der Verneinung steht no direkt vor dem Verb.
+## seed 13
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: no / mi / No, / aquí. / trabaja / madre
+ LOES: No, mi madre no trabaja aquí.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: No, mi madre no trabaja aquí. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 14
+[R] Baue aus den Kärtchen eine Frage.
+ TEILE: no / ¿Por / cantáis / el / qué / en / coro?
+ LOES: ¿Por qué no cantáis en el coro?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: ¿Por qué no cantáis en el coro? Bei der Verneinung steht no direkt vor dem Verb.
+## seed 15
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: bailan. / pero / no / Nosotros / bailamos, / ellos
+ LOES: Nosotros bailamos, pero ellos no bailan.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: Nosotros bailamos, pero ellos no bailan. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 16
+[R] Baue aus den Kärtchen eine Frage.
+ TEILE: habla / chico / el / qué / nuevo? / no / ¿Por
+ LOES: ¿Por qué no habla el chico nuevo?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: ¿Por qué no habla el chico nuevo? Bei der Verneinung steht no direkt vor dem Verb.
+## seed 17
+[R] Baue aus den Kärtchen eine Frage.
+ TEILE: la / ¿Qué / de Iker? / escucha / hermana
+ LOES: ¿Qué escucha la hermana de Iker?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Qué escucha la hermana de Iker? Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 18
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: compramos / nada / hoy. / No, / no
+ LOES: No, no compramos nada hoy.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: No, no compramos nada hoy. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 19
+[R] Baue aus den Kärtchen eine Frage.
+ TEILE: ¿Con / en / la / bailas / fiesta? / quién
+ LOES: ¿Con quién bailas en la fiesta?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Con quién bailas en la fiesta? Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 20
+[R] Baue aus den Kärtchen eine Frage.
+ TEILE: hermana / la / de Iker? / escucha / ¿Qué
+ LOES: ¿Qué escucha la hermana de Iker?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Qué escucha la hermana de Iker? Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 21
+[R] Baue aus den Kärtchen eine Frage.
+ TEILE: chico / nuevo? / el / no / habla / qué / ¿Por
+ LOES: ¿Por qué no habla el chico nuevo?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: ¿Por qué no habla el chico nuevo? Bei der Verneinung steht no direkt vor dem Verb.
+## seed 22
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: dibujo. / Ella / pero / no / yo / dibuja,
+ LOES: Ella dibuja, pero yo no dibujo.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: Ella dibuja, pero yo no dibujo. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 23
+[R] Baue aus den Kärtchen eine Frage.
+ TEILE: con / judo / Samir? / practicas / ¿Dónde
+ LOES: ¿Dónde practicas judo con Samir?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Dónde practicas judo con Samir? Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 24
+[R] Baue aus den Kärtchen eine Frage.
+ TEILE: escucha / la / de Iker? / hermana / ¿Qué
+ LOES: ¿Qué escucha la hermana de Iker?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Qué escucha la hermana de Iker? Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 25
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: No, / bien / muy / hablo / inglés. / no
+ LOES: No, no hablo muy bien inglés.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: No, no hablo muy bien inglés. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 26
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: no / ellos / Nosotros / pero / bailan. / bailamos,
+ LOES: Nosotros bailamos, pero ellos no bailan.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: Nosotros bailamos, pero ellos no bailan. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 27
+[R] Baue aus den Kärtchen eine Frage.
+ TEILE: no / ¿Vosotros / tele? / miráis / la / nunca
+ LOES: ¿Vosotros no miráis nunca la tele?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: ¿Vosotros no miráis nunca la tele? Bei der Verneinung steht no direkt vor dem Verb.
+## seed 28
+[R] Baue aus den Kärtchen eine Frage.
+ TEILE: el / en / qué / ¿Por / cantáis / coro? / no
+ LOES: ¿Por qué no cantáis en el coro?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: ¿Por qué no cantáis en el coro? Bei der Verneinung steht no direkt vor dem Verb.
+## seed 29
+[R] Baue aus den Kärtchen eine Frage.
+ TEILE: ¿Por / en / no / cantáis / el / coro? / qué
+ LOES: ¿Por qué no cantáis en el coro?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: ¿Por qué no cantáis en el coro? Bei der Verneinung steht no direkt vor dem Verb.
+## seed 30
+[R] Baue aus den Kärtchen eine Frage.
+ TEILE: ¿Qué / escucha / hermana / de Iker? / la
+ LOES: ¿Qué escucha la hermana de Iker?
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: ¿Qué escucha la hermana de Iker? Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.

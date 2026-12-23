@@ -110,7 +110,7 @@ function liesFarben(el: HTMLElement): Farben {
   };
   return {
     tinte: get("--ink", "#1d2b2f"), leise: get("--muted", "#5d6b6f"), linie: get("--line", "#dde3e0"),
-    flaeche: get("--surface", "#ffffff"), akzent: get("--accent", "#2b8c72"), gut: get("--good", "#1f8a5b"),
+    flaeche: get("--surface", "#ffffff"), akzent: get("--spiel", get("--accent", "#27509b")), gut: get("--good", "#1f8a5b"),
     schlecht: get("--bad", "#c62828"), stern: get("--star", "#f0b400"), blau: get("--draw-1", "#3a86d6"),
     orange: get("--draw-2", "#b06f00"), violett: get("--draw-3", "#35207a"),
   };

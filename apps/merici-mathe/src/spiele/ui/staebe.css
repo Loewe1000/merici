@@ -13,7 +13,7 @@
 .sb-zieh { font-size: 24px; font-weight: 800; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 6px; animation: sb-nick 1s ease-in-out infinite alternate; }
 .sb-zu { min-height: 54px; justify-content: center; }
 .sb-titel { font-weight: 800; font-size: .95rem; text-align: center; line-height: 1.2; }
-.sb-mini-stab { stroke: var(--accent-strong); stroke-width: 6; stroke-linecap: round; fill: none; }
+.sb-mini-stab { stroke: var(--spiel-stark); stroke-width: 6; stroke-linecap: round; fill: none; }
 @keyframes sb-nick { to { transform: translateY(7px); } }
 .sb-platz { fill: rgb(60 30 5 / .14); stroke: color-mix(in srgb, var(--ink) 45%, transparent); stroke-width: 2; stroke-dasharray: 8 7; }
 .sb-platz-text { font-size: 20px; font-weight: 800; fill: var(--ink); text-anchor: middle; }
@@ -58,7 +58,7 @@
 .sb-karte { min-height: 96px; min-width: 0; border: 1.5px dashed var(--line-strong); border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px; background: var(--surface); }
 .sb-karte.da { border-style: solid; border-color: #c9922a; background: color-mix(in srgb, #f2c53d 16%, var(--surface)); animation: sb-einkleben .7s cubic-bezier(.2, 1.3, .5, 1) both; }
 .sb-mini { width: 100%; max-width: 96px; height: auto; }
-.sb-mini-form { fill: color-mix(in srgb, var(--accent) 30%, transparent); stroke: var(--accent-strong); stroke-width: 3; stroke-linejoin: round; }
+.sb-mini-form { fill: color-mix(in srgb, var(--spiel) 30%, transparent); stroke: var(--spiel-stark); stroke-width: 3; stroke-linejoin: round; }
 .sb-karte-text { font-size: .78rem; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sb-fehlt { font-size: 1.6rem; font-weight: 700; color: var(--line-strong); line-height: 1.2; }
 .sb-art { font-size: .82rem; font-weight: 700; color: var(--muted); text-align: center; line-height: 1.15; hyphens: manual; }

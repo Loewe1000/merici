@@ -10,7 +10,7 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 /** Die eine Datenbank aller Fächer (Tabellen <fach>__<name>, packages/kern/server/fach-db); die Einzeldateien in ALLE sind nur noch Quelle der Migration */
 export const GESAMT = "merici.sqlite";
 
-/** Erster interner Port, wenn nichts anderes verlangt ist (Mathe 8801, Physik 8802, Informatik 8803, Musik 8804) */
+/** Erster interner Port, wenn nichts anderes verlangt ist (Mathe 8801, Physik 8802, Informatik 8803, Musik 8804, danach Deutsch, Englisch, Französisch, Spanisch, Latein bis 8809) */
 export const FACH_PORT_BASIS_STANDARD = 8801;
 
 /**
@@ -18,7 +18,7 @@ export const FACH_PORT_BASIS_STANDARD = 8801;
  * hintereinander (Basis, Basis+1, …). Nur für Tests und Entwicklung gedacht: Mehrere Verteiler auf einem Rechner (parallele Testdateien)
  * brauchen verschiedene Blöcke. Im Betrieb bleibt der Wert ungesetzt. Ein ungültiger Wert bricht ab, er wird nie stillschweigend ersetzt.
  */
-export function fachPortBasis(env = process.env, anzahl = 4) {
+export function fachPortBasis(env = process.env, anzahl = 9) {
   const roh = env.FACH_PORT_BASIS?.trim();
   if (!roh) return FACH_PORT_BASIS_STANDARD;
   const n = Number(roh);
@@ -36,6 +36,11 @@ export const ALLE = {
   physik: { app: "merici-physik", db: "angelektron.sqlite", port: BASIS + 1 },
   informatik: { app: "merici-informatik", db: "nutrotto.sqlite", port: BASIS + 2 },
   musik: { app: "merici-musik", db: "mericimusik.sqlite", port: BASIS + 3 },
+  deutsch: { app: "merici-deutsch", db: "mericideutsch.sqlite", port: BASIS + 4 },
+  englisch: { app: "merici-englisch", db: "mericienglisch.sqlite", port: BASIS + 5 },
+  franzoesisch: { app: "merici-franzoesisch", db: "mericifranzoesisch.sqlite", port: BASIS + 6 },
+  spanisch: { app: "merici-spanisch", db: "mericispanisch.sqlite", port: BASIS + 7 },
+  latein: { app: "merici-latein", db: "mericilatein.sqlite", port: BASIS + 8 },
 };
 
 /**
@@ -51,6 +56,22 @@ export function einzelDatei(fach, datenOrdner, env = {}) {
 export const gesamtDatei = (datenOrdner) => path.join(datenOrdner, GESAMT);
 /** Ordner der App eines Fachs */
 export const appOrdner = (fach) => path.join(REPO, "apps", ALLE[fach].app);
+
+/** Ohne Angabe nur für Plattform-Admins sichtbar: die Sprachfächer, solange sie im Aufbau sind */
+export const NUR_ADMIN_STANDARD = ["deutsch", "englisch", "franzoesisch", "spanisch", "latein"];
+
+/**
+ * Fächer, die nur Plattform-Admins sehen und erreichen (FAECHER_NUR_ADMIN, die Sperre sitzt im Verteiler, nur-admin.mjs). Nicht gesetzt:
+ * NUR_ADMIN_STANDARD. Leer gesetzt: keine Sperre. Freigeben heißt, das Fach aus der Liste zu nehmen. Ein unbekanntes Fach wirft (ein
+ * Tippfehler gäbe sonst ein Fach für alle frei).
+ */
+export function nurAdminFaecher(env = process.env) {
+  if (env.FAECHER_NUR_ADMIN === undefined) return [...NUR_ADMIN_STANDARD];
+  const liste = String(env.FAECHER_NUR_ADMIN).split(",").map((f) => f.trim().toLowerCase()).filter(Boolean);
+  const unbekannt = liste.filter((f) => !Object.hasOwn(ALLE, f));
+  if (unbekannt.length) throw new Error(`Unbekanntes Fach in FAECHER_NUR_ADMIN: ${unbekannt.join(", ")} (möglich: ${Object.keys(ALLE).join(", ")}).`);
+  return [...new Set(liste)];
+}
 
 /**
  * Schalter, die für den ganzen Container gelten und deshalb kein Fach-Präfix haben dürfen (einheitliche Anmeldung): KONTO_SCHICHT, KONTO_ADMIN_UUIDS
@@ -71,6 +92,8 @@ export const GLOBALE_KONTO_SCHALTER = [
   "KONTO_LEERLAUF_MINUTEN",
   // fachunabhängige Verwaltung an der Wurzel (Paket 17, wurzel-app.mjs): es gibt sie für den ganzen Container oder gar nicht
   "KONTO_VERWALTUNG",
+  // Fächer nur für Plattform-Admins (nurAdminFaecher): die Sperre sitzt im Verteiler und gilt für den ganzen Container
+  "FAECHER_NUR_ADMIN",
 ];
 
 /**
@@ -148,12 +171,12 @@ export function kontoSchalterFehler(env) {
  * FAECHER. Null: keine Anmeldung mit Code auf der Startseite (Konto-Schicht aus, weniger als zwei Fächer, kein Geheimnis, kein Fach mit
  * Konto-Sitzung). Sonst bekäme jeder Code für alle Fächer „Code passt nicht“, und der Fehlversuch zählte in der Drossel.
  */
-export function codeZielFach(env, faecher, standard) {
+export function codeZielFach(env, faecher, standard, gesperrt = []) {
   if (!istAn(env.KONTO_SCHICHT) || faecher.length < 2) return null;
   const geheim = kontoCodeGeheimnisWert(env);
   if (!geheim || geheim.length < KONTO_CODE_GEHEIMNIS_MIN) return null;
   const reihe = [...(faecher.includes(standard) ? [standard] : []), ...faecher.filter((f) => f !== standard)];
-  return reihe.find((f) => istAn(env[`${f.toUpperCase()}__KONTO_SITZUNG`] ?? env.KONTO_SITZUNG)) ?? null;
+  return reihe.find((f) => !gesperrt.includes(f) && istAn(env[`${f.toUpperCase()}__KONTO_SITZUNG`] ?? env.KONTO_SITZUNG)) ?? null;
 }
 
 /**
@@ -161,12 +184,12 @@ export function codeZielFach(env, faecher, standard) {
  * KONTO_SITZUNG=aus): Der QR-Link /anmelden bleibt erreichbar und schickt den Code an das Standardfach. Dort gibt er eine Fach-Sitzung nur in
  * diesem Fach (login-codes.ts, kontoRueckfallHier). Null: kein Rückfall (dann gilt codeZielFach, oder es gibt keine Codes für alle Fächer).
  */
-export function codeRueckfallFach(env, faecher, standard) {
+export function codeRueckfallFach(env, faecher, standard, gesperrt = []) {
   if (!istAn(env.KONTO_SCHICHT) || faecher.length < 2) return null;
   const geheim = kontoCodeGeheimnisWert(env);
   if (!geheim || geheim.length < KONTO_CODE_GEHEIMNIS_MIN) return null;
-  if (codeZielFach(env, faecher, standard) !== null) return null;
-  return faecher.includes(standard) ? standard : faecher[0];
+  if (codeZielFach(env, faecher, standard, gesperrt) !== null) return null;
+  return faecher.includes(standard) ? standard : (faecher.find((f) => !gesperrt.includes(f)) ?? null);
 }
 
 /**
@@ -244,6 +267,8 @@ export const fachPortsWert = (faecher) => faecher.filter((f) => ALLE[f]).map((f)
  * Fach-Präfix oder ein Wert aus der .env überschreibt ihn nie. Ebenso KONTO_SITZUNG_FAECHER: die laufenden Fächer mit Konto-Sitzung (siehe
  * kontoSitzungFaecher), damit „Mein Konto“ nur Fächer anbietet, die die Benachrichtigungen für alle Fächer auch lesen. `kontoIntern` (zusammen mit `faecher`): das Zufallsgeheimnis des Verteilers für die
  * internen Kennzahlen-Routen, für alle Fächer gleich als KONTO_INTERN; auch ihn überschreibt weder die .env noch ein Fach-Präfix.
+ * Mit `faecher` steht außerdem FAECHER_NUR_ADMIN aufgelöst in der Umgebung (auch ohne Angabe in der .env, dann mit dem Standard): So sieht
+ * jeder Worker dieselbe Liste wie der Verteiler; ohne Verteiler (npm run dev) fehlt sie.
  * Fest: alle Fächer nutzen die Gesamtdatei (DATABASE_PATH aus der .env gilt nicht mehr), MERICI_FACH wählt den Namensraum,
  * MERICI_APP_DIR und TSX_TSCONFIG_PATH ersetzen das Arbeitsverzeichnis (Fach-Worker teilen sich eines, process.chdir gibt es dort nicht).
  */
@@ -280,6 +305,7 @@ export function fachUmgebung(fach, env, { publicUrl, hops, datenOrdner, faecher,
     ...eigene,
     ...global,
     ...(faecher ? { FAECHER: faecher.join(","), FACH_PORTS: fachPortsWert(faecher), KONTO_SITZUNG_FAECHER: kontoSitzungFaecher(env, faecher).join(",") } : {}),
+    ...(faecher ? { FAECHER_NUR_ADMIN: nurAdminFaecher(env).join(",") } : {}),
     ...(faecher && kontoIntern ? { KONTO_INTERN: kontoIntern } : {}),
     DATABASE_PATH: ziel,
     MERICI_FACH: fach,

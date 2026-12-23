@@ -1,0 +1,270 @@
+## seed 1
+[Z] Was bedeutet welches Wort?
+  la biblioteca -> die Bibliothek ; el cuaderno -> das Heft ; la mochila -> der Rucksack ; la silla -> der Stuhl ; el aula -> der Klassenraum
+ F la biblioteca+das Heft {wort-verwechselt: „das Heft“ ist nicht die Bedeutung von „la biblioteca“.}
+ F la biblioteca+der Rucksack {wort-verwechselt: „der Rucksack“ ist nicht die Bedeutung von „la biblioteca“.}
+ F la biblioteca+der Stuhl {wort-verwechselt: „der Stuhl“ ist nicht die Bedeutung von „la biblioteca“.}
+ F la biblioteca+der Klassenraum {wort-verwechselt: „der Klassenraum“ ist nicht die Bedeutung von „la biblioteca“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „la biblioteca“, welche Karten noch übrig sind.
+ ERKL: la biblioteca: die Bibliothek; el cuaderno: das Heft; la mochila: der Rucksack; la silla: der Stuhl; el aula: der Klassenraum.
+## seed 2
+[Z] Was bedeutet welches Wort?
+  el diccionario -> das Wörterbuch ; el patio -> der Schulhof ; el horario -> der Stundenplan ; la silla -> der Stuhl ; el pegamento -> der Klebstoff
+ F el diccionario+der Schulhof {wort-verwechselt: „der Schulhof“ ist nicht die Bedeutung von „el diccionario“.}
+ F el diccionario+der Stundenplan {wort-verwechselt: „der Stundenplan“ ist nicht die Bedeutung von „el diccionario“.}
+ F el diccionario+der Stuhl {wort-verwechselt: „der Stuhl“ ist nicht die Bedeutung von „el diccionario“.}
+ F el diccionario+der Klebstoff {wort-verwechselt: „der Klebstoff“ ist nicht die Bedeutung von „el diccionario“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „el diccionario“, welche Karten noch übrig sind.
+ ERKL: el diccionario: das Wörterbuch; el patio: der Schulhof; el horario: der Stundenplan; la silla: der Stuhl; el pegamento: der Klebstoff.
+## seed 3
+[Z] Was bedeutet welches Wort?
+  el cuaderno -> das Heft ; el papel -> das Papier ; la tiza -> die Kreide ; el patio -> der Schulhof ; el diccionario -> das Wörterbuch
+ F el cuaderno+das Papier {wort-verwechselt: „das Papier“ ist nicht die Bedeutung von „el cuaderno“.}
+ F el cuaderno+die Kreide {wort-verwechselt: „die Kreide“ ist nicht die Bedeutung von „el cuaderno“.}
+ F el cuaderno+der Schulhof {wort-verwechselt: „der Schulhof“ ist nicht die Bedeutung von „el cuaderno“.}
+ F el cuaderno+das Wörterbuch {wort-verwechselt: „das Wörterbuch“ ist nicht die Bedeutung von „el cuaderno“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „el cuaderno“, welche Karten noch übrig sind.
+ ERKL: el cuaderno: das Heft; el papel: das Papier; la tiza: die Kreide; el patio: der Schulhof; el diccionario: das Wörterbuch.
+## seed 4
+[Z] Was bedeutet welches Wort?
+  el patio -> der Schulhof ; el pasillo -> der Flur ; el gimnasio -> die Turnhalle ; la regla -> das Lineal ; la puerta -> die Tür
+ F el patio+der Flur {wort-verwechselt: „der Flur“ ist nicht die Bedeutung von „el patio“.}
+ F el patio+die Turnhalle {wort-verwechselt: „die Turnhalle“ ist nicht die Bedeutung von „el patio“.}
+ F el patio+das Lineal {wort-verwechselt: „das Lineal“ ist nicht die Bedeutung von „el patio“.}
+ F el patio+die Tür {wort-verwechselt: „die Tür“ ist nicht die Bedeutung von „el patio“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „el patio“, welche Karten noch übrig sind.
+ ERKL: el patio: der Schulhof; el pasillo: der Flur; el gimnasio: die Turnhalle; la regla: das Lineal; la puerta: die Tür.
+## seed 5
+[Z] Was bedeutet welches Wort?
+  el comedor -> der Speisesaal ; la puerta -> die Tür ; el horario -> der Stundenplan ; el bolígrafo -> der Kugelschreiber ; el sacapuntas -> der Anspitzer
+ F el comedor+die Tür {wort-verwechselt: „die Tür“ ist nicht die Bedeutung von „el comedor“.}
+ F el comedor+der Stundenplan {wort-verwechselt: „der Stundenplan“ ist nicht die Bedeutung von „el comedor“.}
+ F el comedor+der Kugelschreiber {wort-verwechselt: „der Kugelschreiber“ ist nicht die Bedeutung von „el comedor“.}
+ F el comedor+der Anspitzer {wort-verwechselt: „der Anspitzer“ ist nicht die Bedeutung von „el comedor“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „el comedor“, welche Karten noch übrig sind.
+ ERKL: el comedor: der Speisesaal; la puerta: die Tür; el horario: der Stundenplan; el bolígrafo: der Kugelschreiber; el sacapuntas: der Anspitzer.
+## seed 6
+[Z] Was bedeutet welches Wort?
+  la goma -> der Radiergummi ; el ordenador -> der Computer ; la calculadora -> der Taschenrechner ; el libro -> das Buch ; las tijeras -> die Schere
+ F la goma+der Computer {wort-verwechselt: „der Computer“ ist nicht die Bedeutung von „la goma“.}
+ F la goma+der Taschenrechner {wort-verwechselt: „der Taschenrechner“ ist nicht die Bedeutung von „la goma“.}
+ F la goma+das Buch {wort-verwechselt: „das Buch“ ist nicht die Bedeutung von „la goma“.}
+ F la goma+die Schere {wort-verwechselt: „die Schere“ ist nicht die Bedeutung von „la goma“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „la goma“, welche Karten noch übrig sind.
+ ERKL: la goma: der Radiergummi; el ordenador: der Computer; la calculadora: der Taschenrechner; el libro: das Buch; las tijeras: die Schere.
+## seed 7
+[Z] Was bedeutet welches Wort?
+  el horario -> der Stundenplan ; la cafetería -> die Cafeteria ; la ventana -> das Fenster ; el comedor -> der Speisesaal ; el ordenador -> der Computer
+ F el horario+die Cafeteria {wort-verwechselt: „die Cafeteria“ ist nicht die Bedeutung von „el horario“.}
+ F el horario+das Fenster {wort-verwechselt: „das Fenster“ ist nicht die Bedeutung von „el horario“.}
+ F el horario+der Speisesaal {wort-verwechselt: „der Speisesaal“ ist nicht die Bedeutung von „el horario“.}
+ F el horario+der Computer {wort-verwechselt: „der Computer“ ist nicht die Bedeutung von „el horario“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „el horario“, welche Karten noch übrig sind.
+ ERKL: el horario: der Stundenplan; la cafetería: die Cafeteria; la ventana: das Fenster; el comedor: der Speisesaal; el ordenador: der Computer.
+## seed 8
+[Z] Was bedeutet welches Wort?
+  la alumna -> die Schülerin ; el pasillo -> der Flur ; la cafetería -> die Cafeteria ; el papel -> das Papier ; el ordenador -> der Computer
+ F la alumna+der Flur {wort-verwechselt: „der Flur“ ist nicht die Bedeutung von „la alumna“.}
+ F la alumna+die Cafeteria {wort-verwechselt: „die Cafeteria“ ist nicht die Bedeutung von „la alumna“.}
+ F la alumna+das Papier {wort-verwechselt: „das Papier“ ist nicht die Bedeutung von „la alumna“.}
+ F la alumna+der Computer {wort-verwechselt: „der Computer“ ist nicht die Bedeutung von „la alumna“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „la alumna“, welche Karten noch übrig sind.
+ ERKL: la alumna: die Schülerin; el pasillo: der Flur; la cafetería: die Cafeteria; el papel: das Papier; el ordenador: der Computer.
+## seed 9
+[Z] Was bedeutet welches Wort?
+  el patio -> der Schulhof ; el comedor -> der Speisesaal ; la mesa -> der Tisch ; la alumna -> die Schülerin ; el aula -> der Klassenraum
+ F el patio+der Speisesaal {wort-verwechselt: „der Speisesaal“ ist nicht die Bedeutung von „el patio“.}
+ F el patio+der Tisch {wort-verwechselt: „der Tisch“ ist nicht die Bedeutung von „el patio“.}
+ F el patio+die Schülerin {wort-verwechselt: „die Schülerin“ ist nicht die Bedeutung von „el patio“.}
+ F el patio+der Klassenraum {wort-verwechselt: „der Klassenraum“ ist nicht die Bedeutung von „el patio“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „el patio“, welche Karten noch übrig sind.
+ ERKL: el patio: der Schulhof; el comedor: der Speisesaal; la mesa: der Tisch; la alumna: die Schülerin; el aula: der Klassenraum.
+## seed 10
+[Z] Was bedeutet welches Wort?
+  la alumna -> die Schülerin ; el bolígrafo -> der Kugelschreiber ; el compañero -> der Mitschüler ; la regla -> das Lineal ; la secretaría -> das Sekretariat
+ F la alumna+der Kugelschreiber {wort-verwechselt: „der Kugelschreiber“ ist nicht die Bedeutung von „la alumna“.}
+ F la alumna+der Mitschüler {wort-verwechselt: „der Mitschüler“ ist nicht die Bedeutung von „la alumna“.}
+ F la alumna+das Lineal {wort-verwechselt: „das Lineal“ ist nicht die Bedeutung von „la alumna“.}
+ F la alumna+das Sekretariat {wort-verwechselt: „das Sekretariat“ ist nicht die Bedeutung von „la alumna“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „la alumna“, welche Karten noch übrig sind.
+ ERKL: la alumna: die Schülerin; el bolígrafo: der Kugelschreiber; el compañero: der Mitschüler; la regla: das Lineal; la secretaría: das Sekretariat.
+## seed 11
+[Z] Was bedeutet welches Wort?
+  el alumno -> der Schüler ; la ventana -> das Fenster ; el gimnasio -> die Turnhalle ; la silla -> der Stuhl ; el diccionario -> das Wörterbuch
+ F el alumno+das Fenster {wort-verwechselt: „das Fenster“ ist nicht die Bedeutung von „el alumno“.}
+ F el alumno+die Turnhalle {wort-verwechselt: „die Turnhalle“ ist nicht die Bedeutung von „el alumno“.}
+ F el alumno+der Stuhl {wort-verwechselt: „der Stuhl“ ist nicht die Bedeutung von „el alumno“.}
+ F el alumno+das Wörterbuch {wort-verwechselt: „das Wörterbuch“ ist nicht die Bedeutung von „el alumno“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „el alumno“, welche Karten noch übrig sind.
+ ERKL: el alumno: der Schüler; la ventana: das Fenster; el gimnasio: die Turnhalle; la silla: der Stuhl; el diccionario: das Wörterbuch.
+## seed 12
+[Z] Was bedeutet welches Wort?
+  el aula -> der Klassenraum ; la alumna -> die Schülerin ; la silla -> der Stuhl ; la profesora -> die Lehrerin ; la cafetería -> die Cafeteria
+ F el aula+die Schülerin {wort-verwechselt: „die Schülerin“ ist nicht die Bedeutung von „el aula“.}
+ F el aula+der Stuhl {wort-verwechselt: „der Stuhl“ ist nicht die Bedeutung von „el aula“.}
+ F el aula+die Lehrerin {wort-verwechselt: „die Lehrerin“ ist nicht die Bedeutung von „el aula“.}
+ F el aula+die Cafeteria {wort-verwechselt: „die Cafeteria“ ist nicht die Bedeutung von „el aula“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „el aula“, welche Karten noch übrig sind.
+ ERKL: el aula: der Klassenraum; la alumna: die Schülerin; la silla: der Stuhl; la profesora: die Lehrerin; la cafetería: die Cafeteria.
+## seed 13
+[Z] Was bedeutet welches Wort?
+  la cafetería -> die Cafeteria ; la silla -> der Stuhl ; la mesa -> der Tisch ; el profesor -> der Lehrer ; la ventana -> das Fenster
+ F la cafetería+der Stuhl {wort-verwechselt: „der Stuhl“ ist nicht die Bedeutung von „la cafetería“.}
+ F la cafetería+der Tisch {wort-verwechselt: „der Tisch“ ist nicht die Bedeutung von „la cafetería“.}
+ F la cafetería+der Lehrer {wort-verwechselt: „der Lehrer“ ist nicht die Bedeutung von „la cafetería“.}
+ F la cafetería+das Fenster {wort-verwechselt: „das Fenster“ ist nicht die Bedeutung von „la cafetería“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „la cafetería“, welche Karten noch übrig sind.
+ ERKL: la cafetería: die Cafeteria; la silla: der Stuhl; la mesa: der Tisch; el profesor: der Lehrer; la ventana: das Fenster.
+## seed 14
+[Z] Was bedeutet welches Wort?
+  la pizarra -> die Tafel ; el papel -> das Papier ; la puerta -> die Tür ; la silla -> der Stuhl ; la profesora -> die Lehrerin
+ F la pizarra+das Papier {wort-verwechselt: „das Papier“ ist nicht die Bedeutung von „la pizarra“.}
+ F la pizarra+die Tür {wort-verwechselt: „die Tür“ ist nicht die Bedeutung von „la pizarra“.}
+ F la pizarra+der Stuhl {wort-verwechselt: „der Stuhl“ ist nicht die Bedeutung von „la pizarra“.}
+ F la pizarra+die Lehrerin {wort-verwechselt: „die Lehrerin“ ist nicht die Bedeutung von „la pizarra“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „la pizarra“, welche Karten noch übrig sind.
+ ERKL: la pizarra: die Tafel; el papel: das Papier; la puerta: die Tür; la silla: der Stuhl; la profesora: die Lehrerin.
+## seed 15
+[Z] Was bedeutet welches Wort?
+  el sacapuntas -> der Anspitzer ; la alumna -> die Schülerin ; la mochila -> der Rucksack ; la compañera -> die Mitschülerin ; la mesa -> der Tisch
+ F el sacapuntas+die Schülerin {wort-verwechselt: „die Schülerin“ ist nicht die Bedeutung von „el sacapuntas“.}
+ F el sacapuntas+der Rucksack {wort-verwechselt: „der Rucksack“ ist nicht die Bedeutung von „el sacapuntas“.}
+ F el sacapuntas+die Mitschülerin {wort-verwechselt: „die Mitschülerin“ ist nicht die Bedeutung von „el sacapuntas“.}
+ F el sacapuntas+der Tisch {wort-verwechselt: „der Tisch“ ist nicht die Bedeutung von „el sacapuntas“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „el sacapuntas“, welche Karten noch übrig sind.
+ ERKL: el sacapuntas: der Anspitzer; la alumna: die Schülerin; la mochila: der Rucksack; la compañera: die Mitschülerin; la mesa: der Tisch.
+## seed 16
+[Z] Was bedeutet welches Wort?
+  la ventana -> das Fenster ; la alumna -> die Schülerin ; el pasillo -> der Flur ; la pizarra -> die Tafel ; el cuaderno -> das Heft
+ F la ventana+die Schülerin {wort-verwechselt: „die Schülerin“ ist nicht die Bedeutung von „la ventana“.}
+ F la ventana+der Flur {wort-verwechselt: „der Flur“ ist nicht die Bedeutung von „la ventana“.}
+ F la ventana+die Tafel {wort-verwechselt: „die Tafel“ ist nicht die Bedeutung von „la ventana“.}
+ F la ventana+das Heft {wort-verwechselt: „das Heft“ ist nicht die Bedeutung von „la ventana“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „la ventana“, welche Karten noch übrig sind.
+ ERKL: la ventana: das Fenster; la alumna: die Schülerin; el pasillo: der Flur; la pizarra: die Tafel; el cuaderno: das Heft.
+## seed 17
+[Z] Was bedeutet welches Wort?
+  la regla -> das Lineal ; la alumna -> die Schülerin ; la tiza -> die Kreide ; el cuaderno -> das Heft ; el aula -> der Klassenraum
+ F la regla+die Schülerin {wort-verwechselt: „die Schülerin“ ist nicht die Bedeutung von „la regla“.}
+ F la regla+die Kreide {wort-verwechselt: „die Kreide“ ist nicht die Bedeutung von „la regla“.}
+ F la regla+das Heft {wort-verwechselt: „das Heft“ ist nicht die Bedeutung von „la regla“.}
+ F la regla+der Klassenraum {wort-verwechselt: „der Klassenraum“ ist nicht die Bedeutung von „la regla“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „la regla“, welche Karten noch übrig sind.
+ ERKL: la regla: das Lineal; la alumna: die Schülerin; la tiza: die Kreide; el cuaderno: das Heft; el aula: der Klassenraum.
+## seed 18
+[Z] Was bedeutet welches Wort?
+  la pizarra -> die Tafel ; el diccionario -> das Wörterbuch ; el compañero -> der Mitschüler ; el horario -> der Stundenplan ; el bolígrafo -> der Kugelschreiber
+ F la pizarra+das Wörterbuch {wort-verwechselt: „das Wörterbuch“ ist nicht die Bedeutung von „la pizarra“.}
+ F la pizarra+der Mitschüler {wort-verwechselt: „der Mitschüler“ ist nicht die Bedeutung von „la pizarra“.}
+ F la pizarra+der Stundenplan {wort-verwechselt: „der Stundenplan“ ist nicht die Bedeutung von „la pizarra“.}
+ F la pizarra+der Kugelschreiber {wort-verwechselt: „der Kugelschreiber“ ist nicht die Bedeutung von „la pizarra“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „la pizarra“, welche Karten noch übrig sind.
+ ERKL: la pizarra: die Tafel; el diccionario: das Wörterbuch; el compañero: der Mitschüler; el horario: der Stundenplan; el bolígrafo: der Kugelschreiber.
+## seed 19
+[Z] Was bedeutet welches Wort?
+  el alumno -> der Schüler ; la regla -> das Lineal ; el sacapuntas -> der Anspitzer ; el horario -> der Stundenplan ; la silla -> der Stuhl
+ F el alumno+das Lineal {wort-verwechselt: „das Lineal“ ist nicht die Bedeutung von „el alumno“.}
+ F el alumno+der Anspitzer {wort-verwechselt: „der Anspitzer“ ist nicht die Bedeutung von „el alumno“.}
+ F el alumno+der Stundenplan {wort-verwechselt: „der Stundenplan“ ist nicht die Bedeutung von „el alumno“.}
+ F el alumno+der Stuhl {wort-verwechselt: „der Stuhl“ ist nicht die Bedeutung von „el alumno“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „el alumno“, welche Karten noch übrig sind.
+ ERKL: el alumno: der Schüler; la regla: das Lineal; el sacapuntas: der Anspitzer; el horario: der Stundenplan; la silla: der Stuhl.
+## seed 20
+[Z] Was bedeutet welches Wort?
+  la secretaría -> das Sekretariat ; el profesor -> der Lehrer ; el bolígrafo -> der Kugelschreiber ; la pizarra -> die Tafel ; la compañera -> die Mitschülerin
+ F la secretaría+der Lehrer {wort-verwechselt: „der Lehrer“ ist nicht die Bedeutung von „la secretaría“.}
+ F la secretaría+der Kugelschreiber {wort-verwechselt: „der Kugelschreiber“ ist nicht die Bedeutung von „la secretaría“.}
+ F la secretaría+die Tafel {wort-verwechselt: „die Tafel“ ist nicht die Bedeutung von „la secretaría“.}
+ F la secretaría+die Mitschülerin {wort-verwechselt: „die Mitschülerin“ ist nicht die Bedeutung von „la secretaría“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „la secretaría“, welche Karten noch übrig sind.
+ ERKL: la secretaría: das Sekretariat; el profesor: der Lehrer; el bolígrafo: der Kugelschreiber; la pizarra: die Tafel; la compañera: die Mitschülerin.
+## seed 21
+[Z] Was bedeutet welches Wort?
+  el cuaderno -> das Heft ; el comedor -> der Speisesaal ; la regla -> das Lineal ; el sacapuntas -> der Anspitzer ; el pegamento -> der Klebstoff
+ F el cuaderno+der Speisesaal {wort-verwechselt: „der Speisesaal“ ist nicht die Bedeutung von „el cuaderno“.}
+ F el cuaderno+das Lineal {wort-verwechselt: „das Lineal“ ist nicht die Bedeutung von „el cuaderno“.}
+ F el cuaderno+der Anspitzer {wort-verwechselt: „der Anspitzer“ ist nicht die Bedeutung von „el cuaderno“.}
+ F el cuaderno+der Klebstoff {wort-verwechselt: „der Klebstoff“ ist nicht die Bedeutung von „el cuaderno“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „el cuaderno“, welche Karten noch übrig sind.
+ ERKL: el cuaderno: das Heft; el comedor: der Speisesaal; la regla: das Lineal; el sacapuntas: der Anspitzer; el pegamento: der Klebstoff.
+## seed 22
+[Z] Was bedeutet welches Wort?
+  la silla -> der Stuhl ; la cafetería -> die Cafeteria ; la secretaría -> das Sekretariat ; el aula -> der Klassenraum ; el lápiz -> der Bleistift
+ F la silla+die Cafeteria {wort-verwechselt: „die Cafeteria“ ist nicht die Bedeutung von „la silla“.}
+ F la silla+das Sekretariat {wort-verwechselt: „das Sekretariat“ ist nicht die Bedeutung von „la silla“.}
+ F la silla+der Klassenraum {wort-verwechselt: „der Klassenraum“ ist nicht die Bedeutung von „la silla“.}
+ F la silla+der Bleistift {wort-verwechselt: „der Bleistift“ ist nicht die Bedeutung von „la silla“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „la silla“, welche Karten noch übrig sind.
+ ERKL: la silla: der Stuhl; la cafetería: die Cafeteria; la secretaría: das Sekretariat; el aula: der Klassenraum; el lápiz: der Bleistift.
+## seed 23
+[Z] Was bedeutet welches Wort?
+  la compañera -> die Mitschülerin ; el sacapuntas -> der Anspitzer ; la cafetería -> die Cafeteria ; el bolígrafo -> der Kugelschreiber ; el compañero -> der Mitschüler
+ F la compañera+der Anspitzer {wort-verwechselt: „der Anspitzer“ ist nicht die Bedeutung von „la compañera“.}
+ F la compañera+die Cafeteria {wort-verwechselt: „die Cafeteria“ ist nicht die Bedeutung von „la compañera“.}
+ F la compañera+der Kugelschreiber {wort-verwechselt: „der Kugelschreiber“ ist nicht die Bedeutung von „la compañera“.}
+ F la compañera+der Mitschüler {wort-verwechselt: „der Mitschüler“ ist nicht die Bedeutung von „la compañera“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „la compañera“, welche Karten noch übrig sind.
+ ERKL: la compañera: die Mitschülerin; el sacapuntas: der Anspitzer; la cafetería: die Cafeteria; el bolígrafo: der Kugelschreiber; el compañero: der Mitschüler.
+## seed 24
+[Z] Was bedeutet welches Wort?
+  la tiza -> die Kreide ; la pizarra -> die Tafel ; el papel -> das Papier ; la cafetería -> die Cafeteria ; el ordenador -> der Computer
+ F la tiza+die Tafel {wort-verwechselt: „die Tafel“ ist nicht die Bedeutung von „la tiza“.}
+ F la tiza+das Papier {wort-verwechselt: „das Papier“ ist nicht die Bedeutung von „la tiza“.}
+ F la tiza+die Cafeteria {wort-verwechselt: „die Cafeteria“ ist nicht die Bedeutung von „la tiza“.}
+ F la tiza+der Computer {wort-verwechselt: „der Computer“ ist nicht die Bedeutung von „la tiza“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „la tiza“, welche Karten noch übrig sind.
+ ERKL: la tiza: die Kreide; la pizarra: die Tafel; el papel: das Papier; la cafetería: die Cafeteria; el ordenador: der Computer.
+## seed 25
+[Z] Was bedeutet welches Wort?
+  la mesa -> der Tisch ; la secretaría -> das Sekretariat ; la calculadora -> der Taschenrechner ; la silla -> der Stuhl ; el bolígrafo -> der Kugelschreiber
+ F la mesa+das Sekretariat {wort-verwechselt: „das Sekretariat“ ist nicht die Bedeutung von „la mesa“.}
+ F la mesa+der Taschenrechner {wort-verwechselt: „der Taschenrechner“ ist nicht die Bedeutung von „la mesa“.}
+ F la mesa+der Stuhl {wort-verwechselt: „der Stuhl“ ist nicht die Bedeutung von „la mesa“.}
+ F la mesa+der Kugelschreiber {wort-verwechselt: „der Kugelschreiber“ ist nicht die Bedeutung von „la mesa“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „la mesa“, welche Karten noch übrig sind.
+ ERKL: la mesa: der Tisch; la secretaría: das Sekretariat; la calculadora: der Taschenrechner; la silla: der Stuhl; el bolígrafo: der Kugelschreiber.
+## seed 26
+[Z] Was bedeutet welches Wort?
+  la calculadora -> der Taschenrechner ; la profesora -> die Lehrerin ; el lápiz -> der Bleistift ; la alumna -> die Schülerin ; la puerta -> die Tür
+ F la calculadora+die Lehrerin {wort-verwechselt: „die Lehrerin“ ist nicht die Bedeutung von „la calculadora“.}
+ F la calculadora+der Bleistift {wort-verwechselt: „der Bleistift“ ist nicht die Bedeutung von „la calculadora“.}
+ F la calculadora+die Schülerin {wort-verwechselt: „die Schülerin“ ist nicht die Bedeutung von „la calculadora“.}
+ F la calculadora+die Tür {wort-verwechselt: „die Tür“ ist nicht die Bedeutung von „la calculadora“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „la calculadora“, welche Karten noch übrig sind.
+ ERKL: la calculadora: der Taschenrechner; la profesora: die Lehrerin; el lápiz: der Bleistift; la alumna: die Schülerin; la puerta: die Tür.
+## seed 27
+[Z] Was bedeutet welches Wort?
+  la cafetería -> die Cafeteria ; la calculadora -> der Taschenrechner ; la regla -> das Lineal ; el compañero -> der Mitschüler ; las tijeras -> die Schere
+ F la cafetería+der Taschenrechner {wort-verwechselt: „der Taschenrechner“ ist nicht die Bedeutung von „la cafetería“.}
+ F la cafetería+das Lineal {wort-verwechselt: „das Lineal“ ist nicht die Bedeutung von „la cafetería“.}
+ F la cafetería+der Mitschüler {wort-verwechselt: „der Mitschüler“ ist nicht die Bedeutung von „la cafetería“.}
+ F la cafetería+die Schere {wort-verwechselt: „die Schere“ ist nicht die Bedeutung von „la cafetería“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „la cafetería“, welche Karten noch übrig sind.
+ ERKL: la cafetería: die Cafeteria; la calculadora: der Taschenrechner; la regla: das Lineal; el compañero: der Mitschüler; las tijeras: die Schere.
+## seed 28
+[Z] Was bedeutet welches Wort?
+  el estuche -> das Mäppchen ; el comedor -> der Speisesaal ; la alumna -> die Schülerin ; el sacapuntas -> der Anspitzer ; la goma -> der Radiergummi
+ F el estuche+der Speisesaal {wort-verwechselt: „der Speisesaal“ ist nicht die Bedeutung von „el estuche“.}
+ F el estuche+die Schülerin {wort-verwechselt: „die Schülerin“ ist nicht die Bedeutung von „el estuche“.}
+ F el estuche+der Anspitzer {wort-verwechselt: „der Anspitzer“ ist nicht die Bedeutung von „el estuche“.}
+ F el estuche+der Radiergummi {wort-verwechselt: „der Radiergummi“ ist nicht die Bedeutung von „el estuche“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „el estuche“, welche Karten noch übrig sind.
+ ERKL: el estuche: das Mäppchen; el comedor: der Speisesaal; la alumna: die Schülerin; el sacapuntas: der Anspitzer; la goma: der Radiergummi.
+## seed 29
+[Z] Was bedeutet welches Wort?
+  el pasillo -> der Flur ; la profesora -> die Lehrerin ; el aula -> der Klassenraum ; el diccionario -> das Wörterbuch ; la cafetería -> die Cafeteria
+ F el pasillo+die Lehrerin {wort-verwechselt: „die Lehrerin“ ist nicht die Bedeutung von „el pasillo“.}
+ F el pasillo+der Klassenraum {wort-verwechselt: „der Klassenraum“ ist nicht die Bedeutung von „el pasillo“.}
+ F el pasillo+das Wörterbuch {wort-verwechselt: „das Wörterbuch“ ist nicht die Bedeutung von „el pasillo“.}
+ F el pasillo+die Cafeteria {wort-verwechselt: „die Cafeteria“ ist nicht die Bedeutung von „el pasillo“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „el pasillo“, welche Karten noch übrig sind.
+ ERKL: el pasillo: der Flur; la profesora: die Lehrerin; el aula: der Klassenraum; el diccionario: das Wörterbuch; la cafetería: die Cafeteria.
+## seed 30
+[Z] Was bedeutet welches Wort?
+  la compañera -> die Mitschülerin ; el patio -> der Schulhof ; el horario -> der Stundenplan ; el lápiz -> der Bleistift ; el bolígrafo -> der Kugelschreiber
+ F la compañera+der Schulhof {wort-verwechselt: „der Schulhof“ ist nicht die Bedeutung von „la compañera“.}
+ F la compañera+der Stundenplan {wort-verwechselt: „der Stundenplan“ ist nicht die Bedeutung von „la compañera“.}
+ F la compañera+der Bleistift {wort-verwechselt: „der Bleistift“ ist nicht die Bedeutung von „la compañera“.}
+ F la compañera+der Kugelschreiber {wort-verwechselt: „der Kugelschreiber“ ist nicht die Bedeutung von „la compañera“.}
+ TIPPS: Beginne mit den Wörtern, die du sicher kennst. || Achte auf den Artikel und auf die Endung: Sie zeigen dir oft männlich oder weiblich. || Überlege zum Schluss bei „la compañera“, welche Karten noch übrig sind.
+ ERKL: la compañera: die Mitschülerin; el patio: der Schulhof; el horario: der Stundenplan; el lápiz: der Bleistift; el bolígrafo: der Kugelschreiber.

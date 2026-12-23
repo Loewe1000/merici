@@ -10,8 +10,8 @@
 .ks-ticktext { fill: var(--muted); font-size: 16px; font-variant-numeric: tabular-nums; }
 .ks-treff { fill: transparent; }
 .ks-punkt { cursor: pointer; }
-.ks-kreis { fill: var(--accent-soft); stroke: var(--accent-strong); stroke-width: 2.5; }
-.ks-punkt.gewaehlt .ks-kreis { fill: var(--accent); stroke: var(--ink); stroke-width: 3.5; }
+.ks-kreis { fill: var(--spiel-soft); stroke: var(--spiel-stark); stroke-width: 2.5; }
+.ks-punkt.gewaehlt .ks-kreis { fill: var(--spiel); stroke: var(--ink); stroke-width: 3.5; }
 .ks-punkt.geaendert .ks-kreis { stroke-dasharray: 5 3; }
 .ks-buchstabe { font-size: 15px; font-weight: 700; fill: var(--ink); pointer-events: none; }
 .ks-punkt.gewaehlt .ks-buchstabe { fill: var(--surface); }

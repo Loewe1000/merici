@@ -16,7 +16,7 @@
 .sq-gitter .glanz { fill: #fff; opacity: .7; pointer-events: none; }
 .sq-gitter .treffer { fill: transparent; }
 .sq-gitter .stelle.frei { cursor: pointer; }
-.sq-gitter .stelle.frei:hover .leer { fill: var(--accent); }
+.sq-gitter .stelle.frei:hover .leer { fill: var(--spiel); }
 .sq-gitter .stelle:focus-visible .treffer { stroke: #1a1a1a; stroke-width: 3; }
 .sq-gitter .ich { fill: #1c8f66; stroke: #07402c; stroke-width: 3; }
 .sq-gitter .andere { fill: #e0603f; stroke: #6e2210; stroke-width: 3; }
@@ -47,15 +47,15 @@
 .sq-beweis { margin-top: 4px; font-weight: 600; }
 .sq-verlauf { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-variant-numeric: tabular-nums; }
 .sq-verlauf li span { display: inline-block; min-width: 5.5em; color: var(--muted); }
-.sq-verlauf li.ich span { color: var(--accent-strong); font-weight: 600; }
+.sq-verlauf li.ich span { color: var(--spiel-stark); font-weight: 600; }
 :root[data-theme="dark"] .sq-gitter svg { filter: brightness(.85); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sq-gitter svg { filter: brightness(.85); } }
 @keyframes sq-spannen { from { stroke-dashoffset: 1; fill-opacity: 0; } }
 @keyframes sq-blende { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sq-gitter .quadrat.spannt, .sq-gitter .rahmen, .sq-gitter .katheten { animation: none; } }
 .sq-vorschau .linie { stroke: var(--line-strong); stroke-width: 1; }
-.sq-vorschau .quadrat { fill: color-mix(in srgb, var(--accent) 22%, transparent); stroke: var(--accent-strong); stroke-width: 2.5; stroke-linejoin: round; }
-.sq-vorschau .ich { fill: var(--accent); }
+.sq-vorschau .quadrat { fill: color-mix(in srgb, var(--spiel) 22%, transparent); stroke: var(--spiel-stark); stroke-width: 2.5; stroke-linejoin: round; }
+.sq-vorschau .ich { fill: var(--spiel); }
 .sq-vorschau .andere { fill: var(--accent-2); }
 .sq-vorschau .leer { fill: var(--line-strong); }
 .sq-vorschau .dreieck { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: 5 3; }

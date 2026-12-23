@@ -24,6 +24,7 @@ import { BELEG_KOPF } from "../kennzahlen/intern.ts";
 import { erzeugeTor, TEILFRIST_MS, type FachTor } from "../kennzahlen/koordinator.ts";
 import { bildeMcpBeleg, pruefeMcpSchluessel, type McpGesamtZugang } from "../konto/mcp-schluessel.ts";
 import { faecherListe, kontoVerwaltungAn } from "../konto/schalter.ts";
+import { fachFilterDerPerson } from "../konto/sichtbare-faecher.ts";
 import { kontoKontext, kontoPruefung, type KontoKontext } from "../konto/sitzung.ts";
 import { herkunftsPruefer } from "../sicherheit.ts";
 import { fachName } from "../../src/shared/konto-types.ts";
@@ -189,13 +190,14 @@ export function mcpGesamtHandler(deps: McpGesamtDeps): Hono {
   const werkzeugFehler = (text: string): CallToolResult => ({ content: [{ type: "text", text }], isError: true });
 
   /** Fächer des Schlüssels in der Reihenfolge des Containers (ein Fach, das nicht mehr läuft, steht am Ende) */
-  const faecherVon = (z: McpGesamtZugang) => {
+  const faecherVon = (k: KontoKontext, z: McpGesamtZugang) => {
     const bekannt = faecherListe(env());
-    return [...bekannt.filter((f) => z.faecher.includes(f)), ...z.faecher.filter((f) => !bekannt.includes(f))];
+    // ein gesperrtes Fach nur, solange die Person des Schlüssels Plattform-Admin ist (das Recht kann ihr inzwischen entzogen sein)
+    return [...bekannt.filter((f) => z.faecher.includes(f)), ...z.faecher.filter((f) => !bekannt.includes(f))].filter(fachFilterDerPerson(k.roh, z.person, env()));
   };
 
   const faecherAuflisten = async (k: KontoKontext, z: McpGesamtZugang): Promise<CallToolResult> => {
-    const faecher = await Promise.all(faecherVon(z).map(async (fach) => {
+    const faecher = await Promise.all(faecherVon(k, z).map(async (fach) => {
       const a = await frage(k, z, fach, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "merici-gesamt", version: "1.0.0" } }, TEILFRIST_MS);
       if (a.art === "ok") return { fach, name: fachName(fach), status: "ok", ...(typeof a.ergebnis.instructions === "string" ? { hinweise: a.ergebnis.instructions } : {}) };
       const status = a.art === "zeit" || a.art === "rpc-fehler" ? "nicht-erreichbar" : a.art;
@@ -209,7 +211,7 @@ export function mcpGesamtHandler(deps: McpGesamtDeps): Hono {
   const baueServer = (k: KontoKontext, z: McpGesamtZugang): Server => {
     const server = new Server({ name: "merici", version: "1.0.0" }, { capabilities: { tools: {} }, instructions: HINWEISE });
     server.setRequestHandler(ListToolsRequestSchema, async () => {
-      const teile = await Promise.all(faecherVon(z).map(async (fach) => ({ fach, a: await frage(k, z, fach, "tools/list", {}, TEILFRIST_MS) })));
+      const teile = await Promise.all(faecherVon(k, z).map(async (fach) => ({ fach, a: await frage(k, z, fach, "tools/list", {}, TEILFRIST_MS) })));
       const jeFach = teile.flatMap(({ fach, a }) => (a.art === "ok" && Array.isArray(a.ergebnis.tools) ? [{ fach, tools: a.ergebnis.tools as Tool[] }] : []));
       // Ein Fach ohne Antwort steht ausdrücklich da, sonst sähe die kürzere Liste vollständig aus (fehlende Rolle und abgeschaltetes MCP sind Absicht)
       const ausgefallen = teile.filter(({ a }) => a.art === "zeit" || a.art === "rpc-fehler" || a.art === "nicht-erreichbar").map(({ fach }) => fachName(fach));
@@ -226,10 +228,10 @@ export function mcpGesamtHandler(deps: McpGesamtDeps): Hono {
     });
     server.setRequestHandler(CallToolRequestSchema, async (anfrage): Promise<CallToolResult> => {
       if (anfrage.params.name === FAECHER_WERKZEUG) return faecherAuflisten(k, z);
-      const faecher = faecherVon(z);
+      const faecher = faecherVon(k, z);
       const { fach: roh, ...args } = anfrage.params.arguments ?? {};
       const fach = typeof roh === "string" ? roh.trim().toLowerCase() : "";
-      const ziel = loeseWerkzeugname(anfrage.params.name, faecherListe(env()));
+      const ziel = loeseWerkzeugname(anfrage.params.name, faecherListe(env()).filter(fachFilterDerPerson(k.roh, z.person, env())));
       const erlaubt = ziel.faecher ? faecher.filter((f) => ziel.faecher!.includes(f)) : faecher;
       if (!fach) return werkzeugFehler(`Der Parameter „fach“ fehlt. Möglich: ${erlaubt.join(", ") || "keines"}.`);
       if (!erlaubt.includes(fach)) return werkzeugFehler(`„${fach.slice(0, 40)}“ geht hier nicht. Für ${ziel.name} möglich: ${erlaubt.join(", ") || "keines"}.`);

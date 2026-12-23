@@ -151,8 +151,12 @@ export function zeitText(iso: string): string {
 /** Wer die Reiter „Konten“ sieht: nur bei laufender Konto-Schicht, als Fach-Admin oder Plattform-Admin */
 export const kontenTabSichtbar = (s: KontoAdminStatus | null | undefined): boolean => !!s && s.schicht && (s.fachAdmin || s.plattformAdmin);
 
-/** Fächer, in die ein Antrag zielen darf: alle außer dem eigenen (feste Fächer der Plattform; der Server lehnt ein nicht laufendes Fach ab) */
-export const antragZielFaecher = (eigenes: string): string[] => Object.keys(FACH_NAMEN).filter((f) => f !== eigenes);
+/** Fächer, die immer zur Wahl stehen; weitere nur, wenn der Server sie als laufend nennt (KontoMe.laufend) */
+const ANTRAG_FAECHER_FEST = ["mathe", "physik", "informatik", "musik"];
+
+/** Fächer, in die ein Antrag zielen darf: alle außer dem eigenen (der Server lehnt ein nicht laufendes Fach ab) */
+export const antragZielFaecher = (eigenes: string, laufend: readonly string[] = []): string[] =>
+  Object.keys(FACH_NAMEN).filter((f) => f !== eigenes && (ANTRAG_FAECHER_FEST.includes(f) || laufend.includes(f)));
 export const ANTRAG_MAX_ZEICHEN = 500;
 
 // ---- Fach-Personen von Hand verbinden (Paket 13)

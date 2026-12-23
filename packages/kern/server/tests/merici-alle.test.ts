@@ -155,14 +155,14 @@ test("Konto-Schalter: FAECHER steht ausdrücklich in jeder Fach-Umgebung, KONTO_
   for (const f of faecher) assert.equal(fachUmgebung(f, { KONTO_VERWALTUNG: "an", [`${f.toUpperCase()}__KONTO_VERWALTUNG`]: "aus" }, { ...o, faecher }).KONTO_VERWALTUNG, "an", `${f}: globaler Schalter`);
 });
 
-test("FACH_PORT_BASIS: Standard 8801 bis 8804, ein Wert verschiebt den ganzen Block, ungültige Werte brechen ab", () => {
+test("FACH_PORT_BASIS: Standard 8801 bis 8809, ein Wert verschiebt den ganzen Block, ungültige Werte brechen ab", () => {
   assert.equal(fachPortBasis({}), 8801);
   assert.equal(fachPortBasis({ FACH_PORT_BASIS: "" }), 8801, "leer gilt als nicht gesetzt");
   assert.equal(fachPortBasis({ FACH_PORT_BASIS: " 23000 " }), 23000);
-  for (const falsch of ["abc", "1.5", "-5", "80", "1023", "65533", "0x2000", "23000 23010"]) {
+  for (const falsch of ["abc", "1.5", "-5", "80", "1023", "65528", "0x2000", "23000 23010"]) {
     assert.throws(() => fachPortBasis({ FACH_PORT_BASIS: falsch }), /FACH_PORT_BASIS/, falsch);
   }
-  assert.equal(fachPortBasis({ FACH_PORT_BASIS: "65532" }), 65532, "der letzte Block, der noch passt");
+  assert.equal(fachPortBasis({ FACH_PORT_BASIS: "65527" }), 65527, "der letzte Block, der noch passt");
   // die Ports der Fächer entstehen beim Laden des Moduls: Standard ohne Wert, sonst Basis, Basis+1, …; FACH_PORTS und PORT der Worker folgen
   const lies = (basis?: string) => {
     const r = spawnSync(
@@ -174,11 +174,11 @@ test("FACH_PORT_BASIS: Standard 8801 bis 8804, ein Wert verschiebt den ganzen Bl
   };
   const standard = lies();
   assert.equal(standard.status, 0);
-  assert.deepEqual(standard.aus.alle, { mathe: 8801, physik: 8802, informatik: 8803, musik: 8804 });
-  assert.equal(standard.aus.werte, "mathe:8801,physik:8802,informatik:8803,musik:8804");
+  assert.deepEqual(standard.aus.alle, { mathe: 8801, physik: 8802, informatik: 8803, musik: 8804, deutsch: 8805, englisch: 8806, franzoesisch: 8807, spanisch: 8808, latein: 8809 });
+  assert.equal(standard.aus.werte, "mathe:8801,physik:8802,informatik:8803,musik:8804,deutsch:8805,englisch:8806,franzoesisch:8807,spanisch:8808,latein:8809");
   const verschoben = lies("23000");
-  assert.deepEqual(verschoben.aus.alle, { mathe: 23000, physik: 23001, informatik: 23002, musik: 23003 });
-  assert.equal(verschoben.aus.werte, "mathe:23000,physik:23001,informatik:23002,musik:23003");
+  assert.deepEqual(verschoben.aus.alle, { mathe: 23000, physik: 23001, informatik: 23002, musik: 23003, deutsch: 23004, englisch: 23005, franzoesisch: 23006, spanisch: 23007, latein: 23008 });
+  assert.equal(verschoben.aus.werte, "mathe:23000,physik:23001,informatik:23002,musik:23003,deutsch:23004,englisch:23005,franzoesisch:23006,spanisch:23007,latein:23008");
   assert.equal(verschoben.aus.port, "23001");
   const kaputt = lies("kaputt");
   assert.equal(kaputt.status, 1);

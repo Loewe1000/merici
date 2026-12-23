@@ -1,0 +1,180 @@
+## seed 1
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: Julia. / con / Amira / practica
+ LOES: Amira practica con Julia.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Amira practica con Julia. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 2
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: inglés. / no / habla / Ana
+ LOES: Ana no habla inglés.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: Ana no habla inglés. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 3
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: una / Ella / gorra. / lleva
+ LOES: Ella lleva una gorra.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Ella lleva una gorra. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 4
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: rápido. / muy / Vosotros / habláis
+ LOES: Vosotros habláis muy rápido.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Vosotros habláis muy rápido. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 5
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: pintas / mesa. / la / Tú
+ LOES: Tú pintas la mesa.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Tú pintas la mesa. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 6
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: Yo / trabajo / hoy. / no
+ LOES: Yo no trabajo hoy.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: Yo no trabajo hoy. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 7
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: pintas / la / mesa. / Tú
+ LOES: Tú pintas la mesa.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Tú pintas la mesa. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 8
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: caminan / Mis abuelos / mucho.
+ LOES: Mis abuelos caminan mucho.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Mis abuelos caminan mucho. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 9
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: Mi tía / trabaja / Lima. / en
+ LOES: Mi tía trabaja en Lima.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Mi tía trabaja en Lima. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 10
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: mira / Sara / el / mapa.
+ LOES: Sara mira el mapa.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Sara mira el mapa. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 11
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: caminan / Mis abuelos / mucho.
+ LOES: Mis abuelos caminan mucho.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Mis abuelos caminan mucho. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 12
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: una / lleva / Ella / gorra.
+ LOES: Ella lleva una gorra.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Ella lleva una gorra. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 13
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: la / pintas / Tú / mesa.
+ LOES: Tú pintas la mesa.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Tú pintas la mesa. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 14
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: dos / Karim / cuadernos. / compra
+ LOES: Karim compra dos cuadernos.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Karim compra dos cuadernos. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 15
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: Yo / trabajo / no / hoy.
+ LOES: Yo no trabajo hoy.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: Yo no trabajo hoy. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 16
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: preparo / Yo / cena. / la
+ LOES: Yo preparo la cena.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Yo preparo la cena. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 17
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: salsa. / bailan / no / Ellos
+ LOES: Ellos no bailan salsa.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: Ellos no bailan salsa. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 18
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: en / trabaja / Lima. / Mi tía
+ LOES: Mi tía trabaja en Lima.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Mi tía trabaja en Lima. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 19
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: busca / Pablo / mochila. / su
+ LOES: Pablo busca su mochila.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Pablo busca su mochila. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 20
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: Vosotros / habláis / rápido. / muy
+ LOES: Vosotros habláis muy rápido.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Vosotros habláis muy rápido. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 21
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: buscas / Tú / las llaves. / no
+ LOES: Tú no buscas las llaves.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: Tú no buscas las llaves. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 22
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: dos / Karim / cuadernos. / compra
+ LOES: Karim compra dos cuadernos.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Karim compra dos cuadernos. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 23
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: animales. / dibujan / Ellas / no
+ LOES: Ellas no dibujan animales.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: Ellas no dibujan animales. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 24
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: no / Lucas / nada / hoy.
+ LOES: Lucas no nada hoy.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: Lucas no nada hoy. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 25
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: trabaja / Mi tía / Lima. / en
+ LOES: Mi tía trabaja en Lima.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Mi tía trabaja en Lima. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 26
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: no / Ana / habla / inglés.
+ LOES: Ana no habla inglés.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: Ana no habla inglés. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 27
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: Lucas / nada / no / hoy.
+ LOES: Lucas no nada hoy.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: Lucas no nada hoy. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 28
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: Lima. / Mi tía / en / trabaja
+ LOES: Mi tía trabaja en Lima.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Mi tía trabaja en Lima. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.
+## seed 29
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: las llaves. / Tú / no / buscas
+ LOES: Tú no buscas las llaves.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Das Wort no steht direkt vor dem Verb, das verneint wird.
+ ERKL: Richtig ist: Tú no buscas las llaves. Bei der Verneinung steht no direkt vor dem Verb.
+## seed 30
+[R] Baue aus den Kärtchen einen Satz.
+ TEILE: mira / mapa. / el / Sara
+ LOES: Sara mira el mapa.
+ TIPPS: Suche zuerst den Anfang und das Ende: Großbuchstabe und Satzzeichen helfen dir. || Suche dann das Verb und überlege, wer etwas tut. || Was zusammengehört, bleibt nebeneinander, zum Beispiel ein Begleiter und sein Nomen.
+ ERKL: Richtig ist: Sara mira el mapa. Zuerst steht meist, wer etwas tut, dann das Verb und die Ergänzung.

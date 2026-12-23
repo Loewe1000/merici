@@ -31,6 +31,7 @@ import { profil } from "@schule/kern/src/shared/profil.ts";
 import type { ProvisioningOptions } from "./provisioning.ts";
 import { SESSION_COOKIE, type SessionOptions } from "./sessions.ts";
 import { kontoCookieWaechter } from "@schule/kern/server/konto/cookie-waechter.ts";
+import { PLATTFORM_ADMIN_INTERN_BASIS, plattformAdminInternRouten } from "@schule/kern/server/konto/plattform-admin-intern.ts";
 import { kontoSitzungStartHinweis } from "@schule/kern/server/konto/sitzung.ts";
 import type { BlockCatalog, TaskFactory } from "./blocks.ts";
 import type { PracticeSheet } from "../src/shared/api-types.ts";
@@ -139,6 +140,8 @@ export function createApp({ db, config, secret, catalog, builtinSheets = [], mak
   // Verteilers), sonst 404; laufen vor dem CSRF-Schutz und der Sitzungs-Middleware, lesen nur das Konto-Cookie und stellen nie eine Fach-Sitzung aus
   const kennzahlen = kennzahlenRouten({ db, secure: config.cookieSecure });
   app.route("/api/konto/kennzahlen", kennzahlen);
+  // Frage des Verteilers „ist dieser Browser Plattform-Admin?“ für die Fächer aus FAECHER_NUR_ADMIN (ebenfalls nur intern)
+  app.route(PLATTFORM_ADMIN_INTERN_BASIS, plattformAdminInternRouten({ db, secure: config.cookieSecure }));
   app.use("/api/*", csrfGuard(config.publicUrl));
   // Fachübergreifende Ansichten für den Browser (Koordinator, kern/server/kennzahlen/uebersicht-routen.ts): Recht auf Konto-Ebene, nie ein Fach-Cookie; nach dem
   // CSRF-Schutz (die einzige ändernde Route ist der Antrag „Verknüpfung vorschlagen“), vor der Sitzungs-Middleware (403 mit Code statt 401, kein Abmelden im Fach)

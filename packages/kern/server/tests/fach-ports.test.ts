@@ -25,7 +25,7 @@ const mitVerteiler = dateien.filter((d) => quelle(d).includes('from "./fach-port
 
 test("jede Testdatei, die den Verteiler mit Workern startet, nutzt fach-ports.ts", () => {
   const ohne = dateien.filter((d) => quelle(d).includes("verteiler.mjs") && !OHNE_WORKER.has(d) && !mitVerteiler.includes(d));
-  assert.deepEqual(ohne, [], "diese Dateien starten den Verteiler mit festen Fach-Ports 8801 bis 8804 und kollidieren im parallelen Lauf");
+  assert.deepEqual(ohne, [], "diese Dateien starten den Verteiler mit festen Fach-Ports 8801 bis 8809 und kollidieren im parallelen Lauf");
   assert.ok(mitVerteiler.length >= 2, "konto-verteiler.test.ts und merici-alle.test.ts erwartet");
 });
 
@@ -46,7 +46,7 @@ test("die Fach-Blöcke aller genannten Verteiler-Ports überlappen sich nicht un
   const ports = [...new Set(mitVerteiler.flatMap((d) => [...verteilerPorts(quelle(d))]))];
   const belegt = new Set<number>();
   for (const p of ports) {
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 9; i++) {
       const f = fachPort(p, i);
       assert.ok(f >= 20000 && f < 32768, `Fach-Port ${f} (Verteiler ${p}) außerhalb von 20000 bis 32767`);
       assert.ok(!belegt.has(f), `Fach-Port ${f} doppelt vergeben (Verteiler ${p})`);

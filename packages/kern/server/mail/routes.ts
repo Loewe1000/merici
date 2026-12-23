@@ -22,7 +22,7 @@ import { PUSH_FACH_WAHLEN, type KontoBenachrichtigungen, type MailKind, type Mai
 
 const istWahl = (wert: unknown): wert is PushFachWahl => PUSH_FACH_WAHLEN.includes(wert as PushFachWahl);
 /** gleiche Reihenfolge wie die Startseite „Fach wählen“ */
-const REIHENFOLGE = ["mathe", "physik", "informatik", "musik"];
+const REIHENFOLGE = ["mathe", "physik", "informatik", "musik", "deutsch", "englisch", "franzoesisch", "spanisch", "latein"];
 const rang = (fach: string) => { const i = REIHENFOLGE.indexOf(fach); return i < 0 ? REIHENFOLGE.length : i; };
 
 export function mailApiRoutes({ db, live, adminAccounts, secret }: { db: Db; live: () => boolean; adminAccounts: readonly string[]; secret: string }) {

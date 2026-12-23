@@ -3,6 +3,7 @@
 // push_prefs, Routen /api/konto/push (Startseite, nur Konto-Sitzung) und /api/mail/konto. Ohne KONTO_SITZUNG wie vorher.
 //   npx tsx --test ../../packages/kern/server/tests/mit-app/konto-push.test.ts   (in einer App; läuft in allen vieren)
 
+import { ALLE_MIT_EIGENEM } from "./eigenes-fach.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
@@ -25,7 +26,7 @@ import { activities, registerActivity } from "../../activity-registry.ts";
 
 const catalog = buildCatalog({ grade: 5, chapters: [{ number: "1", title: "Zahlen", sections: [{ number: "1.1", title: "Daten", blocks: [{ id: "a", title: "Übung a", coverage: "taught", levels: { 1: "x", 2: "y", 3: "z" } }] }] }] }, () => ({ levels: [1, 2, 3] as (1 | 2 | 3)[] }));
 const GEHEIM = "push-app-test-geheimnis-0123456789abcdef";
-const FAECHER = "mathe,physik,informatik,musik";
+const FAECHER = ALLE_MIT_EIGENEM;
 const MIT = { MERICI_TEST_PRAEFIX: "1", KONTO_SCHICHT: "an", KONTO_SITZUNG: "an", KONTO_SITZUNG_FAECHER: FAECHER, FAECHER, KONTO_CODE_GEHEIMNIS: GEHEIM };
 const OHNE_SITZUNG = { ...MIT, KONTO_SITZUNG: undefined };
 const TAG = new Date("2026-12-04T10:00:00Z");   // 11 Uhr Berlin, keine Ruhezeit

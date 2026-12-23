@@ -1,0 +1,270 @@
+## seed 1
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la mesa -> la ; abuelo -> el ; teléfono -> el ; mochila -> la ; puerta -> la ; globo -> el
+ F teléfono+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „teléfono“ an.}
+ F abuelo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „abuelo“ an.}
+ F globo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „globo“ an.}
+ F mochila+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „mochila“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „teléfono“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el teléfono, el abuelo, el globo, la mochila, la mesa, la puerta. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 2
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la plato -> el ; vaso -> el ; planta -> la ; armario -> el ; mesa -> la ; pelota -> la
+ F plato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „plato“ an.}
+ F vaso+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „vaso“ an.}
+ F armario+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „armario“ an.}
+ F pelota+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „pelota“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „plato“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el plato, el vaso, el armario, la pelota, la planta, la mesa. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 3
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la bocadillo -> el ; perro -> el ; ventana -> la ; puerta -> la ; mesa -> la ; zapato -> el
+ F zapato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „zapato“ an.}
+ F bocadillo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „bocadillo“ an.}
+ F perro+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „perro“ an.}
+ F ventana+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „ventana“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „zapato“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el zapato, el bocadillo, el perro, la ventana, la puerta, la mesa. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 4
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la cama -> la ; gato -> el ; caballo -> el ; goma -> la ; pizarra -> la ; vaso -> el
+ F gato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „gato“ an.}
+ F vaso+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „vaso“ an.}
+ F caballo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „caballo“ an.}
+ F cama+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „cama“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „gato“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el gato, el vaso, el caballo, la cama, la pizarra, la goma. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 5
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la casa -> la ; perro -> el ; bocadillo -> el ; taza -> la ; plato -> el ; mesa -> la
+ F plato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „plato“ an.}
+ F bocadillo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „bocadillo“ an.}
+ F perro+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „perro“ an.}
+ F taza+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „taza“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „plato“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el plato, el bocadillo, el perro, la taza, la casa, la mesa. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 6
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la manzana -> la ; abuelo -> el ; casa -> la ; bocadillo -> el ; cuaderno -> el ; regla -> la
+ F bocadillo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „bocadillo“ an.}
+ F abuelo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „abuelo“ an.}
+ F cuaderno+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „cuaderno“ an.}
+ F casa+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „casa“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „bocadillo“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el bocadillo, el abuelo, el cuaderno, la casa, la manzana, la regla. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 7
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la chica -> la ; cuaderno -> el ; taza -> la ; globo -> el ; bocadillo -> el ; casa -> la
+ F bocadillo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „bocadillo“ an.}
+ F globo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „globo“ an.}
+ F cuaderno+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „cuaderno“ an.}
+ F chica+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „chica“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „bocadillo“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el bocadillo, el globo, el cuaderno, la chica, la casa, la taza. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 8
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la pelota -> la ; globo -> el ; chico -> el ; taza -> la ; armario -> el ; planta -> la
+ F armario+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „armario“ an.}
+ F chico+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „chico“ an.}
+ F globo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „globo“ an.}
+ F planta+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „planta“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „armario“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el armario, el chico, el globo, la planta, la pelota, la taza. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 9
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la gato -> el ; puerta -> la ; planta -> la ; ventana -> la ; plato -> el ; cuaderno -> el
+ F cuaderno+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „cuaderno“ an.}
+ F gato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „gato“ an.}
+ F plato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „plato“ an.}
+ F planta+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „planta“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „cuaderno“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el cuaderno, el gato, el plato, la planta, la ventana, la puerta. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 10
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la teléfono -> el ; silla -> la ; armario -> el ; chica -> la ; vaso -> el ; casa -> la
+ F teléfono+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „teléfono“ an.}
+ F vaso+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „vaso“ an.}
+ F armario+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „armario“ an.}
+ F silla+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „silla“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „teléfono“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el teléfono, el vaso, el armario, la silla, la casa, la chica. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 11
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la caballo -> el ; ventana -> la ; perro -> el ; abuelo -> el ; goma -> la ; pelota -> la
+ F caballo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „caballo“ an.}
+ F abuelo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „abuelo“ an.}
+ F perro+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „perro“ an.}
+ F ventana+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „ventana“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „caballo“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el caballo, el abuelo, el perro, la ventana, la goma, la pelota. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 12
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la armario -> el ; niño -> el ; mesa -> la ; cama -> la ; bocadillo -> el ; taza -> la
+ F niño+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „niño“ an.}
+ F bocadillo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „bocadillo“ an.}
+ F armario+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „armario“ an.}
+ F mesa+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „mesa“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „niño“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el niño, el bocadillo, el armario, la mesa, la cama, la taza. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 13
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la perro -> el ; gato -> el ; armario -> el ; casa -> la ; silla -> la ; pizarra -> la
+ F armario+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „armario“ an.}
+ F gato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „gato“ an.}
+ F perro+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „perro“ an.}
+ F silla+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „silla“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „armario“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el armario, el gato, el perro, la silla, la pizarra, la casa. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 14
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la ventana -> la ; silla -> la ; taza -> la ; chico -> el ; abuelo -> el ; gato -> el
+ F chico+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „chico“ an.}
+ F gato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „gato“ an.}
+ F abuelo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „abuelo“ an.}
+ F taza+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „taza“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „chico“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el chico, el gato, el abuelo, la taza, la ventana, la silla. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 15
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la cuaderno -> el ; silla -> la ; puerta -> la ; bocadillo -> el ; niño -> el ; chica -> la
+ F cuaderno+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „cuaderno“ an.}
+ F niño+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „niño“ an.}
+ F bocadillo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „bocadillo“ an.}
+ F puerta+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „puerta“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „cuaderno“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el cuaderno, el niño, el bocadillo, la puerta, la chica, la silla. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 16
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la mesa -> la ; regla -> la ; armario -> el ; puerta -> la ; caballo -> el ; plato -> el
+ F armario+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „armario“ an.}
+ F caballo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „caballo“ an.}
+ F plato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „plato“ an.}
+ F puerta+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „puerta“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „armario“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el armario, el caballo, el plato, la puerta, la regla, la mesa. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 17
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la ventana -> la ; cama -> la ; plato -> el ; teléfono -> el ; planta -> la ; cuaderno -> el
+ F plato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „plato“ an.}
+ F teléfono+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „teléfono“ an.}
+ F cuaderno+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „cuaderno“ an.}
+ F planta+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „planta“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „plato“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el plato, el teléfono, el cuaderno, la planta, la cama, la ventana. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 18
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la goma -> la ; bolígrafo -> el ; plato -> el ; bocadillo -> el ; mochila -> la ; planta -> la
+ F plato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „plato“ an.}
+ F bocadillo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „bocadillo“ an.}
+ F bolígrafo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „bolígrafo“ an.}
+ F mochila+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „mochila“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „plato“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el plato, el bocadillo, el bolígrafo, la mochila, la planta, la goma. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 19
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la cuaderno -> el ; pizarra -> la ; gato -> el ; pelota -> la ; puerta -> la ; globo -> el
+ F cuaderno+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „cuaderno“ an.}
+ F gato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „gato“ an.}
+ F globo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „globo“ an.}
+ F pelota+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „pelota“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „cuaderno“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el cuaderno, el gato, el globo, la pelota, la puerta, la pizarra. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 20
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la cuaderno -> el ; globo -> el ; ventana -> la ; armario -> el ; casa -> la ; mochila -> la
+ F armario+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „armario“ an.}
+ F globo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „globo“ an.}
+ F cuaderno+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „cuaderno“ an.}
+ F ventana+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „ventana“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „armario“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el armario, el globo, el cuaderno, la ventana, la mochila, la casa. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 21
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la chico -> el ; cuaderno -> el ; chica -> la ; mesa -> la ; gato -> el ; manzana -> la
+ F gato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „gato“ an.}
+ F chico+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „chico“ an.}
+ F cuaderno+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „cuaderno“ an.}
+ F manzana+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „manzana“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „gato“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el gato, el chico, el cuaderno, la manzana, la mesa, la chica. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 22
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la pelota -> la ; niño -> el ; planta -> la ; silla -> la ; zapato -> el ; gato -> el
+ F niño+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „niño“ an.}
+ F gato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „gato“ an.}
+ F zapato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „zapato“ an.}
+ F silla+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „silla“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „niño“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el niño, el gato, el zapato, la silla, la planta, la pelota. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 23
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la manzana -> la ; gato -> el ; perro -> el ; chica -> la ; abuelo -> el ; planta -> la
+ F perro+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „perro“ an.}
+ F gato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „gato“ an.}
+ F abuelo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „abuelo“ an.}
+ F chica+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „chica“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „perro“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el perro, el gato, el abuelo, la chica, la manzana, la planta. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 24
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la chico -> el ; silla -> la ; niño -> el ; ventana -> la ; puerta -> la ; perro -> el
+ F chico+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „chico“ an.}
+ F niño+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „niño“ an.}
+ F perro+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „perro“ an.}
+ F ventana+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „ventana“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „chico“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el chico, el niño, el perro, la ventana, la puerta, la silla. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 25
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la teléfono -> el ; cuaderno -> el ; cama -> la ; taza -> la ; goma -> la ; niño -> el
+ F teléfono+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „teléfono“ an.}
+ F cuaderno+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „cuaderno“ an.}
+ F niño+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „niño“ an.}
+ F goma+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „goma“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „teléfono“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el teléfono, el cuaderno, el niño, la goma, la cama, la taza. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 26
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la chica -> la ; perro -> el ; teléfono -> el ; vaso -> el ; goma -> la ; silla -> la
+ F vaso+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „vaso“ an.}
+ F perro+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „perro“ an.}
+ F teléfono+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „teléfono“ an.}
+ F silla+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „silla“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „vaso“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el vaso, el perro, el teléfono, la silla, la goma, la chica. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 27
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la zapato -> el ; mesa -> la ; pizarra -> la ; cuaderno -> el ; ventana -> la ; libro -> el
+ F cuaderno+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „cuaderno“ an.}
+ F libro+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „libro“ an.}
+ F zapato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „zapato“ an.}
+ F ventana+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „ventana“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „cuaderno“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el cuaderno, el libro, el zapato, la ventana, la mesa, la pizarra. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 28
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la globo -> el ; plato -> el ; mochila -> la ; silla -> la ; puerta -> la ; cuaderno -> el
+ F globo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „globo“ an.}
+ F plato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „plato“ an.}
+ F cuaderno+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „cuaderno“ an.}
+ F silla+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „silla“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „globo“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el globo, el plato, el cuaderno, la silla, la puerta, la mochila. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 29
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la regla -> la ; teléfono -> el ; zapato -> el ; niña -> la ; plato -> el ; goma -> la
+ F teléfono+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „teléfono“ an.}
+ F zapato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „zapato“ an.}
+ F plato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „plato“ an.}
+ F niña+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „niña“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „teléfono“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el teléfono, el zapato, el plato, la niña, la goma, la regla. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.
+## seed 30
+[Z] Lege jedes Nomen in den Korb mit seinem Artikel.
+ KOERBE el,la ventana -> la ; vaso -> el ; silla -> la ; zapato -> el ; goma -> la ; bolígrafo -> el
+ F bolígrafo+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „bolígrafo“ an.}
+ F vaso+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „vaso“ an.}
+ F zapato+la {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „zapato“ an.}
+ F goma+el {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „goma“ an.}
+ TIPPS: Lies zuerst alle Wörter, zum Beispiel „bolígrafo“, und achte auf ihr Ende. || Die Körbe unterscheiden männliche und weibliche Wörter. || Ein Wort auf -o ist hier männlich, ein Wort auf -a weiblich.
+ ERKL: Richtig ist: el bolígrafo, el vaso, el zapato, la goma, la silla, la ventana. Meist sind Wörter auf -o männlich und Wörter auf -a weiblich.

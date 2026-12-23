@@ -288,8 +288,8 @@ test("Schalter aus, ohne Schicht, anderes Fach oder keine Fach-Verbindung: der W
   });
 });
 
-test("die vier Fach-Cookies sind bekannt, und der Wächter schützt jedes davon, wenn es als Fach-Cookie gesetzt ist", async () => {
-  assert.deepEqual([...FACH_COOKIES], ["mm_session", "ae_session", "nutrotto_session", "mu_session"]);
+test("die Fach-Cookies aller Fächer sind bekannt, und der Wächter schützt jedes davon, wenn es als Fach-Cookie gesetzt ist", async () => {
+  assert.deepEqual([...FACH_COOKIES], ["mm_session", "ae_session", "nutrotto_session", "mu_session", "mde_session", "men_session", "mfr_session", "mes_session", "mla_session"]);
   await mitUmgebung(AN, async () => {
     for (const name of FACH_COOKIES) {
       const db = fachMitKonto(neueGesamtdatei(), "mathe");

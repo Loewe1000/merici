@@ -1,0 +1,270 @@
+## seed 1
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No miramos las fotos. -> Wir betrachten die Fotos nicht. ; No nadamos en el mar. -> Wir schwimmen nicht im Meer. ; No miras las fotos. -> Du betrachtest die Fotos nicht. ; No nadáis en el mar. -> Ihr schwimmt nicht im Meer.
+ F No miramos las fotos.+Wir schwimmen nicht im Meer. {verb-verwechselt: Die Person passt, aber in „No miramos las fotos.“ geht es um eine andere Tätigkeit.}
+ F No miramos las fotos.+Du betrachtest die Fotos nicht. {einzahl-mehrzahl: „No miramos las fotos.“ und „Du betrachtest die Fotos nicht.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No miramos las fotos.+Ihr schwimmt nicht im Meer. {person-verwechselt: „No miramos las fotos.“ und „Ihr schwimmt nicht im Meer.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No nadamos en el mar.+Wir betrachten die Fotos nicht. {verb-verwechselt: Die Person passt, aber in „No nadamos en el mar.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No miramos las fotos.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No miramos las fotos = Wir betrachten die Fotos nicht; No nadamos en el mar = Wir schwimmen nicht im Meer; No miras las fotos = Du betrachtest die Fotos nicht; No nadáis en el mar = Ihr schwimmt nicht im Meer. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 2
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No hablas español. -> Du sprichst kein Spanisch. ; No practicas judo. -> Du übst kein Judo. ; No hablo español. -> Ich spreche kein Spanisch. ; No practicáis judo. -> Ihr übt kein Judo.
+ F No hablas español.+Du übst kein Judo. {verb-verwechselt: Die Person passt, aber in „No hablas español.“ geht es um eine andere Tätigkeit.}
+ F No hablas español.+Ich spreche kein Spanisch. {person-verwechselt: „No hablas español.“ und „Ich spreche kein Spanisch.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No hablas español.+Ihr übt kein Judo. {einzahl-mehrzahl: „No hablas español.“ und „Ihr übt kein Judo.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No practicas judo.+Du sprichst kein Spanisch. {verb-verwechselt: Die Person passt, aber in „No practicas judo.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No hablas español.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No hablas español = Du sprichst kein Spanisch; No practicas judo = Du übst kein Judo; No hablo español = Ich spreche kein Spanisch; No practicáis judo = Ihr übt kein Judo. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 3
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No prepara la cena. -> Er oder sie macht das Abendessen nicht. ; No escucha música. -> Er oder sie hört keine Musik. ; No preparas la cena. -> Du machst das Abendessen nicht. ; No escuchamos música. -> Wir hören keine Musik.
+ F No prepara la cena.+Er oder sie hört keine Musik. {verb-verwechselt: Die Person passt, aber in „No prepara la cena.“ geht es um eine andere Tätigkeit.}
+ F No prepara la cena.+Du machst das Abendessen nicht. {person-verwechselt: „No prepara la cena.“ und „Du machst das Abendessen nicht.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No prepara la cena.+Wir hören keine Musik. {einzahl-mehrzahl: „No prepara la cena.“ und „Wir hören keine Musik.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No escucha música.+Er oder sie macht das Abendessen nicht. {verb-verwechselt: Die Person passt, aber in „No escucha música.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No prepara la cena.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No prepara la cena = Er oder sie macht das Abendessen nicht; No escucha música = Er oder sie hört keine Musik; No preparas la cena = Du machst das Abendessen nicht; No escuchamos música = Wir hören keine Musik. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 4
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No estudia en la biblioteca. -> Er oder sie lernt nicht in der Bibliothek. ; No nada en el mar. -> Er oder sie schwimmt nicht im Meer. ; No estudio en la biblioteca. -> Ich lerne nicht in der Bibliothek. ; No nadas en el mar. -> Du schwimmst nicht im Meer.
+ F No estudia en la biblioteca.+Er oder sie schwimmt nicht im Meer. {verb-verwechselt: Die Person passt, aber in „No estudia en la biblioteca.“ geht es um eine andere Tätigkeit.}
+ F No estudia en la biblioteca.+Ich lerne nicht in der Bibliothek. {person-verwechselt: „No estudia en la biblioteca.“ und „Ich lerne nicht in der Bibliothek.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No estudia en la biblioteca.+Du schwimmst nicht im Meer. {person-verwechselt: „No estudia en la biblioteca.“ und „Du schwimmst nicht im Meer.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No nada en el mar.+Er oder sie lernt nicht in der Bibliothek. {verb-verwechselt: Die Person passt, aber in „No nada en el mar.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No estudia en la biblioteca.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No estudia en la biblioteca = Er oder sie lernt nicht in der Bibliothek; No nada en el mar = Er oder sie schwimmt nicht im Meer; No estudio en la biblioteca = Ich lerne nicht in der Bibliothek; No nadas en el mar = Du schwimmst nicht im Meer. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 5
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No busca el estuche. -> Er oder sie sucht das Mäppchen nicht. ; No compra pan. -> Er oder sie kauft kein Brot. ; No buscamos el estuche. -> Wir suchen das Mäppchen nicht. ; No compro pan. -> Ich kaufe kein Brot.
+ F No busca el estuche.+Er oder sie kauft kein Brot. {verb-verwechselt: Die Person passt, aber in „No busca el estuche.“ geht es um eine andere Tätigkeit.}
+ F No busca el estuche.+Wir suchen das Mäppchen nicht. {einzahl-mehrzahl: „No busca el estuche.“ und „Wir suchen das Mäppchen nicht.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No busca el estuche.+Ich kaufe kein Brot. {person-verwechselt: „No busca el estuche.“ und „Ich kaufe kein Brot.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No compra pan.+Er oder sie sucht das Mäppchen nicht. {verb-verwechselt: Die Person passt, aber in „No compra pan.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No busca el estuche.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No busca el estuche = Er oder sie sucht das Mäppchen nicht; No compra pan = Er oder sie kauft kein Brot; No buscamos el estuche = Wir suchen das Mäppchen nicht; No compro pan = Ich kaufe kein Brot. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 6
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No camina por el parque. -> Er oder sie läuft nicht durch den Park. ; No nada en el mar. -> Er oder sie schwimmt nicht im Meer. ; No caminan por el parque. -> Sie laufen nicht durch den Park. ; No nadas en el mar. -> Du schwimmst nicht im Meer.
+ F No camina por el parque.+Er oder sie schwimmt nicht im Meer. {verb-verwechselt: Die Person passt, aber in „No camina por el parque.“ geht es um eine andere Tätigkeit.}
+ F No camina por el parque.+Sie laufen nicht durch den Park. {einzahl-mehrzahl: „No camina por el parque.“ und „Sie laufen nicht durch den Park.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No camina por el parque.+Du schwimmst nicht im Meer. {person-verwechselt: „No camina por el parque.“ und „Du schwimmst nicht im Meer.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No nada en el mar.+Er oder sie läuft nicht durch den Park. {verb-verwechselt: Die Person passt, aber in „No nada en el mar.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No camina por el parque.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No camina por el parque = Er oder sie läuft nicht durch den Park; No nada en el mar = Er oder sie schwimmt nicht im Meer; No caminan por el parque = Sie laufen nicht durch den Park; No nadas en el mar = Du schwimmst nicht im Meer. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 7
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No caminamos por el parque. -> Wir laufen nicht durch den Park. ; No practicamos judo. -> Wir üben kein Judo. ; No camino por el parque. -> Ich laufe nicht durch den Park. ; No practicáis judo. -> Ihr übt kein Judo.
+ F No caminamos por el parque.+Wir üben kein Judo. {verb-verwechselt: Die Person passt, aber in „No caminamos por el parque.“ geht es um eine andere Tätigkeit.}
+ F No caminamos por el parque.+Ich laufe nicht durch den Park. {einzahl-mehrzahl: „No caminamos por el parque.“ und „Ich laufe nicht durch den Park.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No caminamos por el parque.+Ihr übt kein Judo. {person-verwechselt: „No caminamos por el parque.“ und „Ihr übt kein Judo.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No practicamos judo.+Wir laufen nicht durch den Park. {verb-verwechselt: Die Person passt, aber in „No practicamos judo.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No caminamos por el parque.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No caminamos por el parque = Wir laufen nicht durch den Park; No practicamos judo = Wir üben kein Judo; No camino por el parque = Ich laufe nicht durch den Park; No practicáis judo = Ihr übt kein Judo. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 8
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No compran pan. -> Sie kaufen kein Brot. ; No dibujan un gato. -> Sie zeichnen keine Katze. ; No compro pan. -> Ich kaufe kein Brot. ; No dibujas un gato. -> Du zeichnest keine Katze.
+ F No compran pan.+Sie zeichnen keine Katze. {verb-verwechselt: Die Person passt, aber in „No compran pan.“ geht es um eine andere Tätigkeit.}
+ F No compran pan.+Ich kaufe kein Brot. {einzahl-mehrzahl: „No compran pan.“ und „Ich kaufe kein Brot.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No compran pan.+Du zeichnest keine Katze. {einzahl-mehrzahl: „No compran pan.“ und „Du zeichnest keine Katze.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No dibujan un gato.+Sie kaufen kein Brot. {verb-verwechselt: Die Person passt, aber in „No dibujan un gato.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No compran pan.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No compran pan = Sie kaufen kein Brot; No dibujan un gato = Sie zeichnen keine Katze; No compro pan = Ich kaufe kein Brot; No dibujas un gato = Du zeichnest keine Katze. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 9
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No habláis español. -> Ihr sprecht kein Spanisch. ; No estudiáis en la biblioteca. -> Ihr lernt nicht in der Bibliothek. ; No hablas español. -> Du sprichst kein Spanisch. ; No estudiamos en la biblioteca. -> Wir lernen nicht in der Bibliothek.
+ F No habláis español.+Ihr lernt nicht in der Bibliothek. {verb-verwechselt: Die Person passt, aber in „No habláis español.“ geht es um eine andere Tätigkeit.}
+ F No habláis español.+Du sprichst kein Spanisch. {einzahl-mehrzahl: „No habláis español.“ und „Du sprichst kein Spanisch.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No habláis español.+Wir lernen nicht in der Bibliothek. {person-verwechselt: „No habláis español.“ und „Wir lernen nicht in der Bibliothek.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No estudiáis en la biblioteca.+Ihr sprecht kein Spanisch. {verb-verwechselt: Die Person passt, aber in „No estudiáis en la biblioteca.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No habláis español.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No habláis español = Ihr sprecht kein Spanisch; No estudiáis en la biblioteca = Ihr lernt nicht in der Bibliothek; No hablas español = Du sprichst kein Spanisch; No estudiamos en la biblioteca = Wir lernen nicht in der Bibliothek. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 10
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No nadamos en el mar. -> Wir schwimmen nicht im Meer. ; No cocinamos una sopa. -> Wir kochen keine Suppe. ; No nadáis en el mar. -> Ihr schwimmt nicht im Meer. ; No cocina una sopa. -> Er oder sie kocht keine Suppe.
+ F No nadamos en el mar.+Wir kochen keine Suppe. {verb-verwechselt: Die Person passt, aber in „No nadamos en el mar.“ geht es um eine andere Tätigkeit.}
+ F No nadamos en el mar.+Ihr schwimmt nicht im Meer. {person-verwechselt: „No nadamos en el mar.“ und „Ihr schwimmt nicht im Meer.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No nadamos en el mar.+Er oder sie kocht keine Suppe. {einzahl-mehrzahl: „No nadamos en el mar.“ und „Er oder sie kocht keine Suppe.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No cocinamos una sopa.+Wir schwimmen nicht im Meer. {verb-verwechselt: Die Person passt, aber in „No cocinamos una sopa.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No nadamos en el mar.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No nadamos en el mar = Wir schwimmen nicht im Meer; No cocinamos una sopa = Wir kochen keine Suppe; No nadáis en el mar = Ihr schwimmt nicht im Meer; No cocina una sopa = Er oder sie kocht keine Suppe. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 11
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No escucháis música. -> Ihr hört keine Musik. ; No dibujáis un gato. -> Ihr zeichnet keine Katze. ; No escucho música. -> Ich höre keine Musik. ; No dibuja un gato. -> Er oder sie zeichnet keine Katze.
+ F No escucháis música.+Ihr zeichnet keine Katze. {verb-verwechselt: Die Person passt, aber in „No escucháis música.“ geht es um eine andere Tätigkeit.}
+ F No escucháis música.+Ich höre keine Musik. {einzahl-mehrzahl: „No escucháis música.“ und „Ich höre keine Musik.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No escucháis música.+Er oder sie zeichnet keine Katze. {einzahl-mehrzahl: „No escucháis música.“ und „Er oder sie zeichnet keine Katze.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No dibujáis un gato.+Ihr hört keine Musik. {verb-verwechselt: Die Person passt, aber in „No dibujáis un gato.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No escucháis música.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No escucháis música = Ihr hört keine Musik; No dibujáis un gato = Ihr zeichnet keine Katze; No escucho música = Ich höre keine Musik; No dibuja un gato = Er oder sie zeichnet keine Katze. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 12
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No llevan una mochila azul. -> Sie tragen keinen blauen Rucksack. ; No miran las fotos. -> Sie betrachten die Fotos nicht. ; No llevas una mochila azul. -> Du trägst keinen blauen Rucksack. ; No mira las fotos. -> Er oder sie betrachtet die Fotos nicht.
+ F No llevan una mochila azul.+Sie betrachten die Fotos nicht. {verb-verwechselt: Die Person passt, aber in „No llevan una mochila azul.“ geht es um eine andere Tätigkeit.}
+ F No llevan una mochila azul.+Du trägst keinen blauen Rucksack. {einzahl-mehrzahl: „No llevan una mochila azul.“ und „Du trägst keinen blauen Rucksack.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No llevan una mochila azul.+Er oder sie betrachtet die Fotos nicht. {einzahl-mehrzahl: „No llevan una mochila azul.“ und „Er oder sie betrachtet die Fotos nicht.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No miran las fotos.+Sie tragen keinen blauen Rucksack. {verb-verwechselt: Die Person passt, aber in „No miran las fotos.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No llevan una mochila azul.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No llevan una mochila azul = Sie tragen keinen blauen Rucksack; No miran las fotos = Sie betrachten die Fotos nicht; No llevas una mochila azul = Du trägst keinen blauen Rucksack; No mira las fotos = Er oder sie betrachtet die Fotos nicht. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 13
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No practican judo. -> Sie üben kein Judo. ; No cocinan una sopa. -> Sie kochen keine Suppe. ; No practicáis judo. -> Ihr übt kein Judo. ; No cocina una sopa. -> Er oder sie kocht keine Suppe.
+ F No practican judo.+Sie kochen keine Suppe. {verb-verwechselt: Die Person passt, aber in „No practican judo.“ geht es um eine andere Tätigkeit.}
+ F No practican judo.+Ihr übt kein Judo. {person-verwechselt: „No practican judo.“ und „Ihr übt kein Judo.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No practican judo.+Er oder sie kocht keine Suppe. {einzahl-mehrzahl: „No practican judo.“ und „Er oder sie kocht keine Suppe.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No cocinan una sopa.+Sie üben kein Judo. {verb-verwechselt: Die Person passt, aber in „No cocinan una sopa.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No practican judo.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No practican judo = Sie üben kein Judo; No cocinan una sopa = Sie kochen keine Suppe; No practicáis judo = Ihr übt kein Judo; No cocina una sopa = Er oder sie kocht keine Suppe. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 14
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No miro las fotos. -> Ich betrachte die Fotos nicht. ; No estudio en la biblioteca. -> Ich lerne nicht in der Bibliothek. ; No mira las fotos. -> Er oder sie betrachtet die Fotos nicht. ; No estudian en la biblioteca. -> Sie lernen nicht in der Bibliothek.
+ F No miro las fotos.+Ich lerne nicht in der Bibliothek. {verb-verwechselt: Die Person passt, aber in „No miro las fotos.“ geht es um eine andere Tätigkeit.}
+ F No miro las fotos.+Er oder sie betrachtet die Fotos nicht. {person-verwechselt: „No miro las fotos.“ und „Er oder sie betrachtet die Fotos nicht.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No miro las fotos.+Sie lernen nicht in der Bibliothek. {einzahl-mehrzahl: „No miro las fotos.“ und „Sie lernen nicht in der Bibliothek.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No estudio en la biblioteca.+Ich betrachte die Fotos nicht. {verb-verwechselt: Die Person passt, aber in „No estudio en la biblioteca.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No miro las fotos.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No miro las fotos = Ich betrachte die Fotos nicht; No estudio en la biblioteca = Ich lerne nicht in der Bibliothek; No mira las fotos = Er oder sie betrachtet die Fotos nicht; No estudian en la biblioteca = Sie lernen nicht in der Bibliothek. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 15
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No busca el estuche. -> Er oder sie sucht das Mäppchen nicht. ; No compra pan. -> Er oder sie kauft kein Brot. ; No buscamos el estuche. -> Wir suchen das Mäppchen nicht. ; No compran pan. -> Sie kaufen kein Brot.
+ F No busca el estuche.+Er oder sie kauft kein Brot. {verb-verwechselt: Die Person passt, aber in „No busca el estuche.“ geht es um eine andere Tätigkeit.}
+ F No busca el estuche.+Wir suchen das Mäppchen nicht. {einzahl-mehrzahl: „No busca el estuche.“ und „Wir suchen das Mäppchen nicht.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No busca el estuche.+Sie kaufen kein Brot. {einzahl-mehrzahl: „No busca el estuche.“ und „Sie kaufen kein Brot.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No compra pan.+Er oder sie sucht das Mäppchen nicht. {verb-verwechselt: Die Person passt, aber in „No compra pan.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No busca el estuche.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No busca el estuche = Er oder sie sucht das Mäppchen nicht; No compra pan = Er oder sie kauft kein Brot; No buscamos el estuche = Wir suchen das Mäppchen nicht; No compran pan = Sie kaufen kein Brot. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 16
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No bailáis en la fiesta. -> Ihr tanzt nicht auf der Feier. ; No nadáis en el mar. -> Ihr schwimmt nicht im Meer. ; No bailan en la fiesta. -> Sie tanzen nicht auf der Feier. ; No nadas en el mar. -> Du schwimmst nicht im Meer.
+ F No bailáis en la fiesta.+Ihr schwimmt nicht im Meer. {verb-verwechselt: Die Person passt, aber in „No bailáis en la fiesta.“ geht es um eine andere Tätigkeit.}
+ F No bailáis en la fiesta.+Sie tanzen nicht auf der Feier. {person-verwechselt: „No bailáis en la fiesta.“ und „Sie tanzen nicht auf der Feier.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No bailáis en la fiesta.+Du schwimmst nicht im Meer. {einzahl-mehrzahl: „No bailáis en la fiesta.“ und „Du schwimmst nicht im Meer.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No nadáis en el mar.+Ihr tanzt nicht auf der Feier. {verb-verwechselt: Die Person passt, aber in „No nadáis en el mar.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No bailáis en la fiesta.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No bailáis en la fiesta = Ihr tanzt nicht auf der Feier; No nadáis en el mar = Ihr schwimmt nicht im Meer; No bailan en la fiesta = Sie tanzen nicht auf der Feier; No nadas en el mar = Du schwimmst nicht im Meer. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 17
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No cocino una sopa. -> Ich koche keine Suppe. ; No estudio en la biblioteca. -> Ich lerne nicht in der Bibliothek. ; No cocina una sopa. -> Er oder sie kocht keine Suppe. ; No estudias en la biblioteca. -> Du lernst nicht in der Bibliothek.
+ F No cocino una sopa.+Ich lerne nicht in der Bibliothek. {verb-verwechselt: Die Person passt, aber in „No cocino una sopa.“ geht es um eine andere Tätigkeit.}
+ F No cocino una sopa.+Er oder sie kocht keine Suppe. {person-verwechselt: „No cocino una sopa.“ und „Er oder sie kocht keine Suppe.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No cocino una sopa.+Du lernst nicht in der Bibliothek. {person-verwechselt: „No cocino una sopa.“ und „Du lernst nicht in der Bibliothek.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No estudio en la biblioteca.+Ich koche keine Suppe. {verb-verwechselt: Die Person passt, aber in „No estudio en la biblioteca.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No cocino una sopa.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No cocino una sopa = Ich koche keine Suppe; No estudio en la biblioteca = Ich lerne nicht in der Bibliothek; No cocina una sopa = Er oder sie kocht keine Suppe; No estudias en la biblioteca = Du lernst nicht in der Bibliothek. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 18
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No estudian en la biblioteca. -> Sie lernen nicht in der Bibliothek. ; No desayunan en la cocina. -> Sie frühstücken nicht in der Küche. ; No estudias en la biblioteca. -> Du lernst nicht in der Bibliothek. ; No desayuna en la cocina. -> Er oder sie frühstückt nicht in der Küche.
+ F No estudian en la biblioteca.+Sie frühstücken nicht in der Küche. {verb-verwechselt: Die Person passt, aber in „No estudian en la biblioteca.“ geht es um eine andere Tätigkeit.}
+ F No estudian en la biblioteca.+Du lernst nicht in der Bibliothek. {einzahl-mehrzahl: „No estudian en la biblioteca.“ und „Du lernst nicht in der Bibliothek.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No estudian en la biblioteca.+Er oder sie frühstückt nicht in der Küche. {einzahl-mehrzahl: „No estudian en la biblioteca.“ und „Er oder sie frühstückt nicht in der Küche.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No desayunan en la cocina.+Sie lernen nicht in der Bibliothek. {verb-verwechselt: Die Person passt, aber in „No desayunan en la cocina.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No estudian en la biblioteca.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No estudian en la biblioteca = Sie lernen nicht in der Bibliothek; No desayunan en la cocina = Sie frühstücken nicht in der Küche; No estudias en la biblioteca = Du lernst nicht in der Bibliothek; No desayuna en la cocina = Er oder sie frühstückt nicht in der Küche. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 19
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No canto en el coro. -> Ich singe nicht im Chor. ; No practico judo. -> Ich übe kein Judo. ; No cantas en el coro. -> Du singst nicht im Chor. ; No practican judo. -> Sie üben kein Judo.
+ F No canto en el coro.+Ich übe kein Judo. {verb-verwechselt: Die Person passt, aber in „No canto en el coro.“ geht es um eine andere Tätigkeit.}
+ F No canto en el coro.+Du singst nicht im Chor. {person-verwechselt: „No canto en el coro.“ und „Du singst nicht im Chor.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No canto en el coro.+Sie üben kein Judo. {einzahl-mehrzahl: „No canto en el coro.“ und „Sie üben kein Judo.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No practico judo.+Ich singe nicht im Chor. {verb-verwechselt: Die Person passt, aber in „No practico judo.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No canto en el coro.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No canto en el coro = Ich singe nicht im Chor; No practico judo = Ich übe kein Judo; No cantas en el coro = Du singst nicht im Chor; No practican judo = Sie üben kein Judo. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 20
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No llevamos una mochila azul. -> Wir tragen keinen blauen Rucksack. ; No trabajamos en casa. -> Wir arbeiten nicht zu Hause. ; No llevas una mochila azul. -> Du trägst keinen blauen Rucksack. ; No trabaja en casa. -> Er oder sie arbeitet nicht zu Hause.
+ F No llevamos una mochila azul.+Wir arbeiten nicht zu Hause. {verb-verwechselt: Die Person passt, aber in „No llevamos una mochila azul.“ geht es um eine andere Tätigkeit.}
+ F No llevamos una mochila azul.+Du trägst keinen blauen Rucksack. {einzahl-mehrzahl: „No llevamos una mochila azul.“ und „Du trägst keinen blauen Rucksack.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No llevamos una mochila azul.+Er oder sie arbeitet nicht zu Hause. {einzahl-mehrzahl: „No llevamos una mochila azul.“ und „Er oder sie arbeitet nicht zu Hause.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No trabajamos en casa.+Wir tragen keinen blauen Rucksack. {verb-verwechselt: Die Person passt, aber in „No trabajamos en casa.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No llevamos una mochila azul.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No llevamos una mochila azul = Wir tragen keinen blauen Rucksack; No trabajamos en casa = Wir arbeiten nicht zu Hause; No llevas una mochila azul = Du trägst keinen blauen Rucksack; No trabaja en casa = Er oder sie arbeitet nicht zu Hause. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 21
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No cantas en el coro. -> Du singst nicht im Chor. ; No cocinas una sopa. -> Du kochst keine Suppe. ; No cantan en el coro. -> Sie singen nicht im Chor. ; No cocino una sopa. -> Ich koche keine Suppe.
+ F No cantas en el coro.+Du kochst keine Suppe. {verb-verwechselt: Die Person passt, aber in „No cantas en el coro.“ geht es um eine andere Tätigkeit.}
+ F No cantas en el coro.+Sie singen nicht im Chor. {einzahl-mehrzahl: „No cantas en el coro.“ und „Sie singen nicht im Chor.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No cantas en el coro.+Ich koche keine Suppe. {person-verwechselt: „No cantas en el coro.“ und „Ich koche keine Suppe.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No cocinas una sopa.+Du singst nicht im Chor. {verb-verwechselt: Die Person passt, aber in „No cocinas una sopa.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No cantas en el coro.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No cantas en el coro = Du singst nicht im Chor; No cocinas una sopa = Du kochst keine Suppe; No cantan en el coro = Sie singen nicht im Chor; No cocino una sopa = Ich koche keine Suppe. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 22
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No miro las fotos. -> Ich betrachte die Fotos nicht. ; No llevo una mochila azul. -> Ich trage keinen blauen Rucksack. ; No mira las fotos. -> Er oder sie betrachtet die Fotos nicht. ; No llevan una mochila azul. -> Sie tragen keinen blauen Rucksack.
+ F No miro las fotos.+Ich trage keinen blauen Rucksack. {verb-verwechselt: Die Person passt, aber in „No miro las fotos.“ geht es um eine andere Tätigkeit.}
+ F No miro las fotos.+Er oder sie betrachtet die Fotos nicht. {person-verwechselt: „No miro las fotos.“ und „Er oder sie betrachtet die Fotos nicht.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No miro las fotos.+Sie tragen keinen blauen Rucksack. {einzahl-mehrzahl: „No miro las fotos.“ und „Sie tragen keinen blauen Rucksack.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No llevo una mochila azul.+Ich betrachte die Fotos nicht. {verb-verwechselt: Die Person passt, aber in „No llevo una mochila azul.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No miro las fotos.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No miro las fotos = Ich betrachte die Fotos nicht; No llevo una mochila azul = Ich trage keinen blauen Rucksack; No mira las fotos = Er oder sie betrachtet die Fotos nicht; No llevan una mochila azul = Sie tragen keinen blauen Rucksack. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 23
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No practica judo. -> Er oder sie übt kein Judo. ; No baila en la fiesta. -> Er oder sie tanzt nicht auf der Feier. ; No practican judo. -> Sie üben kein Judo. ; No bailo en la fiesta. -> Ich tanze nicht auf der Feier.
+ F No practica judo.+Er oder sie tanzt nicht auf der Feier. {verb-verwechselt: Die Person passt, aber in „No practica judo.“ geht es um eine andere Tätigkeit.}
+ F No practica judo.+Sie üben kein Judo. {einzahl-mehrzahl: „No practica judo.“ und „Sie üben kein Judo.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No practica judo.+Ich tanze nicht auf der Feier. {person-verwechselt: „No practica judo.“ und „Ich tanze nicht auf der Feier.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No baila en la fiesta.+Er oder sie übt kein Judo. {verb-verwechselt: Die Person passt, aber in „No baila en la fiesta.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No practica judo.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No practica judo = Er oder sie übt kein Judo; No baila en la fiesta = Er oder sie tanzt nicht auf der Feier; No practican judo = Sie üben kein Judo; No bailo en la fiesta = Ich tanze nicht auf der Feier. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 24
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No caminan por el parque. -> Sie laufen nicht durch den Park. ; No trabajan en casa. -> Sie arbeiten nicht zu Hause. ; No caminamos por el parque. -> Wir laufen nicht durch den Park. ; No trabajas en casa. -> Du arbeitest nicht zu Hause.
+ F No caminan por el parque.+Sie arbeiten nicht zu Hause. {verb-verwechselt: Die Person passt, aber in „No caminan por el parque.“ geht es um eine andere Tätigkeit.}
+ F No caminan por el parque.+Wir laufen nicht durch den Park. {person-verwechselt: „No caminan por el parque.“ und „Wir laufen nicht durch den Park.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No caminan por el parque.+Du arbeitest nicht zu Hause. {einzahl-mehrzahl: „No caminan por el parque.“ und „Du arbeitest nicht zu Hause.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No trabajan en casa.+Sie laufen nicht durch den Park. {verb-verwechselt: Die Person passt, aber in „No trabajan en casa.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No caminan por el parque.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No caminan por el parque = Sie laufen nicht durch den Park; No trabajan en casa = Sie arbeiten nicht zu Hause; No caminamos por el parque = Wir laufen nicht durch den Park; No trabajas en casa = Du arbeitest nicht zu Hause. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 25
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No nado en el mar. -> Ich schwimme nicht im Meer. ; No estudio en la biblioteca. -> Ich lerne nicht in der Bibliothek. ; No nadamos en el mar. -> Wir schwimmen nicht im Meer. ; No estudian en la biblioteca. -> Sie lernen nicht in der Bibliothek.
+ F No nado en el mar.+Ich lerne nicht in der Bibliothek. {verb-verwechselt: Die Person passt, aber in „No nado en el mar.“ geht es um eine andere Tätigkeit.}
+ F No nado en el mar.+Wir schwimmen nicht im Meer. {einzahl-mehrzahl: „No nado en el mar.“ und „Wir schwimmen nicht im Meer.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No nado en el mar.+Sie lernen nicht in der Bibliothek. {einzahl-mehrzahl: „No nado en el mar.“ und „Sie lernen nicht in der Bibliothek.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No estudio en la biblioteca.+Ich schwimme nicht im Meer. {verb-verwechselt: Die Person passt, aber in „No estudio en la biblioteca.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No nado en el mar.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No nado en el mar = Ich schwimme nicht im Meer; No estudio en la biblioteca = Ich lerne nicht in der Bibliothek; No nadamos en el mar = Wir schwimmen nicht im Meer; No estudian en la biblioteca = Sie lernen nicht in der Bibliothek. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 26
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No desayunamos en la cocina. -> Wir frühstücken nicht in der Küche. ; No bailamos en la fiesta. -> Wir tanzen nicht auf der Feier. ; No desayuna en la cocina. -> Er oder sie frühstückt nicht in der Küche. ; No bailáis en la fiesta. -> Ihr tanzt nicht auf der Feier.
+ F No desayunamos en la cocina.+Wir tanzen nicht auf der Feier. {verb-verwechselt: Die Person passt, aber in „No desayunamos en la cocina.“ geht es um eine andere Tätigkeit.}
+ F No desayunamos en la cocina.+Er oder sie frühstückt nicht in der Küche. {einzahl-mehrzahl: „No desayunamos en la cocina.“ und „Er oder sie frühstückt nicht in der Küche.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No desayunamos en la cocina.+Ihr tanzt nicht auf der Feier. {person-verwechselt: „No desayunamos en la cocina.“ und „Ihr tanzt nicht auf der Feier.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No bailamos en la fiesta.+Wir frühstücken nicht in der Küche. {verb-verwechselt: Die Person passt, aber in „No bailamos en la fiesta.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No desayunamos en la cocina.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No desayunamos en la cocina = Wir frühstücken nicht in der Küche; No bailamos en la fiesta = Wir tanzen nicht auf der Feier; No desayuna en la cocina = Er oder sie frühstückt nicht in der Küche; No bailáis en la fiesta = Ihr tanzt nicht auf der Feier. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 27
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No estudio en la biblioteca. -> Ich lerne nicht in der Bibliothek. ; No nado en el mar. -> Ich schwimme nicht im Meer. ; No estudiáis en la biblioteca. -> Ihr lernt nicht in der Bibliothek. ; No nadan en el mar. -> Sie schwimmen nicht im Meer.
+ F No estudio en la biblioteca.+Ich schwimme nicht im Meer. {verb-verwechselt: Die Person passt, aber in „No estudio en la biblioteca.“ geht es um eine andere Tätigkeit.}
+ F No estudio en la biblioteca.+Ihr lernt nicht in der Bibliothek. {einzahl-mehrzahl: „No estudio en la biblioteca.“ und „Ihr lernt nicht in der Bibliothek.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No estudio en la biblioteca.+Sie schwimmen nicht im Meer. {einzahl-mehrzahl: „No estudio en la biblioteca.“ und „Sie schwimmen nicht im Meer.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No nado en el mar.+Ich lerne nicht in der Bibliothek. {verb-verwechselt: Die Person passt, aber in „No nado en el mar.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No estudio en la biblioteca.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No estudio en la biblioteca = Ich lerne nicht in der Bibliothek; No nado en el mar = Ich schwimme nicht im Meer; No estudiáis en la biblioteca = Ihr lernt nicht in der Bibliothek; No nadan en el mar = Sie schwimmen nicht im Meer. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 28
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No dibujo un gato. -> Ich zeichne keine Katze. ; No cocino una sopa. -> Ich koche keine Suppe. ; No dibujan un gato. -> Sie zeichnen keine Katze. ; No cocina una sopa. -> Er oder sie kocht keine Suppe.
+ F No dibujo un gato.+Ich koche keine Suppe. {verb-verwechselt: Die Person passt, aber in „No dibujo un gato.“ geht es um eine andere Tätigkeit.}
+ F No dibujo un gato.+Sie zeichnen keine Katze. {einzahl-mehrzahl: „No dibujo un gato.“ und „Sie zeichnen keine Katze.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No dibujo un gato.+Er oder sie kocht keine Suppe. {person-verwechselt: „No dibujo un gato.“ und „Er oder sie kocht keine Suppe.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No cocino una sopa.+Ich zeichne keine Katze. {verb-verwechselt: Die Person passt, aber in „No cocino una sopa.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No dibujo un gato.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No dibujo un gato = Ich zeichne keine Katze; No cocino una sopa = Ich koche keine Suppe; No dibujan un gato = Sie zeichnen keine Katze; No cocina una sopa = Er oder sie kocht keine Suppe. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 29
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No nada en el mar. -> Er oder sie schwimmt nicht im Meer. ; No lleva una mochila azul. -> Er oder sie trägt keinen blauen Rucksack. ; No nadas en el mar. -> Du schwimmst nicht im Meer. ; No llevamos una mochila azul. -> Wir tragen keinen blauen Rucksack.
+ F No nada en el mar.+Er oder sie trägt keinen blauen Rucksack. {verb-verwechselt: Die Person passt, aber in „No nada en el mar.“ geht es um eine andere Tätigkeit.}
+ F No nada en el mar.+Du schwimmst nicht im Meer. {person-verwechselt: „No nada en el mar.“ und „Du schwimmst nicht im Meer.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No nada en el mar.+Wir tragen keinen blauen Rucksack. {einzahl-mehrzahl: „No nada en el mar.“ und „Wir tragen keinen blauen Rucksack.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No lleva una mochila azul.+Er oder sie schwimmt nicht im Meer. {verb-verwechselt: Die Person passt, aber in „No lleva una mochila azul.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No nada en el mar.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No nada en el mar = Er oder sie schwimmt nicht im Meer; No lleva una mochila azul = Er oder sie trägt keinen blauen Rucksack; No nadas en el mar = Du schwimmst nicht im Meer; No llevamos una mochila azul = Wir tragen keinen blauen Rucksack. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.
+## seed 30
+[Z] Welcher deutsche Satz passt zu welchem spanischen Satz?
+  No trabajan en casa. -> Sie arbeiten nicht zu Hause. ; No cocinan una sopa. -> Sie kochen keine Suppe. ; No trabaja en casa. -> Er oder sie arbeitet nicht zu Hause. ; No cocino una sopa. -> Ich koche keine Suppe.
+ F No trabajan en casa.+Sie kochen keine Suppe. {verb-verwechselt: Die Person passt, aber in „No trabajan en casa.“ geht es um eine andere Tätigkeit.}
+ F No trabajan en casa.+Er oder sie arbeitet nicht zu Hause. {einzahl-mehrzahl: „No trabajan en casa.“ und „Er oder sie arbeitet nicht zu Hause.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No trabajan en casa.+Ich koche keine Suppe. {einzahl-mehrzahl: „No trabajan en casa.“ und „Ich koche keine Suppe.“ meinen nicht dieselbe Person. Achte auf die Endung des Verbs.}
+ F No cocinan una sopa.+Sie arbeiten nicht zu Hause. {verb-verwechselt: Die Person passt, aber in „No cocinan una sopa.“ geht es um eine andere Tätigkeit.}
+ TIPPS: Lies „No trabajan en casa.“ und bestimme die Person. || Die Endung des Verbs zeigt, wer etwas tut. || Zwei Sätze haben dieselbe Person. Dann entscheidet die Bedeutung des Verbs.
+ ERKL: No trabajan en casa = Sie arbeiten nicht zu Hause; No cocinan una sopa = Sie kochen keine Suppe; No trabaja en casa = Er oder sie arbeitet nicht zu Hause; No cocino una sopa = Ich koche keine Suppe. Die Endungen -o, -as, -a, -amos, -áis und -an zeigen die Person.

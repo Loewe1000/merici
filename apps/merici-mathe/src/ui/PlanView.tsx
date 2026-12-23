@@ -117,7 +117,7 @@ function ItemText({ item, blockId, canSentences }: { item: SheetItem; blockId: s
 
 /**
  * Überschriften, Hinweise und Einträge eines Plans; Zustand und Adressen liefert der Aufrufer je Eintrag. Die nächste
- * offene Zeile ist hervorgehoben („Als Nächstes“) und hat den einzigen grünen Knopf; jede Zeile startet die Runde direkt
+ * offene Zeile ist hervorgehoben („Als Nächstes“) und hat den einzigen gefüllten Knopf; jede Zeile startet die Runde direkt
  * mit der vorgeschlagenen Stufe (Chip „mittel ▾“ in der Zeile).
  */
 export function PlanEntries({ sheet, sections, progress, stateOf, hrefOf, rulesFor, hideSingleHeading, pausedOf, showSure = false }: {

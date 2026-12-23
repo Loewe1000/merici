@@ -41,6 +41,8 @@ import { HttpError, readJson } from "../errors.ts";
 import { fachSchluessel } from "../fach-db/fach-database.ts";
 import { offenerAntragDerSitzung, pruefeAnsichtRecht, pruefeVerwaltungsAnsichtRecht, TEXT_KEIN_RECHT, type Berechtigung, type Gegenstand } from "../konto/ansicht-recht.ts";
 import { kontoFach } from "../konto/db.ts";
+import { kontoPruefung } from "../konto/sitzung.ts";
+import { fachFilterAusFachDb } from "../konto/sichtbare-faecher.ts";
 import { istAnkreuzbar } from "../konto/klasse.ts";
 import { kontoCookieName } from "../konto/schalter.ts";
 import { kontoJetzt } from "../konto/uhr.ts";
@@ -128,9 +130,12 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
     if (!internesGeheimnis(env())) throw new HttpError(503, "Diese Ansicht ist in dieser Installation nicht eingerichtet.", { code: "intern-fehlt" });
   };
 
+  /** Welche Fächer diese Person genannt bekommt (Fächer nur für Plattform-Admins) */
+  const sichtbar = (b: Berechtigung) => kontoPruefung(() => fachFilterAusFachDb(db, b.personId, env()));
+
   /** `nachfrage` ist nur dann wahr, wenn der Koordinator für diese Person und Ansicht „wird-gerechnet“ gemeldet hat; das Flag allein genügt nie */
   const anfrage = (c: Context, b: Berechtigung, gegenstand: string): AnsichtAnfrage => ({
-    b, kontoCookie: kontoCookie(c), nachfrage: koordinator.nachfrageGilt(b.personId, gegenstand, c.req.query("nachfrage") === "1"), jetzt: jetzt(),
+    b, sichtbar: sichtbar(b), kontoCookie: kontoCookie(c), nachfrage: koordinator.nachfrageGilt(b.personId, gegenstand, c.req.query("nachfrage") === "1"), jetzt: jetzt(),
   });
 
   /** Nach der Antwort: Rechnet noch ein Fach, sind Nachfragen zu dieser Ansicht erlaubt, sonst nicht mehr */
@@ -176,7 +181,7 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
         return { gruppenKey: k.gruppenKey, name: k.name, jahrgang: k.jahrgang, ...(z ? { kinder: z.kinder, faecher: z.faecher } : {}) };
       }),
       einzelkinder: einzel.map((personId) => ({ personId, name: namen[personId] ?? null })),
-      faecher: koordinator.faecher(),
+      faecher: koordinator.faecher(sichtbar(b)),
       ...(!b.admin && offenerAntragDerSitzung(db, c, opt()) ? { antragOffen: true } : {}),
     });
   });
@@ -222,7 +227,7 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
     const format = c.req.query("format") ?? "xlsx";
     if (!EXPORT_FORMATE.includes(format as ExportFormat)) throw new HttpError(400, "Ungültige Angabe: Format (csv oder xlsx).", { code: "ungueltig" });
     const pseudo = c.req.query("pseudo") === "1";
-    const a: AnsichtAnfrage = { b, kontoCookie: kontoCookie(c), nachfrage: false, jetzt: jetzt() };
+    const a: AnsichtAnfrage = { b, sichtbar: sichtbar(b), kontoCookie: kontoCookie(c), nachfrage: false, jetzt: jetzt() };
     const d = await koordinator.drosseln(b.personId, "export", false);
     if (d) return c.json({ error: "Zu viele Exporte, bitte später noch einmal versuchen.", code: "gedrosselt", retryAfter: d.warteSek }, 429, { "Retry-After": String(d.warteSek) });
     const gesamt = await holen(a).catch(async (fehler: unknown) => { await koordinator.erstatteDrossel(b.personId, "export"); throw fehler; });
@@ -277,7 +282,7 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
     boegen?: (g: T) => readonly string[];
   }): Promise<Response> => {
     const art = o.art ?? "ansicht";
-    const a: AnsichtAnfrage = { b, kontoCookie: kontoCookie(c), nachfrage: false, jetzt: jetzt() };
+    const a: AnsichtAnfrage = { b, sichtbar: sichtbar(b), kontoCookie: kontoCookie(c), nachfrage: false, jetzt: jetzt() };
     const zu = await gedrosselt(c, a, art);
     if (zu) return zu;
     try {
@@ -359,7 +364,7 @@ export function uebersichtRouten(deps: UebersichtRoutenDeps): Hono {
   if (deps.verwaltung) r.post("/druck/bogen", async (c) => {
     const { b, body, gruppenKey, info, kurz } = await klasseAusKoerper(c);
     const kinder = schluesselListe(body.kinder);
-    const eingabe = liesBogenEingabe(body, kinder, koordinator.faecher());
+    const eingabe = liesBogenEingabe(body, kinder, koordinator.faecher(sichtbar(b)));
     return drucke(c, b, {
       art: kinder.length === 1 ? "ansicht" : "export", gegenstand: gegenstandKlasse(gruppenKey), vorlage: "bogen", datei: druckDatei(kinder.length === 1 ? "Gespraechsbogen" : "Gespraechsboegen", kurz),
       holen: (a) => koordinator.bogen(a, gruppenKey, info, kinder), status: (g) => g.antwort.faecher.map((f) => f.status), daten: (g) => bogenDruck(g.antwort, eingabe),

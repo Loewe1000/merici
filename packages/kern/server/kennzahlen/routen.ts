@@ -44,6 +44,7 @@ import { istAnkreuzbar } from "../konto/klasse.ts";
 import { ankerAntwort, gruppenMitLehrkraft, kinderDerKlassen } from "../konto/klassen-mitglieder.ts";
 import { userIdsDerPerson, personenDerUsers } from "../konto/kennzahlen-personen.ts";
 import { faecherListe, kontoUebersichtAn } from "../konto/schalter.ts";
+import { zaehlerFach } from "../konto/sichtbare-faecher.ts";
 import { istDrosselArt, Drossel } from "./drossel.ts";
 import { berechneSchule, fachGenutzt, opakerSchluessel } from "./fach.ts";
 import { busyAntwort, istKennzahlenBusy, KennzahlenBusy } from "./fehler.ts";
@@ -408,7 +409,7 @@ export function kennzahlenRouten(deps: KennzahlenRoutenDeps): Hono {
 
   // --- Drosselung: der Zähler steht im ersten Fach aus FAECHER ---------------------------------------------------------------------
   r.post("/drossel", async (c) => {
-    if (faecherListe(env())[0] !== fachKey()) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "kein-zaehler" });
+    if (zaehlerFach(env()) !== fachKey()) throw new HttpError(404, TEXT_KEIN_RECHT, { code: "kein-zaehler" });
     const body = await readJson(c);
     const person = typeof body.person === "string" ? body.person : "";
     if (!person || person.length > 100 || !istDrosselArt(body.art)) throw new HttpError(400, "Ungültige Angabe.", { code: "ungueltig" });

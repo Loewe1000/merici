@@ -23,7 +23,7 @@
 .ln-letzter .gross { font-size: 1.1rem; font-weight: 700; }
 .ln-vorschau .linie { stroke: var(--line-strong); stroke-width: 1; }
 .ln-vorschau .land { stroke-width: 2.5; stroke-linejoin: round; }
-.ln-vorschau .land.ich { fill: color-mix(in srgb, var(--accent) 30%, transparent); stroke: var(--accent-strong); }
+.ln-vorschau .land.ich { fill: color-mix(in srgb, var(--spiel) 30%, transparent); stroke: var(--spiel-stark); }
 .ln-vorschau .land.andere { fill: color-mix(in srgb, var(--accent-2) 30%, transparent); stroke: var(--accent-2-strong); }
 .ln-vorschau text { font-size: 13px; font-weight: 700; fill: var(--ink); text-anchor: middle; }
 .ln-gitter .land.andere { stroke-dasharray: 8 5; }

@@ -1,0 +1,240 @@
+## seed 1
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve un señor. Iker ve cuatro ___.
+ LOES: señores
+ F señor {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F señors {plural-nur-s: „señor“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „señor“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „señor“ endet auf einen Konsonanten, deshalb kommt -es dazu: „señores“.
+## seed 2
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Yo dibujo un ordenador. Tú dibujas tres ___.
+ LOES: ordenadores
+ F ordenador {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F ordenadors {plural-nur-s: „ordenador“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „ordenador“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „ordenador“ endet auf einen Konsonanten, deshalb kommt -es dazu: „ordenadores“.
+## seed 3
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Yo dibujo una flor. Tú dibujas tres ___.
+ LOES: flores
+ F flor {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F flors {plural-nur-s: „flor“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „flor“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „flor“ endet auf einen Konsonanten, deshalb kommt -es dazu: „flores“.
+## seed 4
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Yo dibujo un actor. Tú dibujas tres ___.
+ LOES: actores
+ F actor {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F actors {plural-nur-s: „actor“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „actor“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „actor“ endet auf einen Konsonanten, deshalb kommt -es dazu: „actores“.
+## seed 5
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Aquí hay un rotulador. Allí hay dos ___.
+ LOES: rotuladores
+ F rotulador {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F rotuladors {plural-nur-s: „rotulador“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „rotulador“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „rotulador“ endet auf einen Konsonanten, deshalb kommt -es dazu: „rotuladores“.
+## seed 6
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Yo dibujo un monitor. Tú dibujas tres ___.
+ LOES: monitores
+ F monitor {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F monitors {plural-nur-s: „monitor“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „monitor“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „monitor“ endet auf einen Konsonanten, deshalb kommt -es dazu: „monitores“.
+## seed 7
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Aquí hay un reloj. Allí hay dos ___.
+ LOES: relojes
+ F reloj {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F relojs {plural-nur-s: „reloj“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „reloj“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „reloj“ endet auf einen Konsonanten, deshalb kommt -es dazu: „relojes“.
+## seed 8
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve una flor. Iker ve cuatro ___.
+ LOES: flores
+ F flor {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F flors {plural-nur-s: „flor“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „flor“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „flor“ endet auf einen Konsonanten, deshalb kommt -es dazu: „flores“.
+## seed 9
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Aquí hay un color. Allí hay dos ___.
+ LOES: colores
+ F color {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F colors {plural-nur-s: „color“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „color“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „color“ endet auf einen Konsonanten, deshalb kommt -es dazu: „colores“.
+## seed 10
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve un doctor. Iker ve cuatro ___.
+ LOES: doctores
+ F doctor {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F doctors {plural-nur-s: „doctor“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „doctor“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „doctor“ endet auf einen Konsonanten, deshalb kommt -es dazu: „doctores“.
+## seed 11
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Yo dibujo un profesor. Tú dibujas tres ___.
+ LOES: profesores
+ F profesor {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F profesors {plural-nur-s: „profesor“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „profesor“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „profesor“ endet auf einen Konsonanten, deshalb kommt -es dazu: „profesores“.
+## seed 12
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve un director. Iker ve cuatro ___.
+ LOES: directores
+ F director {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F directors {plural-nur-s: „director“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „director“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „director“ endet auf einen Konsonanten, deshalb kommt -es dazu: „directores“.
+## seed 13
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Yo dibujo un hospital. Tú dibujas tres ___.
+ LOES: hospitales
+ F hospital {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F hospitals {plural-nur-s: „hospital“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „hospital“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „hospital“ endet auf einen Konsonanten, deshalb kommt -es dazu: „hospitales“.
+## seed 14
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Aquí hay un hospital. Allí hay dos ___.
+ LOES: hospitales
+ F hospital {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F hospitals {plural-nur-s: „hospital“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „hospital“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „hospital“ endet auf einen Konsonanten, deshalb kommt -es dazu: „hospitales“.
+## seed 15
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Aquí hay un móvil. Allí hay dos ___.
+ LOES: móviles
+ F móvil {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F móvils {plural-nur-s: „móvil“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „móvil“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „móvil“ endet auf einen Konsonanten, deshalb kommt -es dazu: „móviles“.
+## seed 16
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Aquí hay una pared. Allí hay dos ___.
+ LOES: paredes
+ F pared {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F pareds {plural-nur-s: „pared“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „pared“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „pared“ endet auf einen Konsonanten, deshalb kommt -es dazu: „paredes“.
+## seed 17
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve un papel. Iker ve cuatro ___.
+ LOES: papeles
+ F papel {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F papels {plural-nur-s: „papel“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „papel“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „papel“ endet auf einen Konsonanten, deshalb kommt -es dazu: „papeles“.
+## seed 18
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Yo dibujo un ordenador. Tú dibujas tres ___.
+ LOES: ordenadores
+ F ordenador {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F ordenadors {plural-nur-s: „ordenador“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „ordenador“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „ordenador“ endet auf einen Konsonanten, deshalb kommt -es dazu: „ordenadores“.
+## seed 19
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Yo dibujo un mes. Tú dibujas tres ___.
+ LOES: meses
+ F mes {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F mess {plural-nur-s: „mes“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „mes“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „mes“ endet auf einen Konsonanten, deshalb kommt -es dazu: „meses“.
+## seed 20
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Aquí hay un director. Allí hay dos ___.
+ LOES: directores
+ F director {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F directors {plural-nur-s: „director“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „director“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „director“ endet auf einen Konsonanten, deshalb kommt -es dazu: „directores“.
+## seed 21
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Yo dibujo un árbol. Tú dibujas tres ___.
+ LOES: árboles
+ F árbol {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F árbols {plural-nur-s: „árbol“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „árbol“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „árbol“ endet auf einen Konsonanten, deshalb kommt -es dazu: „árboles“.
+## seed 22
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Aquí hay un doctor. Allí hay dos ___.
+ LOES: doctores
+ F doctor {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F doctors {plural-nur-s: „doctor“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „doctor“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „doctor“ endet auf einen Konsonanten, deshalb kommt -es dazu: „doctores“.
+## seed 23
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Aquí hay un monitor. Allí hay dos ___.
+ LOES: monitores
+ F monitor {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F monitors {plural-nur-s: „monitor“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „monitor“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „monitor“ endet auf einen Konsonanten, deshalb kommt -es dazu: „monitores“.
+## seed 24
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve un ordenador. Iker ve cuatro ___.
+ LOES: ordenadores
+ F ordenador {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F ordenadors {plural-nur-s: „ordenador“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „ordenador“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „ordenador“ endet auf einen Konsonanten, deshalb kommt -es dazu: „ordenadores“.
+## seed 25
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Aquí hay un mes. Allí hay dos ___.
+ LOES: meses
+ F mes {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F mess {plural-nur-s: „mes“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „mes“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „mes“ endet auf einen Konsonanten, deshalb kommt -es dazu: „meses“.
+## seed 26
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve un monitor. Iker ve cuatro ___.
+ LOES: monitores
+ F monitor {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F monitors {plural-nur-s: „monitor“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „monitor“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „monitor“ endet auf einen Konsonanten, deshalb kommt -es dazu: „monitores“.
+## seed 27
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Aquí hay un señor. Allí hay dos ___.
+ LOES: señores
+ F señor {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F señors {plural-nur-s: „señor“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „señor“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „señor“ endet auf einen Konsonanten, deshalb kommt -es dazu: „señores“.
+## seed 28
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Nora ve un profesor. Iker ve cuatro ___.
+ LOES: profesores
+ F profesor {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F profesors {plural-nur-s: „profesor“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „profesor“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „profesor“ endet auf einen Konsonanten, deshalb kommt -es dazu: „profesores“.
+## seed 29
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Aquí hay un español. Allí hay dos ___.
+ LOES: españoles
+ F español {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F españols {plural-nur-s: „español“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „español“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „español“ endet auf einen Konsonanten, deshalb kommt -es dazu: „españoles“.
+## seed 30
+[W] Schreibe das Wort in der Mehrzahl.
+REIZ: Yo dibujo un actor. Tú dibujas tres ___.
+ LOES: actores
+ F actor {plural-fehlt: Das ist noch die Einzahl. Hänge die Endung für die Mehrzahl an.}
+ F actors {plural-nur-s: „actor“ endet auf einen Konsonanten. Ein s allein reicht dann nicht.}
+ TIPPS: Du brauchst die Mehrzahl von „actor“. || Schau auf den letzten Buchstaben: Vokal oder Konsonant? || Nach einem Konsonanten hat die Endung zwei Buchstaben. Prüfe auch den Akzent.
+ ERKL: „actor“ endet auf einen Konsonanten, deshalb kommt -es dazu: „actores“.

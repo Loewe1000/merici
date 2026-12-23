@@ -2,6 +2,7 @@
 // (Konto-Schicht: konto__audit, sonst auth_audit), alle anderen 403 oder 404.
 //   npx tsx --test ../../packages/kern/server/tests/mit-app/class-sharing.test.ts   (in einer App; läuft in allen vieren)
 
+import { ALLE_MIT_EIGENEM } from "./eigenes-fach.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
@@ -23,7 +24,7 @@ const options: ProvisioningOptions = {
 };
 const catalog = buildCatalog({ grade: 5, chapters: [{ number: "1", title: "Zahlen", sections: [{ number: "1.1", title: "Daten", blocks: [{ id: "a", title: "Übung a", coverage: "taught", levels: { 1: "x", 2: "y", 3: "z" } }] }] }] }, () => ({ levels: [1, 2, 3] as (1 | 2 | 3)[] }));
 
-const FAECHER = "mathe,physik,informatik,musik";
+const FAECHER = ALLE_MIT_EIGENEM;
 const MIT = { MERICI_TEST_PRAEFIX: "1", KONTO_SCHICHT: "an", KONTO_VERWALTUNG: "an", KONTO_UEBERSICHT: "an", KONTO_SITZUNG: undefined, FAECHER };
 const OHNE = { MERICI_TEST_PRAEFIX: undefined, KONTO_SCHICHT: undefined, KONTO_VERWALTUNG: undefined, KONTO_UEBERSICHT: undefined, KONTO_SITZUNG: undefined, FAECHER };
 

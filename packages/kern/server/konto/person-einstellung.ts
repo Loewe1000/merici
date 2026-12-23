@@ -364,7 +364,7 @@ async function befuelle(db: DatabaseSync, p: EinstellungsPerson, env: Umgebung, 
         const wert = erst.werte[s];
         if (wert !== undefined) schreibe(p.k.roh, "INSERT OR IGNORE INTO konto__person_einstellung (person_id, schluessel, fach, wert, updated_at) VALUES (?, ?, '', ?, ?)", p.person, s, wert, jetzt);
       }
-      if (p.rolle === "teacher" || faecherMitRolle(p.k.roh, p.person).some((f) => f.rolle === "teacher")) {
+      if (p.rolle === "teacher" || faecherMitRolle(p.k.roh, p.person, env).some((f) => f.rolle === "teacher")) {
         const touren = vereinigt(tourenAusText(eine<{ wert: string | null }>(p.k.roh, "SELECT wert FROM konto__person_einstellung WHERE person_id = ? AND schluessel = ? AND fach = ''", p.person, TOUREN)?.wert), erst.touren);
         if (touren.length) upsert(p.k.roh, p.person, TOUREN, ALLE, JSON.stringify(touren), jetzt);
       }
@@ -415,7 +415,7 @@ export function kontoEinstellungsLage(db: DatabaseSync, userId: string, env: Umg
   const p = einstellungsPerson(db, userId, env);
   if (!p) return null;
   const faecher = wirksameFaecher(p.k, p.person, env);
-  const ohneKonto = faecherMitRolle(p.k.roh, p.person).filter((f) => !faecher.some((x) => x.fach === f.fach));
+  const ohneKonto = faecherMitRolle(p.k.roh, p.person, env).filter((f) => !faecher.some((x) => x.fach === f.fach));
   const zeilen = zeilenDerPerson(p.k.roh, p.person);
   const eigene = liesFachPrefs(db, userId)?.werte ?? {};
   const lage: KontoEinstellungen = {

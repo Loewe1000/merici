@@ -1,0 +1,540 @@
+## seed 1
+[W] Schreibe die passende Form von ser.
+REIZ: Ellos ___ de Perú.
+ LOES: son
+ F soy {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F eres {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F es {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F somos {person-verwechselt: „somos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F sois {person-verwechselt: „sois“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Ellos“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Ellos“ entspricht ellos oder ellas (sie, Mehrzahl).
+ ERKL: Zu ellos oder ellas (sie, Mehrzahl) gehört bei ser die Form „son“.
+## seed 2
+[W] Schreibe die passende Form von ser.
+REIZ: Yo ___ de Ecuador.
+ LOES: soy
+ F eres {person-verwechselt: „eres“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F es {person-verwechselt: „es“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F somos {einzahl-mehrzahl: „somos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F sois {einzahl-mehrzahl: „sois“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F son {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Yo“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Yo“ entspricht yo (ich).
+ ERKL: Zu yo (ich) gehört bei ser die Form „soy“.
+## seed 3
+[W] Schreibe die passende Form von ser.
+REIZ: Nosotras ___ amigas.
+ LOES: somos
+ F soy {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F eres {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F es {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F sois {person-verwechselt: „sois“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F son {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Nosotras“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Nosotras“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört bei ser die Form „somos“.
+## seed 4
+[W] Schreibe die passende Form von ser.
+REIZ: Nosotros ___ de Perú.
+ LOES: somos
+ F soy {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F eres {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F es {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F sois {person-verwechselt: „sois“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F son {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Nosotros“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Nosotros“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört bei ser die Form „somos“.
+## seed 5
+[W] Schreibe die passende Form von ser.
+REIZ: Nosotras ___ de Cuba.
+ LOES: somos
+ F soy {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F eres {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F es {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F sois {person-verwechselt: „sois“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F son {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Nosotras“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Nosotras“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört bei ser die Form „somos“.
+## seed 6
+[W] Schreibe die passende Form von ser.
+REIZ: Yo ___ de aquí.
+ LOES: soy
+ F eres {person-verwechselt: „eres“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F es {person-verwechselt: „es“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F somos {einzahl-mehrzahl: „somos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F sois {einzahl-mehrzahl: „sois“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F son {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Yo“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Yo“ entspricht yo (ich).
+ ERKL: Zu yo (ich) gehört bei ser die Form „soy“.
+## seed 7
+[W] Schreibe die passende Form von ser.
+REIZ: Nosotros ___ de Chile.
+ LOES: somos
+ F soy {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F eres {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F es {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F sois {person-verwechselt: „sois“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F son {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Nosotros“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Nosotros“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört bei ser die Form „somos“.
+## seed 8
+[W] Schreibe die passende Form von ser.
+REIZ: Nosotras ___ amigas.
+ LOES: somos
+ F soy {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F eres {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F es {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F sois {person-verwechselt: „sois“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F son {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Nosotras“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Nosotras“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört bei ser die Form „somos“.
+## seed 9
+[W] Schreibe die passende Form von ser.
+REIZ: Ella ___ alta.
+ LOES: es
+ F soy {person-verwechselt: „soy“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F eres {person-verwechselt: „eres“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F somos {einzahl-mehrzahl: „somos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F sois {einzahl-mehrzahl: „sois“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F son {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Ella“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Ella“ entspricht él oder ella (er oder sie).
+ ERKL: Zu él oder ella (er oder sie) gehört bei ser die Form „es“.
+## seed 10
+[W] Schreibe die passende Form von ser.
+REIZ: Vosotras ___ de Perú.
+ LOES: sois
+ F soy {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F eres {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F es {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F somos {person-verwechselt: „somos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F son {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Vosotras“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Vosotras“ entspricht vosotros (ihr).
+ ERKL: Zu vosotros (ihr) gehört bei ser die Form „sois“.
+## seed 11
+[W] Schreibe die passende Form von ser.
+REIZ: Nosotros ___ de Cuba.
+ LOES: somos
+ F soy {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F eres {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F es {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F sois {person-verwechselt: „sois“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F son {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Nosotros“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Nosotros“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört bei ser die Form „somos“.
+## seed 12
+[W] Schreibe die passende Form von ser.
+REIZ: Nosotros ___ amigos.
+ LOES: somos
+ F soy {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F eres {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F es {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F sois {person-verwechselt: „sois“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F son {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Nosotros“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Nosotros“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört bei ser die Form „somos“.
+## seed 13
+[W] Schreibe die passende Form von ser.
+REIZ: Nosotros ___ de Ecuador.
+ LOES: somos
+ F soy {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F eres {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F es {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F sois {person-verwechselt: „sois“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F son {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Nosotros“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Nosotros“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört bei ser die Form „somos“.
+## seed 14
+[W] Schreibe die passende Form von ser.
+REIZ: Ellas ___ de Perú.
+ LOES: son
+ F soy {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F eres {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F es {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F somos {person-verwechselt: „somos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F sois {person-verwechselt: „sois“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Ellas“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Ellas“ entspricht ellos oder ellas (sie, Mehrzahl).
+ ERKL: Zu ellos oder ellas (sie, Mehrzahl) gehört bei ser die Form „son“.
+## seed 15
+[W] Schreibe die passende Form von ser.
+REIZ: Yo ___ de aquí.
+ LOES: soy
+ F eres {person-verwechselt: „eres“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F es {person-verwechselt: „es“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F somos {einzahl-mehrzahl: „somos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F sois {einzahl-mehrzahl: „sois“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F son {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Yo“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Yo“ entspricht yo (ich).
+ ERKL: Zu yo (ich) gehört bei ser die Form „soy“.
+## seed 16
+[W] Schreibe die passende Form von ser.
+REIZ: Ella ___ de Perú.
+ LOES: es
+ F soy {person-verwechselt: „soy“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F eres {person-verwechselt: „eres“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F somos {einzahl-mehrzahl: „somos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F sois {einzahl-mehrzahl: „sois“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F son {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Ella“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Ella“ entspricht él oder ella (er oder sie).
+ ERKL: Zu él oder ella (er oder sie) gehört bei ser die Form „es“.
+## seed 17
+[W] Schreibe die passende Form von ser.
+REIZ: Tú ___ muy amable.
+ LOES: eres
+ F soy {person-verwechselt: „soy“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F es {person-verwechselt: „es“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F somos {einzahl-mehrzahl: „somos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F sois {einzahl-mehrzahl: „sois“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F son {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Tú“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Tú“ entspricht tú (du).
+ ERKL: Zu tú (du) gehört bei ser die Form „eres“.
+## seed 18
+[W] Schreibe die passende Form von ser.
+REIZ: Ella ___ alta.
+ LOES: es
+ F soy {person-verwechselt: „soy“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F eres {person-verwechselt: „eres“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F somos {einzahl-mehrzahl: „somos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F sois {einzahl-mehrzahl: „sois“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F son {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Ella“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Ella“ entspricht él oder ella (er oder sie).
+ ERKL: Zu él oder ella (er oder sie) gehört bei ser die Form „es“.
+## seed 19
+[W] Schreibe die passende Form von ser.
+REIZ: Ella ___ de Perú.
+ LOES: es
+ F soy {person-verwechselt: „soy“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F eres {person-verwechselt: „eres“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F somos {einzahl-mehrzahl: „somos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F sois {einzahl-mehrzahl: „sois“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F son {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Ella“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Ella“ entspricht él oder ella (er oder sie).
+ ERKL: Zu él oder ella (er oder sie) gehört bei ser die Form „es“.
+## seed 20
+[W] Schreibe die passende Form von ser.
+REIZ: Nosotras ___ amigas.
+ LOES: somos
+ F soy {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F eres {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F es {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F sois {person-verwechselt: „sois“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F son {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Nosotras“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Nosotras“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört bei ser die Form „somos“.
+## seed 21
+[W] Schreibe die passende Form von ser.
+REIZ: Ellas ___ de Cuba.
+ LOES: son
+ F soy {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F eres {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F es {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F somos {person-verwechselt: „somos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F sois {person-verwechselt: „sois“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Ellas“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Ellas“ entspricht ellos oder ellas (sie, Mehrzahl).
+ ERKL: Zu ellos oder ellas (sie, Mehrzahl) gehört bei ser die Form „son“.
+## seed 22
+[W] Schreibe die passende Form von ser.
+REIZ: Ellas ___ de Bolivia.
+ LOES: son
+ F soy {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F eres {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F es {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F somos {person-verwechselt: „somos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F sois {person-verwechselt: „sois“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Ellas“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Ellas“ entspricht ellos oder ellas (sie, Mehrzahl).
+ ERKL: Zu ellos oder ellas (sie, Mehrzahl) gehört bei ser die Form „son“.
+## seed 23
+[W] Schreibe die passende Form von ser.
+REIZ: Vosotros ___ de Bolivia.
+ LOES: sois
+ F soy {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F eres {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F es {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F somos {person-verwechselt: „somos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F son {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Vosotros“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Vosotros“ entspricht vosotros (ihr).
+ ERKL: Zu vosotros (ihr) gehört bei ser die Form „sois“.
+## seed 24
+[W] Schreibe die passende Form von ser.
+REIZ: Vosotras ___ de Chile.
+ LOES: sois
+ F soy {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F eres {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F es {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F somos {person-verwechselt: „somos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F son {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Vosotras“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Vosotras“ entspricht vosotros (ihr).
+ ERKL: Zu vosotros (ihr) gehört bei ser die Form „sois“.
+## seed 25
+[W] Schreibe die passende Form von ser.
+REIZ: Ella ___ de Chile.
+ LOES: es
+ F soy {person-verwechselt: „soy“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F eres {person-verwechselt: „eres“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F somos {einzahl-mehrzahl: „somos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F sois {einzahl-mehrzahl: „sois“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F son {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Ella“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Ella“ entspricht él oder ella (er oder sie).
+ ERKL: Zu él oder ella (er oder sie) gehört bei ser die Form „es“.
+## seed 26
+[W] Schreibe die passende Form von ser.
+REIZ: Yo ___ de Cuba.
+ LOES: soy
+ F eres {person-verwechselt: „eres“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F es {person-verwechselt: „es“ passt zu él oder ella (er oder sie). Überlege noch einmal, wer hier gemeint ist.}
+ F somos {einzahl-mehrzahl: „somos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F sois {einzahl-mehrzahl: „sois“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F son {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Yo“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Yo“ entspricht yo (ich).
+ ERKL: Zu yo (ich) gehört bei ser die Form „soy“.
+## seed 27
+[W] Schreibe die passende Form von ser.
+REIZ: Vosotras ___ de Ecuador.
+ LOES: sois
+ F soy {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F eres {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F es {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F somos {person-verwechselt: „somos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F son {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Vosotras“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Vosotras“ entspricht vosotros (ihr).
+ ERKL: Zu vosotros (ihr) gehört bei ser die Form „sois“.
+## seed 28
+[W] Schreibe die passende Form von ser.
+REIZ: Ella ___ de Chile.
+ LOES: es
+ F soy {person-verwechselt: „soy“ passt zu yo (ich). Überlege noch einmal, wer hier gemeint ist.}
+ F eres {person-verwechselt: „eres“ passt zu tú (du). Überlege noch einmal, wer hier gemeint ist.}
+ F somos {einzahl-mehrzahl: „somos“ passt zu nosotros (wir). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F sois {einzahl-mehrzahl: „sois“ passt zu vosotros (ihr). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F son {einzahl-mehrzahl: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Ella“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Ella“ entspricht él oder ella (er oder sie).
+ ERKL: Zu él oder ella (er oder sie) gehört bei ser die Form „es“.
+## seed 29
+[W] Schreibe die passende Form von ser.
+REIZ: Ellos ___ de Cuba.
+ LOES: son
+ F soy {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F eres {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F es {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F somos {person-verwechselt: „somos“ passt zu nosotros (wir). Überlege noch einmal, wer hier gemeint ist.}
+ F sois {person-verwechselt: „sois“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Ellos“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Ellos“ entspricht ellos oder ellas (sie, Mehrzahl).
+ ERKL: Zu ellos oder ellas (sie, Mehrzahl) gehört bei ser die Form „son“.
+## seed 30
+[W] Schreibe die passende Form von ser.
+REIZ: Nosotras ___ de Bolivia.
+ LOES: somos
+ F soy {einzahl-mehrzahl: „soy“ passt zu yo (ich). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F eres {einzahl-mehrzahl: „eres“ passt zu tú (du). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F es {einzahl-mehrzahl: „es“ passt zu él oder ella (er oder sie). Prüfe, ob eine Person gemeint ist oder mehrere.}
+ F sois {person-verwechselt: „sois“ passt zu vosotros (ihr). Überlege noch einmal, wer hier gemeint ist.}
+ F son {person-verwechselt: „son“ passt zu ellos oder ellas (sie, Mehrzahl). Überlege noch einmal, wer hier gemeint ist.}
+ F estoy {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estás {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F está {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estamos {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F estáis {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F están {estar-statt-ser: Das ist eine Form von estar. Hier brauchst du das Verb ser.}
+ F ser {grundform-statt-form: Das ist die Grundform. Setze die Form ein, die zur Person im Satz passt.}
+ TIPPS: Wer ist im Satz gemeint? Schau auf „Nosotras“. || Sag dir die Formen von ser der Reihe nach auf, von ich bis sie. || „Nosotras“ entspricht nosotros (wir).
+ ERKL: Zu nosotros (wir) gehört bei ser die Form „somos“.

@@ -22,7 +22,7 @@ import { kontoSchemaInTransaktion } from "../konto/schema.ts";
 import { sperrmarkeSetzen } from "../konto/vorschlaege.ts";
 import { dateiStand } from "../merge/dateien.ts";
 import { gegenpruefung } from "../merge/konten-gegenpruefung.ts";
-import { kontenInventar } from "../merge/konten-inventar.ts";
+import { fehlendeFaecher, kontenInventar } from "../merge/konten-inventar.ts";
 import { liesFachPersonen, normalisierterNachname, plane } from "../merge/konten-personen.ts";
 import { EXPORT_ENDUNG, EXPORT_PRAEFIX, pruefeKonten } from "../merge/konten-pruefen.ts";
 import { fachHash, kontenVerknuepfen, oeffneImStillstand } from "../merge/konten-verknuepfen.ts";
@@ -192,6 +192,14 @@ test("konten-inventar: erwartete Zahlen, schreibt nichts, Ausgabe ohne Testdaten
   assert.deepEqual(stand(datei), vorher, "Hauptdatei und -wal bleiben byte-gleich");
   const text = ohnePfad(JSON.stringify(inv), ordner);
   for (const g of GEHEIM) assert.ok(!text.includes(g), `Ausgabe enthält „${g}“`);
+});
+
+test("fehlendeFaecher: Fächer im Aufbau erst, wenn FAECHER sie nennt", () => {
+  const db = new DatabaseSync(":memory:");
+  schema(db, "mathe");
+  assert.deepEqual(fehlendeFaecher(db, {}), ["physik", "informatik", "musik"]);
+  assert.deepEqual(fehlendeFaecher(db, { FAECHER: "mathe, Latein" }), ["physik", "informatik", "musik", "latein"]);
+  db.close();
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------

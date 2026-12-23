@@ -1,0 +1,5 @@
+/* Farbthema von Merici Französisch: das gemeinsame Thema aus dem Kern, hier nur die Fachfarbe (branding/faecher.mjs, nur Wegweiser). */
+@import "@schule/kern/src/ui/thema.css";
+:root { --fach: #8a6084; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --fach: #b484a8; } }
+:root[data-theme="dark"] { color-scheme: dark; --fach: #b484a8; }

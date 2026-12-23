@@ -1,6 +1,7 @@
 // /api/konto/me, /api/me (no-assignment) und /api/config (kontoSitzung, startUrl) in der echten App (createApp): ohne Schalter wie vorher.
 //   npx tsx --test ../../packages/kern/server/tests/mit-app/konto-me-app.test.ts   (in einer App; läuft in allen vieren)
 
+import { ALLE_MIT_EIGENEM } from "./eigenes-fach.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createApp } from "@app/server/app.ts";
@@ -12,7 +13,7 @@ import { legeKontoSitzungAn } from "../../konto/sitzung.ts";
 import { Hono } from "hono";
 
 const catalog = buildCatalog({ grade: 5, chapters: [{ number: "1", title: "Zahlen", sections: [{ number: "1.1", title: "Daten", blocks: [{ id: "a", title: "Übung a", coverage: "taught", levels: { 1: "x", 2: "y", 3: "z" } }] }] }] }, () => ({ levels: [1, 2, 3] as (1 | 2 | 3)[] }));
-const FAECHER = "mathe,physik,informatik,musik";
+const FAECHER = ALLE_MIT_EIGENEM;
 
 async function mitUmgebung<T>(env: Record<string, string | undefined>, f: () => Promise<T>): Promise<T> {
   const alt: Record<string, string | undefined> = {};

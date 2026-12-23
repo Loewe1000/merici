@@ -16,7 +16,10 @@ export const MERICI_ANWENDUNG = 0x4d455231;
 export const MERICI_LAYOUT_VERSION = 2;
 
 /** Fachschlüssel aus dem alten App-Schlüssel (profil.key) */
-const KURZ: Record<string, string> = { mericimathe: "mathe", angelektron: "physik", nutrotto: "informatik", mericimusik: "musik" };
+const KURZ: Record<string, string> = {
+  mericimathe: "mathe", angelektron: "physik", nutrotto: "informatik", mericimusik: "musik",
+  mericideutsch: "deutsch", mericienglisch: "englisch", mericifranzoesisch: "franzoesisch", mericispanisch: "spanisch", mericilatein: "latein",
+};
 export const fachAusAppKey = (key: string): string => KURZ[key] ?? key;
 /** Fach dieses Prozesses bzw. Fach-Workers: MERICI_FACH (vom Host gesetzt), sonst aus dem App-Schlüssel */
 export const fachSchluessel = (appKey: string): string => process.env.MERICI_FACH || fachAusAppKey(appKey);

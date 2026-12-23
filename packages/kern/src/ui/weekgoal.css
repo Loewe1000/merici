@@ -1,15 +1,15 @@
 /* Wochenziel (WeekGoal.tsx) */
 .wg-card { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface, #fff); max-width: 560px; }
-.wg-card.reached { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.wg-card.reached { border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
 .wg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .wg-title { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; }
-.wg-title svg { color: var(--accent); }
+.wg-title svg { color: var(--good); }
 .wg-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .wg-day { display: grid; justify-items: center; gap: 3px; font-size: .78rem; color: var(--muted); }
-.wg-dot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--line-strong, var(--line)); color: #fff; }
-.wg-day.done .wg-dot { background: var(--accent); border-color: var(--accent); }
+.wg-dot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--line-strong, var(--line)); color: var(--on-accent, #fff); }
+.wg-day.done .wg-dot { background: var(--good); border-color: var(--good); }
 .wg-day.free .wg-dot { border-color: transparent; background: none; color: var(--muted); }
-.wg-day.free.done .wg-dot { background: var(--accent); border-color: var(--accent); color: #fff; }
+.wg-day.free.done .wg-dot { background: var(--good); border-color: var(--good); color: var(--on-accent, #fff); }
 .wg-free-dash { width: 14px; height: 3px; border-radius: 2px; background: var(--muted); }
 .wg-day.today .wg-wd { color: var(--ink); font-weight: 700; }
 .wg-day.today:not(.done) .wg-dot { border-color: var(--accent-2, #d85a30); }
@@ -18,7 +18,7 @@
 .wg-pick { display: grid; gap: 10px; padding: 4px; }
 .wg-seg { display: flex; gap: 6px; }
 .wg-seg button { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface, #fff); font: inherit; font-weight: 650; cursor: pointer; color: inherit; }
-.wg-seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.wg-seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
 .wg-card .nt-bubble { margin-bottom: 10px; }
 @media (prefers-reduced-motion: no-preference) { .wg-day.done .wg-dot { transition: background .3s; } }
 

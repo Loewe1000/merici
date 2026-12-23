@@ -21,6 +21,7 @@ import { ferienBekanntBis, type FerienItem, type FerienRow } from "../../src/sha
 import type { CodeIpsFach, FachRollen, SchulEinstellungen, StandardArt, StandardFachWahl, StandardZeile } from "../../src/shared/verwaltung-types.ts";
 import { KEIN_PLATTFORM_ADMIN } from "./plattform-admin.ts";
 import { faecherListe, KLASSENGRUPPEN_STANDARD } from "./schalter.ts";
+import { fachFilter } from "./sichtbare-faecher.ts";
 import { FERIEN_MAX, hatAbweichung, istKinderMailArt, istSchulSchluessel, SchulEinstellungFehler, schulZeilen, setzeSchulEinstellung, umgebungsWert, type SchulZeile, type StandardWert } from "./schul-einstellung.ts";
 import { kontoPruefung, type KontoKontext } from "./sitzung.ts";
 import { verlangeVerwaltung, type VerwaltungsSicht } from "./verwaltung-recht.ts";
@@ -99,7 +100,7 @@ export function einstellungenRouten(deps: EinstellungenRoutenDeps): Hono {
   const wer = async (c: Context) => {
     const { k, s } = kontoPruefung(() => { const k = deps.kontext(); return { k, s: verlangeVerwaltung(deps.sicht(k, c), "lehrkraft") }; });
     const plattform = s.plattformAdmin && await deps.plattformBestaetigt(k, s);
-    const faecher = faecherListe(env()).filter((f) => FACH_NAME.test(f));
+    const faecher = faecherListe(env()).filter((f) => FACH_NAME.test(f)).filter(fachFilter(plattform, env()));
     const bearbeitbar = plattform ? faecher : (await deps.rollen(k, s)).filter((f) => f.status === "ok" && f.admin && faecher.includes(f.fach)).map((f) => f.fach);
     if (!plattform && bearbeitbar.length === 0) throw new HttpError(403, KEIN_PLATTFORM_ADMIN, { code: "kein-fach-admin" });
     return { k, s, plattform, faecher, bearbeitbar };

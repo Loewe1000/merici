@@ -37,6 +37,7 @@ import { frischAngemeldet } from "./mcp-ablauf.ts";
 import { FRISCH_NOETIG, istPlattformAdminUuid, KEIN_PLATTFORM_ADMIN, type PlattformAdminSicht } from "./plattform-admin.ts";
 import { aktiveRechte } from "./recht.ts";
 import { faecherListe, kontoVerwaltungAn } from "./schalter.ts";
+import { fachFilter } from "./sichtbare-faecher.ts";
 import { kontoKontext, kontoPruefung, kontoSitzungDesBrowsers, type KontoKontext } from "./sitzung.ts";
 import type { FachRollen, FachZahlen, RollenDerPerson } from "../../src/shared/verwaltung-types.ts";
 import { registrierteRollen, rollenDerZeile, type RollenQuelle } from "../rollen-register.ts";
@@ -316,7 +317,7 @@ export const verwaltungsTor = (o: { eigenesFach: string; eigeneRouten: Hono | nu
 export async function rollenAllerFaecher(sicht: VerwaltungsSicht, o: { tor: FachTor; env?: Umgebung; jetzt?: number; nur?: string }): Promise<FachRollen[]> {
   const env = o.env ?? process.env;
   const art: BelegArt = sicht.plattformAdmin ? "rollen-plattform" : "rollen";
-  const faecher = faecherListe(env).filter((f) => FACH_NAME.test(f) && (o.nur === undefined || f === o.nur));
+  const faecher = faecherListe(env).filter((f) => FACH_NAME.test(f) && (o.nur === undefined || f === o.nur)).filter(fachFilter(sicht.plattformAdmin, env));
   return Promise.all(faecher.map(async (fach): Promise<FachRollen> => {
     const leer: FachRollen = { fach, status: "nicht-erreichbar", zugeordnet: false, lehrkraft: false, admin: false };
     const beleg = bildeVerwaltungsBeleg({ person: sicht.personId, art, ziel: fach }, env, o.jetzt);

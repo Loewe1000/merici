@@ -37,7 +37,7 @@ button.mg-stab.klein { min-height: 44px; }
 button.mg-stab.klein .mg-pol { height: 40px; }
 @keyframes mg-dreh { from { transform: rotateY(90deg); } to { transform: none; } }
 
-.mg-wirkung { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; color: var(--accent-2-strong); }
+.mg-wirkung { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; color: var(--daten-2-strong); }
 .mg-wirkung .mg-pfeile { font-size: 1.4rem; font-weight: 800; letter-spacing: .08em; line-height: 1; }
 .mg-wirkung small { font-size: .72rem; line-height: 1.1; text-align: center; color: var(--muted); }
 .mg-wirkung.ab { color: var(--bad); }
@@ -237,8 +237,8 @@ button.mg-stab.klein .mg-pol { height: 40px; }
 .em-kontakt { fill: var(--ink); }
 .em-treffer { fill: transparent; }
 .em-schalter.aktiv, .em-kernknopf.aktiv { cursor: pointer; }
-.em-schalter.aktiv:hover .em-treffer, .em-kernknopf.aktiv:hover .em-treffer { fill: color-mix(in srgb, var(--accent) 12%, transparent); }
-.em-schalter:focus-visible, .em-kernknopf:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.em-schalter.aktiv:hover .em-treffer, .em-kernknopf.aktiv:hover .em-treffer { fill: color-mix(in srgb, var(--brand) 12%, transparent); }
+.em-schalter:focus-visible, .em-kernknopf:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 .em-klammer rect { fill: none; stroke: #6b7280; stroke-width: 1.8; }
 .em-klammer.haengt rect { stroke: #3d4651; }
 .ct-svg .em-text { fill: var(--ink); font-size: 16px; text-anchor: middle; }

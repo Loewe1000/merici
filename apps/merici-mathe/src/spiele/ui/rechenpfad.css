@@ -2,7 +2,7 @@
 .rp { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 1040px; margin-inline: auto; }
 .rp-brett { display: flex; flex-direction: column; gap: 8px; }
 .rp-zahlen { display: flex; flex-wrap: wrap; gap: 10px; }
-.rp-chip { display: inline-flex; align-items: baseline; gap: 8px; padding: 4px 16px; border-radius: 999px; border: 2px solid var(--accent); background: var(--surface); }
+.rp-chip { display: inline-flex; align-items: baseline; gap: 8px; padding: 4px 16px; border-radius: 999px; border: 2px solid var(--spiel); background: var(--surface); }
 .rp-chip b { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
 .rp-chip.rp-ziel { border-color: #d29a12; }
 .rp-spiel { display: flex; gap: 14px; align-items: center; justify-content: center; }

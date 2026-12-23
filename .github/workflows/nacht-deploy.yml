@@ -176,7 +176,8 @@ jobs:
             echo "Erzwungen: wird neu gebaut."
           elif [ -n "$alt" ] && git cat-file -e "$alt^{commit}" 2>/dev/null \
             && git diff --quiet "$alt" HEAD -- package.json package-lock.json .dockerignore packages apps/merici-alle \
-                 apps/merici-mathe apps/merici-physik apps/merici-informatik apps/merici-musik; then
+                 apps/merici-mathe apps/merici-physik apps/merici-informatik apps/merici-musik \
+                 apps/merici-deutsch apps/merici-englisch apps/merici-franzoesisch apps/merici-spanisch apps/merici-latein; then
             echo "Keine Änderungen seit $alt, kein Deploy nötig."
             echo "los=nein" >> "$GITHUB_OUTPUT"; exit 0
           else

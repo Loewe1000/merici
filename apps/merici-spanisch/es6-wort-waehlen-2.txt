@@ -1,0 +1,270 @@
+## seed 1
+[S] Wie heißt das auf Spanisch?
+REIZ: die Urgroßmutter
+ - los tíos  {wort-verwechselt: „los tíos“ bedeutet „Onkel und Tante“. Gesucht ist etwas anderes.}
+ - los padres  {wort-verwechselt: „los padres“ bedeutet „die Eltern“. Gesucht ist etwas anderes.}
+ - el sobrino  {wort-verwechselt: „el sobrino“ bedeutet „der Neffe“. Gesucht ist etwas anderes.}
+ * la bisabuela
+ TIPPS: Du suchst das spanische Wort für „die Urgroßmutter“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la bisabuela“ bedeutet „die Urgroßmutter“.
+## seed 2
+[S] Wie heißt das auf Spanisch?
+REIZ: der Großvater
+ - el marido  {wort-verwechselt: „el marido“ bedeutet „der Ehemann“. Gesucht ist etwas anderes.}
+ * el abuelo
+ - el primo  {wort-verwechselt: „el primo“ bedeutet „der Cousin“. Gesucht ist etwas anderes.}
+ - la tía  {wort-verwechselt: „la tía“ bedeutet „die Tante“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Großvater“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el abuelo“ bedeutet „der Großvater“.
+## seed 3
+[S] Wie heißt das auf Spanisch?
+REIZ: die Geschwister
+ - los primos  {wort-verwechselt: „los primos“ bedeutet „die Cousins und Cousinen“. Gesucht ist etwas anderes.}
+ * los hermanos
+ - el tío  {wort-verwechselt: „el tío“ bedeutet „der Onkel“. Gesucht ist etwas anderes.}
+ - el padre  {wort-verwechselt: „el padre“ bedeutet „der Vater“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Geschwister“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „los hermanos“ bedeutet „die Geschwister“.
+## seed 4
+[S] Wie heißt das auf Spanisch?
+REIZ: die Eltern
+ - la tía  {wort-verwechselt: „la tía“ bedeutet „die Tante“. Gesucht ist etwas anderes.}
+ - la hermanastra  {wort-verwechselt: „la hermanastra“ bedeutet „die Stiefschwester“. Gesucht ist etwas anderes.}
+ - el padrastro  {wort-verwechselt: „el padrastro“ bedeutet „der Stiefvater“. Gesucht ist etwas anderes.}
+ * los padres
+ TIPPS: Du suchst das spanische Wort für „die Eltern“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „los padres“ bedeutet „die Eltern“.
+## seed 5
+[S] Wie heißt das auf Spanisch?
+REIZ: der Urgroßvater
+ * el bisabuelo
+ - los primos  {wort-verwechselt: „los primos“ bedeutet „die Cousins und Cousinen“. Gesucht ist etwas anderes.}
+ - el primo  {wort-verwechselt: „el primo“ bedeutet „der Cousin“. Gesucht ist etwas anderes.}
+ - la madre  {wort-verwechselt: „la madre“ bedeutet „die Mutter“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Urgroßvater“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el bisabuelo“ bedeutet „der Urgroßvater“.
+## seed 6
+[S] Wie heißt das auf Spanisch?
+REIZ: der Stiefvater
+ - el nieto  {wort-verwechselt: „el nieto“ bedeutet „der Enkel“. Gesucht ist etwas anderes.}
+ - el tío  {wort-verwechselt: „el tío“ bedeutet „der Onkel“. Gesucht ist etwas anderes.}
+ - el marido  {wort-verwechselt: „el marido“ bedeutet „der Ehemann“. Gesucht ist etwas anderes.}
+ * el padrastro
+ TIPPS: Du suchst das spanische Wort für „der Stiefvater“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el padrastro“ bedeutet „der Stiefvater“.
+## seed 7
+[S] Wie heißt das auf Spanisch?
+REIZ: der Bruder
+ * el hermano
+ - el nieto  {wort-verwechselt: „el nieto“ bedeutet „der Enkel“. Gesucht ist etwas anderes.}
+ - la hija  {wort-verwechselt: „la hija“ bedeutet „die Tochter“. Gesucht ist etwas anderes.}
+ - la hermana  {wort-verwechselt: „la hermana“ bedeutet „die Schwester“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Bruder“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el hermano“ bedeutet „der Bruder“.
+## seed 8
+[S] Wie heißt das auf Spanisch?
+REIZ: die Geschwister
+ - la prima  {wort-verwechselt: „la prima“ bedeutet „die Cousine“. Gesucht ist etwas anderes.}
+ * los hermanos
+ - el tío  {wort-verwechselt: „el tío“ bedeutet „der Onkel“. Gesucht ist etwas anderes.}
+ - la hermana  {wort-verwechselt: „la hermana“ bedeutet „die Schwester“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Geschwister“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „los hermanos“ bedeutet „die Geschwister“.
+## seed 9
+[S] Wie heißt das auf Spanisch?
+REIZ: der Onkel
+ - el bisabuelo  {wort-verwechselt: „el bisabuelo“ bedeutet „der Urgroßvater“. Gesucht ist etwas anderes.}
+ * el tío
+ - la hermana  {wort-verwechselt: „la hermana“ bedeutet „die Schwester“. Gesucht ist etwas anderes.}
+ - la madrastra  {wort-verwechselt: „la madrastra“ bedeutet „die Stiefmutter“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Onkel“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el tío“ bedeutet „der Onkel“.
+## seed 10
+[S] Wie heißt das auf Spanisch?
+REIZ: die Tochter
+ * la hija
+ - los primos  {wort-verwechselt: „los primos“ bedeutet „die Cousins und Cousinen“. Gesucht ist etwas anderes.}
+ - el hermano  {wort-verwechselt: „el hermano“ bedeutet „der Bruder“. Gesucht ist etwas anderes.}
+ - el primo  {wort-verwechselt: „el primo“ bedeutet „der Cousin“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Tochter“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la hija“ bedeutet „die Tochter“.
+## seed 11
+[S] Wie heißt das auf Spanisch?
+REIZ: der Vater
+ - el hermano  {wort-verwechselt: „el hermano“ bedeutet „der Bruder“. Gesucht ist etwas anderes.}
+ - los hermanos  {wort-verwechselt: „los hermanos“ bedeutet „die Geschwister“. Gesucht ist etwas anderes.}
+ * el padre
+ - los abuelos  {wort-verwechselt: „los abuelos“ bedeutet „die Großeltern“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Vater“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el padre“ bedeutet „der Vater“.
+## seed 12
+[S] Wie heißt das auf Spanisch?
+REIZ: die Urgroßmutter
+ * la bisabuela
+ - el abuelo  {wort-verwechselt: „el abuelo“ bedeutet „der Großvater“. Gesucht ist etwas anderes.}
+ - la abuela  {wort-verwechselt: „la abuela“ bedeutet „die Großmutter“. Gesucht ist etwas anderes.}
+ - el padre  {wort-verwechselt: „el padre“ bedeutet „der Vater“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Urgroßmutter“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la bisabuela“ bedeutet „die Urgroßmutter“.
+## seed 13
+[S] Wie heißt das auf Spanisch?
+REIZ: die Stiefschwester
+ - la madrastra  {wort-verwechselt: „la madrastra“ bedeutet „die Stiefmutter“. Gesucht ist etwas anderes.}
+ - la nieta  {wort-verwechselt: „la nieta“ bedeutet „die Enkelin“. Gesucht ist etwas anderes.}
+ * la hermanastra
+ - la tía  {wort-verwechselt: „la tía“ bedeutet „die Tante“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Stiefschwester“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la hermanastra“ bedeutet „die Stiefschwester“.
+## seed 14
+[S] Wie heißt das auf Spanisch?
+REIZ: die Stiefschwester
+ - el hermanastro  {wort-verwechselt: „el hermanastro“ bedeutet „der Stiefbruder“. Gesucht ist etwas anderes.}
+ * la hermanastra
+ - el padrastro  {wort-verwechselt: „el padrastro“ bedeutet „der Stiefvater“. Gesucht ist etwas anderes.}
+ - la prima  {wort-verwechselt: „la prima“ bedeutet „die Cousine“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Stiefschwester“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la hermanastra“ bedeutet „die Stiefschwester“.
+## seed 15
+[S] Wie heißt das auf Spanisch?
+REIZ: die Nichte
+ - el sobrino  {wort-verwechselt: „el sobrino“ bedeutet „der Neffe“. Gesucht ist etwas anderes.}
+ * la sobrina
+ - el bebé  {wort-verwechselt: „el bebé“ bedeutet „das Baby“. Gesucht ist etwas anderes.}
+ - el abuelo  {wort-verwechselt: „el abuelo“ bedeutet „der Großvater“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Nichte“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la sobrina“ bedeutet „die Nichte“.
+## seed 16
+[S] Wie heißt das auf Spanisch?
+REIZ: der Enkel
+ - el primo  {wort-verwechselt: „el primo“ bedeutet „der Cousin“. Gesucht ist etwas anderes.}
+ - los hermanos  {wort-verwechselt: „los hermanos“ bedeutet „die Geschwister“. Gesucht ist etwas anderes.}
+ * el nieto
+ - la sobrina  {wort-verwechselt: „la sobrina“ bedeutet „die Nichte“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Enkel“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el nieto“ bedeutet „der Enkel“.
+## seed 17
+[S] Wie heißt das auf Spanisch?
+REIZ: die Mutter
+ - la hija  {wort-verwechselt: „la hija“ bedeutet „die Tochter“. Gesucht ist etwas anderes.}
+ - la tía  {wort-verwechselt: „la tía“ bedeutet „die Tante“. Gesucht ist etwas anderes.}
+ - el abuelo  {wort-verwechselt: „el abuelo“ bedeutet „der Großvater“. Gesucht ist etwas anderes.}
+ * la madre
+ TIPPS: Du suchst das spanische Wort für „die Mutter“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la madre“ bedeutet „die Mutter“.
+## seed 18
+[S] Wie heißt das auf Spanisch?
+REIZ: der Großvater
+ - el bebé  {wort-verwechselt: „el bebé“ bedeutet „das Baby“. Gesucht ist etwas anderes.}
+ - los hermanos  {wort-verwechselt: „los hermanos“ bedeutet „die Geschwister“. Gesucht ist etwas anderes.}
+ - el bisabuelo  {wort-verwechselt: „el bisabuelo“ bedeutet „der Urgroßvater“. Gesucht ist etwas anderes.}
+ * el abuelo
+ TIPPS: Du suchst das spanische Wort für „der Großvater“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el abuelo“ bedeutet „der Großvater“.
+## seed 19
+[S] Wie heißt das auf Spanisch?
+REIZ: die Tochter
+ * la hija
+ - el bisabuelo  {wort-verwechselt: „el bisabuelo“ bedeutet „der Urgroßvater“. Gesucht ist etwas anderes.}
+ - los padres  {wort-verwechselt: „los padres“ bedeutet „die Eltern“. Gesucht ist etwas anderes.}
+ - el sobrino  {wort-verwechselt: „el sobrino“ bedeutet „der Neffe“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Tochter“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la hija“ bedeutet „die Tochter“.
+## seed 20
+[S] Wie heißt das auf Spanisch?
+REIZ: der Stiefvater
+ - la nieta  {wort-verwechselt: „la nieta“ bedeutet „die Enkelin“. Gesucht ist etwas anderes.}
+ * el padrastro
+ - el primo  {wort-verwechselt: „el primo“ bedeutet „der Cousin“. Gesucht ist etwas anderes.}
+ - el nieto  {wort-verwechselt: „el nieto“ bedeutet „der Enkel“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Stiefvater“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el padrastro“ bedeutet „der Stiefvater“.
+## seed 21
+[S] Wie heißt das auf Spanisch?
+REIZ: die Schwester
+ * la hermana
+ - el tío  {wort-verwechselt: „el tío“ bedeutet „der Onkel“. Gesucht ist etwas anderes.}
+ - el primo  {wort-verwechselt: „el primo“ bedeutet „der Cousin“. Gesucht ist etwas anderes.}
+ - el padre  {wort-verwechselt: „el padre“ bedeutet „der Vater“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Schwester“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la hermana“ bedeutet „die Schwester“.
+## seed 22
+[S] Wie heißt das auf Spanisch?
+REIZ: der Sohn
+ * el hijo
+ - el hermanastro  {wort-verwechselt: „el hermanastro“ bedeutet „der Stiefbruder“. Gesucht ist etwas anderes.}
+ - la madre  {wort-verwechselt: „la madre“ bedeutet „die Mutter“. Gesucht ist etwas anderes.}
+ - el abuelo  {wort-verwechselt: „el abuelo“ bedeutet „der Großvater“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Sohn“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el hijo“ bedeutet „der Sohn“.
+## seed 23
+[S] Wie heißt das auf Spanisch?
+REIZ: die Stiefmutter
+ - el hermano  {wort-verwechselt: „el hermano“ bedeutet „der Bruder“. Gesucht ist etwas anderes.}
+ - los primos  {wort-verwechselt: „los primos“ bedeutet „die Cousins und Cousinen“. Gesucht ist etwas anderes.}
+ - la madre  {wort-verwechselt: „la madre“ bedeutet „die Mutter“. Gesucht ist etwas anderes.}
+ * la madrastra
+ TIPPS: Du suchst das spanische Wort für „die Stiefmutter“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la madrastra“ bedeutet „die Stiefmutter“.
+## seed 24
+[S] Wie heißt das auf Spanisch?
+REIZ: der Großvater
+ - la prima  {wort-verwechselt: „la prima“ bedeutet „die Cousine“. Gesucht ist etwas anderes.}
+ - el hijo  {wort-verwechselt: „el hijo“ bedeutet „der Sohn“. Gesucht ist etwas anderes.}
+ * el abuelo
+ - los padres  {wort-verwechselt: „los padres“ bedeutet „die Eltern“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „der Großvater“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el abuelo“ bedeutet „der Großvater“.
+## seed 25
+[S] Wie heißt das auf Spanisch?
+REIZ: die Eltern
+ - el nieto  {wort-verwechselt: „el nieto“ bedeutet „der Enkel“. Gesucht ist etwas anderes.}
+ * los padres
+ - la prima  {wort-verwechselt: „la prima“ bedeutet „die Cousine“. Gesucht ist etwas anderes.}
+ - la hermanastra  {wort-verwechselt: „la hermanastra“ bedeutet „die Stiefschwester“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Eltern“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „los padres“ bedeutet „die Eltern“.
+## seed 26
+[S] Wie heißt das auf Spanisch?
+REIZ: die Stiefmutter
+ * la madrastra
+ - la prima  {wort-verwechselt: „la prima“ bedeutet „die Cousine“. Gesucht ist etwas anderes.}
+ - el sobrino  {wort-verwechselt: „el sobrino“ bedeutet „der Neffe“. Gesucht ist etwas anderes.}
+ - la nieta  {wort-verwechselt: „la nieta“ bedeutet „die Enkelin“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Stiefmutter“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la madrastra“ bedeutet „die Stiefmutter“.
+## seed 27
+[S] Wie heißt das auf Spanisch?
+REIZ: die Urgroßmutter
+ * la bisabuela
+ - el sobrino  {wort-verwechselt: „el sobrino“ bedeutet „der Neffe“. Gesucht ist etwas anderes.}
+ - los padres  {wort-verwechselt: „los padres“ bedeutet „die Eltern“. Gesucht ist etwas anderes.}
+ - los abuelos  {wort-verwechselt: „los abuelos“ bedeutet „die Großeltern“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Urgroßmutter“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „la bisabuela“ bedeutet „die Urgroßmutter“.
+## seed 28
+[S] Wie heißt das auf Spanisch?
+REIZ: der Vater
+ - la abuela  {wort-verwechselt: „la abuela“ bedeutet „die Großmutter“. Gesucht ist etwas anderes.}
+ - el bebé  {wort-verwechselt: „el bebé“ bedeutet „das Baby“. Gesucht ist etwas anderes.}
+ - el bisabuelo  {wort-verwechselt: „el bisabuelo“ bedeutet „der Urgroßvater“. Gesucht ist etwas anderes.}
+ * el padre
+ TIPPS: Du suchst das spanische Wort für „der Vater“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el padre“ bedeutet „der Vater“.
+## seed 29
+[S] Wie heißt das auf Spanisch?
+REIZ: das Baby
+ - la nieta  {wort-verwechselt: „la nieta“ bedeutet „die Enkelin“. Gesucht ist etwas anderes.}
+ * el bebé
+ - los abuelos  {wort-verwechselt: „los abuelos“ bedeutet „die Großeltern“. Gesucht ist etwas anderes.}
+ - los tíos  {wort-verwechselt: „los tíos“ bedeutet „Onkel und Tante“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „das Baby“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „el bebé“ bedeutet „das Baby“.
+## seed 30
+[S] Wie heißt das auf Spanisch?
+REIZ: die Eltern
+ * los padres
+ - el abuelo  {wort-verwechselt: „el abuelo“ bedeutet „der Großvater“. Gesucht ist etwas anderes.}
+ - la madre  {wort-verwechselt: „la madre“ bedeutet „die Mutter“. Gesucht ist etwas anderes.}
+ - el padrastro  {wort-verwechselt: „el padrastro“ bedeutet „der Stiefvater“. Gesucht ist etwas anderes.}
+ TIPPS: Du suchst das spanische Wort für „die Eltern“. || Lies jede Antwort und sag dir leise die deutsche Bedeutung. || Streiche zuerst die Wörter, deren Bedeutung du sicher kennst.
+ ERKL: „los padres“ bedeutet „die Eltern“.

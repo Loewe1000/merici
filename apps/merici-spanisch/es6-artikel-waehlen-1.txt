@@ -1,0 +1,270 @@
+## seed 1
+[S] Welcher Artikel passt in die Lücke?
+REIZ: ¿Dónde están ___ niñas?
+ - la  {numerus-artikel: „la“ steht vor der Einzahl. Achte auf das Ende von „niñas“.}
+ - los  {genus-verwechselt: „los“ steht bei männlichen Wörtern. Schau dir die Endung von „niñas“ an.}
+ - el  {numerus-artikel: „el“ steht vor der Einzahl. Achte auf das Ende von „niñas“.}
+ * las
+ TIPPS: Schau dir das Nomen „niñas“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „niñas“ zeigt dir Zahl und Geschlecht.
+ ERKL: „niñas“ ist weiblich und steht in der Mehrzahl. Deshalb heißt es „las niñas“.
+## seed 2
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Allí están ___ caballos.
+ - las  {genus-verwechselt: „las“ steht bei weiblichen Wörtern. Schau dir die Endung von „caballos“ an.}
+ * los
+ - el  {numerus-artikel: „el“ steht vor der Einzahl. Achte auf das Ende von „caballos“.}
+ - la  {numerus-artikel: „la“ steht vor der Einzahl. Achte auf das Ende von „caballos“.}
+ TIPPS: Schau dir das Nomen „caballos“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „caballos“ zeigt dir Zahl und Geschlecht.
+ ERKL: „caballos“ ist männlich und steht in der Mehrzahl. Deshalb heißt es „los caballos“.
+## seed 3
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Allí está ___ manzana.
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „manzana“ eine oder mehrere meint.}
+ * la
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „manzana“ eine oder mehrere meint.}
+ - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „manzana“ an.}
+ TIPPS: Schau dir das Nomen „manzana“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „manzana“ zeigt dir Zahl und Geschlecht.
+ ERKL: „manzana“ ist weiblich und steht in der Einzahl. Deshalb heißt es „la manzana“.
+## seed 4
+[S] Welcher Artikel passt in die Lücke?
+REIZ: ¿Dónde están ___ sillas?
+ - el  {numerus-artikel: „el“ steht vor der Einzahl. Achte auf das Ende von „sillas“.}
+ - la  {numerus-artikel: „la“ steht vor der Einzahl. Achte auf das Ende von „sillas“.}
+ - los  {genus-verwechselt: „los“ steht bei männlichen Wörtern. Schau dir die Endung von „sillas“ an.}
+ * las
+ TIPPS: Schau dir das Nomen „sillas“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „sillas“ zeigt dir Zahl und Geschlecht.
+ ERKL: „sillas“ ist weiblich und steht in der Mehrzahl. Deshalb heißt es „las sillas“.
+## seed 5
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Aquí están ___ tazas.
+ - la  {numerus-artikel: „la“ steht vor der Einzahl. Achte auf das Ende von „tazas“.}
+ - los  {genus-verwechselt: „los“ steht bei männlichen Wörtern. Schau dir die Endung von „tazas“ an.}
+ * las
+ - el  {numerus-artikel: „el“ steht vor der Einzahl. Achte auf das Ende von „tazas“.}
+ TIPPS: Schau dir das Nomen „tazas“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „tazas“ zeigt dir Zahl und Geschlecht.
+ ERKL: „tazas“ ist weiblich und steht in der Mehrzahl. Deshalb heißt es „las tazas“.
+## seed 6
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Allí están ___ vasos.
+ - la  {numerus-artikel: „la“ steht vor der Einzahl. Achte auf das Ende von „vasos“.}
+ - el  {numerus-artikel: „el“ steht vor der Einzahl. Achte auf das Ende von „vasos“.}
+ * los
+ - las  {genus-verwechselt: „las“ steht bei weiblichen Wörtern. Schau dir die Endung von „vasos“ an.}
+ TIPPS: Schau dir das Nomen „vasos“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „vasos“ zeigt dir Zahl und Geschlecht.
+ ERKL: „vasos“ ist männlich und steht in der Mehrzahl. Deshalb heißt es „los vasos“.
+## seed 7
+[S] Welcher Artikel passt in die Lücke?
+REIZ: ¿Dónde están ___ niñas?
+ - los  {genus-verwechselt: „los“ steht bei männlichen Wörtern. Schau dir die Endung von „niñas“ an.}
+ * las
+ - la  {numerus-artikel: „la“ steht vor der Einzahl. Achte auf das Ende von „niñas“.}
+ - el  {numerus-artikel: „el“ steht vor der Einzahl. Achte auf das Ende von „niñas“.}
+ TIPPS: Schau dir das Nomen „niñas“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „niñas“ zeigt dir Zahl und Geschlecht.
+ ERKL: „niñas“ ist weiblich und steht in der Mehrzahl. Deshalb heißt es „las niñas“.
+## seed 8
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Allí está ___ pizarra.
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „pizarra“ eine oder mehrere meint.}
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „pizarra“ eine oder mehrere meint.}
+ * la
+ - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „pizarra“ an.}
+ TIPPS: Schau dir das Nomen „pizarra“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „pizarra“ zeigt dir Zahl und Geschlecht.
+ ERKL: „pizarra“ ist weiblich und steht in der Einzahl. Deshalb heißt es „la pizarra“.
+## seed 9
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Allí está ___ armario.
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „armario“ eine oder mehrere meint.}
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „armario“ eine oder mehrere meint.}
+ * el
+ - la  {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „armario“ an.}
+ TIPPS: Schau dir das Nomen „armario“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „armario“ zeigt dir Zahl und Geschlecht.
+ ERKL: „armario“ ist männlich und steht in der Einzahl. Deshalb heißt es „el armario“.
+## seed 10
+[S] Welcher Artikel passt in die Lücke?
+REIZ: ¿Dónde está ___ manzana?
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „manzana“ eine oder mehrere meint.}
+ * la
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „manzana“ eine oder mehrere meint.}
+ - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „manzana“ an.}
+ TIPPS: Schau dir das Nomen „manzana“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „manzana“ zeigt dir Zahl und Geschlecht.
+ ERKL: „manzana“ ist weiblich und steht in der Einzahl. Deshalb heißt es „la manzana“.
+## seed 11
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Aquí está ___ silla.
+ - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „silla“ an.}
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „silla“ eine oder mehrere meint.}
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „silla“ eine oder mehrere meint.}
+ * la
+ TIPPS: Schau dir das Nomen „silla“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „silla“ zeigt dir Zahl und Geschlecht.
+ ERKL: „silla“ ist weiblich und steht in der Einzahl. Deshalb heißt es „la silla“.
+## seed 12
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Allí está ___ mesa.
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „mesa“ eine oder mehrere meint.}
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „mesa“ eine oder mehrere meint.}
+ - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „mesa“ an.}
+ * la
+ TIPPS: Schau dir das Nomen „mesa“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „mesa“ zeigt dir Zahl und Geschlecht.
+ ERKL: „mesa“ ist weiblich und steht in der Einzahl. Deshalb heißt es „la mesa“.
+## seed 13
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Allí está ___ mesa.
+ * la
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „mesa“ eine oder mehrere meint.}
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „mesa“ eine oder mehrere meint.}
+ - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „mesa“ an.}
+ TIPPS: Schau dir das Nomen „mesa“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „mesa“ zeigt dir Zahl und Geschlecht.
+ ERKL: „mesa“ ist weiblich und steht in der Einzahl. Deshalb heißt es „la mesa“.
+## seed 14
+[S] Welcher Artikel passt in die Lücke?
+REIZ: ¿Dónde están ___ puertas?
+ - el  {numerus-artikel: „el“ steht vor der Einzahl. Achte auf das Ende von „puertas“.}
+ - los  {genus-verwechselt: „los“ steht bei männlichen Wörtern. Schau dir die Endung von „puertas“ an.}
+ - la  {numerus-artikel: „la“ steht vor der Einzahl. Achte auf das Ende von „puertas“.}
+ * las
+ TIPPS: Schau dir das Nomen „puertas“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „puertas“ zeigt dir Zahl und Geschlecht.
+ ERKL: „puertas“ ist weiblich und steht in der Mehrzahl. Deshalb heißt es „las puertas“.
+## seed 15
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Allí está ___ vaso.
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „vaso“ eine oder mehrere meint.}
+ - la  {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „vaso“ an.}
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „vaso“ eine oder mehrere meint.}
+ * el
+ TIPPS: Schau dir das Nomen „vaso“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „vaso“ zeigt dir Zahl und Geschlecht.
+ ERKL: „vaso“ ist männlich und steht in der Einzahl. Deshalb heißt es „el vaso“.
+## seed 16
+[S] Welcher Artikel passt in die Lücke?
+REIZ: ¿Dónde está ___ bocadillo?
+ - la  {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „bocadillo“ an.}
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „bocadillo“ eine oder mehrere meint.}
+ * el
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „bocadillo“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „bocadillo“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „bocadillo“ zeigt dir Zahl und Geschlecht.
+ ERKL: „bocadillo“ ist männlich und steht in der Einzahl. Deshalb heißt es „el bocadillo“.
+## seed 17
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Allí están ___ bolígrafos.
+ - las  {genus-verwechselt: „las“ steht bei weiblichen Wörtern. Schau dir die Endung von „bolígrafos“ an.}
+ * los
+ - el  {numerus-artikel: „el“ steht vor der Einzahl. Achte auf das Ende von „bolígrafos“.}
+ - la  {numerus-artikel: „la“ steht vor der Einzahl. Achte auf das Ende von „bolígrafos“.}
+ TIPPS: Schau dir das Nomen „bolígrafos“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „bolígrafos“ zeigt dir Zahl und Geschlecht.
+ ERKL: „bolígrafos“ ist männlich und steht in der Mehrzahl. Deshalb heißt es „los bolígrafos“.
+## seed 18
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Allí está ___ armario.
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „armario“ eine oder mehrere meint.}
+ - la  {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „armario“ an.}
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „armario“ eine oder mehrere meint.}
+ * el
+ TIPPS: Schau dir das Nomen „armario“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „armario“ zeigt dir Zahl und Geschlecht.
+ ERKL: „armario“ ist männlich und steht in der Einzahl. Deshalb heißt es „el armario“.
+## seed 19
+[S] Welcher Artikel passt in die Lücke?
+REIZ: ¿Dónde está ___ armario?
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „armario“ eine oder mehrere meint.}
+ * el
+ - la  {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „armario“ an.}
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „armario“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „armario“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „armario“ zeigt dir Zahl und Geschlecht.
+ ERKL: „armario“ ist männlich und steht in der Einzahl. Deshalb heißt es „el armario“.
+## seed 20
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Allí está ___ pelota.
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „pelota“ eine oder mehrere meint.}
+ - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „pelota“ an.}
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „pelota“ eine oder mehrere meint.}
+ * la
+ TIPPS: Schau dir das Nomen „pelota“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „pelota“ zeigt dir Zahl und Geschlecht.
+ ERKL: „pelota“ ist weiblich und steht in der Einzahl. Deshalb heißt es „la pelota“.
+## seed 21
+[S] Welcher Artikel passt in die Lücke?
+REIZ: ¿Dónde están ___ gomas?
+ * las
+ - el  {numerus-artikel: „el“ steht vor der Einzahl. Achte auf das Ende von „gomas“.}
+ - la  {numerus-artikel: „la“ steht vor der Einzahl. Achte auf das Ende von „gomas“.}
+ - los  {genus-verwechselt: „los“ steht bei männlichen Wörtern. Schau dir die Endung von „gomas“ an.}
+ TIPPS: Schau dir das Nomen „gomas“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „gomas“ zeigt dir Zahl und Geschlecht.
+ ERKL: „gomas“ ist weiblich und steht in der Mehrzahl. Deshalb heißt es „las gomas“.
+## seed 22
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Aquí están ___ pizarras.
+ * las
+ - los  {genus-verwechselt: „los“ steht bei männlichen Wörtern. Schau dir die Endung von „pizarras“ an.}
+ - la  {numerus-artikel: „la“ steht vor der Einzahl. Achte auf das Ende von „pizarras“.}
+ - el  {numerus-artikel: „el“ steht vor der Einzahl. Achte auf das Ende von „pizarras“.}
+ TIPPS: Schau dir das Nomen „pizarras“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „pizarras“ zeigt dir Zahl und Geschlecht.
+ ERKL: „pizarras“ ist weiblich und steht in der Mehrzahl. Deshalb heißt es „las pizarras“.
+## seed 23
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Aquí están ___ mochilas.
+ - el  {numerus-artikel: „el“ steht vor der Einzahl. Achte auf das Ende von „mochilas“.}
+ * las
+ - la  {numerus-artikel: „la“ steht vor der Einzahl. Achte auf das Ende von „mochilas“.}
+ - los  {genus-verwechselt: „los“ steht bei männlichen Wörtern. Schau dir die Endung von „mochilas“ an.}
+ TIPPS: Schau dir das Nomen „mochilas“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „mochilas“ zeigt dir Zahl und Geschlecht.
+ ERKL: „mochilas“ ist weiblich und steht in der Mehrzahl. Deshalb heißt es „las mochilas“.
+## seed 24
+[S] Welcher Artikel passt in die Lücke?
+REIZ: ¿Dónde está ___ planta?
+ - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „planta“ an.}
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „planta“ eine oder mehrere meint.}
+ * la
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „planta“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „planta“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „planta“ zeigt dir Zahl und Geschlecht.
+ ERKL: „planta“ ist weiblich und steht in der Einzahl. Deshalb heißt es „la planta“.
+## seed 25
+[S] Welcher Artikel passt in die Lücke?
+REIZ: ¿Dónde está ___ bocadillo?
+ * el
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „bocadillo“ eine oder mehrere meint.}
+ - la  {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „bocadillo“ an.}
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „bocadillo“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „bocadillo“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „bocadillo“ zeigt dir Zahl und Geschlecht.
+ ERKL: „bocadillo“ ist männlich und steht in der Einzahl. Deshalb heißt es „el bocadillo“.
+## seed 26
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Aquí está ___ armario.
+ - la  {genus-verwechselt: „la“ steht bei weiblichen Wörtern. Schau dir die Endung von „armario“ an.}
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „armario“ eine oder mehrere meint.}
+ * el
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „armario“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „armario“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „armario“ zeigt dir Zahl und Geschlecht.
+ ERKL: „armario“ ist männlich und steht in der Einzahl. Deshalb heißt es „el armario“.
+## seed 27
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Aquí está ___ puerta.
+ * la
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „puerta“ eine oder mehrere meint.}
+ - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „puerta“ an.}
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „puerta“ eine oder mehrere meint.}
+ TIPPS: Schau dir das Nomen „puerta“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „puerta“ zeigt dir Zahl und Geschlecht.
+ ERKL: „puerta“ ist weiblich und steht in der Einzahl. Deshalb heißt es „la puerta“.
+## seed 28
+[S] Welcher Artikel passt in die Lücke?
+REIZ: ¿Dónde están ___ armarios?
+ - las  {genus-verwechselt: „las“ steht bei weiblichen Wörtern. Schau dir die Endung von „armarios“ an.}
+ * los
+ - el  {numerus-artikel: „el“ steht vor der Einzahl. Achte auf das Ende von „armarios“.}
+ - la  {numerus-artikel: „la“ steht vor der Einzahl. Achte auf das Ende von „armarios“.}
+ TIPPS: Schau dir das Nomen „armarios“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „armarios“ zeigt dir Zahl und Geschlecht.
+ ERKL: „armarios“ ist männlich und steht in der Mehrzahl. Deshalb heißt es „los armarios“.
+## seed 29
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Aquí está ___ regla.
+ - los  {numerus-artikel: „los“ steht vor einer Mehrzahl. Schau, ob „regla“ eine oder mehrere meint.}
+ - las  {numerus-artikel: „las“ steht vor einer Mehrzahl. Schau, ob „regla“ eine oder mehrere meint.}
+ * la
+ - el  {genus-verwechselt: „el“ steht bei männlichen Wörtern. Schau dir die Endung von „regla“ an.}
+ TIPPS: Schau dir das Nomen „regla“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „regla“ zeigt dir Zahl und Geschlecht.
+ ERKL: „regla“ ist weiblich und steht in der Einzahl. Deshalb heißt es „la regla“.
+## seed 30
+[S] Welcher Artikel passt in die Lücke?
+REIZ: Aquí están ___ plantas.
+ - los  {genus-verwechselt: „los“ steht bei männlichen Wörtern. Schau dir die Endung von „plantas“ an.}
+ * las
+ - la  {numerus-artikel: „la“ steht vor der Einzahl. Achte auf das Ende von „plantas“.}
+ - el  {numerus-artikel: „el“ steht vor der Einzahl. Achte auf das Ende von „plantas“.}
+ TIPPS: Schau dir das Nomen „plantas“ genau an. || Entscheide zuerst: eines oder mehrere? Danach: männlich oder weiblich? || Die Endung von „plantas“ zeigt dir Zahl und Geschlecht.
+ ERKL: „plantas“ ist weiblich und steht in der Mehrzahl. Deshalb heißt es „las plantas“.

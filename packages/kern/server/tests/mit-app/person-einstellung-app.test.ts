@@ -4,6 +4,7 @@
 // vereinigt die Touren für alle Fächer.
 //   npx tsx --test ../../packages/kern/server/tests/mit-app/person-einstellung-app.test.ts   (in einer App; läuft in allen vieren)
 
+import { ALLE_MIT_EIGENEM } from "./eigenes-fach.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Hono } from "hono";
@@ -16,7 +17,7 @@ import { legeKontoSitzungAn } from "../../konto/sitzung.ts";
 import { vergissErstbefuellung } from "../../konto/person-einstellung.ts";
 
 const catalog = buildCatalog({ grade: 5, chapters: [{ number: "1", title: "Zahlen", sections: [{ number: "1.1", title: "Daten", blocks: [{ id: "a", title: "Übung a", coverage: "taught", levels: { 1: "x", 2: "y", 3: "z" } }] }] }] }, () => ({ levels: [1, 2, 3] as (1 | 2 | 3)[] }));
-const FAECHER = "mathe,physik,informatik,musik";
+const FAECHER = ALLE_MIT_EIGENEM;
 const BASIS = { MERICI_TEST_PRAEFIX: "1", KONTO_SCHICHT: "an", KONTO_SITZUNG: "an", KONTO_SITZUNG_FAECHER: FAECHER, FAECHER, KONTO_VERWALTUNG: "an", FACH_PORTS: undefined, KONTO_INTERN: undefined };
 
 async function mitUmgebung<T>(env: Record<string, string | undefined>, f: () => Promise<T>): Promise<T> {

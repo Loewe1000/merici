@@ -17,4 +17,4 @@
 .level-choice.has-goal .level-options { padding-top: 14px; row-gap: 22px; }
 .level-choice .level-tag { position: absolute; top: -14px; left: 14px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: .8rem; font-weight: 800; letter-spacing: .02em; line-height: 1.1; }
 .level-choice .level-tag.goal { background: #725312; color: #fff; }
-.level-choice .level-tag.extra { background: var(--surface, #fff); color: #94391b; box-shadow: inset 0 0 0 2px #c4552f; }
+.level-choice .level-tag.extra { background: var(--surface, #fff); color: var(--accent-2-strong, #94391b); box-shadow: inset 0 0 0 2px var(--accent-2, #c4552f); }

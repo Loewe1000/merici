@@ -63,8 +63,9 @@ export function PublicSheet({ slug, blockId, level, entry, config, user }: {
   const sheet = state.status === "ok" ? state.sheet : null;
 
   useEffect(() => {
-    document.title = sheet ? `${sheet.title}, ${profil.name}` : profil.name;
-    return () => { document.title = profil.name; };
+    const seite = `${profil.fach} · Merici`;
+    document.title = sheet ? `${sheet.title}, ${seite}` : seite;
+    return () => { document.title = seite; };
   }, [sheet]);
 
   if (blockId && level && getBlockDef(blockId)) {

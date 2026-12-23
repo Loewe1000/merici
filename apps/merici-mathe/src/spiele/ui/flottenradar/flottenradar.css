@@ -38,7 +38,7 @@
 .fr-zielen { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
 .fr-zielen.aus { opacity: .55; }
 .fr-ziel { text-align: center; font-size: 2.1rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.fr-ziel b { display: inline-block; min-width: 2em; border-bottom: 3px solid var(--accent); }
+.fr-ziel b { display: inline-block; min-width: 2em; border-bottom: 3px solid var(--spiel); }
 .fr-ziel b.leer { color: var(--muted); font-weight: 500; border-bottom-color: var(--line-strong); }
 .fr-reihe { display: flex; align-items: center; gap: 8px; }
 .fr-achse { flex: none; width: 1.1em; font-size: 1.4rem; font-weight: 800; font-style: italic; text-align: center; }

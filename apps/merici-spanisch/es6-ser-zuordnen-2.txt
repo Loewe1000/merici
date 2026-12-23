@@ -1,0 +1,270 @@
+## seed 1
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Lucía -> es muy divertida. ; Mis primos -> son de Paraguay. ; Tú -> eres mi mejor amiga. ; Yo -> soy de Sevilla.
+ F Lucía+son de Paraguay. {einzahl-mehrzahl: „Lucía“ und „son de Paraguay.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Lucía+eres mi mejor amiga. {person-verwechselt: „Lucía“ und „eres mi mejor amiga.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Lucía+soy de Sevilla. {person-verwechselt: „Lucía“ und „soy de Sevilla.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mis primos+es muy divertida. {einzahl-mehrzahl: „Mis primos“ und „es muy divertida.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Lucía“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Mis primos“.
+ ERKL: Lucía es muy divertida; Mis primos son de Paraguay; Tú eres mi mejor amiga; Yo soy de Sevilla. Jede Person hat bei ser ihre eigene Form.
+## seed 2
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Ana y Leo -> son hermanos. ; Tú y tus padres -> sois muy simpáticos. ; Mi padre -> es profesor. ; Tú -> eres de Valencia.
+ F Ana y Leo+sois muy simpáticos. {person-verwechselt: „Ana y Leo“ und „sois muy simpáticos.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Ana y Leo+es profesor. {einzahl-mehrzahl: „Ana y Leo“ und „es profesor.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Ana y Leo+eres de Valencia. {einzahl-mehrzahl: „Ana y Leo“ und „eres de Valencia.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú y tus padres+son hermanos. {person-verwechselt: „Tú y tus padres“ und „son hermanos.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Ana y Leo“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Tú y tus padres“.
+ ERKL: Ana y Leo son hermanos; Tú y tus padres sois muy simpáticos; Mi padre es profesor; Tú eres de Valencia. Jede Person hat bei ser ihre eigene Form.
+## seed 3
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Yo -> soy alumna de sexto. ; Mis padres -> son de Uruguay. ; Tú -> eres de Valencia. ; Tú y Elif -> sois buenas amigas.
+ F Yo+son de Uruguay. {einzahl-mehrzahl: „Yo“ und „son de Uruguay.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Yo+eres de Valencia. {person-verwechselt: „Yo“ und „eres de Valencia.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Yo+sois buenas amigas. {einzahl-mehrzahl: „Yo“ und „sois buenas amigas.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mis padres+soy alumna de sexto. {einzahl-mehrzahl: „Mis padres“ und „soy alumna de sexto.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Yo“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Mis padres“.
+ ERKL: Yo soy alumna de sexto; Mis padres son de Uruguay; Tú eres de Valencia; Tú y Elif sois buenas amigas. Jede Person hat bei ser ihre eigene Form.
+## seed 4
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Mi primo y yo -> somos muy altos. ; Yo -> soy el hermano de Nora. ; Tú -> eres de Chile. ; Tú y Mateo -> sois del mismo equipo.
+ F Mi primo y yo+soy el hermano de Nora. {einzahl-mehrzahl: „Mi primo y yo“ und „soy el hermano de Nora.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mi primo y yo+eres de Chile. {einzahl-mehrzahl: „Mi primo y yo“ und „eres de Chile.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mi primo y yo+sois del mismo equipo. {person-verwechselt: „Mi primo y yo“ und „sois del mismo equipo.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Yo+somos muy altos. {einzahl-mehrzahl: „Yo“ und „somos muy altos.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Mi primo y yo“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Yo“.
+ ERKL: Mi primo y yo somos muy altos; Yo soy el hermano de Nora; Tú eres de Chile; Tú y Mateo sois del mismo equipo. Jede Person hat bei ser ihre eigene Form.
+## seed 5
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú -> eres el primo de Samir. ; Lucas y yo -> somos amigos. ; Las profesoras -> son muy simpáticas. ; Mi padre -> es profesor.
+ F Tú+somos amigos. {einzahl-mehrzahl: „Tú“ und „somos amigos.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+son muy simpáticas. {einzahl-mehrzahl: „Tú“ und „son muy simpáticas.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+es profesor. {person-verwechselt: „Tú“ und „es profesor.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Lucas y yo+eres el primo de Samir. {einzahl-mehrzahl: „Lucas y yo“ und „eres el primo de Samir.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Tú“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Lucas y yo“.
+ ERKL: Tú eres el primo de Samir; Lucas y yo somos amigos; Las profesoras son muy simpáticas; Mi padre es profesor. Jede Person hat bei ser ihre eigene Form.
+## seed 6
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Los chicos -> son de Málaga. ; Mi padre y yo -> somos de Colombia. ; Yo -> soy de Sevilla. ; La profesora -> es de Madrid.
+ F Los chicos+somos de Colombia. {person-verwechselt: „Los chicos“ und „somos de Colombia.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Los chicos+soy de Sevilla. {einzahl-mehrzahl: „Los chicos“ und „soy de Sevilla.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Los chicos+es de Madrid. {einzahl-mehrzahl: „Los chicos“ und „es de Madrid.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mi padre y yo+son de Málaga. {person-verwechselt: „Mi padre y yo“ und „son de Málaga.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Los chicos“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Mi padre y yo“.
+ ERKL: Los chicos son de Málaga; Mi padre y yo somos de Colombia; Yo soy de Sevilla; La profesora es de Madrid. Jede Person hat bei ser ihre eigene Form.
+## seed 7
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú -> eres muy simpático. ; Mi amiga y yo -> somos de la misma clase. ; Tú y Mateo -> sois del mismo equipo. ; Mi perro -> es pequeño.
+ F Tú+somos de la misma clase. {einzahl-mehrzahl: „Tú“ und „somos de la misma clase.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+sois del mismo equipo. {einzahl-mehrzahl: „Tú“ und „sois del mismo equipo.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+es pequeño. {person-verwechselt: „Tú“ und „es pequeño.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mi amiga y yo+eres muy simpático. {einzahl-mehrzahl: „Mi amiga y yo“ und „eres muy simpático.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Tú“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Mi amiga y yo“.
+ ERKL: Tú eres muy simpático; Mi amiga y yo somos de la misma clase; Tú y Mateo sois del mismo equipo; Mi perro es pequeño. Jede Person hat bei ser ihre eigene Form.
+## seed 8
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú y Elif -> sois buenas amigas. ; Tú -> eres muy rápida. ; Yo -> soy el hermano de Nora. ; Mi perro -> es pequeño.
+ F Tú y Elif+eres muy rápida. {einzahl-mehrzahl: „Tú y Elif“ und „eres muy rápida.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú y Elif+soy el hermano de Nora. {einzahl-mehrzahl: „Tú y Elif“ und „soy el hermano de Nora.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú y Elif+es pequeño. {einzahl-mehrzahl: „Tú y Elif“ und „es pequeño.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+sois buenas amigas. {einzahl-mehrzahl: „Tú“ und „sois buenas amigas.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Tú y Elif“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Tú“.
+ ERKL: Tú y Elif sois buenas amigas; Tú eres muy rápida; Yo soy el hermano de Nora; Mi perro es pequeño. Jede Person hat bei ser ihre eigene Form.
+## seed 9
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Mi primo y yo -> somos muy altos. ; La profesora -> es de Madrid. ; Tú y Pablo -> sois muy amables. ; Los chicos -> son de Málaga.
+ F Mi primo y yo+es de Madrid. {einzahl-mehrzahl: „Mi primo y yo“ und „es de Madrid.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mi primo y yo+sois muy amables. {person-verwechselt: „Mi primo y yo“ und „sois muy amables.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mi primo y yo+son de Málaga. {person-verwechselt: „Mi primo y yo“ und „son de Málaga.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F La profesora+somos muy altos. {einzahl-mehrzahl: „La profesora“ und „somos muy altos.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Mi primo y yo“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „La profesora“.
+ ERKL: Mi primo y yo somos muy altos; La profesora es de Madrid; Tú y Pablo sois muy amables; Los chicos son de Málaga. Jede Person hat bei ser ihre eigene Form.
+## seed 10
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Yo -> soy muy alto. ; Tú y tu hermano -> sois de Argentina. ; Las profesoras -> son muy simpáticas. ; Tú -> eres el primo de Samir.
+ F Yo+sois de Argentina. {einzahl-mehrzahl: „Yo“ und „sois de Argentina.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Yo+son muy simpáticas. {einzahl-mehrzahl: „Yo“ und „son muy simpáticas.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Yo+eres el primo de Samir. {person-verwechselt: „Yo“ und „eres el primo de Samir.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú y tu hermano+soy muy alto. {einzahl-mehrzahl: „Tú y tu hermano“ und „soy muy alto.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Yo“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Tú y tu hermano“.
+ ERKL: Yo soy muy alto; Tú y tu hermano sois de Argentina; Las profesoras son muy simpáticas; Tú eres el primo de Samir. Jede Person hat bei ser ihre eigene Form.
+## seed 11
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú -> eres muy simpático. ; Ana y Leo -> son hermanos. ; Mi padre y yo -> somos de Colombia. ; Tú y Mateo -> sois del mismo equipo.
+ F Tú+son hermanos. {einzahl-mehrzahl: „Tú“ und „son hermanos.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+somos de Colombia. {einzahl-mehrzahl: „Tú“ und „somos de Colombia.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+sois del mismo equipo. {einzahl-mehrzahl: „Tú“ und „sois del mismo equipo.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Ana y Leo+eres muy simpático. {einzahl-mehrzahl: „Ana y Leo“ und „eres muy simpático.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Tú“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Ana y Leo“.
+ ERKL: Tú eres muy simpático; Ana y Leo son hermanos; Mi padre y yo somos de Colombia; Tú y Mateo sois del mismo equipo. Jede Person hat bei ser ihre eigene Form.
+## seed 12
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Mi primo y yo -> somos muy altos. ; Tú -> eres mi mejor amiga. ; Mi padre -> es profesor. ; Yo -> soy de Sevilla.
+ F Mi primo y yo+eres mi mejor amiga. {einzahl-mehrzahl: „Mi primo y yo“ und „eres mi mejor amiga.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mi primo y yo+es profesor. {einzahl-mehrzahl: „Mi primo y yo“ und „es profesor.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mi primo y yo+soy de Sevilla. {einzahl-mehrzahl: „Mi primo y yo“ und „soy de Sevilla.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+somos muy altos. {einzahl-mehrzahl: „Tú“ und „somos muy altos.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Mi primo y yo“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Tú“.
+ ERKL: Mi primo y yo somos muy altos; Tú eres mi mejor amiga; Mi padre es profesor; Yo soy de Sevilla. Jede Person hat bei ser ihre eigene Form.
+## seed 13
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Yo -> soy muy alto. ; Amira y yo -> somos vecinas. ; Tú -> eres mi mejor amiga. ; Tú y tu hermano -> sois de Argentina.
+ F Yo+somos vecinas. {einzahl-mehrzahl: „Yo“ und „somos vecinas.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Yo+eres mi mejor amiga. {person-verwechselt: „Yo“ und „eres mi mejor amiga.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Yo+sois de Argentina. {einzahl-mehrzahl: „Yo“ und „sois de Argentina.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Amira y yo+soy muy alto. {einzahl-mehrzahl: „Amira y yo“ und „soy muy alto.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Yo“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Amira y yo“.
+ ERKL: Yo soy muy alto; Amira y yo somos vecinas; Tú eres mi mejor amiga; Tú y tu hermano sois de Argentina. Jede Person hat bei ser ihre eigene Form.
+## seed 14
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Mi primo y yo -> somos muy altos. ; Tú -> eres de Valencia. ; La profesora -> es de Madrid. ; Tú y Elif -> sois buenas amigas.
+ F Mi primo y yo+eres de Valencia. {einzahl-mehrzahl: „Mi primo y yo“ und „eres de Valencia.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mi primo y yo+es de Madrid. {einzahl-mehrzahl: „Mi primo y yo“ und „es de Madrid.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mi primo y yo+sois buenas amigas. {person-verwechselt: „Mi primo y yo“ und „sois buenas amigas.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+somos muy altos. {einzahl-mehrzahl: „Tú“ und „somos muy altos.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Mi primo y yo“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Tú“.
+ ERKL: Mi primo y yo somos muy altos; Tú eres de Valencia; La profesora es de Madrid; Tú y Elif sois buenas amigas. Jede Person hat bei ser ihre eigene Form.
+## seed 15
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú y Elif -> sois buenas amigas. ; Mi perro -> es pequeño. ; Las profesoras -> son muy simpáticas. ; Tú -> eres de Chile.
+ F Tú y Elif+es pequeño. {einzahl-mehrzahl: „Tú y Elif“ und „es pequeño.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú y Elif+son muy simpáticas. {person-verwechselt: „Tú y Elif“ und „son muy simpáticas.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú y Elif+eres de Chile. {einzahl-mehrzahl: „Tú y Elif“ und „eres de Chile.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mi perro+sois buenas amigas. {einzahl-mehrzahl: „Mi perro“ und „sois buenas amigas.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Tú y Elif“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Mi perro“.
+ ERKL: Tú y Elif sois buenas amigas; Mi perro es pequeño; Las profesoras son muy simpáticas; Tú eres de Chile. Jede Person hat bei ser ihre eigene Form.
+## seed 16
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Los perros de Sara -> son muy grandes. ; Mi padre -> es profesor. ; Tú y Pablo -> sois muy amables. ; Tú -> eres muy rápida.
+ F Los perros de Sara+es profesor. {einzahl-mehrzahl: „Los perros de Sara“ und „es profesor.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Los perros de Sara+sois muy amables. {person-verwechselt: „Los perros de Sara“ und „sois muy amables.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Los perros de Sara+eres muy rápida. {einzahl-mehrzahl: „Los perros de Sara“ und „eres muy rápida.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mi padre+son muy grandes. {einzahl-mehrzahl: „Mi padre“ und „son muy grandes.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Los perros de Sara“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Mi padre“.
+ ERKL: Los perros de Sara son muy grandes; Mi padre es profesor; Tú y Pablo sois muy amables; Tú eres muy rápida. Jede Person hat bei ser ihre eigene Form.
+## seed 17
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú -> eres de Valencia. ; Mi hermana y yo -> somos de Ecuador. ; Mi perro -> es pequeño. ; Las profesoras -> son muy simpáticas.
+ F Tú+somos de Ecuador. {einzahl-mehrzahl: „Tú“ und „somos de Ecuador.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+es pequeño. {person-verwechselt: „Tú“ und „es pequeño.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+son muy simpáticas. {einzahl-mehrzahl: „Tú“ und „son muy simpáticas.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mi hermana y yo+eres de Valencia. {einzahl-mehrzahl: „Mi hermana y yo“ und „eres de Valencia.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Tú“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Mi hermana y yo“.
+ ERKL: Tú eres de Valencia; Mi hermana y yo somos de Ecuador; Mi perro es pequeño; Las profesoras son muy simpáticas. Jede Person hat bei ser ihre eigene Form.
+## seed 18
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú -> eres de Valencia. ; Amira y yo -> somos vecinas. ; Ana y Leo -> son hermanos. ; Tú y tus padres -> sois muy simpáticos.
+ F Tú+somos vecinas. {einzahl-mehrzahl: „Tú“ und „somos vecinas.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+son hermanos. {einzahl-mehrzahl: „Tú“ und „son hermanos.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+sois muy simpáticos. {einzahl-mehrzahl: „Tú“ und „sois muy simpáticos.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Amira y yo+eres de Valencia. {einzahl-mehrzahl: „Amira y yo“ und „eres de Valencia.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Tú“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Amira y yo“.
+ ERKL: Tú eres de Valencia; Amira y yo somos vecinas; Ana y Leo son hermanos; Tú y tus padres sois muy simpáticos. Jede Person hat bei ser ihre eigene Form.
+## seed 19
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú y Elif -> sois buenas amigas. ; Los chicos -> son de Málaga. ; Yo -> soy de Bolivia. ; Tú -> eres muy rápida.
+ F Tú y Elif+son de Málaga. {person-verwechselt: „Tú y Elif“ und „son de Málaga.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú y Elif+soy de Bolivia. {einzahl-mehrzahl: „Tú y Elif“ und „soy de Bolivia.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú y Elif+eres muy rápida. {einzahl-mehrzahl: „Tú y Elif“ und „eres muy rápida.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Los chicos+sois buenas amigas. {person-verwechselt: „Los chicos“ und „sois buenas amigas.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Tú y Elif“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Los chicos“.
+ ERKL: Tú y Elif sois buenas amigas; Los chicos son de Málaga; Yo soy de Bolivia; Tú eres muy rápida. Jede Person hat bei ser ihre eigene Form.
+## seed 20
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Mi padre -> es profesor. ; Mi padre y yo -> somos de Colombia. ; Tú -> eres muy rápida. ; Mis primos -> son de Paraguay.
+ F Mi padre+somos de Colombia. {einzahl-mehrzahl: „Mi padre“ und „somos de Colombia.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mi padre+eres muy rápida. {person-verwechselt: „Mi padre“ und „eres muy rápida.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mi padre+son de Paraguay. {einzahl-mehrzahl: „Mi padre“ und „son de Paraguay.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mi padre y yo+es profesor. {einzahl-mehrzahl: „Mi padre y yo“ und „es profesor.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Mi padre“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Mi padre y yo“.
+ ERKL: Mi padre es profesor; Mi padre y yo somos de Colombia; Tú eres muy rápida; Mis primos son de Paraguay. Jede Person hat bei ser ihre eigene Form.
+## seed 21
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú y Pablo -> sois muy amables. ; Los perros de Sara -> son muy grandes. ; Amira y yo -> somos vecinas. ; Lucía -> es muy divertida.
+ F Tú y Pablo+son muy grandes. {person-verwechselt: „Tú y Pablo“ und „son muy grandes.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú y Pablo+somos vecinas. {person-verwechselt: „Tú y Pablo“ und „somos vecinas.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú y Pablo+es muy divertida. {einzahl-mehrzahl: „Tú y Pablo“ und „es muy divertida.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Los perros de Sara+sois muy amables. {person-verwechselt: „Los perros de Sara“ und „sois muy amables.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Tú y Pablo“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Los perros de Sara“.
+ ERKL: Tú y Pablo sois muy amables; Los perros de Sara son muy grandes; Amira y yo somos vecinas; Lucía es muy divertida. Jede Person hat bei ser ihre eigene Form.
+## seed 22
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú y Elif -> sois buenas amigas. ; Mi primo y yo -> somos muy altos. ; Los perros de Sara -> son muy grandes. ; Yo -> soy el hermano de Nora.
+ F Tú y Elif+somos muy altos. {person-verwechselt: „Tú y Elif“ und „somos muy altos.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú y Elif+son muy grandes. {person-verwechselt: „Tú y Elif“ und „son muy grandes.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú y Elif+soy el hermano de Nora. {einzahl-mehrzahl: „Tú y Elif“ und „soy el hermano de Nora.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mi primo y yo+sois buenas amigas. {person-verwechselt: „Mi primo y yo“ und „sois buenas amigas.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Tú y Elif“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Mi primo y yo“.
+ ERKL: Tú y Elif sois buenas amigas; Mi primo y yo somos muy altos; Los perros de Sara son muy grandes; Yo soy el hermano de Nora. Jede Person hat bei ser ihre eigene Form.
+## seed 23
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú -> eres de Chile. ; Los chicos -> son de Málaga. ; Mi padre y yo -> somos de Colombia. ; Mi padre -> es profesor.
+ F Tú+son de Málaga. {einzahl-mehrzahl: „Tú“ und „son de Málaga.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+somos de Colombia. {einzahl-mehrzahl: „Tú“ und „somos de Colombia.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+es profesor. {person-verwechselt: „Tú“ und „es profesor.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Los chicos+eres de Chile. {einzahl-mehrzahl: „Los chicos“ und „eres de Chile.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Tú“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Los chicos“.
+ ERKL: Tú eres de Chile; Los chicos son de Málaga; Mi padre y yo somos de Colombia; Mi padre es profesor. Jede Person hat bei ser ihre eigene Form.
+## seed 24
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Los chicos -> son de Málaga. ; El abuelo de Karim -> es de México. ; Tú -> eres de Chile. ; Tú y tus padres -> sois muy simpáticos.
+ F Los chicos+es de México. {einzahl-mehrzahl: „Los chicos“ und „es de México.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Los chicos+eres de Chile. {einzahl-mehrzahl: „Los chicos“ und „eres de Chile.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Los chicos+sois muy simpáticos. {person-verwechselt: „Los chicos“ und „sois muy simpáticos.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F El abuelo de Karim+son de Málaga. {einzahl-mehrzahl: „El abuelo de Karim“ und „son de Málaga.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Los chicos“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „El abuelo de Karim“.
+ ERKL: Los chicos son de Málaga; El abuelo de Karim es de México; Tú eres de Chile; Tú y tus padres sois muy simpáticos. Jede Person hat bei ser ihre eigene Form.
+## seed 25
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Mi padre y yo -> somos de Colombia. ; Tú y Mateo -> sois del mismo equipo. ; Tú -> eres el primo de Samir. ; Mis padres -> son de Uruguay.
+ F Mi padre y yo+sois del mismo equipo. {person-verwechselt: „Mi padre y yo“ und „sois del mismo equipo.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mi padre y yo+eres el primo de Samir. {einzahl-mehrzahl: „Mi padre y yo“ und „eres el primo de Samir.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mi padre y yo+son de Uruguay. {person-verwechselt: „Mi padre y yo“ und „son de Uruguay.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú y Mateo+somos de Colombia. {person-verwechselt: „Tú y Mateo“ und „somos de Colombia.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Mi padre y yo“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Tú y Mateo“.
+ ERKL: Mi padre y yo somos de Colombia; Tú y Mateo sois del mismo equipo; Tú eres el primo de Samir; Mis padres son de Uruguay. Jede Person hat bei ser ihre eigene Form.
+## seed 26
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Los perros de Sara -> son muy grandes. ; Tú -> eres de Valencia. ; Yo -> soy alumna de sexto. ; Mi madre -> es de Cuba.
+ F Los perros de Sara+eres de Valencia. {einzahl-mehrzahl: „Los perros de Sara“ und „eres de Valencia.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Los perros de Sara+soy alumna de sexto. {einzahl-mehrzahl: „Los perros de Sara“ und „soy alumna de sexto.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Los perros de Sara+es de Cuba. {einzahl-mehrzahl: „Los perros de Sara“ und „es de Cuba.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+son muy grandes. {einzahl-mehrzahl: „Tú“ und „son muy grandes.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Los perros de Sara“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Tú“.
+ ERKL: Los perros de Sara son muy grandes; Tú eres de Valencia; Yo soy alumna de sexto; Mi madre es de Cuba. Jede Person hat bei ser ihre eigene Form.
+## seed 27
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Yo -> soy muy alto. ; Lucas y yo -> somos amigos. ; Ana y Leo -> son hermanos. ; Mi madre -> es de Cuba.
+ F Yo+somos amigos. {einzahl-mehrzahl: „Yo“ und „somos amigos.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Yo+son hermanos. {einzahl-mehrzahl: „Yo“ und „son hermanos.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Yo+es de Cuba. {person-verwechselt: „Yo“ und „es de Cuba.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Lucas y yo+soy muy alto. {einzahl-mehrzahl: „Lucas y yo“ und „soy muy alto.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Yo“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Lucas y yo“.
+ ERKL: Yo soy muy alto; Lucas y yo somos amigos; Ana y Leo son hermanos; Mi madre es de Cuba. Jede Person hat bei ser ihre eigene Form.
+## seed 28
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú -> eres de Chile. ; Ana y Leo -> son hermanos. ; Mi perro -> es pequeño. ; Mi padre y yo -> somos de Colombia.
+ F Tú+son hermanos. {einzahl-mehrzahl: „Tú“ und „son hermanos.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+es pequeño. {person-verwechselt: „Tú“ und „es pequeño.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+somos de Colombia. {einzahl-mehrzahl: „Tú“ und „somos de Colombia.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Ana y Leo+eres de Chile. {einzahl-mehrzahl: „Ana y Leo“ und „eres de Chile.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Tú“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Ana y Leo“.
+ ERKL: Tú eres de Chile; Ana y Leo son hermanos; Mi perro es pequeño; Mi padre y yo somos de Colombia. Jede Person hat bei ser ihre eigene Form.
+## seed 29
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Tú -> eres de Chile. ; Tú y Mateo -> sois del mismo equipo. ; Mi perro -> es pequeño. ; Amira y yo -> somos vecinas.
+ F Tú+sois del mismo equipo. {einzahl-mehrzahl: „Tú“ und „sois del mismo equipo.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+es pequeño. {person-verwechselt: „Tú“ und „es pequeño.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+somos vecinas. {einzahl-mehrzahl: „Tú“ und „somos vecinas.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú y Mateo+eres de Chile. {einzahl-mehrzahl: „Tú y Mateo“ und „eres de Chile.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Tú“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Tú y Mateo“.
+ ERKL: Tú eres de Chile; Tú y Mateo sois del mismo equipo; Mi perro es pequeño; Amira y yo somos vecinas. Jede Person hat bei ser ihre eigene Form.
+## seed 30
+[Z] Welches Satzende gehört zu welchem Anfang?
+  Mis primos -> son de Paraguay. ; Yo -> soy de Sevilla. ; Tú -> eres el primo de Samir. ; Tú y Elif -> sois buenas amigas.
+ F Mis primos+soy de Sevilla. {einzahl-mehrzahl: „Mis primos“ und „soy de Sevilla.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mis primos+eres el primo de Samir. {einzahl-mehrzahl: „Mis primos“ und „eres el primo de Samir.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Mis primos+sois buenas amigas. {person-verwechselt: „Mis primos“ und „sois buenas amigas.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Yo+son de Paraguay. {einzahl-mehrzahl: „Yo“ und „son de Paraguay.“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Mis primos“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Yo“.
+ ERKL: Mis primos son de Paraguay; Yo soy de Sevilla; Tú eres el primo de Samir; Tú y Elif sois buenas amigas. Jede Person hat bei ser ihre eigene Form.

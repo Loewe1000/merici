@@ -34,18 +34,29 @@ COPY packages/kern/package.json ./packages/kern/
 COPY packages/kurse/package.json ./packages/kurse/
 COPY packages/luecken/package.json ./packages/luecken/
 COPY packages/noten/package.json ./packages/noten/
+COPY packages/sprachen/package.json ./packages/sprachen/
 COPY apps/merici-mathe/package.json ./apps/merici-mathe/
 COPY apps/merici-physik/package.json ./apps/merici-physik/
 COPY apps/merici-informatik/package.json ./apps/merici-informatik/
 COPY apps/merici-musik/package.json ./apps/merici-musik/
-RUN npm ci --workspace apps/merici-mathe --workspace apps/merici-physik --workspace apps/merici-informatik --workspace apps/merici-musik --include-workspace-root
+COPY apps/merici-deutsch/package.json ./apps/merici-deutsch/
+COPY apps/merici-englisch/package.json ./apps/merici-englisch/
+COPY apps/merici-franzoesisch/package.json ./apps/merici-franzoesisch/
+COPY apps/merici-spanisch/package.json ./apps/merici-spanisch/
+COPY apps/merici-latein/package.json ./apps/merici-latein/
+RUN npm ci --workspace apps/merici-mathe --workspace apps/merici-physik --workspace apps/merici-informatik --workspace apps/merici-musik --workspace apps/merici-deutsch --workspace apps/merici-englisch --workspace apps/merici-franzoesisch --workspace apps/merici-spanisch --workspace apps/merici-latein --include-workspace-root
 COPY packages ./packages
 # Platzhalter, falls keine abweichenden App-eigenen Versionen installiert wurden (werden ins Laufzeit-Image kopiert)
-RUN mkdir -p apps/merici-mathe/node_modules apps/merici-physik/node_modules apps/merici-informatik/node_modules apps/merici-musik/node_modules
+RUN mkdir -p apps/merici-mathe/node_modules apps/merici-physik/node_modules apps/merici-informatik/node_modules apps/merici-musik/node_modules apps/merici-deutsch/node_modules apps/merici-englisch/node_modules apps/merici-franzoesisch/node_modules apps/merici-spanisch/node_modules apps/merici-latein/node_modules
 COPY apps/merici-mathe ./apps/merici-mathe
 COPY apps/merici-physik ./apps/merici-physik
 COPY apps/merici-informatik ./apps/merici-informatik
 COPY apps/merici-musik ./apps/merici-musik
+COPY apps/merici-deutsch ./apps/merici-deutsch
+COPY apps/merici-englisch ./apps/merici-englisch
+COPY apps/merici-franzoesisch ./apps/merici-franzoesisch
+COPY apps/merici-spanisch ./apps/merici-spanisch
+COPY apps/merici-latein ./apps/merici-latein
 # „Fach wechseln“ führt zur Startseite des Verteilers (eine Ebene über dem Fach)
 ENV VITE_START_URL=../
 # Versionsvermerk (packages/kern/build-info.ts): Das fertige Image aus GitHub (.github/workflows/image.yml) bekommt Commit und
@@ -53,7 +64,7 @@ ENV VITE_START_URL=../
 ARG BUILD_REV=""
 ARG BUILD_COMMIT_AT=""
 ARG BUILD_AT=""
-RUN set -eu; for app in merici-mathe merici-physik merici-informatik merici-musik; do \
+RUN set -eu; for app in merici-mathe merici-physik merici-informatik merici-musik merici-deutsch merici-englisch merici-franzoesisch merici-spanisch merici-latein; do \
       f="apps/$app/build-info.json"; \
       if [ -n "$BUILD_REV" ]; then printf '{"rev":"%s","commitAt":"%s","deployedAt":"%s","quelle":"image"}\n' "$BUILD_REV" "$BUILD_COMMIT_AT" "$BUILD_AT" > "$f"; \
       elif [ ! -f "$f" ]; then echo '{"rev":"unbekannt"}' > "$f"; fi; \
@@ -61,7 +72,12 @@ RUN set -eu; for app in merici-mathe merici-physik merici-informatik merici-musi
 RUN npm run build:docker --workspace apps/merici-mathe \
  && npm run build:docker --workspace apps/merici-physik \
  && npm run build:docker --workspace apps/merici-informatik \
- && npm run build:docker --workspace apps/merici-musik
+ && npm run build:docker --workspace apps/merici-musik \
+ && npm run build:docker --workspace apps/merici-deutsch \
+ && npm run build:docker --workspace apps/merici-englisch \
+ && npm run build:docker --workspace apps/merici-franzoesisch \
+ && npm run build:docker --workspace apps/merici-spanisch \
+ && npm run build:docker --workspace apps/merici-latein
 
 FROM node:22-bookworm-slim
 WORKDIR /repo/apps/merici-alle
@@ -106,7 +122,43 @@ COPY apps/merici-musik/package.json apps/merici-musik/tsconfig.json /repo/apps/m
 COPY --from=build /repo/apps/merici-musik/build-info.json /repo/apps/merici-musik/build-info.json
 COPY apps/merici-musik/server /repo/apps/merici-musik/server
 COPY apps/merici-musik/src /repo/apps/merici-musik/src
-COPY apps/merici-alle/verteiler.mjs apps/merici-alle/faecher.mjs apps/merici-alle/fach.mjs apps/merici-alle/fach-worker.mjs apps/merici-alle/startentscheidung.mjs apps/merici-alle/env-zusammenfuehren.mjs apps/merici-alle/spike-0b.mjs apps/merici-alle/wurzel-app.mjs ./
+# Sprachfächer: gemeinsamer Code in packages/sprachen, dazu je App public (Rückfall für das Logo auf den Code-Karten)
+COPY --from=build /repo/apps/merici-deutsch/node_modules /repo/apps/merici-deutsch/node_modules
+COPY --from=build /repo/apps/merici-deutsch/dist /repo/apps/merici-deutsch/dist
+COPY apps/merici-deutsch/package.json apps/merici-deutsch/tsconfig.json /repo/apps/merici-deutsch/
+COPY --from=build /repo/apps/merici-deutsch/build-info.json /repo/apps/merici-deutsch/build-info.json
+COPY apps/merici-deutsch/server /repo/apps/merici-deutsch/server
+COPY apps/merici-deutsch/src /repo/apps/merici-deutsch/src
+COPY apps/merici-deutsch/public /repo/apps/merici-deutsch/public
+COPY --from=build /repo/apps/merici-englisch/node_modules /repo/apps/merici-englisch/node_modules
+COPY --from=build /repo/apps/merici-englisch/dist /repo/apps/merici-englisch/dist
+COPY apps/merici-englisch/package.json apps/merici-englisch/tsconfig.json /repo/apps/merici-englisch/
+COPY --from=build /repo/apps/merici-englisch/build-info.json /repo/apps/merici-englisch/build-info.json
+COPY apps/merici-englisch/server /repo/apps/merici-englisch/server
+COPY apps/merici-englisch/src /repo/apps/merici-englisch/src
+COPY apps/merici-englisch/public /repo/apps/merici-englisch/public
+COPY --from=build /repo/apps/merici-franzoesisch/node_modules /repo/apps/merici-franzoesisch/node_modules
+COPY --from=build /repo/apps/merici-franzoesisch/dist /repo/apps/merici-franzoesisch/dist
+COPY apps/merici-franzoesisch/package.json apps/merici-franzoesisch/tsconfig.json /repo/apps/merici-franzoesisch/
+COPY --from=build /repo/apps/merici-franzoesisch/build-info.json /repo/apps/merici-franzoesisch/build-info.json
+COPY apps/merici-franzoesisch/server /repo/apps/merici-franzoesisch/server
+COPY apps/merici-franzoesisch/src /repo/apps/merici-franzoesisch/src
+COPY apps/merici-franzoesisch/public /repo/apps/merici-franzoesisch/public
+COPY --from=build /repo/apps/merici-spanisch/node_modules /repo/apps/merici-spanisch/node_modules
+COPY --from=build /repo/apps/merici-spanisch/dist /repo/apps/merici-spanisch/dist
+COPY apps/merici-spanisch/package.json apps/merici-spanisch/tsconfig.json /repo/apps/merici-spanisch/
+COPY --from=build /repo/apps/merici-spanisch/build-info.json /repo/apps/merici-spanisch/build-info.json
+COPY apps/merici-spanisch/server /repo/apps/merici-spanisch/server
+COPY apps/merici-spanisch/src /repo/apps/merici-spanisch/src
+COPY apps/merici-spanisch/public /repo/apps/merici-spanisch/public
+COPY --from=build /repo/apps/merici-latein/node_modules /repo/apps/merici-latein/node_modules
+COPY --from=build /repo/apps/merici-latein/dist /repo/apps/merici-latein/dist
+COPY apps/merici-latein/package.json apps/merici-latein/tsconfig.json /repo/apps/merici-latein/
+COPY --from=build /repo/apps/merici-latein/build-info.json /repo/apps/merici-latein/build-info.json
+COPY apps/merici-latein/server /repo/apps/merici-latein/server
+COPY apps/merici-latein/src /repo/apps/merici-latein/src
+COPY apps/merici-latein/public /repo/apps/merici-latein/public
+COPY apps/merici-alle/verteiler.mjs apps/merici-alle/faecher.mjs apps/merici-alle/fach.mjs apps/merici-alle/fach-worker.mjs apps/merici-alle/startentscheidung.mjs apps/merici-alle/env-zusammenfuehren.mjs apps/merici-alle/spike-0b.mjs apps/merici-alle/wurzel-app.mjs apps/merici-alle/nur-admin.mjs ./
 COPY apps/merici-alle/start ./start
 RUN mkdir -p /data && chown node:node /data
 # Testsystem: Die Löschfrist data/.testkopie-ablauf schreibt nur der Host (Eigner root, Modus 0444, scripts/testkopie-holen.sh). Der Nutzer

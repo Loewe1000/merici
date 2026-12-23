@@ -12,16 +12,17 @@ BILD="${1:-merici:probe}"
 ARBEIT="$(mktemp -d "${TMPDIR:-/tmp}/merici-probe.XXXXXX")"
 NAME="merici-probe-$$"
 PORT="${PROBE_PORT:-18787}"
-FAECHER="mathe,physik,informatik,musik"
+FAECHER="mathe,physik,informatik,musik,deutsch,englisch,franzoesisch,spanisch,latein"
 aufraeumen() { [ -n "${BEHALTEN:-}" ] && { echo "Arbeitsordner: $ARBEIT"; return; }; docker rm -f "$NAME" >/dev/null 2>&1 || true; rm -rf "$ARBEIT"; }
 trap aufraeumen EXIT
 fehler() { echo "✗ $*" >&2; docker logs --tail 80 "$NAME" 2>&1 | sed 's/^/  | /' >&2 || true; exit 1; }
 
+# FAECHER_NUR_ADMIN leer: hier wird geprüft, ob jedes Fach im Image läuft, die Sperre hat eigene Tests
 starte() {
   local daten="$1"; shift
   docker rm -f "$NAME" >/dev/null 2>&1 || true
   docker run -d --name "$NAME" --user "$(id -u):$(id -g)" -p "127.0.0.1:$PORT:8787" -v "$daten:/data" \
-    -e PUBLIC_URL=http://localhost:$PORT -e FAECHER=$FAECHER -e TRUST_PROXY_HOPS=0 "$@" "$BILD" >/dev/null
+    -e PUBLIC_URL=http://localhost:$PORT -e FAECHER=$FAECHER -e FAECHER_NUR_ADMIN= -e TRUST_PROXY_HOPS=0 "$@" "$BILD" >/dev/null
   local t=$SECONDS stand
   while [ $(( SECONDS - t )) -lt 240 ]; do
     stand="$(curl -s -m 5 "http://127.0.0.1:$PORT/healthz" || true)"

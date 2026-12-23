@@ -3,7 +3,7 @@
 
 /** Ein Fach, in dem die Person ein Konto hat */
 export interface KontoFach {
-  /** Fachschlüssel (mathe, physik, informatik, musik) */
+  /** Fachschlüssel (Schlüssel von FACH_NAMEN) */
   fach: string;
   rolle: "teacher" | "student";
   /** das Fach, das antwortet */
@@ -55,7 +55,10 @@ export interface KeineZuordnung {
 }
 
 /** Feste Anzeigenamen der Fächer (die Schlüssel stehen in FAECHER) */
-export const FACH_NAMEN: Readonly<Record<string, string>> = { mathe: "Mathe", physik: "Physik", informatik: "Informatik", musik: "Musik" };
+export const FACH_NAMEN: Readonly<Record<string, string>> = {
+  mathe: "Mathe", physik: "Physik", informatik: "Informatik", musik: "Musik",
+  deutsch: "Deutsch", englisch: "Englisch", franzoesisch: "Französisch", spanisch: "Spanisch", latein: "Latein",
+};
 export const fachName = (fach: string) => FACH_NAMEN[fach] ?? fach;
 
 /**

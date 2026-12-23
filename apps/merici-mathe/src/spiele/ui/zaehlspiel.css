@@ -68,7 +68,7 @@
 .zs-lager { position: absolute; right: 12px; bottom: 4px; margin: 0; font-size: .9rem; font-weight: 800; color: #1d3a22; }
 .zs-seite { display: flex; flex-direction: column; gap: 12px; }
 .zs-zahl { display: flex; align-items: baseline; justify-content: center; gap: 4px 16px; padding: 6px; border-radius: 18px; background: var(--surface); border: 1.5px solid var(--line); }
-.zs-zahl strong { font-size: 3.6rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--accent-strong); animation: zs-huepf .4s ease-out; }
+.zs-zahl strong { font-size: 3.6rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--spiel-stark); animation: zs-huepf .4s ease-out; }
 .zs-zahl span { color: var(--muted); font-weight: 650; }
 .zs-knoepfe { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .zs-knoepfe button { min-height: 68px; border-radius: 18px; font-size: 1.7rem; font-weight: 800; border: 0; background: var(--accent); color: var(--on-accent); box-shadow: 0 5px 0 var(--accent-strong); cursor: pointer; touch-action: manipulation; }
@@ -76,7 +76,7 @@
 .zs-knoepfe button:disabled { opacity: .45; cursor: default; }
 .zs-knoepfe button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .zs-verlauf { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-variant-numeric: tabular-nums; font-weight: 700; }
-.zs-verlauf li { padding: 5px 10px; border-radius: 4px 10px 10px 4px; border-left: 4px solid var(--accent); background: var(--surface); }
+.zs-verlauf li { padding: 5px 10px; border-radius: 4px 10px 10px 4px; border-left: 4px solid var(--spiel); background: var(--surface); }
 .zs-verlauf li.andere { border-left-color: var(--accent-2); }
 .zs-verlauf span { display: inline-block; min-width: 4.5em; color: var(--muted); font-size: .9rem; }
 :root[data-theme="dark"] .zs-berg { filter: brightness(.82); }
@@ -103,7 +103,7 @@
 .zs-antworten button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .zs-rechnungen { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
 .zs-vorschau .kachel { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
-.zs-vorschau .kachel.ich { fill: var(--accent-soft); stroke: var(--accent); }
+.zs-vorschau .kachel.ich { fill: var(--spiel-soft); stroke: var(--spiel); }
 .zs-vorschau .kachel.andere { fill: var(--accent-2-soft); stroke: var(--accent-2); stroke-dasharray: 4 3; }
 .zs-vorschau .kachel.gewinn { stroke: var(--star); stroke-width: 3; }
 .zs-vorschau text { fill: var(--ink); font-size: 15px; font-weight: 600; text-anchor: middle; }

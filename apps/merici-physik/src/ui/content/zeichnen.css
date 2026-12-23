@@ -56,7 +56,7 @@
 .pb-wahl { cursor: pointer; }
 .pb-wahl .pb-treffer { fill: transparent; stroke: transparent; stroke-width: 34; stroke-linecap: round; }
 .pb-wahl.gewaehlt .pb-pfeil line { stroke-width: 6; }
-.pb-wahl .pb-hof { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linecap: round; opacity: 0; }
+.pb-wahl .pb-hof { fill: none; stroke: var(--brand); stroke-width: 12; stroke-linecap: round; opacity: 0; }
 .pb-wahl.gewaehlt .pb-hof { opacity: .28; }
 .pb-wahl:focus-visible .pb-hof { opacity: .5; }
 
@@ -94,7 +94,7 @@
 .fl-nadel .fl-nadel-n { fill: #d0312d; stroke: var(--ink); stroke-width: 1.6; }
 .fl-nadel .fl-nadel-s { fill: #f4f4f4; stroke: var(--ink); stroke-width: 1.6; }
 .fl-nadel .fl-nadel-ring { fill: var(--surface); stroke: var(--line-strong); stroke-width: 2; }
-.fl-nadel.gewaehlt .fl-nadel-ring { stroke: var(--accent); stroke-width: 4; }
+.fl-nadel.gewaehlt .fl-nadel-ring { stroke: var(--brand); stroke-width: 4; }
 .fl-nadel .fl-treffer { fill: transparent; }
 .fl-nadel.is-loesung .fl-nadel-ring { stroke: var(--good); stroke-dasharray: 6 4; }
 .ct-svg.fl-svg .fl-nadel-nr { font-size: 15px; font-weight: 700; fill: var(--ink); text-anchor: middle; dominant-baseline: central; }

@@ -1,0 +1,270 @@
+## seed 1
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Vosotras -> sois ; Él -> es ; Nosotras -> somos ; Yo -> soy
+ F Vosotras+es {einzahl-mehrzahl: „Vosotras“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Vosotras+somos {person-verwechselt: „Vosotras“ und „somos“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Vosotras+soy {einzahl-mehrzahl: „Vosotras“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Él+sois {einzahl-mehrzahl: „Él“ und „sois“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Vosotras“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Él“.
+ ERKL: Vosotras sois; Él es; Nosotras somos; Yo soy. Jede Person hat bei ser ihre eigene Form.
+## seed 2
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Vosotros -> sois ; Tú -> eres ; Él -> es ; Nosotras -> somos
+ F Vosotros+eres {einzahl-mehrzahl: „Vosotros“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Vosotros+es {einzahl-mehrzahl: „Vosotros“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Vosotros+somos {person-verwechselt: „Vosotros“ und „somos“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+sois {einzahl-mehrzahl: „Tú“ und „sois“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Vosotros“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Tú“.
+ ERKL: Vosotros sois; Tú eres; Él es; Nosotras somos. Jede Person hat bei ser ihre eigene Form.
+## seed 3
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Tú -> eres ; Yo -> soy ; Ellos -> son ; Él -> es
+ F Tú+soy {person-verwechselt: „Tú“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+son {einzahl-mehrzahl: „Tú“ und „son“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+es {person-verwechselt: „Tú“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Yo+eres {person-verwechselt: „Yo“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Tú“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Yo“.
+ ERKL: Tú eres; Yo soy; Ellos son; Él es. Jede Person hat bei ser ihre eigene Form.
+## seed 4
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Vosotros -> sois ; Él -> es ; Ellos -> son ; Yo -> soy
+ F Vosotros+es {einzahl-mehrzahl: „Vosotros“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Vosotros+son {person-verwechselt: „Vosotros“ und „son“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Vosotros+soy {einzahl-mehrzahl: „Vosotros“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Él+sois {einzahl-mehrzahl: „Él“ und „sois“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Vosotros“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Él“.
+ ERKL: Vosotros sois; Él es; Ellos son; Yo soy. Jede Person hat bei ser ihre eigene Form.
+## seed 5
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Él -> es ; Vosotras -> sois ; Tú -> eres ; Ellos -> son
+ F Él+sois {einzahl-mehrzahl: „Él“ und „sois“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Él+eres {person-verwechselt: „Él“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Él+son {einzahl-mehrzahl: „Él“ und „son“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Vosotras+es {einzahl-mehrzahl: „Vosotras“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Él“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Vosotras“.
+ ERKL: Él es; Vosotras sois; Tú eres; Ellos son. Jede Person hat bei ser ihre eigene Form.
+## seed 6
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Ellos -> son ; Nosotras -> somos ; Ella -> es ; Vosotras -> sois
+ F Ellos+somos {person-verwechselt: „Ellos“ und „somos“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Ellos+es {einzahl-mehrzahl: „Ellos“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Ellos+sois {person-verwechselt: „Ellos“ und „sois“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Nosotras+son {person-verwechselt: „Nosotras“ und „son“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Ellos“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Nosotras“.
+ ERKL: Ellos son; Nosotras somos; Ella es; Vosotras sois. Jede Person hat bei ser ihre eigene Form.
+## seed 7
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Vosotras -> sois ; Él -> es ; Ellas -> son ; Yo -> soy
+ F Vosotras+es {einzahl-mehrzahl: „Vosotras“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Vosotras+son {person-verwechselt: „Vosotras“ und „son“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Vosotras+soy {einzahl-mehrzahl: „Vosotras“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Él+sois {einzahl-mehrzahl: „Él“ und „sois“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Vosotras“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Él“.
+ ERKL: Vosotras sois; Él es; Ellas son; Yo soy. Jede Person hat bei ser ihre eigene Form.
+## seed 8
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Tú -> eres ; Yo -> soy ; Ellos -> son ; Él -> es
+ F Tú+soy {person-verwechselt: „Tú“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+son {einzahl-mehrzahl: „Tú“ und „son“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+es {person-verwechselt: „Tú“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Yo+eres {person-verwechselt: „Yo“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Tú“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Yo“.
+ ERKL: Tú eres; Yo soy; Ellos son; Él es. Jede Person hat bei ser ihre eigene Form.
+## seed 9
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Tú -> eres ; Yo -> soy ; Vosotros -> sois ; Ellas -> son
+ F Tú+soy {person-verwechselt: „Tú“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+sois {einzahl-mehrzahl: „Tú“ und „sois“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+son {einzahl-mehrzahl: „Tú“ und „son“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Yo+eres {person-verwechselt: „Yo“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Tú“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Yo“.
+ ERKL: Tú eres; Yo soy; Vosotros sois; Ellas son. Jede Person hat bei ser ihre eigene Form.
+## seed 10
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Tú -> eres ; Nosotros -> somos ; Yo -> soy ; Ella -> es
+ F Tú+somos {einzahl-mehrzahl: „Tú“ und „somos“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+soy {person-verwechselt: „Tú“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+es {person-verwechselt: „Tú“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Nosotros+eres {einzahl-mehrzahl: „Nosotros“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Tú“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Nosotros“.
+ ERKL: Tú eres; Nosotros somos; Yo soy; Ella es. Jede Person hat bei ser ihre eigene Form.
+## seed 11
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Ella -> es ; Ellos -> son ; Tú -> eres ; Yo -> soy
+ F Ella+son {einzahl-mehrzahl: „Ella“ und „son“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Ella+eres {person-verwechselt: „Ella“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Ella+soy {person-verwechselt: „Ella“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Ellos+es {einzahl-mehrzahl: „Ellos“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Ella“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Ellos“.
+ ERKL: Ella es; Ellos son; Tú eres; Yo soy. Jede Person hat bei ser ihre eigene Form.
+## seed 12
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Tú -> eres ; Ellos -> son ; Ella -> es ; Yo -> soy
+ F Tú+son {einzahl-mehrzahl: „Tú“ und „son“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+es {person-verwechselt: „Tú“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+soy {person-verwechselt: „Tú“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Ellos+eres {einzahl-mehrzahl: „Ellos“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Tú“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Ellos“.
+ ERKL: Tú eres; Ellos son; Ella es; Yo soy. Jede Person hat bei ser ihre eigene Form.
+## seed 13
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Tú -> eres ; Ellas -> son ; Él -> es ; Yo -> soy
+ F Tú+son {einzahl-mehrzahl: „Tú“ und „son“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+es {person-verwechselt: „Tú“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+soy {person-verwechselt: „Tú“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Ellas+eres {einzahl-mehrzahl: „Ellas“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Tú“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Ellas“.
+ ERKL: Tú eres; Ellas son; Él es; Yo soy. Jede Person hat bei ser ihre eigene Form.
+## seed 14
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Vosotras -> sois ; Nosotros -> somos ; Yo -> soy ; Ella -> es
+ F Vosotras+somos {person-verwechselt: „Vosotras“ und „somos“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Vosotras+soy {einzahl-mehrzahl: „Vosotras“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Vosotras+es {einzahl-mehrzahl: „Vosotras“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Nosotros+sois {person-verwechselt: „Nosotros“ und „sois“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Vosotras“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Nosotros“.
+ ERKL: Vosotras sois; Nosotros somos; Yo soy; Ella es. Jede Person hat bei ser ihre eigene Form.
+## seed 15
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Nosotros -> somos ; Ellas -> son ; Él -> es ; Tú -> eres
+ F Nosotros+son {person-verwechselt: „Nosotros“ und „son“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Nosotros+es {einzahl-mehrzahl: „Nosotros“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Nosotros+eres {einzahl-mehrzahl: „Nosotros“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Ellas+somos {person-verwechselt: „Ellas“ und „somos“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Nosotros“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Ellas“.
+ ERKL: Nosotros somos; Ellas son; Él es; Tú eres. Jede Person hat bei ser ihre eigene Form.
+## seed 16
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Ellos -> son ; Tú -> eres ; Yo -> soy ; Vosotros -> sois
+ F Ellos+eres {einzahl-mehrzahl: „Ellos“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Ellos+soy {einzahl-mehrzahl: „Ellos“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Ellos+sois {person-verwechselt: „Ellos“ und „sois“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+son {einzahl-mehrzahl: „Tú“ und „son“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Ellos“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Tú“.
+ ERKL: Ellos son; Tú eres; Yo soy; Vosotros sois. Jede Person hat bei ser ihre eigene Form.
+## seed 17
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Vosotras -> sois ; Nosotros -> somos ; Él -> es ; Ellas -> son
+ F Vosotras+somos {person-verwechselt: „Vosotras“ und „somos“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Vosotras+es {einzahl-mehrzahl: „Vosotras“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Vosotras+son {person-verwechselt: „Vosotras“ und „son“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Nosotros+sois {person-verwechselt: „Nosotros“ und „sois“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Vosotras“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Nosotros“.
+ ERKL: Vosotras sois; Nosotros somos; Él es; Ellas son. Jede Person hat bei ser ihre eigene Form.
+## seed 18
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Tú -> eres ; Yo -> soy ; Nosotros -> somos ; Ellas -> son
+ F Tú+soy {person-verwechselt: „Tú“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+somos {einzahl-mehrzahl: „Tú“ und „somos“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+son {einzahl-mehrzahl: „Tú“ und „son“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Yo+eres {person-verwechselt: „Yo“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Tú“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Yo“.
+ ERKL: Tú eres; Yo soy; Nosotros somos; Ellas son. Jede Person hat bei ser ihre eigene Form.
+## seed 19
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Vosotros -> sois ; Tú -> eres ; Yo -> soy ; Ellas -> son
+ F Vosotros+eres {einzahl-mehrzahl: „Vosotros“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Vosotros+soy {einzahl-mehrzahl: „Vosotros“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Vosotros+son {person-verwechselt: „Vosotros“ und „son“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+sois {einzahl-mehrzahl: „Tú“ und „sois“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Vosotros“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Tú“.
+ ERKL: Vosotros sois; Tú eres; Yo soy; Ellas son. Jede Person hat bei ser ihre eigene Form.
+## seed 20
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Tú -> eres ; Yo -> soy ; Él -> es ; Vosotros -> sois
+ F Tú+soy {person-verwechselt: „Tú“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+es {person-verwechselt: „Tú“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+sois {einzahl-mehrzahl: „Tú“ und „sois“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Yo+eres {person-verwechselt: „Yo“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Tú“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Yo“.
+ ERKL: Tú eres; Yo soy; Él es; Vosotros sois. Jede Person hat bei ser ihre eigene Form.
+## seed 21
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Nosotras -> somos ; Tú -> eres ; Yo -> soy ; Vosotras -> sois
+ F Nosotras+eres {einzahl-mehrzahl: „Nosotras“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Nosotras+soy {einzahl-mehrzahl: „Nosotras“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Nosotras+sois {person-verwechselt: „Nosotras“ und „sois“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+somos {einzahl-mehrzahl: „Tú“ und „somos“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Nosotras“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Tú“.
+ ERKL: Nosotras somos; Tú eres; Yo soy; Vosotras sois. Jede Person hat bei ser ihre eigene Form.
+## seed 22
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Nosotras -> somos ; Yo -> soy ; Tú -> eres ; Vosotras -> sois
+ F Nosotras+soy {einzahl-mehrzahl: „Nosotras“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Nosotras+eres {einzahl-mehrzahl: „Nosotras“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Nosotras+sois {person-verwechselt: „Nosotras“ und „sois“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Yo+somos {einzahl-mehrzahl: „Yo“ und „somos“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Nosotras“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Yo“.
+ ERKL: Nosotras somos; Yo soy; Tú eres; Vosotras sois. Jede Person hat bei ser ihre eigene Form.
+## seed 23
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Yo -> soy ; Él -> es ; Nosotras -> somos ; Ellas -> son
+ F Yo+es {person-verwechselt: „Yo“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Yo+somos {einzahl-mehrzahl: „Yo“ und „somos“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Yo+son {einzahl-mehrzahl: „Yo“ und „son“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Él+soy {person-verwechselt: „Él“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Yo“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Él“.
+ ERKL: Yo soy; Él es; Nosotras somos; Ellas son. Jede Person hat bei ser ihre eigene Form.
+## seed 24
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Él -> es ; Tú -> eres ; Yo -> soy ; Nosotras -> somos
+ F Él+eres {person-verwechselt: „Él“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Él+soy {person-verwechselt: „Él“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Él+somos {einzahl-mehrzahl: „Él“ und „somos“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+es {person-verwechselt: „Tú“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Él“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Tú“.
+ ERKL: Él es; Tú eres; Yo soy; Nosotras somos. Jede Person hat bei ser ihre eigene Form.
+## seed 25
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Ellas -> son ; Tú -> eres ; Yo -> soy ; Vosotros -> sois
+ F Ellas+eres {einzahl-mehrzahl: „Ellas“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Ellas+soy {einzahl-mehrzahl: „Ellas“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Ellas+sois {person-verwechselt: „Ellas“ und „sois“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Tú+son {einzahl-mehrzahl: „Tú“ und „son“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Ellas“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Tú“.
+ ERKL: Ellas son; Tú eres; Yo soy; Vosotros sois. Jede Person hat bei ser ihre eigene Form.
+## seed 26
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Ellos -> son ; Nosotros -> somos ; Tú -> eres ; Él -> es
+ F Ellos+somos {person-verwechselt: „Ellos“ und „somos“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Ellos+eres {einzahl-mehrzahl: „Ellos“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Ellos+es {einzahl-mehrzahl: „Ellos“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Nosotros+son {person-verwechselt: „Nosotros“ und „son“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Ellos“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Nosotros“.
+ ERKL: Ellos son; Nosotros somos; Tú eres; Él es. Jede Person hat bei ser ihre eigene Form.
+## seed 27
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Yo -> soy ; Nosotras -> somos ; Tú -> eres ; Él -> es
+ F Yo+somos {einzahl-mehrzahl: „Yo“ und „somos“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Yo+eres {person-verwechselt: „Yo“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Yo+es {person-verwechselt: „Yo“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Nosotras+soy {einzahl-mehrzahl: „Nosotras“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Yo“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Nosotras“.
+ ERKL: Yo soy; Nosotras somos; Tú eres; Él es. Jede Person hat bei ser ihre eigene Form.
+## seed 28
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Nosotros -> somos ; Vosotros -> sois ; Yo -> soy ; Ellas -> son
+ F Nosotros+sois {person-verwechselt: „Nosotros“ und „sois“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Nosotros+soy {einzahl-mehrzahl: „Nosotros“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Nosotros+son {person-verwechselt: „Nosotros“ und „son“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Vosotros+somos {person-verwechselt: „Vosotros“ und „somos“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Nosotros“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Vosotros“.
+ ERKL: Nosotros somos; Vosotros sois; Yo soy; Ellas son. Jede Person hat bei ser ihre eigene Form.
+## seed 29
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Él -> es ; Yo -> soy ; Vosotros -> sois ; Tú -> eres
+ F Él+soy {person-verwechselt: „Él“ und „soy“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Él+sois {einzahl-mehrzahl: „Él“ und „sois“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Él+eres {person-verwechselt: „Él“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Yo+es {person-verwechselt: „Yo“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Él“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Yo“.
+ ERKL: Él es; Yo soy; Vosotros sois; Tú eres. Jede Person hat bei ser ihre eigene Form.
+## seed 30
+[Z] Welche Form von ser gehört zu welchem Pronomen?
+  Ella -> es ; Vosotros -> sois ; Tú -> eres ; Ellos -> son
+ F Ella+sois {einzahl-mehrzahl: „Ella“ und „sois“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Ella+eres {person-verwechselt: „Ella“ und „eres“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Ella+son {einzahl-mehrzahl: „Ella“ und „son“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ F Vosotros+es {einzahl-mehrzahl: „Vosotros“ und „es“ meinen nicht dieselbe Person. Geh die Formen von ser der Reihe nach durch.}
+ TIPPS: Beginne mit „Ella“ und überlege, welche Person das ist. || Sag dir die Formen von ser der Reihe nach auf. || Bestimme zu jeder Karte die Person, zum Beispiel bei „Vosotros“.
+ ERKL: Ella es; Vosotros sois; Tú eres; Ellos son. Jede Person hat bei ser ihre eigene Form.

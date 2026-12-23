@@ -187,6 +187,9 @@ button, a.button, .number-pad, .choice-button, .ct-card, .chapter-tile, .gap-num
   max-width: 1100px; margin: 0 auto;
   top: var(--testsystem-hoehe, 0px);
   padding: calc(12px + var(--safe-top)) max(16px, var(--safe-right)) 12px max(16px, var(--safe-left));
+  /* leicht in der Fachfarbe getönt, über die ganze Breite (border-image läuft außen weiter, ohne zu scrollen oder Menüs zu beschneiden) */
+  background: var(--fach-kopf);
+  border-image: linear-gradient(var(--fach-kopf), var(--fach-kopf)) fill 0 // 0 100vw;
 }
 /* Druck: ohne Kopfleiste und ohne die Navigation der Verwaltung (Brotkrumen und Reiter über der Seite) */
 @media print {
@@ -364,6 +367,8 @@ a.block-row-main:active { background: var(--surface-2); }
 /* Seite hinter dem Player nicht mitscrollen: Wischen auf Tastenfeld oder Kopfzeile scrollte auf dem iPad sonst die Seite darunter,
    Safari klappte seine Leiste ein, und die Tipps trafen eine Tastenreihe zu tief (Meldung 12.11.2026: „4 gibt 9“, Komma ging nicht) */
 html:has(> body .player), body:has(.player) { overflow: hidden; }
+/* beim Üben stehen weder Fachname noch Zeichen, nur diese feine Linie ganz oben; der sichere Rand darunter gehört zur Kopfzeile */
+.player:has(> .player-top) { border-top: 3px solid var(--fach); background: linear-gradient(var(--surface), var(--surface)) top / 100% var(--safe-top) no-repeat var(--bg); }
 .player-top {
   display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px;
   padding: 6px 16px; border-bottom: 1px solid var(--line); background: var(--surface);
@@ -995,7 +1000,10 @@ button.cell:active { transform: scale(.94); }
 .menu-item.narrow-only { display: none; }
 .menu-group.narrow-only { display: none; }
 @media (max-width: 639px) {
-  .teacher-bar .logo-text { display: none; }
+  .teacher-bar .logo-marke { display: none; }
+  .teacher-bar .logo { gap: 6px; }
+  .kind-ansicht-text { display: none; }
+  a.button:has(> .kind-ansicht-text) { flex: 0 0 auto; min-width: 48px; padding: 0 12px; }
   .teacher-nav { margin-left: 4px; }
   .teacher-bar .nav-link { padding: 0 9px; font-size: .92rem; }
   .menu-item.narrow-only { display: flex; }
@@ -1003,6 +1011,8 @@ button.cell:active { transform: scale(.94); }
   /* Werkstatt (Editor vor allem für den Rechner): auf schmalen Bildschirmen im Kontomenü statt in der Leiste */
   .teacher-bar .nav-workshop, .teacher-bar .nav-challenges { display: none; }
 }
+/* am Handy passt neben den drei Bereichen kein Fachname: dort nur das Zeichen auf der getönten Zeile */
+@media (max-width: 519px) { .teacher-bar .logo-text { display: none; } }
 @media (max-width: 359px) { .teacher-bar .nav-link { padding: 0 6px; font-size: .88rem; } }
 
 /* ---------- Lehrkräfte: Seitenkopf, Brotkrumen, Reiter ---------- */
@@ -2599,7 +2609,7 @@ button.lv-cell:focus-visible { outline: 3px solid var(--focus, var(--accent-stro
 .lv-dots i.mid { background: var(--lv-mid); border-color: color-mix(in srgb, var(--lv-mid) 70%, var(--ink)); }
 .lv-dots i.high { background: var(--lv-high); border-color: var(--lv-high); }
 .lv-bar2 { display: flex; width: 44px; height: 6px; border-radius: 3px; overflow: hidden; background: var(--surface-2); }
-.lv-bar2 .m { background: var(--accent); }
+.lv-bar2 .m { background: var(--good); }
 .lv-bar2 .p { background: color-mix(in srgb, var(--accent) 35%, var(--surface)); }
 .lv-cell.mini { min-width: 26px; min-height: 22px; padding: 0 5px; font-size: .75rem; cursor: default; vertical-align: middle; }
 
@@ -2630,7 +2640,7 @@ button.lv-cell:focus-visible { outline: 3px solid var(--focus, var(--accent-stro
 }
 
 /* Startseite Kind: geschaffte Zeilen eines freigegebenen Plans */
-.practice-page-done { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-strong); font-weight: 650; }
+.practice-page-done { display: inline-flex; align-items: center; gap: 4px; color: var(--good-strong); font-weight: 650; }
 
 /* schmal (Handy): Namensspalte schmaler */
 @media (max-width: 560px) {

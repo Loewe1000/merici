@@ -1,0 +1,42 @@
+{
+  "name": "@schule/sprachen",
+  "private": true,
+  "license": "MIT",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "lint:ui": "node ../../packages/kern/scripts/check-no-native-select.mjs",
+    "test:server": "tsx --test --test-concurrency=8 --test-timeout=60000 server/tests/*.test.ts",
+    "test:ui": "tsx --import ../../packages/luecken/src/logic/css-stub.mjs --test src/ui/*.test.ts ../kern/src/ui/player/fortsetzen.test.ts",
+    "test:kern": "MERICI_APP_DIR=../../apps/merici-deutsch tsx --test ../../packages/kern/server/tests/mit-app/*.test.ts",
+    "test:content": "tsx src/content/selftest.ts",
+    "test": "npm run lint:ui && npm run test:ui && npm run test:server && npm run test:kern"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.1",
+    "@modelcontextprotocol/sdk": "^1.30.1",
+    "@schule/kern": "*",
+    "@schule/luecken": "*",
+    "hono": "^4.13.8",
+    "lucide-react": "^0.468.0",
+    "openid-client": "^6.8.8",
+    "qrcode-generator": "^1.5.2",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.2",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "concurrently": "^10.0.5",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.0",
+    "vite": "^8.3.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "description": "Gemeinsamer Teil der Sprach-Apps (Merici Deutsch, Englisch, Französisch, Spanisch, Latein): Server, Oberfläche, Aufgabenformate, Prüfung"
+}

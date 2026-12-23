@@ -15,7 +15,7 @@ Die Schul-IT braucht also eine Domain, ein Zertifikat und eine Regel im Reverse-
 
 ## So ist es gebaut
 
-- Ein Prozess: `verteiler.mjs` startet jedes Fach als Worker-Thread (`fach-worker.mjs`, intern auf 8801 bis 8804, nur für Tests mit `FACH_PORT_BASIS` verschiebbar) und leitet
+- Ein Prozess: `verteiler.mjs` startet jedes Fach als Worker-Thread (`fach-worker.mjs`, intern auf 8801 bis 8809, nur für Tests mit `FACH_PORT_BASIS` verschiebbar) und leitet
   nach dem Pfad weiter: `/mathe/api/me` geht als `/api/me` an den Mathe-Server. Stürzt ein Fach ab, startet er es neu.
 - Jede App bekommt als `PUBLIC_URL` die Adresse mit ihrem Fach (`…/mathe`). Daraus ergeben sich Anmelde-Adressen,
   Links in Mails und das `<base>` in der Oberfläche (`packages/kern/server/basis.ts`, `packages/kern/src/basis.ts`).
@@ -106,7 +106,8 @@ Fach mit zwei Unterstrichen davor setzen, z. B. `MATHE__ADMIN_ACCOUNTS=…` oder
 | Variable | Bedeutung |
 |---|---|
 | `PUBLIC_URL` | Adresse ohne Fach, z. B. `https://merici.meine-schule.de` |
-| `FAECHER` | welche Fächer laufen, Standard `mathe,physik,informatik`, Musik mit `…,musik` |
+| `FAECHER` | welche Fächer laufen, Standard `mathe,physik,informatik`, Musik mit `…,musik`; Sprachfächer (im Aufbau): `deutsch`, `englisch`, `franzoesisch`, `spanisch`, `latein` |
+| `FAECHER_NUR_ADMIN` | Fächer, die nur Plattform-Admins sehen und erreichen, Standard (nicht gesetzt) die fünf Sprachfächer, leer = keine Sperre, ohne Fach-Präfix; siehe „Fächer nur für Plattform-Admins“ |
 | `FAECHER_IM_AUFBAU` | laufende Fächer, die die Startseite nur klein im Fuß zeigt („Im Aufbau“), Standard `musik`; leer = alle als Kachel |
 | `STANDARD_FACH` | Ziel alter Links ohne Fach, Standard: das erste Fach |
 | `KONTO_SCHICHT` | gemeinsames Konto über die Fächer (Tabellen `konto__*`, Personen, Zuordnungen), Standard `aus`; gilt für alle Fächer gleich (ohne Fach-Präfix, `MATHE__KONTO_SCHICHT` bricht den Start ab), wirkt erst nach Neustart des Containers und nur mit mindestens zwei Fächern in `FAECHER`. Der Verteiler setzt `FAECHER` und die internen Ports der laufenden Fächer (`FACH_PORTS`, Form `mathe:8801,physik:8802`, nicht einzustellen) sowie die Fächer mit Konto-Sitzung (`KONTO_SITZUNG_FAECHER`, nicht einzustellen) in jeder Fach-Umgebung ausdrücklich |
@@ -120,7 +121,7 @@ Fach mit zwei Unterstrichen davor setzen, z. B. `MATHE__ADMIN_ACCOUNTS=…` oder
 | `KONTO_MCP_ABLAUF` | MCP-Schlüssel laufen 90 Tage nach der letzten Benutzung ab, ein neuer entsteht nur nach einer Anmeldung, die höchstens 15 Minuten zurückliegt. Standard `aus`, unabhängig von `KONTO_SCHICHT`. Ein Schlüssel eines Fachs gilt immer nur für sein Fach (`/<fach>/mcp`). Der Ablauf gilt ebenso für die Schlüssel für alle Fächer (`/mcp`, mit `KONTO_VERWALTUNG`); dort ist die frische Anmeldung immer nötig |
 | `OIDC_GEMEINSAMER_CALLBACK` | eine einzige Redirect-URI beim Anmeldeanbieter für alle Fächer (`PUBLIC_URL/auth/iserv/callback`, siehe „Anmeldung mit dem Schulkonto“), Standard `aus`; gilt für alle Fächer gleich (ohne Fach-Präfix, `MATHE__OIDC_GEMEINSAMER_CALLBACK` bricht den Start ab), wirkt nach Neustart. Ohne den Schalter bleibt alles wie bisher (eine Redirect-URI je Fach) |
 | `KONTO_INTERN` | nicht einzustellen: Zufallsgeheimnis für die internen Kennzahlen-Routen der Fächer (`/api/konto/kennzahlen/…`, Header `x-konto-intern`). Der Verteiler erzeugt es bei jedem Start, setzt es in jede Fach-Umgebung und entfernt den Header aus Browser-Anfragen; Browser-Anfragen an diese Pfade (auch `/<fach>/…`, auch über den Referer-Rückfall) beantwortet er mit 404. Mit `MATHE__KONTO_INTERN` bricht der Start ab; ein Wert in der `.env` gilt nie. Die Routen antworten außerdem nur mit `KONTO_UEBERSICHT` |
-| `FACH_PORT_BASIS` | nur für Tests: erster interner Fach-Port (Mathe, danach Physik, Informatik, Musik je +1), Standard 8801. Im Betrieb nicht setzen; parallele Testläufe auf einem Rechner geben jedem Verteiler einen eigenen Block |
+| `FACH_PORT_BASIS` | nur für Tests: erster interner Fach-Port (Mathe, danach die übrigen Fächer je +1), Standard 8801. Im Betrieb nicht setzen; parallele Testläufe auf einem Rechner geben jedem Verteiler einen eigenen Block |
 | `TRUST_PROXY_HOPS` | Proxys vor dem Container, Standard 1 (der Verteiler zählt sich selbst dazu) |
 | `MERICI_PORT`, `MERICI_UID`, `MERICI_GID`, `MERICI_NAME` | Port, Besitzer von `data/`, Name des Containers |
 
@@ -184,10 +185,38 @@ Fach mit zwei Unterstrichen davor setzen, z. B. `MATHE__ADMIN_ACCOUNTS=…` oder
   („Überall abmelden“: auf allen Geräten). Ohne `OIDC_NACH_ABMELDEN` meldet der nächste Klick auf „Mit IServ
   anmelden“ im selben Browser ohne Passwort wieder an, solange die IServ-Sitzung läuft.
 
+## Fächer nur für Plattform-Admins
+
+`FAECHER_NUR_ADMIN` hält Fächer im Aufbau verborgen, auch wenn sie ausgeliefert sind und in `FAECHER` stehen. Die Sperre sitzt im Verteiler
+(`nur-admin.mjs`), vor jeder Weiterleitung an ein solches Fach: Seite, Dateien, `/api`, `/auth`, `/mcp`, `/<fach>` ohne Schrägstrich, der
+Rückfall über den Referer und der gemeinsame Callback.
+
+- Ohne Recht antwortet alles mit 404 (Seiten mit Hinweis und Link zur Startseite). Die Startseite enthält weder Kachel noch Name, `/healthz`
+  nennt das Fach nicht (es zählt trotzdem mit).
+- Plattform-Admins (`KONTO_ADMIN_UUIDS`) sehen auf der Startseite die Gruppe „Nur für dich sichtbar“. Antworten aus diesen Fächern werden nie
+  zwischengespeichert.
+- Der Verteiler fragt dafür die offenen Fächer mit `KONTO_SITZUNG=an` intern. Nötig sind also `KONTO_SCHICHT=an`, `KONTO_ADMIN_UUIDS` und
+  mindestens ein offenes Fach mit Konto-Sitzung, sonst sieht die Fächer niemand. Der Admin braucht in diesem Fach ein Konto als Lehrkraft.
+- `KONTO_SITZUNG=an` auch in den gesperrten Fächern, sonst beendet eine Anmeldung dort die Konto-Sitzung. Ohne
+  `OIDC_GEMEINSAMER_CALLBACK` braucht jedes dieser Fächer seine Redirect-URI beim Anmeldeanbieter.
+- Wer nicht angemeldet ist, kommt auch als Admin nicht hinein: zuerst in einem offenen Fach anmelden. Endet die Anmeldung in einem offenen
+  Sprachfach (auch durch „Abmelden“), wechselt die App zur Startseite.
+- Nach dem Ausliefern allein sieht auch der Admin noch nichts: Fächer in `FAECHER` eintragen, die Punkte unten erfüllen und in jedem dieser
+  Fächer einmal über den Anmeldeanbieter anmelden (die Konto-Sitzung allein reicht beim ersten Mal nicht).
+- MCP je Fach (`/<fach>/mcp`, Schlüssel ohne Cookie) ist für gesperrte Fächer zu. Auch das Web-Manifest holt der Browser ohne Cookie, ein
+  gesperrtes Fach lässt sich deshalb nicht als eigene App installieren.
+- Auch die Ansichten über mehrere Fächer („Mein Konto“, Verwaltung, „Alle Fächer“, Verknüpfungs-Antrag, Mitteilungen der Merici-App, MCP für
+  alle Fächer) nennen ein gesperrtes Fach nur Plattform-Admins (`packages/kern/server/konto/sichtbare-faecher.ts`). Drosselung und Kalender
+  zählen im ersten nicht gesperrten Fach.
+- Freigeben: das Fach aus der Liste nehmen und den Container neu anlegen. Alle freigeben: `FAECHER_NUR_ADMIN=` (leer).
+- Ohne Verteiler (`npm run dev` in einer App) gilt die Sperre nicht.
+
 ## Speicher
 
 Ein Node-Prozess mit einem Thread je Fach, jeder Thread mit eigenem Speicher (höchstens 1 GB). Wer nur ein oder zwei
-Fächer nutzt, lässt die anderen mit `FAECHER` weg.
+Fächer nutzt, lässt die anderen mit `FAECHER` weg. Im Leerlauf sind es mit vier Fächern rund 0,8 GB, mit allen neun 1,1 bis 1,4 GB (gemessen
+ohne Container). Vor dem Eintragen weiterer Fächer in `FAECHER` den freien Speicher und `MERICI_MEM` prüfen: `1500m` wird mit neun Fächern knapp.
+Das Image baut immer alle Apps, auch die nicht genannten.
 
 ## Daten sichern und prüfen
 
