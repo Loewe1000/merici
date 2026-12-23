@@ -7,7 +7,7 @@ import { ToastProvider } from "./ds";
 import { applySubmit, useCourseData } from "./courseStore";
 import { cardIdOfTask, chapterLabel, worldMeta, isPflicht, nextLevelAfter, positionOf } from "./model";
 import { useCourseRunner } from "./useCourseRunner";
-import { istBurgBereich } from "../../burg/stand";
+import { istBurgBereich } from "../../burg/ids";
 import "./course.css";
 
 const TaskScreen = lazy(() => import("./TaskScreen"));

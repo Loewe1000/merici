@@ -1,11 +1,68 @@
 // Spielstand von Crypto-Castle, soweit Merici ihn kennt: welche Schlösser offen sind und welche Wappen gefunden. Alles andere (Platz der Figur,
-// Stellung der Apparate, Notizen) reicht Merici nur durch. Kein DOM, kein Datenbankzugriff; Server und Oberfläche benutzen dieselbe Datei.
-import { BURG_BEREICHE, type BurgAufgabe, type BurgBereich, type BurgBereichId } from "./aufgaben.generated.ts";
+// Stellung der Apparate, Notizen) reicht Merici nur durch. Dazu die Auswahl der Themen und was daraus folgt. Kein DOM, kein Datenbankzugriff.
+import { BURG_BEREICHE, BURG_STANDARD } from "./aufgaben.generated.ts";
+import type { BurgBereichId } from "./ids.ts";
 
-export type { BurgAufgabe, BurgBereichId };
-export const BURG_IDS = Object.keys(BURG_BEREICHE) as BurgBereichId[];
-export const istBurgBereich = (id: string): id is BurgBereichId => Object.hasOwn(BURG_BEREICHE, id);
-export const burgBereich = (id: BurgBereichId): BurgBereich => BURG_BEREICHE[id];
+export { BURG_IDS, istBurgBereich, type BurgBereichId } from "./ids.ts";
+
+/** loest: Schlösser und Wappen („frag:…“), die danach offen sind */
+export interface BurgAufgabe { id: string; name: string; loest: string[] }
+/** minuten: geschätzt, mit Erklärungen; braucht: Themen, die dann auch dabei sind */
+export interface BurgThema { id: string; name: string; minuten: number; pflicht?: boolean; braucht?: string[] }
+/** fest: Minuten für die Wege; plaene: was zu welchen Auswahlen gehört (aufgaben: Stellen in der Liste darüber, wahlen: durch Leerzeichen getrennt) */
+export interface BurgBereichDaten {
+  fest: number;
+  themen: BurgThema[];
+  aufgaben: BurgAufgabe[];
+  plaene: { neu: number; ueben: number; fundstuecke: string[]; aufgaben: number[]; wahlen: string }[];
+}
+
+// ---------------------------------------------------------------------------
+// Auswahl der Lehrkraft: Themen von Turm, Burghof und Gruft, dazu, was davon in der Schatzhöhle vorkommt
+
+export const BURG_TEILE = { c: "burg-turm", s: "burg-hof", a: "burg-gruft" } as const satisfies Record<string, BurgBereichId>;
+export type BurgTeil = keyof typeof BURG_TEILE;
+const TEILE = Object.keys(BURG_TEILE) as BurgTeil[];
+/** themen: z. B. c1, s4; hoehle: mindestens ein Teil */
+export interface BurgWahl { themen: string[]; hoehle: BurgTeil[] }
+
+export const burgThemen = (bereich: BurgBereichId): BurgThema[] => BURG_BEREICHE[bereich].themen;
+export const burgFest = (bereich: BurgBereichId): number => BURG_BEREICHE[bereich].fest;
+const code = (themen: readonly string[], teil: BurgTeil) => teil + burgThemen(BURG_TEILE[teil]).filter((t) => themen.includes(t.id)).map((t) => t.id.slice(1)).join("");
+/** „c12345-s124-a123“ */
+export const wahlCode = (wahl: BurgWahl): string => TEILE.map((teil) => code(wahl.themen, teil)).join("-");
+
+/** Gültig (bekannte Themen, Pflicht und Voraussetzungen dabei)? Dann geordnet zurück, sonst null */
+export function pruefeBurgWahl(themen: unknown, hoehle: unknown): BurgWahl | null {
+  if (!Array.isArray(themen) || !Array.isArray(hoehle)) return null;
+  const alle = TEILE.flatMap((teil) => burgThemen(BURG_TEILE[teil])), teile = TEILE.filter((teil) => hoehle.includes(teil));
+  if (!themen.every((id) => alle.some((t) => t.id === id)) || !hoehle.every((teil) => (TEILE as unknown[]).includes(teil)) || !teile.length) return null;
+  if (alle.some((t) => (themen.includes(t.id) ? t.braucht?.some((b) => !themen.includes(b)) : t.pflicht))) return null;
+  return { themen: alle.filter((t) => themen.includes(t.id)).map((t) => t.id), hoehle: teile };
+}
+/** Aus der Datenbank: „c12-s1-a1“ und „csa“ */
+export const leseBurgWahl = (themen: string, hoehle: string): BurgWahl | null =>
+  pruefeBurgWahl(themen.split("-").flatMap((teil) => [...teil.slice(1)].map((n) => teil[0] + n)), [...hoehle]);
+export const STANDARD_WAHL: BurgWahl = leseBurgWahl(BURG_STANDARD, "csa")!;
+/** Alles, was in einer der Auswahlen vorkommt (Kind in mehreren Klassen) */
+export const vereinige = (wahlen: readonly BurgWahl[]): BurgWahl => pruefeBurgWahl(wahlen.flatMap((w) => w.themen), wahlen.flatMap((w) => w.hoehle)) ?? STANDARD_WAHL;
+
+/** Ein Bereich mit einer Auswahl. k und g versteht das Spiel (leseWahl in chapters.js): g sind Wappen, die schon da sind */
+export interface BurgPlan { k: string; g: string; neu: number; ueben: number; fundstuecke: string[]; themen: string[]; aufgaben: BurgAufgabe[] }
+export function burgPlan(bereich: BurgBereichId, wahl: BurgWahl): BurgPlan {
+  const daten = BURG_BEREICHE[bereich], hier = bereich === "burg-hoehle" ? wahl.hoehle : TEILE.filter((teil) => BURG_TEILE[teil] === bereich);
+  const k = hier.map((teil) => code(wahl.themen, teil)).join("-"), plan = daten.plaene.find((p) => p.wahlen.split(" ").includes(k));
+  if (!plan) throw new Error(`Crypto-Castle: Zu ${bereich} mit ${k} gibt es keinen Plan`);
+  return {
+    ...(bereich === "burg-hoehle" ? { k: `${k}-f2`, g: hier.join("") } : { k, g: "" }),
+    neu: plan.neu, ueben: plan.ueben, fundstuecke: plan.fundstuecke,
+    themen: hier.flatMap((teil) => burgThemen(BURG_TEILE[teil])).filter((t) => wahl.themen.includes(t.id)).map((t) => t.name),
+    aufgaben: plan.aufgaben.map((i) => daten.aufgaben[i]),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Spielstand
 
 export interface BurgStand {
   /** offene Schlösser */
@@ -39,18 +96,14 @@ export function pruefeBurgStand(roh: unknown): BurgStand | null {
 
 const offen = (stand: BurgStand, schloss: string) => (schloss.startsWith("frag:") ? stand.frags.includes(schloss.slice(5)) : stand.solved.includes(schloss));
 export const geloest = (stand: BurgStand, aufgabe: BurgAufgabe): boolean => aufgabe.loest.every((d) => offen(stand, d));
-export const pflichtAufgaben = (id: BurgBereichId): BurgAufgabe[] => burgBereich(id).aufgaben.filter((a) => !a.freiwillig);
 /** Die Aufgabe, die gerade dran ist, oder undefined, wenn alles gelöst ist */
-export const naechsteAufgabe = (id: BurgBereichId, stand: BurgStand | null): BurgAufgabe | undefined => pflichtAufgaben(id).find((a) => !stand || !geloest(stand, a));
-export const zaehleBurg = (id: BurgBereichId, stand: BurgStand | null): { geloest: number; von: number } => {
-  const alle = pflichtAufgaben(id);
-  return { geloest: stand ? alle.filter((a) => geloest(stand, a)).length : 0, von: alle.length };
-};
-export const burgGeschafft = (id: BurgBereichId, stand: BurgStand | null): boolean => !naechsteAufgabe(id, stand);
+export const naechsteAufgabe = (plan: BurgPlan, stand: BurgStand | null): BurgAufgabe | undefined => plan.aufgaben.find((a) => !stand || !geloest(stand, a));
+export const zaehleBurg = (plan: BurgPlan, stand: BurgStand | null): { geloest: number; von: number } => ({ geloest: stand ? plan.aufgaben.filter((a) => geloest(stand, a)).length : 0, von: plan.aufgaben.length });
+export const burgGeschafft = (plan: BurgPlan, stand: BurgStand | null): boolean => !naechsteAufgabe(plan, stand);
 
 /** Die nächste Aufgabe als gelöst eintragen (Lehrkraft hilft weiter). Das Spiel holt beim Laden nach, was dazugehört (flags.ausCode). */
-export function ueberspringe(id: BurgBereichId, stand: BurgStand): { stand: BurgStand; aufgabe: BurgAufgabe } | null {
-  const aufgabe = naechsteAufgabe(id, stand);
+export function ueberspringe(plan: BurgPlan, stand: BurgStand): { stand: BurgStand; aufgabe: BurgAufgabe } | null {
+  const aufgabe = naechsteAufgabe(plan, stand);
   if (!aufgabe) return null;
   const neu: BurgStand = { ...stand, solved: [...stand.solved], frags: [...stand.frags], flags: { ...stand.flags, begun: true, ausCode: true } };
   for (const d of aufgabe.loest) {

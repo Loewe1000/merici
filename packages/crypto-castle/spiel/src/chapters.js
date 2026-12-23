@@ -23,7 +23,7 @@ export const KAPITEL = {
       3: { name: 'RGB-Farben', braucht: [2], kann: [['rgb', 'eine Farbe aus drei Byte mischen und ihren Hexcode lesen']] },
       4: { name: 'Huffman-Baum', kann: [['mobile', 'einen Huffman-Baum bauen und erklären, warum häufige Zeichen kurze Codes bekommen']] },
       5: { name: 'Fehler finden: Parität, Strichcode, Prüfziffern', braucht: [2], kann: [['schach', 'mit Paritätsbits einen gekippten Bitwert finden'], ['strich', 'einen Strichcode lesen'], ['strich|pruefrad', 'mit Prüfziffern Lese- und Tippfehler aufdecken']] },
-      6: { name: 'Vertiefung: Hammingcode und Riegelwerk', braucht: [2, 5], kann: [['ringe', 'mit dem Hammingcode einen gekippten Bitwert finden und berichtigen'], ['delta', 'eine Zahl in jedes der drei Zahlensysteme umrechnen']] } },
+      6: { name: 'Hammingcode, Zahlensysteme umrechnen', braucht: [2, 5], kann: [['ringe', 'mit dem Hammingcode einen gekippten Bitwert finden und berichtigen'], ['delta', 'eine Zahl in jedes der drei Zahlensysteme umrechnen']] } },
     steps: [
       { id: 't1', m: 1, done: 'iron', nach: [], art: 'nah', min: 5, lernt: ['lern_dual'] },
       { id: 'c1', m: 1, done: 'kugeln', nach: ['iron'], art: 'raum', min: 10, lernt: ['lern_lauf'] },
@@ -43,8 +43,8 @@ export const KAPITEL = {
     module: {
       1: { name: 'Transposition, Caesar, Schlüsselraum', pflicht: true, kann: [['gate894|regale', 'Transposition und Substitution unterscheiden'], ['well', 'einen Caesar-Text mit dem Schlüssel entschlüsseln'], ['strukto', 'ein Verfahren als Struktogramm beschreiben'], ['chest25|burgen', 'begründen, warum zu wenige Schlüssel unsicher sind']] },
       2: { name: 'Häufigkeitsanalyse', kann: [['owl', 'einen Geheimtext mit der Häufigkeitsanalyse lesen, ohne den Schlüssel zu kennen'], ['gutachten', 'Verfahren nach ihrer Sicherheit beurteilen']] },
-      3: { name: 'Mehr Übung: Ketten-Tresor, Freimaurer', kann: [['chain371', 'einen Caesar-Schlüssel aus einem bekannten Buchstabenpaar bestimmen'], ['chest2', 'eine Geheimschrift von einer Verschlüsselung mit Schlüssel unterscheiden']] },
-      4: { name: 'Vertiefung: Vigenère', braucht: [2], hinweis: 'freiwillig, liegt hinter dem Wappen', kann: [['chest517', 'mit dem Vigenère-Quadrat entschlüsseln und sagen, warum einfaches Zählen dort nicht hilft']] } },
+      3: { name: 'Mehr Übung: Caesar-Schlüssel erschließen, Freimaurer-Schrift', kann: [['chain371', 'einen Caesar-Schlüssel aus einem bekannten Buchstabenpaar bestimmen'], ['chest2', 'eine Geheimschrift von einer Verschlüsselung mit Schlüssel unterscheiden']] },
+      4: { name: 'Vigenère', braucht: [2], kann: [['chest517', 'mit dem Vigenère-Quadrat entschlüsseln und sagen, warum einfaches Zählen dort nicht hilft']] } },
     steps: [
       { id: 's1', m: 1, done: 'gate894', nach: [], art: 'raum', min: 8, lernt: ['skytale_info'] },
       { id: 's2', m: 1, done: 'well', nach: ['gate894'], art: 'raum', min: 10, lernt: ['lern_caesar'] },
@@ -57,8 +57,8 @@ export const KAPITEL = {
       { id: 'b7', m: 2, done: 'bench', nach: ['burgen'], art: 'nah', min: 9, lernt: ['lern_haeuf'] },
       { id: 'b8', m: 2, done: 'owl', nach: ['bench'], art: 'nah', min: 12 },
       { id: 's10', m: 2, done: 'gutachten', nach: ['owl'], art: 'pult', min: 9, blatt: 'F4' },
-      { id: 'sW', m: 1, done: 'frag:eule', nach: 'alle', art: 'raum', min: 1 },
-      { id: 'b6', m: 4, done: 'chest517', nach: ['frag:eule'], art: 'nah', min: 18, lernt: ['lern_vig'], frei: true } ] },
+      { id: 'b6', m: 4, done: 'chest517', nach: ['gutachten'], art: 'nah', min: 18, lernt: ['lern_vig'] },
+      { id: 'sW', m: 1, done: 'frag:eule', nach: 'alle', art: 'raum', min: 1 } ] },
   asy: { kz: 'a', area: 'gruft', name: 'Asymmetrische Verschlüsselung', ort: 'Gruft', wappen: 'mond', wname: 'Mond', portal: 'p3', tor: 'tor_gruft', weg: 6,
     module: {
       1: { name: 'Schloss und Schlüssel, Hybridverfahren', pflicht: true, kann: [['ivy', 'erklären, was öffentlicher und privater Schlüssel tun'], ['gitter', 'ausrechnen, wie viele Schlüssel eine Gruppe braucht'], ['fracht', 'begründen, warum man große Nachrichten hybrid verschlüsselt']] },
@@ -188,7 +188,7 @@ export function baue(w, { blatt = 'druck', schritte = {}, n: neue = new Set(FOLG
     min: steps.reduce((a, s) => a + s.min, 0) + spiel.reduce((a, k) => a + KAPITEL[k].weg, 0) + (w.f ? F.weg : 0),
     kisteDanach: !!w.f && !steps.some(s => s.done.includes('treasure')), // die Schatzkiste öffnet sich mit dem letzten Schritt
     fehlt: (f, hat) => (klammern[f] || []).filter(x => !hat(x.id)).map(x => x.name), // offene Klammern um ein Wappen
-    fertig: hat => (w.f ? quests.hoehle.steps.every(s => s.done.every(hat)) : wappen.every(f => hat('frag:' + f))), alles: hat => muss.every(hat) };
+    fertig: hat => (w.f ? quests.hoehle.steps.flatMap(s => s.done) : muss).every(hat), alles: hat => muss.every(hat) };
 }
 // In welchem Bereich steht die Spielerin / der Spieler?
 export function strandAt(x, y, z) {

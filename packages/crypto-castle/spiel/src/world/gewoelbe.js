@@ -101,11 +101,11 @@ export function gewoelbe(E, api) {
     if (t < 0.25) { // dünne Putzwand: Holzzarge statt vorstehender Eckquader
       k.at(x, 0, z, 0, axis === 'x' ? 0 : Math.PI / 2); for (const s of [-1, 1]) { k.box(0.145, h, t + 0.07, MAT.woodDark, { x: s * (w / 2 + 0.0575), y: h / 2, seed: x + s }); const m = s * (w / 2 + 0.065), [X, Z] = axis === 'x' ? [x + m, z] : [x, z + m]; obst(X - 0.12, 0, Z - 0.12, X + 0.12, h, Z + 0.12); }
       k.box(w + 0.26, 0.145, t + 0.07, MAT.woodDark, { y: h + 0.0575, seed: z }); } // steht rundum 1,5 cm in die Öffnung, damit Holz und Wand nie in einer Ebene liegen
-    if (schloss === 'frag:eule') { if (api.hasFrag('eule')) E.openDoor(id, true); else api.onFrag('eule', () => E.openDoor(id)); } else if (heute(schloss)) E.onSolve(schloss, i => E.openDoor(id, i)); else E.openDoor(id, true); };
+    if (heute(schloss)) E.onSolve(schloss, i => E.openDoor(id, i)); else E.openDoor(id, true); };
   bohlentor('tor_keller', 'Weinkeller', { x: -38.2, z: -15.5, axis: 'x', w: 1.5, t: 0.3, ry: S }, heute('chest2') ? 'chest2' : 'chest25'); if (heute('chest2')) bohlentor('tor_zeichen', 'Zeichenkammer', { x: -42.6, z: -13.9, axis: 'z', w: 1.1, t: 0.3, ry: EAST }, 'chest25');
   for (const x of [-35, -24]) { k.at(x, 0, -19, 0, PI / 2); k.ground = 0; k.box(2.24, 0.46, 0.5, MAT.woodDark, { y: 2.78, seed: x }); for (const q of [-1, 1]) k.box(0.1, 0.5, 0.56, MAT.iron, { x: q * 0.8, y: 2.78 }); } // Sturzbalken, hinter dem das Blatt nach oben fährt
   bohlentor('tor_regale', 'Rote Halle', { x: -35, z: -19, axis: 'z', w: 2.3, h: 2.6, t: 1, ry: W, y: 3.3 }, 'regale'); bohlentor('tor_burgen', 'Zählstube', { x: -24, z: -19, axis: 'z', w: 2.3, h: 2.6, t: 1, ry: W, y: 3.3 }, 'burgen');
-  bohlentor('tor_eule', 'Eulenkammer', { x: -19, z: -15, axis: 'z', w: 1.3, t: 0.2, ry: W }, 'bench'); bohlentor('tor_wappen', 'Wappenkammer', { x: -17.7, z: -20.9, axis: 'x', w: 1.3, t: 0.2, ry: S }, 'owl'); if (heute('chest517')) bohlentor('tor_vigenere', 'Vigenère-Kammer', { x: -19, z: -23.4, axis: 'z', w: 1.2, t: 0.2, ry: EAST }, 'frag:eule');
+  bohlentor('tor_eule', 'Eulenkammer', { x: -19, z: -15, axis: 'z', w: 1.3, t: 0.2, ry: W }, 'bench'); bohlentor('tor_wappen', 'Wappenkammer', { x: -17.7, z: -20.9, axis: 'x', w: 1.3, t: 0.2, ry: S }, 'owl'); if (heute('chest517')) bohlentor('tor_vigenere', 'Vigenère-Kammer', { x: -19, z: -23.4, axis: 'z', w: 1.2, t: 0.2, ry: EAST }, 'gutachten');
   E.ceiling(-46, -26, -35, -12, H, MAT.stoneDark); E.ceiling(-35, -26, -24, -12, H, MAT.stoneDark, 0.5, { style: 'glatt' }); E.ceiling(-24, -26, -14, -12, H, MAT.stoneDark, 0.5, { style: 'balken' });
   for (const x of [-35, -24]) { k.at(x, 0, -19); k.ground = 0; k.box(1.14, 0.09, 2.18, M.stein, { y: 0.025, seed: x, tint: 0.9 }); }
   obst(-46, 4.05, -25.6, -34.4, H, -25.3); obst(-46, 4.05, -12.7, -34.4, H, -12.4); obst(-34.6, 4.05, -25.6, -34.4, H, -12.4); obst(-24.6, 4.05, -25.6, -24.4, H, -12.4); // kein Gesims unter Gewölben
@@ -226,8 +226,9 @@ export function gewoelbe(E, api) {
   const grate = new THREE.Group(); grate.position.set(-14.85, 0, -23.3); E.add(grate);
   for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.7, 0.05), MAT.iron); b.position.set(0, 1.9, -0.75 + i * 0.3); grate.add(b); }
   for (const yy of [1.2, 2.6]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 1.66), MAT.iron); b.position.set(0, yy, 0); grate.add(b); }
-  const offen = () => !heute('gutachten') || api.isSolved('gutachten'); E.interact(shield, { label: () => (offen() && !api.hasFrag('eule') ? 'Eulen-Wappen an dich nehmen' : null), use: () => offen() && !api.hasFrag('eule') && api.pickup('eule', 'owl_frag') }); api.nenne('frag:eule', 'wappen', shield);
-  if (heute('gutachten')) E.onSolve('gutachten', i => E.animate(grate.position, 'y', 1.76, i ? 0 : 1.2)); else grate.position.y = 1.76;
+  const riegel = ['chest517', 'gutachten'].find(heute), offen = () => !riegel || api.isSolved(riegel); // das Gitter vor dem Wappen hängt an der letzten Station
+  E.interact(shield, { label: () => (offen() && !api.hasFrag('eule') ? 'Eulen-Wappen an dich nehmen' : null), use: () => offen() && !api.hasFrag('eule') && api.pickup('eule', 'owl_frag') }); api.nenne('frag:eule', 'wappen', shield);
+  if (riegel) E.onSolve(riegel, i => E.animate(grate.position, 'y', 1.76, i ? 0 : 1.2)); else grate.position.y = 1.76;
   api.onFrag('eule', () => (shield.visible = false));
 
   // ------------------------------------------------------------------ Bauteile und Bilder in die Szene

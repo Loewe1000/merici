@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "@app/src/api";
 import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
 import { Select } from "@schule/kern/src/ui/Select";
-import type { BurgBereichId } from "../../burg/stand";
+import type { BurgBereichId } from "../../burg/ids";
 import type { BurgKind } from "../../shared/burg-types";
 import { Button, ConfirmDialog, Dialog, EmptyState, Meter, Segmented, useToast } from "../course/ds";
 

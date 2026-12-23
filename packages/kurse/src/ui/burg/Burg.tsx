@@ -3,15 +3,16 @@
  * Lehrkräfte bekommen dazu die Übersicht ihrer Klassen, die Fundstücke als PDF und die Lösungen.
  */
 import { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, FileText, KeyRound, Laptop, Play, Users } from "lucide-react";
+import { ChevronLeft, FileText, KeyRound, Laptop, ListChecks, Play, Users } from "lucide-react";
 import { apiRequest } from "@app/src/api";
 import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
 import { mitBasis } from "@schule/kern/src/basis";
-import { burgBereich, type BurgBereichId } from "../../burg/stand";
+import type { BurgBereichId } from "../../burg/ids";
 import { BURG_TEXT } from "../../burg/texte";
 import type { BurgUebersicht } from "../../shared/burg-types";
-import { Button, ButtonLink, IconButton, Meter, Segmented } from "../course/ds";
+import { Button, ButtonLink, IconButton, Meter, Segmented, useToast } from "../course/ds";
 import KlasseFenster from "./KlasseFenster";
+import ThemenFenster from "./ThemenFenster";
 import "./burg.css";
 
 /** n: beim ersten Mal „csa“ (alle Kapitel neu, mit Erklärungen) oder „0“ (üben); danach weiß es der Spielstand */
@@ -23,7 +24,8 @@ export default function Burg({ bereich, titel, lehrkraft, onBack }: { bereich: B
   const [daten, setDaten] = useState<BurgUebersicht | null>(null);
   const [fehler, setFehler] = useState("");
   const [art, setArt] = useState<"neu" | "ueben">("neu");
-  const [klasse, setKlasse] = useState(false);
+  const [fenster, setFenster] = useState<"klasse" | "themen" | null>(null);
+  const toast = useToast();
   const laden = useCallback(() => {
     setFehler("");
     apiRequest<BurgUebersicht>("GET", "/api/burg", undefined, { cache: "no-store" }).then(setDaten).catch((e: Error) => setFehler(e.message));
@@ -36,7 +38,7 @@ export default function Burg({ bereich, titel, lehrkraft, onBack }: { bereich: B
     return () => window.removeEventListener("pageshow", wieder);
   }, [laden]);
 
-  const plan = burgBereich(bereich);
+  const plan = daten?.plaene[bereich];
   const stand = daten?.staende[bereich];
   return (
     <main className="ui-page ui-page--narrow burg" id="main">
@@ -49,11 +51,12 @@ export default function Burg({ bereich, titel, lehrkraft, onBack }: { bereich: B
       {fehler && <ErrorBox message={fehler} onRetry={laden} />}
       {!daten && !fehler && <Loading />}
       {daten && !stand && <div className="ui-notice ui-notice--info"><span>Diesen Bereich hat deine Lehrkraft noch nicht freigegeben.</span></div>}
-      {daten && stand && (
+      {daten && stand && plan && (
         <>
           <section className="burg-stand" aria-label="Dein Stand">
             <Meter value={stand.geloest} total={stand.von} unit="Aufgaben gelöst" />
             <p className="ui-meta">{stand.geschafft ? "Geschafft! Du kannst dich weiter umsehen oder in der Burg neu beginnen." : stand.dran && stand.zuletzt ? `Als Nächstes: ${stand.dran}` : `Dauert ungefähr ${zeit(art === "neu" ? plan.neu : plan.ueben)}. Du kannst jederzeit aufhören, dein Stand bleibt gespeichert.`}</p>
+            {bereich !== "burg-hoehle" && <p className="ui-meta">Themen: {plan.themen.join(" · ")}</p>}
           </section>
           {!stand.zuletzt && (
             <section className="burg-art">
@@ -65,19 +68,21 @@ export default function Burg({ bereich, titel, lehrkraft, onBack }: { bereich: B
           <ButtonLink variant="primary" size="big" icon={<Play size={20} aria-hidden="true" />} href={spielAdresse(daten.ordner, bereich, stand.zuletzt ? "" : art === "ueben" ? "0" : "csa")}>{stand.geschafft ? "Burg ansehen" : stand.zuletzt ? "Weiterspielen" : "Losgehen"}</ButtonLink>
         </>
       )}
-      {lehrkraft && daten && stand && (
+      {lehrkraft && daten && plan && (
         <section className="ui-section burg-lehrkraft">
           <h2>Für Lehrkräfte</h2>
-          <p className="ui-meta">Im Spiel findest du unter „Spielstand“ das Lehrkraft-Werkzeug. Damit springst du zu jeder Station, gespeichert wird dabei nichts. Die Kinder füllen in der Burg Fundstücke aus, am iPad oder auf Papier.</p>
+          <p className="ui-meta">Im Spiel findest du unter „Spielstand“ das Lehrkraft-Werkzeug. Damit springst du zu jeder Station, gespeichert wird dabei nichts. Die Kinder füllen in der Burg Fundstücke aus, am iPad oder auf Papier. Welche Themen vorkommen, wählst du je Klasse. Du selbst spielst alle Themen deiner Klassen.</p>
           <div className="burg-knoepfe">
-            <Button icon={<Users size={18} aria-hidden="true" />} onClick={() => setKlasse(true)}>Stand der Klasse</Button>
+            <Button icon={<ListChecks size={18} aria-hidden="true" />} onClick={() => setFenster("themen")}>Themen wählen</Button>
+            <Button icon={<Users size={18} aria-hidden="true" />} onClick={() => setFenster("klasse")}>Stand der Klasse</Button>
             {plan.fundstuecke.map((nr) => <ButtonLink key={nr} target="_blank" rel="noreferrer" icon={<FileText size={18} aria-hidden="true" />} href={mitBasis(`/${daten.ordner}fund/${nr}.pdf`)}>Fundstück {nr.slice(1)}</ButtonLink>)}
             <ButtonLink target="_blank" rel="noreferrer" icon={<KeyRound size={18} aria-hidden="true" />} href={mitBasis("/api/burg/loesungen.pdf")}>Lösungen</ButtonLink>
           </div>
         </section>
       )}
       <p className="ui-meta burg-quelle">Nach dem Escape-Room „The Mystery of Crypto-Castle“ von Tobias Fuchs und Dr. Wolfgang Pfeffer, Lizenz CC BY-NC-SA 4.0.</p>
-      {klasse && <KlasseFenster bereich={bereich} titel={titel} onClose={() => setKlasse(false)} />}
+      {fenster === "klasse" && <KlasseFenster bereich={bereich} titel={titel} onClose={() => setFenster(null)} />}
+      {fenster === "themen" && <ThemenFenster onClose={() => setFenster(null)} onDone={(_, text) => { setFenster(null); toast.show({ text }); laden(); }} />}
     </main>
   );
 }

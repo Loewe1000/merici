@@ -1,5 +1,5 @@
 import type { Task } from "../engine.ts";
-import type { BurgBereichId } from "../../burg/stand.ts";
+import type { BurgBereichId } from "../../burg/ids.ts";
 import { BURG_TEXT } from "../../burg/texte.ts";
 import type { BurgSetup } from "./burg.ts";
 import { worldTasks, type WorldTaskSpec } from "./worldTasks.ts";

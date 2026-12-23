@@ -149,7 +149,7 @@ export const SCHRITTE_GEWOELBE = {
     frage: { text: 'Welche vier Ziffern nennt der Satz?', format: 'Stelle vier Ziffern ein und klick auf Prüfen.' },
     tipps: ['Kurze Wörter zuerst: _EN, _IR.', 'SIE_EN und _IER sind Zahlwörter.', 'N heißt D, A heißt O, M heißt T. F, C und V findest du in den Zahlwörtern.'] },
 
-  gutachten: { name: 'Gutachten für Königin Anna', ort: 'Wappenkammer', auftrag: 'Schreibe am Pult das Gutachten für Königin Anna, dann gibt sie das Wappen frei.', target: [-16.9, 0, -23.5], bereich: { x: [-18.9, -14.5], z: [-25.5, -21] },
+  gutachten: { name: 'Gutachten für Königin Anna', ort: 'Wappenkammer', auftrag: 'Schreibe am Pult das Gutachten für Königin Anna.', target: [-16.9, 0, -23.5], bereich: { x: [-18.9, -14.5], z: [-25.5, -21] },
     ankunft: 'Vier Händler bieten der Königin ein Verfahren an, alle vier taugen nichts. Sag ihr, warum.',
     leucht: { an: 'station', ort: [1.17, 0.6, -0.44], b: 0.6, unter: true, text: ['Geheim? Wie viele?\nZählbar?', 'Zweimal schieben\nist einmal schieben'], bild: [
       (x, w, h, Z) => { Z.schluessel(x, 122, 136, 42); Z.kreuz(x, 218, 136, 12); Z.handText(x, '123', 280, 136, 62, 90); saeulen(x, [96, 58, 34], 346, 26); },
@@ -162,11 +162,11 @@ export const SCHRITTE_GEWOELBE = {
 
   'frag:eule': { name: 'Eulen-Wappen', ort: 'Wappenkammer', auftrag: 'Nimm das Eulen-Wappen aus der offenen Wandnische in der Wappenkammer.', target: [-16.2, 0, -23.2], bereich: { x: [-18.9, -14.5], z: [-25.5, -21] },
     tipps: ['Die Nische ist in der Ostwand der Wappenkammer.', 'Geh nah an die offene Nische heran.', 'Klick auf das Wappen in der Nische.'],
-    ankunft: 'Die Königin ist überzeugt. Das Wappen gehört dir.',
+    ankunft: 'Das Gitter ist offen. Das Wappen gehört dir.',
     teile: [{ id: 'nehmen', text: 'Das Wappen aus der Nische nehmen', wenn: 'geloest', ziel: 'ding:wappen', schimmer: ['ding:wappen'] }] },
 
   chest517: { name: 'Vigenère-Truhe', ort: 'Vigenère-Kammer', auftrag: 'Entschlüssle den Text in der Vigenère-Kammer und öffne die Truhe neben der Maschine.', target: [-21.3, 0, -23.3], bereich: { x: [-23.5, -19.1], z: [-25.5, -21] }, lern: 'lern_vig',
-    ankunft: 'Das hier ist freiwillig, für Neugierige. Bert hat das Schlüsselwort selbst noch einmal verschlüsselt.',
+    ankunft: 'Die Truhe hält das Gitter vor dem Wappen geschlossen. Bert hat das Schlüsselwort selbst noch einmal verschlüsselt.',
     leucht: knapp({ an: 'welt', ort: [-20.05, 2.27, -25.44], b: 0.86, unter: true, text: ['Aus V wird?', 'Nur das letzte Wort'], bild: [
       (x, w, h, Z) => { Z.kacheln(x, 256, 116, 'STUV', 54); Z.arrow(x, 338, 164, 186, 164, 18); Z.handText(x, '3', 262, 192, 44, 50); },
       (x, w, h, Z) => { x.setLineDash([8, 8]); x.strokeRect(92, 72, 328, 40); x.strokeRect(92, 134, 130, 40); x.setLineDash([]); x.strokeRect(252, 130, 168, 48); Z.arrow(x, 336, 218, 336, 188, 12); }] }),

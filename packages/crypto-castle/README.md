@@ -21,8 +21,11 @@ Der Ordner ist kein npm-Paket. Das Spiel ist eine fertige Seite aus ES-Modulen m
   über alle Dateien, darum darf der Browser sie dauerhaft behalten (`packages/kurse/server/burg-seite.ts`).
 - Auswahl, Spielstand und Rolle kommen vom Server (`packages/kurse/server/burg.ts`, im Spiel `spiel/src/game/konto.js`). Ein Level ist geschafft, wenn
   alle Aufgaben gelöst sind.
-- Welche Themen ein Bereich hat, steht in `aufgaben.mjs`. Nach jeder Änderung daran oder an `spiel/src/chapters.js`: `node packages/crypto-castle/aufgaben.mjs`.
-  Ein Test vergleicht beides.
+- Die Lehrkraft wählt je Klasse die Themen von Turm, Burghof und Gruft und was davon in der Schatzhöhle vorkommt: „Themen“ im Kopf des Kurses unter
+  Aufgaben › Kurse oder „Themen wählen“ auf der Levelseite (`packages/kurse/server/burg-wahl.ts`, Tabelle `burg_auswahl`). Ohne Wahl gilt `STANDARD` in
+  `aufgaben.mjs`. Ändert sie die Themen später, zählt Gelöstes weiter und Neues ist offen.
+- `aufgaben.mjs` rechnet für jede mögliche Auswahl aus, welche Aufgaben, Minuten und Fundstücke dazugehören. Nach jeder Änderung daran, an
+  `spiel/src/chapters.js` oder an Namen und Minuten in `spiel/src/inhalt/`: `node packages/crypto-castle/aufgaben.mjs`. Ein Test vergleicht beides.
 
 ## Prüfen
 

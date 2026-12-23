@@ -11,3 +11,14 @@
 .burg-tabelle th, .burg-tabelle td { padding: var(--sp-2) var(--sp-3) var(--sp-2) 0; text-align: left; border-bottom: 1px solid var(--line); }
 .burg-tabelle thead th { font-size: var(--fs-sm); color: var(--muted); font-weight: var(--fw-semi); }
 .burg-tabelle tbody th { font-weight: var(--fw-semi); }
+
+/* Themen wählen (Levelseite und Aufgaben › Kurse) */
+.burg-themen { display: flex; flex-direction: column; min-width: 0; }
+.burg-themen h3 { margin: 6px 0 2px; font-size: 1.05rem; }
+.burg-themen h3 .muted { font-weight: 500; font-size: .9rem; margin-left: 6px; }
+.burg-themen p { margin: 0 0 4px; }
+.burg-thema { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 44px; padding: 8px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.burg-thema:has(:disabled) { cursor: default; }
+.burg-thema input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+.burg-minuten { font-variant-numeric: tabular-nums; }
+.burg-fehler { flex: 1 1 100%; }
