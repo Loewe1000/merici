@@ -6,27 +6,55 @@ import { useCommandLanguage } from "../../course/useCommandLanguage";
 import { figurText } from "../../course/figur";
 import { useFigur } from "../../course/useFigur";
 
-const ADVICE =
-  /^(Zeile \d+: )?(Prüfe|Prüf|Setze|Gehe|Geh|Sammle|Hole|Benutz|Baue|Stelle|Schaue|Schau|Versuche|Nutze|Lies|Lade|Ergänze|Achte|Denke|Vergleiche|Beginne|Starte|Wähle|Ändere|Entferne|Lösche|Schreibe|Verwende|Rechne|Zähle|Fahre|Melde|Gib |Kontrolliere|Überlege|Probiere)/;
+/** Anfänge der Aufforderungen in den Meldungen von Engine und Welten. */
+const ADVICE_VERBS = [
+  "Achte", "Ändere", "Antworte", "Baue", "Beantworte", "Bearbeite", "Bediene", "Beende", "Beginne", "Benutze",
+  "Definiere", "Denke", "Drehe", "Entferne", "Ergänze", "Ersetze", "Fahre", "Fange", "Fasse", "Flieg", "Fliege",
+  "Fordere", "Geh", "Gehe", "Gib", "Hänge", "Hole", "Höre", "Iss", "Kontrolliere", "Lade", "Lass", "Lege",
+  "Leite", "Lenke", "Lies", "Löse", "Lösche", "Markiere", "Melde", "Merke", "Nenne", "Nimm", "Nutze", "Plane",
+  "Probiere", "Prüf", "Prüfe", "Räume", "Rechne", "Rücke", "Rufe", "Sammle", "Schau", "Schaue", "Schicke",
+  "Schreibe", "Schwenke", "Sende", "Senke", "Setze", "Starte", "Stell", "Stelle(?! \\d)", "Steuere", "Trage",
+  "Überlege", "Urteile", "Verarbeite", "Verbinde", "Vergleiche", "Verlasse", "Vertausche", "Versuche",
+  "Verwende", "Wähle", "Weise", "Wiederhole", "Zähle", "Zeige",
+];
+const ADVICE = new RegExp(`^(Zeile \\d+: )?(${ADVICE_VERBS.join("|")})(?![a-zäöüß])`);
+/** Satzgrenze (ein Satz darf mit einer Zahl beginnen), aber nicht nach „z. B.“, „d. h.“, „bzw.“ oder einer Ordnungszahl („Der 2. Wert“). */
+const SENTENCE =
+  /(?<=[.!?])(?<!\b[zd]\.)(?<!\b(?:z\. B|d\. h|bzw)\.)(?<!\b(?:[Dd]er|[Dd]ie|[Dd]as|[Dd]en|[Dd]em|[Dd]es|[Ii]m|[Aa]m) \d{1,3}\.)\s+(?=[A-ZÄÖÜ0-9„"(])/;
+/** Eine bloße Zählung („3 von 4 Linien stimmen.“) nennt noch keine Ursache; die steht im Satz danach. */
+const TALLY = /^(?:Nur )?\d+ von \d+ \S+ (?:stimmt|stimmen|ist richtig|sind richtig)(?: nicht)?\.$/;
+/** Ein Satz, der mit einer Zahl beginnt und zum Befund davor gehört (eine weitere Zählung „5 von 13 …“ nicht). */
+const DETAIL = /^\d(?!\d* von \d)/;
+/**
+ * Trennt in Sätze. Zusammen bleiben eine bloße Zählung mit der Ursache danach und ein Befund mit seiner Zahl
+ * danach. Nach einer Aufforderung steht die Zahl für sich.
+ */
+function sentencesOf(text: string) {
+  const sentences: string[] = [];
+  for (const raw of text.split(SENTENCE)) {
+    const part = raw.trim();
+    if (!part) continue;
+    const last = sentences.at(-1);
+    if (last && !ADVICE.test(last) && (DETAIL.test(part) || (TALLY.test(last) && !ADVICE.test(part))))
+      sentences[sentences.length - 1] = `${last} ${part}`;
+    else sentences.push(part);
+  }
+  return sentences;
+}
+/** Der Zählsatz der Engine („3 von 7 Welten gelöst.“): klein unter dem Hauptsatz. */
+const COUNT =
+  /\s*(Deine Welt klappt, .*? noch nicht \(\d+ von \d+ Welten gelöst\)\.|\d+ von \d+ (?:Test)?[Ww]elten gelöst\.)/;
 
 /** Trennt die Meldung der Engine in den Befund und das, was als Nächstes zu tun ist (Sätze im Imperativ). */
-export function splitFeedback(message: string): {
-  finding: string;
-  advice: string;
-} {
-  const sentences = message
-    .split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ„"(])/)
-    .map((part) => part.trim())
-    .filter(Boolean);
+function splitFeedback(message: string) {
   const finding: string[] = [];
   const advice: string[] = [];
-  for (const sentence of sentences)
+  for (const sentence of sentencesOf(message))
     (ADVICE.test(sentence) ? advice : finding).push(sentence);
-  if (!finding.length) return { finding: advice.join(" "), advice: "" };
-  return { finding: finding.join(" "), advice: advice.join(" ") };
+  return finding.length ? { finding, advice } : { finding: advice, advice: [] };
 }
 
-/** Der Satz zum Befund (wahrscheinlichste Ursache zuerst), „So kommst du weiter“ und der Rest unter „Warum?“. */
+/** Der Satz zum Befund (wahrscheinlichste Ursache zuerst), „So kommst du weiter“, die Zählung der Welten und der Rest unter „Warum?“. */
 export function cardParts(message: string) {
   // „Außerdem: Die Aufgabe verlangt …“ ist kein Grund für diesen Fehler, sondern ein eigenes Ziel: separat zeigen.
   let also = "";
@@ -34,19 +62,21 @@ export function cardParts(message: string) {
     also = `Nutze ${what} in deinem Programm.`;
     return "";
   });
+  let count = "";
+  message = message.replace(COUNT, (_all, sentence: string) => {
+    count = sentence;
+    return "";
+  });
+  // Die Sätze nicht neu zusammensetzen: sonst hinge eine Zahl nach einer Aufforderung wieder am Befund davor.
   const { finding, advice } = splitFeedback(message);
-  const split = (text: string) =>
-    text
-      .split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ„"(])/)
-      .map((part) => part.trim())
-      .filter(Boolean);
-  const [main, ...moreFinding] = split(finding);
-  const [next, ...moreAdvice] = split(advice);
+  const [main, ...moreFinding] = finding;
+  const [next, ...moreAdvice] = advice;
   return {
     main: main ?? "",
     next: next ?? "",
     why: [...moreFinding, ...moreAdvice].join(" "),
     also,
+    count,
   };
 }
 
@@ -90,7 +120,7 @@ export function FeedbackCard({
   const ref = useReveal();
   const figur = useFigur();
   // Meldungen der Engine nennen die Figur als „Nutrotto“ und ihre Pronomen als Platzhalter.
-  const { main, next, why, also } = cardParts(figurText(message, figur));
+  const { main, next, why, also, count } = cardParts(figurText(message, figur));
   return (
     <div ref={ref} className="st-fb feedback-error">
       <p className="st-fb__head">
@@ -98,6 +128,7 @@ export function FeedbackCard({
         <span>{head}</span>
       </p>
       <p className="st-fb__msg">{main}</p>
+      {count && <p className="ui-meta st-fb__count">{count}</p>}
       {next && (
         <div className="st-fb__next">
           <Signpost size={18} aria-hidden="true" />

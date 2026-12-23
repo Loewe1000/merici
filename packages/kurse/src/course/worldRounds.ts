@@ -56,7 +56,7 @@ export function gradedRound(source: Task, seed: number): Task {
             testRound: true,
           }),
           `weitere-welt-${i + 1}`,
-          `Weitere Zufallswelt ${i + 1}`,
+          `Zufallswelt ${i + 1}`,
         ),
       ),
     ],

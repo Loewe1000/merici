@@ -11,6 +11,7 @@ import {
   type Task,
 } from "../../src/course/engine.ts";
 import { legacyTasks as tasks } from "../../src/course/tasks.ts";
+import { cardParts } from "../../src/ui/course/FeedbackCard.tsx";
 
 function unrestricted(task: Task): Task {
   return {
@@ -277,4 +278,39 @@ test("ein leeres Programm meldet \"noch leer\", nicht eine fehlende Solange-Schl
   assert.notEqual(leer.status, "success");
   assert.match(leer.message, /noch leer/);
   assert.doesNotMatch(leer.message, /Solange/);
+});
+
+test("an uncalled function leads the message only when the run ended without an error", () => {
+  const base = unrestricted(tasks[0]);
+  const task: Task = {
+    ...base,
+    available: [...base.available, "define", "call"],
+    world: [".~"],
+    start: { x: 0, z: 0, direction: 1 as const },
+  };
+  const helper: Program[number] = { type: "define", name: "hilfe", params: [], body: [{ type: "left" }] };
+  const crashed = evaluateProgram(task, [helper, { type: "move" }]).message;
+  assert.match(crashed, /^(?!Du hast eine Funktion).*Wasser.*Außerdem: Du hast eine Funktion definiert, aber nie aufgerufen\./s);
+  const missed = evaluateProgram(task, [helper, { type: "left" }]).message;
+  assert.match(missed, /^Du hast eine Funktion definiert, aber nie aufgerufen\./);
+});
+
+test("the feedback card keeps the cause in the main sentence", () => {
+  assert.equal(
+    cardParts("1 von 4 Linien stimmen. 3 Linien fehlen noch oder liegen woanders.").main,
+    "1 von 4 Linien stimmen. 3 Linien fehlen noch oder liegen woanders.",
+  );
+  assert.equal(
+    cardParts("20 von 20 Linien stimmen. Eine Linie ist zu viel.").main,
+    "20 von 20 Linien stimmen. Eine Linie ist zu viel.",
+  );
+  const uncalled = cardParts(
+    "Du hast eine Funktion definiert, aber nie aufgerufen. Rufe sie auf, erst dann läuft sie. 15 Felder stimmen noch nicht.",
+  );
+  assert.equal(uncalled.main, "Du hast eine Funktion definiert, aber nie aufgerufen.");
+  assert.equal(uncalled.why, "15 Felder stimmen noch nicht.");
+  assert.equal(
+    cardParts("Hinter FROM (bzw. JOIN) fehlt der Name einer Tabelle.").main,
+    "Hinter FROM (bzw. JOIN) fehlt der Name einer Tabelle.",
+  );
 });
