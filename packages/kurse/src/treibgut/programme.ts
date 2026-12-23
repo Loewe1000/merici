@@ -27,7 +27,8 @@ export interface Programm {
   /** Im Papierkorb seit */
   weg?: number;
 }
-export const MAX_PROGRAMME = 60;
+/** Zu jedem Auftrag gehört ein eigenes Programm, dazu kommen die für den freien Fluss. */
+export const MAX_PROGRAMME = 120;
 export const MAX_FASSUNGEN = 20;
 export const MAX_CODE = 12_000;
 export const MAX_NAME = 40;

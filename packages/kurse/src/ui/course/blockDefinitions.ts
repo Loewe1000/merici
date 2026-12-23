@@ -10,7 +10,10 @@ import { newVariableButton } from "./variableField";
 import {
   deleteFunction,
   functionDefinitions,
+  NutNameField,
   NutParamField,
+  labelCall,
+  labelDefinition,
   openEditFunction,
 } from "./functionBlocks";
 
@@ -516,20 +519,17 @@ const icon = (plus: boolean) =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"><circle cx="11" cy="11" r="10" fill="white" fill-opacity=".22"/><path d="M6 11h10${plus ? "M11 6v10" : ""}" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>`)}`;
 for (const [type, prefix, label, colour, isList] of [
   ["nut_list", "ITEM", "Liste", colors.data, true],
-  ["nut_call", "ARG", "rufe", colors.function, false],
-  ["nut_callValue", "ARG", "Ergebnis von", colors.function, false],
+  ["nut_call", "ARG", "", colors.function, false],
+  ["nut_callValue", "ARG", "", colors.function, false],
 ] as const) {
   const reporterCall = type === "nut_callValue";
   Blockly.Blocks[type] = {
     init(this: VariableBlock) {
-      const header = this.appendDummyInput("HEADER").appendField(label);
-      // Der Name eines Aufrufs ist fester Text aus der Palette („Neue Funktion anlegen“), nie ein Eingabefeld.
-      if (!isList)
-        header.appendField(
-          new Blockly.FieldLabelSerializable(""),
-          "NAME",
-        );
+      const header = this.appendDummyInput("HEADER");
+      // Der Name eines Aufrufs kommt aus der Palette („Neue Funktion anlegen“), nie aus einem Eingabefeld.
+      if (!isList) header.appendField(new NutNameField(""), "NAME");
       else {
+        header.appendField(label);
         header.appendField(
           new Blockly.FieldImage(icon(false), 22, 22, "Eingabe entfernen", () =>
             this.changeCount_(-1),
@@ -596,20 +596,25 @@ for (const [type, prefix, label, colour, isList] of [
           : 0,
       );
       // Der Vorrat nennt die Parameternamen gleich mit (sie werden nicht gespeichert, sondern aus der Definition gelesen).
-      if (!isList && Array.isArray(state.params))
-        state.params.forEach((name, i) => {
-          const field = this.getInput(`${prefix}${i}`)?.fieldRow[0];
-          if (field && typeof name === "string") field.setValue(`${name}:`);
-        });
+      if (!isList && Array.isArray(state.params)) {
+        (this as any).params_ = state.params.map(String);
+        (this as any).relabel_();
+      }
     },
+    ...(!isList && {
+      relabel_(this: BlocklyTypes.Block & { params_?: string[] }) {
+        labelCall(this, this.params_ ?? []);
+      },
+    }),
     updateShape_(this: VariableBlock, count: number) {
       for (let i = this.count_ - 1; i >= count; i--)
         this.removeInput(`${prefix}${i}`);
       for (let i = this.count_; i < count; i++)
         this.appendValueInput(`${prefix}${i}`).appendField(
-          isList ? (i ? "," : "") : `${i + 1}:`,
+          isList ? (i ? "," : "") : new Blockly.FieldLabel(""),
         );
       this.count_ = count;
+      (this as any).relabel_?.();
     },
     changeCount_(this: VariableBlock, delta: number) {
       if (this.isInFlyout || !this.isEditable()) return;
@@ -720,12 +725,12 @@ Blockly.Blocks["nut_define"] = {
     const label = name ?? this.getFieldValue("NAME") ?? "befehl";
     if (this.getInput("HEADER")) this.removeInput("HEADER");
     const header = this.appendDummyInput("HEADER").appendField("definiere");
-    header.appendField(new Blockly.FieldLabelSerializable(label), "NAME");
-    if (params.length) header.appendField("mit");
+    header.appendField(new NutNameField(label), "NAME");
     params.forEach((id, i) => {
-      if (i) header.appendField("und");
+      header.appendField(new Blockly.FieldLabel(""), `T${i}`);
       header.appendField(new NutParamField(id), `PARAM${i}`);
     });
+    header.appendField(new Blockly.FieldLabel(""), `T${params.length}`);
     header.appendField(
       new Blockly.FieldImage(pencil, pencilSize, pencilSize, "Befehl bearbeiten", () =>
         openEditFunction(this.workspace, this),
@@ -737,6 +742,10 @@ Blockly.Blocks["nut_define"] = {
       if (id && this.workspace.getVariableMap().getVariableById(id))
         this.setFieldValue(id, `PARAM${i}`);
     });
+    labelDefinition(this);
+  },
+  relabel_(this: DefineBlock) {
+    if (this.getField("T0")) labelDefinition(this);
   },
 };
 
@@ -752,7 +761,7 @@ Blockly.common.defineBlocksWithJsonArray(
           ? dropdown(`ARG${i}`, param.options)
           : value(`ARG${i}`, param.type === "number" ? "Number" : "String"),
       ),
-      colour: universe.colour,
+      colour: universe.gruppen?.[spec.gruppe ?? ""]?.colour ?? universe.colour,
       tooltip: spec.tooltip,
       inputsInline: true,
       ...("returns" in spec
@@ -859,7 +868,8 @@ function worldToolboxBlock(spec: Universe["commands"][number]) {
     ...(Object.keys(inputs).length ? { inputs } : {}),
   };
 }
-const VARIABLE_FEATURES = ["set", "change", "for", "define", "append", "setItem"];
+/** Erst damit legt das Kind selbst Variablen an; Zählvariable und Eingaben eigener Befehle bringen ihren Block mit. */
+const MERKEN_FEATURES = ["set", "change", "append", "setItem"];
 export type Toolbox = {
   kind: "categoryToolbox";
   contents: { kind: string; name: string; colour: string; contents: any[] }[];
@@ -890,7 +900,7 @@ export function taskToolbox(task: Task): Toolbox {
         ...(has("build") ? [block("build")] : []),
         ...(has("interact") ? [block("interact")] : []),
       ]),
-      ...category("Schleifen", colors.loop, [
+      ...category("Wiederholen", colors.loop, [
         ...(has("repeat") ? [block("repeat", { COUNT: shadowNumber(3) })] : []),
         ...(has("while")
           ? [block("while", { CONDITION: shadowSensor() })]
@@ -902,6 +912,8 @@ export function taskToolbox(task: Task): Toolbox {
                 END: shadowNumber(3),
                 STEP: shadowNumber(1),
               }),
+              // Ohne „setze“ gibt es keine Kategorie „Merken“: Die Zählvariable liegt dann gleich beim Block.
+              ...(MERKEN_FEATURES.some(has) ? [] : [block("var")]),
             ]
           : []),
       ]),
@@ -927,9 +939,9 @@ export function taskToolbox(task: Task): Toolbox {
             ]
           : []),
       ]),
-      ...category("Variablen", colors.variable, [
+      ...category("Merken", colors.variable, !MERKEN_FEATURES.some(has) ? [] : [
         // Variablen werden hier angelegt, nicht in Blöcken getippt.
-        ...(VARIABLE_FEATURES.some(has) ? [newVariableButton()] : []),
+        newVariableButton(),
         ...(has("set") ? [block("set", { VALUE: shadowNumber(0) })] : []),
         ...(has("set") || has("for") || has("define") ? [block("var")] : []),
         ...(has("change") ? [block("change", { VALUE: shadowNumber(1) })] : []),
@@ -959,7 +971,7 @@ export function taskToolbox(task: Task): Toolbox {
             ]
           : []),
       ]),
-      ...category("Ein / Ausgabe", colors.text, [
+      ...category("Text und Ausgabe", colors.text, [
         ...(has("read") ? [block("read")] : []),
         ...(has("write")
           ? [block("write", { VALUE: shadowText("Fertig") }), block("text")]
@@ -1040,12 +1052,13 @@ function worldToolbox(
     kind: "categoryToolbox",
     contents: [
       // Im Hof heißt die Kategorie „Drohne“ (die Welt heißt Hof-Schule, der Spielplatz Drohnenhof).
-      ...category(
-        universe.title,
-        universe.colour,
-        commands.map(worldToolboxBlock),
-      ),
-      ...category("Sensoren", universe.colour, sensors.map(worldToolboxBlock)),
+      ...(universe.gruppen
+        ? Object.entries(universe.gruppen).flatMap(([id, g]) =>
+            category(g.name, g.colour, [...commands, ...sensors].filter((spec) => spec.gruppe === id).map(worldToolboxBlock)))
+        : [
+            ...category(universe.title, universe.colour, commands.map(worldToolboxBlock)),
+            ...category("Schauen", colors.sensor, sensors.map(worldToolboxBlock)),
+          ]),
       ...shared.filter((entry: any) => entry.contents.length),
     ],
   };

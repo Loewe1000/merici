@@ -1,23 +1,26 @@
-// Treibgut: Laufzeit wie die Kurs-Engine, Musterprogramme je Ausbau, Abkürzungen, Testbecken und Prüfungen.
+// Treibgut: Laufzeit wie die Kurs-Engine, Baum, Welt, freier Fluss mit Testbecken, Bibliothek und Spielstand. Aufträge: course-treibgut-auftraege.test.ts
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fromCode, toCode } from "../../src/course/code.ts";
+import { fromCode } from "../../src/course/code.ts";
 import { runProgram, type Program, type Value } from "../../src/course/engine.ts";
 import { fuehreProgramm } from "../../src/treibgut/laufzeit.ts";
-import { ausbau, BAUM, bausteine, SCHIFFE, schaltetFrei, verbindung } from "../../src/treibgut/baum.ts";
+import { ALLE_WELTBEFEHLE, ANFANG, ausbau, BAUM, bausteine, SCHIFFE, START_BAUSTEINE, schaltetFrei, verbindung } from "../../src/treibgut/baum.ts";
 import { Betrieb, messe, pannenZahl, pruefungOffen, type Flotte, type Messung } from "../../src/treibgut/betrieb.ts";
-import { fass, fassOrt, flossZiel, kanalNetz, kisteZahl, netzVon, neueWerft, REZEPTE, zettelLang, zettelText } from "../../src/treibgut/welt.ts";
+import { fass, fassOrt, flossZiel, kanalNetz, kisteZahl, netzVon, neueWerft, REZEPTE, treibgutBei, zettelLang, zettelText } from "../../src/treibgut/welt.ts";
 import { aendere, besteFassung, legeAn, MAX_FASSUNGEN, MAX_PROGRAMME, passtHinein, trageEin, type Programm } from "../../src/treibgut/programme.ts";
-import { gleichesProgramm, uebersetze } from "../../src/treibgut/sprachen.ts";
+import { uebersetze } from "../../src/treibgut/sprachen.ts";
 import { geschafft, neuerStand, pruefeStand } from "../../src/treibgut/stand.ts";
 import { neueWimpel, WIMPEL } from "../../src/treibgut/wimpel.ts";
-import { FREIE_AUFGABE, spielAufgabe } from "../../src/treibgut/aufgabe.ts";
-import { lies, MUSTER, type MusterName } from "../../src/treibgut/muster.ts";
+import { FREIE_AUFGABE } from "../../src/treibgut/aufgabe.ts";
+import { lies } from "../../src/treibgut/muster.ts";
+import { ALLES, FLOSS, LOESUNGEN, OBEN, WERKBANK } from "../../src/treibgut/loesungen.ts";
+import { AUFTRAEGE } from "../../src/treibgut/auftraege.ts";
 
 const mit = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, 0]));
-const BIS_JOLLE = ["schleife", "kescher", "schienen", "fernrohr", "haken"];
-const NACH_JOLLE = [...BIS_JOLLE, "jolle", "steg2", "werkbank", "zettel", "saege", "floss"];
-const p = (name: MusterName) => lies(MUSTER[name].code);
+const BIS_JOLLE = ["schienen", "kescher", "schleife", "zaehler", "auge", "weiche", "fernrohr", "merker", "befehle", "jolle"];
+const NACH_JOLLE = [...BIS_JOLLE, "uhr", "haken", "steg2", "werkbank", "zettel", "saege", "floss"];
+const JOLLE = lies(LOESUNGEN["jolle-1"]);
+const FLOTTE: Flotte = { steg: lies(ALLES(true)), steg2: lies(OBEN), werkbank: lies(WERKBANK), floss: lies(FLOSS) };
 const zeige = (name: string, m: Messung) =>
   console.log(name.padEnd(26), Object.entries(m.gut).filter(([, n]) => n).map(([g, n]) => `${g} ${n}`).join("  "), "| Pannen", pannenZahl(m.pannen), JSON.stringify(m.fehler) === "{}" ? "" : JSON.stringify(m.fehler));
 const probe = (name: string, flotte: Flotte, ab: Record<string, number>) => { const m = messe(flotte, ab); zeige(name, m); assert.deepEqual(m.fehler, {}, name); return m; };
@@ -44,30 +47,48 @@ test("Laufzeit rechnet wie die Kurs-Engine", () => {
 });
 
 test("Endlosschleife ohne Zeit wird angehalten, mit Zeit läuft sie weiter", () => {
-  const w = neueWerft(mit("schleife"));
+  const w = neueWerft(mit(...BIS_JOLLE));
   const b = new Betrieb(w);
   b.starte("steg", lies("while True:\n    x = 1"));
   b.takt();
   assert.equal(b.motoren.steg!.stand, "fehler");
   assert.match(b.motoren.steg!.fehler!.text, /keine Zeit/);
-  b.starte("steg", p("holz"));
+  b.starte("steg", JOLLE);
   for (let i = 0; i < 5000; i++) b.takt();
   assert.equal(b.motoren.steg!.stand, "laeuft");
-  assert.ok(w.lager.holz >= 4999);
+  w.bahn.steg = 0;
+  b.starte("steg", JOLLE);
+  assert.equal(w.bahn.steg, 2, "jeder Start beginnt in der Mitte");
+  assert.ok(w.lager.holz >= 500);
   assert.ok(w.weg.length < 80, "gefangene Stücke werden vergessen");
 });
 
 test("Baum: Vorgänger, Texte und Bausteine stimmen", () => {
   const ids = new Set(BAUM.map((a) => a.id));
+  const schon = new Set<string>();
   for (const a of BAUM) {
     for (const v of a.von) assert.ok(ids.has(v) && BAUM.findIndex((x) => x.id === v) < BAUM.indexOf(a), `${a.id} nach ${v}`);
-    for (const text of [a.kurz, a.auftrag, ...a.tipps, a.idee, a.name]) assert.doesNotMatch(text, / – |—|"\w+ \w+"/, a.id);
+    for (const text of [a.kurz, a.idee, a.name]) assert.doesNotMatch(text, / – |—|"\w+ \w+"/, a.id);
     if (a.beispiel) lies(a.beispiel);
-    if (a.bausteine.length) assert.equal(a.tipps.length, 3, `${a.id}: drei Tipps`);
+    a.bausteine.forEach((b) => schon.add(b));
   }
+  assert.ok(ALLE_WELTBEFEHLE.every((b) => schon.has(b) || (START_BAUSTEINE as readonly string[]).includes(b)), "jeder Befehl wird irgendwo freigeschaltet");
+  // Bis zum ersten Schiff ein gerader Weg ohne Preise: Man kommt nur mit den Aufträgen weiter, nie durch Warten.
+  const weg = BAUM.slice(0, BIS_JOLLE.length);
+  assert.deepEqual(weg.map((a) => a.id), BIS_JOLLE);
+  weg.forEach((a, i) => assert.deepEqual([a.von, a.preis], [i ? [BIS_JOLLE[i - 1]] : [], {}], a.id));
   assert.equal(schaltetFrei("scoop")!.id, "kescher");
-  assert.ok(!bausteine(mit("schleife"), "steg", true).includes("for") && bausteine(mit("schleife"), "steg").includes("for"));
+  assert.deepEqual(bausteine({}, "steg"), [...START_BAUSTEINE]);
   assert.ok(!bausteine(mit(...NACH_JOLLE), "werkbank").includes("grasp"));
+});
+
+test("Fluss: Es treibt so wenig, dass man entscheiden kann, und jedes Stück liegt lange genug im Blick", () => {
+  const w = neueWerft(mit(...BIS_JOLLE));
+  const zahl: Record<string, number> = {};
+  for (let a = 200; a < 700; a++) for (let b = 0; b < 5; b++) { const t = treibgutBei(w, b, a, 0); if (t) zahl[t.ding] = (zahl[t.ding] ?? 0) + 1; }
+  const jeTakt = Object.values(zahl).reduce((x, y) => x + y, 0) / 500;
+  assert.ok(jeTakt > 0.4 && jeTakt < 1, `Stücke je Takt auf allen Bahnen: ${jeTakt}`);
+  assert.ok(zahl.Holz > zahl.Flasche && zahl.Flasche > 0);
 });
 
 test("Fluss: Fässer bleiben auf den Bahnen, Zettel und Schlösser sind lösbar", () => {
@@ -81,7 +102,7 @@ test("Fluss: Fässer bleiben auf den Bahnen, Zettel und Schlösser sind lösbar"
     assert.match(zettelText(k), /^([1-9][HNSBR]){2,5}$/);
     assert.doesNotMatch(zettelText(k), /([HNSBR])\d\1/);
     const z = kisteZahl({ ab: mit("tresor") }, k);
-    assert.ok(z >= 1 && z <= (k % 2 ? 1000 : 100));
+    assert.ok(z >= 1 && z <= (k % 2 ? 1023 : 63));
   }
   assert.equal(zettelLang("3H2N"), "HHHNN");
   const rohstoff = (t: string): string[] => (REZEPTE[t] ? REZEPTE[t].flatMap(rohstoff) : [t]);
@@ -103,93 +124,54 @@ test("Kanäle: jede Karte hängt zusammen, das Ziel ist nie der eigene Platz", (
   }
 });
 
-test("Musterprogramme: jeder Ausbau lohnt sich", () => {
-  const holz = probe("nur Holz", { steg: p("holz") }, mit("schleife"));
-  assert.equal(holz.gut.holz, 100);
-  const alt = probe("nur Holz mit Flaschen", { steg: p("holz") }, mit("schleife", "kescher"));
-  assert.ok(alt.gut.holz < 60 && alt.gut.flasche === 0, "das alte Programm bricht ein");
-  const takt = probe("Uhr", { steg: p("uhr") }, mit("schleife", "kescher"));
-  assert.ok(takt.gut.flasche >= 19 && pannenZahl(takt.pannen) === 0);
-  const fern = probe("Fernrohr", { steg: p("fernrohr") }, mit("schleife", "kescher", "schienen", "fernrohr"));
-  assert.ok(fern.gut.flasche > takt.gut.flasche);
-  const jagd = probe("Fass hinterher", { steg: p("hinterher") }, mit(...BIS_JOLLE));
-  const treff = probe("Fass Treffpunkt", { steg: p("meister") }, mit(...BIS_JOLLE));
-  assert.ok(jagd.gut.fass <= 1 && treff.gut.fass >= 5);
-});
-
-test("Die Jolle braucht ein Programm für alles", () => {
+test("Freier Fluss: Kluge Programme holen mehr, Geduld allein reicht nicht", () => {
   const ab = mit(...BIS_JOLLE);
-  const soll = ausbau("jolle")!.pruefung!;
-  assert.deepEqual(pruefungOffen(soll, messe({ steg: p("meister") }, ab)), []);
-  for (const name of ["holz", "uhr", "fernrohr", "hinterher"] as const) assert.ok(pruefungOffen(soll, messe({ steg: p(name) }, ab)).length > 0, name);
+  const stur = probe("nur Zange", { steg: lies("while True:\n    greife()") }, ab);
+  const mitte = probe("nur Mitte", { steg: lies("while True:\n    if ist_da(\"Holz\"):\n        greife()\n    else:\n        if ist_da(\"Flasche\"):\n            fische()\n        else:\n            warte(1)") }, ab);
+  const klug = probe("mit Fernrohr", { steg: JOLLE }, ab);
+  assert.ok(mitte.gut.holz > stur.gut.holz && klug.gut.holz + klug.gut.flasche > mitte.gut.holz + mitte.gut.flasche);
+  assert.equal(pannenZahl(klug.pannen), 0);
+  const alles = probe("Fässer dazu", { steg: lies(ALLES(false)) }, mit(...BIS_JOLLE, "uhr", "haken"));
+  assert.ok(alles.gut.fass >= 5);
 });
 
-test("Nach der Flut hilft die Uhr nicht mehr", () => {
-  const ab = mit(...BIS_JOLLE, "jolle");
-  const uhr = probe("Uhr nach der Flut", { steg: p("uhr") }, ab);
-  const meister = probe("Meister nach der Flut", { steg: p("meister") }, ab);
-  assert.ok(pannenZahl(uhr.pannen) > 15 && meister.gut.flasche > uhr.gut.flasche * 2);
-});
-
-test("Werkbank: Halbieren öffnet Kisten, Durchzählen nicht", () => {
-  const ab = mit(...BIS_JOLLE, "jolle", "werkbank");
-  const gut = probe("Halbieren", { steg: p("kisten"), werkbank: p("halbieren") }, ab);
-  const zaehlen = probe("Durchzählen", { steg: p("kisten"), werkbank: p("zaehlen") }, ab);
-  assert.ok(gut.gut.messing >= 6 && zaehlen.gut.messing <= 2);
-  const gross = probe("Halbieren groß", { steg: p("kisten"), werkbank: p("halbieren") }, { ...ab, tresor: 0 });
-  assert.ok(gross.gut.messing > gut.gut.messing * 1.4);
-});
-
-test("Flaschenpost, Werkstatt und Floß", () => {
-  const ab = mit(...NACH_JOLLE);
-  const post = probe("Zettel", { steg: p("kisten"), werkbank: p("vorleser") }, ab);
-  assert.ok(post.gut.plan >= 5 && post.pannen.falsch === 0);
-  const bau = probe("Werkstatt", { steg: p("kisten"), werkbank: p("baumeister") }, ab);
-  assert.ok(bau.gut.baugruppe >= 2 && bau.pannen.fehlt === 0);
-  const irr = probe("Floß irgendwie", { floss: p("herumfahren") }, ab);
-  const kurz = probe("Floß kürzester Weg", { floss: p("kuerzester") }, ab);
-  assert.ok(kurz.gut.bernstein > irr.gut.bernstein * 1.5 && irr.gut.bernstein > 0);
-  const gross = probe("Floß große Karte", { floss: p("kuerzester") }, { ...ab, seekarte: 0 });
-  assert.ok(gross.gut.bernstein > kurz.gut.bernstein);
-});
-
-test("Kutter und Dreimaster: die Musterflotte besteht, ein Roboter allein nicht", () => {
-  const flotte: Flotte = { steg: p("kisten"), steg2: p("oben"), werkbank: p("allesWerkbank"), floss: p("kuerzester") };
-  const kutter = probe("Flotte Kutter", flotte, { ...mit(...NACH_JOLLE), doppel: 0 });
+test("Kutter und Dreimaster: die ganze Flotte besteht, ein Greifer allein nicht", () => {
+  const kutter = probe("Flotte Kutter", FLOTTE, mit(...NACH_JOLLE));
   assert.deepEqual(pruefungOffen(ausbau("kutter")!.pruefung!, kutter), []);
-  const drei = probe("Flotte Dreimaster", flotte, { ...mit(...NACH_JOLLE), doppel: 0, tresor: 0, seekarte: 0, kutter: 0 });
+  const drei = probe("Flotte Dreimaster", FLOTTE, mit(...NACH_JOLLE, "doppel", "tresor", "seekarte", "kutter"));
   assert.deepEqual(pruefungOffen(ausbau("dreimaster")!.pruefung!, drei), []);
-  const ohne = messe({ steg: p("kisten"), werkbank: p("halbieren") }, { ...mit(...NACH_JOLLE), doppel: 0 });
-  assert.ok(pruefungOffen(ausbau("kutter")!.pruefung!, ohne).length > 0);
+  assert.ok(pruefungOffen(ausbau("kutter")!.pruefung!, messe({ steg: FLOTTE.steg }, mit(...NACH_JOLLE))).length > 0);
+  // Jeder Ausbau zählt: Alles, was es nach der Jolle gibt, führt zum Dreimaster, nur das schnelle Tempo ist Zugabe.
+  const noetig = (id: string): string[] => [id, ...ausbau(id)!.von.filter((v) => v !== "start").flatMap(noetig)];
+  assert.deepEqual(BAUM.map((x) => x.id).filter((id) => !noetig("dreimaster").includes(id)), ["zeitraffer"]);
+  const ohne = (weg: string) => mit(...[...NACH_JOLLE, "doppel", "tresor", "seekarte", "kutter"].filter((x) => x !== weg));
+  for (const weg of ["doppel", "tresor"]) assert.ok(pruefungOffen(ausbau("dreimaster")!.pruefung!, probe(`ohne ${weg}`, FLOTTE, ohne(weg))).length > 0, weg);
   assert.equal(SCHIFFE.length, 3);
 });
 
-test("Ganzes Spiel: mit den Musterprogrammen bis zum Dreimaster", () => {
-  const w = neueWerft();
-  const kaufe = (id: string, flotte: Flotte) => {
+test("Preise nach der Jolle: Mit den Programmen der Aufträge ist jeder Ausbau in kurzer Zeit bezahlt", () => {
+  const w = neueWerft(mit(...BIS_JOLLE));
+  const flotte = (): Flotte => ({
+    steg: w.ab.haken !== undefined ? lies(ALLES(w.ab.werkbank !== undefined)) : JOLLE,
+    ...(w.ab.steg2 !== undefined ? { steg2: FLOTTE.steg2 } : {}), ...(w.ab.werkbank !== undefined ? { werkbank: FLOTTE.werkbank } : {}), ...(w.ab.floss !== undefined ? { floss: FLOTTE.floss } : {}),
+  });
+  const dauer: string[] = [];
+  for (const id of ["uhr", "haken", "werkbank", "steg2", "zettel", "saege", "floss", "doppel", "tresor", "seekarte", "kutter", "dreimaster"]) {
     const a = ausbau(id)!;
     const b = new Betrieb(w);
-    for (const [r, prog] of Object.entries(flotte)) b.starte(r as never, prog as Program);
+    for (const [r, prog] of Object.entries(flotte())) b.starte(r as never, prog as Program);
     const start = w.uhr;
     while (!Object.entries(a.preis).every(([g, n]) => w.lager[g as never] >= n!)) {
       b.takt();
-      if (w.uhr - start > 20000) assert.fail(`${id} ist nicht zu bezahlen: ${JSON.stringify(w.lager)}`);
+      // Die Werkbank frisst Holz: Sind genug Teile da, macht sie Pause.
+      if (w.lager.baugruppe >= (a.preis.baugruppe ?? 0) && w.lager.messing >= (a.preis.messing ?? 0) && w.lager.plan >= (a.preis.plan ?? 0)) b.halte("werkbank");
+      if (w.uhr - start > 1500) assert.fail(`${id} ist nicht zu bezahlen: ${JSON.stringify(w.lager)}`);
     }
     for (const [g, n] of Object.entries(a.preis)) (w.lager as Record<string, number>)[g] -= n!;
     w.ab[id] = w.uhr;
-    return `${id} ${w.uhr - start}`;
-  };
-  const plan: [string, Flotte][] = [
-    ["schleife", { steg: lies("greife()\n".repeat(6)) }], ["kescher", { steg: p("holz") }], ["schienen", { steg: p("uhr") }], ["fernrohr", { steg: p("uhr") }],
-    ["haken", { steg: p("fernrohr") }], ["doppel", { steg: p("meister") }], ["jolle", { steg: p("meister") }], ["werkbank", { steg: p("meister") }],
-    ["zettel", { steg: p("kisten"), werkbank: p("halbieren") }], ["steg2", { steg: p("kisten"), werkbank: p("halbieren") }],
-    ["saege", { steg: p("kisten"), steg2: p("oben"), werkbank: p("vorleser") }], ["floss", { steg: p("kisten"), steg2: p("oben"), werkbank: p("allesWerkbank") }],
-    ["tresor", { steg: p("kisten"), steg2: p("oben"), werkbank: p("allesWerkbank"), floss: p("kuerzester") }],
-    ["seekarte", { steg: p("kisten"), steg2: p("oben"), werkbank: p("allesWerkbank"), floss: p("kuerzester") }],
-    ["kutter", { steg: p("kisten"), steg2: p("oben"), werkbank: p("allesWerkbank"), floss: p("kuerzester") }],
-    ["dreimaster", { steg: p("kisten"), steg2: p("oben"), werkbank: p("allesWerkbank"), floss: p("kuerzester") }],
-  ];
-  console.log("Takte je Ausbau:", plan.map(([id, f]) => kaufe(id, f)).join(", "), "| gesamt", w.uhr);
+    dauer.push(`${id} ${w.uhr - start}`);
+  }
+  console.log("Takte je Ausbau:", dauer.join(", "));
 });
 
 test("Bibliothek: Namen, Logbuch, Papierkorb und Größengrenze", () => {
@@ -214,42 +196,44 @@ test("Bibliothek: Namen, Logbuch, Papierkorb und Größengrenze", () => {
 
 test("Spielstand: Rundreise und Schutz vor Unsinn", () => {
   const s = neuerStand();
-  Object.assign(s.werft.ab, { schleife: 6, kescher: 30 });
-  s.programme = legeAn([], { art: "greifer", sprache: "python", code: MUSTER.uhr.code }, 5)!.liste;
+  BIS_JOLLE.forEach((id, i) => { s.werft.ab[id] = i; });
+  s.programme = legeAn([], { art: "greifer", sprache: "python", code: LOESUNGEN["jolle-1"] }, 5)!.liste;
   s.zuteilung.steg = "p1";
+  Object.assign(s, { geschafft: ["start-1", "start-2"], loesung: { "start-1": "p1" }, auftrag: "schienen-1", frei: true });
   const b = new Betrieb(s.werft);
-  b.starte("steg", p("uhr"));
+  b.starte("steg", JOLLE);
   for (let i = 0; i < 100; i++) b.takt();
   const zurueck = pruefeStand(JSON.parse(JSON.stringify(s)))!;
   assert.deepEqual(zurueck, JSON.parse(JSON.stringify(s)));
-  assert.equal(pruefeStand({ v: 2 }), null);
-  const krumm = pruefeStand({ v: 1, werft: { uhr: -5, ab: { dreimaster: 3, schleife: 1, quatsch: 2 }, lager: { holz: "viel", fass: 1e99 }, weg: ["<b>"] }, programme: [{ id: "x" }, 7], zuteilung: { steg: "p9" } })!;
-  assert.deepEqual([krumm.werft.ab, krumm.werft.lager.holz, krumm.werft.lager.fass, krumm.programme, krumm.zuteilung], [{ schleife: 1 }, 0, 0, [], {}]);
+  assert.ok(geschafft(zurueck));
+  assert.equal(pruefeStand({ v: 3 }), null);
+  const krumm = pruefeStand({ v: 2, werft: { uhr: -5, ab: { dreimaster: 3, schienen: 1, quatsch: 2 }, lager: { holz: "viel", fass: 1e99 }, weg: ["<b>"] }, programme: [{ id: "x" }, 7], zuteilung: { steg: "p9" }, geschafft: ["x", 3, "start-1"], auftrag: "floss-1", loesung: { "start-1": "p9" }, frei: true })!;
+  assert.deepEqual([krumm.werft.ab, krumm.werft.lager.holz, krumm.werft.lager.fass, krumm.programme, krumm.zuteilung], [{ schienen: 1 }, 0, 0, [], {}]);
+  assert.deepEqual([krumm.geschafft, krumm.auftrag, krumm.loesung, krumm.frei], [["start-1"], "start-2", {}, false], "ein gesperrter Auftrag springt zum nächsten offenen");
   assert.ok(!geschafft(krumm));
 });
 
-test("Wimpel: jeder ist mit einem Musterprogramm erreichbar, das Startprogramm holt höchstens einen", () => {
+test("Alter Spielstand: Der Baum beginnt neu, die Programme bleiben und laufen weiter", () => {
+  const alt = { v: 1, werft: { uhr: 900, ab: { schleife: 1, kescher: 2 }, lager: { holz: 50 } }, programme: [{ id: "p1", name: "Meins", art: "greifer", sprache: "python", code: "while True:\n    kescher()\n    warte()", logbuch: [], notiz: "", geaendert: 3 }], zuteilung: { steg: "p1" } };
+  const neu = pruefeStand(alt)!;
+  assert.deepEqual([neu.v, neu.werft.ab, neu.werft.lager.holz, neu.auftrag], [2, {}, 0, AUFTRAEGE[0].id]);
+  assert.equal(neu.programme[0].code, "while True:\n    fische()\n    warte(1)");
+  assert.doesNotThrow(() => lies(neu.programme[0].code));
+});
+
+test("Wimpel: jeder ist erreichbar, ein einziger Griff holt keinen", () => {
   const s = neuerStand();
   s.programme = Array.from({ length: 8 }).reduce<Programm[]>((l) => legeAn(l, { art: "greifer", sprache: "blocks" }, 1)!.liste, []);
-  const alle = { ...mit(...NACH_JOLLE), doppel: 0, tresor: 0, seekarte: 0 };
-  const flotte: Flotte = { steg: p("kisten"), steg2: p("oben"), werkbank: p("allesWerkbank"), floss: p("kuerzester") };
   const geholt = new Set<string>();
-  for (const [f, ab] of [[flotte, alle], [{ steg: p("uhr") }, mit("schleife", "kescher")], [{ steg: p("meister") }, mit(...BIS_JOLLE)]] as [Flotte, Record<string, number>][])
+  const kurz = lies("while True:\n    if ist_da(\"Holz\"):\n        greife()\n    else:\n        if ist_da(\"Flasche\"):\n            fische()\n        else:\n            warte(1)");
+  for (const [f, ab] of [[FLOTTE, mit(...NACH_JOLLE, "tresor", "seekarte")], [FLOTTE, mit(...NACH_JOLLE, "doppel", "tresor", "seekarte", "kutter")], [{ steg: JOLLE }, mit(...BIS_JOLLE)], [{ steg: kurz }, mit(...BIS_JOLLE)], [{ steg: lies(ALLES(false)) }, mit(...BIS_JOLLE, "uhr", "haken")]] as [Flotte, Record<string, number>][])
     for (const id of neueWimpel(s, f, messe(f, ab))) geholt.add(id);
   assert.deepEqual(WIMPEL.filter((w) => !geholt.has(w.id)).map((w) => w.id), []);
   assert.deepEqual(neueWimpel(neuerStand(), { steg: lies("greife()") }, messe({ steg: lies("greife()") }, {})), []);
 });
 
-test("Editor-Aufgabe: Rundreise Python, Blöcke, Python für alle Muster", () => {
-  for (const [name, m] of Object.entries(MUSTER)) {
-    const task = spielAufgabe(m.roboter, mit(...BAUM.map((a) => a.id)));
-    const eins = fromCode(m.code, "python", task);
-    assert.equal(toCode(fromCode(toCode(eins, "python"), "python", task), "python"), toCode(eins, "python"), name);
-  }
-});
-
 test("Ausbaubaum: keine Verbindung läuft durch einen fremden Ausbau oder dessen Namen", () => {
-  assert.equal(new Set(BAUM.map((a) => a.ort.join())).size, BAUM.length, "zwei Ausbauten am selben Platz");
+  assert.equal(new Set([ANFANG, ...BAUM].map((a) => a.ort.join())).size, BAUM.length + 1, "zwei Ausbauten am selben Platz");
   for (const nach of BAUM) for (const v of nach.von) {
     const von = BAUM.find((a) => a.id === v)!;
     const ecken = verbindung(von, nach);
@@ -265,14 +249,7 @@ test("Ausbaubaum: keine Verbindung läuft durch einen fremden Ausbau oder dessen
   }
 });
 
-test("JavaScript: jedes Musterprogramm überlebt den Weg hin und zurück, und das Logbuch zählt die Übersetzung nicht als neue Fassung", () => {
-  for (const [name, m] of Object.entries(MUSTER)) {
-    const python = toCode(lies(m.code), "python");
-    const js = uebersetze(python, "python", "javascript");
-    assert.notEqual(js, python, name);
-    assert.equal(uebersetze(js, "javascript", "python"), python, name);
-    assert.ok(gleichesProgramm(js, "javascript", python, "python"), name);
-  }
+test("JavaScript: Das Logbuch zählt die Übersetzung nicht als neue Fassung", () => {
   for (const a of BAUM) if (a.beispiel) assert.ok(uebersetze(a.beispiel, "python", "javascript").trim(), a.id);
   let p = trageEin(legeAn([], { art: "greifer", sprache: "python", code: "while True:\n    greife()\n" }, 1)!.programm, 1, { holz: 80 });
   p = trageEin({ ...p, sprache: "javascript", code: uebersetze(p.code, "python", "javascript") }, 2, { holz: 80 });

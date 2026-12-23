@@ -5,12 +5,12 @@
  * T + 0,5, während der Greifer sinkt, bei T zupackt und wieder hochfährt. So liegt das Treibgut beim Zupacken genau vor ihm.
  */
 import * as THREE from "three";
-import { aufDemWasser, BAHNEN, fass, fassOrt, flossZiel, hat, netzVon, STEG_SPALTE, zettelText, type Ding, type Gut, type Stueck, type Tat, type Werft } from "../../treibgut/welt";
+import { aufDemWasser, BAHNEN, DINGE, fassMitAnkunft, fassOrt, flossZiel, hat, netzVon, STEG_SPALTE, zettelVon, type Ding, type Gut, type Stueck, type Tat, type Werft } from "../../treibgut/welt";
 import { ausbau, SCHIFFE } from "../../treibgut/baum";
 import type { Figur } from "../../course/figur";
 import { buildNutrotto } from "../course/gardenAssets/nutrotto";
 import { createStage, reducedMotion, type Stage } from "../course/universes/stage3d";
-import { bauplatz, Bau, baum, bruecke, dingGeometrie, FARBE, fels, flossModell, helfer, kescher, schiff, schiffLaenge, schild, schilf, teilGeometrie, vorratGeometrie, wagen, wasserMaterial, weg, werkstatt, zange, type RoboterRig } from "./modelle";
+import { bauplatz, Bau, baum, bruecke, dingGeometrie, FARBE, fels, flossModell, helfer, kescher, nebelMaterial, schiff, schiffLaenge, schild, schilf, streifenMaterial, teilGeometrie, vorratGeometrie, wagen, wasserMaterial, weg, werkstatt, zange, type RoboterRig } from "./modelle";
 
 export type Sicht = "fluss" | "werkbank" | "kanal" | "schiff";
 export interface Szene {
@@ -21,6 +21,10 @@ export interface Szene {
   /** Zeichnet ein Bild. `zeit` in Takten, `dt` in Sekunden */
   bild(zeit: number, dt: number): void;
   sicht(name: Sicht, sofort?: boolean): void;
+  /** Taktstreifen auf dem Wasser und Zahlen am Ufer zeigen */
+  streifen(an: boolean): void;
+  /** Konfetti über dem Greifer: Auftrag geschafft */
+  jubel(): void;
   /** Stapellauf: Das Schiff gleitet in den Fluss und segelt davon. */
   stapellauf(id: string, fertig: () => void): void;
   dispose(): void;
@@ -188,12 +192,12 @@ export function baueSzene(element: HTMLElement, figur: Figur = "nutrotto"): Szen
   const platzOrt = (i: number, breite: number, hoehe: number) => new THREE.Vector3(((i % breite) - (breite - 1) / 2) * PLATZ, 0, (Math.floor(i / breite) - (hoehe - 1) / 2) * PLATZ);
   let netzMass = { breite: 4, hoehe: 3 };
   function baueSee(w: Werft) {
-    const gross = hat(w, "seekarte");
-    const id = `${gross}${w.floss.karte}`;
-    if (id === seeId) return;
-    const maszNeu = !seeId.startsWith(String(gross));
-    seeId = id;
     const netz = netzVon(w);
+    const mass = `${netz.breite}x${netz.hoehe}`;
+    const id = `${mass}|${w.strecke ? JSON.stringify(netz.nachbarn) : w.floss.karte}`;
+    if (id === seeId) return;
+    const maszNeu = !seeId.startsWith(`${mass}|`);
+    seeId = id;
     netzMass = { breite: netz.breite, hoehe: netz.hoehe };
     seeRand?.geometry.dispose();
     seeRand?.removeFromParent();
@@ -240,8 +244,8 @@ export function baueSzene(element: HTMLElement, figur: Figur = "nutrotto"): Szen
   }
 
   // ---------------------------------------------------------------- Treibgut
-  const dingGeo = Object.fromEntries((["Holz", "Flasche", "Fass", "Kiste"] as const).map((d) => [d, dingGeometrie(d)])) as Record<Ding, THREE.BufferGeometry>;
-  const frei: Record<Ding, THREE.Mesh[]> = { Holz: [], Flasche: [], Fass: [], Kiste: [] };
+  const dingGeo = Object.fromEntries(DINGE.map((d) => [d, dingGeometrie(d)])) as Record<Ding, THREE.BufferGeometry>;
+  const frei: Record<Ding, THREE.Mesh[]> = { Holz: [], Flasche: [], Ente: [], Fass: [], Kiste: [] };
   const nimm = (d: Ding): THREE.Mesh => {
     const m = frei[d].pop() ?? new THREE.Mesh(dingGeo[d], mat);
     m.castShadow = true;
@@ -251,24 +255,23 @@ export function baueSzene(element: HTMLElement, figur: Figur = "nutrotto"): Szen
     return m;
   };
   const gibZurueck = (m: THREE.Mesh, d: Ding) => { m.visible = false; m.removeFromParent(); frei[d].push(m); };
-  const imFluss = new Map<string, { mesh: THREE.Mesh; s: Stueck; schild?: THREE.Sprite; phase: number }>();
+  interface Schwimmt { mesh: THREE.Mesh; s: Stueck; phase: number }
+  const imFluss = new Map<string, Schwimmt>();
+  let werft: Werft | null = null;
   let faenge: Fang[] = [];
 
   function zeigeFluss(w: Werft) {
     const da = new Set<string>();
-    const mitSchild = hat(w, "kescher") && !hat(w, "fernrohr");
-    for (const s of aufDemWasser(w, 4, 5)) {
+    werft = w;
+    for (const s of aufDemWasser(w, 5, 5)) {
       da.add(s.key);
       if (imFluss.has(s.key)) continue;
-      const e: { mesh: THREE.Mesh; s: Stueck; schild?: THREE.Sprite; phase: number } = { mesh: nimm(s.ding), s, phase: zufall(s.ankunft * 7 + s.bahn) * 6.28 };
-      if (mitSchild && s.ding === "Flasche") { e.schild = schild(String(s.ankunft)); e.schild.scale.multiplyScalar(0.6); scene.add(e.schild); }
-      imFluss.set(s.key, e);
+      imFluss.set(s.key, { mesh: nimm(s.ding), s, phase: zufall(s.ankunft * 7 + s.bahn) * 6.28 });
     }
     for (const [key, e] of imFluss) if (!da.has(key)) entferne(key, e);
   }
   function entferne(key: string, e = imFluss.get(key)) {
     if (!e) return;
-    if (e.schild) weg(e.schild);
     gibZurueck(e.mesh, e.s.ding);
     imFluss.delete(key);
   }
@@ -276,8 +279,8 @@ export function baueSzene(element: HTMLElement, figur: Figur = "nutrotto"): Szen
   function schwimmt(e: { mesh: THREE.Mesh; s: Stueck; phase: number }, zeit: number): THREE.Vector3 {
     const spalte = STEG_SPALTE.steg - (e.s.ankunft - zeit);
     let bahn = e.s.bahn;
-    if (e.s.ding === "Fass") {
-      const f = fass(Math.floor((e.s.ankunft - 12) / 16));
+    const f = e.s.ding === "Fass" && werft ? fassMitAnkunft(werft, e.s.ankunft) : null;
+    if (f) {
       const u = Math.max(0, Math.floor(spalte));
       const a = fassOrt(f, u).bahn;
       bahn = spalte <= 0 ? a : a + (fassOrt(f, u + 1).bahn - a) * (spalte - u);
@@ -332,13 +335,89 @@ export function baueSzene(element: HTMLElement, figur: Figur = "nutrotto"): Szen
     scene.add(s);
     return s;
   });
-  const spalten = Array.from({ length: 12 }, (_, i) => {
-    const s = schild(String(i), { hinter: "#e8f7f8", farbe: "#1f6f80", rand: "#5fc4c8" });
-    s.scale.multiplyScalar(0.36);
-    s.position.set(xVon(i), UFER + 0.2, HALB + 0.25);
-    scene.add(s);
-    return s;
+  // ---------------------------------------------------------------- Takte sichtbar machen
+  // Die Streifen schwimmen mit dem Wasser: Jedes Feld ist ein Takt. Der Rahmen am Greifer steht still und leuchtet, wenn ein
+  // Feld genau darin liegt. So bleibt der Fluss flüssig, und der Takt ist trotzdem zu sehen.
+  const taktGruppe = new THREE.Group();
+  scene.add(taktGruppe);
+  const FELDER = 16;
+  const streifenMat = streifenMaterial();
+  const band = new THREE.Mesh(new THREE.PlaneGeometry(FELDER * ZELLE, HALB * 2), streifenMat);
+  band.rotation.x = -Math.PI / 2;
+  band.position.set(xVon(STEG_SPALTE.steg + 0.5 - FELDER / 2), 0.03, 0);
+  streifenMat.map!.repeat.set(FELDER / 2, 1);
+  const linien = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false });
+  for (let i = 1; i < BAHNEN; i++) {
+    const l = new THREE.Mesh(new THREE.PlaneGeometry(FELDER * ZELLE, 0.03), linien);
+    l.rotation.x = -Math.PI / 2;
+    l.position.set(band.position.x, 0.034, zVon(i - 0.5));
+    taktGruppe.add(l);
+  }
+  taktGruppe.add(band);
+  for (let t = 0; t <= STEG_SPALTE.steg; t++) {
+    const s = schild(t ? String(t) : "jetzt", t ? { hinter: "#e8f7f8", farbe: "#1f6f80", rand: "#5fc4c8" } : { hinter: "#ffd75e", farbe: "#5a3a10", rand: "#c98f1f" });
+    s.scale.multiplyScalar(0.42);
+    s.position.set(xVon(STEG_SPALTE.steg - t), UFER + 0.2, HALB + 0.25);
+    taktGruppe.add(s);
+  }
+  const rahmenBau = () => {
+    const aussen = new THREE.Shape();
+    const [h, d] = [ZELLE / 2, 0.075];
+    aussen.moveTo(-h, -h).lineTo(h, -h).lineTo(h, h).lineTo(-h, h).closePath();
+    const innen = new THREE.Path();
+    innen.moveTo(-h + d, -h + d).lineTo(-h + d, h - d).lineTo(h - d, h - d).lineTo(h - d, -h + d).closePath();
+    aussen.holes.push(innen);
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(aussen), new THREE.MeshBasicMaterial({ color: "#ffd75e", transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false }));
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.045;
+    scene.add(m);
+    return m;
+  };
+  const rahmen = { steg: rahmenBau(), steg2: rahmenBau() };
+  // Bugwelle: ein Streifen Schaum über die ganze Breite, wandert mit dem Wasser
+  const schaum = Array.from({ length: 5 }, () => {
+    const b = new Bau();
+    for (let i = 0; i < 15; i++) b.kugel(0.17 + zufall(i * 3) * 0.09, i % 3 ? "#ffffff" : "#dff4f8", { p: [Math.sin(i * 0.9) * 0.14, 0.03, -HALB + 0.2 + i * 0.4], s: [1.5, 0.8, 1.3] }, 9);
+    const m = b.netz(mat);
+    m.visible = false;
+    scene.add(m);
+    return m;
   });
+  // Nebel über dem Fluss
+  const nebel = new THREE.Group();
+  const nebelMat = nebelMaterial();
+  for (let i = 0; i < 26; i++) {
+    const s = new THREE.Sprite(nebelMat);
+    s.position.set(-9 + (i % 9) * 2 + zufall(i) * 1.2, 0.7 + zufall(i * 2) * 0.5, -2.6 + Math.floor(i / 9) * 2.4 + zufall(i * 3));
+    s.scale.set(4.2 + zufall(i * 5) * 1.6, 2.2, 1);
+    s.userData.x = s.position.x;
+    s.renderOrder = 3;
+    nebel.add(s);
+  }
+  nebel.visible = false;
+  scene.add(nebel);
+  function bewegeTakt(zeit: number) {
+    // Feldgrenzen liegen bei ganzen Takten genau eine halbe Spalte neben dem Greifer.
+    streifenMat.map!.offset.x = -(((zeit % 2) + 2) % 2) / 2;
+    const q = zeit - Math.round(zeit);
+    const puls = Math.exp(-((q * 5) ** 2));
+    for (const r of ["steg", "steg2"] as const) {
+      const k = kraene[r];
+      const m = rahmen[r];
+      m.visible = k.rig.visible && !lauf;
+      m.position.x = xVon(STEG_SPALTE[r]);
+      m.position.z = k.wagen.position.z;
+      m.scale.setScalar(ruhig ? 1 : 1 + puls * 0.1);
+      (m.material as THREE.MeshBasicMaterial).opacity = 0.4 + puls * 0.6;
+    }
+    const welle = werft?.strecke?.welle;
+    const erste = welle ? Math.floor((zeit - 3) / welle) * welle : 0;
+    schaum.forEach((m, i) => {
+      m.visible = !!welle;
+      if (welle) m.position.x = xVon(STEG_SPALTE.steg - (erste + i * welle - zeit));
+    });
+    if (nebel.visible && !ruhig) nebel.children.forEach((s, i) => { s.position.x = s.userData.x + Math.sin(sekunden * 0.25 + i) * 0.5; });
+  }
   const HOCH = -0.5;
   const TIEF = -1.72;
   const spitze = new THREE.Vector3();
@@ -502,7 +581,7 @@ export function baueSzene(element: HTMLElement, figur: Figur = "nutrotto"): Szen
     werkHaus.visible = werker.gruppe.visible = da;
     platzhalter.visible = !da && hat(w, "jolle");
     schlange.forEach((m, i) => { m.visible = da && i < w.kisten.length; });
-    if (da) tafel("zettel", w.post.length ? zettelText(w.post[0]) : "", { hinter: "#fff4d6", rand: "#e5ab35" });
+    if (da) tafel("zettel", w.post.length ? zettelVon(w, w.post[0]) : "", { hinter: "#fff4d6", rand: "#e5ab35" });
   }
 
   // ---------------------------------------------------------------- Schiff auf der Helling
@@ -525,8 +604,8 @@ export function baueSzene(element: HTMLElement, figur: Figur = "nutrotto"): Szen
       const davor = SCHIFFE[SCHIFFE.indexOf(naechstes) - 1];
       const wege = [...vorgaenger(naechstes)].filter((v) => !davor || (v !== davor && !vorgaenger(davor).has(v)));
       const preis = Object.entries(ausbau(naechstes)!.preis) as [Gut, number][];
-      const gespart = preis.reduce((n, [g, k]) => n + Math.min(1, w.lager[g] / k), 0) / preis.length;
-      f = 0.1 + (wege.filter((v) => hat(w, v)).length / Math.max(1, wege.length)) * 0.62 + gespart * 0.27;
+      const gespart = preis.reduce((n, [g, k]) => n + Math.min(1, w.lager[g] / k), 0) / Math.max(1, preis.length);
+      f = 0.1 + (wege.filter((v) => hat(w, v)).length / Math.max(1, wege.length)) * (preis.length ? 0.62 : 0.89) + gespart * 0.27;
       f = Math.floor(f * 24) / 24;
       id = `${naechstes}|${f}`;
     }
@@ -574,12 +653,14 @@ export function baueSzene(element: HTMLElement, figur: Figur = "nutrotto"): Szen
     const kasten = (a: [number, number, number], b: [number, number, number]) => new THREE.Box3(new THREE.Vector3(...a), new THREE.Vector3(...b));
     // Schmaler Streifen (viel Platz fürs Programm): näher heran, dafür nur die Spalten vor den Greifern
     const seite = (camera as THREE.PerspectiveCamera).aspect;
-    if (name === "fluss") stage!.fit(kasten([-7.1 + 5.7 * weich((1.05 - seite) / 0.45), 0, -6.3], [6.9, 1.2, 5.6]), new THREE.Vector3(0.12, 0.98, 1), 0.1);
+    // Ist die Welt hoch, liegt oben links die Auftragskarte: Der Fluss rückt darunter.
+    const tief = 2 * weich((1.15 - seite) / 0.35);
+    if (name === "fluss") stage!.fit(kasten([-7.1 + 5.7 * weich((1.05 - seite) / 0.45), 0, -6.3 - tief], [6.9, 1.2, 5.6 - tief]), new THREE.Vector3(0.12, 0.98, 1), 0.1);
     else if (name === "werkbank") stage!.fit(kasten([WERK.x - 2.7, UFER, WERK.z - 2.6], [WERK.x + 2.6, UFER + (seite < 1.3 ? 4 : 2.3), WERK.z + 0.4]), new THREE.Vector3(0.12, 0.5, 1), 0.2);
     else if (name === "schiff") stage!.fit(kasten([HELLING.x - 3.4, 0, HELLING.z - 1.2], [HELLING.x + 3.6, 3.4, 1.4]), new THREE.Vector3(0.3, 0.5, 1), 0.3);
     else {
       const [bw, bh] = [(netzMass.breite * PLATZ) / 2 + 0.3, (netzMass.hoehe * PLATZ) / 2 + 0.3];
-      stage!.fit(kasten([SEE.x - bw, 0, SEE.z - bh - (seite < 1.3 ? bh * 1.1 : 0)], [SEE.x + bw, 0.8, SEE.z + bh]), new THREE.Vector3(0.08, 1.15, 1), 0.2);
+      stage!.fit(kasten([SEE.x - bw, 0, SEE.z - bh - (seite < 1.3 ? bh * 1.5 : 0)], [SEE.x + bw, 0.8, SEE.z + bh]), new THREE.Vector3(0.08, 1.15, 1), 0.2);
     }
     if (sofort || ruhig) { fahrt = null; return; }
     fahrt = { t: 0, p0, z0, p1: camera.position.clone(), z1: controls.target.clone() };
@@ -612,11 +693,12 @@ export function baueSzene(element: HTMLElement, figur: Figur = "nutrotto"): Szen
     kraene.steg.bahn = w.bahn.steg;
     kraene.steg2.bahn = w.bahn.steg2;
     kraene.steg.tat = kraene.steg2.tat = null;
+    kraene.steg.panneBis = kraene.steg2.panneBis = -1;
   }
   function zeigeAusbauten(w: Werft) {
     kraene.steg2.rig.visible = hat(w, "steg2");
     nummern.forEach((s) => { s.visible = hat(w, "schienen"); });
-    spalten.forEach((s) => { s.visible = hat(w, "haken"); });
+    nebel.visible = !!w.strecke?.nebel;
     seeGruppe.visible = hat(w, "floss");
   }
 
@@ -632,7 +714,6 @@ export function baueSzene(element: HTMLElement, figur: Figur = "nutrotto"): Szen
         if (e && t.name !== "moveUp" && t.name !== "moveDown" && w.weg.includes(t.key!)) {
           if (leise) entferne(t.key!);
           else {
-            if (e.schild) weg(e.schild);
             imFluss.delete(t.key!);
             const gut = t.plus && (Object.keys(t.plus)[0] as Gut);
             faenge.push({ mesh: e.mesh, ding: e.s.ding, kran: k, takt: t.takt, von: null, ziel: gut ? lagerOrt(gut) : t.ding === "Kiste" && t.ok ? WERK.clone().add(new THREE.Vector3(-1.7, 1, -0.9)) : null });
@@ -681,9 +762,9 @@ export function baueSzene(element: HTMLElement, figur: Figur = "nutrotto"): Szen
     see.uniforms.zeit.value = sekunden;
     see.uniforms.weg.value = sekunden * 0.12;
     for (const e of imFluss.values()) {
-      const p = schwimmt(e, fluss3);
-      if (e.schild) e.schild.position.set(p.x, 0.72, p.z);
+      schwimmt(e, fluss3);
     }
+    bewegeTakt(fluss3);
     bewegeKran(kraene.steg, fluss3, dt);
     bewegeKran(kraene.steg2, fluss3, dt);
     faenge = faenge.filter((f) => {
@@ -751,6 +832,8 @@ export function baueSzene(element: HTMLElement, figur: Figur = "nutrotto"): Szen
     schritt: (w, taten, leise) => { schritt(w, taten, leise); mitZiel(w); },
     bild,
     sicht,
+    streifen: (an) => { taktGruppe.visible = an; },
+    jubel: () => { const p = new THREE.Vector3(xVon(STEG_SPALTE.steg) + 0.4, KRAN_HOCH + 1.2, kraene.steg.wagen.position.z); if (aktuell === "werkbank") p.copy(WERK).add(new THREE.Vector3(0, 2, -0.6)); else if (aktuell === "kanal") p.copy(seeGruppe.position).add(flossGruppe.position).add(new THREE.Vector3(0, 1.4, 0)); for (let i = 0; i < 5; i++) streue(2, p, 14, 1); },
     stapellauf(id, fertig) {
       schiffNetz?.geometry.dispose();
       schiffNetz?.removeFromParent();

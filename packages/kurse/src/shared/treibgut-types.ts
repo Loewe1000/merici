@@ -4,6 +4,8 @@ export interface TreibgutKind {
   name: string;
   /** IDs der Ausbauten in der Reihenfolge des Kaufs (Texte: src/treibgut/baum.ts) */
   ausbauten: string[];
+  /** Geschaffte Aufträge */
+  auftraege: number;
   schiffe: number;
   programme: number;
   /** Tag des letzten Speicherns oder null = noch nicht gespielt */

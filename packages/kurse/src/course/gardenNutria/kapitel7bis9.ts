@@ -2887,7 +2887,7 @@ export const kapitel7bis9: KursLevel[] = [
       "welt": "garten",
       "id": "eigener-befehl",
       "title": "Mein erster eigener Befehl",
-      "description": "Eine Funktion ist dein eigener Befehl: erst „definiere“, dann „rufe“. Baue „ernte_schritt“ (sammeln, dann ein Feld vorwärts) und rufe sie viermal auf, bis Nutrotto auf der Fahne steht. „sammeln“ steht nur einmal im Programm, in der Funktion.",
+      "description": "Eine Funktion ist dein eigener Befehl: erst „definiere“, dann der Block mit diesem Namen. Baue „ernte_schritt“ (sammeln, dann ein Feld vorwärts) und rufe sie viermal auf, bis Nutrotto auf der Fahne steht. „sammeln“ steht nur einmal im Programm, in der Funktion.",
       "concept": "Eine Funktion fasst mehrere Blöcke zusammen; definiert wird sie einmal, aufgerufen beliebig oft.",
       "difficulty": 2,
       "blocks": [

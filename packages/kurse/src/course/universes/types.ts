@@ -43,6 +43,8 @@ export interface UniverseCommandSpec {
   block: string;
   params?: UniverseParam[];
   tooltip: string;
+  /** Kategorie im Blockvorrat (Schlüssel aus `Universe.gruppen`); ohne Angabe steht der Block unter dem Namen der Welt. */
+  gruppe?: string;
 }
 
 export interface UniverseQuerySpec extends UniverseCommandSpec {
@@ -80,6 +82,8 @@ export interface Universe<S = any, Setup = any> {
   tagline: string;
   /** Blockly colour for the world's own blocks. */
   colour: string;
+  /** Eigene Kategorien für große Welten, in dieser Reihenfolge */
+  gruppen?: Record<string, { name: string; colour: string }>;
   commands: UniverseCommandSpec[];
   queries: UniverseQuerySpec[];
   /** Initial JSON state for one run. */

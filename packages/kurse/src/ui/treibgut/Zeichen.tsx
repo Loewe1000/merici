@@ -1,5 +1,5 @@
 /** Kleine Bilder für Güter, Ausbauten und Wimpel. */
-import { Anchor, Clock, FastForward, Hammer, KeyRound, Layers2, Lock, Map as MapIcon, MoveVertical, Repeat, Sailboat, ScrollText, Ship, ShipWheel, Split, Telescope, Waypoints, type LucideIcon } from "lucide-react";
+import { Anchor, Clock, Eye, FastForward, Grab, Hammer, KeyRound, Layers2, ListOrdered, Lock, Map as MapIcon, Milk, MoveVertical, Puzzle, Repeat, Sailboat, ScrollText, Ship, ShipWheel, Split, StickyNote, Telescope, UsersRound, Waypoints, type LucideIcon } from "lucide-react";
 import { GUT_NAME } from "../../treibgut/baum";
 import { GUETER, type Gut, type Lager } from "../../treibgut/welt";
 
@@ -32,7 +32,7 @@ export function Gueter({ gut, soll, size = 22, alle = false }: { gut: Partial<La
 }
 
 const ICONS: Record<string, LucideIcon> = {
-  schleife: Repeat, kescher: Clock, schienen: MoveVertical, zeitraffer: FastForward, fernrohr: Telescope, haken: Anchor, doppel: Layers2, jolle: Sailboat, steg2: Split, werkbank: KeyRound,
+  start: Grab, schienen: MoveVertical, kescher: Milk, schleife: Repeat, zaehler: ListOrdered, auge: Eye, weiche: Split, merker: StickyNote, befehle: Puzzle, uhr: Clock, zeitraffer: FastForward, fernrohr: Telescope, haken: Anchor, doppel: Layers2, jolle: Sailboat, steg2: UsersRound, werkbank: KeyRound,
   zettel: ScrollText, tresor: Lock, saege: Hammer, floss: Waypoints, seekarte: MapIcon, kutter: Ship, dreimaster: ShipWheel,
 };
 export function AusbauBild({ id, size = 24 }: { id: string; size?: number }) {

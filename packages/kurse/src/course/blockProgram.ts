@@ -378,7 +378,7 @@ export function programFromWorkspace(data: unknown, options: ProgramReadOptions 
         : undefined;
     if (!found)
       throw new ProgramValidationError(
-        "Hier fehlt eine Variable. Lege sie unter „Variablen“ an und wähle sie im Block aus.",
+        "Hier fehlt eine Variable. Lege sie unter „Merken“ an und wähle sie im Block aus.",
         "blocks",
         block.id,
       );
