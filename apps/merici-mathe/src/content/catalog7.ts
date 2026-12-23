@@ -606,9 +606,9 @@ export const klasse7: Book = {
               "description": "Eine Tabelle mit festem ersten Wert so ergänzen, dass die Zuordnung proportional, dann antiproportional und zuletzt weder noch ist, und erkennen, woran man eine antiproportionale Tabelle erkennt.",
               "coverage": "new",
               "levels": {
-                "1": "Startwert bei x = 1, vier Spalten, proportional und antiproportional",
-                "2": "Startwert nicht bei x = 1, zusätzlich „weder noch“",
-                "3": "fünf Spalten mit Dezimalzahlen, zusätzlich „weder noch“"
+                "1": "Startwert bei x = 1, vier Spalten, proportional, antiproportional und weder noch",
+                "2": "Startwert nicht bei x = 1",
+                "3": "fünf Spalten mit Dezimalzahlen"
               },
               "typeHint": "Tabelle mit Zahlenlücken, Zahlenlücke mit Bedingung (weder proportional noch antiproportional), Auswahl der Begründung",
               "digital": "gut",
@@ -1449,8 +1449,8 @@ export const klasse7: Book = {
               "description": "Eine Meldung mit zwei Preisänderungen hintereinander mit einem Beispielpreis prüfen und erklären, warum man die Prozentzahlen nicht addieren darf.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Erhöhungen, Beispielpreis 100 €",
-                "2": "andere Beispielpreise",
+                "1": "zwei Erhöhungen",
+                "2": "zwei Senkungen",
                 "3": "Senkungen und gemischte Änderungen"
               },
               "typeHint": "Zahlenlücken, Auswahl der Begründung",
@@ -1460,7 +1460,7 @@ export const klasse7: Book = {
             {
               "id": "spiel-prozent-bingo",
               "title": "Spiel: Prozent-Bingo",
-              "description": "Rechne Aufgaben zur Prozentrechnung und tippe das Ergebnis auf der Karte an. Auf der Karte lauern die Ergebnisse typischer Fehler, zum Beispiel der Rest statt des Anteils.",
+              "description": "Rechne Aufgaben zur Prozentrechnung und tippe das Ergebnis auf der Karte an. Auf der Karte lauern die Ergebnisse typischer Fehler, zum Beispiel der Rest statt des Anteils. Manche Ergebnisse stehen nicht auf der Karte.",
               "coverage": "new",
               "levels": {
                 "1": "Prozentwert gesucht",
@@ -2314,8 +2314,8 @@ export const klasse7: Book = {
             },
             {
               "id": "knobel-rat-ungleichung",
-              "title": "Ungleichung ohne Namen",
-              "description": "Drei verschiedene Zahlen finden, die eine Ungleichung mit negativem Faktor erfüllen, und danach die Lösungsmenge auswählen.",
+              "title": "Welche Zahlen passen?",
+              "description": "Drei verschiedene Zahlen finden, die eine Ungleichung mit negativem Faktor erfüllen (in Stufe 1 und 2 nahe an der Grenze), und danach die Lösungsmenge auswählen.",
               "coverage": "new",
               "levels": {
                 "1": "(−3) · x > 6",
@@ -2333,7 +2333,7 @@ export const klasse7: Book = {
               "levels": {
                 "1": "Grenze 0,1",
                 "2": "Grenze 0,01, zweimal halbieren",
-                "3": "Zahlen zwischen −0,001 und 0, kleinere Grenze"
+                "3": "Grenze 0,001, zweimal halbieren"
               },
               "typeHint": "Zahlenlücken mit Bedingung, Halbieren mit Zahlenlücke, Auswahl der Begründung",
               "digital": "gut"
@@ -2916,7 +2916,7 @@ export const klasse7: Book = {
               "description": "Zu Angaben für ein Dreieck entscheiden, ob es genau ein Dreieck, mehrere oder keines gibt, und begründen, warum drei Winkel nicht reichen.",
               "coverage": "new",
               "levels": {
-                "1": "4 Angaben (sss oder sws, drei Winkel, Seiten zu kurz)",
+                "1": "4 Angaben, darunter drei Winkel und zu kurze Seiten",
                 "2": "5 Angaben, auch wsw und SsW in beiden Lagen",
                 "3": "6 Angaben, auch Winkelsumme zu groß"
               },
@@ -3452,7 +3452,7 @@ export const klasse7: Book = {
               "description": "Der Schatz liegt gleich weit von zwei Wegen und von zwei Bäumen. Winkelhalbierende und Mittelsenkrechte im Koordinatensystem schneiden.",
               "coverage": "new",
               "levels": {
-                "1": "Bäume liegen waagerecht nebeneinander, erster Quadrant",
+                "1": "Bäume liegen waagerecht nebeneinander, Schatz oben rechts oder oben links",
                 "2": "Bäume schräg",
                 "3": "alle vier Quadranten"
               },
@@ -3833,7 +3833,7 @@ export const klasse7: Book = {
           "blocks": [
             {
               "id": "knobel-zufall-summe",
-              "title": "Sechs, sieben oder acht?",
+              "title": "Zwei Würfel: Wer gewinnt?",
               "description": "Zwei Würfel, zwei Spieler mit verschiedenen Summen: Fülle die Anzahlen am Ergebnisraster aus, entscheide, wer im Vorteil ist, und mache das Spiel fair.",
               "coverage": "new",
               "levels": {
@@ -3861,7 +3861,7 @@ export const klasse7: Book = {
             },
             {
               "id": "knobel-zufall-folge",
-              "title": "Fünfmal Kopf in Folge",
+              "title": "Mehrmals Kopf in Folge",
               "description": "Folgen von Münzwürfen zählen, zeigen, dass nach mehrmals Kopf Zahl nicht wahrscheinlicher ist, und Folgen vergleichen.",
               "coverage": "new",
               "levels": {
@@ -3890,14 +3890,14 @@ export const klasse7: Book = {
             {
               "id": "spiel-zufalls-detektiv",
               "title": "Spiel: Zufalls-Detektiv",
-              "description": "In einem Säckchen stecken Kugeln in verdeckten Anteilen. Ziehe Kugeln, lies die Strichliste und schätze die Anteile. Wer mit wenigen Versuchen richtig liegt, bekommt eine Sparsam-Marke.",
+              "description": "In einem Säckchen stecken Kugeln in verdeckten Anteilen. Ziehe Kugeln, lies die Strichliste und schätze die Anteile. Wer mit der Hälfte der Versuche auskommt und richtig liegt, bekommt eine Sparsam-Marke.",
               "coverage": "new",
               "levels": {
                 "1": "zwei Farben, höchstens 400 Versuche, volle Zehner",
                 "2": "drei Farben, höchstens 500 Versuche",
                 "3": "drei Farben, Anteile in Fünfern, bis zu 500 Versuche"
               },
-              "typeHint": "Spiel (Versuche mit 1 oder 10 Kugeln, Strichliste und Säulen der relativen Häufigkeit, Anteile mit Plus und Minus schätzen), allein am Tablet",
+              "typeHint": "Spiel (Versuche mit 1 oder 10 Kugeln, Strichliste und Säulen der Anzahlen, Anteile mit Plus und Minus schätzen), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }
@@ -4595,7 +4595,7 @@ export const klasse7: Book = {
               "description": "Aus zwei Waagen das Gewicht von zwei Sorten durch Probieren mit einer Tabelle bestimmen.",
               "coverage": "new",
               "levels": {
-                "1": "2 und 1 gegen 1 und 2, volle 50 g",
+                "1": "kleine Anzahlen, volle 50 g",
                 "2": "andere Anzahlen",
                 "3": "Anzahlen bis 4"
               },

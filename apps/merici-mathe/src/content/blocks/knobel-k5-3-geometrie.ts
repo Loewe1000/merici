@@ -374,6 +374,17 @@ const truthOf = (type: VType, c: ClueDef) => TABLE[type][c.key] === c.value;
 const rules = (type: VType, c: ClueDef) => TABLE[type][c.key] !== undefined && TABLE[type][c.key] !== c.value;
 
 void ARTICLE;
+/** Eigenschaften, die jedes Viereck der genannten Arten hat (Sonderformen zählen mit) */
+interface AlwaysProp { text: string; types: VType[] }
+const ALWAYS_PROPS: AlwaysProp[] = [
+  { text: "zwei Paare paralleler Seiten", types: ["Quadrat", "Rechteck", "Raute", "Parallelogramm"] },
+  { text: "vier rechte Winkel", types: ["Quadrat", "Rechteck"] },
+  { text: "vier gleich lange Seiten", types: ["Quadrat", "Raute"] },
+  { text: "Diagonalen, die senkrecht aufeinander stehen", types: ["Quadrat", "Raute", "Drachenviereck"] },
+  { text: "gleich lange Diagonalen", types: ["Quadrat", "Rechteck"] },
+];
+const EVERY: Record<VType, string> = { Quadrat: "jedes Quadrat", Rechteck: "jedes Rechteck", Raute: "jede Raute", Parallelogramm: "jedes Parallelogramm", Trapez: "jedes Trapez", Drachenviereck: "jedes Drachenviereck" };
+const capEvery = (t: VType) => EVERY[t][0].toUpperCase() + EVERY[t].slice(1);
 function steckbrief(level: Level, rng: Rng): Draft {
   const pool: VType[] = level === 1 ? ["Quadrat", "Rechteck", "Raute", "Parallelogramm"] : ["Quadrat", "Rechteck", "Raute", "Parallelogramm", "Trapez", "Drachenviereck"];
   const wrongFb = (o: string, clues: ClueDef[]) => {
@@ -413,35 +424,32 @@ function steckbrief(level: Level, rng: Rng): Draft {
   const steps = [makeStep()];
   if (level < 3) steps.push(makeStep());
   else {
-    // Stufe 3, zweiter Schritt: Welche Vierecke passen zu allen Aussagen? (Mehrfachauswahl, eindeutig entscheidbare Vierecke)
+    // Stufe 3, zweiter Schritt: Welche Vierecke haben beide Eigenschaften immer? Hier zählen die Sonderformen mit
+    // (ein Quadrat ist auch ein Rechteck und eine Raute), darum nur Eigenschaften ohne „nicht“.
     const multi = retry(() => {
-      const k = 2;
-      const clues = sample(rng, CLUES.filter((c) => c.key !== "rechte" || true), k);
-      if (clues[0].key === clues[1].key) return null;
-      const decidable = pool.filter((t) => clues.every((c) => TABLE[t][c.key] !== undefined));
-      if (decidable.length < 5) return null;
-      const options = shuffle(rng, decidable).slice(0, 5);
-      const right = options.filter((t) => clues.every((c) => truthOf(t, c)));
-      return right.length >= 1 && right.length <= 3 ? { clues, options, allRight: right } : null;
+      const props = sample(rng, ALWAYS_PROPS, 2);
+      const options = shuffle(rng, pool).slice(0, 5);
+      const right = options.filter((t) => props.every((p) => p.types.includes(t)));
+      return right.length >= 2 ? { props, options, right } : null;
     });
-    const options = multi.options;
-    const right = options.filter((t) => multi.clues.every((c) => truthOf(t, c)));
-    const wrong = options.filter((t) => !right.includes(t));
-    const detail = (o: string, bad: boolean) => (bad
-      ? { message: "Das passt nicht zu allen Aussagen.", why: `${fact(o as VType, multi.clues.find((cl) => rules(o as VType, cl)) as ClueDef)} Im Steckbrief steht etwas anderes.`, next: "Prüfe jede Aussage des Steckbriefs an jedem Viereck einzeln.", short: "Eine Aussage stimmt bei diesem Viereck nicht.", row: 0, tag: "Aussage verletzt", rule: "Alle Aussagen müssen gleichzeitig stimmen." }
-      : { message: "Prüfe jedes Viereck noch einmal einzeln.", why: "Zu diesem Viereck passen alle Aussagen. Du hast es nicht ausgewählt.", next: "Prüfe jede Aussage des Steckbriefs an jedem Viereck einzeln.", short: "Ein passendes Viereck fehlt noch.", row: 0, tag: "Viereck übersehen", rule: "Alle Aussagen müssen gleichzeitig stimmen." });
+    const { props, options, right } = multi;
+    const notAlways = (o: VType) => {
+      const p = props.find((x) => !x.types.includes(o)) as AlwaysProp;
+      return `Nicht ${EVERY[o]} hat ${p.text}.`;
+    };
+    const rule2 = "Ein Viereck passt nur, wenn jedes Viereck dieser Art beide Eigenschaften hat.";
     const choiceMulti: Content = {
       t: "choice", options, answer: options.flatMap((o, i) => (right.includes(o) ? [i] : [])), multiple: true,
-      mistakes: options.map((o, i) => ({ option: i, ...detail(o, wrong.includes(o)) })),
+      mistakes: options.map((o, i) => ({ option: i, ...(right.includes(o)
+        ? { message: "Prüfe jedes Viereck noch einmal einzeln.", why: "Ein passendes Viereck fehlt. Denke an die Sonderformen.", next: "Zeichne von jeder Art ein Beispiel und prüfe, ob es immer so sein muss.", short: "Ein passendes Viereck fehlt noch.", row: 0, tag: "Viereck übersehen", rule: rule2 }
+        : { message: "Nicht jedes Viereck dieser Art hat beide Eigenschaften.", why: notAlways(o), next: "Zeichne ein möglichst schiefes Beispiel dieser Art. Hat es beide Eigenschaften?", short: notAlways(o), row: 0, tag: "nicht immer", rule: rule2 }) })),
     };
-    const question = `Aussage 1: „${multi.clues[0].text}“ Aussage 2: „${multi.clues[1].text}“ Welche Vierecke passen zu beiden?`;
-    const meaning = "Gemeint ist jeweils die allgemeine Form, zum Beispiel ein Rechteck, das kein Quadrat ist, oder ein Parallelogramm, das weder Rechteck noch Raute ist.";
-    steps.push({ ...stp(`${question} ${meaning}`,
+    steps.push(stp(`Welche Vierecke haben immer beide Eigenschaften? Eigenschaft 1: ${props[0].text}. Eigenschaft 2: ${props[1].text}. „Immer“ heißt: Jedes Viereck dieser Art hat sie.`,
       [choiceMulti],
-      "Prüfe jedes Viereck einzeln: Passen beide Aussagen zugleich?",
-      `Prüfe die erste Aussage an jedem Viereck. Streiche die, bei denen sie nicht stimmt.`,
+      "Prüfe jedes Viereck einzeln: Muss es beide Eigenschaften haben, egal wie du es zeichnest?",
+      "Zeichne von jeder Art ein möglichst schiefes Beispiel. Streiche die Arten, bei denen eine Eigenschaft fehlt.",
       `Es passen: ${right.join(", ")}.`,
-      [wl("Aussagen prüfen", "Prüfe jedes Viereck mit beiden Aussagen.", ...options.map((o) => (right.includes(o) ? `Bei ${o} passen beide Aussagen.` : fact(o as VType, multi.clues.find((cl) => rules(o as VType, cl)) as ClueDef)))), wl("Passende", `Alle Aussagen passen zu: ${right.join(", ")}.`)]), keyInstruction: question });
+      [wl("Eigenschaften prüfen", "Prüfe bei jeder Art, ob sie beide Eigenschaften immer hat.", ...options.map((o) => (right.includes(o) ? `${capEvery(o)} hat beide Eigenschaften.` : notAlways(o)))), wl("Passende", `Beide Eigenschaften haben immer: ${right.join(", ")}.`)]));
   }
   return { intro: [text("Vierecke beschreiben sich selbst. Gesucht ist das Viereck, das am genauesten passt.")], steps };
 }

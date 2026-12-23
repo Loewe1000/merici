@@ -338,9 +338,9 @@ export const klasse9: Book = {
               "description": "Zahlenpaare (a | b) finden, bei denen ein schräges Gitterquadrat genau n Kästchen groß wird, und begründen, welche Flächen möglich sind.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Paare mit a ≠ b, Fläche bis 60",
-                "2": "drei Paare, Fläche bis 250, Mehrfachauswahl möglicher Flächen",
-                "3": "zwei Paare mit a < b, Fläche bis 400, Begründung, warum es keine Gitterquadrate mit Fläche 3, 6 oder 7 gibt"
+                "1": "ein Paar mit a < b, Fläche bis 150",
+                "2": "zwei Paare, Fläche bis 400, Mehrfachauswahl möglicher Flächen",
+                "3": "drei Paare, Fläche bis 1000, Begründung, warum es kein Gitterquadrat mit Fläche 3, 6 oder 7 gibt"
               },
               "typeHint": "Lösungsmengen-Feld mit Bedingung (a² + b² = n, alle Paare verschieden), Mehrfachauswahl, Auswahl der Begründung",
               "digital": "gut",
@@ -363,14 +363,14 @@ export const klasse9: Book = {
             {
               "id": "knobel-wurzel-summe",
               "title": "Wurzelsumme",
-              "description": "Alle Zahlenpaare (a | b) mit √a + √b = n finden und entdecken, dass nur Quadratzahlen möglich sind.",
+              "description": "Zahlenpaare (a | b) mit √a + √b = n finden und entdecken, dass nur Quadratzahlen möglich sind.",
               "coverage": "new",
               "levels": {
-                "1": "Summe 3 bis 5, zwei Paare",
-                "2": "Summe 5 bis 7, drei Paare, Begründung",
-                "3": "Summe 8 bis 12, vier Paare"
+                "1": "Summe 4 bis 7, zwei Paare, Mehrfachauswahl der möglichen a",
+                "2": "Summe 6 bis 8, drei Paare, dazu das Paar finden, das nicht passt",
+                "3": "Summe 8 bis 12, vier Paare, dazu das Paar finden, das nicht passt"
               },
-              "typeHint": "Lösungsmengen-Feld mit Bedingung, Mehrfachauswahl, Auswahl der Begründung",
+              "typeHint": "Lösungsmengen-Feld mit Bedingung, Mehrfachauswahl, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
@@ -415,14 +415,14 @@ export const klasse9: Book = {
             {
               "id": "spiel-wurzel-domino",
               "title": "Spiel: Wurzel-Domino",
-              "description": "Lege Wurzelterme und ihre Werte zu einer Kette, die sich zum Ring schließt (√49 und 7, √50 und 5√2). Steine, die fast passen, zeigen typische Fehler wie √(a + b) = √a + √b.",
+              "description": "Lege Wurzelterme und ihre Werte zu einer Kette (√49 und 7, √50 und 5√2). Ab Stufe 2 schließt sie sich zum Ring. Steine, die fast passen, zeigen typische Fehler wie √(a + b) = √a + √b.",
               "coverage": "new",
               "levels": {
                 "1": "Kette aus 6 Steinen, Wurzeln aus Quadratzahlen, Dezimalzahlen und Brüchen, 1 Stein, der fast passt",
                 "2": "Kreis aus 8 Steinen, Produkte und Quotienten (√2 · √8), 2 Steine, die fast passen",
                 "3": "Kreis aus 10 Steinen, Teilwurzeln und Summen (√50, 3√2 + 2√2), 3 Steine, die fast passen"
               },
-              "typeHint": "Spiel (Steine im Vorrat antippen, Ring legen), allein",
+              "typeHint": "Spiel (Steine im Vorrat antippen, Kette legen), allein",
               "digital": "gut",
               "entwurf": true
             }
@@ -788,9 +788,9 @@ export const klasse9: Book = {
               "description": "Rechtwinklige Dreiecke mit ganzzahligen Seiten finden und die Regel (m² − n², 2mn, m² + n²) entdecken.",
               "coverage": "new",
               "levels": {
-                "1": "Hypotenuse höchstens 15 oder 17, Regel wird genannt",
-                "2": "Hypotenuse höchstens 20 oder 25, Regel selbst erkennen",
-                "3": "Hypotenuse höchstens 30 oder 35, größere m und n, Probe mit dem Satz des Pythagoras"
+                "1": "drei Dreiecke, Hypotenuse höchstens 13 bis 20, eine Tabellenzeile zur Regel",
+                "2": "vier Dreiecke, Hypotenuse höchstens 20 bis 30, zwei Tabellenzeilen",
+                "3": "fünf Dreiecke, Hypotenuse höchstens 30 bis 50, größere m und n, fehlerhafte Zeile finden"
               },
               "typeHint": "Lösungsmengen-Feld mit Bedingung, Tabelle mit Zahlenlücken, Auswahl der Begründung",
               "digital": "gut",
@@ -802,9 +802,9 @@ export const klasse9: Book = {
               "description": "Ein Seil mit n gleich langen Abschnitten als rechtwinkliges Dreieck legen: Katheten mit ganzzahligen Seiten finden.",
               "coverage": "new",
               "levels": {
-                "1": "ein Dreieck (Umfang 12 bis 60)",
-                "2": "zwei Dreiecke (Umfang bis 100), Wirkung des Streckens auf den Umfang",
-                "3": "drei Dreiecke (Umfang bis 150)"
+                "1": "ein Dreieck (12 bis 96 Abschnitte)",
+                "2": "zwei Dreiecke (bis 150 Abschnitte), dazu ein ähnliches Dreieck mit längerem Seil",
+                "3": "drei Dreiecke (bis 200 Abschnitte), dazu ein ähnliches Dreieck mit längerem Seil"
               },
               "typeHint": "Lösungsmengen-Feld mit Bedingung (Umfang n, a² + b² = c²), Auswahl",
               "digital": "gut",
@@ -816,9 +816,9 @@ export const klasse9: Book = {
               "description": "Eine Leiter rutscht oben nach unten oder unten nach außen. Berechne, wie weit sich das andere Ende bewegt, und vergleiche die Strecken.",
               "coverage": "new",
               "levels": {
-                "1": "Leiter 10 bis 15 m, oben um 1 oder 2 m, Schritt für Schritt",
-                "2": "größere Leitern, bis 3 m, direkt der Fußabstand",
-                "3": "der Fuß wird nach außen gezogen, wie weit sinkt das obere Ende"
+                "1": "Länge bis 8,5 m, oben 0,5 oder 1 m, Schritt für Schritt",
+                "2": "oben 0,5 bis 1,5 m, direkt der Fußabstand",
+                "3": "der Fuß wird 0,5 oder 1 m nach außen gezogen, wie weit sinkt das obere Ende"
               },
               "typeHint": "Zahlenlücken mit Einheit (Rundung auf Hundertstel), Auswahl",
               "digital": "gut (Taschenrechner erlaubt)",
@@ -830,9 +830,9 @@ export const klasse9: Book = {
               "description": "Über die Oberfläche eines Quaders zur gegenüberliegenden Ecke: drei Abwicklungen vergleichen und den kürzesten Weg finden.",
               "coverage": "new",
               "levels": {
-                "1": "die drei Rechtecke sind gegeben",
-                "2": "erste Rechteckseite selbst bestimmen, ein Weg und dann zwei Wege",
-                "3": "alle drei Wege selbst, dazu die Raumdiagonale und der Unterschied"
+                "1": "Rechtecke der Abwicklungen wählen, alle drei Wege berechnen, kürzesten bestimmen",
+                "2": "Rechtecke wählen, kürzesten Weg schätzen, alle drei Wege berechnen",
+                "3": "größerer Quader, Rechteckseiten selbst bestimmen, dazu Raumdiagonale und Unterschied"
               },
               "typeHint": "Zahlenlücken (Rundung auf Zehntel), Auswahl, Auswahl der Begründung",
               "digital": "gut (Taschenrechner erlaubt)",
@@ -1777,7 +1777,7 @@ export const klasse9: Book = {
             {
               "id": "knobel-parabel-hirte",
               "title": "Der Hirte und die Mauer",
-              "description": "Aus 40 bis 80 m Zaun eine rechteckige Weide an einer Mauer bauen und die größte Fläche finden. Das Quadrat ist nicht das Beste.",
+              "description": "Aus 40 bis 120 m Zaun eine rechteckige Weide an einer Mauer bauen und die größte Fläche finden. Das Quadrat ist nicht das Beste.",
               "coverage": "new",
               "levels": {
                 "1": "Tabelle mit Breiten um die beste herum, dann die beste Länge bei mehr Zaun ohne Tabelle",
@@ -1796,9 +1796,9 @@ export const klasse9: Book = {
               "levels": {
                 "1": "Bogenhöhe an der Lkw-Ecke berechnen, passt er",
                 "2": "zusätzlich die größte Höhe für eine andere Breite",
-                "3": "aus der Höhe die größte Breite bestimmen (Wurzel)"
+                "3": "Brückenbogen und Schiff: aus der Höhe die größte Breite bestimmen (Wurzel)"
               },
-              "typeHint": "Zahlenlücken mit Einheit, Auswahl",
+              "typeHint": "Zahlenlücken mit Einheit",
               "digital": "gut (Taschenrechner erlaubt ab Stufe 3)",
               "entwurf": true
             },
@@ -1808,8 +1808,8 @@ export const klasse9: Book = {
               "description": "Wie viele Schnittpunkte haben y = x² und die verschobene Gerade y = mx + c? Wann berührt sie, wann gibt es keinen?",
               "coverage": "new",
               "levels": {
-                "1": "m = 2 oder 4, ganze Zahlen",
-                "2": "m = ±2, ±4, ±6, dazu die Stelle der Berührung",
+                "1": "m = ±2 oder ±4, ganze Zahlen",
+                "2": "m = ±6, ±8, ±10, dazu die Stelle der Berührung",
                 "3": "ungerade m, Dezimalzahlen"
               },
               "typeHint": "Tabelle mit Auswahl (0, 1, 2), Zahlenlücken, Auswahl",
@@ -2203,11 +2203,11 @@ export const klasse9: Book = {
               "description": "Aus Stab und Schatten die Höhe eines Baums oder Turms bestimmen und beurteilen, wie sich Messfehler auswirken.",
               "coverage": "new",
               "levels": {
-                "1": "Stab 1 bis 2 m, Wirkung eines zu langen Stabschattens",
-                "2": "Person und Turm (Rundung), Schattenlänge zu gegebener Höhe",
-                "3": "Messfehler von 5 cm, größte und kleinste Höhe, welcher Fehler stärker wirkt"
+                "1": "Messfehler schätzen, Baumhöhe mit Stab und Schatten, Wirkung eines falsch gemessenen Stabschattens",
+                "2": "Messfehler schätzen, Person und Turm (Rundung), Schattenlänge zu gegebener Höhe",
+                "3": "Messfehler von 5 cm, kleinste und größte Höhe, welcher Fehler stärker wirkt"
               },
-              "typeHint": "Zahlenlücken mit Einheit, Auswahl, Auswahl der Begründung",
+              "typeHint": "Zahlenlücken mit Einheit, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
@@ -2218,8 +2218,8 @@ export const klasse9: Book = {
               "coverage": "new",
               "levels": {
                 "1": "Verhältnis Länge : Breite für vier Blätter, darunter ein Fremdformat mit fast gleichem Verhältnis, ähnliche Blätter wählen",
-                "2": "ganzes und halbes Blatt vergleichen, Gleichung L : B = B : (L : 2), L² : B²",
-                "3": "Breite und Länge von A0 mit √2 · B · B = 1"
+                "2": "ganzes und halbes Blatt vergleichen, Gleichung L : B = B : (L : 2), dann L² = 2 · B²",
+                "3": "Breite und Länge eines Formats von A0 bis A4 mit √2 · B · B = Fläche"
               },
               "typeHint": "Tabelle mit Zahlenlücken (Rundung auf Hundertstel), Auswahl der Gleichung, Zahlenlücken",
               "digital": "gut (Taschenrechner erlaubt)",
@@ -2232,7 +2232,7 @@ export const klasse9: Book = {
               "coverage": "new",
               "levels": {
                 "1": "k = 2 bis 7, Fläche und Volumen, aus dem Flächenfaktor das k bestimmen",
-                "2": "Gulliver mit k bis 12, warum nicht nur k Frühstücke",
+                "2": "Gulliver mit k = 3 bis 15, warum nicht nur k Mahlzeiten",
                 "3": "Modellschiff im Maßstab 1 : k, Farbe und Gewicht, aus dem Gewicht den Maßstab bestimmen"
               },
               "typeHint": "Tabelle mit Zahlenlücken, Auswahl (k, k², k³), Zahlenlücken, Auswahl der Begründung",
@@ -2245,8 +2245,8 @@ export const klasse9: Book = {
               "description": "Aus Stäben Dreiecke legen, die zu einem vorgegebenen Dreieck ähnlich sind, und das Tripel erkennen, das kein Dreieck ergibt.",
               "coverage": "new",
               "levels": {
-                "1": "Vergleichsdreieck (2 | 3 | 4) und ähnliche, Faktor 2",
-                "2": "Faktoren 1 bis 3, nah beieinanderliegende Fangtripel",
+                "1": "verschiedene Vergleichsdreiecke, Faktoren 2 und 3",
+                "2": "Faktoren 2 bis 4, nah beieinanderliegende Fangtripel",
                 "3": "Faktoren mit Bruch (0,5 und 1,5)"
               },
               "typeHint": "Mehrfachauswahl, Auswahl",
@@ -2784,11 +2784,11 @@ export const klasse9: Book = {
             {
               "id": "knobel-trig-steigung",
               "title": "200 % Steigung",
-              "description": "Steigung in Prozent und Winkel: Welcher Winkel gehört zu 12 %, zu 100 %, zu 200 %?",
+              "description": "Steigung in Prozent und Winkel: Welcher Winkel gehört zu 12 % oder 100 %, und kann eine Straße mehr als 100 % haben?",
               "coverage": "new",
               "levels": {
-                "1": "8 bis 25 %, dazu 100 %",
-                "2": "30 bis 120 %, dazu die Frage nach 200 %",
+                "1": "4 bis 28 %, dazu ein zweites Schild bis 150 %",
+                "2": "30 bis 90 %, dazu der Vergleich mit 45° (Schilder bis 300 %)",
                 "3": "Straßenlänge und Höhe, Winkel, Prozentangabe, Begründung des Unterschieds"
               },
               "typeHint": "Zahlenlücken mit Einheit (Rundung auf Zehntel), Auswahl der Begründung",
@@ -2801,9 +2801,9 @@ export const klasse9: Book = {
               "description": "Aussagen über Sinus, Kosinus und Tangens prüfen und falsche mit einem Gegenbeispiel widerlegen.",
               "coverage": "new",
               "levels": {
-                "1": "sechs einfache Aussagen",
-                "2": "auch tan(α) = 1 : sin(α) und cos(2α) = 2 cos(α), dazu: ein Gegenbeispiel genügt",
-                "3": "auch sin(α + β) und Ungleichungen"
+                "1": "vier einfache Aussagen, ein Gegenbeispiel berechnen",
+                "2": "sechs Aussagen, auch cos(2 · α) = 2 · cos(α), Gegenbeispiel, was folgt aus einem Beispiel",
+                "3": "sechs Aussagen, auch sin(α + β) und Ungleichungen, eigenen Winkel als Gegenbeispiel nennen"
               },
               "typeHint": "Mehrfachauswahl, Zahlenlücken (Rundung auf Hundertstel), Auswahl",
               "digital": "gut (Taschenrechner erlaubt)",
@@ -2812,7 +2812,7 @@ export const klasse9: Book = {
             {
               "id": "knobel-trig-turm",
               "title": "Wie hoch ist der Turm?",
-              "description": "Der Turm ist von zwei Punkten A und B anvisiert, der Fuß ist unzugänglich. Gleichung aufstellen, nach h lösen, Probe.",
+              "description": "Der Turm wird von zwei Punkten A und B anvisiert, der Fuß ist unzugänglich. Gleichung aufstellen, nach h lösen, Abstand oder Gesamthöhe bestimmen.",
               "coverage": "new",
               "levels": {
                 "1": "Winkel 30°, 45°, 60°",
@@ -2831,7 +2831,7 @@ export const klasse9: Book = {
               "levels": {
                 "1": "Winkel β, Anzahl der Dreiecke, bei zwei Dreiecken der zweite Winkel",
                 "2": "dazu γ, auch der Fall mit nur einem Dreieck",
-                "3": "Anzahl der Dreiecke bestimmen, dazu die Seiten c, Bedingung für höchstens ein Dreieck"
+                "3": "auch der Fall ohne Dreieck, dritte Seite c, wann gibt es nur ein Dreieck"
               },
               "typeHint": "Zahlenlücken mit Einheit (Rundung auf Zehntel), Auswahl der Begründung",
               "digital": "gut (Taschenrechner erlaubt)",
@@ -2843,9 +2843,9 @@ export const klasse9: Book = {
               "description": "Rechtwinklige Dreiecke mit ganzzahligen Katheten finden, die denselben Sinus, Kosinus oder Tangens haben, und erkennen, dass sie ähnlich sind.",
               "coverage": "new",
               "levels": {
-                "1": "tan(α) = 0,75, 1,5, 4 : 3 oder 2,4",
+                "1": "tan(α) = 0,5, 0,75, 4 : 3, 1,5, 2,4 oder 2,5",
                 "2": "sin(α) oder cos(α) = 0,6 oder 0,8",
-                "3": "Werte ohne 3-4-5-Dreieck wie 5 : 13, 8 : 17, 7 : 25"
+                "3": "Sinus und Kosinus ohne 3-4-5-Dreieck, zum Beispiel 5 : 13, 8 : 17, 20 : 29"
               },
               "typeHint": "Lösungsmengen-Feld mit Bedingung, Zahlenlücke, Auswahl der Begründung",
               "digital": "gut (Taschenrechner erlaubt)",

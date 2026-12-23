@@ -204,8 +204,10 @@ function winkelfaecher(level: Level, rng: Rng): Draft {
   const P = (i: number): Pt => polar(M, R, 90 + 60 * i);
   const flower: Content = {
     t: "figure", width: 14, height: 14,
-    items: [circle(M, R), seg(M, P(0), { ticks: 1 }), seg(M, P(1), { ticks: 1 }), seg(P(0), P(1), { ticks: 1 }), pt(M, "M"), pt(P(0), "A"), pt(P(1), "B"), ...[2, 3, 4, 5].map((i) => pt(P(i)))],
+    items: [circle(M, R), seg(M, P(0), { ticks: 1 }), seg(M, P(1), { ticks: 1 }), seg(P(0), P(1), { ticks: 1 }), pt(M, "M"), pt(P(0), "A"), pt(P(1), "B")],
   } as Content;
+  // Die vier übrigen Ecken stehen nicht mehr im Bild (sie verrieten die 6). Fingerabdruck wie vorher.
+  flower.keyAs = [{ ...flower, items: [...(flower as Extract<Content, { t: "figure" }>).items, ...[2, 3, 4, 5].map((i) => pt(P(i)))] } as Content];
   return {
     intro: [text(given)],
     steps: [

@@ -1200,7 +1200,7 @@ export const klasse6: Book = {
             },
             {
               "id": "knobel-sirup",
-              "title": "Sirup mischen",
+              "title": "Getränke mischen",
               "description": "Mischungen im Verhältnis a : b: Mengen der Zutaten bestimmen, rückwärts aus einer Zutat die Gesamtmenge finden und zwei Mischungen zusammengießen.",
               "coverage": "new",
               "levels": {
@@ -1220,7 +1220,7 @@ export const klasse6: Book = {
               "levels": {
                 "1": "zwischen zwei Zehnteln",
                 "2": "zwischen zwei Hundertsteln, Mitte, Begründung",
-                "3": "zwischen zwei Tausendsteln oder zwischen zwei Brüchen"
+                "3": "zwischen zwei Tausendsteln, Mitte, Begründung"
               },
               "typeHint": "Zahlenlücken mit Bedingung (alle verschieden), Zahlenlücke, Auswahl der Begründung",
               "digital": "gut",
@@ -1712,7 +1712,7 @@ export const klasse6: Book = {
               "coverage": "new",
               "levels": {
                 "1": "3 Steine unten mit Brüchen, ganze Mauer ergänzen",
-                "2": "3 Steine, mittlerer Stein fehlt, Spitze gegeben",
+                "2": "3 Steine mit Brüchen, ein Stein unten fehlt, Spitze gegeben",
                 "3": "4 Steine mit Dezimalzahlen, ein Stein fehlt"
               },
               "typeHint": "Rechenmauer mit Bruchlücken bzw. Zahlenlücken",
@@ -1725,7 +1725,7 @@ export const klasse6: Book = {
               "description": "Immer die Hälfte vom letzten Mal addieren, den Rest bis zum Ziel berechnen und begründen, dass man das Ziel nie genau erreicht.",
               "coverage": "new",
               "levels": {
-                "1": "Becher mit 1 Liter, 3 bis 5 Güsse",
+                "1": "Start mit 1/2, 1/3 oder 1/4, zwei bis sieben Schritte",
                 "2": "andere Startbrüche, Ziel ist das Doppelte des ersten Gusses",
                 "3": "Tabelle der Reste fortsetzen, nach wie vielen Güssen der Rest unter eine Grenze fällt"
               },
@@ -1753,8 +1753,8 @@ export const klasse6: Book = {
               "description": "Den Fehler in einer fertigen Rechnung finden und die Aufgabe richtig rechnen.",
               "coverage": "new",
               "levels": {
-                "1": "Zähler und Nenner einzeln addiert oder abgezogen",
-                "2": "Dezimalzahlen mit falsch untereinander geschriebenen Stellen",
+                "1": "Brüche addieren oder abziehen mit einem typischen Fehler",
+                "2": "Dezimalzahlen mit typischen Fehlern bei Stellen, Übertrag oder Komma",
                 "3": "gemischte Zahlen mit Entbündeln und Addition gemischter Zahlen"
               },
               "typeHint": "Auswahl der Fehlerart, Bruchlücke bzw. Zahlenlücke",
@@ -1778,7 +1778,7 @@ export const klasse6: Book = {
             {
               "id": "spiel-bruch-bingo",
               "title": "Spiel: Bruch-Bingo",
-              "description": "Rechne Aufgaben mit Brüchen und tippe das Ergebnis auf der Karte an. Auf der Karte lauern die Ergebnisse typischer Fehler, zum Beispiel addierte Nenner.",
+              "description": "Rechne Aufgaben mit Brüchen und tippe das Ergebnis auf der Karte an. Auf der Karte lauern die Ergebnisse typischer Fehler, zum Beispiel addierte Nenner. Manche Ergebnisse stehen nicht auf der Karte.",
               "coverage": "new",
               "levels": {
                 "1": "gleichnamige Brüche",
@@ -2114,8 +2114,8 @@ export const klasse6: Book = {
               "coverage": "new",
               "levels": {
                 "1": "volle und halbe Stunden",
-                "2": "Zeiten mit Minuten, der Stundenzeiger wandert mit",
-                "3": "zusätzlich zwei verschiedene volle Stunden zu einem gegebenen Winkel nennen"
+                "2": "Zeiten mit Minuten, dazu zwei volle Stunden zu einem Winkel nennen",
+                "3": "andere Minutenzahlen, auch Winkel von 30° und 150° bei vollen Stunden"
               },
               "typeHint": "Zahlenlücken mit Grad, Uhr, Zahlenlücken mit Bedingung (zwei verschiedene Stunden)",
               "digital": "gut",
@@ -2141,7 +2141,7 @@ export const klasse6: Book = {
               "description": "Einen Vollwinkel in gleiche Teile teilen, Winkel im Kreis und im regelmäßigen Vieleck bestimmen und begründen, warum die Blume aufgeht.",
               "coverage": "new",
               "levels": {
-                "1": "Torte in 5 bis 36 Stücke, einen Winkel zeichnen",
+                "1": "Torte, Pizza oder Glücksrad mit 4 bis 45 Teilen, einen Winkel zeichnen",
                 "2": "Vieleck im Kreis, Winkel am Mittelpunkt und an der Seite",
                 "3": "rückwärts aus einem Winkel die Eckenzahl bestimmen, Blume mit sechs Radien begründen"
               },
@@ -2156,7 +2156,7 @@ export const klasse6: Book = {
               "coverage": "new",
               "levels": {
                 "1": "drei gleiche Kreise, Seiten und Umfang des Mittelpunktdreiecks",
-                "2": "Reihe aus gleichen Kreisen, Länge, Radius oder Anzahl gesucht",
+                "2": "Reihe aus großen und kleinen Kreisen, Länge oder kleiner Radius gesucht",
                 "3": "drei verschieden große Kreise, aus den Seiten die Radien zurückrechnen"
               },
               "typeHint": "Zeichnung mit Kreisen, Zahlenlücken mit Einheit",
@@ -3172,9 +3172,9 @@ export const klasse6: Book = {
               "description": "Mehrere Kinder nehmen nacheinander einen Bruchteil von dem, was gerade in der Dose liegt. Aus dem Rest rückwärts rechnen, wie viele es am Anfang waren.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Kinder, gleicher Bruchteil",
-                "2": "drei Kinder, gleicher Bruchteil",
-                "3": "drei oder vier Kinder, verschiedene Bruchteile"
+                "1": "zwei Kinder, Stammbrüche",
+                "2": "drei Kinder, Hälfte, Drittel oder Viertel",
+                "3": "drei oder vier Kinder, auch zwei Drittel und drei Viertel"
               },
               "typeHint": "Zahlenlücken",
               "digital": "gut",
@@ -3200,7 +3200,7 @@ export const klasse6: Book = {
               "description": "Baue aus Bausteinen wie mal 10 oder geteilt durch 100 eine Kette. Sie soll die Eingangszahl in die Zielzahl verwandeln.",
               "coverage": "new",
               "levels": {
-                "1": "mal und geteilt durch 10 und 100, oft zwei Bausteine",
+                "1": "mal und geteilt durch 10 und 100, ab der dritten Aufgabe mit einem festen Baustein",
                 "2": "auch mal und geteilt durch 0,1 und 0,01",
                 "3": "vier Plätze mit zwei Lücken, im Wechsel rückwärts die Eingangszahl zu einer fertigen Kette finden"
               },
@@ -3632,8 +3632,8 @@ export const klasse6: Book = {
               "coverage": "new",
               "levels": {
                 "1": "volle und halbe Stunden",
-                "2": "Viertelstunden",
-                "3": "Minuten in Fünferschritten, zwei Uhrzeiten, die im Spiegel gleich aussehen"
+                "2": "Minuten 10, 15, 45 oder 50",
+                "3": "Minuten in Fünferschritten, dazu die Uhrzeit aus dem Abstand zur Spiegelzeit bestimmen"
               },
               "typeHint": "Uhr mit Zahlenlücken, Auswahl der Regel, Zahlenlücken mit Bedingung (zwei verschiedene volle Stunden)",
               "digital": "gut",
@@ -4093,7 +4093,7 @@ export const klasse6: Book = {
               "levels": {
                 "1": "Winkel an der Spitze gegeben, Basiswinkel bestimmen",
                 "2": "ein Winkel gegeben, beide Möglichkeiten nennen",
-                "3": "beide möglichen Spitzenwinkel nennen und spitzwinklige Dreiecke zählen"
+                "3": "mit der Angabe spitzwinklig oder stumpfwinklig das passende Dreieck bestimmen"
               },
               "typeHint": "Zahlenlücken, bei mittel Zahlenlücken mit Bedingung (jede Zahl aus den möglichen Winkeln, Summe 180°, beide Möglichkeiten verschieden), Auswahl der Begründung",
               "digital": "gut",
@@ -4135,7 +4135,7 @@ export const klasse6: Book = {
               "levels": {
                 "1": "vier Vierecke mit eindeutigen Angaben",
                 "2": "fünf Vierecke, auch Angaben zu Diagonalen",
-                "3": "sechs Vierecke nur mit Angaben zu Diagonalen und Symmetrie, Aussagen prüfen"
+                "3": "sechs Vierecke mit schwierigeren Angaben, Aussagen prüfen"
               },
               "typeHint": "Zuordnen, bei schwer zusätzlich Aussagen über das Haus der Vierecke beurteilen",
               "digital": "gut",
@@ -4143,7 +4143,7 @@ export const klasse6: Book = {
             },
             {
               "id": "knobel-parkett",
-              "title": "Parkett: Welche Vielecke füllen den Raum?",
+              "title": "Parkett: Welche Vielecke füllen die Fläche?",
               "description": "Mit Innenwinkeln regelmäßiger Vielecke prüfen, ob die Winkel an einem Punkt genau 360° ergeben und welches Vieleck noch fehlt.",
               "coverage": "new",
               "levels": {
@@ -4579,7 +4579,7 @@ export const klasse6: Book = {
               "description": "Im Ergebnisraster zweier Würfel Paare zu Augensumme, Unterschied oder Produkt zählen, Anteile als Bruch angeben und Ereignisse vergleichen.",
               "coverage": "new",
               "levels": {
-                "1": "Augensumme zählen, gleich häufige Summen finden, die häufigste Summe begründen",
+                "1": "Paare zu Augensumme, Unterschied oder Produkt zählen, gleich häufige Summen finden",
                 "2": "Summe, Unterschied oder Produkt zählen, Anteil als gekürzter Bruch",
                 "3": "zwei verschiedene Ereignisse zählen und vergleichen"
               },
@@ -4595,7 +4595,7 @@ export const klasse6: Book = {
               "levels": {
                 "1": "Mittelwert und Median berechnen, den besseren Kennwert wählen",
                 "2": "Ausreißer weglassen und die Änderung von Mittelwert und Median vergleichen",
-                "3": "einen sechsten Wert für einen vorgegebenen Mittelwert bestimmen, Median der sechs Werte"
+                "3": "einen neuen fünften Wert für einen vorgegebenen Mittelwert bestimmen, Median der neuen Werte"
               },
               "typeHint": "Zahlenlücken mit Einheit, Auswahl der Begründung",
               "digital": "gut",
@@ -4608,7 +4608,7 @@ export const klasse6: Book = {
               "coverage": "new",
               "levels": {
                 "1": "fünf Werte, Mittelwert und Spannweite, Kennwerte live",
-                "2": "sieben Werte, dazu der Median",
+                "2": "sieben Werte, dazu der Median, die eigenen Kennwerte erst nach Prüfen",
                 "3": "dazu der Modalwert, ohne Zahlen, erst Prüfen zeigt ✓ oder ✗"
               },
               "typeHint": "Spiel (Säulen ziehen oder antippen, Lämpchen für Mittelwert, Median, Spannweite, Modalwert), allein gegen die App",

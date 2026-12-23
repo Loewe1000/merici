@@ -11,9 +11,15 @@ import {
 } from "./util-k12-k6";
 import { randPl6 } from "./util-k12-k6a";
 import { kgInput2, lgeInput } from "./util-k12-k6c";
-import { S, wl, choiceOf, mr, poolChoice } from "./util-knobel-k12b";
+import { S, wl, choiceOf, mr, poolChoice, type PO } from "./util-knobel-k12b";
 
 const sub = (i: number) => "₁₂₃"[i];
+
+/** Wie poolChoice, aber immer mit einem „Unendlich viele“-Ablenker: sonst wäre die richtige Option an ihrem Anfang erkennbar */
+function countChoice(rng: Rng, rights: string[], twins: PO[], wrongs: PO[]) {
+  const right = pick(rng, rights);
+  return choiceOf(rng, right, [pick(rng, twins), ...shuffle(rng, wrongs).slice(0, 2)]);
+}
 
 // ===========================================================================
 // knobel-ebene-bauen: Ebene nach Vorgaben bauen
@@ -38,7 +44,7 @@ function bauenL1(rng: Rng): Draft {
   const given = mt(`\\begin{aligned}&${texPl(E)}\\\\&${texPt("P", P)}\\end{aligned}`);
   const s1 = S("Gib die Koordinatengleichung einer Ebene F an, die durch P geht und zu E parallel, aber nicht dieselbe Ebene ist.",
     [given, kgInput2(F, [{ is: "parallelTo", n: [...E.n], d: E.d }, { is: "contains", point: [...P] }], { name: "F" })],
-    `Parallele Ebenen haben denselben Normalenvektor $\\vec{n}=${texVec(E.n)}$. Was muss sich dann an der Gleichung ändern, damit P auf der Ebene liegt?`,
+    "Was haben die Gleichungen paralleler Ebenen gemeinsam? Was muss sich ändern, damit P auf der Ebene liegt?",
     "Behalte die Zahlen vor x₁, x₂ und x₃. Setze die Koordinaten von P links ein und rechne aus, welche Zahl dann rechts stehen muss.", [
       W("Normalenvektor", "Parallele Ebenen haben denselben Normalenvektor. Nur die rechte Seite der Gleichung ist anders.", `\\vec{n}=${texVec(E.n)}`),
       W("Rechte Seite", "Die Punktprobe mit P liefert die rechte Seite von F.", `\\begin{aligned}d&=\\vec{n}\\cdot\\vec{P}=${texDotBr(E.n, P)}\\\\&=${tn(F.d)}\\end{aligned}`),
@@ -70,7 +76,10 @@ function bauenL2(rng: Rng): Draft {
       W("Rechte Seite", "Die Punktprobe mit P liefert die rechte Seite von F.", `\\begin{aligned}d&=\\vec{n}'\\cdot\\vec{P}=${texDotBr(a, P)}\\\\&=${tn(F.d)}\\end{aligned}`),
       W("Gleichung", "Dies ist ein mögliches F. Es gibt viele andere.", texPl(F, "F")),
     ]);
-  const s2 = S("Wie viele Ebenen stehen senkrecht auf E und enthalten den Punkt P?", [poolChoice(rng, ["Unendlich viele, denn viele Vektoren n′ stehen senkrecht auf n.", "Unendlich viele, denn n′ hat viele Richtungen."], [
+  const s2 = S("Wie viele Ebenen stehen senkrecht auf E und enthalten den Punkt P?", [countChoice(rng, ["Unendlich viele, denn viele Vektoren n′ stehen senkrecht auf n.", "Unendlich viele, denn n′ hat viele Richtungen."], [
+    { text: "Unendlich viele, denn jede Ebene durch P steht senkrecht auf E.", message: "Nicht jede Ebene durch P steht senkrecht auf E, die zu E parallele zum Beispiel nicht. Welche Bedingung muss n′ erfüllen?" },
+    { text: "Unendlich viele, denn die Länge von n′ ist frei wählbar.", message: "Ein längerer Normalenvektor mit gleicher Richtung gibt dieselbe Ebene. Worauf kommt es bei n′ an?" },
+  ], [
     { text: "Genau eine, denn die Normalenrichtung n′ muss gleich n sein.", message: "Senkrechte Ebenen haben senkrechte Normalenvektoren, nicht gleiche. Wie viele Vektoren stehen senkrecht auf n?" },
     { text: "Genau zwei, eine auf jeder Seite von E.", message: "Seiten von E spielen hier keine Rolle. Zähle die möglichen Richtungen von n′." },
     { text: "Genau eine, weil sie durch die Lotgerade von P auf E und die Richtung von n bestimmt wird.", message: "Die Lotgerade liegt in jeder solchen Ebene, bestimmt sie aber nicht. Die Ebene lässt sich um sie drehen." },
@@ -212,29 +221,32 @@ function geradeL3(rng: Rng): Draft {
 
 function dachL1(rng: Rng): Draft {
   const dirs: V3[] = [[1, 0, 0], [0, 1, 0], [1, 1, 0], [1, 2, 0], [2, 1, 0], [1, -1, 0], [2, -1, 0], [1, -2, 0], [3, 1, 0]];
-  const u = pick(rng, dirs), p: V3 = [randInt(rng, -3, 4), randInt(rng, -3, 4), 0];
+  // p₃ > 0: die Dachkante liegt über dem Boden
+  const u = pick(rng, dirs), p: V3 = [randInt(rng, -3, 4), randInt(rng, -3, 4), randInt(rng, 2, 5)];
   const F1 = primitivePl(plFromNormal([u[1], -u[0], 1], p));
   const F2 = primitivePl(plFromNormal([u[1], -u[0], -1], p));
-  const floor = { n: [0, 0, 1], d: 0 };
+  const level = { n: [0, 0, 1], d: p[2] }; // die waagerechte Ebene durch g
   const g = mt(texLine("g", p, u));
-  const rule1 = { is: "containsLine" as const, p: [...p], u: [...u], differ: floor };
-  const s1 = S("Die Gerade g ist die Kante eines Daches über der Bodenebene x₃ = 0. Gib die Koordinatengleichung einer Dachfläche F₁ an, die g enthält und nicht der Boden ist.", [g, kgInput2(F1, rule1, { name: "F_1" })],
-    "Der Normalenvektor der Dachfläche muss senkrecht auf dem Richtungsvektor von g stehen. Welche Ebene enthält g auch, ist aber kein Dach?",
-    "Wähle n mit n · u = 0 und n₃ ungleich 0. Die rechte Seite findest du mit dem Stützpunkt von g.", [
+  const rule1 = { is: "containsLine" as const, p: [...p], u: [...u], differ: level };
+  const s1 = S("Die Gerade g ist eine Dachkante über dem Boden x₃ = 0. Gib die Koordinatengleichung einer Ebene F₁ an, die g enthält und nicht waagerecht ist. Das kann eine schräge Dachfläche oder eine senkrechte Wand sein.", [g, kgInput2(F1, rule1, { name: "F_1" })],
+    "Der Normalenvektor der Ebene muss senkrecht auf dem Richtungsvektor von g stehen. Welche Ebene durch g ist waagerecht und zählt darum nicht?",
+    "Wähle n mit n · u = 0 so, dass n nicht nur nach oben zeigt. Die rechte Seite findest du mit dem Stützpunkt von g.", [
       W("Normalenvektor", "F₁ enthält g, wenn der Normalenvektor senkrecht auf dem Richtungsvektor steht.", `\\begin{aligned}\\vec{n}\\cdot\\vec{u}&=${texDotBr([u[1], -u[0], 1], u)}\\\\&=0\\end{aligned}`),
       W("Rechte Seite", "Die Punktprobe mit dem Stützpunkt von g liefert d.", `\\begin{aligned}d&=\\vec{n}\\cdot\\vec{p}=${texDotBr([u[1], -u[0], 1], p)}\\\\&=${tn(dotV([u[1], -u[0], 1], p))}\\end{aligned}`),
     ]);
-  const s2 = S("Gib eine zweite Dachfläche F₂ an, die ebenfalls g enthält. Sie soll nicht F₁ und nicht der Boden sein.", [g, mt(texPl(F1, "F_1")), kgInput2(F2, [rule1, { is: "containsLine", p: [...p], u: [...u], differ: { n: [...F1.n], d: F1.d } }], { name: "F_2" })],
+  const s2 = S("Gib eine zweite Ebene F₂ an, die ebenfalls g enthält. Sie soll nicht F₁ und nicht waagerecht sein.", [g, mt(texPl(F1, "F_1")), kgInput2(F2, [rule1, { is: "containsLine", p: [...p], u: [...u], differ: { n: [...F1.n], d: F1.d } }], { name: "F_2" })],
     "Ändere den Normalenvektor von F₁ so, dass er weiter senkrecht auf dem Richtungsvektor von g steht. Welche Komponente kannst du frei wählen?",
     "Die Komponente von n in Richtung x₃ darf sich ändern, weil u dort eine 0 hat. Danach brauchst du wieder die Punktprobe.", [
       W("Anderer Normalenvektor", "Weil u₃ = 0 ist, darfst du n₃ ändern und n · u bleibt 0.", `\\vec{n}_2=${texVec([u[1], -u[0], -1])}`),
       W("Gleichung", "Die Punktprobe mit dem Stützpunkt liefert die rechte Seite.", texPl(F2, "F_2")),
     ]);
-  const s3 = S("Wie viele Ebenen enthalten die Gerade g?", [poolChoice(rng, ["Unendlich viele, denn man kann jede Ebene um g drehen.", "Unendlich viele, denn man kann um g drehen."], [
-    { text: "Genau drei, die beiden Dachflächen und der Boden.", message: "Dreh eine Ebene um g, bis sie in eine neue Lage kommt. Das geht in jeder Stellung, nicht nur dreimal." },
-    { text: "Genau drei, die beiden Dachflächen und der Boden, denn mehr Ebenen enthalten g nicht.", message: "Dreh eine Ebene um g, bis sie in eine neue Lage kommt. Das geht in jeder Stellung." },
+  const s3 = S("Wie viele Ebenen enthalten die Gerade g?", [countChoice(rng, ["Unendlich viele, denn man kann jede Ebene um g drehen.", "Unendlich viele, denn man kann um g drehen."], [
+    { text: "Unendlich viele, weil zu jedem Punkt von g eine eigene Ebene gehört.", message: "Jede Ebene, die g enthält, enthält alle Punkte von g. Ein einzelner Punkt legt keine eigene Ebene fest. Was unterscheidet die Ebenen?" },
+  ], [
+    { text: "Genau drei, F₁, F₂ und die waagerechte Ebene.", message: "Dreh eine Ebene um g, bis sie in eine neue Lage kommt. Das geht in jeder Stellung, nicht nur dreimal." },
+    { text: "Genau drei, F₁, F₂ und die waagerechte Ebene, denn mehr Ebenen enthalten g nicht.", message: "Dreh eine Ebene um g, bis sie in eine neue Lage kommt. Das geht in jeder Stellung." },
     { text: "Genau eine, denn zwei Punkte von g legen sie fest.", message: "Eine Gerade legt keine Ebene fest, erst ein weiterer Punkt außerhalb von g tut es." },
-    { text: "Genau zwei, die Dachfläche und die Bodenebene.", message: "Dreh eine Ebene um g, bis sie in eine neue Lage kommt. Das geht in jeder Stellung." },
+    { text: "Genau zwei, die beiden Flächen eines Daches.", message: "Dreh eine Ebene um g, bis sie in eine neue Lage kommt. Das geht in jeder Stellung." },
     { text: "Keine, denn eine Gerade hat keine Fläche.", message: "Eine Ebene darf eine Gerade enthalten. Denke an ein aufgeschlagenes Buch mit g als Rücken." },
     { text: "Genau drei, je eine für jede Koordinatenebene.", message: "Die Koordinatenebenen enthalten g meist gar nicht. Wie viele Stellungen hat das Buch?" },
   ])], "Denke an ein aufgeschlagenes Buch: Der Rücken ist g. Wie viele Stellungen sind möglich?", "Welche Zahl im Normalenvektor kannst du verändern, ohne dass g die Ebene verlässt?", [

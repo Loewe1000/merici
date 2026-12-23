@@ -143,8 +143,8 @@ function gehege(level: Level, rng: Rng): Draft {
   // Schritt 5: die Entdeckung anwenden, ohne Ableitung
   const L2 = retry(() => { const v = pick(rng, [24, 48, 72, 96, 120, 144]); return v === L ? null : v; });
   const x2 = L2 / (2 * k), y2 = L2 / (2 * m);
-  const s5 = S(
-    "Nutze deine Entdeckung für ein größeres Gehege.",
+  const s5Text = S(
+    "Nutze deine Entdeckung für ein anderes Gehege.",
     [text(`Dasselbe Gehege soll mit ${L2} m Zaun gebaut werden. Rechne nicht mit A(x), sondern nutze, wie der Zaun beim besten Gehege verteilt ist.`), line("x = ", num(x2, { width: 3, decimal: false, signed: false, unit: "m", mistakes: keep(x2, [mr(L2 / k, "So steht der ganze Zaun in x-Richtung. Dann bleibt für y nichts mehr übrig.", 0), mr(y2, "Das ist die Länge von y, nicht von x.", 1)]) }), " und y = ", num(y2, { width: 3, decimal: false, signed: false, unit: "m", mistakes: keep(y2, [mr(x2, "Das ist die Länge von x. Wie viel Zaun steht insgesamt in y-Richtung?", 1)]) }))],
     "Die Hälfte des Zauns steht in x-Richtung. Auf wie viele Stücke verteilt sie sich?",
     "Mach dasselbe mit der anderen Hälfte für y. Prüfe am Ende, ob alle Stücke zusammen die Zaunlänge ergeben.",
@@ -153,6 +153,7 @@ function gehege(level: Level, rng: Rng): Draft {
       wl("y bestimmen", `Die andere Hälfte, ${fmt(L2 / 2)} m, verteilt sich auf ${m === 1 ? "ein Stück" : `${m} Stücke`} der Länge y.`, undefined, [`y = ${fmt(L2 / 2)} m : ${m} = ${fmt(y2)} m`]),
     ],
   );
+  const s5 = { ...s5Text, keyInstruction: "Nutze deine Entdeckung für ein größeres Gehege." };
   return { steps: [s1, s2, s3, s4, s5] };
 }
 
@@ -268,14 +269,15 @@ function parameter(level: Level, rng: Rng): Draft {
     return "Bei einem Hochpunkt geht f′ von plus nach minus, bei einem Tiefpunkt von minus nach plus. Vergleiche mit deiner Tabelle.";
   };
   const wrongs = (["Hochpunkt", "Tiefpunkt", "Sattelpunkt"] as const).filter((o) => o !== art).map((o): [string, string] => [o, why(o)]);
+  const mia = trap ? "Mia hat hier also nicht recht." : "Mia hat also recht.";
   const s3 = S(
     `Was liegt bei x = ${fmt(x0)} vor?`,
     [text(`Der Graph hat bei $x = ${fmt(x0)}$ eine waagerechte Tangente. Entscheide mit deiner Tabelle, welche Art von Punkt dort liegt.`), pickOne(rng, art, wrongs, 0, 3)],
     "Ein Extrempunkt braucht einen Richtungswechsel des Graphen. Woran siehst du ihn in der Tabelle?",
     "Vergleiche die Vorzeichen von f′ links und rechts der Stelle.",
     [wl("Vorzeichen vergleichen", art === "Sattelpunkt"
-      ? `Links hat f′ den Wert ${fmt(v1)}, rechts ${fmt(v3)}. Das Vorzeichen bleibt gleich, der Graph steigt oder fällt auf beiden Seiten weiter. Es gibt eine waagerechte Tangente, aber keinen Extrempunkt (Sattelpunkt).`
-      : `Links hat f′ den Wert ${fmt(v1)}, rechts ${fmt(v3)}. Das Vorzeichen wechselt von ${v1 > 0 ? "plus nach minus" : "minus nach plus"}. Der Graph kehrt um: ${art}.`)],
+      ? `Links hat f′ den Wert ${fmt(v1)}, rechts ${fmt(v3)}. Das Vorzeichen bleibt gleich, der Graph steigt oder fällt auf beiden Seiten weiter. Es gibt eine waagerechte Tangente, aber keinen Extrempunkt (Sattelpunkt). ${mia}`
+      : `Links hat f′ den Wert ${fmt(v1)}, rechts ${fmt(v3)}. Das Vorzeichen wechselt von ${v1 > 0 ? "plus nach minus" : "minus nach plus"}. Der Graph kehrt um: ${art}. ${mia}`)],
   );
 
   if (level === 1) return { steps: [s1, s2, s3] };
@@ -293,15 +295,16 @@ function parameter(level: Level, rng: Rng): Draft {
     [oC, "Das Wort „immer“ stimmt nicht: Eine waagerechte Tangente kommt auch ohne Extrempunkt vor. Gefragt ist die Begründung, die zu deiner Tabelle passt."],
     [oD, "Es kommt auf das Vorzeichen von f′ an, nicht auf das von f. f′ zeigt, ob der Graph steigt oder fällt."],
   ];
-  const s4 = S(
-    "Welche Begründung passt zu deiner Antwort?",
-    [text(`Deine Antwort war: ${art}.`), pickOne(rng, correct, wrongTable.filter(([o]) => o !== correct), 0, 4)],
+  const s4Text = S(
+    "Welche Begründung passt zu diesem Ergebnis?",
+    [{ ...text(`Bei $x = ${x0t}$ liegt ein ${art}.`), keyAs: [text(`Deine Antwort war: ${art}.`)] }, pickOne(rng, correct, wrongTable.filter(([o]) => o !== correct), 0, 4)],
     "Die Begründung muss zu den Werten in deiner Tabelle passen.",
     "Prüfe jede Aussage an den Werten von f′.",
     [wl("Passende Begründung", trap
       ? "An der Stelle ist die Steigung 0, links und rechts aber hat f′ dasselbe Vorzeichen. Deshalb kehrt der Graph nicht um, und es gibt keinen Extrempunkt."
       : "An der Stelle ist die Steigung 0, und links und rechts hat f′ verschiedene Vorzeichen. Deshalb kehrt der Graph dort um.")],
   );
+  const s4 = { ...s4Text, keyInstruction: "Welche Begründung passt zu deiner Antwort?" };
   return { steps: [s1, s2, s3, s4] };
 }
 
@@ -375,7 +378,7 @@ function aussagen(level: Level, rng: Rng): Draft {
     const v = m === 2 ? r : xe;
     const istTief = isLow(v);
     cands.push({
-      fam: "Art", text: m === 2 ? `Der Extrempunkt bei ${X(r)} ist ein ${tief ? "Tiefpunkt" : "Hochpunkt"}.` : `Der Extrempunkt ist ein ${tief ? "Tiefpunkt" : "Hochpunkt"}.`, truth: tief === istTief,
+      fam: "Art", text: m === 2 ? `Bei ${X(r)} liegt ein ${tief ? "Tiefpunkt" : "Hochpunkt"}.` : `Der Graph hat einen ${tief ? "Tiefpunkt" : "Hochpunkt"}.`, truth: tief === istTief,
       msg: m === 2
         ? `Der Graph liegt in der Nähe von ${X(r)} ${istTief ? "oberhalb" : "unterhalb"} der x-Achse und berührt sie nur. Es ist also ein ${istTief ? "Tiefpunkt" : "Hochpunkt"}.`
         : `Die Enden des Graphen zeigen ${a > 0 ? "beide nach oben" : "beide nach unten"}. Der einzige Extrempunkt ist deshalb ein ${a > 0 ? "Tiefpunkt" : "Hochpunkt"}.`,

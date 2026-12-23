@@ -232,11 +232,13 @@ function thales(level: Level, rng: Rng): Draft {
     "Die Basiswinkel α und β sind immer gleich groß, nämlich α = β = 45°, deshalb ergeben sie zusammen immer 90° und der Winkel γ bei C ist ein rechter Winkel.",
   ], (option) => option.startsWith("Jeder Winkel")
     ? "Das erklärt nichts. Rechne nach: Welche Winkel stecken in γ, und was ergeben die drei Winkel des großen Dreiecks?"
-    : option.startsWith("Der Winkel wurde")
+    : option.startsWith("Das große Dreieck")
       ? "Prüfe mit deinen Winkeln: Sind α und β gleich groß? Welche Winkel sind in einem gleichschenkligen Dreieck gleich?"
-      : option.startsWith("Die Basiswinkel")
+      : option.startsWith("Die Basiswinkel") || option.startsWith("α und β sind immer")
         ? "α und β sind nicht immer gleich groß. Prüfe das mit deinen Winkeln von oben."
-        : "C kann überall auf dem Halbkreis liegen, sonst wäre es Zufall. Woran liegt es dann?", 4);
+        : option.startsWith("Weil C auf dem Kreis")
+          ? "Liegen A und B nicht auf einem Durchmesser, ist der Winkel bei C nicht 90°. Welche Rolle spielt der Mittelpunkt M auf der Strecke AB?"
+          : "C kann überall auf dem Halbkreis liegen und muss nicht über M sein. Woran liegt es dann?", 4);
   return {
     intro: [text("A und B sind die Enden eines Durchmessers. M ist der Mittelpunkt des Kreises. C liegt auf dem Kreis. Du untersuchst die Winkel im Dreieck ABC.")],
     steps: [
@@ -295,7 +297,7 @@ function schwerpunkt(level: Level, rng: Rng): Draft {
     steps.push(
       { ...step("Bestimme die Mitte M der Seite BC.", [pairGaps("M", Ma, [B, C], "Das ist ein Eckpunkt der Seite. Gesucht ist die Mitte zwischen B und C.")],
         "Die Mitte liegt genau zwischen den Koordinaten von B und C. Wie berechnest du sie für die x-Koordinate?",
-        `Die Mitte hat den Mittelwert der Koordinaten: x = (${fmt(B[0])} + ${fmt(C[0])}) : 2 = ${fmt(Ma[0])}, y = (${fmt(B[1])} + ${fmt(C[1])}) : 2 = ${fmt(Ma[1])}.`),
+        `Die Mitte hat den Mittelwert der Koordinaten: x = (${fmt(B[0])} + ${C[0] < 0 ? `(${fmt(C[0])})` : fmt(C[0])}) : 2 = ${fmt(Ma[0])}, y = (${fmt(B[1])} + ${C[1] < 0 ? `(${fmt(C[1])})` : fmt(C[1])}) : 2 = ${fmt(Ma[1])}.`),
         hintRetry: `Addiere die x-Koordinaten von B und C und halbiere. Mache dasselbe mit den y-Koordinaten.` },
       { ...step("Wie weit geht man von A nach M?", [text("nach rechts: ", gs(Ma[0] - A[0])), text("nach oben: ", gs(Ma[1] - A[1]))],
         "Ziehe die Koordinaten von A von denen von M ab. Ein negativer Wert heißt nach links oder nach unten.",
@@ -428,7 +430,7 @@ function winkelWeg(rng: Rng): Draft {
         "Der Winkel wird bei jedem Schritt aus dem Ergebnis des Schritts davor weiterberechnet. Beginne mit dem Startwinkel.",
         ops.map((o, i) => `${o.text} Das ergibt ${fmt(values[i])}°.`).join("; ")),
         hintRetry: `Im ersten Schritt gilt: ${ops[0].hint} Der Startwinkel ist ${start}°.` },
-      step("Welche Aussage stimmt über alle Winkel, die man so konstruieren kann?", [how],
+      step("Welche dieser Aussagen ist wahr?", [how],
         "Beginne mit 60° und halbiere immer weiter: 30°, 15°, … Welche Winkel kannst du daraus durch Addieren und Subtrahieren zusammensetzen?",
         `Durch Halbieren von 60° entstehen 30°, 15° und 7,5°. Jedes Vielfache von 7,5° lässt sich daraus durch Addieren und Subtrahieren zusammensetzen, zum Beispiel ${fmt(fin)}°.`),
     ],
@@ -461,8 +463,8 @@ function winkelAuswahl(rng: Rng, level: Level): Draft {
 // knobel-kons-schatz: Die Schatzinsel (Mittelsenkrechte und Winkelhalbierende in Koordinaten)
 
 function schatz(level: Level, rng: Rng): Draft {
-  const quadrant = pick(rng, [[1, 1], [-1, 1], [-1, -1], [1, -1]]);
-  const [qx, qy] = quadrant;
+  const anyQuadrant = pick(rng, [[1, 1], [-1, 1], [-1, -1], [1, -1]]);
+  const [qx, qy] = level === 3 ? anyQuadrant : [anyQuadrant[0], 1]; // Stufe 1 und 2: oben rechts oder oben links
   const { A, B, P } = retry(() => {
     const t = randInt(rng, 2, 5);
     const P: Pt = [qx * t, qy * t];

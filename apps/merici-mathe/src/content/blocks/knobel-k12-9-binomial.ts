@@ -32,10 +32,10 @@ const CTX_MIN = [
   { id: "muenze", p: 1 / 2, pTex: "\\frac{1}{2}", q: "\\frac{1}{2}", unit: "Münzwürfen", nom: "Münzwürfe", hit1: "einmal Zahl", hit2: "zweimal Zahl", sit: "Eine Münze wird n-mal geworfen." },
   { id: "rad3", p: 1 / 3, pTex: "\\frac{1}{3}", q: "\\frac{2}{3}", unit: "Drehungen", nom: "Drehungen", hit1: "einmal Rot", hit2: "zweimal Rot", sit: "Ein Glücksrad hat drei gleich große Felder, eines davon ist rot. Es wird n-mal gedreht." },
   { id: "karte4", p: 1 / 4, pTex: "\\frac{1}{4}", q: "\\frac{3}{4}", unit: "Zügen", nom: "Züge", hit1: "ein Herz", hit2: "zwei Herzen", sit: "Aus einem Kartenspiel mit vier gleich großen Farben wird n-mal mit Zurücklegen eine Karte gezogen." },
-  { id: "dart", p: 0.3, pTex: "0{,}3", q: "0{,}7", unit: "Würfen", nom: "Würfe", hit1: "ein Treffer", hit2: "zwei Treffer", sit: "{N} trifft beim Dartwurf mit Wahrscheinlichkeit 0,3 und wirft n-mal." },
-  { id: "ziel", p: 0.2, pTex: "0{,}2", q: "0{,}8", unit: "Versuchen", nom: "Versuche", hit1: "ein Treffer", hit2: "zwei Treffer", sit: "{N} trifft beim Torwandschießen mit Wahrscheinlichkeit 0,2 und schießt n-mal." },
-  { id: "los", p: 0.1, pTex: "0{,}1", q: "0{,}9", unit: "Losen", nom: "Lose", hit1: "ein Gewinn", hit2: "zwei Gewinne", sit: "Bei einer Tombola ist jedes Los mit Wahrscheinlichkeit 0,1 ein Gewinn. Du ziehst n Lose, unabhängig voneinander." },
-  { id: "keim", p: 0.05, pTex: "0{,}05", q: "0{,}95", unit: "Samen", nom: "Samen", hit1: "ein Same, der nicht keimt", hit2: "zwei Samen, die nicht keimen", sit: "Ein Samenkorn keimt mit Wahrscheinlichkeit 0,95. Es werden n Samen ausgesät, unabhängig voneinander. Treffer heißt hier: Der Same keimt nicht." },
+  { id: "dart", p: 0.3, pTex: "0{,}3", q: "0{,}7", unit: "Würfen", nom: "Würfe", hit1: "ein Treffer", acc1: "einen Treffer", hit2: "zwei Treffer", sit: "{N} trifft beim Dartwurf mit Wahrscheinlichkeit 0,3 und wirft n-mal." },
+  { id: "ziel", p: 0.2, pTex: "0{,}2", q: "0{,}8", unit: "Versuchen", nom: "Versuche", hit1: "ein Treffer", acc1: "einen Treffer", hit2: "zwei Treffer", sit: "{N} trifft beim Torwandschießen mit Wahrscheinlichkeit 0,2 und schießt n-mal." },
+  { id: "los", p: 0.1, pTex: "0{,}1", q: "0{,}9", unit: "Losen", nom: "Lose", hit1: "ein Gewinn", acc1: "einen Gewinn", hit2: "zwei Gewinne", sit: "Bei einer Tombola ist jedes Los mit Wahrscheinlichkeit 0,1 ein Gewinn. Du ziehst n Lose, unabhängig voneinander." },
+  { id: "keim", p: 0.05, pTex: "0{,}05", q: "0{,}95", unit: "Samen", nom: "Samen", hit1: "ein Same, der nicht keimt", acc1: "einen Samen, der nicht keimt", hit2: "zwei Samen, die nicht keimen", sit: "Ein Samenkorn keimt mit Wahrscheinlichkeit 0,95. Es werden n Samen ausgesät, unabhängig voneinander. Treffer heißt hier: Der Same keimt nicht." },
   { id: "pannen", p: 0.02, pTex: "0{,}02", q: "0{,}98", unit: "Teilen", nom: "Teile", hit1: "ein Ausschussteil", hit2: "zwei Ausschussteile", sit: "Jedes Teil einer Maschine ist mit Wahrscheinlichkeit 0,02 Ausschuss, unabhängig von den anderen. Man prüft n Teile." },
 ] as const;
 
@@ -52,15 +52,18 @@ function minGen(level: 1 | 2 | 3) {
     });
     const thrTxt = fmt(thr * 100);
     const hit = k === 1 ? c.hit1 : c.hit2;
-    const ask = `Wie viele ${c.nom} braucht man mindestens, damit mit einer Wahrscheinlichkeit von mehr als ${thrTxt} % mindestens ${hit} ${k === 1 ? "vorkommt" : "vorkommen"}?`;
+    const comma = hit.includes(",") ? "," : ""; // Relativsatz schließen
+    const hitAcc = k === 1 && "acc1" in c ? c.acc1 : hit;
+    const askOld = `Wie viele ${c.nom} braucht man mindestens, damit mit einer Wahrscheinlichkeit von mehr als ${thrTxt} % mindestens ${hit} ${k === 1 ? "vorkommt" : "vorkommen"}?`;
+    const ask = askOld.replace(`${hit} `, `${hit}${comma} `);
     const intro = text(c.sit.replace("{N}", pick(rng, ["Lea", "Tim", "Mia", "Jonas", "Aylin"])).replace("n-mal", pick(rng, ["n-mal", "n-mal nacheinander"])));
     const ge = (x: number) => 1 - binomCdf(x, c.p, k - 1);
     const nG = N(n, [mr(n - 1, `Bei ${n - 1} ${c.unit} beträgt die Wahrscheinlichkeit erst ${pct(ge(n - 1))}. Das reicht noch nicht über ${thrTxt} %.`, 1), mr(n + 1, `Mit ${n + 1} ${c.unit} wird die Schwelle überschritten. Das gelingt aber schon mit weniger. Gesucht ist die kleinste Zahl.`, 1)], { width: 3, signed: false });
     const steps = [];
     if (level === 1) {
       const right = `$1-\\left(${c.q}\\right)^{n}>${tex(thr)}$`;
-      steps.push(S(`${ask} Welche Ungleichung gehört dazu? Rechne mit dem Gegenereignis „kein Treffer“.`, [intro, choiceOf(rng, right, [
-        { text: `$\\left(${c.q}\\right)^{n}>${tex(thr)}$`, message: "Das ist die Wahrscheinlichkeit für „kein Treffer“. Gesucht ist die Wahrscheinlichkeit für „mindestens ein Treffer“, also das Gegenteil davon." },
+      steps.push({ keyInstruction: `${askOld} Welche Ungleichung gehört dazu? Rechne mit dem Gegenereignis „kein Treffer“.`, ...S(`${ask} Welche Ungleichung gehört dazu? Rechne mit dem Gegenereignis „kein Treffer“.`, [intro, choiceOf(rng, right, [
+        { text: `$\\left(${c.q}\\right)^{n}>${tex(thr)}$`, message: "Das ist die Wahrscheinlichkeit für „kein Treffer“. Gesucht ist die Wahrscheinlichkeit für „mindestens einen Treffer“, also das Gegenteil davon." },
         { text: `$1-\\left(${c.pTex}\\right)^{n}>${tex(thr)}$`, message: "Das Gegenereignis ist „kein Treffer“. Dafür gilt die Wahrscheinlichkeit 1 − p in jedem Versuch." },
         { text: `$1-\\left(${c.q}\\right)^{n}<${tex(thr)}$`, message: "Hier steht die Wahrscheinlichkeit für mindestens einen Treffer unter der Schwelle. Gefordert ist, dass sie darüber liegt." },
         { text: `$n\\cdot ${c.pTex}>${tex(thr)}$`, message: "Das wäre der Erwartungswert, nicht die Wahrscheinlichkeit. Die Wahrscheinlichkeit für mindestens einen Treffer ist keine Summe der Einzelwahrscheinlichkeiten." },
@@ -68,23 +71,23 @@ function minGen(level: 1 | 2 | 3) {
         "Mindestens ein Treffer ist das Gegenteil von keinem Treffer. Wie wahrscheinlich ist es, dass in n Versuchen nie ein Treffer fällt?",
         "Bei einem Versuch ist „kein Treffer“ mit Wahrscheinlichkeit 1 − p. In n unabhängigen Versuchen multiplizieren sich diese Wahrscheinlichkeiten.", [
           W("Gegenereignis", "Mindestens ein Treffer ist das Gegenteil von „kein Treffer“.", `P(X\\ge 1)=1-P(X=0)=1-\\left(${c.q}\\right)^{n}`),
-        ]));
+        ]) });
     }
-    steps.push(S(ask, [intro, text("kleinste Anzahl ", nG, ` ${c.nom}`)],
+    steps.push({ keyInstruction: askOld, ...S(ask, [intro, text("kleinste Anzahl ", nG, ` ${c.nom}`)],
       k === 1 ? "Probiere nacheinander größere Zahlen für n. Die Wahrscheinlichkeit für „kein Treffer“ wird mit jedem Versuch kleiner. Ab wann liegt sie unter " + fmt(Math.round((1 - thr) * 100)) + " %?" : "Probiere nacheinander größere Zahlen für n. Die Wahrscheinlichkeit für „höchstens ein Treffer“ wird mit jedem Versuch kleiner. Ab wann liegt sie unter " + fmt(Math.round((1 - thr) * 100)) + " %?",
       k === 1 ? "Rechne mit dem Taschenrechner (1 − p)ⁿ für verschiedene n aus. Oder löse die Ungleichung mit dem Logarithmus." : "Für „mindestens zwei“ ziehst du von 1 die Wahrscheinlichkeiten für null und für genau einen Treffer ab. Probiere mit dem Taschenrechner verschiedene n.", [
         k === 1
           ? W("Ansatz", "Die Wahrscheinlichkeit für mindestens einen Treffer soll über der Schwelle liegen.", `1-\\left(${c.q}\\right)^{n}>${tex(thr)}\\ \\Rightarrow\\ \\left(${c.q}\\right)^{n}<${tex(roundDec(1 - thr, 4))}`)
           : W("Ansatz", "Mindestens zwei Treffer: Von 1 werden „kein Treffer“ und „genau ein Treffer“ abgezogen.", `P(X\\ge 2)=1-P(X=0)-P(X=1)>${tex(thr)}`),
         wl("Ergebnis", `Bei ${n - 1} ${c.unit} ist die Wahrscheinlichkeit ${pct2(ge(n - 1))}, bei ${n} ${c.unit} ${pct2(ge(n))}. Erst ${n} ${c.nom} überschreiten die Schwelle.`),
-      ]));
+      ]) });
     if (level >= 2) {
       const thr2 = thr === 0.99 ? 0.999 : 0.99;
       const n2 = minN(c.p, k, thr2);
-      steps.push(S(`Wie viele ${c.nom} braucht man mindestens, wenn die Wahrscheinlichkeit für mindestens ${hit} sogar größer als ${fmt(thr2 * 100)} % sein soll?`, [intro, text("kleinste Anzahl ", N(n2, [mr(n, `Das ist die Zahl für ${thrTxt} %. Für die höhere Sicherheit braucht man mehr.`, 0)], { width: 3, signed: false }), ` ${c.nom}`)],
+      steps.push({ keyInstruction: `Wie viele ${c.nom} braucht man mindestens, wenn die Wahrscheinlichkeit für mindestens ${hit} sogar größer als ${fmt(thr2 * 100)} % sein soll?`, ...S(`Wie viele ${c.nom} braucht man mindestens, wenn die Wahrscheinlichkeit für mindestens ${hitAcc}${comma} sogar größer als ${fmt(thr2 * 100)} % sein soll?`, [intro, text("kleinste Anzahl ", N(n2, [mr(n, `Das ist die Zahl für ${thrTxt} %. Für die höhere Sicherheit braucht man mehr.`, 0)], { width: 3, signed: false }), ` ${c.nom}`)],
         "Die Schwelle ist höher geworden. Muss n größer oder kleiner werden? Probiere vom bisherigen Ergebnis aus nach oben.", "Rechne die Wahrscheinlichkeit für mehrere n aus und grenze die Lösung ein.", [
           wl("Ergebnis", `Bei ${n2 - 1} ${c.unit} sind es ${pct2(ge(n2 - 1))}, bei ${n2} ${c.unit} ${pct2(ge(n2))}.`),
-        ]));
+        ]) });
     }
     if (level === 3) {
       const n1 = minN(c.p, 1, thr);
@@ -166,7 +169,6 @@ function modeGen(level: 1 | 2 | 3) {
         "Welche Werte der Tabelle haben die größte Wahrscheinlichkeit? Vergleiche sie genau.", "Es gibt zwei solche Werte. Wie liegen sie zueinander?", [
           wl("Zwei Werte", `${modes[0]} und ${modes[1]} haben die gleiche größte Wahrscheinlichkeit, nämlich ${d4(binomPmf(n, p, modes[0]))}.`),
         ]));
-      const qf = `(${n} − k) geteilt durch (k + 1), mal ${p >= 0.5 ? `${Math.round(p * 100)} geteilt durch ${Math.round((1 - p) * 100)}` : `${Math.round(p * 100)} geteilt durch ${Math.round((1 - p) * 100)}`}`;
       steps.push(S("Warum gibt es hier zwei wahrscheinlichste Werte?", [poolChoice(rng, [`Der Quotient P(X = ${modes[1]}) geteilt durch P(X = ${modes[0]}) ist genau 1.`], [
         { text: "Das ist ein Rechenfehler.", message: "Zwei gleich große Wahrscheinlichkeiten sind möglich, wenn der Quotient benachbarter Werte genau 1 ist." },
         { text: "Weil n gerade ist.", message: "Auch bei geraden n gibt es meist nur einen höchsten Wert. Entscheidend ist der Quotient benachbarter Wahrscheinlichkeiten." },
@@ -175,7 +177,7 @@ function modeGen(level: 1 | 2 | 3) {
         { text: "Der Quotient benachbarter Wahrscheinlichkeiten ist bei jeder Binomialverteilung am Gipfel gleich 1.", message: "Meist springt der Quotient von einem Wert über 1 auf einen Wert unter 1, ohne genau 1 zu treffen. Hier ist es ein Sonderfall." },
         { text: "Das ist ein Rechenfehler, es kann nur einen wahrscheinlichsten Wert geben.", message: "Zwei gleich große Wahrscheinlichkeiten sind möglich, wenn der Quotient benachbarter Werte genau 1 ist." },
       ])], "Wie ändert sich P(X = k) von einem Wert zum nächsten? Wann wächst sie, wann sinkt sie?", "Der Quotient P(X = k + 1) geteilt durch P(X = k) fällt mit steigendem k. Wann ist er genau 1?", [
-        wl("Quotient", `Der Quotient benachbarter Wahrscheinlichkeiten ist ${qf}. Für k = ${modes[0]} ist er gleich 1. Dann sind beide Wahrscheinlichkeiten gleich.`),
+        W("Quotient", `Das ist der Quotient benachbarter Wahrscheinlichkeiten. Für k = ${modes[0]} ist er gleich 1. Dann sind beide Wahrscheinlichkeiten gleich.`, `\\frac{P(X=k+1)}{P(X=k)}=\\frac{${n}-k}{k+1}\\cdot\\frac{${pTex}}{1-${pTex}}`),
       ]));
     }
     if (level === 2) {
@@ -203,6 +205,15 @@ const LOTTO = [
 ] as const;
 const thin = (n: number): string => fmt(n);
 
+/** Kleine Wahrscheinlichkeit als Zehnerpotenz statt in Computerschreibweise (7,4e-7) */
+function klein(x: number): string {
+  if (x >= 0.001) return tn(roundDec(x, 6));
+  let k = -Math.floor(Math.log10(x));
+  let m = roundDec(x * 10 ** k, 2);
+  if (m >= 10) { m /= 10; k--; }
+  return `${tn(m)}\\cdot 10^{-${k}}`;
+}
+
 function lottoGen(level: 1 | 2 | 3) {
   return (rng: Rng): Draft => {
     const L = pick(rng, LOTTO);
@@ -229,7 +240,7 @@ function lottoGen(level: 1 | 2 | 3) {
       steps.push(S(`Die Wahrscheinlichkeit für mindestens einen Hauptgewinn in ${years === 1 ? "diesem Jahr" : `diesen ${years} Jahren`} lässt sich als 1 : ☐ schreiben. Gib die Zahl an.`, [intro, text("1 : ", N(Math.round(ans), [mr(n, "Das ist die Zahl der Ziehungen, nicht die Zahl hinter dem Doppelpunkt.", 1)], { width: 10, signed: false, relTolerance: 0.02 }))],
         `Berechne die Wahrscheinlichkeit für mindestens einen Hauptgewinn in ${thin(n)} Ziehungen. Wie schreibst du sie als 1 durch eine Zahl?`,
         "Rechne P = 1 − (1 − p)ⁿ aus. Mit so kleinem p ist das ungefähr n · p. Bilde dann den Kehrwert.", [
-          W("Wahrscheinlichkeit", `Mit n = ${thin(n)} Ziehungen und p = 1 : ${thin(L.q)}.`, `P=1-\\left(1-\\frac{1}{${L.q}}\\right)^{${n}}\\approx ${tn(roundDec(pAny * 1e6, 2) / 1e6)}`),
+          W("Wahrscheinlichkeit", `Mit n = ${thin(n)} Ziehungen und p = 1 : ${thin(L.q)}.`, `P=1-\\left(1-\\frac{1}{${L.q}}\\right)^{${n}}\\approx ${klein(pAny)}`),
           W("Kehrwert", "1 durch die Wahrscheinlichkeit gibt die Zahl hinter dem Doppelpunkt.", `\\frac{1}{P}\\approx ${thin(Math.round(ans))}`),
         ]));
       steps.push(S("Warum darf man hier n · p als Näherung nehmen?", [poolChoice(rng, ["Weil p sehr klein ist, ist 1 − (1 − p)ⁿ fast n · p.", "Weil p winzig ist und die Glieder mit p² kaum zählen."], [
@@ -245,7 +256,7 @@ function lottoGen(level: 1 | 2 | 3) {
       const thr3 = pick(rng, [0.5, 0.9, 0.99]);
       const nHalf = Math.log(1 - thr3) / Math.log(1 - p);
       const yrs = nHalf / (52 * perWeek);
-      const thrTex = tn(thr3).replace(",", "{,}");
+      const thrTex = tn(thr3);
       steps.push(S(`Wie viele Jahre müsste man ${L.drawName[di]} spielen, damit die Wahrscheinlichkeit für mindestens einen Hauptgewinn über ${fmt(thr3 * 100)} % liegt? Runde auf ein Jahr.`, [intro, text("Jahre ", N(Math.round(yrs), [mr(Math.round(nHalf), "Das ist die Zahl der Ziehungen. Teile noch durch die Ziehungen pro Jahr.", 0)], { width: 9, signed: false, relTolerance: 0.01 }))],
         `Setze 1 − (1 − p)ⁿ gleich ${fmt(thr3)} und löse nach n auf. Wie holst du n aus dem Exponenten?`, `Löse (1 − p)ⁿ = ${fmt(roundDec(1 - thr3, 4))} mit dem Logarithmus. Der Taschenrechner kommt mit ln(1 − p) gut zurecht. Teile dann durch die Ziehungen pro Jahr.`, [
           W("Ansatz", "Mindestens ein Gewinn mit der gewünschten Wahrscheinlichkeit.", `1-(1-p)^{n}=${thrTex}\\ \\Rightarrow\\ (1-p)^{n}=${tn(roundDec(1 - thr3, 4))}`),
@@ -366,7 +377,7 @@ function verdGen(level: 1 | 2 | 3) {
     const c = pick(rng, CTX_V);
     const data = retry(() => {
       const p0 = pick(rng, [0.02, 0.03, 0.05, 0.1]);
-      const n = pick(rng, level === 1 ? [50, 100] : [50, 80, 100, 200]);
+      const n = pick(rng, level === 1 ? [50, 100] : level === 2 ? [150, 200, 300] : [50, 80, 100, 200]);
       const k = randInt(rng, Math.max(2, Math.round(n * p0) + 1), Math.round(n * p0) + 5);
       const upper = 1 - binomCdf(n, p0, k - 1);
       if (level < 3) return upper > 0.003 && upper < 0.3 && Math.abs(upper - 0.05) > 0.012 && safeRound(upper, 4) ? { p0, n, k, upper } : null;
@@ -398,7 +409,7 @@ function verdGen(level: 1 | 2 | 3) {
         wl("Entscheidung", `Die Wahrscheinlichkeit ${pct(upper)} liegt ${reject ? "unter" : "über"} 5 %. ${reject ? "Das Ergebnis passt schlecht zur Behauptung, sie wird abgelehnt." : "Das Ergebnis ist mit der Behauptung verträglich, sie wird nicht abgelehnt."}`),
       ]));
     } else {
-      steps.push(S(`Ab welcher Anzahl k lehnst du die Behauptung ab, wenn das Irrtumsrisiko höchstens 5 % sein soll? Gesucht ist das kleinste solche k.`, [text(`${c.claim(fmt(p0 * 100))} ${c.sample(n)} ${c.count} Sie soll gelten, solange p = ${String(p0).replace(".", ",")} ist. Die Behauptung wird abgelehnt, wenn X ≥ k.`), text("k = ", N(k, [mr(k - 1, `Bei k = ${k - 1} wäre P(X ≥ ${k - 1}) = ${pct(1 - binomCdf(n, p0, k - 2))}. Das ist größer als 5 %.`, 0), mr(k + 1, `Mit k = ${k + 1} liegt das Irrtumsrisiko unter 5 %, aber es gibt ein kleineres k mit derselben Eigenschaft. Gesucht ist das kleinste.`, 0)], { width: 3, signed: false }))],
+      steps.push(S(`Ab welcher Anzahl k lehnst du die Behauptung ab, wenn das Irrtumsrisiko höchstens 5 % sein soll? Gesucht ist das kleinste solche k.`, [{ ...text(`${c.claim(fmt(p0 * 100))} ${c.sample(n)} ${c.count} Geprüft wird die Behauptung mit p = ${String(p0).replace(".", ",")}. Sie wird abgelehnt, wenn X ≥ k.`), keyAs: [text(`${c.claim(fmt(p0 * 100))} ${c.sample(n)} ${c.count} Sie soll gelten, solange p = ${String(p0).replace(".", ",")} ist. Die Behauptung wird abgelehnt, wenn X ≥ k.`)] }, text("k = ", N(k, [mr(k - 1, `Bei k = ${k - 1} wäre P(X ≥ ${k - 1}) = ${pct(1 - binomCdf(n, p0, k - 2))}. Das ist größer als 5 %.`, 0), mr(k + 1, `Mit k = ${k + 1} liegt das Irrtumsrisiko unter 5 %, aber es gibt ein kleineres k mit derselben Eigenschaft. Gesucht ist das kleinste.`, 0)], { width: 3, signed: false }))],
         "Das Irrtumsrisiko ist die Wahrscheinlichkeit für „k oder mehr“ unter der Annahme der Behauptung. Sie soll höchstens 5 % betragen. Wie wächst sie, wenn k kleiner wird?",
         "Berechne P(X ≥ k) mit dem Taschenrechner für verschiedene k, beginnend beim Erwartungswert. Suche das kleinste k, bei dem sie unter 5 % liegt.", [
           W("Ansatz", "Die Wahrscheinlichkeit für k oder mehr darf höchstens 5 % sein.", "P(X\\ge k)=1-P(X\\le k-1)\\le 0{,}05"),

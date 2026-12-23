@@ -1599,7 +1599,7 @@ export const klasse12: Book = {
             {
               "id": "spiel-funktionsbaukasten",
               "title": "Spiel: Funktionsbaukasten",
-              "description": "Ein Zielgraph ist gegeben. Baue aus Bausteinen wie Verschieben, Strecken, e-Funktion und Logarithmus eine Kette, deren Graph genau auf dem Ziel liegt. Der Graph deiner Kette erscheint sofort.",
+              "description": "Ein Zielgraph ist gegeben. Baue aus Bausteinen wie Verschieben, Strecken, e-Funktion und Logarithmus eine Kette, deren Graph genau auf dem Ziel liegt. In Stufe 1 siehst du den Graphen deiner Kette sofort.",
               "coverage": "new",
               "levels": {
                 "1": "ein Funktionsbaustein mit Verschiebung oder Streckung, höchstens 3 Bausteine",
@@ -1613,12 +1613,12 @@ export const klasse12: Book = {
             {
               "id": "knobel-qwachs-verdopplung",
               "title": "Wie lange, bis es sich verdoppelt?",
-              "description": "Verdopplungs-, Halbwertszeit oder Verdreifachungszeit mit ln berechnen, mit einer Faustregel (70 bzw. 110 geteilt durch den Prozentsatz) vergleichen und begründen, woher die Regel kommt.",
+              "description": "Verdopplungs-, Halbwerts-, Verdreifachungs- oder Vervierfachungszeit mit ln berechnen, mit einer Faustregel (70, 110 bzw. 140 geteilt durch den Prozentsatz) vergleichen und begründen, woher die Regel kommt.",
               "coverage": "new",
               "levels": {
-                "1": "Wachstum um 4 bis 12 % pro Schritt, Verdopplung",
-                "2": "Abnahme um 3 bis 12 % pro Schritt, Halbwertszeit",
-                "3": "Verdreifachung mit der 110er-Regel"
+                "1": "Wachstum oder Abnahme um 4 bis 12 % pro Schritt: Verdopplung oder Halbierung, 70er-Regel",
+                "2": "4 bis 15 % pro Schritt: Vervierfachung oder Abnahme auf ein Viertel, 140er-Regel",
+                "3": "4 bis 15 % pro Schritt: Verdreifachung oder Abnahme auf ein Drittel, 110er-Regel"
               },
               "typeHint": "Zahlfelder mit Rundung (Taschenrechner), Auswahl im Satz, Auswahl der Begründung",
               "digital": "gut (WTR)",
@@ -1654,7 +1654,7 @@ export const klasse12: Book = {
             },
             {
               "id": "knobel-qwachs-dgl",
-              "title": "Funktionen, die ihre eigene Ableitung sind",
+              "title": "Wie die Funktion, so die Ableitung",
               "description": "Zeigen, dass c · e^(kx) die Gleichung f′ = k · f für jedes c erfüllt, zwei verschiedene Funktionen angeben und mit einem Anfangswert genau eine Funktion festlegen.",
               "coverage": "new",
               "levels": {
@@ -2564,12 +2564,12 @@ export const klasse12: Book = {
             {
               "id": "knobel-qint-bilanz",
               "title": "Flächenbilanz und Betrag",
-              "description": "Bei einer punktsymmetrischen Funktion ist das Integral 0, der Flächeninhalt aber nicht. Beide Werte berechnen und begründen, warum sie verschieden sind.",
+              "description": "Integral und Flächeninhalt berechnen und begründen, warum sie verschieden sind. Von −a bis a ist das Integral 0, von 0 bis a ist es negativ.",
               "coverage": "new",
               "levels": {
                 "1": "f(x) = c · x",
                 "2": "f(x) = c · x³",
-                "3": "f(x) = c · (x³ − 4x) von −2 bis 2, Teilintegral als Zwischenschritt"
+                "3": "f(x) = c · (x³ − a²x), von −a bis a mit Teilintegral als Zwischenschritt oder von 0 bis a"
               },
               "typeHint": "Koordinatensystem mit gefärbten Flächen (Anzeige), Zahlfelder (Minus-Taste), Auswahl der Begründung",
               "digital": "gut",
@@ -3079,14 +3079,14 @@ export const klasse12: Book = {
             {
               "id": "spiel-scharen-detektiv",
               "title": "Spiel: Scharen-Detektiv",
-              "description": "Mehrere Kurven einer Funktionenschar liegen im Bild, ihr Parameter t ist verdeckt. Stelle t ein, bis deine gestrichelte Kurve auf einer Zielkurve liegt, und ordne sie zu.",
+              "description": "Mehrere Kurven einer Funktionenschar liegen im Bild, ihr Parameter t ist verdeckt. Berechne t für jede Kurve aus einem ihrer Punkte. Die gestrichelte Kurve zeigt, was dein t ergibt.",
               "coverage": "new",
               "levels": {
                 "1": "zwei Kurven, Verschiebung und Streckung",
                 "2": "drei Kurven, Nullstellen, e-Funktion, Hyperbel, Wendepunkt",
                 "3": "Extrempunkte markieren und die Ortskurve wählen"
               },
-              "typeHint": "Spiel (Parameter mit Plus/Minus, Live-Suchkurve, Zuordnung; in Stufe 3 Auswahl der Ortskurve), allein am Tablet",
+              "typeHint": "Spiel (t je Kurve aus einem Punkt berechnen, Suchkurve als Rückmeldung; in Stufe 3 Auswahl der Ortskurve), allein am Tablet",
               "digital": "gut (gewertet wird t genau und die Ortskurve der Extrempunkte)",
               "entwurf": true
             },
@@ -3108,7 +3108,7 @@ export const klasse12: Book = {
             {
               "id": "knobel-qschar-extrema",
               "title": "Für welches t gibt es Extrempunkte?",
-              "description": "Bei einer Schar die Ableitung mit dem Parameter t bilden und Zahlen t finden, für die es zwei Extrempunkte gibt, und eine, für die es keinen (bzw. nur einen) gibt.",
+              "description": "Bei einer Schar die Ableitung mit dem Parameter t bilden und Zahlen t finden, für die es zwei (in Stufe 3 drei) Extrempunkte gibt, und eine, für die es keinen (bzw. nur einen) gibt.",
               "coverage": "new",
               "levels": {
                 "1": "f_t(x) = x³ − t·x",
@@ -3128,7 +3128,7 @@ export const klasse12: Book = {
               "levels": {
                 "1": "f_t(x) = −a·x² + 2a·p·t·x + r mit kleinen Zahlen",
                 "2": "zusätzlich ein Glied mit t",
-                "3": "Hochpunkt bei x = p·t mit p = 2 oder 3, Glied mit t und Konstante"
+                "3": "Hochpunkt bei x = p·t mit p = 2, 3 oder 4, Glied mit t und Konstante"
               },
               "typeHint": "Termfelder (Parameter t bzw. Variable x), Auswahl der Begründung",
               "digital": "gut",
@@ -3141,9 +3141,9 @@ export const klasse12: Book = {
               "description": "Zu einer gegebenen Regressionsgeraden die Abweichungen der Messwerte berechnen, ihr Vorzeichenmuster erkennen und beurteilen, ob die Gerade zu den Daten passt.",
               "coverage": "new",
               "levels": {
-                "1": "sechs gekrümmte Messwerte, Muster der Vorzeichen",
+                "1": "sechs Messwerte, meist gekrümmt, Muster der Vorzeichen",
                 "2": "sieben Messwerte, gekrümmt oder zufällig streuend",
-                "3": "schwächere Krümmung mit leichter Streuung"
+                "3": "wie Stufe 2, bei gekrümmten Daten schwächere Krümmung mit leichter Streuung"
               },
               "typeHint": "Tabelle (Anzeige), Zahlfelder (Minus-Taste, Dezimalzahlen), Auswahl der Beurteilung mit gezielter Rückmeldung je falscher Option",
               "digital": "gut",
@@ -4151,10 +4151,10 @@ export const klasse12: Book = {
             {
               "id": "knobel-qvek-schnitt",
               "title": "Schnittpunkt gesucht",
-              "description": "In der Gleichung einer Geraden h fehlt eine Zahl. Sie so wählen, dass h die Gerade g schneidet, den Schnittpunkt bestimmen, und danach zwei Zahlen finden, für die die Geraden windschief sind.",
+              "description": "In der Gleichung einer Geraden h fehlt eine Zahl. Sie so wählen, dass h die Gerade g schneidet, den Schnittpunkt bestimmen, und danach erklären, für welche Zahlen die Geraden windschief sind.",
               "coverage": "new",
               "levels": {
-                "1": "kleine Richtungsvektoren, Schnittpunkt, zwei windschiefe Lagen",
+                "1": "kleine Richtungsvektoren, Schnittpunkt, windschiefe Lagen",
                 "2": "größere Richtungsvektoren",
                 "3": "zusätzlich die Parameterwerte r und s am Schnittpunkt"
               },
@@ -4995,12 +4995,12 @@ export const klasse12: Book = {
             {
               "id": "knobel-ebene-bauen",
               "title": "Ebene nach Vorgaben bauen",
-              "description": "Eine Ebene so angeben, dass Bedingungen gelten, zu denen es mehrere richtige Lösungen geben kann: parallel zu E durch einen Punkt, senkrecht auf E durch einen Punkt, mit gegebenen Achsenabschnitten. Die App prüft die Bedingungen, nicht eine feste Gleichung.",
+              "description": "Eine Ebene so angeben, dass Bedingungen gelten, zu denen es mehrere richtige Lösungen geben kann: parallel zu E durch einen Punkt, senkrecht auf E durch einen Punkt, durch einen Achsenpunkt parallel zu einer Geraden. Die App prüft die Bedingungen, nicht eine feste Gleichung.",
               "coverage": "new",
               "levels": {
-                "1": "Ebene durch P parallel zu E, wie viele solche Ebenen gibt es",
+                "1": "Ebene durch P parallel zu E, welche Angaben eine Ebene festlegen",
                 "2": "Ebene durch P senkrecht zu E (viele Lösungen), Richtung der Geraden, die in allen solchen Ebenen liegt",
-                "3": "Gleichung aus den drei Achsenpunkten, umgekehrt die Achsenpunkte aus einer Gleichung"
+                "3": "Ebene durch einen Achsenpunkt parallel zu einer Geraden, Achsenpunkte aus der Gleichung einer anderen Ebene"
               },
               "typeHint": "Koordinatengleichung als offene Antwort (Gruppe `coordEq` mit Regeln), Spaltenvektor-Feld mit Regel, Zahlfelder, Auswahl",
               "digital": "gut",
@@ -5026,7 +5026,7 @@ export const klasse12: Book = {
               "description": "Dachflächen als Ebenen: Flächen angeben, die eine gegebene Kante enthalten, und aus zwei Flächengleichungen Richtung und einen Punkt der Dachkante bestimmen. Dazu: Wann gibt es keine Kante (parallele oder gleiche Flächen)?",
               "coverage": "new",
               "levels": {
-                "1": "zwei verschiedene Dachflächen durch die Kante g, wie viele Ebenen enthalten g",
+                "1": "zwei verschiedene, nicht waagerechte Ebenen durch die Dachkante g, wie viele Ebenen enthalten g",
                 "2": "Richtung und Punkt der Dachkante aus zwei Gleichungen, ist sie waagerecht",
                 "3": "unter drei Flächenpaaren das mit Kante finden, Richtung der Kante, Parameter a für „keine Kante“"
               },
@@ -6448,7 +6448,7 @@ export const klasse12: Book = {
               "description": "Mit natürlichen Häufigkeiten die Wahrscheinlichkeit bestimmen, bei positivem Test wirklich krank zu sein, und erklären, warum sie so klein ist. Stufe 3: zweiter positiver Test.",
               "coverage": "new",
               "levels": {
-                "1": "1 000 Personen, häufige Krankheit",
+                "1": "1 000 oder 2 000 Personen, häufige Krankheit",
                 "2": "10 000 oder 20 000 Personen, seltene Krankheit",
                 "3": "dazu ein zweiter, unabhängiger positiver Test"
               },
@@ -6476,9 +6476,9 @@ export const klasse12: Book = {
               "description": "Mit dem Gegenereignis die Wahrscheinlichkeit für zwei gleiche Geburtstage berechnen und die kleinste Gruppengröße über einer Schwelle finden, erst mit wenigen Tagen im Jahr, dann mit 365. Begründung über die Zahl der Paare.",
               "coverage": "new",
               "levels": {
-                "1": "Jahr mit 7 bis 14 Tagen, Schwelle 50 %",
+                "1": "Jahr mit 6 bis 16 Tagen, Schwelle 50 %",
                 "2": "Jahr mit 15 bis 50 Tagen, Schwellen 50 % bis 80 %",
-                "3": "365 Tage und andere Längen, Schwellen bis 99 %"
+                "3": "365 Tage und andere Längen, Schwellen bis 90 %"
               },
               "typeHint": "Zahlfelder (Rundung), Auswahl",
               "digital": "gut (Taschenrechner)",
@@ -7213,7 +7213,7 @@ export const klasse12: Book = {
               "description": "Mit dem Gegenereignis die kleinste Zahl von Versuchen bestimmen, bei der mindestens ein Treffer (später zwei) mit hoher Wahrscheinlichkeit auftritt.",
               "coverage": "new",
               "levels": {
-                "1": "Würfel, Münze, Glücksrad: Ungleichung wählen, kleinstes n",
+                "1": "Würfel, Münze, Glücksrad, Karten: Ungleichung wählen, kleinstes n",
                 "2": "kleine Trefferwahrscheinlichkeit, dann die höhere Schwelle",
                 "3": "mindestens zwei Treffer, Begründung"
               },
@@ -7227,7 +7227,7 @@ export const klasse12: Book = {
               "description": "Erwartungswert und wahrscheinlichster Wert einer Binomialverteilung unterscheiden. Stufe 3: Wann gibt es zwei gleich wahrscheinliche Werte?",
               "coverage": "new",
               "levels": {
-                "1": "kleine Beispiele mit ganzzahligem Erwartungswert",
+                "1": "kleine Beispiele: Erwartungswert, drei Wahrscheinlichkeiten, wahrscheinlichster Wert",
                 "2": "Erwartungswert keine ganze Zahl, drei Wahrscheinlichkeiten berechnen",
                 "3": "zwei gleich hohe Werte erkennen und begründen"
               },
@@ -7265,12 +7265,12 @@ export const klasse12: Book = {
             },
             {
               "id": "knobel-bin-verdaechtig",
-              "title": "Das verdächtige Los",
+              "title": "Die verdächtige Stichprobe",
               "description": "Passt eine Stichprobe zur Behauptung des Herstellers? P(X ≥ k) berechnen und mit 5 % vergleichen. Stufe 3: kleinste Anzahl k, ab der man die Behauptung ablehnt, und was das Irrtumsrisiko bedeutet.",
               "coverage": "new",
               "levels": {
                 "1": "kleine Stichprobe, Wahrscheinlichkeit und Entscheidung",
-                "2": "größere Stichproben, andere Anteile",
+                "2": "größere Stichproben (150 bis 300)",
                 "3": "kleinstes k bei höchstens 5 % Irrtumsrisiko, Deutung"
               },
               "typeHint": "Zahlfelder (Rundung), Auswahl (Entscheidung, Deutung)",
@@ -7294,7 +7294,7 @@ export const klasse12: Book = {
             {
               "id": "spiel-pruefplan",
               "title": "Spiel: Prüfplan-Planer",
-              "description": "Eine Fabrik prüft Lieferungen mit einer Stichprobe. Stelle n und c so ein, dass gute Lieferungen fast immer angenommen und schlechte fast nie angenommen werden, bei möglichst kleinem Prüfaufwand.",
+              "description": "Eine Fabrik prüft Lieferungen mit einer Stichprobe. Stelle n und c so ein, dass gute Lieferungen fast immer angenommen und schlechte fast nie angenommen werden. Bleibe dabei im Budget.",
               "coverage": "new",
               "levels": {
                 "1": "Live-Kurve, großzügiges Budget",
@@ -7950,7 +7950,7 @@ export const klasse12: Book = {
               "levels": {
                 "1": "halbe Breite für gegebenes n, Wirkung einer vervierfachten Stichprobe",
                 "2": "n für halbe Breite 1 bis 5 Prozentpunkte bei h = 0,5, Begründung",
-                "3": "erst mit Vorwissen, dann ohne, Begründung"
+                "3": "erst ohne, dann mit Vorwissen über den Anteil, Begründung"
               },
               "typeHint": "Zahlfelder (Rundung), Zahlfeld (aufrunden), Auswahl",
               "digital": "gut (Taschenrechner)",
@@ -7963,7 +7963,7 @@ export const klasse12: Book = {
               "coverage": "new",
               "levels": {
                 "1": "Intervall berechnen, Lesart wählen",
-                "2": "dazu 200 Intervalle, wie viele enthalten p",
+                "2": "dazu: wie viele von vielen Intervallen enthalten p",
                 "3": "dazu Faktor der Breite bei vervierfachter Stichprobe, 99 % statt 95 %"
               },
               "typeHint": "Zahlfelder (Rundung), Zahlfeld, Auswahl",
@@ -7976,8 +7976,8 @@ export const klasse12: Book = {
               "description": "Messreihen der passenden Verteilung zuordnen (Glocke, abfallend, diskret oder gemischt). Dazu die Gedächtnislosigkeit der Exponentialverteilung und die Zeit, nach der der Anruf mit 50 % gekommen ist.",
               "coverage": "new",
               "levels": {
-                "1": "vier Messreihen, normal oder exponentiell",
-                "2": "dazu eine Messreihe ohne Verteilung, bedingte Wartezeit, Begründung",
+                "1": "fünf Messreihen: normal, exponentiell oder keins von beiden",
+                "2": "fünf Messreihen, dazu bedingte Wartezeit und Begründung",
                 "3": "mehr Messreihen ohne passende Verteilung, dazu die Zeit bis 50 %"
               },
               "typeHint": "Tabelle mit Auswahl-Lücken, Zahlfelder (Rundung), Auswahl",

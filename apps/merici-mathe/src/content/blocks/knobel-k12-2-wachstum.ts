@@ -81,7 +81,7 @@ function verdopplung(level: Level, rng: Rng) {
       [bigger ? 0 : 1]: `Vergleiche die beiden Zahlen. Welche ist größer?`,
     }), " Wert.")],
     "Ist die Faustregel größer als der genaue Wert, ist sie zu groß. Ist sie kleiner, ist sie zu klein.",
-    "Vergleiche die beiden Zahlen im Text nach dem Komma.",
+    "Vergleiche die beiden Zahlen aus dem Text. Achte auch auf die Stelle nach dem Komma.",
     [wl("Vergleich", `Der genaue Wert ist ${fm(r1(T0))}, die Faustregel gibt ${fm(r1(ruleT))}.`, undefined, [`${fm(r1(ruleT))} ${bigger ? ">" : "<"} ${fm(r1(T0))}`])]);
 
   const right = `Es gilt 100 · ln(${factor}) ≈ ${fm(cl(100 * ln(factor), 1))}, und für kleine p ist ln(1 ${grow ? "+" : "−"} p/100) etwa ${grow ? "" : "−"}p/100.`;
@@ -338,10 +338,10 @@ function dgl(level: Level, rng: Rng): Draft {
     steps.push(S(level === 1 ? "Gib zwei verschiedene Funktionen an, die ebenfalls f′(x) = f(x) erfüllen: eine mit einem Faktor c größer als 1, eine mit negativem Faktor c." : `Gib zwei verschiedene Funktionen der Form c · e^(kx) an, die f′(x) = ${kfx("f")} erfüllen. Wähle für die erste einen Faktor c größer als 1, für die zweite einen negativen.`,
       [row(c1), row(c2)],
       level === 1 ? "Was hat dein Ergebnis aus Schritt 1 gezeigt? Bleibt der Faktor vor e^x beim Ableiten stehen?" : "Was hat dein Ergebnis aus Schritt 1 über den Faktor vor der e-Funktion gezeigt? Welche Hochzahl macht aus der Ableitung das k-Fache?",
-      level === 1 ? "Wenn der Faktor beim Ableiten stehen bleibt, passt jede Zahl vor e^x. Probiere Zahlen, die nicht 0 und nicht 1 sind." : "Die Zahl k aus f′(x) = k · f(x) steht in der Hochzahl. Vor e darf jede Zahl außer 0 und 1 stehen.",
+      level === 1 ? "Wenn der Faktor beim Ableiten stehen bleibt, passt jede Zahl vor e^x. Welche Zahlen erfüllen die beiden Vorgaben für c?" : "Die Zahl k aus f′(x) = k · f(x) steht in der Hochzahl. Vor e darf jede Zahl stehen. Achte nur auf die Vorgaben für c.",
       [
         wl("Faktor bleibt", "Ein Faktor vor der Funktion bleibt beim Ableiten stehen. Er stört die Eigenschaft nicht.", undefined, [`(c · ${eS})′ = ${lead(k)}c · ${eS}`]),
-        wl("Lösungen", `Jede Zahl c ungleich 0 und ungleich 1 liefert eine neue passende Funktion, zum Beispiel c = ${fm(c1)} und c = ${fm(c2)}.` ),
+        wl("Lösungen", `Jede Zahl c liefert eine passende Funktion, zum Beispiel c = ${fm(c1)} und c = ${fm(c2)}.`),
       ]));
     const ok = level === 1
       ? "Der Faktor c bleibt beim Ableiten stehen: (c · e^x)′ = c · e^x."

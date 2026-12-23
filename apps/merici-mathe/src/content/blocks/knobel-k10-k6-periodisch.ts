@@ -38,7 +38,7 @@ function riesenrad(level: Level, rng: Rng): Draft {
         ? num(Math.round(above * 60), { width: 5, unit: "s", signed: false, decimal: false, tolerance: 2, mistakes: [mr(Math.round(T * 60 * (phi * 2) / 360), "Das ist die Zeit unterhalb dieser Höhe. Gefragt ist die Zeit darüber.", 0)] })
         : level === 2 ? rgap(T - above, 1, [mr(above, "Das ist die Zeit oberhalb dieser Höhe. Gefragt ist die Zeit darunter.", 0)], { unit: "min", width: 5, roundSlack: 1 }) : rgap(above, 1, [mr(T * (phi * 2) / 360, "Das ist die Zeit unterhalb dieser Höhe. Gefragt ist die Zeit darüber.", 0)], { unit: "min", width: 5, roundSlack: 1 }))],
     `Ein voller Umlauf mit 360° dauert ${T} Minuten. Für welche Winkel ist der Kosinus ${level === 2 ? "größer" : "kleiner"} als ${fmt(-p)}?`, "Welchen Teil von 360° machen diese Winkel aus? Welcher Teil der Umlaufzeit ist das?",
-    [wl("Winkelbereich", `Zwischen ${fmt(r1(phi))}° und ${fmt(r1(360 - phi))}° sind es ${fmt(r1(360 - 2 * phi))}°.`, undefined, [level === 2 ? `${fmt(r1(2 * phi))} : 360 · ${T} min ≈ ${fmt(r1(T - above))} min` : `${fmt(r1(360 - 2 * phi))} : 360 · ${T} min ≈ ${fmt(r1(above))} min${unitSec ? `, das sind ${fmt(r1(above))} min · 60 ≈ ${fmt(Math.round(above * 60))} s` : ""}`])]);
+    [wl("Winkelbereich", level === 2 ? `Unter der Höhe ist man bei Winkeln unter ${fmt(r1(phi))}° und über ${fmt(r1(360 - phi))}°. Zusammen sind das ${fmt(r1(2 * phi))}°.` : `Zwischen ${fmt(r1(phi))}° und ${fmt(r1(360 - phi))}° sind es ${fmt(r1(360 - 2 * phi))}°.`, undefined, [level === 2 ? `${fmt(r1(2 * phi))} : 360 · ${T} min ≈ ${fmt(r1(T - above))} min` : `${fmt(r1(360 - 2 * phi))} : 360 · ${T} min ≈ ${fmt(r1(above))} min${unitSec ? `. In Sekunden mit dem genauen Winkel: ${fmt(Math.round(above * 60))} s` : ""}`])]);
   return { steps: [s1, s2, s3] };
 }
 
@@ -49,9 +49,10 @@ function hafen(level: Level, rng: Rng): Draft {
   const T = 12;
   const s0 = pick(rng, [1, 2, 3, 4, 5, 6]);
   const c = pick(rng, level === 3 ? [0.3, 0.6, 0.8, 0.9] : [0.5, 0.5, 0.6, 0.8]);
-  const A = c === 0.5 ? pick(rng, [2, 4]) : 10;
+  // Amplitude 2 oder 3 m (ohne zusätzlichen Zufallszug)
+  const A = c === 0.5 ? pick(rng, [2, 4]) : s0 % 2 ? 2 : 3;
   const M = pick(rng, [5, 6, 7]) + (c === 0.5 ? 0 : 6);
-    const H = M + A * c;
+  const H = M + A * c;
   const x1 = asinD(c), x2 = 180 - x1;
   const t1 = (x1 * T) / 360, t2 = (x2 * T) / 360;
   const intro = text(`Der Wasserstand im Hafen ist h(t) = ${M} + ${A} · sin(360° · t : ${T}). Dabei ist t die Zeit in Stunden nach ${s0} Uhr morgens, h in Metern. Ein Schiff braucht mehr als ${fmt(H)} m Wasser zum Auslaufen.`);
@@ -132,9 +133,9 @@ function loesungen(level: Level, rng: Rng): Draft {
         "Wo liegt die letzte Lösung vor dem Ende des Bereichs?", "Welche Lösungen aus dem ersten Umlauf wiederholen sich in den weiteren Umläufen?",
         [wl("Größte Lösung", `Die Lösungen sind ${xs.map(fmt).join("°, ")}°. Die größte ist ${fmt(xs[xs.length - 1])}°.`)]),
       S("Warum nennt der Taschenrechner nur eine Lösung?", [pickOne(rng, "Er liefert nur den Winkel aus dem Hauptbereich, die anderen muss man finden.", [
-        ["Er liefert den Winkel im Bogenmaß, deshalb fehlen die anderen Lösungen.", "Du hast in diesem Bereich mehrere Lösungen gefunden."],
-        ["Der Sinus lässt sich nicht umkehren, deshalb nennt der Rechner nur eine Näherung.", "Er rechnet genau, aber er beantwortet nur die Umkehrfunktion, die genau einen Winkel liefert."],
-        ["Die anderen Lösungen liegen außerhalb des Bereichs, den der Rechner anzeigen kann.", "Der Taschenrechner liefert oft einen positiven Winkel. Er nennt aber nur einen einzigen."],
+        ["Er liefert den Winkel im Bogenmaß, deshalb fehlen die anderen Lösungen.", "Das Bogenmaß ändert nur die Einheit. Auch dort nennt der Rechner zu einem Wert nur einen Winkel."],
+        ["Der Sinus lässt sich nicht umkehren, deshalb nennt der Rechner nur eine Näherung.", "Auf einem Teilbereich lässt sich der Sinus umkehren. Deshalb liefert der Rechner genau einen Winkel."],
+        ["Die anderen Lösungen liegen außerhalb des Bereichs, den der Rechner anzeigen kann.", "Der Rechner kann auch große Winkel anzeigen. Zu einem Wert gibt er aber immer nur einen einzigen aus."],
       ], 0)], "Wie viele Winkel gehören zum selben Sinus oder Kosinus?", "Wie oft wiederholt sich die Kurve in dem Bereich?", [wl("Umkehrfunktion", "Der Taschenrechner liefert einen Winkel aus dem Hauptbereich. Alle anderen Lösungen entstehen durch Spiegeln und durch Addieren von 360°.")]),
     ],
   };

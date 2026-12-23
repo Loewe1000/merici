@@ -446,7 +446,7 @@ export const klasse8: Book = {
             {
               "id": "knobel-gl-bruchsumme",
               "title": "Ein Drittel und ein Viertel",
-              "description": "Aus einem Text über Bruchteile einer Zahl eine Gleichung aufstellen, mit dem Hauptnenner lösen und überlegen, was geschieht, wenn die rechte Seite doppelt so groß wird.",
+              "description": "Aus einem Text über Bruchteile einer Zahl eine Gleichung aufstellen, mit dem Hauptnenner lösen und überlegen, was geschieht, wenn die rechte Seite dreimal so groß wird.",
               "coverage": "new",
               "levels": {
                 "1": "Summe zweier Bruchteile",
@@ -488,7 +488,7 @@ export const klasse8: Book = {
             {
               "id": "knobel-gl-aufholjagd",
               "title": "Aufholjagd",
-              "description": "Eine Radfahrerin startet vor dem Verfolger. Gleichung aufstellen, lösen, den Ort des Einholens bestimmen und die Probe machen. Zum Schluss umgekehrt: Welcher Vorsprung gehört zu einer anderen Fahrzeit?",
+              "description": "Ein Kind fährt mit dem Rad los, ein zweites startet später und fährt hinterher. Gleichung aufstellen, lösen, den Ort des Einholens bestimmen und die Probe machen. Zum Schluss umgekehrt: Welcher Vorsprung gehört zu einer anderen Fahrzeit?",
               "coverage": "new",
               "levels": {
                 "1": "Vorsprung in ganzen Stunden",
@@ -1173,7 +1173,7 @@ export const klasse8: Book = {
               "levels": {
                 "1": "Würfel, Kante verdoppeln",
                 "2": "Würfel, Kante verdreifachen",
-                "3": "Quader, alle Kanten oder nur die Höhe verdoppeln"
+                "3": "Quader, alle Kanten oder nur die Höhe verdoppeln oder verdreifachen"
               },
               "typeHint": "Tabelle mit Zahlenlücken, Zahlenlücken, Auswahl der Begründung",
               "digital": "gut",
@@ -1196,7 +1196,7 @@ export const klasse8: Book = {
             {
               "id": "spiel-dreiecks-landnahme",
               "title": "Spiel: Dreiecks-Landnahme",
-              "description": "Auf einem Gitter nehmen zwei abwechselnd Land: ein Dreieck mit Ecken auf Gitterpunkten. Wer ein Dreieck setzt, muss dessen Flächeninhalt richtig eintippen, sonst verfällt der Zug. Dreiecke haben 2 bis 8 Kästchen. Wer mehr als die Hälfte des Gitters (33 Kästchen) hat, gewinnt.",
+              "description": "Auf einem Gitter nehmen zwei abwechselnd Land: ein Dreieck mit Ecken auf Gitterpunkten. Wer ein Dreieck setzt, muss dessen Flächeninhalt richtig eintippen, sonst verfällt der Zug. Dreiecke haben 2 bis 8 Kästchen, und jede Größe darf man nur einmal nehmen. Wer mehr als die Hälfte des Gitters (33 Kästchen) hat, gewinnt.",
               "coverage": "new",
               "levels": {
                 "1": "Dreiecke mit waagerechter Seite (Variante „Mit waagerechter Seite“, App-Gegner probiert)",
@@ -2178,8 +2178,8 @@ export const klasse8: Book = {
               "description": "Mit einer gedachten Zahl rechnen, die Schritte als Terme mit n aufschreiben und begründen, warum immer dasselbe herauskommt.",
               "coverage": "new",
               "levels": {
-                "1": "Ergebnis immer 0",
-                "2": "Ergebnis immer eine feste Zahl",
+                "1": "Ergebnis immer eine feste Zahl von 0 bis 6",
+                "2": "Ergebnis immer eine feste Zahl von 2 bis 9",
                 "3": "Zauber mit Quadraten und dem Produkt zweier Klammern"
               },
               "typeHint": "Tabelle mit Zahlenlücken, Tabelle mit Termlücken, Auswahl der Begründung",
@@ -2217,7 +2217,7 @@ export const klasse8: Book = {
             {
               "id": "spiel-term-domino",
               "title": "Spiel: Term-Domino",
-              "description": "Lege gleichwertige Terme zu einer Kette, die sich schließt (3(x + 4) und 3x + 12, (x + 3)² und x² + 6x + 9). Steine, die fast passen, sind „fast gleich“, zum Beispiel x² + 9 statt (x + 3)².",
+              "description": "Lege gleichwertige Terme zu einer Kette (3(x + 4) und 3x + 12, (x + 3)² und x² + 6x + 9). Ab Stufe 2 schließt sie sich zum Kreis. Steine, die fast passen, sind „fast gleich“, zum Beispiel x² + 9 statt (x + 3)².",
               "coverage": "new",
               "levels": {
                 "1": "Kette aus 6 Steinen, eine Klammer ausmultiplizieren und ausklammern, 1 Stein, der fast passt",
@@ -2737,7 +2737,7 @@ export const klasse8: Book = {
             {
               "id": "knobel-lin-bedingung",
               "title": "Geraden mit Bedingung",
-              "description": "Eine Gerade durch einen festen Punkt soll die x-Achse in einem Bereich schneiden. Stellen und Steigungen nennen, die passen, und begründen, warum die Steigung flacher wird.",
+              "description": "Eine Gerade durch einen festen Punkt soll die x-Achse in einem Bereich schneiden. Die Grenz-Steigungen bestimmen, zwei passende Steigungen nennen und begründen, warum die Steigung flacher wird.",
               "coverage": "new",
               "levels": {
                 "1": "Grenz-Steigungen ganzzahlig",
@@ -2765,7 +2765,7 @@ export const klasse8: Book = {
             {
               "id": "knobel-lin-tarife",
               "title": "Zwei Handytarife",
-              "description": "Kostenfunktionen aufstellen, die Schnittstelle bestimmen und entscheiden, welcher Tarif wann günstiger ist. Zum Schluss rückwärts: Welche feste Gebühr lässt die Tarife bei vorgegebenen Minuten gleich kosten?",
+              "description": "Kostenfunktionen aufstellen, die Schnittstelle bestimmen und entscheiden, welcher Tarif wann günstiger ist. Zum Schluss rückwärts: Welche Grundgebühr oder welcher Minutenpreis lässt die Tarife bei vorgegebenen Minuten gleich kosten?",
               "coverage": "new",
               "levels": {
                 "1": "Grundgebühr gegen reinen Minutenpreis",
@@ -3208,11 +3208,11 @@ export const klasse8: Book = {
               "description": "Aus der Zahl der Tiere und der Beine ein System aufstellen, lösen und prüfen, ob eine Behauptung überhaupt stimmen kann.",
               "coverage": "new",
               "levels": {
-                "1": "Tiere und Beine, eine ungerade Beinzahl ist unmöglich",
-                "2": "Fahrräder und Dreiräder, zu viele Räder sind unmöglich",
+                "1": "Tiere und Beine, zwei Behauptungen prüfen",
+                "2": "Fahrräder und Dreiräder, zwei Behauptungen prüfen",
                 "3": "drei Behauptungen über Tiere und Beine prüfen"
               },
-              "typeHint": "Gleichungslücken (aufstellen), Zahlenlücken, Auswahl der Begründung",
+              "typeHint": "Gleichungslücken (aufstellen), Zahlenlücken, Auswahl (geht oder geht nicht)",
               "digital": "gut",
               "entwurf": true
             },
@@ -3223,7 +3223,7 @@ export const klasse8: Book = {
               "coverage": "new",
               "levels": {
                 "1": "Gleichung II ist das Doppelte von I",
-                "2": "Vielfache wie 3, −2 oder −1, auch negative Zahlen",
+                "2": "Gleichung II ist das 3- oder 4-Fache von I, auch negative Zahlen",
                 "3": "Zahl vor x und rechte Seite gemeinsam ergänzen"
               },
               "typeHint": "Zahlenlücken in einer Gleichung (mit Bedingung, mehrere Antworten möglich), Auswahl der Begründung",
@@ -3233,7 +3233,7 @@ export const klasse8: Book = {
             {
               "id": "knobel-lgs-mischung",
               "title": "Saftmischung",
-              "description": "Aus zwei Säften mit verschiedenem Fruchtanteil eine Mischung herstellen: vorher schätzen, dann das System aufstellen, lösen und die Probe machen. Zum Schluss ein Grenzfall: Ist ein Anteil außerhalb der beiden Säfte mischbar?",
+              "description": "Aus zwei Säften mit verschiedenem Fruchtanteil eine Mischung herstellen: vorher schätzen, dann das System aufstellen, lösen und die Probe machen. Zum Schluss ein Grenzfall: Lässt sich ein bestimmter Anteil überhaupt mischen?",
               "coverage": "new",
               "levels": {
                 "1": "10 Liter, Säfte mit 10 % bis 80 % in Zehnerschritten",
@@ -3570,7 +3570,7 @@ export const klasse8: Book = {
               "coverage": "new",
               "levels": {
                 "1": "Menü aus drei Gängen und Schloss mit 3 Rädchen",
-                "2": "Schloss mit 4 Rädchen, mit und ohne Wiederholung",
+                "2": "Schloss mit 4 oder 5 Rädchen, mit und ohne Wiederholung",
                 "3": "Passwort aus Buchstaben und Ziffern"
               },
               "typeHint": "Zahlenlücken, Auswahl der Begründung",
@@ -3580,12 +3580,12 @@ export const klasse8: Book = {
             {
               "id": "knobel-zuf-mindestens",
               "title": "Mindestens einmal",
-              "description": "Die Wahrscheinlichkeit für „mindestens einmal“ über das Gegenereignis berechnen. Zum Schluss rückwärts: Wie viele Versuche für über 75, 90 oder 99 Prozent?",
+              "description": "Die Wahrscheinlichkeit für „mindestens einmal“ über das Gegenereignis berechnen. Zum Schluss rückwärts: Wie viele Versuche für über 50, 75, 90 oder 95 Prozent?",
               "coverage": "new",
               "levels": {
-                "1": "Münze, 2 Würfe",
-                "2": "Münze, 3 Würfe, oder Würfel, 2 Würfe",
-                "3": "3 Versuche mit Würfel, Glücksrad oder Urne mit Zurücklegen"
+                "1": "Münze oder Glücksrad, 2 Versuche",
+                "2": "2 oder 3 Versuche mit Münze, Würfel, Glücksrad oder Urne",
+                "3": "3 oder 4 Versuche mit Münze, Würfel, Glücksrad oder Urne"
               },
               "typeHint": "Bruchlücken, Auswahl der Begründung",
               "digital": "gut",
@@ -3593,12 +3593,12 @@ export const klasse8: Book = {
             },
             {
               "id": "knobel-zuf-fair",
-              "title": "Zurücklegen macht’s fair",
+              "title": "Ist das fair?",
               "description": "Bei einer Urne die Gewinnchance mit und ohne Zurücklegen berechnen und entscheiden, welche Regel ein faires Spiel ergibt.",
               "coverage": "new",
               "levels": {
-                "1": "2 rote und 2 blaue Kugeln",
-                "2": "gleich viele rote und blaue Kugeln",
+                "1": "gleich viele Kugeln je Farbe oder 3 gegen 1",
+                "2": "bis zu 6 Kugeln je Farbe",
                 "3": "ungleiche Anzahlen, fair auch ohne Zurücklegen möglich"
               },
               "typeHint": "Bruchlücken, Auswahl im Text, Auswahl der Begründung",
@@ -3611,7 +3611,7 @@ export const klasse8: Book = {
               "description": "Mit dem Pascal’schen Dreieck die Pfade zählen, die zu genau k-mal Kopf führen, und die Wahrscheinlichkeit angeben. Zum Schluss das Muster der Zeilensumme, „mindestens“ und „höchstens“.",
               "coverage": "new",
               "levels": {
-                "1": "4 Würfe, genau 2-mal Kopf",
+                "1": "4 oder 5 Würfe",
                 "2": "5 oder 6 Würfe",
                 "3": "6 oder 7 Würfe"
               },
@@ -3625,7 +3625,7 @@ export const klasse8: Book = {
               "description": "Kugeln fallen durch Weichen in Fächer. Berechne mit den Pfadregeln, wie viele von n Kugeln in ein Fach fallen, und gib deine Prognose ab. Danach fallen die Kugeln und du siehst Prognose gegen Wirklichkeit.",
               "coverage": "new",
               "levels": {
-                "1": "fairer Weg an jeder Weiche (1/2 zu 1/2), zwei Reihen",
+                "1": "faire Weichen (1/2 zu 1/2), erst zwei, dann drei Reihen",
                 "2": "Weichen mit 1/3 zu 2/3, zwei Reihen",
                 "3": "drei Reihen mit verschiedenen Weichen hintereinander, auch zwei Fächer zusammen"
               },

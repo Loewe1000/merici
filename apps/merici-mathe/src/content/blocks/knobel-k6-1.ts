@@ -319,12 +319,12 @@ function preisfalle(level: Level, rng: Rng): Draft {
       `Die ${pct} % beziehen sich beim Senken auf ${money(up)}. Es werden mehr als ${cut} abgezogen.`,
       [
         `Die ${pct} % werden beim Senken von ${money(base)} berechnet, es werden ${cut} abgezogen.`,
-        `Beim Senken gelten ${pct} % weniger als beim Erhöhen, weil „sinken“ etwas anderes ist.`,
+        `Beim Senken nimmt man ${pct} % von ${money(up)}. Das sind weniger als ${cut}.`,
         `Beim Erhöhen kamen ${cut} zu viel dazu, deshalb ist der Endpreis zu niedrig.`,
       ], (option) => option.startsWith("Die " + pct + " % werden")
         ? `Prüfe: Auf welchen Preis beziehen sich die ${pct} % beim zweiten Schritt, auf ${money(base)} oder auf den neuen Preis?`
-        : option.startsWith("Beim Senken gelten")
-          ? "Ein Prozent ist immer ein Hundertstel. Entscheidend ist, wovon man dieses Hundertstel nimmt."
+        : option.startsWith("Beim Senken nimmt")
+          ? `${money(up)} ist mehr als ${money(base)}. Sind ${pct} % davon dann mehr oder weniger Euro?`
           : `Beim Erhöhen kamen genau ${pct} % von ${money(base)} dazu, das stimmt. Prüfe den zweiten Schritt.`,
       (option) => option.startsWith("Beim Erhöhen")
         ? `Rechne ${pct} % von ${money(base)} und ${pct} % von ${money(up)}. Welche Zahl ist größer?`
@@ -545,14 +545,14 @@ function zwischen(level: Level, rng: Rng): Draft {
       `${loText} + ${hiText} = ${fmt(Number((lo + hi).toFixed(6)))}.; Die Hälfte davon ist ${fmt(mid)}.`));
     const right = `Nein. Zwischen ${loText} und ${hiText} liegt zum Beispiel ${fmt(mid)}, also folgt ${hiText} nicht direkt.`;
     const ask = choiceX(rng, right, [
-      `Ja. Nach ${loText} kommt direkt ${hiText}, zum Beispiel wie 3 und 4.`,
-      `Ja. ${loText} und ${hiText} liegen nebeneinander, dazwischen liegt zum Beispiel keine Zahl.`,
-      `Nein, aber nur weil ${hiText} eine Stelle mehr hat. Sonst läge zum Beispiel ${fmt(Number((lo + 2 * (hi - lo) / 3).toFixed(6)))} nicht dazwischen.`,
+      `Ja. Nach ${loText} kommt direkt ${hiText}, so wie nach 3 die 4 kommt.`,
+      `Ja. ${loText} und ${hiText} liegen nebeneinander, dazwischen liegt keine Zahl mehr.`,
+      `Nein. Es liegt aber nur eine Zahl dazwischen, nämlich die Mitte ${fmt(mid)}.`,
     ], (option) => option.startsWith("Ja. Nach")
       ? `Du hast gerade Zahlen zwischen ${loText} und ${hiText} gefunden. Dann kann ${hiText} nicht direkt folgen.`
       : option.startsWith("Ja. " + loText)
         ? "Bei ganzen Zahlen gibt es nichts dazwischen, bei Dezimalzahlen schon. Denke an die Mitte."
-        : "Mit einer Stelle mehr kannst du immer noch eine weitere Stelle anfügen. Es hängt nicht an der Stellenzahl.",
+        : `Suche eine Zahl zwischen ${loText} und ${fmt(mid)}. Gibt es wirklich keine?`,
     () => `Setze die Mitte ${fmt(mid)} ein. Liegt sie zwischen ${loText} und ${hiText}?`, 4);
     steps.push(step(`Gibt es eine Dezimalzahl, die direkt nach ${loText} kommt? Welche Aussage stimmt?`, [ask],
       `Du hast Zahlen zwischen ${loText} und ${hiText} gefunden. Was heißt das für eine „direkt nächste“ Zahl?`,

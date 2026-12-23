@@ -86,7 +86,7 @@ function zauber(level: Lvl, rng: () => number): Draft {
       "Das Ergebnis hängt davon ab, ob die gedachte Zahl gerade oder ungerade ist, denn bei ungeraden Zahlen kommt etwas anderes heraus als bei geraden.",
     ], [
       `Probiere es mit ${n2}: Wird das Ergebnis größer als bei ${n1}?`,
-      `Die gedachte Zahl war ${n1}. Ist das Ergebnis in der Tabelle ${n1}?`,
+      result === n1 ? `Probiere es mit ${n2}: Kommt dann auch ${n2} heraus?` : `Die gedachte Zahl war ${n1}. Ist das Ergebnis in der Tabelle ${n1}?`,
       `Probiere eine gerade und eine ungerade Zahl und vergleiche die Ergebnisse.`,
     ])],
     "Schau auf die letzte Zeile der Tabelle und überlege, wie sie von der gedachten Zahl abhängt.",
@@ -160,7 +160,7 @@ function quadrate(level: Lvl, rng: () => number): Draft {
         ? "Bestimme die Quadrate ohne langes Rechnen. Suche dafür ein Muster in der Tabelle."
         : "Die Ergebnisse haben ein Muster. Nutze es und bestimme auch große Quadrate ohne langes Rechnen.",
       [text(`${10 * m1 + 5}² = `, sgap(sq(m1), { width: 6, signed: false, mistakes: [mk(sq(m1) - 25, "Die letzten beiden Ziffern fehlen noch. Welche stehen bei allen Quadraten hinten?"), mk(Number(pre(m1) + "5"), "Hinten stehen zwei Ziffern, nicht eine.")] }), "   ", `${10 * m2 + 5}² = `, sgap(sq(m2), { width: 6, signed: false, mistakes: [mk(sq(m2) - 25, "Die letzten beiden Ziffern fehlen noch. Welche stehen bei allen Quadraten hinten?")] }))],
-      level === 1 ? "Schau auf die Ziffern vor der 25 in der Tabelle. Wie hängen sie mit den Zehnerzahlen zusammen?" : `Schau auf die Ziffern vor der 25. Bei ${10 * ns[0] + 5}² steht ${nn(ns[0])}, bei ${10 * ns[1] + 5}² steht ${nn(ns[1])}, bei ${10 * ns[2] + 5}² steht ${nn(ns[2])}. Wie hängen diese Zahlen mit ${ns[0]}, ${ns[1]}, ${ns[2]} zusammen?`,
+      "Schau auf die Ziffern vor der 25 in der Tabelle. Wie hängen sie mit den Zehnerzahlen zusammen?",
       `Wie hängt die Zahl vor der 25 mit der Zehnerzahl zusammen? Prüfe es an den Zeilen der Tabelle, dann für ${10 * m1 + 5}.`,
       `Vor der 25 steht Zehnerzahl mal nächste Zahl.; ${10 * m1 + 5}²: ${m1} · ${m1 + 1} = ${nn(m1)}, dahinter 25, also ${fmt(sq(m1))}. ${10 * m2 + 5}²: ${m2} · ${m2 + 1} = ${nn(m2)}, also ${fmt(sq(m2))}.`,
     );

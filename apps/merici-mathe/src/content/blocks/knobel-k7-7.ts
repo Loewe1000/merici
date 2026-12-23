@@ -139,7 +139,7 @@ function loesungen(level: Level, rng: Rng): Draft {
           show: rhs([sgap(a - 1, { width: 3 })]),
           hint: "Keine Lösung entsteht, wenn das x auf beiden Seiten wegfällt und am Ende etwas Falsches stehen bleibt. Fasse rechts die x zusammen: Wann stehen links und rechts gleich viele x?",
           hintRetry: "Zähle rechts die x zusammen. Wie viele x stehen links, und wie viele müssen es rechts sein, damit das x wegfällt?",
-          why: `Mit ${fmt(a - 1)}x + x = ${fmt(a)}x fällt das x weg, und es bleibt ${fmt(b)} = ${fmt(dd)}. Das stimmt nie, also gibt es keine Lösung.`,
+          why: `Mit ${a - 1 === 1 ? "" : fmt(a - 1)}x + x = ${fmt(a)}x fällt das x weg, und es bleibt ${fmt(b)} = ${fmt(dd)}. Das stimmt nie, also gibt es keine Lösung.`,
         };
       }
       return {
@@ -163,7 +163,7 @@ function loesungen(level: Level, rng: Rng): Draft {
         show: text(`${fmt(a)} · (x + `, sgap(g, { width: 3 }), `) = ${fmt(c2)}x ${eOne >= 0 ? "+" : "−"} ${fmt(Math.abs(eOne))}`),
         hint: `Löse die Klammer auf und setze x = ${fmt(target)} in beide Seiten ein. Welche Zahl muss in der Klammer stehen, damit beide Seiten gleich sind?`,
         hintRetry: `Rechts ergibt x = ${fmt(target)} den Wert ${fmt(c2)} · ${par(target)} ${eOne >= 0 ? "+" : "−"} ${fmt(Math.abs(eOne))}. Links muss dasselbe herauskommen.`,
-        why: `Setzt du x = ${fmt(target)} ein, steht rechts ${fmt(c2 * target + eOne)}. Links muss ${fmt(a)} · (${fmt(target)} + ${fmt(g)}) ebenfalls ${fmt(c2 * target + eOne)} ergeben.`,
+        why: `Setzt du x = ${fmt(target)} ein, steht rechts ${fmt(c2 * target + eOne)}. Links muss ${fmt(a)} · (${fmt(target)} + ${par(g)}) ebenfalls ${fmt(c2 * target + eOne)} ergeben.`,
       };
     }
     if (kind === 0) {
@@ -215,7 +215,7 @@ function loesungenSortieren(rng: Rng): Draft {
     const c = retry(() => { const v = randInt(rng, 1, 8); return v !== a ? v : null; });
     return pick(rng, [
       { text: `${lin(a, b)} = ${lin(c, randInt(rng, -6, 8))}`, hint: "Bringe die x-Terme auf eine Seite." },
-      { text: `${a} · (x + ${m}) = ${c}x + ${a * m + randInt(rng, 1, 5)}`, hint: "Löse links die Klammer auf." },
+      { text: `${a} · (x + ${m}) = ${lin(c, a * m + randInt(rng, 1, 5))}`, hint: "Löse links die Klammer auf." },
     ]);
   };
   const eqs = kinds.map((k) => ({ kind: k, ...make(k) }));
@@ -280,7 +280,7 @@ function fehler(level: Level, rng: Rng): Draft {
     const x = w(2) ? r * p : r / p;
     const x0 = w(0) ? (D - B) / p : w(1) ? r / K : (D - B) * K;
     void x0;
-    rows.push({ line: `${lin(p, B)} = ${fmt(D)}`, fix: { before: "", value: K, after: `x${B >= 0 ? " + " : " − "}${fmt(Math.abs(B))} = ${fmt(D)}`, wrong: A + C, msg: `Auf beiden Seiten dasselbe zu tun heißt hier: ${coef(C)}x abziehen.`, why: `Auf der rechten Seite wurde ${coef(C)}x nicht abgezogen, sondern addiert. Richtig ist ${A}x − ${coef(C)}x = ${coef(K)}x.` } });
+    rows.push({ line: `${lin(p, B)} = ${fmt(D)}`, fix: { before: "", value: K, after: `x${B >= 0 ? " + " : " − "}${fmt(Math.abs(B))} = ${fmt(D)}`, wrong: A + C, msg: `Auf beiden Seiten dasselbe zu tun heißt hier: ${coef(C)}x abziehen.`, why: `Auf der linken Seite wurde ${coef(C)}x nicht abgezogen, sondern addiert. Richtig ist ${A}x − ${coef(C)}x = ${coef(K)}x.` } });
     rows.push({ line: `${coef(p)}x = ${fmt(r)}`, fix: { before: `${coef(K)}x = `, value: D - B, after: "", wrong: D + B, msg: B >= 0 ? `Um ${fmt(B)} auf der linken Seite loszuwerden, musst du ${fmt(B)} auf beiden Seiten abziehen.` : `Um ${fmt(B)} auf der linken Seite loszuwerden, musst du ${fmt(-B)} auf beiden Seiten addieren.`, why: `Die Zahl ${fmt(B)} wurde nicht abgezogen, sondern addiert. Richtig ist ${fmt(D)} − ${par(B)} = ${fmt(D - B)}.` } });
     rows.push({ line: `x = ${fmt(x)}`, fix: { before: "x = ", value: X, after: "", wrong: (D - B) * K, msg: `Um ${coef(K)}x allein zu bekommen, teilst du beide Seiten durch ${fmt(K)}.`, why: `Durch den Vorfaktor ${fmt(K)} wurde nicht geteilt, sondern multipliziert. Richtig ist ${fmt(D - B)} : ${fmt(K)} = ${fmt(X)}.` } });
   } else {
@@ -289,7 +289,7 @@ function fehler(level: Level, rng: Rng): Draft {
     const r = w(2) ? D + AM : D - q;
     const x = w(3) ? r * p : r / p;
     rows.push({ line: `${A}x + ${fmt(q)} = ${lin(C, D)}`, fix: { before: `${A}x + `, value: AM, after: ` = ${lin(C, D)}`, wrong: M, msg: "Jeder Summand in der Klammer wird mit dem Faktor vor der Klammer multipliziert.", why: `Beim Auflösen der Klammer wurde ${M} nicht mit ${A} multipliziert. Richtig ist ${A} · ${M} = ${fmt(AM)}.` } });
-    rows.push({ line: `${lin(p, q)} = ${fmt(D)}`, fix: { before: "", value: K, after: `x + ${fmt(AM)} = ${fmt(D)}`, wrong: A + C, msg: `Auf beiden Seiten dasselbe zu tun heißt hier: ${coef(C)}x abziehen.`, why: `Auf der rechten Seite wurde ${coef(C)}x nicht abgezogen, sondern addiert. Richtig ist ${A}x − ${coef(C)}x = ${coef(K)}x.` } });
+    rows.push({ line: `${lin(p, q)} = ${fmt(D)}`, fix: { before: "", value: K, after: `x + ${fmt(AM)} = ${fmt(D)}`, wrong: A + C, msg: `Auf beiden Seiten dasselbe zu tun heißt hier: ${coef(C)}x abziehen.`, why: `Auf der linken Seite wurde ${coef(C)}x nicht abgezogen, sondern addiert. Richtig ist ${A}x − ${coef(C)}x = ${coef(K)}x.` } });
     rows.push({ line: `${coef(p)}x = ${fmt(r)}`, fix: { before: `${coef(K)}x = `, value: D - AM, after: "", wrong: D + AM, msg: `Um ${fmt(AM)} auf der linken Seite loszuwerden, musst du ${fmt(AM)} auf beiden Seiten abziehen.`, why: `Die Zahl ${fmt(AM)} wurde nicht abgezogen, sondern addiert. Richtig ist ${fmt(D)} − ${fmt(AM)} = ${fmt(D - AM)}.` } });
     rows.push({ line: `x = ${fmt(x)}`, fix: { before: "x = ", value: X, after: "", wrong: (D - AM) * K, msg: `Um ${coef(K)}x allein zu bekommen, teilst du beide Seiten durch ${fmt(K)}.`, why: `Durch den Vorfaktor ${fmt(K)} wurde nicht geteilt, sondern multipliziert. Richtig ist ${fmt(D - AM)} : ${fmt(K)} = ${fmt(X)}.` } });
   }

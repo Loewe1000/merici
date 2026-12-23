@@ -212,7 +212,7 @@ function wuerfel(level: Level, rng: Rng): Draft {
       steps: [
         { ...step(`${evText(ev)} Wie viele der 36 Paare gehören dazu?`, [text("Es gibt ", countGap(ev), " solche Paare.")],
           "Welche Augenzahl muss der blaue Würfel zeigen, wenn der rote eine 1 zeigt? Probiere dann die anderen roten Augenzahlen.",
-          `Die Paare sind ${shufflePairs(ev).join(", ")}.; Das sind ${c} Paare.`),
+          c === 1 ? `Es passt nur das Paar ${shufflePairs(ev)[0]}.; Das ist 1 Paar.` : `Die Paare sind ${shufflePairs(ev).join(", ")}.; Das sind ${c} Paare.`),
           hintRetry: "Gehe die Augenzahlen des roten Würfels von 1 bis 6 durch. Passt zu jeder eine blaue Augenzahl?" },
         step("Wie viele der 36 Paare gehören nicht dazu?", [text("Es gibt ", num(36 - c, { width: 2, mistakes: [mk(c, "Das sind die Paare, die dazugehören. Gefragt sind die anderen.")] }), " andere Paare.")],
           "Alle Paare zusammen sind 36. Wie viele hast du in Schritt 1 gefunden?",
@@ -232,16 +232,16 @@ function wuerfel(level: Level, rng: Rng): Draft {
       steps: [
         { ...step(`Wie viele der 36 Paare haben die Augensumme ${s}?`, [text("Es gibt ", countGap(ev), " solche Paare.")],
           `Welche Augenzahl muss der blaue Würfel zeigen, wenn der rote eine 1 zeigt? Probiere dann die anderen roten Augenzahlen.`,
-          `Die Paare mit Augensumme ${s} sind ${shufflePairs(ev).join(", ")}.; Das sind ${countEv(ev)} Paare.`),
+          countEv(ev) === 1 ? `Nur das Paar ${shufflePairs(ev)[0]} hat die Augensumme ${s}.; Das ist 1 Paar.` : `Die Paare mit Augensumme ${s} sind ${shufflePairs(ev).join(", ")}.; Das sind ${countEv(ev)} Paare.`),
           hintRetry: `Gehe die Augenzahlen des roten Würfels von 1 bis 6 durch. Passt zu jeder eine blaue Augenzahl?` },
         step(`Die Augensumme ${s} hat genau so viele Paare wie eine andere Augensumme. Welche?`,
           [text("Die Augensumme ist ", num(partner, { width: 2, mistakes: [mk(s, "Gesucht ist eine andere Augensumme."), mk(partner + 1, "Zähle die Paare dieser Augensumme noch einmal. Hat sie wirklich genauso viele?"), mk(partner - 1, "Zähle die Paare dieser Augensumme noch einmal. Hat sie wirklich genauso viele?")] }), ".")],
-          `Zähle die Paare einiger anderer Augensummen. Welche hat ebenfalls ${countEv(ev)} Paare?`,
-          `Ersetzt man in jedem Paar jede Augenzahl x durch 7 − x, entsteht ein Paar mit der Summe 14 − ${s} = ${partner}.; Beide Summen haben ${countEv(ev)} Paare.`),
+          `Zähle die Paare einiger anderer Augensummen. Welche hat ebenfalls ${countEv(ev)} ${countEv(ev) === 1 ? "Paar" : "Paare"}?`,
+          `Ersetzt man in jedem Paar jede Augenzahl x durch 7 − x, entsteht ein Paar mit der Summe 14 − ${s} = ${partner}.; Beide Summen haben ${countEv(ev)} ${countEv(ev) === 1 ? "Paar" : "Paare"}.`),
         step(`Die Augensumme 7 kommt am häufigsten vor. Wie viele Paare mehr als die Augensumme ${s} hat sie?`,
           [text("Die Augensumme 7 hat ", num(6 - countEv(ev), { width: 2, mistakes: [mk(6, "Das ist die Zahl der Paare der Augensumme 7. Gefragt ist der Unterschied zu den Paaren der Augensumme " + s + ".", `Ziehe die Zahl deiner Paare für die Augensumme ${s} von der Zahl der Paare für die Augensumme 7 ab.`)] }), 6 - countEv(ev) === 1 ? ` Paar mehr als die Augensumme ${s}.` : ` Paare mehr als die Augensumme ${s}.`)],
           `Zähle die Paare der Augensumme 7 und ziehe die Paare der Augensumme ${s} ab.`,
-          `Die Augensumme 7 hat 6 Paare, die Augensumme ${s} hat ${countEv(ev)} Paare.; Der Unterschied ist 6 − ${countEv(ev)} = ${6 - countEv(ev)}.`),
+          `Die Augensumme 7 hat 6 Paare, die Augensumme ${s} hat ${countEv(ev)} ${countEv(ev) === 1 ? "Paar" : "Paare"}.; Der Unterschied ist 6 − ${countEv(ev)} = ${6 - countEv(ev)}.`),
       ],
     };
   }

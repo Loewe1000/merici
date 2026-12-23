@@ -180,7 +180,7 @@ function groesserKleiner(level: Level, rng: Rng): Draft {
         `Teilen durch einen Bruch unter 1 vergrößert, jedes Ganze hat mehrere Stücke.`,
       ], [
         { text: `Das Ergebnis ist kleiner als ${fmt(n0)}, weil Teilen immer verkleinert, auch bei Brüchen.`, message: "Das gilt nur beim Teilen durch Zahlen größer als 1. Schau auf deine Ergebnisse: Werden sie kleiner?", next: "Vergleiche eine deiner Ergebniszahlen mit der Zahl in der ersten Spalte." },
-        { text: `Das Ergebnis bleibt ${fmt(n0)}, weil man teilt und malnimmt dasselbe.`, message: "Vergleiche die Ergebnisse im Päckchen. Sind sie gleich geblieben?", next: "Rechne eine Zeile nach: Wie oft passt der Bruch in die Zahl?" },
+        { text: `Das Ergebnis bleibt ${fmt(n0)}, weil Teilen und Malnehmen dasselbe ist.`, message: "Vergleiche die Ergebnisse im Päckchen. Sind sie gleich geblieben?", next: "Rechne eine Zeile nach: Wie oft passt der Bruch in die Zahl?" },
         { text: `Das Ergebnis ist kleiner als ${fmt(n0)}, weil man durch den Nenner teilt.`, message: "Man teilt durch den ganzen Bruch, nicht nur durch den Nenner. Prüfe das an deinen Ergebnissen.", next: "Frage dich bei einer Zeile: Wie oft passt der Bruch in die Zahl?" },
         { text: `Das Ergebnis ist größer als ${fmt(n0)}, weil man die Zahl mit dem Nenner addiert.`, message: "Es wird nicht addiert. Prüfe an einer Zeile, wie das Ergebnis entsteht.", next: "Zähle nach, wie viele Stücke in ein Ganzes passen, und rechne damit weiter." },
       ])
@@ -470,9 +470,10 @@ function kuchen(level: Level, rng: Rng): Draft {
     stepContent.push(text("Wer hat am meisten gegessen? ", { gap: "select", options: names, answer: best, mistakes: names.flatMap((_, i) => i === best ? [] : [{ option: i, message: "Vergleiche alle drei Anteile vom ganzen Kuchen. Gleiche Nenner helfen." }]) }));
     who = `${names[best]} hat am meisten gegessen.`;
   }
-  steps.push(step("Wie viel bleibt übrig, und wer hat mehr gegessen?", stepContent,
+  const lastStep = step(count === 2 ? "Wie viel bleibt übrig, und wer hat mehr gegessen?" : "Wie viel bleibt übrig, und wer hat am meisten gegessen?", stepContent,
     "Der Rest ist das Ganze minus alles, was gegessen wurde, jeweils als Anteil vom ganzen Kuchen.",
-    `Gegessen wurde ${parts.map((p) => qs(p, "frac")).join(" + ")}.; Übrig bleibt ${qs(rest, "frac")}.; ${who}`));
+    `Gegessen wurde ${parts.map((p) => qs(p, "frac")).join(" + ")}.; Übrig bleibt ${qs(rest, "frac")}.; ${who}`);
+  steps.push({ ...lastStep, keyInstruction: "Wie viel bleibt übrig, und wer hat mehr gegessen?" });
 
   return withNext({ intro: [{ t: "text", parts: intro }], steps }, "Rechne zuerst aus, wie viel vom ganzen Kuchen nach dem ersten Kind noch da ist, und nimm davon den genannten Anteil.", "Schreibe die Anteile vom ganzen Kuchen mit gleichem Nenner untereinander und vergleiche sie.");
 }
@@ -530,8 +531,12 @@ function plaetzchen(level: Level, rng: Rng): Draft {
   for (let i = n - 1; i >= 0; i--) {
     const f = fractions[i];
     const mistakes = [{ v: before[i + 1] + (before[i + 1] * f.n) / f.d, m: `Der Bruchteil bezieht sich auf die Zahl vor dem Nehmen, nicht auf den Rest danach.` }];
-    const label = i === 0 ? `Am Anfang lagen ` : `Bevor das ${ORD[i]} Kind naschte, lagen `;
-    lines.push(text(label, intGap(before[i], mistakes, 4), ` ${item} in der Dose.`));
+    const label = i === 0 ? `Am Anfang lagen ` : `Bevor das ${ORD[i]} Kind etwas nahm, lagen `;
+    const gap = intGap(before[i], mistakes, 4);
+    const line = text(label, gap, ` ${item} in der Dose.`);
+    // früherer Wortlaut („naschte“ passt nicht zu Murmeln), Fingerabdruck wie vorher
+    if (i > 0) line.keyAs = [text(`Bevor das ${ORD[i]} Kind naschte, lagen `, gap, ` ${item} in der Dose.`)];
+    lines.push(line);
   }
   const takeLines: Content[] = takes.map((tk, i) => text(`Das ${ORD[i]} Kind hat `, intGap(tk, [{ v: before[i + 1], m: "Das ist der Rest nach dem Nehmen, nicht die Zahl, die genommen wurde." }], 3), ` ${item} genommen.`));
 

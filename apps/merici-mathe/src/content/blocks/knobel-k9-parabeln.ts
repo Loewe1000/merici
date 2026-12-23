@@ -44,6 +44,10 @@ function hirte(level: Level, rng: Rng) {
     xs.map((x) => wl(`x = ${fd(x)} m`, `Die zwei kurzen Seiten brauchen ${fd(2 * x)} m Zaun. Der Rest ist die Länge.`, `Länge = ${L} m − 2 · ${fd(x)} m = ${fd(length(x))} m`, `Fläche = ${fd(x)} m · ${fd(length(x))} m = ${fd(area(x))} m²`)),
   );
   step1.hintRetry = `Für x = ${fd(xs[0])} m brauchen die zwei kurzen Seiten zweimal x an Zaun. Wie lang ist dann die dritte Seite?`;
+  if (level === 3) {
+    step1.keyInstruction = step1.instruction;
+    step1.instruction += " Nicht jede Breite passt an die Mauer. Rechne trotzdem alle Zeilen aus und prüfe danach, welche erlaubt sind.";
+  }
   const steps: Step[] = [step1];
 
   steps.push(stepW(
@@ -116,7 +120,8 @@ function hirte(level: Level, rng: Rng) {
 
 function torbogen(level: Level, rng: Rng) {
   const combos: [number, number][] = [[0.5, 3], [0.5, 2.5], [0.25, 4], [1, 2], [0.2, 5], [0.25, 5], [0.2, 4]];
-  const [a, w] = pick(rng, combos);
+  const [a, wRaw] = pick(rng, combos);
+  const w = level < 3 && wRaw === 5 ? 4 : wRaw;        // Lkw: keine Tore mit 5 m Höhe und mehr
   const h = a * w * w;
   const f = (x: number) => h - a * x * x;
   const term = `f(x) = −${fd(a)}x² + ${fd(h)}`;
@@ -127,17 +132,23 @@ function torbogen(level: Level, rng: Rng) {
   const steps: Step[] = [];
   const bw = pick(rng, [1.8, 2, 2.2, 2.5].filter((v) => v < 2 * w - 0.9));
   const edge = f(bw / 2);
-  const rr = (v: number) => fd(rd(v, 2));
+  const rr = (v: number) => fd(rd(cl(v), 2));
 
   if (level < 3) {
+    const oldQuestion = `${intro} Ein Lkw ist ${fd(bw)} m breit und fährt mittig durch. Wo (bei welchem x) wird es für ihn am knappsten, und wie hoch ist der Bogen dort? Runde die Höhe auf Hundertstel.`;
     steps.push(stepW(
-      `${intro} Ein Lkw ist ${fd(bw)} m breit und fährt mittig durch. Wo (bei welchem x) wird es für ihn am knappsten, und wie hoch ist der Bogen dort? Runde die Höhe auf Hundertstel.`,
+      `${intro} Ein Lkw ist ${fd(bw)} m breit und fährt mittig durch. An welcher Stelle x rechts von der Mitte (x > 0) wird es für ihn am knappsten, und wie hoch ist der Bogen dort? Runde die Höhe auf Hundertstel.`,
       [text("Am knappsten wird es bei x = ", num(bw / 2, { width: 4, decimal: true, mistakes: [{ value: bw, message: "Der Lkw steht mittig. Von der Mitte aus gesehen liegt die Kante nur halb so weit entfernt." }] }), "."), text("Der Bogen ist dort ", num(edge, { round: 2, roundSlack: 1, width: 5, unit: "m", mistakes: [{ value: h, message: "Das ist die Höhe in der Mitte. Der Engpass liegt weiter außen, an der Dachkante." }] }), " hoch.")],
       "Der Bogen ist in der Mitte am höchsten und fällt nach außen. Welcher Punkt des Lkw ragt am weitesten nach außen?",
       `x = ${fd(bw / 2)}, f(${fd(bw / 2)}) = ${rr(edge)} m.`,
-      [wl("Engpass finden", `Die Dachkante ist von der Mitte aus gesehen halb so weit entfernt wie der Lkw breit ist.`, `${fd(bw)} m : 2 = ${fd(bw / 2)} m`), wl("Einsetzen", "Setze die Stelle in den Term ein.", `f(${fd(bw / 2)}) = −${fd(a)} · ${fd(sq(bw / 2))} + ${fd(h)}`, `f(${fd(bw / 2)}) = ${rr(edge)} m`)],
+      [wl("Engpass finden", `Die Dachkante ist von der Mitte aus gesehen halb so weit entfernt wie der Lkw breit ist. Links von der Mitte ist es genauso knapp.`, `${fd(bw)} m : 2 = ${fd(bw / 2)} m`), wl("Einsetzen", "Setze die Stelle in den Term ein.", `f(${fd(bw / 2)}) = −${fd(a)} · ${fd(sq(bw / 2))} + ${fd(h)}`, `f(${fd(bw / 2)}) = ${rr(edge)} m`)],
     ));
-    const ht = rd(edge + (rng() < 0.5 ? -1 : 1) * pick(rng, level === 1 ? [0.3, 0.5, 0.7] : [0.1, 0.2, 0.3]), 2);
+    steps[0].keyInstruction = oldQuestion;
+    const sign = rng() < 0.5 ? -1 : 1;
+    const delta = pick(rng, level === 1 ? [0.3, 0.5, 0.7] : [0.1, 0.2, 0.3]);
+    // Lkw-Höhe zwischen 2 m und 4,2 m halten
+    const raw = edge + sign * delta;
+    const ht = rd(raw > 4.2 ? edge - delta : raw < 2 && edge + delta <= 4.2 ? edge + delta : raw, 2);
     steps.push(stepW(
       `Der Lkw ist ${fd(ht)} m hoch. Wie viel Platz bleibt zwischen Dach und Bogen? Ist das Ergebnis negativ, passt der Lkw nicht durch. Runde auf Hundertstel.`,
       [text("Der Platz beträgt ", num(edge - ht, { round: 2, roundSlack: 1, width: 5, signed: true, unit: "m", mistakes: [{ value: ht - edge, message: "Prüfe das Vorzeichen: Bleibt Platz, ist der Bogen höher als der Lkw." }] }), ".")],
@@ -214,7 +225,8 @@ function schnitt(level: Level, rng: Rng) {
   // die Berührzeile fehlt, das Kind bestimmt das berührende c in Schritt 2 selbst
   let cs = shuffle(rng, [-3, -2, -1, 1, 2, 3].map((o) => cl(ct + o * gap2))).slice(0, 4);
   if (!cs.some((v) => v < ct) || !cs.some((v) => v > ct)) cs = [ct - 2 * gap2, ct - gap2, ct + gap2, ct + 2 * gap2].map((v) => cl(v));
-  if (rng() < 1 / 3) cs[Math.floor(rng() * cs.length)] = ct;
+  // früher stand c = ct manchmal in der Tabelle und verriet Schritt 2; die Zufallszahl bleibt, damit andere Aufgaben gleich bleiben
+  if (rng() < 1 / 3) rng();
   const cOrder = shuffle(rng, cs);
   const opts = ["0", "1", "2"];
   const rows: (string | Inline | Inline[])[][] = cOrder.map((c) => {
@@ -303,7 +315,7 @@ function nebenbed(level: Level, rng: Rng) {
   const field = (v: number) => num(v, { width: 5, decimal: true, signed: true, accept, distinct: "a", acceptMessage: `Mit diesem a liegt der Scheitel nicht ${range}. Berechne seine Höhe: Der Scheitel liegt bei x = ${fd(mid)}.` });
   const steps: Step[] = [];
   steps.push(stepW(
-    `Eine Parabel soll durch die Punkte (${mn(x1)} | 0) und (${mn(x2)} | 0) gehen. Es gibt unendlich viele solche Parabeln: ${term}. Wähle zwei verschiedene Werte für a, bei denen der Scheitel ${range} liegt.`,
+    `Eine Parabel soll durch die Punkte (${mn(x1)} | 0) und (${mn(x2)} | 0) gehen. Alle diese Parabeln haben die Form ${term}. Wähle zwei verschiedene Werte für a, bei denen der Scheitel ${range} liegt.`,
     [text(...ex.flatMap((v, i) => [i ? "   a = " : "a = ", field(v)]))],
     `Der Scheitel liegt in der Mitte zwischen den Nullstellen, bei x = ${fd(mid)}. Setze das in den Term ein: Wie hängt die Scheitelhöhe von a ab?`,
     `Zum Beispiel a = ${fd(ex[0])}: Der Scheitel liegt bei (${fd(mid)} | ${fd(cl(-ex[0] * dd * -1 * -1))}).`,
@@ -313,6 +325,7 @@ function nebenbed(level: Level, rng: Rng) {
       wl("Bereich", `Die Scheitelhöhe ${fd(-dd)} · a soll ${range} liegen. Das gilt für a ${down ? `zwischen ${fd(-highA)} und ${fd(-lowA)}` : `zwischen ${fd(lowA)} und ${fd(highA)}`}.`),
     ],
   ));
+  steps[0].keyInstruction = steps[0].instruction.replace("Alle diese Parabeln haben die Form ", "Es gibt unendlich viele solche Parabeln: ");
   steps[0].hintRetry = `Die Scheitelhöhe ist f(${fd(mid)}) = ${fd(-dd)} · a. Welche Zahlen für a ergeben einen Wert ${range}?`;
 
   const nice: number[] = [];

@@ -25,12 +25,12 @@ function seerosen(level: Level, rng: Rng): Draft {
           "Was musst du mit der Fläche eines Tages rechnen, um die Fläche des nächsten Tages zu bekommen?", "Wie groß war die Fläche einen Tag vor dem Ende, verglichen mit der Fläche am Ende?",
           [wl("Einen Tag zurück", "Verdreifacht sich die Fläche, dann war sie einen Tag vorher ein Drittel so groß.", undefined, [`Tag ${T} voll, Tag ${T - 1} ein Drittel`])]),
         S(`Wann war er zu ${FRAC3[k]} bedeckt?`, [line("Am Tag ", dgap(T - k, [mr(T - 1, "Das ist der Tag mit einem Drittel. Gefragt ist ein kleinerer Anteil.", 0)]))],
-          "Jeden Tag zurück macht die Fläche zu einem Drittel der Fläche am Tag danach.", `Ein Drittel von einem Drittel ist ein Neuntel. Wie viele Tage zurück brauchst du für ${FRAC3[k].replace("einem", "ein")}?`,
+          "Jeden Tag zurück macht die Fläche zu einem Drittel der Fläche am Tag danach.", `Wie oft musst du die ganze Fläche durch 3 teilen, bis nur noch ${FRAC3[k].replace("einem", "ein")} übrig ist?`,
           [wl("Mehrere Tage zurück", `Pro Tag zurück wird die Fläche durch 3 geteilt. Nach ${k} Tagen zurück ist sie nur noch ${FRAC3[k].replace("einem", "ein")} der ganzen Fläche.`, undefined, [`${T} − ${k} = ${T - k}`])]),
         S("Wann war der Teich halb bedeckt?", [pickOne(rng, `Zwischen Tag ${T - 1} und Tag ${T}.`, [
-          [`Zwischen Tag ${T - 2} und Tag ${T - 1}.`, `Am Tag ${T - 1} sind es erst ein Drittel. Wann kommt die Hälfte?`],
+          [`Zwischen Tag ${T - 2} und Tag ${T - 1}.`, `Am Tag ${T - 1} ist es erst ein Drittel. Wann kommt die Hälfte?`],
           [`Zwischen Tag ${T / 2} und Tag ${T / 2 + 1}.`, "So würde die Fläche gleichmäßig wachsen. Sie wächst aber mit dem Faktor 3 pro Tag."],
-          [`Zwischen Tag ${T - 3} und Tag ${T - 2}.`, `Am Tag ${T - 2} sind es nur ein Neuntel. Das ist weniger als die Hälfte.`],
+          [`Zwischen Tag ${T - 3} und Tag ${T - 2}.`, `Am Tag ${T - 2} ist es nur ein Neuntel. Das ist weniger als die Hälfte.`],
         ], 0)], "Vergleiche ein Drittel und ganz mit der Hälfte.", "Welchen Anteil hatte der Teich am vorletzten Tag, welchen am letzten?",
         [wl("Zwischen zwei Tagen", `Ein Drittel ist weniger als die Hälfte, ganz ist mehr. Die Hälfte wird also zwischen Tag ${T - 1} und Tag ${T} erreicht.`)]),
       ],
@@ -45,7 +45,7 @@ function seerosen(level: Level, rng: Rng): Draft {
           "Was passiert mit der Fläche von einem Tag zum nächsten?", "Wie groß war die Fläche einen Tag vor dem Ende, verglichen mit der Fläche am Ende?",
           [wl("Einen Tag zurück", "Verdoppelt sich die Fläche jeden Tag, dann war sie einen Tag vor dem Ende halb so groß.", undefined, [`Tag ${T} voll, Tag ${T - 1} halb voll`])]),
         S(`Wann war der Teich zu ${FRAC[k]} bedeckt?`, [line("Am Tag ", dgap(T - k, [mr(T - 1, "Das ist der Tag mit der Hälfte. Gefragt ist ein kleinerer Anteil.", 0), mr(T / 2 ** k, "Die Fläche wächst nicht gleichmäßig, sondern verdoppelt sich jeden Tag.", 0)]))],
-          "Jeden Tag zurück halbiert die Fläche.", `Halb, dann ein Viertel, dann ein Achtel. Wie viele Tage zurück brauchst du für ${FRAC[k].replace("einem", "ein")}?`,
+          "Jeden Tag zurück halbiert die Fläche.", `Wie oft musst du die ganze Fläche halbieren, bis nur noch ${FRAC[k].replace("einem", "ein")} übrig ist?`,
           [wl("Mehrere Tage zurück", `Pro Tag zurück halbiert sich die Fläche. Nach ${k} Tagen zurück ist sie nur noch ${FRAC[k].replace("einem", "ein")} der ganzen Fläche.`, undefined, [`${T} − ${k} = ${T - k}`])]),
         S(`Der Teich wäre doppelt so groß. Wann ist er dann voll?`, [text(`Die Fläche der Seerosen verdoppelt sich jeden Tag, sie bedeckt am Tag ${T} den kleinen Teich genau. Der große Teich hat die doppelte Fläche.`), line("Am Tag ", dgap(T + 1, [mr(2 * T, "So würde die Fläche gleichmäßig wachsen. Sie verdoppelt sich aber jeden Tag.", 0), mr(T, "Der große Teich braucht mehr Fläche als der kleine.", 0)]))],
           "Wie viel Fläche kommt am letzten Tag dazu?", "Wie viele Verdopplungen braucht die Fläche, um doppelt so groß zu werden?",
@@ -65,8 +65,8 @@ function seerosen(level: Level, rng: Rng): Draft {
         [wl("Mehrmals halbieren", `Von Tag ${T - k} bis Tag ${T} sind es ${k} Verdopplungen. Rückwärts halbierst du ${k}-mal.`, undefined, [`100 % : 2^${k} = ${fmt(pctK)} %`])]),
       S(`Am ersten Tag wachsen ${lilies} Seerosen statt einer. Jede verdoppelt ihre Fläche täglich. Wann ist der Teich voll?`,
         [text(`Mit einer Seerose ist der Teich am Tag ${T} voll. Jede Seerose verdoppelt ihre Fläche täglich.`), line("Voll am Tag ", dgap(T - j, [mr(T / lilies, "So würde sich die Zeit durch die Zahl der Seerosen teilen. Das Wachstum ist aber nicht gleichmäßig, sondern verdoppelt sich täglich.", 0)]))],
-        `Mit ${lilies} Seerosen startest du mit der ${lilies}-fachen Fläche. Wie viele Verdopplungen steckt das schon drin?`, `Wie oft musst du 1 verdoppeln, um ${lilies} zu erreichen?`,
-        [wl("Vorsprung", `${lilies} Seerosen sind schon ${j} Verdopplungen. Du sparst ${j} Tage.`, undefined, [`${T} − ${j} = ${T - j}`])]),
+        `Mit ${lilies} Seerosen startest du mit der ${lilies}-fachen Fläche. Wie viele Verdopplungen stecken da schon drin?`, `Wie oft musst du 1 verdoppeln, um ${lilies} zu erreichen?`,
+        [wl("Vorsprung", `${lilies} Seerosen entsprechen ${j === 1 ? "schon einer Verdopplung. Du sparst einen Tag." : `schon ${j} Verdopplungen. Du sparst ${j} Tage.`}`, undefined, [`${T} − ${j} = ${T - j}`])]),
       S("Wann ist der Teich dann halb voll?", [line("Halb voll am Tag ", dgap(T - j - 1, [mr(T - j, "Das ist der Tag, an dem er ganz voll ist.", 0), mr(T - 1, "Das gilt für nur eine Seerose.", 0)]))],
         "Halb voll ist einen Tag vor ganz voll.", "An welchem Tag ist er ganz voll, und was war einen Tag davor?",
         [wl("Einen Tag früher", `Ganz voll ist Tag ${T - j}, halb voll ist einen Tag früher.`, undefined, [`${T - j} − 1 = ${T - j - 1}`])]),
@@ -188,29 +188,35 @@ function plusminus(level: Level, rng: Rng): Draft {
 // ===========================================================================
 // knobel-exp-72: Die 72er-Regel
 
-const doubling = (p: number) => { let n = 1; while ((1 + p / 100) ** n < 2) n++; return n; };
+/** genaue Verdopplungszeit in Jahren */
+const exactTime = (p: number) => Math.log(2) / Math.log(1 + p / 100);
+const tenth = (v: number) => Math.round(v * 10) / 10;
+/** Unterschied zwischen Faustregel und genauer Zeit, so wie beide in der Tabelle stehen */
+const gap72 = (p: number) => Math.abs(tenth(exactTime(p)) - tenth(72 / p));
 
 function regel72(level: Level, rng: Rng): Draft {
   if (level === 1 || level === 2) {
     const pool = level === 1 ? [1, 2, 3, 4, 6, 8, 9, 12, 18, 24] : [5, 7, 8, 9, 10, 12, 15, 18, 20, 24];
     const ps = retry(() => {
       const t = shuffle(rng, pool).slice(0, 3).sort((a, b) => a - b);
-      return level === 1 ? (t.filter((x) => doubling(x) !== 72 / x).length === 1 ? t : null) : t;
+      if (level === 2) return t;
+      // eindeutig größter Unterschied, damit die Vergleichsfrage nur eine Antwort hat
+      const [first, next] = t.map(gap72).sort((x, y) => y - x);
+      return first - next > 0.15 ? t : null;
     });
-    const rows = ps.map((p) => [`${p} %`, [rgap(72 / p, 1, [mr(doubling(p), "Das ist die wirkliche Zeit aus der letzten Spalte. Hier geht es um die Faustregel: 72 geteilt durch den Zinssatz.", 0)], { width: 5 })], [dgap(doubling(p), [mr(72 / p, "So viele Jahre sagt die Faustregel. Gesucht ist, nach wie vielen ganzen Jahren das Guthaben wirklich mindestens doppelt so groß ist. Probiere mit dem Taschenrechner.", 1)])]]);
-    const first = S("Bestimme für jeden Zinssatz die Verdopplungszeit nach der Faustregel (auf Zehntel gerundet) und die wirkliche in ganzen Jahren.",
-      [text("Faustregel: Bei einem Zinssatz von p % verdoppelt sich ein Guthaben ungefähr nach 72 : p Jahren. Wirklich: Nach wie vielen ganzen Jahren ist das Guthaben mindestens doppelt so groß?"), tab(["Zinssatz", "Faustregel (Jahre)", "wirklich (Jahre)"], rows.map((r) => [r[0] as string, r[1] as never, r[2] as never]))],
-      "Wie berechnest du die Faustregel? Wie prüfst du, ob das Guthaben nach n Jahren mindestens doppelt so groß ist?", `Welcher Wachstumsfaktor gehört zu ${ps[0]} %? Ab welcher Hochzahl ist die Potenz mindestens 2?`,
-      [wl("Faustregel", "72 geteilt durch den Zinssatz in Prozent.", undefined, ps.map((p) => `72 : ${p} = ${fmt(Math.round((72 / p) * 10) / 10)}`)), wl("Wirklich", "Probiere Hochzahlen aus, bis der Faktor mindestens 2 ist.", undefined, ps.map((p) => `${fmt(1 + p / 100)}^${doubling(p) - 1} ≈ ${fmt(Math.round((1 + p / 100) ** (doubling(p) - 1) * 1000) / 1000)}, ${fmt(1 + p / 100)}^${doubling(p)} ≈ ${fmt(Math.round((1 + p / 100) ** doubling(p) * 1000) / 1000)}`))]);
-    const diff = (p: number) => doubling(p) - 72 / p;
-    const pw = ps.reduce((best, p) => (Math.abs(diff(p)) > Math.abs(diff(best)) ? p : best), ps[0]);
+    const rows = ps.map((p) => [`${p} %`, [rgap(72 / p, 1, [mr(exactTime(p), "Das ist die genaue Zeit aus der letzten Spalte. Hier geht es um die Faustregel: 72 geteilt durch den Zinssatz.", 0)], { width: 5 })], [rgap(exactTime(p), 1, [mr(72 / p, "So viele Jahre sagt die Faustregel. Gesucht ist die genaue Zeit: Löse q hoch n = 2 mit dem Logarithmus.", 1)], { width: 5 })]]);
+    const first = S("Bestimme für jeden Zinssatz die Verdopplungszeit nach der Faustregel und die genaue Zeit. Runde beide auf Zehntel.",
+      [text("Faustregel: Bei einem Zinssatz von p % verdoppelt sich ein Guthaben ungefähr nach 72 : p Jahren. Genau: Löse qⁿ = 2 mit dem Logarithmus. Dabei ist q der Wachstumsfaktor."), tab(["Zinssatz", "Faustregel (Jahre)", "genau (Jahre)"], rows.map((r) => [r[0] as string, r[1] as never, r[2] as never]))],
+      "Wie berechnest du die Faustregel? Wie löst du q hoch n = 2 nach n auf?", `Welcher Wachstumsfaktor q gehört zu ${ps[0]} %? Wie bekommst du die Hochzahl aus q hoch n = 2 mit dem Logarithmus?`,
+      [wl("Faustregel", "72 geteilt durch den Zinssatz in Prozent.", undefined, ps.map((p) => `72 : ${p} ≈ ${fmt(tenth(72 / p))}`)), wl("Genau", "Aus q hoch n = 2 folgt n = ln(2) : ln(q).", undefined, ps.map((p) => `ln(2) : ln(${fmt(1 + p / 100)}) ≈ ${fmt(tenth(exactTime(p)))}`))]);
+    const pw = ps.reduce((best, p) => (gap72(p) > gap72(best) ? p : best), ps[0]);
     const second = level === 1
-      ? S("In welcher Zeile weichen die Faustregel und die wirkliche Zeit am stärksten ab?", [pickOne(rng, `${pw} %`, ps.filter((x) => x !== pw).map((x): [string, string] => [`${x} %`, `Bei ${x} % stimmen Faustregel und wirkliche Zeit besser überein als in einer anderen Zeile.`]), 0, 3)],
+      ? S("In welcher Zeile liegen die Faustregel und die genaue Zeit am weitesten auseinander?", [pickOne(rng, `${pw} %`, ps.filter((x) => x !== pw).map((x): [string, string] => [`${x} %`, `Bei ${x} % ist der Unterschied in Jahren kleiner als in einer anderen Zeile.`]), 0, 3)],
         "Berechne in jeder Zeile den Unterschied der beiden Zahlen.", "In welcher Zeile ist der Unterschied am größten?", [wl("Vergleich", `Bei ${pw} % liegen die beiden Zahlen am weitesten auseinander.`)])
-      : S(`Wie groß ist bei ${pw} % der Wachstumsfaktor nach ${fmt(Math.round((72 / pw) * 10) / 10)} Jahren (laut Faustregel)? Runde auf drei Nachkommastellen.`,
-        [line("Faktor: ", rgap((1 + pw / 100) ** (Math.round((72 / pw) * 10) / 10), 3, [mr(2, "Genau 2 wäre es, wenn die Faustregel exakt wäre. Rechne mit dem Taschenrechner.", 0)], { width: 6 }))],
+      : S(`Wie groß ist bei ${pw} % der Wachstumsfaktor nach ${fmt(tenth(72 / pw))} Jahren (laut Faustregel)? Runde auf drei Nachkommastellen.`,
+        [line("Faktor: ", rgap((1 + pw / 100) ** tenth(72 / pw), 3, [mr(2, "Genau 2 wäre es, wenn die Faustregel exakt wäre. Rechne mit dem Taschenrechner.", 0)], { width: 6 }))],
         "Zu welchem Zeitpunkt vergleichst du das Guthaben mit dem Doppelten?", "Welcher Wachstumsfaktor gehört zum Zinssatz, und wie oft wird er angewendet?",
-        [wl("Probe", `Der Faktor ${fmt(1 + pw / 100)} hoch ${fmt(Math.round((72 / pw) * 10) / 10)} liegt nahe bei 2, aber nicht genau darauf.`, undefined, [`${fmt(1 + pw / 100)} hoch ${fmt(Math.round((72 / pw) * 10) / 10)} ≈ ${fmt(Math.round((1 + pw / 100) ** (Math.round((72 / pw) * 10) / 10) * 1000) / 1000)}`])]);
+        [wl("Probe", `Der Faktor ${fmt(1 + pw / 100)} hoch ${fmt(tenth(72 / pw))} liegt nahe bei 2.`, undefined, [`${fmt(1 + pw / 100)} hoch ${fmt(tenth(72 / pw))} ≈ ${fmt(Math.round((1 + pw / 100) ** tenth(72 / pw) * 1000) / 1000)}`])]);
     return { steps: [first, second] };
   }
   const pL3 = pick(rng, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15]);
@@ -256,7 +262,8 @@ function kurve(level: Level, rng: Rng): Draft {
     return ys.every((y) => grid(y) && y <= 26) && a <= 26 ? { a, b, n } : null;
   });
   const fnm = pick(rng, ["f", "g", "h"]);
-  const [pn, qn] = pick(rng, [["P", "Q"], ["A", "B"], ["R", "S"]]);
+  // nicht A und B: So heißen die beiden Anfasser beim Zeichnen
+  const [pn, qn] = pick(rng, [["P", "Q"], ["C", "D"], ["R", "S"]]);
   const x1 = X1, x2 = level === 3 ? 3 : X1 + n;
   const y1 = a * b ** x1, y2 = a * b ** x2;
   const bAt = level === 1 ? 1 : 2;

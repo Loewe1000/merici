@@ -3,7 +3,7 @@
 // Begründungen sind eine Auswahl mit eigener Rückmeldung je falscher Option.
 
 import type { BlockDef, Content, Inline, Level, Pt, Rng, Step, WorkedLine } from "../types";
-import { blk, fd, num, pick, randInt, rd, sel, shuffle, stepW, text } from "./util-k9-k1";
+import { blk, cl, fd, num, pick, randInt, rd, sel, shuffle, stepW, text } from "./util-k9-k1";
 import { choiceM, multiChoiceM, sample } from "./util-f7-k7";
 import { withRows } from "./knobel-k9-util";
 import { table } from "./util-f7-k3a";
@@ -48,7 +48,7 @@ function tripelFabrik(level: Level, rng: Rng) {
       wl("Weitere Dreiecke", "Wenn du ein Dreieck gefunden hast, findest du ein weiteres, indem du alle Seiten mit derselben Zahl multiplizierst.", ...sols.map(([a, b, c]) => `(${a} | ${b} | ${c}): ${sq(a)} + ${sq(b)} = ${sq(c)}`)),
     ],
   );
-  step1.hintRetry = "Du kennst (3 | 4 | 5) und (5 | 12 | 13). Was passiert, wenn du alle drei Seiten mit derselben Zahl multiplizierst?";
+  step1.hintRetry = "Du kennst (3 | 4 | 5). Was passiert, wenn du alle drei Seiten mit derselben Zahl multiplizierst?";
 
   // Schritt 2: Tabelle zu m und n, die Regel erkennt das Kind selbst
   const POOL: Pt[] = [[2, 1], [3, 1], [3, 2], [4, 1], [4, 3], [5, 2], [5, 4], [6, 1], [6, 5], [7, 2], [7, 4], [7, 6], [8, 3], [8, 5]];
@@ -81,12 +81,14 @@ function tripelFabrik(level: Level, rng: Rng) {
   const steps: Step[] = [step1, step2];
 
   if (level === 3) {
-    const [pm, pn] = pick(rng, POOL.filter(([m]) => m >= 5));
-    const cand = sample(rng, POOL.filter(([m, n]) => !(m === pm && n === pn)), 3);
+    // keine Zeile aus Schritt 2 wiederverwenden, sonst findet man den Fehler durch Vergleichen
+    const fresh = POOL.filter(([m, n]) => ![...shown, ...mn].some(([um, un]) => um === m && un === n));
+    const [pm, pn] = pick(rng, fresh.filter(([m]) => m >= 5));
+    const cand = sample(rng, fresh.filter(([m, n]) => !(m === pm && n === pn)), 3);
     const good = cand.map(([m, n]) => trip(m, n));
     const bad = trip(pm, pn);
-    const fakeB = bad[1] + pick(rng, [1, 2, -1]);
-    const fake: [number, number, number] = [bad[0], fakeB, bad[2]];
+    // nur die Hypotenuse leicht vergrößern: Das Dreieck gibt es, man muss nachrechnen
+    const fake: [number, number, number] = [bad[0], bad[1], bad[2] + pick(rng, [1, 2])];
     const tt = (t: [number, number, number]) => `(${t.join(" | ")})`;
     steps.push(stepW(
       "Vier Zeilen einer solchen Tabelle wurden mit der Regel berechnet, aber in einer hat sich ein Rechenfehler eingeschlichen. Welches Dreieck ist nicht rechtwinklig?",
@@ -152,9 +154,10 @@ function seil(level: Level, rng: Rng) {
   const accept = `x >= 1 and x < y and x + y < ${u} and x^2 + y^2 = (${u} - x - y)^2`;
   const [a0, b0] = sols[0];
   const c0 = u - a0 - b0;
-  const thing = pick(rng, ["Ein Seil hat", "Eine Wäscheleine ist in", "Ein Maßband ist in", "Ein Gummiband ist in"]);
+  const thing = pick(rng, ["Ein Seil hat", "Eine Wäscheleine ist in", "Ein Maßband ist in", "Eine Schnur ist in"]);
+  const parts = `${thing} ${u} gleich lange Abschnitte${thing.startsWith("Ein Seil") ? "" : " eingeteilt"}.`;
   const step1 = stepW(
-    `${thing} ${u} gleich lange Abschnitte${thing.startsWith("Ein Seil") ? "" : " eingeteilt"}. Du legst sie als Dreieck, dessen Ecken an den Abschnittsgrenzen liegen. Jede Seite besteht aus einer ganzen Zahl von Abschnitten, und das Dreieck ist rechtwinklig. Gib ${need === 1 ? "die beiden Katheten" : need === 2 ? "für zwei verschiedene Dreiecke die Katheten" : "für drei verschiedene Dreiecke die Katheten"} (a | b) an, die kürzere zuerst.`,
+    `${parts} Du legst daraus ein Dreieck, dessen Ecken an den Abschnittsgrenzen liegen. Jede Seite besteht aus einer ganzen Zahl von Abschnitten, und das Dreieck ist rechtwinklig. Gib ${need === 1 ? "die beiden Katheten" : need === 2 ? "für zwei verschiedene Dreiecke die Katheten" : "für drei verschiedene Dreiecke die Katheten"} (a | b) an, die kürzere zuerst.`,
     [pairSet(sols.map(([a, b]) => [a, b] as Pt), accept, "(a | b)")],
     `Wie viele Abschnitte bleiben für die Hypotenuse übrig, wenn die Katheten a und b schon gelegt sind? Welche Gleichung muss dann gelten?`,
     `Zum Beispiel (${a0} | ${b0}) mit Hypotenuse ${c0}: ${a0} + ${b0} + ${c0} = ${u} und ${sq(a0)} + ${sq(b0)} = ${sq(c0)}.`,
@@ -164,6 +167,8 @@ function seil(level: Level, rng: Rng) {
       wl("Probieren", `Beginne bei kleinen Katheten und prüfe beide Bedingungen.`, ...sols.flatMap(([a, b]) => [`${a} + ${b} + ${u - a - b} = ${u}`, `${sq(a)} + ${sq(b)} = ${sq(u - a - b)}`])),
     ],
   );
+  // Fingerabdruck wie vor der sprachlichen Korrektur
+  step1.keyInstruction = step1.instruction.replace("Eine Schnur ist in", "Ein Gummiband ist in").replace("Du legst daraus ein Dreieck", "Du legst sie als Dreieck");
   step1.hintRetry = `Wähle eine kleine Kathete a und suche b so, dass ${u} − a − b die Hypotenuse wird und a² + b² = c² gilt. Probiere mehrere Werte für b.`;
   const steps: Step[] = [step1];
 
@@ -193,14 +198,18 @@ function leiter(level: Level, rng: Rng) {
   const [a, b, c] = pick(rng, level === 3 ? LEITERN.filter((l) => l[2] >= 3.5) : LEITERN);
   const thing = c <= 3 ? pick(rng, ["Ein Besenstiel", "Eine Stange"]) : "Eine Leiter";
   const dMax = level === 1 ? [0.5, 1] : [0.5, 1, 1.5];
-  const m = (v: number) => `${fd(rd(v, 2))} m`;
+  const noun = thing === "Ein Besenstiel" ? "Der Besenstiel" : thing === "Eine Stange" ? "Die Stange" : "Die Leiter";
+  const his = thing === "Ein Besenstiel" ? "Sein" : "Ihr";
+  const m = (v: number) => `${fd(rd(cl(v), 2))} m`;
   const canon = ["weiter als", "genauso weit wie", "weniger weit als"];
   const words = shuffle(rng, canon);
-  const base = `${thing} von ${fd(c)} m Länge lehnt an einer senkrechten Wand. Ihr Fuß steht ${fd(a)} m von der Wand entfernt, das obere Ende ist ${fd(b)} m hoch.`;
+  const base = `${thing} von ${fd(c)} m Länge lehnt an einer senkrechten Wand. ${his} Fuß steht ${fd(a)} m von der Wand entfernt, das obere Ende ist ${fd(b)} m hoch.`;
+  const oldBase = base.replace("Sein Fuß", "Ihr Fuß");
   const steps: Step[] = [];
 
   if (level < 3) {
-    const d = pick(rng, dMax.filter((v) => v < b));
+    // oben bleiben mindestens 0,5 m, sonst liegt die Stange fast flach
+    const d = pick(rng, dMax.filter((v) => v <= b - 0.5));
     const top = b - d, foot = Math.sqrt(c * c - top * top), slide = foot - a;
     const right = slide > d + 0.005 ? canon[0] : slide < d - 0.005 ? canon[2] : canon[1];
     steps.push(stepW(
@@ -210,6 +219,7 @@ function leiter(level: Level, rng: Rng) {
       `Nachgerechnet: Der Fuß rutscht ${right} das obere Ende.`,
       [wl("Schätzen und prüfen", "Das Ergebnis siehst du erst nach der Rechnung in den nächsten Schritten.", `Oben ${fd(d)} m, am Fuß ${fd(rd(slide, 2))} m`)],
     ));
+    steps[0].keyInstruction = steps[0].instruction.replace(base, oldBase);
     if (level === 1) {
       steps.push(stepW(
         "Wie hoch ist das obere Ende nach dem Rutschen?",
@@ -221,12 +231,12 @@ function leiter(level: Level, rng: Rng) {
     }
     steps.push(stepW(
       `Wie weit steht der Fuß nach dem Rutschen von der Wand entfernt? Runde auf Hundertstel.`,
-      [text("Der Fuß steht jetzt ", num(foot, { round: 2, width: 5, unit: "m", mistakes: [{ value: a, message: "So weit stand der Fuß vorher. Die Leiter ist jetzt steiler oder flacher geworden." }, { value: c - top, message: "Die Leiter, die Wand und der Boden bilden ein rechtwinkliges Dreieck. Subtrahiere nicht einfach die Längen." }] }), " von der Wand entfernt.")],
-      `Die Leiter (${fd(c)} m) ist die Hypotenuse. Die Höhe ist jetzt ${fd(top)} m. Welche Seite fehlt?`,
+      [text("Der Fuß steht jetzt ", num(foot, { round: 2, width: 5, unit: "m", mistakes: [{ value: a, message: `So weit stand der Fuß vorher. ${noun} steht jetzt flacher, der Fuß ist also weiter außen.` }, { value: c - top, message: `${noun}, die Wand und der Boden bilden ein rechtwinkliges Dreieck. Subtrahiere nicht einfach die Längen.` }] }), " von der Wand entfernt.")],
+      `${noun} (${fd(c)} m) ist die Hypotenuse. Die Höhe ist jetzt ${fd(top)} m. Welche Seite fehlt?`,
       `Fußabstand = √(${fd(c)}² − ${fd(top)}²) ≈ ${m(foot)}.`,
       [
-        wl("Dreieck erkennen", `Die Leiter ist die Hypotenuse. Die Wandhöhe (${fd(top)} m) und der Fußabstand sind die Katheten.`),
-        wl("Pythagoras umstellen", "Der Fußabstand f erfüllt f² = Leiter² − Höhe².", `f² = ${fd(c)}² − ${fd(top)}² = ${fd(rd(sq(c) - sq(top), 4))}`),
+        wl("Dreieck erkennen", `${noun} ist die Hypotenuse. Die Wandhöhe (${fd(top)} m) und der Fußabstand sind die Katheten.`),
+        wl("Pythagoras umstellen", "Der Fußabstand f erfüllt f² = Länge² − Höhe².", `f² = ${fd(c)}² − ${fd(top)}² = ${fd(rd(sq(c) - sq(top), 4))}`),
         wl("Wurzel ziehen", "Ziehe die Wurzel und runde auf Hundertstel.", `f = √${fd(rd(sq(c) - sq(top), 4))} ≈ ${m(foot)}`),
       ],
     ));
@@ -246,20 +256,20 @@ function leiter(level: Level, rng: Rng) {
   const foot2 = a + e, top2 = Math.sqrt(c * c - sq(foot2)), sink = b - top2;
   const right = sink > e + 0.005 ? canon[0] : sink < e - 0.005 ? canon[2] : canon[1];
   steps.push(stepW(
-    `${base} Jemand zieht den Fuß ${fd(e)} m weiter von der Wand weg. Die Leiter rutscht dabei nach unten. Schätze zuerst, ohne zu rechnen: Das obere Ende sinkt weiter, genauso weit oder weniger weit als der Fuß wandert?`,
+    `${base} Jemand zieht den Fuß ${fd(e)} m weiter von der Wand weg. ${noun} rutscht dabei nach unten. Schätze zuerst, ohne zu rechnen: Sinkt das obere Ende weiter, genauso weit oder weniger weit, als der Fuß wandert?`,
     [text("Das obere Ende sinkt ", sel(words, words.indexOf(right), Object.fromEntries(words.map((_, i) => [i, "Vergleiche, wie weit sich das obere Ende und der Fuß bewegen. Hilft eine Zeichnung?"]).filter((_, i) => i !== words.indexOf(right)))), " der Fuß wandert.")],
     "Vergleiche, wie weit sich oben und unten bewegen.",
     `Nachgerechnet: Das obere Ende sinkt ${right} der Fuß wandert.`,
     [wl("Schätzen und prüfen", "Das Ergebnis siehst du erst nach der Rechnung.", `Fuß ${fd(e)} m, oben ${m(sink)}`)],
   ));
   steps.push(stepW(
-    "Wie hoch ist das obere Ende der Leiter jetzt? Runde auf Hundertstel.",
+    "Wie hoch ist das obere Ende jetzt? Runde auf Hundertstel.",
     [text("Das obere Ende ist jetzt ", num(top2, { round: 2, width: 5, unit: "m", mistakes: [{ value: b - e, message: "Das obere Ende sinkt nicht um dieselbe Strecke, um die der Fuß wandert. Rechne mit dem Satz des Pythagoras." }] }), " hoch.")],
-    `Der Fuß steht jetzt ${fd(foot2)} m von der Wand. Die Leiter (${fd(c)} m) ist die Hypotenuse. Welche Kathete fehlt?`,
+    `Der Fuß steht jetzt ${fd(foot2)} m von der Wand. ${noun} (${fd(c)} m) ist die Hypotenuse. Welche Kathete fehlt?`,
     `Höhe = √(${fd(c)}² − ${fd(foot2)}²) ≈ ${m(top2)}.`,
     [
       wl("Neuer Fußabstand", `Der Fuß wird um ${fd(e)} m nach außen gezogen.`, `${fd(a)} m + ${fd(e)} m = ${fd(foot2)} m`),
-      wl("Pythagoras umstellen", "Die Höhe h erfüllt h² = Leiter² − Fußabstand².", `h² = ${fd(c)}² − ${fd(foot2)}² = ${fd(rd(sq(c) - sq(foot2), 4))}`),
+      wl("Pythagoras umstellen", "Die Höhe h erfüllt h² = Länge² − Fußabstand².", `h² = ${fd(c)}² − ${fd(foot2)}² = ${fd(rd(sq(c) - sq(foot2), 4))}`),
       wl("Wurzel ziehen", "Ziehe die Wurzel und runde auf Hundertstel.", `h = √${fd(rd(sq(c) - sq(foot2), 4))} ≈ ${m(top2)}`),
     ],
   ));
@@ -270,6 +280,8 @@ function leiter(level: Level, rng: Rng) {
     `${m(sink)}.`,
     [wl("Unterschied bilden", "Die Absenkung ist die alte Höhe minus die neue.", `${fd(b)} m − ${m(top2)} ≈ ${m(sink)}`), wl("Vergleich mit dem Fuß", `Fuß ${fd(e)} m, oben ${m(sink)}. Das obere Ende sinkt ${right} der Fuß wandert.`)],
   ));
+  steps[0].keyInstruction = `${oldBase} Jemand zieht den Fuß ${fd(e)} m weiter von der Wand weg. Die Leiter rutscht dabei nach unten. Schätze zuerst, ohne zu rechnen: Das obere Ende sinkt weiter, genauso weit oder weniger weit als der Fuß wandert?`;
+  steps[1].keyInstruction = "Wie hoch ist das obere Ende der Leiter jetzt? Runde auf Hundertstel.";
   steps[1].hintRetry = `Der Fußabstand ist jetzt ${fd(foot2)} m. Welcher Wert fehlt im Dreieck, und wie bekommst du ihn?`;
   return { steps };
 }
@@ -291,7 +303,7 @@ function ameise(level: Level, rng: Rng) {
   const ways: Way[] = raw.map(([x, y, z], i) => ({ name: `Weg ${"ABC"[i]}`, x, y, z, k1: x + y, len: Math.hypot(x + y, z), rect: `${x + y} cm × ${z} cm` }));
   const diag = Math.sqrt(a * a + b * b + c * c);
   const shortest = ways.reduce((p, q) => (q.len < p.len ? q : p));
-  const r1 = (v: number) => fd(rd(v, 1));
+  const r1 = (v: number) => fd(rd(cl(v), 1));
   const base = `Ein Quader ist ${a} cm breit, ${b} cm tief und ${c} cm hoch. Eine Ameise läuft nur über die Oberfläche von einer Ecke zur gegenüberliegenden Ecke.`;
   const workedWay = (w: Way) => wl(w.name, "Die Kanten in einer Reihe werden zu einer Rechteckseite addiert. Die Diagonale ist die Hypotenuse.", `${w.x} cm + ${w.y} cm = ${w.k1} cm`, `Länge = √(${w.k1}² + ${w.z}²) = √${fd(sq(w.k1) + sq(w.z))} ≈ ${r1(w.len)} cm`);
   const steps: Step[] = [];
@@ -336,12 +348,13 @@ function ameise(level: Level, rng: Rng) {
     ));
   } else {
     steps.push(stepW(
-      `Bestimme für jeden Weg die Länge. Jeweils zwei Kanten liegen in einer Reihe: ${ways.map((w) => `${w.name} mit ${w.x} cm und ${w.y} cm, daneben ${w.z} cm`).join("; ")}. Runde auf Zehntel.`,
+      `Bestimme für jeden Weg die Länge. Jeweils zwei Kanten liegen in einer Reihe, die dritte steht daneben. ${ways.map((w) => `Bei ${w.name} steht die Kante mit ${w.z} cm daneben.`).join(" ")} Runde auf Zehntel.`,
       ways.map((w) => text(`${w.name} hat die Seite `, num(w.k1, { width: 3, unit: "cm" }), `, daneben ${w.z} cm. Die Länge des Weges ist `, num(w.len, { round: 1, width: 5, unit: "cm" }), ".")),
       "Addiere bei jedem Weg zuerst die beiden Kanten in einer Reihe. Dann ist der Weg die Hypotenuse.",
       ways.map((w) => `${w.name} ≈ ${r1(w.len)} cm`).join("; "),
       ways.map(workedWay),
     ));
+    steps[steps.length - 1].keyInstruction = `Bestimme für jeden Weg die Länge. Jeweils zwei Kanten liegen in einer Reihe: ${ways.map((w) => `${w.name} mit ${w.x} cm und ${w.y} cm, daneben ${w.z} cm`).join("; ")}. Runde auf Zehntel.`;
   }
 
   if (level !== 2) {

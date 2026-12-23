@@ -31,15 +31,17 @@ function fairL1(rng: Rng): Draft {
   const first = randInt(rng, 1, total - 1);
   const frac = `\\frac{${P.cnt}}{36}`;
   const sumCfg = { group: "auszahlung", total, message: "Zusammen passt das noch nicht: Das Spiel wäre nicht fair. Die mittlere Auszahlung pro Spiel muss gleich dem Einsatz sein." };
-  const g = (v: number): NumberGap => N(v, [], { width: 2, signed: false, accept: "x >= 1", sum: sumCfg, acceptMessage: "Die Auszahlung soll größer als 0 € sein." });
+  const g = (v: number): NumberGap => N(v, [], { width: 2, signed: false, accept: "x > 0", sum: sumCfg, acceptMessage: "Die Auszahlung soll größer als 0 € sein." });
   const count = (v: number, wrong: number, why: string): NumberGap => N(v, [mr(wrong, why, 0)], { width: 2, signed: false });
+  const sumWhy = "Das ist die Augensumme. Gefragt ist, wie viele Paare (erster Würfel | zweiter Würfel) zu diesem Ereignis gehören.";
+  const paschWhy = "Es gibt mehr als ein Ergebnis, bei dem beide Würfel dieselbe Zahl zeigen. Zähle alle.";
   const s1 = S("Zwei Würfel werden geworfen. Wie viele der 36 gleich wahrscheinlichen Ergebnisse gehören zu den beiden Ereignissen?",
-    [tab([["Ereignis"], ["günstige Ergebnisse von 36"]], [[[P.a], [count(P.cnt, P.wa, P.wa === 1 ? "Es gibt mehr als ein Ergebnis, bei dem beide Würfel dieselbe Zahl zeigen. Zähle alle." : "Die Zahl in der Aufgabe ist die Augensumme. Gezählt werden die Würfe, zum Beispiel (1 | 6), zu diesem Ereignis.")]], [[P.b], [count(P.cnt, P.wb, P.wb === 1 ? "Es gibt mehr als ein Ergebnis, bei dem beide Würfel dieselbe Zahl zeigen. Zähle alle." : "Die Zahl in der Aufgabe ist die Augensumme. Gezählt werden die Würfe, zum Beispiel (1 | 6), zu diesem Ereignis.")]]])],
+    [tab([["Ereignis"], ["günstige Ergebnisse von 36"]], [[[P.a], [count(P.cnt, P.wa, P.wa === 1 ? paschWhy : sumWhy)]], [[P.b], [count(P.cnt, P.wb, P.wb === 1 ? paschWhy : sumWhy)]]])],
     "Schreibe die Ergebnisse als Paare (erster Würfel | zweiter Würfel). Wie viele Paare gehören zu jedem Ereignis?",
     "Beginne bei jedem Ereignis mit dem ersten passenden Paar und gehe dann systematisch weiter. Vergleiche am Ende die beiden Anzahlen.", [
       W(P.a, `Diese Paare gehören dazu: ${P.pa}.`, `\\frac{${P.cnt}}{36}`),
       W(P.b, `Diese Paare gehören dazu: ${P.pb}.`, `\\frac{${P.cnt}}{36}`),
-    ].map((w) => ({ ...w, math: undefined })));
+    ]);
   const s2 = S(`Du zahlst ${eur(e)} Einsatz und wirfst zwei Würfel. Das Spiel soll fair sein. Lege die beiden Auszahlungen so fest, dass beide größer als 0 € sind.`,
     [text(`Bei einem Wurf mit dem Ereignis „${P.a}“ zahlt das Spiel `, g(first), " € aus."), text(`Bei einem Wurf mit dem Ereignis „${P.b}“ zahlt das Spiel `, g(total - first), " € aus."), text("In allen anderen Fällen zahlt es nichts aus.")],
     "Ein Spiel ist fair, wenn die mittlere Auszahlung pro Spiel gleich dem Einsatz ist. Wie berechnest du die mittlere Auszahlung? Wie wahrscheinlich sind die beiden Ereignisse?",
@@ -102,7 +104,7 @@ function fairL3(rng: Rng): Draft {
   });
   const first = randInt(rng, 1, total - 1);
   const sumCfg = { group: "veranstalter", total, message: "Zusammen passt das noch nicht: Der Veranstalter verdient im Mittel nicht den gewünschten Betrag. Prüfe den Erwartungswert der Auszahlung." };
-  const g = (v: number): NumberGap => N(v, [], { width: 2, signed: false, accept: "x >= 1", sum: sumCfg, acceptMessage: "Die Auszahlung soll größer als 0 € sein." });
+  const g = (v: number): NumberGap => N(v, [], { width: 2, signed: false, accept: "x > 0", sum: sumCfg, acceptMessage: "Die Auszahlung soll größer als 0 € sein." });
   const table = tab([["Ereignis"], ["günstige Ergebnisse von 36"], ["Auszahlung"]], [
     [["Augensumme 7"], ["6"], [`${g7} €`]], [["Augensumme 6"], ["5"], [g(first), " €"]], [["Augensumme 8"], ["5"], [g(total - first), " €"]], [["alle anderen Summen"], ["20"], ["0 €"]],
   ] as Inline[][][]);
@@ -281,6 +283,12 @@ function testGen(level: 1 | 2 | 3) {
 // ===========================================================================
 // knobel-unabhaengig-tafel: unabhängig oder nur zufällig gleich?
 
+/** P(A), P(A ∩ B) … in Auswahltexten ganz als Formel setzen (sonst nur P und A kursiv); der Fingerabdruck bleibt */
+function texChoice(node: Extract<Content, { t: "choice" }>): Content {
+  const tex = (s: string) => s.replace(/P\([^()]*\)/g, (m) => `$${m.replace("∩", "\\cap ").replace("nicht B", "\\overline{B}")}$`);
+  return { ...node, options: node.options.map(tex), keyAs: [node] };
+}
+
 function unabData(rng: Rng) {
   return retry(() => {
     const a = pick(rng, [10, 20, 25, 30, 40, 50, 60, 70, 75, 80]), b = pick(rng, [10, 20, 25, 30, 40, 50, 60, 70, 75, 80]);
@@ -307,14 +315,14 @@ function unabGen(level: 1 | 2 | 3) {
           wl("Übrige Felder", "Mit den Randsummen folgen die anderen drei Felder durch Subtraktion."),
         ]);
       if (level === 1) {
-        const s2 = S("Zwei Ereignisse A und B schließen sich aus, es gilt also P(A ∩ B) = 0. Sind sie unabhängig, wenn P(A) und P(B) beide größer als 0 sind?", [poolChoice(rng, ["Nein, weil P(A) · P(B) positiv ist, P(A ∩ B) aber 0."], [
+        const s2 = S("Zwei Ereignisse A und B schließen sich aus, es gilt also P(A ∩ B) = 0. Sind sie unabhängig, wenn P(A) und P(B) beide größer als 0 sind?", [texChoice(poolChoice(rng, ["Nein, weil P(A) · P(B) positiv ist, P(A ∩ B) aber 0."], [
           { text: "Ja, weil sich beide Ereignisse ausschließen.", message: "Tritt A ein, kann B nicht mehr eintreten. Das ist die stärkste Art von Beeinflussung." },
           { text: "Nein, weil unabhängige Ereignisse dieselbe Wahrscheinlichkeit haben müssten.", message: "Unabhängige Ereignisse dürfen verschieden wahrscheinlich sein. Entscheidend ist P(A ∩ B) = P(A) · P(B)." },
           { text: "Ja, weil sich ausschließende Ereignisse einander nicht beeinflussen.", message: "Tritt A ein, kann B nicht mehr eintreten. Das ist die stärkste Art von Beeinflussung." },
           { text: "Ja, weil die Schnittmenge leer ist und dort nichts schiefgehen kann.", message: "Eine leere Schnittmenge bedeutet P(A ∩ B) = 0. Bei Unabhängigkeit müsste es aber P(A) · P(B) sein." },
           { text: "Nein, weil P(A ∩ B) dann gleich P(A) + P(B) sein müsste.", message: "Bei Unabhängigkeit gilt das Produkt, nicht die Summe." },
           { text: "Das lässt sich nur mit konkreten Zahlen für P(A) und P(B) entscheiden.", message: "Es hängt nicht von den Zahlen ab. Prüfe, ob das Produkt zweier positiver Zahlen 0 sein kann." },
-        ])], "Wie ist P(A ∩ B) bei Unabhängigkeit definiert? Kann ein Produkt zweier positiver Zahlen 0 sein?", "Vergleiche das Produkt zweier positiver Wahrscheinlichkeiten mit 0.", [
+        ]))], "Wie ist P(A ∩ B) bei Unabhängigkeit definiert? Kann ein Produkt zweier positiver Zahlen 0 sein?", "Vergleiche das Produkt zweier positiver Wahrscheinlichkeiten mit 0.", [
           wl("Ausschließen ist nicht unabhängig", "Schließen sich A und B aus, ist die Wahrscheinlichkeit von A ∩ B gleich 0. Das Produkt zweier positiver Zahlen ist nie 0. Also sind sie abhängig."),
         ]);
         return { steps: [s1, s2] };
@@ -339,14 +347,14 @@ function unabGen(level: 1 | 2 | 3) {
         W("Zahlen einsetzen", "Rechne in Prozent von 100: Setze P(B) = x.", `${tn(u / 100)}=${tn(a / 100)}+x-${tn(a / 100)}\\cdot x`),
         W("Auflösen", "Fasse die Glieder mit x zusammen.", `x\\cdot ${tn(1 - a / 100)}=${tn((u - a) / 100)}\\ \\Rightarrow\\ x=${tn(b / 100)}`),
       ]);
-    const s2 = S("A und B sind stochastisch unabhängig. Gilt das dann auch für A und das Gegenereignis von B?", [poolChoice(rng, ["Ja, denn P(A ∩ nicht B) = P(A) · P(nicht B) lässt sich herleiten."], [
+    const s2 = S("A und B sind stochastisch unabhängig. Gilt das dann auch für A und das Gegenereignis von B?", [texChoice(poolChoice(rng, ["Ja, denn P(A ∩ nicht B) = P(A) · P(nicht B) lässt sich herleiten."], [
       { text: "Nein, denn das Gegenereignis von B hängt von B ab.", message: "Das Gegenteil von B ist nicht abhängig von A. Rechne P(A ∩ nicht B) aus und vergleiche mit P(A) · P(nicht B)." },
       { text: "Nein, denn die Unabhängigkeit von A und B gilt nur für B selbst und niemals für Gegenereignisse oder Vereinigungen.", message: "Die Unabhängigkeit überträgt sich auf die Gegenereignisse. Prüfe es mit der Vierfeldertafel." },
       { text: "Nein, Unabhängigkeit gilt immer nur für ein Paar von Ereignissen.", message: "Die Unabhängigkeit überträgt sich auf die Gegenereignisse. Prüfe es mit der Vierfeldertafel." },
       { text: "Ja, aber nur wenn P(A) = P(B) ist.", message: "Die Gleichheit der Wahrscheinlichkeiten spielt keine Rolle. Rechne P(A ∩ nicht B) = P(A) − P(A ∩ B) aus." },
       { text: "Das hängt von den Wahrscheinlichkeiten von A und B ab.", message: "Es hängt nicht von den Zahlen ab. Das Ergebnis gilt für alle unabhängigen Ereignisse." },
       { text: "Ja, denn nicht B hat dieselbe Wahrscheinlichkeit wie B.", message: "P(nicht B) = 1 − P(B) ist im Allgemeinen nicht P(B). Der Grund liegt in der Rechnung mit P(A ∩ B)." },
-    ])], "Schreibe P(A ∩ nicht B) mit Hilfe von P(A) und P(A ∩ B) auf. Was weißt du über P(A ∩ B)?", "Setze für P(A ∩ B) das Produkt P(A) · P(B) ein und klammere P(A) aus.", [
+    ]))], "Schreibe P(A ∩ nicht B) mit Hilfe von P(A) und P(A ∩ B) auf. Was weißt du über P(A ∩ B)?", "Setze für P(A ∩ B) das Produkt P(A) · P(B) ein und klammere P(A) aus.", [
       wl("Gegenereignis", "P(A ∩ nicht B) = P(A) − P(A ∩ B) = P(A) − P(A) · P(B) = P(A) · (1 − P(B)). Das ist P(A) · P(nicht B)."),
     ]);
     return { steps: [s1, s2] };
@@ -364,7 +372,8 @@ function geburtstagGen(level: 1 | 2 | 3) {
   return (rng: Rng): Draft => {
     const { d, thr } = level === 1 ? { d: pick(rng, [6, 7, 8, 9, 10, 11, 12, 14, 16]), thr: 0.5 }
       : level === 2 ? retry(() => { const d = pick(rng, [15, 20, 25, 30, 40, 50]); const thr = pick(rng, [0.5, 0.5, 0.6, 0.8]); const n = minPeople(d, thr); return n >= 4 && n <= 12 && Math.abs(1 - pAllDiff(d, n) - thr) > 0.01 && Math.abs(1 - pAllDiff(d, n - 1) - thr) > 0.01 ? { d, thr } : null; })
-        : (() => { const t = pick(rng, [0.5, 0.6, 0.8, 0.9]); return { d: pick(rng, [365, 365, 200, 500, 1000]), thr: t }; })();
+        // d^n muss unter 10^99 bleiben, sonst rechnet der Taschenrechner die Potenz nicht mehr
+        : retry(() => { const t = pick(rng, [0.5, 0.6, 0.8, 0.9]); const d = pick(rng, [365, 365, 200, 500, 1000]); return minPeople(d, t) * Math.log10(d) < 99 ? { d, thr: t } : null; });
     const n = minPeople(d, thr);
     const small = [level === 3 ? 4 : 3, 3, 4, 5].find((kk) => safeRound((1 - pAllDiff(d, kk)) * 100, 1)) ?? 3;
     const pSmall = Math.round((1 - pAllDiff(d, small)) * 1000) / 10;
@@ -374,7 +383,7 @@ function geburtstagGen(level: 1 | 2 | 3) {
     const intro = text(d === 365 ? pick(rng, ["Das Jahr hat 365 Tage. Jede Person hat mit gleicher Wahrscheinlichkeit an jedem Tag Geburtstag. Schaltjahre bleiben unberücksichtigt.", "Ein Jahr hat 365 Tage. Jede Person hat mit gleicher Wahrscheinlichkeit an jedem Tag Geburtstag, Schaltjahre bleiben unberücksichtigt."]) : `${place} hat das Jahr nur ${d} Tage. Jede Person hat mit gleicher Wahrscheinlichkeit an jedem Tag Geburtstag.`);
     const s1 = S(`In einer Gruppe sind ${small} Personen. Wie wahrscheinlich ist es, dass mindestens zwei am selben Tag Geburtstag haben? Runde auf eine Dezimale.`,
       [intro, text("Wahrscheinlichkeit ", N((1 - pAllDiff(d, small)) * 100, [mr(Math.round(pAllDiff(d, small) * 1000) / 10, "Das ist die Wahrscheinlichkeit, dass alle verschieden sind. Gefragt ist das Gegenteil davon.", 1)], { width: 4, signed: false, decimal: true, round: 1 }), " %")],
-      `Rechne mit dem Gegenereignis: alle ${small} haben an verschiedenen Tagen Geburtstag. Wie viele Tage bleiben für ${small === 4 ? "die zweite, die dritte und die vierte" : "die zweite und die dritte"} Person?`,
+      `Rechne mit dem Gegenereignis: alle ${small} haben an verschiedenen Tagen Geburtstag. Wie viele Tage bleiben für ${small === 3 ? "die zweite und die dritte" : small === 4 ? "die zweite, die dritte und die vierte" : "die zweite bis fünfte"} Person?`,
       "Multipliziere die Wahrscheinlichkeiten der einzelnen Personen und ziehe das Ergebnis von 1 ab. Die erste Person hat keine Einschränkung.", [
         W("Gegenereignis", `Das Gegenteil von „mindestens zwei am selben Tag“ ist „alle an verschiedenen Tagen“. Jede weitere Person darf nur auf einen noch nicht gewählten Tag fallen.`, `P(\\text{alle verschieden})=${prod}`),
         W("Ergebnis", "Von 1 abziehen.", `P=1-${tn(Math.round(pAllDiff(d, small) * 10000) / 10000)}\\approx ${tn(pSmall / 100)}`),

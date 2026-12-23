@@ -433,7 +433,7 @@ export const klasse11: Book = {
             {
               "id": "spiel-kennwert-schmiede",
               "title": "Spiel: Kennwert-Schmiede",
-              "description": "Punkte auf einem Zahlenstrahl so verschieben, dass Mittelwert, Median, Spannweite und Quartile vorgegebene Zielwerte haben. Erst live, dann nur nach dem Prüfen (begrenzte Prüfungen). Am Ende: ein Ausreißer, bei dem nach einer Vorhersage nur zwei Punkte bewegt werden dürfen.",
+              "description": "Punkte auf einem Zahlenstrahl so verschieben, dass Mittelwert, Median, Spannweite und Quartile vorgegebene Zielwerte haben. Erst live, dann nur nach dem Prüfen (begrenzte Prüfungen). Am Ende: nach einer Vorhersage dürfen nur zwei Punkte bewegt werden.",
               "coverage": "new",
               "levels": {},
               "typeHint": "Spiel (Punkte verschieben, Kennwerte live, viele richtige Lösungen), allein am Tablet",
@@ -460,7 +460,7 @@ export const klasse11: Book = {
               "description": "Aus Mittelwert und Anzahl die Gesamtsumme bestimmen, die Mindestsumme der oberen Hälfte berechnen und entscheiden, ob ein behaupteter Median möglich ist.",
               "coverage": "new",
               "levels": {
-                "1": "Median klar zu klein oder zu groß",
+                "1": "Behauptung deutlich möglich oder deutlich unmöglich",
                 "2": "Median nahe an der Grenze",
                 "3": "ungerade Anzahl, mittlerer Wert zählt mit"
               },
@@ -999,7 +999,7 @@ export const klasse11: Book = {
             {
               "id": "spiel-fkt-schuetze",
               "title": "Spiel: Parameter-Schütze",
-              "description": "Stelle a, d, e und die Hochzahl n von f(x) = a · (x − d)^n + e so ein, dass der Graph alle Zielpunkte trifft. Potenz-, Hyperbel- und Wurzelfunktionen, am Ende mit gesperrtem Wert und Mauer.",
+              "description": "Stelle a, d, e und die Hochzahl n von f(x) = a · (x − d)ⁿ + e so ein, dass der Graph alle Zielpunkte trifft. Potenz-, Hyperbel- und Wurzelfunktionen, am Ende mit gesperrtem Wert und Mauer.",
               "coverage": "new",
               "levels": {},
               "typeHint": "Spiel (Parameter einstellen, Zielpunkte im Koordinatensystem treffen), allein am Tablet",
@@ -1008,7 +1008,7 @@ export const klasse11: Book = {
             },
             {
               "id": "knobel-k11-scheitel",
-              "title": "Durchs Tor und Gleichung aus Punkten",
+              "title": "Parabeln durch Tor und Punkte",
               "description": "Eine Parabel mit gegebenem Scheitel durch ein Tor aus zwei Punkten schicken (mehrere richtige Werte für a). Am Ende aus drei Gitterpunkten ohne Graph die Scheitelform bestimmen.",
               "coverage": "new",
               "levels": {
@@ -1027,7 +1027,7 @@ export const klasse11: Book = {
               "coverage": "new",
               "levels": {
                 "1": "Parameter c im Absolutglied, Scheitelform hilft",
-                "2": "Parameter a vor x², a = 0 ist eine Falle",
+                "2": "Parameter a vor x², positive Werte für a gesucht",
                 "3": "Parameter k im linearen Glied (beide Berührwerte, drei ganze Werte mit Betrag mindestens 2 ohne Nullstelle, zwei positive Werte mit zwei Nullstellen)"
               },
               "typeHint": "Zahlenlücken mit Bedingung (mehrere richtige Werte, verschieden)",
@@ -1634,10 +1634,10 @@ export const klasse11: Book = {
             {
               "id": "knobel-k11-faktor",
               "title": "Faktor gesucht",
-              "description": "Stufe 1 und 2: Die Nullstellen stehen in den Klammern fest, nur die Zahl a davor ist frei. Finde zwei verschiedene Zahlen a, bei denen der Graph die y-Achse mindestens in einer vorgegebenen Höhe schneidet, und erkenne, was für alle gleich bleibt. Stufe 3: Grad 4 mit drei gegebenen Nullstellen, finde zwei mögliche vierte Nullstellen c mit f(0) ≥ T und schreibe die Produktform.",
+              "description": "Stufe 1 und 2: Die Nullstellen stehen in den Klammern fest, nur die Zahl a davor ist frei. Finde zwei verschiedene Zahlen a, bei denen der Graph die y-Achse in einem vorgegebenen Höhenbereich schneidet, und erkenne, was für alle gleich bleibt. Stufe 3: Grad 4 mit drei gegebenen Nullstellen, finde zwei mögliche vierte Nullstellen c mit f(0) ≥ T und schreibe die Produktform.",
               "coverage": "new",
               "levels": {
-                "1": "drei verschiedene Nullstellen, Wert bei x = 0 mindestens N",
+                "1": "drei verschiedene Nullstellen, Wert bei x = 0 in einem vorgegebenen Bereich",
                 "2": "doppelte Nullstelle in den Klammern",
                 "3": "Grad 4, drei Nullstellen gegeben, vierte Nullstelle c gesucht (f(0) ≥ T), Produktform mit Hochzahl"
               },
@@ -2339,7 +2339,7 @@ export const klasse11: Book = {
             },
             {
               "id": "knobel-k11-rakete",
-              "title": "Die Rakete, die rückwärts fliegt",
+              "title": "Rakete: Steigt sie oder fällt sie?",
               "description": "Höhe h(t) = −5t² + vt + h₀. Zeitpunkt mit h′(t) = 0 und Werte von h′ (auch negative) berechnen, dann drei Zeitpunkte mit h′ > 0, h′ = 0 und h′ < 0 zuordnen: steigt die Rakete, fällt sie oder ändert sich die Höhe nicht. Schwer: Aufprallzeit und h′ beim Aufprall.",
               "coverage": "new",
               "levels": {
@@ -2970,7 +2970,7 @@ export const klasse11: Book = {
               "description": "Einen Parameter so bestimmen, dass der Graph eine waagerechte Tangente hat, und dann prüfen, ob dort wirklich ein Extrempunkt liegt oder ein Sattelpunkt. Mit Wertetabelle von f′ und Begründung zur Auswahl.",
               "coverage": "new",
               "levels": {
-                "1": "f(x) = c·x³ + a·x, immer ein Extrempunkt",
+                "1": "f(x) = c·x³ + a·x, meist ein Extrempunkt, manchmal a = 0 und ein Sattelpunkt",
                 "2": "f(x) = x³ + b·x² + a·x, in etwa jeder dritten Aufgabe ein Sattelpunkt",
                 "3": "a und b gesucht aus Punkt und waagerechter Tangente, in etwa jeder dritten Aufgabe ein Sattelpunkt"
               },
@@ -2980,7 +2980,7 @@ export const klasse11: Book = {
             },
             {
               "id": "knobel-k11-aussagen",
-              "title": "Doppelte Nullstelle, doppelter Spaß",
+              "title": "Was verraten die Faktoren?",
               "description": "Aussagen über Nullstellen und Extrempunkte eines Produkts aus Linearfaktoren prüfen (Mehrfachauswahl mit Rückmeldung je Aussage, Aussagen und Stellen wechseln von Aufgabe zu Aufgabe), dann den Extrempunkt zwischen den Nullstellen berechnen.",
               "coverage": "new",
               "levels": {
@@ -3009,7 +3009,7 @@ export const klasse11: Book = {
             {
               "id": "spiel-extremwert-werkstatt",
               "title": "Spiel: Extremwert-Werkstatt",
-              "description": "Gehege an der Hauswand, Norman-Fenster, Rechteck unter einer Parabel: Zielfunktion aus vier Karten wählen, Extremstelle aus A′(x) = 0 berechnen und eintippen, in der schwersten Stufe die Randbedingung prüfen (Rand oder Innenpunkt). Danach zeigt die App Graph und Ableitung; ein Regler dient nur der Anschauung.",
+              "description": "Gehege an Wänden, Fenster und Laufbahn, Rechteck unter einer Parabel: Zielfunktion aus vier Karten wählen, Extremstelle aus A′(x) = 0 berechnen und eintippen, in der schwersten Stufe die größte Fläche mit Randbedingung angeben (Rand oder Innenpunkt). Danach zeigt die App Graph und Ableitung; ein Regler dient nur der Anschauung.",
               "coverage": "new",
               "levels": {},
               "typeHint": "Spiel (Zielfunktion wählen, Extremstelle berechnen, Randwert beachten), allein am Tablet",

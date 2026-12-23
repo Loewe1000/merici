@@ -160,7 +160,7 @@ interface Story {
 }
 const STORIES: Story[] = [
   {
-    capPre: "Ein Becher fasst ", capPost: " Liter.", unit: "Liter", actStart: "Du gießt erst", actEnd: "Liter hinein und dann immer halb so viel wie beim Mal davor.", one: "Guss", many: "Güsse", dat: "Güssen", goal: "Becher-Größe",
+    capPre: "Ein Becher fasst ", capPost: " Liter.", unit: "Liter", actStart: "Du gießt erst", actEnd: "Liter hinein und dann immer halb so viel wie beim Mal davor.", one: "Guss", many: "Güsse", dat: "Güssen", goal: "Füllmenge des Bechers",
     sumQ: (n) => `Gieße ${n} Mal ein. Wie viel Liter sind dann im Becher?`, restQ: "Wie viel Liter passen noch in den Becher?", restPre: "Es passen noch ", restPost: " Liter hinein.",
     tableHead: "Es passen noch (Liter)", tableQ: "Wie viel passt nach 1, 2, 3 … Güssen noch in den Becher? Setze die Tabelle fort.",
     thresholdQ: (t) => `Nach wie vielen Güssen passt zum ersten Mal weniger als ${t} Liter in den Becher?`,
@@ -205,14 +205,15 @@ function halbierung(level: Level, rng: Rng): Draft {
   const steps: Step[] = [];
   const reasons = (nSteps: number): Step => {
     const rt = qs(restK(nSteps), "frac");
-    const right = coin(rng)
+    // „fehlen noch“ passt nur zum Becher und zum Weg, nicht zum Kuchen und zum Seil
+    const right = coin(rng) || (sty.unit !== "Liter" && sty.unit !== "km")
       ? `Nein. Nach ${nSteps} ${sty.dat} bleiben ${rt} ${sty.unit} übrig, jeder Schritt halbiert nur den Rest.`
       : `Nein. Nach ${nSteps} ${sty.dat} fehlen noch ${rt} ${sty.unit}, jeder Schritt halbiert nur den Rest.`;
     const wrongA = `Ja. Nach ${nSteps} ${sty.dat} bleiben ${rt} ${sty.unit} übrig, und mit dem nächsten Schritt ist der Rest dann genau 0.`;
     const wrongB = `Ja. Nach ${nSteps} ${sty.dat} sind es noch ${rt} ${sty.unit}, das ist so wenig, dass es mit ein paar weiteren Schritten bald aufgeht.`;
-    const wrongC = `Nein. Nach ${nSteps} ${sty.dat} bleiben ${rt} ${sty.unit} übrig, der wächst.`;
+    const wrongC = `Nein. Nach ${nSteps} ${sty.dat} bleiben ${rt} ${sty.unit} übrig, und dieser Rest wird dann wieder größer.`;
     const choose = choiceM(rng, right, [wrongA, wrongB, wrongC], (option) => option === wrongC
-      ? "Du hast den Rest in der Tabelle berechnet. Wird er mit jedem Schritt größer oder kleiner?"
+      ? "Vergleiche die Reste nach den ersten Schritten. Wird der Rest größer oder kleiner?"
       : "Halbiere den Rest ein paar Mal. Kommt dabei jemals genau 0 heraus?", 4);
     return step(`Kommt man mit immer kleineren Schritten irgendwann genau auf die ${sty.goal}? Welche Antwort stimmt?`, [choose],
       "Schau auf die Reste, die du berechnet hast. Wird ein Rest jemals 0?",
@@ -387,6 +388,9 @@ function chainEnd(sumN: number, L: number, truth: QT): string {
   return parts.join(" = ");
 }
 
+/** true, wenn höchstens eine Fehlerart (als [Zähler, Nenner]) genau den falschen Bruch n/d ergibt */
+const onlyOne = (arten: [number, number][], n: number, d: number) => arten.filter(([x, y]) => x === n && y === d).length <= 1;
+
 function caseAddFrac(rng: Rng, mixed: boolean): Case {
   return retry(() => {
     const dens = [2, 3, 4, 5, 6, 8];
@@ -403,11 +407,13 @@ function caseAddFrac(rng: Rng, mixed: boolean): Case {
     const wrongN = variant === 3 ? diffN : a + c;
     const wrongD = variant === 1 ? b + d : variant === 2 ? b : L0;
     if (wrongN === 0) return null;
-    // teilt d den Nenner b, ergeben die Fehlerarten 2 und 4 dieselbe Rechnung
-    if (!mixed && (variant === 2 || variant === 4) && L0 === b) return null;
+    // Die Rechnung darf nur zu einer der angebotenen Fehlerarten passen (Reihenfolge wie im Pool unten)
+    if (!mixed && onlyOne([[a + c, b + d], [a + c, b], [diffN, L0], [a + c, L0]], wrongN, wrongD) === false) return null;
     const wrongVal = Q(wholeWrong * wrongD + wrongN, wrongD);
     if (truth.n === wrongVal.n && truth.d === wrongVal.d) return null;
     if (truth.d === 1 || a === b || c === d) return null;
+    // sonst passt auch „Übertrag zu den Ganzen fehlt“ zur selben Rechnung
+    if (mixed && variant === 4 && wrongN === a * (L0 / b) + c * (L0 / d) - L0) return null;
     if ((variant === 2 || variant === 4) && wrongN >= wrongD) return null;
     const left: Inline = w1 ? mixedShow(w1, a, b) : fracNum(a, b);
     const mid: Inline = w2 ? mixedShow(w2, c, d) : fracNum(c, d);
@@ -457,8 +463,9 @@ function caseSubFrac(rng: Rng): Case {
     const wn = variant === 3 ? (a * (L0 / b) + c * (L0 / d)) : a - c;
     const wd = variant === 1 ? b - d : variant === 2 ? b : L0;
     if (variant === 3 && wn >= wd) return null;
-    if ((variant === 2 || variant === 4) && L0 === b) return null;
     if (wn === 0 || wd === 0) return null;
+    // Die Rechnung darf nur zu einer der angebotenen Fehlerarten passen (Reihenfolge wie im Pool unten)
+    if (!onlyOne([[a - c, b - d], [a - c, b], [a * (L0 / b) + c * (L0 / d), L0], [a - c, L0]], wn, wd)) return null;
     if (Q(wn, wd).n === truth.n && Q(wn, wd).d === truth.d) return null;
     const L = lcmN(b, d);
     const pool: [string, string][] = [
@@ -497,7 +504,8 @@ function caseDecAdd(rng: Rng, sub_: boolean): Case {
       const claim = variant === 1 ? (b100 - a10) / 100 : variant === 2 ? claim2 : variant === 3 ? d2(A + B) : d2((A - B) * 10);
       const truth = d2(A - B);
       if (Math.abs(claim - truth) < 1e-9 || claim <= 0) return null;
-      if (variant === 2 && (big % 10 === 0 ? false : false)) return null;
+      // Die Rechnung darf nur zu einer der angebotenen Fehlerarten passen
+      if ([(b100 - a10) / 100, claim2, d2(A + B), d2((A - B) * 10)].filter((v) => Math.abs(v - claim) < 1e-9).length > 1) return null;
       const pool: [string, string][] = [
         ["Die Ziffern standen nicht richtig untereinander.", `${fmt(A)} hat eine Nachkommastelle, ${fmt(B)} hat zwei. Welche Stelle steht im Ergebnis unter welcher?`],
         ["Bei jeder Stelle wurde die kleinere Ziffer von der größeren abgezogen.", `Schau auf die Hundertstel: ${fmt(A)} hat dort keine Ziffer, ${fmt(B)} hat ${b100 % 10}. Wurde dort richtig gerechnet?`],
@@ -518,12 +526,13 @@ function caseDecAdd(rng: Rng, sub_: boolean): Case {
       } as Case;
     }
     const truth = d2(A + B);
-    // Variante 2 braucht einen Übertrag bei den Hundertsteln oder Zehnteln
-    const carry = ((a10 * 10 + b100) % 10 !== 0) ? false : false;
-    void carry;
+    // Variante 2 braucht einen Übertrag bei den Zehnteln
     const tenthsCarry = (a10 + Math.floor(b100 / 10)) >= 10;
     const claim = variant === 1 ? (a10 + b100) / 100 : variant === 2 ? d2(truth - 1) : variant === 3 ? d2(Math.abs(B - A)) : d2(truth * 10);
     if (variant === 2 && !tenthsCarry) return null;
+    // Die Rechnung darf nur zu einer der angebotenen Fehlerarten passen (ohne Übertrag entfällt „Übertrag vergessen“)
+    const erklaert = [(a10 + b100) / 100, tenthsCarry ? d2(truth - 1) : NaN, d2(Math.abs(B - A)), d2(truth * 10)];
+    if (erklaert.filter((v) => Math.abs(v - claim) < 1e-9).length > 1) return null;
     if (Math.abs(claim - truth) < 1e-9) return null;
     const pool: [string, string][] = [
       ["Die Ziffern standen nicht richtig untereinander.", `${fmt(A)} hat eine Nachkommastelle, ${fmt(B)} zwei. Welche Stelle steht im Ergebnis unter welcher?`],

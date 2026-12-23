@@ -36,12 +36,12 @@ function gleicherUmfang(level: Level, rng: Rng): Draft {
     const right = areaText(best);
     const otherAreas = [...new Set(widths.map((a) => a * (half - a)))].filter((v) => v !== best);
     const wrongAreas = sample(rng, otherAreas, Math.min(3, otherAreas.length));
-    const step2 = stp("Welche Fläche ist bei diesem Zaun die größte?", [choiceK(rng, right, wrongAreas.map((v) => ({ text: areaText(v), fb: { message: "Schau in der Tabelle noch einmal auf die Flächen.", why: `Es gibt in der Tabelle eine Fläche, die größer ist als ${areaText(v)}.`, next: "Suche in der Spalte Fläche die größte Zahl.", short: `${areaText(v)} ist nicht die größte Fläche.`, row: 1, tag: "nicht am größten" } })))],
+    const step2 = { ...stp("Welche dieser Flächen ist die größte?", [choiceK(rng, right, wrongAreas.map((v) => ({ text: areaText(v), fb: { message: "Schau in der Tabelle noch einmal auf die Flächen.", why: `Es gibt in der Tabelle eine Fläche, die größer ist als ${areaText(v)}.`, next: "Suche in der Spalte Fläche die größte Zahl.", short: `${areaText(v)} ist nicht die größte Fläche.`, row: 1, tag: "nicht am größten" } })))],
       "Suche in der Tabelle die größte Zahl in der Spalte Fläche.",
       "Vergleiche alle Flächen der Tabelle. Welche ist am größten?",
       `Die größte Fläche hat das Quadrat mit ${fmt(half / 2)} ${unit} Seitenlänge: ${fmt(best)} ${unit}².`,
-      [wl("Größte Fläche suchen", "Vergleiche die Flächen der Tabelle. Die größte Fläche steht in der mittleren Zeile.", `${fmt(best)} ${unit}²`), wl("Form erkennen", "In dieser Zeile sind Breite und Länge gleich. Es ist ein Quadrat.")]);
-    return { intro: [text("Gleicher Umfang muss nicht gleiche Fläche heißen. Das untersuchst du mit einem Zaun.")], steps: [step1, step2] };
+      [wl("Größte Fläche suchen", "Vergleiche die Flächen der Tabelle und nimm die größte Zahl.", `${fmt(best)} ${unit}²`), wl("Form erkennen", "In dieser Zeile sind Breite und Länge gleich. Es ist ein Quadrat.")]), keyInstruction: "Welche Fläche ist bei diesem Zaun die größte?" };
+    return { intro: [{ ...text("Gleicher Umfang muss nicht gleiche Fläche heißen. Das untersuchst du hier."), keyAs: [text("Gleicher Umfang muss nicht gleiche Fläche heißen. Das untersuchst du mit einem Zaun.")] }], steps: [step1, step2] };
   }
   if (level === 2 || level === 3) {
     // Zaun an einer Hauswand: nur drei Seiten
@@ -60,7 +60,7 @@ function gleicherUmfang(level: Level, rng: Rng): Draft {
         mi(a * (z - a), "Die Länge ist falsch berechnet.", "Du hast nur eine Breite vom Zaun abgezogen. Es sind zwei.", "Ziehe zwei Breiten ab, bevor du multiplizierst.", "Zwei Breiten abziehen.", "Breite einmal", 1),
       ] })]]);
     const bestWidth = ng(aBest, { mistakes: [
-      mi(Math.round(z / 2), "So breit wird es nicht.", "Dann wäre die Länge null. Es bliebe kein Zaun für die Länge übrig.", "Teste in der Tabelle, was passiert, wenn die Breite sehr groß wird.", "Die Länge würde null.", "zu breit", 1),
+      mi(Math.round(z / 2), "So breit wird es nicht.", "Bei dieser Breite bliebe kein Zaun mehr für die Länge übrig.", "Teste in der Tabelle, was passiert, wenn die Breite sehr groß wird.", "Die Länge würde null.", "zu breit", 1),
       mi(Math.max(1, aBest - 1), "Es gibt eine Breite mit größerer Fläche.", "Du hast eine Breite genommen, bei der die Fläche noch nicht am größten ist.", "Vergleiche in der Tabelle die Flächen neben deiner Breite. Welche ist größer?", "Nebenan ist die Fläche größer.", "nicht am größten", 1),
       mi(aBest + 1, "Es gibt eine Breite mit größerer Fläche.", "Du hast eine Breite genommen, bei der die Fläche schon wieder kleiner wird.", "Vergleiche in der Tabelle die Flächen neben deiner Breite. Welche ist größer?", "Nebenan ist die Fläche größer.", "nicht am größten", 1),
     ] });
@@ -80,10 +80,12 @@ function gleicherUmfang(level: Level, rng: Rng): Draft {
       "Vergleiche die Flächen untereinander. Wo hört es auf, größer zu werden?",
       `Bei ${aBest} m Breite ist die Fläche mit ${area(aBest)} m² am größten.`,
       [wl("Größte Fläche suchen", "Lies in der Tabelle die größte Zahl der Spalte Fläche ab.", `${area(aBest)} m²`), wl("Breite ablesen", "Die Breite aus derselben Zeile ist die gesuchte Breite.", `${aBest} m`)]);
-    const steps = [step1, step2];
+    // ungerade Zaunlänge (Stufe 3): Mit Kommazahlen wäre die Fläche noch etwas größer, gefragt sind ganze Meter
+    const whole = <T extends { instruction: string }>(s: T) => (level === 3 ? { ...s, instruction: `${s.instruction} Rechne nur mit ganzen Metern.`, keyInstruction: s.instruction } : s);
+    const steps = [whole(step1), whole(step2)];
     {
       const bestMore = level === 2 ? z / 4 + 1 : Math.round((z + 4) / 4);
-      steps.push(stp(`Der Zaun wird 4 m länger, also ${fmt(z + 4)} m. Welche Breite hat dann das Beet mit der größten Fläche?`,
+      steps.push(whole(stp(`Der Zaun wird 4 m länger, also ${fmt(z + 4)} m. Welche Breite hat dann das Beet mit der größten Fläche?`,
         [text("Die beste Breite ist ", ng(bestMore, { mistakes: [
           mi(aBest, "Das ist die beste Breite beim kürzeren Zaun.", "Du hast die beste Breite von vorher genannt. Bei dem längeren Zaun ändert sie sich.", "Wie viele Meter Zaun kommen dazu? Wie verteilen sie sich auf Breite und Länge?", "Die Breite ändert sich.", "alte Breite", 1),
           mi(bestMore + 1, "So breit wird es nicht.", "Du hast zu viel zur Breite dazugerechnet. Von den 4 m zusätzlichem Zaun gehen nur wenige in die Breite.", "Wie oft kommt die Breite im Zaun vor? Wie viel Zaun braucht eine Breite mehr?", "Nur einen Teil zur Breite geben.", "zu viel dazu", 1),
@@ -91,7 +93,7 @@ function gleicherUmfang(level: Level, rng: Rng): Draft {
         "Suche ein Muster: Wie ändert sich die beste Breite, wenn der Zaun länger wird? Rechne es mit der Tabelle aus Schritt 1 nach.",
         "Probiere es aus: Rechne Länge und Fläche für Breiten um die alte beste Breite mit dem neuen Zaun.",
         `Mit ${z + 4} m Zaun ist die Breite ${bestMore} m am besten.`,
-        [wl("Neuer Zaun", `Der Zaun ist ${fmt(z + 4)} m lang. Berechne Länge und Fläche für Breiten in der Nähe von ${fmt(aBest)} m.`, `${fmt(bestMore)} · ${fmt(z + 4 - 2 * bestMore)} = ${fmt(bestMore * (z + 4 - 2 * bestMore))}`), wl("Muster", "Mit 4 m mehr Zaun wird die beste Breite genau 1 m größer.")]));
+        [wl("Neuer Zaun", `Der Zaun ist ${fmt(z + 4)} m lang. Berechne Länge und Fläche für Breiten in der Nähe von ${fmt(aBest)} m.`, `${fmt(bestMore)} · ${fmt(z + 4 - 2 * bestMore)} = ${fmt(bestMore * (z + 4 - 2 * bestMore))}`), wl("Muster", "Mit 4 m mehr Zaun wird die beste Breite genau 1 m größer.")])));
     }
     return { intro: [text("Ein Zaun mit fester Länge umschließt ein Rechteck. Gesucht ist die größte Fläche.")], steps };
   }
@@ -227,7 +229,7 @@ function kaestchenUmfang(level: Level, rng: Rng): Draft {
       [wl("Rand abgehen", "Jede Kästchenseite am Rand zählt 1 cm. Gehe den Rand einmal ab.", ...gapsIdx.map((i) => `Figur ${labels[i]}: ${ps[i]} cm`)), wl("Auch Einbuchtungen", "Auch Seiten in Einbuchtungen gehören zum Rand.")]);
     const right = labels[idx];
     const step2 = stp(`Welche Figur hat den ${wantBig ? "größten" : "kleinsten"} Umfang? Alle Figuren haben ${n} Kästchen.`,
-      [figureRow(shapes, labels), choiceK(rng, right, shapes.flatMap((_, i) => (i === idx ? [] : [{ text: labels[i], fb: { message: `Figur ${labels[i]} hat ${wantBig ? "keinen größeren" : "keinen kleineren"} Umfang als die gesuchte.`, why: `Figur ${labels[i]} hat einen Umfang von ${ps[i]} cm. Es gibt eine Figur, bei der er ${wantBig ? "größer" : "kleiner"} ist.`, next: "Zähle bei jeder Figur den Umfang und vergleiche alle miteinander.", short: `Der Umfang von ${labels[i]} ist ${ps[i]} cm.`, row: 0, tag: "nicht am " + (wantBig ? "größten" : "kleinsten") } }]))) ],
+      [figureRow(shapes, labels), choiceK(rng, right, shapes.flatMap((_, i) => (i === idx ? [] : [{ text: labels[i], fb: { message: `Figur ${labels[i]} hat nicht den ${wantBig ? "größten" : "kleinsten"} Umfang.`, why: `Figur ${labels[i]} hat einen Umfang von ${ps[i]} cm. Es gibt eine Figur, bei der er ${wantBig ? "größer" : "kleiner"} ist.`, next: "Zähle bei jeder Figur den Umfang und vergleiche alle miteinander.", short: `Der Umfang von ${labels[i]} ist ${ps[i]} cm.`, row: 0, tag: "nicht am " + (wantBig ? "größten" : "kleinsten") } }]))) ],
       "Zähle bei jeder Figur den Umfang, dann vergleiche die Zahlen.",
       "Eine Figur, die sich wie ein Streifen in die Länge zieht, hat einen größeren Rand. Eine, die kompakt ist, einen kleineren.",
       `Figur ${right} hat den ${wantBig ? "größten" : "kleinsten"} Umfang mit ${target} cm.`,

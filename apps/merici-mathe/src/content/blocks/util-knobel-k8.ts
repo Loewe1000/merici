@@ -46,6 +46,13 @@ export function choose(rng: Rng, right: string, wrongs: string[], msgs: string[]
   return choiceMessages(rng, right, wrongs, (o) => msgs[map.get(o) ?? -1] ?? "Prüfe die Aussage noch einmal an den Zahlen der Aufgabe.", wrongs.length + 1);
 }
 
+/**
+ * Auswahl mit neuem Wortlaut, deren Fingerabdruck wie bei der früheren Fassung bleibt (keyAs): `right` und `wrongs` sind die
+ * früheren Texte. Nur für reine Umformulierungen.
+ */
+export const keyedChoice = (node: Content, right: string, wrongs: string[]): Content =>
+  ({ ...node, keyAs: [{ t: "choice", options: [right, ...wrongs], answer: [0] } as Content] });
+
 import type { SelectGap } from "../types";
 import { shuffle } from "./util-f7-k3a";
 

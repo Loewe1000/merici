@@ -3,7 +3,7 @@
 
 import type { BlockDef, Content, Level, Rng } from "../types";
 import { arcPts, fitFig } from "./util-k10-k4";
-import { block, type Draft, fmt, line, mr, num, pick, pickOne, retry, rgap, S, tab, text, wl } from "./util-knobel-k10";
+import { block, type Draft, fmt, line, mr, num, pick, pickOne, retry, rgap, S, tab, text, was, wl } from "./util-knobel-k10";
 
 const PI = Math.PI;
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -227,7 +227,7 @@ function karton(level: Level, rng: Rng): Draft {
           [text(`Ein quadratischer Karton mit der Seite ${s} cm. Anordnung 1: ${m1 * m1} Münzen mit Durchmesser ${fmt(dd1)} cm im Quadratraster. Anordnung 2: ${m2 * m2} Münzen mit Durchmesser ${fmt(dd2)} cm im Quadratraster.`),
             tab(["", "leer"], [["Anordnung 1", [rgap(100 * (1 - filled(m1, dd1) / (s * s)), 1, [mr(100 * filled(m1, dd1) / (s * s), "Das ist der Anteil, den die Münzen bedecken.", 0)], { unit: "%", width: 5 })]], ["Anordnung 2", [rgap(100 * (1 - filled(m2, dd2) / (s * s)), 1, [mr(100 * filled(m2, dd2) / (s * s), "Das ist der Anteil, den die Münzen bedecken.", 0)], { unit: "%", width: 5 })]]])],
           "Münzfläche: Anzahl mal π mal Radius². Karton: Seite mal Seite.", "Wie viel Fläche bedecken alle Münzen der Anordnung 1, und wie groß ist der Karton?",
-          [wl("Leer", "Leerer Anteil = 100 % minus (Münzfläche : Kartonfläche).", undefined, [`Anordnung 1: ${fmt(Math.round(100 * filled(m1, dd1) / (s * s) * 10) / 10)} % bedeckt`, `Anordnung 2: ${fmt(Math.round(100 * filled(m2, dd2) / (s * s) * 10) / 10)} % bedeckt`])]),
+          [wl("Leer", "Leerer Anteil = 100 % minus (Münzfläche : Kartonfläche).", undefined, [[m1, dd1], [m2, dd2]].map(([m, d], i) => `Anordnung ${i + 1}: 100 % − ${fmt(Math.round(100 * filled(m, d) / (s * s) * 10) / 10)} % ≈ ${fmt(Math.round(100 * (1 - filled(m, d) / (s * s)) * 10) / 10)} %`))]),
         S("Welche Anordnung lässt mehr Platz frei?", [pickOne(rng, "Beide gleich viel: Es bleiben jeweils etwa 21,5 % frei.", [
           ["Anordnung 1, weil die Münzen größer sind und die Lücken größer bleiben.", "Vergleiche deine beiden Ergebnisse aus dem letzten Schritt."],
           ["Anordnung 2, weil es mehr Zwischenräume gibt.", "Die Zwischenräume sind zwar mehr, aber jeder ist kleiner. Vergleiche deine Ergebnisse."],
@@ -240,17 +240,29 @@ function karton(level: Level, rng: Rng): Draft {
   const n = pick(rng, [4, 5, 6, 8, 10, 12]);
   const s = pick(rng, [24, 40, 48, 60, 72, 80, 96, 100, 120]);
   const r = s / (2 * n);
+  const rShown = fmt(r2(r));
+  const exactR = Math.abs(r - r2(r)) < 1e-9;
+  const rText = exactR ? `${rShown} cm` : `etwa ${rShown} cm`;
+  // Wer mit dem gerundeten Radius oder der gerundeten Fläche weiterrechnet, liegt etwas daneben und soll richtig sein
+  const areaSlack = exactR ? 0 : Math.ceil(PI * n * s * 0.005) + 1;
+  const freeGap = (slack: number) => rgap(s * s - n * n * PI * r * r, 0, [mr(n * n * PI * r * r, "Das ist die Fläche der Münzen. Gesucht ist der freie Teil.", 0)], { unit: "cm²", width: 5, ...(slack ? { roundSlack: slack } : {}) });
+  const shareGap = (slack: number) => rgap(empty, 2, [mr(wrongFill, "Das ist der Anteil, den die Münzen bedecken.", 0)], { unit: "%", width: 6, roundSlack: slack });
+  // Auch die Prozent aus der angenommenen Fläche (exakt oder aus dem gerundeten Radius, mit oder ohne ganze cm²) zählen
+  const free = (radius: number) => s * s - n * n * PI * radius * radius;
+  const shares = [free(r), free(r2(r))].flatMap((a) => [a, Math.round(a)]).map((a) => r2((100 * a) / (s * s)));
+  const shareSlack = Math.max(3, ...shares.map((p) => Math.round(Math.abs(p - r2(empty)) * 100)));
+  const known = (radius: string) => text(`Alle ${n * n} Münzen haben den Radius ${radius}.`);
   return {
     steps: [
       S(`Ein quadratischer Karton mit der Seite ${s} cm wird mit ${n * n} gleich großen Münzen in ${n} Reihen zu je ${n} Münzen gefüllt. Die Münzen berühren sich und den Rand. Wie groß ist der Radius einer Münze? Runde auf Hundertstel.`,
         [line("Radius: ", rgap(r, 2, [mr(s / n, "Das ist der Durchmesser einer Münze. Gefragt ist der Radius.", 0)], { unit: "cm", width: 6 }))],
         `In einer Reihe liegen ${n} Münzen nebeneinander. Zusammen sind sie so breit wie der Karton.`, "Wie breit ist eine Münze, und wie hängen Durchmesser und Radius zusammen?",
-        [wl("Radius", `${n} Münzen nebeneinander sind ${s} cm breit. Jede hat den Durchmesser ${fmt(s / n)} cm und den Radius ${fmt(r)} cm.`)]),
-      S("Wie viel Quadratzentimeter des Kartons bleiben frei? Runde auf ganze cm².", [text(`Alle ${n * n} Münzen haben den Radius ${fmt(r)} cm.`),
-        line("Frei: ", rgap(s * s - n * n * PI * r * r, 0, [mr(n * n * PI * r * r, "Das ist die Fläche der Münzen. Gesucht ist der freie Teil.", 0)], { unit: "cm²", width: 5 }))],
+        [wl("Radius", `${n} Münzen nebeneinander sind ${s} cm breit. Jede hat den Durchmesser ${exactR ? "" : "etwa "}${fmt(r2(s / n))} cm und den Radius ${rText}.`)]),
+      S("Wie viel Quadratzentimeter des Kartons bleiben frei? Runde auf ganze cm².", [exactR ? known(rText) : was(known(rText), known(`${fmt(r)} cm`)),
+        exactR ? line("Frei: ", freeGap(0)) : was(line("Frei: ", freeGap(areaSlack)), line("Frei: ", freeGap(0)))],
         "Wie groß ist der Karton, wie groß sind alle Münzen zusammen?", "Was musst du von der Kartonfläche abziehen?",
-        [wl("Freie Fläche", "Freie Fläche = Kartonfläche minus Fläche aller Münzen.", undefined, [`${s * s} − ${n * n} · π · ${fmt(r)}² ≈ ${fmt(Math.round(s * s - n * n * PI * r * r))} cm²`])]),
-      S("Wie viel Prozent bleiben frei? Runde auf Hundertstel.", [line("Frei: ", rgap(empty, 2, [mr(wrongFill, "Das ist der Anteil, den die Münzen bedecken.", 0)], { unit: "%", width: 6, roundSlack: 3 }))],
+        [wl("Freie Fläche", "Freie Fläche = Kartonfläche minus Fläche aller Münzen.", undefined, [`${s * s} − ${n * n} · π · (${s} : ${2 * n})² ≈ ${fmt(Math.round(s * s - n * n * PI * r * r))} cm²`])]),
+      S("Wie viel Prozent bleiben frei? Runde auf Hundertstel.", [was(line("Frei: ", shareGap(shareSlack)), line("Frei: ", shareGap(3)))],
         "Welchen Anteil des Kartons machen die freien Quadratzentimeter aus?", "Mit welchem Wert rechnest du, damit die Rundung aus dem letzten Schritt nicht stört?",
         [wl("Prozent", "Freie Fläche geteilt durch Kartonfläche.", undefined, [`${fmt(Math.round(s * s - n * n * PI * r * r))} : ${s * s} ≈ ${fmt(Math.round(empty * 100) / 100)} %`])]),
       S(`Der Karton wird mit ${n * n * 4} noch kleineren Münzen im Quadratraster gefüllt. Bleibt dann anteilig weniger frei?`, [same(rng, "noch kleineren Münzen")],

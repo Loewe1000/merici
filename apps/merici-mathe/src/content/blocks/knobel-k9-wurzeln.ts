@@ -33,11 +33,11 @@ const MOEGLICH = [2, 5, 8, 10, 13, 17, 18, 20];
 const UNMOEGLICH = [3, 6, 7, 11, 12, 14, 15, 19, 21, 22, 23];
 
 function gitter(level: Level, rng: Rng) {
-  // Stufe 1: ein Paar mit a < b, Flächen bis 150. Stufe 2: zwei Paare bis 400. Stufe 3: drei Paare bis 800. Ab Stufe 2 mit Taschenrechner
+  // Stufe 1: ein Paar mit a < b, Flächen bis 150. Stufe 2: zwei Paare bis 400. Stufe 3: drei Paare bis 1000. Ab Stufe 2 mit Taschenrechner
   const need = level;
   const unordered = (area: number) => gitterPaare(area).filter(([a, b]) => a < b);
   const pool: number[] = [];
-  for (let area = 5; area <= (level === 1 ? 150 : level === 2 ? 400 : 800); area++) {
+  for (let area = 5; area <= (level === 1 ? 150 : level === 2 ? 400 : 1000); area++) {
     const ok = unordered(area).length >= need;
     if (ok) pool.push(area);
   }
@@ -238,14 +238,14 @@ function summe(level: Level, rng: Rng) {
       const v = Number(option.replace("a = ", ""));
       return isCorrect
         ? `Setze a = ${v} ein: Welche Zahl bleibt dann für √b übrig? Ist b dann eine natürliche Zahl?`
-        : `Wäre es möglich, müsste √b = ${s} − √${v} gelten. Das ergibt b ≈ ${fd(rd(sq(s - Math.sqrt(v)), 1))}. Ist das eine natürliche Zahl?`;
+        : `Dann müsste √b = ${s} − √${v} sein. Quadriert ergibt das b = ${sq(s)} + ${v} − ${2 * s} · √${v}. Ist √${v} eine ganze Zahl? Kann b dann eine natürliche Zahl sein?`;
     })],
     `Rechne für jedes a den Wert √b = ${s} − √a aus und quadriere. Wann wird b eine ganze Zahl?`,
     `Es geht nur, wenn a eine Quadratzahl ist: ${good.join(", ")}.`,
     [
       wl("Gleichung umstellen", `Aus √a + √b = ${s} folgt √b = ${s} − √a. Quadrieren liefert b = (${s} − √a)².`),
       wl("Quadratzahlen", `Für ${good.map((v) => `a = ${v}`).join(", ")} ist √a eine ganze Zahl, und b wird eine natürliche Zahl.`),
-      wl("Keine Quadratzahlen", `Für ${bad.map((v) => `a = ${v}`).join(", ")} ist √a nicht ganz, und b wird keine natürliche Zahl.`),
+      wl("Keine Quadratzahlen", `Für ${bad.map((v) => `a = ${v}`).join(", ")} ist √a nicht ganz. Quadriert ist b = ${sq(s)} + a − ${2 * s} · √a. Ist a keine Quadratzahl, dann ist √a eine nicht abbrechende und nicht periodische Dezimalzahl. Deshalb ist auch b keine natürliche Zahl.`),
     ],
   );
   const steps = [step1, step2];
@@ -409,19 +409,19 @@ function wurzelQuadrat(level: Level, rng: Rng) {
   const xNeg = shift - kx, xPos = shift + kx;
   const mBack = (v: number) => ({ value: v, message: "Eine Wurzel ist nie negativ. Rechne zuerst den Wert unter der Wurzel aus." });
   steps.push(stepW(
-    level === 3
-      ? `Der Wert unter der Wurzel lässt sich als Quadrat schreiben. Berechne √(${radTerm}) für x = ${fd(xNeg)} und für x = ${fd(xPos)}.`
-      : `Berechne √(${radTerm}) für x = ${fd(xNeg)} und für x = ${fd(xPos)}.`,
-    [text(`x = ${fd(xNeg)}: `.replace(": ", " ergibt "), num(f(xNeg), { width: 3, signed: true, mistakes: [mBack(xNeg - shift)] })), text(`x = ${fd(xPos)} ergibt `, num(f(xPos), { width: 3, signed: true, mistakes: [mBack(xPos - shift)] }))],
+    `Berechne √(${radTerm}) für x = ${fd(xNeg)} und für x = ${fd(xPos)}.`,
+    [text(`x = ${fd(xNeg)}: `.replace(": ", " ergibt "), num(f(xNeg), { width: 3, signed: true, mistakes: [mBack(-kx)] })), text(`x = ${fd(xPos)} ergibt `, num(f(xPos), { width: 3, signed: true, mistakes: [mBack(-kx)] }))],
     "Rechne zuerst den Wert unter der Wurzel aus. Ist er je negativ? Welche Zahl hat dann diese Quadratwurzel?",
     `Beide Male kommt ${fd(kx)} heraus.`,
     [
+      ...(level === 3 ? [wl("Als Quadrat schreiben", "Nach der ersten binomischen Formel steht unter der Wurzel ein Quadrat.", `${radTerm} = (${inner})²`)] : []),
       wl("Wert unter der Wurzel", "Setze ein und quadriere.", `x = ${fd(xNeg)}: (${fd(xNeg - shift)})² = ${fd(sq(kx))}`, `x = ${fd(xPos)}: (${fd(xPos - shift)})² = ${fd(sq(kx))}`),
       wl("Wurzel ziehen", "Die Wurzel ist die nichtnegative Zahl, deren Quadrat der Wert ist.", `√${fd(sq(kx))} = ${fd(kx)}`),
       wl("Vergleich", `Beide Male ist das Ergebnis ${fd(kx)}. Bei der negativen Zahl ist es nicht die Zahl in der Klammer.`),
     ],
   ));
-  steps[0].hintRetry = `Setze x = ${fd(xNeg)} ein, quadriere die Klammer und ziehe dann die Wurzel.`;
+  if (level === 3) steps[0].keyInstruction = `Der Wert unter der Wurzel lässt sich als Quadrat schreiben. ${steps[0].instruction}`;
+  steps[0].hintRetry = `Setze x = ${fd(xNeg)} ein. Rechne zuerst den Wert unter der Wurzel aus und ziehe dann die Wurzel.`;
 
   // Schritt 2: Gültigkeitsbereich
   if (level === 1) {
@@ -472,13 +472,14 @@ function wurzelQuadrat(level: Level, rng: Rng) {
     ? [cands[3], cands[4], pick(rng, [cands[0], cands[1], cands[2]])]
     : sample(rng, cands.filter((c) => c.text !== rightExpr), 3);
   steps.push(stepW(
-    `Mit welchem Ausdruck gilt √(${radTerm}) = ... für alle x?`,
+    `Welcher Ausdruck ist für alle x gleich √(${radTerm})?`,
     [choiceM(rng, rightExpr, wrongs.map((c) => c.text), (option) => failMsg(cands.find((c) => c.text === option)!), 4)],
     `Zwei Fälle: ${inner} ≥ 0 und ${inner} < 0. Welcher Ausdruck ist in beiden Fällen nicht negativ?`,
     `√(${radTerm}) = ${rightExpr}`,
     [wl("Beide Fälle", `Ist ${inner} nicht negativ, kommt ${inner} heraus. Ist ${inner} negativ, kommt −(${inner}) heraus.`),
       wl("Betrag", `Beide Fälle zusammen schreibt man als Betrag: ${rightExpr}.`)],
   ));
+  steps[steps.length - 1].keyInstruction = `Mit welchem Ausdruck gilt √(${radTerm}) = ... für alle x?`;
   return { steps };
 }
 

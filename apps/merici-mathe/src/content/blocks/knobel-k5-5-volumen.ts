@@ -251,12 +251,12 @@ function wuerfelgebaeude(level: Level, rng: Rng): Draft {
     const vals = cand.map((t) => surfaceOfTowers(apply(t)));
     const best = vals.indexOf(Math.min(...vals));
     const opt = (t: { r: number; c: number }) => `Auf ${nameOf(t)}`;
-    steps.push(stp(`Der oberste Würfel des höchsten Turms (${nameOf(tallest)}) wird auf ein anderes Feld gesetzt. Wohin, damit die Oberfläche am kleinsten wird?`,
+    steps.push({ ...stp(`Der oberste Würfel des höchsten Turms (${nameOf(tallest)}) wird auf ein anderes Feld gesetzt. Bei welchem dieser drei Felder wird die Oberfläche am kleinsten?`,
       [towerTable(h), choiceK(rng, opt(cand[best]), cand.flatMap((t, i) => (i === best ? [] : [{ text: opt(t), fb: { message: "Es gibt eine Möglichkeit mit weniger Oberfläche.", why: `Mit dieser Umstellung hat das Gebäude ${vals[i]} cm² Oberfläche. Bei einer anderen Möglichkeit ist es weniger.`, next: "Zähle für jede Möglichkeit die sichtbaren Seiten neu. Wo stößt der Würfel an die meisten anderen Würfel?", short: `Hier sind es ${vals[i]} cm².`, row: 1, tag: "nicht am kleinsten", rule } }]))) ],
       "Je mehr Würfelseiten sich berühren, desto weniger Oberfläche bleibt. Wo stößt der Würfel an viele Nachbarn?",
       "Zähle für jede Möglichkeit die Oberfläche nach dem Umsetzen.",
-      `Die kleinste Oberfläche hat ${opt(cand[best]).toLowerCase()}: ${Math.min(...vals)} cm².`,
-      [wl("Alle Möglichkeiten", "Zähle nach jedem Umsetzen die sichtbaren Seiten.", ...cand.map((t, i) => `${opt(t)}: ${vals[i]} cm².`)), wl("Entscheiden", "Die kleinste Zahl gehört zur besten Möglichkeit.")]));
+      `Am kleinsten wird die Oberfläche mit dem Feld in ${nameOf(cand[best])}: ${Math.min(...vals)} cm².`,
+      [wl("Alle Möglichkeiten", "Zähle nach jedem Umsetzen die sichtbaren Seiten.", ...cand.map((t, i) => `${opt(t)}: ${vals[i]} cm².`)), wl("Entscheiden", "Die kleinste Zahl gehört zur besten Möglichkeit.")]), keyInstruction: `Der oberste Würfel des höchsten Turms (${nameOf(tallest)}) wird auf ein anderes Feld gesetzt. Wohin, damit die Oberfläche am kleinsten wird?` });
   }
   return { intro: [text(level === 1 ? "Aus Würfeln wird ein kleines Gebäude gebaut." : "Ein Gebäude aus Würfeln wird umgebaut.")], steps };
 }

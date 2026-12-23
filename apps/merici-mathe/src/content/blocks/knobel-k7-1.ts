@@ -3,7 +3,7 @@
 // Begründungen sind eine Auswahl mit eigener Rückmeldung je falscher Option.
 
 import {
-  ALL, block, choiceBal, choiceM, coin, type Draft, fmt, type Inline, mk, money, NAMES7, pick, randInt, retry, r2, rowsTable, sample, selectM, sgap, shuffle,
+  ALL, block, choiceBal, choiceM, coin, type Draft, fmt, gen, type Inline, mk, money, NAMES7, pick, randInt, retry, r2, rowsTable, sample, selectM, sgap, shuffle,
   table, text, type BlockDef, type Content, type Level, type Rng,
 } from "./util-f7-knobel";
 import { step } from "./util-f7-k3a";
@@ -136,14 +136,12 @@ function rechtecke(level: Level, rng: Rng): Draft {
   const doubling = choiceM(rng, "Die Breite wird halbiert.", [
     "Die Breite wird auch doppelt so groß.",
     "Die Breite bleibt gleich.",
-    `Die Breite wird um ${fmt(area / l - area / (2 * l) + 1)} kleiner.`,
+    `Die Breite wird um ${area / (2 * l) === 1 ? 2 : 1} kleiner.`,
   ], () => `Schau in der Tabelle auf die Zeilen mit Länge ${fmt(l)} und Länge ${fmt(2 * l)}. Wie hat sich die Breite verändert?`, 4);
   const word = choiceBal(rng, `Länge · Breite ist immer ${fmt(area)}, deshalb ist die Zuordnung antiproportional.`, [
     "Die Breite wird kleiner, wenn die Länge größer wird. Deshalb ist es immer antiproportional.",
     `Die Fläche ist immer ${fmt(area)} Kästchen, deshalb ist die Zuordnung proportional.`,
-    "Die Zahlen in der Tabelle sehen nicht regelmäßig aus, deshalb ist die Zuordnung weder noch.",
-    "Die Zuordnung ist weder noch.",
-    "Die Breite sinkt, wenn die Länge steigt, und so etwas heißt antiproportional, auch wenn das Produkt nicht gleich bleibt.",
+    "Weder noch, denn die Zahlen folgen keiner Regel.",
   ], (option) => option.startsWith("Die Breite wird kleiner")
     ? "Das reicht nicht. Bei y = 20 − x wird y auch kleiner, und die Zuordnung ist nicht antiproportional. Was bleibt in deiner Tabelle in jeder Zeile gleich?"
     : option.startsWith("Die Fläche")
@@ -182,18 +180,15 @@ function umfang(rng: Rng): Draft {
     "Länge : Breite ist immer gleich.",
     "Nichts bleibt gleich, jede Zeile ist anders.",
     "Die Breite bleibt gleich.",
-    `Das Produkt Länge · Breite bleibt gleich, es ist immer ${fmt(all[0] * (half - all[0]))} cm².`,
-  ], (option) => option.startsWith("Länge ·") || option.startsWith("Das Produkt")
+  ], (option) => option.startsWith("Länge ·")
     ? `Schau in die letzte Spalte deiner Tabelle: ${fmt(all[0] * (half - all[0]))}, dann ${fmt(all[1] * (half - all[1]))}. Bleibt das Produkt gleich?`
     : option.startsWith("Länge :")
       ? "Rechne den Quotienten Länge : Breite für die ersten zwei Zeilen aus. Ist er gleich?"
       : "Der Umfang ist bei allen Rechtecken derselbe. Was heißt das für Länge und Breite zusammen?", 4);
   const kind = choiceBal(rng, "Nein, denn die Produkte Länge · Breite in der letzten Spalte sind verschieden.", [
     "Ja, denn die Breite wird kleiner, wenn die Länge größer wird.",
-    "Ja, denn Länge und Breite ergeben immer denselben Umfang.",
     "Nein, denn die Zuordnung ist proportional, die Summe bleibt gleich.",
     "Ja, denn Länge und Breite gehören zu demselben Rechteck mit festem Umfang und sind deshalb antiproportional.",
-    "Ja, denn die Breite sinkt.",
   ], (option) => option.startsWith("Ja, denn die Breite")
     ? "Das reicht nicht. Auch bei y = 20 − x wird y kleiner. Entscheidend ist, ob das Produkt gleich bleibt. Prüfe es in der letzten Spalte."
     : option.startsWith("Ja, denn Länge")
@@ -262,14 +257,14 @@ function taxi(level: Level, rng: Rng): Draft {
         `Was kostet der Teil, der von der Menge abhängt, für ${t.unit(n)}? Was kommt noch dazu?`,
         `Zur festen Gebühr kommt der Preis je Einheit mal die Menge.; ${t.unit(n)} kosten ${money(g)} + ${fmt(n)} · ${money(p)} = ${money(p1)}.; ${t.unit(2 * n)} kosten ${money(g)} + ${fmt(2 * n)} · ${money(p)} = ${money(p2)}.`),
         hintRetry: `Für ${t.unit(n)}: Rechne ${fmt(n)} · ${money(p)} aus. Danach fehlt noch ein Betrag.` },
-      { ...step(`${name} sagt: „Doppelt so viel, doppelt so teuer.“ Wie viel müsste ${t.ask(2 * n)} nach ${name}s Rechnung kosten?`,
+      { ...step(`${name} sagt: „Doppelt so viel, doppelt so teuer.“ Wie viel müsste ${t.ask(2 * n)} nach ${gen(name)} Rechnung kosten?`,
         [text("nach der Rechnung: ", sgap(r2(naive), { width: 5, decimal: true, unit: "€", mistakes: [mk(p2, "Das ist der richtige Preis. Gesucht ist, was nach der Rechnung von " + name + " herauskäme.")] }))],
         `${name} verdoppelt den Preis für ${t.unit(n)}. Wie viel ist das?`,
         `${name} rechnet 2 · ${money(p1)} = ${money(r2(naive))}.; Der richtige Preis ist ${money(p2)}. Der Unterschied ist ${money(r2(naive - p2))}, das ist genau die feste Gebühr.`),
         hintRetry: `Den Preis für ${t.unit(n)} kennst du schon aus dem ersten Schritt. Was rechnet ${name} damit?` },
       step("Welche Begründung widerlegt die Behauptung?", [reason],
         `Vergleiche ${money(p2)} mit dem Doppelten von ${money(p1)}. Woher kommt der Unterschied?`,
-        `Die feste Gebühr ${money(g)} fällt nur einmal an, in ${name}s Rechnung aber zweimal.; Deshalb ist die Zuordnung nicht proportional.`),
+        `Die feste Gebühr ${money(g)} fällt nur einmal an, in ${gen(name)} Rechnung aber zweimal.; Deshalb ist die Zuordnung nicht proportional.`),
     ],
   };
 }

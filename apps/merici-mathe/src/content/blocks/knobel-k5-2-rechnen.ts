@@ -353,6 +353,21 @@ function evalExpr(nums: number[], ops: Op[], bracket: number): number | null {
   return acc.n;
 }
 
+/** Wert ohne die Einschränkung auf natürliche Zwischenwerte (nur für die Eindeutigkeit) */
+function exactValue(nums: number[], ops: Op[], bracket: number): number {
+  const values = [...nums];
+  const os = [...ops];
+  const calc = (i: number) => {
+    const a = values[i], b = values[i + 1], o = os[i];
+    values.splice(i, 2, o === "+" ? a + b : o === "−" ? a - b : o === "·" ? a * b : a / b);
+    os.splice(i, 1);
+  };
+  if (bracket >= 0) calc(bracket);
+  for (let i = 0; i < os.length;) if (os[i] === "·" || os[i] === ":") calc(i); else i++;
+  while (os.length) calc(0);
+  return values[0];
+}
+
 /** alle Rechenschritte in Worten für den Lösungsweg */
 function exprSteps(nums: number[], ops: Op[], bracket: number): string[] {
   type Tok = number | Op | "(" | ")";
@@ -409,6 +424,14 @@ function operatoren(level: Level, rng: Rng): Draft {
     };
     rec(0, []);
     if (hits !== 1) return null;
+    // auch wer exakt rechnet (Zwischenwert negativ oder ein Bruch), darf keine zweite Belegung finden, z. B. 5 − 6 + 6 = 5
+    let exact = 0;
+    const recExact = (i: number, cur: Op[]) => {
+      if (i === slots) { if (Math.abs(exactValue(nums, cur, brackets) - target) < 1e-9) exact++; return; }
+      for (const o of opSet) recExact(i + 1, [...cur, o]);
+    };
+    recExact(0, []);
+    if (exact !== 1) return null;
     // keine Zahl, bei der alle Rechnungen gleich ausgehen: nicht alle Zahlen gleich
     if (new Set(nums).size < 2) return null;
     return { nums, sol, target };
@@ -464,6 +487,7 @@ function seerose(level: Level, rng: Rng): Draft {
     const d = f ** k;
     return d === 2 ? "die Hälfte" : d === 3 ? "ein Drittel" : d === 4 ? "ein Viertel" : d === 8 ? "ein Achtel" : d === 9 ? "ein Neuntel" : d === 16 ? "ein Sechzehntel" : `ein ${d}tel`;
   };
+  const part = (k: number) => (f ** k === 2 ? "zur Hälfte" : `zu ${frac(k).replace(/^ein /, "einem ")}`);
   const growsLeaf = level === 3 ? `Alle ${p} Tage ${f === 2 ? "verdoppelt" : f === 3 ? "verdreifacht" : "vervierfacht"} sich die Zahl der Blätter` : `Jeden Tag ${f === 2 ? "verdoppelt" : f === 3 ? "verdreifacht" : "vervierfacht"} sich die Zahl der Blätter`;
   const grows = level === 3 ? `Alle ${p} Tage wird sie ${f === 2 ? "doppelt" : `${f}-mal`} so groß` : f === 2 ? "Jeden Tag wird sie doppelt so groß" : f === 3 ? "Jeden Tag wird sie dreimal so groß" : "Jeden Tag wird sie viermal so groß";
   const what = pick(rng, [["Seerose", "der See", "Die Seerose"], ["Alge", "der Teich", "Die Alge"], ["Wasserpflanze", "der Tümpel", "Die Wasserpflanze"]]);
@@ -475,7 +499,7 @@ function seerose(level: Level, rng: Rng): Draft {
     mi(dayOf(2), "Das ist schon zu lange her.", "Du bist zwei Schritte zurückgegangen. Gefragt ist ein einziger Schritt.", "Wie groß war die Fläche einen Schritt vorher? Wie viel Fläche ist am letzten Schritt dazugekommen?", "Ein Schritt zurück genügt.", "zu weit zurück", 0),
   ] });
   const second = ng(dayOf(2), { mistakes: [
-    mi(dayOf(1), "Das ist erst ein Schritt zurück.", `An diesem Tag ist erst ${f === 2 ? "die Hälfte" : f === 3 ? "ein Drittel" : "ein Viertel"} bedeckt. Gesucht ist aber ${frac(2)}.`, "Gehe noch einen Schritt weiter zurück und teile die Fläche noch einmal.", "Zwei Schritte zurück.", "ein Schritt fehlt", 1),
+    mi(dayOf(1), "Das ist erst ein Schritt zurück.", `An diesem Tag ist erst ${f === 2 ? "die Hälfte" : f === 3 ? "ein Drittel" : "ein Viertel"} bedeckt. Gesucht ist aber der Tag, an dem erst ${frac(2)} bedeckt war.`, "Gehe noch einen Schritt weiter zurück und teile die Fläche noch einmal.", "Zwei Schritte zurück.", "ein Schritt fehlt", 1),
     mi(dayOf(3), "Das ist zu weit zurück.", "Du bist einen Schritt zu weit zurückgegangen.", "Wie oft musst du teilen, um auf diesen Bruchteil zu kommen? Zähle die Schritte.", "Es sind genau zwei Schritte.", "zu weit zurück", 1),
   ] });
   const k = level === 3 ? p * randInt(rng, 4, 8) : f === 2 ? randInt(rng, 6, 14) : f === 3 ? randInt(rng, 4, 9) : randInt(rng, 3, 7);
@@ -488,18 +512,20 @@ function seerose(level: Level, rng: Rng): Draft {
   ] });
   const rowsTable = (label: string) => label;
   void rowsTable;
-  const start = `${what[2]} bedeckt am ersten Tag ein kleines Stück. ${grows}. Nach ${fmt(total)} Tagen ist ${what[1]} ganz bedeckt.`;
+  const plant = `die ${what[0]}`;
+  const start = `Am Anfang bedeckt ${plant} nur ein kleines Stück. ${grows}. Nach ${fmt(total)} Tagen ist ${what[1]} ganz bedeckt.`;
+  const startKey = `${what[2]} bedeckt am ersten Tag ein kleines Stück. ${grows}. Nach ${fmt(total)} Tagen ist ${what[1]} ganz bedeckt.`;
   const stepsOut = [
-    stp(`An welchem Tag war ${what[1]} nur ${frac(1)} bedeckt?`, [text(`Das war nach `, half, " Tagen.")],
-      `Zum Schluss wird sie ${f === 2 ? "doppelt" : f === 3 ? "dreimal" : "viermal"} so groß. Wie groß war sie einen Wachstumsschritt davor?`,
+    { ...stp(`Nach wie vielen Tagen war ${what[1]} nur ${part(1)} bedeckt?`, [text(`Das war nach `, half, " Tagen.")],
+      `Bei jedem Wachstumsschritt wird sie ${f === 2 ? "doppelt" : f === 3 ? "dreimal" : "viermal"} so groß. Wie groß war sie einen Schritt vor dem Ende?`,
       `Wie lange dauert ein Wachstumsschritt? Gehe vom Tag ${fmt(total)} genau einen Schritt zurück.`,
-      `Am Tag ${fmt(dayOf(1))} war ${what[1]} nur ${frac(1)} bedeckt.`,
-      [wl("Rückwärts denken", `Zum Schluss wächst sie auf das ${f === 2 ? "Doppelte" : (f === 3 ? "Dreifache" : "Vierfache")}. Einen Schritt davor war es nur ${frac(1)}.`), wl("Tag bestimmen", `Ein Schritt dauert ${p === 1 ? "einen Tag" : `${fmt(p)} Tage`}.`, `${fmt(total)} − ${fmt(p)} = ${fmt(dayOf(1))}`)]),
-    stp(`An welchem Tag war ${what[1]} nur ${frac(2)} bedeckt?`, [text(`Das war nach `, second, " Tagen.")],
+      `Nach ${fmt(dayOf(1))} Tagen war ${what[1]} nur ${part(1)} bedeckt.`,
+      [wl("Rückwärts denken", `Zum Schluss wächst sie auf das ${f === 2 ? "Doppelte" : (f === 3 ? "Dreifache" : "Vierfache")}. Einen Schritt davor war ${what[1]} nur ${part(1)} bedeckt.`), wl("Tag bestimmen", `Ein Schritt dauert ${p === 1 ? "einen Tag" : `${fmt(p)} Tage`}.`, `${fmt(total)} − ${fmt(p)} = ${fmt(dayOf(1))}`)]), keyInstruction: `An welchem Tag war ${what[1]} nur ${frac(1)} bedeckt?` },
+    { ...stp(`Nach wie vielen Tagen war ${what[1]} nur ${part(2)} bedeckt?`, [text(`Das war nach `, second, " Tagen.")],
       "Gehe noch einen Wachstumsschritt weiter zurück. Was passiert mit der Fläche dabei?",
       `Zwei Schritte zurück von Tag ${fmt(total)}. Wie lange dauern zwei Schritte?`,
-      `Am Tag ${fmt(dayOf(2))} war ${what[1]} nur ${frac(2)} bedeckt.`,
-      [wl("Noch einen Schritt zurück", `Wieder teilt sich die Fläche durch ${f}. Dann ist es nur noch ${frac(2)}.`), wl("Tag bestimmen", "Zwei Schritte zurück vom Tag der vollen Fläche.", `${fmt(total)} − ${fmt(2 * p)} = ${fmt(dayOf(2))}`)]),
+      `Nach ${fmt(dayOf(2))} Tagen war ${what[1]} nur ${part(2)} bedeckt.`,
+      [wl("Noch einen Schritt zurück", `Wieder teilt sich die Fläche durch ${f}. Dann ist ${what[1]} nur noch ${part(2)} bedeckt.`), wl("Tag bestimmen", "Zwei Schritte zurück vom Tag der vollen Fläche.", `${fmt(total)} − ${fmt(2 * p)} = ${fmt(dayOf(2))}`)]), keyInstruction: `An welchem Tag war ${what[1]} nur ${frac(2)} bedeckt?` },
     stp(`Eine Pflanze fängt mit einem Blatt an. ${growsLeaf}. Wie viele Blätter sind es nach ${fmt(k)} Tagen?`, [text(`Nach ${fmt(k)} Tagen sind es `, blatt, " Blätter.")],
       `Wie viele Blätter sind es nach dem ersten Wachstumsschritt? Und nach dem zweiten?`,
       `Rechne in Schritten: Jeder Schritt macht aus der Anzahl das ${f === 2 ? "Doppelte" : (f === 3 ? "Dreifache" : "Vierfache")}. Wie viele Schritte sind in ${fmt(k)} Tagen vergangen?`,
@@ -517,9 +543,9 @@ function seerose(level: Level, rng: Rng): Draft {
       "Was ist am letzten Schritt die Fläche vorher, was die Fläche nachher? Wie viel mal so groß ist es?",
       "Wie groß ist die Fläche vor dem letzten Schritt im Vergleich zur vollen Fläche?",
       right,
-      [wl("Fläche vergleichen", "Vor dem letzten Schritt ist die Fläche halb so groß wie danach."), wl("Folgerung", "Der volle See ist doppelt so groß wie einen Schritt davor.")]));
+      [wl("Fläche vergleichen", "Vor dem letzten Schritt ist die Fläche halb so groß wie danach."), wl("Folgerung", "Die ganze Fläche ist doppelt so groß wie die bedeckte Fläche einen Schritt davor.")]));
   }
-  return { intro: [text(start)], steps: stepsOut };
+  return { intro: [{ ...text(start), keyAs: [text(startKey)] }], steps: stepsOut };
 }
 
 export const knobelK5Kap2Blocks: BlockDef[] = [

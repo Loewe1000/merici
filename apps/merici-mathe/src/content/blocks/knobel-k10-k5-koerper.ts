@@ -2,7 +2,7 @@
 // Siehe docs/plan-knobeln/KLASSE-9-10.md. Zahlenlücken mit Rundungsvorgabe (Taschenrechner) und Auswahl mit Rückmeldung.
 // Würfelgebäude (Zahlenraster mit Ansichtenprüfung) fehlt, denn dafür gibt es noch keine Prüffunktion.
 
-import type { BlockDef, Level, Rng } from "../types";
+import type { BlockDef, Level, Rng, WorkedLine } from "../types";
 import { block, type Draft, fmt, line, mr, num, pick, pickOne, retry, rgap, S, tab, text, wl } from "./util-knobel-k10";
 
 const PI = Math.PI;
@@ -19,6 +19,11 @@ function archimedes(level: Level, rng: Rng): Draft {
     [`${fmt(W / 2)} cm³`, "Die Kugel fasst mehr als der Kegel, nicht weniger. Wie oft passt der Kegel in die Kugel?"],
     [`${fmt(4 * W)} cm³`, "So viel fasst die Kugel nicht. Wie oft passt der Kegel in die Kugel, wie oft in den Zylinder?"],
   ], 0);
+  // Neues Beispiel ohne Aussage über den Radius: W kann kleiner sein als der Kegel davor
+  const again = (hint: string, hintRetry: string, worked: WorkedLine[]) => ({
+    ...S(`Ein neues Beispiel. Der Kegel fasst ${fmt(W)} cm³. Wie viel fasst die Kugel, die genau in den passenden Zylinder passt?`, [same()], hint, hintRetry, worked),
+    keyInstruction: `Bei einem größeren Radius fasst der Kegel ${fmt(W)} cm³. Wie viel fasst die Kugel, die genau in den passenden Zylinder passt?`,
+  });
   if (level === 1) {
     const r = pick(rng, Array.from({ length: 24 }, (_, i) => i + 2));
     const vK = (PI * r * r * 2 * r) / 3, vG = (4 * PI * r ** 3) / 3, vZ = PI * r * r * 2 * r;
@@ -35,7 +40,7 @@ function archimedes(level: Level, rng: Rng): Draft {
           line("Kegel im Zylinder: ", num(3, { width: 2, signed: false, decimal: false, mistakes: [mr(2, "So viele Kegel passen in die Kugel.", 0)] }))],
           "Wie oft passt der Kegel in die Kugel, wie oft in den Zylinder?", "Wie oft passt das Volumen des Kegels in das der Kugel?",
           [wl("Verhältnis", "Kegel : Kugel : Zylinder = 1 : 2 : 3.", undefined, [`${fmt(r1(vG))} : ${fmt(r1(vK))} ≈ 2`, `${fmt(r1(vZ))} : ${fmt(r1(vK))} ≈ 3`])]),
-        S(`Bei einem größeren Radius fasst der Kegel ${fmt(W)} cm³. Wie viel fasst die Kugel, die genau in den passenden Zylinder passt?`, [same()], "In welchem Verhältnis stehen Kegel, Kugel und Zylinder?", "Wie oft passt der Kegel in die Kugel?",
+        again("In welchem Verhältnis stehen Kegel, Kugel und Zylinder?", "Wie oft passt der Kegel in die Kugel?",
           [wl("Immer gleich", "Alle drei Volumen sind ein Vielfaches von π · r³. Die Vielfachen sind 2/3, 4/3 und 2. Das Verhältnis ist deshalb immer 1 : 2 : 3.")]),
       ],
     };
@@ -55,7 +60,7 @@ function archimedes(level: Level, rng: Rng): Draft {
         S("Kürze die Verhältnisse. Kegel : Kugel : Zylinder = 1 : □ : □", [text("Teile alle drei Volumen durch das Volumen des Kegels."), line("Kegel : Kugel : Zylinder = 1 : ", num(2, { width: 2, signed: false, decimal: false, mistakes: [mr(3, "Das ist die Zahl für den Zylinder.", 0)] }), " : ", num(3, { width: 2, signed: false, decimal: false, mistakes: [mr(2, "Das ist die Zahl für die Kugel.", 0)] }))],
           "Wie oft passt das Volumen des Kegels in das der Kugel? Wie oft in das des Zylinders?", "Was passiert mit dem Faktor π, wenn du die Volumen durcheinander teilst?",
           [wl("Verhältnis", "Das π und der Faktor r³ kürzen sich: Kegel : Kugel : Zylinder = 1 : 2 : 3.", undefined, [`${vG} : ${vK} = 2`, `${vZ} : ${vK} = 3`])]),
-        S(`Bei einem größeren Radius fasst der Kegel ${fmt(W)} cm³. Wie viel fasst die Kugel, die genau in den passenden Zylinder passt?`, [same()], "In welchem Verhältnis stehen Kegel, Kugel und Zylinder?", "Wie oft passt der Kegel in die Kugel?",
+        again("In welchem Verhältnis stehen Kegel, Kugel und Zylinder?", "Wie oft passt der Kegel in die Kugel?",
           [wl("Immer gleich", "Alle drei Volumen sind ein Vielfaches von π · r³. Das Verhältnis ändert sich nie.")]),
       ],
     };
@@ -75,8 +80,8 @@ function archimedes(level: Level, rng: Rng): Draft {
       S("Der Radius wird verdoppelt. Das Volumen der Kugel wird um welchen Faktor größer?", [line("Faktor: ", num(8, { width: 2, signed: false, decimal: false, mistakes: [mr(4, "Das wäre der Faktor für die Oberfläche, die mit r² wächst. Das Volumen wächst mit r³.", 0), mr(2, "Das ist der Faktor für den Radius selbst. Im Volumen steht r³.", 0)] }))],
         "Wie oft kommt der Radius im Volumen als Faktor vor?", "Das Volumen enthält r³. Setze 2r ein: (2r)³.",
         [wl("Verdoppelter Radius", "Setzt man 2r ein, wird aus r³ der Term (2r)³ = 8r³. Das Volumen wird 8-mal so groß.", undefined, ["2³ = 8"])]),
-      S(`Bei einem größeren Radius fasst der Kegel ${fmt(W)} cm³. Wie viel fasst die Kugel, die genau in den passenden Zylinder passt?`, [same()], "In welchem Verhältnis stehen Kegel, Kugel und Zylinder?", "Wie oft passt der Kegel in die Kugel?",
-        [wl("Immer gleich", "Das Verhältnis Kegel : Kugel : Zylinder ist 1 : 2 : 3, bei jedem Radius.")]),
+      again("In welchem Verhältnis stehen Kegel, Kugel und Zylinder?", "Wie oft passt der Kegel in die Kugel?",
+          [wl("Immer gleich", "Das Verhältnis Kegel : Kugel : Zylinder ist 1 : 2 : 3, bei jedem Radius.")]),
     ],
   };
 }
@@ -88,8 +93,15 @@ function dose(level: Level, rng: Rng): Draft {
   const V = pick(rng, [250, 330, 400, 500, 600, 750, 1000, 1250, 1500, 2000]);
   const r0 = Math.cbrt(V / (2 * PI));
   const m = Math.round(r0);
-  const rs = retry(() => { const off = pick(rng, [[-1, 0, 1], [-1, 0, 2], [-2, 0, 1], [-2, -1, 1]]); const r = off.map((o) => m + o); return r.every((x) => x >= 2) ? r : null; });
   const h = (r: number) => V / (PI * r * r), O = (r: number) => 2 * PI * r * r + (2 * V) / r;
+  const rs = retry(() => {
+    const off = pick(rng, [[-1, 0, 1], [-1, 0, 2], [-2, 0, 1], [-2, -1, 1]]);
+    const r = off.map((o) => m + o);
+    if (!r.every((x) => x >= 2)) return null;
+    // die kleinste Oberfläche muss sich sichtbar von der zweitkleinsten unterscheiden
+    const [low, next] = r.map(O).sort((x, y) => x - y);
+    return next - low >= 2 ? r : null;
+  });
   const best = rs.reduce((b, r) => (O(r) < O(b) ? r : b), rs[0]);
   const rowsTable = rs.map((r) => [`${r} cm`, [rgap(h(r), 1, [mr(V / (PI * r), "Das wäre ohne Quadrat im Nenner gerechnet. Die Grundfläche ist π mal r zum Quadrat.", 0)], { unit: "cm", width: 5 })],
     [rgap(O(r), 0, [mr(2 * PI * r * h(r), "Das ist nur die Mantelfläche. Dazu kommen Deckel und Boden.", 0), mr(PI * r * r + 2 * PI * r * h(r), "Es fehlt eine Kreisfläche: Die Dose hat Deckel und Boden.", 0)], { unit: "cm²", width: 5, roundSlack: 3 })]]);
@@ -208,9 +220,10 @@ function pyramiden(level: Level, rng: Rng): Draft {
             line(`Grundfläche ${b} · ${c} mit Höhe ${a}: `, g(b * c, a, 0)), line(`Grundfläche ${a} · ${c} mit Höhe ${b}: `, g(a * c, b, 1)), line(`Grundfläche ${a} · ${b} mit Höhe ${c}: `, g(a * b, c, 2))],
           "Welche Kante steht senkrecht auf der jeweiligen Grundfläche?", "Wie berechnest du das Volumen aus G und h?",
           [wl("Drei Pyramiden", "Jede Pyramide: ein Drittel mal Grundfläche mal Höhe.", undefined, [`${b * c} · ${a} : 3 = ${fmt((b * c * a) / 3)} cm³`, `${a * c} · ${b} : 3 = ${fmt((a * c * b) / 3)} cm³`, `${a * b} · ${c} : 3 = ${fmt((a * b * c) / 3)} cm³`])]),
-        S("Addiere die drei Volumen. Wie viel cm³ ergeben sie zusammen?", [line("Zusammen ", num(vol, { width: 5, unit: "cm³", signed: false, mistakes: [mr(vol / 3, "Das ist nur eine Pyramide. Addiere alle drei.", 0)] }))],
+        { ...S("Probe: Addiere die drei Volumen und vergleiche mit dem Quader. Wie viel cm³ ergeben sie zusammen?", [line("Zusammen ", num(vol, { width: 5, unit: "cm³", signed: false, mistakes: [mr(vol / 3, "Das ist nur eine Pyramide. Addiere alle drei.", 0)] }))],
           "Wie viele Pyramiden sind es, und wie groß ist jede?", "Wie groß ist der Quader selbst? Vergleiche mit deinem Ergebnis.",
-          [wl("Probe", `Die drei Pyramiden füllen den Quader mit ${a} · ${b} · ${c} = ${fmt(vol)} cm³.`)]),
+          [wl("Probe", `Die Summe ist so groß wie der Quader: ${a} · ${b} · ${c} = ${fmt(vol)} cm³. Die Formel passt also zur Zerlegung.`)]),
+          keyInstruction: "Addiere die drei Volumen. Wie viel cm³ ergeben sie zusammen?" },
       ],
     };
   }

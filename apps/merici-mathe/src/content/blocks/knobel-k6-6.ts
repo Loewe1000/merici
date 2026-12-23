@@ -310,7 +310,7 @@ function achtWinkel(level: Level, rng: Rng): Draft {
     ? text(`Die Geraden g und h sind parallel, die Gerade t schneidet beide. Der Winkel ${ratioFirst ? "α₁ ist" : "β₁ ist"} ${k}-mal so groß wie ${ratioFirst ? "β₁" : "α₁"}. Die Zeichnung ist nicht maßstäblich.`)
     : text(`Die Geraden g und h sind parallel, die Gerade t schneidet beide. Der Winkel ${NAME8[given]} beträgt ${deg(givenValue)}. Die Zeichnung ist nicht maßstäblich.`);
   const steps: Step[] = [
-    { ...step("Bestimme alle anderen Winkel.", [fig, row(0, 4), row(4, 8)],
+    { keyInstruction: "Bestimme alle anderen Winkel.", ...step(level === 3 ? "Bestimme alle acht Winkel." : "Bestimme alle anderen Winkel.", [fig, row(0, 4), row(4, 8)],
       level === 3
         ? `α₁ und β₁ liegen nebeneinander und ergeben zusammen 180°. Was bedeutet „${k}-mal so groß“ für die Teile?`
         : `Suche zuerst Winkel am selben Punkt, die zu ${NAME8[given]} neben- oder gegenüberliegen. Was gilt für sie?`,
@@ -384,7 +384,7 @@ const TRAIT: Record<Quad, string> = {
   Quadrat: "vier gleich lange Seiten, vier rechte Winkel, vier Symmetrieachsen.",
   Rechteck: "vier rechte Winkel, gleich lange Diagonalen, zwei Symmetrieachsen durch die Seitenmitten.",
   Raute: "vier gleich lange Seiten, senkrechte Diagonalen, zwei Symmetrieachsen durch die Ecken.",
-  Parallelogramm: "zwei Paare paralleler Seiten, keine Symmetrieachse, sich halbierende Diagonalen.",
+  Parallelogramm: "zwei Paare paralleler Seiten, sich halbierende Diagonalen und im allgemeinen Fall keine Symmetrieachse.",
   Drachen: "zwei Paare gleich langer Nachbarseiten, eine Symmetrieachse durch zwei Ecken.",
   "gleichschenkliges Trapez": "ein Paar paralleler Seiten, gleich lange Diagonalen, eine Symmetrieachse durch die Seitenmitten.",
 };
@@ -438,11 +438,17 @@ function viereckSteckbrief(level: Level, rng: Rng): Draft {
     const more = sample(rng, STATEMENTS.filter((p) => !yes.includes(p) && !no.includes(p)), 1);
     const picks = shuffle(rng, [...yes, ...no, ...more]);
     const lines = picks.map((p) => text(`${p.text} `, { gap: "select", options: ["stimmt", "stimmt nicht"], answer: p.ok ? 0 : 1, mistakes: [{ option: p.ok ? 1 : 0, message: p.hint }] } as Inline));
-    steps.push(step("Jetzt gilt das Haus der Vierecke: Eine Sorte kann auch zu einer anderen gehören, wenn sie deren Eigenschaften hat. Welche Aussagen stimmen?", lines,
+    const houseStep = step("Denke an das Haus der Vierecke: Eine Sorte kann auch zu einer anderen gehören, wenn sie deren Eigenschaften hat. Welche Aussagen stimmen?", lines,
       "Prüfe jede Aussage: Hat die erste Figur alle Eigenschaften der zweiten?",
-      picks.map((p) => `${p.text} Das ${p.ok ? "stimmt" : "stimmt nicht"}.`).join(";\n")));
+      picks.map((p) => `${p.text} Das ${p.ok ? "stimmt" : "stimmt nicht"}.`).join(";\n"));
+    steps.push({ ...houseStep, keyInstruction: "Jetzt gilt das Haus der Vierecke: Eine Sorte kann auch zu einer anderen gehören, wenn sie deren Eigenschaften hat. Welche Aussagen stimmen?" });
   }
-  return { intro: [text("Jedes Viereck gehört zu genau einer dieser Sorten. Ein Quadrat zählt hier nur als Quadrat, nicht als Rechteck oder Raute.")], steps };
+  const intro: Content = {
+    ...text("Jeder Steckbrief gehört zu einem anderen Namen. Nimm den Namen, der am genauesten passt. Ein Quadrat ist zum Beispiel auch ein Rechteck, aber „Quadrat“ passt genauer."),
+    // früherer Wortlaut, Fingerabdruck wie vorher
+    keyAs: [text("Jedes Viereck gehört zu genau einer dieser Sorten. Ein Quadrat zählt hier nur als Quadrat, nicht als Rechteck oder Raute.")],
+  };
+  return { intro: [intro], steps };
 }
 
 // ===========================================================================
@@ -467,7 +473,12 @@ const FULL: number[][] = [[4, 8, 8], [3, 12, 12], [4, 6, 12], [3, 6, 3, 6], [3, 
 
 function parkett(level: Level, rng: Rng): Draft {
   const starts = ["Ein Boden soll lückenlos mit regelmäßigen Vielecken belegt werden.", "Mira legt Fliesen in Form regelmäßiger Vielecke.", "Ein Pflasterer plant einen Gehweg aus regelmäßigen Vielecken.", "Emil entwirft ein Muster aus regelmäßigen Vielecken."];
-  const intro = text(`${pick(rng, starts)} Alle Seiten sind gleich lang. Am Punkt P treffen mehrere Ecken zusammen. Sie füllen den Raum um P, wenn ihre Winkel zusammen genau 360° ergeben.`);
+  const start = `${pick(rng, starts)} Alle Seiten sind gleich lang. Am Punkt P treffen mehrere Ecken zusammen.`;
+  // keyAs: früherer Wortlaut („füllen den Raum“), Fingerabdruck wie vorher
+  const intro: Content = {
+    ...text(`${start} Sie füllen die Fläche um P lückenlos, wenn ihre Winkel zusammen genau 360° ergeben.`),
+    keyAs: [text(`${start} Sie füllen den Raum um P, wenn ihre Winkel zusammen genau 360° ergeben.`)],
+  };
   if (level === 1) {
     const n = pick(rng, [3, 4, 5, 6, 8, 9, 10, 12, 15, 18, 20, 24, 30]);
     const w = inner(n);
@@ -532,7 +543,10 @@ function parkett(level: Level, rng: Rng): Draft {
   const restShown = shuffle(rng, rest);
   const wm = inner(missing);
   return {
-    intro: [intro, text(`Am Punkt P treffen sich ${listPolys(restShown)} und noch ein weiteres regelmäßiges Vieleck. Zusammen füllen sie den Raum um P genau.`)],
+    intro: [intro, {
+      ...text(`Am Punkt P treffen sich ${listPolys(restShown)} und noch ein weiteres regelmäßiges Vieleck. Zusammen füllen sie die Fläche um P genau.`),
+      keyAs: [text(`Am Punkt P treffen sich ${listPolys(restShown)} und noch ein weiteres regelmäßiges Vieleck. Zusammen füllen sie den Raum um P genau.`)],
+    }],
     steps: [
       { ...step("Welches Vieleck fehlt? Berechne erst den Winkel, der noch fehlt, dann die Zahl der Ecken.",
         [text("Der fehlende Winkel ist ", agap(wm, { mistakes: [mk(360 - sumOf([...new Set(rest)].map(inner)), "Gleiche Vielecke zählen mehrfach. Jedes genannte Vieleck bringt seinen Winkel mit.", "Addiere die Innenwinkel aller genannten Vielecke, auch gleicher, und ziehe sie von 360° ab.")].filter((m) => m.value !== wm) }), "° groß."), text("Das fehlende Vieleck hat ", num(missing, { width: 2, mistakes: [mk(Math.round(360 / wm), "Das ist die Zahl der Vielecke dieser Sorte, die um einen Punkt passen würden. Gesucht ist die Zahl der Ecken.", "Probiere n = 3, 4, 5 … und rechne jeweils (n − 2) · 180° : n.")].filter((m) => m.value !== missing) }), " Ecken.")],

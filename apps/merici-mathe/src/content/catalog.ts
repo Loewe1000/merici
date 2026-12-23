@@ -1149,7 +1149,7 @@ export const klasse5: Book = {
               "coverage": "new",
               "levels": {
                 "1": "auf Zehner oder Hunderter",
-                "2": "auf Hunderter oder Tausender, dazu wie viele Zahlen es gibt",
+                "2": "auf Zehner, Hunderter oder Tausender, dazu wie viele Zahlen unter oder über dem gerundeten Wert passen",
                 "3": "zwei Rundungen zugleich (Hunderter und Tausender)"
               },
               "typeHint": "Zahlenlücken, offene Antworten mit Bedingung (alle Lösungen im Bereich, verschieden)",
@@ -1173,7 +1173,7 @@ export const klasse5: Book = {
             {
               "id": "knobel-zahl-kaprekar",
               "title": "Die Zahl, die immer herauskommt",
-              "description": "Aus den Ziffern einer Zahl die größte und die kleinste Zahl bilden und abziehen. Mit dem Ergebnis geht es weiter. Alle Startzahlen führen zu 495 (drei Ziffern) oder 6174 (vier Ziffern).",
+              "description": "Aus den Ziffern einer Zahl die größte und die kleinste Zahl bilden und abziehen. Mit dem Ergebnis geht es weiter. Was kommt am Ende heraus?",
               "coverage": "new",
               "levels": {
                 "1": "drei Ziffern, größte und kleinste Zahl stehen da, nur abziehen",
@@ -2550,7 +2550,7 @@ export const klasse5: Book = {
               "description": "Gehe über ein Gitter mit Rechenfeldern von oben links nach unten rechts, nur nach rechts oder unten. Jedes Feld rechnet mit. Am Ziel muss genau die Zielzahl herauskommen, es gibt immer nur einen Weg.",
               "coverage": "new",
               "levels": {
-                "1": "3 mal 3 Felder mit +, − und ·, in den ersten zwei Runden stehen die Zwischenergebnisse auf den Feldern",
+                "1": "3 mal 3 Felder mit +, − und ·, die Zwischenergebnisse erscheinen erst am Ziel",
                 "2": "3 mal 4 Felder, auch :, die Zwischenergebnisse rechnest du selbst",
                 "3": "die Felder bilden einen Term mit Klammerfeldern, es gilt Punkt vor Strich (Falle: von links nach rechts gerechnet käme bei einem anderen Weg das Ziel heraus)"
               },
@@ -3228,8 +3228,8 @@ export const klasse5: Book = {
               "description": "In Streifen und Gittern aus Kästchen alle Rechtecke zählen, auch die großen, das Muster entdecken und begründen, warum man malnehmen darf.",
               "coverage": "new",
               "levels": {
-                "1": "Streifen aus 1 bis 5 Kästchen in einer Tabelle, dann ein längerer Streifen",
-                "2": "Gitter bis 3 mal 4, erst eine Reihe, dann das ganze Gitter",
+                "1": "fünf Streifen mit je einem Kästchen mehr in einer Tabelle, dann ein längerer Streifen",
+                "2": "Gitter bis 36 Kästchen, erst eine Reihe, dann das ganze Gitter",
                 "3": "größere Gitter mit Begründung"
               },
               "typeHint": "Tabelle mit Zahlenlücken, Zahlenlücken, Auswahl der Begründung",
@@ -3272,7 +3272,7 @@ export const klasse5: Book = {
               "levels": {
                 "1": "Quadrat, Rechteck, Raute, Parallelogramm, zwei Aussagen",
                 "2": "alle sechs Vierecksarten, drei Aussagen",
-                "3": "drei oder vier Aussagen, dann „Welche Vierecke passen zu beiden Aussagen?“ (Mehrfachauswahl)"
+                "3": "drei oder vier Aussagen, dann „Welche Vierecke haben immer beide Eigenschaften?“ (Mehrfachauswahl)"
               },
               "typeHint": "Auswahl",
               "digital": "gut",
@@ -3285,7 +3285,7 @@ export const klasse5: Book = {
               "coverage": "new",
               "levels": {
                 "1": "Rechteck und Quadrat mit Seiten auf den Gitterlinien",
-                "2": "Parallelogramm (mehrere richtige Punkte) und schräges Rechteck, die App zeichnet das Viereck nicht",
+                "2": "Parallelogramm (mehrere richtige Punkte) und schräges Rechteck, die App zeichnet das Viereck erst nach der Lösung",
                 "3": "schräges Quadrat, Raute, Drachen und ein Parallelogramm mit allen drei Möglichkeiten"
               },
               "typeHint": "Spiel (Gitterpunkt antippen oder mit x und y einstellen, dann Prüfen), allein gegen die App",
@@ -3853,7 +3853,7 @@ export const klasse5: Book = {
               "levels": {
                 "1": "Zaun rundum, Tabelle der Flächen, welche Form ist am größten",
                 "2": "Zaun an einer Hauswand, Breite und Fläche, wie sieht das größte Beet aus",
-                "3": "Zaun an einer Hauswand mit ungerader Länge, genau eine Breite ist am besten"
+                "3": "Zaun an einer Hauswand mit ungerader Länge, nur ganze Meter"
               },
               "typeHint": "Tabelle mit Zahlenlücken, Zahlenlücken, Auswahl",
               "digital": "gut",
@@ -3865,8 +3865,8 @@ export const klasse5: Book = {
               "description": "Aus Quadratfliesen Rechtecke legen: wie viele verschiedene gibt es, welches hat den kleinsten Umfang, und aus Fläche und Umfang die Seiten bestimmen.",
               "coverage": "new",
               "levels": {
-                "1": "Fläche 12 bis 50, zu jeder Breite die Länge",
-                "2": "Fläche 24 bis 90, Anzahl der Rechtecke und kleinster Umfang",
+                "1": "Fläche 12 bis 60, zu jeder Breite die Länge",
+                "2": "Fläche 24 bis 120, Anzahl der Rechtecke und kleinster Umfang",
                 "3": "Fläche und Umfang sind gegeben, die beiden Seiten gesucht (beide Reihenfolgen zählen)"
               },
               "typeHint": "Tabelle mit Zahlenlücken, Zahlenlücken",
@@ -3881,7 +3881,7 @@ export const klasse5: Book = {
               "levels": {
                 "1": "vier Figuren aus 6 Kästchen, zwei Umfänge zählen, die größte oder kleinste Figur wählen",
                 "2": "fünf Figuren aus 7 oder 8 Kästchen, alle Figuren mit einem bestimmten Umfang wählen",
-                "3": "kleinster und größter Umfang bei 5 bis 24 Kästchen"
+                "3": "kleinster und größter Umfang bei 5 bis 30 Kästchen"
               },
               "typeHint": "Zahlenlücken, Auswahl mit Bildkärtchen",
               "digital": "gut",
@@ -3893,9 +3893,9 @@ export const klasse5: Book = {
               "description": "Mit einem Zaun ein Rechteck bauen. Stelle die Seiten ein und beobachte live, wie sich Fläche und Zaun verändern. Eine Tabelle sammelt die Versuche, so entdeckst du das Quadrat als beste Form.",
               "coverage": "new",
               "levels": {
-                "1": "Zaun fest lang, größte Fläche suchen, Fläche wird live gezeigt",
+                "1": "Zaun fest lang, größte Fläche suchen, die Fläche von 5 Rechtecken messen",
                 "2": "eine Seite ist die Hauswand, die Fläche jedes Versuchs rechnest du selbst",
-                "3": "Fläche fest, die Zaunlänge jedes Versuchs rechnest du selbst"
+                "3": "Fläche fest, die Seiten suchst du selbst und rechnest die Zaunlänge jedes Versuchs"
               },
               "typeHint": "Spiel (Schieber oder − und +, Anzeige von Fläche und Zaun), allein gegen die App",
               "digital": "gut",
@@ -4532,8 +4532,8 @@ export const klasse5: Book = {
               "coverage": "new",
               "levels": {
                 "1": "8 bis 36 Würfel, alle Quader in einer Tabelle, welcher braucht am wenigsten Folie",
-                "2": "24 bis 60 Würfel, kleinste Oberfläche und die Maße des Quaders",
-                "3": "60 bis 180 Würfel, kleinste und größte Oberfläche"
+                "2": "24 bis 60 Würfel, kleinste Oberfläche und Anzahl der möglichen Quader",
+                "3": "60 bis 180 Würfel, kleinste Oberfläche, Anzahl der Quader und größte Oberfläche"
               },
               "typeHint": "Tabelle mit Zahlenlücken (Oberfläche), Auswahl, Zahlenlücken",
               "digital": "gut",
@@ -4545,7 +4545,7 @@ export const klasse5: Book = {
               "description": "Ein Würfel oder Quader aus kleinen Würfeln wird außen bemalt und zerlegt. Wie viele kleine Würfel haben drei, zwei, eine oder keine bemalte Seite?",
               "coverage": "new",
               "levels": {
-                "1": "Würfel aus 3 mal 3 mal 3 bis 6 mal 6 mal 6 kleinen Würfeln",
+                "1": "Würfel aus 3 mal 3 mal 3 bis 9 mal 9 mal 9 kleinen Würfeln",
                 "2": "Quader mit Kanten von 3 bis 5",
                 "3": "Quader mit Kanten von 3 bis 7, dazu eine Begründung für die 8 Ecken"
               },
@@ -5053,7 +5053,7 @@ export const klasse5: Book = {
             {
               "id": "knobel-teil-fehlende-ziffer",
               "title": "Fehlende Ziffer",
-              "description": "Eine fehlende Ziffer so ergänzen, dass eine Zahl durch 2, 3, 5 oder 9 teilbar ist. Danach Zahlen nennen, die zwei Regeln zugleich erfüllen, oder die kleinste und die größte passende Zahl finden.",
+              "description": "Eine fehlende Ziffer so ergänzen, dass eine Zahl durch 3 oder 9 teilbar ist. Danach Zahlen nennen, die zwei Regeln zugleich erfüllen, oder die kleinste und die größte passende Zahl finden.",
               "coverage": "new",
               "levels": {
                 "1": "dreistellige Zahl mit einer fehlenden Ziffer, durch 3 oder 9 teilbar, dazu wie viele Ziffern passen",
@@ -5100,7 +5100,7 @@ export const klasse5: Book = {
               "levels": {
                 "1": "Anfang 1, 2, 4 (Vielfaches von a): Verdoppeln gegen wachsende Unterschiede, je eine Zahl",
                 "2": "Verdoppeln, Verdreifachen oder Vervierfachen gegen wachsende Unterschiede, je zwei Zahlen",
-                "3": "bei einem Kind ist die Regel nicht genannt und muss aus den Unterschieden gefunden werden"
+                "3": "je drei Zahlen, dazu die Frage, was das Beispiel zeigt"
               },
               "typeHint": "Zahlenlücken, Auswahl der Begründung",
               "digital": "gut",
@@ -5109,7 +5109,7 @@ export const klasse5: Book = {
             {
               "id": "spiel-teilerjagd",
               "title": "Spiel: Teilerjagd",
-              "description": "Zahlen von 1 bis N liegen auf der Tafel. Nimm eine Zahl und bekomme sie als Punkte, dein Gegner bekommt ihre Teiler, die noch da sind. Gewählt werden darf nur eine Zahl, zu der noch ein Teiler liegt. Kann der Nächste nicht mehr ziehen, bekommt der letzte Zieher alle übrigen Zahlen.",
+              "description": "Zahlen von 1 bis N liegen auf der Tafel. Nimm eine Zahl und bekomme sie als Punkte, dein Gegner bekommt ihre Teiler, die noch da sind. Gewählt werden darf nur eine Zahl, zu der noch ein Teiler liegt. Geht kein Zug mehr, zählen die übrigen Zahlen für niemanden. Wer mehr Punkte hat, gewinnt.",
               "coverage": "new",
               "levels": {},
               "typeHint": "Spiel (Zahl antippen und nehmen), gegen die App oder zu zweit an zwei Tablets",
@@ -5119,7 +5119,7 @@ export const klasse5: Book = {
             {
               "id": "spiel-teiler-bingo",
               "title": "Spiel: Teiler-Bingo",
-              "description": "Auf der Karte stehen Zahlen. Die App nennt einen Hinweis wie „teilbar durch 3 und durch 4“. Tippe die Zahl an, die genau passt, und fülle eine Reihe.",
+              "description": "Auf der Karte stehen Zahlen. Die App nennt einen Hinweis wie „teilbar durch 3 und durch 4“. Tippe die Zahl an, die genau passt, und fülle eine Reihe. Manchmal passt keine Zahl der Karte.",
               "coverage": "new",
               "levels": {
                 "1": "Endziffernregeln (2, 5, 10) und Stellenzahl",
@@ -6280,8 +6280,8 @@ export const klasse5: Book = {
               "coverage": "new",
               "levels": {
                 "1": "fünf Felder sind vorgegeben",
-                "2": "drei Felder sind vorgegeben",
-                "3": "nur zwei Felder sind vorgegeben"
+                "2": "vier Felder sind vorgegeben",
+                "3": "nur drei Felder sind vorgegeben, die Mitte fehlt"
               },
               "typeHint": "Zahlenlücke, Tabelle mit Zahlenlücken",
               "digital": "gut",

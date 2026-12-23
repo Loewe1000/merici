@@ -176,7 +176,7 @@ function reasonStep(rng: Rng, it: Item): Step {
 const SYMWORD: Record<Cls, string> = { even: "achsensymmetrisch zur y-Achse", odd: "punktsymmetrisch zum Ursprung", none: "weder achsensymmetrisch noch punktsymmetrisch" };
 
 function exponentStep(level: Level, rng: Rng): Step {
-  const nm = pick(rng, NAMES);
+  const nm = pick(rng, ["r", "s", "u", "v", "w"]); // Namen, die in den Schritten davor nicht vorkommen
   const lo = level === 2 ? 1 : 2;
   const range = Array.from({ length: 9 - lo + 1 }, (_, i) => lo + i);
   let txt: string, target: Cls, needEven: boolean, why: string, hint: string, hintRetry: string;
@@ -220,8 +220,14 @@ export function symmetrieSteps(level: Level, rng: Rng): Step[] {
     if (!list.some((x) => x.factors)) return null;
     return list;
   });
-  const def = items.filter((x) => x.factors);
-  const steps = [reasonStep(rng, pick(rng, def)), matchStep(level, items)];
+  // Das Produkt der Begründungsfrage steht nicht in der Zuordnung, sonst wäre dort eine Zeile schon gelöst
+  const key = (x: Item) => x.txt.split(" · ").sort().join("|");
+  const used = new Set(items.map(key));
+  const extra = retry(() => {
+    const it = makeProduct(rng, pick(rng, ["EE", "OO", "EO"] as PType[]), "q");
+    return used.has(key(it)) ? null : it;
+  });
+  const steps = [reasonStep(rng, extra), matchStep(level, items)];
   if (level >= 2) steps.push(exponentStep(3, rng));
   return steps;
 }

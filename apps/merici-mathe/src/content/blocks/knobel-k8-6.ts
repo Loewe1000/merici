@@ -3,7 +3,7 @@
 
 import type { BlockDef, Content } from "../types";
 import {
-  ALL, block, choose, selectMix, type Draft, fmt, mk, pick, randInt, retry, sgap, st, table, text, ugap,
+  ALL, block, choose, keyedChoice, selectMix, type Draft, fmt, mk, pick, randInt, retry, sgap, st, table, text, ugap,
 } from "./util-knobel-k8";
 import { fgap, type Fr, fr, wf, wfs } from "./util-k8-k6";
 
@@ -23,6 +23,7 @@ function wege(level: Lvl, rng: () => number): Draft {
   let intro: Content[];
   let steps;
   let demo: [string, string] = ["", ""];
+  let oldDemo: [string, string] | null = null;
   if (level === 1) {
     const v = randInt(rng, 2, 5), h = randInt(rng, 3, 6), n = randInt(rng, 2, 4);
     const total = v * h * n;
@@ -90,7 +91,8 @@ function wege(level: Lvl, rng: () => number): Draft {
     const letter = pick(rng, ["A", "B", "K", "M", "S", "T"]);
     const L = 26;
     const total = L ** nl * 10 ** nd;
-    demo = [`26 · 26${nl === 3 ? " · 26" : ""} · 10 · 10${nd >= 3 ? " · 10" : ""}`, `26 + 26${nl === 3 ? " + 26" : ""} + 10 + 10${nd >= 3 ? " + 10" : ""}`];
+    demo = [times([...Array(nl).fill(L), ...Array(nd).fill(10)]), [...Array(nl).fill(L), ...Array(nd).fill(10)].join(" + ")];
+    oldDemo = [`26 · 26${nl === 3 ? " · 26" : ""} · 10 · 10${nd >= 3 ? " · 10" : ""}`, `26 + 26${nl === 3 ? " + 26" : ""} + 10 + 10${nd >= 3 ? " + 10" : ""}`];
     const distinct = falling(L, nl) * 10 ** nd;
     const fixed = L ** (nl - 1) * 10 ** nd;
     const parts = (a: number[], b: number[]) => times([...a, ...b]);
@@ -112,28 +114,34 @@ function wege(level: Lvl, rng: () => number): Draft {
       ),
       st(
         `Wie viele Passwörter fangen mit dem Buchstaben ${letter} an? Wiederholungen sind wieder erlaubt.`,
-        [text("Es gibt ", ugap(fixed, { width: 7, mistakes: [mk(total, "Der erste Buchstabe ist festgelegt. Er hat nur eine Möglichkeit."), mk(10 ** nd, `Die übrigen ${nl - 1} Buchstaben dürfen beliebig sein.`)] }), " solche Passwörter.")],
+        [text("Es gibt ", ugap(fixed, { width: 7, mistakes: [mk(total, "Der erste Buchstabe ist festgelegt. Er hat nur eine Möglichkeit."), mk(10 ** nd, nl === 2 ? "Der zweite Buchstabe darf beliebig sein." : "Die beiden anderen Buchstaben dürfen beliebig sein.")] }), " solche Passwörter.")],
         "Wie viele Möglichkeiten hat der erste Buchstabe jetzt? Wie viele die übrigen Stellen?",
         "Wie viele Möglichkeiten hat der festgelegte Buchstabe, wie viele die übrigen Stellen?",
         `${parts([1, ...Array(nl - 1).fill(L)], Array(nd).fill(10))} = ${big(fixed)}.`,
       ),
     ];
   }
-  steps.push(st(
+  const why = st(
     `Warum rechnet man ${demo[0]} und nicht ${demo[1]}? Welche Begründung stimmt?`,
-    [choose(rng, "Zu jeder Wahl der ersten Stufe gehören alle Möglichkeiten der nächsten.", [
+    [keyedChoice(choose(rng, "Zu jeder Wahl der ersten Stufe gehören alle Möglichkeiten der nächsten.", [
       "Mal ergibt immer die größere Zahl.",
       "Man zählt erst alle Äste der ersten Stufe und dann die der zweiten dazu.",
-      "Jede Stufe hat dieselbe Zahl von Möglichkeiten, deshalb vervielfacht man diese eine Zahl so oft, wie es Stufen gibt, auch wenn die Zahlen verschieden sind.",
+      "Man darf nur dann multiplizieren, wenn jede Stufe gleich viele Möglichkeiten hat. Sonst müsste man addieren.",
     ], [
       "Das ist keine Begründung für die Aufgabe. Überlege am Baum: Wie viele Äste kommen an jedem Ast der ersten Stufe dazu?",
       "Beim Zusammenzählen würden die Möglichkeiten nur nebeneinanderstehen. Hier werden sie aber kombiniert.",
-      "Die Stufen haben nicht immer dieselbe Zahl von Möglichkeiten. Überlege am Baum: Was passiert an jedem Ast der ersten Stufe?",
+      "Auch bei verschieden vielen Möglichkeiten je Stufe wird multipliziert. Überlege am Baum: Was passiert an jedem Ast der ersten Stufe?",
+    ]), "Zu jeder Wahl der ersten Stufe gehören alle Möglichkeiten der nächsten.", [
+      "Mal ergibt immer die größere Zahl.",
+      "Man zählt erst alle Äste der ersten Stufe und dann die der zweiten dazu.",
+      "Jede Stufe hat dieselbe Zahl von Möglichkeiten, deshalb vervielfacht man diese eine Zahl so oft, wie es Stufen gibt, auch wenn die Zahlen verschieden sind.",
     ])],
     "Stell dir den Baum vor. Wie viele Äste wachsen an jedem Ast der ersten Stufe?",
     "Wenn die erste Stufe 3 Äste hat und an jedem davon einige neue wachsen: Wie rechnest du die Pfade aus?",
     "Zu jedem Pfad der ersten Stufe gibt es alle Möglichkeiten der nächsten Stufe.; Deshalb multipliziert man die Zahl der Möglichkeiten je Stufe.",
-  ));
+  );
+  if (oldDemo) why.keyInstruction = `Warum rechnet man ${oldDemo[0]} und nicht ${oldDemo[1]}? Welche Begründung stimmt?`;
+  steps.push(why);
   return { intro, steps };
 }
 
@@ -182,10 +190,10 @@ function mindestens(level: Lvl, rng: () => number): Draft {
   const step2 = st(
     `Wie groß ist die Wahrscheinlichkeit für „${noneWord}“ bei allen ${n} ${spec.cap}? Rechne entlang des einen Pfades im Baum.`,
     [text(`P(${noneWord} in ${n} Versuchen) = `, fgap(noneN, wfs(
-      wf(wrongSum, `Entlang eines Pfades wird multipliziert, nicht addiert. Beachte: ${n} mal dasselbe Ergebnis hintereinander.`),
+      wf(wrongSum, `Entlang eines Pfades wird multipliziert, nicht addiert. Beachte: ${n}-mal hintereinander passiert dasselbe.`),
       wf(wrongNoOne, `Das wäre der Pfad, auf dem immer ${eventName} fällt. Gesucht ist der Pfad ohne ${eventName === "Kopf" ? "Kopf" : eventName}.`),
     )))],
-    `Auf dem einen Pfad steht ${n} mal ${noneWord} hintereinander. Welche Pfadregel gilt für die Wahrscheinlichkeit eines Pfades?`,
+    `Auf dem einen Pfad steht ${n}-mal hintereinander „${noneWord}“. Welche Pfadregel gilt für die Wahrscheinlichkeit eines Pfades?`,
     "Welche Pfadregel gilt für die Wahrscheinlichkeit entlang eines Pfades? Wie oft kommt der einzelne Wert vor?",
     `Pfadregel: ${Array(n).fill(ft(none1)).join(" · ")} = ${ft(noneN)}.; Das ist die Wahrscheinlichkeit des einen Pfades ohne ${eventName}.`,
   );
@@ -221,17 +229,18 @@ function mindestens(level: Lvl, rng: () => number): Draft {
   const thr = thrList.find((t) => needFor(t) <= 5) ?? 0.5;
   const need = needFor(thr);
   const stepThr = st(
-    `Wie oft muss ${nm} mindestens versuchen, damit die Wahrscheinlichkeit für „mindestens einmal ${eventName}“ größer als ${fmt(thr * 100)} % ist? Rechne mit Brüchen.`,
+    `Wie viele Versuche braucht ${nm} mindestens, damit die Wahrscheinlichkeit für „mindestens einmal ${eventName}“ größer als ${fmt(thr * 100)} % ist? Rechne mit Brüchen.`,
     [text(`${nm} braucht mindestens `, sgap(need, { width: 3, signed: false, mistakes: [mk(need - 1, `Mit ${need - 1} ${need - 1 === 1 ? "Versuch" : "Versuchen"} reicht es noch nicht ganz. Rechne die Wahrscheinlichkeit für diese Zahl aus.`)] }), " Versuche.")],
     `Probiere die Zahl der Versuche der Reihe nach aus. Wie groß ist P(${noneWord}) bei k Versuchen, und wann ist 1 minus dieser Wert größer als ${fmt(thr)}?`,
-    `P(${noneWord} in k Versuchen) = (${ft(none1)})^k. Es muss kleiner als ${fmt(Math.round((1 - thr) * 100) / 100)} werden.`,
+    `Bei k Versuchen multiplizierst du k-mal den Faktor ${ft(none1)}. Dieses Produkt muss kleiner als ${fmt(Math.round((1 - thr) * 100) / 100)} werden.`,
     `P(${noneWord}) wird mit jedem Versuch kleiner: bei ${need - 1} ${need - 1 === 1 ? "Versuch" : "Versuchen"} ist es noch mindestens ${fmt(Math.round((1 - thr) * 100) / 100)}, bei ${need} Versuchen kleiner.; Also braucht ${nm} mindestens ${need} Versuche.`,
   );
+  stepThr.keyInstruction = `Wie oft muss ${nm} mindestens versuchen, damit die Wahrscheinlichkeit für „mindestens einmal ${eventName}“ größer als ${fmt(thr * 100)} % ist? Rechne mit Brüchen.`;
   return { intro, steps: [step1, step2, step3, stepThr, step4] };
 }
 
 // ===========================================================================
-// knobel-zuf-fair: Zurücklegen macht's fair
+// knobel-zuf-fair: Ist das fair?
 
 function fair(level: Lvl, rng: () => number): Draft {
   const [r, bl] = level === 1 ? pick(rng, [[2, 2], [3, 3], [4, 4], [3, 1], [1, 3]] as [number, number][]) : level === 2 ? pick(rng, [[3, 3], [4, 4], [5, 5], [6, 6], [3, 2], [4, 3], [5, 3]] as [number, number][]) : pick(rng, [[3, 1], [1, 3], [6, 3], [3, 6], [10, 6], [6, 10], [4, 2], [5, 2], [4, 1]] as [number, number][]);
@@ -243,7 +252,11 @@ function fair(level: Lvl, rng: () => number): Draft {
   const halfWithout = without[0] * 2 === without[1];
   const halfWith = withR[0] * 2 === withR[1];
   void halfWith;
-  const intro = [text(`In einer Urne liegen ${r} rote und ${bl} blaue Kugeln. Anna und Ben spielen: Es werden zwei Kugeln nacheinander gezogen. Haben beide Kugeln dieselbe Farbe, gewinnt Anna. Sonst gewinnt Ben.`)];
+  const rule = "Anna und Ben spielen: Es werden zwei Kugeln nacheinander gezogen. Haben beide Kugeln dieselbe Farbe, gewinnt Anna. Sonst gewinnt Ben.";
+  const oldIntro = `In einer Urne liegen ${r} rote und ${bl} blaue Kugeln. ${rule}`;
+  const intro: Content[] = [r === 1 || bl === 1
+    ? { ...text(`In einer Urne ${r === 1 ? "liegt 1 rote Kugel" : `liegen ${r} rote Kugeln`} und ${bl === 1 ? "1 blaue Kugel" : `${bl} blaue Kugeln`}. ${rule}`), keyAs: [text(oldIntro)] }
+    : text(oldIntro)];
   const step1 = st(
     "Die gezogene Kugel wird nicht zurückgelegt. Wie groß ist die Wahrscheinlichkeit, dass Anna gewinnt?",
     [text("P(gleiche Farbe) = ", fgap(without, wfs(
@@ -284,24 +297,28 @@ function fair(level: Lvl, rng: () => number): Draft {
       ], [
         `Ohne Zurücklegen ist es nur bei manchen Urnen fair. Hier ist die Chance ${ft(without)}. Ist das 1/2?`,
         `Mit Zurücklegen ist es nur bei gleich vielen Kugeln jeder Farbe fair. Hier ist die Chance ${ft(withR)}. Ist das 1/2?`,
-        "Das gilt nicht immer: Bei 3 roten und 1 blauen Kugel ist ohne Zurücklegen die Chance auf gleiche Farbe genau 1/2. Prüfe die Pfade.",
+        "Das gilt nicht immer: Bei 3 roten Kugeln und 1 blauen Kugel ist ohne Zurücklegen die Chance auf gleiche Farbe genau 1/2. Prüfe die Pfade.",
       ])
       : halfWithout
-        ? choose(rng, "Ohne Zurücklegen sinkt die Chance auf gleiche Farbe, bei dieser Urne genau auf die Hälfte.", [
-          "Ohne Zurücklegen sind alle Kugeln gleich wahrscheinlich.",
+        ? keyedChoice(choose(rng, "Ohne Zurücklegen sinkt die Chance auf gleiche Farbe, bei dieser Urne genau auf die Hälfte.", [
+          "Ohne Zurücklegen sind beim zweiten Zug beide Farben gleich wahrscheinlich.",
           "Weil von einer Farbe mehr Kugeln da sind, gewinnt keiner.",
           "Ohne Zurücklegen bleiben alle Wahrscheinlichkeiten gleich wie mit Zurücklegen, deshalb ist das Spiel bei jeder Urne fair, egal wie viele Kugeln da sind.",
         ], [
           wrongNote,
           "Auch bei unterschiedlichen Zahlen kann ein Spiel fair sein. Entscheidend sind die berechneten Wahrscheinlichkeiten.",
           "Doch: Beim zweiten Zug fehlt eine Kugel, und Zähler und Nenner verändern sich. Vergleiche die beiden Rechnungen.",
+        ]), "Ohne Zurücklegen sinkt die Chance auf gleiche Farbe, bei dieser Urne genau auf die Hälfte.", [
+          "Ohne Zurücklegen sind alle Kugeln gleich wahrscheinlich.",
+          "Weil von einer Farbe mehr Kugeln da sind, gewinnt keiner.",
+          "Ohne Zurücklegen bleiben alle Wahrscheinlichkeiten gleich wie mit Zurücklegen, deshalb ist das Spiel bei jeder Urne fair, egal wie viele Kugeln da sind.",
         ])
         : choose(rng, "Bei gleich vielen Kugeln jeder Farbe passt die zweite Kugel in der Hälfte der Fälle zur ersten.", [
           "Mit Zurücklegen ist jedes Spiel fair.",
           "Beim Zurücklegen zieht man öfter, das gleicht die Chancen aus.",
           "Ohne Zurücklegen ändert sich an den Wahrscheinlichkeiten nichts, deshalb ist das Spiel bei beiden Regeln gleich fair, egal wie viele Kugeln es gibt.",
         ], [
-          wrongNote + " Probiere es mit 3 roten und 1 blauen Kugel.",
+          wrongNote + " Probiere es mit 3 roten Kugeln und 1 blauen Kugel.",
           "Öfter ziehen verändert die Wahrscheinlichkeit eines Zuges nicht. Wichtig ist, wie die Urne beim zweiten Zug aussieht.",
           "Doch: Beim zweiten Zug fehlt eine Kugel, und Zähler und Nenner verändern sich. Vergleiche die beiden Rechnungen.",
         ])],
@@ -377,7 +394,7 @@ function pascal(level: Lvl, rng: () => number): Draft {
   const other = face === "Kopf" ? "Zahl" : "Kopf";
   const step4 = st(
     "Warum zählt man in dem Dreieck zwei Zahlen zusammen? Welche Begründung stimmt?",
-    [choose(rng, `Ein Pfad mit k-mal ${face} endet mit ${other} oder mit ${face}: ${paths} = ${binom(n - 1, k - 1)} + ${binom(n - 1, k)}.`, [
+    [keyedChoice(choose(rng, `Ein Pfad mit k-mal ${face} endet mit ${other} oder mit ${face}. Beide Gruppen zählt man zusammen.`, [
       "Man multipliziert die beiden Zahlen darüber.",
       "Man addiert die Zahl links und die Zahl rechts in derselben Zeile.",
       "Die Zahlen im Dreieck haben mit den Pfaden des Baums nichts zu tun, sie sind einfach nach der Regel „Summe der beiden darüber“ aufgebaut und passen zufällig.",
@@ -385,6 +402,10 @@ function pascal(level: Lvl, rng: () => number): Draft {
       `Prüfe es: ${binom(n - 1, k - 1)} mal ${binom(n - 1, k)} ist nicht ${paths}. Überlege, wie ein Pfad enden kann, der genau k-mal ${face} enthält.`,
       "Die beiden Zahlen stehen in der Zeile darüber, nicht in derselben Zeile wie die Zahl darunter.",
       `Die Zahlen sind genau die Pfadzahlen. Überlege: Wie kann ein Pfad enden, der genau k-mal ${face} enthält?`,
+    ]), `Ein Pfad mit k-mal ${face} endet mit ${other} oder mit ${face}: ${paths} = ${binom(n - 1, k - 1)} + ${binom(n - 1, k)}.`, [
+      "Man multipliziert die beiden Zahlen darüber.",
+      "Man addiert die Zahl links und die Zahl rechts in derselben Zeile.",
+      "Die Zahlen im Dreieck haben mit den Pfaden des Baums nichts zu tun, sie sind einfach nach der Regel „Summe der beiden darüber“ aufgebaut und passen zufällig.",
     ])],
     `Überlege, wie ein Pfad mit k-mal ${face} im letzten Wurf endet.`,
     `Der letzte Wurf ist ${face} oder ${other}. Wie oft hatte der Pfad davor ${face} in jedem der beiden Fälle?`,

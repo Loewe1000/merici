@@ -262,7 +262,7 @@ function lampen(level: Level, rng: Rng): Draft {
   const countGap = ng(k, { mistakes: [
     mi(k - 1, "Eine Lampe fehlt.", "Du hast eine leuchtende Lampe übersehen. Prüfe alle Quadratzahlen bis zum Ende.", "Zähle noch einmal alle Lampen, deren Nummer eine Quadratzahl ist.", "Eine fehlt.", "eine vergessen", 1),
     mi(k + 1, "Das sind zu viele.", "Du hast eine Lampe gezählt, die nicht leuchtet. Prüfe, ob die Nummer wirklich eine Quadratzahl ist.", "Prüfe jede Lampe, die du gezählt hast.", "Nur Quadratzahlen.", "zu viele", 1),
-    mi(Math.round(N / 2), "Es leuchten nicht die Hälfte.", "Leuchten nur die Lampen mit ungerader Anzahl von Teilern. Das sind viel weniger als die Hälfte.", "Prüfe, welche Zahlen bis " + fmt(N) + " eine ungerade Anzahl von Teilern haben.", "Nur wenige leuchten.", "geschätzt", 1),
+    mi(Math.round(N / 2), "Es leuchten nicht die Hälfte.", "Es leuchten nur die Lampen mit ungerader Anzahl von Teilern. Das sind viel weniger als die Hälfte.", "Prüfe, welche Zahlen bis " + fmt(N) + " eine ungerade Anzahl von Teilern haben.", "Nur wenige leuchten.", "geschätzt", 1),
   ].filter((m) => m.value !== k) });
   const right = "Teiler kommen paarweise vor. Nur bei Quadratzahlen ist ein Teiler sein eigener Partner.";
   const step3 = stp(`Wie viele der ${fmt(N)} Lampen leuchten am Ende?`, [text("Es leuchten ", countGap, " Lampen.")],
@@ -301,7 +301,8 @@ function zweiRegeln(level: Level, rng: Rng): Draft {
   const rule = "Mit den ersten drei Zahlen ist nicht festgelegt, wie es weitergeht. Zwei verschiedene Regeln können denselben Anfang haben.";
   const mi = (v: number, message: string, why: string, next: string, short: string, tag: string, row = 0) => mk(v, { message, why, next, short, tag, row, rule });
   const ruleA = `${nameA} sagt: Jede Zahl ist das ${r === 2 ? "Doppelte" : r === 3 ? "Dreifache" : "Vierfache"} der Zahl davor.`;
-  const ruleB = `${nameB} sagt: Von Zahl zu Zahl wird der Unterschied zur Zahl davor immer um ${fmt(e)} größer.`;
+  const ruleB = `${nameB} sagt: Der Unterschied zwischen zwei Nachbarzahlen wird jedes Mal um ${fmt(e)} größer.`;
+  const ruleBKey = `${nameB} sagt: Von Zahl zu Zahl wird der Unterschied zur Zahl davor immer um ${fmt(e)} größer.`;
   const start = `Die Folge beginnt mit ${q.map(fmt).join(", ")}.`;
   const askCount = level === 1 ? 1 : level === 2 ? 2 : 3;
   const gapsA = Array.from({ length: askCount }, (_, i) => text(`Bei ${nameA} ist die ${4 + i}. Zahl `, ng(seqA[3 + i], { width: 5, mistakes: [
@@ -318,11 +319,11 @@ function zweiRegeln(level: Level, rng: Rng): Draft {
     `Die letzte Zahl am Anfang ist ${fmt(g(2))}. Wende die Regel auf sie an.`,
     `Bei ${nameA}: ${seqA.slice(3, 3 + askCount).map(fmt).join(", ")}.`,
     [wl("Regel anwenden", `${nameA} nimmt jedes Mal die Zahl davor mal ${fmt(r)}.`, ...seqA.slice(3, 3 + askCount).map((v, i) => `${fmt(seqA[2 + i])} · ${fmt(r)} = ${fmt(v)}`)), wl("Ergebnis", `Die Folge von ${nameA} lautet ${seqA.slice(0, 3 + askCount).map(fmt).join(", ")}.`)]);
-  const step2 = stp(`${ruleB} Wie geht es bei ${nameB} weiter?`, gapsB,
+  const step2 = { ...stp(`${ruleB} Wie geht es bei ${nameB} weiter?`, gapsB,
     `Wie groß ist der Unterschied zwischen den letzten beiden Zahlen? Wie groß ist er in der nächsten Zeile?`,
     `Die Unterschiede der ersten Zahlen sind ${fmt(d1)} und ${fmt(d2)}. Wie ändert sich der Unterschied?`,
     `Bei ${nameB}: ${seqB.slice(3, 3 + askCount).map(fmt).join(", ")}.`,
-    [wl("Unterschiede", `Die Unterschiede sind ${fmt(d1)} und ${fmt(d2)}. Jeder neue Unterschied ist um ${fmt(e)} größer.`, `${fmt(d2)} + ${fmt(e)} = ${fmt(d2 + e)}`), wl("Zahlen berechnen", "Addiere den neuen Unterschied zur letzten Zahl.", ...seqB.slice(3, 3 + askCount).map((v, i) => `${fmt(seqB[2 + i])} + ${fmt(seqB[2 + i] === g(2) ? d2 + e : v - seqB[2 + i])} = ${fmt(v)}`))]);
+    [wl("Unterschiede", `Die Unterschiede sind ${fmt(d1)} und ${fmt(d2)}. Jeder neue Unterschied ist um ${fmt(e)} größer.`, `${fmt(d2)} + ${fmt(e)} = ${fmt(d2 + e)}`), wl("Zahlen berechnen", "Addiere den neuen Unterschied zur letzten Zahl.", ...seqB.slice(3, 3 + askCount).map((v, i) => `${fmt(seqB[2 + i])} + ${fmt(seqB[2 + i] === g(2) ? d2 + e : v - seqB[2 + i])} = ${fmt(v)}`))]), keyInstruction: `${ruleBKey} Wie geht es bei ${nameB} weiter?` };
   const gapDiff = Math.abs(seqA[3] - seqB[3]);
   const stepDiff = stp("Vergleiche die 4. Zahlen der beiden Folgen.", [text("Die 4. Zahlen unterscheiden sich um ", ng(gapDiff, { width: 5, mistakes: [
     mi(seqA[3] + seqB[3], "Du sollst den Unterschied finden.", "Du hast die beiden Zahlen addiert. Der Unterschied ist das Ergebnis einer Subtraktion.", "Ziehe die kleinere Zahl von der größeren ab.", "Nicht addieren.", "addiert", 1),

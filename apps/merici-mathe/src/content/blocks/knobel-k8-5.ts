@@ -4,7 +4,7 @@
 
 import type { BlockDef, EquationGap, MathContent, NumberGap, SelectGap } from "../types";
 import {
-  ALL, block, choose, selectMix, dot, type Draft, fmt, mk, pick, randInt, retry, selectM, sgap, st, table, text,
+  ALL, block, choose, keyedChoice, selectMix, dot, type Draft, fmt, mk, pick, randInt, retry, selectM, sgap, st, table, text,
 } from "./util-knobel-k8";
 
 type Lvl = 1 | 2 | 3;
@@ -24,16 +24,16 @@ const lhs = (p: number, q: number) => {
 
 function zahlen(level: Lvl, rng: () => number): Draft {
   if (level === 1) {
-    const y = randInt(rng, 4, 18), x = y + randInt(rng, 2, 14);
+    const y = randInt(rng, 7, 18), x = y + randInt(rng, 2, 14);
     const S = x + y, D = x - y;
-    // Probieren: Zeilen mit x = x + 3, x + 2, x + 1 (Summe S), Lösung folgt aus dem Muster
-    const rows = [3, 2, 1].map((k) => [`${x + k}`, [sgap(S - x - k, { width: 3, signed: false })], [sgap(2 * (x + k) - S, { width: 3, signed: false })]]);
+    // Probieren: Zeilen mit x + 6, x + 5, x + 4 (Summe S), die Lösung liegt erst vier Schritte weiter
+    const rows = [6, 5, 4].map((k) => [`${x + k}`, [sgap(S - x - k, { width: 3, signed: false })], [sgap(2 * (x + k) - S, { width: 3, signed: false })]]);
     const step1 = st(
       `Zwei Zahlen haben die Summe ${S}. Probiere Paare aus und bestimme die Differenz. Die Differenz ist die größere Zahl minus die kleinere.`,
       [table(["Größere Zahl x", "Kleinere Zahl y", "Differenz x − y"], rows as (string | NumberGap[])[][])],
       `Die Summe ist immer ${S}. Wie groß ist y, wenn x gegeben ist? Danach berechnest du x − y.`,
-      `Wenn x = ${x + 3} ist, dann ist y = ${S} − ${x + 3}. Rechne danach x − y aus.`,
-      `y = ${S} − x, die Differenz ist x − y.; Mit jedem kleineren x wird die Differenz um 2 kleiner.`,
+      `Wenn x = ${x + 6} ist, dann ist y = ${S} − ${x + 6}. Rechne danach x − y aus.`,
+      `y = ${S} − x, die Differenz ist x − y.; Wird x um 1 kleiner, wird die Differenz um 2 kleiner.`,
     );
     const step2 = st(
       `Die Differenz soll ${D} sein. Setze das Muster der Tabelle fort und finde die beiden Zahlen.`,
@@ -51,14 +51,18 @@ function zahlen(level: Lvl, rng: () => number): Draft {
     );
     const step4 = st(
       "Welches Verfahren erspart hier die meisten Umformungen? Welche Begründung stimmt?",
-      [choose(rng, "Addieren: Die y-Glieder haben entgegengesetzte Vorzeichen und fallen weg.", [
-        "Einsetzen: x − y = D nach x auflösen und in die erste Gleichung einsetzen.",
+      [keyedChoice(choose(rng, "Addieren: Die y-Glieder haben entgegengesetzte Vorzeichen und fallen weg.", [
+        `Einsetzen: x − y = ${D} nach x auflösen und in die erste Gleichung einsetzen.`,
         "Gleichsetzen: Beide Gleichungen nach x auflösen und gleichsetzen.",
         "Probieren: Zahlenpaare mit der gegebenen Summe durchgehen, bis die Differenz stimmt. Das geht immer schneller als Umformen.",
       ], [
         "Das geht, braucht aber mehr Umformungen. Welche Glieder haben entgegengesetzte Vorzeichen?",
         "Das geht, braucht aber mehr Umformungen. Welche Glieder haben entgegengesetzte Vorzeichen?",
         "Probieren ist bei großen Zahlen mühsam und bei Brüchen kaum möglich. Welche Glieder heben sich beim Zusammenzählen auf?",
+      ]), "Addieren: Die y-Glieder haben entgegengesetzte Vorzeichen und fallen weg.", [
+        "Einsetzen: x − y = D nach x auflösen und in die erste Gleichung einsetzen.",
+        "Gleichsetzen: Beide Gleichungen nach x auflösen und gleichsetzen.",
+        "Probieren: Zahlenpaare mit der gegebenen Summe durchgehen, bis die Differenz stimmt. Das geht immer schneller als Umformen.",
       ])],
       "Schau auf die Glieder mit y. Haben sie gleiche oder entgegengesetzte Vorzeichen?",
       `Links steht +y und −y. Was passiert damit, wenn du die Gleichungen zusammenzählst?`,
@@ -84,14 +88,18 @@ function zahlen(level: Lvl, rng: () => number): Draft {
     );
     const step3 = st(
       "Eine der Gleichungen ist schon nach x aufgelöst. Welches Verfahren erspart die meisten Umformungen? Welche Begründung stimmt?",
-      [choose(rng, `Einsetzen: x = ${k}y steht schon da und wird in die erste Gleichung eingesetzt.`, [
-        "Addieren der beiden Gleichungen.",
+      [keyedChoice(choose(rng, `Einsetzen: x = ${k}y steht schon da und wird in die erste Gleichung eingesetzt.`, [
+        "Addieren: Beim Zusammenzählen der beiden Gleichungen fällt immer eine Unbekannte weg.",
         "Gleichsetzen: Beide Gleichungen nach y auflösen.",
         "Probieren: Man prüft Zahlenpaare mit der gegebenen Summe, bis das Verhältnis stimmt. Das ist meist am schnellsten.",
       ], [
         `Beim Addieren von x + y = ${S} und x − ${k}y = 0 fällt kein Glied weg.`,
         "Das geht, braucht aber mehr Umformungen. Eine Gleichung hat schon x allein. Welches Verfahren nutzt das?",
         "Probieren ist mühsam. Eine Gleichung hat schon x allein: Welches Verfahren nutzt das?",
+      ]), `Einsetzen: x = ${k}y steht schon da und wird in die erste Gleichung eingesetzt.`, [
+        "Addieren der beiden Gleichungen.",
+        "Gleichsetzen: Beide Gleichungen nach y auflösen.",
+        "Probieren: Man prüft Zahlenpaare mit der gegebenen Summe, bis das Verhältnis stimmt. Das ist meist am schnellsten.",
       ])],
       "Schau, ob eine der beiden Gleichungen schon nach x oder y aufgelöst ist.",
       "Du kannst x in der ersten Gleichung ersetzen. Wie heißt das Verfahren?",
@@ -111,7 +119,7 @@ function zahlen(level: Lvl, rng: () => number): Draft {
   );
   const step2 = st(
     "Löse das System. Welche Zahlen sind es? Wähle selbst ein Verfahren.",
-    [text("x = ", sgap(x, { width: 3, signed: false, mistakes: [mk(D, "Das ist der Unterschied der beiden Zahlen, nicht x.")] }), "   y = ", sgap(y, { width: 3, signed: false, mistakes: [mk(D, "Das ist der Unterschied der beiden Zahlen, nicht y.")] }))],
+    [text("x = ", sgap(x, { width: 3, signed: false, mistakes: [mk(D, "Das ist der Unterschied der beiden Zahlen, nicht x.")] }), "   y = ", sgap(y, { width: 3, signed: false, mistakes: D === y ? [] : [mk(D, "Das ist der Unterschied der beiden Zahlen, nicht y.")] }))],
     "Schau auf die Glieder mit y. Haben sie gleiche oder entgegengesetzte Vorzeichen? Dann überlege, welches Verfahren passt.",
     "Wenn du die beiden Gleichungen zusammenzählst, was passiert mit den y-Gliedern? Wie viele x bleiben?",
     `Addieren: 3x = ${A + D}, also x = ${x}.; Einsetzen in x − y = ${D}: y = ${x} − ${D} = ${y}. Probe: 2 · ${x} + ${y} = ${A}.`,
@@ -141,7 +149,7 @@ function huehner(level: Lvl, rng: () => number): Draft {
   );
   const step2 = st(
     "Löse das System. Wie viele sind es jeweils?",
-    [text(`Es sind `, sgap(x, { width: 3, signed: false, mistakes: [mk(y, "Das ist die andere Sorte. Prüfe, welche Zahl zu x gehört.")] }), ` ${set.a} und `, sgap(y, { width: 3, signed: false }), ` ${set.b}.`)],
+    [text(`Es sind `, sgap(x, { width: 3, signed: false, mistakes: x === y ? [] : [mk(y, "Das ist die andere Sorte. Prüfe, welche Zahl zu x gehört.")] }), ` ${set.a} und `, sgap(y, { width: 3, signed: false }), ` ${set.b}.`)],
     `Löse die erste Gleichung nach x auf: x = ${n} − y. Setze das in die zweite Gleichung ein.`,
     "Löse die Klammer auf und fasse die y zusammen. Was entsteht, und was bleibt für y?",
     `Einsetzen: ${set.la}(${n} − y) + ${set.lb}y = ${B}, also ${set.la * n} + ${set.lb - set.la === 1 ? "" : set.lb - set.la}y = ${B}.; y = ${y}, x = ${n} − ${y} = ${x}. Probe: ${set.la} · ${x} + ${set.lb} · ${y} = ${B}.`,
@@ -169,7 +177,7 @@ function huehner(level: Lvl, rng: () => number): Draft {
     `Kann es so viele ${set.s} mit so vielen ${set.wd} geben? Entscheide für jede Behauptung.`,
     cases.map((c, i) => text(`${c.n} ${set.s} mit ${c.B} ${set.wd} `, gaps[i])),
     `Die ${set.a} haben je ${la} ${set.w}, die ${set.b} je ${lb}. Wie viele ${set.w} sind bei n ${set.sd} überhaupt möglich?`,
-    `Rechne einmal mit lauter ${set.a}, einmal mit lauter ${set.b}. Welche ${set.w} sind bei n ${set.sd} möglich? Prüfe die Behauptungen daran.`,
+    `Rechne einmal so, als wären es nur ${set.a}, und einmal, als wären es nur ${set.b}. Welche ${set.w} sind bei n ${set.sd} möglich? Prüfe die Behauptungen daran.`,
     cases.map((c) => `${c.n} ${set.s}, ${c.B} ${set.w}: ${c.ok ? "geht" : "geht nicht"}. ${c.why}`).join(";\n"),
   ));
   return { intro: [text(`Auf dem Hof sind ${n} ${set.s} mit zusammen ${B} ${set.wd}: ${set.a} und ${set.b}.`)], steps };
@@ -187,9 +195,9 @@ function sonderfall(level: Lvl, rng: () => number): Draft {
   const intro = [text("Die erste Gleichung eines Systems ist gegeben. Du ergänzt die zweite Gleichung so, dass das System die verlangte Anzahl von Lösungen hat."), eq1];
   const kp = k * p, kq = k * q, kr = k * r;
   const noMsg = "Mit dieser Zahl hat die zweite Gleichung dieselbe Lösungsmenge wie die erste (oder gar keine passende). Probiere eine andere Zahl.";
-  const cField = (answer: number, up: boolean): NumberGap => sgap(answer, {
-    width: 4, accept: up ? `x > ${kr} and x <= ${kr + 10}` : `x < ${kr} and x >= ${kr - 10}`,
-    acceptMessage: up ? "Mit dieser Zahl passt es nicht: Sie soll größer als das passende Vielfache sein, aber höchstens 10 größer." : "Mit dieser Zahl passt es nicht: Sie soll kleiner als das passende Vielfache sein, aber höchstens 10 kleiner.",
+  const cField = (answer: number): NumberGap => sgap(answer, {
+    width: 4, accept: `x != ${kr}`, distinct: "c",
+    acceptMessage: "Mit dieser Zahl hat das System Lösungen. Vergleiche Gleichung II mit Gleichung I.",
     mistakes: [mk(kr, "Mit dieser Zahl beschreiben beide Gleichungen dieselbe Gerade. Gesucht ist ein System ohne Lösung.")],
   });
   const bBoth = (up: boolean): NumberGap => sgap(up ? kq + 1 : kq - 1, {
@@ -209,9 +217,9 @@ function sonderfall(level: Lvl, rng: () => number): Draft {
   };
   const steps = [];
   if (level < 3) {
-    const g1 = cField(kr + 1, true), g2 = cField(kr - 1, false);
+    const g1 = cField(kr + 1), g2 = cField(kr - 1);
     steps.push(st(
-      "Ergänze die rechte Seite von Gleichung II so, dass das System keine Lösung hat. Nenne zwei Möglichkeiten: eine mit größerer und eine mit kleinerer Zahl rechts als beim Vielfachen von Gleichung I, jeweils höchstens 10 Unterschied.",
+      "Ergänze die rechte Seite von Gleichung II so, dass das System keine Lösung hat. Nenne zwei verschiedene Möglichkeiten.",
       [second(kp, kq, g1), second(kp, kq, g2)],
       "Wann haben zwei Geraden keinen gemeinsamen Punkt? Vergleiche die linke Seite von II mit der von I.",
       "Die linke Seite von II ist ein Vielfaches der linken Seite von I. Was gilt dann für die Geraden, wenn rechts etwas anderes steht?",
@@ -308,8 +316,8 @@ function mischung(level: Lvl, rng: () => number): Draft {
       `Es muss mehr vom ${farName} Saft hinein, denn ${farP} % ist der ${closer ? "höhere" : "niedrigere"} Fruchtanteil.`,
       `Es muss mehr vom ${farName} Saft hinein, denn der Unterschied von ${z} % zu ${nearP} % ist der größere und diesen Abstand muss man ausgleichen.`,
     ], [
-      `Dann läge der Fruchtanteil genau in der Mitte, bei ${(p + q) / 2} %. Er soll aber ${z} % sein.`,
-      `Dann käme ein Anteil ${closer ? "über" : "unter"} ${(p + q) / 2} % heraus. Er soll ${z} % sein.`,
+      `Dann läge der Fruchtanteil genau in der Mitte, bei ${fmt((p + q) / 2)} %. Er soll aber ${z} % sein.`,
+      `Dann käme ein Anteil ${closer ? "über" : "unter"} ${fmt((p + q) / 2)} % heraus. Er soll ${z} % sein.`,
       `Der Unterschied von ${z} % zu ${nearP} % ist ${Math.abs(z - nearP)}, der zu ${farP} % ist ${Math.abs(z - farP)}. Welcher ist kleiner?`,
     ])],
     `Liegt ${z} % näher an ${p} % oder an ${q} %?`,

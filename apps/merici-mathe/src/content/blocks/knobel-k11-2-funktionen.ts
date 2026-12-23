@@ -116,13 +116,16 @@ function tor(level: Level, rng: Rng): Draft {
   const gateTxt = gates.length === 1
     ? "Der Graph soll zwischen A und B hindurchlaufen, ohne die Punkte zu berühren."
     : "Der Graph soll zwischen A und B und zwischen C und D hindurchlaufen, ohne die Punkte zu berühren.";
+  const eTeil = e === 0 ? "" : ` ${e < 0 ? "−" : "+"} ${Math.abs(e)}`;
+  const gleichung = (tex: string) => text(`Die Parabel hat die Gleichung $${tex}$ und den Scheitel S(${t(d)} | ${t(e)}). ${gateTxt}`);
+  const tex = vertexTex(undefined, d, e);
   const worked = gates.map((g, i) =>
-    wl(gates.length === 1 ? "Höhe beim Tor" : `Höhe beim Tor ${i + 1}`, `Das Tor liegt ${g.k} ${g.k === 1 ? "Einheit" : "Einheiten"} neben dem Scheitel. Dort hat f die Höhe a · ${g.k * g.k} ${e < 0 ? "−" : "+"} ${Math.abs(e)}, und die muss zwischen ${t(Math.min(...ys[i]))} und ${t(Math.max(...ys[i]))} liegen.`, undefined,
-      [`${t(Math.min(...ys[i]))} < a · ${g.k * g.k} ${e < 0 ? "−" : "+"} ${Math.abs(e)} < ${t(Math.max(...ys[i]))}`]));
+    wl(gates.length === 1 ? "Höhe beim Tor" : `Höhe beim Tor ${i + 1}`, `Das Tor liegt ${g.k} ${g.k === 1 ? "Einheit" : "Einheiten"} neben dem Scheitel. Dort hat f die Höhe a · ${g.k * g.k}${eTeil}, und die muss zwischen ${t(Math.min(...ys[i]))} und ${t(Math.max(...ys[i]))} liegen.`, undefined,
+      [`${t(Math.min(...ys[i]))} < a · ${g.k * g.k}${eTeil} < ${t(Math.max(...ys[i]))}`]));
   worked.push(wl("Bedingung für a", gates.length === 1 ? "Aufgelöst ergibt sich ein Bereich für a. Jede Zahl darin passt." : "Beide Bedingungen zusammen ergeben einen Bereich für a. Jede Zahl darin passt.", undefined, [sgn > 0 ? `${t(L)} < a < ${t(H)}` : `${t(-H)} < a < ${t(-L)}`, `zum Beispiel a = ${t(ex[0])} und a = ${t(ex[1])}`]));
   return {
     steps: [S("Finde zwei verschiedene Werte für a, bei denen der Graph durch das Tor läuft.",
-      [text(`Die Parabel hat die Gleichung $${vertexTex(undefined, d, e)}$ und den Scheitel S(${t(d)} | ${t(e)}). ${gateTxt}`), figure,
+      [e === 0 ? { ...gleichung(tex), keyAs: [gleichung(`${tex} + 0`)] } : gleichung(tex), figure,
         text("a = ", gap(ex[0]), "  und  a = ", gap(ex[1]))],
       "Setze die x-Koordinate des Tors in f(x) = a(x − d)² + e ein. Was muss für den Funktionswert dort gelten?",
       "Der Funktionswert muss zwischen den y-Werten der beiden Punkte liegen. Was folgt daraus für a?",
@@ -185,28 +188,29 @@ function beruehren(level: Level, rng: Rng): Draft {
     const P = sq(half);
     const head = text(`Gegeben ist $${name}(x) = a x^2 ${b < 0 ? "-" : "+"} ${Math.abs(b)}x + ${c}$. Der Wert von a ist noch frei.`);
     const because = (a: number) => `Mit a = ${t(a)} wird D · a² gleich ${t(P - a * c)}. Prüfe, was das für die Zahl der Schnittpunkte bedeutet.`;
+    const ca = c === 1 ? "a" : `${c}a`;
     const lines = [
       wl("Normalform", `Teile die Gleichung durch a. Dann ist p = b : a und q = c : a, und die Diskriminante ist D = (p : 2)² − q.`, undefined, [`p = ${t(b)} : a, q = ${c} : a`]),
-      wl("D vereinfachen", `Multiplizierst du D mit a² (das ist positiv), ändert sich das Vorzeichen nicht. Es bleibt ein einfacher Ausdruck.`, undefined, [`D · a² = (${t(half)})² − ${c}a = ${P} − ${c}a`]),
+      wl("D vereinfachen", `Multiplizierst du D mit a² (das ist positiv), ändert sich das Vorzeichen nicht. Es bleibt ein einfacher Ausdruck.`, undefined, [`D · a² = ${half < 0 ? `(${t(half)})` : t(half)}² − ${ca} = ${P} − ${ca}`]),
     ];
     const touch = S("Für welchen Wert von a berührt die Parabel die x-Achse in genau einem Punkt?",
       [head, line("a = ", num(a0, { width: 3, mistakes: [mr(Math.abs(half), because(Math.abs(half)), 1), mr(c, because(c), 1), mr(Math.abs(half) / 2, because(Math.abs(half) / 2), 1)].filter((m) => m.value !== a0) }))],
       "Berühren heißt eine Lösung, also D = 0. Teile die Gleichung zuerst durch a.",
       "Bestimme p und q nach dem Teilen durch a. Wann ist (p : 2)² − q gleich null?",
-      [...lines, wl("Berühren", `Berührt die Parabel die Achse, ist D = 0, also auch D · a² = 0.`, undefined, [`${P} − ${c}a = 0`, `a = ${a0}`])]);
+      [...lines, wl("Berühren", `Berührt die Parabel die Achse, ist D = 0, also auch D · a² = 0.`, undefined, [`${P} − ${ca} = 0`, `a = ${a0}`])]);
     const twoCond = `0 < x and x < ${a0}`;
     const ex2 = a0 === 1 ? [0.5, 0.25] : [a0 - 1, a0 - 0.5];
     const twoMsg = `${ZERO_COUNT} Oder der Wert ist nicht positiv.`;
     const two = S("Nenne zwei verschiedene positive Werte für a, bei denen die Parabel die x-Achse in zwei Punkten schneidet.",
       [head, text("a = ", open(ex2[0], twoCond, "a", twoMsg), "  und  a = ", open(ex2[1], twoCond, "a", twoMsg))],
       "Zwei Schnittpunkte bedeuten D > 0. Für welche positiven a trifft das zu?",
-      `D · a² ist ${P} − ${c}a. Wann ist das größer als 0?`,
-      [...lines, wl("Zwei Schnittpunkte", `Zwei Lösungen gibt es, wenn D größer als null ist. Das gilt für alle a unter ${a0}. Für negative a gilt es auch, und bei a = 0 ist es keine Parabel mehr. Gefragt sind positive Werte.`, undefined, [`${P} − ${c}a > 0`, `0 < a < ${a0}`, `zum Beispiel a = ${t(ex2[0])} oder a = ${t(ex2[1])}`])]);
+      `D · a² ist ${P} − ${ca}. Wann ist das größer als 0?`,
+      [...lines, wl("Zwei Schnittpunkte", `Zwei Lösungen gibt es, wenn D größer als null ist. Das gilt für alle a unter ${a0}. Für negative a gilt es auch, und bei a = 0 ist es keine Parabel mehr. Gefragt sind positive Werte.`, undefined, [`${P} − ${ca} > 0`, `0 < a < ${a0}`, `zum Beispiel a = ${t(ex2[0])} oder a = ${t(ex2[1])}`])]);
     const none = S("Nenne einen Wert für a, bei dem die Parabel die x-Achse gar nicht trifft.",
       [head, line("a = ", open(a0 + 1, `x > ${a0}`, undefined, "Mit diesem Wert trifft die Parabel die x-Achse noch."))],
       "Keine Schnittpunkte bedeuten keine Lösung. Was muss dann für D gelten?",
-      `D · a² ist ${P} − ${c}a. Wann ist das kleiner als null?`,
-      [...lines, wl("Kein Schnittpunkt", `Keine Lösung gibt es, wenn D kleiner als null ist. Das gilt für alle a über ${a0}.`, undefined, [`${P} − ${c}a < 0`, `a > ${a0}`, `zum Beispiel a = ${a0 + 1}`])]);
+      `D · a² ist ${P} − ${ca}. Wann ist das kleiner als null?`,
+      [...lines, wl("Kein Schnittpunkt", `Keine Lösung gibt es, wenn D kleiner als null ist. Das gilt für alle a über ${a0}.`, undefined, [`${P} − ${ca} < 0`, `a > ${a0}`, `zum Beispiel a = ${a0 + 1}`])]);
     return { steps: [touch, two, none] };
   }
   // Stufe 3: Parameter im linearen Glied

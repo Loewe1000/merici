@@ -4,7 +4,7 @@
 
 import type { BlockDef, Content, EquationGap, Inline, Mistake, NumberGap } from "../types";
 import {
-  ALL, block, cap, choiceM, choose, choose as chooseBase, selectM, selectMix, coin, dot, type Draft, fmt, fracName, gcd, lcm, mk, NAMES_K8, pick, randInt, retry, sample, sgap,
+  ALL, block, cap, choiceM, choose, choose as chooseBase, keyedChoice, selectM, selectMix, coin, dot, type Draft, fmt, fracName, gcd, lcm, mk, NAMES_K8, pick, randInt, retry, sample, sgap,
   shuffle, st, tex, text, ugap,
 } from "./util-knobel-k8";
 
@@ -58,6 +58,7 @@ function bruchsumme(level: 1 | 2 | 3, rng: () => number): Draft {
   const hnMistakes: Mistake[] = a * b !== H ? [mk(a * b, `Das ist ein gemeinsamer Nenner, aber nicht der kleinste. Suche eine kleinere Zahl, in die ${a} und ${b} passen.`)] : [];
   const bigMiss: Mistake[] = [mk(rhs * hn, `Fasse zuerst die x-Teile zusammen: Wie viele x stehen links, nachdem du mit ${hn} multipliziert hast?`)];
   if (level === 1) bigMiss.push(mk(rhs * (a + b), `Setze deine Zahl in die Gleichung ein: Ergeben ${fracName(a)} und ${fracName(b)} von ihr wirklich ${fmt(rhs)}?`));
+  if (rhs * hn === x) bigMiss.shift();
   const lhsCount = level === 1 ? `${hn / a}x + ${hn / b}x` : level === 2 ? `${hn / Math.min(a, b)}x − ${hn / Math.max(a, b)}x` : `${hn / a}x + ${hn / b}x + ${hn * rhs}`;
   const retry3 = level === 1
     ? `Was wird aus x/${a}, wenn du mit ${hn} multiplizierst, und was aus x/${b}? Wie viele x sind das zusammen?`
@@ -89,14 +90,18 @@ function bruchsumme(level: 1 | 2 | 3, rng: () => number): Draft {
     level === 3
       ? "Die feste Zahl in der Gleichung wird dreimal so groß. Was vermutest du für die Zahl x, bevor du rechnest?"
       : "Die rechte Seite der Gleichung wird dreimal so groß. Was vermutest du für die Zahl x, bevor du rechnest?",
-    [choose(rng, "Auch x wird dreimal so groß, denn alle Teile von x wachsen im gleichen Maß mit.", [
+    [keyedChoice(choose(rng, "Auch x wird dreimal so groß, denn alle Teile von x wachsen im gleichen Maß mit.", [
       "Die Zahl x bleibt gleich.",
-      "Die Zahl x wird um 3 größer, denn dreimal so groß heißt, dass man zu der alten Zahl noch zweimal dieselbe Zahl dazugibt und dann prüft.",
-      "Die Zahl x wird nur etwas größer, denn die Brüche auf der linken Seite machen jeden Zuwachs wieder kleiner, sodass es nicht ganz das Dreifache wird.",
+      "Die Zahl x wird um 3 größer, denn dreimal so groß heißt, dass noch 3 dazukommt.",
+      "Die Zahl x wird nur etwas größer, denn die Brüche machen jeden Zuwachs wieder kleiner.",
     ], [
       "Probiere es mit deiner Lösung von eben: Setze sie in die neue Gleichung ein. Stimmt die linke Seite dann noch mit der rechten überein?",
       "Dreimal so groß heißt nicht plus 3. Prüfe es mit deiner Lösung von eben in der neuen Gleichung.",
       "Teile einer Zahl wachsen genauso schnell wie die Zahl selbst. Probiere es mit deiner Lösung von eben.",
+    ]), "Auch x wird dreimal so groß, denn alle Teile von x wachsen im gleichen Maß mit.", [
+      "Die Zahl x bleibt gleich.",
+      "Die Zahl x wird um 3 größer, denn dreimal so groß heißt, dass man zu der alten Zahl noch zweimal dieselbe Zahl dazugibt und dann prüft.",
+      "Die Zahl x wird nur etwas größer, denn die Brüche auf der linken Seite machen jeden Zuwachs wieder kleiner, sodass es nicht ganz das Dreifache wird.",
     ])],
     level === 3
       ? "Links stehen Teile von x und die feste Zahl, rechts steht x selbst. Was passiert mit allem, wenn die feste Zahl wächst?"
@@ -145,14 +150,14 @@ function parameter(level: 1 | 2 | 3, rng: () => number): Draft {
     `Die beiden Seiten sind gleich, wenn a = ${fmt(special)} ist.; Dann stimmt die Gleichung für jedes x, es gibt unendlich viele Lösungen.`,
   );
   const wrongSpecial = mk(special, `Mit a = ${fmt(special)} steht links und rechts dasselbe, jede Zahl für x passt. Gesucht ist ein a, für das die Gleichung ${level === 1 ? "keine" : "genau eine"} Lösung hat.`);
-  const field = (answer: number, side: "<" | ">"): NumberGap => sgap(answer, {
-    width: 3, signed: true, decimal: true, accept: `x ${side} ${special}`,
-    acceptMessage: `Diese Zahl ist nicht ${side === "<" ? "kleiner" : "größer"} als ${fmt(special)}. Lies die Aufgabe noch einmal.`,
+  const field = (answer: number): NumberGap => sgap(answer, {
+    width: 3, signed: true, decimal: true, accept: `x != ${special}`, distinct: "a",
+    acceptMessage: `Mit dieser Zahl hat die Gleichung nicht ${names}. Setze sie für a ein und forme um.`,
     mistakes: [wrongSpecial],
   });
   const stepMany = st(
-    `Nenne zwei Zahlen a, für die die Gleichung ${names} hat: eine Zahl kleiner und eine Zahl größer als ${fmt(special)}.`,
-    [text("a = ", field(special - 1, "<"), "   a = ", field(special + 1, ">"))],
+    `Nenne zwei verschiedene Zahlen a, für die die Gleichung ${names} hat.`,
+    [text("a = ", field(special - 1), "   a = ", field(special + 1))],
     level === 1
       ? `Forme um: Was bleibt übrig, wenn du auf beiden Seiten ${p}x abziehst?`
       : level === 2
@@ -270,7 +275,7 @@ function saft(level: 1 | 2 | 3, rng: () => number): Draft {
     ] }), " Saft.")],
     `Das Verhältnis ${ratio} bedeutet: ${teile(a)} Saft und ${teile(b)} Wasser. Wie viele Teile hat die Mischung insgesamt?`,
     `Die ${M} l verteilen sich auf ${a + b} Teile. Wie viel Liter ist ein Teil, und wie viele davon sind Saft?`,
-    `${a} + ${b} = ${a + b} Teile insgesamt.; ${fmt(M)} : ${a + b} = ${fmt(M / (a + b))} l je Teil. Saft sind ${teile(a)}: ${fmt(M / (a + b))} · ${a} = ${fmt(sOfM)} l.`,
+    `${a} + ${b} = ${a + b} Teile insgesamt.; ${fmt(M)} : ${a + b} = ${fmt(M / (a + b))} l je Teil. Für den Saft rechnest du mit ${teile(a)}: ${fmt(M / (a + b))} · ${a} = ${fmt(sOfM)} l.`,
   );
   const intro = [text(`${kid} mischt ${drink} mit Wasser. Das Rezept sagt: Saft zu Wasser ist ${ratio}. ${kid} hat ${fmt(given)} l ${givenName}.`)];
   // Knobelkern: Mischungen vergleichen bzw. rückwärts denken
@@ -326,7 +331,7 @@ function aufholjagd(level: 1 | 2 | 3, rng: () => number): Draft {
   const headText = minutes ? `${Math.round(h * 60)} Minuten` : stunden(h);
   const ans = `${v1}(t+${dot(h)})=${v2}t`;
   const eqMist = [
-    { equation: `${v1}t+${dot(h)}=${v2}t`, message: `${n1} ist insgesamt t + ${fmt(h)} Stunden unterwegs. Mit welcher Zahl wird diese ganze Zeit multipliziert?` },
+    { equation: `${v1}t+${dot(h)}=${v2}t`, message: `${n1} ist insgesamt (t + ${fmt(h)}) Stunden unterwegs. Mit welcher Zahl wird diese ganze Zeit multipliziert?` },
     { equation: `${v2}(t+${dot(h)})=${v1}t`, message: `Wer ist länger unterwegs, ${n1} oder ${n2}? Auf der Seite dieser Person steht der Zusatz ${fmt(h)}.` },
   ];
   const steps = [];
@@ -343,8 +348,8 @@ function aufholjagd(level: 1 | 2 | 3, rng: () => number): Draft {
     `Stelle eine Gleichung auf. Dabei ist t die Zeit in Stunden, die ${n2} fährt, bis ${n2} ${n1} einholt.`,
     [text(modelGap(ans, "t", eqMist))],
     `Beide haben dann denselben Weg zurückgelegt. Wie lange ist ${n1} bis dahin gefahren, wenn ${n2} t Stunden fährt?`,
-    `Weg = Geschwindigkeit · Zeit. ${n1} fährt ${v1} km pro Stunde und ${stunden(h)} länger als ${n2}. Wie lautet dann ${n1}s Weg?`,
-    `Wenn ${n2} t Stunden fährt, ist ${n1} t + ${fmt(h)} Stunden gefahren.; Beide Wege sind gleich lang: ${v1} · (t + ${fmt(h)}) = ${v2} · t.`,
+    `Weg = Geschwindigkeit · Zeit. ${n1} fährt ${v1} km pro Stunde und ${stunden(h)} länger als ${n2}. Wie lautet dann der Weg von ${n1}?`,
+    `Wenn ${n2} t Stunden fährt, ist ${n1} (t + ${fmt(h)}) Stunden gefahren.; Beide Wege sind gleich lang: ${v1} · (t + ${fmt(h)}) = ${v2} · t.`,
   ));
   steps.push(st(
     `Löse die Gleichung. Nach wie vielen Stunden holt ${n2} ${n1} ein?`,
@@ -356,7 +361,7 @@ function aufholjagd(level: 1 | 2 | 3, rng: () => number): Draft {
   steps.push(st(
     `Wie weit vom Start entfernt holt ${n2} ${n1} ein? Rechne mit der Geschwindigkeit von ${n2}.`,
     [text(`${n2} holt ${n1} nach `, sgap(d, { width: 4, decimal: true, signed: false, unit: "km", mistakes: [mk(v1 * t, `Das ist nur der Weg, den ${n1} in der Zeit t zurücklegt. ${n1} ist aber länger unterwegs.`)] }), " ein.")],
-    `${n2} fährt ${fmt(t)} Stunden mit ${v2} km pro Stunde.`,
+    `${n2} fährt ${stunden(t)} mit ${v2} km pro Stunde.`,
     `Weg = Geschwindigkeit · Zeit. Mache die Probe mit ${n1}: ${v1} · (${fmt(t)} + ${fmt(h)}) muss denselben Weg ergeben.`,
     `${n2}: ${v2} · ${fmt(t)} = ${fmt(d)} km.; Probe mit ${n1}: ${v1} · ${fmt(t + h)} = ${fmt(v1 * (t + h))} km. Die Wege sind gleich.`,
   ));
@@ -373,23 +378,29 @@ function aufholjagd(level: 1 | 2 | 3, rng: () => number): Draft {
     ));
   }
   {
-    const f = level === 1 ? pick(rng, [2, 3, 0.5]) : level === 2 ? pick(rng, [3, 1.5, 0.5]) : pick(rng, [1.5, 0.5, 2]);
-    const hNew = Math.round(h * f * 1000) / 1000;
+    // nur Faktoren, bei denen neue Fahrzeit und neuer Vorsprung höchstens zwei Nachkommastellen haben
+    const short = (v: number) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-9;
+    const f = pick(rng, (level === 1 ? [2, 3, 0.5] : level === 2 ? [3, 1.5, 0.5] : [1.5, 0.5, 2]).filter((v) => short(h * v) && short(t * v)));
+    const hNew = Math.round(h * f * 100) / 100;
     const rel = f > 1 ? 0 : 2;
-    steps.push(st(
-      `Jetzt umgekehrt: ${n2} soll ${n1} erst nach ${fmt(t * f)} statt nach ${fmt(t)} Stunden einholen. Was vermutest du über den Vorsprung von ${n1}?`,
-      [{ t: "text", parts: ["Der Vorsprung muss ", selectMix(rng, ["größer als vorher sein", "genau so groß wie vorher sein", "kleiner als vorher sein"], rel === 0 ? 0 : 2, () => `Wenn ${n2} länger fahren muss, bis ${n2} ${n1} einholt: Braucht ${n1} dafür mehr oder weniger Vorsprung? Überlege mit der Gleichung.`), "."] }],
+    const guessNew = st(
+      `Jetzt umgekehrt: ${n2} soll ${n1} ${f > 1 ? "erst" : "schon"} nach ${fmt(t * f)} statt nach ${stunden(t)} einholen. Was vermutest du über den Vorsprung von ${n1}?`,
+      [{ t: "text", parts: ["Der Vorsprung muss ", selectMix(rng, ["größer als vorher sein", "genau so groß wie vorher sein", "kleiner als vorher sein"], rel === 0 ? 0 : 2, () => `Wenn ${n2} ${f > 1 ? "länger" : "kürzer"} fährt, bis ${n2} ${n1} einholt: Braucht ${n1} dafür mehr oder weniger Vorsprung? Überlege mit der Gleichung.`), "."] }],
       "Wovon hängt es ab, wann der Verfolger einholt? Was passiert, wenn der Vorsprung wächst?",
-      "Probiere es mit einem sehr kleinen und einem sehr großen Vorsprung. Wann wird der Verfolger schneller eingeholt?",
+      "Probiere es mit einem sehr kleinen und einem sehr großen Vorsprung. Wann holt der Verfolger schneller auf?",
       `Je größer der Vorsprung, desto später holt ${n2} ein.; Soll die Fahrzeit ${f > 1 ? "länger" : "kürzer"} werden, muss der Vorsprung ${f > 1 ? "größer" : "kleiner"} sein.`,
-    ));
-    steps.push(st(
-      `Rechne nach: Wie viel Vorsprung braucht ${n1}, damit ${n2} ${n1} nach ${fmt(t * f)} Stunden einholt?`,
+    );
+    guessNew.keyInstruction = `Jetzt umgekehrt: ${n2} soll ${n1} erst nach ${fmt(t * f)} statt nach ${fmt(t)} Stunden einholen. Was vermutest du über den Vorsprung von ${n1}?`;
+    steps.push(guessNew);
+    const checkNew = st(
+      `Rechne nach: Wie viel Vorsprung braucht ${n1}, damit ${n2} ${n1} nach ${stunden(t * f)} einholt?`,
       [text(`${n1} braucht `, sgap(hNew, { width: 5, decimal: true, signed: false, unit: "h", mistakes: [mk(h, "Das ist der Vorsprung von eben. Stelle die Gleichung mit der neuen Fahrzeit auf.")] }), " Vorsprung.")],
       "Welche Gleichung gilt, wenn beide am Einholort gleich weit gefahren sind? Welche Größe ist jetzt unbekannt?",
       `Welche Zahl setzt du jetzt für t ein, und welche Größe löst du auf?`,
       `${v1}(${fmt(t * f)} + h) = ${v2} · ${fmt(t * f)}.; h = ${fmt(hNew)}. Der Vorsprung ändert sich im selben Verhältnis wie die Fahrzeit: ${fmt(f)}-mal so groß.`,
-    ));
+    );
+    checkNew.keyInstruction = `Rechne nach: Wie viel Vorsprung braucht ${n1}, damit ${n2} ${n1} nach ${fmt(t * f)} Stunden einholt?`;
+    steps.push(checkNew);
   }
   const intro = [text(`${n1} fährt mit dem Fahrrad mit ${v1} km/h los. ${n2} startet ${headText} später am selben Ort und fährt mit ${v2} km/h hinterher.`)];
   return { intro, steps };

@@ -49,9 +49,12 @@ function wuerfel(level: Level, rng: Rng) {
     const A: V3 = randV(rng, -3, 3);
     const B: V3 = addV(A, [l, 0, 0]), D: V3 = addV(A, [0, w, 0]), E: V3 = addV(A, [0, 0, h]);
     const C = subV(addV(B, D), A), G = subV(addV(C, E), A);
-    const intro = [text(cube
-      ? `Ein Würfel ABCDEFGH hat die Kanten AB, AD und AE entlang der Koordinatenachsen. Gegeben sind ${P("A", A)}, ${P("B", B)}, ${P("D", D)} und ${P("E", E)}. Dabei liegt C über B und D im Grundquadrat, und G liegt über C.`
-      : `Ein Quader ABCDEFGH hat die Kanten AB, AD und AE entlang der Koordinatenachsen. Gegeben sind ${P("A", A)}, ${P("B", B)}, ${P("D", D)} und ${P("E", E)}. Dabei liegt C im Grundrechteck gegenüber von A, und G liegt über C.`)];
+    const gegeben = `Gegeben sind ${P("A", A)}, ${P("B", B)}, ${P("D", D)} und ${P("E", E)}.`;
+    const wuerfelText = (lage: string) => text(`Ein Würfel ABCDEFGH hat die Kanten AB, AD und AE entlang der Koordinatenachsen. ${gegeben} Dabei ${lage}, und G liegt über C.`);
+    const intro = [cube
+      // keyAs: Fingerabdruck wie mit der früheren, falschen Lagebeschreibung
+      ? { ...wuerfelText("ist C die Ecke im Grundquadrat gegenüber von A"), keyAs: [wuerfelText("liegt C über B und D im Grundquadrat")] }
+      : text(`Ein Quader ABCDEFGH hat die Kanten AB, AD und AE entlang der Koordinatenachsen. ${gegeben} Dabei liegt C im Grundrechteck gegenüber von A, und G liegt über C.`)];
     const sCwrongs: Wrong[] = [{ v: B, message: "Das ist der Punkt B. Gesucht ist der Punkt C gegenüber von A im Grundrechteck." }, { v: D, message: "Das ist der Punkt D. Gesucht ist der Punkt C gegenüber von A im Grundrechteck." }];
     const sGwrongs: Wrong[] = [{ v: C, message: "Das ist der Punkt C im Grundrechteck. G liegt eine Kante höher, über C." }, { v: E, message: "Das ist der Punkt E. G liegt über C." }];
     const steps = [];
@@ -112,7 +115,7 @@ function wuerfel(level: Level, rng: Rng) {
   const FD = subV(D, F);
   const s3 = S("Welcher Vektor führt von F nach D?",
     [vecInput(FD, { lead: "\\overrightarrow{FD}=", wrongs: [{ v: subV(F, D), message: "Das ist der Vektor von D nach F. Der Vektor von F nach D hat die Gegenrichtung." }], width: 3 })],
-    "Zielpunkt minus Startpunkt. Du kennst F und D aus den Würfelregeln: F liegt am Ende der Kante von B parallel zu AE, D am Ende der Kante von A in x₂-Richtung.",
+    "Zielpunkt minus Startpunkt. F liegt am Ende der Kante von B parallel zu AE, D am Ende der Kante von A in x₂-Richtung.",
     "Welche Koordinaten haben F und D? Ziehe dann komponentenweise Start von Ziel ab.",
     [wl("Verbindungsvektor", "Zielpunkt minus Startpunkt, Komponente für Komponente.", undefined, [`FD = D − F = ${vecTxt(D)} − ${vecTxt(F)} = ${vecTxt(FD)}`])]);
   return { intro, steps: [s1, s2, s3] };
@@ -210,9 +213,9 @@ function rechtwinklig(level: Level, rng: Rng) {
     const disc = bq * bq - 4 * cq;
     const sq = Math.round(Math.sqrt(Math.max(disc, 0)));
     const rootsC = disc > 0 && sq * sq === disc && (bq + sq) % 2 === 0 ? [(bq - sq) / 2, (bq + sq) / 2] : null;
-    if (level === 1) return tB !== null && A[0] !== B[0] && ![c2 - B[1], c3 - B[2], B[0], A[0]].includes(tB as number) ? { A, B, c2, c3, tB: tB as number, tA: tA as number | null, rootsC, K, bq, cq } : null;
+    if (level === 1) return tB !== null && Math.abs(tB) <= 12 && A[0] !== B[0] && ![c2 - B[1], c3 - B[2], B[0], A[0]].includes(tB as number) ? { A, B, c2, c3, tB: tB as number, tA: tA as number | null, rootsC, K, bq, cq } : null;
     if (level === 2) return rootsC && rootsC[0] !== rootsC[1] ? { A, B, c2, c3, tB, tA, rootsC, K, bq, cq } : null;
-    return tA !== null && tB !== null && rootsC && rootsC[0] !== rootsC[1] && new Set([tA, tB, ...rootsC]).size === 4 ? { A, B, c2, c3, tB, tA, rootsC, K, bq, cq } : null;
+    return tA !== null && tB !== null && Math.abs(tA) <= 12 && Math.abs(tB) <= 12 && rootsC && rootsC[0] !== rootsC[1] && new Set([tA, tB, ...rootsC]).size === 4 ? { A, B, c2, c3, tB, tA, rootsC, K, bq, cq } : null;
   });
   const { A, B, c2, c3, tB, tA, rootsC, K, bq, cq } = triple;
   const Ct = `C(t | ${fm(c2)} | ${fm(c3)})`;
@@ -421,8 +424,7 @@ function schwerpunkt(level: Level, rng: Rng) {
       [wl("Mitte der Seite", "Der Mittelpunkt von BC ist der Mittelwert von B und C.", undefined, [`M = (B + C) : 2 = ${ptTxt("", Ma).trim()}`])]));
     const fo = pick(rng, [{ l: "AS : SM", x: 2, y: 1 }, { l: "AS : AM", x: 2, y: 3 }, { l: "SM : AM", x: 1, y: 3 }, { l: "AM : SM", x: 3, y: 1 }]);
     const [l1, l2] = fo.l.split(" : ");
-    steps.push(S(`S liegt auf der Strecke AM. Gib das Verhältnis ${fo.l} der Längen an, mit kleinen ganzen Zahlen.`,
-      [text(`${fo.l} = `, num(fo.x, [mr(fo.y, "Prüfe die Reihenfolge: Welche der beiden Strecken ist die längere?", 0)].filter((m) => m.value !== fo.x), { width: 2 }), " : ", num(fo.y, [mr(fo.x, "Prüfe die Reihenfolge: Welche der beiden Strecken ist die längere?", 0)].filter((m) => m.value !== fo.y), { width: 2 }))],
+    steps.push(verhaeltnis("S liegt auf der Strecke AM.", fo,
       `Vergleiche die Längen der Strecken ${l1} und ${l2}. Wie verhalten sich ihre Vektoren zueinander?`,
       "Schreibe die beiden Strecken als Vielfache desselben Vektors und vergleiche die Faktoren.",
       [wl("Vektoren vergleichen", "Alle drei Punkte liegen auf einer Geraden. Die Vektoren sind Vielfache voneinander.", undefined, [`AS = ${vecTxt(subV(Sg, pts[0]))}`, `SM = ${vecTxt(subV(Ma, Sg))}`]), wl("Verhältnis", "Der Schwerpunkt teilt die Seitenhalbierende von der Ecke aus im Verhältnis 2 : 1.", undefined, [`${fo.l} = ${fo.x} : ${fo.y}`])]));
@@ -435,8 +437,7 @@ function schwerpunkt(level: Level, rng: Rng) {
       [wl("Schwerpunkt des Dreiecks", "Mittelwert der drei Ortsvektoren.", undefined, [`T = (A + B + C) : 3 = ${ptTxt("", Sface).trim()}`])]));
     const fo = pick(rng, [{ l: "DS : ST", x: 3, y: 1 }, { l: "DS : DT", x: 3, y: 4 }, { l: "ST : DT", x: 1, y: 4 }, { l: "DT : ST", x: 4, y: 1 }]);
     const [l1, l2] = fo.l.split(" : ");
-    steps.push(S(`S liegt auf der Strecke DT. Gib das Verhältnis ${fo.l} der Längen an, mit kleinen ganzen Zahlen.`,
-      [text(`${fo.l} = `, num(fo.x, [mr(fo.y, "Prüfe die Reihenfolge: Welche der beiden Strecken ist die längere?", 0)].filter((m) => m.value !== fo.x), { width: 2 }), " : ", num(fo.y, [mr(fo.x, "Prüfe die Reihenfolge: Welche der beiden Strecken ist die längere?", 0)].filter((m) => m.value !== fo.y), { width: 2 }))],
+    steps.push(verhaeltnis("S liegt auf der Strecke DT.", fo,
       `Schreibe S als gewichteten Mittelwert von D und T. Wie schwer ist D, wie schwer sind A, B und C zusammen? Vergleiche dann ${l1} und ${l2}.`,
       "Der Punkt mit dem größeren Gewicht liegt näher an S. Wie verhalten sich die Abstände zu den Gewichten?",
       [wl("Gewichte", "Der Schwerpunkt des Tetraeders ist der gewichtete Mittelwert aus D (Gewicht 1) und T (Gewicht 3).", undefined, ["S = (D + 3 · T) : 4"]), wl("Verhältnis", "S liegt dreimal so weit von D entfernt wie von T.", undefined, [`${fo.l} = ${fo.x} : ${fo.y}`])]));
@@ -444,10 +445,24 @@ function schwerpunkt(level: Level, rng: Rng) {
   steps.push(S("Warum ist der Schwerpunkt der Mittelwert der Ortsvektoren?",
     [pickOne(rng, "Gleich schwere Ecken balancieren beim Mittelwert der Ortsvektoren.", [["S ist der Mittelpunkt einer Seitenhalbierenden.", "S teilt die Seitenhalbierende im Verhältnis, nicht in der Mitte."],
       ["Der Schwerpunkt ist der Punkt, der von allen Ecken gleich weit entfernt ist.", "Der gleiche Abstand zu allen Ecken gehört zum Umkreismittelpunkt, nicht zum Schwerpunkt."]], steps.length)],
-    "Was wird aus S, wenn du eine Ecke verschiebst?",
-    "Was passiert mit dem Mittelwert, wenn du eine Ecke verschiebst?",
+    "Schau in deine Formel für S. Zählt eine Ecke mehr als die anderen?",
+    "Prüfe jede Antwort an deinen Ergebnissen. Ist S eine Mitte? Ist S von allen Ecken gleich weit entfernt?",
     [wl("Balancepunkt", "Der Mittelwert gewichtet jede Ecke gleich. Das ist der Balancepunkt gleich schwerer Punkte.")]));
   return { intro, steps };
+}
+
+/** Verhältnis x : y in gekürzter Form; keyInstruction: Fingerabdruck wie ohne den Zusatz „gekürzt“ */
+function verhaeltnis(punkte: string, fo: { l: string; x: number; y: number }, hint: string, hintRetry: string, worked: Parameters<typeof S>[4]) {
+  const reihe = "Prüfe die Reihenfolge: Welche der beiden Strecken ist die längere?";
+  const feld = (v: number, other: number) => num(v, [
+    mr(other, other === 2 * v || other === 3 * v ? "Prüfe die Reihenfolge der Strecken und ob du vollständig gekürzt hast." : reihe, 0),
+    ...[2 * v, 3 * v].filter((w) => w !== other).map((w) => mr(w, "Kürze das Verhältnis so weit wie möglich.", 0)),
+  ].filter((m) => m.value !== v), { width: 2 });
+  const vorn = `${punkte} Gib das Verhältnis ${fo.l} der Längen an`;
+  return {
+    ...S(`${punkte} Gib das Verhältnis ${fo.l} der Längen an. Kürze so weit wie möglich.`, [text(`${fo.l} = `, feld(fo.x, fo.y), " : ", feld(fo.y, fo.x))], hint, hintRetry, worked),
+    keyInstruction: `${vorn}, mit kleinen ganzen Zahlen.`,
+  };
 }
 
 export const knobelK12VektorenBlocks: BlockDef[] = [

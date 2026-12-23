@@ -10,7 +10,7 @@ import {
   addV, subV, mulV, dotV, normV, n2V, isZeroV, gcdV, primitivePl, plFromNormal, permSign, N, type Pl, type V3,
 } from "./util-k12-k6";
 import { kgInput2 } from "./util-k12-k6c";
-import { S, wl, mr, poolChoice } from "./util-knobel-k12b";
+import { S, wl, choiceOf, mr, poolChoice } from "./util-knobel-k12b";
 
 const sub = (i: number) => "₁₂₃"[i];
 const rnd1 = (x: number) => Math.round(x * 10) / 10;
@@ -193,13 +193,20 @@ function lotGen(level: 1 | 2 | 3) {
           W("Verbindungsvektor", "Von P nach Q führt dieser Vektor.", `\\overrightarrow{PQ}=${texVec(subV(Q, P))}`),
           W("Quadrat der Länge", "Das Quadrat der Länge ist die Summe der Quadrate der Komponenten.", `\\left|\\overrightarrow{PQ}\\right|^{2}=${subV(Q, P).map((x) => `${x < 0 ? `(${x})` : x}^{2}`).join("+")}=${pq2}`),
         ]));
-      steps.push(S("Warum ist der Weg von P nach Q länger als der von P nach F?", [poolChoice(rng, ["PF steht senkrecht auf g, und PQ ist die Hypotenuse im Dreieck PFQ.", "PF steht senkrecht auf g, PQ ist die Hypotenuse."], [
+      // Ein Ablenker nennt ebenfalls den rechten Winkel, sonst verrät schon dieses Wort die richtige Option
+      const right = pick(rng, ["$PF$ steht senkrecht auf g, und $PQ$ ist die Hypotenuse im Dreieck PFQ.", "$PF$ steht senkrecht auf g, $PQ$ ist die Hypotenuse."]);
+      const angle = pick(rng, [
+        { text: "$PF$ steht senkrecht auf g, und $PQ$ ist eine Kathete im Dreieck PFQ.", message: "Die Katheten liegen am rechten Winkel. Liegt PQ am Winkel bei F oder ihm gegenüber?" },
+        { text: "$PQ$ steht senkrecht auf g, und $PF$ ist die Hypotenuse im Dreieck PFQ.", message: "Prüfe, wo der rechte Winkel liegt. Welche Strecke steht senkrecht auf g?" },
+      ]);
+      const others = shuffle(rng, [
         { text: "Q liegt weiter vom Stützpunkt A entfernt als F, darum ist der Weg länger.", message: "Der Stützpunkt spielt keine Rolle. Entscheidend ist der rechte Winkel bei F." },
         { text: "Der Weg zum Stützpunkt A ist immer der kürzeste Weg zu g.", message: "A ist nur ein beliebiger Punkt von g. Der kürzeste Weg führt zum Fußpunkt." },
         { text: "Q hat größere Koordinaten als F.", message: "Größere Koordinaten sagen nichts über den Abstand. Entscheidend ist die Lage zu P." },
         { text: "Je weiter ein Punkt von g vom Ursprung entfernt ist, desto länger der Weg zu P.", message: "Der Ursprung spielt keine Rolle. Es geht um die Entfernung zu P." },
-        { text: "Das gilt nur für diesen einen Punkt Q, bei anderen kann es anders sein.", message: "Es gilt für jeden Punkt von g außer F. Der Grund liegt im rechten Winkel bei F." },
-      ])], "Welcher Winkel ist im Dreieck PFQ ein rechter?", "Was sagt der Satz des Pythagoras über die Seiten eines rechtwinkligen Dreiecks?", [
+        { text: "Das gilt nur für diesen einen Punkt Q, bei anderen kann es anders sein.", message: "Es gilt für jeden Punkt von g außer F. Überlege, was für jeden Punkt Q im Dreieck PFQ gleich ist." },
+      ]).slice(0, 2);
+      steps.push(S("Warum ist der Weg von P nach Q länger als der von P nach F?", [choiceOf(rng, right, [angle, ...others])], "Skizziere das Dreieck aus P, F und Q. Wie liegt die Strecke von P nach F zur Geraden g?", "Was sagt der Satz des Pythagoras über die Seiten dieses Dreiecks?", [
         wl("Hypotenuse", `Im Dreieck PFQ ist der Winkel bei F ein rechter. Die Hypotenuse PQ ist länger als die Kathete PF. Auch die Zahlen zeigen es: ${pq2} > ${d2}.`),
       ]));
     }
@@ -244,9 +251,9 @@ function winkelGen(level: 1 | 2 | 3) {
     const given = mt(texPl(E));
     const rule = { is: "angle" as const, to: [...n], deg: 90 - phi, acute: true };
     const s1 = S(`Gib einen Richtungsvektor u einer Geraden an, die E unter dem Winkel ${phi}° schneidet.`, [given, vecInput(sol, { lead: "\\vec{u}=", rule })],
-      `Der Winkel zwischen einer Geraden und einer Ebene ist ${"90° minus"} dem Winkel zwischen Richtungsvektor und Normalenvektor. Welchen Winkel müssen u und n also bilden?`,
+      "Der Winkel zwischen Gerade und Ebene und der spitze Winkel zwischen den Richtungen von u und n ergeben zusammen 90°. Welchen spitzen Winkel müssen u und n also einschließen?",
       `Suche kleine ganze Zahlen für u, sodass der Winkel zwischen u und $\\vec{n}=${texVec(n)}$ stimmt. Prüfe mit dem Skalarprodukt und den Beträgen.`, [
-        W("Winkel zu n", `Die Gerade schneidet E unter ${phi}°. Also bilden u und n den Winkel ${90 - phi}°.`, `\\varphi=90^\\circ-\\angle(\\vec{u},\\vec{n})\\ \\Rightarrow\\ \\angle(\\vec{u},\\vec{n})=${90 - phi}^\\circ`),
+        W("Winkel zu n", `Die Gerade schneidet E unter ${phi}°. Also schließen die Richtungen von u und n den spitzen Winkel α = ${90 - phi}° ein.`, `\\alpha=90^\\circ-\\varphi=${90 - phi}^\\circ`),
         W("Probe", "Mit dem Skalarprodukt lässt sich der Winkel prüfen. Dies ist ein möglicher Vektor.", `\\sin\\varphi=\\frac{\\left|\\vec{u}\\cdot\\vec{n}\\right|}{\\left|\\vec{u}\\right|\\cdot\\left|\\vec{n}\\right|}=\\frac{${Math.abs(dotV(sol, n))}}{\\sqrt{${n2V(sol)}}\\cdot\\sqrt{${n2V(n)}}}`),
       ]);
     const steps = [s1];
@@ -331,13 +338,14 @@ function kugelGen(level: 1 | 2 | 3) {
     const cond = `x = ${c1} or x = ${c2}`;
     const eq = (v: number) => mx().t(`\\begin{aligned}E_c\\colon\\ &${n.map((x, i) => (x === 0 ? "" : `${x < 0 ? "-" : i && n.slice(0, i).some((y) => y !== 0) ? "+" : ""}${Math.abs(x) === 1 ? "" : Math.abs(x)}x_${i + 1}`)).join("")}=`).gap(N(v, [mr(dotV(n, M), "Diese Ebene geht durch den Mittelpunkt M. Sie schneidet die Kugel in einem Großkreis und berührt sie nicht.", 0)], { width: 3, accept: cond, distinct: "c", acceptMessage: `Der Abstand dieser Ebene von M ist nicht ${R}. Prüfe die Rechnung mit dem Betrag von n.` })).t("\\end{aligned}").done("left");
     const sphere = mt(`\\begin{aligned}K\\colon\\ &\\left|\\vec{x}-${texVec(M)}\\right|=${R}\\end{aligned}`);
-    const s1 = S(`Die Kugel K hat den Radius ${R}. Für welche Zahlen c berührt die Ebene E_c die Kugel? Gib beide Möglichkeiten an.`, [sphere, eq(c1), eq(c2)],
-      `Die Ebene berührt die Kugel, wenn ihr Abstand von M genau ${R} ist. Wie lautet der Abstand von M zu E_c in Abhängigkeit von c?`,
+    const s1 = S(`Die Kugel K hat den Radius ${R}. Für welche Zahlen c berührt die Ebene $E_c$ die Kugel? Gib beide Möglichkeiten an.`, [sphere, eq(c1), eq(c2)],
+      `Die Ebene berührt die Kugel, wenn ihr Abstand von M genau ${R} ist. Wie lautet der Abstand von $M$ zu $E_c$ in Abhängigkeit von $c$?`,
       `Der Abstand ist der Betrag von (n · M − c) geteilt durch den Betrag von n. Welche Werte von c ergeben ${R}? Es gibt zwei, einen auf jeder Seite von M.`, [
-        W("Abstand", "E_c berührt K, wenn der Abstand von M zu E_c gleich dem Radius ist.", `\\frac{\\left|${tn(dotV(n, M))}-c\\right|}{${len}}=${R}`),
+        W("Abstand", "$E_c$ berührt K, wenn der Abstand von M zu $E_c$ gleich dem Radius ist.", `\\frac{\\left|${tn(dotV(n, M))}-c\\right|}{${len}}=${R}`),
         W("Betrag auflösen", "Der Betrag lässt zwei Fälle zu.", `${tn(dotV(n, M))}-c=\\pm ${R * len}`),
-        wl("Lösungen", `Die Ebene kann auf beiden Seiten der Kugel liegen: c = ${tn(c1)} oder c = ${tn(c2)}.`),
+        wl("Lösungen", `Die Ebene kann auf beiden Seiten der Kugel liegen. Darum passen c = ${tn(c1)} und c = ${tn(c2)}.`),
       ]);
+    s1.keyInstruction = `Die Kugel K hat den Radius ${R}. Für welche Zahlen c berührt die Ebene E_c die Kugel? Gib beide Möglichkeiten an.`;
     const s2 = S("Warum gibt es zwei solche Ebenen?", [poolChoice(rng, ["Die Ebenen sind parallel und liegen auf gegenüberliegenden Seiten der Kugel."], [
       { text: "Die beiden Ebenen entstehen durch Spiegelung der einen Ebene an der Kugel selbst und am Koordinatenursprung.", message: "Das gilt nur, wenn die Kugel um den Ursprung liegt. Hier liegt M woanders." },
       { text: "Eine Kugel hat zu jeder Richtung zwei Tangentialebenen, aber nur, wenn ihr Mittelpunkt auf einer Achse liegt.", message: "Die Lage von M auf einer Achse spielt keine Rolle. Entscheidend ist der vorgegebene Normalenvektor." },

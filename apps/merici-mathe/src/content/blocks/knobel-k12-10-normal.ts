@@ -51,25 +51,25 @@ function sigmaGen(level: 1 | 2 | 3) {
         ]));
     } else if (level === 2) {
       const lo = mu - k * sigma, hi = mu + k * sigma;
-      steps.push(S("Die Grenzen sind gegeben. Wie viele σ liegen die Grenzen von μ entfernt?", [intro(mu, sigma), text(`Gegeben ist der Bereich von ${fmt(lo)} ${u} bis ${fmt(hi)} ${u}.`), text("Abstand in σ ", N(k, [mr(hi - mu, "Das ist der Abstand in " + u + ". Gefragt ist, wie viele σ das sind.", 0)], { width: 3, signed: false, decimal: true }))],
+      steps.push(S("Die Grenzen sind gegeben. Wie viele σ liegen die Grenzen von μ entfernt?", [intro(mu, sigma), text(`Gegeben ist der Bereich von ${fmt(lo)} ${u} bis ${fmt(hi)} ${u}.`), text("Abstand in σ ", N(k, [mr(hi - mu, "Das ist der Abstand in " + u + ". Gefragt ist, wie viele σ das sind.", 0)].filter((m) => m.value !== k), { width: 3, signed: false, decimal: true }))],
         "Wie weit liegt die obere Grenze von μ entfernt? Wie oft passt σ in diesen Abstand?", "Teile den Abstand der Grenze von μ durch σ.", [
           W("Abstand", "Die obere Grenze liegt so weit über μ.", `${tn(hi)}-${tn(mu)}=${tn(hi - mu)}`),
           W("In σ", "Teile durch σ.", `${tn(hi - mu)}:${tn(sigma)}=${tn(k)}`),
         ]));
       steps.push(S(`Wie viel Prozent der Werte liegen in diesem Bereich? Nutze die Sigma-Regeln.`, [intro(mu, sigma), text(`Der Bereich ist ${fmt(lo)} ${u} bis ${fmt(hi)} ${u}.`), text("Anteil ", N(beta, [mr(BETA[k === 2 ? 1 : 2], `Das gehört zu ${k === 2 ? 1 : 2} σ. Hier sind es ${k} σ zu jeder Seite.`, 0)], { width: 5, signed: false, decimal: true, ...(k === 2 ? { tolerance: 0.5 } : {}) }), " %")],
-        "Welche der drei Sigma-Regeln passt zu dieser Zahl von σ?", "Welche der drei Sigma-Regeln gehört zu deiner Zahl von σ? Schlage sie in deiner Tabelle nach.", [
+        "Welche der drei Sigma-Regeln passt zu dieser Zahl von σ?", "Die drei Regeln gehören zu einem, zwei und drei σ. Welche passt hier?", [
           wl("Sigma-Regel", `Zu ${k} σ gehören etwa ${dec(beta)} %.`),
         ]));
       const sigNew = rng2(sigma * pick(rng, [0.5, 0.75]));
       const t = rng2(3 * sigNew);
-      steps.push(S(`Die Maschine wird neu eingestellt. Jetzt sollen mindestens 99,7 % der Werte zwischen ${fmt(mu - t)} ${u} und ${fmt(mu + t)} ${u} liegen. Wie groß darf σ höchstens sein? Gib den größten erlaubten Wert an.`, [text(`μ bleibt ${fmt(mu)} ${u}.`), text("σ = ", N(sigNew, [mr(t, "Das wäre der Abstand der Grenze von μ. Für 99,7 % müssen drei σ in diesen Abstand passen.", 2)], { width: 5, signed: false, decimal: true, unit: u }))],
+      steps.push(S(`Die Maschine wird neu eingestellt. Jetzt sollen mindestens 99,7 % der Werte zwischen ${fmt(mu - t)} ${u} und ${fmt(mu + t)} ${u} liegen. Wie groß darf σ höchstens sein? Gib den größten erlaubten Wert an.`, [text(`μ bleibt ${fmt(mu)} ${u}.`), text("σ = ", N(sigNew, [mr(t, "Das wäre der Abstand der Grenze von μ. Für 99,7 % müssen drei σ in diesen Abstand passen.", 1)], { width: 5, signed: false, decimal: true, unit: u }))],
         "Für 99,7 % brauchst du den Bereich μ ± 3σ. Er darf nicht über die Grenzen hinausragen. Wie weit liegt die obere Grenze von μ entfernt?", "Der Bereich μ ± 3σ muss innerhalb der Grenzen liegen. Wie groß darf σ also höchstens sein, wenn der Abstand von μ zur Grenze " + fmt(t) + " " + u + " beträgt?", [
           W("Bedingung", "Der 3σ-Bereich darf nicht über die Grenzen hinausragen.", `3\\sigma\\le ${tn(t)}`),
           W("Höchstens", "Teile durch 3.", `\\sigma\\le \\frac{${tn(t)}}{3}=${tn(sigNew)}`),
         ]));
     } else {
       const lo = mu - k * sigma, hi = mu + k * sigma;
-      steps.push(S(`Das Gerät wird so eingestellt, dass etwa ${dec(beta)} % der Werte zwischen ${fmt(lo)} ${u} und ${fmt(hi)} ${u} liegen. Bestimme μ und σ.`, [text(`${c.what} ist normalverteilt.`), text("μ = ", N(mu, [], { width: 5 })), text("σ = ", N(sigma, [mr(hi - mu, `Das ist die halbe Breite des Bereichs. Sie entspricht ${k} σ, nicht einem σ.`, 1)], { width: 5, signed: false, decimal: true }))],
+      steps.push(S(`Das Gerät wird so eingestellt, dass etwa ${dec(beta)} % der Werte zwischen ${fmt(lo)} ${u} und ${fmt(hi)} ${u} liegen. Bestimme μ und σ.`, [text(`${c.what} ist normalverteilt.`), text("μ = ", N(mu, [], { width: 5 })), text("σ = ", N(sigma, [mr(hi - mu, `Das ist die halbe Breite des Bereichs. Sie entspricht ${k} σ, nicht einem σ.`, 1)].filter((m) => m.value !== sigma), { width: 5, signed: false, decimal: true }))],
         "Die Normalverteilung ist symmetrisch. Wo liegt μ in Bezug auf die beiden Grenzen? Wie viele σ reichen zu jeder Seite?",
         `Die Mitte der Grenzen ist μ. Von μ bis zu einer Grenze sind es ${k} σ.`, [
           W("μ", "Der Bereich liegt symmetrisch um μ. Also ist μ die Mitte der beiden Grenzen.", `\\mu=\\frac{${tn(lo)}+${tn(hi)}}{2}=${tn(mu)}`),
@@ -106,14 +106,15 @@ function stichGen(level: 1 | 2 | 3) {
     const nStep = (m: number, p0: number | null, withText: string) => {
       const nn = ceilN(Z95, p0 ?? 0.5, m);
       const mTxt = fmt(roundDec(m * 100, 1));
+      const one = mTxt === "1";
       const hRule = p0 === null ? "Mit h = 0,5 ist h(1 − h) = 0,25." : `Mit dem vermuteten Anteil ${fmt(p0)} ist h(1 − h) = ${fmt(roundDec(p0 * (1 - p0), 4))}.`;
-      return S(withText, [intro, text("n = ", N(nn, [mr(nn - 1, "Hier musst du aufrunden. Mit dieser Zahl wäre der Radius noch knapp zu groß.", 1), mr(Math.ceil(exactN(Z95, p0 ?? 0.5, m) * 4), "Du hast die Vorgabe als ganze Länge des Intervalls gelesen. Sie gilt aber für den Radius, also für jede Seite von h.", 1), ...(p0 === null ? [] : [mr(ceilN(Z95, 0.5, m), "Das ist die Zahl für den ungünstigsten Fall h = 0,5. Hier ist ein Anteil bekannt.", 1)])].filter((x) => x.value !== nn), { width: 5, signed: false }))],
+      return { keyInstruction: withText, ...S(one ? withText.replace("1 Prozentpunkten", "1 Prozentpunkt").replace("1 Prozentpunkte ", "1 Prozentpunkt ") : withText, [intro, text("n = ", N(nn, [mr(nn - 1, "Hier musst du aufrunden. Mit dieser Zahl wäre der Radius noch knapp zu groß.", 1), mr(Math.ceil(exactN(Z95, p0 ?? 0.5, m) * 4), "Du hast die Vorgabe als ganze Länge des Intervalls gelesen. Sie gilt aber für den Radius, also für jede Seite von h.", 1), ...(p0 === null ? [] : [mr(ceilN(Z95, 0.5, m), "Das ist die Zahl für den ungünstigsten Fall h = 0,5. Hier ist ein Anteil bekannt.", 1)])].filter((x) => x.value !== nn), { width: 5, signed: false }))],
         "Der Radius soll höchstens die vorgegebene Zahl sein. Wie lautet die Ungleichung, und was passiert mit n, wenn du nach n auflöst?",
         "Löse die Ungleichung für r nach n auf. Quadriere vorher beide Seiten. Runde das Ergebnis auf, nicht ab.", [
-          W("Ungleichung", `Der Radius soll höchstens ${mTxt} Prozentpunkte betragen. ${hRule}`, `1{,}96\\cdot\\sqrt{\\frac{${tn(p0 ?? 0.5)}\\cdot ${tn(roundDec(1 - (p0 ?? 0.5), 2))}}{n}}\\le ${tn(m)}`),
+          W("Ungleichung", `Der Radius soll höchstens ${mTxt} ${one ? "Prozentpunkt" : "Prozentpunkte"} betragen. ${hRule}`, `1{,}96\\cdot\\sqrt{\\frac{${tn(p0 ?? 0.5)}\\cdot ${tn(roundDec(1 - (p0 ?? 0.5), 2))}}{n}}\\le ${tn(m)}`),
           W("Auflösen", "Quadriere und stelle nach n um.", `n\\ge \\frac{1{,}96^{2}\\cdot ${tn(p0 ?? 0.5)}\\cdot ${tn(roundDec(1 - (p0 ?? 0.5), 2))}}{${tn(m)}^{2}}\\approx ${tn(roundDec(exactN(Z95, p0 ?? 0.5, m), 2))}`),
           wl("Aufrunden", `Weil n eine ganze Zahl ist und die Bedingung „höchstens“ lautet, wird auf ${nn} aufgerundet.`),
-        ]);
+        ]) };
     };
     if (level === 1) {
       const { n, h } = retry(() => {
@@ -300,13 +301,13 @@ function distGen(level: 1 | 2 | 3) {
       g.mistakes = g.mistakes?.map((m) => ({ ...m, row: 2 + si }));
       return [[s.text], [g]] as Inline[][];
     });
-    const steps = [S("Welche Verteilung passt zu welcher Messreihe? Denke an die Form des Histogramms.", [tab([["Messreihe"], ["passende Verteilung"]], cells)],
+    const steps: Draft["steps"] = [{ keyInstruction: "Welche Verteilung passt zu welcher Messreihe? Denke an die Form des Histogramms.", ...S("Welche Verteilung passt zu welcher Messreihe? Stell dir dazu das Histogramm vor.", [tab([["Messreihe"], ["passende Verteilung"]], cells)],
       "Wie sieht das Histogramm aus: glockenförmig und symmetrisch, von links nach rechts abfallend, oder etwas ganz anderes? Wird gezählt oder gemessen?",
       "Die Normalverteilung hat eine Glockenform mit einem Gipfel in der Mitte. Die Exponentialverteilung fällt ab. Gezählte Größen sind diskret.", [
         wl("Normalverteilung", "Glockenform, symmetrisch um den Mittelwert, entsteht durch viele kleine zufällige Einflüsse."),
         wl("Exponentialverteilung", "Das Histogramm fällt ab. Typisch sind Wartezeiten und Lebensdauern ohne Alterung."),
         ...rows.map((s, i) => wl(`Messreihe ${i + 1}`, s.why)),
-      ])];
+      ]) }];
     if (level >= 2) {
       const mu = pick(rng, [4, 5, 8]);
       const s0 = pick(rng, [1, 2, 3]);

@@ -101,9 +101,10 @@ function symmetrieWoerter(level: Level, rng: Rng): Draft {
         ? `Spiegle ${option} Buchstabe für Buchstabe an der waagerechten Achse. Einer davon sieht danach anders aus.`
         : `Prüfe zwei Dinge bei ${option}: Ist jeder Buchstabe selbst symmetrisch, und liest sich das Wort rückwärts genauso?`);
     return withNext({
-      intro: [text(horizontal
-        ? "Alle Wörter sind in Blockbuchstaben geschrieben. Die Spiegelachse liegt waagerecht in der Mitte der Zeile. Das Wort kippt dabei um."
-        : "Alle Wörter sind in Blockbuchstaben geschrieben. Die Spiegelachse liegt senkrecht in der Mitte des Wortes. Das Wort wird dabei umgedreht.")],
+      intro: [horizontal
+        ? { ...text("Alle Wörter sind in Blockbuchstaben geschrieben. Die Spiegelachse liegt waagerecht in der Mitte der Zeile. Oben und unten werden dabei vertauscht."),
+          keyAs: [text("Alle Wörter sind in Blockbuchstaben geschrieben. Die Spiegelachse liegt waagerecht in der Mitte der Zeile. Das Wort kippt dabei um.")] }
+        : text("Alle Wörter sind in Blockbuchstaben geschrieben. Die Spiegelachse liegt senkrecht in der Mitte des Wortes. Das Wort wird dabei umgedreht.")],
       steps: [
         step(`Welche Buchstaben sehen nach der Spiegelung an einer ${axis} Achse in ihrer Mitte genauso aus?`, [letterStep],
           "Stelle dir jeden Buchstaben als Figur vor. Passt die obere (linke) Hälfte genau auf die untere (rechte)?",
@@ -197,8 +198,8 @@ function uhrSpiegel(level: Level, rng: Rng): Draft {
     "Im Spiegel sind links und rechts vertauscht. Wie weit ist der Minutenzeiger auf der Spiegeluhr von der 12 entfernt?",
     `Die Spiegeluhr zeigt ${t} Uhr.; Beide Zeiten ergeben zusammen 12 Stunden.; Die wirkliche Zeit ist 12:00 Uhr − ${t} Uhr = ${clock2(rh, rm)} Uhr.`),
     hintRetry: m === 0
-      ? `Rechne ${h} Stunden bis zu 12 Stunden. Wie viele Stunden fehlen?`
-      : `Rechne zuerst ${m} Minuten bis zur vollen Stunde, danach die Stunden.`,
+      ? `Wie viele Stunden fehlen von ${t} Uhr bis 12:00 Uhr?`
+      : `Rechne zuerst von ${t} Uhr bis zur nächsten vollen Stunde. Rechne dann die Stunden bis 12:00 Uhr.`,
   };
   const steps: Step[] = [stepOne];
 
@@ -240,7 +241,7 @@ function faltenSchneidenRaw(level: Level, rng: Rng): Draft {
     "Jedes Falten verdoppelt die Lagen, darum verdoppelt sich auch die Zahl der Löcher.",
   ], [
     { text: `Nach ${f} ${f === 1 ? "Faltung" : "Faltungen"} liegen ${f === 1 ? 3 : f + 1} Lagen übereinander, ein Schnitt macht ${f === 1 ? 3 : f + 1} Löcher.`, message: `Nach einer Faltung sind es 2 Lagen, nach zwei Faltungen aber 4 und nicht 3. Zähle weiter.`, next: "Zähle die Lagen nach jeder Faltung einzeln auf: 1, 2, 4 und so weiter." },
-    { text: "Jedes Falten fügt zwei neue Löcher hinzu, denn es gibt zwei neue Kanten.", message: `Vergleiche zwei Faltungen hintereinander: Kommen bei ${Math.max(1, f - 1)} und ${f} Faltungen gleich viele Löcher dazu?`, next: "Rechne die Löcher nach einer, zwei und drei Faltungen aus und vergleiche die Unterschiede." },
+    { text: "Jedes Falten fügt zwei neue Löcher hinzu, denn es gibt zwei neue Kanten.", message: "Vergleiche eine, zwei und drei Faltungen. Kommen jedes Mal gleich viele Löcher dazu?", next: "Rechne die Löcher nach einer, zwei und drei Faltungen aus und vergleiche die Unterschiede." },
     { text: "Die Zahl der Löcher hängt nur von den Schnitten ab, das Falten ändert nichts.", message: "Probiere es mit einem Blatt: Ungefaltet ergibt ein Schnitt ein Loch. Wie ist es gefaltet?", next: "Überlege, durch wie viele Papierlagen ein Schnitt geht, wenn das Blatt gefaltet ist." },
     { text: "Jedes Falten verdreifacht die Lagen, darum verdreifacht sich die Zahl der Löcher.", message: "Nach einmal Falten liegen zwei Lagen übereinander. Wie viele sind es nach zweimal Falten?", next: "Zähle die Lagen nach einer und nach zwei Faltungen und vergleiche mit dem Dreifachen." },
   ]);
@@ -328,7 +329,7 @@ function faltenSchneidenRaw(level: Level, rng: Rng): Draft {
       { ...step(`Das Blatt wird wieder zweimal gefaltet. ${kn === 1 ? "Jetzt wird ein Loch geschnitten, " : `Jetzt werden ${kn} Löcher an verschiedenen Stellen geschnitten, `}${kind.text}. Wie viele Löcher hat das Blatt nach dem Aufklappen?`,
         [text("Es hat ", iGap(kn * kind.count, [{ v: kn * 4, m: "So viele Löcher gäbe es, wenn jedes Loch vier Spiegelbilder hätte. Prüfe, ob manche Spiegelbilder zusammenfallen." }], 3), kn * kind.count === 1 ? " Loch." : " Löcher.")],
         "Spiegle ein Loch an beiden Falten. Fällt ein Spiegelbild auf ein anderes oder auf das Loch selbst?",
-        `${kind.why}; Jedes der ${kn} ${kn === 1 ? "Löcher" : "Löcher"} ergibt ${kind.count} ${kind.count === 1 ? "Loch" : "Löcher"}, das sind ${kn * kind.count} Löcher.`),
+        `${kind.why}; ${kn === 1 ? "Das eine Loch" : `Jedes der ${kn} Löcher`} ergibt ${kind.count} ${kind.count === 1 ? "Loch" : "Löcher"}.${kn === 1 ? "" : ` Das sind ${kn * kind.count} Löcher.`}`),
         hintRetry: "Ein Loch auf einer Falte hat dort kein getrenntes Spiegelbild. Wie viele verschiedene Stellen entstehen dann?" },
     ],
   };
@@ -408,7 +409,7 @@ function achsenZaehlenRaw(level: Level, rng: Rng): Draft {
         { text: "Je mehr Ecken ein regelmäßiges Vieleck hat, desto größer ist sein kleinster Drehwinkel.", message: `Vergleiche ein Dreieck (120°) mit deinem ${ECK[n] ?? "Vieleck"}. Welcher Winkel ist kleiner?`, next: "Berechne 360° : 3 und 360° : 4 und vergleiche die Ergebnisse." },
         { text: "Der kleinste Drehwinkel ist bei jedem regelmäßigen Vieleck gleich groß.", message: "Ein Quadrat passt nach 90° auf sich, ein Sechseck schon nach 60°.", next: "Berechne 360° : 4 und 360° : 6 und vergleiche." },
         { text: "Je mehr Ecken ein regelmäßiges Vieleck hat, desto weniger Achsen hat es.", message: "Zähle die Achsen von Dreieck, Quadrat und deinem Vieleck. Werden es mehr oder weniger?", next: "Schreibe Ecken und Achsen von Dreieck und Quadrat nebeneinander." },
-        { text: "Je mehr Ecken ein regelmäßiges Vieleck hat, desto größer ist der kleinste Drehwinkel.", message: "Mehr Ecken heißen mehr gleiche Teile um den Mittelpunkt. Werden die Teile dann größer oder kleiner?", next: "Rechne den kleinsten Drehwinkel für 4 und für 8 Ecken und vergleiche." },
+        { text: "Mit jeder weiteren Ecke wird der kleinste Drehwinkel um gleich viel Grad kleiner.", message: "Vergleiche die Schritte von 3 zu 4 Ecken und von 4 zu 5 Ecken. Sind sie gleich groß?", next: "Berechne 360° : 3, 360° : 4 und 360° : 5 und vergleiche die Unterschiede." },
       ])
       : fairChoice(rng, [
         "Bei gerader Eckenzahl gibt es zwei Arten von Achsen, bei ungerader nur eine Art.",
@@ -420,7 +421,7 @@ function achsenZaehlenRaw(level: Level, rng: Rng): Draft {
         { text: "Bei ungerader Eckenzahl gibt es keine Achse, sondern nur Drehsymmetrie.", message: "Falte ein gleichseitiges Dreieck. Passen die Hälften aufeinander?", next: "Falte ein gleichseitiges Dreieck durch eine Ecke und die Mitte der Gegenseite." },
       ]);
     steps.push(step(level === 1 ? "Welche Aussage über Eckenzahl und Drehwinkel stimmt?" : "Welche Aussage über die Lage der Achsen stimmt?", [options],
-      "Teste die Aussage an einem Dreieck und einem Quadrat.", level === 1 ? "Der Drehwinkel ist 360° geteilt durch die Eckenzahl.; Mehr Ecken ergeben einen kleineren Winkel." : "Bei gerader Eckenzahl liegt jeder Ecke eine Ecke gegenüber.; Bei ungerader Eckenzahl liegt jeder Ecke eine Seite gegenüber."));
+      level === 1 ? "Teste die Aussage an einem Dreieck, einem Quadrat und einem Fünfeck." : "Teste die Aussage an einem Dreieck und einem Quadrat.", level === 1 ? "Der Drehwinkel ist 360° geteilt durch die Eckenzahl.; Mehr Ecken ergeben einen kleineren Winkel." : "Bei gerader Eckenzahl liegt jeder Ecke eine Ecke gegenüber.; Bei ungerader Eckenzahl liegt jeder Ecke eine Seite gegenüber."));
     return { steps };
   }
 

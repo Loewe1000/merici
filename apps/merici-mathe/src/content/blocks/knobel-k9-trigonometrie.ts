@@ -3,7 +3,7 @@
 // Bedingung; Begründungen sind eine Auswahl mit eigener Rückmeldung je falscher Option. Winkel im Gradmaß (Taschenrechner).
 
 import type { BlockDef, Content, Level, Pt, Rng, Step, WorkedLine } from "../types";
-import { blk, fd, num, pick, randInt, rd, sel, shuffle, stepW, text } from "./util-k9-k1";
+import { blk, cl, fd, num, pick, randInt, rd, sel, shuffle, stepW, text } from "./util-k9-k1";
 import { withRows } from "./knobel-k9-util";
 import { choiceM, multiChoiceM, sample } from "./util-f7-k7";
 
@@ -15,8 +15,8 @@ const cosD = (a: number) => Math.cos(a * RAD);
 const tanD = (a: number) => Math.tan(a * RAD);
 const asinD = (v: number) => Math.asin(v) / RAD;
 const atanD = (v: number) => Math.atan(v) / RAD;
-const r1 = (v: number) => fd(rd(v, 1));
-const r2 = (v: number) => fd(rd(v, 2));
+const r1 = (v: number) => fd(rd(cl(v), 1));
+const r2 = (v: number) => fd(rd(cl(v), 2));
 
 // ===========================================================================
 // knobel-trig-steigung: 200 % Steigung
@@ -86,7 +86,7 @@ function steigung(level: Level, rng: Rng) {
     const wrongs: [string, string][] = [
       ["Die waagerechte Strecke ist so lang wie die Straße.", `Prüfe: Die waagerechte Strecke ist √(${fd(L)}² − ${fd(hh)}²) ≈ ${fd(rd(Math.sqrt(sq(L) - sq(hh)), 1))} m, kürzer als ${fd(L)} m.`],
       ["Prozent und Grad sind dasselbe, nur anders geschrieben.", `Prüfe: ${r1(alpha)}° und ${r1(pct)} % sind verschiedene Zahlen. Prozent bezieht sich auf das Verhältnis der Katheten.`],
-      [`Man teilt durch die Straße, weil Prozent sich immer auf die längste Seite im Dreieck beziehen, also ist ${fd(sinv * 100)} % falsch gerechnet.`, "Die Steigung bezieht sich auf die waagerechte Strecke, nicht auf die längste Seite."],
+      [`Man teilt durch die Straße, weil Prozent sich immer auf die längste Seite im Dreieck beziehen, also sind ${fd(sinv * 100)} % richtig und die Rechnung mit tan(α) ist falsch.`, "Die Steigung bezieht sich auf die waagerechte Strecke, nicht auf die längste Seite."],
     ];
     steps.push(stepW(
       `Warum ist die Steigung (${r1(pct)} %) nicht einfach ${fd(hh)} : ${fd(L)} = ${fd(sinv * 100)} %? Welche Begründung stimmt?`,
@@ -95,6 +95,8 @@ function steigung(level: Level, rng: Rng) {
       right,
       [wl("Waagerechte Strecke", `Die waagerechte Strecke ist kürzer als die Straße.`, `√(${fd(L)}² − ${fd(hh)}²) ≈ ${fd(rd(Math.sqrt(sq(L) - sq(hh)), 1))} m`), wl("Steigung", "Höhe geteilt durch waagerechte Strecke ist etwas größer als Höhe geteilt durch die Straßenlänge.", `${fd(hh)} : ${fd(rd(Math.sqrt(sq(L) - sq(hh)), 1))} ≈ ${fd(rd(hh / Math.sqrt(sq(L) - sq(hh)), 3))}`)],
     ));
+    const reason = steps[steps.length - 1].content[0] as Extract<Content, { t: "choice" }>;
+    reason.keyAs = [{ ...reason, options: reason.options.map((o) => o.replace(/also sind (.*) % richtig und die Rechnung mit tan\(α\) ist falsch\./, "also ist $1 % falsch gerechnet.")) }];
   }
   return { steps };
 }
@@ -269,12 +271,13 @@ function turm(level: Level, rng: Rng) {
   } else {
     const dist = h / tanD(be);
     steps.push(stepW(
-      `Zur Probe: Wie weit ist Punkt B vom Turmfuß entfernt? Runde auf Zehntel.`,
+      "Wie weit ist Punkt B vom Turmfuß entfernt? Runde auf Zehntel.",
       [text("Entfernung ≈ ", num(dist, { round: 1, roundSlack: 1, width: 5, unit: "m", mistakes: [{ value: h / tanD(al), message: "Das ist die Entfernung von A. Gesucht ist die von B." }] }))],
       `Im Dreieck aus Turm, Boden und Sichtlinie von B gilt tan(${be}°) = h : Entfernung. Stelle nach der Entfernung um.`,
       `Entfernung = h : tan(${be}°) ≈ ${r1(dist)} m. Von A aus wären es ${r1(dist + d)} m.`,
       [wl("Entfernung", `Aus tan(${be}°) = h : Entfernung folgt Entfernung = h : tan(${be}°).`, `${r1(h)} m : tan(${be}°) ≈ ${r1(dist)} m`), wl("Kontrolle", `Von A aus sind es ${d} m mehr.`, `${r1(dist)} m + ${d} m = ${r1(dist + d)} m = h : tan(${al}°)`)],
     ));
+    steps[steps.length - 1].keyInstruction = "Zur Probe: Wie weit ist Punkt B vom Turmfuß entfernt? Runde auf Zehntel.";
   }
   return { steps };
 }
@@ -305,20 +308,23 @@ function sinus(level: Level, rng: Rng) {
   const steps: Step[] = [];
   const countWords = shuffle(rng, ["kein Dreieck", "genau ein Dreieck", "zwei Dreiecke"]);
   const countAns = scenario === "zwei" ? "zwei Dreiecke" : scenario === "eins" ? "genau ein Dreieck" : "kein Dreieck";
-  const countStep = (): Step => stepW(
-    `${given} Wie viele verschiedene Dreiecke gibt es mit diesen drei Angaben?`,
+  const again = `Es gilt weiter a = ${fd(a)} cm, b = ${fd(b)} cm und α = ${alpha}°.`;
+  const countLong = `${given} Wie viele verschiedene Dreiecke gibt es mit diesen drei Angaben?`;
+  const countStep = (repeat = false): Step => ({ ...stepW(
+    repeat ? `${again} Wie viele verschiedene Dreiecke gibt es mit diesen drei Angaben?` : countLong,
     [text("Es gibt ", sel(countWords, countWords.indexOf(countAns), Object.fromEntries(countWords.map((w, i) => [i, w === "kein Dreieck" ? "Rechne sin(β) = b · sin(α) : a aus. Ist der Wert größer als 1? Nur dann gäbe es kein Dreieck." : w === "genau ein Dreieck" ? "Zu einem Sinuswert gehören zwei Winkel zwischen 0° und 180°. Passt auch der zweite mit α in ein Dreieck?" : "Zwei Dreiecke gibt es nur, wenn auch der stumpfe Winkel 180° − β mit α zusammen unter 180° bleibt. Prüfe das."]).filter((_, i) => i !== countWords.indexOf(countAns)))), ".")],
     "Rechne sin(β) = b · sin(α) : a aus. Wie viele Winkel zwischen 0° und 180° haben diesen Sinuswert? Passt jeder zu α in ein Dreieck?",
     scenario === "zwei" ? "Es gibt zwei Dreiecke: β₁ spitz und β₂ = 180° − β₁ stumpf. Beide ergeben mit α eine Winkelsumme unter 180°." : scenario === "eins" ? "Es gibt genau ein Dreieck: Der stumpfe Winkel wäre mit α zusammen über 180°." : "Es gibt kein Dreieck: Die Seite a ist zu kurz, sin(β) wäre größer als 1.",
     [wl("Sinus berechnen", "Mit dem Sinussatz.", `sin(β) = ${fd(b)} · sin(${alpha}°) : ${fd(a)} ≈ ${fd(rd(bs / a, 4))}`), wl("Auswerten", scenario === "keins" ? "Der Wert ist größer als 1. Das gibt es nicht, also existiert kein Dreieck." : "Zu diesem Sinuswert gehören ein spitzer und ein stumpfer Winkel. Der stumpfe passt nur, wenn α + β < 180° bleibt.", scenario === "keins" ? "sin(β) > 1" : `β₁ ≈ ${r1(beta1)}°, β₂ ≈ ${r1(beta2)}°`)],
-  );
-  const betaStep = (both: boolean): Step => stepW(
-    both ? `Bestimme die Winkel β beider Dreiecke, die der Seite b gegenüberliegen. ${ORDER} Runde auf Zehntel.` : `${given} Berechne mit dem Sinussatz den spitzen Winkel β, der der Seite b gegenüberliegt. Runde auf Zehntel.`,
+  ), ...(repeat ? { keyInstruction: countLong } : {}) });
+  const betaLong = `${given} Berechne mit dem Sinussatz den spitzen Winkel β, der der Seite b gegenüberliegt. Runde auf Zehntel.`;
+  const betaStep = (both: boolean, repeat = false): Step => ({ ...stepW(
+    both ? `Bestimme die Winkel β beider Dreiecke, die der Seite b gegenüberliegen. ${ORDER} Runde auf Zehntel.` : repeat ? betaLong.replace(given, again) : betaLong,
     both ? [text("β₁ ≈ ", num(beta1, { round: 1, width: 5, unit: "°" })), text("β₂ ≈ ", num(beta2, { round: 1, width: 5, unit: "°", mistakes: [{ value: -beta1, message: "Ein Winkel im Dreieck ist nicht negativ. Der Sinus ist symmetrisch zu 90°." }] }))] : [text("β ≈ ", num(beta1, { round: 1, width: 5, unit: "°", mistakes: [{ value: asinD(a * sinD(alpha) / b), message: "Prüfe die Verhältnisse: sin(β) : b = sin(α) : a. Welche Seite steht bei welchem Winkel?" }] }))],
     "Sinussatz: sin(β) : b = sin(α) : a. Stelle nach sin(β) um und benutze dann die Umkehrfunktion sin⁻¹.",
     both ? `β₁ ≈ ${r1(beta1)}°, β₂ = 180° − β₁ ≈ ${r1(beta2)}°.` : `β ≈ ${r1(beta1)}°.`,
     [wl("Sinussatz", "Seite und gegenüberliegender Winkel stehen im gleichen Verhältnis.", `sin(β) : ${fd(b)} = sin(${alpha}°) : ${fd(a)}`), wl("Nach sin(β) umstellen", "Mit b malnehmen.", `sin(β) = ${fd(b)} · sin(${alpha}°) : ${fd(a)} ≈ ${fd(rd(bs / a, 4))}`), wl("Winkel bestimmen", "Umkehrfunktion sin⁻¹ des Taschenrechners.", both ? `β₁ ≈ ${r1(beta1)}°, β₂ = 180° − β₁ ≈ ${r1(beta2)}°` : `β ≈ ${r1(beta1)}°`)],
-  );
+  ), ...(repeat && !both ? { keyInstruction: betaLong } : {}) });
   const reasonTwo = (): Step => {
     const right = "sin⁻¹ liefert nur Winkel bis 90°, den zweiten findest du mit 180° minus dem ersten.";
     const wr: [string, string][] = [
@@ -362,7 +368,7 @@ function sinus(level: Level, rng: Rng) {
   );
 
   if (level === 1) {
-    steps.push(betaStep(false), countStep());
+    steps.push(betaStep(false), countStep(true));
     if (scenario === "zwei") {
       steps.push(stepW(
         "Bestimme den zweiten möglichen Winkel β zwischen 0° und 180°. Runde auf Zehntel.",
@@ -373,7 +379,7 @@ function sinus(level: Level, rng: Rng) {
       ), reasonTwo());
     } else steps.push(reasonOne());
   } else if (level === 2) {
-    steps.push(betaStep(false), countStep());
+    steps.push(betaStep(false), countStep(true));
     if (scenario === "zwei") {
       steps.push(stepW(
         "Bestimme den zweiten möglichen Winkel β zwischen 0° und 180°. Runde auf Zehntel.",
@@ -409,7 +415,7 @@ function sinus(level: Level, rng: Rng) {
       [wl("Größere Seite, größerer Winkel", "Ist a ≥ b, dann ist α ≥ β. Der zweite Winkel 180° − β wäre größer als 90° und mit α zusammen über 180°."), wl("Folgerung", "Zwei Dreiecke gibt es nur, wenn b · sin(α) < a < b.")],
     ));
   } else if (scenario === "eins") {
-    steps.push(countStep(), betaStep(false), stepW(
+    steps.push(countStep(), betaStep(false, true), stepW(
       "Bestimme die dritte Seite c. Sie liegt dem dritten Winkel γ gegenüber. Runde auf Zehntel.",
       [text("c ≈ ", num(c1, { round: 1, roundSlack: 1, width: 5, unit: "cm" }))],
       "Berechne zuerst γ = 180° − α − β. Dann Sinussatz: c : sin(γ) = a : sin(α).",

@@ -378,7 +378,18 @@ function endverhaltenOnce(level: Level, rng: Rng): Draft {
   // Schritt 3: Auswahl, richtig hängt davon ab, ob die höchsten Summanden gleich sind
   const sinkt = "Die Prozentwerte sinken weiter gegen 0, weil bei f und h der höchste Summand gleich ist.";
   const bleibt = `Die Prozentwerte nähern sich ${qTxt} %, weil bei f und h die höchsten Summanden verschieden sind.`;
-  const wachsen: [string, string] = [`Die Prozentwerte wachsen weiter über ${fmt(p2)} % hinaus, weil der Unterschied der Funktionswerte wächst.`, "Der Unterschied wächst zwar, aber f(x) wächst mit. Entscheidend ist, was mit dem Verhältnis passiert."];
+  // Bei verschiedenen höchsten Summanden können die Werte wirklich über p2 hinaus wachsen (Grenzwert q >= p2).
+  // Dann wäre dieser Ablenker wahr, deshalb behauptet er dort Wachstum ohne Grenze.
+  const x2 = val[val.length - 1].x;
+  const q = (100 * Math.abs(h[n] - lead)) / Math.abs(lead);
+  const ueberP2 = !same && (Math.round(q * 10) / 10 >= p2 || Array.from({ length: 2000 }, (_, i) => x2 + (i + 1) / 2)
+    .some((x) => (100 * Math.abs(at(h, x) - at(f, x))) / Math.abs(at(f, x)) > p2 + 0.05));
+  const wachsen: [string, string] = [
+    ueberP2
+      ? "Die Prozentwerte wachsen über jede Grenze, weil der Unterschied der Funktionswerte immer größer wird."
+      : `Die Prozentwerte wachsen weiter über ${fmt(p2)} % hinaus, weil der Unterschied der Funktionswerte wächst.`,
+    "Der Unterschied wächst zwar, aber f(x) wächst mit. Entscheidend ist, was mit dem Verhältnis passiert.",
+  ];
   const schnitt: [string, string] = ["Die Prozentwerte werden ab einem bestimmten x genau 0, weil sich die Graphen von f und h dann schneiden.", "Ein Schnittpunkt gilt nur für ein einzelnes x. Für sehr große x entscheidet der höchste Summand."];
   const fremd: [string, string] = same
     ? [`Die Prozentwerte bleiben bei etwa ${fmt(p2)} %, weil die höchsten Summanden von f und h verschieden sind.`, "Vergleiche die höchsten Summanden von f und h. Sind sie wirklich verschieden?"]

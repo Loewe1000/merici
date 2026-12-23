@@ -30,8 +30,10 @@ function knick(level: Level, rng: Rng) {
   const ys = [c * lo * lo + d, c * hi * hi + d, fv, 0];
   const win = fitWin({ x0: lo, x1: hi, y0: Math.min(...ys), y1: Math.max(...ys) });
   const pic: Coord = { t: "coord", ...win, graphs: [{ fn: fFn, label: "f", domain: [lo, x0] }], points: [{ at: [x0, fv], label: "Ü" }] };
+  const zweites = (eTxt: string) => text(`Eine Funktion ist abschnittsweise definiert. Für x ≤ ${fm(x0)} gilt f(x) = ${fTxt}. Für x > ${fm(x0)} gilt f(x) = ${eTxt}x² + b·x + d. Der Übergang bei x = ${fm(x0)} soll knickfrei sein.`);
   const intro = level === 3
-    ? [text(`Eine Funktion ist abschnittsweise definiert. Für x ≤ ${fm(x0)} gilt f(x) = ${fTxt}. Für x > ${fm(x0)} gilt f(x) = ${fm(e)}x² + b·x + d. Der Übergang bei x = ${fm(x0)} soll knickfrei sein.`), pic]
+    // „−x²“ statt „−1x²“; keyAs: Fingerabdruck wie zuvor
+    ? [e === -1 ? { ...zweites("−"), keyAs: [zweites(fm(e))] } : zweites(fm(e)), pic]
     : [text(`Eine Funktion ist abschnittsweise definiert. Für x ≤ ${fm(x0)} gilt f(x) = ${fTxt}. Für x > ${fm(x0)} gilt f(x) = a·x + b. Der Übergang bei x = ${fm(x0)} soll knickfrei sein.`), pic];
   const s1 = S("Berechne an der Übergangsstelle den Funktionswert und die Steigung des ersten Stücks.",
     [line(`Funktionswert bei x = ${fm(x0)}: `, N(fv, [mr(fs, "Das ist die Steigung. Hier ist der Funktionswert gefragt: Setze x in f ein.", 0), ...(d !== 0 ? [mr(c * x0 * x0, "Das Glied ohne x gehört auch zum Funktionswert.", 0)] : [])].filter((m) => m.value !== fv), { width: 4 })),
@@ -123,29 +125,26 @@ function extrema(level: Level, rng: Rng) {
   const ex = shuffle(rng, [0, 1, 2, 3, 4, 5, 6, 7, 8]).map((d) => t0 + d).filter((v) => v !== 0).slice(0, 2);
   const noExt = level === 2 ? 0 : -pick(rng, [0, 1, 2, 3, 4, 5]);
   const twoMsg = level === 1
-    ? "Mit diesem t passt es nicht. Prüfe, wann 3x² − t = 0 zwei Lösungen hat, und wähle t mindestens so groß wie die Zahl aus Schritt 2."
+    ? "Mit diesem t passt es nicht. Prüfe, wann 3x² − t = 0 zwei Lösungen hat."
     : level === 2
-      ? `Mit diesem t passt es nicht. Prüfe, wann x · (3x ${ms === 1 ? "+" : "−"} 2t) = 0 zwei verschiedene Lösungen hat. Wähle t mindestens so groß wie die Zahl aus Schritt 2.`
-      : "Mit diesem t passt es nicht. Prüfe, wann 2x · (2x² − t) = 0 drei verschiedene Lösungen hat. Wähle t mindestens so groß wie die Zahl aus Schritt 2.";
+      ? `Mit diesem t passt es nicht. Prüfe, wann x · (3x ${ms === 1 ? "+" : "−"} 2t) = 0 zwei verschiedene Lösungen hat.`
+      : "Mit diesem t passt es nicht. Prüfe, wann 2x · (2x² − t) = 0 drei verschiedene Lösungen hat.";
   const noMsg = level === 1
     ? "Mit diesem t gibt es Extrempunkte. Prüfe, wann 3x² − t = 0 keine Lösung hat."
     : "Mit diesem t hat f_t′ mehr als eine Nullstelle. Prüfe, wann 2x · (2x² − t) = 0 nur eine Lösung hat.";
-  const acc = level === 2 ? `x != 0 and x >= ${t0}` : `x > 0 and x >= ${t0}`;
-  const s3Zeile = (msg: string) => line("Eine Zahl ist t = ", mkGap(ex[0], acc, "t", msg), ", eine andere t = ", mkGap(ex[1], acc, "t", msg), ".");
-  const s3Inhalt = s3Zeile(twoMsg);
-  // Bei x³ − t·x² stand in der Rückmeldung früher „3x + 2t“; der Fingerabdruck der Aufgabe bleibt dabei erhalten
-  if (level === 2 && ms === -1) s3Inhalt.keyAs = [s3Zeile(twoMsg.replace("3x − 2t", "3x + 2t"))];
-  const s3 = S(`Gib zwei verschiedene Zahlen t an, für die f_t ${level === 3 ? "genau drei" : "zwei"} Extrempunkte hat. Sie sollen mindestens so groß sein wie die Zahl aus Schritt 2.`,
+  const acc = level === 2 ? "x != 0" : "x > 0";
+  const s3Inhalt = line("Eine Zahl ist t = ", mkGap(ex[0], acc, "t", twoMsg), ", eine andere t = ", mkGap(ex[1], acc, "t", twoMsg), ".");
+  const s3 = S(`Gib zwei verschiedene Zahlen t an, für die f_t ${level === 3 ? "genau drei" : "genau zwei"} Extrempunkte hat.`,
     [s3Inhalt],
     "Extrempunkte liegen dort, wo f_t′ den Wert 0 hat und das Vorzeichen wechselt. Für welche t hat f_t′ so viele Nullstellen?",
     level === 1 ? "Löse 3x² − t = 0 nach x. Wann hat diese Gleichung zwei Lösungen?" : level === 2 ? "Klammere x aus f_t′ aus. Wann sind die beiden Faktoren bei verschiedenen x gleich 0?" : "Klammere 2x aus f_t′ aus. Wann hat die Klammer zwei Lösungen, die sich von 0 unterscheiden?",
     [
       wl("Nullstellen von f_t′", "Extrempunkte sind Nullstellen von f_t′ mit Vorzeichenwechsel. Die Anzahl hängt von t ab.", undefined, [`f_t′(x) = ${fam.dTxt} = 0`]),
-      wl("Bedingung an t", level === 1 ? "x² = t/3 hat zwei Lösungen, wenn t > 0 ist." : level === 2 ? `Die Lösungen sind x = 0 und x = ${ms === 1 ? "−" : ""}2t/3. Sie sind verschieden, wenn t ungleich 0 ist.` : "Die Lösungen sind x = 0 und x² = t/2. Das gibt zwei weitere Lösungen, wenn t > 0 ist.", undefined, [level === 2 ? "t ≠ 0" : "t > 0"]),
+      wl("Zahl prüfen", `Setze eine Zahl für t ein und löse f_t′(x) = 0. Mit t = ${fm(ex[0])} gibt es ${level === 3 ? "drei" : "zwei"} Stellen, an denen f_t′ das Vorzeichen wechselt.`),
     ]);
 
   const s4 = S(level === 2 ? "Für welches t hat f_t keinen Extrempunkt?" : level === 3 ? "Gib eine Zahl t an, für die f_t genau einen Extrempunkt hat." : "Gib eine Zahl t an, für die f_t keinen Extrempunkt hat.",
-    [line("Es ist t = ", level === 2 ? num(0, [mr(1, "Mit diesem t sind die beiden Nullstellen von f_t′ verschieden. Es gibt zwei Extrempunkte.", 1)], { width: 3, signed: true }) : mkGap(noExt, "x <= 0 and x >= -9", undefined, noMsg), ".")],
+    [line("Es ist t = ", level === 2 ? num(0, [mr(1, "Mit diesem t sind die beiden Nullstellen von f_t′ verschieden. Es gibt zwei Extrempunkte.", 1)], { width: 3, signed: true }) : mkGap(noExt, "x <= 0", undefined, noMsg), ".")],
     level === 1 ? "Wann hat 3x² − t = 0 keine Lösung?" : level === 2 ? "Wann hat f_t′ nur eine Nullstelle?" : "Wann hat die Klammer 2x² − t keine Nullstelle?",
     level === 1 ? "Für negative t ist 3x² − t immer positiv. Was heißt das für das Vorzeichen von f_t′?" : level === 2 ? "Setze t in die zweite Nullstelle von f_t′ ein. Für welches t ist sie gleich der ersten?" : "Für negative t hat 2x² − t nur positive Werte.",
     [wl("Ergebnis", level === 1 ? "Für t < 0 ist f_t′ immer positiv, der Graph steigt immer. Auch für t = 0 gibt es keinen Vorzeichenwechsel von f_t′." : level === 2 ? "Für t = 0 ist f_t(x) = x³, und f_t′ = 3x² wechselt nie das Vorzeichen." : "Für t < 0 hat f_t′ nur die Nullstelle x = 0. Dort liegt der einzige Extrempunkt.")]);
@@ -162,9 +161,25 @@ function extrema(level: Level, rng: Rng) {
     "Was muss f_t′ an einer Extremstelle tun? Prüfe das für die gefundene Zahl t.",
     "Setze die Zahl, die du gefunden hast, in f_t′ ein und untersuche, wo und ob f_t′ das Vorzeichen wechselt.",
     [wl("Begründung", level === 1 ? "Ein Extrempunkt braucht eine Nullstelle von f_t′ mit Vorzeichenwechsel. Für t ≤ 0 gibt es sie nicht." : level === 2 ? "Bei t = 0 ist f_t′ = 3x² und wechselt das Vorzeichen nicht." : "Für t < 0 bleibt als Nullstelle von f_t′ nur x = 0 mit Vorzeichenwechsel.")]);
+  // alle t: erst hier muss die Bedingung an t selbst erkannt werden (zwei passende Zahlen allein lassen sich raten)
+  const allOpts: [string, string][] = level === 2
+    ? [["Nur für t > 0.", "Prüfe auch eine negative Zahl für t. Wie viele Nullstellen mit Vorzeichenwechsel hat f_t′ dann?"],
+      ["Für alle t ≥ 0.", "Prüfe t = 0 und eine negative Zahl für t. Wechselt f_t′ so oft das Vorzeichen?"],
+      ["Für jede Zahl t.", "Liegen die beiden Nullstellen von f_t′ wirklich immer an verschiedenen Stellen? Prüfe t = 0."]]
+    : [["Für alle t ≥ 0.", "Prüfe t = 0 genau. Wie viele Lösungen hat f_t′(x) = 0 dann, und wechselt f_t′ dort das Vorzeichen?"],
+      ["Für alle t ≠ 0.", "Prüfe eine negative Zahl für t. Welche Lösungen hat f_t′(x) = 0 dann?"],
+      ["Für jede Zahl t.", "Prüfe eine negative Zahl für t. Welche Lösungen hat f_t′(x) = 0 dann?"]];
+  const sAll = S(`Für welche Zahlen t insgesamt hat f_t ${level === 3 ? "genau drei" : "genau zwei"} Extrempunkte?`,
+    [pickOne(rng, level === 2 ? "Für alle t ≠ 0." : "Nur für t > 0.", allOpts, 1)],
+    "Sieh dir die Gleichung f_t′(x) = 0 an. Was passiert bei positiven t, bei t = 0 und bei negativen t?",
+    "Setze nacheinander eine positive Zahl, die 0 und eine negative Zahl für t ein. Zähle jeweils die Stellen mit Vorzeichenwechsel.",
+    [
+      wl("Nullstellen von f_t′", "Gezählt werden die Nullstellen von f_t′ mit Vorzeichenwechsel.", undefined, [`f_t′(x) = ${fam.dTxt} = 0`]),
+      wl("Bedingung an t", level === 1 ? `x² = ${m === 3 ? "t" : "t/3"} hat zwei Lösungen, wenn t > 0 ist.` : level === 2 ? `Die Lösungen sind x = 0 und x = ${ms === 1 ? "−" : ""}2t/3. Sie sind verschieden, wenn t ungleich 0 ist.` : `Die Lösungen sind x = 0 und x² = ${m === 2 ? "t" : "t/2"}. Das gibt zwei weitere Lösungen, wenn t > 0 ist.`, undefined, [level === 2 ? "t ≠ 0" : "t > 0"]),
+    ]);
   const fixText = (t: string): string => t.replace(/2x² − t/g, `2x² − ${mc}t`).replace(/3x² − t/g, `3x² − ${mc}t`).replace(/x² = t\/2/g, `x² = ${mc}t/2`).replace(/x² = t\/3/g, `x² = ${mc}t/3`);
   const deep = (x: unknown): unknown => (typeof x === "string" ? fixText(x) : Array.isArray(x) ? x.map(deep) : x && typeof x === "object" ? Object.fromEntries(Object.entries(x as Record<string, unknown>).map(([k, v]) => [k, k === "answer" || k === "term" || k === "accept" ? v : deep(v)])) : x);
-  return deep({ intro, steps: [s1, s2, s3, s4, s5] }) as { intro: typeof intro; steps: typeof s1[] };
+  return deep({ intro, steps: [s1, s2, s3, sAll, s4, s5] }) as { intro: typeof intro; steps: typeof s1[] };
 }
 
 // ===========================================================================

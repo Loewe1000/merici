@@ -121,7 +121,7 @@ function gleichsteil(level: Level, rng: Rng): Draft {
 }
 
 // ===========================================================================
-// knobel-k11-rakete: Die Rakete, die rückwärts fliegt
+// knobel-k11-rakete: Rakete, steigt sie oder fällt sie?
 
 type Stp = ReturnType<typeof S>;
 

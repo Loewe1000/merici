@@ -8,7 +8,7 @@ import {
   coin, type Draft, fmt, fmtS, mk, NAMES7, par, pick, r3, randInt, retry, sample, sgap, shuffle, step, table, text,
 } from "./util-f7-k3a";
 import { choiceM } from "./util-f7-k3b";
-import { block, choiceBal } from "./util-f7-knobel";
+import { block, choiceBal, gen } from "./util-f7-knobel";
 
 const ALL: Level[] = [1, 2, 3];
 
@@ -236,7 +236,8 @@ function ungleichung(level: Level, rng: Rng): Draft {
   const a = -randInt(rng, 2, 5);
   const b = level === 1 ? 0 : retry(() => { const v = randInt(rng, 1, 9) * (coin(rng) ? -1 : 1); return v; });
   const t = retry(() => { const v = randInt(rng, -8, 6); return v === 0 ? null : v; });
-  const gt = coin(rng);
+  const flip = coin(rng);
+  const gt = flip;
   const c = a * t + b;
   const rel = gt ? ">" : "<";
   // a · x + b > c gilt für alle x < t, a · x + b < c für alle x > t (a ist negativ)
@@ -245,30 +246,43 @@ function ungleichung(level: Level, rng: Rng): Draft {
   const accept1 = `(${a})*x ${b === 0 ? "" : `${b > 0 ? "+" : "-"} ${Math.abs(b)} `}${rel} ${c}`.replace(/\s+/g, " ").trim();
   const window = level === 3 ? randInt(rng, 5, 9) : 0;
   const limit = below ? t - window : t + window; // Stufe 3: zweite Grenze
-  const accept = window ? `${accept1} and x ${below ? ">" : "<"} ${limit}` : accept1;
-  const inside = (x: number) => (below ? x < t && (!window || x > limit) : x > t && (!window || x < limit));
+  // Stufe 1 und 2: nur Zahlen nahe der Grenze, sonst reichen sehr große oder sehr kleine Zahlen ohne Rechnen
+  const near = 5;
+  const accept = window
+    ? `${accept1} and x ${below ? ">" : "<"} ${limit}`
+    : `${accept1} and x ${below ? ">=" : "<="} ${below ? t - near : t + near}`;
+  const inside = (x: number) => Math.abs(x - t) <= (window ? window : near) && (below ? x < t && (!window || x > limit) : x > t && (!window || x < limit));
   const candidates = Array.from({ length: 41 }, (_, i) => i - 20).filter(inside);
   const examples = sample(rng, candidates, 3).sort((p, q) => p - q);
   const tNum = fmt(t);
   const boundary = "Setze diese Zahl ein. Auf beiden Seiten steht dann dasselbe, die Ungleichung gilt aber nur mit dem Zeichen " + rel + ". Suche Zahlen, bei denen sie wirklich gilt.";
   const field = (x: number) => sgap(x, {
     width: 3, decimal: true, accept, distinct: "x",
-    acceptMessage: "Setze diese Zahl für x ein. Die Ungleichung stimmt dann nicht. Probiere eine Zahl auf der anderen Seite der Grenze.",
+    acceptMessage: window
+      ? "Setze diese Zahl für x ein. Die Ungleichung stimmt dann nicht. Probiere eine Zahl auf der anderen Seite der Grenze."
+      : `Setze diese Zahl für x ein. Stimmt die Ungleichung? Liegt die Zahl höchstens ${near} von der Grenze entfernt?`,
     mistakes: [mk(t, boundary)],
   });
   const shown = `${lhs} ${rel} ${fmt(c)}`;
-  const extra = window ? `Außerdem soll x ${below ? "größer" : "kleiner"} als ${fmt(limit)} sein.` : "";
+  const extra = window
+    ? `Außerdem soll x ${below ? "größer" : "kleiner"} als ${fmt(limit)} sein.`
+    : `An der Grenze sind beide Seiten gleich groß. Jede deiner Zahlen soll höchstens ${near} von der Grenze entfernt sein.`;
   const solutionText = window
     ? (below ? `${fmt(limit)} < x < ${tNum}` : `${tNum} < x < ${fmt(limit)}`)
     : (below ? `x < ${tNum}` : `x > ${tNum}`);
 
   // Schritt 2: Welche Zahlen sind genau die Lösungen?
   const lo = Math.min(t, limit), hi = Math.max(t, limit);
+  // Liegen die Grenzen symmetrisch oder beide über 0, wären gespiegelte Bereiche doppelt oder leer
+  const onlyFirst = `x ${below ? "<" : ">"} ${tNum}`;
+  const mirrored = hi !== -lo ? `${fmt(-hi)} < x < ${fmt(-lo)}` : `x ${below ? ">" : "<"} ${fmt(limit)}`;
+  const third = lo < 0 && hi !== -lo ? `${fmt(lo)} < x < ${fmt(-lo)}` : onlyFirst;
   const options = window
-    ? [solutionText, `${fmt(-hi)} < x < ${fmt(-lo)}`, `x < ${fmt(lo)} oder x > ${fmt(hi)}`, `${fmt(lo)} < x < ${fmt(-lo)}`]
+    ? [solutionText, mirrored, `x < ${fmt(lo)} oder x > ${fmt(hi)}`, third]
     : [solutionText, below ? `x > ${tNum}` : `x < ${tNum}`, below ? `x < ${fmt(-t)}` : `x > ${fmt(-t)}`, below ? `x > ${fmt(-t)}` : `x < ${fmt(-t)}`];
   const why = (option: string): string => {
     if (window) {
+      if (option.startsWith("x ") && !option.includes("oder")) return "Diese Auswahl beachtet nur eine der beiden Grenzen. Zwei Bedingungen müssen gleichzeitig erfüllt sein.";
       if (option === options[1]) return "Die Grenzen haben das falsche Vorzeichen. Rechne die Grenze der ersten Ungleichung noch einmal aus und beachte das Zeichen beim Teilen.";
       if (option === options[2]) return "Probiere eine Zahl aus, die zwischen den beiden Grenzen liegt. Erfüllt sie beide Bedingungen? Dann darf sie nicht ausgeschlossen sein.";
       return "Eine Grenze stimmt nicht. Rechne die Grenze der ersten Ungleichung noch einmal aus: Teile durch die negative Zahl und achte auf das Zeichen.";
@@ -284,7 +298,7 @@ function ungleichung(level: Level, rng: Rng): Draft {
         [text(shown), text("x = ", field(examples[0]), "   x = ", field(examples[1]), "   x = ", field(examples[2]))],
         window
           ? `Prüfe zuerst: Ist 0 ${below ? "größer" : "kleiner"} als ${fmt(limit)}? Setze dann eine Zahl aus dem erlaubten Bereich in ${lhs} ein.`
-          : `Setze x = 0 in ${lhs} ein. Ist das Ergebnis ${rel === ">" ? "größer" : "kleiner"} als ${fmt(c)}?`,
+          : `Suche zuerst die Grenze: Für welche Zahl ist ${lhs} genau gleich ${fmt(c)}? Probiere dann eine Zahl etwas links und eine etwas rechts davon.`,
         `Die Grenze ist ${tNum}. Weil man mit einer negativen Zahl ${par(a)} rechnet, liegen die Lösungen ${below ? "links" : "rechts"} davon.; Zum Beispiel ${examples.map(fmt).join(", ")}.`),
         hintRetry: b === 0
           ? "Für welche Zahl wird die linke Seite genau gleich der rechten? Setze eine Zahl ein und prüfe dann Zahlen links und rechts davon."
@@ -305,13 +319,12 @@ function kleinste(level: Level, rng: Rng): Draft {
   const [kid1, kid2] = sample(rng, NAMES7, 2);
   const upper = pick(rng, [1, 2, 3, 4, 5]) / (level === 1 ? 10 : level === 2 ? 100 : 1000);
   const upperText = fmt(upper);
-  const negative = level === 3;
-  const lo = negative ? -upper : 0;
-  const hi = negative ? 0 : upper;
-  const between = negative ? `zwischen ${fmt(-upper)} und 0` : `zwischen 0 und ${upperText}`;
-  const accept = negative ? `x > ${-upper} and x < 0` : `x > 0 and x < ${upper}`;
+  const lo = 0;
+  const hi = upper;
+  const between = `zwischen 0 und ${upperText}`;
+  const accept = `x > 0 and x < ${upper}`;
   // Beispiel-Zahlen im offenen Bereich
-  const examples = negative ? [-upper / 2, -upper / 10] : [upper / 2, upper / 10];
+  const examples = [upper / 2, upper / 10];
   const width = 6;
   const edge = (v: number, msg: string): Mistake => mk(r3(v), msg);
   const field = (x: number) => sgap(Number(x.toPrecision(6)), {
@@ -322,7 +335,6 @@ function kleinste(level: Level, rng: Rng): Draft {
       edge(hi, `${fmt(hi)} ist die Grenze selbst. Gesucht ist eine Zahl ${between}, die Grenzen zählen nicht mit.`),
     ],
   });
-  const boundValue = negative ? -upper : upper;
   // Halbieren: aus einer positiven Zahl immer eine noch kleinere positive Zahl
   const start = upper;
   const half = start / 2;
@@ -336,11 +348,9 @@ function kleinste(level: Level, rng: Rng): Draft {
   const steps: Step[] = [
     { ...step(`Nenne zwei verschiedene Zahlen ${between}.`,
       [text("z = ", field(examples[0]), "   z = ", field(examples[1]))],
-      `Wie viele ${place.name} sind ${fmt(Math.abs(boundValue))}? Nenne eine Zahl mit weniger ${place.name}, die ${between} liegt.`,
+      `Wie viele ${place.name} sind ${upperText}? Die gesuchte Zahl ist kleiner. Du darfst eine Nachkommastelle mehr benutzen.`,
       `Zum Beispiel ${fmt(Number(examples[0].toPrecision(6)))} und ${fmt(Number(examples[1].toPrecision(6)))}.; Es gibt noch viele weitere.`),
-      hintRetry: negative
-        ? `Wie viele ${place.name} liegt ${fmt(-upper)} unter 0? Nenne eine Zahl mit weniger ${place.name} Abstand zu 0, die noch kleiner als 0 ist.`
-        : `Welche Zahl ${between} bekommst du, wenn du eine Dezimalstelle mehr benutzt?` },
+      hintRetry: `Welche Zahl ${between} bekommst du, wenn du eine Dezimalstelle mehr benutzt?` },
   ];
   const halfMsg = (wrong: number, why: string) => mk(Number(wrong.toPrecision(6)), why);
   const halfGap = (answer: number, from: number) => sgap(Number(answer.toPrecision(6)), {
@@ -378,7 +388,7 @@ function kleinste(level: Level, rng: Rng): Draft {
       ? option.includes("selbst") ? "Die 0 ist nicht größer als 0. Gesucht ist eine Zahl, die größer als 0 ist." : "Zwischen 0 und jeder positiven Zahl liegen weitere Zahlen. Nenne eine."
       : "Auch hinter sehr vielen Stellen kannst du noch eine weitere Stelle anfügen oder halbieren. Es gibt kein Ende.", 4);
   steps.push(step(`${ask} Welche Aussage stimmt?`, [choiceStep],
-    `Prüfe ${kid1}s Aussage: Halbiere ${fmt(level === 1 ? 0.1 : 0.01)}. Ist die Hälfte noch größer als 0?`,
+    `Prüfe ${gen(kid1)} Aussage: Halbiere ${claim}. Ist die Hälfte noch größer als 0?`,
     "Die Hälfte einer positiven Zahl ist wieder positiv und kleiner.; Deshalb gibt es keine kleinste positive Zahl."));
   return { steps };
 }

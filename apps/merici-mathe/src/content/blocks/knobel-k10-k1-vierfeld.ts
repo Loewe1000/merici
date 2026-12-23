@@ -4,7 +4,7 @@
 
 import type { BlockDef, Content, Inline, Level, Rng } from "../types";
 import { ffC } from "./util-k10-k1";
-import { block, coin, type Draft, fmt, line, mr, num, pick, pickMany, pickOne, randInt, retry, rgap, S, shuffle, tab, text, wl } from "./util-knobel-k10";
+import { block, coin, type Draft, fmt, line, mr, num, pick, pickMany, pickOne, randInt, retry, rgap, S, shuffle, tab, text, was, wl } from "./util-knobel-k10";
 
 const pctGap = (raw: number, wrong: number[], msg: string) => rgap(raw, 0, wrong.map((w) => mr(w, msg)), { unit: "%", width: 3 });
 const ratio = (s: number, n: number) => `${fmt(s)} von ${fmt(n)}`;
@@ -234,8 +234,8 @@ function unabhaengig(level: Level, rng: Rng): Draft {
     return { steps: [fill, S("Welche Aussage passt zu einer unabhängigen Tafel?", [pickOne(rng,
       `Der Anteil mit „${f.b}“ ist in beiden Zeilen gleich, nämlich ${fmt(pB)} %.`, [
         [`In allen vier inneren Feldern stehen gleich viele Personen.`, "Dann wären die Zeilen- und Spaltensummen alle gleich. Vergleiche mit deiner Tafel."],
-        [`Die beiden Zeilensummen sind gleich groß, ${fmt(A)} und ${fmt(N - A)}.`, "Gleiche Randsummen sagen nichts über Unabhängigkeit. Vergleiche die Anteile in den beiden Zeilen."],
-        [`Der Anteil mit „${f.b}“ ist in der Zeile „${f.a}“ größer als bei allen, nämlich ${fmt(alt)} %.`, "Dann wären die beiden Zeilen verschieden. Berechne die Anteile in deiner Tafel."],
+        ["Die beiden Zeilensummen sind gleich groß.", "Gleiche Randsummen sagen nichts über Unabhängigkeit. Vergleiche die Anteile in den beiden Zeilen."],
+        [`Der Anteil mit „${f.b}“ ist in der Zeile „${f.a}“ ${alt > pB ? "größer" : "kleiner"} als bei allen, nämlich ${fmt(alt)} %.`, "Dann wären die beiden Zeilen verschieden. Berechne die Anteile in deiner Tafel."],
       ], 0)], "Berechne den Anteil mit „" + f.b + "“ in beiden Zeilen deiner Tafel.", "Vergleiche die beiden Anteile aus den zwei Zeilen.",
     [wl("Unabhängig", "Bei unabhängigen Merkmalen ändert die erste Eigenschaft nichts am Anteil der zweiten.")])] };
   }
@@ -327,10 +327,11 @@ function fehlt(level: Level, rng: Rng): Draft {
         "Welche Angabe lässt sich schon aus den bekannten Zahlen berechnen? Würde sie ein neues Feld festlegen?",
         [wl("Neue Information", "Eine Angabe hilft nur, wenn man sie nicht schon aus den bekannten Zahlen ausrechnen kann. Dann legt sie ein weiteres Feld fest.", undefined,
           [`Richtig: ${dim(gs).join("; ")}`, `Nichts Neues: ${dim(bs).join("; ")}`])]),
-      S(`In einer Tafel sind die Gesamtzahl und ${known} der vier inneren Felder bekannt. Wie viele weitere innere Felder musst du noch erfragen, damit du alle vier kennst?`,
-        [text("Die Randsummen zählen nicht extra, denn sie ergeben sich aus den inneren Feldern."), line("Du musst noch ", num(Math.max(0, 3 - known), { width: 2, signed: false, decimal: false, mistakes: [mr(4 - known, "Die Gesamtzahl ist ja schon bekannt. Wie viele Felder sind dadurch festgelegt?", 0), mr(Math.max(0, 3 - known) + 1, "Du brauchst eine Zahl weniger: Das letzte Feld ergibt sich aus der Gesamtzahl.", 0)].filter((m) => m.value !== Math.max(0, 3 - known)) }), " Felder erfragen.")],
+      { ...S(`${known === 0 ? "In einer Tafel ist nur die Gesamtzahl bekannt, noch keines der vier inneren Felder." : `In einer Tafel sind die Gesamtzahl und ${known} der vier inneren Felder bekannt.`} Wie viele weitere innere Felder musst du noch erfragen, damit du alle vier kennst?`,
+        [text("Die Randsummen zählen nicht extra, denn sie ergeben sich aus den inneren Feldern."), was(line("Anzahl der Felder, die du noch erfragen musst: ", num(Math.max(0, 3 - known), { width: 2, signed: false, decimal: false, mistakes: [mr(4 - known, "Die Gesamtzahl ist ja schon bekannt. Wie viele Felder sind dadurch festgelegt?", 0), mr(Math.max(0, 3 - known) + 1, "Du brauchst eine Zahl weniger: Das letzte Feld ergibt sich aus der Gesamtzahl.", 0)].filter((m) => m.value !== Math.max(0, 3 - known)) })), line("Du musst noch ", num(Math.max(0, 3 - known), { width: 2, signed: false, decimal: false }), " Felder erfragen."))],
         "Wie viele Felder gibt es, und was legt die Gesamtzahl fest?", "Wenn du alle Felder bis auf eines kennst, was folgt dann für das letzte?",
         [wl("Freiheitsgrade", "Vier innere Felder, aber ihre Summe ist die Gesamtzahl. Drei Felder darf man frei wählen, das vierte ist dann festgelegt.")]),
+        keyInstruction: `In einer Tafel sind die Gesamtzahl und ${known} der vier inneren Felder bekannt. Wie viele weitere innere Felder musst du noch erfragen, damit du alle vier kennst?` },
     ],
   };
 }

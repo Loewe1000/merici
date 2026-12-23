@@ -19,7 +19,7 @@ interface Case { given: string; verdict: Verdict; test: string; kind: string }
 
 const cm = (v: number) => `${fmt(v)} cm`;
 const EXPL: Record<string, string> = {
-  "sss": "die längste Seite ist kürzer als die beiden anderen zusammen, also gibt es genau ein Dreieck (sss)",
+  "sss": "ist die längste Seite kürzer als die beiden anderen zusammen, also gibt es genau ein Dreieck (sss)",
   "sss-nein": "sind die beiden kürzeren Seiten zusammen nicht länger als die dritte, also gibt es kein Dreieck",
   "sws": "legen zwei Seiten und der eingeschlossene Winkel das Dreieck fest, also gibt es genau eines (sws)",
   "wsw": "legen eine Seite und die beiden anliegenden Winkel das Dreieck fest (wsw)",
@@ -84,7 +84,11 @@ function reichen(level: Level, rng: Rng): Draft {
       : [caseSss, caseWswNo, caseSsw, caseSsW, caseSww, caseWww];
   // Reihenfolge mischen; bei Stufe 1 und 2 eine passende Auswahl aus einer Sammlung
   let chosen = makers;
-  if (level === 1) chosen = [pick(rng, [caseSss, caseSws]), caseWww, caseSssNo, pick(rng, [caseWsw, caseSws])].filter((m, i, all) => all.indexOf(m) === i);
+  if (level === 1) {
+    const first = pick(rng, [caseSss, caseSws]);
+    const last = pick(rng, [caseWsw, caseSws]);
+    chosen = [first, caseWww, caseSssNo, last === first ? caseWsw : last]; // immer vier verschiedene Zeilen
+  }
   if (level === 2) chosen = [caseSws, pick(rng, [caseWsw, caseSww]), caseSsw, caseSsW, caseWww];
   if (level === 3) chosen = [pick(rng, [caseSss, caseSws]), caseWswNo, caseSsw, caseSsW, pick(rng, [caseSww, caseWsw]), caseWww];
   const cases = shuffle(rng, chosen).map((m) => m(rng));
@@ -242,15 +246,14 @@ function karte(level: Level, rng: Rng): Draft {
       }]),
     };
   })();
-  const decoyHint = level === 2 ? `Flächeninhalt allein reicht nicht: ${fmt(p * q / 2)} Kästchen ist bei zwei Dreiecken möglich, die verschiedene Seiten haben.` : level === 3 ? "Gleiche Form genügt nicht, auch die Größe muss gleich sein." : "Die Katheten müssen paarweise gleich lang sein.";
+  const decoyHint = level === 2 ? `Flächeninhalt allein reicht nicht: Auch Dreiecke mit verschiedenen Seiten können ${fmt(p * q / 2)} Kästchen groß sein.` : level === 3 ? "Gleiche Form genügt nicht, auch die Größe muss gleich sein." : "Die Katheten müssen paarweise gleich lang sein.";
   const satz: Content = level === 1
     ? choiceBal(rng, `Beide Dreiecke haben die Katheten ${p} und ${q} und den rechten Winkel dazwischen: sws.`, [
-      "sss, weil man alle drei Seiten auf dem Gitter abzählen kann.",
       "wsw: eine Seite und zwei Winkel sind gleich.",
       "SsW: zwei Seiten und ein anderer Winkel sind gleich.",
       "Es gibt keinen passenden Satz.",
-      `Beide Dreiecke haben auch die schräge Seite gleich lang und die Katheten ${p} und ${q}, also gilt sss, denn dann sind alle drei Seiten abgezählt.`,
-    ], (option) => option.startsWith("sss") || option.includes("sss,")
+      `Die schräge Seite kann man Kästchen für Kästchen abzählen. Zusammen mit den Katheten ${p} und ${q} sind alle drei Seiten bekannt, also gilt sss.`,
+    ], (option) => option.startsWith("sss") || option.includes("also gilt sss")
       ? "Die schrägen Seiten kannst du auf dem Gitter nicht abzählen. Welche Seiten kannst du lesen?"
       : option.startsWith("wsw")
         ? "Winkel kannst du hier nur an den rechten Winkeln ablesen. Welche Stücke kannst du noch lesen?"
@@ -300,7 +303,7 @@ const rpt = (p: Pt): Pt => [Math.round(p[0] * 100) / 100, Math.round(p[1] * 100)
 
 function zweimal(level: Level, rng: Rng): Draft {
   // Fälle: 2 = zwei Dreiecke, 1 = eines (a ≥ b), 0 = keines (a < b · sin α)
-  const kind: 0 | 1 | 2 = level === 1 ? 2 : (pick(rng, [0, 1, 2]) as 0 | 1 | 2);
+  const kind: 0 | 1 | 2 = level === 1 ? 2 : (pick(rng, level === 2 ? [1, 2] : [0, 1, 2]) as 0 | 1 | 2);
   const alpha = pick(rng, [30, 35, 40, 45]);
   const b = pick(rng, [8, 10, 12]); // in Kästchen, 1 Kästchen = 0,5 cm
   const s = b * Math.sin(deg(alpha));
@@ -425,17 +428,20 @@ function zweimal(level: Level, rng: Rng): Draft {
         "Der Winkel α ist kleiner als 90°, deshalb gibt es bei SsW immer nur ein Dreieck, auch wenn die Seite a kürzer als b wäre.",
       ], (option) => option.startsWith("Der Winkel α ist")
         ? `Die Größe von α allein entscheidet nicht. Vergleiche die Seiten ${ctext} und ${bText}.`
-        : option.startsWith("Der Kreis um C ist")
-          ? "Der Kreis ist groß genug, er schneidet den Schenkel sogar zweimal. Wo liegt der andere Schnittpunkt?"
+        : option.startsWith("Der Kreis um C ist zu klein")
+          ? "Der Kreis ist groß genug, er schneidet die Gerade durch den Schenkel sogar zweimal. Wo liegt der andere Schnittpunkt?"
+        : option.startsWith("Der Kreis um C ist zu groß")
+          ? "Die Größe allein erklärt es nicht. Vergleiche a und b und schau, wo die Schnittpunkte liegen."
           : "Bei SsW kommt es auf die Lage des Winkels an. Gegenüber welcher Seite liegt α hier?", 4)
       : choiceBal(rng, "Die Seite a ist kürzer als der Abstand von C zum Schenkel, der Kreis erreicht ihn nicht.", [
         "Der Winkel α ist zu klein, man kann ihn nicht anlegen.",
-        "Die Seite b ist zu lang, deshalb schließt sich das Dreieck nicht.",
+        "Die Seite a ist kürzer als b, und dann gibt es nie ein Dreieck.",
         "Man braucht einen dritten Winkel, damit es ein Dreieck gibt.",
-        "Es fehlt ein Winkel.",
         "Die Seite b ist länger als a, deshalb kann sich das Dreieck nur schließen, wenn man den Winkel α noch größer macht.",
       ], (option) => option.startsWith("Der Winkel")
         ? "Der Winkel lässt sich anlegen, er ist schon gezeichnet. Was passiert mit dem Kreis um C?"
+        : option.startsWith("Die Seite a ist kürzer als b")
+          ? "Auch wenn a kürzer als b ist, kann es Dreiecke geben. Entscheidend ist, ob a bis zum Schenkel reicht."
         : option.startsWith("Die Seite b")
           ? "Die Seite b ist schon gezeichnet. Entscheidend ist die Seite a: Reicht sie bis zum Schenkel?"
           : "Mit der Seite a und dem Winkel α wäre ein Dreieck festgelegt, wenn der Kreis den Schenkel erreichte. Erreicht er ihn?", 4);

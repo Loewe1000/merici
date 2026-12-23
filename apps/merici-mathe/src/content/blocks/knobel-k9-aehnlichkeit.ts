@@ -2,15 +2,16 @@
 // Siehe docs/plan-knobeln/KLASSE-9-10.md. Begründungen sind eine Auswahl („Welche Begründung stimmt?“) mit eigener
 // Rückmeldung je falscher Option; offene Antworten (Stäbe) prüft die Auswahl über die Tabelle der richtigen Tripel.
 
-import type { BlockDef, Level, Rng, Step, WorkedLine } from "../types";
+import type { BlockDef, Content, Level, Rng, Step, WorkedLine } from "../types";
 import { blk, cl, fd, num, pick, rd, sel, shuffle, stepW, text } from "./util-k9-k1";
 import { choiceM, multiChoiceM, sample } from "./util-f7-k7";
 import { table } from "./util-f7-k3a";
 import { withRows } from "./knobel-k9-util";
 
 const wl = (title: string, body: string, ...calc: string[]): WorkedLine => ({ title, text: body, ...(calc.length ? { calc } : {}) });
-const r1 = (v: number) => fd(rd(v, 1));
-const r2 = (v: number) => fd(rd(v, 2));
+// erst cl: 6,749999999999999 soll wie in der Wertung als 6,75 gerundet werden
+const r1 = (v: number) => fd(rd(cl(v), 1));
+const r2 = (v: number) => fd(rd(cl(v), 2));
 
 // ===========================================================================
 // knobel-aehn-schatten: Schatten und Höhe
@@ -20,7 +21,7 @@ const STAB: { s: number; t: number }[] = [{ s: 1.2, t: 0.9 }, { s: 1.5, t: 1 }, 
 /** Schätzen: Welcher Messfehler wirkt stärker auf die berechnete Höhe? (Anteil des Fehlers an der Schattenlänge entscheidet)
  *  Genau genommen ändert sich die Höhe beim ersten Fehler um r1/(1−r1), beim zweiten um r2. Damit der Vergleich der Anteile
  *  sicher stimmt, ist der größere Anteil immer mindestens das 1,5-Fache des kleineren. */
-function schaetzStep(rng: Rng, nameS: string, lenS: number, nameL: string, lenL: number): Step {
+function schaetzStep(rng: Rng, intro: string, nameS: string, lenS: number, nameL: string, lenL: number): Step {
   const want = pick(rng, ["kurz", "lang"] as const);
   const cand: [number, number][] = [];
   for (let a1 = 1; a1 <= 6; a1++) for (let a2 = 5; a2 <= 60; a2++) {
@@ -31,13 +32,15 @@ function schaetzStep(rng: Rng, nameS: string, lenS: number, nameL: string, lenL:
   const rs = e1 / 100 / lenS, rl = e2 / 100 / lenL;
   const opts = shuffle(rng, [`beim ${nameS}`, `beim ${nameL}`, "bei beiden gleich stark"]);
   const ans = rs > rl ? `beim ${nameS}` : `beim ${nameL}`;
-  return stepW(
-    `Du misst den ${nameS} (${fd(lenS)} m) um ${e1} cm zu kurz oder den ${nameL} (${fd(lenL)} m) um ${e2} cm zu kurz. Schätze zuerst, ohne zu rechnen: Bei welchem Fehler ändert sich die berechnete Höhe stärker?`,
+  const step = stepW(
+    `${intro} Du misst den ${nameS} (${fd(lenS)} m) um ${e1} cm zu kurz oder den ${nameL} (${fd(lenL)} m) um ${e2} cm zu kurz. Schätze zuerst, ohne zu rechnen: Bei welchem Fehler ändert sich die berechnete Höhe stärker?`,
     [text("Die berechnete Höhe ändert sich stärker ", sel(opts, opts.indexOf(ans), Object.fromEntries(opts.map((_o, i) => [i, "Welchen Anteil der Schattenlänge macht der Fehler jeweils aus?"]).filter((_, i) => i !== opts.indexOf(ans)))), ".")],
     "Vergleiche, welchen Bruchteil der gemessenen Schattenlänge der Fehler jeweils ausmacht.",
     `Der Fehler macht beim ${rs > rl ? nameS : nameL} den größeren Anteil aus (${fd(rd(Math.max(rs, rl) * 100, 1))} % gegen ${fd(rd(Math.min(rs, rl) * 100, 1))} %).`,
     [wl("Anteile vergleichen", "Entscheidend ist der Anteil des Fehlers an der Schattenlänge.", `${e1} cm von ${fd(lenS)} m sind ${fd(rd(rs * 100, 1))} %`, `${e2} cm von ${fd(lenL)} m sind ${fd(rd(rl * 100, 1))} %`)],
   );
+  step.keyInstruction = step.instruction.slice(intro.length + 1);
+  return step;
 }
 
 function schatten(level: Level, rng: Rng) {
@@ -53,7 +56,7 @@ function schatten(level: Level, rng: Rng) {
   const steps: Step[] = [];
 
   if (level === 1) {
-    steps.push(schaetzStep(rng, "Stabschatten", t, "Baumschatten", T));
+    steps.push(schaetzStep(rng, "Du willst die Höhe eines Baums mit einem Stab und den beiden Schatten bestimmen.", "Stabschatten", t, "Baumschatten", T));
     steps.push(stepW(
       `Ein Stab ist ${fd(s)} m lang und wirft einen ${fd(t)} m langen Schatten. Zur gleichen Zeit wirft ein Baum einen ${fd(T)} m langen Schatten. Wie hoch ist der Baum?`,
       [text("Der Baum ist ", num(Hn, { width: 4, unit: "m", mistakes: [
@@ -85,7 +88,7 @@ function schatten(level: Level, rng: Rng) {
     const ps = pick(rng, [2, 2.5, 3, 2.4]);
     const turmS = pick(rng, [24, 30, 36, 42, 27]);
     const turmH = P * turmS / ps;
-    steps.push(schaetzStep(rng, "Personenschatten", ps, "Turmschatten", turmS));
+    steps.push(schaetzStep(rng, "Du willst die Höhe eines Turms mit dem Schatten einer Person bestimmen.", "Personenschatten", ps, "Turmschatten", turmS));
     steps.push(stepW(
       `Eine ${fd(P)} m große Person wirft einen ${fd(ps)} m langen Schatten. Zur gleichen Zeit wirft ein Turm einen ${fd(turmS)} m langen Schatten. Wie hoch ist der Turm? Runde auf Zehntel.`,
       [text("Der Turm ist ", num(turmH, { round: 1, width: 5, unit: "m", mistakes: [{ value: cl(turmS * ps / P), message: `Prüfe die Reihenfolge: Bei der Person ist Höhe : Schatten = ${fd(P)} : ${fd(ps)}. Dasselbe Verhältnis gilt beim Turm.` }, { value: cl(P + turmS - ps), message: "Man addiert nicht. Man vergleicht Verhältnisse: Wie oft passt der Personenschatten in den Turmschatten?" }] }), " hoch.")],
@@ -102,7 +105,7 @@ function schatten(level: Level, rng: Rng) {
       [text("Der Schatten des Mastes ist ", num(shadow, { round: 1, width: 5, unit: "m" }), " lang.")],
       `Wie oft passt die Stablänge ${fd(s)} m in die Masthöhe ${fd(hh)} m? Um denselben Faktor ist der Schatten des Mastes länger als der Stabschatten.`,
       `Schatten = ${fd(hh)} : ${fd(s)} · ${fd(t)} m ≈ ${r1(shadow)} m.`,
-      [wl("Faktor", `Der Mast ist ${fd(rd(hh / s, 2))} mal so hoch wie der Stab.`, `${fd(hh)} : ${fd(s)} = ${fd(rd(hh / s, 2))}`), wl("Schatten", "Der Schatten ist um denselben Faktor länger.", `${fd(rd(hh / s, 2))} · ${fd(t)} m ≈ ${r1(shadow)} m`)],
+      [wl("Faktor", `Der Mast ist ${fd(rd(hh / s, 2))} mal so hoch wie der Stab.`, `${fd(hh)} : ${fd(s)} ${Math.abs(rd(hh / s, 2) - hh / s) < 1e-9 ? "=" : "≈"} ${fd(rd(cl(hh / s), 2))}`), wl("Schatten", "Der Schatten ist um denselben Faktor länger.", `${fd(rd(hh / s, 2))} · ${fd(t)} m ≈ ${r1(shadow)} m`)],
     ));
   } else {
     const tL = t - 0.05, tH = t + 0.05;
@@ -124,12 +127,13 @@ function schatten(level: Level, rng: Rng) {
     const dStab = s * T / (t - 0.05) - Hn;
     const dBaum = r * 0.05;
     steps.push(stepW(
-      `Jetzt vergleichst du die Messfehler. Wie viel Meter ändert sich die berechnete Baumhöhe höchstens, wenn nur der Stabschatten um 5 cm zu kurz gemessen wurde, und wie viel, wenn nur der Baumschatten um 5 cm zu lang gemessen wurde? Runde auf Hundertstel.`,
+      `Jetzt vergleichst du die Messfehler. Wie viel Meter ändert sich die berechnete Baumhöhe, wenn nur der Stabschatten um 5 cm zu kurz gemessen wurde, und wie viel, wenn nur der Baumschatten um 5 cm zu lang gemessen wurde? Runde auf Hundertstel.`,
       [text("Fehler am Stabschatten ", num(dStab, { round: 2, roundSlack: 1, width: 5, unit: "m" })), text("Fehler am Baumschatten ", num(dBaum, { round: 2, roundSlack: 1, width: 5, unit: "m" }))],
-      "Rechne die Höhe noch einmal mit dem veränderten Schatten und vergleiche mit der ersten Höhe.",
+      "Rechne zuerst die Höhe mit den gemessenen Schatten aus. Rechne sie dann mit dem veränderten Schatten und vergleiche.",
       `Stabschatten: ${r2(dStab)} m, Baumschatten: ${r2(dBaum)} m. Der Fehler am kurzen Stabschatten wirkt stärker.`,
       [wl("Fehler am Stabschatten", `Mit ${fd(cl(t - 0.05))} m statt ${fd(t)} m ergibt sich eine neue Höhe.`, `${fd(T)} : ${fd(cl(t - 0.05))} · ${fd(s)} − ${fd(Hn)} ≈ ${r2(dStab)} m`), wl("Fehler am Baumschatten", `Die Höhe wächst mit dem Faktor ${fd(rd(r, 3))}.`, `0,05 · ${fd(rd(r, 3))} ≈ ${r2(dBaum)} m`), wl("Vergleich", "Fünf Zentimeter wirken beim kurzen Stabschatten viel stärker, weil sie dort ein größerer Anteil sind.")],
     ));
+    steps[steps.length - 1].keyInstruction = steps[steps.length - 1].instruction.replace("Baumhöhe, wenn", "Baumhöhe höchstens, wenn");
   }
   if (level === 3) steps.shift();
   return { steps };
@@ -223,7 +227,7 @@ function din(level: Level, rng: Rng) {
       [choiceM(rng, eqRight, eqWrong, (option) => option === eqWrong[0]
         ? "Die Fläche ist Länge mal Breite. Hier steht nur ein Faktor B."
         : option === eqWrong[1]
-          ? "Die Länge ist √2 · B. Das Produkt Länge mal Breite ist die Fläche, nicht umgekehrt."
+          ? "Der Faktor √2 gehört zur Länge. Er steht also auf der Seite mit B, nicht bei der Fläche."
           : "Die Länge ist √2 mal die Breite, nicht 2 mal.", 4)],
       "Fläche gleich Länge mal Breite. Wie lang ist die Länge, wenn die Breite B ist?",
       eqRight,
@@ -297,12 +301,16 @@ function gulliver(level: Level, rng: Rng) {
     ));
     const kInv = pick(rng, [3, 4, 5, 6, 7, 8, 9]);
     steps.push(stepW(
-      `Bei einem anderen Körper wächst die Fläche auf das ${fd(kInv * kInv)}fache. Mit welchem Faktor k wurden alle Längen vergrößert, und auf das Wievielfache wächst dann das Volumen?`,
-      [text("k = ", num(kInv, { width: 3, mistakes: [{ value: kInv * kInv, message: "Das ist der Faktor der Fläche. Gesucht ist der Faktor für die Längen." }] })), text("Das Volumen wächst auf das ", num(kInv ** 3, { width: 5, mistakes: [{ value: kInv * kInv, message: "Das ist der Faktor der Fläche. Ein Volumen wächst mit drei Richtungen." }] }), "fache.")],
+      `Bei einem anderen Körper wächst die Fläche auf das ${fd(kInv * kInv)}-Fache. Mit welchem Faktor k wurden alle Längen vergrößert, und auf das Wievielfache wächst dann das Volumen?`,
+      [text("k = ", num(kInv, { width: 3, mistakes: [{ value: kInv * kInv, message: "Das ist der Faktor der Fläche. Gesucht ist der Faktor für die Längen." }] })), text("Das Volumen wächst auf das ", num(kInv ** 3, { width: 5, mistakes: [{ value: kInv * kInv, message: "Das ist der Faktor der Fläche. Ein Volumen wächst mit drei Richtungen." }] }), "-Fache.")],
       "Welche Zahl mit sich selbst malgenommen ergibt den Faktor der Fläche?",
       `k = ${kInv}, denn ${kInv}² = ${kInv * kInv}. Das Volumen wächst mit ${kInv}³ = ${kInv ** 3}.`,
       [wl("Faktor der Längen", "Die Fläche wächst mit k². Welche Zahl hat dieses Quadrat?", `${kInv}² = ${kInv * kInv}`), wl("Volumen", "Das Volumen wächst mit k³.", `${kInv}³ = ${kInv ** 3}`)],
     ));
+    const invStep = steps[steps.length - 1];
+    invStep.keyInstruction = invStep.instruction.replace("-Fache", "fache");
+    const volume = invStep.content[1] as Extract<Content, { t: "text" }>;
+    volume.keyAs = [text(...volume.parts.slice(0, -1) as Parameters<typeof text>, "fache.")];
   } else if (level === 2) {
     const cx = pick(rng, [
       { cloth: "ein Hemd", clothS: "für sein Hemd", meal: "Frühstück", meals: "Frühstücke" },
@@ -331,24 +339,26 @@ function gulliver(level: Level, rng: Rng) {
           : "Das Gewicht hängt vom Volumen ab, und ein Volumen hat drei Richtungen, nicht zwei.", 4)],
       "Zähle, in wie vielen Richtungen Gulliver größer ist als ein Liliputaner.",
       right,
-      [wl("Drei Richtungen", "Länge, Breite und Höhe sind jeweils k mal so groß.", `${k} · ${k} · ${k} = ${k ** 3}`), wl("Folgerung", "Gulliver braucht so viel Essen wie so viele Liliputaner zusammen.")],
+      [wl("Drei Richtungen", "Länge, Breite und Höhe sind jeweils k mal so groß.", `${k} · ${k} · ${k} = ${k ** 3}`), wl("Folgerung", `Gulliver braucht so viel Essen wie ${k ** 3} Liliputaner zusammen.`)],
     ));
   } else {
     const kk = pick(rng, [3, 4, 5, 6, 8, 10]);
     steps.push(stepW(
-      `Ein Modellschiff ist im Maßstab 1 : ${kk} gebaut. Alle Längen sind ${kk} mal kleiner als beim echten Schiff. Das Modell braucht den ... Teil der Farbe des echten Schiffs.`,
+      `Ein Modellschiff ist im Maßstab 1 : ${kk} gebaut. Alle Längen sind ${kk} mal kleiner als beim echten Schiff. Welchen Teil der Farbe des echten Schiffs braucht das Modell?`,
       [text("1 : ", num(kk * kk, { width: 4, mistakes: [{ value: kk, message: "Die Farbe deckt eine Fläche. Eine Fläche schrumpft in zwei Richtungen." }, { value: kk ** 3, message: "Das wäre der Teil beim Gewicht. Die Farbe deckt aber nur die Oberfläche." }] }), "")],
       "Farbe deckt eine Fläche. Wie viele Richtungen schrumpfen, wenn alle Längen kleiner werden?",
       `1 : ${kk}² = 1 : ${kk * kk}`,
       [wl("Fläche", "Die Farbe bedeckt die Oberfläche. Eine Fläche schrumpft mit dem Faktor 1 : k².", `${kk}² = ${kk * kk}`)],
     ));
+    steps[0].keyInstruction = steps[0].instruction.replace("Welchen Teil der Farbe des echten Schiffs braucht das Modell?", "Das Modell braucht den ... Teil der Farbe des echten Schiffs.");
     steps.push(stepW(
-      `Das Modell ist aus dem gleichen Material wie das echte Schiff. Es wiegt den ... Teil des echten Schiffs.`,
+      `Das Modell ist aus dem gleichen Material wie das echte Schiff. Welchen Teil vom Gewicht des echten Schiffs hat das Modell?`,
       [text("1 : ", num(kk ** 3, { width: 5, mistakes: [{ value: kk * kk, message: "Das ist der Teil bei der Farbe. Das Gewicht hängt vom Volumen ab, das hat drei Richtungen." }, { value: kk, message: "Nicht nur die Länge schrumpft. Breite und Höhe auch." }] }), "")],
       "Das Gewicht folgt dem Volumen. Wie viele Richtungen schrumpfen?",
       `1 : ${kk}³ = 1 : ${kk ** 3}`,
       [wl("Volumen", "Das Gewicht ist proportional zum Volumen und schrumpft mit dem Faktor 1 : k³.", `${kk}³ = ${kk ** 3}`)],
     ));
+    steps[1].keyInstruction = steps[1].instruction.replace("Welchen Teil vom Gewicht des echten Schiffs hat das Modell?", "Es wiegt den ... Teil des echten Schiffs.");
     const n = pick(rng, [2, 3, 4, 5, 6, 10].filter((v) => v !== kk));
     steps.push(stepW(
       `Ein anderes Modell aus demselben Material wiegt nur den ${n ** 3}. Teil des echten Schiffs. In welchem Maßstab 1 : n ist es gebaut?`,

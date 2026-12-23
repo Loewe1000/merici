@@ -71,7 +71,7 @@ function zurueck(rng: Rng): Draft {
     `Die Erhöhung muss genauso groß sein wie die Senkung, also ${p} %.`,
     `Die Erhöhung bezieht sich auf ${money(start)}, deshalb braucht sie weniger als ${p} %.`,
     "Die Erhöhung muss die Prozente der Senkung noch verdoppeln.",
-    `Es muss ${p} % sein.`,
+    "Der Aktionspreis spielt dafür keine Rolle.",
     `Die Erhöhung ist ${p} %, weil sich Senkung und Erhöhung nur dann aufheben, wenn man mit demselben Prozentsatz zurückrechnet.`,
   ], (option) => option.startsWith("Die Erhöhung muss genauso")
     ? `Prüfe es: ${p} % von ${money(after)} sind ${money(r2(after * p / 100))}. Fehlen dann noch ${money(amount)}?`
@@ -342,11 +342,13 @@ function zeitung(level: Level, rng: Rng): Draft {
   const totalPc = ((after2 - start) / start) * 100;
   const claimWord = (p: number) => (p >= 0 ? `um ${fmt(Math.abs(p))} %` : `um ${fmt(Math.abs(p))} %`);
   const claimVerb = claimed >= 0 ? "gestiegen" : "gesunken";
-  const headline = `Erst ${verb(a)} die Preise ${w(a)}, im nächsten Jahr ${verb2(b)} sie ${w(b)}, also sind sie insgesamt ${claimWord(claimed)} ${claimVerb}.`;
+  const headline = `Erst ${verb(a)} die Preise ${w(a)}, im nächsten Jahr ${verb2(b)} sie ${w(b)}, also sind sie insgesamt ${claimed === 0 ? "gleich geblieben" : `${claimWord(claimed)} ${claimVerb}`}.`;
   const why = choiceM(rng, "Die zweite Änderung gilt für den neuen Preis, nicht für den alten.", [
     "Die Zeitung hat sich verrechnet, Prozentzahlen darf man nie addieren.",
     "Der Preis wird zwischendurch gerundet, deshalb passt es nicht ganz.",
-    `Die Meldung stimmt, denn ${fmt(Math.abs(a))} % und ${fmt(Math.abs(b))} % sind zusammen ${fmt(Math.abs(claimed))} %.`,
+    a * b < 0
+      ? `Die Meldung stimmt, denn ${fmt(Math.max(Math.abs(a), Math.abs(b)))} % minus ${fmt(Math.min(Math.abs(a), Math.abs(b)))} % sind ${fmt(Math.abs(claimed))} %.`
+      : `Die Meldung stimmt, denn ${fmt(Math.abs(a))} % und ${fmt(Math.abs(b))} % sind zusammen ${fmt(Math.abs(claimed))} %.`,
   ], (option) => option.startsWith("Die Zeitung")
     ? "Es geht um einen bestimmten Grund. Von welchem Preis aus wird die zweite Änderung berechnet?"
     : option.startsWith("Der Preis wird")
@@ -363,7 +365,7 @@ function zeitung(level: Level, rng: Rng): Draft {
         `Im ersten Jahr sind ${fmt(Math.abs(a))} % von ${money(start)} gleich ${money(Math.abs(start * a / 100))}, der Preis ${a >= 0 ? "steigt" : "sinkt"} auf ${money(after1)}.; Im zweiten Jahr sind ${fmt(Math.abs(b))} % von ${money(after1)} gleich ${money(Math.abs(after1 * b / 100))}, der Preis ${b >= 0 ? "steigt" : "sinkt"} auf ${money(after2)}.`),
         hintRetry: `Rechne ${fmt(Math.abs(a))} % von ${money(start)} aus. ${a >= 0 ? "Zähle den Betrag zum Preis dazu" : "Ziehe den Betrag vom Preis ab"}.` },
       { ...step("Um wie viel Prozent hat sich der Preis in den beiden Jahren zusammen verändert?",
-        [text(totalPc >= 0 ? "Zunahme: " : "Abnahme: ", gapP(Math.abs(totalPc), { mistakes: [mk(Math.abs(claimed), "Das ist die Rechnung der Zeitung. Vergleiche den Preis nach dem zweiten Jahr mit dem Beispielpreis am Anfang.")] }))],
+        [text(Math.abs(totalPc) < 1e-9 ? "Veränderung: " : totalPc > 0 ? "Zunahme: " : "Abnahme: ", gapP(Math.abs(totalPc), { mistakes: [mk(Math.abs(claimed), "Das ist die Rechnung der Zeitung. Vergleiche den Preis nach dem zweiten Jahr mit dem Beispielpreis am Anfang.")] }))],
         `Vergleiche ${money(after2)} mit dem Anfangspreis ${money(start)}. Um wie viel Euro unterscheiden sie sich, und wie viel Prozent von ${money(start)} sind das?`,
         `Der Unterschied ist ${money(Math.abs(after2 - start))}.; Das sind ${money(Math.abs(after2 - start))} : ${money(start)} = ${fmt(r4(Math.abs(after2 - start) / start))}, also ${pc(Math.abs(totalPc))}.`),
         hintRetry: "Teile den Unterschied der beiden Preise durch den Anfangspreis und schreibe das Ergebnis als Prozentsatz." },

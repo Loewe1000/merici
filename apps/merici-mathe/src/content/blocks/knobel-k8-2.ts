@@ -149,14 +149,19 @@ function spitze(level: Lvl, rng: () => number): Draft {
 const geo = (n: number) => String(n);
 
 /** Knobelkern: erst vermuten (Volumen verdoppeln oder halbieren), dann rückwärts vom Volumenfaktor auf die Kante schließen */
-function kernSteps(rng: () => number, K: number, what: string, unitText: string, base: number, word: string): ReturnType<typeof st>[] {
+function kernSteps(rng: () => number, K: number, what: string, base: number, word: string, factor = 2): ReturnType<typeof st>[] {
   const double = rng() < 0.5;
-  const options = double ? ["doppelt so lang", "weniger als doppelt so lang", "mehr als doppelt so lang"] : ["halb so lang", "mehr als halb so lang", "weniger als halb so lang"];
+  const box = word === "Höhe";
+  const size = box ? "groß" : "lang";
+  const options = double ? [`doppelt so ${size}`, `weniger als doppelt so ${size}`, `mehr als doppelt so ${size}`] : [`halb so ${size}`, `mehr als halb so ${size}`, `weniger als halb so ${size}`];
+  const grow = box ? `alle Kanten ${factor === 2 ? "verdoppelst" : "verdreifachst"}` : `die Kante ${factor === 2 ? "verdoppelst" : "verdreifachst"}`;
   const guess = st(
-    `Ein Würfel soll ${double ? "doppelt" : "halb"} so viel Volumen haben wie ${what.includes("Quader") ? "ein Würfel mit der Kante " + unitText : what}. Was vermutest du für seine Kante, bevor du rechnest?`,
-    [{ t: "text", parts: ["Seine Kante ist ", selectMix(rng, options, 1, () => "Probiere es mit der Tabelle: Verdoppelst du die Kante, wird das Volumen mehr als verdoppelt. Was heißt das umgekehrt?"), "."] }],
-    "Was passiert mit dem Volumen, wenn du die Kante verdoppelst? Wie ist es umgekehrt?",
-    "Wie verändert sich das Volumen in deiner Tabelle, wenn du die Kante verdoppelst?",
+    box
+      ? `Ein zweiter Quader hat ${double ? "doppelt" : "halb"} so viel Volumen wie ${what}. Alle seine Kanten sind im selben Verhältnis ${double ? "länger" : "kürzer"}. Was vermutest du für seine Höhe, bevor du rechnest?`
+      : `Ein Würfel soll ${double ? "doppelt" : "halb"} so viel Volumen haben wie ${what}. Was vermutest du für seine Kante, bevor du rechnest?`,
+    [{ t: "text", parts: [box ? "Seine Höhe ist " : "Seine Kante ist ", selectMix(rng, options, 1, () => `Probiere es mit der Tabelle: Wenn du ${grow}, wächst das Volumen viel stärker als die Kanten. Was heißt das umgekehrt?`), box ? " wie vorher." : "."] }],
+    `Was passiert mit dem Volumen, wenn du ${grow}? Wie ist es umgekehrt?`,
+    `Wie verändert sich das Volumen in deiner Tabelle, wenn du ${grow}?`,
     double ? "Das Doppelte des Volumens braucht weniger als die doppelte Kante, denn die Kante wirkt dreimal.; Umgekehrt braucht das halbe Volumen mehr als die halbe Kante." : "Das halbe Volumen braucht mehr als die halbe Kante, denn die Kante wirkt dreimal.; Umgekehrt braucht das doppelte Volumen weniger als die doppelte Kante.",
   );
   const num = st(
@@ -222,7 +227,7 @@ function wuerfel(level: Lvl, rng: () => number): Draft {
       `Das Volumen ist a · a · a. Ersetze jedes a durch ${k} · a und rechne den Faktor zusammen.`,
       `Jede der drei Längen wird ${k}-mal so groß.; ${k} · ${k} · ${k} = ${k ** 3}.`,
     );
-    const stepsBack = kernSteps(rng, level === 1 ? pick(rng, [4, 5]) : pick(rng, [4, 5, 6]), `der Würfel mit der Kante ${base} cm`, `${base} cm`, base, "Kante");
+    const stepsBack = kernSteps(rng, level === 1 ? pick(rng, [4, 5]) : pick(rng, [4, 5, 6]), `der Würfel mit der Kante ${base} cm`, base, "Kante", k);
     return { intro: [text("Würfel wachsen. Du untersuchst, was dabei mit Oberfläche und Volumen passiert.")], steps: [stepTable, stepFactor, stepWhy, ...stepsBack] };
   }
   // Stufe 3: Quader mit quadratischer Grundfläche, zwei Arten zu vergrößern
@@ -288,7 +293,7 @@ function wuerfel(level: Lvl, rng: () => number): Draft {
   );
   return {
     intro: [text("Ein Quader hat eine quadratische Grundfläche. Du vergleichst zwei Arten, ihn größer zu machen.")],
-    steps: [stepTable, stepAll, stepHeight, stepWhy, ...kernSteps(rng, pick(rng, [4, 5]), `der Quader mit ${a} cm mal ${a} cm mal ${c} cm`, `${c} cm`, c, "Höhe")],
+    steps: [stepTable, stepAll, stepHeight, stepWhy, ...kernSteps(rng, pick(rng, [4, 5]), `der Quader mit ${a} cm mal ${a} cm mal ${c} cm`, c, "Höhe", kk)],
   };
 }
 
@@ -401,7 +406,9 @@ function pickFormel(level: Lvl, rng: () => number): Draft {
   // Knobelkern: mehrere Lösungen (Paare aus Randpunkten und Innenpunkten zu einer Fläche)
   {
     const target = randInt(rng, 6, 14);
-    const cond = level === 1 ? `x/2 + y - 1 = ${target} and x >= 3 and y >= 0` : level === 2 ? `x/2 + y - 1 = ${target} and x >= 3 and y >= 1` : `x/2 + y - 1 = ${target} and x >= 4 and y >= 0 and x <= 20`;
+    const oldCond = level === 1 ? `x/2 + y - 1 = ${target} and x >= 3 and y >= 0` : level === 2 ? `x/2 + y - 1 = ${target} and x >= 3 and y >= 1` : `x/2 + y - 1 = ${target} and x >= 4 and y >= 0 and x <= 20`;
+    // r gerade (sonst wäre i keine ganze Zahl): sin(pi · r/2) = 0
+    const cond = `x/2 + y - 1 = ${target} and x >= 3 and y >= ${level === 2 ? 1 : 0} and sin(pi*x/2) = 0`;
     const ex: Pt[] = [];
     for (let r = (level === 3 ? 4 : 3); r <= 20 && ex.length < 2; r += 1) {
       const i = target + 1 - r / 2;
@@ -409,7 +416,8 @@ function pickFormel(level: Lvl, rng: () => number): Draft {
     }
     steps.push(st(
       `Ein Gitterpunkt-Vieleck soll die Fläche ${target} Kästchen haben. Nenne zwei verschiedene Möglichkeiten für die Zahl der Randpunkte r und der Innenpunkte i${level === 2 ? " (mindestens ein Innenpunkt)" : ""}.`,
-      [{ t: "solset", answer: ex, pairs: true, fields: 2, accept: cond, noEmpty: true, allLabel: false, lead: "(r | i) ∈", signed: false }],
+      // keyAs: sichtbar ist die Aufgabe unverändert, nur die Prüfung ist genauer
+      [{ t: "solset", answer: ex, pairs: true, fields: 2, accept: cond, noEmpty: true, allLabel: false, lead: "(r | i) ∈", signed: false, keyAs: [{ t: "solset", answer: ex, pairs: true, fields: 2, accept: oldCond, noEmpty: true, allLabel: false, lead: "(r | i) ∈", signed: false }] }],
       "Welche Paare (r | i) ergeben die Fläche? Wie hängen r und i bei dieser Fläche zusammen?",
       `Setze deine Formel mit A = ${target} an. Wähle eine Zahl für r und überlege, welche Zahl für i dann passt.`,
       `i = ${target + 1} − r/2. Zum Beispiel r = ${ex[0][0]}, i = ${ex[0][1]} und r = ${ex[1][0]}, i = ${ex[1][1]}.; Es gibt mehrere Möglichkeiten, denn r und i hängen nur über die Fläche zusammen.`,

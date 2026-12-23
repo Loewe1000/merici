@@ -56,10 +56,10 @@ function dritteZwei(rng: Rng): Draft {
   const sA = S("Mit welcher Zahl vor y hätte II dieselbe Steigung wie I? Welche Zahl r rechts steht, ist dafür egal.",
     [first, linEqOffen([k, num(bad, [mr(p, `Das ist die Zahl vor y in I. In II steht vor x aber ${k} statt 1.`, 0)], { width: 3 })], V, "\\mathrm{II}\\quad ")],
     "Zwei Geraden haben dieselbe Steigung, wenn die Zahlen vor x und vor y im selben Verhältnis stehen. Welches Verhältnis haben sie in I?",
-    `Um wie viel größer ist die Zahl vor x in II als in I? Mit demselben Faktor muss auch die Zahl vor y wachsen.`,
+    "Wie viel mal so groß ist die Zahl vor x in II wie in I? Mit demselben Faktor muss auch die Zahl vor y wachsen.",
     [wl("Verhältnis", `In I steht vor y das ${p}-Fache der Zahl vor x. In II steht vor x die ${k}. Dasselbe Verhältnis gibt die Zahl ${bad} vor y.`, undefined, [`${k} · ${p} = ${bad}`])]);
-  const gapA = num(bad + pick(rng, [6, 7, 8, 9]), [], { accept: `x >= ${bad + 6} and x <= ${bad + 15}`, acceptMessage: `Mit dieser Zahl passt es nicht. Wähle eine Zahl, die mindestens 6 größer ist als die Zahl aus Schritt 1, aber höchstens 15 größer.` });
-  const s1 = S("Setze für das Kästchen eine Zahl ein, die mindestens 6 größer ist als die Zahl aus Schritt 1, aber höchstens 15 größer. Dann hat das System genau eine Lösung.",
+  const gapA = num(bad + pick(rng, [6, 7, 8, 9]), [], { accept: `x != ${bad}`, acceptMessage: "Mit dieser Zahl hat das System nicht genau eine Lösung. Denke an Schritt 1." });
+  const s1 = S("Setze für das Kästchen eine Zahl ein, mit der das System genau eine Lösung hat.",
     [first, second([k, gapA], rhs0)],
     `Zwei Geraden schneiden sich in genau einem Punkt, wenn sie nicht parallel sind. Wie verhalten sich in I die Zahlen vor x und vor y zueinander?`,
     `In I steht vor y das ${p}-Fache der Zahl vor x. Wie müsste es in II sein, damit die Geraden dieselbe Steigung haben?`,
@@ -69,8 +69,8 @@ function dritteZwei(rng: Rng): Draft {
       wl("Jede andere Zahl", `Mit jeder anderen Zahl vor y sind die Steigungen verschieden. Die Geraden schneiden sich in genau einem Punkt.`, undefined, [`${k} · ${p} = ${bad}`].slice(0, 0)),
     ]);
 
-  const gapB = (ex: number) => num(ex, [], { accept: `x >= ${rhs0 + 6} and x <= ${rhs0 + 15}`, acceptMessage: "Mit dieser Zahl passt es nicht. Wähle eine Zahl, die größer ist als die Zahl aus Schritt 2, aber höchstens 15 größer." });
-  const s2 = S("Wähle die Zahl rechts in II so, dass das System keine Lösung hat. Sie soll mindestens 6 größer sein als die Zahl aus Schritt 2, aber höchstens 15 größer.",
+  const gapB = (ex: number) => num(ex, [], { accept: `x != ${rhs0}`, acceptMessage: "Mit dieser Zahl hat das System Lösungen. Denke an Schritt 2." });
+  const s2 = S("Wähle die Zahl rechts in II so, dass das System keine Lösung hat.",
     [first, second([k, bad], gapB(rhs0 + pick(rng, [6, 7, 8, 9])))],
     `In II sind die Zahlen vor x und y jetzt ${k}-mal so groß wie in I. Was bedeutet das für die Geraden? Was entscheidet dann über Lösungen?`,
     `Multipliziere I mit ${k}. Welche Zahl steht dann rechts? Was darf rechts in II nicht stehen?`,
@@ -148,7 +148,7 @@ function dritteDrei(level: Level, rng: Rng): Draft {
   const intro = [text("Die Gleichungen I und II sind fertig, in III fehlt etwas. Je nachdem, was du einsetzt, hat das System genau eine, keine oder unendlich viele Lösungen.")];
 
   const badCoef = c3[j];
-  const gapA = num(badCoef + pick(rng, [6, 7, 8, 9]), [], { accept: `x >= ${badCoef + 6} and x <= ${badCoef + 15}`, acceptMessage: "Mit dieser Zahl passt es nicht. Wähle eine Zahl, die mindestens 6 größer ist als die Zahl aus Schritt 1, aber höchstens 15 größer." });
+  const gapA = num(badCoef + pick(rng, [6, 7, 8, 9]), [], { accept: `x != ${badCoef}`, acceptMessage: "Mit dieser Zahl hat das System nicht genau eine Lösung. Denke an Schritt 1." });
   const cof = c3.map((c, i) => (i === j ? gapA : c));
   const cofExact = c3.map((c, i) => (i === j ? num(badCoef, [], { width: 3 }) : c));
   const sA3 = S(`Mit welcher Zahl vor ${V[j]} lässt sich die linke Seite von III aus I und II zusammensetzen? Welche Zahl r rechts steht, ist dafür egal.`,
@@ -159,18 +159,18 @@ function dritteDrei(level: Level, rng: Rng): Draft {
       wl("Wann bringt III nichts Neues", "Lässt sich III aus I und II zusammensetzen, folgt sie schon aus den beiden anderen Gleichungen. Dann sind es eigentlich nur zwei Bedingungen für drei Unbekannte."),
       wl("III zusammensetzen", `Mit ${comboText(p, q)} entstehen links genau die Zahlen von III, und vor ${V[j]} steht ${fm(badCoef)}.`, undefined, [linEqText(c3, V, d3).replace(/ = .*/, "") + " = r"]),
     ]);
-  const s1step = S(`Setze für das Kästchen eine Zahl ein, die mindestens 6 größer ist als die Zahl aus Schritt 1, aber höchstens 15 größer. Dann hat das System genau eine Lösung.`,
+  const s1step = S("Setze für das Kästchen eine Zahl ein, mit der das System genau eine Lösung hat.",
     [first, second, third(cof, d3)],
     `Wenn vor ${V[j]} nicht die Zahl aus Schritt 1 steht, liefert III eine neue Bedingung. Wie viele Lösungen hat das System dann?`,
-    `Prüfe, ob deine Zahl größer als die Zahl aus Schritt 1 ist und höchstens 15 darüber liegt.`,
+    `Welche Zahl vor ${V[j]} hast du in Schritt 1 gefunden? Was ändert sich, wenn dort eine andere Zahl steht?`,
     [
       wl("Neue Bedingung", `Mit jeder anderen Zahl vor ${V[j]} lässt sich III nicht mehr aus I und II bilden. Dann liefert III eine neue Bedingung, und das System hat genau eine Lösung.`),
     ]);
 
-  const gapD = (ex: number, group?: string) => num(ex, [], { accept: `x >= ${d3 + 6} and x <= ${d3 + 15}`, ...(group ? { distinct: group } : {}), acceptMessage: "Mit dieser Zahl passt es nicht. Wähle eine Zahl, die größer ist als die Zahl aus Schritt 2, aber höchstens 15 größer." });
+  const gapD = (ex: number, group?: string) => num(ex, [], { accept: `x != ${d3}`, ...(group ? { distinct: group } : {}), acceptMessage: "Mit dieser Zahl hat das System Lösungen. Denke an Schritt 2." });
   const exs = shuffle(rng, [6, 7, 8, 9, 10]).slice(0, 2).map((e) => d3 + e);
   const s2step = level === 2
-    ? S("Wähle die Zahl rechts in III so, dass das System keine Lösung hat. Sie soll mindestens 6 größer sein als die Zahl aus Schritt 2, aber höchstens 15 größer.",
+    ? S("Wähle die Zahl rechts in III so, dass das System keine Lösung hat.",
       [first, second, third(c3, gapD(exs[0]))],
       `Hier steht in III links genau das, was sich aus I und II zusammensetzen lässt. Was muss dann rechts stehen, damit III nicht im Widerspruch zu I und II steht? Was darf nicht rechts stehen?`,
       `Finde zuerst, mit welchen Zahlen du I und II multiplizieren und addieren musst, damit links III entsteht. Rechne danach genauso mit den rechten Seiten.`,
@@ -179,7 +179,7 @@ function dritteDrei(level: Level, rng: Rng): Draft {
         wl("Rechte Seite", `Rechts müsste dieselbe Kombination der rechten Seiten stehen, nämlich ${fm(d3)}. Dann wäre III überflüssig.`, undefined, [comboVals(p, q, s1, s2, d3)]),
         wl("Widerspruch", "Jede andere Zahl rechts widerspricht I und II. Dann kann es keine Lösung geben."),
       ])
-    : S("Wähle die Zahl rechts in III so, dass das System keine Lösung hat. Finde zwei verschiedene Zahlen, mindestens 6 größer als die Zahl aus Schritt 2, aber höchstens 15 größer.",
+    : S("Wähle die Zahl rechts in III so, dass das System keine Lösung hat. Finde zwei verschiedene Zahlen.",
       [first, second, third(c3, gapD(exs[0], "d")), line("Eine zweite Zahl für die rechte Seite von III: ", gapD(exs[1], "d"))],
       `Links in III steht eine Kombination aus I und II. Mit welchen Zahlen setzt du I und II zusammen? Welche Zahl entsteht dann rechts, und was darf rechts nicht stehen?`,
       `Finde zuerst, mit welchen Zahlen du I und II multiplizieren und addieren musst, damit links III entsteht. Rechne danach genauso mit den rechten Seiten.`,
@@ -419,16 +419,26 @@ function mischung(level: Level, rng: Rng): Draft {
       wl("Lösen", "Das System mit zwei Gleichungen löst du wie eine Mischung aus nur zwei Sorten.", undefined, [`a = ${fm(m.a1)}`, `b = ${fm(m.a2)}`]),
     ]);
 
-  const gapT = (ex: number) => num(ex, [], { accept: `x >= ${Math.floor(m.hi / 2)} and x < ${m.hi}`, distinct: "c", acceptMessage: "Mit dieser Menge von C geht es nicht. Entweder kommt C gar nicht vor, oder A oder B müsste negativ werden. Rechne nach, wie viel Kupfer dann noch für A und B bleibt." });
-  const exs = retry(() => { const e = sample(rng, Array.from({ length: Math.floor(m.hi) - Math.floor(m.hi / 2) }, (_, i) => i + Math.floor(m.hi / 2)), 2); return e.length === 2 && e[0] !== m.t0 && e[1] !== m.t0 ? e : null; });
-  const s2 = S(`Gib zwei verschiedene Mengen von Sorte C an, mit denen es eine Mischung gibt. Es sollen mindestens ${Math.floor(m.hi / 2)} kg von C sein, und alle drei Sorten sollen vorkommen.`,
-    [line("Menge von C: ", gapT(exs[0]), " kg"), line("Andere Menge von C: ", gapT(exs[1]), " kg")],
+  // Stufe 3 fragt die Grenze noch ab: die Untergrenze darf dort nicht die halbe Grenze sein
+  const lo = level === 3
+    ? pick(rng, Array.from({ length: Math.floor((0.7 * m.hi) / 5) - 1 }, (_, i) => 5 * (i + 2)).filter((v) => Math.abs(2 * v - m.hi) > 3))
+    : Math.floor(m.hi / 2);
+  const gapT = (ex: number, msg: string) => num(ex, [], { accept: `x >= ${lo} and x < ${m.hi}`, distinct: "c", acceptMessage: msg });
+  // Rückmeldung nennt auch die Untergrenze; keyAs: Fingerabdruck wie mit der früheren Meldung
+  const cLine = (label: string, ex: number) => ({
+    ...line(label, gapT(ex, `Diese Menge passt nicht. Es sollen mindestens ${lo} kg von C sein, und A und B müssen beide noch vorkommen. Rechne nach, wie viel Kupfer dann für A und B bleibt.`), " kg"),
+    keyAs: [line(label, gapT(ex, "Mit dieser Menge von C geht es nicht. Entweder kommt C gar nicht vor, oder A oder B müsste negativ werden. Rechne nach, wie viel Kupfer dann noch für A und B bleibt."), " kg")],
+  });
+  const exs = retry(() => { const e = sample(rng, Array.from({ length: Math.floor(m.hi) - lo }, (_, i) => i + lo), 2); return e.length === 2 && e[0] !== m.t0 && e[1] !== m.t0 ? e : null; });
+  const s2 = S(`Gib zwei verschiedene Mengen von Sorte C an, mit denen es eine Mischung gibt. Es sollen mindestens ${lo} kg von C sein, und alle drei Sorten sollen vorkommen.`,
+    [cLine("Menge von C: ", exs[0]), cLine("Andere Menge von C: ", exs[1])],
     "Mit jeder Menge von C bleibt ein System aus A und B wie in Schritt 1. Wann klappt dieses System nicht mehr?",
     "Die Mengen von A und B müssen größer als 0 bleiben. Verändere die Menge aus Schritt 1 ein wenig. Ab wann würde A oder B negativ?",
     [
       wl("Eine Menge bleibt frei", "Es gibt drei Unbekannte, aber nur zwei Gleichungen. Eine Menge darfst du frei wählen, die beiden anderen folgen daraus."),
-      wl("Grenze", `Wird von C zu viel genommen, müsste A oder B negativ werden. Bei ${fm(m.hi)} kg fehlt eine der beiden anderen Sorten ganz.`),
-      wl("Viele Lösungen", `Jede Menge von C zwischen 0 kg und ${fm(m.hi)} kg liefert eine passende Mischung mit allen drei Sorten.`),
+      // Stufe 3 fragt die Grenze noch ab: hier nicht nennen
+      wl("Grenze", `Wird von C zu viel genommen, müsste A oder B negativ werden. ${level === 3 ? "An der Grenze" : `Bei ${fm(m.hi)} kg`} fehlt eine der beiden anderen Sorten ganz.`),
+      wl("Viele Lösungen", `Jede Menge von C zwischen 0 kg und ${level === 3 ? "dieser Grenze" : `${fm(m.hi)} kg`} liefert eine passende Mischung mit allen drei Sorten.`),
     ]);
   const steps = [s1, s2];
   if (level === 3) {

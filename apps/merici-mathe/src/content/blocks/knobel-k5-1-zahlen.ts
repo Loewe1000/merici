@@ -297,7 +297,7 @@ function massstabDetektiv(level: Level, rng: Rng): Draft {
           `Schreibe die wirkliche Länge in cm. Wie oft passen ${fmt(planCm)} cm hinein?`,
           `Wie viele cm sind ${fmt(realM)} m? Was teilst du durch was?`,
           `${fmt(realM * 100)} cm : ${fmt(planCm)} cm = ${fmt(s)}. Der Maßstab ist 1 : ${fmt(s)}.`,
-          [wl("In cm umrechnen", "Beide Längen müssen in derselben Einheit stehen.", `${fmt(realM)} m = ${fmt(realM * 100)} cm`), wl("Teilen", "Die Wirklichkeit ist so viel mal größer wie der Plan.", `${fmt(realM * 100)} : ${fmt(planCm)} = ${fmt(s)}`), wl("Maßstab aufschreiben", "Bei einer Verkleinerung steht die große Zahl hinten.", `1 : ${fmt(s)}`)]),
+          [wl("In cm umrechnen", "Beide Längen müssen in derselben Einheit stehen.", `${fmt(realM)} m = ${fmt(realM * 100)} cm`), wl("Teilen", "Teile die Länge in Wirklichkeit durch die Länge auf dem Plan.", `${fmt(realM * 100)} : ${fmt(planCm)} = ${fmt(s)}`), wl("Maßstab aufschreiben", "Bei einer Verkleinerung steht die große Zahl hinten.", `1 : ${fmt(s)}`)]),
       ],
     };
   }
@@ -330,7 +330,7 @@ function massstabDetektiv(level: Level, rng: Rng): Draft {
           `Schreibe die Länge auf dem Foto in mm. Wie oft passen ${fmt(mm)} mm hinein?`,
           `Beide Längen stehen in mm. Was teilst du durch was?`,
           `${fmt(pic)} mm : ${fmt(mm)} mm = ${fmt(factor)}. Der Maßstab ist ${fmt(factor)} : 1.`,
-          [wl("In mm umrechnen", "Beide Längen müssen in derselben Einheit stehen.", `Das Foto ist ${fmt(pic)} mm lang.`, `In Wirklichkeit sind es ${fmt(mm)} mm.`), wl("Teilen", "Das Bild ist so viel mal größer wie die Wirklichkeit.", `${fmt(pic)} : ${fmt(mm)} = ${fmt(factor)}`), wl("Maßstab aufschreiben", "Bei einer Vergrößerung steht die große Zahl vorn.", `${fmt(factor)} : 1`)]),
+          [wl("In mm umrechnen", "Beide Längen müssen in derselben Einheit stehen.", `Das Foto ist ${fmt(pic)} mm lang.`, `In Wirklichkeit sind es ${fmt(mm)} mm.`), wl("Teilen", "Teile die Länge auf dem Foto durch die Länge in Wirklichkeit.", `${fmt(pic)} : ${fmt(mm)} = ${fmt(factor)}`), wl("Maßstab aufschreiben", "Bei einer Vergrößerung steht die große Zahl vorn.", `${fmt(factor)} : 1`)]),
       ],
     };
   }
@@ -404,8 +404,9 @@ function kaprekar(level: Level, rng: Rng): Draft {
     const rounds = c.length - 1;
     return rounds >= minRounds && rounds <= maxRounds ? c : null;
   });
-  const chain = pickStart(len === 3 ? 3 : 4, len === 3 ? 5 : 7);
-  const rows = Math.min(3, chain.length - 1);
+  // mindestens 4 Runden: nach den drei Runden steht die Endzahl noch nicht da, sie bleibt für den nächsten Schritt offen
+  const chain = pickStart(4, len === 3 ? 5 : 7);
+  const rows = 3;
   const gapDiff = (x: number, row: number) => {
     const st = kapStep(x, len);
     return ng(st.diff, { width: len + 1, mistakes: [
@@ -436,20 +437,20 @@ function kaprekar(level: Level, rng: Rng): Draft {
   // zweite Startzahl: wie viele Runden?
   const other = pickStart(2, len === 3 ? 6 : 7);
   const roundsOf = other.length - 1;
-  const roundsGap = ng(roundsOf, { mistakes: [
-    mi(roundsOf + 1, "Zähle genau: Die Runde mit dem Ergebnis zählt mit.", "Du hast eine Runde zu viel gezählt, zum Beispiel noch eine Runde mit der Zahl, die schon herauskommt.", "Wann kommt zum ersten Mal die Zahl heraus, die sich nicht mehr ändert?", "Bei der Endzahl hört man auf.", "zu viel gezählt", 1),
-    mi(roundsOf - 1, "Eine Runde fehlt.", "Du hast eine Runde zu wenig gezählt.", "Schreibe alle Zahlen der Reihe nach auf und zähle die Pfeile dazwischen.", "Nachzählen.", "zu wenig gezählt", 1),
+  const resultGap = ng(target, { width: len + 1, mistakes: [
+    mi(other[other.length - 2], "Eine Runde fehlt noch.", "Das ist das Ergebnis eine Runde vorher.", "Zähle deine Runden noch einmal und rechne die letzte Runde.", "Eine Runde fehlt.", "zu wenig gerechnet", 1),
+    mi(other[1], "Das ist erst das Ergebnis der ersten Runde.", "Du hast nur eine Runde gerechnet.", "Rechne mit deinem Ergebnis weiter, bis alle Runden fertig sind.", "Weiterrechnen.", "nur eine Runde", 1),
   ] });
-  const step2 = stp(`Probiere eine andere Startzahl: ${fmt(other[0])}. Nach wie vielen Runden kommt zum ersten Mal ${fmt(target)} heraus?`,
-    [text("Es sind ", roundsGap, " Runden.")],
-    "Rechne Runde für Runde und schreibe jede Zahl auf. Zähle am Ende die Runden.",
-    "Die Rechnung hört auf, sobald die Zahl sich nicht mehr ändert.",
-    `${other.map(fmt).join(" → ")}: ${roundsOf} Runden.`,
-    [wl("Runde für Runde", "Rechne jedes Mal größte minus kleinste Zahl.", ...other.slice(0, -1).map((x, i) => `Aus ${fmt(x)} wird ${fmt(other[i + 1])}.`)), wl("Zählen", `Bis ${fmt(target)} sind es ${roundsOf} Runden.`)]);
+  const step2 = stp(`Probiere eine andere Startzahl: ${fmt(other[0])}. Rechne damit ${roundsOf} Runden. Welche Zahl kommt am Ende heraus?`,
+    [text(`Nach ${roundsOf} Runden kommt `, resultGap, " heraus.")],
+    "Rechne Runde für Runde und schreibe jede Zahl auf.",
+    "Mit dem Ergebnis einer Runde fängt die nächste Runde an. Zähle deine Runden mit.",
+    `${other.map(fmt).join(" → ")}`,
+    [wl("Runde für Runde", "Rechne jedes Mal größte minus kleinste Zahl.", ...other.slice(0, -1).map((x, i) => `Aus ${fmt(x)} wird ${fmt(other[i + 1])}.`)), wl("Ergebnis", `Nach ${roundsOf} Runden kommt ${fmt(target)} heraus.`)]);
   const right = rng() < 0.5 ? `Immer ${fmt(target)}. Bei dieser Zahl ändert sich nichts mehr, die Rechnung bleibt dort stehen.` : `Immer ${fmt(target)}, sie ändert sich bei der nächsten Runde nicht mehr.`;
   const w3 = (text: string, message: string, why: string) => ({ text, fb: { message, why, next: "Probiere es mit der Zahl aus deinen Rechnungen weiter.", short: message, row: 1, tag: "Muster falsch", rule } });
   const question3 = "Die Startzahl hat mindestens zwei verschiedene Ziffern. Was passiert, wenn du die Runden weiter rechnest?";
-  const step3 = stp(`${question3} Hat ein Unterschied eine Stelle zu wenig, schreibst du eine 0 davor.`, [choiceK(rng, right, [
+  const step3 = stp(`${question3} Hat ein Unterschied zu wenige Stellen, zählt vorn eine 0 als Ziffer mit. Aus ${"9".repeat(len - 1)} wird so 0${"9".repeat(len - 1)}.`, [choiceK(rng, right, [
     w3("Die Zahlen werden immer kleiner, bis zum Schluss nur noch null übrig ist.", "Es kommt keine Null heraus.", `Die Rechnung endet bei ${fmt(target)}.`),
     w3("Es kommen immer neue Zahlen heraus, die Reihe hört nie auf und wiederholt sich nie.", "Die Zahlen hören auf, sich zu ändern.", `Bei ${fmt(target)} kommt wieder ${fmt(target)} heraus.`),
     w3("Je nach Startzahl kommt eine andere Zahl heraus, wenn man lange genug rechnet.", "Das stimmt nicht: Startzahlen mit verschiedenen Ziffern führen zu derselben Zahl.", `Alle Startzahlen mit verschiedenen Ziffern führen zu ${fmt(target)}.`),

@@ -4,7 +4,7 @@
 
 import type { Content, Inline, Step } from "../types";
 import {
-  ALL, block, choiceBal, choiceM, coin, fmt, mk, NAMES7, pick, randInt, retry, sample, selectM, sgap, shuffle, step, table, text,
+  ALL, block, choiceBal, choiceM, coin, fmt, gen, mk, NAMES7, pick, randInt, retry, sample, selectM, sgap, shuffle, step, table, text,
   type BlockDef, type Draft, type Level, type Rng,
 } from "./util-f7-knobel";
 
@@ -63,7 +63,7 @@ function summe(level: Level, rng: Rng): Draft {
     "Es zählen die Felder, aber nur die der ersten Summe.",
     "Es zählt, wie viele verschiedene Summen jeder Spieler hat, denn mehr Summen bedeuten immer mehr Gewinnchancen für diesen Spieler.",
   ], (option) => option.startsWith("Die Mitte")
-    ? `Nur die Summe 7 ist die wahrscheinlichste einzelne Summe. Ein Spieler kann aber mehrere Summen haben. Zähle ${pa}s und ${pb}s Möglichkeiten.`
+    ? `Nur die Summe 7 ist die wahrscheinlichste einzelne Summe. Ein Spieler kann aber mehrere Summen haben. Zähle ${gen(pa)} und ${gen(pb)} Möglichkeiten.`
     : option.startsWith("Jede Summe")
       ? "Schau auf dein Raster: Wie oft kommt die Summe 7 vor, wie oft die Summe 2?"
       : option.startsWith("Es zählt, wie viele") || option.startsWith("Es zählt die größte") || option.startsWith("Es zählen die Felder")
@@ -73,8 +73,8 @@ function summe(level: Level, rng: Rng): Draft {
     intro: [text(`Zwei Würfel werden geworfen. ${pa} gewinnt, wenn ${anna}. ${pb} gewinnt, wenn ${ben}. In der Tabelle siehst du alle 36 gleich wahrscheinlichen Möglichkeiten mit ihrer Augensumme.`), raster()],
     steps: [
       { ...step("Zähle, bei wie vielen der 36 Möglichkeiten jeder gewinnt.", [
-        text(`${pa}: `, nm(nA, { mistakes: nB !== nA ? [mk(nB, `Das ist ${pb}s Anzahl. Zähle die Möglichkeiten für „${anna}“.`)] : [] }), " von 36"),
-        text(`${pb}: `, nm(nB, { mistakes: nA !== nB ? [mk(nA, `Das ist ${pa}s Anzahl. Zähle die Möglichkeiten für „${ben}“.`)] : [] }), " von 36")],
+        text(`${pa}: `, nm(nA, { mistakes: nB !== nA ? [mk(nB, `Das ist ${gen(pb)} Anzahl. Zähle die Möglichkeiten für „${anna}“.`)] : [] }), " von 36"),
+        text(`${pb}: `, nm(nB, { mistakes: nA !== nB ? [mk(nA, `Das ist ${gen(pa)} Anzahl. Zähle die Möglichkeiten für „${ben}“.`)] : [] }), " von 36")],
         `Suche in der Tabelle alle Felder, bei denen ${anna}. Zähle sie ab.`,
         `${pa} gewinnt bei ${nA} Feldern, ${pb} bei ${nB} Feldern.; Alle Felder sind gleich wahrscheinlich.`),
         hintRetry: `Färbe in der Tabelle die Felder für „${ben}“ und zähle sie. Mache dasselbe für „${anna}“.` },
@@ -214,10 +214,10 @@ function folge(level: Level, rng: Rng): Draft {
       `Bei einem Wurf gibt es 2 Möglichkeiten. Wie viele sind es nach 2 Würfen, wie viele nach 3?`,
       `Mit jedem Wurf verdoppelt sich die Anzahl: ${Array.from({ length: n }, (_, i) => 2 ** (i + 1)).join(", ")}.; Bei ${n} Würfen gibt es ${total} Folgen.`),
       hintRetry: "Schreibe alle Folgen für 2 Würfe auf: KK, KZ, ZK, ZZ. Wie viele werden es bei einem Wurf mehr?" },
-    { ...step(`${name} hat ${m} Mal hintereinander Kopf geworfen. Wie viele der ${total} Folgen beginnen mit ${startK}, und wie viele davon enden mit Z?`,
-      [text(`beginnen mit ${startK}: `, nm(2 ** (n - m)), " Folgen"), text("davon enden mit Z: ", nm(2 ** (n - m - 1)), " Folgen")],
+    { ...step(`Wie viele der ${total} Folgen beginnen mit ${startK}, und wie viele davon enden mit Z?`,
+      [text(`beginnen mit ${startK}: `, nm(2 ** (n - m)), " Folgen"), text("davon enden mit Z, Anzahl: ", nm(2 ** (n - m - 1)))],
       `Nach ${m} Mal K ${n - m === 1 ? "steht noch 1 Wurf" : `stehen noch ${n - m} Würfe`} aus. Wie viele Möglichkeiten gibt es dafür?`,
-      `Die Folgen beginnen mit ${startK}, danach ${n - m === 1 ? "folgt noch 1 Wurf" : `folgen noch ${n - m} Würfe`} mit je 2 Möglichkeiten. Das sind ${folgen(2 ** (n - m))}.; Bei genau der Hälfte davon ist der letzte Wurf Z, das sind ${folgen(2 ** (n - m - 1))}. Der letzte Wurf ist also mit gleicher Wahrscheinlichkeit K oder Z.`),
+      `Die Folgen beginnen mit ${startK}, danach ${n - m === 1 ? "folgt noch 1 Wurf" : `folgen noch ${n - m} Würfe`} mit je 2 Möglichkeiten. Das sind ${folgen(2 ** (n - m))}.; Bei genau der Hälfte davon ist der letzte Wurf Z, ${n - m === 1 ? "das ist" : "das sind"} ${folgen(2 ** (n - m - 1))}. Der letzte Wurf ist also mit gleicher Wahrscheinlichkeit K oder Z.`),
       hintRetry: `Schreibe ${startK} hin und füge ${n - m === 1 ? "den restlichen Wurf" : `die restlichen ${n - m} Würfe`} an. Wie viele Möglichkeiten hat jeder weitere Wurf?` },
   ];
   if (level >= 2) steps.push(step(`Vergleiche die Folge ${same} mit ${oneZ ? "einer Folge mit genau einem Z (egal wo)" : `der Folge ${mixed}`}.`, [text(`${same} ist `, sel, ` ${other}.`)],

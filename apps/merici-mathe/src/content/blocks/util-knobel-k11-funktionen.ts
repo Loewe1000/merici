@@ -16,8 +16,8 @@ export const parabelFn = (a: number, d: number, e: number): string => `(${a})*(x
 export function vertexTex(a?: number, d?: number, e?: number): string {
   const ta = a === undefined ? "a" : a === 1 ? "" : a === -1 ? "-" : Number.isInteger(a) ? String(a) : `${a < 0 ? "-" : ""}\\frac{1}{${Math.round(1 / Math.abs(a))}}`;
   const td = d === undefined ? "x - d" : d > 0 ? `x - ${d}` : `x + ${-d}`;
-  const te = e === undefined ? "+ e" : e >= 0 ? `+ ${e}` : `- ${-e}`;
-  return `f(x) = ${ta}\\left(${td}\\right)^2 ${te}`;
+  const te = e === undefined ? "+ e" : e === 0 ? "" : e > 0 ? `+ ${e}` : `- ${-e}`;
+  return `f(x) = ${ta}\\left(${td}\\right)^2${te ? ` ${te}` : ""}`;
 }
 
 export { fmt };

@@ -3,7 +3,7 @@
 // und Auswahl mit Rückmeldung. Begründungen sind Auswahlfragen, keine freien Texte.
 
 import type { BlockDef, Inline, Level, Rng, SelectGap } from "../types";
-import { block, coin, retry, type Draft, fmt, gcd, line, mr, num, pick, pickOne, rgap, S, sample, shuffle, tab, text, wl } from "./util-knobel-k10";
+import { block, coin, retry, type Draft, fmt, gcd, line, mr, num, pick, pickOne, rgap, S, sample, shuffle, tab, text, was, wl } from "./util-knobel-k10";
 
 const modPowOrder = (n: number): number => {
   // Länge der Periode von 1/n (n ohne die Primfaktoren 2 und 5): kleinstes k mit 10^k ≡ 1 (mod n)
@@ -32,7 +32,7 @@ function periode(level: Level, rng: Rng): Draft {
     const finite = [2, 4, 5, 8, 10, 16, 20, 25];
     const member = finite.map((n) => `x = ${n}`).join(" or ");
     const picks = sample(rng, finite, 3);
-    const g = (v: number) => num(v, { width: 3, signed: false, decimal: false, accept: member, distinct: "n", acceptMessage: "Diese Zahl passt nicht: Der Bruch ist nicht endlich oder n liegt nicht zwischen 2 und 30. Prüfe beides.", mistakes: [mr(3, "1 : 3 = 0,333… hört nie auf. Gesucht sind Nenner, bei denen die Division aufgeht.", 0)].filter((m) => m.value !== v) });
+    const g = (v: number) => num(v, { width: 3, signed: false, decimal: false, accept: member, distinct: "n", acceptMessage: "Diese Zahl passt nicht: Die Dezimalzahl von 1/n ist nicht endlich oder n liegt nicht zwischen 2 und 30. Prüfe beides.", mistakes: [mr(3, "1 : 3 = 0,333… hört nie auf. Gesucht sind Nenner, bei denen die Division aufgeht.", 0)].filter((m) => m.value !== v) });
     const n1 = pick(rng, finite);
     const n2 = pick(rng, [3, 7, 9, 11, 13]);
     return {
@@ -41,8 +41,10 @@ function periode(level: Level, rng: Rng): Draft {
           "Probiere ein paar Nenner aus, zum Beispiel 1 : 3, 1 : 6, 1 : 7 und 1 : 9. Welche Nenner gehen nicht auf, und woran könnte das liegen?", "Welche Nenner gehen auf? Welche Primfaktoren haben sie?",
           [wl("Endliche Dezimalzahlen", `Zum Beispiel ${picks.map((n) => `1 : ${n} = ${fmt(1 / n)}`).join(", ")}.`)]),
         S(`Warum ist 1/${n1} endlich, aber 1/${n2} nicht?`, [pickOne(rng, `${n1} hat nur die Primfaktoren 2 und 5, ${n2} hat einen anderen Primfaktor.`, [
-          [`${n1} ist gerade, ${n2} ist ungerade, und nur das zählt.`, "Auch 6 ist gerade, und 1 : 6 = 0,1666… hört nie auf. Es kommt auf die Primfaktoren an."],
-          [`${n1} ist ${n1 > n2 ? "kleiner" : "größer"} als ${n2}.`, "Die Größe des Nenners entscheidet nicht. Es kommt auf die Primfaktoren an."],
+          n1 % 2 === 0
+            ? [`${n1} ist gerade, ${n2} ist ungerade, und nur das zählt.`, "Auch 6 ist gerade, und 1 : 6 = 0,1666… hört nie auf. Es kommt auf die Primfaktoren an."]
+            : ["Gerade Nenner gehen auf, ungerade Nenner gehen nie auf.", `1 : ${n1} geht auf, obwohl ${n1} ungerade ist. Es kommt auf die Primfaktoren an.`],
+          [`${n1} ist ${n1 > n2 ? "größer" : "kleiner"} als ${n2}.`, "Die Größe des Nenners entscheidet nicht. Es kommt auf die Primfaktoren an."],
           [`1/${n1} lässt sich kürzen, 1/${n2} lässt sich nicht kürzen, deshalb endet es.`, "Ein Bruch mit Zähler 1 lässt sich nie kürzen. Entscheidend sind die Primfaktoren des Nenners."],
         ], 0)], `Zerlege ${n1} und ${n2} in Primfaktoren. Denke an die Zehnerpotenzen 10, 100, 1 000.`, "Welche Primfaktoren hat 10?",
         [wl("Primfaktoren", `Ein endlicher Dezimalbruch lässt sich mit dem Nenner 10, 100, 1 000 … schreiben. Das geht nur, wenn der Nenner nur die Faktoren 2 und 5 hat. ${n2} hat einen anderen Faktor.`)]),
@@ -69,7 +71,7 @@ function periode(level: Level, rng: Rng): Draft {
           "Suche, ab welcher Stelle sich dieselbe Ziffernfolge wiederholt. Manche Brüche haben vor der Periode noch eine Ziffer, die nicht dazugehört.", "Markiere die erste Ziffernfolge, die sich genau so noch einmal zeigt. Zähle ihre Ziffern.",
           [wl("Periode zählen", "Die Periode ist die kürzeste Ziffernfolge, die sich immer wiederholt.", undefined, ns.map((n) => `1/${n}: Periodenlänge ${modPowOrder(n)}`))]),
         S("Welcher dieser Brüche hat die längste Periode?", [pickOne(rng, `1/${ns.reduce((best, n) => (modPowOrder(n) > modPowOrder(best) ? n : best), ns[0])}`, ns.filter((n) => n !== ns.reduce((best, m2) => (modPowOrder(m2) > modPowOrder(best) ? m2 : best), ns[0])).map((n): [string, string] => [`1/${n}`, `1/${n} hat die Periodenlänge ${modPowOrder(n)}. In deiner Tabelle gibt es eine längere.`]), 0, 3)],
-          "Vergleiche die Periodenlängen aus der Tabelle.", "Der größte Wert in der Spalte „Periodenlänge“ gehört zum gesuchten Bruch.", [wl("Vergleichen", "Die größte Periodenlänge steht in der Tabelle in der letzten Spalte.")]),
+          "Vergleiche die Periodenlängen aus der Tabelle.", "Der größte Wert in der Spalte „Periodenlänge“ gehört zum gesuchten Bruch.", [wl("Vergleichen", "Vergleiche die Zahlen in der letzten Spalte der Tabelle. Die größte Zahl gehört zum gesuchten Bruch.", undefined, ns.map((n) => `1/${n}: Periodenlänge ${modPowOrder(n)}`))]),
       ],
     };
   }
@@ -177,7 +179,7 @@ function achilles(level: Level, rng: Rng): Draft {
   const parts = [s0, s0 * q, s0 * q * q, s0 * q ** 3];
   const intro = text(`Achilles läuft mit ${vA} m/s, die Schildkröte mit ${vS} m/s. Sie hat ${s0} m Vorsprung. Zeno sagt: Achilles muss erst die ${s0} m laufen, dann den Weg, den die Schildkröte inzwischen geschafft hat, dann den nächsten und so weiter.`);
   const first = S("Wie lang sind die ersten vier Teilstrecken von Achilles?", [intro, tab(["Teilstrecke", "Länge"], parts.map((v, i) => [String(i + 1), i === 0 ? `${fmt(s0)} m` : [num(v, { width: 5, unit: "m", signed: false, mistakes: [mr(parts[i - 1], "So lang ist die Teilstrecke davor. Die Schildkröte läuft weniger als Achilles.", 0)].filter((m) => m.value !== v) })]]))],
-    `Während Achilles ${fmt(s0)} m läuft, läuft die Schildkröte ein ${vA}tel dieses Wegs mal ${vS}.`.replace(/^(.*)$/, () => `Achilles braucht für ${fmt(s0)} m eine bestimmte Zeit. Wie weit kommt die Schildkröte in dieser Zeit?`),
+    `Achilles braucht für ${fmt(s0)} m eine bestimmte Zeit. Wie weit kommt die Schildkröte in dieser Zeit?`,
     "Wie weit kommt die Schildkröte, während Achilles die erste Teilstrecke läuft?", [wl("Teilstrecken", `Die Schildkröte schafft in der Zeit von Achilles nur ${fmt(q)} dieses Wegs.`, undefined, parts.map((v, i) => `Teilstrecke ${i + 1}: ${fmt(v)} m`))]);
   const catchUp = S("Nach wie vielen Sekunden holt Achilles die Schildkröte ein? Runde auf Hundertstel.", [text("Achilles holt auf, solange er schneller ist. Er gewinnt pro Sekunde den Unterschied der Geschwindigkeiten."),
     line("Nach ", rgap(t, 2, [mr(s0 / vA, "So lange braucht Achilles nur für die erste Teilstrecke. Danach muss er noch weiter.", 0), mr(s0 / vS, "So lange bräuchte die Schildkröte allein, um den Vorsprung abzulaufen. Achilles holt mit dem Unterschied der Geschwindigkeiten auf.", 0)], { unit: "s", width: 6 }))],
@@ -193,8 +195,10 @@ function achilles(level: Level, rng: Rng): Draft {
   if (level === 1) return { steps: [first, catchUp, way] };
   if (level === 2) return { steps: [first, catchUp, way, zeno] };
   const restAfter4 = total - parts.reduce((a, b) => a + b, 0);
+  const totalText = (f: number) => text(`Insgesamt läuft Achilles bis zum Einholen ${f > 10 && Math.abs(total * f - Math.round(total * f)) > 1e-6 ? "etwa " : ""}${fmt(Math.round(total * f) / f)} m.`);
+  const restGap = (slack: number) => rgap(restAfter4, 2, [mr(parts[3] * q, "Das ist nur die fünfte Teilstrecke. Es fehlen alle weiteren zusammen.", 0)], { unit: "m", width: 6, roundSlack: slack });
   const rest = S("Wie viele Meter fehlen Achilles nach den ersten vier Teilstrecken noch bis zum Einholen? Runde auf Hundertstel.",
-    [text(`Insgesamt läuft Achilles bis zum Einholen ${fmt(Math.round(total * 10) / 10)} m.`), line("Es fehlen noch ", rgap(restAfter4, 2, [mr(parts[3] * q, "Das ist nur die fünfte Teilstrecke. Es fehlen alle weiteren zusammen.", 0)], { unit: "m", width: 6, roundSlack: 6 }))],
+    [was(totalText(1000), totalText(10)), was(line("Es fehlen noch ", restGap(1)), line("Es fehlen noch ", restGap(6)))],
     "Die ersten vier Teilstrecken hast du in der Tabelle. Zähle sie zusammen und ziehe sie von der Gesamtstrecke ab.", `Summe der ersten vier: ${fmt(Math.round(parts.reduce((a, b) => a + b, 0) * 100) / 100)} m.`,
     [wl("Rest", "Gesamtstrecke minus die vier Teilstrecken.", undefined, [`${fmt(Math.round(total * 100) / 100)} − ${fmt(Math.round(parts.reduce((a, b) => a + b, 0) * 100) / 100)} = ${fmt(Math.round(restAfter4 * 100) / 100)} m`])]);
   return { steps: [first, catchUp, way, rest, zeno] };
@@ -288,7 +292,7 @@ function wurzel(level: Level, rng: Rng): Draft {
   const gaps: { right: string; make: () => SelectGap }[] = [
     { right: `${p} · b²`, make: () => k([`${p} · b²`, "b²", `${p} · b`, `${p * p} · b²`], `${p} · b²`, { "b²": "Aus √" + p + " = a/b folgt nach dem Quadrieren " + p + " = a²/b². Multipliziere mit b², dann steht links a².", [`${p} · b`]: "Quadriert wird auch der Nenner: b wird zu b².", [`${p * p} · b²`]: "Beim Quadrieren steht links " + p + ", nicht " + p * p + "." }) },
     { right: primR, make: () => k([primR, "ein Quadrat", "eine Kubikzahl"], primR, { "ein Quadrat": `${p} ist keine Quadratzahl.`, "eine Kubikzahl": `${p} ist keine Kubikzahl.` }) },
-    { right: `${p} · k²`, make: () => k([`${p} · k²`, "k²", `${p * p} · k²`, "k"], `${p} · k²`, { "k²": `Setze a = ${p}k in a² = ${p} · b² ein: ${p * p}k² = ${p}b². Dividiere durch ${p}.`, [`${p * p} · k²`]: `Beim Teilen durch ${p} bleibt ${p} · k² übrig.`, "k": "Der Term b² ist ein Quadrat, nicht b." }) },
+    { right: `${p} · k²`, make: () => k([`${p} · k²`, "k²", `${p * p} · k²`, "k"], `${p} · k²`, { "k²": `Setze a = ${p}k in a² = ${p} · b² ein: ${p * p}k² = ${p}b². Dividiere durch ${p}.`, [`${p * p} · k²`]: `Beim Teilen durch ${p} bleibt ${p} · k² übrig.`, "k": `Aus ${p * p}k² = ${p}b² wird nach dem Teilen durch ${p} ein Term mit k². Das Quadrat bleibt stehen.` }) },
     { right: String(p), make: () => k([String(p), "1", String(p + 1), "a"], String(p), { "1": "1 teilt jede Zahl. Gefragt ist der Teiler, der den Widerspruch liefert.", [String(p + 1)]: `Der gemeinsame Teiler ist die Primzahl ${p}.`, "a": "a ist keine feste Zahl, die beide teilt." }) },
     { right: widR, make: () => k([widR, "bestätigt die Annahme", "ergänzt die gemachte Annahme"], widR, { "bestätigt die Annahme": "Angenommen war: a und b haben keinen gemeinsamen Teiler. Es kam ein gemeinsamer Teiler heraus.", "ergänzt die gemachte Annahme": "Die Folgerung steht im Gegensatz zur Annahme." }) },
   ];

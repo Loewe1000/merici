@@ -229,8 +229,10 @@ function gleich(level: Level, rng: Rng) {
   const s3 = S("Warum gibt es so viele verschiedene Funktionen mit demselben Integral?",
     [pickOne(rng, "Das Integral zählt nur die Summe der Flächenstücke mit Vorzeichen, nicht ihre Verteilung auf die Stufen.", [
       ["Das Integral hängt allein von den Grenzen des Intervalls ab, die Funktion spielt dabei keine Rolle.", "Die Funktion spielt eine Rolle: Ihre Flächenstücke bestimmen das Integral. Nur die Verteilung der Flächenstücke ist egal."],
-      ["Die Höhen müssen alle gleich sein, sonst kann das Integral nicht denselben Wert wie bei der Konstanten haben.", "Du hast selbst Höhen gewählt, die verschieden waren, und das Integral stimmte."],
-      [level === 3 ? "Das Integral ist immer 0, wenn die Höhen alle verschieden sind." : "Das Integral einer Treppenfunktion ist immer gleich dem Integral einer Konstanten über dasselbe Intervall.", "Das gilt nur, wenn die Summe der Flächen gleich ist. Du musstest die Summe der Höhen genau treffen."],
+      [level === 3 ? "Die Höhen müssen alle gleich sein, sonst kann das Integral nicht 0 sein." : "Die Höhen müssen alle gleich sein, sonst kann das Integral nicht denselben Wert wie bei der Konstanten haben.", "Du hast selbst Höhen gewählt, die verschieden waren, und das Integral stimmte."],
+      level === 3
+        ? ["Das Integral ist immer 0, wenn die Höhen alle verschieden sind.", "Das gilt nur, wenn die Summe der Flächen gleich ist. Du musstest die Summe der Höhen genau treffen."]
+        : ["Nur die höchste Stufe bestimmt das Integral, die anderen Höhen sind egal.", "Jede Stufe liefert ein Flächenstück. Änderst du nur eine Höhe, ändert sich auch das Integral."],
     ], 1)],
     "Woraus setzt sich das Integral einer Treppenfunktion zusammen? Was passiert, wenn eine Höhe größer wird und eine andere kleiner?",
     "Vergleiche zwei verschiedene Lösungen: Was haben sie gemeinsam?",
@@ -252,7 +254,7 @@ function bilanz(level: Level, rng: Rng) {
   let intHalf: number; // Integral von 0 bis a (orientiert)
   if (level === 1) { a = pick(rng, [2, 3, 4, 5, 6]); fn = `${c}*x`; fTex = `${cTex}x`; intHalf = (c * a * a) / 2; }
   else if (level === 2) { a = pick(rng, [1, 2, 3, 4]); fn = `${c}*x^3`; fTex = `${cTex}x^{3}`; intHalf = (c * a ** 4) / 4; }
-  else { a = pick(rng, [2, 3, 4]); fn = `${c}*(x^3-${a * a}*x)`; fTex = `${cTex}\\left(x^{3}-${a * a}x\\right)`; intHalf = c * (a ** 4 / 4 - (a * a * a * a) / 2); }
+  else { a = pick(rng, [2, 3, 4]); fn = `${c}*(x^3-${a * a}*x)`; fTex = c === 1 ? `x^{3}-${a * a}x` : `${cTex}\\left(x^{3}-${a * a}x\\right)`; intHalf = c * (a ** 4 / 4 - (a * a * a * a) / 2); }
   const aH = Math.abs(intHalf);
   const lo = sym ? -a : 0;
   const total = sym ? 2 * aH : aH;
@@ -264,7 +266,9 @@ function bilanz(level: Level, rng: Rng) {
     graphs: [{ fn, label: "f" }],
     areas: sym ? [areasFor(fn, undefined, -a, 0), areasFor(fn, undefined, 0, a)] : level === 3 ? [areasFor(fn, undefined, 0, a)] : [areasFor(fn, undefined, 0, a)],
   };
-  const intro = [text(`Gegeben ist die Funktion $f(x) = ${fTex}$. Betrachtet wird das Intervall von ${fm(lo)} bis ${fm(a)}.`), pic];
+  const introText = (tex: string) => text(`Gegeben ist die Funktion $f(x) = ${tex}$. Betrachtet wird das Intervall von ${fm(lo)} bis ${fm(a)}.`);
+  // bei c = 1 ohne überflüssige Klammer; keyAs: Fingerabdruck wie mit Klammer
+  const intro = [level === 3 && c === 1 ? { ...introText(fTex), keyAs: [introText(`\\left(${fTex}\\right)`)] } : introText(fTex), pic];
   const steps = [];
   const stamm = level === 1 ? "Die Stammfunktion von x ist x²/2." : level === 2 ? "Die Stammfunktion von x³ ist x⁴/4." : "Die Stammfunktion von x³ ist x⁴/4, die von x ist x²/2.";
   if (level === 3 && sym) {
@@ -272,7 +276,7 @@ function bilanz(level: Level, rng: Rng) {
       [line(`Das Integral von 0 bis ${fm(a)} ist `, N(intHalf, [mr(-intHalf, `Prüfe das Vorzeichen. Wo liegt der Graph zwischen 0 und ${fm(a)}, oberhalb oder unterhalb der x-Achse?`, 0), mr(aH * 2, `Das ist der Betrag der ganzen Fläche. Hier ist nur das halbe Intervall von 0 bis ${fm(a)} gefragt.`, 0)].filter((m) => m.value !== intHalf), { width: 4 }), ".")],
       "Bestimme eine Stammfunktion von f und setze die Grenzen ein.",
       `${stamm} Setze ${fm(a)} und 0 ein.`,
-      [wl("Stammfunktion", "Jede Potenz wird einzeln integriert.", undefined, [`F(x) = ${c === 1 ? "" : c === -1 ? "−" : `${fm(c)} · `}(x⁴/4 − ${fm(a * a / 2)}x²)`]), wl("Grenzen einsetzen", `F(${fm(a)}) − F(0)`, undefined, [`${fm(intHalf)}`])]));
+      [wl("Stammfunktion", "Jede Potenz wird einzeln integriert.", undefined, [`F(x) = ${c === 1 ? `x⁴/4 − ${fm(a * a / 2)}x²` : `${c === -1 ? "−" : `${fm(c)} · `}(x⁴/4 − ${fm(a * a / 2)}x²)`}`]), wl("Grenzen einsetzen", `F(${fm(a)}) − F(0)`, undefined, [`${fm(intHalf)}`])]));
   }
   const first = `von ${fm(lo)} bis ${fm(a)}`;
   const intWrong = [

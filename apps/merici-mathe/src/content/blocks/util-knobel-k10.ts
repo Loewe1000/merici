@@ -10,6 +10,9 @@ export const ALL: Level[] = [1, 2, 3];
 
 export const block = (id: string, generate: (level: Level, rng: Rng) => Draft, levels: Level[] = ALL): BlockDef => ({ id, levels, generate });
 
+/** Nur die Darstellung geändert: Der Knoten zählt für den Fingerabdruck wie die frühere Fassung `old` */
+export const was = (node: Content, old: Content): Content => ({ ...node, keyAs: [old] });
+
 /** Fehlerwert mit Verweis auf die Zeile im Lösungsweg */
 export const mr = (value: number, message: string, row = 0): Mistake => mk(value, message, undefined, undefined, { row });
 

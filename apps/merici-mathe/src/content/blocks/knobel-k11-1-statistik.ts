@@ -103,7 +103,7 @@ function durchschnitt(level: Level, rng: Rng): Draft {
   const t = Math.floor(sum / k);
   const possible = rng() < 0.5;
   const med = level === 1
-    ? (possible ? randInt(rng, 2, m - 3) : t + randInt(rng, 3, 10))
+    ? (possible ? randInt(rng, m - 5, t - 4) : t + randInt(rng, 3, 10))
     : level === 2
       ? (possible ? t - randInt(rng, 2, 8) : t + randInt(rng, 2, 6))
       : (possible ? t - randInt(rng, 0, 3) : t + randInt(rng, 1, 3));
@@ -113,10 +113,11 @@ function durchschnitt(level: Level, rng: Rng): Draft {
   const unitIn = (v: number) => `${fmt(v)} ${u}`;
   const intro = text(`In einer Gruppe sind ${n} ${ctx.who}. Gefragt wurde nach ${ctx.dat}. Niemand hat einen negativen Wert. Der Mittelwert ist ${unitIn(m)}. Ein Kind behauptet: „Der Median ist ${unitIn(med)}.“`);
   const steps: Step[] = [];
-  steps.push(S("Kann die Behauptung stimmen? Entscheide zuerst aus dem Bauch. Danach prüfst du es mit einer Rechnung.",
-    [pickOne(rng, possible ? "Ja, die Behauptung kann stimmen." : "Nein, die Behauptung kann nicht stimmen.", [[possible ? "Nein, die Behauptung kann nicht stimmen." : "Ja, die Behauptung kann stimmen.", "Prüfe es mit der Rechnung in den nächsten Schritten. Sie zeigt, ob es aufgeht."]], 0, 2)],
+  steps.push({ ...S("Kann die Behauptung stimmen? Überlege genau und entscheide dann. Die nächsten Schritte rechnen es nach.",
+    [pickOne(rng, possible ? "Ja, die Behauptung kann stimmen." : "Nein, die Behauptung kann nicht stimmen.", [[possible ? "Nein, die Behauptung kann nicht stimmen." : "Ja, die Behauptung kann stimmen.", "Rechne nach: Wie viel haben die Kinder ab dem Median mindestens zusammen? Vergleiche das mit der Summe aller Werte."]], 0, 2)],
     "Überlege, ob ein Median weit über oder weit unter dem Mittelwert liegen darf.", "Probiere es aus: Wie müssten die Werte aussehen, damit es aufgeht?",
-    [wl("Erst schätzen, dann prüfen", "Ob es möglich ist, zeigt die Rechnung in den nächsten Schritten. Hier zählt zuerst deine Vermutung.")]));
+    [wl("Prüfidee", "Die Kinder ab dem Median haben mindestens den Median. Brauchen sie zusammen mehr als die Summe aller Werte, kann die Behauptung nicht stimmen. Die nächsten Schritte rechnen das nach.")]),
+    keyInstruction: "Kann die Behauptung stimmen? Entscheide zuerst aus dem Bauch. Danach prüfst du es mit einer Rechnung." });
   steps.push(S(`Wie groß ist die Summe aller ${n} Werte?`, [text("Die Summe beträgt ", whole(sum, { unit: u, width: 5, mistakes: [mr(m, "Das ist der Mittelwert. Die Summe ist die Anzahl mal der Mittelwert.", 0)] }), ".")],
     "Der Mittelwert ist die Summe geteilt durch die Anzahl der Werte.", `Wie viele Werte sind es? Verbinde Mittelwert und Anzahl.`,
     [wl("Summe", "Mittelwert = Summe : Anzahl, also Summe = Mittelwert mal Anzahl.", undefined, [`${n} · ${fmt(m)} ${u} = ${unitIn(sum)}`])]));
@@ -126,16 +127,21 @@ function durchschnitt(level: Level, rng: Rng): Draft {
       "Sortiere die Werte der Größe nach. Der mittlere Wert ist der Median.", "Der mittlere Wert zählt mit, dazu alle Werte rechts davon.",
       [wl("Obere Hälfte", "Das mittlere Kind hat genau den Median. Dazu kommen alle Kinder, die in der sortierten Reihe rechts davon stehen.", undefined, [`(${n} + 1) : 2 = ${k}`])]));
   }
-  steps.push(S(level >= 2 ? `Diese ${k} Kinder haben jeweils mindestens ${unitIn(med)}. Wie viel haben sie zusammen mindestens?` : `Die mittleren Kinder und alle darüber, das sind ${k} Kinder, haben jeweils mindestens ${unitIn(med)}. Wie viel haben sie zusammen mindestens?`,
+  const minFrage = (wer: string) => (level >= 2 ? `Diese ${k} Kinder haben jeweils mindestens ${unitIn(med)}. Wie viel haben sie zusammen mindestens?` : `${wer} ${k} Kinder, haben jeweils mindestens ${unitIn(med)}. Wie viel haben sie zusammen mindestens?`);
+  steps.push({ ...S(minFrage("Das mittlere Kind und alle darüber, zusammen"),
     [text("Sie haben zusammen mindestens ", whole(minSum, { unit: u, width: 5, mistakes: [mr(sum, "Das ist die Summe aller Kinder. Hier geht es nur um die oberen Kinder.", 0)] }), ".")],
     `Wie wenig kann jedes dieser ${k} Kinder haben? Was folgt daraus für die Summe?`, `Wie viele Kinder sind es, und wie viel hat jedes mindestens?`,
-    [wl("Mindestsumme", "Jedes dieser Kinder hat mindestens den Wert des Medians. Zusammen haben sie also mindestens Anzahl mal Median.", undefined, [`${k} · ${unitIn(med)} = ${unitIn(minSum)}`])]));
-  steps.push(S("Wie viel bleibt dann für die übrigen Kinder übrig?", [text("Es bleiben ", num(rest, { unit: u, width: 5, signed: true, decimal: false, mistakes: [mr(-rest, "Prüfe das Vorzeichen. Von der Gesamtsumme zieht man die Mindestsumme ab.", 0)] }), " übrig.")],
+    [wl("Mindestsumme", "Jedes dieser Kinder hat mindestens den Wert des Medians. Zusammen haben sie also mindestens Anzahl mal Median.", undefined, [`${k} · ${unitIn(med)} = ${unitIn(minSum)}`])]),
+    keyInstruction: minFrage("Die mittleren Kinder und alle darüber, das sind") });
+  const restGap = num(rest, { unit: u, width: 5, signed: true, decimal: false, mistakes: [mr(-rest, "Prüfe das Vorzeichen. Von der Gesamtsumme zieht man die Mindestsumme ab.", 0)] });
+  steps.push(S("Wie viel bleibt dann für die übrigen Kinder übrig?", [{ ...text("Der Rest beträgt ", restGap, "."), keyAs: [text("Es bleiben ", restGap, " übrig.")] }],
     "Von der Gesamtsumme aller Kinder geht die Mindestsumme der oberen Kinder ab.", "Ist das Ergebnis negativ, reicht die Summe nicht aus.",
     [wl("Rest", "Was die oberen Kinder mindestens brauchen, fehlt für die übrigen. Ist der Rest negativ, reicht die Gesamtsumme nicht.", undefined, [`${unitIn(sum)} − ${unitIn(minSum)} = ${unitIn(rest)}`])]));
   const reason = possible
     ? pickOne(rng, "Die Kinder ab dem Median brauchen zusammen weniger als alle haben.", [
-      ["Der Median liegt unter dem Mittelwert, also muss man nicht rechnen.", "Ohne Rechnung weiß man es nicht. Schau auf den Rest."],
+      level === 1 && med > m
+        ? ["Ein Median darf beliebig weit über dem Mittelwert liegen, also muss man nicht rechnen.", "Beliebig weit geht nicht, weil die Summe begrenzt ist. Schau auf den Rest."]
+        : ["Der Median liegt unter dem Mittelwert, also muss man nicht rechnen.", "Ohne Rechnung weiß man es nicht. Schau auf den Rest."],
       ["Der Mittelwert liegt immer in der Mitte, also gilt das auch für den Median.", "Der Mittelwert ist nicht der mittlere Wert. Schau auf den Rest."],
       ["Die Hälfte der Kinder hat weniger als den Median, das reicht als Grund.", "Das sagt nichts über die Summe. Schau auf den Rest."],
     ], 0)
@@ -202,7 +208,8 @@ function gruppen(level: Level, rng: Rng): Draft {
     steps.push(S(`${ctx.b} hat insgesamt ${fmt(T)} Teilnehmende. Wie viele ${ctx.g1n} muss ${ctx.b} mindestens haben, damit der Gesamtschnitt von ${ctx.b} über dem von ${ctx.a} liegt?`,
       [text(`Der Schnitt der ${ctx.g1} bei ${ctx.b} bleibt ${fmt(b1)}, der der ${ctx.g2} ${fmt(b2)}.`), text(`${ctx.b} braucht mindestens `, whole(nMin, { width: 3, mistakes: [mr(nMin - 1, `Mit dieser Anzahl liegt ${ctx.b} noch nicht vorn. Rechne den Gesamtschnitt nach.`, 0)] }), ` ${ctx.g1n}.`)],
       `Wie hoch ist der Gesamtschnitt von ${ctx.b}, wenn es x ${ctx.g1n} sind? Probiere Anzahlen und rechne nach.`, "Je mehr Teilnehmende zur stärkeren Teilgruppe gehören, desto höher liegt der Gesamtschnitt.",
-      [wl("Anzahl probieren", `Mit x Teilnehmenden der ${ctx.g1} gilt: Gesamtschnitt von ${ctx.b} = (x · ${fmt(b1)} + (${fmt(T)} − x) · ${fmt(b2)}) : ${fmt(T)}. Er muss über ${fmt(totA)} liegen.`, undefined, [`Bei ${fmt(nMin - 1)} ${ctx.g1d} liegt ${ctx.b} noch nicht vorn: (${fmt(nMin - 1)} · ${fmt(b1)} + ${fmt(T - nMin + 1)} · ${fmt(b2)}) : ${fmt(T)} ≈ ${fmt(Math.round((((nMin - 1) * b1 + (T - nMin + 1) * b2) / T) * 10) / 10)}`, `Bei ${fmt(nMin)} ${ctx.g1d} liegt ${ctx.b} vorn: (${fmt(nMin)} · ${fmt(b1)} + ${fmt(T - nMin)} · ${fmt(b2)}) : ${fmt(T)} ≈ ${fmt(Math.round(((nMin * b1 + (T - nMin) * b2) / T) * 10) / 10)}`])]));
+      [wl("Ungleichung", `Die ${fmt(T)} Teilnehmenden sind bei beiden gleich viele. Darum liegt ${ctx.b} vorn, wenn alle Punkte zusammen mehr als ${fmt(sumA)} sind, so viele hat ${ctx.a}. Dabei ist x die Anzahl der ${ctx.g1} bei ${ctx.b}.`, undefined, [`x · ${fmt(b1)} + (${fmt(T)} − x) · ${fmt(b2)} > ${fmt(sumA)}`, `x · ${fmt(b1 - b2)} > ${fmt(sumA - T * b2)}`, `x > ${fmt(sumA - T * b2)} : ${fmt(b1 - b2)}, die kleinste passende ganze Zahl ist ${fmt(nMin)}`]),
+        wl("Probe", `Der Gesamtschnitt von ${ctx.a} ist ${fmt(totA)}.`, undefined, [`Bei ${fmt(nMin - 1)} ${ctx.g1d} liegt ${ctx.b} noch nicht vorn: (${fmt(nMin - 1)} · ${fmt(b1)} + ${fmt(T - nMin + 1)} · ${fmt(b2)}) : ${fmt(T)} ≈ ${fmt(Math.round((((nMin - 1) * b1 + (T - nMin + 1) * b2) / T) * 10) / 10)}`, `Bei ${fmt(nMin)} ${ctx.g1d} liegt ${ctx.b} vorn: (${fmt(nMin)} · ${fmt(b1)} + ${fmt(T - nMin)} · ${fmt(b2)}) : ${fmt(T)} ≈ ${fmt(Math.round(((nMin * b1 + (T - nMin) * b2) / T) * 10) / 10)}`])]));
   }
   const right = `Bei ${ctx.b} ist die starke Teilgruppe viel größer und zieht den Schnitt hoch.`;
   steps.push(S(`${ctx.a} ist in beiden Teilgruppen besser, aber insgesamt schlechter. Wie kann das sein?`,

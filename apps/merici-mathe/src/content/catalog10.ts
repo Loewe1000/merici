@@ -403,9 +403,9 @@ export const klasse10: Book = {
               "description": "Zwei Behandlungen (oder zwei Spieler) in zwei Gruppen vergleichen: Wer liegt in jeder Gruppe vorn, wer insgesamt? Erklären, warum sich das Ergebnis dreht.",
               "coverage": "new",
               "levels": {
-                "1": "Quoten je Gruppe berechnen, wer liegt in beiden Gruppen vorn",
-                "2": "dazu die Quoten insgesamt, Auswahl „was fällt auf“",
-                "3": "Anteil der Fälle je Gruppe, Auswahl der Erklärung (verschiedene Gewichte)"
+                "1": "Quoten je Gruppe und insgesamt berechnen, wer liegt in den Gruppen vorn und wer insgesamt",
+                "2": "dazu der Anteil der Fälle je Gruppe, Auswahl der Erklärung",
+                "3": "zusätzlich die Gesamtquote bei gleicher Verteilung der Fälle"
               },
               "typeHint": "Tabelle mit Prozentlücken (auf ganze Prozent), Auswahl der Erklärung",
               "digital": "gut",
@@ -432,7 +432,7 @@ export const klasse10: Book = {
               "coverage": "new",
               "levels": {
                 "1": "Tafel unabhängig füllen, Auswahl „was heißt unabhängig“",
-                "2": "danach eine geänderte Tafel, Anteile in beiden Gruppen vergleichen",
+                "2": "danach eine zweite Angabe zu „beides“, Anteile in beiden Gruppen vergleichen",
                 "3": "aus A und „A und B“ die Zahl mit B bei Unabhängigkeit bestimmen, dann die Tafel"
               },
               "typeHint": "Vierfeldertafel mit Zahlenlücken, Prozentlücken, Auswahl",
@@ -445,8 +445,8 @@ export const klasse10: Book = {
               "description": "Entscheiden, welche weitere Angabe reicht, um eine ganze Vierfeldertafel zu füllen, und wie viele Zahlen man mindestens kennen muss.",
               "coverage": "new",
               "levels": {
-                "1": "Gesamtzahl, A und B bekannt",
-                "2": "Gesamtzahl, A und „A und B“ bekannt",
+                "1": "bekannt sind die Gesamtzahl und zwei Randsummen",
+                "2": "mindestens eine der beiden Angaben ist ein inneres Feld",
                 "3": "zwei beliebige Angaben bekannt"
               },
               "typeHint": "Mehrfachauswahl mit Rückmeldung je Option, Zahlenlücke",
@@ -1190,9 +1190,9 @@ export const klasse10: Book = {
               "description": "Ein Blatt immer wieder falten: Dicke nach 10, 20, 30 Faltungen berechnen und herausfinden, wie viele Faltungen bis zu einem Ziel nötig sind.",
               "coverage": "new",
               "levels": {
-                "1": "Eiffelturm",
-                "2": "Mount Everest, dann „doppelt so dickes Papier“",
-                "3": "der Mond, Dicke nach 30 Faltungen in Kilometern"
+                "1": "Ziele bis 3 km (Türme und Berge)",
+                "2": "Ziele bis 585 km, dann doppelt so dickes Papier",
+                "3": "Ziele im Weltall oder rund um die Erde, Dicke nach 30 Faltungen in Kilometern, doppelt so dickes Papier"
               },
               "typeHint": "Tabelle mit Zahlenlücken (Taschenrechner), Zahlenlücken",
               "digital": "gut",
@@ -1204,9 +1204,9 @@ export const klasse10: Book = {
               "description": "Zwei Potenztürme mit denselben Zahlen aber anderer Klammerung ausrechnen und vergleichen.",
               "coverage": "new",
               "levels": {
-                "1": "kleine Zahlen, welcher Wert ist größer",
+                "1": "kleine Zahlen, Faktor zwischen beiden Werten",
                 "2": "Leseregel für Potenztürme",
-                "3": "Faktor zwischen beiden Werten über das Potenzgesetz"
+                "3": "Faktor zwischen beiden Werten und Leseregel"
               },
               "typeHint": "Zahlenlücken, Auswahl mit Rückmeldung",
               "digital": "gut",
@@ -1215,11 +1215,11 @@ export const klasse10: Book = {
             {
               "id": "knobel-pot-fermi",
               "title": "Wie viele Sekunden bist du alt?",
-              "description": "Mit Zehnerpotenzen schätzen: Sekunden eines Tages, eines Jahres, des eigenen Lebens. Die Antwort zählt, wenn sie im passenden Bereich liegt.",
+              "description": "Mit Zehnerpotenzen schätzen: Sekunden eines Tages, eines Jahres, eines Lebens. Die Antwort zählt, wenn sie im passenden Bereich liegt.",
               "coverage": "new",
               "levels": {
-                "1": "Sekunden von Tag, Jahr, eigenem Alter",
-                "2": "Tage und Jahre einer Milliarde Sekunden",
+                "1": "Sekunden von Tag, Jahr und Lebensalter",
+                "2": "Tage und Jahre einer sehr großen Sekundenzahl (eine halbe bis fünf Milliarden)",
                 "3": "Herzschläge im bisherigen Leben"
               },
               "typeHint": "Zahlenlücken mit Bedingung (Bereich), Zahlenlücken mit Rundung",
@@ -1229,7 +1229,7 @@ export const klasse10: Book = {
             {
               "id": "spiel-potenz-duell",
               "title": "Spiel: Potenz-Duell",
-              "description": "Du und die App habt je sieben Karten mit Potenzen. Die App legt eine Karte, du antwortest mit einer von dir, die größere gewinnt die Runde. Ordne erst deine Karten nach Größe, dann gilt: Wer fünf Runden holt, gewinnt das Duell. Spare dir die starken Karten für die großen Gegner.",
+              "description": "Du und die App habt je sieben Karten mit Potenzen. Die App legt eine Karte, du antwortest mit einer von dir, die größere gewinnt die Runde. Ordne erst deine Karten nach Größe, dann gilt: Wer fünf Runden holt, gewinnt das Duell. Spare dir die starken Karten. Gegen eine sehr große Karte darfst du eine kleine abgeben.",
               "coverage": "new",
               "levels": {
                 "1": "natürliche Hochzahlen, auch 0 und 1",
@@ -2040,8 +2040,8 @@ export const klasse10: Book = {
               "coverage": "new",
               "levels": {
                 "1": "Verdopplung, halb voll und Bruchteile, Fehlvorstellung „halb nach halber Zeit“",
-                "2": "Prozent am Tag davor, mehr Seerosen zu Beginn",
-                "3": "Verdreifachung, Tag mit einem Drittel und einem Siebenundzwanzigstel"
+                "2": "Prozent einige Tage davor, mehr Seerosen zu Beginn, halb voll",
+                "3": "Verdreifachung, Tag mit einem Drittel und mit einem kleineren Anteil"
               },
               "typeHint": "Zahlenlücken, Auswahl mit Rückmeldung",
               "digital": "gut",
@@ -2081,8 +2081,8 @@ export const klasse10: Book = {
               "description": "Die Faustregel für die Verdopplungszeit mit der genauen Rechnung vergleichen, ihre Grenzen finden und verstehen, woher die Zahl 72 kommt.",
               "coverage": "new",
               "levels": {
-                "1": "drei Zinssätze, Faustregel und wirkliche Jahre",
-                "2": "Zinssätze mit Abweichung, Probe mit dem Wachstumsfaktor",
+                "1": "drei Zinssätze, Faustregel und genaue Zeit",
+                "2": "drei Zinssätze, dazu die Probe mit dem Wachstumsfaktor",
                 "3": "100 · ln(2), warum 72, wo die Regel versagt"
               },
               "typeHint": "Tabelle mit Zahlenlücken (Taschenrechner), Auswahl mit Rückmeldung",
@@ -2096,8 +2096,8 @@ export const klasse10: Book = {
               "coverage": "new",
               "levels": {
                 "1": "ein Punkt auf der y-Achse, b > 1",
-                "2": "b < 1",
-                "3": "keiner der Punkte auf der y-Achse, erst b und a, dann zeichnen"
+                "2": "b < 1, keiner der Punkte auf der y-Achse, erst b und a",
+                "3": "b größer oder kleiner als 1, Punkte bei x = 1 und x = 3"
               },
               "typeHint": "Zahlenlücke, Kurve zeichnen (Exponentialgraph mit zwei Anfassern)",
               "digital": "gut",
@@ -2106,7 +2106,7 @@ export const klasse10: Book = {
             {
               "id": "spiel-exp-algenbluete",
               "title": "Spiel: Algenblüte",
-              "description": "Im See wachsen die Algen jede Woche um denselben Prozentsatz. Plane für 12 Wochen Filter, Nährstoffsperre und Sonnensegel, damit es nach Woche 12 nicht zu viele Algen sind. Ab der mittleren Stufe kommen die Punkte nur Woche für Woche dazu: Was lohnt sich wann?",
+              "description": "Im See wachsen die Algen jede Woche um denselben Prozentsatz. Plane für 12 Wochen Maßnahmen (Filter und Nährstoffsperre, ab der mittleren Stufe auch ein Sonnensegel), damit es nach Woche 12 nicht zu viele Algen sind. Ab der mittleren Stufe kommen die Punkte nur Woche für Woche dazu: Was lohnt sich wann?",
               "coverage": "new",
               "levels": {
                 "1": "Filter und Nährstoffsperre, Vorschau der Kurve beim Planen",
@@ -2516,9 +2516,9 @@ export const klasse10: Book = {
               "description": "Ein Seil wird länger gemacht und überall gleich weit abgehoben: Wie groß ist der Abstand, und warum hängt er nicht vom Radius ab?",
               "coverage": "new",
               "levels": {
-                "1": "Tennisball",
-                "2": "die Erde, 40 000 km",
-                "3": "größere Verlängerung, umgekehrte Frage (wie viel länger bei 1 m Abstand)"
+                "1": "verschiedene Bälle und ein Apfel",
+                "2": "Erde, Mond, Mars oder Jupiter",
+                "3": "Erde, dazu die umgekehrte Frage (wie viel länger bei gegebenem Abstand) und der Tennisball"
               },
               "typeHint": "Zahlenlücken (Taschenrechner), Auswahl mit Rückmeldung",
               "digital": "gut",
@@ -2544,9 +2544,9 @@ export const klasse10: Book = {
               "description": "Flächen von Dreieck und Halbkreisen berechnen und entdecken, dass die Möndchen so groß sind wie das Dreieck.",
               "coverage": "new",
               "levels": {
-                "1": "Katheten 2, 4, 6, 8",
-                "2": "Katheten 3, 5, 7",
-                "3": "die Hypotenuse selbst berechnen"
+                "1": "gerade Kathetenlängen",
+                "2": "ungerade Kathetenlängen",
+                "3": "zuerst die Hypotenuse selbst berechnen"
               },
               "typeHint": "Tabelle mit Flächenlücken (Taschenrechner), Zahlenlücke, Auswahl",
               "digital": "gut",
@@ -2558,7 +2558,7 @@ export const klasse10: Book = {
               "description": "Wie viel Prozent bleiben leer, wenn gleich große Münzen ein Quadratraster füllen, und warum hängt das nicht von der Zahl der Münzen ab?",
               "coverage": "new",
               "levels": {
-                "1": "4 bis 16 Münzen",
+                "1": "4 bis 25 Münzen",
                 "2": "zwei Anordnungen im selben Karton vergleichen",
                 "3": "Radius aus der Kartongröße, freie Fläche, Prozent"
               },
@@ -3433,7 +3433,7 @@ export const klasse10: Book = {
               "description": "Zylinder mit festem Volumen und verschiedenen Radien vergleichen und die Form mit der kleinsten Oberfläche finden.",
               "coverage": "new",
               "levels": {
-                "1": "1 Liter oder ein halber Liter, drei Radien, welcher ist am besten",
+                "1": "Volumen zwischen 250 cm³ und 2 Litern, drei Radien, welcher ist am besten",
                 "2": "dazu der genaue beste Radius",
                 "3": "Höhe zu Radius beim Optimum, warum echte Dosen anders aussehen"
               },
@@ -3447,8 +3447,8 @@ export const klasse10: Book = {
               "description": "Wie viel Prozent fasst ein Kegelglas, das bis zur halben Höhe gefüllt ist? Ähnlichkeit und die dritte Potenz.",
               "coverage": "new",
               "levels": {
-                "1": "bis zur halben Höhe",
-                "2": "andere Füllhöhen (ein Drittel, zwei Drittel, ein Viertel, drei Viertel)",
+                "1": "Füllhöhe halb, Drittel oder Viertel",
+                "2": "Füllhöhe in Fünfteln oder Zehnteln",
                 "3": "wie hoch muss man für die halbe Menge füllen"
               },
               "typeHint": "Zahlenlücken (Taschenrechner), Auswahl mit Rückmeldung",
@@ -3458,7 +3458,7 @@ export const klasse10: Book = {
             {
               "id": "knobel-koerper-pyramiden",
               "title": "Drei Pyramiden füllen einen Würfel",
-              "description": "Einen Würfel oder Quader in Pyramiden mit gemeinsamer Spitze zerlegen und daraus V = ⅓ · G · h folgern.",
+              "description": "Einen Würfel oder Quader in Pyramiden mit gemeinsamer Spitze zerlegen und damit die Formel V = ⅓ · G · h verstehen und prüfen.",
               "coverage": "new",
               "levels": {
                 "1": "Würfel",
@@ -3472,7 +3472,7 @@ export const klasse10: Book = {
             {
               "id": "spiel-koerper-verpackung",
               "title": "Spiel: Verpackungs-Designer",
-              "description": "Entwirf eine Dose, einen Karton, eine Geschenkpackung oder eine Trinkflasche für ein vorgegebenes Volumen. Stelle die Maße mit zwei Reglern ein, rechne Volumen und Oberfläche selbst aus und tippe beide Werte ein. Die App prüft deine Rechnung und das Volumen gegen den Auftrag.",
+              "description": "Entwirf eine Dose, einen Karton, eine Geschenkpackung oder eine Trinkflasche für ein vorgegebenes Volumen. Stelle die Maße mit zwei Reglern ein, rechne das Volumen aus und mache die Füllprobe. Passt der Körper zum Auftrag, rechnest du seine Oberfläche.",
               "coverage": "new",
               "levels": {
                 "1": "Zylinder, Quader und offener Eimer",
@@ -4029,9 +4029,9 @@ export const klasse10: Book = {
               "description": "Wie lange ist man pro Fahrt über einer bestimmten Höhe? Aus der Höhenformel einen Kosinuswert, daraus einen Winkel und damit eine Zeit bestimmen.",
               "coverage": "new",
               "levels": {
-                "1": "Kosinuswert −0,5, Winkel 120°",
-                "2": "andere Höhen, Winkel mit Taschenrechner",
-                "3": "Ergebnis in ganzen Sekunden"
+                "1": "Höhen über und unter der Mitte, Zeit über dieser Höhe",
+                "2": "andere Höhen, Zeit unter dieser Höhe",
+                "3": "Zeit über der Höhe in ganzen Sekunden"
               },
               "typeHint": "Zahlenlücken mit Rundung (Taschenrechner auf DEG)",
               "digital": "gut",
@@ -4043,9 +4043,9 @@ export const klasse10: Book = {
               "description": "Wann ist der Wasserstand hoch genug, dass ein Schiff auslaufen darf? Zeitfenster aus einer Sinusfunktion bestimmen.",
               "coverage": "new",
               "levels": {
-                "1": "sin(x) = 0,5, ein Zeitfenster",
-                "2": "das zweite Zeitfenster nach der Periode",
-                "3": "sin(x) = 0,6 oder 0,8, Gesamtzeit pro Tag"
+                "1": "ein Zeitfenster",
+                "2": "dazu das zweite Zeitfenster nach der Periode",
+                "3": "dazu die Gesamtzeit pro Tag"
               },
               "typeHint": "Zahlenlücken (Winkel, Uhrzeiten)",
               "digital": "gut",
@@ -4057,9 +4057,9 @@ export const klasse10: Book = {
               "description": "Gleichungen wie sin(x) = 0,5 in einem Winkelbereich lösen, auch wenn der Taschenrechner nur eine Lösung nennt.",
               "coverage": "new",
               "levels": {
-                "1": "0° bis 360°, sin oder cos mit ±0,5",
-                "2": "0° bis 720°, Sonderfall sin(x) = 1",
-                "3": "0° bis 1 080°, Anzahl und größte Lösung, Warum-Frage"
+                "1": "Bereich von 360°, sin oder cos mit ±0,5, dazu eine Gleichung mit Sonderfall",
+                "2": "dasselbe über 720°",
+                "3": "Bereich von 1 080°, Anzahl und größte Lösung, Warum-Frage"
               },
               "typeHint": "Zahlenlücken (geordnete Lösungen), Auswahl mit Rückmeldung",
               "digital": "gut",
@@ -4071,8 +4071,8 @@ export const klasse10: Book = {
               "description": "Aus den Winkelgeschwindigkeiten der Uhrzeiger berechnen, wann sie übereinander, gegenüber oder im rechten Winkel stehen.",
               "coverage": "new",
               "levels": {
-                "1": "gegenüber",
-                "2": "übereinander (beliebige Startstunde)",
+                "1": "gegenüber oder übereinander, Winkel je Minute",
+                "2": "gegenüber oder übereinander, Winkel in mehreren Minuten",
                 "3": "rechter Winkel zum ersten oder zweiten Mal, Anzahl 22"
               },
               "typeHint": "Zahlenlücken mit Rundung, Zahlenlücke für die Anzahl",
@@ -4414,8 +4414,8 @@ export const klasse10: Book = {
               "description": "Anzahl der Kanten, Umfang und Fläche der Kochschen Schneeflocke berechnen: unbegrenzter Umfang bei begrenzter Fläche.",
               "coverage": "new",
               "levels": {
-                "1": "Kanten und Kantenlänge, Umfang nach Schritt 3",
-                "2": "Umfang bis Schritt 4, Faktor 4/3, unbegrenzt",
+                "1": "Kanten und Kantenlänge, Umfang nach Schritt 2 oder 3",
+                "2": "Umfang bis Schritt 3 oder 4, Faktor 4/3, unbegrenzt",
                 "3": "Fläche, Grenzwert 1,6"
               },
               "typeHint": "Tabelle mit Zahlenlücken, Zahlenlücken, Auswahl",
@@ -4424,13 +4424,13 @@ export const klasse10: Book = {
             },
             {
               "id": "knobel-zahl-wurzel",
-              "title": "Wurzel aus 2 ist nicht rational",
+              "title": "Warum manche Wurzeln nicht rational sind",
               "description": "Den Widerspruchsbeweis mit Lücken ergänzen: Aus Auswahllisten die passenden Terme und Wörter wählen.",
               "coverage": "new",
               "levels": {
-                "1": "√2, zwei Lücken",
-                "2": "√2, √3 oder √5, vier Lücken",
-                "3": "√3, √5 oder √7, fünf Lücken"
+                "1": "√2, √3, √5 oder √7, zwei Lücken",
+                "2": "√2, √3, √5 oder √7, vier Lücken",
+                "3": "√3, √5, √7 oder √11, fünf Lücken"
               },
               "typeHint": "Auswahllücken im Beweistext",
               "digital": "gut",
