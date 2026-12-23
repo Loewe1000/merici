@@ -14,6 +14,7 @@ import type { CourseCatalog, CourseStanding } from "../../src/shared/course-type
 import {
   cardIdOfChapter, cardIdOfTask, cardsOfArea, chapterLabel, completedIds, isPflicht, levelState, lockedText, nextLevelAfter, nextOpenLevel,
   positionOf, worldCards,
+  pruefText,
 } from "../../src/ui/course/model.ts";
 import { isPlayable } from "../../src/course/playable.ts";
 
@@ -147,4 +148,10 @@ test("Beschriftungen: Kapitel, Position, Welt eines Levels, Sperrgrund Anwenden"
   assert.match(lockedText(rocket, "sequence"), /Kapitel \d+ im Garten/);
   assert.equal(lockedText(first, "not_released"), "Noch nicht freigegeben");
   assert.ok(catalog.tasks.every((task) => isPlayable(task)), "alle Level des Katalogs sind spielbar (Kodier- und Werkstatt-Level sind kein Kurs)");
+});
+
+test("Prüfhinweis nennt, worin geprüft wird", () => {
+  assert.equal(pruefText("garten", 5), "Geprüft in 5 Welten");
+  assert.equal(pruefText("archiv", 3), "Geprüft mit 3 Datenständen");
+  assert.equal(pruefText("automat", 11), "Geprüft mit 11 Bändern");
 });

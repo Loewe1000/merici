@@ -454,7 +454,8 @@ export function courseRoutes({ db, config, secret }: { db: Db; config: Config; s
       run(db, "INSERT INTO course_world_rounds (token, user_id, task_id, version, seed, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
         token, user.id, task.id, version, seed, stamp, new Date(now + WORLD_MS).toISOString());
     });
-    return send(c, { task: publicTask({ ...round, cases: undefined }), worldToken: token, seed });
+    // rounds: in so vielen Welten prüft die Abgabe (Hinweis in der Levelansicht); die Welten selbst bleiben verborgen.
+    return send(c, { task: { ...publicTask({ ...round, cases: undefined }), rounds: round.cases?.length ?? 1 }, worldToken: token, seed });
   });
 
   /** Welt zum Token: eigene, nicht abgelaufene Welt dieses Levels (sonst 403/409), neu gebaut aus dem Seed. */

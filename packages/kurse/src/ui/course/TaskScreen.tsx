@@ -1,6 +1,7 @@
 import {
   Carrot,
   Check,
+  ChevronDown,
   Clock,
   Pencil,
   ChevronLeft,
@@ -51,6 +52,7 @@ import { taskToolbox } from "./blockDefinitions";
 import { FeedbackCard, FeedbackLive, TipCard } from "./FeedbackCard";
 import TaskText from "./TaskText";
 import FigurText from "./FigurText";
+import { aenderungen, pruefText, pruefWelten, zaehlerName } from "./model";
 import { figurText } from "../../course/figur";
 import { useFigur } from "../../course/useFigur";
 import { statusLabel, useOnline } from "./runnerUi";
@@ -287,6 +289,30 @@ function WorldStage(props: TaskScreenProps) {
           worldTask.universeSetup,
         )
       : undefined;
+  const zaehler = zaehlerName(worldTask.universe);
+  const maxActions = task.requirements?.maxActions;
+  const editLimit = task.requirements?.editLimit;
+  const geaendert = editLimit === undefined ? 0 : aenderungen(task.starter, props.program);
+  const carrotTarget =
+    typeof worldTask.expected?.collected === "number"
+      ? worldTask.expected.collected
+      : worldTask.carrots.length;
+  // „0/0“ sagt nichts; im Dunkeln bleibt der Zähler stehen, weil er die Karte nicht verraten darf.
+  const showCarrots = worldTask.carrots.length > 0 && (worldTask.eyeOnly || carrotTarget > 0 || state.collected.length > 0);
+  const hasZaehler = !!zaehler || maxActions !== undefined;
+  const hasStats = hasZaehler || showCarrots || editLimit !== undefined || !!stats?.length;
+  const [einzahl, mehrzahl] = zaehler ?? ["Befehl", "Befehle"];
+  const bar = useRef<HTMLDivElement>(null);
+  // Die Kameraknöpfe (World.tsx) stehen unter der Weltleiste; deren Höhe wechselt, wenn der Stand umbricht.
+  useEffect(() => {
+    const element = bar.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() =>
+      element.closest<HTMLElement>(".st-stage")?.style.setProperty("--bar-h", `${element.offsetHeight}px`),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   return (
     <section
       className={`st-stage${worldTask.universe === "musik" || worldTask.universe === "lager" ? ` st-stage--${worldTask.universe}` : ""}`}
@@ -323,31 +349,43 @@ function WorldStage(props: TaskScreenProps) {
         </Suspense>
       </div>
       <div className="world-focus-area" ref={props.worldFocus}>
+        <div className="world-bar" ref={bar}>
+        {hasStats && (
         <div className="world-stats" role="group" aria-label="Stand der Welt">
-          <span
-            className="world-stat"
-            data-stat="steps"
-            title="So viele Befehle hat Nutrotto ausgeführt"
-          >
-            <span className="world-stat__label">
-              {state.steps === 1 ? "Schritt:" : "Schritte:"}
+          {hasZaehler && (
+            <span
+              className={`world-stat${maxActions !== undefined && state.steps > maxActions ? " is-over" : ""}`}
+              data-stat="steps"
+              title={
+                maxActions !== undefined
+                  ? `So viele Befehle hat dein Programm ausgeführt. Höchstens ${maxActions} sind erlaubt.`
+                  : "So viele Befehle hat dein Programm ausgeführt"
+              }
+            >
+              <span className="world-stat__label">
+                {state.steps === 1 && maxActions === undefined ? `${einzahl}:` : `${mehrzahl}:`}
+              </span>
+              <strong>{maxActions === undefined ? state.steps : `${state.steps} von höchstens ${maxActions}`}</strong>
             </span>
-            <strong>{state.steps}</strong>
-          </span>
-          {worldTask.carrots.length > 0 && (
+          )}
+          {editLimit !== undefined && (
+            <span
+              className={`world-stat${geaendert > editLimit ? " is-over" : ""}`}
+              data-stat="edits"
+              title={`So viele Stellen des vorgegebenen Programms hast du geändert. Höchstens ${editLimit} sind erlaubt.`}
+            >
+              <span className="world-stat__label">Änderungen</span>
+              <strong>{geaendert} von {editLimit}</strong>
+            </span>
+          )}
+          {showCarrots && (
             <span className="world-stat" data-stat="carrots">
               <Carrot size={16} aria-hidden="true" />
               <span className="world-stat__label">Karotten</span>
               <strong>
                 {state.collected.length}
                 {/* Im Dunkeln verrät die Gesamtzahl die Karte: sie erscheint erst nach dem Erfolg. */}
-                {worldTask.eyeOnly && state.status !== "success"
-                  ? ""
-                  : `/${
-                      typeof worldTask.expected?.collected === "number"
-                        ? worldTask.expected.collected
-                        : worldTask.carrots.length
-                    }`}
+                {worldTask.eyeOnly && state.status !== "success" ? "" : `/${carrotTarget}`}
               </strong>
             </span>
           )}
@@ -371,11 +409,12 @@ function WorldStage(props: TaskScreenProps) {
               <strong>{stat.value}</strong>
             </span>
           ))}
+          {stats?.some((stat) => stat.label === "Zeilen") && (
+            <p className="world-stats__note">
+              Ergebnis-Zeilen: so viele Zeilen liefert deine Abfrage. Aktuelle Klausel: der Teil der Abfrage, der gerade geprüft wird. „–“ heißt: noch nicht ausgeführt.
+            </p>
+          )}
         </div>
-        {stats?.some((stat) => stat.label === "Zeilen") && (
-          <p className="world-stats__note">
-            Ergebnis-Zeilen: so viele Zeilen liefert deine Abfrage. Aktuelle Klausel: der Teil der Abfrage, der gerade geprüft wird. „–“ heißt: noch nicht ausgeführt.
-          </p>
         )}
         <div className="world-actions" role="group" aria-label="Welt">
           <button
@@ -409,8 +448,66 @@ function WorldStage(props: TaskScreenProps) {
             </button>
           )}
         </div>
+        </div>
       </div>
     </section>
+  );
+}
+
+/** Ruhiger Hinweis bei wechselnden Welten: Das Programm muss überall passen. */
+function WeltHinweis(props: TaskScreenProps) {
+  const count = pruefWelten(props.worldTask) ?? 1;
+  if (count < 2 && !props.task.variableWorld) return null;
+  return (
+    <span className="st-welten">
+      <Shuffle size={14} aria-hidden="true" />
+      {count > 1
+        ? pruefText(props.worldTask.universe, count)
+        : "Die Welt wechselt: Dein Programm soll immer passen"}
+    </span>
+  );
+}
+
+/** Der Kasten, der wirklich scrollt: Ist der eigene per CSS aufgelöst (display: contents, Musik), dann der darum. */
+const scrollBox = (hinweis: HTMLElement | null) => {
+  const own = hinweis?.parentElement;
+  return own && getComputedStyle(own).display === "contents" ? own.parentElement : own;
+};
+
+/** Am unteren Rand eines Kastens mit eigenem Scrollen: zeigt, dass darunter noch etwas steht. */
+function MoreBelow() {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const own = ref.current?.parentElement;
+    if (!own || typeof ResizeObserver === "undefined") return;
+    const boxes = [own, own.parentElement].filter((box): box is HTMLElement => !!box);
+    const check = () => {
+      const box = scrollBox(ref.current);
+      setMore(!!box && box.clientHeight > 0 && box.scrollHeight - box.scrollTop - box.clientHeight > 12);
+    };
+    const sizes = new ResizeObserver(check);
+    const watch = () => { for (const box of boxes) { sizes.observe(box); for (const child of box.children) sizes.observe(child); } check(); };
+    const content = new MutationObserver(watch);
+    content.observe(own, { childList: true, subtree: true, characterData: true });
+    for (const box of boxes) box.addEventListener("scroll", check, { passive: true });
+    watch();
+    return () => { sizes.disconnect(); content.disconnect(); for (const box of boxes) box.removeEventListener("scroll", check); };
+  }, []);
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className={`st-more${more ? " is-on" : ""}`}
+      aria-hidden="true"
+      tabIndex={-1}
+      onClick={() => {
+        const box = scrollBox(ref.current);
+        box?.scrollBy({ top: box.clientHeight * 0.7, behavior: "smooth" });
+      }}
+    >
+      <span><ChevronDown size={16} /> Weiter unten</span>
+    </button>
   );
 }
 
@@ -430,6 +527,7 @@ function TaskCard(props: TaskScreenProps) {
         ) : (
           !props.pflicht && <Tag tone="kuer">Kür</Tag>
         )}
+        {taskOpen && <WeltHinweis {...props} />}
       </div>
       <div
         className={`st-taskcard__text${taskOpen ? "" : " task-access-status"}`}
@@ -458,14 +556,38 @@ function TaskCard(props: TaskScreenProps) {
   );
 }
 
+/** Einspaltig scrollt die ganze Seite: so weit, dass das Element zwischen Kopf und Erfolgsleiste steht. */
+function insBild(element: HTMLElement | null) {
+  if (!element) return;
+  if (window.matchMedia("(min-width: 1000px)").matches) {
+    element.scrollIntoView?.({ block: "nearest" });
+    return;
+  }
+  const task = element.closest(".st-task");
+  const head = task?.querySelector(".st-panelswitch") ?? task?.querySelector(".st-taskbar");
+  const dock = task?.querySelector(".st-dock");
+  const box = element.getBoundingClientRect();
+  // Ist das Element höher als der Platz, bleibt sein Anfang unter dem Kopf.
+  const by = Math.min(
+    box.bottom - (dock?.getBoundingClientRect().top ?? window.innerHeight) + 8,
+    box.top - (head?.getBoundingClientRect().bottom ?? 0) - 8,
+  );
+  if (box.height === 0 || by <= 0) return;
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollBy({ top: by, behavior: calm ? "auto" : "smooth" });
+}
+
 /** Verständnisfrage nach dem Erfolg: eine Frage, ein Tipp auf die Antwort, danach die Erklärung. */
 function ConceptCard({ concept, onAnswer }: { concept: ConceptState; onAnswer: (optionId: string) => void }) {
   const answered = concept.result !== null;
+  const card = useRef<HTMLDivElement>(null);
   const result = useRef<HTMLParagraphElement>(null);
+  // Einspaltig liegt die Frage sonst hinter der Erfolgsleiste; im breiten Layout hat sie ihren festen Platz.
+  useEffect(() => { if (!window.matchMedia("(min-width: 1000px)").matches) insBild(card.current); }, []);
   // Die Erklärung steht unter den Antworten: nach der Antwort ins Bild holen.
-  useEffect(() => { if (answered) result.current?.scrollIntoView?.({ block: "nearest" }); }, [answered]);
+  useEffect(() => { if (answered) insBild(result.current); }, [answered]);
   return (
-    <div className="st-fb st-concept" role="group" aria-label="Verständnisfrage">
+    <div ref={card} className="st-fb st-concept" role="group" aria-label="Verständnisfrage">
       <p className="st-fb__head">
         <Lightbulb size={16} strokeWidth={2.6} aria-hidden="true" />
         <span>Kurze Frage</span>
@@ -566,7 +688,12 @@ function Slot(props: TaskScreenProps) {
     card = <p className="st-checking">Deine Lösung wird geprüft …</p>;
   else if (success && props.concept)
     card = <ConceptCard concept={props.concept} onAnswer={props.onConceptAnswer} />;
-  return <FeedbackLive>{card}</FeedbackLive>;
+  return (
+    <FeedbackLive>
+      {card}
+      {card ? <MoreBelow /> : null}
+    </FeedbackLive>
+  );
 }
 
 /** Dock: Start und Einzelschritt; nach dem Erfolg wird es zur Leiste „Geschafft! – Weiter“. */
@@ -973,6 +1100,7 @@ export default function TaskScreen(props: TaskScreenProps) {
             />
             <TaskCard {...props} />
             {!wide && <Slot {...props} />}
+            <MoreBelow />
           </div>
         </div>
         <Splitter
