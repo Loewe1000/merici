@@ -36,6 +36,7 @@ const kiTasksFor = (chapter: string, specs: WorldTaskSpec[]): Task[] =>
       const extra = new Set<string>();
       if (spec.available.some((name) => ["if", "while"].includes(name))) extra.add("logic");
       if (spec.available.some((name) => ["for", "while", "define"].includes(name))) extra.add("set");
+      if (spec.available.includes("set") || extra.has("set")) extra.add("change");
       const add = [...extra].filter((name) => !spec.available.includes(name));
       return add.length ? { ...spec, available: [...spec.available, ...add] } : spec;
     }),
@@ -151,7 +152,7 @@ const datenTasks = kiTasksFor("welt-ki-daten", [
     check: {
       prompt: "Eine Tabelle hat 8 Datensätze. Welche Nummer hat der letzte?",
       answer: "7, denn die Nummern beginnen bei 0.",
-      distractors: ["8, denn es gibt 8 Datensätze.", "0, denn der letzte steht ganz unten."],
+      distractors: ["8, denn die Tabelle hat 8 Datensätze.", "9, denn die 0 kommt noch dazu."],
       explanation:
         "Gezählt wird ab 0. Bei 8 Datensätzen heißen sie 0 bis 7. Darum ist die Anzahl immer um 1 größer als die letzte Nummer.",
       misconception: "Die Nummern der Datensätze beginnen bei 1",
@@ -170,20 +171,17 @@ const datenTasks = kiTasksFor("welt-ki-daten", [
     available: [...data, "for", ...calc, "write"],
     starter: "summe = 0\n",
     solution:
-      'summe = 0\nfor i in range(row_count()):\n    summe = summe + feature(i, "gewicht")\nwrite(summe)\n',
+      'summe = 0\nfor i in range(row_count()):\n    summe += feature(i, "gewicht")\nwrite(summe)\n',
     hint: "Starte bei 0. In jedem Schleifendurchlauf kommt das Gewicht eines Datensatzes dazu.",
     tips: [
       "Die Schleife läuft von 0 bis vor die Anzahl der Datensätze. Die Zählvariable ist die Nummer des Datensatzes.",
-      "In der Schleife wird die Summe größer: die neue Summe ist die alte Summe plus das Gewicht von Datensatz i.",
+      "In der Schleife wächst die Summe: summe += Gewicht von Datensatz i (Block „ändere summe um“).",
       "Gib die Summe erst nach der Schleife aus, nicht mitten drin.",
     ],
     check: {
       prompt: "Warum steht „summe = 0“ vor der Schleife?",
-      answer: "Die Summe braucht einen Startwert, zu dem die Gewichte dazukommen.",
-      distractors: [
-        "Weil die Schleife sonst nicht anfängt zu laufen.",
-        "Weil das erste Gewicht immer 0 ist.",
-      ],
+      answer: "Die Summe braucht einen Startwert.",
+      distractors: ["Die Schleife braucht vorher eine Variable.", "Das erste Gewicht zählt sonst doppelt."],
       explanation:
         "Eine Variable muss einen Wert haben, bevor man etwas zu ihr addiert. Bei einer Summe ist das die 0, denn sie verändert das Ergebnis nicht.",
       misconception: "Ohne Startwert zählt die Variable von selbst",
@@ -201,9 +199,9 @@ const datenTasks = kiTasksFor("welt-ki-daten", [
     setups: [s3],
     available: [...data, "for", ...calc, "write"],
     starter:
-      'summe = 0\nfor i in range(row_count()):\n    summe = summe + feature(i, "gewicht")\n',
+      'summe = 0\nfor i in range(row_count()):\n    summe += feature(i, "gewicht")\n',
     solution:
-      'summe = 0\nfor i in range(row_count()):\n    summe = summe + feature(i, "gewicht")\nwrite(summe / row_count())\n',
+      'summe = 0\nfor i in range(row_count()):\n    summe += feature(i, "gewicht")\nwrite(summe / row_count())\n',
     hint: "Die Summe hast du schon. Jetzt fehlt noch die Teilung durch die Zahl der Datensätze.",
     tips: [
       "Mittelwert = Summe geteilt durch Anzahl. Beides kennst du schon.",
@@ -212,11 +210,8 @@ const datenTasks = kiTasksFor("welt-ki-daten", [
     ],
     check: {
       prompt: "Die Gewichte sind 100, 100 und 400 Gramm. Was ist der Mittelwert?",
-      answer: "200 Gramm, denn 600 geteilt durch 3 ergibt 200.",
-      distractors: [
-        "100 Gramm, denn das ist der häufigste Wert.",
-        "250 Gramm, denn das ist die Mitte zwischen 100 und 400.",
-      ],
+      answer: "200 Gramm, denn 600 durch 3 ist 200.",
+      distractors: ["100 Gramm, denn 100 kommt am häufigsten vor.", "250 Gramm, die Mitte von 100 und 400."],
       explanation:
         "Der Mittelwert ist die Summe durch die Anzahl. Hier ist es (100 + 100 + 400) / 3 = 200. Ein einzelner großer Wert zieht ihn nach oben.",
       misconception: "Der Mittelwert ist der häufigste Wert oder die Mitte zwischen Minimum und Maximum",
@@ -243,15 +238,12 @@ const datenTasks = kiTasksFor("welt-ki-daten", [
       "Zwei getrennte Bedingungen in der Schleife: eine für den größten Wert (mit Nummer) und eine für den kleinsten. Die Ausgaben stehen nach der Schleife.",
     ],
     check: {
-      prompt: "Warum startet die Suche nach dem größten Gewicht nicht einfach bei 0?",
-      answer: "Mit einem Startwert, der nicht in den Daten steht, könnte ein falsches Maximum herauskommen.",
-      distractors: [
-        "Weil 0 kein erlaubter Startwert für Variablen ist.",
-        "Weil die Schleife sonst bei Datensatz 1 anfangen würde.",
-      ],
+      prompt: "Was gibt die Suche nach dem kleinsten Gewicht aus, wenn sie bei 0 startet?",
+      answer: "0, obwohl keine Frucht 0 Gramm wiegt.",
+      distractors: ["Trotzdem das kleinste Gewicht aus der Tabelle.", "Nichts, weil das Programm dann abbricht."],
       explanation:
-        "Der Startwert sollte ein echter Wert aus den Daten sein, zum Beispiel der erste Datensatz. Bei Werten, die alle unter dem Startwert liegen, würde sonst ein Wert ausgegeben, der gar nicht in der Tabelle steht.",
-      misconception: "Für das Maximum startet man immer bei 0",
+        "Kein Gewicht ist kleiner als 0, also wird der Startwert nie ersetzt. Starte mit einem echten Wert aus den Daten, zum Beispiel mit dem ersten Datensatz. Das gilt auch für die Suche nach dem größten Wert.",
+      misconception: "Für Maximum und Minimum startet man immer bei 0",
     },
     requirements: { types: ["for", "if", "write"], extraRounds: 2 },
   },
@@ -267,20 +259,17 @@ const datenTasks = kiTasksFor("welt-ki-daten", [
     available: [...data, "read", "for", "if", ...calc, "write"],
     starter: "grenze = read()\nanzahl = 0\n",
     solution:
-      'grenze = read()\nanzahl = 0\nfor i in range(row_count()):\n    if feature(i, "gewicht") > grenze:\n        anzahl = anzahl + 1\nwrite(anzahl)\n',
+      'grenze = read()\nanzahl = 0\nfor i in range(row_count()):\n    if feature(i, "gewicht") > grenze:\n        anzahl += 1\nwrite(anzahl)\n',
     hint: "Eine Bedingung in der Schleife entscheidet, ob ein Datensatz mitzählt. Der Zähler wächst nur dann.",
     tips: [
       "Zähler und Grenze brauchst du vor der Schleife. Die Grenze liest du genau einmal ein.",
-      "In der Schleife steht eine Bedingung: Ist das Gewicht größer als die Grenze? Nur dann wird der Zähler um 1 größer.",
+      "In der Schleife steht eine Bedingung: Ist das Gewicht größer als die Grenze? Nur dann wächst der Zähler: anzahl += 1.",
       "Die Ausgabe gehört hinter die Schleife. Dort steht die Gesamtzahl.",
     ],
     check: {
       prompt: "Warum zählst du innerhalb der Bedingung und nicht davor?",
-      answer: "Nur so zählen genau die Datensätze mit, die die Bedingung erfüllen.",
-      distractors: [
-        "Weil Zählen außerhalb der Bedingung nicht erlaubt ist.",
-        "Weil die Bedingung sonst nie geprüft würde.",
-      ],
+      answer: "Nur so zählen allein die passenden Datensätze.",
+      distractors: ["Nur so wird jeder Datensatz genau einmal gezählt.", "Nur so startet der Zähler jedes Mal bei 0."],
       explanation:
         "Steht der Zähler vor der Bedingung, zählt er jeden Datensatz. Erst in der Bedingung wird gefiltert: Der Zähler wächst nur, wenn sie wahr ist.",
       misconception: "Gefiltert wird, indem man vor der Bedingung zählt",
@@ -307,12 +296,9 @@ const datenTasks = kiTasksFor("welt-ki-daten", [
       "Das Gewicht muss größer als 150 sein und zugleich die Länge kleiner als 100. Dann folgt „markiere Datensatz i“.",
     ],
     check: {
-      prompt: "Was passiert, wenn du statt „und“ das Wort „oder“ benutzt?",
-      answer: "Es werden auch Früchte markiert, bei denen nur eine der beiden Bedingungen gilt.",
-      distractors: [
-        "Es werden weniger Früchte markiert als mit „und“.",
-        "Es wird gar nichts markiert, weil „oder“ nicht für Zahlen gilt.",
-      ],
+      prompt: "Was wird markiert, wenn du statt „und“ das Wort „oder“ benutzt?",
+      answer: "Auch Früchte, bei denen nur eine Bedingung gilt.",
+      distractors: ["Weniger Früchte, denn „oder“ ist strenger als „und“.", "Nur Früchte, bei denen genau eine Bedingung gilt."],
       explanation:
         "„und“ verlangt beides zugleich, „oder“ genügt schon eines. Mit „oder“ passen darum mindestens so viele Datensätze, meist mehr.",
       misconception: "„oder“ ist strenger als „und“",
@@ -331,7 +317,7 @@ const datenTasks = kiTasksFor("welt-ki-daten", [
     available: ["rowCount", "classOf", "for", "if", ...calc, "write"],
     starter: "aepfel = 0\nbirnen = 0\n",
     solution:
-      "aepfel = 0\nbirnen = 0\nfor i in range(row_count()):\n    if class_of(i) == 0:\n        aepfel = aepfel + 1\n    else:\n        birnen = birnen + 1\nwrite(aepfel)\nwrite(birnen)\n",
+      "aepfel = 0\nbirnen = 0\nfor i in range(row_count()):\n    if class_of(i) == 0:\n        aepfel += 1\n    else:\n        birnen += 1\nwrite(aepfel)\nwrite(birnen)\n",
     hint: "Zwei Zähler, einer je Klasse. Jeder Datensatz zählt für genau einen von beiden.",
     tips: [
       "Lege vor der Schleife zwei Zähler an, einen für Äpfel und einen für Birnen.",
@@ -341,11 +327,8 @@ const datenTasks = kiTasksFor("welt-ki-daten", [
     check: {
       prompt:
         "Ein Programm lernt aus 18 Äpfeln und nur 2 Birnen, Äpfel und Birnen zu unterscheiden. Was ist wahrscheinlich?",
-      answer: "Es erkennt Äpfel gut und Birnen schlecht, weil es kaum Beispiele für Birnen kennt.",
-      distractors: [
-        "Es erkennt beide gleich gut, weil Daten immer neutral sind.",
-        "Es erkennt Birnen besonders gut, weil sie selten sind.",
-      ],
+      answer: "Birnen erkennt es schlecht, ihm fehlen Beispiele.",
+      distractors: ["Beide erkennt es gleich gut, denn Zahlen sind neutral.", "Birnen erkennt es gut, weil sie so selten sind."],
       explanation:
         "Ein Modell lernt nur, was in den Trainingsdaten vorkommt. Sind die Daten schief verteilt, ist auch das Ergebnis verzerrt. Das ist ein echtes Risiko von KI.",
       misconception: "Mehr Daten einer Sorte machen das Modell fair",
@@ -364,7 +347,7 @@ const datenTasks = kiTasksFor("welt-ki-daten", [
     available: ["rowCount", "feature", "classOf", "for", "if", ...calc, "write"],
     starter: "summe0 = 0\nanzahl0 = 0\nsumme1 = 0\nanzahl1 = 0\n",
     solution:
-      'summe0 = 0\nanzahl0 = 0\nsumme1 = 0\nanzahl1 = 0\nfor i in range(row_count()):\n    if class_of(i) == 0:\n        summe0 = summe0 + feature(i, "gewicht")\n        anzahl0 = anzahl0 + 1\n    else:\n        summe1 = summe1 + feature(i, "gewicht")\n        anzahl1 = anzahl1 + 1\nwrite(summe0 / anzahl0)\nwrite(summe1 / anzahl1)\n',
+      'summe0 = 0\nanzahl0 = 0\nsumme1 = 0\nanzahl1 = 0\nfor i in range(row_count()):\n    if class_of(i) == 0:\n        summe0 += feature(i, "gewicht")\n        anzahl0 += 1\n    else:\n        summe1 += feature(i, "gewicht")\n        anzahl1 += 1\nwrite(summe0 / anzahl0)\nwrite(summe1 / anzahl1)\n',
     hint: "Das ist der Mittelwert von vorhin, aber zweimal: Je Klasse eine Summe und ein Zähler.",
     tips: [
       "Vier Variablen: Summe und Anzahl für Klasse 0, Summe und Anzahl für Klasse 1.",
@@ -373,11 +356,8 @@ const datenTasks = kiTasksFor("welt-ki-daten", [
     ],
     check: {
       prompt: "Warum darfst du nicht einfach alle Gewichte zusammen durch die Zahl aller Früchte teilen?",
-      answer: "Das ergäbe den Mittelwert aller Früchte, nicht den je Klasse.",
-      distractors: [
-        "Weil man nur durch 2 teilen darf, wenn es zwei Klassen gibt.",
-        "Weil die Klassen sich beim Zusammenzählen aufheben.",
-      ],
+      answer: "Das wäre ein Mittelwert für alle zusammen.",
+      distractors: ["Das ergäbe genau den größeren der beiden Werte.", "Das ergäbe die Summe der beiden Mittelwerte."],
       explanation:
         "Ein gemeinsamer Mittelwert liegt zwischen den beiden Klassenmitteln und sagt über keine Klasse etwas Genaues. Getrennte Summen und Anzahlen liefern beide Werte.",
       misconception: "Ein Mittelwert aller Daten beschreibt jede Klasse",
@@ -396,7 +376,7 @@ const datenTasks = kiTasksFor("welt-ki-daten", [
     available: [...data, "lists", "item", "setItem", "for", ...calc, "write"],
     starter: "haeufigkeit = [0, 0, 0, 0, 0]\n",
     solution:
-      'haeufigkeit = [0, 0, 0, 0, 0]\nfor i in range(row_count()):\n    rest = (feature(i, "gewicht") - 100) % 30\n    k = (feature(i, "gewicht") - 100 - rest) / 30\n    haeufigkeit[k] = haeufigkeit[k] + 1\nfor k in range(5):\n    write(haeufigkeit[k])\n',
+      'haeufigkeit = [0, 0, 0, 0, 0]\nfor i in range(row_count()):\n    rest = (feature(i, "gewicht") - 100) % 30\n    k = (feature(i, "gewicht") - 100 - rest) / 30\n    haeufigkeit[k] += 1\nfor k in range(5):\n    write(haeufigkeit[k])\n',
     hint: "Der Bereich eines Gewichts ist eine Zahl von 0 bis 4. Sie ist der Platz des Zählers in der Liste.",
     tips: [
       "Die Liste hat fünf Plätze (0 bis 4), einen je Bereich. Alle starten bei 0.",
@@ -405,11 +385,8 @@ const datenTasks = kiTasksFor("welt-ki-daten", [
     ],
     check: {
       prompt: "Ein Gewicht ist 142 Gramm. In welchen Bereich der Einteilung (Start 100, Breite 30) fällt es?",
-      answer: "In Bereich 1, denn 142 minus 100 ist 42, und 42 geteilt durch 30 ergibt ganzzahlig 1 (Rest 12).",
-      distractors: [
-        "In Bereich 2, denn 142 liegt näher an 150 als an 130.",
-        "In Bereich 4, denn 142 geteilt durch 30 ist fast 5.",
-      ],
+      answer: "In Bereich 1, denn 42 durch 30 ist 1 Rest 12.",
+      distractors: ["In Bereich 4, denn 142 durch 30 ist 4 Rest 22.", "In Bereich 2, denn 42 durch 30 rundet man auf."],
       explanation:
         "42 durch 30 ist 1 Rest 12. Der Bereich 1 reicht von 130 bis 159. Das Ergebnis der Teilung ohne Rest ist die Nummer des Bereichs.",
       misconception: "Gerundet wird zum nächsten Bereichsanfang",
@@ -428,9 +405,9 @@ const datenTasks = kiTasksFor("welt-ki-daten", [
     setups: [s10],
     available: [...data, "for", "if", ...calc, "write"],
     starter:
-      'summe = 0\nfor i in range(row_count()):\n    summe = summe + feature(i, "gewicht")\nmittel = summe / row_count()\n',
+      'summe = 0\nfor i in range(row_count()):\n    summe += feature(i, "gewicht")\nmittel = summe / row_count()\n',
     solution:
-      'summe = 0\nfor i in range(row_count()):\n    summe = summe + feature(i, "gewicht")\nmittel = summe / row_count()\nfor i in range(row_count()):\n    w = feature(i, "gewicht")\n    abstand = w - mittel\n    if abstand < 0:\n        abstand = 0 - abstand\n    if abstand > 30:\n        write(w)\n',
+      'summe = 0\nfor i in range(row_count()):\n    summe += feature(i, "gewicht")\nmittel = summe / row_count()\nfor i in range(row_count()):\n    w = feature(i, "gewicht")\n    abstand = w - mittel\n    if abstand < 0:\n        abstand = 0 - abstand\n    if abstand > 30:\n        write(w)\n',
     hint: "Zuerst der Mittelwert, dann eine zweite Schleife, die jeden Abstand prüft. Der Abstand darf nie negativ sein.",
     tips: [
       "Der Mittelwert steht schon im Starter. Du brauchst noch eine zweite Schleife, die jeden Datensatz prüft.",
@@ -439,11 +416,8 @@ const datenTasks = kiTasksFor("welt-ki-daten", [
     ],
     check: {
       prompt: "Der Mittelwert ist 150 und ein Wert ist 105. Wie groß ist sein Abstand zum Mittelwert?",
-      answer: "45, denn der Abstand ist der Betrag der Differenz, also nie negativ.",
-      distractors: [
-        "−45, denn 105 liegt unter dem Mittelwert.",
-        "255, denn man addiert beide Werte.",
-      ],
+      answer: "45, denn das Vorzeichen fällt weg.",
+      distractors: ["−45, denn 105 liegt unter dem Mittelwert.", "255, denn beide Werte werden addiert."],
       explanation:
         "Ein Abstand ist nie negativ. Man bildet die Differenz und lässt das Vorzeichen weg. Nur so erfasst die Bedingung Ausreißer nach oben und nach unten.",
       misconception: "Ein Abstand kann negativ sein",
@@ -472,16 +446,13 @@ const datenTasks = kiTasksFor("welt-ki-daten", [
     ],
     check: {
       prompt: "Warum braucht das Tauschen von zwei Listenplätzen eine Zwischenvariable?",
-      answer: "Sonst überschreibt die erste Zuweisung den Wert, der für die zweite noch gebraucht wird.",
-      distractors: [
-        "Weil Listen nur über Variablen verändert werden dürfen.",
-        "Weil man sonst zwei Zahlen gleichzeitig vergleichen würde.",
-      ],
+      answer: "Sonst geht ein Wert beim Überschreiben verloren.",
+      distractors: ["Sonst tauscht die Liste die Werte gleich wieder zurück.", "Sonst werden beide Plätze der Liste dabei gelöscht."],
       explanation:
         "Setzt du zuerst liste[j] = liste[j + 1], ist der alte Wert von liste[j] weg. Die Zwischenvariable hält ihn so lange fest, bis er an den anderen Platz kommt.",
       misconception: "Zwei Werte lassen sich ohne Zwischenspeicher vertauschen",
     },
-    stepLimit: 20000,
+    stepLimit: 700,
     requirements: { types: ["for", "if", "setItem", "write"], extraRounds: 3 },
   },
 ]);
@@ -523,7 +494,7 @@ const r8 = round({
   showTestClasses: true,
   answer: "accRule",
   rule: { feature: "gewicht", t: 160 },
-  labels: ["Genauigkeit in Prozent"],
+  labels: ["Genauigkeit in Prozent", "Äpfel als Birne eingeordnet", "Birnen als Apfel eingeordnet"],
   random: { kind: "acc", n: [10, 10], nTest: 10 },
 });
 const r9 = round({
@@ -533,7 +504,19 @@ const r9 = round({
   labels: ["Genauigkeit auf den Trainingsdaten in Prozent", "Genauigkeit auf den Testdaten in Prozent"],
   random: { kind: "acc", n: [10, 10], nTest: 10 },
 });
-const r10 = round({ theme: "blumen", classify, random: { kind: "knn3", nTest: 6 } });
+const r10 = round({ theme: "blumen", classify, random: { kind: "knn3" } });
+const rOver = round({
+  theme: "blumen",
+  showTestClasses: true,
+  answer: "overfit",
+  labels: [
+    "k = 1 auf den Trainingsdaten in Prozent",
+    "k = 1 auf den Testdaten in Prozent",
+    "k = 3 auf den Trainingsdaten in Prozent",
+    "k = 3 auf den Testdaten in Prozent",
+  ],
+  random: { kind: "overfit", n: [8, 14], nTest: 8 },
+});
 const r11 = round({
   theme: "obst",
   showTestClasses: true,
@@ -557,6 +540,64 @@ const nnBody = (fx: string, fy: string, tx: string, ty: string, pad: string) =>
   ]
     .map((line) => pad + line)
     .join("\n");
+
+/** Zwei fertige Funktionen: der nächste Nachbar (k = 1) und die Abstimmung der drei nächsten (k = 3). */
+const knnFns = [
+  `def vorhersage1(x, y):\n${nnBody("kelch", "blatt", "x", "y", "    ")}\n    return art\n`,
+  [
+    "def vorhersage3(x, y):",
+    "    d1 = 1000000",
+    "    d2 = 1000000",
+    "    d3 = 1000000",
+    "    k1 = 0",
+    "    k2 = 0",
+    "    k3 = 0",
+    "    for j in range(row_count()):",
+    '        dx = x - feature(j, "kelch")',
+    '        dy = y - feature(j, "blatt")',
+    "        d = dx * dx + dy * dy",
+    "        if d < d1:",
+    "            d3 = d2",
+    "            k3 = k2",
+    "            d2 = d1",
+    "            k2 = k1",
+    "            d1 = d",
+    "            k1 = class_of(j)",
+    "        else:",
+    "            if d < d2:",
+    "                d3 = d2",
+    "                k3 = k2",
+    "                d2 = d",
+    "                k2 = class_of(j)",
+    "            else:",
+    "                if d < d3:",
+    "                    d3 = d",
+    "                    k3 = class_of(j)",
+    "    if k1 + k2 + k3 >= 2:",
+    "        return 1",
+    "    return 0",
+    "",
+  ].join("\n"),
+  "",
+].join("\n");
+/** Zählt für beide Funktionen die Treffer und gibt beide Genauigkeiten erst am Ende aus. */
+const knnMeasure = (count: string, fx: string, truth: string) =>
+  [
+    `for i in range(${count}):`,
+    `    x = ${fx}(i, "kelch")`,
+    `    y = ${fx}(i, "blatt")`,
+    `    if vorhersage1(x, y) == ${truth}(i):`,
+    "        richtig1 += 1",
+    `    if vorhersage3(x, y) == ${truth}(i):`,
+    "        richtig3 += 1",
+    "",
+  ].join("\n");
+const overfitSolution = [
+  knnFns + "richtig1 = 0\nrichtig3 = 0\n" + knnMeasure("row_count()", "feature", "class_of"),
+  "train1 = 100 * richtig1 / row_count()\ntrain3 = 100 * richtig3 / row_count()\nrichtig1 = 0\nrichtig3 = 0\n",
+  knnMeasure("test_row_count()", "test_feature", "test_class_of"),
+  "write(train1)\nwrite(100 * richtig1 / test_row_count())\nwrite(train3)\nwrite(100 * richtig3 / test_row_count())\n",
+].join("");
 
 const predictFn = `def vorhersage(x, y):\n${nnBody("gewicht", "laenge", "x", "y", "    ")}\n    return art\n\n`;
 const nnTools = ["rowCount", "feature", "classOf", "define", "call", "return", "for", "if", ...calc];
@@ -584,8 +625,8 @@ const regelTasks = kiTasksFor("welt-ki-regeln", [
     ],
     check: {
       prompt: "Eine Frucht wiegt genau 150 Gramm. Welche Klasse bekommt sie nach der Regel „schwerer als 150“?",
-      answer: "Klasse 0 (Apfel), denn 150 ist nicht größer als 150.",
-      distractors: ["Klasse 1 (Birne), denn 150 ist die Grenze.", "Keine, denn auf der Grenze entscheidet die Regel nicht."],
+      answer: "Klasse 0, denn 150 ist nicht größer als 150.",
+      distractors: ["Klasse 1, denn 150 erreicht schon die Grenze.", "Keine, denn auf der Grenze gilt keine Regel."],
       explanation:
         "„Größer als“ schließt die Grenze selbst aus. Der Sonst-Zweig fängt alles ab, was nicht größer ist, also auch genau 150.",
       misconception: "Ein Wert genau auf der Grenze gehört zur oberen Klasse",
@@ -613,8 +654,8 @@ const regelTasks = kiTasksFor("welt-ki-regeln", [
     ],
     check: {
       prompt: "Was ist der Vorteil, die Grenze als Variable zu speichern?",
-      answer: "Das Programm funktioniert für jede Grenze, ohne dass man die Regel umschreiben muss.",
-      distractors: ["Das Programm läuft dadurch schneller.", "Eine Variable macht die Grenze genauer."],
+      answer: "Dasselbe Programm passt zu jeder Grenze.",
+      distractors: ["Das Programm findet so selbst die beste Grenze.", "Das Programm kommt so ohne Vergleich aus."],
       explanation:
         "Eine Variable macht die Zahl austauschbar. Dasselbe Programm passt dann zu vielen Situationen. Fest eingebaute Zahlen muss man bei jeder Änderung im Programm suchen.",
       misconception: "Variablen machen Programme schneller oder genauer",
@@ -632,9 +673,9 @@ const regelTasks = kiTasksFor("welt-ki-regeln", [
     setups: [r3],
     available: ["rowCount", "feature", "classOf", ...test, "assignClass", "for", "if", ...calc],
     starter:
-      'summe0 = 0\nanzahl0 = 0\nsumme1 = 0\nanzahl1 = 0\nfor i in range(row_count()):\n    if class_of(i) == 0:\n        summe0 = summe0 + feature(i, "gewicht")\n        anzahl0 = anzahl0 + 1\n    else:\n        summe1 = summe1 + feature(i, "gewicht")\n        anzahl1 = anzahl1 + 1\n',
+      'summe0 = 0\nanzahl0 = 0\nsumme1 = 0\nanzahl1 = 0\nfor i in range(row_count()):\n    if class_of(i) == 0:\n        summe0 += feature(i, "gewicht")\n        anzahl0 += 1\n    else:\n        summe1 += feature(i, "gewicht")\n        anzahl1 += 1\n',
     solution:
-      'summe0 = 0\nanzahl0 = 0\nsumme1 = 0\nanzahl1 = 0\nfor i in range(row_count()):\n    if class_of(i) == 0:\n        summe0 = summe0 + feature(i, "gewicht")\n        anzahl0 = anzahl0 + 1\n    else:\n        summe1 = summe1 + feature(i, "gewicht")\n        anzahl1 = anzahl1 + 1\ngrenze = (summe0 / anzahl0 + summe1 / anzahl1) / 2\nfor i in range(test_row_count()):\n    if test_feature(i, "gewicht") > grenze:\n        assign_class(i, 1)\n    else:\n        assign_class(i, 0)\n',
+      'summe0 = 0\nanzahl0 = 0\nsumme1 = 0\nanzahl1 = 0\nfor i in range(row_count()):\n    if class_of(i) == 0:\n        summe0 += feature(i, "gewicht")\n        anzahl0 += 1\n    else:\n        summe1 += feature(i, "gewicht")\n        anzahl1 += 1\ngrenze = (summe0 / anzahl0 + summe1 / anzahl1) / 2\nfor i in range(test_row_count()):\n    if test_feature(i, "gewicht") > grenze:\n        assign_class(i, 1)\n    else:\n        assign_class(i, 0)\n',
     hint: "Aus den Trainingsdaten holst du die beiden Mittelwerte. Aus ihnen wird die Grenze. Erst danach benutzt du die Testdaten.",
     tips: [
       "Der Starter berechnet schon Summen und Anzahlen je Klasse aus den Trainingsdaten. Daraus bekommst du die zwei Mittelwerte.",
@@ -643,11 +684,8 @@ const regelTasks = kiTasksFor("welt-ki-regeln", [
     ],
     check: {
       prompt: "Wozu dienen die Trainingsdaten in diesem Level?",
-      answer: "Aus ihnen berechnet das Programm die Grenze, es lernt also seine Regel.",
-      distractors: [
-        "Mit ihnen wird am Ende die Genauigkeit gemessen.",
-        "Sie werden den Testdaten zugeordnet, damit sie größer werden.",
-      ],
+      answer: "Aus ihnen berechnet das Programm die Grenze.",
+      distractors: ["Mit ihnen misst das Programm am Ende die Genauigkeit.", "Sie werden wie die Testobjekte einer Klasse zugeordnet."],
       explanation:
         "Trainingsdaten sind Beispiele mit bekannter Klasse. Aus ihnen entsteht das Modell, hier die Grenze. Die Testdaten kommen erst danach und prüfen, ob das Modell auch für Neues stimmt.",
       misconception: "Trainings- und Testdaten dienen demselben Zweck",
@@ -660,7 +698,7 @@ const regelTasks = kiTasksFor("welt-ki-regeln", [
     title: "Zwei Merkmale zugleich",
     subtitle: "Eine Regel mit und",
     description:
-      "Oft reicht ein Merkmal nicht. Eine Wetterstation misst die Luftfeuchte in Prozent und den Luftdruck in Hektopascal. Es regnet, wenn die Feuchte über 65 liegt und zugleich der Druck unter 1005. Sage für jeden Messpunkt voraus, ob es regnet (Klasse 1) oder trocken bleibt (Klasse 0).",
+      "Oft reicht ein Merkmal nicht. Eine Wetterstation misst die Luftfeuchte in Prozent und den Luftdruck in Hektopascal. Es regnet, wenn die Feuchte über 65 liegt und zugleich der Druck unter 1005. Sage für jedes Testobjekt voraus, ob es regnet (Klasse 1) oder trocken bleibt (Klasse 0).",
     concept: "Regel mit zwei Merkmalen",
     difficulty: 3,
     setups: [r4],
@@ -677,8 +715,8 @@ const regelTasks = kiTasksFor("welt-ki-regeln", [
     ],
     check: {
       prompt: "Die Feuchte ist 80 Prozent, der Druck 1020 Hektopascal. Was sagt die Regel voraus?",
-      answer: "Trocken, denn der Druck ist nicht unter 1005, also stimmt nur eine der beiden Bedingungen.",
-      distractors: ["Regen, denn die Feuchte ist hoch.", "Regen, denn mindestens eine Bedingung stimmt."],
+      answer: "Trocken, denn der Druck ist nicht unter 1005.",
+      distractors: ["Regen, denn die Feuchte liegt deutlich über 65.", "Unklar, denn die beiden Werte widersprechen sich."],
       explanation:
         "Bei „und“ müssen beide Bedingungen wahr sein. Hier ist nur die Feuchte hoch. Der hohe Druck spricht gegen Regen, deshalb gilt trocken.",
       misconception: "Bei „und“ genügt eine wahre Bedingung",
@@ -708,11 +746,8 @@ const regelTasks = kiTasksFor("welt-ki-regeln", [
     check: {
       prompt:
         "Ein Pinguin hat eine Flosse von 190 Millimetern und einen Schnabel von 55 Millimetern. Welche Klasse sagt der Baum voraus?",
-      answer: "Rotband (Klasse 0), denn schon die erste Frage entscheidet.",
-      distractors: [
-        "Gelbfuß (Klasse 2), denn der Schnabel ist über 45.",
-        "Blaustirn (Klasse 1), denn der Schnabel ist lang.",
-      ],
+      answer: "Rotband, denn schon die erste Frage entscheidet.",
+      distractors: ["Gelbfuß, denn der Schnabel ist länger als 45 mm.", "Blaustirn, denn die Flosse ist kurz, der Schnabel lang."],
       explanation:
         "Der Baum fragt zuerst nach der Flosse. 190 ist nicht größer als 200, also ist der Fall erledigt. Die Schnabelfrage kommt nur auf dem anderen Zweig.",
       misconception: "Alle Fragen eines Baums werden immer gestellt",
@@ -741,14 +776,14 @@ const regelTasks = kiTasksFor("welt-ki-regeln", [
     ],
     check: {
       prompt: "Warum startet der beste Abstand mit 1000000?",
-      answer: "Jeder echte Abstand ist kleiner, also wird der erste Trainingspunkt sicher übernommen.",
-      distractors: ["Weil Abstände immer sechsstellig sind.", "Weil das Programm sonst keinen Abstand berechnen kann."],
+      answer: "Jeder echte Abstand ist kleiner.",
+      distractors: ["Kein Abstand darf größer als dieser sein.", "So wird der erste Punkt übersprungen."],
       explanation:
         "Ein Minimum braucht einen Startwert, den jeder echte Wert unterbietet. Eine sehr große Zahl leistet das. Danach ersetzt jeder bessere Abstand den alten.",
       misconception: "Der Startwert beim Minimum ist beliebig",
     },
     stepLimit: 20000,
-    requirements: { types: ["for", "if"], extraRounds: 2 },
+    requirements: { types: ["for", "if"], extraRounds: 4 },
   },
   {
     id: regel("nachbar2"),
@@ -771,45 +806,42 @@ const regelTasks = kiTasksFor("welt-ki-regeln", [
     ],
     check: {
       prompt: "Warum darf man die Wurzel beim Vergleichen von Abständen weglassen?",
-      answer: "Die Wurzel ändert die Reihenfolge der Abstände nicht, der kleinste bleibt der kleinste.",
-      distractors: [
-        "Weil Wurzeln im Programm nicht berechnet werden können.",
-        "Weil Abstände ohne Wurzel genauer sind.",
-      ],
+      answer: "Der kleinste Abstand bleibt auch so der kleinste.",
+      distractors: ["Die Wurzel ändert an keinem der Abstände den Wert.", "Ohne Wurzel rücken nahe Punkte weiter nach vorn."],
       explanation:
         "Die Wurzel ist eine wachsende Funktion: Ist ein Wert kleiner, ist auch seine Wurzel kleiner. Zum Vergleichen reicht daher der Abstand zum Quadrat.",
       misconception: "Ohne Wurzel ist der Abstand falsch",
     },
     stepLimit: 20000,
-    requirements: { types: ["for", "if"], extraRounds: 2 },
+    requirements: { types: ["for", "if"], extraRounds: 4 },
   },
   {
     id: regel("genauigkeit"),
     title: "Genauigkeit messen",
-    subtitle: "Wie oft liegt die Regel richtig?",
+    subtitle: "Wie oft und wie liegt die Regel falsch?",
     description:
-      "Ein Modell ist nur so gut, wie seine Vorhersagen stimmen. Die Genauigkeit ist der Anteil richtiger Vorhersagen, in Prozent. Zum Messen darfst du hier die wahren Klassen der Testobjekte abfragen. Die Regel lautet: Über 160 Gramm ist es eine Birne. Zähle, wie oft sie stimmt, und gib die Genauigkeit in Prozent aus.",
-    concept: "Genauigkeit",
+      "Die Regel „über 160 Gramm ist es eine Birne“ irrt auf zwei Arten: Sie hält Äpfel für Birnen oder Birnen für Äpfel. Zum Messen darfst du die wahren Klassen der Testobjekte abfragen. Gib aus: die Genauigkeit (Anteil richtiger Vorhersagen) in Prozent, dann die Zahl der Äpfel als Birne, dann die Zahl der Birnen als Apfel.",
+    concept: "Genauigkeit und Verwechslungen",
     difficulty: 3,
     setups: [r8],
     available: [...test, "testClassOf", "for", "if", ...calc, "write"],
     starter:
-      'richtig = 0\nfor i in range(test_row_count()):\n    if test_feature(i, "gewicht") > 160:\n        vorhersage = 1\n    else:\n        vorhersage = 0\n',
+      'richtig = 0\napfel_als_birne = 0\nbirne_als_apfel = 0\nfor i in range(test_row_count()):\n    if test_feature(i, "gewicht") > 160:\n        vorhersage = 1\n    else:\n        vorhersage = 0\n',
     solution:
-      'richtig = 0\nfor i in range(test_row_count()):\n    if test_feature(i, "gewicht") > 160:\n        vorhersage = 1\n    else:\n        vorhersage = 0\n    if vorhersage == test_class_of(i):\n        richtig = richtig + 1\nwrite(100 * richtig / test_row_count())\n',
-    hint: "Vergleiche die Vorhersage mit der wahren Klasse. Jeder Treffer zählt 1. Am Ende rechnest du in Prozent um.",
+      'richtig = 0\napfel_als_birne = 0\nbirne_als_apfel = 0\nfor i in range(test_row_count()):\n    if test_feature(i, "gewicht") > 160:\n        vorhersage = 1\n    else:\n        vorhersage = 0\n    if vorhersage == test_class_of(i):\n        richtig += 1\n    else:\n        if vorhersage == 1:\n            apfel_als_birne += 1\n        else:\n            birne_als_apfel += 1\nwrite(100 * richtig / test_row_count())\nwrite(apfel_als_birne)\nwrite(birne_als_apfel)\n',
+    hint: "Vergleiche die Vorhersage mit der wahren Klasse. Bei einem Fehler zeigt die Vorhersage, welche Verwechslung es ist.",
     tips: [
       "Die Vorhersage steht schon im Starter. Es fehlt der Vergleich mit der wahren Klasse des Testobjekts.",
-      "Stimmt die Vorhersage mit „wahre Klasse von Testobjekt“ überein, wächst der Zähler richtig um 1.",
-      "Genauigkeit = 100 mal richtig geteilt durch die Zahl der Testobjekte. Gib das Ergebnis nach der Schleife aus.",
+      "Stimmt beides überein, wächst richtig. Sonst prüfst du die Vorhersage: Bei 1 wurde ein Apfel für eine Birne gehalten, bei 0 umgekehrt.",
+      "Nach der Schleife gibst du zuerst 100 · richtig / Anzahl der Testobjekte aus, dann die beiden Zähler.",
     ],
     check: {
-      prompt: "Von 20 Testobjekten sagt eine Regel 17 richtig voraus. Wie groß ist die Genauigkeit?",
-      answer: "85 Prozent, denn 17 von 20 sind richtig.",
-      distractors: ["17 Prozent, denn es sind 17 Treffer.", "3 Prozent, denn 3 Vorhersagen sind falsch."],
+      prompt: "Ein Programm soll giftige von essbaren Pilzen unterscheiden. Welcher Fehler wiegt schwerer?",
+      answer: "Ein giftiger Pilz wird als essbar eingeordnet.",
+      distractors: ["Ein essbarer Pilz wird als giftig eingeordnet.", "Beide gleich, denn jeder zählt als ein Fehler."],
       explanation:
-        "Die Genauigkeit ist Treffer durch Gesamtzahl mal 100, also 17 / 20 · 100 = 85. Sie sagt, wie groß der Anteil der richtigen Vorhersagen ist.",
-      misconception: "Genauigkeit ist die Zahl der Treffer",
+        "Die Genauigkeit zählt jeden Fehler gleich, die Folgen sind aber verschieden. Darum zählt man beide Verwechslungen getrennt. Welche schwerer wiegt, entscheiden Menschen nach dem Zweck, nicht das Programm.",
+      misconception: "Alle Fehler eines Modells sind gleich schlimm",
     },
     requirements: { types: ["for", "if", "write"], extraRounds: 3 },
   },
@@ -826,7 +858,7 @@ const regelTasks = kiTasksFor("welt-ki-regeln", [
     starter: predictFn,
     solution:
       predictFn +
-      'richtig = 0\nfor i in range(row_count()):\n    if vorhersage(feature(i, "gewicht"), feature(i, "laenge")) == class_of(i):\n        richtig = richtig + 1\nwrite(100 * richtig / row_count())\nrichtig = 0\nfor i in range(test_row_count()):\n    if vorhersage(test_feature(i, "gewicht"), test_feature(i, "laenge")) == test_class_of(i):\n        richtig = richtig + 1\nwrite(100 * richtig / test_row_count())\n',
+      'richtig = 0\nfor i in range(row_count()):\n    if vorhersage(feature(i, "gewicht"), feature(i, "laenge")) == class_of(i):\n        richtig += 1\nwrite(100 * richtig / row_count())\nrichtig = 0\nfor i in range(test_row_count()):\n    if vorhersage(test_feature(i, "gewicht"), test_feature(i, "laenge")) == test_class_of(i):\n        richtig += 1\nwrite(100 * richtig / test_row_count())\n',
     hint: "Die Funktion vorhersage(x, y) ist schon fertig. Du rufst sie einmal für alle Trainingsdaten und einmal für alle Testobjekte auf und zählst die Treffer.",
     tips: [
       "Zwei Schleifen mit je einem Zähler: Die erste geht über die Trainingsdaten, die zweite über die Testobjekte.",
@@ -835,11 +867,8 @@ const regelTasks = kiTasksFor("welt-ki-regeln", [
     ],
     check: {
       prompt: "Das Modell erreicht auf den Trainingsdaten 100 Prozent, auf neuen Daten 70 Prozent. Was heißt das?",
-      answer: "Die 100 Prozent sagen wenig. Für neue Daten zählt die Genauigkeit auf den Testdaten.",
-      distractors: [
-        "Die Testdaten sind falsch, denn das Modell ist perfekt.",
-        "Das Modell ist zu 85 Prozent genau, denn man nimmt den Durchschnitt.",
-      ],
+      answer: "Für neue Daten zählt der Wert auf den Testdaten.",
+      distractors: ["Das Modell ist zu 85 Prozent genau, im Mittel aus beiden.", "Die Testdaten sind fehlerhaft, das Modell ist ja perfekt."],
       explanation:
         "Ein Modell kann Trainingsdaten auswendig kennen. Erst Testdaten, die es nie gesehen hat, zeigen, wie gut es verallgemeinert. Darum trennt man beide streng.",
       misconception: "Gute Ergebnisse auf den Trainingsdaten beweisen ein gutes Modell",
@@ -875,7 +904,7 @@ const regelTasks = kiTasksFor("welt-ki-regeln", [
     starter:
       'for i in range(test_row_count()):\n    x = test_feature(i, "kelch")\n    y = test_feature(i, "blatt")\n    benutzt = []\n    for j in range(row_count()):\n        benutzt.append(0)\n    stimmen = 0\n',
     solution:
-      'for i in range(test_row_count()):\n    x = test_feature(i, "kelch")\n    y = test_feature(i, "blatt")\n    benutzt = []\n    for j in range(row_count()):\n        benutzt.append(0)\n    stimmen = 0\n    for runde in range(3):\n        beste = 1000000\n        wahl = 0\n        for j in range(row_count()):\n            dx = x - feature(j, "kelch")\n            dy = y - feature(j, "blatt")\n            d = dx * dx + dy * dy\n            if benutzt[j] == 0 and d < beste:\n                beste = d\n                wahl = j\n        benutzt[wahl] = 1\n        stimmen = stimmen + class_of(wahl)\n    if stimmen >= 2:\n        assign_class(i, 1)\n    else:\n        assign_class(i, 0)\n',
+      'for i in range(test_row_count()):\n    x = test_feature(i, "kelch")\n    y = test_feature(i, "blatt")\n    benutzt = []\n    for j in range(row_count()):\n        benutzt.append(0)\n    stimmen = 0\n    for runde in range(3):\n        beste = 1000000\n        wahl = 0\n        for j in range(row_count()):\n            dx = x - feature(j, "kelch")\n            dy = y - feature(j, "blatt")\n            d = dx * dx + dy * dy\n            if benutzt[j] == 0 and d < beste:\n                beste = d\n                wahl = j\n        benutzt[wahl] = 1\n        stimmen += class_of(wahl)\n    if stimmen >= 2:\n        assign_class(i, 1)\n    else:\n        assign_class(i, 0)\n',
     hint: "Suche dreimal den nächsten Nachbarn. Nach jedem Fund markierst du ihn als benutzt, damit er beim nächsten Mal übersprungen wird.",
     tips: [
       "Eine Liste benutzt hat für jeden Trainingspunkt eine 0. Sie hilft dir, schon gefundene Nachbarn zu überspringen.",
@@ -884,17 +913,44 @@ const regelTasks = kiTasksFor("welt-ki-regeln", [
     ],
     check: {
       prompt: "Warum hilft die Abstimmung von drei Nachbarn gegen einen falsch beschrifteten Trainingspunkt?",
-      answer: "Ein einzelner Fehler wird von den zwei anderen Nachbarn überstimmt.",
-      distractors: [
-        "Weil drei Nachbarn immer genauer messen als einer.",
-        "Weil der falsche Punkt dadurch aus den Daten verschwindet.",
-      ],
+      answer: "Die zwei anderen Nachbarn überstimmen den Fehler.",
+      distractors: ["Der falsche Punkt fällt dabei aus den Daten heraus.", "Drei Abstände werden genauer gemessen als einer."],
       explanation:
         "Der falsche Punkt bleibt in den Daten, aber er hat nur eine Stimme von dreien. Solange die anderen beiden richtig liegen, entscheidet die Mehrheit richtig.",
       misconception: "Mehr Nachbarn korrigieren die Daten selbst",
     },
     stepLimit: 60000,
-    requirements: { types: ["for", "if", "setItem"], extraRounds: 2 },
+    requirements: { types: ["for", "if"], extraRounds: 2 },
+  },
+  {
+    id: regel("ueberanpassung"),
+    title: "Zu genau gelernt",
+    subtitle: "Überanpassung",
+    role: "transfer",
+    description:
+      "Einige Trainingspunkte sind falsch beschriftet, und mit k = 1 gibt das Modell auch diese Fehler genau wieder. Passt sich ein Modell den Trainingsdaten samt ihrer Fehler an, heißt das Überanpassung. Miss mit vorhersage1 (k = 1) und vorhersage3 (k = 3) die Genauigkeit in Prozent und gib aus: k = 1 Training, k = 1 Test, k = 3 Training, k = 3 Test.",
+    concept: "Überanpassung",
+    difficulty: 4,
+    setups: [rOver],
+    available: [...nnTools, ...test, "testClassOf", "write"],
+    starter: knnFns,
+    solution: overfitSolution,
+    hint: "Die beiden Funktionen sind fertig. Du zählst ihre Treffer einmal auf den Trainingsdaten und einmal auf den Testobjekten.",
+    tips: [
+      "Zwei Schleifen: eine über die Datensätze, eine über die Testobjekte. In jeder fragst du beide Funktionen.",
+      "Führe zwei Zähler, einen je Funktion, und setze sie vor der zweiten Schleife wieder auf 0.",
+      "Merke dir die beiden Trainingswerte in Variablen. So kannst du am Ende in der verlangten Reihenfolge ausgeben.",
+    ],
+    check: {
+      prompt: "Mit k = 1 sind es im Training 100 Prozent, mit k = 3 weniger. Was ist für neue Daten besser?",
+      answer: "Das zeigen erst Testdaten, nicht das Training.",
+      distractors: ["k = 1, denn im Training macht es keinen Fehler.", "k = 3, denn mehr Nachbarn sind immer besser."],
+      explanation:
+        "100 Prozent im Training heißen bei k = 1 nur, dass jeder Punkt sich selbst wiederfindet, samt falscher Beschriftung. Ein größeres k glättet solche Fehler, ein zu großes übersieht aber auch echte Unterschiede.",
+      misconception: "Das Modell mit den besten Trainingswerten ist das beste",
+    },
+    stepLimit: 40000,
+    requirements: { types: ["for", "if", "define"], extraRounds: 2 },
   },
   {
     id: regel("verzerrt"),
@@ -910,7 +966,7 @@ const regelTasks = kiTasksFor("welt-ki-regeln", [
     starter: predictFn,
     solution:
       predictFn +
-      'richtig = 0\nbirnen = 0\nerkannt = 0\nfor i in range(test_row_count()):\n    v = vorhersage(test_feature(i, "gewicht"), test_feature(i, "laenge"))\n    w = test_class_of(i)\n    if v == w:\n        richtig = richtig + 1\n    if w == 1:\n        birnen = birnen + 1\n        if v == 1:\n            erkannt = erkannt + 1\nwrite(100 * richtig / test_row_count())\nwrite(100 * erkannt / birnen)\n',
+      'richtig = 0\nbirnen = 0\nerkannt = 0\nfor i in range(test_row_count()):\n    v = vorhersage(test_feature(i, "gewicht"), test_feature(i, "laenge"))\n    w = test_class_of(i)\n    if v == w:\n        richtig += 1\n    if w == 1:\n        birnen += 1\n        if v == 1:\n            erkannt += 1\nwrite(100 * richtig / test_row_count())\nwrite(100 * erkannt / birnen)\n',
     hint: "Du brauchst drei Zähler: richtige Vorhersagen insgesamt, Birnen insgesamt und erkannte Birnen.",
     tips: [
       "Die Funktion vorhersage(x, y) ist fertig. Zähle in einer Schleife über die Testobjekte, wie oft sie mit der wahren Klasse übereinstimmt.",
@@ -919,11 +975,8 @@ const regelTasks = kiTasksFor("welt-ki-regeln", [
     ],
     check: {
       prompt: "Ein Modell hat 85 Prozent Genauigkeit, erkennt aber nur 30 Prozent der Birnen. Was zeigt das?",
-      answer: "Die Gesamtzahl täuscht. Das Modell ist bei der seltenen Klasse schlecht, weil es dort wenige Beispiele sah.",
-      distractors: [
-        "Das Modell ist insgesamt sehr gut, die Birnen sind nicht wichtig.",
-        "Die Daten sind genau richtig verteilt.",
-      ],
+      answer: "Bei der seltenen Klasse ist das Modell schlecht.",
+      distractors: ["Das Modell ist gut, denn 85 Prozent sind ein hoher Wert.", "Die Birnen sind in den Testdaten wohl falsch beschriftet."],
       explanation:
         "Bei schiefen Daten bestimmt die große Klasse die Gesamtgenauigkeit. Wer die seltene Klasse nicht einzeln prüft, übersieht Fehler. Gerade bei Menschen kann das benachteiligen.",
       misconception: "Eine hohe Gesamtgenauigkeit heißt, dass alle Gruppen gut erkannt werden",
@@ -1002,8 +1055,33 @@ const p7 = round({
   labels: ["w1 nach der Epoche", "w2 nach der Epoche", "b nach der Epoche"],
   random: { kind: "points", n: [6, 8] },
 });
-const p8and = logicSetup(AND, { separate: true, expectLines: true });
-const p8or = logicSetup(OR, { separate: true, expectLines: true });
+const NAND = [1, 1, 1, 0];
+/** Feste Punktwolke mit denselben Merkmalsnamen wie die Logik-Tabelle. */
+const cloud = (rows: number[][], classes: number[], more: Partial<KiSetup>): KiSetup => ({
+  theme: "punkte",
+  rows,
+  classes,
+  w0: [0, 0, 0],
+  lr: 1,
+  ...more,
+});
+const training = { separate: true, expectLines: true };
+// Sichtbar ist der zweite Fall (AND).
+const p8 = [
+  logicSetup(NAND, training),
+  logicSetup(AND, training),
+  logicSetup(OR, training),
+  cloud(
+    [[7, 5], [4, 2], [2, 3], [6, 0], [9, 5], [6, 8], [8, 9], [10, 6]],
+    [1, 0, 0, 0, 1, 1, 1, 1],
+    training,
+  ),
+  cloud(
+    [[7, 1], [3, 10], [9, 9], [3, 1], [6, 9], [9, 10], [1, 10], [5, 8], [4, 9]],
+    [1, 0, 1, 1, 0, 1, 0, 0, 0],
+    training,
+  ),
+];
 const p9 = round({
   theme: "punkte",
   separate: true,
@@ -1014,38 +1092,62 @@ const p9 = round({
   labels: ["Zahl der Epochen"],
   random: { kind: "points", n: [8, 10] },
 });
+const pNeu = round({
+  theme: "punkte",
+  separate: true,
+  classify: { minAccuracy: 4 / 6 },
+  lr: 1,
+  w0: [0, 0, 0],
+  random: { kind: "predict", n: [8, 10], nTest: 6 },
+});
 const p10 = round({
   theme: "punkte",
   answer: "epochsWeights",
-  labels: ["Zahl der Epochen", "w1", "w2", "b"],
+  labels: [
+    "Lauf 1: Zahl der Epochen",
+    "Lauf 1: w1",
+    "Lauf 1: w2",
+    "Lauf 1: b",
+    "Lauf 2: Zahl der Epochen",
+    "Lauf 2: w1",
+    "Lauf 2: w2",
+    "Lauf 2: b",
+  ],
   random: { kind: "lrStart", n: [6, 8] },
 });
-// Feste Vergleichsrunden (Reihenfolge der Eingaben: Lernrate, w1, w2, b). Bei Start 0 ändert die Lernrate
-// nur die Größe der Gewichte, nicht die Epochenzahl. Bei anderem Start kann sie auch die Epochenzahl ändern.
-const p10rows = [[0, 5], [5, 9], [7, 1], [1, 3], [4, 4], [6, 1], [6, 6], [4, 9], [8, 8]];
-const p10classes = [1, 0, 1, 1, 1, 1, 0, 0, 0];
-const p10fixed = (inputs: number[]): KiSetup =>
+// Feste Vergleichsrunden, je Lauf Lernrate, w1, w2, b: erst Start 0, dann Start 2, −1, 3 mit derselben
+// Lernrate. Bei Start 0 ändert die Lernrate nur die Größe der Gewichte, nicht die Epochenzahl.
+const p10rows = [[7, 1], [2, 2], [4, 5], [4, 6], [0, 1], [4, 3]];
+const p10classes = [1, 1, 0, 0, 1, 1];
+const p10fixed = (lr: number): KiSetup =>
   (({ random: _ohneZufall, ...fest }) => fest)(
-    edge(p10, { rows: p10rows, classes: p10classes, inputs, w0: inputs.slice(1), lr: inputs[0] }),
+    edge(p10, { rows: p10rows, classes: p10classes, inputs: [lr, 0, 0, 0, lr, 2, -1, 3], lr }),
   ) as KiSetup;
-const p10zero1 = p10fixed([1, 0, 0, 0]);
-const p10zero4 = p10fixed([4, 0, 0, 0]);
-const p10start1 = p10fixed([1, 2, -1, 3]);
-const p10start2 = p10fixed([2, 2, -1, 3]);
 const p11 = round({
   theme: "logik",
   rows: GRID,
   classes: XOR,
   answer: "xorTrain",
   expectLines: true,
-  labels: ["Fehler in der letzten Epoche"],
+  labels: ["Fehler in der letzten Epoche", "w1", "w2", "b"],
   random: { kind: "xor" },
 });
-const p12 = (classes: number[]): KiSetup =>
-  logicSetup(classes, {
-    answer: "bestLine",
-    labels: ["Zahl der richtig eingeordneten Punkte der besten Gerade"],
-  });
+const best: Partial<KiSetup> = {
+  answer: "bestLine",
+  labels: ["Zahl der richtig eingeordneten Punkte der besten Gerade"],
+};
+// Sichtbar ist der zweite Fall (XOR).
+const p12 = [
+  logicSetup(AND, best),
+  logicSetup(XOR, best),
+  logicSetup(OR, best),
+  cloud([[0, 0], [1, 3], [3, 1], [0, 1], [4, 3], [1, 0], [1, 2], [3, 2]], [1, 0, 0, 0, 1, 0, 1, 1], best),
+  cloud(
+    [[0, 1], [2, 0], [3, 2], [4, 1], [1, 1], [2, 4], [3, 1], [4, 0], [2, 1]],
+    [0, 1, 0, 1, 1, 0, 1, 1, 0],
+    best,
+  ),
+];
 
 /** Ein Durchgang durch die Trainingsdaten mit der Lernregel (Zeilen im Rumpf einer Schleife über i). */
 const passLines = (rate: string): string[] => [
@@ -1058,7 +1160,7 @@ const passLines = (rate: string): string[] => [
   "    ausgabe = 0",
   "fehler = class_of(i) - ausgabe",
   "if fehler != 0:",
-  "    falsch = falsch + 1",
+  "    falsch += 1",
   `w1 = w1 + ${rate}fehler * x1`,
   `w2 = w2 + ${rate}fehler * x2`,
   `b = b + ${rate}fehler`,
@@ -1066,6 +1168,7 @@ const passLines = (rate: string): string[] => [
 const pad = (lines: string[], spaces: number) =>
   lines.map((line) => " ".repeat(spaces) + line).join("\n");
 const zero = "w1 = 0\nw2 = 0\nb = 0\n";
+const trained = `${zero}falsch = 1\nwhile falsch > 0:\n    falsch = 0\n    for i in range(row_count()):\n${pad(passLines(""), 8)}\n`;
 const trainTools = [...data, "classOf", "for", "if", ...calc];
 
 const perzeptronTasks = kiTasksFor("welt-ki-perzeptron", [
@@ -1086,12 +1189,12 @@ const perzeptronTasks = kiTasksFor("welt-ki-perzeptron", [
     tips: [
       "Die Eingaben kommen in der Reihenfolge x1, x2, w1, w2, b. Der Starter liest sie schon alle ein.",
       "Rechne w1 mal x1, dazu w2 mal x2, dazu b.",
-      "s = w1 * x1 + w2 * x2 + b. Gib s danach aus.",
+      "s = w1 * x1 + … Ergänze den zweiten Summanden und den Bias und gib s aus.",
     ],
     check: {
       prompt: "Es ist x1 = 2, x2 = 3, w1 = 1, w2 = −1 und b = 4. Wie groß ist s?",
-      answer: "3, denn 1 · 2 + (−1) · 3 + 4 = 3.",
-      distractors: ["5, denn man addiert nur die Eingaben.", "9, denn 2 + 3 + 4 = 9."],
+      answer: "3, denn 2 − 3 + 4 = 3.",
+      distractors: ["9, denn 2 + 3 + 4 = 9.", "−1, denn 2 − 3 = −1."],
       explanation:
         "Jede Eingabe zählt mit ihrem Gewicht, also 2 − 3 + 4 = 3. Ein negatives Gewicht schwächt eine Eingabe, ein positives verstärkt sie.",
       misconception: "Die Gewichte werden einfach dazugezählt",
@@ -1121,8 +1224,8 @@ const perzeptronTasks = kiTasksFor("welt-ki-perzeptron", [
     ],
     check: {
       prompt: "Die Summe ist s = 0. Was gibt das Perzeptron aus?",
-      answer: "1, denn die Stufe feuert schon bei s = 0.",
-      distractors: ["0, denn 0 heißt: nichts passiert.", "Es gibt keine Ausgabe, denn s = 0 ist nicht erlaubt."],
+      answer: "1, denn die Stufe feuert schon bei 0.",
+      distractors: ["0, denn bei 0 passiert noch gar nichts.", "Keine, denn 0 liegt genau auf der Kante."],
       explanation:
         "Die Regel lautet „s größer oder gleich 0“. Genau auf der Schwelle ist das Perzeptron also aktiv. Dieser Randfall ist eine häufige Fehlerquelle.",
       misconception: "Bei s = 0 bleibt das Perzeptron still",
@@ -1150,13 +1253,13 @@ const perzeptronTasks = kiTasksFor("welt-ki-perzeptron", [
     ],
     check: {
       prompt: "Was bewirkt „gib zurück“ (in Python return) in einer Funktion?",
-      answer: "Es beendet die Funktion und gibt einen Wert an die Stelle zurück, an der sie aufgerufen wurde.",
-      distractors: ["Es gibt den Wert auf dem Bildschirm aus.", "Es startet die Funktion von vorn."],
+      answer: "Die Funktion endet und liefert den Wert zurück.",
+      distractors: ["Der Wert wird sofort im Ausgabefeld angezeigt.", "Die Funktion beginnt mit diesem Wert noch einmal."],
       explanation:
         "„gib zurück“ (return) liefert das Ergebnis an den Aufrufer. Ausgegeben wird erst, wenn du es mit „gib … aus“ selbst tust, so wie hier in der Schleife.",
       misconception: "„gib zurück“ druckt den Wert",
     },
-    requirements: { types: ["define", "for", "write"], extraRounds: 3 },
+    requirements: { types: ["define", "for", "write"], tragend: ["return"], extraRounds: 3 },
   },
   {
     id: perz("and"),
@@ -1178,8 +1281,8 @@ const perzeptronTasks = kiTasksFor("welt-ki-perzeptron", [
     ],
     check: {
       prompt: "Warum kann ein Perzeptron mit einer einzigen Geraden AND lösen?",
-      answer: "Die Klasse 1 liegt auf einer Seite, die Klasse 0 auf der anderen, dazwischen passt eine Gerade.",
-      distractors: ["Weil AND nur zwei Eingaben hat.", "Weil ein Perzeptron jede Aufgabe mit zwei Eingaben lösen kann."],
+      answer: "Eine Gerade kann (1, 1) von den anderen trennen.",
+      distractors: ["Ein Perzeptron löst jede Aufgabe mit zwei Eingaben.", "AND hat nur eine Ausgabe, darum genügt eine Gerade."],
       explanation:
         "Ein Perzeptron kann nur Daten trennen, die sich durch eine Gerade (allgemein eine Ebene) trennen lassen. Bei AND ist das der Fall. Wie es bei anderen Aufgaben aussieht, zeigt später XOR.",
       misconception: "Ein Perzeptron löst jede Aufgabe mit zwei Eingaben",
@@ -1197,7 +1300,7 @@ const perzeptronTasks = kiTasksFor("welt-ki-perzeptron", [
     available: [...data, "classOf", "read", "for", "if", ...calc, "write"],
     starter: "w1 = read()\nw2 = read()\nb = read()\nfehler = 0\n",
     solution:
-      'w1 = read()\nw2 = read()\nb = read()\nfehler = 0\nfor i in range(row_count()):\n    s = w1 * feature(i, "x1") + w2 * feature(i, "x2") + b\n    if s >= 0:\n        ausgabe = 1\n    else:\n        ausgabe = 0\n    if ausgabe != class_of(i):\n        fehler = fehler + 1\nwrite(fehler)\n',
+      'w1 = read()\nw2 = read()\nb = read()\nfehler = 0\nfor i in range(row_count()):\n    s = w1 * feature(i, "x1") + w2 * feature(i, "x2") + b\n    if s >= 0:\n        ausgabe = 1\n    else:\n        ausgabe = 0\n    if ausgabe != class_of(i):\n        fehler += 1\nwrite(fehler)\n',
     hint: "Pro Punkt: Ausgabe des Perzeptrons berechnen und mit der Klasse vergleichen. Weichen beide ab, wächst der Zähler.",
     tips: [
       "Du brauchst eine Schleife über alle Datensätze und einen Zähler für die Fehler.",
@@ -1206,8 +1309,8 @@ const perzeptronTasks = kiTasksFor("welt-ki-perzeptron", [
     ],
     check: {
       prompt: "Die Ausgabe ist 1, die Klasse des Punktes ist 0. Was ist das?",
-      answer: "Ein Fehler, denn Ausgabe und Klasse sind verschieden.",
-      distractors: ["Ein Treffer, denn die Ausgabe ist größer.", "Kein Fehler, denn 1 und 0 sind beide erlaubt."],
+      answer: "Ein Fehler, denn beide sind verschieden.",
+      distractors: ["Ein Treffer, denn die Ausgabe ist größer.", "Kein Fehler, denn 0 und 1 sind erlaubt."],
       explanation:
         "Ein Fehler liegt immer dann vor, wenn die Ausgabe nicht der Klasse entspricht, egal in welche Richtung. Genau diese Abweichung nutzt später die Lernregel.",
       misconception: "Nur zu kleine Ausgaben sind Fehler",
@@ -1237,8 +1340,8 @@ const perzeptronTasks = kiTasksFor("welt-ki-perzeptron", [
     ],
     check: {
       prompt: "Das Ziel ist 1, die Ausgabe war 0, x1 = 3 und die Lernrate 1. Wie ändert sich w1?",
-      answer: "Es wird um 3 größer, denn 1 · 1 · 3 = 3.",
-      distractors: ["Es wird um 3 kleiner, denn die Ausgabe war zu klein.", "Es ändert sich nicht, denn x1 ist kein Gewicht."],
+      answer: "Es wird um 3 größer.",
+      distractors: ["Es wird um 3 kleiner.", "Es wird um 1 größer."],
       explanation:
         "Der Fehler ist 1 − 0 = 1. Dann gilt Änderung = Lernrate · Fehler · x1 = 3. Das Gewicht wächst, damit die Summe bei dieser Eingabe beim nächsten Mal größer wird.",
       misconception: "Bei einer zu kleinen Ausgabe werden die Gewichte kleiner",
@@ -1265,8 +1368,8 @@ const perzeptronTasks = kiTasksFor("welt-ki-perzeptron", [
     ],
     check: {
       prompt: "Warum werden w1, w2 und b vor der Schleife auf 0 gesetzt und nicht in der Schleife?",
-      answer: "Sonst würde jeder Datensatz bei 0 neu anfangen und nichts würde gelernt.",
-      distractors: ["Weil Variablen in Schleifen nicht verändert werden dürfen.", "Weil 0 die beste Startwahl ist."],
+      answer: "Sonst ginge bei jedem Datensatz das Gelernte verloren.",
+      distractors: ["Variablen darf man innerhalb von Schleifen nicht neu setzen.", "Nur mit einem Start bei genau 0 kann es überhaupt lernen."],
       explanation:
         "Die Gewichte sind das Gedächtnis des Perzeptrons. Sie müssen von einem Datensatz zum nächsten erhalten bleiben. Nur der Start gehört vor die Schleife.",
       misconception: "Variablen werden in jedem Durchlauf neu gestartet",
@@ -1278,11 +1381,11 @@ const perzeptronTasks = kiTasksFor("welt-ki-perzeptron", [
     title: "AND und OR lernen",
     subtitle: "Epochen, bis nichts mehr falsch ist",
     description:
-      "Jetzt lernt das Perzeptron selbst. Es wiederholt Epochen, bis eine Epoche ganz ohne Fehler bleibt. Zeige am Ende jeder Epoche die Gerade mit „zeige Gerade“, auch am Ende der letzten, fehlerfreien. So siehst du, wie sie sich dreht. Dasselbe Programm muss AND und OR lernen.",
+      "Jetzt lernt das Perzeptron selbst: Es wiederholt Epochen, bis eine ganz ohne Fehler bleibt. Zeige am Ende jeder Epoche die Gerade mit „zeige Gerade“, auch am Ende der letzten. Dasselbe Programm muss AND, OR, NAND und zwei Punktwolken lernen.",
     concept: "Training bis fehlerfrei",
     difficulty: 4,
-    setups: [p8and, p8or],
-    caseNames: ["AND", "OR"],
+    setups: p8,
+    caseNames: ["NAND", "AND", "OR", "Punktwolke 1", "Punktwolke 2"],
     available: [...trainTools, "showLine", "while"],
     starter: `${zero}falsch = 0\nfor i in range(row_count()):\n${pad(passLines(""), 4)}\nshow_line(w1, w2, b)\n`,
     solution: `${zero}falsch = 1\nwhile falsch > 0:\n    falsch = 0\n    for i in range(row_count()):\n${pad(passLines(""), 8)}\n    show_line(w1, w2, b)\n`,
@@ -1294,11 +1397,8 @@ const perzeptronTasks = kiTasksFor("welt-ki-perzeptron", [
     ],
     check: {
       prompt: "Warum endet das Training erst, wenn eine ganze Epoche ohne Fehler war?",
-      answer: "Nach einer Änderung können frühere Datensätze wieder falsch sein. Erst eine fehlerfreie Epoche zeigt, dass alle stimmen.",
-      distractors: [
-        "Weil jede Epoche genau einen Fehler behebt.",
-        "Weil das Perzeptron sonst nicht weiß, wie viele Datensätze es gibt.",
-      ],
+      answer: "Eine Änderung kann frühere Punkte wieder falsch machen.",
+      distractors: ["Jede Epoche behebt immer genau einen der vorhandenen Fehler.", "Der letzte Datensatz ist stets der schwierigste von allen."],
       explanation:
         "Jede Änderung der Gewichte kann einen Punkt reparieren und einen anderen verschlechtern. Das Perzeptron-Verfahren findet bei trennbaren Daten aber nach endlich vielen Epochen eine Lösung.",
       misconception: "Wenn der letzte Datensatz stimmt, ist das Training fertig",
@@ -1318,7 +1418,7 @@ const perzeptronTasks = kiTasksFor("welt-ki-perzeptron", [
     setups: [p9],
     available: [...trainTools, "showLine", "while", "write"],
     starter: `${zero}falsch = 1\nepochen = 0\n`,
-    solution: `${zero}falsch = 1\nepochen = 0\nwhile falsch > 0:\n    falsch = 0\n    epochen = epochen + 1\n    for i in range(row_count()):\n${pad(passLines(""), 8)}\n    show_line(w1, w2, b)\nwrite(epochen)\n`,
+    solution: `${zero}falsch = 1\nepochen = 0\nwhile falsch > 0:\n    falsch = 0\n    epochen += 1\n    for i in range(row_count()):\n${pad(passLines(""), 8)}\n    show_line(w1, w2, b)\nwrite(epochen)\n`,
     hint: "Das ist das Training von eben. Neu ist nur ein Zähler für die Epochen, den du am Ende ausgibst.",
     tips: [
       "Der Starter legt den Epochenzähler an. Er wächst bei jedem Durchgang der „solange“-Schleife um 1.",
@@ -1327,8 +1427,8 @@ const perzeptronTasks = kiTasksFor("welt-ki-perzeptron", [
     ],
     check: {
       prompt: "Die Punkte lassen sich nicht durch eine Gerade trennen. Was passiert mit dem Training?",
-      answer: "Es endet nie von selbst, denn es bleibt in jeder Epoche mindestens ein Fehler.",
-      distractors: ["Es endet nach genau einer Epoche.", "Es findet eine gekrümmte Linie, die alle Punkte trennt."],
+      answer: "Es endet nie, denn jede Epoche hat einen Fehler.",
+      distractors: ["Es endet, sobald die meisten Punkte richtig sind.", "Es findet eine krumme Linie, die alle Punkte trennt."],
       explanation:
         "Nur trennbare Daten bringen das Perzeptron-Verfahren zum Ende. Sonst ändern sich die Gewichte in jeder Epoche weiter, und das Training endet nie. Ein Programm sollte dann eine Obergrenze für die Epochen haben.",
       misconception: "Das Perzeptron findet immer eine Lösung",
@@ -1337,37 +1437,59 @@ const perzeptronTasks = kiTasksFor("welt-ki-perzeptron", [
     requirements: { types: ["while", "for", "if", "write"], extraRounds: 2 },
   },
   {
+    id: perz("vorhersage"),
+    title: "Neue Punkte vorhersagen",
+    subtitle: "Trainiert heißt nicht fehlerfrei",
+    role: "transfer",
+    description:
+      "Das Training steht schon da, zeige danach die Gerade mit „zeige Gerade“. Ordne dann jedes Testobjekt mit den gelernten Gewichten einer Klasse zu. Die Testobjekte liegen nahe an der Grenze, mindestens 4 von 6 müssen stimmen.",
+    concept: "Vorhersagen für neue Daten",
+    difficulty: 4,
+    setups: [pNeu],
+    available: [...trainTools, ...test, "assignClass", "showLine", "while"],
+    starter: trained,
+    solution: `${trained}show_line(w1, w2, b)\nfor i in range(test_row_count()):\n    if w1 * test_feature(i, "x1") + w2 * test_feature(i, "x2") + b >= 0:\n        assign_class(i, 1)\n    else:\n        assign_class(i, 0)\n`,
+    hint: "Beim Vorhersagen wird nicht mehr gelernt: Die Gewichte bleiben, du rechnest nur die Summe jedes Testobjekts aus.",
+    tips: [
+      "Nach der „solange“-Schleife stehen w1, w2 und b fest. Zeige mit ihnen zuerst die Gerade.",
+      "Eine neue Schleife geht über die Testobjekte. Ihre Werte holst du mit „Merkmal … von Testobjekt …“.",
+      "Ist die gewichtete Summe mindestens 0, ordne Klasse 1 zu, sonst Klasse 0.",
+    ],
+    check: {
+      prompt: "Das Training war fehlerfrei, ein neuer Punkt wird trotzdem falsch zugeordnet. Warum?",
+      answer: "Die Daten legen die Grenze nur ungefähr fest.",
+      distractors: ["Das Training war wohl doch falsch programmiert.", "Beim Testen ändern sich die Gewichte noch."],
+      explanation:
+        "Viele Geraden trennen die Trainingsdaten, aber nicht jede passt zu neuen Punkten. Fehlerfreies Training garantiert keine fehlerfreien Vorhersagen. Wird so ein Modell eingesetzt, müssen Menschen die Ergebnisse prüfen und den Einsatz verantworten.",
+      misconception: "Ein fehlerfrei trainiertes Modell hat immer recht",
+    },
+    stepLimit: 40000,
+    requirements: { types: ["while", "for", "if"], extraRounds: 2 },
+  },
+  {
     id: perz("lernrate"),
     title: "Startgewichte und Lernrate",
     subtitle: "Wie viele Epochen dauert es?",
     description:
-      "Die Lernrate bestimmt, wie stark jeder Fehler die Gewichte verschiebt. Lies zuerst die Lernrate, dann w1, w2 und b als Startwerte ein. Trainiere bis zu einer fehlerfreien Epoche. Gib aus, wie viele Epochen du gebraucht hast. Die letzte, fehlerfreie Epoche zählt mit. Gib danach w1, w2 und b. Vergleiche die Runden mit Start 0 und die Runden mit einem anderen Start. Was fällt dir auf?",
+      "Die Lernrate bestimmt, wie stark jeder Fehler die Gewichte verschiebt. Trainiere zweimal nacheinander: Lies je Lauf Lernrate, w1, w2 und b ein, lerne bis zu einer fehlerfreien Epoche und gib die Zahl der Epochen, dann w1, w2 und b aus. Lauf 1 startet bei 0, Lauf 2 woanders: Was fällt dir beim Vergleich auf?",
     concept: "Lernrate und Startgewichte",
     difficulty: 5,
-    setups: [p10, p10zero1, p10zero4, p10start1, p10start2],
-    caseNames: [
-      "Zufällige Runde",
-      "Start 0, Lernrate 1",
-      "Start 0, Lernrate 4",
-      "Start 2, −1, 3 und Lernrate 1",
-      "Start 2, −1, 3 und Lernrate 2",
-    ],
+    setups: [p10, p10fixed(1), p10fixed(2), p10fixed(4)],
+    caseNames: ["Zufällige Runde", "Lernrate 1", "Lernrate 2", "Lernrate 4"],
     available: [...trainTools, "read", "while", "write"],
-    starter: "lernrate = read()\nw1 = read()\nw2 = read()\nb = read()\nepochen = 0\nfalsch = 1\n",
-    solution: `lernrate = read()\nw1 = read()\nw2 = read()\nb = read()\nepochen = 0\nfalsch = 1\nwhile falsch > 0:\n    falsch = 0\n    epochen = epochen + 1\n    for i in range(row_count()):\n${pad(passLines("lernrate * "), 8)}\nwrite(epochen)\nwrite(w1)\nwrite(w2)\nwrite(b)\n`,
-    hint: "Die Lernrate taucht jetzt in jeder Änderung auf: lernrate mal Fehler mal Eingabe. Eine Gerade musst du hier nicht zeigen. Gib nach dem Training erst die Epochen aus, dann w1, w2 und b.",
+    starter:
+      "for lauf in range(2):\n    lernrate = read()\n    w1 = read()\n    w2 = read()\n    b = read()\n    epochen = 0\n    falsch = 1\n",
+    solution: `for lauf in range(2):\n    lernrate = read()\n    w1 = read()\n    w2 = read()\n    b = read()\n    epochen = 0\n    falsch = 1\n    while falsch > 0:\n        falsch = 0\n        epochen += 1\n        for i in range(row_count()):\n${pad(passLines("lernrate * "), 12)}\n    write(epochen)\n    write(w1)\n    write(w2)\n    write(b)\n`,
+    hint: "Ein Lauf ist das Training von eben, nur mit der Lernrate in jeder Änderung. Alles steht in der Schleife über die zwei Läufe.",
     tips: [
-      "Lies die vier Startwerte in der Reihenfolge Lernrate, w1, w2, b ein. Dann trainierst du wie bisher.",
-      "In der Lernregel steht jetzt die Lernrate als Faktor, auch beim Bias.",
-      "Gib nach dem Training die Zahl der Epochen aus, danach w1, w2 und b. Der Zähler wächst am Anfang jeder Epoche.",
+      "Der Starter liest je Lauf die vier Startwerte ein. Darunter, noch in der Schleife „für lauf“, trainierst du wie bisher.",
+      "In der Lernregel steht jetzt die Lernrate als Faktor, auch beim Bias. Eine Gerade musst du nicht zeigen.",
+      "Die vier Ausgaben stehen hinter der „solange“-Schleife, aber noch in der Schleife über die Läufe.",
     ],
     check: {
       prompt: "Alle Startgewichte sind 0. Was ändert eine größere Lernrate?",
-      answer: "Alle Gewichte werden mit demselben Faktor multipliziert (gestreckt), die Trennlinie und die Zahl der Epochen bleiben gleich.",
-      distractors: [
-        "Das Training braucht weniger Epochen, weil die Schritte größer sind.",
-        "Die Gewichte bleiben gleich, nur die Gerade ändert sich.",
-      ],
+      answer: "Die Gewichte wachsen mit, die Epochen bleiben gleich.",
+      distractors: ["Das Training braucht weniger Epochen, weil es schneller lernt.", "Die Gewichte bleiben gleich, nur die Gerade verschiebt sich."],
       explanation:
         "Jeder Schritt ist Lernrate mal Fehler mal Eingabe. Bei Start 0 besteht jedes Gewicht nur aus solchen Schritten, also ist es die Lernrate mal eine Zahl, die nur von den Fehlern abhängt. Ob ein Punkt richtig liegt, entscheidet nur das Vorzeichen der Summe, und das ändert sich nicht, wenn man alle Gewichte mit demselben positiven Faktor streckt. Darum laufen alle Epochen gleich ab, nur die Gewichte sind um diesen Faktor gestreckt. Bei einem Start ungleich 0 wächst der Start nicht mit. Dann verschiebt sich das Verhältnis von Start und Schritten, und die Zahl der Epochen kann sich ändern, zu- oder abnehmen.",
       misconception: "Eine größere Lernrate macht das Training immer schneller",
@@ -1380,23 +1502,23 @@ const perzeptronTasks = kiTasksFor("welt-ki-perzeptron", [
     title: "Die Grenze des Perzeptrons: XOR",
     subtitle: "Was keine Gerade kann",
     description:
-      "XOR ist 1, wenn genau eine Eingabe 1 ist. Im Diagramm liegen die beiden Einsen über Kreuz zu den beiden Nullen, und keine Gerade kann sie trennen. Trainiere das Perzeptron trotzdem, so viele Epochen, wie die erste Eingabe sagt. Danach folgen die Startwerte w1, w2 und b. Zeige die Gerade nach jeder Epoche und gib am Ende die Fehler der letzten Epoche aus.",
+      "XOR ist 1, wenn genau eine Eingabe 1 ist. Im Diagramm liegen die beiden Einsen über Kreuz zu den beiden Nullen, und keine Gerade kann sie trennen. Trainiere das Perzeptron trotzdem, so viele Epochen, wie die erste Eingabe sagt. Danach folgen die Startwerte w1, w2 und b. Zeige die Gerade nach jeder Epoche und gib am Ende die Fehler der letzten Epoche aus, dann w1, w2 und b.",
     concept: "Lineare Trennbarkeit, XOR",
     difficulty: 5,
     setups: [p11],
     available: [...trainTools, "read", "showLine", "write"],
     starter: "epochen = read()\nw1 = read()\nw2 = read()\nb = read()\nfalsch = 0\n",
-    solution: `epochen = read()\nw1 = read()\nw2 = read()\nb = read()\nfalsch = 0\nfor runde in range(epochen):\n    falsch = 0\n    for i in range(row_count()):\n${pad(passLines(""), 8)}\n    show_line(w1, w2, b)\nwrite(falsch)\n`,
+    solution: `epochen = read()\nw1 = read()\nw2 = read()\nb = read()\nfalsch = 0\nfor runde in range(epochen):\n    falsch = 0\n    for i in range(row_count()):\n${pad(passLines(""), 8)}\n    show_line(w1, w2, b)\nwrite(falsch)\nwrite(w1)\nwrite(w2)\nwrite(b)\n`,
     hint: "Hier gibt es keine „solange“-Schleife, die irgendwann endet. Du trainierst genau so viele Epochen, wie du eingelesen hast.",
     tips: [
       "Die Zahl der Epochen steht fest. Eine Zählschleife mit dieser Zahl ersetzt die „solange“-Schleife.",
       "Setze die Fehlerzahl zu Beginn jeder Epoche auf 0, damit am Ende nur die letzte Epoche zählt.",
-      "Zeige die Gerade nach jeder Epoche und gib die Fehlerzahl erst nach der Zählschleife aus. Sie bleibt über 0, egal wie lange du trainierst.",
+      "Zeige die Gerade nach jeder Epoche. Fehlerzahl, w1, w2 und b gibst du erst nach der Zählschleife aus.",
     ],
     check: {
       prompt: "Warum bleibt bei XOR in jeder Epoche mindestens ein Fehler?",
-      answer: "Keine einzelne Gerade kann die zwei Einsen von den zwei Nullen trennen.",
-      distractors: ["Weil die Lernrate zu klein ist.", "Weil das Perzeptron zu wenig Epochen bekommt."],
+      answer: "Keine Gerade trennt die Einsen von den Nullen.",
+      distractors: ["Die Lernrate ist für diese Aufgabe zu klein gewählt.", "Für den letzten Fehler fehlen noch ein paar Epochen."],
       explanation:
         "Ein einzelnes Perzeptron trennt nur linear. XOR braucht mehr: Erst mehrere Perzeptronen in Schichten, also ein kleines neuronales Netz, lösen es.",
       misconception: "Mit genug Epochen lernt ein Perzeptron jede Aufgabe",
@@ -1410,15 +1532,15 @@ const perzeptronTasks = kiTasksFor("welt-ki-perzeptron", [
     subtitle: "Alle kleinen Gewichte durchsuchen",
     role: "challenge",
     description:
-      "Statt zu lernen kannst du auch alle kleinen Gewichte durchprobieren. Teste jede Kombination mit w1, w2 und b zwischen −2 und 2 (ganze Zahlen). Zähle für jede, wie viele Punkte das Perzeptron richtig einordnet, und merke dir den besten Wert. Gib ihn aus. Das Programm muss bei AND, OR und XOR funktionieren. So siehst du, dass bei XOR nie alle vier Punkte richtig sein können.",
+      "Statt zu lernen kannst du auch alle kleinen Gewichte durchprobieren. Teste jede Kombination mit w1, w2 und b zwischen −2 und 2 (ganze Zahlen). Zähle für jede, wie viele Punkte das Perzeptron richtig einordnet, und merke dir den besten Wert. Gib ihn aus. Hier siehst du XOR, beim Prüfen muss dein Programm auch bei AND, OR und zwei Punktwolken stimmen.",
     concept: "Suche über alle Gewichte, Grenze bei XOR",
     difficulty: 5,
-    setups: [p12(AND), p12(OR), p12(XOR)],
-    caseNames: ["AND", "OR", "XOR"],
+    setups: p12,
+    caseNames: ["AND", "XOR", "OR", "Punktwolke 1", "Punktwolke 2"],
     available: [...data, "classOf", "for", "if", ...calc, "write"],
     starter: "beste = 0\n",
     solution:
-      'beste = 0\nfor w1 in range(-2, 3):\n    for w2 in range(-2, 3):\n        for b in range(-2, 3):\n            richtig = 0\n            for i in range(row_count()):\n                s = w1 * feature(i, "x1") + w2 * feature(i, "x2") + b\n                if s >= 0:\n                    ausgabe = 1\n                else:\n                    ausgabe = 0\n                if ausgabe == class_of(i):\n                    richtig = richtig + 1\n            if richtig > beste:\n                beste = richtig\nwrite(beste)\n',
+      'beste = 0\nfor w1 in range(-2, 3):\n    for w2 in range(-2, 3):\n        for b in range(-2, 3):\n            richtig = 0\n            for i in range(row_count()):\n                s = w1 * feature(i, "x1") + w2 * feature(i, "x2") + b\n                if s >= 0:\n                    ausgabe = 1\n                else:\n                    ausgabe = 0\n                if ausgabe == class_of(i):\n                    richtig += 1\n            if richtig > beste:\n                beste = richtig\nwrite(beste)\n',
     hint: "Drei verschachtelte Schleifen für w1, w2 und b. Innen zählst du die richtigen Punkte und vergleichst mit dem bisher besten Wert.",
     tips: [
       "Jede der drei Zählschleifen läuft von −2 bis 2. In Python schreibst du range(-2, 3), im Block „von −2 bis vor 3“. Die Ausgabe ist 1, wenn die Summe mindestens 0 ist, sonst 0.",
@@ -1427,8 +1549,8 @@ const perzeptronTasks = kiTasksFor("welt-ki-perzeptron", [
     ],
     check: {
       prompt: "Das Programm gibt bei XOR höchstens 3 aus. Was sagt das über XOR?",
-      answer: "Mit einer einzigen Geraden sind höchstens 3 von 4 Punkten richtig zu trennen.",
-      distractors: ["Das Programm hat zu wenige Gewichte probiert.", "XOR hat nur 3 Punkte."],
+      answer: "Eine Gerade trifft höchstens 3 der 4 Punkte.",
+      distractors: ["Mit größeren Gewichten wären alle 4 Punkte richtig.", "Einer der 4 Punkte von XOR wird nicht mitgezählt."],
       explanation:
         "Das gilt nicht nur für kleine Gewichte, denn für XOR gibt es keine Gerade, die alle vier Punkte trennt. Das Probieren zeigt es hier nur in Zahlen.",
       misconception: "Mit größeren Gewichten findet man bestimmt eine Lösung",

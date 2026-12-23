@@ -1033,6 +1033,7 @@ export const SETUP_FELDER: Record<string, Record<string, SetupFeld>> = {
         "sorted",
         "accRule",
         "accNN",
+        "overfit",
         "recall",
         "weightedSum",
         "step",

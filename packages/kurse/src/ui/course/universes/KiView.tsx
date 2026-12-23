@@ -1,8 +1,11 @@
 import { useEffect, useMemo } from "react";
 import { createState } from "../../../course/engine";
 import {
+  featureIndex,
   fmt,
+  nearest,
   THEMES,
+  vote3,
   type KiSetup,
   type KiState,
   type KiTheme,
@@ -14,12 +17,14 @@ import "./ki.css";
  * KI-Labor: Streudiagramm (SVG) mit Achsen, daneben die Datentabelle. Punkte tragen Klassenfarbe und Klassenform
  * (Kreis, Quadrat, Dreieck), markierte Zeilen einen Ring, Testobjekte sind Rauten mit Fragezeichen, bis sie zugeordnet
  * sind. Das Perzeptron zeigt seine Trenngerade samt der Seite, auf der es feuert. Bei Rechenaufgaben ohne Daten
- * erscheint das Perzeptron-Schema mit den Eingaben, bei Häufigkeiten ein Säulendiagramm der Ausgabe.
+ * erscheint das Perzeptron-Schema mit den Eingaben, bei Häufigkeiten statt der Punkte ein Säulendiagramm.
+ * Nach einem gelösten Lauf kommen Grenzlinien bzw. die gemessenen Vorhersagen dazu.
  */
 
-const W = 560,
-  H = 400;
-const M = { left: 62, right: 18, top: 16, bottom: 52 };
+// Kleine viewBox, damit die Schrift im Bild groß genug erscheint; oben Platz für die Legende.
+const W = 400,
+  H = 290;
+const M = { left: 50, right: 12, top: 30, bottom: 44 };
 const PW = W - M.left - M.right,
   PH = H - M.top - M.bottom;
 
@@ -36,6 +41,10 @@ function ticks(lo: number, hi: number, wanted = 5): number[] {
 }
 
 const classOrder = ["c0", "c1", "c2"] as const;
+
+/** Klassen, die nur „0“ und „1“ heißen, werden nicht doppelt genannt. */
+const className = (theme: KiTheme, k: number) =>
+  theme.classNames[k] === String(k) ? "" : (theme.classNames[k] ?? "");
 
 /** Form der Klasse: Kreis, Quadrat, Dreieck. Test: Raute. */
 function Mark({
@@ -109,7 +118,67 @@ function lineEnds(
     add(-(w[1] * y0 + w[2]) / w[0], y0);
     add(-(w[1] * y1 + w[2]) / w[0], y1);
   }
-  return hits.length >= 2 ? [hits[0], hits[hits.length - 1]] : null;
+  // An einer Ecke trifft die Gerade zwei Ränder zugleich: die am weitesten entfernten Treffer zählen.
+  let ends: [[number, number], [number, number]] | null = null;
+  let longest = 1e-6;
+  for (const p of hits)
+    for (const q of hits) {
+      const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (length > longest) {
+        longest = length;
+        ends = [p, q];
+      }
+    }
+  return ends;
+}
+
+/** Grenzen der Regel, die ein gelöstes Schwellen- oder Baum-Level verwendet (in Datenkoordinaten). */
+function borders(
+  setup: KiSetup,
+  [x0, x1]: [number, number],
+  [y0, y1]: [number, number],
+): [number, number, number, number][] {
+  const vertical = (t: number): [number, number, number, number] => [t, y0, t, y1];
+  if (setup.rule) return [vertical(setup.rule.t)];
+  if (!setup.classify) return [];
+  switch (setup.random?.kind) {
+    case "threshold":
+      return [vertical(setup.random.readT ? Number(setup.inputs?.[0]) : (setup.random.t ?? 150))];
+    case "means": {
+      const f = featureIndex(setup, setup.feature ?? "gewicht");
+      const [a, b] = [0, 1].map((k) => {
+        const values = setup.rows.filter((_, i) => setup.classes?.[i] === k).map((row) => row[f]);
+        return values.reduce((sum, v) => sum + v, 0) / values.length;
+      });
+      return [vertical((a + b) / 2)];
+    }
+    case "two":
+      return [
+        [65, y0, 65, 1005],
+        [65, 1005, x1, 1005],
+      ];
+    case "tree":
+      return [
+        [x0, 200, x1, 200],
+        [45, 200, 45, y1],
+      ];
+    default:
+      return [];
+  }
+}
+
+/** Was die gemessene Regel oder das Modell für die Testobjekte sagt (nur Mess-Level). */
+function measured(setup: KiSetup): number[] | null {
+  const test = setup.test ?? [],
+    classes = setup.classes ?? [];
+  if (setup.answer === "accRule") {
+    const f = featureIndex(setup, setup.rule!.feature);
+    return test.map((row) => (row[f] > setup.rule!.t ? 1 : 0));
+  }
+  if (setup.answer === "accNN" || setup.answer === "recall")
+    return test.map((row) => classes[nearest(setup.rows, row).index]);
+  if (setup.answer === "overfit") return test.map((row) => vote3(setup.rows, classes, row));
+  return null;
 }
 
 function Plot({
@@ -117,11 +186,13 @@ function Plot({
   theme,
   ui,
   done,
+  solved,
 }: {
   setup: KiSetup;
   theme: KiTheme;
   ui: KiState;
   done: boolean;
+  solved: boolean;
 }) {
   const one = theme.features.length === 1;
   const all = [...setup.rows, ...(setup.test ?? [])];
@@ -152,6 +223,17 @@ function Plot({
   const ends = (w: [number, number, number]) => (one ? null : lineEnds(w, xr, yr));
   const label = (unit: string, name: string) => (unit ? `${name} (${unit})` : name);
   const lastEnds = last ? ends(last) : null;
+  const numbered = all.length <= 16;
+  const legend = [
+    ...(setup.classes
+      ? Array.from({ length: classCount }, (_, k) => ({
+          cls: k as number | null,
+          text: className(theme, k) ? `${k} ${className(theme, k)}` : `Klasse ${k}`,
+        }))
+      : []),
+    ...(setup.test?.length ? [{ cls: null, text: "Testobjekt" }] : []),
+  ];
+  let legendX = 6;
 
   return (
     <svg
@@ -167,7 +249,7 @@ function Plot({
       {ticks(xr[0], xr[1]).map((v) => (
         <g key={`x${v}`}>
           <line className="ki-grid" x1={sx(v)} x2={sx(v)} y1={M.top} y2={M.top + PH} />
-          <text className="ki-tick" x={sx(v)} y={M.top + PH + 18} textAnchor="middle">
+          <text className="ki-tick" x={sx(v)} y={M.top + PH + 16} textAnchor="middle">
             {fmt(v)}
           </text>
         </g>
@@ -181,13 +263,13 @@ function Plot({
             </text>
           </g>
         ))}
-      <text className="ki-axis" x={M.left + PW / 2} y={H - 10} textAnchor="middle">
+      <text className="ki-axis" x={M.left + PW / 2} y={H - 8} textAnchor="middle">
         {label(theme.units[0], theme.features[0])}
       </text>
       {!one && (
         <text
           className="ki-axis"
-          transform={`translate(15 ${M.top + PH / 2}) rotate(-90)`}
+          transform={`translate(13 ${M.top + PH / 2}) rotate(-90)`}
           textAnchor="middle"
         >
           {label(theme.units[1], theme.features[1])}
@@ -203,6 +285,10 @@ function Plot({
           </text>
         </>
       )}
+      {solved &&
+        borders(setup, xr, yr).map(([x1, y1, x2, y2], i) => (
+          <line key={`b${i}`} className="ki-border" x1={sx(x1)} y1={sy(y1)} x2={sx(x2)} y2={sy(y2)} />
+        ))}
       {ui.lines.slice(0, -1).map((w, i) => {
         const e = ends(w);
         return e ? (
@@ -230,11 +316,13 @@ function Plot({
           y = py(row, i, false);
         return (
           <g key={`t${i}`}>
-            {marked.has(i) && <circle className="ki-ring" cx={x} cy={y} r={14} />}
-            <Mark x={x} y={y} cls={setup.classes?.[i] ?? 0} className={setup.classes ? "" : "plain"} />
-            <text className="ki-num" x={x + 9} y={y - 9}>
-              {i}
-            </text>
+            {marked.has(i) && <circle className="ki-ring" cx={x} cy={y} r={11} />}
+            <Mark x={x} y={y} r={5.5} cls={setup.classes?.[i] ?? 0} className={setup.classes ? "" : "plain"} />
+            {numbered && (
+              <text className="ki-num" x={x + 6} y={y - 6}>
+                {i}
+              </text>
+            )}
           </g>
         );
       })}
@@ -250,71 +338,78 @@ function Plot({
               <>
                 <polygon
                   className="ki-mark is-test is-open"
-                  points={`${x},${y - 10} ${x + 10},${y} ${x},${y + 10} ${x - 10},${y}`}
+                  points={`${x},${y - 8} ${x + 8},${y} ${x},${y + 8} ${x - 8},${y}`}
                 />
-                <text className="ki-q" x={x} y={y + 4} textAnchor="middle">
+                <text className="ki-q" x={x} y={y + 3.5} textAnchor="middle">
                   ?
                 </text>
               </>
             ) : (
-              <Mark x={x} y={y} cls={given} r={6.5} test />
+              <Mark x={x} y={y} cls={given} r={5} test />
             )}
             {wrong && (
-              <text className="ki-wrong" x={x} y={y - 14} textAnchor="middle">
+              <text className="ki-wrong" x={x} y={y - 9} textAnchor="middle">
                 ✗
               </text>
             )}
-            <text className="ki-num is-test" x={x + 12} y={y - 9}>
-              {i}
+            {numbered && (
+              <text className="ki-num is-test" x={x + 8} y={y - 6}>
+                {i}
+              </text>
+            )}
+          </g>
+        );
+      })}
+      {legend.map(({ cls, text }) => {
+        const x = legendX;
+        legendX += 26 + text.length * 6.6;
+        return (
+          <g key={text} className="ki-legend" transform={`translate(${x} 6)`}>
+            {cls === null ? (
+              <polygon className="ki-mark is-test is-open" points="7,2 13,8 7,14 1,8" />
+            ) : (
+              <Mark x={7} y={8} cls={cls} r={5} />
+            )}
+            <text x={18} y={12.5}>
+              {text}
             </text>
           </g>
         );
       })}
-      <g className="ki-legend" transform={`translate(${M.left + 8} ${M.top + 8})`}>
-        {setup.classes &&
-          Array.from({ length: classCount }, (_, k) => (
-            <g key={k} transform={`translate(0 ${k * 20})`}>
-              <Mark x={8} y={9} cls={k} r={5.5} />
-              <text x={22} y={13}>
-                {k} {theme.classNames[k]}
-              </text>
-            </g>
-          ))}
-        {setup.test?.length ? (
-          <g transform={`translate(0 ${setup.classes ? classCount * 20 : 0})`}>
-            <polygon className="ki-mark is-test is-open" points="8,1 16,9 8,17 0,9" />
-            <text x={22} y={13}>
-              Testobjekt
-            </text>
-          </g>
-        ) : null}
-      </g>
     </svg>
   );
 }
 
-/** Säulendiagramm der ausgegebenen Häufigkeiten (nur Aufgaben mit `bins`). */
-function Bars({ values, labels }: { values: number[]; labels: string[] }) {
-  const top = Math.max(1, ...values);
-  const bw = 520 / Math.max(1, values.length);
+/** Säulendiagramm der Häufigkeiten (nur Aufgaben mit `bins`): leer beim Start, gefüllt durch die Ausgabe. */
+function Bars({ values, setup }: { values: number[]; setup: KiSetup }) {
+  const { start, width, count } = setup.bins!;
+  const counts = Array.from({ length: count }, (_, i) => values[i] ?? 0);
+  const top = Math.max(1, ...counts);
+  const bw = 380 / count;
   return (
-    <svg className="ki-bars" viewBox="0 0 560 200" role="img" aria-label="Säulendiagramm deiner Häufigkeiten">
-      <line className="ki-base" x1={20} x2={540} y1={160} y2={160} />
-      {values.map((v, i) => {
-        const h = (v / top) * 120;
-        const cx = 30 + i * bw + (bw - 14) / 2;
+    <svg className="ki-bars" viewBox="0 0 400 240" role="img" aria-label="Säulendiagramm deiner Häufigkeiten">
+      <line className="ki-base" x1={10} x2={390} y1={190} y2={190} />
+      {counts.map((v, i) => {
+        const h = Math.max(0, (v / top) * 160);
+        const x = 10 + i * bw;
         return (
           <g key={i}>
-            <rect className="ki-bar" x={30 + i * bw} y={160 - h} width={bw - 14} height={h} rx={3} />
-            <text className="ki-bar-num" x={cx} y={154 - h} textAnchor="middle">
-              {fmt(v)}
-            </text>
-            <text className="ki-bar-label" x={cx} y={180} textAnchor="middle">
-              {labels[i] ? `ab ${labels[i].split(" ")[0]}` : i}
+            <rect className="ki-slot" x={x + 8} y={30} width={bw - 16} height={160} rx={3} />
+            <rect className="ki-bar" x={x + 8} y={190 - h} width={bw - 16} height={h} rx={3} />
+            {i < values.length && (
+              <text className="ki-bar-num" x={x + bw / 2} y={184 - h} textAnchor="middle">
+                {fmt(v)}
+              </text>
+            )}
+            <text className="ki-bar-label" x={x + bw / 2} y={208} textAnchor="middle">
+              {start + i * width} bis {start + (i + 1) * width - 1}
             </text>
           </g>
         );
       })}
+      <text className="ki-axis" x={200} y={230} textAnchor="middle">
+        gewicht (g)
+      </text>
     </svg>
   );
 }
@@ -326,52 +421,57 @@ function Neuron({ setup }: { setup: KiSetup }) {
   const [x1, x2, w1, w2, b] = update ? [v[3], v[4], v[0], v[1], v[2]] : [v[0], v[1], v[2], v[3], v[4]];
   const num = (n: number | undefined) => (n === undefined ? "?" : fmt(n));
   return (
-    <svg className="ki-neuron" viewBox="0 0 560 300" role="img" aria-label="Schema eines Perzeptrons">
-      <line className="ki-wire" x1={110} y1={80} x2={290} y2={150} />
-      <line className="ki-wire" x1={110} y1={220} x2={290} y2={150} />
-      <line className="ki-wire" x1={392} y1={150} x2={470} y2={150} />
-      <line className="ki-wire is-bias" x1={340} y1={40} x2={340} y2={98} />
-      <circle className="ki-node" cx={80} cy={80} r={30} />
-      <text className="ki-node-t" x={80} y={76} textAnchor="middle">
+    <svg className="ki-neuron" viewBox="0 0 560 220" role="img" aria-label="Schema eines Perzeptrons">
+      <line className="ki-wire" x1={95} y1={55} x2={300} y2={105} />
+      <line className="ki-wire" x1={95} y1={165} x2={300} y2={105} />
+      <line className="ki-wire" x1={346} y1={105} x2={458} y2={105} />
+      <line className="ki-wire is-bias" x1={300} y1={32} x2={300} y2={59} />
+      <circle className="ki-node" cx={70} cy={55} r={30} />
+      <text className="ki-node-t" x={70} y={51} textAnchor="middle">
         x1
       </text>
-      <text className="ki-node-v" x={80} y={96} textAnchor="middle">
+      <text className="ki-node-v" x={70} y={71} textAnchor="middle">
         {num(x1)}
       </text>
-      <circle className="ki-node" cx={80} cy={220} r={30} />
-      <text className="ki-node-t" x={80} y={216} textAnchor="middle">
+      <circle className="ki-node" cx={70} cy={165} r={30} />
+      <text className="ki-node-t" x={70} y={161} textAnchor="middle">
         x2
       </text>
-      <text className="ki-node-v" x={80} y={236} textAnchor="middle">
+      <text className="ki-node-v" x={70} y={181} textAnchor="middle">
         {num(x2)}
       </text>
-      <text className="ki-weight" x={170} y={100} textAnchor="middle">
+      <text className="ki-weight" x={180} y={60} textAnchor="middle">
         w1 = {num(w1)}
       </text>
-      <text className="ki-weight" x={170} y={214} textAnchor="middle">
+      <text className="ki-weight" x={180} y={166} textAnchor="middle">
         w2 = {num(w2)}
       </text>
-      <circle className="ki-node is-sum" cx={340} cy={150} r={52} />
-      <text className="ki-node-t" x={340} y={144} textAnchor="middle">
+      <circle className="ki-node is-sum" cx={300} cy={105} r={46} />
+      <text className="ki-node-t" x={300} y={110} textAnchor="middle">
         Summe s
       </text>
-      <text className="ki-node-v" x={340} y={166} textAnchor="middle">
-        w1·x1 + w2·x2 + b
+      <text className="ki-node-v" x={300} y={178} textAnchor="middle">
+        s = w1·x1 + w2·x2 + b
       </text>
-      <text className="ki-weight" x={340} y={30} textAnchor="middle">
+      <text className="ki-weight" x={300} y={24} textAnchor="middle">
         Bias b = {num(b)}
       </text>
-      <rect className="ki-step" x={470} y={118} width={78} height={64} rx={8} />
-      <text className="ki-node-t" x={509} y={146} textAnchor="middle">
+      <rect className="ki-step" x={458} y={73} width={84} height={64} rx={8} />
+      <text className="ki-node-t" x={500} y={101} textAnchor="middle">
         Stufe
       </text>
-      <text className="ki-node-v" x={509} y={166} textAnchor="middle">
+      <text className="ki-node-v" x={500} y={121} textAnchor="middle">
         s ≥ 0 → 1
       </text>
       {update && (
-        <text className="ki-weight" x={280} y={286} textAnchor="middle">
-          Ziel = {num(v[5])}, Lernrate = {num(v[6])}
-        </text>
+        <>
+          <text className="ki-weight" x={465} y={24} textAnchor="middle">
+            Ziel = {num(v[5])}
+          </text>
+          <text className="ki-weight" x={465} y={48} textAnchor="middle">
+            Lernrate = {num(v[6])}
+          </text>
+        </>
       )}
     </svg>
   );
@@ -388,13 +488,16 @@ function Table({
   ui: KiState;
   test?: boolean;
 }) {
+  const split = !!setup.test?.length;
   const rows = test ? (setup.test ?? []) : setup.rows;
   if (!rows.length) return null;
   const marked = new Set(ui.marked);
   const showClass = test ? true : !!setup.classes;
   return (
     <div className="ki-sheet">
-      <p className="ki-caption">{test ? "Testobjekte" : "Datensätze"}</p>
+      <p className="ki-caption">
+        {test ? "Testdaten (Testobjekte)" : split ? "Trainingsdaten" : "Datensätze"}
+      </p>
       <div className={`ki-scroll${rows.length > 12 ? " is-tall" : ""}`}>
         <table className="ki-table">
           <thead>
@@ -403,10 +506,10 @@ function Table({
               {theme.features.map((name, k) => (
                 <th key={name}>
                   {name}
-                  {theme.units[k] ? <small> {theme.units[k]}</small> : null}
+                  {theme.units[k] ? <small>{theme.units[k]}</small> : null}
                 </th>
               ))}
-              {showClass && <th>{test ? "Zuordnung" : "Klasse"}</th>}
+              {showClass && <th>{test ? (measured(setup) ? "Vorhersage" : "Zuordnung") : "Klasse"}</th>}
             </tr>
           </thead>
           <tbody>
@@ -423,7 +526,7 @@ function Table({
                   ))}
                   {showClass && (
                     <td className={empty ? "is-off" : `ki-cls ${classOrder[cls] ?? "c0"}`}>
-                      {empty ? "?" : `${cls} ${theme.classNames[cls] ?? ""}`}
+                      {empty ? "?" : `${cls} ${className(theme, cls)}`}
                     </td>
                   )}
                 </tr>
@@ -447,11 +550,12 @@ export default function KiView({ task, state, onAnimationBusyChange, onReady }: 
     return () => onReady?.(false);
   }, [task, onAnimationBusyChange, onReady]);
 
-  const done = state.steps > 0 && (state.status === "success" || state.status === "error");
-  const bars =
-    setup.bins && state.output.length
-      ? state.output.filter((value): value is number => typeof value === "number")
-      : null;
+  const solved = state.status === "success";
+  // Mess-Level haben keine Weltbefehle (Schritte 0), sie gelten trotzdem als gelaufen.
+  const done = solved || (state.steps > 0 && state.status === "error");
+  // Mess-Level ordnen nichts selbst zu: Nach dem Lösen zeigt die Welt, was gemessen wurde.
+  const guesses = solved ? measured(setup) : null;
+  const shown = guesses ? { ...ui, assigned: guesses } : ui;
 
   return (
     <div className="ki-view">
@@ -460,20 +564,29 @@ export default function KiView({ task, state, onAnimationBusyChange, onReady }: 
           <h3>
             {theme.title}
             <small>
-              {setup.neuron ? " · ein Perzeptron" : ` · ${theme.features.join(" und ")}`}
+              {setup.neuron
+                ? " · ein Perzeptron"
+                : setup.bins
+                  ? " · Häufigkeiten"
+                  : ` · ${theme.features.join(" und ")}`}
             </small>
           </h3>
           {setup.neuron ? (
             <Neuron setup={setup} />
+          ) : setup.bins ? (
+            <Bars
+              setup={setup}
+              values={state.output.filter((value): value is number => typeof value === "number")}
+            />
           ) : (
-            <Plot setup={setup} theme={theme} ui={ui} done={done} />
+            <Plot setup={setup} theme={theme} ui={shown} done={done} solved={solved} />
           )}
-          {bars && bars.length > 0 && <Bars values={bars} labels={setup.labels ?? []} />}
         </div>
         {!setup.neuron && (
           <div className="ki-side">
-            <Table setup={setup} theme={theme} ui={ui} />
-            <Table setup={setup} theme={theme} ui={ui} test />
+            {/* Testobjekte zuerst: um sie geht es, und sie bleiben so im sichtbaren Ausschnitt. */}
+            <Table setup={setup} theme={theme} ui={shown} test />
+            <Table setup={setup} theme={theme} ui={shown} />
           </div>
         )}
       </div>

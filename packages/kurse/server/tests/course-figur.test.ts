@@ -69,7 +69,13 @@ const ERLAUBT: { muster: RegExp; grund: string }[] = [
   { muster: /bediene ihn dann|bediene ihn nur dann|Der Schalter soll/, grund: "ihn = der Schalter" },
   { muster: /Ein Name darf nicht|Der Index läuft|Der Wert n|wenn er mindestens 1 und höchstens 5 ist|hänge ihn an/, grund: "Name / Index / Wert / Eintrag" },
   { muster: /Durchlauf im Starter, und was müsste er|Er passiert in jedem Durchlauf/, grund: "Durchlauf / Schritt" },
-  { muster: /braucht seine Brücke/, grund: "sein = das Wasserfeld" },
+  { muster: /braucht seine Brücke|braucht seine eigene, neue Brücke/, grund: "sein = das Wasserfeld" },
+  { muster: /Ein Fels versperrt|vom Fels weg, an ihm vorbei/, grund: "der Fels" },
+  { muster: /den ersten falschen Block|Block (?:im Programm )?ist falsch: Finde ihn|Welcher Befehl soll|Jeder Fehler wird/, grund: "der falsche Block / Befehl / Fehler" },
+  { muster: /Plane den Weg zur Fahne zuerst|^Er führt|Der Rückweg|Weil er (?:nur ein einziges Mal|länger als alle Reihen)/, grund: "der Weg" },
+  { muster: /rechts oder links vor ihm|wiederholt seine Blöcke|n behält seinen Startwert|für jedes Beet seine Ernte/, grund: "Tor / solange / Parameter / Beet" },
+  { muster: /schneide den Teil aus|bevor du ihn ersetzt/, grund: "der Teil des Texts / der Eintrag" },
+  { muster: /Pfeil von „schneiden“|Ist der Reis länger|Der Braten muss genau dann raus/, grund: "Pfeil / Reis / Braten" },
 ];
 
 const POSSESSIV = /(?<![A-Za-zÄÖÜäöüß{])(?:seine[nmrs]?|Seine[nmrs]?)(?![A-Za-zÄÖÜäöüß}])/g;

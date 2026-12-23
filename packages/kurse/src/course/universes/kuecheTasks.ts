@@ -158,7 +158,7 @@ const rezept: WorldTaskSpec[] = [
     ],
     available: toolbox("cook", "turnOn", "waitMinutes", "serve"),
     solution: py('starte("kochen")', "warte(7)", 'mache("anrichten")', 'serviere("eier")'),
-    hint: "Den Topf stellt Nutrotto nur an, den Rest macht er selbst.",
+    hint: "Den Topf stellt Nutrotto nur an, den Rest macht {er} selbst.",
     tips: [
       "Der Herd arbeitet allein. Nutrotto muss nur anstellen und später weitermachen.",
       "Erst starte(\"kochen\"), dann so lange warten, wie die Karte sagt.",
@@ -445,7 +445,7 @@ const parallel: WorldTaskSpec[] = [
       "Die erste Zeile ist starte(\"nudeln\"). Was schafft Nutrotto, während sie kochen?",
     ],
     check: {
-      prompt: "Die Nudeln kochen 10 Minuten und Nutrotto rührt 6 Minuten Pesto. Wie lange muss er danach noch warten?",
+      prompt: "Die Nudeln kochen 10 Minuten und Nutrotto rührt 6 Minuten Pesto. Wie lange muss {er} danach noch warten?",
       answer: "4 Minuten",
       distractors: ["10 Minuten", "6 Minuten"],
       explanation: "Während Nutrotto rührt, kochen die Nudeln schon 6 von 10 Minuten.",
@@ -793,8 +793,8 @@ const parallel: WorldTaskSpec[] = [
     ],
     check: {
       prompt: "Der Braten braucht noch 2 Minuten, ein Brötchen dauert 3. Was macht Nutrotto?",
-      answer: "Er wartet auf den Braten.",
-      distractors: ["Er schmiert noch ein Brötchen.", "Er nimmt den Braten früher heraus."],
+      answer: "{Er} wartet auf den Braten.",
+      distractors: ["{Er} schmiert noch ein Brötchen.", "{Er} nimmt den Braten früher heraus."],
       explanation: "Das Brötchen würde erst nach dem Braten fertig, dann stünde der Braten.",
       misconception: "Eine angefangene Pause füllt man immer",
     },

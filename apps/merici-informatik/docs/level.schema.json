@@ -2561,6 +2561,7 @@
                             "sorted",
                             "accRule",
                             "accNN",
+                            "overfit",
                             "recall",
                             "weightedSum",
                             "step",
