@@ -16,10 +16,10 @@ export const SCHRITTE_LADEN = {
   strich: {
     name: 'Der zerrissene Strichcode', ort: 'Krämerladen', target: [-7.0, 0, -20.6], bereich: { x: [-9.6, 4], z: [-28, -13] }, lern: 'lern_strich',
     auftrag: 'Ergänze Emils Frachtbrief und stelle die vier Ziffern im Krämerladen links im Hof ein.',
-    ankunft: 'Im Brunnen lag Emils Frachtbrief, vier Ziffern sind verwischt. Füll ihn aus, die Streifen verraten sie.',
+    ankunft: 'Im Brunnen lag Emils Frachtbrief. Vier Ziffern hat das Wasser verwischt.',
     teile: [
       { id: 'brief', text: 'Frachtbrief aus dem Brunnen nehmen', wenn: 'gelesen:fund2', ziel: 'zettel:fund2', schimmer: ['zettel:fund2'] },
-      { id: 'pult', text: 'Vier Ziffern am Pult einstellen', wenn: 'geloest', ziel: [-8.7, 1.4, -20.6], schimmer: [], blatt: 'fund2' }],
+      { id: 'pult', text: 'Die vier Ziffern einstellen', wenn: 'geloest', ziel: [-8.7, 1.4, -20.6], schimmer: [], blatt: 'fund2' }],
     frage: { text: 'Welche drei Ziffern fehlen unter den Streifen, und wie heißt die Prüfziffer?', format: 'Stelle vier Ziffern ein, von links nach rechts.' },
     tipps: ['Eine Ziffer ist sieben Felder breit.', 'Vergleiche das erste leere Kästchen mit der Mustertabelle.', 'Die erste ist 4. Mit allen drei Ziffern ist die Summe der zwölf 93. Was fehlt bis zum nächsten Zehner?'],
     leucht: { an: 'welt', ort: [-9.485, 2.3, -20.15], ry: Math.PI / 2, b: 0.76, text: ['Eine Ziffer ist\nsieben Felder breit', 'Kästchen für\nKästchen vergleichen'], bild: [

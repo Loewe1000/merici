@@ -102,7 +102,7 @@ export const BURG_BEREICHE = {
   "burg-hof": {
     "k": "s12",
     "g": "",
-    "neu": 111,
+    "neu": 110,
     "ueben": 96,
     "fundstuecke": [
       "F3",

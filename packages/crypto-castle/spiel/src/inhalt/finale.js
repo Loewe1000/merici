@@ -47,9 +47,9 @@ const gewichte = (g, z) => (x, W, h, Z) => { [...g].forEach((c, i) => { const X 
 const RADWAHL = 'Wähle Gewichte und Rad, kurbele durch und stell das Zeichen ein.';
 export const SCHRITTE_FINALE = {
   p1: { ...GANG(-53.5), name: 'Portal der Eule', target: [-59, 0, 40], auftrag: 'Weck das Eulen-Portal mit der Zahl auf deinem Wappen.',
-    ankunft: 'Jemand hat deine Zahl verschoben, jede Ziffer gleich weit. Dreh sie zurück.',
+    ankunft: 'Jemand hat deine Zahl verschoben, jede Ziffer gleich weit.',
     teile: [{ id: 'zahl', text: 'Ring drehen und Portal wecken', wenn: 'geloest', ziel: 'ding:ring', schimmer: ['ding:ring'] }],
-    frage: { text: 'Um wie viele Stellen musst du 0474 zurückdrehen, damit unten 7141 steht?', format: 'Dreh am Ring und klick auf Prüfen.' },
+    frage: { text: 'Um wie viele Stellen ist die Zahl auf deinem Wappen verschoben?', format: 'Dreh am Ring und klick auf Prüfen.' },
     tipps: ['Vergleiche nur die erste Ziffer.', 'Nach der 9 kommt die 0.', 'Von 0 zurück zur 7: Wie viele Schritte sind das?'],
     leucht: { ...TAFEL, text: ['Nur die erste\nZiffer vergleichen', 'Nach der 9\nkommt die 0'], bild: [
       (x, W, h, Z) => { Z.handText(x, '0 4 7 4', W / 2, 82, 58, 240); Z.handText(x, '7 1 4 1', W / 2, 150, 58, 240); x.beginPath(); x.ellipse(W / 2 - 66, 116, 30, 66, 0, 0, 7); x.stroke(); },
@@ -57,14 +57,14 @@ export const SCHRITTE_FINALE = {
   p2: { ...GANG(-61.6), name: 'Portal des Tribars', target: [-65, 0, 40], auftrag: 'Weck das Tribar-Portal mit deiner Zahl als Dualzahl.',
     ankunft: 'Elf Runen, elf Bits. Leuchtet eine Rune, zählt ihr Stellenwert.',
     teile: [{ id: 'zahl', text: 'Runen einstellen und Portal wecken', wenn: 'geloest', ziel: 'ding:rune6', schimmer: ['ding:rune*'] }],
-    frage: { text: 'Wie lautet 1529 als Dualzahl?', format: 'Klick die elf Runen an, links 1024, rechts 1.' },
+    frage: { text: 'Wie lautet die Zahl auf deinem Wappen als Dualzahl?', format: 'Klick die elf Runen an, links 1024, rechts 1.' },
     tipps: ['Welcher Stellenwert passt zuerst in 1529?', 'Zieh ab und such den nächstkleineren.', '1024 und 256 leuchten, 512 bleibt dunkel. Dann fehlen noch 249.'],
     leucht: { ...TAFEL, text: ['Welcher Wert\npasst zuerst?', 'Abziehen, dann der\nnächstkleinere'], bild: [
       (x, W, h, Z) => { for (let i = 0; i < 11; i++) x.strokeRect(66 + i * 36, 94, 24, 46); Z.kreis(x, 78, 117, 42); },
       (x, W, h, Z) => { Z.handText(x, '1529 – 1024', W / 2, 82, 56, 300); streich(x, 130, 112, 382, 112); Z.handText(x, '505', 300, 146, 56, 120); Z.arrow(x, 344, 146, 402, 146, 18); }] } },
   p3: { ...GANG(-67.6), name: 'Portal des Mondes', target: [-71, 0, 40], auftrag: 'Weck das Mond-Portal mit der Zahl, die wirklich von Bert kommt.',
     ankunft: kassette ? 'Drei Kassetten. Eine gehört dir.' : 'Drei Zahlen, drei Siegel. Nur eins ist von Bert.',
-    teile: [{ id: 'zahl', text: kassette ? 'Eigene Kassette öffnen, Zahl einstellen' : 'Berts Siegel finden, Zahl einstellen', wenn: 'geloest', ziel: 'ding:siegel2', schimmer: ['ding:siegel*', 'ding:schluessel*'] }],
+    teile: [{ id: 'zahl', text: kassette ? 'Eigene Kassette öffnen, Zahl einstellen' : 'Berts Zahl finden und das Portal wecken', wenn: 'geloest', ziel: 'ding:siegel2', schimmer: ['ding:siegel*', 'ding:schluessel*'] }],
     frage: kassette ? { text: 'Welche Kassette öffnet dein Schlüssel 207?', format: 'Stelle ihre vier Ziffern ein.' } : { text: 'Welche Zahl hat Bert gesiegelt?', format: 'Klick einen öffentlichen Schlüssel an, dann ein Siegel. Stelle die vier Ziffern ein.' },
     tipps: kassette ? ['Welches Schloss gehört zu deinem Schlüssel?', 'Vergleiche die Zahlen auf den Schlössern mit der Zahl auf deinem Schlüssel.', 'Schloss und Schlüssel tragen dieselbe Zahl.'] : ['Wessen Schlüssel prüft Berts Siegel?', 'Prüfe alle drei mit Berts öffentlichem Schlüssel.', 'Siegel I stammt von Anna. Prüfe die beiden anderen mit Berts öffentlichem Schlüssel.'],
     leucht: { ...TAFEL, text: kassette ? ['Welche ist deine?', 'Vergleiche die Zahlen'] : ['Wessen Schlüssel\nprüft das?', 'Alle drei mit\nBerts Schlüssel'], bild: kassette ? [
@@ -73,7 +73,7 @@ export const SCHRITTE_FINALE = {
       (x, W, h, Z) => { Z.siegel(x, 160, 116, 52); Z.schluessel(x, 340, 116, 50); Z.fragezeichen(x, 440, 112, 34); },
       (x, W, h, Z) => { for (let i = 0; i < 3; i++) Z.siegel(x, 130 + i * 126, 92, 36); Z.schluessel(x, 118, 158, 26); Z.handText(x, 'B', 82, 158, 26, 30); Z.arrow(x, 170, 160, 400, 160, 20); }] } },
   prahl: { name: 'Emils Prahlerei', ort: 'Höhlengang', min: 8, target: [-77.3, 0, 38.6], bereich: { x: [-81, -73.6], z: [35, 45] }, auftrag: 'Prüfe Emils Prahlerei am Pult hinter dem letzten Portal und stelle die Summen der wahren Sätze ein.',
-    ankunft: 'Emil prahlt, er habe alles verstanden, aber nur ein Teil stimmt. Streich die falschen Wörter und zähl die Werte der wahren Sätze zusammen.',
+    ankunft: 'Emil prahlt, er habe alles verstanden, aber nur ein Teil stimmt. Wer die wahren Sätze findet, kennt auch die Summen.',
     teile: [{ id: 'blatt', text: 'Emils Pergament nehmen', wenn: 'gelesen:fund6', ziel: 'zettel:fund6', schimmer: ['zettel:fund6'] }, { id: 'summe', text: 'Je Wappen eine Zahl einstellen', wenn: 'geloest', ziel: [-77.3, 1.4, 37.1], schimmer: [] }],
     frage: prahlFrage(w),
     tipps: ['Welche Sätze könntest du in dieser Burg beweisen?', w.g.length ? 'Lies nur das unterstrichene Wort. Schlag im Notizbuch unter Nachschlagen nach.' : 'Lies nur das unterstrichene Wort und denk an die Station, an der du es benutzt hast.',
@@ -84,7 +84,7 @@ export const SCHRITTE_FINALE = {
       (x, W, h, Z) => { for (const [a, b, y] of [[86, 210, 80], [330, 430, 80], [86, 300, 156]]) streich(x, a, y, b, y); Z.handText(x, 'Wort', 270, 72, 54, 110); streich(x, 222, 102, 318, 102); Z.arrow(x, 270, 170, 270, 118, 18); }] } },
   chestB: { name: 'Strandorgel', ort: 'Höhle', target: [-105.5, 0, 50], bereich: { x: [-112, -82], z: [24, 80] }, auftrag: 'Hol die Flaschenpost vom Strand und stell ihr Wort an der Strandorgel ein.',
     ankunft: 'Am Strand liegt eine Flasche mit vier Bytes. Jedes Byte ist ein Buchstabe, die Orgel will das Wort.',
-    teile: [{ id: 'flasche', text: 'Flaschenpost am Strand lesen', wenn: 'gelesen:bottle', ziel: [-95, 0, 70], wohin: 'Flasche am Strand', schimmer: ['zettel:bottle'] }, { id: 'orgel', text: 'Vier Buchstaben an der Orgel einstellen', wenn: 'geloest', ziel: 'ding:walze1', schimmer: ['ding:walze*'] }],
+    teile: [{ id: 'flasche', text: 'Die Flaschenpost finden', wenn: 'gelesen:bottle', ziel: [-95, 0, 70], wohin: 'Flasche am Strand', schimmer: ['zettel:bottle'] }, { id: 'orgel', text: 'Das Wort einstellen', wenn: 'geloest', ziel: 'ding:walze1', schimmer: ['ding:walze*'] }],
     frage: { text: 'Welches Wort ergeben die vier Bytes? Stelle vier Buchstaben ein.', format: 'Die Bytes stehen auf der Flaschenpost.' },
     tipps: ['Lies jedes Byte als Zahl.', '01000001 ist 65, also A. Zähl von dort weiter.', '77, 79, 78, 68: Der erste ist M.'],
     leucht: { an: 'welt', ort: [-107.33, 2.05, 48.3], ry: OST, b: 0.84, unter: true, text: ['Jedes Byte ist\neine Zahl', 'Von A aus\nweiterzählen'], bild: [
@@ -92,7 +92,7 @@ export const SCHRITTE_FINALE = {
       (x, W, h, Z) => { ['A', 'B', 'C'].forEach((c, i) => { Z.handText(x, String(65 + i), 130 + i * 110, 78, 50, 80); Z.handText(x, c, 130 + i * 110, 142, 64, 80); if (i) Z.arrow(x, 60 + i * 110, 142, 96 + i * 110, 142, 14); }); Z.arrow(x, 390, 142, 432, 142, 14); }] } },
   chestA: { name: 'Pixeltafel', ort: 'Höhle', target: [-105.5, 0, 30], bereich: { x: [-112, -82], z: [24, 60] }, auftrag: 'Übertrag das Bild der Planke auf die Pixeltafel am Strand.',
     ankunft: 'Auf der Planke stehen Einsen und Nullen, auf der Tafel liegen helle und dunkle Steine. Leg das Bild der Planke nach.',
-    teile: [{ id: 'planke', text: 'Planke lesen', wenn: 'gelesen:binary_board', ziel: 'zettel:binary_board', schimmer: ['zettel:binary_board'] }, { id: 'bild', text: 'Bild auf die Tafel legen', wenn: 'geloest', ziel: 'ding:stein23', schimmer: ['ding:stein*'] }],
+    teile: [{ id: 'planke', text: 'Die Planke finden', wenn: 'gelesen:binary_board', ziel: 'zettel:binary_board', schimmer: ['zettel:binary_board'] }, { id: 'bild', text: 'Bild auf die Tafel legen', wenn: 'geloest', ziel: 'ding:stein23', schimmer: ['ding:stein*'] }],
     frage: { text: 'Welche Steine sind hell? 1 heißt hell, 0 heißt dunkel.', format: 'Klick die Steine an.' },
     tipps: ['Jede Zeile der Planke ergibt ein ganzes Bild.', 'Je drei Zeichen sind eine Reihe, fünf Reihen sind eine Ziffer.', 'Die erste Ziffer beginnt mit 101, 101, 111.'],
     leucht: { an: 'welt', ort: [-107.33, 2.32, 28.05], ry: OST, b: 0.84, unter: true, text: ['Jede Zeile\nein Bild', 'je drei Zeichen\neine Reihe'], bild: [
@@ -100,10 +100,10 @@ export const SCHRITTE_FINALE = {
       (x, W, h, Z) => { Z.handText(x, '1 0 1  1 1 1', 160, 92, 48, 190); Z.klammer(x, 78, 146, 118, 18, true); Z.klammer(x, 172, 240, 118, 18, true); Z.arrow(x, 270, 104, 322, 104, 18); wuerfel(x, Z, 352, 52, 26, '101101111001001'); }] } },
   kahn: { name: 'Berts Kahn', ort: 'Höhle', target: [-91.8, 0, 42.9], bereich: { x: [-112, -82], z: [24, 60] }, auftrag: 'Schick Bert am Wasser einen geheimen Brief, auf den er dir geheim antworten kann.',
     ankunft: 'Bert sitzt drüben und kennt das letzte Zeichen, Emil steht dazwischen und liest alles Offene. Schick Bert einen Brief und dazu etwas, womit er dir geheim antworten kann.',
-    teile: [{ id: 'brief', text: siegel ? 'Brief siegeln und in die Truhe legen' : 'Brief in die Truhe legen', wenn: 'melde:brief', ziel: 'ding:brief', schimmer: siegel ? ['ding:brief', 'ding:stempel'] : ['ding:brief'], frage: { text: siegel ? 'Woran erkennt Bert, dass der Brief von dir ist?' : 'Was soll Bert von dir erfahren?', format: siegel ? 'Siegle den Brief und leg ihn in die Truhe.' : 'Leg den Brief in die Truhe.' } },
+    teile: [{ id: 'brief', text: siegel ? 'Den Brief vorbereiten' : 'Brief in die Truhe legen', wenn: 'melde:brief', ziel: 'ding:brief', schimmer: siegel ? ['ding:brief', 'ding:stempel'] : ['ding:brief'], frage: { text: siegel ? 'Woran erkennt Bert, dass der Brief von dir ist?' : 'Was soll Bert von dir erfahren?', format: siegel ? 'Bereite den Brief so vor, dass Bert sicher sein kann, dann leg ihn in die Truhe.' : 'Leg den Brief in die Truhe.' } },
       { id: 'antwort', text: 'Etwas für Berts Antwort dazulegen', wenn: 'melde:dazu', ziel: 'ding:meins1', schimmer: ['ding:meins1', 'ding:key'], frage: { text: 'Womit kann Bert dir geheim antworten?', format: 'Klick auf dein offenes Schloss oder auf deinen Schlüssel.' } },
       { id: 'los', text: 'Truhe abschließen und losschicken', wenn: 'melde:zurueck', ziel: 'ding:berts', schimmer: ['ding:berts', 'ding:meins2'], frage: { text: 'Welches Schloss kommt vor die Truhe?', format: 'Wähl ein Schloss, dann schick den Kahn los.' } },
-      { id: 'lesen', text: 'Berts Antwort aufschließen', wenn: 'geloest', ziel: 'ding:truhe', schimmer: ['ding:truhe', 'ding:key'], frage: { text: 'Womit öffnest du Berts Antwort?', format: 'Schließ die Truhe mit deinem Schlüssel auf.' } }],
+      { id: 'lesen', text: 'Berts Antwort aufschließen', wenn: 'geloest', ziel: 'ding:truhe', schimmer: ['ding:truhe', 'ding:key'], frage: { text: 'Womit öffnest du Berts Antwort?', format: 'Klick an, was die Truhe öffnet.' } }],
     tipps: ['Wie die Botenbahn, nur hin und zurück.', 'Hin: Schloss des Empfängers. Zurück: dein offenes Schloss.', 'Bert soll dein Schloss 207 zudrücken können. Welches Schloss schützt dann den Hinweg?'],
     leucht: { an: 'station', ort: [-0.15, 0.45, 0.34], b: 0.84, text: ['Hin und zurück', 'Hin: sein Schloss.\nZurück: deins'], bild: [
       (x, W, h, Z) => { boot(x, W / 2, 116, 62); Z.arrow(x, 170, 72, 342, 72, 20); Z.arrow(x, 342, 182, 170, 182, 20); },

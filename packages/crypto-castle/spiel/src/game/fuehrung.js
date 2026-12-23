@@ -12,7 +12,7 @@
 //   frage    { text, format } oder Funktion davon          tipps    genau drei Sätze          leucht   { an, ort, ry, rx, b, unter, text: [2], bild: [2] }
 //   phasen   [{ id, name?, nurNeu?: true = entfällt beim Üben, lern?, auftrag, teile, frage, tipps, leucht }] statt teile: mehrere Aufträge nacheinander an einem Schloss. id 'weg': nur der Weg dorthin, zählt nicht als Stufe
 //   wenn     'gelesen:<doc>' · 'melde:<name>' · 'geloest' · 'nah:<m>' · (z) => boolean, z = { werte, gelesen(doc), geloest(id), wo, B }
-//   wohin    Name an der Zielmarke          nah: true  Zielmarke auch unter 4 m          holen  bei 'gelesen:<doc>': false = ein Klick an der Station genügt, true = man muss den Zettel suchen. Ohne Angabe: Was in 7 m Umkreis hängt, geht mit einem Klick
+//   wohin    Name an der Zielmarke          ort: true  Zielmarke auch ohne Geisterlicht, weil es nur um einen Weg geht          still: true  die Station bietet den Zettel nicht an, man muss ihn finden          nah: true  Zielmarke auch unter 4 m          holen  bei 'gelesen:<doc>': false = ein Klick an der Station genügt, true = man muss den Zettel suchen. Ohne Angabe: Was in 7 m Umkreis hängt, geht mit einem Klick
 //   blatt    Zettel, der an der Station bei diesem Teilschritt vorn liegt
 //   ziel     null: keine Zielmarke · 'zettel:<doc>' · 'ding:<name>' · 'tuer:<id>' · [x, y, z]          schimmer: Liste davon, * am Ende erlaubt
 // Ist ein späterer Teilschritt erfüllt, gelten die früheren als erfüllt. Fehlt teile, entsteht ein Teilschritt aus auftrag und target.
@@ -31,7 +31,7 @@ export function createFuehrung({ B, state, save = () => {}, offen, geloest, gele
 
   // ------------------------------------------------------------ Teilschritte
   const lernTeil = (s, lern) => (lern && s.kapitel !== 'finale' && B.neue.has(s.kapitel) && haengt(lern) ? [{ id: 'lern', text: 'Erklärung lesen', wenn: 'gelesen:' + lern, ziel: 'zettel:' + lern, schimmer: ['zettel:' + lern] }] : []);
-  const cache = new Map();
+  const cache = new Map(), unbekannt = new Set();
   function plan(s) { // [{ id, auftrag, teile, frage, tipps, leucht }], ohne phasen genau eine. Gemerkt, bis alle Zettel hängen (F.neu)
     if (cache.has(s)) return cache.get(s);
     // Zeichnungen eines Teilschritts ohne eigenen Platz stehen auf den Feldern seiner Station
@@ -80,6 +80,7 @@ export function createFuehrung({ B, state, save = () => {}, offen, geloest, gele
     // Ist das Schloss dran, und mit teil: ist dieser Teilschritt schon erreicht? '=teil' heißt: genau dieser. Teilschritte früherer Phasen gelten nicht mehr
     dran(id, teil) {
       const s = schrittZu(id); if (!s || !dranSchritt(s)) return false; if (!teil) return true;
+      const name = teil.replace(/^=/, ''), k = schloss(s) + '/' + name; if (name !== 'lern' && !plan(s).some(p => p.teile.some(T => T.id === name)) && !(s.phasen || []).some(p => p.teile?.some(T => T.id === name))) { if (!unbekannt.has(k)) { unbekannt.add(k); console.error('Unbekannter Teilschritt', k); } return true; } // ein Tippfehler darf nie etwas versperren
       const E = lage(s), genau = teil[0] === '=', i = E.phase.teile.findIndex(T => T.id === (genau ? teil.slice(1) : teil)); return i >= 0 && (genau ? i === E.jetzt : i <= E.jetzt);
     },
     melde(id, name, w = true) { const s = schrittZu(id); if (!s || hat(s)) return; const z = stand(s); if (z.werte[name] === w) return; z.werte[name] = w; if (s === jetzt) neuBestimmen(); },
@@ -94,6 +95,11 @@ export function createFuehrung({ B, state, save = () => {}, offen, geloest, gele
     zeige(n) { if (!L) return 0; const { key, tipps: l } = liste(), z = L.z, neu = Math.min(n, l.length, z.tipps[key] || 0); if (neu > (z.gesagt[key] || 0)) { z.gesagt[key] = neu; save(); } return z.gesagt[key] || 0; },
     tipp() { const { key, tipps: l } = liste(), n = L ? L.z.gesagt[key] || 0 : 0; return F.zeige(n + 1) > n ? { stufe: n + 1, text: l[n] } : null; }, // nächster freier, noch nicht gezeigter Tipp
     ziel(auchZettel = false) { if (!jetzt || L.teil.ziel === null) return null; const T = L.teil, d = auchZettel && L.phase.id !== 'weg' && !String(T.ziel).startsWith('zettel:') ? fehlt(jetzt) : null, name = d ? 'zettel:' + d : T.ziel, f = finde(name, jetzt); return f && !verstaut(f) ? { ...f, name, fehlt: d } : { p: jetzt.target, obj: null, name: jetzt.target, fehlt: null }; },
+    // Wohin das gelbe Zeichen zeigt: nur zu Orten, nie zu Fundstücken. Also in der Einweisung, auf dem Weg zu einer Station (auch wenn man sich weit von ihr entfernt hat) und zur Erklärung. Alles andere zeigt erst das Geisterlicht (F.ziel)
+    marke() {
+      if (!jetzt || L.teil.ziel === null) return null; if (jetzt.einweisung || L.phase.id === 'weg' || L.teil.ort) return F.ziel(); const ich = wo(), T = jetzt.target; if (!ich || !T) return null;
+      const da = drin(jetzt, ich); if (!da && (!L.z.da || Math.hypot(T[0] - ich.x, T[2] - ich.z) > 35)) return { p: T, obj: null, name: 'ort:' + schloss(jetzt), fehlt: null }; return L.teil.id === 'lern' ? F.ziel() : null;
+    },
     schimmer() { if (!jetzt) return []; const T = L.teil, o = []; for (const n of T.schimmer || []) { if (typeof n === 'string' && n.startsWith('ding:')) for (const x of namen(n, jetzt)) for (const y of alleVon(lies(dinge[schloss(jetzt)][x]))) { const f = ortVon(y); if (f) o.push(f); } else { const f = finde(n, jetzt); if (f) o.push(f); } } return o; },
     hilfe() { if (!jetzt) return null; const T = L.teil, z = F.ziel(true); return { schritt: jetzt, teil: T, text: T.allein || L.phase.id === 'weg' ? L.phase.auftrag : T.text, ziel: z?.p, fehlt: z?.fehlt, warte: F.tipps().warte }; },
     frage(id) { const s = id ? schrittZu(id) : jetzt; if (!s) return null; const E = s === jetzt ? L : lage(s); return wert(E.teil.frage || E.phase.frage) || null; },

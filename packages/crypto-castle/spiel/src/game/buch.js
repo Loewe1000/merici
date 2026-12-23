@@ -1,6 +1,6 @@
 // Notizbuch und Lesemodus.
 //   const N = createBuch({ B, F, S, DOCS, RELATED, LEARNED, orte, wege, P, blick() → Gier, url(id), leinwand(id), state, save, kennt(id), dran(id), nachschlagen(id), offen(id), geloest(id), bereich(x, y, z), kapitelZu(bereich) → true, wenn heute nicht gespielt, werkzeuge(), stelle(el, werkzeug), fenster(bau, klasse), zu(), klang(name), sichern(), danachOffen(fn) })
-//   N.oeffne(reiter)   'auftrag' | 'zettel' | 'nach'          N.lies(id, zurueck)   ein Zettel groß. zurueck: Funktion nach dem Schließen
+//   N.oeffne(reiter)   'auftrag' | 'zettel' | 'nach', ohne Angabe: zuletzt offene Seite          N.lies(id, zurueck)   ein Zettel groß. zurueck: Funktion nach dem Schließen
 //   N.hefte(id | null) der eine Zettel am Rand (state.rand)    N.rand() → id oder null     N.zeigeRand()     N.schnitt(id) → [x, y, b, h] Ausschnitt, der nie mitten im Absatz endet
 import { zeichnePlan } from './burgplan.js';
 import { fundAnsicht, ipadKnopf } from './ipad.js';
@@ -10,7 +10,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 export function createBuch(k) {
   const { B, F, S, DOCS, RELATED, LEARNED, orte, wege, P, url, state, save, kennt, dran, nachschlagen, geloest, fenster, zu, klang } = k;
   if (state.rand === undefined) state.rand = (state.pins || []).filter(d => DOCS[d]).at(-1) || null; delete state.pins; delete state.pinSize; // früher hingen bis zu drei
-  let reiter = 'auftrag';
+  let reiter = 'zettel'; // N schlägt die Seite auf, die zuletzt offen war, am Anfang die Zettel
 
   // ------------------------------------------------------------ Ausschnitt für den Rand: höchstens 9,5 von 18 hoch, nie mitten im Satz und nie mitten im Bild
   // Schneiden darf man nur in einer leeren Zeile des Blatts, die nicht zwischen zwei Zeilen desselben Satzes liegt. docCanvas schreibt dafür mit, wo welcher Text steht
@@ -59,7 +59,7 @@ export function createBuch(k) {
   function auftrag(b) {
     const d = F.karte(), s = F.schritt, T = F.tipps(), q = s && !s.einweisung ? Object.values(B.quests).find(q => q.steps.includes(s)) : null;
     b.innerHTML = `<div class="zwei"><div class="links"><div class="gross"><h4>${esc(d.ort)}${d.nr && !d.einweisung ? ` <span>Aufgabe ${d.nr} von ${d.von}</span>` : ''}</h4><p class="qt">${esc(d.satz)}</p>${d.teile.length ? `<ol class="teile">${d.teile.map(t => `<li class="${t.zustand}">${esc(t.text)}${t.zahl ? ` <i>${t.zahl[0]} von ${t.zahl[1]}</i>` : ''}</li>`).join('')}</ol>` : ''}${T.tipps.map(t => `<p class="tip">${esc(t)}</p>`).join('')}</div>${s?.ankunft ? `<h3>Was ist das hier?</h3><p>${esc(s.ankunft)}</p>` : ''}<h3>${q ? esc(kurz(q)) : 'Aufgaben'}</h3><ol class="liste">${(q ? pflicht(q).map(x => [fertig(x) ? 'fertig' : x === s ? 'jetzt' : '', x.name]) : Object.values(B.quests).map(q => { const l = pflicht(q), n = l.filter(fertig).length; return [n === l.length ? 'fertig' : '', `${kurz(q)}: ${n} von ${l.length} gelöst`]; })).map(([c, t]) => `<li class="${c}">${esc(t)}</li>`).join('')}</ol></div><figure class="plan"><canvas aria-label="Burgplan"></canvas><figcaption><i class="ich"></i> Du bist hier <i class="fahne"></i> Dein Ziel<ol></ol></figcaption></figure></div>`;
-    const z = F.ziel() /* dasselbe Ziel wie die goldene Marke */, hier = orte.bei(P.x, P.y, P.z), dort = z && orte.bei(...z.p), R = z && (wege.weg(P, z.p) || wege.route?.(P, z.p)?.punkte);
+    const z = F.marke() || (F.schritt?.target ? { p: F.schritt.target } : F.ziel()) /* der Ort, nie das Fundstück */, hier = orte.bei(P.x, P.y, P.z), dort = z && orte.bei(...z.p), R = z && (wege.weg(P, z.p) || wege.route?.(P, z.p)?.punkte);
     F.zeige(9); const c = b.querySelector('canvas'), r = c.parentElement.getBoundingClientRect(), dpr = Math.min(2, Math.max(1.4, devicePixelRatio)), rem = parseFloat(getComputedStyle(document.documentElement).fontSize); let br = 0; const male = hoch => { br = Math.max(300, Math.min(r.width, (r.height - hoch) * 1.38)); c.style.width = br + 'px'; c.width = Math.round(br * dpr); c.height = Math.round(c.width / 1.38);
 N.plan = zeichnePlan(c, { liste: orte.liste, ort: { x: P.x, y: P.y, z: P.z, yaw: k.blick() }, ziel: z && z.p, spur: dicht(R || []), stand, schrift: rem, wichtig: o => ortVon.has(o) || o === hier || o === dort }); b.querySelector('.plan ol').innerHTML = N.plan.legende.map((n, i) => `<li><b>${i + 1}</b> ${esc(n)}</li>`).join(''); };
     male(2.2 * rem); male(b.querySelector('figcaption').offsetHeight + 0.6 * rem);
@@ -76,17 +76,18 @@ N.plan = zeichnePlan(c, { liste: orte.liste, ort: { x: P.x, y: P.y, z: P.z, yaw:
     b.innerHTML = `${s ? '<h3>Für diesen Auftrag</h3>' : ''}${hier.length ? `<div class="blaetter">${hier.map(id => blatt(id, true)).join('')}</div>` : s ? '<p>Hier liegt noch nichts. Zettel, die du liest, kommen von selbst hierher.</p>' : ''}${alt.length ? `<details><summary>Frühere Zettel (${alt.length})</summary><div class="blaetter klein">${alt.map(id => blatt(id)).join('')}</div></details>` : ''}<details${state.memo ? ' open' : ''}><summary>Meine Notizen</summary><textarea id="memo" rows="3" maxlength="2000" aria-label="Meine Notizen"></textarea></details>`;
     const m = b.querySelector('#memo'); m.value = state.memo || ''; m.oninput = () => { state.memo = m.value; save(); };
   }
+  const gruppe = (name, l) => (l.length ? `<h3>${name}</h3><div class="blaetter klein">${l.map(id => blatt(id)).join('')}</div>` : '');
   function nach(b, werkzeug) {
     frischLern(); const l = Object.keys(DOCS).filter(imNach), w = k.werkzeuge(), merk = B.steps.filter(s => !s.frei && s.done.every(geloest)).map(s => [s.name, LEARNED[s.done[0]]]).filter(x => x[1]), t = w.find(x => x.id === werkzeug);
-    b.innerHTML = `${w.length ? `<h3>Werkzeuge</h3><div class="row">${w.map(x => `<button class="${x === t ? '' : 'ghost'}" data-tool="${x.id}">${esc(x.title)}</button>`).join('')}</div>${t ? '<div id="n-tool"></div>' : ''}` : ''}${l.length ? `<h3>Erklärungen</h3><div class="blaetter klein">${l.map(id => blatt(id)).join('')}</div>` : ''}${merk.length ? `<details><summary>Merksätze (${merk.length})</summary><dl>${merk.map(([n, x]) => `<dt>${esc(n)}</dt><dd>${esc(x)}</dd>`).join('')}</dl></details>` : ''}${!l.length && !w.length && !merk.length ? '<p>Hier sammeln sich Erklärungen und Werkzeuge, sobald du die ersten Aufgaben gelöst hast.</p>' : ''}`;
+    b.innerHTML = `${w.length ? `<h3>Werkzeuge</h3><div class="row">${w.map(x => `<button class="${x === t ? '' : 'ghost'}" data-tool="${x.id}">${esc(x.title)}</button>`).join('')}</div>${t ? '<div id="n-tool"></div>' : ''}` : ''}${gruppe('Erklärungen', l.filter(id => !DOCS[id].nachschlagen))}${gruppe('Mehr zu gelösten Aufgaben', l.filter(id => DOCS[id].nachschlagen))}${merk.length ? `<details><summary>Merksätze (${merk.length})</summary><dl>${merk.map(([n, x]) => `<dt>${esc(n)}</dt><dd>${esc(x)}</dd>`).join('')}</dl></details>` : ''}${!l.length && !w.length && !merk.length ? '<p>Hier sammeln sich Erklärungen und Werkzeuge, sobald du die ersten Aufgaben gelöst hast.</p>' : ''}`;
     b.querySelectorAll('[data-tool]').forEach(a => (a.onclick = () => nach(b, a.dataset.tool === werkzeug ? '' : a.dataset.tool))); if (t) k.stelle(b.querySelector('#n-tool'), t); verbinde(b, () => nach(b, werkzeug));
   }
   function verbinde(b, neu) { b.querySelectorAll('[data-lies]').forEach(a => (a.onclick = () => lies(a.dataset.lies, () => N.oeffne(reiter)))); b.querySelectorAll('[data-rand]').forEach(a => (a.onclick = () => { const y = b.scrollTop, auf = b.querySelector('details')?.open; hefte(hatRand() === a.dataset.rand ? null : a.dataset.rand); neu(); const d = b.querySelector('details'); if (d) d.open = auf; b.scrollTop = y; })); }
 
   const REITER = { auftrag: 'Auftrag', zettel: 'Zettel', nach: 'Nachschlagen' };
   const N = { lies, hefte, rand: hatRand, zeigeRand, schnitt, stand, plan: null,
-    oeffne(r = 'auftrag') {
-      reiter = REITER[r] ? r : 'auftrag'; klang('paper'); fenster(b => {
+    oeffne(r = F.schritt?.einweisung ? 'zettel' : reiter) {
+      reiter = REITER[r] ? r : 'zettel'; klang('paper'); fenster(b => {
         b.innerHTML = `<nav><div role="tablist">${Object.entries(REITER).map(([n, t]) => `<button role="tab" data-r="${n}" aria-selected="${n === reiter}">${t}</button>`).join('')}</div><div class="fest"><span id="n-ipad"></span><button id="n-zu" class="ghost">Schließen</button></div></nav><main></main>`;
         const m = b.querySelector('main'); b.querySelectorAll('[data-r]').forEach(a => (a.onclick = () => N.oeffne(a.dataset.r))); b.querySelector('#n-zu').onclick = () => zu(); ipadKnopf(b.querySelector('#n-ipad'), { alle: true });
         if (reiter === 'auftrag') auftrag(m); else if (reiter === 'zettel') { const neu = () => { zettel(m); verbinde(m, neu); }; neu(); } else nach(m, '');

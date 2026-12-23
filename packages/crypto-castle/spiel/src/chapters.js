@@ -149,7 +149,7 @@ export const blattUrl = (L, nr) => { const p = fundZu(nr)?.pdf?.(L); return p ? 
 export const blattSatz = L => (L.blatt === 'aus' ? '' : L.blatt === 'druck' ? 'Fülle es auf Papier aus. Ein kariertes Blatt genügt.' : 'Scanne den Code mit dem iPad und schreib darauf. Oder rechne auf Papier.');
 
 // ---- Aus der Auswahl wird das Spiel. opt: blatt 'qr' | 'druck' | 'aus', schritte = Texte aus src/inhalt, n = Set der neuen Kapitel (Vorgabe: alle, wie im Link)
-const FELDER = ['ort', 'auftrag', 'ankunft', 'bereich', 'lern', 'leucht', 'teile', 'frage', 'tipps', 'danach', 'phasen'], MIT_PROBE = ['lern_dual', 'lern_hamming', 'lern_caesar', 'lern_hash'];
+const FELDER = ['ort', 'auftrag', 'ankunft', 'bereich', 'lern', 'leucht', 'teile', 'frage', 'tipps', 'danach', 'phasen'], MIT_PROBE = ['lern_dual', 'lern_hamming', 'lern_hash'];
 export function baue(w, { blatt = 'druck', schritte = {}, n: neue = new Set(FOLGE) } = {}) {
   const frei = new Set(), weg = new Set(), koppel = {}, plan = [], quests = {}, klammern = {}, bekannt = {};
   const vor = s => (Array.isArray(s.nach) ? s.nach : []);

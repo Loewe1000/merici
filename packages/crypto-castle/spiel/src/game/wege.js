@@ -7,7 +7,6 @@
 //   W.route(von, nach)         { punkte, zu, tueren: [{ id, i, a, b }] } der Weg, endet notfalls vor der ersten geschlossenen Tür (zu). tueren: Kanten mit Tür unterwegs, i = Nummer des Punkts davor
 //   W.platzVor(ziel, von)      [x, y, z] Stehplatz am Ziel, der von am nächsten liegt, oder null
 //   W.steht(x, y, z)           Bodenhöhe, wenn die Figur dort Platz hat, sonst null
-//   W.flugnetz()               { nodes: [{ p: [x, y, z], out }], links: [[Nummern]] } für Kolk
 //   W.kanten                   [{ a, b, id, tuer, flug }] mit Punkten, W.fehler: Punkte ohne Boden (für dev/laufkette.mjs)
 // Enden zweier Wege, die näher als 0,4 m liegen, sind verbunden. Die Höhe eines Punktes ist nur ein Anhalt, es gilt der Boden darunter.
 const { hypot, abs, min, max, ceil, sin, cos, PI, atan2 } = Math, P3 = p => (Array.isArray(p) ? p : [p.x, p.y, p.z]), R = 0.33, STUFE = 0.62;
@@ -126,11 +125,6 @@ export function createWege({ anbau = {}, boden = (x, z, y) => y, koerper = () =>
       return { punkte: L.filter((_, i) => !i || i === l || (i >= a && i <= e)), zu, tueren: tueren.map(t => ({ ...t, i: t.i && t.i - max(0, a - 1) })) };
     },
     platzVor(ziel, von) { const b = P3(ziel), a = P3(von), h = hypot; nx = 1e9; let gut = null, d = 1e9; for (const v of vor(b)) { const q = h(v[0] - b[0], v[2] - b[2]) * 1.6 + 0.25 * h(v[0] - a[0], v[2] - a[2]); if (q < d) { d = q; gut = v; } } return gut; },
-    flugnetz() { // Punkte in Räumen samt dem ersten Punkt davor unter freiem Himmel
-      const drin = i => innen(ecken[i][0], ecken[i][1] + 1.6, ecken[i][2]), nr = new Map(), nodes = [], links = [], hoch = new Map(); for (const k of kanten) for (const i of [k.i, k.j]) hoch.set(i, min(hoch.get(i) ?? 9, k.flug ?? 2.1));
-      const n = i => { if (!nr.has(i)) { nr.set(i, nodes.length); const [x, y, z] = ecken[i]; nodes.push({ p: [x, y + hoch.get(i), z], out: !drin(i) }); links.push([]); } return nr.get(i); };
-      for (const k of kanten) { if (!drin(k.i) && !drin(k.j)) continue; const a = n(k.i), b = n(k.j); links[a].push(b); links[b].push(a); } return { nodes, links };
-    },
   };
   return W;
 }

@@ -26,8 +26,8 @@ export function pruefeTor(z) { // nennt die erste falsche Stelle, nie die Ziffer
 }
 
 // ---------------------------------------------------------------- Station 2: Rad unter der Eiche
-// Stand des großen Rades für alle, die es brauchen (Ketten-Tresor): s = innerer Buchstabe beim äußeren A als Zahl. hoer: wird bei jeder Raste gerufen · zeig: Blick von oben, danach zurück zur Station id
-export const RAD = { s: 7, hoer: new Set(), zeig: null };
+// Stand des großen Rades für alle, die es brauchen (Ketten-Tresor): s = innerer Buchstabe beim äußeren A als Zahl. tresor(): braucht ihn gerade der Tresor? · zeig: Blick von oben, danach zurück zur Station id
+export const RAD = { s: 7, tresor: null, zeig: null };
 export const GEHEIM = 'JXOOL', VERSCHIEBUNG = 3, START = 7; // zu Beginn steht außen A, innen H
 export const caesar = (t, k) => [...t].map(c => A[rest(A.indexOf(c) + k, 26)]).join('');
 export const WORT = caesar(GEHEIM, -VERSCHIEBUNG);
@@ -40,6 +40,6 @@ export function pruefeKette(w) { // w: fünf Zeichen, '·' = leere Walze
   if (w === GEHEIM) return nein('geheim', 'Das ist der Geheimtext selbst. Am Rad steht der Klartext auf dem äußeren Ring.');
   const v = [...w].map((c, i) => rest(A.indexOf(GEHEIM[i]) - A.indexOf(c), 26)), gleich = v.every(x => x === v[0]);
   if (gleich && v[0] === 26 - VERSCHIEBUNG) return nein('vorwaerts', 'Du hast noch einmal vorwärts geschoben, wie beim Verschlüsseln. Zurück geht es andersherum: innen suchen, außen ablesen.');
-  if (gleich) return nein('schluessel', `Alle fünf Buchstaben passen zur selben Verschiebung, nur nicht zur ${VERSCHIEBUNG}. Welcher Schlüssel steht auf dem Schild?`);
+  if (gleich) return nein('schluessel', 'Du hast alle fünf Buchstaben gleich weit verschoben, aber nicht mit dem richtigen Schlüssel. Wer hat ihn verraten?');
   const i = v.findIndex(x => x !== VERSCHIEBUNG); return nein('gemischt', `Walze ${i + 1}: Der Buchstabe unter ${GEHEIM[i]} passt nicht. Suche ${GEHEIM[i]} innen und lies außen ab.`);
 }

@@ -86,16 +86,16 @@ export function riemen(ctx) {
   }
   function dreheUm(q, d) {
     const r = ruht(q); if (!r) return; r.sp = rest(r.sp + d, q.n); q.ziel -= d * TAU / q.n; r.gesehen.add(r.sp); ctx.klang('wood', [q.x, 1.4, q.z], { vol: 0.5, rate: 1.1 }); const passt = q.i === r.pfahl;
-    if (!passt && r.gesehen.size > 2 && !gesagt.includes(r.id + q.i)) { gesagt.push(r.id + q.i); ctx.merke(); ctx.say('Kolk', 'Findest du Wörter? Wenn nicht, ist der Pfahl zu dick oder zu dünn.', 0, { vor: true }); }
+    if (!passt && r.gesehen.size > 2 && !gesagt.includes(r.id + q.i)) { gesagt.push(r.id + q.i); ctx.merke(); ctx.say('Kolk', 'Findest du Wörter? Wenn nicht, liegt es am Pfahl.', 0, { vor: true }); }
     if (passt && r.gesehen.size === q.n && !r.gelesen) { r.gelesen = true; pruefeAlle(); melde(); ctx.merke(); const rest_ = L3.filter(x => !x.gelesen).length; ctx.say('Kolk', lesbar ? 'Das war der letzte Riemen. Stell die drei Ziffern am Eisentor ein.' : `Merk dir diese Ziffer. ${rest_ === 2 ? 'Zwei Riemen fehlen' : 'Ein Riemen fehlt'} noch.`, 0, { vor: true, statt: true }); }
   }
   function abnehmen(q) { const r = ruht(q); if (!r) return; sitze[q.i].zu(); if (TR.nimm(r.rolle)) ctx.klang('wood', [q.x, 1.6, q.z], { vol: 0.6, rate: 1.5 }); uebernimm(r); }
   const stelleHin = q => [q.x, q.z + q.r];
   const sitze = pf.map(q => ctx.sitz({ name: 'pfahl' + q.i, titel: `Pfahl ${q.i + 1}`, kamera: [q.x, 1.68, stelleHin(q)[1] + 2.35], blick: [q.x, 1.6, q.z], huelle: [[2.2, 1.75, 0.6], [q.x, 1.6, q.z]], fov: 46, tasten: { ad: n => dreheUm(q, n) },
-    frage: () => { const r = am(q); return !r || r.lauf ? { text: 'Der Riemen wickelt sich auf …', format: '' } : r.gelesen && r.pfahl === q.i ? { text: 'Welche Ziffer nennt dieser Riemen? Merk sie dir für das Eisentor.', format: 'A und D drehen den Pfahl.' } : { text: 'Lies im goldenen Rahmen von oben nach unten, Spalte für Spalte. Entstehen Wörter?', format: 'A und D drehen den Pfahl.' }; },
+    frage: () => { const r = am(q); return !r || r.lauf ? { text: 'Der Riemen wickelt sich auf …', format: '' } : r.gelesen && r.pfahl === q.i ? { text: 'Welche Ziffer nennt dieser Riemen? Merk sie dir für das Eisentor.', format: 'A und D drehen den Pfahl.' } : { text: 'Passt der Riemen an diesen Pfahl? Was steht im goldenen Rahmen?', format: 'A und D drehen den Pfahl.' }; },
     knoepfe: () => (!ruht(q) ? [] : [{ text: 'Spalte davor', taste: 'A', tu: () => dreheUm(q, -1), halten: true }, { text: 'Riemen abnehmen', haupt: true, tu: () => abnehmen(q) }, { text: 'nächste Spalte', taste: 'D', tu: () => dreheUm(q, 1), halten: true }]) }));
   for (const q of pf) {
-    const b = 2 * q.r + 0.1, umriss = () => [q.netz]; ctx.kasten([b, 2.9, b], [q.x, 1.55, q.z], { laufen: true, teil: 'rot', umriss, label: () => { const r = inHand(), a = am(q); return a?.lauf ? null : r ? `Riemen um Pfahl ${q.i + 1} wickeln` : a ? 'Riemen am Pfahl lesen' : null; }, use: () => (inHand() ? wickle(q) : am(q) && sitze[q.i].oeffne()) });
+    const b = 2 * q.r + 0.1, umriss = () => [q.netz]; ctx.kasten([b, 2.9, b], [q.x, 1.55, q.z], { laufen: true, umriss, label: () => { const r = inHand(), a = am(q); return a?.lauf ? null : r ? `Riemen um Pfahl ${q.i + 1} wickeln` : a ? 'Riemen am Pfahl lesen' : null; }, use: () => (inHand() ? wickle(q) : am(q) && sitze[q.i].oeffne()) });
     for (const s of [-1, 1]) ctx.kasten([q.r + 0.05, 2.5, b], [q.x + s * (q.r + 0.05) / 2, 1.4, q.z], { im: 'pfahl' + q.i, umriss, label: () => (ruht(q) ? (s > 0 ? 'nächste Spalte' : 'Spalte davor') : null), use: () => dreheUm(q, s) });
   }
   for (const r of L3) { const [x0, z0, w0] = AM_BODEN[r.id], l = r.N * FELD, mx = x0 + Math.cos(w0) * l / 2, mz = z0 - Math.sin(w0) * l / 2, [x, , z] = w(mx, 0, mz), kante = new THREE.Mesh(new THREE.BoxGeometry(l + 0.05, 0.13, 0.29)); kante.matrixAutoUpdate = false; kante.matrixWorld.makeRotationY(w0).setPosition(mx, 0.035, mz);

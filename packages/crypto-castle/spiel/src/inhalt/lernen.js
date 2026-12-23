@@ -1,5 +1,5 @@
 // Lernpergamente: je Verfahren ein Blatt aus zwei Sätzen, einer Zeichnung mit durchgerechnetem Beispiel und einem Merksatz.
-// lern: true: Das Blatt hängt nur im Modus „neu“ an der Station, sonst liegt es von Anfang an im Notizbuch unter „Nachschlagen“. modul: zu welchem Modul es gehört ('c1').
+// lern: true: Das Blatt hängt nur im Modus „neu“ an der Station, sonst liegt es im Notizbuch unter „Nachschlagen“, sobald seine Station dran ist. modul: zu welchem Modul es gehört ('c1').
 // PROBE[kennung](el) baut eine kleine Probe zum Mitmachen in ein Element, das neben dem Blatt steht. Sie merkt sich nichts und hat keine Folgen.
 // Ohne three.js, läuft auch in node und im Notizbuch fürs iPad.
 import { F, parchment, wrap } from '../content.js';
@@ -78,11 +78,6 @@ export const PROBE = {
   lern_dual(ziel) {
     const d = kasten(ziel, 'Probier es aus: Klick auf die Stellen und schau, welche Zahl entsteht.'), an = [0, 0, 0, 0, 0], w = [16, 8, 4, 2, 1], r = el('div', { className: 'reihe' }), aus = el('b', { className: 'gross' }); const zeige = () => { const s = w.filter((_, i) => an[i]); aus.textContent = `${an.join('')} = ${s.length > 1 ? s.join(' + ') + ' = ' : ''}${s.reduce((a, b) => a + b, 0)}`; };
     w.forEach((n, i) => { const b = el('button', { type: 'button', textContent: '0' }); b.setAttribute('aria-label', 'Stelle mit dem Wert ' + n); b.onclick = () => { an[i] ^= 1; b.textContent = an[i]; b.className = an[i] ? 'an' : ''; zeige(); }; r.append(el('span', {}, el('small', { textContent: n }), b)); }); d.append(r, aus); zeige();
-  },
-  lern_caesar(ziel) {
-    // feste Wörter: Mit einem freien Eingabefeld ließe sich jedes Rätselwort hier entschlüsseln, ohne das große Rad
-    const WORTE = ['HUND', 'KATZE', 'DRACHE'], d = kasten(ziel, 'Probier es aus: Wähl ein Wort und ändere den Schlüssel.'), n = el('b', {}), aus = el('b', { className: 'gross' }); let k = 5, w = 0; const zeige = () => { n.textContent = `Schlüssel ${k}`; n.style.minWidth = '7.5rem'; aus.textContent = `${WORTE[w]} → ${tausch(WORTE[w], k)}`; };
-    const taste = (z, tu, name) => { const b = el('button', { type: 'button', textContent: z, onclick: () => { tu(); zeige(); } }); b.setAttribute('aria-label', name); return b; }, um = f => () => { k = (k + f + 26) % 26; }; d.append(el('div', { className: 'reihe' }, taste('Anderes Wort', () => { w = (w + 1) % WORTE.length; }, 'Anderes Wort'), el('div', { className: 'reihe' }, taste('−', um(-1), 'Schlüssel kleiner'), n, taste('+', um(1), 'Schlüssel größer'))), aus); zeige();
   },
   lern_hamming(ziel) {
     const d = kasten(ziel, 'Probier es aus: Klick auf einen Stein. Er kippt, und die ungeraden Ringe leuchten rot.'), v = el('div'), aus = el('p'); let weg = 0; aus.style.margin = '.5rem 0 0'; const zeige = () => { const rot = r => IN[r].includes(weg);

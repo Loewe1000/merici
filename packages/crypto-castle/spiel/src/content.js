@@ -384,7 +384,7 @@ QUIZ.push(...quizFuer([1, 2, 3]));
 // Zu welchem Modul gehört ein Zettel? 'c1' = Kapitel und Modul, '@chestB' = nur, wenn dieses Schloss heute gelöst wird,
 // '%eule' = nur mit diesem Wappen. Zettel aus src/inhalt bringen ihr Feld modul selbst mit. Ohne Eintrag: immer da.
 export const ZETTEL = {
-  caesar_sign: 's1', shaft_scroll: 's3',
+  caesar_sign: 's1', caesar_stein: 's1', shaft_scroll: 's3',
   pig_info: 's3', pig_g1: 's3', pig_g2: 's3', pig_g3: 's3', pig_g4: 's3', freq_info: 's2', perm_info: 's2', subst_sign: 's2', owl_frag: '%eule',
   dez_info: 'c1', deep_book: 'c1', d2b_info: 'c1', b2d_info: 'c1', hex_info: 'c2', d2h_info: 'c2', bh_info: 'c2', delta_val: 'c6', nabla_val: 'c6', rgb_info: 'c3', tribar_frag: '%tribar',
   gruft_story: 'a1', keys_info: 'a1', cert_info: 'a2', sig_info: 'a3', hash_info: 'a3', moon_frag: '%mond',
@@ -395,10 +395,17 @@ export function zettelDran(id, B) {
   const e = [].concat(DOCS[id]?.modul || ZETTEL[id] || []).join(' ').split(' ').filter(Boolean); if (!e.length) return true;
   return e.some(x => (x[0] === '%' ? B.wappen.includes(x.slice(1)) : x[0] === '@' ? (x === '@h1' ? !!B.w.f : B.locks.includes(x.slice(1))) : B.kap.some(k => k[0] === x[0] && B.w[k].includes(+x[1]))));
 }
-// Lernblätter (lern: true) hängen nur, solange ihr Kapitel neu gelernt wird (B.neue). Wird es geübt oder ist sein Wappen geschenkt, stehen sie von Anfang an im Notizbuch
-// nachschlagen: true hängt nie, sondern liegt immer dort. Beides stellt E.doc zwar auf, aber unsichtbar (main.js, raeumeAuf)
+// Lernblätter (lern: true) hängen nur, solange ihr Kapitel neu gelernt wird (B.neue). Wird es geübt oder ist sein Wappen geschenkt, stehen sie im Notizbuch, sobald ihre Station dran ist
+// nachschlagen: true hängt nie, sondern kommt ins Notizbuch, sobald seine Station (NACH_STATION) gelöst ist. Beides stellt E.doc zwar auf, aber unsichtbar (main.js, raeumeAuf)
 for (const id of ['ean_info', 'isbn_info']) DOCS[id].lern = true; for (const id of ['dez_info', 'rgb_info', 'b2d_info', 'd2b_info', 'hex_info', 'd2h_info', 'bh_info']) DOCS[id].nachschlagen = true; // an ihrer Stelle hängen lern_dual, lern_hex und lern_rgb
 export const nurNachschlagen = (id, B) => { if (DOCS[id]?.nachschlagen) return true; if (!DOCS[id]?.lern) return false; const m = zettelModul(id), k = m && B.kap.find(x => x[0] === m[0]); return !!k && !B.neue.has(k); };
+const NACH_STATION = { bahn_notiz: 'ivy', keys_info: 'ivy', mitm_notiz: 'mitm', cert_info: 'cert', hash_info: 'altar', sig_info: 'sig', dez_info: 'iron', d2b_info: 'iron', b2d_info: 'iron', hex_info: 'tz', d2h_info: 'tz', bh_info: 'tz', rgb_info: 'rgb' };
+// → true, wenn so ein Blatt schon im Notizbuch liegt. Vorher nicht: Niemand soll dort etwas finden, das er noch nie gesehen hat. offen(id): Schloss gelöst oder heute frei
+export function imRegal(id, B, offen) {
+  if (!nurNachschlagen(id, B)) return false; const da = s => s.done.every(offen), dran = s => da(s) || (s.nach || []).every(offen), nennt = s => s.done.some(d => (RELATED[d] || []).includes(id));
+  if (DOCS[id].nachschlagen) return B.steps.some(s => (s.done.includes(NACH_STATION[id]) ? da(s) : s.kapitel === 'finale' && nennt(s) && dran(s)));
+  const L = B.steps.filter(s => s.lern === id || s.blatt === id || (s.phasen || []).some(p => p.lern === id) || nennt(s)), m = zettelModul(id); return (L.length ? L : B.steps.filter(s => m && B.kap.find(k => k[0] === m[0]) === s.kapitel && s.m === +m[1])).some(dran);
+}
 export const zettelModul = id => ([].concat(DOCS[id]?.modul || ZETTEL[id] || []).join(' ').split(' ').find(x => /^[csa]\d$/.test(x)) || null);
 // Ausschnitte für angeheftete Zettel in „klein“: [x, y, Breite, Höhe] als Anteil am Blatt. So bleibt das Wichtige lesbar.
 export const PIN = {

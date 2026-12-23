@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { Engine, loadModels } from './engine.js';
-import { DOCS, loadFonts, einrichten, zettelDran, nurNachschlagen } from './content.js';
+import { DOCS, loadFonts, einrichten, zettelDran, imRegal, nurNachschlagen } from './content.js';
 import { buildWorld, SPAWN, zoneAt, MODEL_LIST, ANBAU } from './world.js';
 import { FOLGE, KAPITEL, baue, leseLink, nachziehen, strandAt, wahlLink } from './chapters.js';
 import { heute, modus, nurNeu, plan } from './startseite.js';
@@ -77,8 +77,8 @@ K.bei('konflikt', art => { if (noSave) return; noSave = true; setTimeout(() => {
 K.bei('lage', (gut, satz) => { toast(satz); melde(satz, !gut); });
 const sieg = id => { if (geloest(id) || (state.sieg ||= []).includes(id)) return; state.sieg.push(id); save(); S.entwarne(); }; // Der Sieg zählt sofort und dauerhaft, solve() folgt erst nach der Schlussszene des Rätsels
 const istFrei = id => B.frei.has(id) && (!B.koppel[id] || B.koppel[id].every(geloest)), offen = id => geloest(id) || istFrei(id), fertig = () => B.fertig(offen);
-const kennt = id => state.read.includes(id) || nurNachschlagen(id, B); // gelesen, oder ein Lernblatt, das heute nur zum Nachschlagen im Notizbuch liegt
-stelleEin({ L, B, state });
+const kennt = id => state.read.includes(id) || imRegal(id, B, offen); // gelesen, oder ein Blatt, das nirgends hängt und inzwischen im Notizbuch liegt
+stelleEin({ L, B, state, offen });
 
 // ------------------------------------------------------------ Laden
 const progress = (txt, k) => { const l = $('ldtext'); if (l) l.textContent = txt; const b = $('ldbar'); if (b) b.style.width = Math.round(k * 100) + '%'; };
@@ -146,10 +146,10 @@ const view = createViewmodel({ camera, Q });
 const ghost = createGhostlight({ scene, E, camera, audio });
 const shadows = createShadows({ scene, E, player: P, camera, audio, Q, blocked: lights.blocked, onHit: shadowHit, onBanish: p => { fx.burst('magic', p); state.flags.banished = (state.flags.banished || 0) + 1; } }); shadows.setEnabled(spooks);
 const wege = createWege({ anbau: ANBAU, boden: (x, z, y) => E.floorAt(x, z, y), koerper: () => E.colliders, tuerAuf: id => !!E.doors[id]?.open || offen(id), innen: (x, y, z) => y < -0.5 || zoneAt(x, Math.min(y, 4), z) !== 'out' });
-const raven = createRaven({ scene, E, camera, audio, say, player: P, Q, netz: wege.flugnetz() });
+const raven = createRaven({ scene, E, camera, audio, say, player: P, Q });
 const post = createPost(renderer, scene, camera, Q), orte = createOrte(ANBAU.plan);
 const marken = createMarken({ scene, E, camera, post, wege, F, S, P, raum: orte.name, wurzel: id => mm.items.get(id)?.mech.group || null,
-  titel: z => { const n = String(z.name); return n.startsWith('zettel:') ? (F.teil?.id === 'lern' && !z.fehlt ? 'Erklärung: ' : '') + (DOCS[n.slice(7)]?.title || 'Zettel').replace(/[!.,]$/, '') : F.teil?.wohin || F.phase?.name || F.schritt?.name || ''; } });
+  titel: z => { const n = String(z.name); return n.startsWith('ort:') ? F.schritt?.ort || F.schritt?.name || '' : n.startsWith('zettel:') ? (F.teil?.id === 'lern' && !z.fehlt ? 'Erklärung: ' : '') + (DOCS[n.slice(7)]?.title || 'Zettel').replace(/[!.,]$/, '') : F.teil?.wohin || F.phase?.name || F.schritt?.name || ''; } });
 for (const g of E.ghosts || []) g.userData.baseY = g.position.y;
 
 // ------------------------------------------------------------ Kamerafahrten: cine.play([{ from, to, look, lookTo, dur, text }], fertig)
@@ -173,7 +173,7 @@ function pruefePlatz() { // Figur in einem Körper, ohne Boden, oder das Ziel is
   if (grund) zumEingang(); return grund;
 }
 const umgesetzt = state.pos ? pruefePlatz() : ''; P.settle(0, true);
-const N = createBuch({ B, F, S, DOCS, RELATED, LEARNED, orte, wege, P, state, save, kennt, dran, geloest, offen, blick: () => camera.rotation.y, url: id => E.docUrl(id), leinwand: (id, texte) => E.docCanvas(id, texte), nachschlagen: id => nurNachschlagen(id, B), bereich: strandAt, kapitelZu: b => (b === 'hoehle' ? !B.w.f : !B.kap.some(k => KAPITEL[k].area === b)), werkzeuge: () => myTools(), stelle: (el, w) => werkzeug(w, el),
+const N = createBuch({ B, F, S, DOCS, RELATED, LEARNED, orte, wege, P, state, save, kennt, dran, geloest, offen, blick: () => camera.rotation.y, url: id => E.docUrl(id), leinwand: (id, texte) => E.docCanvas(id, texte), nachschlagen: id => imRegal(id, B, offen), bereich: strandAt, kapitelZu: b => (b === 'hoehle' ? !B.w.f : !B.kap.some(k => KAPITEL[k].area === b)), werkzeuge: () => myTools(), stelle: (el, w) => werkzeug(w, el),
   fenster: openModal, zu: () => closeModal(), danachOffen: f => { modalAfter = f; }, klang: n => audio.play(n), });
 W = createEinweisung({ state, save, P, camera, raven, say, F, E, kennt, rand: N.rand }); if (state.solved.length || state.flags.introDone && !state.flags.einw) state.flags.tutDone = true; // wer schon spielt, braucht keine Einweisung
 const controls = new PointerLockControls(camera, document.body); controls.pointerSpeed = sens; controls.minPolarAngle = 0.12; controls.maxPolarAngle = Math.PI - 0.12;
@@ -242,8 +242,8 @@ function nearTargets() { const f = festeZiele(); if (!R || !R.targets) return f;
 // Was noch nicht dran ist, ist kein Ziel. Felder an einem Welt-Ding (E.interact): schritt: Schloss, teil: ab diesem Teilschritt. Ist der Schritt geschafft, ist es auch keins mehr, außer mit immer: true
 const darfZiel = it => !it.schritt || F.dran(it.schritt, it.teil) || (!!it.immer && offen(it.schritt));
 function currentTarget(weit = 3.4) {
-  ray.setFromCamera(Z.punkt(), camera); ray.far = weit;
-  for (const h of ray.intersectObjects(nearTargets(), false)) { if (!visibleChain(h.object)) continue; const it = h.object.userData.interact; if (!it) return null;
+  ray.setFromCamera(Z.punkt(), camera); ray.far = Math.max(weit, 5.5); // große Tafeln an der Wand (it.weit) liest man auch von weiter weg
+  for (const h of ray.intersectObjects(nearTargets(), false)) { if (!visibleChain(h.object)) continue; const it = h.object.userData.interact; if (!it || h.distance > Math.max(weit, it.weit || 0)) return null;
     const label = darfZiel(it) ? (typeof it.label === 'function' ? it.label(h) : it.label) : null; if (!label) { if (h.object.userData.col && h.object.userData.col.on) return null; continue; } return { it, label, obj: h.object, hit: h }; }
   return null;
 }
@@ -268,14 +268,14 @@ function stationAus() { am = null; erst = null; tippblick.weg(); S.neuerSchritt(
 let erst = null; // vor dem Rätsel ist ein Zettel zu lesen: Das tut dann auch E
 function stationZeigen() { // Frage: ein Zettel, der jetzt zu lesen ist, dann die eigene des Sitzes, die des Teilschritts, die des Apparats, sonst der Auftrag
   if (!am) return; const m = am.sitz ? null : mm.active?.mech, k = F.karte(), s = F.schrittZu(am.id), w = x => (typeof x === 'function' ? x() : x), ruht = k.geschafft || (s && geloest(am.id)) /* gelöst und noch einmal geöffnet (freie Fahrt): Die Karte gehört schon zum nächsten Auftrag */, z = ruht ? null : leseblatt(s), eigen = (am.sitz && w(am.sitz.o.frage)) || (F.schritt === s && F.teil?.frage && F.frage(am.id));
-  const q = z?.weit ? { text: `Hol zuerst den Zettel „${titel(z.id)}“.`, format: z.wo ? `Er ist hier: ${z.wo}.` : 'Klick auf „Weg zeigen“.' } : z?.lern ? { text: 'Lies zuerst die Erklärung.', format: 'Klick unten auf „Erklärung lesen“.' } : eigen?.text ? eigen : F.frage(am.id) ? { ...F.frage(am.id), ...eigen } : (m && w(m.frage)) || { text: k.geschafft || !s ? '' : k.satz, format: m ? m.help : '' }, l = tippblick.an ? [] : am.sitz ? R.sitz.knoepfe() : mm.knoepfe();
+  const q = z?.weit ? { text: `Dir fehlt noch etwas: „${titel(z.id)}“.`, format: 'Such danach. Kommst du nicht weiter, zeigt dir das Geisterlicht den Weg.' } : z?.lern ? { text: 'Lies zuerst die Erklärung.', format: 'Klick unten auf „Erklärung lesen“.' } : eigen?.text ? eigen : F.frage(am.id) ? { ...F.frage(am.id), ...eigen } : (m && w(m.frage)) || { text: k.geschafft || !s ? '' : k.satz, format: m ? m.help : '' }, l = tippblick.an ? [] : am.sitz ? R.sitz.knoepfe() : mm.knoepfe();
   S.station({ titel: (am.sitz ? am.sitz.titel : m?.title) || s?.name || '', frage: q, eigen: !!(eigen || z), teile: ruht ? [] : k.teile, stufe: ruht ? null : k.stufe, tipps: ruht ? [] : k.tipps });
   const taste = L => { const klickt = am.sitz ? R.sitz.klickt : mm.klickt; return L.map(b => (b.haupt ? { ...b, taste: klickt ? 'Enter' : 'E' } : b)); }; // E klickt gerade etwas an: Dann bestätigt die Eingabetaste
   erst = null; S.hand(tippblick.an ? [{ text: 'Weiter rätseln', haupt: true, taste: 'E', tu: tippblick.zu }] : z && !l.some(b => b.haupt && /lesen$/.test(b.text)) ? [{ text: z.weit ? 'Weg zeigen' : z.lern ? 'Erklärung lesen' : `„${titel(z.id)}“ lesen`, haupt: true, taste: 'E', tu: (erst = () => { if (z.weit) return wegZum(); pinned = z.lern ? null : z.id; showDoc(z.id); }) }, ...l.filter(b => b.info).slice(0, 1)] : taste(l));
 }
 // Blatt, das der aktuelle Teilschritt lesen lässt: { id, lern, weit, wo }. Hängt es hier, geht es mit einem Klick auf; weit: Finden gehört dazu, dann steht da, wo es ist. teil.holen: true oder false legt das fest
 const titel = id => DOCS[id].title.replace(/[!.,]$/, ''), inReichweite = id => { const g = blatt(id); return blattWeite(g) < 7 && (visibleChain(g) || abgehaengt.has(g)); };
-function leseblatt(s) { const T = s && F.schritt === s && F.teil, id = T && /^gelesen:(.+)/.exec(T.wenn)?.[1]; if (!id || kennt(id)) return null; const lern = T.id === 'lern', weit = T.holen ?? (!lern && !inReichweite(id)), g = F.finde('zettel:' + id); return { id, lern, weit, wo: weit && g ? orte.name(...g.p) : '' }; }
+function leseblatt(s) { const T = s && F.schritt === s && F.teil, id = T && /^gelesen:(.+)/.exec(T.wenn)?.[1]; if (!id || T.still || kennt(id)) return null; const lern = T.id === 'lern', weit = T.holen ?? (!lern && !inReichweite(id)), g = F.finde('zettel:' + id); return { id, lern, weit, wo: weit && g ? orte.name(...g.p) : '' }; }
 function wegZum() { verlasse(); lichtAn(true); marken.neu(); }
 let randSig = ''; function setzeRand() { const r = S.rand(), s = [r.oben, r.rechts, r.unten].join(); if (s !== randSig) { randSig = s; mm.setRand(r); } }
 function wandzettel(ids) { for (const g of abgehaengt) g.visible = true; abgehaengt.clear(); for (const id of ids) for (const g of E.docMeshes[id] || []) if (g.visible) { g.visible = false; abgehaengt.add(g); } raeumeAuf(); } // Was rechts angeheftet ist, hängt nicht noch einmal an der Wand
@@ -283,10 +283,11 @@ function mechBlur() { ntX = 1e9; lockPointer(); }
 $('f-back').onclick = e => { e.currentTarget.blur(); verlasse(); }; $('t-hilfe').onclick = e => { e.currentTarget.blur(); hilfe(); }; $('t-buch').onclick = e => { e.currentTarget.blur(); N.oeffne(); };
 const myTools = () => TOOLS.filter(t => offen(t.needs) && B.kap.some(k => KAPITEL[k].steps.some(s => s.done === t.needs))), werkzeug = (t, el = $('tool')) => t.open(el, t.st, { hex: B.w.cod.includes(2) && offen('tz') });
 function brett(id) { // Zettelbrett: Fundstücke und Werkzeuge zur Station, dazu der Zettel vom Rand. Was hier hängt, muss niemand erst abholen: Ein Klick auf den Reiter liest es. Ungelesenes wartet, bis die Erklärung gelesen ist, sonst gälte sie als erledigt
-  const jetzt = /^gelesen:(.+)/.exec(F.teil?.wenn)?.[1], rel = [...new Set([...(am?.sitz?.o.zettel || []), ...(RELATED[id] || [])])].filter(dran), wartet = d => d === jetzt || F.teil?.id === 'lern' && !kennt(d), own = rel.filter(d => kennt(d) || !wartet(d) && inReichweite(d)), fehlt = rel.filter(d => !own.includes(d) && !wartet(d) && haengt(d) && (!DOCS[d].lern || F.schrittZu(id)?.lern === d)), have = [...new Set([...own, N.rand()])].filter(Boolean), tools = myTools().filter(t => t.for.includes(id)), dazu = own.find(d => kennt(d) && !DOCS[d].lern) /* neben dem Werkzeug bleibt das Fundstück zu sehen */, box = $('pins'); wandzettel(have); $('pinwrap').hidden = !tools.length && !have.length && !fehlt.length; if ($('pinwrap').hidden) return setzeRand();
+  if (am?.sitz?.o.brett === false && !N.rand()) { wandzettel([]); $('pinwrap').hidden = true; return setzeRand(); } // das große Rad braucht das ganze Bild. Was man selbst an den Rand geheftet hat, bleibt
+  const jetzt = /^gelesen:(.+)/.exec(F.teil?.wenn)?.[1], rel = [...new Set([...(am?.sitz?.o.zettel || []), ...(RELATED[id] || [])])].filter(dran), wartet = d => d === jetzt || F.teil?.id === 'lern' && !kennt(d), own = rel.filter(d => kennt(d) || !wartet(d) && inReichweite(d)), fehlt = rel.filter(d => !own.includes(d) && !wartet(d) && haengt(d) && !F.phase?.teile.some(T => T.still && T.wenn === 'gelesen:' + d) && (!DOCS[d].lern || F.schrittZu(id)?.lern === d)), have = [...new Set([...own, N.rand()])].filter(Boolean), tools = myTools().filter(t => t.for.includes(id)), dazu = own.find(d => kennt(d) && !DOCS[d].lern) /* neben dem Werkzeug bleibt das Fundstück zu sehen */, box = $('pins'); wandzettel(have); $('pinwrap').hidden = !tools.length && !have.length && !fehlt.length; if ($('pinwrap').hidden) return setzeRand();
   if (pinned === null) pinned = own.find(d => d === F.teil?.blatt) || own.find(d => N.rand() === d && !DOCS[d].lern) || own.find(d => !DOCS[d].lern) /* der Auftrag liegt oben, die Erklärung ist einen Klick weiter */ || own.find(kennt) || have[0] || (tools[0] ? '#' + tools[0].id : ''); if (DOCS[pinned] && !state.read.includes(pinned) && !nurNachschlagen(pinned, B)) { state.read.push(pinned); save(); } const tool = tools.find(t => '#' + t.id === pinned);
   const name = d => { const t = DOCS[d].title, g = have.filter(x => DOCS[x].title === t); return g.length > 1 ? `${t} ${g.indexOf(d) + 1}` : t; }; // vier Kreidezeichnungen heißen gleich
-  box.innerHTML = `<div class="tabs">${have.map(d => `<button data-d="${d}" class="${d === pinned ? 'on' : ''}">${name(d)}</button>`).join('')}${tools.map(t => `<button data-d="#${t.id}" class="tl ${'#' + t.id === pinned ? 'on' : ''}">${t.title}</button>`).join('')}</div>` + fehlt.map(d => `<p class="miss">„${titel(d)}“ fehlt dir noch. Ort: ${DOCS[d].wo || orte.name(...F.finde('zettel:' + d).p) || 'in der Nähe'}.</p>`).join('') + (tool ? '<div id="tool"></div>' + (dazu ? `<img class="dazu" alt="${S.roh(DOCS[dazu].title)}" src="${E.docUrl(dazu)}">` : '') : pinned ? `<img alt="${S.roh(DOCS[pinned].title)}" src="${E.docUrl(pinned)}"><p class="klick">Ein Klick macht den Zettel groß.</p>` : '');
+  box.innerHTML = `<div class="tabs">${have.map(d => `<button data-d="${d}" class="${d === pinned ? 'on' : ''}">${name(d)}</button>`).join('')}${tools.map(t => `<button data-d="#${t.id}" class="tl ${'#' + t.id === pinned ? 'on' : ''}">${t.title}</button>`).join('')}</div>` + fehlt.map(d => `<p class="miss">„${titel(d)}“ fehlt dir noch.${licht.an ? ` Ort: ${DOCS[d].wo || orte.name(...F.finde('zettel:' + d).p) || 'in der Nähe'}.` : ''}</p>`).join('') + (tool ? '<div id="tool"></div>' + (dazu ? `<img class="dazu" alt="${S.roh(DOCS[dazu].title)}" src="${E.docUrl(dazu)}">` : '') : pinned ? `<img alt="${S.roh(DOCS[pinned].title)}" src="${E.docUrl(pinned)}"><p class="klick">Ein Klick macht den Zettel groß.</p>` : '');
   if (tool) werkzeug(tool); const bild = box.querySelector(':scope > img'); if (bild) { bild.onload = setzeRand; bild.onclick = () => { audio.play('paper'); N.lies(tool ? dazu : pinned); }; }
   box.querySelectorAll('.tabs button').forEach(b => (b.onclick = () => { b.blur(); pinned = b.dataset.d; audio.play('paper'); brett(id); })); setzeRand();
 }

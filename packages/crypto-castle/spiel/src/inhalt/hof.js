@@ -22,10 +22,15 @@ export const DOCS_HOF = {
   skytale_info: { ...blatt('Die Skytale', 'So sollen schon die Spartaner geheime Befehle verschickt haben: Streifen um einen Stab wickeln, den Text von oben nach unten daraufschreiben, abwickeln, losschicken.\n\nKein Buchstabe wird ersetzt. Alle wechseln nur ihren Platz. Das heißt Transposition.\n\nDer Schlüssel ist der Umfang des Stabes. Sender und Empfänger brauchen gleich dicke Stäbe. Lücken zwischen den Wörtern lässt man weg.', { aspect: 1.04, seed: 9, bild: skytale, pin: [0.05, 0.13, 0.9, 0.34] }), lern: true },
   caesar_sign: { title: 'Schild an der Kellertür', aspect: 0.42, area: 'Burghof', material: 'wood', modul: 's1', pin: [0.02, 0.05, 0.96, 0.9], draw(c, W, H) {
     wood(c, W, H, 7); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = '#fff0c8'; const z = (t, y, g, f = F.title, d = '700') => { do c.font = `${d} ${g}px ${f}`; while (c.measureText(t).width > W * 0.9 && --g > 10); c.fillText(t, W / 2, H * y); };
-    z('Geheimwort', 0.23, W * 0.066); z('JXOOL', 0.56, W * 0.15, F.mono); z('Schlüssel: Caesar nahm meistens die 3.', 0.83, W * 0.062); c.textAlign = 'left';
+    z('Geheimwort', 0.23, W * 0.066); z('JXOOL', 0.56, W * 0.15, F.mono); z('Der Schlüssel ist der von Caesar selbst.', 0.83, W * 0.058); c.textAlign = 'left';
+  } },
+  // Wo der Schlüssel wirklich steht: als drei Buchstabenpaare in Stein, nicht als Zahl
+  caesar_stein: { title: 'Inschrift an der Quelle', wo: 'über der Wandquelle', aspect: 0.72, area: 'Brunnenhof', material: 'stone', modul: 's1', pin: [0.04, 0.05, 0.92, 0.9], draw(c, W, H) {
+    stoneBg(c, W, H, 11); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; const z = (t, y, g, f = F.title, d = '600') => { do c.font = `${d} ${g}px ${f}`; while (c.measureText(t).width > W * 0.88 && --g > 10); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillText(t, W / 2 + 2, H * y + 2); c.fillStyle = '#1d1712'; c.fillText(t, W / 2, H * y); };
+    z('GAIUS JULIUS CAESAR', 0.2, W * 0.076, F.title, '700'); z('Aus Angst vor fremden Augen schrieb er', 0.36, W * 0.05); z('D statt A,  E statt B,  F statt C', 0.58, W * 0.074, F.title, '700'); z('und so weiter bis zum Z.', 0.74, W * 0.05); z('Er blieb sein Leben lang dabei.', 0.88, W * 0.05); c.textAlign = 'left';
   } },
 };
-export const RELATED_HOF = { gate894: ['riemen_brief', 'skytale_info'], well: ['caesar_sign', 'lern_caesar'], strukto: ['lern_strukt'], chain371: ['shaft_scroll', 'lern_caesar'] };
+export const RELATED_HOF = { gate894: ['riemen_brief', 'skytale_info'], well: ['caesar_sign', 'caesar_stein', 'lern_caesar'], strukto: ['lern_strukt'], chain371: ['shaft_scroll', 'lern_caesar'] };
 export const SPRUECHE_HOF = {
   gate894: 'Alle Buchstaben sind noch da, sie standen nur woanders. Das heißt Transposition. Der Schlüssel war die Dicke des Pfahls.',
   well: 'Jeder Buchstabe wurde durch einen anderen ersetzt, alle um gleich viele Stellen. Das heißt Substitution. Zum Entschlüsseln ging es mit demselben Schlüssel zurück.',
@@ -53,35 +58,36 @@ export const HOFLAUF = { ziel: [-19.5, 0, -0.1], wohin: 'Lederriemen' }; // wohi
 // wohin: Name am gelben Zeichen, wenn der Teilschritt woanders liegt als das Schloss
 export const SCHRITTE_HOF = {
   gate894: { name: 'Riemen am Pfahl', ort: 'Burghof', min: 10, lern: 'skytale_info', target: [-28.4, 0, 2.2], bereich: { x: [-46, -12], z: [-12, 14] },
-    ankunft: 'Hier im Hof liegen drei Lederriemen für Bert, jeder mit einer Ziffer. Lesen kannst du sie nur an Pfählen, die genau die richtige Dicke haben.',
+    ankunft: 'Das Eisentor will drei Ziffern. Anna hat sie für Bert in diesem Hof gelassen, auf drei Lederriemen. Lesen kann man darauf aber nur Buchstabensalat.',
     phasen: [
-      { id: 'weg', auftrag: 'Geh durch das Tor mit den Eulen in den Burghof.', frage: { text: 'Wo liegen die drei Lederriemen?', format: 'Sie liegen im Burghof, hinter dem Tor mit den Eulen.' },
+      { id: 'weg', auftrag: 'Geh durch das Tor mit den Eulen in den Burghof.', frage: { text: 'Wie kommst du in den Burghof?', format: 'Geh durch das Tor mit den Eulen.' },
         teile: [{ id: 'hin', text: 'In den Burghof gehen', wenn: z => (z.wo && z.wo.x < -12.5) || !!z.werte.genommen || !!z.werte.lesbar, ziel: [-15, 0, 1], wohin: 'Burghof', schimmer: [] }],
         tipps: ['Über jedem Tor der Vorburg steht, wohin es führt.', 'Das Tor mit den Eulen liegt im Westen, neben dem Stall.', 'Folge dem gelben Zeichen durch das Tor.'] },
       { id: 'riemen', lern: 'skytale_info',
-        auftrag: 'Wickle jeden der drei Riemen um den passenden Pfahl, lies die Ziffer und stelle alle drei am Eisentor ein.',
+        auftrag: 'Öffne das Eisentor. Die drei Ziffern dafür stehen auf drei Lederriemen im Hof.',
         teile: [
-          { id: 'riemen', text: 'Einen Riemen aufheben', wenn: 'melde:genommen', ziel: [-19.5, 0, -0.1], wohin: 'Lederriemen', schimmer: ['ding:riemen_*'] },
-          { id: 'wickeln', text: 'Drei Riemen am richtigen Pfahl lesen', wenn: 'melde:gelesen', zaehler: 3, get ziel() { return HOFLAUF.ziel; }, get wohin() { return HOFLAUF.wohin; }, schimmer: ['ding:riemen_*', 'ding:pfahl*'] },
-          { id: 'tor', text: 'Drei Ziffern am Eisentor einstellen', wenn: 'geloest', ziel: 'ding:walze2', wohin: 'Eisentor', schimmer: ['ding:walze*', 'ding:pruefen'],
+          { id: 'riemen', text: 'Einen Lederriemen finden', wenn: 'melde:genommen', ziel: [-19.5, 0, -0.1], wohin: 'Lederriemen', schimmer: ['ding:riemen_*'] },
+          { id: 'wickeln', text: 'Drei Riemen entziffern', wenn: 'melde:gelesen', zaehler: 3, get ziel() { return HOFLAUF.ziel; }, get wohin() { return HOFLAUF.wohin; }, schimmer: ['ding:riemen_*', 'ding:pfahl*'] },
+          { id: 'tor', text: 'Das Eisentor öffnen', wenn: 'geloest', ziel: 'ding:walze2', wohin: 'Eisentor', schimmer: ['ding:walze*', 'ding:pruefen'],
             tipps: ['Jeder Riemen nennt eine Ziffer und sagt, die wievielte sie ist.', 'Die erste Ziffer kommt nach links. Du kannst jeden Riemen noch einmal lesen.', 'Der rote Riemen nennt die ACHT, der grüne die NEUN, der blaue die VIER.'] }],
-        frage: { text: 'Welche Ziffer nennt welcher Riemen? Stelle die erste Ziffer links ein.', format: '' },
+        frage: { text: 'Welche drei Ziffern öffnen das Eisentor?', format: '' },
         tipps: ['Kein Buchstabe wurde ersetzt. Sie stehen nur am falschen Platz.', 'Welche Pfähle passen, steht in Annas Brief an Bert. Er steckt im Loch im Stamm der Eiche.', 'Rot gehört an den Pfahl mit 5 Buchstaben Umfang, Grün an den mit 6, Blau an den mit 7.'] }],
     danach: SPRUECHE_HOF.gate894, leucht: LEUCHT.gate894 },
   well: { name: 'Kellertür', ort: 'Brunnenhof', min: 10, target: [-34.3, 0, 17.5], bereich: { x: [-46, -26], z: [14.6, 30], y: [-1, 4] },
-    auftrag: 'Entschlüssle das Geheimwort an der Kellertür mit dem großen Rad im Burghof.',
+    auftrag: 'Öffne die Kellertür im Brunnenhof.',
     ankunft: 'Die Kellertür öffnet nur ein Wort. Auf dem Schild daneben steht es, aber verschlüsselt.',
     phasen: [
-      { id: 'schild', auftrag: 'Finde heraus, was die Kellertür verlangt.', frage: { text: 'Was steht auf dem Schild an der Kellertür?', format: 'Klick auf das Schild.' },
+      { id: 'schild', auftrag: 'Finde heraus, was die Kellertür verlangt.', frage: { text: 'Was steht auf dem Schild an der Kellertür?', format: '' },
         teile: [{ id: 'schild', text: 'Schild an der Kellertür lesen', wenn: 'gelesen:caesar_sign', ziel: 'zettel:caesar_sign', schimmer: ['zettel:caesar_sign'] }],
         tipps: ['Die Kellertür liegt im Brunnenhof, gleich hinter dem Eisentor.', 'Das Schild hängt über den fünf Buchstabenwalzen neben der Tür.', 'Geh nah an das Schild und klick darauf.'] },
-      { id: 'wort', lern: 'lern_caesar', auftrag: 'Entschlüssle JXOOL mit dem großen Rad im Burghof und stelle das Wort an der Kellertür ein.',
+      { id: 'wort', lern: 'lern_caesar', auftrag: 'Entschlüssle das Geheimwort und öffne damit die Kellertür.',
         teile: [
-          { id: 'rad', text: 'Am großen Rad Schlüssel 3 einstellen', wenn: 'melde:schluessel', ziel: [-24.2, 0, -3.2], wohin: 'Großes Rad', schimmer: ['ding:winde'], frage: { text: 'Welcher Buchstabe steht innen, wenn außen A steht? Stelle Schlüssel 3 ein.', format: 'W und S drehen den inneren Ring.' } },
-          { id: 'wort', text: 'Fünf Klartextbuchstaben aufschreiben', wenn: 'melde:wort', ziel: [-24.2, 0, -3.2], wohin: 'Großes Rad', schimmer: ['ding:ring'] },
-          { id: 'tuer', text: 'Wort an der Kellertür einstellen', wenn: 'geloest', ziel: 'ding:tuerwalze3', wohin: 'Kellertür', schimmer: ['ding:tuerwalze*', 'ding:pruefen'] }],
+          { id: 'schluessel', text: 'Den Schlüssel herausfinden', wenn: 'gelesen:caesar_stein', still: true, ziel: 'zettel:caesar_stein', wohin: 'Inschrift', schimmer: ['zettel:caesar_stein'],
+            tipps: ['Auf dem Schild steht, von wem der Schlüssel stammt.', 'Caesars Name steht hier im Brunnenhof in Stein. Such die Mauern ab.', 'Die Inschrift hängt über der Wandquelle. Von A bis D sind es drei Stellen, also ist es Schlüssel 3.'] },
+          { id: 'wort', text: 'Das Geheimwort entschlüsseln', wenn: 'melde:wort', ziel: [-24.2, 0, -3.2], wohin: 'Großes Rad', schimmer: ['ding:winde', 'ding:ring'] },
+          { id: 'tuer', text: 'Die Kellertür öffnen', wenn: 'geloest', ziel: 'ding:tuerwalze3', wohin: 'Kellertür', schimmer: ['ding:tuerwalze*', 'ding:pruefen'] }],
         frage: { text: 'Wie heißt das Geheimwort im Klartext?', format: 'Stelle fünf Buchstaben ein, dann prüfe.' },
-        tipps: ['Zum Entschlüsseln gehst du im Alphabet zurück.', 'Stelle innen D unter außen A. Suche J auf dem inneren Ring und lies den Buchstaben außen.', 'J wird G, X wird U. Mach mit O, O und L weiter.'] }],
+        tipps: ['Unter der Eiche im Burghof liegt ein großes Rad mit zwei Buchstabenringen. Damit geht es leichter als im Kopf.', 'Zum Entschlüsseln gehst du im Alphabet zurück: auf dem inneren Ring suchen, außen ablesen.', 'Stelle innen D unter außen A. J wird G, X wird U. Mach mit O, O und L weiter.'] }],
     danach: SPRUECHE_HOF.well, leucht: LEUCHT.well },
   strukto: { name: 'Emils Maschine', ort: 'Emils Werkstatt', min: 8, target: [-43.2, -5, 23.2], bereich: { x: [-45.5, -33], z: [20, 26], y: [-6, -2] },
     auftrag: 'Baue an Emils Maschine das Struktogramm für die Caesar-Verschlüsselung zusammen.',
@@ -99,21 +105,18 @@ export const SCHRITTE_HOF = {
         tipps: ['Verschlüssle Z mit Schlüssel 3 von Hand. Was tust du zuerst?', 'Erst die Nummer, zuletzt schreiben. Dazwischen liegen Addieren und Prüfen. Wann kann p größer als 25 werden?', 'Nummer holen, k addieren. Zwei Platten sind übrig, eine davon schreibt. Kann sie vor der Prüfung kommen?'] }],
     danach: SPRUECHE_HOF.strukto, leucht: LEUCHT.strukto },
   chain371: { name: 'Ketten-Tresor', ort: 'Kettentür', min: 6, target: [-41, 0, -10.5], bereich: { x: [-43.5, -38.5], z: [-12, -8.5], y: [-1, 4] },
-    auftrag: 'Entschlüssle das Pergament neben der Kettentür und stelle die drei Zahlen am Tresor ein.',
-    ankunft: 'Den Schlüssel hat Bert nicht aufgeschrieben, aber seine Scheibe hat er mit abgemalt. Stell das große Rad im Hof genauso ein, dann kannst du das Pergament lesen.',
+    auftrag: 'Finde die drei Zahlen für den Tresor an der Kettentür.',
+    ankunft: 'Drei Zahlen öffnen den Tresor. Bert hat sie verschlüsselt neben die Tür gehängt. Den Schlüssel hat er nicht dazugeschrieben, aber sieh dir sein Pergament genau an.',
     teile: [
       { id: 'lesen', text: 'Pergament lesen', wenn: 'gelesen:shaft_scroll', ziel: 'zettel:shaft_scroll', schimmer: ['zettel:shaft_scroll'] },
-      { id: 'scheibe', text: 'Großes Rad im Hof wie auf dem Bild einstellen', wenn: 'melde:scheibe', ziel: [-24.2, 0, -3.2], wohin: 'Großes Rad', schimmer: ['ding:winde'], frage: { text: 'Welcher Buchstabe steht auf dem gemalten Bild unter dem A?', format: 'Stell das große Rad im Burghof genauso ein. Du drehst es an der Winde.' },
-        tipps: ['Das Bild der Scheibe verrät, welcher Buchstabe unter A steht.', 'Auf dem Bild steht V unter A.', 'Dreh das große Rad, bis innen V unter dem äußeren A steht. Das ist Schlüssel 21.'] },
-      { id: 'zahlen', text: 'Drei Ziffern eingeben und Griffrad drehen', wenn: 'geloest', ziel: [-41, 0, -10.5], schimmer: ['ding:fenster*'],
-        tipps: ['Sieh dir vom Tresor aus das große Rad an. Such jeden Buchstaben innen und lies außen ab.', 'Such Y innen. Außen daneben steht D.', 'YMZD heißt DREI. Es folgen zwei weitere Zahlwörter.'] }],
-    frage: { text: 'Welche drei Zahlwörter stehen auf dem Pergament? Stelle drei Ziffern ein.', format: 'Mit „Großes Rad ansehen“ schaust du vom Tresor aus auf das Rad im Hof.' },
-    tipps: ['Das Bild der Scheibe verrät, welcher Buchstabe unter A steht.', 'Stelle am großen Rad V unter A. Suche Y innen und lies außen ab.', 'YMZD heißt DREI. Es folgen zwei weitere Zahlwörter.'],
+      { id: 'zahlen', text: 'Den Tresor öffnen', wenn: 'geloest', ziel: [-41, 0, -10.5], schimmer: ['ding:fenster*'] }],
+    frage: { text: 'Welche drei Zahlen öffnen den Tresor?', format: 'Mit „Großes Rad ansehen“ schaust du vom Tresor aus auf das Rad im Hof.' },
+    tipps: ['Das Bild auf dem Pergament verrät, welcher Buchstabe unter A steht. Das große Rad im Hof kannst du genauso einstellen.', 'Stelle am großen Rad V unter A, das ist Schlüssel 21. Suche Y innen und lies außen ab: D.', 'YMZD heißt DREI. Es folgen zwei weitere Zahlwörter.'],
     danach: SPRUECHE_HOF.chain371, leucht: LEUCHT.chain371 },
 };
 export const LOESUNGEN_HOF = {
   gate894: '894. Drei Riemen, drei Pfähle. Rot (DSFSEITFTAEEEECEZRIHRIINT) passt an Pfahl 3 mit Umfang 5: DIE ERSTE ZIFFER IST EINE ACHT. Grün (DEIRENIIFIIEETFSNUZEETENWZ) passt an Pfahl 1 mit Umfang 6: DIE ZWEITE ZIFFER IST EINE NEUN. Blau (DREFSNIIIZETEEETIREVRDTFII) passt an Pfahl 4 mit Umfang 7: DIE DRITTE ZIFFER IST EINE VIER. Pfahl 2 mit Umfang 4 passt zu keinem. Die Ziffern kommen an den Walzenkasten rechts vom Eisentor.',
-  well: 'GULLI. Caesar mit Schlüssel 3: innen steht das D beim äußeren A. Zurück geht es J → G, X → U, O → L, O → L, L → I. Gedreht wird das große Rad an der Winde neben der Eiche, es steht anfangs auf Schlüssel 7. Wer noch einmal vorwärts schiebt, erhält MARRO.',
+  well: 'GULLI. Caesar mit Schlüssel 3. Er steht nur als Buchstabenpaar auf der Inschrift über der Wandquelle im Brunnenhof (D statt A): innen steht das D beim äußeren A. Zurück geht es J → G, X → U, O → L, O → L, L → I. Gedreht wird das große Rad an der Winde neben der Eiche, es steht anfangs auf Schlüssel 7. Wer noch einmal vorwärts schiebt, erhält MARRO.',
   strukto: 'Reihenfolge in der Schleife: p = Nummer des Buchstabens, dann p = p + k, dann die Verzweigung p > 25 mit p = p - 26, zuletzt schreiben. Aus ZUG wird mit k = 3 dann CXJ. Wer vor der Prüfung schreibt, erhält bei Z die Nummer 28.',
   chain371: '371. Auf der gemalten Scheibe steht V unter A, also Schlüssel 21. Das große Rad im Hof so einstellen und vom Tresor aus ablesen. YMZD NDZWZI ZDIN heißt DREI SIEBEN EINS. Drei Ziffern in die Fenster stellen, dann das Griffrad drehen.',
 };

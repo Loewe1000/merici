@@ -9,7 +9,7 @@
 //              ev = { local: Vector3 (Punkt auf der Ebene des Teils, in Apparat-Koordinaten), start: Vector3, dx, dy (Pixel seit letztem Ereignis), part }
 //              step: Mausrad und Pfeil hoch/runter;  press: Eingabetaste (Standard: onClick)
 //   view?      { dist?, x?, y?, pitch? } Feinabstimmung der Kamera (pitch > 0: Kamera schaut von oben herab)
-//   update(dt, t, { focused, near })?   onFocus()?  onBlur()?  onChar(zeichen)? (liefert { sel } = dieses Teil ist danach gewählt, -1 = keins)   setSolved(sofort)?
+//   update(dt, t, { focused, near })?   onFocus()?  onBlur()?  onChar(zeichen)? (liefert { sel } = dieses Teil ist danach gewählt, -1 = keins; hex: true lässt auch B, C und F tippen, A, D und E sind Steuertasten)   setSolved(sofort)?
 //   frage?  { text, format } oder Funktion: gilt, wenn der Teilschritt (SCHRITTE_) keine hat          knoepfe?() → [{ text, haupt?, aus?: false | 'Grund', tu }], höchstens 3. Fehlt es, zieht der Knopf „Prüfen“ den einen Hebel (parts mit hebel: true)
 //   setWartet?(an, still)  Station noch nicht dran: verdecken (true) oder aufdecken (false)          vormachen?(teil)
 //   zeigt? Zettel, deren Text auf dem Apparat steht (gelten als gelesen);  meldungUnten? Meldungen unter statt über den Apparat
@@ -129,7 +129,7 @@ export class MechManager {
     if (d) { const L = [], N = [], b = this.knoepfe().find(q => q.haupt); ps.forEach((q, i) => { if (!this._an(q) || q.tasten === false || (b && ((q.hebel && !m.knoepfe) || q.label === b.text))) return; /* den Hauptknopf drückt E sowieso */ const r = this._flaeche(q); if (r) { L.push(r); N.push(i); } }); const j = this.tast || this._stellt(p) ? N.indexOf(this.sel) : -1, i = m.folge && d[0] && j >= 0 ? (j + d[0] + N.length) % N.length : weiter(L, j, ...d); if (i >= 0) { this.sel = N[i]; this.hover = ps[N[i]]; this.tast = true; this.host.audio.play('tick'); } return true; }
     if (['KeyE', 'Space', 'Enter'].includes(c)) { if (e.repeat) return true; leise(); if (c !== 'Enter' && this.klickt) { (p.press || p.onClick || (() => {})).call(p, { part: p, key: true }); return true; } const b = this.knoepfe().find(q => q.haupt); if (b) { if (!b.aus) b.tu(); } else if (p?.onClick) p.onClick({ part: p, key: true }); return true; }
     const b = this.knoepfe().find(q => istTaste(q, c)); if (b) { if (!e.repeat && !b.aus) b.tu(); return true; }
-    if (/^\d$/.test(e.key) && m.onChar) { const r = m.onChar(e.key, this.sel); if (r) { leise(); if (r.sel !== undefined) this.sel = r.sel; else if (p?.step) { let i = this.sel + 1; if (!ps[i]?.step || !this._an(ps[i])) { i = this.sel; while (ps[i - 1]?.step && this._an(ps[i - 1])) i--; } this.sel = i; } /* der Rahmen wandert mit zur nächsten Stelle */ this.hover = ps[this.sel] || null; return true; } }
+    if ((/^\d$/.test(e.key) || (m.hex && /^[bcf]$/i.test(e.key))) && m.onChar) { const r = m.onChar(e.key.toUpperCase(), this.sel); if (r) { leise(); if (r.sel !== undefined) this.sel = r.sel; else if (p?.step) { let i = this.sel + 1; if (!ps[i]?.step || !this._an(ps[i])) { i = this.sel; while (ps[i - 1]?.step && this._an(ps[i - 1])) i--; } this.sel = i; } /* der Rahmen wandert mit zur nächsten Stelle */ this.hover = ps[this.sel] || null; return true; } }
     return false;
   }
   highlight() { if (!this.active || this.leaving) return []; const p = this.hover || (this.rahmen() && this._wahl()); return this._an(p) ? [p.umriss || p.obj] : []; }

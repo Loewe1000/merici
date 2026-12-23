@@ -2,15 +2,15 @@
 //   const M = createMarken({ scene, E, camera, post, wege, F, S, P, raum(x, y, z) → Name, titel(name) → Name des Ziels, wurzel(id) → Netz einer Station })
 //   M.update(dt, t, { geht, an, blau })   geht: Es wird gelaufen (Zielmarke) · an: Hilfe an (Spur, Wegzeichen, Handzeichen) · blau: Stärke des blauen Lichts 0…1
 //   M.weg         { punkte, zu, tueren, meter } vom Spieler zum Ziel oder null; zu: die geschlossene Tür, vor der er endet     M.neu()  gleich neu rechnen     M.stand()  für Prüfungen
-// Immer:           Schimmer (post.schimmer) an den Dingen des aktuellen Teilschritts bis 12 m; wo keine Hülle geht, im Gehen ein Lichtring am Boden. Zielmarke ab 6 m, unter 4 m weg (teil.nah: auch ganz nah, sonst wenn eine Wand dazwischen ist). Sie sitzt am Ziel oder, wenn man es nicht sieht, am fernsten sichtbaren Punkt des Wegs. Dicht davor kommt sie wieder, wenn das Ziel länger als eine Sekunde nicht im Bild ist: ein Pfeil am Rand.
-// Nur mit Licht:   Lichtspur auf dem Boden, Pfeile an Knicken und alle 8 m (jeder dritte mit Rabe), neben Türen ein Pfeil an der Wand mit dem Namen des nächsten Raums, Hände vor den nötigen Dingen.
+// Immer:           Zielmarke zu Orten (F.marke), nie zu Fundstücken. Dinge des aktuellen Teilschritts glimmen schwach, wenn man schon davor steht (NAHE). Zielmarke ab 6 m, unter 4 m weg (teil.nah: auch ganz nah, sonst wenn eine Wand dazwischen ist). Sie sitzt am Ziel oder, wenn man es nicht sieht, am fernsten sichtbaren Punkt des Wegs. Dicht davor kommt sie wieder, wenn das Ziel länger als eine Sekunde nicht im Bild ist: ein Pfeil am Rand.
+// Nur mit Licht:   Zielmarke auch zu Dingen, Schimmer (post.schimmer) bis 12 m; wo keine Hülle geht, im Gehen ein Lichtring am Boden. Lichtspur auf dem Boden, Pfeile an Knicken und alle 8 m (jeder dritte mit Rabe), neben Türen ein Pfeil an der Wand mit dem Namen des nächsten Raums, Hände vor den nötigen Dingen.
 // Alle Zeichen stecken in einem Netz mit einer Leinwand, die Spur ist ein zweites: zwei Zeichenaufrufe.
 import * as THREE from 'three';
 import { U, VOR } from './ghostlight.js';
 import { visibleChain } from '../gfx/lights.js';
 import { arrow, corvus, hand, kreis, stift, handText } from './zeichen.js';
 
-const { hypot, atan2, sin, cos, PI, min, max, abs, round, ceil } = Math, HOCH = 0.045, MAXZEICHEN = 24, LW = 1024, LH = 1024, TUERTEXTE = 6;
+const { hypot, atan2, sin, cos, PI, min, max, abs, round, ceil } = Math, HOCH = 0.045, MAXZEICHEN = 24, NAHE = 2.6, LW = 1024, LH = 1024, TUERTEXTE = 6;
 const spitze = (a, b) => atan2(b[0] - a[0], b[2] - a[2]); // Richtung am Boden
 
 export function createMarken({ scene, E, camera, post, wege, F, S, P, raum = () => '', titel = () => '', wurzel = () => null }) {
@@ -86,17 +86,18 @@ export function createMarken({ scene, E, camera, post, wege, F, S, P, raum = () 
     },
   };
   function takt(geht) {
-    const n = F.ziel(licht), teil = F.teil; if (!n) { if (z) { z = R = null; blauZ = []; ringZ = []; post.schimmer([]); legeZeichen(); } return; }
+    const voll = licht || !!F.schritt?.einweisung, n = F.ziel(licht), teil = F.teil; if (!n) { if (z) { z = R = null; blauZ = []; ringZ = []; post.schimmer([]); legeZeichen(); } return; }
     // Schimmer und Ringe
-    const auf = o => { for (let q = o; q; q = q.parent) if (q.visible === false) return false; return true; }, alle = n.fehlt ? [n] : F.schimmer(), nah = alle.filter(d => d.obj && auf(d.obj) && hypot(d.p[0] - P.x, d.p[1] - P.y - 1, d.p[2] - P.z) < 12); if (!alle.length && teil.allein) { const g = wurzel(F.schritt.done.find(d => F.zustand(d) !== 'geloest') || F.schritt.done[0]); if (g && auf(g) && hypot(g.position.x - P.x, g.position.y - P.y - 1, g.position.z - P.z) < 12) nah.push({ obj: g, p: n.p }); }
+    const auf = o => { for (let q = o; q; q = q.parent) if (q.visible === false) return false; return true; }, alle = licht && n.fehlt ? [n] : F.schimmer(), reich = voll ? 12 : NAHE, nah = alle.filter(d => d.obj && auf(d.obj) && hypot(d.p[0] - P.x, d.p[1] - P.y - 1, d.p[2] - P.z) < reich); if (!alle.length && teil.allein) { const g = wurzel(F.schritt.done.find(d => F.zustand(d) !== 'geloest') || F.schritt.done[0]); if (g && auf(g) && hypot(g.position.x - P.x, g.position.y - P.y - 1, g.position.z - P.z) < reich) nah.push({ obj: g, p: n.p }); }
     if (!geht) for (let i = nah.length; i--;) if (kugel.setFromObject(nah[i].obj).getBoundingSphere(ball).radius > camera.position.distanceTo(ball.center) * 0.28) nah.splice(i, 1); // an der Station füllt das ganze Pult das Bild, ein Rahmen darum sagt nichts
-    const ohne = post.schimmer(nah.map(d => d.obj)), punkte = alle.filter(d => !d.obj).map(d => d.p); for (const o of ohne) { if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); v.copy(o.boundingSphere.center).applyMatrix4(o.matrixWorld); } else o.getWorldPosition(v); punkte.push(v.toArray()); }
-    ringZ = punkte.slice(0, 6).map(p => { const y = E.floorAt(p[0], p[2], p[1] + 0.2); return Number.isFinite(y) ? { ...amBoden([p[0], y, p[2]], 0, 1.25, KACHEL.ring), ton: 1 } : null; }).filter(Boolean);
+    const ohne = post.schimmer(nah.map(d => d.obj), voll ? 1 : 0.35), punkte = alle.filter(d => !d.obj).map(d => d.p); for (const o of ohne) { if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); v.copy(o.boundingSphere.center).applyMatrix4(o.matrixWorld); } else o.getWorldPosition(v); punkte.push(v.toArray()); }
+    ringZ = !voll ? [] : punkte.slice(0, 6).map(p => { const y = E.floorAt(p[0], p[2], p[1] + 0.2); return Number.isFinite(y) ? { ...amBoden([p[0], y, p[2]], 0, 1.25, KACHEL.ring), ton: 1 } : null; }).filter(Boolean);
+    const hin = voll ? n : F.marke(); if (!hin) { if (z) { z = R = null; bahn = []; blauZ = []; } dreck = true; legeZeichen(); return; }
     // Weg: neu bei neuem Ziel, nach 1,5 m, wenn sich eine Tür bewegt hat oder man von der Spur abkommt
-    let ts = 0; for (const id in E.doors) if (E.doors[id].open) ts++; const neuZiel = !z || String(z.name) !== String(n.name) || hypot(z.p[0] - n.p[0], z.p[1] - n.p[1], z.p[2] - n.p[2]) > 0.4, weit = hypot(P.x - wo[0], P.z - wo[2]); if (neuZiel || dreck || ts !== tuerSig || (licht ? (weit > 2.5 && fortschritt().ab > 1.8) || sMat.uniforms.uAb.value > 28 : weit > 1.5)) {
-      dreck = false; tuerSig = ts; wo = [P.x, P.y, P.z]; z = n; zName = titel(n); R = wege.route(P, n.p); legePfad(); if (neuZiel) sitz = null;
-      if (licht && R && R.punkte.length > 1) { sMat.uniforms.uAb.value = -2; legeSpur(R.punkte); legeWegzeichen(R, R.zu ? [] : alle.length ? alle : [n]); } else { bahn = []; blauZ = []; if (licht && R && !R.zu) legeWegzeichen(R, alle.length ? alle : [n]); }
-    } else z = n; legeZeichen();
+    let ts = 0; for (const id in E.doors) if (E.doors[id].open) ts++; const neuZiel = !z || String(z.name) !== String(hin.name) || hypot(z.p[0] - hin.p[0], z.p[1] - hin.p[1], z.p[2] - hin.p[2]) > 0.4, weit = hypot(P.x - wo[0], P.z - wo[2]); if (neuZiel || dreck || ts !== tuerSig || (licht ? (weit > 2.5 && fortschritt().ab > 1.8) || sMat.uniforms.uAb.value > 28 : weit > 1.5)) {
+      dreck = false; tuerSig = ts; wo = [P.x, P.y, P.z]; z = hin; zName = titel(hin); R = wege.route(P, hin.p); legePfad(); if (neuZiel) sitz = null;
+      if (licht && R && R.punkte.length > 1) { sMat.uniforms.uAb.value = -2; legeSpur(R.punkte); legeWegzeichen(R, R.zu ? [] : alle.length ? alle : [hin]); } else { bahn = []; blauZ = []; if (licht && R && !R.zu) legeWegzeichen(R, alle.length ? alle : [hin]); }
+    } else z = hin; legeZeichen();
     // Wo sitzt die Zielmarke? Am Ziel oder vor der geschlossenen Tür, wenn man sie sieht, sonst so weit vorn auf dem Weg, wie man sehen kann. Auf Treppen führt sie Stück für Stück hinauf, nie zwei Meter über die Füße hinaus
     ort = z.p; rest = luft(); if (!R) return; const D = R.zu && E.doors[R.zu], c = D?.col, n0 = naechster(), l = pfad.length - 1; rest = pfad[l][3] - pfad[n0][3] + hypot(pfad[n0][0] - P.x, pfad[n0][2] - P.z);
     if (c?.x0 !== undefined) ort = [(c.x0 + c.x1) / 2, D.pivot.position.y + 1.3, (c.z0 + c.z1) / 2]; if (sieht(ort) && rest < 2 * hypot(ort[0] - P.x, ort[2] - P.z) + 3) { rest = max(rest, luft()); return; }

@@ -111,7 +111,7 @@ export function createPost(renderer, scene, camera, Q) {
   function lege(paare, parts) { let L = parts.map(m => ({ m, h: hullOf(m.geometry) })); if (L.length > paare.length) L = L.sort((a, b) => b.h.mx - a.h.mx).slice(0, paare.length);
     paare.forEach((pair, i) => { const x = L[i]; for (const h of pair) { h.visible = !!x; h.geometry = x ? x.h.g : noDir; h.userData.src = x ? x.m : null; } }); }
   // Unsichtbare Klickflächen sind hier erlaubt: Liegt ein Ding fest in einem großen Netz, zeigt der Umriss seiner Fläche, wo es ist
-  let gSig = '', ohne = []; function schimmer(list) {
+  let gSig = '', ohne = [], kraft = 1; function schimmer(list, k = 1) { kraft = k;
     const sig = list.map(o => o.id).join(); if (sig === gSig) return ohne; gSig = sig; ohne = []; schU.uA.value = 0; const parts = new Set(); for (const o of list) { const p = []; gather(o, p); if (!p.length && o.isMesh && !o.isInstancedMesh && o.geometry.attributes.position) p.push(o); p.length ? p.forEach(m => parts.add(m)) : ohne.push(o); } lege(glanz, [...parts]); return ohne; }
 
   // ---------------------------------------------------------------- Größe
@@ -129,7 +129,7 @@ export function createPost(renderer, scene, camera, Q) {
     renderer.info.reset(); lookU.uTime.value += dt;
     lookU.uGhost.value = ease('ghost', state.ghost, dt, 20, 20); lookU.uHurt.value = ease('hurt', Math.min(1, state.hurt * 1.4), dt, 7, 3); lookU.uDawn.value = state.dawn * state.dawn; lookU.uFocus.value = ease('focus', state.focus, dt, 4, 5); lookU.uDanger.value = ease('danger', state.danger, dt, 3, 2); lookU.uWarm.value = ease('warm', WARM[state.zone] ?? 0, dt, 1.5, 1.5);
     hullU.uA.value += (1 - hullU.uA.value) * Math.min(1, dt * 14); const px1 = 2 * Math.tan(camera.fov * Math.PI / 360) / innerHeight; hullU.uM.value = px1 * 1.8; hullU.uW.value = px1 * 4.8; schU.uM.value = px1 * 1.8; schU.uW.value = px1 * 6; schU.uC.value.set(...GOLD).lerp(blau, now.ghost);
-    const puls = calm ? 0.8 : 0.55 + 0.33 * Math.sin(lookU.uTime.value * 2 * Math.PI / 1.7); schU.uA.value += (puls - schU.uA.value) * Math.min(1, dt * 14); for (const pair of [...hulls, ...glanz]) for (const h of pair) if (h.visible && h.userData.src) h.matrixWorld = h.userData.src.matrixWorld; // dieselbe Matrix, damit der Umriss jeder Bewegung folgt
+    const puls = kraft * (calm ? 0.8 : 0.55 + 0.33 * Math.sin(lookU.uTime.value * 2 * Math.PI / 1.7)); schU.uA.value += (puls - schU.uA.value) * Math.min(1, dt * 14); for (const pair of [...hulls, ...glanz]) for (const h of pair) if (h.visible && h.userData.src) h.matrixWorld = h.userData.src.matrixWorld; // dieselbe Matrix, damit der Umriss jeder Bewegung folgt
     if (direct) { renderer.setRenderTarget(null); renderer.render(scene, camera); renderer.autoClear = false; blit(mLow, null); renderer.autoClear = true; return; }
     renderer.setRenderTarget(main); renderer.render(scene, camera); renderer.autoClear = false; const sh = renderer.shadowMap.needsUpdate; renderer.shadowMap.needsUpdate = false;
     if (Q.ao) { const t = Math.tan(camera.fov * Math.PI / 360); dU.tDepth.value = main.depthTexture; dU.px.value.set(1 / ao.width, 1 / ao.height); dU.uFull.value.set(W, H); dU.uNF.value.set(camera.near, camera.far); dU.uProj.value.set(t * camera.aspect, t); blit(mAO, ao); mBlur.uniforms.tex.value = ao.texture; mBlur.uniforms.px.value.copy(dU.px.value); blit(mBlur, ao2); mFinal.uniforms.tAO.value = ao2.texture; }

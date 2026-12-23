@@ -557,7 +557,7 @@ export class Engine {
     if (onWall && (d.transparent || d.material === 'stone')) { const back = new THREE.Mesh(new THREE.BoxGeometry(w * (d.chalk ? 1.06 : 0.97), h * (d.chalk ? 1.06 : 0.97), 0.13), d.chalk ? TAFEL_K : TAFEL); back.position.z = -0.062; back.castShadow = true; g.add(back); } // Steintafel, ragt 4 cm aus der Mauer
     if (frame && !d.transparent) { const f = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, h + 0.1, 0.05), MAT.woodDark); f.position.z = onWall ? -0.022 : 0; f.castShadow = true; g.add(f); }
     if (onWall) { const slab = d.transparent || d.material === 'stone'; g.userData.wand = { w, h, back: slab ? 0.045 : frame ? 0.05 : 0.004, nagel: !slab && !frame && visible }; } // Abstand der Gruppe zur Mauer, siehe fitDocs()
-    g.visible = visible; this.interact(g, { label: `Lesen: ${d.title}`, use: use || (() => this.api.showDoc(id)) });
+    g.visible = visible; this.interact(g, { weit: onWall && w >= 1.5 ? 5.5 : 0, label: `Lesen: ${d.title}`, use: use || (() => this.api.showDoc(id)) });
     if (!this.dran(id)) { g.visible = false; g.traverse(o => (o.userData.nie = true)); } // heute nicht gefragt: wird weder gemalt noch hochgeladen
     (this.docMeshes[id] ||= []).push(g); return g;
   }

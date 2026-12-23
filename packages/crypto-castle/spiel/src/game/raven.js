@@ -1,11 +1,11 @@
 // Kolk, der Burgrabe: begleitet die Spielfigur, fliegt bei Hinweisen voraus und wartet am Ziel.
-// createRaven({ scene, E, camera, audio, say, player, Q, netz }) ->     netz: wege.flugnetz(), Wegpunkte durch die Räume
+// createRaven({ scene, E, camera, audio, say, player, Q }) ->
 //   update(dt, t, { active, area, station }) · hintTo([x, y, z]) · rufe() krächzt und hüpft auf der Stelle, dazu ein warmer Schein, bis er wegfliegt · talk(text) · dismiss() · flyTo([x, y, z]) (Vorspann) · place([x, y, z]) sofort hinsetzen · group
 // Sitzplätze entstehen aus der Kollisionswelt (Fässer, Laternen, Kisten, Pfosten); ein Strahl nach unten sucht die sichtbare Oberkante, damit er nie schwebt.
-// Flugwege: draußen über die Mauern, drinnen entlang des Bodennetzes aus wege.js und der Wendeltreppe in ROUTES (geschlossene Türen sperren von selbst).
+// Flugwege: luftraum.js, um alles Sichtbare herum und durch offene Tore, geschlossene Türen sperren von selbst.
 import * as THREE from 'three';
-import { zoneAt, TOWER } from '../world.js';
 import { PLACES } from '../mech/placement.js';
+import { createLuftraum } from './luftraum.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), damp = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt));
 const turn = (a, b, r, dt) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * (1 - Math.exp(-r * dt)); };
@@ -22,13 +22,6 @@ export function clear(E, a, b, pad = 0, tall = 0) {
   }
   return true;
 }
-
-// Wegpunkte durch Innenräume; 'o' = hier beginnt der freie Himmel
-const tw = (a, r, y) => [TOWER.x + Math.sin(a) * r, y, TOWER.z + Math.cos(a) * r], STAIR = []; for (let k = 0; k <= 19; k++) { const s = Math.PI * 3 * k / 19; STAIR.push(tw(0.571 + s, 2.7, 9 * k / 19 + 1.6)); }
-const ROUTES = [
-  [[0, 2.1, -29.8, 'o'], [0, 2.1, -33.8], tw(0.35, 6.4, 2.2), ...STAIR, tw(4.3, 2.9, 10.6), [-3.2, 10.6, -42.5]],
-];
-const outside = p => p.y > -0.5 && zoneAt(p.x, Math.min(p.y, 4), p.z) === 'out';
 
 // ----------------------------------------------------------------- Gestalt
 function loft(out, rings, n, col, { ox = 0, oy = 0, oz = 0 } = {}) { // Ringe [z, y, rx, ry, x?] zu einem facettierten Körper verbinden
@@ -75,9 +68,8 @@ function buildRaven() {
 }
 
 // ----------------------------------------------------------------- Verhalten
-export function createRaven({ scene, E, camera, audio, say, player: P, Q, netz = { nodes: [], links: [] } }) {
-  const NODES = netz.nodes.map(n => ({ p: V(...n.p), out: n.out })), LINKS = netz.links.map(l => [...l]); ROUTES.forEach(r => r.forEach((p, i) => { NODES.push({ p: V(p[0], p[1], p[2]), out: p[3] === 'o' }); LINKS.push([]); if (i) { const k = NODES.length - 1; LINKS[k].push(k - 1); LINKS[k - 1].push(k); } }));
-  { const N = netz.nodes.length; ROUTES.forEach((r, q) => { const e = N + ROUTES.slice(0, q + 1).reduce((a, x) => a + x.length, 0) - 1, l = NODES.slice(0, N).map((n, i) => [n.p.distanceTo(NODES[e].p), i]).sort((a, b) => a[0] - b[0])[0]; if (l && l[0] < 2.5) { LINKS[e].push(l[1]); LINKS[l[1]].push(e); } }); } // oben geht es im Bodennetz weiter
+export function createRaven({ scene, E, camera, audio, say, player: P, Q }) {
+  const luft = createLuftraum({ scene, E });
   const B = buildRaven(), g = B.root; g.scale.setScalar(1.12); scene.add(g); g.traverse(o => { o.userData.dyn = true; });
   // weicher Schatten unter den Füßen, Wegschein und Funkenspur beim Vorausfliegen
   const soft = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), r = x.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.45, 'rgba(255,255,255,.38)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
@@ -110,20 +102,18 @@ export function createRaven({ scene, E, camera, audio, say, player: P, Q, netz =
   }
   function groundNear(cx, cy, cz, want = 2.6, see = true) { let best = null, bs = 1e9; const base = Math.atan2(fwd.x, fwd.z); eyePos(); for (const r of [want, want * 0.72, want * 1.35]) for (let k = 0; k < 14; k++) { const a = base + (k % 2 ? 1 : -1) * (0.55 + Math.floor(k / 2) * 0.42), x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r, y = E.floorAt(x, z, cy + 0.5); if (y === -Infinity || Math.abs(y - cy) > 1.2 || Math.hypot(x - P.x, z - P.z) < 1.4 || !freeAt(x, y, z, 0.32)) continue; const p = V(x, y, z); if (barred(p)) continue; if (see && !clear(E, V(x, y + 0.35, z), eye)) continue; const sc = Math.abs(r - want) + k * 0.12; if (sc < bs && route(K.pos, p)) { bs = sc; best = { p, ground: true, ok: true }; } if (best && k > 6) break; } if (best) { const y = supportAt(best.p.x, best.p.y, best.p.z, 0.35, 0.8); if (Number.isFinite(y)) best.p.y = y; } return best; }
 
-  // Flugweg: Liste von Punkten oder null
-  function airway(a, b) { for (const h of [Math.max(a.y, b.y) + 0.8, 9.6, 13.5, 24]) { const u = V(a.x, h, a.z), v = V(b.x, h, b.z), d = Math.hypot(b.x - a.x, b.z - a.z), k = Math.min(0.3, 2.2 / Math.max(d, 0.1)); const u2 = u.clone().lerp(v, k), v2 = v.clone().lerp(u, k); if (clear(E, a, u2, 0.2) && clear(E, u2, v2, 0.3) && clear(E, v2, b, 0.2)) return [u2, v2]; if (clear(E, a, u, 0.12) && clear(E, u, v, 0.3) && clear(E, v, b, 0.12)) return [u, v]; } return null; }
+  // Flugweg: Liste von Punkten (Körpermitte) oder null. Auf freier Strecke ein flacher Bogen
   function route(from, to) {
-    const a = V(from.x, from.y + 0.32, from.z), b = V(to.x, to.y + 0.32, to.z); if (clear(E, a, b, 0.12)) { const d = a.distanceTo(b), m = a.clone().lerp(b, 0.5); m.y += Math.min(1.1, d * 0.13); return clear(E, a, m, 0.1) && clear(E, m, b, 0.1) ? [m] : []; }
-    const oa = outside(a), ob = outside(b); if (oa && ob) { const w = airway(a, b); if (w) return w; }
-    const N = NODES.length, dist = Array(N).fill(1e9), prev = Array(N).fill(-1), done = Array(N).fill(false);
-    NODES.forEach((n, i) => { const d = n.p.distanceTo(a); if (n.out && oa) { if (airway(a, n.p)) dist[i] = d + 4; } else if (d < 14 && clear(E, a, n.p, 0.1)) dist[i] = d; });
-    for (;;) { let u = -1; for (let i = 0; i < N; i++) if (!done[i] && dist[i] < 1e9 && (u < 0 || dist[i] < dist[u])) u = i; if (u < 0) break; done[u] = true; for (const v of LINKS[u]) { const d = dist[u] + NODES[u].p.distanceTo(NODES[v].p); if (d < dist[v] && clear(E, NODES[u].p, NODES[v].p, 0.05)) { dist[v] = d; prev[v] = u; } } if (NODES[u].out) NODES.forEach((n, v) => { if (n.out && v !== u) { const d = dist[u] + NODES[u].p.distanceTo(n.p) + 6; if (d < dist[v]) { dist[v] = d; prev[v] = -2 - u; } } }); }
-    let end = -1, best = 1e9; NODES.forEach((n, i) => { if (dist[i] >= 1e9) return; const d = dist[i] + n.p.distanceTo(b); if (d >= best) return; if (n.out && ob ? airway(n.p, b) : n.p.distanceTo(b) < 14 && clear(E, n.p, b, 0.1)) { best = d; end = i; } }); if (end < 0) return null;
-    const seq = []; let i = end, hopAir = false; while (i >= 0) { seq.unshift({ p: NODES[i].p, i, air: false }); const pr = prev[i]; if (pr <= -2) { seq[0].air = true; i = -2 - pr; } else i = pr; }
-    const pts = []; let last = a, lastOut = oa; for (const s of seq) { if ((s.air || (lastOut && NODES[s.i].out)) && !clear(E, last, s.p, 0.15)) { const w = airway(last, s.p); if (!w) return null; pts.push(...w); } pts.push(s.p.clone()); last = s.p; lastOut = NODES[s.i].out; } if (lastOut && ob && !clear(E, last, b, 0.12)) pts.push(...(airway(last, b) || [])); return pts;
+    const a = V(from.x, from.y + 0.3, from.z), b = V(to.x, to.y + 0.3, to.z), w = luft.weg(a, b); if (!w) return null; if (w.length > 2) return w;
+    const d = a.distanceTo(b), m = a.clone().lerp(b, 0.5); m.y += Math.min(1.1, d * 0.13); return luft.frei(w[0], m, 0) && luft.frei(m, w[1], 0) ? [m] : w;
   }
-  // Kurve durch die Punkte; schneidet sie eine Ecke, bleibt der Weg eckig
-  function curveOf(from, mid, to) { const pts = [from.clone(), ...mid.map(m => V(m.x, m.y - 0.25, m.z)), to.clone()].filter((p, i, l) => !i || p.distanceTo(l[i - 1]) > 0.05); const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'); if (pts.length < 3) return c; const s = c.getSpacedPoints(Math.min(90, Math.ceil(c.getLength() / 0.8))).map(p => V(p.x, p.y + 0.3, p.z)); for (let i = 1; i < s.length - 2; i++) if (!clear(E, s[i], s[i + 1], 0.02)) { const L = new THREE.CurvePath(); for (let k = 1; k < pts.length; k++) L.add(new THREE.LineCurve3(pts[k - 1], pts[k])); return L; } return c; }
+  // Kurve durch die Punkte. Schneidet sie ein Bauteil, bekommt sie Stützpunkte vor und hinter jeder Ecke, notfalls bleibt der Weg eckig
+  function curveOf(from, mid, to) {
+    const eng = l => l.filter((p, i) => !i || p.distanceTo(l[i - 1]) > 0.05), pts = eng([from.clone(), ...mid.map(m => V(m.x, m.y - 0.3, m.z)), to.clone()]), kurve = l => new THREE.CatmullRomCurve3(l, false, 'centripetal'); if (pts.length < 2) pts.push(to.clone()); if (pts.length < 3) return kurve(pts);
+    const passt = c => { const l = c.getLength(), s = c.getSpacedPoints(Math.min(400, Math.ceil(l / 0.3))).map(p => V(p.x, p.y + 0.3, p.z)), n = s.length; for (let i = 0; i < n - 1; i++) { if (Math.min(i, n - 2 - i) * l / (n - 1) < 0.7) continue; if (!luft.frei(s[i], s[i + 1], 0)) return false; } return true; };
+    let c = kurve(pts); if (passt(c)) return c; for (const r of [1.6, 0.7, 0.3]) { const l = []; pts.forEach((p, i) => { if (i) { const d = p.distanceTo(pts[i - 1]); if (d > r * 2.2) l.push(p.clone().lerp(pts[i - 1], r / d)); } l.push(p); const q = pts[i + 1]; if (q) { const d = p.distanceTo(q); if (d > r * 2.2) l.push(p.clone().lerp(q, r / d)); } }); c = kurve(eng(l)); if (passt(c)) return c; }
+    const L = new THREE.CurvePath(); for (let k = 1; k < pts.length; k++) L.add(new THREE.LineCurve3(pts[k - 1], pts[k])); return L;
+  }
   function go(seat, { mid, speed, then } = {}) { const w = mid || route(K.pos, seat.p); if (!w) return false; K.schein = false; const c = curveOf(K.pos, w, seat.p), L = c.getLength(); if (L < 0.4) { K.seat = seat; then && then(); return true; } K.fly = { c, L, s: 0, v: 1.2, max: speed || (L > 25 ? 11 : 6.5), seat, then }; K.mode = 'fly'; K.hop = null; audio.play('wing', { pos: K.pos.clone(), vol: 1.1 }); if (Math.random() < 0.35) audio.play('caw', { pos: K.pos.clone(), vol: 0.7 }); return true; }
   const put = s => { K.mode = 'perch'; K.fly = null; K.seat = s; K.pos.copy(s.p); K.air = 0; };
   const inView = p => { tmp.copy(p).project(camera); return tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.2; };
@@ -147,8 +137,8 @@ export function createRaven({ scene, E, camera, audio, say, player: P, Q, netz =
     rufe() { if (K.mode !== 'perch') return; K.schein = true; K.ruffle = 1; K.beak = 1; K.hop = { t: 0, a: K.pos.clone(), b: K.pos.clone(), yaw: K.yaw, h: 0.26 }; audio.play('caw', { pos: K.pos.clone() }); },
     dismiss() { K.lead = null; },
     place(p, yaw, hold = 6) { const s = { p: V(...p), ok: true, ground: true }; put(s); if (yaw !== undefined) K.yaw = yaw; K.hold = hold; },
-    flyTo(p, o = {}) { K.hold = o.hold ?? 8; return go({ p: V(...p), ok: true, ground: true }, { mid: (o.via || []).map(q => V(...q)), speed: o.speed, then: o.then }); },
-    route, netz: { NODES, LINKS }, clear: (a, b, pad) => clear(E, a, b, pad), curveOf,
+    flyTo(p, o = {}) { K.hold = o.hold ?? 8; return go({ p: V(...p), ok: true, ground: true }, { mid: o.via ? o.via.map(q => V(...q)) : undefined, speed: o.speed, then: o.then }); },
+    route, curveOf, luft,
     update(dt, t, info) {
       eyePos(); const d = Math.hypot(K.pos.x - P.x, K.pos.z - P.z), dy = Math.abs(K.pos.y - P.y), free = info.active; K.hold = Math.max(0, K.hold - dt);
       if (!K.born) { K.born = true; follow(true); }
