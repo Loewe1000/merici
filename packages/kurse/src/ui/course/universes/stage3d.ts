@@ -107,9 +107,20 @@ export function createStage(
   let fitDistance = 0;
   /** Centre the last fit aimed at; a view that moves the camera (rocket) leaves target - fitCenter as shift. */
   let fitCenter: THREE.Vector3 | null = null;
+  /** Steht ein Bild aus? Mehrere Anlässe im selben Ablauf (Größe, Einpassen, Blick) ergeben so nur eine Zeichnung. */
+  let offen = false;
   const render = () => {
+    offen = false;
     if (disposed) return;
     renderer.render(scene, camera);
+  };
+  /** Noch vor dem nächsten Bild zeichnen (Mikroaufgabe), falls bis dahin niemand sonst zeichnet. */
+  const zeichneBald = () => {
+    if (offen) return;
+    offen = true;
+    queueMicrotask(() => {
+      if (offen) render();
+    });
   };
   /**
    * Frame the box. With `keepView` (a resize) only projection, aspect and frustum are
@@ -218,14 +229,19 @@ export function createStage(
     });
     sun.shadow.camera.updateProjectionMatrix();
   };
+  let gemessen = "";
   const resize = () => {
     const { clientWidth, clientHeight } = element;
     if (!clientWidth || !clientHeight) return;
+    // Nichts Neues (Meldung des Beobachters gleich nach dem Aufbau): nicht noch einmal einpassen und zeichnen.
+    const rahmen = getComputedStyle(element);
+    const stand = [clientWidth, clientHeight, renderer.getPixelRatio(), ...(options.randlos ? [rahmen.getPropertyValue("--w-oben"), rahmen.getPropertyValue("--w-unten")] : [])].join("|");
+    if (stand === gemessen) return;
+    gemessen = stand;
     renderer.setSize(clientWidth, clientHeight);
     aspect = clientWidth / clientHeight;
     if (options.randlos) {
-      const stil = getComputedStyle(element);
-      const px = (name: string) => parseFloat(stil.getPropertyValue(name)) || 0;
+      const px = (name: string) => parseFloat(rahmen.getPropertyValue(name)) || 0;
       rand = { oben: px("--w-oben"), unten: px("--w-unten"), hoehe: clientHeight };
       const schub = (rand.oben - rand.unten) / 2;
       camera.setViewOffset(clientWidth, clientHeight, 0, -schub, clientWidth, clientHeight);
@@ -233,12 +249,12 @@ export function createStage(
     if (camera instanceof THREE.PerspectiveCamera) camera.aspect = aspect;
     camera.updateProjectionMatrix();
     applyFit(true);
-    render();
+    zeichneBald();
   };
   const observer = new ResizeObserver(resize);
   observer.observe(element);
   if (options.randlos) window.addEventListener("weltrand", resize);
-  controls.addEventListener("change", render);
+  controls.addEventListener("change", zeichneBald);
   resize();
   return {
     renderer,
@@ -261,7 +277,7 @@ export function createStage(
         padding,
       };
       applyFit();
-      render();
+      zeichneBald();
     },
     dispose() {
       disposed = true;
