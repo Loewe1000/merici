@@ -36,7 +36,7 @@ function reichen(level: Level, rng: Rng): Draft {
     { k: "text", at: [1 + c, c + 5], text: `c = ${fmt(c)} cm` },
   ];
   const fig: Content = { t: "figure", width: L + 3, height: c + 6, grid: true, tool: "geodreieck", items };
-  const story = text(`Kommissarin ${pick(rng, ["Kaya", "Brandt", "Yilmaz", "Novak", "Weber", "Sommer"])} sucht ein dreieckiges Versteck ABC. Sicher weiß sie nur: c = AB = ${fmt(c)} cm und α = 30°. C liegt irgendwo auf dem Strahl von A aus. Ein Zeuge verkauft ihr genau eine weitere Angabe. Ein Kästchen sind 0,5 cm.`);
+  const story = text(`Kommissarin ${pick(rng, ["Kaya", "Brandt", "Yilmaz", "Novak", "Weber", "Wagner"])} sucht ein dreieckiges Versteck ABC. Sicher weiß sie nur: c = AB = ${fmt(c)} cm und α = 30°. C liegt irgendwo auf dem Strahl von A aus. Ein Zeuge verkauft ihr genau eine weitere Angabe. Ein Kästchen sind 0,5 cm.`);
 
   const beta = pick(rng, [40, 50, 60, 70, 80, 100]);
   const betaBig = pick(rng, [155, 160, 170]);
