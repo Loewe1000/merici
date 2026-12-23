@@ -35,6 +35,7 @@ const META: Record<string, WorldMeta> = {
   ki: { title: "KI-Labor", tagline: "Daten auswerten, Regeln finden und ein Perzeptron trainieren.", image: "ki" },
   kueche: { title: "Nutrottos Küche", tagline: "Während der Topf kocht, geht noch etwas anderes: Abläufe planen.", image: "kueche" },
   treibgut: { title: "Treibgut", tagline: "Freies Spiel für Profis: Programme fischen Treibgut, daraus wächst eine Werft.", image: "treibgut" },
+  burg: { title: "Crypto-Castle", tagline: "Ein Escape-Spiel in 3D: Entschlüssle dich durch eine alte Burg bis zum Schatz.", image: "burg", zaehler: null },
   fraktale: { title: "Fraktale", tagline: "Figuren, die aus sich selbst entstehen: Rekursion mit der Schildkröte.", image: "fraktale" },
   funk: { title: "Funk und Codes", tagline: "Funksprüche auswerten, Texte codieren und wieder decodieren.", image: "funk" },
   dunkel: { title: "Im Dunkeln", tagline: "Nur Nutrottos Sicht: Programme mit Sensoren, die in jeder Welt zum Ziel kommen.", image: "dunkel", zaehler: "Schritte" },

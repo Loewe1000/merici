@@ -14,5 +14,6 @@ export const PLAYABLE_UNIVERSES: ReadonlySet<string | undefined> = new Set<strin
   "ki",
   "kueche",
   "treibgut",
+  "burg",
 ]);
 export const isPlayable = (task: { universe?: string }): boolean => PLAYABLE_UNIVERSES.has(task.universe);

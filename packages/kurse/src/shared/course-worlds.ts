@@ -19,6 +19,7 @@ export const WORLD_TITLES: Record<string, string> = {
   ki: "KI-Labor",
   kueche: "Nutrottos Küche",
   treibgut: "Treibgut",
+  burg: "Crypto-Castle",
   fraktale: "Fraktale",
   funk: "Funk und Codes",
   dunkel: "Im Dunkeln",

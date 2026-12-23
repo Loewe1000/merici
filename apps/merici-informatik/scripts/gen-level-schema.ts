@@ -33,6 +33,7 @@ const QUELLEN: Record<Exclude<Welt, "garten">, [string, string]> = {
   ki: ["src/course/universes/ki.ts", "KiSetup"],
   kueche: ["src/course/universes/kueche.ts", "KuecheSetup"],
   treibgut: ["src/course/universes/treibgut.ts", "TreibgutSetup"],
+  burg: ["src/course/universes/burg.ts", "BurgSetup"],
 };
 
 interface Feld {

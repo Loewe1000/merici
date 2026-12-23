@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Mein Notizbuch · Crypto-Castle</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="vendor/schriften/schriften.css">
+<style>
+/* Ziffern wie im Spiel (index.html): IM Fell English hat nur Mediävalziffern, die 1 sähe aus wie ein I */
+@font-face { font-family:"IM Fell English"; font-style:normal; font-weight:400; size-adjust:93%; unicode-range:U+30-39; src:local("Palatino"), local("Palatino-Roman"), local("Palatino Linotype"), local("Book Antiqua"), local("P052"), local("Times New Roman"), local("Noto Serif"), local("Tinos"), local("Liberation Serif"), local("DejaVu Serif"); }
+@font-face { font-family:"IM Fell English"; font-style:italic; font-weight:400; size-adjust:93%; unicode-range:U+30-39; src:local("Palatino Italic"), local("Palatino-Italic"), local("Palatino Linotype Italic"), local("PalatinoLinotype-Italic"), local("Book Antiqua Italic"), local("P052 Italic"), local("Times New Roman Italic"), local("Noto Serif Italic"), local("Tinos Italic"), local("Liberation Serif Italic"), local("DejaVu Serif Italic"); }
+:root{--tinte:#2e1a08;--rot:#8a1c0c;--papier:#f3e6c4}
+*{box-sizing:border-box}body{margin:0;background:#2a1c12 linear-gradient(#3a281a,#1d130c) fixed;color:var(--papier);font:20px/1.45 "IM Fell English",Georgia,serif;padding-bottom:60px}
+header{text-align:center;padding:34px 24px 10px}h1{font:400 56px/1.1 UnifrakturMaguntia,Georgia,serif;margin:0}header p{margin:8px auto 0;max-width:640px;color:#d9c69b}
+.leiste{position:sticky;top:0;z-index:5;background:#241710f2;border-block:1px solid #6b4f2c;padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:center}
+button,a.knopf{font:600 19px/1.2 "IM Fell English",Georgia,serif;min-height:48px;padding:10px 20px;border-radius:8px;border:1px solid #c79a4b;background:#f3e6c4;color:var(--tinte);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.wichtig{background:#a3281a;color:#fff3d8;border-color:#e0a070}button:disabled{opacity:.6}
+label{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 6px}input{width:22px;height:22px;accent-color:#c79a4b}
+main{max-width:1080px;margin:auto;padding:6px 26px}h2{font:600 25px/1.2 Cinzel,Georgia,serif;color:#e9c989;margin:36px 0 14px;border-bottom:1px solid #6b4f2c;padding-bottom:8px}
+.gitter{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:26px;align-items:start}
+.zettel{margin:0}.zettel button{all:unset;display:block;cursor:zoom-in;width:100%}.zettel img{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 12px #000a)}.zettel .leer{background:#4a3725;border-radius:4px}.zettel figcaption{text-align:center;padding:8px 4px 0;color:#e8d8b0}
+.zettel.neu figcaption::after{content:"neu";background:#a3281a;color:#fff3d8;font-size:15px;padding:2px 9px;border-radius:9px;margin-left:8px}
+.fund{display:grid;grid-template-columns:230px 1fr;gap:26px;align-items:center;background:#f3e6c4;color:var(--tinte);border-radius:10px;padding:20px 24px;margin-bottom:18px}.fund img{width:100%;height:auto;mix-blend-mode:multiply;}.fund h3{font:400 34px/1.1 UnifrakturMaguntia,serif;margin:0 0 6px}.fund p{margin:0 0 14px}.fund .knopf{margin:0 8px 8px 0;background:#fffaf0}.fund .knopf.wichtig{background:#a3281a;color:#fff3d8;border-color:#7a1a0a}
+.fehler{max-width:620px;margin:40px auto;background:#f3e6c4;color:var(--tinte);border-radius:10px;padding:26px 32px;font-size:22px}.fehler h2{color:var(--rot);border:0;margin:0 0 8px}
+dialog{border:0;padding:0;max-width:none;max-height:none;width:100vw;height:100dvh;background:#120b07f5;color:var(--papier);overflow:auto;touch-action:pan-x pan-y pinch-zoom}dialog img{display:block;margin:70px auto 30px;width:min(94vw,1000px);height:auto}dialog button{position:fixed;right:18px;top:12px}
+#fertig{background:#3f5a2c;border-radius:10px;padding:16px 22px;margin:18px auto 0;max-width:720px;text-align:center}#fertig .knopf,#fertig button{margin:8px 6px 0}
+[hidden]{display:none!important}
+</style></head><body>
+<header><h1>Mein Notizbuch</h1><p id="stand">Die Zettel werden ausgebreitet …</p></header>
+<div class="leiste" id="leiste" hidden><button class="wichtig" id="pdf">PDF erstellen</button><label id="nurneu" hidden><input type="checkbox" id="neu"><span></span></label><label><input type="checkbox" id="hell">heller Druck (spart Tinte)</label></div>
+<main id="buch"></main><dialog id="gross"><button autofocus>Schließen</button><img alt=""></dialog>
+<script type="module">
+import { leseNotizCode } from './src/game/notizkennung.js';
+import { machePdf } from './notizpdf.js';
+const $ = id => document.getElementById(id), el = (t, o = {}, ...k) => { const e = Object.assign(document.createElement(t), o); e.append(...k); return e; };
+const FEHLER = { leer: ['Welches Notizbuch?', 'Diese Seite braucht einen QR-Code aus dem Spiel. Öffne im Spiel das Notizbuch, klicke auf „Aufs iPad holen“ und scanne den Code mit der Kamera.'], kaputt: ['Der Link ist unvollständig', 'Beim Abtippen oder Kopieren ist etwas verloren gegangen. Scanne den Code im Spiel noch einmal. Deine Zettel sind dort alle noch da.'], fassung: ['Der Code passt nicht zu dieser Fassung', 'Das Spiel wurde inzwischen erneuert. Öffne im Spiel das Notizbuch und hole dir einen neuen Code.'], bau: ['Die Zettel lassen sich nicht laden', 'Prüfe das WLAN und lade die Seite neu.'] };
+const zeigeFehler = k => { $('stand').textContent = ''; $('leiste').hidden = true; $('buch').replaceChildren(el('div', { className: 'fehler' }, el('h2', { textContent: FEHLER[k][0] }), FEHLER[k][1])); window.cc = { seite: 'notizbuch' }; };
+addEventListener('hashchange', () => location.reload());
+const N = leseNotizCode(location.hash);
+if (N.fehler) zeigeFehler(N.fehler); else start().then(() => sessionStorage.removeItem('nochmal')).catch(e => { console.error(e); if (!sessionStorage.getItem('nochmal')) { sessionStorage.setItem('nochmal', '1'); location.reload(); } else { sessionStorage.removeItem('nochmal'); zeigeFehler('bau'); } }); // Wackelt das WLAN, versucht die Seite es einmal von selbst neu
+
+async function start() {
+  // Die Inhalte lesen die Auswahl aus der Adresse, genau wie das Spiel. Darum steht sie dort, bevor sie geladen werden.
+  history.replaceState(null, '', `?k=${N.wahl}${N.g ? '&g=' + N.g : ''}${location.hash}`);
+  const [C, K, I, { FUND }] = await Promise.all(['content.js', 'chapters.js', 'inhalt/index.js', 'inhalt/fund.js'].map(f => import('./src/' + f)));
+  const { DOCS } = C, B = K.baue(K.leseWahl(N.wahl, N.g)); Object.assign(DOCS, I.DOCS_RAUM); C.einrichten(B); await C.loadFonts();
+  const ids = N.ids.filter(i => DOCS[i] && !FUND[i]), fund = N.ids.filter(i => FUND[i]), merk = 'cc-notizbuch-' + N.wahl; let alt = []; try { alt = JSON.parse(localStorage.getItem(merk) || '[]'); } catch (e) { /* privates Fenster */ }
+  const neu = N.ids.filter(i => !alt.includes(i)), teilweise = alt.length > 0 && neu.length > 0 && neu.length < N.ids.length;
+  $('stand').textContent = `${ids.length} Zettel${fund.length ? ` und ${fund.length} Fundstück${fund.length > 1 ? 'e' : ''}` : ''}. So weit warst du, als du den Code gescannt hast. Tippe auf einen Zettel, um ihn groß zu sehen.`;
+  if (teilweise) { $('nurneu').hidden = false; $('nurneu').lastChild.textContent = `nur die ${neu.length} neuen`; $('neu').checked = true; }
+  // Zettel malen: einer nach dem anderen, die Leinwand wird sofort wieder freigegeben (Safari erlaubt nur wenig Bildspeicher)
+  const male = id => { const d = DOCS[id], W = d.W || 1024, H = Math.round(W * d.aspect), c = el('canvas', { width: W, height: H }), x = c.getContext('2d'); d.draw(x, W, H); C.finishDoc(x, W, H, d, id); if (d.transparent) { x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#34383b'; x.fillRect(0, 0, W, H); } return c; };
+  const blob = (c, art, q) => new Promise(r => c.toBlob(b => { c.width = c.height = 0; r(b); }, art, q));
+  const gruppe = {}, NAME = { c: 'Codierung', s: 'Symmetrische Verschlüsselung', a: 'Asymmetrische Verschlüsselung', f: 'Finale', v: 'Vorburg' }, WAPPEN = { owl_frag: 's', tribar_frag: 'c', moon_frag: 'a' };
+  for (const id of ids) (gruppe[C.zettelModul(id)?.[0] || WAPPEN[id] || (DOCS[id].area === 'Höhle' ? 'f' : 'v')] ||= []).push(id);
+  const buch = $('buch'), bilder = []; if (fund.length) { buch.append(el('h2', { textContent: 'Fundstücke zum Ausfüllen' })); for (const f of fund) buch.append(el('section', { className: 'fund' }, el('img', { src: FUND[f].bild, alt: '', width: 1075, height: 1520 }), el('div', {}, el('h3', { textContent: FUND[f].titel }), el('p', { textContent: `Fundstück ${FUND[f].nr.slice(1)}, ${FUND[f].ort}. Das Ergebnis stellst du dort ein.` }), el('a', { className: 'knopf wichtig', href: FUND[f].pdf(), target: '_blank', textContent: 'Auf dem iPad ausfüllen' }), el('a', { className: 'knopf', href: FUND[f].druck, target: '_blank', textContent: 'Zum Drucken (hell)' })))); }
+  for (const k of ['v', 'c', 's', 'a', 'f']) if (gruppe[k]) { const g = el('div', { className: 'gitter' }); buch.append(el('h2', { textContent: NAME[k] }), g); for (const id of gruppe[k]) { const d = DOCS[id], im = el('img', { alt: d.title, className: 'leer', width: 1000, height: Math.round(1000 * d.aspect) }), bt = el('button', { type: 'button' }, im); bt.setAttribute('aria-label', d.title + ' groß ansehen'); bt.onclick = async () => { const G = $('gross'); await zeichne(id); G.querySelector('img').src = im.src; G.querySelector('img').alt = d.title; G.showModal(); G.scrollTop = 0; }; g.append(el('figure', { className: 'zettel' + (teilweise && neu.includes(id) ? ' neu' : '') }, bt, el('figcaption', { textContent: d.title }))); bilder.push([id, im]); im.dataset.id = id; } }
+  // Gemalt wird erst, was beim Scrollen in die Nähe kommt, eins nach dem anderen
+  const bei = new Map(bilder), auftrag = new Map(); let reihe = Promise.resolve(); const zeichne = id => { if (!auftrag.has(id)) auftrag.set(id, (reihe = reihe.then(async () => { const im = bei.get(id); im.src = URL.createObjectURL(await blob(male(id), 'image/png')); im.className = ''; await new Promise(r => setTimeout(r)); }))); return auftrag.get(id); };
+  const naehe = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) { naehe.unobserve(x.target); zeichne(x.target.dataset.id); } }), { rootMargin: '900px 0px' }); for (const [, im] of bilder) naehe.observe(im);
+  $('gross').onclick = e => { if (e.target.tagName !== 'IMG') $('gross').close(); };
+  $('leiste').hidden = !N.ids.length;
+
+  // ---- heller Druck: Schrift gegen den örtlichen Grund stellen. Wo Farbe Inhalt ist, bleibt das Bild, wie es ist
+  const BUNT = ['rgb_info', 'color_table', 'chest_colors', 'nabla_val', 'shaft_scroll', 'lern_rgb'];
+  const helle = c => { const W = c.width, H = c.height, w = Math.ceil(W / 12), h = Math.ceil(H / 12), k = el('canvas', { width: w, height: h }), kx = k.getContext('2d'); kx.imageSmoothingQuality = 'high'; kx.drawImage(c, 0, 0, w, h);
+    const L = (q, i) => 0.3 * q[i] + 0.59 * q[i + 1] + 0.11 * q[i + 2], kd = kx.getImageData(0, 0, w, h), roh = new Float32Array(w * h); for (let i = 0; i < roh.length; i++) roh[i] = L(kd.data, i * 4);
+    const x = c.getContext('2d'), a = x.getImageData(0, 0, W, H), p = a.data, mitte = roh.slice().sort()[roh.length >> 1]; let hl = 0, dl = 0; for (let i = 0; i < p.length; i += 64) { const v = L(p, i); if (v > mitte + 60) hl++; else if (v < mitte - 60) dl++; } const um = hl > dl; // helle Schrift auf dunklem Holz?
+    // Grund = hellster (bei heller Schrift dunkelster) Wert der Umgebung, so verblasst dichter Text nicht
+    const R = 4, f = um ? Math.min : Math.max; for (let y = 0; y < h; y++) for (let s = 0; s < w; s++) { let v = um ? 255 : 0; for (let j = Math.max(0, y - R); j <= Math.min(h - 1, y + R); j++) for (let i = Math.max(0, s - R); i <= Math.min(w - 1, s + R); i++) v = f(v, roh[j * w + i]); const o = (y * w + s) * 4; kd.data[o] = kd.data[o + 1] = kd.data[o + 2] = v; kd.data[o + 3] = 255; } kx.putImageData(kd, 0, 0);
+    const g = el('canvas', { width: W, height: H }), gx = g.getContext('2d'); gx.imageSmoothingQuality = 'high'; gx.drawImage(k, 0, 0, W, H); const b = gx.getImageData(0, 0, W, H).data;
+    for (let i = 0; i < p.length; i += 4) { let r = (L(p, i) + 6) / (b[i] + 6); if (um) r = 1 / r; const v = p[i + 3] < 128 ? 1 : Math.max(0, Math.min(1, (r - 0.38) / 0.3)); p[i] = 40 + 215 * v; p[i + 1] = 28 + 227 * v; p[i + 2] = 16 + 239 * v; p[i + 3] = 255; } x.putImageData(a, 0, 0); g.width = k.width = 0; };
+  $('pdf').onclick = async () => {
+    const bt = $('pdf'), folge = [...fund, ...bilder.map(([id]) => id)], nur = teilweise && $('neu').checked ? folge.filter(id => neu.includes(id)) : folge, hell = $('hell').checked, S = []; bt.disabled = true; $('fertig')?.remove(); let n = 0;
+    for (const id of nur) { bt.textContent = `Seite ${++n} von ${nur.length} …`; let c, titel, ganz = false; if (FUND[id]) { const im = await new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = hell ? FUND[id].bild.replace('.jpg', '-druck.jpg') : FUND[id].bild; }); c = el('canvas', { width: im.naturalWidth, height: im.naturalHeight }); c.getContext('2d').drawImage(im, 0, 0); titel = FUND[id].titel; ganz = true; } else if (DOCS[id]) { c = male(id); titel = DOCS[id].title; if (hell && !BUNT.includes(id)) helle(c); } else continue;
+      const x = c.getContext('2d'), w = c.width, h = c.height; x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); const b = await blob(c, 'image/jpeg', 0.84); S.push({ titel, ganz, w, h, jpeg: new Uint8Array(await b.arrayBuffer()) }); await new Promise(r => setTimeout(r)); }
+    const name = `Notizbuch-Crypto-Castle${nur.length < folge.length ? '-Nachtrag' : ''}.pdf`, pdf = machePdf(S), datei = new File([pdf], name, { type: 'application/pdf' }), url = URL.createObjectURL(pdf);
+    const F = el('div', { id: 'fertig' }, `Dein PDF ist fertig: ${S.length} Seiten, ${(pdf.size / 1e6).toFixed(1).replace('.', ',')} MB.`, el('br')); if (navigator.canShare?.({ files: [datei] })) F.append(el('button', { className: 'wichtig', textContent: 'Sichern oder in GoodNotes öffnen', onclick: () => navigator.share({ files: [datei] }).catch(() => {}) }));
+    F.append(el('a', { className: 'knopf', href: url, download: name, textContent: 'PDF laden' })); $('leiste').after(F); bt.disabled = false; bt.textContent = 'PDF erstellen'; try { localStorage.setItem(merk, JSON.stringify([...new Set([...alt, ...nur])])); } catch (e) { /* dann eben nicht */ } };
+  window.cc = { seite: 'notizbuch' };
+}
+</script></body></html>

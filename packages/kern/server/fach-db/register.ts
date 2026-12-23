@@ -22,6 +22,7 @@ export const TABELLEN_REGISTER: readonly string[] = [
   "block_states",
   "builtin_text_fixes",
   "builtin_text_fixes_block",
+  "burg_staende",
   "challenge_members",
   "challenge_members_student",
   "challenge_members_team",

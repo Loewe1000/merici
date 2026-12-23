@@ -1323,5 +1323,13 @@ export const SETUP_FELDER: Record<string, Record<string, SetupFeld>> = {
       "typ": "Partial<Record<Gut, number>>",
       "doku": "So viel soll am Ende im Lager liegen, z. B. { \"holz\": 3 }"
     }
+  },
+  "burg": {
+    "code": {
+      "pflicht": true,
+      "form": "array",
+      "typ": "number[]",
+      "doku": "Zahlen, auf die das Rad nacheinander gestellt werden muss, z. B. [5, 2]"
+    }
   }
 };

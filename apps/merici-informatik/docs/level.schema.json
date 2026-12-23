@@ -1139,7 +1139,8 @@
             "netz",
             "ki",
             "kueche",
-            "treibgut"
+            "treibgut",
+            "burg"
           ],
           "description": "Die Welt des Levels"
         },
@@ -2834,6 +2835,41 @@
                         }
                       },
                       "required": [],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "welt": {
+                "const": "burg"
+              }
+            },
+            "required": [
+              "welt"
+            ]
+          },
+          "then": {
+            "properties": {
+              "runden": {
+                "items": {
+                  "properties": {
+                    "setup": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "array",
+                          "description": "Zahlen, auf die das Rad nacheinander gestellt werden muss, z. B. [5, 2] [Typ: number[]]"
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ],
                       "additionalProperties": false
                     }
                   }

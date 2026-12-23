@@ -24,6 +24,7 @@ import { ensureKontoSchema } from "@schule/kern/server/konto/schema.ts";
 import { invitationSchemaSql } from "@schule/kern/server/invitations-schema.ts";
 import { inputErrorsSchemaSql, purgeInputErrors } from "@schule/luecken/server/fehler-schema.ts";
 import { treibgutSchemaSql } from "@schule/kurse/server/treibgut-schema.ts";
+import { burgSchemaSql } from "@schule/kurse/server/burg-schema.ts";
 
 export type Db = DatabaseSync;
 
@@ -54,6 +55,8 @@ const MIGRATIONS: readonly Migration[] = [
   { version: 9, up: (db) => db.exec(inputErrorsSchemaSql) },
   // Spielstände von Treibgut (packages/kurse/server/treibgut-schema.ts)
   { version: 10, up: (db) => db.exec(treibgutSchemaSql) },
+  // Spielstände von Crypto-Castle (packages/kurse/server/burg-schema.ts)
+  { version: 11, up: (db) => db.exec(burgSchemaSql) },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

@@ -43,7 +43,7 @@ function WorldCardView({ card }: { card: WorldCard }) {
     </>
   );
   return card.playable
-    ? <a className="course-card" href={card.id === "treibgut" ? href.kursLevel(TREIBGUT_TASK) : href.kurseWelt(card.id)}>{body}</a>
+    ? <a className="course-card" href={card.id === "treibgut" ? href.kursLevel(TREIBGUT_TASK) : card.id === "burg" ? href.kurseKapitel("burg", "welt-burg") : href.kurseWelt(card.id)}>{body}</a>
     : <div className="course-card is-soon" aria-disabled="true">{body}</div>;
 }
 
