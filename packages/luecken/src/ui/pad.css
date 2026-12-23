@@ -82,10 +82,6 @@
 .pad-float-grip { flex: 1; display: grid; place-items: center; height: 32px; cursor: grab; touch-action: none; border-radius: 8px; }
 .pad-float-grip:active { cursor: grabbing; }
 .pad-float-mini { width: 40px; height: 32px; border: 0; background: transparent; color: inherit; display: grid; place-items: center; border-radius: 8px; }
-.pad-float-pill {
-  position: fixed; z-index: 110; display: inline-flex; gap: 6px; align-items: center; min-height: 44px; padding: 0 16px;
-  border-radius: 99px; border: 2px solid var(--accent); background: var(--accent-soft); color: var(--accent-strong); font-weight: 700; box-shadow: 0 4px 14px rgba(10, 30, 25, .2);
-}
 .pad-float .pad-paste-row { margin-top: 4px; }
 /* kein leerer Streifen unten, wenn die Leiste nur das (leere) Rückmeldungsfeld enthielte */
 .player.pad-floating .player-dock:has(> .dock-bar:has(> .dock-status:empty):not(:has(> button, > .dock-suggest, > .dock-choice))) { display: none; }
@@ -183,3 +179,7 @@
 .padset-textfont { display: block; min-height: 56px; font-size: 1.15rem; line-height: 1.5; }
 .padset-textfont.tf-dyslexic { font-family: "MM OpenDyslexic", sans-serif; font-size: 1rem; }
 .padset-textfont.tf-lexend { font-family: "MM Lexend", sans-serif; }
+/* Ausblenden von Hand; bei echter Tastatur nur ein kleiner Knopf zum Zurückholen, „Prüfen“ daneben */
+/* 44 px Trefferfläche, die in die Abstände darüber und darunter ragt: die Zeile bleibt so hoch wie mit „Tastenfeld ändern“ */
+.pad-layout-row .pad-hide { min-height: 44px; margin-block: -6px; }
+.pad-folded .button.pad-open-klein { flex: 0 0 auto; min-height: 44px; font-size: 1rem; }

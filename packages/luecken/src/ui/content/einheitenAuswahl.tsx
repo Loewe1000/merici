@@ -3,11 +3,13 @@
 // die Einheiten der Aufgabe und bis zu zwei Verwandte (einheitenAuswahlListe.ts). Die Ansicht kennt die richtige Einheit nicht.
 import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode, type SyntheticEvent } from "react";
 import { flushSync } from "react-dom";
+import { ChevronDown } from "lucide-react";
 import { UnitMath } from "./unitMath";
 import { GroesseAnzeige } from "./groesseAnzeige";
 import { ZiffernBlock, zahlAnzeige, zahlAusAnzeige, zifferTaste } from "./ziffernBlock";
 import { einheitName } from "../../content/einheitName";
 import { einheitenAngebot } from "./einheitenAuswahlListe";
+import { tastenfeld, useEinheitenfeldMelden, useTastenfeldZu } from "../../logic/tastenfeldWahl";
 import "./einheitenAuswahl.css";
 
 const halten = (e: SyntheticEvent) => e.preventDefault();
@@ -103,6 +105,11 @@ export function EinheitenAuswahl({ value, unit, onChange, onEnter, editable, uni
   const hatZahl = /\d/.test(value);
   const frei = hatZahl || unit !== "";
   const offenDa = offen && editable;
+  // Ziffern zu: wegen echter Tastatur (bleibt) oder von Hand (bis zum nächsten Antippen des Felds); die Einheiten bleiben
+  const tastenZu = useTastenfeldZu();
+  const [weg, setWeg] = useState(false);
+  const ohneZiffern = tastenZu || weg;
+  useEinheitenfeldMelden(offenDa);
 
   useEffect(() => {
     if (!offenDa) return;
@@ -115,7 +122,7 @@ export function EinheitenAuswahl({ value, unit, onChange, onEnter, editable, uni
   if (!editable) return <GroesseAnzeige label={label} value={value} unit={unit} />;
 
   const fehlt = erinnern && !offen && hatZahl && !unit;
-  const zurZahl = () => { zahl.current?.focus({ preventScroll: true }); setOffen(true); };
+  const zurZahl = () => { zahl.current?.focus({ preventScroll: true }); setOffen(true); setWeg(false); };
   const zurWahl = () => {
     const knopf = wahl.current?.querySelector<HTMLButtonElement>('[role="radio"][tabindex="0"]');
     knopf?.focus();
@@ -166,7 +173,7 @@ export function EinheitenAuswahl({ value, unit, onChange, onEnter, editable, uni
             aria-label={`${name}: Maßzahl`}
             value={zahlAnzeige(value)}
             onFocus={() => setOffen(true)}
-            onClick={() => setOffen(true)}
+            onClick={() => { setOffen(true); setWeg(false); }}
             onChange={(e) => onChange({ value: zahlAusAnzeige(e.target.value).replace(KEINE_ZAHL, ""), unit })}
             onKeyDown={zahlTaste}
           />
@@ -185,7 +192,14 @@ export function EinheitenAuswahl({ value, unit, onChange, onEnter, editable, uni
       {!offen && luecke > 0 && <div className="ew-luecke" style={{ height: luecke }} aria-hidden="true" />}
       {offen && (
         <div className="ew-feld" ref={feld}>
-          <ZiffernBlock className="ew-ziffern" onTaste={(t) => { onChange({ value: zifferTaste(value, t), unit }); setOffen(true); }} />
+          {ohneZiffern ? (
+            <button type="button" className="ew-tasten-knopf" onPointerDown={halten} onMouseDown={halten} onClick={() => { tastenfeld.oeffnen(); setWeg(false); zahl.current?.focus({ preventScroll: true }); }}>Tastenfeld</button>
+          ) : (
+            <div className="ew-ziffern">
+              <ZiffernBlock onTaste={(t) => { onChange({ value: zifferTaste(value, t), unit }); setOffen(true); }} />
+              <button type="button" tabIndex={-1} className="ew-tasten-knopf ew-tasten-weg" aria-label="Tastenfeld ausblenden" title="Tastenfeld ausblenden" onPointerDown={halten} onMouseDown={halten} onClick={() => { tastenfeld.schliessen(); setWeg(true); }}><ChevronDown size={20} aria-hidden="true" /></button>
+            </div>
+          )}
           <div className="ew-einheiten">
             {!frei && <p className="ew-warte" role="status">Erst die Zahl, dann die Einheit.</p>}
             {/* vorher unsichtbar, aber schon da: beim Erscheinen springt nichts */}

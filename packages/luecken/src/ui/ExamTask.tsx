@@ -29,6 +29,7 @@ import { newRun, type StepRun } from "../logic/stepRun";
 import { SituationBand } from "../parts/Situation";
 import { PadArea, type PadRound } from "../parts/PadArea";
 import { useFloatingPad } from "./FloatingPad";
+import { useEinheitenfeldOffen } from "../logic/tastenfeldWahl";
 import { usePadLayout, usePadOffer } from "./padPrefs";
 import { GapProvider } from "./content/gaps";
 import { AufgabeBlockContext } from "./content/aufgabeKontext";
@@ -112,7 +113,7 @@ export function ExamTask({ task: given, index, saved, onChange, dock, bar, onLay
   const numberKeys = useNumberKeys(state);
   const termKeys = useTermKeys(state);
   const gapFocus = useGapFocus(state);
-  const { runs, setRuns, stepIdx, setStepIdx, active, setActive, setDim, setPadHidden, hasPad, editing, gaps, plan, padGaps, padHidden, activeInterval, taskKey } = state;
+  const { runs, setRuns, stepIdx, setStepIdx, active, setActive, setDim, hasPad, editing, gaps, plan, padGaps, padHidden, activeInterval, taskKey } = state;
   const { nextPending, goNext } = gapFocus;
 
   /** zu einem anderen Schritt der Aufgabe wechseln (Tippen auf sein Feld bzw. „Fertig“) */
@@ -199,7 +200,8 @@ export function ExamTask({ task: given, index, saved, onChange, dock, bar, onLay
   const padLayout = usePadLayout();
   const floatFits = useFloatingPad();
   const padOffer = usePadOffer();
-  const folded = padHidden;
+  const einheitOffen = useEinheitenfeldOffen();
+  const folded = padHidden || einheitOffen;
   const floating = showPad && !folded && padLayout === "float" && floatFits && !activeInterval;
   const offerLayoutButton = padOffer === "all" || (padOffer === "term" && (!!state.activeTerm || !!state.activeChain || !!state.activeWork));
   const dockLayout = padLayout === "layers" ? "layers" : "block";
@@ -208,7 +210,7 @@ export function ExamTask({ task: given, index, saved, onChange, dock, bar, onLay
     <button type="button" className="button primary pad-go" onClick={primary}>{state.chainInput && chainDraft(state.chainInput) ? "Zeile eintragen" : nextPending !== null ? "Nächstes Feld" : "Fertig"}</button>
   );
   const padRound: PadRound = {
-    stepIdx, plan, active, narrow: state.narrow, setPadHidden, gaps, activeGap: state.activeGap, activeWork: state.activeWork, activeTerm: state.activeTerm,
+    stepIdx, plan, active, narrow: state.narrow, openPad: state.openPad, hidePad: state.hidePad, tastenZu: state.tastenZu, einheitOffen, gaps, activeGap: state.activeGap, activeWork: state.activeWork, activeTerm: state.activeTerm,
     activeInterval, activeChain: state.activeChain, chainInput: state.chainInput, pasteKey: state.pasteKey, pressKey: numberKeys.pressKey,
     intervalOptions: termKeys.intervalOptions, pressTermKey: termKeys.pressTermKey, showPad, folded, floating, offerLayoutButton, dockLayout, floatAnchor,
     padAction, onNextField: padGaps.length > 1 ? () => gapFocus.move(1) : undefined,

@@ -5,6 +5,7 @@ import { GroesseField } from "./groesseFeld";
 import { GroesseAnzeige } from "./groesseAnzeige";
 import { parseNumber } from "../../content/si";
 import { useTastenfeldPlatz } from "./tastenfeldPlatz";
+import { useTastenfeldZu } from "../../logic/tastenfeldWahl";
 import { gespeicherteEinheit, lesart } from "./einheitenLesart";
 import "./groesseSchreiben.css";
 
@@ -30,11 +31,12 @@ export function GroesseSchreiben({ value, unit, onChange, onEnter, editable, lab
   const unten = useRef<HTMLParagraphElement>(null);
   const [fokus, setFokus] = useState(false);
   const id = useId();
+  const tastenZu = useTastenfeldZu();
   // Das Feld behält seine eigene Schreibweise, sonst würde es beim Tippen neu gesetzt und der Cursor spränge
   const [eigen, setEigen] = useState({ roh: "", gespeichert: "" });
   // das unten angedockte Tastenfeld darf Feld und Lesart nicht verdecken (auch im Player, der nicht als Seite rollt)
   // Anker ist die Lesart (unterstes Element); der Rahmen selbst hat keinen eigenen Kasten (display: contents)
-  useTastenfeldPlatz(unten, ".ek-pad", fokus && editable);
+  useTastenfeldPlatz(unten, ".ek-pad", fokus && editable && !tastenZu);
 
   if (!editable) return <GroesseAnzeige label={label} value={value} unit={unit} />;
 

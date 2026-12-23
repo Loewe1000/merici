@@ -15,7 +15,7 @@ import { PAD_KEEP } from "../logic/padKeep";
 
 
 export function useHardwareKeys(s: ReturnType<typeof useRoundState> & ReturnType<typeof useNumberKeys> & ReturnType<typeof useTermKeys> & ReturnType<typeof useGapFocus> & Pick<ReturnType<typeof useStepRunner>, "primary">) {
-  const { embed, run, gaps, plan, padGaps, active, padHidden, setPadHidden, playerRef, closePad, editing, requestQuit, askOp, activeGap, activeWork, activeTerm, activeInterval, activeChain, chainInput, activeText, activeSel, writeField, moveCaret, setInput, pasteRef, pasteEnabledRef, pressKey, stepHasExp, stepHasLn, pressTermKey, stepKey, move, showPad, primary } = s;
+  const { embed, run, gaps, plan, padGaps, active, padHidden, setPadHidden, setDim, hidePad, playerRef, closePad, editing, requestQuit, askOp, activeGap, activeWork, activeTerm, activeInterval, activeChain, chainInput, activeText, activeSel, writeField, moveCaret, setInput, pasteRef, pasteEnabledRef, pressKey, stepHasExp, stepHasLn, pressTermKey, stepKey, move, showPad, primary } = s;
   // Hardware-Tastatur: Ziffern, Komma/Punkt, Rücktaste, Tab/Pfeile, Enter, Esc
   const keyHandler = useRef<(event: KeyboardEvent) => void>(() => {});
   /** angefangenes Funktionswort auf der Hardware-Tastatur (je Feld) */
@@ -35,13 +35,13 @@ export function useHardwareKeys(s: ReturnType<typeof useRoundState> & ReturnType
     if (key === "Enter") { event.preventDefault(); if (!event.repeat) primary(true); return; }
     // Esc schließt zuerst das offene Tastenfeld, erst das zweite Esc verlässt die Übung
     if (key === "Escape") {
-      if (showPad && !padHidden) { event.preventDefault(); closePad(); return; }
+      if (showPad && !padHidden) { event.preventDefault(); hidePad(); return; }
       window.setTimeout(requestQuit, 0);
       return;
     }
     if (!editing) return;
-    // Tippen auf der Hardware-Tastatur holt ein geschlossenes Tastenfeld zurück
-    if (padHidden && showPad && active !== null && (key.length === 1 || /^(Backspace|Delete|Tab|Arrow(Left|Right))$/.test(key))) setPadHidden(false);
+    // Tippen zeigt den Cursor wieder. Ein eingeklapptes Tastenfeld kommt mit, außer es bleibt wegen der echten Tastatur zu (tastenfeldWahl.ts)
+    if (padHidden && showPad && active !== null && (key.length === 1 || /^(Backspace|Delete|Tab|Arrow(Left|Right))$/.test(key))) { setDim(false); setPadHidden(false); }
     // jede andere Taste (Pfeile, Rücktaste, Zeichen) beendet ein angefangenes Funktionswort
     if (!/^[a-z]$/i.test(key)) typedWord.current = { field: "", buffer: [] };
     // Cursor im Feld: ←/→ bewegen (am Rand weiter zum nächsten Feld), Umschalt wählt aus, Pos1/Ende, Entf löscht dahinter

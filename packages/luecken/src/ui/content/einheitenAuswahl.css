@@ -21,7 +21,12 @@
 
 /* Ziffernblock und Einheiten; wird es schmal, stehen die Einheiten darunter */
 .ew-feld { order: 2; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: stretch; gap: 14px; width: 31rem; max-width: 100%; padding: 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; scroll-margin-block: 16px 96px; user-select: none; -webkit-user-select: none; }
-.ew-ziffern.zb { flex: 1 1 180px; max-width: 240px; margin-inline: auto; }
+/* „Ausblenden“ steht neben den Ziffern, so kostet es keine Zeile */
+.ew-ziffern { flex: 1 1 229px; max-width: 289px; margin-inline: auto; display: flex; align-items: flex-start; gap: 5px; }
+.ew-ziffern .zb { flex: 1; min-width: 0; }
+.ew-tasten-knopf { align-self: center; min-width: 44px; min-height: 44px; padding: 0 12px; font: inherit; font-size: .95rem; color: var(--muted); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 9px; cursor: pointer; touch-action: manipulation; }
+.ew-tasten-weg { flex: none; width: 44px; padding: 0; display: grid; place-items: center; }
+.ew-tasten-knopf:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .ew-einheiten { flex: 1 1 200px; min-width: 0; display: grid; }
 .ew-einheiten > * { grid-area: 1 / 1; }
 .ew-warte { align-self: center; justify-self: center; z-index: 1; margin: 0; padding: 0 8px; text-align: center; text-wrap: balance; color: var(--muted); }
