@@ -877,7 +877,7 @@ const ausweichenAnwenden = spec(
       hint: "Das Ergebnis der Funktion sagt, wie oft die Rakete lenken muss. Wie rechnest du es aus Zielspur und Spur der Rakete?",
       tips: [
         "Die Startspur ist jedes Mal anders. Wie rechnest du aus, wie viele Spuren bis Spur 4 fehlen?",
-        "Die Funktion bekommt die Zielspur und gibt eine Zahl zurück. Mit „Ergebnis von“ benutzt du die Zahl als Anzahl.",
+        "Die Funktion bekommt die Zielspur und gibt eine Zahl zurück. Mit dem runden Block, der so heißt wie deine Funktion, benutzt du die Zahl als Anzahl.",
         "Setze „gib zurück“ an das Ende der Funktion. Das Ergebnis steht als Zahl in der Wiederholung vor dem Lenken.",
       ],
       check: {

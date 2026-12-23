@@ -541,25 +541,25 @@ function jsSyntaxHint(
   error?: any,
 ): string {
   const declared = String(error?.message ?? "").match(
-    /Identifier '(\w+)' has already been declared/,
+    /Identifier '([\wÄÖÜäöüß]+)' has already been declared/,
   );
   if (declared)
     return `„${declared[1]}“ ist schon mit let angelegt. Ändere den Wert ohne let: ${declared[1]} = …;`;
   const hints: [RegExp, string][] = [
     [/^\s*#/, "Kommentare beginnen in JavaScript mit //."],
-    [/\band\b/, "In JavaScript heißt UND: &&."],
-    [/\bor\b/, "In JavaScript heißt ODER: ||."],
-    [/\bnot\b/, "In JavaScript steht ! statt not."],
+    [/(?<![\wÄÖÜäöüß])and(?![\wÄÖÜäöüß])/, "In JavaScript heißt UND: &&."],
+    [/(?<![\wÄÖÜäöüß])or(?![\wÄÖÜäöüß])/, "In JavaScript heißt ODER: ||."],
+    [/(?<![\wÄÖÜäöüß])not(?![\wÄÖÜäöüß])/, "In JavaScript steht ! statt not."],
     [
       /^\s*(?:if|while)\s*[^\s(]/,
       "Nach if und while steht die Bedingung in runden Klammern.",
     ],
     [
-      /^\s*(?:If|While|For|Function|Let|Return|Else)\b/,
+      /^\s*(?:If|While|For|Function|Let|Return|Else)(?![\wÄÖÜäöüß])/,
       "Schlüsselwörter wie if, while, for und function schreibst du klein.",
     ],
     [
-      /function\s+[A-Za-z_]\w*\s*\{/,
+      /function\s+[A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*\s*\{/,
       "Nach dem Namen stehen runde Klammern: function name() {",
     ],
     [
@@ -576,16 +576,16 @@ function jsSyntaxHint(
 }
 /** A targeted message for a Python line no statement form matches. */
 function pythonLineHint(text: string): string {
-  const name = text.match(/^([A-Za-z_]\w*)/)?.[1] ?? "";
+  const name = text.match(/^([A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*)/)?.[1] ?? "";
   const hints: [RegExp, string][] = [
     [/;\s*$/, "In Python steht am Zeilenende kein Semikolon."],
     [
-      /^[A-Za-z_][\w\[\] ]*(?:\*|\/|%|\*\*|\/\/)=/,
+      /^[A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß\[\] ]*(?:\*|\/|%|\*\*|\/\/)=/,
       "Nutze = zum Zuweisen, += oder -= zum Ändern. Sonst rechnest du aus und weist zu, z. B. x = x * 2 oder x = x % 2.",
     ],
-    [/^[A-Za-z_]\w*\s*[+-]=\s*$/, "Hinter += oder -= fehlt der Wert."],
+    [/^[A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*\s*[+-]=\s*$/, "Hinter += oder -= fehlt der Wert."],
     [
-      /^[A-Za-z_]\w*\.(?!append\()\w+\(/,
+      /^[A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*\.(?!append\()[\wÄÖÜäöüß]+\(/,
       "Punkt-Befehle wie liste.sort() gibt es hier nicht; nur liste.append(…).",
     ],
     [
@@ -594,29 +594,29 @@ function pythonLineHint(text: string): string {
     ],
     [/^(?:True|False|None)$/, `„${name}“ allein ist kein Befehl.`],
     [
-      /^(?:if|while|for|def|else)\b.*\{\s*$/,
+      /^(?:if|while|for|def|else)(?![\wÄÖÜäöüß]).*\{\s*$/,
       "In Python gibt es keine geschweiften Klammern. Die Zeile endet mit einem Doppelpunkt, der Rumpf ist eingerückt.",
     ],
     [
-      /^(?:If|While|For|Def|Else|Elif|Return)\b/,
+      /^(?:If|While|For|Def|Else|Elif|Return)(?![\wÄÖÜäöüß])/,
       `„${name}“ schreibst du klein: ${name.toLowerCase()}.`,
     ],
-    [/^[A-Za-z_]\w*\s*--$/, `Zum Verringern schreibst du ${name} += -1.`],
-    [/^[A-Za-z_]\w*\s*\+\+$/, `Zum Erhöhen schreibst du ${name} += 1.`],
-    [/^[A-Za-z_]\w*\.push\(/, `In Python heißt es ${name}.append(…).`],
+    [/^[A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*\s*--$/, `Zum Verringern schreibst du ${name} += -1.`],
+    [/^[A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*\s*\+\+$/, `Zum Erhöhen schreibst du ${name} += 1.`],
+    [/^[A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*\.push\(/, `In Python heißt es ${name}.append(…).`],
     [/^\/\//, "Kommentare beginnen in Python mit #."],
     [
-      /^(?:import|from)\b/,
+      /^(?:import|from)(?![\wÄÖÜäöüß])/,
       "Importe gibt es hier nicht; alle Befehle sind schon da.",
     ],
     [
-      /^(?:let|var|const)\b/,
+      /^(?:let|var|const)(?![\wÄÖÜäöüß])/,
       "In Python schreibst du Variablen ohne let: punkte = 0.",
     ],
-    [/^function\b/, "In Python beginnt eine Funktion mit def name():."],
-    [/^[A-Za-z_]\w*\([^)]*$/, "Die Klammer wurde nicht geschlossen."],
+    [/^function(?![\wÄÖÜäöüß])/, "In Python beginnt eine Funktion mit def name():."],
+    [/^[A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*\([^)]*$/, "Die Klammer wurde nicht geschlossen."],
     [
-      /^[A-Za-z_]\w*$/,
+      /^[A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*$/,
       `„${name}“ steht allein. Ein Befehl braucht Klammern: ${name}(). Eine Variable nutzt du z. B. in write(${name}).`,
     ],
     [
@@ -1121,7 +1121,7 @@ function pythonExpression(source: string, line: number): Expression {
     error(
       "In einer Bedingung oder Rechnung vergleichst du mit ==. Ein einzelnes = setzt eine Variable.",
     );
-  if (/[A-Za-z_\])"]\s*\.\s*[A-Za-z_]/.test(code))
+  if (/[A-Za-z_ÄÖÜäöüß\])"]\s*\.\s*[A-Za-z_ÄÖÜäöüß]/.test(code))
     error(
       "Punkt-Schreibweise wie .upper() gibt es hier nicht. Nutze die Blöcke bzw. Funktionen der Aufgabe, z. B. text_part.",
     );
@@ -1183,7 +1183,7 @@ function pythonExpression(source: string, line: number): Expression {
       cursor += number[0].length;
       continue;
     }
-    const name = remaining.match(/^[A-Za-z_]\w*/);
+    const name = remaining.match(/^[A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*/);
     if (name) {
       tokens.push({ text: name[0], kind: "name" });
       cursor += name[0].length;
@@ -1449,13 +1449,13 @@ function parsePython(source: string): Program {
       let match = line.text.match(
         /^(move|left|right|collect|build|interact|put_down)\(\)$/,
       );
-      if (/^else\s+if\b/.test(line.text))
+      if (/^else\s+if(?![\wÄÖÜäöüß])/.test(line.text))
         throw new CodeError(
           "„else if“ gibt es hier nicht: Schreibe else: und darunter ein neues if.",
           line.line,
         );
       if (
-        /^(if|while|for|def|else)\b/.test(line.text) &&
+        /^(if|while|for|def|else)(?![\wÄÖÜäöüß])/.test(line.text) &&
         !line.text.endsWith(":")
       )
         throw new CodeError(
@@ -1464,12 +1464,12 @@ function parsePython(source: string): Program {
             : "Nach if, else, for, while und def steht ein Doppelpunkt.",
           line.line,
         );
-      if (/^elif\b/.test(line.text))
+      if (/^elif(?![\wÄÖÜäöüß])/.test(line.text))
         throw new CodeError(
           "„elif“ gibt es hier nicht: Schreibe else: und darunter ein neues if.",
           line.line,
         );
-      if (/^for \w+ in (?!range\()/.test(line.text))
+      if (/^for [\wÄÖÜäöüß]+ in (?!range\()/.test(line.text))
         throw new CodeError(
           "Eine Schleife direkt über eine Liste gibt es hier nicht: Nutze for i in range(length(liste)) und liste[i], bei einem Text text_part(text, i, i + 1).",
           line.line,
@@ -1492,7 +1492,7 @@ function parsePython(source: string): Program {
             line.line,
           );
       } else if (
-        (match = line.text.match(/^for ([A-Za-z_]\w*) in range\((.*)\):$/))
+        (match = line.text.match(/^for ([A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*) in range\((.*)\):$/))
       ) {
         const args = expr(`[${match[2]}]`);
         if (!Array.isArray(args) || args.length < 1 || args.length > 3)
@@ -1568,7 +1568,7 @@ function parsePython(source: string): Program {
           id,
         });
       } else if (
-        (match = line.text.match(/^def ([A-Za-z_]\w*)\(([^()]*)\):$/))
+        (match = line.text.match(/^def ([A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*)\(([^()]*)\):$/))
       ) {
         const params = match[2].trim()
           ? match[2].split(",").map((item) => item.trim())
@@ -1582,7 +1582,7 @@ function parsePython(source: string): Program {
         });
       } else if (
         (match = line.text.match(
-          /^([A-Za-z_]\w*)\[(.+)\]\s*([+-]?)=(?!=)\s*(.+)$/,
+          /^([A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*)\[(.+)\]\s*([+-]?)=(?!=)\s*(.+)$/,
         ))
       )
         nodes.push({
@@ -1600,7 +1600,7 @@ function parsePython(source: string): Program {
           id,
         });
       else if (
-        (match = line.text.match(/^([A-Za-z_]\w*)\s*(\+=|-=|=(?!=))\s*(.+)$/))
+        (match = line.text.match(/^([A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*)\s*(\+=|-=|=(?!=))\s*(.+)$/))
       ) {
         const plain = match[3].replace(
           /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g,
@@ -1619,16 +1619,16 @@ function parsePython(source: string): Program {
           value: match[2] === "-=" ? negated(expr(match[3])) : expr(match[3]),
           id,
         });
-      } else if ((match = line.text.match(/^([A-Za-z_]\w*)\.append\((.+)\)$/)))
+      } else if ((match = line.text.match(/^([A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*)\.append\((.+)\)$/)))
         nodes.push({
           type: "append",
           name: match[1],
           value: expr(match[2]),
           id,
         });
-      else if ((match = line.text.match(/^([A-Za-z_]\w*)\((.*)\)$/))) {
+      else if ((match = line.text.match(/^([A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*)\((.*)\)$/))) {
         if (
-          /\)\s+(?!(?:and|or|not|in|if|else)\b)[A-Za-z_]\w*\s*\(/.test(match[2])
+          /\)\s+(?!(?:and|or|not|in|if|else)(?![\wÄÖÜäöüß]))[A-Za-z_ÄÖÜäöüß][\wÄÖÜäöüß]*\s*\(/.test(match[2])
         )
           throw new CodeError("Pro Zeile steht ein Befehl.", line.line);
         const inner = match[2].replace(

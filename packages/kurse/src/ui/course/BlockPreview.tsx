@@ -8,6 +8,25 @@ import { migrateWorkspace } from "../../course/variables";
 import { blockTheme } from "./blockDefinitions";
 import { refreshFunctionCalls } from "./functionBlocks";
 
+/** Rand um das Bild und Grenzen der Blockgröße (nurBild) */
+const BILD = { rand: 12, gross: 0.9, klein: 0.45 };
+/** Feld genau so hoch wie das Programm; zu breite Programme werden kleiner, erst unter der Lesegrenze rollt das Feld waagerecht. */
+function passeAn(ws: BlocklyTypes.WorkspaceSvg, feld: HTMLElement) {
+  const platz = feld.parentElement!.clientWidth;
+  if (!platz) return;
+  const k = ws.getBlocksBoundingBox();
+  const breite = k.right - k.left;
+  const scale = Math.max(BILD.klein, Math.min(BILD.gross, (platz - 2 * BILD.rand) / breite));
+  feld.style.width = `${Math.max(platz, Math.ceil(breite * scale + 2 * BILD.rand))}px`;
+  feld.style.height = `${Math.ceil((k.bottom - k.top) * scale + 2 * BILD.rand)}px`;
+  ws.setScale(scale);
+  Blockly.svgResize(ws);
+  // ohne Scrollleisten merkt sich Blockly die Lage nur hier; sonst springt das Bild beim nächsten Zeichnen zurück
+  ws.scrollX = BILD.rand - k.left * scale;
+  ws.scrollY = BILD.rand - k.top * scale;
+  ws.translate(ws.scrollX, ws.scrollY);
+}
+
 /** Load a clone of the original snapshot; never parse, reconnect or repair its blocks. */
 export default function BlockPreview({
   workspace: savedWorkspace,
@@ -18,7 +37,7 @@ export default function BlockPreview({
   workspace?: unknown;
   program?: Program | null;
   activeId?: string | null;
-  /** ohne Knöpfe und ohne Tastaturziel, z. B. in einer Antwortkarte, die selbst ein Knopf ist */
+  /** Ruhiges Bild: ohne Knöpfe, Scrollleisten und Tastaturziel; das Feld richtet sich nach dem Programm */
   nurBild?: boolean;
 }) {
   const container = useRef<HTMLDivElement>(null);
@@ -39,13 +58,13 @@ export default function BlockPreview({
       theme: blockTheme,
       zoom: {
         controls: false,
-        wheel: true,
+        wheel: !nurBild,
         startScale: 0.9,
         minScale: 0.35,
         maxScale: 2,
         scaleSpeed: 1.15,
       },
-      move: { scrollbars: true, drag: true, wheel: true },
+      move: { scrollbars: !nurBild, drag: !nurBild, wheel: !nurBild },
       sounds: false,
     });
     workspace.current = ws;
@@ -57,21 +76,23 @@ export default function BlockPreview({
         block.setMovable(false);
         block.setDeletable(false);
       }
-      ws.zoomToFit();
+      if (nurBild) passeAn(ws, container.current);
+      else ws.zoomToFit();
     } catch {
       ws.clear();
       setError(
         "Diese Blockdatei lässt sich nicht darstellen. Der Original-Snapshot bleibt unten vollständig erhalten.",
       );
     }
-    const observer = new ResizeObserver(() => Blockly.svgResize(ws));
-    observer.observe(container.current);
+    const feld = container.current;
+    const observer = new ResizeObserver(() => (nurBild ? passeAn(ws, feld) : Blockly.svgResize(ws)));
+    observer.observe(nurBild ? feld.parentElement! : feld);
     return () => {
       observer.disconnect();
       ws.dispose();
       workspace.current = null;
     };
-  }, [data]);
+  }, [data, nurBild]);
   useEffect(() => {
     workspace.current?.highlightBlock(
       activeId && !activeId.startsWith("line:") ? activeId : null,

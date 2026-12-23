@@ -1311,6 +1311,12 @@ export const SETUP_FELDER: Record<string, Record<string, SetupFeld>> = {
       "typ": "RoboterId",
       "doku": "Welcher Roboter das Programm bekommt (Standard: der Greifer am unteren Steg)"
     },
+    "strecke": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "Strecke",
+      "doku": "Fester Abschnitt statt des freien Flusses, z. B. { \"fluss\": { \"2\": \"HHH\" } }"
+    },
     "uhr": {
       "pflicht": false,
       "form": "number",
