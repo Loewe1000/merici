@@ -39,7 +39,20 @@ const teil = (tag: string, klasse: string, text = ""): HTMLElement => {
   return e;
 };
 
-const SCHLOSS = '<svg viewBox="0 0 16 18" width="14" height="16" aria-hidden="true"><rect x="2" y="8" width="12" height="9" rx="2" fill="currentColor"/><path d="M4.5 8V5.5a3.5 3.5 0 0 1 7 0V8" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+/** Schlosszeichen als SVG-Knoten, ohne HTML-Text */
+function schloss(): SVGSVGElement {
+  const form = (name: string, werte: Record<string, string>): SVGElement => {
+    const e = document.createElementNS("http://www.w3.org/2000/svg", name);
+    for (const [k, v] of Object.entries(werte)) e.setAttribute(k, v);
+    return e;
+  };
+  const svg = form("svg", { viewBox: "0 0 16 18", width: "14", height: "16", "aria-hidden": "true" }) as SVGSVGElement;
+  svg.append(
+    form("rect", { x: "2", y: "8", width: "12", height: "9", rx: "2", fill: "currentColor" }),
+    form("path", { d: "M4.5 8V5.5a3.5 3.5 0 0 1 7 0V8", fill: "none", stroke: "currentColor", "stroke-width": "1.8" }),
+  );
+  return svg;
+}
 
 export class Schilder {
   private liste = new Map<string, Eintrag>();
@@ -98,7 +111,7 @@ export class Schilder {
       const siegel = teil("span", "netz-siegel");
       siegel.setAttribute("role", "img");
       siegel.setAttribute("aria-label", "verschlüsselt");
-      siegel.innerHTML = SCHLOSS;
+      siegel.append(schloss());
       kinder.push(siegel);
     }
     for (const z of s.zeilen ?? []) kinder.push(teil("span", s.fest ? "netz-schild__zeile ist-fest" : "netz-schild__zeile", z));
