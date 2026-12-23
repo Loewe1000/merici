@@ -175,6 +175,10 @@ interface Entry {
   action: { label: string; href: string } | { resume: PausedSummary } | null;
   /** Übersichtsseite dahinter (Trainingsplan): Titel verlinkt, auf der Karte zusätzlich „Plan ansehen“ */
   overview?: { href: string; label: string };
+  /** Termin (ISO), für die Kacheln der Startseite */
+  due?: string | null;
+  /** Fortschritt (z. B. Teile eines Plans), für die Kacheln der Startseite */
+  progress?: { done: number; total: number };
 }
 
 /** Schlichte Zeile: ganze Zeile antippbar, rechts „Üben ›“ als Text (kein großer Knopf) */
@@ -357,6 +361,7 @@ export function StudentHome({ user, assignments, groups, progress, summary, shee
     return {
       title,
       sub: next.due ? dueLabel(next.due) : undefined,
+      dueIso: next.due ?? null,
       tag: preview?.partial?.has(next.item.id) ? <span className="tag neutral">nur für einige Kinder</span> : undefined,
       href: href.homework(),
       action,
@@ -377,7 +382,8 @@ export function StudentHome({ user, assignments, groups, progress, summary, shee
   const tileItems = (entries: Entry[]): OverviewTileItem[] => entries.flatMap((entry) => {
     // Plan bzw. mehrteilige Hausaufgabe: die Kachel öffnet die Übersicht, nicht gleich die nächste Übung
     const target = entry.overview?.href ?? (entry.action ? ("href" in entry.action ? entry.action.href : entry.action.resume.href) : undefined);
-    return target ? [{ key: entry.key, title: entry.title, sub: entry.sub, href: target }] : [];
+    const action = entry.overview ? "Ansehen" : entry.action ? ("resume" in entry.action ? "Weiter" : entry.action.label) : undefined;
+    return target ? [{ key: entry.key, title: entry.title, sub: entry.sub, href: target, due: entry.due, dueText: entry.due ? dueLabel(entry.due) : undefined, progress: entry.progress, action, kind: entry.icon === BookOpen ? "chapter" as const : entry.icon === ListOrdered ? "series" as const : entry.icon === Repeat ? "started" as const : "plan" as const }] : [];
   });
   const freeItems: OverviewTileItem[] = started.length
     ? tileItems([startedEntry(started[0])])
@@ -558,7 +564,7 @@ function startedEntry(item: PausedSummary): Entry {
   if (!isReady(blockId)) return { key: "p" + item.source, icon: Repeat, kicker: "Angefangen", title: item.title, sub: unavailableText(item), blockId, action: null };
   const days = expiresInDays(item);
   return {
-    key: "p" + item.source, icon: Repeat, kicker: "Angefangen", title: item.title, blockId,
+    key: "p" + item.source, icon: Repeat, kicker: "Angefangen", title: item.title, blockId, progress: { done: item.done, total: item.count },
     sub: `${item.done} von ${item.count} fertig${days !== null ? ` · ${days <= 1 ? "läuft morgen ab" : `noch ${days} Tage`}` : ""}`,
     action: { resume: item },
   };
@@ -587,7 +593,7 @@ function planEntry(item: ClassSheet, progress: BlockProgress[] | null, className
   const action: Entry["action"] = resume ? { resume } : state.next ? { label: "Üben", href: state.next.href } : { label: "Ansehen", href: href.classSheet(item.sheet.id) };
   // „Ansehen“ führt schon zur Übersicht – sonst die Übersicht zusätzlich verlinken
   const overview = action && "href" in action && action.href === href.classSheet(item.sheet.id) ? undefined : { href: href.classSheet(item.sheet.id), label: chapterPage ? "Kapitel ansehen" : "Plan ansehen" };
-  return { key: "s" + item.classId + item.sheet.id, icon: chapterPage ? BookOpen : ListChecks, kicker, title: item.sheet.title, sub: sub || undefined, blockId: dupe ? null : state.next?.blockId ?? null, action, overview };
+  return { key: "s" + item.classId + item.sheet.id, icon: chapterPage ? BookOpen : ListChecks, kicker, title: item.sheet.title, sub: sub || undefined, progress: counted ? { done: state.done, total: state.total } : undefined, blockId: dupe ? null : state.next?.blockId ?? null, action, overview };
 }
 
 function refreshEntry(item: BlockProgress, progress: BlockProgress[] | null, holiday: boolean): Entry {
@@ -620,7 +626,7 @@ function homeworkEntry(todo: Todo, progress: BlockProgress[] | null, paused: Map
     const resume = resumePart ? paused.get("hw:" + resumePart.assignmentId) : undefined;
     const next = resumePart ?? group.parts.find((part) => !part.done);
     return {
-      key: "h" + group.id, icon: ListChecks, kicker: `Hausaufgabe · ${group.parts.length} ${group.parts.length === 1 ? "Teil" : "Teile"}${partial ? " · nur für einige Kinder" : ""}`, title: groupTitle(group),
+      key: "h" + group.id, icon: ListChecks, due: todo.due, progress: { done, total: group.parts.length }, kicker: `Hausaufgabe · ${group.parts.length} ${group.parts.length === 1 ? "Teil" : "Teile"}${partial ? " · nur für einige Kinder" : ""}`, title: groupTitle(group),
       sub: [due, `${done} von ${group.parts.length} erledigt`].filter(Boolean).join(" · "),
       action: resume ? { resume } : next ? { label: "Üben", href: partStart(next, progress) } : { label: "Ansehen", href: href.group(group.id) },
       overview: next || resume ? { href: href.group(group.id), label: "Hausaufgabe ansehen" } : undefined,
@@ -629,7 +635,7 @@ function homeworkEntry(todo: Todo, progress: BlockProgress[] | null, paused: Map
   const assignment = todo.item;
   const resume = paused.get("hw:" + assignment.id);
   return {
-    key: "h" + assignment.id, icon: ListChecks, kicker: assignment.kind === "worksheet" ? "Aufgabenserie" : assignment.mix?.length ? "Hausaufgabe · gemischt" : assignment.blockId ? blockPlace(assignment.blockId) : "Hausaufgabe",
+    key: "h" + assignment.id, icon: ListChecks, due: todo.due, kicker: assignment.kind === "worksheet" ? "Aufgabenserie" : assignment.mix?.length ? "Hausaufgabe · gemischt" : assignment.blockId ? blockPlace(assignment.blockId) : "Hausaufgabe",
     title: assignmentTitle(assignment), sub: [due || null, partial ? "Nur für einige Kinder" : null].filter(Boolean).join(" · ") || undefined, blockId: assignment.blockId,
     action: resume ? { resume } : assignmentReady(assignment) ? { label: "Üben", href: assignmentStart(assignment, progress) } : null,
   };

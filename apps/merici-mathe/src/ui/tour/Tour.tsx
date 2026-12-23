@@ -144,37 +144,28 @@ export function Tour({ firstName, grade, preview = false, onDone, onSkip, onGrad
       body = (
         <>
           <TourHeading icon={<Hand size={26} />} title="Deine Startseite" headingRef={headingRef} />
-          <p className="tour-lead">Deine Startseite ist der Überblick: Ganz oben siehst du, was als Nächstes dran ist. Darunter stehen Kacheln für deine Hausaufgaben, „Von deiner Lehrkraft“ und „Frei üben“. In jeder Kachel siehst du die ersten Titel; ein Tipp führt zur ganzen Liste. Unten findest du Neuigkeiten aus deiner Klasse.</p>
+          <p className="tour-lead">Deine Startseite ist der Überblick: Oben stehen deine Hausaufgaben, die wichtigste zuerst, mit Termin. Darunter kommt „Von deiner Lehrkraft“ zum freiwilligen Üben und „Frei üben“. Ein Tipp auf eine Karte startet die Übung, „Alle“ führt zur ganzen Liste. Unten findest du Neuigkeiten aus deiner Klasse.</p>
           <Mock>
             <ul className="hello-facts">
               <li><TrendingUp size={18} /> Diese Woche 2 Runden geübt</li>
             </ul>
-            <div className="overview-due">
-              <Calendar size={20} />
-              <span className="overview-due-title">Brüche erweitern</span>
-              <span className="overview-due-sub">Als Nächstes · bis morgen</span>
-              <span className="overview-go">Üben <ChevronRight size={18} /></span>
-            </div>
-            <div className="tile-grid">
-              <span className="kid-tile kid-tile-hw tone-coral">
-                <span className="kid-tile-head"><span className="kid-tile-icon"><ClipboardCheck size={18} /></span><span className="kid-tile-title">Hausaufgaben</span><span className="kid-tile-count">3</span></span>
-                <span className="kid-tile-items">
-                  <span className="kid-tile-item"><span className="kid-tile-item-text"><span className="kid-tile-item-title">Brüche addieren</span><span className="kid-tile-item-sub">bis Do 15.10.</span></span><ChevronRight size={16} /></span>
+            <div className="kt-grid">
+              <span className="kt-tile kt-tile-hw tone-coral breit">
+                <span className="kt-head"><span className="kt-icon"><ClipboardCheck size={18} /></span><span className="kt-head-text"><span className="kt-title">Hausaufgaben</span><span className="kt-head-sub">Bis zum Termin erledigen</span></span><span className="kt-all">Alle 3 <ChevronRight size={15} /></span></span>
+                <span className="kt-cards">
+                  <span className="kt-card haupt"><span className="kt-card-top"><span className="kt-cal nah"><span className="kt-cal-wt">Do</span><span className="kt-cal-tag">15</span><span className="kt-cal-mon">Okt</span></span><span className="kt-card-text"><span className="kt-card-title">Brüche erweitern</span><span className="kt-card-when nah">morgen fällig</span></span></span><span className="kt-card-go">Üben <ChevronRight size={16} /></span></span>
+                  <span className="kt-card"><span className="kt-card-top"><span className="kt-cal"><span className="kt-cal-wt">Mo</span><span className="kt-cal-tag">19</span><span className="kt-cal-mon">Okt</span></span><span className="kt-card-text"><span className="kt-card-title">Brüche addieren</span><span className="kt-card-when">noch 5 Tage</span></span></span><span className="kt-card-go"><span className="kt-card-go-wort">Üben</span> <ChevronRight size={16} /></span></span>
                 </span>
-                <span className="kid-tile-all">Alle 3 ansehen <ChevronRight size={14} /></span>
               </span>
-              <span className="kid-tile kid-tile-practice tone-green">
-                <span className="kid-tile-head"><span className="kid-tile-icon"><ListChecks size={18} /></span><span className="kid-tile-title">Von deiner Lehrkraft</span><span className="kid-tile-count">2</span></span>
-                <span className="kid-tile-items">
-                  <span className="kid-tile-item"><span className="kid-tile-item-text"><span className="kid-tile-item-title">Wiederholung</span><span className="kid-tile-item-sub">2 von 5 erledigt</span></span><ChevronRight size={16} /></span>
+              <span className="kt-tile kt-tile-practice tone-green breit">
+                <span className="kt-head"><span className="kt-icon"><ListChecks size={18} /></span><span className="kt-head-text"><span className="kt-title">Von deiner Lehrkraft</span><span className="kt-head-sub">Freiwillig zum Üben</span></span></span>
+                <span className="kt-cards">
+                  <span className="kt-card"><span className="kt-card-top"><span className="kt-card-ic"><ListChecks size={18} /></span><span className="kt-card-text"><span className="kt-card-title">Wiederholung</span><span className="kt-card-sub">2 von 5 erledigt</span></span></span><span className="kt-card-go"><span className="kt-card-go-wort">Weiter</span> <ChevronRight size={16} /></span></span>
                 </span>
-                <span className="kid-tile-all">Alle 2 ansehen <ChevronRight size={14} /></span>
               </span>
-              <span className="kid-tile kid-tile-free tone-green">
-                <span className="kid-tile-head"><span className="kid-tile-icon"><BookOpen size={18} /></span><span className="kid-tile-title">Frei üben</span></span>
-                <span className="kid-tile-items">
-                  <span className="kid-tile-item"><span className="kid-tile-item-text"><span className="kid-tile-item-title">Kapitel wählen</span></span><ChevronRight size={16} /></span>
-                </span>
+              <span className="kt-tile kt-tile-free tone-green">
+                <span className="kt-head"><span className="kt-icon"><BookOpen size={18} /></span><span className="kt-head-text"><span className="kt-title">Frei üben</span></span></span>
+                <span className="kt-rows"><span className="kt-row"><span className="kt-row-text"><span className="kt-row-title">Kapitel wählen</span></span><ChevronRight size={18} /></span></span>
               </span>
             </div>
           </Mock>
