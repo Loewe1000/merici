@@ -1,4 +1,4 @@
-import type { Universe } from "./types.ts";
+import { gruppe, type Universe } from "./types.ts";
 
 /**
  * Crypto-Castle ist ein eigenes 3D-Spiel (packages/crypto-castle), keine Programmierwelt. Für Freigabe, Entwurf, Hausaufgabe und
@@ -17,6 +17,7 @@ export const burg: Universe<{ gestellt: number[] }, BurgSetup> = {
   colour: "#6b5b95",
   commands: [{ name: "setDial", block: "Rad auf %1 stellen", params: [{ label: "Zahl", type: "number", default: 0 }], tooltip: "Stellt das Rad des Schlosses auf eine Zahl." }],
   queries: [],
+  gruppen: [gruppe("Einstellen", "extra", "setDial")],
   create: () => ({ gestellt: [] }),
   run(state, _name, args) {
     state.gestellt.push(Number(args[0]));
