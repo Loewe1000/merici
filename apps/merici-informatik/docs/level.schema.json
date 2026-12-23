@@ -1139,7 +1139,8 @@
             "netz",
             "ki",
             "kueche",
-            "kitz"
+            "kitz",
+            "treibgut"
           ],
           "description": "Die Welt des Levels"
         },
@@ -2928,6 +2929,57 @@
                         "reihen",
                         "spalten"
                       ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "welt": {
+                "const": "treibgut"
+              }
+            },
+            "required": [
+              "welt"
+            ]
+          },
+          "then": {
+            "properties": {
+              "runden": {
+                "items": {
+                  "properties": {
+                    "setup": {
+                      "type": "object",
+                      "properties": {
+                        "ausbau": {
+                          "type": "array",
+                          "description": "Freigeschaltete Ausbauten (IDs aus dem Baum) [Typ: string[]]"
+                        },
+                        "roboter": {
+                          "type": "string",
+                          "enum": [
+                            "steg",
+                            "steg2",
+                            "werkbank",
+                            "floss"
+                          ],
+                          "description": "Welcher Roboter das Programm bekommt (Standard: der Greifer am unteren Steg) [Typ: RoboterId]"
+                        },
+                        "uhr": {
+                          "type": "number",
+                          "description": "Takt, bei dem es losgeht [Typ: number]"
+                        },
+                        "ziel": {
+                          "type": "object",
+                          "description": "So viel soll am Ende im Lager liegen, z. B. { \"holz\": 3 } [Typ: Partial<Record<Gut, number>>]"
+                        }
+                      },
+                      "required": [],
                       "additionalProperties": false
                     }
                   }

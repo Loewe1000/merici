@@ -1,0 +1,152 @@
+/* Treibgut: Spielseite. Farben und Maße aus den Tokens der App; nur die Welt selbst hat eigene Farben (modelle.ts). */
+.tg { position: fixed; inset: 0; display: grid; gap: 0; margin: 0; max-width: none; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(430px, 45%); grid-template-areas: "kopf kopf" "band band" "welt werkzeug"; background: var(--bg); color: var(--ink); padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); }
+.tg-kopf { grid-area: kopf; display: flex; align-items: center; gap: var(--sp-3); padding: 6px var(--sp-3); background: var(--surface); border-bottom: 1px solid var(--line); min-height: 60px; }
+.tg-kopf h1 { white-space: nowrap; hyphens: none; font-size: var(--fs-lg); margin: 0; }
+.tg-kopf__knoepfe { display: flex; align-items: center; gap: var(--sp-2); margin-left: auto; }
+.tg-kopf__knoepfe svg { flex: none; }
+.tg-kopf__knoepfe { flex: none; }
+.tg-kopf__knoepfe .ui-button { white-space: nowrap; }
+.tg-lager { min-width: 0; overflow-x: auto; scrollbar-width: none; font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; }
+.tg-zahl { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--surface); color: var(--accent-strong); font-size: var(--fs-xs); font-weight: var(--fw-bold); }
+.tg-gueter { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-variant-numeric: tabular-nums; }
+.tg-lager .tg-gueter { flex-wrap: nowrap; }
+.tg-gueter__teil { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.tg-gueter__teil.ist-voll { font-weight: var(--fw-bold); color: var(--good-strong); }
+.tg-gut { flex: none; }
+.tg-band { grid-area: band; display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; padding: 6px var(--sp-4); background: var(--hint-soft); border-bottom: 1px solid var(--hint-line); }
+.tg-band.ist-fehler { background: var(--bad-soft); border-color: var(--bad); }
+.tg-umschalter { display: none; }
+.tg-zeile { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); }
+.tg-zeile h3, .tg-zeile h4 { margin: 0; margin-right: auto; }
+.tg-schlecht { color: var(--bad); font-weight: var(--fw-semi); }
+
+/* Hinweise oben: unten liegen die wichtigsten Knöpfe */
+.tg ~ .ui-toast-region { top: calc(var(--safe-top) + 70px); bottom: auto; }
+
+/* Welt */
+.tg-welt { grid-area: welt; position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #cfeaf0; }
+.tg-buehne { position: absolute; inset: 0; }
+.tg-laedt { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: var(--sp-5); color: #24414a; text-align: center; }
+.tg-auftrag { position: absolute; top: var(--sp-3); left: var(--sp-3); width: min(310px, calc(100% - 24px)); max-height: calc(100% - 90px); overflow: auto; padding: var(--sp-2) var(--sp-3) var(--sp-3); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-pop); font-size: var(--fs-sm); }
+.tg-auftrag.ist-zu { width: auto; padding: 0; }
+.tg-auftrag__kopf { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 36px; border: 0; background: none; padding: 0; color: var(--accent-strong); font: inherit; font-weight: var(--fw-bold); cursor: pointer; }
+.tg-auftrag.ist-zu .tg-auftrag__kopf { min-height: 44px; padding: 0 var(--sp-4); }
+.tg-auftrag__kopf::after { content: ""; width: 9px; height: 9px; margin-left: 10px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 225deg; translate: 0 2px; }
+.tg-auftrag.ist-zu .tg-auftrag__kopf::after { rotate: 45deg; translate: 0 -2px; }
+.tg-auftrag p { margin: 0 0 var(--sp-2); }
+.tg-tipps { margin: 0 0 var(--sp-2); padding: var(--sp-2) var(--sp-2) var(--sp-2) 26px; border-radius: var(--radius-sm); background: var(--hint-soft); }
+.tg-tipps li + li { margin-top: 4px; }
+.tg-tipp { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 var(--sp-3); border: 1px solid var(--hint-line); border-radius: 99px; background: var(--hint-soft); color: var(--ink); font: inherit; font-weight: var(--fw-semi); cursor: pointer; }
+.tg-ziel { display: flex; align-items: center; gap: var(--sp-3); width: 100%; margin-top: var(--sp-2); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.tg-ziel > span { display: grid; gap: 2px; }
+.tg-steuer { position: absolute; left: var(--sp-3); right: var(--sp-3); bottom: var(--sp-3); display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: var(--sp-2); pointer-events: none; }
+.tg-steuer__gruppe { display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-pop); pointer-events: auto; }
+.tg-tempo { display: flex; }
+.tg-tempo button, .tg-sicht { min-width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; color: var(--ink); font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-semi); cursor: pointer; display: grid; place-items: center; }
+.tg-tempo button[aria-pressed="true"], .tg-sicht[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); }
+.tg-takt { min-width: 74px; padding: 0 10px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.tg-takt span { color: var(--muted); }
+
+/* Programmseite */
+.tg-werkzeug { grid-area: werkzeug; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); border-left: 1px solid var(--line); }
+.tg-roboter { display: flex; gap: 4px; padding: 6px var(--sp-3) 0; overflow-x: auto; scrollbar-width: none; flex: none; }
+.tg-roboter button { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 44px; padding: 0 var(--sp-3); border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-semi); cursor: pointer; }
+.tg-roboter button[aria-pressed="true"] { color: var(--accent-strong); border-color: var(--accent); }
+.tg-licht { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.tg-licht.ist-laeuft { background: var(--good); }
+.tg-licht.ist-fertig { background: var(--draw-1); }
+.tg-licht.ist-fehler { background: var(--bad); }
+.tg-programm-kopf { display: flex; align-items: center; gap: var(--sp-2); padding: 6px var(--sp-3); border-bottom: 1px solid var(--line); flex: none; }
+.tg-programmname { display: inline-flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 0 var(--sp-3) 0 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: var(--fw-bold); cursor: pointer; }
+.tg-programmname span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tg-programmname svg { flex: none; color: var(--accent-strong); }
+.tg-programm-kopf .ui-segmented { margin-left: auto; flex: none; }
+.tg-editor { flex: 1; min-height: 0; position: relative; }
+.tg-editor > * { height: 100%; }
+.tg-ergebnis { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--sp-4); max-height: 132px; overflow: auto; padding: var(--sp-2) var(--sp-4); border-top: 1px solid var(--line); font-size: var(--fs-sm); }
+.tg-ergebnis.ist-fehler { display: block; background: var(--bad-soft); border-color: var(--bad); }
+.tg-ausgaben code { margin-right: 6px; padding: 1px 6px; border-radius: 6px; background: var(--surface-2); }
+.tg-start { flex: none; display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3) var(--sp-3); border-top: 1px solid var(--line); }
+
+/* Fenster */
+.tg-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tg-fenster h3 { font-size: var(--fs-lg); margin: 0 0 4px; }
+.tg-fenster h4 { font-size: var(--fs-md); margin: 0; }
+.tg-fenster p { margin: 0 0 var(--sp-2); }
+.tg-baum-rahmen { overflow-x: auto; padding: var(--sp-3) 0; border-radius: var(--radius-md); background: var(--surface-2); }
+.tg-baum { position: relative; margin: 0 auto; }
+.tg-baum > svg { position: absolute; inset: 0; }
+.tg-baum > svg path { fill: none; stroke: var(--line-strong); stroke-width: 4; stroke-linecap: round; }
+.tg-baum > svg path.ist-da { stroke: var(--accent); }
+.tg-knoten { position: absolute; display: grid; justify-items: center; gap: 4px; padding: 0 4px; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; }
+.tg-knoten__bild { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 15px; border: 2px solid var(--line); background: var(--surface); }
+.tg-knoten.ist-da .tg-knoten__bild { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.tg-knoten.ist-kaufbar .tg-knoten__bild { border-color: var(--draw-2); box-shadow: 0 0 0 4px var(--draw-2-fill); }
+.tg-knoten.ist-gesperrt .tg-knoten__bild { color: var(--muted); border-style: dashed; }
+.tg-knoten.ast-schiff .tg-knoten__bild { border-radius: 50%; }
+.tg-knoten[aria-pressed="true"] .tg-knoten__name { background: var(--ink); color: var(--surface); }
+.tg-knoten__name { max-width: 90px; padding: 1px 4px; border-radius: 8px; font-size: var(--fs-xs); font-weight: var(--fw-semi); line-height: 1.2; text-align: center; background: var(--surface-2); }
+.tg-knoten__marke { position: absolute; right: -7px; top: -7px; display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background: var(--good); color: var(--surface); border: 2px solid var(--surface); }
+.tg-knoten__marke.ist-zu { background: var(--muted); }
+.tg-ausbau { display: flex; gap: var(--sp-5); align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: var(--sp-4); }
+.tg-ausbau__text { flex: 1 1 380px; max-width: 65ch; }
+.tg-ausbau__kauf { display: grid; justify-items: start; gap: var(--sp-2); }
+.tg-gebaut { display: inline-flex; gap: 6px; align-items: center; color: var(--good-strong); font-weight: var(--fw-bold); }
+.tg-neu { display: flex; align-items: center; gap: var(--sp-4); margin-bottom: var(--sp-3); }
+.tg-neu__bild { flex: none; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 24px; background: var(--accent); color: var(--on-accent); }
+.tg-neu__kurz { font-size: var(--fs-lg); }
+.tg-auftrag-kasten { display: grid; gap: 2px; padding: var(--sp-3) var(--sp-4); border-radius: var(--radius-md); background: var(--hint-soft); border: 1px solid var(--hint-line); }
+.tg-neu__beispiel { display: grid; gap: var(--sp-2); margin-top: var(--sp-3); }
+.tg-blockbild { height: 270px; border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; }
+.tg-blockbild .block-preview { position: relative; height: 100%; }
+.tg-blockbild .block-preview-canvas { height: 100%; }
+.tg-code { margin: 0; max-height: 380px; overflow: auto; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-2); font: 15px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.tg-tabelle { width: 100%; border-collapse: collapse; margin: var(--sp-3) 0; }
+.tg-tabelle th, .tg-tabelle td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.tg-tabelle thead th { color: var(--muted); font-size: var(--fs-sm); font-weight: var(--fw-semi); }
+.tg-tabelle tfoot th, .tg-tabelle tfoot td { font-weight: var(--fw-bold); border-bottom: 0; }
+.tg-bib { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: var(--sp-5); align-items: start; }
+.tg-bib__liste ul, .tg-logbuch, .tg-wimpel { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: grid; gap: var(--sp-2); }
+.tg-heft, .tg-logbuch button { display: grid; gap: 4px; width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }
+.tg-heft[aria-pressed="true"], .tg-logbuch button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.tg-heft__name { font-size: var(--fs-md); font-weight: var(--fw-bold); }
+.tg-heft__meta { color: var(--muted); }
+.tg-heft-blatt { display: grid; gap: var(--sp-3); min-width: 0; }
+.tg-heft-blatt form { flex-wrap: nowrap; width: 100%; }
+.tg-heft-blatt input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; }
+.tg-notiz { display: inline-flex; align-items: center; gap: 8px; justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; text-align: left; cursor: pointer; }
+.tg-heft-spalten { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: var(--sp-5); }
+.tg-heft-spalten section { display: grid; gap: var(--sp-2); align-content: start; min-width: 0; }
+.tg-heft-spalten .tg-blockbild { height: 380px; }
+.tg-logbuch { margin: 0; max-height: 440px; overflow: auto; }
+.tg-logbuch__nr { font-weight: var(--fw-bold); }
+.tg-logbuch__wert { display: block; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.tg-logbuch__wert i { display: block; height: 100%; background: var(--draw-1); }
+.tg-beste { margin-left: 8px; padding: 1px 8px; border-radius: 99px; background: var(--good-soft); color: var(--good-strong); font-size: var(--fs-xs); }
+.tg-wimpel { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: var(--sp-4); }
+.tg-wimpel li { display: flex; gap: var(--sp-3); align-items: center; color: var(--muted); }
+.tg-wimpel li.ist-da { color: var(--ink); }
+.tg-wimpel li > svg { flex: none; }
+.tg-wimpel li div { display: grid; font-size: var(--fs-sm); }
+.tg-wimpel strong { font-size: var(--fs-md); }
+
+@media (max-width: 1000px) {
+  .tg-kopf__knoepfe .ui-button > span:not(.tg-zahl) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tg-bib, .tg-heft-spalten { grid-template-columns: minmax(0, 1fr); }
+}
+/* Hochkant: Welt oben, Programm unten */
+@media (max-width: 900px) and (orientation: portrait) {
+  .tg { grid-template: auto auto minmax(0, 42fr) minmax(0, 58fr) / minmax(0, 1fr); grid-template-areas: "kopf" "band" "welt" "werkzeug"; }
+  .tg-werkzeug { border-left: 0; border-top: 1px solid var(--line); }
+}
+/* Handy: eins von beiden */
+@media (max-width: 600px) {
+  .tg { grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "kopf" "band" "umschalter" "inhalt"; }
+  .tg-kopf { flex-wrap: wrap; gap: 4px var(--sp-2); padding: 4px var(--sp-2); }
+  .tg-lager { order: 5; flex-basis: 100%; padding: 2px var(--sp-2) 4px; }
+  .tg-umschalter { grid-area: umschalter; display: grid; padding: 6px var(--sp-3); background: var(--surface); border-bottom: 1px solid var(--line); }
+  .tg-welt, .tg-werkzeug { grid-area: inhalt; }
+  .tg--welt .tg-werkzeug, .tg--programm .tg-welt { visibility: hidden; }
+  .tg-takt span { display: none; }
+  .tg-takt { min-width: 48px; padding: 0 6px; }
+}

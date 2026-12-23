@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { fromCode, toCode } from "../../src/course/code.ts";
 import { runProgram, type Program, type Value } from "../../src/course/engine.ts";
 import { fuehreProgramm } from "../../src/treibgut/laufzeit.ts";
-import { ausbau, BAUM, bausteine, SCHIFFE, schaltetFrei } from "../../src/treibgut/baum.ts";
+import { ausbau, BAUM, bausteine, SCHIFFE, schaltetFrei, verbindung } from "../../src/treibgut/baum.ts";
 import { Betrieb, messe, pannenZahl, pruefungOffen, type Flotte, type Messung } from "../../src/treibgut/betrieb.ts";
 import { fass, fassOrt, flossZiel, kanalNetz, kisteZahl, netzVon, neueWerft, REZEPTE, zettelLang, zettelText } from "../../src/treibgut/welt.ts";
 import { aendere, besteFassung, legeAn, MAX_FASSUNGEN, MAX_PROGRAMME, passtHinein, trageEin, type Programm } from "../../src/treibgut/programme.ts";
@@ -244,5 +244,22 @@ test("Editor-Aufgabe: Rundreise Python, Blöcke, Python für alle Muster", () =>
     const task = spielAufgabe(m.roboter, mit(...BAUM.map((a) => a.id)));
     const eins = fromCode(m.code, "python", task);
     assert.equal(toCode(fromCode(toCode(eins, "python"), "python", task), "python"), toCode(eins, "python"), name);
+  }
+});
+
+test("Ausbaubaum: keine Verbindung läuft durch einen fremden Ausbau oder dessen Namen", () => {
+  assert.equal(new Set(BAUM.map((a) => a.ort.join())).size, BAUM.length, "zwei Ausbauten am selben Platz");
+  for (const nach of BAUM) for (const v of nach.von) {
+    const von = BAUM.find((a) => a.id === v)!;
+    const ecken = verbindung(von, nach);
+    for (let i = 1; i < ecken.length; i++) {
+      const [[x1, y1], [x2, y2]] = [ecken[i - 1], ecken[i]];
+      for (const a of BAUM) {
+        if (a === von || a === nach) continue;
+        const [x, y] = a.ort;
+        const trifft = y1 === y2 ? y === y1 && x >= Math.min(x1, x2) && x <= Math.max(x1, x2) : x === x1 && y >= Math.min(y1, y2) - 0.5 && y <= Math.max(y1, y2);
+        assert.ok(!trifft, `${v} → ${nach.id} läuft durch ${a.id}`);
+      }
+    }
   }
 });

@@ -577,7 +577,7 @@ function TeacherApp({ user, route, manualClasses, invitations, onLogout }: { use
 
   // Kurse ausprobieren wie die Kinder (Aufgaben › Kurse › „Ausprobieren“): der Server öffnet Lehrkräften alle Level, das Level läuft im Vollbild
   if (route.name === "courseLevel") {
-    return <Suspense fallback={<div className="center-screen"><Loading /></div>}><CourseLevelPage userId={user.id} taskId={route.taskId} /></Suspense>;
+    return <Suspense fallback={<div className="center-screen"><Loading /></div>}><CourseLevelPage userId={user.id} taskId={route.taskId} lehrkraft /></Suspense>;
   }
 
   let content;

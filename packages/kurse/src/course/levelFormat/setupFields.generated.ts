@@ -1438,5 +1438,37 @@ export const SETUP_FELDER: Record<string, Record<string, SetupFeld>> = {
       "typ": "KitzZufall",
       "doku": ""
     }
+  },
+  "treibgut": {
+    "ausbau": {
+      "pflicht": false,
+      "form": "array",
+      "typ": "string[]",
+      "doku": "Freigeschaltete Ausbauten (IDs aus dem Baum)"
+    },
+    "roboter": {
+      "pflicht": false,
+      "form": "string",
+      "werte": [
+        "steg",
+        "steg2",
+        "werkbank",
+        "floss"
+      ],
+      "typ": "RoboterId",
+      "doku": "Welcher Roboter das Programm bekommt (Standard: der Greifer am unteren Steg)"
+    },
+    "uhr": {
+      "pflicht": false,
+      "form": "number",
+      "typ": "number",
+      "doku": "Takt, bei dem es losgeht"
+    },
+    "ziel": {
+      "pflicht": false,
+      "form": "object",
+      "typ": "Partial<Record<Gut, number>>",
+      "doku": "So viel soll am Ende im Lager liegen, z. B. { \"holz\": 3 }"
+    }
   }
 };

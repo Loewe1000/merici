@@ -1,4 +1,5 @@
 // Kurse für Kinder: Welten nach Bereich → Kapitel → Level-Kacheln (Merici-Oberfläche, nicht Nutrottos eigene).
+import { TREIBGUT_TASK } from "../../course/universes/treibgutTasks";
 import { Check, ChevronRight, Lock, Sparkles } from "lucide-react";
 import { Crumbs } from "@schule/kern/src/ui/layout";
 import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
@@ -42,7 +43,7 @@ function WorldCardView({ card }: { card: WorldCard }) {
     </>
   );
   return card.playable
-    ? <a className="course-card" href={href.kurseWelt(card.id)}>{body}</a>
+    ? <a className="course-card" href={card.id === "treibgut" ? href.kursLevel(TREIBGUT_TASK) : href.kurseWelt(card.id)}>{body}</a>
     : <div className="course-card is-soon" aria-disabled="true">{body}</div>;
 }
 

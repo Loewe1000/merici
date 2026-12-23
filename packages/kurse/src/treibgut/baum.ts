@@ -41,7 +41,7 @@ export const BAUM: readonly Ausbau[] = [
     idee: "Schleifen", bausteine: ["repeat", "while"], still: ["for"],
     auftrag: "Lass den Greifer ohne Ende Holz fangen. Mit nur zwei Blöcken.",
     tipps: ["Was soll sich immer wieder wiederholen? Nur dieser Befehl gehört in die Schleife.", "Nimm „solange wahr“. Diese Bedingung bleibt immer wahr, also läuft die Schleife weiter.", "solange wahr: mit der Zange greifen."],
-    beispiel: "for i in range(3):\n    greife()\n",
+    beispiel: "for _ in range(3):\n    greife()\n",
   },
   {
     id: "kescher", name: "Kescher und Uhr", ast: "fluss", ort: [1, 1], von: ["schleife"], preis: { holz: 20 },
@@ -116,7 +116,7 @@ export const BAUM: readonly Ausbau[] = [
     beispiel: "if post() > 0:\n    ausgeben(zettel())\nwarte()\n",
   },
   {
-    id: "tresor", name: "Große Schlösser", ast: "werkstatt", ort: [6, 0], von: ["werkbank"], preis: { messing: 12, fass: 10 },
+    id: "tresor", name: "Große Schlösser", ast: "werkstatt", ort: [6, 3], von: ["werkbank"], preis: { messing: 12, fass: 10 },
     kurz: "Jede zweite Kiste hat ein Schloss bis 1000. Darin liegt dreimal so viel Messing.",
     idee: "Halbieren wächst langsam", bausteine: [],
     auftrag: "Reichen 12 Versuche auch für 1000 Zahlen? Mach dein Programm unabhängig von der höchsten Zahl.",
@@ -139,7 +139,7 @@ export const BAUM: readonly Ausbau[] = [
     beispiel: "n = nachbarn(ort())\nfahre(n[0])\n",
   },
   {
-    id: "seekarte", name: "Seekarte", ast: "kanal", ort: [7, 2], von: ["floss"], preis: { messing: 15, bernstein: 25 },
+    id: "seekarte", name: "Seekarte", ast: "kanal", ort: [7, 3], von: ["floss"], preis: { messing: 15, bernstein: 25 },
     kurz: "Das Kanalnetz wird doppelt so groß, dafür bringt jeder Fund zwei Stück Bernstein.",
     idee: "Gute Suche zahlt sich aus", bausteine: [],
     auftrag: "Funktioniert dein Programm auch auf der großen Karte, ohne dass du etwas änderst?",
@@ -161,6 +161,14 @@ export const BAUM: readonly Ausbau[] = [
   },
 ];
 export const ausbau = (id: string): Ausbau | undefined => BAUM.find((a) => a.id === id);
+/**
+ * Verbindung im Baum als Ecken in Spalten und Reihen: waagerecht in der Reihe des Vorgängers, senkrecht in der Lücke vor der
+ * Spalte des Ziels, dann hinein. So bleibt sie frei von Namen und fremden Ausbauten (der Test prüft das für jede Verbindung).
+ */
+export function verbindung(von: Ausbau, nach: Ausbau): [number, number][] {
+  const [x1, y1] = von.ort, [x2, y2] = nach.ort;
+  return y1 === y2 ? [[x1, y1], [x2, y2]] : [[x1, y1], [x2 - 0.5, y1], [x2 - 0.5, y2], [x2, y2]];
+}
 export const SCHIFFE = ["jolle", "kutter", "dreimaster"] as const;
 
 export const GUT_NAME: Record<Gut, string> = { holz: "Holz", flasche: "Flaschen", fass: "Fässer", messing: "Messing", plan: "Baupläne", baugruppe: "Schiffsteile", bernstein: "Bernstein" };

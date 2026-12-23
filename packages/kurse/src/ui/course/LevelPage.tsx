@@ -10,14 +10,18 @@ import { useCourseRunner } from "./useCourseRunner";
 import "./course.css";
 
 const TaskScreen = lazy(() => import("./TaskScreen"));
+/** Treibgut ist ein freies Spiel mit eigener Seite statt Aufgabe und Prüfung (docs/TREIBGUT.md). */
+const Treibgut = lazy(() => import("../treibgut/Treibgut"));
 
-export default function LevelPage({ userId, taskId }: { userId: string; taskId: string }) {
+export default function LevelPage({ userId, taskId, lehrkraft = false }: { userId: string; taskId: string; lehrkraft?: boolean }) {
   // Stand nur beim ersten Öffnen holen; nach jeder Abgabe ergänzt ihn die Antwort des Servers.
   const { catalog, standing, error, reload } = useCourseData(userId, { refresh: false });
   const summary = catalog?.tasks.find((item) => item.id === taskId);
   if (error && (!catalog || !standing)) return <Frame><ErrorBox message={error} onRetry={reload} /></Frame>;
   if (!catalog || !standing) return <Frame><Loading /></Frame>;
   if (!summary) return <Missing text="Dieses Level gibt es nicht." />;
+  if (summary.universe === "treibgut")
+    return <div className="ui-root"><ToastProvider><Suspense fallback={<Frame><Loading /></Frame>}><Treibgut lehrkraft={lehrkraft} onBack={() => navigate(href.kurse())} /></Suspense></ToastProvider></div>;
   return <LevelRunner key={taskId} userId={userId} taskId={taskId} />;
 }
 
