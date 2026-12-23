@@ -1,4 +1,5 @@
 import {
+  type CSSProperties,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -11,17 +12,22 @@ import type {
   SqlDatabase,
   SqlStage,
   SqlTable,
-  SqlValue,
 } from "../../../course/sql/types";
 import type { UniverseViewProps } from "./UniverseView";
 import { ErDiagram } from "./ArchivEr";
+import { Arbeitsblatt, Ergebnis, Karteiblatt } from "./ArchivBlatt";
+import { bare, breiteEm, lies, pruefSpalten } from "./archivSpalten";
+import { reduced } from "./archivFlug";
+import { TischFigur } from "./KiFigur";
+import "./ki.css";
 import "./archiv.css";
 
 /**
- * Datenarchiv: gut lesbare Tabellen statt einer Halle. Die Ansicht zeigt nur die Tabellen, die die Aufgabe braucht
- * (`state.focus`); alle anderen stehen unter „Weitere Tabellen“. Eine Abfrage läuft in Schritten ab, einer nach dem
- * anderen: Tabelle, (Verbund,) Zeilen filtern, Spalten wählen, Ergebnis aufbauen. Jeder Schritt bleibt lange genug
- * stehen (Tempo-Einstellung), lässt sich einzeln weiterschalten und entfällt bei reduzierter Bewegung.
+ * Datenarchiv: der Karteiraum einer Naturstation. Auf dem Tisch liegen nur die Karteiblätter, die die Aufgabe braucht
+ * (`state.focus`); alle anderen stecken in den Schubladen („Weitere Tabellen“). Eine Abfrage läuft in Schritten ab, einer nach dem
+ * anderen: Tabelle, Verbund, Zeilen filtern, gruppieren, Spalten wählen, sortieren, Ergebnis aufbauen (Blätter und Bewegung in
+ * ArchivBlatt.tsx und archivFlug.ts). Jeder Schritt bleibt lange genug stehen (Tempo-Einstellung), lässt sich einzeln
+ * weiterschalten und entfällt bei reduzierter Bewegung.
  */
 
 /** Verweildauer eines Schrittes bei Tempo 1 (ms). */
@@ -30,6 +36,8 @@ const HOLD_MS = 2400;
 const ROW_MS = 380;
 const MAX_REVEAL_MS = 3600;
 const EMPTY: SqlDatabase = { tables: [] };
+const NONE = new Set<number>();
+const NO_COLUMNS = new Set<string>();
 /** Aufgaben, deren Auftrag das ER-Diagramm braucht: dort liegt es beim Start offen ganz oben. */
 const ER_FIRST = new Set([
   "db-modell-1n",
@@ -43,198 +51,6 @@ interface Step {
   stage?: SqlStage;
   /** Letzter Schritt: das Ergebnis wächst Zeile für Zeile. */
   result?: boolean;
-}
-
-const reduced = () =>
-  typeof window !== "undefined" &&
-  !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
-function Value({ value }: { value: SqlValue }) {
-  return value === null ? (
-    <i className="archiv-null">NULL</i>
-  ) : (
-    <>{String(value)}</>
-  );
-}
-
-function DataTable({
-  columns,
-  rows,
-  label,
-  tall,
-}: {
-  columns: string[];
-  rows: SqlValue[][];
-  label: string;
-  tall?: boolean;
-}) {
-  return (
-    <div
-      className={`archiv-scroll ${tall ? "is-tall" : ""}`}
-      role="region"
-      aria-label={label}
-      tabIndex={0}
-    >
-      <table className="archiv-table">
-        <thead>
-          <tr>
-            {columns.map((column, i) => (
-              <th key={i} scope="col">
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, r) => (
-            <tr key={r}>
-              {row.map((value, c) => (
-                <td
-                  key={c}
-                  className={
-                    typeof value === "number" ? "is-number" : undefined
-                  }
-                >
-                  <Value value={value} />
-                </td>
-              ))}
-            </tr>
-          ))}
-          {rows.length === 0 && (
-            <tr>
-              <td
-                className="archiv-empty"
-                colSpan={Math.max(1, columns.length)}
-              >
-                Keine Zeilen
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/** Eine Tabelle des Archivs; Zeilen und Spalten werden je nach Schritt hervorgehoben oder zurückgenommen. */
-function Sheet({
-  table,
-  hot,
-  hits,
-  dim,
-  columns,
-  keys,
-  dataLabel,
-}: {
-  /** Beschriftung „Daten: tiere“ (das, worauf die Abfrage zugreift). */
-  dataLabel?: boolean;
-  table: SqlTable;
-  /** Die Tabelle ist im aktuellen Schritt „dran“. */
-  hot: boolean;
-  /** Zeilen, die im aktuellen Schritt noch dabei sind (nur wenn `dim`). */
-  hits: Set<number>;
-  dim: boolean;
-  /** Spalten, die SELECT auswählt (leer: keine Hervorhebung). */
-  columns: Set<string>;
-  /** Schlüsselspalten, die eine Linie verbindet („tabelle.spalte“). */
-  keys?: Set<string>;
-}) {
-  const scroller = useRef<HTMLDivElement>(null);
-  const first = dim && hits.size ? Math.min(...hits) : -1;
-  // Die erste behaltene Zeile soll im Sichtfeld stehen, auch in langen Tabellen.
-  useEffect(() => {
-    const box = scroller.current;
-    if (!box || first < 0) return;
-    const row = box.querySelector<HTMLElement>(`tr[data-row="${first}"]`);
-    if (!row) return;
-    const head =
-      box.querySelector("thead")?.getBoundingClientRect().height ?? 0;
-    const top = row.offsetTop - head;
-    if (
-      top < box.scrollTop ||
-      top > box.scrollTop + box.clientHeight - 2 * head
-    )
-      box.scrollTop = Math.max(0, top - head);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [first]);
-  const fks = new Map(
-    table.foreignKeys?.map((fk) => [fk.column, fk.references]),
-  );
-  const marked = columns.size > 0;
-  return (
-    <section
-      className={`archiv-sheet ${hot ? "is-hot" : ""}`}
-      aria-label={`Tabelle ${table.name}`}
-    >
-      <h3>
-        {dataLabel ? "Daten: " : ""}{table.name}{" "}
-        <small>
-          {table.rows.length} {table.rows.length === 1 ? "Zeile" : "Zeilen"}
-        </small>
-      </h3>
-      <div className="archiv-scroll is-tall" ref={scroller} tabIndex={0}>
-        <table className="archiv-table">
-          <thead>
-            <tr>
-              {table.columns.map((column) => {
-                const ref = fks.get(column);
-                return (
-                  <th
-                    key={column}
-                    scope="col"
-                    data-col={`${table.name}.${column}`}
-                    className={[
-                      marked && columns.has(column) ? "is-col" : "",
-                      keys?.has(`${table.name}.${column}`) ? "is-key" : "",
-                    ]
-                      .join(" ")
-                      .trim()}
-                    title={
-                      column === table.primaryKey
-                        ? "Primärschlüssel"
-                        : ref
-                          ? `Fremdschlüssel auf ${ref.table}.${ref.column}`
-                          : undefined
-                    }
-                  >
-                    {column === table.primaryKey ? <u>{column}</u> : column}
-                    {ref && <span aria-hidden="true"> →</span>}
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody>
-            {table.rows.map((row, r) => (
-              <tr
-                key={r}
-                data-row={r}
-                className={dim ? (hits.has(r) ? "is-hit" : "is-dim") : ""}
-              >
-                {row.map((value, c) => (
-                  <td
-                    key={c}
-                    className={[
-                      typeof value === "number" ? "is-number" : "",
-                      marked
-                        ? columns.has(table.columns[c])
-                          ? "is-col"
-                          : "is-off"
-                        : "",
-                    ]
-                      .join(" ")
-                      .trim()}
-                  >
-                    <Value value={value} />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
 }
 
 /** Beziehungslinien: Fremdschlüssel-Spalte → Primärschlüssel-Spalte, nur wenn mehrere Tabellen auf dem Tisch liegen. */
@@ -270,7 +86,7 @@ function Links({
       const cell = box.querySelector<HTMLElement>(`[data-col="${key}"]`);
       if (!cell) return undefined;
       const rect = cell.getBoundingClientRect();
-      const sheet = cell.closest(".archiv-sheet")!.getBoundingClientRect();
+      const sheet = cell.closest(".archiv-karte")!.getBoundingClientRect();
       const frame = cell.closest(".archiv-scroll")?.getBoundingClientRect();
       // Spalten, die im Rahmen weggescrollt sind, bekommen keine Linie.
       if (frame && (rect.right < frame.left + 4 || rect.left > frame.right - 4))
@@ -279,16 +95,19 @@ function Links({
         y: (rect.top + rect.bottom) / 2 - origin.top,
         l: sheet.left - origin.left,
         r: sheet.right - origin.left,
-        t: sheet.top - origin.top,
       };
     };
     const next: typeof paths = [];
+    const sheets = [...box.querySelectorAll(".archiv-karte")].map(
+      (sheet) => sheet.getBoundingClientRect().right - origin.left,
+    );
+    let lanes = 0;
     for (const pair of pairs) {
       const a = find(pair.from);
       const b = find(pair.to);
       if (!a || !b) continue;
       let p: [number, number], q: [number, number], d: string;
-      if (Math.abs(a.l - b.l) > 8) {
+      if (a.r <= b.l || b.r <= a.l) {
         // nebeneinander: von der Innenkante der einen Tabelle zur Innenkante der anderen
         const aLeft = a.l < b.l;
         const lp: [number, number] = [aLeft ? a.r : a.l, a.y];
@@ -298,11 +117,12 @@ function Links({
         p = lp;
         q = rp;
       } else {
-        // übereinander: Klammer an der rechten Kante
-        const x = Math.max(a.r, b.r);
+        // übereinander: Klammer außen an der rechten Kante, damit der Faden keine Daten verdeckt
         p = [a.r, a.y];
         q = [b.r, b.y];
-        d = `M${p[0]},${p[1]} C${x + 18},${p[1]} ${x + 18},${q[1]} ${q[0]},${q[1]}`;
+        const out = Math.max(...sheets) + 9 + 7 * lanes++;
+        const s = Math.sign(q[1] - p[1]) * 12;
+        d = `M${p[0]},${p[1]} H${out - 12} Q${out},${p[1]} ${out},${p[1] + s} V${q[1] - s} Q${out},${q[1]} ${out - 12},${q[1]} H${q[0]}`;
       }
       next.push({ d, key: `${pair.from}>${pair.to}`, ends: [p, q] });
     }
@@ -314,6 +134,8 @@ function Links({
     if (!box) return;
     const observer = new ResizeObserver(measure);
     observer.observe(box);
+    for (const sheet of box.querySelectorAll(".archiv-sheet"))
+      observer.observe(sheet);
     box.addEventListener("scroll", measure, true);
     return () => {
       observer.disconnect();
@@ -324,13 +146,103 @@ function Links({
     <svg className="archiv-links" aria-hidden="true" focusable="false">
       {paths.map((path) => (
         <g key={path.key}>
-          <path d={path.d} />
+          <path className="archiv-faden-schatten" d={path.d} />
+          <path d={path.d} pathLength="1" />
           {path.ends.map((end, i) => (
-            <circle key={i} cx={end[0]} cy={end[1]} r={4} />
+            <g key={i} transform={`translate(${end[0]} ${end[1]})`}>
+              <circle r="6" />
+              <circle className="is-glanz" cx="-1.6" cy="-1.8" r="1.7" />
+            </g>
           ))}
         </g>
       ))}
     </svg>
+  );
+}
+
+/** Der Raum: Karteischrank mit leeren Schildern, davor der Tisch mit Lampe und Figur. Reine Kulisse, ohne Daten. */
+function Raum({ laune }: { laune: "ruhig" | "froh" | "ratlos" }) {
+  return (
+    <div className="archiv-raum" aria-hidden="true">
+      <svg
+        className="archiv-schrank"
+        width="100%"
+        height="100%"
+        focusable="false"
+      >
+        <defs>
+          <pattern
+            id="archiv-fach"
+            width="168"
+            height="96"
+            patternUnits="userSpaceOnUse"
+          >
+            <rect width="168" height="96" fill="var(--archiv-fuge)" />
+            <rect
+              x="4"
+              y="4"
+              width="160"
+              height="88"
+              rx="7"
+              fill="var(--archiv-front)"
+            />
+            <path
+              d="M8 11Q8 7 13 7H155Q160 7 160 11"
+              className="archiv-kante"
+            />
+            <path
+              d="M12 30C50 24 110 36 156 28M12 66C60 72 100 60 156 68"
+              className="archiv-maser"
+            />
+            <rect
+              x="50"
+              y="19"
+              width="68"
+              height="28"
+              rx="4"
+              fill="var(--archiv-messing)"
+            />
+            <rect
+              x="54"
+              y="23"
+              width="60"
+              height="20"
+              rx="2"
+              fill="var(--archiv-schild)"
+            />
+            <path d="M66 60H102Q101 76 84 76T66 60Z" className="archiv-griff" />
+            <path d="M71 63.5H97" className="archiv-griffkante" />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#archiv-fach)" />
+      </svg>
+      <div className="archiv-theke" />
+      <svg className="archiv-lampe" viewBox="0 0 120 150" focusable="false">
+        <path className="archiv-lampe-licht" d="M22 58 0 150H120L98 58Z" />
+        <path
+          d="M36 144H84M60 144V52"
+          stroke="var(--w-messing)"
+          strokeWidth="7"
+          strokeLinecap="round"
+        />
+        <path
+          d="M18 62C22 34 38 24 60 24S98 34 102 62Z"
+          fill="var(--w-petrol)"
+        />
+        <path
+          d="M30 54C34 40 42 34 52 32"
+          stroke="#fff"
+          strokeOpacity=".4"
+          strokeWidth="4"
+          strokeLinecap="round"
+          fill="none"
+        />
+        <circle cx="60" cy="20" r="6" fill="var(--w-messing)" />
+      </svg>
+      <div className="archiv-figur">
+        <TischFigur laune={laune} ding="stempel" />
+      </div>
+    </div>
   );
 }
 
@@ -356,7 +268,9 @@ function Schema({
     if (runs > 0) setOpen(false);
   }, [runs]);
   const [picked, setPicked] = useState<string | null>(null);
-  const [view, setView] = useState<"tables" | "er" | "resolved">(erFirst ? "er" : "tables");
+  const [view, setView] = useState<"tables" | "er" | "resolved">(
+    erFirst ? "er" : "tables",
+  );
   const table = rest.find((item) => item.name === picked);
   return (
     <section
@@ -369,8 +283,17 @@ function Schema({
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <span aria-hidden="true">{open ? "▾" : "▸"}</span>{" "}
-        {er ? "ER-Modell und weitere Tabellen" : `Weitere Tabellen · ${rest.length}`}
+        <svg
+          className="archiv-pfeil"
+          viewBox="0 0 12 12"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M3.5 1.5 8.5 6 3.5 10.5" />
+        </svg>
+        {er
+          ? "ER-Modell und weitere Tabellen"
+          : `Weitere Tabellen · ${rest.length}`}
       </button>
       {open && (
         <div className="archiv-schema-body">
@@ -409,27 +332,31 @@ function Schema({
                   <li key={item.name}>
                     <button
                       type="button"
-                      className={`archiv-tablebtn ${picked === item.name ? "is-picked" : ""}`}
+                      className={`archiv-tablebtn t-${item.name} ${picked === item.name ? "is-picked" : ""}`}
                       aria-pressed={picked === item.name}
                       onClick={() =>
                         setPicked(picked === item.name ? null : item.name)
                       }
                     >
-                      <strong>{item.name}</strong>
-                      <span className="archiv-cols">
-                        {item.columns.join(", ")}
+                      <span className="archiv-fachschild">
+                        <strong>{item.name}</strong>
+                        <span className="archiv-cols">
+                          {item.columns.join(", ")}
+                        </span>
                       </span>
                     </button>
                   </li>
                 ))}
               </ul>
               {table && (
-                <Sheet
+                <Karteiblatt
                   table={table}
                   hot={false}
-                  hits={new Set()}
+                  hits={NONE}
                   dim={false}
-                  columns={new Set()}
+                  sort={false}
+                  columns={NO_COLUMNS}
+                  speed={1}
                 />
               )}
             </>
@@ -439,9 +366,6 @@ function Schema({
     </section>
   );
 }
-
-/** Spaltennamen einer Stufe ohne Tabellenvorsatz („tiere.name“ -> „name“). */
-const bare = (label: string) => label.slice(label.lastIndexOf(".") + 1);
 
 export default function ArchivView({
   task,
@@ -633,46 +557,130 @@ export default function ArchivView({
       ),
     [picking, stage],
   );
-  const middle =
+  const columnsOn = (table: SqlTable) =>
+    picking
+      ? new Set(
+          table.columns.filter(
+            (c) => selected.has(c) || selected.has(`${table.name}.${c}`),
+          ),
+        )
+      : NO_COLUMNS;
+  // Reicht das Karteiblatt, um den Schritt zu zeigen? Sonst liegt die Zwischentabelle daneben: bei mehreren Tabellen, nach dem
+  // Gruppieren, bei umbenannten Spalten und wenn die Abfrage eine Tabelle nutzt, die gar nicht auf dem Tisch liegt.
+  const onSheet =
     !!stage &&
-    !["FROM", "SELECT"].includes(stage.clause) &&
-    (stage.clause !== "WHERE" || onBoard.length > 1);
-  const out = useRef<HTMLDivElement>(null);
-  // Neue Zwischentabelle oder Ergebnis: ins Sichtfeld holen (ohne Bewegung springt es nur).
-  useEffect(() => {
-    if (step < 0 || !(middle || current?.result)) return;
-    out.current?.scrollIntoView({
-      block: "nearest",
-      behavior: reduced() ? "auto" : "smooth",
-    });
+    ["FROM", "WHERE", "SELECT"].includes(stage.clause) &&
+    !stages!
+      .slice(0, step)
+      .some((s) => s.clause === "JOIN" || s.clause === "GROUP BY") &&
+    (stage.clause === "FROM" || onBoard.length === 1) &&
+    [...hits.keys()].every((name) =>
+      onBoard.some((table) => table.name === name),
+    ) &&
+    (!picking || onBoard.some((table) => columnsOn(table).size > 0));
+  const middle = !!stage && !onSheet;
+  const query = universe?.query ?? "";
+  const stmt = useMemo(() => (stages ? lies(query) : null), [stages ? query : ""]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pruef = useMemo(
+    () =>
+      stages && stage?.clause === "WHERE"
+        ? new Set(pruefSpalten(lies(query), stages, step).map((c) => bare(stage.columns[c])))
+        : NO_COLUMNS,
+    [stages, stage, step, query],
+  );
+  // Große Bühne (Beamer): Schrift und Zeilen wachsen, solange alles ganz zu sehen ist. Gerechnet wird je Schritt; im Lauf der
+  // Vorführung wird die Schrift höchstens kleiner, sie springt also nicht hin und her.
+  const [platz, setPlatz] = useState<[number, number]>([0, 0]);
+  const groessen = useMemo(() => {
+    const [w, h] = platz;
+    if (w < 736 || h < 480) return [1];
+    const em = Math.max(15, Math.min(24, 8.8 + 0.0085 * w));
+    const zeilen = (n: number) => 1.9 * n + 6.6;
+    const breit = onBoard.map((t) => breiteEm(t.columns, t.rows));
+    const viele = onBoard.length > 1;
+    const neben = viele ? breit.reduce((a, b) => a + b + 1.6, 1.6) : (breit[0] ?? 0);
+    const hoch = onBoard.map((t) => zeilen(t.rows.length));
+    // Nebeneinander oder untereinander, je nachdem, was die Schrift größer lässt.
+    let f = Math.max(
+      Math.min((w - 40) / em / neben, h / em / Math.max(...hoch)),
+      viele ? Math.min((w - 40) / em / (Math.max(...breit) + 1.6), h / em / hoch.reduce((a, b) => a + b + 1.1, 2)) : 0,
+    );
+    const rund = (x: number) => Math.max(1, Math.min(1.4, Math.floor(x * 50) / 50));
+    return [
+      rund(f),
+      ...steps.map((schritt) => {
+        // Was in diesem Schritt neben den Tabellen liegt: das Ergebnis oder die Zwischentabelle.
+        const s = schritt.stage;
+        const t = schritt.result ? result : s && s.clause !== "FROM" && (viele || !["WHERE", "SELECT"].includes(s.clause)) ? s : null;
+        if (t) f = Math.min(f, (w - 178) / em / (Math.max(...breit) + Math.max(10.6, breiteEm(t.columns, t.rows))), h / em / zeilen(t.rows.length));
+        return rund(f);
+      }),
+    ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step]);
-  const shownRows = current?.result ? result!.rows.slice(0, reveal) : [];
-  const done = !!current?.result && reveal >= total;
-  const head = useRef<HTMLDivElement>(null);
-  const resultRef = useRef<HTMLElement>(null);
-  // Fertig aufgebaut: Das Ergebnis rückt direkt unter den klebenden Kopf.
+  }, [platz, database, focus.join(), runKey]);
+  const gross = groessen[Math.min(step + 1, groessen.length - 1)];
+  const outColumns =
+    (current?.result ? result?.columns : stage?.columns)?.length ?? 0;
+  const showOut = !!current && (middle || !!current.result);
+  const roll = useRef<HTMLDivElement>(null);
+  // Zwischentabelle und Ergebnis liegen oben; dorthin geht der Blick bei jedem Schritt.
   useEffect(() => {
-    const section = resultRef.current;
-    const view = section?.closest<HTMLElement>(".archiv-view");
-    if (!done || !section || !view) return;
-    const bar = head.current;
-    const sticky =
-      bar && getComputedStyle(bar).position === "sticky" ? bar.offsetHeight : 0;
-    section.style.scrollMarginTop = `${sticky + 8}px`;
-    const behavior = reduced() ? "auto" : "smooth";
-    if (view.scrollHeight > view.clientHeight + 1)
-      view.scrollTo({
-        top:
-          view.scrollTop +
-          section.getBoundingClientRect().top -
-          view.getBoundingClientRect().top -
-          sticky -
-          8,
-        behavior,
-      });
-    else section.scrollIntoView({ block: "nearest", behavior });
-  }, [done]);
+    if (step < 0 || !roll.current) return;
+    roll.current.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
+    // Auf dem Handy läuft die Schrittleiste seitlich: Der aktuelle Schritt bleibt sichtbar.
+    const chip = roll.current.querySelector<HTMLElement>(
+      ".archiv-chip.is-active",
+    );
+    const bar = chip?.closest("ol");
+    if (chip && bar)
+      bar.scrollLeft =
+        chip.offsetLeft -
+        bar.offsetLeft -
+        (bar.clientWidth - chip.offsetWidth) / 2;
+  }, [step]);
+  const done = !!current?.result && reveal >= total;
+  const stamp = !done
+    ? null
+    : state.status === "success"
+      ? "ok"
+      : state.status === "error"
+        ? "nein"
+        : null;
+  const target = universe?.target;
+  const ziel =
+    target &&
+    `Ziel: ${target.columns.length} ${target.columns.length === 1 ? "Spalte" : "Spalten"}, ${target.rows.length} ${target.rows.length === 1 ? "Zeile" : "Zeilen"}`;
+  // Auf dem Handy ist der Text auf zwei Zeilen gekürzt, Antippen zeigt ihn ganz.
+  const [langText, setLangText] = useState(false);
+  useEffect(() => setLangText(false), [step]);
+
+  // Freier Platz unter dem Kopf (die Tabelle endet auf der Bühne) und Platz für Figur und Lampe: Sie stehen nur da, wo kein Blatt liegt.
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const host = root.current,
+      box = roll.current;
+    if (!host || !box) return;
+    const head = box.querySelector<HTMLElement>(".archiv-head")!;
+    const measure = () => {
+      box.style.setProperty("--kopf", `${head.offsetHeight}px`);
+      const frei = box.clientHeight - 118;
+      setPlatz((alt) => (alt[0] === box.offsetWidth && alt[1] === frei ? alt : [box.offsetWidth, frei]));
+      const sheets = [...box.querySelectorAll(".archiv-karte, .archiv-kopfzeile, .archiv-reiter, .archiv-schema, .archiv-legend, .archiv-arrow")].map((s) => s.getBoundingClientRect());
+      for (const thing of host.querySelectorAll(".archiv-figur, .archiv-lampe")) {
+        const t = thing.getBoundingClientRect();
+        const covered = sheets.some((s) => s.right > t.left - 4 && s.left < t.right + 4 && s.bottom > t.top && s.top < t.bottom);
+        thing.classList.toggle("is-verdeckt", covered);
+      }
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    for (const el of [host, head, ...box.querySelectorAll(".archiv-flow, .archiv-out, .archiv-karte, .archiv-schema")]) observer.observe(el);
+    box.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      box.removeEventListener("scroll", measure);
+    };
+  }, [step, showOut, database, focus.length]);
   const label = `Datenarchiv, Tabellen: ${onBoard
     .map((table) => `${table.name} (${table.rows.length} Zeilen)`)
     .join(", ")}`;
@@ -695,200 +703,191 @@ export default function ArchivView({
       />
     </svg>
   );
-  const showArrow = !!current && (middle || !!current.result);
-
   return (
-    <div className={`archiv-view ${current?.result ? "is-result" : ""}`}>
-      <div className="archiv-inner">
-        <div className="archiv-head" ref={head}>
-          {steps.length > 0 && (
-            <nav className="archiv-stages" aria-label="Schritte der Abfrage">
-              <ol>
-                {steps.map((item, i) => (
-                  <li key={i}>
-                    <button
-                      type="button"
-                      className={`archiv-chip ${i === step ? "is-active" : ""} ${i < step ? "is-done" : ""}`}
-                      aria-current={i === step ? "step" : undefined}
-                      onClick={() => goto(i)}
-                    >
-                      {item.label}
-                    </button>
-                  </li>
-                ))}
-              </ol>
-              <div className="archiv-controls">
-                <button
-                  type="button"
-                  className="archiv-btn"
-                  aria-label="Zurück"
-                  title="Zurück"
-                  disabled={step <= 0}
-                  onClick={() => goto(step - 1)}
-                >
-                  {icon("M15 5l-7 7 7 7")}
-                </button>
-                <button
-                  type="button"
-                  className="archiv-btn"
-                  aria-label="Weiter"
-                  title="Weiter"
-                  disabled={step >= last && done}
-                  onClick={() => goto(step + 1)}
-                >
-                  {icon("M9 5l7 7-7 7")}
-                </button>
-                <button
-                  type="button"
-                  className="archiv-btn"
-                  aria-label="Nochmal"
-                  title="Nochmal abspielen"
-                  onClick={() => {
-                    setStep(0);
-                    play(0);
-                  }}
-                >
-                  {icon("M4 12a8 8 0 1 0 3-6.2M4 4v5h5")}
-                </button>
-                {playing && (
-                  <button
-                    type="button"
-                    className="archiv-btn"
-                    aria-label="Alles zeigen"
-                    title="Alles zeigen"
-                    onClick={() => goto(last)}
+    <div
+      className="archiv-view w-voll"
+      ref={root}
+      style={{ "--archiv-takt": 1 / Math.max(0.25, speed) } as CSSProperties}
+    >
+      <Raum
+        laune={
+          stamp === "ok"
+            ? "froh"
+            : error || stamp === "nein"
+              ? "ratlos"
+              : "ruhig"
+        }
+      />
+      <div className="archiv-rolle" ref={roll}>
+        <div className="archiv-inner" style={{ "--gross": gross } as CSSProperties}>
+          <div className="archiv-head">
+            {steps.length > 0 && (
+              <nav className="archiv-stages" aria-label="Schritte der Abfrage">
+                <ol>
+                  {steps.map((item, i) => (
+                    <li key={i}>
+                      <button
+                        type="button"
+                        className={`archiv-chip ${i === step ? "is-active" : ""} ${i < step ? "is-done" : ""}`}
+                        aria-current={i === step ? "step" : undefined}
+                        onClick={() => goto(i)}
+                      >
+                        {item.label}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            )}
+            {steps.length > 0 && (
+              <div className="archiv-satz">
+              {current && (
+                <div className="archiv-text">
+                  <p
+                    className={`archiv-description ${langText ? "is-lang" : ""}`}
+                    aria-live="polite"
+                    onClick={() => setLangText(!langText)}
                   >
-                    {icon("M6 5l6 7-6 7M13 5l6 7-6 7")}
-                  </button>
-                )}
-              </div>
-            </nav>
-          )}
-          {error && (
-            <p className="archiv-error" role="alert">
-              {error}
-            </p>
-          )}
-          {current && (
-            <p className="archiv-description" aria-live="polite">
-              <strong>
-                Schritt {step + 1} von {steps.length}
-              </strong>{" "}
-              {current.text}
-            </p>
-          )}
-        </div>
-        {universe?.target && !current?.result && (
-          <p className="archiv-target">
-            Ziel: {universe.target.columns.length}{" "}
-            {universe.target.columns.length === 1 ? "Spalte" : "Spalten"},{" "}
-            {universe.target.rows.length}{" "}
-            {universe.target.rows.length === 1 ? "Zeile" : "Zeilen"}
-          </p>
-        )}
-        <div className="archiv-flow">
-          {onBoard.length > 0 && (
-            <div className="archiv-board-wrap">
-              <div
-                ref={board}
-                className={`archiv-board ${links ? "has-links" : ""} ${onBoard.length > 1 ? "is-multi" : ""}`}
-                role="group"
-                aria-label={label}
-              >
-                {onBoard.map((table) => (
-                  <Sheet
-                    key={`${table.name}`}
-                    dataLabel
-                    table={table}
-                    hot={stage?.clause === "FROM"}
-                    hits={hits.get(table.name) ?? new Set()}
-                    dim={filtering}
-                    keys={keys}
-                    columns={
-                      picking && onBoard.length > 0
-                        ? new Set(
-                            table.columns.filter(
-                              (c) =>
-                                selected.has(c) ||
-                                selected.has(`${table.name}.${c}`),
-                            ),
-                          )
-                        : new Set()
-                    }
-                  />
-                ))}
-                {links && <Links tables={onBoard} host={board} tick={step} />}
-              </div>
-              {links && (
-                <p className="archiv-legend">
-                  Linien verbinden Fremdschlüssel (Pfeil in der
-                  Spaltenüberschrift) mit dem Primärschlüssel (unterstrichen)
-                  der anderen Tabelle.
-                </p>
-              )}
-            </div>
-          )}
-          {showArrow && (
-            <div className="archiv-out" ref={out}>
-              <div className="archiv-arrow" aria-hidden="true">
-                <span>{current!.label}</span>
-                <svg viewBox="0 0 48 24" width="48" height="24">
-                  <path
-                    d="M2 12h40M32 3l11 9-11 9"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </div>
-              {middle && stage && (
-                <div className="archiv-middle">
-                  <h3>Zwischentabelle nach {stage.clause}</h3>
-                  <DataTable
-                    columns={stage.columns}
-                    rows={stage.rows}
-                    label={`Zwischentabelle nach ${stage.clause}`}
-                    tall
-                  />
+                    <strong className="archiv-schrittzahl">
+                      Schritt {step + 1} von {steps.length}
+                    </strong>{" "}
+                    {current.text}
+                  </p>{" "}
+                  {ziel && !current.result && <span className="archiv-zielklein">{ziel}</span>}
                 </div>
               )}
-              {result && current?.result && (
-                <section
-                  className="archiv-result"
-                  aria-label="Ergebnis"
-                  ref={resultRef}
+                  <div className="archiv-controls">
+                    <button
+                      type="button"
+                      className="archiv-btn"
+                      aria-label="Zurück"
+                      title="Zurück"
+                      disabled={step <= 0}
+                      onClick={() => goto(step - 1)}
+                    >
+                      {icon("M15 5l-7 7 7 7")}
+                    </button>
+                    <button
+                      type="button"
+                      className="archiv-btn"
+                      aria-label="Weiter"
+                      title="Weiter"
+                      disabled={step >= last && done}
+                      onClick={() => goto(step + 1)}
+                    >
+                      {icon("M9 5l7 7-7 7")}
+                    </button>
+                    <button
+                      type="button"
+                      className="archiv-btn"
+                      aria-label="Nochmal"
+                      title="Nochmal abspielen"
+                      onClick={() => {
+                        setStep(0);
+                        play(0);
+                      }}
+                    >
+                      {icon("M4 12a8 8 0 1 0 3-6.2M4 4v5h5")}
+                    </button>
+                    {playing && (
+                      <button
+                        type="button"
+                        className="archiv-btn"
+                        aria-label="Alles zeigen"
+                        title="Alles zeigen"
+                        onClick={() => goto(last)}
+                      >
+                        {icon("M6 5l6 7-6 7M13 5l6 7-6 7")}
+                      </button>
+                    )}
+                  </div>
+              </div>
+            )}
+            {error && (
+              <p className="archiv-error" role="alert">
+                {error}
+              </p>
+            )}
+          </div>
+          {ziel && !current && <p className="archiv-target">{ziel}</p>}
+          <div
+            className={`archiv-flow ${showOut ? "has-out" : ""} ${showOut && outColumns <= 4 ? "is-schmal" : ""}`}
+          >
+            {onBoard.length > 0 && (
+              <div className="archiv-board-wrap">
+                <div
+                  ref={board}
+                  className={`archiv-board ${links ? "has-links" : ""} ${onBoard.length > 1 ? "is-multi" : ""}`}
+                  role="group"
+                  aria-label={label}
                 >
-                  <h3>
-                    Ergebnis{" "}
-                    <small>
-                      {done
-                        ? `${result.rows.length} ${result.rows.length === 1 ? "Zeile" : "Zeilen"}`
-                        : `${shownRows.length} von ${result.rows.length} Zeilen`}
-                    </small>
-                  </h3>
-                  <DataTable
-                    columns={result.columns}
-                    rows={shownRows}
-                    label="Ergebnistabelle"
-                    tall
-                  />
-                </section>
-              )}
-            </div>
+                  {onBoard.map((table) => (
+                    <Karteiblatt
+                      key={table.name}
+                      dataLabel
+                      stmt={stmt}
+                      table={table}
+                      hot={stage?.clause === "FROM" && hits.has(table.name)}
+                      hits={hits.get(table.name) ?? NONE}
+                      dim={filtering}
+                      sort={onBoard.length === 1}
+                      keys={keys}
+                      columns={columnsOn(table)}
+                      pruef={onSheet ? pruef : NO_COLUMNS}
+                      speed={speed}
+                    />
+                  ))}
+                  {links && <Links tables={onBoard} host={board} tick={step} />}
+                </div>
+                {links && (
+                  <p className="archiv-legend">
+                    Fäden verbinden Fremdschlüssel (Pfeil in der
+                    Spaltenüberschrift) mit dem Primärschlüssel (unterstrichen)
+                    der anderen Tabelle.
+                  </p>
+                )}
+              </div>
+            )}
+            {showOut && (
+              <>
+                <div className="archiv-arrow" aria-hidden="true">
+                  <span>{current!.label}</span>
+                  <svg viewBox="0 0 48 24">
+                    <path d="M2 12h40M32 3l11 9-11 9" />
+                  </svg>
+                </div>
+                <div className="archiv-out">
+                  {middle && stages && (
+                    <Arbeitsblatt
+                      stages={stages}
+                      index={step}
+                      query={query}
+                      speed={speed}
+                    />
+                  )}
+                  {result && current?.result && (
+                    <Ergebnis
+                      columns={result.columns}
+                      rows={result.rows}
+                      shown={reveal}
+                      stamp={stamp}
+                    />
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+          {(rest.length > 0 || modell) && (
+            <Schema
+              key={task.id}
+              database={database}
+              rest={rest}
+              er={modell}
+              erFirst={erFirst}
+              runs={state.steps}
+            />
           )}
         </div>
-        {(rest.length > 0 || modell) && (
-          <Schema
-            key={task.id}
-            database={database}
-            rest={rest}
-            er={modell}
-            erFirst={erFirst}
-            runs={state.steps}
-          />
-        )}
       </div>
     </div>
   );
