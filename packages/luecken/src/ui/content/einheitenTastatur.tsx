@@ -30,8 +30,13 @@ interface Props {
 
 type Umschalt = "aus" | "einmal" | "fest";
 
+/** letzter Fingertipp auf IRGENDEINE Taste: wechselt eine Taste die Ebene, trifft der nachfolgende Klick schon eine andere Taste */
+let letzterZeiger = 0;
+
 export function EinheitenTastatur({ field, anchor, onChange, onEnter, onClose, belegung = BELEGUNG }: Props) {
   const [griechisch, setGriechisch] = useState(false);
+  // schmale Belegung (Handy): eigene Seite mit Ziffern und Zeichen, sie ist zuerst offen
+  const [zahlen, setZahlen] = useState(!!belegung.zahlen);
   const [umschalt, setUmschalt] = useState<Umschalt>("aus");
   const [lang, setLang] = useState<{ taste: Taste; links: number; unten: number } | null>(null);
   const padRef = useRef<HTMLDivElement>(null);
@@ -98,7 +103,7 @@ export function EinheitenTastatur({ field, anchor, onChange, onEnter, onClose, b
     setLang(null);
     switch (aktion.a) {
       case "umschalt": setUmschalt((u) => (u === "aus" ? "einmal" : u === "einmal" ? "fest" : "aus")); return;
-      case "ebene": setGriechisch(aktion.ebene === "griechisch"); return;
+      case "ebene": setZahlen(aktion.ebene === "zahlen"); setGriechisch(aktion.ebene === "griechisch"); return;
       case "enter": latest.current.onEnter(); return;
       case "weg": latest.current.onClose(); return;
       case "einfuegen": {
@@ -171,7 +176,7 @@ export function EinheitenTastatur({ field, anchor, onChange, onEnter, onClose, b
       onMouseDown={(event) => event.preventDefault()}
       onContextMenu={(event) => event.preventDefault()}
     >
-      {belegung[ebene].map((reihe, r) => (
+      {((zahlen && belegung.zahlen) || belegung[ebene]).map((reihe, r) => (
         <div className="ek-row" key={r}>
           {reihe.map((taste) => (
             <Knopf key={taste.id} taste={taste} umschalt={taste.tun.a === "umschalt" ? umschalt : undefined} onTun={tun} onLang={langOeffnen} />
@@ -195,7 +200,6 @@ function Knopf({ taste, umschalt, onTun, onLang }: { taste: Taste; umschalt?: Um
   const timer = useRef(0);
   const gedrueckt = useRef(false);
   const langGeoeffnet = useRef(false);
-  const letzterZeiger = useRef(0);
   const ruhe = () => window.clearTimeout(timer.current);
   useEffect(() => ruhe, []);
 
@@ -215,13 +219,13 @@ function Knopf({ taste, umschalt, onTun, onLang }: { taste: Taste; umschalt?: Um
     ruhe();
     if (event.button !== 0 || !gedrueckt.current) return;
     gedrueckt.current = false;
-    letzterZeiger.current = Date.now();
+    letzterZeiger = Date.now();
     if (langGeoeffnet.current) { langGeoeffnet.current = false; return; }
     onTun(taste.tun);
   };
   const ab = () => { ruhe(); gedrueckt.current = false; };
   // Tastatur und Vorlesen lösen nur click aus; nach einem Fingertipp (pointerup) nicht doppelt
-  const klick = () => { if (Date.now() - letzterZeiger.current > 700) onTun(taste.tun); };
+  const klick = () => { if (Date.now() - letzterZeiger > 700) onTun(taste.tun); };
 
   const aktiv = umschalt === "einmal" || umschalt === "fest";
   const label = taste.tun.a === "umschalt" && umschalt === "fest" ? "⇪" : taste.label;
@@ -239,7 +243,8 @@ function Knopf({ taste, umschalt, onTun, onLang }: { taste: Taste; umschalt?: Um
       onPointerLeave={ab}
       onClick={klick}
     >
-      {label}
+      {/* Bruch als Bruch, nie als Schrägstrich */}
+      {taste.tun.a === "bruch" ? <span className="ek-bruch" aria-hidden="true"><i /><i /></span> : label}
     </button>
   );
 }

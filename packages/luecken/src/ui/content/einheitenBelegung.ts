@@ -15,7 +15,7 @@ export type Aktion =
   | { a: "pot10" }
   | { a: "bruch" }
   | { a: "umschalt" }
-  | { a: "ebene"; ebene: "buchstaben" | "griechisch" }
+  | { a: "ebene"; ebene: "buchstaben" | "griechisch" | "zahlen" }
   | { a: "enter" }
   /** Zwischenablage einfügen (Taschenrechner-Ergebnis): gelesen und als Größe gesetzt */
   | { a: "einfuegen" }
@@ -46,7 +46,8 @@ export interface Taste {
 }
 
 export type Ebene = "klein" | "gross" | "griechisch" | "griechischGross";
-export type Belegung = Record<Ebene, Taste[][]>;
+/** zahlen = zusätzliche erste Seite mit Ziffern und Zeichen (schmale Belegung) */
+export type Belegung = Record<Ebene, Taste[][]> & { zahlen?: Taste[][] };
 
 const text = (c: string): Aktion => ({ a: "text", text: c });
 const alt = (label: string, name: string, tun: Aktion, chars = label): Alternative => ({ label, name, tun, chars });
@@ -137,6 +138,48 @@ export const BELEGUNG: Belegung = {
   gross: lateinisch(true),
   griechisch: griechisch(false),
   griechischGross: griechisch(true),
+};
+
+// Schmale Belegung fürs Handy: höchstens sieben Tasten je Reihe (auch bei 360 px mindestens 44 px breit), dafür zwei Seiten
+const ZAHLEN_TASTE: Taste = { id: "zahlen", label: "123", name: "Ziffern und Zeichen", tun: { a: "ebene", ebene: "zahlen" }, chars: "", fn: true };
+const schmalUnten = (...links: Taste[]): Taste[] => [...links, { ...PRUEFEN, breit: 2 }, { ...WEG, breit: 1 }];
+const gleich = (t: Taste): Taste => ({ ...t, breit: 1 });
+
+const ZAHLEN: Taste[][] = [
+  [..."12345"].map(ziffer).concat([KOMMA, gleich(LOESCHEN)]),
+  [..."67890"].map(ziffer).concat([MINUS, gleich(POT10)]),
+  [BRUCH, HOCH, KLAMMER, MAL, MIKRO, OHM, GRAD],
+  [PROZENT, LINKS, RECHTS, gleich(LEER), { ...EINFUEGEN, breit: 2 }],
+  schmalUnten({ ...ABC_TASTE, breit: 2 }, gleich(GRIECH_TASTE)),
+];
+
+function schmalLateinisch(gross: boolean): Taste[][] {
+  return [
+    zeile("qwertzu", gross),
+    zeile("iopasdf", gross),
+    zeile("ghjklyx", gross),
+    [gleich(UMSCHALT), ...zeile("cvbnm", gross), gleich(LOESCHEN)],
+    schmalUnten(ZAHLEN_TASTE, BRUCH, MAL),
+  ];
+}
+
+function schmalGriechisch(gross: boolean): Taste[][] {
+  const zeichen = griechisch(gross).flat().filter((t) => !t.fn && GRIECHISCH.some((g) => g[0] === t.id || g[1] === t.id));
+  return [
+    zeichen.slice(0, 7),
+    zeichen.slice(7, 14),
+    zeichen.slice(14, 21),
+    [gleich(UMSCHALT), ...zeichen.slice(21), gleich(LOESCHEN)],
+    schmalUnten(ZAHLEN_TASTE, { ...ABC_TASTE, breit: 1 }, BRUCH),
+  ];
+}
+
+export const BELEGUNG_SCHMAL: Belegung = {
+  zahlen: ZAHLEN,
+  klein: schmalLateinisch(false),
+  gross: schmalLateinisch(true),
+  griechisch: schmalGriechisch(false),
+  griechischGross: schmalGriechisch(true),
 };
 
 /** Zeichen, die eine Taste in den Eingabetext bringt, mit allen Alternativen */

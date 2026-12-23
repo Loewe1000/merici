@@ -6,12 +6,14 @@
 // Reihenfolge (die richtige stand fast immer vorn), ohne Einheitentastatur. Nur ohne units schreibt das Kind die ganze Größe (Maßzahl und
 // Einheit) in EIN Feld mit der eigenen Einheitentastatur (GroesseField); gespeichert wird weiter { value, unit }, alte Runden bleiben lesbar.
 // Die Aufgabendaten bleiben unverändert (Fingerabdruck), gemischt wird nur in der Ansicht.
-import { useId, useMemo } from "react";
+import { lazy, Suspense, useId, useMemo } from "react";
 import type { GapInput, GroesseContent } from "../../content";
 import { groesseSolution } from "../../content/physik/groessecheck";
 import { ErrorFlag, markClass, okFlag, useGap } from "@schule/luecken/src/ui/content/gaps";
 import { UnitMath } from "@schule/luecken/src/ui/content/unitMath";
+import { einheitName } from "@schule/luecken/src/content/einheitName";
 import { GroesseField } from "@schule/luecken/src/ui/content/groesseFeld";
+import { useEinheitenWahl } from "@schule/luecken/src/ui/content/einheiten/wahl";
 import { RichText } from "./richText";
 import "./physik.css";
 
@@ -29,6 +31,10 @@ export function mischeEinheiten(units: readonly string[], answer: number, unit: 
   }
   return out;
 }
+
+// TEST: Varianten der Einheiten-Eingabe, nur im Entwicklungsmodus (im Produktivbau und unter tsx bleibt alles wie oben beschrieben)
+const DEV = typeof import.meta.env !== "undefined" && import.meta.env.DEV;
+const EinheitenTest = DEV ? lazy(() => import("@schule/luecken/src/ui/content/einheiten/EinheitenTest")) : null;
 
 const FELD = { type: "text", autoComplete: "off", autoCorrect: "off", autoCapitalize: "off", spellCheck: false, enterKeyHint: "done" } as const;
 
@@ -49,6 +55,33 @@ export function GroesseView({ node }: { node: GroesseContent }) {
   const label = gap.label?.replace(/\$/g, "").replace(/\s*=\s*$/, "") || "Ergebnis";
   // ohne feste Einheit und ohne Einheiten-Knöpfe: die ganze Größe in einem Feld
   const ganz = !fest && !leiste;
+  // TEST: beim Einheitenwählen kann eine Variante die Ansicht ersetzen
+  const art = useEinheitenWahl(DEV);
+  const test = EinheitenTest && !fest && leiste ? (
+    <Suspense fallback={null}>
+      <EinheitenTest
+        art={art}
+        value={shown.value}
+        unit={shown.unit}
+        onChange={(next) => view.set({ kind: "groesse", value: next.value, unit: next.unit })}
+        onEnter={() => view.submit?.()}
+        editable={view.editable}
+        units={leiste}
+        label={gap.label ? <RichText text={gap.label} /> : null}
+        name={label}
+      />
+    </Suspense>
+  ) : null;
+  if (test && art !== "heute") {
+    return (
+      <div className={"ct-groesse" + markClass(view)} data-gap={view.index >= 0 ? view.index : undefined}>
+        <div className="gr-row">
+          {test}
+          <ErrorFlag show={view.mark === "error" && view.mode === "edit"} ok={okFlag(view)} className="corner" />
+        </div>
+      </div>
+    );
+  }
   return (
     <div className={"ct-groesse" + markClass(view)} data-gap={view.index >= 0 ? view.index : undefined}>
       <div className="gr-row">
@@ -94,10 +127,11 @@ export function GroesseView({ node }: { node: GroesseContent }) {
         )}
         <ErrorFlag show={view.mark === "error" && view.mode === "edit"} ok={okFlag(view)} className="corner" />
       </div>
+      {test}
       {view.editable && !fest && leiste && (
         <div className="gr-leiste" role="group" aria-label="Einheit wählen">
           {leiste.map((unit) => (
-            <button key={unit} type="button" className={"gr-chip" + (view.input.unit === unit ? " selected" : "")} aria-pressed={view.input.unit === unit} aria-label={unit} onClick={() => set({ unit })}><UnitMath unit={unit} /></button>
+            <button key={unit} type="button" className={"gr-chip" + (view.input.unit === unit ? " selected" : "")} aria-pressed={view.input.unit === unit} aria-label={einheitName(unit)} onClick={() => set({ unit })}><UnitMath unit={unit} /></button>
           ))}
         </div>
       )}

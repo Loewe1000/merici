@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { MathfieldElement } from "mathlive";
 import { useMathLive } from "./mathLive";
 import { EinheitenTastatur } from "./einheitenTastatur";
+import { BELEGUNG_SCHMAL } from "./einheitenBelegung";
 import { bruchEinfuegen, fuegeGroesseEin, gleicheGroesse, groesseFromLatex, groesseToLatex, type GroesseText } from "./einheitenFeld";
 import "./unitMath.css";
 import "./einheitenTastatur.css";
@@ -20,9 +21,11 @@ interface Props {
   onChange: (next: GroesseText) => void;
   /** Eingabetaste bzw. „Prüfen“ auf der Tastatur */
   onEnter?: () => void;
+  /** auf dem Handy die schmale Belegung mit zwei Seiten (Tasten mindestens 44 px breit) */
+  schmal?: boolean;
 }
 
-export function GroesseField({ value, unit, readOnly, label, onChange, onEnter }: Props) {
+export function GroesseField({ value, unit, readOnly, label, onChange, onEnter, schmal }: Props) {
   const ml = useMathLive();
   const host = useRef<HTMLSpanElement>(null);
   const box = useRef<HTMLSpanElement>(null);
@@ -124,6 +127,7 @@ export function GroesseField({ value, unit, readOnly, label, onChange, onEnter }
       {zeigen && (
         <EinheitenTastatur
           field={field}
+          belegung={schmal && window.matchMedia("(max-width: 520px)").matches ? BELEGUNG_SCHMAL : undefined}
           anchor={box}
           onChange={() => { const mf = field.current; if (mf) latest.current.onChange(groesseFromLatex(mf.getValue("latex"))); }}
           onEnter={() => latest.current.onEnter?.()}

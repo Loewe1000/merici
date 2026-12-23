@@ -1,0 +1,98 @@
+/* TEST, Variante A: alle Klassen mit Vorsatz .ea- */
+.ea-wurzel { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; }
+.ea-label { font-weight: 600; font-size: 1.1rem; white-space: nowrap; }
+.ea-feld { position: relative; box-sizing: border-box; display: inline-flex; align-items: center; min-height: 60px; min-width: min(14em, 100%); max-width: 100%; padding: 6px 14px; font-size: 1.3rem; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 12px; cursor: text; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.ea-feld.ea-an, .ea-feld:focus-visible { border-color: var(--accent); outline: 3px solid var(--focus); outline-offset: 1px; }
+.ct-groesse.is-ok .ea-feld { border-color: var(--good); background: var(--good-soft); }
+.ct-groesse.is-error .ea-feld { border-color: var(--bad); background: var(--bad-soft); }
+.ea-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ea-bild { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .45em; line-height: 1.25; }
+.ea-leer, .ea-platz { color: var(--muted); font-size: .85em; }
+.ea-zahl, .ea-einheit, .ea-oben, .ea-unten { display: inline-flex; align-items: center; justify-content: center; min-width: .6em; min-height: 1.35em; }
+.ea-zahl, .ea-einheit { min-height: 44px; }
+.ea-platz-einheit { padding: 2px 8px; border: 2px dashed var(--line-strong); border-radius: 7px; }
+.ea-bruch { display: inline-flex; flex-direction: column; align-items: stretch; }
+.ea-oben { padding: 0 .3em 2px; }
+.ea-unten { padding: 2px .3em 0; border-top: 2px solid currentColor; }
+.ea-feld sup { font-size: .68em; line-height: 0; position: relative; top: -.1em; vertical-align: super; align-self: flex-start; margin-top: .55em; }
+.ea-zahl sup { align-self: auto; margin-top: 0; }
+.ea-punkt { padding: 0 .08em; }
+.ea-luecke { display: inline-flex; align-items: center; justify-content: center; width: 1.1em; height: 1.05em; border: 2px dashed var(--line-strong); border-radius: 5px; box-sizing: border-box; }
+.ea-luecke-an { border-color: var(--accent); background: var(--accent-soft); }
+.ea-luecke-klein { width: .6em; height: .8em; }
+.ea-marke { display: inline-block; width: 2px; height: 1.15em; margin-left: 1px; background: var(--accent); animation: ea-blink 1.1s steps(1) infinite; }
+@keyframes ea-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ea-marke { animation: none; } }
+
+/* angedocktes Tastenfeld */
+.ea-pad { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3000; box-sizing: border-box; max-height: 62vh; max-height: 62dvh; overflow-y: auto; padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); color: var(--ink); background: var(--surface-2); border-top: 2px solid var(--line-strong); box-shadow: 0 -6px 18px rgba(0, 0, 0, .18); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.ea-pad button { font: inherit; color: var(--ink); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 9px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ea-pad button:active { border-color: var(--accent); background: var(--accent-soft); }
+.ea-pad button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.ea-pad button[aria-disabled="true"] { color: var(--muted); background: transparent; border-color: var(--line); cursor: default; }
+.ea-innen { display: flex; align-items: flex-start; justify-content: center; gap: 14px; }
+.ea-zahlseite { flex: 0 0 176px; }
+.ea-zahlseite .eh-ziffern { grid-template-columns: repeat(3, 1fr); max-width: none; }
+.ea-einheiten { min-width: 0; flex: 0 1 auto; }
+.ea-hinweis, .ea-kopf, .ea-weiter, .ea-pad .ea-raster button.ea-weg { display: none; }
+.ea-pad button.ea-taste { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; flex: 0 0 auto; min-width: 46px; height: 44px; padding: 0 6px; font-size: 1.15rem; line-height: 1; }
+.ea-pad button.ea-vor { background: var(--accent-soft); }
+.ea-pad button.ea-fn { border-style: solid; font-weight: 600; }
+.ea-taste sup { font-size: .7em; margin-left: 1px; }
+.ea-kasten { display: inline-block; width: .55em; height: .7em; border: 1.5px solid currentColor; border-radius: 2px; }
+.ea-bruchtaste { flex-direction: column; gap: 2px; }
+.ea-bruchbild { display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; }
+.ea-bruchbild i { width: 9px; height: 8px; border: 1.5px solid currentColor; border-radius: 2px; }
+.ea-bruchbild::after { content: ""; position: absolute; left: -5px; right: -5px; top: 50%; margin-top: -1px; border-top: 2px solid currentColor; }
+.ea-klein { font-size: .65rem; line-height: 1; }
+.ea-raster { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 14px; max-width: 640px; }
+.ea-g { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ea-gtitel { min-width: 4.2em; font-size: .8rem; font-weight: 600; color: var(--muted); }
+.ea-aktionen { display: flex; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.ea-aktionen button, .ea-kopf button { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 48px; min-height: 44px; padding: 0 14px; }
+.ea-pad button.ea-pruefen { min-width: 150px; font-weight: 700; color: var(--on-accent, #fff); background: var(--accent); border-color: var(--accent); }
+.ea-chevron { width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+
+/* iPad quer und Laptop: vier Zeilen, Prüfen rechts unten, nicht höher als 270 px */
+@media (min-width: 1160px) {
+  .ea-innen { align-items: center; }
+  .ea-raster { display: grid; grid-template-columns: auto auto; grid-template-areas: "pre fun" "zeit mech" "elek warm" "misc akt"; justify-content: start; align-items: center; gap: 6px 14px; max-width: none; }
+  .ea-g { flex-wrap: nowrap; }
+  .ea-g-pre { grid-area: pre; } .ea-g-fun { grid-area: fun; } .ea-g-zeit { grid-area: zeit; } .ea-g-mech { grid-area: mech; }
+  .ea-g-elek { grid-area: elek; } .ea-g-warm { grid-area: warm; } .ea-g-misc { grid-area: misc; }
+  .ea-pad button.ea-taste { height: 48px; }
+  .ea-pad .ea-g-pre button.ea-taste { min-width: 44px; }
+  .ea-gtitel { min-width: 3.9em; }
+  .ea-zahlseite .eh-ziffer { min-height: 45px; }
+  .ea-aktionen { grid-area: akt; justify-content: space-between; margin: 0; }
+  .ea-aktionen button { min-height: 48px; }
+  .ea-pad button.ea-pruefen { min-width: 130px; flex: 1; }
+}
+
+/* Handy: zwei Seiten „Zahl“ und „Einheit“ */
+@media (max-width: 699px) {
+  .ea-feld { min-width: min(13em, 100%); }
+  .ea-pad { max-height: 68vh; max-height: 68dvh; padding-left: 6px; padding-right: 6px; }
+  .ea-kopf { display: flex; gap: 6px; margin-bottom: 6px; }
+  .ea-reiter { display: flex; flex: 1; gap: 4px; }
+  .ea-reiter button { flex: 1; padding: 0 4px; }
+  .ea-pad .ea-kopf > button { padding: 0 8px; white-space: nowrap; }
+  .ea-pad .ea-reiter button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+  .ea-pad .ea-kopf button.ea-pruefen { min-width: 88px; }
+  .ea-aktionen { display: none; }
+  .ea-innen { display: block; }
+  .ea-blatt-zahl .ea-einheiten, .ea-blatt-einheit .ea-zahlseite { display: none; }
+  .ea-zahlseite { max-width: 320px; margin: 0 auto; }
+  .ea-zahlseite .eh-ziffer { min-height: 52px; }
+  .ea-pad button.ea-weiter { display: block; width: 100%; min-height: 48px; margin-top: 6px; font-weight: 600; }
+  .ea-hinweis { display: block; margin: 0 0 4px; font-size: .75rem; color: var(--muted); text-align: center; }
+  .ea-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px 3px; max-width: 400px; margin: 0 auto; }
+  .ea-g { display: contents; }
+  .ea-gtitel { display: none; }
+  .ea-pad button.ea-taste { order: 2; min-width: 0; width: 100%; padding: 0; font-size: 1.05rem; }
+  .ea-pad .ea-g-pre button.ea-taste { order: 0; }
+  .ea-pad .ea-g-fun button.ea-taste { order: 1; }
+  .ea-pad .ea-g-fun button.ea-bruchtaste { grid-column: span 2; }
+  .ea-pad .ea-g-fun button.ea-klammer { order: 3; }
+  .ea-pad .ea-raster button.ea-weg { display: inline-flex; order: 4; grid-column: span 2; }
+}

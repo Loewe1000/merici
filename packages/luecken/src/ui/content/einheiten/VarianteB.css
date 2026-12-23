@@ -1,0 +1,55 @@
+/* TEST, Variante B: alle Klassen mit Vorsatz .eb- */
+.eb { min-width: 0; max-width: 100%; scroll-margin: 12px 0; }
+.eb.eb-breit { flex: 1 1 100%; }
+.eb-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.eb-label { font-weight: 600; font-size: 1.1rem; white-space: nowrap; }
+.eb-kasten { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; max-width: 100%; min-height: 56px; padding: 4px; background: var(--surface); border: 2px solid var(--line-strong); border-radius: 14px; }
+.eb-kasten.eb-offen { border-color: var(--accent); }
+.ct-groesse.is-ok .eb-kasten { border-color: var(--good); background: var(--good-soft); }
+.ct-groesse.is-error .eb-kasten { border-color: var(--bad); background: var(--bad-soft); }
+
+.eb-zahl { box-sizing: content-box; width: auto; min-width: 3.5em; max-width: 12em; min-height: 44px; padding: 0 8px; font: inherit; font-size: 1.25rem; font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); background: transparent; border: 2px solid transparent; border-radius: 10px; }
+.eb-zahl.eb-aktiv { border-color: var(--accent); }
+.eb-zahl:focus-visible { outline: none; border-color: var(--focus); }
+
+.eb-einheit { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; font-size: 1.25rem; cursor: pointer; }
+.eb-einheit.eb-bruch { flex-direction: column; align-items: stretch; gap: 2px; }
+.eb-strich { height: 2px; background: var(--ink); border-radius: 1px; }
+.eb-seite { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px; padding: 0 2px; border-radius: 10px; }
+.eb-bruch .eb-seite.eb-aktiv { background: var(--surface-2); }
+.eb-glied { display: inline-flex; align-items: center; gap: 2px; }
+.eb-punkt { font-weight: 700; }
+.eb-baustein, .eb-platz { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 6px; font: inherit; color: var(--ink); border-radius: 9px; cursor: pointer; touch-action: manipulation; }
+.eb-baustein { background: transparent; border: 2px solid transparent; }
+.eb-platz { color: var(--muted); background: transparent; border: 2px dashed var(--line-strong); }
+.eb-platz-breit { min-width: 5.5em; font-size: 1rem; }
+.eb-aktiv > .eb-platz { border-color: var(--accent); border-style: solid; color: var(--accent); }
+.eb-wartet { color: var(--ink); }
+.eb-still { opacity: .6; }
+.eb-baustein:hover { border-color: var(--line-strong); }
+.eb-baustein:focus-visible, .eb-platz:focus-visible, .eb-taste:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.eb-ansage { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.eb-panel { box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; margin-top: 6px; padding: 6px; background: var(--surface-2); border: 2px solid var(--line); border-radius: 14px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.eb-panel-zahl { flex-direction: row; flex-wrap: wrap; align-items: flex-end; align-self: flex-start; gap: 8px; max-width: 100%; }
+.eb .eb-ziffern { gap: 4px; flex: 0 1 240px; }
+.eb-vorsaetze { display: flex; align-items: center; gap: 6px; }
+.eb-titel { font-size: .75rem; line-height: 1.2; color: var(--muted); }
+.eb-gruppen { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.eb-gruppe { min-width: 0; max-width: 100%; }
+.eb-tasten { display: flex; flex-wrap: wrap; gap: 3px; }
+.eb-zeichen { margin-left: auto; }
+.eb-taste { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 4px; font: inherit; font-size: 1.1rem; color: var(--ink); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 9px; cursor: pointer; touch-action: manipulation; }
+.eb-taste:active:not(:disabled) { border-color: var(--accent); }
+.eb-taste:disabled { opacity: .35; cursor: default; }
+.eb-taste.eb-an, .eb-taste[aria-pressed="true"] { color: var(--surface); background: var(--accent); border-color: var(--accent); }
+.eb-vorsatz { border-radius: 22px; }
+.eb-strichtaste, .eb-weiter { padding: 0 10px; font-size: 1rem; }
+
+/* Handy: das Panel nutzt den Rand der Karte mit, damit sieben Tasten in eine Zeile passen */
+@media (max-width: 520px) {
+  .eb-panel { margin-inline: -10px; padding: 4px; }
+  .eb-vorsaetze { flex-direction: column; align-items: flex-start; gap: 1px; }
+  /* Bruch, Hochzahl und Löschen stehen oben, damit sie nie unter dem Rand liegen */
+  .eb-gruppen > .eb-zeichen { order: -1; margin-left: 0; width: 100%; }
+}
