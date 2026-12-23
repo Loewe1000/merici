@@ -403,14 +403,14 @@ const rezept: WorldTaskSpec[] = [
     tips: [
       "Du kannst nicht zählen, weil du die Zahl nicht kennst. Du kannst aber nachsehen.",
       "Nimm eine Solange-Schleife und prüfe mit fertig, ob noch Teig da ist.",
-      "Nach mache(\"teig\") kommt while fertig(\"teig\"):. Welche drei Zeilen backen einen Pfannkuchen?",
+      "Nach mache(\"teig\") kommt „solange“ mit der Frage fertig(\"teig\"). Welche drei Zeilen backen einen Pfannkuchen?",
     ],
     check: {
       prompt: "Wann hört die Wiederholung auf?",
       answer: "Wenn beim nächsten Prüfen kein Teig mehr da ist.",
       distractors: ["Nach genau drei Durchläufen.", "Sobald der erste Pfannkuchen serviert ist."],
-      explanation: "while prüft vor jedem Durchlauf neu, ob die Bedingung noch wahr ist.",
-      misconception: "while läuft eine feste Anzahl oft",
+      explanation: "„solange“ (while) prüft vor jedem Durchlauf neu, ob die Bedingung noch wahr ist.",
+      misconception: "„solange“ (while) läuft eine feste Anzahl oft",
     },
     requirements: { types: ["while"], extraRounds: 3, authoredCases: true },
   },
@@ -698,7 +698,7 @@ const parallel: WorldTaskSpec[] = [
     tips: [
       "Es gibt zwei Ketten: Wasser dann Knödel, und der Braten allein. Die längere entscheidet.",
       "Rechne die erste Kette aus und ersetze sie durch die Bratendauer, wenn diese größer ist.",
-      "Beginne mit minuten = dauer(\"wasser\") + dauer(\"knödel\"). Wann muss eine if-Zeile diese Zahl ersetzen?",
+      "Beginne mit minuten = dauer(\"wasser\") + dauer(\"knödel\"). Wann muss ein „wenn“ (if) diese Zahl ersetzen?",
     ],
     check: {
       prompt: "Wasser 5, Knödel 10, Braten 22 Minuten. Was macht das Essen schneller fertig?",
@@ -747,8 +747,8 @@ const parallel: WorldTaskSpec[] = [
     hint: "Der langsamere Topf muss zuerst an.",
     tips: [
       "Der langsamere Topf muss zuerst an.",
-      "Frage mit if, welche Dauer größer ist, und schreibe beide Fälle.",
-      "Ist der Reis länger, startest du ihn zuerst. Wie lange wartest du dann, und was gilt im else-Zweig?",
+      "Frage mit „wenn“ (if), welche Dauer größer ist, und schreibe beide Fälle.",
+      "Ist der Reis länger, startest du ihn zuerst. Wie lange wartest du dann, und was gilt im Zweig „sonst“ (else)?",
     ],
     check: {
       prompt: "Du rechnest dauer(\"reis\") - dauer(\"linsen\"). Was passiert, wenn die Linsen länger brauchen?",
@@ -788,8 +788,8 @@ const parallel: WorldTaskSpec[] = [
     hint: "Vor jedem Brötchen nachsehen, ob die Zeit reicht.",
     tips: [
       "Vor jedem Brötchen musst du nachsehen, ob die Zeit reicht.",
-      "Vergleiche restzeit(\"braten\") mit dauer(\"schmieren\") in einer while-Schleife.",
-      "Die Schleife beginnt mit while restzeit(\"braten\") >= …. Womit vergleichst du, und was passiert nach der Schleife?",
+      "Vergleiche restzeit(\"braten\") mit dauer(\"schmieren\") in einer Schleife mit „solange“ (while).",
+      "Die Schleife läuft, „solange“ restzeit(\"braten\") >= … gilt. Womit vergleichst du, und was passiert nach der Schleife?",
     ],
     check: {
       prompt: "Der Braten braucht noch 2 Minuten, ein Brötchen dauert 3. Was macht Nutrotto?",
@@ -1007,8 +1007,8 @@ const bestellungen: WorldTaskSpec[] = [
     hint: "Eine Schleife zählt i hoch.",
     tips: [
       "Du weißt nicht, wie viele Bestellungen es sind. Die Länge der Liste weiß es.",
-      "Gehe mit for i in range(laenge_von(zettel)) durch die Liste.",
-      "Die Schleife beginnt mit for i in range(laenge_von(zettel)):. Welchen Eintrag gibst du toast in jedem Durchlauf?",
+      "Gehe mit „für i von 0 bis vor Länge von zettel“ (for i in range(laenge_von(zettel))) durch die Liste.",
+      "Die Zählvariable i nimmt nacheinander alle Plätze der Liste an. Welchen Eintrag gibst du toast in jedem Durchlauf?",
     ],
     check: {
       prompt: "Der Zettel hat 4 Einträge. Welche Werte nimmt i an?",
@@ -1056,10 +1056,10 @@ const bestellungen: WorldTaskSpec[] = [
     tips: [
       "Du weißt nicht, welche Platte zuerst fertig wird. Schau nach.",
       "Solange keine Platte frei ist, warte eine Minute. Dann starte den nächsten Topf.",
-      "Vor jedem starte(zettel[i]) steht eine while-Schleife mit herd_frei(). Was muss in ihr passieren, und wann servierst du?",
+      "Vor jedem starte(zettel[i]) steht eine Schleife mit „solange“ (while) und herd_frei(). Was muss in ihr passieren, und wann servierst du?",
     ],
     check: {
-      prompt: "Wozu steht warte(1) in der while-Schleife?",
+      prompt: "Wozu steht warte(1) in der Schleife mit „solange“ (while)?",
       answer: "Damit die Uhr läuft, bis eine Platte frei wird.",
       distractors: ["Damit der Topf schneller kocht.", "Damit die Bestellung gelöscht wird."],
       explanation: "Ohne warte(1) vergeht keine Zeit und die Platte wird nie frei.",
@@ -1107,13 +1107,13 @@ const bestellungen: WorldTaskSpec[] = [
     tips: [
       "In der Schleife gibt es zwei Fälle: Saft oder Toast.",
       "Bei „ei“ hängst du nach dem Toast „saft“ an die Liste.",
-      "In der Schleife fragt if schlange[i] == \"saft\". Was gehört in diesen Zweig, und was kommt im else-Zweig bei „ei“ dazu?",
+      "In der Schleife fragt „wenn“, ob schlange[i] == \"saft\" ist. Was gehört in diesen Zweig, und was kommt im Zweig „sonst“ (else) bei „ei“ dazu?",
     ],
     check: {
-      prompt: "Warum steht hier while statt for mit fester Anzahl?",
+      prompt: "Warum steht hier „solange“ (while) statt „für“ (for) mit fester Anzahl?",
       answer: "Die Schlange wird beim Abarbeiten länger.",
-      distractors: ["while ist schneller als for.", "Listen gehen nur mit while."],
-      explanation: "while prüft die Länge vor jedem Durchlauf neu, auch nach einem append.",
+      distractors: ["„solange“ ist schneller als „für“.", "Listen gehen nur mit „solange“."],
+      explanation: "„solange“ (while) prüft die Länge vor jedem Durchlauf neu, auch wenn gerade etwas angehängt wurde.",
       misconception: "Die Länge der Liste steht beim Start fest",
     },
     requirements: { types: ["append"], extraRounds: 3, authoredCases: true },
@@ -1217,15 +1217,15 @@ const bestellungen: WorldTaskSpec[] = [
     hint: "Zwei Sorten Bestellungen, zwei Wege.",
     tips: [
       "Zwei Sorten Bestellungen, zwei Wege.",
-      "Frage mit if zettel[i] == \"salat\" und schreibe den Toast in den else-Zweig.",
-      "Die Frage lautet if zettel[i] == \"salat\":. Was steht darunter, und was im else-Zweig?",
+      "Frage mit „wenn“ (if), ob der Eintrag \"salat\" ist, und schreibe den Toast in den Zweig „sonst“ (else).",
+      "Die Frage lautet zettel[i] == \"salat\". Was steht im Zweig „dann“, und was im Zweig „sonst“?",
     ],
     check: {
       prompt: "zettel[i] ist „ei“. Welcher Zweig läuft?",
-      answer: "Der else-Zweig mit toast(…).",
-      distractors: ["Der if-Zweig mit dem Salat.", "Beide Zweige."],
-      explanation: "Die Bedingung ist falsch, also läuft nur der else-Zweig.",
-      misconception: "Bei if und else laufen beide Zweige",
+      answer: "Der Zweig „sonst“ (else) mit toast(…).",
+      distractors: ["Der Zweig „dann“ mit dem Salat.", "Beide Zweige."],
+      explanation: "Die Bedingung ist falsch, also läuft nur der Zweig „sonst“ (else).",
+      misconception: "Bei „wenn“ und „sonst“ laufen beide Zweige",
     },
     requirements: { types: ["if"], extraRounds: 3, authoredCases: true },
   },

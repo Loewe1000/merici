@@ -3768,8 +3768,8 @@ const teileUndHerrsche = worldTasks("lager", "welt-lager-rekursion", [
     hint: "Mit jedem Aufruf wird der Bereich, den die Funktion untersucht, kleiner.",
     tips: [
       "Basisfall zuerst: Ist links größer als rechts, gibt es die Zahl nicht, und die Funktion gibt −1 zurück.",
-      "Liegt die gesuchte Kiste genau in der Mitte, gib den Platz mit return zurück.",
-      "Sonst ruft die Funktion sich selbst für die passende Hälfte auf und gibt deren Ergebnis mit return weiter.",
+      "Liegt die gesuchte Kiste genau in der Mitte, gib den Platz mit „gib zurück“ (return) zurück.",
+      "Sonst ruft die Funktion sich selbst für die passende Hälfte auf und gibt deren Ergebnis mit „gib zurück“ (return) weiter.",
     ],
     check: {
       prompt: "Was passiert, wenn die rekursive Suche keinen Basisfall hat?",

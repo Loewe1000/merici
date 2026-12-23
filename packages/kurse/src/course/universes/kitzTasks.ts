@@ -107,7 +107,7 @@ const kapitel1 = worldTasks("kitz", "welt-kitz", [
     tips: [
       "Die Spalte ändert sich bei jedem Schritt, die Reihe nicht.",
       "Lass eine Zählvariable s alle Spalten durchlaufen und benutze sie als Spalte.",
-      "for s in range(…): fliege_zu(s, 0) und den Wert melden. Welche Zahl gehört in range(), und was fehlt nach der Schleife?",
+      "In der Schleife mit „für s“ (for s in range(…)) stehen fliege_zu(s, 0) und das Melden. Welche Zahl gehört hinter „bis vor“, und was fehlt nach der Schleife?",
     ],
     check: {
       prompt: "Welche Werte nimmt s bei range(8) an?",
@@ -227,7 +227,7 @@ const kapitel1 = worldTasks("kitz", "welt-kitz", [
     tips: [
       "Eine Reihe kannst du schon. Jetzt brauchst du vier davon.",
       "Lass außen die Reihe r laufen und innen die Spalte s.",
-      "Außen for r, innen for s, ganz innen fliege_zu(s, r) und die Wärme prüfen. Welche Zahl gehört in welches range()?",
+      "Außen „für r“, innen „für s“, ganz innen fliege_zu(s, r) und die Wärme prüfen. Welche Zahl gehört in welche Schleife hinter „bis vor“?",
     ],
     check: {
       prompt: "Die äußere Schleife läuft 4-mal, die innere 6-mal. Wie oft wird gemessen?",
@@ -382,15 +382,15 @@ const kapitel1 = worldTasks("kitz", "welt-kitz", [
     hint: "Gras bleibt unter 17 °C, Gegenstände liegen zwischen 20 und 30 °C.",
     tips: [
       "Gras bleibt unter 17 °C, Gegenstände liegen zwischen 20 und 30 °C.",
-      "Prüfe zuerst auf Kitz. Im Zweig else prüfst du, ob es wärmer als Gras ist.",
+      "Prüfe zuerst auf Kitz. Im Zweig „sonst“ (else) prüfst du, ob es wärmer als Gras ist.",
       "Im Zweig „sonst“ (else) steht noch ein „wenn“, das Gegenstände vom Gras trennt. Nur dort zählt der zweite Zähler.",
     ],
     check: {
-      prompt: "Wann wird bei else die zweite Frage gestellt?",
+      prompt: "Wann wird bei „sonst“ (else) die zweite Frage gestellt?",
       answer: "Nur wenn die erste Bedingung nicht gestimmt hat.",
       distractors: ["Immer, nach der ersten Frage.", "Nur wenn die erste Bedingung gestimmt hat."],
       explanation: "So zählt ein Kitz nicht auch noch als Gegenstand.",
-      misconception: "else läuft zusätzlich",
+      misconception: "„sonst“ (else) läuft zusätzlich",
     },
     requirements: { types: ["if", "set"], authoredCases: true, extraRounds: 6 },
   },
@@ -611,7 +611,7 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
     tips: [
       "Frage vor jedem Schritt, ob du danach noch heimkommst.",
       "Von Spalte p aus kostet der nächste Schritt 1 und der Heimweg danach p + 1, zusammen p + 2. So viel Akku muss noch da sein.",
-      "while akku() > …: einen Schritt weiter fliegen und die Wärme prüfen. Auf der rechten Seite steht etwas mit spalte().",
+      "„solange“ akku() > … (while): einen Schritt weiter fliegen und die Wärme prüfen. Auf der rechten Seite steht etwas mit spalte().",
     ],
     check: {
       prompt: "Die Drohne ist in Spalte 6. Wie viel Akku braucht sie für einen Schritt weiter und den Heimweg?",
@@ -769,7 +769,7 @@ const kapitel2 = worldTasks("kitz", "welt-kitz-akku", [
     tips: [
       "Überlege, was zwei Reihen (hin und zurück) samt Heimweg kosten.",
       "Eine Doppelbahn kostet 2 mal spalten() Akku, den Schritt in ihre erste Reihe mitgezählt. Dazu kommt der Heimweg, und der wird mit jeder Doppelbahn länger.",
-      "while akku() >= 2 * spalten() + …: Welcher Rest wächst mit z? Melde vor lande() noch z.",
+      "„solange“ akku() >= 2 * spalten() + … (while): Welcher Rest wächst mit z? Melde vor lande() noch z.",
     ],
     check: {
       prompt: "Warum prüft das Programm den Akku vor der Bahn und nicht danach?",
@@ -958,7 +958,7 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
     tips: [
       "Ein Quadrat hat 3 Spalten und 3 Reihen um die Mitte.",
       "Starte bei Mitte minus 1 und höre vor Mitte plus 2 auf.",
-      "for r in range(mitte_r - 1, …): und darin dasselbe für s. Die obere Grenze zählt nicht mit.",
+      "„für r“ von mitte_r - 1 bis vor … (for r in range(mitte_r - 1, …)) und darin dasselbe für s. Die obere Grenze zählt nicht mit.",
     ],
     check: {
       prompt: "Welche Spalten liefert range(mitte_s - 1, mitte_s + 2) für mitte_s = 4?",
@@ -1055,7 +1055,7 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
     tips: [
       "Oben suchen, unten markieren.",
       "Fliege oben die Mitten ab. Nur bei Treffern sinkst du, rufst suche_quadrat() auf und steigst wieder.",
-      "steige(), dann for ms in range(1, spalten(), 3): Bei einem warmen Quadrat sinkst du und rufst suche_quadrat() auf. Was muss danach passieren, bevor es weitergeht?",
+      "steige(), dann „für ms“ von 1 bis vor spalten() in Schritten von 3 (for ms in range(1, spalten(), 3)): Bei einem warmen Quadrat sinkst du und rufst suche_quadrat() auf. Was muss danach passieren, bevor es weitergeht?",
     ],
     check: {
       prompt: "Warum spart die grobe Suche Akku?",
@@ -1155,13 +1155,13 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
     tips: [
       "Eine Zahl reicht nicht, es können mehrere Quadrate sein.",
       "Lege die leere Liste vor der Schleife an und hänge bei jedem Treffer die Spalte an.",
-      "Im „wenn“ in der Schleife über die Mitten kommt treffer.append(…). Was wird angehängt, und wo gehört die Ausgabe hin?",
+      "Im „wenn“ in der Schleife über die Mitten kommt „hänge … an treffer an“ (treffer.append(…)). Was wird angehängt, und wo gehört die Ausgabe hin?",
     ],
     check: {
-      prompt: "Die Liste ist [4, 13]. Was steht nach treffer.append(16) darin?",
+      prompt: "Die Liste ist [4, 13]. Was steht darin, nachdem du 16 mit „hänge … an“ (append) angehängt hast?",
       answer: "[4, 13, 16]",
       distractors: ["[16, 4, 13]", "[16]"],
-      explanation: "append hängt hinten an und lässt den Rest stehen.",
+      explanation: "„hänge … an“ (append) hängt hinten an und lässt den Rest stehen.",
       misconception: "append ersetzt die Liste",
     },
     requirements: { types: ["append", "if"], authoredCases: true, extraRounds: 6 },
@@ -1200,7 +1200,7 @@ const kapitel3 = worldTasks("kitz", "welt-kitz-fein", [
     tips: [
       "Der erste Eintrag der einen Liste gehört zum ersten der anderen, und so weiter.",
       "Lass i über alle Plätze laufen und prüfe jeweils die Stelle aus beiden Listen.",
-      "for i in range(…): zur Stelle aus beiden Listen an Platz i fliegen und prüfen. Was sagt dir, wie viele Plätze es gibt?",
+      "„für i“ (for i in range(…)): zur Stelle aus beiden Listen an Platz i fliegen und prüfen. Was sagt dir, wie viele Plätze es gibt?",
     ],
     check: {
       prompt: "Die Liste hat 4 Einträge. Welche Nummern haben die Plätze?",

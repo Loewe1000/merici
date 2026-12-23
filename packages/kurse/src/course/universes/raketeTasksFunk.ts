@@ -445,11 +445,11 @@ const funkTasks = worldTasks("rakete", "welt-rakete-funk", [
       answer:
         "Es gibt die gefundene Stelle an den Aufrufer zurück und beendet die Operation.",
       distractors: [
-        "Es sendet die Stelle sofort an die Station, ohne dass write nötig ist.",
+        "Es sendet die Stelle sofort an die Station, ganz ohne Ausgabe-Befehl.",
         "Es springt zum nächsten Buchstaben des Rufzeichens und sucht dort weiter.",
       ],
       explanation:
-        "return liefert ein Ergebnis an die Stelle, die die Operation aufgerufen hat. Gesendet wird erst, wenn das Hauptprogramm write aufruft.",
+        "„gib zurück“ (return) liefert ein Ergebnis an die Stelle, die die Operation aufgerufen hat. Gesendet wird erst, wenn das Hauptprogramm etwas ausgibt.",
       misconception: "return sendet Daten nach außen",
     },
     requirements: {

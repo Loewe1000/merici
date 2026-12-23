@@ -50,6 +50,12 @@
 .art-client .netz-svg {
   max-height: 26vh;
 }
+/* Nach dem Lauf stehen Eingabe, Ausgabe und Variablen darunter: Der Plan bleibt trotzdem ganz zu sehen. */
+@media (min-width: 1000px) {
+  .st-task__left:not([data-split-y]) .st-stage:has(.art-client) {
+    min-height: calc(26vh + 92px);
+  }
+}
 .art-client .netz-title {
   font-size: 13.5px;
 }

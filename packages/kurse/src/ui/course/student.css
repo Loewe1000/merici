@@ -211,12 +211,18 @@
   background: var(--surface); border-top: 1px solid var(--line);
 }
 .st-dock > .ui-button { flex: 1 1 0; }
+.st-dock > .ui-button svg { flex: none; }
 .st-dock--done { background: var(--good-soft); border-top-color: var(--good); }
 .st-dock__done { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; color: var(--good-strong); }
 .st-dock__title { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-lg); font-weight: var(--fw-bold); }
 .st-dock--done > .ui-button { flex: 0 0 auto; }
 .st-dock--done .ui-meta { color: var(--ink); }
 .st-dock__vergleich { margin-top: var(--sp-1); }
+/* Steht der Vergleich zweier Wege dabei, bekommt er die ganze Breite und die Knöpfe rücken darunter. */
+@media (min-width: 1000px) {
+  .st-dock--done:has(.st-dock__vergleich) { flex-wrap: wrap; }
+  .st-dock--done:has(.st-dock__vergleich) .st-dock__done { flex-basis: 100%; }
+}
 @media (max-width: 999px) {
   .st-dock--done { flex-wrap: wrap; }
   .st-dock__done { flex-basis: 100%; }

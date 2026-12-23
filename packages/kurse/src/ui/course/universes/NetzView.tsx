@@ -114,14 +114,14 @@ function clientPlan(setup: NetzSetup, state: NetzState): Plan {
   const gemerkt = Object.entries(state.cache);
   const cache = fertigerSpeicher(setup);
   const boxes: Box[] = [
-    { id: "client", x: 6, y: 100, w: 120, h: 68, kind: "client", title: "Client", lines: ["dein Programm"] },
-    { id: "dns", x: 140, y: 4, w: 262, h: 36 + dnsLines.length * 21, kind: "dns", title: "DNS-Server", lines: dnsLines },
+    { id: "client", x: 6, y: 90, w: 120, h: 62, kind: "client", title: "Client", lines: ["dein Programm"] },
+    { id: "dns", x: 138, y: 4, w: 258, h: 36 + dnsLines.length * 21, kind: "dns", title: "DNS-Server", lines: dnsLines },
     ...servers.map(
       (s, i): Box => ({
         id: `s${i}`,
-        x: 410,
+        x: 402,
         y: (h - servers.length * 66) / 2 + i * 66 + 4,
-        w: 148,
+        w: 156,
         h: 58,
         kind: "server",
         title: cut(s.name, 20),
@@ -133,10 +133,10 @@ function clientPlan(setup: NetzSetup, state: NetzState): Plan {
   if (cache) {
     boxes.push({
       id: "cache",
-      x: 140,
-      y: 146,
-      w: 262,
-      h: 102,
+      x: 138,
+      y: 152,
+      w: 258,
+      h: 96,
       kind: "cache",
       title: "Zwischenspeicher",
       lines: gemerkt.length ? gemerkt.slice(0, 3).map(([key, text]) => `${cut(key, 9)}: ${cut(text, 22)}`) : ["noch leer"],
