@@ -83,7 +83,7 @@ jobs:
       ERZWINGEN: ${{ inputs.erzwingen && '1' || '' }}
       DEPLOY_ENV: ${{ github.workspace }}/../deploy.env
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # ganze Historie: Vergleich mit dem zuletzt deployten Commit
 
@@ -147,7 +147,7 @@ jobs:
       ERZWINGEN: ${{ inputs.erzwingen && '1' || '' }}
       DEPLOY_ENV: ${{ github.workspace }}/../deploy.env
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
