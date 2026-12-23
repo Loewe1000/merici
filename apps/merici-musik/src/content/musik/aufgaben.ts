@@ -148,7 +148,8 @@ export interface FalschTaste {
 
 export interface AufgabeK extends Basis {
   format: "K";
-  reiz: Anzeige;
+  /** Bild oder Text zur Aufgabe; fehlt nur in einem Schritt einer Kette, wenn das Bild der Kette genügt */
+  reiz?: Anzeige;
   /** Tastenbereich der Klaviatur (MIDI) */
   von: number;
   bis: number;
