@@ -87,6 +87,10 @@
   border-radius: var(--radius-md);
   background: var(--ki-plot-bg);
 }
+/* Niedrig genug, dass die x-Achse auch auf dem Tablet im Fenster der Welt bleibt. */
+.ki-plot {
+  max-height: 34vh;
+}
 .ki-frame {
   fill: none;
   stroke: var(--ki-plot-frame);
@@ -145,7 +149,7 @@
 }
 .ki-num {
   fill: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .ki-num.is-test {
@@ -154,7 +158,7 @@
 .ki-ring {
   fill: none;
   stroke: var(--accent);
-  stroke-width: 3.5;
+  stroke-width: 3;
 }
 .ki-wrong {
   fill: var(--ki-wrong);
@@ -172,7 +176,12 @@
 }
 .ki-shade {
   fill: var(--ki-c1);
-  opacity: 0.1;
+  opacity: 0.18;
+}
+.ki-border {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
 }
 .ki-legend text {
   fill: var(--ink);
@@ -180,6 +189,11 @@
 }
 
 /* Säulendiagramm der Ausgabe */
+.ki-slot {
+  fill: none;
+  stroke: var(--ki-grid);
+  stroke-width: 1.5;
+}
 .ki-bar {
   fill: var(--accent);
 }
@@ -263,7 +277,7 @@
 }
 .ki-table th,
 .ki-table td {
-  padding: 0.3em 0.7em;
+  padding: 0.25em 0.35em;
   text-align: left;
   white-space: nowrap;
   line-height: var(--lh-tight);
@@ -280,6 +294,7 @@
   border-bottom: 2px solid var(--line-strong);
 }
 .ki-table th small {
+  display: block;
   font-weight: var(--fw);
   color: var(--muted);
 }
@@ -318,5 +333,10 @@
   .ki-ring,
   .ki-line {
     transition: opacity 0.25s;
+  }
+}
+@media (orientation: portrait) {
+  .ki-plot {
+    max-height: 23vh;
   }
 }

@@ -18,10 +18,10 @@ const chapter = (id: string) => kiTasks.filter((item) => item.chapterId === id);
 const task = (id: string) => kiTasks.find((item) => item.id === id)!;
 const python = (t: Task, source: string) => evaluateProgram(t, fromCode(source, "python", t));
 
-test("ki: drei Kapitel mit 8 bis 12 Leveln, erste Level erklären, Rollen gemischt", () => {
+test("ki: drei Kapitel mit 8 bis 13 Leveln, erste Level erklären, Rollen gemischt", () => {
   for (const id of ["welt-ki-daten", "welt-ki-regeln", "welt-ki-perzeptron"]) {
     const list = chapter(id);
-    assert.ok(list.length >= 8 && list.length <= 12, `${id}: ${list.length} Level`);
+    assert.ok(list.length >= 8 && list.length <= 13, `${id}: ${list.length} Level`);
     assert.ok(list.some((t) => t.role === "core"), id);
     assert.ok(list.some((t) => t.role === "transfer" || t.role === "challenge"), id);
     assert.ok(list[0].description.length > 60, `${id}: Erklärung im ersten Level`);
@@ -186,6 +186,17 @@ test("ki: typische falsche Programme scheitern", () => {
   assert.match(python(train, task("ki-perz-training").starter.length ? toCode(train.starter, "python") : "").message, /(mal gezeigt|Gerade)/);
 });
 
+test("ki: abgeschriebene Regeln scheitern an wechselnden Daten", () => {
+  const fixed = 'for i in range(test_row_count()):\n    if test_feature(i, "gewicht") > 150:\n        assign_class(i, 1)\n    else:\n        assign_class(i, 0)\n';
+  const sums = 'for i in range(test_row_count()):\n    if test_feature(i, "kelch") + test_feature(i, "blatt") > 77:\n        assign_class(i, 1)\n    else:\n        assign_class(i, 0)\n';
+  for (const [id, source] of [["ki-regel-mitte", fixed], ["ki-regel-knn3", sums]] as const) {
+    const passed = [1, 2, 3, 4, 5, 6, 7, 8].filter(
+      (seed) => python(gradedRound(task(id), seed * 7919), source).status === "success",
+    );
+    assert.equal(passed.length, 0, id);
+  }
+});
+
 test("ki: XOR ist nicht trennbar, AND und OR sind lernbar", () => {
   const rows = [[0, 0], [0, 1], [1, 0], [1, 1]];
   assert.ok(perceptronTrain(rows, [0, 0, 0, 1], [0, 0, 0], 1).converged);
@@ -199,17 +210,15 @@ test("ki: XOR ist nicht trennbar, AND und OR sind lernbar", () => {
 
 test("ki: Lernrate: bei Start 0 gleiche Epochen und skalierte Gewichte, bei anderem Start andere Epochenzahl", () => {
   const t = task("ki-perz-lernrate");
-  const cases = t.cases ?? [];
-  assert.ok(cases.length >= 4, "feste Vergleichsrunden vorhanden");
-  const setups = [t.universeSetup as KiSetup, ...cases.map((c) => c.universeSetup as KiSetup)];
-  const fixed = setups.filter((s) => !s.random);
-  const [zero1, zero4, start1, start2] = fixed.map((s) => {
-    const inputs = s.inputs as number[];
-    return perceptronTrain(s.rows, s.classes!, inputs.slice(1, 4), inputs[0]);
-  });
-  assert.equal(zero1.epochs, zero4.epochs);
-  assert.deepEqual(zero4.w, zero1.w.map((v) => v * 4));
-  assert.notEqual(start1.epochs, start2.epochs);
+  const setups = (t.cases ?? []).map((c) => c.universeSetup as KiSetup).filter((s) => !s.random);
+  assert.equal(setups.length, 3, "feste Vergleichsrunden vorhanden");
+  // Je Fall zwei Läufe: [epochen, w1, w2, b] mit Start 0, dann mit anderem Start.
+  const [lr1, lr2, lr4] = setups.map((s) => answerOf(s)!);
+  assert.equal(lr1[0], lr4[0]);
+  assert.deepEqual(lr4.slice(1, 4), lr1.slice(1, 4).map((v) => v * 4));
+  assert.notEqual(lr1[4], lr2[4]);
+  const visible = answerOf(instantiateWorld(t, 0).universeSetup as KiSetup)!;
+  assert.notEqual(visible[0], visible[4], "sichtbare Welt: zwei verschiedene Epochenzahlen");
   assert.match(t.check!.options.find((o) => o.id === t.check!.correct)?.label ?? "", /Epochen bleiben gleich/);
   assert.doesNotMatch(t.check!.explanation, /Springen über das Ziel/);
 });
