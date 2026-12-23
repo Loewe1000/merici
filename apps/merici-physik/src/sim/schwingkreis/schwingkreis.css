@@ -1,0 +1,20 @@
+/* Generator-Betrieb im Laborplatz: Oszilloskop und Kurven sollen zugleich zu sehen sein. Breit: nebeneinander, die beiden Diagramme untereinander; hochkant: Oszilloskop oben. Die Anzeige scrollt, statt zu quetschen */
+.sim-labor[data-anzeige-braucht] .labor-anzeige > .sim-panel.s4:has(.s4-resonanz) { flex: 1 1 0; min-height: 0; overflow-y: auto; grid-template-rows: none; grid-auto-rows: max-content; align-content: start; }
+.sim-labor[data-anzeige-braucht] .sim-panel.s4:has(.s4-resonanz) > .sp-karte { overflow: visible; }
+.sim-labor[data-anzeige-braucht] .sim-panel.s4:has(.s4-resonanz) > .sp-karte > .kv.oszi { flex: none; height: 260px; }
+.sim-labor[data-anzeige-braucht] .s4-resonanz .sp-gitter2 { flex: none; height: clamp(230px, 34vh, 320px); }
+@media (min-width: 700px) and (orientation: landscape) {
+  .sim-labor[data-anzeige-braucht] .sim-panel.s4[class]:has(.s4-resonanz) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .sim-labor[data-anzeige-braucht] .sim-panel.s4 > .sp-karte.s4-resonanz { grid-column: auto; }
+  .sim-labor[data-anzeige-braucht] .s4-resonanz .sp-gitter2 { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, 170px); height: auto; }
+  .sim-labor[data-anzeige-braucht] .sim-panel.s4:has(.s4-resonanz) > .sp-karte > .kv.oszi { height: 280px; }
+}
+/* Viele Karten zugleich: Die Anzeige scrollt, statt sie zusammenzudrücken */
+.sim-labor[data-anzeige-braucht] .sim-panel.s4:not(:has(.s4-resonanz)) { overflow-y: auto; grid-template-rows: none; grid-auto-rows: minmax(360px, 1fr); }
+/* Tablet hoch: Die Anzeige über der Bedienung ist niedrig. Das Oszilloskop wird flacher, damit beide Diagramme darunter ohne Scrollen zu sehen sind */
+@media (min-width: 700px) and (orientation: portrait) {
+  .sim-labor[data-anzeige-braucht] .sim-panel.s4:has(.s4-resonanz) > .sp-karte > .kv.oszi { height: 170px; }
+  .sim-labor[data-anzeige-braucht] .s4-resonanz .sp-gitter2 { grid-template-columns: repeat(2, minmax(0, 1fr)); height: 180px; }
+}
+/* Mit Generator wird der Schirm in die Breite gezogen (panel.tsx): Linien behalten dabei ihre Stärke */
+.s4:has(.s4-resonanz) .kv.oszi svg * { vector-effect: non-scaling-stroke; }

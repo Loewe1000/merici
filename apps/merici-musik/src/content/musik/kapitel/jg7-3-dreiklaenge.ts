@@ -73,7 +73,7 @@ function namenFalsche(z: Zufall, d: DreiklangId, stufe: Level, fassung: "noten" 
 }
 
 /** Menge für Notenbild-Aufgaben: Stufe 3 ohne die sechs Dreiklänge der Stufe 1, damit „schwer“ nicht „leicht“ wiederholt */
-const mengeNeu = (stufe: Level): readonly DreiklangId[] =>
+export const mengeNeu = (stufe: Level): readonly DreiklangId[] =>
   stufe === 3 ? mengeFuer(3, true).filter((d) => !MENGE_1.some((e) => dkName(e) === dkName(d))) : mengeFuer(stufeVon(stufe), true);
 
 const dkFuer = (z: Zufall, stufe: Level, notenbild = false): DreiklangId => z.pick(mengeFuer(stufeVon(stufe), notenbild));

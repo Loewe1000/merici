@@ -285,6 +285,7 @@ export function FigureView({ node }: { node: FigureNode }) {
     if (first) return { x: X(first.at[0]) + 2 * u, y: Y(first.at[1]) + 1.2 * u, rot: 0 };
     return undefined;
   })();
+  const geoRimOnly = !!node.angle || constructing;
   return (
     <div className="ct-figure" ref={ref}>
       {constructing && <ConstructChips state={construct} />}
@@ -299,6 +300,11 @@ export function FigureView({ node }: { node: FigureNode }) {
             </button>
           )}
         </div>
+      )}
+      {node.tool && toolOn && (
+        <p className="fig-tool-hint">
+          <b>Verschieben:</b> {geoRimOnly ? "am Rand des Geodreiecks ziehen" : "am Geodreieck ziehen"}. <b>Drehen:</b> am runden Griff ziehen.
+        </p>
       )}
       <svg
         ref={svgRef}
@@ -327,7 +333,7 @@ export function FigureView({ node }: { node: FigureNode }) {
         <g className="fig-labels">{labels}</g>
         {node.angle && <AngleLayer gap={node.angle} toPx={(p) => [X(p[0]), Y(p[1])]} u={u} svgRef={svgRef} VW={VW} VH={VH} bounds={[X(0), Y(0), X(node.width), Y(node.height)]} />}
         {constructing && <ConstructLayer state={construct} geo={constructGeo} />}
-        {node.tool && toolOn && <Geodreieck key={toolKey} svgRef={svgRef} VW={VW} VH={VH} u={u} start={toolStart} rimOnly={!!node.angle || constructing} />}
+        {node.tool && toolOn && <Geodreieck key={toolKey} svgRef={svgRef} VW={VW} VH={VH} u={u} start={toolStart} rimOnly={geoRimOnly} />}
       </svg>
       {constructing && <ConstructNote state={construct} />}
     </div>

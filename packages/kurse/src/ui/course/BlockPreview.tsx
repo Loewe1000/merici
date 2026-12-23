@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { BLOCKLY_MEDIEN } from "./blocklyMedien";
 import type * as BlocklyTypes from "blockly/core";
 import Blockly from "../../course/blocklyBrowser";
 import type { Program } from "../../course/engine";
@@ -34,6 +35,7 @@ export default function BlockPreview({
     const ws = Blockly.inject(container.current, {
       readOnly: true,
       renderer: "zelos",
+      media: BLOCKLY_MEDIEN,
       theme: blockTheme,
       zoom: {
         controls: false,

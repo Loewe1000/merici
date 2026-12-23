@@ -1,4 +1,4 @@
-// Bausatz für realistischere 3D-Szenen (Plan: docs/physik/plan/3D-REALISMUS.md, Bausteine B3, B4, B5, B7).
+// Bausatz für realistischere 3D-Szenen, Bausteine B3, B4, B5, B7.
 // Zwei Teile: 1. Der Bausatz je Bühne teilt Geometrien, Materialien und Texturen über Schlüssel und räumt alles beim Entsorgen der Bühne auf.
 // 2. Wiederverwendbare Bauteile (Spule mit Spulenkörper und Kupferwicklung, Bananenbuchse, Kabel, Grundplatte mit Fase und Füßen,
 // Kontaktschatten, Stativstange, Reiter). Alle Maße in Metern, Szenenkoordinaten wie in den Szenen (y nach oben).

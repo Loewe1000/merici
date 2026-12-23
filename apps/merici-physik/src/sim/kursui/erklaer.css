@@ -67,6 +67,7 @@ span.erkl-chip { cursor: default; }
 .erkl-pruefen { margin-top: 4px; padding-top: 14px; border-top: 2px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
 .erkl-pruefen h2 { margin: 0; font-size: 1.25rem; }
 .erkl-frage { display: flex; flex-direction: column; gap: 8px; }
+.erkl-erklaerung.falsch { border-left: 4px solid var(--bad); padding-left: 10px; }
 .erkl-erklaerung { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); font-size: .96rem; line-height: 1.5; }
 .erkl-pruefen .kurs-rueck:empty { display: none; }
 .erkl-weiter { scroll-margin-top: 8px; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--good); background: var(--good-soft); }
@@ -75,3 +76,23 @@ span.erkl-chip { cursor: default; }
   .erkl-seite { font-size: 1rem; gap: 14px; }
   .erkl-kopf h1 { font-size: 1.45rem; }
 }
+
+/* ---------- Wiederholen ---------- */
+.wdh-kapitel { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 2px solid var(--line); }
+.wdh-kapitel-kopf { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; }
+.wdh-kapitel-kopf h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+.wdh-frage { margin: 0; color: var(--muted); font-weight: 600; }
+.wdh-inhalt, .wdh-erklaer { display: flex; flex-direction: column; gap: 10px; }
+.wdh-erklaer h3 { margin: 6px 0 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+.wdh-fazit { margin: 0; }
+.wdh-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+.wdh-knoepfe .button, .wdh-verdeckt .button { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+.wdh-verdeckt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 8px 8px 8px 14px; border-radius: 12px; background: var(--surface-2); color: var(--muted); }
+.wdh-karte { padding: 12px 14px; border-radius: 14px; border: 2px solid var(--line); }
+.wdh-rueck { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: 10px; line-height: 1.5; }
+.wdh-rueck p { margin: 0; }
+.wdh-rueck svg { vertical-align: -4px; }
+.wdh-rueck.ok { background: var(--good-soft); }
+.wdh-rueck.nein { background: var(--bad-soft); }
+.wdh-link { display: inline-flex; align-items: center; min-height: 44px; align-self: flex-start; font-weight: 650; }
+.wdh-summe { margin: 0; font-weight: 700; font-size: 1.1rem; }

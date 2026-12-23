@@ -458,13 +458,13 @@ const stiftAnwenden = worldTasks("turtle", "welt-turtle-muster", [
     ],
     check: {
       prompt: "Nach wie vielen Seiten ist der Stift zum dritten Mal oben?",
-      answer: "Nach der sechsten Seite, denn er ist nach jeder geraden Seite oben.",
+      answer: "Nach der fünften Seite, denn er ist nach jeder ungeraden Seite oben.",
       distractors: [
-        "Nach der fünften Seite, denn er wechselt erst ab der dritten.",
-        "Nach der dritten Seite, denn dann ist er das dritte Mal umgeschaltet.",
+        "Nach der sechsten Seite, denn er ist immer nach jeder geraden Seite oben.",
+        "Nach der dritten Seite, denn er ist nach jeder Seite oben.",
       ],
       explanation:
-        "Der Stift ist nach der 2., 4. und 6. Seite oben. Die Bedingung schaltet ihn nach jeder Seite um.",
+        "Der Stift wird nach jeder Seite umgeschaltet. Oben ist er nach der 1., 3. und 5. Seite.",
       misconception: "Der Stift wechselt nur bei jeder dritten Seite",
     },
     maxBlocks: 8,
@@ -539,13 +539,13 @@ const zaunAnwenden = worldTasks("turtle", "welt-turtle-muster", [
     ],
     check: {
       prompt: "Du fragst „Platz für 20 Schritte?“ und gehst danach nur 10 Schritte. Was passiert?",
-      answer: "Das Programm geht weiter, obwohl der Zaun schon nach 10 Schritten näher ist.",
+      answer: "Die Schildkröte bleibt zu früh stehen, obwohl noch mindestens 10 Schritte gepasst hätten.",
       distractors: [
-        "Der Sensor verhindert automatisch jeden Schritt über den Zaun.",
-        "Die Schildkröte dreht sich um und läuft zum Start zurück.",
+        "Die Schildkröte läuft durch den Zaun, weil Sensor und Schritt nicht zueinander passen.",
+        "Die Schildkröte läuft trotzdem immer bis genau an den Zaun, weil sie nur 10 Schritte geht.",
       ],
       explanation:
-        "Der Sensor prüft genau die Zahl, die du ihm gibst. Wenn du weniger gehst, merkt er den Rest nicht.",
+        "Der Sensor verlangt Platz für 20 Schritte. Sind nur noch 10 bis 19 frei, endet die Schleife, obwohl ein Schritt von 10 noch gepasst hätte.",
       misconception: "Der Sensor schützt unabhängig von der Schrittweite",
     },
     maxBlocks: 4,

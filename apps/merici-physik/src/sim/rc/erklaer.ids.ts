@@ -5,4 +5,6 @@ export const RC_BILD_IDS = [
   "rc-tau",
   "rc-kurven",
   "rc-gerade",
+  "rc-flaeche",
+  "rc-kaestchen",
 ] as const;

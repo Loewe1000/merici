@@ -11,13 +11,13 @@ import { Uhr } from "./kern/uhr";
 import type { SimDef } from "./kern/typen";
 import * as SW from "./schwingkreis/physik";
 import { SCHWINGKREIS, statusText as swStatus } from "./schwingkreis/def";
-import { SCHWING_L_KERN, SCHWING_LEVEL } from "./schwingkreis/kurs";
+import { SCHWING_L_KERN, SCHWING_L_X, SCHWING_LEVEL } from "./schwingkreis/kurs";
 import * as KO from "./kondensator/physik";
 import { KONDENSATOR, statusText as koStatus } from "./kondensator/def";
 import { KOND_LEVEL, MATERIAL_X } from "./kondensator/kurs";
 import * as RC from "./rc/physik";
 import { RC_KREIS, statusText as rcStatus } from "./rc/def";
-import { RC_LEVEL, RC_TAU_ENTLADEN } from "./rc/kurs";
+import { RC_LEVEL } from "./rc/kurs";
 import * as IN from "./induktion/physik";
 import { INDUKTION, statusText as inStatus } from "./induktion/def";
 import { INDUKTION_LEVEL, MAGNET_X } from "./induktion/kurs";
@@ -189,7 +189,7 @@ function schwingTest(fail: Fail) {
   const l1 = SCHWING_LEVEL[0]!;
   const ok = (u: Record<string, number | boolean>) => pruefeZustand(l1, def, { ...levelStart(def, l1), ...u }).ok;
   if (!ok({ C: 3.4e-6 }) || !ok({ C: 3.3e-6 }) || ok({ C: 2e-6 }) || ok({ C: 3.4e-6, n: 500 }) || ok({ C: 3.4e-6, kern: true }) || ok({ C: 3.4e-6, schwingen: false })) fail(w, "Level 1: Prüfung");
-  if (!pruefeErgebnis(SCHWING_LEVEL[1]!, SCHWING_L_KERN * 1.04).ok || pruefeErgebnis(SCHWING_LEVEL[1]!, SCHWING_L_KERN * 1.1).ok) fail(w, "Level 2: Toleranz");
+  if (!pruefeErgebnis(SCHWING_LEVEL[1]!, SCHWING_L_X * 1.04).ok || pruefeErgebnis(SCHWING_LEVEL[1]!, SCHWING_L_X * 1.1).ok) fail(w, "Level 2: Toleranz");
   for (const z of [{}, { schwingen: true }, { schwingen: true, R: 100 }, { schwingen: true, R: 900 }, { betrieb: 1 }]) if (!swStatus(SW.normalisiere(z))) fail(w, "Status leer");
   // Zeitverlauf
   const zt = def.zeit!;
@@ -301,7 +301,7 @@ function rcTest(fail: Fail) {
   let tab = leereTabelle();
   for (const t of [0, 1, 2, 3, 4, 5, 6]) { const r = uebernehmen(def, p, tab, 30, t); if (r.fehler) fail(w, r.fehler); tab = r.tabelle; }
   const lauf = auswerten(def.auswertungen[0]!, tab);
-  if ("fehler" in lauf.ergebnis || rel(lauf.ergebnis.wert, RC_TAU_ENTLADEN) > 0.01) fail(w, `τ aus ln(I): ${JSON.stringify(lauf.ergebnis)}`);
+  if ("fehler" in lauf.ergebnis || rel(lauf.ergebnis.wert, RC.tau(RC.normalisiere(p))) > 0.01) fail(w, `τ aus ln(I): ${JSON.stringify(lauf.ergebnis)}`);
   if (def.messen(p).ok) fail(w, "Messen ohne Zeit soll nicht gehen");
   if (JSON.stringify(tabelleAusJson(JSON.parse(JSON.stringify(tab)), def)) !== JSON.stringify(tab)) fail(w, "Tabelle übersteht JSON nicht");
   // Auswertung ohne Strom unter 1 µA: zu wenig Punkte

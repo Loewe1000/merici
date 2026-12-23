@@ -121,7 +121,7 @@ function pruefeTaste(a: AufgabeK, taste: number, ziel: number, zielTon: Ton | un
     return {
       richtig: false,
       fehlercode: "oktave",
-      hinweis: a.reiz.art === "noten" ? "Der Buchstabe stimmt, aber die Oktave nicht. Prüfe, wie hoch die Note im System steht." : "Der Buchstabe stimmt, aber die Oktave nicht. Achte auf die Striche am Namen.",
+      hinweis: a.reiz?.art === "noten" ? "Der Buchstabe stimmt, aber die Oktave nicht. Prüfe, wie hoch die Note im System steht." : "Der Buchstabe stimmt, aber die Oktave nicht. Achte auf die Striche am Namen.",
     };
   }
   if (Math.abs(taste - ziel) <= 2) {

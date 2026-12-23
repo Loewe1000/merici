@@ -205,8 +205,9 @@ export function Geodreieck({ svgRef, VW, VH, u, start, rimOnly = false }: {
       <circle className="geo-corner" cx={H - 20} cy={-7} r={22} onPointerDown={onDown("rotate")} />
       <g className="geo-knob" onPointerDown={onDown("rotate")}>
         <circle cx={knob[0]} cy={knob[1]} r={19} />
-        <path d={`M ${knob[0] - 8} ${knob[1] + 3} A 8.5 8.5 0 1 1 ${knob[0] + 3} ${knob[1] + 8}`} />
-        <path className="geo-knob-head" d={`M ${knob[0] - 12} ${knob[1] - 1} L ${knob[0] - 8} ${knob[1] + 5} L ${knob[0] - 3} ${knob[1] + 0.5}`} />
+        {/* Bogen mit Spitzen an beiden Enden: in beide Richtungen drehen (der einfache Kreispfeil gehört zu „Zurücksetzen“) */}
+        <path d={`M ${knob[0] - 8} ${knob[1] + 5} A 9 9 0 1 1 ${knob[0] + 8} ${knob[1] + 5}`} />
+        <path className="geo-knob-head" d={`M ${knob[0] - 13} ${knob[1] + 3} L ${knob[0] - 7.5} ${knob[1] + 5.5} L ${knob[0] - 5} ${knob[1]} M ${knob[0] + 5} ${knob[1]} L ${knob[0] + 7.5} ${knob[1] + 5.5} L ${knob[0] + 13} ${knob[1] + 3}`} />
       </g>
     </g>
   );

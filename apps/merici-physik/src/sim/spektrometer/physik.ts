@@ -2,7 +2,9 @@
 //
 // Aufbau: Spaltlampe, Kollimator, Strichgitter mit g = 1/(Linien je mm), Fernrohr auf einem Drehtisch mit Winkelskala. Hauptmaxima: g·sin(α) = k·λ.
 // Lampen: Wasserstoff (Balmer-Serie, aus dem Bohrschen Niveauschema), Helium, Natrium, Quecksilber, Neon (Listen der stärksten sichtbaren Linien) und eine
-// Glühlampe mit kontinuierlichem Spektrum. Natriumdampf im Strahlengang schluckt die Resonanzlinie (589 nm) aus dem Licht (Schattenversuch).
+// Glühlampe mit kontinuierlichem Spektrum. Dazu Leuchtstoffröhre (Quecksilberlinien und Leuchtstoff-Banden), weiße LED (blauer Chip und gelber Leuchtstoff),
+// eine unbeschriftete Gasröhre, Sternlicht (Kontinuum mit dunklen Linien) und eine Entladung mit einfach ionisiertem Helium (He⁺, wasserstoffähnlich).
+// Natriumdampf im Strahlengang schluckt die Resonanzlinie (589 nm) aus dem Licht (Schattenversuch).
 // Linien, die näher zusammenliegen als das Fernrohr trennt (Natrium-D-Linien 589,0 und 589,6 nm: nur mit dem Gitter mit 1200 Linien je mm), erscheinen als eine.
 import { C_LICHT, E_LADUNG, H_PLANCK } from "../kern/welle";
 
@@ -40,8 +42,12 @@ export interface Lampe {
   symbol: string;
   niveaus: Niveau[];
   linien: Linie[];
-  /** kontinuierliches Spektrum (Glühlampe) */
+  /** kontinuierliches Spektrum (Glühlampe, Sternlicht) */
   kontinuum?: boolean;
+  /** breite Banden (Leuchtstoffe): Gaußprofile mit Mitte und Breite (Standardabweichung) in nm */
+  baender?: { nm: number; sigma: number; hell: number }[];
+  /** dunkle Linien im Kontinuum (Absorption auf dem Weg, z. B. in der Sternhülle), Wellenlängen in nm */
+  dunkel?: number[];
 }
 
 /** Wasserstoff: Niveaus n = 1 bis 6 nach Bohr/Rydberg, Linien der Balmer-Serie (n → 2) für n = 3 bis 6 sichtbar */
@@ -93,11 +99,25 @@ const quecksilber = (): Lampe => {
   return { id: 3, name: "Quecksilber", symbol: "Hg", niveaus, linien };
 };
 
+/** Rydberg-Konstante für He⁺ (mit der Mitbewegung des Heliumkerns) in 1/m */
+export const R_HE = 1.0972227e7;
+/** He⁺: Energieniveaus wie beim Wasserstoff, mit Kernladungszahl 2; sichtbar sind die Sprünge auf n = 4 und der Sprung 4 nach 3 */
+const heliumIon = (): Lampe => {
+  const e1 = (H_PLANCK * C_LICHT * R_HE * 4) / EV;
+  const niveaus: Niveau[] = [3, 4, 6, 7, 8, 9].map((n) => ({ id: `n${n}`, name: `n = ${n}`, e: e1 * (1 - 1 / (n * n)) }));
+  const nm = (n: number, m: number) => 1e9 / (R_HE * 4 * (1 / (m * m) - 1 / (n * n)));
+  const linien: Linie[] = [6, 7, 8, 9].map((n, i) => ({ nm: nm(n, 4), hell: [0.8, 0.65, 0.5, 0.35][i]!, von: `n${n}`, nach: "n4" }));
+  linien.push({ nm: nm(4, 3), hell: 1, von: "n4", nach: "n3" });
+  return { id: 10, name: "Helium-Ionen", symbol: "He⁺", niveaus, linien };
+};
+
+const HELIUM_LINIEN: Linie[] = [{ nm: 447.1, hell: 0.5 }, { nm: 471.3, hell: 0.25 }, { nm: 492.2, hell: 0.3 }, { nm: 501.6, hell: 0.6 }, { nm: 587.6, hell: 1 }, { nm: 667.8, hell: 0.45 }, { nm: 706.5, hell: 0.3 }];
+
 export const LAMPEN: readonly Lampe[] = [
   wasserstoff(),
   {
     id: 1, name: "Helium", symbol: "He", niveaus: [],
-    linien: [{ nm: 447.1, hell: 0.5 }, { nm: 471.3, hell: 0.25 }, { nm: 492.2, hell: 0.3 }, { nm: 501.6, hell: 0.6 }, { nm: 587.6, hell: 1 }, { nm: 667.8, hell: 0.45 }, { nm: 706.5, hell: 0.3 }],
+    linien: HELIUM_LINIEN,
   },
   natrium(),
   quecksilber(),
@@ -106,6 +126,15 @@ export const LAMPEN: readonly Lampe[] = [
     linien: [{ nm: 585.2, hell: 0.9 }, { nm: 588.2, hell: 0.5 }, { nm: 603.0, hell: 0.4 }, { nm: 607.4, hell: 0.7 }, { nm: 614.3, hell: 0.8 }, { nm: 626.6, hell: 0.5 }, { nm: 633.4, hell: 0.6 }, { nm: 640.2, hell: 1 }, { nm: 650.7, hell: 0.7 }, { nm: 692.9, hell: 0.6 }, { nm: 703.2, hell: 0.5 }],
   },
   { id: 5, name: "Glühlampe", symbol: "", niveaus: [], linien: [], kontinuum: true },
+  {
+    id: 6, name: "Leuchtstoffröhre", symbol: "", niveaus: [],
+    linien: [{ nm: 404.7, hell: 0.25 }, { nm: 435.8, hell: 0.7 }, { nm: 546.1, hell: 0.9 }, { nm: 577.0, hell: 0.3 }, { nm: 579.1, hell: 0.3 }],
+    baender: [{ nm: 450, sigma: 14, hell: 0.3 }, { nm: 544, sigma: 8, hell: 0.45 }, { nm: 611, sigma: 9, hell: 0.85 }, { nm: 580, sigma: 40, hell: 0.15 }],
+  },
+  { id: 7, name: "Weiße LED", symbol: "", niveaus: [], linien: [], baender: [{ nm: 450, sigma: 11, hell: 1 }, { nm: 565, sigma: 55, hell: 0.65 }] },
+  { id: 8, name: "Röhre X", symbol: "?", niveaus: [], linien: HELIUM_LINIEN },
+  { id: 9, name: "Sternlicht", symbol: "", niveaus: [], linien: [], kontinuum: true, dunkel: [410.3, 434.2, 486.3, 589.3, 656.5] },
+  heliumIon(),
 ];
 
 export const K = {
@@ -144,9 +173,13 @@ export type SpektroZustand = {
   /** Natriumdampf im Strahlengang */
   dampf: boolean;
   ablesefehler: boolean;
+  /** 1: Den Winkel liest das Kind am Nonius ab (keine Zahl am Teilkreis) */
+  ablesen: number;
+  /** Wellenlängen im Termschema und im Übersichtsspektrum anzeigen */
+  lambdaZeigen: boolean;
 };
 
-export const START: SpektroZustand = { lampe: 3, gitter: 600, winkel: 0, fein: 0, dampf: false, ablesefehler: false };
+export const START: SpektroZustand = { lampe: 3, gitter: 600, winkel: 0, fein: 0, dampf: false, ablesefehler: false, ablesen: 0, lambdaZeigen: true };
 
 const grenze = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const raster = (v: number, s: number) => Number((Math.round(v / s) * s).toFixed(6));
@@ -163,6 +196,8 @@ export function normalisiere(z: Partial<Record<string, number | boolean>>): Spek
     fein: raster(grenze(zahl(z.fein, START.fein), Math.max(-1, -w), Math.min(1, K.winkelMax - w)), 0.01),
     dampf: typeof z.dampf === "boolean" ? z.dampf : START.dampf,
     ablesefehler: typeof z.ablesefehler === "boolean" ? z.ablesefehler : START.ablesefehler,
+    ablesen: zahl(z.ablesen, START.ablesen) >= 0.5 ? 1 : 0,
+    lambdaZeigen: typeof z.lambdaZeigen === "boolean" ? z.lambdaZeigen : START.lambdaZeigen,
   };
 }
 
@@ -218,26 +253,43 @@ export function sichtLinien(z: SpektroZustand, k: number): SichtLinie[] {
   return out;
 }
 
+/** Dunkle Linien im Kontinuum in der Ordnung k (Sternlicht; Natriumdampf vor einem Kontinuum) */
+export function dunkleLinien(z: SpektroZustand, k: number): SichtLinie[] {
+  const lampe = lampeVon(z);
+  if (!lampe.kontinuum) return [];
+  const nm = [...(lampe.dunkel ?? [])];
+  if (z.dampf && !nm.some((x) => Math.abs(x - K.resonanz) < 1.2)) nm.push(K.resonanz);
+  return nm.flatMap((l) => {
+    const w = l >= K.sichtbar[0] && l <= K.sichtbar[1] ? linienWinkel(z, l, k) : null;
+    return w === null ? [] : [{ nm: l, hell: 1, winkel: w, ordnung: k, anzahl: 1 }];
+  });
+}
+
 /** Linie, die mit dem Fadenkreuz getroffen wird (alle Ordnungen, die es gibt), sonst null */
 export function imFadenkreuz(z: SpektroZustand): SichtLinie | null {
   const a = alpha(z);
   for (const k of ORDNUNGEN) {
-    const treffer = sichtLinien(z, k).filter((l) => l.hell > 0.05 && Math.abs(l.winkel - a) <= K.fadenTol).sort((x, y) => Math.abs(x.winkel - a) - Math.abs(y.winkel - a))[0];
+    const treffer = [...sichtLinien(z, k), ...dunkleLinien(z, k)].filter((l) => l.hell > 0.05 && Math.abs(l.winkel - a) <= K.fadenTol).sort((x, y) => Math.abs(x.winkel - a) - Math.abs(y.winkel - a))[0];
     if (treffer) return treffer;
   }
   return null;
 }
 
-/** Helligkeit des Spektrums im Gesichtsfeld des Fernrohrs bei der Winkelstellung `a` (Glühlampe: Kontinuum mit Absorptionslinie) */
+/** Helligkeit (0 bis 1) des breiten Anteils bei der Wellenlänge nm: Kontinuum oder Leuchtstoff-Banden, ohne Linien */
+export function breiteHelligkeit(lampe: Lampe, nm: number): number {
+  if (lampe.kontinuum) return 1;
+  return Math.min(1, (lampe.baender ?? []).reduce((s, b) => s + b.hell * Math.exp(-((nm - b.nm) ** 2) / (2 * b.sigma ** 2)), 0));
+}
+/** hat die Lampe einen breiten Anteil (Kontinuum oder Banden)? */
+export const hatBreit = (lampe: Lampe): boolean => lampe.kontinuum === true || lampe.baender !== undefined;
+
+/** Helligkeit des breiten Spektrums im Gesichtsfeld des Fernrohrs bei der Winkelstellung `a` (mit dunklen Linien) */
 export function kontinuumHell(z: SpektroZustand, a: number, k: number): { nm: number; hell: number } | null {
   const s = (gitterKonstante(z) * Math.sin((a * Math.PI) / 180)) / k;
   const nm = s * 1e9;
   if (nm < K.sichtbar[0] || nm > K.sichtbar[1]) return null;
-  let hell = 1;
-  if (z.dampf) {
-    const w = linienWinkel(z, K.resonanz, k);
-    if (w !== null) hell *= 1 - (1 - K.durchlass) * Math.exp(-((a - w) ** 2) / (2 * (K.linienBreite * 1.4) ** 2));
-  }
+  let hell = breiteHelligkeit(lampeVon(z), nm);
+  for (const d of dunkleLinien(z, k)) hell *= 1 - (1 - K.durchlass) * Math.exp(-((a - d.winkel) ** 2) / (2 * (K.linienBreite * 1.4) ** 2));
   return { nm, hell };
 }
 
@@ -254,7 +306,7 @@ export const niveau = (lampe: Lampe, id: string): Niveau => lampe.niveaus.find((
 
 /** Hauptquantenzahl des oberen Niveaus einer Wasserstofflinie (sonst 0) */
 export function balmerN(z: SpektroZustand, l: SichtLinie): number {
-  if (z.lampe !== 0 || !l.von) return 0;
+  if ((z.lampe !== 0 && z.lampe !== 10) || !l.von) return 0;
   return Number(l.von.slice(1));
 }
 
@@ -268,7 +320,10 @@ export function kennzahlen(z: SpektroZustand): Record<string, number | string | 
     linieImFadenkreuz: l !== null,
     lambdaImFadenkreuz: l ? Number(l.nm.toFixed(2)) : 0,
     ordnungImFadenkreuz: l ? l.ordnung : 0,
-    dunkelImFadenkreuz: lampe.kontinuum === true && z.dampf && (kontinuumHell(z, alpha(z), 1)?.hell ?? 1) < 0.5,
+    dunkelImFadenkreuz: lampe.kontinuum === true && (kontinuumHell(z, alpha(z), 1)?.hell ?? 1) < 0.5,
+    /** Wellenlänge und Helligkeit des breiten Spektrums am Fadenkreuz (1. Ordnung, 0: dort ist keine) */
+    wellenlaengeFeld: hatBreit(lampe) ? Number((kontinuumHell(z, alpha(z), 1)?.nm ?? 0).toFixed(1)) : 0,
+    hellFeld: hatBreit(lampe) ? Number((kontinuumHell(z, alpha(z), 1)?.hell ?? 0).toFixed(3)) : 0,
     dunkleLinie: z.dampf,
     zahlLinien: sichtLinien(z, 1).length,
   };
@@ -281,5 +336,10 @@ export function teilkreisHinweis(z: SpektroZustand): string {
   if (a <= 1e-6 && z.winkel > 0) return "Der Teilkreis beginnt bei 0°. Weiter lässt sich das Fernrohr nicht drehen; eine kleinere Eingabe bleibt hier stehen.";
   return "";
 }
+
+/** Nonius: Teilung der Hauptskala und Ablesegenauigkeit in Grad */
+export const NONIUS = { haupt: 0.5, teile: 10, schritt: 0.05 } as const;
+/** Winkel, wie ihn der Nonius zeigt (auf 0,05°) */
+export const noniusWinkel = (z: SpektroZustand): number => Number((Math.round(winkelAblesen(z) / NONIUS.schritt) * NONIUS.schritt).toFixed(2));
 
 export const WINKEL_STELLEN = 2;

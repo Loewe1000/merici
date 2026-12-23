@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, ChevronLeft, Lightbulb, RotateCcw, X } from "lucide-react";
 import { UnitMath } from "@schule/luecken/src/ui/content/unitMath";
 import { RichText } from "../../ui/content/richText";
+import { MehrAntworten } from "./MehrAntworten";
 import { SymbolMath } from "../../ui/content/symbolMath";
-import { levelStart, messwerteFuerZiel, pruefeLevel, type Eingabe, type KursKapitel, type KursLevel, type Pruefung } from "../kern/kurs";
+import { levelStart, messplanStimmt, messwerteFuerZiel, pruefeLevel, type Eingabe, type KursKapitel, type KursLevel, type Pruefung } from "../kern/kurs";
 import type { KursEintrag } from "../kurse";
 import { folgeLevel, aktualisiere, type LevelStand } from "./fortschritt";
 import { fortschrittSpeicher } from "./speicher";
@@ -13,6 +14,7 @@ import { SIMS } from "../registry";
 import type { Messtabelle, SimZustand } from "../kern/typen";
 import { SimPlayer } from "../ui/SimPlayer";
 import { Auswahl } from "./Auswahl";
+import { Kapitelschluss } from "./Kapitelschluss";
 import { levelAusEntwurf, levelEntwurf } from "./entwurf";
 import { leseEntwurf } from "./serverSpeicher";
 import { useEntwurf } from "./useEntwurf";
@@ -37,6 +39,12 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
   const [wahl, setWahl] = useState<number | null>(entwurf?.wahl ?? null);
   const [wahlFest, setWahlFest] = useState(entwurf?.wahlFest ?? false);
   const [vorherErinnern, setVorherErinnern] = useState(false);
+  const messplan = level.messplan;
+  const [planWahl, setPlanWahl] = useState<(number | null)[]>(() => entwurf?.plan ?? messplan?.map(() => null) ?? []);
+  const [planFest, setPlanFest] = useState(entwurf?.planFest ?? false);
+  /** Wahl beim letzten Prüfen des Plans: nur sie wird markiert und erklärt, bis das Kind neu wählt */
+  const [planGeprueft, setPlanGeprueft] = useState<(number | null)[] | null>(null);
+  const [planErinnern, setPlanErinnern] = useState(false);
   const [begruendung, setBegruendung] = useState<number | null>(entwurf?.begruendung ?? null);
   const [ursache, setUrsache] = useState<number | null>(entwurf?.ursache ?? null);
   /** Auswahl, die beim letzten Prüfen galt: nur dann wird sie als richtig oder falsch markiert */
@@ -44,20 +52,25 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
   const [verstanden, setVerstanden] = useState<number | null>(null);
   // „Noch nicht“ gilt für den geprüften Stand: verstellt das Kind danach etwas, verschwindet die alte Meldung
   const zBeimPruefen = useRef<SimZustand | null>(null);
-  useEffect(() => { if (pruefung && !pruefung.ok && zBeimPruefen.current && zBeimPruefen.current !== z) setPruefung(null); }, [z, pruefung]);
+  const tabBeimPruefen = useRef<Messtabelle | null>(null);
+  useEffect(() => { if (pruefung && !pruefung.ok && ((zBeimPruefen.current && JSON.stringify(zBeimPruefen.current) !== JSON.stringify(z)) || (tabBeimPruefen.current && tabBeimPruefen.current !== tab))) setPruefung(null); }, [z, tab, pruefung]);
   const geschafft = pruefung?.ok === true;
-  useEntwurf(level.id, () => (geschafft ? null : levelEntwurf(def, level, { zustand: z, tabelle: alleZeilen.current, text, wahl, wahlFest, begruendung, ursache, tipps })));
+  useEntwurf(level.id, () => (geschafft ? null : levelEntwurf(def, level, { zustand: z, tabelle: alleZeilen.current, text, wahl, wahlFest, begruendung, ursache, tipps, ...(messplan ? { plan: planWahl, planFest } : {}) })));
   const werkzeuge = level.setup.werkzeuge ?? [];
   const folge = useMemo(() => folgeLevel(kurs.kapitel, level.id), [kurs, level.id]);
   const nummer = nr ?? kurs.kapitel.flatMap((k) => k.level).findIndex((l) => l.id === level.id) + 1;
   const vorhersagePhase = ziel.typ === "vorhersage" && !wahlFest;
+  /** Messplan noch offen (nach der Vorhersage, falls es eine gibt) */
+  const planPhase = !!messplan && !planFest && !vorhersagePhase;
+  /** vor dem Versuch: zu sehen, aber noch nicht bedienbar */
+  const gesperrtVorab = vorhersagePhase || planPhase;
   const zeigeTabelle = werkzeuge.includes("tabelle") || ziel.typ === "ergebnis" || ziel.typ === "messreihe" || ziel.typ === "kontrollreihe";
   const anzeige = ziel.typ === "ergebnis" ? ziel.anzeige : undefined;
 
   const pruefen = () => {
     const e: Eingabe = { zustand: z };
     if (ziel.typ === "ergebnis") { const v = parseZahl(text); e.ergebnis = anzeige ? v / anzeige.faktor : v; }
-    if (ziel.typ === "messreihe" || ziel.typ === "kontrollreihe") e.tabelle = tab;
+    if (ziel.typ === "messreihe" || ziel.typ === "kontrollreihe" || ziel.typ === "ergebnis" || ziel.typ === "vorhersage") e.tabelle = tab;
     if (ziel.typ === "vorhersage") { e.wahl = wahl ?? undefined; e.begruendung = begruendung ?? undefined; }
     if (ziel.typ === "fehlersuche") e.ursache = ursache ?? undefined;
     // ohne Antwort auf die Auswahlfrage nur erinnern, das zählt nicht als Versuch
@@ -65,14 +78,23 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
     if (ziel.typ === "fehlersuche" && ursache === null) { setPruefung({ ok: false, meldung: "Wähle auch, was falsch eingestellt war.", teile: [] }); return; }
     const p = pruefeLevel(level, def, e);
     zBeimPruefen.current = z;
+    tabBeimPruefen.current = tab;
     setPruefung(p);
     setGeprueft({ begruendung, ursache });
-    aktualisiere(speicher, kurs.id, level.id, (a) => ({ versuche: a.versuche + 1, geschafft: p.ok, tipps: p.ok && !a.geschafft ? tipps : a.tipps }));
+    if (!p.zaehltNicht) aktualisiere(speicher, kurs.id, level.id, (a) => ({ versuche: a.versuche + 1, geschafft: p.ok, tipps: p.ok && !a.geschafft ? tipps : a.tipps }));
   };
 
   const von = () => {
     setNeustart((n) => n + 1);
     setPruefung(null); setGeprueft(null); setTab({ zeilen: [] }); setZ(levelStart(def, level)); setText("");
+  };
+
+  const planPruefen = () => {
+    if (!messplan) return;
+    if (planWahl.some((w) => w === null)) { setPlanErinnern(true); return; }
+    setPlanErinnern(false);
+    setPlanGeprueft(planWahl);
+    if (messplanStimmt(messplan, planWahl)) setPlanFest(true);
   };
 
   /** Markierung der gewählten Antwort, solange sie beim letzten Prüfen gewählt war */
@@ -88,6 +110,9 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
   useEffect(() => { if (pruefung && !pruefung.ok) rueckEl.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [pruefung]);
   useEffect(() => { if (tipps > 0) tippsEl.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [tipps]);
   useEffect(() => { if (geschafft) geschafftEl.current?.scrollIntoView({ block: "start", behavior: "smooth" }); }, [geschafft]);
+  const planEl = useRef<HTMLElement>(null);
+  // nach dem Prüfen des Plans zur ersten falschen Antwort und ihrer Erklärung rollen
+  useEffect(() => { planEl.current?.querySelector(".kurs-plan-erklaerung")?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [planGeprueft]);
   /** In der Vorhersage ist der Versuch schon zu sehen, aber noch nicht bedienbar */
   const alleRegler = useMemo(() => def.regler.map((r) => r.id), [def]);
 
@@ -104,18 +129,20 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
   const aufgabeKopf = {
     titel: level.titel,
     plakette: alt?.geschafft ? <span className="kurs-schon-schild"><Check size={14} aria-hidden="true" /> schon geschafft</span> : undefined,
-    frage: (level.fragen?.vorher && !geschafft) || (!vorhersagePhase && ziel.typ === "vorhersage" && wahl !== null) ? (
-      <>
-        {level.fragen?.vorher && !geschafft && <p className="kurs-frage"><strong>Überlege zuerst:</strong> <RichText text={level.fragen.vorher} /></p>}
-        {!vorhersagePhase && ziel.typ === "vorhersage" && wahl !== null && (
-          <p className="kurs-vorhersage-fest"><strong>Deine Vorhersage:</strong> <RichText text={ziel.vorhersage.optionen[wahl]!} /></p>
-        )}
-      </>
-    ) : undefined,
+    frage: !vorhersagePhase && ziel.typ === "vorhersage" && wahl !== null
+      ? <p className="kurs-vorhersage-fest"><strong>Deine Vorhersage:</strong> <RichText text={ziel.vorhersage.optionen[wahl]!} /></p>
+      : undefined,
     inhalt: (
       <div className="kurs-labor-aufgabe">
-        <p className="kurs-kapitelname">{kapitel.titel}</p>
+        {level.anknuepfung && <p className="kurs-anknuepfung"><RichText text={level.anknuepfung} /></p>}
         <p className="kurs-aufgabe-text"><RichText text={level.aufgabe} /></p>
+        {level.fragen?.vorher && !geschafft && <p className="kurs-frage"><strong>Überlege zuerst:</strong> <RichText text={level.fragen.vorher} /></p>}
+        {messplan && planFest && (
+          <div className="kurs-plan-fest">
+            <strong>Dein Messplan:</strong>
+            <ul>{messplan.map((f, i) => <li key={i}><RichText text={f.optionen[f.richtig]!} /></li>)}</ul>
+          </div>
+        )}
       </div>
     ),
   };
@@ -123,13 +150,24 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
   const antwort = vorhersagePhase && ziel.typ === "vorhersage" ? (
     <section className="kurs-labor-teil" aria-label="Vorhersage">
       <Auswahl def={ziel.vorhersage} saat={level.id + ":vorhersage"} wahl={wahl} onWahl={setWahl} />
-      {/* nicht gesperrt (blasse Knöpfe sind schlecht lesbar): ohne Wahl erinnert der Knopf an die Wahl */}
-      <button type="button" className="button primary big" aria-describedby="kurs-vorher-hinweis" onClick={() => { if (wahl === null) setVorherErinnern(true); else setWahlFest(true); }}>Festlegen und ausprobieren</button>
-      <p id="kurs-vorher-hinweis" className={"kurs-labor-hinweis" + (vorherErinnern && wahl === null ? " erinnern" : "")} role={vorherErinnern ? "status" : undefined}>{vorherErinnern && wahl === null ? "Wähle zuerst, was du erwartest. Danach kannst du den Versuch bedienen." : ""}</p>
+    </section>
+  ) : planPhase && messplan ? (
+    <section ref={planEl} className="kurs-labor-teil kurs-plan" aria-label="Messplan">
+      <h2>Erst planen, dann messen</h2>
+      {messplan.map((f, i) => {
+        const w = planWahl[i] ?? null;
+        const geprueftW = w !== null && planGeprueft?.[i] === w;
+        return (
+          <div key={i} className="kurs-plan-frage">
+            <Auswahl def={f} saat={`${level.id}:plan:${i}`} wahl={w} urteil={geprueftW ? (w === f.richtig ? "richtig" : "falsch") : null} onWahl={(neu) => setPlanWahl((alt2) => messplan.map((_, j) => (j === i ? neu : alt2[j] ?? null)))} />
+            {geprueftW && w !== f.richtig && <p className="kurs-plan-erklaerung" role="status">{f.erklaerung ? <RichText text={f.erklaerung} /> : "Das passt noch nicht. Wähle neu."}</p>}
+          </div>
+        );
+      })}
     </section>
   ) : (
     <>
-      <section className={"kurs-labor-teil kurs-ziel" + (ziel.typ === "zustand" ? " kompakt" : "")} aria-label="Ziel und Prüfung">
+      <section className={"kurs-labor-teil kurs-ziel" + (ziel.typ === "zustand" ? " kompakt" : "") + (geschafft ? " erreicht" : "")} aria-label="Ziel und Prüfung">
         {ziel.typ === "zustand" && <ZielListe titel="Das musst du erreichen" texte={ziel.bedingungen.map((b) => b.beschreibung)} pruefung={pruefung} />}
         {ziel.typ === "fehlersuche" && (
           <>
@@ -157,7 +195,7 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
               />
               {(anzeige?.einheit ?? ziel.einheit) && <span className="kurs-einheit"><UnitMath unit={anzeige?.einheit ?? ziel.einheit} slash={false} /></span>}
             </span>
-            <p id="kurs-ergebnis-hilfe" className="muted small-print">{(anzeige?.einheit ?? ziel.einheit) ? "Gib die Zahl in der Einheit hinter dem Feld ein. " : "Gib die Zahl ein. "}Zehnerpotenzen schreibst du so: 2,5e3 oder 2,5 · 10^3. Das Ergebnis darf um {String(Number((ziel.relTol * 100).toPrecision(2))).replace(".", ",")} % abweichen.</p>
+            <p id="kurs-ergebnis-hilfe" className="muted small-print">{(anzeige?.einheit ?? ziel.einheit) ? "Gib die Zahl in der Einheit hinter dem Feld ein. " : "Gib die Zahl ein. "}Zehnerpotenzen schreibst du so: {zehnerBeispiel(ziel.wert * (anzeige?.faktor ?? 1))}. Das Ergebnis darf um {String(Number((ziel.relTol * 100).toPrecision(2))).replace(".", ",")} % abweichen.</p>
           </div>
         )}
         {ziel.typ === "vorhersage" && (
@@ -169,7 +207,7 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
 
         <div ref={rueckEl} className={"kurs-rueck" + (pruefung ? (pruefung.ok ? " ok" : " nein") : "")} role="status" aria-live="polite">
           {pruefung && (pruefung.ok ? <Check size={22} aria-hidden="true" /> : <X size={22} aria-hidden="true" />)}
-          {pruefung && <span>{pruefung.meldung}</span>}
+          {pruefung && <span><RichText text={pruefung.meldung} /></span>}
         </div>
         {tipps > 0 && (
         <section ref={tippsEl} className="kurs-tipps" aria-label="Tipps">
@@ -177,6 +215,7 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
         </section>
       )}
         <div className="kurs-knoepfe">
+          {!geschafft && <MehrAntworten />}
           <button type="button" className="button primary big kurs-pruefen" disabled={!kannPruefen} onClick={pruefen}>Prüfen</button>
           <button type="button" className="button secondary kurs-klein" onClick={von} aria-label="Von vorn" title="Von vorn: alles zurück auf den Anfang"><RotateCcw size={18} aria-hidden="true" /><span className="kk-text">Von vorn</span></button>
           {tipps < 3 && !geschafft && (
@@ -209,6 +248,7 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
               )}
             </div>
           )}
+          <Kapitelschluss kurs={kurs} levelId={level.id} />
           <div className="kurs-knoepfe">
             {folge
               ? <a className="button primary big" href={`#/kurs/${kurs.id}/${folge}`}>Nächstes Level <ArrowRight size={20} aria-hidden="true" /></a>
@@ -220,32 +260,58 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
     </>
   );
 
+  /** Vor dem Versuch: der Knopf steht fest unter der Spalte mit Aufgabe und Fragen.
+   *  Er ist nicht gesperrt (blasse Knöpfe sind schlecht lesbar): ohne Wahl erinnert er an die Wahl */
+  const erinnerung = vorhersagePhase
+    ? (vorherErinnern && wahl === null ? "Wähle zuerst, was du erwartest. Danach kannst du den Versuch bedienen." : "")
+    : (planErinnern && planWahl.some((w) => w === null) ? "Beantworte zuerst alle Fragen. Danach kannst du den Versuch bedienen." : "");
+  const antwortFuss = gesperrtVorab ? (
+    <>
+      <p className="kurs-labor-hinweis erinnern" role="status">{erinnerung}</p>
+      {vorhersagePhase
+        ? <button type="button" className="button primary big" onClick={() => { if (wahl === null) setVorherErinnern(true); else setWahlFest(true); }}>Festlegen und ausprobieren</button>
+        : <button type="button" className="button primary big" onClick={planPruefen}>Plan prüfen und messen</button>}
+    </>
+  ) : undefined;
+
   return (
     <main className="kurs-level">
       <SimPlayer
         key={neustart}
         simId={level.sim}
         start={neustart === 0 && entwurf ? entwurf.zustand : level.setup.start}
+        ansicht={level.setup.ansicht}
         startTabelle={neustart === 0 ? entwurf?.tabelle : undefined}
-        gesperrt={vorhersagePhase ? alleRegler : level.setup.gesperrt}
+        gesperrt={gesperrtVorab ? alleRegler : level.setup.gesperrt}
         modus={level.setup.schema ? "schema" : "real"}
-        tabelle={zeigeTabelle && !vorhersagePhase}
+        tabelle={zeigeTabelle && !gesperrtVorab}
         auswertung={werkzeuge.includes("auswertung")}
         auswertungen={level.setup.auswertungen}
         fehlerquellen={ziel.typ === "fehlersuche" || werkzeuge.includes("fehlerquellen")}
         spulendaten={werkzeuge.includes("spulendaten") || werkzeuge.includes("geraetedaten")}
         mindestMessungen={ziel.typ === "messreihe" || ziel.typ === "kontrollreihe" ? ziel.n : ziel.typ === "ergebnis" ? ziel.mindest : undefined}
         ergebnisVerbergen={level.setup.ergebnisVerbergen}
+        steigungVerbergen={level.setup.steigungVerbergen}
         onZustand={setZ}
         onTabelle={(t, alle) => { setTab(t); alleZeilen.current = alle; }}
         fehlersuche={ziel.typ === "fehlersuche"}
         anzeigen={level.anzeigen}
         levelId={level.id}
-        vorhersage={vorhersagePhase}
-        labor={{ navigation, aufgabe: aufgabeKopf, antwort, antwortGross: vorhersagePhase }}
+        vorhersage={gesperrtVorab}
+        freigegeben={!gesperrtVorab && (ziel.typ === "vorhersage" || !!messplan)}
+        ohneErklaerung={level.setup.ohneErklaerung}
+        labor={{ navigation, aufgabe: aufgabeKopf, antwort, antwortFuss, einSpalte: gesperrtVorab }}
       />
     </main>
   );
+}
+
+/** Beispiel zur Schreibweise: Vorzeichen des Exponenten wie beim Ergebnis, aber nie dessen Exponent (das Beispiel verrät nichts) */
+function zehnerBeispiel(wert: number): string {
+  const e = Math.floor(Math.log10(Math.abs(wert)));
+  // kleine Ergebnisse bis 10⁻⁶ bekommen ein Beispiel in ihrer Nähe, sehr kleine eines weit unten
+  const bsp = e < -6 ? (e === -8 ? -10 : -8) : e < 0 ? (e === -3 ? -5 : -3) : Math.abs(e - 3) <= 1 ? 6 : 3;
+  return `2,5e${bsp} oder 2,5 · 10^${bsp}`;
 }
 
 function ZielListe({ titel, texte, pruefung }: { titel: string; texte: string[]; pruefung: Pruefung | null }) {

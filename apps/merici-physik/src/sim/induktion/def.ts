@@ -3,7 +3,7 @@
 import type { Fit } from "@schule/luecken/src/content/fit";
 import type { AuswertungDef, ReglerDef, SimDef, SpaltenDef } from "../kern/typen";
 import { toleranzU } from "./ablese";
-import { K, START, VERSUCHE, ablesen, dauer, kennzahlen, normalisiere, plateauSpannung, spannungInd, tauSpule, type InduktionZustand } from "./physik";
+import { K, START, VERSUCHE, ablesen, dauer, kennzahlen, massstab, normalisiere, plateauSpannung, spannungInd, tauSpule, type InduktionZustand } from "./physik";
 
 const v = (...ids: number[]) => ({ id: "versuch", in: ids });
 
@@ -46,7 +46,7 @@ const auswertungen: AuswertungDef[] = [
   {
     id: "U-v",
     titel: "$\\left|U_{\\mathrm{ind}}\\right|$ gegen $v$",
-    hinweis: "Beim Eintauchen wächst die Fläche im Feld mit $\\frac{\\Delta A}{\\Delta t} = b \\cdot v$. Das Induktionsgesetz $U_{\\mathrm{ind}} = -N \\cdot B \\cdot \\frac{\\Delta A}{\\Delta t}$ gibt $\\left|U_{\\mathrm{ind}}\\right| = N \\cdot B \\cdot b \\cdot v$. Die Steigung der Ursprungsgeraden ist $N \\cdot B \\cdot b$. Die Schleife ist $b = 4{,}0\\,\\mathsf{cm}$ breit.",
+    hinweis: "Die Steigung steht in $\\mathsf{mV \\cdot \\frac{s}{cm}}$. Für die Rechnung in Volt, Sekunden und Metern gilt: $1\\,\\mathsf{mV \\cdot \\frac{s}{cm}} = 0{,}1\\,\\mathsf{V \\cdot \\frac{s}{m}}$. Die Schleife ist $b = 4{,}0\\,\\mathsf{cm} = 0{,}040\\,\\mathsf{m}$ breit.",
     x: { symbol: "v", einheit: "cm/s", faktor: 100 },
     y: { symbol: "U", tex: "\\left|U_{\\mathrm{ind}}\\right|", einheit: "mV", faktor: 1000 },
     steigungEinheit: "mV·s/cm",
@@ -66,11 +66,12 @@ const de = (x: number, stellen: number) => x.toFixed(stellen).replace(".", ",");
 
 export function statusText(z: InduktionZustand): string {
   switch (z.versuch) {
-    case 0: return "Die Leiterschleife wird mit gleichbleibender Geschwindigkeit in ein Magnetfeld gezogen und wieder hinaus. Eine Spannung gibt es nur, solange sich die Fläche im Feld ändert.";
-    case 1: return "Der Strom in der großen Feldspule steigt gleichmäßig. Das Magnetfeld in ihr wächst, und in der kleinen Spule darin wird eine Spannung induziert. Danach bleibt der Strom gleich, und die Spannung ist null.";
-    case 2: return "Die Spule dreht sich im Magnetfeld. Der Fluss durch die Spule schwankt wie ein Kosinus, die Induktionsspannung wie ein Sinus: Das ist ein Generator.";
-    case 3: return !z.an ? "Der Ring liegt auf dem Eisenkern der Spule. Schalte die Spule ein." : z.ring === 1 ? "Die Spule ist eingeschaltet, aber der Ring bleibt liegen. Vergleiche mit dem geschlossenen Ring." : "Beim Einschalten wächst der Fluss durch den Ring. Der induzierte Strom im geschlossenen Ring wirkt dieser Änderung entgegen, und der Ring springt weg. Das ist die Lenzsche Regel. Die Szene läuft in Zeitlupe.";
-    default: return z.an ? `Du schaltest die Spule ein. Der Strom steigt nicht sofort, weil die Spule sich ihrer Änderung widersetzt: Es wird eine Gegenspannung induziert. Die Zeitkonstante ist ${de(tauSpule(z) * 1000, 2)} ms.` : `Du schaltest die Spule aus. Der Strom sinkt nicht sofort auf null, sondern klingt langsam ab. Die Zeitkonstante ist ${de(tauSpule(z) * 1000, 2)} ms.`;
+    case 0: return "Die Leiterschleife wird mit gleichbleibender Geschwindigkeit in ein Magnetfeld gezogen und wieder hinaus.";
+    case 1: return "Der Strom in der großen Feldspule steigt 2 s lang gleichmäßig und bleibt dann gleich. Die kleine Spule darin ruht.";
+    case 2: return "Die Spule dreht sich gleichmäßig im Magnetfeld: Das ist ein Generator.";
+    case 3: return !z.an ? "Der Ring liegt auf dem Eisenkern, die Spule ist aus. Schalte sie ein. Wenn du etwas umbaust, schaltet sie sich von selbst aus." : z.ring === 1 ? "Die Spule ist eingeschaltet, aber der Ring bleibt liegen." : "Die Spule ist eingeschaltet, und der Ring springt weg (Zeitlupe). Mit Wechselspannung und großem Strom würde er über der Spule schweben.";
+    default: if (z.ohneTau) return z.an ? "Du schaltest die Spule ein." : "Du schaltest die Spule aus.";
+      return z.an ? `Du schaltest die Spule ein. Die Zeitkonstante ist ${de(tauSpule(z) * 1000, 2)} ms.` : `Du schaltest die Spule aus. Die Zeitkonstante ist ${de(tauSpule(z) * 1000, 2)} ms.`;
   }
 }
 
@@ -96,17 +97,17 @@ export const INDUKTION: SimDef = {
   daten: {
     titel: "Gerätedaten anzeigen",
     absaetze: [
-      "Das Induktionsgesetz lautet $U_{\\mathrm{ind}} = -N \\cdot \\frac{\\Delta \\Phi}{\\Delta t}$ mit dem magnetischen Fluss $\\Phi = B \\cdot A$ durch eine Windung. Das Minuszeichen ist die Lenzsche Regel: Die Induktionsspannung wirkt ihrer Ursache entgegen.",
-      "Leiterschleife: Das Magnetfeld ist $12\\,\\mathsf{cm}$ lang, die Schleife $6{,}0\\,\\mathsf{cm}$ lang und $b = 4{,}0\\,\\mathsf{cm}$ breit. Feldspule: $3000$ Windungen auf $30\\,\\mathsf{cm}$, die Induktionsspule darin hat den Querschnitt $19{,}6\\,\\mathsf{cm}^{2}$. Generator: Die Spule hat die Fläche $A = 24\\,\\mathsf{cm}^{2}$. Der Fluss folgt $\\Phi = B \\cdot A \\cdot \\cos(\\omega t)$, die Spannung $U_{\\mathrm{ind}} = N \\cdot B \\cdot A \\cdot \\omega \\cdot \\sin(\\omega t)$ erreicht ihr Maximum eine Viertelperiode nach dem Fluss.",
-      "Selbstinduktion: Die Spule ist dieselbe wie im Schwingkreis. Der Eisenkern vergrößert $L$ in diesem Modell um den Faktor $8$ (Modellannahme, ein echter Weicheisenkern wirkt stärker). Der Strom folgt $I(t) = \\frac{U_{0}}{R} \\cdot \\left(1 - \\mathrm{e}^{-\\frac{t}{\\tau}}\\right)$ mit $\\tau = \\frac{L}{R}$. Die Zeitkonstante $\\tau$ erscheint im Diagramm als Markierung. Die Induktionsspannung der Spule ist $U_{\\mathrm{ind}} = -L \\cdot \\frac{\\Delta I}{\\Delta t}$, in Richtung des Stroms gezählt: Beim Einschalten ist sie negativ (Gegenspannung), beim Ausschalten positiv.",
-      "Thomson-Ring: Im Modell springt der Ring umso höher, je größer die Spannung der Quelle ist, denn mit der Spannung wachsen Strom, Flussänderung und Kraft. Die Anfangsgeschwindigkeit ist vereinfacht angenommen, die Szene läuft in Zeitlupe.",
+      "Leiterschleife: Das Magnetfeld ist $12\\,\\mathsf{cm}$ lang, die Schleife $6{,}0\\,\\mathsf{cm}$ lang und $b = 4{,}0\\,\\mathsf{cm}$ breit.",
+      "Feldspule: $3000$ Windungen auf $30\\,\\mathsf{cm}$, die Induktionsspule darin hat den Querschnitt $19{,}6\\,\\mathsf{cm}^{2}$. Generator: Die Spule hat die Fläche $A = 24\\,\\mathsf{cm}^{2}$.",
+      "Selbstinduktion: Die Spule ist dieselbe wie im Schwingkreis. Der Eisenkern vergrößert ihre Induktivität in diesem Modell um den Faktor $8$ (Modellannahme, ein echter Weicheisenkern wirkt stärker).",
+      "Thomson-Ring: Im Modell springt der Ring umso höher, je größer die Spannung der Quelle ist. Die Anfangsgeschwindigkeit ist vereinfacht angenommen, die Szene läuft in Zeitlupe.",
     ],
   },
   buehne: (z) => normalisiere(z).versuch !== 4,
   zeit: {
-    ds: (zs) => { const z = normalisiere(zs); return z.versuch === 3 ? 1e-3 : z.versuch === 4 ? tauSpule(z) / 400 : 1 / 240; },
-    tempo: (zs) => { const z = normalisiere(zs); return z.versuch === 3 ? K.zeitlupe : z.versuch === 4 ? 0.6 * tauSpule(z) : 1; },
-    dauer: (zs) => { const z = normalisiere(zs); return z.versuch === 0 ? dauer(z) + 0.8 : dauer(z); },
+    ds: (zs) => { const z = massstab(normalisiere(zs)); return z.versuch === 3 ? 1e-3 : z.versuch === 4 ? tauSpule(z) / 400 : 1 / 240; },
+    tempo: (zs) => { const z = massstab(normalisiere(zs)); return z.versuch === 3 ? K.zeitlupe : z.versuch === 4 ? 0.6 * tauSpule(z) : 1; },
+    dauer: (zs) => { const z = massstab(normalisiere(zs)); return z.versuch === 0 ? dauer(z) + 0.8 : dauer(z); },
     schleife: (zs) => normalisiere(zs).versuch <= 2,
     neustartBei: ["versuch", "v", "B", "magnet", "N", "Idot", "Ni", "f", "Ng", "an", "ring", "n", "kern", "Rv", "U0"],
   },

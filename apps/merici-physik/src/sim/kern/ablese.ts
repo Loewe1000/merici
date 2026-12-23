@@ -1,4 +1,4 @@
-// Ablesen statt Übernehmen (Plan: docs/physik/plan/MESSEN-REALISTISCH.md): reine Rechnung, ohne Darstellung, läuft in Node.
+// Ablesen statt Übernehmen: reine Rechnung, ohne Darstellung, läuft in Node.
 //   1. Prüfung einer Ablesung gegen Sollwert und Toleranz (`pruefeAblesung`): nennt die Art des Fehlers, nie den Sollwert
 //   2. Geometrie einer linearen Skala mit Lupe (`lupenFenster`, `lupeStriche`, `lupeX`), die Darstellung steht in ui/AbleseLupe.tsx
 //   3. Kleinigkeiten: Rundung auf Skalenteile, Parallaxe, Toleranz je Niveau
@@ -44,6 +44,13 @@ function zehnerPotenz(verhaeltnis: number, spiel: number): number | null {
   return Math.abs(l - k) <= spiel ? k : null;
 }
 
+/** Rückmeldung bei doppeltem oder halbem Wert: Von einer Skala ist nur die Rede, wo es eine gibt (nicht bei Ziffernanzeigen oder gerechneten Werten) */
+const faktorZwei = (wie: "doppelt" | "halb", art: AblesArt): string => {
+  const wert = `Dein Wert ist ungefähr ${wie} so groß`;
+  if (art === "digital") return `${wert} wie die Zahl in der Anzeige. Lies die Anzeige neu ab.`;
+  return art === "laenge" || art === "nonius" || art === "instrument" ? `${wert} wie die Stelle auf der Skala. Prüfe, wo du abgelesen hast.` : `${wert}. Prüfe, wo du abgelesen hast.`;
+};
+
 /**
  * Ablesung prüfen. `soll` und `tol` in derselben Einheit wie `eingabe` (SI oder Anzeige, gleichgültig). `art` bestimmt die Rückmeldungen:
  * „radius“ erkennt den Durchmesser, „zaehler“ meldet Zählfehler, „laenge“ und „allgemein“ nur Faktor und Richtung.
@@ -58,7 +65,7 @@ export function pruefeAblesung(soll: number, tol: number, eingabe: number, art: 
   if (Math.abs(abw) <= t + reserve) {
     return Math.abs(abw) <= t / 3 + reserve
       ? { ok: true, genau: true, hinweis: "Genau abgelesen." }
-      : { ok: true, genau: false, hinweis: art === "instrument" || art === "perioden" ? "Das passt. Mit genauem Hinsehen geht es noch genauer." : "Das geht noch genauer: Schau senkrecht auf die Skala." };
+      : { ok: true, genau: false, hinweis: art === "instrument" || art === "perioden" || art === "digital" ? "Das passt. Mit genauem Hinsehen geht es noch genauer." : "Das geht noch genauer: Schau senkrecht auf die Skala." };
   }
   if (soll > 0 && eingabe < 0) return { ok: false, fehler: "vorzeichen", hinweis: art === "laenge" || art === "radius" || art === "nonius" ? "Hier liest du eine Länge ab, die Zahl ist positiv." : "Der Messwert ist hier positiv. Lass das Minuszeichen weg." };
   if (art === "zaehler") return { ok: false, fehler: "zaehler", hinweis: "Die Mitte ist die Ordnung 0. Zähle von dort nach außen bis zu der Stelle, an der du misst." };
@@ -67,21 +74,25 @@ export function pruefeAblesung(soll: number, tol: number, eingabe: number, art: 
     const spiel = Math.min(0.15, 0.08 + t / Math.abs(soll));
     const k = zehnerPotenz(v, 0.1);
     if (k !== null) return { ok: false, fehler: k > 0 ? "einheit-gross" : "einheit-klein", hinweis: `Prüfe die Einheit: Dein Wert ist ungefähr um den Faktor ${10 ** Math.abs(k)} ${k > 0 ? "zu groß" : "zu klein"}.` };
-    if (Math.abs(v / 2 - 1) <= spiel) return { ok: false, fehler: "durchmesser", hinweis: art === "radius" ? "Du hast wahrscheinlich den Durchmesser statt des Radius eingetragen." : art === "perioden" ? "Dein Wert ist ungefähr doppelt so groß. Hast du durch die Zahl der Perioden geteilt?" : "Dein Wert ist ungefähr doppelt so groß wie die Stelle auf der Skala. Prüfe, wo du abgelesen hast." };
-    if (Math.abs(v * 2 - 1) <= spiel) return { ok: false, fehler: "halb", hinweis: art === "radius" ? "Dein Wert ist ungefähr halb so groß wie der Radius. Prüfe, ob du den Radius schon halbiert hast." : "Dein Wert ist ungefähr halb so groß wie die Stelle auf der Skala. Prüfe, wo du abgelesen hast." };
+    if (Math.abs(v / 2 - 1) <= spiel) return { ok: false, fehler: "durchmesser", hinweis: art === "radius" ? "Du hast wahrscheinlich den Durchmesser statt des Radius eingetragen." : art === "perioden" ? "Dein Wert ist ungefähr doppelt so groß. Hast du durch die Zahl der Perioden geteilt?" : faktorZwei("doppelt", art) };
+    if (Math.abs(v * 2 - 1) <= spiel) return { ok: false, fehler: "halb", hinweis: art === "radius" ? "Dein Wert ist ungefähr halb so groß wie der Radius. Prüfe, ob du den Radius schon halbiert hast." : faktorZwei("halb", art) };
   }
   const gross = abw > 0;
+  // Ziffernanzeige: Die Toleranz ist kaum größer als eine Ziffer, „weit daneben“ erst ab 5 % Abweichung
+  const weitAb = art === "digital" ? Math.max(3 * t, 0.05 * Math.abs(soll)) : 3 * t;
   const genauer: Record<AblesArt, string> = {
     laenge: "Schau genau von vorn auf die Skala.", radius: "Schau genau von vorn auf die Skala.", allgemein: "Schau genau hin, wo du abliest.",
     nonius: "Welcher Strich des Nonius liegt genau in einer Linie mit einem Strich der Hauptskala?", zaehler: "Zähle noch einmal.",
     perioden: "Lies über mehrere Perioden ab und teile durch ihre Zahl.", instrument: "Zähle die Teilstriche genau und beachte den Messbereich.",
+    digital: "Lies alle Ziffern der Anzeige noch einmal, auch die letzte.",
   };
   const weit: Record<AblesArt, string> = {
     laenge: "Schau, wo die Marke die Skala trifft.", radius: "Schau, wo der Strahl die Skala trifft.", allgemein: "Schau, wo du abliest.",
     nonius: "Lies zuerst die ganzen Millimeter links vom Nullstrich des Nonius ab.", zaehler: "Zähle noch einmal von der Mitte aus.",
     perioden: "Zähle die Kästchen für eine Periode und beachte die Zeit je Kästchen.", instrument: "Beachte den Messbereich und den Wert eines Teilstrichs.",
+    digital: "Lies die Anzeige neu ab und beachte Komma und Einheit.",
   };
-  if (Math.abs(abw) <= 3 * t + reserve) return { ok: false, fehler: gross ? "etwas-gross" : "etwas-klein", hinweis: `Etwas zu ${gross ? "groß" : "klein"}. ${genauer[art]}` };
+  if (Math.abs(abw) <= weitAb + reserve) return { ok: false, fehler: gross ? "etwas-gross" : "etwas-klein", hinweis: `Etwas zu ${gross ? "groß" : "klein"}. ${genauer[art]}` };
   return { ok: false, fehler: gross ? "weit-gross" : "weit-klein", hinweis: `Das liegt weit daneben (zu ${gross ? "groß" : "klein"}). ${weit[art]}` };
 }
 
@@ -135,4 +146,8 @@ export function lupeStriche(f: LupenFenster, teil: number, zahlenJe: number, ska
 export const lupeX = (wert: number, f: LupenFenster, breite: number): number => ((wert - f.von) / (f.bis - f.von)) * breite;
 
 /** Liegt der Wert im Fenster? */
-export const imFenster = (wert: number, f: LupenFenster): boolean => wert >= f.von - 1e-9 && wert <= f.bis + 1e-9;
+export const imFenster = (wert: number, f: LupenFenster): boolean => {
+  // Reserve relativ zur Fensterbreite: absolut wäre sie bei sehr kleinen Größen (Q in C) größer als die Skala
+  const reserve = EPS * (f.bis - f.von);
+  return wert >= f.von - reserve && wert <= f.bis + reserve;
+};

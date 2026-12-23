@@ -1,15 +1,20 @@
 // Selbsttest der Simulations-Kurse (Teil der Einheit „simulation“): alle Level aller registrierten Kurse sind mit ihrer Musterlösung lösbar,
 // Zieltypen messreihe, vorhersage und fehlersuche prüfen richtig und falsch, Fortschritt (lokal, auch ohne Speicher), Zahleingabe, Texte ohne Gedankenstriche.
-import { anderePfade, auswahlFehler, auswahlHinweise, istErklaer, levelFehler, levelHinweise, levelStart, pruefeFehlersuche, pruefeKontrollreihe, sollEindeutigSein, pruefeLevel, pruefeMessreihe, pruefeMusterloesung, pruefeVorhersage, type Auswahl, type ErklaerLevel, type KursLevel } from "./kern/kurs";
+import { anderePfade, auswahlFehler, auswahlHinweise, istErklaer, levelFehler, levelHinweise, levelStart, pruefeFehlersuche, pruefeKontrollreihe, sollEindeutigSein, pruefeLevel, pruefeMessreihe, pruefeMusterloesung, pruefeVorhersage, ergebnisMesswerte, angeboteneAuswertungen, falscheBegruendung, pflichtLevel, type Auswahl, type ErklaerLevel, type KursLevel } from "./kern/kurs";
 import { SIMS } from "./registry";
 import { KURSE, alleKursLevel, alleKursSchritte } from "./kurse";
 import { ERKLAER_BILD_IDS, hatErklaerBild } from "./erklaer/bildIds";
 import { RC_LEVEL } from "./rc/kurs";
 import { RC_KREIS } from "./rc/def";
 import { FADENSTRAHL } from "./fadenstrahl/def";
+import { auswerten } from "./kern/messtabelle";
 import type { Messtabelle } from "./kern/typen";
 import { aktualisiere, arbeitsspeicher, folgeLevel, kapitelFortschritt, lokalerSpeicher, naechstesOffenes } from "./kursui/fortschritt";
 import { parseZahl } from "./kursui/zahl";
+import { ersterMessauftrag, frageRunde, kapitelSchluss, kursGeschafft, wiederholFragen, woerter } from "./kursui/rotfaden";
+import { levelAusEntwurf, levelEntwurf } from "./kursui/entwurf";
+import type { KursKapitel } from "./kern/kurs";
+import type { KursEintrag } from "./kurse";
 import { books } from "../content";
 import { bookGradeOf } from "@schule/kern/src/shared/grades";
 
@@ -29,6 +34,15 @@ export function runKurseSelftest(fail: Fail) {
   fortschrittTest(fail, w);
   zahlTest(fail, w);
   textTest(fail, w);
+  roterFadenTest(fail, w);
+  wiederholenTest(fail, w);
+  messplanTest(fail, w);
+  messenErzwingenTest(fail, w);
+  zusatzTest(fail, w);
+  zeitreiheTest(fail, w);
+  auswertungenTest(fail, w);
+  meldungTest(fail, w);
+  begruendungTest(fail, w);
   if (hinweise.length) console.log(`Hinweis (${w}, ${hinweise.length}):\n` + hinweise.map((h) => "  " + h).join("\n"));
   hinweise.length = 0;
 }
@@ -61,6 +75,7 @@ function registerTest(fail: Fail, w: string) {
       if (levelIds.has(level.id)) fail(w, `Level-id ${level.id} in mehreren Kursen`);
       levelIds.add(level.id);
       if (!/^[A-Za-z0-9-]+$/.test(level.id)) fail(w, `Level-id ${level.id} unzulässig`);
+      if (level.id === "labor" || level.id === "wiederholen") fail(w, `Level-id ${level.id} ist eine feste Seite`);
       if (level.sim !== k.sim) fail(w, `Kurs ${k.id}: Level ${level.id} gehört zu ${level.sim}`);
       const p = pruefeMusterloesung(level, e.def);
       if (!p.ok) fail(w, `Kurs ${k.id}, Level ${level.id}: Musterlösung erreicht das Ziel nicht (${p.meldung})`);
@@ -81,8 +96,9 @@ function registerTest(fail: Fail, w: string) {
       // Hinweise (kein Fehler): Antwortlängen verraten die Lösung
       for (const h of levelHinweise(level)) hinweis(`Level ${level.id}: ${h}`);
     }
-    // Kurs mit Level aus *_LEVEL: alle Level der Simulation liegen im Kurs (nichts geht verloren)
-    for (const level of e.level) if (!alleKursLevel(k).includes(level)) fail(w, `Kurs ${k.id}: Level ${level.id} aus der Simulation fehlt im Kurs`);
+    // Kurs mit Level aus *_LEVEL: alle Level der Simulation liegen in einem ihrer Kurse (nichts geht verloren)
+    const imKurs = KURSE.filter((x) => x.sim === k.sim).flatMap(alleKursLevel);
+    for (const level of e.level) if (!imKurs.includes(level)) fail(w, `Kurs ${k.id}: Level ${level.id} aus der Simulation fehlt in den Kursen`);
   }
 }
 
@@ -168,6 +184,101 @@ function fortschrittTest(fail: Fail, w: string) {
   try { voll.schreiben("rc", "x", { geschafft: true, versuche: 1, tipps: 0, zuletzt: "" }); } catch { fail(w, "Voller Speicher wirft eine Ausnahme"); }
 }
 
+/** Jede angebotene Auswertung eines Ergebnis-Levels führt mit einer Musterreihe zu „Geschafft“ */
+function auswertungenTest(fail: Fail, w: string) {
+  for (const level of KURSE.flatMap((k) => alleKursLevel(k))) {
+    if (level.ziel.typ !== "ergebnis") continue;
+    const def = SIMS[level.sim]!.def;
+    for (const aus of angeboteneAuswertungen(level, def)) {
+      const tab: Messtabelle = { zeilen: [] };
+      for (const teil of level.musterloesung.reihen?.[aus.id] ?? level.musterloesung.messreihe ?? []) {
+        const z = def.normalisiere({ ...levelStart(def, level), ...teil });
+        const m = def.messen(z, typeof teil.t === "number" ? teil.t : undefined);
+        if (m.ok) tab.zeilen.push({ werte: m.werte, einstellung: { ...z } });
+      }
+      const e = auswerten(aus, tab).ergebnis;
+      if ("fehler" in e) { fail(w, `${level.id}, Auswertung ${aus.id}: keine Musterreihe (musterloesung.reihen), ${e.fehler}`); continue; }
+      const p = pruefeLevel(level, def, { ergebnis: e.wert, tabelle: tab });
+      if (!p.ok) fail(w, `${level.id}, Auswertung ${aus.id}: ${p.meldung}`);
+    }
+  }
+}
+
+/** Meldungen nennen nur, was fehlt, und sagen getrennt, was schon passt */
+function meldungTest(fail: Fail, w: string) {
+  const l = RC_LEVEL.find((x) => x.id === "rc-1-vorhersage")!;
+  const p = pruefeVorhersage(l, RC_KREIS, { zustand: levelStart(RC_KREIS, l), wahl: 2, begruendung: 0 });
+  if (p.ok || !p.meldung.startsWith("Noch offen: ") || !p.meldung.endsWith("Deine Begründung passt schon.") || p.meldung.includes("Begründung stimmt")) fail(w, `Meldung mit richtiger Begründung: ${p.meldung}`);
+}
+
+/** Ergebnis-Ziele mit `mindest`: erst messen, dann zählt die Zahl; sie muss zur eigenen Reihe passen */
+function messenErzwingenTest(fail: Fail, w: string) {
+  const def = FADENSTRAHL;
+  const level = KURSE.flatMap((k) => alleKursLevel(k)).find((l) => l.id === "faden-6-em")!;
+  const z = level.ziel;
+  if (z.typ !== "ergebnis" || !z.mindest) { fail(w, "faden-6-em: Ergebnis-Ziel mit mindest erwartet"); return; }
+  const aus = def.auswertungen.find((a) => a.id === z.auswertung)!;
+  const zeilen = level.musterloesung.messreihe!.map((t) => {
+    const zust = def.normalisiere({ ...levelStart(def, level), ...t });
+    const m = def.messen(zust);
+    return { werte: m.ok ? m.werte : {}, einstellung: { ...zust } };
+  });
+  const voll: Messtabelle = { zeilen };
+  const pruefe = (ergebnis: number, tabelle: Messtabelle) => pruefeLevel(level, def, { ergebnis, tabelle });
+  const leer = pruefe(z.wert, { zeilen: [] });
+  if (leer.ok || !leer.zaehltNicht || !leer.meldung.includes(`fehlen noch ${z.mindest} Messwerte`)) fail(w, `Literaturwert ohne Messung gilt oder die Meldung fehlt (${leer.meldung})`);
+  const gleich = pruefe(z.wert, { zeilen: Array.from({ length: 6 }, () => zeilen[0]!) });
+  if (gleich.ok || ergebnisMesswerte(aus, { zeilen: [zeilen[0]!, zeilen[0]!] }) !== 1) fail(w, "Sechsmal dieselbe Messung gilt");
+  if (!pruefe(z.wert, voll).ok) fail(w, `Gültige Messreihe mit richtigem Ergebnis gilt nicht (${pruefe(z.wert, voll).meldung})`);
+  // Messreihe, deren Gerade um 30 % daneben liegt: der Literaturwert passt nicht zu ihr
+  const schief: Messtabelle = { zeilen: zeilen.map((r) => ({ ...r, werte: { ...r.werte, r: r.werte.r! * 1.2 } })) };
+  const p = pruefe(z.wert, schief);
+  if (p.ok || !p.meldung.includes("Ausgleichsgeraden")) fail(w, `Ergebnis passt nicht zur eigenen Geraden und gilt trotzdem (${p.meldung})`);
+  if (pruefe(z.wert * 2, voll).ok) fail(w, "Falscher Wert gilt trotz Messreihe");
+}
+
+/** Zeitreihe bei fester Einstellung: Jede Messzeit ist ein Messwert, dieselbe Zeit zweimal nur einer */
+function zeitreiheTest(fail: Fail, w: string) {
+  const aus = RC_KREIS.auswertungen.find((a) => a.id === "lnI-t")!;
+  const zeile = (t: number) => ({ werte: { t, I: 1e-4 * Math.exp(-t / 3.3), U: 1 }, einstellung: { R: 33e3, C: 1e-4 } });
+  if (ergebnisMesswerte(aus, { zeilen: [0, 1.5, 3, 4.5].map(zeile) }) !== 4) fail(w, "Vier Messzeiten zählen nicht als vier Messwerte");
+  if (ergebnisMesswerte(aus, { zeilen: [1.5, 1.5, 1.5].map(zeile) }) !== 1) fail(w, "Dieselbe Messzeit zählt mehrfach");
+  const level = RC_LEVEL.find((l) => l.id === "rc-5-tau-aus-ln")!;
+  const p = pruefeLevel(level, RC_KREIS, { ergebnis: 3.3, tabelle: { zeilen: [zeile(0)] } });
+  if (p.ok || !p.meldung.includes("zu verschiedenen Zeiten")) fail(w, `Meldung zur Zeitreihe fehlt (${p.meldung})`);
+}
+
+/** Falsche Begründung: Die Meldung erklärt, nennt aber die richtige Antwort nicht im Wortlaut */
+function begruendungTest(fail: Fail, w: string) {
+  for (const level of KURSE.flatMap((k) => alleKursLevel(k))) {
+    if (level.ziel.typ !== "vorhersage") continue;
+    const a = level.ziel.begruendung;
+    const richtig = a.optionen[a.richtig]!.replace(/\.$/, "");
+    a.optionen.forEach((_, i) => {
+      if (i === a.richtig) return;
+      const meldung = falscheBegruendung(a, i);
+      if (!meldung.startsWith("Die Begründung passt noch nicht") || meldung.includes(richtig)) fail(w, `${level.id}: Meldung zur falschen Begründung verrät die Lösung oder fehlt`);
+    });
+  }
+}
+
+/** Freiwillige Level zählen nicht: „Weiter“ überspringt sie, Kapitel und Kurs sind ohne sie geschafft */
+function zusatzTest(fail: Fail, w: string) {
+  const basis = KURSE.find((k) => k.id === "rc")!.kapitel.flatMap((k) => k.level).slice(0, 4);
+  const [a, b, c, d] = ["a", "b", "c", "d"].map((id, i) => ({ ...basis[i]!, id, zusatz: id === "b" || id === "d" }));
+  const kap: KursKapitel[] = [{ id: "k1", titel: "1", lernziel: "x", fazit: "f", level: [a!, b!] }, { id: "k2", titel: "2", lernziel: "x", level: [c!, d!] }];
+  const s = arbeitsspeicher();
+  if (folgeLevel(kap, "a") !== "c" || folgeLevel(kap, "b") !== "c" || folgeLevel(kap, "c") !== null) fail(w, "Freiwillig: „Nächstes Level“ überspringt nicht");
+  aktualisiere(s, "x", "a", () => ({ geschafft: true }));
+  const st = s.lesen("x");
+  if (naechstesOffenes(kap, st)?.levelId !== "c") fail(w, "Freiwillig: „Weiter“ überspringt nicht");
+  const f = kapitelFortschritt(kap[0]!, st);
+  if (f.gesamt !== 1 || f.geschafft !== 1 || pflichtLevel(kap[1]!.level).length !== 1) fail(w, "Freiwillig: Zähler");
+  if (!kursGeschafft(kap, { ...st, c: st.a! })) fail(w, "Freiwillig: Kurs gilt ohne das freiwillige Level nicht");
+  if (kapitelSchluss(kap, "a")?.fazit !== "f" || kapitelSchluss(kap, "b")) fail(w, "Freiwillig: Kapitelschluss steht nicht beim letzten Pflicht-Level");
+  if (pflichtLevel([b!]).length !== 1) fail(w, "Freiwillig: Kapitel nur aus freiwilligen Leveln");
+}
+
 function zahlTest(fail: Fail, w: string) {
   const faelle: [string, number][] = [["1,76e11", 1.76e11], ["1,76 · 10^11", 1.76e11], ["1.76*10^11", 1.76e11], ["4,7·10⁻⁷", 4.7e-7], ["4,7 × 10^−7", 4.7e-7], ["473", 473], ["−3,5", -3.5], [" 2,2 ", 2.2], ["10^-7", NaN], ["abc", NaN], ["", NaN], ["1,2,3", NaN], ["1e", NaN]];
   for (const [t, erwartet] of faelle) {
@@ -181,7 +292,10 @@ function textTest(fail: Fail, w: string) {
   const auswahl = (a?: Auswahl) => { if (a) texte.push(a.frage, ...a.optionen, a.erklaerung ?? ""); };
   for (const k of KURSE) {
     texte.push(k.titel, k.beschreibung);
-    for (const kap of k.kapitel) texte.push(kap.titel, kap.lernziel);
+    texte.push(k.leitfrage ?? "", k.antwort ?? "");
+    for (const kap of k.kapitel) texte.push(kap.titel, kap.lernziel, kap.frage ?? "", kap.fazit ?? "");
+    for (const l of alleKursSchritte(k)) texte.push(l.anknuepfung ?? "");
+    for (const l of alleKursLevel(k)) for (const a of l.messplan ?? []) auswahl(a);
     for (const l of alleKursSchritte(k)) if (istErklaer(l)) texte.push(...erklaerTexte(l));
     for (const l of alleKursLevel(k)) {
       texte.push(l.titel, l.aufgabe, ...l.tipps, l.lernziel ?? "", l.fragen?.vorher ?? "", l.fragen?.nachher ?? "", l.kriterien ?? "");
@@ -322,4 +436,89 @@ function eindeutigkeitTest(fail: Fail, w: string) {
   if (!sollEindeutigSein(l4) || sollEindeutigSein({ ...offen, eindeutig: false })) fail(w, "Eindeutigkeit: Standard oder Ausnahme falsch");
   const l2 = RC_LEVEL.find((l) => l.id === "rc-2-zeitkonstante")!;
   if (sollEindeutigSein(l2)) fail(w, "Eindeutigkeit: Zustand-Level sollen mehrere Wege erlauben");
+}
+
+/** Was einem Kurs mit Leitfrage für den roten Faden fehlt (leer = vollständig) */
+export function roterFadenFehler(k: Pick<KursEintrag, "leitfrage" | "antwort" | "kapitel">): string[] {
+  if (!k.leitfrage?.trim()) return [];
+  const f: string[] = [];
+  if (!k.antwort?.trim()) f.push("antwort fehlt");
+  for (const kap of k.kapitel) {
+    if (!kap.frage?.trim()) f.push(`Kapitel ${kap.id}: frage fehlt`);
+    if (!kap.fazit?.trim()) f.push(`Kapitel ${kap.id}: fazit fehlt`);
+    for (const l of kap.level) {
+      if (!l.anknuepfung?.trim()) f.push(`Level ${l.id}: anknuepfung fehlt`);
+      else if (l.anknuepfung.length > 220) f.push(`Level ${l.id}: anknuepfung hat ${l.anknuepfung.length} Zeichen (höchstens 220)`);
+    }
+  }
+  if (!k.kapitel.some((kap) => kap.level.some((l) => !istErklaer(l) && l.messauftrag && l.messplan?.length))) f.push("kein Messauftrag mit messplan");
+  return f;
+}
+
+function roterFadenTest(fail: Fail, w: string) {
+  for (const k of KURSE) {
+    if (!k.leitfrage) hinweis(`Kurs ${k.id}: noch ohne leitfrage`);
+    for (const f of roterFadenFehler(k)) fail(w, `Kurs ${k.id}: ${f}`);
+    let erhoeht = false;
+    for (const kap of k.kapitel) {
+      if (kap.niveau !== undefined && kap.niveau !== "gA" && kap.niveau !== "eA") fail(w, `Kapitel ${kap.id}: niveau ${String(kap.niveau)} gibt es nicht`);
+      if (kap.niveau === "eA") erhoeht = true;
+      else if (erhoeht) hinweis(`Kapitel ${kap.id}: steht hinter einem eA-Kapitel`);
+    }
+    for (const l of alleKursSchritte(k)) {
+      const n = istErklaer(l) ? woerter(l.bloecke.map((b) => (b.typ === "text" ? b.text : "")).join(" ")) : woerter(l.aufgabe);
+      if (istErklaer(l) && n > 220) hinweis(`Erklär-Level ${l.id}: ${n} Wörter Fließtext (höchstens etwa 180)`);
+      if (!istErklaer(l) && n > 80) hinweis(`Level ${l.id}: Aufgabentext mit ${n} Wörtern (höchstens etwa 60)`);
+    }
+  }
+}
+
+function wiederholenTest(fail: Fail, w: string) {
+  const frage = { frage: "f", optionen: ["a", "b", "c"], richtig: 0, erklaerung: "e" };
+  const erklaer = (id: string): ErklaerLevel => ({ art: "erklaeren", id, titel: id, anknuepfung: "a", bloecke: [], fragen: [frage] });
+  const kapitel: KursKapitel[] = [
+    { id: "k1", titel: "1", lernziel: "l", frage: "f1", fazit: "z1", level: [erklaer("a"), erklaer("b")] },
+    { id: "k2", titel: "2", lernziel: "l", frage: "f2", fazit: "z2", level: [erklaer("c")] },
+    { id: "k3", titel: "3", lernziel: "l", frage: "f3", fazit: "z3", niveau: "eA", level: [erklaer("d")] },
+  ];
+  if (wiederholFragen(kapitel).map((f) => f.levelId).join() !== "a,b,c,d") fail(w, "Wiederholen: Fragen nicht aus allen Leveln");
+  // Kapitelende: Fazit, nächste Frage, Antwort nach dem letzten Kapitel für alle und nach dem letzten überhaupt
+  if (kapitelSchluss(kapitel, "a") !== null) fail(w, "Kapitelschluss mitten im Kapitel");
+  const s1 = kapitelSchluss(kapitel, "b");
+  if (s1?.fazit !== "z1" || s1.antwort || s1.naechste?.frage !== "f2" || s1.naechste.erhoeht) fail(w, `Kapitelschluss 1: ${JSON.stringify(s1)}`);
+  const s2 = kapitelSchluss(kapitel, "c");
+  if (!s2?.antwort || !s2.naechste?.erhoeht) fail(w, `Kapitelschluss 2: ${JSON.stringify(s2)}`);
+  const s3 = kapitelSchluss(kapitel, "d");
+  if (!s3?.antwort || s3.naechste) fail(w, `Kapitelschluss 3: ${JSON.stringify(s3)}`);
+  const fertig = (...ids: string[]) => Object.fromEntries(ids.map((id) => [id, { geschafft: true, versuche: 1, tipps: 0, zuletzt: "" }]));
+  if (kursGeschafft(kapitel, fertig("a", "b")) || !kursGeschafft(kapitel, fertig("a", "b", "c"))) fail(w, "Wiederholen: eA-Kapitel zählt für die Antwort oder ein Kapitel fehlt");
+  if (ersterMessauftrag(kapitel) !== null) fail(w, "Messauftrag ohne Messauftrag");
+  // Durchgänge: 5 verschiedene Fragen, gleiche Saat gleiche Fragen, erst alle dran, dann wieder von vorn
+  for (const n of [1, 4, 5, 7, 10, 23]) {
+    const runden = [0, 1, 2, 3, 4, 5].map((r) => frageRunde(n, "s", r));
+    for (const r of runden) if (r.length !== Math.min(5, n) || new Set(r).size !== r.length || r.some((i) => i < 0 || i >= n)) fail(w, `Wiederholen: Durchgang bei ${n} Fragen falsch (${r.join()})`);
+    const vorn = runden.flat().slice(0, n);
+    if (runden.length * Math.min(5, n) >= n && new Set(vorn).size !== n) fail(w, `Wiederholen: bei ${n} Fragen kommt eine doppelt, bevor alle dran waren (${vorn.join()})`);
+    if (frageRunde(n, "s", 2).join() !== runden[2]!.join()) fail(w, "Wiederholen: Durchgang nicht wiederholbar");
+  }
+  if (frageRunde(0, "s", 0).length) fail(w, "Wiederholen: leerer Vorrat liefert Fragen");
+  if (woerter("Es gilt $U = R \\cdot I$ immer.") !== 4) fail(w, "Wörter zählen");
+  // Vollständigkeit: ein Kurs mit Leitfrage ohne Rest fällt durch
+  if (!roterFadenFehler({ leitfrage: "x", kapitel: [{ id: "k", titel: "k", lernziel: "l", level: [erklaer("a")] }] }).length) fail(w, "Roter Faden: Lücken nicht erkannt");
+  if (roterFadenFehler({ kapitel }).length) fail(w, "Roter Faden: Kurs ohne Leitfrage wird geprüft");
+}
+
+/** Messplan: höchstens drei wohlgeformte Fragen; der Entwurf merkt sich die Wahl, „fest“ nur, wenn sie stimmt */
+function messplanTest(fail: Fail, w: string) {
+  const basis = RC_LEVEL.find((l) => l.id === "rc-5-tau-aus-ln")!;
+  const frage = { frage: "Was änderst du?", optionen: ["die Zeit", "den Widerstand"], richtig: 0, erklaerung: "e" };
+  const level: KursLevel = { ...basis, messauftrag: true, messplan: [frage, frage] };
+  if (levelFehler(level, RC_KREIS).length) fail(w, "Messplan: gültiger Plan gilt nicht");
+  if (!levelFehler({ ...level, messplan: [frage, frage, frage, frage] }, RC_KREIS).length || !levelFehler({ ...level, messplan: [] }, RC_KREIS).length) fail(w, "Messplan: Anzahl wird nicht geprüft");
+  const e = { zustand: levelStart(RC_KREIS, level), tabelle: { zeilen: [] }, text: "", wahl: null, wahlFest: false, begruendung: null, ursache: null, tipps: 0 };
+  if (levelEntwurf(RC_KREIS, level, { ...e, plan: [null, null], planFest: false }) !== null) fail(w, "Messplan: unberührt gilt als begonnen");
+  const zurueck = levelAusEntwurf(RC_KREIS, level, levelEntwurf(RC_KREIS, level, { ...e, plan: [0, 1], planFest: false }));
+  if (zurueck?.plan?.join() !== "0,1" || zurueck.planFest) fail(w, `Messplan: Wahl nicht gesichert (${JSON.stringify(zurueck?.plan)})`);
+  if (levelAusEntwurf(RC_KREIS, level, { ...e, plan: [0, 0], planFest: true })?.planFest !== true) fail(w, "Messplan: fester Plan kommt nicht zurück");
+  if (levelAusEntwurf(RC_KREIS, level, { ...e, plan: [1, 0], planFest: true })?.planFest !== false) fail(w, "Messplan: falscher Plan gilt als fest");
 }

@@ -17,7 +17,7 @@ test("Katalog: Erklär-Level tragen kind „erklaeren“, die erste Frage als Pr
     assert.equal(l.check?.prompt, e.fragen[0]!.frage);
     assert.equal(l.check?.correct, String(e.fragen[0]!.richtig));
     assert.equal(l.check?.options.length, e.fragen[0]!.optionen.length);
-    assert.equal(catalog.isPflicht(l), true);
+    assert.equal(catalog.isPflicht(l), !e.zusatz);
   }
 });
 
@@ -27,7 +27,7 @@ test("Katalog: Simulations-Level tragen kein kind, jedes Level des Registers ste
   for (const l of alle.filter((x) => !istErklaer(x))) assert.equal(catalog.levels.find((x) => x.id === l.id)?.kind, undefined);
   // Reihenfolge: Erklär-Level stehen im Kapitel an der Stelle der Daten
   const beugung = KURSE.find((k) => k.id === "beugung")!;
-  const ids = beugung.kapitel[0]!.level.map((l) => l.id);
-  assert.deepEqual(ids.slice(2, 4), ["beugung-e-welle", "beugung-e-bragg"]);
+  assert.equal(beugung.kapitel[0]!.level[2]!.id, "beugung-e-optik");
+  assert.equal(beugung.kapitel[1]!.level[0]!.id, "beugung-e-welle");
   assert.ok(beugung.kapitel[1]!.level.some((l) => l.id === "beugung-e-nonius"));
 });

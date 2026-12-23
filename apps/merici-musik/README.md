@@ -4,8 +4,8 @@
 with generated exercises in three levels and get feedback on typical mistakes. Status: work in progress. UI and documentation are in German.
 
 Merici Musik ist die Musik-App der Plattform. Die Kinder üben Musiktheorie mit erzeugten Aufgaben in drei Stufen
-(Notennamen, Notenwerte, Rhythmus, Tonarten, Intervalle) und bekommen Rückmeldung auf typische Fehler. Die Übungen sind eine eigene
-Aufgabenart („musik“) mit eigener Ansicht. Notensatz und Tonhöhen kommen aus dem Paket [`packages/noten`](../../packages/noten).
+(Notennamen, Notenwerte, Rhythmus, Tonarten, Intervalle) und bekommen Rückmeldung auf typische Fehler. Die Übungen nutzen das gemeinsame
+Aufgabenformat aller Fächer („luecken“) mit eigenen Bildern und Eingabefeldern für Musik. Notensatz und Tonhöhen kommen aus dem Paket [`packages/noten`](../../packages/noten).
 
 Dazu kommt die gemeinsame Plattform ([`packages/kern`](../../packages/kern/README.md)): Klassen, Verteilen, Hausaufgaben,
 Trainingspläne, Lernstand, Lob, Challenges und optional die Anmeldung über IServ.
@@ -30,7 +30,7 @@ und Anmeldung als Schüler:in oder Lehrkraft.
 | Befehl | Zweck |
 |---|---|
 | `npm run dev` | Server und Vite im Entwicklungsmodus |
-| `npm test` | Lint, Server-Tests und Tests des Kerns |
+| `npm test` | Lint, Tests der Oberfläche, der Spiele, des Servers und des Kerns |
 | `npm run test:content` | Selbsttest der Musik-Übungen |
 | `npm run build` | Typprüfung und Produktions-Build |
 | `npm start` | Produktionsserver (liest `.env`) |

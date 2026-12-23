@@ -15,7 +15,7 @@ import { ReglerLeiste } from "./ReglerLeiste";
 import { schilderAn, setzeSchilderAn } from "./schilder";
 import { BuehnenPlatzKontext, type BuehnenPlaetze } from "./buehnenSlot";
 import { VorhersageKontext } from "./vorhersage";
-import { SZENEN, type Modus, type SzeneHandle } from "./szenentyp";
+import { NUR_EINE_DARSTELLUNG, SZENEN, type Modus, type SzeneHandle } from "./szenentyp";
 import { Laborplatz, VollbildKnopf } from "@schule/kern/src/ui/teilung/Laborplatz";
 import type { AkkordeonAbschnitt } from "@schule/kern/src/ui/teilung/Akkordeon";
 import type { AufgabenKopfInhalt } from "@schule/kern/src/ui/teilung/AufgabenKopf";
@@ -32,8 +32,10 @@ export interface SimLabor {
   antwort?: ReactNode;
   /** weitere Abschnitte am Ende (Entwicklerseite) */
   weitere?: AkkordeonAbschnitt[];
-  /** Der Antwortbereich ist groß (Vorhersage mit Antworten zur Auswahl): Er bekommt so viel Platz, dass alle Optionen ohne Innenscrollen sichtbar sind */
-  antwortGross?: boolean;
+  /** Vor dem Versuch (Vorhersage, Messplan): Aufgabe und Fragen in einer scrollenden Spalte */
+  einSpalte?: boolean;
+  /** feste Zeile darunter (Knopf) */
+  antwortFuss?: ReactNode;
 }
 
 export interface SimPlayerProps {
@@ -54,12 +56,16 @@ export interface SimPlayerProps {
   fehlerquellen?: boolean;
   /** Auswertungsfläche unter der Bühne (Schirmbild, Zeiger, Schema), falls die Simulation eine hat (Standard ja) */
   panel?: boolean;
+  /** Infokasten des Versuchs (SimDef.erklaerung) nicht zeigen (LevelSetup.ohneErklaerung) */
+  ohneErklaerung?: boolean;
   /** Gerätedaten (bei Fadenstrahlrohr: Spulendaten mit Formel) zum Aufklappen */
   spulendaten?: boolean;
   /** Mindestzahl der Messungen, die das Level verlangt (Hinweis in der Auswertung) */
   mindestMessungen?: number;
   /** Auswertung ohne fertiges Ergebnis (nur Steigung und Achsenabschnitt) */
   ergebnisVerbergen?: boolean;
+  /** Auswertung ohne Steigungszeile (die Steigung wäre schon das Ergebnis) */
+  steigungVerbergen?: boolean;
   onZustand?: (z: SimZustand) => void;
   /** Messtabelle zu Beginn (gesicherter Entwurf eines Levels) */
   startTabelle?: Messtabelle;
@@ -67,6 +73,8 @@ export interface SimPlayerProps {
   onTabelle?: (t: Messtabelle, alle: Messtabelle) => void;
   /** Fehlersuche: Statuszeile und Messmeldungen nennen die Ursache nicht (das Kind soll sie finden) */
   fehlersuche?: boolean;
+  /** Vorhersage bzw. Messplan ist festgelegt, jetzt wird bedient: Aufgabentext zuklappen und das freie Bedienelement ins Bild holen */
+  freigegeben?: boolean;
   /** als Laborplatz über den ganzen Bildschirm (Kurs-Level, Entwicklerseite) */
   labor?: SimLabor;
   /** Laborplatz: Ids der Karten der Anzeige, die beim Start an sind (die übrigen starten aus, bleiben per Chip einschaltbar). Gesetzt = das Level braucht die Anzeige; leer = braucht keine (die Anzeige startet eingeklappt). */
@@ -75,6 +83,21 @@ export interface SimPlayerProps {
   levelId?: string;
   /** Laborplatz: Die Vorhersage ist noch nicht festgelegt. Einstellungen sind zugeklappt, die Anzeige zeigt nur die Karten aus `anzeigen` und nichts, was die Antwort verrät (siehe vorhersage.tsx). */
   vorhersage?: boolean;
+}
+
+/** Laborplatz quer (Bühne links, Bedienspalte rechts): Gegenstück zu den Abfragen „hoch“ und „schublade“ im Laborplatz */
+const ABFRAGE_QUER = "(min-aspect-ratio: 1001/1000) and (min-width: 761px) and (min-height: 521px)";
+
+function useQuerformat(): boolean {
+  const [quer, setQuer] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.(ABFRAGE_QUER).matches);
+  useEffect(() => {
+    const m = window.matchMedia?.(ABFRAGE_QUER);
+    if (!m) return;
+    const neu = () => setQuer(m.matches);
+    m.addEventListener("change", neu);
+    return () => m.removeEventListener("change", neu);
+  }, []);
+  return quer;
 }
 
 /** Sichtbare Knöpfe zum Drehen und Zoomen (Touch): geben der Bühne dieselben Tasten wie die Tastatur, gedrückt halten wiederholt */
@@ -143,6 +166,8 @@ function SimPlayerInnen(props: SimPlayerProps) {
   const [z, setZ] = useState<SimZustand>(() => def.normalisiere({ ...def.start, ...props.start }));
   const [tab, setTab] = useState<Messtabelle>(() => props.startTabelle ?? leereTabelle());
   const [meldung, setMeldung] = useState("");
+  /** gewählte Auswertung: steht hier, weil Tabelle und Bedienspalte beim Drehen des Geräts neu aufgebaut werden */
+  const [auswertungWahl, setAuswertungWahl] = useState<string>();
   const meldungSeit = useRef(0);
   const [modus, setModus] = useState<Modus>(props.modus ?? "real");
   /** Darstellung, die das Kind gewählt hat (in der Ansicht „Draufsicht“ ist es immer das Schema, danach gilt wieder die Wahl) */
@@ -151,6 +176,8 @@ function SimPlayerInnen(props: SimPlayerProps) {
   const [bewegt, setBewegt] = useState(false);
   /** Schilder in der 3D-Szene (gilt für alle Simulationen, die Bühne liest die Wahl bei jedem Bild) */
   const [schilder, setSchilder] = useState(schilderAn);
+  /** Kamera-Knöpfe: je Versuch oder Zustand eigene möglich (SimDef.ansichtenFuer) */
+  const ansichten = def.ansichtenFuer?.(z) ?? def.ansichten;
   const hatSzene = !!SZENEN[props.simId];
   const [lade, setLade] = useState<"laedt" | "bereit" | "fehler" | "verloren">(hatSzene ? "laedt" : "bereit");
   /** Zähler: jeder Wert baut die Szene neu auf (Knopf „3D-Ansicht neu starten“ und der eine automatische Versuch), Regler und Tabelle bleiben */
@@ -268,11 +295,26 @@ function SimPlayerInnen(props: SimPlayerProps) {
   /** Laborplatz: wartet eine Ablesung, wird „Messen“ gezeigt (im Hochformat steht das Eingabefeld dort im Reiter); nach dem Festlegen der Vorhersage werden die Einstellungen geöffnet */
   const [zeigen, setZeigen] = useState<{ id: string; nr: number }>({ id: "messen", nr: 0 });
   const vorhersageAn = !!props.vorhersage;
+  // schon beim Zeichnen setzen: Die Effekte der Panels laufen vor denen des Players
+  uhr.gesperrt = vorhersageAn;
+  useEffect(() => { if (vorhersageAn) uhr.zuruecksetzen(); }, [vorhersageAn, uhr]);
   const vorhersageVorher = useRef(vorhersageAn);
   useEffect(() => {
     if (vorhersageVorher.current && !vorhersageAn) setZeigen((alt) => ({ id: "einstellen", nr: alt.nr + 1 }));
     vorhersageVorher.current = vorhersageAn;
   }, [vorhersageAn]);
+  const freigegeben = !!props.freigegeben && !!props.labor;
+  useEffect(() => {
+    if (!freigegeben) return;
+    setAufgabeZu((n) => n + 1);
+    // erst nach dem Aufklappen der Einstellungen rollen; nur die Spalte selbst, nie die ganze Seite
+    const t = window.setTimeout(() => {
+      const spalte = wurzel.current?.querySelector<HTMLElement>(".labor-abschnitte");
+      const frei = spalte?.querySelector<HTMLElement>(".rg-zeile:not(.gesperrt)");
+      if (spalte && frei) spalte.scrollTop += frei.getBoundingClientRect().top - spalte.getBoundingClientRect().top - 8;
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [freigegeben]);
   const aufgabeZuGetan = useRef(false);
   const aendern = useCallback((id: string, wert: number | boolean) => {
     setZ((alt) => def.normalisiere({ ...alt, [id]: wert }));
@@ -294,8 +336,10 @@ function SimPlayerInnen(props: SimPlayerProps) {
     szene.current?.setAnsicht(id);
   };
   const waehleModus = (m: Modus) => { modusWahl.current = m; setModus(m); };
+  // Gibt es die gewählte Ansicht im neuen Zustand nicht mehr, gilt die erste
+  useEffect(() => { if (!ansichten.some((a) => a.id === ansicht)) waehleAnsicht(ansichten[0]!.id); });
   /** Die Ansicht „schema“ gibt es nur als Schema: Dort entfällt der Schalter für die Darstellung */
-  const hatReal = ansicht !== "schema";
+  const hatReal = ansicht !== "schema" && !NUR_EINE_DARSTELLUNG.has(props.simId);
 
   const status = useMemo(() => def.status(z), [def, z]);
   const statusEl = useRef<HTMLParagraphElement>(null);
@@ -315,15 +359,20 @@ function SimPlayerInnen(props: SimPlayerProps) {
   const spalten = def.spaltenFuer?.(z) ?? def.spalten;
   const angebot = useMemo(() => (props.auswertungen ? def.auswertungen.filter((a) => props.auswertungen!.includes(a.id)) : def.auswertungen).filter((a) => def.auswertungGilt?.(a.id, z) ?? true), [def, props.auswertungen, z]);
   const daten = def.datenFuer?.(z) ?? def.daten;
+  const erklaerung = props.ohneErklaerung ? undefined : def.erklaerung;
   const loesche = (zeile: Zeile) => setTab((alt) => ({ zeilen: alt.zeilen.filter((x) => x !== zeile) }));
   const messen = () => {
-    const e = uebernehmen(def, z, tab, 30, uhr.t);
+    const e = uebernehmen(def, z, tab, 30, uhr.t, undefined, true);
+    // auch Messen ist Bedienen: Die Aufgabe klappt zu, damit die Tabelle Platz hat
+    if (!aufgabeZuGetan.current) { aufgabeZuGetan.current = true; setAufgabeZu((n) => n + 1); }
     setTab(e.tabelle);
     meldungSeit.current = Date.now();
     // Ablesen: Die Zeit hält an, damit das Bild beim Ablesen stehen bleibt (weiter geht es mit dem Startknopf der Zeitsteuerung)
     if (e.offen?.length && def.zeit && uhr.laeuft) uhr.setLaeuft(false);
     if (e.offen?.length) setZeigen((alt) => ({ id: "messen", nr: alt.nr + 1 }));
-    setMeldung(e.fehler ? (props.fehlersuche ? "Gerade lässt sich nichts messen. Finde heraus, woran das liegt." : e.fehler) : e.offen?.length ? "Lies jetzt ab und trag den Wert in die Tabelle ein." : "Die Messwerte stehen in der Tabelle.");
+    // die wartende Zeile bekommt wieder den Cursor (eine neue holt ihn sich selbst)
+    if (e.wartet) window.setTimeout(() => wurzel.current?.querySelector<HTMLInputElement>(".mt-ablese-feld")?.focus(), 0);
+    setMeldung(e.fehler ? (props.fehlersuche ? "Gerade lässt sich nichts messen. Finde heraus, woran das liegt." : e.fehler) : e.wartet ? "Diese Messung wartet noch auf deinen Wert. Trag ihn zuerst in die Tabelle ein." : e.ersetzt && e.offen?.length ? "Die offene Zeile zeigt jetzt die neue Messung. Lies ab und trag den Wert ein." : e.offen?.length ? "Lies jetzt ab und trag den Wert in die Tabelle ein." : "Die Messwerte stehen in der Tabelle.");
     // Laborplatz: Die Meldung auf der Bühne ist ein kurzer Hinweis (die Spalte bleibt, wo das Kind gerade einstellt; Zähler stehen in „Messen“ und im Ziel)
     if (props.labor) { const seit = meldungSeit.current; window.setTimeout(() => { if (meldungSeit.current === seit) setMeldung(""); }, 3500); }
   };
@@ -334,13 +383,17 @@ function SimPlayerInnen(props: SimPlayerProps) {
     const el = wurzel.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     let rahmen = 0;
+    const beobachtet = new WeakSet<SVGSVGElement>();
     const messen = () => {
       rahmen = 0;
       el.querySelectorAll<SVGSVGElement>("svg.sp-svg").forEach((svg) => {
         const vb = svg.viewBox.baseVal;
-        const w = svg.getBoundingClientRect().width;
-        if (!vb || !vb.width || w < 1) return;
-        const sk = Math.min(1.8, Math.max(1, vb.width / w)).toFixed(2);
+        const { width: w, height: h } = svg.getBoundingClientRect();
+        if (!vb || !vb.width || w < 1 || h < 1) return;
+        // „meet“: Die engere Seite bestimmt die Verkleinerung, in flachen Karten also die Höhe
+        const sk = Math.min(1.8, Math.max(1, vb.width / w, vb.height / h)).toFixed(2);
+        // nur einmal anmelden: erneutes observe meldet sofort wieder (Endlosschleife)
+        if (!beobachtet.has(svg)) { beobachtet.add(svg); ro.observe(svg); }
         if (svg.style.getPropertyValue("--sk") !== sk) svg.style.setProperty("--sk", sk);
       });
     };
@@ -358,6 +411,9 @@ function SimPlayerInnen(props: SimPlayerProps) {
   /** Die Anzeige besteht nur aus Text (kein Diagramm, keine Zeichnung): Sie bekommt nur ihre Höhe. Einmal beim ersten Lesen entschieden (kein Springen später). */
   const [anzeigeKlein, setAnzeigeKlein] = useState(false);
   const kleinGeprueft = useRef(false);
+  /** Querformat, und die Anzeige zeigt nur Zahlen: Unter der Bühne ist Platz, dort stehen Messtabelle und Diagramm statt im kleinen Fenster der Bedienspalte */
+  const [nurZahlen, setNurZahlen] = useState(false);
+  const quer = useQuerformat();
   const kartenSchluessel = props.anzeigen ? `angelektron.sim.karten.${props.simId}.${props.levelId ?? "level"}` : `angelektron.sim.karten.${props.simId}`; // Speicher-Schlüssel: alter Name aus Kompatibilität
   /** Wahl des Kindes (Ids der ausgeblendeten Karten); null = noch nicht gewählt: Dann gilt das Standard des Levels (`anzeigen`), sonst alle an */
   const [kartenWahl, setKartenWahl] = useState<string[] | null>(() => {
@@ -383,6 +439,9 @@ function SimPlayerInnen(props: SimPlayerProps) {
         return { id, titel: (document.getElementById(id)?.textContent ?? id).trim() };
       });
       setKarten((alt) => (JSON.stringify(alt) === JSON.stringify(neu) ? alt : neu));
+      // sichtbare Karten der Anzeige: ausgeblendete und eine eingeklappte Anzeige zählen nicht
+      const sichtbare = [...el.querySelectorAll<HTMLElement>(".labor-anzeige .sim-panel .sp-karte")].filter((k) => k.getClientRects().length > 0);
+      setNurZahlen(sichtbare.length > 0 && !sichtbare.some((k) => k.querySelector("svg:not(.lucide), canvas, img, table, figure:not(.sim-digital)")));
       if (!kleinGeprueft.current && neu.length > 0) {
         kleinGeprueft.current = true;
         setAnzeigeKlein(!el.querySelector(".labor-anzeige svg:not(.lucide), .labor-anzeige canvas, .labor-anzeige table, .labor-anzeige img"));
@@ -407,12 +466,12 @@ function SimPlayerInnen(props: SimPlayerProps) {
   useEffect(() => {
     const el = host.current;
     if (!istLabor || !el || typeof ResizeObserver === "undefined") return;
-    const pruefe = () => { const r = el.getBoundingClientRect(); if (r.width > 0) setKompakt(r.width < 560 || r.height < 300); };
+    const pruefe = () => { const r = el.getBoundingClientRect(); if (r.width > 0) setKompakt(r.width < (def.ansichten.length > 1 ? 700 : 560) || r.height < 300); };
     const ro = new ResizeObserver(pruefe);
     ro.observe(el);
     pruefe();
     return () => ro.disconnect();
-  }, [istLabor, lade, zeigeBuehne]);
+  }, [istLabor, lade, zeigeBuehne, def]);
   /** Bühnen-Platz (ui/buehnenSlot.tsx): Zeitsteuerung unten, Live-Werte in der Ecke; nur mit sichtbarer Bühne im Laborplatz (die Werte nur, wenn die Bühne nicht winzig ist: sonst bleiben sie im Panel) */
   const [slotSteuerung, setSlotSteuerung] = useState<HTMLElement | null>(null);
   const [slotWerte, setSlotWerte] = useState<HTMLElement | null>(null);
@@ -420,7 +479,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
   const chipsAnsicht = (
     <div className="sim-ansichten" role="group" aria-label="Ansicht">
             <span className="sim-gruppe" aria-hidden="true">Ansicht</span>
-            {def.ansichten.map((a) => <button key={a.id} type="button" className={"sim-chip" + (a.id === ansicht ? " selected" : "")} aria-pressed={a.id === ansicht} onClick={() => waehleAnsicht(a.id)}>{def.ansichtName?.(z, a.id) ?? a.name}</button>)}
+            {ansichten.map((a) => <button key={a.id} type="button" className={"sim-chip" + (a.id === ansicht ? " selected" : "")} aria-pressed={a.id === ansicht} onClick={() => waehleAnsicht(a.id)}>{def.ansichtName?.(z, a.id) ?? a.name}</button>)}
             <button type="button" className={"sim-chip" + (schilder ? " selected" : "")} aria-pressed={schilder} onClick={() => { setzeSchilderAn(!schilder); setSchilder(!schilder); }}>Beschriftung</button>
           </div>
   );
@@ -434,7 +493,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
   // Laborplatz: Ansicht und Darstellung als Umschalter (gewählt = hell gefüllt, ohne Häkchen: die Breite bleibt gleich), Beschriftung als runder Symbolknopf
   const segAnsicht = (
     <div className="sim-seg" role="group" aria-label="Ansicht">
-      {def.ansichten.map((a) => <button key={a.id} type="button" className={"sim-seg-knopf" + (a.id === ansicht ? " an" : "")} aria-pressed={a.id === ansicht} onClick={() => waehleAnsicht(a.id)}>{def.ansichtName?.(z, a.id) ?? a.name}</button>)}
+      {ansichten.map((a) => <button key={a.id} type="button" className={"sim-seg-knopf" + (a.id === ansicht ? " an" : "")} aria-pressed={a.id === ansicht} onClick={() => waehleAnsicht(a.id)}>{def.ansichtName?.(z, a.id) ?? a.name}</button>)}
     </div>
   );
   const segModus = hatReal && (
@@ -449,7 +508,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
   const messKnopf = (
     <div className="sim-messen">
       <button type="button" className="button primary mt-uebernehmen" onClick={messen}><Plus size={18} aria-hidden="true" /> Messwert übernehmen</button>
-      <p className="mt-meldung" ref={meldungEl} role="status" aria-live="polite">{meldung}</p>
+      <p className="mt-meldung" ref={meldungEl} role="status" aria-live="polite"><RichText text={meldung} /></p>
     </div>
   );
   const buehnenRahmen = (
@@ -473,7 +532,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
                     {menueAuf && (
                       <div className="sim-labor-menue" role="group" aria-label="Ansicht und Darstellung">
                         <p className="sim-menue-titel">Ansicht</p>
-                        {def.ansichten.map((a) => <button key={a.id} type="button" className={"sim-menue-zeile" + (a.id === ansicht ? " an" : "")} aria-pressed={a.id === ansicht} onClick={() => { waehleAnsicht(a.id); setMenueAuf(false); }}><span className="sim-menue-punkt" aria-hidden="true" />{def.ansichtName?.(z, a.id) ?? a.name}</button>)}
+                        {ansichten.map((a) => <button key={a.id} type="button" className={"sim-menue-zeile" + (a.id === ansicht ? " an" : "")} aria-pressed={a.id === ansicht} onClick={() => { waehleAnsicht(a.id); setMenueAuf(false); }}><span className="sim-menue-punkt" aria-hidden="true" />{def.ansichtName?.(z, a.id) ?? a.name}</button>)}
                         {hatReal && <>
                           <p className="sim-menue-titel">Darstellung</p>
                           <button type="button" className={"sim-menue-zeile" + (modus === "real" ? " an" : "")} aria-pressed={modus === "real"} onClick={() => { waehleModus("real"); setMenueAuf(false); }}><span className="sim-menue-punkt" aria-hidden="true" />Realansicht</button>
@@ -515,8 +574,8 @@ function SimPlayerInnen(props: SimPlayerProps) {
     return x.urteil;
   };
   // Namen für Meldungen der Auswertung (Wächter: „… muss N bei allen Messungen gleich sein“): Formelzeichen oder Name des Reglers
-  const namen = useMemo(() => Object.fromEntries([...spalten.map((sp) => [sp.id, sp.symbol] as const), ...def.regler.map((r) => [r.id, r.name] as const)]), [def, spalten]);
-  const tabelleEl = <MessTabelle onAblesen={ablesen} namen={namen} spalten={spalten} tabelle={sichtbar} onLoeschen={loesche} onUebernehmen={messen} meldung={meldung} knopf={false} ausgeblendet={ausgeblendet} auswertungen={props.auswertung ? angebot : []} mindest={props.mindestMessungen} ergebnisVerbergen={props.ergebnisVerbergen} kennung={def.zeilenKennung} />;
+  const namen = useMemo(() => Object.fromEntries([...spalten.map((sp) => [sp.id, `$${sp.tex ?? sp.symbol}$`] as const), ...def.regler.map((r) => [r.id, r.name] as const)]), [def, spalten]);
+  const tabelleEl = <MessTabelle gewaehlt={auswertungWahl} onWaehlen={setAuswertungWahl} onAblesen={ablesen} namen={namen} spalten={spalten} tabelle={sichtbar} onLoeschen={loesche} onUebernehmen={messen} meldung={meldung} knopf={false} ausgeblendet={ausgeblendet} auswertungen={props.auswertung ? angebot : []} mindest={props.mindestMessungen} ergebnisVerbergen={props.ergebnisVerbergen} steigungVerbergen={props.steigungVerbergen} kennung={def.zeilenKennung} />;
   const zeigeDaten = props.spulendaten !== false && !!daten;
 
   if (props.labor) {
@@ -525,6 +584,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
     const verengt = vorhersageAn && !!props.anzeigen?.length;
     const anzeigeLeer = vorhersageAn && !props.anzeigen?.length;
     const sichtbareKarten = verengt ? karten.filter((k) => props.anzeigen!.includes(k.id)).length : karten.length - kartenAus.length;
+    const tabelleUnten = quer && nurZahlen && zeigeTabelle;
     const anzeigeMitWahl = panelEl && (
       <>
         {karten.length > 1 && !vorhersageAn && (
@@ -537,19 +597,20 @@ function SimPlayerInnen(props: SimPlayerProps) {
         )}
         {/* Standard des Levels gilt schon vor dem ersten Lesen der Karten (kein Aufblitzen); ist nur eine Karte übrig, bekommt sie die ganze Breite */}
         <style>{
-          (verengt || (kartenWahl === null && props.anzeigen?.length) ? `.sim-labor .sp-karte[aria-labelledby]${props.anzeigen!.map((id) => `:not([aria-labelledby="${CSS.escape(id)}"])`).join("")}{display:none}` : "")
-          + (verengt ? "" : kartenAus.map((id) => `.sim-labor .sp-karte[aria-labelledby="${CSS.escape(id)}"]{display:none}`).join(""))
+          (verengt || (kartenWahl === null && props.anzeigen?.length) ? `.sim-labor .sp-karte[aria-labelledby]${props.anzeigen!.map((id) => `:not([aria-labelledby="${CSS.escape(id)}"])`).join("")}{display:none!important}` : "")
+          + (verengt ? "" : kartenAus.map((id) => `.sim-labor .sp-karte[aria-labelledby="${CSS.escape(id)}"]{display:none!important}`).join(""))
           + (karten.length > 0 && sichtbareKarten === 1 ? ".sim-labor .sim-panel[class]{grid-template-columns:minmax(0,1fr)}" : "")
         }</style>
         {!vorhersageAn && karten.length > 0 && karten.every((k) => kartenAus.includes(k.id)) && <p className="sim-karten-leer">Alle Anzeigen sind ausgeblendet. Tippe oben auf eine, um sie zu zeigen.</p>}
         {panelEl}
+        {tabelleUnten && <div className="sim-anzeige-tabelle">{tabelleEl}</div>}
       </>
     );
     const abschnitte: AkkordeonAbschnitt[] = [];
     abschnitte.push({ id: "einstellen", titel: "Einstellungen", kurz: "Einstellen", inhalt: status.length > 80 ? <>{regler}{statusZeile}</> : <>{statusZeile}{regler}</>, offen: !vorhersageAn, hochVorn: true });
     // Auf der Bühne liegt der Messknopf unten mittig (immer erreichbar, wie am Gerät); ohne Bühne schwebt er unten rechts über der Anzeige
-    if (zeigeTabelle) abschnitte.push({ id: "messen", titel: "Messen", zusatz: sichtbar.zeilen.length ? `${sichtbar.zeilen.length} ${sichtbar.zeilen.length === 1 ? "Messwert" : "Messwerte"}` : undefined, inhalt: <>{tabelleEl}</>, offen: true });
-    if (def.erklaerung) abschnitte.push({ id: "erklaerung", titel: def.erklaerung.titel, kurz: "Erklärung", inhalt: def.erklaerung.absaetze.map((t, i) => <p key={i} className="sim-absatz"><RichText text={t} /></p>) });
+    if (zeigeTabelle && !tabelleUnten) abschnitte.push({ id: "messen", titel: "Messen", zusatz: sichtbar.zeilen.length ? `${sichtbar.zeilen.length} ${sichtbar.zeilen.length === 1 ? "Messwert" : "Messwerte"}` : undefined, inhalt: <>{tabelleEl}</>, offen: true });
+    if (erklaerung) abschnitte.push({ id: "erklaerung", titel: erklaerung.titel, kurz: "Erklärung", inhalt: erklaerung.absaetze.map((t, i) => <p key={i} className="sim-absatz"><RichText text={t} /></p>) });
     if (zeigeDaten) abschnitte.push({ id: "daten", titel: daten!.titel, kurz: "Gerätedaten", inhalt: daten!.absaetze.map((t, i) => <p key={i} className="sim-absatz"><RichText text={t} /></p>) });
     abschnitte.push(...(l.weitere ?? []));
     return (
@@ -563,7 +624,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
           anzeige={anzeigeMitWahl || undefined}
           anzeigeName="Anzeige"
           anzeigeBraucht={props.anzeigen ? props.anzeigen.length > 0 : undefined}
-          anzeigeKlein={anzeigeKlein}
+          anzeigeKlein={anzeigeKlein && !tabelleUnten}
           kopf={l.aufgabe}
           navigation={zeigeBuehne ? undefined : l.navigation}
           navigationAufBuehne={zeigeBuehne}
@@ -571,7 +632,8 @@ function SimPlayerInnen(props: SimPlayerProps) {
           schliessen={l.aufgabe ? { id: "aufgabe", nr: aufgabeZu } : undefined}
           zeigen={zeigen}
           antwort={l.antwort}
-          antwortGross={l.antwortGross}
+          einSpalte={l.einSpalte}
+          antwortFuss={l.antwortFuss}
           schwebend={zeigeTabelle && !zeigeBuehne ? messKnopf : undefined}
           handyHinweis="Am besten geht das auf dem iPad oder am Computer."
           seitenName="Bedienung"
@@ -599,13 +661,13 @@ function SimPlayerInnen(props: SimPlayerProps) {
           {zeigeTabelle && (
             <div className="sim-messen">
               <button type="button" className="button primary mt-uebernehmen" onClick={messen}><Plus size={18} aria-hidden="true" /> Messwert übernehmen</button>
-              <p className="mt-meldung" ref={meldungEl} role="status" aria-live="polite">{meldung}</p>
+              <p className="mt-meldung" ref={meldungEl} role="status" aria-live="polite"><RichText text={meldung} /></p>
             </div>
           )}
           <ReglerLeiste regler={def.regler} zustand={z} gesperrt={gesperrt} fehlerquellen={props.fehlerquellen ?? false} onAendern={aendern} />
-          {def.erklaerung && (
-            <Aufklapp klasse="sim-daten" titel={def.erklaerung.titel}>
-              {def.erklaerung.absaetze.map((t, i) => <p key={i}><RichText text={t} /></p>)}
+          {erklaerung && (
+            <Aufklapp klasse="sim-daten" titel={erklaerung.titel}>
+              {erklaerung.absaetze.map((t, i) => <p key={i}><RichText text={t} /></p>)}
             </Aufklapp>
           )}
           {props.spulendaten !== false && daten && (
@@ -621,7 +683,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
         </Suspense>
       )}
       {zeigeTabelle && (
-        <MessTabelle spalten={spalten} tabelle={sichtbar} onLoeschen={loesche} onUebernehmen={messen} meldung={meldung} knopf={false} ausgeblendet={ausgeblendet} auswertungen={props.auswertung ? angebot : []} mindest={props.mindestMessungen} ergebnisVerbergen={props.ergebnisVerbergen} kennung={def.zeilenKennung} />
+        <MessTabelle gewaehlt={auswertungWahl} onWaehlen={setAuswertungWahl} spalten={spalten} tabelle={sichtbar} onLoeschen={loesche} onUebernehmen={messen} meldung={meldung} knopf={false} ausgeblendet={ausgeblendet} auswertungen={props.auswertung ? angebot : []} mindest={props.mindestMessungen} ergebnisVerbergen={props.ergebnisVerbergen} steigungVerbergen={props.steigungVerbergen} kennung={def.zeilenKennung} />
       )}
     </div>
   );

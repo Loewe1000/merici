@@ -70,6 +70,7 @@ export function SchleifeWidget() {
       <TypstBild svg={bild.svg} glyphen={bild.glyphen} label={`Aufsicht: Eine rechteckige Leiterschleife fährt nach rechts in ein Magnetfeld, das in die Zeichenebene hineinzeigt. Zur Zeit ${de(t, 1)} Sekunden beträgt der Fluss durch eine Windung ${de(phi, 2)} Milliweber und die Induktionsspannung für eine Windung ${de(-rate, 1)} Millivolt. Darunter die Diagramme von Fluss und Spannung gegen die Zeit: Der Fluss steigt, bleibt konstant und sinkt, die Spannung ist erst negativ, dann null, dann positiv.`} />
       <div className="erkl-bedienung">
         <ErklaerRegler label="Zeit $t$ =" wert={t} text={`${de(t, 1)} s`} min={SCHLEIFE_T_MIN} max={SCHLEIFE_T_MAX} schritt={0.2} onChange={(v) => setT(Math.round(v * 10) / 10)} />
+        <p className="erkl-zeile">Die Diagramme gelten für eine Windung. Die Windungszahl wirkt auf die Rechnung darunter:</p>
         <div className="sp-knoepfe" role="group" aria-label="Windungszahl der Schleife">
           {[1, 2, 4, 8].map((k) => (
             <button key={k} type="button" className={"sp-knopf" + (n === k ? " gewaehlt" : "")} aria-pressed={n === k} onClick={() => setN(k)}>{k} {k === 1 ? "Windung" : "Windungen"}</button>

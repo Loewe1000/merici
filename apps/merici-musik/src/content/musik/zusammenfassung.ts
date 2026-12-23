@@ -56,8 +56,8 @@ export function gegebenText(a: AufgabeAlle): string {
     case "Z":
       return `Links: ${a.links.map((k) => k.text).join("; ")}. Rechts: ${a.rechts.map((k) => k.text).join("; ")}`;
     case "K":
-      if (a.ziele) return `${anzeigeText(a.reiz)}; gesucht die Tastenfolge (${a.ziele.length} Tasten)`;
-      return `${anzeigeText(a.reiz)}${a.vorgabe?.length ? `; markiert: ${a.vorgabe.map((m) => tonName(tonAusMidi(m, a.zielTon?.vz === -1 ? -1 : 1))).join(", ")}` : ""}; gesucht die Taste ${tonName(a.zielTon ?? tonAusMidi(a.ziel))}`;
+      if (a.ziele) return `${a.reiz ? `${anzeigeText(a.reiz)}; ` : ""}gesucht die Tastenfolge (${a.ziele.length} Tasten)`;
+      return `${a.reiz ? anzeigeText(a.reiz) : ""}${a.vorgabe?.length ? `; markiert: ${a.vorgabe.map((m) => tonName(tonAusMidi(m, a.zielTon?.vz === -1 ? -1 : 1))).join(", ")}` : ""}; gesucht die Taste ${tonName(a.zielTon ?? tonAusMidi(a.ziel))}`;
   }
 }
 

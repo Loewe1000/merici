@@ -38,7 +38,7 @@ const zahlenAus = (zeilen: readonly Zeile[], id: string) => zeilen.map((z) => z.
 const AUSW_R2_U: AuswertungDef = {
   id: "r2-U",
   titel: "$r^{2}$ gegen $U_{B}$",
-  hinweis: "Bei festem Strom gilt $r^{2} = \\frac{2}{\\frac{e}{m} \\cdot B^{2}} \\cdot U_B$. Die Steigung der Ursprungsgeraden liefert $\\frac{e}{m}$.",
+  hinweis: "Bei festem Strom liegen die Punkte auf einer Ursprungsgeraden, wenn $r^{2} \\sim U_B$ gilt. Willst du mit der Steigung weiterrechnen, rechne in Grundeinheiten um: $1\\,\\mathsf{cm^{2}} = 0{,}0001\\,\\mathsf{m^{2}}$.",
   x: { symbol: "U_B", einheit: "V", faktor: 1 },
   y: { symbol: "r²", tex: "r^{2}", einheit: "cm²", faktor: 1e4 },
   modell: "proportional",
@@ -58,7 +58,7 @@ const AUSW_R2_U: AuswertungDef = {
 const AUSW_1R_B: AuswertungDef = {
   id: "1r-B",
   titel: "$\\frac{1}{r}$ gegen $B$",
-  hinweis: "Bei fester Spannung gilt $\\frac{1}{r} = \\sqrt{\\frac{e}{2 \\cdot m \\cdot U_B}} \\cdot B$. Aus der Steigung $s$ folgt $\\frac{e}{m} = 2 \\cdot U_B \\cdot s^{2}$.",
+  hinweis: "Bei fester Spannung gilt $\\frac{1}{r} = \\sqrt{\\frac{e}{2 \\cdot m \\cdot U_B}} \\cdot B$. Aus der Steigung $s$ folgt $\\frac{e}{m} = 2 \\cdot U_B \\cdot s^{2}$. Rechne $s$ vorher um, denn $B$ steht in $\\mathsf{mT}$ und $1\\,\\mathsf{mT} = 0{,}001\\,\\mathsf{T}$. Zum Beispiel gilt $5\\,\\frac{1}{\\mathsf{m \\cdot mT}} = 5000\\,\\frac{1}{\\mathsf{m \\cdot T}}$.",
   x: { symbol: "B", einheit: "mT", faktor: 1000 },
   y: { symbol: "1/r", tex: "\\frac{1}{r}", einheit: "1/m", faktor: 1 },
   modell: "proportional",
@@ -84,7 +84,7 @@ const AUSW_MASSE: AuswertungDef = {
   konstant: ["I"],
   punkte: AUSW_R2_U.punkte,
   ergebnis: (fit: Fit, zeilen) => {
-    const em = AUSW_R2_U.ergebnis(fit, zeilen);
+    const em = AUSW_R2_U.ergebnis!(fit, zeilen);
     if ("fehler" in em) return em;
     return { symbol: "m", name: "Masse des Elektrons", wert: K.e / em.wert, einheit: "kg" };
   },
@@ -130,8 +130,8 @@ export const FADENSTRAHL: SimDef = {
   daten: {
     titel: "Spulendaten anzeigen",
     absaetze: [
-      "Zwei gleiche Spulen mit je $n = 130$ Windungen und dem Radius $R = 15{,}0\\,\\mathsf{cm}$. Ihr Abstand ist gleich ihrem Radius (Helmholtz-Anordnung), dazwischen ist das Magnetfeld fast überall gleich stark.",
-      "In der Mitte gilt: $B = \\left(\\frac{4}{5}\\right)^{\\frac{3}{2}} \\cdot \\frac{\\mu_{0} \\cdot n \\cdot I}{R}$ mit $\\mu_{0} = 4\\pi \\cdot 10^{-7}\\,\\mathsf{\\frac{V \\cdot s}{A \\cdot m}}$.",
+      "Zwei gleiche Spulen mit je $N = 130$ Windungen und dem Radius $R = 15{,}0\\,\\mathsf{cm}$. Ihr Abstand ist gleich ihrem Radius (Helmholtz-Anordnung), dazwischen ist das Magnetfeld fast überall gleich stark.",
+      "In der Mitte gilt: $B = \\left(\\frac{4}{5}\\right)^{\\frac{3}{2}} \\cdot \\frac{\\mu_{0} \\cdot N \\cdot I}{R}$ mit $\\mu_{0} = 4\\pi \\cdot 10^{-7}\\,\\mathsf{\\frac{V \\cdot s}{A \\cdot m}}$.",
     ],
   },
   normalisiere: (z) => normalisiere(z) as SimZustand,
@@ -167,12 +167,13 @@ export const FADENSTRAHL: SimDef = {
       rTheorie: b.r === null ? 0 : radiusTheorie(z.U, b.B, z.winkel),
     };
   },
+  // Nur die Teile des Geräts: Der Kasten steht in jedem Versuch offen und darf nichts vorwegnehmen, was dort erst beobachtet wird.
   erklaerung: {
-    titel: "Warum läuft der Strahl auf einem Kreis?",
+    titel: "Die Teile des Fadenstrahlrohrs",
     absaetze: [
-      "Das Magnetfeld beschleunigt die Elektronen nicht. Die Kraft steht immer senkrecht zur Geschwindigkeit $v$. Sie ändert nur die Richtung, nicht den Betrag von $v$. Deshalb werden die Elektronen nicht schneller, sondern laufen auf einem Kreis. Schneller werden sie nur durch die Beschleunigungsspannung $U_{B}$.",
-      "Bei normaler Polung zeigt das Magnetfeld $B$ im Messblick aus dem Bild heraus auf dich zu und lenkt die Elektronen nach oben ab. Beim Umpolen zeigt $B$ in die andere Richtung, dann biegt der Strahl nach unten ab.",
-      "Hand-Regel für Elektronen: Halte die linke Hand so, dass die Feldlinien in die Handfläche laufen und die vier Finger gegen die Bewegungsrichtung der Elektronen zeigen (das ist die technische Stromrichtung). Der abgespreizte Daumen zeigt dann die Richtung der Kraft $F_{L}$.",
+      "Im Glaskolben ist wenig Wasserstoffgas. Unten sitzt die Elektronenkanone mit der Kathode, ihrer Heizung und der Anode. Zwischen Kathode und Anode liegt die Beschleunigungsspannung $U_{B}$.",
+      "Vor und hinter dem Kolben steht je eine Spule. Der Spulenstrom $I$ erzeugt ihr Magnetfeld, der Polwender kehrt die Stromrichtung um.",
+      "Die Skala hinter dem Strahl beginnt an der Kanone bei null.",
     ],
   },
   status: (zs) => { const z = normalisiere(zs); return statusText(z, bahn(z)); },

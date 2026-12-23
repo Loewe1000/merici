@@ -67,9 +67,7 @@ export default function BeugungPanel({ zustand, gesperrt, onAendern }: PanelProp
               <h3 id="sp-zahlen">Formeln zur Beugung</h3>
               <ul className="sp-werte sp-werte-formeln">
                 <li>Wellenlänge:<br /><RichText text={"$\\lambda = \\frac{h}{\\sqrt{2 \\cdot m \\cdot e \\cdot U_{A}}}$"} /></li>
-                <li>Bragg-Bedingung:<br /><RichText text={"$2 \\cdot d \\cdot \\sin(\\theta) = \\lambda$"} /></li>
-                <li>Ringdurchmesser genau:<br /><RichText text={"$D = 2 \\cdot L \\cdot \\tan(2\\theta)$"} /></li>
-                <li>Kleinwinkelnäherung:<br /><RichText text={"$D \\approx \\frac{2 \\cdot L \\cdot \\lambda}{d}$"} /></li>
+                <li>Ringdurchmesser bei kleinen Winkeln:<br /><RichText text={"$D \\approx \\frac{2 \\cdot L \\cdot \\lambda}{d}$"} /></li>
               </ul>
               <p className="sp-hinweis">{abliest ? "Die Durchmesser liest du am Messschieber ab, die anderen Zahlen rechnest du selbst aus." : "Die Zahlen rechnest du selbst aus oder misst sie an der Röhre."}</p>
             </>

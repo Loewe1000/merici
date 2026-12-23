@@ -89,7 +89,7 @@ span.labor-chip { cursor: default; }
 .labor-antwort.nach-inhalt { flex: 0 1 auto; max-height: 50%; }
 .labor[data-form="hoch"] .labor-antwort.nach-inhalt { max-height: 45%; }
 /* Schatten an der Kante, wenn ein Bereich innen weiterscrollt (oben und unten) */
-.labor-abschnitte, .labor-antwort, .labor-anzeige {
+.labor-abschnitte, .labor-antwort, .labor-anzeige, .labor-spalte, .labor-kopf-inhalt {
   background-image: linear-gradient(var(--sb, var(--surface)) 30%, transparent), linear-gradient(transparent, var(--sb, var(--surface)) 70%),
     radial-gradient(farthest-side at 50% 0, rgba(0, 0, 0, .18), transparent), radial-gradient(farthest-side at 50% 100%, rgba(0, 0, 0, .18), transparent);
   background-position: top, bottom, top, bottom; background-repeat: no-repeat; background-size: 100% 28px, 100% 28px, 100% 10px, 100% 10px;
@@ -137,10 +137,10 @@ span.labor-chip { cursor: default; }
 .labor-kopf-frage { display: flex; flex-direction: column; gap: 6px; padding-right: 6px; font-size: .92rem; line-height: 1.35; }
 .labor-kopf-frage p { margin: 0; }
 .labor-kopf-frage .kurs-frage { padding: 6px 10px; }
-.labor-kopf-inhalt { margin-top: 8px; padding-right: 6px; max-height: min(24vh, 210px); overflow-y: auto; overscroll-behavior: contain; line-height: 1.45; }
+.labor-kopf-inhalt { margin-top: 8px; padding-right: 6px; max-height: min(42vh, 360px); overflow-y: auto; overscroll-behavior: contain; line-height: 1.45; }
 .labor-kopf-inhalt[hidden] { display: none; }
 .labor[data-form="hoch"] .labor-kopf { border-top: 2px solid var(--line, #d8dde6); border-bottom: 0; padding-bottom: 6px; }
-.labor[data-form="hoch"] .labor-kopf-inhalt { max-height: min(24vh, 220px); }
+.labor[data-form="hoch"] .labor-kopf-inhalt { max-height: min(22vh, 260px); }
 @media (prefers-reduced-motion: reduce) { .lk-pfeil { transition: none; } }
 /* kleine Anzeige: so hoch wie der Inhalt (höchstens die Hälfte), bis das Kind die Trennlinie zieht */
 .labor-anzeige.nach-inhalt { flex: 0 1 auto; max-height: 50%; min-height: 96px; }
@@ -154,12 +154,38 @@ span.labor-chip { cursor: default; }
 }
 
 /* ---------- Rollout Runde 2 ---------- */
-/* Vorhersage mit Antworten: Der Antwortbereich wächst, bis alle Optionen ohne Innenscrollen passen (Quer bis drei Viertel, Hochformat bis fast zwei Drittel der Bedienspalte) */
-.labor-antwort.nach-inhalt.gross, .labor[data-form="quer"] .labor-antwort.nach-inhalt.gross, .labor[data-form="schublade"] .labor-antwort.nach-inhalt.gross { max-height: 78%; flex-shrink: 0; }
-.labor[data-form="hoch"] .labor-antwort.nach-inhalt.gross { max-height: 74%; }
 /* Hochformat: die Einstellungen stehen zugeklappt mit ihrer Kopfzeile da, solange sie nicht offen sind (z. B. vor dem Festlegen der Vorhersage) */
 .labor[data-form="hoch"] .akk-vorn:not(.offen) > .akk-kopf { position: sticky; width: auto; height: auto; overflow: visible; clip-path: none; }
 /* schwebender Knopf unten rechts auf dem Hauptbereich (z. B. „Messwert übernehmen“ ohne Bühne) */
 .labor-schwebend { position: absolute; right: 12px; bottom: 12px; z-index: 4; max-width: calc(100% - 24px); pointer-events: none; }
 .labor-schwebend > * { pointer-events: auto; }
 .labor-anzeige.allein { padding-bottom: 76px; }
+
+/* ---------- Eine Spalte (Vorhersage, Messplan): Aufgabe, Fragen, Abschnitte; der Knopf steht fest darunter ---------- */
+.labor-spalte { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.labor-spalte > * { flex: none; }
+.labor-spalte .labor-kopf { background: transparent; border: 0; padding: 10px 14px 4px; }
+.labor-spalte .labor-kopf-titel { font-weight: 800; line-height: 1.25; padding-bottom: 4px; }
+.labor-spalte .labor-kopf-inhalt { max-height: none; overflow: visible; background: none; }
+.labor[data-form="hoch"] .labor-spalte .labor-kopf-inhalt { max-height: none; }
+.labor-spalte-antwort { padding: 10px 14px 12px; background: var(--surface-2, #eef1f5); display: flex; flex-direction: column; gap: 12px; }
+.labor-fuss { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px 14px 10px; background: var(--surface-2, #eef1f5); border-top: 2px solid var(--line-strong, #9aa6b4); box-shadow: 0 -4px 10px rgba(0, 0, 0, .08); }
+.labor-fuss p:empty { display: none; }
+.labor-fuss .button { min-height: 52px; }
+.labor[data-form="schublade"] .labor-spalte .labor-kopf { padding-right: 14px; }
+
+/* Quer: Der Aufgabentext steht ganz da, solange die Einstellungen darunter mindestens eine Reglerzeile zeigen können; sonst scrollt er (Schatten an der Kante) */
+.labor[data-form="quer"] .labor-seite > .labor-kopf { flex: 0 1 auto; min-height: 150px; display: flex; flex-direction: column; }
+.labor[data-form="quer"] .labor-seite > .labor-kopf > * { flex: none; }
+.labor[data-form="quer"] .labor-seite > .labor-kopf > .labor-kopf-inhalt { flex: 0 1 auto; min-height: 0; }
+.labor[data-form="quer"] .labor-seite > .labor-kopf > .labor-kopf-inhalt[hidden] { display: none; }
+.labor[data-form="quer"] .labor-seite > .labor-kopf:not(.offen) { min-height: 0; }
+.labor[data-form="quer"] .labor-seite > .labor-abschnitte { min-height: 170px; }
+
+/* Handy hoch, Level braucht die Anzeige: Sie bekommt den größeren Teil, Bühne und Antwort geben etwas ab (sonst blieben nur etwa 140 px Diagramm) */
+@media (max-width: 600px) {
+  .labor[data-form="hoch"][data-braucht] .labor-buehne { min-height: 180px; }
+  .labor[data-form="hoch"][data-braucht] .labor-anzeige { padding: 6px 8px; }
+  .labor[data-form="hoch"][data-braucht] .labor-antwort.nach-inhalt { padding: 8px 12px; gap: 8px; }
+  .labor[data-form="hoch"][data-braucht] .labor-hinweis { display: none; }
+}

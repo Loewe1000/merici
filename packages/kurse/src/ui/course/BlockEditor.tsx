@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { BLOCKLY_MEDIEN } from "./blocklyMedien";
 import Blockly, { KeyboardNavigation } from "../../course/blocklyBrowser";
 import { zielAuchNachBlock } from "./blocklyDropZiel";
 import type * as BlocklyTypes from "blockly/core";
@@ -400,6 +401,7 @@ const BlockEditor = forwardRef<
       toolbox: dynamicToolbox(taskToolbox(task), dynamicContents.current),
       theme: istDunkel() ? blockThemeDark : blockTheme,
       renderer: "zelos",
+      media: BLOCKLY_MEDIEN,
       grid: { spacing: 24, length: 2, colour: istDunkel() ? "#3a4764" : "#e1e7f1", snap: true },
       zoom: {
         controls: true,

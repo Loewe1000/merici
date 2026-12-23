@@ -27,8 +27,8 @@ export const zeitJeKaestchen = (z: InduktionZustand): number => folgeAb(dauer(z)
 /** Wert eines kleinen Teils (ein Fünftel Kästchen) in V */
 export const teilSpannung = (z: InduktionZustand): number => spannungJeKaestchen(z) / RASTER.teile;
 
-/** Toleranz einer Ablesung in V: mit Hilfslinie (Stufe 1, Einstieg) zwei kleine Teile, ohne (Stufe 2) ein halber */
-export const toleranzU = (z: InduktionZustand): number => (z.ablesen === 1 ? 2 : 1) * tolFuer(teilSpannung(z), z.ablesen === 1 ? "grundlegend" : "erhoeht");
+/** Toleranz einer Ablesung in V: mit Hilfslinie (Stufe 1, Einstieg) ein kleiner Teil, ohne (Stufe 2) ein halber */
+export const toleranzU = (z: InduktionZustand): number => tolFuer(teilSpannung(z), z.ablesen === 1 ? "grundlegend" : "erhoeht");
 
 /** Höhe des flachen Stücks beim Eintauchen in Kästchen unter der Mittellinie (die Spannung ist beim Eintauchen negativ) */
 export const plateauKaestchen = (z: InduktionZustand): number => plateauSpannung(z) / spannungJeKaestchen(z);

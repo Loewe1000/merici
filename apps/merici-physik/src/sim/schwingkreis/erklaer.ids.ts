@@ -5,4 +5,9 @@ export const SCHWINGKREIS_BILD_IDS = [
   "schwingkreis-kurven",
   "schwingkreis-thomson",
   "schwingkreis-daempfung",
+  "schwingkreis-frequenz",
+  "schwingkreis-resonanz",
+  "schwingkreis-aufbau",
+  "schwingkreis-tisch",
+  "schwingkreis-generator",
 ] as const;
