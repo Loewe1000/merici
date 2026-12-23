@@ -10,6 +10,7 @@ import { variantLabel } from "@app/src/shared/method-codes";
 import { api, errorMessage } from "@app/src/api";
 import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
 import { ContentView } from "./content/ContentView";
+import { AufgabeBlockContext } from "./content/aufgabeKontext";
 import { TermText } from "./content/gaps";
 import { TermMath } from "./content/mathLive";
 import { RichText } from "./content/richText";
@@ -228,9 +229,11 @@ function Example({ group }: { group: InputErrorGroup }) {
   if (!example || !step) return <p className="muted">Keine Beispielaufgabe gespeichert.</p>;
   const log: StepLog = { checks: [{ inputs: example.inputs, status: example.status, at: group.lastAt }], hintOpened: false, solutionShown: false };
   return (
-    <div className="errs-example">
-      {example.task.intro && example.task.intro.length > 0 && <div className="review-intro"><ContentView content={example.task.intro} /></div>}
-      <StepReview step={step} log={log} number={example.task.steps.length > 1 ? group.step + 1 : null} total={example.task.steps.length} />
-    </div>
+    <AufgabeBlockContext.Provider value={example.task.blockId}>
+      <div className="errs-example">
+        {example.task.intro && example.task.intro.length > 0 && <div className="review-intro"><ContentView content={example.task.intro} /></div>}
+        <StepReview step={step} log={log} number={example.task.steps.length > 1 ? group.step + 1 : null} total={example.task.steps.length} />
+      </div>
+    </AufgabeBlockContext.Provider>
   );
 }

@@ -7,7 +7,7 @@ import type { MathfieldElement } from "mathlive";
 import { useMathLive } from "./mathLive";
 import { EinheitenTastatur } from "./einheitenTastatur";
 import { BELEGUNG_SCHMAL } from "./einheitenBelegung";
-import { bruchEinfuegen, fuegeGroesseEin, gleicheGroesse, groesseFromLatex, groesseToLatex, type GroesseText } from "./einheitenFeld";
+import { abstandVorEinheit, bruchEinfuegen, fuegeGroesseEin, gleicheGroesse, groesseFromLatex, groesseToLatex, type GroesseText } from "./einheitenFeld";
 import "./unitMath.css";
 import "./einheitenTastatur.css";
 
@@ -21,11 +21,12 @@ interface Props {
   onChange: (next: GroesseText) => void;
   /** Eingabetaste bzw. „Prüfen“ auf der Tastatur */
   onEnter?: () => void;
-  /** auf dem Handy die schmale Belegung mit zwei Seiten (Tasten mindestens 44 px breit) */
-  schmal?: boolean;
 }
 
-export function GroesseField({ value, unit, readOnly, label, onChange, onEnter, schmal }: Props) {
+/** auf einer echten Tastatur wurde schon getippt: die Bildschirmtastatur bleibt dann weg, auch in den folgenden Feldern */
+let echteTastatur = false;
+
+export function GroesseField({ value, unit, readOnly, label, onChange, onEnter }: Props) {
   const ml = useMathLive();
   const host = useRef<HTMLSpanElement>(null);
   const box = useRef<HTMLSpanElement>(null);
@@ -34,6 +35,7 @@ export function GroesseField({ value, unit, readOnly, label, onChange, onEnter, 
   latest.current = { onChange, onEnter };
   const [focus, setFocus] = useState(false);
   const [zu, setZu] = useState(false);
+  const [hardware, setHardware] = useState(echteTastatur);
 
   useEffect(() => {
     if (!ml || !host.current) return;
@@ -59,6 +61,11 @@ export function GroesseField({ value, unit, readOnly, label, onChange, onEnter, 
     const onInput = () => latest.current.onChange(lesen());
     // Enter prüft, „/“ setzt immer einen Bruch (die Einheit davor in den Zähler, siehe bruchEinfuegen), „*“ ist der Malpunkt: vor MathLive abfangen
     const onKeyCapture = (event: KeyboardEvent) => {
+      const zeichen = event.key.length === 1 && !event.ctrlKey && !event.metaKey;
+      // die Bildschirmtastatur löst keine Tastenereignisse aus: was hier ankommt, stammt von einer echten Tastatur
+      if (event.isTrusted && (zeichen || event.key === "Backspace")) { echteTastatur = true; setHardware(true); }
+      // „e“ bleibt ohne Abstand („6,6e-34“)
+      if (zeichen && /^[A-DF-Za-df-zΩµμ°%]$/.test(event.key) && !mf.readOnly) abstandVorEinheit(mf);
       if (event.key !== "Enter" && event.key !== "/" && event.key !== "*") return;
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -78,7 +85,7 @@ export function GroesseField({ value, unit, readOnly, label, onChange, onEnter, 
     };
     // übrige Tasten bleiben im Feld (der Player hat einen eigenen Tasten-Handler)
     const onKeyDown = (event: KeyboardEvent) => event.stopPropagation();
-    const onFocusIn = () => { setFocus(true); setZu(false); };
+    const onFocusIn = () => { setFocus(true); setZu(false); setHardware(echteTastatur); };
     const onFocusOut = () => window.setTimeout(() => { if (!mf.hasFocus()) setFocus(false); }, 150);
     mf.addEventListener("input", onInput);
     mf.addEventListener("paste", onPaste, { capture: true });
@@ -111,7 +118,7 @@ export function GroesseField({ value, unit, readOnly, label, onChange, onEnter, 
 
   const zeigen = !!ml && focus && !zu && !readOnly;
   return (
-    <span className="unit-field gf-field" ref={box}>
+    <span className={"unit-field gf-field" + (zeigen && hardware ? " gf-mit-knopf" : "")} ref={box}>
       {!ml && <span className="unit-plain">{[value, unit].filter(Boolean).join(" ")}</span>}
       {/* Tippen auf den Rand des Kastens setzt den Cursor ins Feld und holt die Tastatur zurück */}
       <span
@@ -124,10 +131,19 @@ export function GroesseField({ value, unit, readOnly, label, onChange, onEnter, 
           if (event.target === host.current) { event.preventDefault(); field.current?.focus(); }
         }}
       />
-      {zeigen && (
+      {zeigen && hardware && (
+        // pointerdown verhindern: der Fokus bleibt im Feld
+        <button type="button" className="gf-einblenden" aria-label="Bildschirmtastatur einblenden" title="Bildschirmtastatur einblenden"
+          onPointerDown={(event) => event.preventDefault()} onMouseDown={(event) => event.preventDefault()}
+          onClick={() => { echteTastatur = false; setHardware(false); field.current?.focus(); }}>
+          <span aria-hidden="true">⌨</span>
+        </button>
+      )}
+      {zeigen && !hardware && (
         <EinheitenTastatur
           field={field}
-          belegung={schmal && window.matchMedia("(max-width: 520px)").matches ? BELEGUNG_SCHMAL : undefined}
+          // auf dem Handy die schmale Belegung mit zwei Seiten (Tasten mindestens 44 px breit)
+          belegung={window.matchMedia("(max-width: 520px)").matches ? BELEGUNG_SCHMAL : undefined}
           anchor={box}
           onChange={() => { const mf = field.current; if (mf) latest.current.onChange(groesseFromLatex(mf.getValue("latex"))); }}
           onEnter={() => latest.current.onEnter?.()}

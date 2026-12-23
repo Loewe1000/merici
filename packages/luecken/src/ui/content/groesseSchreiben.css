@@ -1,0 +1,16 @@
+/* Größe schreiben (groesseSchreiben.tsx): alle Klassen mit Vorsatz .gs- */
+/* Ohne eigenen Kasten: das Fehlerzeichen (.gr-row) steht so direkt neben dem Feld, die Lesart als eigene Zeile darunter */
+.gs-wurzel { display: contents; }
+.gs-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.gs-label { font-weight: 600; font-size: 1.1rem; white-space: nowrap; }
+.gs-feld { display: inline-flex; min-width: 0; max-width: 100%; }
+.gs-feld .gf-host { max-width: 100%; }
+/* Platz für die Zeile bleibt auch ohne Eingabe, damit beim Tippen nichts springt */
+.gs-lesart { order: 1; flex-basis: 100%; margin: -2px 0 0; min-height: 1.5em; font-size: 1rem; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+.gs-hinweis { color: var(--ink); }
+/* Die Einheitentastatur rollt das Feld über sich: darunter gleich Platz für die Lesart (bis zwei Zeilen) lassen */
+.gs-wurzel .gf-field { scroll-margin-bottom: calc(var(--ek-hoehe, 260px) + 16px + 3.4em) !important; }
+@media (max-width: 600px) { .gs-lesart { min-height: 3em; font-size: .95rem; } }
+/* Zahl ohne Einheit, Feld verlassen: Feld und Zeile hervorheben (wie der Platz „Einheit?“ in der Auswahl) */
+.gs-fehlt .unit-host { border-color: var(--hint-line, var(--accent)); background: var(--hint-soft, var(--surface-2)); }
+.gs-fehlt .gs-lesart { font-weight: 700; }

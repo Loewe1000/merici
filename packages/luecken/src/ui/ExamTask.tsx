@@ -31,6 +31,7 @@ import { PadArea, type PadRound } from "../parts/PadArea";
 import { useFloatingPad } from "./FloatingPad";
 import { usePadLayout, usePadOffer } from "./padPrefs";
 import { GapProvider } from "./content/gaps";
+import { AufgabeBlockContext } from "./content/aufgabeKontext";
 import { type PlayerSnapshotV1 } from "./round";
 import "@app/src/ui/luecken.app";
 
@@ -234,7 +235,7 @@ export function ExamTask({ task: given, index, saved, onChange, dock, bar, onLay
   const setAt = (at: number) => (gap: number, input: GapInput) => setRuns((list) => list.map((item, i) => (i === at ? withInput(item, gap, quiet(at, gap, input)) : item)));
 
   return (
-    <>
+    <AufgabeBlockContext.Provider value={task.blockId}>
       <span ref={anchor} hidden />
       {task.intro && task.intro.length > 0 && !inCard && <section className="task-intro" aria-label="Situation"><ContentView content={task.intro} /></section>}
       {shown.map(({ run, at }, position) => {
@@ -282,6 +283,6 @@ export function ExamTask({ task: given, index, saved, onChange, dock, bar, onLay
         );
       })}
       {dock && createPortal(<><PadArea r={padRound} />{bar}</>, dock)}
-    </>
+    </AufgabeBlockContext.Provider>
   );
 }

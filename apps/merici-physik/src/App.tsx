@@ -95,7 +95,6 @@ const TextFixesPage = lazy(() => import("@schule/luecken/src/ui/workshop/TextFix
 const DevPreview = import.meta.env.DEV ? lazy(() => import("./ui/DevPreview").then((module) => ({ default: module.DevPreview }))) : null;
 
 const InputLab = import.meta.env.DEV ? lazy(() => import("@schule/luecken/src/ui/inputlab/InputLab").then((module) => ({ default: module.InputLab }))) : null;
-const EinheitenVergleich = import.meta.env.DEV ? lazy(() => import("./ui/einheiten/EinheitenVergleich").then((module) => ({ default: module.EinheitenVergleich }))) : null;
 const KursNavLink = lazy(() => import("./sim/kursui/StartKarte").then((module) => ({ default: module.KursNavLink })));
 const KursSeite = lazy(() => import("./sim/kursui/KursSeite").then((module) => ({ default: module.KursSeite })));
 const DevSim = import.meta.env.DEV ? lazy(() => import("./sim/ui/SimSeite").then((module) => ({ default: module.SimSeite }))) : null;
@@ -178,9 +177,6 @@ export default function App() {
 
   if (route.name === "dev" && route.page === "eingabe" && InputLab) {
     return <Suspense fallback={<Loading />}><InputLab /></Suspense>;
-  }
-  if (route.name === "dev" && route.page === "einheiten" && EinheitenVergleich) {
-    return <Suspense fallback={<Loading />}><EinheitenVergleich /></Suspense>;
   }
   if (route.name === "dev" && route.page === "sim" && DevSim) {
     return <Suspense fallback={<Loading />}><DevSim simId={route.sim ?? ""} bild={route.bild} level={route.level} /></Suspense>;

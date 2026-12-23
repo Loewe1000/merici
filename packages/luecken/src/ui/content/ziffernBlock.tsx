@@ -1,5 +1,5 @@
-// TEST: Ziffernblock für die Maßzahl (ohne Systemtastatur), für Varianten, die einen brauchen. Verrät nichts: immer dieselben Tasten.
-import "./ziffern.css";
+// Ziffernblock für die Maßzahl einer Größe (ohne Systemtastatur). Verrät nichts: immer dieselben Tasten.
+import "./ziffernBlock.css";
 
 export type ZiffernTaste = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "," | "minus" | "pot10" | "weg";
 
@@ -46,10 +46,10 @@ const TASTEN: { t: ZiffernTaste; label: string; name: string }[] = [
 
 export function ZiffernBlock({ onTaste, className = "" }: { onTaste: (taste: ZiffernTaste) => void; className?: string }) {
   return (
-    <div className={"eh-ziffern " + className} role="group" aria-label="Zahl eingeben">
+    <div className={"zb " + className} role="group" aria-label="Zahl eingeben">
       {TASTEN.map((k) => (
         // pointerdown/mousedown verhindern: der Fokus bleibt im Feld
-        <button key={k.t} type="button" className={"eh-ziffer" + (k.t === "weg" ? " eh-ziffer-weg" : "")} aria-label={k.name} onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={() => onTaste(k.t)}>{k.label}</button>
+        <button key={k.t} type="button" tabIndex={-1} className={"zb-taste" + (k.t === "weg" ? " zb-taste-weg" : "")} aria-label={k.name} onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()} onClick={() => onTaste(k.t)}>{k.label}</button>
       ))}
     </div>
   );

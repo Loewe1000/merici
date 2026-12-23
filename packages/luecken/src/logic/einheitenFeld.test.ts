@@ -3,7 +3,7 @@
 // Aufruf: npm run test:logic (in der App) oder npx tsx --test packages/luecken/src/logic/einheitenFeld.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { groesseAusText, groesseFromLatex, groesseLatexToText, groesseToLatex, trenneVorBruch } from "../ui/content/einheitenFeld";
+import { groesseAusText, groesseFromLatex, groesseLatexToText, groesseToLatex, istNurZahl, trenneVorBruch } from "../ui/content/einheitenFeld";
 import { BELEGUNG, alsTastenzeichen, fehlendeZeichen, schreibbareZeichen } from "../ui/content/einheitenBelegung";
 import { parseUnit, relDiff } from "../content/si";
 
@@ -113,4 +113,9 @@ test("Einfügen: Taschenrechner-Zahlen und ganze Größen werden gelesen", () =>
   assert.deepEqual(groesseAusText("−12,5 °C"), { value: "-12,5", unit: "°C" });
   assert.equal(groesseAusText("Hallo"), null);
   assert.equal(groesseAusText(""), null);
+});
+
+test("nur eine Maßzahl: davor kommt der Abstand, der Bruch bleibt hinter ihr", () => {
+  for (const latex of ["9{,}81", "-12", "30", "3\\cdot10^{4}", "2{,}5"]) assert.ok(istNurZahl(latex), latex);
+  for (const latex of ["", "18\\,", "18km", "18\\,km", "3\\cdot10", "\\frac{km}{h}"]) assert.ok(!istNurZahl(latex), latex);
 });

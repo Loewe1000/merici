@@ -1,5 +1,0 @@
-.eh-ziffern { display: grid; grid-template-columns: repeat(3, minmax(48px, 1fr)); gap: 5px; width: 100%; max-width: 240px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-.eh-ziffer { min-height: 44px; padding: 0; font: inherit; font-size: 1.2rem; color: var(--ink); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 9px; cursor: pointer; touch-action: manipulation; }
-.eh-ziffer:active { background: var(--surface-2); border-color: var(--accent); }
-.eh-ziffer:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
-.eh-ziffer-weg { grid-column: span 2; }

@@ -1,4 +1,0 @@
-.eh-schalter { position: fixed; right: 6px; top: 64px; z-index: 3500; display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 4px; background: var(--surface); border: 2px dashed var(--accent); border-radius: 10px; font-size: .75rem; opacity: .95; }
-.eh-schalter button { min-width: 44px; min-height: 44px; font: inherit; font-weight: 600; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 7px; cursor: pointer; }
-.eh-schalter button.an { color: var(--on-accent, #fff); background: var(--accent); border-color: var(--accent); }
-.eh-schalter .eh-schalter-titel { min-height: 28px; background: none; border: 0; text-transform: uppercase; letter-spacing: .04em; }

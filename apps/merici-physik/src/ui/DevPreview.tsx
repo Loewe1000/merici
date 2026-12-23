@@ -187,7 +187,6 @@ export function DevPreview() {
       <main className="page narrow">
         <h1>Entwickler-Vorschau</h1>
         <p><a href="#/dev/galerie">Galerie: alle neuen Darstellungen auf einer Seite ›</a></p>
-        <p><a href="#/dev/einheiten">Einheiten-Eingabe: Varianten im Vergleich ›</a></p>
         <p><a href="#/dev/bausatz">Bausatz der 3D-Szenen (Bauteile, Leistung, Speichertest) ›</a></p>
         <p><a href="#/dev/sim/fadenstrahlrohr">Simulation: Fadenstrahlrohr frei erkunden ›</a></p>
         <p><a href="#/dev/sim/schwingkreis">Simulation: Schwingkreis ›</a> · <a href="#/dev/sim/kondensator">Plattenkondensator ›</a> · <a href="#/dev/sim/rc-kreis">RC-Kreis ›</a> · <a href="#/dev/sim/induktion">Induktion ›</a></p>

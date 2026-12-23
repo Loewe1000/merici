@@ -6,7 +6,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { MathfieldElement } from "mathlive";
-import { bruchEinfuegen, fuegeGroesseEin } from "./einheitenFeld";
+import { abstandVorEinheit, bruchEinfuegen, fuegeGroesseEin } from "./einheitenFeld";
 import { BELEGUNG, type Aktion, type Belegung, type Ebene, type Taste } from "./einheitenBelegung";
 import "./einheitenTastatur.css";
 
@@ -146,10 +146,12 @@ export function EinheitenTastatur({ field, anchor, onChange, onEnter, onClose, b
         break;
       case "text":
         if (!/^[0-9-]$/.test(aktion.text)) verlasseHoch(mf);
+        if (!/^[0-9-]$/.test(aktion.text)) abstandVorEinheit(mf);
         mf.executeCommand(["typedText", aktion.text]);
         break;
       case "latex":
         if (aktion.latex !== "{,}") verlasseHoch(mf);
+        if (/^\\(mu|Omega|degree|%)/.test(aktion.latex)) abstandVorEinheit(mf);
         mf.insert(aktion.latex, aktion.platz ? { format: "latex", selectionMode: "placeholder" } : { format: "latex" });
         break;
     }

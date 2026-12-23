@@ -1,6 +1,6 @@
-// TEST, Variante D: welche Einheiten zur Wahl stehen und wie sie vorgelesen werden. Alles hängt nur von der Liste der
+// Einheitenauswahl: welche Einheiten zur Wahl stehen. Alles hängt nur von der Liste der
 // Aufgabe als MENGE ab (nicht von ihrer Reihenfolge, nicht von der Lösung), damit nichts auf die richtige Einheit deutet.
-import { parseUnit, relDiff, sameDim } from "../../../content/si";
+import { parseUnit, relDiff, sameDim } from "../../content/si";
 
 /** verwandte Einheiten, der Größe nach: zuerst werden die Nachbarn angeboten */
 const FAMILIEN: readonly (readonly string[])[] = [

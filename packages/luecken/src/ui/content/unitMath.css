@@ -11,3 +11,7 @@
 .formula-host { min-width: 12em; }
 /* Feld für die ganze Größe (groesseFeld.tsx): breiter als das reine Einheitenfeld */
 .gf-host { min-width: 11em; }
+/* echte Tastatur erkannt: statt der Bildschirmtastatur ein kleiner Knopf neben dem Feld (nichts springt) */
+.unit-field.gf-mit-knopf { flex-direction: row; align-items: center; }
+.gf-einblenden { flex: none; min-width: 44px; min-height: 44px; padding: 0 8px; font: inherit; font-size: 1.4rem; color: var(--muted); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 10px; cursor: pointer; }
+.gf-einblenden:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

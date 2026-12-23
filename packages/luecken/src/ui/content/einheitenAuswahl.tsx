@@ -1,15 +1,14 @@
-// TEST, Variante D „Bessere Auswahl“: Maßzahl und Einheit stehen in EINEM Rahmen wie eine Größe. Am aktiven Feld darunter
+// Einheitenauswahl (Größe mit Einheit): Maßzahl und Einheit stehen in EINEM Rahmen wie eine Größe. Am aktiven Feld darunter
 // Ziffernblock (keine Systemtastatur) und Einheiten; die Einheiten erscheinen erst nach der ersten Ziffer. Angeboten werden
-// die Einheiten der Aufgabe und bis zu zwei Verwandte (VarianteD-liste.ts). Die Ansicht kennt die richtige Einheit nicht.
-import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type SyntheticEvent } from "react";
+// die Einheiten der Aufgabe und bis zu zwei Verwandte (einheitenAuswahlListe.ts). Die Ansicht kennt die richtige Einheit nicht.
+import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode, type SyntheticEvent } from "react";
 import { flushSync } from "react-dom";
-import { UnitMath } from "../unitMath";
-import { GroesseAnzeige } from "./anzeige";
-import { ZiffernBlock, zahlAnzeige, zahlAusAnzeige, zifferTaste } from "./ziffern";
-import { einheitName } from "../../../content/einheitName";
-import { einheitenAngebot } from "./VarianteD-liste";
-import { einheitFehlt, type EinheitVariante, type EinheitVarianteProps } from "./typen";
-import "./VarianteD.css";
+import { UnitMath } from "./unitMath";
+import { GroesseAnzeige } from "./groesseAnzeige";
+import { ZiffernBlock, zahlAnzeige, zahlAusAnzeige, zifferTaste } from "./ziffernBlock";
+import { einheitName } from "../../content/einheitName";
+import { einheitenAngebot } from "./einheitenAuswahlListe";
+import "./einheitenAuswahl.css";
 
 const halten = (e: SyntheticEvent) => e.preventDefault();
 /** Zeichen, die in einer Maßzahl vorkommen (auch „6,6·10^-34“ von der Tastatur) */
@@ -28,6 +27,8 @@ function rollerVon(el: Element): Element | null {
  */
 function useOffen(root: React.RefObject<HTMLDivElement | null>) {
   const [offen, setOffen] = useState(false);
+  // schrumpfender Platzhalter, falls die Seite den Sprung beim Zuklappen nicht durch Rollen ausgleichen kann
+  const [luecke, setLuecke] = useState(0);
   // nur die Tabulatortaste klappt beim Verlassen sofort zu (auf Touch-Geräten kommt der Fokuswechsel VOR dem Klick)
   const perTab = useRef(false);
   useEffect(() => {
@@ -42,7 +43,11 @@ function useOffen(root: React.RefObject<HTMLDivElement | null>) {
       warten = setTimeout(() => {
         const vorher = ziel.isConnected ? ziel.getBoundingClientRect().top : null;
         flushSync(() => setOffen(false));
-        if (vorher !== null && ziel.isConnected) rollerVon(ziel)?.scrollBy(0, ziel.getBoundingClientRect().top - vorher);
+        if (vorher === null || !ziel.isConnected) return;
+        rollerVon(ziel)?.scrollBy(0, ziel.getBoundingClientRect().top - vorher);
+        // nur beim Wechsel in ein anderes Größenfeld: dessen Stelle halten, auch wenn nicht weit genug gerollt werden kann
+        const rest = vorher - ziel.getBoundingClientRect().top;
+        if (rest > 1 && ziel.closest(".ew")) setLuecke(rest);
       }, 250);
     };
     const abbruch = () => { start = null; };
@@ -61,16 +66,38 @@ function useOffen(root: React.RefObject<HTMLDivElement | null>) {
   }, [offen, root]);
   // mit der Tastatur weitergegangen
   const onBlur = (e: FocusEvent) => { if (perTab.current && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOffen(false); };
-  return { offen, setOffen, onBlur };
+  if (offen && luecke) setLuecke(0);
+  return { offen, setOffen, onBlur, luecke };
 }
 
-function View({ value, unit, onChange, onEnter, editable, units, label, name }: EinheitVarianteProps) {
+interface Props {
+  /** Maßzahl als Eingabetext („2,5“, „−3“, „6,6·10^-34“) */
+  value: string;
+  /** Einheit als Text, wie si.ts sie liest („m/s²“); leer = noch keine */
+  unit: string;
+  /** immer beide Teile zusammen */
+  onChange: (next: { value: string; unit: string }) => void;
+  /** Eingabetaste: wie „Prüfen“ */
+  onEnter: () => void;
+  /** false = nur anzeigen (geprüft, Lösung, Protokoll) */
+  editable: boolean;
+  /** Einheiten der Aufgabe */
+  units: readonly string[];
+  /** sichtbare Beschriftung („E =“), schon gesetzt; null = keine */
+  label: ReactNode;
+  /** Name für Bildschirmleser */
+  name: string;
+  /** leeren Einheitenplatz hervorheben, wenn das Feld mit Zahl verlassen wird (nicht bei Lösungen ohne Einheit) */
+  erinnern: boolean;
+}
+
+export function EinheitenAuswahl({ value, unit, onChange, onEnter, editable, units, label, name, erinnern }: Props) {
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const feld = useRef<HTMLDivElement>(null);
   const zahl = useRef<HTMLInputElement>(null);
   const wahl = useRef<HTMLDivElement>(null);
-  const { offen, setOffen, onBlur } = useOffen(root);
+  const { offen, setOffen, onBlur, luecke } = useOffen(root);
   const angebot = useMemo(() => einheitenAngebot(units), [units]);
   // ältere oder halbe Eingaben mit Einheit zeigen die Einheiten auch ohne Ziffer
   const hatZahl = /\d/.test(value);
@@ -80,14 +107,14 @@ function View({ value, unit, onChange, onEnter, editable, units, label, name }: 
   useEffect(() => {
     if (!offenDa) return;
     const sanft = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // erst nach dem Antippen rollen
-    const warten = setTimeout(() => feld.current?.scrollIntoView({ block: "nearest", behavior: sanft ? "smooth" : "auto" }), 300);
+    // erst nach dem Antippen rollen, und erst wenn ein anderes Tastenfeld fertig zugeklappt ist (250 ms + 300 ms)
+    const warten = setTimeout(() => feld.current?.scrollIntoView({ block: "nearest", behavior: sanft ? "smooth" : "auto" }), 600);
     return () => clearTimeout(warten);
   }, [offenDa]);
 
   if (!editable) return <GroesseAnzeige label={label} value={value} unit={unit} />;
 
-  const fehlt = !offen && hatZahl && !unit;
+  const fehlt = erinnern && !offen && hatZahl && !unit;
   const zurZahl = () => { zahl.current?.focus({ preventScroll: true }); setOffen(true); };
   const zurWahl = () => {
     const knopf = wahl.current?.querySelector<HTMLButtonElement>('[role="radio"][tabindex="0"]');
@@ -120,14 +147,14 @@ function View({ value, unit, onChange, onEnter, editable, units, label, name }: 
   };
 
   return (
-    <div className="ed" ref={root} onBlur={onBlur}>
-      <div className="ed-zeile">
-        {label && <label className="ed-label" htmlFor={id}>{label}</label>}
-        <div className={"ed-rahmen" + (offen ? " ed-aktiv" : "")} onClick={(e) => { if (e.target === e.currentTarget) zurZahl(); }}>
+    <div className="ew" ref={root} onBlur={onBlur}>
+      <div className="ew-zeile">
+        {label && <label className="ew-label" htmlFor={id}>{label}</label>}
+        <div className={"ew-rahmen" + (offen ? " ew-aktiv" : "")} onClick={(e) => { if (e.target === e.currentTarget) zurZahl(); }}>
           <input
             ref={zahl}
             id={id}
-            className="ed-zahl"
+            className="ew-zahl"
             type="text"
             inputMode="none"
             autoComplete="off"
@@ -146,7 +173,7 @@ function View({ value, unit, onChange, onEnter, editable, units, label, name }: 
           <button
             type="button"
             tabIndex={-1}
-            className={"ed-platz" + (unit ? " ed-belegt" : "") + (fehlt ? " ed-fehlt" : "")}
+            className={"ew-platz" + (unit ? " ew-belegt" : "") + (fehlt ? " ew-fehlt" : "")}
             aria-label={unit ? `Einheit: ${einheitName(unit)}. Ändern` : fehlt ? "Die Einheit fehlt noch" : "Einheit: noch keine"}
             onMouseDown={halten}
             onClick={() => { zurZahl(); }}
@@ -155,13 +182,14 @@ function View({ value, unit, onChange, onEnter, editable, units, label, name }: 
           </button>
         </div>
       </div>
+      {!offen && luecke > 0 && <div className="ew-luecke" style={{ height: luecke }} aria-hidden="true" />}
       {offen && (
-        <div className="ed-feld" ref={feld}>
-          <ZiffernBlock className="ed-ziffern" onTaste={(t) => { onChange({ value: zifferTaste(value, t), unit }); setOffen(true); }} />
-          <div className="ed-einheiten">
-            {!frei && <p className="ed-warte" role="status">Erst die Zahl, dann die Einheit.</p>}
+        <div className="ew-feld" ref={feld}>
+          <ZiffernBlock className="ew-ziffern" onTaste={(t) => { onChange({ value: zifferTaste(value, t), unit }); setOffen(true); }} />
+          <div className="ew-einheiten">
+            {!frei && <p className="ew-warte" role="status">Erst die Zahl, dann die Einheit.</p>}
             {/* vorher unsichtbar, aber schon da: beim Erscheinen springt nichts */}
-            <div ref={wahl} className={"ed-wahl" + (frei ? "" : " ed-versteckt")} role="radiogroup" aria-label={`${name}: Einheit wählen`}>
+            <div ref={wahl} className={"ew-wahl" + (frei ? "" : " ew-versteckt")} role="radiogroup" aria-label={`${name}: Einheit wählen`}>
               {angebot.map((u, i) => (
                 <button
                   key={u}
@@ -170,7 +198,7 @@ function View({ value, unit, onChange, onEnter, editable, units, label, name }: 
                   aria-checked={u === unit}
                   aria-label={einheitName(u)}
                   tabIndex={i === Math.max(0, stelle) ? 0 : -1}
-                  className="ed-knopf"
+                  className="ew-knopf"
                   onPointerDown={halten}
                   onMouseDown={halten}
                   onClick={() => onChange({ value, unit: u })}
@@ -186,11 +214,3 @@ function View({ value, unit, onChange, onEnter, editable, units, label, name }: 
     </div>
   );
 }
-
-export const VARIANTE_D: EinheitVariante = {
-  id: "D",
-  name: "Bessere Auswahl",
-  erinnerung: einheitFehlt,
-  idee: "Zahl und Einheit bilden ein Feld, die Einheiten erscheinen erst nach der Zahl, und eine vergessene Einheit kostet keinen Versuch.",
-  View,
-};

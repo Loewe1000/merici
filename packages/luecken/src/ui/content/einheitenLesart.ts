@@ -1,13 +1,6 @@
-// TEST, Variante C „Schreiben“: die ganze Größe steht wie auf Papier in EINEM Feld (GroesseField mit eigener Einheitentastatur),
-// darunter in Worten, wie die App sie liest („72 Kilometer pro Stunde“). Die Lesart hängt nur von der Eingabe ab, nie von der
-// Aufgabe, und sagt nichts über richtig oder falsch. Keine Vervollständigung, keine Vorschläge.
-import { useId, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent } from "react";
-import { parseNumber, parseUnit } from "../../../content/si";
-import { GroesseField } from "../groesseFeld";
-import { GroesseAnzeige } from "./anzeige";
-import { useTastenfeldPlatz } from "./platz";
-import { einheitFehlt, type EinheitVariante, type EinheitVarianteProps } from "./typen";
-import "./VarianteC.css";
+// Lesart einer geschriebenen Größe in Worten („72 Kilometer pro Stunde“) und die gespeicherte Schreibweise der Einheit.
+// Hängt nur von der Eingabe ab, nie von der Aufgabe, und sagt nichts über richtig oder falsch.
+import { parseNumber, parseUnit } from "../../content/si";
 
 // Namen aller Einheiten und Vorsätze aus content/si.ts. [Name, Mehrzahl, steht mit Vorsatz]
 const EINHEITEN: Record<string, readonly [string, string, boolean]> = {
@@ -207,7 +200,8 @@ export function lesart(value: string, unit: string): string {
   // „·“ direkt nach der Zahl: die Zehnerpotenz ist noch nicht fertig
   if (!einheit || (zahl && /^[·*⋅]/.test(einheit))) return "";
   if (/^\(\s*[-−]?\d[\d.,]*\s*[A-Za-zΩµ°%]/.test(einheit)) return "Schreibe die Zahl vor den Bruch.";
-  const halb = /\(\)|[·/]$/.test(einheit);
+  if (/\(\)\/|\/\(\)|\/$/.test(einheit)) return "Im Bruch fehlt noch etwas.";
+  const halb = /\(\)|·$/.test(einheit);
   const aufbau = halb || parseUnit(einheit) ? zerlege(einheit.replace(/(?<!\^)\(\)/g, "( )")) : null;
   if (!aufbau) return UNBEKANNT;
   const satz = worte(aufbau, false, !!zahl && parseNumber(zahl) !== 1);
@@ -215,70 +209,10 @@ export function lesart(value: string, unit: string): string {
 }
 
 /** „(J)/(kg·K)“ aus dem Feld als „J/(kg·K)“, „s^2“ als „s²“, wie bei der Einheitenwahl gespeichert. Halbfertiges bleibt. */
-export function heutigeSchreibweise(roh: string): string {
+export function gespeicherteEinheit(roh: string): string {
   const hoch = roh.replace(/\^2(?!\d)/g, "²").replace(/\^3(?!\d)/g, "³");
   const m = /^\(([^/]+)\)\/\(([^/]+)\)$/.exec(hoch);
   const neu = m ? `${m[1]}/${/[·*⋅\s]/.test(m[2]!) ? `(${m[2]})` : m[2]}` : hoch;
   const a = parseUnit(roh), b = parseUnit(neu);
   return a && b && a.f === b.f && a.d.every((x, i) => x === b.d[i]) ? neu : roh;
 }
-
-function View({ value, unit, onChange, onEnter, editable, label, name }: EinheitVarianteProps) {
-  const wurzel = useRef<HTMLDivElement>(null);
-  const unten = useRef<HTMLParagraphElement>(null);
-  const [fokus, setFokus] = useState(false);
-  const id = useId();
-  // Das Feld behält seine eigene Schreibweise, sonst würde es beim Tippen neu gesetzt und der Cursor spränge
-  const [eigen, setEigen] = useState({ roh: "", gespeichert: "" });
-  // Geisterklick auf der Einheitentastatur abfangen: Wechselt eine Taste die Ebene (Umschalt zurück, „αβγ“/„abc“), liegt beim
-  // Klick nach dem Fingertipp schon eine andere Taste unter dem Finger und würde mitgetippt („J“ ergab „Jj“).
-  const gedrueckt = useRef<EventTarget | null>(null);
-  const druecken = (event: PointerEvent) => { gedrueckt.current = event.target; };
-  const klicken = (event: MouseEvent) => {
-    // detail 0 = Klick aus Tastatur oder Vorlesen, ohne Zeiger
-    const taste = (event.target as Element).closest(".ek-key");
-    if (taste && event.detail > 0 && gedrueckt.current !== event.target) event.stopPropagation();
-  };
-  // das unten angedockte Tastenfeld darf Feld und Lesart nicht verdecken (auch im Player, der nicht als Seite rollt)
-  // Anker ist die Lesart (unterstes Element); der Rahmen selbst hat keinen eigenen Kasten (display: contents)
-  useTastenfeldPlatz(unten, ".ek-pad", fokus && editable);
-
-  if (!editable) return <GroesseAnzeige label={label} value={value} unit={unit} />;
-
-  const verlassen = (event: FocusEvent) => {
-    if (wurzel.current?.contains(event.relatedTarget as Node | null)) return;
-    window.setTimeout(() => { if (!wurzel.current?.contains(document.activeElement)) setFokus(false); }, 150);
-  };
-  const text = lesart(value, unit);
-  return (
-    <div ref={wurzel} className="ec-wurzel" onFocus={() => setFokus(true)} onBlur={verlassen} onPointerDownCapture={druecken} onClickCapture={klicken}>
-      <div className="ec-zeile">
-        {label && <span className="ec-label">{label}</span>}
-        <span className="ec-feld" aria-describedby={id}>
-          <GroesseField
-            schmal
-            value={value}
-            unit={unit === eigen.gespeichert ? eigen.roh : unit}
-            readOnly={false}
-            label={`${name}: Größe mit Einheit`}
-            onChange={(next) => {
-              const gespeichert = heutigeSchreibweise(next.unit);
-              setEigen({ roh: next.unit, gespeichert });
-              onChange({ value: next.value, unit: gespeichert });
-            }}
-            onEnter={onEnter}
-          />
-        </span>
-      </div>
-      <p ref={unten} id={id} className={"ec-lesart" + (text.startsWith("Gelesen") ? "" : " ec-hinweis")} aria-live="polite">{text}</p>
-    </div>
-  );
-}
-
-export const VARIANTE_C: EinheitVariante = {
-  id: "C",
-  erinnerung: einheitFehlt,
-  name: "Schreiben",
-  idee: "Die ganze Größe wird geschrieben wie auf Papier, und darunter steht in Worten, wie die App sie liest.",
-  View,
-};

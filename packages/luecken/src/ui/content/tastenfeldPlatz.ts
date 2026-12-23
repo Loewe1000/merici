@@ -1,4 +1,4 @@
-// TEST: ein unten angedocktes Tastenfeld darf das Feld nicht verdecken. Im Player rollt nicht die Seite selbst, deshalb bekommt
+// Ein unten angedocktes Tastenfeld darf das Feld nicht verdecken. Im Player rollt nicht die Seite selbst, deshalb bekommt
 // der nächste rollende Vorfahr des Felds (sonst body) unten Platz, und das Feld wird bis über das Tastenfeld gerollt.
 import { useLayoutEffect, type RefObject } from "react";
 

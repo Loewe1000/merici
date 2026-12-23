@@ -117,7 +117,7 @@ button.ks-box:not(.strahlung):not(.umgebung):hover { background: color-mix(in sr
 .ks-chip[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft, var(--surface-2)); font-weight: 600; }
 .ks-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-/* Größe mit Einheit (groesse.tsx): Maßzahl und Einheit nebeneinander, Einheitenleiste darunter */
+/* Größe mit Einheit (groesse.tsx); Auswahl und Schreiben bringen ihr eigenes CSS mit, hier die Zeile und die feste Einheit */
 .ct-groesse { display: flex; flex-direction: column; gap: 10px; }
 .gr-row { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
 .gr-row > .gr-label { min-height: 48px; display: inline-flex; align-items: center; }
@@ -134,14 +134,8 @@ button.ks-box:not(.strahlung):not(.umgebung):hover { background: color-mix(in sr
 .ct-groesse.is-error .gr-input, .ct-groesse.is-error .unit-host { border-color: var(--bad); background: var(--bad-soft); }
 .ct-groesse.is-solution .gr-input, .ct-groesse.is-solution .unit-host { border-style: dashed; border-color: var(--good); }
 .gr-row .gap-flag.corner { position: static; flex: none; }
-.gr-leiste { display: flex; flex-wrap: wrap; gap: 8px; }
-/* feste Einheit hinter dem Zahlfeld; nach dem Prüfen auch die gewählte Einheit */
+/* feste Einheit hinter dem Zahlfeld */
 .gr-fest { min-height: 48px; display: inline-flex; align-items: center; font-size: 1.15rem; }
-.gr-fest.gr-gewaehlt { padding: 0 4px; }
-.gr-chip { min-width: 44px; min-height: 44px; padding: 6px 14px; font: inherit; font-size: 1.05rem; color: var(--ink); background: var(--surface-2); border: 2px solid var(--line-strong); border-radius: 999px; cursor: pointer; touch-action: manipulation; }
-.gr-chip:hover { border-color: var(--accent); }
-.gr-chip.selected { border-color: var(--accent); background: var(--accent-soft, var(--surface-2)); font-weight: 700; }
-.gr-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* Formel umstellen (t: "umstellen"): Feld wie bei der Größe, dazu die Zeichenleiste */
 .ct-umstellen { display: flex; flex-direction: column; gap: 10px; }
