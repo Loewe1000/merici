@@ -320,7 +320,7 @@ const TABLE: Record<NameWorld, [string, string][]> = {
   ],
   treibgut: [
     ["grasp", "greife"],
-    ["scoop", "kescher"],
+    ["scoop", "fische"],
     ["moveUp", "hoch"],
     ["moveDown", "runter"],
     ["holdStill", "warte"],
@@ -331,8 +331,9 @@ const TABLE: Record<NameWorld, [string, string][]> = {
     ["notePut", "tafelSchreiben"],
     ["riverClock", "uhr"],
     ["myLane", "bahn"],
+    ["atCrane", "istDa"],
     ["drifts", "kommt"],
-    ["barrelColumn", "fassSpalte"],
+    ["barrelTicks", "fassTakte"],
     ["barrelLane", "fassBahn"],
     ["barrelDirection", "fassRichtung"],
     ["noteGet", "tafel"],
@@ -442,8 +443,8 @@ function tokenize(source: string, code: CodeLanguage): Token[] {
   const tokens: Token[] = [];
   const pattern =
     code === "python"
-      ? /("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|#[^\n]*)|([0-9][A-Za-z0-9_.]*)|([A-Za-z_][A-Za-z_0-9]*)/g
-      : /(\/\*[\s\S]*?\*\/|\/\/[^\n]*|`(?:\\.|[^`\\])*`?|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|([0-9][A-Za-z0-9_.]*)|([A-Za-z_$][A-Za-z_0-9$]*)/g;
+      ? /("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|#[^\n]*)|([0-9][A-Za-z0-9_.ÄÖÜäöüß]*)|([A-Za-z_ÄÖÜäöüß][A-Za-z_0-9ÄÖÜäöüß]*)/g
+      : /(\/\*[\s\S]*?\*\/|\/\/[^\n]*|`(?:\\.|[^`\\])*`?|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|([0-9][A-Za-z0-9_.ÄÖÜäöüß]*)|([A-Za-z_$ÄÖÜäöüß][A-Za-z_0-9$ÄÖÜäöüß]*)/g;
   let last = 0;
   for (const match of source.matchAll(pattern)) {
     const index = match.index!;
@@ -491,7 +492,7 @@ export function normalizeSource(
 ): string {
   // Wer einen Namen selbst definiert („def zeichen(…)“), meint damit die eigene Funktion.
   const own = new Set(
-    [...source.matchAll(/\b(?:def|function)\s+([A-Za-z_][A-Za-z_0-9]*)/g)].map((m) => m[1]),
+    [...source.matchAll(/\b(?:def|function)\s+([A-Za-z_ÄÖÜäöüß][A-Za-z_0-9ÄÖÜäöüß]*)/g)].map((m) => m[1]),
   );
   return rewrite(source, code, (name, paren) => {
     const hit = formIn(name, universe);
@@ -530,7 +531,7 @@ export function localizeText(
   universe?: string,
 ): string {
   if (!text || !text.includes("(")) return text;
-  return text.replace(/\b([A-Za-z][A-Za-z0-9_]*)(?=\()/g, (whole, name: string) => {
+  return text.replace(/(?<![A-Za-z0-9_ÄÖÜäöüß])([A-Za-zÄÖÜäöüß][A-Za-z0-9_ÄÖÜäöüß]*)(?=\()/g, (whole, name: string) => {
     const hit = formIn(name, universe);
     if (!hit) return whole;
     return codeName(hit.entry.en, name.includes("_") ? "python" : "javascript", language);

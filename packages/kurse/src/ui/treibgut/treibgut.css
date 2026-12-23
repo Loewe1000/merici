@@ -34,7 +34,8 @@
 .tg-schlecht { color: var(--bad); font-weight: var(--fw-semi); }
 
 /* Hinweise oben: unten liegen die wichtigsten Knöpfe */
-.tg ~ .ui-toast-region { top: calc(var(--safe-top) + 70px); bottom: auto; }
+.tg ~ .ui-toast-region { top: calc(var(--safe-top) + 6px); bottom: auto; right: 36%; }
+@media (max-width: 900px) { .tg ~ .ui-toast-region { top: calc(var(--safe-top) + 70px); right: 0; } }
 
 /* Welt */
 .tg-welt { container: welt / inline-size; position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #cfeaf0; }
@@ -59,6 +60,49 @@
 .tg-tempo button[aria-pressed="true"], .tg-sicht[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); }
 .tg-takt { min-width: 74px; padding: 0 10px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .tg-takt span { color: var(--muted); }
+
+/* Auftrag, Flusskarte und Ergebnis */
+.tg-auftrag { width: min(340px, calc(100% - 24px)); max-height: calc(100% - 88px); }
+.tg-auftrag h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: 0 0 4px; font-size: var(--fs-lg); line-height: 1.2; }
+.tg-auftrag .ui-segmented { width: 100%; margin-bottom: var(--sp-2); }
+.tg-haken { display: inline-flex; align-items: center; gap: 4px; color: var(--good-strong); font-size: var(--fs-sm); font-weight: var(--fw-semi); }
+.tg-soll { font-weight: var(--fw-semi); }
+.tg-karte { margin: 0 0 var(--sp-2); }
+.tg-karte figcaption { color: var(--muted); font-size: var(--fs-xs); font-weight: var(--fw-semi); }
+.tg-karte__roller { overflow-x: auto; border-radius: 8px; direction: ltr; text-align: right; }
+.tg-karte svg { display: block; width: 100%; height: auto; }
+.tg-karte text { fill: var(--muted); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tg-karte .tg-karte__bahn { fill: var(--ink); }
+.tg-zumprogramm { width: 100%; margin-bottom: var(--sp-2); }
+.tg-karte__jetzt { fill: #ffd75e66; stroke: #c98f1f; stroke-width: 2; }
+.tg-karte__weg { fill: none; stroke: #b8412c; stroke-width: 2; stroke-dasharray: 3 3; stroke-linejoin: round; }
+.tg-karte__greifer { fill: none; stroke: #b8412c; stroke-width: 2.5; }
+.tg-karte__gut, .tg-karte__schlecht { fill: none; stroke: #17663a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.tg-karte__schlecht { stroke: #b3261e; }
+.tg-strecken { display: flex; align-items: center; gap: 4px; margin-bottom: var(--sp-2); }
+.tg-strecken span { margin-right: auto; }
+.tg-strecken button { width: 40px; height: 36px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-weight: var(--fw-semi); cursor: pointer; }
+.tg-strecken button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+.tg-unten { position: absolute; inset: auto var(--sp-3) var(--sp-3); display: grid; gap: var(--sp-2); justify-items: center; pointer-events: none; }
+.tg-unten .tg-steuer { position: static; width: 100%; }
+.tg-schluss { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); max-width: 560px; padding: var(--sp-3) var(--sp-4); border-radius: var(--radius-md); background: var(--surface); border: 2px solid var(--hint-line); box-shadow: var(--shadow-pop); font-size: var(--fs-sm); pointer-events: auto; }
+.tg-schluss.ist-gut { border-color: var(--good); font-size: var(--fs-md); }
+.tg-schluss.ist-gut strong { display: inline-flex; align-items: center; gap: 6px; color: var(--good-strong); font-size: var(--fs-lg); }
+.tg-schluss > div { flex: 1 1 220px; }
+.tg-schluss ul { margin: 2px 0 0; padding-left: 18px; }
+.tg-schluss .ui-button { min-height: 44px; padding: 0 var(--sp-4); }
+.tg-schlag { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: #e0a52b; animation: tg-schlag .5s ease-out both; }
+@keyframes tg-schlag { from { transform: scale(1.7); opacity: 1; } to { transform: none; opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .tg-schlag { animation: none; opacity: .6; } }
+.tg-plaetze { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 0 10px; min-height: 36px; border-radius: 10px; background: var(--surface-2); font-size: var(--fs-sm); font-weight: var(--fw-semi); white-space: nowrap; }
+.tg-plaetze.ist-voll { background: var(--bad-soft); color: var(--bad); }
+.tg-auftragsliste { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--sp-2); }
+.tg-auftragsliste button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.tg-auftragsliste button > svg { flex: none; margin-left: auto; color: var(--muted); }
+.tg-auftragsliste__nr { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--surface-2); font-size: var(--fs-sm); font-weight: var(--fw-bold); }
+.tg-auftragsliste__nr.ist-da { background: var(--good); color: var(--surface); }
+.tg-knoten.ist-auftrag .tg-knoten__bild { color: var(--muted); border-style: dashed; }
+.tg-knoten__marke.ist-offen { width: auto; min-width: 21px; padding: 0 5px; border-radius: 11px; background: var(--draw-2); color: #2b1d00; font-size: 11px; font-weight: var(--fw-bold); }
 
 /* Programmseite */
 .tg-werkzeug { container: programm / inline-size; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); }
@@ -95,12 +139,12 @@
 @container programm (max-width: 520px) {
   .tg-programm-kopf, .tg-start { flex-wrap: wrap; }
   .tg-roboter { flex-basis: 100%; }
-  .tg-vorher { display: none; }
+  .tg-vorher, .tg-plaetze span { display: none; }
 }
 @container welt (max-width: 440px) {
   .tg-tempo button { min-width: 36px; }
   .tg-takt { min-width: 0; padding: 0 6px; }
-  .tg-takt span { display: none; }
+  .tg-takt .tg-takt__von { display: none; }
 }
 
 /* Fenster */
@@ -120,7 +164,7 @@
 .tg-knoten.ist-gesperrt .tg-knoten__bild { color: var(--muted); border-style: dashed; }
 .tg-knoten.ast-schiff .tg-knoten__bild { border-radius: 50%; }
 .tg-knoten[aria-pressed="true"] .tg-knoten__name { background: var(--ink); color: var(--surface); }
-.tg-knoten__name { max-width: 90px; padding: 1px 4px; border-radius: 8px; font-size: var(--fs-xs); font-weight: var(--fw-semi); line-height: 1.2; text-align: center; background: var(--surface-2); }
+.tg-knoten__name { max-width: 94px; padding: 1px 2px; border-radius: 8px; font-size: var(--fs-xs); font-weight: var(--fw-semi); line-height: 1.2; text-align: center; background: var(--surface-2); }
 .tg-knoten__marke { position: absolute; right: -7px; top: -7px; display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background: var(--good); color: var(--surface); border: 2px solid var(--surface); }
 .tg-knoten__marke.ist-zu { background: var(--muted); }
 .tg-ausbau { display: flex; gap: var(--sp-5); align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: var(--sp-4); }
@@ -130,7 +174,6 @@
 .tg-neu { display: flex; align-items: center; gap: var(--sp-4); margin-bottom: var(--sp-3); }
 .tg-neu__bild { flex: none; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 24px; background: var(--accent); color: var(--on-accent); }
 .tg-neu__kurz { font-size: var(--fs-lg); }
-.tg-auftrag-kasten { display: grid; gap: 2px; padding: var(--sp-3) var(--sp-4); border-radius: var(--radius-md); background: var(--hint-soft); border: 1px solid var(--hint-line); }
 .tg-neu__beispiel { display: grid; gap: var(--sp-2); margin-top: var(--sp-3); }
 .tg-blockbild { min-height: 80px; border: 1px solid var(--line); border-radius: var(--radius-md); overflow: auto hidden; }
 .tg-blockbild .block-preview { position: relative; }
@@ -178,7 +221,12 @@
 }
 /* Hochkant: Welt oben, Programm unten */
 @media (max-width: 900px) and (orientation: portrait) {
-  .tg-mitte { grid-template: minmax(0, calc((100% - 14px) * var(--st-sy, .42))) 14px minmax(0, 1fr) / minmax(0, 1fr); }
+  .tg-mitte { grid-template: minmax(0, calc((100% - 14px) * var(--st-sy, .47))) 14px minmax(0, 1fr) / minmax(0, 1fr); }
+}
+/* Beamer: alles, was die Klasse gemeinsam liest, wird größer */
+@media (min-width: 1600px) {
+  .tg-auftrag { width: min(480px, calc(100% - 24px)); font-size: var(--fs-md); }
+  .tg-steuer, .tg-takt { font-size: var(--fs-md); }
 }
 /* Handy: eins von beiden */
 @media (max-width: 600px) {
