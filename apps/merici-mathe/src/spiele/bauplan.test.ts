@@ -1,8 +1,8 @@
-// Logik-Test Bauplan-Baumeister: Volumen und Oberfläche, Minimum-Tabelle gegen die Berechnung, Aufträge lösbar.
+// Logik-Test Würfelstadt: Volumen und Oberfläche, Minimum- und Maximum-Werte, Aufträge lösbar, Rückmeldungen.
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { GegnerStufe } from "@schule/kern/src/spiele/types";
-import { MAX_HOEHE, MIN_OBERFLAECHE, aendere, auftragText, berechneMinimum, beurteile, erzeugeBauRunden, neuerPlan, oberflaeche, volumen, zufallsBau, type Plan } from "./bauplan";
+import { MAX_GROSS_N, MAX_HOEHE, MIN_OBERFLAECHE, GROSS_AUFGABEN, GROESSE, aendere, belegt, kopie, verbot, auftragText, berechneMinimum, beurteile, erzeugeBauRunden, flaechen, maxOberflaeche, neuerPlan, oberflaeche, volumen, zufallsBau, zusammen, type Plan } from "./bauplan";
 import { zufall } from "./zufall";
 
 const turm = (...zeilen: number[][]): Plan => { const p = neuerPlan(); zeilen.forEach((z, y) => z.forEach((h, x) => { p[y][x] = h; })); return p; };
@@ -14,11 +14,10 @@ test("Volumen und Oberfläche bekannter Körper", () => {
   assert.equal(volumen(turm([2, 2], [2, 2])), 8);
   assert.equal(oberflaeche(turm([3, 3], [3, 3])), 32);
   assert.equal(oberflaeche(turm([4, 4, 4], [4, 4, 4])), 52);
-  // L-Form aus 3 Würfeln: 14, Mulde zählt mit: Ring aus 8 Würfeln
   assert.equal(oberflaeche(turm([1, 1], [1, 0])), 14);
   assert.equal(oberflaeche(turm([1, 1, 1], [1, 0, 1], [1, 1, 1])), 8 * 2 + 12 + 4);
-  // Turm 1 mal 1 mal 5
   assert.equal(oberflaeche(turm([5])), 22);
+  assert.deepEqual(flaechen(turm([2, 1])), { oben: 2, unten: 2, vorne: 3, hinten: 3, links: 2, rechts: 2 });
 });
 
 test("Würfel setzen und wegnehmen mit Grenzen", () => {
@@ -30,50 +29,96 @@ test("Würfel setzen und wegnehmen mit Grenzen", () => {
   assert.equal(p[2][1], MAX_HOEHE);
 });
 
-test("Minimum-Tabelle stimmt mit der Berechnung überein", () => {
-  const t = berechneMinimum(24);
-  assert.deepEqual([...MIN_OBERFLAECHE], t);
+test("Zusammenhang", () => {
+  assert.equal(zusammen(neuerPlan()), false);
+  assert.equal(zusammen(turm([1, 1])), true);
+  assert.equal(zusammen(turm([1, 0], [0, 1])), false, "nur über Eck zählt nicht");
 });
 
-test("Zufallsbau passt zum Minimum", () => {
+test("Minimum-Tabelle stimmt mit der Berechnung überein", () => {
+  assert.deepEqual([...MIN_OBERFLAECHE], berechneMinimum(24));
+});
+
+test("Größte Oberfläche 4n + 2 ist auf dem Grundstück baubar", () => {
+  const weg: [number, number][] = [[0, 0], [1, 0], [2, 0], [3, 0], [3, 1], [3, 2], [3, 3], [2, 3], [1, 3], [0, 3]];
+  let p = neuerPlan();
+  for (let n = 1; n <= MAX_GROSS_N; n++) {
+    p = aendere(p, weg[n - 1][0], weg[n - 1][1], 1);
+    assert.ok(zusammen(p));
+    assert.equal(oberflaeche(p), maxOberflaeche(n));
+  }
+});
+
+test("Zufallsbau liegt zwischen Minimum und Maximum", () => {
   const rnd = zufall(4);
   for (let v = 1; v <= 24; v++) for (let i = 0; i < 20; i++) {
     const p = zufallsBau(rnd, v);
     assert.equal(volumen(p), v);
-    assert.ok(oberflaeche(p) >= MIN_OBERFLAECHE[v]);
+    assert.ok(zusammen(p));
+    assert.ok(oberflaeche(p) >= MIN_OBERFLAECHE[v] && oberflaeche(p) <= maxOberflaeche(v));
   }
 });
 
 for (const stufe of [1, 2, 3] as GegnerStufe[]) {
-  test(`Bauplan Stufe ${stufe}: Aufträge sauber, falsche Bauten bekommen Hinweise ohne Gedankenstriche`, () => {
+  test(`Würfelstadt Stufe ${stufe}: Aufträge sauber, Urteile stimmen`, () => {
     for (let seed = 1; seed <= 100; seed++) {
       const runden = erzeugeBauRunden(stufe, zufall(seed * 31));
-      const schon = new Set<string>();
       for (const r of runden) {
-        assert.ok(!/—| – /.test(auftragText(r)));
-        const key = JSON.stringify(r.auftrag);
-        assert.ok(!schon.has(key)); schon.add(key);
-        assert.equal(r.zeigeOberflaeche, stufe !== 3);
         const a = r.auftrag;
-        if (a.art === "genau") assert.ok(a.o >= MIN_OBERFLAECHE[a.v] + 2, "Auftrag nicht minimal");
-        // ein Bau mit falschem Volumen und einer mit richtigem Volumen, aber falscher Oberfläche
+        assert.ok(!/—| – /.test(auftragText(r)));
+        assert.equal(r.zeigeOberflaeche, stufe !== 3);
+        if (a.art === "genau") assert.ok(a.o >= MIN_OBERFLAECHE[a.v] + 2 && a.o < maxOberflaeche(a.v));
+        if (a.art === "plan") assert.equal(beurteile(r, a.plan).ok, true);
         const leer = beurteile(r, neuerPlan());
-        assert.equal(leer.ok, false);
+        assert.ok(!leer.ok && !leer.kostet);
         const rnd = zufall(seed);
         for (let k = 0; k < 20; k++) {
           const p = zufallsBau(rnd, a.v);
-          const u = beurteile(r, p);
-          const soll = a.art === "genau" ? oberflaeche(p) === a.o : oberflaeche(p) === a.min;
+          const o = oberflaeche(p);
+          const u = beurteile(r, p, o);
+          const soll = a.art === "genau" ? o === a.o : a.art === "minimal" ? o === a.min : a.art === "maximal" ? o === a.max && belegt(p) <= a.felder && p.flat().every((h) => h <= a.deckel) : JSON.stringify(p) === JSON.stringify(a.plan);
           assert.equal(u.ok, soll);
           const text = u.ok ? u.text : u.hinweis;
           assert.ok(text.length > 20 && !/—| – /.test(text), text);
+          if (!r.zeigeOberflaeche) {
+            const f = beurteile(r, p, o + 2);
+            assert.ok(!f.ok && f.kostet && f.zaehlfehler);
+            const ohne = beurteile(r, p);
+            assert.ok(!ohne.ok && !ohne.kostet);
+          }
         }
       }
     }
   });
 }
 
-test("Stufe 2: Minimum ist erreichbar (Quader)", () => {
-  assert.equal(oberflaeche(turm([3, 3], [3, 3])), MIN_OBERFLAECHE[12]);
-  assert.equal(oberflaeche(turm([2, 2, 2], [2, 2, 2], [2, 2, 2])) - 0, 2 * 9 + 24);
+/** alle Häuser aus v Würfeln auf höchstens k Feldern mit Türmen bis 2 */
+function* haeuser(v: number, k: number, ab = 0, p: Plan = neuerPlan(), rest = v, frei = k): Generator<Plan> {
+  if (rest === 0) { yield p; return; }
+  if (frei === 0 || rest > 2 * frei) return;
+  for (let i = ab; i < GROESSE * GROESSE; i++) for (const h of [1, 2]) {
+    if (h > rest) continue;
+    const q = kopie(p);
+    q[Math.floor(i / GROESSE)][i % GROESSE] = h;
+    yield* haeuser(v, k, i + 1, q, rest - h, frei - 1);
+  }
+}
+
+test("Große Oberfläche mit Grenzen ist baubar, aber nicht mit jedem Haus", () => {
+  for (const [v, k] of [...GROSS_AUFGABEN[1], ...GROSS_AUFGABEN[2]]) {
+    let gut = 0, schlecht = 0;
+    for (const p of haeuser(v, k)) {
+      if (!zusammen(p)) continue;
+      if (oberflaeche(p) === maxOberflaeche(v)) gut++; else schlecht++;
+      if (gut && schlecht) break;
+    }
+    assert.ok(gut > 0 && schlecht > 0, `${v} Würfel, ${k} Felder`);
+  }
+});
+
+test("Grenzen beim Bauen", () => {
+  const r = erzeugeBauRunden(1, zufall(3)).find((x) => x.auftrag.art === "maximal")!;
+  assert.equal(verbot(r, neuerPlan(), 0, 0), null);
+  assert.ok(verbot(r, turm([2]), 0, 0));
+  assert.ok(verbot(r, turm([1, 1, 1, 1], [1]), 2, 2));
 });

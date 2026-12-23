@@ -1,7 +1,7 @@
 // Logik-Test Lotsen-Spiel: jede Stufe liefert über 200 Startwerte lösbare, eindeutige Runden ohne entartete Fälle.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { abstandZiel, aufZiel, lotsenRunde, pruefeLot, type LStufe } from "./lotsen";
+import { abstandZiel, aufZiel, lotsenRunde, pruefeLot, type LStufe, FLUG_GRUND, flugKosten } from "./lotsen";
 import { betrag, minus, plus, skalar, type V3 } from "./raum";
 import { zufall } from "./zufall";
 
@@ -51,4 +51,11 @@ test("Lotsen: die gezeichnete Fläche ist nicht um den Fußpunkt zentriert, enth
       assert.ok(aufZiel(z, z.mitte, 1e-6));
     }
   }
+});
+
+test("Lotsen: Akkukosten", () => {
+  assert.equal(flugKosten(3, 3), FLUG_GRUND);
+  assert.ok(flugKosten(4, 3) > FLUG_GRUND);
+  assert.equal(flugKosten(30, 3), 35);
+  assert.ok(5 * FLUG_GRUND < 100);
 });

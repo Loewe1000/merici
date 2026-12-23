@@ -1,22 +1,53 @@
-/* Folgenfänger (Folgenfaenger.tsx): Punktdiagramm mit Grenzwert-Linie und Band. Farben nur aus den Variablen der App. */
-.fz { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 820px; }
-.fz-svg { touch-action: manipulation; cursor: crosshair; width: 100%; height: auto; display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-.fz-svg .feld { fill: var(--surface); }
-.fz-svg .gitter { stroke: var(--line); stroke-width: 1; }
-.fz-svg .tick { fill: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.fz-svg .band { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 4; }
-.fz-svg .grenze { stroke: var(--accent-strong); stroke-width: 2.5; }
-.fz-svg .ab20 { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 2 4; }
-.fz-svg .beschr { fill: var(--muted); font-size: 12px; font-weight: 700; }
-.fz-svg .punkt.drin { fill: var(--accent); stroke: var(--accent-strong); stroke-width: 1.5; }
-.fz-svg .punkt.draussen { fill: none; stroke: var(--accent-2-strong); stroke-width: 2.5; }
-.fz-regler { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-start; }
-.fz-g, .fz-e { display: flex; flex-direction: column; gap: 6px; }
+/* Folgenfänger (Folgenfaenger.tsx): Nachthimmel, die Glieder sind Sternschnuppen, das Band ein Netz. Der Himmel ist in hell und
+   dunkel gleich, die Bedienung nutzt die App-Farben. */
+.fz { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 900px; margin-inline: auto; }
+.fz-himmel { position: relative; width: 100%; margin-inline: auto; max-width: max(440px, calc((100dvh - 500px) * 2.13)); }
+.fz-svg { touch-action: manipulation; cursor: crosshair; width: 100%; height: auto; display: block; background: #0e1430; border-radius: 16px; }
+.fz-svg .feld { fill: #131b3d; }
+.fz-svg .sterne circle { fill: #fff; opacity: .6; animation: fz-funkel 3s ease-in-out infinite; }
+@keyframes fz-funkel { 50% { opacity: .1; } }
+.fz-svg .gitter { stroke: #2b3766; stroke-width: 1; }
+.fz-svg .tick { fill: #c3ccf0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.fz-svg .band { fill: rgb(94 234 212 / .16); stroke: #5eead4; stroke-width: 2; }
+.fz-svg .masche { stroke: #5eead4; stroke-width: .8; opacity: .45; fill: none; }
+.fz-svg.gefangen .band { animation: fz-netz .5s ease-out 3; }
+@keyframes fz-netz { 50% { fill: rgb(94 234 212 / .45); } }
+.fz-svg .grenze { stroke: #fff; stroke-width: 2.5; }
+.fz-svg .ab20 { stroke: #c3ccf0; stroke-width: 1.5; stroke-dasharray: 2 4; }
+.fz-svg .beschr { fill: #fff; font-size: 13px; font-weight: 700; }
+.fz-svg .flug { animation: fz-flug .55s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes fz-flug { from { opacity: 0; transform: translate(-90px, -34px); } }
+.fz-svg .schein { fill: #ffd34d; opacity: .3; }
+.fz-svg .punkt.drin { fill: #ffd34d; stroke: #fff3c2; stroke-width: 1.5; }
+.fz-svg .punkt.draussen { fill: #131b3d; stroke: #ff7a6b; stroke-width: 3; }
+.fz-angriff { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 16px; padding: 6px 12px; border-radius: 12px; background: var(--surface); color: var(--ink); border: 2px solid var(--good); font-variant-numeric: tabular-nums; }
+.fz-angriff span { animation: fz-ein .35s ease-out both; }
+@keyframes fz-ein { from { opacity: 0; transform: translateX(16px); } }
+.fz-e { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; }
 .fz-name { color: var(--muted); font-weight: 600; font-size: .95rem; }
-.fz-wert { font-size: 1.5rem; font-variant-numeric: tabular-nums; color: var(--accent-strong); }
 .fz-knoepfe { display: flex; flex-wrap: wrap; gap: 6px; }
-.fz-knoepfe .button { min-width: 56px; }
-.fz-schieber { width: 100%; min-height: 44px; accent-color: var(--accent-strong); }
-.fz-g { flex: 1 1 320px; min-width: 0; }
-.fz-n { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
-.fz-n input { width: 6em; min-height: 48px; font-size: 1.3rem; padding: 6px 10px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
+.fz-knoepfe .button { min-width: 56px; min-height: 46px; }
+.fz-feld { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 1.15rem; white-space: nowrap; }
+.fz-feld input { width: 5.5em; min-height: 48px; font-size: 1.3rem; padding: 6px 10px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
+.fz-vz { min-width: 48px; min-height: 48px; justify-content: center; }
+.fz-bild { width: 132px; height: 44px; display: block; border-radius: 10px; background: #0e1430; }
+.fz-bild path { fill: #2b3766; stroke: #7d8bc4; stroke-width: .8; }
+.fz-bild path.an { fill: #ffd34d; stroke: #fff3c2; }
+.fz-bild line { stroke: #ffe9a3; stroke-width: 1.2; }
+.fz-svg .punkt.frei { fill: #cfd8ff; stroke: #fff; stroke-width: 1; }
+.fz-svg .punkt.vorher { fill: #131b3d; stroke: #8b95c4; stroke-width: 2; }
+.fz-svg .wurf { transform-origin: 50px 0; animation: fz-wurf .65s cubic-bezier(.3, .9, .4, 1) both; }
+@keyframes fz-wurf { from { transform: scaleX(0); } }
+.fz-svg .fz-kescher { stroke: #fff; stroke-width: 5; stroke-linecap: round; animation: fz-kescher .65s cubic-bezier(.3, .9, .4, 1) both; }
+@keyframes fz-kescher { to { transform: translateX(558px); opacity: .2; } }
+.fz-svg .riss { animation: fz-riss .45s ease-out both; }
+.fz-svg .riss path { stroke: #ff7a6b; stroke-width: 2.5; stroke-linecap: round; }
+@keyframes fz-riss { from { transform: scale(.2); opacity: 0; } 50% { transform: scale(1.7); opacity: 1; } }
+.fz-svg .linse { fill: #1b2450; stroke: #7d8bc4; stroke-width: 3; }
+.fz-svg .fz-frage { fill: #7d8bc4; font-size: 26px; font-weight: 800; }
+.fz-svg .fz-weg { fill: #ff7a6b; }
+.fz-svg .fz-blick { animation: fz-ein .4s ease-out both; }
+.fz-svg .fz-sammeln { fill: #ffd34d; opacity: 0; animation: fz-sammeln .9s cubic-bezier(.4, 0, .7, 1) both; }
+@keyframes fz-sammeln { 0% { opacity: 1; } 90% { opacity: .9; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
+.fz-stand { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; font-size: .85rem; }
+@media (prefers-reduced-motion: reduce) { .fz * { animation: none !important; } }

@@ -1,0 +1,15 @@
+.a1-feld { display: grid; grid-template-columns: repeat(3, minmax(56px, 1fr)); gap: 8px; width: 100%; max-width: 300px; margin-inline: auto; }
+.a1-taste { min-height: 52px; font: inherit; font-size: 1.35rem; font-weight: 700; color: var(--ink); background: var(--surface); border: 2px solid var(--line-strong); border-bottom-width: 4px; border-radius: 14px; cursor: pointer; touch-action: manipulation; display: inline-flex; align-items: center; justify-content: center; }
+.a1-taste:active:not(:disabled) { transform: translateY(2px); border-bottom-width: 2px; }
+.a1-taste:disabled { opacity: .45; cursor: default; }
+.a1-taste.a1-ok { background: var(--accent); border-color: var(--accent-strong); color: var(--on-accent); font-size: 1.05rem; }
+.a1-taste:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.a1-taste.a1-ok.breit { grid-column: 1 / -1; }
+.a1-sammlung { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.a1-sammlung-titel { font-size: .9rem; font-weight: 700; color: var(--muted); }
+.a1-fund { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 12px; background: #2f2a3b; border: 2px solid #6d6478; animation: a1-fund .5s cubic-bezier(.3, 1.8, .5, 1) both; }
+.a1-fund svg { width: 40px; height: 40px; }
+.a1-fund.glanz { border-color: #ffd23e; box-shadow: 0 0 10px 1px #ffd23e; }
+.a1-fund.leer { background: transparent; border: 2px dashed var(--line-strong); color: var(--muted); font-weight: 800; animation: none; }
+@keyframes a1-fund { from { transform: scale(.2) rotate(-40deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .a1-fund { animation: none; } }

@@ -1,28 +1,23 @@
 /* Dreiecks-Landnahme (Kl. 8, Kap. 2). Ich = grün (--accent), Gegner = Koralle (--accent-2). */
 .ln { display: flex; flex-direction: column; gap: 12px; }
-.ln-punkte { display: flex; flex-wrap: wrap; gap: 10px; }
-.ln-punkte div { flex: 1 1 130px; display: flex; flex-direction: column; padding: 8px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); }
-.ln-punkte div.ich { border-color: var(--accent); background: var(--accent-soft); }
-.ln-punkte div.andere { border-color: var(--accent-2); background: var(--accent-2-soft); border-style: dashed; }
-.ln-punkte span { color: var(--muted); font-size: .92rem; }
-.ln-punkte strong { font-size: 1.8rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.ln-gitter { width: 100%; max-width: min(640px, 70vh); }
-.ln-gitter svg { width: 100%; height: auto; display: block; touch-action: manipulation; }
-.ln-gitter .linie { stroke: var(--line); stroke-width: 1; }
-.ln-gitter .achse { font-size: 14px; fill: var(--muted); text-anchor: middle; }
-.ln-gitter .leer { fill: var(--line-strong); }
-.ln-gitter .gewaehlt { fill: var(--accent); stroke: var(--accent-strong); stroke-width: 2; }
+.ln-punkte { display: grid; gap: 4px; }
+.ln-ziel { margin: 0; font-size: .9rem; color: var(--muted); }
+.ln-gitter { position: relative; width: 100%; max-width: min(640px, 70vh); flex-shrink: 0; }
+.ln-gitter svg { width: 100%; height: auto; max-width: none !important; display: block; touch-action: manipulation; }
+.ln-gitter .linie { stroke: #5f9a52; stroke-width: 1.500; }
+.ln-gitter .achse { font-size: 17px; font-weight: 800; fill: #4a3408; text-anchor: middle; }
+.ln-gitter .leer { fill: #3f6f35; }
+.ln-gitter .gewaehlt { fill: #fff; stroke: #06603f; stroke-width: 6; }
 .ln-gitter .treffer { fill: transparent; }
 .ln-gitter .stelle.frei { cursor: pointer; }
 .ln-gitter .stelle:focus-visible .treffer { stroke: var(--focus); stroke-width: 3; }
 .ln-gitter .land { stroke-width: 2.5; stroke-linejoin: round; }
-.ln-gitter .land.ich { fill: color-mix(in srgb, var(--accent) 30%, transparent); stroke: var(--accent-strong); }
-.ln-gitter .land.andere { fill: color-mix(in srgb, var(--accent-2) 30%, transparent); stroke: var(--accent-2-strong); }
-.ln-gitter .vorschau { fill: color-mix(in srgb, var(--accent) 12%, transparent); stroke: var(--accent); stroke-width: 3; stroke-dasharray: 8 6; stroke-linejoin: round; pointer-events: none; }
-.ln-gitter .vorschau.falsch { stroke: var(--bad); fill: color-mix(in srgb, var(--bad) 10%, transparent); }
-.ln-gitter .flaeche { font-size: 17px; font-weight: 700; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; pointer-events: none; }
+.ln-gitter .land.ich { fill: #35b889; fill-opacity: .82; stroke: #0a5a3c; }
+.ln-gitter .land.andere { fill: #f28b6c; fill-opacity: .85; stroke: #8c2f18; }
+.ln-gitter .vorschau { fill: rgb(255 255 255 / .45); stroke: #06603f; stroke-width: 4; stroke-dasharray: 8 6; stroke-linejoin: round; pointer-events: none; }
+.ln-gitter .vorschau.falsch { stroke: #c01f1f; fill: rgb(255 120 100 / .3); }
+.ln-gitter .flaeche { font-size: 20px; font-weight: 800; fill: #1c1408; text-anchor: middle; paint-order: stroke; stroke: #fffbe9; stroke-width: 4px; pointer-events: none; }
 .ln-eingabe { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-.ln-eingabe input { width: 12em; min-height: 48px; font-size: 1.3rem; padding: 6px 10px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
 .ln-letzter { padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); display: grid; gap: 2px; }
 .ln-letzter p { margin: 0; line-height: 1.45; }
 .ln-letzter .gross { font-size: 1.1rem; font-weight: 700; }
@@ -32,3 +27,55 @@
 .ln-vorschau .land.andere { fill: color-mix(in srgb, var(--accent-2) 30%, transparent); stroke: var(--accent-2-strong); }
 .ln-vorschau text { font-size: 13px; font-weight: 700; fill: var(--ink); text-anchor: middle; }
 .ln-gitter .land.andere { stroke-dasharray: 8 5; }
+
+.ln-gitter .meer { fill: #4aa9d6; }
+.ln-gitter .strand { fill: #f1d68f; stroke: #fff6; stroke-width: 6; }
+.ln-gitter .wiese { fill: #a9d87c; stroke: #5f9a52; stroke-width: 3; }
+.ln-gitter .palme .stamm { fill: none; stroke: #8a5a2b; stroke-width: 6; stroke-linecap: round; }
+.ln-gitter .palme .blatt { fill: #2e8b43; }
+.ln-gitter .ln-fuellung { pointer-events: none; }
+.ln-gitter .ln-fuellung rect { fill: #fff; opacity: 0; transform-box: fill-box; transform-origin: center; animation: ln-kachel .55s ease-out; }
+.ln-gitter .ln-fuellung.ich rect { fill: #c9ffe6; }
+.ln-gitter .ln-fuellung.andere rect { fill: #ffe0b0; }
+@keyframes ln-kachel { from { opacity: 0; transform: scale(.2); } 40% { opacity: .95; transform: scale(1.1); } to { opacity: 0; transform: scale(1); } }
+.ln-gitter .ln-fahne { pointer-events: none; }
+.ln-gitter .ln-fahne line { stroke: #2a1c08; stroke-width: 3; stroke-linecap: round; }
+.ln-gitter .ln-fahne.ich path { fill: #0d7a51; stroke: #fff; stroke-width: 1.500; }
+.ln-gitter .ln-fahne.andere path { fill: #c8452a; stroke: #fff; stroke-width: 1.500; }
+.ln-gitter .ln-stueck.neu polygon { animation: ln-wachse .55s cubic-bezier(.2, 1.4, .4, 1); transform-box: fill-box; transform-origin: center; }
+.ln-gitter .ln-stueck.neu .ln-fahne > g { animation: ln-pflanzen .5s .45s cubic-bezier(.3, 1.8, .4, 1) both; }
+.ln-gitter .ln-fehl { animation: ln-nein .45s ease-in-out; pointer-events: none; }
+.ln-gitter .ln-hilfe .grund { stroke: #1d3fa8; stroke-width: 6; stroke-linecap: round; }
+.ln-gitter .ln-hilfe .hoehe { fill: none; stroke: #1d3fa8; stroke-width: 3; stroke-dasharray: 7 5; }
+.ln-gitter .ln-hilfe text { font-size: 19px; font-weight: 800; fill: #142a75; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 5px; }
+:root[data-theme="dark"] .ln-gitter svg { filter: brightness(.82); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ln-gitter svg { filter: brightness(.82); } }
+@keyframes ln-wachse { from { transform: scale(.2); opacity: 0; } }
+@keyframes ln-pflanzen { from { translate: 0 -34px; opacity: 0; } }
+@keyframes ln-nein { 25% { translate: -8px 0; } 75% { translate: 8px 0; } }
+@media (prefers-reduced-motion: reduce) { .ln-gitter .ln-stueck.neu polygon, .ln-gitter .ln-stueck.neu .ln-fahne > g, .ln-gitter .ln-fehl, .ln-gitter .ln-fuellung rect { animation: none; } }
+.ln-gitter .ln-schatz { pointer-events: none; }
+.ln-gitter .ln-schatz .glanz { fill: #fff7c2; opacity: .7; }
+.ln-gitter .ln-schatz .kiste, .ln-gitter .ln-schatz .deckel { fill: #b9783a; stroke: #4a2a08; stroke-width: 2.500; }
+.ln-gitter .ln-schatz .schloss { fill: #ffd23f; stroke: #7a5200; stroke-width: 1.500; }
+.ln-gitter .ln-schatz .wert { font-size: 17px; font-weight: 900; fill: #4a2a08; text-anchor: middle; paint-order: stroke; stroke: #fff7c2; stroke-width: 4px; }
+.ln-gitter .ln-schatz.im .glanz { fill: #ffd23f; opacity: 1; }
+.ln-gitter .ln-schatz.im > g { animation: ln-huepft .5s ease-in-out infinite alternate; }
+.ln-gitter .ln-schatz.weg { opacity: .95; }
+.ln-gitter .ln-schatz.weg .glanz { opacity: 0; }
+.ln-gitter .ln-schatz.weg > g { transform: translate(17px, -17px) scale(.7); animation: ln-auf .7s cubic-bezier(.3, 1.8, .4, 1); }
+.ln-gitter .ln-schatz.weg.ich .kiste { fill: #0d7a51; }
+.ln-gitter .ln-schatz.weg.andere .kiste { fill: #c8452a; }
+.ln-beute { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; pointer-events: none; animation: ln-beute 2.2s ease-out both; }
+.ln-beute b { padding: 6px 18px; border-radius: 99px; color: #fff; background: #0a5a3c; border: 3px solid #fff; font-size: 1.7rem; box-shadow: 0 6px 16px rgb(0 0 0 / .35); }
+.ln-beute.andere b { background: #a93a1e; }
+.ln-beute b.schatz { background: #ffd23f; color: #3a2400; }
+.ln-beute b.serie { background: #5b3fb0; }
+@keyframes ln-huepft { to { translate: 0 -6px; } }
+@keyframes ln-auf { from { scale: 2; } }
+@keyframes ln-beute { 0% { opacity: 0; scale: .5; } 15% { opacity: 1; scale: 1.1; } 25%, 70% { opacity: 1; scale: 1; } 100% { opacity: 0; translate: 0 -40px; } }
+@media (prefers-reduced-motion: reduce) { .ln-gitter .ln-schatz > g { animation: none !important; } .ln-beute { animation: ln-weg 2.2s steps(1, end) both; } }
+@keyframes ln-weg { to { opacity: 0; } }
+@media (orientation: portrait) { .ln-gitter { max-width: min(600px, calc(100dvh - 590px)); align-self: center; } }
+
+.ln .zb-bahn { grid-template-columns: minmax(62px, max-content) 1fr 4.2ch; }

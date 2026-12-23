@@ -1,5 +1,7 @@
 // Spiel „Funkpeilung“ (Klasse 9, Kapitel 5): Entfernung zum Schiff in Seenot mit dem Sinussatz berechnen. Logik: ../funkpeilung.ts.
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { klang } from "@schule/kern/src/ui/spiele/gefuehl/ton";
+import { RichText } from "../../ui/content/richText";
 import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
 import { Auftrag, Knopfleiste, RundenKopf, Rueckmeldung, leseZahl, useRunden, zahl, type Runden } from "./runden";
 import { FEHLER_PEILUNG, RUNDEN_PEILUNG, peilRunde, pruefeAntwort, type FRunde } from "../funkpeilung";
@@ -7,21 +9,34 @@ import "./spiele-mathe.css";
 import "./funkpeilung.css";
 
 const W = 640;
-const H = 380;
-const RAND = 44;
+const H = 390;
+const RAND = 56;
+
+/** Wer heute in Seenot ist (je Einsatz ein anderes Schiff) */
+const SCHIFFE = [
+  { name: "der Fischkutter Möwe", leute: 4 }, { name: "die Segeljacht Brise", leute: 2 }, { name: "die kleine Fähre Robbe", leute: 18 },
+  { name: "das Forschungsboot Qualle", leute: 7 }, { name: "das Schlauchboot Seestern", leute: 3 },
+];
 
 export function Funkpeilung({ stufe, onFertig }: SoloProps) {
   const r = useRunden({ runden: RUNDEN_PEILUNG, fehler: FEHLER_PEILUNG, onFertig, pause: 3400 });
   const runde = useMemo(() => peilRunde(stufe, Math.random), [stufe, r.runde]);
+  const [anfang] = useState(() => Math.floor(Math.random() * SCHIFFE.length));
+  const [gerettet, setGerettet] = useState(0);
+  const [sterne, setSterne] = useState(0);
+  const schiff = SCHIFFE[(anfang + r.runde) % SCHIFFE.length];
   return (
     <div className="fp">
       <RundenKopf r={r} />
-      <Einsatz key={r.runde} runde={runde} r={r} />
+      <Einsatz key={r.runde} runde={runde} r={r} schiff={schiff} gerettet={gerettet} sterne={sterne}
+        onRettung={(genau) => { setGerettet((n) => n + schiff.leute); if (genau) setSterne((n) => n + 1); }} />
     </div>
   );
 }
 
-function Einsatz({ runde, r }: { runde: FRunde; r: Runden }) {
+type Einsatzdaten = { runde: FRunde; r: Runden; schiff: (typeof SCHIFFE)[number]; gerettet: number; sterne: number; onRettung: (genau: boolean) => void };
+
+function Einsatz({ runde, r, schiff, gerettet, sterne, onRettung }: Einsatzdaten) {
   const [text, setText] = useState("");
   const [fahrt, setFahrt] = useState<{ km: number; ok: boolean } | null>(null);
   const [fortschritt, setFortschritt] = useState(1);
@@ -42,6 +57,7 @@ function Einsatz({ runde, r }: { runde: FRunde; r: Runden }) {
     const n = leseZahl(text);
     if (n == null || n <= 0) { r.info("Gib die Entfernung als Zahl in km ein, zum Beispiel 7,5."); return; }
     const urteil = pruefeAntwort(runde, n, fehler.current);
+    klang("plopp");
     setFahrt({ km: n, ok: urteil.ok });
     setLaeuft(true);
     const start = performance.now();
@@ -55,16 +71,25 @@ function Einsatz({ runde, r }: { runde: FRunde; r: Runden }) {
     frame.current = requestAnimationFrame(schritt);
     timer.current = setTimeout(() => {
       setLaeuft(false);
-      if (urteil.ok) r.richtig(`Geborgen! Das Schiff war ${zahl(runde.loesung, 1)} km von Turm ${runde.von} entfernt. Du hast es auf ${zahl(Math.abs(n - runde.loesung), 1)} km genau getroffen.`);
+      if (urteil.ok) {
+        const genau = Math.abs(n - runde.loesung) <= 0.1;
+        onRettung(genau);
+        r.richtig(`Gerettet: ${schiff.name} mit ${schiff.leute} Menschen an Bord.${genau ? " Punktlandung!" : ""}`);
+      }
       else { fehler.current += 1; r.falsch(urteil.hinweis); }
     }, dauer + 150);
   };
 
   return (
     <>
-      <Auftrag>Wie weit ist das Schiff von Turm {runde.von} entfernt? (km, eine Stelle nach dem Komma)</Auftrag>
+      <Auftrag angaben={<>Seenot: {schiff.name} liegt im Nebel. {runde.stufe === 3 ? `Peilung von A ${runde.peilA}°, von B ${runde.peilB}°.` : `Winkel bei A ${runde.alpha}°, bei B ${runde.beta}°.`} Von A nach B sind es {zahl(runde.d)} km.</>} kennzahl={<>Gerettet <strong>{gerettet}</strong>{sterne > 0 && <> · <span className="fp-stern">{"★".repeat(sterne)}</span></>}</>}>
+        Wie weit ist das Schiff von Turm {runde.von} entfernt? (km, eine Stelle nach dem Komma)
+      </Auftrag>
       <Rueckmeldung r={r} />
-      <Karte runde={runde} fahrt={fahrt} fortschritt={fortschritt} />
+      <div className="fp-see">
+        <Karte runde={runde} fahrt={fahrt} fortschritt={fortschritt} />
+        {fahrt?.ok && !laeuft && <Rechnung runde={runde} />}
+      </div>
       <form className="fp-form" onSubmit={senden}>
        <Knopfleiste>
         <input
@@ -76,6 +101,19 @@ function Einsatz({ runde, r }: { runde: FRunde; r: Runden }) {
        </Knopfleiste>
       </form>
     </>
+  );
+}
+
+/** Nach der Rettung: die Sinussatzzeile mit den Zahlen dieses Dreiecks */
+function Rechnung({ runde }: { runde: FRunde }) {
+  const gamma = 180 - runde.alpha - runde.beta;
+  const gegen = runde.von === "A" ? runde.beta : runde.alpha;
+  const tex = `\\dfrac{${zahl(runde.d).replace(",", "{,}")}\\,\\text{km} \\cdot \\sin(${gegen}°)}{\\sin(${gamma}°)} \\approx ${zahl(runde.loesung, 1).replace(",", "{,}")}\\,\\text{km}`;
+  return (
+    <div className="fp-rechnung">
+      <span>Sinussatz, Winkel am Schiff {gamma}°:</span>
+      <RichText text={`$${tex}$`} />
+    </div>
   );
 }
 
@@ -102,6 +140,7 @@ function Karte({ runde, fahrt, fortschritt }: { runde: FRunde; fahrt: { km: numb
   const px = (x: number) => ox + s * x;
   const py = (y: number) => oy - s * y;
   const stummel = 68 / s;
+  const [schwenk] = useState(() => ({ A: 25 + Math.random() * 50, B: -25 - Math.random() * 50 }));
   const von = runde.von;
   const start = turm[von];
   const u = einheit(richtung[von]);
@@ -137,7 +176,12 @@ function Karte({ runde, fahrt, fortschritt }: { runde: FRunde; fahrt: { km: numb
     const r = runde.stufe === 3 && name === "B" ? 36 : 30;
     const punkt = (g: number, l: number) => ({ x: cx + Math.cos(rad(g)) * l, y: cy - Math.sin(rad(g)) * l });
     const d = Array.from({ length: 41 }, (_, i) => punkt(von0 + ((bis - von0) * i) / 40, r)).map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
-    const mitte = punkt((von0 + bis) / 2, r + 22);
+    let mitte = punkt((von0 + bis) / 2, r + 22);
+    // Peilungen über 180° hätten ihre Bogenmitte unten beim Turm: dann steht die Zahl außen über der Grundlinie, neben dem Strahl
+    if (runde.stufe === 3 && Math.sin(rad((von0 + bis) / 2)) < 0.45) {
+      const w = name === "A" ? (richtung.A > 115 ? 62 : 145) : (richtung.B < 65 ? 118 : 35);
+      mitte = punkt(w, r + 30);
+    }
     return (
       <g key={"w" + name}>
         {runde.stufe === 3 && (
@@ -147,47 +191,99 @@ function Karte({ runde, fahrt, fortschritt }: { runde: FRunde; fahrt: { km: numb
           </>
         )}
         <path className="fp-bogen" d={d} />
-        <text className="fp-winkel" x={mitte.x} y={Math.min(mitte.y + 6, H - 6)} textAnchor="middle">{runde.stufe === 3 ? peil : winkel}°</text>
+        <text className="fp-winkel" x={Math.min(W - 26, Math.max(26, mitte.x))} y={Math.min(mitte.y + 6, H - 6)} textAnchor="middle">{runde.stufe === 3 ? peil : winkel}°</text>
       </g>
     );
   };
 
+  /** Lichtkegel des Leuchtturms: schwenkt zu Beginn auf die Peilrichtung ein (kurz und weich auslaufend, zum Messen untauglich) */
+  const kegel = (name: "A" | "B") => {
+    const cx = px(turm[name].x), cy = py(0), w = rad(richtung[name]), halb = rad(7), l = 118;
+    const p = (a: number) => `${(cx + Math.cos(a) * l).toFixed(1)},${(cy - Math.sin(a) * l).toFixed(1)}`;
+    return (
+      <g key={"k" + name} className="fp-kegel" style={{ transformOrigin: `${cx}px ${cy}px`, "--von": `${schwenk[name]}deg` } as CSSProperties}>
+        <polygon points={`${cx},${cy} ${p(w + halb)} ${p(w - halb)}`} fill={`url(#fp-licht-${name})`} />
+      </g>
+    );
+  };
+  const schiffX = ziel.x, schiffY = ziel.y;
+  const winkelBoot = Math.atan2(-u.y, u.x) * (180 / Math.PI);
+
   return (
-    <svg className="fp-karte" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Skizze mit zwei Leuchttürmen, Peilstrahlen und einer Nebelbank, in der das Schiff liegt">
-      <rect className="fp-meer" x={0} y={0} width={W} height={H} rx={14} />
-      <line className="fp-grundlinie" x1={px(0)} y1={py(0)} x2={px(runde.d)} y2={py(0)} />
-      <text className="fp-masz" x={px(runde.d / 2)} y={py(0) + 22} textAnchor="middle">{zahl(runde.d)} km</text>
-      {stub("A")}{stub("B")}
-      {boot && <line className="fp-weg" x1={px(start.x)} y1={py(start.y)} x2={px(boot.x)} y2={py(boot.y)} />}
-      {gefunden && <line className="fp-strahl ganz" x1={px(turm[von === "A" ? "B" : "A"].x)} y1={py(0)} x2={ziel.x} y2={ziel.y} />}
-      {!gefunden && (
-        <g className="fp-nebel" aria-hidden="true">
+    <svg className="fp-karte" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Nachtmeer mit zwei Leuchttürmen, Peilstrahlen und einer Nebelbank, in der das Schiff liegt">
+      <defs>
+        <linearGradient id="fp-meer" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#0a1a33" /><stop offset="1" stopColor="#12406a" />
+        </linearGradient>
+        {(["A", "B"] as const).map((n) => (
+          <radialGradient key={n} id={`fp-licht-${n}`} gradientUnits="userSpaceOnUse" cx={px(turm[n].x)} cy={py(0)} r={118}>
+            <stop offset="0" stopColor="#ffe9a3" stopOpacity=".85" /><stop offset="1" stopColor="#ffe9a3" stopOpacity="0" />
+          </radialGradient>
+        ))}
+        <clipPath id="fp-rahmen"><rect x={0} y={0} width={W} height={H} rx={14} /></clipPath>
+      </defs>
+      <g clipPath="url(#fp-rahmen)">
+        <rect x={0} y={0} width={W} height={H} fill="url(#fp-meer)" />
+        <g className="fp-wellen" aria-hidden="true">
+          {Array.from({ length: 7 }, (_, i) => (
+            <path key={i} style={{ animationDelay: `${-i * 0.9}s` }} d={`M-60 ${34 + i * 54}` + " q15 -7 30 0 t30 0".repeat(13)} />
+          ))}
+        </g>
+        <g className="fp-sterne" aria-hidden="true">{[[40, 22], [118, 48], [230, 18], [352, 34], [466, 16], [590, 40], [530, 72], [88, 92]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={1.6} style={{ animationDelay: `${i * 0.4}s` }} />)}</g>
+        {kegel("A")}{kegel("B")}
+        <line className="fp-grundlinie" x1={px(0)} y1={py(0)} x2={px(runde.d)} y2={py(0)} />
+        <text className="fp-masz" x={px(runde.d / 2)} y={py(0) + 22} textAnchor="middle">{zahl(runde.d)} km</text>
+        {stub("A")}{stub("B")}
+        {boot && <line className="fp-weg" x1={px(start.x)} y1={py(start.y)} x2={px(boot.x)} y2={py(boot.y)} />}
+        {gefunden && <line className="fp-strahl ganz" x1={px(turm[von === "A" ? "B" : "A"].x)} y1={py(0)} x2={ziel.x} y2={ziel.y} />}
+        {gefunden && (
+          <>
+            <circle className="fp-ring" cx={schiffX} cy={schiffY} r={24} />
+            <g className="fp-schiff" transform={`translate(${schiffX} ${schiffY})`}>
+              <path d="M-22 2 L22 2 L13 13 L-14 13 Z" className="rumpf" />
+              <rect x={-9} y={-7} width={15} height={9} rx={1.5} className="deck" />
+              <line x1={-1} y1={-7} x2={-1} y2={-20} /><path d="M-1 -20 l11 4 l-11 4 Z" className="wimpel" />
+            </g>
+            <g className="fp-rakete" transform={`translate(${schiffX + 14} ${schiffY - 10})`} aria-hidden="true">
+              <line x1={0} y1={0} x2={10} y2={-52} />
+              <g transform="translate(11 -58)"><g className="fp-knall">{Array.from({ length: 8 }, (_, i) => <line key={i} x1={0} y1={5} x2={0} y2={17} transform={`rotate(${i * 45})`} />)}</g></g>
+            </g>
+          </>
+        )}
+        <g className={"fp-nebel" + (gefunden ? " weg" : "")} aria-hidden="true">
           <circle cx={ziel.x + streu.nx - 22} cy={ziel.y + streu.ny + 5} r={34} />
           <circle cx={ziel.x + streu.nx + 22} cy={ziel.y + streu.ny + 3} r={36} />
           <circle cx={ziel.x + streu.nx} cy={ziel.y + streu.ny - 9} r={44} />
-          <text x={ziel.x + streu.nx} y={ziel.y + streu.ny + 6} textAnchor="middle">?</text>
+          {!gefunden && <text x={ziel.x + streu.nx} y={ziel.y + streu.ny + 6} textAnchor="middle">?</text>}
         </g>
-      )}
-      {bogen("A")}{bogen("B")}
-      {gefunden && (
-        <g className="fp-schiff">
-          <circle cx={ziel.x} cy={ziel.y} r={18} />
-          <polygon points={`${ziel.x - 11},${ziel.y + 3} ${ziel.x + 11},${ziel.y + 3} ${ziel.x + 6},${ziel.y + 11} ${ziel.x - 6},${ziel.y + 11}`} />
-          <line x1={ziel.x} y1={ziel.y + 3} x2={ziel.x} y2={ziel.y - 10} />
-        </g>
-      )}
-      {(["A", "B"] as const).map((n) => (
-        <g key={n} className="fp-turm">
-          <polygon points={`${px(turm[n].x) - 11},${py(0) + 2} ${px(turm[n].x) + 11},${py(0) + 2} ${px(turm[n].x) + 6},${py(0) - 24} ${px(turm[n].x) - 6},${py(0) - 24}`} />
-          <text x={px(turm[n].x)} y={py(0) + 20} textAnchor="middle">{n}</text>
-        </g>
-      ))}
-      {boot && fahrt && (
-        <g className={"fp-boot" + (gefunden ? " ok" : "")} transform={`translate(${px(boot.x)} ${py(boot.y)})`}>
-          <path d="M-14 -3 L14 -3 L8 7 L-8 7 Z" /><line x1={0} y1={-3} x2={0} y2={-17} /><polygon points="0,-17 10,-8 0,-8" />
-          {fertig && !gefunden && <text className="fp-winkel" x={rechtsAmRand ? -18 : 18} y={2} textAnchor={rechtsAmRand ? "end" : "start"}>{zahl(fahrt.km)} km</text>}
-        </g>
-      )}
+        {(["A", "B"] as const).map((n) => {
+          const x = px(turm[n].x), y = py(0);
+          return (
+            <g key={n} className="fp-turm">
+              <path d={`M${x - 22} ${y + 48} q6 -13 15 -10 q7 -9 15 0 q10 -3 14 10 Z`} className="fels" />
+              <path d={`M${x - 11} ${y + 40} L${x - 6} ${y + 5} L${x + 6} ${y + 5} L${x + 11} ${y + 40} Z`} className="mauer" />
+              <path d={`M${x - 9.4} ${y + 29} L${x + 9.4} ${y + 29} L${x + 8} ${y + 19} L${x - 8} ${y + 19} Z`} className="band" />
+              <circle cx={x} cy={y} r={7} className="lampe" />
+              <text x={x + (n === "A" ? -24 : 24)} y={y + 30} textAnchor="middle">{n}</text>
+            </g>
+          );
+        })}
+        {/* nach den Türmen, damit keine Zahl verdeckt wird */}
+        {bogen("A")}{bogen("B")}
+        {boot && fahrt && !gefunden && fertig && (
+          <g transform={`translate(${px(boot.x)} ${py(boot.y)})`} aria-hidden="true"><g className="fp-suche"><path d="M0 -10 L70 -36 L70 10 Z" /></g></g>
+        )}
+        {boot && fahrt && (
+          <g className={"fp-boot" + (gefunden ? " ok" : "")} transform={`translate(${px(boot.x) - (gefunden ? u.x * 34 : 0)} ${py(boot.y) + (gefunden ? u.y * 34 : 0)})`}>
+            {!fertig && <g transform={`rotate(${winkelBoot})`}><path className="kiel" d="M-12 -4 L-46 -13 M-12 4 L-46 13 M-14 0 L-34 0" /></g>}
+            <g className="schaukel">
+              <path d="M-15 -3 L15 -3 L9 8 L-9 8 Z" className="rumpf" /><rect x={-6} y={-11} width={11} height={8} rx={1.5} className="deck" />
+              <circle cx={0} cy={-15} r={3.5} className="blink" />
+            </g>
+            {fertig && !gefunden && <text className="fp-winkel" x={rechtsAmRand ? -18 : 18} y={22} textAnchor={rechtsAmRand ? "end" : "start"}>{zahl(fahrt.km)} km</text>}
+          </g>
+        )}
+      </g>
     </svg>
   );
 }

@@ -1,27 +1,74 @@
-/* Stäbe-Baukasten (Kl. 7, Kap. 4). Farben nur aus den App-Variablen. */
-.sb { display: flex; flex-direction: column; gap: 12px; }
-.sb-kasten { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.sb-wahl { position: relative; min-height: 56px; border: 2px solid var(--line-strong); border-radius: 14px; background: var(--surface); color: var(--ink); display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 8px 12px; text-align: left; cursor: pointer; font: inherit; }
-.sb-wahl.an { border-color: var(--accent); background: var(--accent-soft); }
+/* Stäbe-Baukasten (Kl. 7, Kap. 4): Werktisch aus Holz, Stäbe, Sammelalbum. */
+.sb { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "seite" "tisch" "album"; gap: 10px; align-items: start; }
+.sb-tisch { grid-area: tisch; display: flex; align-items: center; justify-content: center; aspect-ratio: 700 / 420; box-sizing: border-box; padding: 8px; border-radius: 18px; border: 10px solid #7d5029;
+  background:
+    repeating-linear-gradient(178deg, transparent 0 62px, rgb(90 50 15 / .28) 62px 65px),
+    repeating-linear-gradient(176deg, transparent 0 9px, rgb(130 80 30 / .10) 9px 11px, transparent 11px 23px),
+    radial-gradient(ellipse at 50% 30%, color-mix(in srgb, #f0c480 62%, var(--surface)), color-mix(in srgb, #c98d4b 62%, var(--surface)));
+  box-shadow: inset 0 4px 16px rgb(0 0 0 / .28), 0 4px 10px rgb(0 0 0 / .18); }
+.sb-seite { grid-area: seite; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.sb-bild { width: 100%; height: auto; display: block; }
+.sb-bild.greifbar { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.sb-bild.zieht .sb-arm { transition: none; }
+.sb-zieh { font-size: 24px; font-weight: 800; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 6px; animation: sb-nick 1s ease-in-out infinite alternate; }
+.sb-zu { min-height: 54px; justify-content: center; }
+.sb-titel { font-weight: 800; font-size: .95rem; text-align: center; line-height: 1.2; }
+.sb-mini-stab { stroke: var(--accent-strong); stroke-width: 6; stroke-linecap: round; fill: none; }
+@keyframes sb-nick { to { transform: translateY(7px); } }
+.sb-platz { fill: rgb(60 30 5 / .14); stroke: color-mix(in srgb, var(--ink) 45%, transparent); stroke-width: 2; stroke-dasharray: 8 7; }
+.sb-platz-text { font-size: 20px; font-weight: 800; fill: var(--ink); text-anchor: middle; }
+.sb-hingelegt { animation: sb-hin .35s cubic-bezier(.3, 1.7, .5, 1) both; }
+.sb-stift { fill: #e8b93c; stroke: #8c6508; stroke-width: 2; }
+.sb-spitze { fill: #f0d3a8; stroke: #8a5a2b; stroke-width: 1.5; } .sb-mine { fill: #333; }
+.sb-gummi { fill: #d9707a; stroke: #8e3942; stroke-width: 2; }
+.sb-griff { fill: #b8413a; stroke: #6e211c; stroke-width: 2; }
+.sb-blatt { fill: #c9d1da; stroke: #69737f; stroke-width: 2; }
+.sb-zaehne { fill: none; stroke: #69737f; stroke-width: 2.5; stroke-linejoin: round; }
+.sb-schraube { fill: #c9d1da; stroke: #59626d; stroke-width: 2; } .sb-schlitz { stroke: #59626d; stroke-width: 3; }
+.sb-stab rect { stroke-width: 2; }
+.sb-stab circle { fill: #e9e9ef; stroke: #555; stroke-width: 1.5; }
+.sb-stab.s1 rect { fill: #e0824a; stroke: #8b451b; }
+.sb-stab.s2 rect { fill: #6c8fd1; stroke: #2f4c85; }
+.sb-stab.s3 rect { fill: #3fa37e; stroke: #1d6049; }
+.sb-zahl { font-size: 22px; font-weight: 800; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; }
+.sb-arm { transition: transform .95s cubic-bezier(.45, 0, .4, 1.25); }
+.sb-flaeche { fill: color-mix(in srgb, #f2c53d 42%, transparent); animation: sb-auf .4s .9s ease-out both; }
+.sb-bogen { fill: none; stroke-width: 2; stroke-dasharray: 5 6; }
+.sb-bogen.b1 { stroke: #c0622c; } .sb-bogen.b2 { stroke: #46679f; }
+.sb-klack { animation: sb-klack .5s .95s cubic-bezier(.2, 2, .5, 1) both; }
+.sb-klack circle { fill: none; stroke: var(--star, #e8a800); stroke-width: 4; }
+.sb-klack circle.kern { fill: #e9e9ef; stroke: #555; stroke-width: 2; }
+.sb-spaet { animation: sb-auf .3s .95s ease-out both; }
+.sb-luecke { stroke: var(--bad); stroke-width: 3.5; stroke-dasharray: 7 5; fill: none; }
+.sb-luecke-text { font-size: 22px; font-weight: 800; fill: var(--bad); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; }
+.sb-lineal rect { fill: #f3d77a; stroke: #9a7b1c; stroke-width: 1.5; }
+.sb-lineal path { stroke: #4a3a08; stroke-width: 1.5; }
+.sb-lineal text { font-size: 15px; font-weight: 700; fill: #2c2204; text-anchor: middle; }
+
+.sb-kasten { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.sb-wahl { min-height: 52px; min-width: 0; border: 2px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 5px 10px; text-align: left; cursor: pointer; font: inherit; }
+.sb-wahl.an { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent); transform: translateY(-2px); }
 .sb-wahl:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.sb-balken { display: block; height: 10px; border-radius: 5px; background: var(--accent-2); }
-.sb-wahl.an .sb-balken { background: var(--accent); }
-.sb-laenge { font-weight: 700; font-variant-numeric: tabular-nums; }
-.sb-buehne { min-height: 200px; border: 1.5px dashed var(--line-strong); border-radius: 14px; display: flex; align-items: center; justify-content: center; background: var(--surface); }
-.sb-bild { width: 100%; max-width: 640px; height: auto; display: block; }
-.sb-flaeche { fill: color-mix(in srgb, var(--accent) 18%, transparent); }
-.sb-stab { stroke-width: 10; stroke-linecap: round; }
-.sb-stab.s1 { stroke: var(--accent-2); }
-.sb-stab.s2 { stroke: var(--chart); }
-.sb-stab.s3 { stroke: var(--accent); }
-.sb-zahl { font-size: 18px; font-weight: 700; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
-.sb-luecke { stroke: var(--bad); stroke-width: 3; stroke-dasharray: 6 5; }
-.sb-luecke-text { font-size: 16px; font-weight: 700; fill: var(--bad); text-anchor: middle; }
-.sb-album { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
-.sb-karte { min-height: 100px; border: 1.5px dashed var(--line-strong); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; background: var(--surface); }
-.sb-karte.da { border-style: solid; border-color: var(--accent); background: var(--accent-soft); }
-.sb-mini { width: 96px; height: 80px; }
+.sb-laenge { font-weight: 800; font-variant-numeric: tabular-nums; }
+.sb-bahn { display: block; }
+.sb-balken { display: block; height: 11px; border-radius: 6px; background: linear-gradient(#d9a15f, #a86b30); border: 1px solid #6f4318; box-sizing: border-box; }
+.sb-tipps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sb-tipps .button { min-height: 54px; white-space: normal; line-height: 1.2; padding-inline: 6px; }
+.sb-album { grid-area: album; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; padding: 8px; border-radius: 14px; background: color-mix(in srgb, #8c3b3b 18%, var(--surface)); border: 2px solid color-mix(in srgb, #8c3b3b 45%, var(--line)); }
+.sb-karte { min-height: 96px; min-width: 0; border: 1.5px dashed var(--line-strong); border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px; background: var(--surface); }
+.sb-karte.da { border-style: solid; border-color: #c9922a; background: color-mix(in srgb, #f2c53d 16%, var(--surface)); animation: sb-einkleben .7s cubic-bezier(.2, 1.3, .5, 1) both; }
+.sb-mini { width: 100%; max-width: 96px; height: auto; }
 .sb-mini-form { fill: color-mix(in srgb, var(--accent) 30%, transparent); stroke: var(--accent-strong); stroke-width: 3; stroke-linejoin: round; }
-.sb-karte-text { font-size: .9rem; font-variant-numeric: tabular-nums; }
-.sb-fehlt { font-size: 1.8rem; font-weight: 700; color: var(--line-strong); }
-.sb-leer { color: var(--muted); }
+.sb-karte-text { font-size: .78rem; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sb-fehlt { font-size: 1.6rem; font-weight: 700; color: var(--line-strong); line-height: 1.2; }
+.sb-art { font-size: .82rem; font-weight: 700; color: var(--muted); text-align: center; line-height: 1.15; hyphens: manual; }
+@media (orientation: landscape) and (min-width: 900px) {
+  .sb { grid-template-columns: minmax(0, 1fr) minmax(330px, 390px); grid-template-areas: "tisch seite" "album album"; }
+  .sb-tisch { width: min(100%, calc((100dvh - 250px) * 1.667)); justify-self: center; }
+  .sb-kasten { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@keyframes sb-hin { from { opacity: 0; transform: translateY(-30px); } }
+@keyframes sb-auf { from { opacity: 0; } }
+@keyframes sb-klack { from { opacity: 0; transform: scale(2.4); } }
+@keyframes sb-einkleben { from { opacity: 0; transform: translateY(-90px) scale(1.5) rotate(-8deg); } }
+@media (prefers-reduced-motion: reduce) { .sb-arm { transition: none; } .sb-zieh, .sb-flaeche, .sb-klack, .sb-spaet, .sb-karte.da, .sb-hingelegt { animation: none; } }

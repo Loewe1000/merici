@@ -1,0 +1,11 @@
+/* Schlussbild mit Beute: Karte unten in der Mitte, das gelöste Spielfeld bleibt dahinter sichtbar. */
+.beute { position: fixed; z-index: 40; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(440px, calc(100vw - 32px)); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 20px; border-radius: 22px; border: 3px solid #c9922a; background: var(--surface); color: var(--ink); box-shadow: 0 12px 40px rgb(0 0 0 / .35); text-align: center; animation: beute-hoch .5s .9s cubic-bezier(.2, 1.3, .5, 1) both; }
+.beute p { margin: 0; }
+.beute-titel { font-weight: 800; font-size: 1.15rem; }
+.beute-zahl { font-size: 1.3rem; }
+.beute-zahl strong { font-size: 2.6rem; font-variant-numeric: tabular-nums; }
+.beute-rekord { color: var(--muted); }
+.beute-rekord.neu { color: var(--ink); font-weight: 800; background: color-mix(in srgb, #f2c53d 45%, transparent); padding: 2px 14px; border-radius: 999px; }
+.beute .button { min-height: 52px; min-width: 180px; justify-content: center; }
+@keyframes beute-hoch { from { opacity: 0; transform: translate(-50%, 60px); } }
+@media (prefers-reduced-motion: reduce) { .beute { animation: none; } }

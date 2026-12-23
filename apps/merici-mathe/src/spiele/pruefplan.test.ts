@@ -1,7 +1,7 @@
 // Logik-Test Prüfplan-Planer: jede Stufe liefert über 200 Startwerte lösbare, eindeutige Runden ohne entartete Fälle.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { annahme, bewerte, binomKum, optimum, pruefHinweis, pruefRunde, type PStufe } from "./pruefplan";
+import { LOHN, STRAFE, annahme, bewerte, binomKum, gewinn, vorhersagePasst, optimum, pruefHinweis, pruefRunde, type PStufe } from "./pruefplan";
 import { binomBereich } from "./zufallslabor";
 import { zufall } from "./zufall";
 
@@ -45,3 +45,8 @@ for (const stufe of [1, 2, 3] as PStufe[]) {
     }
   });
 }
+
+test("Prüfplan: Gewinn und Vorhersage", () => {
+  assert.equal(gewinn(50, 2), LOHN - 50 - 2 * STRAFE);
+  assert.ok(vorhersagePasst(95, 0.92) && !vorhersagePasst(80, 0.92) && vorhersagePasst(8, 0.035));
+});

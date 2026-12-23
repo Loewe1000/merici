@@ -53,7 +53,7 @@ export const SPIELE_K10_3457: SpielAnmeldung[] = [
         3: "Zusammengesetzte Körper: Trinkflasche (Zylinder mit Halbkugel), Keksdose mit Kegeldeckel, Eistüte.",
       },
       ziel: "Deine Rechnung darf um höchstens 2 % abweichen, dein Körper um höchstens 5 % vom gewünschten Volumen.",
-      anleitung: "Stelle die Maße ein, rechne das Volumen aus und mache die Füllprobe. Passt der Körper, rechnest du die Oberfläche. Nimm einen Taschenrechner.",
+      anleitung: "Stelle die Maße ein, rechne das Volumen aus und mache die Füllprobe. Passt der Körper, rechnest du die Oberfläche. Der Pappvorrat muss für alle drei Pakete reichen. Nimm einen Taschenrechner.",
     },
   },
   {
@@ -61,14 +61,14 @@ export const SPIELE_K10_3457: SpielAnmeldung[] = [
     solo: {
       id: "folgenfaenger",
       titel: "Folgenfänger",
-      kurz: "Eine Folge wird als Punktreihe gezeigt. Lege die Linie y = g auf den Grenzwert und ein Band darum.",
+      kurz: "Du siehst nur die ersten Glieder. Bestimme den Grenzwert g aus dem Term und wirf ein Netz um die Folge.",
       stufen: {
-        1: "Die Bandbreite ist vorgegeben, du legst die Linie auf den Grenzwert.",
-        2: "Linie und Band sind gegeben. Ab welchem n liegen alle Glieder darin?",
-        3: "Auch Folgen ohne Grenzwert: Dort passt kein schmales Band.",
+        1: "Die Netzbreite ist vorgegeben, du suchst den Grenzwert.",
+        2: "Suche den Grenzwert und das n, ab dem alle Glieder im Netz liegen.",
+        3: "Auch Folgen ohne Grenzwert. Dort passt kein schmales Netz.",
       },
       ziel: "Schaffe 5 Runden mit höchstens 2 Fehlern.",
-      anleitung: "Setze die Linie auf die richtige Höhe: Tippe ins Bild oder nutze die Knöpfe. Das Bild zeigt nur die Glieder bis n = 40, die Folge geht danach weiter.",
+      anleitung: "Tippe g ein und wirf das Netz. Danach prüft das Fernglas weit rechts. Ein Treffer beim ersten Wurf und ein engeres Netz bringen mehr Fangpunkte.",
     },
   },
 ];

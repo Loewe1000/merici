@@ -1,7 +1,7 @@
 // Kugelbahn-Prognose (Klasse 8, Kapitel 6): Kugeln fallen durch ein Brett mit Weichen (Galton-Brett) in Fächer. Das Kind
 // sagt voraus, wie viele von n Kugeln in ein Fach (oder in zwei Fächer) fallen. Gewertet wird die Prognose gegen den
 // Erwartungswert n · P (Pfadregeln), nicht gegen das, was die Simulation danach zufällig ergibt.
-import { bruchVon, fachName, folge, rundungsToleranz, verteilung, type Geraet, type Rnd } from "./zufallslabor";
+import { binomKenn, bruchVon, fachName, folge, rundungsToleranz, verteilung, type Geraet, type Rnd } from "./zufallslabor";
 
 export type BahnStufe = 1 | 2 | 3;
 
@@ -116,3 +116,45 @@ export function bahnHinweis(r: BahnRunde, antwort: number): BahnHinweis {
   const weitere = wege.length > 1 ? " Suche danach alle anderen Wege dorthin und addiere." : " Gibt es noch andere Wege dorthin?";
   return { art: "falsch", text: `Ein Weg nach ${fachName(wege[0].fach)} ist: ${beispiel}. Multipliziere die Wahrscheinlichkeiten dieses Weges.${weitere}` };
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Fangkorb: Nach der richtigen Rechnung wettet das Kind, wie nah der Zufall an die Rechnung kommt. Enger Korb, mehr
+// Punkte. Die Breiten richten sich nach der Standardabweichung, damit sich Risiko und Punkte die Waage halten.
+// ---------------------------------------------------------------------------------------------------------------
+
+export interface Korb {
+  id: "eng" | "mittel" | "weit";
+  name: string;
+  /** so viele Kugeln darf die Anzahl von der Prognose abweichen */
+  breite: number;
+  punkte: number;
+}
+
+export function koerbe(r: BahnRunde, gold = false): Korb[] {
+  const s = binomKenn(r.n, r.p).sigma;
+  const f = gold ? 2 : 1;
+  return [
+    { id: "eng", name: "Enger Korb", breite: Math.max(1, Math.round(0.4 * s)), punkte: 50 * f },
+    { id: "mittel", name: "Mittlerer Korb", breite: Math.max(2, Math.round(1.1 * s)), punkte: 20 * f },
+    { id: "weit", name: "Weiter Korb", breite: Math.max(3, Math.round(2 * s)), punkte: 10 * f },
+  ];
+}
+
+/** Punktemarken für die Pokale: Bronze gibt es mit sicheren Körben, Gold nur mit Wagnis */
+export const POKALE = [
+  { name: "Bronze", ab: 60 },
+  { name: "Silber", ab: 100 },
+  { name: "Gold", ab: 180 },
+] as const;
+/** Anzahl erreichter Pokale (0 bis 3) */
+export const pokale = (punkte: number) => POKALE.filter((p) => punkte >= p.ab).length;
+
+export const imKorb = (prognose: number, gefallen: number, k: Korb) => Math.abs(gefallen - prognose) <= k.breite;
+
+/** ein Weg als Rechnung: „1/3 · 2/3 = 2/9“ */
+export function wegRechnung(reihen: number[], pfad: readonly (0 | 1)[]): string {
+  const faktoren = pfad.map((b, i) => (b === 0 ? reihen[i] : 1 - reihen[i]));
+  return `${faktoren.map(bruchVon).join(" · ")} = ${bruchVon(faktoren.reduce((a, b) => a * b, 1))}`;
+}
+
+export const wegText = (pfad: readonly (0 | 1)[]) => pfad.map((b) => (b === 0 ? "links" : "rechts")).join(", ");

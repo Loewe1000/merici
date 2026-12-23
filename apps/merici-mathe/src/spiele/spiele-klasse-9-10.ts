@@ -38,14 +38,14 @@ export const SPIELE_KLASSE_9_10: SpielAnmeldung[] = [
     solo: {
       id: "kommissar-vierfeld",
       titel: "Kommissar Vierfeld",
-      kurz: "Fülle die Tafel aus den Hinweisen und finde mit dem Zeugen den Täter.",
+      kurz: "Fülle die Tafel aus den Hinweisen. Beweise mit Anteilen, wer der Täter ist.",
       stufen: {
-        1: "Drei Hinweise mit absoluten Zahlen, der Zeuge nennt die kleinste Gruppe.",
-        2: "Drei Hinweise, einer mit Prozent. Der Zeuge nennt einen Anteil.",
+        1: "Drei Hinweise mit absoluten Zahlen.",
+        2: "Drei Hinweise, einer mit Prozent.",
         3: "Vier Hinweise, meist Prozente von Teilgruppen und von allen. Nur 3 Fälle.",
       },
       ziel: "Löse 4 Fälle (Stufe 3: 3 Fälle), mit höchstens 3 Fehlern.",
-      anleitung: "Trage alle Anzahlen ein. Die Summen erscheinen dann. Prüfe die Tafel und wähle danach den Täter.",
+      anleitung: "Trage alle Anzahlen ein und prüfe die Tafel. Dann nennen zwei Zeugen einen Anteil. Belege jeden mit zwei Zahlen aus deiner Tafel und fasse den Täter.",
     },
   },
   {
@@ -56,8 +56,8 @@ export const SPIELE_KLASSE_9_10: SpielAnmeldung[] = [
       kurz: "Du und die App habt je sieben Karten mit Potenzen. Die größere Karte gewinnt die Runde.",
       stufen: {
         1: "Natürliche Hochzahlen, auch 0 und 1 (2³, 10⁰, 7¹).",
-        2: "Negative Hochzahlen und Brüche als Basis (2⁻³, (1/2)⁻²).",
-        3: "Rationale Hochzahlen und Wurzeln (27^(2/3), 4^(−1/2)).",
+        2: "Negative Hochzahlen und Brüche als Basis (2⁻³, (1/2)⁻²). Die Karten der App liegen verdeckt.",
+        3: "Rationale Hochzahlen und Wurzeln (27^(2/3), 4^(−1/2)). Die Karten der App liegen verdeckt.",
       },
       ziel: "Gewinne 5 von 7 Runden. Nach 3 verlorenen Runden ist das Duell vorbei. Beim Ordnen hast du zwei Herzen für Fehler.",
       anleitung: "Tippe deine Karten von der kleinsten zur größten. Danach legt die App eine Karte, und du antwortest mit einer größeren. Gegen eine sehr große Karte kannst du deine schwächste opfern.",

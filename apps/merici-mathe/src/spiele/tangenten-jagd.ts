@@ -57,6 +57,12 @@ export function termTex(k: Koeff): string {
 /** Wertetabelle der Stufe 3: x0 − h, x0, x0 + h */
 export function tabellenX(z: Ziel, h: number): number[] { return [rund(z.x - h), z.x, rund(z.x + h)]; }
 
+/** Punkte für einen Treffer: je genauer, desto mehr (50 bis 100), jeder Fehlschuss davor kostet 20 (mindestens 10) */
+export function trefferPunkte(diff: number, tol: number, fehlschuesse: number): number {
+  const genau = Math.round((100 - 50 * Math.min(1, Math.abs(diff) / tol)) / 5) * 5;
+  return Math.max(10, genau - 20 * fehlschuesse);
+}
+
 export interface Urteil { ok: boolean; diff: number; text: string }
 
 export function urteil(r: TRunde, i: number, m: number, versuch = 0): Urteil {

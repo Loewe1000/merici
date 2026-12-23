@@ -1,25 +1,85 @@
-/* Zwischen-Duell (ZwischenBrett.tsx): Zahlenstrahl mit Lücke und Bruchkacheln. Farben nur aus den Variablen der App.
-   Ich = Grün (--accent), Gegner = Koralle (--accent-2); zusätzlich unterscheidet der Rand (durchgezogen/gestrichelt). */
-.zd { display: flex; flex-direction: column; gap: 14px; }
-.zd-strahl { width: 100%; height: auto; display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-.zd-strahl .achse { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
-.zd-strahl .luecke { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
-.zd-strahl .grenze { stroke: var(--accent-strong); stroke-width: 3; }
-.zd-strahl .rand { fill: var(--surface); stroke: var(--ink); stroke-width: 3; }
-.zd-strahl .ich { fill: var(--accent); stroke: var(--accent-strong); stroke-width: 2.5; }
-.zd-strahl .andere { fill: var(--accent-2-soft); stroke: var(--accent-2); stroke-width: 2.5; stroke-dasharray: 4 3; }
-.zd-strahl .beschr { fill: var(--ink); font-size: 16px; font-weight: 700; }
-.zd-strahl .beschr.klein { font-size: 13px; font-weight: 600; fill: var(--muted); }
+/* Zwischen-Duell als Schlucht (ZwischenBrett.tsx). Ich = Grün (--accent), Gegner = Koralle (--accent-2);
+   zusätzlich unterscheidet der Rand (durchgezogen/gestrichelt). */
+.zd { display: flex; flex-direction: column; gap: 10px; container-type: inline-size; }
 .zd-bruch { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; font-variant-numeric: tabular-nums; vertical-align: middle; }
 .zd-bruch i { font-style: normal; padding: 0 4px; }
 .zd-bruch i:first-child { border-bottom: 2px solid currentColor; }
-.zd-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; }
-.zd-kacheln button { min-height: 58px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 1.15rem; font-weight: 700; cursor: pointer; touch-action: manipulation; }
-.zd-kacheln button.ich { background: var(--accent-soft); border-color: var(--accent); }
-.zd-kacheln button.andere { background: var(--accent-2-soft); border-color: var(--accent-2); border-style: dashed; }
+.zd-bruch.ganz { min-width: .9em; }
+.zd-ueber { display: flex; align-items: center; gap: 12px; padding: 4px 6px; font-size: 1.1rem; }
+.zd-linie { position: relative; flex: 1; height: 6px; border-radius: 3px; background: var(--line-strong); }
+.zd-ausschnitt { position: absolute; top: -6px; bottom: -6px; min-width: 5px; border-radius: 6px; background: #ffd23f; border: 2px solid #a66f0a; transition: left .7s, width .7s; }
+.zd-punkt { position: absolute; top: 50%; width: 10px; height: 10px; border-radius: 50%; translate: -50% -50%; background: var(--accent); border: 2px solid var(--surface); z-index: 1; }
+.zd-punkt.andere { background: var(--accent-2); border-radius: 2px; }
+.zd-feld { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.zd-buehne, .zd-pult { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+@media (orientation: landscape) { @container (min-width: 700px) { .zd-feld { grid-template-columns: minmax(0, 1fr) 372px; align-items: start; } } }
+.zd-schlucht { position: relative; isolation: isolate; flex-shrink: 0; height: clamp(380px, calc(100dvh - 330px), 500px); border-radius: 20px; overflow: hidden; background: linear-gradient(#8ec9ee, #ffe3b0 70%, #f4b475); border: 2px solid #6e3f22; }
+@media (orientation: portrait) { .zd-schlucht { height: clamp(380px, 38dvh, 500px); } }
+.zd-ferne { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none !important; z-index: -1; }
+.zd-ferne .sonne { fill: #fff3c4; }
+.zd-ferne .berg { fill: #b78bb0; }
+.zd-ferne .nah { fill: #8a5f8c; }
+.zd-ferne .fluss { fill: #3d8fb5; }
+/* die Wände sind starre Felsen: nur verschieben, nie strecken */
+.zd-wand { position: absolute; top: 0; bottom: 0; width: 54%; animation: zd-ruecken-l .8s .1s cubic-bezier(.6, 0, .7, 1) both; z-index: 2; pointer-events: none; }
+.zd-wand.links { left: 0; transform: translateX(calc(-1 * var(--weg))); }
+.zd-wand.rechts { left: 46%; transform: translateX(var(--weg)); animation-name: zd-ruecken-r; }
+/* !important: Das Einpassen des Rahmens darf die Felswände nicht schmaler machen */
+.zd-wand > svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none !important; overflow: visible; filter: drop-shadow(0 0 9px rgb(40 15 5 / .65)); }
+.zd-wand .brocken { fill: rgb(255 220 180 / .28); stroke: rgb(50 20 5 / .45); stroke-width: 1.500; vector-effect: non-scaling-stroke; }
+.zd-wand .riss { fill: none; stroke: rgb(50 20 5 / .4); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.zd-wand .licht { fill: rgb(255 228 185 / .5); }
+.zd-wand .schatten { fill: rgb(35 10 0 / .42); }
+.zd-wand .kante { fill: none; stroke: #3d1c0c; stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.zd-wand .gras { fill: #6fae4a; }
+.zd-wand > span { position: absolute; top: 34px; font-size: 1.7rem; font-weight: 900; color: #2b1606; background: #fff3d6; border: 2px solid #5c2f16; border-radius: 12px; padding: 4px 6px; min-width: 1.7em; display: flex; justify-content: center; }
+.zd-wand.links > span { right: calc(7.4% + 12px); }
+.zd-wand.rechts > span { left: calc(7.4% + 12px); }
+.zd-saeule { position: absolute; bottom: 0; height: 34%; width: 18px; translate: -50% 0; border-radius: 8px 8px 0 0; background: var(--accent); border: 2px solid #fff; z-index: 1; animation: zd-faellt .55s .7s cubic-bezier(.5, 1.7, .5, 1) both; }
+.zd-saeule.andere { background: var(--accent-2); border-style: dashed; }
+.zd-saeule > span { position: absolute; bottom: calc(100% + 2px); left: 50%; translate: -50% 0; font-size: 1.4rem; font-weight: 900; background: #fff; color: #1c1408; border-radius: 12px; padding: 2px 7px; border: 3px solid var(--accent); display: flex; }
+.zd-saeule.andere > span { border-color: var(--accent-2); border-style: dashed; }
+.zd-held { position: absolute; top: 24%; width: 60px; height: 80px; translate: -50% 0; z-index: 1; pointer-events: none; transition: left .6s ease-in-out; }
+.zd-held svg { position: relative; width: 100%; height: 100%; overflow: visible; animation: zd-pendeln 2.2s ease-in-out infinite alternate; transform-origin: 50% 0; }
+.zd-seil { position: absolute; left: calc(50% - 2px); bottom: 90%; width: 4px; height: 600px; background: repeating-linear-gradient(#f3dfae 0 6px, #b08d4f 6px 9px); }
+.zd-held b { position: absolute; top: 100%; left: 50%; translate: -50% 0; padding: 0 10px; border-radius: 99px; background: #0f6b47; color: #fff; font-size: .9rem; white-space: nowrap; }
+.zd-held.andere b { background: #a93a1e; }
+.zd-held .jacke { fill: #2a9d6f; stroke: #0f4a33; stroke-width: 2; }
+.zd-held.andere .jacke { fill: #e8674a; stroke: #7a2a16; }
+.zd-held .kopf { fill: #f4c8a0; stroke: #6b4a2b; stroke-width: 2; }
+.zd-held .helm { fill: #ffd23f; stroke: #7a5200; stroke-width: 2; }
+.zd-held .bein, .zd-held .arm { fill: none; stroke: #2a1c10; stroke-width: 5; stroke-linecap: round; }
+.zd-held .auge { fill: #222; }
+.zd-held .glotz { fill: #fff; stroke: #333; stroke-width: 1.200; }
+.zd-held .wange { stroke: #e5486b; stroke-width: 4; stroke-linecap: round; }
+.zd-held .mund { fill: none; stroke: #5a2a10; stroke-width: 2.500; stroke-linecap: round; }
+/* gequetscht: schmal und lang gezogen, genau im Spalt */
+.zd-held.platt { top: 30%; z-index: 3; scale: .72 1.32; animation: zd-platt 1.3s ease-in both; }
+.zd-held.platt .zd-seil { display: none; }
+.zd-held.platt svg { animation: none; }
+.zd-uff { position: absolute; left: calc(50% + 52px); top: 31%; margin: 0; z-index: 4; padding: 4px 14px; border-radius: 18px 18px 18px 2px; background: #fff; color: #2b1606; font-size: 1.5rem; font-weight: 900; animation: zd-knall .4s 1.2s cubic-bezier(.3, 1.8, .4, 1) both; }
+.zd-sterne { position: absolute; left: 50%; top: 25%; z-index: 4; }
+.zd-sterne i { position: absolute; font-style: normal; font-size: 1.5rem; color: #ffd23f; text-shadow: 0 0 3px #5a3c00, 0 0 3px #5a3c00; opacity: 0; animation: zd-kreis 1s linear infinite; }
+.zd-schlucht.ruck { animation: zd-beben .3s .85s 1; }
+.zd-schlucht.zu { animation: zd-beben .35s .85s 3; }
+.zd-staub { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.zd-staub i { position: absolute; width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: #efd3ab; opacity: 0; animation: zd-staub .9s .85s ease-out both; }
+.zd-staub.gross i { width: 34px; height: 34px; margin: -17px; }
+.zd-frage { position: absolute; left: 0; right: 0; bottom: 8px; margin: 0; text-align: center; font-size: 1.1rem; color: #fff; font-weight: 800; text-shadow: 0 1px 3px #000, 0 0 8px #000; pointer-events: none; z-index: 3; }
+.zd-schlucht.zu .zd-frage { font-size: 2.4rem; bottom: 16px; color: #ffe36b; animation: zd-knall .5s .9s cubic-bezier(.3, 1.8, .4, 1) both; }
+.zd-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; }
+.zd-kacheln button { min-height: 52px; border: 0; border-radius: 16px 16px 14px 14px; background: linear-gradient(#f4ead6, #d8c7a4); box-shadow: 0 4px 0 #8a744a; color: #2b1d06; font-size: 1.15rem; font-weight: 800; cursor: pointer; touch-action: manipulation; }
+.zd-kacheln button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #8a744a; }
+.zd-kacheln button.ich { background: #3fae7c; box-shadow: 0 4px 0 #1d6b48; color: #05301f; }
+.zd-kacheln button.andere { background: #f2a089; box-shadow: 0 4px 0 #9b3d27; outline: 2px dashed #8c3522; outline-offset: -5px; color: #43120a; }
 .zd-kacheln button:disabled { cursor: default; }
-.zd-kacheln button:disabled:not(.ich):not(.andere) { opacity: .6; }
+.zd-kacheln button:disabled:not(.ich):not(.andere) { opacity: .65; }
 .zd-kacheln button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.zd-verlauf { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.zd-verlauf li { display: flex; align-items: center; gap: 8px; padding: 3px 10px; border-radius: 12px; border: 2px solid var(--accent); background: var(--accent-soft); font-weight: 800; }
+.zd-verlauf li.andere { border-color: var(--accent-2); border-style: dashed; background: var(--accent-2-soft); }
+.zd-verlauf li.verfallen { opacity: .6; text-decoration: line-through; }
+.zd-verlauf span:first-child { font-size: .85rem; color: var(--muted); }
 .zd-entdeckung { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
 .zd-entdeckung h3 { margin: 0; font-size: 1.1rem; }
 .zd-entdeckung p { margin: 0; line-height: 1.45; }
@@ -31,6 +91,15 @@
 .zd-optionen button { text-align: left; min-height: 52px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid var(--line-strong); background: var(--surface-2); color: var(--ink); font: inherit; cursor: pointer; touch-action: manipulation; }
 .zd-optionen button.richtig { background: var(--good-soft); border-color: var(--good); color: var(--good-strong); }
 .zd-optionen button.falsch { background: var(--bad-soft); border-color: var(--bad); }
-/* Brüche im Verlauf: die allgemeine Regel „.spiel-verlauf li span“ darf den Bruch nicht nebeneinander setzen */
-.zd .spiel-verlauf li span.zd-bruch { display: inline-flex; min-width: 0; color: inherit; font-weight: 700; }
-.zd .spiel-verlauf li { margin-block: 2px; }
+:root[data-theme="dark"] .zd-schlucht { filter: brightness(.85); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .zd-schlucht { filter: brightness(.85); } }
+@keyframes zd-ruecken-l { from { transform: translateX(calc(-1 * var(--vorher))); } to { transform: translateX(calc(-1 * var(--weg))); } }
+@keyframes zd-ruecken-r { from { transform: translateX(var(--vorher)); } to { transform: translateX(var(--weg)); } }
+@keyframes zd-pendeln { from { rotate: -4deg; } to { rotate: 4deg; } }
+@keyframes zd-platt { 0%, 62% { scale: 1 1; } 75% { scale: .55 1.6; } 100% { scale: .72 1.32; } }
+@keyframes zd-beben { 25% { translate: -7px 2px; } 75% { translate: 7px -2px; } }
+@keyframes zd-staub { from { opacity: 1; } to { translate: var(--dx) var(--dy); opacity: 0; scale: 2; } }
+@keyframes zd-knall { from { scale: 0; } }
+@keyframes zd-kreis { 0% { opacity: 1; translate: -44px 0; } 25% { translate: 0 -16px; } 50% { opacity: 1; translate: 30px 0; } 75% { translate: 0 10px; } 100% { opacity: 1; translate: -44px 0; } }
+@keyframes zd-faellt { from { translate: -50% -140%; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .zd-wand, .zd-saeule, .zd-held svg, .zd-held.platt, .zd-schlucht.ruck, .zd-schlucht.zu, .zd-schlucht.zu .zd-frage, .zd-uff, .zd-staub i { animation: none; } .zd-sterne i { animation: none; opacity: 0; } .zd-ausschnitt, .zd-held { transition: none; } }

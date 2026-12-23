@@ -51,11 +51,13 @@ interface Wahl { g: Groesse; gross: Einheit; klein: Einheit; q: number; gz: numb
 function ziehe(rnd: () => number, stufe: GegnerStufe, g: Groesse): Wahl {
   const paareEinh = g.einheiten.map((_, i) => i).filter((i) => i >= 1);
   const gi = waehle(rnd, paareEinh);
-  const abstand = stufe === 1 ? 1 : stufe === 2 ? waehle(rnd, [1, 1, 2]) : waehle(rnd, [1, 2, 2, 3]);
+  // Zeit nur zwischen Nachbareinheiten und höchstens 12 große Einheiten: mal 60 und mal 24 soll keine Rechenquälerei werden
+  const zeit = g.key === "Z";
+  const abstand = zeit || stufe === 1 ? 1 : stufe === 2 ? waehle(rnd, [1, 1, 2]) : waehle(rnd, [1, 2, 2, 3]);
   const kleinIdx = Math.max(0, gi - abstand);
   const gross = g.einheiten[gi], klein = g.einheiten[kleinIdx];
   const verh = gross.f / klein.f;
-  const gz = stufe === 1 ? ganz(rnd, 1, 9) : ganz(rnd, 1, stufe === 2 ? 12 : 30);
+  const gz = stufe === 1 ? ganz(rnd, 1, 9) : ganz(rnd, 1, stufe === 2 || zeit ? 12 : 30);
   let rest = 0;
   if (stufe >= 2) {
     // Rest in kleinen Einheiten: meist ein „runder“ Bruchteil (halb, viertel, zehntel), sonst eine beliebige Zahl
@@ -81,7 +83,11 @@ function ablenkerFuer(w: Wahl): Haelfte[] {
   const out: Haelfte[] = [];
   const add = (text: string | null, qq: number, grund?: string) => { if (text && qq > 0 && kommaErlaubt(g, text)) out.push({ text, wert: wertVon(g, qq), grund }); };
   const ZEHN = "Prüfe das Komma und die Nullen beim Umrechnen.";
-  for (const mal of [10, 100, 0.1, 0.01]) {
+  if (g.key === "Z") {
+    // mit 100 statt 60 oder 24 gerechnet: 3 h → 300 min
+    if (w.rest === 0) add(mit(ganzText(w.gz * 100), klein), w.gz * 100 * klein.f, "Die Umrechnungszahl bei der Zeit ist nicht 100.");
+  }
+  for (const mal of g.key === "Z" ? [] : [10, 100, 0.1, 0.01]) {
     const qq = q * mal;
     if (!Number.isInteger(qq)) continue;
     add(einfach(g, qq, klein), qq, ZEHN);
@@ -128,9 +134,11 @@ export const ziffernbild = (t: string) => t.replace(/[^1-9]/g, "");
  *  sich die Kette über die Ziffern schließen, ohne umzurechnen. */
 function einPaare(rnd: () => number, stufe: GegnerStufe, g: Groesse): Paar[] {
   const w = ziehe(rnd, stufe, g);
-  const varianten: Wahl[] = [w, { ...w, q: w.q * 10, gz: w.gz * 10, rest: w.rest * 10 }];
-  if (w.rest === 0) varianten.push({ ...w, q: w.q * 100, gz: w.gz * 100 });
-  if (w.rest > 0) {
+  // Zeit ohne Zwillinge: mal 10 gäbe Angaben wie 4045 min, und h, min, s verraten sich ohnehin nicht über die Ziffern
+  const zeit = g.key === "Z";
+  const varianten: Wahl[] = zeit ? [w] : [w, { ...w, q: w.q * 10, gz: w.gz * 10, rest: w.rest * 10 }];
+  if (!zeit && w.rest === 0) varianten.push({ ...w, q: w.q * 100, gz: w.gz * 100 });
+  if (!zeit && w.rest > 0) {
     const verh = w.gross.f / w.klein.f;
     for (const rest of [w.rest / 10, w.rest * 10]) {
       if (Number.isInteger(rest) && rest >= 1 && rest < verh) varianten.push({ ...w, rest, q: w.gz * w.gross.f + rest * w.klein.f });
@@ -162,6 +170,22 @@ function warum(ende: Haelfte, versuch: Haelfte): string {
   return `${paar} sind nicht gleich groß. Rechne beide in dieselbe Einheit um.`;
 }
 
+/** „2 h 30 min = 120 min + 30 min = 150 min“: bei gemischten Angaben der Zwischenschritt, sonst nur die Gleichheit */
+function erklaere(a: Haelfte, b: Haelfte): string {
+  const teile = /^([\d\u202f]+)\u00a0(\S+) ([\d\u202f]+)\u00a0(\S+)$/;
+  for (const [x, y] of [[a, b], [b, a]]) {
+    const m = teile.exec(x.text);
+    if (!m) continue;
+    const { g } = lies(x.wert);
+    const gross = g.einheiten.find((e) => e.n === m[2]), klein = g.einheiten.find((e) => e.n === m[4]);
+    if (!gross || !klein) continue;
+    const vorn = Number(m[1].replace(/\D/g, "")) * (gross.f / klein.f), rest = Number(m[3].replace(/\D/g, ""));
+    const summe = mit(ganzText(vorn + rest), klein);
+    return `${x.text} = ${mit(ganzText(vorn), klein)} + ${mit(m[3], klein)} = ${summe}${y.text === summe ? "" : ` = ${y.text}`}`;
+  }
+  return `${a.text} = ${b.text}`;
+}
+
 export const EINHEITEN_DOMINO: DominoSpiel = {
   id: "domino-einheiten",
   // eine Größenart je Kette, damit die Größenart den Nachfolger nicht verrät (Geld nur in Stufe 1: es hat nur zwei Einheiten).
@@ -170,15 +194,16 @@ export const EINHEITEN_DOMINO: DominoSpiel = {
     const g = waehle(rnd, GROESSEN.filter((x) => x.key !== (stufe === 1 ? "Z" : "E")));
     const out: Paar[] = [];
     for (let i = 0; i < 600 && out.length < 60; i++) out.push(...einPaare(rnd, stufe, g));
-    // keine Riesenzahlen: in Stufe 1 höchstens vier, sonst höchstens sechs Ziffern je Zahl (sonst wird das Lesen zur Aufgabe)
-    const ziffern = stufe === 1 ? 4 : 6;
+    // keine Riesenzahlen: in Stufe 1 höchstens vier, sonst höchstens fünf Ziffern je Zahl (sonst wird das Lesen zur Aufgabe)
+    const ziffern = stufe === 1 ? 4 : 5;
     const klein = (t: string) => (t.match(/\d+(?:\u202f\d{3})*/g) ?? []).every((z) => z.replace(/\D/g, "").length <= ziffern);
     return out.filter((p) => klein(p.a.text) && klein(p.b.text)).map((p) => ({ ...p, ablenker: p.ablenker?.filter((h) => klein(h.text)) }));
   },
   spez: {
     1: { steine: 6, kreis: false, ablenker: 1, runden: 2, fehler: 3 },
     2: { steine: 8, kreis: true, ablenker: 2, runden: 2, fehler: 3 },
-    3: { steine: 10, kreis: true, ablenker: 3, runden: 1, fehler: 4 },
+    3: { steine: 10, kreis: true, ablenker: 3, runden: 2, fehler: 4 },
   },
   warum,
+  erklaere,
 };

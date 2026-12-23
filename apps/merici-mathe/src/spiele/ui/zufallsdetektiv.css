@@ -1,0 +1,133 @@
+/* Zufalls-Detektiv: Schreibtisch im Lampenlicht, Säckchen, Glasrohre, Fahndungskarten. Tippziele mindestens 44 px. */
+.zdk { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.zdk-kasse, .zdk-lohn { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
+.zdk-muenze { flex: none; }
+.zdk-muenze circle { fill: var(--star); stroke: color-mix(in srgb, var(--star) 55%, #000); stroke-width: 1.4; }
+.zdk-lohn strong { display: inline-block; font-size: 1.5rem !important; animation: zdk-hops .25s ease-out; }
+
+.zdk-f-rot { fill: #d8423c; background: #d8423c; }
+.zdk-f-blau { fill: #2f79d0; background: #2f79d0; }
+.zdk-f-gelb { fill: #efb21c; background: #efb21c; }
+.zdk-s-rot { stroke: #d8423c; }
+.zdk-s-blau { stroke: #2f79d0; }
+.zdk-s-gelb { stroke: #d99a06; }
+.zdk-punkt { display: inline-block; width: 12px; height: 12px; margin-right: 4px; border-radius: 50%; }
+
+.zdk-raum { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: start; }
+@media (min-width: 860px) { .zdk-raum { grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); } }
+
+/* Tatort: immer dunkel wie ein Büro bei Nacht, damit die Lampe wirkt (hell und dunkel lesbar) */
+.zdk-tatort svg { display: block; width: 100%; height: auto; margin-inline: auto; max-width: 640px; }
+.zdk-wand { fill: #232a44; }
+.zdk-licht { fill: #ffe9a8; opacity: .15; }
+.zdk-lampe { fill: #9aa3b8; }
+.zdk-tisch { fill: #7a4f30; }
+.zdk-tischkante { fill: #9b6a43; }
+.zdk-sack-bauch { fill: #c9a26a; stroke: #6d4d25; stroke-width: 3; stroke-linejoin: round; }
+.zdk-sack-band { fill: #8d2f2a; }
+.zdk-frage { font-size: 52px; font-weight: 800; fill: #4a3216; }
+.zdk-sack { transform-origin: 95px 290px; animation: zdk-ruck .3s ease-out; }
+.zdk-sack.wackelt { animation: zdk-zittern .22s linear infinite; }
+.zdk-schild rect { fill: #f3ead2; }
+.zdk-schild text { font-size: 15px; font-weight: 700; fill: #3a2b12; }
+.zdk-rohr { fill: rgb(255 255 255 / .07); stroke: #aebbdc; stroke-width: 3; }
+.zdk-glanz { stroke: #fff; stroke-width: 5; stroke-linecap: round; opacity: .18; }
+.zdk-zahlschild { fill: #f7f4ea; }
+.zdk-zahl { font-size: 17px; font-weight: 700; fill: #241d10; font-variant-numeric: tabular-nums; }
+.zdk-zahl-gross { font-size: 23px; font-weight: 800; }
+.zdk-gesamt { font-size: 19px; font-weight: 700; fill: #fff; }
+.zdk-flug { opacity: 0; animation: zdk-flug .5s ease-in forwards; }
+.zdk-landet { animation: zdk-da .2s ease-out .35s both; }
+@keyframes zdk-flug {
+  0% { opacity: 1; transform: translate(0, 0); }
+  50% { opacity: 1; transform: translate(calc(var(--dx) * .55), -120px); }
+  95% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), -60px); }
+}
+@keyframes zdk-da { from { opacity: 0; transform: translateY(-16px); } }
+@keyframes zdk-ruck { 40% { transform: scale(1.05, .95); } }
+@keyframes zdk-zittern { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+@keyframes zdk-hops { 50% { transform: scale(1.25); } }
+
+/* Verdächtige */
+.zdk-verdaechtige { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 216px), 1fr)); gap: 8px; align-content: start; }
+.zdk-karte { position: relative; display: flex; align-items: center; gap: 8px; min-height: 76px; padding: 8px 8px; border: 2.5px solid var(--line-strong); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.zdk-karte:disabled { cursor: default; color: var(--ink); }
+.zdk-karte.gewaehlt { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 3px var(--accent); }
+.zdk-karte.alibi > :not(.zdk-stempel) { opacity: .4; }
+.zdk-karte.taeter { border-color: var(--good); box-shadow: 0 0 0 4px var(--good); animation: zdk-hops .5s ease-out; }
+.zdk-karte.wackelt { animation: zdk-zittern .25s linear infinite; }
+.zdk-gesicht { flex: none; }
+.zdk-karte-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.zdk-name { font-weight: 800; line-height: 1.2; }
+.zdk-mischung { display: block; max-width: 100%; height: auto; }
+.zdk-rezept { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: .95rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.zdk-rezept > span { display: inline-flex; align-items: center; white-space: nowrap; }
+.zdk-stempel { position: absolute; right: -4px; top: -10px; z-index: 1; font-size: .9rem; padding: 1px 10px; border: 3px solid currentColor; border-radius: 8px; background: var(--surface); font-weight: 900; text-transform: uppercase; letter-spacing: 1px; transform: rotate(9deg); animation: zdk-stempel .3s cubic-bezier(.2, 1.4, .4, 1); }
+.zdk-stempel.alibi { color: var(--bad); }
+.zdk-stempel.erwischt { color: var(--good); }
+@keyframes zdk-stempel { from { transform: rotate(-10deg) scale(2.4); opacity: 0; } }
+
+/* Knöpfe zum Ziehen */
+.zdk .zdk-zieh { min-height: 48px; min-width: 6.5em; font-weight: 700; }
+.zdk .sm-leiste > .button.primary:last-child { min-height: 52px; min-width: 9em; }
+
+/* Akte (Auflösung) */
+.zdk-akte { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); }
+.zdk-akte svg { display: block; width: 100%; height: auto; }
+.zdk-akte-kopf { margin: 0; font-weight: 800; font-size: 1.1rem; }
+.zdk-merke { margin: 0; line-height: 1.3; }
+.zdk-gitter { stroke: var(--line); }
+.zdk-achse { font-size: 14px; fill: var(--muted); }
+.zdk-wahr { stroke-width: 2.5; stroke-dasharray: 7 6; opacity: .8; }
+.zdk-kurve { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-dasharray: 1; animation: zdk-zeichnen 1.4s ease-out; }
+@keyframes zdk-zeichnen { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.zdk-tabelle { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.zdk-tabelle th, .zdk-tabelle td { padding: 1px 10px 1px 0; text-align: left; border-bottom: 1px solid var(--line); }
+.zdk-tabelle thead th { font-size: .85rem; color: var(--muted); }
+
+.zdk-komplize { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 8px; background: var(--accent-soft); color: var(--ink); font-weight: 800; }
+.zdk-komplize.neu { animation: zdk-hops .5s ease-out 2; }
+.zdk-doppelt { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 8px; background: var(--star); color: #2a1d00; font-size: .85em; }
+
+/* Beweisblatt: helles Protokoll mit Klammer, dunkel passend */
+.zdk-blatt { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 18px; border: 2.5px solid var(--line-strong); border-top: 12px solid #7a4f30; background: var(--surface); color: var(--ink); animation: zdk-blatt .25s ease-out; }
+.zdk-blatt p { margin: 0; line-height: 1.4; }
+.zdk-blatt-kopf { font-weight: 800; font-size: 1.15rem; }
+.zdk-blatt-angabe { font-size: 1.05rem; }
+.zdk-eingabe { display: flex; align-items: center; gap: 10px; font-size: 1.6rem; font-weight: 800; }
+.zdk-eingabe output { min-width: 4.5em; padding: 4px 12px; border: 2.5px solid var(--accent); border-radius: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.zdk-eingabe .button { margin-left: auto; min-height: 48px; min-width: 7em; }
+.zdk-tasten { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.zdk .zdk-tasten .button { min-height: 52px; min-width: 0; padding: 0; justify-content: center; font-size: 1.35rem; font-weight: 800; }
+.zdk-balken > p { margin-bottom: 4px; }
+.zdk-balken > div { display: flex; height: 38px; overflow: hidden; border-radius: 10px; border: 2px solid var(--line-strong); }
+.zdk-balken > div { animation: zdk-wachsen .5s ease-out; }
+.zdk-balken > div > span { height: 100%; }
+.zdk-blatt-rat { color: var(--muted); }
+.zdk-lage { margin: 0; padding: 3px 10px; border-radius: 10px; line-height: 1.3; border: 2px solid var(--line-strong); }
+.zdk-lage.wasserdicht { border-color: var(--good); }
+.zdk-lage.duenn { border-color: var(--bad); border-style: dashed; }
+@keyframes zdk-blatt { from { opacity: 0; transform: translateY(14px); } }
+@keyframes zdk-wachsen { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.zdk-pleite { flex: 1 1 260px; font-weight: 700; line-height: 1.35; }
+
+/* Kassensturz nach dem letzten Fall */
+.zdk-sturz { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 16px; border-radius: 22px; background: #232a44; color: #fff; text-align: center; }
+.zdk-sturz p { margin: 0; line-height: 1.4; }
+.zdk-sturz-titel { font-size: 1.3rem; font-weight: 800; }
+.zdk-sturz-zahl { display: flex; align-items: center; gap: 12px; font-size: 4.2rem; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.zdk-sturz-zahl .zdk-muenze { width: .8em; height: .8em; }
+.zdk-sturz-sterne { display: flex; gap: 8px; font-size: 2.6rem; }
+.zdk-sturz-sterne span { color: rgb(255 255 255 / .22); }
+.zdk-sturz-sterne span.voll { color: #ffcb3d; animation: zdk-stern .4s cubic-bezier(.2, 1.6, .4, 1) both; }
+.zdk-sturz-rekord { font-weight: 800; }
+.zdk-sturz-rekord.neu { color: #ffd966; font-size: 1.2rem; }
+.zdk-sturz .button { min-height: 52px; min-width: 12em; margin-top: 8px; }
+@keyframes zdk-stern { from { transform: scale(0) rotate(-90deg); } }
+
+.zdk-vorschau .zdk-frage { font-size: 34px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .zdk-sack, .zdk-sack.wackelt, .zdk-flug, .zdk-landet, .zdk-karte.taeter, .zdk-karte.wackelt, .zdk-stempel, .zdk-kurve, .zdk-lohn strong, .zdk-sturz-sterne span.voll, .zdk-komplize.neu, .zdk-blatt, .zdk-balken > div { animation: none; }
+}

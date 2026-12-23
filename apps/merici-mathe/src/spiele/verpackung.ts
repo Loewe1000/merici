@@ -147,3 +147,23 @@ export function verpackungBonus(r: VerpackungRunde, e: VerpackungErgebnis): stri
 export function verpackungLob(r: VerpackungRunde, e: VerpackungErgebnis): string {
   return `Auftrag erfüllt. Volumen ${z0(e.v)} ml, Oberfläche ${z0(e.o)} cm². ${verpackungBonus(r, e)}`;
 }
+
+/** Kleinste Oberfläche, mit der sich das Volumen v in dieser Form (mit den Reglergrenzen) bauen lässt. */
+export function sparsamste(form: Form, v: number): number {
+  const f = FORMEN[form];
+  let best = Infinity;
+  for (let a = f.p1.min; a <= f.p1.max + 1e-9; a += 0.05) {
+    // das Volumen wächst linear mit der Höhe
+    const v0 = volumen(form, a, 0);
+    const h = (v - v0) / (volumen(form, a, 1) - v0);
+    if (h < f.p2.min - 1e-9 || h > f.p2.max + 1e-9) continue;
+    best = Math.min(best, oberflaeche(form, a, h));
+  }
+  return best;
+}
+
+/** Sterne für den Materialverbrauch: 3 = fast nicht mehr zu sparen (höchstens 5 % über dem Bestwert), 2 = höchstens 20 % darüber */
+export function materialSterne(o: number, best: number): 1 | 2 | 3 {
+  if (!Number.isFinite(best) || o <= best * 1.05) return 3;
+  return o <= best * 1.2 ? 2 : 1;
+}

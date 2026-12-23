@@ -2,7 +2,7 @@
 // Läuft mit: npx tsx --test src/spiele/paare.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { decke, deckeZu, neuerStand, type Karte, type PaareAufgabe, type Stand } from "./paare";
+import { decke, deckeZu, mindestPunkte, neuerStand, punkteStern, punkteTurm, ZUG_MAX, type Karte, type PaareAufgabe, type Stand } from "./paare";
 import { zufall as zufall0 } from "./zufall";
 import { bruchMemory } from "./paare-bruch";
 import { gleichungsMemory } from "./paare-gleichung";
@@ -17,7 +17,7 @@ const SOLL: Record<string, Record<number, [number, number]>> = {
 };
 
 const alleTexte = (a: PaareAufgabe) => {
-  const t: string[] = [a.start];
+  const t: string[] = a.trophaeen.flatMap((x) => [x.zeile, ...(x.himmel ? [x.himmel.geschichte] : [])]);
   for (const k of a.karten) { t.push(k.label); if (k.inhalt.art === "text") t.push(k.inhalt.text); }
   for (let g = 0; g < a.gruppen; g++) t.push(a.gefunden(g));
   return t;
@@ -224,45 +224,6 @@ test("Rückmeldungen verraten das richtige Paar nicht (Bruch: nur Vergleich der 
   assert.ok(/mehr als die Hälfte|größer als/.test(t), t);
 });
 
-/** Spieler mit perfektem Gedächtnis, der nicht rechnet: probiert nur Karten, die nach Kartenart und früheren Fehlern noch möglich sind */
-function blind(a: PaareAufgabe, r: () => number): number {
-  let s: Stand = neuerStand();
-  const falsch = new Set<string>();
-  const key = (x: number, y: number) => (x < y ? `${x}-${y}` : `${y}-${x}`);
-  while (s.gefunden.length < a.gruppen) {
-    const frei = a.karten.filter((k) => !s.gefunden.includes(k.gruppe)).map((k) => k.id);
-    s = decke(a, s, frei[0]).stand;
-    for (;;) {
-      const kand = frei.filter((x) => !s.offen.includes(x) && s.offen.every((o) => !falsch.has(key(o, x)) && a.karten[o].sorte !== a.karten[x].sorte));
-      const x = kand[Math.floor(r() * kand.length)];
-      const res = decke(a, s, x);
-      if (res.folge.art === "fehl") {
-        for (const o of s.offen) falsch.add(key(o, x));
-        s = deckeZu(res.stand);
-        if (s.fehler > a.fehlerMax) return s.fehler; // ein Fehler mehr als Herzen: verloren
-        break;
-      }
-      s = res.stand;
-      if (res.folge.art === "gruppe") break;
-    }
-  }
-  return s.fehler;
-}
-
-for (const [name, erzeuge] of Object.entries(ERZEUGER)) {
-  for (const stufe of STUFEN) {
-    test(`${name} Stufe ${stufe}: Blindspieler ohne Rechnen schafft höchstens 30 %`, () => {
-      let geschafft = 0;
-      const n = 300;
-      for (let seed = 1; seed <= n; seed++) {
-        const a = erzeuge(stufe, zufall0(seed));
-        if (blind(a, zufall0(seed + 5000)) <= a.fehlerMax) geschafft++;
-      }
-      assert.ok(geschafft / n <= 0.3, `${name} ${stufe}: Blindspieler schafft ${Math.round((100 * geschafft) / n)} %`);
-    });
-  }
-}
-
 /** „Wissender“: kennt jede Zuordnung, muss aber die Plätze erst aufdecken (deckt eine unbekannte Karte auf, nimmt bekannte Partner dazu) */
 function wissend(a: PaareAufgabe, r: () => number): number {
   let s: Stand = neuerStand();
@@ -298,3 +259,64 @@ for (const [name, erzeuge] of Object.entries(ERZEUGER)) {
     });
   }
 }
+
+test("Punkte nach Nähe", () => {
+  assert.deepEqual([0.5, 0.56, 0.62, 0.8].map((t) => punkteTurm(t, 0.5)), [3, 2, 1, 0]);
+  assert.deepEqual([12, 12.5, 13, 15].map((t) => punkteStern(t, 12)), [3, 1, 1, 0]);
+});
+
+test("Ohne Rechnen kein Stern: geraten werden die Punkte nur selten erreicht (höchstens 25 %)", () => {
+  for (const [name, erzeuge] of Object.entries(ERZEUGER)) for (const stufe of STUFEN) {
+    let geschafft = 0;
+    for (let seed = 1; seed <= 600; seed++) {
+      const a = erzeuge(stufe, zufall0(seed)), r = zufall0(seed + 99);
+      let summe = 0;
+      for (const t of a.trophaeen) {
+        if (t.zug === "turm") summe += punkteTurm(r(), t.turm!.z / t.turm!.n);
+        else if (t.zug === "himmel") summe += punkteStern(Math.floor(r() * 49) / 2, t.himmel!.y);
+        else summe += (r() < 1 / 3 ? 1 : 0) + (r() < 1 / 12 ? 2 : 0);
+      }
+      if (summe >= mindestPunkte(a.gruppen)) geschafft++;
+    }
+    assert.ok(geschafft / 600 <= 0.25, `${name} ${stufe}: ${Math.round(geschafft / 6)} %`);
+  }
+});
+
+test("Züge: je Gruppe einer, lösbar und nie aus der Karte ablesbar", () => {
+  for (const [name, erzeuge] of Object.entries(ERZEUGER)) for (const stufe of STUFEN) for (let seed = 1; seed <= 600; seed++) {
+    const a = erzeuge(stufe, zufall0(seed));
+    assert.equal(a.trophaeen.length, a.gruppen);
+    assert.ok(mindestPunkte(a.gruppen) < a.gruppen * ZUG_MAX);
+    a.trophaeen.forEach((t, g) => {
+      if (name === "bruch") assert.ok(t.zug === "turm" && t.turm!.z > 0 && t.turm!.z < t.turm!.n);
+      if (name === "zuordnung") {
+        const { kurve, x, y, geschichte } = t.himmel!;
+        const soll = kurve.typ === "prop" ? kurve.k * x : kurve.typ === "anti" ? kurve.k / x : kurve.k * x + (kurve.b ?? 0);
+        // auf dem Raster der Bühne (halbe Schritte) genau treffbar
+        assert.ok(y <= 24 && Math.abs(soll - y) < 1e-9 && Number.isInteger(y * 2));
+        // die gefragte Stelle steht weder in der Tabelle noch im Text der Gruppe
+        assert.ok(![...geschichte.matchAll(/\d+(?:,\d+)?/g)].some((m) => zahl(m[0]) === x), `x = ${x} steht im Text`);
+        for (const k of a.karten.filter((c) => c.gruppe === g)) if (k.inhalt.art === "tabelle") assert.ok(!k.inhalt.zeilen.some(([tx]) => zahl(tx) === x), `x = ${x} steht in der Tabelle`);
+      }
+      if (name === "gleichung") {
+        const { probe, schloss } = t.waage!;
+        const [li, re] = seiten(`${probe.linksTerm} = ${probe.rechtsTerm}`);
+        assert.ok(Math.abs(li(probe.x) - probe.links) < 1e-9 && Math.abs(re(probe.x) - probe.rechts) < 1e-9);
+        const l = a.schluessel[g];
+        // bei genau einer Lösung wird nie die Lösung selbst geprobt: die Waage kippt
+        if (l !== "L:alle") assert.notEqual(probe.links, probe.rechts, l);
+        const [nl, nr] = seiten(`${schloss.linksTerm} = ${schloss.rechtsTerm}`);
+        const gleich = (v: number) => Math.abs(nl(v) - nr(v)) < 1e-9;
+        for (const v of [-3, 0, 4]) assert.ok(Math.abs(nl(v) - schloss.links(v)) < 1e-9 && Math.abs(nr(v) - schloss.rechts(v)) < 1e-9);
+        if (schloss.code === "alle") for (const v of [-5, 0, 3]) assert.ok(gleich(v));
+        else if (schloss.code === "keine") for (const v of [-5, 0, 3, 11]) assert.ok(!gleich(v));
+        else {
+          assert.ok(gleich(schloss.code) && !gleich(schloss.code + 1), `${schloss.linksTerm} = ${schloss.rechtsTerm}`);
+          assert.ok(Number.isInteger(schloss.code) && schloss.code >= -20 && schloss.code <= 30, "mit dem Steller erreichbar");
+          // neue Lösung: die gefundene Lösungskarte verrät sie nicht
+          assert.notEqual(`L:${schloss.code}`, l);
+        }
+      }
+    });
+  }
+});

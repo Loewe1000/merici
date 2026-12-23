@@ -211,9 +211,21 @@ function warum(ende: Haelfte, versuch: Haelfte): string {
   const grob = (n: number) => dezText(Math.round(n * 100), 2).replace(/0+$/, "").replace(/,$/, "");
   const vergleich = y > x ? "größer" : "kleiner";
   const schlicht = /^\$-?[\d{},]+\$$/.test(versuch.text);
-  if (schlicht) return `Die Zahl ${versuch.text} ist ${vergleich} als der Wert am Kettenende.`;
+  if (schlicht) return `Die Zahl ${versuch.text} ist ${vergleich} als der Wert an diesem Ende.`;
   const exakt = v.m === 1 && 100 % v.n === 0;
-  return `Der Term ${versuch.text} hat ${exakt ? "den Wert" : "ungefähr den Wert"} ${grob(y)}. Das ist ${vergleich} als der Wert am Kettenende.`;
+  return `Der Term ${versuch.text} hat ${exakt ? "den Wert" : "ungefähr den Wert"} ${grob(y)}. Das ist ${vergleich} als der Wert an diesem Ende.`;
+}
+
+/** √50 = √25 · √2 = 5√2 (Teilwurzel), sonst nur die Gleichheit */
+function erklaere(a: Haelfte, b: Haelfte): string {
+  const nackt = (t: string) => t.slice(1, -1);
+  for (const [x, y] of [[a, b], [b, a]]) {
+    const w = /^\\sqrt\{(\d+)\}$/.exec(nackt(x.text)), k = /^(\d+)\\sqrt\{(\d+)\}$/.exec(nackt(y.text));
+    if (w && k && Number(k[1]) ** 2 * Number(k[2]) === Number(w[1])) {
+      return tx(`${sq(Number(w[1]))}=${sq(Number(k[1]) ** 2)}\\cdot${sq(Number(k[2]))}=${nackt(y.text)}`);
+    }
+  }
+  return tx(`${nackt(a.text)}=${nackt(b.text)}`);
 }
 
 export const WURZEL_DOMINO: DominoSpiel = {
@@ -226,7 +238,8 @@ export const WURZEL_DOMINO: DominoSpiel = {
   spez: {
     1: { steine: 6, kreis: false, ablenker: 1, runden: 2, fehler: 3 },
     2: { steine: 8, kreis: true, ablenker: 2, runden: 2, fehler: 3 },
-    3: { steine: 10, kreis: true, ablenker: 3, runden: 1, fehler: 4 },
+    3: { steine: 10, kreis: true, ablenker: 3, runden: 2, fehler: 4 },
   },
   warum,
+  erklaere,
 };

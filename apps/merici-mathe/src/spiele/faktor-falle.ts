@@ -183,10 +183,10 @@ export function urteil(r: FRunde, gesetzt: readonly Faktor[]): Urteil {
   if (falsch) {
     // den falschen Faktor nicht nennen, sonst lässt sich die Zerlegung durch Ausschluss finden
     void falsch;
-    return { ok: false, text: "Mindestens ein Faktor passt nicht. Prüfe die Nullstellen der Faktoren mit dem Einsetz-Rechner: Kommt 0 heraus?" };
+    return { ok: false, text: "Mindestens ein Faktor passt nicht. Miss die Nullstellen der Faktoren mit dem Sonar. Kommt dort 0 heraus?" };
   }
   return { ok: false, text: r.stufe === 1
-    ? "Jeder Faktor passt, aber dir fehlt noch einer, oder einer ist doppelt gesetzt. Vergleiche mit den Nullstellen aus dem Rechner."
+    ? "Jeder Faktor passt, aber dir fehlt noch einer, oder einer ist doppelt gesetzt. Vergleiche mit den Nullstellen aus dem Sonar."
     : "Jeder Faktor teilt f, aber ihre Häufigkeit stimmt noch nicht. Kommt eine Nullstelle doppelt vor, oder fehlt eine?" };
 }
 

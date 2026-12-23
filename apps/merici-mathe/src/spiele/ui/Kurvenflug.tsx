@@ -1,214 +1,69 @@
-// Kurvenflug: Baustein für Spiele mit Funktionsparametern (Logik: ../kurvenflug.ts). Das Kind stellt die Parameter mit
-// Plus/Minus-Knöpfen oder im Zahlfeld ein und feuert; die Kurve wird gezeichnet, getroffene Ziele leuchten. Stufe 1 zeigt beim
-// Regeln in Runde 1 eine Live-Vorschau, sonst nicht. Kein Ziehen nötig, alle Knöpfe mindestens 44 px.
+// Kurvenflug: Baustein für Spiele mit Funktionsparametern (Logik: ../kurvenflug.ts, Flugweg: ../kurvenflug-flug.ts, Szenen:
+// ./KurvenSzene.tsx). Das Kind stellt die Parameter mit Plus/Minus-Knöpfen oder im Zahlfeld ein und startet; der Flug läuft,
+// erst bei der Ankunft wird gewertet. Stufe 1 zeigt beim Regeln in Runde 1 eine Live-Vorschau, sonst nicht. Kein Ziehen
+// nötig, alle Knöpfe mindestens 44 px. Je Runde gibt es bis zu 30 Punkte,
+// beim ersten Versuch dazu eine Krone. Unter dem Spielfeld sitzt das Publikum (./KurvenPublikum.tsx).
 // Spiele: LaserRaetsel (Kl. 8), ParabelTreffer (Kl. 9), Wellenreiter (Kl. 10), ParameterSchuetze (Kl. 11).
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Crosshair, Lock, Minus, Plus } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Lock, Minus, Plus, Rocket, Waves, Zap, type LucideIcon } from "lucide-react";
 import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
+import { wenigBewegung } from "@schule/kern/src/ui/spiele/gefuehl/funken";
+import { klang } from "@schule/kern/src/ui/spiele/gefuehl/ton";
 import { RichText } from "../../ui/content/richText";
 import { Auftrag, Knopfleiste, RundenKopf, Rueckmeldung, leseZahl, useRunden, zufall, type Runden } from "./runden";
 import {
-  STUFEN, baueRunden, bauen, besterPlatz, zielPlaetze, lesePi, piKoeffText, rueckmeldung, schiesse, termTex, wert, xText, zahlText,
-  type Ergebnis, type Kasten, type KRunde, type KurvenSpiel, type ParamDef, type Werte,
+  STUFEN, baueRunden, bauen, bonusStelle, bonusTrifft, lesePi, piKoeffText, rueckmeldung, schiesse, termTeile, termTex, wert, xText, zahlText,
+  type Bonus, type Ergebnis, type KRunde, type KurvenSpiel, type ParamDef, type Werte,
 } from "../kurvenflug";
+import { rundenPunkte } from "../kurvenflug-flug";
+import { FLUGZEIT, Plot, type Schuss, type Show } from "./KurvenSzene";
+import { Publikum, type Gewonnen, type Stimmung } from "./KurvenPublikum";
 import "./kurvenflug.css";
 
-// ---------- Zeichnung ----------
-
-const BREITE = 640;
-const RAND = { l: 44, r: 18, t: 16, b: 32 };
-
-interface Spur { werte: Werte; nr: number }
-
-/** Wie die Spiele ihren Schuss nennen */
-const WORTE: Record<KurvenSpiel, { knopf: string; zahl: string; einmal: string; mehr: (n: number) => string }> = {
-  laser: { knopf: "Feuern", zahl: "Schüsse", einmal: "mit einem Schuss", mehr: (n) => `mit ${n} Schüssen` },
-  parabel: { knopf: "Werfen", zahl: "Würfe", einmal: "mit einem Wurf", mehr: (n) => `mit ${n} Würfen` },
-  welle: { knopf: "Losfliegen", zahl: "Flüge", einmal: "mit einem Flug", mehr: (n) => `mit ${n} Flügen` },
-  potenz: { knopf: "Feuern", zahl: "Schüsse", einmal: "mit einem Schuss", mehr: (n) => `mit ${n} Schüssen` },
+/** Wie die Spiele ihren Start nennen */
+const WORTE: Record<KurvenSpiel, { knopf: string; zeichen: LucideIcon; zahl: string; mehr: (n: number) => string }> = {
+  laser: { knopf: "Feuern", zeichen: Zap, zahl: "Schüsse", mehr: (n) => (n === 1 ? "mit dem ersten Schuss" : `mit ${n} Schüssen`) },
+  parabel: { knopf: "Spring!", zeichen: Waves, zahl: "Sprünge", mehr: (n) => (n === 1 ? "mit dem ersten Sprung" : `mit ${n} Sprüngen`) },
+  welle: { knopf: "Lossurfen", zeichen: Waves, zahl: "Fahrten", mehr: (n) => (n === 1 ? "bei der ersten Fahrt" : `nach ${n} Fahrten`) },
+  potenz: { knopf: "Rakete starten", zeichen: Rocket, zahl: "Starts", mehr: (n) => (n === 1 ? "mit dem ersten Start" : `mit ${n} Starts`) },
 };
+const BONUS_NAME: Record<KurvenSpiel, string> = { laser: "Bonuskristall", parabel: "Bonusfisch", welle: "Bonusmünze", potenz: "Bonuslaterne" };
+const BONUS_PUNKTE = 20;
 
-/** Dauer des Fluges in ms, gleich wie die Animation der Linie (kf-flug in kurvenflug.css) */
-const FLUGZEIT = 900;
-type Punkt = [number, number];
+// Bestwert je Spiel und Stufe, nur auf diesem Gerät
+const bestKey = (spiel: KurvenSpiel, stufe: number) => `kurvenflug-best:${spiel}:${stufe}`;
+function leseBest(spiel: KurvenSpiel, stufe: number): number {
+  try { return Number(localStorage.getItem(bestKey(spiel, stufe))) || 0; } catch { return 0; }
+}
+function merkeBest(spiel: KurvenSpiel, stufe: number, punkte: number) {
+  try { if (punkte > leseBest(spiel, stufe)) localStorage.setItem(bestKey(spiel, stufe), String(punkte)); } catch { /* ohne Speicher kein Bestwert */ }
+}
 
-/** Ball oder Gleiter fliegt einmal an der sichtbaren Bahn entlang und bleibt am Ende stehen */
-function Flieger({ art, strecken }: { art: "ball" | "gleiter"; strecken: Punkt[][] }) {
-  const ref = useRef<SVGGElement>(null);
-  const bahn = useRef(strecken);
-  useEffect(() => {
-    // Weglänge je Punkt; Sprünge zwischen zwei Stücken zählen nicht mit
-    const weg: { p: Punkt; l: number; winkel: number }[] = [];
-    let l = 0;
-    for (const s of bahn.current) s.forEach((p, i) => {
-      const vor = s[i - 1] ?? p, nach = s[i + 1] ?? p;
-      l += Math.hypot(p[0] - vor[0], p[1] - vor[1]);
-      weg.push({ p, l, winkel: (Math.atan2(nach[1] - vor[1], nach[0] - vor[0]) * 180) / Math.PI });
-    });
-    if (!weg.length) return;
-    const setze = (anteil: number) => {
-      const q = weg.find((x) => x.l >= anteil * l) ?? weg[weg.length - 1];
-      ref.current?.setAttribute("transform", `translate(${q.p[0].toFixed(1)} ${q.p[1].toFixed(1)}) rotate(${q.winkel.toFixed(1)})`);
-    };
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setze(1); return; }
-    let start: number | null = null;
-    let bild = 0;
-    const lauf = (t: number) => {
-      start ??= t;
-      const anteil = Math.min(1, (t - start) / FLUGZEIT);
-      setze(anteil);
-      if (anteil < 1) bild = requestAnimationFrame(lauf);
-    };
-    setze(0);
-    bild = requestAnimationFrame(lauf);
-    return () => cancelAnimationFrame(bild);
-  }, []);
-  if (!strecken.length) return null;
+/** Term immer ganz zeigen: erst vor dem letzten Summanden umbrechen, reicht das nicht, kleiner setzen */
+function Term({ runde, werte }: { runde: KRunde; werte: Werte }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [kern, rest] = termTeile(runde, werte);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let gross = 1.45;
+    el.style.fontSize = `${gross}rem`;
+    while (el.scrollWidth > el.clientWidth + 1 && gross > 0.9) { gross -= 0.05; el.style.fontSize = `${gross}rem`; }
+  });
   return (
-    <g ref={ref} className="kf-flieger" aria-hidden="true">
-      {art === "ball"
-        ? <circle r={10} />
-        : <path d="M16 0 L-12 -11 L-5 0 L-12 11 Z" />}
-    </g>
+    <div className="kf-term" aria-live="polite" ref={ref}>
+      <span><RichText text={`$${kern}$`} /></span>
+      {rest && <span><RichText text={"${}" + rest + "$"} /></span>}
+    </div>
   );
 }
 
-function Plot({ runde, live, loesung, spuren, ergebnis, kompakt }: { runde: KRunde; live?: Werte | null; loesung?: Werte | null; spuren?: Spur[]; ergebnis?: Ergebnis | null; kompakt?: boolean }) {
-  const f = runde.fenster;
-  const pw = BREITE - RAND.l - RAND.r;
-  const sx = pw / (f.x1 - f.x0);
-  const ph = f.gleich ? sx * (f.y1 - f.y0) : 330;
-  const sy = ph / (f.y1 - f.y0);
-  const hoehe = ph + RAND.t + RAND.b;
-  const px = (x: number) => RAND.l + (x - f.x0) * sx;
-  const py = (y: number) => RAND.t + (f.y1 - y) * sy;
-  const klipp = `kf-klipp-${runde.spiel}`;
-
-  const bahn = (w: Werte): string => {
-    let d = "";
-    let vorher: number | null = null;
-    const n = 480;
-    for (let i = 0; i <= n; i++) {
-      const x = f.x0 + ((f.x1 - f.x0) * i) / n;
-      const y = wert(runde, w, x);
-      if (!Number.isFinite(y) || Math.abs(y) > 1e3) { vorher = null; continue; }
-      const sprung = vorher !== null && Math.abs(y - vorher) > 0.6 * (f.y1 - f.y0);
-      d += (vorher === null || sprung ? "M" : "L") + px(x).toFixed(1) + " " + py(y).toFixed(1);
-      vorher = y;
-    }
-    return d;
-  };
-
-  // Sichtbare Stücke der Bahn: Linie und Flugobjekt laufen darauf gleich schnell
-  const sichtbar = (w: Werte): Punkt[][] => {
-    const stuecke: Punkt[][] = [];
-    let offen = false;
-    const n = 480;
-    for (let i = 0; i <= n; i++) {
-      const x = f.x0 + ((f.x1 - f.x0) * i) / n;
-      const y = wert(runde, w, x);
-      if (!Number.isFinite(y) || y < f.y0 - 0.2 || y > f.y1 + 0.2) { offen = false; continue; }
-      if (!offen) stuecke.push([]);
-      offen = true;
-      stuecke[stuecke.length - 1].push([px(x), py(y)]);
-    }
-    return stuecke;
-  };
-
-  const xTicks: number[] = [];
-  for (let k = Math.ceil(f.x0 / f.xTeil - 1e-9); k * f.xTeil <= f.x1 + 1e-9; k++) xTicks.push(k * f.xTeil);
-  const yTicks: number[] = [];
-  for (let k = Math.ceil(f.y0 / f.yTeil - 1e-9); k * f.yTeil <= f.y1 + 1e-9; k++) yTicks.push(k * f.yTeil);
-  const nullX = f.x0 <= 0 && f.x1 >= 0;
-  const nullY = f.y0 <= 0 && f.y1 >= 0;
-  const letzte = spuren && spuren.length ? spuren[spuren.length - 1] : null;
-  const ring = Math.max(11, runde.tol * Math.min(sx, sy));
-  const stern = runde.spiel === "laser";
-  const flug = letzte ? sichtbar(letzte.werte) : [];
-  const flieger = runde.spiel === "parabel" ? "ball" : runde.spiel === "welle" ? "gleiter" : null;
-
-  // Beschriftungen so setzen, dass sie sich nicht gegenseitig, keine Ringe, Wände oder Achsenzahlen verdecken
-  const rahmen: Kasten = { x: RAND.l, y: RAND.t, w: pw, h: ph };
-  const belegt: Kasten[] = [];
-  const ringR = ring + (stern ? 3 : 0);
-  for (const z of runde.ziele) belegt.push({ x: px(z.x) - ringR, y: py(z.y) - ringR, w: 2 * ringR, h: 2 * ringR });
-  for (const w of runde.waende) {
-    const von = Math.max(w.von, f.y0), bis = Math.min(w.bis, f.y1);
-    belegt.push({ x: px(w.x) - 7, y: py(bis), w: 14, h: py(von) - py(bis) });
-  }
-  if (!kompakt) {
-    for (const x of xTicks) belegt.push({ x: px(x) - 16, y: (nullY ? py(0) : RAND.t + ph) + 3, w: 32, h: 17 });
-    for (const y of yTicks) belegt.push({ x: (nullX ? px(0) : RAND.l) - 30, y: py(y) - 8, w: 24, h: 16 });
-  }
-  const zielTexte = kompakt ? [] : runde.ziele.map((z) => {
-    const text = `${z.name}(${xText(runde, z.x)} | ${zahlText(z.y)})`;
-    const plaetze = zielPlaetze(px(z.x), py(z.y), ringR, text.length * 9, 19);
-    const k = plaetze[besterPlatz(plaetze, belegt, rahmen)];
-    belegt.push(k);
-    return { text, k };
-  });
-  const wandTexte = kompakt ? [] : runde.waende.map((w) => {
-    const von = Math.max(w.von, f.y0), bis = Math.min(w.bis, f.y1);
-    const breit = runde.wandName.length * 9;
-    const plaetze = [0.5, 0.75, 0.25, 0.9, 0.1].flatMap((t) => {
-      const y = py(bis) + t * (py(von) - py(bis)) - 9;
-      return [{ x: px(w.x) + 11, y, w: breit, h: 18 }, { x: px(w.x) - 11 - breit, y, w: breit, h: 18 }];
-    });
-    const k = plaetze[besterPlatz(plaetze, belegt, rahmen)];
-    belegt.push(k);
-    return k;
-  });
-
-  return (
-    <svg viewBox={`0 0 ${BREITE} ${hoehe}`} className={"kf-svg" + (kompakt ? " kompakt" : "")} role="img" aria-label="Koordinatensystem mit Zielen und der geflogenen Kurve">
-      <defs><clipPath id={klipp}><rect x={RAND.l} y={RAND.t} width={pw} height={ph} /></clipPath></defs>
-      <rect x={RAND.l} y={RAND.t} width={pw} height={ph} className="kf-feld" />
-      {xTicks.map((x) => <line key={"gx" + x} x1={px(x)} x2={px(x)} y1={RAND.t} y2={RAND.t + ph} className="kf-gitter" />)}
-      {yTicks.map((y) => <line key={"gy" + y} y1={py(y)} y2={py(y)} x1={RAND.l} x2={RAND.l + pw} className="kf-gitter" />)}
-      {nullX && <line x1={px(0)} x2={px(0)} y1={RAND.t} y2={RAND.t + ph} className="kf-achse" />}
-      {nullY && <line y1={py(0)} y2={py(0)} x1={RAND.l} x2={RAND.l + pw} className="kf-achse" />}
-      {!kompakt && xTicks.map((x) => (nullX && Math.abs(x) < 1e-9 ? null : <text key={"tx" + x} x={px(x)} y={(nullY ? py(0) : RAND.t + ph) + 17} textAnchor="middle" className="kf-tick">{f.pi ? xText(runde, x) : zahlText(x)}</text>))}
-      {!kompakt && yTicks.map((y) => (nullY && Math.abs(y) < 1e-9 ? null : <text key={"ty" + y} x={(nullX ? px(0) : RAND.l) - 6} y={py(y) + 5} textAnchor="end" className="kf-tick">{zahlText(y)}</text>))}
-      <g clipPath={`url(#${klipp})`}>
-        {runde.waende.map((w, i) => {
-          const getroffen = !!ergebnis?.wandTreffer[i];
-          const von = Math.max(w.von, f.y0), bis = Math.min(w.bis, f.y1);
-          return <rect key={"w" + i} x={px(w.x) - 6} y={py(bis)} width={12} height={Math.max(2, py(von) - py(bis))} rx={3} className={"kf-wand" + (getroffen ? " getroffen" : "")} />;
-        })}
-        {spuren?.slice(0, -1).slice(-3).map((s, i, alle) => (
-          <path key={"alt" + s.nr} d={bahn(s.werte)} className="kf-bahn alt" style={{ opacity: 0.18 + (0.22 * (i + 1)) / alle.length }} />
-        ))}
-        {live && <path d={bahn(live)} className="kf-bahn live" />}
-        {loesung && <path d={bahn(loesung)} className="kf-bahn loesung" />}
-        {letzte && <path key={"flug" + letzte.nr} d={flug.map((s) => "M" + s.map(([a, b]) => `${a.toFixed(1)} ${b.toFixed(1)}`).join("L")).join("")} className="kf-bahn flug" pathLength={1} />}
-      </g>
-      {wandTexte.map((k, i) => <text key={"wt" + i} x={k.x} y={k.y + 14} className="kf-wandtext">{runde.wandName}</text>)}
-      {runde.ziele.map((z, i) => {
-        const zustand = ergebnis ? (ergebnis.treffer[i] ? " treffer" : " daneben") : "";
-        const cx = px(z.x), cy = py(z.y);
-        const t = zielTexte[i];
-        return (
-          <g key={"z" + i} className={"kf-ziel" + zustand}>
-            {stern
-              ? <polygon points={sternPunkte(cx, cy, ring + 3)} className="kf-form" />
-              : <><circle cx={cx} cy={cy} r={ring} className="kf-form" /><circle cx={cx} cy={cy} r={3} className="kf-kern" /></>}
-            {t && <text x={t.k.x} y={t.k.y + 15} className="kf-zieltext">{t.text}</text>}
-          </g>
-        );
-      })}
-      {letzte && flieger && !kompakt && <Flieger key={"obj" + letzte.nr} art={flieger} strecken={flug} />}
-    </svg>
-  );
-}
-
-function sternPunkte(cx: number, cy: number, r: number): string {
-  const pts: string[] = [];
-  for (let i = 0; i < 10; i++) {
-    const w = (Math.PI / 5) * i - Math.PI / 2;
-    const rr = i % 2 === 0 ? r : r * 0.45;
-    pts.push(`${(cx + rr * Math.cos(w)).toFixed(1)},${(cy + rr * Math.sin(w)).toFixed(1)}`);
-  }
-  return pts.join(" ");
+/** Was das Publikum nach einem Fehlschuss ruft */
+function pech(runde: KRunde, e: Ergebnis): Stimmung {
+  if (!e.wandFrei) return "autsch";
+  if (e.abweichung.includes(null)) return "oje";
+  const ab = e.abweichung[e.treffer.indexOf(false)] ?? 0;
+  return Math.abs(ab) <= 3 * runde.tol ? "fast" : ab > 0 ? "hoch" : "tief";
 }
 
 // ---------- Regler ----------
@@ -221,7 +76,7 @@ const lies = (p: ParamDef, t: string) => (p.einheit === "π" ? lesePi(t) : leseZ
 const BESCHREIBUNG: Record<KurvenSpiel, Partial<Record<ParamDef["key"], string>>> = {
   laser: { m: "Steigung", b: "y-Achsenabschnitt" },
   parabel: { a: "Öffnung", d: "Scheitel nach rechts", e: "Scheitel nach oben" },
-  welle: { a: "Amplitude", b: "Streckung in x-Richtung", c: "Verschiebung nach rechts, in der Klammer", d: "Mittellinie" },
+  welle: { a: "Amplitude", b: "bestimmt die Periode", c: "nach rechts (in der Klammer)", d: "Mittellinie" },
   potenz: { n: "Hochzahl", a: "Streckung", d: "nach rechts", e: "nach oben" },
 };
 
@@ -253,8 +108,7 @@ function Regler({ spiel, p, wert: v, text, aus, onText, onWert, onEnter }: {
   }
   return (
     <div className="kf-regler">
-      <span className="kf-name">{p.key}</span>
-      <span className="kf-beschr">{beschreibung}</span>
+      <span className="kf-kopf"><span className="kf-name">{p.key}</span> <span className="kf-beschr">{beschreibung}</span></span>
       <div className="kf-stell">
         <button type="button" className="button kf-knopf" disabled={aus} aria-label={`${p.key} kleiner`} onClick={() => onWert(schritt(p, v, -1))}><Minus size={22} aria-hidden="true" /></button>
         <input
@@ -272,16 +126,30 @@ function Regler({ spiel, p, wert: v, text, aus, onText, onWert, onEnter }: {
 
 // ---------- Eine Runde ----------
 
-function Flugplatz({ runde, r }: { runde: KRunde; r: Runden }) {
+function Flugplatz({ runde, r, stufe, best, gewonnen, onGewonnen }: { runde: KRunde; r: Runden; stufe: number; best: number; gewonnen: Gewonnen[]; onGewonnen: (g: Gewonnen) => void }) {
+  const punkte = gewonnen.reduce((a, b) => a + b.punkte, 0);
+  const stelle = useMemo<Bonus | null>(() => bonusStelle(runde, zufall()), [runde]);
+  const [tipp, setTipp] = useState<number | null>(null);
+  const [gefangen, setGefangen] = useState(false);
+  const [begleiter, setBegleiter] = useState(0);
+  const [show, setShow] = useState<Show | null>(null);
+  const [stimmung, setStimmung] = useState<Stimmung>("ruhe");
   const start = useMemo(() => Object.fromEntries(runde.params.map((p) => [p.key, p.start])) as Werte, [runde]);
   const [werte, setWerte] = useState<Werte>(start);
   const [texte, setTexte] = useState<Record<string, string>>(() => Object.fromEntries(runde.params.map((p) => [p.key, fmt(p, p.start)])));
-  const [spuren, setSpuren] = useState<Spur[]>([]);
+  const [spuren, setSpuren] = useState<Schuss[]>([]);
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
+  const [fliegt, setFliegt] = useState(false);
   const nr = useRef(0);
   const fehl = useRef(0);
   const freiFehler = useRef(false);
+  const uhr = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (uhr.current) clearTimeout(uhr.current); }, []);
+  // gewertet wird erst bei der Ankunft, dann mit dem neuesten Stand
+  const stand = useRef(r);
+  stand.current = r;
   const worte = WORTE[runde.spiel];
+  const Zeichen = worte.zeichen;
 
   const setzeWert = (key: string, v: number) => {
     setWerte((w) => ({ ...w, [key]: v }));
@@ -294,7 +162,13 @@ function Flugplatz({ runde, r }: { runde: KRunde; r: Runden }) {
     if (z !== null) setWerte((w) => ({ ...w, [p.key]: begrenzen(p, z) }));
   };
 
-  const aus = r.wartet || r.vorbei;
+  const aus = r.wartet || r.vorbei || fliegt || show !== null;
+  const setzeBonus = (y: number) => {
+    if (aus) return;
+    const f = runde.fenster;
+    setTipp(Math.min(f.y1, Math.max(f.y0, y)));
+    klang("plopp");
+  };
   const feuern = () => {
     if (aus) return;
     const w: Werte = { ...werte };
@@ -323,19 +197,59 @@ function Flugplatz({ runde, r }: { runde: KRunde; r: Runden }) {
     }
     const e = schiesse(runde, w);
     nr.current += 1;
-    setSpuren((s) => [...s, { werte: w, nr: nr.current }]);
+    const n = nr.current;
+    setSpuren((s) => [...s, { werte: w, nr: n }]);
     setErgebnis(e);
-    if (e.ok) {
-      const n = nr.current;
-      r.richtig(`Alle Ziele getroffen, ${n === 1 ? worte.einmal : worte.mehr(n)}. $${termTex(runde, w)}$`);
-    } else if (!freiFehler.current && e.abweichung.includes(null)) {
-      // Nicht definiert an einem Ring: einmal je Runde ohne Herzverlust
-      freiFehler.current = true;
-      r.info(`${rueckmeldung(runde, e, 1)} Das kostet diesmal kein Herz.`);
-    } else {
-      fehl.current += 1;
-      r.falsch(rueckmeldung(runde, e, fehl.current));
-    }
+    // Serie: ab dem zweiten ersten Versuch in Folge fliegen Freunde mit
+    let reihe = 0;
+    for (let i = gewonnen.length - 1; i >= 0 && gewonnen[i].erster; i--) reihe++;
+    setBegleiter(e.ok && n === 1 ? Math.min(2, reihe) : 0);
+    setFliegt(true);
+    setStimmung("flug");
+    r.info(runde.spiel === "laser" ? "Der Strahl läuft …" : runde.spiel === "parabel" ? "Der Delfin springt …" : runde.spiel === "welle" ? "Die Welle rollt …" : "Die Rakete fliegt …");
+    klang("plopp");
+    const werten = () => {
+      setFliegt(false);
+      const r = stand.current;
+      if (e.ok) {
+        const bonus = !!stelle && tipp !== null && bonusTrifft(runde, w, stelle, tipp);
+        const p = rundenPunkte(n) + (bonus ? BONUS_PUNKTE : 0);
+        const g: Gewonnen = { punkte: p, erster: n === 1, bonus, ziele: runde.ziele.length };
+        setGefangen(bonus);
+        setStimmung(n === 1 ? "volltreffer" : "jubel");
+        let zusatz = "";
+        if (stelle && tipp !== null) {
+          const ist = `f(${xText(runde, stelle.x)}) = ${zahlText(Math.round(wert(runde, w, stelle.x) * 100) / 100)}`;
+          zusatz = bonus ? ` ${BONUS_NAME[runde.spiel]} geschnappt, ${ist} stimmt!` : ` ${BONUS_NAME[runde.spiel]} verpasst, denn ${ist}.`;
+        }
+        const text = `${n === 1 ? `Volltreffer! ${p} Punkte und eine Krone.` : `${p} Punkte.`} Alle Ziele getroffen, ${worte.mehr(n)}.${zusatz} $${termTex(runde, w)}$`;
+        if (r.runde + 1 >= r.runden) {
+          // letzte Runde: erst das Schlussbild, dann das Ergebnis
+          const alle = [...gewonnen, g];
+          const summe = punkte + p;
+          merkeBest(runde.spiel, stufe, summe);
+          onGewonnen(g);
+          setShow({ runden: r.runden, kronen: alle.filter((q) => q.erster).length, boni: alle.filter((q) => q.bonus).length, punkte: summe, best: Math.max(best, summe), neu: summe > best, ziele: alle.reduce((a, q) => a + q.ziele, 0) });
+          r.info(text);
+          klang("treffer");
+          uhr.current = setTimeout(() => stand.current.richtig(text), wenigBewegung() ? 1500 : 3200);
+        } else {
+          onGewonnen(g);
+          merkeBest(runde.spiel, stufe, punkte + p);
+          r.richtig(text);
+        }
+      } else if (!freiFehler.current && e.abweichung.includes(null)) {
+        // Nicht definiert an einem Ziel: einmal je Runde ohne Herzverlust
+        freiFehler.current = true;
+        setStimmung("oje");
+        r.info(`${rueckmeldung(runde, e, 1)} Das kostet diesmal kein Herz.`);
+      } else {
+        fehl.current += 1;
+        setStimmung(pech(runde, e));
+        r.falsch(rueckmeldung(runde, e, fehl.current));
+      }
+    };
+    uhr.current = setTimeout(werten, wenigBewegung() ? 0 : FLUGZEIT + 150);
   };
 
   // Erster Satz = Auftrag, der Rest = Angaben
@@ -344,34 +258,52 @@ function Flugplatz({ runde, r }: { runde: KRunde; r: Runden }) {
   const aufloesung = r.vorbei && ergebnis && !ergebnis.ok ? runde.loesung : null;
 
   return (
-    <div className="kf">
-      <RundenKopf r={r} />
-      <Auftrag
-        angaben={saetze.length > 1 ? <RichText text={saetze.slice(1).join(" ")} /> : undefined}
-        kennzahl={<span>{worte.zahl}: <strong>{nr.current}</strong></span>}
-      ><RichText text={saetze[0]} /></Auftrag>
-      <Rueckmeldung r={r} />
-      <div className="kf-bereich">
-        <div className="kf-plot sm-brett">
-          <Plot runde={runde} live={runde.vorschau && !aufloesung ? werte : null} loesung={aufloesung} spuren={spuren} ergebnis={ergebnis} />
-        </div>
-        <div className="kf-steuer">
-          <div className="kf-term" aria-live="polite"><RichText text={`$${termTex(runde, werte)}$`} /></div>
-          {aufloesung && (
-            <p className="kf-aufloesung">
-              So hätte es zum Beispiel geklappt (grün gestrichelt):<br />
-              <RichText text={`$${termTex(runde, aufloesung)}$`} />
-            </p>
-          )}
+    <div className={"kf kf-" + runde.spiel}>
+      <RundenKopf r={r} extra={<span className="kf-punkte">{show ? show.punkte : punkte} Punkte</span>} />
+      <div className="kf-auftrag">
+        <Auftrag
+          angaben={saetze.length > 1 ? <RichText text={saetze.slice(1).join(" ")} /> : undefined}
+          kennzahl={<span>{worte.zahl}: <strong>{nr.current}</strong>{best > 0 && <><br />Bestwert: <strong>{best}</strong></>}</span>}
+        ><RichText text={saetze[0]} /></Auftrag>
+      </div>
+      <div className="kf-melde"><Rueckmeldung r={r} /></div>
+      <div className="kf-plot sm-brett">
+        <Plot runde={runde} werte={werte} live={runde.vorschau && !aufloesung && !fliegt ? werte : null} loesung={aufloesung} spuren={spuren} ergebnis={ergebnis}
+          bonus={stelle && { stelle, y: tipp, gefangen }} onBonus={setzeBonus} begleiter={begleiter} show={show}
+          gezuendet={runde.spiel === "potenz" ? gewonnen.reduce((a, g) => a + g.ziele + (g.bonus ? 1 : 0), 0) : 0} />
+        <Publikum spiel={runde.spiel} runden={r.runden} gewonnen={gewonnen} stimmung={stimmung} schuss={nr.current} />
+      </div>
+      <div className="kf-steuer">
+        <Term runde={runde} werte={werte} />
+        {aufloesung && (
+          <p className="kf-aufloesung">
+            So hätte es zum Beispiel geklappt (grün gestrichelt):<br />
+            <RichText text={`$${termTex(runde, aufloesung)}$`} />
+          </p>
+        )}
+        <div className="kf-regler-liste">
           {runde.params.map((p) => (
             <Regler key={p.key} spiel={runde.spiel} p={p} wert={werte[p.key]} text={texte[p.key]} aus={aus}
               onText={(t) => setzeText(p, t)} onWert={(v) => setzeWert(p.key, v)} onEnter={feuern} />
           ))}
         </div>
+        {stelle && (
+          <div className="kf-bonus">
+            <span className="kf-bonus-text">
+              <strong>{BONUS_NAME[runde.spiel]}</strong> (+{BONUS_PUNKTE})<br />
+              <span className="muted">Wo ist {runde.spiel === "laser" ? "deine Gerade" : "deine Kurve"} bei x{"\u00a0=\u00a0"}{xText(runde, stelle.x)}?</span>
+            </span>
+            <div className="kf-stell">
+              <button type="button" className="button kf-knopf" disabled={aus} aria-label="Bonus tiefer" onClick={() => setzeBonus((tipp ?? stelle.schritt) - stelle.schritt)}><Minus size={22} aria-hidden="true" /></button>
+              <output className="kf-bonus-wert" aria-label="Höhe des Bonus">{tipp === null ? "?" : zahlText(tipp)}</output>
+              <button type="button" className="button kf-knopf" disabled={aus} aria-label="Bonus höher" onClick={() => setzeBonus((tipp ?? -stelle.schritt) + stelle.schritt)}><Plus size={22} aria-hidden="true" /></button>
+            </div>
+          </div>
+        )}
+        <Knopfleiste>
+          <button type="button" className="button primary kf-start" disabled={aus} onClick={feuern}><Zeichen size={24} aria-hidden="true" /> {worte.knopf}</button>
+        </Knopfleiste>
       </div>
-      <Knopfleiste>
-        <button type="button" className="button primary" disabled={aus} onClick={feuern}><Crosshair size={22} aria-hidden="true" /> {worte.knopf}</button>
-      </Knopfleiste>
     </div>
   );
 }
@@ -381,9 +313,12 @@ function Flugplatz({ runde, r }: { runde: KRunde; r: Runden }) {
 export function Kurvenflug({ spiel, stufe, onFertig }: SoloProps & { spiel: KurvenSpiel }) {
   const angabe = STUFEN[spiel][stufe];
   const runden = useMemo(() => baueRunden(spiel, stufe, angabe.runden, zufall()), [spiel, stufe, angabe.runden]);
-  const r = useRunden({ runden: angabe.runden, fehler: angabe.fehler, onFertig, pause: 2400 });
+  const r = useRunden({ runden: angabe.runden, fehler: angabe.fehler, onFertig, pause: 2600 });
+  const [gewonnen, setGewonnen] = useState<Gewonnen[]>([]);
+  // Bestwert vor diesem Durchgang
+  const [best] = useState(() => leseBest(spiel, stufe));
   const runde = runden[Math.min(r.runde, runden.length - 1)];
-  return <Flugplatz key={r.runde} runde={runde} r={r} />;
+  return <Flugplatz key={r.runde} runde={runde} r={r} stufe={stufe} best={best} gewonnen={gewonnen} onGewonnen={(neu) => setGewonnen((g) => [...g, neu])} />;
 }
 
 export const LaserRaetsel = (p: SoloProps) => <Kurvenflug spiel="laser" {...p} />;
@@ -391,12 +326,12 @@ export const ParabelTreffer = (p: SoloProps) => <Kurvenflug spiel="parabel" {...
 export const Wellenreiter = (p: SoloProps) => <Kurvenflug spiel="welle" {...p} />;
 export const ParameterSchuetze = (p: SoloProps) => <Kurvenflug spiel="potenz" {...p} />;
 
-/** Kleine feste Vorschau (Karte in „Aufgaben verteilen“): Ziele und die Lösungskurve */
+/** Kleine feste Vorschau (Startbild und „Aufgaben verteilen“): Szene mit Zielen und passendem Flug */
 export function KurvenVorschau({ spiel }: { spiel: KurvenSpiel }) {
   const runde = useMemo(() => bauen(spiel, 2, zufall(11)), [spiel]);
   const loesung = useMemo(() => [{ werte: runde.loesung, nr: 1 }], [runde]);
   const e = useMemo(() => schiesse(runde, runde.loesung), [runde]);
-  return <Plot runde={{ ...runde, waende: [] }} spuren={loesung} ergebnis={e} kompakt />;
+  return <div className="kf-vorschau"><Plot runde={runde} werte={runde.loesung} spuren={loesung} ergebnis={e} kompakt /></div>;
 }
 
 export const LaserVorschau = () => <KurvenVorschau spiel="laser" />;

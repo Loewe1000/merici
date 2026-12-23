@@ -1,29 +1,37 @@
 // Kleine feste Vorschauen der Mathe-Zugspiele (Karten in „Aufgaben verteilen“).
-import "./zaehlspiel.css";
-import "./teilerjagd.css";
 import "./schraege-quadrate.css";
 
 export function ZaehlVorschau() {
-  const zahlen = Array.from({ length: 10 }, (_, i) => i + 1);
+  const stufen = [1, 2, 3, 4, 5, 6, 7];
   return (
-    <svg className="spiel-vorschau zs-vorschau" viewBox="0 0 330 110" role="img" aria-label="Vorschau: Zahlenreihe bis 20, einige Zahlen sind schon gesagt">
-      {zahlen.map((v, i) => {
-        const x = 8 + (i % 5) * 63, y = i < 5 ? 8 : 58;
-        const art = v === 3 || v === 8 ? "ich" : v === 5 || v === 10 ? "andere" : v === 4 ? "gewinn" : "";
-        return <g key={v}><rect x={x} y={y} width={54} height={42} rx={9} className={"kachel " + art} /><text x={x + 27} y={y + 27}>{v}</text></g>;
+    <svg className="spiel-vorschau" viewBox="0 0 330 120" role="img" aria-label="Vorschau: Trittstufen mit Zahlen führen einen Berg hinauf zu einer Truhe">
+      <rect width="330" height="120" rx="12" fill="#bfe3f8" />
+      <path d="M0 120 L80 60 L130 92 L250 14 L330 70 L330 120Z" fill="#6f9a72" /><path d="M250 14 L230 30 L246 28 L254 38 L262 26 L272 32Z" fill="#fff" />
+      {stufen.map((v) => {
+        const x = 24 + (v - 1) * 38, y = 102 - (v - 1) * 11;
+        const farbe = v === 3 ? "#3fae7c" : v === 5 ? "#f08a6a" : v === 7 ? "#f0b429" : "#e7e1d2";
+        return <g key={v}><ellipse cx={x} cy={y + 4} rx="19" ry="11" fill="#6b6350" /><ellipse cx={x} cy={y} rx="19" ry="11" fill={farbe} /><text x={x} y={y + 5} textAnchor="middle" fontSize="13" fontWeight="800" fill="#2c2618">{v}</text></g>;
       })}
+      <g transform="translate(176 46)"><circle cx="0" cy="0" r="6" fill="#f4c8a0" /><path d="M-7 18 q0 -12 7 -12 t7 12z" fill="#2a9d6f" /></g>
+      <g transform="translate(266 24)"><rect x="-11" y="0" width="22" height="13" rx="2" fill="#a0652a" /><path d="M-11 1 q0 -9 11 -9 t11 9z" fill="#b9783a" /><rect x="-2" y="-1" width="5" height="6" fill="#ffd45e" /></g>
     </svg>
   );
 }
 
 export function TeilerVorschau() {
-  const zahlen = Array.from({ length: 12 }, (_, i) => i + 1);
-  const besitz: Record<number, string> = { 12: "ich", 1: "andere", 2: "andere", 3: "andere", 4: "andere", 6: "andere" };
+  const besitz: Record<number, string> = { 12: "#1f7a57", 1: "#9b3d27", 2: "#9b3d27", 3: "#9b3d27", 4: "#9b3d27", 6: "#9b3d27" };
   return (
-    <svg className="spiel-vorschau tj-vorschau" viewBox="0 0 330 110" role="img" aria-label="Vorschau: Zahlen 1 bis 12, die 12 ist genommen, ihre Teiler gehören dem Gegner">
-      {zahlen.map((v, i) => {
-        const x = 8 + (i % 6) * 53, y = i < 6 ? 8 : 58;
-        return <g key={v}><rect x={x} y={y} width={46} height={42} rx={9} className={"kachel " + (besitz[v] ?? "")} /><text x={x + 23} y={y + 27}>{v}</text></g>;
+    <svg className="spiel-vorschau" viewBox="0 0 330 120" role="img" aria-label="Vorschau: Goldmünzen 1 bis 12 in einer Höhle, die 12 ist genommen, ihre Teiler gehören dem Drachen">
+      <rect width="330" height="120" rx="12" fill="#3b291d" />
+      {Array.from({ length: 12 }, (_, i) => i + 1).map((v, i) => {
+        const x = 34 + (i % 6) * 52.5, y = i < 6 ? 34 : 86;
+        return (
+          <g key={v}>
+            <circle cx={x} cy={y + 3} r="22" fill="#1d120b" />
+            <circle cx={x} cy={y} r="22" fill={besitz[v] ?? "#f2b733"} stroke={besitz[v] ? "#fff6" : "#a8660c"} strokeWidth="2.5" />
+            <text x={x} y={y + 6} textAnchor="middle" fontSize="17" fontWeight="800" fill={besitz[v] ? "#fff" : "#3d2600"}>{v}</text>
+          </g>
+        );
       })}
     </svg>
   );

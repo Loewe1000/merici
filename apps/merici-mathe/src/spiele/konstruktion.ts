@@ -246,6 +246,16 @@ function gleichseitStrecke(rnd: () => number): [Pt, Pt] {
   return [[4.2, 5], [7.8, 5]];
 }
 
+/** Strecke, bei der die Kreise mit Radius AB sich noch auf dem Blatt schneiden (oben und unten antippbar) */
+function halbierStrecke(rnd: () => number, lmin: number, lmax: number, yMin: number, yMax: number): [Pt, Pt] {
+  for (let i = 0; i < 2000; i++) {
+    const [a, b] = strecke(rnd, lmin, lmax, yMin, yMax);
+    const m = mitte(a, b), n = mul(normal(sub(b, a)), Math.sqrt(3) / 2);
+    if (imFeld(add(m, n), -0.4) && imFeld(sub(m, n), -0.4)) return [a, b];
+  }
+  return [[4, 5], [8, 5]];
+}
+
 const zielPunkt = (p: Pt): Ziel => ({ art: "punkt", p });
 const zielGerade = (g: { a: Pt; b: Pt }): Ziel => ({ art: "gerade", a: g.a, b: g.b });
 const zielKreis = (m: Pt, r: number): Ziel => ({ art: "kreis", m, r });
@@ -276,7 +286,7 @@ export const AUFGABEN: Record<GegnerStufe, Aufgabe[]> = {
       tipp: "Zeichne um A und um B Kreise mit demselben Radius. Er muss größer sein als die halbe Strecke.",
       meister: 3, merke: "Jeder Punkt der Mittelsenkrechten ist von A und B gleich weit entfernt. Ab jetzt hast du das Werkzeug „Mittelsenkrechte“.",
       start: (rnd) => {
-        const [a, b] = strecke(rnd, 3, 5.5, 3, 6);
+        const [a, b] = halbierStrecke(rnd, 3, 5, 3.5, 6.5);
         return { objs: [S(a, b), P(a, "A"), P(b, "B")], ziel: [[zielGerade(mittelsenkrechte(a, b))]] };
       },
     },
@@ -286,7 +296,7 @@ export const AUFGABEN: Record<GegnerStufe, Aufgabe[]> = {
       tipp: "Die Mittelsenkrechte geht genau durch die Mitte von AB.",
       meister: 1, merke: "Die Mittelsenkrechte schneidet AB in der Mitte. Ab jetzt hast du das Werkzeug „Mittelpunkt“.",
       start: (rnd) => {
-        const [a, b] = strecke(rnd, 3, 6, 2.5, 6.5);
+        const [a, b] = halbierStrecke(rnd, 3, 5, 3.5, 6.5);
         return { objs: [S(a, b), P(a, "A"), P(b, "B")], ziel: [[zielPunkt(mitte(a, b))]] };
       },
     },

@@ -49,6 +49,16 @@ export function bahnenZahl(modus: Modus, n: number, zellen: ReadonlySet<number>)
   return k;
 }
 
+/** Symmetrie für den Erfolgssatz und die Probe: die gewählte nur, wenn das Vorbild sie wirklich hat, sonst die des Vorbilds.
+ *  (Das Kind kann die Wahl zwischen den Tipps wechseln, die zuletzt gewählte muss nicht passen.) */
+export const probeModus = (wahl: Modus, n: number, zellen: ReadonlySet<number>, vorbild: Modus): Modus => (bahnenZahl(wahl, n, zellen) === null ? vorbild : wahl);
+
+/** Was aus der Symmetrie gleich mit folgt (nur Sätze, die immer gelten) */
+export const FOLGT: Partial<Record<Modus, string>> = {
+  VH: "Darum ist es auch punktsymmetrisch: Eine halbe Drehung ändert nichts.",
+  R4: "Darum ist es auch punktsymmetrisch: Zwei Vierteldrehungen sind eine halbe.",
+};
+
 /** Beste Symmetrie des Vorbilds: die mit den wenigsten Grundbausteinen. Bei Gleichstand gewinnt `bevorzugt`. */
 export function besteSymmetrie(n: number, zellen: ReadonlySet<number>, bevorzugt?: Modus): { modus: Modus; bausteine: number } {
   let best: { modus: Modus; bausteine: number } | null = null;

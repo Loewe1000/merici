@@ -7,10 +7,11 @@ import { Waagenmeister } from "./Waage";
 import { Piratenkarte } from "./Piratenkarte";
 import { LandnahmeBrett } from "./LandnahmeBrett";
 import { LandVorschau } from "./vorschau-geometrie";
+import { KonstruktionVorschau, PiratenVorschau, SchatzVorschau, StaebeVorschau, WaageVorschau } from "./vorschau-werkstatt";
 
-registriereSpielUi("staebe-baukasten", { solo: StaebeBaukasten });
-registriereSpielUi("schatzkarte", { solo: Schatzkarte });
-registriereSpielUi("konstruktions-werkstatt", { solo: Konstruktion });
-registriereSpielUi("waagenmeister", { solo: Waagenmeister });
-registriereSpielUi("piratenkarte", { solo: Piratenkarte });
+registriereSpielUi("staebe-baukasten", { solo: StaebeBaukasten, vorschau: StaebeVorschau });
+registriereSpielUi("schatzkarte", { solo: Schatzkarte, vorschau: SchatzVorschau });
+registriereSpielUi("konstruktions-werkstatt", { solo: Konstruktion, vorschau: KonstruktionVorschau });
+registriereSpielUi("waagenmeister", { solo: Waagenmeister, vorschau: WaageVorschau });
+registriereSpielUi("piratenkarte", { solo: Piratenkarte, vorschau: PiratenVorschau });
 registriereSpielUi("dreiecks-landnahme", { brett: LandnahmeBrett as never, vorschau: LandVorschau });

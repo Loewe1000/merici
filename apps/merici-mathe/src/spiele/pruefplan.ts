@@ -117,11 +117,18 @@ export function pruefRunde(stufe: PStufe, rnd: Rnd, bereits: readonly number[] =
   const szenario = `${v.text}`;
   return {
     stufe, szenario, pGut: v.pGut, pSchlecht: v.pSchlecht, alpha: v.alpha, beta: v.beta, budget, nMin: opt.n,
-    live: stufe === 1, zahlen: stufe <= 2, runden: 3, fehler: stufe === 1 ? 0 : 2, tests: stufe === 1 ? 0 : stufe === 2 ? 8 : 5, vorlageNr, startN: stufe === 1 ? 20 : Math.max(10, Math.round((opt.n * 0.65) / 10) * 10), startC: stufe === 1 ? 1 : Math.max(1, Math.round((Math.max(10, Math.round((opt.n * 0.65) / 10) * 10) * (v.pGut + v.pSchlecht)) / 2)),
+    live: stufe === 1, zahlen: stufe <= 2, runden: 3, fehler: stufe === 1 ? 3 : 2, tests: stufe === 1 ? 0 : stufe === 2 ? 8 : 5, vorlageNr, startN: stufe === 1 ? 20 : Math.max(10, Math.round((opt.n * 0.65) / 10) * 10), startC: stufe === 1 ? 1 : Math.max(1, Math.round((Math.max(10, Math.round((opt.n * 0.65) / 10) * 10) * (v.pGut + v.pSchlecht)) / 2)),
   };
 }
 
 export const pz = prozent;
+
+/** Münzen für eine Lieferung: Lohn minus 1 je geprüftem Stück minus Strafe je falsch sortierter Kiste */
+export const LOHN = 600, STRAFE = 60;
+export const gewinn = (n: number, falsch: number) => LOHN - n - STRAFE * falsch;
+
+/** Vorhersage „von 100 Kisten gehen etwa … durch“ passt zur Wahrscheinlichkeit (abgelesen, auf 6 genau) */
+export const vorhersagePasst = (vorhersage: number, wahrscheinlichkeit: number) => Math.abs(vorhersage - 100 * wahrscheinlichkeit) <= 6;
 
 /** Rückmeldung zum eingereichten Plan (nennt n und c der Lösung nie) */
 export function pruefHinweis(r: PRunde, b: PBewertung, n: number, c: number, mitZahlen: boolean): string {

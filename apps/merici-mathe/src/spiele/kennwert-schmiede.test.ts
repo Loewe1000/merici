@@ -1,7 +1,7 @@
 // Logik-Test Kennwert-Schmiede: jede Stufe liefert über 200 Startwerte lösbare Aufträge ohne entartete Fälle.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { baueAuftrag, kennwerte, pruefe, ANZAHL, type Stufe } from "./kennwert-schmiede";
+import { baueAuftrag, kennwerte, mitEinemPunkt, pruefe, ANZAHL, type Stufe } from "./kennwert-schmiede";
 
 function zufall(seed: number): () => number {
   let a = seed >>> 0;
@@ -35,7 +35,7 @@ for (const stufe of [1, 2, 3] as Stufe[]) {
       assert.ok(!pruefe(a, a.start).ok, `Start ist schon die Lösung (Seed ${seed})`);
       for (const p of [...a.start, ...a.beispiel]) assert.ok(p >= a.min && p <= a.max && Number.isInteger(p));
       if (a.verschieden) { assert.equal(new Set(a.beispiel).size, a.beispiel.length); assert.equal(new Set(a.start).size, a.start.length); }
-      if (stufe === 3) assert.ok(pruefe(a, a.beispiel).veraendert <= 2);
+      if (stufe !== 2) { assert.ok(pruefe(a, a.beispiel).veraendert <= 2); assert.ok(!mitEinemPunkt(a), `mit einem Punkt lösbar (Seed ${seed})`); }
       // Zielwerte sind nie ein Ablenker aus dem Start: kein Ziel stimmt am Start schon überein (außer Stufe 3, wo Quartile bleiben)
       if (stufe !== 3) assert.ok(pruefe(a, a.start).zeilen.every((z) => !z.ok));
     }

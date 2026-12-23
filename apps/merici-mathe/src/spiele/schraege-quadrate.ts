@@ -104,7 +104,7 @@ export const quadratspiel: SpielDef<QuadratStand, QuadratZug> = {
   id: "schraege-quadrate",
   titel: "Schräge Quadrate",
   tippNachNiederlage: "Pass auf, wenn der andere schon drei Ecken eines Quadrats hat. Die vierte musst du besetzen.",
-  varianten: Object.entries(QUADRAT_VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz, ziel: `Wer zuerst ${v.ziel} Punkte hat, gewinnt. Ist das Gitter voll, zählt der Punktestand. Bei Gleichstand gewinnt, wer nicht angefangen hat.`, anleitung: "Setze abwechselnd einen Punkt. Vollendet er ein Quadrat aus deinen Punkten, trage die Fläche ein. Entstehen mehrere Quadrate, trage die Summe ihrer Flächen ein. Bei falscher Fläche verfallen die Punkte." })),
+  varianten: Object.entries(QUADRAT_VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz, ziel: `Wer zuerst ${v.ziel} Punkte hat, gewinnt. Ist das Gitter voll, zählt der Punktestand. Bei Gleichstand gewinnt, wer nicht angefangen hat.`, anleitung: "Setze abwechselnd einen Punkt. Vollendet dein Punkt ein Quadrat? Dann tippe erst auf „Quadrat!“, wähle den Punkt und trage die Fläche ein. Bei mehreren Quadraten zählst du die Flächen zusammen. Ohne Ruf oder mit falscher Fläche gibt es keine Punkte." })),
   start(variante, _rnd, beginnt) {
     const id = QUADRAT_VARIANTEN[variante] ? variante : "schraeg";
     const v = QUADRAT_VARIANTEN[id];

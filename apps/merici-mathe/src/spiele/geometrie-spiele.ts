@@ -9,14 +9,14 @@ export const GEOMETRIE_SPIELE: SpielAnmeldung[] = [
     solo: {
       id: "staebe-baukasten",
       titel: "Stäbe-Baukasten",
-      kurz: "Wähle drei Stäbe und lege sie zu einem Dreieck. Finde alle verschiedenen Dreiecke, die in den Kasten passen, und fülle das Album.",
+      kurz: "Bau die Zielkarten aus Stäben. Sag voraus, ob sich drei Stäbe schließen, und klapp sie mit dem Finger zu. Knappe Fälle bringen doppelte Punkte.",
       stufen: {
-        1: "5 Stäbe, ganze Zentimeter",
-        2: "6 Stäbe, zwei gleich lang (kongruente Dreiecke), Stäbe, die flach aufeinander liegen",
-        3: "7 Stäbe, zwei Paare gleich lang, größere Längen und mehr Dreiecke",
+        1: "4 Karten, 5 Stäbe",
+        2: "5 Karten, 6 Stäbe, auch gleichschenklig und flach",
+        3: "6 Karten, 7 Stäbe, größere Längen",
       },
-      ziel: "Fülle das ganze Album. Die Herzen zeigen, wie viele Fehlversuche frei sind.",
-      anleitung: "Tippe drei Stäbe an und lege sie. Schließen sie sich, kommt das Dreieck ins Album.",
+      ziel: "Fülle alle Zielkarten. Die Herzen zeigen, wie viele falsche Vorhersagen frei sind.",
+      anleitung: "Such dir eine Karte aus, tippe drei Stäbe an und sag voraus, was passiert. Dann klapp die Stäbe zu. Passt dein Bau zur Karte, ist sie gefüllt. Ein Bau kann auch zwei Karten füllen.",
     },
   },
   {
@@ -24,14 +24,14 @@ export const GEOMETRIE_SPIELE: SpielAnmeldung[] = [
     solo: {
       id: "schatzkarte",
       titel: "Schatzkarten-Rallye",
-      kurz: "Jeder Hinweis beschreibt einen geometrischen Ort. Lege ihn auf die Karte und grabe den Schatz am Schnittpunkt aus.",
+      kurz: "Jeder Hinweis beschreibt einen geometrischen Ort. Konstruiere ihn auf der Schatzinsel und grabe am Schnittpunkt. Wer gut schätzt oder früh richtig gräbt, sammelt mehr Münzen.",
       stufen: {
-        1: "Zwei Hinweise: Mittelsenkrechte und Kreis",
+        1: "Zwei Hinweise: Kreise und Mittelsenkrechten in wechselnder Folge",
         2: "Zwei Hinweise, auch die Winkelhalbierende zwischen zwei Wegen",
-        3: "Drei Hinweise: Mittelsenkrechte, Winkelhalbierende und Kreis",
+        3: "Drei Hinweise, und jeder wird gebraucht",
       },
       ziel: "Finde 3 Schätze mit höchstens 3 Fehlern (Stufe 3: höchstens 4).",
-      anleitung: "Wähle zu jedem Hinweis den passenden Ort, er wird auf die Karte gelegt. Tippe dann auf den Schnittpunkt und grabe dort.",
+      anleitung: "Wähle zu jedem Hinweis ein Werkzeug und tippe die passenden Orte auf der Karte an. Beim Kreis stellst du den Radius ein. Dann tippe auf den Schnittpunkt und grabe. Vorher darfst du eine Fahne zum Schätzen setzen. Ab der ersten Linie darfst du auch einmal früh graben.",
     },
   },
   {
@@ -46,7 +46,7 @@ export const GEOMETRIE_SPIELE: SpielAnmeldung[] = [
         3: "Dreieck und Kreis: Umkreis, Inkreis, Schwerpunkt, Höhenschnittpunkt, Thaleskreis, Tangente von außen",
       },
       ziel: "Löse alle Aufgaben mit höchstens 3 Fehlern. Mehr als 4 Schritte über dem Bestwert zählen als Fehler.",
-      anleitung: "Wähle ein Werkzeug und tippe die Punkte an. Mit dem Zirkel tippst du erst den Mittelpunkt, dann einen Punkt des Kreises. Ein freier Radius geht auch, wenn du irgendwohin tippst.",
+      anleitung: "Wähle ein Werkzeug und tippe die Punkte an. Mit dem Zirkel tippst du erst den Mittelpunkt, dann einen Punkt des Kreises. Ein freier Radius geht auch, wenn du irgendwohin tippst. Einen gesuchten Punkt setzt du am Ende mit dem Werkzeug Punkt auf den Schnittpunkt.",
     },
   },
   {
@@ -54,14 +54,14 @@ export const GEOMETRIE_SPIELE: SpielAnmeldung[] = [
     solo: {
       id: "waagenmeister",
       titel: "Waagenmeister",
-      kurz: "Forme die Waage im Gleichgewicht um, bis eine Kiste allein steht. Was du links tust, tust du auch rechts.",
+      kurz: "Wähle die richtige Umformung für beide Seiten, bis eine Kiste allein steht. Kurze Wege und gewonnene Wetten füllen dein Regal mit Prunkgewichten.",
       stufen: {
-        1: "Gewichte und Kisten wegnehmen",
-        2: "zusätzlich beide Seiten teilen",
+        1: "Gewichte und Kisten wegnehmen, ab der zweiten Waage auch teilen",
+        2: "Teilen mit größeren Zahlen und gemeinsamen Teilern",
         3: "Kisten auf beiden Seiten, mehrere Schritte nacheinander",
       },
       ziel: "Löse 4 Waagen mit höchstens 3 Fehlern. Zu viele Züge zählen als Fehler.",
-      anleitung: "Wähle die Anzahl, dann tippe einen Zug an. Jeder Zug gilt für beide Seiten. „Neu legen“ ist einmal frei, danach kostet es einen Fehler.",
+      anleitung: "Wähle die Art und die Zahl, dann wende die Umformung auf beide Seiten an. Geht sie nicht, kippt die Waage. „Neu legen“ ist einmal ohne Fehler möglich. Vor dem ersten Zug darfst du wetten, wie schwer eine Kiste ist.",
     },
   },
   {
@@ -73,14 +73,14 @@ export const GEOMETRIE_SPIELE: SpielAnmeldung[] = [
     solo: {
       id: "piratenkarte",
       titel: "Piratenkarte",
-      kurz: "Zwei Hinweise sind Gleichungen, der Schatz liegt auf beiden Linien. Rechne Punkte aus, zeichne die Linien und grabe den Schatz aus.",
+      kurz: "Zwei Hinweise sind Gleichungen, der Schatz liegt auf beiden Linien. Rechne Punkte aus, steck die Pflöcke selbst und grabe. Wer ohne Seile wettet, bekommt dreifache Münzen.",
       stufen: {
         1: "Hinweise als y = mx + t, Schnittpunkt auf einem Gitterpunkt.",
         2: "Steigungen mit Brüchen, Hinweise auch als ax + by = c",
-        3: "Auch Karten ohne Schatz oder mit unendlich vielen Schatzplätzen",
+        3: "Erst aus den Gleichungen ablesen: ein Schatzplatz, keiner oder unendlich viele",
       },
       ziel: "Löse 4 Karten mit höchstens 3 Fehlern (Stufe 3: 4).",
-      anleitung: "Rechne zwei Punkte je Linie aus, dann siehst du die Linie. Du kannst auch gleich x und y eintippen oder die Karte antippen. Ab dem dritten falschen Prüfen kostet jedes ein Herz.",
+      anleitung: "Wähle ein x, rechne y und tippe den Punkt auf der Karte an. Mit „Pflock“ steckst du ihn, zwei richtige Pflöcke spannen das Seil. Der erste schiefe Pflock je Karte ist frei. Auf der Nebelkarte musst du rechnen.",
     },
   },
 ];

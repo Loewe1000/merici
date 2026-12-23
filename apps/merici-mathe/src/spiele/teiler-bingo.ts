@@ -47,23 +47,15 @@ export function warum(b: Bed, n: number): string {
   }
 }
 
-/** Woran sieht man, dass die Zahl die Bedingung erfüllt? (für die Rückmeldung nach einem Treffer) */
-export function begruendung(b: Bed, n: number): string {
-  const e = n % 10, s = quersumme(n);
-  switch (b.art) {
-    case "stellen": return `Die Zahl ist ${STELLEN[b.s]}.`;
-    case "quersumme": return `Die Quersumme ist ${s}.`;
-    case "nicht": return warum({ art: "teilbar", k: b.k }, n);
-    case "teilbar": {
-      if (b.k === 2 || b.k === 5 || b.k === 10) return `Die Endziffer ${e} zeigt, dass sie durch ${b.k} teilbar ist.`;
-      if (b.k === 3 || b.k === 9) return `Die Quersumme ${s} ist durch ${b.k} teilbar.`;
-      if (b.k === 4) return `Die letzten zwei Ziffern ergeben ${n % 100}, das ist durch 4 teilbar.`;
-      if (b.k === 8) return `Die letzten drei Ziffern ergeben ${n % 1000}, das ist durch 8 teilbar.`;
-      if (b.k === 6) return `Sie ist gerade und die Quersumme ${s} ist durch 3 teilbar, also auch durch 6.`;
-      if (b.k === 12) return `Die Quersumme ${s} ist durch 3 teilbar und ${n % 100} durch 4, also auch durch 12.`;
-      return `${zahl(n)} ist durch ${b.k} teilbar.`;
-    }
-  }
+/** eine Zeile der Prüfliste: die Bedingung und das Stück der Zahl, an dem man sie sieht */
+export function pruefText(b: Bed, n: number): string {
+  const qs = `Quersumme ${String(n).split("").join(" + ")} = ${quersumme(n)}`;
+  if (b.art === "stellen") return `${STELLEN[b.s]}: ${String(n).length} ${String(n).length === 1 ? "Ziffer" : "Ziffern"}`;
+  if (b.art === "quersumme") return `Quersumme ${b.q}? ${qs}`;
+  const k = b.k;
+  const woran = k === 3 || k === 9 ? qs : k === 4 ? `letzte zwei Ziffern ${n % 100}` : k === 8 ? `letzte drei Ziffern ${n % 1000}`
+    : k === 6 ? `Endziffer ${n % 10}, ${qs}` : k === 12 ? `letzte zwei Ziffern ${n % 100}, ${qs}` : `Endziffer ${n % 10}`;
+  return `${b.art === "nicht" ? "nicht " : ""}durch ${k} teilbar: ${woran}`;
 }
 
 /** Hinweis: bis zu drei Einzelbedingungen */
@@ -84,15 +76,22 @@ export function hinweisText(h: Hinweis): string {
   return t;
 }
 
+/** die Bedingungen einzeln, für die Schildchen auf der Kugel */
+export function chips(h: Hinweis): { text: string; art: "ja" | "nein" | "info" }[] {
+  return h.bed.map((b) => b.art === "stellen" ? { text: STELLEN[b.s], art: "info" }
+    : b.art === "quersumme" ? { text: `Quersumme ${b.q}`, art: "info" }
+      : { text: `durch ${b.k}: ${b.art === "teilbar" ? "ja" : "nein"}`, art: b.art === "teilbar" ? "ja" : "nein" });
+}
+
 const STUFEN: Record<Stufe, { teiler: number[]; qs: boolean; stellen: boolean; bedingungen: [number, number]; von: number; bis: number; form: KartenForm; karten: number }> = {
   // Endziffernregeln
   1: { teiler: [2, 5, 10], qs: false, stellen: true, bedingungen: [2, 3], von: 10, bis: 9999, form: { groesse: 3, aufgaben: 5, reihen: 1, nieten: 2 }, karten: 2 },
   // Quersumme und Endstücke: 3, 4, 9, 6
   2: { teiler: [3, 4, 6, 9], qs: true, stellen: true, bedingungen: [2, 2], von: 100, bis: 999, form: { groesse: 3, aufgaben: 5, reihen: 1, nieten: 2 }, karten: 2 },
   // zusammengesetzte Teiler 6, 8, 12, drei Bedingungen, vierstellige Zahlen
-  3: { teiler: [2, 3, 4, 5, 6, 8, 9, 12], qs: true, stellen: false, bedingungen: [3, 3], von: 1000, bis: 9999, form: { groesse: 4, aufgaben: 10, reihen: 2, nieten: 3 }, karten: 1 },
+  3: { teiler: [2, 3, 4, 5, 6, 8, 9, 12], qs: true, stellen: false, bedingungen: [3, 3], von: 1000, bis: 9999, form: { groesse: 3, aufgaben: 5, reihen: 1, nieten: 2 }, karten: 2 },
 };
-export const TEILER_KARTEN: Record<Stufe, number> = { 1: 2, 2: 2, 3: 1 };
+export const TEILER_KARTEN: Record<Stufe, number> = { 1: 2, 2: 2, 3: 2 };
 
 /** sinnvolle Kombinationen: nichts doppelt gemeint, nichts Unmögliches („durch 4, nicht durch 2“) */
 function sinnvoll(bed: Bed[]): boolean {
@@ -106,6 +105,20 @@ function sinnvoll(bed: Bed[]): boolean {
   if (qs) for (const k of [...pos, ...neg]) if (k === 3 || k === 9 || ((k === 6 || k === 12) && qs.q % 3 !== 0)) return false;
   if (bed.filter((b) => b.art === "quersumme").length > 1 || bed.filter((b) => b.art === "stellen").length > 1) return false;
   return true;
+}
+
+/** Gibt es in diesem Zahlenbereich überhaupt eine Zahl, die alle Bedingungen erfüllt? Sonst wäre der Hinweis unerfüllbar
+ *  („durch 4 und durch 6, aber nicht durch 12“) und dürfte auch als Niete nicht gerufen werden. */
+const GEFUNDEN = new Map<string, boolean>();
+export function gibtZahl(bed: Bed[], von: number, bis: number): boolean {
+  const schluessel = `${von} ${bis} ${JSON.stringify(bed)}`;
+  let da = GEFUNDEN.get(schluessel);
+  if (da === undefined) {
+    da = false;
+    for (let x = von; x <= bis && !da; x++) da = bed.every((b) => erfuellt(b, x));
+    GEFUNDEN.set(schluessel, da);
+  }
+  return da;
 }
 
 function kombis<T>(xs: T[], k: number): T[][] {
@@ -153,11 +166,12 @@ export function versuchKarte(stufe: Stufe, rnd: () => number): BingoKarte | null
   const mindestNahe = stufe === 3 ? 1 : 2;
   hinweise.forEach((h) => {
     const treffer = felder.flatMap((x, i) => (h.bed.every((b) => erfuellt(b, x)) ? [i] : []));
-    if (treffer.length > 1) return;
+    // bis zu drei passende Zahlen: dann wählt das Kind, welche es stempelt
+    if (treffer.length > 3) return;
     const nahe = felder.filter((x) => h.bed.filter((b) => !erfuellt(b, x)).length === 1).length;
     if (nahe < mindestNahe) return;
-    if (treffer.length === 1) kandidaten[treffer[0]].push(h);
-    else leer.push(h);
+    if (treffer.length) for (const i of treffer) kandidaten[i].push(h);
+    else if (gibtZahl(h.bed, cfg.von, cfg.bis)) leer.push(h);
   });
   const hatHinweis = felder.map((_, i) => kandidaten[i].length > 0);
 
@@ -168,7 +182,10 @@ export function versuchKarte(stufe: Stufe, rnd: () => number): BingoKarte | null
   const texte = new Set<string>();
   const wahl = new Map<number, Hinweis>();
   for (const i of mischen(rnd, plaetze)) {
-    const h = mischen(rnd, kandidaten[i]).find((x) => !texte.has(hinweisText(x)));
+    const passend = (x: Hinweis) => felder.filter((z) => x.bed.every((b) => erfuellt(b, z))).length;
+    const offen = mischen(rnd, kandidaten[i]).filter((x) => !texte.has(hinweisText(x)));
+    // meist ein Hinweis, zu dem mehrere Zahlen passen (Wahl beim Stempeln)
+    const h = (rnd() < 0.7 ? offen.find((x) => passend(x) > 1) : offen.find((x) => passend(x) === 1)) ?? offen[0];
     if (!h) return null;
     texte.add(hinweisText(h)); wahl.set(i, h);
   }
@@ -176,16 +193,23 @@ export function versuchKarte(stufe: Stufe, rnd: () => number): BingoKarte | null
   // ziel: Feldnummer des Treffers, bei einer Niete -1
   const aufgabe = (h: Hinweis, ziel: number): BingoAufgabe => {
     const hw: Record<string, string> = {};
+    const lobJe: Record<string, string> = {};
+    const pruefung: Record<string, { was: string; ok: boolean }[]> = {};
     const typisch: string[] = [];
+    const auch: string[] = [];
     felder.forEach((x, j) => {
-      if (j === ziel) return;
       const falsch = h.bed.filter((b) => !erfuellt(b, x));
+      if (!falsch.length) {
+        lobJe[bf[j].id] = `${zahl(x)} passt.`;
+        if (j !== ziel) auch.push(bf[j].id);
+        return;
+      }
       hw[bf[j].id] = warum(falsch[0], x);
+      pruefung[bf[j].id] = h.bed.map((b) => ({ was: pruefText(b, x), ok: erfuellt(b, x) }));
       if (falsch.length === 1) typisch.push(bf[j].id);
     });
-    const lob = ziel < 0 ? "Keine Zahl der Karte erfüllt alle Bedingungen."
-      : [`${zahl(felder[ziel])} passt.`, ...h.bed.map((b) => begruendung(b, felder[ziel]))].join(" ");
-    return { text: hinweisText(h), ziel: ziel < 0 ? "" : bf[ziel].id, hinweise: hw, typisch, allgemein: "Diese Zahl passt nicht zum Hinweis. Prüfe jede Bedingung einzeln.", lob };
+    const lob = ziel < 0 ? "Keine Zahl der Karte passte." : lobJe[bf[ziel].id];
+    return { text: hinweisText(h), chips: chips(h), ziel: ziel < 0 ? "" : bf[ziel].id, auch, hinweise: hw, typisch, allgemein: "Diese Zahl passt nicht zum Hinweis. Prüfe jede Bedingung einzeln.", lob, lobJe, pruefung };
   };
   const aufgaben = [...wahl].map(([i, h]) => aufgabe(h, i));
   const nieten: BingoAufgabe[] = [];

@@ -1,27 +1,98 @@
-/* Kollisionskurs (Kollisionskurs.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
-.kk { display: flex; flex-direction: column; gap: 12px; }
-.kk-formeln { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 6px 12px; border-radius: 12px; background: var(--surface-2); overflow-x: auto; font-size: 1.1rem; }
-.kk-ansichten { display: flex; flex-wrap: wrap; gap: 12px; }
-.kk-fig { margin: 0; flex: 1 1 280px; min-width: 0; max-width: 420px; }
-.kk-fig figcaption { font-size: 0.95rem; font-weight: 600; color: var(--muted); margin-bottom: 2px; }
-.kk-svg { width: 100%; height: auto; display: block; }
-.kk-feld { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
-.kk-gitter { stroke: var(--line); stroke-width: 1; }
-.kk-tick { fill: var(--muted); font-size: 12px; }
-.kk-weg { fill: none; stroke-width: 4; stroke-linecap: round; }
-.kk-weg.lang { stroke-width: 1.5; stroke-dasharray: 5 5; opacity: 0.7; }
-.kk-weg.k1, .kk-start.k1, .kk-drohne.k1 { stroke: var(--accent-2); }
-.kk-weg.k2, .kk-start.k2, .kk-drohne.k2 { stroke: var(--chart); }
-.kk-start { fill: var(--surface); stroke-width: 3; }
-.kk-drohne { stroke-width: 3; }
-.kk-drohne.k1 { fill: var(--accent-2-soft); }
-.kk-drohne.k2 { fill: var(--surface-2); }
-.kk-nr { font-size: 12px; font-weight: 800; fill: var(--ink); pointer-events: none; }
-.kk-stern { fill: var(--star); stroke: var(--ink); stroke-width: 1.5; }
-.kk-steuer { display: flex; flex-direction: column; gap: 10px; max-width: 760px; }
-.kk-wahl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
-.kk-name { font-size: 1.4rem; font-weight: 700; font-style: italic; }
-.kk-knopf { min-width: 52px; min-height: 52px; padding: 0; justify-content: center; }
-.kk-wert { min-width: 3em; text-align: center; font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; padding: 6px 10px; border-radius: 12px; background: var(--accent-soft); }
-.kk-zeit { display: flex; align-items: center; gap: 12px; font-size: 1.05rem; }
-.kk-zeit input[type="range"] { flex: 1; min-height: 44px; accent-color: var(--accent); }
+/* Kollisionskurs (Kollisionskurs.tsx): links der Luftraum, rechts das Pult; hochkant untereinander. */
+.kk { --k1: #ff8a1f; --k2: #12b5d8; display: flex; flex-direction: column; gap: 10px; container-type: inline-size; }
+.kk-spalten { --kk-hoehe: clamp(300px, 36vh, 600px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+@container (min-width: 820px) {
+  .kk-spalten { grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr); }
+  .kk-spalten { --kk-hoehe: clamp(360px, 54vh, 700px); }
+}
+.kk-bild { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.kk-raum { position: relative; border-radius: 18px; }
+.kk-raum.nah { animation: kk-alarm .5s ease-in-out infinite; }
+.kk-raum.krach { animation: kk-wackel .45s ease-out 1; }
+@keyframes kk-alarm { 0%, 100% { box-shadow: 0 0 0 2px #ff2d55; } 50% { box-shadow: 0 0 0 6px #ff2d5588; } }
+@keyframes kk-wackel { 0%, 100% { transform: none; } 20% { transform: translate(-7px, 3px); } 40% { transform: translate(6px, -3px); } 60% { transform: translate(-4px, 2px); } 80% { transform: translate(3px, 0); } }
+.kk-uhr { position: absolute; left: 10px; top: 10px; padding: 4px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-weight: 750; font-variant-numeric: tabular-nums; pointer-events: none; }
+.kk-warnung { position: absolute; left: 0; right: 0; top: 52px; display: flex; justify-content: center; pointer-events: none; }
+.kk-warnung span { padding: 6px 16px; border-radius: 999px; background: #c4123c; color: #fff; font-weight: 800; font-size: 1.1rem; }
+.kk-warnung span.krach { font-size: 1.7rem; background: #ffd23f; color: #5a1200; }
+.kk-zeitlupe { position: absolute; right: 10px; top: 10px; padding: 4px 12px; border-radius: 999px; background: #4a2fbd; color: #fff; font-weight: 750; pointer-events: none; }
+
+/* Verfolgung: Fluchtstrecke ins Funkloch, Pakete, Punkte */
+.kk-flucht { display: flex; align-items: stretch; gap: 8px; }
+.kk-strecke { position: relative; flex: 1; min-width: 0; height: 52px; border-radius: 14px; overflow: hidden; background: linear-gradient(90deg, #22305a, #35265f 70%, #16102e); color: #fff; }
+.kk-strecke::before { content: ""; position: absolute; left: 12px; right: 40px; bottom: 9px; border-bottom: 3px dashed #ffffff55; }
+.kk-loch { position: absolute; right: 6px; top: 8px; width: 36px; height: 36px; border-radius: 50%; background: radial-gradient(circle, #05030d 35%, #7b4dff 62%, transparent 72%); }
+.kk-fluechtig { position: absolute; top: 9px; left: calc(6px + var(--weit) * (100% - 58px)); width: 46px; height: 34px; transition: left .8s cubic-bezier(.3, 1.4, .5, 1), transform .8s, opacity .8s; }
+.kk-fluechtig.weg { transform: scale(.15) rotate(260deg); opacity: 0; }
+.kk-fluechtig.patzt { animation: kk-hohn .7s ease-in-out 1; }
+@keyframes kk-hohn { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { translate: 0 -6px; rotate: -14deg; } 60% { translate: 0 2px; rotate: 12deg; } }
+.kk-spruch { position: absolute; top: 4px; padding: 2px 10px; border-radius: 999px; background: #fff; color: #1b1430; font-size: .85rem; font-weight: 750; white-space: nowrap; }
+.kk-spruch.links { left: calc(56px + var(--weit) * (100% - 58px)); }
+.kk-spruch.rechts { right: calc((1 - var(--weit)) * (100% - 58px) + 58px); }
+.kk-konto { flex: none; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; min-width: 104px; padding: 2px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); line-height: 1.15; font-variant-numeric: tabular-nums; }
+.kk-konto b { font-size: 1.35rem; }
+.kk-konto small { font-size: .75rem; color: var(--muted); }
+.kk-konto b i { font-style: normal; font-size: .85rem; margin-right: 6px; color: var(--good, #1f8a5b); display: inline-block; animation: kk-paket .6s ease-out 1; }
+.kk-beute { flex: none; display: flex; align-items: center; gap: 4px; padding: 0 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
+.kk-beute svg { color: var(--muted); opacity: .55; }
+.kk-beute svg.da { color: #b26a12; fill: #ffd27a; opacity: 1; animation: kk-paket .6s ease-out 1; }
+@keyframes kk-paket { 0% { transform: scale(2.2) rotate(-20deg); } 100% { transform: none; } }
+.kk-schneller { position: absolute; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-strong, var(--line)); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.kk-zeit { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 10px; padding: 2px 14px 2px 2px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--line); }
+.kk-zeit input { flex: 1; min-width: 0; min-height: 44px; accent-color: var(--accent); }
+.kk-nochmal { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 999px; border: 1px solid var(--line-strong, var(--line)); background: var(--surface); color: var(--ink); cursor: pointer; }
+
+.kk-pult { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.kk-pult .sm-meldung { margin: 0; }
+.kk-formeln { display: flex; flex-wrap: wrap; gap: 8px; }
+.kk-formel { flex: 1 0 auto; max-width: 100%; display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; border-radius: 12px; background: var(--surface-2); border-left: 6px solid var(--k1); overflow-x: auto; overflow-y: hidden; font-size: 1.02rem; }
+.kk-formel.k2 { border-left-color: var(--k2); }
+.kk-formel strong { font-size: .85rem; color: var(--muted); }
+
+.kk-eingabe { display: flex; flex-direction: column; gap: 8px; }
+.kk-felder { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.kk-vname { font-weight: 700; }
+.kk-zfeld { min-width: 76px; min-height: 58px; display: flex; flex-direction: column; align-items: center; padding: 2px 10px; border-radius: 14px; border: 2px solid var(--line-strong, var(--line)); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.kk-zfeld.aktiv { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+.kk-zname { font-size: .8rem; color: var(--muted); }
+.kk-zwert { font-size: 1.6rem; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.kk-tasten { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; max-width: 440px; width: 100%; margin: 0 auto; }
+.kk-taste { min-height: 48px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line-strong, var(--line)); background: var(--surface); color: var(--ink); font: inherit; font-size: 1.25rem; font-weight: 700; cursor: pointer; touch-action: manipulation; box-shadow: 0 2px 0 var(--line); }
+.kk-taste:active { transform: translateY(2px); box-shadow: none; }
+.kk-taste:disabled, .kk-zfeld:disabled { opacity: .55; }
+.kk-wahl { display: flex; flex-wrap: wrap; gap: 8px; }
+.kk-urteil { flex: 1 1 150px; min-height: 52px; justify-content: center; font-weight: 700; }
+/* hochkant: alle Zahlentasten in einer Reihe, damit der Startknopf ohne Scrollen sichtbar bleibt */
+@container (min-width: 640px) and (max-width: 819px) {
+  .kk-tasten { grid-template-columns: repeat(12, minmax(0, 1fr)); max-width: none; }
+}
+.kk-los { justify-content: center; min-height: 54px; }
+
+/* 2D-Fassung ohne WebGL */
+.kk-plan { display: flex; flex-wrap: wrap; gap: 10px; padding: 52px 0 60px; }
+.kk-fig { margin: 0; flex: 1 1 260px; min-width: 0; }
+.kk-fig figcaption { font-size: .9rem; font-weight: 650; color: var(--muted); }
+.kk-fig svg { display: block; width: 100%; height: auto; background: var(--surface); border-radius: 12px; }
+.kk-gitter { stroke: var(--line); }
+.kk-tick { fill: var(--muted); font-size: 11px; }
+.kk-bahn { stroke-width: 2; stroke-dasharray: 6 5; }
+.kk-spur { stroke-width: 5; stroke-linecap: round; }
+.kk-bahn.k1, .kk-spur.k1 { stroke: var(--k1); }
+.kk-bahn.k2, .kk-spur.k2 { stroke: var(--k2); }
+.kk-punkt.k1 { fill: var(--k1); }
+.kk-punkt.k2 { fill: var(--k2); }
+.kk-nr { fill: #10202c; font-size: 12px; font-weight: 800; }
+.kk-s { fill: none; stroke: var(--star, #e8a800); stroke-width: 3; }
+.kk-nahlinie { stroke: #ff2d55; stroke-width: 4; }
+.kk-netz { fill: #ffd23f44; stroke: #e8a800; stroke-width: 3; stroke-dasharray: 4 3; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kk-raum.nah { animation: none; box-shadow: 0 0 0 4px #ff2d55; }
+  .kk-raum.krach { animation: none; }
+  .kk-taste:active { transform: none; }
+  .kk-beute svg.da, .kk-konto b i, .kk-fluechtig.patzt { animation: none; }
+  .kk-fluechtig { transition: none; }
+}
+/* Urteilsknöpfe wie die Tasten: im dunklen Schema sonst grau wie gesperrt */
+.kk .kk-urteil { background: var(--surface); color: var(--ink); border: 2px solid var(--accent); }
+.kk .kk-urteil:disabled { opacity: .5; }

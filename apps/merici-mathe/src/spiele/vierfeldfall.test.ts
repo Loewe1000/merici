@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { seedRnd as zufall } from "./zufallslabor";
-import { neuerFall, pruefeTafel, pruefeTaeter, summe, zaehleLoesungen, type GruppenNr, type Stufe } from "./vierfeldfall";
+import { doppelteHinweise, neuerFall, pruefeTafel, pruefeBeweis, summe, zaehleLoesungen, type GruppenNr, type Stufe } from "./vierfeldfall";
 
 const STUFEN: Stufe[] = [1, 2, 3];
 
@@ -17,11 +17,19 @@ test("Kommissar Vierfeld: jeder Fall hat genau eine Tafel und genau einen Täter
     if (s === 1) assert.ok(f.hinweise.every((h) => !h.prozent));
     if (s === 3) assert.ok(f.hinweise.filter((h) => h.prozent).length >= 2);
     assert.deepEqual(pruefeTafel(f, f.loesung), { ok: true });
-    const gruppen: GruppenNr[] = [0, 1, 2, 3];
-    const richtige = gruppen.filter((g) => f.zeugeOk(g, f.loesung));
-    assert.deepEqual(richtige, [f.taeter]);
-    assert.deepEqual(pruefeTaeter(f, f.taeter), { ok: true });
-    assert.ok(gruppen.filter((g) => g !== f.taeter).every((g) => !pruefeTaeter(f, g).ok));
+    assert.ok(!doppelteHinweise(f.n, f.hinweise), f.hinweise.map((h) => h.text).join(" / "));
+    // beide Zeugen zusammen entlasten genau die drei anderen Gruppen
+    const frei = new Set<GruppenNr>(f.aussagen.flatMap((z) => z.entlastet));
+    assert.equal(frei.size, 3);
+    assert.ok(!frei.has(f.taeter));
+    for (const i of [0, 1] as const) {
+      const z = f.aussagen[i];
+      assert.ok(Math.abs(z.p - z.pAndere) >= 8);
+      assert.deepEqual(pruefeBeweis(f, i, z.wahr.x, z.wahr.y), { ok: true });
+      assert.equal(pruefeBeweis(f, i, z.andere.x, z.andere.y).ok, false);
+      assert.equal(pruefeBeweis(f, i, z.wahr.x, f.n).ok, false);
+      assert.ok(!/undefined|NaN|—| – /.test(z.text + z.ergebnis), z.text);
+    }
     // alle Texte ohne Gedankenstrich
     assert.ok(f.hinweise.every((h) => !h.text.includes("—") && !h.text.includes(" – ")));
   }

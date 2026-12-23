@@ -26,6 +26,12 @@ export const LOTSEN_FEHLER = 2;
 /** erlaubte Abweichung des eingegebenen Fußpunkts (Meter) */
 export const LOT_TOL = 0.05;
 
+/** Akku in Prozent: Ein kürzester Flug kostet 14, Umwege kosten im Verhältnis mehr. Fünf Lieferungen ohne Umweg lassen 30 übrig. */
+export const FLUG_GRUND = 14;
+export const flugKosten = (weg: number, kuerzester: number) => Math.min(35, Math.round((FLUG_GRUND * weg) / Math.max(kuerzester, 0.1)));
+export const LADEN = { akku: 25, preis: 20 };
+export const GOLD_PREIS = 40;
+
 export const abstandZiel = (z: Ziel, s: V3): number => (z.art === "ebene" ? Math.abs(skalar(z.n, s) - z.d) / betrag(z.n) : betrag(minus(s, z.fuss)));
 
 const N3: V3[] = [[1, 2, 2], [2, 1, 2], [2, 2, 1], [2, -1, 2], [1, -2, 2], [-2, 1, 2], [2, 2, -1]];

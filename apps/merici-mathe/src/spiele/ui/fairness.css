@@ -1,0 +1,16 @@
+/* Fairness-Labor: Bude, Trichter und Gäste */
+.fl-tabelle { font-size: 1rem; }
+.fl-tabelle th, .fl-tabelle td { padding: 5px 6px; }
+.fl-gaeste { display: flex; flex-wrap: wrap; gap: 8px; }
+.fl-trichter { fill: var(--line); opacity: .7; }
+.fl-kurve { stroke-width: 2; opacity: .35; }
+.fl-kurve.neu { opacity: 1; stroke-width: 3; stroke-dasharray: 1; animation: fl-zeichnen 1.4s ease-out; }
+@keyframes fl-zeichnen { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.fl-gast.geizig { animation: fl-weg 1.4s ease-in forwards; }
+.fl-gast.pleite, .fl-gast.fair { animation: fl-hops .5s ease-in-out 3; }
+@keyframes fl-weg { to { transform: translateX(240px); } }
+@keyframes fl-hops { 50% { transform: translateY(-14px); } }
+@media (prefers-reduced-motion: reduce) { .fl-kurve.neu, .fl-gast.pleite, .fl-gast.fair { animation: none; } .fl-gast.geizig { animation: none; transform: translateX(120px); opacity: .4; } }
+.fl-tabelle .qs-stepper { flex-wrap: nowrap; }
+.qz .fl-tabelle input { width: 3.6em; min-height: 48px; font-size: 1.2rem; text-align: center; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
+.qz .fl-tabelle .qs-knopf { min-width: 44px; min-height: 48px; }

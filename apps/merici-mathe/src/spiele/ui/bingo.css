@@ -1,30 +1,150 @@
-/* Bingo-Karte: groß genug für iPad und Beamer, nur Farben der App (hell und dunkel). Aufbau: Bingo.tsx */
-.bingo { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 720px; margin-inline: auto; }
-.bingo .sm-auftrag-satz { font-size: 1.35rem; }
-.bingo-karte { display: grid; gap: 10px; width: 100%; }
-.bingo-karte.g3 { grid-template-columns: repeat(3, 1fr); }
-.bingo-karte.g4 { grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.bingo-feld { position: relative; display: flex; align-items: center; justify-content: center; min-height: 92px; padding: 8px 6px; font: inherit; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 14px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.bingo-karte.g4 .bingo-feld { min-height: 76px; font-size: 1.25rem; }
+/* Bingo-Abend (Bingo.tsx): Trommel, Kugel, Karte mit Stempeln, Robo Rudi. Farben der App, hell und dunkel. */
+.bingo { width: 100%; max-width: 640px; margin-inline: auto; }
+.bg-buehne { display: grid; gap: 10px 18px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "ausrufer" "brett" "unten"; align-items: start; }
+.bg-ausrufer { grid-area: ausrufer; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.bg-meldung { min-width: 0; }
+.bg-meldung .sm-meldung { margin: 0; }
+.bg-meldung math { font-size: 1.35em; }
+.bg-brettspalte { grid-area: brett; display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: min(100%, max(320px, calc(100dvh - 600px))); margin-inline: auto; }
+.bg-unten { grid-area: unten; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+/* Trommel und gezogene Kugel */
+.bg-trommel { flex: none; width: 110px; height: 118px; overflow: visible; }
+.bg-kaefig { fill: rgb(160 190 230 / .16); stroke: var(--ink); stroke-width: 2.5; }
+.bg-gitter { fill: none; stroke: var(--ink); stroke-width: 1; opacity: .35; }
+.bg-gestell, .bg-kurbel { fill: none; stroke: var(--muted); stroke-width: 5; stroke-linecap: round; }
+.bg-nabe { fill: var(--star, #e8a800); stroke: var(--ink); stroke-width: 1.5; }
+.bg-dreht { transform-origin: 54px 50px; animation: bg-drehen .7s cubic-bezier(.3, .1, .3, 1); }
+.bg-kugel { position: relative; flex: 1; min-width: 0; min-height: 104px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; padding: 20px 18px 10px; text-align: center; background: var(--surface); border: 4px solid #8a5cc4; border-radius: 36px; box-shadow: 0 6px 16px rgb(0 0 0 / .14); animation: bg-rollen .5s cubic-bezier(.2, 1.2, .4, 1) both; }
+.bg-kugel-nr { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); padding: 2px 12px; border-radius: 999px; background: #8a5cc4; color: #fff; font-size: .82rem; font-weight: 800; white-space: nowrap; }
+.bg-ruf { margin: 0; font-size: 1.4rem; font-weight: 800; line-height: 1.35; text-wrap: balance; }
+.bg-angabe { margin: 0; font-size: .95rem; color: var(--muted); }
+.bg-gesucht { margin: 0; font-size: 1rem; font-weight: 700; color: var(--muted); }
+.bg-nurlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+.bg-chips { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; max-width: 260px; margin: 4px 0 2px; padding: 0; list-style: none; }
+.bg-chips li { padding: 4px 14px; border-radius: 999px; font-size: 1.4rem; font-weight: 800; line-height: 1.3; border: 3px solid var(--line-strong); background: var(--surface-2); }
+.bg-chips li.ja { border-color: var(--good); background: color-mix(in srgb, var(--good) 16%, var(--surface)); }
+.bg-chips li.nein { border-color: var(--bad); border-style: dashed; background: color-mix(in srgb, var(--bad) 10%, var(--surface)); }
+
+/* Karte */
+.bg-kartenrahmen { position: relative; padding: 0 10px 10px; border-radius: 22px; background: linear-gradient(160deg, #e2574c, #8a5cc4); box-shadow: 0 10px 26px rgb(0 0 0 / .2); }
+.bg-kopf { padding: 6px 0; text-align: center; color: #fff; font-weight: 900; font-size: 1.15rem; letter-spacing: .08em; text-transform: uppercase; }
+.bingo-karte { display: grid; gap: 7px; width: 100%; }
+.bingo-karte.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bingo-karte.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.bingo-feld { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; min-height: 64px; aspect-ratio: 1 / .82; padding: 4px; font: inherit; font-size: 1.55rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--surface); border: 2px solid transparent; border-radius: 14px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.bingo-karte.g4 .bingo-feld { font-size: 1.25rem; }
+.bingo-feld:active:not([aria-disabled="true"]) { transform: scale(.96); }
 .bingo-feld:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.bingo-feld.markiert { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
-.bingo-feld.falsch { background: var(--bad-soft); border-color: var(--bad); }
-.bingo-feld.reihe { background: var(--accent); border-color: var(--accent-strong); color: var(--on-accent); box-shadow: 0 0 0 3px var(--star); }
 .bingo-feld[aria-disabled="true"] { cursor: default; }
-.bingo-wert { max-width: 100%; overflow-wrap: anywhere; text-align: center; line-height: 1.2; }
-.bingo-haken, .bingo-kreuz { position: absolute; top: 6px; right: 6px; }
-.bingo-kreuz { color: var(--bad); }
-@media (max-width: 480px) {
-  .bingo-feld { min-height: 76px; font-size: 1.25rem; }
-  .bingo-karte.g4 .bingo-feld { min-height: 64px; font-size: 1.05rem; }
-}
-@media (min-width: 1000px) {
-  .bingo { max-width: 960px; }
-  .bingo .sm-auftrag-satz { font-size: 1.6rem; }
-  .bingo-feld { min-height: 110px; font-size: 1.75rem; }
-  .bingo-karte.g4 .bingo-feld { min-height: 90px; font-size: 1.5rem; }
-}
-/* Antwort „Nicht auf meiner Karte“ */
-.bingo-niete { width: 100%; min-height: 56px; font: inherit; font-size: 1.15rem; font-weight: 700; color: var(--ink); background: var(--surface); border: 2px dashed var(--line-strong); border-radius: 14px; cursor: pointer; touch-action: manipulation; }
+.bingo-feld.markiert { border-color: #c8406f; }
+.bingo-feld.falsch { background: var(--bad-soft); border-color: var(--bad); animation: bg-nein .35s ease-in-out; }
+.bingo-feld.reihe { border-color: var(--star, #e8a800); box-shadow: 0 0 0 4px var(--star, #e8a800); }
+.bingo-wert { max-width: 100%; overflow-wrap: anywhere; text-align: center; line-height: 1.15; }
+.bg-nein { position: absolute; top: 2px; right: 7px; color: var(--bad); font-size: 1.1rem; }
+.bg-stempel { position: absolute; z-index: -1; inset: 4%; width: 92%; height: 92%; opacity: .34; animation: bg-stempeln .35s cubic-bezier(.2, 1.5, .5, 1) both; }
+.bg-stempel circle { fill: #e0487c; stroke: #a81f55; stroke-width: 5; }
+.bg-stempel circle.innen { fill: none; stroke: #fff; stroke-width: 3; stroke-dasharray: 5 5; }
+.bg-stempel path { fill: #fff; }
+.bingo-karte.joker .bingo-feld:not(.markiert) { border-color: var(--star, #e8a800); border-style: dashed; animation: bg-puls 1s ease-in-out infinite alternate; }
+.bg-feldflaeche { position: relative; }
+.bg-linien { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.bg-linien line { stroke: var(--star, #e8a800); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1; animation: bg-linie .7s ease-out both; }
+.bg-banner { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-7deg); padding: 8px 28px; border-radius: 18px; font-size: 2.6rem; font-weight: 900; white-space: nowrap; color: #241a00; background: #ffd23f; border: 4px solid #fff; box-shadow: 0 10px 30px rgb(0 0 0 / .35); pointer-events: none; animation: bg-banner .5s .35s cubic-bezier(.2, 1.6, .4, 1) both; }
+.bg-banner.verloren { background: #d7dde8; font-size: 1.9rem; }
+.bg-konfetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
+.bg-konfetti i { position: absolute; top: -14px; width: 9px; height: 14px; border-radius: 2px; animation: bg-fallen 1.7s ease-in forwards; }
+
+.bingo-niete { flex: 1; min-height: 56px; font: inherit; font-size: 1.15rem; font-weight: 800; color: var(--ink); background: var(--surface); border: 2px dashed var(--line-strong); border-radius: 14px; cursor: pointer; touch-action: manipulation; }
 .bingo-niete:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.bingo-niete:disabled { opacity: 0.6; cursor: default; }
+.bingo-niete:disabled { opacity: .6; cursor: default; }
+.bg-joker, .bg-neu { min-height: 56px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 800; }
+.bg-joker { border-color: var(--star, #e8a800); background: color-mix(in srgb, var(--star, #e8a800) 25%, var(--surface)); }
+.bg-joker.an { background: var(--star, #e8a800); color: #241a00; }
+.bg-neu { flex: 1; }
+.bg-stand { margin: 0; min-height: 1.4em; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Erklärung nach einem Fehler */
+.bg-pruefliste { list-style: none; margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--hint-soft); line-height: 1.55; }
+.bg-pruefliste b { display: inline-block; width: 1.2em; }
+.bg-pruefliste .ok b { color: var(--good); }
+.bg-pruefliste .nein { font-weight: 700; }
+.bg-pruefliste .nein b { color: var(--bad); }
+.bg-pruefkopf { font-weight: 800; }
+.bg-streifen { padding: 10px 14px; border-radius: 14px; background: var(--hint-soft); }
+.bg-streifen-zeile { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 10px; font-weight: 800; text-align: center; }
+.bg-streifen svg { width: 100%; height: 44px; display: block; background: var(--surface); }
+.bg-streifen .eins { fill: #5b8fe0; }
+.bg-streifen .zwei { fill: #e8933a; }
+.bg-streifen .dick { stroke: var(--ink); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.bg-streifen .fein { stroke: var(--ink); stroke-width: 1; opacity: .75; vector-effect: non-scaling-stroke; }
+.bg-streifen .rand { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.bg-zeichen { margin: 0; padding-left: 14px; font-size: 1.3rem; font-weight: 800; line-height: 1.2; }
+.bg-streifen-tipp { margin: 6px 0 0; font-size: .92rem; }
+
+/* Robo Rudi */
+.bg-rudi { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.bg-kopfbild { flex: none; width: 56px; height: 60px; overflow: visible; }
+.bg-kopfbild .kopf { fill: #9fc3de; stroke: #2d5673; stroke-width: 2.5; }
+.bg-kopfbild .ohr { fill: #6b94b3; }
+.bg-kopfbild .antenne { stroke: #2d5673; stroke-width: 2.5; }
+.bg-kopfbild .lampe { fill: #ff7b54; }
+.bg-kopfbild .auge { fill: #fff; stroke: #2d5673; stroke-width: 1.5; }
+.bg-kopfbild .pupille { fill: #132736; }
+.bg-kopfbild .mund { fill: #fff; stroke: #132736; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.bg-rudi.jubel .bg-kopfbild { animation: bg-huepfen .45s ease-in-out 3; }
+.bg-blase { flex: 1; min-width: 0; margin: 0; padding: 6px 12px; border-radius: 14px; background: var(--surface-2); font-weight: 650; line-height: 1.35; animation: bg-blase .3s .35s ease-out both; }
+.bg-mini { display: grid; gap: 3px; flex: none; width: 96px; }
+.bg-rudi.knapp { border: 3px solid var(--bad); }
+.bg-rudi.knapp .bg-kopfbild { animation: bg-huepfen .45s ease-in-out 3; }
+.bg-mini i { aspect-ratio: 1; border-radius: 5px; background: var(--surface-2); border: 1.5px solid var(--line-strong); }
+.bg-mini i.an { background: #3d7fd1; border-color: #24558f; animation: bg-stempeln .4s .35s both; }
+.bg-mini i.reihe { background: var(--star, #e8a800); }
+
+/* Startbild */
+.bg-vorschau { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.bg-vorschau .bg-trommel { width: 82px; height: 88px; }
+.bg-vorschau .bg-kopfbild { width: 46px; height: 50px; }
+.bg-vorkarte { display: grid; grid-template-columns: repeat(3, 42px); gap: 4px; padding: 8px; border-radius: 12px; background: linear-gradient(160deg, #e2574c, #8a5cc4); }
+.bg-vorkarte span { display: flex; align-items: center; justify-content: center; height: 36px; border-radius: 7px; background: var(--surface); color: var(--ink); font-weight: 800; font-size: .85rem; }
+.bg-vorkarte span.an { background: #f7b4cb; color: #3a0b1f; }
+
+/* iPad quer und Beamer: Ausrufer links, Karte rechts */
+@media (orientation: landscape) and (min-width: 900px) {
+  .bingo { max-width: 1100px; }
+  .bg-buehne { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto 1fr; grid-template-areas: "ausrufer brett" "unten brett"; }
+  .bg-brettspalte { max-width: min(100%, calc((100dvh - 350px) / .82 + 20px)); }
+  .bingo-feld { font-size: 1.9rem; }
+  .bingo-karte.g4 .bingo-feld { font-size: 1.5rem; }
+  .bg-ruf { font-size: 1.6rem; }
+}
+@media (orientation: portrait) and (min-width: 700px) {
+  .bg-brettspalte { max-width: min(100%, 465px); }
+  /* Erklärung und Rudi nebeneinander, damit alles auf einen Bildschirm passt */
+  .bg-unten { flex-direction: row; flex-wrap: wrap; align-items: stretch; }
+  .bg-unten > * { flex: 1 1 0; min-width: 0; margin: 0; }
+  .bg-unten > .bg-streifen { flex-basis: 100%; }
+  .bingo-feld { font-size: 1.9rem; }
+  .bingo-karte.g4 .bingo-feld { font-size: 1.5rem; }
+}
+@media (max-width: 480px) {
+  .bg-trommel { width: 72px; height: 78px; }
+  .bg-ruf { font-size: 1.15rem; }
+  .bingo-feld, .bingo-karte.g4 .bingo-feld { font-size: 1.05rem; }
+  .bg-mini { width: 54px; }
+}
+
+@keyframes bg-drehen { from { transform: rotate(-260deg); } }
+@keyframes bg-rollen { from { transform: translateX(-60px) rotate(-12deg) scale(.6); opacity: 0; } }
+@keyframes bg-stempeln { from { transform: scale(2.4) rotate(-30deg); opacity: 0; } }
+@keyframes bg-nein { 25% { transform: translateX(-6px); } 70% { transform: translateX(5px); } }
+@keyframes bg-puls { to { transform: scale(1.04); } }
+@keyframes bg-linie { from { stroke-dashoffset: 1; } }
+@keyframes bg-banner { from { transform: translate(-50%, -50%) rotate(-7deg) scale(.2); opacity: 0; } }
+@keyframes bg-fallen { to { transform: translateY(520px) rotate(520deg); opacity: .2; } }
+@keyframes bg-huepfen { 50% { transform: translateY(-8px); } }
+@keyframes bg-blase { from { opacity: 0; transform: translateY(5px); } }
+@media (prefers-reduced-motion: reduce) {
+  .bg-dreht, .bg-kugel, .bg-stempel, .bingo-feld.falsch, .bingo-karte.joker .bingo-feld:not(.markiert), .bg-linien line, .bg-banner, .bg-rudi.jubel .bg-kopfbild, .bg-rudi.knapp .bg-kopfbild, .bg-blase, .bg-mini i.an { animation: none; }
+  .bg-konfetti { display: none; }
+}

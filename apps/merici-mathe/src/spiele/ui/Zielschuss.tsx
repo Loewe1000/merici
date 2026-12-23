@@ -1,115 +1,183 @@
 // Baustein „Zielschuss“ (Oberfläche): eine Größe auf einer Skala treffen, entweder auf einem Zahlenstrahl (mit Zoom) oder als
-// Winkel (Schenkel drehen). Regeln und Auswertung: ../zielschuss.ts. Bedienung: Antippen, Ziehen, dann wenige Feinschritte.
-// Nach dem Schuss zeigt die App die richtige Stelle, den Abstand und Punkte nach Nähe; danach „Nächste Runde“.
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+// Winkel (Schenkel drehen). Regeln und Auswertung: ../zielschuss.ts. Bühnen: ZielschussSzene.tsx und ZielschussWinkel.tsx.
+// Bedienung: Antippen, Ziehen, dann wenige Feinschritte. Einmal je Spiel darf das Kind einen Goldschuss wagen.
+// Nach dem Schuss fliegt das Geschoss, dann zeigt die App die richtige Stelle, den Abstand und Punkte nach Nähe.
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useGefuehl } from "@schule/kern/src/ui/spiele/gefuehl/kontext";
+import { funken, wenigBewegung } from "@schule/kern/src/ui/spiele/gefuehl/funken";
+import { klang } from "@schule/kern/src/ui/spiele/gefuehl/ton";
+import { ImSpielKopf } from "@schule/kern/src/ui/spiele/kopfSlot";
+import { profil } from "@schule/kern/src/shared/profil";
 import { RichText } from "../../ui/content/richText";
 import {
-  ausschnittVon, begrenzen, bewerte, FEINSCHRITTE, MINDEST_PUNKTE, rastern, reihe, rueckmeldung, rundenPunkte, strahlTipp, werteReihe, winkelAusRichtung, zahlText,
+  ABZUG, ausschnittVon, begrenzen, bewerte, FEINSCHRITTE, goldPunkte, lupeFalschText, MINDEST_PUNKTE, punkteWort, rastern, rueckmeldung, rundenPunkte, strahlTipp, winkelAusRichtung, zahlText,
   zielImAusschnitt, type ZielRunde,
 } from "../zielschuss";
-import { Auftrag, Knopfleiste, Rueckmeldung, RundenKopf, type Runden } from "./runden";
+import { Auftrag, Knopfleiste } from "./runden";
+import { SB, SH, StrahlSzene, X0, X1, type Schussbild, type StrahlThema, type Thema } from "./ZielschussSzene";
+import { CX, CY, WB, WinkelSzene } from "./ZielschussWinkel";
 import "./spiele-mathe.css";
 import "./zielschuss.css";
 
 export interface ZielschussProps {
   runden: ZielRunde[];
+  /** Bühne des Spiels */
+  thema: Thema;
+  /** für den Rekord je Stufe (nur auf diesem Gerät) */
+  stufe: number;
   /** Punkte für „geschafft“ (alle Runden zusammen) */
   mindest?: number;
-  /** zusätzlicher Satz unter der Bedienhilfe (z. B. „Ohne Taschenrechner.“) */
   onFertig: (geschafft: boolean) => void;
 }
 
-export function Zielschuss({ runden, mindest = MINDEST_PUNKTE, onFertig }: ZielschussProps) {
+const KNOPF_TEXT: Record<Thema, string> = { insel: "Feuer!", wiese: "Pfeil abschießen", all: "Rakete starten", leuchtturm: "Licht an!" };
+
+/** Zeilen untereinander: jede Rechnung steht für sich */
+function Zeilen({ text }: { text: string }) {
+  return <>{text.split("\n").map((z, i) => <span key={i} className="zsch-zeile"><RichText text={z} /></span>)}</>;
+}
+
+/** so viele Runden am Stück mit mindestens 2 Punkten, bis zur letzten */
+const serieVon = (punkte: number[]) => punkte.reduce((s, p) => (p >= 2 ? s + 1 : 0), 0);
+
+export function Zielschuss({ runden, thema, stufe, mindest = MINDEST_PUNKTE, onFertig }: ZielschussProps) {
   const [nr, setNr] = useState(0);
   const [punkte, setPunkte] = useState<number[]>([]);
+  const [goldFrei, setGoldFrei] = useState(true);
   const gemeldet = useRef(false);
   const summe = punkte.reduce((a, b) => a + b, 0);
   const letzte = nr === runden.length - 1;
-  const max = runden.length * 3;
+  const rekordKey = `${profil.storage.dot}.zielschuss-rekord:${thema}:${stufe}`;
+  const [rekord] = useState(() => { try { return Number(localStorage.getItem(rekordKey)) || 0; } catch { return 0; } });
   const abschluss = punkte.length === runden.length
-    ? (summe >= mindest ? `Geschafft! ${summe} von ${max} Punkten.` : `${summe} von ${max} Punkten. Für diese Stufe brauchst du ${mindest}.`)
+    ? (summe >= mindest ? `Geschafft! ${punkteWort(summe)} gesammelt.` : `${punkteWort(summe)}. Für diese Stufe brauchst du ${mindest}.`)
+      + (rekord > 0 && summe > rekord ? " Neuer Rekord!" : "")
     : null;
+  useEffect(() => {
+    if (punkte.length !== runden.length || summe <= rekord) return;
+    try { localStorage.setItem(rekordKey, String(summe)); } catch { /* ohne Speicher gibt es keinen Rekord */ }
+  }, [punkte.length, runden.length, summe, rekord, rekordKey]);
+  const { melde } = useGefuehl();
 
-  const schuss = (p: number) => {
-    const neu = [...punkte, p];
-    setPunkte(neu);
-    if (neu.length === runden.length && !gemeldet.current) {
-      gemeldet.current = true;
-      onFertig(neu.reduce((a, b) => a + b, 0) >= mindest);
-    }
-  };
+  const schuss = (p: number) => setPunkte((alt) => (alt.length > nr ? alt : [...alt, p]));
+  // Das Ende meldet sich erst, wenn man den letzten Schuss gesehen hat
+  const fertig = useRef(onFertig);
+  fertig.current = onFertig;
+  useEffect(() => {
+    if (punkte.length !== runden.length || gemeldet.current) return;
+    const uhr = setTimeout(() => { gemeldet.current = true; fertig.current(punkte.reduce((a, b) => a + b, 0) >= mindest); }, 1900);
+    return () => clearTimeout(uhr);
+  }, [punkte, runden.length, mindest]);
 
   return (
-    <div className={"zsch" + (runden[0]?.art === "winkel" ? " winkel" : "")}>
-      <Schuss key={nr} r={runden[nr]} nr={nr} anzahl={runden.length} summe={summe} mindest={mindest} letzte={letzte} abschluss={abschluss} onSchuss={schuss} onWeiter={() => setNr(nr + 1)} />
+    <div className={"zsch thema-" + thema}>
+      <Schuss key={nr} r={runden[nr]} runden={runden} rekord={rekord} thema={thema} nr={nr} anzahl={runden.length} punkte={punkte} mindest={mindest} letzte={letzte} abschluss={abschluss} goldFrei={goldFrei}
+        onGold={() => setGoldFrei(false)} onSchuss={schuss} onWeiter={() => { setNr(nr + 1); melde("runde"); }} />
     </div>
   );
 }
 
+/** 0 bis 1 in `ms` Millisekunden, sobald `an` gesetzt ist (bei „weniger Bewegung“ sofort 1) */
+function useFlug(an: boolean, ms: number): number {
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    if (!an) return;
+    if (wenigBewegung()) { setT(1); return; }
+    let bild = 0;
+    const start = performance.now();
+    const lauf = (jetzt: number) => {
+      const x = Math.min(1, Math.max(0, (jetzt - start) / ms));
+      setT(x);
+      if (x < 1) bild = requestAnimationFrame(lauf);
+    };
+    bild = requestAnimationFrame(lauf);
+    // Falls der Browser im Hintergrund keine Bilder zeichnet, kommt das Ergebnis trotzdem
+    const sicher = setTimeout(() => setT(1), ms + 250);
+    return () => { cancelAnimationFrame(bild); clearTimeout(sicher); };
+  }, [an, ms]);
+  return t;
+}
+
 // ---------- eine Runde ----------
 
-const SB = 800, SH = 260, X0 = 50, X1 = 750, LY = 140; // Strahl: Breite/Höhe der Zeichnung, Enden, Höhe der Achse
-const WB = 560, CX = 280, CY = 280, ARM = 200, BOGEN = 70; // Winkel: Zeichnung, Scheitelpunkt, Schenkellänge, Bogen
-const RAD = Math.PI / 180;
 /** Weg in Pixeln, bis aus einem Tipp eine Ziehbewegung wird */
 const TIPP_WEG = 12;
-
-/** Beschriftung im SVG: Brüche „3/4“ und „1 2/3“ gestapelt mit Bruchstrich, sonst Text */
-function Beschr({ x, y, text, anker = "middle", klasse }: { x: number; y: number; text: string; anker?: "start" | "middle" | "end"; klasse?: string }) {
-  const m = /^(?:(\d+) )?(\d+)\/(\d+)$/.exec(text.replace(/\u00a0/g, " "));
-  if (!m) return <text className={klasse} x={x} y={y} textAnchor={anker}>{text}</text>;
-  const breite = Math.max(m[2].length, m[3].length) * 11 + 8;
-  const ganz = m[1] ? m[1].length * 12 + 6 : 0;
-  const xc = anker === "start" ? x + ganz + breite / 2 : anker === "end" ? x - breite / 2 : x + ganz / 2;
-  return (
-    <g className={klasse}>
-      {m[1] && <text x={xc - breite / 2 - 4} y={y} textAnchor="end">{m[1]}</text>}
-      <text x={xc} y={y - 8} textAnchor="middle" className="bruch">{m[2]}</text>
-      <line x1={xc - breite / 2} x2={xc + breite / 2} y1={y - 5} y2={y - 5} className="bruchstrich" />
-      <text x={xc} y={y + 14} textAnchor="middle" className="bruch">{m[3]}</text>
-    </g>
-  );
+/** Zusätzlicher Himmel über der Strahl-Bühne: je höher der Bildschirm, desto mehr Platz für Flug und Sammlung */
+function useHimmel(): number {
+  const messe = () => (window.matchMedia("(orientation: landscape) and (min-width: 900px)").matches ? 160 : window.innerWidth >= 600 ? 220 : 90);
+  const [h, setH] = useState(messe);
+  useEffect(() => {
+    const neu = () => setH(messe());
+    window.addEventListener("resize", neu);
+    return () => window.removeEventListener("resize", neu);
+  }, []);
+  return h;
 }
 
 const stellenVon = (x: number) => { const s = String(x); const i = s.indexOf("."); return i < 0 ? 0 : s.length - i - 1; };
 
-function Schuss({ r, nr, anzahl, summe, mindest, letzte, abschluss, onSchuss, onWeiter }: {
-  r: ZielRunde; nr: number; anzahl: number; summe: number; mindest: number; letzte: boolean; abschluss: string | null; onSchuss: (p: number) => void; onWeiter: () => void;
+function Schuss({ r, runden, rekord, thema, nr, anzahl, punkte, mindest, letzte, abschluss, goldFrei, onGold, onSchuss, onWeiter }: {
+  r: ZielRunde; runden: ZielRunde[]; rekord: number; thema: Thema; nr: number; anzahl: number; punkte: number[]; mindest: number; letzte: boolean; abschluss: string | null;
+  goldFrei: boolean; onGold: () => void; onSchuss: (p: number) => void; onWeiter: () => void;
 }) {
   const z = r.zoom;
   const [wert, setWert] = useState<number | null>(null);
   const [phase, setPhase] = useState<"grob" | "fein">(z ? "grob" : "fein");
   const [fv, setFv] = useState<number | null>(null);
-  const [erg, setErg] = useState<{ punkte: number; tipp: number } | null>(null);
+  const [erg, setErg] = useState<(Schussbild & { p: number }) | null>(null);
+  const [gold, setGold] = useState(false);
   const [vf, setVf] = useState<{ ok: boolean; text: string } | null>(null);
   /** bleibt auch nach „Zurück“ gesetzt */
   const [probeFalsch, setProbeFalsch] = useState(false);
+  const [lupeNeu, setLupeNeu] = useState(false);
+  const [codeOk, setCodeOk] = useState(false);
+  const [codeFalsch, setCodeFalsch] = useState<string[]>([]);
+  const abzug: boolean | "lupe" | "code" = probeFalsch || (codeFalsch.length ? "code" : lupeNeu ? "lupe" : false);
+  const oben = useHimmel();
   /** noch erlaubte Feinschritte in dieser Runde */
   const [rest, setRest] = useState(FEINSCHRITTE);
   /** Fingerdruck: Wert wird erst beim Loslassen (Tipp, höchstens 12 px Weg) oder nach erkennbarer Ziehbewegung gesetzt */
   const druck = useRef<{ x: number; y: number; gezogen: boolean } | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const { melde } = useGefuehl();
+
+  const winkel = r.art === "winkel";
+  const t = useFlug(!!erg, winkel ? 950 : 1300);
+  const da = !!erg && t >= 1;
+  const gewirkt = useRef(false);
+  useEffect(() => {
+    if (!da || !erg || gewirkt.current) return;
+    gewirkt.current = true;
+    onSchuss(erg.p);
+    // „true“: Wirkung ohne Zählen, sonst zeigt das Ende „Fehler 0“, auch nach lauter Fehlschüssen
+    if (erg.p >= 3) {
+      melde("richtig", true);
+      const preis = svgRef.current?.querySelector(".zsch-preis, .zsch-schiff, .zsch-peng");
+      if (preis) funken(preis, { anzahl: 18, weite: 90 });
+    } else if (erg.p === 2) melde("teil", true);
+    else if (erg.p === 1) klang("plopp");
+    else melde("daneben", true);
+  }, [da, erg, melde, onSchuss]);
 
   const imZoom = !!z && phase === "fein" && fv != null;
   const zielDrin = fv != null && zielImAusschnitt(r, fv);
-  const gezoomt = imZoom && (!erg || zielDrin);
+  // Falscher Ausschnitt: nach dem Einschlag zurück auf die ganze Strecke, dort sieht man das Ziel
+  const gezoomt = imZoom && (!da || zielDrin);
   const sichtVon = gezoomt && fv != null ? fv : r.von;
   const sichtBis = gezoomt && fv != null && z ? fv + z.breite : r.bis;
   const schritt = imZoom && z ? z.schritt : r.schritt;
-  const winkel = r.art === "winkel";
   const grob = !!z && phase === "grob";
 
   const aufPunkt = (e: PointerEvent<SVGSVGElement>, tippen: boolean) => {
     const svg = svgRef.current;
-    if (!svg) return;
-    const rc = svg.getBoundingClientRect();
-    const vx = ((e.clientX - rc.left) / rc.width) * (winkel ? WB : SB);
-    const vy = ((e.clientY - rc.top) / rc.height) * (winkel ? WB : SH);
+    const ctm = svg?.getScreenCTM();
+    if (!ctm) return;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
     if (!winkel) {
-      const w = sichtVon + ((vx - X0) / (X1 - X0)) * (sichtBis - sichtVon);
+      const w = sichtVon + ((p.x - X0) / (X1 - X0)) * (sichtBis - sichtVon);
       setWert(strahlTipp(w, schritt[0], sichtVon, sichtBis, grob));
     } else {
-      const w = winkelAusRichtung(vx - CX, vy - CY, r.basis ?? 0, r.drehsinn ?? 1, tippen ? null : wert);
+      const w = winkelAusRichtung(p.x - CX, p.y - CY, r.basis ?? 0, r.drehsinn ?? 1, tippen ? null : wert);
       setWert(begrenzen(rastern(w, schritt[0]), 0, 360));
     }
   };
@@ -127,9 +195,11 @@ function Schuss({ r, nr, anzahl, summe, mindest, letzte, abschluss, onSchuss, on
   };
   const schiessen = () => {
     if (wert == null || erg) return;
-    const p = rundenPunkte(bewerte(r, wert).punkte, probeFalsch);
-    setErg({ punkte: p, tipp: wert });
-    onSchuss(p);
+    const sicher = rundenPunkte(bewerte(r, wert).punkte, !!abzug);
+    const p = gold ? goldPunkte(sicher) : sicher;
+    if (gold) onGold();
+    klang("plopp");
+    setErg({ punkte: sicher, p, tipp: wert, gold });
   };
   const hineinzoomen = () => {
     if (wert == null || !z) return;
@@ -137,201 +207,147 @@ function Schuss({ r, nr, anzahl, summe, mindest, letzte, abschluss, onSchuss, on
     setWert(null); // im Ausschnitt neu und bewusst tippen
     setPhase("fein");
   };
-  const zurueck = () => { setPhase("grob"); setFv(null); setVf(null); };
-  const frageOffen = !!r.vorfrage && imZoom && !vf?.ok && !erg;
+  const zurueck = () => { setPhase("grob"); setFv(null); setVf(null); setWert(null); };
+  /** Tank der Rakete: leer, halb (Code gelöst), voll (Vergleich gelöst) */
+  const tank = r.vorfrage ? (erg || vf?.ok ? 2 : codeOk ? 1 : 0) : null;
+  const lupeFalsch = !!r.vorfrage && imZoom && !zielDrin && !erg && fv != null ? lupeFalschText(r, fv) : null;
+  const frageOffen = !!r.vorfrage && imZoom && !vf?.ok && !erg && !lupeFalsch;
+  const lupeNeuWaehlen = () => { setLupeNeu(true); setGold(false); zurueck(); };
   const antworte = (a: "kleiner" | "groesser") => {
     const v = r.vorfrage;
     if (!v) return;
-    if (a === v.antwort) { setVf({ ok: true, text: v.richtig }); return; }
+    if (a === v.antwort) { setVf({ ok: true, text: v.richtig }); melde("teil", true); return; }
     setProbeFalsch(true);
-    setVf({ ok: false, text: `${v.falsch} Diese Runde gibt 1 Punkt weniger.` });
+    melde("daneben", true);
+    setVf({ ok: false, text: `${v.falsch}\nDiese Runde gibt ${punkteWort(ABZUG)} weniger.` });
+  };
+  const zuende = (w: string) => {
+    const c = r.vorfrage?.code;
+    if (!c) return;
+    if (w === c.loesung) { setCodeOk(true); klang("treffer"); return; }
+    setCodeFalsch((alt) => [...alt, w]);
+    melde("daneben", true);
   };
 
-  // Rückmeldung (nur nach einer Aktion); Bedienhinweise stehen in der Auftragskarte
-  let art: "info" | "gut" | "falsch" = "info";
-  let zeilen: string[] | null = null;
-  if (erg) {
-    art = erg.punkte >= 2 ? "gut" : erg.punkte === 1 ? "info" : "falsch";
-    zeilen = rueckmeldung(r, erg.tipp, erg.punkte, fv, probeFalsch);
-    if (erg.punkte === 3) zeilen = zeilen.slice(0, -1); // bei voller Punktzahl ohne Denkanstoß
-    if (abschluss) zeilen = [...zeilen, abschluss];
-  } else if (vf && imZoom) {
-    art = vf.ok ? "gut" : "falsch";
-    zeilen = [vf.text];
-  }
-  // Der Rahmen zeigt Runde x/y im Kopf; Zielschuss zählt Punkte statt Herzen
-  const kopf: Runden = {
-    runde: nr, runden: anzahl, fehler: 0, fehlerMax: 0, wartet: false, vorbei: false,
-    meldung: zeilen ? { art, text: zeilen.join(" ") } : null,
-    richtig: () => {}, falsch: () => {}, info: () => {}, gut: () => {}, daneben: () => {}, beenden: () => {},
-  };
+  const zeilen = da && erg ? rueckmeldung(r, erg.tipp, erg.punkte, fv, abzug, erg.gold) : null;
+  if (zeilen && erg && erg.p >= 3) zeilen.pop(); // bei Volltreffer ohne Denkanstoß
+  const art = !erg ? (vf?.ok ? "gut" : "falsch") : erg.p >= 2 ? "gut" : erg.p === 1 ? "info" : "falsch";
+
+  const summe = punkte.reduce((a, b) => a + b, 0);
+  const serie = serieVon(punkte);
+  const tafel = (
+    <span className="zsch-tafel" role="img" aria-label={`${summe} Punkte, Ziel ${mindest}`}>
+      {serie >= 2 && <b className="zsch-serie" key={serie} aria-hidden="true">{serie} in Folge!</b>}
+      <span className="zsch-felder" aria-hidden="true">
+        {Array.from({ length: anzahl }, (_, i) => <i key={i} className={i < punkte.length ? "p" + Math.min(3, punkte[i]) + (punkte[i] > 3 ? " gold" : "") : i === nr ? "jetzt" : ""}>{i < punkte.length ? punkte[i] : ""}</i>)}
+      </span>
+      <span aria-hidden="true"><strong>{summe}</strong> / {mindest}</span>
+      {rekord > 0 && <span className="zsch-rekord" aria-hidden="true">Rekord {rekord}</span>}
+    </span>
+  );
 
   const knopfText = (d: number) => `${d < 0 ? "−" : "+"}${zahlText(Math.abs(d), stellenVon(Math.abs(d)))}${r.einheit}`;
-  const richtung = r.spiegel ? "Du darfst den Winkel auf beiden Seiten des festen Schenkels bauen." : (r.drehsinn ?? 1) === 1 ? "Gemessen wird gegen den Uhrzeigersinn." : "Gemessen wird im Uhrzeigersinn.";
-  const phasenHinweis = !erg && !frageOffen && imZoom && z && fv != null ? `Ausschnitt von ${z.text(fv)} bis ${z.text(fv + z.breite)}. Tippe jetzt genau.` : "";
-  const angaben = [winkel ? richtung : "", phasenHinweis].filter(Boolean).join(" ");
+  const richtung = r.spiegel ? "Du darfst auf beiden Seiten des Stegs leuchten." : (r.drehsinn ?? 1) === 1 ? "Miss vom Steg gegen den Uhrzeigersinn." : "Miss vom Steg im Uhrzeigersinn.";
+  const phasenHinweis = !erg && !frageOffen && imZoom && z && fv != null ? `Lupe von ${z.text(fv)} bis ${z.text(fv + z.breite)}. Ziele jetzt genau.` : "";
+  const schatzrunde = thema === "insel" && letzte && !erg ? "Königstruhe! Diese Runde bringt doppeltes Gold." : "";
+  const angaben = [winkel ? richtung : "", schatzrunde, phasenHinweis].filter(Boolean).join(" ");
 
   return (
     <>
-      <RundenKopf r={kopf} />
-      <Auftrag angaben={angaben || undefined} kennzahl={<><strong>{summe}</strong> Punkte, Ziel {mindest}</>}>
+      <ImSpielKopf><span className="sm-kopf"><span className="sm-runde">Runde {nr + 1}/{anzahl}</span></span></ImSpielKopf>
+      <Auftrag angaben={angaben || undefined} kennzahl={tafel}>
         <RichText text={r.aufgabe} />
       </Auftrag>
-      <Rueckmeldung r={kopf} />
-      <div className={"zsch-spiel" + (winkel ? " winkel" : "")}>
-      <div className={"zsch-brett" + (winkel ? " winkel" : "")}>
-        <svg
-          ref={svgRef}
-          className={"zsch-svg" + (winkel ? " winkel" : "")}
-          viewBox={winkel ? `0 0 ${WB} ${WB}` : `0 0 ${SB} ${SH}`}
-          role="img"
-          aria-label={winkel ? "Winkel zum Einstellen" : "Skala zum Antippen"}
-          tabIndex={0}
-          onKeyDown={taste}
-          onPointerDown={(e) => { if (erg) return; e.currentTarget.setPointerCapture(e.pointerId); druck.current = { x: e.clientX, y: e.clientY, gezogen: false }; }}
-          onPointerMove={(e) => {
-            const d = druck.current;
-            if (!d || erg) return;
-            if (!d.gezogen && Math.hypot(e.clientX - d.x, e.clientY - d.y) > TIPP_WEG) d.gezogen = true;
-            if (d.gezogen) aufPunkt(e, wert == null);
-          }}
-          onPointerUp={(e) => { const d = druck.current; druck.current = null; if (d && !d.gezogen && !erg) aufPunkt(e, true); }}
-          onPointerCancel={() => { druck.current = null; }}
-        >
-          {winkel ? <WinkelZeichnung r={r} wert={wert} fertig={!!erg} /> : <StrahlZeichnung r={r} wert={wert} erg={erg} sichtVon={sichtVon} sichtBis={sichtBis} gezoomt={gezoomt} />}
-        </svg>
-      </div>
-
-      <div className="zsch-seite">
-      {!erg && !frageOffen && !grob && (
-        <div className="zsch-knoepfe" role="group" aria-label="Genauer einstellen">
-          {[-schritt[0], schritt[0]].map((d) => (
-            <button key={d} type="button" className="button zsch-knopf" disabled={wert == null || rest <= 0} onClick={() => schieben(d)}
-              aria-label={`${d < 0 ? "kleiner" : "größer"} um ${knopfText(Math.abs(d)).slice(1)}`}>{knopfText(d)}</button>
-          ))}
-          <span className="zsch-rest" aria-live="polite">{rest === 1 ? "noch 1 Feinschritt" : rest === 0 ? "keine Feinschritte mehr" : `noch ${rest} Feinschritte`}</span>
+      <div className={"zsch-spiel" + (winkel ? " winkel" : " strahl")}>
+        <div className={"zsch-brett" + (winkel ? " winkel" : "") + (da && erg && erg.p >= 3 ? " beben" : "")}>
+          <svg
+            ref={svgRef}
+            className={"zsch-svg" + (winkel ? " winkel" : "") + (erg ? " fertig" : "")}
+            viewBox={winkel ? `0 0 ${WB} ${WB}` : `0 ${-oben} ${SB} ${SH + oben}`}
+            role="img"
+            aria-label={winkel ? "Winkel zum Einstellen" : "Skala zum Antippen"}
+            tabIndex={0}
+            onKeyDown={taste}
+            onPointerDown={(e) => { if (erg) return; e.currentTarget.setPointerCapture(e.pointerId); druck.current = { x: e.clientX, y: e.clientY, gezogen: false }; }}
+            onPointerMove={(e) => {
+              const d = druck.current;
+              if (!d || erg) return;
+              if (!d.gezogen && Math.hypot(e.clientX - d.x, e.clientY - d.y) > TIPP_WEG) d.gezogen = true;
+              if (d.gezogen) aufPunkt(e, wert == null);
+            }}
+            onPointerUp={(e) => { const d = druck.current; druck.current = null; if (d && !d.gezogen && !erg) aufPunkt(e, true); }}
+            onPointerCancel={() => { druck.current = null; }}
+          >
+            {winkel
+              ? <WinkelSzene r={r} wert={wert} erg={erg} t={t} da={da} gold={erg ? erg.gold : gold} />
+              : <StrahlSzene thema={thema as StrahlThema} r={r} wert={wert} erg={erg} t={t} da={da} sichtVon={sichtVon} sichtBis={sichtBis} gezoomt={gezoomt} gold={erg ? erg.gold : gold}
+                  oben={oben} serie={serie} tank={tank} letzte={letzte}
+                  sammlung={{ beute: punkte.map((p, i) => ({ p, name: runden[i].zielText.split("≈ ")[1] ?? "" })), anzahl, mindest, neu: da }} />}
+          </svg>
         </div>
-      )}
 
-      {frageOffen && r.vorfrage && <p className="sm-aufgabe"><RichText text={r.vorfrage.frage} /></p>}
-      <Knopfleiste>
-        {/* Mit Vorfrage gilt der Ausschnitt: die Frage nennt k,5 und würde sonst das richtige Fenster verraten */}
-        {!erg && imZoom && !r.vorfrage && <button type="button" className="button" onClick={zurueck}>Zurück zur ganzen Strecke</button>}
-        {frageOffen && (
-          <>
-            <button type="button" className="button" onClick={() => antworte("kleiner")}>kleiner</button>
-            <button type="button" className="button" onClick={() => antworte("groesser")}>größer</button>
-          </>
-        )}
-        {!erg && z && phase === "grob" && <button type="button" className="button primary" disabled={wert == null} onClick={hineinzoomen}>Hier hineinzoomen</button>}
-        {!erg && !frageOffen && !(z && phase === "grob") && <button type="button" className="button primary" disabled={wert == null} onClick={schiessen}>Schuss abgeben</button>}
-        {erg && !letzte && <button type="button" className="button primary" autoFocus onClick={onWeiter}>Nächste Runde</button>}
-      </Knopfleiste>
+        <div className="zsch-seite">
+          {/* Fester Platz unter der Bühne: erst Bedienung, nach dem Schuss die Auswertung. So springt nichts. */}
+          <div className="zsch-mitte" role="status" aria-live="polite">
+            {zeilen ? (
+              <div className={`sm-meldung zsch-auswertung ${art}`}>
+                <p><strong><RichText text={zeilen[0]} /></strong></p>
+                {zeilen.length > 1 && <p><Zeilen text={zeilen.slice(1).join("\n")} /></p>}
+                {abschluss && <p><strong>{abschluss}</strong></p>}
+              </div>
+            ) : erg ? null : lupeFalsch ? (
+              <div className="sm-meldung falsch zsch-auswertung"><p><Zeilen text={lupeFalsch.join("\n")} /></p></div>
+            ) : frageOffen && r.vorfrage && !codeOk ? (
+              <div className="zsch-probe zsch-code">
+                <p className="zsch-code-titel">Zündcode: lade den Treibstoff</p>
+                <p className="sm-aufgabe">{r.vorfrage.code.frage}</p>
+                <div className="zsch-code-wahl">
+                  {r.vorfrage.code.wahl.map((w) => (
+                    <button key={w} type="button" className="button zsch-knopf" disabled={codeFalsch.includes(w)} onClick={() => zuende(w)}>{w}</button>
+                  ))}
+                </div>
+                {codeFalsch.length > 0 && <p className="sm-meldung falsch"><span><Zeilen text={`${r.vorfrage.code.hilfe}\nDiese Runde gibt ${punkteWort(ABZUG)} weniger.`} /></span></p>}
+              </div>
+            ) : frageOffen && r.vorfrage ? (
+              <div className="zsch-probe">
+                <p className="zsch-code-titel">{r.vorfrage.code.frage.replace("Rechne ", "").replace(".", "")} = {r.vorfrage.code.loesung}</p>
+                <p className="sm-aufgabe"><RichText text={r.vorfrage.frage} /></p>
+                <button type="button" className="button zsch-knopf" onClick={() => antworte("kleiner")}>kleiner</button>
+                <button type="button" className="button zsch-knopf" onClick={() => antworte("groesser")}>größer</button>
+                {vf && <p className="sm-meldung falsch"><span><Zeilen text={vf.text} /></span></p>}
+              </div>
+            ) : (
+              <>
+                {vf && <p className={`sm-meldung ${art}`}><span><Zeilen text={vf.text} /></span></p>}
+                {!grob && (
+                  <div className="zsch-knoepfe" role="group" aria-label="Genauer einstellen">
+                    {[-schritt[0], schritt[0]].map((d) => (
+                      <button key={d} type="button" className="button zsch-knopf" disabled={wert == null || rest <= 0} onClick={() => schieben(d)}
+                        aria-label={`${d < 0 ? "kleiner" : "größer"} um ${knopfText(Math.abs(d)).slice(1)}`}>{knopfText(d)}</button>
+                    ))}
+                    <span className="zsch-rest">{rest === 1 ? "noch 1 Feinschritt" : rest === 0 ? "keine Feinschritte mehr" : `noch ${rest} Feinschritte`}</span>
+                    {goldFrei && !abzug && (
+                      <button type="button" className="button zsch-knopf zsch-goldknopf" aria-pressed={gold} onClick={() => { setGold(!gold); klang("plopp"); }}>
+                        <i aria-hidden="true" /> Goldschuss
+                      </button>
+                    )}
+                  </div>
+                )}
+                {grob && <p className="zsch-hinweis">{wert == null ? "Tippe zuerst grob, wo die Zahl liegt." : "Passt der Bereich? Dann nimm die Lupe."}</p>}
+                {gold && !grob && <p className="zsch-hinweis">Volltreffer gibt 6 Punkte. Alles andere gibt 0.</p>}
+              </>
+            )}
+          </div>
+          <Knopfleiste>
+            {/* Mit Vorfrage gilt der Ausschnitt: die Frage nennt k,5 und würde sonst das richtige Fenster verraten */}
+            {!erg && imZoom && !r.vorfrage && <button type="button" className="button" onClick={zurueck}>Zurück zur ganzen Strecke</button>}
+            {!erg && grob && <button type="button" className="button primary" disabled={wert == null} onClick={hineinzoomen}>Mit der Lupe hinein</button>}
+            {lupeFalsch && <button type="button" className="button primary" onClick={lupeNeuWaehlen}>{lupeNeu || codeFalsch.length || probeFalsch ? "Neu wählen" : `Neu wählen (${punkteWort(ABZUG)} weniger)`}</button>}
+            {!erg && !frageOffen && !grob && !lupeFalsch && <button type="button" className="button primary" disabled={wert == null} onClick={schiessen}>{KNOPF_TEXT[thema]}</button>}
+            {da && !letzte && <button type="button" className="button primary" autoFocus onClick={onWeiter}>Nächste Runde</button>}
+          </Knopfleiste>
+        </div>
       </div>
-      </div>
-    </>
-  );
-}
-
-// ---------- Zeichnung: Zahlenstrahl ----------
-
-export function StrahlZeichnung({ r, wert, erg, sichtVon, sichtBis, gezoomt }: {
-  r: ZielRunde; wert: number | null; erg: { punkte: number; tipp: number } | null; sichtVon: number; sichtBis: number; gezoomt: boolean;
-}) {
-  const z = r.zoom;
-  const x = (w: number) => X0 + ((w - sichtVon) / (sichtBis - sichtVon)) * (X1 - X0);
-  const marken = gezoomt && z ? reihe(sichtVon, sichtBis, z.markenAbstand, z.text) : r.marken;
-  const striche = gezoomt && z ? werteReihe(sichtVon, sichtBis, z.strichAbstand) : (erg && r.stricheDanach) || r.striche;
-  const xz = x(r.ziel);
-  const xm = wert == null ? null : x(wert);
-  const anker = xz < 120 ? "start" : xz > SB - 120 ? "end" : "middle";
-  const dist = erg ? Math.abs(erg.tipp - r.ziel) : 0;
-  return (
-    <>
-      <line className="zsch-achse" x1={X0 - 12} y1={LY} x2={X1 + 12} y2={LY} />
-      {striche.map((w) => <line key={"s" + w} className="zsch-strich" x1={x(w)} y1={LY - 9} x2={x(w)} y2={LY + 9} />)}
-      {marken.map((m) => (
-        <g key={"m" + m.wert}>
-          <line className="zsch-marke" x1={x(m.wert)} y1={LY - 15} x2={x(m.wert)} y2={LY + 15} />
-          <Beschr klasse="zsch-text" x={x(m.wert)} y={LY + 44} text={m.text} />
-        </g>
-      ))}
-      {erg && xm != null && Math.abs(xm - xz) > 4 && (
-        <g className="zsch-abstand">
-          <line x1={xm} y1={LY + 76} x2={xz} y2={LY + 76} />
-          <line x1={xm} y1={LY + 68} x2={xm} y2={LY + 84} />
-          <line x1={xz} y1={LY + 68} x2={xz} y2={LY + 84} />
-          <text className="zsch-text klein" x={(xm + xz) / 2} y={LY + 108}>{zahlText(dist, r.stellen)}{r.einheit}</text>
-        </g>
-      )}
-      {erg && (
-        <g className="zsch-ziel">
-          <line x1={xz} y1={LY - 36} x2={xz} y2={LY + 36} />
-          <Beschr x={xz} y={LY - 50} text={r.zielText} anker={anker} />
-        </g>
-      )}
-      {xm != null && (
-        <g className="zsch-marker">
-          <line x1={xm} y1={62} x2={xm} y2={LY} />
-          <circle cx={xm} cy={40} r={22} />
-          <circle className="punkt" cx={xm} cy={40} r={6} />
-        </g>
-      )}
-    </>
-  );
-}
-
-// ---------- Zeichnung: Winkel ----------
-
-export function WinkelZeichnung({ r, wert, fertig }: { r: ZielRunde; wert: number | null; fertig: boolean }) {
-  const basis = r.basis ?? 0;
-  const dreh = r.drehsinn ?? 1;
-  const m = (w: number) => basis + dreh * w;
-  const pt = (w: number, rad: number) => ({ x: CX + rad * Math.cos(m(w) * RAD), y: CY - rad * Math.sin(m(w) * RAD) });
-  // Sektor mit dem gewerteten Winkel; liegt der Schenkel bei „spiegel“ auf der anderen Seite, wird dort gezeichnet
-  const sektor = (w: number, rad: number, d: 1 | -1 = dreh): string => {
-    const a = pt(0, rad);
-    const b = { x: CX + rad * Math.cos((basis + d * w) * RAD), y: CY - rad * Math.sin((basis + d * w) * RAD) };
-    return `M ${CX} ${CY} L ${a.x} ${a.y} A ${rad} ${rad} 0 ${w > 180 ? 1 : 0} ${d === 1 ? 0 : 1} ${b.x} ${b.y} Z`;
-  };
-  const voll = (w: number) => w >= 359.5;
-  const fest = pt(0, ARM);
-  const bew = wert == null ? null : pt(wert, ARM);
-  const ziel = pt(r.ziel, ARM);
-  const zielBeschr = pt(r.ziel, ARM + 38);
-  return (
-    <>
-      {(r.hilfslinien ?? []).map((h) => {
-        const e = pt(h.wert, ARM + 10);
-        const b = pt(h.wert, ARM + 40);
-        return (
-          <g key={h.wert} className="zsch-hilfslinie">
-            <line x1={CX} y1={CY} x2={e.x} y2={e.y} />
-            <text x={b.x} y={b.y} textAnchor="middle" dominantBaseline="middle">{h.text}</text>
-          </g>
-        );
-      })}
-      {wert != null && wert > 0 && (voll(wert) ? <circle className="zsch-sektor" cx={CX} cy={CY} r={BOGEN} /> : (
-        r.spiegel && wert > 180
-          ? <path className="zsch-sektor" d={sektor(360 - wert, BOGEN, dreh === 1 ? -1 : 1)} />
-          : <path className="zsch-sektor" d={sektor(wert, BOGEN)} />
-      ))}
-      {fertig && (voll(r.ziel) ? <circle className="zsch-zielbogen" cx={CX} cy={CY} r={BOGEN + 18} /> : <path className="zsch-zielbogen" d={sektor(r.ziel, BOGEN + 18)} />)}
-      <line className="zsch-schenkel fest" x1={CX} y1={CY} x2={fest.x} y2={fest.y} />
-      {fertig && (
-        <g className="zsch-ziel">
-          <line className="zsch-zielschenkel" x1={CX} y1={CY} x2={ziel.x} y2={ziel.y} />
-          <text x={zielBeschr.x} y={zielBeschr.y} textAnchor="middle" dominantBaseline="middle">{r.zielText}</text>
-        </g>
-      )}
-      {bew && (
-        <g className="zsch-marker">
-          <line className="zsch-schenkel beweglich" x1={CX} y1={CY} x2={bew.x} y2={bew.y} />
-          <circle cx={bew.x} cy={bew.y} r={22} />
-          <circle className="punkt" cx={bew.x} cy={bew.y} r={6} />
-        </g>
-      )}
-      <circle className="zsch-scheitel" cx={CX} cy={CY} r={7} />
     </>
   );
 }

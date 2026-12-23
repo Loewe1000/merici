@@ -1,0 +1,27 @@
+// Kleine Vorschaubilder für die Startseiten der Spiele (nur SVG, keine Dateien).
+import type { ReactNode } from "react";
+import { registriereSpielUi } from "@schule/kern/src/ui/spiele/registry";
+
+const Feld = ({ farbe = "#101a33", children }: { farbe?: string; children: ReactNode }) => (
+  <svg viewBox="0 0 240 150" width="100%" style={{ maxWidth: 320 }} aria-hidden="true">
+    <rect width="240" height="150" rx="14" fill={farbe} />
+    {children}
+  </svg>
+);
+const kristall = (x: number, y: number) => <path d={`M${x} ${y - 14}L${x + 9} ${y}L${x} ${y + 14}L${x - 9} ${y}Z`} fill="#58e6f2" stroke="#eafdff" strokeWidth="2" />;
+
+const BILDER: Record<string, ReactNode> = {
+  "ebenen-baumeister": <Feld><path d="M30 95L150 35L215 80L95 140Z" fill="#7cf7ff" fillOpacity=".3" stroke="#7cf7ff" strokeWidth="3" />{kristall(85, 100)}{kristall(130, 72)}{kristall(170, 82)}<path d="M125 85V25m-8 12l8 -12l8 12" stroke="#ffd35c" strokeWidth="4" fill="none" /></Feld>,
+  "lotsen-spiel": <Feld><path d="M30 120L90 95H215L165 135Z" fill="#3d8bff" fillOpacity=".45" stroke="#8ab8ff" strokeWidth="3" /><path d="M130 45V112" stroke="#ffd35c" strokeWidth="3" strokeDasharray="7 5" /><path d="M108 34l44 14M108 48l44 -14" stroke="#cfd8f3" strokeWidth="4" /><rect x="118" y="32" width="24" height="18" rx="7" fill="#ffd35c" /><path d="M130 100h14v14" fill="none" stroke="#3ee08f" strokeWidth="3" /></Feld>,
+  "fairness-labor": <Feld farbe="#fbe9c8">{[0, 1, 2, 3, 4, 5].map((i) => <path key={i} d={`M${i * 40} 0h40v22a20 16 0 0 1 -40 0Z`} fill={i % 2 ? "#fff" : "#e0543f"} />)}<g transform="translate(85 92)"><circle r="42" fill="#e0543f" /><path d="M0 0V-42A42 42 0 0 1 40 13Z" fill="#f2b705" /><path d="M0 0L40 13A42 42 0 0 1 -25 34Z" fill="#2f7fd0" /><circle r="6" fill="#7a4b12" /></g><path d="M162 62h44l-4 68h-36Z" fill="#fff8" stroke="#46688a" strokeWidth="4" />{[120, 111, 102].map((y) => <ellipse key={y} cx="184" cy={y} rx="15" ry="5" fill="#f2b705" />)}</Feld>,
+  "pruefplan-planer": <Feld farbe="#232c44"><rect y="95" width="240" height="14" fill="#5a647f" />{[20, 60, 100, 140, 180, 220].map((x) => <circle key={x} cx={x} cy="102" r="5" fill="#2b3350" />)}{[28, 112, 192].map((x, i) => <rect key={x} x={x} y="68" width="30" height="26" rx="4" fill={i === 1 ? "#d79a52" : "#8d6b8f"} />)}<path d="M98 0h58v34h-18v16h-22V34H98Z" fill="#8894b8" /><path d="M104 123l10 10l20 -22" stroke="#3ee08f" strokeWidth="7" fill="none" /></Feld>,
+  "glocken-passer": <Feld farbe="#f1f4f8">{[14, 30, 62, 92, 66, 34, 12].map((h, i) => <rect key={i} x={30 + i * 26} y={130 - h} width="22" height={h} fill="#8aa6c4" />)}<path d="M20 128C75 128 85 34 119 34S163 128 222 128" fill="none" stroke="#d95830" strokeWidth="4" /><circle cx="119" cy="34" r="10" fill="#ffd35c" stroke="#10233f" strokeWidth="2.5" /></Feld>,
+  "konfidenz-faenger": <Feld farbe="#0b4f73">{[[60, 150], [80, 170], [105, 190], [50, 110], [90, 165], [70, 155]].map(([a, b], i) => <path key={i} d={`M${a} ${22 + i * 15}H${b}m0 -5v10M${a} ${17 + i * 15}v10`} stroke={i === 3 ? "#ff7b6b" : "#8ef0b4"} strokeWidth="4" />)}<g transform="translate(120 128)"><path d="M12 0l18 -11v22Z" fill="#ff9d3c" /><ellipse rx="20" ry="12" fill="#ffd35c" /><circle cx="-9" cy="-3" r="2.5" fill="#10233f" /></g></Feld>,
+  "gauss-werkstatt": <Feld farbe="#3a2a1c">{[0, 1, 2].map((z) => [0, 1, 2, 3].map((k) => <rect key={`${z}${k}`} x={26 + k * 48 + (k === 3 ? 6 : 0)} y={18 + z * 40} width="40" height="32" rx="7" fill={k < z ? "#1f7a4d" : k === z ? "#ffd35c" : "#eef1f5"} />))}{[[46, 98], [46, 138], [94, 138]].map(([x, y]) => <text key={`${x}${y}`} x={x} y={y - 4} textAnchor="middle" fill="#fff" fontSize="19" fontWeight="800">0</text>)}</Feld>,
+  "funktionsbaukasten": <Feld farbe="#f1f4f8"><rect x="14" y="92" width="212" height="12" rx="6" fill="#8894a8" />{[["x", 24], ["ln", 96], ["·2", 168]].map(([t, x], i) => <g key={t}><rect x={x} y="50" width="50" height="42" rx="9" fill="#fff" stroke="#2c8a6e" strokeWidth="3" /><text x={Number(x) + 25} y="78" textAnchor="middle" fontSize="20" fontWeight="800" fill="#14233b">{t}</text><circle cx={Number(x) + 25} cy="123" r={10 + i} fill="#e8a800" /></g>)}<path d="M20 40C70 40 120 12 220 14" fill="none" stroke="#d95830" strokeWidth="4" /></Feld>,
+  "stausee-manager": <Feld farbe="#bfe3f8"><path d="M0 75L55 30L100 80L150 40L240 95V150H0Z" fill="#7fae86" /><path d="M0 80H150V150H0Z" fill="#2f8fd0" /><path d="M0 80q12 -6 25 0t25 0t25 0t25 0t25 0t25 0" fill="none" stroke="#8fd0f5" strokeWidth="5" /><path d="M145 55H166L180 150H145Z" fill="#b9bec6" stroke="#666e78" strokeWidth="3" /><rect x="180" y="128" width="60" height="22" fill="#2f8fd0" />{[186, 212].map((x) => <g key={x}><rect x={x} y="112" width="20" height="18" fill="#f5e6c8" /><path d={`M${x - 3} 113L${x + 10} 100L${x + 23} 113Z`} fill="#b8432f" /></g>)}</Feld>,
+  "scharen-detektiv": <Feld><path d="M20 20Q120 220 220 20" fill="none" stroke="#7fb6ff" strokeWidth="4" /><path d="M60 14Q120 240 180 14" fill="none" stroke="#ffb35c" strokeWidth="4" />{kristall(56, 72)}{kristall(158, 78)}</Feld>,
+  "sigma-wanderung": <Feld>{[6, 12, 28, 56, 82, 90, 70, 44, 22, 9, 4].map((h, i) => <rect key={i} x={27 + i * 17} y={130 - h} width="15" height={h} fill={i > 2 && i < 8 ? "#3ee08f" : "#ff7b6b"} />)}<path d="M77 28V130H163V28" fill="none" stroke="#3ee08f" strokeWidth="4" />{[[60, 45], [112, 16], [135, 30], [190, 60]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="6" fill="#ffd35c" />)}</Feld>,
+};
+
+for (const [id, bild] of Object.entries(BILDER)) registriereSpielUi(id, { vorschau: () => <>{bild}</> });

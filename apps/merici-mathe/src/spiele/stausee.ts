@@ -156,3 +156,33 @@ export function seeRunde(stufe: SStufe, rnd: Rnd): SeeRunde {
   }
   throw new Error("See-Runde nicht erzeugt");
 }
+
+/** Wie oft ändert sich der Abfluss von Block zu Block? (Maß für ruhigen Betrieb) */
+export const wechsel = (abfluss: number[]) => abfluss.reduce((n, a, i) => n + (i > 0 && a !== abfluss[i - 1] ? 1 : 0), 0);
+
+/** kleinste Zahl von Änderungen, mit der der Tag überhaupt gelingt */
+export function minWechsel(r: SeeRunde): number {
+  let stufe = new Map<string, { p: number; a: number; w: number }>();
+  for (let i = 0; i < BLOECKE; i++) {
+    const neu = new Map<string, { p: number; a: number; w: number }>();
+    const von = i === 0 ? [{ p: r.start, a: -1, w: 0 }] : [...stufe.values()];
+    for (const z of von) {
+      for (let a = r.min[i]; a <= r.max; a += SCHRITT) {
+        if (r.sprung != null && z.a >= 0 && Math.abs(a - z.a) > r.sprung) continue;
+        const p = z.p + DAUER * (r.zufluss[i] - a);
+        if (p < r.pegelMin || p > r.pegelMax) continue;
+        const w = z.w + (z.a >= 0 && z.a !== a ? 1 : 0), k = `${p}|${a}`;
+        const alt = neu.get(k);
+        if (!alt || alt.w > w) neu.set(k, { p, a, w });
+      }
+    }
+    stufe = neu;
+  }
+  return Math.min(...[...stufe.values()].map((z) => z.w));
+}
+
+/** Sterne für ruhigen Betrieb (nur für einen gelungenen Tag) */
+export function ruheSterne(r: SeeRunde, abfluss: number[]): number {
+  const mehr = wechsel(abfluss) - minWechsel(r);
+  return mehr <= 0 ? 3 : mehr <= 2 ? 2 : 1;
+}

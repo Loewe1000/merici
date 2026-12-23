@@ -3,7 +3,7 @@
 // Läuft mit: npx tsx --import ../../packages/luecken/src/logic/css-stub.mjs --test src/spiele/mandala.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ALLE_MODI, bahn, bahnenZahl, besteSymmetrie, gleichZellen, LEER, mandalaRunde, tippe, unterschied, zug, type Modus, type Stand } from "./mandala";
+import { ALLE_MODI, bahn, bahnenZahl, besteSymmetrie, gleichZellen, LEER, mandalaRunde, probeModus, tippe, unterschied, zug, type Modus, type Stand } from "./mandala";
 import { zufall } from "./zufall";
 
 test("Bilder: Achsen, Punkt, Drehung im 6×6-Feld", () => {
@@ -85,3 +85,10 @@ for (const stufe of [1, 2, 3] as const) {
     if (stufe === 1) assert.ok(gesehen.size >= 3);
   });
 }
+
+test("Probe nennt nie eine Symmetrie, die das Vorbild nicht hat (Wahl zwischen den Tipps gewechselt)", () => {
+  for (const stufe of [1, 2, 3] as const) for (let seed = 1; seed <= 100; seed++) {
+    const r = mandalaRunde(stufe, zufall(seed * 31));
+    for (const wahl of r.waehlbar) assert.notEqual(bahnenZahl(probeModus(wahl, r.n, r.zellen, r.modus), r.n, r.zellen), null);
+  }
+});

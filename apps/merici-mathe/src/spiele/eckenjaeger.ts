@@ -90,6 +90,9 @@ const MERKSATZ: Record<Figur, string> = {
   Drachen: "Ein Drachen hat zwei Paare gleich langer Nachbarseiten.",
 };
 
+/** Nach „ergibt …“ (Akkusativ): „einen Drachen“ */
+export const artAkkusativ = (art: Art): string => (art === "Drachen" ? "einen Drachen" : MIT_ARTIKEL[art]);
+
 /** „ein Rechteck“, „eine Raute“ … */
 export const artMitArtikel = (art: Art): string => MIT_ARTIKEL[art];
 

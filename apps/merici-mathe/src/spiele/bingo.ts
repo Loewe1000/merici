@@ -30,6 +30,16 @@ export interface BingoAufgabe {
   allgemein: string;
   /** Begründung nach der richtigen Antwort */
   lob?: string;
+  /** die Bedingungen einzeln als Schildchen auf der Kugel (statt des Fließtexts, der dann vorgelesen wird) */
+  chips?: { text: string; art: "ja" | "nein" | "info" }[];
+  /** weitere Felder, die auch richtig sind (dann wählt das Kind eines davon) */
+  auch?: string[];
+  /** Begründung je richtigem Feld, wenn sie vom Feld abhängt */
+  lobJe?: Record<string, string>;
+  /** Prüfliste je falschem Feld: jede Bedingung mit Haken oder Kreuz (Teiler-Bingo) */
+  pruefung?: Record<string, { was: string; ok: boolean }[]>;
+  /** Bild zur Erklärung nach einem Fehler (Bruch-Bingo): die beiden Brüche als Streifen */
+  streifen?: { a: [number, number]; b: [number, number]; plus: boolean; kd: number };
 }
 
 export interface BingoKarte {
@@ -74,6 +84,54 @@ export function aufgabenBisZiel(karte: BingoKarte, folge: readonly BingoAufgabe[
   return Infinity;
 }
 
+/** alle Feld-IDs, die zu einer Aufgabe richtig sind */
+export const richtigeIds = (a: BingoAufgabe): string[] => (a.ziel ? [a.ziel, ...(a.auch ?? [])] : []);
+
+/** noch freie Feldnummern, die zur Aufgabe passen (leer: „kein freies Feld passt“) */
+export function freiePassende(felder: readonly BingoFeld[], a: BingoAufgabe, markiert: ReadonlySet<number>): number[] {
+  const ids = new Set(richtigeIds(a));
+  return felder.flatMap((f, i) => (ids.has(f.id) && !markiert.has(i) ? [i] : []));
+}
+
+/** Wenn die Kugeln leer sind: alle Aufgaben, die noch ein freies Feld haben, und eine Niete kommen wieder in die Trommel */
+export function neueKugeln(karte: BingoKarte, markiert: ReadonlySet<number>, rnd: () => number): BingoAufgabe[] {
+  const offen = karte.aufgaben.filter((a) => freiePassende(karte.felder, a, markiert).length > 0);
+  return mischen(rnd, [...offen, ...mischen(rnd, karte.nieten).slice(0, 1)]);
+}
+
+/** so viele Felder fehlen noch bis zu `ziel` vollen Reihen (gemeinsame Felder zählen einmal) */
+export function fehltBis(markiert: ReadonlySet<number>, n: number, ziel: number): number {
+  const noetig = ziel - volleReihen(markiert, n).length;
+  if (noetig <= 0) return 0;
+  const offen = alleReihen(n).map((z) => z.filter((i) => !markiert.has(i))).filter((z) => z.length);
+  if (noetig === 1) return Math.min(...offen.map((z) => z.length));
+  return Math.min(...offen.flatMap((a, i) => offen.slice(i + 1).map((b) => new Set([...a, ...b]).size)));
+}
+
+/** das beste der möglichen Felder: das, nach dem am wenigsten fehlt (bei Gleichstand: das in den meisten offenen Reihen) */
+export function besterZug(n: number, markiert: ReadonlySet<number>, kandidaten: readonly number[], ziel: number): number {
+  const reihen = alleReihen(n);
+  const wert = (i: number) => {
+    const neu = new Set(markiert).add(i);
+    const staerke = reihen.filter((r) => r.includes(i)).reduce((s, r) => s + 4 ** r.filter((j) => neu.has(j)).length, 0);
+    return -fehltBis(neu, n, ziel) * 1e6 + staerke;
+  };
+  return [...kandidaten].sort((a, b) => wert(b) - wert(a))[0];
+}
+
+/** Stärke der Gegnerfigur: wie oft sie einen Ruf verpasst und ob sie ihr Feld klug wählt */
+export interface Gegner { patzer: number; klug: boolean }
+
+/** Die Gegnerin hat dieselben Werte, aber anders verteilt */
+export const gegnerKarte = (karte: BingoKarte, rnd: () => number): BingoFeld[] => mischen(rnd, karte.felder);
+
+/** Welches Feld stempelt die Gegnerin? null: keines (passt nicht oder verpasst) */
+export function gegnerZug(felder: readonly BingoFeld[], karte: BingoKarte, a: BingoAufgabe, markiert: ReadonlySet<number>, g: Gegner, rnd: () => number): number | null {
+  const frei = freiePassende(felder, a, markiert);
+  if (!frei.length || rnd() < g.patzer) return null;
+  return g.klug ? besterZug(karte.groesse, markiert, frei, karte.reihen) : frei[Math.floor(rnd() * frei.length)];
+}
+
 /** Reihenfolge, in der die Aufgaben samt Nieten gezogen werden */
 export const aufgabenFolge = (karte: BingoKarte, rnd: () => number): BingoAufgabe[] => mischen(rnd, [...karte.aufgaben, ...karte.nieten]);
 
@@ -104,6 +162,12 @@ export function pruefeKarte(karte: BingoKarte): string[] {
   const ziele = karte.aufgaben.map((a) => a.ziel);
   if (new Set(ziele).size !== ziele.length) p.push("zwei Aufgaben mit demselben Ergebnisfeld");
   const zielSet = new Set(ziele);
+  for (const a of [...karte.aufgaben, ...karte.nieten]) {
+    for (const t of a.auch ?? []) {
+      if (!ids.has(t)) p.push(`Zweites Feld ${t} von „${a.text}“ fehlt`);
+      if (a.typisch.includes(t) || a.hinweise[t]) p.push(`Richtiges Feld ${t} hat einen Fehlerhinweis bei „${a.text}“`);
+    }
+  }
   for (const a of karte.aufgaben) {
     if (!ids.has(a.ziel)) p.push(`Ergebnis von „${a.text}“ fehlt auf der Karte`);
     if (a.typisch.length === 0) p.push(`„${a.text}“ hat keinen Ablenker mit typischem Fehler`);
@@ -131,11 +195,15 @@ export interface AufgabeRoh {
   text: string;
   ergebnis: BingoFeld;
   /** typische Fehler: Ergebnis und Denkanstoß */
-  fehler: { feld: BingoFeld; hinweis: string }[];
+  /** `roh`: der Fehlerwert so, wie er beim Rechnen entsteht (z. B. „9/36“); steht er anders auf dem Feld, nennt der Hinweis beides */
+  fehler: { feld: BingoFeld; hinweis: string; roh?: string }[];
   allgemein?: string;
   lob?: string;
   /** Denkanstoß für ein falsches Feld, das kein typischer Fehler ist */
   sonst?: (f: BingoFeld) => string;
+  /** dasselbe Ergebnis anders geschrieben (für Zwillingsfelder), oder null */
+  zwilling?: (rnd: () => number) => BingoFeld | null;
+  streifen?: BingoAufgabe["streifen"];
 }
 
 export interface KartenForm {
@@ -146,7 +214,19 @@ export interface KartenForm {
   reihen: 1 | 2;
   /** Zahl der Aufgaben ohne passendes Feld */
   nieten: number;
+  /** so viele Ergebnisse stehen zweimal (verschieden geschrieben) auf der Karte: dann wählt das Kind */
+  zwillinge?: number;
 }
+
+/** Bruch oder gemischte Zahl als Formel */
+const formel = (t: string) => {
+  const m = t.match(/^(?:(\d+) )?(\d+)\/(\d+)$/);
+  return m ? `$${m[1] ? m[1] + "\\," : ""}\\frac{${m[2]}}{${m[3]}}$` : t;
+};
+const gleichWert = (anzeige: string, roh?: string) => (roh && roh !== anzeige ? `${formel(anzeige)} ist dasselbe wie ${formel(roh)}. ` : "");
+
+/** Wert eines Feldes ohne die Kennung der Schreibweise (Zwillinge haben die ID „wert~schreibweise“) */
+export const wertVon = (id: string) => id.split("~")[0];
 
 /**
  * Baut eine Karte aus einem Aufgabenpool oder gibt null zurück (dann mit anderem Zufall noch einmal versuchen).
@@ -155,7 +235,8 @@ export interface KartenForm {
  */
 export function baueKarte(pool: readonly AufgabeRoh[], form: KartenForm, rnd: () => number): BingoKarte | null {
   const n = form.groesse;
-  const anzAblenker = n * n - form.aufgaben;
+  const zw = form.zwillinge ?? 0;
+  const anzAblenker = n * n - form.aufgaben - zw;
   const gewaehlt: AufgabeRoh[] = [];
   const ergIds = new Set<string>();
   const ergAnz = new Set<string>();
@@ -177,6 +258,14 @@ export function baueKarte(pool: readonly AufgabeRoh[], form: KartenForm, rnd: ()
   }
   if (gewaehlt.length < form.aufgaben) return null;
 
+  const zwillinge = new Map<AufgabeRoh, BingoFeld>();
+  for (const a of mischen(rnd, gewaehlt)) {
+    if (zwillinge.size >= zw) break;
+    const f = a.zwilling?.(rnd);
+    if (f && !anzeigen.has(f.anzeige) && !ergAnz.has(f.anzeige)) { zwillinge.set(a, f); anzeigen.add(f.anzeige); }
+  }
+  if (zwillinge.size < zw) return null;
+
   // auffüllen mit weiteren typischen Fehlern
   for (const f of mischen(rnd, gewaehlt.flatMap((a) => a.fehler.map((e) => e.feld)))) {
     if (ablenker.size >= anzAblenker) break;
@@ -189,23 +278,27 @@ export function baueKarte(pool: readonly AufgabeRoh[], form: KartenForm, rnd: ()
   const felder: BingoFeld[] = new Array(n * n);
   const ziele = mischen(rnd, gewaehlt);
   plaetze.forEach((platz, k) => { felder[platz] = ziele[k].ergebnis; });
-  const ab = mischen(rnd, [...ablenker.values()]);
+  const ab = mischen(rnd, [...ablenker.values(), ...zwillinge.values()]);
   for (let i = 0; i < n * n; i++) if (!felder[i]) felder[i] = ab.pop()!;
 
   const fertig = (a: AufgabeRoh): BingoAufgabe => {
     const allgemein = a.allgemein ?? "Dieses Feld passt nicht. Rechne noch einmal nach.";
     const hinweise: Record<string, string> = {};
     const typisch: string[] = [];
-    for (const f of felder) if (f.id !== a.ergebnis.id && a.sonst) hinweise[f.id] = a.sonst(f);
+    const richtig = (f: BingoFeld) => wertVon(f.id) === a.ergebnis.id;
+    for (const f of felder) if (!richtig(f) && a.sonst) hinweise[f.id] = a.sonst(f);
     for (const e of a.fehler) {
-      if (felder.some((f) => f.id === e.feld.id) && e.feld.id !== a.ergebnis.id) { hinweise[e.feld.id] = e.hinweis; typisch.push(e.feld.id); }
+      if (e.feld.id === a.ergebnis.id) continue;
+      for (const f of felder) if (wertVon(f.id) === e.feld.id) { hinweise[f.id] = gleichWert(f.anzeige, e.roh) + e.hinweis; typisch.push(f.id); }
     }
-    return { text: a.text, ziel: a.ergebnis.id, hinweise, typisch, allgemein, lob: a.lob };
+    const auch = felder.filter((f) => f.id !== a.ergebnis.id && richtig(f)).map((f) => f.id);
+    return { text: a.text, ziel: a.ergebnis.id, auch, hinweise, typisch, allgemein, lob: a.lob, streifen: a.streifen };
   };
   const feldIds = new Set(felder.map((f) => f.id));
   const feldAnz = new Set(felder.map((f) => f.anzeige));
+  const feldWerte = new Set(felder.map((f) => wertVon(f.id)));
   const nieten = gemischt
-    .filter((a) => !feldIds.has(a.ergebnis.id) && !feldAnz.has(a.ergebnis.anzeige) && a.fehler.some((e) => feldIds.has(e.feld.id)))
+    .filter((a) => !feldWerte.has(a.ergebnis.id) && !feldAnz.has(a.ergebnis.anzeige) && a.fehler.some((e) => feldIds.has(e.feld.id)))
     .slice(0, form.nieten);
   if (nieten.length < form.nieten) return null;
 

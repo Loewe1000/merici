@@ -1,8 +1,6 @@
-// Angaben der Klasse-5-Spiele dieser Reihe (Kapitel 2 Rechenpfad, 3 Eckenjäger, 4 Zaunbauer und Flächen-Domino,
+// Angaben der Klasse-5-Spiele dieser Reihe (Kapitel 2 Rechenpfad, 3 Eckenjäger, 4 Zaunbauer und Inselbauer,
 // 5 Bauplan-Baumeister). Ohne React, damit Browser und Server dieselbe Liste kennen. Angemeldet in index.ts.
 import type { SpielAnmeldung } from "@schule/kern/src/spiele";
-import { FLAECHEN_DOMINO } from "./flaechenDomino";
-import { DOMINO_ANLEITUNG, DOMINO_ZIEL } from "./domino-spiele";
 
 export const KLASSE5_SPIELE: SpielAnmeldung[] = [
   {
@@ -51,33 +49,33 @@ export const KLASSE5_SPIELE: SpielAnmeldung[] = [
     },
   },
   {
-    block: "spiel-flaechen-domino", // Kl. 5 · 4 Flächeninhalt und Umfang
+    block: "spiel-flaechen-domino", // Kl. 5 · 4 Flächeninhalt und Umfang (Inselbauer, früher Flächen-Domino; Block und Spiel-Id sind geblieben)
     solo: {
-      id: FLAECHEN_DOMINO.id,
-      titel: "Flächen-Domino",
-      kurz: "Figuren, ihre Fläche und ihr Umfang gehören zusammen. Rechne nach und lege die Kette.",
+      id: "domino-flaeche",
+      titel: "Inselbauer",
+      kurz: "Baue Inseln aus Kacheln, die genau die bestellte Fläche und Küstenlänge haben.",
       stufen: {
-        1: "Offene Kette aus 6 Steinen, Flächen von Rechtecken und Quadraten, 1 Fangstein.",
-        2: "Kreis aus 8 Steinen, Fläche und Umfang gemischt, 2 Fangsteine.",
-        3: "Kreis aus 10 Steinen, L-Figuren und Rechtecke aus Teilangaben, 3 Fangsteine.",
+        1: "Rechteckige Inseln mit bestellter Fläche und Küste.",
+        2: "Beliebige Formen rund um Felsen, die schon im Wasser stehen.",
+        3: "Die kürzeste Küste und die größte Fläche finden.",
       },
-      ziel: DOMINO_ZIEL,
-      anleitung: DOMINO_ANLEITUNG,
+      ziel: "Baue 4 Inseln, mit höchstens 3 falschen Versuchen.",
+      anleitung: "Tippe ins Wasser, um eine Kachel zu setzen. Tippe auf Land, um sie wegzunehmen. Jede Kachel ist 1 m breit.",
     },
   },
   {
     block: "spiel-bauplan-baumeister", // Kl. 5 · 5 Volumen und Oberflächeninhalt
     solo: {
       id: "bauplan-baumeister",
-      titel: "Bauplan-Baumeister",
-      kurz: "Baue aus Würfeln Türme auf einem Bauplan. Jeder Auftrag nennt die Zahl der Würfel und eine Oberfläche, die du treffen sollst.",
+      titel: "Würfelstadt",
+      kurz: "Baue Häuser aus Würfeln nach Auftrag. Mit jedem fertigen Haus wächst deine Stadt.",
       stufen: {
-        1: "Baue genau so viele Würfel mit dieser Oberfläche, nur 4 Messungen.",
-        2: "Baue mit genau n Würfeln die kleinste Oberfläche, live sichtbar.",
+        1: "Bauplan nachbauen und kleine Häuser mit passender Oberfläche bauen.",
+        2: "Größere Häuser: Oberfläche genau treffen, möglichst klein und möglichst groß.",
         3: "Die Oberfläche wird nicht angezeigt. Du bestimmst sie selbst.",
       },
-      ziel: "Erfülle alle Aufträge, mit höchstens 5 Fehlversuchen in Stufe 2, sonst 3.",
-      anleitung: "Tippe ein Feld an, um dort einen Würfel zu setzen. Mit „Wegnehmen“ entfernst du einen Würfel.",
+      ziel: "Erfülle alle Bauaufträge, mit höchstens 4 Fehlversuchen in Stufe 2, sonst 3.",
+      anleitung: "Tippe ein Feld an, um dort einen Würfel zu setzen. Mit „Abreißen“ nimmst du einen weg. Mit dem Finger kannst du die Baustelle drehen.",
     },
   },
 ];

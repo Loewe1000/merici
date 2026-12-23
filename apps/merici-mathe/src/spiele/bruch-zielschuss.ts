@@ -59,6 +59,21 @@ function ziehe(rnd: Zufall, gruppen: Ziel[][], rest: Ziel[], n: number): Ziel[] 
   return mische(rnd, gewaehlt);
 }
 
+/** In welche Teile die Zeichnung nach dem Schuss zerlegt und abzählt (aus der Schreibweise des Ziels) */
+function teilungVon(z: Ziel): ZielRunde["teilung"] {
+  const br = /^(?:(\d+) )?(\d+)\/(\d+)$/.exec(z.text);
+  if (br) {
+    const ganze = Number(br[1] ?? 0), p = Number(br[2]), q = Number(br[3]);
+    return { von: ganze, schritt: 1 / q, anzahl: p, ganze };
+  }
+  if (z.text.endsWith("%")) {
+    const p = Math.round(z.wert * 100);
+    if (p % 25 === 0) return { von: 0, schritt: 0.25, anzahl: p / 25 };
+    return { von: 0, schritt: 0.1, anzahl: Math.floor(p / 10) };
+  }
+  return { von: 0, schritt: 0.1, anzahl: Math.floor(z.wert * 10 + 1e-9) };
+}
+
 export function bruchRunden(stufe: 1 | 2 | 3, rnd: Zufall = Math.random): ZielRunde[] {
   let gewaehlt: Ziel[];
   if (stufe === 1) {
@@ -76,6 +91,7 @@ export function bruchRunden(stufe: 1 | 2 | 3, rnd: Zufall = Math.random): ZielRu
     gewaehlt = ziehe(rnd, [pro, pro, gem, gem, unech], [...pro, ...gem, ...unech], 5);
   }
   return gewaehlt.map((z): ZielRunde => {
+    const teilung = teilungVon(z);
     const bis = stufe === 3 ? 2 : 1;
     const gemeinsam = {
       art: "strahl" as const,
@@ -87,9 +103,11 @@ export function bruchRunden(stufe: 1 | 2 | 3, rnd: Zufall = Math.random): ZielRu
       stellen: 2,
       einheit: "",
       tipp: z.tipp,
+      teilung,
+      stricheDanach: teilung ? werteReihe(0, bis, teilung.schritt) : undefined,
     };
     if (stufe === 1) {
-      return { ...gemeinsam, marken: reihe(0, 1, 1, zahlText), striche: [0.5], stricheDanach: werteReihe(0, 1, 1 / (z.teile ?? 10)), schritt: [0.01, 0.05], toleranz: [0.04, 0.08, 0.15] };
+      return { ...gemeinsam, marken: reihe(0, 1, 1, zahlText), striche: [0.5], schritt: [0.01, 0.05], toleranz: [0.04, 0.08, 0.15] };
     }
     if (stufe === 2) {
       return { ...gemeinsam, marken: [{ wert: 0, text: "0" }, { wert: 0.5, text: "1/2" }, { wert: 1, text: "1" }], striche: werteReihe(0, 1, 0.25), schritt: [0.01, 0.05], toleranz: [0.03, 0.06, 0.12] };

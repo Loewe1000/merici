@@ -73,6 +73,16 @@ export function passung(r: Pick<GRunde, "grenzen" | "haeufig">, mu: number, sigm
   return s;
 }
 
+/** Anteil der Messwerte zwischen a und b (innerhalb einer Klasse gleichmäßig verteilt angenommen) */
+export function anteilImBereich(r: Pick<GRunde, "grenzen" | "haeufig">, a: number, b: number): number {
+  let s = 0;
+  r.haeufig.forEach((h, i) => {
+    const lo = r.grenzen[i], hi = r.grenzen[i + 1];
+    s += h * Math.max(0, Math.min(1, (Math.min(b, hi) - Math.max(a, lo)) / (hi - lo)));
+  });
+  return s;
+}
+
 // ---------- Daten erzeugen ----------
 
 const norm = (rnd: Rnd) => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());

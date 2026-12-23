@@ -1,0 +1,88 @@
+/* Frachthafen (Frachthafen.tsx). Der Hafen ist eine Zeichnung mit festen Farben (in beiden Farbschemata gut lesbar). */
+.fh-spiel, .fh-brett { display: flex; flex-direction: column; gap: 10px; }
+.fh-ziel { display: inline-block; padding: 0 10px; border-radius: 8px; background: #22324a; color: #fff; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.fh-flaeche { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+@media (orientation: landscape) and (min-width: 800px) { .fh-flaeche { flex-direction: row; } }
+.fh-hafen { position: relative; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+/* Kranhaken an der Schiene: fährt beim Laden mit dem Container mit */
+.fh-haken { position: absolute; z-index: 5; top: 8px; left: 0; transform: translateX(120px); width: 4px; height: 42px; background: #333; pointer-events: none; }
+.fh-haken::after { content: ""; position: absolute; bottom: -8px; left: -9px; width: 22px; height: 10px; border-radius: 3px; background: #333; }
+
+.fh-see { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 300px; border-radius: 18px 18px 0 0; overflow: hidden; background: linear-gradient(#9fd3f5, #e4f5ff 70%); }
+@media (orientation: portrait) { .fh-see { min-height: 420px; } }
+.fh-himmel { position: absolute; top: 0; left: 0; width: 100%; height: 90px; }
+.fh-moewe { animation: fh-moewe 6s ease-in-out infinite alternate; }
+@keyframes fh-moewe { to { transform: translate(60px, 12px); } }
+.fh-schiff { position: relative; z-index: 1; margin: 0 4% ; transform: translateY(calc(var(--tief, 0px))); transition: transform .5s; transform-origin: 50% 100%; }
+.fh-deck { display: flex; align-items: flex-end; justify-content: center; gap: 24px; padding: 0 6%; }
+.fh-raum { flex: 1 1 0; display: flex; flex-wrap: wrap-reverse; justify-content: center; align-items: flex-end; gap: 4px; min-height: 64px; }
+.fh-zwei .fh-raum + .fh-raum { border-left: 6px solid #7a6a55; padding-left: 10px; }
+.fh-hier { align-self: center; padding: 14px 22px; border: 2px dashed #476177; border-radius: 10px; color: #27435c; font-weight: 700; }
+.fh-rumpf { display: block; width: 100%; height: 70px; }
+.fh-wasser { position: relative; z-index: 2; height: 34px; margin-top: -22px; background: #1684c4; opacity: .92;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='34' preserveAspectRatio='none'%3E%3Cpath d='M0 9q15-12 30 0t30 0V34H0z'/%3E%3C/svg%3E") repeat-x; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='34' preserveAspectRatio='none'%3E%3Cpath d='M0 9q15-12 30 0t30 0V34H0z'/%3E%3C/svg%3E") repeat-x; animation: fh-welle 3s linear infinite; }
+@keyframes fh-welle { to { -webkit-mask-position: 60px 0; mask-position: 60px 0; } }
+.fh-schwer .fh-schiff { transform: translateY(20px) rotate(3deg); }
+.fh-leicht .fh-schiff { transform: translateY(-8px) rotate(-3deg); }
+.fh-faehrt .fh-schiff { animation: fh-fahrt 2.1s cubic-bezier(.5, 0, .9, .6) .2s forwards; }
+@keyframes fh-fahrt { to { transform: translateX(115%); } }
+
+.fh-kai { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 10px 16px; border-radius: 0 0 18px 18px; background: #8a8f99; border-top: 8px solid #5d626b; }
+.fh-kiste { display: inline-flex; align-items: baseline; justify-content: center; gap: 3px; min-width: 92px; min-height: 56px; padding: 0 10px; border: 0; border-radius: 6px; font: inherit; color: #fff; align-content: center; line-height: 56px;
+  background: repeating-linear-gradient(90deg, var(--k) 0 10px, color-mix(in srgb, var(--k) 82%, #000) 10px 13px); box-shadow: inset 0 0 0 3px rgb(0 0 0 / .25), 0 3px 5px rgb(0 0 0 / .3); }
+button.fh-kiste { cursor: pointer; }
+button.fh-kiste:active:not(:disabled) { transform: scale(.95); }
+button.fh-kiste:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.fh-kiste-zahl { font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px rgb(0 0 0 / .5); }
+.fh-kiste-t { font-size: .95rem; font-weight: 700; }
+.fh-fest { opacity: .95; outline: 2px dashed #fff; outline-offset: -6px; }
+.fh-f0 { --k: #2459b8; } .fh-f1 { --k: #b9540e; } .fh-f2 { --k: #237a43; } .fh-f3 { --k: #7b3aa8; } .fh-f4 { --k: #b0355a; } .fh-f5 { --k: #4a5568; }
+.fh-von-bord { outline: 3px dashed #ffd34d; outline-offset: 2px; }
+.fh-luecke { min-width: 92px; min-height: 56px; border: 2px dashed rgb(255 255 255 / .6); border-radius: 6px; }
+
+.fh-tafel { flex: none; align-self: flex-start; min-width: 170px; padding: 10px 18px; border-radius: 14px; background: #1f3d33; color: #f2f7f4; border: 5px solid #8a6a45; font-variant-numeric: tabular-nums; font-size: 1.3rem; }
+.fh-tafel p { display: flex; justify-content: flex-end; margin: 0; gap: 0; white-space: nowrap; }
+.fh-tafel .fh-tafel-titel { justify-content: flex-start; font-size: .95rem; font-weight: 700; opacity: .8; }
+.fh-plus { margin-right: auto; padding-right: 18px; }
+.fh-null { opacity: .45; }
+.fh-summe { border-top: 2px solid #f2f7f4; font-weight: 800; }
+.fh-soll { color: #ffd34d; }
+.fh-soll .fh-plus { font-size: 1rem; align-self: center; }
+@media (orientation: portrait) { .fh-tafel { align-self: center; } }
+
+/* Wetter je Schiff */
+.fh-w-abend .fh-see { background: linear-gradient(#f7a86b, #ffe3bd 70%); }
+.fh-w-sturm .fh-see { background: linear-gradient(#7d8a9c, #c3ccd6 70%); }
+.fh-w-nacht .fh-see { background: linear-gradient(#101c3d, #2c4a78 70%); }
+.fh-w-nacht .fh-wasser, .fh-w-sturm .fh-wasser { background: #0f5a8a; }
+.fh-w-nacht .fh-hier { color: #fff; border-color: #cfe0ff; }
+.fh-w-sturm .fh-wasser { height: 44px; margin-top: -30px; animation-duration: 1.2s; }
+.fh-w-sturm .fh-schiff:not(.fh-x) { animation: fh-schaukelt 2.4s ease-in-out infinite alternate; }
+.fh-w-sturm .fh-schwer .fh-schiff, .fh-w-sturm .fh-leicht .fh-schiff { animation: none; }
+.fh-w-sturm .fh-faehrt .fh-schiff { animation: fh-fahrt 2.1s cubic-bezier(.5, 0, .9, .6) .2s forwards; }
+@keyframes fh-schaukelt { from { rotate: -0.8deg; } to { rotate: 0.8deg; } }
+.fh-regen { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(105deg, transparent 0 17px, rgb(255 255 255 / .35) 17px 19px); background-size: 120px 120px; animation: fh-regnet .5s linear infinite; }
+@keyframes fh-regnet { to { background-position: -32px 120px; } }
+.fh-blitz { animation: fh-blitz 3.5s linear infinite; }
+@keyframes fh-blitz { 0%, 90%, 100% { opacity: 0; } 92%, 96% { opacity: 1; } }
+.fh-stern { animation: fh-blink 1.6s ease-in-out infinite alternate; }
+@keyframes fh-blink { to { opacity: .3; } }
+/* Flotte am Horizont */
+.fh-flotte { position: absolute; left: 12px; top: 92px; display: flex; gap: 14px; }
+.fh-fern { width: 56px; height: 34px; animation: fh-kommt-an 1s ease-out; }
+@keyframes fh-kommt-an { from { transform: translateX(120px); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) { .fh-regen, .fh-blitz, .fh-stern, .fh-fern, .fh-w-sturm .fh-schiff:not(.fh-x), .fh-moewe, .fh-wasser, .fh-faehrt .fh-schiff { animation: none; } .fh-schiff { transition: none; } }
+
+/* Schiffswahl vor jeder Fahrt */
+.fh-angebote { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.fh-angebot { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 14px 10px 16px; border-radius: 18px; border: 3px solid #123a5c; font: inherit; text-align: center; cursor: pointer; color: #10243a; }
+.fh-angebot-klein { background: linear-gradient(#bfe3f6, #e9f6fd); }
+.fh-angebot-gross { background: linear-gradient(#56657a, #8d9bad); color: #fff; }
+.fh-angebot svg { width: 100%; max-width: 340px; height: auto; }
+.fh-angebot:active:not(:disabled) { transform: translateY(3px); }
+.fh-angebot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.fh-angebot-name { font-size: 1.35rem; font-weight: 800; }
+.fh-angebot-ziel { padding: 3px 10px; border-radius: 10px; background: #22324c; color: #fff; font-size: 1.2rem; font-weight: 800; }
+.fh-angebot-punkte { font-size: 1.15rem; font-weight: 800; }
+.fh-fern-gross { transform: scale(1.35); margin-inline: 6px; }

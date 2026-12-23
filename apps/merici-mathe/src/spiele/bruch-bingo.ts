@@ -1,6 +1,6 @@
 // Bruch-Bingo (Klasse 6, Kapitel 2): Brüche addieren und subtrahieren. Die Ablenker sind die Ergebnisse der typischen
 // Fehler (Nenner mitaddiert, Zähler nicht erweitert, Ganze vergessen, falsches Rechenzeichen).
-import { karteAusPool, type AufgabeRoh, type BingoFeld, type BingoKarte, type KartenForm } from "./bingo";
+import { karteAusPool, wertVon, type AufgabeRoh, type BingoFeld, type BingoKarte, type KartenForm } from "./bingo";
 import { ganzZufall, mischen } from "./ui/runden";
 
 export type Stufe = 1 | 2 | 3;
@@ -21,7 +21,15 @@ export function bruchText(b: Bruch): string {
 const feld = (b: Bruch): BingoFeld => ({ id: bid(b), anzeige: bruchText(b) });
 const gueltig = (n: number, d: number) => Number.isFinite(n) && Number.isFinite(d) && n > 0 && d > 0;
 
-interface Fehler { b: Bruch; hinweis: string }
+/** dasselbe Ergebnis anders geschrieben: erweitert („6/8“) oder statt der gemischten Zahl als unechter Bruch („5/4“) */
+export function zwillingVon(b: Bruch, rnd: () => number): BingoFeld | null {
+  if (b.d === 1) return null;
+  const k = mischen(rnd, [2, 3, 4]).find((x) => b.d * x <= 24);
+  const anzeige = b.n > b.d ? `${b.n}/${b.d}` : k ? `${b.n * k}/${b.d * k}` : null;
+  return anzeige ? { id: `${bid(b)}~${anzeige}`, anzeige } : null;
+}
+
+interface Fehler { b: Bruch; hinweis: string; roh: string }
 
 function neueAufgabe(stufe: Stufe, rnd: () => number): AufgabeRoh | null {
   const plus = rnd() < 0.55;
@@ -49,7 +57,7 @@ function neueAufgabe(stufe: Stufe, rnd: () => number): AufgabeRoh | null {
   if (erg.d === 1 && stufe !== 3) return null;
   const text = `${an}/${ad} ${plus ? "+" : "−"} ${bn}/${bd}`;
   const fehler: Fehler[] = [];
-  const f = (n: number, d: number, hinweis: string) => { if (gueltig(n, d)) fehler.push({ b: kuerze(n, d), hinweis }); };
+  const f = (n: number, d: number, hinweis: string) => { if (gueltig(n, d)) fehler.push({ b: kuerze(n, d), hinweis, roh: `${n}/${d}` }); };
   const gleich = ad === bd;
   const op = plus ? "addiert" : "subtrahiert";
   // welcher Bruch beim Erweitern auf den gemeinsamen Nenner mitgerechnet werden muss
@@ -90,7 +98,7 @@ function neueAufgabe(stufe: Stufe, rnd: () => number): AufgabeRoh | null {
   // größerer Bruch (bei Plus) bzw. erster Bruch (bei Minus): Grenze für den Überschlag
   const [gn, gd] = plus && bn * ad > an * bd ? [bn, bd] : [an, ad];
   const sonst = (f: BingoFeld) => {
-    const [fn, fd] = f.id.split("/").map(Number);
+    const [fn, fd = 1] = wertVon(f.id).split("/").map(Number);
     if (plus && fn * gd <= gn * fd) return `Bei Plus muss das Ergebnis größer als $${tex(gn, gd)}$ sein. Dieses Feld ist es nicht.`;
     if (!plus && fn * gd >= gn * fd) return `Bei Minus muss das Ergebnis kleiner als $${tex(gn, gd)}$ sein. Dieses Feld ist es nicht.`;
     return gleich ? `Der Nenner bleibt gleich. Rechne nur mit den Zählern und kürze dann.`
@@ -99,16 +107,18 @@ function neueAufgabe(stufe: Stufe, rnd: () => number): AufgabeRoh | null {
   return {
     text,
     ergebnis: feld(erg),
-    fehler: echte.map((e) => ({ feld: feld(e.b), hinweis: `${e.hinweis}` })),
+    fehler: echte.map((e) => ({ feld: feld(e.b), hinweis: e.hinweis, roh: e.roh })),
     lob: `$${weg.join(" = ")}$`,
     sonst,
+    streifen: { a: [an, ad], b: [bn, bd], plus, kd },
+    zwilling: (z) => zwillingVon(erg, z),
   };
 }
 
 const FORM: Record<Stufe, KartenForm> = {
-  1: { groesse: 3, aufgaben: 5, reihen: 1, nieten: 2 },
-  2: { groesse: 3, aufgaben: 5, reihen: 1, nieten: 2 },
-  3: { groesse: 4, aufgaben: 10, reihen: 2, nieten: 3 },
+  1: { groesse: 3, aufgaben: 5, reihen: 1, nieten: 2, zwillinge: 1 },
+  2: { groesse: 3, aufgaben: 5, reihen: 1, nieten: 2, zwillinge: 1 },
+  3: { groesse: 4, aufgaben: 10, reihen: 2, nieten: 3, zwillinge: 2 },
 };
 export const BRUCH_KARTEN: Record<Stufe, number> = { 1: 2, 2: 2, 3: 1 };
 

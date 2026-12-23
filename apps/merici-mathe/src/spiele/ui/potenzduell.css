@@ -1,23 +1,66 @@
-/* Spiel „Potenz-Duell“. Farben nur aus den Variablen der App (hell und dunkel). */
-.pd { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 820px; }
-.pd-tisch { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
-.pd-platz { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.pd-etikett { font-size: .85rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-.pd-karte { display: flex; align-items: center; justify-content: center; background: var(--surface); color: var(--ink); border: 2px solid var(--line-strong); border-radius: 14px; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
-.pd-karte.gross { width: 150px; min-height: 104px; font-size: 1.7rem; }
-.pd-platz.app .pd-karte.gross { border-color: var(--accent-2); background: var(--accent-2-soft); }
-.pd-karte.gross.leer { border-style: dashed; color: var(--muted); }
-.pd-karte.gross.gewonnen { border-color: var(--good); background: var(--good-soft); }
-.pd-karte.gross.verloren { border-color: var(--line-strong); background: var(--surface-2); }
-.pd-reihe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.pd-reihe .pd-etikett { width: 44px; }
-.pd-karte.klein { min-width: 62px; min-height: 44px; font-size: 1.15rem; padding: 2px 8px; border-width: 1.5px; }
+/* Potenz-Duell als Kartentisch: grüner Filz (immer gleich), Karten hell (auch im dunklen Farbschema wie echte Karten). */
+.pd { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 940px; margin-inline: auto; container-type: inline-size; }
+.pd-saal { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 8px 12px; border-radius: 26px; background: radial-gradient(ellipse at center, #2b8a5f, #14523a 75%); border: 8px solid #6e4522; box-shadow: inset 0 0 30px rgb(0 0 0 / .4); color: #fff; }
+.pd-tisch { display: grid; grid-template-columns: 1fr auto auto auto 1fr; gap: 10px; align-items: center; justify-items: center; width: 100%; }
+.pd-platz { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pd-etikett { font-size: .82rem; font-weight: 800; color: #d8f3e5; text-transform: uppercase; letter-spacing: .05em; }
+.pd-vs { font-size: 2.8rem; font-weight: 900; color: #ffe28a; text-align: center; }
+.pd-wert, .pd-wert * { margin: 0; color: #fff; }
+.pd-wert { min-height: 1.8em; font-size: 1.2rem; font-weight: 700; white-space: nowrap; }
+.pd-mitte { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 110px; }
+.pd-weiter { min-height: 56px; min-width: 110px; font-size: 1.1rem; }
+.pd-karte { display: flex; align-items: center; justify-content: center; background: linear-gradient(160deg, #fffefa, #f3ecda); color: #1c2233; border: 1.5px solid #b9ae8e; border-radius: 12px; box-shadow: 0 4px 8px rgb(0 0 0 / .35); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.pd-karte.ruecken { background: repeating-linear-gradient(45deg, #7a2e5a 0 8px, #8f3a6b 8px 16px); border: 3px solid #f2c14e; }
+.pd-karte.gross { width: clamp(112px, 17cqi, 158px); height: clamp(140px, 19cqi, 172px); font-size: 2rem; }
+.pd-karte.gross.leer { background: rgb(255 255 255 / .1); border: 3px dashed #bfe8d3; color: #bfe8d3; box-shadow: none; font-size: 2.6rem; }
+.pd-karte.gross.gewonnen { box-shadow: 0 0 0 5px #ffd23f, 0 0 28px 8px rgb(255 210 63 / .6); animation: pd-legen .45s cubic-bezier(.2, 1.4, .4, 1), pd-hoch .5s .45s ease-out; }
+.pd-karte.gross.verloren { filter: grayscale(.6) brightness(.85); animation: pd-legen .45s ease-out, pd-wackel .4s .5s ease-in-out; }
+.pd-dreh { perspective: 700px; width: clamp(112px, 17cqi, 158px); height: clamp(140px, 19cqi, 172px); }
+.pd-innen { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; animation: pd-um .7s .15s ease-in-out both; }
+.pd-dreh.zu .pd-innen { animation: none; transform: rotateY(180deg); }
+.pd-innen > .pd-karte { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.pd-innen > .ruecken { transform: rotateY(180deg); }
+.pd-dreh.sieger .vorn { box-shadow: 0 0 0 5px #ffd23f, 0 0 28px 8px rgb(255 210 63 / .6); }
+.pd-dreh.verlierer .vorn { filter: grayscale(.6) brightness(.85); }
+.pd-stiche { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.pd-stiche strong { font-size: 3rem; line-height: 1; font-variant-numeric: tabular-nums; animation: pd-hoch .5s ease-out; }
+.pd-stiche span { font-weight: 800; }
+.pd-stiche div { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: 120px; margin-top: 4px; }
+.pd-stiche i { width: 14px; height: 18px; border-radius: 3px; border: 2px dashed #bfe8d3; }
+.pd-stiche.ich i.voll { background: #ffd23f; border: 2px solid #fff2b8; }
+.pd-stiche.app i.voll { background: #f28b6c; border: 2px solid #ffd0c2; }
+.pd-reihe { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.pd-reihe.app .pd-etikett { width: 100%; text-align: center; }
+.pd-karte.klein { min-width: 62px; height: 66px; font-size: 1.05rem; padding: 0 7px; box-sizing: border-box; white-space: nowrap; flex: none; }
 .pd-karte.klein.weg { opacity: .35; text-decoration: line-through; }
-.pd-karte.hand { min-width: 84px; min-height: 64px; padding: 4px 10px; font-size: 1.2rem; cursor: pointer; }
-.pd-karte.hand:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
-.pd-karte.hand:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.pd-karte.hand:disabled { opacity: .35; cursor: default; }
-@media (max-width: 520px) { .pd-karte.gross { width: 130px; } .pd-karte.hand { min-width: 72px; } }
-.pd-karte.hand { position: relative; }
-.pd-karte.hand.geordnet:disabled { opacity: .6; border-color: var(--good); background: var(--good-soft); }
-.pd-nr { position: absolute; top: -8px; right: -6px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--accent); color: var(--on-accent); font-size: .8rem; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.pd-karte.hand { position: relative; width: clamp(84px, 12cqi, 108px); height: clamp(96px, 13cqi, 118px); padding: 4px; font-size: 1.35rem; cursor: pointer; touch-action: manipulation; transition: transform .15s; }
+.pd-karte.hand:active:not(:disabled) { transform: translateY(-10px); }
+.pd-karte.hand:hover:not(:disabled) { transform: translateY(-6px); border-color: #ffd23f; }
+.pd-karte.hand:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.pd-karte.hand:disabled { cursor: default; }
+.pd-karte.hand.gelegt { opacity: .25; transform: translateY(8px); }
+.pd-karte.hand.geordnet:disabled { border: 3px solid #35b889; background: #dff6e9; }
+.pd-nr { position: absolute; top: -9px; right: -7px; min-width: 26px; height: 26px; border-radius: 13px; background: #ffd23f; color: #3d2600; font-size: .95rem; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+@container (max-width: 620px) {
+  .pd-tisch { grid-template-columns: auto auto auto; }
+  .pd-stiche { grid-row: 2; }
+  .pd-stiche.ich { grid-column: 3; } .pd-stiche.app { grid-column: 1; }
+}
+@keyframes pd-um { from { transform: rotateY(180deg); } to { transform: rotateY(0); } }
+@keyframes pd-legen { from { translate: 0 90px; scale: .7; opacity: 0; } }
+@keyframes pd-hoch { 40% { scale: 1.12; } }
+@keyframes pd-wackel { 25% { translate: -7px 0; } 75% { translate: 7px 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .pd-innen, .pd-karte.gross, .pd-stiche strong { animation: none !important; }
+  .pd-karte.hand { transition: none; }
+}
+/* Karten bleiben helle Karten, auch im dunklen Farbschema */
+.pd-karte:not(.ruecken):not(.leer), .pd-karte:not(.ruecken):not(.leer) * { color: #1c2233; }
+@media (orientation: portrait) and (min-width: 700px) {
+  .pd-saal { gap: 24px; padding-block: 24px; }
+  .pd-karte.gross, .pd-dreh { width: 180px; height: 230px; }
+  .pd-karte.gross { font-size: 2.6rem; }
+  .pd-reihe.hand { max-width: 640px; gap: 12px; }
+  .pd-karte.hand { width: 140px; height: 150px; font-size: 1.8rem; }
+  .pd-karte.klein { min-width: 80px; height: 86px; font-size: 1.2rem; }
+}

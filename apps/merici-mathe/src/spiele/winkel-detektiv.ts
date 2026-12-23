@@ -425,6 +425,44 @@ export function pruefeAntwort(fall: Fall, eingabe: number): string | null {
   return "Das stimmt noch nicht. Welcher Winkelsatz passt zu den Winkeln in der Skizze? Ein Hinweis kann helfen.";
 }
 
+// ---- Spuren: Jeder gelöste Winkel entscheidet, welches Merkmal die gesuchte Person hatte ----
+export const PERSONEN_ZAHL = 6;
+/** Merkmale, die man im Porträt sieht; der Satz steht nach „Die gesuchte Person …“ */
+export const MERKMALE = {
+  hut: { ja: "trug einen Hut.", nein: "trug keinen Hut." },
+  brille: { ja: "trug eine Brille.", nein: "trug keine Brille." },
+  schal: { ja: "trug einen Schal.", nein: "trug keinen Schal." },
+  blume: { ja: "hatte eine Blume an der Jacke.", nein: "hatte keine Blume an der Jacke." },
+  tasche: { ja: "hatte eine Tasche dabei.", nein: "hatte keine Tasche dabei." },
+} as const;
+export type Merkmal = keyof typeof MERKMALE;
+export interface SpurenPlan {
+  /** Merkmale je Person */
+  personen: Record<Merkmal, boolean>[];
+  taeter: number;
+  /** je Runde das Merkmal und die Person, die dadurch ausscheidet */
+  runden: { merkmal: Merkmal; raus: number }[];
+}
+/** In jeder Runde passt genau eine noch verdächtige Person nicht zum Merkmal der gesuchten Person; am Ende bleibt diese übrig */
+export function spurenPlan(rnd: Rnd): SpurenPlan {
+  const [taeter, ...rest] = misch(rnd, Array.from({ length: PERSONEN_ZAHL }, (_, i) => i));
+  const folge = misch(rnd, Object.keys(MERKMALE) as Merkmal[]);
+  const personen = Array.from({ length: PERSONEN_ZAHL }, () => ({ hut: false, brille: false, schal: false, blume: false, tasche: false }));
+  folge.forEach((m, k) => {
+    const v = rnd() < 0.5;
+    personen[taeter][m] = v;
+    rest.forEach((p, j) => { personen[p][m] = j === k ? !v : j > k ? v : rnd() < 0.5; });
+  });
+  return { personen, taeter, runden: folge.map((merkmal, k) => ({ merkmal, raus: rest[k] })) };
+}
+/** Die Zeugenaussage hängt an der Winkelart: eine Zeile für spitz, eine für 90° oder größer. Gültig ist die, die zu α passt. */
+export function zeugenKarte(plan: SpurenPlan, runde: number, alpha: number): { spitz: string; sonst: string } {
+  const { merkmal } = plan.runden[runde];
+  const wahr = plan.personen[plan.taeter][merkmal];
+  const satz = (ja: boolean) => MERKMALE[merkmal][ja ? "ja" : "nein"];
+  return { spitz: satz(alpha < 90 ? wahr : !wahr), sonst: satz(alpha < 90 ? !wahr : wahr) };
+}
+
 // Prüfhilfen für den Test: Strahlenrichtungen an einem Punkt
 export function strahlen(s: Skizze, m: P): number[] {
   const aus: number[] = [];

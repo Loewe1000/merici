@@ -35,3 +35,38 @@
 .algen-kurve.alt { stroke: var(--muted); stroke-width: 2.5; opacity: .5; }
 .algen-punkt { fill: var(--accent-strong); }
 .algen-fuss { margin: 0; color: var(--muted); font-size: .95rem; }
+
+/* ---- Seeszene ---- */
+.algen { max-width: 980px; margin-inline: auto; gap: 10px; }
+.algen-sterne { color: var(--star, #e8a800); font-weight: 800; }
+.algen-buehne { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 8px; align-items: stretch; }
+@media (max-width: 700px) { .algen-buehne { grid-template-columns: 1fr; } }
+.algen-see { width: 100%; height: auto; display: block; border-radius: 14px; align-self: center; }
+.algen-see .ufer { fill: #7fbf63; }
+.algen-see .wasser { fill: #38a6d8; stroke: #d9c58c; stroke-width: 7; transition: fill .3s; }
+.algen-see .wasser.trueb { fill: #4c8f86; }
+.algen-see .zufluss { fill: #38a6d8; }
+.algen-see .fleck { fill: #3f7d1f; opacity: .86; transition: r .25s ease-out; }
+.algen-see .fleck.hell { fill: #6aa524; }
+.algen-see .fisch { animation: algen-schwimmen 4s ease-in-out infinite alternate; transition: opacity .4s; }
+.algen-see .fisch.weg { opacity: 0; }
+@keyframes algen-schwimmen { from { translate: -14px 0; } to { translate: 14px 3px; } }
+.algen-see .boot { animation: algen-fahrt .5s linear both; }
+@keyframes algen-fahrt { from { translate: 0 0; } to { translate: 350px 0; } }
+.algen-see .boot .rumpf { fill: #d8453c; stroke: #fff; stroke-width: 1.5; }
+.algen-see .boot .deck { fill: #fff; }
+.algen-see .boot .netz { fill: none; stroke: #fff; stroke-width: 1.5; }
+.algen-see .sperre rect { fill: #8b8f98; stroke: #3c4049; stroke-width: 1.5; }
+.algen-see .segel line { stroke: #5b3d22; stroke-width: 4; stroke-linecap: round; }
+.algen-see .segel path { fill: #ffcf4d; stroke: #9a6a00; stroke-width: 2; opacity: .92; }
+.algen-see .sonne circle { fill: #ffd23f; }
+.algen-see .sonne line { stroke: #ffd23f; stroke-width: 3; stroke-linecap: round; }
+.algen-see .schild rect, .algen-see .pegel rect { fill: #fff; stroke: #2b4a60; stroke-width: 1.5; }
+.algen-see .schild text, .algen-see .pegel text { fill: #14283a; font-size: 16px; font-weight: 800; }
+.algen-see .pegel.hoch rect { fill: #ffe1de; stroke: #b3261e; }
+.algen-buehne .algen-svg { align-self: center; }
+.algen-woche { min-height: 52px; }
+.algen-woche.filter { background-image: linear-gradient(to top, rgb(216 69 60 / .18), transparent 60%); }
+.algen-karte { min-height: 56px; padding: 8px 10px; }
+.algen-werkzeuge { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+@media (prefers-reduced-motion: reduce) { .algen-see * { animation: none !important; transition: none !important; } }

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { seedRnd as zufall, verteilung, rundungsToleranz } from "./zufallslabor";
-import { alleWege, bahnFolge, rechnung, bahnHinweis, bahnOk, bahnRunde, ereignisP, erwartet, type BahnStufe } from "./kugelbahn";
+import { seedRnd as zufall, verteilung, rundungsToleranz, binomBereich } from "./zufallslabor";
+import { alleWege, bahnFolge, rechnung, bahnHinweis, bahnOk, bahnRunde, ereignisP, erwartet, imKorb, koerbe, pokale, wegRechnung, wegText, type BahnStufe } from "./kugelbahn";
 
 const STUFEN: BahnStufe[] = [1, 2, 3];
 
@@ -82,4 +82,34 @@ test("Kugelbahn: Folge ohne Wiederholung, Rechnung stimmt, Schwankung der Antwor
       assert.ok(!bahnOk(r, erwartet(r) + 3 + rundungsToleranz(r.n)));
     }
   }
+});
+
+test("Kugelbahn: Fangkorb wird weiter und bringt weniger Punkte, die Trefferchance steigt", () => {
+  for (const s of STUFEN) for (let seed = 1; seed <= 100; seed++) {
+    const r = bahnRunde(s, zufall(seed * 7));
+    const [eng, mittel, weit] = koerbe(r);
+    assert.ok(eng.breite < weit.breite && eng.breite <= mittel.breite && mittel.breite <= weit.breite);
+    assert.ok(eng.punkte > mittel.punkte && mittel.punkte > weit.punkte);
+    assert.equal(koerbe(r, true)[0].punkte, 2 * eng.punkte);
+    const e = erwartet(r);
+    const chance = (b: number) => binomBereich(r.n, r.p, e - b, e + b);
+    assert.ok(chance(eng.breite) < 0.6, `eng ${chance(eng.breite)}`);
+    assert.ok(chance(weit.breite) > 0.9, `weit ${chance(weit.breite)}`);
+    assert.ok(imKorb(e, e + eng.breite, eng));
+    assert.ok(!imKorb(e, e + eng.breite + 1, eng));
+  }
+});
+
+test("Kugelbahn: Weg als Rechnung", () => {
+  assert.equal(wegRechnung([1 / 3, 1 / 3], [0, 1]), "1/3 · 2/3 = 2/9");
+  assert.equal(wegText([0, 1]), "links, rechts");
+});
+
+test("Kugelbahn: Pokale nach Punkten, mit lauter weiten Körben höchstens Bronze", () => {
+  assert.equal(pokale(0), 0);
+  assert.equal(pokale(60), 1);
+  assert.equal(pokale(100), 2);
+  assert.equal(pokale(300), 3);
+  const nurWeit = [0, 1, 2, 3].reduce((a) => a + koerbe(bahnRunde(1, zufall(1)))[2].punkte, koerbe(bahnRunde(1, zufall(1)), true)[2].punkte);
+  assert.equal(pokale(nurWeit), 1);
 });

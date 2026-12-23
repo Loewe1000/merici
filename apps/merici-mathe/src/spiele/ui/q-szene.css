@@ -1,0 +1,156 @@
+/* Szenen der Spiele der Qualifikationsphase. Die Bühnen haben feste, dunkle oder helle Eigenfarben (in beiden Farbschemata
+   gut lesbar); Bedienung nutzt die Variablen der App. */
+.qz { display: flex; flex-direction: column; gap: 10px; min-width: 0; width: 100%; }
+.qz-zwei { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.qz-seite { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+@media (orientation: landscape) and (min-width: 1000px) { .qz-zwei { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); } }
+.qz-buehne { display: block; width: 100%; height: auto; border-radius: 16px; max-height: calc(100dvh - 230px); margin-inline: auto; }
+@media (orientation: portrait) { .qz-buehne { max-height: 46dvh; } }
+.qz-buehne text { font-family: inherit; }
+.qz-nacht { background: #101a33; }
+.qz-hell { background: #eaf4fb; }
+
+.qz-wolke { animation: qz-puff .8s ease-out forwards; pointer-events: none; }
+@keyframes qz-puff { from { transform: scale(.2); opacity: 1; } 70% { opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+.qz-pop { animation: qz-pop .45s cubic-bezier(.2, 1.5, .4, 1) both; transform-box: fill-box; transform-origin: center; }
+@keyframes qz-pop { from { transform: scale(.2); opacity: 0; } }
+.qz-schweben { animation: qz-schweben 3s ease-in-out infinite alternate; }
+@keyframes qz-schweben { to { transform: translateY(-4px); } }
+.qz-drehen { animation: qz-drehen .5s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes qz-drehen { to { transform: rotate(360deg); } }
+.qz-wackel { animation: qz-wackel .35s ease-in-out 3; transform-box: fill-box; transform-origin: center; }
+@keyframes qz-wackel { 30% { transform: translateX(-6px) rotate(-8deg); } 70% { transform: translateX(6px) rotate(8deg); } }
+.qz-glimmen { animation: qz-glimmen 1.4s ease-in-out infinite alternate; }
+@keyframes qz-glimmen { from { opacity: .55; } }
+
+.qz-sterne { display: inline-flex; align-items: center; gap: 2px; font-size: 1.5rem; color: var(--line-strong); }
+.qz-sterne .an { color: var(--star, #e8a800); animation: qz-pop .45s cubic-bezier(.2, 1.5, .4, 1) both; }
+.qz-sterne em { font-style: normal; font-size: .95rem; font-weight: 700; color: var(--ink); margin-left: 8px; }
+
+.qz-steller { display: inline-flex; align-items: center; gap: 3px; }
+.qz-steller button { min-width: 44px; min-height: 48px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface-2); color: var(--ink); font-size: 1.4rem; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.qz-steller button:disabled { opacity: .4; cursor: default; }
+.qz .qz-steller input { width: 3.2em; min-width: 0; min-height: 48px; text-align: center; font-size: 1.35rem; font-weight: 800; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); padding: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .qz-wolke { display: none; }
+  .qz-pop, .qz-schweben, .qz-drehen, .qz-wackel, .qz-glimmen, .qz-sterne .an { animation: none; }
+}
+
+.qz-raum { position: relative; min-width: 0; }
+.qz-zurueck { position: absolute; top: 6px; right: 6px; min-width: 44px; min-height: 44px; border: 0; border-radius: 12px; background: rgb(255 255 255 / .12); color: #e8eeff; cursor: pointer; }
+.qz-dreh { position: absolute; left: 12px; bottom: 6px; color: #9fb0e0; font-size: .85rem; pointer-events: none; }
+.qz-hinweis { margin: 0; color: var(--muted); line-height: 1.45; }
+.qz-gleichung { display: flex; flex-wrap: wrap; gap: 10px 8px; align-items: flex-end; }
+.qz-term { display: inline-flex; align-items: center; gap: 4px; position: relative; padding-top: 16px; }
+.qz-var { position: absolute; top: -2px; left: 46px; width: 3.2em; text-align: center; font-weight: 700; font-style: italic; color: var(--muted); }
+.qz-op { font-size: 1.25rem; font-weight: 700; white-space: nowrap; }
+
+/* Lotsen-Spiel */
+.ln-rotor { stroke-dasharray: 5 3; animation: ln-rotor .12s linear infinite; }
+@keyframes ln-rotor { to { stroke-dashoffset: 8; } }
+.ln-pakete { font-weight: 800; font-variant-numeric: tabular-nums; }
+.ln-gleichung { display: inline-block; margin-right: 14px; }
+.ln-abstand { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 700; }
+.qz .ln-abstand input { width: 4.5em; min-height: 48px; font-size: 1.2rem; text-align: center; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
+.ln-abstand .button { min-height: 48px; }
+@media (prefers-reduced-motion: reduce) { .ln-rotor { animation: none; } }
+
+/* Lotsen: Lieferliste und Werkstatt */
+.ln-orte { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.ln-orte span { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 2px 4px; border-radius: 12px; border: 2px solid var(--line); background: #cfe2f6; color: #10233f; }
+.ln-orte span.jetzt { border-color: var(--star, #e8a800); box-shadow: 0 0 10px var(--star, #e8a800); }
+.ln-orte span.da { background: #c8f2da; border-color: var(--good); }
+.ln-orte svg { width: 40px; height: 38px; }
+.ln-orte small { font-weight: 700; }
+.ln-laden { display: flex; flex-wrap: wrap; gap: 8px; }
+.ln-laden .button { min-height: 44px; }
+
+/* Glockenkurven-Passer */
+.gl-karte { min-width: 0; }
+/* touch-action: none auf dem ganzen SVG: auf einer <g>-Gruppe wirkt es nicht, dann scrollt der Finger die Seite statt zu ziehen */
+.gl-svg { background: var(--surface-2); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.gl-saeule { animation: gl-fall .55s cubic-bezier(.3,1.4,.6,1) both; }
+@keyframes gl-fall { from { transform: translateY(-260px); opacity: 0; } }
+.gl-kugel { fill: var(--accent-2); }
+.gl-flaeche { fill: var(--good); opacity: .25; }
+.qs-kurve.gl-gruen { stroke: var(--good); stroke-width: 6; }
+.gl-griff { cursor: grab; }
+.gl-punkt { fill: #ffd35c; stroke: var(--ink); stroke-width: 2.5; }
+.gl-punkt.blau { fill: #8ac2ff; }
+.gl-zeichen { fill: #10233f; font-size: 18px; font-weight: 800; pointer-events: none; }
+.gl-hilfe { stroke: var(--star, #e8a800); stroke-width: 3; stroke-dasharray: 5 5; }
+.gl-hilfe.blau { stroke: #4f9df5; }
+
+/* Konfidenz-Fänger */
+.kf-kasse { font-weight: 800; font-variant-numeric: tabular-nums; padding: 2px 10px; border-radius: 999px; background: var(--star, #e8a800); color: #201600; white-space: nowrap; }
+.kf-n { display: flex; align-items: center; gap: 10px; }
+.qz .kf-n input { width: 5.5em; min-height: 52px; font-size: 1.6rem; font-weight: 800; text-align: center; border: 2px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
+.kf-schritte { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.kf-schritte .button { min-height: 48px; padding: 0; justify-content: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.qz-buehne.kf-teich { max-height: calc(100dvh - 250px); }
+@media (orientation: portrait) { .qz-buehne.kf-teich { max-height: 44dvh; } }
+
+/* Prüfplan-Planer */
+.pp-links { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.qz-buehne.pp-werk { max-height: min(32dvh, 300px); }
+.pp-links .qs-svg { max-height: min(27dvh, 260px); }
+@media (orientation: portrait) { .qz-buehne.pp-werk { max-height: 24dvh; } .pp-links .qs-svg { max-height: 21dvh; } }
+.pp-ziel { font-weight: 400; color: var(--muted); }
+.pp-konto { font-weight: 800; font-variant-numeric: tabular-nums; padding: 2px 10px; border-radius: 999px; background: var(--star, #e8a800); color: #201600; white-space: nowrap; }
+.pp-abrechnung { margin: 0; padding: 6px 12px; border-radius: 12px; background: var(--accent-soft); font-variant-numeric: tabular-nums; }
+.pp-vorher { display: flex; flex-direction: column; gap: 6px; font-weight: 700; }
+.pp-vorher label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.qz .pp-vorher input { width: 3.6em; min-height: 48px; font-size: 1.3rem; font-weight: 800; text-align: center; border: 2px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .gl-saeule { animation: none; } }
+
+/* Sigma-Wanderung */
+.sw-strahl { width: 100%; max-height: 110px; touch-action: none; }
+.sw-korb { fill: var(--accent); opacity: .22; }
+.sw-tick { fill: var(--muted); font-size: 15px; }
+.sw-griff { cursor: ew-resize; }
+.sw-grenzen { justify-content: center; }
+.sw-grenze { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.15rem; }
+.sw-regen { max-height: 40dvh; }
+.sw-punkte { font-weight: 800; font-variant-numeric: tabular-nums; padding: 2px 10px; border-radius: 999px; background: var(--star, #e8a800); color: #201600; white-space: nowrap; }
+.sw-tipp { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; font-size: 1.3rem; font-weight: 700; padding: 16px; border-radius: 16px; background: var(--surface-2); }
+.qz .sw-tipp input { width: 4.5em; min-height: 56px; font-size: 1.6rem; font-weight: 800; text-align: center; border: 2px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
+.qz.qs { max-width: none; }
+.sw-wurf { display: flex; flex-direction: column; gap: 6px; }
+.sw-tacho { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-weight: 700; }
+.sw-tacho-balken { position: relative; flex: 1 1 260px; height: 18px; border-radius: 9px; background: var(--surface-2); border: 1px solid var(--line-strong); }
+.sw-tacho-balken span { display: block; height: 100%; border-radius: 9px; background: var(--good); }
+.sw-tacho-balken span.daneben { background: #e06a5a; }
+.sw-tacho-balken i { position: absolute; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; background: var(--star, #e8a800); border-radius: 2px; }
+
+/* Glocke: die Farbe zeigt, wie warm man ist */
+.qs-kurve.gl-heiss { stroke: #e8a800; stroke-width: 5; }
+.gl-temp { font-weight: 800; margin-left: 6px; }
+.gl-glocke { transform-origin: 320px 46px; animation: gl-laeuten .5s ease-in-out 4 alternate; }
+@keyframes gl-laeuten { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+
+/* Lotsen: Lohn und abgeworfenes Paket */
+.ln-lohn { font-weight: 800; font-variant-numeric: tabular-nums; padding: 2px 10px; border-radius: 999px; background: var(--star, #e8a800); color: #201600; }
+.ln-paket { animation: ln-abwurf .7s cubic-bezier(.4, 1.6, .5, 1) both; }
+@keyframes ln-abwurf { from { transform: translateY(-34px); } }
+
+/* Prüfplan: Stempel auf dem angenommenen Plan */
+.pp-stempel { animation: pp-stempel .4s cubic-bezier(.2, 1.4, .4, 1) both; transform-origin: 150px 62px; }
+@keyframes pp-stempel { from { transform: scale(2.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .gl-glocke, .ln-paket, .pp-stempel { animation: none; } }
+
+/* Glocke: mittlerer Teil (etwa 68 %), Stülpen beim Prüfen, Sammlung */
+.gl-mittelteil path { fill: #4f9df5; opacity: .28; pointer-events: none; }
+.gl-mittelteil text { fill: #10233f; font-size: 18px; font-weight: 800; paint-order: stroke; stroke: #fff; stroke-width: 4px; pointer-events: none; }
+.gl-stuelpen { animation: gl-stuelpen .6s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes gl-stuelpen { from { transform: translateY(-150px); } }
+.gl-sammlung { font-weight: 800; padding: 2px 10px; border-radius: 999px; background: var(--star, #e8a800); color: #201600; }
+@media (prefers-reduced-motion: reduce) { .gl-stuelpen { animation: none; } }
+
+/* Konfidenz-Fänger: Netze fallen ins Wasser, der gefangene Fisch springt */
+.kf-netz { animation: kf-netz .35s ease-out both; }
+@keyframes kf-netz { from { transform: translateY(-26px); opacity: 0; } }
+.kf-sprung { animation: kf-sprung .7s ease-in-out 3 alternate; }
+@keyframes kf-sprung { to { transform: translateY(-34px) rotate(14deg); } }
+@media (prefers-reduced-motion: reduce) { .kf-netz, .kf-sprung { animation: none; } }
+.sw-tipp label { display: inline-flex; align-items: center; gap: 10px; }

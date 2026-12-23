@@ -1,16 +1,16 @@
 /* Faktor-Falle (FaktorFalle.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
-.fkf { display: flex; flex-direction: column; gap: 12px; max-width: 760px; }
+.fkf { display: flex; flex-direction: column; gap: 8px; max-width: 900px; margin-inline: auto; width: 100%; }
 .fkf-schloss { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 14px; background: var(--accent-soft); border: 2px solid var(--accent-strong); font-size: 1.7rem; overflow-x: auto; }
 .fkf-schloss.offen { background: var(--good-soft, var(--accent-soft)); border-color: var(--good, var(--accent-strong)); }
 .fkf-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 1.4rem; }
 .fkf-gleich { white-space: nowrap; }
-.fkf-platz { position: relative; min-width: 92px; min-height: 60px; padding: 4px 12px; border: 2px dashed var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 1.4rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.fkf-platz { position: relative; min-width: 92px; min-height: 52px; padding: 2px 12px; border: 2px dashed var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 1.4rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .fkf-platz.voll { border-style: solid; border-color: var(--accent-strong); }
 .fkf-platz:disabled { cursor: default; opacity: 1; }
 .fkf-leer { color: var(--muted); font-size: 1rem; }
 .fkf-weg { position: absolute; top: 4px; right: 4px; color: var(--muted); }
-.fkf-leiste { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px; border-radius: 12px; background: var(--surface); border: 1.5px solid var(--line); }
-.fkf-karte { min-width: 84px; min-height: 56px; font-size: 1.3rem; justify-content: center; }
+.fkf-leiste { display: flex; flex-wrap: wrap; gap: 10px; padding: 7px; border-radius: 12px; background: var(--surface); border: 1.5px solid var(--line); }
+.fkf-karte { min-width: 80px; min-height: 50px; font-size: 1.3rem; justify-content: center; }
 .fkf-rechner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 12px; }
 .fkf-rechner-titel { font-weight: 700; }
 .fkf-x { display: inline-flex; align-items: center; gap: 4px; font-size: 1.3rem; }
@@ -18,3 +18,41 @@
 .fkf-rechne { min-height: 48px; }
 .fkf-ergebnis { font-size: 1.2rem; min-height: 1.6em; }
 .fkf-probe { display: inline-block; margin-right: 16px; }
+.fkf-sonar { display: grid; grid-template-columns: minmax(0, 1fr) 118px; gap: 6px 10px; align-items: center; }
+.fkf-bild { min-width: 0; grid-column: 1; grid-row: 1; }
+.fkf-tuer { grid-column: 2; grid-row: 1; }
+.fkf-tasten { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 5px; }
+.fkf-reihe { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 5px; }
+.fkf-reihe.halb { grid-template-columns: repeat(10, minmax(0, 1fr)); padding-inline: 4.5%; }
+.fkf-taste { min-height: 46px; padding: 0; border-radius: 10px; border: 1.5px solid #2f8f88; background: #14384a; color: #fff; font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; }
+.fkf-reihe.halb .fkf-taste { background: #0e2b39; color: #c4ecec; }
+.fkf-taste:active { background: #1f6f7a; }
+.fkf-taste.gemessen { border-color: #7dd3fc; box-shadow: inset 0 -4px 0 #7dd3fc; }
+.fkf-taste.null, .fkf-reihe.halb .fkf-taste.null { background: #ffd34d; border-color: #fff; color: #33270f; }
+.fkf-taste:disabled { cursor: default; opacity: .75; }
+.fkf-svg { width: 100%; height: auto; display: block; border-radius: 14px; background: #08202c; }
+.fkf-svg .achse { stroke: #5eead4; stroke-width: 2; }
+.fkf-svg .kurve { fill: none; stroke: #ffd34d; stroke-width: 3; stroke-dasharray: 1; animation: fkf-zieh 1.4s ease-out both; }
+@keyframes fkf-zieh { from { stroke-dashoffset: 1; } }
+.fkf-svg .echo line { stroke: #7dd3fc; stroke-width: 2; }
+.fkf-svg .echo circle { fill: #7dd3fc; }
+.fkf-svg .echo text { fill: #fff; font-size: 14px; font-weight: 700; }
+.fkf-svg .echo.null circle { fill: #ffd34d; stroke: #fff; stroke-width: 2; animation: fkf-ping .6s ease-out 2; }
+@keyframes fkf-ping { 50% { stroke-width: 14; stroke: rgb(255 211 77 / .5); } }
+.fkf-svg .skala { fill: #9fd8d8; font-size: 12px; }
+.fkf-tuer { width: 118px; }
+.fkf-tuer .rahmen { fill: #4b5363; }
+.fkf-tuer .innen { fill: #101522; }
+.fkf-tuer .juwel { fill: #38bdf8; stroke: #e0f2fe; stroke-width: 2; stroke-linejoin: round; }
+.fkf-tuer .blatt { transform-origin: 18px 75px; transition: transform 1s cubic-bezier(.4, 0, .2, 1) .5s; }
+.fkf-tuer.offen .blatt { transform: scaleX(.12); }
+.fkf-tuer .stahl { fill: #8b95a8; stroke: #2b3140; stroke-width: 2; }
+.fkf-tuer .zahnrad circle { fill: #5b6477; stroke: #2b3140; stroke-width: 2; }
+.fkf-tuer .zahnrad .zaehne { fill: none; stroke: #5b6477; stroke-width: 6; stroke-dasharray: 8 6.9; }
+.fkf-tuer .zahnrad path { stroke: #2b3140; stroke-width: 2.5; }
+.fkf-tuer .zahnrad.ein circle { fill: #f5b942; }
+.fkf-tuer .zahnrad.ein .zaehne { fill: none; stroke: #f5b942; }
+.fkf-tuer .zahnrad.ein { animation: fkf-dreh .7s ease-out; }
+@keyframes fkf-dreh { from { rotate: -180deg; } }
+.fkf-schloss { font-size: 1.5rem; padding-block: 8px; }
+@media (prefers-reduced-motion: reduce) { .fkf * { animation: none !important; transition: none !important; } }

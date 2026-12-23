@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ARTEN, GAUSS_STUFEN, MAX_FAKTOR, artVon, gaussArten, gaussRunde, gaussWeg, istStufenform, tausche, wende, type Art, type GStufe } from "./gauss";
+import { ARTEN, GAUSS_STUFEN, MAX_FAKTOR, artVon, gaussArten, gaussRunde, gaussWeg, prognoseSpalten, istStufenform, tausche, wende, type Art, type GStufe } from "./gauss";
 import { seedRnd } from "./zufallslabor";
 
 const STUFEN: GStufe[] = [1, 2, 3];
@@ -45,4 +45,13 @@ test("Gauß: Zeilenoperationen erhalten die Lösung, Stufe 3 braucht manchmal ei
     if (q.start[0][0] === 0) tausch++;
   }
   assert.ok(tausch > 0);
+});
+
+test("Gauß: vorhergesagt werden Zielzahl und rechte Seite, in Stufe 2 auch die Nachbarspalte, in Stufe 3 die ganze Zeile", () => {
+  const m = [[1, 1, 1, 6], [2, 1, 1, 7], [1, 2, 3, 14]];
+  const neu = wende(m, 1, 1, 0, -2);
+  assert.deepEqual(prognoseSpalten(1, m, neu, 1, 0), [0, 3]);
+  assert.deepEqual(prognoseSpalten(1, m, neu, 1, null), [0, 3]);
+  assert.deepEqual(prognoseSpalten(2, m, neu, 1, 0), [0, 1, 3]);
+  assert.deepEqual(prognoseSpalten(3, m, neu, 1, 0), [0, 1, 2, 3]);
 });

@@ -1,55 +1,169 @@
-/* Kurvenflug (Kurvenflug.tsx): Koordinatensystem, Regler, Feuern-Knopf. Farben nur aus den Variablen der App (hell und dunkel). */
-.kf { display: flex; flex-direction: column; gap: 12px; }
-.kf-bereich { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
-.kf-plot { flex: 1 1 380px; min-width: 0; max-width: 640px; }
-.kf-steuer { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-.kf-term { font-size: 1.5rem; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); overflow-x: auto; min-height: 3.2rem; display: flex; align-items: center; }
+/* Kurvenflug (Kurvenflug.tsx, KurvenSzene.tsx). Bedienung in den Farben der App (hell und dunkel); die Szenen haben feste
+   Farben: Laser und Feuerwerk sind Nacht, Delfin und Surfer sind Tag. */
+.kf { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "auftrag" "melde" "plot" "steuer"; }
+.kf-auftrag { grid-area: auftrag; }
+.kf-melde { grid-area: melde; }
+.kf .kf-plot { grid-area: plot; min-width: 0; max-width: 700px; width: 100%; justify-self: center; align-self: start; }
+.kf-steuer { grid-area: steuer; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.kf-regler-liste { display: flex; flex-direction: column; gap: 8px; }
+.kf-term { font-size: 1.45rem; padding: 2px 10px; border-radius: 12px; background: var(--accent-soft); overflow-x: auto; min-height: 3rem; display: flex; flex-wrap: wrap; align-items: center; column-gap: .25em; }
+.kf-term > span { white-space: nowrap; }
+.kf-punkte { font-weight: 800; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kf .kf-start { min-height: 54px; min-width: 100%; justify-content: center; font-size: 1.25rem; font-weight: 800; }
+.kf-vorschau { height: 100%; width: 100%; display: flex; justify-content: center; }
+.kf-vorschau svg { width: auto; max-width: 100%; height: 100%; max-height: 190px; display: block; }
 
-.kf-svg { max-height: 74vh; }
-.kf-feld { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
-.kf-gitter { stroke: var(--line); stroke-width: 1; }
-.kf-achse { stroke: var(--ink); stroke-width: 1.6; }
-.kf-tick { fill: var(--muted); font-size: 17px; }
-.kf-zieltext { fill: var(--ink); font-size: 17px; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
-.kf-wandtext { fill: var(--bad); font-size: 16px; font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+/* quer: Auftrag oben über beide Spalten, darunter Spielfeld links, rechts Rückmeldung, Regler, Bonus und Start */
+@media (orientation: landscape) and (min-width: 900px) {
+  .kf { grid-template-columns: minmax(0, 1.55fr) minmax(330px, 1fr); grid-template-rows: auto auto 1fr; grid-template-areas: "auftrag auftrag" "plot melde" "plot steuer"; column-gap: 14px; }
+  .kf .kf-plot .kf-svg { max-height: calc(100dvh - 310px); }
+  .kf .sm-meldung { margin: 0; font-size: .95rem; }
+  /* knapp bleiben: Auftrag und Angaben in einer Zeile, wenn Platz ist */
+  .kf .sm-auftrag { padding-block: 6px; }
+  .kf .sm-auftrag-text { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
+  .kf { row-gap: 8px; }
+  .kf-steuer, .kf-regler-liste { gap: 5px; }
+  .kf .kf-term { min-height: 2.6rem; }
+  .kf .kf-regler { padding: 2px 8px; }
+  .kf .kf-regler.gesperrt { min-height: 30px; }
+  .kf .kf-regler.gesperrt .kf-fest { font-size: 1rem; }
+  .kf .kf-knopf, .kf .kf-zahl { min-height: 44px; min-width: 44px; }
+  .kf .kf-bonus { padding: 2px 8px; }
+  .kf .kf-start { min-height: 50px; }
+}
+/* hoch: Zeichnung höchstens gut ein Drittel der Höhe, Regler zweispaltig */
+@media (orientation: portrait), (max-width: 899px) {
+  .kf .kf-plot .kf-svg { max-height: 38dvh; }
+  .kf .kf-plot .kf-publikum { max-width: 500px; margin: 6px auto 0; }
+  .kf-regler-liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) { .kf-regler-liste { grid-template-columns: minmax(0, 1fr); } }
 
-.kf-form { fill: var(--surface); fill-opacity: 0.55; stroke: var(--ink); stroke-width: 2.5; }
-.kf-kern { fill: var(--ink); }
-.kf-ziel.treffer .kf-form { fill: var(--star); fill-opacity: 1; stroke: var(--ink); animation: kf-leuchten 0.6s 0.9s both; }
-.kf-ziel.treffer .kf-kern { fill: var(--ink); }
-.kf-ziel.daneben .kf-form { stroke: var(--bad); }
-
-.kf-wand { fill: var(--bad); fill-opacity: 0.85; stroke: var(--bad); }
-.kf-wand.getroffen { animation: kf-blinken 0.5s 0.9s 2 both; }
+/* ---- Szene ---- */
+.kf-svg { display: block; width: 100%; height: auto; }
+.kf-svg text { font-family: inherit; }
+.kf-svg.kf-nacht { --gitter: rgb(255 255 255 / .17); --achse: #c9d0fb; --schrift: #eef0ff; --hof: #141640; --bahn: #7df9ff; --schein: #19c8ff; --alt: #b9bde6; --loesung: #7dff9b; --rahmen: #232659; }
+.kf-svg.kf-tag { --gitter: rgb(12 45 80 / .2); --achse: #0f2d49; --schrift: #0c2238; --hof: #ffffff; --bahn: #c2185b; --schein: #ffffff; --alt: #3d5a75; --loesung: #0a7a35; --rahmen: #cfe6f5; }
+.kf-svg.kf-potenz { --bahn: #ffd34d; --schein: #ff7a2e; }
+.kf-svg.kf-welle { --bahn: #0b5c92; }
+.kf-rahmen { fill: var(--rahmen); }
+.kf-gitter { stroke: var(--gitter); stroke-width: 1.2; }
+.kf-achse { stroke: var(--achse); stroke-width: 2; }
+.kf-tick { fill: var(--schrift); font-size: 18px; font-weight: 600; paint-order: stroke; stroke: var(--hof); stroke-width: 4px; stroke-linejoin: round; }
+.kf-zieltext { fill: var(--schrift); font-weight: 800; paint-order: stroke; stroke: var(--hof); stroke-width: 5px; stroke-linejoin: round; }
+.kf-wandtext { fill: #c3122c; font-size: 18px; font-weight: 800; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
 
 .kf-bahn { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.kf-bahn.live { stroke: var(--chart); stroke-width: 3; stroke-dasharray: 7 6; }
-.kf-bahn.loesung { stroke: var(--good); stroke-width: 4; stroke-dasharray: 10 7; }
-.kf-aufloesung { margin: 0; padding: 8px 12px; border: 1.5px solid var(--good); border-radius: 12px; font-size: 1.1rem; }
-.kf-bahn.alt { stroke: var(--muted); stroke-width: 2.5; }
-.kf-bahn.flug { stroke: var(--accent-strong); stroke-width: 4.5; stroke-dasharray: 1; stroke-dashoffset: 0; animation: kf-flug 0.9s linear both; }
-.kf-flieger { fill: var(--accent-strong); stroke: var(--surface); stroke-width: 2.5; stroke-linejoin: round; pointer-events: none; }
+.kf-bahn.live { stroke: var(--bahn); stroke-width: 3; stroke-dasharray: 7 7; opacity: .85; }
+.kf-bahn.loesung { stroke: var(--loesung); stroke-width: 4.5; stroke-dasharray: 11 8; }
+.kf-bahn.alt { stroke: var(--alt); stroke-width: 2.5; stroke-dasharray: 3 5; }
+.kf-bahn.rest { stroke: var(--bahn); stroke-width: 2.5; stroke-dasharray: 2 8; opacity: .55; }
+.kf-bahn.flug, .kf-bahn.schein { stroke-dasharray: 1 2; stroke-dashoffset: 0; animation-name: kf-flug; animation-timing-function: linear; animation-fill-mode: both; }
+.kf-bahn.flug { stroke: var(--bahn); stroke-width: 4.5; }
+.kf-bahn.schein { stroke: var(--schein); stroke-width: 12; opacity: .45; }
+.kf-laser .kf-bahn.flug { stroke: #f0feff; }
+.kf-laser .kf-bahn.schein { stroke-width: 15; opacity: .7; }
 @keyframes kf-flug { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes kf-leuchten { 0% { filter: none; } 40% { filter: drop-shadow(0 0 7px var(--star)); } 100% { filter: drop-shadow(0 0 3px var(--star)); } }
-@keyframes kf-blinken { 50% { fill-opacity: 0.3; } }
+
+/* Ziele: erst beim Ankommen leuchten sie */
+.kf-form { fill: rgb(255 255 255 / .28); stroke: #d6336c; stroke-width: 4; }
+.kf-streifen { fill: none; stroke: #fff; stroke-width: 4; }
+.kf-kern { fill: var(--schrift); }
+.kf-laser .kf-form { fill: rgb(255 224 102 / .14); stroke: #ffe066; stroke-width: 2.5; stroke-linejoin: round; }
+.kf-welle .kf-form { stroke: #e8590c; }
+.kf-potenz .kf-form { fill: rgb(255 138 60 / .42); stroke: #ffb35c; stroke-width: 3; }
+.kf-ziel.treffer .kf-form { animation: kf-gefuellt 1ms var(--ankunft) both; }
+.kf-ziel.treffer .kf-ding { animation: kf-plopp .45s var(--ankunft) ease-out both; }
+.kf-ziel.hinterwand .kf-form { stroke-dasharray: 4 4; }
+.kf-ziel.daneben .kf-ding { animation: kf-zittern .4s var(--ankunft) 2; }
+.kf-ziel.daneben .kf-form { animation: kf-rot 1ms var(--ankunft) forwards; }
+@keyframes kf-gefuellt { to { fill: #ffd23f; fill-opacity: 1; stroke: #8a5a00; } }
+@keyframes kf-rot { to { stroke: #ff2d4b; stroke-width: 5px; } }
+@keyframes kf-plopp { 40% { transform: scale(1.55); } 100% { transform: scale(1.12); } }
+@keyframes kf-zittern { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+.kf-spritzer { pointer-events: none; }
+.kf-teil { opacity: 0; animation: kf-teil .75s cubic-bezier(.15, .7, .35, 1) forwards; }
+.kf-welle-ring { fill: none; stroke-width: 3; opacity: 0; transform-box: fill-box; transform-origin: center; animation: kf-ring .6s ease-out forwards; }
+@keyframes kf-teil { 0% { transform: translate(0, 0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+@keyframes kf-ring { 0% { transform: scale(.2); opacity: 1; } 100% { transform: scale(2); opacity: 0; } }
+
+.kf-flieger { pointer-events: none; }
+.kf-sturz { animation: kf-sturz .7s ease-in forwards; }
+@keyframes kf-sturz { 40% { transform: translate(-16px, -18px) rotate(-70deg); } 100% { transform: translate(-22px, 10px) rotate(-200deg); opacity: .75; } }
+.kf-wartet { animation: kf-wippen 2s ease-in-out infinite; }
+@keyframes kf-wippen { 50% { transform: translateY(-6px); } }
+.kf-flamme { animation: kf-flackern .16s linear infinite alternate; }
+@keyframes kf-flackern { to { opacity: .6; } }
+.kf-funkel { animation: kf-funkeln 2.6s ease-in-out infinite; }
+@keyframes kf-funkeln { 50% { opacity: .15; } }
+.kf-duenung { animation: kf-duenung 6s linear infinite; }
+@keyframes kf-duenung { to { transform: translateX(-40px); } }
+.kf-see { animation: kf-see 1.3s linear both; }
+@keyframes kf-see { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.kf-schild { animation: kf-schild 1.2s linear infinite; }
+@keyframes kf-schild { to { stroke-dashoffset: -32; } }
+.kf-wand.getroffen { animation: kf-blinken .3s 3; }
+@keyframes kf-blinken { 50% { opacity: .35; } }
+
+/* Erklärung im Bild: Steigungsdreieck, Periode, Funktionswert am Ziel */
+.kf-erklaer, .kf-lot { animation: kf-auf .3s ease-out both; pointer-events: none; }
+.kf-erklaer path { fill: none; stroke: var(--schrift); stroke-width: 2.2; }
+.kf-laser .kf-erklaer path { stroke: #ffb3f0; stroke-width: 3; }
+.kf-erklaer text, .kf-lot text { fill: var(--schrift); font-size: 18px; font-weight: 800; paint-order: stroke; stroke: var(--hof); stroke-width: 5px; stroke-linejoin: round; }
+.kf-lot path { fill: none; stroke: #ff2d4b; stroke-width: 3; stroke-dasharray: 5 5; }
+.kf-lot path.kreuz { stroke-dasharray: none; stroke-width: 4; stroke-linecap: round; }
+@keyframes kf-auf { from { opacity: 0; } }
+
+/* Vorschau: fertiges Bild */
+.kf-svg.kompakt * { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; }
 @media (prefers-reduced-motion: reduce) {
-  .kf-bahn.flug, .kf-ziel.treffer .kf-form, .kf-wand.getroffen { animation: none; }
+  .kf-svg * { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; }
+  .kf-spritzer { display: none; }
+  .kf-sturz { animation: none; }
 }
 
-.kf-regler { display: grid; grid-template-columns: 2.2rem 1fr; gap: 2px 8px; align-items: center; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); }
-.kf-regler.gesperrt { background: transparent; border-style: dashed; color: var(--muted); }
-.kf-name { font-size: 1.5rem; font-style: italic; font-weight: 700; font-family: "Times New Roman", serif; grid-row: span 2; text-align: center; }
-.kf-beschr { font-size: 0.92rem; color: var(--muted); }
-.kf-stell { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.kf-fest { display: inline-flex; align-items: center; gap: 6px; font-size: 1.15rem; font-weight: 600; }
-.kf-knopf { min-width: 48px; min-height: 48px; padding: 0; justify-content: center; font-size: 1.3rem; font-weight: 700; }
-.kf-zahl { width: 5.2em; min-height: 48px; font-size: 1.35rem; text-align: center; font-variant-numeric: tabular-nums; padding: 4px 8px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
+.kf-aufloesung { margin: 0; padding: 8px 12px; border: 1.5px solid var(--good); border-radius: 12px; font-size: 1.1rem; }
 
-@media (max-width: 900px) { .kf-plot { flex-basis: 100%; } }
-/* iPad hoch: Zeichnung höchstens 46 % der Höhe, Regler zweispaltig, damit je Schuss nicht gescrollt werden muss */
-@media (max-width: 900px) {
-  .kf-svg { max-height: 46vh; }
-  .kf-steuer { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .kf-steuer > .kf-term { grid-column: 1 / -1; }
-  .kf-regler { grid-template-columns: 1.6rem 1fr; padding: 4px 8px; }
-}
+.kf-regler { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; align-items: center; padding: 4px 8px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); }
+.kf-regler.gesperrt { justify-content: flex-start; column-gap: 8px; background: transparent; border-style: dashed; color: var(--muted); min-height: 40px; }
+.kf-regler.gesperrt .kf-name { width: 1.4rem; font-size: 1.3rem; }
+.kf-regler.gesperrt .kf-beschr { flex: 1; }
+.kf-kopf { flex: 1 1 5.5rem; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.kf-name { font-size: 1.5rem; font-style: italic; font-weight: 700; font-family: "Times New Roman", serif; min-width: 1.1rem; text-align: center; }
+.kf-beschr { font-size: 0.82rem; color: var(--muted); line-height: 1.2; hyphens: auto; min-width: 0; overflow-wrap: anywhere; }
+.kf-stell { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; }
+.kf-fest { display: inline-flex; align-items: center; gap: 6px; font-size: 1.1rem; font-weight: 600; }
+.kf-knopf { min-width: 46px; min-height: 46px; padding: 0; justify-content: center; font-size: 1.3rem; font-weight: 700; }
+.kf-zahl { width: 3.6em; min-height: 46px; font-size: 1.3rem; text-align: center; font-variant-numeric: tabular-nums; padding: 2px 6px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
+
+/* ---- Publikum unter dem Spielfeld ---- */
+.kf-publikum { display: block; width: 100%; height: auto; margin-top: 6px; }
+.kf-publikum text { font-family: inherit; }
+.kf-ruf { fill: #14213d; font-size: 19px; font-weight: 800; }
+.kf-huepf { animation: kf-huepf .5s ease-in-out 4; }
+.kf-wackel { animation: kf-wackel .45s ease-in-out 3; transform-box: fill-box; transform-origin: 50% 100%; }
+.kf-neu { animation: kf-neu .6s cubic-bezier(.2, 1.6, .4, 1) both; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes kf-huepf { 50% { transform: translateY(-9px); } }
+@keyframes kf-wackel { 25% { transform: rotate(-16deg); } 75% { transform: rotate(14deg); } }
+@keyframes kf-neu { from { transform: scale(0); } }
+@media (prefers-reduced-motion: reduce) { .kf-publikum * { animation: none !important; } }
+
+/* ---- Bonus: Funktionswert vorhersagen ---- */
+.kf-bonus { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; padding: 4px 8px; border: 1.5px dashed #b97e00; border-radius: 12px; background: var(--surface); }
+.kf-bonus-text { flex: 1 1 10rem; font-size: .9rem; line-height: 1.3; }
+.kf-bonus-wert { min-width: 3.2rem; text-align: center; font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.kf-bonus-feld { fill: rgb(255 196 40 / .16); cursor: pointer; }
+.kf-bonus-linie { stroke: #b97e00; stroke-width: 2.5; stroke-dasharray: 4 6; pointer-events: none; }
+.kf-nacht .kf-bonus-linie { stroke: #ffd873; }
+/* Kurven, Wände und Schrift dürfen den Tipp auf die Bonusspalte nicht abfangen */
+.kf-durch, .kf-gitter, .kf-achse, .kf-tick, .kf-ziel, .kf-wandtext, .kf-kanone, .kf-show { pointer-events: none; }
+
+/* ---- Schlussbild ---- */
+.kf-show-gross { fill: #14213d; font-size: 32px; font-weight: 900; }
+.kf-show-klein { fill: #a3154e; font-size: 20px; font-weight: 800; }
+.kf-sprung { animation: kf-sprung 1.3s ease-in-out infinite both; }
+@keyframes kf-sprung { 0% { transform: translateY(30px) rotate(-60deg); opacity: 0; } 15% { opacity: 1; } 50% { transform: translateY(-110px) rotate(0deg); } 85% { opacity: 1; } 100% { transform: translateY(30px) rotate(60deg); opacity: 0; } }
+.kf-steigen { animation: kf-steigen 2.6s ease-out both; }
+@keyframes kf-steigen { from { transform: translateY(70px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(-170px); } }
+@media (prefers-reduced-motion: reduce) { .kf-show * { animation: none !important; } }

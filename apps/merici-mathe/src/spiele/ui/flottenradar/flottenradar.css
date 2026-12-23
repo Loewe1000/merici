@@ -1,0 +1,76 @@
+/* Flottenradar: Meer links, Steuerung rechts; hochkant untereinander. Farben aus den Variablen der App. */
+.spiel-schiffe.fr { --fr-hoehe: clamp(320px, min(56dvh, 96vw), 680px); --fr-eigen: #2f80ed; --fr-gegner: #d9463b; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+/* hochkant: das Meer so hoch, dass Meldung, Karten, Zahlen und „Feuer!“ ohne Scrollen darunter passen */
+@media (orientation: portrait) and (min-width: 700px) {
+  .spiel-schiffe.fr { --fr-hoehe: clamp(420px, calc(100dvh - 610px), 760px); }
+}
+@media (orientation: landscape) and (min-width: 900px) {
+  .spiel-schiffe.fr { --fr-hoehe: clamp(420px, calc(100dvh - 130px), 760px); grid-template-columns: minmax(0, 1fr) minmax(320px, 350px); }
+}
+.fr-see { position: relative; min-width: 0; }
+.fr-ziehen { min-width: 0; }
+.fr-ziehen canvas { touch-action: none !important; cursor: grab; }
+.fr-seite { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.fr-titel { margin: 0; font-size: 1.25rem; }
+.fr-schild { position: absolute; left: 10px; top: 10px; padding: 6px 14px; border-radius: 999px; background: var(--fr-gegner); color: #fff; font-weight: 800; pointer-events: none; box-shadow: 0 2px 8px rgb(0 0 0 / .25); }
+.fr-schild.eigen { background: #1f6ac9; }
+.fr-ansicht { position: absolute; right: 10px; top: 10px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-size: .9rem; font-weight: 650; cursor: pointer; }
+.fr-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+.fr-knoepfe .button { min-height: 48px; flex: 1 1 auto; }
+.button.fr-gross { min-height: 56px; width: 100%; font-size: 1.25rem; font-weight: 800; }
+.fr-karten { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fr-karte { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 76px; padding: 6px 8px; text-align: left; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.fr-karte.aktiv.eigen { border-color: var(--fr-eigen); box-shadow: 0 0 0 2px color-mix(in srgb, var(--fr-eigen) 35%, transparent); }
+.fr-karte.aktiv.gegner { border-color: var(--fr-gegner); box-shadow: 0 0 0 2px color-mix(in srgb, var(--fr-gegner) 35%, transparent); }
+.fr-karte.ruf { animation: fr-ruf 1s ease-in-out infinite alternate; }
+@keyframes fr-ruf { to { background: color-mix(in srgb, var(--fr-eigen) 26%, var(--surface)); border-color: var(--fr-eigen); } }
+@media (prefers-reduced-motion: reduce) { .fr-karte.ruf { animation: none; border-color: var(--fr-eigen); } }
+.fr-karte svg { width: 50px; height: 50px; flex: none; }
+.fr-karte .wasser { fill: #2493cf; }
+.fr-karte .achse { stroke: #ffd23f; stroke-width: .18; fill: none; }
+.fr-karte .boot { stroke: #fff; stroke-width: .6; stroke-linecap: round; }
+.fr-karte .boot.weg { stroke: #1c1917; }
+.fr-karte .treffer { fill: #ff7a1a; stroke: #7c1d0c; stroke-width: .14; }
+.fr-karte .daneben { fill: none; stroke: #fff; stroke-width: .18; }
+.fr-karte span { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.fr-karte strong { font-size: .95rem; overflow-wrap: anywhere; }
+.fr-karte small { color: var(--muted); font-size: .8rem; white-space: nowrap; }
+.fr-zielen { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.fr-zielen.aus { opacity: .55; }
+.fr-ziel { text-align: center; font-size: 2.1rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.fr-ziel b { display: inline-block; min-width: 2em; border-bottom: 3px solid var(--accent); }
+.fr-ziel b.leer { color: var(--muted); font-weight: 500; border-bottom-color: var(--line-strong); }
+.fr-reihe { display: flex; align-items: center; gap: 8px; }
+.fr-achse { flex: none; width: 1.1em; font-size: 1.4rem; font-weight: 800; font-style: italic; text-align: center; }
+.fr-zahlen { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
+.fr-zahlen > div { display: flex; gap: 5px; }
+.fr-zahl { width: 44px; height: 46px; padding: 0; border-radius: 12px; border: 1.5px solid var(--line-strong); background: var(--surface-2, var(--surface)); color: var(--ink); font: inherit; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; }
+.fr-zahl.gewaehlt { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.fr-buehne { min-width: 0; }
+.fr-ruf { position: absolute; left: 50%; top: 40%; translate: -50% -50%; rotate: -4deg; padding: 8px 22px; border-radius: 18px; border: 4px solid #fff; background: #d9480f; color: #fff; font-size: clamp(1.7rem, 4.6vmin, 2.8rem); font-weight: 900; line-height: 1.15; text-align: center; white-space: nowrap; pointer-events: none; box-shadow: 0 8px 24px rgb(0 0 0 / .35); animation: fr-knall 1.5s ease-out both; z-index: 2; }
+.fr-ruf.daneben { background: #14659c; font-size: clamp(1.3rem, 3.4vmin, 2rem); }
+.fr-ruf.schade { background: #a3231a; }
+@keyframes fr-knall { 0% { opacity: 0; scale: .3; } 14% { opacity: 1; scale: 1.18; } 26% { scale: 1; } 80% { opacity: 1; } 100% { opacity: 0; scale: 1; } }
+/* zwei gleiche Bewegungen, damit die Erschütterung beim nächsten Treffer neu startet */
+.fr-buehne.wackelt0 { animation: fr-beben0 .45s ease-out; }
+.fr-buehne.wackelt1 { animation: fr-beben1 .45s ease-out; }
+@keyframes fr-beben0 { 20% { transform: translate(-7px, 3px); } 40% { transform: translate(6px, -3px); } 60% { transform: translate(-4px, 1px); } 80% { transform: translate(2px, 0); } }
+@keyframes fr-beben1 { 20% { transform: translate(-7px, 3px); } 40% { transform: translate(6px, -3px); } 60% { transform: translate(-4px, 1px); } 80% { transform: translate(2px, 0); } }
+/* Solange Granate und sinkendes Schiff zu sehen sind, warten Ergebniskarte und Siegesfunken des Rahmens */
+body:has(.fr-laeuft) .sg-decke:has(.sg-finale) { opacity: 0; pointer-events: none; }
+.fr-weiter { position: absolute; right: 10px; bottom: 10px; min-height: 48px; padding: 0 22px; border: 2px solid #fff; border-radius: 999px; background: #ffd23f; color: #3b2a00; font: inherit; font-weight: 800; cursor: pointer; box-shadow: 0 3px 12px rgb(0 0 0 / .35); touch-action: manipulation; }
+.fr-pips { display: flex; flex-direction: row !important; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+.fr-pips i { width: 9px; height: 9px; border-radius: 3px; border: 1.5px solid var(--line-strong); }
+.fr-pips i.voll { background: #ff7a1a; border-color: #c4470b; }
+.fr-ablesen { margin: 0; font-size: .95rem; text-align: center; color: var(--muted); }
+.fr-ablesen strong { color: var(--ink); }
+.fr-bilanz { margin: 0; padding: 10px 14px; display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.fr-bilanz div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.fr-bilanz dd { margin: 0; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .fr-ruf { animation: none; } .fr-buehne.wackelt0, .fr-buehne.wackelt1 { animation: none; } }
+/* Vorschau fürs Startbild */
+.fr-vorschau { display: block; width: 100%; height: 170px; }
+.bc-card .fr-vorschau { height: 150px; }
+
+body:has(.fr-laeuft) .sg-funken { display: none; }
+.fr-punkt { white-space: nowrap; }

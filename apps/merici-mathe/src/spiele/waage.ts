@@ -13,6 +13,26 @@ export type WaageZug =
 
 export const MAX_GEWICHTE = 30;
 
+/** was in diesem Zug schon von den Schalen genommen wurde (je Seite) */
+export interface Genommen { kl: number; gl: number; kr: number; gr: number }
+export const NICHTS: Genommen = { kl: 0, gl: 0, kr: 0, gr: 0 };
+
+/** Im Gleichgewicht bleibt die Waage nur, wenn auf beiden Seiten dasselbe weg ist (x ist ja unbekannt). */
+export const imLot = (w: Genommen) => w.kl === w.kr && w.gl === w.gr;
+
+/** Neigung in Grad: positiv = links unten. Gerechnet mit einer Kiste, die nie zufällig ganze Gewichte aufwiegt. */
+export function neigung(w: Genommen, x: number): number {
+  if (imLot(w)) return 0;
+  const d = (w.kr - w.kl) * (x + 0.37) + (w.gr - w.gl);
+  return Math.sign(d) * Math.min(13, 5 + Math.abs(d) * 0.8);
+}
+
+/** Gewichte auf einer Schale als Fünferstapel und einzelne (höchstens 9 einzelne, damit man jede Zahl wegnehmen kann) */
+export function stapel(g: number): { fuenfer: number; einer: number } {
+  const fuenfer = g <= 9 ? 0 : Math.floor((g - 5) / 5);
+  return { fuenfer, einer: g - 5 * fuenfer };
+}
+
 export const gleich = (a: WaageStand, b: WaageStand) => a.kl === b.kl && a.gl === b.gl && a.kr === b.kr && a.gr === b.gr;
 export const geloest = (s: WaageStand) => (s.kl === 1 && s.kr === 0 && s.gl === 0) || (s.kr === 1 && s.kl === 0 && s.gr === 0);
 
@@ -64,6 +84,33 @@ export function zugText(z: WaageZug): string {
   return z.n < 0 ? `Auf beiden Seiten ${m} ${was} wegnehmen` : `Auf beiden Seiten ${m} ${was} dazulegen`;
 }
 
+/** Die Umformung in Schulschreibweise, z. B. „− 7“, „− 2x“, „: 3“ */
+export function umformung(z: WaageZug): string {
+  if (z.art === "teilen") return `: ${z.n}`;
+  const m = Math.abs(z.n);
+  return `${z.n < 0 ? "−" : "+"} ${z.art === "kisten" ? (m === 1 ? "x" : `${m}x`) : m}`;
+}
+
+/** Was passiert, wenn man mehr wegnehmen will, als auf einer Seite liegt: jede Seite verliert, was sie hat (die Waage kippt) */
+export function kippt(s: WaageStand, z: WaageZug): Genommen | null {
+  if (z.art === "teilen" || z.n >= 0) return null;
+  const m = -z.n;
+  const w = z.art === "gewichte"
+    ? { ...NICHTS, gl: Math.min(s.gl, m), gr: Math.min(s.gr, m) }
+    : { ...NICHTS, kl: Math.min(s.kl, m), kr: Math.min(s.kr, m) };
+  return imLot(w) ? null : w;
+}
+
+export const MUENZEN_JE_WAAGE = 30;
+export const SERIENBONUS = 10;
+
+/** Münzen für eine gelöste Waage: der Meisterweg ohne Fehler bringt die volle Zahl, jeder Umweg kostet */
+export function muenzenFuer(par: number, zuege: number, neu: number, fehler: number): number {
+  return Math.max(5, MUENZEN_JE_WAAGE - 5 * Math.max(0, zuege - par) - 10 * neu - 10 * fehler);
+}
+
+export const sterne = (par: number, zuege: number, neu: number, fehler: number) => (neu || fehler ? (zuege <= par ? 2 : 1) : zuege <= par ? 3 : zuege === par + 1 ? 2 : 1);
+
 const key = (s: WaageStand) => `${s.kl},${s.gl},${s.kr},${s.gr}`;
 
 /** Kürzester Weg (nur Wegnehmen und Teilen; Dazulegen bringt nie etwas): die Züge des Meisters */
@@ -100,34 +147,70 @@ export function meisterWeg(start: WaageStand): WaageZug[] | null {
 export interface WaageRunde { start: WaageStand; x: number; weg: WaageZug[]; par: number }
 
 export const WAAGE_SPEZ: Record<GegnerStufe, { runden: number; fehler: number; extraZuege: number }> = {
-  1: { runden: 4, fehler: 3, extraZuege: 3 },
-  2: { runden: 4, fehler: 3, extraZuege: 3 },
-  3: { runden: 4, fehler: 3, extraZuege: 4 },
+  1: { runden: 4, fehler: 3, extraZuege: 2 },
+  2: { runden: 4, fehler: 3, extraZuege: 2 },
+  3: { runden: 4, fehler: 3, extraZuege: 2 },
 };
 
 const ganz = (rnd: () => number, von: number, bis: number) => von + Math.floor(rnd() * (bis - von + 1));
 
-export function erzeugeWaage(stufe: GegnerStufe, rnd: () => number): WaageRunde {
+/** `nr` (0 bis 3): Die erste Waage übt den Grundweg, spätere verlangen Teilen, die vierte lässt mehrere Wege zu (Fallenwaage) */
+export function erzeugeWaage(stufe: GegnerStufe, rnd: () => number, nr = 0): WaageRunde {
   let s: WaageStand;
   let x: number;
-  if (stufe === 1) {
+  const tausche = () => { if (rnd() < 0.5) s = { kl: s.kr, gl: s.gr, kr: s.kl, gr: s.gl }; };
+  if (stufe === 1 && nr === 1) {
+    const a = ganz(rnd, 2, 3), b = ganz(rnd, 1, 8);
+    x = ganz(rnd, 2, 6);
+    s = { kl: a, gl: b, kr: 0, gr: a * x + b };
+    tausche();
+  } else if (stufe === 1 && nr === 2) {
+    const c = ganz(rnd, 1, 2), b = ganz(rnd, 1, 7);
+    x = ganz(rnd, 2, 7);
+    s = { kl: c + 2, gl: b, kr: c, gr: 2 * x + b };
+    tausche();
+  } else if (stufe === 1 && nr === 3) {
+    const b = 2 * ganz(rnd, 1, 4);
+    x = ganz(rnd, 2, 6);
+    s = { kl: 4, gl: b, kr: 2, gr: 2 * x + b };
+    tausche();
+  } else if (stufe === 1) {
     x = ganz(rnd, 2, 9);
     const b = ganz(rnd, 2, 9);
     // ohne Teilen, aber immer zwei Züge (Gewichte und Kisten wegnehmen): k + 1 Kisten links, k Kisten rechts
     const k = ganz(rnd, 1, 3);
     s = { kl: k + 1, gl: b, kr: k, gr: x + b };
-    if (rnd() < 0.5) s = { kl: s.kr, gl: s.gr, kr: s.kl, gr: s.gl }; // Seiten tauschen
+    tausche();
+  } else if (stufe === 2 && nr === 2) {
+    // gemeinsamer Teiler: erst teilen oder erst wegnehmen
+    const a = ganz(rnd, 2, 3), m = ganz(rnd, 1, 4);
+    x = ganz(rnd, 2, 6);
+    s = { kl: a, gl: a * m, kr: 0, gr: a * (x + m) };
+    tausche();
+  } else if (stufe === 2 && nr === 3) {
+    const a = ganz(rnd, 3, 4), b = ganz(rnd, 1, 8);
+    x = ganz(rnd, 2, 6);
+    s = { kl: a, gl: b, kr: 1, gr: (a - 1) * x + b };
+    tausche();
   } else if (stufe === 2) {
     const a = ganz(rnd, 2, 5), b = ganz(rnd, 1, 9);
     x = ganz(rnd, 2, Math.floor((26 - b) / a));
     s = { kl: a, gl: b, kr: 0, gr: a * x + b };
     if (rnd() < 0.3) s = { kl: a, gl: 0, kr: 0, gr: a * x };
+  } else if (nr === 3) {
+    const kl = 2 * ganz(rnd, 2, 3), b = 2 * ganz(rnd, 1, 4);
+    x = ganz(rnd, 2, 5);
+    s = { kl, gl: b, kr: 2, gr: (kl - 2) * x + b };
+    tausche();
   } else {
     x = ganz(rnd, 2, 7);
     const c = ganz(rnd, 1, 2), a = c + ganz(rnd, 2, 3), b = ganz(rnd, 1, 7);
     s = { kl: a, gl: b, kr: c, gr: (a - c) * x + b };
-    if (rnd() < 0.5) s = { kl: s.kr, gl: s.gr, kr: s.kl, gr: s.gl }; // Seiten tauschen
+    tausche();
   }
   const weg = meisterWeg(s)!;
   return { start: s, x, weg, par: weg.length };
 }
+
+/** Wette vor dem ersten Zug: Wie schwer ist eine Kiste? Richtig gibt Münzen dazu, daneben kostet ein paar */
+export const WETTE = { gewinn: 20, verlust: 5 };

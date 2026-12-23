@@ -1,7 +1,7 @@
 // Läuft mit: npx tsx --test src/spiele/landnahme.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { erlaubteDreiecke, flaecheVon, genommen, landspiel, ueberlappt, type LandStand, type Tri } from "./landnahme";
+import { SCHATZ_WERT, erlaubteDreiecke, flaecheVon, genommen, landspiel, schliesstEin, ueberlappt, wertung, type LandStand, type Tri } from "./landnahme";
 import { zufall } from "./zufall";
 
 test("Überlappung: Berühren ist erlaubt, Eindringen nicht", () => {
@@ -86,4 +86,20 @@ test("Jede Größe nur einmal, und die Ablehnung kommt erst nach richtiger Rechn
     while (landspiel.sieger(p) === null) p = landspiel.zug(p, landspiel.amZug(p)!, landspiel.appZug(p, landspiel.amZug(p)!, 3, rnd)) as LandStand;
     for (const sitz of [0, 1] as const) assert.equal(new Set(genommen(p, sitz)).size, genommen(p, sitz).length);
   }
+});
+
+test("Schätze und Serie: nur wer die Kästchenmitte einschließt, bekommt Punkte; richtige Züge in Folge zählen extra", () => {
+  assert.equal(schliesstEin([[0, 0], [4, 0], [0, 4]], 1, 1), true);
+  assert.equal(schliesstEin([[0, 0], [4, 0], [0, 4]], 3, 3), false, "außerhalb");
+  assert.equal(schliesstEin([[0, 0], [4, 0], [0, 4]], 2, 1), false, "Mitte auf der Seite zählt nicht");
+  let s = landspiel.start("waagerecht", zufall(3), 0) as LandStand;
+  assert.equal(s.schaetze.length, 4);
+  for (const a of s.schaetze) assert.ok(s.schaetze.some((b) => b.x === 7 - a.x && b.y === 7 - a.y), "punktsymmetrisch");
+  s = { ...s, schaetze: [{ x: 1, y: 0, sitz: null }, { x: 6, y: 7, sitz: null }] };
+  s = landspiel.zug(s, 0, { punkte: [[0, 0], [4, 0], [2, 3]], flaeche: 6 }) as LandStand;
+  assert.equal(s.schaetze[0].sitz, 0);
+  assert.equal(wertung(s, 0), 6 + SCHATZ_WERT);
+  s = landspiel.zug(s, 1, { punkte: [[4, 0], [8, 0], [6, 3]], flaeche: 6 }) as LandStand;
+  s = landspiel.zug(s, 0, { punkte: [[0, 8], [4, 8], [2, 4]], flaeche: 8 }) as LandStand;
+  assert.equal(wertung(s, 0), 6 + SCHATZ_WERT + 8 + 1, "zweiter richtiger Zug: Serie +1");
 });

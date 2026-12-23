@@ -18,6 +18,8 @@ import { SPIELE_KLASSE_9_10 } from "./spiele-klasse-9-10";
 import { GEOMETRIE_SPIELE } from "./geometrie-spiele";
 
 import { Q_SPIELE } from "./q-spiele";
+import { FALTWERKSTATT } from "./faltwerkstatt";
+import { UBOOT_SPIELE } from "./uboot";
 
 export const MATHE_SPIELE: SpielAnmeldung[] = [];
 
@@ -36,4 +38,6 @@ MATHE_SPIELE.push(...KL11_SPIELE);
 MATHE_SPIELE.push(...SPIELE_KLASSE_9_10);
 MATHE_SPIELE.push(...GEOMETRIE_SPIELE);
 MATHE_SPIELE.push(...Q_SPIELE);
+MATHE_SPIELE.push(FALTWERKSTATT);
+MATHE_SPIELE.push(...UBOOT_SPIELE);
 registriereSpiele(MATHE_SPIELE);

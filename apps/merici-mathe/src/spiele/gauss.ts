@@ -183,6 +183,18 @@ export function artHinweis(runde: GaussRunde, gewaehlt: Art, ende: Matrix): stri
   return "Zähle die Zeilen, in denen noch eine Unbekannte steht, und vergleiche mit der Zahl der Unbekannten.";
 }
 
+/** Spalten der neuen Zeile, die das Kind selbst ausrechnet (3 = rechte Seite): Stufe 1 die Zahl, die null werden soll, und
+ *  die rechte Seite, Stufe 2 dazu die Nachbarspalte, Stufe 3 die ganze Zeile */
+export function prognoseSpalten(stufe: GStufe, alt: Matrix, neu: Matrix, ziel: number, marke: number | null): number[] {
+  if (stufe === 3) return [0, 1, 2, 3];
+  let k = marke;
+  if (k == null) {
+    const geaendert = [0, 1, 2].filter((j) => neu[ziel][j] !== alt[ziel][j]);
+    k = geaendert.find((j) => neu[ziel][j] === 0) ?? geaendert[0] ?? 0;
+  }
+  return stufe === 1 ? [k, 3] : [...new Set([k, Math.min(2, k + 1), 3])];
+}
+
 export const zeilenName = (i: number) => ["I", "II", "III"][i];
 
 /** Zeile als Gleichung, wie man sie aufschreibt: „−2x − 3y − 3z = −8“, ohne Glieder mit 0 */

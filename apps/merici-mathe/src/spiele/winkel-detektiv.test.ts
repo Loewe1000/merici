@@ -3,7 +3,7 @@
 // Läuft mit: npx tsx --import ../../packages/luecken/src/logic/css-stub.mjs --test src/spiele/winkel-detektiv.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ARTEN, beziehung, neuerFall, pruefeAntwort, strahlen, type Fall } from "./winkel-detektiv";
+import { ARTEN, beziehung, MERKMALE, spurenPlan, zeugenKarte, neuerFall, pruefeAntwort, strahlen, type Fall } from "./winkel-detektiv";
 import { zufall } from "./zufall";
 
 const nahe = (a: number, b: number) => { const d = Math.abs(((a - b) % 360 + 540) % 360 - 180); return d < 1e-6; };
@@ -72,5 +72,24 @@ test("Parallelen: Wert folgt der Beziehung", () => {
     const a = f.antwort;
     assert.ok(a === g || a === 180 - g, `${a} ${g}`);
     if (a !== g) assert.ok(!(a === g));
+  }
+});
+
+test("Spuren: je Runde passt genau eine verbliebene Person nicht, am Ende bleibt die gesuchte; die gültige Zeile nennt ihr Merkmal", () => {
+  for (let seed = 1; seed <= 300; seed++) {
+    const plan = spurenPlan(zufall(seed * 17));
+    let rest = [0, 1, 2, 3, 4, 5];
+    plan.runden.forEach((r, k) => {
+      const wahr = plan.personen[plan.taeter][r.merkmal];
+      const falsch = rest.filter((p) => plan.personen[p][r.merkmal] !== wahr);
+      assert.deepEqual(falsch, [r.raus]);
+      for (const alpha of [40, 90, 130]) {
+        const karte = zeugenKarte(plan, k, alpha);
+        assert.equal(alpha < 90 ? karte.spitz : karte.sonst, MERKMALE[r.merkmal][wahr ? "ja" : "nein"]);
+        assert.notEqual(karte.spitz, karte.sonst);
+      }
+      rest = rest.filter((p) => p !== r.raus);
+    });
+    assert.deepEqual(rest, [plan.taeter]);
   }
 });

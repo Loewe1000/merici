@@ -80,6 +80,15 @@ export function sigmaBereich(r: SigmaRunde): [number, number] | undefined {
   return [Math.max(0, Math.floor(mu - 4 * sigma)), Math.min(r.n, Math.ceil(mu + 4 * sigma))];
 }
 
+/** Punkte für den Tipp, wie viele Bälle im Korb landen: je näher, desto mehr (100 bei Volltreffer, 4 weniger je Ball) */
+export const tippPunkte = (tipp: number, drin: number) => Math.max(0, 100 - 4 * Math.abs(tipp - drin));
+export const SCHMAL_BONUS = 30;
+/** Korb so schmal wie die Sigma-Regel verlangt (höchstens 1 Treffer Rand): gibt Bonus */
+export function schmalerKorb(r: SigmaRunde, von: number, bis: number): boolean {
+  const { sigma } = binomKenn(r.n, r.p);
+  return bis - von <= 2 * (r.ziel === 0.68 ? 1 : 2) * sigma + 1;
+}
+
 /** Rückmeldung zu einer falschen Zone; nennt μ, σ und Zonengrenzen nicht. Bei verdecktem p auch keine Wahrscheinlichkeit. */
 export function sigmaHinweis(r: SigmaRunde, von: number, bis: number): string {
   if (bis < von) return "Die obere Grenze muss größer sein als die untere.";

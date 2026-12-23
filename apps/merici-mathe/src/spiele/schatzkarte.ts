@@ -1,6 +1,8 @@
-// „Schatzkarte-Rallye“ (Kl. 7, Kap. 5 Geometrische Konstruktionen): Hinweise wie „gleich weit von der Eiche und vom
-// Brunnen“ sind geometrische Orte. Das Kind wählt zu jedem Hinweis den passenden Ort (Mittelsenkrechte, Winkelhalbierende,
-// Kreis), legt ihn auf die Karte und gräbt am Schnittpunkt. Rein rechnerisch, Oberfläche: ui/Schatzkarte.tsx.
+// „Schatzkarten-Rallye“ (Kl. 7, Kap. 5 Geometrische Konstruktionen): Hinweise wie „vom Brunnen genauso weit wie von der
+// Eiche“ sind geometrische Orte. Das Kind konstruiert sie selbst auf der Karte: Werkzeug wählen (Kreis, Mittelsenkrechte,
+// Winkelhalbierende, Gerade) und die passenden Orte antippen, beim Kreis den Radius einstellen. Gegraben wird am Schnitt.
+// Gibt es zwei Schnittpunkte, entscheidet eine Flaschenpost („näher an A als an B“).
+// Rein rechnerisch, Oberfläche: ui/Schatzkarte.tsx. Test: schatzkarte.test.ts.
 import type { GegnerStufe } from "@schule/kern/src/spiele/types";
 
 export type Pt = [number, number];
@@ -12,24 +14,49 @@ export type Ort =
   | { typ: "kreis"; m: Pt; r: number };
 
 export type Art = "mittelsenkrechte" | "winkelhalbierende" | "kreis";
+export type Werkzeug = Art | "gerade";
+export type ObjektId = "eiche" | "brunnen" | "huette";
 
-export interface Objekt { id: string; name: string; von: string; pt: Pt }
-export interface Option { text: string; ort: Ort; richtig: boolean; /** was der gewählte Ort ist (für die Rückmeldung bei falscher Wahl) */ ist: string }
-export interface Hinweis { art: Art; text: string; optionen: Option[] }
+/** was das Kind gebaut hat */
+export type Bau =
+  | { werkzeug: "kreis"; m: ObjektId; r: number }
+  | { werkzeug: "mittelsenkrechte" | "gerade"; a: ObjektId; b: ObjektId }
+  | { werkzeug: "winkelhalbierende" };
+
+export interface Objekt { id: ObjektId; name: string; von: string; an: string; zu: string; pt: Pt }
+export interface Hinweis { art: Art; text: string; loesung: Bau }
+export interface Wege { q: Pt; d1: Pt; d2: Pt; w: Pt }
 
 export interface SchatzRunde {
   objekte: Objekt[];
-  /** Kreuzung der Wege und die Richtungen der beiden Wege (Strahlen), falls ein Hinweis die Wege braucht */
-  wege: { q: Pt; d1: Pt; d2: Pt } | null;
+  /** Kreuzung zweier Wege (ab Stufe 2 immer auf der Karte), w = Richtung der Winkelhalbierenden */
+  wege: Wege | null;
   schatz: Pt;
   hinweise: Hinweis[];
+  /** Flaschenpost, falls sich die Orte zweimal auf der Karte schneiden */
+  zusatz: { naeher: ObjektId; als: ObjektId; text: string } | null;
 }
 
-export const SCHATZ_SPEZ: Record<GegnerStufe, { runden: number; fehler: number; arten: (rnd: () => number) => Art[] }> = {
-  1: { runden: 3, fehler: 3, arten: () => ["mittelsenkrechte", "kreis"] },
-  2: { runden: 3, fehler: 3, arten: (rnd) => (rnd() < 0.5 ? ["winkelhalbierende", "kreis"] : ["mittelsenkrechte", "winkelhalbierende"]) },
-  3: { runden: 3, fehler: 4, arten: (rnd) => mischenKlein(rnd, ["mittelsenkrechte", "winkelhalbierende", "kreis"] as Art[]) },
+export const SCHATZ_SPEZ: Record<GegnerStufe, { runden: number; fehler: number; muster: Art[][] }> = {
+  1: { runden: 3, fehler: 3, muster: [["mittelsenkrechte", "kreis"], ["kreis", "kreis"], ["mittelsenkrechte", "mittelsenkrechte"]] },
+  2: { runden: 3, fehler: 3, muster: [["winkelhalbierende", "kreis"], ["winkelhalbierende", "mittelsenkrechte"], ["kreis", "kreis"]] },
+  // nur eine gerade Linie je Karte: so lässt jedes Paar von Hinweisen zwei Stellen offen, erst der dritte entscheidet
+  3: { runden: 3, fehler: 4, muster: [["kreis", "kreis", "mittelsenkrechte"], ["kreis", "kreis", "winkelhalbierende"], ["kreis", "kreis", "mittelsenkrechte"]] },
 };
+
+/** Münzen: je gehobenem Schatz, und je Linie, die man beim frühen Graben nicht mehr zeichnen musste */
+export const SCHATZ_MUENZEN = { schatz: 20, frueh: 30 };
+
+/** Münzen für die vorher gesetzte Fahne: je näher am Schatz (Abstand in Kästchen), desto mehr */
+export const fahnenMuenzen = (d: number) => (d <= 0.7 ? 30 : d <= 1.5 ? 20 : d <= 3 ? 10 : 0);
+
+/** Frühes Graben, bevor alle Linien liegen: nur ganz nah am Schatz zählt */
+export const fruehTreffer = (r: SchatzRunde, p: Pt) => abstand(p, r.schatz) <= 0.6;
+
+/** Die Hinweisarten aller Runden eines Spiels: jedes Muster der Stufe, Karten und Hinweise gemischt */
+export function rundenArten(stufe: GegnerStufe, rnd: () => number): Art[][] {
+  return mischenKlein(rnd, SCHATZ_SPEZ[stufe].muster).map((m) => mischenKlein(rnd, m));
+}
 
 function mischenKlein<T>(rnd: () => number, xs: T[]): T[] {
   const a = [...xs];
@@ -45,12 +72,13 @@ const waehle = <T,>(rnd: () => number, xs: readonly T[]): T => xs[Math.floor(rnd
 const skal = (a: Pt, b: Pt) => a[0] * b[0] + a[1] * b[1];
 const diff = (a: Pt, b: Pt): Pt => [a[0] - b[0], a[1] - b[1]];
 const norm = (a: Pt) => Math.hypot(a[0], a[1]);
+export const abstand = (a: Pt, b: Pt) => norm(diff(a, b));
 
 export function liegtAuf(o: Ort, p: Pt, tol = 0.05): boolean {
   if (o.typ === "kreis") return Math.abs(norm(diff(p, o.m)) - o.r) <= tol;
   const v = diff(p, o.p);
-  const abstand = Math.abs(v[0] * o.d[1] - v[1] * o.d[0]) / norm(o.d);
-  if (abstand > tol) return false;
+  const weit = Math.abs(v[0] * o.d[1] - v[1] * o.d[0]) / norm(o.d);
+  if (weit > tol) return false;
   return !o.halb || skal(v, o.d) / norm(o.d) >= -tol;
 }
 
@@ -84,20 +112,106 @@ export function schnittpunkte(a: Ort, b: Ort): Pt[] {
   return kand.filter((p) => liegtAuf(a, p, 1e-6) && liegtAuf(b, p, 1e-6));
 }
 
+export const objekt = (r: SchatzRunde, id: ObjektId) => r.objekte.find((o) => o.id === id)!;
+
+/** der geometrische Ort, den ein Bau auf die Karte legt */
+export function ortAus(r: SchatzRunde, b: Bau): Ort {
+  if (b.werkzeug === "kreis") return { typ: "kreis", m: objekt(r, b.m).pt, r: b.r };
+  if (b.werkzeug === "winkelhalbierende") return { typ: "gerade", p: r.wege!.q, d: r.wege!.w, halb: true };
+  const x = objekt(r, b.a).pt, y = objekt(r, b.b).pt;
+  if (b.werkzeug === "gerade") return { typ: "gerade", p: x, d: diff(y, x) };
+  return { typ: "gerade", p: [(x[0] + y[0]) / 2, (x[1] + y[1]) / 2], d: [-(y[1] - x[1]), y[0] - x[0]] };
+}
+
+/** Messschnur: ein Punkt und die Stellen, zu denen von ihm aus gemessen wird */
+export interface Messung { p: Pt; zu: { pt: Pt; laenge: number }[] }
+
+export const komma = (n: number) => (Math.round(n * 10) / 10).toFixed(1).replace(/,0$|\.0$/, "").replace(".", ",");
+
+function lotfuss(p: Pt, q: Pt, d: Pt): Pt {
+  const t = skal(diff(p, q), d) / skal(d, d);
+  return [q[0] + Math.max(0, t) * d[0], q[1] + Math.max(0, t) * d[1]];
+}
+
+/** Ein Punkt des gebauten Ortes (auf der Karte), an dem man sieht, dass er den Hinweis nicht erfüllt */
+function gegenbeispiel(r: SchatzRunde, h: Hinweis, ort: Ort): { m: Messung; werte: number[] } | null {
+  const kand: Pt[] = [];
+  if (ort.typ === "kreis") for (let i = 0; i < 24; i++) kand.push([ort.m[0] + ort.r * Math.cos((i / 24) * 2 * Math.PI), ort.m[1] + ort.r * Math.sin((i / 24) * 2 * Math.PI)]);
+  else { const l = norm(ort.d); for (let t = -12; t <= 12; t += 1) if (!ort.halb || t > 0) kand.push([ort.p[0] + (t * ort.d[0]) / l, ort.p[1] + (t * ort.d[1]) / l]); }
+  let best: { m: Messung; werte: number[]; guete: number } | null = null;
+  for (const p of kand) {
+    if (p[0] < 1 || p[0] > GITTER - 1 || p[1] < 1 || p[1] > GITTER - 1) continue;
+    let ziele: Pt[];
+    if (h.loesung.werkzeug === "kreis") ziele = [objekt(r, h.loesung.m).pt];
+    else if (h.loesung.werkzeug === "winkelhalbierende") ziele = [lotfuss(p, r.wege!.q, r.wege!.d1), lotfuss(p, r.wege!.q, r.wege!.d2)];
+    else ziele = [objekt(r, h.loesung.a).pt, objekt(r, h.loesung.b).pt];
+    const werte = ziele.map((z) => abstand(p, z));
+    if (werte.some((w) => w < 0.8)) continue;
+    const guete = h.loesung.werkzeug === "kreis" ? Math.abs(werte[0] - h.loesung.r) : Math.abs(werte[0] - werte[1]);
+    if (guete > 0.5 && (!best || guete > best.guete)) best = { m: { p, zu: ziele.map((pt, i) => ({ pt, laenge: werte[i] })) }, werte, guete };
+  }
+  return best;
+}
+
+/** Passt der Bau zum Hinweis? Sonst: warum nicht, und wenn möglich eine Messung als Beweis im Bild */
+export function pruefeBau(r: SchatzRunde, i: number, b: Bau): { ok: boolean; text: string; messung?: Messung } {
+  const h = r.hinweise[i], l = h.loesung;
+  const paarGleich = (x: { a: ObjektId; b: ObjektId }, y: { a: ObjektId; b: ObjektId }) => (x.a === y.a && x.b === y.b) || (x.a === y.b && x.b === y.a);
+  if (b.werkzeug === l.werkzeug) {
+    if (b.werkzeug === "winkelhalbierende") return { ok: true, text: "Passt: Alle Punkte der Winkelhalbierenden sind von beiden Wegen gleich weit entfernt." };
+    if (b.werkzeug === "kreis" && l.werkzeug === "kreis") {
+      if (b.m === l.m && b.r === l.r) return { ok: true, text: `Passt: Alle Punkte dieses Kreises sind ${komma(b.r)} Kästchen ${objekt(r, b.m).von} entfernt.` };
+      if (b.m !== l.m) return { ok: false, text: `Die Mitte stimmt nicht. Der Hinweis misst ${objekt(r, l.m).von} aus.` };
+      return { ok: false, text: `Alle Punkte deines Kreises sind ${komma(b.r)} Kästchen ${objekt(r, b.m).von} entfernt. Der Hinweis verlangt eine andere Entfernung.` };
+    }
+    if (b.werkzeug === "mittelsenkrechte" && l.werkzeug === "mittelsenkrechte") {
+      if (paarGleich(b, l)) return { ok: true, text: `Passt: Jeder Punkt der Mittelsenkrechten ist ${objekt(r, b.a).von} genauso weit wie ${objekt(r, b.b).von}.` };
+    }
+  }
+  const g = gegenbeispiel(r, h, ortAus(r, b));
+  if (l.werkzeug === "kreis") {
+    return { ok: false, messung: g?.m, text: g ? `Schau auf die Messschnur: Dieser Punkt deiner Linie ist ${komma(g.werte[0])} Kästchen ${objekt(r, l.m).von} entfernt, nicht wie im Hinweis. Welche Figur hat überall denselben Abstand von einem Punkt?` : "Dieser Ort passt nicht zum Hinweis." };
+  }
+  const namen = l.werkzeug === "winkelhalbierende" ? ["von Weg 1", "von Weg 2"] : [objekt(r, (l as { a: ObjektId }).a).von, objekt(r, (l as { b: ObjektId }).b).von];
+  return { ok: false, messung: g?.m, text: g ? `Schau auf die Messschnur: Dieser Punkt deiner Linie ist ${komma(g.werte[0])} Kästchen ${namen[0]} und ${komma(g.werte[1])} Kästchen ${namen[1]} entfernt. Das ist nicht gleich weit.` : "Dieser Ort passt nicht zum Hinweis." };
+}
+
+/** Erfüllt der Punkt die Flaschenpost (mit etwas Spielraum beim Tippen)? */
+export function pruefeZusatz(r: SchatzRunde, p: Pt): boolean {
+  return !r.zusatz || abstand(p, objekt(r, r.zusatz.naeher).pt) < abstand(p, objekt(r, r.zusatz.als).pt);
+}
+
 /** Stimmt die Grabung? Der Punkt muss ein Schnittpunkt aller gelegten Orte sein (Abstand höchstens `tol` Kästchen). */
-export function pruefeGrabung(gelegt: Ort[], p: Pt, tol = 0.7): boolean {
-  if (gelegt.length < 2) return false;
-  const kand = schnittpunkte(gelegt[0], gelegt[1]).filter((c) => gelegt.slice(2).every((o) => liegtAuf(o, c, 0.2)));
-  return kand.some((c) => norm(diff(c, p)) <= tol);
+export function pruefeGrabung(gelegt: Ort[], p: Pt, tol = 0.6): boolean {
+  return schnittpunkteAufKarte(gelegt).some((c) => norm(diff(c, p)) <= tol);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // Runden
 
-const NAMEN: { id: string; name: string; von: string }[] = [
-  { id: "eiche", name: "Eiche", von: "von der Eiche" },
-  { id: "brunnen", name: "Brunnen", von: "vom Brunnen" },
-  { id: "huette", name: "Hütte", von: "von der Hütte" },
+const NAMEN: { id: ObjektId; name: string; von: string; an: string; zu: string }[] = [
+  { id: "eiche", name: "Eiche", von: "von der Eiche", an: "an der Eiche", zu: "zur Eiche" },
+  { id: "brunnen", name: "Brunnen", von: "vom Brunnen", an: "am Brunnen", zu: "zum Brunnen" },
+  { id: "huette", name: "Hütte", von: "von der Hütte", an: "an der Hütte", zu: "zur Hütte" },
+];
+
+const gross = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+/** Die Hinweise sind absichtlich verschieden formuliert, damit kein Stichwort das Werkzeug verrät */
+const SATZ_GLEICH: ((a: Objekt, b: Objekt) => string)[] = [
+  (a, b) => `Der Schatz ist ${a.von} genauso weit entfernt wie ${b.von}.`,
+  (a, b) => `Zwei Piraten starten ${a.an} und ${b.an}. Beide laufen geradeaus, gleich schnell, und sind gleichzeitig beim Schatz.`,
+  (a, b) => `Vom Schatz aus ist der Weg ${a.zu} nicht länger und nicht kürzer als der Weg ${b.zu}.`,
+];
+const SATZ_WEGE = [
+  "Der Schatz ist von Weg 1 genauso weit weg wie von Weg 2 und liegt zwischen ihnen.",
+  "Zwischen den beiden Wegen vergraben. Keiner der Wege ist näher als der andere.",
+  "Ein Pirat läuft vom Schatz auf kürzestem Weg zu Weg 1 oder zu Weg 2. Beides dauert gleich lang. Er bleibt dabei zwischen den Wegen.",
+];
+const SATZ_ABSTAND: ((c: Objekt, r: number) => string)[] = [
+  (c, r) => `Der Schatz ist genau ${r} Kästchen ${c.von} entfernt.`,
+  (c, r) => `Ein ${r} Kästchen langes Seil, ${c.an} festgebunden, reicht straff genau bis zum Schatz.`,
+  (c, r) => `${gross(c.von)} aus sind es Luftlinie ${r} Kästchen bis zum Schatz.`,
 ];
 
 /** Vektoren (dx|dy) mit gleicher Länge: Mittelsenkrechte-Paare */
@@ -128,95 +242,102 @@ const WEGE: { d1: Pt; d2: Pt; w: Pt }[] = (() => {
   return basis.flatMap((b) => sym.map((f) => ({ d1: f(b.d1), d2: f(b.d2), w: f(b.w) })));
 })();
 
-const strahlRichtung = (d: Pt, w: Pt): Pt => (d[0] * w[0] + d[1] * w[1] < 0 ? [-d[0], -d[1]] : d);
 const imGitter = (p: Pt, rand = 1) => p[0] >= rand && p[0] <= GITTER - rand && p[1] >= rand && p[1] <= GITTER - rand;
-const nahe = (a: Pt, b: Pt, abstand: number) => norm(diff(a, b)) < abstand;
+const nahe = (a: Pt, b: Pt, weit: number) => norm(diff(a, b)) < weit;
 
-export function erzeugeSchatzRunde(stufe: GegnerStufe, rnd: () => number): SchatzRunde {
-  const arten = SCHATZ_SPEZ[stufe].arten(rnd);
-  for (let versuch = 0; versuch < 4000; versuch++) {
+const aufKarte = (a: Ort, b: Ort) => schnittpunkte(a, b).filter((c) => c[0] >= 0 && c[0] <= GITTER && c[1] >= 0 && c[1] <= GITTER);
+
+/** Braucht man wirklich jeden der drei Hinweise? Jedes Paar muss eine zweite Stelle offen lassen, die erst der dritte ausschließt. */
+export function jederNoetig(orte: Ort[], schatz: Pt): boolean {
+  return orte.every((dritter, k) => {
+    const [a, b] = orte.filter((_, i) => i !== k);
+    return aufKarte(a, b).some((c) => !nahe(c, schatz, 1.5) && !liegtAuf(dritter, c, 0.6));
+  });
+}
+
+export function erzeugeSchatzRunde(stufe: GegnerStufe, rnd: () => number, arten: Art[] = rundenArten(stufe, rnd)[0]): SchatzRunde {
+  const kreise = arten.filter((a) => a === "kreis").length;
+  const senk = arten.filter((a) => a === "mittelsenkrechte").length;
+  for (let versuch = 0; versuch < 20000; versuch++) {
     const P: Pt = [ganz(rnd, 3, 9), ganz(rnd, 3, 9)];
-    const sp = (v: Pt, s = 1): Pt => [P[0] + s * v[0], P[1] + s * v[1]];
-    // zwei Objekte gleich weit von P
-    const grp = waehle(rnd, GLEICH);
-    const v1 = waehle(rnd, grp);
-    const v2 = waehle(rnd, grp.filter((v) => v !== v1));
-    const o1 = sp(v1), o2 = sp(v2);
-    const kr = waehle(rnd, GANZ);
-    const o3 = sp(kr.v);
-    const pts = [o1, o2, o3];
+    const sp = (v: Pt): Pt => [P[0] + v[0], P[1] + v[1]];
+    let v: [Pt, Pt, Pt];
+    let r0 = 0, r2 = 0;
+    if (senk === 2) {
+      // alle drei Orte gleich weit vom Schatz
+      const grp = waehle(rnd, GLEICH.filter((g) => g.length >= 3));
+      const [a, b, c] = mischenKlein(rnd, grp);
+      v = [a, b, c];
+    } else {
+      // Orte für Kreise brauchen eine ganze Entfernung, Orte für die Mittelsenkrechte zweimal dieselbe
+      const k2 = waehle(rnd, GANZ);
+      let v0: Pt, v1: Pt;
+      if (kreise === 2) {
+        const k0 = waehle(rnd, GANZ);
+        v0 = k0.v; r0 = k0.d;
+        v1 = waehle(rnd, GANZ.filter((g) => g.v !== k0.v && (senk === 0 || g.d === k0.d))).v;
+      } else {
+        const grp = waehle(rnd, GLEICH);
+        v0 = waehle(rnd, grp);
+        v1 = waehle(rnd, grp.filter((x) => x !== v0));
+      }
+      v = [v0, v1, k2.v]; r2 = k2.d;
+    }
+    const pts = v.map(sp);
     if (!pts.every((p) => imGitter(p)) || pts.some((p) => nahe(p, P, 2))) continue;
-    if (nahe(o1, o2, 2) || nahe(o1, o3, 2) || nahe(o2, o3, 2)) continue;
-    // Wege
-    const wp = waehle(rnd, WEGE);
-    const k = ganz(rnd, 2, 5);
-    const q: Pt = [P[0] - k * wp.w[0], P[1] - k * wp.w[1]];
-    const brauchtWege = arten.includes("winkelhalbierende");
-    if (brauchtWege && (!imGitter(q, 0) || nahe(q, o1, 1.5) || nahe(q, o2, 1.5) || nahe(q, o3, 1.5))) continue;
+    if (nahe(pts[0], pts[1], 2.5) || nahe(pts[0], pts[2], 2.5) || nahe(pts[1], pts[2], 2.5)) continue;
+    // Wege (ab Stufe 2 immer zu sehen, auch wenn kein Hinweis sie braucht)
+    let wege: Wege | null = null;
+    if (stufe >= 2) {
+      const wp = waehle(rnd, WEGE);
+      const k = ganz(rnd, 2, 5);
+      const q: Pt = [P[0] - k * wp.w[0], P[1] - k * wp.w[1]];
+      if (!imGitter(q, 0) || pts.some((p) => nahe(p, q, 1.5))) continue;
+      wege = { q, d1: wp.d1, d2: wp.d2, w: wp.w };
+    }
 
-    const mischen = mischenKlein(rnd, NAMEN);
-    const objekte: Objekt[] = mischen.map((n, i) => ({ ...n, pt: pts[i] }));
+    const objekte: Objekt[] = mischenKlein(rnd, NAMEN).map((n, i) => ({ ...n, pt: pts[i] }));
     const [A, B, C] = objekte;
-
-    const msenk = (x: Objekt, y: Objekt): Ort => ({ typ: "gerade", p: [(x.pt[0] + y.pt[0]) / 2, (x.pt[1] + y.pt[1]) / 2], d: [-(y.pt[1] - x.pt[1]), y.pt[0] - x.pt[0]] });
+    let nKreis = 0, nSenk = 0;
     const hinweise: Hinweis[] = arten.map((art): Hinweis => {
       if (art === "mittelsenkrechte") {
-        // Alle vier Möglichkeiten nennen dieselben zwei Orte: entscheidend ist, welche Linie „gleich weit“ bedeutet.
-        const paar = `${A.name} und ${B.name}`;
-        const zwischen = msenk(A, B) as Extract<Ort, { typ: "gerade" }>;
-        const optionen: Option[] = [
-          { text: `Mittelsenkrechte der Strecke ${A.name}–${B.name}`, ort: zwischen, richtig: true, ist: `die Mittelsenkrechte von ${paar}. Ihre Punkte sind gleich weit von ${paar}` },
-          { text: `Gerade durch ${paar}`, ort: { typ: "gerade", p: A.pt, d: diff(B.pt, A.pt) }, richtig: false, ist: `die Gerade durch ${paar}. Sie verbindet die beiden Orte, sie steht nicht senkrecht auf der Strecke` },
-          { text: `Kreis mit der Strecke ${A.name}–${B.name} als Durchmesser`, ort: { typ: "kreis", m: zwischen.p, r: norm(diff(B.pt, A.pt)) / 2 }, richtig: false, ist: `der Kreis über der Strecke. Nur seine Mitte ist sicher gleich weit von ${paar} entfernt` },
-          { text: `Kreis um ${A.name} durch ${B.name}`, ort: { typ: "kreis", m: A.pt, r: norm(diff(B.pt, A.pt)) }, richtig: false, ist: `der Kreis um ${A.name} durch ${B.name}. Seine Punkte sind gleich weit von ${A.name}, der Abstand zum anderen Ort ändert sich` },
-        ];
-        return { art, text: `Der Schatz ist gleich weit ${A.von} und ${B.von} entfernt.`, optionen };
+        const [x, y] = nSenk++ === 0 ? [A, B] : [B, C];
+        return { art, text: waehle(rnd, SATZ_GLEICH)(x, y), loesung: { werkzeug: "mittelsenkrechte", a: x.id, b: y.id } };
       }
-      if (art === "winkelhalbierende") {
-        const senk = (d: Pt): Pt => [-d[1], d[0]];
-        const opts: Option[] = [
-          { text: "Winkelhalbierende des Winkels zwischen den Wegen", ort: { typ: "gerade", p: q, d: wp.w, halb: true }, richtig: true, ist: "die Winkelhalbierende" },
-          { text: "Senkrechte zu Weg 1 durch die Kreuzung", ort: { typ: "gerade", p: q, d: strahlRichtung(senk(wp.d1), wp.w), halb: true }, richtig: false, ist: "die Senkrechte zu Weg 1, sie teilt den Winkel nicht" },
-          { text: "Senkrechte zu Weg 2 durch die Kreuzung", ort: { typ: "gerade", p: q, d: strahlRichtung(senk(wp.d2), wp.w), halb: true }, richtig: false, ist: "die Senkrechte zu Weg 2, sie teilt den Winkel nicht" },
-          { text: "Winkelhalbierende des Nebenwinkels", ort: { typ: "gerade", p: q, d: senk(wp.w), halb: true }, richtig: false, ist: "die Winkelhalbierende des Nebenwinkels. Sie liegt außerhalb des Winkels zwischen den Wegen" },
-        ];
-        return { art, text: "Der Schatz ist gleich weit von beiden Wegen und liegt zwischen ihnen.", optionen: opts };
-      }
-      // Kreis: Radius, Durchmesser und zwei Geraden mit „genau r Kästchen“ bei einem Punkt
-      const r = kr.d;
-      const kreis = (radius: number, text: string, richtig: boolean): Option => ({ text, ort: { typ: "kreis", m: C.pt, r: radius }, richtig, ist: `der Kreis um ${C.name} mit Radius ${String(radius).replace(".", ",")}. Alle seine Punkte sind ${String(radius).replace(".", ",")} Kästchen von ${C.name} entfernt` });
-      // die Geraden liegen auf der Seite, auf der der Schatz nicht liegt
-      const dy = P[1] > C.pt[1] ? -r : r, dx = P[0] > C.pt[0] ? -r : r;
-      return { art, text: `Der Schatz ist genau ${r} Kästchen ${C.von} entfernt.`, optionen: [
-        kreis(r, `Kreis um ${C.name} mit Radius ${r}`, true),
-        kreis(r / 2, `Kreis um ${C.name} mit Durchmesser ${r}`, false),
-        { text: `Waagerechte Gerade ${r} Kästchen ${dy < 0 ? "unter" : "über"} ${C.name}`, ort: { typ: "gerade", p: [C.pt[0], C.pt[1] + dy], d: [1, 0] }, richtig: false, ist: `eine Gerade. Nur ein Punkt auf ihr ist genau ${r} Kästchen von ${C.name} entfernt` },
-        { text: `Senkrechte Gerade ${r} Kästchen ${dx < 0 ? "links" : "rechts"} von ${C.name}`, ort: { typ: "gerade", p: [C.pt[0] + dx, C.pt[1]], d: [0, 1] }, richtig: false, ist: `eine Gerade. Nur ein Punkt auf ihr ist genau ${r} Kästchen von ${C.name} entfernt` },
-      ] };
+      if (art === "winkelhalbierende") return { art, text: waehle(rnd, SATZ_WEGE), loesung: { werkzeug: "winkelhalbierende" } };
+      const erster = nKreis++ === 0;
+      const m = erster ? C : A, r = erster ? r2 : r0;
+      const text = stufe === 3 && erster
+        ? `Der Schatz liegt auf einem Kreis um ${m.id === "brunnen" ? "den" : "die"} ${m.name} mit dem Durchmesser ${2 * r} Kästchen.`
+        : waehle(rnd, SATZ_ABSTAND)(m, r);
+      return { art, text, loesung: { werkzeug: "kreis", m: m.id, r } };
     });
-
-    // Prüfung: jede falsche Option verfehlt den Schatz, die richtigen gehen durch ihn
-    let gut = true;
-    for (const h of hinweise) for (const o of h.optionen) {
-      if (liegtAuf(o.ort, P, 0.05) !== o.richtig) gut = false;
+    const runde: SchatzRunde = { objekte, wege, schatz: P, hinweise, zusatz: null };
+    const orte = hinweise.map((h) => ortAus(runde, h.loesung));
+    if (!orte.every((o) => liegtAuf(o, P, 0.05))) continue;
+    // zwei Hinweise dürfen nicht dieselbe Linie ergeben
+    const linien = orte.filter((o) => o.typ === "gerade");
+    if (linien.length === 2 && Math.abs(linien[0].d[0] * linien[1].d[1] - linien[0].d[1] * linien[1].d[0]) < 1e-9) continue;
+    const sc = schnittpunkteAufKarte(orte);
+    if (sc.length === 0 || !sc.some((c) => nahe(c, P, 0.05))) continue;
+    if (sc.some((c, i) => sc.slice(i + 1).some((d) => nahe(c, d, 1.5)))) continue;
+    if (orte.length === 3 && (sc.length !== 1 || !jederNoetig(orte, P))) continue;
+    const andere = sc.filter((c) => !nahe(c, P, 0.05));
+    // zwei Kreise: immer zwei Stellen, die Flaschenpost entscheidet
+    if (orte.length === 2 && kreise === 2 && !andere.length) continue;
+    if (andere.length) {
+      const paare = mischenKlein(rnd, objekte.flatMap((x) => objekte.filter((y) => y !== x).map((y) => [x, y] as const)));
+      const paar = paare.find(([x, y]) => abstand(P, x.pt) + 1.2 < abstand(P, y.pt) && andere.every((c) => abstand(c, x.pt) > abstand(c, y.pt) + 1.2));
+      if (!paar) continue;
+      runde.zusatz = { naeher: paar[0].id, als: paar[1].id, text: `Er liegt näher ${paar[0].an} als ${paar[1].an}.` };
     }
-    if (!gut) continue;
-    // Schnittpunkte der ersten beiden Orte: mindestens 1,5 Kästchen auseinander, sonst wäre die Grabung zu ungenau
-    const richtige = hinweise.map((h) => h.optionen.find((o) => o.richtig)!.ort);
-    const sc = schnittpunkte(richtige[0], richtige[1]);
-    if (sc.length === 0 || sc.some((c, i) => sc.slice(i + 1).some((d) => nahe(c, d, 1.5)))) continue;
-    if (sc.some((c) => !imGitter(c, 0))) {
-      // ein Schnittpunkt außerhalb der Karte ist harmlos, aber der Schatz muss auf der Karte liegen
-      if (!imGitter(P, 0)) continue;
-    }
-    for (const h of hinweise) h.optionen = mischenKlein(rnd, h.optionen);
-    return { objekte, wege: brauchtWege ? { q, d1: wp.d1, d2: wp.d2 } : null, schatz: P, hinweise };
+    return runde;
   }
   throw new Error("Keine passende Schatzkarte gefunden");
 }
 
 /** Auf welchen der gelegten Orte liegt der Punkt (Abstand höchstens tol)? Für die Rückmeldung bei falscher Grabung. */
-export function aufOrten(gelegt: Ort[], p: Pt, tol = 0.7): boolean[] {
+export function aufOrten(gelegt: Ort[], p: Pt, tol = 0.6): boolean[] {
   return gelegt.map((o) => liegtAuf(o, p, tol));
 }
 

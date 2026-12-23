@@ -1,12 +1,12 @@
 // Darstellungs-Memory (Klasse 7, Kapitel 1 Zuordnungen): Quartette aus Text, Tabelle, Graph und Term.
 // Stufe 1: 4 proportionale Zuordnungen. Stufe 2: 4 Quartette, je zwei proportional und antiproportional.
 // Stufe 3: 5 Quartette mit Dezimalzahlen, anderen Tabellen und Termformen und einer Zuordnung mit Startwert (y = m x + b).
-import { euro, fmt, fmtTex, ganz, mische, stapel, waehle, type Karte, type PaareAufgabe, type Zufall } from "./paare";
+import { euro, fmt, fmtTex, ganz, mische, stapel, waehle, type Karte, type PaareAufgabe, type Trophaee, type Zufall } from "./paare";
 
 type Art = "prop" | "anti" | "lin";
 interface Zuordnung { art: Art; k: number; b: number }
 
-const FEHLER: Record<1 | 2 | 3, number> = { 1: 5, 2: 4, 3: 10 };
+const FEHLER: Record<1 | 2 | 3, number> = { 1: 5, 2: 5, 3: 10 };
 /** gemeinsame Achsen aller Graphen, damit sich Steigungen und Hyperbeln sichtbar unterscheiden */
 const XMAX = 12;
 const YMAX = 24;
@@ -73,11 +73,25 @@ const ART_TEXT: Record<Art, string> = {
   lin: "einer Zuordnung mit Startwert, die weder proportional noch antiproportional ist",
 };
 
+/** Zug am Sternenhimmel: welches y gehört zu einem neuen x? Das Kind setzt den Stern selbst. */
+function trophaee(z: Zuordnung, bekannt: number[], geschichte: string): Trophaee {
+  // eine Stelle, die im Bild liegt, eine glatte Zahl ergibt und weder in der Tabelle noch im Text steht (sonst wäre sie verraten).
+  // Ungerade Stellen zuerst: dort hat der Graph auf der Karte keinen Punkt. Kommazahlen nur zur Not.
+  const x = [5, 7, 9, 11, 3, 8, 6, 10, 12, 4.5, 3.5, 2.5, 1.5].find((c) => { const y = yBei(z, c); return !bekannt.includes(c) && y <= YMAX && Number.isInteger(y * 2); }) ?? 1;
+  return {
+    zeile: `$${termTex(z, false)}$`,
+    zug: "himmel",
+    himmel: { kurve: { typ: z.art, k: z.k, b: z.art === "lin" ? z.b : undefined }, x, y: yBei(z, x), geschichte },
+  };
+}
+
 export function zuordnungsMemory(stufe: 1 | 2 | 3, r: Zufall): PaareAufgabe {
   const zs = zuordnungen(r, stufe);
   const schwer = stufe === 3;
   const unbenutzt = { prop: mische(r, PROP_TEXTE.map((_f, i) => i)), anti: mische(r, ANTI_TEXTE), lin: mische(r, LIN_TEXTE) };
 
+  /** je Gruppe: Stellen x, die auf Tabelle oder Text schon zu sehen sind */
+  const bekannt: number[][] = [];
   const gruppen = zs.map((z): Omit<Karte, "id" | "gruppe">[] => {
     let text: string;
     if (z.art === "prop") {
@@ -88,6 +102,7 @@ export function zuordnungsMemory(stufe: 1 | 2 | 3, r: Zufall): PaareAufgabe {
     } else text = (unbenutzt[z.art] as Geschichte[]).pop()!(z, r, schwer);
     const xs = tabellenXs(r, z, stufe);
     const alt = schwer && r() < 0.5;
+    bekannt.push([...xs, ...[...text.matchAll(/\d+(?:,\d+)?/g)].map((m) => Number(m[0].replace(",", ".")))]);
     return [
       { sorte: "text", inhalt: { art: "text", text }, label: text },
       { sorte: "tabelle", inhalt: { art: "tabelle", kopf: ["x", "y"], zeilen: xs.map((x): [string, string] => [fmt(x), fmt(yBei(z, x))]) }, label: "Wertetabelle" },
@@ -103,7 +118,7 @@ export function zuordnungsMemory(stufe: 1 | 2 | 3, r: Zufall): PaareAufgabe {
     fehlerMax: FEHLER[stufe],
     breite: 200,
     schluessel: zs.map(key),
-    start: "Vier Karten gehören zusammen: Text, Tabelle, Graph und Term. Decke eine nach der anderen auf." + " Passt eine Karte nicht, drehen sich die Karten wieder um. Hättest du es wissen können, kostet das ein Herz.",
+    trophaeen: zs.map((z, g) => trophaee(z, bekannt[g], gruppen[g][0].label)),
     warum: (a, b) => {
       const A = zs[a.gruppe], B = zs[b.gruppe];
       if (A.art !== B.art) return `${nenne(a, b, NOM)} gehört zu ${ART_TEXT[A.art]}. ${nenne(b, a, NOM)} gehört zu ${ART_TEXT[B.art]}.`;
@@ -120,7 +135,7 @@ export function zuordnungsMemory(stufe: 1 | 2 | 3, r: Zufall): PaareAufgabe {
   };
 }
 
-export const ZUORDNUNG_ZIEL = "Finde alle Vierergruppen. Ein Herz verlierst du nur, wenn die falsche oder die passende Karte schon einmal offen war.";
+export const ZUORDNUNG_ZIEL = "Finde alle Vierergruppen und hole im Schnitt einen Punkt je Fund. Ein Herz verlierst du nur, wenn die falsche oder die passende Karte schon einmal offen war.";
 export const ZUORDNUNG_STUFEN = {
   1: "4 proportionale Zuordnungen.",
   2: "4 Zuordnungen, proportional und antiproportional.",
