@@ -6,7 +6,7 @@ export const BURG_BEREICHE = {
   "burg-turm": {
     "k": "c12345",
     "g": "",
-    "neu": 114,
+    "neu": 113,
     "ueben": 95,
     "fundstuecke": [
       "F1",
@@ -184,7 +184,7 @@ export const BURG_BEREICHE = {
   "burg-gruft": {
     "k": "a123",
     "g": "",
-    "neu": 82,
+    "neu": 81,
     "ueben": 60,
     "fundstuecke": [
       "F5"
