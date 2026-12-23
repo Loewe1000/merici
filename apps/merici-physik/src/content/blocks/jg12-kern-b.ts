@@ -342,7 +342,7 @@ const gesetz2: Gen = (rng) => {
   return {
     intro: intro(`In einer Probe mit ${s.name} (Halbwertszeit ${zg(s.T, s.unit)}) sind anfangs ${N0} Millionen Kerne noch nicht zerfallen.`),
     steps: [
-      step("Zeichne die Zerfallskurve. Setze A auf die senkrechte Achse, B auf einen weiteren Punkt der Kurve und die Asymptote bei 0.",
+      step("Zeichne die Zerfallskurve. Setze A auf die senkrechte Achse und B auf einen weiteren Punkt der Kurve.",
         [bild],
         "Welchen Wert kennst du zu Beginn? Wie viele Kerne sind es eine Halbwertszeit später?",
         `Die Kurve beginnt bei ${N0} Millionen, geht durch (${de(s.T)} | ${de(N0 / 2)}) und nähert sich 0.`),
@@ -489,7 +489,7 @@ const auswerten2: Gen = (rng) => {
         [tabelle(["Zeit", "gemessen", "netto"], zeilen)],
         "Von jeder Messung muss der Anteil abgezogen werden, der ohne Probe auch da wäre.",
         `Netto: gemessen minus ${de(bg)}, also ${netto.join("; ")}.`),
-      step("Zeichne die Abklingkurve durch die Netto-Werte. Setze A auf die senkrechte Achse, B weiter rechts auf die Kurve und die Asymptote bei 0.",
+      step("Zeichne die Abklingkurve durch die Netto-Werte. Setze A auf die senkrechte Achse und B weiter rechts auf die Kurve.",
         [bild],
         "Eine Abklingkurve beginnt beim ersten Wert und geht möglichst nah an allen Punkten vorbei.",
         `Die Kurve beginnt bei etwa ${netto[0]} und nähert sich 0.`),
@@ -746,7 +746,7 @@ const abklingen3: Gen = (rng) => {
   return {
     intro: intro(s.aufgabe),
     steps: [
-      step("Zeichne die Abklingkurve durch die Messpunkte. Setze A auf die senkrechte Achse, B weiter rechts auf die Kurve und die Asymptote bei 0.",
+      step("Zeichne die Abklingkurve durch die Messpunkte. Setze A auf die senkrechte Achse und B weiter rechts auf die Kurve.",
         [bild],
         "Eine Abklingkurve beginnt beim ersten Messwert und nähert sich für große Werte der waagerechten Achse.",
         `Die Kurve beginnt bei ${zg(s.A0, s.unit)} und halbiert sich in gleichen Abständen.`),
