@@ -30,7 +30,7 @@ const waehle = <T,>(rnd: Rnd, xs: readonly T[]): T => xs[Math.floor(rnd() * xs.l
 const GLATT: [number, number][] = [[100, 0.5], [400, 0.5], [100, 0.2], [400, 0.2], [900, 0.5], [225, 0.2], [64, 0.5], [144, 0.5], [196, 0.5], [324, 0.5], [100, 0.8], [100, 0.1], [900, 0.1]];
 const KRUMM: [number, number][] = [[200, 0.25], [150, 0.4], [300, 0.3], [250, 0.5], [120, 0.5], [180, 0.2], [500, 0.4], [160, 0.5], [200, 0.4], [1000, 0.3]];
 
-const BAND: Record<string, [number, number]> = { "0.68": [0.6, 0.8], "0.95": [0.92, 0.99], verdeckt: [0.93, 0.98] };
+const BAND: Record<string, [number, number]> = { "0.68": [0.645, 0.79], "0.95": [0.92, 0.99], verdeckt: [0.93, 0.98] };
 
 export function sigmaRunde(stufe: SigmaStufe, rnd: Rnd): SigmaRunde {
   if (stufe === 1) {

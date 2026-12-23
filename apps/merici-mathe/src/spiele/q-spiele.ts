@@ -30,7 +30,7 @@ export const Q_SPIELE: SpielAnmeldung[] = [
         3: "Zwei Landeflächen: beide Abstände (Punkt-Ebene) berechnen, dann auf der näheren landen.",
       },
       ziel: "Lande in 5 Runden auf dem kürzesten Weg, mit höchstens 2 Fehlern.",
-      anleitung: "Trage die drei Koordinaten von F ein. Ziehe die Figur, um sie zu drehen. In Stufe 3 trägst du zuerst beide Abstände ein.",
+      anleitung: "Trage die drei Koordinaten von F ein. Ziehe die Figur, um sie zu drehen. In Stufe 3 trägst du zuerst beide Abstände ein und wählst die Fläche. Liegt F nicht auf der Fläche, kostet das kein Herz.",
     },
   },
   {
@@ -53,7 +53,7 @@ export const Q_SPIELE: SpielAnmeldung[] = [
     solo: {
       id: "pruefplan-planer",
       titel: "Prüfplan-Planer",
-      kurz: "Eine Fabrik prüft Lieferungen mit Stichproben. Stelle n und c so ein, dass gute angenommen und schlechte abgelehnt werden, möglichst billig.",
+      kurz: "Eine Fabrik prüft Lieferungen mit Stichproben. Stelle n und c so ein, dass gute angenommen und schlechte abgelehnt werden. Bleibe dabei im Budget.",
       stufen: {
         1: "Live-Kurve der Annahmewahrscheinlichkeit, großzügiges Budget.",
         2: "Du rechnest P(X ≤ c) selbst, begrenzte Tests, knapperes Budget.",

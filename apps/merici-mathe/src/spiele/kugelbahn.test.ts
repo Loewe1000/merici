@@ -63,11 +63,20 @@ test("Kugelbahn: Toleranz ist klein gegenüber n und Hinweise nennen die Lösung
   }
 });
 
+test("Kugelbahn: Stufe 1 mit drei Reihen hat ganze Anzahlen und typische Fehler fallen durch", () => {
+  for (let seed = 1; seed <= 300; seed++) {
+    const r = bahnRunde(1, zufall(seed * 17), 3);
+    assert.ok(Math.abs(r.n * r.p - erwartet(r)) < 1e-9);
+    assert.ok(!bahnOk(r, Math.round((r.n / 4) * r.faecher.length)));
+  }
+});
+
 test("Kugelbahn: Folge ohne Wiederholung, Rechnung stimmt, Schwankung der Antwort um 3 wird abgelehnt", () => {
   for (const s of STUFEN) for (let seed = 1; seed <= 100; seed++) {
     const f = bahnFolge(s, zufall(seed));
     assert.equal(f.length, 5);
-    assert.equal(new Set(f.map((r) => JSON.stringify([r.reihen, r.faecher, r.n]))).size, 5);
+    assert.equal(new Set(f.map((r) => JSON.stringify([r.reihen, r.faecher]))).size, 5);
+    if (s === 1) assert.deepEqual(f.map((r) => r.reihen.length), [2, 2, 2, 3, 3]);
     for (const r of f) {
       assert.ok(rechnung(r).endsWith(`= ${erwartet(r)}`));
       assert.ok(!bahnOk(r, erwartet(r) + 3 + rundungsToleranz(r.n)));

@@ -154,8 +154,8 @@ export const schiffe: SpielDef<SchiffeStand, SchiffeZug> = {
       if (Math.abs(p[0]) <= stand.g && Math.abs(p[1]) <= stand.g && !versucht.has(key(p))) nachbarn.push(p);
     }
     if (nachbarn.length && (stufe === 3 || rnd() < 0.7)) return wahl(nachbarn);
-    if (stufe === 3) {
-      // Schachbrettmuster: kürzestes Schiff hat mindestens 2 Felder
+    if (stufe === 3 && !stand.schraeg) {
+      // Schachbrettmuster: kürzestes Schiff hat mindestens 2 Felder (schräge Schiffe liegen ganz auf einer Farbe, darum dort nicht)
       const schach = alle.filter((p) => (p[0] + p[1]) % 2 === 0);
       if (schach.length) return wahl(schach);
     }

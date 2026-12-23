@@ -1,5 +1,6 @@
 // Bruch-Labyrinth (Oberfläche). Regeln: ../bruch-labyrinth.ts. Das Kind tippt einen Weg vom Start zum Ziel (Nachbarfelder) und
-// gibt ihn ab. Die Zahlen unterwegs zeigt die App erst nach der Abgabe, gerechnet wird im Kopf.
+// gibt ihn ab. Die Zahlen unterwegs zeigt die App erst nach der Abgabe, gerechnet wird im Kopf. Ein falscher Weg bleibt stehen,
+// das Kind geht bis zur Fehlerstelle zurück.
 import { useMemo, useRef, useState } from "react";
 import { RotateCcw, Undo2 } from "lucide-react";
 import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
@@ -23,6 +24,8 @@ export function BruchLabyrinth({ stufe, onFertig }: SoloProps) {
 
 function Spielfeld({ runde, r }: { runde: LabyrinthRunde; r: Runden }) {
   const [weg, setWeg] = useState<number[]>([0]);
+  /** zuletzt falsch abgegebener Weg: derselbe Weg kostet kein zweites Herz */
+  const [abgegeben, setAbgegeben] = useState("");
   const n = runde.groesse, ziel = n * n - 1;
   const gesperrt = r.wartet || r.vorbei;
   const amZiel = weg[weg.length - 1] === ziel;
@@ -48,7 +51,7 @@ function Spielfeld({ runde, r }: { runde: LabyrinthRunde; r: Runden }) {
       r.richtig(`Genau! Auf deinem Weg entstehen ${folge.map(ratText).join(" → ")}.`);
     } else {
       r.falsch(labyrinthRueckmeldung(runde, weg));
-      setWeg([0]);
+      setAbgegeben(weg.join());
     }
   };
 
@@ -80,7 +83,7 @@ function Spielfeld({ runde, r }: { runde: LabyrinthRunde; r: Runden }) {
       <Knopfleiste>
         <button type="button" className="button" onClick={() => setWeg(weg.slice(0, -1))} disabled={gesperrt || weg.length < 2}><Undo2 size={18} aria-hidden="true" /> Einen Schritt zurück</button>
         <button type="button" className="button" onClick={() => setWeg([0])} disabled={gesperrt || weg.length < 2}><RotateCcw size={18} aria-hidden="true" /> Von vorn</button>
-        <button type="button" className="button primary" onClick={pruefen} disabled={gesperrt || !amZiel}>Weg abgeben</button>
+        <button type="button" className="button primary" onClick={pruefen} disabled={gesperrt || !amZiel || weg.join() === abgegeben}>Weg abgeben</button>
       </Knopfleiste>
     </>
   );

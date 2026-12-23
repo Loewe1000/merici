@@ -47,7 +47,7 @@ export interface Labor {
   verbraucht: number;
   budget: number;
   rest: number;
-  /** letzter Versuch (bei Einzelversuch; bei Stichproben immer) */
+  /** letzter Versuch (Kugelbahn nur bei Einzelversuch; Säckchen und Stichproben immer) */
   letzte: Ziehung | null;
   /** zählt bei jedem Knopfdruck hoch (Schlüssel für die Animation) */
   zaehler: number;
@@ -85,7 +85,7 @@ export function useLabor(geraet: Geraet, budget: number, rnd: Rnd = Math.random)
       setHaeuf((h) => { const w = [...h]; for (const z of teil) w[z.klasse]++; return w; });
       setSumme((s) => s + teil.reduce((a, z) => a + z.klasse, 0));
     };
-    setLetzte(k === 1 || r.geraet.art === "stichprobe" ? res[res.length - 1] : null);
+    setLetzte(k === 1 || r.geraet.art !== "bahn" ? res[res.length - 1] : null);
     setZaehler((z) => z + 1);
     if (!r.anim || k < 10) { dazu(res); return zahlen; }
     // kurze Animation: in höchstens acht Schritten einlaufen lassen
@@ -117,17 +117,17 @@ export const farbKlasse = (name: string) => "zl-f-" + (FARBKLASSEN[name] ?? "gra
 function SaeckchenBild({ geraet, letzte, zaehler }: { geraet: Extract<Geraet, { art: "saeckchen" }>; letzte: Ziehung | null; zaehler: number }) {
   const z = letzte ? geraet.klassen[letzte.klasse] : null;
   return (
-    <svg viewBox="0 0 320 170" role="img" aria-label={z ? `Gezogen: ${z.name}` : "Verdecktes Säckchen mit Kugeln"}>
+    <svg viewBox="0 0 400 170" role="img" aria-label={z ? `Gezogen: ${z.name}` : "Verdecktes Säckchen mit Kugeln"}>
       <path d="M70 52 C 40 80, 20 130, 60 154 L 190 154 C 230 130, 210 80, 180 52 Z" className="zl-sack" />
       <path d="M72 52 L 90 30 L 160 30 L 178 52 Z" className="zl-sack-hals" />
       <rect x="86" y="46" width="78" height="10" rx="5" className="zl-band" />
       <text x="125" y="120" textAnchor="middle" className="zl-frage">?</text>
       {z ? (
         <g key={zaehler} className="zl-ball-gezogen">
-          <circle cx="262" cy="86" r="26" className={farbKlasse(z.name)} />
-          <text x="262" y="132" textAnchor="middle" className="zl-bildtext">{z.name}</text>
+          <circle cx="310" cy="86" r="26" className={farbKlasse(z.name)} />
+          <text x="310" y="132" textAnchor="middle" className="zl-bildtext">{z.name}</text>
         </g>
-      ) : <text x="262" y="92" textAnchor="middle" className="zl-bildtext">Zieh eine Kugel</text>}
+      ) : <text x="310" y="92" textAnchor="middle" className="zl-bildtext">Zieh eine Kugel</text>}
     </svg>
   );
 }
@@ -243,6 +243,8 @@ export function Striche({ anzahl }: { anzahl: number }) {
 
 export function Strichliste({ geraet, haeuf }: { geraet: Extract<Geraet, { art: "saeckchen" }>; haeuf: number[] }) {
   const n = haeuf.reduce((a, b) => a + b, 0);
+  // Striche in allen Zeilen oder in keiner, sonst sähe eine häufige Farbe nach „nie gezogen“ aus
+  const striche = haeuf.every((h) => h <= 40);
   return (
     <table className="zl-liste">
       <caption className="sr-only">Strichliste</caption>
@@ -250,7 +252,7 @@ export function Strichliste({ geraet, haeuf }: { geraet: Extract<Geraet, { art: 
         {geraet.klassen.map((k, i) => (
           <tr key={k.name}>
             <th scope="row"><span className={"zl-chip " + farbKlasse(k.name)} aria-hidden="true" /> {k.name}</th>
-            <td className="zl-striche-zelle">{haeuf[i] <= 40 ? <Striche anzahl={haeuf[i]} /> : null}</td>
+            <td className="zl-striche-zelle">{striche ? <Striche anzahl={haeuf[i]} /> : null}</td>
             <td className="zl-zahl">{haeuf[i]}{n > 0 ? <span className="zl-klein"> von {n}</span> : null}</td>
           </tr>
         ))}
@@ -270,11 +272,13 @@ interface SaeulenProps {
   zone?: [number, number] | null;
   /** Stichprobe: Bereich der Achse [von, bis] */
   bereich?: [number, number];
+  /** Säulen mit Anzahlen statt Prozenten beschriften (den Anteil rechnet das Kind selbst) */
+  anzahlen?: boolean;
 }
 
-export function Saeulen({ geraet, haeuf, ymax = 1, markiert, zone, bereich }: SaeulenProps) {
+export function Saeulen({ geraet, haeuf, ymax = 1, markiert, zone, bereich, anzahlen = false }: SaeulenProps) {
   const n = haeuf.reduce((a, b) => a + b, 0);
-  const B = 560, H = 190, links = 44, unten = 34, oben = 16;
+  const B = 560, H = 190, links = 50, unten = 34, oben = 16;
   type Saeule = { wert: number; name: string; farbe: string; innen: boolean };
   let saeulen: Saeule[] = [];
   let achsenMax = ymax;
@@ -305,15 +309,17 @@ export function Saeulen({ geraet, haeuf, ymax = 1, markiert, zone, bereich }: Sa
       farbe: geraet.art === "saeckchen" ? "zl-saeule " + farbKlasse(geraet.klassen[i].name) : "zl-saeule" + (markiert?.includes(i) ? " innen" : ""),
       innen: !!markiert?.includes(i),
     }));
+    // keine Säule abschneiden: die Achse wächst mit (z. B. wenige Probekugeln)
+    achsenMax = Math.max(ymax, ...saeulen.map((s) => s.wert));
   }
   const m = saeulen.length;
   const flaecheB = B - links - 8, flaecheH = H - oben - unten;
   const bw = flaecheB / m;
   const dicht = m > 12;
   const schrittLabel = dicht ? Math.ceil(m / 9) : 1;
-  const ticks = achsenMax > 0.5 ? [0, 0.25, 0.5, 0.75, 1] : [0, achsenMax / 2, achsenMax];
+  const ticks = anzahlen ? [] : achsenMax > 0.5 ? [0, 0.25, 0.5, 0.75, 1] : [0, achsenMax / 2, achsenMax];
   return (
-    <svg viewBox={`0 0 ${B} ${H}`} className="zl-saeulen" role="img" aria-label="Säulen der relativen Häufigkeit">
+    <svg viewBox={`0 0 ${B} ${H}`} className="zl-saeulen" role="img" aria-label={anzahlen ? "Säulen der Anzahlen" : "Säulen der relativen Häufigkeit"}>
       {ticks.filter((t) => t <= achsenMax + 1e-9).map((t) => {
         const y = oben + flaecheH * (1 - t / achsenMax);
         return (
@@ -330,7 +336,7 @@ export function Saeulen({ geraet, haeuf, ymax = 1, markiert, zone, bereich }: Sa
         return (
           <g key={i}>
             <rect x={x} y={oben + flaecheH - h} width={w} height={h} rx={dicht ? 1 : 4} className={s.farbe} />
-            {!dicht && n > 0 && <text x={x + w / 2} y={oben + flaecheH - h - 5} textAnchor="middle" className="zl-saeulenzahl">{Math.round(s.wert * 100)} %</text>}
+            {!dicht && n > 0 && <text x={x + w / 2} y={oben + flaecheH - h - 5} textAnchor="middle" className="zl-saeulenzahl">{anzahlen ? haeuf[i] : `${Math.round(s.wert * 100)} %`}</text>}
             {(i % schrittLabel === 0) && <text x={x + w / 2} y={H - 12} textAnchor="middle" className="zl-achse">{s.name}</text>}
           </g>
         );
@@ -354,6 +360,8 @@ export interface LaborAnsicht {
   markiert?: number[];
   zone?: [number, number] | null;
   bereich?: [number, number];
+  /** Säulen mit Anzahlen statt Prozenten (nur Säckchen) */
+  anzahlen?: boolean;
   /** Kugelbahn: Wahrscheinlichkeiten der Weichen am Brett anzeigen */
   weichen?: boolean;
   /** Knöpfe sperren (Runde zu Ende) */
@@ -385,7 +393,7 @@ export function laborKennzahl(labor: Labor, einheit: [string, string] = ["Versuc
   return <>{einheit[1]} <strong>{labor.verbraucht}</strong> von {labor.budget}</>;
 }
 
-export function Zufallslabor({ labor, einheit = ["Versuch", "Versuche"], schritte = [1, 10, 100], ymax, markiert, zone, bereich, weichen = false, gesperrt = false, kopf, auswertung = true, steuerung = true }: LaborAnsicht) {
+export function Zufallslabor({ labor, einheit = ["Versuch", "Versuche"], schritte = [1, 10, 100], ymax, markiert, zone, bereich, weichen = false, gesperrt = false, kopf, auswertung = true, steuerung = true, anzahlen }: LaborAnsicht) {
   const g = labor.geraet;
   return (
     <div className="zl">
@@ -407,7 +415,7 @@ export function Zufallslabor({ labor, einheit = ["Versuch", "Versuche"], schritt
       {auswertung && (
         <div className="zl-auswertung">
           {g.art === "saeckchen" && <Strichliste geraet={g} haeuf={labor.haeuf} />}
-          <Saeulen geraet={g} haeuf={labor.haeuf} ymax={ymax} markiert={markiert} zone={zone} bereich={bereich} />
+          <Saeulen geraet={g} haeuf={labor.haeuf} ymax={ymax} markiert={markiert} zone={zone} bereich={bereich} anzahlen={anzahlen} />
         </div>
       )}
     </div>

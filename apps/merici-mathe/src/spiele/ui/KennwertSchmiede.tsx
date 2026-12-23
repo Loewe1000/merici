@@ -6,7 +6,7 @@ import { Check, RotateCcw } from "lucide-react";
 import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
 import { RichText } from "../../ui/content/richText";
 import { Auftrag as AuftragKarte, Knopfleiste, RundenKopf, Rueckmeldung, Tipp, mischen, useRunden, zahl, zufall, type Runden } from "./runden";
-import { KENNWERT_TEXT, PRUEFUNGEN, RUNDEN, VORHERSAGE, baueAuftraege, kennwerte, pruefe, richtung, type Auftrag, type Pruefung, type Stufe } from "../kennwert-schmiede";
+import { KENNWERT_TEXT, PRUEFUNGEN, RUNDEN, VORHERSAGE, baueAuftraege, kennwerte, pruefe, richtung, wertText, type Auftrag, type Pruefung, type Stufe } from "../kennwert-schmiede";
 import "./kennwert-schmiede.css";
 
 const B = 640;
@@ -17,36 +17,48 @@ const R = 18;
 const buchstabe = (i: number) => String.fromCharCode(65 + i);
 
 function Strahl({ a, punkte, sel, onWahl, onStelle, ruhe, marken }: {
-  a: Auftrag; punkte: number[]; sel: number; onWahl: (i: number) => void; onStelle: (v: number) => void; ruhe: boolean; marken: boolean;
+  a: Auftrag; punkte: number[]; sel: number; onWahl: (i: number) => void; onStelle: (i: number, v: number) => void; ruhe: boolean; marken: boolean;
 }) {
   const n = punkte.length;
-  const hoehe = 24 + n * SPUR * 0.62 + 56;
+  const hoehe = 24 + n * SPUR * 0.75 + 56;
   const basis = hoehe - 44;
   const sx = (B - RAND.l - RAND.r) / (a.max - a.min);
   const px = (v: number) => RAND.l + (v - a.min) * sx;
   const teil = a.max - a.min <= 20 ? 2 : a.max - a.min <= 40 ? 5 : 10;
   const ticks: number[] = [];
   for (let v = a.min; v <= a.max; v += teil) ticks.push(v);
-  const stapel: number[] = punkte.map((p, i) => punkte.slice(0, i).filter((q) => q === p).length);
+  // auch nahe Punkte stapeln, sonst verdeckt einer den anderen: je Punkt die unterste freie Lage
+  const stapel: number[] = [];
+  punkte.forEach((p, i) => {
+    let lage = 0;
+    while (punkte.slice(0, i).some((q, j) => stapel[j] === lage && Math.abs(px(q) - px(p)) < 2 * R)) lage++;
+    stapel.push(lage);
+  });
   const k = kennwerte(punkte);
   const zeigeMittel = marken && a.ziele.some((z) => z.kennwert === "mittel");
   const zeigeMedian = marken && a.ziele.some((z) => z.kennwert === "median");
-  const hoeheStapel = SPUR * 0.62;
+  const hoeheStapel = SPUR * 0.75;
 
   const druck = useRef<[number, number] | null>(null);
+  /** gezogener Punkt */
+  const zug = useRef<number | null>(null);
+  const stelle = (e: React.PointerEvent<SVGElement>) => {
+    const svg = e.currentTarget.closest("svg");
+    if (!svg) return null;
+    const rect = svg.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * B;
+    return Math.min(a.max, Math.max(a.min, Math.round(a.min + (x - RAND.l) / sx)));
+  };
   const tippe = (e: React.PointerEvent<SVGRectElement>) => {
     const d = druck.current;
     druck.current = null;
     if (ruhe || !d || Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 12) return;
-    const svg = e.currentTarget.ownerSVGElement;
-    if (!svg) return;
-    const rect = svg.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * B;
-    onStelle(Math.min(a.max, Math.max(a.min, Math.round(a.min + (x - RAND.l) / sx))));
+    const v = stelle(e);
+    if (v != null) onStelle(sel, v);
   };
 
   return (
-    <svg viewBox={`0 0 ${B} ${hoehe}`} className="ks-svg" role="img" aria-label="Zahlenstrahl mit den Punkten">
+    <svg viewBox={`0 0 ${B} ${hoehe}`} className={"ks-svg" + (ruhe ? "" : " ziehbar")} role="img" aria-label="Zahlenstrahl mit den Punkten">
       <rect x={0} y={0} width={B} height={hoehe} className="ks-flaeche" onPointerDown={(e) => { druck.current = [e.clientX, e.clientY]; }} onPointerUp={tippe} />
       {ticks.map((v) => (
         <g key={v}>
@@ -61,7 +73,10 @@ function Strahl({ a, punkte, sel, onWahl, onStelle, ruhe, marken }: {
         const cy = basis - R - 4 - stapel[i] * hoeheStapel;
         const geaendert = p !== a.start[i];
         return (
-          <g key={i} className={"ks-punkt" + (i === sel ? " gewaehlt" : "") + (geaendert && a.verschieben !== null ? " geaendert" : "")} onClick={(e) => { e.stopPropagation(); onWahl(i); }}>
+          <g key={i} className={"ks-punkt" + (i === sel ? " gewaehlt" : "") + (geaendert && a.verschieben !== null ? " geaendert" : "")} onClick={(e) => { e.stopPropagation(); onWahl(i); }}
+            onPointerDown={(e) => { onWahl(i); if (ruhe) return; zug.current = i; e.currentTarget.setPointerCapture(e.pointerId); }}
+            onPointerMove={(e) => { if (ruhe || zug.current !== i) return; const v = stelle(e); if (v != null) onStelle(i, v); }}
+            onPointerUp={() => { zug.current = null; }} onPointerCancel={() => { zug.current = null; }}>
             <circle cx={px(p)} cy={cy} r={R + 6} className="ks-treff" />
             <circle cx={px(p)} cy={cy} r={R} className="ks-kreis" />
             <text x={px(p)} y={cy + 5} textAnchor="middle" className="ks-buchstabe">{buchstabe(i)}</text>
@@ -115,7 +130,11 @@ function Schmiede({ auftrag, r }: { auftrag: Auftrag; r: Runden }) {
     setAnzahl(n);
     setGepruft(q);
     if (q.ok) { fertig.current = true; r.richtig(`Geschafft mit ${n} ${n === 1 ? "Prüfung" : "Prüfungen"}.`); return; }
-    if (n >= budget) { r.info("Alle Prüfungen sind verbraucht. Dieser Auftrag ist nicht geschafft."); r.beenden(false); return; }
+    if (n >= budget) {
+      r.info(`Alle Prüfungen sind verbraucht. Eine Lösung wäre gewesen: ${auftrag.beispiel.map((v, i) => `${buchstabe(i)} = ${v}`).join(", ")}.`);
+      r.beenden(false);
+      return;
+    }
     if (!regelMeldung(q)) r.info("Noch nicht. Rechne nach und verschiebe gezielt.");
   };
 
@@ -145,7 +164,7 @@ function Schmiede({ auftrag, r }: { auftrag: Auftrag; r: Runden }) {
       <div className="ks-bereich">
         <div className="ks-links">
           <div className="sm-brett ks-brett">
-            <Strahl a={auftrag} punkte={punkte} sel={sel} onWahl={setSel} onStelle={(v) => setze(sel, v)} ruhe={gesperrt} marken={live} />
+            <Strahl a={auftrag} punkte={punkte} sel={sel} onWahl={setSel} onStelle={setze} ruhe={gesperrt} marken={live} />
           </div>
           <div className="ks-chips" role="group" aria-label="Punkt wählen">
             {punkte.map((v, i) => (
@@ -169,8 +188,8 @@ function Schmiede({ auftrag, r }: { auftrag: Auftrag; r: Runden }) {
             return (
               <div key={zl.kennwert} className={"ks-zeile" + (z?.ok ? " ok" : "")} role="row">
                 <span role="cell">{KENNWERT_TEXT[zl.kennwert]}</span>
-                <span role="cell" className="ks-zahl">{z ? zahl(z.ist) : "?"}</span>
-                <span role="cell" className="ks-zahl">{zahl(zl.wert)}</span>
+                <span role="cell" className="ks-zahl">{z ? wertText(z.ist) : "?"}</span>
+                <span role="cell" className="ks-zahl">{wertText(zl.wert)}</span>
                 <span role="cell" className="ks-st">{!z ? "" : z.ok ? <Check size={20} aria-label="passt" /> : <span className="ks-rich">{richtung(z)}</span>}</span>
               </div>
             );

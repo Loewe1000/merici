@@ -7,7 +7,7 @@ export const BINGO_SPIELE: SpielAnmeldung[] = [
     solo: {
       id: "teiler-bingo",
       titel: "Teiler-Bingo",
-      kurz: "Auf der Karte stehen Zahlen. Tippe die Zahl an, die zum Hinweis passt, etwa „teilbar durch 3 und durch 4“.",
+      kurz: "Auf der Karte stehen Zahlen. Tippe die Zahl an, die zum Hinweis passt, etwa „teilbar durch 3 und durch 4“. Manchmal passt keine.",
       stufen: {
         1: "Endziffernregeln: Teilbarkeit durch 2, 5 und 10, dazu die Anzahl der Stellen.",
         2: "Teilbarkeit durch 3, 4, 6 und 9, dazu die Quersumme.",
@@ -21,7 +21,7 @@ export const BINGO_SPIELE: SpielAnmeldung[] = [
     solo: {
       id: "bruch-bingo",
       titel: "Bruch-Bingo",
-      kurz: "Rechne Aufgaben mit Brüchen und tippe das Ergebnis auf der Karte an. Auf der Karte lauern auch die Ergebnisse typischer Fehler.",
+      kurz: "Rechne Aufgaben mit Brüchen und tippe das Ergebnis auf der Karte an. Auf der Karte lauern auch die Ergebnisse typischer Fehler. Manche Ergebnisse stehen gar nicht darauf.",
       stufen: {
         1: "Gleichnamige Brüche addieren und subtrahieren.",
         2: "Ungleichnamige Brüche, ein Nenner passt in den anderen.",
@@ -35,7 +35,7 @@ export const BINGO_SPIELE: SpielAnmeldung[] = [
     solo: {
       id: "prozent-bingo",
       titel: "Prozent-Bingo",
-      kurz: "Rechne Aufgaben zur Prozentrechnung und tippe das Ergebnis auf der Karte an. Achte darauf, was gesucht ist.",
+      kurz: "Rechne Aufgaben zur Prozentrechnung und tippe das Ergebnis auf der Karte an. Achte darauf, was gesucht ist. Manche Ergebnisse stehen nicht auf der Karte.",
       stufen: {
         1: "Prozentwert gesucht: wie viel sind 15 % von 80 €?",
         2: "Prozentwert und Grundwert gemischt, dazu Karten, auf denen der Prozentsatz gesucht ist.",

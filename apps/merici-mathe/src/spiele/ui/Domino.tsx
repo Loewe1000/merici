@@ -57,7 +57,7 @@ export function DominoBrett({ runde, r }: { runde: DominoRunde; r: Runden }) {
   return (
     <div className="dm-brett">
       <Auftrag
-        angaben={hatFangsteine ? "Manche Steine sind Fangsteine und bleiben liegen." : undefined}
+        angaben={"Im Vorrat zählt die linke Hälfte eines Steins." + (hatFangsteine ? " Manche Steine sind Fangsteine und bleiben liegen." : "")}
         kennzahl={<>Steine: <strong>{steine.length}</strong> von {gesamt}</>}
       >
         {runde.kreis ? "Lege die Steine so an, dass sich der Kreis schließt." : "Lege die Steine vom Start bis zum Ziel an."}

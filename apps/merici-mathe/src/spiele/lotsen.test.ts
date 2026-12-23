@@ -39,3 +39,16 @@ for (const stufe of [1, 2, 3] as LStufe[]) {
     }
   });
 }
+
+test("Lotsen: die gezeichnete Fläche ist nicht um den Fußpunkt zentriert, enthält ihn aber", () => {
+  for (const s of [1, 3] as const) for (let seed = 1; seed <= 200; seed++) {
+    let a = seed;
+    const rnd = () => ((a = (a * 48271) % 2147483647) / 2147483647);
+    for (const z of lotsenRunde(s, rnd).ziele) {
+      if (z.art !== "ebene") continue;
+      const abstand = Math.hypot(z.mitte[0] - z.fuss[0], z.mitte[1] - z.fuss[1], z.mitte[2] - z.fuss[2]);
+      assert.ok(abstand > 1 && abstand < 2.5, String(abstand));
+      assert.ok(aufZiel(z, z.mitte, 1e-6));
+    }
+  }
+});

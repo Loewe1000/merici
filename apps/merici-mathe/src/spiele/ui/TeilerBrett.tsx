@@ -25,7 +25,7 @@ export function TeilerBrett({ partie }: { partie: Partie<TeilerStand, TeilerZug>
   const antippen = (n: number) => {
     if (sieger !== null) return;
     if (stand.besitz[n] !== null) { setMeldung(`Die ${n} ist schon weg. Wähle eine Zahl, die noch auf der Tafel liegt.`); return; }
-    if (liegendeTeiler(stand, n).length === 0) { setGewaehlt(null); setMeldung(`Zur ${n} liegt kein Teiler mehr auf der Tafel. Wähle eine Zahl, zu der noch ein Teiler liegt.`); return; }
+    if (liegendeTeiler(stand, n).length === 0) { setGewaehlt(null); setMeldung(n === 1 ? "Die 1 hat keinen Teiler außer sich selbst. Wähle eine Zahl, zu der noch ein Teiler liegt." : `Zur ${n} liegt kein Teiler mehr auf der Tafel. Wähle eine Zahl, zu der noch ein Teiler liegt.`); return; }
     setMeldung(null);
     setGewaehlt(gewaehlt === n ? null : n);
   };
@@ -38,8 +38,9 @@ export function TeilerBrett({ partie }: { partie: Partie<TeilerStand, TeilerZug>
     if (!fehler) setGewaehlt(null);
   };
 
+  const gleichstand = stand.punkte[0] === stand.punkte[1] ? " Bei Gleichstand gewinnt, wer nicht angefangen hat." : "";
   const status: { art: string; text: string } = sieger !== null
-    ? (sieger === sitz ? { art: "gut", text: `Gewonnen! ${stand.punkte[sitz]} zu ${stand.punkte[andererSitz]} Punkten.` } : { art: "info", text: `${gross(gegner)} hat gewonnen, ${stand.punkte[andererSitz]} zu ${stand.punkte[sitz]} Punkten.` })
+    ? (sieger === sitz ? { art: "gut", text: `Gewonnen! ${stand.punkte[sitz]} zu ${stand.punkte[andererSitz]} Punkten.${gleichstand}` } : { art: "info", text: `${gross(gegner)} hat gewonnen, ${stand.punkte[andererSitz]} zu ${stand.punkte[sitz]} Punkten.${gleichstand}` })
     : meldung ? { art: "falsch", text: meldung }
       : amZug === sitz ? { art: "dran", text: gewaehlt === null ? "Du bist dran. Wähle eine Zahl." : `Du nimmst die ${gewaehlt}. Dein Gegner bekommt ihre Teiler.` }
         : { art: "info", text: `${gross(gegner)} ist dran …` };
@@ -69,9 +70,9 @@ export function TeilerBrett({ partie }: { partie: Partie<TeilerStand, TeilerZug>
       {stand.verlauf.length > 0 && (
         <ol className="tj-verlauf" aria-label="Bisherige Züge, der neueste oben">
           {stand.rest && (
-            <li className={stand.rest.sitz === sitz ? "ich" : "andere"}>
-              <b>{wer(stand.rest.sitz)}</b> {stand.rest.sitz === sitz ? "bekommst" : "bekommt"} den Rest
-              <span>{teilerRechnung(stand.rest.zahlen)}</span>
+            <li>
+              Kein Zug geht mehr. Diese Zahlen zählen für niemanden.
+              <span>{stand.rest.join(", ")}</span>
             </li>
           )}
           {[...stand.verlauf].reverse().map((z, i) => (

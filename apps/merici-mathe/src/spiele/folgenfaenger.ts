@@ -34,16 +34,28 @@ export const FOLGEN: Folge[] = [
   { id: "5-10/n", tex: "5 - \\frac{10}{n}", f: (n) => 5 - 10 / n, grenz: 5 },
   { id: "alt1/n", tex: "3 + \\frac{(-1)^n}{n}", f: (n) => 3 + (n % 2 === 0 ? 1 : -1) / n, grenz: 3 },
   { id: "alt2/n", tex: "1 + \\frac{(-1)^n \\cdot 2}{n}", f: (n) => 1 + (n % 2 === 0 ? 2 : -2) / n, grenz: 1 },
+  { id: "halb", tex: "\\frac{n+1}{2n}", f: (n) => (n + 1) / (2 * n), grenz: 0.5 },
+  { id: "zweidrittel", tex: "\\frac{2n}{3n+1}", f: (n) => (2 * n) / (3 * n + 1), grenz: 2 / 3 },
+  { id: "minus", tex: "\\frac{1}{n} - \\frac{3}{2}", f: (n) => 1 / n - 1.5, grenz: -1.5 },
+  { id: "anderthalb", tex: "\\frac{3n+4}{2n}", f: (n) => (3 * n + 4) / (2 * n), grenz: 1.5 },
+  { id: "althalb", tex: "\\frac{(-1)^n}{n} - \\frac{1}{2}", f: (n) => (n % 2 === 0 ? 1 : -1) / n - 0.5, grenz: -0.5 },
   { id: "alt", tex: "(-1)^n", f: (n) => (n % 2 === 0 ? 1 : -1), grenz: null },
   { id: "alt2", tex: "2 + (-1)^n", f: (n) => 2 + (n % 2 === 0 ? 1 : -1), grenz: null },
   { id: "n/10", tex: "\\frac{n}{10}", f: (n) => n / 10, grenz: null },
   { id: "n/2", tex: "\\frac{n+3}{2}", f: (n) => (n + 3) / 2, grenz: null },
 ];
 
-const POOL: Record<FolgenStufe, string[]> = {
+// Grenzwerte zwischen den ganzen Zahlen sind in der Mehrheit, sonst reicht „nimm die nächste ganze Zahl“
+const GANZ: Record<FolgenStufe, string[]> = {
   1: ["n1/n", "1/n", "2-1/n", "3+2/n", "2n/n"],
   2: ["n1/n", "1/n", "2-1/n", "3+2/n", "(n-1)/(n+1)", "5-10/n", "alt1/n", "alt2/n"],
   3: ["n1/n", "1/n", "2-1/n", "3+2/n", "(n-1)/(n+1)", "alt1/n", "alt2/n"],
+};
+// 2/3 fehlt in Stufe 2: Die Linie auf 0,67 färbt die Punkte anders, als der genaue Grenzwert es täte
+const BRUCH: Record<FolgenStufe, string[]> = {
+  1: ["halb", "zweidrittel", "minus", "anderthalb"],
+  2: ["halb", "minus", "anderthalb", "althalb"],
+  3: ["halb", "zweidrittel", "minus", "anderthalb", "althalb"],
 };
 const OHNE: string[] = ["alt", "alt2", "n/10", "n/2"];
 /** Stufe 2: so schmal ist das Band (n0 hängt davon ab) */
@@ -75,8 +87,8 @@ function epsMaxFuer(f: Folge): number {
 export function folgenRunden(stufe: FolgenStufe, rnd: () => number = Math.random): FolgenRunde[] {
   const mischen = <T,>(xs: T[]) => [...xs].sort(() => rnd() - 0.5);
   const ids: string[] = stufe === 3
-    ? mischen([...mischen(POOL[3]).slice(0, 3), ...mischen(OHNE).slice(0, 2)])
-    : mischen(POOL[stufe]).slice(0, FF_RUNDEN);
+    ? mischen([...mischen(BRUCH[3]).slice(0, 2), ...mischen(GANZ[3]).slice(0, 1), ...mischen(OHNE).slice(0, 2)])
+    : mischen([...mischen(BRUCH[stufe]).slice(0, 3), ...mischen(GANZ[stufe]).slice(0, 2)]);
   return ids.map((id) => {
     const folge = FOLGEN.find((x) => x.id === id) as Folge;
     if (stufe === 3) return { stufe, folge, epsFest: null, epsMax: folge.grenz == null ? EPS_OHNE[Math.floor(rnd() * EPS_OHNE.length)] : epsMaxFuer(folge), loesungN: null };
@@ -88,6 +100,16 @@ export function folgenRunden(stufe: FolgenStufe, rnd: () => number = Math.random
     const epsMax = epsMaxFuer(folge);
     return { stufe, folge, epsFest: epsMax, epsMax, loesungN: null };
   });
+}
+
+/** Startlinie: zufällig über oder unter den letzten Gliedern, nie schon auf dem Grenzwert */
+export function startLinie(f: Folge, rnd: () => number = Math.random): number {
+  let summe = 0;
+  for (let n = ANZAHL - 9; n <= ANZAHL; n++) summe += f.f(n);
+  const vz = rnd() < 0.5 ? -1 : 1;
+  let start = Math.round((summe / 10 + vz * (0.2 + 0.6 * rnd())) * 100) / 100;
+  if (f.grenz != null && Math.abs(start - f.grenz) < 0.1) start = Math.round((start + vz * 0.3) * 100) / 100;
+  return start;
 }
 
 export interface FolgenBefund {

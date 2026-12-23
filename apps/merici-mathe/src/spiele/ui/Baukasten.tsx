@@ -77,14 +77,15 @@ function Werkbank({ runde, r }: { runde: BaukastenRunde; r: Runden }) {
   const pruefen = () => {
     if (aus) return;
     if (kette.length === 0) { r.info("Hänge zuerst einen Baustein an."); return; }
+    setGezeigt(kette); // nach jeder Wertung sieht man, was man gebaut hat
     if (gleicheFunktion(runde.geheim, kette)) { r.richtig(`Der Graph passt. $${kettenTex(kette)}$`); return; }
     r.falsch(baukastenHinweis(runde.geheim, kette));
   };
   return (
     <>
       <Auftrag
-        angaben={ohneLive ? "Dein Graph erscheint nur bei „Graph zeigen“." : undefined}
-        kennzahl={<>Bausteine: <strong>{kette.length}</strong> von {runde.limit}</>}
+        angaben={ohneLive ? "Dein Graph erscheint nur bei „Graph zeigen“ und nach „Passt?“." : undefined}
+        kennzahl={<>Bausteine: <strong>{kette.length}</strong> (höchstens {runde.limit})</>}
       >
         Lege deinen Graphen auf den gestrichelten Zielgraphen.
       </Auftrag>

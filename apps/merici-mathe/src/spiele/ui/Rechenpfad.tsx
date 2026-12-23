@@ -60,7 +60,7 @@ function Brett({ runde, r }: { runde: PfadRunde; r: Runden }) {
           const i = weg.findIndex(([wz, ws]) => wz === z && ws === s);
           const drauf = i >= 0;
           const istLetzte = !!letzte && letzte[0] === z && letzte[1] === s;
-          const zwischen = drauf && runde.zeigeZwischen ? wertBis(runde, weg, i + 1) : null;
+          const zwischen = drauf && fertig && runde.zeigeZwischen ? wertBis(runde, weg, i + 1) : null;
           const start = z === 0 && s === 0, ende = z === runde.zeilen - 1 && s === runde.spalten - 1;
           return (
             <button
@@ -102,8 +102,7 @@ function Brett({ runde, r }: { runde: PfadRunde; r: Runden }) {
 export function Rechenpfad({ stufe, onFertig }: SoloProps) {
   const cfg = RECHENPFAD_RUNDEN[stufe];
   const r = useRunden({ runden: cfg.runden, fehler: cfg.fehler, onFertig, pause: 1500 });
-  // Stufe 1: nur in den ersten beiden Runden stehen die Zwischenergebnisse auf den Feldern
-  const runden = useMemo(() => { const rnd = zufall(); return Array.from({ length: cfg.runden }, (_, i) => { const x = erzeugePfad(stufe, rnd); return stufe === 1 && i >= 2 ? { ...x, zeigeZwischen: false } : x; }); }, [stufe, cfg.runden]);
+  const runden = useMemo(() => { const rnd = zufall(); return Array.from({ length: cfg.runden }, () => erzeugePfad(stufe, rnd)); }, [stufe, cfg.runden]);
   return (
     <div className="rp">
       <RundenKopf r={r} />

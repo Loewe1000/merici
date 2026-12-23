@@ -1,9 +1,10 @@
 // Mandala-Maler (Oberfläche). Regeln: ../mandala.ts. Links das Vorbild, rechts das eigene Bild. Jeder Tipp färbt ein Kästchen
-// und alle Spiegel- oder Drehbilder mit. Nur Tipps, die neue Kästchen färben, zählen. Löschen ist frei.
+// und alle Spiegel- oder Drehbilder mit. Nur Tipps, die neue Kästchen färben, zählen. Der letzte Tipp lässt sich sofort
+// zurücknehmen. „Noch einmal“ leert das Bild und kostet ein Herz. Sind die Tipps aufgebraucht, bleibt das Bild stehen.
 import { useMemo, useRef, useState } from "react";
 import { Eraser } from "lucide-react";
 import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
-import { gleichZellen, mandalaRunde, MODI, tippe, unterschied, type MandalaRunde, type Modus } from "../mandala";
+import { bahnenZahl, falschMeldung, gleichZellen, LEER, mandalaRunde, MODI, unterschied, zug, type MandalaRunde, type Modus } from "../mandala";
 import { K6_RUNDEN } from "../knobel-k6-spiele";
 import { Auftrag, Knopfleiste, RundenKopf, Rueckmeldung, useRunden, zufall, type Runden } from "./runden";
 import "./mandala.css";
@@ -48,30 +49,37 @@ function Gitter({ n, zellen, onTipp, modus }: { n: number; zellen: ReadonlySet<n
 }
 
 function Bild({ runde, r }: { runde: MandalaRunde; r: Runden }) {
-  const [stand, setStand] = useState<ReadonlySet<number>>(new Set());
-  const [tipps, setTipps] = useState(0);
-  const [wahl, setWahl] = useState<Modus>(runde.waehlbar[0]);
-  const modus = wahl;
+  const [bild, setBild] = useState(LEER);
+  const [wahl, setWahl] = useState<Modus | null>(null);
   const gesperrt = r.wartet || r.vorbei;
 
   const antippen = (i: number) => {
     if (gesperrt) return;
-    const t = tippe(modus, runde.n, stand, i);
-    const neu = tipps + (t.zaehlt ? 1 : 0);
-    setStand(t.zellen);
-    setTipps(neu);
+    if (!wahl) { r.info("Wähle zuerst eine Symmetrie."); return; }
+    const t = zug(wahl, runde.n, runde.tipps, bild, i);
+    if (t.art === "voll") { r.info("Die Tipps sind verbraucht. Nimm den letzten zurück oder tippe auf „Noch einmal“."); return; }
+    setBild(t);
     if (gleichZellen(t.zellen, runde.zellen)) {
-      r.richtig(`Das Vorbild passt, mit ${neu} ${neu === 1 ? "Tipp" : "Tipps"} und der Symmetrie „${MODI[runde.modus].kurz}“.`);
-    } else if (neu >= runde.tipps) {
-      r.falsch(`Noch ${unterschied(t.zellen, runde.zellen)} Kästchen stimmen nicht. Du beginnst neu.`);
-      setStand(new Set());
-      setTipps(0);
+      r.richtig(`Das Vorbild passt, mit ${t.tipps} ${t.tipps === 1 ? "Tipp" : "Tipps"} und der Symmetrie „${MODI[wahl].kurz}“.`);
+    } else if (t.art === "zurueck") {
+      r.info("Der letzte Tipp ist zurückgenommen.");
+    } else if (t.art === "geloescht") {
+      r.info("Gelöscht. Zurück bekommst du nur den letzten Tipp.");
+    } else if (t.tipps >= runde.tipps) {
+      const rest = unterschied(t.zellen, runde.zellen);
+      r.info(`${rest === 1 ? "Noch 1 Kästchen stimmt" : `Noch ${rest} Kästchen stimmen`} nicht. Nimm den letzten Tipp zurück oder tippe auf „Noch einmal“.`);
     }
+  };
+  const nochEinmal = () => {
+    if (gesperrt || !wahl) return;
+    const passt = (bahnenZahl(wahl, runde.n, runde.zellen) ?? Infinity) <= runde.tipps;
+    r.falsch(`Neuer Versuch. ${falschMeldung(Math.random, passt)}`);
+    setBild(LEER);
   };
 
   return (
     <>
-      <Auftrag kennzahl={<>Tipps: <strong>{tipps}</strong> von {runde.tipps}</>}>Baue das Vorbild nach. Wähle die passende Symmetrie.</Auftrag>
+      <Auftrag kennzahl={<>Tipps: <strong>{bild.tipps}</strong> von {runde.tipps}</>} angaben="Vertippt? Tippe das Kästchen gleich noch einmal an, dann bekommst du den Tipp zurück. Neu anfangen kostet ein Herz.">Baue das Vorbild nach. Wähle die passende Symmetrie.</Auftrag>
       <Rueckmeldung r={r} />
       <div className="mandala-paar">
         <figure className="mandala-feld">
@@ -80,7 +88,7 @@ function Bild({ runde, r }: { runde: MandalaRunde; r: Runden }) {
         </figure>
         <figure className="mandala-feld">
           <figcaption>Dein Bild</figcaption>
-          <Gitter n={runde.n} zellen={stand} onTipp={antippen} modus={modus} />
+          <Gitter n={runde.n} zellen={bild.zellen} onTipp={antippen} modus={wahl ?? undefined} />
         </figure>
       </div>
       <div className="mandala-modi" role="group" aria-label="Symmetrie wählen">
@@ -89,7 +97,7 @@ function Bild({ runde, r }: { runde: MandalaRunde; r: Runden }) {
         ))}
       </div>
       <Knopfleiste>
-        <button type="button" className="button" onClick={() => { setStand(new Set()); setTipps(0); }} disabled={gesperrt || stand.size === 0}><Eraser size={18} aria-hidden="true" /> Alles löschen</button>
+        <button type="button" className="button" onClick={nochEinmal} disabled={gesperrt || (bild.tipps === 0 && bild.zellen.size === 0)}><Eraser size={18} aria-hidden="true" /> Noch einmal</button>
       </Knopfleiste>
     </>
   );

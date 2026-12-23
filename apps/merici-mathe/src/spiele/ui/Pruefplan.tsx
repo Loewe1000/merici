@@ -81,8 +81,12 @@ function PlanRunde({ runde, r }: { runde: PRunde; r: Runden }) {
         <Regler name="Annahme bis c" anzeige={String(c)} schritte={[-5, -1, 1, 5]} gesperrt={gesperrt} onAendern={(d) => setzeC(c + d)} />
       </div>
       {runde.zahlen && (runde.live || test) && b && zeigen && <Kurve runde={runde} n={zeigen.n} c={zeigen.c} veraltet={veraltet} />}
-      {runde.zahlen && !runde.live && !test && <div className="qs-karte" style={{ minHeight: 290, justifyContent: "center" }}></div>}
-      {!b && <ul className="qs-bedingungen"><li className="muted">Gute Lieferungen: noch nicht getestet</li><li className="muted">Schlechte Lieferungen: noch nicht getestet</li></ul>}
+      {!b && (
+        <ul className="qs-bedingungen">
+          <li className="muted">Gute Lieferungen ({pz(runde.pGut)} defekt): mindestens {pz(1 - runde.alpha)} annehmen. Noch nicht getestet.</li>
+          <li className="muted">Schlechte Lieferungen ({pz(runde.pSchlecht)} defekt): höchstens {pz(runde.beta)} annehmen. Noch nicht getestet.</li>
+        </ul>
+      )}
       {b && (
         <ul className="qs-bedingungen">
           <li className={b.gutOk ? "ok" : "offen"}>{b.gutOk ? <Check size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />} Gute Lieferungen ({pz(runde.pGut)} defekt) angenommen{runde.zahlen ? `: ${pz(b.gut)}` : ""}, nötig mindestens {pz(1 - runde.alpha)}</li>
@@ -102,7 +106,7 @@ function PlanRunde({ runde, r }: { runde: PRunde; r: Runden }) {
       </div>}
       <Knopfleiste>
         {!runde.live && <button type="button" className="button" disabled={gesperrt} onClick={testen}>Plan testen{runde.tests > 0 ? ` (noch ${testsUebrig})` : ""}</button>}
-        {fertigText
+        {r.vorbei ? null : fertigText
           ? <button type="button" className="button primary" onClick={() => r.richtig(fertigText)}>Weiter</button>
           : <button type="button" className="button primary" disabled={gesperrt} onClick={einreichen}>Plan einreichen</button>}
       </Knopfleiste>
@@ -112,20 +116,21 @@ function PlanRunde({ runde, r }: { runde: PRunde; r: Runden }) {
 
 /** Annahmewahrscheinlichkeit A(p) = P(X ≤ c) über dem Ausschussanteil p, mit Zielzonen bei p gut und p schlecht */
 function Kurve({ runde, n, c, veraltet }: { runde: PRunde; n: number; c: number; veraltet: boolean }) {
-  const B = 640, H = 250, L = 52, R = 16, T = 14, U = 34;
+  const B = 640, H = 264, L = 52, R = 16, T = 14, U = 50;
   const pMax = Math.max(0.25, Math.ceil(runde.pSchlecht * 2 * 20) / 20);
   const x = (p: number) => L + ((B - L - R) * p) / pMax;
   const y = (a: number) => T + (H - T - U) * (1 - a);
   const punkte = useMemo(() => Array.from({ length: 101 }, (_, i) => { const p = (pMax * i) / 100; return `${i === 0 ? "M" : "L"}${x(p).toFixed(1)} ${y(annahme(n, c, p)).toFixed(1)}`; }).join(" "), [n, c, pMax]);
   const g = annahme(n, c, runde.pGut), s = annahme(n, c, runde.pSchlecht);
   const gOk = g >= 1 - runde.alpha - 1e-12, sOk = s <= runde.beta + 1e-12;
-  const teiler = [0, 0.05, 0.1, 0.15, 0.2, 0.25].filter((p) => p <= pMax + 1e-9);
+  const abstand = pMax > 0.25 + 1e-9 ? 0.1 : 0.05;
+  const teiler = Array.from({ length: Math.floor(pMax / abstand + 1e-9) + 1 }, (_, i) => Math.round(i * abstand * 100) / 100);
   return (
     <div className={"qs-karte" + (veraltet ? " veraltet" : "")}>
       <svg viewBox={`0 0 ${B} ${H}`} className="qs-svg" role="img" aria-label={`Annahmewahrscheinlichkeit für n gleich ${n} und c gleich ${c}: gute Lieferungen ${pz(g)}, schlechte ${pz(s)}`}>
         {[0, 0.25, 0.5, 0.75, 1].map((a) => <g key={a}><line x1={L} x2={B - R} y1={y(a)} y2={y(a)} className="qs-gitter" /><text x={L - 6} y={y(a) + 5} textAnchor="end" className="qs-tick">{Math.round(a * 100)} %</text></g>)}
-        {teiler.map((p) => <text key={p} x={x(p)} y={H - 14} textAnchor="middle" className="qs-tick">{Math.round(p * 100)} %</text>)}
-        <text x={(L + B - R) / 2} y={H - 1} textAnchor="middle" className="qs-tick">Anteil defekter Stücke p in der Lieferung</text>
+        {teiler.map((p) => <text key={p} x={x(p)} y={H - 28} textAnchor="middle" className="qs-tick">{Math.round(p * 100)} %</text>)}
+        <text x={(L + B - R) / 2} y={H - 6} textAnchor="middle" className="qs-tick">Anteil defekter Stücke p in der Lieferung</text>
         <rect x={x(runde.pGut) - 9} y={y(1)} width={18} height={y(1 - runde.alpha) - y(1)} className="qs-zone gut" />
         <rect x={x(runde.pSchlecht) - 9} y={y(runde.beta)} width={18} height={y(0) - y(runde.beta)} className="qs-zone schlecht" />
         <path d={punkte} className="qs-kurve" />

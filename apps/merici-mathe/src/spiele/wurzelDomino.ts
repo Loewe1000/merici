@@ -212,7 +212,7 @@ function warum(ende: Haelfte, versuch: Haelfte): string {
   const vergleich = y > x ? "größer" : "kleiner";
   const schlicht = /^\$-?[\d{},]+\$$/.test(versuch.text);
   if (schlicht) return `Die Zahl ${versuch.text} ist ${vergleich} als der Wert am Kettenende.`;
-  const exakt = v.m === 1 && Number.isInteger(y);
+  const exakt = v.m === 1 && 100 % v.n === 0;
   return `Der Term ${versuch.text} hat ${exakt ? "den Wert" : "ungefähr den Wert"} ${grob(y)}. Das ist ${vergleich} als der Wert am Kettenende.`;
 }
 

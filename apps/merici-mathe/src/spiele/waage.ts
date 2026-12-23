@@ -113,8 +113,10 @@ export function erzeugeWaage(stufe: GegnerStufe, rnd: () => number): WaageRunde 
   if (stufe === 1) {
     x = ganz(rnd, 2, 9);
     const b = ganz(rnd, 2, 9);
-    // x + b = x + b … ohne Teilen: eine Kiste und Gewichte, manchmal mit einer Kiste auf der anderen Seite
-    s = rnd() < 0.5 ? { kl: 1, gl: b, kr: 0, gr: x + b } : { kl: 2, gl: b, kr: 1, gr: x + b };
+    // ohne Teilen, aber immer zwei Züge (Gewichte und Kisten wegnehmen): k + 1 Kisten links, k Kisten rechts
+    const k = ganz(rnd, 1, 3);
+    s = { kl: k + 1, gl: b, kr: k, gr: x + b };
+    if (rnd() < 0.5) s = { kl: s.kr, gl: s.gr, kr: s.kl, gr: s.gl }; // Seiten tauschen
   } else if (stufe === 2) {
     const a = ganz(rnd, 2, 5), b = ganz(rnd, 1, 9);
     x = ganz(rnd, 2, Math.floor((26 - b) / a));

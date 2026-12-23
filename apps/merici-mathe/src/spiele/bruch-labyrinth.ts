@@ -2,7 +2,7 @@
 // der aktuellen Zahl (mal 1/2, geteilt durch 0,1, mal 1,5 …). Der Weg muss genau die Zielzahl treffen. Das Kind rechnet im Kopf,
 // die App zeigt die Zahl erst, wenn der Weg abgegeben wird. Exakt gerechnet mit Brüchen (keine Gleitkommazahlen).
 // Stufe 1: 3×3, Stammbrüche und Zehnerpotenzen, nur nach rechts und unten. Stufe 2: 4×4 mit Dezimalzahlen und Brüchen.
-// Stufe 3: 4×4, auch nach links und oben (kein Feld doppelt), Drittel und Viertel.
+// Stufe 3: 4×4, auch nach links und oben (kein Feld doppelt), Drittel und Viertel. Der gesuchte Weg hat höchstens 8 Schritte.
 import { ganz, waehle, zahlText, type Rnd, type Stufe } from "./hilfen-k6";
 
 export interface Rat { n: number; d: number }
@@ -35,6 +35,8 @@ const POOL: Record<Stufe, Op[]> = {
 };
 const STARTS: Record<Stufe, number[]> = { 1: [8, 12, 16, 20, 24, 40], 2: [8, 12, 16, 20, 24, 36], 3: [12, 24, 36, 48] };
 const GROESSE: Record<Stufe, number> = { 1: 3, 2: 4, 3: 4 };
+/** längster gesuchter Weg in Schritten (Stufe 3 mit allen Richtungen ließe sonst 12 Rechnungen zu) */
+export const MAX_SCHRITTE = 8;
 
 /** Zahl so zeigen, wie ein Kind sie schreibt: Dezimalzahl, wenn sie abbricht (höchstens 3 Stellen), sonst Bruch */
 export function ratText(q: Rat): string {
@@ -84,11 +86,12 @@ export const wegWert = (r: Pick<LabyrinthRunde, "start" | "felder">, weg: number
 export function labyrinthRunde(stufe: Stufe, rnd: Rnd): LabyrinthRunde {
   const n = GROESSE[stufe], frei = stufe === 3, ziel = n * n - 1;
   const wege = alleWege(n, frei);
+  const kurze = wege.filter((w) => w.length - 1 <= MAX_SCHRITTE);
   for (let versuch = 0; versuch < 4000; versuch++) {
     const felder: (Op | null)[] = Array.from({ length: n * n }, (_, i) => (i === 0 || i === ziel ? null : waehle(rnd, POOL[stufe])));
     const start = rat(waehle(rnd, STARTS[stufe]));
     const werte = wege.map((w) => wegWert({ start, felder }, w));
-    const w0 = wege[ganz(rnd, 0, wege.length - 1)];
+    const w0 = kurze[ganz(rnd, 0, kurze.length - 1)];
     const z = werte[wege.indexOf(w0)];
     // der Weg soll etwas tun: Ziel verschieden vom Start, schöne Zahl, unterwegs keine unschönen Zahlen
     if (gleich(z, start) || !schoen(z, stufe)) continue;

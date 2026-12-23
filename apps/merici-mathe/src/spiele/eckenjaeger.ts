@@ -259,9 +259,20 @@ export function erzeugeEckenRunden(stufe: GegnerStufe, rnd: Zufall): EckenRunde[
   ];
 }
 
+/** Liegen A, B, C, D in dieser Reihenfolge rund um das Viereck (egal in welcher Drehrichtung)? */
+export function inReihenfolge(gegeben: readonly Pt[], d: Pt): boolean {
+  const q = viereck([...gegeben, d]);
+  if (!q) return false;
+  const i = [...gegeben, d].map((p) => q.findIndex((e) => gleich(e, p)));
+  const schritt = (i[1] - i[0] + 4) % 4;
+  return (schritt === 1 || schritt === 3) && i.every((x, k) => x === (i[0] + k * schritt) % 4);
+}
+
 /** Anleitung für die Runde (Aufgabentext) */
 export function aufgabeText(r: EckenRunde): string {
   const ziel = GESUCHT[r.figur];
   const allein = `Setze die vierte Ecke D so, dass ${ziel} entsteht.`;
-  return r.verlangt > 1 ? `${allein} Finde alle Möglichkeiten.` : allein;
+  // Liegt bei einer Lösung D nicht in der Reihenfolge A, B, C, D, sagt der Auftrag das dazu
+  const egal = r.loesungen.some((d) => !inReihenfolge(r.gegeben, d)) ? " Die Ecken müssen nicht der Reihe nach liegen." : "";
+  return r.verlangt > 1 ? `${allein} Finde alle Möglichkeiten.${egal}` : `${allein}${egal}`;
 }

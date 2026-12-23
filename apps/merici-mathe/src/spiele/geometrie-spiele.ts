@@ -15,7 +15,7 @@ export const GEOMETRIE_SPIELE: SpielAnmeldung[] = [
         2: "6 Stäbe, zwei gleich lang (kongruente Dreiecke), Stäbe, die flach aufeinander liegen",
         3: "7 Stäbe, zwei Paare gleich lang, größere Längen und mehr Dreiecke",
       },
-      ziel: "Fülle das ganze Album mit höchstens 2 Fehlversuchen (Stufe 2 und 3: höchstens 3).",
+      ziel: "Fülle das ganze Album. Die Herzen zeigen, wie viele Fehlversuche frei sind.",
       anleitung: "Tippe drei Stäbe an und lege sie. Schließen sie sich, kommt das Dreieck ins Album.",
     },
   },

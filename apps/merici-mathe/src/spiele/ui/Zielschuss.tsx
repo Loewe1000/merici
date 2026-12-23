@@ -1,10 +1,10 @@
 // Baustein „Zielschuss“ (Oberfläche): eine Größe auf einer Skala treffen, entweder auf einem Zahlenstrahl (mit Zoom) oder als
-// Winkel (Schenkel drehen). Regeln und Auswertung: ../zielschuss.ts. Bedienung: Antippen, Ziehen oder Plus/Minus-Knöpfe.
+// Winkel (Schenkel drehen). Regeln und Auswertung: ../zielschuss.ts. Bedienung: Antippen, Ziehen, dann wenige Feinschritte.
 // Nach dem Schuss zeigt die App die richtige Stelle, den Abstand und Punkte nach Nähe; danach „Nächste Runde“.
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { RichText } from "../../ui/content/richText";
 import {
-  ausschnittVon, begrenzen, bewerte, MINDEST_PUNKTE, rastern, reihe, rueckmeldung, werteReihe, winkelAusRichtung, zahlText,
+  ausschnittVon, begrenzen, bewerte, FEINSCHRITTE, MINDEST_PUNKTE, rastern, reihe, rueckmeldung, rundenPunkte, strahlTipp, werteReihe, winkelAusRichtung, zahlText,
   zielImAusschnitt, type ZielRunde,
 } from "../zielschuss";
 import { Auftrag, Knopfleiste, Rueckmeldung, RundenKopf, type Runden } from "./runden";
@@ -82,6 +82,10 @@ function Schuss({ r, nr, anzahl, summe, mindest, letzte, abschluss, onSchuss, on
   const [fv, setFv] = useState<number | null>(null);
   const [erg, setErg] = useState<{ punkte: number; tipp: number } | null>(null);
   const [vf, setVf] = useState<{ ok: boolean; text: string } | null>(null);
+  /** bleibt auch nach „Zurück“ gesetzt */
+  const [probeFalsch, setProbeFalsch] = useState(false);
+  /** noch erlaubte Feinschritte in dieser Runde */
+  const [rest, setRest] = useState(FEINSCHRITTE);
   /** Fingerdruck: Wert wird erst beim Loslassen (Tipp, höchstens 12 px Weg) oder nach erkennbarer Ziehbewegung gesetzt */
   const druck = useRef<{ x: number; y: number; gezogen: boolean } | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -93,6 +97,7 @@ function Schuss({ r, nr, anzahl, summe, mindest, letzte, abschluss, onSchuss, on
   const sichtBis = gezoomt && fv != null && z ? fv + z.breite : r.bis;
   const schritt = imZoom && z ? z.schritt : r.schritt;
   const winkel = r.art === "winkel";
+  const grob = !!z && phase === "grob";
 
   const aufPunkt = (e: PointerEvent<SVGSVGElement>, tippen: boolean) => {
     const svg = svgRef.current;
@@ -102,30 +107,34 @@ function Schuss({ r, nr, anzahl, summe, mindest, letzte, abschluss, onSchuss, on
     const vy = ((e.clientY - rc.top) / rc.height) * (winkel ? WB : SH);
     if (!winkel) {
       const w = sichtVon + ((vx - X0) / (X1 - X0)) * (sichtBis - sichtVon);
-      setWert(begrenzen(rastern(w, schritt[0]), sichtVon, sichtBis));
+      setWert(strahlTipp(w, schritt[0], sichtVon, sichtBis, grob));
     } else {
       const w = winkelAusRichtung(vx - CX, vy - CY, r.basis ?? 0, r.drehsinn ?? 1, tippen ? null : wert);
       setWert(begrenzen(rastern(w, schritt[0]), 0, 360));
     }
   };
   const schieben = (d: number) => {
-    if (wert == null || erg) return;
-    setWert(begrenzen(rastern(wert + d, schritt[0]), sichtVon, sichtBis));
+    if (wert == null || erg || grob || rest <= 0) return;
+    const neu = begrenzen(rastern(wert + d, schritt[0]), sichtVon, sichtBis);
+    if (neu === wert) return;
+    setWert(neu);
+    setRest(rest - 1);
   };
   const taste = (e: KeyboardEvent) => {
-    const d = e.shiftKey ? schritt[1] : schritt[0];
+    const d = schritt[0];
     if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); schieben(-d); }
     if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); schieben(d); }
   };
   const schiessen = () => {
     if (wert == null || erg) return;
-    const b = bewerte(r, wert);
-    setErg({ punkte: b.punkte, tipp: wert });
-    onSchuss(b.punkte);
+    const p = rundenPunkte(bewerte(r, wert).punkte, probeFalsch);
+    setErg({ punkte: p, tipp: wert });
+    onSchuss(p);
   };
   const hineinzoomen = () => {
     if (wert == null || !z) return;
     setFv(ausschnittVon(wert, r));
+    setWert(null); // im Ausschnitt neu und bewusst tippen
     setPhase("fein");
   };
   const zurueck = () => { setPhase("grob"); setFv(null); setVf(null); };
@@ -133,7 +142,9 @@ function Schuss({ r, nr, anzahl, summe, mindest, letzte, abschluss, onSchuss, on
   const antworte = (a: "kleiner" | "groesser") => {
     const v = r.vorfrage;
     if (!v) return;
-    setVf(a === v.antwort ? { ok: true, text: v.richtig } : { ok: false, text: v.falsch });
+    if (a === v.antwort) { setVf({ ok: true, text: v.richtig }); return; }
+    setProbeFalsch(true);
+    setVf({ ok: false, text: `${v.falsch} Diese Runde gibt 1 Punkt weniger.` });
   };
 
   // Rückmeldung (nur nach einer Aktion); Bedienhinweise stehen in der Auftragskarte
@@ -141,8 +152,8 @@ function Schuss({ r, nr, anzahl, summe, mindest, letzte, abschluss, onSchuss, on
   let zeilen: string[] | null = null;
   if (erg) {
     art = erg.punkte >= 2 ? "gut" : erg.punkte === 1 ? "info" : "falsch";
-    zeilen = rueckmeldung(r, erg.tipp, erg.punkte, fv);
-    if (erg.punkte === 3) zeilen = zeilen.slice(0, 2);
+    zeilen = rueckmeldung(r, erg.tipp, erg.punkte, fv, probeFalsch);
+    if (erg.punkte === 3) zeilen = zeilen.slice(0, -1); // bei voller Punktzahl ohne Denkanstoß
     if (abschluss) zeilen = [...zeilen, abschluss];
   } else if (vf && imZoom) {
     art = vf.ok ? "gut" : "falsch";
@@ -156,8 +167,8 @@ function Schuss({ r, nr, anzahl, summe, mindest, letzte, abschluss, onSchuss, on
   };
 
   const knopfText = (d: number) => `${d < 0 ? "−" : "+"}${zahlText(Math.abs(d), stellenVon(Math.abs(d)))}${r.einheit}`;
-  const richtung = r.spiegel ? "Der Schenkel darf über oder unter dem festen Schenkel liegen." : (r.drehsinn ?? 1) === 1 ? "Gemessen wird gegen den Uhrzeigersinn." : "Gemessen wird im Uhrzeigersinn.";
-  const phasenHinweis = !erg && !frageOffen && imZoom && z && fv != null ? `Ausschnitt von ${z.text(fv)} bis ${z.text(fv + z.breite)}.` : "";
+  const richtung = r.spiegel ? "Du darfst den Winkel auf beiden Seiten des festen Schenkels bauen." : (r.drehsinn ?? 1) === 1 ? "Gemessen wird gegen den Uhrzeigersinn." : "Gemessen wird im Uhrzeigersinn.";
+  const phasenHinweis = !erg && !frageOffen && imZoom && z && fv != null ? `Ausschnitt von ${z.text(fv)} bis ${z.text(fv + z.breite)}. Tippe jetzt genau.` : "";
   const angaben = [winkel ? richtung : "", phasenHinweis].filter(Boolean).join(" ");
 
   return (
@@ -192,18 +203,20 @@ function Schuss({ r, nr, anzahl, summe, mindest, letzte, abschluss, onSchuss, on
       </div>
 
       <div className="zsch-seite">
-      {!erg && !frageOffen && (
+      {!erg && !frageOffen && !grob && (
         <div className="zsch-knoepfe" role="group" aria-label="Genauer einstellen">
-          {[-schritt[1], -schritt[0], schritt[0], schritt[1]].map((d) => (
-            <button key={d} type="button" className="button zsch-knopf" disabled={wert == null} onClick={() => schieben(d)}
+          {[-schritt[0], schritt[0]].map((d) => (
+            <button key={d} type="button" className="button zsch-knopf" disabled={wert == null || rest <= 0} onClick={() => schieben(d)}
               aria-label={`${d < 0 ? "kleiner" : "größer"} um ${knopfText(Math.abs(d)).slice(1)}`}>{knopfText(d)}</button>
           ))}
+          <span className="zsch-rest" aria-live="polite">{rest === 1 ? "noch 1 Feinschritt" : rest === 0 ? "keine Feinschritte mehr" : `noch ${rest} Feinschritte`}</span>
         </div>
       )}
 
       {frageOffen && r.vorfrage && <p className="sm-aufgabe"><RichText text={r.vorfrage.frage} /></p>}
       <Knopfleiste>
-        {!erg && imZoom && <button type="button" className="button" onClick={zurueck}>Zurück zur ganzen Strecke</button>}
+        {/* Mit Vorfrage gilt der Ausschnitt: die Frage nennt k,5 und würde sonst das richtige Fenster verraten */}
+        {!erg && imZoom && !r.vorfrage && <button type="button" className="button" onClick={zurueck}>Zurück zur ganzen Strecke</button>}
         {frageOffen && (
           <>
             <button type="button" className="button" onClick={() => antworte("kleiner")}>kleiner</button>
@@ -228,7 +241,7 @@ export function StrahlZeichnung({ r, wert, erg, sichtVon, sichtBis, gezoomt }: {
   const z = r.zoom;
   const x = (w: number) => X0 + ((w - sichtVon) / (sichtBis - sichtVon)) * (X1 - X0);
   const marken = gezoomt && z ? reihe(sichtVon, sichtBis, z.markenAbstand, z.text) : r.marken;
-  const striche = gezoomt && z ? werteReihe(sichtVon, sichtBis, z.strichAbstand) : r.striche;
+  const striche = gezoomt && z ? werteReihe(sichtVon, sichtBis, z.strichAbstand) : (erg && r.stricheDanach) || r.striche;
   const xz = x(r.ziel);
   const xm = wert == null ? null : x(wert);
   const anker = xz < 120 ? "start" : xz > SB - 120 ? "end" : "middle";

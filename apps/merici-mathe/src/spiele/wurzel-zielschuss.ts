@@ -20,10 +20,18 @@ function einfach(n: number): Ziel {
   return { wert, aufgabe: `Wo liegt $\\sqrt{${n}}$?`, tipp: grundTipp(n), text: `√${n}`, n };
 }
 
-/** n mit k² < n < (k+1)²; k wird für jede Runde anders gewählt */
-function einfacheZiele(rnd: Zufall, kMin: number): Ziel[] {
+/** n mit k² < n < (k+1)²; k wird für jede Runde anders gewählt.
+ *  `randnah`: so viele Runden liegen mindestens 0,2 neben der Mitte k,5 (sonst gewinnt, wer immer k,5 tippt).
+ *  `grenze`: Mindestabstand zur nächsten ganzen Zahl (mit Zoom: sonst öffnet ein knapp verrutschter Tipp das Nachbarfenster). */
+function einfacheZiele(rnd: Zufall, kMin: number, randnah: number, grenze = 0): Ziel[] {
   const ks = mische(rnd, [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((k) => k >= kMin)).slice(0, 5);
-  return ks.map((k) => einfach(ganzZwischen(rnd, k * k + 1, k * k + 2 * k)));
+  return ks.map((k, i) => {
+    let n = 0;
+    do { n = ganzZwischen(rnd, k * k + 1, k * k + 2 * k); } while (
+      (i < randnah && Math.abs(frac(Math.sqrt(n)) - 0.5) < 0.2) || Math.min(frac(Math.sqrt(n)), 1 - frac(Math.sqrt(n))) < grenze
+    );
+    return einfach(n);
+  });
 }
 
 function termZiele(rnd: Zufall): Ziel[] {
@@ -58,7 +66,7 @@ function termZiele(rnd: Zufall): Ziel[] {
 }
 
 export function wurzelRunden(stufe: 1 | 2 | 3, rnd: Zufall = Math.random): ZielRunde[] {
-  const ziele = stufe === 3 ? termZiele(rnd) : einfacheZiele(rnd, stufe === 1 ? 1 : 2);
+  const ziele = stufe === 3 ? termZiele(rnd) : stufe === 1 ? mische(rnd, einfacheZiele(rnd, 1, 4)) : einfacheZiele(rnd, 2, 0, 0.1);
   const bis = stufe === 3 ? 15 : 10;
   return ziele.map((z): ZielRunde => {
     const gemeinsam = {
@@ -74,7 +82,7 @@ export function wurzelRunden(stufe: 1 | 2 | 3, rnd: Zufall = Math.random): ZielR
       einheit: "",
       tipp: z.tipp,
     };
-    if (stufe === 1) return { ...gemeinsam, schritt: [0.05, 0.5], toleranz: [0.25, 0.5, 1] };
+    if (stufe === 1) return { ...gemeinsam, schritt: [0.05, 0.5], toleranz: [0.1, 0.2, 0.3] };
     // Ab Stufe 2: erst die Probe mit der Mitte k,5 (Einschachteln erzwingen), dann das Zehntel. Reine Interpolation reicht nicht für alle Punkte.
     const n = z.n;
     const k = Math.floor(Math.sqrt(n));

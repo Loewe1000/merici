@@ -17,3 +17,4 @@
 .fkf-x input { width: 5em; min-height: 48px; font-size: 1.25rem; text-align: center; padding: 4px 8px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
 .fkf-rechne { min-height: 48px; }
 .fkf-ergebnis { font-size: 1.2rem; min-height: 1.6em; }
+.fkf-probe { display: inline-block; margin-right: 16px; }

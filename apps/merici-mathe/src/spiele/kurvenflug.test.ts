@@ -1,7 +1,7 @@
 // Logik-Test Kurvenflug: Jede Stufe jedes Spiels liefert über viele Startwerte lösbare, eindeutige Runden.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { lesePi, piKoeffText, bauen, baueRunden, gitter, piText, rundeFehler, schiesse, termTex, wert, xText, rueckmeldung, STUFEN, type KurvenSpiel, type Stufe } from "./kurvenflug";
+import { besterPlatz, zielPlaetze, lesePi, piKoeffText, bauen, baueRunden, gitter, piText, rundeFehler, schiesse, termTex, wert, xText, rueckmeldung, STUFEN, type KurvenSpiel, type Stufe } from "./kurvenflug";
 
 function zufall(seed: number): () => number {
   let a = seed >>> 0;
@@ -85,4 +85,55 @@ test("Stufe 3: Wände sind echte Bedingungen", () => {
     if (spiel === "parabel") assert.equal(r.ziele.length, 3);
     for (const w of r.waende) assert.ok(Math.abs(w.x) < 20 && (w.von <= -1e3 || w.bis >= 1e3));
   }
+});
+
+test("Stufe 1: Vorschau nur in Runde 1, jeder freie Regler kommt an die Reihe", () => {
+  for (const spiel of SPIELE) for (let seed = 1; seed <= 100; seed++) {
+    const runden = baueRunden(spiel, 1, STUFEN[spiel][1].runden, zufall(seed));
+    assert.deepEqual(runden.map((r) => r.vorschau), runden.map((_, i) => i === 0));
+    const arten = new Set(runden.map((r) => r.params.filter((p) => !p.gesperrt).map((p) => p.key).join()));
+    assert.equal(arten.size, spiel === "parabel" || spiel === "welle" ? 3 : 2);
+  }
+});
+
+test("Laser Stufe 3: jede Gerade durch den Stern, die die Wände umgeht, zählt (auch Viertelschritte)", () => {
+  let mehrfach = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    const r = bauen("laser", 3, zufall(seed));
+    const z = r.ziele[0];
+    let passend = 0;
+    for (const m of gitter(r.params[0])) {
+      const b = z.y - m * z.x;
+      if (!gitter(r.params[1]).some((g) => Math.abs(g - b) < 1e-9)) continue;
+      if (schiesse(r, { m, b }).ok) passend++;
+    }
+    assert.ok(passend >= 1);
+    if (passend > 1) mehrfach++;
+    assert.ok(!r.aufgabe.includes("Nur eine"));
+  }
+  assert.ok(mehrfach > 0);
+});
+
+test("Beschriftungen weichen aus", () => {
+  const rahmen = { x: 0, y: 0, w: 400, h: 300 };
+  const belegt = [{ x: 190, y: 140, w: 20, h: 20 }];
+  const erste = zielPlaetze(200, 150, 10, 80, 19);
+  const a = erste[besterPlatz(erste, belegt, rahmen)];
+  belegt.push(a);
+  const zweite = zielPlaetze(215, 150, 10, 80, 19);
+  const b = zweite[besterPlatz(zweite, belegt, rahmen)];
+  for (const k of belegt.slice(0, -1).concat(a)) assert.ok(b.x + b.w <= k.x || k.x + k.w <= b.x || b.y + b.h <= k.y || k.y + k.h <= b.y);
+});
+
+test("Nicht definierter Ring wird zuerst gemeldet, auch wenn ein früherer Ring nur verfehlt ist", () => {
+  let gesehen = 0;
+  for (const stufe of [2, 3] as Stufe[]) for (let seed = 1; seed <= 100; seed++) {
+    const r = bauen("potenz", stufe, zufall(seed));
+    for (const n of [-2, -1, 0.5, 2, 3]) for (const a of [-4, -1, 2]) for (const d of [-5, 0, 5]) {
+      const w = { ...r.loesung, n, a, d };
+      const e = schiesse(r, w);
+      if (e.abweichung.includes(null)) { gesehen++; assert.match(rueckmeldung(r, e, 1), /nicht definiert/); }
+    }
+  }
+  assert.ok(gesehen > 0);
 });

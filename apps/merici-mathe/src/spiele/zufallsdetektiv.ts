@@ -20,6 +20,8 @@ export interface DetektivRunde {
 
 export const DETEKTIV_RUNDEN = 5;
 export const DETEKTIV_FEHLER = 2;
+/** darunter heißt es „ziehe mehr“ (liegt bewusst unter der Sparsam-Grenze) */
+export const DETEKTIV_WENIG = 100;
 
 const NAMEN = ["rot", "blau", "gelb", "grün"];
 
@@ -92,7 +94,7 @@ export function detektivPruefe(r: DetektivRunde, schaetzProzent: number[]): bool
 export function detektivHinweis(r: DetektivRunde, schaetzProzent: number[], haeuf: number[]): { art: "info" | "falsch"; text: string } {
   const n = haeuf.reduce((a, b) => a + b, 0);
   if (n === 0) return { art: "info", text: "Du hast noch gar nicht gezogen. Ziehe erst, dann schätze." };
-  if (n < r.budget / 2) return { art: "info", text: `Mit nur ${n} Versuchen schwankt die Strichliste stark. Ziehe mehr, bevor du ihr traust.` };
+  if (n < DETEKTIV_WENIG) return { art: "info", text: `Mit nur ${n} Versuchen schwankt die Strichliste stark. Ziehe mehr, bevor du ihr traust.` };
   let schlimmste = -1, abstand = 0;
   haeuf.forEach((h, i) => {
     const a = Math.abs((h / n) * 100 - schaetzProzent[i]);
@@ -100,14 +102,14 @@ export function detektivHinweis(r: DetektivRunde, schaetzProzent: number[], haeu
   });
   if (abstand > 7 && schlimmste >= 0) {
     const name = r.klassen[schlimmste].name;
-    const echt = Math.round((haeuf[schlimmste] / n) * 100);
-    return { art: "falsch", text: `Deine Schätzung passt nicht zur Strichliste. Bei ${name} sind ${haeuf[schlimmste]} von ${n} gezogen, das sind etwa ${echt} %.` };
+    return { art: "falsch", text: `Deine Schätzung passt nicht zur Strichliste. Bei ${name} sind ${haeuf[schlimmste]} von ${n} gezogen. Welcher Anteil in Prozent ist das?` };
   }
   return { art: "falsch", text: `Deine Schätzung passt zur Strichliste. Aber auch ${n} Versuche schwanken noch. Die Anteile sind volle ${r.raster === 10 ? "Zehner" : "Fünfer"} in Prozent.` };
 }
 
 /** Sparsam: richtig mit höchstens der Hälfte der erlaubten Versuche */
-export const sparsam = (r: DetektivRunde, versuche: number) => versuche <= r.budget / 2;
+export const sparGrenze = (r: DetektivRunde) => r.budget / 2;
+export const sparsam = (r: DetektivRunde, versuche: number) => versuche <= sparGrenze(r);
 
 /** Kind-Strategie für Tests: Versuche nutzen, Anteile auf das Raster der Aufgabe runden, letzte Farbe als Rest */
 export function vernuenftigerSpieler(r: DetektivRunde, rnd: Rnd, versuche = r.budget): number[] {

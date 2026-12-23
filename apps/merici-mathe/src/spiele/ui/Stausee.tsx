@@ -21,7 +21,7 @@ function Saeulen({ runde, abfluss, aus, onAendern }: { runde: SeeRunde; abfluss:
         <div key={i} className="se-spalte">
           <div className="se-balken" aria-label={`${uhr(i)} bis ${uhr(i + 1)} Uhr: Zufluss ${runde.zufluss[i]}, Abfluss ${abfluss[i]}`}>
             <div className="se-grenze" style={{ bottom: pct(runde.max) }} />
-            {runde.min[i] > 0 && <div className={"se-minmarke" + (runde.turbine.includes(i) ? " turbine" : "")} style={{ bottom: pct(runde.min[i]) }}><span>{runde.min[i]}</span></div>}
+            {runde.min[i] > 0 && <div className={"se-minmarke" + (runde.turbine.includes(i) ? " turbine" : "")} style={{ bottom: pct(runde.min[i]) }} />}
             <div className="se-zu" style={{ height: pct(runde.zufluss[i]) }}><span>{runde.zufluss[i]}</span></div>
             <div className="se-ab" style={{ height: pct(abfluss[i]) }}><span>{abfluss[i]}</span></div>
           </div>
@@ -39,9 +39,10 @@ function Saeulen({ runde, abfluss, aus, onAendern }: { runde: SeeRunde; abfluss:
 const W = 640, Hh = 230, RD = { l: 52, r: 14, t: 12, b: 28 };
 
 function PegelBild({ runde, pegel }: { runde: SeeRunde; pegel: number[] }) {
-  const lo = runde.pegelMin - 150, hi = runde.pegelMax + 150;
+  // die Achse wächst mit dem Pegel, damit die Kurve nie abgeschnitten (und damit falsch) gezeichnet wird
+  const lo = Math.min(runde.pegelMin - 60, Math.min(...pegel) - 20), hi = Math.max(runde.pegelMax + 60, Math.max(...pegel) + 20);
   const px = (h: number) => RD.l + (h / (BLOECKE * DAUER)) * (W - RD.l - RD.r);
-  const py = (p: number) => RD.t + ((hi - Math.max(lo, Math.min(hi, p))) / (hi - lo)) * (Hh - RD.t - RD.b);
+  const py = (p: number) => RD.t + ((hi - p) / (hi - lo)) * (Hh - RD.t - RD.b);
   const punkte = pegel.map((p, i) => `${px(i * DAUER).toFixed(1)},${py(p).toFixed(1)}`).join(" ");
   const raus = (p: number) => p < runde.pegelMin || p > runde.pegelMax;
   return (
@@ -53,11 +54,20 @@ function PegelBild({ runde, pegel }: { runde: SeeRunde; pegel: number[] }) {
       <text x={RD.l - 6} y={py(runde.pegelMin) + 5} textAnchor="end" className="se-tick">{runde.pegelMin}</text>
       <text x={W - RD.r - 4} y={py(runde.pegelMax) - 5} textAnchor="end" className="se-tick">Höchststand</text>
       <text x={W - RD.r - 4} y={py(runde.pegelMin) + 15} textAnchor="end" className="se-tick">Mindeststand</text>
-      {[0, 6, 12, 18, 24].map((h) => <text key={h} x={px(h)} y={Hh - 8} textAnchor="middle" className="se-tick">{h} Uhr</text>)}
+      {[0, 6, 12, 18, 24].map((h) => <text key={h} x={px(h)} y={Hh - 8} textAnchor={h === 24 ? "end" : "middle"} className="se-tick">{h} Uhr</text>)}
       <polyline points={punkte} className="se-linie" />
       {pegel.map((p, i) => <circle key={i} cx={px(i * DAUER)} cy={py(p)} r={5} className={"se-punkt" + (raus(p) ? " raus" : "")} />)}
     </svg>
   );
+}
+
+/** Mindestabfluss und Turbinenbedarf in Worten */
+function restText(runde: SeeRunde): string {
+  const ohne = runde.min.filter((m, i) => m > 0 && !runde.turbine.includes(i));
+  let t = ohne.length ? ` Es müssen immer mindestens ${Math.min(...ohne)} abfließen.` : "";
+  const [a] = runde.turbine;
+  if (a != null) t += ` Von ${uhr(a)} bis ${uhr(a + runde.turbine.length)} Uhr braucht die Turbine mindestens ${runde.min[a]}.`;
+  return t;
 }
 
 function Tag({ runde, r }: { runde: SeeRunde; r: Runden }) {
@@ -66,7 +76,8 @@ function Tag({ runde, r }: { runde: SeeRunde; r: Runden }) {
   const [abfluss, setAbfluss] = useState<number[]>(() => runde.min.map((m) => Math.max(m, Math.min(runde.max, 20))));
   const aus = r.wartet || r.vorbei;
   const pegel = useMemo(() => pegelVerlauf(runde, abfluss), [runde, abfluss]);
-  const aendern = (i: number, d: 1 | -1) => setAbfluss((a) => a.map((v, k) => (k === i ? Math.max(runde.min[i], Math.min(runde.max, v + d * SCHRITT)) : v)));
+  // nach einer Änderung passt die alte Kurve nicht mehr zu den Balken
+  const aendern = (i: number, d: 1 | -1) => setGezeigt(null) ?? setAbfluss((a) => a.map((v, k) => (k === i ? Math.max(runde.min[i], Math.min(runde.max, v + d * SCHRITT)) : v)));
   const pruefen = () => {
     if (aus) return;
     const z = leseZahl(prog);
@@ -79,7 +90,7 @@ function Tag({ runde, r }: { runde: SeeRunde; r: Runden }) {
   };
   return (
     <>
-      <Auftrag angaben={`Pegel zwischen ${runde.pegelMin} und ${runde.pegelMax} Tsd. m³, Start bei ${runde.start}. Zufluss und Abfluss in Tsd. m³ je Stunde, jeder Block dauert ${DAUER} Stunden.${runde.sprung != null ? ` Der Abfluss ändert sich je Block um höchstens ${runde.sprung}.` : ""}`}>
+      <Auftrag angaben={`Pegel zwischen ${runde.pegelMin} und ${runde.pegelMax} Tsd. m³, Start bei ${runde.start}. Zufluss und Abfluss in Tsd. m³ je Stunde, jeder Block dauert ${DAUER} Stunden.${runde.sprung != null ? ` Der Abfluss ändert sich je Block um höchstens ${runde.sprung}.` : ""}${restText(runde)}`}>
         Lege den Abfluss je Block fest und rechne den Pegel um 24 Uhr.
       </Auftrag>
       <Rueckmeldung r={r} />
@@ -87,6 +98,7 @@ function Tag({ runde, r }: { runde: SeeRunde; r: Runden }) {
         <span className="se-zu-l">Zufluss</span>
         <span className="se-ab-l">Abfluss (deine Wahl)</span>
         <span className="se-max-l">Grenze {runde.max}</span>
+        {runde.min.some((m) => m > 0) && <span>Gepunktet: Mindestabfluss{runde.turbine.length > 0 ? " (andere Farbe: Turbine)" : ""}</span>}
       </div>
       <Saeulen runde={runde} abfluss={abfluss} aus={aus} onAendern={aendern} />
       <PegelBild runde={runde} pegel={gezeigt ?? [runde.start]} />

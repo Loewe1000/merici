@@ -46,6 +46,7 @@ function Brett({ runde, r }: { runde: BauRunde; r: Runden }) {
   const [weg, setWeg] = useState(false);
   const [gemessen, setGemessen] = useState<string | null>(null);
   const [messungen, setMessungen] = useState(0);
+  const [fehlversuche, setFehlversuche] = useState(0);
   const planKey = plan.map((z) => z.join("")).join("/");
   const messModus = runde.stufe === 1;
   const sperre = r.wartet || r.vorbei;
@@ -63,8 +64,9 @@ function Brett({ runde, r }: { runde: BauRunde; r: Runden }) {
   };
   const abgeben = () => {
     if (sperre) return;
-    const u = beurteile(runde, plan);
-    if (u.ok) r.richtig(u.text); else r.falsch(u.hinweis);
+    const u = beurteile(runde, plan, fehlversuche);
+    if (u.ok) r.richtig(u.text);
+    else { if (v === runde.auftrag.v) setFehlversuche(fehlversuche + 1); r.falsch(u.hinweis); }
   };
 
   return (

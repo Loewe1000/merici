@@ -1,11 +1,12 @@
 // Spielbaustein Bingo (Oberfläche). Regeln und Karten: ../bingo.ts. Eine Stufe besteht aus einer oder mehreren Karten.
-// Nacheinander erscheint eine Aufgabe, das Kind tippt das Feld mit dem Ergebnis an. Ein falsches Feld kostet ein Herz
+// Nacheinander erscheint eine Aufgabe, das Kind tippt das Feld mit dem Ergebnis an
+// oder „Nicht auf meiner Karte“. Eine falsche Antwort kostet ein Herz
 // und bekommt einen Denkanstoß (ohne Lösung). Ist die verlangte Reihe voll, wird sie hervorgehoben und die nächste Karte kommt.
 import { useMemo, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { RichText } from "../../ui/content/richText";
-import { aufgabenFolge, volleReihen, type BingoKarte } from "../bingo";
-import { Auftrag, Rueckmeldung, RundenKopf, useRunden, zufall } from "./runden";
+import { alleReihen, aufgabenFolge, volleReihen, type BingoKarte } from "../bingo";
+import { Auftrag, Knopfleiste, Rueckmeldung, RundenKopf, useRunden, zufall } from "./runden";
 import "./bingo.css";
 
 export interface BingoSpielProps {
@@ -39,11 +40,36 @@ function BingoKarteAnsicht({ erzeuge, rnd, r, angabe }: {
   const [nr, setNr] = useState(0);
   const [markiert, setMarkiert] = useState<ReadonlySet<number>>(new Set());
   const [versucht, setVersucht] = useState<ReadonlySet<number>>(new Set());
+  const [abgelehnt, setAbgelehnt] = useState(false);
   const n = karte.groesse;
   const aufgabe = folge[Math.min(nr, folge.length - 1)];
   const reihen = volleReihen(markiert, n);
   const imBingo = new Set(reihen.length >= karte.reihen ? reihen.flat() : []);
   const gesperrt = r.wartet || r.vorbei;
+  const bingo = reihen.length >= karte.reihen;
+  // so viele Felder fehlen noch bis zum Ziel (bei zwei Reihen zählen gemeinsame Felder einmal)
+  const fehlt = (() => {
+    const offen = alleReihen(n).map((z) => z.filter((i) => !markiert.has(i))).filter((z) => z.length);
+    const noetig = karte.reihen - reihen.length;
+    if (noetig <= 0) return 0;
+    if (noetig === 1) return Math.min(...offen.map((z) => z.length));
+    return Math.min(...offen.flatMap((a, i) => offen.slice(i + 1).map((b) => new Set([...a, ...b]).size)));
+  })();
+  const weiter = () => { setNr(nr + 1); setVersucht(new Set()); setAbgelehnt(false); };
+  const lob = aufgabe.lob ? " " + aufgabe.lob : "";
+
+  const nichtDabei = () => {
+    if (gesperrt) return;
+    if (!karte.felder.some((f) => f.id === aufgabe.ziel)) {
+      weiter();
+      r.gut("Richtig, nicht auf deiner Karte." + lob);
+    } else if (abgelehnt) {
+      r.info("Das hast du schon probiert. Ein Feld passt.");
+    } else {
+      setAbgelehnt(true);
+      r.falsch("Doch, ein Feld auf deiner Karte passt. Rechne noch einmal.");
+    }
+  };
 
   const tippe = (i: number) => {
     if (gesperrt) return;
@@ -53,15 +79,14 @@ function BingoKarteAnsicht({ erzeuge, rnd, r, angabe }: {
     if (feld.id === aufgabe.ziel) {
       const neu = new Set(markiert).add(i);
       setMarkiert(neu);
-      setVersucht(new Set());
       const fertig = volleReihen(neu, n).length >= karte.reihen;
       if (fertig) {
         const text = karte.reihen > 1 ? "Bingo! Zwei Reihen sind voll." : "Bingo! Die Reihe ist voll.";
-        r.richtig(text);
+        r.richtig(text + lob);
       } else {
-        setNr(nr + 1);
-        const zweite = karte.reihen > 1 && volleReihen(neu, n).length === 1;
-        r.gut(zweite ? "Richtig! Eine Reihe ist voll, eine fehlt noch." : "Richtig!");
+        weiter();
+        const zweite = karte.reihen > 1 && reihen.length === 0 && volleReihen(neu, n).length === 1;
+        r.gut((zweite ? "Richtig! Eine Reihe ist voll, eine fehlt noch." : "Richtig!") + lob);
       }
     } else {
       const text = aufgabe.hinweise[feld.id] ?? aufgabe.allgemein;
@@ -72,8 +97,8 @@ function BingoKarteAnsicht({ erzeuge, rnd, r, angabe }: {
 
   return (
     <>
-      <Auftrag angaben={angabe} kennzahl={<>Reihen: <strong>{Math.min(reihen.length, karte.reihen)}</strong> von {karte.reihen}</>}>
-        <RichText text={aufgabe.text} fractions />
+      <Auftrag angaben={bingo ? undefined : angabe} kennzahl={bingo ? undefined : <>Noch <strong>{fehlt}</strong> {fehlt === 1 ? "Feld" : "Felder"} bis Bingo</>}>
+        {bingo ? "Bingo!" : <RichText text={aufgabe.text} fractions />}
       </Auftrag>
       <Rueckmeldung r={r} />
       <div className={"bingo-karte g" + n} role="group" aria-label="Bingo-Karte">
@@ -90,6 +115,9 @@ function BingoKarteAnsicht({ erzeuge, rnd, r, angabe }: {
           );
         })}
       </div>
+      <Knopfleiste>
+        <button type="button" className="bingo-niete" onClick={nichtDabei} disabled={gesperrt}>Nicht auf meiner Karte</button>
+      </Knopfleiste>
     </>
   );
 }

@@ -1,12 +1,12 @@
 // Darstellungs-Memory (Klasse 7, Kapitel 1 Zuordnungen): Quartette aus Text, Tabelle, Graph und Term.
-// Stufe 1: 3 proportionale Zuordnungen. Stufe 2: 4 Quartette, je zwei proportional und antiproportional.
+// Stufe 1: 4 proportionale Zuordnungen. Stufe 2: 4 Quartette, je zwei proportional und antiproportional.
 // Stufe 3: 5 Quartette mit Dezimalzahlen, anderen Tabellen und Termformen und einer Zuordnung mit Startwert (y = m x + b).
 import { euro, fmt, fmtTex, ganz, mische, stapel, waehle, type Karte, type PaareAufgabe, type Zufall } from "./paare";
 
 type Art = "prop" | "anti" | "lin";
 interface Zuordnung { art: Art; k: number; b: number }
 
-const FEHLER: Record<1 | 2 | 3, number> = { 1: 6, 2: 6, 3: 8 };
+const FEHLER: Record<1 | 2 | 3, number> = { 1: 5, 2: 4, 3: 10 };
 /** gemeinsame Achsen aller Graphen, damit sich Steigungen und Hyperbeln sichtbar unterscheiden */
 const XMAX = 12;
 const YMAX = 24;
@@ -103,7 +103,7 @@ export function zuordnungsMemory(stufe: 1 | 2 | 3, r: Zufall): PaareAufgabe {
     fehlerMax: FEHLER[stufe],
     breite: 200,
     schluessel: zs.map(key),
-    start: "Vier Karten gehören zusammen: Text, Tabelle, Graph und Term. Decke eine nach der anderen auf." + " Passt eine Karte nicht, drehen sich alle offenen wieder um, und du verlierst ein Herz.",
+    start: "Vier Karten gehören zusammen: Text, Tabelle, Graph und Term. Decke eine nach der anderen auf." + " Passt eine Karte nicht, drehen sich die Karten wieder um. Hättest du es wissen können, kostet das ein Herz.",
     warum: (a, b) => {
       const A = zs[a.gruppe], B = zs[b.gruppe];
       if (A.art !== B.art) return `${nenne(a, b, NOM)} gehört zu ${ART_TEXT[A.art]}. ${nenne(b, a, NOM)} gehört zu ${ART_TEXT[B.art]}.`;
@@ -120,7 +120,7 @@ export function zuordnungsMemory(stufe: 1 | 2 | 3, r: Zufall): PaareAufgabe {
   };
 }
 
-export const ZUORDNUNG_ZIEL = "Finde alle Vierergruppen. Du hast 6 Herzen (Stufe 3: 8). Jeder Fehlversuch kostet ein Herz. Sind alle weg, beendet der nächste Fehlversuch die Stufe.";
+export const ZUORDNUNG_ZIEL = "Finde alle Vierergruppen. Ein Herz verlierst du nur, wenn die falsche oder die passende Karte schon einmal offen war.";
 export const ZUORDNUNG_STUFEN = {
   1: "4 proportionale Zuordnungen.",
   2: "4 Zuordnungen, proportional und antiproportional.",

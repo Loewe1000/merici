@@ -15,16 +15,18 @@ function pruefe(karte: BingoKarte, rnd: () => number, was: string) {
   const n = karte.groesse * karte.groesse;
   assert.equal(karte.felder.length, n, was);
   assert.ok(karte.aufgaben.length < n, `${was}: es braucht Ablenker`);
-  for (const a of karte.aufgaben) {
-    assert.equal(karte.felder.filter((f) => f.id === a.ziel).length, 1, `${was}: genau ein Feld für „${a.text}“`);
+  assert.ok(karte.nieten.length >= 2, `${was}: es braucht Nieten`);
+  const nieten = new Set(karte.nieten);
+  for (const a of [...karte.aufgaben, ...karte.nieten]) {
+    assert.equal(karte.felder.filter((f) => f.id === a.ziel).length, nieten.has(a) ? 0 : 1, `${was}: Felder für „${a.text}“`);
     // jedes falsche Feld bekommt einen Satz, der nie das richtige Feld verrät
-    const ziel = karte.felder.find((f) => f.id === a.ziel)!;
+    const ziel = karte.felder.find((f) => f.id === a.ziel) ?? { id: "", anzeige: "" };
     for (const f of karte.felder) {
       if (f.id === a.ziel) continue;
       const h = a.hinweise[f.id] ?? a.allgemein;
       assert.ok(h.length > 5 && h.length < 220, `${was}: Hinweis „${h}“`);
       const lsg = ziel.anzeige.replace(" ", " ");
-      const vorkommen = [...h.matchAll(new RegExp(lsg.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&") + "(?!\\p{L})", "gu"))].some((m) => !/[\d,]/.test(h[(m.index ?? 0) - 1] ?? " "));
+      const vorkommen = [...h.matchAll(new RegExp(lsg.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&") + "(?![\\p{L}\\d])", "gu"))].some((m) => !/[\d,]/.test(h[(m.index ?? 0) - 1] ?? " "));
       assert.ok(lsg.length < 3 || !vorkommen, `${was}: Hinweis nennt die Lösung: ${h}`);
     }
     assert.ok(a.text.split(/\s+/).length <= 22, `${was}: Aufgabe zu lang: ${a.text}`);
@@ -63,6 +65,12 @@ test("Teiler-Bingo: Hinweise stimmen mit der Prüfung überein", () => {
   }
   const b: Bed[] = [{ art: "teilbar", k: 3 }, { art: "teilbar", k: 4 }];
   assert.equal(hinweisText({ bed: b }), "Gesucht ist eine Zahl. Sie ist durch 3 und durch 4 teilbar.");
+  // jede Verneinung steht für sich
+  const nicht = (...ks: number[]): Bed[] => ks.map((k) => ({ art: "nicht", k }));
+  assert.equal(hinweisText({ bed: nicht(2) }), "Gesucht ist eine Zahl. Sie ist nicht durch 2 teilbar.");
+  assert.equal(hinweisText({ bed: nicht(2, 5) }), "Gesucht ist eine Zahl. Sie ist weder durch 2 noch durch 5 teilbar.");
+  assert.equal(hinweisText({ bed: nicht(2, 5, 9) }), "Gesucht ist eine Zahl. Sie ist weder durch 2 noch durch 5 noch durch 9 teilbar.");
+  assert.equal(hinweisText({ bed: [b[0], ...nicht(2, 5)] }), "Gesucht ist eine Zahl. Sie ist durch 3 teilbar. Sie ist aber weder durch 2 noch durch 5 teilbar.");
   assert.ok(erfuellt(b[0], 12) && erfuellt(b[1], 12) && !erfuellt(b[1], 18));
 });
 
@@ -111,4 +119,22 @@ test("Bruch-Bingo: Hinweise stimmen mit der Rechnung überein", () => {
     }
   }
   assert.ok(geprueft > 1000);
+});
+
+// Die Reihe steht nicht vorher fest: Es gibt mindestens eine mögliche Reihe mehr als verlangt, und die Zahl der
+// gezogenen Aufgaben bis zum Bingo schwankt.
+test("Bingo: welche Reihe zuerst voll wird, ist offen", () => {
+  for (const [name, bauen] of Object.entries(SPIELE)) {
+    for (const stufe of [1, 2, 3] as const) {
+      const zuege = new Set<number>();
+      for (let seed = 1; seed <= 100; seed++) {
+        const rnd = zufall(seed);
+        const karte = bauen(stufe, rnd);
+        const alle = new Set(karte.felder.flatMap((f, i) => (karte.aufgaben.some((a) => a.ziel === f.id) ? [i] : [])));
+        assert.ok(volleReihen(alle, karte.groesse).length > karte.reihen, `${name} ${stufe}: nur eine Gewinnmöglichkeit`);
+        zuege.add(aufgabenBisZiel(karte, aufgabenFolge(karte, rnd)));
+      }
+      assert.ok(zuege.size >= 4, `${name} ${stufe}: ${[...zuege]}`);
+    }
+  }
 });

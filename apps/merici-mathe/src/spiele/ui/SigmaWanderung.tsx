@@ -53,7 +53,7 @@ function SigmaRundeAnsicht({ runde, r }: { runde: SigmaRunde; r: Runden }) {
   return (
     <>
       <Auftrag
-        kennzahl={laborKennzahl(probe, ["Stichprobe", "Stichproben"])}
+        kennzahl={runde.verdeckt && phase === "probe" ? laborKennzahl(probe, ["Stichprobe", "Stichproben"]) : undefined}
         angaben={runde.verdeckt
           ? `n = ${runde.n} Versuche, p unbekannt.`
           : `n = ${runde.n} Versuche, p = ${zahl(runde.p)}.`}
@@ -63,7 +63,8 @@ function SigmaRundeAnsicht({ runde, r }: { runde: SigmaRunde; r: Runden }) {
           : `Setze die Zone für etwa ${prozent} % der Ergebnisse.`}
       </Auftrag>
       <Rueckmeldung r={r} />
-      <Zufallslabor
+      {/* bei bekanntem p erst nach der richtigen Zone: vorher verrieten Proben und Achse μ und σ */}
+      {(runde.verdeckt || phase === "lauf") && <Zufallslabor
         labor={sicht}
         einheit={["Stichprobe", "Stichproben"]}
         schritte={phase === "lauf" ? [] : [1, 10]}
@@ -71,13 +72,13 @@ function SigmaRundeAnsicht({ runde, r }: { runde: SigmaRunde; r: Runden }) {
         zone={gueltig && von != null && bis != null ? [von, bis] : null}
         gesperrt={gesperrt}
         steuerung={false}
-      />
+      />}
       <div className="sm-eingabe zl-eingabe">
         <label>Zone von <input inputMode="numeric" value={vonText} disabled={gesperrt} onChange={(e) => setVonText(e.target.value)} aria-label="Untere Grenze der Zone" /></label>
         <label>bis <input inputMode="numeric" value={bisText} disabled={gesperrt} onChange={(e) => setBisText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") pruefen(); }} aria-label="Obere Grenze der Zone" /></label>
       </div>
       <Knopfleiste>
-        <LaborKnoepfe labor={sicht} einheit={["Stichprobe", "Stichproben"]} schritte={phase === "lauf" ? [] : [1, 10]} gesperrt={gesperrt} />
+        {runde.verdeckt && phase === "probe" && <LaborKnoepfe labor={probe} einheit={["Stichprobe", "Stichproben"]} schritte={[1, 10]} gesperrt={gesperrt} />}
         <button type="button" className="button primary" disabled={gesperrt} onClick={pruefen}>Zone prüfen</button>
       </Knopfleiste>
       <Tipp titel="Sigma-Regeln">

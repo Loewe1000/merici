@@ -55,3 +55,13 @@ test("Scharen: drei Runden einer Stufe wechseln die Schar", () => {
     for (let i = 1; i < rs.length; i++) assert.notEqual(rs[i].schar.id, rs[i - 1].schar.id);
   }
 });
+
+test("Scharen: der gegebene Punkt ist nie der Scheitel (t ablesen statt einsetzen)", () => {
+  for (const s of STUFEN) for (let seed = 1; seed <= 300; seed++) {
+    const r = scharRunde(s, seedRnd(seed));
+    r.punkte.forEach(([x], i) => {
+      const t = r.ziele[i];
+      assert.ok(!(Math.abs(r.schar.f(t, x - 0.5) - r.schar.f(t, x + 0.5)) < 1e-9 && Math.abs(r.schar.f(t, x - 0.5) - r.schar.f(t, x)) > 1e-9), `${r.schar.id} t=${t} x=${x}`);
+    });
+  }
+});

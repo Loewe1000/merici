@@ -53,8 +53,9 @@ export function QuadratBrett({ partie }: { partie: Partie<QuadratStand, QuadratZ
   const letzterText = !letzter ? "" : letztesQuadrat && letzter === letztesQuadrat
     ? (letzter.verfallen ? `${wer(letzter.sitz)}: Die Fläche stimmt nicht, die Punkte verfallen. ` : `${wer(letzter.sitz)} ${letzter.sitz === sitz ? "hast" : "hat"} ein Quadrat gebaut. `)
     : `${wer(letzter.sitz)} ${letzter.sitz === sitz ? "hast" : "hat"} ${koord(letzter.x, letzter.y)} gesetzt. `;
+  const gleichstand = stand.punkte[0] === stand.punkte[1] ? " Bei Gleichstand gewinnt, wer nicht angefangen hat." : "";
   const status: { art: string; text: string } = sieger !== null
-    ? (sieger === sitz ? { art: "gut", text: `Gewonnen! ${stand.punkte[sitz]} zu ${stand.punkte[andererSitz]} Punkten.` } : { art: "info", text: `${gross(gegner)} hat gewonnen, ${stand.punkte[andererSitz]} zu ${stand.punkte[sitz]} Punkten.` })
+    ? (sieger === sitz ? { art: "gut", text: `Gewonnen! ${stand.punkte[sitz]} zu ${stand.punkte[andererSitz]} Punkten.${gleichstand}` } : { art: "info", text: `${gross(gegner)} hat gewonnen, ${stand.punkte[andererSitz]} zu ${stand.punkte[sitz]} Punkten.${gleichstand}` })
     : amZug !== sitz ? { art: "info", text: `${gross(gegner)} ist dran …` }
       : meldung ? { art: "falsch", text: meldung }
         : frage ? { art: "dran", text: `Du setzt ${koord(frage.x, frage.y)}. Entsteht ein Quadrat? Dann trage seine Fläche ein, bei mehreren Quadraten die Summe ihrer Flächen. Sonst lass das Feld leer.` }
@@ -149,9 +150,9 @@ function LetztesQuadrat({ z, name, her }: { z: QuadratSchritt; name: string; her
   return (
     <div className="sq-letztes">
       {her > 0 && <p className="klein">Vor {her} {her === 1 ? "Zug" : "Zügen"}:</p>}
+      <p className="gross">{z.quadrate.length > 1 ? name.replace("Dein letztes Quadrat", "Deine letzten Quadrate").replace("Das letzte Quadrat", "Die letzten Quadrate") : name}</p>
       {z.quadrate.map((q, j) => (
         <div key={j}>
-          <p className="gross">{name}</p>
           <p>{q.b === 0 ? `Eine Seite ist ${q.a} lang, das Quadrat steht gerade.` : `Eine Seite geht ${q.a} nach rechts und ${q.b} nach oben.`}</p>
           <p>Seitenlänge {seitenText(q.a, q.b)}</p>
         </div>

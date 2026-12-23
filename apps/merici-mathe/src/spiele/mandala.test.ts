@@ -3,7 +3,7 @@
 // Läuft mit: npx tsx --import ../../packages/luecken/src/logic/css-stub.mjs --test src/spiele/mandala.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ALLE_MODI, bahn, bahnenZahl, besteSymmetrie, gleichZellen, mandalaRunde, tippe, type Modus } from "./mandala";
+import { ALLE_MODI, bahn, bahnenZahl, besteSymmetrie, gleichZellen, LEER, mandalaRunde, tippe, unterschied, zug, type Modus, type Stand } from "./mandala";
 import { zufall } from "./zufall";
 
 test("Bilder: Achsen, Punkt, Drehung im 6×6-Feld", () => {
@@ -23,6 +23,36 @@ test("Tippen färbt die ganze Bahn, Löschen ist frei", () => {
   const b = tippe("V", 6, a.zellen, 10);
   assert.equal(b.zaehlt, false);
   assert.equal(b.zellen.size, 0);
+});
+
+test("Vertipper: Der letzte Tipp lässt sich zurücknehmen, die Runde bleibt gewinnbar", () => {
+  for (let s = 1; s <= 600; s++) {
+    const r = mandalaRunde(((s % 3) + 1) as 1 | 2 | 3, zufall(s * 97));
+    const falsch = [...Array(r.n * r.n).keys()].find((i) => !r.zellen.has(i))!;
+    let b: Stand = LEER;
+    const tipp = (i: number) => { const t = zug(r.modus, r.n, r.tipps, b, i); b = t; return t.art; };
+    assert.equal(tipp(falsch), "gefaerbt");
+    assert.equal(tipp(falsch), "zurueck");
+    assert.equal(b.tipps, 0);
+    // auch als letzter Tipp: alle bis auf einen richtig, dann daneben, zurück, richtig
+    for (const i of r.zellen) if (b.tipps < r.tipps - 1 && !b.zellen.has(i)) tipp(i);
+    assert.equal(tipp(falsch), "gefaerbt");
+    const offen = [...r.zellen].find((i) => !b.zellen.has(i))!;
+    assert.equal(tipp(offen), "voll");
+    assert.equal(tipp(falsch), "zurueck");
+    tipp(offen);
+    assert.equal(unterschied(b.zellen, r.zellen), 0);
+    assert.equal(b.tipps, r.tipps);
+  }
+});
+
+test("Zurück gibt es nur für den letzten Tipp", () => {
+  let b: Stand = zug("V", 6, 3, LEER, 0);
+  b = zug("V", 6, 3, b, 7);
+  const c = zug("V", 6, 3, b, 0); // älterer Tipp: wird gelöscht, zählt weiter
+  assert.equal(c.tipps, 2);
+  assert.equal(c.letzter, null);
+  assert.equal(zug("V", 6, 3, c, 7).tipps, 2); // danach ist auch der letzte fest
 });
 
 for (const stufe of [1, 2, 3] as const) {

@@ -15,10 +15,12 @@ export function KartenInhalt({ inhalt }: { inhalt: Inhalt }) {
 
 function TabelleBild({ kopf, zeilen }: { kopf: [string, string]; zeilen: [string, string][] }) {
   return (
-    <table className="pa-tab">
-      <thead><tr><th scope="col">{kopf[0]}</th><th scope="col">{kopf[1]}</th></tr></thead>
-      <tbody>{zeilen.map((z, i) => <tr key={i}><td>{z[0]}</td><td>{z[1]}</td></tr>)}</tbody>
-    </table>
+    <div className="pa-tabfeld">
+      <table className="pa-tab">
+        <thead><tr><th scope="col">{kopf[0]}</th><th scope="col">{kopf[1]}</th></tr></thead>
+        <tbody>{zeilen.map((z, i) => <tr key={i}><td>{z[0]}</td><td>{z[1]}</td></tr>)}</tbody>
+      </table>
+    </div>
   );
 }
 
@@ -84,16 +86,19 @@ function BruchBild({ form, z, n }: { form: "kreis" | "streifen" | "raster"; z: n
   }
   const [zeilen, spalten] = RASTER[n] ?? [1, n];
   const k = 100 / Math.max(zeilen, spalten);
+  // mittig im Feld; der Rand hält die Ecke mit der Kartennummer frei
+  const x0 = (110 - spalten * k) / 2, y0 = (110 - zeilen * k) / 2;
   return (
-    <svg className="pa-svg" viewBox="0 0 110 110" role="img" aria-label="Kästchen, einige gefärbt">
-      {Array.from({ length: n }, (_, i) => <rect key={i} x={5 + (i % spalten) * k} y={5 + Math.floor(i / spalten) * k} width={k} height={k} className={"pa-teil" + (i < z ? " voll" : "")} />)}
+    <svg className="pa-svg" viewBox="-4 -4 118 118" role="img" aria-label="Kästchen, einige gefärbt">
+      {Array.from({ length: n }, (_, i) => <rect key={i} x={x0 + (i % spalten) * k} y={y0 + Math.floor(i / spalten) * k} width={k} height={k} className={"pa-teil" + (i < z ? " voll" : "")} />)}
     </svg>
   );
 }
 
 // ---- Waage ----
 interface Platz { x: number; y: number; w: number; s: WaageStueck }
-const IH = 30, GAP = 4, PLATTE = 150;
+// PLATTE: zwei Klammer-Bündel passen nebeneinander, sonst stapeln sie sich bis über den Balken
+const IH = 30, GAP = 4, PLATTE = 156;
 
 const breite = (s: WaageStueck): number => s.t === "x" ? 30 : s.t === "g" ? (String(s.wert).length > 1 ? 40 : 30) : s.inhalt.reduce((a, t) => a + breite(t) + GAP, 0) + 8;
 

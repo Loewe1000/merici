@@ -14,7 +14,7 @@ export const PAARE_SPIELE: SpielAnmeldung[] = [
       kurz: "Decke Karten auf und finde ohne Zeitdruck, was zusammengehört: Bild, Bruch, Dezimalzahl und Prozent.",
       stufen: BRUCH_STUFEN,
       ziel: BRUCH_ZIEL,
-      anleitung: "Decke Karten auf, die zusammengehören. Passt eine nicht, drehen sich alle offenen um, und du verlierst ein Herz.",
+      anleitung: "Decke Karten auf, die zusammengehören. Die Rückseite zeigt die Art der Karte. Ein Herz verlierst du nur, wenn die falsche oder die passende Karte schon einmal offen war.",
     },
   },
   {
@@ -25,7 +25,7 @@ export const PAARE_SPIELE: SpielAnmeldung[] = [
       kurz: "Finde die Vierergruppen: Zu jeder Zuordnung gehören Text, Tabelle, Graph und Term.",
       stufen: ZUORDNUNG_STUFEN,
       ziel: ZUORDNUNG_ZIEL,
-      anleitung: "Decke Karten auf, die zusammengehören. Passt eine nicht, drehen sich alle offenen um, und du verlierst ein Herz.",
+      anleitung: "Decke Karten auf, die zusammengehören. Die Rückseite zeigt die Art der Karte. Ein Herz verlierst du nur, wenn die falsche oder die passende Karte schon einmal offen war.",
     },
   },
   {
@@ -36,7 +36,7 @@ export const PAARE_SPIELE: SpielAnmeldung[] = [
       kurz: "Finde die Vierergruppen: Aufgabe, Waage, Gleichung und Lösung zeigen eine Gleichung.",
       stufen: GLEICHUNG_STUFEN,
       ziel: GLEICHUNG_ZIEL,
-      anleitung: "Decke Karten auf, die zusammengehören. Passt eine nicht, drehen sich alle offenen um, und du verlierst ein Herz.",
+      anleitung: "Decke Karten auf, die zusammengehören. Die Rückseite zeigt die Art der Karte. Ein Herz verlierst du nur, wenn die falsche oder die passende Karte schon einmal offen war.",
     },
   },
 ];

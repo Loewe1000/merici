@@ -12,8 +12,8 @@ function Zeichnung({ seiten, art }: { seiten: [number, number, number]; art: Urt
   const [p, q, r] = seiten;
   if (art === "ja") {
     const e = dreieckEcken(p, q, r)!;
-    const s = Math.min(480 / r, 170 / e.C[1]);
-    const x0 = (B - r * s) / 2, y0 = H - 24;
+    const s = Math.min(480 / r, 160 / e.C[1]);
+    const x0 = (B - r * s) / 2, y0 = H - 36;
     const pt = (v: [number, number]) => [x0 + v[0] * s, y0 - v[1] * s] as const;
     const [ax, ay] = pt(e.A), [bx, by] = pt(e.B), [cx, cy] = pt(e.C);
     const mitte = (x1: number, y1: number, x2: number, y2: number, ox: number, oy: number, abstand: number) => {
@@ -96,7 +96,7 @@ export function StaebeBaukasten({ stufe, onFertig }: SoloProps) {
   const max = Math.max(...runde.staebe);
   return (
     <div className="sb">
-      <RundenKopf r={r} />
+      <RundenKopf r={{ ...r, runden: 1 }} extra={<span className="sm-runde" aria-label={`${gefunden.length} von ${runde.album.length} Dreiecken im Album`}>Album {gefunden.length}/{runde.album.length}</span>} />
       <Auftrag angaben="Finde alle verschiedenen Dreiecke aus dem Kasten." kennzahl={<><strong>{wahl.length}</strong> von 3 gewählt</>}>
         Wähle drei Stäbe und lege sie.
       </Auftrag>

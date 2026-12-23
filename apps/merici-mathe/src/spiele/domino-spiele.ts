@@ -39,7 +39,7 @@ export const DOMINO_SPIELE: SpielAnmeldung[] = [
   },
   {
     block: "spiel-wurzel-domino",
-    solo: info(WURZEL_DOMINO.id, "Wurzel-Domino", "Wurzelterme und ihre Werte gehören zusammen. Rechne mit Wurzeln und schließe den Ring.", {
+    solo: info(WURZEL_DOMINO.id, "Wurzel-Domino", "Wurzelterme und ihre Werte gehören zusammen. Lege die Kette. Ab Stufe 2 schließt sie sich zum Ring.", {
       1: "Offene Kette aus 6 Steinen, Quadratwurzeln, 1 Stein, der fast passt.",
       2: "Kreis aus 8 Steinen, Produkte und Quotienten, 2 Steine, die fast passen",
       3: "Kreis aus 10 Steinen, Teilwurzeln und Summen, 3 Steine, die fast passen",

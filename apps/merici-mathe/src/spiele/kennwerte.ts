@@ -1,6 +1,7 @@
 // Kennwert-Jäger (Klasse 6, Kapitel 7 Daten): Gegeben sind Zielkennwerte (Mittelwert, Median, Spannweite, später Modalwert).
 // Das Kind stellt die Säulen eines kleinen Datensatzes so ein, dass alle Lämpchen grün werden.
-// Stufe 1: fünf Werte, Mittelwert und Spannweite, Kennwerte live zu sehen. Stufe 2: sieben Werte, dazu der Median.
+// Stufe 1: fünf Werte, Mittelwert und Spannweite, Kennwerte live zu sehen. Stufe 2: sieben Werte, dazu der Median, die eigenen
+// Kennwerte erscheinen erst nach „Prüfen“ (sonst führt bloßes Wackeln an den Säulen ans Ziel).
 // Stufe 3: sieben Werte, dazu der Modalwert, die Lämpchen zeigen nur ✓ oder ✗ nach „Prüfen“ (ohne Zahlen).
 import { ganz, type Rnd, type Stufe } from "./hilfen-k6";
 
@@ -16,6 +17,8 @@ export interface KennwertRunde {
   beispiel: number[];
   /** live Zahlen zeigen oder nur nach „Prüfen“ ✓/✗ */
   live: boolean;
+  /** ohne live: nach „Prüfen“ auch die eigenen Kennwerte zeigen */
+  werteNachPruefen: boolean;
 }
 
 export const NAMEN: Record<Art, string> = { mittel: "Mittelwert", median: "Median", spann: "Spannweite", modal: "Modalwert (häufigster Wert)" };
@@ -64,7 +67,7 @@ export function kennwertRunde(stufe: Stufe, rnd: Rnd): KennwertRunde {
     const ziele: Ziel[] = ARTEN[stufe].map((art) => ({ art, wert: kennwert(art, w) as number }));
     const flach = ganz(rnd, 2, max - 2);
     const start = Array.from({ length: n }, () => flach === mw ? flach + 1 : flach);
-    return { anzahl: n, max, ziele, start, beispiel: w, live: stufe < 3 };
+    return { anzahl: n, max, ziele, start, beispiel: w, live: stufe === 1, werteNachPruefen: stufe === 2 };
   }
   throw new Error("Keine Kennwert-Runde gefunden");
 }

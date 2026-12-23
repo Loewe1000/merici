@@ -19,7 +19,7 @@
 .fp-schiff circle { fill: none; stroke: var(--good-strong, var(--good)); stroke-width: 3; }
 .fp-schiff polygon { fill: var(--bad, #d64545); }
 .fp-schiff line { stroke: var(--ink); stroke-width: 2; }
-.fp-nord line { stroke: var(--ink); stroke-width: 2; }
-.fp-nord polygon { fill: var(--ink); }
-.fp-nord text { fill: var(--ink); font-size: 15px; font-weight: 800; }
+.fp-bogen { fill: none; stroke: var(--ink); stroke-width: 1.8; }
+.fp-nordlinie { stroke: var(--ink); stroke-width: 1.8; stroke-dasharray: 4 4; }
+.fp-nordzeichen { fill: var(--ink); font-size: 14px; font-weight: 800; }
 .fp-form input { width: 12em; min-height: 48px; font-size: 1.3rem; padding: 6px 10px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }

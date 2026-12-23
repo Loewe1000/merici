@@ -18,9 +18,9 @@ export interface NimStand {
 }
 
 const VARIANTEN: Record<string, { start: number; ziel: number; schritte: number[]; titel: string; kurz: string }> = {
-  "minus15": { start: -15, ziel: 0, schritte: [1, 2, 3], titel: "Von −15 zur 0", kurz: "Schritte 1, 2 oder 3. Wer genau die 0 erreicht, gewinnt." },
+  "minus15": { start: -15, ziel: 0, schritte: [1, 2, 3], titel: "Von −15 zur 0", kurz: "Ziehe 1, 2 oder 3 Schritte weiter." },
   "minus20": { start: -20, ziel: 0, schritte: [1, 2, 3], titel: "Von −20 zur 0", kurz: "Wie vorher, aber der Start ist weiter weg. Wer sollte anfangen?" },
-  "ziel5": { start: -12, ziel: 5, schritte: [1, 2, 4], titel: "Von −12 zur 5", kurz: "Schritte 1, 2 oder 4. Wer genau die 5 erreicht, gewinnt." },
+  "ziel5": { start: -12, ziel: 5, schritte: [1, 2, 4], titel: "Von −12 zur 5", kurz: "Ziehe 1, 2 oder 4 Schritte weiter." },
 };
 
 /** Gewinnfelder: von hier aus verliert, wer dran ist (der andere hat eben dorthin gezogen) */
@@ -36,8 +36,8 @@ export function verlustFelder(ziel: number, start: number, schritte: number[]): 
 export const nim: SpielDef<NimStand, NimZug> = {
   id: "nim-zahlenstrahl",
   titel: "Nim auf dem Zahlenstrahl",
-  tippNachNiederlage: "Schau dir an, auf welchen Zahlen die App gern landet.",
-  varianten: Object.entries(VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz, ziel: `Wer genau die ${v.ziel} erreicht, gewinnt.`, anleitung: "Tippe die Stelle auf dem Zahlenstrahl an, zu der du ziehen willst. Du darfst nur nach rechts ziehen. Wer genau das Ziel erreicht, gewinnt." })),
+  tippNachNiederlage: "Schau dir an, auf welchen Zahlen die App gern landet. Es kann auch wichtig sein, wer anfängt.",
+  varianten: Object.entries(VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz, ziel: `Wer genau die ${v.ziel} erreicht, gewinnt.`, anleitung: "Tippe die Stelle auf dem Zahlenstrahl an, zu der du ziehen willst. Du darfst nur nach rechts ziehen." })),
   start(variante, _rnd, beginnt) {
     const v = VARIANTEN[variante] ?? VARIANTEN.minus15;
     return { variante: VARIANTEN[variante] ? variante : "minus15", start: v.start, ziel: v.ziel, schritte: v.schritte, pos: v.start, amZug: beginnt, verlauf: [], sieger: null };

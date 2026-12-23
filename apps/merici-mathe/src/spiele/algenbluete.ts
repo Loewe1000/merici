@@ -140,12 +140,13 @@ const wahl = <T,>(rnd: () => number, xs: readonly T[]): T => xs[Math.floor(rnd()
 
 /** Neue Runde: Werte würfeln, bis es einen Plan gibt, der gerade so ins Budget passt (Budget = günstigster Plan + Spielraum). */
 export function algenRunde(stufe: AlgenStufe, rnd: () => number = Math.random): AlgenRunde {
-  const spielraum = stufe === 1 ? 4 : stufe === 2 ? 2 : 0;
-  for (let versuch = 0; versuch < 400; versuch++) {
+  const spielraum = stufe === 1 ? 1 : stufe === 2 ? 2 : 0;
+  const art = stufe === 1 ? wahl(rnd, ["ff", "fs", "ffs"]) : null;
+  for (let versuch = 0; versuch < 1500; versuch++) {
     const rate = stufe === 1 ? wahl(rnd, [0.3, 0.4, 0.5]) : stufe === 2 ? wahl(rnd, [0.25, 0.3, 0.4, 0.5, 0.6]) : wahl(rnd, [0.4, 0.5, 0.6, 0.7]);
     const start = stufe === 3 ? wahl(rnd, [50, 100, 200]) : 100;
-    const filter = Math.round(start * wahl(rnd, stufe === 1 ? [0.3, 0.4] : [0.2, 0.3, 0.4]));
-    const sperre = wahl(rnd, [0.1, 0.15, 0.2]);
+    const filter = Math.round(start * wahl(rnd, stufe === 1 ? [0.2, 0.3, 0.4, 0.5, 0.6] : [0.2, 0.3, 0.4]));
+    const sperre = wahl(rnd, stufe === 1 ? [0.1, 0.15, 0.2, 0.25, 0.3] : [0.1, 0.15, 0.2]);
     const segel = wahl(rnd, [0.05, 0.05, 0.1]);
     const kosten: Record<Massnahme, number> = { filter: wahl(rnd, [2, 3]), sperre: wahl(rnd, [4, 5, 6]), segel: wahl(rnd, [2, 3]) };
     const erlaubt: Massnahme[] = stufe === 1 ? ["filter", "sperre"] : ["filter", "sperre", "segel"];
@@ -159,7 +160,10 @@ export function algenRunde(stufe: AlgenStufe, rnd: () => number = Math.random): 
     if (!best || best.kosten < 4 || best.kosten > 14) continue;
     // der günstigste Plan darf nicht ein Plan sein, den man ohne Rechnen findet: mindestens zwei Maßnahmen
     if (best.plan.filter(Boolean).length < 2) continue;
-    return { ...grundlage, budget: best.kosten + spielraum, bestKosten: best.kosten };
+    const budget = best.kosten + spielraum;
+    // Stufe 1: mal gewinnen zwei Filter, mal Sperre und Filter, mal alle drei. Sonst reicht immer derselbe Handgriff.
+    if (art && art !== best.plan.filter(Boolean).map((m) => m![0]).sort().join("")) continue;
+    return { ...grundlage, budget, bestKosten: best.kosten };
   }
   throw new Error("Keine passende Algen-Runde gefunden");
 }

@@ -56,12 +56,29 @@ test("Parabel: Randfall und Innenfall", () => {
   assert.equal(rand.xmax, 1);
   assert.ok(randFall(rand));
   assert.equal(optimum(rand), 1);
-  assert.ok(urteilRand(rand, 1).ok);
-  assert.ok(urteilRand(rand, 2).text.includes("außerhalb"));
+  // gefragt ist die größte Fläche: A(1) = 22, A(2) = 32 liegt außerhalb
+  assert.ok(urteilRand(rand, 22).ok);
+  assert.ok(urteilRand(rand, 32).text.includes("erlaubten Bereich"));
+  assert.ok(urteilRand(rand, 1).text.includes("nicht die Stelle"));
   const innen = bauen(3, 12, false, zufall(1));
   assert.equal(optimum(innen), 2);
-  assert.ok(urteilRand(innen, 2).ok);
-  assert.ok(!urteilRand(innen, innen.xmax!).ok);
+  assert.ok(urteilRand(innen, 32).ok);
+  assert.ok(urteilRand(innen, A(innen, innen.xmax!)).text.includes("am Rand"));
+});
+
+test("Alle Szenarien: Zielfunktion stimmt mit der Geometrie überein", () => {
+  const w3 = Math.sqrt(3);
+  const flaeche: Record<string, (p: number, x: number) => number> = {
+    trenn: (p, x) => x * (p - 3 * x),
+    ecke: (p, x) => x * (p - x),
+    bahn: (u, r) => ((u - 2 * Math.PI * r) / 2) * 2 * r,
+    giebel: (u, x) => x * ((u - 3 * x) / 2) + (w3 / 4) * x * x,
+  };
+  for (const [stufe, art, p] of [[1, 1, 36], [1, 2, 36], [2, 1, 10], [2, 2, 10]] as const) {
+    const r = bauen(stufe, p, false, zufall(1), art);
+    for (const x of [0.3, 1, 2]) assert.ok(Math.abs(A(r, x) - flaeche[r.szenario](r.szenario === "bahn" ? p * 40 : p, x)) < 1e-9, r.szenario);
+    assert.equal(rundeFehler(r), null, r.szenario);
+  }
 });
 
 for (const stufe of [1, 2, 3] as Stufe[]) {
@@ -70,6 +87,7 @@ for (const stufe of [1, 2, 3] as Stufe[]) {
       const runden = baueRunden(stufe, 3, zufall(seed));
       assert.equal(runden.length, 3);
       assert.equal(new Set(runden.map((r) => r.p)).size, 3);
+      if (stufe !== 3) assert.equal(new Set(runden.map((r) => r.szenario)).size, 3);
       for (const r of runden) assert.equal(rundeFehler(r), null, `Stufe ${stufe} Seed ${seed} p=${r.p}`);
       if (stufe === 3) { assert.ok(runden.some((r) => randFall(r))); assert.ok(runden.some((r) => !randFall(r))); }
     }

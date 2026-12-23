@@ -1,7 +1,8 @@
 // „Dreiecks-Landnahme“ (Kl. 8, Kap. 2 Flächen und Volumen): Auf einem Gitter nehmen zwei Personen abwechselnd Land, jeweils
 // ein Dreieck mit Ecken auf Gitterpunkten. Dreiecke dürfen sich nicht überlappen. Wer ein Dreieck setzt, muss dessen
 // Flächeninhalt (in Kästchen) richtig eintippen, sonst verfällt der Zug. Wer mehr als die Hälfte des Gitters (33 Kästchen)
-// hat, gewinnt; passt vorher kein Dreieck mehr, gewinnt, wer mehr Fläche hat. Dreiecke haben 2 bis 8 Kästchen, damit Platz wegnehmen zählt. Rein rechnerisch, Brett: ui/LandnahmeBrett.tsx. Test: landnahme.test.ts.
+// hat, gewinnt; passt vorher kein Dreieck mehr, gewinnt, wer mehr Fläche hat. Dreiecke haben 2 bis 8 Kästchen, damit Platz wegnehmen zählt.
+// Jede Person darf jede Größe nur einmal nehmen (sonst reicht es, immer dasselbe 8er-Dreieck zu setzen). Rein rechnerisch, Brett: ui/LandnahmeBrett.tsx. Test: landnahme.test.ts.
 import { anderer, type SpielDef, type Sitz } from "@schule/kern/src/spiele/types";
 
 export type Pt = [number, number];
@@ -28,7 +29,7 @@ export interface LandStand {
   maxFlaeche: number;
   dreiecke: { sitz: Sitz; tri: Tri; flaeche: number }[];
   flaechen: [number, number];
-  /** Ausgleich für den zweiten Spieler: so viele Kästchen zählen von Anfang an für ihn (Wertung und Ziel) */
+  /** Ausgleich für den zweiten Spieler (gemessen: gierig gegen gierig, beide Sitze etwa gleich stark): so viele Kästchen zählen von Anfang an für ihn (Wertung und Ziel) */
   bonus: [number, number];
   verlauf: LandSchritt[];
   beginnt: Sitz;
@@ -36,14 +37,12 @@ export interface LandStand {
   sieger: Sitz | null;
 }
 
-interface Regel { n: number; waagerecht: boolean; ziel: number; titel: string; kurz: string }
+interface Regel { n: number; waagerecht: boolean; ziel: number; bonus: number; titel: string; kurz: string }
 
 export const LAND_VARIANTEN: Record<string, Regel> = {
-  waagerecht: { n: 8, waagerecht: true, ziel: 33, titel: "Mit waagerechter Seite", kurz: "Nimm Land mit Dreiecken, die eine waagerechte Seite haben." },
-  beliebig: { n: 8, waagerecht: false, ziel: 33, titel: "Beliebige Dreiecke", kurz: "Nimm Land mit Dreiecken, die auch schief liegen dürfen." },
+  waagerecht: { n: 8, waagerecht: true, ziel: 33, bonus: 3, titel: "Mit waagerechter Seite", kurz: "Nimm Land mit Dreiecken, die eine waagerechte Seite haben." },
+  beliebig: { n: 8, waagerecht: false, ziel: 33, bonus: 3.5, titel: "Beliebige Dreiecke", kurz: "Nimm Land mit Dreiecken, die auch schief liegen dürfen." },
 };
-/** Startbonus des zweiten Spielers in Kästchen (gemessen: gierig gegen gierig, beide Sitze etwa gleich stark) */
-export const LAND_BONUS = 4;
 export const wertung = (s: Pick<LandStand, "flaechen" | "bonus">, sitz: Sitz) => s.flaechen[sitz] + s.bonus[sitz];
 export const LAND_MIN = 2;
 export const LAND_MAX = 8;
@@ -79,8 +78,11 @@ export function regelverstoss(stand: Pick<LandStand, "n" | "waagerecht" | "minFl
   return null;
 }
 
-/** Alle erlaubten Dreiecke (jede Dreiergruppe einmal) */
-export function erlaubteDreiecke(stand: Pick<LandStand, "n" | "waagerecht" | "minFlaeche" | "maxFlaeche" | "dreiecke">, nurErstes = false): Tri[] {
+/** Größen (Kästchen), die `sitz` schon genommen hat */
+export const genommen = (stand: Pick<LandStand, "dreiecke">, sitz: Sitz): number[] => stand.dreiecke.filter((d) => d.sitz === sitz).map((d) => d.flaeche);
+
+/** Alle erlaubten Dreiecke (jede Dreiergruppe einmal), ohne die Größen in `ohne` */
+export function erlaubteDreiecke(stand: Pick<LandStand, "n" | "waagerecht" | "minFlaeche" | "maxFlaeche" | "dreiecke">, nurErstes = false, ohne: number[] = []): Tri[] {
   const pts: Pt[] = [];
   for (let y = 0; y <= stand.n; y++) for (let x = 0; x <= stand.n; x++) pts.push([x, y]);
   const aus: Tri[] = [];
@@ -88,7 +90,7 @@ export function erlaubteDreiecke(stand: Pick<LandStand, "n" | "waagerecht" | "mi
     for (let k = j + 1; k < pts.length; k++) {
       const t: Tri = [pts[i], pts[j], pts[k]];
       const f = Math.abs(kreuz(...t)) / 2;
-      if (f < stand.minFlaeche || f > stand.maxFlaeche) continue;
+      if (f < stand.minFlaeche || f > stand.maxFlaeche || ohne.includes(f)) continue;
       if (stand.waagerecht && !hatWaagerechteSeite(t)) continue;
       if (stand.dreiecke.some((d) => ueberlappt(d.tri, t))) continue;
       aus.push(t);
@@ -98,15 +100,18 @@ export function erlaubteDreiecke(stand: Pick<LandStand, "n" | "waagerecht" | "mi
   return aus;
 }
 
+const kannZiehen = (stand: LandStand, sitz: Sitz) => erlaubteDreiecke(stand, true, genommen(stand, sitz)).length > 0;
+const laengsteSeite = (t: Tri) => Math.max(...t.map((p, i) => Math.hypot(p[0] - t[(i + 1) % 3][0], p[1] - t[(i + 1) % 3][1])));
+
 export const landspiel: SpielDef<LandStand, LandZug> = {
   id: "dreiecks-landnahme",
   titel: "Dreiecks-Landnahme",
-  tippNachNiederlage: "Große Dreiecke bringen viel Land. Mit einem klugen Dreieck nimmst du dem Gegner Platz.",
-  varianten: Object.entries(LAND_VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz, ziel: `Wer ${v.ziel} Kästchen Land hat, gewinnt. Passt kein Dreieck mehr, zählt das restliche Land.`, anleitung: "Tippe drei Gitterpunkte an und trage die Fläche des Dreiecks in Kästchen ein. Das Dreieck hat 2 bis 8 Kästchen. Stimmt die Fläche nicht, verfällt dein Zug. Wer als Zweites zieht, startet mit 4 Kästchen." })),
+  tippNachNiederlage: "Jede Größe geht nur einmal. Nimm die großen Größen und nimm dem Gegner mit klug gelegten Dreiecken Platz weg.",
+  varianten: Object.entries(LAND_VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz, ziel: `Wer ${v.ziel} Kästchen Land hat, gewinnt. Passt vorher kein Dreieck mehr, gewinnt, wer mehr Land hat. Bei Gleichstand gewinnt, wer nicht angefangen hat.`, anleitung: `Tippe drei Gitterpunkte an und trage die Fläche des Dreiecks in Kästchen ein. Das Dreieck hat 2 bis 8 Kästchen. Jede Größe kannst du nur einmal nehmen. Stimmt die Fläche nicht, verfällt dein Zug. Wer als Zweites zieht, startet mit ${String(v.bonus).replace(".", ",")} Kästchen.` })),
   start(variante, _rnd, beginnt) {
     const id = LAND_VARIANTEN[variante] ? variante : "waagerecht";
     const v = LAND_VARIANTEN[id];
-    return { variante: id, n: v.n, waagerecht: v.waagerecht, ziel: v.ziel, minFlaeche: LAND_MIN, maxFlaeche: LAND_MAX, dreiecke: [], flaechen: [0, 0], bonus: beginnt === 0 ? [0, LAND_BONUS] : [LAND_BONUS, 0], verlauf: [], beginnt, amZug: beginnt, sieger: null };
+    return { variante: id, n: v.n, waagerecht: v.waagerecht, ziel: v.ziel, minFlaeche: LAND_MIN, maxFlaeche: LAND_MAX, dreiecke: [], flaechen: [0, 0], bonus: beginnt === 0 ? [0, v.bonus] : [v.bonus, 0], verlauf: [], beginnt, amZug: beginnt, sieger: null };
   },
   zug(stand, sitz, zug) {
     if (stand.sieger !== null) return "Das Spiel ist schon vorbei.";
@@ -128,13 +133,18 @@ export const landspiel: SpielDef<LandStand, LandZug> = {
     if (!Number.isFinite(eingabe)) return "Tippe den Flächeninhalt als Zahl ein.";
     const richtig = Math.abs(eingabe - f) < 1e-9;
     const schritt: LandSchritt = { sitz, tri: t, flaeche: f, eingabe, richtig };
-    if (!richtig) return { ...stand, verlauf: [...stand.verlauf, schritt], amZug: anderer(sitz) };
+    const gegner = anderer(sitz);
+    // erst nach der Rechnung prüfen, damit die Ablehnung nicht die Fläche verrät
+    if (richtig && genommen(stand, sitz).includes(f)) return `Richtig gerechnet, es sind ${String(f).replace(".", ",")} Kästchen. Diese Größe hast du aber schon. Nimm ein Dreieck mit einer anderen Größe.`;
+    if (!richtig) return { ...stand, verlauf: [...stand.verlauf, schritt], amZug: kannZiehen(stand, gegner) ? gegner : sitz };
     const flaechen: [number, number] = [stand.flaechen[0], stand.flaechen[1]];
     flaechen[sitz] += f;
     const dreiecke = [...stand.dreiecke, { sitz, tri: t, flaeche: f }];
-    const neu: LandStand = { ...stand, dreiecke, flaechen, verlauf: [...stand.verlauf, schritt], amZug: anderer(sitz) };
+    const neu: LandStand = { ...stand, dreiecke, flaechen, verlauf: [...stand.verlauf, schritt], amZug: gegner };
     if (wertung(neu, sitz) >= stand.ziel) return { ...neu, sieger: sitz };
-    if (erlaubteDreiecke(neu, true).length === 0) {
+    if (!kannZiehen(neu, gegner)) {
+      // der Gegner hat kein passendes Dreieck mehr und setzt aus; kann niemand mehr, ist Schluss
+      if (kannZiehen(neu, sitz)) return { ...neu, amZug: sitz };
       const w0 = wertung(neu, 0), w1 = wertung(neu, 1);
       const sg: Sitz = w0 === w1 ? anderer(stand.beginnt) : w0 > w1 ? 0 : 1;
       return { ...neu, sieger: sg };
@@ -144,12 +154,15 @@ export const landspiel: SpielDef<LandStand, LandZug> = {
   amZug: (stand) => (stand.sieger === null ? stand.amZug : null),
   sieger: (stand) => stand.sieger,
   sicht: (stand) => stand,
-  appZug(stand, _sitz, stufe, rnd) {
-    const alle = erlaubteDreiecke(stand);
+  appZug(stand, sitz, stufe, rnd) {
+    const alle = erlaubteDreiecke(stand, false, genommen(stand, sitz));
     if (alle.length === 0) return { punkte: [[0, 0], [1, 0], [0, 1]], flaeche: 0 };
     let wahl: Tri;
     if (stufe === 1 || (stufe === 2 && rnd() < 0.5)) {
-      wahl = alle[Math.floor(rnd() * alle.length)];
+      // keine nadeldünnen Splitter quer über das Brett
+      const kompakt = alle.filter((t) => laengsteSeite(t) <= 6);
+      const aus = kompakt.length ? kompakt : alle;
+      wahl = aus[Math.floor(rnd() * aus.length)];
     } else {
       let best = -1;
       let beste: Tri[] = [];

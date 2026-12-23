@@ -56,3 +56,14 @@ export interface SoloSpielInfo {
   /** Bedienung für „So geht’s“ im laufenden Spiel (1 bis 3 kurze Sätze); fehlt sie, zeigt „So geht’s“ nur `kurz` und `ziel` */
   anleitung?: string;
 }
+
+/** Bilanz eines Einzelspiels für das Finale (Spiele geben sie freiwillig als zweites Argument an onFertig) */
+export interface Bilanz {
+  /** Anzahl Runden des Spiels */
+  runden?: number;
+  /** davon geschafft */
+  geschafft?: number;
+  fehler: number;
+  /** die meisten richtigen Antworten am Stück */
+  besteSerie: number;
+}

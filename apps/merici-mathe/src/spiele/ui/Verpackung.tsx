@@ -5,7 +5,7 @@ import { Minus, Plus } from "lucide-react";
 import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
 import { Auftrag, Knopfleiste, RundenKopf, Rueckmeldung, leseZahl, useRunden, zahl, type Runden } from "./runden";
 import {
-  FORMEN, V_TOLERANZ, VP_FEHLER, VP_RUNDEN, bewerte, rund, verpackungHinweis, verpackungLob, verpackungRunden,
+  FORMEN, V_TOLERANZ, VP_FEHLER, VP_RUNDEN, bewerte, oberflaeche, rund, verpackungHinweis, verpackungLob, verpackungRunden,
   type FormInfo, type VerpackungRunde,
 } from "../verpackung";
 import "./verpackung.css";
@@ -28,37 +28,58 @@ function RundeAnsicht({ runde, r }: { runde: VerpackungRunde; r: Runden }) {
   const [p2, setP2] = useState(f.p2.start);
   const [vText, setVText] = useState("");
   const [oText, setOText] = useState("");
+  /** Volumen der Füllprobe: erst wenn der Körper zum Auftrag passt, wird die Oberfläche gerechnet (null = noch nicht) */
+  const [vGefuellt, setVGefuellt] = useState<number | null>(null);
   const gesperrt = r.wartet || r.vorbei;
+  const reglerAus = gesperrt || vGefuellt != null;
+
+  const fuellen = () => {
+    if (gesperrt) return;
+    const vEin = leseZahl(vText);
+    if (vEin == null || vEin <= 0) { r.info("Tippe zuerst dein Volumen ein."); return; }
+    const e = bewerte(runde, p1, p2, vEin, oberflaeche(runde.form, p1, p2));
+    if (e.ok) { setVGefuellt(vEin); r.gut("Die Füllprobe passt. Rechne jetzt die Oberfläche aus."); }
+    else if (e.vRichtig) r.info(verpackungHinweis(runde, e, p1, p2, vEin, e.o));
+    else r.falsch(verpackungHinweis(runde, e, p1, p2, vEin, e.o));
+  };
 
   const abgeben = () => {
     if (gesperrt) return;
-    const vEin = leseZahl(vText), oEin = leseZahl(oText);
-    if (vEin == null || oEin == null || vEin <= 0 || oEin <= 0) { r.info("Tippe Volumen und Oberfläche ein."); return; }
+    const vEin = vGefuellt, oEin = leseZahl(oText);
+    if (vEin == null || oEin == null || oEin <= 0) { r.info("Tippe die Oberfläche ein."); return; }
     const e = bewerte(runde, p1, p2, vEin, oEin);
     if (e.ok) r.richtig(verpackungLob(runde, e));
-    else if (e.vRichtig && e.oRichtig) r.info(verpackungHinweis(runde, e, p1, p2, vEin, oEin));
     else r.falsch(verpackungHinweis(runde, e, p1, p2, vEin, oEin));
   };
 
   return (
     <>
       <Auftrag angaben={f.maße} kennzahl={<>Toleranz <strong>{Math.round(V_TOLERANZ * 100)} %</strong></>}>
-        Baue {f.titel} für <strong>{zahl(runde.v)} ml</strong> und rechne Volumen und Oberfläche aus.
+        {vGefuellt == null
+          ? <>Baue {f.titel} für <strong>{zahl(runde.v)} ml</strong>. Stelle die Maße ein und rechne das Volumen aus.</>
+          : <>Der Körper passt. Wie groß ist seine Oberfläche?</>}
       </Auftrag>
       <Rueckmeldung r={r} />
       <div className="vp-bereich">
         <Ansicht form={f} p1={p1} p2={p2} />
         <div className="vp-regler">
-          <Regler def={f.p1} wert={p1} onWert={setP1} aus={gesperrt} />
-          <Regler def={f.p2} wert={p2} onWert={setP2} aus={gesperrt} />
+          <Regler def={f.p1} wert={p1} onWert={setP1} aus={reglerAus} />
+          <Regler def={f.p2} wert={p2} onWert={setP2} aus={reglerAus} />
           <div className="sm-eingabe vp-felder">
-            <label>Volumen in ml <input inputMode="decimal" value={vText} disabled={gesperrt} onChange={(e) => setVText(e.target.value)} aria-label="Volumen in Milliliter" /></label>
-            <label>Oberfläche in cm² <input inputMode="decimal" value={oText} disabled={gesperrt} onChange={(e) => setOText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") abgeben(); }} aria-label="Oberfläche in Quadratzentimeter" /></label>
+            <label>Volumen in ml <input inputMode="decimal" value={vText} disabled={reglerAus} onChange={(e) => setVText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") fuellen(); }} aria-label="Volumen in Milliliter" /></label>
+            {vGefuellt != null && <label>Oberfläche in cm² <input inputMode="decimal" value={oText} disabled={gesperrt} onChange={(e) => setOText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") abgeben(); }} aria-label="Oberfläche in Quadratzentimeter" /></label>}
           </div>
         </div>
       </div>
       <Knopfleiste>
-        <button type="button" className="button primary" disabled={gesperrt} onClick={abgeben}>Abgeben</button>
+        {vGefuellt == null
+          ? <button type="button" className="button primary" disabled={gesperrt} onClick={fuellen}>Füllprobe</button>
+          : (
+            <>
+              <button type="button" className="button" disabled={gesperrt} onClick={() => { setVGefuellt(null); setOText(""); }}>Maße ändern</button>
+              <button type="button" className="button primary" disabled={gesperrt} onClick={abgeben}>Abgeben</button>
+            </>
+          )}
       </Knopfleiste>
     </>
   );

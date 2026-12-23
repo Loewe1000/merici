@@ -9,7 +9,7 @@
 .dd-achse { stroke: var(--ink); stroke-width: 1.6; }
 .dd-mass { fill: var(--ink); font-size: 14px; font-weight: 700; font-style: italic; }
 .dd-steuer { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-.dd-karten { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.dd-karten { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 10px; }
 .dd-karte { min-height: 64px; font-size: 1.15rem; justify-content: center; overflow-x: auto; }
 .dd-ziel { padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); font-size: 1.25rem; overflow-x: auto; }
 .dd-aufdeckung { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; padding: 10px 14px; border-radius: 14px; background: var(--good-soft, var(--accent-soft)); }
@@ -27,3 +27,4 @@
 .dd-dein { fill: var(--accent-2); stroke: var(--ink); stroke-width: 1.5; }
 .dd-tick { fill: var(--muted); font-size: 12px; }
 
+.dd-bahn { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; }

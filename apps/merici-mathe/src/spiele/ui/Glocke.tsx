@@ -4,12 +4,13 @@ import { useMemo, useState } from "react";
 import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
 import { Auftrag, Knopfleiste, RundenKopf, Rueckmeldung, Tipp, useRunden, zahl, mischen, type Runden } from "./runden";
 import { Regler } from "./q-bausteine";
-import { GLOCKE_FEHLER, GLOCKE_RUNDEN, GRUENDE, dichte, gRunde, grundHinweis, passung, pruefeGlocke, type GRunde } from "../glocke";
+import { GLOCKE_FEHLER, GLOCKE_RUNDEN, GRUENDE, dichte, gDeck, gRunde, genug, grundHinweis, passung, pruefeGlocke, type GRunde } from "../glocke";
 import "./q-spiele.css";
 
 export function GlockenPasser({ stufe, onFertig }: SoloProps) {
   const r = useRunden({ runden: GLOCKE_RUNDEN, fehler: GLOCKE_FEHLER, onFertig, pause: 3200 });
-  const runde = useMemo(() => gRunde(stufe, Math.random), [stufe, r.runde]);
+  const deck = useMemo(() => gDeck(stufe, Math.random), [stufe]);
+  const runde = useMemo(() => gRunde(stufe, Math.random, deck[r.runde % deck.length]), [stufe, r.runde, deck]);
   return (
     <div className="qs">
       <RundenKopf r={r} />
@@ -80,14 +81,14 @@ function GlockenRunde({ runde, r }: { runde: GRunde; r: Runden }) {
           </div>
           <div className="qs-guete" aria-live="polite">
             <span className="qs-balken" role="img" aria-label="Passungsbalken">
-              <span className={"qs-balken-fuell" + ((runde.live ? live : letzte ?? 0) >= runde.schranke ? " ok" : "")} style={{ width: `${Math.round(100 * (runde.live ? live : letzte ?? 0))}%` }} />
+              <span className={"qs-balken-fuell" + (genug(runde, runde.live ? live : letzte ?? 0) ? " ok" : "")} style={{ width: `${Math.round(100 * (runde.live ? live : letzte ?? 0))}%` }} />
               <span className="qs-balken-marke" style={{ left: `${Math.round(100 * runde.schranke)}%` }} />
             </span>
           </div>
           <Knopfleiste>
             <button type="button" className="button primary" disabled={gesperrt} onClick={pruefenGlocke}>Glocke prüfen</button>
           </Knopfleiste>
-          <Tipp>μ ist der Mittelwert der Daten und liegt oft neben der höchsten Säule. Zwischen μ − σ und μ + σ (gestrichelt) liegen etwa 68 % der Daten.</Tipp>
+          <Tipp>μ ist der Mittelwert der Daten. Bei einer Glockenform liegt er bei den höchsten Säulen. Zwischen μ − σ und μ + σ (gestrichelt) liegen etwa 68 % der Daten.</Tipp>
         </>
       )}
     </>

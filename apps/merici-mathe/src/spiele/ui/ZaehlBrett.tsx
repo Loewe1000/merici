@@ -14,7 +14,9 @@ export function ZaehlBrett({ partie }: { partie: Partie<ZaehlStand, ZaehlZug> })
   const ichDran = amZug === sitz && !sendet;
   const gesagt = new Map<number, "ich" | "andere">();
   for (const z of stand.verlauf) gesagt.set(z.nach, z.sitz === sitz ? "ich" : "andere");
-  const gewinn = sieger !== null ? new Set(gewinnZahlen(stand.ziel, stand.schritte)) : new Set<number>();
+  // die Gewinnzahlen werden erst markiert, wenn das Kind die ersten selbst gefunden hat
+  const [entdeckt, setEntdeckt] = useState(false);
+  const gewinn = entdeckt ? new Set(gewinnZahlen(stand.ziel, stand.schritte)) : new Set<number>();
 
   const ziehen = async (add: number) => {
     if (sieger !== null || sendet) return;
@@ -67,38 +69,71 @@ export function ZaehlBrett({ partie }: { partie: Partie<ZaehlStand, ZaehlZug> })
           ))}
         </ol>
       )}
-      {sieger !== null && <Entdeckung stand={stand} gegner={gegner} />}
+      {sieger !== null && <Entdeckung stand={stand} gegner={gegner} onEntdeckt={() => setEntdeckt(true)} />}
     </div>
   );
 }
 
-/** Nach dem Spiel: Gewinnzahlen und Reste bei der Division, zwei kleine Fragen mit Rückmeldung */
-function Entdeckung({ stand, gegner }: { stand: ZaehlStand; gegner: string }) {
+/** Nach dem Spiel: erst rückwärts die Zahlen finden, die man sagen muss, dann Rest bei der Division und das Weiterzählen */
+function Entdeckung({ stand, gegner, onEntdeckt }: { stand: ZaehlStand; gegner: string; onEntdeckt: () => void }) {
   const m = zaehlModul(stand.schritte);
   const gewinn = gewinnZahlen(stand.ziel, stand.schritte).filter((g) => g > 0);
   const rest = stand.ziel % m;
   const g1 = gewinn[0];
+  /** wie viele Zahlen rückwärts schon gefunden sind (zwei Fragen) */
+  const [gefunden, setGefunden] = useState(0);
+  const [versuch, setVersuch] = useState<number | null>(null);
   const [antwort1, setAntwort1] = useState<number | null>(null);
   const [antwort2, setAntwort2] = useState<number | null>(null);
   const reste = Array.from({ length: m }, (_, i) => i);
-  const a = 2;
+  const [a] = useState(() => stand.schritte[Math.floor(Math.random() * stand.schritte.length)]);
   const richtig2 = m - a;
   const antworten2 = stand.schritte;
   const ok1 = antwort1 === rest;
   const ok2 = antwort2 === richtig2;
+  const gesucht = stand.ziel - (gefunden + 1) * m;
+  const vorher = stand.ziel - gefunden * m;
+  const auswahl = Array.from({ length: 2 * m - 2 }, (_, i) => vorher - 2 * m + 2 + i);
+  const waehle = (z: number) => {
+    if (z !== gesucht) { setVersuch(z); return; }
+    setVersuch(null);
+    setGefunden(gefunden + 1);
+    if (gefunden === 1) onEntdeckt();
+  };
 
   return (
     <section className="zs-entdeckung" aria-label="Das Geheimnis der Gewinnzahlen">
       <h3>Das Geheimnis der Gewinnzahlen</h3>
-      <p>Wer eine markierte Zahl sagt und dann klug weiterzählt, gewinnt. Das sind {gewinn.slice(0, 6).join(", ")}{gewinn.length > 6 ? " …" : ""}.</p>
-      <p>Welchen Rest lassen diese Zahlen bei der Division durch {m}?</p>
-      <div className="zs-antworten" role="group" aria-label="Rest wählen">
-        {reste.map((r) => (
-          <button key={r} type="button" className={antwort1 === r ? (r === rest ? "richtig" : "falsch") : ""} onClick={() => setAntwort1(r)}>{r}</button>
-        ))}
-      </div>
-      {antwort1 !== null && !ok1 && (
-        <p className="spiel-antwort nein">Teile die {g1} durch {m}. Bleibt etwas übrig? Probiere auch die {gewinn[1] ?? g1 + m}.</p>
+      {gefunden < 2 && (
+        <>
+          <p>{gefunden === 0
+            ? `Denke rückwärts. Welche Zahl musst du sagen, damit du danach sicher die ${stand.ziel} sagen kannst?`
+            : `Richtig, die ${vorher}. Und welche Zahl musst du davor sagen, damit du sicher zur ${vorher} kommst?`}</p>
+          <div className="zs-antworten" role="group" aria-label="Zahl wählen">
+            {auswahl.map((z) => (
+              <button key={z} type="button" className={versuch === z ? "falsch" : ""} onClick={() => waehle(z)}>{z}</button>
+            ))}
+          </div>
+          {versuch !== null && (
+            <p className="spiel-antwort nein">{versuch > gesucht
+              ? `Du sagst ${versuch}. Dann kann ${gegner} selbst die ${vorher} sagen.`
+              : `Du sagst ${versuch}. Dann kann ${gegner} selbst die ${gesucht} sagen und du kommst nicht mehr zur ${vorher}.`}</p>
+          )}
+        </>
+      )}
+      {gefunden >= 2 && (
+        <>
+          <p>Wer eine markierte Zahl sagt und dann klug weiterzählt, gewinnt. Das sind {gewinn.slice(0, 6).join(", ")}{gewinn.length > 6 ? " …" : ""}.</p>
+          <p>Welchen Rest lassen diese Zahlen bei der Division durch {m}?</p>
+          <div className="zs-antworten" role="group" aria-label="Rest wählen">
+            {reste.map((r) => (
+              <button key={r} type="button" className={antwort1 === r ? (r === rest ? "richtig" : "falsch") : ""} onClick={() => setAntwort1(r)}>{r}</button>
+            ))}
+          </div>
+          {antwort1 !== null && !ok1 && (
+            <p className="spiel-antwort nein">Teile die {g1} durch {m}. Bleibt etwas übrig? Probiere auch die {gewinn[1] ?? g1 + m}.</p>
+          )}
+        </>
       )}
       {ok1 && (
         <>
@@ -118,7 +153,7 @@ function Entdeckung({ stand, gegner }: { stand: ZaehlStand; gegner: string }) {
             <div className="spiel-antwort ja">
               <p>{g1} + {a} + {richtig2} = {g1 + a + richtig2}</p>
               <p>Du und {gegner} zählen zusammen immer {m}. Darum landest du auf den markierten Zahlen und sagst am Ende die {stand.ziel}.</p>
-              <p>{gewinnZahlen(stand.ziel, stand.schritte).includes(0) ? "Auch die 0 ist so eine Zahl. Wer anfängt, kann sie nicht vermeiden." : (g1 === 1 ? "Wer anfängt, sagt 1 und gewinnt mit klugem Zählen." : `Wer anfängt, zählt gleich bis ${g1} und gewinnt.`)}</p>
+              <p>{rest === 0 ? "Darum ist es hier besser, nicht anzufangen. Wer anfängt, verliert, wenn der andere klug zählt." : (g1 === 1 ? "Wer anfängt, sagt 1 und gewinnt mit klugem Zählen." : `Wer anfängt, zählt gleich bis ${g1} und gewinnt.`)}</p>
             </div>
           )}
         </>

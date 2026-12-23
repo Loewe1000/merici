@@ -47,20 +47,22 @@ function BahnRundeAnsicht({ runde, r }: { runde: BahnRunde; r: Runden }) {
     <>
       <Auftrag angaben="Gewertet wird deine Rechnung, nicht der Zufall.">Wie viele von {runde.n} Kugeln landen in Fach {ort}?</Auftrag>
       <Rueckmeldung r={r} />
-      <Zufallslabor
-        labor={sicht}
-        einheit={phase === "lauf" ? ["Kugel", "Kugeln"] : ["Probekugel", "Probekugeln"]}
-        schritte={phase === "lauf" ? [] : [1, 10]}
-        ymax={0.6}
-        markiert={runde.faecher}
-        weichen
-        gesperrt={gesperrt}
-      />
-      <div className="kb-form">
-        <Knopfleiste>
-          <input inputMode="numeric" placeholder="Anzahl Kugeln" value={text} disabled={gesperrt} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") abgeben(); }} aria-label={`Prognose: Anzahl der Kugeln in Fach ${ort}`} />
-          <button type="button" className="button primary" disabled={gesperrt} onClick={abgeben}>Prognose abgeben</button>
-        </Knopfleiste>
+      <div className="kb-spiel">
+        <Zufallslabor
+          labor={sicht}
+          einheit={phase === "lauf" ? ["Kugel", "Kugeln"] : ["Probekugel", "Probekugeln"]}
+          schritte={phase === "lauf" ? [] : [1, 10]}
+          ymax={0.6}
+          markiert={runde.faecher}
+          weichen
+          gesperrt={gesperrt}
+        />
+        <div className="kb-form">
+          <Knopfleiste>
+            <input inputMode="numeric" placeholder="Anzahl Kugeln" value={text} disabled={gesperrt} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") abgeben(); }} aria-label={`Prognose: Anzahl der Kugeln in Fach ${ort}`} />
+            <button type="button" className="button primary" disabled={gesperrt} onClick={abgeben}>Prognose abgeben</button>
+          </Knopfleiste>
+        </div>
       </div>
     </>
   );

@@ -32,11 +32,14 @@ export function ZwischenBrett({ partie }: { partie: Partie<DuellStand, DuellZug>
   };
 
   const daneben = stand.meldung && !meldung ? stand.meldung : null;
+  // der eigene Zug ist verfallen und der andere hat schon gezogen: das bleibt in der Statuszeile stehen
+  const zuletzt = stand.verlauf[stand.verlauf.length - 1];
+  const meinVerfallen = zuletzt?.verfallen && zuletzt.verfallen.sitz === sitz ? zuletzt.verfallen.bruch : null;
   const status: { art: string; text: string } = sieger !== null
     ? (sieger === sitz ? { art: "gut", text: `Gewonnen! ${gross(gegner)} findet keinen Bruch mehr in der Lücke.` } : { art: "info", text: `${gross(gegner)} hat gewonnen. Du findest keinen Bruch mehr in der Lücke.` })
     : meldung ? { art: "falsch", text: meldung }
       : daneben && daneben.sitz === sitz ? { art: "falsch", text: daneben.text }
-        : amZug === sitz ? { art: "dran", text: `${daneben ? `${gross(gegner)} hat daneben getippt. ` : "Du bist dran. "}Nenne einen neuen Bruch zwischen ${text(stand.lo)} und ${text(stand.hi)}.` }
+        : amZug === sitz ? { art: "dran", text: `${meinVerfallen ? `Dein Zug ist verfallen, weil ${text(meinVerfallen)} nicht in der Lücke lag. ` : daneben ? `${gross(gegner)} hat daneben getippt. ` : "Du bist dran. "}Nenne einen neuen Bruch zwischen ${text(stand.lo)} und ${text(stand.hi)}.` }
           : { art: "info", text: `${gross(gegner)} ist dran …` };
 
   return (
@@ -56,9 +59,10 @@ export function ZwischenBrett({ partie }: { partie: Partie<DuellStand, DuellZug>
       </div>
       {stand.verlauf.length > 0 && (
         <ol className="spiel-verlauf">
-          {stand.verlauf.map((z, i) => (
-            <li key={i} className={z.sitz === sitz ? "ich" : "andere"}><span>{z.sitz === sitz ? "Du" : gross(gegner)}</span> <B b={z.bruch} /></li>
-          ))}
+          {stand.verlauf.flatMap((z, i) => [
+            ...(z.verfallen ? [<li key={`v${i}`} className={z.verfallen.sitz === sitz ? "ich" : "andere"}><span>{z.verfallen.sitz === sitz ? "Du" : gross(gegner)}</span> Zug verfallen, <B b={z.verfallen.bruch} /> lag nicht in der Lücke</li>] : []),
+            <li key={i} className={z.sitz === sitz ? "ich" : "andere"}><span>{z.sitz === sitz ? "Du" : gross(gegner)}</span> <B b={z.bruch} /></li>,
+          ])}
         </ol>
       )}
       {sieger !== null && <Entdeckung stand={stand} ichGewonnen={sieger === sitz} />}
@@ -76,11 +80,11 @@ function Strahl({ stand, sitz }: { stand: DuellStand; sitz: number }) {
       <line x1={X0} x2={X1} y1={33} y2={33} className="achse" />
       {[stand.lo, stand.hi].map((g, i) => (<g key={i}><line x1={posX(g)} x2={posX(g)} y1={22} y2={44} className="grenze" /></g>))}
       {[{ p: 0, q: 1 }, { p: 1, q: 1 }].map((e) => (<g key={e.p}><circle cx={posX(e)} cy={33} r={6} className="rand" /><text x={posX(e)} y={70} textAnchor="middle" className="beschr">{e.p}</text></g>))}
-      {[stand.lo, stand.hi].filter((g) => g.q !== 1).map((g) => <text key={text(g)} x={posX(g)} y={16} textAnchor="middle" className="beschr klein">{text(g)}</text>)}
+      {[stand.lo, stand.hi].map((g, i) => (g.q === 1 ? null : <text key={text(g)} x={posX(g) + (i === 0 ? 6 : -6)} y={16} textAnchor={i === 0 ? "end" : "start"} className="beschr klein">{text(g)}</text>))}
       {stand.verlauf.map((z, i) => (
         <g key={i}>
           <circle cx={posX(z.bruch)} cy={33} r={8} className={z.sitz === sitz ? "ich" : "andere"} />
-          {i >= stand.verlauf.length - 3 && <text x={posX(z.bruch)} y={[70, 88, 106][i % 3]} textAnchor="middle" className="beschr klein">{text(z.bruch)}</text>}
+          {i >= stand.verlauf.length - 3 && !gleich(z.bruch, stand.lo) && !gleich(z.bruch, stand.hi) && <text x={posX(z.bruch)} y={[70, 88, 106][i % 3]} textAnchor="middle" className="beschr klein">{text(z.bruch)}</text>}
         </g>
       ))}
     </svg>

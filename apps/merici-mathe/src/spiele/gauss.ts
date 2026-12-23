@@ -184,3 +184,15 @@ export function artHinweis(runde: GaussRunde, gewaehlt: Art, ende: Matrix): stri
 }
 
 export const zeilenName = (i: number) => ["I", "II", "III"][i];
+
+/** Zeile als Gleichung, wie man sie aufschreibt: „−2x − 3y − 3z = −8“, ohne Glieder mit 0 */
+export function gleichungText(z: Zeile): string {
+  const minus = (n: number) => String(n).replace("-", "−");
+  let links = "";
+  z.slice(0, 3).forEach((c, i) => {
+    if (c === 0) return;
+    const betrag = Math.abs(c) === 1 ? "" : String(Math.abs(c));
+    links += (links ? (c < 0 ? " − " : " + ") : c < 0 ? "−" : "") + betrag + "xyz"[i];
+  });
+  return `${links || "0"} = ${minus(z[3])}`;
+}

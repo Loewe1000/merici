@@ -102,9 +102,10 @@ function Runde({ runde, stufe, r }: { runde: PiratenRunde; stufe: 1 | 2 | 3; r: 
   };
 
   const mx = leseZahl(gx), my = leseZahl(gy);
-  const auftrag = kannGraben || entschieden
-    ? "Finde den Punkt auf beiden Linien. Tippe ihn an oder gib x und y ein."
-    : gezeichnet[0] && gezeichnet[1] ? "Gibt es einen Schatzplatz?" : "Zeichne beide Linien über die Wertetabellen.";
+  const beide = gezeichnet[0] && gezeichnet[1];
+  const auftrag = entschieden
+    ? beide ? "Finde den Punkt auf beiden Linien. Tippe ihn an oder gib x und y ein." : "Zeichne die Linien über die Wertetabellen oder rechne den Schatzpunkt aus. Dann grabe."
+    : beide ? "Gibt es einen Schatzplatz?" : "Zeichne beide Linien über die Wertetabellen.";
   return (
     <div className="pk">
       <Auftrag>{auftrag}</Auftrag>

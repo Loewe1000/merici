@@ -2,7 +2,7 @@
 // Steigung der Tangente mit −/+ (Schritt 0,5) oder im Zahlfeld ein und legt sie an. Stufe 1 zeigt Graph und Vorschau der Geraden,
 // Stufe 2 nur den Term, Stufe 3 nur eine Wertetabelle. Nach der Runde erscheinen Graph und Tangenten.
 import { useMemo, useState } from "react";
-import { Minus, Plus, Target } from "lucide-react";
+import { ArrowRight, Minus, Plus, Target } from "lucide-react";
 import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
 import { RichText } from "../../ui/content/richText";
 import { Auftrag, Knopfleiste, RundenKopf, Rueckmeldung, leseZahl, useRunden, zahl, zufall, type Runden } from "./runden";
@@ -24,7 +24,7 @@ function Plot({ runde, geraden, aktuell, zeigeGraph, zeigeZiele }: { runde: TRun
   const px = (x: number) => RAND.l + (x - runde.x0) * sx;
   const py = (y: number) => RAND.t + (runde.y1 - y) * sy;
   const hoehe = ph + RAND.t + RAND.b;
-  const teil = (spanne: number) => (spanne <= 10 ? 1 : spanne <= 24 ? 2 : 5);
+  const teil = (spanne: number) => (spanne <= 10 ? 1 : spanne <= 24 ? 2 : spanne <= 60 ? 5 : 10);
   const xs: number[] = [], ys: number[] = [];
   const tx = teil(runde.x1 - runde.x0), ty = teil(runde.y1 - runde.y0);
   for (let k = Math.ceil(runde.x0 / tx); k * tx <= runde.x1; k++) xs.push(k * tx);
@@ -70,12 +70,12 @@ function Plot({ runde, geraden, aktuell, zeigeGraph, zeigeZiele }: { runde: TRun
 function ZielSatz({ runde, i }: { runde: TRunde; i: number }) {
   const z = runde.ziele[i];
   if (runde.modus === "graph") {
-    return <>Lege die Tangente im Punkt <b>{NAMEN[i]}</b> ({zahl(z.x)} | {zahl(z.y)}) an.</>;
+    return <>Lege die Tangente im Punkt <b>{NAMEN[i]}</b> ({zahl(z.x)} | {Number.isInteger(z.y * 100) ? "" : "≈ "}{zahl(Math.round(z.y * 100) / 100)}) an.</>;
   }
   if (runde.modus === "term") {
     return <RichText text={`Wie steil ist die Tangente von $f(x) = ${termTex(runde.koeff)}$ bei **${NAMEN[i]}**, also an der Stelle $x = ${zahl(z.x)}$?`} />;
   }
-  return <RichText text={`Schätze die Steigung der Tangente bei **${NAMEN[i]}**, Stelle $x = ${zahl(z.x)}$, aus der Tabelle.`} />;
+  return <RichText text={`Bestimme aus der Tabelle näherungsweise die Steigung der Tangente bei **${NAMEN[i]}**, Stelle $x = ${zahl(z.x)}$.`} />;
 }
 
 function Wertetabelle({ runde, i }: { runde: TRunde; i: number }) {
@@ -116,15 +116,17 @@ function Jagd({ runde, r }: { runde: TRunde; r: Runden }) {
     if (!u.ok) {
       setDaneben({ i, m: w, art: "daneben" });
       setFehl((f) => f + 1);
-      r.falsch(u.text);
+      const soll = runde.ziele[i].steigung;
+      r.falsch(r.fehler >= r.fehlerMax ? `${u.text} Die Steigung bei ${NAMEN[i]} ist ${zahl(soll)}.` : u.text);
       return;
     }
     setDaneben(null);
     const neu = [...treffer, { i, m: w, art: "treffer" as const }];
     setTreffer(neu);
     if (i + 1 >= runde.ziele.length) {
+      // erst ansehen, dann weiter: die Runde endet mit dem Knopf
       setFertig(true);
-      r.richtig("Alle drei getroffen. Hier siehst du den Graphen mit den Tangenten.");
+      r.gut("Alle drei getroffen. Hier siehst du den Graphen mit den Tangenten.");
     } else {
       setI(i + 1);
       setFehl(0);
@@ -154,8 +156,9 @@ function Jagd({ runde, r }: { runde: TRunde; r: Runden }) {
         {!fertig && runde.modus === "tabelle" && <Wertetabelle runde={runde} i={i} />}
         {!fertig && (
           <div className="tj-steuer">
-            <div className="tj-term" aria-live="polite">Steigung <b>m = {zahl(m)}</b></div>
+            <div className="tj-term" aria-live="polite"><span>Steigung <b>m = {zahl(m)}</b></span></div>
             <div className="tj-stell">
+              <button type="button" className="button tj-knopf" disabled={aus} aria-label="Vorzeichen wechseln" onClick={() => setzeM(-m)}>±</button>
               <button type="button" className="button tj-knopf" disabled={aus} aria-label="Steigung kleiner" onClick={() => setzeM(m - SCHRITT)}><Minus size={22} aria-hidden="true" /></button>
               <input className="tj-zahl" type="text" inputMode="decimal" autoComplete="off" value={text} disabled={aus} aria-label="Steigung m"
                 onChange={(e) => tippe(e.target.value)} onBlur={() => { const z = leseZahl(text); setzeM(z ?? m); }} onKeyDown={(e) => { if (e.key === "Enter") anlegen(); }} />
@@ -164,17 +167,17 @@ function Jagd({ runde, r }: { runde: TRunde; r: Runden }) {
           </div>
         )}
       </div>
-      {!fertig && (
-        <Knopfleiste>
-          <button type="button" className="button primary" disabled={aus} onClick={anlegen}><Target size={20} aria-hidden="true" /> Tangente anlegen</button>
-        </Knopfleiste>
-      )}
+      <Knopfleiste>
+        {fertig
+          ? <button type="button" className="button primary" disabled={aus} onClick={() => r.richtig("Weiter geht es.")}>Weiter <ArrowRight size={20} aria-hidden="true" /></button>
+          : <button type="button" className="button primary" disabled={aus} onClick={anlegen}><Target size={20} aria-hidden="true" /> Tangente anlegen</button>}
+      </Knopfleiste>
     </div>
   );
 }
 
 export function TangentenJagd({ stufe, onFertig }: SoloProps) {
   const runden = useMemo(() => baueRunden(stufe as Stufe, RUNDEN[stufe as Stufe], zufall()), [stufe]);
-  const r = useRunden({ runden: runden.length, fehler: FEHLER[stufe as Stufe], onFertig, pause: 3200 });
+  const r = useRunden({ runden: runden.length, fehler: FEHLER[stufe as Stufe], onFertig, pause: 600 });
   return <Jagd key={r.runde} runde={runden[Math.min(r.runde, runden.length - 1)]} r={r} />;
 }

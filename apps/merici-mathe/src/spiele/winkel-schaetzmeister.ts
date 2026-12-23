@@ -48,7 +48,7 @@ function artText(w: number): string {
   return "einen überstumpfen Winkel";
 }
 
-interface Ziel { w: number; aufgabe: string; extra?: string }
+interface Ziel { w: number; aufgabe: string; extra?: string; uhr?: true }
 
 function ziele(stufe: 1 | 2 | 3, rnd: Zufall): Ziel[] {
   const verschieden = (xs: number[], x: number) => xs.every((y) => Math.abs(y - x) >= 10);
@@ -87,7 +87,7 @@ function ziele(stufe: 1 | 2 | 3, rnd: Zufall): Ziel[] {
       } else if (art === "uhr") {
         const min = ganzZwischen(rnd, 31, 59);
         w = min * 6;
-        z = { w, aufgabe: `Der Minutenzeiger läuft ${min} Minuten. Stelle den überstrichenen Winkel ein.`, extra: `Ein Minutenzeiger überstreicht 6° in jeder Minute. Rechne ${min} mal 6°.` };
+        z = { w, uhr: true, aufgabe: `Der Minutenzeiger läuft ${min} Minuten. Stelle den überstrichenen Winkel ein.`, extra: `Ein Minutenzeiger überstreicht 6° in jeder Minute. Rechne ${min} mal 6°.` };
       } else {
         const n = waehle(rnd, [5, 8, 9, 10, 12]);
         const k = ganzZwischen(rnd, Math.floor(n / 2) + 1, n - 1);
@@ -104,7 +104,8 @@ export function winkelRunden(stufe: 1 | 2 | 3, rnd: Zufall = Math.random): ZielR
   return ziele(stufe, rnd).map((z): ZielRunde => {
     let basis = 0;
     if (stufe > 1) do { basis = ganzZwischen(rnd, 0, 23) * 15; } while (basis % 90 === 0);
-    const drehsinn: 1 | -1 = stufe === 1 ? 1 : rnd() < 0.5 ? 1 : -1;
+    let drehsinn: 1 | -1 = stufe === 1 ? 1 : rnd() < 0.5 ? 1 : -1;
+    if (z.uhr) drehsinn = -1; // ein Zeiger läuft im Uhrzeigersinn
     const tipp = z.extra ? `${z.extra} ${winkelTipp(z.w)}` : winkelTipp(z.w);
     return {
       art: "winkel",

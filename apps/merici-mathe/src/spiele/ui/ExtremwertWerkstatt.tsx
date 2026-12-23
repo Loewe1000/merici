@@ -13,19 +13,52 @@ import "./extremwert-werkstatt.css";
 
 const W = 320, H = 240;
 
-function Skizze({ runde, x }: { runde: DRunde; x: number }) {
+function Skizze({ runde, x, offen }: { runde: DRunde; x: number; offen: boolean }) {
+  // offen: erst nach der Kartenwahl stehen die abhängigen Längen da, sonst verrät das Bild die Zielfunktion
   const p = runde.p;
-  if (runde.szenario === "gehege") {
-    const s = 270 / p;
-    const b = x * s, l = (p - 2 * x) * s;
+  if (runde.szenario === "gehege" || runde.szenario === "trenn" || runde.szenario === "ecke") {
+    const k = runde.c;
+    const s = Math.min(270 / p, 180 / (p / k));
+    const b = x * s, l = (p - k * x) * s;
     const x0 = (W - l) / 2, y0 = 40;
+    const rest = offen ? `${p} − ${k === 1 ? "" : k}x` : "?";
     return (
-      <svg viewBox={`0 0 ${W} ${H}`} className="dd-svg" role="img" aria-label={`Gehege an der Hauswand, Breite ${zahl(x, 1)} m`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="dd-svg" role="img" aria-label={`Gehege, Seitenlänge x gleich ${zahl(x, 1)} m`}>
         <rect x={10} y={y0 - 14} width={W - 20} height={14} className="dd-wand" />
         <text x={W / 2} y={y0 - 3} textAnchor="middle" className="dd-wandtext">Hauswand</text>
+        {runde.szenario === "ecke" && <rect x={x0 - 14} y={y0 - 14} width={14} height={H - y0} className="dd-wand" />}
         <rect x={x0} y={y0} width={Math.max(l, 1)} height={Math.max(b, 1)} className="dd-koerper" />
-        <text x={x0 - 6} y={y0 + b / 2 + 5} textAnchor="end" className="dd-mass">x</text>
-        <text x={x0 + l / 2} y={y0 + b + 18} textAnchor="middle" className="dd-mass">{p} − 2x</text>
+        {runde.szenario === "trenn" && <line x1={x0 + l / 2} x2={x0 + l / 2} y1={y0} y2={y0 + b} className="dd-koerper" />}
+        {runde.szenario === "ecke"
+          ? <text x={x0 + l + 6} y={y0 + b / 2 + 5} className="dd-mass">x</text>
+          : <text x={x0 - 6} y={y0 + b / 2 + 5} textAnchor="end" className="dd-mass">x</text>}
+        <text x={x0 + l / 2} y={y0 + b + 18} textAnchor="middle" className="dd-mass">{rest}</text>
+      </svg>
+    );
+  }
+  if (runde.szenario === "bahn") {
+    const s = Math.min(280 / (p / 2), 200 / (p / Math.PI));
+    const gerade = Math.max(0, p / 2 - Math.PI * x) * s, rr = x * s;
+    const x0 = (W - gerade) / 2, y0 = H / 2 - rr;
+    return (
+      <svg viewBox={`0 0 ${W} ${H}`} className="dd-svg" role="img" aria-label={`Laufbahn mit Spielfeld, Radius ${zahl(x, 1)} m`}>
+        <path d={`M${x0} ${y0} h${gerade} a${rr} ${rr} 0 0 1 0 ${2 * rr} h${-gerade} a${rr} ${rr} 0 0 1 0 ${-2 * rr} Z`} className="dd-bahn" />
+        <rect x={x0} y={y0} width={Math.max(gerade, 1)} height={Math.max(2 * rr, 1)} className="dd-koerper" />
+        <line x1={x0} x2={x0} y1={y0 + rr} y2={y0 + 2 * rr} className="dd-achse" />
+        <text x={x0 + 6} y={y0 + 1.5 * rr + 5} className="dd-mass">r</text>
+        <text x={W / 2} y={y0 - 6} textAnchor="middle" className="dd-mass">{offen ? "a" : "?"}</text>
+      </svg>
+    );
+  }
+  if (runde.szenario === "giebel") {
+    const s = Math.min(270 / (p / 3), 190 / (p / 2));
+    const h = Math.max(0, (p - 3 * x) / 2) * s, b = x * s;
+    const x0 = (W - b) / 2, basis = 222, top = basis - h;
+    return (
+      <svg viewBox={`0 0 ${W} ${H}`} className="dd-svg" role="img" aria-label={`Fenster mit Dreieck, Breite ${zahl(x, 2)} m`}>
+        <path d={`M${x0} ${basis} L${x0} ${top} L${W / 2} ${top - (b * Math.sqrt(3)) / 2} L${x0 + b} ${top} L${x0 + b} ${basis} Z`} className="dd-koerper" />
+        <text x={W / 2} y={basis + 16} textAnchor="middle" className="dd-mass">x</text>
+        <text x={x0 + b + 6} y={(top + basis) / 2 + 5} className="dd-mass">{offen ? "h" : "?"}</text>
       </svg>
     );
   }
@@ -129,18 +162,18 @@ function Werkstatt({ runde, r }: { runde: DRunde; r: Runden }) {
     <div className="dd">
       <RundenKopf r={r} />
       <Auftrag
-        angaben={<><RichText text={runde.aufgabe} />{runde.szenario === "fenster" && schritt === "stelle" ? " Zwei Nachkommastellen." : ""}</>}
+        angaben={<><RichText text={runde.aufgabe} />{(runde.stufe === 2 && schritt === "stelle") || schritt === "rand" ? " Runde bei Bedarf auf zwei Nachkommastellen." : ""}</>}
         kennzahl={<>Schritt <strong>{schritt === "karte" ? 1 : schritt === "stelle" ? 2 : schritt === "rand" ? 3 : (runde.xmax !== null ? 3 : 2)}</strong> von {runde.xmax !== null ? 3 : 2}</>}
       >
         {schritt === "karte" ? "Wähle die Zielfunktion der Fläche."
           : schritt === "fertig" ? "So sieht die Lösung aus."
             : <RichText text={schritt === "stelle"
               ? `Für welches $${v}$ ist $A'(${v}) = 0$?`
-              : `Bei welchem $${v}$ ist die Fläche am größten? Erlaubt ist $0 < ${v} \\le ${zahl(runde.xmax ?? 0).replace(",", "{,}")}$.`} />}
+              : `Wie groß ist die größte Fläche? Erlaubt ist $0 < ${v} \\le ${zahl(runde.xmax ?? 0).replace(",", "{,}")}$.`} />}
       </Auftrag>
       <Rueckmeldung r={r} />
       <div className="dd-bereich">
-        <div className="dd-bild"><Skizze runde={runde} x={schritt === "fertig" ? probe : runde.xStern * 0.6} /></div>
+        <div className="dd-bild"><Skizze runde={runde} offen={schritt !== "karte"} x={schritt === "fertig" ? probe : runde.xStern * 0.6} /></div>
         <div className="dd-steuer">
           {schritt === "karte" && (
             <div className="dd-karten" role="group" aria-label="Zielfunktion wählen">
@@ -153,8 +186,8 @@ function Werkstatt({ runde, r }: { runde: DRunde; r: Runden }) {
 
           {(schritt === "stelle" || schritt === "rand") && (
             <div className="sm-eingabe">
-              <RichText text={`$${v} =$`} />
-              <input id="dd-x" type="text" inputMode="decimal" autoComplete="off" value={text} disabled={aus} aria-label={`Wert für ${v}`}
+              <RichText text={schritt === "rand" ? "$A =$" : `$${v} =$`} />
+              <input id="dd-x" type="text" inputMode="decimal" autoComplete="off" value={text} disabled={aus} aria-label={schritt === "rand" ? "größte Fläche" : `Wert für ${v}`}
                 onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") abgeben(); }} />
             </div>
           )}
@@ -166,11 +199,7 @@ function Werkstatt({ runde, r }: { runde: DRunde; r: Runden }) {
           <Verlauf runde={runde} x={probe} />
           <div className="dd-text">
             <RichText text={`$${runde.ableitungTex}$`} />
-            <p><RichText text={runde.szenario === "fenster"
-              ? `Aus $A'(r) = 0$ folgt $r = \\dfrac{${runde.p}}{4 + \\pi} \\approx ${zahl(Math.round(runde.xStern * 100) / 100).replace(",", "{,}")}$.`
-              : runde.szenario === "gehege"
-                ? `Aus $A'(x) = 0$ folgt $x = ${zahl(runde.xStern).replace(",", "{,}")}$.`
-                : `Aus $A'(x) = 0$ folgt $x = ${zahl(Math.round(runde.xStern * 100) / 100).replace(",", "{,}")}$ (nur positive Lösung).`} /></p>
+            <p><RichText text={`Aus $A'(${v}) = 0$ folgt $${runde.sternTex}$${runde.szenario === "parabel" ? " (nur die positive Lösung)" : ""}.`} /></p>
             {randFall(runde) && <p><RichText text={`Diese Stelle liegt außerhalb von $0 < x \\le ${zahl(runde.xmax ?? 0).replace(",", "{,}")}$. Auf dem erlaubten Stück steigt $A$ bis zum Rand, die größte Fläche ist $A(${zahl(runde.xmax ?? 0).replace(",", "{,}")}) = ${zahl(gross, 2).replace(",", "{,}")}$.`} /></p>}
             {!randFall(runde) && runde.xmax !== null && <p><RichText text="Die Stelle liegt im erlaubten Bereich. Dort ist $A$ am größten, der Rand ist kleiner." /></p>}
             <label className="dd-probe">

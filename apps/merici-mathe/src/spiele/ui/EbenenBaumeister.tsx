@@ -11,6 +11,7 @@ import {
   BAU_FEHLER, BAU_RUNDEN, bauRunde, bildPunkte, ebenenStueck, pruefeEbene, schwerpunkt, type BRunde,
 } from "../ebenen-baumeister";
 import type { V3 } from "../raum";
+import "@schule/luecken/src/ui/content/content.css";
 import "./q-spiele.css";
 
 export function EbenenBaumeister({ stufe, onFertig }: SoloProps) {

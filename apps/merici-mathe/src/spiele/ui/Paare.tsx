@@ -8,6 +8,12 @@ import { Auftrag, Rueckmeldung, RundenKopf, useRunden } from "./runden";
 import { KartenInhalt } from "./PaareKarten";
 import "./paare.css";
 
+/** Art der Karte, steht auf der Rückseite: so sucht man gezielt und deckt nicht zwei Karten derselben Art auf */
+const ART: Record<string, string> = {
+  bild: "Bild", bruch: "Bruch", dezimal: "Dezimalzahl", prozent: "Prozent", text: "Text", tabelle: "Tabelle", graph: "Graph",
+  term: "Term", aufgabe: "Aufgabe", waage: "Waage", gleichung: "Gleichung", schritt: "Umformung", loesung: "Lösung",
+};
+
 /** Wie lange ein Fehlpaar offen bleibt, bevor es sich umdreht (ms). Ein Tipp auf eine andere Karte beendet es früher. */
 const FEHL_ANZEIGE = 2800;
 
@@ -31,7 +37,10 @@ export function Paare({ aufgabe, onFertig, einheit = "Paare" }: { aufgabe: Paare
       if (folge.fertig) r.beenden(true);
     }
     if (folge.art === "fehl") {
-      r.falsch(aufgabe.warum(folge.a, folge.b));
+      // Konnte das Kind es nicht wissen, ist es Erkunden: Rückmeldung ohne Herzverlust
+      const warum = aufgabe.warum(folge.a, folge.b);
+      if (!folge.zaehlt) r.daneben(warum + " Das konntest du noch nicht wissen, dein Herz bleibt.");
+      else r.falsch(folge.neu ? warum + " Die passende Karte war schon einmal offen." : warum);
       if (neu.fehler <= aufgabe.fehlerMax) timer.current = setTimeout(() => setStand((s) => deckeZu(s)), FEHL_ANZEIGE);
     }
   };
@@ -51,9 +60,9 @@ export function Paare({ aufgabe, onFertig, einheit = "Paare" }: { aufgabe: Paare
           const sichtbar = gefunden || offen || zeigen;
           const klasse = "pa-karte" + (sichtbar ? " offen" : "") + (gefunden ? " gefunden" : "") + (offen && stand.sperre ? " fehl" : "") + (zeigen ? " zeigen" : "");
           return (
-            <button key={k.id} type="button" className={klasse} onClick={() => tippen(k.id)} aria-label={sichtbar ? `Karte ${k.id + 1}: ${k.label}` : `Karte ${k.id + 1}, verdeckt`}>
+            <button key={k.id} type="button" className={klasse} onClick={() => tippen(k.id)} aria-label={sichtbar ? `Karte ${k.id + 1}: ${k.label}` : `Karte ${k.id + 1}, verdeckt, ${ART[k.sorte]}`}>
               <span className="pa-nr" aria-hidden="true">{k.id + 1}</span>
-              <span className="pa-rueck" aria-hidden="true">?</span>
+              <span className="pa-rueck" aria-hidden="true">?<span className="pa-art">{ART[k.sorte]}</span></span>
               <span className="pa-vorn"><KartenInhalt inhalt={k.inhalt} /></span>
             </button>
           );

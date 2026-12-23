@@ -5,14 +5,16 @@ import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
 import { Auftrag, Knopfleiste, RundenKopf, Rueckmeldung, leseZahl, useRunden, type Runden } from "./runden";
 import { RichText } from "../../ui/content/richText";
 import {
-  FEHLER_FALL, rundenFall, gruppenText, neuerFall, pruefeTafel, pruefeTaeter, type Fall, type GruppenNr,
+  FAELLE, FEHLER_FALL, rundenFall, gruppenText, neuerFall, pruefeTafel, pruefeTaeter, type Fall, type GruppenNr,
 } from "../vierfeldfall";
 import "./spiele-mathe.css";
 import "./vierfeld-fall.css";
 
 export function VierfeldFall({ stufe, onFertig }: SoloProps) {
   const r = useRunden({ runden: rundenFall(stufe), fehler: FEHLER_FALL, onFertig, pause: 2600 });
-  const fall = useMemo(() => neuerFall(stufe, Math.random, r.runde), [stufe, r.runde]);
+  // jede Partie beginnt mit einem anderen Fall
+  const [anfang] = useState(() => Math.floor(Math.random() * FAELLE.length));
+  const fall = useMemo(() => neuerFall(stufe, Math.random, anfang + r.runde), [stufe, anfang, r.runde]);
   return (
     <div className="vf">
       <RundenKopf r={r} />
@@ -58,7 +60,7 @@ function Akte({ fall, r }: { fall: Fall; r: Runden }) {
 
   return (
     <>
-      <Auftrag angaben={`${fall.n} Personen, ${fall.dieb} ist weg.`}>
+      <Auftrag angaben={<><strong>{fall.titel}.</strong> {fall.dieb} ist weg. {fall.ort} waren {fall.n} Personen.</>}>
         {tafelOk ? "Wer ist der Täter?" : "Fülle die Vierfeldertafel mit den Hinweisen."}
       </Auftrag>
       <Rueckmeldung r={r} />

@@ -34,6 +34,8 @@ export interface ZielRunde {
   bis: number;
   marken: Marke[];
   striche: number[];
+  /** Striche, die erst nach dem Schuss erscheinen (Kontrolle, sonst wäre es bloßes Abzählen) */
+  stricheDanach?: number[];
   /** Plus/Minus-Schritte: klein, groß. Die kleine Schrittweite ist auch das Raster beim Antippen. */
   schritt: [number, number];
   /** größter Abstand für 3, 2 und 1 Punkt(e) */
@@ -124,6 +126,11 @@ export const MAX_PUNKTE = 3;
 /** Geschafft: in allen Runden zusammen mindestens so viele Punkte (5 Runden, höchstens 15) */
 export const MINDEST_PUNKTE = 9;
 export const ZS_RUNDEN = 5;
+/** Feinschritte (kleiner Schritt) je Runde. Mehr würden erlauben, die Stelle von 0 aus abzuzählen statt zu schätzen. */
+export const FEINSCHRITTE = 3;
+
+/** Punkte der Runde: Eine zuerst falsch beantwortete Vorfrage kostet 1 Punkt. */
+export const rundenPunkte = (punkte: number, probeFalsch: boolean) => Math.max(0, punkte - (probeFalsch ? 1 : 0));
 
 /** Winkel mit `spiegel`: ein Schenkel unterhalb des festen Schenkels (über 180° gemessen) zählt als 360° minus Wert */
 export function wirksam(r: ZielRunde, tipp: number): number {
@@ -140,6 +147,12 @@ export function bewerte(r: ZielRunde, tippRoh: number): { punkte: number; abstan
 
 export const punkteWort = (p: number) => (p === 1 ? "1 Punkt" : `${p} Punkte`);
 
+/** Angetippte Stelle auf dem Strahl. Der grobe Tipp vor dem Zoomen wird nicht gerastet: Sonst springt eine Stelle knapp vor
+ *  einer Ausschnittsgrenze auf die Grenze und das Nachbarfenster öffnet sich. */
+export function strahlTipp(x: number, raster: number, von: number, bis: number, grob: boolean): number {
+  return begrenzen(grob ? x : rastern(x, raster), von, bis);
+}
+
 /** Linker Rand des Zoom-Ausschnitts, in dem `wert` liegt (Ausschnitte sind Vielfache der Breite ab `von`) */
 export function ausschnittVon(wert: number, r: ZielRunde): number {
   const z = r.zoom;
@@ -154,17 +167,22 @@ export function zielImAusschnitt(r: ZielRunde, fv: number): boolean {
   return r.ziel >= fv - 1e-9 && r.ziel <= fv + z.breite + 1e-9;
 }
 
-/** Rückmeldung nach dem Schuss, Zeile für Zeile (je Zeile ein kurzer Satz, mit Bezug zur Aufgabe) */
-export function rueckmeldung(r: ZielRunde, tippRoh: number, punkte: number, fv?: number | null): string[] {
+/** Rückmeldung nach dem Schuss, Zeile für Zeile (je Zeile ein kurzer Satz, mit Bezug zur Aufgabe).
+ *  Die letzte Zeile ist immer der Denkanstoß der Runde. */
+export function rueckmeldung(r: ZielRunde, tippRoh: number, punkte: number, fv?: number | null, probeFalsch = false): string[] {
   const tipp = wirksam(r, tippRoh);
   const zeilen: string[] = [];
-  const kopf = ["Leider daneben.", "Knapp daneben.", "Sehr nah!", "Voll getroffen!"][punkte];
-  zeilen.push(`${kopf} ${punkteWort(punkte)}.`);
-  if (r.zoom && fv != null && !zielImAusschnitt(r, fv)) {
-    zeilen.push(`Dein Ausschnitt ging von ${r.zoom.text(fv)} bis ${r.zoom.text(fv + r.zoom.breite)}. Das Ziel lag woanders.`);
-  }
   const f = 10 ** r.stellen;
   const abw = Math.round((tipp - r.ziel) * f) / f;
+  const naehe = bewerte(r, tippRoh).punkte;
+  const kopf = ["Leider daneben.", "Knapp daneben.", "Sehr nah!", abw === 0 ? "Voll getroffen!" : "Treffer!"][naehe];
+  zeilen.push(`${kopf} ${punkteWort(rundenPunkte(naehe, probeFalsch))}.`);
+  if (probeFalsch && punkte < naehe) zeilen.push("Die Probe war zuerst falsch. Das kostet 1 Punkt.");
+  if (r.zoom && fv != null && !zielImAusschnitt(r, fv)) {
+    const t = r.zoom.text;
+    const richtig = ausschnittVon(r.ziel, r);
+    zeilen.push(`Du hast von ${t(fv)} bis ${t(fv + r.zoom.breite)} gezoomt. Richtig war ${t(richtig)} bis ${t(richtig + r.zoom.breite)}.`);
+  }
   if (abw === 0) {
     zeilen.push(r.art === "winkel" ? "Dein Winkel stimmt fast genau." : "Du lagst fast genau auf dem Ziel.");
   } else {

@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import type { GegnerStufe } from "@schule/kern/src/spiele/types";
-import { auftragText, beurteile, erzeugeZaunRunden } from "./zaunbauer";
+import { auftragText, beurteile, erzeugeZaunRunden, messe } from "./zaunbauer";
 import { zufall } from "./zufall";
 
 for (const stufe of [1, 2, 3] as GegnerStufe[]) {
@@ -33,6 +33,12 @@ for (const stufe of [1, 2, 3] as GegnerStufe[]) {
     }
   });
 }
+
+test("Messen: nur neue Rechtecke zählen, höchstens so viele wie erlaubt", () => {
+  let g: readonly number[] = [];
+  g = messe(g, 3, 2); g = messe(g, 3, 2); g = messe(g, 5, 2); g = messe(g, 7, 2);
+  assert.deepEqual(g, [3, 5]);
+});
 
 test("bekannte Werte", () => {
   const [r] = erzeugeZaunRunden(1, () => 0.3);

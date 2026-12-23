@@ -8,7 +8,7 @@ type Loes = { art: "eine"; w: number } | { art: "keine" } | { art: "alle" };
 type Teil = Omit<Karte, "id" | "gruppe">;
 type Stufe = 1 | 2 | 3;
 
-const FEHLER: Record<Stufe, number> = { 1: 6, 2: 6, 3: 8 };
+const FEHLER: Record<Stufe, number> = { 1: 5, 2: 4, 3: 10 };
 const MW: Record<number, string> = { 2: "Doppelte", 3: "Dreifache", 4: "Vierfache", 5: "Fünffache" };
 const VERB: Record<number, string> = { 2: "verdopple", 3: "verdreifache", 4: "vervierfache" };
 const BRUCH: Record<number, string> = { 2: "Die Hälfte", 3: "Ein Drittel", 4: "Ein Viertel", 5: "Ein Fünftel" };
@@ -117,8 +117,8 @@ export function gleichungsMemory(stufe: Stufe, r: Zufall): PaareAufgabe {
     breite: 210,
     schluessel: loes.map(schl),
     start: stufe === 3
-      ? "Vier Karten gehören zusammen: Aufgabe, Gleichung, Umformung und Lösung. Decke eine nach der anderen auf." + " Passt eine Karte nicht, drehen sich alle offenen wieder um, und du verlierst ein Herz."
-      : "Vier Karten gehören zusammen: Aufgabe, Waage, Gleichung und Lösung. Decke eine nach der anderen auf." + " Passt eine Karte nicht, drehen sich alle offenen wieder um, und du verlierst ein Herz.",
+      ? "Vier Karten gehören zusammen: Aufgabe, Gleichung, Umformung und Lösung. Decke eine nach der anderen auf." + " Passt eine Karte nicht, drehen sich die Karten wieder um. Hättest du es wissen können, kostet das ein Herz."
+      : "Vier Karten gehören zusammen: Aufgabe, Waage, Gleichung und Lösung. Decke eine nach der anderen auf." + " Passt eine Karte nicht, drehen sich die Karten wieder um. Hättest du es wissen können, kostet das ein Herz.",
     warum: (a, b) => {
       const A = loes[a.gruppe], B = loes[b.gruppe];
       if (A.art !== B.art) return `Bei ${nenne(a, b)} ${AUSSAGE[A.art]}, bei ${nenne(b, a)} ${AUSSAGE[B.art]}.`;
@@ -139,7 +139,7 @@ export function gleichungsMemory(stufe: Stufe, r: Zufall): PaareAufgabe {
   };
 }
 
-export const GLEICHUNG_ZIEL = "Finde alle Vierergruppen. Du hast 6 Herzen (Stufe 3: 8). Jeder Fehlversuch kostet ein Herz. Sind alle weg, beendet der nächste Fehlversuch die Stufe.";
+export const GLEICHUNG_ZIEL = "Finde alle Vierergruppen. Ein Herz verlierst du nur, wenn die falsche oder die passende Karte schon einmal offen war.";
 export const GLEICHUNG_STUFEN = {
   1: "4 einfache Gleichungen mit Waage.",
   2: "4 Gleichungen mit Klammern und x auf beiden Seiten.",

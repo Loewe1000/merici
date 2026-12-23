@@ -5,7 +5,7 @@ import { Minus, Plus, RotateCcw, Undo2 } from "lucide-react";
 import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
 import { Auftrag, Knopfleiste, RundenKopf, Rueckmeldung, leseZahl, useRunden, zahl, zufall, type Runden } from "./runden";
 import {
-  ARTEN, GAUSS_STUFEN, MAX_FAKTOR, artHinweis, gaussArten, gaussRunde, istStufenform, kopie, tausche, wende, zeilenName,
+  ARTEN, GAUSS_STUFEN, MAX_FAKTOR, artHinweis, gaussArten, gaussRunde, gleichungText, istStufenform, kopie, tausche, wende, zeilenName,
   type Art, type GaussRunde, type Matrix,
 } from "../gauss";
 import "./gauss.css";
@@ -63,22 +63,26 @@ function Rechenfeld({ runde, r }: { runde: GaussRunde; r: Runden }) {
   const [lesen, setLesen] = useState(["", ""]);
   const [werte, setWerte] = useState(["", "", ""]);
   const aus = r.wartet || r.vorbei;
-  const zuege = verlauf.length;
+  // gezählt wird jeder Zug, auch ein zurückgenommener: sonst wäre das Zugziel wirkungslos
+  const [zuege, setZuege] = useState(0);
   const umformen = phase === "umformen";
 
-  const vorschau = a !== 0 && (ziel !== quelle || b === 0) ? wende(m, ziel, a, quelle, b)[ziel] : null;
+  const veraendert = !(a === 1 && b === 0);
+  const vorschau = veraendert && a !== 0 && (ziel !== quelle || b === 0) ? wende(m, ziel, a, quelle, b)[ziel] : null;
 
   const zug = (neu: Matrix) => {
-    const v = [...verlauf, m];
-    setVerlauf(v);
+    const anzahl = zuege + 1;
+    setZuege(anzahl);
+    setVerlauf([...verlauf, m]);
     setM(neu);
     if (istStufenform(neu)) {
       setPhase("antwort");
-      r.gut(`Stufenform erreicht, nach ${v.length} ${v.length === 1 ? "Zug" : "Zügen"} (erlaubt waren ${runde.budget}).`);
-    } else if (v.length >= runde.budget) {
-      r.info(`Die ${runde.budget} Züge sind aufgebraucht, das System beginnt neu. Welche Zahl soll zuerst null werden?`);
+      r.gut(`Stufenform erreicht, nach ${anzahl} ${anzahl === 1 ? "Zug" : "Zügen"} (erlaubt waren ${runde.budget}).`);
+    } else if (anzahl >= runde.budget) {
+      r.falsch(`Die ${runde.budget} Züge sind aufgebraucht, das System beginnt neu. Welche Zahl soll zuerst null werden?`);
       setM(kopie(runde.start));
       setVerlauf([]);
+      setZuege(0);
     }
   };
 
@@ -99,17 +103,11 @@ function Rechenfeld({ runde, r }: { runde: GaussRunde; r: Runden }) {
     if (aus || verlauf.length === 0) return;
     setM(verlauf[verlauf.length - 1]);
     setVerlauf(verlauf.slice(0, -1));
-    setPhase("umformen");
-    setArt(null);
-    setZeile3(false);
   };
   const neu = () => {
     if (aus) return;
     setM(kopie(runde.start));
     setVerlauf([]);
-    setPhase("umformen");
-    setArt(null);
-    setZeile3(false);
   };
 
   const gleichzeitig = runde.stufe === 1;
@@ -186,7 +184,9 @@ function Rechenfeld({ runde, r }: { runde: GaussRunde; r: Runden }) {
               <Zeilenwahl wert={quelle} onWert={setQuelle} aus={aus} name="zweite Zeile" />
             </div>
             <p className="gw-vorschau" aria-live="polite">
-              {vorschau ? <>Neue Zeile {zeilenName(ziel)}: <strong>{zahl(vorschau[0])} x + {zahl(vorschau[1])} y + {zahl(vorschau[2])} z = {zahl(vorschau[3])}</strong></> : " "}
+              {runde.stufe === 3
+                ? "Die neue Zeile siehst du erst nach „Rechnen“. Überlege vorher, welche Zahl null wird."
+                : vorschau ? <>Neue Zeile {zeilenName(ziel)}: <strong>{gleichungText(vorschau)}</strong></> : veraendert ? " " : "Wähle die Faktoren. Dann steht hier die neue Zeile."}
             </p>
           </div>
         ) : (
@@ -217,8 +217,8 @@ function Rechenfeld({ runde, r }: { runde: GaussRunde; r: Runden }) {
         )}
       </div>
       <Knopfleiste>
-        <button type="button" className="button" disabled={aus || verlauf.length === 0} onClick={zurueck}><Undo2 size={18} aria-hidden="true" /> Rückgängig</button>
-        <button type="button" className="button" disabled={aus || verlauf.length === 0} onClick={neu}><RotateCcw size={18} aria-hidden="true" /> Neu beginnen</button>
+        {umformen && <button type="button" className="button" disabled={aus || verlauf.length === 0} onClick={zurueck}><Undo2 size={18} aria-hidden="true" /> Rückgängig</button>}
+        {umformen && <button type="button" className="button" disabled={aus || verlauf.length === 0} onClick={neu}><RotateCcw size={18} aria-hidden="true" /> Neu beginnen</button>}
         {umformen && <button type="button" className="button" disabled={aus} onClick={tauschen}>Zeilen {zeilenName(ziel)} und {zeilenName(quelle)} tauschen</button>}
         {umformen && <button type="button" className="button primary" disabled={aus} onClick={anwenden}>Rechnen</button>}
         {!umformen && !gleichzeitig && art === null && !zeile3 && <button type="button" className="button primary" disabled={aus} onClick={leseZeile}>Weiter</button>}

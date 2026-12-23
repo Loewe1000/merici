@@ -72,13 +72,18 @@ test("Regeln: Fehlpaar sperrt, deckeZu gibt frei, Quartett braucht vier", () => 
   assert.deepEqual(s.offen, [g0[0].id, g0[1].id]);
   const r = decke(a, s, g1[0].id);
   assert.equal(r.folge.art, "fehl");
-  assert.equal(r.stand.fehler, 1);
+  // neue Karte: Erkunden, kostet kein Herz
+  assert.equal(r.stand.fehler, 0);
   assert.equal(r.stand.sperre, true);
   // während der Sperre geht nichts
   assert.equal(decke(a, r.stand, g0[2].id).folge.art, "ignoriert");
   s = deckeZu(r.stand);
   assert.deepEqual(s.offen, []);
   assert.equal(s.sperre, false);
+  // dieselbe falsche Karte noch einmal (schon offen gewesen): kostet ein Herz
+  const nochmal = decke(a, decke(a, s, g0[0].id).stand, g1[0].id);
+  assert.equal(nochmal.folge.art === "fehl" && nochmal.folge.zaehlt, true);
+  assert.equal(nochmal.stand.fehler, 1);
   // dieselbe Karte zweimal: ignoriert
   s = decke(a, s, g0[0].id).stand;
   assert.equal(decke(a, s, g0[0].id).folge.art, "ignoriert");
@@ -90,6 +95,18 @@ test("Regeln: Fehlpaar sperrt, deckeZu gibt frei, Quartett braucht vier", () => 
   assert.equal(decke(a, letzte.stand, g0[0].id).folge.art, "ignoriert");
 });
 
+test("Herz: war die passende Karte dieser Art schon offen, kostet auch eine neue falsche Karte eines", () => {
+  const a = zuordnungsMemory(1, zufall0(7));
+  const g0 = a.karten.filter((k) => k.gruppe === 0), passend = g0[1];
+  const falsch = a.karten.find((k) => k.gruppe === 1 && k.sorte === passend.sorte)!;
+  // passende Karte einmal ansehen und wieder zudecken (das kostet nichts)
+  let s = decke(a, neuerStand(), passend.id).stand;
+  s = deckeZu(s);
+  const r = decke(a, decke(a, s, g0[0].id).stand, falsch.id);
+  assert.equal(r.folge.art === "fehl" && r.folge.zaehlt && r.folge.neu, true);
+  assert.equal(r.stand.fehler, 1);
+});
+
 test("Rateversuche: Zählung bleibt stimmig (Zufallsspieler)", () => {
   for (const [name, erzeuge] of Object.entries(ERZEUGER)) for (const stufe of STUFEN) {
     const a = erzeuge(stufe, zufall0(3));
@@ -99,7 +116,7 @@ test("Rateversuche: Zählung bleibt stimmig (Zufallsspieler)", () => {
     for (let z = 0; z < 3000; z++) {
       if (s.sperre) { s = deckeZu(s); continue; }
       const { stand, folge } = decke(a, s, Math.floor(r() * a.karten.length));
-      if (folge.art === "fehl") fehl++;
+      if (folge.art === "fehl" && folge.zaehlt) fehl++;
       s = stand;
       assert.ok(s.sperre || s.offen.length < a.groesse, `${name} ${stufe}: zu viele offene Karten`);
     }

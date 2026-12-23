@@ -24,8 +24,11 @@
 
 .kf-bahn { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .kf-bahn.live { stroke: var(--chart); stroke-width: 3; stroke-dasharray: 7 6; }
+.kf-bahn.loesung { stroke: var(--good); stroke-width: 4; stroke-dasharray: 10 7; }
+.kf-aufloesung { margin: 0; padding: 8px 12px; border: 1.5px solid var(--good); border-radius: 12px; font-size: 1.1rem; }
 .kf-bahn.alt { stroke: var(--muted); stroke-width: 2.5; }
-.kf-bahn.flug { stroke: var(--accent-strong); stroke-width: 4.5; stroke-dasharray: 1; stroke-dashoffset: 0; animation: kf-flug 0.9s ease-out both; }
+.kf-bahn.flug { stroke: var(--accent-strong); stroke-width: 4.5; stroke-dasharray: 1; stroke-dashoffset: 0; animation: kf-flug 0.9s linear both; }
+.kf-flieger { fill: var(--accent-strong); stroke: var(--surface); stroke-width: 2.5; stroke-linejoin: round; pointer-events: none; }
 @keyframes kf-flug { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes kf-leuchten { 0% { filter: none; } 40% { filter: drop-shadow(0 0 7px var(--star)); } 100% { filter: drop-shadow(0 0 3px var(--star)); } }
 @keyframes kf-blinken { 50% { fill-opacity: 0.3; } }

@@ -5,7 +5,7 @@ import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
 import { RichText } from "../../ui/content/richText";
 import { Auftrag, Knopfleiste, RundenKopf, Rueckmeldung, leseZahl, useRunden, type Runden } from "./runden";
 import {
-  ANZAHL, EPS_WAHL, FF_FEHLER, FF_RUNDEN, N0, befund, folgenHinweis, folgenRunden, keinBandUrteil, pruefeBand, pruefeN, zahlText,
+  ANZAHL, EPS_WAHL, FF_FEHLER, FF_RUNDEN, N0, befund, folgenHinweis, folgenRunden, keinBandUrteil, pruefeBand, pruefeN, startLinie, zahlText,
   type FolgenRunde,
 } from "../folgenfaenger";
 import "./folgenfaenger.css";
@@ -26,10 +26,7 @@ export function Folgenfaenger({ stufe, onFertig }: SoloProps) {
 function RundeAnsicht({ runde, r }: { runde: FolgenRunde; r: Runden }) {
   const werte = useMemo(() => Array.from({ length: ANZAHL }, (_, i) => runde.folge.f(i + 1)), [runde]);
   const lo = Math.min(...werte), hi = Math.max(...werte);
-  // Start nahe der Mitte der letzten Glieder, aber auf 0,1 gerundet und nie genau auf dem Grenzwert
-  const letzte = werte.slice(-10);
-  let start = Math.round((letzte.reduce((a, b) => a + b, 0) / letzte.length + 0.15) * 10) / 10;
-  if (runde.folge.grenz != null && Math.abs(start - runde.folge.grenz) < 0.05) start += 0.3;
+  const [start] = useState(() => startLinie(runde.folge));
   const [g, setG] = useState(start);
   const [eps, setEps] = useState(runde.epsFest ?? 0.5);
   const [nText, setNText] = useState("");
@@ -110,7 +107,7 @@ function RundeAnsicht({ runde, r }: { runde: FolgenRunde; r: Runden }) {
   );
 }
 
-const B = 640, H = 290, RL = 50, RR = 14, RO = 14, RU = 30;
+const B = 640, H = 290, RL = 50, RR = 32, RO = 14, RU = 30;
 
 function Diagramm({ werte, g, eps, drin, onG }: { werte: number[]; g: number; eps: number; drin: boolean[]; onG?: (g: number) => void }) {
   const lo = Math.min(...werte, g - eps) , hi = Math.max(...werte, g + eps);
@@ -135,7 +132,7 @@ function Diagramm({ werte, g, eps, drin, onG }: { werte: number[]; g: number; ep
       <rect x={RL} y={RO} width={B - RL - RR} height={H - RO - RU} className="feld" />
       {ticks.map((y) => (<g key={y}><line x1={RL} x2={B - RR} y1={py(y)} y2={py(y)} className="gitter" /><text x={RL - 7} y={py(y) + 5} textAnchor="end" className="tick">{zahlText(y, 2)}</text></g>))}
       {[1, 10, 20, 30, 40].map((n) => <text key={n} x={px(n)} y={H - 10} textAnchor="middle" className="tick">{n}</text>)}
-      <text x={B - RR} y={H - 10} textAnchor="end" className="tick">n</text>
+      <text x={B - 6} y={H - 10} textAnchor="end" className="tick">n</text>
       {bandUnten > bandOben && <rect x={RL} y={bandOben} width={B - RL - RR} height={bandUnten - bandOben} className="band" />}
       {py(g) >= RO && py(g) <= H - RU && <line x1={RL} x2={B - RR} y1={py(g)} y2={py(g)} className="grenze" />}
       <line x1={px(N0)} x2={px(N0)} y1={RO} y2={H - RU} className="ab20" />

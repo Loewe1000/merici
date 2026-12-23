@@ -4,7 +4,8 @@
 .zs-zahl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
 .zs-zahl strong { font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent-strong); }
 .zs-zahl span { color: var(--muted); }
-.zs-reihe { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 6px; }
+.zs-reihe { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 560px) { .zs-reihe { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .zs-reihe button { width: 100%; min-height: 48px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; }
 .zs-reihe button.start { color: var(--muted); }
 .zs-reihe button.ziel { border-color: var(--accent-strong); border-width: 2.5px; font-weight: 800; }

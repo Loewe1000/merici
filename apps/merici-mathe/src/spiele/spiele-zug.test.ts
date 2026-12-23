@@ -92,23 +92,24 @@ test("Teilerjagd: Teiler, Regeln, Punkte", () => {
   assert.match(teilerjagd.zug(s, 1, { nimm: 7 }) as string, /kein Teiler mehr/);
 });
 
-test("Teilerjagd: Punktesumme bleibt 1 + … + N, nie Unentschieden", () => {
+test("Teilerjagd: Punkte und übrige Zahlen ergeben 1 + … + N, der Rest zählt für niemanden", () => {
   const rnd = zufall(11);
   for (const v of teilerjagd.varianten) for (let i = 0; i < 60; i++) {
     const { stand } = spiele(teilerjagd, v.id, [1, 1], (i % 2) as Sitz, rnd);
     const t = stand as TeilerStand;
-    assert.equal(t.punkte[0] + t.punkte[1], t.max * (t.max + 1) / 2);
-    assert.notEqual(t.punkte[0], t.punkte[1]);
+    const rest = (t.rest ?? []).reduce((a, b) => a + b, 0);
+    assert.equal(t.punkte[0] + t.punkte[1] + rest, t.max * (t.max + 1) / 2);
     assert.equal(zugMoeglich(t).length, 0);
   }
 });
 
-test("Teilerjagd: Stufe 3 schlägt Stufe 1 häufiger, bleibt aber schlagbar", () => {
+test("Teilerjagd: Stufe 3 schlägt Stufe 1 deutlich", () => {
   const rnd = zufall(5);
   let siege = 0;
   const n = 300;
   for (let i = 0; i < n; i++) if (spiele(teilerjagd, "bis30", [1, 3], (i % 2) as Sitz, rnd).sieger === 1) siege++;
-  assert.ok(siege > n * 0.55 && siege < n * 0.85, `Stufe 3 gewann ${siege} von ${n}`);
+  // gegen Zufall soll Stufe 3 klar stärker sein; dass sie schlagbar bleibt, prüft der letzte Test (kluges Rechnen als Anfänger)
+  assert.ok(siege > n * 0.85, `Stufe 3 gewann nur ${siege} von ${n}`);
 });
 
 test("Schräge Quadrate: Quadrate im Gitter und Flächen", () => {
@@ -194,5 +195,23 @@ test("Teilerjagd bis 14: „immer die größte mögliche Zahl“ reicht nicht, a
       if (st.sieger === 0) siege++;
     }
     assert.ok(siege < n * 0.7, `Stufe ${stufe}: die größte Zahl gewann ${siege} von ${n}`);
+  }
+});
+
+test("Teilerjagd: wer anfängt und immer „Zahl minus Teiler“ am größten wählt, schlägt auch Stufe 3", () => {
+  const rnd = zufall(23);
+  for (const variante of ["bis14", "bis18", "bis30"]) {
+    let siege = 0;
+    for (let i = 0; i < 40; i++) {
+      let st: TeilerStand = teilerjagd.start(variante, rnd, 0);
+      while (teilerjagd.amZug(st) !== null) {
+        const s = teilerjagd.amZug(st) as Sitz;
+        const gewinn = (n: number) => n - echteTeiler(n).filter((d) => st.besitz[d] === null).reduce((a, b) => a + b, 0);
+        const nimm = s === 0 ? zugMoeglich(st).reduce((a, b) => (gewinn(b) >= gewinn(a) ? b : a)) : teilerjagd.appZug(st, 1, 3, rnd).nimm;
+        st = teilerjagd.zug(st, s, { nimm }) as TeilerStand;
+      }
+      if (st.sieger === 0) siege++;
+    }
+    assert.ok(siege >= 36, `${variante}: nur ${siege} von 40`);
   }
 });

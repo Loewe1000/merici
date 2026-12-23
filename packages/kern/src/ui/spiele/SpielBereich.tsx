@@ -3,11 +3,15 @@
 // Sterne: höchste Stufe, auf der das Kind gegen die App gewonnen hat (je Variante). Keine Ranglisten.
 import { useCallback, useEffect, useState } from "react";
 import { Lightbulb } from "lucide-react";
+import { Finale } from "./gefuehl/Finale";
+import { useGefuehl } from "./gefuehl/kontext";
+import { Titelkarte } from "./gefuehl/Titelkarte";
+import { weltVon } from "./gefuehl/welten";
 import { SPIELE } from "../../spiele";
 import type { GegnerStufe, Sitz } from "../../spiele/types";
 import { NimBrett } from "./NimBrett";
 import { SchiffeBrett } from "./SchiffeBrett";
-import { BRETTER, registriereSpielUi, SOLO_UI } from "./registry";
+import { BRETTER, registriereSpielUi, SOLO_UI, WELTEN } from "./registry";
 import { SoloBereich } from "./SoloBereich";
 import { SpielRahmen } from "./SpielRahmen";
 import { useAppPartie, useRaumPartie, type Partie } from "./partie";
@@ -53,7 +57,7 @@ function ZugSpielBereich({ spiel, angemeldet }: { spiel: string; angemeldet: boo
     return (
       <SpielRahmen spiel={`${spiel}:${variante}`} zurueck="Spiele" onZurueck={() => setAnsicht({ art: "wahl" })}
         chip={`Gegen die App · Stufe ${ansicht.stufe}`} anleitung={<VarianteAnleitung v={def.varianten.find((v) => v.id === variante)} />}>
-        <AppPartie key={ansicht.runde} spiel={spiel} variante={variante} stufe={ansicht.stufe} beginnt={ansicht.beginnt} onEnde={ende}
+        <AppPartie key={`${ansicht.stufe}-${ansicht.runde}`} spiel={spiel} variante={variante} stufe={ansicht.stufe} beginnt={ansicht.beginnt} onEnde={ende}
           nochmal={() => setAnsicht({ ...ansicht, runde: ansicht.runde + 1 })}
           naechste={ansicht.stufe < 3 ? () => { const s = (ansicht.stufe + 1) as GegnerStufe; setStufe(s); setAnsicht({ ...ansicht, stufe: s, runde: 1 }); } : undefined} />
       </SpielRahmen>
@@ -69,8 +73,12 @@ function ZugSpielBereich({ spiel, angemeldet }: { spiel: string; angemeldet: boo
     );
   }
 
+  const welt = WELTEN[spiel] ?? weltVon(spiel);
   return (
-    <section className="spiel-bereich spiel-start">
+    <section className="spiel-bereich spiel-start" data-welt={welt}>
+      <div className="sg-start">
+      <Titelkarte spiel={spiel} titel={def.titel} welt={welt} />
+      <div className="sg-start-wahl">
       <fieldset className="spiel-wahl">
         <legend>Welches Spiel?</legend>
         {def.varianten.map((v) => (
@@ -81,7 +89,7 @@ function ZugSpielBereich({ spiel, angemeldet }: { spiel: string; angemeldet: boo
           </label>
         ))}
       </fieldset>
-      <fieldset className="spiel-wahl">
+      <fieldset className="spiel-wahl klein">
         <legend>Welche Stufe?</legend>
         {STUFEN.map((s) => (
           <label key={s.stufe} className={"spiel-karte" + (stufe === s.stufe ? " gewaehlt" : "")}>
@@ -102,6 +110,8 @@ function ZugSpielBereich({ spiel, angemeldet }: { spiel: string; angemeldet: boo
       </fieldset>
       <p className="spiel-ziel">{(() => { const z = def.varianten.find((v) => v.id === variante)?.ziel; return z ? z + " " : ""; })()}Gewinnst du auf Stufe {stufe}, bekommst du {stufe === 1 ? "einen Stern" : `${stufe} Sterne`}.</p>
       <div className="spiel-los"><button type="button" className="button primary big" onClick={() => setAnsicht({ art: "app", stufe, beginnt, runde: 1 })}>Los geht’s</button></div>
+      </div>
+      </div>
       {angemeldet && <ZuZweit spiel={spiel} variante={variante} onRaum={(raum) => setAnsicht(raum.gegner ? { art: "zwei", raum } : { art: "warten", raum })} />}
     </section>
   );
@@ -119,24 +129,34 @@ function Brett({ spiel, partie }: { spiel: string; partie: Partie<unknown, unkno
 
 function AppPartie({ spiel, variante, stufe, beginnt, onEnde, nochmal, naechste }: { spiel: string; variante: string; stufe: GegnerStufe; beginnt: Sitz; onEnde: (g: boolean) => void; nochmal: () => void; naechste?: () => void }) {
   const partie = useAppPartie<unknown, unknown>(spiel, variante, stufe, beginnt, onEnde);
+  useSieg(partie.sieger === partie.sitz);
+  const tipp = SPIELE[spiel]?.tippNachNiederlage;
   return (
     <>
       <Brett spiel={spiel} partie={partie} />
       {partie.sieger !== null && (
-        <div className={"spiel-ende" + (partie.sieger === 0 ? " geschafft" : "")}>
-          {partie.sieger === 0
-            ? <p><strong>Stufe {stufe} geschafft!</strong> <span className="spiel-sterne" aria-label={`${stufe} von 3 Sternen`}>{"★".repeat(stufe)}{"☆".repeat(3 - stufe)}</span> {stufe < 3 ? "Traust du dich an die nächste Stufe?" : "Das war die schwerste Stufe."}</p>
-            : <p>Diesmal hat die App gewonnen.</p>}
-          {partie.sieger !== 0 && SPIELE[spiel]?.tippNachNiederlage && <details className="spiel-tipp"><summary><Lightbulb size={18} aria-hidden="true" /> Tipp</summary><p>{SPIELE[spiel]?.tippNachNiederlage}</p></details>}
-          <div className="spiel-knoepfe">{partie.sieger === 0 && naechste && <button type="button" className="button primary" onClick={naechste}>Stufe {stufe + 1}</button>}<button type="button" className={"button" + (partie.sieger === 0 && naechste ? "" : " primary")} onClick={nochmal}>Nochmal</button></div>
-        </div>
+        <Finale geschafft={partie.sieger === 0} stufe={stufe}
+          titel={partie.sieger === 0 ? `Stufe ${stufe} geschafft!` : "Diesmal hat die App gewonnen."}
+          text={<p>{partie.sieger === 0 ? (stufe < 3 ? "Traust du dich an die nächste Stufe?" : "Das war die schwerste Stufe.") : "Gut gekämpft. Gleich noch eine Runde?"}</p>}
+          extra={partie.sieger !== 0 && tipp ? <details className="spiel-tipp"><summary><Lightbulb size={18} aria-hidden="true" /> Tipp</summary><p>{tipp}</p></details> : undefined}
+          knoepfe={<>
+            {partie.sieger === 0 && naechste && <button type="button" className="button primary" onClick={naechste}>Stufe {stufe + 1}</button>}
+            <button type="button" className={"button" + (partie.sieger === 0 && naechste ? "" : " primary")} onClick={nochmal}>Nochmal</button>
+          </>} />
       )}
     </>
   );
 }
 
+/** Funken auf dem Brett, sobald das Kind gewonnen hat */
+function useSieg(gewonnen: boolean) {
+  const { melde } = useGefuehl();
+  useEffect(() => { if (gewonnen) melde("sieg"); }, [gewonnen, melde]);
+}
+
 function RaumPartie({ raum }: { raum: RaumSicht }) {
   const partie = useRaumPartie<unknown, unknown>(raum);
+  useSieg(partie.sieger === partie.sitz);
   const meldung = partie.stoerung ?? (partie.verlassen && partie.sieger === null ? `${partie.gegner} hat das Spiel verlassen.` : null);
   // Störung oder „verlassen“ ersetzt die Statuszeile des Bretts (immer genau eine Statuszeile, spiele.css: .spiel-gestoert)
   return (

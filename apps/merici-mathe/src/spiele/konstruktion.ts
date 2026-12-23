@@ -38,6 +38,19 @@ export const WERKZEUG_INFO: Record<Werkzeug, { name: string; anleitung: string; 
   parallele: { name: "Parallele", anleitung: "Tippe auf einen Punkt, dann auf eine Gerade.", schritte: 1 },
 };
 
+/** was als Nächstes anzutippen ist, je nach Zahl der schon gewählten Punkte */
+export const WERKZEUG_SCHRITTE: Record<Werkzeug, string[]> = {
+  punkt: ["Tippe auf einen Schnittpunkt oder auf eine Linie."],
+  gerade: ["Tippe auf den ersten Punkt.", "Tippe auf den zweiten Punkt."],
+  kreis: ["Tippe auf den Mittelpunkt.", "Tippe auf einen Punkt des Kreises oder ins Freie."],
+  abgreifen: ["Tippe auf den ersten Punkt des Abstands.", "Tippe auf den zweiten Punkt des Abstands.", "Tippe auf den Mittelpunkt des Kreises."],
+  mittelsenkrechte: ["Tippe auf den ersten Punkt.", "Tippe auf den zweiten Punkt."],
+  mittelpunkt: ["Tippe auf den ersten Punkt.", "Tippe auf den zweiten Punkt."],
+  senkrechte: ["Tippe auf einen Punkt.", "Tippe jetzt auf eine Gerade."],
+  parallele: ["Tippe auf einen Punkt.", "Tippe jetzt auf eine Gerade."],
+  winkelhalbierende: ["Tippe auf einen Punkt des ersten Schenkels.", "Tippe auf den Scheitel.", "Tippe auf einen Punkt des zweiten Schenkels."],
+};
+
 // ---------------------------------------------------------------------------
 // Geometrie
 
@@ -223,6 +236,16 @@ function strecke(rnd: () => number, lmin: number, lmax: number, yMin = 2, yMax =
   return [[3, 3], [9, 3]];
 }
 
+/** Strecke für das gleichseitige Dreieck: beide Kreise mit Radius AB liegen ganz auf der Zeichenfläche */
+function gleichseitStrecke(rnd: () => number): [Pt, Pt] {
+  for (let i = 0; i < 2000; i++) {
+    const [a, b] = strecke(rnd, 3, 3.8, 3.5, 6.5);
+    const l = abst(a, b);
+    if ([a, b].every((p) => p[0] >= l && p[0] <= BREITE - l && p[1] >= l && p[1] <= HOEHE - l)) return [a, b];
+  }
+  return [[4.2, 5], [7.8, 5]];
+}
+
 const zielPunkt = (p: Pt): Ziel => ({ art: "punkt", p });
 const zielGerade = (g: { a: Pt; b: Pt }): Ziel => ({ art: "gerade", a: g.a, b: g.b });
 const zielKreis = (m: Pt, r: number): Ziel => ({ art: "kreis", m, r });
@@ -241,7 +264,7 @@ export const AUFGABEN: Record<GegnerStufe, Aufgabe[]> = {
       tipp: "Alle Seiten sind so lang wie AB. Welche Punkte sind von A genau so weit entfernt wie B?",
       meister: 2, merke: "Die beiden Kreise mit Radius AB schneiden sich in C. Es gibt zwei solche Punkte, oberhalb und unterhalb von AB.",
       start: (rnd) => {
-        const [a, b] = strecke(rnd, 3.5, 5, 3, 4.5);
+        const [a, b] = gleichseitStrecke(rnd);
         const h = abst(a, b) * Math.sqrt(3) / 2, n = mul(normal(sub(b, a)), 1 / abst(a, b));
         const m = mitte(a, b);
         return { objs: [S(a, b), P(a, "A"), P(b, "B")], ziel: [[zielPunkt(add(m, mul(n, h))), zielPunkt(add(m, mul(n, -h)))]] };

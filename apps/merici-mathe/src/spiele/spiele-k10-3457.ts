@@ -16,7 +16,7 @@ export const SPIELE_K10_3457: SpielAnmeldung[] = [
     solo: {
       id: "algenbluete",
       titel: "Algenblüte",
-      kurz: "Im See wachsen die Algen jede Woche. Plane 12 Wochen mit Filter, Nährstoffsperre und Sonnensegel.",
+      kurz: "Im See wachsen die Algen jede Woche. Plane 12 Wochen mit Maßnahmen, damit es am Ende nicht zu viele sind.",
       stufen: {
         1: "Filter und Nährstoffsperre, mit Vorschau der Kurve beim Planen.",
         2: "Auch ein Sonnensegel. Punkte kommen dazu, ohne Vorschau.",
@@ -46,14 +46,14 @@ export const SPIELE_K10_3457: SpielAnmeldung[] = [
     solo: {
       id: "verpackungs-designer",
       titel: "Verpackungs-Designer",
-      kurz: "Entwirf eine Dose, einen Karton oder eine Trinkflasche für ein vorgegebenes Volumen. Stelle die Maße ein, rechne Volumen und Oberfläche selbst aus und tippe beide Werte ein.",
+      kurz: "Entwirf Verpackungen für ein vorgegebenes Volumen und rechne aus, wie viel Material sie brauchen.",
       stufen: {
         1: "Zylinder, Quader und offener Eimer: Volumen und Oberfläche mit einfachen Formeln.",
         2: "Spitztüte und Geschenkpackung mit Mantellinie s (Pythagoras) und ein Zylinder.",
         3: "Zusammengesetzte Körper: Trinkflasche (Zylinder mit Halbkugel), Keksdose mit Kegeldeckel, Eistüte.",
       },
       ziel: "Deine Rechnung darf um höchstens 2 % abweichen, dein Körper um höchstens 5 % vom gewünschten Volumen.",
-      anleitung: "Stelle die Maße mit den Reglern ein. Rechne Volumen und Oberfläche selbst aus und tippe beide Werte ein.",
+      anleitung: "Stelle die Maße ein, rechne das Volumen aus und mache die Füllprobe. Passt der Körper, rechnest du die Oberfläche. Nimm einen Taschenrechner.",
     },
   },
   {
@@ -68,7 +68,7 @@ export const SPIELE_K10_3457: SpielAnmeldung[] = [
         3: "Auch Folgen ohne Grenzwert: Dort passt kein schmales Band.",
       },
       ziel: "Schaffe 5 Runden mit höchstens 2 Fehlern.",
-      anleitung: "Setze die Linie auf die richtige Höhe: Tippe ins Bild oder nutze die Knöpfe. Das Bild reicht nur bis n = 40. In Stufe 2 rechnest du weiter.",
+      anleitung: "Setze die Linie auf die richtige Höhe: Tippe ins Bild oder nutze die Knöpfe. Das Bild zeigt nur die Glieder bis n = 40, die Folge geht danach weiter.",
     },
   },
 ];

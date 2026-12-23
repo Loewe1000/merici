@@ -11,9 +11,9 @@ const cm = (n: number) => `${n}${NBSP}cm`;
 const cm2 = (n: number) => `${n}${NBSP}cm²`;
 const F = (n: number, grund?: string): Haelfte => ({ text: cm2(n), wert: `F:${n}`, grund });
 const U = (n: number, grund?: string): Haelfte => ({ text: cm(n), wert: `U:${n}`, grund });
-const G_UMFANG_ALS_FLAECHE = "Das sieht nach dem Umfang aus. Die Fläche rechnest du anders.";
-const G_ADDIERT = "Hier wurden die Seiten addiert. Für die Fläche musst du malnehmen.";
-const G_FLAECHE_ALS_UMFANG = "Das ist eine Fläche. Der Umfang ist der Weg einmal rundherum.";
+const G_UMFANG_ALS_FLAECHE = "Diese Zahl kommt beim Umfang heraus. Die Fläche rechnest du anders.";
+const G_ADDIERT = "Diese Zahl kommt heraus, wenn man die Seiten addiert. Für die Fläche musst du malnehmen.";
+const G_FLAECHE_ALS_UMFANG = "Diese Zahl kommt heraus, wenn man die Fläche ausrechnet. Der Umfang ist der Weg einmal rundherum.";
 const G_HALB = "Das ist erst ein Teil vom Weg. Der Umfang geht einmal rundherum.";
 const flaeche = (text: string, n: number): Haelfte => ({ text, wert: `F:${n}` });
 const umfang = (text: string, n: number): Haelfte => ({ text, wert: `U:${n}` });
@@ -47,7 +47,7 @@ function lFigur(rnd: () => number): { w: number; h: number; c: number; d: number
 function lF(rnd: () => number): Paar {
   const { w, h, c, d, beschreibung } = lFigur(rnd);
   const f = w * h - c * d;
-  return { a: flaeche(`Fläche ${beschreibung}`, f), b: F(f), ablenker: [F(w * h, "Die Ecke ist hier noch nicht abgezogen."), F(2 * (w + h), G_UMFANG_ALS_FLAECHE)] };
+  return { a: flaeche(`Fläche ${beschreibung}`, f), b: F(f), ablenker: [F(w * h, "Bei dieser Zahl ist die Ecke noch nicht abgezogen."), F(2 * (w + h), G_UMFANG_ALS_FLAECHE)] };
 }
 function lU(rnd: () => number): Paar {
   const { w, h, c, d, beschreibung } = lFigur(rnd);
@@ -83,7 +83,7 @@ export const FLAECHEN_DOMINO: DominoSpiel = {
     const gen = stufe === 1 ? [rechteckF, quadratF, rechteckF]
       : stufe === 2 ? [rechteckF, quadratF, rechteckU, quadratU]
         : [lF, lU, lF, lU, quadratAusUmfang, rechteckAusFlaeche, rechteckF, rechteckU];
-    for (let i = 0; i < 60; i++) out.push(waehle(rnd, gen)(rnd));
+    for (let i = 0; i < 60; i++) out.push({ ...waehle(rnd, gen)(rnd), grundNurBeiA: true });
     return out;
   },
   spez: {

@@ -161,23 +161,38 @@ export function erzeugeSchatzRunde(stufe: GegnerStufe, rnd: () => number): Schat
     const msenk = (x: Objekt, y: Objekt): Ort => ({ typ: "gerade", p: [(x.pt[0] + y.pt[0]) / 2, (x.pt[1] + y.pt[1]) / 2], d: [-(y.pt[1] - x.pt[1]), y.pt[0] - x.pt[0]] });
     const hinweise: Hinweis[] = arten.map((art): Hinweis => {
       if (art === "mittelsenkrechte") {
-        const opt = (x: Objekt, y: Objekt, richtig: boolean): Option => ({ text: `Senkrecht zur Strecke ${x.name}–${y.name}, durch ihre Mitte`, ort: msenk(x, y), richtig, ist: `die Mittelsenkrechte von ${x.name} und ${y.name}. Ihre Punkte sind gleich weit von ${x.name} und ${y.name}` });
-        const verb: Option = { text: `Die Gerade, die ${A.name} und ${B.name} verbindet`, ort: { typ: "gerade", p: A.pt, d: diff(B.pt, A.pt) }, richtig: false, ist: `die Gerade durch ${A.name} und ${B.name}. Sie verbindet die beiden Orte, sie steht nicht senkrecht auf der Strecke` };
-        return { art, text: `Der Schatz ist gleich weit ${A.von} und ${B.von} entfernt.`, optionen: [opt(A, B, true), opt(A, C, false), opt(B, C, false), verb] };
+        // Alle vier Möglichkeiten nennen dieselben zwei Orte: entscheidend ist, welche Linie „gleich weit“ bedeutet.
+        const paar = `${A.name} und ${B.name}`;
+        const zwischen = msenk(A, B) as Extract<Ort, { typ: "gerade" }>;
+        const optionen: Option[] = [
+          { text: `Mittelsenkrechte der Strecke ${A.name}–${B.name}`, ort: zwischen, richtig: true, ist: `die Mittelsenkrechte von ${paar}. Ihre Punkte sind gleich weit von ${paar}` },
+          { text: `Gerade durch ${paar}`, ort: { typ: "gerade", p: A.pt, d: diff(B.pt, A.pt) }, richtig: false, ist: `die Gerade durch ${paar}. Sie verbindet die beiden Orte, sie steht nicht senkrecht auf der Strecke` },
+          { text: `Kreis mit der Strecke ${A.name}–${B.name} als Durchmesser`, ort: { typ: "kreis", m: zwischen.p, r: norm(diff(B.pt, A.pt)) / 2 }, richtig: false, ist: `der Kreis über der Strecke. Nur seine Mitte ist sicher gleich weit von ${paar} entfernt` },
+          { text: `Kreis um ${A.name} durch ${B.name}`, ort: { typ: "kreis", m: A.pt, r: norm(diff(B.pt, A.pt)) }, richtig: false, ist: `der Kreis um ${A.name} durch ${B.name}. Seine Punkte sind gleich weit von ${A.name}, der Abstand zum anderen Ort ändert sich` },
+        ];
+        return { art, text: `Der Schatz ist gleich weit ${A.von} und ${B.von} entfernt.`, optionen };
       }
       if (art === "winkelhalbierende") {
         const senk = (d: Pt): Pt => [-d[1], d[0]];
         const opts: Option[] = [
-          { text: "Teilt den Winkel zwischen den Wegen in zwei gleich große Winkel", ort: { typ: "gerade", p: q, d: wp.w, halb: true }, richtig: true, ist: "die Winkelhalbierende" },
-          { text: "Steht senkrecht auf Weg 1, durch die Kreuzung", ort: { typ: "gerade", p: q, d: strahlRichtung(senk(wp.d1), wp.w), halb: true }, richtig: false, ist: "die Senkrechte zu Weg 1, sie teilt den Winkel nicht" },
-          { text: "Steht senkrecht auf Weg 2, durch die Kreuzung", ort: { typ: "gerade", p: q, d: strahlRichtung(senk(wp.d2), wp.w), halb: true }, richtig: false, ist: "die Senkrechte zu Weg 2, sie teilt den Winkel nicht" },
-          { text: "Teilt den Winkel neben dem Wegwinkel (Nebenwinkel) in zwei gleiche Teile", ort: { typ: "gerade", p: q, d: senk(wp.w), halb: true }, richtig: false, ist: "die Winkelhalbierende des Nebenwinkels. Sie liegt außerhalb des Winkels zwischen den Wegen" },
+          { text: "Winkelhalbierende des Winkels zwischen den Wegen", ort: { typ: "gerade", p: q, d: wp.w, halb: true }, richtig: true, ist: "die Winkelhalbierende" },
+          { text: "Senkrechte zu Weg 1 durch die Kreuzung", ort: { typ: "gerade", p: q, d: strahlRichtung(senk(wp.d1), wp.w), halb: true }, richtig: false, ist: "die Senkrechte zu Weg 1, sie teilt den Winkel nicht" },
+          { text: "Senkrechte zu Weg 2 durch die Kreuzung", ort: { typ: "gerade", p: q, d: strahlRichtung(senk(wp.d2), wp.w), halb: true }, richtig: false, ist: "die Senkrechte zu Weg 2, sie teilt den Winkel nicht" },
+          { text: "Winkelhalbierende des Nebenwinkels", ort: { typ: "gerade", p: q, d: senk(wp.w), halb: true }, richtig: false, ist: "die Winkelhalbierende des Nebenwinkels. Sie liegt außerhalb des Winkels zwischen den Wegen" },
         ];
         return { art, text: "Der Schatz ist gleich weit von beiden Wegen und liegt zwischen ihnen.", optionen: opts };
       }
+      // Kreis: Radius, Durchmesser und zwei Geraden mit „genau r Kästchen“ bei einem Punkt
       const r = kr.d;
-      const kreis = (x: Objekt, radius: number, richtig: boolean): Option => ({ text: `Kreis um ${x.name} mit Radius ${radius}`, ort: { typ: "kreis", m: x.pt, r: radius }, richtig, ist: `der Kreis um ${x.name} mit Radius ${radius}. Alle seine Punkte sind ${radius} Kästchen von ${x.name} entfernt` });
-      return { art, text: `Der Schatz ist genau ${r} Kästchen ${C.von} entfernt.`, optionen: [kreis(C, r, true), kreis(A, r, false), kreis(B, r, false), kreis(C, r + 2, false)] };
+      const kreis = (radius: number, text: string, richtig: boolean): Option => ({ text, ort: { typ: "kreis", m: C.pt, r: radius }, richtig, ist: `der Kreis um ${C.name} mit Radius ${String(radius).replace(".", ",")}. Alle seine Punkte sind ${String(radius).replace(".", ",")} Kästchen von ${C.name} entfernt` });
+      // die Geraden liegen auf der Seite, auf der der Schatz nicht liegt
+      const dy = P[1] > C.pt[1] ? -r : r, dx = P[0] > C.pt[0] ? -r : r;
+      return { art, text: `Der Schatz ist genau ${r} Kästchen ${C.von} entfernt.`, optionen: [
+        kreis(r, `Kreis um ${C.name} mit Radius ${r}`, true),
+        kreis(r / 2, `Kreis um ${C.name} mit Durchmesser ${r}`, false),
+        { text: `Waagerechte Gerade ${r} Kästchen ${dy < 0 ? "unter" : "über"} ${C.name}`, ort: { typ: "gerade", p: [C.pt[0], C.pt[1] + dy], d: [1, 0] }, richtig: false, ist: `eine Gerade. Nur ein Punkt auf ihr ist genau ${r} Kästchen von ${C.name} entfernt` },
+        { text: `Senkrechte Gerade ${r} Kästchen ${dx < 0 ? "links" : "rechts"} von ${C.name}`, ort: { typ: "gerade", p: [C.pt[0] + dx, C.pt[1]], d: [0, 1] }, richtig: false, ist: `eine Gerade. Nur ein Punkt auf ihr ist genau ${r} Kästchen von ${C.name} entfernt` },
+      ] };
     });
 
     // Prüfung: jede falsche Option verfehlt den Schatz, die richtigen gehen durch ihn

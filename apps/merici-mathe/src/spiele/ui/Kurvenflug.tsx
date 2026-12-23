@@ -1,15 +1,15 @@
 // Kurvenflug: Baustein für Spiele mit Funktionsparametern (Logik: ../kurvenflug.ts). Das Kind stellt die Parameter mit
 // Plus/Minus-Knöpfen oder im Zahlfeld ein und feuert; die Kurve wird gezeichnet, getroffene Ziele leuchten. Stufe 1 zeigt beim
-// Regeln eine Live-Vorschau, höhere Stufen nicht. Kein Ziehen nötig, alle Knöpfe mindestens 44 px.
+// Regeln in Runde 1 eine Live-Vorschau, sonst nicht. Kein Ziehen nötig, alle Knöpfe mindestens 44 px.
 // Spiele: LaserRaetsel (Kl. 8), ParabelTreffer (Kl. 9), Wellenreiter (Kl. 10), ParameterSchuetze (Kl. 11).
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Crosshair, Lock, Minus, Plus } from "lucide-react";
 import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
 import { RichText } from "../../ui/content/richText";
 import { Auftrag, Knopfleiste, RundenKopf, Rueckmeldung, leseZahl, useRunden, zufall, type Runden } from "./runden";
 import {
-  STUFEN, baueRunden, bauen, lesePi, piKoeffText, rueckmeldung, schiesse, termTex, wert, xText, zahlText,
-  type Ergebnis, type KRunde, type KurvenSpiel, type ParamDef, type Werte,
+  STUFEN, baueRunden, bauen, besterPlatz, zielPlaetze, lesePi, piKoeffText, rueckmeldung, schiesse, termTex, wert, xText, zahlText,
+  type Ergebnis, type Kasten, type KRunde, type KurvenSpiel, type ParamDef, type Werte,
 } from "../kurvenflug";
 import "./kurvenflug.css";
 
@@ -20,7 +20,60 @@ const RAND = { l: 44, r: 18, t: 16, b: 32 };
 
 interface Spur { werte: Werte; nr: number }
 
-function Plot({ runde, live, spuren, ergebnis, kompakt }: { runde: KRunde; live?: Werte | null; spuren?: Spur[]; ergebnis?: Ergebnis | null; kompakt?: boolean }) {
+/** Wie die Spiele ihren Schuss nennen */
+const WORTE: Record<KurvenSpiel, { knopf: string; zahl: string; einmal: string; mehr: (n: number) => string }> = {
+  laser: { knopf: "Feuern", zahl: "Schüsse", einmal: "mit einem Schuss", mehr: (n) => `mit ${n} Schüssen` },
+  parabel: { knopf: "Werfen", zahl: "Würfe", einmal: "mit einem Wurf", mehr: (n) => `mit ${n} Würfen` },
+  welle: { knopf: "Losfliegen", zahl: "Flüge", einmal: "mit einem Flug", mehr: (n) => `mit ${n} Flügen` },
+  potenz: { knopf: "Feuern", zahl: "Schüsse", einmal: "mit einem Schuss", mehr: (n) => `mit ${n} Schüssen` },
+};
+
+/** Dauer des Fluges in ms, gleich wie die Animation der Linie (kf-flug in kurvenflug.css) */
+const FLUGZEIT = 900;
+type Punkt = [number, number];
+
+/** Ball oder Gleiter fliegt einmal an der sichtbaren Bahn entlang und bleibt am Ende stehen */
+function Flieger({ art, strecken }: { art: "ball" | "gleiter"; strecken: Punkt[][] }) {
+  const ref = useRef<SVGGElement>(null);
+  const bahn = useRef(strecken);
+  useEffect(() => {
+    // Weglänge je Punkt; Sprünge zwischen zwei Stücken zählen nicht mit
+    const weg: { p: Punkt; l: number; winkel: number }[] = [];
+    let l = 0;
+    for (const s of bahn.current) s.forEach((p, i) => {
+      const vor = s[i - 1] ?? p, nach = s[i + 1] ?? p;
+      l += Math.hypot(p[0] - vor[0], p[1] - vor[1]);
+      weg.push({ p, l, winkel: (Math.atan2(nach[1] - vor[1], nach[0] - vor[0]) * 180) / Math.PI });
+    });
+    if (!weg.length) return;
+    const setze = (anteil: number) => {
+      const q = weg.find((x) => x.l >= anteil * l) ?? weg[weg.length - 1];
+      ref.current?.setAttribute("transform", `translate(${q.p[0].toFixed(1)} ${q.p[1].toFixed(1)}) rotate(${q.winkel.toFixed(1)})`);
+    };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setze(1); return; }
+    let start: number | null = null;
+    let bild = 0;
+    const lauf = (t: number) => {
+      start ??= t;
+      const anteil = Math.min(1, (t - start) / FLUGZEIT);
+      setze(anteil);
+      if (anteil < 1) bild = requestAnimationFrame(lauf);
+    };
+    setze(0);
+    bild = requestAnimationFrame(lauf);
+    return () => cancelAnimationFrame(bild);
+  }, []);
+  if (!strecken.length) return null;
+  return (
+    <g ref={ref} className="kf-flieger" aria-hidden="true">
+      {art === "ball"
+        ? <circle r={10} />
+        : <path d="M16 0 L-12 -11 L-5 0 L-12 11 Z" />}
+    </g>
+  );
+}
+
+function Plot({ runde, live, loesung, spuren, ergebnis, kompakt }: { runde: KRunde; live?: Werte | null; loesung?: Werte | null; spuren?: Spur[]; ergebnis?: Ergebnis | null; kompakt?: boolean }) {
   const f = runde.fenster;
   const pw = BREITE - RAND.l - RAND.r;
   const sx = pw / (f.x1 - f.x0);
@@ -46,6 +99,22 @@ function Plot({ runde, live, spuren, ergebnis, kompakt }: { runde: KRunde; live?
     return d;
   };
 
+  // Sichtbare Stücke der Bahn: Linie und Flugobjekt laufen darauf gleich schnell
+  const sichtbar = (w: Werte): Punkt[][] => {
+    const stuecke: Punkt[][] = [];
+    let offen = false;
+    const n = 480;
+    for (let i = 0; i <= n; i++) {
+      const x = f.x0 + ((f.x1 - f.x0) * i) / n;
+      const y = wert(runde, w, x);
+      if (!Number.isFinite(y) || y < f.y0 - 0.2 || y > f.y1 + 0.2) { offen = false; continue; }
+      if (!offen) stuecke.push([]);
+      offen = true;
+      stuecke[stuecke.length - 1].push([px(x), py(y)]);
+    }
+    return stuecke;
+  };
+
   const xTicks: number[] = [];
   for (let k = Math.ceil(f.x0 / f.xTeil - 1e-9); k * f.xTeil <= f.x1 + 1e-9; k++) xTicks.push(k * f.xTeil);
   const yTicks: number[] = [];
@@ -55,6 +124,40 @@ function Plot({ runde, live, spuren, ergebnis, kompakt }: { runde: KRunde; live?
   const letzte = spuren && spuren.length ? spuren[spuren.length - 1] : null;
   const ring = Math.max(11, runde.tol * Math.min(sx, sy));
   const stern = runde.spiel === "laser";
+  const flug = letzte ? sichtbar(letzte.werte) : [];
+  const flieger = runde.spiel === "parabel" ? "ball" : runde.spiel === "welle" ? "gleiter" : null;
+
+  // Beschriftungen so setzen, dass sie sich nicht gegenseitig, keine Ringe, Wände oder Achsenzahlen verdecken
+  const rahmen: Kasten = { x: RAND.l, y: RAND.t, w: pw, h: ph };
+  const belegt: Kasten[] = [];
+  const ringR = ring + (stern ? 3 : 0);
+  for (const z of runde.ziele) belegt.push({ x: px(z.x) - ringR, y: py(z.y) - ringR, w: 2 * ringR, h: 2 * ringR });
+  for (const w of runde.waende) {
+    const von = Math.max(w.von, f.y0), bis = Math.min(w.bis, f.y1);
+    belegt.push({ x: px(w.x) - 7, y: py(bis), w: 14, h: py(von) - py(bis) });
+  }
+  if (!kompakt) {
+    for (const x of xTicks) belegt.push({ x: px(x) - 16, y: (nullY ? py(0) : RAND.t + ph) + 3, w: 32, h: 17 });
+    for (const y of yTicks) belegt.push({ x: (nullX ? px(0) : RAND.l) - 30, y: py(y) - 8, w: 24, h: 16 });
+  }
+  const zielTexte = kompakt ? [] : runde.ziele.map((z) => {
+    const text = `${z.name}(${xText(runde, z.x)} | ${zahlText(z.y)})`;
+    const plaetze = zielPlaetze(px(z.x), py(z.y), ringR, text.length * 9, 19);
+    const k = plaetze[besterPlatz(plaetze, belegt, rahmen)];
+    belegt.push(k);
+    return { text, k };
+  });
+  const wandTexte = kompakt ? [] : runde.waende.map((w) => {
+    const von = Math.max(w.von, f.y0), bis = Math.min(w.bis, f.y1);
+    const breit = runde.wandName.length * 9;
+    const plaetze = [0.5, 0.75, 0.25, 0.9, 0.1].flatMap((t) => {
+      const y = py(bis) + t * (py(von) - py(bis)) - 9;
+      return [{ x: px(w.x) + 11, y, w: breit, h: 18 }, { x: px(w.x) - 11 - breit, y, w: breit, h: 18 }];
+    });
+    const k = plaetze[besterPlatz(plaetze, belegt, rahmen)];
+    belegt.push(k);
+    return k;
+  });
 
   return (
     <svg viewBox={`0 0 ${BREITE} ${hoehe}`} className={"kf-svg" + (kompakt ? " kompakt" : "")} role="img" aria-label="Koordinatensystem mit Zielen und der geflogenen Kurve">
@@ -76,26 +179,24 @@ function Plot({ runde, live, spuren, ergebnis, kompakt }: { runde: KRunde; live?
           <path key={"alt" + s.nr} d={bahn(s.werte)} className="kf-bahn alt" style={{ opacity: 0.18 + (0.22 * (i + 1)) / alle.length }} />
         ))}
         {live && <path d={bahn(live)} className="kf-bahn live" />}
-        {letzte && <path key={"flug" + letzte.nr} d={bahn(letzte.werte)} className="kf-bahn flug" pathLength={1} />}
+        {loesung && <path d={bahn(loesung)} className="kf-bahn loesung" />}
+        {letzte && <path key={"flug" + letzte.nr} d={flug.map((s) => "M" + s.map(([a, b]) => `${a.toFixed(1)} ${b.toFixed(1)}`).join("L")).join("")} className="kf-bahn flug" pathLength={1} />}
       </g>
-      {!kompakt && runde.waende.map((w, i) => {
-        const von = Math.max(w.von, f.y0), bis = Math.min(w.bis, f.y1);
-        const rechts = px(w.x) < RAND.l + pw - 90;
-        return <text key={"wt" + i} x={px(w.x) + (rechts ? 12 : -12)} y={(py(von) + py(bis)) / 2 + 5} textAnchor={rechts ? "start" : "end"} className="kf-wandtext">{runde.wandName}</text>;
-      })}
+      {wandTexte.map((k, i) => <text key={"wt" + i} x={k.x} y={k.y + 14} className="kf-wandtext">{runde.wandName}</text>)}
       {runde.ziele.map((z, i) => {
         const zustand = ergebnis ? (ergebnis.treffer[i] ? " treffer" : " daneben") : "";
         const cx = px(z.x), cy = py(z.y);
-        const rechts = cx < RAND.l + pw * 0.72;
+        const t = zielTexte[i];
         return (
           <g key={"z" + i} className={"kf-ziel" + zustand}>
             {stern
               ? <polygon points={sternPunkte(cx, cy, ring + 3)} className="kf-form" />
               : <><circle cx={cx} cy={cy} r={ring} className="kf-form" /><circle cx={cx} cy={cy} r={3} className="kf-kern" /></>}
-            {!kompakt && <text x={cx + (rechts ? ring + 5 : -ring - 5)} y={i % 2 === 1 || cy - ring - 3 < RAND.t + 12 ? cy + ring + 16 : cy - ring - 3} textAnchor={rechts ? "start" : "end"} className="kf-zieltext">{`${z.name}(${xText(runde, z.x)} | ${zahlText(z.y)})`}</text>}
+            {t && <text x={t.k.x} y={t.k.y + 15} className="kf-zieltext">{t.text}</text>}
           </g>
         );
       })}
+      {letzte && flieger && !kompakt && <Flieger key={"obj" + letzte.nr} art={flieger} strecken={flug} />}
     </svg>
   );
 }
@@ -179,6 +280,8 @@ function Flugplatz({ runde, r }: { runde: KRunde; r: Runden }) {
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
   const nr = useRef(0);
   const fehl = useRef(0);
+  const freiFehler = useRef(false);
+  const worte = WORTE[runde.spiel];
 
   const setzeWert = (key: string, v: number) => {
     setWerte((w) => ({ ...w, [key]: v }));
@@ -205,7 +308,7 @@ function Flugplatz({ runde, r }: { runde: KRunde; r: Runden }) {
       if (!p.werte && (z < p.min - 1e-9 || z > p.max + 1e-9)) {
         const v = begrenzen(p, z);
         setzeWert(p.key, v);
-        r.info(`${p.key} geht nur von ${fmt(p, p.min)} bis ${fmt(p, p.max)}. Ich habe den Wert angepasst, feuere noch einmal.`);
+        r.info(`${p.key} geht nur von ${fmt(p, p.min)} bis ${fmt(p, p.max)}. Ich habe den Wert angepasst, probiere es noch einmal.`);
         return;
       }
       if (p.werte && !p.werte.some((q) => Math.abs(q - z) < 1e-9)) {
@@ -224,7 +327,11 @@ function Flugplatz({ runde, r }: { runde: KRunde; r: Runden }) {
     setErgebnis(e);
     if (e.ok) {
       const n = nr.current;
-      r.richtig(`Alle Ziele getroffen, ${n === 1 ? "mit einem Schuss" : `mit ${n} Schüssen`}. $${termTex(runde, w)}$`);
+      r.richtig(`Alle Ziele getroffen, ${n === 1 ? worte.einmal : worte.mehr(n)}. $${termTex(runde, w)}$`);
+    } else if (!freiFehler.current && e.abweichung.includes(null)) {
+      // Nicht definiert an einem Ring: einmal je Runde ohne Herzverlust
+      freiFehler.current = true;
+      r.info(`${rueckmeldung(runde, e, 1)} Das kostet diesmal kein Herz.`);
     } else {
       fehl.current += 1;
       r.falsch(rueckmeldung(runde, e, fehl.current));
@@ -233,21 +340,29 @@ function Flugplatz({ runde, r }: { runde: KRunde; r: Runden }) {
 
   // Erster Satz = Auftrag, der Rest = Angaben
   const saetze = runde.aufgabe.split(/(?<=\.) (?=[A-ZÄÖÜ])/);
+  // Verloren: eine passende Kurve zeigen
+  const aufloesung = r.vorbei && ergebnis && !ergebnis.ok ? runde.loesung : null;
 
   return (
     <div className="kf">
       <RundenKopf r={r} />
       <Auftrag
         angaben={saetze.length > 1 ? <RichText text={saetze.slice(1).join(" ")} /> : undefined}
-        kennzahl={<span>Schüsse: <strong>{nr.current}</strong></span>}
+        kennzahl={<span>{worte.zahl}: <strong>{nr.current}</strong></span>}
       ><RichText text={saetze[0]} /></Auftrag>
       <Rueckmeldung r={r} />
       <div className="kf-bereich">
         <div className="kf-plot sm-brett">
-          <Plot runde={runde} live={runde.vorschau ? werte : null} spuren={spuren} ergebnis={ergebnis} />
+          <Plot runde={runde} live={runde.vorschau && !aufloesung ? werte : null} loesung={aufloesung} spuren={spuren} ergebnis={ergebnis} />
         </div>
         <div className="kf-steuer">
           <div className="kf-term" aria-live="polite"><RichText text={`$${termTex(runde, werte)}$`} /></div>
+          {aufloesung && (
+            <p className="kf-aufloesung">
+              So hätte es zum Beispiel geklappt (grün gestrichelt):<br />
+              <RichText text={`$${termTex(runde, aufloesung)}$`} />
+            </p>
+          )}
           {runde.params.map((p) => (
             <Regler key={p.key} spiel={runde.spiel} p={p} wert={werte[p.key]} text={texte[p.key]} aus={aus}
               onText={(t) => setzeText(p, t)} onWert={(v) => setzeWert(p.key, v)} onEnter={feuern} />
@@ -255,7 +370,7 @@ function Flugplatz({ runde, r }: { runde: KRunde; r: Runden }) {
         </div>
       </div>
       <Knopfleiste>
-        <button type="button" className="button primary" disabled={aus} onClick={feuern}><Crosshair size={22} aria-hidden="true" /> Feuern</button>
+        <button type="button" className="button primary" disabled={aus} onClick={feuern}><Crosshair size={22} aria-hidden="true" /> {worte.knopf}</button>
       </Knopfleiste>
     </div>
   );

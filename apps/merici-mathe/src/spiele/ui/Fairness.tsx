@@ -5,12 +5,12 @@ import { Minus, Plus } from "lucide-react";
 import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
 import { Auftrag, Knopfleiste, RundenKopf, Rueckmeldung, Tipp, leseZahl, useRunden, zahl, type Runden } from "./runden";
 import {
-  FAIR_FEHLER, FAIR_RUNDEN, FAIR_SPIELE, PFAD_TIPP, fairHinweis, fairRunde, pruefe, simuliere,
+  FAIR_FEHLER, FAIR_RUNDEN, FAIR_SPIELE, PFAD_TIPP, beitragText, fairHinweis, fairRunde, pruefe, simuliere, streuGrenze,
   type FRunde,
 } from "../fairness";
 import "./q-spiele.css";
 
-const beitrag = (k: number, nenner: number, g: number | null) => (g == null || !Number.isFinite(g) ? "?" : zahl(Math.round((k * g * 1000) / nenner) / 1000) + " €");
+const beitrag = (k: number, nenner: number, g: number | null) => (g == null || !Number.isFinite(g) || !(Math.abs(g * 100 - Math.round(g * 100)) < 1e-6) ? "?" : beitragText(k, nenner, g));
 const euro = (x: number) => zahl(x, Math.abs(x - Math.round(x)) < 1e-9 ? 0 : 2) + " €";
 
 export function FairnessLabor({ stufe, onFertig }: SoloProps) {
@@ -26,7 +26,7 @@ export function FairnessLabor({ stufe, onFertig }: SoloProps) {
 
 function FairRunde({ runde, r }: { runde: FRunde; r: Runden }) {
   const [texte, setTexte] = useState<string[]>(() => runde.frei.map(() => ""));
-  const [verlauf, setVerlauf] = useState<number[] | null>(null);
+  const [verlauf, setVerlauf] = useState<{ werte: number[]; grenze: number } | null>(null);
   const [fertigText, setFertigText] = useState<string | null>(null);
   const gesperrt = r.wartet || r.vorbei || fertigText != null;
   const werte = texte.map((t) => leseZahl(t));
@@ -42,11 +42,11 @@ function FairRunde({ runde, r }: { runde: FRunde; r: Runden }) {
     const p = pruefe(runde, werte);
     if (p.art === "ok") {
       const w = werte as number[];
-      setVerlauf(simuliere(runde, w, FAIR_SPIELE, Math.random));
+      setVerlauf({ werte: simuliere(runde, w, FAIR_SPIELE, Math.random), grenze: streuGrenze(runde, w, FAIR_SPIELE) });
       const t = "Fair! Der Erwartungswert ist genau 0 €. Unten siehst du 1000 Spiele.";
       setFertigText(t);
       r.gut(t);
-    } else if (p.art === "leer" || p.art === "cent") r.info(fairHinweis(runde, p));
+    } else if (p.art === "leer" || p.art === "cent" || p.art === "negativ" || p.art === "verhaeltnis") r.info(fairHinweis(runde, p)); // nur die Form stimmt nicht: kein Herz
     else r.falsch(fairHinweis(runde, p) + (runde.stufe === 3 ? " " + PFAD_TIPP : ""));
   };
 
@@ -84,9 +84,9 @@ function FairRunde({ runde, r }: { runde: FRunde; r: Runden }) {
           </tbody>
         </table>
       </div>
-      {verlauf && <Verlauf verlauf={verlauf} />}
+      {verlauf && <Verlauf verlauf={verlauf.werte} grenze={verlauf.grenze} />}
       <Knopfleiste>
-        {fertigText
+        {r.vorbei ? null : fertigText
           ? <button type="button" className="button primary" onClick={() => r.richtig(fertigText)}>Weiter</button>
           : <button type="button" className="button primary" disabled={gesperrt} onClick={pruefen}>Ist es fair?</button>}
       </Knopfleiste>
@@ -96,7 +96,7 @@ function FairRunde({ runde, r }: { runde: FRunde; r: Runden }) {
 }
 
 /** Laufender Durchschnittsgewinn über 1000 Spiele, Nulllinie = Erwartungswert */
-function Verlauf({ verlauf }: { verlauf: number[] }) {
+function Verlauf({ verlauf, grenze }: { verlauf: number[]; grenze: number }) {
   const B = 640, H = 200, L = 46, R = 12, T = 12, U = 28;
   const spanne = Math.max(1, Math.ceil(Math.max(...verlauf.slice(9).map((v) => Math.abs(v))) * 1.1 * 2) / 2);
   const x = (i: number) => L + ((B - L - R) * i) / (verlauf.length - 1);
@@ -114,7 +114,7 @@ function Verlauf({ verlauf }: { verlauf: number[] }) {
         <text x={L} y={H - 8} className="qs-tick">1</text>
         <text x={B - R} y={H - 8} textAnchor="end" className="qs-tick">Spiel {verlauf.length}</text>
       </svg>
-      <p className="qs-klein">Durchschnittsgewinn je Spiel. Nach {verlauf.length} Spielen: {zahl(ende, 2)} €. Je mehr Spiele, desto näher an 0.</p>
+      <p className="qs-klein">Durchschnittsgewinn je Spiel. Nach {verlauf.length} Spielen: {zahl(ende, 2)} €. Der Zufall schwankt: Abweichungen von 0 bis etwa {zahl(grenze, 2)} € sind hier normal. Je mehr Spiele, desto kleiner wird die Schwankung meistens.</p>
     </div>
   );
 }

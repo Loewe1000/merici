@@ -81,6 +81,11 @@ test("Detektiv: Hinweise nennen die Aufteilung nicht und passen zur Strichliste"
   const wenig = detektivHinweis(r, mitRest([10, 10]), [2, 3, 5]);
   assert.equal(wenig.art, "info");
   assert.match(wenig.text, /schwankt.*stark/);
+  // ab 100 Versuchen kein „ziehe mehr“ mehr, und der Anteil wird nicht vorgerechnet
+  const weit = detektivHinweis(r, mitRest([0, 0]), [40, 30, 40]);
+  assert.equal(weit.art, "falsch");
+  assert.match(weit.text, /von 110 gezogen/);
+  assert.ok(!weit.text.includes("%"));
 });
 
 test("Detektiv: nach 10 Versuchen scheitert das Schätzen meistens, nach dem vollen Budget gelingt es fast immer", () => {

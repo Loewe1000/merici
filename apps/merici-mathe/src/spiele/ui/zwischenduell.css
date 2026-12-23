@@ -31,3 +31,6 @@
 .zd-optionen button { text-align: left; min-height: 52px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid var(--line-strong); background: var(--surface-2); color: var(--ink); font: inherit; cursor: pointer; touch-action: manipulation; }
 .zd-optionen button.richtig { background: var(--good-soft); border-color: var(--good); color: var(--good-strong); }
 .zd-optionen button.falsch { background: var(--bad-soft); border-color: var(--bad); }
+/* Brüche im Verlauf: die allgemeine Regel „.spiel-verlauf li span“ darf den Bruch nicht nebeneinander setzen */
+.zd .spiel-verlauf li span.zd-bruch { display: inline-flex; min-width: 0; color: inherit; font-weight: 700; }
+.zd .spiel-verlauf li { margin-block: 2px; }

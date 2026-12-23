@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  ausschnittVon, bewerte, laengsterSatz, MINDEST_PUNKTE, pruefeRunde, rastern, rueckmeldung, winkelAusRichtung, zahlText,
+  ausschnittVon, bewerte, laengsterSatz, MINDEST_PUNKTE, pruefeRunde, rastern, rueckmeldung, rundenPunkte, strahlTipp, winkelAusRichtung, zahlText,
   zielImAusschnitt, zufallsfolge, ZS_RUNDEN, type ZielRunde,
 } from "./zielschuss";
 import { zahlenstrahlRunden } from "./zahlenstrahl-zielschuss";
@@ -68,7 +68,16 @@ test("Zoom: Ausschnitt, Ziel im Ausschnitt, falscher Ausschnitt wird erklärt", 
   assert.equal(ausschnittVon(0, r), 0);
   assert.ok(zielImAusschnitt(r, 700_000));
   assert.ok(!zielImAusschnitt(r, 600_000));
-  assert.ok(rueckmeldung(r, 698_000, 0, 600_000).some((z) => z.startsWith("Dein Ausschnitt ging von 600 000 bis 700 000")));
+  assert.ok(rueckmeldung(r, 698_000, 0, 600_000).some((z) => z.startsWith("Du hast von 600\u202f000 bis 700\u202f000 gezoomt. Richtig war 700\u202f000")));
+});
+
+test("Probe falsch kostet 1 Punkt, Kopfzeile passt zu den Punkten", () => {
+  const r = wurzelRunden(2, zufallsfolge(4))[0];
+  assert.equal(rundenPunkte(3, true), 2);
+  assert.equal(rundenPunkte(0, true), 0);
+  const zeilen = rueckmeldung(r, r.ziel, 2, null, true);
+  assert.equal(zeilen[0], "Voll getroffen! 2 Punkte.");
+  assert.ok(zeilen.includes("Die Probe war zuerst falsch. Das kostet 1 Punkt."));
 });
 
 test("Bewertung: Punkte nach Nähe, genau auf der Grenze zählt noch", () => {
@@ -105,6 +114,13 @@ test("Wurzel: Ziel ist die Wurzel, Tipp nennt die benachbarten Quadratzahlen", (
     const s3 = wurzelRunden(3, zufallsfolge(seed));
     assert.ok(s3.every((r) => r.zoom && r.bis === 15));
     assert.ok(s3.some((r) => /[+−]|\\cdot/.test(r.zielText)));
+  }
+});
+
+test("Wurzel Stufe 1: immer k,5 tippen reicht nie", () => {
+  for (let seed = 1; seed <= 500; seed++) {
+    const summe = wurzelRunden(1, zufallsfolge(seed)).reduce((s, r) => s + bewerte(r, Math.floor(r.ziel) + 0.5).punkte, 0);
+    assert.ok(summe < MINDEST_PUNKTE, `Seed ${seed}: ${summe} Punkte`);
   }
 });
 
@@ -181,4 +197,20 @@ test("Wurzel: Stufe 2 und 3 mit Vorfrage (Probe mit k,5) und Zehntel-Tipp", () =
       }
     }
   }
+});
+
+test("Grobtipp wird nicht auf die Ausschnittsgrenze gerastet", () => {
+  for (let seed = 1; seed <= 500; seed++) {
+    for (const stufe of [2, 3] as const) {
+      for (const r of wurzelRunden(stufe, zufallsfolge(seed))) {
+        // Ziel liegt mindestens 0,1 neben jeder ganzen Zahl, ein Tipp mit 0,08 Fehler öffnet das richtige Fenster
+        for (const d of [-0.08, 0.08]) {
+          const tipp = strahlTipp(r.ziel + d, r.schritt[0], r.von, r.bis, true);
+          assert.equal(ausschnittVon(tipp, r), ausschnittVon(r.ziel, r), `${r.aufgabe} ${d}`);
+        }
+      }
+    }
+  }
+  assert.equal(strahlTipp(8.97, 0.1, 0, 10, true), 8.97);
+  assert.equal(strahlTipp(8.97, 0.1, 0, 10, false), 9);
 });

@@ -109,6 +109,13 @@ function zieleWaehlen(rnd: () => number, k: Koeff, kandidaten: number[], gueltig
   return null;
 }
 
+/** Fenster der Auflösung (Stufe 2 und 3): eng um die Ziele, sonst ist die Kurve so gestaucht, dass man kein Berühren sieht */
+function fenster(k: Koeff, ziele: Ziel[]): { x0: number; x1: number; y0: number; y1: number } {
+  const x0 = ziele[0].x - 1, x1 = ziele[ziele.length - 1].x + 1;
+  const [lo, hi] = wertebereich(k, x0, x1);
+  return { x0, x1, y0: Math.floor(lo - 1), y1: Math.ceil(hi + 1) };
+}
+
 export function bauen(stufe: Stufe, rnd: () => number): TRunde {
   for (let versuch = 0; versuch < 5000; versuch++) {
     if (stufe === 1) {
@@ -128,14 +135,12 @@ export function bauen(stufe: Stufe, rnd: () => number): TRunde {
     if (stufe === 2) {
       const ziele = zieleWaehlen(rnd, k, [-2, -1, 0, 1, 2, 3], (x) => Math.abs(f1(k, x)) <= 7);
       if (!ziele) continue;
-      const [lo, hi] = wertebereich(k, -3, 3.5);
-      return { stufe, modus: "term", koeff: k, ziele, x0: -3, x1: 3.5, y0: Math.floor(lo - 1), y1: Math.ceil(hi + 1), tol: TOLERANZ[2], h: 0.1 };
+      return { stufe, modus: "term", koeff: k, ziele, ...fenster(k, ziele), tol: TOLERANZ[2], h: 0.1 };
     }
     // Stufe 3: Tabelle, der Fehler des einseitigen Differenzenquotienten bleibt klein
     const ziele = zieleWaehlen(rnd, k, [-2, -1, 0, 1, 2], (x) => Math.abs(f2(k, x)) <= 4 && Math.abs(f1(k, x)) <= 7);
     if (!ziele) continue;
-    const [lo, hi] = wertebereich(k, -3, 3.5);
-    const r: TRunde = { stufe, modus: "tabelle", koeff: k, ziele, x0: -3, x1: 3.5, y0: Math.floor(lo - 1), y1: Math.ceil(hi + 1), tol: TOLERANZ[3], h: 0.1 };
+    const r: TRunde = { stufe, modus: "tabelle", koeff: k, ziele, ...fenster(k, ziele), tol: TOLERANZ[3], h: 0.1 };
     if (rundeFehler(r) === null) return r;
   }
   throw new Error("Tangenten-Jagd: keine Runde gefunden");

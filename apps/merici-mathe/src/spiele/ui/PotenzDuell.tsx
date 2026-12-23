@@ -1,5 +1,5 @@
 // Spiel „Potenz-Duell“ (Klasse 10, Kapitel 2): Karten mit Potenzen ausrechnen, vergleichen und klug ausspielen. Logik: ../potenzduell.ts.
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
 import { RichText } from "../../ui/content/richText";
 import { Auftrag, Knopfleiste, Rueckmeldung, RundenKopf, useRunden } from "./runden";
@@ -9,13 +9,21 @@ import "./potenzduell.css";
 
 interface Gespielt { kind: number; app: number }
 
+/** „$6^2 = 36$“ für die Rückmeldung nach der Runde */
+const wert = (k: Karte) => `$${k.tex} = ${k.text.replace(",", "{,}")}$`;
 const Formel = ({ k }: { k: Karte }) => <RichText text={`$${k.tex}$`} />;
 
 export function PotenzDuell({ stufe, onFertig }: SoloProps) {
   const duell = useMemo(() => neuesDuell(stufe, Math.random), [stufe]);
-  // Herzen = erlaubte Niederlagen (verlorene Runden und Fehlgriffe beim Ordnen); die Runden zählt das Duell selbst
+  // Herzen = Fehlgriffe beim Ordnen. Eine Runde abzugeben ist kein Fehler (oft ist es klug), sie zählt nur für die App.
   // Die Runden zählt das Duell selbst (Ende schon bei 5 Siegen), darum wird `runde` im RundenKopf unten überschrieben.
-  const r = useRunden({ runden: RUNDEN_DUELL, fehler: RUNDEN_DUELL - SIEGE, onFertig });
+  // Bilanz für die Schlusskarte: Das Gerüst kennt die Duell-Runden nicht. Gewonnen zeigt „gewonnene/gespielte Runden“.
+  // Verloren geben wir keine mit, sonst stünde dort „Runde 1“ und „Fehler 0“. Warum es vorbei ist, sagt dann das Ziel.
+  const stand = useRef({ siege: 0, gespielt: 0 });
+  const r = useRunden({
+    runden: RUNDEN_DUELL, fehler: RUNDEN_DUELL - SIEGE,
+    onFertig: (geschafft, b) => onFertig(geschafft, geschafft && b ? { ...b, runden: stand.current.gespielt, geschafft: stand.current.siege } : undefined),
+  });
   const [gespielt, setGespielt] = useState<Gespielt[]>([]);
   const [wartet, setWartet] = useState(false);
   const [ordnung, setOrdnung] = useState<number[]>([]);
@@ -58,13 +66,17 @@ export function PotenzDuell({ stufe, onFertig }: SoloProps) {
     setWartet(true);
     const rest = duell.kind.filter((_, j) => !benutzt.has(j));
     const s = neu.filter((g) => schlaegt(duell.kind[g.kind], duell.app[g.app])).length;
+    stand.current = { siege: s, gespielt: neu.length };
     if (gewinn) {
-      let text = `Runde gewonnen: ${meine.text} schlägt ${appKarte.text}.`;
+      let text = `Runde gewonnen. ${wert(meine)} ist größer als ${wert(appKarte)}.`;
       if (s < SIEGE && haetteKleinereGereicht(rest, meine, appKarte)) text += " Eine kleinere Karte hätte gereicht.";
       if (s >= SIEGE) { r.gut(text + " Duell gewonnen!"); r.beenden(true); }
       else r.gut(text);
     } else {
-      r.falsch(`Runde verloren: ${meine.text} schlägt ${appKarte.text} nicht.${r.fehler + 1 > r.fehlerMax ? " Duell verloren." : ""}`);
+      const text = `Diese Runde geht an die App. ${wert(appKarte)} ist größer als ${wert(meine)}.`;
+      // nach drei abgegebenen Runden sind fünf Siege nicht mehr möglich
+      if (neu.length - s > RUNDEN_DUELL - SIEGE) { r.daneben(`${text} Die App hat ${neu.length - s} Runden. Du kannst keine ${SIEGE} mehr holen.`); r.beenden(false); }
+      else r.info(text);
     }
   };
 
@@ -74,8 +86,8 @@ export function PotenzDuell({ stufe, onFertig }: SoloProps) {
   return (
     <div className="pd">
       <RundenKopf r={{ ...r, runden: ordnen ? 1 : RUNDEN_DUELL, runde: Math.max(0, Math.min(wartet ? runde - 1 : runde, RUNDEN_DUELL - 1)) }} />
-      <Auftrag kennzahl={<>Siege <strong>{siege}</strong> von {SIEGE}</>}>
-        {ordnen ? "Tippe deine Karten an, von der kleinsten zur größten." : "Lege eine größere Karte als die App."}
+      <Auftrag kennzahl={<>Du <strong>{siege}</strong> : <strong>{runde - siege}</strong> App</>}>
+        {ordnen ? "Tippe deine Karten an, von der kleinsten zur größten." : `Hol ${SIEGE} Runden. Lege eine größere Karte oder gib die Runde mit einer kleinen ab.`}
       </Auftrag>
       <Rueckmeldung r={r} />
 

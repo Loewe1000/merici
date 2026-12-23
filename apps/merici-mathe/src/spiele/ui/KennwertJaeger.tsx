@@ -1,5 +1,5 @@
 // Kennwert-Jäger (Oberfläche). Regeln: ../kennwerte.ts. Säulen antippen oder ziehen, Plus und Minus für kleine Schritte, die
-// Lämpchen zeigen, welche Zielkennwerte schon stimmen. Stufe 3: ohne Zahlen, erst nach „Prüfen“ zeigen die Lämpchen ✓ oder ✗.
+// Lämpchen zeigen, welche Zielkennwerte schon stimmen. Ab Stufe 2 erst nach „Prüfen“, in Stufe 2 dann auch mit den eigenen Zahlen.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownAZ, Check, Minus, Plus, X } from "lucide-react";
 import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
@@ -9,7 +9,7 @@ import { Auftrag, Knopfleiste, RundenKopf, Rueckmeldung, useRunden, zahl, zufall
 import "./kennwert-jaeger.css";
 
 export function KennwertJaeger({ stufe, onFertig }: SoloProps) {
-  const r = useRunden({ runden: K6_RUNDEN.kennwert, fehler: stufe === 3 ? 4 : 0, onFertig, pause: 1800 });
+  const r = useRunden({ runden: K6_RUNDEN.kennwert, fehler: stufe === 1 ? 0 : 4, onFertig, pause: 1800 });
   const rnd = useRef(zufall());
   const runde = useMemo(() => kennwertRunde(stufe, rnd.current), [stufe, r.runde]);
   return (
@@ -30,7 +30,8 @@ function Saeulen({ runde, r }: { runde: KennwertRunde; r: Runden }) {
   const gesperrt = r.wartet || r.vorbei;
   const ok = erfuellt(runde.ziele, werte);
   const alle = ok.every(Boolean);
-  const druck = useRef<[number, number] | null>(null);
+  /** Finger auf einer Säule: Startpunkt und ob schon gezogen wird */
+  const druck = useRef<{ x: number; y: number; zieht: boolean } | null>(null);
 
   const setze = (i: number, v: number) => {
     if (gesperrt) return;
@@ -38,7 +39,7 @@ function Saeulen({ runde, r }: { runde: KennwertRunde; r: Runden }) {
     if (w === werte[i]) return;
     setGeprueft(null);
     setGeaendert(true);
-    setWerte(werte.map((x, k) => (k === i ? w : x)));
+    setWerte((alt) => alt.map((x, k) => (k === i ? w : x)));
   };
   // Stufe 1 und 2: sobald alle Lämpchen leuchten, ist die Runde geschafft
   useEffect(() => {
@@ -66,12 +67,13 @@ function Saeulen({ runde, r }: { runde: KennwertRunde; r: Runden }) {
       <Rueckmeldung r={r} />
       <ul className="kj-ziele" aria-label="Zielkennwerte">
         {runde.ziele.map((z, i) => {
-          const gut = runde.live ? ok[i] : geprueft?.[i];
+          // vor der ersten Änderung bleiben die Lämpchen neutral, ein rotes Kreuz sähe wie ein Fehler aus
+          const gut = runde.live ? (ok[i] ? true : geaendert ? false : undefined) : geprueft?.[i];
           return (
             <li key={z.art} className={"kj-ziel" + (gut === true ? " gut" : gut === false ? " schlecht" : "")}>
               <span className="kj-lampe" aria-hidden="true">{gut === true ? <Check size={16} /> : gut === false ? <X size={16} /> : null}</span>
               <span className="kj-name">{NAMEN[z.art]}</span>
-              <span className="kj-wert">Ziel <strong>{zahl(z.wert)}</strong>{runde.live && <> · deine Säulen <strong>{zeigeKennwert(z.art, werte)}</strong></>}</span>
+              <span className="kj-wert">Ziel <strong>{zahl(z.wert)}</strong>{(runde.live || (runde.werteNachPruefen && geprueft)) && <> · deine Säulen <strong>{zeigeKennwert(z.art, werte)}</strong></>}</span>
               <span className="sr-only">{gut === true ? "stimmt" : gut === false ? "stimmt noch nicht" : "noch nicht geprüft"}</span>
             </li>
           );
@@ -84,8 +86,10 @@ function Saeulen({ runde, r }: { runde: KennwertRunde; r: Runden }) {
         <div className="kj-reihe spuren">
           {werte.map((w, i) => (
             <div key={i} className="kj-spur" role="slider" aria-label={`Säule ${i + 1}`} aria-valuemin={0} aria-valuemax={runde.max} aria-valuenow={w} tabIndex={0}
-              onPointerDown={(e) => { druck.current = [e.clientX, e.clientY]; }}
-              onPointerUp={(e) => { const d = druck.current; druck.current = null; if (gesperrt || !d || Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 12) return; aufHoehe(i, e); }}
+              onPointerDown={(e) => { druck.current = { x: e.clientX, y: e.clientY, zieht: false }; e.currentTarget.setPointerCapture(e.pointerId); }}
+              onPointerMove={(e) => { const d = druck.current; if (gesperrt || !d) return; if (!d.zieht && Math.abs(e.clientY - d.y) <= 12) return; d.zieht = true; aufHoehe(i, e); }}
+              onPointerUp={(e) => { const d = druck.current; druck.current = null; if (gesperrt || !d || (!d.zieht && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12)) return; aufHoehe(i, e); }}
+              onPointerCancel={() => { druck.current = null; }}
               onKeyDown={(e) => { if (e.key === "ArrowUp") { e.preventDefault(); setze(i, w + 1); } else if (e.key === "ArrowDown") { e.preventDefault(); setze(i, w - 1); } }}>
               <div className="kj-saeule" style={{ height: `${(w / runde.max) * 100}%` }} />
               <span className="kj-zahl">{w}</span>
@@ -100,6 +104,7 @@ function Saeulen({ runde, r }: { runde: KennwertRunde; r: Runden }) {
           {werte.map((w, i) => <button key={i} type="button" className="kj-knopf" onClick={() => setze(i, w - 1)} disabled={gesperrt || w <= 0} aria-label={`Säule ${i + 1} um 1 verringern`}><Minus size={20} aria-hidden="true" /></button>)}
         </div>
       </div>
+      {runde.live && zielMittel !== undefined && <p className="kj-legende">Gestrichelt ist der Ziel-Mittelwert, durchgezogen dein Mittelwert.</p>}
       <Knopfleiste>
         <button type="button" className="button" onClick={() => { const neu = [...werte].sort((a, b) => a - b); setGeprueft(null); if (neu.some((x, i) => x !== werte[i])) setGeaendert(true); setWerte(neu); }} disabled={gesperrt}><ArrowDownAZ size={18} aria-hidden="true" /> Der Größe nach ordnen</button>
         {!runde.live && <button type="button" className="button primary" onClick={pruefen} disabled={gesperrt || !geaendert}>Prüfen</button>}

@@ -39,9 +39,8 @@
 .spiel-chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 700; font-size: .92rem; }
 .spiel-kopf-rechts { margin-left: auto; display: inline-flex; align-items: center; gap: 14px; }
 .spiel-kopf-rechts:empty { display: none; }
-.spiel-anleitung { padding: 10px 14px; border-radius: 14px; background: var(--accent-soft); line-height: 1.45; }
-.spiel-anleitung p { margin: 0; }
-.spiel-anleitung p + p { margin-top: 4px; font-size: .92rem; }
+.spiel-anleitung p { margin: 0; line-height: 1.5; }
+.spiel-anleitung p + p { margin-top: 8px; }
 @media (max-width: 560px) { .spiel-kopf-rechts { margin-left: 0; width: 100%; justify-content: space-between; } }
 /* Statuszeile der Zugspiel-Bretter: gleiche Optik wie die Rückmeldezeile der Einzelspiele (.sm-meldung) */
 .spiel-status { margin: 0; min-height: 2.9em; padding: 8px 12px; border-radius: 12px; font-size: 1.05rem; line-height: 1.4; border: 1px solid transparent; }
@@ -157,7 +156,7 @@
 /* Einzelspiele (SoloBereich) */
 .solo-feld { display: flex; flex-direction: column; gap: 14px; }
 .solo-feld.vorbei { pointer-events: none; }
-.spiel-ende.geschafft { background: var(--good-soft, var(--accent-soft)); }
+.spiel-ende.geschafft:not(.sg-endleiste) { background: var(--good-soft, var(--accent-soft)); }
 .spiel-vorschau-text { margin: 0; color: var(--muted); font-size: .92rem; }
 
 /* Zu zweit: Störung oder „hat das Spiel verlassen“ ersetzt die Statuszeile des Bretts */

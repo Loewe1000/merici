@@ -12,7 +12,7 @@ export const KLASSE5_SPIELE: SpielAnmeldung[] = [
       titel: "Rechenpfad",
       kurz: "Gehe über das Gitter mit Rechenfeldern von oben links nach unten rechts. Am Ziel muss genau die Zielzahl herauskommen.",
       stufen: {
-        1: "3 mal 3 Felder mit Plus, Minus und Mal, erst mit Zwischenergebnissen.",
+        1: "3 mal 3 Felder mit Plus, Minus und Mal. Am Ziel siehst du die Zwischenergebnisse.",
         2: "3 mal 4 Felder, auch mit Geteilt. Du rechnest die Zwischenergebnisse selbst.",
         3: "Die Felder bilden einen Term mit Klammerfeldern. Es gilt Punkt vor Strich.",
       },
@@ -28,7 +28,7 @@ export const KLASSE5_SPIELE: SpielAnmeldung[] = [
       kurz: "Drei Ecken eines Vierecks stehen im Koordinatensystem. Setze die vierte Ecke so, dass die gesuchte Figur entsteht.",
       stufen: {
         1: "Rechteck und Quadrat mit Seiten parallel zu den Achsen.",
-        2: "Parallelogramm, schräges Rechteck, ohne Zeichnung: Du prüfst selbst.",
+        2: "Parallelogramm, schräges Rechteck. Du prüfst selbst, gezeichnet wird erst am Ende.",
         3: "Schräges Quadrat, Raute, Drachen und ein Parallelogramm mit allen drei Möglichkeiten.",
       },
       ziel: "Setze in 4 Runden die richtige Ecke, mit höchstens 3 Fehlversuchen.",
@@ -42,12 +42,12 @@ export const KLASSE5_SPIELE: SpielAnmeldung[] = [
       titel: "Zaunbauer",
       kurz: "Baue mit einem Zaun ein Rechteck. Stelle die Seiten ein und beobachte, wie sich Fläche und Zaun verändern.",
       stufen: {
-        1: "Der Zaun ist fest lang. Suche das Rechteck mit der größten Fläche.",
+        1: "Der Zaun ist fest lang. Suche das Rechteck mit der größten Fläche. Du darfst 5 Rechtecke messen.",
         2: "Eine Seite ist die Hauswand, die Fläche rechnest du selbst.",
-        3: "Die Fläche ist fest. Du rechnest die Zaunlänge jedes Versuchs selbst aus.",
+        3: "Die Fläche ist fest. Du suchst die Seiten und rechnest die Zaunlänge selbst.",
       },
       ziel: "Finde in 3 Aufträgen die beste Form, mit höchstens 3 Fehlversuchen.",
-      anleitung: "Stelle die Seite mit dem Regler ein. Trage bei Rechenaufgaben die Fläche oder Zaunlänge ein, dann gib deine Wahl ab.",
+      anleitung: "Stelle eine Seite ein. Miss die Fläche mit „Fläche messen“ oder trage sie selbst ein. Dann gib deine Wahl ab.",
     },
   },
   {
@@ -70,7 +70,7 @@ export const KLASSE5_SPIELE: SpielAnmeldung[] = [
     solo: {
       id: "bauplan-baumeister",
       titel: "Bauplan-Baumeister",
-      kurz: "Baue aus Würfeln Türme auf einem Bauplan. Volumen und Oberfläche des Baus sind das Ziel.",
+      kurz: "Baue aus Würfeln Türme auf einem Bauplan. Jeder Auftrag nennt die Zahl der Würfel und eine Oberfläche, die du treffen sollst.",
       stufen: {
         1: "Baue genau so viele Würfel mit dieser Oberfläche, nur 4 Messungen.",
         2: "Baue mit genau n Würfeln die kleinste Oberfläche, live sichtbar.",

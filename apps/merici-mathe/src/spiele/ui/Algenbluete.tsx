@@ -120,14 +120,18 @@ function RundeAnsicht({ runde, r }: { runde: AlgenRunde; r: Runden }) {
   );
 }
 
-const B = 640, H = 270, RL = 58, RR = 16, RO = 14, RU = 30;
+const B = 640, H = 288, RL = 62, RR = 16, RO = 14, RU = 48;
 
 function Diagramm({ runde, werte, gestrichelt, alt }: { runde: AlgenRunde; werte: number[] | null; gestrichelt: boolean; alt: number[] | null }) {
-  const yMax = runde.hoechst != null ? runde.hoechst * 1.2 : runde.schwelle * 1.7;
+  // Die Achse wächst mit der Kurve mit (höchstens bis zum Sechsfachen der Schwelle, sonst sieht man die Schwelle nicht mehr).
+  const grund = runde.hoechst != null ? runde.hoechst * 1.2 : runde.schwelle * 1.7;
+  const spitze = Math.max(0, ...(werte ?? []), ...(alt ?? []));
+  const yMax = Math.min(Math.max(grund, spitze * 1.08), runde.schwelle * 6);
   const px = (w: number) => RL + (w / WOCHEN) * (B - RL - RR);
   const py = (y: number) => RO + (1 - Math.min(y, yMax * 1.5) / yMax) * (H - RO - RU);
+  const zuHoch = werte != null && werte[WOCHEN] > yMax;
   const pfad = (v: number[]) => v.map((y, w) => (w ? "L" : "M") + px(w).toFixed(1) + " " + py(y).toFixed(1)).join(" ");
-  const schritt = yMax > 3000 ? 1000 : yMax > 1500 ? 500 : 250;
+  const schritt = [250, 500, 1000, 2000, 2500, 5000].find((s) => yMax / s <= 7) ?? 10000;
   const yTicks: number[] = [];
   for (let y = 0; y <= yMax; y += schritt) yTicks.push(y);
   const klipp = "algen-klipp";
@@ -136,8 +140,8 @@ function Diagramm({ runde, werte, gestrichelt, alt }: { runde: AlgenRunde; werte
       <defs><clipPath id={klipp}><rect x={RL} y={RO} width={B - RL - RR} height={H - RO - RU} /></clipPath></defs>
       <rect x={RL} y={RO} width={B - RL - RR} height={H - RO - RU} className="algen-feld" />
       {yTicks.map((y) => (<g key={y}><line x1={RL} x2={B - RR} y1={py(y)} y2={py(y)} className="algen-gitter" /><text x={RL - 8} y={py(y) + 5} textAnchor="end" className="algen-tick">{zahl(y)}</text></g>))}
-      {Array.from({ length: WOCHEN + 1 }, (_, w) => (w % 2 === 0 ? <text key={w} x={px(w)} y={H - 10} textAnchor="middle" className="algen-tick">{w}</text> : null))}
-      <text x={B - RR} y={H - 10} textAnchor="end" className="algen-tick">Woche</text>
+      {Array.from({ length: WOCHEN + 1 }, (_, w) => (w % 2 === 0 ? <text key={w} x={px(w)} y={H - 28} textAnchor="middle" className="algen-tick">{w}</text> : null))}
+      <text x={(RL + B - RR) / 2} y={H - 8} textAnchor="middle" className="algen-tick">Woche</text>
       <line x1={RL} x2={B - RR} y1={py(runde.schwelle)} y2={py(runde.schwelle)} className="algen-schwelle" />
       <text x={RL + 6} y={py(runde.schwelle) - 6} className="algen-beschr">Schwelle {zahl(runde.schwelle)}</text>
       {runde.hoechst != null && <>
@@ -149,6 +153,7 @@ function Diagramm({ runde, werte, gestrichelt, alt }: { runde: AlgenRunde; werte
         {werte && <path d={pfad(werte)} className={"algen-kurve" + (gestrichelt ? " live" : "")} key={werte.join(",")} />}
         {werte && werte.map((y, w) => <circle key={w} cx={px(w)} cy={py(y)} r={3.5} className="algen-punkt" />)}
       </g>
+      {zuHoch && <text x={B - RR - 6} y={RO + 16} textAnchor="end" className="algen-beschr hoch">↑ Woche {WOCHEN}: etwa {zahl(Number(werte[WOCHEN].toPrecision(2)))}</text>}
     </svg>
   );
 }

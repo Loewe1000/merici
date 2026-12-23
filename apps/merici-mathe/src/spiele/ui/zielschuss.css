@@ -43,6 +43,7 @@
 
 /* Knöpfe und Rückmeldung */
 .zsch-knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.zsch-rest { align-self: center; color: var(--muted); font-variant-numeric: tabular-nums; }
 .zsch-knopf { min-height: 48px; min-width: 84px; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 @media (max-width: 520px) {
   .zsch-knopf { min-width: 72px; }

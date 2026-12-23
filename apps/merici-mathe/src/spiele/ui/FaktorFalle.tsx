@@ -14,7 +14,7 @@ const FEHLER: Record<Stufe, number> = { 1: 3, 2: 4, 3: 3 };
 function Schloss({ runde, r }: { runde: FRunde; r: Runden }) {
   const [plaetze, setPlaetze] = useState<(Faktor | null)[]>(() => Array(runde.grad).fill(null));
   const [xText, setXText] = useState("");
-  const [rechnung, setRechnung] = useState<string | null>(null);
+  const [rechnungen, setRechnungen] = useState<string[]>([]);
   const [offen, setOffen] = useState(false);
   const aus = r.wartet || r.vorbei;
   const gesetzt = plaetze.filter((p): p is Faktor => p !== null);
@@ -35,7 +35,8 @@ function Schloss({ runde, r }: { runde: FRunde; r: Runden }) {
       setOffen(true);
       r.richtig(`Das Schloss springt auf. $f(x) = ${zerlegungTex(gesetzt)}$`);
     } else {
-      r.falsch(u.text);
+      // beim letzten Fehler die Zerlegung zeigen, sonst bleibt das Schloss für immer ein Rätsel
+      r.falsch(r.fehler >= r.fehlerMax ? `${u.text} Die Zerlegung war $f(x) = ${zerlegungTex(runde.loesung)}$` : u.text);
     }
   };
 
@@ -45,17 +46,18 @@ function Schloss({ runde, r }: { runde: FRunde; r: Runden }) {
     const y = auswerten(runde.schloss, x);
     const rund = (v: number) => zahl(Math.round(v * 1000) / 1000);
     const wert = Math.abs(y) < 1e-6 ? 0 : y;
-    setRechnung(`$f(${rund(x)}) = ${rund(wert)}$${wert === 0 ? ". Das ist eine Nullstelle." : ""}`);
+    const neu = `$f(${rund(x)}) = ${rund(wert)}$${wert === 0 ? " (Nullstelle)" : ""}`;
+    setRechnungen((alt) => [neu, ...alt.filter((z) => z !== neu)].slice(0, 8));
   };
   const strich = () => setXText((t) => (t.includes("/") ? t : t.trim() + "/"));
   const vorzeichen =() => setXText((t) => (t.trim().startsWith("-") || t.trim().startsWith("−") ? t.trim().slice(1) : "−" + t.trim()));
 
-  const vorschau = runde.vorschau && gesetzt.length > 0 ? polyTex(produkt(gesetzt)) : null;
+  const vorschau = runde.vorschau && voll ? zahl(produkt(gesetzt)[0]) : null;
 
   return (
     <div className="fkf">
       <RundenKopf r={r} />
-      <Auftrag angaben={`Setze ${runde.grad} Karten in die Zeile. Eine Karte darf mehrmals stehen.`} kennzahl={vorschau ? <span>Ausmultipliziert: <RichText text={`$${vorschau}$`} /></span> : undefined}>Zerlege f(x) in Linearfaktoren.</Auftrag>
+      <Auftrag angaben={`Setze ${runde.grad} Karten in die Zeile. Eine Karte darf mehrmals stehen.`} kennzahl={vorschau ? <span>Absolutglied deiner Karten: <strong>{vorschau}</strong></span> : undefined}>Zerlege f(x) in Linearfaktoren.</Auftrag>
       <Rueckmeldung r={r} />
       <div className={"fkf-schloss" + (offen ? " offen" : "")}>
         {offen ? <LockOpen size={34} aria-hidden="true" /> : <Lock size={34} aria-hidden="true" />}
@@ -90,7 +92,7 @@ function Schloss({ runde, r }: { runde: FRunde; r: Runden }) {
         <button type="button" className="button fkf-rechne" disabled={aus} aria-label="Vorzeichen wechseln" onClick={vorzeichen}>±</button>
         <button type="button" className="button fkf-rechne" disabled={aus} aria-label="Bruchstrich einfügen" onClick={strich}>/</button>
         <button type="button" className="button fkf-rechne" disabled={aus} onClick={rechne}>Ausrechnen</button>
-        <span className="fkf-ergebnis" aria-live="polite">{rechnung && <RichText text={rechnung} />}</span>
+        <span className="fkf-ergebnis" aria-live="polite">{rechnungen.map((z) => <span key={z} className="fkf-probe"><RichText text={z} /></span>)}</span>
       </div>
       <Knopfleiste>
         <button type="button" className="button" disabled={aus || gesetzt.length === 0} onClick={() => setPlaetze(Array(runde.grad).fill(null))}><Eraser size={18} aria-hidden="true" /> Alles leeren</button>

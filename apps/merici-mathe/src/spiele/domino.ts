@@ -16,6 +16,8 @@ export interface Haelfte {
   wert: string;
   /** nur für Ablenker: kurzer Denkanstoß zum typischen Fehler dahinter (ohne die Lösung); wird an den Hinweis gehängt */
   grund?: string;
+  /** nur für Ablenker: Texte der Kettenenden, zu denen `grund` gehört (setzt der Generator); fehlt er, gilt der Grund überall */
+  grundBei?: string[];
 }
 
 export interface Paar {
@@ -25,6 +27,10 @@ export interface Paar {
   ablenker?: Haelfte[];
   /** durch Hinsehen lösbar (gleiche Zeichen auf beiden Hälften); höchstens eines je Runde */
   leicht?: boolean;
+  /** Paare derselben Gruppe sehen sich zum Verwechseln ähnlich (gleiche Ziffern, anderer Wert): sie kommen zu zweit oder zu dritt in die Kette */
+  gruppe?: string;
+  /** die Ablenker-Gründe gelten nur, wenn `a` (die Aufgabe) am Kettenende liegt, nicht bei `b` (dem Ergebnis) */
+  grundNurBeiA?: boolean;
 }
 
 export interface Stein {
@@ -110,20 +116,48 @@ export function baueRunde(paare: readonly Paar[], spez: DominoSpez, rnd: () => n
   const werte = new Set<string>(), texte = new Set<string>();
   const gewaehlt: Paar[] = [];
   let leichte = 0;
-  for (const p of mische(rnd, paare)) {
-    if (gewaehlt.length >= m) break;
-    if (p.leicht && leichte >= 1) continue;
+  const geht = (p: Paar) => !gewaehlt.includes(p) && !(p.leicht && leichte >= 1) && p.a.wert === p.b.wert && p.a.text !== p.b.text
+    && !werte.has(p.a.wert) && !texte.has(p.a.text) && !texte.has(p.b.text);
+  const nimm = (p: Paar) => {
     if (p.leicht) leichte++;
-    if (p.a.wert !== p.b.wert || p.a.text === p.b.text) continue;
-    if (werte.has(p.a.wert) || texte.has(p.a.text) || texte.has(p.b.text)) continue;
     werte.add(p.a.wert); texte.add(p.a.text); texte.add(p.b.text);
     gewaehlt.push(p);
+  };
+  const reihe = mische(rnd, paare);
+  // erst Paare mit Gruppe zu zweit oder zu dritt (sonst verrät das Ziffernbild den Nachfolger), dann auffüllen
+  const partner = (p: Paar) => reihe.find((q) => q.gruppe === p.gruppe && geht(q));
+  for (const p of reihe) {
+    if (gewaehlt.length >= m) break;
+    if (!geht(p)) continue;
+    if (!p.gruppe) { nimm(p); continue; }
+    if (m - gewaehlt.length < 2 || !reihe.some((q) => q.gruppe === p.gruppe && q.a.wert !== p.a.wert && geht(q))) continue;
+    nimm(p);
+    for (let i = 0; i < 2 && gewaehlt.length < m; i++) { const q = partner(p); if (q) nimm(q); }
   }
+  for (const p of reihe) if (gewaehlt.length < m && geht(p)) nimm(p);
   if (gewaehlt.length < m) return null;
+  // Zwillinge sollen in der Kette nicht immer nebeneinander liegen
+  if (gewaehlt.some((p) => p.gruppe)) gewaehlt.splice(0, gewaehlt.length, ...mische(rnd, gewaehlt));
 
-  // je Paar: welche Darstellung steht links auf „ihrem“ Stein (L), welche rechts auf dem Stein davor (R)
+  // Ablenker: links eine Hälfte, die fast passt (anderer wahrer Wert, neuer Text). Rechts eine Hälfte aus einem nicht
+  // benutzten Paar, damit der Stein wie ein echter aussieht und sich nicht ohne Rechnen aussortieren lässt.
+  // Die rechte Hälfte von Paar 0 schließt im Kreis nur noch den Ring und liegt nie offen: Von ihm kommt kein Fangstein.
+  const belegt = new Set(texte);
+  const jePaar = gewaehlt.map((p, i) => (spez.kreis && i === 0 ? [] : mische(rnd, p.ablenker ?? [])).flatMap((h) => {
+    if (werte.has(h.wert) || belegt.has(h.text)) return [];
+    belegt.add(h.text);
+    return [{ i, h: { ...h, grundBei: p.grundNurBeiA ? [p.a.text] : [p.a.text, p.b.text] } }];
+  }));
+  const ab: Haelfte[] = jePaar.flat().map((x) => x.h);
+  // möglichst jeder Fangstein zu einem anderen Paar
+  const wahl = [...mische(rnd, jePaar.flatMap((x) => x.slice(0, 1))), ...mische(rnd, jePaar.flatMap((x) => x.slice(1)))].slice(0, spez.ablenker);
+  const links: Haelfte[] = wahl.map((x) => x.h);
+
+  // je Paar: welche Darstellung steht links auf „ihrem“ Stein (L), welche rechts auf dem Stein davor (R). Gilt der Grund
+  // eines Fangsteins nur für die Aufgabe `a`, muss sie rechts stehen: Sonst liegt sie nie am Kettenende.
+  const aufgabeOffen = new Set(wahl.filter((x) => gewaehlt[x.i].grundNurBeiA).map((x) => x.i));
   const L: Haelfte[] = [], R: Haelfte[] = [];
-  gewaehlt.forEach((p) => { const t = rnd() < 0.5; L.push(t ? p.a : p.b); R.push(t ? p.b : p.a); });
+  gewaehlt.forEach((p, i) => { const t = !aufgabeOffen.has(i) && rnd() < 0.5; L.push(t ? p.a : p.b); R.push(t ? p.b : p.a); });
 
   const echte: Omit<Stein, "id">[] = [];
   if (spez.kreis) {
@@ -132,24 +166,16 @@ export function baueRunde(paare: readonly Paar[], spez: DominoSpez, rnd: () => n
     for (let i = 0; i <= m; i++) echte.push({ links: i === 0 ? START : L[i - 1], rechts: i === m ? ZIEL : R[i] });
   }
 
-  // Ablenker: Hälften mit anderem wahren Wert und neuem Text; je Stein zwei Hälften von verschiedenen Paaren
-  const ab: { h: Haelfte; von: number }[] = [];
-  const belegt = new Set(texte);
-  gewaehlt.forEach((p, i) => {
-    for (const h of mische(rnd, p.ablenker ?? [])) {
-      if (werte.has(h.wert) || belegt.has(h.text)) continue;
-      belegt.add(h.text);
-      ab.push({ h, von: i });
-    }
-  });
+  const abWerte = new Set(links.map((h) => h.wert));
   const abSteine: Omit<Stein, "id">[] = [];
-  const rest = mische(rnd, ab);
-  while (abSteine.length < spez.ablenker && rest.length >= 2) {
-    const x = rest.shift()!;
-    const j = rest.findIndex((y) => y.von !== x.von);
-    if (j < 0) break;
-    const [y] = rest.splice(j, 1);
-    abSteine.push({ links: x.h, rechts: y.h, ablenker: true });
+  const uebrig = reihe.filter((p) => !gewaehlt.includes(p));
+  for (const x of links) {
+    const frei = uebrig.flatMap((p) => (rnd() < 0.5 ? [p.a, p.b] : [p.b, p.a])).find((h) => !werte.has(h.wert) && !abWerte.has(h.wert) && !belegt.has(h.text));
+    // Notfall (kleiner Vorrat an Paaren): eine zweite Fast-Hälfte
+    const y = frei ?? ab.find((h) => !links.includes(h) && !abSteine.some((t) => t.rechts.text === h.text));
+    if (!y) break;
+    belegt.add(y.text);
+    abSteine.push({ links: x, rechts: { text: y.text, wert: y.wert }, ablenker: true });
   }
 
   const alle = mische(rnd, [...echte.map((s, i) => ({ s, i })), ...abSteine.map((s) => ({ s, i: -1 }))]);
@@ -229,7 +255,12 @@ export function lege(r: DominoRunde, s: DominoStand, id: number): Anlegen {
   const stein = vorratRest(r, s).find((x) => x.id === id);
   if (!stein) return { ok: false, hinweis: "" };
   const ende = endeHaelfte(r, s);
-  if (!passt(ende, stein.links)) return { ok: false, hinweis: [r.warum(ende, stein.links), stein.links.grund].filter(Boolean).join(" ") };
+  if (!passt(ende, stein.links)) {
+    // Der Grund eines Fangsteins beschreibt einen Fehler bei einer bestimmten Aufgabe: nur dort nennen
+    const { grund, grundBei } = stein.links;
+    const dazu = !grundBei || grundBei.includes(ende.text) ? grund : undefined;
+    return { ok: false, hinweis: [r.warum(ende, stein.links), dazu].filter(Boolean).join(" ") };
+  }
   const neu = { ids: [...s.ids, id] };
   return { ok: true, stand: neu, fertig: vorratRest(r, neu).every((x) => x.ablenker) };
 }

@@ -28,7 +28,7 @@ function operand(rnd: () => number, stellen: number, maxGanz: number, minGanz = 
 }
 const stellenVon = (t: number) => (t % 1000 === 0 ? 0 : t % 100 === 0 ? 1 : t % 10 === 0 ? 2 : 3);
 
-interface Aufgabe { text: string; t: number; ablenker: Haelfte[] }
+interface Aufgabe { text: string; t: number; ablenker: Haelfte[]; /** feste Zahl der Nachkommastellen im Ergebnis (beim Runden: 2,0 statt 2) */ stellen?: number }
 
 const MINUS = "−";
 /** Ablenker-Hälfte aus Tausendsteln; null, wenn kein ganzzahliger positiver Wert herauskommt */
@@ -36,6 +36,12 @@ const slip = (t: number, grund?: string): Haelfte | null => (Number.isInteger(t)
 const KOMMA = "Schätze zuerst: Wie groß muss das Ergebnis ungefähr sein?";
 const UNTEREINANDER = "Hast du Komma unter Komma geschrieben? Zehntel stehen unter Zehnteln.";
 const ohneNull = (xs: (Haelfte | null)[]): Haelfte[] => xs.filter((x): x is Haelfte => x !== null);
+
+/** Ein verrutschtes Komma erkennt man durch Schätzen: nur als Ersatz, wenn es kaum andere Fehler gibt */
+function mitKomma(xs: (Haelfte | null)[], t: number): Haelfte[] {
+  const echte = ohneNull(xs).filter((h) => h.wert !== wert(t));
+  return echte.length >= 2 ? echte : [...echte, ...ohneNull([slip(t * 10, KOMMA), slip(t / 10, KOMMA)])];
+}
 
 function summe(rnd: () => number, sa: number, sb: number, maxGanz: number): Aufgabe {
   const a = operand(rnd, sa, maxGanz), b = operand(rnd, sb, maxGanz);
@@ -49,11 +55,18 @@ function summe(rnd: () => number, sa: number, sb: number, maxGanz: number): Aufg
     // Vor- und Nachkommastellen getrennt gerechnet (3,4 + 1,25 = 4,29)
     if (sa > 0 && sb > 0) {
       const g = Math.floor(a / 1000) + Math.floor(b / 1000);
-      ab.push(slip((g * 10 ** m + (a % 1000) / 10 ** (3 - sa) + (b % 1000) / 10 ** (3 - sb)) * 10 ** (3 - m), "Zehntel und Hundertstel sind verschiedene Stellen. Nach dem Komma darfst du die Zahlen nicht einfach als ganze Zahlen addieren."));
+      const n = (a % 1000) / 10 ** (3 - sa) + (b % 1000) / 10 ** (3 - sb);
+      // die Summe der Nachkommazahlen wird hinter das Komma geschrieben, auch wenn sie eine Ziffer mehr hat
+      ab.push(slip(g * 1000 + n * 10 ** (3 - Math.max(m, String(n).length)), "Zehntel und Hundertstel sind verschiedene Stellen. Nach dem Komma darfst du die Zahlen nicht einfach als ganze Zahlen addieren."));
     }
   }
-  ab.push(slip(t * 10, KOMMA), slip(t / 10, KOMMA)); // Komma verrutscht
-  return { text, t, ablenker: ohneNull(ab) };
+  const ta = a % 1000, tb = b % 1000;
+  if (ta + tb >= 1000) {
+    ab.push(slip(t - 1000, "Denk an den Übertrag."));
+    if (sa === 1 && sb === 1) ab.push(slip(t - (ta + tb) + (ta + tb) / 10, "Zehn Zehntel sind ein Ganzes. Nach dem Komma steht nur eine Ziffer je Stelle."));
+  }
+  ab.push(slip(Math.abs(a - b), "Achte auf das Rechenzeichen."));
+  return { text, t, ablenker: mitKomma(ab, t) };
 }
 
 function differenz(rnd: () => number, sa: number, sb: number, maxGanz: number, nullen = false): Aufgabe {
@@ -78,8 +91,9 @@ function differenz(rnd: () => number, sa: number, sb: number, maxGanz: number, n
   ab.push(slip(Number([...s1].map((c, i) => Math.abs(Number(c) - Number(s2[i]))).join("")) * 10 ** (3 - m), "Beim Minus steht oben immer die größere Zahl. Wenn eine Ziffer zu klein ist, musst du entbündeln."));
   // Ziffern rechts ausgerichtet statt Komma unter Komma
   if (sA !== sB) { const u = a / 10 ** (3 - sA), v = b / 10 ** (3 - sB); if (u > v) ab.push(slip((u - v) * 10 ** (3 - m), UNTEREINANDER)); }
-  ab.push(slip(t * 10, KOMMA), slip(t / 10, KOMMA));
-  return { text, t, ablenker: ohneNull(ab) };
+  if (a % 1000 < b % 1000) ab.push(slip(t + 1000, "Beim Entbündeln wird ein Einer weniger. Hast du daran gedacht?"));
+  ab.push(slip(a + b, "Achte auf das Rechenzeichen."));
+  return { text, t, ablenker: mitKomma(ab, t) };
 }
 
 const ORTE = [{ name: "Zehntel", f: 100 }, { name: "Hundertstel", f: 10 }];
@@ -97,7 +111,7 @@ function runden(rnd: () => number): Aufgabe {
       slip(Math.round(x / andere.f) * andere.f, "Auf welche Stelle soll gerundet werden? Zehntel und Hundertstel sind verschieden."), // an der falschen Stelle gerundet
       slip(Math.round(x / 1000) * 1000, "Hier wurde auf ganze Zahlen gerundet. Das ist zu grob."), // auf Einer
     ].filter((h) => h && h.wert !== wert(ziel));
-    return { text: `${zahlText(x)} auf ${ort.name} gerundet`, t: ziel, ablenker: ohneNull(ab) };
+    return { text: `${zahlText(x)} auf ${ort.name} gerundet`, t: ziel, ablenker: ohneNull(ab), stellen: ort.f === 100 ? 1 : 2 };
   }
 }
 
@@ -124,7 +138,7 @@ function einPaar(rnd: () => number, stufe: GegnerStufe): Paar | null {
     else auf = differenz(rnd, waehle(rnd, [2, 3]), 3, 9);
   }
   if (auf.t <= 0) return null;
-  const ergebnis = halb(auf.t);
+  const ergebnis: Haelfte = auf.stellen ? { text: mitStellen(auf.t, auf.stellen), wert: wert(auf.t) } : halb(auf.t);
   const a: Haelfte = { text: auf.text, wert: wert(auf.t) };
   // Stufe 2 und 3: manchmal zwei Aufgaben mit demselben Ergebnis statt Aufgabe und Ergebnis
   let b: Haelfte = ergebnis;
@@ -133,7 +147,7 @@ function einPaar(rnd: () => number, stufe: GegnerStufe): Paar | null {
     if (zweite && zweite !== auf.text) b = { text: zweite, wert: wert(auf.t) };
   }
   if (a.text === b.text) return null;
-  return { a, b, ablenker: auf.ablenker };
+  return { a, b, ablenker: auf.ablenker, grundNurBeiA: true };
 }
 
 const lies = (h: Haelfte) => Number(h.wert.slice(2));
@@ -143,6 +157,8 @@ function warum(ende: Haelfte, versuch: Haelfte): string {
   const paar = `${ende.text} und ${versuch.text}`;
   const hoch = Math.max(x, y), tief = Math.min(x, y);
   if (tief > 0 && [10, 100].includes(hoch / tief)) return `Die Ergebnisse von ${paar} unterscheiden sich nur im Komma. Steht Zehntel unter Zehntel?`;
+  // Rundungs-Hälften sind lang: nicht noch einmal abschreiben
+  if (paar.includes("gerundet")) return "Diese beiden Hälften haben nicht dasselbe Ergebnis. Rechne und runde noch einmal genau.";
   return `${paar} haben nicht dasselbe Ergebnis. Rechne beide Hälften aus.`;
 }
 

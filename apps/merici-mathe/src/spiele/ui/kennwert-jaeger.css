@@ -15,10 +15,11 @@
 .kj-knopf { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; color: var(--ink); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 10px; cursor: pointer; touch-action: manipulation; }
 .kj-knopf:disabled { opacity: .4; cursor: default; }
 .kj-knopf:focus-visible, .kj-spur:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.kj-spur { position: relative; display: flex; align-items: flex-end; height: 100%; background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: 8px; overflow: hidden; touch-action: manipulation; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.kj-spur { position: relative; display: flex; align-items: flex-end; height: 100%; background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: 8px; overflow: hidden; touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; }
 .kj-saeule { width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; transition: height .12s ease; min-height: 0; }
 .kj-zahl { position: absolute; top: 4px; left: 0; right: 0; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
 .kj-linie { position: absolute; left: 0; right: 0; height: 0; pointer-events: none; border-top: 2px dashed var(--star); }
+.kj-legende { margin: 0; font-size: .9rem; color: var(--muted); }
 .kj-linie.jetzt { border-top: 2px solid var(--ink); opacity: .55; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (max-width: 480px) { .kj-feld { --h: 190px; } .kj-ziel .kj-wert { margin-left: 0; } }

@@ -81,18 +81,34 @@ function neueAufgabe(stufe: Stufe, rnd: () => number): AufgabeRoh | null {
   if (erg.n > erg.d) f(erg.n - Math.floor(erg.n / erg.d) * erg.d, erg.d, `Das Ergebnis ist größer als 1. Hast du die Ganzen mitgezählt?`);
   const echte = fehler.filter((e, i) => bid(e.b) !== bid(erg) && fehler.findIndex((x) => bid(x.b) === bid(e.b)) === i);
   if (echte.length < 2) return null;
+  const tex = (n: number, d: number) => (d === 1 ? `${n}` : `\\frac{${n}}{${d}}`);
+  const zeichen = plus ? "+" : "-";
+  const weg = [`${tex(an, ad)} ${zeichen} ${tex(bn, bd)}`];
+  if (!gleich) weg.push(`${tex(wa, kd)} ${zeichen} ${tex(wb, kd)}`);
+  weg.push(tex(zn, kd));
+  if (erg.d !== kd) weg.push(tex(erg.n, erg.d));
+  // größerer Bruch (bei Plus) bzw. erster Bruch (bei Minus): Grenze für den Überschlag
+  const [gn, gd] = plus && bn * ad > an * bd ? [bn, bd] : [an, ad];
+  const sonst = (f: BingoFeld) => {
+    const [fn, fd] = f.id.split("/").map(Number);
+    if (plus && fn * gd <= gn * fd) return `Bei Plus muss das Ergebnis größer als $${tex(gn, gd)}$ sein. Dieses Feld ist es nicht.`;
+    if (!plus && fn * gd >= gn * fd) return `Bei Minus muss das Ergebnis kleiner als $${tex(gn, gd)}$ sein. Dieses Feld ist es nicht.`;
+    return gleich ? `Der Nenner bleibt gleich. Rechne nur mit den Zählern und kürze dann.`
+      : `Mache die Brüche zuerst gleichnamig. Prüfe dann beide neuen Zähler.`;
+  };
   return {
     text,
     ergebnis: feld(erg),
     fehler: echte.map((e) => ({ feld: feld(e.b), hinweis: `${e.hinweis}` })),
-    allgemein: "Dieses Feld gehört zu einer anderen Aufgabe. Rechne noch einmal nach.",
+    lob: `$${weg.join(" = ")}$`,
+    sonst,
   };
 }
 
 const FORM: Record<Stufe, KartenForm> = {
-  1: { groesse: 3, aufgaben: 4, reihen: 1 },
-  2: { groesse: 3, aufgaben: 4, reihen: 1 },
-  3: { groesse: 4, aufgaben: 8, reihen: 2 },
+  1: { groesse: 3, aufgaben: 5, reihen: 1, nieten: 2 },
+  2: { groesse: 3, aufgaben: 5, reihen: 1, nieten: 2 },
+  3: { groesse: 4, aufgaben: 10, reihen: 2, nieten: 3 },
 };
 export const BRUCH_KARTEN: Record<Stufe, number> = { 1: 2, 2: 2, 3: 1 };
 

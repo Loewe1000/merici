@@ -30,7 +30,7 @@ export const SPIELE_KLASSE_9_10: SpielAnmeldung[] = [
         3: "Peilungen sind Kompasskurse von Norden. Erst die Winkel im Dreieck bestimmen.",
       },
       ziel: "Rette in 5 Einsätzen das Schiff, mit höchstens 3 Fehlfahrten.",
-      anleitung: "In Stufe 3 zählt die Peilung von Norden im Uhrzeigersinn.",
+      anleitung: "Rechne die Entfernung aus und gib sie ein. Das Boot fährt genau so weit. Zum Abmessen reicht die Skizze nicht.",
     },
   },
   {
@@ -59,7 +59,7 @@ export const SPIELE_KLASSE_9_10: SpielAnmeldung[] = [
         2: "Negative Hochzahlen und Brüche als Basis (2⁻³, (1/2)⁻²).",
         3: "Rationale Hochzahlen und Wurzeln (27^(2/3), 4^(−1/2)).",
       },
-      ziel: "Gewinne 5 von 7 Runden. Zwei Herzen sind für Fehler da.",
+      ziel: "Gewinne 5 von 7 Runden. Nach 3 verlorenen Runden ist das Duell vorbei. Beim Ordnen hast du zwei Herzen für Fehler.",
       anleitung: "Tippe deine Karten von der kleinsten zur größten. Danach legt die App eine Karte, und du antwortest mit einer größeren. Gegen eine sehr große Karte kannst du deine schwächste opfern.",
     },
   },

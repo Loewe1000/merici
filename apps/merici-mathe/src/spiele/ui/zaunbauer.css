@@ -17,6 +17,8 @@
 .zb-mass { fill: var(--ink); font-size: .95px; font-weight: 700; text-anchor: middle; }
 .zb-mass.zb-rechts { text-anchor: start; }
 
+.zb-budget { margin: 0; color: var(--muted); }
+.zb-messen { align-self: center; min-height: 48px; }
 .zb-regler { display: flex; align-items: center; gap: 10px; }
 .zb-regler input[type="range"] { flex: 1 1 auto; min-height: 44px; accent-color: var(--accent); }
 .zb-liste { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }

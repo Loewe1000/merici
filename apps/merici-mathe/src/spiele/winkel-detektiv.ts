@@ -141,9 +141,10 @@ function kreuz(rnd: Rnd): Fall {
   return {
     art: "kreuz", skizze, frage: "Zwei Geraden schneiden sich. Wie groß ist der Winkel α?", antwort, gegeben: [gegeben],
     tipps: scheitel
-      ? ["Die beiden Winkel liegen sich gegenüber. Es sind Scheitelwinkel.", "Scheitelwinkel sind gleich groß."]
-      : ["Die beiden Winkel liegen nebeneinander. Es sind Nebenwinkel.", "Nebenwinkel bilden zusammen eine gerade Linie."],
-    grund: grundFuer(rnd, scheitel ? "scheitel" : "neben"),
+      ? ["Die beiden Winkel liegen sich am Schnittpunkt gegenüber.", "Scheitelwinkel sind gleich groß."]
+      : ["Die beiden Winkel liegen am Schnittpunkt nebeneinander.", "Nebenwinkel bilden zusammen eine gerade Linie."],
+    // ohne Parallelen in der Skizze stehen keine Parallelensätze zur Wahl
+    grund: { richtig: SATZ[scheitel ? "scheitel" : "neben"], falsch: misch(rnd, [SATZ[scheitel ? "neben" : "scheitel"], SATZ.dreieck]) },
     fehler: {},
   };
 }
@@ -279,10 +280,10 @@ function parallel(rnd: Rnd, zweiSchritte: boolean): Fall {
   const skizze = fertig({ strecken, boegen: [sektor(punkt(pg), sg, false), sektor(punkt(pa), sa, true)], marken }, waehle(rnd, [0, 0, 25, 335, 90]));
   const gleichWert = antwort === gegeben;
   const tipps: Record<Beziehung, [string, string]> = {
-    scheitel: ["Die beiden Winkel liegen sich gegenüber. Es sind Scheitelwinkel.", "Scheitelwinkel sind gleich groß."],
-    neben: ["Die beiden Winkel liegen nebeneinander. Es sind Nebenwinkel.", "Nebenwinkel bilden zusammen eine gerade Linie."],
-    stufe: ["Die Winkel liegen an zwei Parallelen auf derselben Seite der Querlinie. Es sind Stufenwinkel.", "Stufenwinkel an Parallelen sind gleich groß."],
-    wechsel: ["Die Winkel liegen zwischen den Parallelen auf verschiedenen Seiten der Querlinie. Es sind Wechselwinkel.", "Wechselwinkel an Parallelen sind gleich groß."],
+    scheitel: ["Die beiden Winkel liegen sich am Schnittpunkt gegenüber.", "Scheitelwinkel sind gleich groß."],
+    neben: ["Die beiden Winkel liegen am Schnittpunkt nebeneinander.", "Nebenwinkel bilden zusammen eine gerade Linie."],
+    stufe: ["Die Winkel liegen an zwei Parallelen auf derselben Seite der Querlinie.", "Stufenwinkel an Parallelen sind gleich groß."],
+    wechsel: ["Die Winkel liegen zwischen den Parallelen auf verschiedenen Seiten der Querlinie.", "Wechselwinkel an Parallelen sind gleich groß."],
     zwei: [gleichWert ? "Das sind äußere Wechselwinkel. Du kommst mit zwei Schritten ans Ziel." : "Hier brauchst du zwei Schritte.", gleichWert ? "Gehe zuerst zur anderen Parallelen und dann zum gegenüberliegenden Winkel." : "Gehe zuerst zur anderen Parallelen und dann zum Nachbarwinkel."],
   };
   const satz: Record<Exclude<Beziehung, "zwei">, SatzKey> = { scheitel: "scheitel", neben: "neben", stufe: "stufe", wechsel: "wechsel" };

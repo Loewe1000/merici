@@ -1,8 +1,9 @@
 // Angaben der vier Zielschuss-Spiele (Baustein: zielschuss.ts, Oberfläche: ui/Zielschuss.tsx). Ohne React, damit Browser und
 // Server dieselbe Liste kennen. Angemeldet in index.ts.
 import type { SpielAnmeldung } from "@schule/kern/src/spiele";
-import { MINDEST_PUNKTE, ZS_RUNDEN } from "./zielschuss";
+import { FEINSCHRITTE, MINDEST_PUNKTE, ZS_RUNDEN } from "./zielschuss";
 
+const TIPPEN = `Tippe auf die Skala oder ziehe den Marker. Danach kannst du mit den Knöpfen noch ${FEINSCHRITTE} kleine Schritte machen.`;
 const ZIEL = `Sammle in ${ZS_RUNDEN} Runden mindestens ${MINDEST_PUNKTE} von ${ZS_RUNDEN * 3} Punkten.`;
 
 export const ZIELSCHUSS_SPIELE: SpielAnmeldung[] = [
@@ -15,10 +16,10 @@ export const ZIELSCHUSS_SPIELE: SpielAnmeldung[] = [
       stufen: {
         1: "Mit Hilfsmarken bei 250 000, 500 000 und 750 000.",
         2: "Nur 0 und 1 000 000 sind beschriftet.",
-        3: "Du zoomst in einen Ausschnitt und zielst auf Tausender genau.",
+        3: "Du zoomst in einen Ausschnitt. Dort sind nur Anfang, Mitte und Ende beschriftet.",
       },
       ziel: ZIEL,
-      anleitung: "Tippe auf die Skala oder ziehe den Marker. Mit den Knöpfen stellst du genauer ein. Bei Zoom tippst du erst grob, dann genau.",
+      anleitung: `${TIPPEN} In Stufe 3 tippst du erst grob, dann zoomst du und tippst genau.`,
     },
   },
   {
@@ -33,7 +34,7 @@ export const ZIELSCHUSS_SPIELE: SpielAnmeldung[] = [
         3: "Prozente und gemischte Zahlen auf dem Strahl von 0 bis 2.",
       },
       ziel: ZIEL,
-      anleitung: "Tippe auf die Skala oder ziehe den Marker. Mit den Knöpfen stellst du genauer ein. Bei Zoom tippst du erst grob, dann genau.",
+      anleitung: TIPPEN,
     },
   },
   {
@@ -48,7 +49,7 @@ export const ZIELSCHUSS_SPIELE: SpielAnmeldung[] = [
         3: "Überstumpfe Winkel, auch über Uhr und Vollwinkel.",
       },
       ziel: ZIEL,
-      anleitung: "Tippe in die Zeichnung oder ziehe den Schenkel. Mit den Knöpfen stellst du genauer ein.",
+      anleitung: `Tippe in die Zeichnung oder ziehe den Schenkel. Danach kannst du mit den Knöpfen noch ${FEINSCHRITTE} Schritte von 1° machen.`,
     },
   },
   {
@@ -63,7 +64,7 @@ export const ZIELSCHUSS_SPIELE: SpielAnmeldung[] = [
         3: "Terme wie 3 + √7 und größere Wurzeln, Strahl bis 15.",
       },
       ziel: ZIEL,
-      anleitung: "Ohne Taschenrechner. Quadratzahlen helfen. Tippe auf die Skala oder ziehe den Marker. Mit den Knöpfen stellst du genauer ein.",
+      anleitung: `${TIPPEN} Ab Stufe 2 zoomst du und kannst danach nicht zurück. Eine falsche Antwort bei der Probe kostet 1 Punkt.`,
     },
   },
 ];

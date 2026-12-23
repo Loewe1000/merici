@@ -7,7 +7,7 @@ export const ZUFALLSLABOR_SPIELE: SpielAnmeldung[] = [
     solo: {
       id: "zufalls-detektiv",
       titel: "Zufalls-Detektiv",
-      kurz: "Ziehe Kugeln aus einem Säckchen, lies die Strichliste und schätze die verdeckten Anteile. Wenige Versuche bringen eine Sparsam-Marke.",
+      kurz: "Ziehe Kugeln aus einem Säckchen, lies die Strichliste und schätze die verdeckten Anteile. Kommst du mit der Hälfte der Versuche aus, gibt es eine Sparsam-Marke.",
       stufen: {
         1: "Zwei Farben, höchstens 400 Versuche, Anteile in vollen Zehnern.",
         2: "Drei Farben, höchstens 500 Versuche, Anteile in vollen Zehnern.",
@@ -24,7 +24,7 @@ export const ZUFALLSLABOR_SPIELE: SpielAnmeldung[] = [
       titel: "Kugelbahn-Prognose",
       kurz: "Berechne mit den Pfadregeln, wie viele Kugeln in ein Fach fallen. Gib deine Prognose ab, danach fallen die Kugeln.",
       stufen: {
-        1: "Fairer Weg an jeder Weiche (1/2 zu 1/2), zwei Reihen.",
+        1: "Faire Weichen (1/2 zu 1/2), erst zwei, dann drei Reihen.",
         2: "Weichen mit 1/3 zu 2/3, zwei Reihen.",
         3: "Drei Reihen mit verschiedenen Weichen hintereinander, auch zwei Fächer zusammen.",
       },
@@ -44,7 +44,7 @@ export const ZUFALLSLABOR_SPIELE: SpielAnmeldung[] = [
         3: "p ist verdeckt: erst Stichproben, dann die 95-%-Zone setzen.",
       },
       ziel: "Setze in 5 Runden eine passende Zone, mit höchstens 2 Fehlern.",
-      anleitung: "Ziehe Stichproben mit den Knöpfen unten. Trage dann die Zone als Trefferzahlen von … bis … ein. Taschenrechner erlaubt.",
+      anleitung: "Trage die Zone als Trefferzahlen von … bis … ein. Ist p unbekannt, ziehst du vorher Stichproben mit den Knöpfen unten. Taschenrechner erlaubt.",
     },
   },
 ];

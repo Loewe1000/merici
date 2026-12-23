@@ -16,7 +16,7 @@ export const Q_SPIELE_1_5: SpielAnmeldung[] = [
         3: "Auch Zeilentausch, knappes Zugziel, du bestimmst Lösbarkeit und Lösung.",
       },
       ziel: "Schaffe 4 Systeme in Stufenform innerhalb des Zugziels und nenne die Lösungsmenge, mit höchstens 2 Fehlern.",
-      anleitung: "Wähle die Zeile, die ersetzt wird, einen Faktor a und eine zweite Zeile mit Faktor b. „Rechnen“ führt das aus, „Zeilen tauschen“ vertauscht zwei Zeilen. Ist die Stufenform da, liest du Zeile III ab.",
+      anleitung: "Jeder Zug zählt, auch ein zurückgenommener. Wähle die Zeile, die ersetzt wird, einen Faktor a und eine zweite Zeile mit Faktor b. „Rechnen“ führt das aus, „Zeilen tauschen“ vertauscht zwei Zeilen. Ist die Stufenform da, liest du Zeile III ab.",
     },
   },
   {
@@ -54,14 +54,14 @@ export const Q_SPIELE_1_5: SpielAnmeldung[] = [
     solo: {
       id: "scharen-detektiv",
       titel: "Scharen-Detektiv",
-      kurz: "Mehrere Kurven einer Funktionenschar liegen im Bild, ihr Parameter t ist verdeckt. Stelle t ein, bis deine gestrichelte Kurve auf einer Zielkurve liegt, und ordne sie zu.",
+      kurz: "Mehrere Kurven einer Funktionenschar liegen im Bild, ihr Parameter t ist verdeckt. Berechne t für jede Kurve aus einem ihrer Punkte.",
       stufen: {
         1: "Zwei Kurven, einfache Scharen. Aus einem Punkt jeder Kurve berechnest du t.",
         2: "Drei Kurven mit Nullstellen, e-Funktion, Hyperbel, Wendepunkt, t aus einem Punkt.",
         3: "Drei Kurven mit Extrempunkten, danach die Ortskurve aller Extrempunkte wählen.",
       },
       ziel: "Finde in 3 Runden alle Parameter, mit höchstens 3 Fehlern.",
-      anleitung: "In Stufe 1 und 2 rechnest du t aus und trägst es ein. In Stufe 3 stellst du t mit + und − ein. Die gestrichelte Kurve soll auf einer Zielkurve liegen.",
+      anleitung: "Rechne t aus, trage es ein und prüfe. Die gestrichelte Kurve zeigt, was dein t ergibt. In Stufe 3 wählst du danach die Ortskurve.",
     },
   },
   {
@@ -76,7 +76,7 @@ export const Q_SPIELE_1_5: SpielAnmeldung[] = [
         3: "Schnittpunkt gesucht, Tempo von Drohne 2 so einstellen, dass beide gleichzeitig ankommen.",
       },
       ziel: "Schaffe 4 Runden mit höchstens 2 Fehlflügen.",
-      anleitung: "Stelle den Wert mit Plus und Minus ein und starte den Flug. Mit dem Zeit-Schieber siehst du, wo beide Drohnen zu einer Zeit sind.",
+      anleitung: "Stelle den Wert mit Plus und Minus ein und starte den Flug. Nach dem Flug siehst du mit dem Zeit-Schieber, wo beide Drohnen zu einer Zeit waren.",
     },
   },
 ];

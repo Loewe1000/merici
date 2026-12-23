@@ -29,7 +29,7 @@ export const KNOBEL_K6_SPIELE: SpielAnmeldung[] = [
       titel: "Die Zahlenmaschine",
       kurz: "Baue aus Bausteinen wie mal 10 oder geteilt durch 100 eine Kette. Sie soll die Eingangszahl in die Zielzahl verwandeln.",
       stufen: {
-        1: "Bausteine mal und geteilt durch 10 und 100, oft zwei davon.",
+        1: "Bausteine mal und geteilt durch 10 und 100, später steht einer schon fest.",
         2: "Auch mal und geteilt durch 0,1 und 0,01.",
         3: "Vier Plätze, zwei Lücken, oder rückwärts die Eingangszahl finden.",
       },
@@ -49,7 +49,7 @@ export const KNOBEL_K6_SPIELE: SpielAnmeldung[] = [
         3: "Mehr Symmetrien zur Auswahl, auch die Spiegelung an der Diagonalen.",
       },
       ziel: `Baue ${K6_RUNDEN.mandala} Vorbilder mit den erlaubten Tipps, mit höchstens 3 Fehlversuchen.`,
-      anleitung: "Wähle eine Symmetrie. Jeder Tipp färbt auch die gespiegelten Kästchen mit. Nur Tipps mit neuen Kästchen zählen, Löschen ist frei.",
+      anleitung: "Wähle eine Symmetrie. Jeder Tipp färbt auch die gespiegelten Kästchen mit. Nur Tipps mit neuen Kästchen zählen. Den letzten Tipp kannst du sofort zurücknehmen.",
     },
   },
   {
@@ -75,10 +75,10 @@ export const KNOBEL_K6_SPIELE: SpielAnmeldung[] = [
       kurz: "Stelle die Säulen so ein, dass die Kennwerte genau die Zielwerte zeigen. Wenn alle Lämpchen leuchten, hast du den Datensatz gebaut.",
       stufen: {
         1: "Fünf Werte. Gesucht sind Mittelwert und Spannweite. Du siehst die Kennwerte live.",
-        2: "Sieben Werte. Dazu kommt der Median. Du siehst die Kennwerte live.",
+        2: "Sieben Werte. Dazu kommt der Median. Deine Kennwerte siehst du erst nach dem Prüfen.",
         3: "Sieben Werte mit allen vier Kennwerten, du rechnest und prüfst selbst.",
       },
-      ziel: `Baue ${K6_RUNDEN.kennwert} Datensätze, die alle Zielwerte treffen, mit höchstens 4 Fehlversuchen in Stufe 3.`,
+      ziel: `Baue ${K6_RUNDEN.kennwert} Datensätze, die alle Zielwerte treffen, mit höchstens 4 Fehlversuchen in Stufe 2 und 3.`,
       anleitung: "Tippe in eine Säule, um sie auf diese Höhe zu setzen. Mit Plus und Minus änderst du sie um 1.",
     },
   },

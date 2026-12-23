@@ -1,6 +1,6 @@
 // Eckenjäger (Klasse 5, Kapitel 3). Regeln und Generator: ../eckenjaeger.ts.
-// Bedienung: Gitterpunkt antippen (oder mit − und + für x und y einstellen), dann „Prüfen“. Das Viereck aus A, B, C und dem
-// gesetzten Punkt wird nur in Stufe 1 sofort gezeichnet. Ab Stufe 2 zeigt die App nur D, das Kind muss selbst prüfen.
+// Bedienung: Gitterpunkt antippen (oder mit − und + für x und y einstellen), dann „Prüfen“. Vor dem Prüfen zeigt die App nur D,
+// das Kind muss die Eigenschaften selbst prüfen. Erst nach der Lösung wird das Viereck gezeichnet.
 import { useMemo, useRef, useState } from "react";
 import { Check, Minus, Plus } from "lucide-react";
 import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
@@ -13,10 +13,10 @@ const gleich = (a: Pt, b: Pt) => a[0] === b[0] && a[1] === b[1];
 
 function Gitter({ runde, kandidat, gefunden, sperre, onWahl }: { runde: EckenRunde; kandidat: Pt | null; gefunden: Pt[]; sperre: boolean; onWahl: (p: Pt) => void }) {
   const n = runde.n;
-  const S = n <= 8 ? 54 : 46, M = 38, T = 22, R = 22;
+  const S = n <= 8 ? 54 : 46, M = 38, T = 34, R = 30;
   const X = (x: number) => M + x * S, Y = (y: number) => T + (n - y) * S;
   const breite = M + n * S + R, hoehe = T + n * S + M;
-  const q = kandidat ? viereck([...runde.gegeben, kandidat]) : null;
+  const q = gefunden.length >= runde.verlangt ? viereck([...runde.gegeben, gefunden[gefunden.length - 1]]) : null;
   const zahlen = Array.from({ length: n + 1 }, (_, i) => i);
   const druck = useRef<[number, number] | null>(null);
   return (
@@ -31,10 +31,10 @@ function Gitter({ runde, kandidat, gefunden, sperre, onWahl }: { runde: EckenRun
       ))}
       <line x1={X(0)} x2={X(n) + 12} y1={Y(0)} y2={Y(0)} className="ej-achse" />
       <line x1={X(0)} x2={X(0)} y1={Y(0)} y2={Y(n) - 12} className="ej-achse" />
-      <text x={X(n) + 12} y={Y(0) + 24} className="ej-achsname">x</text>
+      <text x={X(n) + 18} y={Y(0) - 8} className="ej-achsname">x</text>
       <text x={X(0) + 14} y={Y(n) - 14} className="ej-achsname">y</text>
 
-      {q && runde.stufe === 1 && <polygon points={q.map((p) => `${X(p[0])},${Y(p[1])}`).join(" ")} className="ej-viereck" />}
+      {q && <polygon points={q.map((p) => `${X(p[0])},${Y(p[1])}`).join(" ")} className="ej-viereck" />}
       {runde.seiten && <polyline points={runde.gegeben.map((p) => `${X(p[0])},${Y(p[1])}`).join(" ")} className="ej-seiten" />}
 
       {zahlen.flatMap((x) => zahlen.map((y) => <circle key={`${x}-${y}`} cx={X(x)} cy={Y(y)} r={2.6} className="ej-gitterpunkt" />))}
@@ -91,7 +91,7 @@ function Brett({ runde, r }: { runde: EckenRunde; r: Runden }) {
       r.richtig(`Richtig. D${punktText(kandidat)} ergibt ${artMitArtikel(p.art)}.${mehr}`);
     } else {
       const rest = runde.verlangt - neu.length;
-      r.gut(`Richtig. D${punktText(kandidat)} passt. Es fehlen noch ${rest === 1 ? "eine Möglichkeit" : rest + " Möglichkeiten"}.`);
+      r.gut(`Richtig. D${punktText(kandidat)} passt. ${rest === 1 ? "Es fehlt noch eine Möglichkeit" : `Es fehlen noch ${rest} Möglichkeiten`}.`);
       setKandidat(null);
     }
   };

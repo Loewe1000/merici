@@ -1,11 +1,11 @@
 // Zaunbauer (Klasse 5, Kapitel 4). Regeln und Aufgaben: ../zaunbauer.ts.
-// Bedienung ohne Ziehen: Schieber oder − und + stellt die Seite ein, Fläche und Zaun werden live gezeigt. Eine Tabelle sammelt
-// die Versuche. „Das ist …“ gibt die Wahl ab.
+// Bedienung ohne Ziehen: Schieber oder − und + stellt die Seite ein (Stufe 3: Breite eintippen). Eine Tabelle sammelt die
+// Versuche. „Das ist …“ gibt die Wahl ab. Nach der richtigen Wahl bleibt die Erklärung stehen, bis das Kind weitergeht.
 import { useMemo, useState } from "react";
 import { Check, Minus, Plus } from "lucide-react";
 import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
 import { Auftrag, Knopfleiste, Rueckmeldung, RundenKopf, leseZahl, useRunden, zufall, type Runden } from "./runden";
-import { ZAUNBAUER_RUNDEN, beurteile, erzeugeZaunRunden, gesuchtName, knopfText, mussRechnen, pruefeEintrag, type ZaunRunde } from "../zaunbauer";
+import { VERSUCHE_STUFE1, ZAUNBAUER_RUNDEN, beurteile, erzeugeZaunRunden, gesuchtName, knopfText, messe, mussRechnen, pruefeEintrag, waehleBreite, type ZaunRunde } from "../zaunbauer";
 import "./zaunbauer.css";
 
 function Zeichnung({ runde, index }: { runde: ZaunRunde; index: number }) {
@@ -42,11 +42,15 @@ function Zeichnung({ runde, index }: { runde: ZaunRunde; index: number }) {
 
 function Brett({ runde, r }: { runde: ZaunRunde; r: Runden }) {
   const [index, setIndex] = useState(0);
-  const [gesehen, setGesehen] = useState<number[]>([0]);
+  const [gesehen, setGesehen] = useState<readonly number[]>([]);
   const [eingetragen, setEingetragen] = useState<number[]>([]);
   const [eingabe, setEingabe] = useState("");
+  const [breite, setBreite] = useState("");
+  const [fehlversuche, setFehlversuche] = useState(0);
+  /** Lob mit Erklärung, solange es stehen bleibt */
+  const [geloest, setGeloest] = useState<string | null>(null);
   const rechnen = mussRechnen(runde);
-  const sperre = r.wartet || r.vorbei;
+  const sperre = r.wartet || r.vorbei || geloest !== null;
   const n = runde.optionen.length;
   const o = runde.optionen[index];
   const flaecheMode = runde.modus === "flaeche";
@@ -56,7 +60,19 @@ function Brett({ runde, r }: { runde: ZaunRunde; r: Runden }) {
     const k = Math.max(0, Math.min(n - 1, i));
     setIndex(k);
     setEingabe("");
-    setGesehen((g) => (g.includes(k) ? g : [...g, k]));
+  };
+  const budget = VERSUCHE_STUFE1 + 2 * fehlversuche;
+  /** Stufe 1: Fläche nur für die gemessenen Rechtecke (und nach der Lösung) */
+  const sichtbar = runde.modus !== "umfang" || gesehen.includes(index) || geloest !== null;
+  const messen = () => { if (!sperre) setGesehen((g) => messe(g, index, budget)); };
+  const baue = () => {
+    if (sperre) return;
+    const z = leseZahl(breite);
+    if (z === null) { r.info("Schreibe eine Zahl ohne Einheit."); return; }
+    const w = waehleBreite(runde, z);
+    if ("hinweis" in w) { r.info(w.hinweis); return; }
+    setBreite("");
+    setze(w.index);
   };
   const eintragen = () => {
     if (sperre) return;
@@ -72,7 +88,7 @@ function Brett({ runde, r }: { runde: ZaunRunde; r: Runden }) {
     if (sperre) return;
     if (rechnen && !eingetragen.includes(index)) { r.info(`Trage zuerst ein, wie groß die ${gesuchtName(runde) === "Zaun" ? "Zaunlänge" : "Fläche"} hier ist.`); return; }
     const u = beurteile(runde, index, rechnen ? eingetragen : gesehen);
-    if (u.ok) r.richtig(u.text); else r.falsch(u.hinweis);
+    if (u.ok) { setGeloest(u.text); r.gut(u.text); } else { setFehlversuche(fehlversuche + 1); r.falsch(u.hinweis); }
   };
   const seiteName = runde.modus === "hauswand" ? "Tiefe" : "Breite";
   const andere = runde.modus === "hauswand" ? "Breite an der Wand" : "Länge";
@@ -93,13 +109,35 @@ function Brett({ runde, r }: { runde: ZaunRunde; r: Runden }) {
         <div className="zb-box"><span className="zb-name">{andere}</span><b>{o.b} m</b></div>
         {rechnen
           ? <div className={"zb-box zb-ergebnis" + (flaecheMode ? " zaun" : " flaeche")}><span className="zb-name">{gesuchtName(runde)}</span><b>{schonEingetragen ? `${flaecheMode ? o.zaun : o.flaeche} ${flaecheMode ? "m" : "m²"}` : "?"}</b></div>
-          : <div className={"zb-box zb-ergebnis" + (flaecheMode ? "" : " flaeche")}><span className="zb-name">Fläche</span><b>{o.flaeche} m²</b></div>}
+          : <div className={"zb-box zb-ergebnis" + (flaecheMode ? "" : " flaeche")}><span className="zb-name">Fläche</span><b>{sichtbar ? `${o.flaeche} m²` : "?"}</b></div>}
         {flaecheMode
           ? (rechnen ? <div className="zb-box"><span className="zb-name">Fläche (fest)</span><b>{o.flaeche} m²</b></div> : <div className="zb-box zb-ergebnis zaun"><span className="zb-name">Zaun</span><b>{o.zaun} m</b></div>)
           : <div className="zb-box"><span className="zb-name">Zaun (fest)</span><b>{o.zaun} m</b></div>}
       </div>
 
       <Zeichnung runde={runde} index={index} />
+
+      {runde.modus === "umfang" && <p className="zb-budget">Gemessen: {gesehen.length} von {budget} Rechtecken{gesehen.length >= budget ? ". Überlege jetzt, welches das größte ist." : "."}</p>}
+      {flaecheMode ? (
+        <form className="zb-eintrag" onSubmit={(e) => { e.preventDefault(); baue(); }}>
+          <label>Breite in m
+            <input inputMode="numeric" autoComplete="off" value={breite} onChange={(e) => setBreite(e.target.value)} disabled={sperre} />
+          </label>
+          <button type="submit" className="button" disabled={sperre || breite.trim() === ""}>Weide abstecken</button>
+        </form>
+      ) : <div className="zb-regler">
+        <button type="button" className="button sm-knopf" onClick={() => setze(index - 1)} disabled={sperre || index <= 0} aria-label={`${seiteName} kleiner`}><Minus size={20} aria-hidden="true" /></button>
+        <input
+          type="range" min={0} max={n - 1} step={1} value={index} disabled={sperre}
+          onChange={(e) => setze(Number(e.target.value))}
+          aria-label={`${seiteName} einstellen`} aria-valuetext={`${seiteName} ${o.a} m`}
+        />
+        <button type="button" className="button sm-knopf" onClick={() => setze(index + 1)} disabled={sperre || index >= n - 1} aria-label={`${seiteName} größer`}><Plus size={20} aria-hidden="true" /></button>
+      </div>}
+
+      {runde.modus === "umfang" && (
+        <button type="button" className="button zb-messen" onClick={messen} disabled={sperre || sichtbar || gesehen.length >= budget}>Fläche messen</button>
+      )}
 
       {rechnen && (
         <form className="zb-eintrag" onSubmit={(e) => { e.preventDefault(); eintragen(); }}>
@@ -109,16 +147,6 @@ function Brett({ runde, r }: { runde: ZaunRunde; r: Runden }) {
           <button type="submit" className="button" disabled={sperre || schonEingetragen || eingabe.trim() === ""}>Eintragen</button>
         </form>
       )}
-
-      <div className="zb-regler">
-        <button type="button" className="button sm-knopf" onClick={() => setze(index - 1)} disabled={sperre || index <= 0} aria-label={`${seiteName} kleiner`}><Minus size={20} aria-hidden="true" /></button>
-        <input
-          type="range" min={0} max={n - 1} step={1} value={index} disabled={sperre}
-          onChange={(e) => setze(Number(e.target.value))}
-          aria-label={`${seiteName} einstellen`} aria-valuetext={`${seiteName} ${o.a} m`}
-        />
-        <button type="button" className="button sm-knopf" onClick={() => setze(index + 1)} disabled={sperre || index >= n - 1} aria-label={`${seiteName} größer`}><Plus size={20} aria-hidden="true" /></button>
-      </div>
 
       <div className="zb-versuche">
         <ul className="zb-liste">
@@ -132,7 +160,9 @@ function Brett({ runde, r }: { runde: ZaunRunde; r: Runden }) {
       </div>
 
       <Knopfleiste>
-        <button type="button" className="button primary" onClick={abgeben} disabled={sperre}><Check size={18} aria-hidden="true" /> {knopfText(runde)}</button>
+        {geloest !== null
+          ? <button type="button" className="button primary" onClick={() => r.richtig(geloest)} disabled={r.wartet || r.vorbei}>{r.runde + 1 >= r.runden ? "Fertig" : "Nächster Auftrag"}</button>
+          : <button type="button" className="button primary" onClick={abgeben} disabled={sperre}><Check size={18} aria-hidden="true" /> {knopfText(runde)}</button>}
       </Knopfleiste>
     </div>
   );
@@ -140,7 +170,7 @@ function Brett({ runde, r }: { runde: ZaunRunde; r: Runden }) {
 
 export function Zaunbauer({ stufe, onFertig }: SoloProps) {
   const cfg = ZAUNBAUER_RUNDEN[stufe];
-  const r = useRunden({ runden: cfg.runden, fehler: cfg.fehler, onFertig, pause: 2200 });
+  const r = useRunden({ runden: cfg.runden, fehler: cfg.fehler, onFertig, pause: 300 });
   const runden = useMemo(() => erzeugeZaunRunden(stufe, zufall()), [stufe]);
   return (
     <div className="zb">

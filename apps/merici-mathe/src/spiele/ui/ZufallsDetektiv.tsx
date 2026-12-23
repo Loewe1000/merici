@@ -4,7 +4,7 @@ import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
 import { Auftrag, Knopfleiste, RundenKopf, Rueckmeldung, useRunden, type Runden } from "./runden";
 import { LaborKnoepfe, Zufallslabor, laborKennzahl, useLabor } from "./Zufallslabor";
 import {
-  DETEKTIV_FEHLER, DETEKTIV_RUNDEN, detektivFolge, detektivGeraet, detektivHinweis, detektivPruefe, mitRest, sparsam,
+  DETEKTIV_FEHLER, DETEKTIV_RUNDEN, detektivFolge, detektivGeraet, detektivHinweis, detektivPruefe, mitRest, sparGrenze, sparsam,
   type DetektivRunde,
 } from "../zufallsdetektiv";
 
@@ -60,7 +60,7 @@ function DetektivRundeAnsicht({ runde, r, sterne, onSparsam }: { runde: Detektiv
   return (
     <>
       <Auftrag
-        angaben={`${anzahl} Farben. Die Kugel kommt zurück. Anteile in ${raster}-Schritten.`}
+        angaben={`${anzahl} Farben. Die Kugel kommt zurück. Anteile in ${raster}-Schritten. Sparsam-Marke bei höchstens ${sparGrenze(runde)} Versuchen.`}
         kennzahl={<>{laborKennzahl(labor)}{sterne > 0 && <span aria-label={`${sterne} Sparsam-Marken`}> · ★ {sterne}</span>}</>}
       >
         Schätze, wie viel Prozent jede Farbe hat.
@@ -72,6 +72,7 @@ function DetektivRundeAnsicht({ runde, r, sterne, onSparsam }: { runde: Detektiv
         schritte={[1, 10, 100].filter((s) => s <= runde.budget)}
         gesperrt={gesperrt}
         steuerung={false}
+        anzahlen
       />
       <div className="zl-schaetzer" role="group" aria-label="Deine Schätzung in Prozent">
         {runde.klassen.map((k, i) => {

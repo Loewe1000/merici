@@ -6,7 +6,8 @@
 // Mulden und an der Unterseite.
 //   Stufe 1: Volumen und Oberfläche werden live gezeigt. Auftrag: genau so viele Würfel und genau diese Oberfläche.
 //   Stufe 2: Live-Anzeige. Auftrag: genau n Würfel mit der kleinsten möglichen Oberfläche (die App kennt das Minimum).
-//   Stufe 3: Nur das Volumen wird live gezeigt, die Oberfläche muss das Kind selbst bestimmen und prüfen lassen.
+//   Stufe 3: Nur das Volumen wird live gezeigt, die Oberfläche muss das Kind selbst bestimmen und prüfen lassen. Ab dem
+//            zweiten Fehlversuch nennt die Rückmeldung die Oberfläche des Baus, damit das Kind den Zählfehler findet.
 import type { GegnerStufe } from "@schule/kern/src/spiele/types";
 
 export const GROESSE = 4;
@@ -164,17 +165,20 @@ export function auftragText(r: BauRunde): string {
 export type Urteil = { ok: true; text: string } | { ok: false; hinweis: string };
 
 /** Den Bau abgeben. Hinweise nennen nie einen Bau, der passt. */
-export function beurteile(r: BauRunde, p: Plan): Urteil {
+export function beurteile(r: BauRunde, p: Plan, fehlversuche = 0): Urteil {
   const a = r.auftrag;
   const v = volumen(p), o = oberflaeche(p);
   if (v !== a.v) return { ok: false, hinweis: v === 0 ? `Du hast noch nichts gebaut. Gesucht sind ${a.v} Würfel.` : `Du hast ${v} Würfel gebaut, gesucht sind ${a.v}.` };
   if (a.art === "minimal") {
     if (o === a.min) return { ok: true, text: `Richtig. Mit ${a.v} Würfeln sind ${o} Außenflächen das Kleinste. Je mehr der Bau einem Würfel ähnelt, desto kleiner die Oberfläche.` };
-    return { ok: false, hinweis: "Es geht mit weniger Flächen. Lass mehr Flächen aneinander stoßen." };
+    return { ok: false, hinweis: "Es geht mit weniger Außenflächen. Wo zwei Würfel aneinander stoßen, verschwinden zwei davon." };
   }
   if (o === a.o) return { ok: true, text: `Richtig. ${v} Würfel haben hier die Oberfläche ${o}.` };
   if (r.zeigeOberflaeche) {
-    return { ok: false, hinweis: `Dein Bau hat die Oberfläche ${o}, gesucht ist ${a.o}. ${o < a.o ? "Probiere einen gestreckteren Bau." : "Probiere einen kompakteren Bau."}` };
+    return { ok: false, hinweis: `Dein Bau hat die Oberfläche ${o}, gesucht ist ${a.o}. Lass die Würfel ${o < a.o ? "an weniger" : "an mehr"} Seiten aneinander stoßen.` };
+  }
+  if (fehlversuche >= 1) {
+    return { ok: false, hinweis: `Dein Bau hat die Oberfläche ${o}, gesucht ist ${a.o}. Zähle nach und vergleiche. Dann baue um.` };
   }
   return {
     ok: false,

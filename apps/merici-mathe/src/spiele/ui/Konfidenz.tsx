@@ -30,6 +30,8 @@ function KonfRunde({ runde, r }: { runde: KRunde; r: Runden }) {
   const [fertigText, setFertigText] = useState<string | null>(null);
   const gesperrt = r.wartet || r.vorbei || fertigText != null;
   const n = N_LISTE[idx];
+  /** ein gültiger, aber zu teurer Plan kostet beim ersten Mal in der Runde kein Herz */
+  const [warTeuer, setWarTeuer] = useState(false);
 
   const ziehen = () => {
     if (gesperrt) return;
@@ -42,20 +44,21 @@ function KonfRunde({ runde, r }: { runde: KRunde; r: Runden }) {
     if (gesperrt) return;
     const p = pruefeKonf(runde, niveau, n);
     if (p.art === "ok") { const t = `Guter Plan! Mit n = ${nText(n)} und ${niveau} % reicht das Intervall ${zahl(Math.round(halbeBreite(niveau, n, runde.pPlan) * 1000) / 10)} Prozentpunkte weit. Billiger geht es nicht.`; setFertigText(t); r.gut(t); }
-    else r.falsch(konfHinweis(runde, p.art, niveau, n));
+    else if (p.art === "billiger" && !warTeuer) {
+      setWarTeuer(true);
+      r.daneben(`${konfHinweis(runde, p.art, niveau, n)} Diesmal kostet das kein Herz.`);
+    } else r.falsch(konfHinweis(runde, p.art, niveau, n));
   };
 
   // Die Geschichte aus der Logik: Angaben vorn, der letzte Satz („Wähle die kleinste Stichprobe …“) wird zum Auftrag
   const schnitt = runde.geschichte.indexOf(" Jede befragte Person kostet Geld");
   const angaben = schnitt > 0 ? runde.geschichte.slice(0, schnitt) : runde.geschichte;
   const teile = angaben.split(/(?<=\.) (?=[A-ZÄÖÜ])/);
-  const kontext = teile[0];
-  const rest = teile.slice(1).map((t) => t.replace(/\.$/, "")).join(" · ");
   const auftrag = schnitt > 0 ? runde.geschichte.slice(schnitt + 1) : "Wähle die kleinste Stichprobe, die genügt.";
 
   return (
     <>
-      <Auftrag angaben={<>{kontext}{rest && <><br />{rest}</>}</>}>{auftrag}</Auftrag>
+      <Auftrag angaben={<>{teile.map((t, i) => <span key={i}>{i > 0 && <br />}{t}</span>)}</>}>{auftrag}</Auftrag>
       <Rueckmeldung r={r} />
       <div className="qs-regler">
         {runde.niveauFest == null ? (
@@ -67,10 +70,11 @@ function KonfRunde({ runde, r }: { runde: KRunde; r: Runden }) {
           </div>
         ) : <div className="qs-regler-zeile"><span className="qs-regler-name">Niveau</span><span className="qs-wert">{runde.niveauFest} %</span></div>}
         <Regler name="Befragte n" anzeige={nText(n)} schritte={[-1, 1]} text={(s) => (s < 0 ? "kleiner" : "größer")} gesperrt={gesperrt} onAendern={(d) => setIdx((i) => Math.max(0, Math.min(N_LISTE.length - 1, i + d)))} />
+        <p className="qs-klein">Wählbar sind feste Größen von {nText(N_LISTE[0])} bis {nText(N_LISTE[N_LISTE.length - 1])}. Nimm die kleinste, die genügt.</p>
       </div>
       <Knopfleiste>
         <button type="button" className="button" disabled={gesperrt} onClick={ziehen}>{KONF_LAUF} Umfragen ziehen</button>
-        {fertigText
+        {r.vorbei ? null : fertigText
           ? <button type="button" className="button primary" onClick={() => r.richtig(fertigText)}>Weiter</button>
           : <button type="button" className="button primary" disabled={gesperrt} onClick={abgeben}>Plan abgeben</button>}
       </Knopfleiste>
@@ -82,7 +86,7 @@ function KonfRunde({ runde, r }: { runde: KRunde; r: Runden }) {
 
 /** 50 Konfidenzintervalle als waagerechte Balken, rot = verfehlt den wahren Anteil */
 function Intervalle({ runde, lauf, aktuell }: { runde: KRunde; lauf: Lauf; aktuell: boolean }) {
-  const B = 640, L = 40, R = 14, T = 12, ZH = 7, U = 34;
+  const B = 640, L = 40, R = 26, T = 12, ZH = 7, U = 34;
   const k = lauf.umfragen.length;
   const H = T + k * ZH + U;
   const von = Math.max(0, Math.round((runde.pWahr - 0.22) * 20) / 20), bis = Math.min(1, Math.round((runde.pWahr + 0.22) * 20) / 20);
@@ -96,7 +100,7 @@ function Intervalle({ runde, lauf, aktuell }: { runde: KRunde; lauf: Lauf; aktue
         {ticks.map((t) => <g key={t}><line x1={x(t)} x2={x(t)} y1={T} y2={T + k * ZH} className="qs-gitter" /><text x={x(t)} y={H - 16} textAnchor="middle" className="qs-tick">{Math.round(t * 100)} %</text></g>)}
         {lauf.umfragen.map((u, i) => <g key={i} className={u.faengt ? "qs-iv" : "qs-iv daneben"}><line x1={x(u.lo)} x2={x(u.hi)} y1={T + i * ZH + ZH / 2} y2={T + i * ZH + ZH / 2} /><circle cx={x(u.phat)} cy={T + i * ZH + ZH / 2} r={1.8} /></g>)}
         <line x1={x(runde.pWahr)} x2={x(runde.pWahr)} y1={T - 4} y2={T + k * ZH + 2} className="qs-wahr" />
-        <text x={x(runde.pWahr) + 5} y={H - 2} className="qs-tick fett">wahrer Anteil dieser Simulation: {pz(runde.pWahr)}</text>
+        <text x={x(runde.pWahr) + 5} y={H - 3} className="qs-tick fett">wahrer Anteil dieser Simulation: {pz(runde.pWahr)}</text>
       </svg>
       <p className="qs-klein">{aktuell ? "" : "Deine Einstellung hat sich seit dem Ziehen geändert. "}Jeder Balken ist eine Umfrage mit n = {nText(lauf.n)} und {lauf.niveau} %. Grün fängt den wahren Anteil, rot verfehlt ihn.</p>
     </div>

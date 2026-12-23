@@ -98,7 +98,7 @@ function Entdeckung({ stand }: { stand: MalStand }) {
         <p className="spiel-antwort">
           Hinterlasse eine Zahl von {b} bis {c}. Der Gegner landet dann zwischen {a} und {zahl(stand.ziel - 1)}, und du gewinnst im nächsten Zug.
           {zonen.length > 1 ? ` Sichere Zahlen: ${zonen.map(([x, y]) => (x === y ? String(x) : `${x} bis ${y}`)).join(" und ")}.` : ""}
-          {startFaktoren.length > 0 ? ` Wer anfängt, multipliziert ${stand.start} mit ${startFaktoren.join(", ")}.` : ""}
+          {startFaktoren.length > 0 ? ` Wer anfängt, multipliziert ${stand.start} mit ${startFaktoren.join(", ").replace(/, (\d+)$/, " oder $1")}.` : " Wer anfängt, verliert, wenn der andere klug rechnet."}
         </p>
       )}
       {!fertig && (

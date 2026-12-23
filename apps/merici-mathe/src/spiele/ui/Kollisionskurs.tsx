@@ -6,7 +6,7 @@ import { Minus, Play, Plus } from "lucide-react";
 import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
 import { RichText } from "../../ui/content/richText";
 import { Auftrag, Knopfleiste, RundenKopf, Rueckmeldung, useRunden, zufall, type Runden } from "./runden";
-import { KOLLISION_STUFEN, drohne2, geschafft, kollisionHinweis, kollisionsRunde, ort, vecText, zahlT, type KollisionsRunde, type Vec } from "../kollision";
+import { KOLLISION_STUFEN, drohne2, geschafft, kollisionHinweis, kollisionsRunde, ort, schnittText, vecText, zahlT, type KollisionsRunde, type Vec } from "../kollision";
 import "./kollision.css";
 
 const tex = (n: number) => zahlT(n).replace(",", "{,}");
@@ -93,10 +93,12 @@ function Flug({ runde, r }: { runde: KollisionsRunde; r: Runden }) {
   const rafRef = useRef<number | null>(null);
   const aus = r.wartet || r.vorbei;
   const wert = runde.werte[idx];
+  /** zuletzt geflogener Wert: nur diesen Flug darf man mit dem Zeit-Schieber nachsehen (sonst ließe sich jeder Wert gratis prüfen) */
+  const [geflogen, setGeflogen] = useState<number | null>(null);
 
   useEffect(() => () => { if (rafRef.current != null) cancelAnimationFrame(rafRef.current); }, []);
 
-  const animieren = () => {
+  const animieren = (amEnde: () => void) => {
     if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
     const dauer = 2400;
     const t0 = performance.now();
@@ -105,7 +107,7 @@ function Flug({ runde, r }: { runde: KollisionsRunde; r: Runden }) {
       const f = Math.min(1, (jetzt - t0) / dauer);
       setTau(f * runde.T);
       if (f < 1) rafRef.current = requestAnimationFrame(tick);
-      else { rafRef.current = null; setFliegt(false); }
+      else { rafRef.current = null; setFliegt(false); amEnde(); }
     };
     setTau(0);
     rafRef.current = requestAnimationFrame(tick);
@@ -114,13 +116,15 @@ function Flug({ runde, r }: { runde: KollisionsRunde; r: Runden }) {
   const feuern = () => {
     if (aus || fliegt) return;
     setVersuche((v) => v + 1);
-    animieren();
-    if (geschafft(runde, wert)) {
-      setZeigeS(true);
-      r.richtig(runde.stufe === 1
-        ? `Die Wege schneiden sich in S${vecText(runde.S)}. Ob die Drohnen auch gleichzeitig dort sind, ist eine andere Frage. Das klärt die nächste Stufe.`
-        : `Zusammenstoß in S${vecText(runde.S)} zur Zeit ${zahlT(runde.t0)}. Beide Drohnen sind zur selben Zeit am selben Ort.`);
-    } else r.falsch(kollisionHinweis(runde, wert));
+    r.info("Die Drohnen fliegen …");
+    // gewertet wird erst, wenn der Flug zu Ende ist, sonst steht das Ergebnis vor dem Flug da
+    animieren(() => {
+      setGeflogen(wert);
+      if (geschafft(runde, wert)) {
+        setZeigeS(true);
+        r.richtig(runde.stufe === 1 ? schnittText(runde, wert) : `Zusammenstoß in S${vecText(runde.S)} zur Zeit ${zahlT(runde.t0)}. Beide Drohnen sind zur selben Zeit am selben Ort.`);
+      } else r.falsch(kollisionHinweis(runde, wert));
+    });
   };
 
   const name = runde.stufe === 1 ? "a" : "k";
@@ -155,7 +159,7 @@ function Flug({ runde, r }: { runde: KollisionsRunde; r: Runden }) {
         </div>
         <label className="kk-zeit">
           <span>Zeit: <strong>{zahlT(Math.round(tau * 10) / 10)}</strong></span>
-          <input type="range" min={0} max={runde.T} step={0.1} value={tau} disabled={fliegt} aria-label="Zeit der Flugbahn"
+          <input type="range" min={0} max={runde.T} step={0.1} value={tau} disabled={fliegt || geflogen !== wert} aria-label="Zeit der Flugbahn (nach dem Flug)"
             onChange={(e) => setTau(Number(e.target.value))} />
         </label>
       </div>

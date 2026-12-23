@@ -2,12 +2,13 @@
 .pa { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 920px; }
 .pa-karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--pa-min, 140px), 1fr)); gap: 10px; }
 
-.pa-karte { display: grid; position: relative; aspect-ratio: 1.2 / 1; min-height: 104px; padding: 0; border-radius: 14px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.pa-karte { display: grid; position: relative; aspect-ratio: 1.2 / 1; min-height: 104px; padding: 0; border-radius: 14px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; container-type: inline-size; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .pa-karte:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .pa-nr { position: absolute; top: 3px; left: 7px; z-index: 1; font-size: 0.78rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
 .pa-rueck, .pa-vorn { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; }
-.pa-rueck { background: repeating-linear-gradient(45deg, var(--accent-soft) 0 10px, var(--surface-2) 10px 20px); color: var(--accent-strong); font-size: 2.2rem; font-weight: 800; }
-.pa-vorn { visibility: hidden; padding: 6px; }
+.pa-rueck { flex-direction: column; line-height: 1.1; border-radius: 12px; background: repeating-linear-gradient(45deg, var(--accent-soft) 0 10px, var(--surface-2) 10px 20px); color: var(--accent-strong); font-size: 2.2rem; font-weight: 800; }
+.pa-art { font-size: 0.95rem; font-weight: 700; color: var(--ink); background: var(--surface); border-radius: 6px; padding: 1px 6px; }
+.pa-vorn { visibility: hidden; padding: 6px; min-width: 0; }
 .pa-karte.offen .pa-rueck { visibility: hidden; }
 .pa-karte.offen .pa-vorn { visibility: visible; animation: pa-auf 0.26s ease-out; }
 .pa-karte.gefunden { border-color: var(--good); background: var(--good-soft); cursor: default; }
@@ -17,11 +18,14 @@
 @media (prefers-reduced-motion: reduce) { .pa-karte.offen .pa-vorn { animation: none; } }
 
 .pa-text { font-size: 1rem; line-height: 1.35; text-align: center; hyphens: none; -webkit-hyphens: none; overflow-wrap: anywhere; }
-.pa-text.kurz { font-size: 1.55rem; font-weight: 600; }
-.pa-tab { border-collapse: collapse; font-size: 0.98rem; font-variant-numeric: tabular-nums; }
-.pa-tab th, .pa-tab td { padding: 2px 12px; text-align: center; border-bottom: 1px solid var(--line); }
+.pa-text.kurz { font-size: clamp(1.1rem, 10cqi, 1.55rem); font-weight: 600; }
+/* Die Tabelle richtet sich nach der Kartenhöhe (der Spielrahmen setzt sie am Tablet fest): außerhalb des Flusses, Schrift in cqh */
+.pa-tabfeld { position: absolute; inset: 4px; display: flex; align-items: center; justify-content: center; container-type: size; }
+.pa-tab { border-collapse: collapse; font-size: min(0.98rem, 11.5cqh); line-height: 1.3; font-variant-numeric: tabular-nums; }
+.pa-tab th, .pa-tab td { padding: 0.1em 12px; text-align: center; border-bottom: 1px solid var(--line); }
 .pa-tab th { background: var(--surface-2); font-style: italic; }
-.pa-svg { display: block; width: 100%; height: auto; max-height: 100%; }
+/* Bilder füllen die Karte, ohne sie zu vergrößern: außerhalb des Flusses, das SVG passt sich samt Seitenverhältnis ein */
+.pa-svg { display: block; position: absolute; top: 8px; left: 8px; width: calc(100% - 16px); height: calc(100% - 16px); }
 
 .pa-raster { stroke: var(--line); stroke-width: 0.7; }
 .pa-achse { stroke: var(--ink); stroke-width: 1.2; }

@@ -27,7 +27,7 @@ function Maschine({ runde, r }: { runde: MaschinenRunde; r: Runden }) {
   const gesperrt = r.wartet || r.vorbei;
   const fest = (i: number) => runde.plaetze[i] !== null;
   const kette = plaetze.filter((b): b is Baustein => !!b);
-  const bereit = (runde.luecken || runde.rueckwaerts) ? kette.length === plaetze.length && x !== null : kette.length > 0;
+  const bereit = (runde.luecken || runde.rueckwaerts) ? kette.length === plaetze.length && x !== null : kette.length > runde.plaetze.filter(Boolean).length;
 
   const lege = (b: Baustein) => {
     if (gesperrt) return;
@@ -50,7 +50,7 @@ function Maschine({ runde, r }: { runde: MaschinenRunde; r: Runden }) {
 
   return (
     <>
-      <Auftrag angaben={runde.rueckwaerts || runde.luecken ? undefined : `Höchstens ${runde.max} Bausteine.`}>
+      <Auftrag angaben={runde.rueckwaerts || runde.luecken ? undefined : runde.plaetze.some(Boolean) ? "Ein Baustein steht schon fest. Lege höchstens 2 dazu." : `Höchstens ${runde.max} Bausteine.`}>
         {runde.rueckwaerts ? "Welche Eingangszahl macht aus der Kette die Zielzahl? Tippe sie ein." : runde.luecken ? "Fülle die Lücken, damit aus dem Eingang das Ziel wird." : "Baue eine Kette vom Eingang zum Ziel."}
       </Auftrag>
       <Rueckmeldung r={r} />

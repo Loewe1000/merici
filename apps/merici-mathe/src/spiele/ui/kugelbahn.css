@@ -1,3 +1,17 @@
 /* Kugelbahn-Prognose (KugelbahnPrognose.tsx): Eingabezeile in der Knopfleiste. */
 .kb-form label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .kb-form input { width: 10em; min-height: 48px; font-size: 1.3rem; padding: 6px 10px; text-align: center; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
+
+.kb-spiel { display: flex; flex-direction: column; gap: 14px; }
+/* Tablet quer und Beamer: Brett links, Säulen und Eingabe rechts, damit alles ohne Scrollen sichtbar ist. */
+@media (min-width: 900px) and (orientation: landscape) {
+  .kb-spiel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 16px; align-items: start; }
+  .kb-spiel > .zl { display: contents; }
+  .kb-spiel .zl-bild { grid-area: 1 / 1; align-self: stretch; align-items: center; }
+  .kb-spiel .zl-auswertung { grid-area: 1 / 2; }
+  .kb-spiel .zl-knoepfe { grid-area: 2 / 1; }
+  .kb-spiel .kb-form { grid-area: 2 / 2; }
+  /* Die Bilder sind hier nur halb so breit: Schrift darin größer, damit sie lesbar bleibt. */
+  .kb-spiel .zl-weiche { font-size: 22px; }
+  .kb-spiel .zl-achse, .kb-spiel .zl-saeulenzahl { font-size: 15px; }
+}

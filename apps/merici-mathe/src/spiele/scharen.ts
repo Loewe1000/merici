@@ -1,5 +1,5 @@
 // Scharen-Detektiv (Q Kapitel 4): Einige Graphen einer Funktionenschar f_t sind im Bild, ihr Parameter t ist verdeckt. Das Kind
-// stellt t ein, bis die Suchkurve auf einer Zielkurve liegt, und ordnet sie zu. In Stufe 3 liegen die Extrempunkte aller Kurven
+// berechnet t aus einem Punkt jeder Kurve; die gestrichelte Suchkurve zeigt, was die Eingabe ergibt. In Stufe 3 liegen die Extrempunkte aller Kurven
 // auf einer Ortskurve, die das Kind wählt. Reine Logik ohne React (Oberfläche: ui/Scharen.tsx).
 
 export type CStufe = 1 | 2 | 3;
@@ -123,6 +123,9 @@ export function eindeutigerPunkt(s: Schar, t: number, rnd: Rnd): [number, number
   for (const x of xs) {
     const y = s.f(t, x);
     if (Number.isNaN(y) || y < F.y0 || y > F.y1) continue;
+    // nie der Scheitel selbst: dann ließe sich t ablesen statt einsetzen
+    const links = s.f(t, x - 0.5), rechts = s.f(t, x + 0.5);
+    if (Math.abs(links - rechts) < 1e-9 && Math.abs(links - y) > 1e-9) continue;
     const yy = r2(y);
     const glatt = Math.abs(yy - Math.round(yy)) < 1e-9;
     if (!glatt && Math.abs(yy) < 0.1) continue;
@@ -183,5 +186,5 @@ export function extrempunkte(r: ScharRunde, ts: number[]): [number, number][] {
 
 export function punktHinweis(r: ScharRunde, i: number): string {
   const [x, y] = r.punkte[i];
-  return `Setze x = ${zahlText(x)} in f_t ein und löse nach t auf, bis ${zahlText(y)} herauskommt.`;
+  return `Setze x = ${zahlText(x)} in $f_t(x)$ ein und löse nach t auf, bis ${zahlText(y)} herauskommt.`;
 }

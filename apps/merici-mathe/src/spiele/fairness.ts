@@ -84,6 +84,32 @@ export function fairHinweis(r: FRunde, p: FPruefung): string {
   }
 }
 
+/** Wie weit der Durchschnitt nach n fairen Spielen durch Zufall meist höchstens von 0 abweicht (2σ/√n, etwa 95 % der Durchläufe) */
+export function streuGrenze(r: FRunde, werte: readonly number[], n: number): number {
+  const ev = erwartung(r, werte);
+  let varianz = 0;
+  r.faelle.forEach((f, i) => {
+    const slot = r.frei.indexOf(i);
+    const w = slot >= 0 ? werte[slot] : f.wert ?? 0;
+    varianz += (f.k / r.nenner) * (w - ev) ** 2;
+  });
+  return 2 * Math.sqrt(varianz / n);
+}
+
+/** Beitrag eines Falls (Wahrscheinlichkeit mal Gewinn) exakt: auf Cent genau als Dezimalzahl, sonst als gekürzter Bruch */
+export function beitragText(k: number, nenner: number, g: number): string {
+  const teile = k * cent(g);
+  const betrag = Math.abs(teile);
+  const vz = teile < 0 ? "−" : "";
+  if (betrag % nenner === 0) {
+    const c = betrag / nenner;
+    return vz + (c % 100 === 0 ? String(c / 100) : (c / 100).toFixed(2).replace(".", ",")) + " €";
+  }
+  const ggt = (a: number, b: number): number => (b === 0 ? a : ggt(b, a % b));
+  const t = ggt(betrag, nenner * 100);
+  return `${vz}${betrag / t}/${(nenner * 100) / t} €`;
+}
+
 /** Ein Durchlauf aus n Spielen: laufender Durchschnittsgewinn nach jedem Spiel */
 export function simuliere(r: FRunde, werte: readonly number[], n: number, rnd: Rnd): number[] {
   const verlauf: number[] = [];

@@ -60,9 +60,9 @@ export function zahlenstrahlRunden(stufe: 1 | 2 | 3, rnd: Zufall = Math.random):
       marken: reihe(0, MILLION, 200_000, (w) => zahlText(w)),
       striche: werteReihe(0, MILLION, 100_000),
       schritt: [10_000, 50_000],
-      toleranz: [2_000, 5_000, 10_000],
-      zoom: { breite: 100_000, markenAbstand: 20_000, strichAbstand: 10_000, text: (w) => zahlText(w), schritt: [1_000, 10_000] },
-      tipp: `${tippFuer(ziel, 10_000)} Der Ausschnitt reicht von ${zahlText(Math.floor(ziel / 100_000) * 100_000)} bis ${zahlText(Math.floor(ziel / 100_000) * 100_000 + 100_000)}.`,
+      toleranz: [3_000, 7_000, 15_000],
+      zoom: { breite: 100_000, markenAbstand: 50_000, strichAbstand: 50_000, text: (w) => zahlText(w), schritt: [1_000, 10_000] },
+      tipp: tippFuer(ziel, 10_000),
     };
   });
 }

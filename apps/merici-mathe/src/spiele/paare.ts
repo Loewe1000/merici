@@ -2,6 +2,8 @@
 // Eine Gruppe sind 2 bis 4 Karten derselben Sache in verschiedenen Darstellungen (Darstellungswechsel ist der Lerninhalt).
 // Die Karten einer Aufgabe liegen gemischt; je Zug deckt das Kind der Reihe nach Karten auf. Gehört die neue Karte zur selben
 // Gruppe wie die schon offenen, bleibt sie offen; sonst ist es ein Fehlversuch (alle offenen Karten drehen sich wieder um).
+// Ein Fehlversuch kostet nur dann ein Herz, wenn das Kind es wissen konnte: die falsche Karte war schon einmal offen, oder die
+// passende Karte dieser Art war schon einmal offen. Sonst ist es Erkunden und kostet nichts (sonst wäre Memory reines Glück).
 // Die Erzeuger der drei Spiele: paare-bruch.ts, paare-zuordnung.ts, paare-gleichung.ts. Oberfläche: ui/Paare.tsx.
 
 export type Zufall = () => number;
@@ -60,7 +62,10 @@ export type Stand = {
   offen: number[];
   /** vollständig gefundene Gruppen */
   gefunden: number[];
+  /** verlorene Herzen: Fehlversuche, bei denen das Kind es wissen konnte */
   fehler: number;
+  /** alle Karten, die schon einmal offen waren */
+  gesehen: number[];
   /** Fehlpaar sichtbar: bis zum Zudecken keine Eingabe außer „weiter“ */
   sperre: boolean;
 };
@@ -69,18 +74,22 @@ export type Folge =
   | { art: "ignoriert" }
   | { art: "auf" }
   | { art: "gruppe"; gruppe: number; fertig: boolean }
-  | { art: "fehl"; a: Karte; b: Karte };
+  | { art: "fehl"; a: Karte; b: Karte; zaehlt: boolean; neu: boolean };
 
-export const neuerStand = (): Stand => ({ offen: [], gefunden: [], fehler: 0, sperre: false });
+export const neuerStand = (): Stand => ({ offen: [], gefunden: [], fehler: 0, gesehen: [], sperre: false });
 
 /** Karte index aufdecken. Reine Funktion: gibt den neuen Stand und die Folge zurück. */
 export function decke(a: PaareAufgabe, s: Stand, index: number): { stand: Stand; folge: Folge } {
   const karte = a.karten[index];
   if (!karte || s.sperre || s.offen.includes(index) || s.gefunden.includes(karte.gruppe)) return { stand: s, folge: { art: "ignoriert" } };
+  const vorher = s.gesehen;
+  const neu = !vorher.includes(index);
+  if (neu) s = { ...s, gesehen: [...s.gesehen, index] };
   if (s.offen.length === 0) return { stand: { ...s, offen: [index] }, folge: { art: "auf" } };
   const erste = a.karten[s.offen[0]];
   if (erste.gruppe !== karte.gruppe) {
-    return { stand: { ...s, offen: [...s.offen, index], fehler: s.fehler + 1, sperre: true }, folge: { art: "fehl", a: erste, b: karte } };
+    const zaehlt = !neu || a.karten.some((c) => c.gruppe === erste.gruppe && c.sorte === karte.sorte && !s.offen.includes(c.id) && vorher.includes(c.id));
+    return { stand: { ...s, offen: [...s.offen, index], fehler: s.fehler + (zaehlt ? 1 : 0), sperre: true }, folge: { art: "fehl", a: erste, b: karte, zaehlt, neu } };
   }
   const offen = [...s.offen, index];
   if (offen.length >= a.groesse) {

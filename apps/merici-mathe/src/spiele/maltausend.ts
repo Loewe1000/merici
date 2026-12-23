@@ -54,8 +54,8 @@ export const zugRechnung = (z: MalSchritt) => `${z.von} · ${z.mal} = ${z.nach}`
 export const maltausend: SpielDef<MalStand, MalZug> = {
   id: "mal-tausend",
   titel: "Mal-Tausend",
-  tippNachNiederlage: "Rechne rückwärts. Von welcher Zahl aus gewinnt man mit dem größten Faktor sofort? Und welche Zahl willst du dem Gegner hinterlassen?",
-  varianten: Object.entries(MAL_VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz, ziel: `Wer zuerst mindestens ${v.ziel} erreicht, gewinnt.`, anleitung: "Tippe einen Faktor an, mit dem du die Zahl multiplizierst. Jede Verdopplung rückt den Balken gleich weit." })),
+  tippNachNiederlage: "Rechne rückwärts. Von welcher Zahl aus gewinnt man mit dem größten Faktor sofort? Und welche Zahl willst du dem Gegner hinterlassen? Probiere auch einmal, wer anfangen soll.",
+  varianten: Object.entries(MAL_VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz, ziel: `Wer zuerst mindestens ${v.ziel} erreicht, gewinnt. Überlege gut, wer anfangen soll.`, anleitung: "Tippe einen Faktor an, mit dem du die Zahl multiplizierst. Jede Verdopplung rückt den Balken gleich weit." })),
   start(variante, _rnd, beginnt) {
     const id = MAL_VARIANTEN[variante] ? variante : "tausend";
     const v = MAL_VARIANTEN[id];

@@ -8,7 +8,7 @@ import type { GegnerStufe } from "@schule/kern/src/spiele/types";
 import { Auftrag, Knopfleiste, Tipp, Rueckmeldung, RundenKopf, useRunden, zufall, type Runden } from "./runden";
 import {
   abst, abstGerade, alleSchnitte, AUFGABEN, BREITE, erfuellt, fusspunkt, gerade, HOEHE, kreis, KONSTRUKTION_SPEZ, mittelpunkt, mittelsenkrechte,
-  parallele, punkte, senkrechte, werkzeugeZuBeginn, WERKZEUG_INFO, winkelhalbierende, zuViele, type Aufgabe, type Linie, type Obj, type Pt, type Start, type Werkzeug,
+  parallele, punkte, senkrechte, werkzeugeZuBeginn, WERKZEUG_INFO, WERKZEUG_SCHRITTE, winkelhalbierende, zuViele, type Aufgabe, type Linie, type Obj, type Pt, type Start, type Werkzeug,
 } from "../konstruktion";
 import "./konstruktion.css";
 
@@ -207,6 +207,7 @@ function Runde({ aufgabe, start, werkzeuge, stufe, r, onGeloest }: { aufgabe: Au
           </button>
         ))}
       </div>
+      <p className="kwerk-schritt" aria-live="polite"><strong>{WERKZEUG_INFO[werkzeug].name}.</strong> {WERKZEUG_SCHRITTE[werkzeug][wahl.length] ?? WERKZEUG_SCHRITTE[werkzeug][0]}</p>
       <div className="kwerk-feld">
         <svg ref={svg} viewBox={`0 0 ${VW} ${VH}`} className="kwerk-svg" role="img" aria-label={`Zeichenfläche. ${aufgabe.auftrag}`} onPointerDown={(e) => { druck.current = [e.clientX, e.clientY]; }} onPointerUp={(e) => { const d = druck.current; druck.current = null; if (d && Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 12) return; tippe(e); }}>
           <defs><clipPath id="kwerk-clip"><rect x={px(0)} y={py(HOEHE)} width={BREITE * E} height={HOEHE * E} rx={10} /></clipPath></defs>

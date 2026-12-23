@@ -1,5 +1,6 @@
 /* Konstruktions-Werkstatt (Kl. 7, Kap. 5). Farben nur aus den App-Variablen. Präfix kwerk- (keine kurzen globalen Klassen). */
 .kwerk-spiel, .kwerk { display: flex; flex-direction: column; gap: 10px; }
+.kwerk-schritt { margin: 0; color: var(--muted); }
 .kwerk-werkzeuge { display: flex; flex-wrap: wrap; gap: 6px; }
 .kwerk-wz { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-weight: 650; cursor: pointer; }
 .kwerk-wz.eigen { border-style: dashed; }

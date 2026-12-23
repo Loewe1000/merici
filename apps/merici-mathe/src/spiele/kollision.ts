@@ -119,6 +119,15 @@ export function kollisionHinweis(r: KollisionsRunde, wert: number): string {
   return `${kleinst} Die Wege schneiden sich, aber nicht zur selben Zeit. Berechne t und s für den Schnittpunkt.`;
 }
 
+/** Erfolg in Stufe 1: die Wege schneiden sich; wann die Drohnen dort sind, erklärt, ob sie zusammenstoßen */
+export function schnittText(r: KollisionsRunde, wert: number): string {
+  const s = befund(r, wert).schnitt!;
+  const wege = `Die Wege schneiden sich in S${vecText(s.punkt)}.`;
+  return Math.abs(s.t - s.s) < 1e-7
+    ? `${wege} Beide Drohnen sind dort zur Zeit ${zahlT(s.t)}, sie stoßen sogar zusammen.`
+    : `${wege} Drohne 1 ist dort zur Zeit ${zahlT(s.t)}, Drohne 2 zur Zeit ${zahlT(s.s)}. Darum fliegen sie aneinander vorbei.`;
+}
+
 function vektor(rnd: Rnd): Vec {
   return [ganz(rnd, -2, 3), ganz(rnd, -2, 3), ganz(rnd, -2, 3)];
 }

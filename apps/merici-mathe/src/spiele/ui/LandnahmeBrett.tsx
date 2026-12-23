@@ -2,7 +2,7 @@
 // Regeln und App-Gegner: ../landnahme.ts. Bedienung ohne Ziehen, Tippziele groß genug für das iPad.
 import { useState } from "react";
 import type { Partie } from "@schule/kern/src/ui/spiele/partie";
-import { flaecheVon, regelverstoss, wertung, type LandSchritt, type LandStand, type LandZug, type Pt, type Tri } from "../landnahme";
+import { flaecheVon, genommen, regelverstoss, wertung, type LandSchritt, type LandStand, type LandZug, type Pt, type Tri } from "../landnahme";
 import { tippen } from "@schule/kern/src/ui/spiele/tippen";
 import { Knopfleiste, Tipp, leseZahl, zahl } from "./runden";
 import "./landnahme.css";
@@ -11,8 +11,8 @@ const ABSTAND = 66;
 const RAND = 34;
 const gross = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Wie sich die Fläche rechnen lässt: Teile (ohne Ergebnis) und die volle Rechnung */
-export function flaechenWeg(t: Tri): { teile: string; rechnung: string } {
+/** Wie sich die Fläche rechnen lässt: Zeilen mit Worten und Zahlen (ohne Ergebnis) und die Rechnung zum Ergebnis */
+export function flaechenWeg(t: Tri): { teile: string[]; rechnung: string } {
   const f = flaecheVon(t);
   for (const waag of [true, false]) {
     for (let i = 0; i < 3; i++) {
@@ -20,13 +20,27 @@ export function flaechenWeg(t: Tri): { teile: string; rechnung: string } {
       const k = waag ? 1 : 0;
       if (a[k] === b[k]) {
         const g = Math.abs(a[1 - k] - b[1 - k]), h = Math.abs(c[k] - a[k]);
-        return { teile: `Grundseite ${g}, Höhe ${h}`, rechnung: `${g} · ${h} : 2 = ${zahl(f)}` };
+        return { teile: [`Grundseite ${g}, Höhe ${h}`], rechnung: `${g} · ${h} : 2 = ${zahl(f)}` };
       }
     }
   }
   const xs = t.map((p) => p[0]), ys = t.map((p) => p[1]);
   const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
-  return { teile: `Das Dreieck liegt in einem Rechteck ${w} × ${h} (${w * h} Kästchen). Die Ecken, die außen übrig bleiben, ziehst du ab.`, rechnung: `Es bleiben ${zahl(f)} Kästchen.` };
+  // jede schiefe Seite schneidet außen ein rechtwinkliges Dreieck ab; liegt eine Ecke innen, bleibt noch ein Rechteck
+  const ecken = t.map((p, i) => { const q = t[(i + 1) % 3]; return [Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])]; });
+  const flaechen = ecken.map(([a, b]) => (a * b) / 2);
+  const rest = w * h - f - flaechen.reduce((x, y) => x + y, 0);
+  if (rest > 0) flaechen.push(rest);
+  return {
+    teile: [
+      "Zeichne ein Rechteck um das Dreieck.",
+      `${w} · ${h} = ${w * h}`,
+      "Außen liegen rechtwinklige Dreiecke.",
+      ...ecken.map(([a, b]) => `${a} · ${b} : 2 = ${zahl((a * b) / 2)}`),
+      ...(rest > 0 ? [`Außen bleibt noch ein Rechteck mit ${zahl(rest)} Kästchen.`] : []),
+    ],
+    rechnung: `${w * h} − ${flaechen.map((x) => zahl(x)).join(" − ")} = ${zahl(f)}`,
+  };
 }
 
 export function LandnahmeBrett({ partie }: { partie: Partie<LandStand, LandZug> }) {
@@ -42,6 +56,11 @@ export function LandnahmeBrett({ partie }: { partie: Partie<LandStand, LandZug> 
   const ichDran = amZug === sitz && sieger === null && !sendet;
   const andererSitz = sitz === 0 ? 1 : 0;
   const letzter: LandSchritt | undefined = stand.verlauf[stand.verlauf.length - 1];
+
+  // der eigene verfallene Zug bleibt stehen (Dreieck und Rechnung), bis man selbst wieder zieht
+  const meiner = [...stand.verlauf].reverse().find((z) => z.sitz === sitz);
+  const fehlzug = meiner && !meiner.richtig ? meiner : null;
+  const meine = genommen(stand, sitz).sort((a, b) => a - b);
 
   const gewaehlt = (x: number, y: number) => wahl.findIndex((p) => p[0] === x && p[1] === y);
   const tippe = (x: number, y: number) => {
@@ -72,20 +91,22 @@ export function LandnahmeBrett({ partie }: { partie: Partie<LandStand, LandZug> 
     : `${z.sitz === sitz ? "Dein Zug" : gegner === "die App" ? "Der Zug der App" : `Der Zug von ${gegner}`} verfällt, ${zahl(z.eingabe)} war ${z.eingabe > z.flaeche ? "zu groß" : "zu klein"}. `;
   // Die letzten beiden Züge: Der eigene verfallene Zug bleibt auch nach dem Zug des Gegners stehen
   const letzterText = stand.verlauf.slice(-2).map(verfallen).join("");
+  const gleichstand = wertung(stand, 0) === wertung(stand, 1) ? " Bei Gleichstand gewinnt, wer nicht angefangen hat." : "";
+  const gegnerSetztAus = letzter?.sitz === sitz && amZug === sitz && sieger === null ? `${gross(gegner)} hat kein passendes Dreieck mehr und setzt aus. ` : "";
   const status: { art: string; text: string } = sieger !== null
-    ? (sieger === sitz ? { art: "gut", text: `Gewonnen! Du hast ${zahl(wertung(stand, sitz))} zu ${zahl(wertung(stand, andererSitz))} Kästchen Land.` } : { art: "info", text: `${gross(gegner)} hat mit ${zahl(wertung(stand, andererSitz))} zu ${zahl(wertung(stand, sitz))} Kästchen gewonnen.` })
+    ? (sieger === sitz ? { art: "gut", text: `Gewonnen! Du hast ${zahl(wertung(stand, sitz))} zu ${zahl(wertung(stand, andererSitz))} Kästchen Land.${gleichstand}` } : { art: "info", text: `${gross(gegner)} hat gewonnen. ${zahl(wertung(stand, andererSitz))} zu ${zahl(wertung(stand, sitz))} Kästchen Land.${gleichstand}` })
     : amZug !== sitz ? { art: "info", text: `${letzter?.sitz === sitz ? verfallen(letzter) : ""}${gross(gegner)} ist dran …` }
       : meldung ? { art: "falsch", text: meldung }
         : verstoss ? { art: "falsch", text: verstoss }
           : preview ? { art: "dran", text: "Tippe die Fläche des Dreiecks in Kästchen ein." }
-            : { art: "dran", text: `${letzterText}Du bist dran. Tippe drei Gitterpunkte an.` };
+            : { art: "dran", text: `${letzterText}${gegnerSetztAus}Du bist dran. Tippe drei Gitterpunkte an.` };
 
   return (
     <div className="ln">
       <p className={"spiel-status " + status.art} role="status" aria-live="polite">{status.text}</p>
       <div className="ln-punkte">
-        <div className="ich"><span>Du{stand.bonus[sitz] > 0 ? ` (${stand.bonus[sitz]} zum Start)` : ""}</span><strong>{zahl(wertung(stand, sitz))}</strong></div>
-        <div className="andere"><span>{gross(gegner)}{stand.bonus[andererSitz] > 0 ? ` (${stand.bonus[andererSitz]} zum Start)` : ""}</span><strong>{zahl(wertung(stand, andererSitz))}</strong></div>
+        <div className="ich"><span>Du{stand.bonus[sitz] > 0 ? ` (${zahl(stand.bonus[sitz])} zum Start)` : ""}</span><strong>{zahl(wertung(stand, sitz))}</strong></div>
+        <div className="andere"><span>{gross(gegner)}{stand.bonus[andererSitz] > 0 ? ` (${zahl(stand.bonus[andererSitz])} zum Start)` : ""}</span><strong>{zahl(wertung(stand, andererSitz))}</strong></div>
         <div><span>Ziel</span><strong>{stand.ziel}</strong></div>
       </div>
       <div className="ln-gitter">
@@ -107,6 +128,7 @@ export function LandnahmeBrett({ partie }: { partie: Partie<LandStand, LandZug> 
               </g>
             );
           })}
+          {!preview && fehlzug && sieger === null && <polygon points={fehlzug.tri.map((p) => `${px(p[0])},${py(p[1])}`).join(" ")} className="vorschau falsch" />}
           {preview && <polygon points={preview.map((p) => `${px(p[0])},${py(p[1])}`).join(" ")} className={"vorschau" + (verstoss ? " falsch" : "")} />}
           {Array.from({ length: (n + 1) * (n + 1) }, (_, k) => {
             const x = k % (n + 1), y = Math.floor(k / (n + 1));
@@ -129,9 +151,17 @@ export function LandnahmeBrett({ partie }: { partie: Partie<LandStand, LandZug> 
           <button type="submit" className="button primary" disabled={!ichDran || !preview || !!verstoss || eingabe.trim() === ""}>Land nehmen</button>
         </Knopfleiste>
       </form>
-      {letzter && (
+      {meine.length > 0 && <p className="ln-groessen">Deine Größen: {meine.map((x) => zahl(x)).join("; ")}. Jede geht nur einmal.</p>}
+      {fehlzug && (
+        <div className="ln-letzter">
+          <p className="gross">Dein verfallenes Dreieck</p>
+          {flaechenWeg(fehlzug.tri).teile.map((z, i) => <p key={i}>{z}</p>)}
+          <p className="gross">{flaechenWeg(fehlzug.tri).rechnung}</p>
+        </div>
+      )}
+      {letzter && letzter !== fehlzug && (
         <Tipp titel="Rechenweg des letzten Zugs">
-          <p>{flaechenWeg(letzter.tri).teile}</p>
+          {flaechenWeg(letzter.tri).teile.map((z, i) => <p key={i}>{z}</p>)}
           {letzter.richtig && <p>{flaechenWeg(letzter.tri).rechnung}</p>}
         </Tipp>
       )}

@@ -38,3 +38,7 @@
 .ks-sym.median { background: var(--star); transform: rotate(45deg) scale(0.75); margin-left: 8px; }
 .ks-frage { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 2px solid var(--accent-strong); border-radius: 14px; background: var(--accent-soft); }
 .ks-option { min-height: 56px; justify-content: flex-start; text-align: left; font-size: 1.05rem; white-space: normal; }
+.ks-svg { user-select: none; -webkit-user-select: none; }
+.ks-punkt { cursor: grab; }
+/* touch-action wirkt nur am <svg>, nicht an Gruppen darin: sonst bricht der Browser das Ziehen mit pointercancel ab */
+.ks-svg.ziehbar { touch-action: none; }
