@@ -41,6 +41,7 @@
 //   load() · store(d) · merke()                                     teil(name, { save, load }) meldet eigene Bausteine beim Spielstand an
 //   ding, satz, platz (tragen.js) · griff (griff.js) · raster (raster.js) · bahn (bahn.js) · zuordnung (zuordnung.js)
 import * as THREE from 'three';
+import { I } from '../game/eingabe.js';
 import { Kit, BAKED } from '../gfx/materials.js';
 import { MAT } from '../engine.js';
 import { createTragen } from './tragen.js';
@@ -83,7 +84,7 @@ export function createRaum(host) {
       id, root, scene, camera, E, P, api, fx: host.fx, toast, say: host.say, audio, ruhig, R, platzierung: platz, B: host.B || api.B || null, bau: new Kit(), get zustand() { return it.zustand; }, welt, lokal: v => v.clone().applyMatrix4(inv),
       netz(kit, { an = root, schatten = false, x = 0, y = 0, z = 0 } = {}) { const m = new THREE.Mesh(kit.geometry(), BAKED); m.position.set(x, y, z); m.castShadow = schatten; m.receiveShadow = true; m.userData.dyn = true; an.add(m); return m; },
       ziel(obj, d) {
-        const daten = { raum: true, eintrag: it, ding: d, label: h => (!R.haelt && (it.zustand === 'aktiv' || (d.immer && it.zustand === 'geloest')) && hier(it, d) && (!d.teil || !api.istDran || it.zustand !== 'aktiv' || [].concat(d.teil).some(t => api.istDran(id, t))) ? (typeof d.label === 'function' ? d.label(h) : d.label) : null), use: h => { d.use && d.use(h); if (d.hold) halten = daten; }, hold: d.hold, zieh: d.zieh, dreh: d.dreh, sitz: d.sitz, umriss: d.umriss }; const L = []; if (d.immer) it.immer = true;
+        const daten = { raum: true, eintrag: it, ding: d, label: h => (!R.haelt && (it.zustand === 'aktiv' || (d.immer && it.zustand === 'geloest')) && hier(it, d) && (!d.teil || !api.istDran || it.zustand !== 'aktiv' || [].concat(d.teil).some(t => api.istDran(id, t))) ? (typeof d.label === 'function' ? d.label(h) : d.label) : null), use: h => { d.use && d.use(h); if (d.hold && !I.finger) halten = daten; /* ein Tipp endet mit dem Loslassen */ }, hold: d.hold, zieh: d.zieh, dreh: d.dreh, sitz: d.sitz, umriss: d.umriss }; const L = []; if (d.immer) it.immer = true;
         obj.traverse(o => { if (o.isMesh) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); o.userData.interact = daten; it.ziele.add(o); L.push(o); } }); zielNeu = true;
         return { daten, netze: L, weg() { for (const o of L) { if (o.userData.interact === daten) delete o.userData.interact; it.ziele.delete(o); } zielNeu = true; } };
       },

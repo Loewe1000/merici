@@ -44,6 +44,7 @@ import { createWahl } from './game/wahl.js';
 import { RAD } from './raum/hof_regeln.js';
 import { createTippblick } from './game/tippblick.js';
 import * as messen from './game/messen.js';
+import { I, sag, wandle } from './game/eingabe.js';
 
 const $ = id => document.getElementById(id);
 const S = createSchirm({ pause: () => mode === 'menu' || mode === 'modal' });
@@ -179,14 +180,19 @@ const N = createBuch({ B, F, S, DOCS, RELATED, LEARNED, orte, wege, P, state, sa
 W = createEinweisung({ state, save, P, camera, raven, say, F, E, kennt, rand: N.rand }); if (state.solved.length || state.flags.introDone && !state.flags.einw) state.flags.tutDone = true; // wer schon spielt, braucht keine Einweisung
 const controls = new PointerLockControls(camera, document.body); controls.pointerSpeed = sens; controls.minPolarAngle = 0.12; controls.maxPolarAngle = Math.PI - 0.12;
 let mode = 'menu', testPlay = false, am = null; // mode: menu | play | focus (an einer Station) | modal · am: die offene Station { id, sitz? }
-const greift = () => !!(R && R.griffe.aktiv), locked = () => controls.isLocked || testPlay || Z.art === 'frei' || greift(), playing = () => mode === 'play' && locked() && !cine.shots;
+const greift = () => !!(R && R.griffe.aktiv), hochkant = () => I.finger && innerHeight > innerWidth /* das Bild sagt dann „Dreh dein iPad quer“ */, locked = () => controls.isLocked || testPlay || I.finger || Z.art === 'frei' || greift(), playing = () => mode === 'play' && locked() && !cine.shots && !hochkant();
 const Z = createZeiger({ dom: renderer.domElement, controls, camera, tempo: () => sens, lage: () => (mode === 'play' ? (greift() ? 'griff' : 'laufen') : am && am.sitz && mode === 'focus' ? 'station' : '') });
 function lockPointer() { mode = 'play'; $('start').hidden = true; $('hud').hidden = false; $('veil').hidden = true; if (!testPlay && !greift()) Z.fange(); }
 controls.pointerSpeed = sens; $('sens').addEventListener('input', () => (controls.pointerSpeed = sens));
 controls.addEventListener('lock', () => { $('veil').hidden = true; if (mode !== 'play' || greift()) Z.frei(); });
-Z.on('weg', e => { if (mode !== 'play' || greift()) return; if (e.art === 'verloren') showPause(); else if (e.art === 'gewollt') Z.fange(); else $('veil').hidden = false; }); // gewollt: Das Spiel hat die Maus selbst freigegeben und braucht sie schon wieder
+Z.on('weg', e => { if (mode !== 'play' || greift() || I.finger) return; if (e.art === 'verloren') showPause(); else if (e.art === 'gewollt') Z.fange(); else $('veil').hidden = false; }); // gewollt: Das Spiel hat die Maus selbst freigegeben und braucht sie schon wieder
 Z.on('art', () => { $('veil').hidden = true; document.body.classList.add('mausfrei'); say('Kolk', 'Dein Browser hält die Maus nicht fest. Halte die linke Taste und zieh, dann schaust du dich um. Ein kurzer Klick tut etwas.', 0, { vor: true }); });
 $('veil').addEventListener('click', () => lockPointer());
+// Wechsel zwischen Finger und Maus mitten im Spiel: Die Maus muss erst wieder gefangen werden, der Finger braucht sie nicht
+I.bei(finger => { Z.los(); if (finger) { $('veil').hidden = true; Z.frei(); } else if (mode === 'play' && !locked()) $('veil').hidden = false; });
+for (const id of ['modal', 'pins', 'start']) wandle($(id)); for (const n of ['gesturestart', 'gesturechange']) addEventListener(n, e => e.preventDefault(), { passive: false }); // zwei Finger vergrößern sonst die ganze Seite
+{ const w = document.documentElement, geht = w.requestFullscreen || w.webkitRequestFullscreen, voll = () => document.fullscreenElement || document.webkitFullscreenElement, b = $('s-voll'), zeig = () => { b.textContent = voll() ? 'Vollbild beenden' : 'Vollbild'; document.body.classList.toggle('voll', !!voll()); }; b.hidden = !geht || mqS(); zeig(); b.onclick = () => { b.blur(); if (voll()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const p = geht.call(w); p?.catch?.(() => { b.hidden = true; }); } }; for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, zeig); }
+function mqS() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } // vom Startbildschirm geöffnet: ist schon Vollbild
 function showPause() {
   const b = !!state.flags.begun; mode = 'menu'; $('start').hidden = false; $('play').textContent = b ? 'Weiterspielen' : 'Spiel starten'; for (const i of ['fest', 's-buch', 's-stand']) $(i).hidden = !b; $('s-einw').hidden = !!state.flags.tutDone; $('heute').hidden = imSpiel; $('s-titel').hidden = $('s-pause').hidden = !imSpiel; if (imSpiel) $('play').textContent = 'Weiter'; feld('');
   $('modus').hidden = b || !B.spiel.length; if (!$('modus').hidden) modus($('modus'), nurNeu(L.n, B.spiel), v => location.replace(wahlLink(L.w, { ...L, t: L.t || '', n: new Set(v ? B.spiel : []) })), Object.fromEntries([true, false].map(v => [v, plan(L.w, { blatt: L.bl, n: new Set(v ? B.spiel : []) }).min])));
@@ -222,12 +228,13 @@ Z.on('taste', e => {
   if (e.code === 'KeyE') useTarget(); if (e.code === 'KeyN' || e.code === 'Tab') N.oeffne(); if (e.code === 'KeyH' || e.code === 'KeyF') hilfe(); return mit;
 });
 addEventListener('keyup', e => { keys[e.code] = false; S.taste(e.code, false); });
-Z.on('klick', () => { if (cine.shots) cine.skip(); else if (am?.sitz) { S.fehler(null); R.sitz.klick(); } else if (playing() && !greift()) { hover = currentTarget(); if (!hover && currentTarget(9)) toast('Geh näher heran, dann klick noch einmal.'); useTarget(); } });
+Z.on('klick', () => { if (cine.shots) cine.skip(); else if (am?.sitz) { S.fehler(null); R.sitz.klick(); } else if (playing() && !greift()) { hover = currentTarget(); const fern = !hover && currentTarget(9); if (fern) toast(I.finger ? `${fern.label.replace(/<[^>]+>/g, '')}: Geh näher heran.` : 'Geh näher heran, dann klick noch einmal.'); useTarget(); } });
 Z.on('zug', e => (am?.sitz ? R.sitz.zug(e) : e.phase === 'zieht' && Z.schau(e.dx, e.dy)));
 Z.on('rad', e => { if (e.ziel !== renderer.domElement && e.ziel !== document.body && e.ziel !== document.documentElement) return; if (am?.sitz) R.sitz.rad(e.dy); else if (R && playing()) R.wheel(e.dy, e.modus); });
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('blur', () => Object.keys(keys).forEach(k => (keys[k] = false)));
-addEventListener('resize', () => { if (!R || !R.sitz.offen) { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); } renderer.setSize(innerWidth, innerHeight); post.setSize(); });
+for (const n of ['orientationchange', 'resize']) addEventListener(n, () => { if (I.finger) { Z.los(); clearTimeout(drehT); drehT = setTimeout(() => dispatchEvent(new Event('groesse')), 350); } }); let drehT = 0; // Safari nennt beim Drehen erst die alten Maße
+for (const n of ['resize', 'groesse']) addEventListener(n, () => { if (!R || !R.sitz.offen) { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); } renderer.setSize(innerWidth, innerHeight); post.setSize(); });
 addEventListener('visibilitychange', () => { if (document.hidden) K.fertig(); });
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); // mit „Zurück“ aus dem Speicher des Browsers geholt: Diese Seite speichert nicht mehr
 addEventListener('pagehide', () => { if (!noSave && !probe.an && state.flags.begun) { rememberPos(); save(); K.schluss(); } });
@@ -281,7 +288,7 @@ function wegZum() { verlasse(); lichtAn(true); marken.neu(); }
 let randSig = ''; function setzeRand() { const r = S.rand(), s = [r.oben, r.rechts, r.unten].join(); if (s !== randSig) { randSig = s; mm.setRand(r); } }
 function wandzettel(ids) { for (const g of abgehaengt) g.visible = true; abgehaengt.clear(); for (const id of ids) for (const g of E.docMeshes[id] || []) if (g.visible) { g.visible = false; abgehaengt.add(g); } raeumeAuf(); } // Was rechts angeheftet ist, hängt nicht noch einmal an der Wand
 function mechBlur() { ntX = 1e9; lockPointer(); }
-$('f-back').onclick = e => { e.currentTarget.blur(); verlasse(); }; $('t-hilfe').onclick = e => { e.currentTarget.blur(); hilfe(); }; $('t-buch').onclick = e => { e.currentTarget.blur(); N.oeffne(); };
+$('f-back').onclick = e => { e.currentTarget.blur(); verlasse(); }; $('t-hilfe').onclick = e => { e.currentTarget.blur(); hilfe(); }; $('t-buch').onclick = e => { e.currentTarget.blur(); N.oeffne(); }; $('t-pause').onclick = e => { e.currentTarget.blur(); if (greift()) R.lass(); if (mode === 'play') showPause(); }; $('t-tat').onclick = e => { e.currentTarget.blur(); if (cine.shots) return cine.skip(); if (playing() && !greift()) { hover = currentTarget(); useTarget(); } };
 const myTools = () => TOOLS.filter(t => offen(t.needs) && B.kap.some(k => KAPITEL[k].steps.some(s => s.done === t.needs))), werkzeug = (t, el = $('tool')) => t.open(el, t.st, { hex: B.w.cod.includes(2) && offen('tz') });
 function brett(id) { // Zettelbrett: Fundstücke und Werkzeuge zur Station, dazu der Zettel vom Rand. Was hier hängt, muss niemand erst abholen: Ein Klick auf den Reiter liest es. Ungelesenes wartet, bis die Erklärung gelesen ist, sonst gälte sie als erledigt
   if (am?.sitz?.o.brett === false && !N.rand()) { wandzettel([]); $('pinwrap').hidden = true; return setzeRand(); } // das große Rad braucht das ganze Bild. Was man selbst an den Rand geheftet hat, bleibt
@@ -386,9 +393,9 @@ function lehrkraft() {
 const FLOOR = z => (z === 'out' && P.x < -82 && P.x > -110 && P.z > 62 ? 'sand' : Math.abs(P.x) < 2.2 && P.z > 15.6 && P.z < 19.6 ? 'wood' : Math.abs(P.x) < 2.3 && P.z >= 12 && P.z < 27.1 ? 'stone' : z === 'cave' ? (P.x < -87 && P.z > 62 ? 'sand' : 'rock') : z === 'dark' ? 'stone' : z === 'indoor' ? (P.y > 8 ? 'wood' : 'stone') : (P.x > -46 && P.x < 28 && P.z > -32 && P.z < 14 && !(P.x > 12 && P.z > -10)) ? 'stone' : 'grass');
 let zone = 'out'; P.onStep = v => audio.play('step_' + FLOOR(zone), { vol: v });
 const HAND = { out: 2.2, indoor: 2.6, cave: 3.0, dark: 3.2 }; let lampOut = 0, yawPrev = 0, dawn = nightProgress(), adapt = { n: 0, sum: 0, pr: renderer.getPixelRatio(), cool: 2 };
-const laufTasten = () => { if (Z.art !== 'frei' || greift()) return keys; const d = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0); return d ? { ...keys, ArrowLeft: false, ArrowRight: false } : keys; }; // im Zeigerbetrieb drehen Pfeil links und rechts
+const laufTasten = () => { if (Z.lauf && !greift()) return { lauf: Z.lauf }; if (Z.art !== 'frei' || greift()) return keys; const d = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0); return d ? { ...keys, ArrowLeft: false, ArrowRight: false } : keys; }; // im Zeigerbetrieb drehen Pfeil links und rechts
 function frame(dt, t, instant = false) {
-  const act = playing(); if (act && Z.art === 'frei' && !greift() && (keys.ArrowLeft || keys.ArrowRight)) Z.schau(((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * dt * 900 / sens, 0);
+  const act = playing(); Z.kreuz.zeige(I.finger && act); if (Z.lauf?.w > 0.5 && greift()) R.lass(); /* weglaufen lässt los */ if (act && Z.art === 'frei' && !greift() && (keys.ArrowLeft || keys.ArrowRight)) Z.schau(((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * dt * 900 / sens, 0);
   if (mode !== 'menu' && !cine.shots) state.time += dt;
   if (mode === 'play' && !cine.shots) { P.update(dt, laufTasten(), act && !(R && R.haelt)); P.eyePos(camera.position, t); } else if (cine.shots) cine.update(dt);
   zone = zoneAt(P.x, P.y, P.z); mm.update(dt, t); if (R) R.update(dt, t); tippblick.update(dt); mm.lamp.intensity *= 1 - 0.85 * tippblick.grad; // vor der Leuchtschrift ist es dunkel, sonst ist sie auf heller Wand blass
