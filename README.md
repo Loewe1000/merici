@@ -7,13 +7,13 @@
 
 <h3 align="center">Üben im eigenen Tempo, mit Rückmeldung genau zum gemachten Fehler.</h3>
 
-<p align="center">Freie Lernplattform für Mathe, Physik und Informatik. Läuft im Browser, auch auf dem iPad,<br>
+<p align="center">Kostenlose Lernplattform für Mathe, Physik und Informatik. Läuft im Browser, auch auf dem iPad,<br>
 selbst betreibbar, ohne Ranglisten, ohne Dienste von Dritten.</p>
 
 <p align="center">
   <a href="https://github.com/Loewe1000/merici/actions/workflows/check.yml"><img alt="Prüfung" src="https://github.com/Loewe1000/merici/actions/workflows/check.yml/badge.svg"></a>
-  <a href="LICENSE"><img alt="Code: MIT" src="https://img.shields.io/badge/Code-MIT-3da88b"></a>
-  <a href="LICENSE-CONTENT.md"><img alt="Inhalte: CC BY-SA 4.0" src="https://img.shields.io/badge/Inhalte-CC_BY--SA_4.0-e8762e"></a>
+  <a href="LICENSE"><img alt="Code: PolyForm Noncommercial" src="https://img.shields.io/badge/Code-PolyForm_Noncommercial-3da88b"></a>
+  <a href="LICENSE-CONTENT.md"><img alt="Inhalte: CC BY-NC-SA 4.0" src="https://img.shields.io/badge/Inhalte-CC_BY--NC--SA_4.0-e8762e"></a>
   <img alt="Status: Work in Progress" src="https://img.shields.io/badge/Status-Work_in_Progress-27509b">
 </p>
 
@@ -29,7 +29,7 @@ selbst betreibbar, ohne Ranglisten, ohne Dienste von Dritten.</p>
   <br><sub>Gefragt sind die Zehner um 2682, das Kind tippt 2600 und 2700. Merici sagt nicht nur „falsch“, sondern erkennt den Fehler:<br>„Das ist ein Hunderter. Gesucht ist ein Zehner.“</sub>
 </p>
 
-**English:** Merici is an open-source learning platform for practising at your own pace. Pupils work on generated exercises in
+**English:** Merici is a free, source-available learning platform for practising at your own pace. Pupils work on generated exercises in
 three levels and get immediate, targeted feedback on typical mistakes. Teachers see the learning status of a class without
 rankings. The platform is self-hostable, privacy-friendly and designed for several school subjects (maths, physics and
 computer science are included). **Status: work in progress.** Contributions from teachers and developers are very welcome.
@@ -102,7 +102,7 @@ Nachricht an [@mathemenschen auf Instagram](https://www.instagram.com/mathemensc
 ## Gemeinsam statt teuer
 
 Für Lernsoftware und Material zahlen Schulen und Lehrkräfte oft viel Geld, Jahr für Jahr. Merici geht den anderen Weg:
-frei, kostenlos und offen, für alle Schulen. Das klappt, wenn viele ein kleines Stück beitragen. Jede Idee und jede
+kostenlos und mit offenem Quellcode, für alle Schulen. Das klappt, wenn viele ein kleines Stück beitragen. Jede Idee und jede
 Rückmeldung aus dem Unterricht macht Merici für alle besser.
 
 **Weitere Fächer? Sehr gern.** Der Kern ist nicht an ein Fach gebunden: Klassen, Hausaufgaben, Lernstand, Rückmeldung und
@@ -268,7 +268,13 @@ zuzutrauen, mit guter Begleitung selbst weiterzukommen, ist auch der Gedanke die
 
 ## Lizenzen
 
-- Quellcode: MIT, siehe [LICENSE](LICENSE).
-- Inhalte (Aufgaben-Kataloge, Rückmeldetexte, Dokumentation, Bilder): CC BY-SA 4.0, siehe [LICENSE-CONTENT.md](LICENSE-CONTENT.md).
+Merici ist für alle Schulen kostenlos und soll es bleiben. Niemand darf es verkaufen.
+
+- Quellcode: PolyForm Noncommercial 1.0.0, siehe [LICENSE](LICENSE). Nutzen, ändern und weitergeben ist erlaubt, nur nicht
+  kommerziell. Dienstleister dürfen Merici im Auftrag einer Schule gegen Bezahlung betreiben (Zusatz am Ende der Datei).
+- Crypto-Castle (`packages/crypto-castle`, Teil von Merici Informatik): Code und Inhalte ganz unter CC BY-NC-SA 4.0, nach einer Vorlage
+  von Tobias Fuchs und Dr. Wolfgang Pfeffer. Der Zusatz für bezahlte Dienstleister gilt dafür nicht, siehe [LICENSE](packages/crypto-castle/LICENSE).
+- Inhalte (Aufgaben-Kataloge, Rückmeldetexte, Dokumentation, Bilder): CC BY-NC-SA 4.0, siehe [LICENSE-CONTENT.md](LICENSE-CONTENT.md).
 - Schriften und Bibliotheken: eigene Lizenzen, siehe [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+- Fassungen vor dem Lizenzwechsel im Dezember 2026 standen unter MIT (Code) und CC BY-SA 4.0 (Inhalte). Für diese alten Fassungen gilt das weiter.
 - Herkunft der Bilder: [BILDER-HERKUNFT.md](BILDER-HERKUNFT.md).

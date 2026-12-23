@@ -69,7 +69,7 @@ WORKDIR /repo/apps/merici-alle
 LABEL org.opencontainers.image.source="https://github.com/Loewe1000/merici" \
       org.opencontainers.image.title="Merici" \
       org.opencontainers.image.description="Merici: Mathe, Physik, Informatik und Musik in einem Container" \
-      org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.licenses="PolyForm-Noncommercial-1.0.0 AND CC-BY-NC-SA-4.0"
 # NODE_OPTIONS: Heap je Fach-Thread höchstens 1 GB (gilt für jeden Thread einzeln, wie früher je Container). TZ: Tagesgrenzen nach deutscher Zeit.
 ENV NODE_ENV=production \
     PORT=8787 \

@@ -4,7 +4,7 @@ FROM docker:29-cli
 LABEL org.opencontainers.image.source="https://github.com/Loewe1000/merici" \
       org.opencontainers.image.title="Merici-Aktualisierer" \
       org.opencontainers.image.description="Holt neue Merici-Versionen zur eingestellten Zeit, mit Sicherung und Rücksprung" \
-      org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.licenses="PolyForm-Noncommercial-1.0.0"
 RUN apk add --no-cache tzdata
 # docker:cli zeigt sonst auf tcp://docker:2375 (Docker-in-Docker); hier spricht der Aktualisierer mit dem Docker des Servers
 ENV DOCKER_HOST=unix:///var/run/docker.sock \
