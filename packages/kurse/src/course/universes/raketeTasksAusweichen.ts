@@ -698,7 +698,6 @@ export const raketeAusweichenTasks = variable(
   revise(ausweichenTasks, {
     "rakete-sensor-voraus": { version: 2 },
     "rakete-solange-fliegen": { version: 2 },
-    "rakete-zurueck-zur-station": { version: 2 },
     "rakete-spur-merken": { version: 2 },
     "rakete-lenkungen-zaehlen": { version: 2 },
   }),

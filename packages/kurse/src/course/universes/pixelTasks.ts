@@ -803,10 +803,6 @@ bumpVersions(pixelMuster, {
   "pixel-erster-strich": 2,
   "pixel-bilderrahmen": 2,
   "pixel-quadrate-reihe": 2,
-  "pixel-zaun": 2,
-  "pixel-plus-funktion": 2,
-  "pixel-balken-funktion": 2,
-  "pixel-rechtecke": 2,
 });
 
 /** Kapitel „Koordinaten und Bedingungen“: Spalte und Zeile entscheiden über die Farbe. */
@@ -1275,9 +1271,7 @@ export const pixelBedingt = worldTasks("pixel", "welt-pixel-bedingt", weave([
   },
 ], BEDINGT_NEU));
 bumpVersions(pixelBedingt, {
-  "pixel-markierte-felder": 3,
-  "pixel-diagonale": 2,
-  "pixel-rot-oder-blau": 2,
+  "pixel-markierte-felder": 2,
 });
 makeVariable(
   pixelBedingt,
@@ -1977,8 +1971,6 @@ export const pixelDaten = worldTasks("pixel", "welt-pixel-daten", weave([
 ], DATEN_NEU));
 bumpVersions(pixelDaten, {
   "pixel-eine-saeule": 2,
-  "pixel-wachsende-saeulen": 2,
-  "pixel-wachsende-abstaende": 2,
 });
 // Die wachsenden Säulen und Abstände (Zählschleife) zeigen eine feste Welt.
 makeVariable(

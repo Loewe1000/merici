@@ -378,7 +378,6 @@ const flugAnwenden = spec(
         misconception: "Eine Wiederholung zählt nur als ein Schritt",
       },
       maxBlocks: 6,
-      version: 2,
       requirements: { types: ["repeat"] },
     },
     {
@@ -422,7 +421,6 @@ const flugAnwenden = spec(
         misconception: "Bei verschachtelten Wiederholungen zählt nur eine Zahl",
       },
       maxBlocks: 6,
-      version: 2,
       requirements: { types: ["repeat"], nested: true },
     },
     {
@@ -465,7 +463,6 @@ const flugAnwenden = spec(
         misconception: "Die Zahl der Reihen hängt nur von der Zahl der Lenkbefehle ab",
       },
       maxBlocks: 5,
-      version: 2,
       requirements: { types: ["repeat"], nested: true },
     },
   ],
@@ -634,7 +631,6 @@ const ausweichenAnwenden = spec(
           "Die Bedingung wird vor jedem Durchlauf neu geprüft. Die innere Schleife weicht aus, bis der Sensor „falsch“ meldet, bei 3 Asteroiden also 3-mal.",
         misconception: "Die Zahl der Durchläufe steht vorher fest",
       },
-      version: 2,
       requirements: { types: ["while"], nested: true, authoredCases: true },
     },
     {
@@ -678,7 +674,6 @@ const ausweichenAnwenden = spec(
         misconception: "Die Zählvariable ändert nichts an der Zahl der Reihen",
       },
       maxBlocks: 6,
-      version: 3,
       requirements: { types: ["for"], tragend: ["for"] },
     },
     {
@@ -720,7 +715,6 @@ const ausweichenAnwenden = spec(
           "Bei 5 geteilt durch 3 passt die 3 einmal hinein, und es bleibt 2. So bekommen die Zählwerte 2, 5, 8 und 11 alle denselben Rest 2.",
         misconception: "Der Rest ist die Zahl vor dem nächsten Vielfachen",
       },
-      version: 2,
       requirements: { types: ["for", "if", "math"] },
     },
     {
@@ -767,7 +761,6 @@ const ausweichenAnwenden = spec(
         misconception: "Alle Vergleiche laufen unabhängig voneinander",
       },
       maxBlocks: 7,
-      version: 3,
       requirements: { types: ["for", "if"], tragend: ["for", "if"] },
     },
     {
@@ -801,7 +794,6 @@ const ausweichenAnwenden = spec(
         misconception: "Eine Funktion macht den Flug schneller",
       },
       maxBlocks: 13,
-      version: 3,
       requirements: { types: ["define", "call"], minFunctions: 1 },
     },
     {
@@ -843,7 +835,6 @@ const ausweichenAnwenden = spec(
         misconception: "Ein Parameter behält den Wert des ersten Aufrufs",
       },
       maxBlocks: 8,
-      version: 2,
       requirements: {
         types: ["define", "call"],
         parameter: true,
@@ -901,7 +892,6 @@ const ausweichenAnwenden = spec(
           "Das Ergebnis ist 4 minus 2, also 2. Mit „gib zurück“ liefert die Funktion diese Zahl an die Stelle, an der sie aufgerufen wird.",
         misconception: "Die Funktion gibt immer ihren Parameter zurück",
       },
-      version: 3,
       requirements: {
         types: ["define", "return", "math"],
         parameter: true,
@@ -943,7 +933,6 @@ const ausweichenAnwenden = spec(
           "Die Wiederholung liest die Zahl einmal und läuft dann genau so oft. Bei 6 fliegt die Rakete 6 Reihen und steht an der Station.",
         misconception: "Die Eingabe legt nur fest, wie oft gelesen wird",
       },
-      version: 2,
       requirements: { authoredCases: true },
     },
     {
@@ -1105,7 +1094,6 @@ const ausweichenAnwenden = spec(
           "Die Indizes zählen ab 0: Index 0 ist der erste Eintrag, Index 1 der zweite und Index 2 der dritte, also Spur 5.",
         misconception: "Der Index einer Liste beginnt bei 1",
       },
-      version: 2,
       requirements: { types: ["if"], authoredCases: true },
     },
     {
@@ -1154,7 +1142,6 @@ const ausweichenAnwenden = spec(
           "Der erste Eintrag ist 0 und stimmt mit der Spur der Rakete überein. Der Asteroid liegt also voraus, und sie weicht nach rechts aus.",
         misconception: "Ein Eintrag der Liste hat nichts mit dem Flug zu tun",
       },
-      version: 2,
       requirements: { types: ["if"], authoredCases: true },
     },
     {
@@ -1209,7 +1196,6 @@ const ausweichenAnwenden = spec(
           "Der Zähler steigt bei 1 (rechts) und bei 2 (links) um 1, bei 0 bleibt er stehen. Bei [1, 0, 2] zeigt er am Ende 2.",
         misconception: "Jeder Listeneintrag zählt als Lenkung",
       },
-      version: 2,
       requirements: { types: ["write"], authoredCases: true },
     },
   ],

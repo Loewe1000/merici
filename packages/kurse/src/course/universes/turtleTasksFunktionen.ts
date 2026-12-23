@@ -183,7 +183,6 @@ export const turtleFunktionenTasks = worldTasks(
           "Jeder Aufruf einer Funktion muss einzeln angepasst werden",
       },
       requirements: { types: ["define", "call"], maxBlocks: 13 },
-      version: 2,
     },
     {
       id: "turtle-quadrat-parameter",

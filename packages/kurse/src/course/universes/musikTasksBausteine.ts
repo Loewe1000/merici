@@ -242,7 +242,6 @@ export const musikBausteine = worldTasks("musik", "welt-musik-bausteine", [
   },
   {
     id: "musik-quinte-ergebnis",
-    version: 2,
     title: "Der passende Zweitton",
     subtitle: "Eine Funktion gibt ein Ergebnis zurück",
     description:
@@ -389,7 +388,6 @@ export const musikBausteine = worldTasks("musik", "welt-musik-bausteine", [
   // ------------------------------------------------------------------ Gartenkapitel 12
   {
     id: "musik-melodie-liste",
-    version: 2,
     title: "Die Melodie als Liste",
     subtitle: "Einträge der Reihe nach spielen",
     description:

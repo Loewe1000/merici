@@ -35,7 +35,6 @@ export const musikTakt = worldTasks("musik", "welt-musik-takt", [
   // ------------------------------------------------------------------ Gartenkapitel 6
   {
     id: "musik-eins-gross",
-    version: 2,
     title: "Groß auf dem ersten Schlag",
     subtitle: "Der erste Schlag im Takt ist betont",
     description:
@@ -74,7 +73,6 @@ export const musikTakt = worldTasks("musik", "welt-musik-takt", [
   },
   {
     id: "musik-marsch",
-    version: 2,
     title: "Der Marsch",
     subtitle: "Laut auf Eins, sonst leise",
     description:
@@ -187,7 +185,6 @@ export const musikTakt = worldTasks("musik", "welt-musik-takt", [
   },
   {
     id: "musik-bis-zum-taktstrich",
-    version: 2,
     title: "Bis zum Taktstrich",
     subtitle: "Den Takt auffüllen",
     description:
@@ -286,7 +283,6 @@ export const musikTakt = worldTasks("musik", "welt-musik-takt", [
   },
   {
     id: "musik-schlag-drei-still",
-    version: 2,
     title: "Schlag drei bleibt still",
     subtitle: "Den Schlag mit einer Zahl vergleichen",
     description:

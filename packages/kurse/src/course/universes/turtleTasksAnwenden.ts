@@ -718,7 +718,6 @@ const eingabeAnwenden = worldTasks("turtle", "welt-turtle-muster", [
     },
     maxBlocks: 9,
     requirements: { authoredCases: true },
-    version: 2,
   },
   {
     id: "turtle-vieleck-wunsch",
@@ -759,7 +758,6 @@ const eingabeAnwenden = worldTasks("turtle", "welt-turtle-muster", [
     },
     maxBlocks: 8,
     requirements: { authoredCases: true },
-    version: 2,
   },
   {
     id: "turtle-streckenzug-liste",

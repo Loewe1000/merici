@@ -2231,19 +2231,27 @@ introduceGradually(
   for (const task of kitzTasks.slice(kitzTasks.findIndex((t) => t.id === "kitz-zaehlen")))
     if (!task.available.includes("math")) task.available.push("math");
 }
-/** Figurenkapitel nach Gartenkapitel ordnen, damit der sichtbare Blockvorrat nur wächst. */
-function turtleNachGartenkapitel(list: Task[]): Task[] {
-  const figuren = list
-    .filter((task) => task.chapterId === "welt-turtle")
-    .sort((a, b) => (ANWENDEN_NACH[a.id] ?? 0) - (ANWENDEN_NACH[b.id] ?? 0));
-  return [...figuren, ...list.filter((task) => task.chapterId !== "welt-turtle")];
+/**
+ * Die genannten Kapitel je für sich nach Gartenkapitel ordnen (sonst bleibt die Reihenfolge), damit der sichtbare
+ * Blockvorrat nur wächst und niemand ein Level sieht, dessen Idee im Garten erst später kommt.
+ */
+function nachGartenkapitel(list: Task[], ...kapitel: string[]): Task[] {
+  const sorted = new Map(
+    kapitel.map((id) => [
+      id,
+      list
+        .filter((task) => task.chapterId === id)
+        .sort((a, b) => (ANWENDEN_NACH[a.id] ?? 0) - (ANWENDEN_NACH[b.id] ?? 0)),
+    ]),
+  );
+  return list.map((task) => sorted.get(task.chapterId ?? "")?.shift() ?? task);
 }
 // Worlds follow the garden course with their own chapters and IDs.
 tasks.push(
   ...lagerTasks,
   ...raketeKursfolge([...raketeTasks, ...raketeAnwendenTasks]),
-  ...turtleNachGartenkapitel([...turtleTasks, ...turtleAnwendenTasks]),
-  ...pixelTasks,
+  ...nachGartenkapitel([...turtleTasks, ...turtleAnwendenTasks], "welt-turtle"),
+  ...nachGartenkapitel(pixelTasks, "welt-pixel", "welt-pixel-bedingt", "welt-pixel-daten"),
   ...musikTasks,
   ...kodierTasks,
   ...archivTasks,
