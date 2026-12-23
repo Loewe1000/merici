@@ -23,6 +23,7 @@ import { ensureSsoSchema } from "@schule/kern/server/sso-schema.ts";
 import { ensureKontoSchema } from "@schule/kern/server/konto/schema.ts";
 import { invitationSchemaSql } from "@schule/kern/server/invitations-schema.ts";
 import { inputErrorsSchemaSql, purgeInputErrors } from "@schule/luecken/server/fehler-schema.ts";
+import { treibgutSchemaSql } from "@schule/kurse/server/treibgut-schema.ts";
 
 export type Db = DatabaseSync;
 
@@ -51,6 +52,8 @@ const MIGRATIONS: readonly Migration[] = [
   { version: 8, up: (db) => db.exec(invitationSchemaSql) },
   // Häufige Fehler der Klasse (packages/luecken/server/fehler.ts)
   { version: 9, up: (db) => db.exec(inputErrorsSchemaSql) },
+  // Spielstände von Treibgut (packages/kurse/server/treibgut-schema.ts)
+  { version: 10, up: (db) => db.exec(treibgutSchemaSql) },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

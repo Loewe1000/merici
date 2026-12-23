@@ -5,8 +5,12 @@ import type { Config } from "@app/server/config.ts";
 import { registerCourseActivity } from "./course-activity-core.ts";
 import { courseRoutes } from "./course.ts";
 import { chapterPraise } from "./course-praise.ts";
+import { treibgutRoutes } from "./treibgut.ts";
 
 registerCourseActivity({
-  kidRoutes: ({ db, config, secret }) => [{ path: "/api/course", app: courseRoutes({ db, config, secret } as { db: Db; config: Config; secret: string }) }],
+  kidRoutes: ({ db, config, secret }) => [
+    { path: "/api/course", app: courseRoutes({ db, config, secret } as { db: Db; config: Config; secret: string }) },
+    { path: "/api/treibgut", app: treibgutRoutes({ db, config } as { db: Db; config: Config }) },
+  ],
   praise: chapterPraise,
 });

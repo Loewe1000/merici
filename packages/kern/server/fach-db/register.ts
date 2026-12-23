@@ -173,6 +173,7 @@ export const TABELLEN_REGISTER: readonly string[] = [
   "task_review_samples",
   "task_reviews",
   "teacher_rights",
+  "treibgut_staende",
   "user_identities",
   "user_identities_user",
   "user_prefs",

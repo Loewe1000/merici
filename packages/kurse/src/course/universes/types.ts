@@ -21,7 +21,8 @@ export type UniverseId =
   | "kueche"
   | "netz"
   | "ki"
-  | "kitz";
+  | "kitz"
+  | "treibgut";
 
 export interface UniverseParam {
   /** Short German label shown in tooltips. */
@@ -45,7 +46,7 @@ export interface UniverseCommandSpec {
 }
 
 export interface UniverseQuerySpec extends UniverseCommandSpec {
-  returns: "number" | "boolean" | "string";
+  returns: "number" | "boolean" | "string" | "list";
 }
 
 export class UniverseError extends Error {

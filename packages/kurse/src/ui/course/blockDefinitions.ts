@@ -741,7 +741,7 @@ Blockly.Blocks["nut_define"] = {
 };
 
 // Each world contributes its own command and sensor blocks.
-const outputType = { number: "Number", boolean: "Boolean", string: "String" };
+const outputType = { number: "Number", boolean: "Boolean", string: "String", list: "Array" };
 Blockly.common.defineBlocksWithJsonArray(
   UNIVERSES.flatMap((universe) =>
     [...universe.commands, ...universe.queries].map((spec) => ({

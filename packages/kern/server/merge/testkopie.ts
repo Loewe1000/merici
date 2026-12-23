@@ -47,7 +47,7 @@ export const TABELLEN: Record<string, { art: Behandlung; grund: string }> = (() 
     "folders", "homework_recipients", "homework_reminders", "input_errors", "ki_answers", "ki_calls", "ki_class_pause", "ki_verdicts",
     "kid_notices", "mail_clock", "mail_prefs", "mail_rhythm", "mail_times", "mcp_audit", "memberships", "onboarding_tour", "own_tests",
     "paused_rounds", "plan_done", "practice_sheets", "praise_cards", "praise_templates", "push_prefs", "report_attachments",
-    "report_messages", "reports", "results", "school_holidays", "sheet_classes", "task_review_log", "task_review_samples",
+    "report_messages", "reports", "results", "school_holidays", "sheet_classes", "task_review_log", "task_review_samples", "treibgut_staende",
     "task_reviews", "teacher_rights", "user_identities", "user_prefs", "user_roles", "users", "worksheet_releases", "worksheets",
     "workshop_blocks", "workshop_comments", "workshop_images", "workshop_report_seen", "workshop_sections", "workshop_versions",
     // beim ersten Gebrauch angelegt, deshalb nicht in jedem Schema

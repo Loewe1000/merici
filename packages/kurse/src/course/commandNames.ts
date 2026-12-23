@@ -77,7 +77,8 @@ export type NameWorld =
   | "netz"
   | "ki"
   | "kueche"
-  | "kitz";
+  | "kitz"
+  | "treibgut";
 
 /** [englischer camelCase-Name, deutscher camelCase-Name]; Python leitet beide mit snake_case ab. */
 const TABLE: Record<NameWorld, [string, string][]> = {
@@ -330,6 +331,37 @@ const TABLE: Record<NameWorld, [string, string][]> = {
     ["droneRow", "reihe"],
     ["fieldColumns", "spalten"],
     ["fieldRows", "reihen"],
+  ],
+  treibgut: [
+    ["grasp", "greife"],
+    ["scoop", "kescher"],
+    ["moveUp", "hoch"],
+    ["moveDown", "runter"],
+    ["holdStill", "warte"],
+    ["tryNumber", "probiere"],
+    ["answerNote", "liesVor"],
+    ["craft", "baue"],
+    ["sailTo", "fahre"],
+    ["notePut", "tafelSchreiben"],
+    ["riverClock", "uhr"],
+    ["myLane", "bahn"],
+    ["drifts", "kommt"],
+    ["barrelColumn", "fassSpalte"],
+    ["barrelLane", "fassBahn"],
+    ["barrelDirection", "fassRichtung"],
+    ["noteGet", "tafel"],
+    ["chestCount", "kisten"],
+    ["chestMax", "hoechsteZahl"],
+    ["wasOpen", "istOffen"],
+    ["wasTooSmall", "zuKlein"],
+    ["noteCount", "post"],
+    ["noteText", "zettel"],
+    ["orderName", "bestellung"],
+    ["recipe", "rezept"],
+    ["stockOf", "vorrat"],
+    ["raftPlace", "ort"],
+    ["raftGoal", "ziel"],
+    ["neighbours", "nachbarn"],
   ],
 };
 

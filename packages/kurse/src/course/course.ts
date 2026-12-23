@@ -546,6 +546,15 @@ const worldChapters: Omit<Chapter, "number">[] = [
       "Von oben sieht die Kamera viele Felder auf einmal. Suche erst grob, dann genau, mit eigenen Funktionen und Listen.",
     concepts: ["Funktion", "Parameter", "Liste", "grob nach fein", "Aufwand"],
   },
+  {
+    id: "welt-treibgut",
+    stufe: "Profis",
+    universe: "treibgut",
+    title: "Die Werft am Fluss",
+    description:
+      "Ein freies Spiel ohne Level: Deine Programme fischen Treibgut aus dem Fluss. Damit baust du die Werft aus, bekommst neue Befehle und lässt am Ende drei Schiffe vom Stapel.",
+    concepts: ["Endlosschleife", "Planen", "Halbieren", "Rekursion", "Wegsuche", "Arbeitsteilung"],
+  },
 ];
 chapters.push(
   ...worldChapters.map((chapter, i) => ({

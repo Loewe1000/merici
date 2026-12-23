@@ -68,6 +68,7 @@ const WELT_BEREICH: Record<string, Bereich> = {
   ki: "vertiefen",
   kueche: "vertiefen",
   kitz: "vertiefen",
+  treibgut: "vertiefen",
   kodier: "vertiefen",
   werkstatt: "vertiefen",
 };
@@ -133,6 +134,7 @@ export const VERTIEFEN_THEMEN = [
   { id: "ki", label: "KI-Labor" },
   { id: "kueche", label: "Nutrottos Küche" },
   { id: "kitz", label: "Kitzrettung" },
+  { id: "treibgut", label: "Treibgut" },
   { id: "kodier", label: "Codierwerkstatt" },
   { id: "fraktale", label: "Fraktale" },
   { id: "funk", label: "Funk und Codes" },
