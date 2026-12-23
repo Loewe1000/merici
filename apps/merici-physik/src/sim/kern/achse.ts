@@ -17,12 +17,14 @@ function positiv(max: number, hoechstens: number): { max: number; ticks: number[
   return { max: n * schritt, ticks: Array.from({ length: n + 1 }, (_, i) => Number((i * schritt).toPrecision(6))) };
 }
 
-/** Achse, die null und alle `werte` enthält. Teilstriche sind ganze Vielfache eines Schritts, die Null ist also genau 0 */
-export function achsbereich(werte: readonly number[], hoechstens = 6): Achsbereich {
+/** Achse, die null und alle `werte` enthält. Teilstriche sind ganze Vielfache eines Schritts, die Null ist also genau 0.
+ *  Mit `ab` beginnt sie dort statt bei null (z. B. Resonanzkurve ab der kleinsten Frequenz); kleinere Werte bleiben sichtbar */
+export function achsbereich(werte: readonly number[], hoechstens = 6, ab = 0): Achsbereich {
   const endlich = werte.filter((v) => Number.isFinite(v));
   const betrag = Math.max(0, ...endlich.map(Math.abs));
   const sauber = endlich.map((v) => ohneRauschen(v, betrag));
-  const min = Math.min(0, ...sauber), max = Math.max(0, ...sauber);
+  const min = Math.min(ab, ...sauber);
+  const max = Math.max(ab, ...sauber) === min && min !== 0 ? min + 1 : Math.max(ab, ...sauber);
   if (min === 0) { const a = positiv(max, hoechstens); return { lo: 0, hi: a.max, ticks: a.ticks }; }
   const spanne = max - min;
   const e = Math.floor(Math.log10(spanne / hoechstens));

@@ -396,7 +396,7 @@ const ALLE_LEVEL: KursLevel[] = [
       "Vergleiche $\\sin(\\alpha_{1}) = \\frac{\\lambda}{g}$ für Rot und für Blau. Welche Wellenlänge ist größer? Wo liegt dann das Maximum?",
     ],
     lernziel: "Du erklärst das Farbspektrum am Gitter und siehst, dass sich höhere Ordnungen überlappen.",
-    fragen: { vorher: "Weißes Licht besteht aus allen Farben. Was macht das Gitter mit ihnen?", nachher: "Sieh dir den Aufbau im 3D-Bild an: Wozu stehen vor dem Gitter ein Spalt und eine Linse?" },
+    fragen: { vorher: "Weißes Licht besteht aus allen Farben. Was macht das Gitter mit ihnen?", nachher: "Schiebe den Messpunkt im Schirmbild an das blaue und an das rote Ende des Spektrums 1. Ordnung und lies beide Abstände ab. Berechne daraus die beiden Wellenlängen. Der Schirm steht $1{,}0\\,\\mathsf{m}$ entfernt." },
     verstaendnis: {
       frage: "Das sichtbare Licht reicht von etwa $400\\,\\mathsf{nm}$ bis $700\\,\\mathsf{nm}$. Welche Spektren überlappen sich am Gitter?",
       optionen: ["Das 1. und das 2. Spektrum", "Das 2. und das 3. Spektrum", "Keine, sie liegen immer getrennt"],
@@ -559,7 +559,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     titel: "Wie entstehen Maxima und Minima?",
     lernziel: "Du erklärst mit Elementarwellen und dem Gangunterschied $\\Delta s = g \\cdot \\sin(\\alpha)$, wo am Doppelspalt Maxima und Minima liegen.",
     bloecke: [
-      { typ: "text", text: "Licht ist eine Welle. Jeder Spalt sendet eine neue Kreiswelle aus, eine Elementarwelle, und beide laufen ineinander.\nWo Berg auf Berg trifft, verstärken sie sich. Wo Berg auf Tal trifft, löschen sie sich aus: Das heißt Interferenz." },
+      { typ: "text", text: "Licht ist eine Welle. Jeder Spalt sendet eine neue Kreiswelle aus, eine Elementarwelle. So läuft Licht hinter dem Spalt auch zur Seite, das heißt Beugung.\nVon den stehenden Wellen kennst du schon: Wellen überlagern sich, ihre Zeiger werden addiert.\nWo Berg auf Berg trifft, verstärken sie sich. Wo Berg auf Tal trifft, löschen sie sich aus: Das heißt Interferenz." },
       { typ: "bild", bild: "interferenz-huygens", unterschrift: "Kreiswellen von Spalt 1 (blau) und Spalt 2 (grün). Gestrichelt sind die Richtungen der Maxima. Alles ist stark vergrößert." },
       { typ: "text", text: "Über hell und dunkel entscheidet der Gangunterschied $\\Delta s$: das Stück, das eine Welle weiter läuft als die andere (auch Wegunterschied genannt). Du erhältst ihn in drei Schritten.\n1. Der Schirm ist weit weg. Deshalb sind beide Strahlen zum selben Punkt fast parallel, unter dem Winkel $\\alpha$.\n2. Ein Lot von einem Spalt auf den anderen Strahl ergibt ein rechtwinkliges Dreieck mit der langen Seite $g$.\n3. Das Lot steht senkrecht auf dem Strahl und $g$ senkrecht auf der Mittellinie. Deshalb liegt zwischen $g$ und Lot wieder der Winkel $\\alpha$, und $\\Delta s$ liegt ihm gegenüber: Es gilt der Sinus." },
       { typ: "formel", tex: "\\Delta s = g \\cdot \\sin(\\alpha)", text: "$g$ ist der Abstand der beiden Spalte, $\\alpha$ der Winkel zwischen Mittellinie und Richtung zum Schirmpunkt." },
@@ -821,7 +821,7 @@ const erkl = (id: string) => ERKLAER_LEVEL.find((l) => l.id === id)!;
 export const KURS: KursDef = {
   beschreibung: "Licht als Welle: Muster am Doppelspalt und am Gitter erklären und damit die Wellenlänge eines unbekannten Lasers messen.",
   leitfrage: "Wie misst man die Wellenlänge von Licht mit einem Lineal?",
-  antwort: "Licht ist eine Welle: Hinter einem Doppelspalt oder Gitter ist es dort hell, wo der Gangunterschied $g \\cdot \\sin(\\alpha_{k})$ genau $k$ Wellenlängen beträgt. Den Winkel bekommst du aus zwei Längen, die du mit dem Lineal misst: $\\tan(\\alpha_{k}) = \\frac{d_{k}}{a}$. Daraus folgt $\\lambda = \\frac{g \\cdot \\sin(\\alpha_{k})}{k}$, und ein Gitter macht die hellen Stellen scharf. Stehende Wellen und das Michelson-Interferometer gehören auch zur Interferenz, kommen in diesem Kurs aber nicht vor.",
+  antwort: "Licht ist eine Welle: Hinter einem Doppelspalt oder Gitter ist es dort hell, wo der Gangunterschied $g \\cdot \\sin(\\alpha_{k})$ genau $k$ Wellenlängen beträgt. Den Winkel bekommst du aus zwei Längen, die du mit dem Lineal misst: $\\tan(\\alpha_{k}) = \\frac{d_{k}}{a}$. Daraus folgt $\\lambda = \\frac{g \\cdot \\sin(\\alpha_{k})}{k}$, und ein Gitter macht die hellen Stellen scharf. Stehende Wellen und Michelson haben eigene Kurse.",
   kapitel: [
     {
       id: "interferenz-muster",
@@ -878,7 +878,7 @@ export const KURS: KursDef = {
       niveau: "eA",
       lernziel: "Du bestimmst den Spurabstand einer spiegelnden Scheibe und kennst die subjektive Methode (eA).",
       frage: "Wo steckt noch ein Gitter, und geht es auch ohne Schirm?",
-      fazit: "Die Gittergleichung gilt auch in Reflexion und beim Blick durch das Gitter. So misst man Spurabstände und Wellenlängen.",
+      fazit: "Die Gittergleichung gilt auch in Reflexion und beim Blick durch das Gitter. Wie Röntgenstrahlen an den Ebenen eines Kristalls interferieren, zeigt der Kurs zur Röntgenstrahlung.",
       level: [nach("interferenz-14-scheibe"), erkl("interferenz-e-scheibe"), erkl("interferenz-e-subjektiv")],
     },
   ],

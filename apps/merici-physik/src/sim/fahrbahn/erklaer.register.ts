@@ -8,4 +8,5 @@ export const FAHRBAHN_BILDER: Record<(typeof FAHRBAHN_BILD_IDS)[number], Erklaer
   "fahrbahn-beschleunigt": lazy(() => import("./erklaer").then((m) => ({ default: m.SchnellerWidget }))),
   "fahrbahn-kraefte": lazy(() => import("./erklaer").then((m) => ({ default: m.KraefteWidget }))),
   "fahrbahn-energie": lazy(() => import("./erklaer").then((m) => ({ default: m.EnergieWidget }))),
+  "fahrbahn-anhalten": lazy(() => import("./erklaer").then((m) => ({ default: m.AnhalteWidget }))),
 };

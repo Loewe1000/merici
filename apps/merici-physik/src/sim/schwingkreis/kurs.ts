@@ -1,6 +1,6 @@
 // Kurs „Wie stellt man einen Sender auf seine Frequenz ein?“ am Schwingkreis.
-//   1 Was schwingt im Sender? (alle): Schwingung auslösen, Aufbau und Frequenz, T am Oszilloskop ablesen
-//   2 Die Frequenz einstellen (alle): Vorhersage Kapazität, Thomson, T = 1,0 ms, unbekannte Induktivität (Messauftrag), Kontrollreihe (freiwillig)
+//   1 Was schwingt im Sender? (alle): Schwingung auslösen, Aufbau und Frequenz, T am Oszilloskop ablesen, Vorhersage Kapazität
+//   2 Die Frequenz berechnen (eA): Thomson, T = 1,0 ms, unbekannte Induktivität (Messauftrag), Kontrollreihe (freiwillig)
 //   3 Energie und Dämpfung (eA): Energie, Federpendel, Phase, Grenzfall, Dämpfung, Fehlersuche (freiwillig)
 //   4 Resonanz (eA): Resonanz finden, Resonanzkurve, Eigenfrequenz gegen C (Messauftrag)
 // Messen heißt ablesen: Mit Zustand `ablesen` (1 mit Maxima-Linien, 2 ohne) zählt das Kind am Standbild die Kästchen; im Betrieb mit Generator heißt `ablesen`, dass die Resonanzkurve nicht vorgezeichnet wird.
@@ -26,7 +26,7 @@ const L_PERIODE: KursLevel = {
   id: "schwing-3-periode",
   titel: "Die Periodendauer auf 1,0 ms bringen",
   sim: "schwingkreis",
-  lernziel: "Du stellst die Periodendauer mit der Thomsonschen Gleichung gezielt ein (gA).",
+  lernziel: "Du stellst die Periodendauer mit der Thomsonschen Gleichung gezielt ein (eA).",
   anknuepfung: "Du kennst jetzt die Regel für die Periodendauer. Ein Sender soll genau 1000 Mal in der Sekunde schwingen. Schaffst du das?",
   aufgabe: "Der Kreis schwingt schon. Stelle ihn so ein, dass eine Schwingung $1{,}0\\,\\mathsf{ms}$ dauert. Kondensator, Windungen und Eisenkern sind frei. Rechne zuerst, dann prüfe am Oszilloskop.",
   messplan: [{
@@ -72,7 +72,7 @@ const L_INDUKTIVITAET: KursLevel = {
   id: "schwing-5-induktivitaet",
   titel: "Die Induktivität der Spule mit Eisenkern bestimmen",
   sim: "schwingkreis",
-  lernziel: "Du bestimmst die Induktivität einer Spule mit Eisenkern aus der Steigung der Geraden $T^{2}$ gegen $C$ und prüfst damit die Thomsonsche Gleichung (gA).",
+  lernziel: "Du bestimmst die Induktivität einer Spule mit Eisenkern aus der Steigung der Geraden $T^{2}$ gegen $C$ und prüfst damit die Thomsonsche Gleichung (eA).",
   anknuepfung: "Du kannst aus L und C die Periodendauer berechnen. Geht es auch umgekehrt: Verrät dir die Periodendauer, wie groß eine unbekannte Induktivität ist?",
   aufgabe: "In der Spule steckt ein anderer, unbekannter Eisenkern. Wie groß ihre Induktivität $L$ damit ist, steht nirgends. Bestimme $L$ aus eigenen Messungen: mindestens fünf Kapazitäten, $T$ am Standbild ablesen (in ms), dann auswerten.",
   messauftrag: true,
@@ -174,7 +174,7 @@ const L_VORHERSAGE_C: KursLevel = {
         "Die Periodendauer hängt nur von der Spule ab, nicht vom Kondensator.",
       ],
       richtig: 1,
-      erklaerung: "Nach $T = 2\\pi \\cdot \\sqrt{L \\cdot C}$ steht $C$ unter der Wurzel. Vervierfachst du $C$, wird $T$ nur $\\sqrt{4} = 2$ mal so groß.",
+      erklaerung: "Am Schirm dauert eine Schwingung nur doppelt so viele Kästchen, obwohl $C$ viermal so groß ist. $T$ wächst mit der Wurzel aus $C$, und $\\sqrt{4} = 2$.",
       rueckmeldungen: [
         "Vergleiche die Kästchen je Schwingung vor und nach der Änderung: Die Dauer ist nicht im gleichen Verhältnis gewachsen wie die Ladung.",
         null,
@@ -185,7 +185,7 @@ const L_VORHERSAGE_C: KursLevel = {
   tipps: [
     "Vergleiche den Schirm vor und nach der Änderung. Zähle, wie viele Kästchen eine Schwingung dauert.",
     "Mit mehr Kapazität dauert das Laden und Entladen länger. Die Frage ist, wie stark $T$ dabei wächst: im gleichen Verhältnis oder schwächer?",
-    "In der Thomsonschen Gleichung $T = 2\\pi \\cdot \\sqrt{L \\cdot C}$ steht $C$ unter der Wurzel. Setze für $C$ das Vierfache ein und vergleiche $T_{\\mathrm{neu}}$ mit $T_{\\mathrm{alt}}$.",
+    "Teile die Zahl der Kästchen je Schwingung nachher durch die Zahl vorher. Vergleiche diesen Faktor mit dem Faktor $4$ der Kapazität: Ist er gleich, kleiner oder eins?",
   ],
   verstaendnis: {
     frage: "Du willst die Periodendauer halbieren. Was änderst du?",
@@ -642,7 +642,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     id: "schwing-e-auswertung",
     zusatz: true,
     titel: "Vom Schirm zur Induktivität",
-    lernziel: "Du beschreibst, wie man $T$ am Oszilloskop abliest und aus einer Messreihe die Induktivität bestimmt (gA).",
+    lernziel: "Du beschreibst, wie man $T$ am Oszilloskop abliest und aus einer Messreihe die Induktivität bestimmt (eA).",
     anknuepfung: "Du hast eine unbekannte Induktivität gemessen. Halte den Weg fest: Du kannst ihn für jede Spule wieder gehen.",
     bloecke: [
       { typ: "text", text: "Zuerst liest du die Periodendauer ab. Über mehrere Schwingungen geht das genauer, weil sich der Ablesefehler auf alle verteilt." },
@@ -774,23 +774,24 @@ export const SCHWING_LEVEL: KursLevel[] = [
 export const KURS: KursDef = {
   beschreibung: "Du untersuchst, was in einem Sender schwingt und wie du seine Frequenz festlegst.",
   leitfrage: "Wie stellt man einen Sender auf seine Frequenz ein?",
-  antwort: "Im Sender schwingt ein Kreis aus Kondensator und Spule mit der Frequenz $f = \\frac{1}{2\\pi \\cdot \\sqrt{L \\cdot C}}$. Für eine andere Frequenz änderst du die Kapazität $C$ oder die Induktivität $L$: Mehr davon macht die Frequenz kleiner, vierfaches $C$ halbiert sie. Welche Werte du brauchst, rechnest du mit der thomsonschen Gleichung aus und prüfst sie am Oszilloskop.",
+  antwort: "Im Sender schwingt ein Kreis aus Kondensator und Spule: Ladung und Strom pendeln hin und her, mit der Frequenz $f = \\frac{1}{T}$. Wie schnell das geht, legen die Kapazität $C$ und die Induktivität $L$ fest: Mehr davon macht die Schwingung langsamer. Für eine andere Frequenz änderst du eines der beiden Bauteile und prüfst $T$ am Oszilloskop.",
   kapitel: [
     {
       id: "schwing-thomson",
       titel: "Was schwingt im Sender?",
       lernziel: "Du baust eine Schwingung auf, beschreibst den Schwingkreis und liest die Periodendauer am Oszilloskop ab (gA).",
       frage: "Was passiert in einem Kreis aus Kondensator und Spule?",
-      fazit: "Ladung und Strom pendeln hin und her, mit fester Periodendauer $T$ und der Frequenz $f = \\frac{1}{T}$. Offen ist, wovon $T$ abhängt.",
-      level: [L_AUSLOESEN, erkl("schwing-e-aufbau"), L_ABLESEN],
+      fazit: "Ladung und Strom pendeln hin und her, mit fester Periodendauer $T$ und der Frequenz $f = \\frac{1}{T}$. Vierfache Kapazität verdoppelt $T$, auch eine größere Induktivität der Spule macht die Schwingung langsamer.",
+      level: [L_AUSLOESEN, erkl("schwing-e-aufbau"), L_ABLESEN, L_VORHERSAGE_C],
     },
     {
       id: "schwing-einstellen",
-      titel: "Die Frequenz einstellen",
-      lernziel: "Du nennst die thomsonsche Gleichung, stellst eine Periodendauer gezielt ein und bestimmst eine unbekannte Induktivität (gA).",
-      frage: "Womit legst du die Frequenz fest?",
+      titel: "Die Frequenz berechnen",
+      niveau: "eA",
+      lernziel: "Du nennst die thomsonsche Gleichung, stellst eine Periodendauer gezielt ein und bestimmst eine unbekannte Induktivität (eA).",
+      frage: "Wie rechnest du vorher aus, welche Frequenz entsteht?",
       fazit: "Kapazität und Induktivität legen die Frequenz fest: $T = 2\\pi \\cdot \\sqrt{L \\cdot C}$. Damit stellst du einen Sender ein. Offen ist, was dabei hin und her wandert und ob die Schwingung ewig weitergeht.",
-      level: [L_VORHERSAGE_C, erkl("schwing-e-thomson"), L_PERIODE, L_INDUKTIVITAET, erkl("schwing-e-auswertung"), L_MESSREIHE],
+      level: [erkl("schwing-e-thomson"), L_PERIODE, L_INDUKTIVITAET, erkl("schwing-e-auswertung"), L_MESSREIHE],
     },
     {
       id: "schwing-energie",

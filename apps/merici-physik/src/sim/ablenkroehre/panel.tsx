@@ -89,7 +89,7 @@ function Lupe({ yCm, hilfslinie }: { yCm: number; hilfslinie: boolean }) {
         </g>
       )}
       {hilfslinie && <circle className="sl-punkt" cx={164} cy={Y(yCm)} r={5} />}
-      <text className="sl-name" style={{ fontSize: fs }} x={172} y={Y(yCm) + fs / 3}>Spur</text>
+      <text className="sl-markenname" style={{ fontSize: fs }} x={172} y={Y(yCm) + fs / 3}>Spur</text>
     </svg>
   );
 }

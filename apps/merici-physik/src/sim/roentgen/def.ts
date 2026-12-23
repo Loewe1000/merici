@@ -66,7 +66,7 @@ const auswertungen: AuswertungDef[] = [
     steigungEinheit: "pm·kV",
     modell: "proportional",
     punkte: (zeilen) => zeilen.map((z) => [1 / z.werte.U!, 2 * z.werte.d! * sinGrad(z.werte.th!)] as [number, number]),
-    ergebnis: (fit: Fit, zeilen) => (gleich(zeilen, "U") ? zuWenig("Miss bei verschiedenen Spannungen.") : { symbol: "h", name: "Plancksche Konstante", wert: (fit.params[0]! * NAT.e) / NAT.c, einheit: "J·s", anzeige: { einheit: "10⁻³⁴ Js", faktor: 1e34 } }),
+    ergebnis: (fit: Fit, zeilen) => (gleich(zeilen, "U") ? zuWenig("Miss bei verschiedenen Spannungen.") : { symbol: "h", name: "plancksches Wirkungsquantum", wert: (fit.params[0]! * NAT.e) / NAT.c, einheit: "J·s", anzeige: { einheit: "10⁻³⁴ Js", faktor: 1e34 } }),
   },
 ];
 

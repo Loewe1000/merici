@@ -1,5 +1,6 @@
 // Beschreibung des RC-Kreises für den Baukasten: Regler, Messspalten (t, I, U_C), Auswertung (ln(I) gegen t → τ), Zeitverlauf der Uhr, Status.
 import type { Fit } from "@schule/luecken/src/content/fit";
+import { exponentialKurve } from "../kern/kurven";
 import type { AuswertungDef, MessErgebnis, ReglerDef, SimDef, SpaltenDef } from "../kern/typen";
 import { ableseToleranzA } from "./ablese";
 import { HALB_TOL, K, MESS_ABSTAND_TAU, START, VOLT_TOL, ablesen, kennzahlen, laufDauer, normalisiere, strom, tau, uC, uhrSchritt, zeitRate, zeitStellen, type RcZustand } from "./physik";
@@ -83,6 +84,21 @@ const auswertungen: AuswertungDef[] = [
       if (!Number.isFinite(a) || !(a < 0)) return { fehler: "Der Strom sinkt in deiner Reihe nicht. Miss während eines einzigen Vorgangs zu verschiedenen Zeiten." };
       const R = zeilen[0]!.werte.R!;
       return { symbol: "C", name: "Kapazität des Kondensators", wert: -1 / (a * R), einheit: "F", anzeige: { einheit: "µF", faktor: 1e6 } };
+    },
+  },
+  {
+    id: "I-t-exp",
+    titel: "Exponentielle Regression",
+    hinweis: "Die Auswertung legt eine Exponentialkurve $I(t) = I_{0} \\cdot \\mathrm{e}^{-\\frac{t}{\\tau}}$ durch deine Punkte.",
+    x: { symbol: "t", einheit: "s", faktor: 1 },
+    y: { symbol: "I", einheit: "µA", faktor: 1e6 },
+    modell: "kurve",
+    kurve: exponentialKurve,
+    punkte: (zeilen) => zeilen.filter((z) => z.werte.I! > 0).map((z) => [z.werte.t!, z.werte.I!] as [number, number]),
+    ergebnis: (fit: Fit) => {
+      const b = fit.params[1]!;
+      if (!(b < 0)) return { fehler: "Der Strom sinkt in deiner Reihe nicht. Miss während eines einzigen Vorgangs zu verschiedenen Zeiten." };
+      return { symbol: "τ", name: "Zeitkonstante", wert: -1 / b, einheit: "s", anzeige: { einheit: "s", faktor: 1 } };
     },
   },
   {

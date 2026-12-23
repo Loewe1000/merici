@@ -401,7 +401,7 @@ const E_LORENTZ: ErklaerLevel = {
     { typ: "text", text: "Im Leiterstück sitzen $N$ Elektronen mit der Ladung $e$ und der mittleren Geschwindigkeit $v$. In der Zeit $t = \\frac{l}{v}$ verlassen alle $N$ das Stück. Also ist $I = \\frac{N \\cdot e}{t} = \\frac{N \\cdot e \\cdot v}{l}$." },
     { typ: "text", text: "Damit ist $I \\cdot l = N \\cdot e \\cdot v$. Eingesetzt in $F = I \\cdot l \\cdot B$ folgt $F = N \\cdot e \\cdot v \\cdot B$. Die Kraft verteilt sich auf $N$ Elektronen." },
     { typ: "formel", tex: "F_{L} = e \\cdot v \\cdot B", text: "Lorentzkraft auf ein Elektron, das sich quer zum Feld bewegt." },
-    { typ: "merke", text: "Auf eine Ladung $q$, die sich mit $v$ quer zum Magnetfeld $B$ bewegt, wirkt die Lorentzkraft $F_{L} = q \\cdot v \\cdot B$. Die Kraft auf den Draht ist die Summe dieser Kräfte. Richtung mit der rechten Hand: Der Daumen zeigt in Bewegungsrichtung positiver Ladung, bei Elektronen entgegen ihrer Bewegung." },
+    { typ: "merke", text: "Auf eine Ladung $q$, die sich mit $v$ quer zum Magnetfeld $B$ bewegt, wirkt die Lorentzkraft $F_{L} = q \\cdot v \\cdot B$. Die Kraft auf den Draht ist die Summe dieser Kräfte. Richtung mit der rechten Hand: Der Daumen zeigt in Bewegungsrichtung positiver Ladung.\nFür Elektronen nimmst du die linke Hand, Daumen in Flugrichtung. Dasselbe liefert die rechte Hand mit dem Daumen entgegen der Flugrichtung." },
   ],
   fragen: [
     {

@@ -1,5 +1,5 @@
 // Michelson-Interferometer: mit Laser, mit Mikrowellen und mit Gasküvette in einem Arm. Reine Rechnung.
-// Wegunterschied Δ = 2 · Δs (Spiegelweg), in der Küvette Δ = 2 · L · Änderung von n. Die Mitte ist hell, wenn Δ ein Vielfaches von λ ist.
+// Wegunterschied Δs = 2 · x (x: Spiegelweg), in der Küvette Δs = 2 · L · Änderung von n. Die Mitte ist hell, wenn Δs ein Vielfaches von λ ist.
 // Am Start (Schraube auf 0, Druck wie außen) ist die Mitte hell.
 import { normal } from "../kern/zufall";
 import type { SimZustand } from "../kern/typen";

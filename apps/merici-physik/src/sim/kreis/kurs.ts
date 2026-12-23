@@ -227,7 +227,7 @@ export const KREIS_LEVEL: KursLevel[] = [
       "Löse nach $m$ auf, setze $r$ in Meter ein und rechne das Ergebnis in Gramm um. Beispiel: $0{,}05\\,\\mathsf{kg} = 50\\,\\mathsf{g}$.",
     ],
     lernziel: "Du bestimmst eine Masse aus Kraft, Radius und Drehfrequenz.",
-    fragen: { vorher: "Welche Größe veränderst du? Wie weit kannst du sie verstellen, ohne dass der Sensor über $10\\,\\mathsf{N}$ kommt?" },
+    fragen: { vorher: "Welche Größe veränderst du? Wähle die Werte so, dass sich die Kräfte deutlich unterscheiden." },
     verstaendnis: {
       frage: "Du misst bei $r = 20\\,\\mathsf{cm}$ Kräfte zwischen $1$ und $4\\,\\mathsf{N}$. Welcher Fehler verfälscht die Masse am stärksten?",
       optionen: [
@@ -299,10 +299,10 @@ const E_FORMEL: ErklaerLevel = {
   anknuepfung: "Du hast gemessen: $F$ wächst mit $m$, mit $r$ und mit dem Quadrat von $f$.",
   lernziel: "Du nutzt F = m·v²/r.",
   bloecke: [
-    { typ: "text", text: "Alle drei Ergebnisse zusammen heißen: $F$ ist proportional zu $m \\cdot r \\cdot f^{2}$. Teilst du in deinen Messwerten $F$ durch $m \\cdot r \\cdot f^{2}$, kommt immer etwa $39{,}5$ heraus, das ist $4 \\pi^{2}$." },
+    { typ: "text", text: "Alle drei Ergebnisse zusammen heißen: $F$ ist proportional zu $m \\cdot r \\cdot f^{2}$. Rechne in deinen Messwerten $m$ in kg und $r$ in m um, zum Beispiel $150\\,\\mathsf{g} = 0{,}15\\,\\mathsf{kg}$ und $20\\,\\mathsf{cm} = 0{,}20\\,\\mathsf{m}$. Teilst du dann $F$ durch $m \\cdot r \\cdot f^{2}$, kommt immer etwa $39{,}5$ heraus, das ist $4 \\pi^{2}$." },
     { typ: "formel", tex: "F = 4 \\pi^{2} \\cdot m \\cdot r \\cdot f^{2}", text: "$m$ in kg, $r$ in m, $f$ in Hz, $F$ in N." },
     { typ: "text", text: "Mit $v = 2 \\pi r f$ wird daraus die bekannte Form. Dafür setzt du $f = \\frac{v}{2 \\pi r}$ ein." },
-    { typ: "formel", tex: "F = 4 \\pi^{2} m r \\cdot \\frac{v^{2}}{4 \\pi^{2} r^{2}} = \\frac{m v^{2}}{r}", text: "$4 \\pi^{2}$ kürzt sich ganz, ein $r$ kürzt sich. $m$ ist die Masse, $v$ die Bahngeschwindigkeit, $r$ der Radius. Doppeltes $r$ bei gleichem $f$ heißt: $v^{2}$ wird viermal so groß, durch das doppelte $r$ bleibt das Doppelte." },
+    { typ: "formel", tex: "F = 4 \\pi^{2} m r \\cdot \\frac{v^{2}}{4 \\pi^{2} r^{2}} = \\frac{m v^{2}}{r}", text: "$4 \\pi^{2}$ kürzt sich ganz, ein $r$ kürzt sich. $m$ ist die Masse, $v$ die Bahngeschwindigkeit, $r$ der Radius. Doppeltes $r$ bei gleichem $f$: $v$ wird doppelt so groß, $v^{2}$ also viermal so groß. Geteilt durch das doppelte $r$ bleibt die doppelte Kraft." },
     { typ: "bild", bild: "kreis-formel", unterschrift: "So stark muss die Kraft zur Mitte sein" },
     { typ: "merke", text: "Zentripetalkraft: $F = \\frac{m v^{2}}{r}$. Bei gleichem $v$ braucht die engere Kurve mehr Kraft. Bei gleichem $f$ braucht der größere Radius mehr Kraft." },
   ],
@@ -329,10 +329,10 @@ const E_KURVE: ErklaerLevel = {
   anknuepfung: "Du kennst die Kraft zur Mitte. Wie stark ein Körper dabei beschleunigt wird, entscheidet, ob ein Auto die Kurve schafft.",
   lernziel: "Du berechnest die Beschleunigung zur Mitte und die höchste Kurvengeschwindigkeit.",
   bloecke: [
-    { typ: "text", text: "Nach dem Grundgesetz der Mechanik gilt $F = m \\cdot a$. Vergleichst du das mit $F = \\frac{m v^{2}}{r}$, kürzt sich die Masse." },
+    { typ: "text", text: "Nach dem Grundgleichung der Mechanik gilt $F = m \\cdot a$. Vergleichst du das mit $F = \\frac{m v^{2}}{r}$, kürzt sich die Masse." },
     { typ: "formel", tex: "a = \\frac{v^{2}}{r} = 4 \\pi^{2} r f^{2}", text: "$a$ ist die **Zentripetalbeschleunigung** in $\\mathsf{\\frac{m}{s^{2}}}$. Sie zeigt zur Mitte und hängt nicht von der Masse ab." },
     { typ: "text", text: "In der Kurve liefert die Haftreibung zwischen Reifen und Straße die Kraft. Sie hat eine Grenze: Trocken reicht sie etwa für $a = 8\\,\\mathsf{\\frac{m}{s^{2}}}$, bei Nässe für weniger." },
-    { typ: "formel", tex: "v_{\\mathsf{max}} = \\sqrt{a_{\\mathsf{max}} \\cdot r}", text: "Aus $\\frac{v^{2}}{r} = a_{\\mathsf{max}}$ umgestellt. Schneller geht es nicht: Das Auto rutscht geradeaus weiter aus der Kurve." },
+    { typ: "formel", tex: "v_{\\mathsf{max}} = \\sqrt{a_{\\mathsf{max}} \\cdot r}", text: "Aus $\\frac{v^{2}}{r} = a_{\\mathsf{max}}$ umgestellt. Schneller geht es nicht: Die Reibung reicht dann nicht mehr für diese enge Kurve. Das Auto rutscht auf einem weiteren Bogen nach außen aus der Kurve." },
     { typ: "merke", text: "Die Zentripetalbeschleunigung ist $a = \\frac{v^{2}}{r}$ und zeigt zur Mitte. Ist die größte mögliche Beschleunigung $a_{\\mathsf{max}}$ bekannt, dann ist die höchste Kurvengeschwindigkeit $v_{\\mathsf{max}} = \\sqrt{a_{\\mathsf{max}} \\cdot r}$, für jede Masse. Bei einem Viertel der Haftung geht es nur halb so schnell." },
   ],
   fragen: [

@@ -141,7 +141,7 @@ const L_ZUFALL: KursLevel = {
   titel: "Vorhersage: Klick für Klick",
   sim: "machzehnder",
   lernziel: "Du unterscheidest die Wahrscheinlichkeit eines Klicks von dem, was beim einzelnen Photon passiert (eA).",
-  anknuepfung: "Bei $\\Delta = 0$ war jeder Klick sicher. Was passiert, wenn der Laser hier nur ein Viertel an D1 geschickt hätte?",
+  anknuepfung: "Bei $\\Delta = 0$ war jeder Klick sicher. Was tun einzelne Photonen bei einer Armlänge, bei der der Laser nur ein Viertel an D1 schickt?",
   aufgabe: "Arm 1 ist um $210\\,\\mathsf{nm}$ länger. Beim Laser käme ein Viertel an D1 an. Sag voraus, wie die einzelnen Klicks aussehen. Schicke dann erst einzeln, später viele Photonen.",
   setup: { start: { q: 1, modus: 1, geraet: 0, zg: 1, bs2: 1, d: 210, n: 0 }, gesperrt: [...FEST, "bs2", "d"], schema: false, werkzeuge: [] },
   anzeigen: ["mz-det", "mz-zeiger"],
@@ -196,7 +196,7 @@ const E_WAHRSCHEINLICH: ErklaerLevel = {
   anknuepfung: "Jeder Klick ist zufällig, viele Klicks sind berechenbar. Wie passt das zum Zeigerbild?",
   bloecke: [
     { typ: "text", text: "Ein **Detektor** meldet ein Photon als Ganzes. Die Zeiger beschreiben deshalb nicht, wohin ein Teil der Energie geht, sondern wie wahrscheinlich ein Klick dort ist." },
-    { typ: "bild", bild: "mz-klicks", unterschrift: "Bei wenigen Photonen schwankt der Anteil stark, bei vielen liegt er nahe an 25 %." },
+    { typ: "bild", bild: "mz-klicks", unterschrift: "Arm 1 ist so verlängert, dass $P_{1} = \\frac{1}{4}$ ist, das sind $\\Delta \\approx 210\\,\\mathsf{nm}$. Bei wenigen Photonen schwankt der Anteil an D1 stark, bei vielen liegt er nahe an 25 %." },
     { typ: "formel", tex: "P_{1} = \\left(\\cos(\\pi \\cdot \\tfrac{\\Delta}{\\lambda})\\right)^{2} \\qquad P_{2} = 1 - P_{1}", text: "$P_{1}$ ist die Wahrscheinlichkeit für einen Klick an D1, $P_{2}$ die an D2. $\\Delta$ ist die Verlängerung von Arm 1, $\\lambda$ die Wellenlänge." },
     { typ: "text", text: "Bei $1000$ Photonen je Sekunde liegen im Mittel rund $300\\,\\mathsf{km}$ zwischen zwei Photonen. Das ist aber nur ein Durchschnitt: Er gilt auch für sehr schwaches Laserlicht." },
     { typ: "text", text: "Echte einzelne Photonen prüft man mit der **Koinzidenzmethode**: ein Strahlteiler, zwei Detektoren und ein Zähler für gleichzeitige Klicks. Eine Einzelphotonenquelle löst nie beide zugleich aus, schwaches Laserlicht gelegentlich doch." },
@@ -368,12 +368,12 @@ const E_WEG: ErklaerLevel = {
   lernziel: "Du erklärst den Zusammenhang von Weginformation und Interferenz (eA).",
   anknuepfung: "Die Filter haben das Muster aufgehoben, ohne die Weglänge zu verändern. Warum?",
   bloecke: [
-    { typ: "text", text: "Hinter den Filtern schwingt das Licht in Arm 1 waagerecht, in Arm 2 senkrecht. Am Detektor könnte man damit den Weg feststellen: Es gibt **Weginformation**." },
+    { typ: "text", text: "Vom polarisierten Licht helfen drei Begriffe: Ein Filter **präpariert** ein Photon, es hat danach einen festen **Zustand**. Ohne Armfilter ist das Photon in einer **Superposition** der beiden Wege.\nHinter den Filtern schwingt das Licht in Arm 1 waagerecht, in Arm 2 senkrecht. Am Detektor könnte man damit den Weg feststellen: Es gibt **Weginformation**." },
     { typ: "text", text: "Die Quelle schwingt unter $45^{\\circ}$, deshalb schluckt jedes Armfilter die Hälfte der Photonen. Jeder Zeiger wird kürzer: Am Ausgang ist er nur noch $\\frac{1}{2 \\cdot \\sqrt{2}}$ lang. Sein Quadrat ist $\\frac{1}{8}$, beide Wege zusammen geben $\\frac{1}{4}$ je Detektor." },
     { typ: "bild", bild: "mz-weg", unterschrift: "Zeiger lassen sich nur addieren, wenn sich die beiden Wege nicht unterscheiden lassen." },
-    { typ: "text", text: "Dann addiert man nicht die Zeiger, sondern die **Wahrscheinlichkeiten** beider Wege. Die hängen nicht von $\\Delta$ ab, also gibt es kein Muster." },
-    { typ: "formel", tex: "P_{\\mathsf{ohne}} = \\left|z_{1} + z_{2}\\right|^{2} \\qquad P_{\\mathsf{mit}} = \\left|z_{1}\\right|^{2} + \\left|z_{2}\\right|^{2}", text: "$z_{1}$ und $z_{2}$ sind die Zeiger der beiden Wege an einem Ausgang. Ohne Weginformation: Zeiger aneinanderhängen, dann die Länge quadrieren. Mit Weginformation: jede Länge quadrieren, dann addieren." },
+    { typ: "formel", tex: "P_{\\mathsf{ohne}} = \\left|z_{1} + z_{2}\\right|^{2} \\qquad P_{\\mathsf{mit}} = \\left|z_{1}\\right|^{2} + \\left|z_{2}\\right|^{2}", text: "$z_{1}$ und $z_{2}$ sind die Zeiger der beiden Wege an einem Ausgang. Ohne Weginformation: Zeiger aneinanderhängen, dann die Länge quadrieren. Mit Weginformation addiert man die **Wahrscheinlichkeiten** beider Wege. Sie hängen nicht von $\\Delta$ ab, also gibt es kein Muster." },
     { typ: "merke", text: "Ist der Weg eines Photons im Aufbau unterscheidbar, addiert man die Wahrscheinlichkeiten beider Wege und es gibt keine Interferenz. Ist er nicht unterscheidbar, addiert man die Zeiger. Weginformation und Interferenzmuster schließen sich aus: Das nennt man **Komplementarität**. Ohne Weginformation lässt sich das Photon auch nicht an einem Ort in einem Arm denken: Beide getrennten Arme bestimmen gemeinsam, wo es klickt (**Nichtlokalität**)." },
+    { typ: "merke", text: "Sind beide Arme gleich lang und steht in einem ein Hindernis, klickt jedes vierte Photon an D2. Ein solcher Klick verrät das Hindernis, obwohl dieses Photon nicht geschluckt wurde. Das heißt **wechselwirkungsfreie Messung**." },
   ],
   fragen: [{
     frage: "Beide Filter stehen in derselben Richtung. Was erwartest du?",
@@ -569,7 +569,7 @@ const L_HALB: KursLevel = {
     "Lies den höchsten und den tiefsten Wert der Kurve an der Achse ab, nicht an einzelnen Punkten.",
     "Beispiel: $N_{max} = 900$ und $N_{min} = 300$ ergeben $V = \\frac{600}{1200} = 0{,}50$.",
   ),
-  fragen: { vorher: "Schätze: Liegt V bei einem Winkel von $60^{\\circ}$ näher bei 0 oder bei 1?", nachher: "Schließe die Quelle und lies den Untergrund ab. Ziehe ihn von $N_{max}$ und $N_{min}$ ab: Wie ändert sich $V$?" },
+  fragen: { vorher: "Welche Zahl zwischen 0 und 1 erwartest du für $V$ bei $60^{\\circ}$? Schätze und begründe mit den Fällen $0^{\\circ}$ und $90^{\\circ}$.", nachher: "Schließe die Quelle und lies den Untergrund ab. Ziehe ihn von $N_{max}$ und $N_{min}$ ab: Wie ändert sich $V$?" },
   verstaendnis: {
     frage: "Die Detektoren zählen auch ohne Licht einige Klicks. Wie wirkt sich das auf V aus?",
     optionen: ["V wird etwas zu klein.", "V wird etwas zu groß.", "V ändert sich nicht."],
@@ -582,6 +582,7 @@ const L_HALB: KursLevel = {
 
 const L_WINKEL: KursLevel = {
   id: "mz-13-winkel",
+  zusatz: true,
   titel: "Vorhersage: anderer Winkel",
   sim: "machzehnder",
   lernziel: "Du beobachtest, wie die Sichtbarkeit vom Winkel der Markierung abhängt (eA).",
@@ -625,7 +626,7 @@ const L_WINKEL: KursLevel = {
     "Berechne für jeden Winkel die Sichtbarkeit $V$ wie im Messauftrag.",
     "Beispiel: $900$ und $300$ Klicks ergeben $V = \\frac{600}{1200} = 0{,}50$.",
   ),
-  fragen: { nachher: "Berechne $V$ bei $30^{\\circ}$ und $80^{\\circ}$ und vergleiche mit $\\cos(30^{\\circ}) = 0{,}87$ und $\\cos(80^{\\circ}) = 0{,}17$." },
+  fragen: { nachher: "Berechne $V$ bei $30^{\\circ}$ und $80^{\\circ}$ und vergleiche mit deinem Wert bei $60^{\\circ}$. Der Aufbau erreicht nur rund 90 % des idealen Werts. Welche Winkelfunktion passt dann zu deinen drei Werten?" },
   verstaendnis: {
     frage: "Bei welchem Winkel verraten die Filter nichts über den Weg?",
     optionen: ["Bei $0^{\\circ}$.", "Bei $45^{\\circ}$.", "Bei $90^{\\circ}$."],
@@ -639,6 +640,7 @@ const L_WINKEL: KursLevel = {
 const E_SICHT: ErklaerLevel = {
   art: "erklaeren",
   id: "mz-e6-sicht",
+  zusatz: true,
   titel: "Halbes Wissen, halbes Muster",
   lernziel: "Du erklärst, wie die Sichtbarkeit vom Winkel der Markierung abhängt (eA).",
   anknuepfung: "Mit wachsendem Winkel wird das Muster schwächer. Welches Gesetz steckt dahinter?",

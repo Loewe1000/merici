@@ -65,8 +65,8 @@ const auswertungen: AuswertungDef[] = [
     hinweis: "Die Fallhöhe über der Fallzeit. Die Linie ist die Gerade durch den Nullpunkt, die am besten zu den Punkten passt. Liegen die Punkte auf ihr oder biegen sie ab?",
     x: { symbol: "t", einheit: "s", faktor: 1 },
     y: { symbol: "s", einheit: "m", faktor: 1 },
-    modell: "kurve",
-    kurve: ursprungsLinie,
+    // als Gerade: Sie reicht sichtbar bis zum Nullpunkt (die Steigungszeile blendet das Level aus)
+    modell: "proportional",
     punkte: (zeilen) => gemittelt(zeilen, "s", (z) => [z.werte.tf!, z.werte.s!]),
     ergebnis: (fit: Fit) => ({ symbol: "m", name: "Steigung", wert: fit.params[0]!, einheit: "m/s" }),
   },

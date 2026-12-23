@@ -291,6 +291,7 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
         spulendaten={werkzeuge.includes("spulendaten") || werkzeuge.includes("geraetedaten")}
         mindestMessungen={ziel.typ === "messreihe" || ziel.typ === "kontrollreihe" ? ziel.n : ziel.typ === "ergebnis" ? ziel.mindest : undefined}
         ergebnisVerbergen={level.setup.ergebnisVerbergen}
+        steigungVerbergen={level.setup.steigungVerbergen}
         onZustand={setZ}
         onTabelle={(t, alle) => { setTab(t); alleZeilen.current = alle; }}
         fehlersuche={ziel.typ === "fehlersuche"}
@@ -308,7 +309,8 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
 /** Beispiel zur Schreibweise: Vorzeichen des Exponenten wie beim Ergebnis, aber nie dessen Exponent (das Beispiel verrät nichts) */
 function zehnerBeispiel(wert: number): string {
   const e = Math.floor(Math.log10(Math.abs(wert)));
-  const bsp = e < -2 ? (Math.abs(e + 5) <= 1 ? -8 : -5) : Math.abs(e - 3) <= 1 ? 6 : 3;
+  // kleine Ergebnisse bis 10⁻⁶ bekommen ein Beispiel in ihrer Nähe, sehr kleine eines weit unten
+  const bsp = e < -6 ? (e === -8 ? -10 : -8) : e < 0 ? (e === -3 ? -5 : -3) : Math.abs(e - 3) <= 1 ? 6 : 3;
   return `2,5e${bsp} oder 2,5 · 10^${bsp}`;
 }
 

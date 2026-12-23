@@ -165,7 +165,7 @@ const E_ENERGIE: ErklaerLevel = {
   anknuepfung: "Zwei Beobachtungen: Mehr Bögen und ein engerer Topf bedeuten mehr Energie. Eine Gleichung fasst beides zusammen.",
   lernziel: "Du nennst die Gleichung für die Gesamtenergie und berechnest damit die Wellenlänge eines Photons.",
   bloecke: [
-    { typ: "formel", tex: "\\begin{gathered} \\lambda_{\\mathrm{e}} = \\frac{2 \\cdot L}{n} \\quad\\Rightarrow\\quad p = \\frac{h}{\\lambda_{\\mathrm{e}}} \\quad\\Rightarrow\\quad E = \\frac{p^{2}}{2 \\cdot m} \\\\ E_{n} = \\frac{h^{2}}{8 \\cdot m \\cdot L^{2}} \\cdot n^{2} \\end{gathered}", text: "Im Topf wirkt keine Kraft, die Gesamtenergie ist nur Bewegungsenergie. Die Welle passt in den Topf, daraus folgt der Impuls, daraus die Energie. $m$: Masse des Elektrons, $L$: Breite des Topfes, $n$: Quantenzahl" },
+    { typ: "formel", tex: "E_{n} = \\frac{h^{2}}{8 \\cdot m \\cdot L^{2}} \\cdot n^{2}", text: "Kurz begründet: Ein engerer Topf oder mehr Bögen machen die Welle kürzer. Kürzere Welle heißt größerer Impuls und damit mehr Bewegungsenergie. $m$: Masse des Elektrons, $L$: Breite des Topfes, $n$: Quantenzahl" },
     { typ: "bild", bild: "topf-energie", unterschrift: "Schiebe an der Breite und beobachte die Abstände der Niveaus." },
     { typ: "formel", tex: "h \\cdot \\frac{c}{\\lambda} = E_{\\mathrm{oben}} - E_{\\mathrm{unten}}", text: "Springt das Elektron tiefer, sendet es ein Photon mit genau diesem Unterschied aus. Ein passendes Photon hebt es wieder nach oben. $\\lambda$: Wellenlänge des Photons, $c$: Lichtgeschwindigkeit" },
     { typ: "merke", text: "Das Elektron im Topf kann nur die Energien $E_{n} = \\frac{h^{2}}{8 \\cdot m \\cdot L^{2}} \\cdot n^{2}$ haben. Der Zustand $n$ hat $n - 1$ Knoten zwischen den Wänden. Licht entsteht oder verschwindet nur in Portionen mit $\\Delta E = h \\cdot \\frac{c}{\\lambda}$, deshalb sieht man Linien." },
@@ -501,7 +501,7 @@ const E_HERLEITUNG: ErklaerLevel = {
     { typ: "formel", tex: "E_{n} = \\frac{p_{n}^{2}}{2 \\cdot m} = \\frac{h^{2}}{8 \\cdot m \\cdot L^{2}} \\cdot n^{2}", text: "Die Herleitung in einer Zeile. Im Topf ist die Lageenergie null." },
     { typ: "text", text: "Die Gleichung gilt nur für unendlich hohe Wände. Bei endlich hohen Wänden dringt die Welle etwas ein, und die Niveaus liegen tiefer." },
     { typ: "formel", tex: "\\Delta x \\cdot \\Delta p \\geq \\frac{h}{4 \\cdot \\pi}", text: "Heisenbergsche Unbestimmtheitsrelation für Ort und Impuls" },
-    { typ: "merke", text: "Aus $L = n \\cdot \\frac{\\lambda}{2}$ und $p = \\frac{h}{\\lambda}$ folgt $E_{n} = \\frac{h^{2}}{8 \\cdot m \\cdot L^{2}} \\cdot n^{2}$. Ort und Impuls lassen sich nicht beide beliebig scharf festlegen: $\\Delta x \\cdot \\Delta p \\geq \\frac{h}{4 \\cdot \\pi}$. Darum ist die kleinste Energie im Topf größer als null." },
+    { typ: "merke", text: "Aus $L = n \\cdot \\frac{\\lambda_{\\mathrm{e}}}{2}$ und $p = \\frac{h}{\\lambda_{\\mathrm{e}}}$ folgt $E_{n} = \\frac{h^{2}}{8 \\cdot m \\cdot L^{2}} \\cdot n^{2}$. Ort und Impuls lassen sich nicht beide beliebig scharf festlegen: $\\Delta x \\cdot \\Delta p \\geq \\frac{h}{4 \\cdot \\pi}$. Darum ist die kleinste Energie im Topf größer als null." },
   ],
   fragen: [
     {

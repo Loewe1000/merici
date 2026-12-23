@@ -45,7 +45,7 @@ export function StrahlengangWidget() {
         <rect x={x2} y={122} width={12} height={62} fill="#8b929c" />
         <line x1={330} y1={118} x2={330} y2={188} stroke="currentColor" strokeDasharray="4 4" />
         {d > 0 && <Pfeil x1={330} y1={202} x2={x2} y2={202} farbe="currentColor" breit={2} />}
-        <text x={336} y={224} textAnchor="middle">Δs</text>
+        <text x={336} y={224} textAnchor="middle" className="kursiv">x</text>
         <text x={430} y={108} textAnchor="end">Spiegel 2</text>
         <rect x={160} y={252} width={80} height={10} fill="currentColor" />
         <text x={250} y={264}>Schirm</text>
@@ -53,7 +53,7 @@ export function StrahlengangWidget() {
         <text x={265} y={146} textAnchor="middle" style={{ fill: ZWEI }}>Arm 2</text>
         <text x={212} y={238} style={{ fill: SUMME }}>beide</text>
       </Bild>
-      <ErklaerRegler label="Spiegel 2 verschieben um $\Delta s$" wert={d} text={`${d} Kästchen`} min={0} max={6} schritt={1} onChange={setD} />
+      <ErklaerRegler label="Spiegel 2 verschieben um $x$" wert={d} text={`${d} Kästchen`} min={0} max={6} schritt={1} onChange={setD} />
       <p className="sp-hinweis" role="status">Arm 1 hin und zurück: 20 Kästchen. Arm 2 hin und zurück: {20 + 2 * d} Kästchen.</p>
     </div>
   );
@@ -80,7 +80,7 @@ export function ZeigerWidget() {
         {(I > 0.99 || I < 0.01) && <text x={370} y={192} textAnchor="middle" style={{ fontWeight: 700 }}>{I > 0.5 ? "hell" : "dunkel"}</text>}
         <text x={370} y={36} textAnchor="middle">Summe: {Math.round(Math.sqrt(I) * 100)} % lang</text>
       </Bild>
-      <ErklaerRegler label="Wegunterschied $\Delta$" wert={g} text={`${de(g, 3)} λ`} min={0} max={2} schritt={0.125} onChange={setG} />
+      <ErklaerRegler label="Wegunterschied $\Delta s$" wert={g} text={`${de(g, 3)} λ`} min={0} max={2} schritt={0.125} onChange={setG} />
     </div>
   );
 }

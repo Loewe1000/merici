@@ -64,6 +64,8 @@ export interface SimPlayerProps {
   mindestMessungen?: number;
   /** Auswertung ohne fertiges Ergebnis (nur Steigung und Achsenabschnitt) */
   ergebnisVerbergen?: boolean;
+  /** Auswertung ohne Steigungszeile (die Steigung wäre schon das Ergebnis) */
+  steigungVerbergen?: boolean;
   onZustand?: (z: SimZustand) => void;
   /** Messtabelle zu Beginn (gesicherter Entwurf eines Levels) */
   startTabelle?: Messtabelle;
@@ -81,6 +83,21 @@ export interface SimPlayerProps {
   levelId?: string;
   /** Laborplatz: Die Vorhersage ist noch nicht festgelegt. Einstellungen sind zugeklappt, die Anzeige zeigt nur die Karten aus `anzeigen` und nichts, was die Antwort verrät (siehe vorhersage.tsx). */
   vorhersage?: boolean;
+}
+
+/** Laborplatz quer (Bühne links, Bedienspalte rechts): Gegenstück zu den Abfragen „hoch“ und „schublade“ im Laborplatz */
+const ABFRAGE_QUER = "(min-aspect-ratio: 1001/1000) and (min-width: 761px) and (min-height: 521px)";
+
+function useQuerformat(): boolean {
+  const [quer, setQuer] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.(ABFRAGE_QUER).matches);
+  useEffect(() => {
+    const m = window.matchMedia?.(ABFRAGE_QUER);
+    if (!m) return;
+    const neu = () => setQuer(m.matches);
+    m.addEventListener("change", neu);
+    return () => m.removeEventListener("change", neu);
+  }, []);
+  return quer;
 }
 
 /** Sichtbare Knöpfe zum Drehen und Zoomen (Touch): geben der Bühne dieselben Tasten wie die Tastatur, gedrückt halten wiederholt */
@@ -345,7 +362,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
   const erklaerung = props.ohneErklaerung ? undefined : def.erklaerung;
   const loesche = (zeile: Zeile) => setTab((alt) => ({ zeilen: alt.zeilen.filter((x) => x !== zeile) }));
   const messen = () => {
-    const e = uebernehmen(def, z, tab, 30, uhr.t);
+    const e = uebernehmen(def, z, tab, 30, uhr.t, undefined, true);
     // auch Messen ist Bedienen: Die Aufgabe klappt zu, damit die Tabelle Platz hat
     if (!aufgabeZuGetan.current) { aufgabeZuGetan.current = true; setAufgabeZu((n) => n + 1); }
     setTab(e.tabelle);
@@ -353,7 +370,9 @@ function SimPlayerInnen(props: SimPlayerProps) {
     // Ablesen: Die Zeit hält an, damit das Bild beim Ablesen stehen bleibt (weiter geht es mit dem Startknopf der Zeitsteuerung)
     if (e.offen?.length && def.zeit && uhr.laeuft) uhr.setLaeuft(false);
     if (e.offen?.length) setZeigen((alt) => ({ id: "messen", nr: alt.nr + 1 }));
-    setMeldung(e.fehler ? (props.fehlersuche ? "Gerade lässt sich nichts messen. Finde heraus, woran das liegt." : e.fehler) : e.offen?.length ? "Lies jetzt ab und trag den Wert in die Tabelle ein." : "Die Messwerte stehen in der Tabelle.");
+    // die wartende Zeile bekommt wieder den Cursor (eine neue holt ihn sich selbst)
+    if (e.wartet) window.setTimeout(() => wurzel.current?.querySelector<HTMLInputElement>(".mt-ablese-feld")?.focus(), 0);
+    setMeldung(e.fehler ? (props.fehlersuche ? "Gerade lässt sich nichts messen. Finde heraus, woran das liegt." : e.fehler) : e.wartet ? "Diese Messung wartet noch auf deinen Wert. Trag ihn zuerst in die Tabelle ein." : e.ersetzt && e.offen?.length ? "Die offene Zeile zeigt jetzt die neue Messung. Lies ab und trag den Wert ein." : e.offen?.length ? "Lies jetzt ab und trag den Wert in die Tabelle ein." : "Die Messwerte stehen in der Tabelle.");
     // Laborplatz: Die Meldung auf der Bühne ist ein kurzer Hinweis (die Spalte bleibt, wo das Kind gerade einstellt; Zähler stehen in „Messen“ und im Ziel)
     if (props.labor) { const seit = meldungSeit.current; window.setTimeout(() => { if (meldungSeit.current === seit) setMeldung(""); }, 3500); }
   };
@@ -364,13 +383,17 @@ function SimPlayerInnen(props: SimPlayerProps) {
     const el = wurzel.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     let rahmen = 0;
+    const beobachtet = new WeakSet<SVGSVGElement>();
     const messen = () => {
       rahmen = 0;
       el.querySelectorAll<SVGSVGElement>("svg.sp-svg").forEach((svg) => {
         const vb = svg.viewBox.baseVal;
-        const w = svg.getBoundingClientRect().width;
-        if (!vb || !vb.width || w < 1) return;
-        const sk = Math.min(1.8, Math.max(1, vb.width / w)).toFixed(2);
+        const { width: w, height: h } = svg.getBoundingClientRect();
+        if (!vb || !vb.width || w < 1 || h < 1) return;
+        // „meet“: Die engere Seite bestimmt die Verkleinerung, in flachen Karten also die Höhe
+        const sk = Math.min(1.8, Math.max(1, vb.width / w, vb.height / h)).toFixed(2);
+        // nur einmal anmelden: erneutes observe meldet sofort wieder (Endlosschleife)
+        if (!beobachtet.has(svg)) { beobachtet.add(svg); ro.observe(svg); }
         if (svg.style.getPropertyValue("--sk") !== sk) svg.style.setProperty("--sk", sk);
       });
     };
@@ -388,6 +411,9 @@ function SimPlayerInnen(props: SimPlayerProps) {
   /** Die Anzeige besteht nur aus Text (kein Diagramm, keine Zeichnung): Sie bekommt nur ihre Höhe. Einmal beim ersten Lesen entschieden (kein Springen später). */
   const [anzeigeKlein, setAnzeigeKlein] = useState(false);
   const kleinGeprueft = useRef(false);
+  /** Querformat, und die Anzeige zeigt nur Zahlen: Unter der Bühne ist Platz, dort stehen Messtabelle und Diagramm statt im kleinen Fenster der Bedienspalte */
+  const [nurZahlen, setNurZahlen] = useState(false);
+  const quer = useQuerformat();
   const kartenSchluessel = props.anzeigen ? `angelektron.sim.karten.${props.simId}.${props.levelId ?? "level"}` : `angelektron.sim.karten.${props.simId}`; // Speicher-Schlüssel: alter Name aus Kompatibilität
   /** Wahl des Kindes (Ids der ausgeblendeten Karten); null = noch nicht gewählt: Dann gilt das Standard des Levels (`anzeigen`), sonst alle an */
   const [kartenWahl, setKartenWahl] = useState<string[] | null>(() => {
@@ -413,6 +439,9 @@ function SimPlayerInnen(props: SimPlayerProps) {
         return { id, titel: (document.getElementById(id)?.textContent ?? id).trim() };
       });
       setKarten((alt) => (JSON.stringify(alt) === JSON.stringify(neu) ? alt : neu));
+      // sichtbare Karten der Anzeige: ausgeblendete und eine eingeklappte Anzeige zählen nicht
+      const sichtbare = [...el.querySelectorAll<HTMLElement>(".labor-anzeige .sim-panel .sp-karte")].filter((k) => k.getClientRects().length > 0);
+      setNurZahlen(sichtbare.length > 0 && !sichtbare.some((k) => k.querySelector("svg:not(.lucide), canvas, img, table, figure:not(.sim-digital)")));
       if (!kleinGeprueft.current && neu.length > 0) {
         kleinGeprueft.current = true;
         setAnzeigeKlein(!el.querySelector(".labor-anzeige svg:not(.lucide), .labor-anzeige canvas, .labor-anzeige table, .labor-anzeige img"));
@@ -546,7 +575,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
   };
   // Namen für Meldungen der Auswertung (Wächter: „… muss N bei allen Messungen gleich sein“): Formelzeichen oder Name des Reglers
   const namen = useMemo(() => Object.fromEntries([...spalten.map((sp) => [sp.id, `$${sp.tex ?? sp.symbol}$`] as const), ...def.regler.map((r) => [r.id, r.name] as const)]), [def, spalten]);
-  const tabelleEl = <MessTabelle gewaehlt={auswertungWahl} onWaehlen={setAuswertungWahl} onAblesen={ablesen} namen={namen} spalten={spalten} tabelle={sichtbar} onLoeschen={loesche} onUebernehmen={messen} meldung={meldung} knopf={false} ausgeblendet={ausgeblendet} auswertungen={props.auswertung ? angebot : []} mindest={props.mindestMessungen} ergebnisVerbergen={props.ergebnisVerbergen} kennung={def.zeilenKennung} />;
+  const tabelleEl = <MessTabelle gewaehlt={auswertungWahl} onWaehlen={setAuswertungWahl} onAblesen={ablesen} namen={namen} spalten={spalten} tabelle={sichtbar} onLoeschen={loesche} onUebernehmen={messen} meldung={meldung} knopf={false} ausgeblendet={ausgeblendet} auswertungen={props.auswertung ? angebot : []} mindest={props.mindestMessungen} ergebnisVerbergen={props.ergebnisVerbergen} steigungVerbergen={props.steigungVerbergen} kennung={def.zeilenKennung} />;
   const zeigeDaten = props.spulendaten !== false && !!daten;
 
   if (props.labor) {
@@ -555,6 +584,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
     const verengt = vorhersageAn && !!props.anzeigen?.length;
     const anzeigeLeer = vorhersageAn && !props.anzeigen?.length;
     const sichtbareKarten = verengt ? karten.filter((k) => props.anzeigen!.includes(k.id)).length : karten.length - kartenAus.length;
+    const tabelleUnten = quer && nurZahlen && zeigeTabelle;
     const anzeigeMitWahl = panelEl && (
       <>
         {karten.length > 1 && !vorhersageAn && (
@@ -573,12 +603,13 @@ function SimPlayerInnen(props: SimPlayerProps) {
         }</style>
         {!vorhersageAn && karten.length > 0 && karten.every((k) => kartenAus.includes(k.id)) && <p className="sim-karten-leer">Alle Anzeigen sind ausgeblendet. Tippe oben auf eine, um sie zu zeigen.</p>}
         {panelEl}
+        {tabelleUnten && <div className="sim-anzeige-tabelle">{tabelleEl}</div>}
       </>
     );
     const abschnitte: AkkordeonAbschnitt[] = [];
     abschnitte.push({ id: "einstellen", titel: "Einstellungen", kurz: "Einstellen", inhalt: status.length > 80 ? <>{regler}{statusZeile}</> : <>{statusZeile}{regler}</>, offen: !vorhersageAn, hochVorn: true });
     // Auf der Bühne liegt der Messknopf unten mittig (immer erreichbar, wie am Gerät); ohne Bühne schwebt er unten rechts über der Anzeige
-    if (zeigeTabelle) abschnitte.push({ id: "messen", titel: "Messen", zusatz: sichtbar.zeilen.length ? `${sichtbar.zeilen.length} ${sichtbar.zeilen.length === 1 ? "Messwert" : "Messwerte"}` : undefined, inhalt: <>{tabelleEl}</>, offen: true });
+    if (zeigeTabelle && !tabelleUnten) abschnitte.push({ id: "messen", titel: "Messen", zusatz: sichtbar.zeilen.length ? `${sichtbar.zeilen.length} ${sichtbar.zeilen.length === 1 ? "Messwert" : "Messwerte"}` : undefined, inhalt: <>{tabelleEl}</>, offen: true });
     if (erklaerung) abschnitte.push({ id: "erklaerung", titel: erklaerung.titel, kurz: "Erklärung", inhalt: erklaerung.absaetze.map((t, i) => <p key={i} className="sim-absatz"><RichText text={t} /></p>) });
     if (zeigeDaten) abschnitte.push({ id: "daten", titel: daten!.titel, kurz: "Gerätedaten", inhalt: daten!.absaetze.map((t, i) => <p key={i} className="sim-absatz"><RichText text={t} /></p>) });
     abschnitte.push(...(l.weitere ?? []));
@@ -593,7 +624,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
           anzeige={anzeigeMitWahl || undefined}
           anzeigeName="Anzeige"
           anzeigeBraucht={props.anzeigen ? props.anzeigen.length > 0 : undefined}
-          anzeigeKlein={anzeigeKlein}
+          anzeigeKlein={anzeigeKlein && !tabelleUnten}
           kopf={l.aufgabe}
           navigation={zeigeBuehne ? undefined : l.navigation}
           navigationAufBuehne={zeigeBuehne}
@@ -652,7 +683,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
         </Suspense>
       )}
       {zeigeTabelle && (
-        <MessTabelle gewaehlt={auswertungWahl} onWaehlen={setAuswertungWahl} spalten={spalten} tabelle={sichtbar} onLoeschen={loesche} onUebernehmen={messen} meldung={meldung} knopf={false} ausgeblendet={ausgeblendet} auswertungen={props.auswertung ? angebot : []} mindest={props.mindestMessungen} ergebnisVerbergen={props.ergebnisVerbergen} kennung={def.zeilenKennung} />
+        <MessTabelle gewaehlt={auswertungWahl} onWaehlen={setAuswertungWahl} spalten={spalten} tabelle={sichtbar} onLoeschen={loesche} onUebernehmen={messen} meldung={meldung} knopf={false} ausgeblendet={ausgeblendet} auswertungen={props.auswertung ? angebot : []} mindest={props.mindestMessungen} ergebnisVerbergen={props.ergebnisVerbergen} steigungVerbergen={props.steigungVerbergen} kennung={def.zeilenKennung} />
       )}
     </div>
   );

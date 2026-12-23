@@ -140,7 +140,7 @@ export const FALL_LEVEL: KursLevel[] = [
     titel: "Eine Messreihe zur Fallstrecke",
     sim: "fall",
     aufgabe: "Miss die Fallzeit bei fünf verschiedenen Höhen zwischen $20$ und $200\\,\\mathsf{cm}$ und übernimm jeden Wert. Prüfe dann in der Auswertung: Passt bei $s$ gegen $t$ die gerade Linie zu den Punkten? Vergleiche mit $s$ gegen $t^{2}$.",
-    setup: { start: { versuch: 0, s: 0.4, koerper: 0 }, gesperrt: [...FEST, "koerper", "luft"], werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["s-t", "s-t2"], ergebnisVerbergen: true, ohneErklaerung: true },
+    setup: { start: { versuch: 0, s: 0.4, koerper: 0 }, gesperrt: [...FEST, "koerper", "luft"], werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["s-t", "s-t2"], ergebnisVerbergen: true, steigungVerbergen: true, ohneErklaerung: true },
     anzeigen: ["fa-zaehler"],
     ziel: { typ: "messreihe", spalte: "s", von: 0.2, bis: 2, n: 5, beschreibung: "Fünf verschiedene Fallhöhen" },
     tipps: [
@@ -250,7 +250,7 @@ export const FALL_LEVEL: KursLevel[] = [
       begruendung: {
         frage: "Wie erklärst du das?",
         optionen: [
-          "Nach unten zieht die Erde an beiden gleich. Die Bewegung zur Seite ändert daran nichts.",
+          "Nach unten werden beide gleich beschleunigt. Die Bewegung zur Seite ändert daran nichts.",
           "Die geworfene Kugel ist schneller, hat aber den längeren Weg. Beides gleicht sich immer aus.",
           "Der Schuss hält die Kugel etwas in der Luft. Das gleicht aus, dass sie schneller ist.",
         ],
@@ -266,7 +266,7 @@ export const FALL_LEVEL: KursLevel[] = [
     tipps: [
       "Schalte die Zeitlupe ein und schau, wie tief beide Kugeln zur gleichen Zeit sind.",
       "Probiere danach auch eine andere Federstufe.",
-      "Auf beide Kugeln wirkt nach dem Start nur die Gewichtskraft, und die zeigt nach unten.",
+      "Auf beide wirkt nach dem Start nur die Gewichtskraft, nach unten. Wie fallen Körper dann, auch bei verschiedener Masse?",
     ],
     lernziel: "Du erkennst, dass die Bewegung zur Seite das Fallen nicht ändert.",
     kriterien: "Fehlvorstellung: Ein geworfener Körper bleibt länger in der Luft, je schneller er geworfen wird (waagerecht).",
@@ -420,7 +420,7 @@ const ERKLAER: ErklaerLevel[] = [
     bloecke: [
       { typ: "text", text: "Eine Kugel wird alle $0{,}1\\,\\mathsf{s}$ aufgenommen. Teilst du jeden Abstand durch $0{,}1\\,\\mathsf{s}$, erhältst du die Geschwindigkeit $v$ in diesem Abschnitt.\nDie Werte liegen auf einer Ursprungsgeraden: $v$ wächst in gleichen Zeiten um gleich viel. Der Zuwachs je Sekunde heißt Fallbeschleunigung $g$." },
       { typ: "bild", bild: "fall-strobo", unterschrift: "Links die Aufnahme, rechts die Geschwindigkeit über der Zeit. Alle Werte sind gerundet." },
-      { typ: "text", text: "Die Gerade heißt $v = g \\cdot t$. Die Kugel startet bei null, deshalb war sie im Mittel halb so schnell wie am Ende.\nStrecke ist mittlere Geschwindigkeit mal Zeit. Das ist auch die Dreiecksfläche unter der Geraden." },
+      { typ: "text", text: "Die Gerade heißt $v = g \\cdot t$. Die Kugel startet bei null, deshalb war sie im Mittel halb so schnell wie am Ende.\nStrecke ist mittlere Geschwindigkeit mal Zeit. Das ist auch die Dreiecksfläche unter der Geraden, wie bei jeder gleichmäßig beschleunigten Bewegung, auch beim Wagen auf der Fahrbahn." },
       { typ: "formel", tex: "s = \\frac{1}{2} \\cdot g \\cdot t \\cdot t = \\frac{1}{2} \\cdot g \\cdot t^{2}", text: "$s$: Fallstrecke, $t$: Fallzeit, $g$: Fallbeschleunigung. Umgestellt: $t = \\sqrt{\\frac{2 \\cdot s}{g}}$ und $g = \\frac{2 \\cdot s}{t^{2}}$." },
       { typ: "merke", text: "Freier Fall aus der Ruhe: Geschwindigkeit $v = g \\cdot t$, Fallstrecke $s = \\frac{1}{2} \\cdot g \\cdot t^{2}$. Die Fallbeschleunigung $g$ hängt vom Ort ab: am Pol etwas größer als am Äquator, auf dem Mond viel kleiner. Sie ist zugleich der Ortsfaktor: $F_{G} = m \\cdot g$." },
     ],
@@ -448,10 +448,10 @@ const ERKLAER: ErklaerLevel[] = [
     bloecke: [
       { typ: "text", text: "Der waagerechte Wurf besteht aus zwei Bewegungen, die sich nicht stören. Man nennt das Überlagerung.\nNach rechts bleibt die Geschwindigkeit $v_{0}$. Nach unten läuft der freie Fall." },
       { typ: "bild", bild: "fall-wurf", unterschrift: "Grün: nach rechts gleiche Abstände. Orange: nach unten wachsende Abstände." },
-      { typ: "formel", tex: "x = v_{0} \\cdot t \\qquad y = \\frac{1}{2} \\cdot g \\cdot t^{2}", text: "$x$: Weg nach rechts, $y$: gefallene Strecke. Beide gehören zur selben Zeit $t$." },
-      { typ: "formel", tex: "t_{F} = \\sqrt{\\frac{2 \\cdot h}{g}} \\qquad w = v_{0} \\cdot t_{F}", text: "$t_{F}$: Flugzeit, $h$: Abwurfhöhe, $w$: Wurfweite. Die Kugel fliegt so lange, wie ein Körper aus $h$ fällt." },
-      { typ: "text", text: "Beispiel: Aus $h = 0{,}45\\,\\mathsf{m}$ dauert der Flug $t_{F} \\approx 0{,}30\\,\\mathsf{s}$. Mit $v_{0} = 2{,}0\\,\\mathsf{\\frac{m}{s}}$ sind das $w \\approx 0{,}61\\,\\mathsf{m}$.\nDie Bahn ist eine Parabel." },
-      { typ: "merke", text: "Waagerechter Wurf: nach rechts gleichförmig ($x = v_{0} \\cdot t$), nach unten freier Fall ($y = \\frac{1}{2} \\cdot g \\cdot t^{2}$). Die Bahn ist eine Parabel. Die Flugzeit $t_{F} = \\sqrt{\\frac{2 \\cdot h}{g}}$ hängt nur von der Höhe $h$ ab, die Wurfweite $w = v_{0} \\cdot t_{F}$ auch von der Abwurfgeschwindigkeit $v_{0}$." },
+      { typ: "formel", tex: "x = v_{0} \\cdot t \\qquad y = \\frac{1}{2} \\cdot g \\cdot t^{2} \\qquad v_{x} = v_{0} \\qquad v_{y} = g \\cdot t", text: "$x$: Weg nach rechts, $y$: gefallene Strecke, $v_{x}$ und $v_{y}$: Geschwindigkeit nach rechts und nach unten. Alle gehören zur selben Zeit $t$." },
+      { typ: "bild", bild: "fall-wurf-tv", unterschrift: "Die beiden Geschwindigkeiten über der Zeit" },
+      { typ: "formel", tex: "t_{F} = \\sqrt{\\frac{2 \\cdot h}{g}} \\qquad w = v_{0} \\cdot t_{F}", text: "$t_{F}$: Flugzeit, $h$: Abwurfhöhe, $w$: Wurfweite. Beispiel: Aus $h = 0{,}45\\,\\mathsf{m}$ dauert der Flug etwa $0{,}30\\,\\mathsf{s}$, mit $v_{0} = 2{,}0\\,\\mathsf{\\frac{m}{s}}$ sind das etwa $0{,}61\\,\\mathsf{m}$." },
+      { typ: "merke", text: "Waagerechter Wurf: nach rechts gleichförmig ($v_{x} = v_{0}$, $x = v_{0} \\cdot t$), nach unten freier Fall ($v_{y} = g \\cdot t$, $y = \\frac{1}{2} \\cdot g \\cdot t^{2}$). Die Bahn ist eine Parabel. Die Flugzeit $t_{F} = \\sqrt{\\frac{2 \\cdot h}{g}}$ hängt nur von der Höhe $h$ ab, die Wurfweite $w = v_{0} \\cdot t_{F}$ auch von der Abwurfgeschwindigkeit $v_{0}$." },
     ],
     fragen: [
       {
@@ -459,6 +459,12 @@ const ERKLAER: ErklaerLevel[] = [
         optionen: ["die Wurfweite", "die Flugzeit", "Wurfweite und Flugzeit"],
         richtig: 0,
         erklaerung: "Die Flugzeit folgt nur aus der Höhe. In derselben Zeit kommt die schnellere Kugel weiter nach rechts.",
+      },
+      {
+        frage: "Du schießt doppelt so schnell waagerecht ab. Was ändert sich im Diagramm von $v_{y}$ über $t$?",
+        optionen: ["Die Gerade wird doppelt so steil.", "Die Gerade beginnt weiter oben.", "Die Gerade bleibt dieselbe."],
+        richtig: 2,
+        erklaerung: "Die Abwurfgeschwindigkeit zeigt nur zur Seite. Nach unten startet die Kugel weiter aus der Ruhe und wird wie beim freien Fall schneller.",
       },
     ],
   },

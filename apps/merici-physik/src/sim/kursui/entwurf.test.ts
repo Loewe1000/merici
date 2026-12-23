@@ -61,6 +61,8 @@ test("Entwurf jedes Levels: unberührt ist keiner, Regler und Messtabelle der Mu
     let tabelle = leereTabelle();
     let zustand = def.normalisiere({ ...start, ...m.zustand });
     for (const teil of m.messreihe ?? [m.zustand ?? {}]) { zustand = def.normalisiere({ ...start, ...teil }); tabelle = uebernehmen(def, zustand, tabelle, 30, 0).tabelle; }
+    // Gesperrte Regler kann ein Kind nicht verstellen (der Entwurf stellt sie auf den Start zurück), auch wenn die Musterreihe sie durchgeht
+    zustand = def.normalisiere({ ...zustand, ...Object.fromEntries((level.setup.gesperrt ?? []).filter((id) => id in start).map((id) => [id, start[id]!])) });
     zeilen += tabelle.zeilen.length;
     const e = { zustand, tabelle, ...leer, text: "1,5", tipps: 2 };
     assert.deepEqual(levelAusEntwurf(def, level, kopie(levelEntwurf(def, level, e))), e, level.id);

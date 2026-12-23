@@ -13,4 +13,5 @@ export const RADIOAKTIVITAET_BILDER: Record<(typeof RADIOAKTIVITAET_BILD_IDS)[nu
   "radioaktivitaet-halbleiter": lazy(() => import("./erklaer").then((m) => ({ default: m.HalbleiterBild }))),
   "radioaktivitaet-bragg": lazy(() => import("./erklaer").then((m) => ({ default: m.BraggBild }))),
   "radioaktivitaet-tochter": lazy(() => import("./erklaer").then((m) => ({ default: m.TochterBild }))),
+  "radioaktivitaet-kerntopf": lazy(() => import("./erklaer").then((m) => ({ default: m.KernTopfWidget }))),
 };

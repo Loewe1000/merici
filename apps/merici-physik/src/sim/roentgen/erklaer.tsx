@@ -49,7 +49,7 @@ export function GroessenBild() {
 
 /** Zwei Netzebenen, zwei Strahlen: Der untere läuft den Umweg 2 · d · sin(θ) weiter */
 export function BraggWidget() {
-  const [theta, setTheta] = useState(15);
+  const [theta, setTheta] = useState(35);
   const d = 80; // Bildeinheiten
   const lambda = 2 * d * Math.sin((22 * Math.PI) / 180); // erste Verstärkung bei 22°
   const rad = (theta * Math.PI) / 180;
@@ -83,9 +83,11 @@ export function BraggWidget() {
         <text x={48} y={A.y + d / 2 + 6}>d</text>
         {/* θ im Lotdreieck: am oberen Atom zwischen d und dem Lot */}
         <path d={`M${A.x},${A.y + 30}A30,30 0 0 0 ${A.x + 30 * s},${A.y + 30 * c}`} stroke="currentColor" fill="none" />
-        {theta >= 20 && <text x={A.x + 40 * Math.sin(rad / 2)} y={A.y + 46 * Math.cos(rad / 2)} textAnchor="middle" fontSize={14}>θ</text>}
+        {/* im schmalen Dreieck passt das θ nicht zwischen die Linien: dann rechts neben den Bogen */}
+        <text x={theta >= 20 ? A.x + 40 * Math.sin(rad / 2) : A.x + 30 * s + 8} y={theta >= 20 ? A.y + 46 * Math.cos(rad / 2) : A.y + 34} textAnchor="middle" fontSize={14}>θ</text>
         <path d={`M${A.x - 55},${A.y}A55,55 0 0 1 ${A.x - 55 * c},${A.y - 55 * s}`} stroke="currentColor" fill="none" />
-        <text x={A.x - 100} y={A.y - 5}>θ</text>
+        {/* bei kleinen Winkeln über den Strahl, sonst zwischen Netzebene und Strahl */}
+        <text x={A.x - 100} y={theta >= 18 ? A.y - 5 : A.y - 100 * Math.tan(rad) - 8}>θ</text>
         <text x={20} y={240} fill={UMWEG}>rot: Umweg 2 · d · sin(θ)</text>
       </Bild>
       <div className="erkl-bedienung">

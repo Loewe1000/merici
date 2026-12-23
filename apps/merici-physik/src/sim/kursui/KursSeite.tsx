@@ -1,5 +1,5 @@
 // Seiten der Simulations-Kurse für Kinder: #/kurs (Liste), #/kurs/<id> (Übersicht mit Kapiteln und Leveln), #/kurs/<id>/<level> (Level).
-import { lazy, Suspense, useState } from "react";
+import { Fragment, lazy, Suspense, useState } from "react";
 import { ArrowRight, BookOpen, Check, FlaskConical, History, Lock, Ruler } from "lucide-react";
 import { Loading } from "@schule/kern/src/ui/common";
 import { leaveToPlan } from "@schule/kern/src/ui/returnTo";
@@ -54,7 +54,7 @@ export function KursSeite({ kurs, level, grades = null, lehrkraft = false }: { k
     const frueh = kurs ? kursEintrag(kurs) : null;
     return <main className="page kurs-seite">{frueh && !level && <header className="kurs-kopf"><h1>{frueh.titel}</h1></header>}<Loading /></main>;
   }
-  if (!kurs) return <Kursliste zugang={zugang} jahrgang={jahrgang} />;
+  if (!kurs) return <Kursliste zugang={zugang} jahrgang={jahrgang} eigene={grades ?? []} />;
   const eintrag = kursEintrag(kurs);
   if (!eintrag) {
     return (
@@ -113,7 +113,7 @@ export function KursSeite({ kurs, level, grades = null, lehrkraft = false }: { k
   return <Suspense fallback={<Loading />}><LevelAnsicht key={lev.id} kurs={fuerLevel} kapitel={kapitel} level={lev} nummer={levelNummern(eintrag).get(lev.id)} vorschau={lehrkraft} /></Suspense>;
 }
 
-function Kursliste({ zugang, jahrgang }: { zugang: KursZugang | null; jahrgang: number | null }) {
+function Kursliste({ zugang, jahrgang, eigene }: { zugang: KursZugang | null; jahrgang: number | null; eigene: readonly number[] }) {
   const speicher = fortschrittSpeicher();
   const kurse = kurseDesJahrgangs(filterJahrgang(zugang, jahrgang)).filter((k) => kursSichtbar(zugang, k) && sichtbareKapitel(zugang, k).length + (k.kapitel.length === 0 ? 1 : 0) > 0);
   if (kurse.length === 0) {
@@ -125,30 +125,49 @@ function Kursliste({ zugang, jahrgang }: { zugang: KursZugang | null; jahrgang: 
       </main>
     );
   }
+  // Jahrgänge in Unterrichtsfolge, der eigene zuerst
+  const jahrgaenge = [...new Set(kurse.map((k) => k.jahrgang))].sort((a, b) => Number(eigene.includes(b)) - Number(eigene.includes(a)) || a - b);
+  const karte = (k: KursEintrag) => {
+    const level = sichtbareKapitel(zugang, k).flatMap((c) => pflichtLevel(c.level));
+    const stand = speicher.lesen(k.id);
+    const geschafft = level.filter((l) => stand[l.id]?.geschafft).length;
+    const leer = level.length === 0;
+    return (
+      <li key={k.id}>
+        <a className={"kurs-karte" + (leer ? " leer" : "")} href={`#/kurs/${k.id}`} aria-disabled={leer || undefined}>
+          <KursBild id={k.id} className="kurs-karte-bild" />
+          <span className="kurs-karte-titel">{k.titel}</span>
+          <span className="kurs-karte-meta">{leer ? "Kommt bald" : `${geschafft} von ${level.length} Leveln geschafft${k.platzhalter ? " (Kurs wächst noch)" : ""}`}</span>
+          {!leer && <progress max={level.length} value={geschafft} aria-label="Fortschritt im Kurs" />}
+        </a>
+      </li>
+    );
+  };
   return (
     <main className="page kurs-seite">
       <header className="kurs-kopf">
         <h1>Simulations-Kurse</h1>
         <p>Experimentiere an virtuellen Versuchen und löse die Aufgaben Schritt für Schritt.</p>
+        {jahrgaenge.length > 1 && (
+          <nav className="kurs-sprung" aria-label="Zum Jahrgang springen">
+            {jahrgaenge.map((j) => <button key={j} type="button" className="button secondary small" onClick={() => document.getElementById(`jg-${j}`)?.scrollIntoView({ block: "start" })}>Jahrgang {j}</button>)}
+          </nav>
+        )}
       </header>
-      <ul className="kurs-liste">
-        {kurse.map((k) => {
-          const level = sichtbareKapitel(zugang, k).flatMap((c) => pflichtLevel(c.level));
-          const stand = speicher.lesen(k.id);
-          const geschafft = level.filter((l) => stand[l.id]?.geschafft).length;
-          const leer = level.length === 0;
-          return (
-            <li key={k.id}>
-              <a className={"kurs-karte" + (leer ? " leer" : "")} href={`#/kurs/${k.id}`} aria-disabled={leer || undefined}>
-                <KursBild id={k.id} className="kurs-karte-bild" />
-                <span className="kurs-karte-titel">{k.titel}</span>
-                <span className="kurs-karte-meta">{leer ? "Kommt bald" : `${geschafft} von ${level.length} Leveln geschafft${k.platzhalter ? " (Kurs wächst noch)" : ""}`}</span>
-                {!leer && <progress max={level.length} value={geschafft} aria-label="Fortschritt im Kurs" />}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
+      {jahrgaenge.map((j) => {
+        const imJahrgang = kurse.filter((k) => k.jahrgang === j);
+        return (
+          <section key={j} className="kurs-jahrgang" aria-labelledby={`jg-${j}`}>
+            <h2 id={`jg-${j}`}>Jahrgang {j}</h2>
+            {[...new Set(imJahrgang.map((k) => k.gebiet))].map((gebiet) => (
+              <Fragment key={gebiet}>
+                <h3>{gebiet}</h3>
+                <ul className="kurs-liste">{imJahrgang.filter((k) => k.gebiet === gebiet).map(karte)}</ul>
+              </Fragment>
+            ))}
+          </section>
+        );
+      })}
       <p><a href="#/">Zurück zur Startseite</a></p>
     </main>
   );

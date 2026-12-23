@@ -135,7 +135,7 @@ export function EnergieWidget() {
         <ErklaerRegler label="Induktivität $L$ =" wert={mH} text={`${mH} mH`} min={40} max={400} schritt={40} onChange={setMH} />
         <ErklaerRegler label="Anfangsstrom $I_{0}$ =" wert={mA} text={`${mA} mA`} min={200} max={1000} schritt={100} onChange={setMA} />
         <div className="erkl-rechnung">
-          <MathView tex={`E = \\frac{1}{2} \\cdot L \\cdot I_{0}^{2} = \\frac{1}{2} \\cdot ${tex(L, 2)}\\,\\mathsf{H} \\cdot (${tex(I, 2)}\\,\\mathsf{A})^{2} = ${tex(E * 1000, 0)}\\,\\mathsf{mJ}`} align="left" />
+          <MathView tex={`W = \\frac{1}{2} \\cdot L \\cdot I_{0}^{2} = \\frac{1}{2} \\cdot ${tex(L, 2)}\\,\\mathsf{H} \\cdot (${tex(I, 2)}\\,\\mathsf{A})^{2} = ${tex(E * 1000, 0)}\\,\\mathsf{mJ}`} align="left" />
         </div>
       </div>
     </div>

@@ -79,7 +79,7 @@ const E_ENERGIE: ErklaerLevel = {
   lernziel: "Du berechnest die Geschwindigkeit der Elektronen aus der Beschleunigungsspannung mit der Energiebilanz (gA).",
   anknuepfung: "Du hast den Strahl gesteuert. Um zu verstehen, warum er sich so biegt, brauchst du sein Tempo.",
   bloecke: [
-    { typ: "text", text: "Zwischen Kathode und Anode liegt die Spannung $U_B$. Ein Elektron mit der Ladung $e$ wird durch sie beschleunigt. Dabei bekommt es die Energie $W = e \\cdot U_B$." },
+    { typ: "text", text: "Zwischen Kathode und Anode liegt die Spannung $U_B$. Ein Elektron mit der Ladung $e$ wird durch sie beschleunigt. Die Spannung ist die je Ladung übertragene Energie, $U = \\frac{W}{q}$. Das Elektron bekommt also die Energie $W = e \\cdot U_B$." },
     { typ: "bild", bild: "ablenkroehre-energie", unterschrift: "Die Spannung in der Kanone bestimmt das Tempo der Elektronen." },
     { typ: "text", text: "Am Anfang ist das Elektron fast in Ruhe, die ganze Energie wird zu Bewegungsenergie. $v$ bleibt hier deutlich unter der Lichtgeschwindigkeit, deshalb genügt die klassische Rechnung. An vielen Geräten heißt $U_B$ Anodenspannung $U_A$." },
     { typ: "formel", tex: "e \\cdot U_B = \\frac{1}{2} \\cdot m \\cdot v^{2} \\quad\\Rightarrow\\quad v = \\sqrt{\\frac{2 \\cdot e \\cdot U_B}{m}}", text: "$e = 1{,}602 \\cdot 10^{-19}\\,\\mathsf{C}$, $m = 9{,}11 \\cdot 10^{-31}\\,\\mathsf{kg}$" },
@@ -297,8 +297,7 @@ const E_FORMEL: ErklaerLevel = {
   bloecke: [
     { typ: "text", text: "An festen Stellen wächst $y$ proportional zu $U_y$. Mit dem Weg wächst $y$ quadratisch, und größere $U_B$ verkleinern $y$ im umgekehrten Verhältnis." },
     { typ: "bild", bild: "ablenkroehre-bahn", unterschrift: "Verstelle die Spannungen und beobachte, wie sich die Parabel ändert." },
-    { typ: "formel", tex: "y = \\frac{1}{2} a t^{2} = \\frac{1}{2} \\cdot \\frac{e U_y}{m d} \\cdot \\frac{x^{2}}{v^{2}}", text: "Zeit $t = \\frac{x}{v}$ eingesetzt. Aus der Energiebilanz kommt $v^{2} = \\frac{2 e U_B}{m}$. Damit kürzen sich $e$ und $m$, und aus $\\frac{1}{2} \\cdot \\frac{1}{2}$ wird $\\frac{1}{4}$." },
-    { typ: "formel", tex: "y = \\frac{U_y \\cdot x^{2}}{4 \\cdot d \\cdot U_B}", text: "gültig zwischen den Platten, $d$ Plattenabstand" },
+    { typ: "formel", tex: "y = \\frac{U_y \\cdot x^{2}}{4 \\cdot d \\cdot U_B}", text: "Die drei Zusammenhänge in einer Gleichung, gültig zwischen den Platten. $d$ ist der Plattenabstand. Die Herleitung folgt auf erhöhtem Niveau." },
     { typ: "text", text: "Der Plattenabstand steckt im Feld $E = \\frac{U_y}{d}$: Je weiter die Platten auseinander, desto schwächer das Feld. Ladung und Masse des Elektrons heben sich heraus." },
     { typ: "merke", text: "Zwischen den Platten gilt für die Ablenkung $y$ an der Stelle $x$: $y = \\frac{U_y \\cdot x^{2}}{4 \\cdot d \\cdot U_B}$. Dabei ist $U_y$ die Ablenkspannung, $U_B$ die Beschleunigungsspannung und $d$ der Plattenabstand. Die Ablenkung wächst mit $U_y$ und sinkt mit $U_B$. Werden die Teilchen mit derselben Spannung $U_B$ aus der Ruhe beschleunigt, ist die Ablenkung für jede Masse und jeden Ladungsbetrag gleich." },
   ],

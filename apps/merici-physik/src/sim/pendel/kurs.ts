@@ -291,6 +291,7 @@ export const PENDEL_LEVEL: KursLevel[] = [
       richtig: 0,
       erklaerung: "Ohne Motor schwingt das Pendel mit $T = 2\\pi \\cdot \\sqrt{\\frac{m}{D}} \\approx 0{,}63\\,\\mathsf{s}$, also etwa $1{,}6\\,\\mathsf{Hz}$. Der Motor schafft auch höhere Frequenzen, und die Feder bleibt gleich hart.",
     },
+    kriterien: "Qualitativer Einstieg: Eine kleine Anregung im passenden Takt erzeugt große Ausschläge. Die Bedingung für Resonanz bei der erzwungenen Schwingung ist nur für eA prüfungsrelevant.",
     musterloesung: { zustand: { fE: 1.59, eingeschwungen: 1.59 } },
   },
   {
@@ -486,7 +487,7 @@ const ERKLAER: ErklaerLevel[] = [
         erklaerung: "Die Frequenz ist der Kehrwert der Periodendauer: $f = \\frac{1}{T}$. Rechne den Kehrwert von $0{,}80$.",
       },
       {
-        frage: "Wann zeigt der Zeiger zum ersten Mal senkrecht nach oben?",
+        frage: "Die Uhr startet, wenn das Stück nach oben durch die Ruhelage geht. Wann zeigt der Zeiger zum ersten Mal senkrecht nach oben?",
         optionen: ["$t = \\frac{T}{4}$", "$t = \\frac{T}{2}$", "$t = T$"],
         richtig: 0,
         erklaerung: "In der Zeit $T$ macht der Zeiger eine ganze Umdrehung. Senkrecht nach oben ist erst ein Viertel davon.",
@@ -537,6 +538,7 @@ const ERKLAER: ErklaerLevel[] = [
         erklaerung: "Gefährlich ist ein Takt, der zur Eigenfrequenz passt. Ein ruhender Lkw regt nichts an, und ein viel zu schneller Takt schiebt mal mit und mal dagegen.",
       },
     ],
+    kriterien: "Für gA genügt die qualitative Erklärung mit dem Takt. Die Resonanzbedingung bei der erzwungenen Schwingung ist nur für eA prüfungsrelevant. Häufige Fehlvorstellung: Nur eine große Kraft erzeugt große Ausschläge.",
   },
   {
     art: "erklaeren",

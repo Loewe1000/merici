@@ -20,7 +20,7 @@ export const MI_REGLER: ReglerDef[] = [
 const N_SPALTE: SpaltenDef = { id: "N", symbol: "N", name: "Maxima laut Handzähler", einheit: "", faktor: 1, stellen: 0 };
 const ABLESEN = { modus: "ablesen" as const, ablesart: "allgemein" as const };
 const SPALTEN: Record<number, SpaltenDef[]> = {
-  0: [N_SPALTE, { id: "x", symbol: "x", name: "Mikrometerschraube", einheit: "mm", faktor: 1000, stellen: 3 }],
+  0: [N_SPALTE, { id: "x", symbol: "w", name: "Mikrometerschraube", einheit: "mm", faktor: 1000, stellen: 3 }],
   1: [N_SPALTE, { id: "s", symbol: "s", name: "Platte am Maßband", einheit: "mm", faktor: 1000, stellen: 1 }],
   3: [N_SPALTE],
   2: [N_SPALTE, { id: "dp", symbol: "Δp", tex: "\\Delta p", name: "abgepumpter Druck", einheit: "hPa", faktor: 0.01, stellen: 0 }],
@@ -40,9 +40,9 @@ const auswertungen: AuswertungDef[] = [
   {
     id: "x-N",
     titel: "Schraube gegen Maxima",
-    hinweis: "Aufgetragen ist über der Zahl der Maxima, wie weit die Schraube seit 5,000 mm vorgerückt ist (Δx). Die Steigung ist der Weg der Schraube von einem Maximum zum nächsten.",
+    hinweis: "Aufgetragen ist über der Zahl der Maxima, wie weit die Schraube seit 5,000 mm vorgerückt ist (w). Die Steigung ist der Weg der Schraube von einem Maximum zum nächsten.",
     x: { symbol: "N", einheit: "", faktor: 1 },
-    y: { symbol: "Δx", tex: "\\Delta x", einheit: "mm", faktor: 1000 },
+    y: { symbol: "w", einheit: "mm", faktor: 1000 },
     steigungEinheit: "mm",
     modell: "linear",
     punkte: (zeilen) => zeilen.map((z) => [z.werte.N!, z.werte.x! - K.x0 / 1000] as [number, number]),
@@ -57,7 +57,7 @@ const auswertungen: AuswertungDef[] = [
     y: { symbol: "w", einheit: "%", faktor: 1 },
     modell: "linear",
     punkte: (zeilen) => zeilen.map((z) => [z.werte.m!, z.werte.w!] as [number, number]),
-    ergebnis: (_fit: Fit, zeilen) => ({ symbol: "Δs", name: "Längenänderung", wert: (Math.max(...zeilen.map((z) => z.werte.m!)) * K.lambda[1]!) / 2, einheit: "m" }),
+    ergebnis: (_fit: Fit, zeilen) => ({ symbol: "x", name: "Längenänderung", wert: (Math.max(...zeilen.map((z) => z.werte.m!)) * K.lambda[1]!) / 2, einheit: "m" }),
   },
   {
     id: "s-N",

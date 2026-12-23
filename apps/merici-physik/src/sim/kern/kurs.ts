@@ -75,6 +75,8 @@ export interface LevelSetup {
   auswertungen?: string[];
   /** Die Auswertung zeigt nur Steigung (und Achsenabschnitt), nicht das fertige Ergebnis: Das Kind rechnet selbst weiter */
   ergebnisVerbergen?: boolean;
+  /** Auswertung ohne Steigungszeile: für Level, in denen die Steigung selbst das gesuchte Ergebnis ist */
+  steigungVerbergen?: boolean;
   /** Den Infokasten des Versuchs (SimDef.erklaerung) in diesem Level nicht zeigen, z. B. weil er ein Ergebnis vorwegnähme */
   ohneErklaerung?: boolean;
   /** Startansicht der Kamera (Id aus SimDef.ansichten) */

@@ -3,6 +3,7 @@
 //   2 Das Feld (gA): Kraft auf eine Probeladung (Messreihe), Feldstärke, Ausschlag einstellen (freiwillig)
 //   3 Abgeklemmt: Spannung und Energie (gA): Quelle getrennt, Energie des Feldes
 //   4 Dielektrikum (eA): Glas an der Quelle und getrennt (freiwillig), Messauftrag Dielektrizitätszahl
+//   5 Potenzial (eA): Spannung als Potenzialdifferenz
 // Jedes Level hat Lernziel, drei Tipps (vom Allgemeinen zum Konkreten, der dritte zeigt den Rechenweg und nie den Zahlwert), Verständnisfrage und eine Musterlösung,
 // die der Selbsttest gegen das Ziel prüft. Ziel-Beschreibungen ohne $…$: sie erscheinen auch in der Rückmeldung als reiner Text.
 import type { ErklaerLevel, KursDef, KursLevel } from "../kern/kurs";
@@ -102,7 +103,7 @@ const L_FELDKONSTANTE: KursLevel = {
   anknuepfung: "$C$ wächst mit der Fläche $A$ und sinkt mit dem Abstand $d$. Aber mit welcher Zahl rechnet man aus $A$ und $d$ die Kapazität aus?",
   messauftrag: true,
   lernziel: "Du planst eine Messreihe zur Kapazität und bestimmst aus der Steigung von $C$ gegen $\\frac{1}{d}$ die elektrische Feldkonstante (gA).",
-  aufgabe: "Du hast gesehen: $C$ wächst mit $A$ und sinkt mit $d$. Zusammen gilt $C = \\varepsilon_{0} \\cdot \\frac{A}{d}$ mit einer unbekannten Konstante $\\varepsilon_{0}$. Bestimme sie in $\\mathsf{\\frac{pF}{m}}$. Nimm mindestens fünf Messwerte nach deinem Messplan.",
+  aufgabe: "Du hast gesehen: $C$ wächst mit $A$ und sinkt mit $d$. Zusammen gilt $C = \\varepsilon_{0} \\cdot \\frac{A}{d}$. $\\varepsilon_{0}$ heißt elektrische Feldkonstante. Bestimme sie aus deinen Messwerten in $\\mathsf{\\frac{pF}{m}}$. Nimm mindestens fünf Messwerte nach deinem Messplan.",
   setup: { start: { ...BASIS, ablesen: 2 }, gesperrt: ["eps", "einschub", "getrennt", "probe", "ablesen"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["C-1/d-luft"], ergebnisVerbergen: true },
   anzeigen: ["kd-geraet"],
   ziel: { typ: "ergebnis", groesse: "ε_0", wert: EPS0, relTol: 0.05, einheit: "F/m", anzeige: { einheit: "pF/m", faktor: 1e12 }, auswertung: "C-1/d-luft", mindest: 5 },
@@ -616,7 +617,8 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
       { typ: "bild", bild: "kondensator-energie", unterschrift: "Stelle die Spannung ein, auf die geladen wird. Die Energie entspricht der Dreiecksfläche unter der Geraden im $U$-$Q$-Diagramm." },
       { typ: "formel", tex: "W = \\frac{1}{2} \\cdot Q \\cdot U = \\frac{1}{2} \\cdot C \\cdot U^{2}", text: "Im Mittel wird die Ladung gegen die halbe Endspannung transportiert, daher der Faktor $\\frac{1}{2}$. Die zweite Form folgt mit $Q = C \\cdot U$." },
       { typ: "text", text: "Ziehst du abgeklemmte Platten auseinander, leistest du Arbeit gegen ihre Anziehung. Genau diese Arbeit kommt zur Energie im Feld dazu." },
-      { typ: "merke", text: "Im Feld eines geladenen Kondensators steckt die Energie $W = \\frac{1}{2} \\cdot Q \\cdot U = \\frac{1}{2} \\cdot C \\cdot U^{2}$." },
+      { typ: "text", text: "Ein Kondensator kann seine Energie sehr schnell abgeben. Ein Blitzgerät lädt ihn in einigen Sekunden aus der Batterie und entlädt ihn in Bruchteilen einer Sekunde über die Blitzlampe. Ein Defibrillator arbeitet ebenso." },
+      { typ: "merke", text: "Im Feld eines geladenen Kondensators steckt die Energie $W = \\frac{1}{2} \\cdot Q \\cdot U = \\frac{1}{2} \\cdot C \\cdot U^{2}$.\nKondensatoren speichern Energie und geben sie sehr schnell ab, zum Beispiel im Blitzgerät." },
     ],
     fragen: [
       {
@@ -712,6 +714,61 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     ],
     kriterien: "Definition der Feldstärke aus der Kraftmessung und $E = \\frac{U}{d}$, homogenes Feld und Randfeld. Typische Fehlvorstellung (zweite Frage): Die Kraft wachse in Plattennähe.",
   },
+  {
+    art: "erklaeren",
+    id: "kondensator-e-spannung",
+    titel: "Ladung und Spannung",
+    lernziel: "Du gibst die Einheit der Ladung an und beschreibst die Spannung als die je Ladung übertragene Energie (gA).",
+    anknuepfung: "Du hast Ladungen in Nanocoulomb abgelesen. Was ist ein Coulomb, und was sagt die Spannung der Quelle?",
+    bloecke: [
+      { typ: "text", text: "Die Ladung misst man in Coulomb ($\\mathsf{C}$). Ein Strom ist Ladung, die je Zeit fließt." },
+      { typ: "formel", tex: "I = \\frac{\\Delta Q}{\\Delta t}", text: "$I$ ist die Stromstärke, $\\Delta Q$ die Ladung, die in der Zeit $\\Delta t$ fließt. Daraus folgt $1\\,\\mathsf{C} = 1\\,\\mathsf{A \\cdot s}$. Ein Nanocoulomb ($\\mathsf{nC}$) ist ein Milliardstel davon." },
+      { typ: "text", text: "Die Quelle schiebt Ladung von einer Platte zur anderen. Dabei überträgt sie Energie auf die Ladung." },
+      { typ: "formel", tex: "U = \\frac{W}{q}", text: "Die Spannung $U$ sagt, wie viel Energie $W$ je Ladung $q$ übertragen wird. Es gilt $1\\,\\mathsf{V} = 1\\,\\frac{\\mathsf{J}}{\\mathsf{C}}$." },
+      { typ: "merke", text: "Die Einheit der Ladung ist das Coulomb: $1\\,\\mathsf{C} = 1\\,\\mathsf{A \\cdot s}$. Die Stromstärke ist $I = \\frac{\\Delta Q}{\\Delta t}$.\nDie Spannung ist die je Ladung übertragene Energie: $U = \\frac{W}{q}$." },
+    ],
+    fragen: [
+      {
+        frage: "Ein Strom von $2\\,\\mathsf{mA}$ fließt $5\\,\\mathsf{s}$ lang. Wie viel Ladung ist geflossen?",
+        optionen: ["$10\\,\\mathsf{mC}$", "$0{,}4\\,\\mathsf{mC}$", "$10\\,\\mathsf{C}$"],
+        richtig: 0,
+        erklaerung: "Stelle $I = \\frac{\\Delta Q}{\\Delta t}$ nach der Ladung um und achte auf die Vorsilbe Milli.",
+      },
+      {
+        frage: "Eine Quelle mit $9\\,\\mathsf{V}$ verschiebt die Ladung $2\\,\\mathsf{C}$. Wie viel Energie überträgt sie?",
+        optionen: ["$18\\,\\mathsf{J}$", "$4{,}5\\,\\mathsf{J}$", "$11\\,\\mathsf{J}$"],
+        richtig: 0,
+        erklaerung: "$9\\,\\mathsf{V}$ heißt $9\\,\\mathsf{J}$ für jedes einzelne Coulomb. Zwei Coulomb bekommen zusammen mehr als eines.",
+      },
+    ],
+  },
+  {
+    art: "erklaeren",
+    id: "kondensator-e-potenzial",
+    titel: "Potenzial zwischen den Platten",
+    lernziel: "Du beschreibst die Spannung als Potenzialdifferenz und gibst das Potenzial im homogenen Feld an (eA).",
+    anknuepfung: "Eine Spannung liegt immer zwischen zwei Punkten. Kann man auch jedem einzelnen Punkt im Feld eine Zahl geben?",
+    bloecke: [
+      { typ: "text", text: "Wähle einen Bezugspunkt, zum Beispiel die Minus-Platte. Das Potenzial $\\varphi$ eines Punktes sagt, wie viel Energie je Ladung nötig ist, um eine positive Ladung vom Bezugspunkt dorthin zu bringen." },
+      { typ: "formel", tex: "U = \\varphi_{2} - \\varphi_{1}", text: "Die Spannung zwischen zwei Punkten ist die Differenz ihrer Potenziale. $\\varphi$ hat wie $U$ die Einheit $\\mathsf{V}$." },
+      { typ: "text", text: "Im homogenen Feld wächst $\\varphi$ gleichmäßig von der Minus-Platte zur Plus-Platte. Punkte mit gleichem Potenzial liegen auf Ebenen parallel zu den Platten, quer zu den Feldlinien." },
+      { typ: "merke", text: "Die Spannung ist eine Potenzialdifferenz: $U = \\varphi_{2} - \\varphi_{1}$.\nAuf einer Fläche gleichen Potenzials liegt zwischen zwei Punkten keine Spannung. Sie steht senkrecht auf den Feldlinien." },
+    ],
+    fragen: [
+      {
+        frage: "Die Minus-Platte hat $0\\,\\mathsf{V}$, die Plus-Platte $200\\,\\mathsf{V}$. Welches Potenzial hat ein Punkt genau in der Mitte?",
+        optionen: ["$100\\,\\mathsf{V}$", "$200\\,\\mathsf{V}$", "$0\\,\\mathsf{V}$"],
+        richtig: 0,
+        erklaerung: "Das Potenzial wächst im homogenen Feld gleichmäßig. Die Werte $0\\,\\mathsf{V}$ und $200\\,\\mathsf{V}$ gehören zu den Platten selbst.",
+      },
+      {
+        frage: "Zwei Punkte zwischen den Platten sind gleich weit von der Minus-Platte entfernt, aber weit voneinander. Welche Spannung liegt zwischen ihnen?",
+        optionen: ["keine, also $0\\,\\mathsf{V}$", "die volle Plattenspannung", "umso mehr, je weiter sie auseinander liegen"],
+        richtig: 0,
+        erklaerung: "Die Spannung ist der Unterschied der Potenziale. Das Potenzial hängt hier nur vom Abstand zur Minus-Platte ab.",
+      },
+    ],
+  },
 ];
 
 const erkl = (id: string) => ERKLAER_LEVEL.find((l) => l.id === id)!;
@@ -728,7 +785,7 @@ export const KURS: KursDef = {
       lernziel: "Du erklärst, wie Spannung, Plattenfläche und Plattenabstand die Ladung auf einem Plattenkondensator bestimmen (gA).",
       frage: "Wie viel Ladung sitzt auf den Platten, und was am Aufbau entscheidet darüber?",
       fazit: "Die Ladung ist $Q = C \\cdot U$, und die Kapazität ist $C = \\varepsilon_{0} \\cdot \\frac{A}{d}$. Offen ist noch, was zwischen den Platten vor sich geht.",
-      level: [L_ABLESEN, L_WOVON, erkl("kondensator-e-kapazitaet"), L_VORHERSAGE_ABSTAND, L_FLAECHE, L_FELDKONSTANTE, erkl("kondensator-e-geometrie")],
+      level: [L_ABLESEN, erkl("kondensator-e-spannung"), L_WOVON, erkl("kondensator-e-kapazitaet"), L_VORHERSAGE_ABSTAND, L_FLAECHE, L_FELDKONSTANTE, erkl("kondensator-e-geometrie")],
     },
     {
       id: "kond-feld",
@@ -754,6 +811,15 @@ export const KURS: KursDef = {
       fazit: "Ja: Die gebundene Ladung im Stoff schwächt das Feld, und die Kapazität wächst um den Faktor $\\varepsilon_{r}$.",
       niveau: "eA",
       level: [L_VORHERSAGE_DIELEKTRIKUM, L_VORHERSAGE_GETRENNT, erkl("kondensator-e-dielektrikum"), L_EPSR],
+    },
+    {
+      id: "kond-potenzial",
+      titel: "Potenzial",
+      lernziel: "Du beschreibst die Spannung zwischen zwei Punkten im Feld als Potenzialdifferenz (eA).",
+      frage: "Wie beschreibt man die Spannung an jeder Stelle zwischen den Platten?",
+      fazit: "Jeder Punkt hat ein Potenzial $\\varphi$, und die Spannung zwischen zwei Punkten ist $U = \\varphi_{2} - \\varphi_{1}$.",
+      niveau: "eA",
+      level: [erkl("kondensator-e-potenzial")],
     },
   ],
 };

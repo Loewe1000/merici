@@ -1,8 +1,9 @@
 // Kurs „Radioaktivität messen“: Woran erkennt man eine Strahlung, die man nicht sehen kann?
 //   1 Nachweisen und unterscheiden (gA): Nullrate, Zählrohr, Absorption, Magnetfeld, unbekanntes Präparat
 //   2 Zerfall (gA): Abklingen, Zerfallsgesetz, Messauftrag Halbwertszeit, Nuklidkarte
-//   3 Energie (gA): α-Spektrum mit dem Halbleiterdetektor, γ-Spektrum
+//   3 Energie (gA): α-Spektrum mit dem Halbleiterdetektor, Spektrum einer Zerfallsreihe, γ-Spektrum
 //   4 Abschirmen und Rechnen (eA): Bragg-Kurve, Abstandsgesetz, Messauftrag Halbwertsdicke, e-Funktion und Grenzen, Mutter-Tochter
+//   5 Energien im Kern (eA): Nukleonen im Potenzialtopf
 // Jedes Level hat Lernziel, drei Tipps und eine Musterlösung, die der Selbsttest gegen das Ziel prüft.
 import type { ErklaerLevel, KursDef, KursLevel } from "../kern/kurs";
 import { K, NUKLIDE, START, UNBEKANNT_E, normalisiere } from "./physik";
@@ -56,7 +57,7 @@ const E_ZAEHLROHR: ErklaerLevel = {
   art: "erklaeren",
   id: "ra-e-zaehlrohr",
   titel: "Das Geiger-Müller-Zählrohr",
-  anknuepfung: "Die Impulse kommen auch ohne Präparat. Was im Rohr passiert, wenn es „klickt“, klärt die nächste Seite.",
+  anknuepfung: "Die Impulse kommen auch ohne Präparat. Aber was passiert im Rohr, wenn es „klickt“?",
   lernziel: "Du erklärst, wie ein Geiger-Müller-Zählrohr Strahlung nachweist (gA).",
   bloecke: [
     { typ: "text", text: "Das Zählrohr ist ein Metallrohr mit einem dünnen Draht in der Mitte. Es ist mit Gas gefüllt. Zwischen Draht und Wand liegt eine hohe Spannung von einigen hundert Volt." },
@@ -143,7 +144,7 @@ const L_MAGNET: KursLevel = {
       erklaerung: "Das Bündel ist nach rechts gewandert. Nach der Drei-Finger-Regel gehört diese Richtung zum Minuszeichen, die Annahme passt also.",
     },
   },
-  tipps: ["Nur bewegte Ladungen werden abgelenkt.", "Für negative Ladungen gilt die Drei-Finger-Regel der linken Hand: Daumen in Flugrichtung, Zeigefinger in Feldrichtung.", "Zähle zum Beispiel bei $-30^{\\circ}$, $0^{\\circ}$, $20^{\\circ}$ und $40^{\\circ}$, warte jeweils auf „fertig“ und suche dann in der Nähe des größten Werts weiter."],
+  tipps: ["Nur bewegte Ladungen werden abgelenkt.", "Für negative Ladungen gilt die Drei-Finger-Regel der linken Hand: Daumen in Flugrichtung, Zeigefinger in Feldrichtung. Der Mittelfinger zeigt dann die Richtung der Kraft.", "Zähle zum Beispiel bei $-30^{\\circ}$, $0^{\\circ}$, $20^{\\circ}$ und $40^{\\circ}$, warte jeweils auf „fertig“ und suche dann in der Nähe des größten Werts weiter."],
   fragen: { vorher: "Wie verhält sich ein Elektronenstrahl im Fadenstrahlrohr, wenn ein Magnetfeld quer steht?", nachher: "Warum sieht man bei schweren Teilchen mit derselben Ladung kaum eine Ablenkung?" },
   kriterien: "Drei-Finger-Regel und Ladungsvorzeichen.",
   musterloesung: { zustand: { feld: 1, theta: 28 }, vorhersage: { wahl: 1, begruendung: 2 }, messreihe: [-30, 0, 20, 28].map((theta) => ({ theta, feld: 1 })) },
@@ -179,8 +180,8 @@ const L_X: KursLevel = {
   sim: SIM,
   anknuepfung: "Jede Art hat ihre Spur: Papier, Aluminium, Blei. Damit kannst du ein unbekanntes Präparat bestimmen.",
   lernziel: "Du bestimmst mit Absorbern die Strahlungsarten eines unbekannten Präparats (gA).",
-  aufgabe: "Präparat X liegt $5\\,\\mathsf{cm}$ vor dem Zählrohr. Vermute zuerst, was es aussendet. Zähle dann ohne Absorber und mit Papier, Aluminium und Blei. Abstand und Torzeit lässt du gleich.",
-  setup: { start: auf({ praep: 4, x: 0.005 }), gesperrt: [...FEST, "praep", "d", "tor"], werkzeuge: ["tabelle"] },
+  aufgabe: "Präparat X liegt $2\\,\\mathsf{cm}$ vor dem Zählrohr. Vermute zuerst, was es aussendet. Zähle dann ohne Absorber und mit Papier, Aluminium und Blei. Abstand und Torzeit lässt du gleich.",
+  setup: { start: auf({ praep: 4, d: 0.02, x: 0.005 }), gesperrt: [...FEST, "praep", "d", "tor"], werkzeuge: ["tabelle"] },
   anzeigen: ["ra-zg"],
   ziel: {
     typ: "vorhersage",
@@ -198,7 +199,7 @@ const L_X: KursLevel = {
       erklaerung: "Papier ändert wenig, also ist kaum α dabei. Aluminium stoppt den β-Anteil. Was dann noch weit über dem Nulleffekt ankommt, ist γ.",
     },
   },
-  tipps: ["Ein Präparat kann mehr als eine Art aussenden.", "Was Papier durchlässt, ist nicht α. Was Aluminium stoppt, ist β.", "Stelle beim Absorber nacheinander die vier Möglichkeiten ein, lass jedes Mal zählen und übernimm den Wert."],
+  tipps: ["Ein Präparat kann mehr als eine Art aussenden.", "Was Papier durchlässt, ist nicht α. Was Aluminium stoppt, ist β. Auf α kann man nur ganz nah am Rohr prüfen.", "Stelle beim Absorber nacheinander die vier Möglichkeiten ein, lass jedes Mal zählen und übernimm den Wert."],
   fragen: { nachher: "Woran hast du erkannt, dass neben den Elektronen noch etwas anderes ankommt?" },
   kriterien: "Fehlvorstellung: Ein Präparat sende nur eine einzige Art aus.",
   musterloesung: { vorhersage: { wahl: 2, begruendung: 0 }, messreihe: [0, 1, 2, 3].map((s) => ({ s, x: 0.005 })) },
@@ -213,7 +214,7 @@ const L_ZERFALL: KursLevel = {
   anknuepfung: "Die Art der Strahlung kennst du jetzt. Aber bei manchen Präparaten ändert sich die Zählrate, obwohl du nichts anfasst.",
   lernziel: "Du siehst, dass die Zählrate eines Präparats in gleichen Zeiten um den gleichen Anteil sinkt (gA).",
   aufgabe: "Der Protactinium-Generator wird geschüttelt, die Uhr startet. Etwa nach $70\\,\\mathsf{s}$ ist die Zählrate auf die Hälfte gesunken. Sage voraus, wie groß sie nach $140\\,\\mathsf{s}$ ist. Miss dann fünf Werte bis mindestens $150\\,\\mathsf{s}$.",
-  setup: { start: auf({ versuch: 2 }), gesperrt: [...FEST, "nuk"], werkzeuge: ["tabelle", "auswertung"], auswertungen: ["n-t"], ergebnisVerbergen: true },
+  setup: { start: auf({ versuch: 2 }), gesperrt: [...FEST, "nuk"], werkzeuge: ["tabelle", "auswertung"], auswertungen: ["n-t-roh"], ergebnisVerbergen: true },
   anzeigen: ["ra-zf"],
   ziel: {
     typ: "vorhersage",
@@ -376,6 +377,46 @@ const L_ALPHA: KursLevel = {
   musterloesung: { messreihe: [{ kanal: 543 }, { kanal: 577 }, { kanal: 611 }, { quelle: 1, kanal: 809 }] },
 };
 
+const L_REIHE: KursLevel = {
+  id: "ra-7b-reihe",
+  titel: "Vorhersage: das Spektrum von Radium",
+  sim: SIM,
+  anknuepfung: "Ein altes Radiumpräparat enthält auch die Folgekerne seiner Zerfallsreihe. Was zeigt dann sein α-Spektrum?",
+  lernziel: "Du deutest ein α-Spektrum mit der zugehörigen Zerfallsreihe (gA).",
+  aufgabe: "Im Detektor liegt ein Radium-226-Präparat, viele Jahre alt. Sage voraus, wie sein Spektrum aussieht. Übernimm dann jede Linie in die Tabelle, berechne ihre Energie (Datenblatt) und setze die Zerfallsreihe zusammen.",
+  setup: { start: auf({ versuch: 3, quelle: 2, kanal: 500 }), gesperrt: [...FEST, "quelle"], werkzeuge: ["tabelle", "geraetedaten"] },
+  anzeigen: ["ra-sp", "ra-reihe"],
+  ziel: {
+    typ: "vorhersage",
+    vorhersage: { frage: "Wie viele α-Linien zeigt das Präparat?", optionen: ["genau eine Linie, nur vom Radium", "mehrere Linien, auch von Folgekernen", "ein breites Band ohne einzelne Linien"], richtig: 1 },
+    versuch: [
+      { messung: { spalte: "K", n: 4 }, beschreibung: "Du hast alle Linien übernommen", offen: "Übernimm jede Linie des Spektrums in die Tabelle." },
+      { groesse: "kette", wert: 6, tol: 0, beschreibung: "Du hast die Zerfallsreihe bis Pb-210 zusammengesetzt", offen: "Setze die Zerfallsreihe unter dem Spektrum bis zum Ende zusammen." },
+    ],
+    begruendung: {
+      frage: "Wie erklärst du die Linien?",
+      optionen: [
+        "Radium sendet α-Teilchen mit vier verschiedenen Energien aus, je nach Alter.",
+        "Die α-Teilchen verlieren im Detektor in vier festen Stufen ihre Energie.",
+        "Mehrere Kerne der Zerfallsreihe strahlen α, jeder mit seiner Energie.",
+      ],
+      richtig: 2,
+      rueckmeldungen: ["Vergleiche deine Energien mit dem Datenblatt: Gehören sie alle zu demselben Nuklid?", "Der Detektor misst die ganze Energie eines Teilchens. Schau, welche Nuklide im Datenblatt zu deinen Werten passen.", null],
+      erklaerung: "Im Präparat liegen Radium und seine Folgekerne nebeneinander. Jeder α-Strahler der Reihe liefert seine eigene Linie, seine Energie verrät ihn.",
+    },
+  },
+  tipps: ["Stelle die Markierung auf die Spitze jeder Linie und übernimm sie.", "Rechne jeden Kanal in eine Energie um und suche das Nuklid mit dieser Energie im Datenblatt.", "Kanal $700$ hätte zum Beispiel $700 \\cdot 0{,}00950\\,\\mathsf{MeV} = 6{,}65\\,\\mathsf{MeV}$. Beim α-Zerfall sinkt $Z$ um $2$, beim β⁻-Zerfall steigt $Z$ um $1$."],
+  fragen: { nachher: "In deiner Reihe stehen zwei β⁻-Zerfälle. Wo sind sie im α-Spektrum geblieben?" },
+  verstaendnis: {
+    frage: "Zu welchem Kern deiner Reihe gehört die Linie mit der größten Energie?",
+    optionen: ["zu Ra-226, dem Anfang der Reihe", "zu Po-214, spät in der Reihe", "zu Pb-214, einem β⁻-Strahler"],
+    richtig: 1,
+    erklaerung: "Die Energie einer Linie verrät das Nuklid, nicht seinen Platz in der Reihe. Und ein β⁻-Strahler liefert keine α-Linie.",
+  },
+  kriterien: "α-Spektrum über die Zerfallsreihe deuten. Fehlvorstellung: Alle Linien stammten vom Kern, nach dem das Präparat heißt.",
+  musterloesung: { zustand: { kette: 6 }, vorhersage: { wahl: 1, begruendung: 2 }, messreihe: [504, 578, 632, 809].map((kanal) => ({ kanal })) },
+};
+
 const E_DETEKTOR: ErklaerLevel = {
   art: "erklaeren",
   id: "ra-e-detektor",
@@ -388,6 +429,7 @@ const E_DETEKTOR: ErklaerLevel = {
     { typ: "text", text: "Nach einem Zerfall ist der Tochterkern oft noch angeregt. Er springt auf tiefere Stufen und sendet γ-Strahlung aus. Die Energie einer γ-Linie ist der Abstand zweier Stufen, so hat jedes Nuklid sein Muster." },
     { typ: "bild", bild: "radioaktivitaet-detektor" },
     { typ: "merke", text: "Ein Halbleiterdetektor misst die Energie jedes Teilchens. Kalibrieren: bekannte Energien gegen Kanäle auftragen, mit $E = m \\cdot K$ unbekannte Linien umrechnen. Scharfe Linien zeigen, dass Kerne nur bestimmte Energiestufen haben. γ entsteht beim Sprung eines angeregten Tochterkerns." },
+    { typ: "merke", text: "Im α-Spektrum gehört jede Linie zu einem α-Strahler der Zerfallsreihe. β-Zerfälle erzeugen keine α-Linie." },
   ],
   fragen: [
     {
@@ -436,10 +478,12 @@ const E_ABSCHIRMEN: ErklaerLevel = {
   anknuepfung: "Doppelter Abstand, ein Viertel der Rate. Gegen γ-Strahlung hilft außerdem Stoff im Weg.",
   lernziel: "Du rechnest mit dem Abstandsgesetz und erklärst die Halbwertsdicke (eA).",
   bloecke: [
-    { typ: "formel", tex: "Z(r) \\sim \\frac{1}{r^{2}}", text: "$Z$: Zählrate ohne Nulleffekt, $r$: Abstand von einem kleinen γ-Präparat. Gilt, solange der Stoff dazwischen kaum etwas aufnimmt." },
+    { typ: "formel", tex: "R(r) \\sim \\frac{1}{r^{2}}", text: "$R$: Zählrate ohne Nulleffekt, $r$: Abstand von einem kleinen γ-Präparat. Gilt, solange der Stoff dazwischen kaum etwas aufnimmt." },
     { typ: "text", text: "Blei dagegen nimmt γ-Strahlung weg. Jede Schicht gleicher Dicke lässt denselben Anteil durch, so wie beim Zerfall in gleichen Zeiten derselbe Anteil bleibt." },
     { typ: "formel", tex: "N(x) = N_{0} \\cdot \\left(\\frac{1}{2}\\right)^{\\frac{x}{d_{1/2}}}", text: "$x$: Dicke des Stoffs, $N_{0}$: Impulse ohne Stoff, $d_{1/2}$: **Halbwertsdicke**, also die Dicke, die die Hälfte durchlässt." },
-    { typ: "merke", text: "Abstandsgesetz: Die Zählrate $Z$ eines kleinen γ-Präparats ist zu $\\frac{1}{r^{2}}$ proportional ($r$: Abstand). Die Halbwertsdicke $d_{1/2}$ eines Stoffs ist die Dicke, nach der nur noch die Hälfte der γ-Strahlung durchkommt." },
+    { typ: "text", text: "$N$ gegen $x$ ergibt eine gebogene Kurve. Eine Gerade lässt sich besser prüfen. Dafür nimmst du auf beiden Seiten der Gleichung den natürlichen Logarithmus. Aus dem Produkt wird eine Summe, und der Exponent wird zum Faktor." },
+    { typ: "formel", tex: "\\ln(N) = \\ln(N_{0}) - \\frac{\\ln(2)}{d_{1/2}} \\cdot x", text: "Das Minus kommt von $\\ln(\\frac{1}{2}) = -\\ln(2)$. $\\ln(N)$ gegen $x$ ist also eine Gerade mit der Steigung $-\\frac{\\ln(2)}{d_{1/2}}$." },
+    { typ: "merke", text: "Abstandsgesetz: Die Zählrate $R$ eines kleinen γ-Präparats ist zu $\\frac{1}{r^{2}}$ proportional ($r$: Abstand). Die Halbwertsdicke $d_{1/2}$ eines Stoffs ist die Dicke, nach der nur noch die Hälfte der γ-Strahlung durchkommt. Trägt man $\\ln(N)$ gegen die Dicke $x$ auf, entsteht eine Gerade mit der Steigung $-\\frac{\\ln(2)}{d_{1/2}}$." },
   ],
   fragen: [
     {
@@ -467,7 +511,7 @@ const E_TOCHTER: ErklaerLevel = {
   bloecke: [
     { typ: "text", text: "Ist der Tochterkern selbst radioaktiv, passiert in jedem Zeitschritt zweierlei. Die Mutter erzeugt neue Tochterkerne, und ein Teil der Töchter zerfällt weiter." },
     { typ: "formel", tex: "\\begin{aligned} \\Delta N_{M} &= -\\lambda_{M} \\cdot N_{M} \\cdot \\Delta t \\\\ \\Delta N_{T} &= +\\lambda_{M} \\cdot N_{M} \\cdot \\Delta t - \\lambda_{T} \\cdot N_{T} \\cdot \\Delta t \\end{aligned}", text: "$N_{M}$, $N_{T}$: Zahl der Mutter- und Tochterkerne, $\\lambda$: Zerfallskonstanten. Nach jedem Schritt rechnest du mit den neuen Zahlen weiter." },
-    { typ: "bild", bild: "radioaktivitaet-tochter" },
+    { typ: "bild", bild: "radioaktivitaet-tochter", unterschrift: "Rechne zwei Zeilen selbst. Dann passt du das Modell an Messpunkte an." },
     { typ: "merke", text: "Mutter-Tochter-Zerfall: Die Tochter wächst, solange mehr Kerne entstehen als zerfallen, und nimmt danach ab. Berechnet wird das Schritt für Schritt aus den Änderungen $\\Delta N$." },
   ],
   fragen: [{
@@ -475,8 +519,43 @@ const E_TOCHTER: ErklaerLevel = {
     optionen: ["$170$", "$190$", "$200$"],
     richtig: 0,
     erklaerung: "Im zweiten Schritt leben nur noch $900$ Mutterkerne, und von den ersten Töchtern zerfällt schon ein Fünftel.",
+  }, {
+    frage: "Ein Kondensator entlädt sich. Je Zeitschritt fließt der Anteil $0{,}1$ der noch vorhandenen Ladung ab. Zu Beginn sind es $100\\,\\mathsf{\\mu C}$. Wie viel ist nach zwei Schritten übrig?",
+    optionen: ["$81\\,\\mathsf{\\mu C}$", "$80\\,\\mathsf{\\mu C}$", "$90\\,\\mathsf{\\mu C}$"],
+    richtig: 0,
+    erklaerung: "Jeder Schritt rechnet mit der Ladung, die dann noch da ist. Der zweite Schritt nimmt deshalb weniger weg als der erste.",
   }],
-  kriterien: "Differenzenverfahren beim Mutter-Tochter-Zerfall.",
+  kriterien: "Differenzenverfahren beim Mutter-Tochter-Zerfall und Übertragung auf die Entladung eines Kondensators.",
+};
+
+const E_KERN: ErklaerLevel = {
+  art: "erklaeren",
+  id: "ra-e-kern",
+  titel: "Nukleonen im Potenzialtopf",
+  anknuepfung: "γ-Linien zeigen: Auch ein Kern hat nur bestimmte Energien. Wie groß sind sie, und warum?",
+  lernziel: "Du schätzt mit dem Potenzialtopf die Größenordnung der Energien im Atomkern ab (eA).",
+  bloecke: [
+    { typ: "text", text: "Protonen und Neutronen heißen zusammen **Nukleonen**. Die Kernkraft hält sie auf engem Raum fest. Wie beim Elektron in der Hülle passen dann nur bestimmte Wellen hinein." },
+    { typ: "formel", tex: "E_{n} = \\frac{h^{2}}{8 \\cdot m \\cdot L^{2}} \\cdot n^{2}", text: "Eindimensionaler Potenzialtopf. $m$: Masse des Teilchens, $L$: Breite des Topfes, $h$: plancksches Wirkungsquantum, $n$: Quantenzahl" },
+    { typ: "bild", bild: "radioaktivitaet-kerntopf" },
+    { typ: "text", text: "Das Modell ist grob: Die Kernkraft bildet keine unendlich hohen Wände, und ein Kern hat drei Raumrichtungen. Es liefert nur die Größenordnung. Gemessene γ-Linien liegen meist zwischen etwa $0{,}1$ und einigen $\\mathsf{MeV}$." },
+    { typ: "merke", text: "Nukleonen im Kern haben nur bestimmte Energien. Der eindimensionale Potenzialtopf mit $E_{n} = \\frac{h^{2}}{8 \\cdot m \\cdot L^{2}} \\cdot n^{2}$ ($m$: Masse des Nukleons, $L$: etwa der Kerndurchmesser) zeigt: Kernenergien liegen im $\\mathsf{MeV}$-Bereich, Energien der Atomhülle im $\\mathsf{eV}$-Bereich. Deshalb liegen auch die γ-Linien bei $\\mathsf{MeV}$." },
+  ],
+  fragen: [
+    {
+      frage: "Ein Proton in einem Kern hat im Topfmodell $E_{1} \\approx 2\\,\\mathsf{MeV}$. Es springt von $n = 2$ nach $n = 1$. Welche Energie hat das γ-Teilchen?",
+      optionen: ["etwa $6\\,\\mathsf{MeV}$", "etwa $2\\,\\mathsf{MeV}$", "etwa $8\\,\\mathsf{MeV}$"],
+      richtig: 0,
+      erklaerung: "Das Teilchen trägt den Unterschied der beiden Niveaus. $E_{2}$ ist viermal so groß wie $E_{1}$.",
+    },
+    {
+      frage: "Ein Kern ist doppelt so breit. Was geschieht im Modell mit den Energien seiner Nukleonen?",
+      optionen: ["Sie werden ein Viertel so groß.", "Sie werden halb so groß.", "Sie werden viermal so groß."],
+      richtig: 0,
+      erklaerung: "Die Breite steht im Nenner und wird quadriert. Mehr Platz bedeutet eine längere Welle und weniger Energie.",
+    },
+  ],
+  kriterien: "Größenordnung der Energie bei Kernprozessen mit dem Potenzialtopfmodell.",
 };
 
 const L_ABSTAND: KursLevel = {
@@ -501,7 +580,7 @@ const L_ABSTAND: KursLevel = {
       ],
       richtig: 1,
       rueckmeldungen: ["γ-Strahlung wird von Luft kaum gebremst. Überlege, wie sich das Bündel mit dem Abstand aufweitet.", null, "γ-Strahlung zerfällt nicht auf dem Weg. Überlege, auf welcher Fläche sie ankommt."],
-      erklaerung: "Stelle dir die Strahlung auf einer Kugelschale um das Präparat vor.",
+      erklaerung: "Bei doppeltem Abstand blieb ohne Nulleffekt etwa ein Viertel. Dieselbe Strahlung verteilt sich auf eine Kugelfläche, die mit $r^{2}$ wächst. Beim doppelten Abstand ist sie also viermal so groß.",
     },
   },
   tipps: ["Vergleiche $N_{n}$ bei $5$ und $10\\,\\mathsf{cm}$.", "Die Oberfläche einer Kugel wächst mit $r^{2}$.", "Stelle $5\\,\\mathsf{cm}$, $10\\,\\mathsf{cm}$ und $20\\,\\mathsf{cm}$ ein, warte auf „fertig“ und übernimm."],
@@ -584,7 +663,7 @@ const E_EXP: ErklaerLevel = {
   kriterien: "e-Funktion, Differenzenverfahren, Grenzen durch Zufall, Wurzel-N.",
 };
 
-export const RA_LEVEL: KursLevel[] = [L_NULL, L_PAPIER, L_MAGNET, L_X, L_ZERFALL, L_HALBWERT, L_ALPHA, L_ABSTAND, L_DICKE];
+export const RA_LEVEL: KursLevel[] = [L_NULL, L_PAPIER, L_MAGNET, L_X, L_ZERFALL, L_HALBWERT, L_ALPHA, L_REIHE, L_ABSTAND, L_DICKE];
 
 export const KURS: KursDef = {
   beschreibung: "Strahlung mit Zählrohr und Detektor nachweisen, unterscheiden und messen.",
@@ -606,8 +685,8 @@ export const KURS: KursDef = {
     {
       id: "ra-k-energie", titel: "Energie", lernziel: "Du misst die Energie von Kernstrahlung und deutest Spektren.",
       frage: "Wie viel Energie trägt die Strahlung?",
-      fazit: "Ein Halbleiterdetektor misst die Energie. Scharfe Linien zeigen Energiestufen im Kern und sind der Fingerabdruck des Nuklids.",
-      level: [L_ALPHA, E_DETEKTOR],
+      fazit: "Ein Halbleiterdetektor misst die Energie. Scharfe Linien sind der Fingerabdruck eines Nuklids, ein α-Spektrum verrät so die α-Strahler einer Zerfallsreihe.",
+      level: [L_ALPHA, L_REIHE, E_DETEKTOR],
     },
     {
       id: "ra-k-schutz", titel: "Abschirmen und Rechnen", lernziel: "Du beschreibst Abstand, Abschirmung und Zerfall mit Funktionen.",
@@ -615,6 +694,13 @@ export const KURS: KursDef = {
       fazit: "Der Abstand wirkt quadratisch, Blei exponentiell. Die Formeln gelten im Mittel, der einzelne Zerfall bleibt Zufall.",
       niveau: "eA",
       level: [E_BRAGG, L_ABSTAND, E_ABSCHIRMEN, L_DICKE, E_EXP, E_TOCHTER],
+    },
+    {
+      id: "ra-k-kern", titel: "Energien im Kern", lernziel: "Du schätzt die Energien im Atomkern mit dem Potenzialtopf ab.",
+      frage: "Warum liegen die Energien im Kern so viel höher als in der Atomhülle?",
+      fazit: "Nukleonen sind auf viel engerem Raum eingesperrt als Elektronen, deshalb liegen ihre Energien im MeV-Bereich. Genaue Werte liefert dieses einfache Modell nicht.",
+      niveau: "eA",
+      level: [E_KERN],
     },
   ],
 };

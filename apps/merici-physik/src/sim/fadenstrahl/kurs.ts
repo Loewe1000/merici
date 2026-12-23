@@ -1,8 +1,8 @@
 // Kurs „Elektronen im Magnetfeld“ am Fadenstrahlrohr: eine Untersuchung zur Frage, wie man die Masse eines Elektrons bestimmt.
 //   1 Strahl und Kreisbahn (gA): Strahl, Kreisbahn, Fehlersuche Kolben gedreht, Lorentzkraft
 //   2 Was die Größe des Kreises bestimmt (gA): Vorhersage Strom, Untersuchung, Vorhersage Spannung, Kreisbahn, Energiesatz, Marke (zweite Marke freiwillig)
-//   3 Vom Kreis zur Masse (gA): Fehlersuche Heizung (freiwillig), Ablesen, eigene Messreihe (Messauftrag), Auswertungsweg, andere Teilchen
-//   4 Die Masse selbst bestimmen (eA): schräger Start, Herleitung der Formel für e/m, e/m aus der Steigung (Messauftrag), Masse aus zweiter Messreihe, Zusammenfassung mit Genauigkeit
+//   3 Radien messen, Teilchen trennen (gA): Fehlersuche Heizung (freiwillig), Ablesen, eigene Messreihe (Messauftrag), andere Teilchen
+//   4 Die Masse selbst bestimmen (eA): Auswertungsweg, Herleitung der Formel für e/m, e/m aus der Steigung (Messauftrag), Masse aus zweiter Messreihe, schräger Start, Zusammenfassung mit Genauigkeit
 // Messen heißt hier ablesen: In den Leveln mit Zustand `ablesen` (1 mit Hilfslinie, 2 ohne) liest das Kind den Durchmesser an der Skala, rechnet r = d : 2 und trägt r ein.
 // Jedes Level hat Lernziel, drei Tipps (vom Allgemeinen zum Konkreten), meist eine Verständnisfrage und eine Musterlösung, die der Selbsttest gegen das Ziel prüft.
 // Statuszeile und Ziel-Beschreibungen ohne $…$: sie erscheinen auch in der Rückmeldung als reiner Text.
@@ -200,7 +200,7 @@ const L_VORHERSAGE_I: KursLevel = {
   tipps: [
     "Stelle den Strom höher und vergleiche den Kreis mit dem Bild vorher.",
     "Das Magnetfeld ist proportional zum Strom. Überlege, was ein stärkeres Feld mit der Kraft auf die Elektronen macht und ob sich dabei auch ihre Geschwindigkeit ändert.",
-    "Die Lorentzkraft $F = e \\cdot v \\cdot B$ zwingt den Strahl auf die Kreisbahn. Was ändert sich an dieser Kraft, wenn $B$ doppelt so groß ist, $v$ aber gleich bleibt?",
+    "Die Lorentzkraft $F_{L} = e \\cdot v \\cdot B$ zwingt den Strahl auf die Kreisbahn. Was ändert sich an dieser Kraft, wenn $B$ doppelt so groß ist, $v$ aber gleich bleibt?",
   ],
   verstaendnis: {
     frage: "Du willst den Radius auf ein Viertel verkleinern, ohne $U_B$ zu ändern. Was machst du mit dem Spulenstrom?",
@@ -603,11 +603,11 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     lernziel: "Du erklärst, dass die Lorentzkraft senkrecht auf der Geschwindigkeit und senkrecht auf dem Magnetfeld steht, bestimmst ihre Richtung mit der Drei-Finger-Regel und weißt, dass sie die Elektronen nur ablenkt.",
     anknuepfung: "Bei $0^{\\circ}$ lief der Strahl geradeaus, bei $90^{\\circ}$ im Kreis. Welche Kraft steckt dahinter, und wovon hängt sie ab?",
     bloecke: [
-      { typ: "text", text: "Die Kraft auf bewegte Ladungen im Magnetfeld heißt Lorentzkraft. Sie steht immer senkrecht auf der Geschwindigkeit $\\vec{v}$ und senkrecht auf dem Magnetfeld $\\vec{B}$.\nDie Richtung liefert die Drei-Finger-Regel: Daumen in Bewegungsrichtung einer positiven Ladung, Zeigefinger in Feldrichtung. Der Mittelfinger der rechten Hand zeigt dann die Kraft.\nElektronen sind negativ, ihre Kraft zeigt genau andersherum. Nimm für sie die linke Hand, mit dem Daumen in Flugrichtung." },
+      { typ: "text", text: "Die Kraft auf bewegte Ladungen im Magnetfeld heißt Lorentzkraft. Sie steht immer senkrecht auf der Geschwindigkeit $\\vec{v}$ und senkrecht auf dem Magnetfeld $\\vec{B}$.\nDie Richtung liefert die Drei-Finger-Regel: Daumen in Bewegungsrichtung einer positiven Ladung, Zeigefinger in Feldrichtung. Der Mittelfinger der rechten Hand zeigt dann die Kraft.\nElektronen sind negativ, ihre Kraft zeigt genau andersherum. Für Elektronen nimmst du die linke Hand, Daumen in Flugrichtung. Dasselbe liefert die rechte Hand mit dem Daumen entgegen der Flugrichtung." },
       { typ: "bild", bild: "fadenstrahl-kraftrichtung", unterschrift: "Gleiche Geschwindigkeit, gleiches Feld: Bei der positiven Ladung zeigt die Kraft nach rechts, beim Elektron nach links. Das Magnetfeld zeigt aus der Zeichenebene heraus, dargestellt durch Kreise mit Punkt." },
-      { typ: "formel", tex: "F = e \\cdot v \\cdot B \\cdot \\sin(\\alpha)", text: "Betrag der Lorentzkraft auf ein Elektron. $e$ ist die Elementarladung, $v$ der Betrag der Geschwindigkeit, $B$ die magnetische Flussdichte und $\\alpha$ der Winkel zwischen $\\vec{v}$ und $\\vec{B}$. Nur der Anteil von $\\vec{v}$ senkrecht zum Feld erzeugt eine Kraft." },
+      { typ: "formel", tex: "F_{L} = e \\cdot v \\cdot B \\cdot \\sin(\\alpha)", text: "Betrag der Lorentzkraft auf ein Elektron. $e$ ist die Elementarladung, $v$ der Betrag der Geschwindigkeit, $B$ die magnetische Flussdichte und $\\alpha$ der Winkel zwischen $\\vec{v}$ und $\\vec{B}$. Nur der Anteil von $\\vec{v}$ senkrecht zum Feld erzeugt eine Kraft. Beim Leiter im Magnetfeld heißt derselbe Winkel oft $\\theta$." },
       { typ: "bild", bild: "fadenstrahl-bahnpunkt", unterschrift: "Wähle verschiedene Orte auf der Bahn, das Elektron läuft gegen den Uhrzeigersinn. Überall zeigt die Kraft zum Mittelpunkt." },
-      { typ: "merke", text: "Der Strahl: Die geheizte Kathode setzt Elektronen frei, die Spannung $U_{B}$ beschleunigt sie, und die schnellen Elektronen regen das Restgas zum Leuchten an.\nDrei-Finger-Regel für Elektronen: linke Hand, Daumen in Flugrichtung, Zeigefinger in Richtung von $\\vec{B}$, der Mittelfinger zeigt die Kraft.\nDie Lorentzkraft steht senkrecht auf $\\vec{v}$ und senkrecht auf $\\vec{B}$. Sie lenkt die Elektronen nur ab und ändert den Betrag von $v$ nicht.\nBei $\\alpha = 90^{\\circ}$ ist die Kraft am größten. Fliegt ein Elektron längs der Feldlinien ($\\alpha = 0^{\\circ}$), ist $F = 0$, und es fliegt geradeaus weiter." },
+      { typ: "merke", text: "Der Strahl: Die geheizte Kathode setzt Elektronen frei, die Spannung $U_{B}$ beschleunigt sie, und die schnellen Elektronen regen das Restgas zum Leuchten an.\nDrei-Finger-Regel für Elektronen: linke Hand, Daumen in Flugrichtung, Zeigefinger in Richtung von $\\vec{B}$, der Mittelfinger zeigt die Kraft.\nDie Lorentzkraft steht senkrecht auf $\\vec{v}$ und senkrecht auf $\\vec{B}$. Sie lenkt die Elektronen nur ab und ändert den Betrag von $v$ nicht.\nBei $\\alpha = 90^{\\circ}$ ist die Kraft am größten. Fliegt ein Elektron längs der Feldlinien ($\\alpha = 0^{\\circ}$), ist $F_{L} = 0$, und es fliegt geradeaus weiter." },
     ],
     fragen: [
       {
@@ -631,7 +631,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
         erklaerung: "Eine Kraft senkrecht zur Bewegung beschleunigt nicht in Flugrichtung und bremst auch nicht. Sie dreht nur die Geschwindigkeit. Dabei kann sie sehr stark sein, wie der enge Kreis zeigt, und sie wirkt auf der ganzen Bahn.",
       },
     ],
-    kriterien: "Lorentzkraft qualitativ und als Betrag: Richtung mit der Drei-Finger-Regel (rechte Hand für positive Ladung, linke Hand für Elektronen), $F = e \\cdot v \\cdot B \\cdot \\sin(\\alpha)$, Kraft senkrecht zu $\\vec{v}$ ändert nur die Richtung. Das Bild zeigt das Feld aus der Zeichenebene heraus. Typische Fehlvorstellungen: Die Kraft zeige in Richtung der Feldlinien oder das Magnetfeld mache die Elektronen schneller. Erklärt, was die Fehlersuche mit $\\alpha = 0^{\\circ}$ gezeigt hat.",
+    kriterien: "Lorentzkraft qualitativ und als Betrag: Richtung mit der Drei-Finger-Regel (rechte Hand für positive Ladung, linke Hand für Elektronen), $F_{L} = e \\cdot v \\cdot B \\cdot \\sin(\\alpha)$, Kraft senkrecht zu $\\vec{v}$ ändert nur die Richtung. Das Bild zeigt das Feld aus der Zeichenebene heraus. Typische Fehlvorstellungen: Die Kraft zeige in Richtung der Feldlinien oder das Magnetfeld mache die Elektronen schneller. Erklärt, was die Fehlersuche mit $\\alpha = 0^{\\circ}$ gezeigt hat.",
   },
   {
     art: "erklaeren",
@@ -716,7 +716,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     bloecke: [
       { typ: "text", text: "Zwei gleiche Spulen im Abstand ihres Radius $R$ heißen Helmholtzspulen. Zwischen ihnen ist das Feld fast homogen, deshalb hat $B$ auf der ganzen Kreisbahn denselben Wert." },
       { typ: "bild", bild: "fadenstrahl-spulen", unterschrift: "Helmholtzspulen von der Seite gesehen, schematisch. Die Feldlinien im Kolben sind parallel und gleich dicht." },
-      { typ: "formel", tex: "B = \\left(\\frac{4}{5}\\right)^{\\frac{3}{2}} \\cdot \\frac{\\mu_{0} \\cdot n \\cdot I}{R}", text: "Feld zwischen den Spulen mit $\\mu_{0} = 1{,}26 \\cdot 10^{-6}\\,\\mathsf{\\frac{V \\cdot s}{A \\cdot m}}$, $n = 130$ Windungen je Spule, Radius $R = 0{,}15\\,\\mathsf{m}$ und Spulenstrom $I$. Bei $I = 1\\,\\mathsf{A}$ ist $B$ etwa $0{,}78\\,\\mathsf{mT}$." },
+      { typ: "formel", tex: "B = \\left(\\frac{4}{5}\\right)^{\\frac{3}{2}} \\cdot \\frac{\\mu_{0} \\cdot N \\cdot I}{R}", text: "Feld zwischen den Spulen mit $\\mu_{0} = 1{,}26 \\cdot 10^{-6}\\,\\mathsf{\\frac{V \\cdot s}{A \\cdot m}}$, $N = 130$ Windungen je Spule, Radius $R = 0{,}15\\,\\mathsf{m}$ und Spulenstrom $I$. Bei $I = 1\\,\\mathsf{A}$ ist $B$ etwa $0{,}78\\,\\mathsf{mT}$." },
       { typ: "formel", tex: "\\frac{e}{m} = \\frac{2 \\cdot U_{B}}{r^{2} \\cdot B^{2}}", text: "$U_{B}$ ist die Beschleunigungsspannung, $r$ der Radius und $B$ das Feld. Sie entsteht, wenn du $v$ aus der Kreisbahn in den Energiesatz einsetzt. Mit der Steigung $a$ der Geraden von $r^{2}$ gegen $U_{B}$ wird daraus $\\frac{e}{m} = \\frac{2}{a \\cdot B^{2}}$. Die Gerade nutzt alle Messpunkte." },
       { typ: "bild", bild: "fadenstrahl-em", unterschrift: "Wähle einen Messpunkt. Der Radius ist auf 1 mm gerundet, wie bei einer Ablesung. Je größer der Kreis, desto weniger streut das Ergebnis." },
       { typ: "text", text: "Am echten Rohr liegt die Skala hinter dem Strahl. Schaust du schräg darauf, liest du falsch ab: Das heißt Parallaxe. Ein Spiegel hinter der Skala hilft, wenn du den Strahl mit seinem Spiegelbild zur Deckung bringst." },
@@ -744,14 +744,14 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
         erklaerung: "Ein Fehler von $1\\,\\mathsf{mm}$ sind bei $r = 3\\,\\mathsf{cm}$ etwa 3 %, bei $r = 6\\,\\mathsf{cm}$ nur etwa 1,5 %. Das Feld ist im ganzen Kolben nahezu gleich, auch bei kleinen Kreisen. Der Energiesatz gilt für jede Spannung.",
       },
     ],
-    kriterien: "Helmholtzfeld $B = \\left(\\frac{4}{5}\\right)^{\\frac{3}{2}} \\cdot \\frac{\\mu_{0} \\cdot n \\cdot I}{R}$, Radius an der Skala ablesen ($r = \\frac{d}{2}$) und $\\frac{e}{m} = \\frac{2}{a \\cdot B^{2}}$ aus der Steigung von $r^{2}$ gegen $U_{B}$. Bereitet das Level „e/m aus der Steigung bestimmen“ vor; die Rechnung dort bleibt dem Kind überlassen. Das Widget rechnet nur einen Einzelpunkt und zeigt den Einfluss der Ablesegenauigkeit.",
+    kriterien: "Helmholtzfeld $B = \\left(\\frac{4}{5}\\right)^{\\frac{3}{2}} \\cdot \\frac{\\mu_{0} \\cdot N \\cdot I}{R}$, Radius an der Skala ablesen ($r = \\frac{d}{2}$) und $\\frac{e}{m} = \\frac{2}{a \\cdot B^{2}}$ aus der Steigung von $r^{2}$ gegen $U_{B}$. Bereitet das Level „e/m aus der Steigung bestimmen“ vor; die Rechnung dort bleibt dem Kind überlassen. Das Widget rechnet nur einen Einzelpunkt und zeigt den Einfluss der Ablesegenauigkeit.",
   },
   {
     art: "erklaeren",
     id: "fadenstrahl-e-herleitung",
     titel: "Woher kommt die Formel für e/m?",
     lernziel: "Du leitest $\\frac{e}{m} = \\frac{2 \\cdot U_{B}}{r^{2} \\cdot B^{2}}$ aus der Kreisbahn und dem Energiesatz her und begründest jeden Schritt (eA).",
-    anknuepfung: "Zurück zum senkrechten Start. Die Formel für $\\frac{e}{m}$ kennst du schon: Jetzt leitest du sie selbst her.",
+    anknuepfung: "Die Formel für $\\frac{e}{m}$ steht jetzt da. Woher sie kommt, leitest du selbst her.",
     bloecke: [
       { typ: "text", text: "Du kennst zwei Beziehungen für dasselbe Elektron: die Kreisbahn und den Energiesatz. In beiden steckt die Geschwindigkeit $v$.\nDas Tempo kannst du nicht messen. Deshalb bringst du $v$ aus den Gleichungen heraus." },
       { typ: "formel", tex: "e \\cdot v \\cdot B = \\frac{m \\cdot v^{2}}{r} \\quad\\Rightarrow\\quad v = \\frac{e \\cdot B \\cdot r}{m}", text: "Schritt 1: Die Lorentzkraft liefert die Zentripetalkraft. Teile durch $v$ und löse nach $v$ auf." },
@@ -788,7 +788,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     id: "fadenstrahl-e-teilchen",
     titel: "Andere Teilchen, andere Kreise",
     lernziel: "Du überträgst die Überlegungen zum Elektron auf andere geladene Teilchen und erklärst, wie man Teilchen nach ihrer Masse trennen kann (gA).",
-    anknuepfung: "Aus dem Kreis folgt die Masse des Elektrons. Klappt das auch mit anderen geladenen Teilchen?",
+    anknuepfung: "Im Radius steckt neben der Spannung auch die Masse. Was heißt das für andere geladene Teilchen?",
     bloecke: [
       { typ: "text", text: "Für jedes geladene Teilchen gilt dasselbe: Die Spannung beschleunigt es, das Magnetfeld zwingt es auf einen Kreis. Nur seine Ladung $q$ und seine Masse $m$ sind andere." },
       { typ: "formel", tex: "r = \\frac{1}{B} \\cdot \\sqrt{\\frac{2 \\cdot m \\cdot U_{B}}{q}}", text: "Radius für ein Teilchen der Masse $m$ und der Ladung $q$, das mit der Spannung $U_{B}$ beschleunigt wurde und senkrecht in das Feld $B$ fliegt." },
@@ -841,8 +841,8 @@ const erkl = (id: string) => ERKLAER_LEVEL.find((l) => l.id === id)!;
 /** Der Kurs „Elektronen im Magnetfeld“: Reihenfolge der Kapitel und Level */
 export const KURS: KursDef = {
   beschreibung: "Du erzeugst einen Elektronenstrahl, lenkst ihn im Magnetfeld auf eine Kreisbahn und bestimmst aus dem Kreis die Masse des Elektrons.",
-  leitfrage: "Wie bestimmt man die Masse eines Elektrons, das man auf keine Waage legen kann?",
-  antwort: "Man beschleunigt Elektronen mit einer bekannten Spannung $U_{B}$ und zwingt sie mit einem bekannten Magnetfeld $B$ auf einen Kreis. Je träger ein Elektron ist, desto größer wird dieser Kreis, und aus $U_{B}$, $B$ und dem gemessenen Radius $r$ folgt die spezifische Ladung $\\frac{e}{m} = \\frac{2 \\cdot U_{B}}{r^{2} \\cdot B^{2}}$. Die Ladung $e$ kennt man aus einem anderen Versuch, damit ergibt sich die Masse: nur etwa $10^{-30}\\,\\mathsf{kg}$.",
+  leitfrage: "Was verrät eine Kreisbahn über ein Elektron, das man auf keine Waage legen kann?",
+  antwort: "Die Lorentzkraft zwingt schnelle Elektronen im Magnetfeld auf einen Kreis mit dem Radius $r = \\frac{m \\cdot v}{e \\cdot B}$. Er wächst mit der Masse $m$ und mit der Spannung $U_{B}$ und sinkt mit dem Feld $B$, deshalb trennt man so Teilchen nach ihrer Masse. Wie man daraus die Masse selbst berechnet, gehört zum erhöhten Niveau.",
   kapitel: [
     {
       id: "faden-kreisbahn",
@@ -862,20 +862,20 @@ export const KURS: KursDef = {
     },
     {
       id: "faden-messen",
-      titel: "Vom Kreis zur Masse",
-      lernziel: "Du liest Radien an der Skala ab, nimmst eine Messreihe auf, erklärst, wie daraus die Masse folgt, und überträgst das auf andere Teilchen (gA).",
-      frage: "Wie wird aus einem Kreis eine Masse?",
-      fazit: "Aus Spannung, Feld und abgelesenem Radius folgt $\\frac{e}{m}$, und mit der Elementarladung $e$ die Masse. Deine Messreihe liefert dafür die Steigung, und dasselbe Prinzip trennt auch andere Teilchen nach ihrer Masse.",
-      level: [L_FEHLER_HEIZUNG, L_ABLESEN, L_MESSREIHE, erkl("fadenstrahl-e-auswertung"), erkl("fadenstrahl-e-teilchen")],
+      titel: "Radien messen, Teilchen trennen",
+      lernziel: "Du liest Radien an der Skala ab, nimmst eine Messreihe auf und überträgst das Ergebnis auf andere Teilchen (gA).",
+      frage: "Wie genau hängt der Radius von der Spannung ab, und was verrät er über ein Teilchen?",
+      fazit: "Deine Messreihe zeigt $r^{2} \\sim U_{B}$, also $r \\sim \\sqrt{U_{B}}$. Bei gleicher Spannung und gleichem Feld läuft ein schwereres Teilchen mit gleicher Ladung auf einem größeren Kreis: So trennt man Teilchen nach ihrer Masse.",
+      level: [L_FEHLER_HEIZUNG, L_ABLESEN, L_MESSREIHE, erkl("fadenstrahl-e-teilchen")],
     },
     {
       id: "faden-masse",
       titel: "Die Masse selbst bestimmen",
       lernziel: "Du deutest die Bahn bei schrägem Start, leitest die Formel für $\\frac{e}{m}$ her, bestimmst mit einer eigenen Messreihe die spezifische Ladung und die Masse des Elektrons und schätzt die Genauigkeit ab (eA).",
       niveau: "eA",
-      frage: "Was passiert bei schrägem Start, und wie genau kannst du die Masse selbst bestimmen?",
-      fazit: "Schräg gestartete Elektronen laufen auf einer Schraubenbahn und folgen denselben Regeln. Eine Ausgleichsgerade über mehrere Radien liefert die Masse auf wenige Prozent.",
-      level: [L_SCHRAUBE, erkl("fadenstrahl-e-herleitung"), L_EM, L_MASSE, erkl("fadenstrahl-e-genau")],
+      frage: "Wie groß ist die Masse eines Elektrons, und was passiert bei schrägem Start?",
+      fazit: "Eine Ausgleichsgerade über mehrere Radien liefert die Masse auf wenige Prozent. Schräg gestartete Elektronen laufen auf einer Schraubenbahn und folgen denselben Regeln.",
+      level: [erkl("fadenstrahl-e-auswertung"), erkl("fadenstrahl-e-herleitung"), L_EM, L_MASSE, L_SCHRAUBE, erkl("fadenstrahl-e-genau")],
     },
   ],
 };

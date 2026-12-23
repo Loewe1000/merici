@@ -1,4 +1,4 @@
-// Ablesen statt Übernehmen (Plan: docs/physik/plan/MESSEN-REALISTISCH.md): reine Rechnung, ohne Darstellung, läuft in Node.
+// Ablesen statt Übernehmen: reine Rechnung, ohne Darstellung, läuft in Node.
 //   1. Prüfung einer Ablesung gegen Sollwert und Toleranz (`pruefeAblesung`): nennt die Art des Fehlers, nie den Sollwert
 //   2. Geometrie einer linearen Skala mit Lupe (`lupenFenster`, `lupeStriche`, `lupeX`), die Darstellung steht in ui/AbleseLupe.tsx
 //   3. Kleinigkeiten: Rundung auf Skalenteile, Parallaxe, Toleranz je Niveau
@@ -44,6 +44,13 @@ function zehnerPotenz(verhaeltnis: number, spiel: number): number | null {
   return Math.abs(l - k) <= spiel ? k : null;
 }
 
+/** Rückmeldung bei doppeltem oder halbem Wert: Von einer Skala ist nur die Rede, wo es eine gibt (nicht bei Ziffernanzeigen oder gerechneten Werten) */
+const faktorZwei = (wie: "doppelt" | "halb", art: AblesArt): string => {
+  const wert = `Dein Wert ist ungefähr ${wie} so groß`;
+  if (art === "digital") return `${wert} wie die Zahl in der Anzeige. Lies die Anzeige neu ab.`;
+  return art === "laenge" || art === "nonius" || art === "instrument" ? `${wert} wie die Stelle auf der Skala. Prüfe, wo du abgelesen hast.` : `${wert}. Prüfe, wo du abgelesen hast.`;
+};
+
 /**
  * Ablesung prüfen. `soll` und `tol` in derselben Einheit wie `eingabe` (SI oder Anzeige, gleichgültig). `art` bestimmt die Rückmeldungen:
  * „radius“ erkennt den Durchmesser, „zaehler“ meldet Zählfehler, „laenge“ und „allgemein“ nur Faktor und Richtung.
@@ -67,8 +74,8 @@ export function pruefeAblesung(soll: number, tol: number, eingabe: number, art: 
     const spiel = Math.min(0.15, 0.08 + t / Math.abs(soll));
     const k = zehnerPotenz(v, 0.1);
     if (k !== null) return { ok: false, fehler: k > 0 ? "einheit-gross" : "einheit-klein", hinweis: `Prüfe die Einheit: Dein Wert ist ungefähr um den Faktor ${10 ** Math.abs(k)} ${k > 0 ? "zu groß" : "zu klein"}.` };
-    if (Math.abs(v / 2 - 1) <= spiel) return { ok: false, fehler: "durchmesser", hinweis: art === "radius" ? "Du hast wahrscheinlich den Durchmesser statt des Radius eingetragen." : art === "perioden" ? "Dein Wert ist ungefähr doppelt so groß. Hast du durch die Zahl der Perioden geteilt?" : "Dein Wert ist ungefähr doppelt so groß wie die Stelle auf der Skala. Prüfe, wo du abgelesen hast." };
-    if (Math.abs(v * 2 - 1) <= spiel) return { ok: false, fehler: "halb", hinweis: art === "radius" ? "Dein Wert ist ungefähr halb so groß wie der Radius. Prüfe, ob du den Radius schon halbiert hast." : "Dein Wert ist ungefähr halb so groß wie die Stelle auf der Skala. Prüfe, wo du abgelesen hast." };
+    if (Math.abs(v / 2 - 1) <= spiel) return { ok: false, fehler: "durchmesser", hinweis: art === "radius" ? "Du hast wahrscheinlich den Durchmesser statt des Radius eingetragen." : art === "perioden" ? "Dein Wert ist ungefähr doppelt so groß. Hast du durch die Zahl der Perioden geteilt?" : faktorZwei("doppelt", art) };
+    if (Math.abs(v * 2 - 1) <= spiel) return { ok: false, fehler: "halb", hinweis: art === "radius" ? "Dein Wert ist ungefähr halb so groß wie der Radius. Prüfe, ob du den Radius schon halbiert hast." : faktorZwei("halb", art) };
   }
   const gross = abw > 0;
   // Ziffernanzeige: Die Toleranz ist kaum größer als eine Ziffer, „weit daneben“ erst ab 5 % Abweichung

@@ -20,7 +20,7 @@ export const AKUSTIK_LEVEL: KursLevel[] = [
     ziel: {
       typ: "zustand",
       bedingungen: [
-        { groesse: "perioden", wert: 3, tol: 1.6, beschreibung: "Zwei bis vier Schwingungen sind zu sehen", zuViel: "Die Schwingungen stehen noch zu dicht. Stell weniger Zeit je Kästchen ein", zuWenig: "Du siehst weniger als eine ganze Kurve mehrfach. Stell mehr Zeit je Kästchen ein" },
+        { groesse: "perioden", wert: 3, tol: 1.6, beschreibung: "Zwei bis vier Schwingungen sind zu sehen", zuViel: "Die Schwingungen stehen noch zu dicht. Stell weniger Zeit je Kästchen ein", zuWenig: "Du siehst noch nicht einmal zwei ganze Schwingungen. Stell mehr Zeit je Kästchen ein" },
         { groesse: "hoehe", wert: 3, tol: 1.01, beschreibung: "Die Kurve ist zwei bis vier Kästchen hoch", zuViel: "Die Kurve ist zu hoch oder oben abgeschnitten. Stell mehr Volt je Kästchen ein", zuWenig: "Die Kurve ist noch zu flach. Stell weniger Volt je Kästchen ein" },
       ],
     },
@@ -213,13 +213,13 @@ export const AKUSTIK_LEVEL: KursLevel[] = [
         erklaerung: "Geschwindigkeit ist Weg je Zeit. Die Steigung ist „oben durch unten“, also muss der Weg nach oben.",
       },
     ],
-    setup: { start: { versuch: 1, s: 0.5 }, gesperrt: [...FEST_LAUF, "medium"], werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["s-t"], ergebnisVerbergen: true, ohneErklaerung: true },
+    setup: { start: { versuch: 1, s: 0.5 }, gesperrt: [...FEST_LAUF, "medium"], werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["s-t"], ergebnisVerbergen: true, steigungVerbergen: true, ohneErklaerung: true },
     anzeigen: ["ak-zaehler"],
     ziel: { typ: "ergebnis", groesse: "c", wert: Number(schallgeschwindigkeit(0, 20).toFixed(1)), relTol: 0.04, einheit: "m/s", auswertung: "s-t", mindest: 4 },
     tipps: [
       "Verteile die Abstände weit, zum Beispiel vom kleinen Ende bis zu $2\\,\\mathsf{m}$. Schlag bei jedem Abstand die Klappe.",
-      "Die Auswertung trägt den Weg in Millimetern über der Zeit in Millisekunden auf. Millimeter je Millisekunde ist dasselbe wie Meter je Sekunde: Die Steigung ist $c$.",
-      "Zum Beispiel: Kommen für $3\\,\\mathsf{m}$ Weg $2\\,\\mathsf{ms}$ heraus, ist $c = \\frac{3\\,\\mathsf{m}}{0{,}002\\,\\mathsf{s}} = 1500\\,\\mathsf{m/s}$.",
+      "Die Auswertung trägt den Weg in Millimetern über der Zeit in Millisekunden auf. Millimeter je Millisekunde ist dasselbe wie Meter je Sekunde. Lies an der Geraden ab, wie weit der Schall je Millisekunde kommt: Die Steigung ist $c$.",
+      "Zum Beispiel: Kommen für $3\\,\\mathsf{m}$ Weg $2\\,\\mathsf{ms}$ heraus, ist $c = \\frac{3\\,\\mathsf{m}}{0{,}002\\,\\mathsf{s}} = 1500\\,\\mathsf{\\frac{m}{s}}$.",
     ],
     lernziel: "Du bestimmst die Schallgeschwindigkeit in Luft aus einer Messreihe.",
     verstaendnis: {
@@ -272,6 +272,12 @@ export const AKUSTIK_LEVEL: KursLevel[] = [
       "Vergleiche die beiden Zeiten: Wie oft passt die kleinere in die größere?",
     ],
     lernziel: "Du weißt, dass die Schallgeschwindigkeit vom Stoff abhängt und in Wasser viel größer ist als in Luft.",
+    verstaendnis: {
+      frage: "Im Wasser braucht der Knall für $1{,}50\\,\\mathsf{m}$ etwa $1{,}02\\,\\mathsf{ms}$. Wie groß ist $c$ dort?",
+      optionen: ["etwa $1{,}47\\,\\mathsf{\\frac{m}{s}}$", "etwa $680\\,\\mathsf{\\frac{m}{s}}$", "etwa $1470\\,\\mathsf{\\frac{m}{s}}$"],
+      richtig: 2,
+      erklaerung: "Teile den Weg durch die Laufzeit, nicht umgekehrt. Rechne vorher Millisekunden in Sekunden um: $1\\,\\mathsf{ms} = 0{,}001\\,\\mathsf{s}$.",
+    },
     musterloesung: { zustand: geschlagen(1.5, 1), vorhersage: { wahl: 1, begruendung: 0 } },
   },
   {
@@ -302,11 +308,11 @@ export const AKUSTIK_LEVEL: KursLevel[] = [
           "Die Temperatur ändert nur die Lautstärke. Die Zeit bleibt deshalb gleich.",
         ],
         richtig: 0,
-        rueckmeldungen: [null, "Vergleiche deine beiden Zeiten. Kommt der Knall in warmer Luft später?", "Vergleiche die Ziffern der beiden Zeiten genau."],
+        rueckmeldungen: [null, "Vergleiche deine beiden Zeiten. Kommt der Knall in warmer Luft später?", "Vergleiche die beiden Zeiten. Sind sie wirklich gleich?"],
         erklaerung: "Die Temperatur beschreibt, wie schnell sich die Teilchen bewegen.",
       },
     },
-    tipps: ["Schlag erst bei $0\\,°\\mathsf{C}$ die Klappe.", "Stell $40\\,°\\mathsf{C}$ ein und schlag noch einmal.", "Vergleiche die Ziffern hinter dem Komma."],
+    tipps: ["Schlag erst bei $0\\,°\\mathsf{C}$ die Klappe.", "Stell $40\\,°\\mathsf{C}$ ein und schlag noch einmal.", "Vergleiche die beiden Zeiten vollständig, angefangen bei der Stelle vor dem Komma: Welche ist kleiner?"],
     lernziel: "Du weißt, dass Schall in warmer Luft etwas schneller ist.",
     musterloesung: { zustand: geschlagen(2, 0, 40), vorhersage: { wahl: 0, begruendung: 0 } },
   },
@@ -373,7 +379,7 @@ export const AKUSTIK_LEVEL: KursLevel[] = [
     ],
     lernziel: "Du erkennst, dass Töne eines Intervalls ein einfaches Frequenzverhältnis haben.",
     verstaendnis: {
-      frage: "Ein anderer Grundton hat $300\\,\\mathsf{Hz}$. Welcher Ton passt genauso zu ihm, wie deiner zu $440\\,\\mathsf{Hz}$ passt?",
+      frage: "Zum Grundton $440\\,\\mathsf{Hz}$ passt der Ton mit $660\\,\\mathsf{Hz}$. Welcher Ton passt genauso zu einem Grundton von $300\\,\\mathsf{Hz}$?",
       optionen: ["$520\\,\\mathsf{Hz}$", "$450\\,\\mathsf{Hz}$", "$600\\,\\mathsf{Hz}$"],
       richtig: 1,
       erklaerung: "Entscheidend ist nicht der Abstand in Hertz, sondern das Verhältnis: drei Schwingungen auf zwei.",
@@ -393,10 +399,10 @@ const ERKLAER: ErklaerLevel[] = [
     bloecke: [
       { typ: "text", text: "Die größte Höhe der Kurve über der Mitte heißt Amplitude. Je größer sie ist, desto lauter ist der Ton.\nDie Zeit für eine ganze Schwingung heißt Periodendauer $T$. Du findest sie als Kästchen mal Zeit je Kästchen." },
       { typ: "bild", bild: "akustik-groessen", unterschrift: "Verstelle den Ton und verfolge die orange Strecke: Sie zeigt eine Periodendauer." },
-      { typ: "formel", tex: "f = \\frac{1}{T}", text: "Die Frequenz $f$ zählt die Schwingungen je Sekunde, in Hertz. Beispiel: $T = 2\\,\\mathsf{ms} = 0{,}002\\,\\mathsf{s}$ gibt $f = 500\\,\\mathsf{Hz}$. Hohe Frequenz heißt hoher Ton." },
+      { typ: "formel", tex: "f = \\frac{1}{T}", text: "Die Frequenz $f$ zählt die Schwingungen je Sekunde, in Hertz. Beispiel: $T = 5\\,\\mathsf{ms} = 0{,}005\\,\\mathsf{s}$ gibt $f = 200\\,\\mathsf{Hz}$. Hohe Frequenz heißt hoher Ton." },
       { typ: "bild", bild: "akustik-pegel", unterschrift: "Der Schallpegel misst die Lautstärke in Dezibel (dB). Zehn dB mehr klingen etwa doppelt so laut." },
       { typ: "merke", text: "Die Amplitude ist die größte Höhe der Kurve über der Mitte: Je größer, desto lauter. Die Periodendauer $T$ ist die Zeit für eine ganze Schwingung, am Schirm Breite in Kästchen mal Zeit je Kästchen. Die Frequenz ist $f = \\frac{1}{T}$ mit $T$ in Sekunden: Je größer, desto höher der Ton." },
-      { typ: "merke", text: "Die Lautstärke misst man als Schallpegel in Dezibel (dB). Ab etwa $85\\,\\mathsf{dB}$ kann längeres Hören das Gehör schädigen. Je $3\\,\\mathsf{dB}$ mehr halbiert sich die Zeit, die noch vertretbar ist." },
+      { typ: "merke", text: "Die Lautstärke misst man als Schallpegel in Dezibel (dB). Längeres Hören kann das Gehör schädigen. Bei $85\\,\\mathsf{dB}$ gelten $8$ Stunden als Grenze, je $3\\,\\mathsf{dB}$ mehr halbiert sich diese Zeit." },
     ],
     fragen: [
       {
@@ -419,6 +425,7 @@ const ERKLAER: ErklaerLevel[] = [
       { typ: "formel", tex: "f_{n} = (n + 1) \\cdot f_{0}", text: "$f_{0}$ ist der Grundton, $f_{n}$ der $n$-te Oberton. Die Balken der Geige stehen bei $440$, $880$, $1320\\,\\mathsf{Hz}$ und so weiter: lauter Vielfache des Grundtons." },
       { typ: "text", text: "Zwei Töne, die zusammenpassen, haben ein einfaches Frequenzverhältnis: Bei der Oktave ist die Frequenz doppelt so groß ($2 : 1$), bei der Quinte anderthalbmal so groß ($3 : 2$)." },
       { typ: "merke", text: "Ton: Sinuskurve. Klang: Muster wiederholt sich, Grundton und Obertöne mit $f_{n} = (n + 1) \\cdot f_{0}$. Geräusch: kein Muster. Knall: kurzer, starker Ausschlag. Eine Oktave hat das Frequenzverhältnis $2 : 1$, eine Quinte $3 : 2$." },
+      { typ: "merke", text: "Zur Lautstärke: Doppelte Amplitude sind etwa $6\\,\\mathsf{dB}$ mehr Schallpegel." },
     ],
     fragen: [
       {
@@ -447,7 +454,7 @@ const ERKLAER: ErklaerLevel[] = [
       { typ: "text", text: "Wie schnell ein Stoß weiterläuft, hängt von zwei Dingen ab. Lässt sich der Stoff schwer zusammendrücken, läuft er schneller. Muss viel Masse bewegt werden, läuft er langsamer.\nWasser ist viel schwerer als Luft, lässt sich aber noch viel schwerer zusammendrücken." },
       { typ: "formel", tex: "c = \\frac{s}{\\Delta t}", text: "Verfahren mit zwei Mikrofonen: Weg $s$ messen, Laufzeit $\\Delta t$ stoppen. Mehrere Wege und die Steigung im $s$-$\\Delta t$-Diagramm machen das Ergebnis genauer." },
       { typ: "bild", bild: "akustik-medien", unterschrift: "In Luft hängt das Tempo von der Temperatur ab, in anderen Stoffen ist es viel größer." },
-      { typ: "merke", text: "Schall ist eine Folge von Stößen in einem Stoff. Seine Geschwindigkeit ist $c = \\frac{s}{\\Delta t}$. In Luft sind es bei $20\\,°\\mathsf{C}$ etwa $343\\,\\mathsf{m/s}$, in Wasser etwa $1480\\,\\mathsf{m/s}$, in Aluminium etwa $5100\\,\\mathsf{m/s}$. Warme Luft leitet den Schall etwas schneller." },
+      { typ: "merke", text: "Schall ist eine Folge von Stößen in einem Stoff. Seine Geschwindigkeit ist $c = \\frac{s}{\\Delta t}$. In Luft sind es bei $20\\,°\\mathsf{C}$ etwa $343\\,\\mathsf{\\frac{m}{s}}$, in Wasser etwa $1480\\,\\mathsf{\\frac{m}{s}}$, in Aluminium etwa $5100\\,\\mathsf{\\frac{m}{s}}$. Warme Luft leitet den Schall etwas schneller." },
     ],
     fragen: [
       {
@@ -472,7 +479,7 @@ const erkl = (id: string): ErklaerLevel => ERKLAER.find((l) => l.id === id)!;
 export const KURS: KursDef = {
   beschreibung: "Du machst Töne mit Mikrofon und Oszilloskop sichtbar und misst, wie schnell der Schall ist.",
   leitfrage: "Was steckt in einem Ton, und wie kommt er zu dir?",
-  antwort: "Ein Mikrofon wandelt den Schall in eine Spannung um, und ein Oszilloskop zeichnet sie als Kurve. An ihr liest man die Lautstärke (Amplitude), die Tonhöhe (Frequenz $f = \\frac{1}{T}$) und die Klangfarbe (Form) ab. Mit zwei Mikrofonen misst man die Laufzeit: In Luft ist der Schall etwa $343\\,\\mathsf{m/s}$ schnell, in Wasser viel schneller.",
+  antwort: "Ein Mikrofon wandelt den Schall in eine Spannung um, und ein Oszilloskop zeichnet sie als Kurve. An ihr liest man die Lautstärke (Amplitude), die Tonhöhe (Frequenz $f = \\frac{1}{T}$) und die Klangfarbe (Form) ab. Mit zwei Mikrofonen misst man die Laufzeit: In Luft ist der Schall etwa $343\\,\\mathsf{\\frac{m}{s}}$ schnell, in Wasser viel schneller.",
   kapitel: [
     {
       id: "akustik-sichtbar",

@@ -12,13 +12,16 @@ const ableseSpalten = (def: SimDef, z: SimZustand): readonly SpaltenDef[] => (de
 /** Zeile für den aktuellen Zustand anhängen; sonst der Grund, warum nichts abgelesen werden kann. Höchstens `max` Zeilen.
  *  Ohne Ablese-Spalten (SpaltenDef.modus) wie immer. Mit Ablese-Spalten entsteht die Zeile ohne diese Werte (`zeile.ablesen` hält Sollwert und
  *  Toleranz) und wartet auf `ablesungEintragen`; mit `eingabe` (Spalten-id → Wert in SI) wird sofort geprüft und der eingetippte Wert eingetragen.
- *  `zeile` ist die neue Zeile, `offen` die Ids der Ablese-Spalten, die noch fehlen. */
-export function uebernehmen(def: SimDef, z: SimZustand, tab: Messtabelle, max = 30, t?: number, eingabe?: Record<string, number>): { tabelle: Messtabelle; fehler?: string; zeile?: Zeile; offen?: string[]; urteil?: Record<string, AbleseUrteil> } {
+ *  `zeile` ist die neue Zeile, `offen` die Ids der Ablese-Spalten, die noch fehlen.
+ *  Mit `weiterfuehren` (so ruft die Oberfläche auf) wird eine Zeile dieses Aufbaus, die noch auf ihre Ablesung wartet, weitergeführt (`wartet`) oder durch die neue Messung ersetzt (`ersetzt`). */
+export function uebernehmen(def: SimDef, z: SimZustand, tab: Messtabelle, max = 30, t?: number, eingabe?: Record<string, number>, weiterfuehren = false): { tabelle: Messtabelle; fehler?: string; zeile?: Zeile; offen?: string[]; urteil?: Record<string, AbleseUrteil>; /** die offene Zeile wartet schon auf diese Messung */ wartet?: boolean; /** eine offene Zeile wurde durch die neue ersetzt */ ersetzt?: boolean } {
   const m = def.messen(z, t);
   if (!m.ok) return { tabelle: tab, fehler: m.grund };
-  if (tab.zeilen.length >= max) return { tabelle: tab, fehler: `Die Tabelle ist voll (${max} Zeilen).` };
+  if (tab.zeilen.length >= max && !(weiterfuehren && tab.zeilen.some((r) => offeneAblesungen(r).length > 0))) return { tabelle: tab, fehler: `Die Tabelle ist voll (${max} Zeilen).` };
   const kennung = def.aufbau?.(z);
-  const hier = nurAufbau(tab, kennung);
+  // Offene Zeilen dieses Aufbaus: Es wartet immer höchstens eine auf die Ablesung, die neue Messung führt sie weiter
+  const offeneHier = weiterfuehren ? nurAufbau(tab, kennung).zeilen.filter((r) => offeneAblesungen(r).length > 0) : [];
+  const hier = { zeilen: nurAufbau(tab, kennung).zeilen.filter((r) => !offeneHier.includes(r)) };
   // „doppelt“ vergleicht mit Sollwerten: offene Zeilen mit dem Soll der Ablese-Spalten füllen (das Kind sieht ihn nie)
   const dopp = def.doppelt?.(z, { zeilen: hier.zeilen.map(mitSoll) }, m.werte);
   if (dopp) return { tabelle: tab, fehler: dopp };
@@ -42,11 +45,15 @@ export function uebernehmen(def: SimDef, z: SimZustand, tab: Messtabelle, max = 
     }
   }
   const neu: Zeile = { werte, ...(kennung === undefined ? {} : { aufbau: kennung }), einstellung: { ...z }, ...(ablesen ? { ablesen } : {}) };
+  // Unveränderte Messung: die offene Zeile bleibt (mit dem, was schon eingetragen ist). Sonst ersetzt die neue sie: Ablesen ließe sich die alte nicht mehr.
+  const gleich = offeneHier.find((r) => JSON.stringify([r.ablesen, r.einstellung]) === JSON.stringify([neu.ablesen, neu.einstellung]));
+  if (gleich && !eingabe) return { tabelle: tab, zeile: gleich, offen: offeneAblesungen(gleich), wartet: true };
+  const bleiben = tab.zeilen.filter((r) => !offeneHier.includes(r));
   const sp = def.sortiereNach;
   const wertFuer = (r: Zeile) => r.werte[sp!] ?? r.ablesen?.[sp!]?.soll ?? 0;
-  const zeilen = sp ? [...tab.zeilen, neu].sort((a, b) => wertFuer(a) - wertFuer(b)) : [...tab.zeilen, neu];
+  const zeilen = sp ? [...bleiben, neu].sort((a, b) => wertFuer(a) - wertFuer(b)) : [...bleiben, neu];
   const offen = ab.map((s) => s.id).filter((id) => werte[id] === undefined);
-  return { tabelle: { zeilen }, zeile: neu, ...(offen.length ? { offen } : {}), ...(urteil && Object.keys(urteil).length ? { urteil } : {}) };
+  return { tabelle: { zeilen }, zeile: neu, ...(bleiben.length < tab.zeilen.length ? { ersetzt: true } : {}), ...(offen.length ? { offen } : {}), ...(urteil && Object.keys(urteil).length ? { urteil } : {}) };
 }
 
 /** Zeile mit eingesetztem Sollwert für Ablese-Spalten, die noch fehlen (nur zum internen Vergleichen) */

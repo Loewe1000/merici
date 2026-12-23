@@ -1,7 +1,7 @@
 // Kurs „Polarisation“ an der Polarisationsbank: eine Untersuchung zur Frage, warum zwei durchsichtige Filter kein Licht durchlassen und ein dritter dazwischen wieder.
-//   1 Licht hat eine Richtung: zwei Filter, ein Filter allein, Querwelle und Polarisation
-//   2 Wie viel kommt durch: Messreihe, Feldstärke-Komponente und Quadrat (Malus), ein Viertel einstellen, unbekanntes Filter (Messauftrag), Laser (freiwillig)
-//   3 Drei Filter und Alltag: das dritte Filter, jedes Filter setzt neu, Mittelfilter einstellen, Spiegelung an Glas, Sonnenbrille und Display
+//   1 Licht hat eine Richtung: zwei Filter, ein Filter allein, Querwelle und Polarisation, unbekanntes Filter (Messauftrag), Laser (freiwillig)
+//   2 Drei Filter und Alltag: das dritte Filter, Spiegelung an Glas, Sonnenbrille und Display
+//   3 Wie viel kommt durch (eA): Messreihe, Komponente und Quadrat (Malus), ein Zehntel einstellen, mehrere Filter, Mittelfilter einstellen
 //   4 Einzelne Photonen (eA): ein Photon am schrägen Filter, Wahrscheinlichkeit, Messreihe, Superposition oder Gemisch
 import type { ErklaerLevel, KursDef, KursLevel } from "../kern/kurs";
 import { einstellungsKennung, normalisiere, zaehlKennung } from "./physik";
@@ -114,7 +114,7 @@ const E_WELLE: ErklaerLevel = {
   bloecke: [
     { typ: "text", text: "Bei einer Längswelle wie dem Schall schwingt alles in Ausbreitungsrichtung. Quer dazu gibt es nichts, was man drehen könnte. Bei einer Querwelle wie auf einem Seil kann die Schwingung senkrecht, waagerecht oder schräg sein." },
     { typ: "bild", bild: "polarisation-welle", unterschrift: "Schwingungen quer und längs zur Ausbreitung." },
-    { typ: "text", text: "Beim Licht schwingt das elektrische Feld quer zur Ausbreitung. Lampenlicht wechselt dabei ständig die Richtung, es ist unpolarisiert. Ein Filter lässt nur die Schwingung in seiner Durchlassrichtung durch: Das Licht dahinter ist linear polarisiert." },
+    { typ: "text", text: "Beim Licht schwingt das elektrische Feld quer zur Ausbreitung. Lampenlicht wechselt dabei ständig die Richtung, es ist unpolarisiert. Ein Filter lässt nur die Schwingung in seiner Durchlassrichtung durch, von einer schrägen den Anteil (die Komponente) in dieser Richtung. Das Licht dahinter ist linear polarisiert." },
     { typ: "text", text: "Die Folie ist kein Lattenzaun, durch dessen Lücken eine Welle schlüpft. Lange Moleküle in ihr verschlucken die eine Schwingungsrichtung und lassen die andere durch." },
     { typ: "merke", text: "Licht ist eine Querwelle. Die Schwingungsrichtung des elektrischen Felds heißt Polarisation. Lampenlicht ist unpolarisiert: Ein Filter allein ändert beim Drehen nichts. Ein Polarisator (erstes Filter) erzeugt linear polarisiertes Licht, ein Analysator (zweites Filter) prüft die Richtung. Dass sich Licht so auslöschen lässt, zeigt: Es schwingt quer." },
   ],
@@ -142,7 +142,7 @@ const L_REIHE: KursLevel = {
   id: "pol-3-reihe",
   titel: "Schräg gestellt: eine Messreihe",
   sim: "polarisation",
-  lernziel: "Du misst, wie die Helligkeit vom Winkel zwischen zwei Filtern abhängt, und findest eine Auftragung, die eine Gerade gibt (gA).",
+  lernziel: "Du misst, wie die Helligkeit vom Winkel zwischen zwei Filtern abhängt, und findest eine Auftragung, die eine Gerade gibt (eA).",
   anknuepfung: "Parallel kommt viel Licht durch, gekreuzt fast keines. Und dazwischen?",
   aufgabe: "Miss die Helligkeit für mindestens sieben Winkel von Filter 2 zwischen $0^{\\circ}$ und $90^{\\circ}$: übernehmen, am Luxmeter ablesen und sofort eintragen, bevor du weiterdrehst. Finde dann die Auftragung, bei der die Punkte auf einer Geraden liegen.",
   setup: { start: { versuch: 0, lampe: 0, f1: true, a1: 0, f2: false, f3: true, a3: 0, ablesen: 1 }, gesperrt: [...OHNE_MITTE, "f1", "f3", "a1"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["I-a", "I-cos", "I-cos2"], ergebnisVerbergen: true },
@@ -160,7 +160,7 @@ const L_REIHE: KursLevel = {
     richtig: 0,
     erklaerung: "Gegen den Winkel und gegen den Kosinus liegen die Punkte auf einem Bogen. Erst gegen das Quadrat des Kosinus wird daraus eine Gerade.",
   },
-  kriterien: "Messen am Gerät. Der Achsenabschnitt ist das Restlicht (etwa 2 lx), nicht Licht durch die gekreuzten Filter. Die quantitative Winkelabhängigkeit ist vor allem Stoff des erhöhten Niveaus.",
+  kriterien: "Messen am Gerät. Der Achsenabschnitt ist das Restlicht (etwa 2 lx), nicht Licht durch die gekreuzten Filter. Die quantitative Winkelabhängigkeit ist Stoff des erhöhten Niveaus.",
   musterloesung: { messreihe: [0, 15, 30, 45, 60, 75, 90].map((a3) => ({ a3 })) },
 };
 
@@ -168,7 +168,7 @@ const E_KOMPONENTE: ErklaerLevel = {
   art: "erklaeren",
   id: "pol-e2-komponente",
   titel: "Ein Anteil und sein Quadrat",
-  lernziel: "Du erklärst das Gesetz von Malus mit der Komponente der Feldstärke und dem Quadrat für die Helligkeit (gA).",
+  lernziel: "Du erklärst das Gesetz von Malus mit der Komponente der Feldstärke und dem Quadrat für die Helligkeit (eA).",
   anknuepfung: "Die Helligkeit folgt dem Quadrat des Kosinus. Warum gerade das Quadrat?",
   bloecke: [
     { typ: "text", text: "Das Licht hinter Filter 1 schwingt senkrecht, mit der größten Feldstärke $E_{0}$. Filter 2 steht um den Winkel $\\alpha$ gedreht. Es lässt nur den Anteil entlang seiner Richtung durch: die Komponente $E_{0} \\cdot \\cos(\\alpha)$." },
@@ -197,7 +197,7 @@ const L_VIERTEL: KursLevel = {
   id: "pol-4-viertel",
   titel: "Nur ein Zehntel",
   sim: "polarisation",
-  lernziel: "Du berechnest mit dem Gesetz von Malus den Winkel für eine gewünschte Helligkeit (gA).",
+  lernziel: "Du berechnest mit dem Gesetz von Malus den Winkel für eine gewünschte Helligkeit (eA).",
   anknuepfung: "Mit dem Gesetz kannst du die Frage umdrehen: Welcher Winkel liefert die Helligkeit, die du willst?",
   aufgabe: "Durch Filter 2 soll genau ein Zehntel der größten Helligkeit kommen, die es hinter beiden Filtern gibt. Rechne den Winkel aus und stelle ihn ein. Das Luxmeter ist abgeklemmt, „Nachmessen“ schließt es an.",
   setup: { start: { versuch: 0, lampe: 0, f1: true, a1: 0, f2: false, f3: true, a3: 0, messer: false }, gesperrt: [...OHNE_MITTE, "f1", "f3", "a1"], schema: false, werkzeuge: [] },
@@ -231,7 +231,7 @@ const L_X: KursLevel = {
   titel: "Wohin lässt Filter X durch?",
   sim: "polarisation",
   lernziel: "Du bestimmst mit einer eigenen Messreihe die unbekannte Durchlassrichtung eines Filters (gA).",
-  anknuepfung: "Mit dem Gesetz von Malus kannst du auch rückwärts schließen: Aus der Helligkeit folgt eine Richtung.",
+  anknuepfung: "Am dunkelsten ist es, wenn die Durchlassrichtungen quer stehen. Damit kannst du die Richtung eines unbekannten Filters finden.",
   aufgabe: "Statt Filter 2 steht ein unbekanntes Filter X im Strahl: Seine Skala passt nicht zur Durchlassrichtung. Filter 1 lässt senkrechtes Licht durch. Bei welcher Skalenstellung $\\alpha_{X}$ lässt X dieses Licht am besten durch? Miss mindestens sechs Werte. Gefragt ist die hellste Stellung, nicht die dunkelste.",
   messauftrag: true,
   messplan: [
@@ -351,7 +351,7 @@ const E_DREI: ErklaerLevel = {
   art: "erklaeren",
   id: "pol-e3-drei",
   titel: "Jedes Filter setzt neu an",
-  lernziel: "Du berechnest die Helligkeit hinter mehreren Filtern schrittweise (gA).",
+  lernziel: "Du berechnest die Helligkeit hinter mehreren Filtern schrittweise (eA).",
   anknuepfung: "Hinter jedem Filter hat das Licht dessen Richtung. Damit lässt sich Schritt für Schritt rechnen.",
   bloecke: [
     { typ: "text", text: "Rechne von Filter zu Filter. Nur der Winkel zwischen der Richtung des Lichts und dem nächsten Filter zählt. Die Vorgeschichte ist vergessen." },
@@ -375,7 +375,7 @@ const L_MITTE: KursLevel = {
   id: "pol-7-mitte",
   titel: "Halb so hell wie am besten",
   sim: "polarisation",
-  lernziel: "Du berechnest, wie die Helligkeit hinter drei Filtern vom Mittelfilter abhängt (gA).",
+  lernziel: "Du berechnest, wie die Helligkeit hinter drei Filtern vom Mittelfilter abhängt (eA).",
   anknuepfung: "Bei $45^{\\circ}$ kommt Licht durch die gekreuzten Filter. Geht noch mehr, oder geht genau die Hälfte?",
   aufgabe: "Filter 1 und 2 bleiben gekreuzt. Miss zuerst beim Mittelfilter auf $45^{\\circ}$ („Nachmessen“ schließt das Luxmeter an) und halbiere den Wert. Finde dann eine Stellung des Mittelfilters mit halb so viel Licht und miss dort nach. Probieren ist erlaubt, prüfe deinen Winkel mit dem Gesetz von Malus.",
   setup: { start: { zeiger: true, versuch: 0, lampe: 0, f1: true, a1: 0, f2: true, a2: 45, f3: true, a3: 90, messer: false }, gesperrt: ["lampe", "f1", "f2", "f3", "a1", "a3"], schema: false, werkzeuge: [] },
@@ -462,7 +462,7 @@ const E_ALLTAG: ErklaerLevel = {
     { typ: "text", text: "Eine polarisierende Sonnenbrille lässt nur senkrechte Schwingung durch. Das grelle Spiegeln auf Wasser, Straße oder Schnee schwingt waagerecht und wird stark geschwächt." },
     { typ: "text", text: "Ein Flüssigkristallbildschirm sitzt zwischen zwei gekreuzten Filtern. Ohne Spannung drehen die Kristalle die Schwingung um $90^{\\circ}$, das Licht kommt durch. Mit Spannung drehen sie nicht, das Pixel bleibt dunkel." },
     { typ: "bild", bild: "polarisation-pixel", unterschrift: "Ein Pixel mit gekreuzten Filtern und Flüssigkristall." },
-    { typ: "merke", text: "An Glas oder Wasser gespiegeltes Licht ist teilweise polarisiert. Es schwingt vor allem parallel zur spiegelnden Fläche. Sonnenbrille: Ein senkrechtes Filter schwächt die waagerecht polarisierte Spiegelung. Flüssigkristallbildschirm: Zwischen gekreuzten Filtern dreht der Kristall die Schwingungsrichtung oder nicht. So wird jedes Pixel hell oder dunkel." },
+    { typ: "merke", text: "Hinter jedem Filter schwingt das Licht in dessen Richtung. Darum lässt ein schräges Filter zwischen gekreuzten wieder Licht durch.\nAn Glas oder Wasser gespiegeltes Licht ist teilweise polarisiert. Es schwingt vor allem parallel zur spiegelnden Fläche. Sonnenbrille: Ein senkrechtes Filter schwächt die waagerecht polarisierte Spiegelung. Flüssigkristallbildschirm: Zwischen gekreuzten Filtern dreht der Kristall die Schwingungsrichtung oder nicht. So wird jedes Pixel hell oder dunkel." },
   ],
   fragen: [
     {
@@ -670,25 +670,17 @@ const E_SUPER: ErklaerLevel = {
 };
 
 export const KURS: KursDef = {
-  beschreibung: "Lampe, Filter und Luxmeter: Licht als Querwelle, das Gesetz von Malus und einzelne Photonen.",
+  beschreibung: "Lampe, Filter und Luxmeter: Licht als Querwelle, drei Filter und Spiegelungen, für erhöhtes Niveau das Gesetz von Malus und einzelne Photonen.",
   leitfrage: "Warum lassen zwei durchsichtige Filter zusammen kein Licht durch, und ein dritter dazwischen doch?",
-  antwort: "Licht schwingt quer zur Ausbreitung, und jedes Filter lässt nur die Komponente in seiner Durchlassrichtung durch: Die Helligkeit folgt $I = I_{0} \\cdot (\\cos(\\alpha))^{2}$. Nach dem Filter schwingt das Licht in dessen Richtung. Bei gekreuzten Filtern ($90^{\\circ}$) bleibt nichts übrig. Ein schräges Filter dazwischen dreht die Richtung, und so kommt wieder ein Teil durch.",
+  antwort: "Licht schwingt quer zur Ausbreitung, und jedes Filter lässt nur den Anteil in seiner Durchlassrichtung durch. Danach schwingt das Licht in dieser Richtung. Bei gekreuzten Filtern ($90^{\\circ}$) bleibt deshalb nichts übrig. Ein schräges Filter dazwischen lässt einen Teil durch und gibt ihm eine neue Richtung, von der wieder ein Anteil zum letzten Filter passt.",
   kapitel: [
     {
       id: "polarisation-richtung",
       titel: "Licht hat eine Richtung",
       lernziel: "Du erkennst, dass Licht eine Querwelle ist und Filter eine Schwingungsrichtung auswählen.",
       frage: "Was tut ein Filter mit dem Licht?",
-      fazit: "Lampenlicht hat keine Richtung, ein Filter gibt ihm eine, das Licht schwingt quer. Offen ist, wie viel durch ein schräges Filter kommt.",
-      level: [L_ZWEI, L_EINS, E_WELLE],
-    },
-    {
-      id: "polarisation-malus",
-      titel: "Wie viel kommt durch?",
-      lernziel: "Du misst und berechnest die Helligkeit hinter zwei Filtern.",
-      frage: "Wie viel Licht lässt ein schräg stehendes Filter durch?",
-      fazit: "Es kommt die Komponente der Feldstärke durch, die Helligkeit folgt $(\\cos(\\alpha))^{2}$. Offen ist, was drei Filter machen.",
-      level: [L_REIHE, E_KOMPONENTE, L_VIERTEL, L_X, L_LASER],
+      fazit: "Lampenlicht hat keine Richtung, ein Filter gibt ihm eine, das Licht schwingt quer. Offen ist, was ein drittes Filter zwischen gekreuzten bewirkt.",
+      level: [L_ZWEI, L_EINS, E_WELLE, L_X, L_LASER],
     },
     {
       id: "polarisation-drei",
@@ -696,7 +688,16 @@ export const KURS: KursDef = {
       lernziel: "Du erklärst das dritte Filter und kennst Anwendungen der Polarisation.",
       frage: "Wie kann ein zusätzliches Filter wieder Licht durchlassen, und wo nutzt man das?",
       fazit: "Jedes Filter gibt dem Licht seine Richtung, darum hilft das mittlere. Spiegelungen sind teilweise polarisiert, und Bildschirme drehen die Richtung gezielt.",
-      level: [L_DREI, E_DREI, L_MITTE, L_GLAS, E_ALLTAG],
+      level: [L_DREI, L_GLAS, E_ALLTAG],
+    },
+    {
+      id: "polarisation-malus",
+      titel: "Wie viel kommt durch?",
+      lernziel: "Du misst und berechnest die Helligkeit hinter zwei Filtern.",
+      frage: "Wie viel Licht lässt ein schräg stehendes Filter durch?",
+      fazit: "Es kommt die Komponente der Feldstärke durch, die Helligkeit folgt $(\\cos(\\alpha))^{2}$. Bei mehreren Filtern rechnest du Filter für Filter.",
+      niveau: "eA",
+      level: [L_REIHE, E_KOMPONENTE, L_VIERTEL, E_DREI, L_MITTE],
     },
     {
       id: "polarisation-photonen",

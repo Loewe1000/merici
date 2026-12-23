@@ -50,7 +50,7 @@ const auswertungen: AuswertungDef[] = [
     ...gemeinsam,
     id: "lambda",
     titel: "Klicks gegen Verlängerung",
-    hinweis: "Die Kurve ist eine angepasste Schwingung. Suche zwei benachbarte Hochpunkte und lies ihren Abstand auf der $\\Delta$-Achse ab.",
+    hinweis: "Die Kurve ist eine angepasste Schwingung. Suche zwei benachbarte Hochpunkte und lies ihren Abstand auf der $\\Delta$-Achse ab. Die Achse ist grob: Miss rund um die Hochpunkte enger, in Schritten von 20 nm bis 40 nm. Nimm als Hochpunkt die Mitte des Bereichs mit den meisten Klicks in deiner Tabelle.",
     ergebnis: (fit: Fit, zeilen) => (spanne(zeilen) < 0.8 * fit.params[0]! ? { fehler: ZU_KURZ } : { symbol: "λ", name: "Wellenlänge", wert: fit.params[0]!, einheit: "m", anzeige: { einheit: "nm", faktor: 1e9 } }),
   },
   {

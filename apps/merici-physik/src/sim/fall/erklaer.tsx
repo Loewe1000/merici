@@ -112,3 +112,30 @@ export function WurfWidget() {
     </div>
   );
 }
+
+/** Waagerechter Wurf: v_x bleibt v0, v_y wächst wie beim freien Fall */
+export function WurfTempoWidget() {
+  const [k, setK] = useState(4);
+  const v0 = k / 2, g = 9.81;
+  const X = (t: number) => 34 + t * 360, Y = (v: number) => 190 - v * 30;
+  const bild = (wohin: string, index: string, von: number, bis: number, farbe: string) => (
+    <svg className="sp-svg" viewBox="0 0 220 220" role="img" style={{ width: "100%", maxWidth: 260 }} aria-label={`Geschwindigkeit ${wohin} über der Zeit`}>
+      <text x={110} y={18} textAnchor="middle" style={text}>{wohin}: <tspan fontStyle="italic">v</tspan><tspan dy={3} fontSize={11} fontStyle="italic">{index}</tspan><tspan dy={-3}> in m/s</tspan></text>
+      <path d={`M ${X(0)} ${Y(5)} V ${Y(0)} H ${X(0.48)}`} fill="none" stroke="currentColor" />
+      {[1, 2, 3, 4, 5].map((v) => <text key={v} x={X(0) - 6} y={Y(v) + 5} textAnchor="end" style={text}>{v}</text>)}
+      {[0.2, 0.4].map((t) => <text key={t} x={X(t)} y={Y(0) + 20} textAnchor="middle" style={text}>{`${de(t, 1)} s`}</text>)}
+      <line x1={X(0)} y1={Y(von)} x2={X(0.45)} y2={Y(bis)} stroke={farbe} strokeWidth={3} />
+    </svg>
+  );
+  return (
+    <div className="erkl-widget">
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>
+        {bild("nach rechts", "x", v0, v0, "#138a5c")}
+        {bild("nach unten", "y", 0, g * 0.45, "#d97706")}
+      </div>
+      <div className="erkl-bedienung">
+        <ErklaerRegler label="Abwurfgeschwindigkeit $v_{0}$ =" wert={k} text={`${de(v0, 1)} m/s`} min={2} max={8} schritt={1} onChange={setK} />
+      </div>
+    </div>
+  );
+}

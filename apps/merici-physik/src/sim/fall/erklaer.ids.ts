@@ -4,4 +4,5 @@ export const FALL_BILD_IDS = [
   "fall-zwei",
   "fall-strobo",
   "fall-wurf",
+  "fall-wurf-tv",
 ] as const;

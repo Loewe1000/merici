@@ -1,4 +1,4 @@
-// Baukasten der Oberstufen-Simulationen (Plan: docs/physik/plan/SIMULATIONEN-OBERSTUFE.md, Teil A). Dieser Teil kennt keine Grafik und kein React:
+// Baukasten der Oberstufen-Simulationen, Teil A. Dieser Teil kennt keine Grafik und kein React:
 // Er beschreibt eine Simulation (Regler, Messspalten, Auswertungen, Ansichten) und läuft in Node (Selbsttest) wie im Browser.
 // Eine Simulation besteht aus drei Teilen:
 //   1. Physik-Kern (reine Rechnung, SI-Einheiten) und SimDef (diese Beschreibung)           → src/sim/<name>/physik.ts, def.ts
@@ -14,7 +14,7 @@ export type SimZustand = Record<string, Wert>;
 export interface ReglerDef {
   id: string;
   art: "regler" | "schalter" | "wahl";
-  /** Formelzeichen wie im Unterricht ("U_B", "I"), wird kursiv gesetzt */
+  /** Formelzeichen wie üblich ("U_B", "I"), wird kursiv gesetzt */
   symbol?: string;
   /** Name für Beschriftung und Bildschirmleser ("Anodenspannung") */
   name: string;
@@ -113,7 +113,7 @@ export interface AuswertungDef {
   /** Erklärung in einem Satz, "$…$" für Formeln */
   hinweis: string;
   /** Achsen des Diagramms: Zeichen, Einheit, Umrechnung von SI zur Anzeige */
-  x: { symbol: string; /** gesetzte Form, wenn das Zeichen kein einfaches Formelzeichen ist (r^{2}, \\frac{1}{r}) */ tex?: string; einheit: string; faktor: number };
+  x: { symbol: string; /** Die Achse beginnt hier (Anzeigeeinheit) statt bei null */ min?: number; /** gesetzte Form, wenn das Zeichen kein einfaches Formelzeichen ist (r^{2}, \\frac{1}{r}) */ tex?: string; einheit: string; faktor: number };
   y: { symbol: string; tex?: string; einheit: string; faktor: number };
   /** „proportional“ und „linear“: Ausgleichsgerade; „kurve“: Modellkurve aus `kurve` (kern/kurven.ts); „punkte“: nur die Messpunkte, ohne Gerade */
   modell: "proportional" | "linear" | "kurve" | "punkte";

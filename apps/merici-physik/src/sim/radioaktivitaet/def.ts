@@ -19,20 +19,21 @@ export const RA_REGLER: ReglerDef[] = [
   { id: "tor", art: "wahl", name: "Torzeit", optionen: [10, 30, 60, 100].map((t) => ({ wert: t, name: `${t} s` })), gruppe: "haupt", wenn: v(0, 1) },
   { id: "nuk", art: "wahl", name: "Präparat", optionen: [{ wert: 0, name: "Protactinium" }, { wert: 1, name: "Y (unbekannt)" }], gruppe: "haupt", wenn: v(2) },
   { id: "tempo", art: "wahl", name: "Ablauf", optionen: [{ wert: 1, name: "echt" }, { wert: 5, name: "5-mal schneller" }, { wert: 10, name: "10-mal schneller" }], gruppe: "haupt", wenn: v(2) },
-  { id: "abzug", art: "regler", symbol: "Z_0", name: "Nullrate, die abgezogen wird (je Sekunde)", kurz: "Nullrate", einheit: "1/s", min: 0, max: 1, schritt: 0.01, stellen: 2, gruppe: "haupt", wenn: [v(0, 2), { id: "netto", in: [1] }] },
-  { id: "quelle", art: "wahl", name: "Präparat", optionen: [{ wert: 0, name: "Dreinuklid" }, { wert: 1, name: "X (unbekannt)" }], gruppe: "haupt", wenn: v(3) },
+  { id: "abzug", art: "regler", symbol: "R_0", name: "Nullrate, die abgezogen wird (je Sekunde)", kurz: "Nullrate", einheit: "1/s", min: 0, max: 1, schritt: 0.01, stellen: 2, gruppe: "haupt", wenn: [v(0, 2), { id: "netto", in: [1] }] },
+  { id: "quelle", art: "wahl", name: "Präparat", optionen: [{ wert: 0, name: "Dreinuklid" }, { wert: 1, name: "X (unbekannt)" }], gruppe: "haupt", wenn: [v(3), { id: "quelle", in: [0, 1] }] },
   { id: "kanal", art: "regler", symbol: "K", name: "Markierung im Spektrum (Kanal)", kurz: "Kanal", einheit: "", min: 0, max: K.kanaele, schritt: 1, stellen: 0, gruppe: "haupt", wenn: v(3) },
   // Steuergrößen, nie in der Bedienung
   { id: "netto", art: "regler", name: "Nullrate abziehen", min: 0, max: 1, schritt: 1, versteckt: true },
   { id: "lauf", art: "regler", name: "Nummer der Zählung", min: 1, max: 1e6, schritt: 1, versteckt: true },
   { id: "labor", art: "regler", name: "Freier Aufbau", min: 0, max: 1, schritt: 1, versteckt: true },
   { id: "warten", art: "regler", name: "Noch nicht abgefüllt", min: 0, max: 1, schritt: 1, versteckt: true },
+  { id: "kette", art: "regler", name: "Schritte der Zerfallsreihe", min: 0, max: 6, schritt: 1, versteckt: true },
 ];
 
 export const RA_SPALTEN: SpaltenDef[] = [
   { id: "n", symbol: "n", name: "Nummer der Zählung", einheit: "", faktor: 1, stellen: 0 },
   { id: "d", symbol: "d", name: "Abstand", einheit: "cm", faktor: 100, stellen: 1 },
-  { id: "s", symbol: "A", name: "Absorber (Nummer)", einheit: "", faktor: 1, stellen: 0 },
+  { id: "s", symbol: "s", name: "Absorber (Nummer)", einheit: "", faktor: 1, stellen: 0 },
   { id: "x", symbol: "x", name: "Dicke", einheit: "mm", faktor: 1000, stellen: 1 },
   { id: "th", symbol: "\\theta", name: "Winkel", einheit: "°", faktor: 1, stellen: 0 },
   { id: "B", symbol: "B", name: "Magnetfeld (1 unten, −1 oben, 0 aus)", einheit: "", faktor: 1, stellen: 0 },
@@ -45,8 +46,9 @@ export const RA_SPALTEN: SpaltenDef[] = [
 ];
 const spalten = (...ids: string[]) => ids.map((i) => RA_SPALTEN.find((s) => s.id === i)!);
 const SP_NULL = spalten("n", "T", "N");
-const SP_SCHIENE = spalten("d", "s", "x", "T", "N");
-const SP_NETTO = spalten("d", "s", "x", "T", "N", "Nn");
+// Die Spalte „s“ (Nummer des Absorbers) steht nur in den Werten: Den Stoffnamen zeigt die Kennung der Zeile
+const SP_SCHIENE = spalten("d", "x", "T", "N");
+const SP_NETTO = spalten("d", "x", "T", "N", "Nn");
 const SP_MAGNET = spalten("th", "B", "T", "N");
 const SP_ZERFALL = spalten("t", "N");
 const SP_ZERFALL_NETTO = spalten("t", "N", "Nn");
@@ -76,7 +78,7 @@ function messen(zs: SimZustand, t?: number): MessErgebnis {
   if (z.versuch === 3) {
     const l = linieBei(z.quelle, z.kanal);
     if (!l) return { ok: false, grund: "Bei diesem Kanal ist keine Linie. Stelle die Markierung auf die Spitze eines Berges." };
-    return { ok: true, werte: { K: z.kanal, E: l.bekannt ? l.E * MEV : 0, u: l.bekannt ? 0 : 1 } };
+    return { ok: true, werte: { K: z.kanal, E: l.bekannt ? l.E * MEV : 0, u: l.bekannt ? 0 : z.quelle === 1 ? 1 : 2 } };
   }
   if (t !== undefined && t < z.tor - 1e-6) return { ok: false, grund: "Die Torzeit läuft noch. Warte, bis das Zählgerät stehen bleibt." };
   const N = zaehlung(z);
@@ -88,14 +90,24 @@ const lnPunkte = (x: string) => (zeilen: readonly Zeile[]): [number, number][] =
 const steigung = (fit: Fit): number => fit.params[0]!;
 const fallend = { fehler: "Die Gerade fällt nicht. Prüfe, ob du bei gleichen Bedingungen gemessen hast." };
 
+const halbwertszeit = (fit: Fit) => (fit.params[1]! < 0 ? { symbol: "T", name: "Halbwertszeit", wert: Math.LN2 / -fit.params[1]!, einheit: "s" } : { fehler: "Die Kurve fällt nicht. Prüfe, ob du bei gleichen Bedingungen gemessen hast." });
+
 const auswertungen: AuswertungDef[] = [
+  // ohne Nullratenabzug, für die Vorhersage: noch kein Begriff und kein Auftrag
+  {
+    id: "n-t-roh", titel: "$N$ gegen $t$", modell: "kurve", kurve: exponentialKurve,
+    hinweis: "Die Punkte liegen auf einer fallenden Kurve.",
+    x: { symbol: "t", einheit: "s", faktor: 1 }, y: { symbol: "N", einheit: "", faktor: 1 },
+    punkte: (zeilen) => zeilen.filter((r) => r.werte.N! > 0).map((r) => [r.werte.t!, r.werte.N!] as [number, number]),
+    ergebnis: halbwertszeit,
+  },
   {
     id: "n-t", titel: "$N_{n}$ gegen $t$", modell: "kurve", kurve: exponentialKurve,
-    hinweis: "Die Punkte liegen auf einer Abklingkurve. Die Halbwertszeit $T$ ist die Zeit, in der die Kurve auf die Hälfte fällt. Lies sie an zwei Stellen ab und mittle.",
+    hinweis: "Die Punkte liegen auf einer Abklingkurve. Die Halbwertszeit $T$ ist die Zeit, in der die Kurve auf die Hälfte fällt. Lies sie an zwei Stellen ab und mittle. Zwischen zwei Gitterlinien schätzt du: Auf halbem Weg von $100$ nach $200$ liegt $150$.",
     x: { symbol: "t", einheit: "s", faktor: 1 }, y: { symbol: "N_n", tex: "N_{n}", einheit: "", faktor: 1 },
     konstant: ["abzug"],
     punkte: (zeilen) => zeilen.filter((r) => r.werte.Nn! > 0).map((r) => [r.werte.t!, r.werte.Nn!] as [number, number]),
-    ergebnis: (fit) => (fit.params[1]! < 0 ? { symbol: "T", name: "Halbwertszeit", wert: Math.LN2 / -fit.params[1]!, einheit: "s" } : { fehler: "Die Kurve fällt nicht. Prüfe, ob du bei gleichen Bedingungen gemessen hast." }),
+    ergebnis: halbwertszeit,
   },
   gerade({
     id: "lnN-t", titel: "$\\ln(N_{n})$ gegen $t$ (eA)",
@@ -140,6 +152,16 @@ const DATEN_SPEKTRUM = {
   absaetze: ["Das Präparat liegt in einer luftleer gepumpten Kammer vor dem Halbleiterdetektor. Der Vielkanalanalysator sortiert jeden Impuls nach seiner Höhe in einen von 1000 Kanälen.", ...DREINUKLID.map((n) => `${n.name}: $${String(n.E).replace(".", "{,}")}\\,\\mathsf{MeV}$`)],
 };
 
+const DATEN_REIHE = {
+  titel: "Datenblatt: Radium-Präparat",
+  absaetze: [
+    "Ein Radium-226-Präparat, das viele Jahre verschlossen gelegen hat. Es liegt in der luftleer gepumpten Kammer vor dem Halbleiterdetektor.",
+    "Der Detektor ist schon kalibriert. Zu Kanal $K$ gehört die Energie",
+    "$E = K \\cdot 0{,}00950\\,\\mathsf{MeV}$",
+    "Energien einiger α-Strahler in $\\mathsf{MeV}$: U-238: $4{,}20$; Ra-226: $4{,}78$; Po-210: $5{,}30$; Rn-222: $5{,}49$; Po-218: $6{,}00$; Rn-220: $6{,}29$; Po-214: $7{,}69$; Po-212: $8{,}79$.",
+  ],
+};
+
 function statusText(z: RaZustand): string {
   if (z.versuch === 2) return `Zerfall: ${NUKLIDE[z.nuk]!.name}. Das Zählgerät zählt in Fenstern von 10 Sekunden.`;
   if (z.versuch === 3) return "Halbleiterdetektor mit Vielkanalanalysator. Stelle die Markierung auf die Spitze einer Linie.";
@@ -158,11 +180,14 @@ export const RADIOAKTIVITAET: SimDef = {
   auswertungen,
   auswertungGilt: (id, zs) => {
     const z = normalisiere(zs);
-    return id === "lnN-t" || id === "n-t" ? z.versuch === 2 : id === "lnN-x" ? z.versuch === 0 && z.praep === 3 : z.versuch === 3;
+    return id === "lnN-t" || id === "n-t" ? z.versuch === 2 && z.netto === 1 : id === "n-t-roh" ? z.versuch === 2 && z.netto === 0 : id === "lnN-x" ? z.versuch === 0 && z.praep === 3 : z.versuch === 3;
   },
   start: START,
   daten: DATEN_SCHIENE,
-  datenFuer: (zs) => [DATEN_SCHIENE, DATEN_MAGNET, DATEN_ZERFALL, DATEN_SPEKTRUM][normalisiere(zs).versuch]!,
+  datenFuer: (zs) => {
+    const z = normalisiere(zs);
+    return z.versuch === 3 && z.quelle === 2 ? DATEN_REIHE : [DATEN_SCHIENE, DATEN_MAGNET, DATEN_ZERFALL, DATEN_SPEKTRUM][z.versuch]!;
+  },
   aufbau: (zs) => {
     const z = normalisiere(zs);
     return z.versuch === 2 ? `2|${z.nuk}|${z.lauf}` : z.versuch === 0 ? `0|${z.praep}` : String(z.versuch);

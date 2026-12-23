@@ -65,10 +65,10 @@ const E_WEGE: ErklaerLevel = {
   bloecke: [
     { typ: "text", text: "Der **Strahlteiler** lässt die Hälfte des Lichts durch und spiegelt die andere Hälfte. So entstehen zwei Wege, die **Arme** heißen. Nach der Rückkehr laufen beide Teile gemeinsam zum Schirm." },
     { typ: "bild", bild: "michelson-strahlengang", unterschrift: "Verschiebe Spiegel 2 und vergleiche die beiden Wege." },
-    { typ: "text", text: "Jeder Teil läuft **hin und zurück**. Rückt ein Spiegel um $\\Delta s$ nach außen, ist der Hinweg länger und der Rückweg auch." },
-    { typ: "formel", tex: "\\Delta = 2 \\cdot \\Delta s", text: "$\\Delta$ ist der Wegunterschied der beiden Teile. Sind beide Wege am Start gleich lang, ist er nach dem Verschieben so groß. $\\Delta s$ ist der Weg des Spiegels." },
+    { typ: "text", text: "Jeder Teil läuft **hin und zurück**. Rückt ein Spiegel um $x$ nach außen, ist der Hinweg länger und der Rückweg auch." },
+    { typ: "formel", tex: "\\Delta s = 2 \\cdot x", text: "$\\Delta s$ ist der Wegunterschied der beiden Teile, auch Gangunterschied genannt. Sind beide Wege am Start gleich lang, ist er nach dem Verschieben so groß. $x$ ist der Weg des Spiegels." },
     { typ: "text", text: "Beide Teile kommen aus **einer** Quelle und schwingen deshalb in festem Takt. Man sagt: Sie sind **kohärent**. Nur dann bleibt das Muster aus hell und dunkel stehen." },
-    { typ: "merke", text: "Beim Michelson-Interferometer teilt ein Strahlteiler das Licht in zwei Arme mit je einem Spiegel. Verschiebt man einen Spiegel um die Strecke $\\Delta s$, ändert sich der Wegunterschied $\\Delta$ der beiden Teile um $2 \\cdot \\Delta s$. Ein bleibendes Muster gibt es nur mit kohärentem Licht, also Teilen mit festem Takt." },
+    { typ: "merke", text: "Beim Michelson-Interferometer teilt ein Strahlteiler das Licht in zwei Arme mit je einem Spiegel. Verschiebt man einen Spiegel um die Strecke $x$, ändert sich der Wegunterschied $\\Delta s$ der beiden Teile um $2 \\cdot x$. Ein bleibendes Muster gibt es nur mit kohärentem Licht, also Teilen mit festem Takt." },
   ],
   fragen: [{
     frage: "Ein Spiegel rückt um $0{,}1\\,\\mathsf{mm}$ nach außen. Um wie viel ändert sich der Wegunterschied?",
@@ -90,12 +90,12 @@ const E_ZEIGER: ErklaerLevel = {
   lernziel: "Du erklärst mit Zeigern, bei welchem Wegunterschied die Mitte hell oder dunkel ist (gA).",
   anknuepfung: "Den Wegunterschied kennst du. Aber welcher Unterschied macht hell, welcher dunkel?",
   bloecke: [
-    { typ: "text", text: "Jede Welle stellst du am Schirm durch einen **Zeiger** dar, der sich dreht. Ein Wegunterschied $\\Delta$ dreht den zweiten Zeiger gegen den ersten um den Winkel $\\Delta\\varphi = 2\\pi \\cdot \\frac{\\Delta}{\\lambda}$. Bei $\\Delta = \\lambda$ ist das eine volle Umdrehung." },
+    { typ: "text", text: "Jede Welle stellst du am Schirm durch einen **Zeiger** dar, der sich dreht. Ein Wegunterschied $\\Delta s$ dreht den zweiten Zeiger gegen den ersten um den Winkel $\\Delta\\varphi = 2\\pi \\cdot \\frac{\\Delta s}{\\lambda}$. Bei $\\Delta s = \\lambda$ ist das eine volle Umdrehung." },
     { typ: "bild", bild: "michelson-zeiger", unterschrift: "Je länger der Summenpfeil, desto heller. Zeigen beide Pfeile gleich, ist es hell. Zeigen sie entgegengesetzt, heben sie sich auf: dunkel." },
-    { typ: "formel", tex: "\\text{hell: } \\Delta = k \\cdot \\lambda \\qquad \\text{dunkel: } \\Delta = \\left(k + \\tfrac{1}{2}\\right) \\cdot \\lambda", text: "$k$ ist eine ganze Zahl. Eine helle Stelle heißt **Maximum**." },
+    { typ: "formel", tex: "\\text{hell: } \\Delta s = k \\cdot \\lambda \\qquad \\text{dunkel: } \\Delta s = \\left(k + \\tfrac{1}{2}\\right) \\cdot \\lambda", text: "$k$ ist eine ganze Zahl. Eine helle Stelle heißt **Maximum**." },
     { typ: "text", text: "Warum **Ringe**? Die Linse weitet das Licht auf, ein Teil läuft schräg. Schräges Licht hat einen anderen Wegunterschied als das in der Mitte." },
     { typ: "bild", bild: "michelson-ringe", unterschrift: "Gleiche Neigung heißt gleiche Helligkeit, deshalb entstehen Ringe. Verschiebst du den Spiegel, quellen sie aus der Mitte oder verschwinden darin." },
-    { typ: "merke", text: "Die Helligkeit wächst mit dem Quadrat der Länge des Summenzeigers: halbe Länge, ein Viertel der Helligkeit. Die Mitte ist hell, wenn der Wegunterschied $\\Delta$ ein ganzes Vielfaches der Wellenlänge $\\lambda$ ist. Wegen $\\Delta = 2 \\cdot \\Delta s$ liegt zwischen zwei Maxima ein Spiegelweg von $\\Delta s = \\frac{\\lambda}{2}$. Nach $N$ neuen Maxima ist der Spiegel um $\\Delta s = N \\cdot \\frac{\\lambda}{2}$ gewandert." },
+    { typ: "merke", text: "Die Helligkeit wächst mit dem Quadrat der Länge des Summenzeigers: halbe Länge, ein Viertel der Helligkeit. Die Mitte ist hell, wenn der Wegunterschied $\\Delta s$ ein ganzes Vielfaches der Wellenlänge $\\lambda$ ist. Wegen $\\Delta s = 2 \\cdot x$ liegt zwischen zwei Maxima ein Spiegelweg von $x = \\frac{\\lambda}{2}$. Nach $N$ neuen Maxima ist der Spiegel um $x = N \\cdot \\frac{\\lambda}{2}$ gewandert." },
   ],
   fragen: [{
     frage: "Die Mitte ist hell. Du verschiebst den Spiegel um $\\frac{\\lambda}{4}$. Wie ist sie dann?",
@@ -146,9 +146,9 @@ const E_SCHRAUBE: ErklaerLevel = {
   bloecke: [
     { typ: "text", text: "Die **Mikrometerschraube** rückt bei einer Umdrehung um $0{,}5\\,\\mathsf{mm}$ vor. Ihre Trommel hat 50 Teilstriche, jeder steht für $0{,}01\\,\\mathsf{mm} = 10\\,\\mathsf{µm}$." },
     { typ: "bild", bild: "michelson-schraube", unterschrift: "Ein Hebel verkleinert die Bewegung: Übersetzung 1 : 10." },
-    { typ: "formel", tex: "\\Delta s = \\frac{\\Delta x}{10}", text: "$\\Delta x$ ist der Weg der Schraube, $\\Delta s$ der Weg des Spiegels." },
+    { typ: "formel", tex: "x = \\frac{w}{10}", text: "$w$ ist der Weg der Schraube, $x$ der Weg des Spiegels." },
     { typ: "text", text: "Ein Motor dreht die Schraube gleichmäßig. Du zählst die Maxima mit dem **Handzähler**. Abgelesen wird Hülse plus Trommel: $5{,}0\\,\\mathsf{mm}$ und $1{,}8$ Teilstriche sind $5{,}018\\,\\mathsf{mm}$, also $18\\,\\mathsf{µm}$ seit dem Start bei $5{,}000\\,\\mathsf{mm}$." },
-    { typ: "merke", text: "Ein Hebel mit der Übersetzung 1 : 10 verkleinert den Weg $\\Delta x$ der Mikrometerschraube auf den Spiegelweg $\\Delta s = \\frac{\\Delta x}{10}$." },
+    { typ: "merke", text: "Ein Hebel mit der Übersetzung 1 : 10 verkleinert den Weg $w$ der Mikrometerschraube auf den Spiegelweg $x = \\frac{w}{10}$." },
   ],
   fragen: [{
     frage: "Die Schraube rückt um $0{,}040\\,\\mathsf{mm}$ vor. Wie weit wandert der Spiegel?",
@@ -174,7 +174,7 @@ const L_ZEHN: KursLevel = {
   fragen: { vorher: "Wie weit muss der Spiegel für zehn Maxima wandern? Und wie weit dann die Schraube?" },
   tipps: [
     "Überlege zuerst, was ein einziges neues Maximum für den Spiegel bedeutet.",
-    "Spiegelweg: $\\Delta s = N \\cdot \\frac{\\lambda}{2}$. Die Schraube läuft zehnmal so weit.",
+    "Spiegelweg: $x = N \\cdot \\frac{\\lambda}{2}$. Die Schraube läuft zehnmal so weit.",
     "Setze $N = 10$ und $\\lambda = 0{,}633\\,\\mathsf{µm}$ ein, nimm das Ergebnis mal $10$. Stelle den Wert ein und prüfe, ob die Mitte hell ist.",
   ],
   verstaendnis: {
@@ -183,7 +183,7 @@ const L_ZEHN: KursLevel = {
     richtig: 0,
     erklaerung: "Jedes Maximum braucht eine halbe Wellenlänge Spiegelweg. Also hängt der Gesamtweg von der Wellenlänge ab.",
   },
-  kriterien: "$\\Delta s = 3{,}16\\,\\mathsf{µm}$, Schraube $31{,}6\\,\\mathsf{µm}$. Häufige Fehler: Faktor 2 (Hin- und Rückweg) und Hebel falsch herum.",
+  kriterien: "$x = 3{,}16\\,\\mathsf{µm}$, Schraube $31{,}6\\,\\mathsf{µm}$. Häufige Fehler: Faktor 2 (Hin- und Rückweg) und Hebel falsch herum.",
   musterloesung: { zustand: { x: 31.6 } },
 };
 
@@ -192,7 +192,8 @@ const L_MESSEN: KursLevel = {
   titel: "Messauftrag: die Wellenlänge von Laser X",
   sim: "michelson",
   messauftrag: true,
-  lernziel: "Du bestimmst die Wellenlänge eines Lasers durch Zählen der Maxima an der Mikrometerschraube (gA).",
+  zusatz: true,
+  lernziel: "Du bestimmst die Wellenlänge eines Lasers durch Zählen der Maxima an der Mikrometerschraube (eA).",
   anknuepfung: "Bisher war die Wellenlänge bekannt. Umgekehrt geht es auch: Aus gezählten Maxima und dem Weg folgt $\\lambda$.",
   aufgabe: "Im Aufbau steckt ein grüner **Laser X**. Bestimme seine Wellenlänge aus mindestens vier Messwerten: Zähle die Maxima und lies die Schraube ab. Denke an den Hebel 1 : 10.",
   messplan: [
@@ -234,7 +235,7 @@ const L_MESSEN: KursLevel = {
     richtig: 0,
     erklaerung: "Ein verzähltes Maximum sind bei 10 Maxima 10 %, bei 40 nur 2,5 %. Zähl- und Ablesefehler bleiben etwa gleich groß, der gemessene Weg aber wird länger.",
   },
-  kriterien: "Grüner Laser: $\\lambda = 532\\,\\mathsf{nm}$. Unsicherheit vor allem durch Verzählen, Ablesen der Schraube und Erschütterungen.",
+  kriterien: "Freiwillig: Die Wellenlängenbestimmung mit dem Michelson-Interferometer ist nur für eA prüfungsrelevant. Grüner Laser: $\\lambda = 532\\,\\mathsf{nm}$. Unsicherheit vor allem durch Verzählen, Ablesen der Schraube und Erschütterungen.",
   musterloesung: { messreihe: [0, 10, 20, 30, 40].map((N) => ({ x: Math.round(N * 2.66 * 5) / 5, strich: N })) },
 };
 
@@ -243,15 +244,15 @@ const L_STAB: KursLevel = {
   titel: "Wie viel länger ist der Stab?",
   sim: "michelson",
   lernziel: "Du bestimmst aus gezählten Maxima eine unbekannte Längenänderung (gA).",
-  anknuepfung: "Aus dem bekannten Weg hast du $\\lambda$ bestimmt. Jetzt drehst du es um: Die Wellenlänge ist der Maßstab.",
+  anknuepfung: "Du hast aus der Zahl der Maxima den Spiegelweg berechnet. Jetzt misst du so eine Länge, die niemand kennt: Die Wellenlänge ist der Maßstab.",
   aufgabe: "Spiegel 2 sitzt nun am Ende eines Metallstabs. Erwärme den Stab, bis er seine Endtemperatur hat, und zähle die Maxima des roten Lasers ($633\\,\\mathsf{nm}$). Um wie viel ist der Stab länger geworden? Achte darauf, ob die Mitte am Ende hell oder dunkel ist.",
   setup: { start: { versuch: 3, laser: 1, w: 0 }, gesperrt: ["versuch", "laser", "ablesen", "lauf"], schema: false, werkzeuge: [], auswertungen: ["w-N"] },
   anzeigen: ["mi-schirm"],
-  ziel: { typ: "ergebnis", groesse: "Δs", wert: 4.2714e-6, relTol: 0.025, einheit: "m", anzeige: { einheit: "µm", faktor: 1e6 }, auswertung: "w-N" },
+  ziel: { typ: "ergebnis", groesse: "x", wert: 4.2714e-6, relTol: 0.025, einheit: "m", anzeige: { einheit: "µm", faktor: 1e6 }, auswertung: "w-N" },
   tipps: [
     "Zähle jedes Mal, wenn die Mitte wieder hell wird. Ist sie am Ende dunkel, kommt noch ein halbes Maximum dazu.",
     "Jedes Maximum steht für eine halbe Wellenlänge Spiegelweg. Der Spiegel wandert so weit, wie der Stab länger wird, hier ohne Hebel.",
-    "Rechne $\\Delta s = N \\cdot \\frac{\\lambda}{2}$ mit $\\lambda = 0{,}633\\,\\mathsf{µm}$. Beispiel: $N = 8{,}5$ ergibt $2{,}69\\,\\mathsf{µm}$.",
+    "Rechne $x = N \\cdot \\frac{\\lambda}{2}$ mit $\\lambda = 0{,}633\\,\\mathsf{µm}$. Beispiel: $N = 8{,}5$ ergibt $2{,}69\\,\\mathsf{µm}$.",
   ],
   verstaendnis: {
     frage: "Die Mitte des Schirms ist jetzt dunkel. Wo bleibt das Licht, das dort fehlt?",
@@ -259,7 +260,7 @@ const L_STAB: KursLevel = {
     richtig: 0,
     erklaerung: "Energie verschwindet nicht. Die Überlagerung verteilt sie nur um: Was am Schirm fehlt, läuft in helle Ringe oder zurück Richtung Laser.",
   },
-  kriterien: "$N = 13{,}5$, also $\\Delta s = 4{,}27\\,\\mathsf{µm}$; ein halbes Maximum sind $0{,}16\\,\\mathsf{µm}$. Greift die Fehlvorstellung auf, bei Auslöschung verschwinde Energie.",
+  kriterien: "$N = 13{,}5$, also $x = 4{,}27\\,\\mathsf{µm}$; ein halbes Maximum sind $0{,}16\\,\\mathsf{µm}$. Greift die Fehlvorstellung auf, bei Auslöschung verschwinde Energie.",
   musterloesung: { messreihe: [{ w: 0 }, { w: 50 }, { w: 100 }] },
 };
 
@@ -273,8 +274,8 @@ const E_KLEIN: ErklaerLevel = {
     { typ: "text", text: "Klebt ein Spiegel an einem Metallstab, verrät jedes neue Maximum: Der Stab ist um $\\frac{\\lambda}{2}$ länger geworden. So misst man, wie sich ein Stab beim Erwärmen ausdehnt." },
     { typ: "bild", bild: "michelson-groessen", unterschrift: "Jeder Schritt auf der Achse ist das Zehnfache." },
     { typ: "text", text: "Mit dem Auge erkennst du gerade noch den Wechsel von hell zu dunkel, also rund $0{,}15\\,\\mathsf{µm}$ Spiegelweg. Ein **Lichtsensor** merkt schon hundertmal kleinere Änderungen der Helligkeit." },
-    { typ: "formel", tex: "\\lambda = \\frac{2 \\cdot \\Delta s}{N}", text: "$N$: gezählte Maxima, $\\Delta s$: Weg des Spiegels, an der Mikrometerschraube $\\Delta s = \\frac{\\Delta x}{10}$. Im Diagramm ist $\\frac{\\Delta x}{N}$ die Steigung. Mit Mikrowellen geht es ebenso, nur ohne Hebel." },
-    { typ: "merke", text: "Mit dem Interferometer weist man Längenänderungen nach, die kleiner als ein Tausendstel Millimeter sind: Nach $N$ Maxima gilt $\\Delta s = N \\cdot \\frac{\\lambda}{2}$. Der Maßstab ist die Wellenlänge $\\lambda$. Störend sind Erschütterungen und Luftzug, denn sie ändern die Wege ebenfalls." },
+    { typ: "formel", tex: "x = N \\cdot \\frac{\\lambda}{2}", text: "$x$: Längenänderung, gleich dem Weg des Spiegels, $N$: gezählte Maxima, $\\lambda$: Wellenlänge des Lichts." },
+    { typ: "merke", text: "Mit dem Interferometer weist man Längenänderungen nach, die kleiner als ein Tausendstel Millimeter sind: Nach $N$ Maxima gilt $x = N \\cdot \\frac{\\lambda}{2}$. Der Maßstab ist die Wellenlänge $\\lambda$. Störend sind Erschütterungen und Luftzug, denn sie ändern die Wege ebenfalls." },
   ],
   fragen: [{
     frage: "Ein Stab schiebt den Spiegel. Dabei laufen mit $\\lambda = 633\\,\\mathsf{nm}$ genau $24$ Maxima durch. Wie viel länger ist er geworden?",
@@ -299,7 +300,7 @@ const E_BRECHZAHL: ErklaerLevel = {
     { typ: "text", text: "In Luft ist Licht etwas langsamer als im luftleeren Raum, und die Wellenlänge ist etwas kürzer. Die **Brechzahl** $n$ sagt, wie stark: Die Wellenlänge in Luft ist $\\frac{\\lambda}{n}$." },
     { typ: "bild", bild: "michelson-kuevette", unterschrift: "Stark übertrieben: Luft unterscheidet sich vom Vakuum nur um einen winzigen Bruchteil." },
     { typ: "text", text: "In der Küvette mit der Länge $L$ läuft das Licht hin und zurück. Es zählt der **optische Weg** $n \\cdot L$: Beim Leerpumpen ändert er sich um $L \\cdot (n - 1)$ je Durchgang." },
-    { typ: "formel", tex: "\\Delta = 2 \\cdot L \\cdot (n - 1) = N \\cdot \\lambda", text: "$N$ Maxima laufen durch, während die Küvette von normalem Luftdruck bis leer gepumpt wird." },
+    { typ: "formel", tex: "\\Delta s = 2 \\cdot L \\cdot (n - 1) = N \\cdot \\lambda", text: "$N$ Maxima laufen durch, während die Küvette von normalem Luftdruck bis leer gepumpt wird." },
     { typ: "merke", text: "Ändert sich nur die Brechzahl $n$ in einer Küvette der Länge $L$ in einem Arm, laufen beim Leerpumpen $N = \\frac{2 \\cdot L \\cdot (n - 1)}{\\lambda}$ Maxima durch. Dabei ist $\\lambda$ die Wellenlänge im Vakuum. Bei Gasen ist $n - 1$ proportional zum Druck." },
   ],
   fragen: [{
@@ -365,7 +366,7 @@ export const MICHELSON_LEVEL: KursLevel[] = [L_VERSCHIEBEN, L_MIKROWELLE, L_ZEHN
 export const KURS: KursDef = {
   beschreibung: "Michelson-Interferometer mit Laser, Mikrowellen und Gasküvette: Maxima zählen und winzige Strecken messen.",
   leitfrage: "Wie misst man eine Strecke, die kleiner ist als ein Tausendstel Millimeter?",
-  antwort: "Man teilt Licht, schickt die Teile über zwei Wege und führt sie wieder zusammen. Verschiebt man einen Spiegel um $\\Delta s$, ändert sich der Wegunterschied um $2 \\cdot \\Delta s$, und jedes neue Maximum steht für $\\Delta s = \\frac{\\lambda}{2}$. Durch Zählen der Maxima misst man so Strecken mit der Wellenlänge als Maßstab. Kennt man umgekehrt die Strecke, bekommt man die Wellenlänge.",
+  antwort: "Man teilt Licht, schickt die Teile über zwei Wege und führt sie wieder zusammen. Verschiebt man einen Spiegel um $x$, ändert sich der Wegunterschied um $2 \\cdot x$, und jedes neue Maximum steht für $x = \\frac{\\lambda}{2}$. Durch Zählen der Maxima misst man so Strecken mit der Wellenlänge als Maßstab. Kennt man umgekehrt die Strecke, bekommt man die Wellenlänge.",
   kapitel: [
     {
       id: "mi-k1-wege", titel: "Licht auf zwei Wegen",

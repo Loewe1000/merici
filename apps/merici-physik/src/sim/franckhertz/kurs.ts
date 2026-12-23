@@ -418,7 +418,7 @@ const E_PHOTON: ErklaerLevel = {
   lernziel: "Du nennst Unterschiede zwischen der Anregung durch Elektronen und durch Photonen (eA).",
   bloecke: [
     { typ: "text", text: "Ein Photon ist eine Lichtportion. Seine Energie hängt von der Wellenlänge ab, und es kann sie nur als Ganzes abgeben." },
-    { typ: "formel", tex: "E = \\frac{h \\cdot c}{\\lambda}, \\qquad \\lambda = \\frac{h \\cdot c}{E_{\\mathrm{a}}}", text: "$h$: Plancksche Konstante, $c$: Lichtgeschwindigkeit, $\\lambda$: Wellenlänge. Beispiel: Zu $E_{\\mathrm{a}} = 3{,}0\\,\\mathsf{eV} = 4{,}8 \\cdot 10^{-19}\\,\\mathsf{J}$ gehört $\\lambda \\approx 414\\,\\mathsf{nm}$." },
+    { typ: "formel", tex: "E = \\frac{h \\cdot c}{\\lambda}, \\qquad \\lambda = \\frac{h \\cdot c}{E_{\\mathrm{a}}}", text: "$h$: plancksches Wirkungsquantum, $c$: Lichtgeschwindigkeit, $\\lambda$: Wellenlänge. Beispiel: Zu $E_{\\mathrm{a}} = 3{,}0\\,\\mathsf{eV} = 4{,}8 \\cdot 10^{-19}\\,\\mathsf{J}$ gehört $\\lambda \\approx 414\\,\\mathsf{nm}$." },
     { typ: "bild", bild: "franckhertz-photon" },
     { typ: "text", text: "Ein Photon regt nur an, wenn seine Energie genau zur Stufe des Atoms passt. Dann wird es vollständig aufgenommen. Sonst geht es durch das Gas hindurch." },
     { typ: "text", text: "Ein Elektron braucht nur mindestens $E_{\\mathrm{a}}$. Es gibt die Portion ab und behält den Rest als Bewegungsenergie." },

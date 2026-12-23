@@ -13,11 +13,13 @@ const POSEN: Pose[][] = [
   [{ az: 12, el: 5, dist: 4.15, ziel: [0.02, 0.99, 0], schmal: 0.95 }, { az: 16, el: 12, dist: 1.25, ziel: [0.05, 0.2, 0], schmal: 1.1 }],
   [{ az: 4, el: 10, dist: 2.7, ziel: [0.65, 0.55, 0], schmal: 1.5, schmalQuer: 1.2 }, { az: 4, el: 28, dist: 1.6, ziel: [0.9, 0.05, 0], schmal: 1.4 }],
 ];
-const posen = (v: number) => ({ aufbau: POSEN[v]![0]!, nah: POSEN[v]![1]! });
+/** Aufprall mit zweiter Kugel: beide Auftreffplatten (bei 0 und bis etwa 1,25 m) ganz im Bild */
+const NAH_BEIDE: Pose = { az: 4, el: 24, dist: 2.15, ziel: [0.6, 0.08, 0], schmal: 1.45 };
+const posen = (v: number, partner: number) => ({ aufbau: POSEN[v]![0]!, nah: v === 1 && partner === 1 ? NAH_BEIDE : POSEN[v]![1]! });
 
 export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   let z: FallZustand = normalisiere(opts.zustand);
-  const B = baueBuehne(host, { label: opts.label, poses: posen(z.versuch), start: opts.ansicht, zoom: [0.3, 6], onBewegt: opts.onBewegt, onVerloren: opts.onVerloren });
+  const B = baueBuehne(host, { label: opts.label, poses: posen(z.versuch, z.partner), start: opts.ansicht, zoom: [0.3, 6], onBewegt: opts.onBewegt, onVerloren: opts.onVerloren });
   const { scene } = B;
   B.hintergrund(0x1c2433);
   const bs = bausatzVon(B);
@@ -168,7 +170,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   becher.add(wand, becherName);
   wurf.add(becher);
 
-  let versuch = z.versuch;
+  let ansicht = opts.ansicht;
   const zeichne = () => {
     const t = opts.uhr.t;
     fall.visible = z.versuch === 0;
@@ -235,11 +237,12 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       z = normalisiere(neu);
       // Anderes Gerät oder andere Stufe: neues Papier
       if (alt.stufe !== z.stufe || alt.versuch !== z.versuch) { for (const m of punkte.values()) wurf.remove(m); punkte.clear(); }
-      if (z.versuch !== versuch) { versuch = z.versuch; B.setzePosen(posen(versuch), "aufbau"); }
+      if (alt.versuch !== z.versuch) ansicht = "aufbau";
+      if (alt.versuch !== z.versuch || alt.partner !== z.partner) B.setzePosen(posen(z.versuch, z.partner), ansicht);
       zeichne();
     },
     setModus() { /* nur eine Darstellung */ },
-    setAnsicht: (id) => B.setAnsicht(id),
+    setAnsicht: (id) => { ansicht = id; B.setAnsicht(id); },
     zuruecksetzen: () => B.zuruecksetzen(),
     dispose: () => B.dispose(),
   };

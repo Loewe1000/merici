@@ -8,6 +8,7 @@ const VERSTECKT = ["versuch", "zwei", "kippen", "klotz", "halt", "sensor", "ener
 export const ANKUNFT_T = Math.sqrt((2 * 1.2 * (M0 + 0.08 + 0.02)) / (0.02 * G));
 const A20 = (0.02 * G) / 0.25;
 const A30 = (0.03 * G) / 0.25;
+const A_PROBE = (0.04 * G) / 0.26;
 
 export const FAHRBAHN_LEVEL: KursLevel[] = [
   {
@@ -172,7 +173,7 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     ],
     lernziel: "Du weist gleichmäßig beschleunigte Bewegung nach und bestimmst a aus s gegen t².",
     verstaendnis: {
-      frage: "Ein Gleiter schafft in $1\\,\\mathsf{s}$ genau $0{,}30\\,\\mathsf{m}$ und wird gleichmäßig schneller. Wie weit ist er nach $3\\,\\mathsf{s}$?",
+      frage: "Ein Gleiter startet aus der Ruhe und wird gleichmäßig schneller. Nach $1\\,\\mathsf{s}$ hat er $0{,}30\\,\\mathsf{m}$ geschafft. Wie weit ist er nach $3\\,\\mathsf{s}$?",
       optionen: ["$0{,}90\\,\\mathsf{m}$", "$2{,}70\\,\\mathsf{m}$", "$1{,}80\\,\\mathsf{m}$"],
       richtig: 1,
       erklaerung: "Dreifache Zeit heißt neunfacher Weg, weil $s$ mit $t^{2}$ wächst. Die anderen Werte rechnen mit dem Faktor drei oder sechs.",
@@ -180,23 +181,79 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     musterloesung: { messreihe: [0.2, 0.4, 0.6, 0.8].map((s2) => ({ s2 })) },
   },
   {
+    id: "fahrbahn-18-bremsweg",
+    titel: "Vorhersage: der Bremsweg",
+    sim: "fahrbahn",
+    anknuepfung: "Bisher wurde der Gleiter schneller. Im Verkehr zählt oft das Gegenteil: Wie weit kommt etwas noch, wenn es gleichmäßig langsamer wird?",
+    aufgabe: "Jetzt geht es bergauf: Der Hang bremst gleichmäßig. Mit dem Anstoß $0{,}30\\,\\mathsf{\\frac{m}{s}}$ kehrt der Gleiter nach etwa $26\\,\\mathsf{cm}$ um. Sage vorher, wo er bei $0{,}60\\,\\mathsf{\\frac{m}{s}}$ umkehrt. Stelle den Anstoß ein und prüfe im Diagramm.",
+    setup: { start: { versuch: 0, kippen: 1, neigung: -1, v0: 0.3, s2: 0.2, diagramm: 1 }, gesperrt: [...VERSTECKT, "neigung", "s2"], werkzeuge: ["geraetedaten"] },
+    anzeigen: ["fb-zeit", "fb-diagramm"],
+    ziel: {
+      typ: "vorhersage",
+      vorhersage: {
+        frage: "Bei doppelt so starkem Anstoß liegt der Umkehrpunkt bei etwa …",
+        optionen: ["$52\\,\\mathsf{cm}$", "$105\\,\\mathsf{cm}$", "$78\\,\\mathsf{cm}$"],
+        richtig: 1,
+      },
+      versuch: [{ groesse: "v0", wert: 0.6, tol: 0.001, beschreibung: "Der Anstoß steht auf $0{,}60\\,\\mathsf{\\frac{m}{s}}$" }],
+      begruendung: {
+        frage: "Wie erklärst du den Umkehrpunkt?",
+        optionen: [
+          "Er braucht doppelt so lange bis zum Stillstand und ist dabei im Mittel doppelt so schnell.",
+          "Doppeltes Tempo hält nur doppelt so lange vor, deshalb wird auch nur der Weg doppelt so lang.",
+          "Der Hang bremst einen schnellen Gleiter schwächer, deshalb kommt er unerwartet weit hinauf.",
+        ],
+        richtig: 0,
+        rueckmeldungen: [null, "Der Weg hängt nicht nur von der Zeit ab. Wie schnell ist der Gleiter während dieser Zeit?", "Die Neigung bleibt gleich. Vergleiche, wie lange beide Anstöße bis zur Umkehr brauchen."],
+        erklaerung: "Doppeltes Tempo, doppelte Bremszeit und doppeltes mittleres Tempo: Der Bremsweg wird viermal so lang.",
+      },
+    },
+    tipps: [
+      "Lass den Versuch laufen und suche im Diagramm den höchsten Punkt.",
+      "Weg ist mittlere Geschwindigkeit mal Zeit. Was ändert sich beides beim stärkeren Anstoß?",
+      "Stelle den Anstoß auf $0{,}60\\,\\mathsf{\\frac{m}{s}}$, lass fahren und teile den neuen Umkehrort durch $26\\,\\mathsf{cm}$.",
+    ],
+    lernziel: "Du erkennst: Bei doppelter Geschwindigkeit wird der Bremsweg viermal so lang.",
+    kriterien: "Fehlvorstellung: Der Bremsweg wachse im gleichen Maß wie die Geschwindigkeit.",
+    musterloesung: { zustand: { v0: 0.6 }, vorhersage: { wahl: 1, begruendung: 0 } },
+  },
+  {
     id: "fahrbahn-9-kraft",
     titel: "Kontrollexperiment: Kraft und Beschleunigung",
     sim: "fahrbahn",
-    anknuepfung: "Du kannst die Beschleunigung messen. Wovon hängt sie ab? Ändere zuerst nur die Zugkraft.",
-    aufgabe: "Miss $a$ für vier verschiedene Zugstücke. Die bewegte Gesamtmasse (Gleiter, Zusatz und Zugstück) soll gleich bleiben: Lege vom Gleiter weg, was du anhängst. Schranke bei $80\\,\\mathsf{cm}$.",
-    setup: { start: { versuch: 1, s2: 0.8, mz: 0.01, zu: 0.04, blatt: 3 }, gesperrt: [...VERSTECKT, "s2"], werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["a-F"] },
+    anknuepfung: "Du kannst die Beschleunigung messen. Wovon hängt sie ab? Ändere zuerst nur die Kraft, die antreibt.",
+    aufgabe: "Die antreibende Kraft ist die Gewichtskraft des Zugstücks, $F = m_{Z} \\cdot g$. Sage vorher, wie $a$ von ihr abhängt. Miss dann vier Zugstücke. Die Gesamtmasse (Gleiter, Zusatz, Zugstück) soll gleich bleiben: Lege vom Gleiter weg, was du anhängst.",
+    setup: { start: { versuch: 1, s2: 0.8, mz: 0.01, zu: 0.04, blatt: 3 }, gesperrt: [...VERSTECKT, "s2"], werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["a-F"], ergebnisVerbergen: true },
     anzeigen: ["fb-zeit"],
-    ziel: { typ: "kontrollreihe", spalte: "F", von: 0, bis: 1, n: 4, konstant: ["mges"], beschreibung: "Vier Zugkräfte bei gleicher Gesamtmasse" },
+    ziel: {
+      typ: "vorhersage",
+      vorhersage: {
+        frage: "Das Zugstück wird doppelt so schwer, die Gesamtmasse bleibt gleich. Die Beschleunigung ist dann …",
+        optionen: ["etwa doppelt so groß", "etwa viermal so groß", "nur wenig größer"],
+        richtig: 0,
+      },
+      versuch: [{ messung: { spalte: "F", n: 4, konstant: ["mges"] }, beschreibung: "Vier antreibende Kräfte bei gleicher Gesamtmasse stehen in der Tabelle" }],
+      begruendung: {
+        frage: "Was zeigt das Diagramm $a$ gegen $F$?",
+        optionen: [
+          "Eine Ursprungsgerade: Jedes Newton mehr bringt gleich viel.",
+          "Eine Gerade mit Achsenabschnitt: Ein Teil der Kraft verpufft.",
+          "Eine immer flachere Kurve: Mehr Kraft bringt immer weniger.",
+        ],
+        richtig: 0,
+        rueckmeldungen: [null, "Verlängere die Gerade nach links. Wo trifft sie die senkrechte Achse?", "Vergleiche, wie viel $a$ vom ersten zum zweiten Punkt wächst und wie viel vom dritten zum vierten."],
+        erklaerung: "Die Punkte liegen auf einer Geraden durch den Nullpunkt. Verdoppelt sich $F$, verdoppelt sich $a$.",
+      },
+    },
     tipps: [
       "Gesamtmasse am Start: $200\\,\\mathsf{g}$ Gleiter, $40\\,\\mathsf{g}$ Zusatz und $10\\,\\mathsf{g}$ am Faden.",
       "Hängst du $10\\,\\mathsf{g}$ mehr an, nimm $10\\,\\mathsf{g}$ vom Gleiter.",
       "Nimm zum Beispiel $15\\,\\mathsf{g}$ am Faden und $35\\,\\mathsf{g}$ Zusatz, dann so weiter.",
     ],
-    lernziel: "Du erkennst: Bei gleicher Masse ist die Beschleunigung proportional zur Zugkraft.",
+    lernziel: "Du erkennst: Bei gleicher Masse ist die Beschleunigung proportional zur antreibenden Kraft.",
     fragen: { nachher: "Teile bei zwei Zeilen $F$ durch $a$. Was fällt dir auf, und zu welcher Spalte passt die Zahl?" },
     verstaendnis: {
-      frage: "Warum hast du beim Verändern der Zugkraft die Zusatzmasse angepasst?",
+      frage: "Warum hast du beim Verändern der antreibenden Kraft die Zusatzmasse angepasst?",
       optionen: [
         "Weil sich sonst Kraft und bewegte Masse zugleich ändern.",
         "Weil der Gleiter sonst vom Luftpolster rutscht.",
@@ -205,20 +262,20 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
       richtig: 0,
       erklaerung: "Ändern sich zwei Größen zugleich, kann man nicht sagen, welche die Wirkung hat. Das Luftpolster und die Schranke spielen dabei keine Rolle.",
     },
-    musterloesung: { messreihe: [[0.01, 0.04], [0.02, 0.03], [0.03, 0.02], [0.04, 0.01]].map(([mz, zu]) => ({ mz: mz!, zu: zu! })) },
+    musterloesung: { messreihe: [[0.01, 0.04], [0.02, 0.03], [0.03, 0.02], [0.04, 0.01]].map(([mz, zu]) => ({ mz: mz!, zu: zu! })), vorhersage: { wahl: 0, begruendung: 0 } },
   },
   {
     id: "fahrbahn-15-masse",
     titel: "Vorhersage: doppelte Masse",
     sim: "fahrbahn",
-    anknuepfung: "Mehr Zugkraft, mehr Beschleunigung. Und was passiert, wenn bei gleicher Kraft mehr Masse bewegt wird?",
+    anknuepfung: "Bei gleicher Masse ist $a$ proportional zur antreibenden Kraft. Und was passiert, wenn bei gleicher Kraft mehr Masse bewegt wird?",
     aufgabe: "Am Faden bleiben $20\\,\\mathsf{g}$, die bewegte Gesamtmasse ist jetzt $250\\,\\mathsf{g}$. Sage vorher, was bei $500\\,\\mathsf{g}$ passiert. Miss dann $a$ bei vier Gesamtmassen, darunter $500\\,\\mathsf{g}$. Schranke bei $80\\,\\mathsf{cm}$.",
-    setup: { start: { versuch: 1, s2: 0.8, mz: 0.02, zu: 0.03, blatt: 3 }, gesperrt: [...VERSTECKT, "s2", "mz"], werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["a-m"] },
+    setup: { start: { versuch: 1, s2: 0.8, mz: 0.02, zu: 0.03, blatt: 3 }, gesperrt: [...VERSTECKT, "s2", "mz"], werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["a-m"], ergebnisVerbergen: true },
     anzeigen: ["fb-zeit"],
     ziel: {
       typ: "vorhersage",
       vorhersage: {
-        frage: "Bei doppelter bewegter Masse und gleicher Zugkraft ist $a$ …",
+        frage: "Bei doppelter bewegter Masse und gleicher antreibender Kraft ist $a$ …",
         optionen: ["etwa halb so groß", "etwa ein Viertel so groß", "nur ein wenig kleiner"],
         richtig: 0,
       },
@@ -235,7 +292,7 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
         ],
         richtig: 0,
         rueckmeldungen: [null, "Vergleiche, wie stark $a$ von $250$ auf $300\\,\\mathsf{g}$ sinkt und wie stark von $450$ auf $500\\,\\mathsf{g}$.", "Am Faden hängt jedes Mal dasselbe Zugstück. Was zieht, ändert sich nicht."],
-        erklaerung: "Doppelte Masse, halbe Beschleunigung. Das Produkt aus $m$ und $a$ bleibt bei gleicher Zugkraft gleich.",
+        erklaerung: "Doppelte Masse, halbe Beschleunigung. Das Produkt aus $m$ und $a$ bleibt bei gleicher antreibender Kraft gleich.",
       },
     },
     tipps: [
@@ -243,7 +300,7 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
       "Die Gesamtmasse ist Gleiter, Zusatz und Zugstück zusammen.",
       "Für $500\\,\\mathsf{g}$ Gesamtmasse brauchst du $280\\,\\mathsf{g}$ Zusatz, denn $200 + 280 + 20 = 500$.",
     ],
-    lernziel: "Du erkennst: Bei gleicher Zugkraft ist die Beschleunigung proportional zum Kehrwert der Masse.",
+    lernziel: "Du erkennst: Bei gleicher antreibender Kraft ist die Beschleunigung proportional zum Kehrwert der Masse.",
     kriterien: "Fehlvorstellung: Die Masse habe wenig Einfluss, oder a sinke in gleichen Schritten mit m.",
     musterloesung: { messreihe: [0.03, 0.08, 0.18, 0.28].map((zu) => ({ zu })), zustand: { zu: 0.28 }, vorhersage: { wahl: 0, begruendung: 0 } },
   },
@@ -280,7 +337,7 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     },
     tipps: [
       "Lass die Masse am Faden gleich und miss an mindestens vier Orten. Du liest die Zeit selbst ab.",
-      "Aus der Steigung im Diagramm $s$ gegen $t^{2}$ folgt $a$. Die Zugkraft ist $F = m_{Z} \\cdot g$, die bewegte Masse $m = \\frac{F}{a}$.",
+      "Aus der Steigung im Diagramm $s$ gegen $t^{2}$ folgt $a$. Die antreibende Kraft ist $F = m_{Z} \\cdot g$, die bewegte Masse $m = \\frac{F}{a}$.",
       "Die bewegte Masse enthält Gleiter, Klotz und Zugstück. Ziehe also $200\\,\\mathsf{g}$ und die Masse am Faden ab.",
     ],
     lernziel: "Du bestimmst eine Masse aus Kraft und Beschleunigung.",
@@ -332,11 +389,95 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     musterloesung: { zustand: { s2: 0.6 }, vorhersage: { wahl: 0, begruendung: 0 } },
   },
   {
+    id: "fahrbahn-20-energie-messen",
+    titel: "Messauftrag: Energie bei jeder Höhe",
+    sim: "fahrbahn",
+    messauftrag: true,
+    anknuepfung: "Bisher hast du die Energie nur an einer Stelle verglichen. Ein Gesetz muss für jede Fallhöhe stimmen.",
+    aufgabe: "Am Faden hängen $40\\,\\mathsf{g}$, der Gleiter wiegt mit Zusatz $220\\,\\mathsf{g}$. Miss $v$ nach mindestens vier Fallhöhen $h$ (die Schranke steht bei $s = h$). Trage $v^{2}$ gegen $h$ auf und gib die Steigung der Geraden an.",
+    messplan: [
+      {
+        frage: "Was veränderst du, und was hältst du fest?",
+        optionen: ["den Ort der Schranke, die Massen bleiben", "die Masse am Faden, der Ort bleibt", "Ort und Masse am Faden zugleich"],
+        richtig: 0,
+        erklaerung: "Geprüft wird die Abhängigkeit von der Fallhöhe. Ändern sich dabei die Massen, liegen die Punkte nicht mehr auf derselben Geraden.",
+      },
+      {
+        frage: "Welches Diagramm ergibt eine Gerade, wenn die Energie erhalten bleibt?",
+        optionen: ["$v$ gegen $h$", "$v^{2}$ gegen $h$", "$v$ gegen $h^{2}$"],
+        richtig: 1,
+        erklaerung: "In $m_{Z} \\cdot g \\cdot h = \\frac{1}{2} \\cdot (m_{G} + m_{Z}) \\cdot v^{2}$ wächst $h$ im selben Maß wie das Quadrat der Geschwindigkeit.",
+      },
+    ],
+    setup: { start: { versuch: 1, s2: 0.2, mz: 0.04, zu: 0.02, blatt: 2 }, gesperrt: [...VERSTECKT, "mz", "zu"], werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["v2-h"], ergebnisVerbergen: true },
+    anzeigen: ["fb-zeit"],
+    ziel: {
+      typ: "ergebnis", groesse: "k", wert: 2 * A_PROBE, relTol: 0.05, einheit: "m/s²", auswertung: "v2-h", mindest: 4,
+      fehlwerte: [{ faktor: 0.5, meldung: "Gesucht ist die Steigung von $v^{2}$ gegen $h$. Lies sie direkt unter dem Diagramm ab." }],
+    },
+    tipps: [
+      "Verteile die Schranke über die Bahn, zum Beispiel nah am Start und weit hinten. Lass jedes Mal fahren und übernimm den Wert.",
+      "Liegen die Punkte auf einer Geraden durch den Ursprung, ist $v^{2}$ proportional zu $h$.",
+      "Die Steigung steht unter dem Diagramm. Übernimm sie mit zwei Nachkommastellen.",
+    ],
+    lernziel: "Du planst eine Messreihe und prüfst damit den Energieerhaltungssatz.",
+    fragen: { nachher: "Der Energiesatz sagt die Steigung $\\frac{2 \\cdot m_{Z} \\cdot g}{m_{G} + m_{Z}}$ voraus. Rechne sie aus und vergleiche mit deiner Geraden: Wie groß ist die Abweichung in Prozent?" },
+    verstaendnis: {
+      frage: "Welche Steigung sagt der Energiesatz für $m_{Z} = 40\\,\\mathsf{g}$ und $m_{G} = 220\\,\\mathsf{g}$ voraus?",
+      optionen: ["etwa $1{,}51\\,\\mathsf{\\frac{m}{s^2}}$", "etwa $3{,}02\\,\\mathsf{\\frac{m}{s^2}}$", "etwa $19{,}6\\,\\mathsf{\\frac{m}{s^2}}$"],
+      richtig: 1,
+      erklaerung: "Löst du den Energiesatz nach $v^{2}$ auf, steht eine $2$ im Zähler und die ganze bewegte Masse im Nenner.",
+    },
+    kriterien: "Experiment zum Energieerhaltungssatz planen, durchführen, auswerten. Häufiger Fehler: Gleitermasse in der Vorhersage vergessen.",
+    musterloesung: { messreihe: [0.2, 0.5, 0.8, 1.1].map((s2) => ({ s2 })) },
+  },
+  {
+    id: "fahrbahn-17-energie-probe",
+    zusatz: true,
+    titel: "Probe: Tempo aus der Energie",
+    sim: "fahrbahn",
+    anknuepfung: "Mit der Energie bekommst du $v$ ohne jede Zeit. Ob das stimmt, muss der Versuch zeigen.",
+    aufgabe: "Zugstück $40\\,\\mathsf{g}$, Gleiter mit Zusatz $220\\,\\mathsf{g}$, Start aus der Ruhe. Berechne aus der Energie, wie schnell beide nach $50\\,\\mathsf{cm}$ sind, und wähle. Stelle dann die Schranke auf $50\\,\\mathsf{cm}$, lass fahren und übernimm den Wert.",
+    setup: { start: { versuch: 1, s2: 0.2, mz: 0.04, zu: 0.02, blatt: 2 }, gesperrt: [...VERSTECKT, "mz", "zu"], werkzeuge: ["tabelle", "geraetedaten"] },
+    anzeigen: ["fb-zeit"],
+    ziel: {
+      typ: "vorhersage",
+      vorhersage: {
+        frage: "Nach $50\\,\\mathsf{cm}$ ist der Gleiter so schnell:",
+        optionen: ["etwa $1{,}23\\,\\mathsf{\\frac{m}{s}}$", "etwa $1{,}34\\,\\mathsf{\\frac{m}{s}}$", "etwa $3{,}13\\,\\mathsf{\\frac{m}{s}}$"],
+        richtig: 0,
+      },
+      versuch: [
+        { groesse: "s2", wert: 0.5, tol: 0.001, beschreibung: "Die Schranke steht bei $50\\,\\mathsf{cm}$" },
+        { messung: { spalte: "s", n: 1, von: 0.499, bis: 0.501 }, beschreibung: "Die Messung bei $50\\,\\mathsf{cm}$ steht in der Tabelle" },
+      ],
+      begruendung: {
+        frage: "Vergleiche $v$ in der Tabelle mit deiner Rechnung. Was folgt daraus?",
+        optionen: [
+          "Die Energie liefert das Tempo, denn fast nichts geht durch Reibung verloren.",
+          "Die Energie taugt nur zum Schätzen, denn ohne Zeit gibt es kein genaues Tempo.",
+          "Die Energie passt hier nicht, denn der Faden behält einen großen Teil für sich.",
+        ],
+        richtig: 0,
+        rueckmeldungen: [null, "Berechne die Abweichung in Prozent. Ist sie wirklich groß?", "Rechne mit $m_{Z}$ links und beiden Massen rechts und vergleiche dann mit der Tabelle."],
+        erklaerung: "Rechnung und Messung liegen nur etwa $2\\,\\%$ auseinander. Die Tabelle gilt für die Mitte der Fahne, $1\\,\\mathsf{cm}$ hinter der Schranke.",
+      },
+    },
+    tipps: [
+      "Was gibt Lageenergie ab, und was wird dabei schneller?",
+      "Setze $m_{Z} \\cdot g \\cdot h = \\frac{1}{2} \\cdot (m_{G} + m_{Z}) \\cdot v^{2}$ an und löse nach $v$ auf.",
+      "Links steht $0{,}04\\,\\mathsf{kg} \\cdot 9{,}81\\,\\mathsf{\\frac{m}{s^2}} \\cdot 0{,}5\\,\\mathsf{m}$, rechts die halbe bewegte Masse von $0{,}26\\,\\mathsf{kg}$ mal $v^{2}$.",
+    ],
+    lernziel: "Du berechnest eine Geschwindigkeit aus der Energie und prüfst sie am Versuch.",
+    kriterien: "Fehlvorstellungen: Nur der Gleiter wird bewegt (Zugstück vergessen), oder das Zugstück falle frei.",
+    musterloesung: { messreihe: [{ s2: 0.5 }], zustand: { s2: 0.5 }, vorhersage: { wahl: 0, begruendung: 0 } },
+  },
+  {
     id: "fahrbahn-14-ankunft",
     titel: "Ankunft vorhersagen",
     sim: "fahrbahn",
-    anknuepfung: "Du kennst Kraft, Masse und Bewegungsgesetz. Jetzt sagst du eine Ankunftszeit voraus, ohne zu messen.",
-    aufgabe: "Am Faden hängen $20\\,\\mathsf{g}$. Der Gleiter trägt $80\\,\\mathsf{g}$ Zusatz. Er startet aus der Ruhe. Nach welcher Zeit $t$ erreicht er die Marke $1{,}20\\,\\mathsf{m}$? Rechne und gib $t$ in Sekunden an.",
+    anknuepfung: "Das Tempo klappt auch ohne Zeit. Jetzt fragst du umgekehrt nach der Zeit und sagst eine Ankunft voraus, ohne zu messen.",
+    aufgabe: "Am Faden hängen $20\\,\\mathsf{g}$. Der Gleiter trägt $80\\,\\mathsf{g}$ Zusatz. Er wiegt leer $200\\,\\mathsf{g}$ und startet aus der Ruhe. Nach welcher Zeit $t$ erreicht er die Marke $1{,}20\\,\\mathsf{m}$? Rechne und gib $t$ in Sekunden an.",
     setup: { start: { versuch: 1, s2: 1.2, mz: 0.02, zu: 0.08, halt: 1 }, gesperrt: [...VERSTECKT, "s2", "mz", "zu"], werkzeuge: ["geraetedaten"], auswertungen: ["ankunft"] },
     anzeigen: ["fb-zeit"],
     ziel: {
@@ -352,7 +493,7 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     tipps: [
       "Was zieht, und was wird dabei beschleunigt? Zähle alle bewegten Massen.",
       "Erst $a = \\frac{m_{Z} \\cdot g}{m}$, dann aus $s = \\frac{1}{2} a t^{2}$ nach $t$ auflösen.",
-      "Die bewegte Masse ist $200 + 80 + 20 = 300\\,\\mathsf{g} = 0{,}3\\,\\mathsf{kg}$, die Zugkraft $0{,}02\\,\\mathsf{kg} \\cdot 9{,}81\\,\\mathsf{\\frac{m}{s^2}}$.",
+      "Die bewegte Masse ist $200 + 80 + 20 = 300\\,\\mathsf{g} = 0{,}3\\,\\mathsf{kg}$, die antreibende Kraft $0{,}02\\,\\mathsf{kg} \\cdot 9{,}81\\,\\mathsf{\\frac{m}{s^2}}$.",
     ],
     lernziel: "Du sagst eine Ankunftszeit mit F = m·a und s = ½·a·t² voraus.",
     verstaendnis: {
@@ -372,14 +513,14 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     titel: "Probe: Kommt er pünktlich?",
     sim: "fahrbahn",
     anknuepfung: "Du hast eine Ankunftszeit berechnet. Jetzt zeigt der Versuch, wie gut sie war.",
-    aufgabe: "Gleicher Aufbau: $20\\,\\mathsf{g}$ am Faden, $80\\,\\mathsf{g}$ Zusatz. Sage vorher, wie nah deine Rechnung an der Messung liegt. Stelle die Schranke auf $120\\,\\mathsf{cm}$, lass fahren und übernimm den Wert in die Tabelle.",
+    aufgabe: "Schreib zuerst deine berechnete Zeit auf (falls weg: noch einmal rechnen). Gleicher Aufbau: $20\\,\\mathsf{g}$ am Faden, $80\\,\\mathsf{g}$ Zusatz. Sage vorher, wann der Gleiter ankommt. Stelle die Schranke auf $120\\,\\mathsf{cm}$, lass fahren und übernimm den Wert.",
     setup: { start: { versuch: 1, s2: 0.4, mz: 0.02, zu: 0.08, blatt: 0 }, gesperrt: [...VERSTECKT, "mz", "zu"], werkzeuge: ["tabelle", "geraetedaten"] },
     anzeigen: ["fb-zeit"],
     ziel: {
       typ: "vorhersage",
       vorhersage: {
-        frage: "Deine berechnete Zeit und die gemessene Zeit unterscheiden sich um …",
-        optionen: ["höchstens wenige Hundertstelsekunden", "um etwa eine halbe Sekunde, also viel", "um mehr als eine ganze Sekunde"],
+        frage: "Wann kommt der Gleiter im Vergleich zu deiner Rechnung an?",
+        optionen: ["praktisch zur berechneten Zeit", "deutlich später, er muss erst anlaufen", "deutlich früher, er wird immer schneller"],
         richtig: 0,
       },
       versuch: [
@@ -401,7 +542,7 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     tipps: [
       "Stelle die Schranke auf $120\\,\\mathsf{cm}$ und lass den Gleiter fahren.",
       "Ist er durch die Schranke, übernimm den Messwert in die Tabelle.",
-      "Vergleiche die Anzeige mit deiner Zahl aus dem letzten Schritt: Ziehe die kleinere von der größeren ab.",
+      "Vergleiche die Anzeige mit deiner berechneten Zeit: Ziehe die kleinere Zahl von der größeren ab.",
     ],
     lernziel: "Du prüfst eine berechnete Vorhersage am Versuch und bewertest die Abweichung.",
     fragen: { nachher: "Schreib berechnete und gemessene Zeit nebeneinander. Wie groß ist die Abweichung in Prozent?" },
@@ -420,7 +561,7 @@ const E4: ErklaerLevel = {
     { typ: "bild", bild: "fahrbahn-gleichfoermig", unterschrift: "Weg und Geschwindigkeit gegen die Zeit" },
     { typ: "formel", tex: "s = v \\cdot t \\qquad v = \\frac{b}{\\Delta t}", text: "$s$ Weg, $v$ Geschwindigkeit, $t$ Zeit, $b$ Breite der Fahne, $\\Delta t$ Verdunkelungszeit an der Lichtschranke." },
     { typ: "text", text: "Die Geschwindigkeit ist die Steigung im Weg-Zeit-Diagramm. Die Lichtschranke misst die kurze **Verdunkelungszeit**, in der die Fahne durchfährt, und liefert so $v$ an dieser Stelle." },
-    { typ: "merke", text: "**Trägheitsgesetz:** Heben sich alle Kräfte auf einen Körper auf, bleibt er in Ruhe oder bewegt sich geradlinig mit gleicher Geschwindigkeit. Dann ist die Beschleunigung null, und das Weg-Zeit-Diagramm ist eine Gerade." },
+    { typ: "merke", text: "**Trägheitsgesetz:** Heben sich alle Kräfte auf einen Körper auf, bleibt er in Ruhe oder bewegt sich geradlinig mit gleicher Geschwindigkeit. Dann ändert sich die Geschwindigkeit nicht, und das Weg-Zeit-Diagramm ist eine Gerade." },
   ],
   fragen: [
     {
@@ -455,11 +596,42 @@ const E8: ErklaerLevel = {
   ],
 };
 
+const E19: ErklaerLevel = {
+  art: "erklaeren",
+  id: "fahrbahn-19-bremsen",
+  titel: "Bremsen und Anhalten",
+  anknuepfung: "Der doppelt so schnelle Gleiter kam viermal so weit. Dieselbe Regel gilt für ein bremsendes Fahrrad oder Auto.",
+  lernziel: "Du berechnest Bremsweg und Anhalteweg und beurteilst damit Sicherheitsabstände.",
+  bloecke: [
+    { typ: "text", text: "Beim Bremsen nimmt die Geschwindigkeit in jeder Sekunde um $a$ ab. Nach der Bremszeit $t_{B} = \\frac{v_{0}}{a}$ steht das Fahrzeug.\nIm Mittel ist es dabei halb so schnell wie am Anfang. Der Weg ist mittlere Geschwindigkeit mal Zeit." },
+    { typ: "formel", tex: "v = v_{0} - a \\cdot t \\qquad s_{B} = \\frac{v_{0}}{2} \\cdot t_{B} = \\frac{v_{0}^{2}}{2 \\cdot a}", text: "$v_{0}$ Geschwindigkeit zu Beginn, $a$ Verzögerung (Betrag der Beschleunigung beim Bremsen), $s_{B}$ Bremsweg." },
+    { typ: "text", text: "Bevor du bremst, vergeht die Reaktionszeit $t_{R}$, oft etwa $1\\,\\mathsf{s}$. So lange rollst du ungebremst weiter." },
+    { typ: "bild", bild: "fahrbahn-anhalten", unterschrift: "Reaktionsweg und Bremsweg zusammen sind der Anhalteweg" },
+    { typ: "formel", tex: "s_{A} = v_{0} \\cdot t_{R} + \\frac{v_{0}^{2}}{2 \\cdot a}", text: "Anhalteweg $s_{A}$: Reaktionsweg plus Bremsweg. Zum Umrechnen: $36\\,\\mathsf{\\frac{km}{h}} = 10\\,\\mathsf{\\frac{m}{s}}$." },
+    { typ: "merke", text: "Beim gleichmäßigen Bremsen gilt $v = v_{0} - a \\cdot t$ und für den Bremsweg $s_{B} = \\frac{v_{0}^{2}}{2 a}$. Doppelte Geschwindigkeit bedeutet vierfachen Bremsweg. Der Anhalteweg enthält zusätzlich den Reaktionsweg $v_{0} \\cdot t_{R}$. Auf nasser Straße ist $a$ kleiner und der Weg länger." },
+  ],
+  fragen: [
+    {
+      frage: "Ein Auto fährt $14\\,\\mathsf{\\frac{m}{s}}$ (etwa $50\\,\\mathsf{\\frac{km}{h}}$), Reaktionszeit $1\\,\\mathsf{s}$, Verzögerung $7\\,\\mathsf{\\frac{m}{s^2}}$. Wie lang ist der Anhalteweg?",
+      optionen: ["$14\\,\\mathsf{m}$", "$28\\,\\mathsf{m}$", "$42\\,\\mathsf{m}$"],
+      richtig: 1,
+      erklaerung: "Rechne Reaktionsweg und Bremsweg getrennt und addiere. Im Bremsweg steht eine $2$ im Nenner.",
+    },
+    {
+      frage: "Warum reicht bei doppelter Geschwindigkeit der doppelte Abstand nicht zum Anhalten?",
+      optionen: ["Der Bremsweg wird viermal so lang.", "Die Reaktionszeit wird doppelt so lang.", "Die Verzögerung wird halb so groß."],
+      richtig: 0,
+      erklaerung: "Reaktionszeit und Bremsen bleiben dieselben. Sieh nach, wie die Geschwindigkeit in den beiden Anteilen des Anhaltewegs vorkommt.",
+    },
+  ],
+  kriterien: "Risiken im Straßenverkehr beurteilen: Abstand und Geschwindigkeit. Fehlvorstellung: doppeltes Tempo, doppelter Anhalteweg.",
+};
+
 const E10: ErklaerLevel = {
   art: "erklaeren",
   id: "fahrbahn-10-grundgleichung",
   titel: "Die Grundgleichung der Mechanik",
-  anknuepfung: "$a$ wächst mit der Zugkraft und sinkt mit $\\frac{1}{m}$. Und der Sensor zeigte am Gleiter weniger als die Gewichtskraft des Zugstücks.",
+  anknuepfung: "$a$ ist proportional zur antreibenden Kraft und zu $\\frac{1}{m}$. Und der Sensor zeigte am Gleiter weniger als die Gewichtskraft des Zugstücks.",
   lernziel: "Du nutzt F = m·a mit der ganzen bewegten Masse.",
   bloecke: [
     { typ: "text", text: "Teilst du $F$ durch $a$, kommt immer die bewegte Masse heraus. Das ist die **Grundgleichung der Mechanik**." },
@@ -467,7 +639,7 @@ const E10: ErklaerLevel = {
     { typ: "text", text: "Beim Zugfaden zieht die Gewichtskraft $m_{Z} \\cdot g$ des Zugstücks. Der Ortsfaktor $g = \\frac{F_{G}}{m}$ sagt, wie stark die Erde an jedem Kilogramm zieht. Beschleunigt werden aber Gleiter und Zugstück. Deshalb zieht der Faden am Gleiter mit weniger als $m_{Z} \\cdot g$." },
     { typ: "bild", bild: "fahrbahn-kraefte", unterschrift: "Kräfte am Zugaufbau" },
     { typ: "text", text: "Zieht der Faden am Gleiter, zieht der Gleiter genauso stark am Faden zurück. Diese beiden Kräfte greifen an verschiedenen Körpern an und heben sich darum nicht auf." },
-    { typ: "merke", text: "Die drei Gesetze von Newton. Erstens: Heben sich alle Kräfte auf, bleibt ein Körper in Ruhe oder geradlinig gleich schnell. Zweitens gilt $F = m \\cdot a$ mit der resultierenden Kraft $F$. Drittens: Übt A auf B eine Kraft aus, übt B auf A eine gleich große, entgegengesetzte aus." },
+    { typ: "merke", text: "Bei gleicher Masse ist $a$ proportional zu $F$, bei gleicher Kraft proportional zu $\\frac{1}{m}$. Daraus folgt $F = m \\cdot a$. Die drei Gesetze von Newton. Erstens: Heben sich alle Kräfte auf, bleibt ein Körper in Ruhe oder geradlinig gleich schnell. Zweitens gilt $F = m \\cdot a$ mit der resultierenden Kraft $F$. Drittens: Übt A auf B eine Kraft aus, übt B auf A eine gleich große, entgegengesetzte aus." },
   ],
   fragen: [
     {
@@ -494,8 +666,9 @@ const E13: ErklaerLevel = {
   bloecke: [
     { typ: "text", text: "Sinkt das Zugstück um die Höhe $h$, gibt es Lageenergie ab. Gleiter und Zugstück werden dabei schneller." },
     { typ: "bild", bild: "fahrbahn-energie", unterschrift: "Lage wird Bewegung" },
-    { typ: "formel", tex: "m_{Z} \\cdot g \\cdot h = \\frac{1}{2} \\cdot (m_{G} + m_{Z}) \\cdot v^{2}", text: "$m_{Z}$ Masse des Zugstücks, $m_{G}$ Masse des Gleiters, $g$ Ortsfaktor, $h$ Fallhöhe, $v$ Geschwindigkeit beider." },
+    { typ: "formel", tex: "m_{Z} \\cdot g \\cdot h = \\frac{1}{2} \\cdot (m_{G} + m_{Z}) \\cdot v^{2}", text: "Gilt für den Start aus der Ruhe: $m_{Z}$ Masse des Zugstücks, $m_{G}$ Masse des Gleiters, $g$ Ortsfaktor, $h$ Fallhöhe, $v$ Geschwindigkeit beider." },
     { typ: "text", text: "Die linke Seite ist die abgegebene Lageenergie $E_{pot} = m g h$, die rechte die kinetische Energie $E = \\frac{1}{2} m v^{2}$ beider Teile. Reibung würde einen Teil in Wärme verwandeln." },
+    { typ: "text", text: "Am Versuch lag die Bewegungsenergie knapp über $294\\,\\mathsf{mJ}$. Die Verdunkelungszeit gehört nämlich zur Mitte der Fahne, $1\\,\\mathsf{cm}$ hinter der Schranke. Dort ist das Zugstück schon $61\\,\\mathsf{cm}$ gesunken und hat rund $299\\,\\mathsf{mJ}$ abgegeben." },
     { typ: "merke", text: "Ohne Reibung bleibt die Summe aus Lage- und Bewegungsenergie gleich. Die Bewegungsenergie ist $E_{kin} = \\frac{1}{2} m v^{2}$, und alle bewegten Teile zählen mit." },
   ],
   fragen: [
@@ -505,6 +678,12 @@ const E13: ErklaerLevel = {
       richtig: 1,
       erklaerung: "In der Formel steht die Geschwindigkeit im Quadrat.",
     },
+    {
+      frage: "Gleiter $200\\,\\mathsf{g}$, Zugstück $50\\,\\mathsf{g}$, aus der Ruhe $0{,}20\\,\\mathsf{m}$ gesunken. Wie schnell sind beide?",
+      optionen: ["$0{,}89\\,\\mathsf{\\frac{m}{s}}$", "$1{,}98\\,\\mathsf{\\frac{m}{s}}$", "$0{,}99\\,\\mathsf{\\frac{m}{s}}$"],
+      richtig: 0,
+      erklaerung: "Lageenergie gibt nur das Zugstück ab. Bewegungsenergie bekommt aber alles, was sich bewegt. Setze links und rechts die passenden Massen ein.",
+    },
   ],
 };
 
@@ -513,7 +692,7 @@ const L = (id: string) => FAHRBAHN_LEVEL.find((l) => l.id === id)!;
 export const KURS: KursDef = {
   beschreibung: "Luftkissenbahn mit Lichtschranken, Zugfaden und Messgeräten: Bewegungen messen, Kräfte verstehen, Ankunftszeiten vorhersagen.",
   leitfrage: "Wie genau kann man vorhersagen, wann ein Wagen ankommt?",
-  antwort: "Ohne Antrieb und Reibung bleibt ein Wagen gleich schnell, es gilt $s = v \\cdot t$. Zieht eine Kraft, wird er gleichmäßig schneller: $a = \\frac{F}{m}$ mit der ganzen bewegten Masse, und $s = \\frac{1}{2} a t^{2}$. Damit lässt sich die Ankunftszeit auf wenige Hundertstelsekunden vorhersagen, solange Reibung klein ist und die Werte stimmen.",
+  antwort: "Ohne Antrieb und Reibung bleibt ein Wagen gleich schnell, es gilt $s = v \\cdot t$. Zieht eine Kraft, wird er gleichmäßig schneller: $a = \\frac{F}{m}$ mit der ganzen bewegten Masse, und $s = \\frac{1}{2} a t^{2}$. Beim Bremsen ist der Bremsweg $\\frac{v_{0}^{2}}{2 a}$. Damit lässt sich die Ankunftszeit auf wenige Hundertstelsekunden vorhersagen, solange Reibung klein ist und die Werte stimmen.",
   kapitel: [
     {
       id: "fahrbahn-gleiten",
@@ -528,15 +707,15 @@ export const KURS: KursDef = {
       titel: "Gleichmäßig schneller",
       lernziel: "Du weist s = ½·a·t² aus Messreihen nach und liest die Diagramme.",
       frage: "Wie verändert sich die Bewegung, wenn ständig ein Faden zieht?",
-      fazit: "Der Gleiter wird gleichmäßig schneller, $v = a \\cdot t$ und $s = \\frac{1}{2} a t^{2}$. Offen ist, wovon die Beschleunigung abhängt.",
-      level: [L("fahrbahn-5-zug"), L("fahrbahn-7-tempo"), E8, L("fahrbahn-6-weg-zeit")],
+      fazit: "Zug macht gleichmäßig schneller ($v = a \\cdot t$, $s = \\frac{1}{2} a t^{2}$), beim Bremsen wächst der Weg mit dem Quadrat der Anfangsgeschwindigkeit. Offen ist, wovon die Beschleunigung abhängt.",
+      level: [L("fahrbahn-5-zug"), L("fahrbahn-7-tempo"), E8, L("fahrbahn-6-weg-zeit"), L("fahrbahn-18-bremsweg"), E19],
     },
     {
       id: "fahrbahn-kraft",
       titel: "Kraft und Masse",
       lernziel: "Du nutzt F = m·a mit der bewegten Gesamtmasse.",
       frage: "Wovon hängt ab, wie stark der Wagen beschleunigt?",
-      fazit: "Von Zugkraft und bewegter Masse: $a = \\frac{F}{m}$. Offen ist, ob man die Geschwindigkeit auch ohne die Zeit berechnen kann.",
+      fazit: "Von der antreibenden Kraft und der bewegten Masse: $a = \\frac{F}{m}$. Offen ist, ob man die Geschwindigkeit auch ohne die Zeit berechnen kann.",
       level: [L("fahrbahn-9-kraft"), L("fahrbahn-15-masse"), E10, L("fahrbahn-11-klotz")],
     },
     {
@@ -544,8 +723,8 @@ export const KURS: KursDef = {
       titel: "Energie und Vorhersage",
       lernziel: "Du nutzt Energieerhaltung und sagst eine Ankunftszeit voraus.",
       frage: "Geht es auch über die Energie, und trifft die Vorhersage?",
-      fazit: "Ja: Auch die Energie erklärt die Bewegung, und Rechnung und Messung liegen nur wenige Hundertstelsekunden auseinander, weil die Bahn fast reibungsfrei ist. Im Alltag begrenzen Reibung und Messunsicherheit die Genauigkeit.",
-      level: [L("fahrbahn-12-energie"), E13, L("fahrbahn-14-ankunft"), L("fahrbahn-16-probe")],
+      fazit: "Ja: Die Energie liefert das Tempo sogar ohne Zeit, und Rechnung und Messung liegen nur wenige Hundertstelsekunden auseinander, weil die Bahn fast reibungsfrei ist. Im Alltag begrenzen Reibung und Messunsicherheit die Genauigkeit.",
+      level: [L("fahrbahn-12-energie"), E13, L("fahrbahn-20-energie-messen"), L("fahrbahn-17-energie-probe"), L("fahrbahn-14-ankunft"), L("fahrbahn-16-probe")],
     },
   ],
 };

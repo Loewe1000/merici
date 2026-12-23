@@ -1,5 +1,5 @@
 // Bilder und kleine Widgets für die Erklär-Level des Wellen-Kurses (Register: src/sim/erklaer/register.ts). Eigene Regler, ohne three.js.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ErklaerRegler } from "../erklaer/Regler";
 
 const de = (v: number, stellen: number) => v.toFixed(stellen).replace(".", ",").replace("-", "−");
@@ -330,6 +330,86 @@ export function FernfeldBild() {
       <text x={230} y={214} textAnchor="middle" className="kursiv">a</text>
       <Mass x1={xs + 24} y1={m[1]} x2={xs + 24} y2={py} farbe={BLAU} />
       <text x={xs + 36} y={(m[1] + py) / 2 + 5} className="kursiv">y</text>
+    </svg>
+  );
+}
+
+/** Zeigerkette längs des Ortes: fünf Orte im Abstand λ/4, jeder Zeiger gegen den vorigen um eine Viertelumdrehung zurück */
+export function PhaseBild() {
+  const px = (x: number) => 60 + x * 360; // x in Wellenlängen
+  const R = 30;
+  return (
+    <svg className="sp-svg" style={{ maxWidth: 560 }} viewBox="0 0 480 240" role="img" aria-label="Momentbild einer Welle über eine Wellenlänge. Darunter an fünf Orten Zeiger: oben, rechts, unten, links, oben. Jeder ist gegen den vorigen um eine Viertelumdrehung weitergedreht.">
+      <line x1={40} x2={440} y1={60} y2={60} stroke="#8a93a0" />
+      <polyline points={linie((x) => Math.cos(2 * Math.PI * x), 0, 1, px, (y) => 60 - R * y)} fill="none" stroke={ORANGE} strokeWidth={3} />
+      <Mass x1={px(0)} y1={14} x2={px(1)} y2={14} />
+      <text x={px(0.5)} y={32} textAnchor="middle" className="kursiv">λ</text>
+      {[0, 0.25, 0.5, 0.75, 1].map((x) => {
+        const w = Math.PI / 2 - 2 * Math.PI * x;
+        const cx = px(x), cy = 150, sx = cx + R * Math.cos(w), sy = cy - R * Math.sin(w);
+        return (
+          <g key={x}>
+            <line x1={cx} x2={cx} y1={60 - R * Math.cos(2 * Math.PI * x)} y2={cy - R - 6} stroke="#8a93a0" strokeDasharray="3 5" />
+            <circle cx={cx} cy={cy} r={R} fill="none" stroke="#8a93a0" />
+            <line x1={cx} y1={cy} x2={sx} y2={sy} stroke={BLAU} strokeWidth={4} />
+            <circle cx={sx} cy={sy} r={5} fill={BLAU} />
+          </g>
+        );
+      })}
+      <text x={px(0)} y={204} textAnchor="middle">0</text>
+      <text x={px(0.25)} y={204} textAnchor="middle">λ/4</text>
+      <text x={px(0.5)} y={204} textAnchor="middle">λ/2</text>
+      <text x={px(0.75)} y={204} textAnchor="middle">3λ/4</text>
+      <text x={px(1)} y={204} textAnchor="middle">λ</text>
+      <text x={240} y={232} textAnchor="middle">Die Welle läuft nach rechts.</text>
+    </svg>
+  );
+}
+
+/** Wellenwanne von oben: Reflexion, Brechung (c im flachen Teil kleiner) und Beugung am Spalt */
+export function WanneBild() {
+  const L = 22; // Abstand der Fronten im tiefen Wasser
+  const alpha = Math.PI / 4, q = 0.65; // c flach : c tief
+  const beta = Math.asin(q * Math.sin(alpha));
+  const front = (x1: number, y1: number, x2: number, y2: number, k: string, farbe = BLAU) => <line key={k} x1={x1} y1={y1} x2={x2} y2={y2} stroke={farbe} strokeWidth={2.5} />;
+  // Schnittpunkte der Fronten mit der Grenze liegen oben und unten gleich: Abstand L / sin(α)
+  const stellen = Array.from({ length: 9 }, (_, i) => -60 + i * (L / Math.sin(alpha)));
+  const kasten = (x: number, name: string, id: string, kinder: ReactNode) => (
+    <g transform={`translate(${x} 0)`}>
+      <clipPath id={id}><rect x={0} y={0} width={150} height={150} /></clipPath>
+      <g clipPath={`url(#${id})`}>{kinder}</g>
+      <rect x={0} y={0} width={150} height={150} fill="none" stroke="#8a93a0" />
+      <text x={75} y={172} textAnchor="middle">{name}</text>
+    </g>
+  );
+  return (
+    <svg className="sp-svg" viewBox="0 0 480 180" role="img" aria-label="Drei Bilder von oben. Reflexion: schräge gerade Wellenfronten treffen eine Wand und laufen unter gleichem Winkel zurück. Brechung: Im flachen Wasser liegen die Fronten enger und knicken ab. Beugung: Hinter einem schmalen Spalt breiten sich die Wellen als Halbkreise aus.">
+      {kasten(4, "Reflexion", "ww-r", <>
+        <rect x={0} y={128} width={150} height={8} fill="var(--ink)" />
+        {[0, 1, 2, 3].map((i) => {
+          const x = 24 + i * L * Math.SQRT2;
+          return <g key={i}>{front(x, 128, x + 34, 94, "a")}{front(x, 128, x - 34, 94, "b", ORANGE)}</g>;
+        })}
+        <path d="M 14 46 L 44 76 M 44 76 l -11 -3 M 44 76 l -3 -11" stroke={BLAU} strokeWidth={2.5} fill="none" />
+        <path d="M 106 76 L 136 46 M 136 46 l -3 11 M 136 46 l -11 3" stroke={ORANGE} strokeWidth={2.5} fill="none" />
+      </>)}
+      {kasten(165, "Brechung", "ww-b", <>
+        <rect x={0} y={75} width={150} height={75} fill="#1d6fd8" opacity={0.14} />
+        {stellen.map((x, i) => (
+          <g key={i}>
+            {front(x, 75, x + 140 * Math.cos(alpha), 75 - 140 * Math.sin(alpha), "o")}
+            {front(x, 75, x - 140 * Math.cos(beta), 75 + 140 * Math.sin(beta), "u")}
+          </g>
+        ))}
+        <text x={6} y={18}>tief</text>
+        <text x={144} y={142} textAnchor="end">flach</text>
+      </>)}
+      {kasten(326, "Beugung", "ww-s", <>
+        {[0, 1, 2].map((i) => front(0, 62 - i * L, 150, 62 - i * L, `e${i}`))}
+        {[1, 2, 3, 4].map((i) => <path key={i} d={`M ${75 - i * L} 72 A ${i * L} ${i * L} 0 0 0 ${75 + i * L} 72`} fill="none" stroke={BLAU} strokeWidth={2.5} />)}
+        <rect x={0} y={68} width={64} height={8} fill="var(--ink)" />
+        <rect x={86} y={68} width={64} height={8} fill="var(--ink)" />
+      </>)}
     </svg>
   );
 }

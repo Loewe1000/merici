@@ -66,9 +66,10 @@ const E_GROESSEN: ErklaerLevel = {
   bloecke: [
     { typ: "text", text: "Jedes Teilchen des Seils schwingt. Wie weit es gerade von der Ruhelage weg ist, heißt Auslenkung $y$. Die größte Auslenkung heißt Amplitude $\\hat{y}$." },
     { typ: "bild", bild: "wellen-groessen", unterschrift: "Oben alle Orte zur selben Zeit, unten ein Ort im Lauf der Zeit." },
+    { typ: "bild", bild: "wellen-phase", unterschrift: "Jeder Ort hat einen Zeiger, der sich einmal je Periode dreht. Seine Höhe ist die Auslenkung, seine Richtung heißt Phase. Von Ort zu Ort ist er ein Stück zurückgedreht, über eine Wellenlänge um eine ganze Umdrehung." },
     { typ: "text", text: "Eine volle Schwingung dauert die Periode $T$. Die Frequenz $f = \\frac{1}{T}$ zählt die Schwingungen je Sekunde. Die Wellenlänge $\\lambda$ ist der Abstand zweier Teilchen, die im gleichen Takt schwingen." },
     { typ: "formel", tex: "c = \\frac{\\lambda}{T} = \\lambda \\cdot f", text: "In einer Periode $T$ rückt die Welle genau um eine Wellenlänge $\\lambda$ weiter. $c$ ist die Ausbreitungsgeschwindigkeit." },
-    { typ: "merke", text: "Für jede Welle gilt $c = \\lambda \\cdot f$: Ausbreitungsgeschwindigkeit $c$, Wellenlänge $\\lambda$, Frequenz $f$. Die Frequenz gibt der Erreger vor, die Geschwindigkeit $c$ das Medium (hier das gespannte Seil). Es ist $f = \\frac{1}{T}$ mit der Periode $T$, der Dauer einer Schwingung. $\\lambda$ ist der Abstand zweier Teilchen im gleichen Takt, $\\hat{y}$ die größte Auslenkung." },
+    { typ: "merke", text: "Für jede Welle gilt $c = \\lambda \\cdot f$: Ausbreitungsgeschwindigkeit $c$, Wellenlänge $\\lambda$, Frequenz $f$. Die Frequenz gibt der Erreger vor, die Geschwindigkeit $c$ das Medium (hier das gespannte Seil). Es ist $f = \\frac{1}{T}$ mit der Periode $T$, der Dauer einer Schwingung. $\\lambda$ ist der Abstand zweier Teilchen im gleichen Takt, $\\hat{y}$ die größte Auslenkung. Die Phase ist die Richtung des Zeigers an einem Ort: Teilchen im Abstand $\\lambda$ haben die gleiche Phase." },
   ],
   fragen: [
     {
@@ -133,6 +134,12 @@ const E_RICHTUNG: ErklaerLevel = {
       optionen: ["eine Längswelle", "eine Querwelle", "gar keine Welle"],
       richtig: 0,
       erklaerung: "Die Windungen pendeln in dieselbe Richtung, in die die Störung läuft.",
+    },
+    {
+      frage: "Zwei Orte einer laufenden Welle liegen $\\frac{\\lambda}{2}$ auseinander. Wie stehen ihre Zeiger zueinander?",
+      optionen: ["entgegengesetzt", "gleich gerichtet", "senkrecht zueinander"],
+      richtig: 0,
+      erklaerung: "Über eine ganze Wellenlänge dreht sich der Zeiger einmal ganz herum. Überlege, welcher Teil der Umdrehung zum halben Abstand gehört.",
     },
   ],
   kriterien: "Schall in Luft ist longitudinal, Licht und Mikrowellen transversal.",
@@ -283,6 +290,36 @@ const E_EIGEN: ErklaerLevel = {
     },
   ],
   kriterien: "Phasensprung am festen Ende, Eigenfrequenzen f_n = n·c/(2L), Resonanz. Fehlvorstellung: Jede Frequenz gebe eine stehende Welle.",
+};
+
+const E_AUSBREITUNG: ErklaerLevel = {
+  art: "erklaeren",
+  id: "wellen-e9-ausbreitung",
+  titel: "Zurück, geknickt, um die Ecke",
+  lernziel: "Du beschreibst Reflexion, Brechung und Beugung als Erscheinungen, die bei jeder Wellenausbreitung auftreten.",
+  anknuepfung: "Am Seil kann eine Welle nur vor und zurück. Auf einer Wasserfläche kann sie auch die Richtung ändern.",
+  bloecke: [
+    { typ: "text", text: "In der Wellenwanne siehst du Wasserwellen von oben. Die Linien sind Wellenberge, sie heißen Wellenfronten." },
+    { typ: "bild", bild: "wellen-wanne", unterschrift: "Von oben: Reflexion an einer Wand, Brechung am Übergang ins flache Wasser, Beugung an einem Spalt." },
+    { typ: "text", text: "Bei der Reflexion wirft ein Hindernis die Welle zurück, unter dem gleichen Winkel wie beim Auftreffen. Im flachen Wasser läuft sie langsamer. Die Frequenz bleibt, also wird die Wellenlänge kürzer, und schräg ankommende Fronten knicken ab: Das ist Brechung." },
+    { typ: "text", text: "Hinter einem schmalen Spalt läuft die Welle auch in den Bereich hinter den Wänden. Das ist Beugung. Sie ist stark, wenn der Spalt nicht viel breiter als die Wellenlänge ist." },
+    { typ: "merke", text: "Reflexion: Die Welle wird zurückgeworfen, Einfallswinkel gleich Ausfallswinkel. Brechung: Ändert sich die Ausbreitungsgeschwindigkeit $c$, bleibt die Frequenz $f$ gleich, die Wellenlänge $\\lambda$ ändert sich und schräge Wellen ändern ihre Richtung. Beugung: An Spalten und Kanten läuft die Welle auch in den Schattenraum." },
+  ],
+  fragen: [
+    {
+      frage: "Eine Wasserwelle läuft ins flache Wasser und wird dort langsamer. Was bleibt gleich?",
+      optionen: ["die Frequenz", "die Wellenlänge", "die Geschwindigkeit"],
+      richtig: 0,
+      erklaerung: "An der Grenze kommt in jeder Sekunde dieselbe Zahl von Bergen an, wie weiterläuft. Nach $c = \\lambda \\cdot f$ muss sich dann etwas anderes mit ändern.",
+    },
+    {
+      frage: "Du hörst jemanden hinter einer offenen Tür sprechen, ohne die Person zu sehen. Welche Erscheinung hilft dabei vor allem?",
+      optionen: ["Beugung", "Brechung", "Auslöschung"],
+      richtig: 0,
+      erklaerung: "Die Luft ist auf beiden Seiten der Tür gleich, die Geschwindigkeit ändert sich also nicht. Der Schall läuft an der Öffnung um die Kante, weil seine Wellenlänge etwa so groß wie die Türbreite ist.",
+    },
+  ],
+  kriterien: "Phänomene nur beschreiben. Fehlvorstellung: Bei der Brechung ändere sich die Frequenz.",
 };
 
 const L_LAUF: KursLevel = {
@@ -547,7 +584,7 @@ const L_MIKRO: KursLevel = {
     "Die Steigung $s$ ist der Abstand von Minimum zu Minimum. Es gilt $c = 2 \\cdot s \\cdot f$.",
     "$9{,}40\\,\\mathsf{GHz}$ sind $9{,}40 \\cdot 10^{9}\\,\\mathsf{Hz}$. Die Steigung in Meter umrechnen. Gib das Ergebnis in $\\mathsf{\\frac{m}{s}}$ ein, etwa als 2,5e8.",
   ],
-  fragen: { nachher: "Vergleiche dein $c$ mit einer Geschwindigkeit, die du aus dem Unterricht kennst. Was vermutest du?" },
+  fragen: { nachher: "Vergleiche dein $c$ mit einer Geschwindigkeit, die du schon kennst. Was vermutest du?" },
   verstaendnis: {
     frage: "Die Frequenz wird verdoppelt. Was ändert sich am Muster vor der Platte?",
     optionen: ["Die Minima rücken auf den halben Abstand zusammen.", "Die Minima rücken auf den doppelten Abstand auseinander.", "Die Minima bleiben an ihren Orten, nur schwingt es schneller."],
@@ -587,7 +624,7 @@ export const KURS: KursDef = {
   antwort: "Eine stehende Welle entsteht, wenn eine Welle und ihre Reflexion sich überlagern: An manchen Orten heben sie sich immer auf (Knoten), dazwischen schwingt es stark (Bäuche). Benachbarte Knoten haben den Abstand $\\frac{\\lambda}{2}$. Kennt man diesen Abstand und die Frequenz, folgt die Geschwindigkeit $c = \\lambda \\cdot f$.",
   kapitel: [
     { id: "wellen-laeuft", titel: "Eine Welle läuft", lernziel: "Du beschreibst eine laufende Welle mit ihren Größen.", frage: "Was breitet sich aus, wenn eine Welle läuft?", fazit: "Es läuft eine Störung, die Teilchen bleiben an ihrem Platz. Es gilt $c = \\lambda \\cdot f$. Offen ist, was passiert, wenn die Welle am Ende zurückkommt.", level: [L_FREQUENZ, E_GROESSEN, L_LAMBDA, E_RICHTUNG] },
-    { id: "wellen-zurueck", titel: "Die Welle kommt zurück", lernziel: "Du erklärst die stehende Welle auf dem Seil.", frage: "Warum bleiben auf einem festgebundenen Seil manche Stellen in Ruhe?", fazit: "Hin und zurück überlagern sich zu Knoten und Bäuchen, Knoten im Abstand $\\frac{\\lambda}{2}$. Offen ist, ob auch Schall so stehen kann.", level: [L_FEST, E_UEBERLAGERUNG, L_BAEUCHE, E_EIGEN] },
+    { id: "wellen-zurueck", titel: "Die Welle kommt zurück", lernziel: "Du erklärst die stehende Welle auf dem Seil.", frage: "Warum bleiben auf einem festgebundenen Seil manche Stellen in Ruhe?", fazit: "Hin und zurück überlagern sich zu Knoten und Bäuchen, Knoten im Abstand $\\frac{\\lambda}{2}$. Offen ist, ob auch Schall so stehen kann.", level: [L_FEST, E_UEBERLAGERUNG, L_BAEUCHE, E_EIGEN, E_AUSBREITUNG] },
     { id: "wellen-schall", titel: "Schall vermessen", lernziel: "Du bestimmst Wellenlänge und Schallgeschwindigkeit mit Ultraschall.", frage: "Steht auch der Schall still?", fazit: "Auch Schall bildet vor einem Reflektor eine stehende Welle. Aus dem Abstand der Minima folgen $\\lambda$ und $c$.", level: [L_LAUF, L_WAND, E_MESSEN, L_SCHALL] },
     { id: "wellen-ea", titel: "Zwei Sender und Mikrowellen", niveau: "eA", lernziel: "Du berechnest Interferenz und stehende Wellen und übertragst das auf elektromagnetische Wellen.", frage: "Wie rechnet man das, und gilt es auch für Wellen ohne Stoff?", fazit: "Gangunterschied und gegenläufige Wellen erklären jedes Muster. Auch Mikrowellen folgen $c = \\lambda \\cdot f$, mit der Lichtgeschwindigkeit.", level: [E_GANG, L_ZWEI, E_RECHNEN, L_MIKRO, E_EM] },
   ],

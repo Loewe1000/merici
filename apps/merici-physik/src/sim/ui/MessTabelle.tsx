@@ -68,7 +68,7 @@ function Diagramm({ def, punkte, steigung, achsenabschnitt = 0, kurve }: { def: 
     }).filter((p) => Number.isFinite(p[1]));
   })();
   // Die Achsen enthalten null, alle Punkte und die Gerade oder Kurve im Bereich der Punkte
-  const ax = achsbereich(xPunkte, maxTicks(B - L - R, fs));
+  const ax = achsbereich(xPunkte, maxTicks(B - L - R, fs), def.x.min);
   const ay = achsbereich([...px.map((p) => p[1]), ...linie.map((p) => p[1])], 6);
   const sx = (v: number) => L + ((v - ax.lo) / (ax.hi - ax.lo)) * (B - L - R), sy = (v: number) => H - U - ((v - ay.lo) / (ay.hi - ay.lo)) * (H - U - T);
   // Die Gerade reicht über die ganze Achse und wird am Rand abgeschnitten
@@ -80,7 +80,7 @@ function Diagramm({ def, punkte, steigung, achsenabschnitt = 0, kurve }: { def: 
         {ax.ticks.map((t) => <g key={"x" + t}><line className="sd-gitter" x1={sx(t)} x2={sx(t)} y1={T} y2={H - U} /><text className="sd-zahl" style={{ fontSize: fs }} x={sx(t)} y={H - U + fs + 4} textAnchor="middle">{tickText(t)}</text></g>)}
         {ay.ticks.map((t) => <g key={"y" + t}><line className="sd-gitter" x1={L} x2={B - R} y1={sy(t)} y2={sy(t)} /><text className="sd-zahl" style={{ fontSize: fs }} x={L - 6} y={sy(t) + fs * 0.36} textAnchor="end">{tickText(t)}</text></g>)}
         <line className="sd-achse" x1={L} x2={B - R} y1={sy(0)} y2={sy(0)} />
-        <line className="sd-achse" x1={sx(0)} x2={sx(0)} y1={T} y2={H - U} />
+        <line className="sd-achse" x1={sx(Math.max(0, ax.lo))} x2={sx(Math.max(0, ax.lo))} y1={T} y2={H - U} />
         <defs><clipPath id={clipId}><rect x={L - 2} y={T - 2} width={B - L - R + 4} height={H - U - T + 4} /></clipPath></defs>
         {zug.length > 1 && <polyline clipPath={`url(#${clipId})`} className="sd-gerade" fill="none" points={zug.map(([x, y]) => `${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join(" ")} />}
         {px.map(([x, y], i) => <circle key={i} className="sd-punkt" cx={sx(x)} cy={sy(y)} r={5.5} />)}
@@ -90,7 +90,7 @@ function Diagramm({ def, punkte, steigung, achsenabschnitt = 0, kurve }: { def: 
   );
 }
 
-export function MessTabelle({ spalten, tabelle, onUebernehmen, onLoeschen, meldung, auswertungen, ausgeblendet = 0, knopf = true, mindest = 3, ergebnisVerbergen = false, kennung, onAblesen, namen, gewaehlt, onWaehlen }: {
+export function MessTabelle({ spalten, tabelle, onUebernehmen, onLoeschen, meldung, auswertungen, ausgeblendet = 0, knopf = true, mindest = 3, ergebnisVerbergen = false, steigungVerbergen = false, kennung, onAblesen, namen, gewaehlt, onWaehlen }: {
   spalten: readonly SpaltenDef[];
   tabelle: Messtabelle;
   onUebernehmen: () => void;
@@ -110,6 +110,8 @@ export function MessTabelle({ spalten, tabelle, onUebernehmen, onLoeschen, meldu
   kennung?: (z: Zeile) => string | undefined;
   /** nur Steigung und Achsenabschnitt zeigen, nicht das Ergebnis */
   ergebnisVerbergen?: boolean;
+  /** keine Steigungszeile: Die Steigung wäre schon das gesuchte Ergebnis */
+  steigungVerbergen?: boolean;
   /** Ablesung der Spalte `spalte` (Wert in SI) für die offene Zeile `zeile` eintragen: Die Oberfläche ruft `ablesungEintragen` (kern/messtabelle.ts), setzt die neue Tabelle und gibt das Urteil zurück. Ohne diese Funktion bleiben Ablese-Spalten unbedienbar. */
   onAblesen?: (zeile: Zeile, spalte: string, eingabe: number) => AbleseUrteil;
   /** Symbole der Größen für Meldungen des Auswertungs-Wächters (Id → Formelzeichen, z. B. { I: "I" }); sonst die Ids */
@@ -202,7 +204,7 @@ export function MessTabelle({ spalten, tabelle, onUebernehmen, onLoeschen, meldu
                           </label>
                         ); })}
                         <p className={"mt-ablese-rueck" + (rueck && rueck.zeile === z && !rueck.ok ? " falsch" : "")} role="status" aria-live="polite">
-                          {rueck && rueck.zeile === z ? rueck.text : (offen.map((id) => spalten.find((x) => x.id === id)?.ableseHinweis).find(Boolean) ?? "Lies den Wert an der Skala ab und trag ihn ein.")}
+                          {rueck && rueck.zeile === z ? rueck.text : (offen.map((id) => spalten.find((x) => x.id === id)?.ableseHinweis).find(Boolean) ?? (offen.every((id) => spalten.find((x) => x.id === id)?.ablesart === "digital") ? "Lies den Wert an der Anzeige ab und trag ihn ein." : "Lies den Wert an der Skala ab und trag ihn ein."))}
                         </p>
                       </td>
                     </tr>
@@ -224,7 +226,7 @@ export function MessTabelle({ spalten, tabelle, onUebernehmen, onLoeschen, meldu
           {lauf && <p className="mt-hinweis"><RichText text={lauf.def.hinweis} /></p>}
           {lauf && lauf.punkte.length >= (lauf.def.modell === "punkte" ? 1 : 2) && <Diagramm def={lauf.def} punkte={lauf.punkte} steigung={gerade ? steigungSI : null} achsenabschnitt={abschnittSI} kurve={lauf.def.modell === "kurve" ? lauf.fit?.f : undefined} />}
           {lauf?.fit && lauf.def.kurvenText && !ergebnisVerbergen && <p className="mt-steigung"><RichText text={lauf.def.kurvenText(lauf.fit)} /></p>}
-          {gerade && lauf?.fit && (
+          {gerade && !steigungVerbergen && lauf?.fit && (
             <p className="mt-steigung">Steigung der {lauf.def.modell === "linear" ? "Ausgleichsgeraden" : "Ursprungsgeraden"}: <strong>{zahlText((steigungSI * lauf.def.y.faktor) / lauf.def.x.faktor, 3)}</strong> {(lauf.def.steigungEinheit ?? (lauf.def.y.einheit || lauf.def.x.einheit ? `${lauf.def.y.einheit || "1"}/${lauf.def.x.einheit || "1"}` : "")) && <UnitMath unit={lauf.def.steigungEinheit ?? `${lauf.def.y.einheit || "1"}/${lauf.def.x.einheit || "1"}`} />}</p>
           )}
           {ergebnisVerbergen && lauf?.fit && lauf.def.modell === "linear" && lauf.fit.params[1] !== undefined && (

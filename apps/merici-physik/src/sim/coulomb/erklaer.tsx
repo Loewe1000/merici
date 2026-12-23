@@ -15,13 +15,15 @@ function Bild({ b, h, label, children }: { b: number; h: number; label: string; 
   );
 }
 
-function Pfeil({ x1, y1, x2, y2, farbe, breit = 3 }: { x1: number; y1: number; x2: number; y2: number; farbe: string; breit?: number }) {
+/** `halb`: feste halbe Spitzenbreite, damit auch sehr kurze Pfeile sichtbar bleiben */
+function Pfeil({ x1, y1, x2, y2, farbe, breit = 3, halb }: { x1: number; y1: number; x2: number; y2: number; farbe: string; breit?: number; halb?: number }) {
   const a = Math.atan2(y2 - y1, x2 - x1), k = Math.min(6 + breit * 1.6, Math.hypot(x2 - x1, y2 - y1));
-  const p = (w: number) => `${x2 - k * Math.cos(a + w)},${y2 - k * Math.sin(a + w)}`;
+  const w = halb ? Math.atan2(halb, k) : 0.45, seite = halb ? Math.hypot(halb, k) : k;
+  const p = (d: number) => `${x2 - seite * Math.cos(a + d)},${y2 - seite * Math.sin(a + d)}`;
   return (
     <g stroke={farbe} fill={farbe} strokeWidth={breit}>
       <line x1={x1} y1={y1} x2={x2 - (k - 3) * Math.cos(a)} y2={y2 - (k - 3) * Math.sin(a)} />
-      <path d={`M${x2},${y2}L${p(0.45)}L${p(-0.45)}Z`} stroke="none" />
+      <path d={`M${x2},${y2}L${p(w)}L${p(-w)}Z`} stroke="none" />
     </g>
   );
 }
@@ -40,19 +42,28 @@ export function GesetzWidget() {
   const [r, setR] = useState(2);
   const [minus, setMinus] = useState(false);
   const faktor = (a * b * 4) / (r * r);
-  // Länge streng proportional: höchstens 2 · 2 · 4 = 16-fach
-  const lang = 19 * faktor;
+  // Länge streng proportional: höchstens 2 · 2 · 4 = 16-fach, dann bleibt der Pfeil noch im Bild
+  const lang = 20 * faktor;
   const x1 = 360 - 30 * r, x2 = 360 + 30 * r;
   const s = minus ? -1 : 1;
   return (
     <div className="erkl-widget">
-      <Bild b={720} h={140} label={`Zwei Ladungen im Abstand ${de(r, 1)} Einheiten. Die Kräfte auf beide sind gleich groß und zeigen ${minus ? "aufeinander zu" : "voneinander weg"}.`}>
-        <Pfeil x1={x1} y1={14} x2={x1 - s * lang} y2={14} farbe={KRAFT} breit={5} />
-        <Pfeil x1={x2} y1={32} x2={x2 + s * lang} y2={32} farbe={KRAFT} breit={5} />
-        <Kugel x={x1} y={65} q={1} />
-        <Kugel x={x2} y={65} q={s} />
-        <path d={`M${x1} 102V114M${x2} 102V114M${x1} 108H${x2}`} stroke="currentColor" strokeWidth={1.5} fill="none" />
-        <text x={360} y={132} textAnchor="middle" fontStyle="italic">r</text>
+      <Bild b={720} h={192} label={`Zwei Ladungen im Abstand ${de(r, 1)} Einheiten. Die Kräfte auf beide sind gleich groß und zeigen ${minus ? "aufeinander zu" : "voneinander weg"}.`}>
+        {/* Jeder Pfeil hängt an seiner Kugel: oben Q₁, unten Q₂, mit Hilfslinie zur Kugelmitte. Die Beschriftung steht hinter dem Anfang */}
+        {([[x1, 1, -s, 24], [x2, 2, s, 130]] as const).map(([x, nr, richtung, y]) => (
+          <g key={nr}>
+            <line x1={x} y1={76} x2={x} y2={y} stroke="currentColor" strokeWidth={1.5} strokeDasharray="4 3" />
+            <line x1={x} y1={y - 8} x2={x} y2={y + 8} stroke="currentColor" strokeWidth={2} />
+            <Pfeil x1={x} y1={y} x2={x + richtung * lang} y2={y} farbe={KRAFT} breit={4} halb={7} />
+            <text x={x - richtung * 12} y={y + 7} textAnchor={richtung > 0 ? "end" : "start"} style={{ fontSize: 23 }}>
+              <tspan fontStyle="italic">F</tspan> auf <tspan fontStyle="italic">Q</tspan><tspan dy={5} style={{ fontSize: 17 }}>{nr}</tspan>
+            </text>
+          </g>
+        ))}
+        <Kugel x={x1} y={76} q={1} />
+        <Kugel x={x2} y={76} q={s} />
+        <path d={`M${x1} 152V164M${x2} 152V164M${x1} 158H${x2}`} stroke="currentColor" strokeWidth={1.5} fill="none" />
+        <text x={360} y={184} textAnchor="middle" fontStyle="italic">r</text>
       </Bild>
       <ErklaerRegler label="Ladung $Q_{1}$" wert={a} text={`${a}-fach`} min={1} max={2} schritt={1} onChange={setA} />
       <ErklaerRegler label="Ladung $Q_{2}$" wert={b} text={`${b}-fach`} min={1} max={2} schritt={1} onChange={setB} />
@@ -116,30 +127,46 @@ export function ProbeWidget() {
   );
 }
 
-/** Metallring im homogenen Feld: verschobene Ladungen, innen kein Feld */
+/** Metallring im homogenen Feld: Die Ladungen sitzen außen, die Feldlinien treffen senkrecht auf, innen ist kein Feld */
 export function KaefigBild() {
+  const mx = 220, my = 105, a = 81;
+  // Feldlinie um einen leitenden Zylinder im homogenen Feld: y · (1 + a²/r²) = h. Am Rand (r = a) läuft sie radial, also senkrecht.
+  const linie = (h: number, seite: 1 | -1) => {
+    const p: [number, number][] = [];
+    for (let r = a; ; r += 3) {
+      const y = (h * r * r) / (r * r + a * a), x = Math.sqrt(r * r - y * y);
+      p.push([mx + seite * x, my - y]);
+      if (x >= 200) return p;
+    }
+  };
+  const hoehen = [-112, -74, -28, 28, 74, 112];
   return (
-    <Bild b={440} h={190} label="Ein Metallring im gleichmäßigen Feld. Links sammeln sich negative, rechts positive Ladungen. Im Inneren laufen keine Feldlinien.">
-      {[35, 75, 115, 155].map((y) => {
-        const innen = Math.sqrt(Math.max(0, 78 ** 2 - (y - 95) ** 2));
-        return (
-          <g key={y}>
-            <Pfeil x1={20} y1={y} x2={220 - innen} y2={y} farbe={FELD} breit={2} />
-            <Pfeil x1={220 + innen} y1={y} x2={420} y2={y} farbe={FELD} breit={2} />
-          </g>
-        );
+    <Bild b={440} h={210} label="Ein Metallring im gleichmäßigen Feld. Außen auf der linken Seite sitzen negative, auf der rechten positive Ladungen. Die Feldlinien treffen senkrecht auf den Ring. Im Inneren laufen keine Feldlinien.">
+      <circle cx={mx} cy={my} r={a - 9} fill="none" stroke="#9ca3af" strokeWidth={18} />
+      {hoehen.map((h) => {
+        const links = linie(h, -1).reverse(), rechts = linie(h, 1);
+        return [links, rechts].map((p, i) => {
+          // Pfeilspitze in der Mitte der Linie, die Enden liegen unter den Ladungen oder am Bildrand
+          const m = Math.floor(p.length / 2);
+          const [x1, y1] = p[m - 2]!, [x2, y2] = p[m + 2]!;
+          return (
+            <g key={`${h}:${i}`}>
+              <polyline points={p.join(" ")} fill="none" stroke={FELD} strokeWidth={2} />
+              <Pfeil x1={x1} y1={y1} x2={x2} y2={y2} farbe={FELD} breit={2} />
+            </g>
+          );
+        });
       })}
-      <circle cx={220} cy={95} r={72} fill="none" stroke="#9ca3af" strokeWidth={12} />
-      {[-40, 0, 40].map((w) => {
-        const dx = 57 * Math.cos((w * Math.PI) / 180), dy = 57 * Math.sin((w * Math.PI) / 180);
-        return (
-          <g key={w} style={{ fontSize: 22, fontWeight: 700 }} textAnchor="middle">
-            <text x={220 - dx} y={95 + dy + 7} style={{ fill: MINUS }}>−</text>
-            <text x={220 + dx} y={95 + dy + 7} style={{ fill: PLUS }}>+</text>
+      {hoehen.map((h) => {
+        const y = h / (2 * a), x = Math.sqrt(1 - y * y), r = a - 8;
+        return ([[-1, MINUS, "−"], [1, PLUS, "+"]] as const).map(([s, farbe, zeichen]) => (
+          <g key={`${h}:${zeichen}`}>
+            <circle cx={mx + s * r * x} cy={my - r * y} r={7.5} fill={farbe} />
+            <text x={mx + s * r * x} y={my - r * y + 5} textAnchor="middle" style={{ fill: "#fff", fontSize: 15, fontWeight: 700 }}>{zeichen}</text>
           </g>
-        );
+        ));
       })}
-      <text x={220} y={101} textAnchor="middle"><tspan fontStyle="italic">E</tspan> = 0</text>
+      <text x={mx} y={my + 6} textAnchor="middle"><tspan fontStyle="italic">E</tspan> = 0</text>
     </Bild>
   );
 }
@@ -165,7 +192,7 @@ export function FeldlinienWidget() {
 /** Elektron und Proton: elektrische Kraft und Gravitation im gleichen Abstand, beide mit 1/r² */
 export function GravitationBild() {
   return (
-    <Bild b={470} h={190} label="Proton und Elektron. Die elektrische Anziehung ist etwa zwei Komma drei mal zehn hoch neununddreißig mal so groß wie die Gravitation.">
+    <Bild b={470} h={232} label="Proton und Elektron. Die elektrische Anziehung ist etwa zwei Komma drei mal zehn hoch neununddreißig mal so groß wie die Gravitation. Die Kraftpfeile der Gravitation wären unsichtbar klein.">
       <text x={20} y={24}>elektrisch</text>
       <Kugel x={150} y={50} r={20} q={1} />
       <Kugel x={320} y={50} r={14} q={-1} />
@@ -175,10 +202,11 @@ export function GravitationBild() {
       <text x={20} y={112}>durch Masse</text>
       <circle cx={150} cy={138} r={20} fill="#6b7280" />
       <circle cx={320} cy={138} r={14} fill="#6b7280" />
-      <circle cx={180} cy={138} r={2.5} fill={FELD} />
-      <circle cx={298} cy={138} r={2.5} fill={FELD} />
       <text x={352} y={144}>3,6 · 10⁻⁴⁷ N</text>
-      <text x={235} y={182} textAnchor="middle">Wasserstoffatom, Abstand 5,3 · 10⁻¹¹ m</text>
+      <text x={150} y={180} textAnchor="middle">Proton</text>
+      <text x={320} y={180} textAnchor="middle">Elektron</text>
+      <text x={235} y={204} textAnchor="middle">Pfeile hier unsichtbar klein: etwa 10³⁹-mal schwächer</text>
+      <text x={235} y={228} textAnchor="middle">Wasserstoffatom, Abstand 5,3 · 10⁻¹¹ m</text>
     </Bild>
   );
 }

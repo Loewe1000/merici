@@ -159,7 +159,7 @@ const L_ZEIGER: KursLevel = {
     "Beginne in der Mitte und gehe mit „Punkt →“ in kleinen Schritten nach rechts. Beobachte, wie sich Grün gegen Blau dreht, und halte an, wenn die Drehung eine halbe Umdrehung erreicht.",
   ],
   fragen: { vorher: "Wie müssen zwei gleich lange Zeiger stehen, damit ihre Summe verschwindet?" },
-  kriterien: "Zeigerdarstellung: Wahrscheinlichkeit ist das Quadrat der resultierenden Zeigerlänge. Lösung: $1{,}06\\,\\mathsf{mm}$ (am Gerät nächster Schritt $1{,}08\\,\\mathsf{mm}$).",
+  kriterien: "Zeigerdarstellung: Wahrscheinlichkeit ist das Quadrat der resultierenden Zeigerlänge. Lösung: $1{,}06\\,\\mathsf{mm}$ (am Gerät nächster Schritt $1{,}08\\,\\mathsf{mm}$). Die Zeigerrechnung gehört zum erhöhten Niveau, hier arbeiten aber bewusst alle damit: Die Antwort des Kurses nutzt die Zeiger. Auf grundlegendem Niveau genügt die stochastische Deutung.",
   musterloesung: { zustand: { s: 0.09 } },
 };
 
@@ -524,7 +524,7 @@ const E_UNBEST: ErklaerLevel = {
     { typ: "bild", bild: "einzelobjekte-unschaerfe", unterschrift: "Verstelle den Spalt und beobachte das mittlere Maximum." },
     { typ: "text", text: "Hinter dem Spalt fliegen die Photonen in verschiedene Richtungen. Ihr Impuls quer zur Flugrichtung streut um etwa $\\Delta p$." },
     { typ: "formel", tex: "\\Delta p \\approx p \\cdot \\sin(\\alpha_{1}) = \\frac{h}{\\lambda} \\cdot \\frac{\\lambda}{b} = \\frac{h}{b}", text: "$\\alpha_{1}$: Winkel zur ersten dunklen Stelle mit $\\sin(\\alpha_{1}) = \\frac{\\lambda}{b}$, $p = \\frac{h}{\\lambda}$: Impuls der Photonen." },
-    { typ: "formel", tex: "\\Delta x \\cdot \\Delta p \\gtrsim \\frac{h}{4 \\cdot \\pi}", text: "So lautet die Grenze in der Lehrbuch-Schreibweise. Beim Spalt findest du ein Produkt etwa bei $h$, also sogar darüber." },
+    { typ: "formel", tex: "\\Delta x \\cdot \\Delta p \\gtrsim \\frac{h}{4 \\cdot \\pi}", text: "So wird die Grenze üblicherweise geschrieben. Beim Spalt findest du ein Produkt etwa bei $h$, also sogar darüber." },
     { typ: "merke", text: "Unbestimmtheit: Die Streuungen von Ort und Querimpuls können nicht beide beliebig klein sein. Das ist eine Eigenschaft der Quantenobjekte, kein Fehler der Messgeräte." },
   ],
   fragen: [
@@ -569,7 +569,7 @@ const KAPITEL: KursKapitel[] = [
     titel: "Genauer hingeschaut",
     lernziel: "Du weist einzelne Photonen nach und erklärst die Unbestimmtheit.",
     frage: "Woher weißt du, dass es einzelne Photonen sind, und wie genau lassen sich Ort und Impuls festlegen?",
-    fazit: "Die Koinzidenzmethode zeigt, dass Photonen sich nicht teilen, und Ort und Querimpuls lassen sich nicht zugleich beliebig scharf festlegen. Nicht Teil dieses Kurses sind das Mach-Zehnder-Interferometer und die verzögerte Wahl.",
+    fazit: "Die Koinzidenzmethode zeigt, dass Photonen sich nicht teilen, und Ort und Querimpuls lassen sich nicht zugleich beliebig scharf festlegen. Was einzelne Photonen in einem Interferometer mit zwei getrennten Wegen tun, untersuchst du im Mach-Zehnder-Kurs.",
     niveau: "eA",
     level: [L_KOINZ, E_KOINZ, L_UNBEST, E_UNBEST],
   },

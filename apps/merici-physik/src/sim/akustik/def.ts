@@ -36,7 +36,7 @@ const REGLER: ReglerDef[] = [
 const SP: Record<string, SpaltenDef> = {
   n: { id: "n", symbol: "n", name: "Anzahl der Schwingungen", einheit: "", faktor: 1, stellen: 0 },
   tb: { id: "tb", symbol: "Z", name: "Zeit je Kästchen", einheit: "ms", faktor: 1000, stellen: 1 },
-  x: { id: "x", symbol: "k", name: "Breite in Kästchen", einheit: "", faktor: 1, stellen: 1, modus: "ablesen", ablesart: "allgemein", ableseHinweis: "Fang ganz links an und zähle $n$ ganze Schwingungen ab. Wie viele Kästchen ist es bis dahin? Ein kleiner Strich auf der Mittellinie ist 0,2 Kästchen." },
+  x: { id: "x", symbol: "k", name: "Breite in Kästchen", einheit: "", faktor: 1, stellen: 1, modus: "ablesen", ablesart: "allgemein", ableseHinweis: "Fang ganz links an und zähle so viele ganze Schwingungen ab, wie in der ersten Spalte der Zeile steht. Wie viele Kästchen ist es bis dahin? Ein kleiner Strich auf der Mittellinie ist 0,2 Kästchen." },
   s: { id: "s", symbol: "s", name: "Abstand der Mikrofone", einheit: "m", faktor: 1, stellen: 2 },
   dt: { id: "dt", symbol: "Δt", tex: "\\Delta t", name: "Laufzeit", einheit: "ms", faktor: 1000, stellen: 3 },
 };

@@ -7,7 +7,7 @@ import { worldReleaseTargets } from "../../shared/course-worlds";
 
 /** Gruppe, in der die Welten der Übersicht stehen (Informatik: die Bereiche; Physik: nur eine, ohne Überschrift) */
 export interface CatalogGroup { id: string; label: string; kurz?: string; /** Jahrgang des Katalogs (Physik: Gruppe = Jahrgang); mit Klasse zuerst/vorgewählt */ grade?: number }
-export interface CatalogWorld { id: string; title: string; tagline?: string; image?: string; group: string; /** Thema: Name des zugehörigen Kapitels im Aufgaben-Katalog (Physik) */ thema?: string }
+export interface CatalogWorld { id: string; title: string; tagline?: string; image?: string; group: string; /** Thema: Name des zugehörigen Kapitels im Aufgaben-Katalog (Physik) */ thema?: string; /** Zwischenüberschrift innerhalb der Gruppe (Physik: Themengebiet) */ bereich?: string }
 export interface CatalogChapter { id: string; title: string; description?: string; world: string }
 export interface CatalogTask { id: string; title: string; chapterId?: string; /** Freigabe-Kurs des Levels */ course: string; pflicht: boolean; playable: boolean }
 export interface TeacherCatalog {
@@ -26,6 +26,7 @@ export interface TreeWorld {
   image: string | null;
   group: string;
   thema: string | null;
+  bereich: string | null;
   chapters: TreeChapter[];
   taskIds: string[];
   pflicht: number;
@@ -72,7 +73,7 @@ export function courseTree(catalog: TeacherCatalog): TreeWorld[] {
     });
     const info = worldInfo.get(id);
     return {
-      id, title: info?.title ?? id, tagline: info?.tagline ?? "", image: info?.image ?? null, group: info?.group ?? catalog.groups[0]?.id ?? "", thema: info?.thema ?? null,
+      id, title: info?.title ?? id, tagline: info?.tagline ?? "", image: info?.image ?? null, group: info?.group ?? catalog.groups[0]?.id ?? "", thema: info?.thema ?? null, bereich: info?.bereich ?? null,
       chapters, taskIds: chapters.flatMap((chapter) => chapter.taskIds), pflicht: chapters.reduce((sum, chapter) => sum + chapter.pflicht, 0),
       release: worldReleaseTargets({ chapterIds: list.map((chapter) => chapter.id) }, (chapterId) => courseOf.get(chapterId) ?? id, (course) => chaptersOfCourse.get(course) ?? []),
       playable: chapters.every((chapter) => chapter.levels.every((level) => level.task.playable)),

@@ -1,5 +1,5 @@
 // 3D-Szene der Elektronenbeugungsröhre (three.js): Kugelröhre mit langem Hals, kleine Kanone, Graphitfolie im Haltering, Leuchtschirm, Sockel mit Stiften,
-// Röhrenhalter (Klammer am Stativ), Magnet an der Röhre, Messschieber am Schirm. Realismus nach docs/physik/plan/3D-REALISMUS.md (nur Darstellung).
+// Röhrenhalter (Klammer am Stativ), Magnet an der Röhre, Messschieber am Schirm. Der Realismus betrifft nur die Darstellung.
 // Das Schirmbild ist eine Textur aus dem Physik-Kern (physik.ts: zwei unscharfe Ringe, Mittelpunkt, Verschiebung durch den Magneten).
 // Schema: Elektronenstrahl, Kegel von der Folie zu den Ringen, Beschriftung L und D.
 // Koordinaten in m: Folie im Ursprung, Röhrenachse +x (zum Schirm bei x = L), Blick von vorn auf den Schirm von +x aus (rechts im Bild ist −z).

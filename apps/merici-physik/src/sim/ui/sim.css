@@ -537,7 +537,8 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 .sim-lupe .sl-marke { stroke: #ff5a3c; stroke-width: 1.5; }
 .sim-lupe .sl-hilfe { stroke: #ffd24a; stroke-width: 1; stroke-dasharray: 3 3; }
 .sim-lupe .sl-punkt { fill: #ff5a3c; }
-.sim-lupe .sl-name { fill: #f2f6fb; font-weight: 700; }
+.sim-lupe .sl-markenname { fill: #f2f6fb; font-weight: 700; }
+.sim-lupe .sl-markenname.kurz { font-style: italic; }
 .sim-lupe .sl-unter { margin-top: 4px; font-size: .85rem; color: var(--muted); }
 /* Ablesen: Eingabe in der breiten Zeile unter der Messzeile („r = [  ] cm Eintragen“), in der Zelle nur ein Fragezeichen */
 .mt-ablese-platz { color: var(--accent-2, var(--accent)); font-weight: 800; }
@@ -929,3 +930,10 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 .sim-ton label { display: inline-flex; align-items: center; gap: 8px; font-size: .92rem; font-weight: 600; }
 .sim-ton input { height: 44px; width: 130px; accent-color: var(--accent); touch-action: pan-y; }
 .sim-labor .sim-diagramm { max-width: 520px; margin-inline: auto; }
+
+/* Messtabelle in der Anzeige (quer, die Anzeige zeigt nur Zahlen): Die Zahlenkarten bleiben oben stehen (man liest ja daran ab), Tabelle und Diagramm rollen darunter */
+.sim-labor .labor-anzeige:has(> .sim-anzeige-tabelle) { overflow: auto; }
+.sim-labor .labor-anzeige:has(> .sim-anzeige-tabelle) > .sim-panel.sim-panel { flex: none; grid-template-rows: none; }
+/* nur flache Zahlenkarten bleiben stehen; hohe (mit Knöpfen) rollen mit, sonst bliebe für das Diagramm kein Platz */
+.sim-labor .labor-anzeige:has(> .sim-anzeige-tabelle) > .sim-panel.sim-panel:not(:has(button)) { position: sticky; top: -8px; z-index: 3; background: var(--surface); padding-block: 2px; }
+.sim-anzeige-tabelle { flex: none; margin-top: 8px; }

@@ -8,6 +8,7 @@ import { useUhr } from "../ui/useUhr";
 import { useVorhersage } from "../ui/vorhersage";
 import { ZeitSteuerung } from "../ui/ZeitSteuerung";
 import { K, fenster, fensterZahl, normalisiere, nullmessung, spektrum, zaehlung, type RaZustand } from "./physik";
+import "./radioaktivitaet.css";
 
 export default function RadioaktivitaetPanel({ zustand, gesperrt, uhr, onAendern }: PanelProps) {
   const z = normalisiere(zustand);
@@ -38,10 +39,11 @@ export default function RadioaktivitaetPanel({ zustand, gesperrt, uhr, onAendern
   };
 
   return (
-    <div className="sim-panel s20">
+    <div className={"sim-panel s20" + (z.versuch === 3 && z.quelle === 2 ? " reihe" : "")}>
       {(z.versuch === 0 || z.versuch === 1) && <Zaehler z={z} t={uhr.t} vorher={vorher} neu={neu} nullmessen={nullmessen} />}
       {z.versuch === 2 && <Zerfall z={z} t={uhr.t} vorher={vorher} neu={neu} nullmessen={nullmessen} starten={gesperrt.includes("warten") ? null : starten} />}
-      {z.versuch === 3 && <Spektrum z={z} gesperrt={gesperrt} onAendern={onAendern} />}
+      {z.versuch === 3 && !(z.quelle === 2 && vorher) && <Spektrum z={z} gesperrt={gesperrt} onAendern={onAendern} />}
+      {z.versuch === 3 && z.quelle === 2 && !vorher && <Reihe z={z} onAendern={onAendern} />}
       {z.versuch === 2 && !warten && <ZeitSteuerung uhr={uhr} schritt={K.gatter} />}
     </div>
   );
@@ -90,7 +92,7 @@ function Spektrum({ z, gesperrt, onAendern }: { z: RaZustand; gesperrt: readonly
   const schritt = (d: number) => onAendern("kanal", Math.max(0, Math.min(K.kanaele, z.kanal + d)));
   return (
     <section className="sp-karte" aria-labelledby="ra-sp">
-      <h3 id="ra-sp">Impulshöhenspektrum {z.quelle === 0 ? "Dreinuklid-Präparat" : "Präparat X"}</h3>
+      <h3 id="ra-sp">Impulshöhenspektrum {["Dreinuklid-Präparat", "Präparat X", "Radium-Präparat"][z.quelle]}</h3>
       <Kurvenbild titel="Diagramm: Anzahl der Impulse in jedem Kanal" reihen={[{ name: "N", farbe: "#d97706", punkte, art: "flaeche" }]}
         x={{ min: 450, max: 900 }} y={{ min: 0, max: 300 }} marken={[{ x: z.kanal, farbe: "#d23b2f" }]} xAchse={{ tex: "K" }} yAchse={{ tex: "N" }} />
       <p className="sp-werte" aria-label="Markierung"><span>Markierung bei Kanal {z.kanal}: {h[z.kanal]} Impulse</span></p>
@@ -101,6 +103,44 @@ function Spektrum({ z, gesperrt, onAendern }: { z: RaZustand; gesperrt: readonly
           <button type="button" className="sp-knopf" onClick={() => schritt(1)}>+1</button>
           <button type="button" className="sp-knopf" onClick={() => schritt(10)}>+10</button>
         </div>
+      )}
+    </section>
+  );
+}
+
+/** Zerfallsreihe ab Ra-226: Je Schritt nennt die Nuklidkarte die Zerfallsart, der Folgekern wird selbst gewählt. `richtig` zählt ab 0 */
+const REIHE = [
+  { kern: "Ra-226", z: 88, art: "α", wahl: ["Th-230 (Z = 90)", "Rn-222 (Z = 86)", "Ac-226 (Z = 89)"], richtig: 1 },
+  { kern: "Rn-222", z: 86, art: "α", wahl: ["Po-218 (Z = 84)", "Ra-226 (Z = 88)", "Fr-222 (Z = 87)"], richtig: 0 },
+  { kern: "Po-218", z: 84, art: "α", wahl: ["At-218 (Z = 85)", "Rn-222 (Z = 86)", "Pb-214 (Z = 82)"], richtig: 2 },
+  { kern: "Pb-214", z: 82, art: "β⁻", wahl: ["Tl-214 (Z = 81)", "Bi-214 (Z = 83)", "Hg-210 (Z = 80)"], richtig: 1 },
+  { kern: "Bi-214", z: 83, art: "β⁻", wahl: ["Po-214 (Z = 84)", "Pb-214 (Z = 82)", "Tl-210 (Z = 81)"], richtig: 0 },
+  { kern: "Po-214", z: 84, art: "α", wahl: ["Rn-218 (Z = 86)", "Bi-214 (Z = 83)", "Pb-210 (Z = 82)"], richtig: 2 },
+] as const;
+
+function Reihe({ z, onAendern }: { z: RaZustand; onAendern: PanelProps["onAendern"] }) {
+  const [falsch, setFalsch] = useState(false);
+  const stufe = REIHE[z.kette];
+  const kette = REIHE.slice(0, z.kette).map((s) => `${s.kern} (${s.art})`);
+  const waehlen = (i: number) => {
+    const richtig = i === stufe!.richtig;
+    setFalsch(!richtig);
+    if (richtig) onAendern("kette", z.kette + 1);
+  };
+  return (
+    <section className="sp-karte" aria-labelledby="ra-reihe">
+      <h3 id="ra-reihe">Zerfallsreihe zusammensetzen</h3>
+      {kette.length > 0 && <p>{kette.join(" → ")} → {stufe ? stufe.kern : "Pb-210"}</p>}
+      {stufe ? (
+        <>
+          <p>Nuklidkarte: {stufe.kern} (Z = {stufe.z}) zerfällt durch {stufe.art}. Welcher Kern entsteht?</p>
+          <div className="sp-knoepfe" role="group" aria-label="Folgekern wählen">
+            {stufe.wahl.map((w, i) => <button key={w} type="button" className="sp-knopf" onClick={() => waehlen(i)}>{w}</button>)}
+          </div>
+          <p className="sp-hinweis" aria-live="polite">{falsch ? "Passt nicht. Prüfe, wie sich Massenzahl und Ordnungszahl bei dieser Zerfallsart ändern." : ""}</p>
+        </>
+      ) : (
+        <p aria-live="polite">Die Reihe reicht bis Pb-210. Dieser Kern lebt viele Jahre und sendet selbst keine α-Teilchen aus, hier ist Schluss.</p>
       )}
     </section>
   );

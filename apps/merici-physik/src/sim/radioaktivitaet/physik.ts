@@ -10,9 +10,11 @@ export interface RaZustand extends Record<string, number | boolean> {
   nuk: number; tempo: number; abzug: number; quelle: number; kanal: number; lauf: number; netto: number;
   /** 1: Präparat noch nicht abgefüllt, die Uhr wartet */
   warten: number;
+  /** richtig gesetzte Schritte der Zerfallsreihe (Radium-Präparat) */
+  kette: number;
 }
 
-export const START: RaZustand = { labor: 1, versuch: 0, praep: 2, d: 0.05, s: 0, x: 0.005, tor: 10, theta: 0, feld: 0, nuk: 0, tempo: 5, abzug: 0, quelle: 0, kanal: 500, lauf: 1, netto: 1, warten: 0 };
+export const START: RaZustand = { labor: 1, versuch: 0, praep: 2, d: 0.05, s: 0, x: 0.005, tor: 10, theta: 0, feld: 0, nuk: 0, tempo: 5, abzug: 0, quelle: 0, kanal: 500, lauf: 1, netto: 1, warten: 0, kette: 0 };
 
 export const K = {
   dMin: 0.02, dMax: 0.3, xMin: 0.0005, xMax: 0.03, thetaMax: 60,
@@ -46,6 +48,8 @@ export const NUKLIDE = [{ name: "Protactinium-Generator", T: 70, rate0: 60 }, { 
 /** Linien der α-Strahler (MeV): das Dreinuklid-Präparat zum Kalibrieren und ein unbekanntes Präparat */
 export const DREINUKLID = [{ name: "Pu-239", E: 5.155 }, { name: "Am-241", E: 5.486 }, { name: "Cm-244", E: 5.805 }] as const;
 export const UNBEKANNT_E = 7.687;
+/** α-Linien eines lange gelagerten Radium-226-Präparats: Radium und seine α-strahlenden Folgekerne (MeV) */
+export const RADIUMREIHE = [{ name: "Ra-226", E: 4.784 }, { name: "Rn-222", E: 5.49 }, { name: "Po-218", E: 6.002 }, { name: "Po-214", E: 7.687 }] as const;
 
 export function normalisiere(z: Partial<SimZustand>): RaZustand {
   const zahl = (id: keyof typeof START, lo: number, hi: number, schritt: number) => {
@@ -57,7 +61,8 @@ export function normalisiere(z: Partial<SimZustand>): RaZustand {
     labor: zahl("labor", 0, 1, 1), versuch: zahl("versuch", 0, 3, 1), praep: zahl("praep", 0, 4, 1), d: zahl("d", K.dMin, K.dMax, 0.005),
     s: zahl("s", 0, 3, 1), x: zahl("x", K.xMin, K.xMax, 0.0005), tor: zahl("tor", 10, 100, 10), theta: zahl("theta", -K.thetaMax, K.thetaMax, 2),
     feld: zahl("feld", -1, 1, 1), nuk: zahl("nuk", 0, 1, 1), tempo: zahl("tempo", 1, 10, 1), abzug: zahl("abzug", 0, 1, 0.01),
-    quelle: zahl("quelle", 0, 1, 1), kanal: zahl("kanal", 0, K.kanaele, 1), lauf: zahl("lauf", 1, 1e6, 1), netto: zahl("netto", 0, 1, 1), warten: zahl("warten", 0, 1, 1),
+    quelle: zahl("quelle", 0, 2, 1), kanal: zahl("kanal", 0, K.kanaele, 1), lauf: zahl("lauf", 1, 1e6, 1), netto: zahl("netto", 0, 1, 1), warten: zahl("warten", 0, 1, 1),
+    kette: zahl("kette", 0, 6, 1),
   };
 }
 
@@ -147,7 +152,9 @@ export interface Linie { E: number; kanal: number; hoehe: number; bekannt: boole
 export const linien = (quelle: number): Linie[] =>
   quelle === 0
     ? DREINUKLID.map((n) => ({ E: n.E, kanal: n.E / K.jeKanal, hoehe: 260, bekannt: true, name: n.name }))
-    : [{ E: UNBEKANNT_E, kanal: UNBEKANNT_E / K.jeKanal, hoehe: 240, bekannt: false, name: "X" }];
+    : quelle === 1
+      ? [{ E: UNBEKANNT_E, kanal: UNBEKANNT_E / K.jeKanal, hoehe: 240, bekannt: false, name: "X" }]
+      : RADIUMREIHE.map((n) => ({ E: n.E, kanal: n.E / K.jeKanal, hoehe: 220, bekannt: false, name: n.name }));
 
 /** Impulse je Kanal nach fester Messzeit */
 export function spektrum(quelle: number, lauf = 1): number[] {
@@ -164,5 +171,5 @@ export const linieBei = (quelle: number, kanal: number): Linie | null =>
   linien(quelle).find((l) => Math.abs(l.kanal - kanal) <= 8) ?? null;
 
 export function kennzahlen(z: RaZustand): Record<string, number> {
-  return { versuch: z.versuch, praep: z.praep, s: z.s, theta: z.theta, feld: z.feld, d: z.d };
+  return { versuch: z.versuch, praep: z.praep, s: z.s, theta: z.theta, feld: z.feld, d: z.d, kette: z.kette };
 }

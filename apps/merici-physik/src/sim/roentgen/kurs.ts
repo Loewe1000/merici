@@ -64,7 +64,7 @@ const E_BRAGG: ErklaerLevel = {
     frage: "Netzebenenabstand $d = 200\\,\\mathsf{pm}$, erste Spitze bei $\\theta = 10^\\circ$. Wie groß ist die Wellenlänge?",
     optionen: ["$69\\,\\mathsf{pm}$", "$35\\,\\mathsf{pm}$", "$394\\,\\mathsf{pm}$"],
     richtig: 0,
-    erklaerung: "Setze $n = 1$ in die Bragg-Bedingung ein und vergiss die $2$ vor $d$ nicht. Achte auf den Sinus des Winkels, nicht den Winkel selbst.",
+    erklaerung: "Setze $n = 1$ in die Bragg-Bedingung ein und vergiss die $2$ vor $d$ nicht. Achte auf den Sinus des Winkels, nicht den Winkel selbst. Prüfe auch, welchen Winkel du einsetzt: $\\theta$ liegt zwischen Strahl und Netzebene, nicht zum Lot.",
   }, {
     frage: "Im Lotdreieck ist $d$ die Hypotenuse, und am oberen Atom liegt $\\theta$. Warum ist das Stück des Umwegs $d \\cdot \\sin(\\theta)$ lang?",
     optionen: ["Es liegt dem Winkel $\\theta$ gegenüber.", "Es liegt am Winkel $\\theta$ an.", "Es ist die längste Seite im Dreieck."],
@@ -83,7 +83,7 @@ const L_WELLENLAENGE: KursLevel = {
   setup: { start: { kristall: 1, protokoll: 1, marke: 10 }, gesperrt: ["anode", "kristall", "U", "I", "protokoll"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["lambda"], ergebnisVerbergen: true },
   anzeigen: ["rx-spektrum"],
   ziel: { typ: "ergebnis", groesse: "λ", wert: 71.07e-12, relTol: 0.02, einheit: "m", anzeige: { einheit: "pm", faktor: 1e12 }, auswertung: "lambda", mindest: 3, fehlwerte: [
-    { faktor: 2, meldung: "Dein Wert ist doppelt so groß. Nimm die Steigung genau einmal mit $2 \\cdot d$ mal und verdopple danach nicht noch einmal." },
+    { faktor: 2, meldung: "Dein Wert ist doppelt so groß. Multipliziere die Steigung nur einmal mit $2 \\cdot d$ und verdopple danach nicht noch einmal." },
     { wert: 63.09e-12, meldung: "Du hast die kleine Spitze gemessen. Gesucht ist die große, sie liegt rechts daneben." },
     { faktor: 0.5, meldung: "Hier fehlt ein Faktor $2$: Die Steigung ist $\\frac{\\lambda}{2 \\cdot d}$, nicht $\\frac{\\lambda}{d}$." },
   ] },
@@ -166,8 +166,8 @@ const E_BREMSEN: ErklaerLevel = {
     { typ: "bild", bild: "roentgen-roehre", unterschrift: "Der Glühdraht setzt Elektronen frei, die Spannung $U$ beschleunigt sie." },
     { typ: "text", text: "Jedes Elektron gewinnt auf dem Weg zur Anode die Energie $e \\cdot U$. Dort wird es abgebremst und gibt Energie als **Photon** ab, mal wenig, mal viel. So entsteht ein breites Spektrum: die **Bremsstrahlung**." },
     { typ: "bild", bild: "roentgen-bremsen" },
-    { typ: "formel", tex: "h \\cdot f_{max} = h \\cdot \\frac{c}{\\lambda_{g}} = e \\cdot U", text: "Mehr als seine ganze Energie kann ein Elektron nicht abgeben. $h$ ist die Planck-Konstante, $f_{max}$ die höchste Frequenz, $\\lambda_{g}$ die kürzeste Wellenlänge." },
-    { typ: "merke", text: "Die Grenzwellenlänge $\\lambda_{g} = \\frac{h \\cdot c}{e \\cdot U}$ entsteht, wenn ein Elektron seine ganze Energie in ein einziges Photon steckt ($h$ Planck-Konstante, $c$ Lichtgeschwindigkeit, $e$ Elementarladung, $U$ Röhrenspannung). Das ist der Fotoeffekt rückwärts: Dort gibt ein Photon seine Energie an ein Elektron." },
+    { typ: "formel", tex: "h \\cdot f_{max} = h \\cdot \\frac{c}{\\lambda_{g}} = e \\cdot U", text: "Mehr als seine ganze Energie kann ein Elektron nicht abgeben. $h$ ist das plancksche Wirkungsquantum, $f_{max}$ die höchste Frequenz, $\\lambda_{g}$ die kürzeste Wellenlänge." },
+    { typ: "merke", text: "Die Grenzwellenlänge $\\lambda_{g} = \\frac{h \\cdot c}{e \\cdot U}$ entsteht, wenn ein Elektron seine ganze Energie in ein einziges Photon steckt ($h$ plancksches Wirkungsquantum, $c$ Lichtgeschwindigkeit, $e$ Elementarladung, $U$ Röhrenspannung). Das ist der Fotoeffekt rückwärts: Dort gibt ein Photon seine Energie an ein Elektron." },
   ],
   fragen: [{
     frage: "Du verdoppelst die Spannung. Was passiert mit der Grenzwellenlänge?",
@@ -187,9 +187,9 @@ const L_H: KursLevel = {
   titel: "Messauftrag: h aus der Grenze",
   sim: "roentgen",
   messauftrag: true,
-  lernziel: "Du bestimmst die Planck-Konstante aus Grenzwellenlängen bei verschiedenen Spannungen (eA).",
+  lernziel: "Du bestimmst das plancksche Wirkungsquantum aus Grenzwellenlängen bei verschiedenen Spannungen (eA).",
   anknuepfung: "In der Grenzwellenlänge steckt $h$. Du kannst sie messen.",
-  aufgabe: "Bestimme die Planck-Konstante $h$ aus der Grenze des Spektrums bei mindestens vier Spannungen. Elementarladung $e = 1{,}602 \\cdot 10^{-19}\\,\\mathsf{C}$, Lichtgeschwindigkeit $c = 2{,}998 \\cdot 10^{8}\\,\\mathsf{\\frac{m}{s}}$. $\\lambda_{g}$ rechnet die Auswertung mit $d$ deines Kristalls aus.",
+  aufgabe: "Bestimme das plancksche Wirkungsquantum $h$ aus der Grenze des Spektrums bei mindestens vier Spannungen. Elementarladung $e = 1{,}602 \\cdot 10^{-19}\\,\\mathsf{C}$, Lichtgeschwindigkeit $c = 2{,}998 \\cdot 10^{8}\\,\\mathsf{\\frac{m}{s}}$. $\\lambda_{g}$ rechnet die Auswertung mit $d$ deines Kristalls aus.",
   messplan: [
     {
       frage: "Was veränderst du von Messung zu Messung?",
@@ -293,7 +293,7 @@ const E_LINIEN: ErklaerLevel = {
     { typ: "text", text: "Ein schnelles Elektron kann ein Elektron aus der innersten Schale eines Atoms herausschlagen, der **K-Schale**. Ein Elektron aus einer höheren Schale fällt in das Loch und gibt die Energiedifferenz als Photon ab." },
     { typ: "bild", bild: "roentgen-niveaus" },
     { typ: "text", text: "Ein Sprung von L nach K gibt die Linie **Kα** (die große Spitze), von M nach K die Linie **Kβ** (die kleine). Jedes Element hat eigene Niveaus, darum heißen die Linien **charakteristisch**. Das ist wie bei den Linienspektren der Gase, nur mit viel größeren Energien." },
-    { typ: "text", text: "Die inneren Niveaus folgen fast der Formel vom Wasserstoff: $E_{n} \\approx -13{,}6\\,\\mathsf{eV} \\cdot \\frac{Z_{eff}^{2}}{n^{2}}$. In der K-Schale bleibt ein Elektron zurück. Es schirmt etwa eine Kernladung ab, also ist $Z_{eff} = Z - 1$." },
+    { typ: "text", text: "Für den Sprung von L nach K passt eine Formel wie beim Wasserstoff, wenn man mit $Z - 1$ rechnet. Das zurückgebliebene K-Elektron schirmt etwa eine Kernladung ab. Die einzelnen Niveaus im Bild sind gemessen und folgen dieser Näherung nicht genau." },
     { typ: "formel", tex: "E_{K\\alpha} \\approx 13{,}6\\,\\mathsf{eV} \\cdot (Z - 1)^{2} \\cdot \\left(\\frac{1}{1^{2}} - \\frac{1}{2^{2}}\\right) = 10{,}2\\,\\mathsf{eV} \\cdot (Z - 1)^{2}", text: "Gesetz von Moseley mit der Kernladungszahl $Z$. Für Molybdän liefert es $17{,}1\\,\\mathsf{keV}$, das Niveaubild zeigt $17{,}4\\,\\mathsf{keV}$. Die Wellenlänge ist $\\lambda = \\frac{h \\cdot c}{E}$ mit $h \\cdot c = 1240\\,\\mathsf{eV \\cdot nm}$." },
     { typ: "merke", text: "Charakteristische Linien entstehen, wenn Elektronen in ein Loch der inneren Schale fallen. Ihre Energie ist die Differenz zweier Niveaus und hängt nur vom Element ab: $E_{K\\alpha} \\approx 10{,}2\\,\\mathsf{eV} \\cdot (Z - 1)^{2}$ mit der Kernladungszahl $Z$. Dabei ist $10{,}2 = 13{,}6 \\cdot \\frac{3}{4}$, und die $1$ steht für die Abschirmung durch das zweite K-Elektron. Ohne genug Spannung fehlen die Linien." },
   ],
@@ -316,8 +316,8 @@ const L_MOSELEY: KursLevel = {
   sim: "roentgen",
   lernziel: "Du berechnest mit Moseley und Bragg, wo die Kα-Linie von Kupfer liegt, und prüfst es (eA).",
   anknuepfung: "Wenn die Niveaus die Linien festlegen, kannst du eine Spitze vorhersagen, bevor du sie siehst.",
-  aufgabe: "Im Gerät sitzt NaCl ($d = 282\\,\\mathsf{pm}$). Rechne für die Kα-Linie von Kupfer ($Z = 29$) in erster Ordnung den Winkel $\\theta$ aus. Lege dich fest, prüfe dann am Zählrohr und begründe. Es gilt:\n\n$E \\approx 10{,}2\\,\\mathsf{eV} \\cdot (Z - 1)^{2}$ und $h \\cdot c = 1240\\,\\mathsf{eV \\cdot nm}$",
-  setup: { start: { theta: 2.5, kristall: 1, ohneScan: 1 }, gesperrt: ["kristall", "U", "I", "tor", "protokoll", "ohneScan"], schema: false, werkzeuge: [] },
+  aufgabe: "Die Röhre hat eine Kupfer-Anode, im Gerät sitzt NaCl ($d = 282\\,\\mathsf{pm}$). Rechne für die Kα-Linie von Kupfer ($Z = 29$) in erster Ordnung den Winkel $\\theta$ aus. Lege dich fest, prüfe dann am Zählrohr und begründe. Es gilt:\n\n$E \\approx 10{,}2\\,\\mathsf{eV} \\cdot (Z - 1)^{2}$ und $h \\cdot c = 1240\\,\\mathsf{eV \\cdot nm}$",
+  setup: { start: { theta: 2.5, anode: 1, kristall: 1, ohneScan: 1 }, gesperrt: ["anode", "kristall", "U", "I", "tor", "protokoll", "ohneScan"], schema: false, werkzeuge: [] },
   anzeigen: ["rx-zaehler"],
   ziel: {
     typ: "vorhersage",
@@ -327,8 +327,7 @@ const L_MOSELEY: KursLevel = {
       richtig: 0,
     },
     versuch: [
-      { groesse: "anode", wert: 1, tol: 0.1, beschreibung: "Die Kupfer-Anode ist eingebaut", offen: "In der Röhre steckt noch nicht die Kupfer-Anode." },
-      { groesse: "theta", wert: 15.9, tol: 0.35, beschreibung: "Das Zählrohr steht auf der Kα-Linie", offen: "Das Zählrohr steht noch nicht auf der Linie. Die Zählrate ist dort viel höher als daneben." },
+      { groesse: "theta", wert: 15.9, tol: 0.35, beschreibung: "Das Zählrohr steht auf der Kα-Linie", offen: "Das Zählrohr steht noch nicht auf der gesuchten Linie. Eine Spitze allein genügt nicht: Es gibt auch eine kleinere Linie und höhere Ordnungen. Gesucht ist die große Linie in erster Ordnung, sie ist die höchste von allen." },
     ],
     begruendung: {
       frage: "Welcher Rechenweg führt zu der Stelle, die du am Zählrohr gefunden hast?",
@@ -349,7 +348,7 @@ const L_MOSELEY: KursLevel = {
   tipps: [
     "Der Weg führt in drei Schritten zum Ziel: zuerst die Energie der Linie, dann ihre Wellenlänge, dann den Winkel.",
     "Energie mit Moseley, Wellenlänge mit $\\lambda = \\frac{h \\cdot c}{E}$, Winkel mit der Bragg-Bedingung. Achte auf $1\\,\\mathsf{nm} = 1000\\,\\mathsf{pm}$.",
-    "Für Kupfer ist $Z - 1 = 28$, also $E = 10{,}2\\,\\mathsf{eV} \\cdot 28^{2}$. Rechne weiter bis $\\sin(\\theta) = \\frac{\\lambda}{2 \\cdot d}$.",
+    "Für Kupfer ist $Z - 1 = 28$, also $E = 10{,}2\\,\\mathsf{eV} \\cdot 28^{2}$. Rechne weiter bis $\\sin(\\theta) = \\frac{\\lambda}{2 \\cdot d}$. Vergleiche am Zählrohr deine Spitze mit anderen: Die gesuchte ist die höchste.",
   ],
   verstaendnis: {
     frage: "Warum steht in der Formel $Z - 1$ statt $Z$?",
@@ -438,7 +437,7 @@ const L_KRISTALL: KursLevel = {
 export const ROENTGEN_LEVEL: KursLevel[] = [L_SPEKTRUM, L_WELLENLAENGE, L_SPANNUNG, L_H, L_ANODE, L_MOSELEY, L_KRISTALL];
 
 export const KURS: KursDef = {
-  beschreibung: "Schul-Röntgengerät mit Drehkristall und Zählrohr: Spektrum aufnehmen, Planck-Konstante und Netzebenenabstand messen.",
+  beschreibung: "Schul-Röntgengerät mit Drehkristall und Zählrohr: Spektrum aufnehmen, plancksches Wirkungsquantum und Netzebenenabstand messen.",
   leitfrage: "Wie misst man Wellenlängen, die kleiner sind als ein Atom?",
   antwort: "Ein Kristall ist ein natürliches Gitter: Seine Netzebenen liegen nur wenige hundert Pikometer auseinander. Er verstärkt eine Welle nur bei $2 \\cdot d \\cdot \\sin(\\theta) = n \\cdot \\lambda$, so wird aus einem Winkel eine Wellenlänge. Mit bekanntem Kristall misst man die Wellenlängen der Röntgenstrahlung: die Linien der Anode und die Grenze, aus der $h$ folgt. Umgekehrt vermisst man mit bekannten Linien Kristalle.",
   kapitel: [
@@ -451,7 +450,7 @@ export const KURS: KursDef = {
     },
     {
       id: "rx-k2-bremsen", titel: "Die kurzwellige Grenze", niveau: "eA",
-      lernziel: "Du erklärst die Grenzwellenlänge und bestimmst daraus die Planck-Konstante.",
+      lernziel: "Du erklärst die Grenzwellenlänge und bestimmst daraus das plancksche Wirkungsquantum.",
       frage: "Wie kurz kann die Welle einer Röntgenröhre werden, und woran liegt das?",
       fazit: "Die Grenze kommt aus der Energie der Elektronen und liefert $h$. Offen ist, warum die Spitzen bei jeder Spannung gleich liegen.",
       level: [L_SPANNUNG, E_BREMSEN, E_ZAEHLEN, L_H],

@@ -872,17 +872,17 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
       { typ: "text", text: "Nach dem Ausschalten setzt der Widerstand die Leistung $P = R \\cdot I^{2}$ um, solange noch Strom fließt. Die Energie ist die Fläche unter der Kurve von $P$." },
       { typ: "bild", bild: "induktion-energie", unterschrift: "Verstelle $L$ und den Anfangsstrom $I_{0}$. Die farbige Fläche ist die abgegebene Energie." },
       { typ: "text", text: "Die Rechnung dieser Fläche ergibt $R \\cdot I_{0}^{2} \\cdot \\frac{\\tau}{2}$. Mit $\\tau = \\frac{L}{R}$ fällt der Widerstand heraus." },
-      { typ: "formel", tex: "E = \\frac{1}{2} \\cdot L \\cdot I^{2}", text: "Energie des Magnetfeldes einer Spule. Vergleiche den Kondensator: $E = \\frac{1}{2} \\cdot C \\cdot U^{2}$." },
-      { typ: "text", text: "Damit lässt sich die Induktivität auch als Speichereigenschaft lesen: $L = \\frac{2E}{I^{2}}$. Sie sagt, wie viel Energie die Spule bei einem bestimmten Strom speichert." },
+      { typ: "formel", tex: "W = \\frac{1}{2} \\cdot L \\cdot I^{2}", text: "Energie des Magnetfeldes einer Spule. Vergleiche den Kondensator: $W = \\frac{1}{2} \\cdot C \\cdot U^{2}$." },
+      { typ: "text", text: "Damit lässt sich die Induktivität auch als Speichereigenschaft lesen: $L = \\frac{2W}{I^{2}}$. Sie sagt, wie viel Energie die Spule bei einem bestimmten Strom speichert." },
       { typ: "merke", text: "Beim Ausschalten treibt die Spule den Strom weiter. Über eine Brücke klingt er mit $\\tau = \\frac{L}{R}$ ab. Öffnest du den Schalter ohne Brücke, muss der Strom in winziger Zeit auf null fallen: Dann ist $\\frac{\\Delta I}{\\Delta t}$ riesig, und es entsteht eine sehr hohe Spannung." },
-      { typ: "merke", text: "Die Spule speichert Energie im Magnetfeld, $E = \\frac{1}{2} L \\cdot I^{2}$ ($L$ Induktivität, $I$ Strom). Der Kondensator speichert sie im elektrischen Feld, $E = \\frac{1}{2} C \\cdot U^{2}$ ($C$ Kapazität, $U$ Spannung)." },
+      { typ: "merke", text: "Die Spule speichert Energie im Magnetfeld, $W = \\frac{1}{2} L \\cdot I^{2}$ ($L$ Induktivität, $I$ Strom). Der Kondensator speichert sie im elektrischen Feld, $W = \\frac{1}{2} C \\cdot U^{2}$ ($C$ Kapazität, $U$ Spannung)." },
     ],
     fragen: [
       {
         frage: "Du verdoppelst den Strom durch dieselbe Spule. Wie ändert sich die gespeicherte Energie?",
         optionen: ["Sie wird viermal so groß.", "Sie wird doppelt so groß.", "Sie bleibt gleich groß."],
         richtig: 0,
-        erklaerung: "Der Strom steht im Quadrat: $E = \\frac{1}{2} L \\cdot I^{2}$. Doppelter Strom heißt vierfache Energie. Die Spule selbst ändert sich nicht.",
+        erklaerung: "Der Strom steht im Quadrat: $W = \\frac{1}{2} L \\cdot I^{2}$. Doppelter Strom heißt vierfache Energie. Die Spule selbst ändert sich nicht.",
       },
       {
         frage: "Parallel zu einer Spule an $6\\,\\mathsf{V}$ liegt eine Glimmlampe, die erst ab etwa $80\\,\\mathsf{V}$ leuchtet. Wann blitzt sie auf?",

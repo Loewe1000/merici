@@ -7,4 +7,5 @@ export const FALL_BILDER: Record<(typeof FALL_BILD_IDS)[number], ErklaerBild> = 
   "fall-zwei": lazy(() => import("./erklaer").then((m) => ({ default: m.ZweiWidget }))),
   "fall-strobo": lazy(() => import("./erklaer").then((m) => ({ default: m.StroboWidget }))),
   "fall-wurf": lazy(() => import("./erklaer").then((m) => ({ default: m.WurfWidget }))),
+  "fall-wurf-tv": lazy(() => import("./erklaer").then((m) => ({ default: m.WurfTempoWidget }))),
 };

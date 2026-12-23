@@ -12,7 +12,7 @@ const L_FELDKRAFT: KursLevel = {
   sim: "coulomb",
   lernziel: "Du bestimmst aus Kraftmessungen, wie viel Kraft an einem Ort auf jede Ladungseinheit wirkt (gA).",
   anknuepfung: "Ladungen ziehen sich an oder stoßen sich ab, ohne sich zu berühren. Wie stark wirkt Kugel 2 an einem festen Ort?",
-  aufgabe: "Kugel 2 und der Abstand bleiben fest. Lade Kugel 1 mit vier verschiedenen Spannungen und miss jedes Mal die Kraft. Wie viel Kraft kommt an diesem Ort auf jede Ladung? Lies die Steigung ab und gib sie in $\\mathsf{\\frac{kN}{C}}$ an.",
+  aufgabe: "Kugel 2 und der Abstand bleiben fest. Lade Kugel 1 mit vier verschiedenen Spannungen und miss jedes Mal die Kraft. Wie viel Kraft kommt an diesem Ort auf jede Ladung? Gib die Steigung in $\\mathsf{\\frac{kN}{C}}$ an. Die Auswertung nennt sie in $\\mathsf{\\frac{mN}{nC}}$, dabei gilt $1\\,\\mathsf{\\frac{mN}{nC}} = 1000\\,\\mathsf{\\frac{kN}{C}}$.",
   setup: { start: { r: 0.12, U1: 5000, U2: 15000 }, gesperrt: [...FEST, "r", "U2", "minus"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["F-Q1"], ergebnisVerbergen: true },
   anzeigen: ["co-sensor"],
   ziel: {
@@ -314,7 +314,7 @@ const L_MESSEN: KursLevel = {
     "Stelle die Formel nach $\\varepsilon_{0}$ um: $\\varepsilon_{0} = \\frac{Q_{1} \\cdot Q_{2}}{4 \\pi \\cdot s}$ mit der Steigung $s$.",
     "Rechne alles in SI-Einheiten. Beispiel: $s = 0{,}004\\,\\mathsf{mN \\cdot m^{2}} = 4 \\cdot 10^{-6}\\,\\mathsf{N \\cdot m^{2}}$, $Q_{1} = Q_{2} = 20\\,\\mathsf{nC} = 2 \\cdot 10^{-8}\\,\\mathsf{C}$. Dann ist $\\varepsilon_{0} = 7{,}96 \\cdot 10^{-12}\\,\\frac{\\mathsf{As}}{\\mathsf{Vm}}$. Ins Feld schreibst du nur $7{,}96$.",
   ],
-  fragen: { nachher: "Um wie viel Prozent weicht der Wert aus deiner Steigung von $8{,}85 \\cdot 10^{-12}\\,\\frac{\\mathsf{As}}{\\mathsf{Vm}}$ ab? Warum liegt er bei diesem Versuch eher darüber?" },
+  fragen: { nachher: "Der Literaturwert ist $\\varepsilon_{0} = 8{,}85 \\cdot 10^{-12}\\,\\frac{\\mathsf{As}}{\\mathsf{Vm}}$. Um wie viel Prozent weicht dein Wert davon ab? Warum liegt er bei diesem Versuch eher darüber?" },
   verstaendnis: {
     frage: "Jemand misst nur bei Abständen unter $7\\,\\mathsf{cm}$ und gleich geladenen Kugeln. Sein $\\varepsilon_{0}$ ist …",
     optionen: ["zu groß", "zu klein", "genauso gut"],
@@ -329,6 +329,7 @@ const L_RECHNEN: KursLevel = {
   id: "coul-12-abstand-rechnen",
   titel: "Erst rechnen, dann einstellen",
   sim: "coulomb",
+  zusatz: true,
   lernziel: "Du berechnest mit dem Coulomb’schen Gesetz einen Abstand in SI-Einheiten (eA).",
   anknuepfung: "Du kennst jetzt $\\varepsilon_{0}$. Damit sagst du Kräfte voraus, ohne zu messen.",
   aufgabe: "Beide Kugeln sind mit $20\\,\\mathsf{kV}$ geladen, der Kraftsensor ist abgedeckt. Die Kraft soll $0{,}80\\,\\mathsf{mN}$ betragen. Berechne den Abstand mit $\\varepsilon_{0} = 8{,}85 \\cdot 10^{-12}\\,\\frac{\\mathsf{As}}{\\mathsf{Vm}}$ und stelle ihn ein.",
@@ -360,7 +361,7 @@ const E_FELD: ErklaerLevel = {
   lernziel: "Du beschreibst das elektrische Feld durch die Kraft auf eine Probeladung, skizzierst Feldlinienbilder und erklärst den faradayschen Käfig (gA).",
   anknuepfung: "Die Kraft je Ladung hängt nicht davon ab, wie stark du Kugel 1 lädst. Sie gehört also zum Ort.",
   bloecke: [
-    { typ: "text", text: "Jede Ladung $Q$ erzeugt um sich ein **elektrisches Feld**. Eine kleine **Probeladung** $q$ spürt darin die Kraft $F$. Wie stark das Feld an einem Ort ist, sagt die **Feldstärke** $E = \\frac{F}{q}$: Kraft pro Ladung." },
+    { typ: "text", text: "Jede Ladung $Q$ erzeugt um sich ein **elektrisches Feld**. Eine **Probeladung** $q$ spürt darin die Kraft $F$. Wie stark das Feld an einem Ort ist, sagt die **Feldstärke** $E = \\frac{F}{q}$: Kraft pro Ladung.\nIn deiner Messung war Kugel 2 die Ladung $Q$ und Kugel 1 die Probeladung $q$. Deine Steigung von etwa $20\\,\\mathsf{\\frac{kN}{C}}$ war also die Feldstärke an diesem Ort. Eine Probeladung wählt man möglichst klein, damit sie die Ladungen, die das Feld erzeugen, nicht verschiebt." },
     { typ: "bild", bild: "coulomb-probe", unterschrift: "Setze die Probeladung an verschiedene Orte und ändere $q$. Der gestrichelte Pfeil zeigt $\\frac{F}{q}$." },
     { typ: "text", text: "Die Feldstärke zeigt in die Richtung der Kraft auf eine **positive** Probeladung. **Feldlinien** zeichnen diese Richtung nach." },
     { typ: "bild", bild: "coulomb-feldlinien", unterschrift: "Die Linien beginnen bei Plus und enden bei Minus. Je dichter, desto stärker das Feld. Bei mehreren Ladungen addieren sich die Felder wie Pfeile." },
@@ -411,6 +412,7 @@ const L_NULL: KursLevel = {
 const E_GRAVITATION: ErklaerLevel = {
   art: "erklaeren",
   id: "coul-10-gravitation",
+  zusatz: true,
   titel: "Coulomb-Kraft und Gravitation",
   lernziel: "Du vergleichst das Coulomb’sche Gesetz mit dem Gravitationsgesetz (eA).",
   anknuepfung: "Eine Kraft mit $\\frac{1}{r^{2}}$ und zwei Körpern kennst du vielleicht schon: die Gravitation.",
@@ -432,8 +434,8 @@ export const COULOMB_LEVEL: KursLevel[] = [L_FELDKRAFT, L_ABSTAND, L_LADUNG, L_I
 
 export const KURS: KursDef = {
   beschreibung: "Die Kraft zwischen zwei Ladungen und das Feld der Punktladung.",
-  leitfrage: "Wie stark wirken Ladungen aufeinander, und was ändert der Abstand?",
-  antwort: "Jede Ladung hat um sich ein elektrisches Feld. Eine zweite Ladung $q$ spürt darin die Kraft $F = q \\cdot E$: Sie wächst mit beiden Ladungen und wird mit dem Abstand schnell schwächer. Gleichnamige Ladungen stoßen sich ab, ungleichnamige ziehen sich an. Wie schnell die Kraft genau abfällt, sagt auf erhöhtem Niveau das Coulomb’sche Gesetz.",
+  leitfrage: "Wie wirkt eine Ladung auf eine andere, ohne sie zu berühren?",
+  antwort: "Jede Ladung hat um sich ein elektrisches Feld. Eine zweite Ladung $q$ spürt darin die Kraft $F = q \\cdot E$, die Feldstärke $E = \\frac{F}{q}$ gehört zum Ort. Sie zeigt in die Richtung der Kraft auf eine positive Ladung, und die Felder mehrerer Ladungen addieren sich wie Pfeile.",
   kapitel: [
     {
       id: "coul-k0-feld", titel: "Das Feld einer Ladung", niveau: "gA",

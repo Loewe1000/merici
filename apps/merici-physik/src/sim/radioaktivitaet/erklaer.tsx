@@ -21,11 +21,11 @@ export function ZaehlrohrBild() {
       <rect x={90} y={40} width={250} height={90} rx={6} fill="none" stroke="currentColor" strokeWidth={3} />
       <line x1={90} y1={52} x2={90} y2={118} stroke="#60a5fa" strokeWidth={6} />
       <line x1={110} y1={85} x2={340} y2={85} stroke="currentColor" strokeWidth={2.5} />
-      <line x1={20} y1={66} x2={175} y2={66} stroke={BETA} strokeWidth={3} strokeDasharray="8 5" />
-      <path d="M182 66l-12 -6v12z" fill={BETA} />
+      <line x1={20} y1={66} x2={300} y2={66} stroke={BETA} strokeWidth={3} strokeDasharray="8 5" />
+      <path d="M312 66l-13 -6v12z" fill={BETA} />
       <text x={20} y={56}>Teilchen</text>
-      {[[200, 58], [232, 108], [262, 52], [290, 104]].map(([x, y]) => (
-        <g key={x}><circle cx={x} cy={y} r={5} fill={BETA} /><line x1={x} y1={y! < 85 ? y! + 7 : y! - 7} x2={x} y2={y! < 85 ? 80 : 90} stroke={BETA} strokeWidth={1.5} /></g>
+      {[140, 185, 230, 275].map((x) => (
+        <g key={x}><circle cx={x} cy={66} r={5} fill={BETA} /><line x1={x} y1={70} x2={x} y2={77} stroke={BETA} strokeWidth={1.8} /><path d={`M${x} 83l-4 -7h8z`} fill={BETA} /></g>
       ))}
       <text x={215} y={28} textAnchor="middle">Rohr (Minuspol), Draht (Pluspol)</text>
       <g stroke="currentColor" strokeWidth={1.8} fill="none">
@@ -35,7 +35,7 @@ export function ZaehlrohrBild() {
       </g>
       <line x1={253} y1={198} x2={253} y2={222} stroke="currentColor" strokeWidth={2} />
       <line x1={237} y1={204} x2={237} y2={216} stroke="currentColor" strokeWidth={5} />
-      <text x={268} y={196}>+</text><text x={214} y={196}>−</text>
+      <text x={262} y={198}>+</text><text x={228} y={199} textAnchor="middle">−</text>
       <text x={245} y={244} textAnchor="middle">Hochspannung</text>
       <text x={404} y={165}>Widerstand</text>
       <text x={414} y={112}>zum Zählgerät</text>
@@ -83,14 +83,18 @@ export function WuerfelWidget() {
   const px = (w: number) => 40 + w * 19, py = (n: number) => 160 - n * 1.25;
   return (
     <div>
-      <Bild b={440} h={190} label={`Würfelmodell: Nach ${wuerfe} Würfen sind noch ${rest} von 100 Würfeln übrig.`}>
+      <p style={{ textAlign: "center" }}>100 Würfel stehen für 100 Kerne. Wer eine Sechs würfelt, ist zerfallen und wird weggelegt.</p>
+      <Bild b={440} h={200} label={`Würfelmodell: Nach ${wuerfe} Würfen sind noch ${rest} von 100 Würfeln übrig.`}>
         <line x1={40} y1={160} x2={430} y2={160} stroke="currentColor" /><line x1={40} y1={160} x2={40} y2={15} stroke="currentColor" />
-        <text x={430} y={182} textAnchor="end">Würfe</text><text x={44} y={14}>übrige Würfel</text>
+        <text x={430} y={196} textAnchor="end">Würfe</text>
+        {Array.from({ length: 11 }, (_, i) => <text key={i} x={px(2 * i)} y={177} textAnchor="middle">{2 * i}</text>)}
+        <line x1={40} y1={py(50)} x2={430} y2={py(50)} stroke="currentColor" opacity={0.2} /><text x={44} y={14}>übrige Würfel</text>
         {[0, 50, 100].map((n) => <text key={n} x={34} y={py(n) + 5} textAnchor="end">{n}</text>)}
         <polyline fill="none" stroke="var(--muted)" strokeDasharray="5 4" points={Array.from({ length: 21 }, (_, w) => `${px(w)},${py(N * (5 / 6) ** w)}`).join(" ")} />
         {verlauf.map((n, w) => <circle key={w} cx={px(w)} cy={py(n)} r={4.5} fill={ALPHA} />)}
       </Bild>
       <p style={{ textAlign: "center" }}>Würfe: {wuerfe}, übrig: {rest}. Gestrichelt: die Erwartung.</p>
+      <p style={{ textAlign: "center" }}>Würfle und lies ab: Nach wie vielen Würfen ist etwa die Hälfte übrig?</p>
       <div className="sp-knoepfe" style={{ justifyContent: "center" }}>
         <button type="button" className="sp-knopf" disabled={wuerfe >= 20} onClick={() => setWuerfe(wuerfe + 1)}>Einmal würfeln</button>
         <button type="button" className="sp-knopf" onClick={() => { setWuerfe(0); setLauf(lauf + 1); }}>Neu beginnen</button>
@@ -218,7 +222,7 @@ export function HalbleiterBild() {
       ))}
       <path d="M170 62h-20M149 62l8 -5v10z M262 112h30M300 112l-9 -5v10z" stroke="currentColor" fill="currentColor" />
       <g stroke="currentColor" strokeWidth={1.8} fill="none">
-        <path d="M100 85H70V180H190M206 180H300M356 180H400V85H370" />
+        <path d="M100 120H70V180H190M206 180H300M356 180H400V120H370" />
         <circle cx={328} cy={180} r={28} />
       </g>
       <line x1={190} y1={173} x2={190} y2={187} stroke="currentColor" strokeWidth={5} />
@@ -243,29 +247,85 @@ export function BraggBild() {
   );
 }
 
-/** Mutter-Tochter-Zerfall, Schritt für Schritt berechnet */
+/** Mutter und Tochter, Schritt für Schritt: Anteil λ·Δt der Mutter je Schritt, `lt` derselbe Anteil für die Tochter */
+function mutterTochter(lt: number, schritte = 12): [number, number][] {
+  const l: [number, number][] = [[1000, 0]];
+  for (let i = 0; i < schritte; i++) {
+    const [m, t] = l[i]!;
+    l.push([m * 0.8, t + 0.2 * m - lt * t]);
+  }
+  return l;
+}
+/** „Messpunkte“ der Tochter: Modell mit λ_T·Δt = 0,5 und kleiner Streuung */
+const TOCHTER_MESS = mutterTochter(0.5).map(([, t], i) => (i ? Math.round(t * (1 + (zufallszahl(31, i) - 0.5) * 0.08)) : 0));
+
+/** Differenzenverfahren selbst: zwei Zeilen ausrechnen, dann λ der Tochter an Messpunkte anpassen */
 export function TochterBild() {
-  const punkte = (() => {
-    let m = 1000, t = 0;
-    const l: [number, number][] = [[m, t]];
-    for (let i = 0; i < 40; i++) {
-      const weg = 0.1 * m;
-      t += weg - 0.2 * t;
-      m -= weg;
-      l.push([m, t]);
-    }
-    return l;
-  })();
-  const linie = (j: 0 | 1) => punkte.map((p, i) => `${50 + i * 9},${160 - p[j] * 0.135}`).join(" ");
+  const [ein, setEin] = useState(["", "", "", ""]);
+  const [lt, setLt] = useState(0.3);
+  const soll = [640, 300, 512, 338];
+  const ok = ein.map((e, i) => e.trim() !== "" && Math.abs(Number(e.replace(",", ".")) - soll[i]!) <= 1);
+  const fertig = ok.every(Boolean);
+  const verlauf = mutterTochter(lt);
+  const px = (i: number) => 50 + i * 30, py = (n: number) => 160 - n * 0.135;
+  const zelle = (i: number, name: string) => (
+    <td>
+      <input inputMode="decimal" aria-label={name} value={ein[i]} onChange={(e) => setEin(ein.map((w, j) => (j === i ? e.target.value : w)))} style={{ width: "5.5em", fontSize: 18, padding: 4 }} />
+      <span aria-live="polite">{ein[i] === "" ? "" : ok[i] ? " ✓" : " ✗"}</span>
+    </td>
+  );
   return (
-    <Bild b={440} h={200} label="Zahl der Mutter- und Tochterkerne gegen die Zeit: Die Mutter nimmt ab. Die Tochter steigt zuerst, erreicht ein Maximum und nimmt dann ebenfalls ab.">
-      <line x1={50} y1={160} x2={420} y2={160} stroke="currentColor" /><line x1={50} y1={160} x2={50} y2={18} stroke="currentColor" />
-      <polyline points={linie(0)} fill="none" stroke={ALPHA} strokeWidth={3} />
-      <polyline points={linie(1)} fill="none" stroke={BETA} strokeWidth={3} strokeDasharray="8 4" />
-      <text x={56} y={18}>Anzahl Kerne</text>
-      <text x={420} y={184} textAnchor="end">Zeitschritte</text>
-      <text x={110} y={62}>Mutter</text>
-      <text x={165} y={108}>Tochter (gestrichelt)</text>
-    </Bild>
+    <div>
+      <p style={{ textAlign: "center" }}><RichText text="Je Schritt zerfällt der Anteil $0{,}2$ der Mutter und der Anteil $0{,}3$ der Tochter." /></p>
+      <table style={{ margin: "0 auto", textAlign: "center", borderSpacing: "14px 4px", borderCollapse: "separate" }}>
+        <thead><tr><th>Schritt</th><th>Mutter</th><th>Tochter</th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td>1000</td><td>0</td></tr>
+          <tr><td>1</td><td>800</td><td>200</td></tr>
+          <tr><td>2</td>{zelle(0, "Mutter nach Schritt 2")}{zelle(1, "Tochter nach Schritt 2")}</tr>
+          <tr><td>3</td>{zelle(2, "Mutter nach Schritt 3")}{zelle(3, "Tochter nach Schritt 3")}</tr>
+        </tbody>
+      </table>
+      {!fertig && <p style={{ textAlign: "center" }}>Fülle die vier Felder aus, auf ganze Zahlen gerundet.</p>}
+      {fertig && (
+        <>
+          <p style={{ textAlign: "center" }}>Richtig. So rechnet das Programm weiter. Die Punkte sind Messwerte der Tochter: Stelle ihren Anteil so ein, dass die Kurve passt.</p>
+          <Bild b={440} h={200} label={`Modell mit dem Anteil ${de(lt, 2)} für die Tochter und Messpunkte der Tochter über zwölf Zeitschritte.`}>
+            <line x1={50} y1={160} x2={420} y2={160} stroke="currentColor" /><line x1={50} y1={160} x2={50} y2={18} stroke="currentColor" />
+            {[0, 500, 1000].map((n) => <text key={n} x={44} y={py(n) + 5} textAnchor="end">{n}</text>)}
+            {[0, 4, 8, 12].map((i) => <text key={i} x={px(i)} y={178} textAnchor="middle">{i}</text>)}
+            <polyline points={verlauf.map(([m], i) => `${px(i)},${py(m)}`).join(" ")} fill="none" stroke={ALPHA} strokeWidth={2} />
+            <polyline points={verlauf.map(([, t], i) => `${px(i)},${py(t)}`).join(" ")} fill="none" stroke={BETA} strokeWidth={3} strokeDasharray="8 4" />
+            {TOCHTER_MESS.map((n, i) => <circle key={i} cx={px(i)} cy={py(n)} r={4.5} fill="currentColor" />)}
+            <text x={80} y={44}>Mutter</text>
+            <text x={430} y={196} textAnchor="end">Zeitschritte</text>
+          </Bild>
+          <ErklaerRegler label="Anteil der Tochter $\lambda_{T} \cdot \Delta t$" wert={lt} text={de(lt, 2)} min={0.1} max={0.8} schritt={0.05} onChange={(v) => setLt(Math.round(v * 100) / 100)} />
+          <p style={{ textAlign: "center" }} aria-live="polite">{Math.abs(lt - 0.5) < 0.01 ? "Die gestrichelte Kurve läuft durch die Messpunkte." : lt < 0.5 ? "Die Kurve liegt noch über den Punkten." : "Die Kurve liegt unter den Punkten."}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Erst schätzen, dann die Rechnung: Proton im Kern gegen Elektron im Atom */
+export function KernTopfWidget() {
+  const [wahl, setWahl] = useState<number | null>(null);
+  const optionen = ["etwa gleich groß", "etwa 1000-mal so groß", "etwa 200 000-mal so groß"];
+  return (
+    <div style={{ textAlign: "center" }}>
+      <p><RichText text="Schätze zuerst: Ein Proton im Kern ($L = 10^{-14}\,\mathsf{m}$) und ein Elektron im Atom ($L = 2 \cdot 10^{-10}\,\mathsf{m}$). Wie groß ist $E_{1}$ des Protons im Vergleich?" /></p>
+      <p><RichText text="Das Proton ist rund $1800$-mal so schwer wie das Elektron." /></p>
+      <div className="sp-knoepfe" style={{ justifyContent: "center" }} role="group" aria-label="Schätzung">
+        {optionen.map((o, i) => <button key={o} type="button" className={"sp-knopf" + (wahl === i ? " gewaehlt" : "")} aria-pressed={wahl === i} onClick={() => setWahl(i)}>{o}</button>)}
+      </div>
+      {wahl !== null && (
+        <div aria-live="polite">
+          <p>{wahl === 2 ? "Gut geschätzt." : "Rechne beide Einflüsse zusammen: Die Masse verkleinert die Energie, die Enge vergrößert sie noch viel stärker."}</p>
+          <p><RichText text="Proton im Kern: $E_{1} \approx 3{,}3 \cdot 10^{-13}\,\mathsf{J} \approx 2\,\mathsf{MeV}$" /></p>
+          <p><RichText text="Elektron im Atom: $E_{1} \approx 1{,}5 \cdot 10^{-18}\,\mathsf{J} \approx 9\,\mathsf{eV}$" /></p>
+        </div>
+      )}
+    </div>
   );
 }

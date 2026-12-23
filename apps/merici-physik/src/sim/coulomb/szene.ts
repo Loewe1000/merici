@@ -106,28 +106,34 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
 
   // ---- Netzgerät mit Ladestab und Messverstärker
   const netz = digitalGeraet(bs, "netz", 0.1);
-  netz.gruppe.position.set(0.19, Y_PLATTE, -0.09);
+  netz.gruppe.position.set(0.215, Y_PLATTE, -0.09);
   netz.gruppe.rotation.y = -0.25;
-  const netzName = schild("Netzgerät", 0.014);
-  netzName.position.set(0, 0.078, 0);
-  netz.gruppe.add(netzName);
+  // Netzgerät und Messverstärker zeigen die zuletzt veränderte Kugel, das Schild nennt sie
+  const geraeteName = (name: string, y: number, ziel: Group, vor = 0, seit = 0) => ([1, 2] as const).map((k) => {
+    const s = schild(`${name} (Kugel ${k})`, 0.014);
+    s.position.set(seit, y, vor);
+    ziel.add(s);
+    return s;
+  });
+  const netzName = geraeteName("Netzgerät", 0.078, netz.gruppe, 0.05); // vorgerückt: von oben sonst unter den Umschaltern
   const amp = digitalGeraet(bs, "amp", 0.09);
-  amp.gruppe.position.set(0.05, Y_PLATTE, -0.11);
-  const ampName = schild("Messverstärker", 0.014);
-  ampName.position.set(0, 0.072, 0);
-  amp.gruppe.add(ampName);
+  // links hinter dem Kraftsensor: So steht kein Geräteschild im Verschiebebereich von Kugel 2
+  amp.gruppe.position.set(-0.232, Y_PLATTE, -0.09);
+  amp.gruppe.rotation.y = 0.25;
+  const ampName = geraeteName("Verstärker", 0.072, amp.gruppe, 0, -0.044); // nach außen versetzt: frei von Kugel 1
+  let kugel: 1 | 2 = 1;
   scene.add(netz.gruppe, amp.gruppe);
   // Messkabel mit Löffel am Eingang des Verstärkers
   const loeffel = new Mesh(zyl(0.011, 0.003), ms.alu);
-  loeffel.position.set(-0.035, Y_PLATTE + 0.003, -0.075);
-  scene.add(loeffel, kabel(bs, new Vector3(0.02, Y_PLATTE + 0.015, -0.085), new Vector3(-0.035, Y_PLATTE + 0.005, -0.075), "schwarz", { via: [new Vector3(-0.005, Y_PLATTE + 0.01, -0.055)], durchhang: 0.004 }));
+  loeffel.position.set(-0.13, Y_PLATTE + 0.003, -0.065);
+  scene.add(loeffel, kabel(bs, new Vector3(-0.202, Y_PLATTE + 0.015, -0.068), new Vector3(-0.13, Y_PLATTE + 0.005, -0.065), "schwarz", { via: [new Vector3(-0.17, Y_PLATTE + 0.01, -0.045)], durchhang: 0.004 }));
   const griff = new Mesh(zyl(0.007, 0.07), ms.kunststoffSchwarz);
   griff.rotation.z = Math.PI / 2;
   griff.position.set(0.2, Y_PLATTE + 0.007, 0.08);
   const spitze = new Mesh(zyl(0.0025, 0.035), ms.alu);
   spitze.rotation.z = Math.PI / 2;
   spitze.position.set(0.148, Y_PLATTE + 0.007, 0.08);
-  scene.add(griff, spitze, kabel(bs, new Vector3(0.19, Y_PLATTE + 0.02, -0.06), new Vector3(0.235, Y_PLATTE + 0.007, 0.08), "rot", { via: [new Vector3(0.25, Y_PLATTE + 0.02, 0)], durchhang: 0.008 }));
+  scene.add(griff, spitze, kabel(bs, new Vector3(0.215, Y_PLATTE + 0.02, -0.06), new Vector3(0.235, Y_PLATTE + 0.007, 0.08), "rot", { via: [new Vector3(0.25, Y_PLATTE + 0.02, 0)], durchhang: 0.008 }));
 
   // ======== Schema: Kraftpfeile und Feldlinien
   const kraftMat = bs.material("co-kraft", () => new MeshBasicMaterial({ color: 0xef4444 }));
@@ -165,8 +171,9 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     schlitten.position.x = X0 + z.r;
     const F = sensorKraft(z);
     sensor.anzeige.zeige(z.blind ? "- - -" : anzeigeText(Math.abs(F), K.sensor, 1000), "mN");
-    netz.anzeige.zeige(komma(z.U2 / 1000, 0), "kV");
-    amp.anzeige.zeige(komma(verstaerker(z, 2) * 1e9, 1), "nC");
+    netz.anzeige.zeige(komma((kugel === 1 ? z.U1 : z.U2) / 1000, 0), "kV");
+    amp.anzeige.zeige(komma(verstaerker(z, kugel) * 1e9, 1), "nC");
+    for (const namen of [netzName, ampName]) namen.forEach((s, i) => { s.visible = i + 1 === kugel && modus !== "schema"; }); // im Schema lägen sie auf den Kraftpfeilen
     // Pfeillänge wächst mit der Kraft (6 cm je mN, höchstens 7 cm); Richtung: Abstoßung nach außen
     const laenge = Math.min(0.07, Math.abs(F) * 60);
     const aussen = F >= 0 ? 1 : -1;
@@ -181,7 +188,13 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
 
   anwenden();
   return {
-    setZustand(neu: SimZustand) { z = normalisiere(neu); anwenden(); },
+    setZustand(neu: SimZustand) {
+      const n = normalisiere(neu);
+      if (n.U1 !== z.U1) kugel = 1;
+      else if (n.U2 !== z.U2 || n.minus !== z.minus) kugel = 2;
+      z = n;
+      anwenden();
+    },
     setModus(m) { modus = m; anwenden(); },
     setAnsicht(id) { B.setAnsicht(id); },
     zuruecksetzen() { B.zuruecksetzen(); },

@@ -15,4 +15,6 @@ export const WELLEN_BILDER: Record<(typeof WELLEN_BILD_IDS)[number], ErklaerBild
   "wellen-eigen": lazy(() => import("./erklaer").then((m) => ({ default: m.EigenBild }))),
   "wellen-knoten-bauch": lazy(() => import("./erklaer").then((m) => ({ default: m.KnotenBauchBild }))),
   "wellen-fernfeld": lazy(() => import("./erklaer").then((m) => ({ default: m.FernfeldBild }))),
+  "wellen-phase": lazy(() => import("./erklaer").then((m) => ({ default: m.PhaseBild }))),
+  "wellen-wanne": lazy(() => import("./erklaer").then((m) => ({ default: m.WanneBild }))),
 };

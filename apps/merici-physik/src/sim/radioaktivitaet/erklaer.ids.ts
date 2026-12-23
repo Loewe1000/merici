@@ -9,4 +9,5 @@ export const RADIOAKTIVITAET_BILD_IDS = [
   "radioaktivitaet-halbleiter",
   "radioaktivitaet-bragg",
   "radioaktivitaet-tochter",
+  "radioaktivitaet-kerntopf",
 ] as const;

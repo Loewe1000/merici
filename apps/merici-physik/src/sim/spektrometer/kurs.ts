@@ -559,7 +559,7 @@ const E_RESONANZ: ErklaerLevel = {
     { typ: "bild", bild: "spektro-resonanz", unterschrift: "Natrium: Nur bei $2{,}10\\,\\mathsf{eV}$ passt das Photon zum Sprung von 3s nach 3p." },
     { typ: "text", text: "Das angeregte Atom fällt kurz danach zurück und sendet dabei ein Photon in irgendeine Richtung. Nach vorn fehlt deshalb Licht." },
     { typ: "text", text: "Ein Stern: Sein heißes Inneres strahlt ein durchgehendes Spektrum. Die kühlere Gashülle darüber schluckt daraus die Wellenlängen ihrer Atome. So entstehen dunkle Linien." },
-    { typ: "text", text: "Die dunklen Wasserstofflinien im Sichtbaren starten bei $n = 2$. In der heißen Sternhülle heben Stöße viele Atome auf dieses Niveau.\nBei Zimmertemperatur sind fast alle Atome im Grundzustand. Von dort schluckt Wasserstoff nur Ultraviolett." },
+    { typ: "text", text: "Die dunklen Wasserstofflinien im Sichtbaren starten bei $n = 2$. Die Sternhülle ist kühler als das Innere, aber immer noch mehrere tausend Grad heiß. Deshalb heben Stöße genügend viele Wasserstoffatome auf dieses Niveau.\nBei Zimmertemperatur sind fast alle Atome im Grundzustand. Von dort schluckt Wasserstoff nur Ultraviolett." },
     { typ: "merke", text: "Absorbiert wird nur ein Photon, dessen Energie genau einem Sprung von einem besetzten Niveau nach oben entspricht.\nDunkle Linien im Sternlicht zeigen, welche Elemente in der Sternhülle sind: Sie liegen dort, wo diese Elemente im Labor helle Linien haben." },
   ],
   fragen: [

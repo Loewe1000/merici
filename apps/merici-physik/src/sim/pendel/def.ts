@@ -138,7 +138,7 @@ const auswertungen: AuswertungDef[] = [
     id: "y-f",
     titel: "$\\hat{y}$ gegen $f_{E}$",
     hinweis: "Jede Messung ist ein Punkt. Zusammen zeigen die Punkte deine Resonanzkurve. Lies daran ab: Bei welcher Frequenz liegt die Spitze, und wie breit ist sie?",
-    x: { symbol: "f_E", einheit: "Hz", faktor: 1 },
+    x: { symbol: "f_E", einheit: "Hz", faktor: 1, min: 0.5 },
     y: { symbol: "ŷ", tex: "\\hat{y}", einheit: "cm", faktor: 100 },
     // bewusst keine Ausgleichsgerade: Spitze und Breite liest das Kind an den Punkten ab
     modell: "punkte",

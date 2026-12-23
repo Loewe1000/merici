@@ -20,7 +20,6 @@ export function GleichWidget() {
       <div style={NEBEN}>
       <Kurvenbild titel="Weg gegen Zeit" reihen={[linie("s", (t) => v * t)]} x={{ min: 0, max: 2 }} y={{ min: 0, max: 1.6 }} xAchse={{ tex: "t", einheit: "s" }} yAchse={{ tex: "s", einheit: "m" }} />
       <Kurvenbild titel="Geschwindigkeit gegen Zeit" reihen={[linie("v", () => v, "#138a5c")]} x={{ min: 0, max: 2 }} y={{ min: 0, max: 1 }} xAchse={{ tex: "t", einheit: "s" }} yAchse={{ tex: "v", einheit: "m/s" }} />
-        <Kurvenbild titel="Beschleunigung gegen Zeit" reihen={[linie("a", () => 0, "#d97706")]} x={{ min: 0, max: 2 }} y={{ min: -0.5, max: 0.5 }} xAchse={{ tex: "t", einheit: "s" }} yAchse={{ tex: "a", einheit: "m/s^2" }} />
       </div>
       <div className="erkl-bedienung">
         <ErklaerRegler label="Geschwindigkeit $v$ in $\mathsf{\frac{m}{s}}$:" wert={k} text={de(v, 1)} min={2} max={8} schritt={1} onChange={setK} />
@@ -108,6 +107,35 @@ export function EnergieWidget() {
       <div className="erkl-bedienung">
         <ErklaerRegler label="Fallhöhe $h$ =" wert={k} text={`${de(s, 1)} m`} min={1} max={12} schritt={1} onChange={setK} />
         <p className="erkl-status erkl-status-fest"><RichText text="Gleiter $200\,\mathsf{g}$, Zugstück $50\,\mathsf{g}$." /></p>
+      </div>
+    </div>
+  );
+}
+
+/** Anhalteweg als Balken: Reaktionsweg (1 s ungebremst) und Bremsweg bei 7 m/s² */
+export function AnhalteWidget() {
+  const [kmh, setKmh] = useState(50);
+  const v = kmh / 3.6, reaktion = v * 1, brems = (v * v) / 14;
+  const L = (m: number) => m * 3.2;
+  return (
+    <div className="erkl-widget">
+      <svg className="sp-svg" viewBox="0 0 440 110" role="img" style={{ width: "100%", maxWidth: 520 }} aria-label={`Bei ${kmh} Kilometern je Stunde: Reaktionsweg ${de(reaktion, 0)} Meter, Bremsweg ${de(brems, 0)} Meter.`}>
+        <rect x="24" y="36" width={L(reaktion)} height="30" fill="#d97706" />
+        <rect x={24 + L(reaktion)} y="36" width={L(brems)} height="30" fill="#2563eb" />
+        <line x1="24" x2="420" y1="68" y2="68" stroke="currentColor" />
+        <text x="24" y="24" fontSize="15" fill="currentColor">Reaktionsweg {de(reaktion, 0)} m, Bremsweg {de(brems, 0)} m</text>
+        {[0, 20, 40, 60, 80, 100, 120].map((m) => (
+          <g key={m}>
+            <line x1={24 + L(m)} x2={24 + L(m)} y1="68" y2="74" stroke="currentColor" />
+            <text x={24 + L(m)} y="92" textAnchor="middle" fontSize="14" fill="currentColor">{m} m</text>
+          </g>
+        ))}
+      </svg>
+      <div className="erkl-bedienung">
+        <ErklaerRegler label="Geschwindigkeit $v_{0}$ =" wert={kmh} text={`${kmh} km/h`} min={20} max={100} schritt={10} onChange={setKmh} />
+        <p className="erkl-status erkl-status-fest" role="status" aria-live="polite">
+          <RichText text={`Reaktionszeit $1\\,\\mathsf{s}$, Verzögerung $7\\,\\mathsf{\\frac{m}{s^2}}$. Anhalteweg: etwa $${de(reaktion + brems, 0)}\\,\\mathsf{m}$.`} />
+        </p>
       </div>
     </div>
   );

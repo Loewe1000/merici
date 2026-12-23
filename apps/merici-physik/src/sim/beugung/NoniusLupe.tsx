@@ -49,7 +49,7 @@ export function NoniusLupe({ offen, hilfslinie, name }: { offen: number; hilfsli
             </g>
           );
         })}
-        <text className="sl-name" style={{ fontSize: fs, fill: "#1b2430" }} x={B - R - 4} y={H - 12} textAnchor="end">Nonius</text>
+        <text className="sl-markenname" style={{ fontSize: fs, fill: "#1b2430" }} x={B - R - 4} y={H - 12} textAnchor="end">Nonius</text>
         {hilfslinie && <line x1={x(a.nonius[flucht]!.x)} x2={x(a.nonius[flucht]!.x)} y1={yOben + 2} y2={yLinie + lang + 4} stroke="#d97706" strokeWidth={3} strokeDasharray="6 4" />}
       </svg>
     </figure>

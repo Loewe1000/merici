@@ -1,8 +1,9 @@
 // Kurs „Magnetfelder ausmessen“ am Magnetfeld-Labor: eine Untersuchung zur Frage, wie man ein Magnetfeld genau so stark baut, wie man es braucht.
 //   1 Felder sichtbar machen: Kompass am Draht, Feldlinien und Faustregel, Spule als Magnet (auch mit Stabmagnet und Spänen)
 //   2 Eine Zahl fürs Feld: Flussdichte und Hallsonde, Sonde abgleichen und ausrichten, Feld entlang der Achse
-//   3 Ein Feld nach Maß: B und I, Länge und Windungen, Formel der langen Spule, 3 mT herstellen und nachmessen, Eisenkern und Permeabilitätszahl, Windungszahl der Spule X (Messauftrag)
-//   4 Genau hinsehen (eA): kurze Spulen, magnetische Feldkonstante (Messauftrag)
+//   3 Was das Feld stark macht: B und I (Messauftrag), Länge und Windungen, Eisenkern und Permeabilitätszahl
+//   4 Das Feld berechnen (eA): Formel der langen Spule, 3 mT herstellen und nachmessen, Windungszahl der Spule X (Messauftrag)
+//   5 Genau hinsehen (eA): kurze Spulen, magnetische Feldkonstante (Messauftrag)
 import type { ErklaerLevel, KursDef, KursLevel } from "../kern/kurs";
 import { K, MU0, TARA0, einstellungsKennung } from "./physik";
 
@@ -147,7 +148,7 @@ const E_FLUSSDICHTE: ErklaerLevel = {
     { typ: "bild", bild: "spulenfeld-spule", unterschrift: "Spule mit 16 Windungen: Feldlinien von oben, Stromrichtung von vorn." },
     { typ: "merke", text: "Feld einer Spule: Die Feldlinien sind geschlossen. Innen laufen sie parallel und dicht (das Feld ist gleichmäßig), außen wie beim Stabmagneten. Nordende mit der rechten Faust: Die gekrümmten Finger zeigen in die technische Stromrichtung der Windungen, dann zeigt der Daumen zum Nordende." },
     { typ: "text", text: "Die Stärke heißt magnetische Flussdichte $B$. Ihre Einheit ist das Tesla ($\\mathsf{T}$). Das Erdfeld hat etwa $0{,}05\\,\\mathsf{mT}$, ein kleiner Magnet am Pol etwa $100\\,\\mathsf{mT}$." },
-    { typ: "text", text: "$B$ hat die Richtung der Feldlinien. Festgelegt ist $B$ über die Kraft $F$ auf ein Leiterstück der Länge $s$ quer zum Feld, in dem der Strom $I$ fließt:\n$B = \\frac{F}{I \\cdot s}$\nDas untersuchst du im Kurs zur Stromwaage.\nGemessen wird mit einer Hallsonde, einem flachen Plättchen. Sie spürt nur den Anteil des Feldes, der senkrecht durch die Fläche geht." },
+    { typ: "text", text: "$B$ hat die Richtung der Feldlinien. Festgelegt ist $B$ über die Kraft $F$ auf ein Leiterstück der Länge $l$ (die Länge im Feld) quer zum Feld, in dem der Strom $I$ fließt:\n$B = \\frac{F}{I \\cdot l}$\nDiese Kraft misst eine Stromwaage.\nHier misst du $B$ mit einer Hallsonde, einem flachen Plättchen. Sie spürt nur den Anteil des Feldes, der senkrecht durch die Fläche geht." },
     { typ: "bild", bild: "spulenfeld-hall", unterschrift: "n ist die Senkrechte auf dem Plättchen." },
     { typ: "merke", text: "Flussdichte $B$: Stärke und Richtung eines Magnetfelds, Einheit $\\mathsf{T}$. Die Hallsonde zeigt den vollen Wert, wenn ihr Plättchen quer zu den Feldlinien steht. Schräg zeigt sie $B \\cdot \\cos(\\alpha)$, mit $\\alpha$ zwischen Feld und Senkrechter auf dem Plättchen. Vor dem Messen wird sie ohne Strom auf null gestellt (Nullabgleich)." },
   ],
@@ -259,14 +260,20 @@ const L_ACHSE: KursLevel = {
 
 const L_STROM: KursLevel = {
   id: "spf-5-strom",
-  titel: "Flussdichte und Strom",
+  titel: "Messauftrag: Flussdichte und Strom",
   sim: "spulenfeld",
+  messauftrag: true,
   lernziel: "Du zeigst mit einer eigenen Messreihe, dass die Flussdichte in der Spule proportional zum Strom ist (gA).",
   anknuepfung: "In der Mitte ist das Feld gleichmäßig. Wie ändert es sich, wenn du am Netzgerät drehst?",
-  aufgabe: "Die Sonde ist abgeglichen und sitzt in der Mitte. Miss bei vier verschiedenen Strömen: übernehmen, $B$ am Teslameter ablesen, eintragen. Sieh dir dann das Diagramm an.",
-  setup: { start: { versuch: 1, spule: 0, N: 300, l: 0.4, I: 0, x: 0, winkel: 0, tara: TARA0, ablesen: 1 }, gesperrt: ["N", "l", "x", "winkel", "kern", "tara"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["B-I"], ergebnisVerbergen: true },
+  aufgabe: "Wie hängt $B$ in der Spulenmitte vom Strom ab? Netzgerät und abgeglichene Hallsonde stehen bereit. Nimm mindestens vier Messwerte nach deinem Messplan und sieh dir das Diagramm an.",
+  setup: { start: { versuch: 1, spule: 0, N: 300, l: 0.4, I: 0, x: 0, winkel: 0, tara: TARA0, ablesen: 1 }, gesperrt: ["x", "winkel", "kern", "tara"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["B-I"], ergebnisVerbergen: true },
   anzeigen: ["sf-tesla"],
   ziel: { typ: "kontrollreihe", spalte: "B", von: 0.0002, bis: 0.02, n: 4, konstant: ["N", "l"], konstantEinstellung: ["x"], beschreibung: "Vier abgelesene Werte bei verschiedenen Strömen an derselben Spule" },
+  messplan: [
+    { frage: "Was veränderst du von Messung zu Messung?", optionen: ["den Strom $I$", "Strom und Windungszahl zugleich", "nichts, ich wiederhole nur"], richtig: 0, erklaerung: "Du brauchst eine Größe, die du gezielt änderst. Ändern sich zwei zugleich oder gar keine, erkennst du keinen Zusammenhang." },
+    { frage: "Was hältst du dabei fest?", optionen: ["die Spule und den Ort der Sonde", "den Strom und die Spule", "nur die Länge der Spule"], richtig: 0, erklaerung: "Der Strom ist das, was du veränderst. Fest bleiben muss alles andere, was auf die Anzeige wirken kann." },
+    { frage: "Was trägst du auf?", optionen: ["$B$ über $I$", "$B$ über der Nummer der Messung", "$I$ über der Nummer der Messung"], richtig: 0, erklaerung: "Im Diagramm sollen die beiden Größen stehen, deren Zusammenhang du suchst." },
+  ],
   tipps: [
     "Stelle zuerst einen Strom ein, tippe auf „Messwert übernehmen“ und lies dann die Zahl am Teslameter ab.",
     "Nimm Ströme, die weit auseinander liegen, zum Beispiel ungefähr $1$, $2$, $3$ und $4\\,\\mathsf{A}$.",
@@ -368,7 +375,7 @@ const L_NACH_MASS: KursLevel = {
   id: "spf-7-nach-mass",
   titel: "Genau 3 mT bitte",
   sim: "spulenfeld",
-  lernziel: "Du stellst eine gewünschte Flussdichte her, indem du zuerst rechnest und dann Spule und Strom einstellst (gA).",
+  lernziel: "Du stellst eine gewünschte Flussdichte her, indem du zuerst rechnest und dann Spule und Strom einstellst (eA).",
   anknuepfung: "Mit der Formel kannst du die Frage umdrehen: Welche Einstellung liefert das Feld, das du willst?",
   aufgabe: "Ein Sensor soll in der Spulenmitte bei $3{,}00\\,\\mathsf{mT}$ geprüft werden. Wähle $N$ und $l$, berechne den Strom und stelle ihn ein. Das Teslameter ist noch nicht angeschlossen. Prüfe deine Rechnung zum Schluss mit „Nachmessen“.",
   setup: { start: { versuch: 1, spule: 0, N: 100, l: 0.6, I: 1, x: 0, winkel: 0, tara: TARA0, tesla: false }, gesperrt: ["x", "winkel", "kern", "tara"], schema: false, werkzeuge: [] },
@@ -460,14 +467,14 @@ const L_KERN: KursLevel = {
 const E_EISEN: ErklaerLevel = {
   art: "erklaeren",
   id: "spf-e5-eisen",
-  titel: "Was das Eisen verstärkt",
-  lernziel: "Du erklärst, wie die Flussdichte vom Material im Innern der Spule abhängt, und nennst die Permeabilitätszahl (gA).",
+  titel: "Wovon das Feld abhängt",
+  lernziel: "Du beschreibst, wie die Flussdichte von Strom, Windungszahl, Länge und Material in der Spule abhängt (gA).",
   anknuepfung: "Derselbe Strom, dieselbe Spule, aber ein Vielfaches an Feld. Wie viel, das hängt vom Material ab.",
   bloecke: [
     { typ: "text", text: "Wie stark ein Material das Feld vervielfacht, sagt seine Permeabilitätszahl $\\mu_{r}$. Luft hat $\\mu_{r} = 1$, Eisen je nach Sorte einige Hundert bis viele Tausend." },
-    { typ: "formel", tex: "B = \\mu_{0} \\cdot \\mu_{r} \\cdot \\frac{N \\cdot I}{l}", text: "Gilt, wenn das Material den ganzen Weg der Feldlinien ausfüllt, etwa in einem geschlossenen Eisenring." },
+    { typ: "formel", tex: "B = \\mu_{r} \\cdot B_{0}", text: "$B_{0}$ ist die Flussdichte derselben Spule ohne Kern. Die Gleichung gilt, wenn das Material den ganzen Weg der Feldlinien ausfüllt, etwa in einem geschlossenen Eisenring." },
     { typ: "text", text: "Dein gerader Stab brachte viel weniger: Die Feldlinien müssen außen durch die Luft zurück. Deshalb haben starke Elektromagnete einen fast geschlossenen Kern." },
-    { typ: "merke", text: "Ein Eisenkern wird im Spulenfeld selbst magnetisch und vervielfacht die Flussdichte $B$. Die Permeabilitätszahl $\\mu_{r}$ des Materials gibt an, wie stark: $B = \\mu_{0} \\cdot \\mu_{r} \\cdot \\frac{N \\cdot I}{l}$ bei geschlossenem Kern. Bei starken Feldern sättigt Eisen, dann wächst $B$ nicht mehr im selben Maß wie der Strom $I$." },
+    { typ: "merke", text: "In der langen Spule wächst $B$ mit dem Strom $I$ und der Windungszahl $N$ und sinkt mit der Länge $l$: $B \\sim I$, $B \\sim N$, $B \\sim \\frac{1}{l}$.\nEin Eisenkern wird selbst magnetisch und vervielfacht $B$, bei geschlossenem Kern um die Permeabilitätszahl $\\mu_{r}$. Bei starken Feldern sättigt Eisen." },
   ],
   fragen: [
     {
@@ -483,7 +490,7 @@ const L_WINDUNGEN: KursLevel = {
   id: "spf-9-windungen",
   titel: "Wie viele Windungen hat Spule X?",
   sim: "spulenfeld",
-  lernziel: "Du bestimmst mit einer eigenen Messreihe und der Spulenformel eine unbekannte Windungszahl (gA).",
+  lernziel: "Du bestimmst mit einer eigenen Messreihe und der Spulenformel eine unbekannte Windungszahl (eA).",
   anknuepfung: "Ohne Kern kannst du aus Windungen und Strom das Feld berechnen. Umgekehrt verrät das Feld, wie viele Windungen in der Spule stecken.",
   aufgabe: "Spule X ist $40\\,\\mathsf{cm}$ lang, ihre Windungszahl steht nirgends. Bestimme $N$ mit mindestens fünf eigenen Messungen und gib die Zahl an. Prüfe zuerst, ob die Sonde richtig steht.",
   messauftrag: true,
@@ -595,7 +602,7 @@ const L_MU0: KursLevel = {
 export const KURS: KursDef = {
   beschreibung: "Kompass, Feilspäne und Hallsonde: Magnetfelder sichtbar machen, messen und nach Maß herstellen.",
   leitfrage: "Wie baut man ein Magnetfeld genau so stark, wie man es braucht?",
-  antwort: "Man nimmt eine lange Spule: In ihrer Mitte ist das Feld gleichmäßig, und seine Flussdichte ist $B = \\mu_{0} \\cdot \\frac{N \\cdot I}{l}$. Windungszahl und Länge wählt man passend, die genaue Stärke stellt man mit dem Strom ein. Für viel stärkere Felder kommt ein Eisenkern hinein, dann muss man aber messen statt mit dieser Formel rechnen.",
+  antwort: "Man nimmt eine lange Spule: In ihrer Mitte ist das Feld gleichmäßig. Die Flussdichte $B$ wächst mit dem Strom und der Windungszahl und sinkt mit der Länge, die genaue Stärke stellt man am Netzgerät ein und prüft sie mit der Hallsonde. Für viel stärkere Felder kommt ein Eisenkern hinein.",
   kapitel: [
     {
       id: "spulenfeld-felder",
@@ -615,11 +622,20 @@ export const KURS: KursDef = {
     },
     {
       id: "spulenfeld-mass",
-      titel: "Ein Feld nach Maß",
-      lernziel: "Du berechnest und erzeugst eine gewünschte Flussdichte mit Strom, Windungen, Länge und Eisenkern.",
+      titel: "Was das Feld stark macht",
+      lernziel: "Du beschreibst, wie die Flussdichte von Strom, Windungszahl, Länge und Eisenkern abhängt (gA).",
       frage: "Wovon hängt ab, wie stark das Feld in der Spule ist?",
-      fazit: "In der langen Spule gilt $B = \\mu_{0} \\cdot \\frac{N \\cdot I}{l}$, mit Eisenkern wird das Feld vielfach stärker, je nach Permeabilitätszahl $\\mu_{r}$. So lassen sich Felder planen und Windungen bestimmen.",
-      level: [L_STROM, L_LAENGE, E_FORMEL, L_NACH_MASS, L_KERN, E_EISEN, L_WINDUNGEN],
+      fazit: "$B$ wächst mit dem Strom und der Windungszahl, sinkt mit der Länge, und ein Eisenkern vervielfacht es. So stellst du ein Feld passend ein.",
+      level: [L_STROM, L_LAENGE, L_KERN, E_EISEN],
+    },
+    {
+      id: "spulenfeld-formel",
+      titel: "Das Feld berechnen",
+      lernziel: "Du berechnest die Flussdichte in der schlanken Spule und planst damit Felder (eA).",
+      frage: "Wie rechnest du das Feld der Spule vorher aus?",
+      fazit: "In der langen Spule gilt $B = \\mu_{0} \\cdot \\frac{N \\cdot I}{l}$. Damit planst du Felder und bestimmst Windungszahlen. Offen ist, wie weit die Formel reicht.",
+      niveau: "eA",
+      level: [E_FORMEL, L_NACH_MASS, L_WINDUNGEN],
     },
     {
       id: "spulenfeld-konstante",

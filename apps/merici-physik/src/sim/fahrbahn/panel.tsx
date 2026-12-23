@@ -37,7 +37,7 @@ export default function FahrbahnPanel({ zustand, uhr }: PanelProps) {
       {z.sensor === 1 && (
         <section className="sp-karte" aria-labelledby="fb-kraft">
           <h3 id="fb-kraft">Kraftsensor am Gleiter</h3>
-          <DigitalAnzeige name="Zugkraft im Faden" wert={vorher ? null : de(fadenKraft(z), 3)} einheit="N" zusatz="Wert während der Fahrt" />
+          <DigitalAnzeige name="Kraft im Faden" wert={vorher ? null : de(fadenKraft(z), 3)} einheit="N" zusatz="Wert während der Fahrt" />
         </section>
       )}
       {z.diagramm === 1 && !vorher && <Diagramme z={z} t={t} />}
