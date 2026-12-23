@@ -10,6 +10,7 @@ import {
   functionDefinitions,
   functionFlyout,
   refreshFunctionCalls,
+  setFunctionOptions,
   updateFunction,
 } from "../../src/ui/course/functionBlocks.ts";
 import { fromCode, toCode } from "../../src/course/code.ts";
@@ -309,5 +310,37 @@ test("deleting a command also removes its loose parameter blocks", () => {
     assert.equal(workspace.getTopBlocks(false).filter((b) => b.type !== "nut_start").length, 0);
   } finally {
     workspace.dispose();
+  }
+});
+
+test("the unused-parameter hint stays quiet only while the given command body is unchanged", () => {
+  const starters = tasks.flatMap((task) =>
+    task.starter.flatMap((node) =>
+      node.type === "define" &&
+      node.params.some((name) => !JSON.stringify(node.body).includes(JSON.stringify({ kind: "var", name })))
+        ? [{ task, name: node.name }]
+        : [],
+    ),
+  );
+  assert.ok(starters.length > 5);
+  for (const { task, name } of starters) {
+    const workspace = loaded(workspaceForProgram(task.starter));
+    try {
+      setFunctionOptions(workspace, { allowParams: true, start: task.starter });
+      const define = () => functionDefinitions(workspace).find((info) => info.name === name)!.block;
+      const hint = () => (define() as unknown as { getWarningText?: () => string | null }).getWarningText?.() ?? "";
+      const notes: string[] = [];
+      define().setWarningText = (text: string | null) => void (notes[0] = text ?? "");
+      refreshFunctionCalls(workspace);
+      assert.equal(notes[0] ?? hint(), "", `${task.id}: kein Hinweis beim Start`);
+      const extra = workspace.newBlock("nut_write");
+      let last = define().getInput("BODY")!.connection!;
+      while (last.targetBlock()) last = last.targetBlock()!.nextConnection!;
+      last.connect(extra.previousConnection!);
+      refreshFunctionCalls(workspace);
+      assert.match(notes[0] ?? "", /nicht benutzt/, `${task.id}: Hinweis nach dem Umbau`);
+    } finally {
+      workspace.dispose();
+    }
   }
 });

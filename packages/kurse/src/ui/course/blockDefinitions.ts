@@ -23,10 +23,94 @@ const value = (name: string, check?: string) => ({
 });
 const body = (name: string) => ({ type: "input_statement", name });
 const text = (name: string, initial: string) => ({
-  type: "field_input",
+  type: "field_nut_text",
   name,
   text: initial,
 });
+/**
+ * Namen, die eine Welt im Aufbau der Aufgabe vorgibt (Küche: Schritte und Gerichte der Rezeptkarte), je Feld des Aufbaus.
+ * Befehle nennen das Feld in `namenAus`; alle Varianten einer Aufgabe zählen zusammen.
+ */
+type Namen = Map<string, string[]>;
+const namenVon = new WeakMap<object, Namen>();
+export function setRezeptNamen(workspace: BlocklyTypes.Workspace, task: Task) {
+  const namen: Namen = new Map();
+  const felder = new Set(
+    (getUniverse(task.universe)?.commands ?? [])
+      .concat(getUniverse(task.universe)?.queries ?? [])
+      .flatMap((spec) => (spec.params ?? []).flatMap((param) => param.namenAus ?? [])),
+  );
+  const aufbauten = [task.universeSetup, ...(task.cases ?? []).map((fall) => fall.universeSetup)];
+  for (const feld of felder) {
+    const alle = new Set(
+      aufbauten.flatMap((aufbau) => Object.keys((aufbau as Record<string, object> | undefined)?.[feld] ?? {})),
+    );
+    if (alle.size) namen.set(feld, [...alle]);
+  }
+  if (namen.size) namenVon.set(workspace, namen);
+  else namenVon.delete(workspace);
+}
+
+const ANDERER_TEXT = "\u0000anderer";
+/**
+ * Textfeld des Textblocks. Gibt die Aufgabe Namen vor, wählt man sie aus einem Menü statt sie zu tippen; der Block bleibt ein
+ * gewöhnlicher Text (gleiches Programm, Variablen und Ausdrücke lassen sich weiter einsetzen). In einem Namenseingang stehen nur
+ * die passenden Namen, sonst alle und „Anderen Text tippen“.
+ */
+class NutTextField extends Blockly.FieldTextInput {
+  private namen(): Namen | undefined {
+    const ws = this.getSourceBlock()?.workspace as
+      | (BlocklyTypes.Workspace & { targetWorkspace?: BlocklyTypes.Workspace })
+      | undefined;
+    return ws ? namenVon.get(ws.targetWorkspace ?? ws) : undefined;
+  }
+  /** Das Feld des Aufbaus, wenn der Text in einem Namenseingang steckt. */
+  private eingang(): string | undefined {
+    const ziel = this.getSourceBlock()?.outputConnection?.targetConnection;
+    const eltern = ziel?.getSourceBlock();
+    const input = eltern?.inputList.find((item) => item.connection === ziel);
+    if (!eltern || !input) return undefined;
+    for (const universe of UNIVERSES)
+      for (const spec of [...universe.commands, ...universe.queries])
+        if (worldBlockType(spec.name) === eltern.type)
+          return spec.params?.[Number(input.name.slice(3))]?.namenAus;
+    return undefined;
+  }
+  protected override getDisplayText_() {
+    if (!this.namen()) return super.getDisplayText_();
+    return `${this.getValue() ? super.getDisplayText_() : "wählen"}\u00a0▾`;
+  }
+  protected override showEditor_(e?: Event, quiet?: boolean) {
+    const namen = this.namen();
+    if (!namen) return super.showEditor_(e, quiet);
+    const feld = this.eingang();
+    const auswahl = (feld && namen.get(feld)) || [...new Set([...namen.values()].flat())];
+    const menu = new Blockly.Menu();
+    const tippen = () => super.showEditor_(undefined, quiet);
+    for (const name of feld ? auswahl : [...auswahl, ANDERER_TEXT]) {
+      const item = new Blockly.MenuItem(name === ANDERER_TEXT ? "Anderen Text tippen …" : name, name);
+      item.setCheckable(true);
+      item.setChecked(name === this.getValue());
+      menu.addChild(item);
+      item.onAction(() => {
+        Blockly.DropDownDiv.hideIfOwner(this, true);
+        if (name === ANDERER_TEXT) window.setTimeout(tippen);
+        else this.setValue(name);
+      }, this);
+    }
+    Blockly.DropDownDiv.clearContent();
+    const element = menu.render(Blockly.DropDownDiv.getContentDiv());
+    element.classList.add("blocklyDropdownMenu");
+    // Wie bei den anderen Aufklappmenüs: in der Blockfarbe, sonst steht weiße Schrift auf weißem Grund.
+    const block = this.getSourceBlock() as BlocklyTypes.BlockSvg;
+    Blockly.DropDownDiv.setColour(block.getColour(), block.getColourTertiary());
+    Blockly.DropDownDiv.showPositionedByField(this, () => menu.dispose());
+    Blockly.DropDownDiv.getContentDiv().style.height = `${menu.getSize().height}px`;
+    menu.focus();
+  }
+}
+Blockly.fieldRegistry.register("field_nut_text", NutTextField);
+
 /** Variablen werden gewählt (Aufklappmenü), nie getippt. */
 const variable = (name: string) => ({ type: "field_nut_variable", name });
 const dropdown = (name: string, options: string[][]) => ({

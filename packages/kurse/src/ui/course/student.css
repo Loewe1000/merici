@@ -238,7 +238,15 @@
 .blocklyToolboxCategory { height: 40px !important; line-height: 24px !important; margin: 2px 0 !important; padding: 8px 5px !important; }
 .blocklyToolboxCategoryIcon { display: none !important; }
 .blocklyToolboxSelected { border-radius: 4px; }
+/* Der Vorrat liegt über den Bildlaufleisten der Arbeitsfläche (bei Blockly beide 20); seine eigene Leiste (30) bleibt darüber. */
+.blocklyFlyout:not(.blocklyTrashcanFlyout) { z-index: 21; }
+/* Handy: Die offene Schublade deckt die Arbeitsfläche, daneben schauten sonst halbe Knöpfe hervor. */
+.editor-drawer .injectionDiv:has(> .blocklyToolboxFlyout:not([style*="display: none"])) :is(.blocklyZoom, .blocklyTrash, .blocklyMainWorkspaceScrollbar) { visibility: hidden; }
 .blocklyText { font-family: var(--font) !important; }
+/* Knopfspalte rechts (Zoom, Zentrieren, Papierkorb): deckt, damit kein Block unter den Knöpfen hervorschaut (`kompakteKnoepfe`). */
+.nut-knopfspalte { fill: var(--surface); stroke: var(--line); }
+/* Gibt es nur eine Kategorie und ist der Vorrat zu, steht darunter, wo die Blöcke sind (bei mehreren sagt es die Aufgabenansicht). */
+.blocklyToolboxCategoryGroup:has(> :only-child):not(:has(.blocklyToolboxSelected))::after { content: "↑ Tippe hier für Blöcke"; display: block; padding: 4px 8px; white-space: normal; font-size: var(--fs-xs); line-height: 1.3; font-weight: var(--fw-semi); color: var(--accent-strong); pointer-events: none; }
 
 /* ---------- breit: zwei Spalten, die Seite scrollt nicht ---------- */
 @media (min-width: 1000px) {

@@ -213,13 +213,13 @@ export const kueche: Universe<KuecheState, KuecheSetup> = {
     {
       name: "cook",
       block: "mache %1",
-      params: [{ label: "Schritt", type: "string", default: "" }],
+      params: [{ label: "Schritt", type: "string", default: "", namenAus: "schritte" }],
       tooltip: "Handarbeit: Nutrotto macht den Schritt selbst und ist so lange beschäftigt.",
     },
     {
       name: "turnOn",
       block: "starte %1",
-      params: [{ label: "Schritt", type: "string", default: "" }],
+      params: [{ label: "Schritt", type: "string", default: "", namenAus: "schritte" }],
       tooltip: "Gerät: Stellt den Schritt auf Herd oder Ofen an. Das kostet keine Zeit, das Gerät läuft allein.",
     },
     {
@@ -231,13 +231,13 @@ export const kueche: Universe<KuecheState, KuecheSetup> = {
     {
       name: "waitUntil",
       block: "warte bis %1 fertig",
-      params: [{ label: "Schritt", type: "string", default: "" }],
+      params: [{ label: "Schritt", type: "string", default: "", namenAus: "schritte" }],
       tooltip: "Wartet genau so lange, bis der Schritt auf dem Gerät fertig ist.",
     },
     {
       name: "serve",
       block: "serviere %1",
-      params: [{ label: "Gericht", type: "string", default: "" }],
+      params: [{ label: "Gericht", type: "string", default: "", namenAus: "gerichte" }],
       tooltip: "Bringt ein fertiges Gericht an den Tisch.",
     },
     {
@@ -252,14 +252,14 @@ export const kueche: Universe<KuecheState, KuecheSetup> = {
     {
       name: "isReady",
       block: "%1 liegt bereit",
-      params: [{ label: "Schritt", type: "string", default: "" }],
+      params: [{ label: "Schritt", type: "string", default: "", namenAus: "schritte" }],
       returns: "boolean",
       tooltip: "Wahr, wenn mindestens ein Stück dieses Schritts bereitliegt.",
     },
     {
       name: "minutesLeft",
       block: "Restminuten von %1",
-      params: [{ label: "Schritt", type: "string", default: "" }],
+      params: [{ label: "Schritt", type: "string", default: "", namenAus: "schritte" }],
       returns: "number",
       tooltip: "Wie lange der Schritt auf dem Gerät noch braucht. 0, wenn er bereitliegt.",
     },
@@ -267,7 +267,7 @@ export const kueche: Universe<KuecheState, KuecheSetup> = {
     {
       name: "durationOf",
       block: "Dauer von %1",
-      params: [{ label: "Schritt", type: "string", default: "" }],
+      params: [{ label: "Schritt", type: "string", default: "", namenAus: "schritte" }],
       returns: "number",
       tooltip: "Die Minuten, die auf der Rezeptkarte stehen.",
     },
