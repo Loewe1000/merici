@@ -7,10 +7,10 @@ import { AbleseLupe } from "../ui/AbleseLupe";
 import { DigitalAnzeige } from "../ui/DigitalAnzeige";
 import type { PanelProps } from "../ui/panelTyp";
 import { useVorhersage } from "../ui/vorhersage";
-import { K, empfang, helligkeit, linealMm, normalisiere, schraubeMm, type MiZustand } from "./physik";
+import { K, empfang, erwaermungK, helligkeit, linealMm, normalisiere, schraubeMm, type MiZustand } from "./physik";
 
-/** Motor: Trommelweg bzw. Druckänderung je Sekunde (etwa ein Maximum je Sekunde) */
-const TEMPO = { x: 3.0, p: -20, w: 100 / 13.5 };
+/** Motor bzw. Heizung: Änderung je Sekunde (etwa ein Maximum je Sekunde, am Stab etwas langsamer zum Mitzählen) */
+const TEMPO = { x: 3.0, p: -20, w: 100 / 20 };
 const ENDE = { x: [0, K.xMax], p: [K.pMin, K.pAussen], w: [0, 100] } as const;
 
 /** Mikrometerschraube wie am Gerät: Hülse mit Strichen alle 0,5 mm, Trommel mit 50 Teilstrichen zu 0,01 mm. Die Zahl steht nirgends */
@@ -110,7 +110,7 @@ export default function MichelsonPanel({ zustand, gesperrt, onAendern }: PanelPr
       {!mw && (
         <div className="sp-knoepfe">
           <button type="button" className={"sp-knopf" + (laeuft ? " gewaehlt" : "")} aria-pressed={laeuft} disabled={vor || gesperrt.includes(groesse) || (groesse === "w" && z.w >= 100)} onClick={() => setLaeuft(!laeuft)}>
-            {laeuft ? "Motor anhalten" : z.versuch === 2 ? "Langsam abpumpen" : z.versuch === 3 ? "Stab erwärmen" : "Schraube langsam drehen"}
+            {laeuft ? (z.versuch === 3 ? "Heizung aus" : "Motor anhalten") : z.versuch === 2 ? "Langsam abpumpen" : z.versuch === 3 ? "Heizung an" : "Schraube langsam drehen"}
           </button>
         </div>
       )}
@@ -151,7 +151,7 @@ export default function MichelsonPanel({ zustand, gesperrt, onAendern }: PanelPr
   return (
     <div className="sim-panel">
       <section className="sp-karte" aria-labelledby="mi-schirm" style={{ overflowY: "auto" }}>
-        <h3 id="mi-schirm">{z.versuch === 0 ? "Schirm, Zähler und Schraube" : z.versuch === 3 ? "Schirm, Zähler und Stab" : "Schirm, Zähler und Manometer"}</h3>
+        <h3 id="mi-schirm">{z.versuch === 0 ? "Schirm, Zähler und Schraube" : z.versuch === 3 ? "Schirm, Zähler und Thermometer" : "Schirm, Zähler und Manometer"}</h3>
         <div style={reihe}>
           <Schirm z={z} />
           {zaehler}
@@ -160,7 +160,8 @@ export default function MichelsonPanel({ zustand, gesperrt, onAendern }: PanelPr
               : z.versuch === 2 ? <DigitalAnzeige name="Abgepumpt (Δp)" wert={String(K.pAussen - z.p)} einheit="hPa" zusatz="Außendruck: 1013 hPa" />
               : (
                 <>
-                  <p role="status" style={{ margin: "0 0 6px" }}>{z.w <= 0 ? "Der Stab ist kalt." : z.w >= 100 ? "Der Stab hat seine Endtemperatur erreicht." : "Der Stab wird warm."}</p>
+                  <DigitalAnzeige name="Thermometer: Erwärmung seit dem Start" wert={erwaermungK(z).toFixed(2).replace(".", ",")} einheit="K" />
+                  <p role="status" style={{ margin: "6px 0" }}>{z.w <= 0 ? "Der Stab ist kalt." : z.w >= 100 ? "Der Stab hat seine Endtemperatur erreicht." : "Der Stab ist erwärmt."}</p>
                   <div className="sp-knoepfe">
                     <button type="button" className="sp-knopf" disabled={vor || z.w <= 0} onClick={() => { setLaeuft(false); onAendern("w", 0); onAendern("strich", 0); }}>Abkühlen und neu zählen</button>
                   </div>

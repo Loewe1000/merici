@@ -9,7 +9,7 @@ import { bausatzVon, fasenQuader, grundplatte, kabel, kontaktschatten } from "..
 import { hemisphaerenlicht, materialSatz, umgebung } from "../ui/material";
 import { digitalGeraet, massband } from "../ui/messgeraete3d";
 import type { Modus, SzeneHandle, SzenenBauer } from "../ui/szenentyp";
-import { empfang, helligkeit, normalisiere, type MiZustand } from "./physik";
+import { empfang, erwaermungK, helligkeit, normalisiere, type MiZustand } from "./physik";
 
 const POSEN: Record<string, Pose> = {
   aufbau: { az: 30, el: 40, dist: 1.0, ziel: [0, 0.075, -0.01], schmal: 1.0 },
@@ -146,6 +146,12 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const stuetze = quader(licht, schwarz, 0.016, Y - Y0 + 0.012, 0.03, M2.x + 0.085, (Y + Y0) / 2 + 0.006, 0);
   const stabSchild = schild(licht, "Metallstab", M2.x + 0.07, Y - 0.01, 0.07, 0.019);
   schild(licht, "Spiegel 2", M2.x, Y + 0.058, M2.z);
+  const thermo = digitalGeraet(bs, "thermometer", 0.11);
+  thermo.gruppe.position.set(0.3, Y0, -0.11);
+  thermo.gruppe.rotation.y = -0.35;
+  const fuehler = kabel(bs, new Vector3(M2.x + 0.06, Y + 0.008, -0.006), new Vector3(0.27, Y0 + 0.03, -0.11), "schwarz", { durchhang: 0.005 });
+  licht.add(thermo.gruppe, fuehler);
+  const thermoSchild = schild(licht, "Thermometer", 0.3, Y0 + 0.095, -0.11, 0.019);
   // Hebel und Mikrometerschraube rechts
   const schraube = new Group();
   schraube.position.set(0.245, Y, 0);
@@ -281,6 +287,8 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     kegel.visible = !welle;
     schraube.visible = bock.visible = z.versuch === 0 || z.versuch === 1;
     stab.visible = stuetze.visible = stabSchild.visible = z.versuch === 3;
+    thermo.gruppe.visible = fuehler.visible = thermoSchild.visible = z.versuch === 3;
+    thermo.anzeige.zeige(erwaermungK(z).toFixed(2).replace(".", ","), "K");
     schraubenSchild.visible = z.versuch === 0;
     laserSchild.visible = linsenSchild.visible = true;
     const farbe = welle ? 0x22c3ee : z.laser === 2 ? 0x22ee55 : 0xff3030;

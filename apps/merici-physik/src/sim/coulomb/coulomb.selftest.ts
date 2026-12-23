@@ -47,6 +47,13 @@ export function runCoulombSelftest(fail: Fail) {
     const E = kraft(z({ r: 0.12, U2: 15000, U1: 10000 })) / q1(z({ U1: 10000 }));
     if (!fast(feldLevel.ziel.wert, E, 0.005)) fail(w, `Kraft je Ladung: Sollwert passt nicht (${E})`);
   }
+  // gA-Messauftrag: auch mit kleinen Ladungen (grobe Sensorstufen) landet eine ehrlich abgelesene Reihe in der Toleranz
+  const jeLadung = COULOMB_SIM.auswertungen.find((a) => a.id === "F-Q1")!;
+  for (const us of [[1, 2, 3, 4], [2, 4, 6, 8], [5, 10, 15, 20], [10, 15, 20, 25]]) {
+    const zeilen = us.map((u) => { const m = COULOMB_SIM.messen({ ...z({ r: 0.12, U2: 15000, U1: u * 1000 }) }); return { werte: m.ok ? m.werte : {} }; });
+    const e = auswerten(jeLadung, { zeilen }, 4).ergebnis;
+    if (feldLevel.ziel.typ === "ergebnis" && !("wert" in e && fast(e.wert, feldLevel.ziel.wert, feldLevel.ziel.relTol))) fail(w, `Kraft je Ladung: Reihe ${us.join(" ")} kV passt nicht (${"wert" in e ? e.wert : e.fehler})`);
+  }
   if (nullstelle(z({ U2: 0 })) !== null || "nullstelle" in COULOMB_SIM.kennzahlen({ ...z({ minus: true }) })) fail(w, "Ohne feldfreien Punkt darf es keine Kennzahl geben");
   const offen = uebernehmen(COULOMB_SIM, { ...z({ ablesen: 1, r: 0.1 }) }, leereTabelle());
   if (!uebernehmen(COULOMB_SIM, { ...z({ ablesen: 1, r: 0.15 }) }, offen.tabelle).fehler?.startsWith("Trag erst")) fail(w, "Offene Ablesung sperrt nicht");

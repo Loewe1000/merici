@@ -85,6 +85,20 @@ const AUSW_B_I: AuswertungDef = {
   },
 };
 
+/** B gegen I, gesucht ist die Steigung selbst (Flussdichte je Ampere): Die Tabelle verbirgt Steigungszeile und Ergebnis */
+const AUSW_B_I_S: AuswertungDef = {
+  ...AUSW_B_I,
+  id: "B-I-s",
+  hinweis: "Die Punkte liegen auf einer Ursprungsgeraden. Ihre Steigung $s$ sagt, wie viel Flussdichte jedes Ampere bringt.",
+  ergebnis: (fit: Fit, zeilen: readonly Zeile[]) => {
+    const sonde = sondenFehler(zeilen);
+    if (sonde) return sonde;
+    const s = fit.params[0]!;
+    if (!(s > 0)) return { fehler: "Die Steigung ist nicht positiv." };
+    return { symbol: "s", name: "Flussdichte je Ampere", wert: s, einheit: "T/A" };
+  },
+};
+
 /** B gegen n = N/l bei festem Strom: Steigung a = μ0·I */
 const AUSW_B_N: AuswertungDef = {
   id: "B-n",
@@ -119,8 +133,13 @@ export const SPULENFELD: SimDef = {
     return normalisiere(zs).versuch === 0 ? this.ansichten : [{ id: "bank", name: "Messbank" }, { id: "seite", name: "Von der Seite" }];
   },
   messbar: (zs) => normalisiere(zs).versuch === 1,
-  auswertungen: [AUSW_B_N, AUSW_B_I],
-  auswertungGilt: (id, zs) => id !== "B-n" || normalisiere(zs).spule === 0,
+  auswertungen: [AUSW_B_N, AUSW_B_I, AUSW_B_I_S],
+  // „B-I-s“ gehört nur zum Messen mit Ablesen an der Versuchsspule, sonst stünde dieselbe Auswertung zweimal zur Wahl
+  auswertungGilt(id, zs) {
+    const z = normalisiere(zs);
+    if (id === "B-n") return z.spule === 0;
+    return id !== "B-I-s" || (z.spule === 0 && z.ablesen === 1);
+  },
   start: START,
   normalisiere: (z) => normalisiere(z),
   messen(zs) {

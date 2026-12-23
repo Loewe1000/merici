@@ -1,9 +1,9 @@
 // Kurs „Wie stellt man einen Sender auf seine Frequenz ein?“ am Schwingkreis.
-//   1 Was schwingt im Sender? (alle): Schwingung auslösen, Aufbau und Frequenz, T am Oszilloskop ablesen, Vorhersage Kapazität
+//   1 Was schwingt im Sender? (alle): Schwingung auslösen, Aufbau und Frequenz, T am Oszilloskop ablesen, Vorhersage Kapazität (danach Eisenkern), Ablesen und Einfluss von C und L, Frequenz eines unbekannten Kreises (Messauftrag)
 //   2 Die Frequenz berechnen (eA): Thomson, T = 1,0 ms, unbekannte Induktivität (Messauftrag), Kontrollreihe (freiwillig)
 //   3 Energie und Dämpfung (eA): Energie, Federpendel, Phase, Grenzfall, Dämpfung, Fehlersuche (freiwillig)
 //   4 Resonanz (eA): Resonanz finden, Resonanzkurve, Eigenfrequenz gegen C (Messauftrag)
-// Messen heißt ablesen: Mit Zustand `ablesen` (1 mit Maxima-Linien, 2 ohne) zählt das Kind am Standbild die Kästchen; im Betrieb mit Generator heißt `ablesen`, dass die Resonanzkurve nicht vorgezeichnet wird.
+// Messen heißt ablesen: Mit Zustand `ablesen` (1 mit Maxima-Linien, 2 ohne, 3 Dauer mehrerer Schwingungen) zählt das Kind am Standbild die Kästchen; im Betrieb mit Generator heißt `ablesen`, dass die Resonanzkurve nicht vorgezeichnet wird.
 // Jedes Level hat Lernziel, drei Tipps und eine Musterlösung, die der Selbsttest gegen das Ziel prüft. Ziel-Beschreibungen ohne $…$: sie erscheinen auch in der Rückmeldung als reiner Text.
 import type { ErklaerLevel, KursDef, KursLevel } from "../kern/kurs";
 import { induktivitaet } from "./physik";
@@ -11,6 +11,11 @@ import { induktivitaet } from "./physik";
 /** Kernfaktor der unbekannten Kerne in den beiden Messaufträgen: steht nirgends im Kurs */
 const MU_SPULE_X = 5.4;
 const MU_RESONANZ = 10;
+/** Unbekannter Kern und Kondensator der Frequenzmessung */
+const MU_FREQUENZ = 3.3;
+const C_FREQUENZ = 3e-6;
+/** Soll der Frequenzmessung in Hz */
+export const SCHWING_F_X = 1 / (2 * Math.PI * Math.sqrt(induktivitaet(1000, true, MU_FREQUENZ) * C_FREQUENZ));
 
 /** Induktivität der Spule mit 1000 Windungen und dem Eisenkern aus dem Satz */
 export const SCHWING_L_KERN = induktivitaet(1000, true);
@@ -156,7 +161,7 @@ const L_VORHERSAGE_C: KursLevel = {
   lernziel: "Du sagst voraus, wie die Periodendauer von der Kapazität abhängt, und prüfst es am Versuch (gA).",
   anknuepfung: "Du kannst die Periodendauer ablesen. Bei anderen Kapazitäten kam ein anderer Wert heraus. Aber welche Regel steckt dahinter?",
   aufgabe: "Der Kreis schwingt mit $C = 2{,}0\\,\\mathsf{\\mu F}$. Du wechselst auf $8{,}0\\,\\mathsf{\\mu F}$, also auf die vierfache Kapazität. Entscheide zuerst, was mit der Periodendauer $T$ geschieht. Zähle dann, wie viele Kästchen eine Schwingung bei $2{,}0\\,\\mathsf{\\mu F}$ dauert. Wechsle erst danach und begründe.",
-  setup: { start: { ...BASIS, zeitbasis: 5e-4 }, gesperrt: ["n", "kern", "R", "U0", "schwingen", "betrieb"], schema: false, werkzeuge: ["oszilloskop"] },
+  setup: { start: { ...BASIS, zeitbasis: 5e-4 }, gesperrt: ["n", "R", "U0", "schwingen", "betrieb"], schema: false, werkzeuge: ["oszilloskop"] },
   anzeigen: ["s4-oszi"],
   ziel: {
     typ: "vorhersage",
@@ -165,7 +170,7 @@ const L_VORHERSAGE_C: KursLevel = {
       optionen: ["$T$ wird viermal so groß.", "$T$ wird doppelt so groß.", "$T$ bleibt gleich."],
       richtig: 1,
     },
-    versuch: [{ groesse: "C", wert: 8e-6, tol: 5e-8, beschreibung: "Du hast die Kapazität auf 8,0 µF gestellt" }],
+    versuch: [{ groesse: "C", wert: 8e-6, tol: 5e-8, beschreibung: "Du hast die Kapazität auf 8,0 µF gestellt" }, { groesse: "L", wert: SCHWING_L_OHNE_KERN, tol: 1e-6, beschreibung: "Der Eisenkern ist noch draußen" }],
     begruendung: {
       frage: "Wie erklärst du, was du gesehen hast?",
       optionen: [
@@ -187,13 +192,14 @@ const L_VORHERSAGE_C: KursLevel = {
     "Mit mehr Kapazität dauert das Laden und Entladen länger. Die Frage ist, wie stark $T$ dabei wächst: im gleichen Verhältnis oder schwächer?",
     "Teile die Zahl der Kästchen je Schwingung nachher durch die Zahl vorher. Vergleiche diesen Faktor mit dem Faktor $4$ der Kapazität: Ist er gleich, kleiner oder eins?",
   ],
+  fragen: { nachher: "Stelle $C$ wieder auf $2{,}0\\,\\mathsf{\\mu F}$ und schiebe dann den Eisenkern in die Spule. Er vergrößert ihre Induktivität $L$: Sie wehrt sich stärker gegen jede Änderung des Stroms. Wird $T$ größer oder kleiner?" },
   verstaendnis: {
     frage: "Du willst die Periodendauer halbieren. Was änderst du?",
     optionen: ["Die Kapazität auf die Hälfte.", "Die Kapazität auf ein Viertel.", "Die Kapazität verdoppeln."],
     richtig: 1,
     erklaerung: "Halbes $T$ heißt: Die Wurzel aus $C$ halbiert sich. Dafür muss $C$ auf ein Viertel sinken.",
   },
-  kriterien: "Vorhersage vor dem Versuch festlegen, Begründung nach dem Versuch. Gewertet wird die Begründung. Typische Fehlvorstellung: $T \\sim C$. Richtig ist $T \\sim \\sqrt{C}$.",
+  kriterien: "Vorhersage vor dem Versuch festlegen, Begründung nach dem Versuch. Gewertet wird die Begründung. Typische Fehlvorstellung: $T \\sim C$. Richtig ist $T \\sim \\sqrt{C}$. Nach dem Erfolg zeigt der Eisenkern, dass auch eine größere Induktivität $T$ verlängert.",
   musterloesung: { zustand: { C: 8e-6 }, vorhersage: { wahl: 1, begruendung: 1 } },
 };
 
@@ -365,6 +371,54 @@ const L_ABLESEN: KursLevel = {
   },
   kriterien: "Einstieg in das Messen am Oszilloskop: $T$ kommt nicht mehr automatisch in die Tabelle, das Kind liest am Standbild ab. Die Zeitbasis ist fest ($0{,}2\\,\\mathsf{ms}$ pro Kästchen), weiße Linien markieren die Maxima, die Toleranz sind drei Zehntel Kästchen. Gezählt werden drei abgelesene Periodendauern zwischen $0{,}3\\,\\mathsf{ms}$ und $1{,}4\\,\\mathsf{ms}$. Spule und Widerstand sind fest, nur $C$ ändert sich.",
   musterloesung: { messreihe: [5e-7, 1e-6, 2e-6].map((C) => ({ C })) },
+};
+
+const L_FREQUENZ: KursLevel = {
+  id: "schwing-13-frequenz",
+  titel: "Die Frequenz eines unbekannten Schwingkreises messen",
+  sim: "schwingkreis",
+  lernziel: "Du bestimmst die Frequenz eines unbekannten Schwingkreises aus eigenen Ablesungen am Oszilloskop (gA).",
+  anknuepfung: "Kondensator und Spule legen fest, wie lange eine Schwingung dauert. Bei einer unbekannten Spule hilft nur Messen: Welche Frequenz hat dieser Kreis?",
+  aufgabe: "In der Spule steckt ein unbekannter Kern. Wie groß ist die Frequenz $f$ dieses Kreises? Stelle eine Zahl $N$ von Schwingungen ein und lies am Standbild ab, wie lange sie dauern. Nimm mindestens vier verschiedene $N$, werte aus und gib $f$ an.",
+  messauftrag: true,
+  messplan: [
+    {
+      frage: "Du willst die Dauer einer Schwingung genau bestimmen. Was veränderst du, während der Kreis gleich bleibt?",
+      optionen: ["Die Zahl der Schwingungen, deren Dauer ich ablese.", "Die Spannung, mit der ich den Kondensator lade.", "Den Kondensator, der im Schwingkreis steckt."],
+      richtig: 0,
+      erklaerung: "Gesucht ist die Frequenz genau dieses Kreises. Mit einem anderen Kondensator ist es ein anderer Kreis. Die Spannung ändert die Höhe der Kurve, sie liefert keine neue Zeit.",
+    },
+    {
+      frage: "Was trägst du auf, damit die Steigung die Dauer einer Schwingung ist?",
+      optionen: ["Die Dauer $t$ über der Zahl $N$.", "Die Zahl $N$ über der Dauer $t$.", "Die Dauer $t$ über der Spannung."],
+      richtig: 0,
+      erklaerung: "Die Steigung sagt, wie viel oben je Schritt nach rechts dazukommt. Gesucht ist die Zeit, die je Schwingung dazukommt.",
+    },
+  ],
+  setup: {
+    start: { ...BASIS, kern: true, mu: MU_FREQUENZ, C: C_FREQUENZ, zeitbasis: 5e-4, ablesen: 3, anzahl: 1 },
+    gesperrt: ["n", "kern", "R", "C", "U0", "schwingen", "betrieb", "ablesen"], schema: false, werkzeuge: ["oszilloskop", "tabelle", "auswertung"], auswertungen: ["t-N"], ergebnisVerbergen: true,
+  },
+  anzeigen: ["s4-stand"],
+  ziel: { typ: "ergebnis", groesse: "f", wert: SCHWING_F_X, relTol: 0.04, einheit: "Hz", auswertung: "t-N", mindest: 4 },
+  tipps: [
+    "Das Standbild beginnt links in einem Maximum der blauen Kurve. Eine Schwingung ist zu Ende, wenn das nächste Maximum erreicht ist.",
+    "Eine Zeit bekommst du aus der Zahl der Kästchen mal der Zeit pro Kästchen. Die Frequenz sagt, wie viele Schwingungen in eine Sekunde passen: $f = \\frac{1}{T}$.",
+    "Die Steigung deiner Geraden ist $T$ in ms. Rechne in Sekunden um und bilde $f = \\frac{1}{T}$. Zum Beispiel gehört zu $T = 4\\,\\mathsf{ms} = 0{,}004\\,\\mathsf{s}$ die Frequenz $f = 250\\,\\mathsf{Hz}$.",
+  ],
+  fragen: { nachher: "Lies auch die Amplitude ab: Wie viele Kästchen hoch ist die blaue Kurve über der Mittellinie, und welche Spannung ist das?" },
+  verstaendnis: {
+    frage: "Du liest die Dauer auf ein Zehntel Kästchen genau ab. Warum wird $T$ genauer, wenn du über sechs statt über eine Schwingung abliest?",
+    optionen: [
+      "Der Ablesefehler verteilt sich auf sechs Schwingungen.",
+      "Die Schwingungen werden mit der Zeit immer gleichmäßiger.",
+      "Das Oszilloskop zeichnet bei längerer Dauer feinere Linien.",
+    ],
+    richtig: 0,
+    erklaerung: "Am Ende liest du einmal ab, egal wie viele Schwingungen davor liegen. Dieser eine Fehler wird durch die Zahl der Schwingungen geteilt. Der Kreis und das Gerät ändern sich dabei nicht.",
+  },
+  kriterien: "Ergebnis innerhalb von 4 % von $f = 582\\,\\mathsf{Hz}$ aus mindestens vier Ablesungen mit verschiedenem $N$. Die Thomsonsche Gleichung wird nicht gebraucht. Typische Fehlvorstellungen: Die Periodendauer sei die Frequenz, oder Millisekunden seien ohne Umrechnen einzusetzen. Ablesetoleranz: ein Zehntel Kästchen, höchstens 2 % der Dauer.",
+  musterloesung: { messreihe: [{ anzahl: 1, zeitbasis: 2e-4 }, { anzahl: 2, zeitbasis: 5e-4 }, { anzahl: 4, zeitbasis: 1e-3 }, { anzahl: 6, zeitbasis: 2e-3 }] },
 };
 
 const L_DAEMPFUNG: KursLevel = {
@@ -550,7 +604,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     anknuepfung: "Nach dem Umschalten ging die Spannung von selbst immer wieder hin und her.",
     bloecke: [
       { typ: "bild", bild: "schwingkreis-aufbau", unterschrift: "Das Schaltbild. Lege den Umschalter um und verfolge, welcher Weg geschlossen ist." },
-      { typ: "text", text: "Ein Schwingkreis besteht aus einem Kondensator und einer Spule in einem Stromkreis. Das Netzgerät lädt nur den Kondensator auf. Danach trennt der Umschalter es ab.\nDer Kondensator entlädt sich, der Strom wächst. Ändert sich der Strom, erzeugt die Spule selbst eine Spannung, die dagegen wirkt (Selbstinduktion). Ist der Kondensator leer, treibt sie den Strom deshalb weiter.\nSo wird der Kondensator umgekehrt geladen. Dann läuft alles rückwärts, bis der Anfang wieder erreicht ist. Echte Kreise haben Widerstand, darum klingt die Schwingung langsam ab.\nDie Amplitude ist der größte Wert der Spannung, die Periodendauer $T$ die Zeit für eine ganze Schwingung. Die Frequenz $f$ sagt, wie viele Schwingungen in eine Sekunde passen." },
+      { typ: "text", text: "Ein Schwingkreis besteht aus einem Kondensator und einer Spule in einem Stromkreis. Das Netzgerät lädt nur den Kondensator auf. Danach trennt der Umschalter es ab.\nDer Kondensator entlädt sich, der Strom wächst. Ändert sich der Strom, erzeugt die Spule selbst eine Spannung, die dagegen wirkt (Selbstinduktion). Ist der Kondensator leer, treibt sie den Strom deshalb weiter.\nSo wird der Kondensator umgekehrt geladen. Dann läuft alles rückwärts, bis der Anfang wieder erreicht ist. Echte Kreise haben Widerstand, darum klingt die Schwingung langsam ab.\nDie Amplitude ist der größte Wert der Spannung, die Periodendauer $T$ die Zeit für eine ganze Schwingung. Die Frequenz $f$ sagt, wie viele Schwingungen in eine Sekunde passen.\nZwei Zahlen beschreiben die Bauteile: die Kapazität $C$ des Kondensators und die Induktivität $L$ der Spule. $L$ sagt, wie stark sich die Spule gegen Änderungen des Stroms wehrt." },
       { typ: "bild", bild: "schwingkreis-tisch", unterschrift: "So kann der Aufbau auf dem Tisch aussehen." },
       { typ: "bild", bild: "schwingkreis-frequenz", unterschrift: "Ändere Periodendauer und Amplitude. Zähle, wie viele ganze Schwingungen in zehn Millisekunden passen." },
       { typ: "formel", tex: "f = \\frac{1}{T}", text: "$f$ in Hertz, $T$ in Sekunden. Es gilt $1\\,\\mathsf{kHz} = 1000\\,\\mathsf{Hz}$ und $1\\,\\mathsf{ms} = 1000\\,\\mathsf{\\mu s}$. Zu $T = 4\\,\\mathsf{ms} = 0{,}004\\,\\mathsf{s}$ gehört $f = 250\\,\\mathsf{Hz}$." },
@@ -571,6 +625,35 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
       },
     ],
     kriterien: "Aufbau, Amplitude, Periodendauer und Frequenz. Fehlvorstellung: Das Netzgerät treibe die Schwingung an oder bestimme ihren Takt.",
+  },
+  {
+    art: "erklaeren",
+    id: "schwing-e-abhaengig",
+    titel: "Ablesen und vergleichen",
+    lernziel: "Du liest Periodendauer und Amplitude am Oszilloskop ab und sagst, wie Kapazität und Induktivität die Schwingung verändern (gA).",
+    anknuepfung: "Vierfache Kapazität hat die Schwingung langsamer gemacht. Ein Eisenkern in der Spule tut das auch. Halte fest, was dahintersteckt.",
+    bloecke: [
+      { typ: "text", text: "Am Schirm liest du Zeiten waagerecht ab. Mehrere Schwingungen zusammen liest du genauer ab als eine einzelne." },
+      { typ: "formel", tex: "T = \\frac{\\text{Kästchen} \\cdot \\text{Zeit pro Kästchen}}{\\text{Zahl der Schwingungen}}", text: "Gezählt wird von einem Maximum bis zu einem späteren Maximum." },
+      { typ: "text", text: "Spannungen liest du senkrecht ab. Die Amplitude reicht von der Mittellinie bis zum höchsten Punkt: Zahl der Kästchen mal Volt pro Kästchen." },
+      { typ: "text", text: "Eine größere Kapazität $C$ fasst mehr Ladung. Eine größere Induktivität $L$ bremst jede Änderung des Stroms stärker. Beides macht die Schwingung langsamer." },
+      { typ: "merke", text: "Periodendauer $T$ am Oszilloskop: Zahl der Kästchen mal Zeit pro Kästchen, geteilt durch die Zahl der Schwingungen. Amplitude: Kästchen von der Mittellinie bis zum höchsten Punkt mal Volt pro Kästchen. Größere Kapazität $C$ oder größere Induktivität $L$ der Spule machen die Schwingung langsamer. Vierfaches $C$ gibt doppeltes $T$." },
+    ],
+    fragen: [
+      {
+        frage: "Die Kurve reicht $3$ Kästchen über die Mittellinie und $3$ Kästchen darunter. Ein Kästchen steht für $2\\,\\mathsf{V}$. Wie groß ist die Amplitude?",
+        optionen: ["$3\\,\\mathsf{V}$", "$6\\,\\mathsf{V}$", "$12\\,\\mathsf{V}$"],
+        richtig: 1,
+        erklaerung: "Die Amplitude zählt von der Mittellinie bis zum höchsten Punkt, nicht vom tiefsten bis zum höchsten. Und jedes Kästchen muss noch mit seinen Volt malgenommen werden.",
+      },
+      {
+        frage: "Du ersetzt die Spule durch eine mit größerer Induktivität $L$. Der Kondensator bleibt. Was geschieht mit der Frequenz $f$?",
+        optionen: ["Sie wird größer.", "Sie wird kleiner.", "Sie bleibt gleich."],
+        richtig: 1,
+        erklaerung: "Die Spule bremst Änderungen des Stroms dann stärker. Überlege, was das für die Dauer einer Schwingung bedeutet und wie viele davon noch in eine Sekunde passen.",
+      },
+    ],
+    kriterien: "Sicherung für alle: $T$ und Amplitude aus dem Schirmbild, Einfluss von $C$ und $L$ qualitativ. Fehlvorstellung: Die Amplitude reiche vom tiefsten bis zum höchsten Punkt.",
   },
   {
     art: "erklaeren",
@@ -759,7 +842,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
         erklaerung: "$C$ steht im Nenner unter der Wurzel. Mit dem Vierfachen von $C$ wird der Bruch $\\frac{L}{C}$ viermal kleiner und die Wurzel halb so groß. Der Grenzwiderstand halbiert sich. Der Kreis hört also schon bei einem kleineren Widerstand auf zu schwingen.",
       },
     ],
-    kriterien: "Erklärung zum Level „Den aperiodischen Grenzfall finden“ und Vorbereitung auf das Level „Fehlersuche: Die Periodendauer ist zu lang“ (mit Widerstand ist $T$ länger als nach Thomson). Die Einhüllende und $\\delta = \\frac{R}{2 \\cdot L}$ sind für alle Lernenden gedacht, das Widget zeigt Schwingfall, Grenzfall und Kriechfall mit $L = 7{,}5\\,\\mathsf{mH}$ und $C = 2\\,\\mathsf{\\mu F}$ ($R_{\\mathrm{krit}} \\approx 122{,}5\\,\\Omega$). Die Fragen sind neu, das Level „Vorhersage: Wo steckt die Energie?“ fragt ebenfalls nach der Wärme am Widerstand.",
+    kriterien: "Erklärung zum Level „Den aperiodischen Grenzfall finden“ und Vorbereitung auf das Level „Fehlersuche: Die Periodendauer ist zu lang“ (mit Widerstand ist $T$ länger als nach Thomson). Die Einhüllende und $\\delta = \\frac{R}{2 \\cdot L}$ sind eA, das Widget zeigt Schwingfall, Grenzfall und Kriechfall mit $L = 7{,}5\\,\\mathsf{mH}$ und $C = 2\\,\\mathsf{\\mu F}$ ($R_{\\mathrm{krit}} \\approx 122{,}5\\,\\Omega$). Die Fragen sind neu, das Level „Vorhersage: Wo steckt die Energie?“ fragt ebenfalls nach der Wärme am Widerstand.",
   },
 ];
 
@@ -767,7 +850,7 @@ const erkl = (id: string) => ERKLAER_LEVEL.find((l) => l.id === id)!;
 
 /** alle Level; die ersten beiden bleiben an ihrer Stelle (Selbsttest der Simulation greift darauf zu) */
 export const SCHWING_LEVEL: KursLevel[] = [
-  L_PERIODE, L_INDUKTIVITAET, L_AUSLOESEN, L_VORHERSAGE_C, L_ENERGIE, L_ANALOGIE, L_MESSREIHE, L_DAEMPFUNG, L_FEHLERSUCHE, L_RESONANZ, L_ABLESEN, L_EIGENFREQUENZ,
+  L_PERIODE, L_INDUKTIVITAET, L_AUSLOESEN, L_VORHERSAGE_C, L_ENERGIE, L_ANALOGIE, L_MESSREIHE, L_DAEMPFUNG, L_FEHLERSUCHE, L_RESONANZ, L_ABLESEN, L_EIGENFREQUENZ, L_FREQUENZ,
 ];
 
 /** Der Kurs zur Frage, wie man einen Sender einstellt: zwei Kapitel für alle, zwei für erhöhtes Niveau */
@@ -779,10 +862,10 @@ export const KURS: KursDef = {
     {
       id: "schwing-thomson",
       titel: "Was schwingt im Sender?",
-      lernziel: "Du baust eine Schwingung auf, beschreibst den Schwingkreis und liest die Periodendauer am Oszilloskop ab (gA).",
+      lernziel: "Du baust eine Schwingung auf, beschreibst den Schwingkreis und misst Periodendauer und Frequenz am Oszilloskop (gA).",
       frage: "Was passiert in einem Kreis aus Kondensator und Spule?",
-      fazit: "Ladung und Strom pendeln hin und her, mit fester Periodendauer $T$ und der Frequenz $f = \\frac{1}{T}$. Vierfache Kapazität verdoppelt $T$, auch eine größere Induktivität der Spule macht die Schwingung langsamer.",
-      level: [L_AUSLOESEN, erkl("schwing-e-aufbau"), L_ABLESEN, L_VORHERSAGE_C],
+      fazit: "Ladung und Strom pendeln hin und her, mit fester Periodendauer $T$ und der Frequenz $f = \\frac{1}{T}$. Vierfache Kapazität verdoppelt $T$, auch eine größere Induktivität der Spule macht die Schwingung langsamer. Die Frequenz eines unbekannten Kreises misst du am Oszilloskop.",
+      level: [L_AUSLOESEN, erkl("schwing-e-aufbau"), L_ABLESEN, L_VORHERSAGE_C, erkl("schwing-e-abhaengig"), L_FREQUENZ],
     },
     {
       id: "schwing-einstellen",

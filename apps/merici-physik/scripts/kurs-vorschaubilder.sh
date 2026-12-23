@@ -10,7 +10,7 @@ mkdir -p public/kurse
 TMP="$(mktemp -d)"
 # Kurs-Id und Simulation (wie in src/sim/kurse.ts)
 for paar in \
-  fahrbahn:fahrbahn fall:fall kreis:kreis akustik:akustik \
+  fahrbahn:fahrbahn fahrbahnkraft:fahrbahn fall:fall kreis:kreis akustik:akustik \
   coulomb:coulomb kondensator:kondensator rc:rc-kreis ablenkroehre:ablenkroehre stromwaage:stromwaage spulenfeld:spulenfeld fadenstrahl:fadenstrahlrohr wienfilter:wienfilter halleffekt:halleffekt induktion:induktion \
   pendel:pendel schwingkreis:schwingkreis stehendewellen:stehendewellen interferenz:interferenz michelson:michelson polarisation:polarisation \
   fotoeffekt:fotoeffekt einzelobjekte:einzelobjekte beugung:elektronenbeugung machzehnder:machzehnder spektrometer:spektrometer franckhertz:franck-hertz potenzialtopf:potenzialtopf roentgen:roentgen radioaktivitaet:radioaktivitaet; do

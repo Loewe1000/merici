@@ -165,7 +165,7 @@ const E_ENERGIE: ErklaerLevel = {
   anknuepfung: "Zwei Beobachtungen: Mehr Bögen und ein engerer Topf bedeuten mehr Energie. Eine Gleichung fasst beides zusammen.",
   lernziel: "Du nennst die Gleichung für die Gesamtenergie und berechnest damit die Wellenlänge eines Photons.",
   bloecke: [
-    { typ: "formel", tex: "E_{n} = \\frac{h^{2}}{8 \\cdot m \\cdot L^{2}} \\cdot n^{2}", text: "Kurz begründet: Ein engerer Topf oder mehr Bögen machen die Welle kürzer. Kürzere Welle heißt größerer Impuls und damit mehr Bewegungsenergie. $m$: Masse des Elektrons, $L$: Breite des Topfes, $n$: Quantenzahl" },
+    { typ: "formel", tex: "E_{n} = \\frac{h^{2}}{8 \\cdot m \\cdot L^{2}} \\cdot n^{2}", text: "Kurz begründet: Ein engerer Topf oder mehr Bögen machen die Welle kürzer. Halb so lange Welle heißt doppelter Impuls $p$. Die Bewegungsenergie $E = \\frac{p^{2}}{2 \\cdot m}$ enthält ihn im Quadrat, darum stehen $n^{2}$ oben und $L^{2}$ unten. $m$: Masse des Elektrons, $L$: Breite des Topfes, $n$: Quantenzahl" },
     { typ: "bild", bild: "topf-energie", unterschrift: "Schiebe an der Breite und beobachte die Abstände der Niveaus." },
     { typ: "formel", tex: "h \\cdot \\frac{c}{\\lambda} = E_{\\mathrm{oben}} - E_{\\mathrm{unten}}", text: "Springt das Elektron tiefer, sendet es ein Photon mit genau diesem Unterschied aus. Ein passendes Photon hebt es wieder nach oben. $\\lambda$: Wellenlänge des Photons, $c$: Lichtgeschwindigkeit" },
     { typ: "merke", text: "Das Elektron im Topf kann nur die Energien $E_{n} = \\frac{h^{2}}{8 \\cdot m \\cdot L^{2}} \\cdot n^{2}$ haben. Der Zustand $n$ hat $n - 1$ Knoten zwischen den Wänden. Licht entsteht oder verschwindet nur in Portionen mit $\\Delta E = h \\cdot \\frac{c}{\\lambda}$, deshalb sieht man Linien." },

@@ -1,8 +1,8 @@
 // Kurs „Radioaktivität messen“: Woran erkennt man eine Strahlung, die man nicht sehen kann?
 //   1 Nachweisen und unterscheiden (gA): Nullrate, Zählrohr, Absorption, Magnetfeld, unbekanntes Präparat
 //   2 Zerfall (gA): Abklingen, Zerfallsgesetz, Messauftrag Halbwertszeit, Nuklidkarte
-//   3 Energie (gA): α-Spektrum mit dem Halbleiterdetektor, Spektrum einer Zerfallsreihe, γ-Spektrum
-//   4 Abschirmen und Rechnen (eA): Bragg-Kurve, Abstandsgesetz, Messauftrag Halbwertsdicke, e-Funktion und Grenzen, Mutter-Tochter
+//   3 Energie (gA): Halbleiterdetektor und γ-Spektrum, Spektrum einer Zerfallsreihe (freiwillig: Kalibrieren)
+//   4 Abschirmen und Rechnen (eA): Bragg-Kurve, e-Funktion und Grenzen, Messauftrag Halbwertsdicke, Mutter-Tochter (freiwillig: Abstandsgesetz)
 //   5 Energien im Kern (eA): Nukleonen im Potenzialtopf
 // Jedes Level hat Lernziel, drei Tipps und eine Musterlösung, die der Selbsttest gegen das Ziel prüft.
 import type { ErklaerLevel, KursDef, KursLevel } from "../kern/kurs";
@@ -144,8 +144,8 @@ const L_MAGNET: KursLevel = {
       erklaerung: "Das Bündel ist nach rechts gewandert. Nach der Drei-Finger-Regel gehört diese Richtung zum Minuszeichen, die Annahme passt also.",
     },
   },
-  tipps: ["Nur bewegte Ladungen werden abgelenkt.", "Für negative Ladungen gilt die Drei-Finger-Regel der linken Hand: Daumen in Flugrichtung, Zeigefinger in Feldrichtung. Der Mittelfinger zeigt dann die Richtung der Kraft.", "Zähle zum Beispiel bei $-30^{\\circ}$, $0^{\\circ}$, $20^{\\circ}$ und $40^{\\circ}$, warte jeweils auf „fertig“ und suche dann in der Nähe des größten Werts weiter."],
-  fragen: { vorher: "Wie verhält sich ein Elektronenstrahl im Fadenstrahlrohr, wenn ein Magnetfeld quer steht?", nachher: "Warum sieht man bei schweren Teilchen mit derselben Ladung kaum eine Ablenkung?" },
+  tipps: ["Nur bewegte Ladungen werden abgelenkt.", "Nimm die Drei-Finger-Regel der linken Hand: Halte den Daumen nach vorn (Flugrichtung) und den Zeigefinger nach unten (Feld). Wohin zeigt der Mittelfinger?", "Zähle zum Beispiel bei $-30^{\\circ}$, $0^{\\circ}$, $20^{\\circ}$ und $40^{\\circ}$, warte jeweils auf „fertig“ und suche dann in der Nähe des größten Werts weiter."],
+  fragen: { vorher: "Auf bewegte Ladungen wirkt im Magnetfeld eine Kraft quer zur Flugrichtung, die Lorentzkraft. Bei negativen Teilchen findest du sie mit der linken Hand: Daumen in Flugrichtung, Zeigefinger in Feldrichtung, der abgespreizte Mittelfinger zeigt die Kraft.", nachher: "Warum sieht man bei schweren Teilchen mit derselben Ladung kaum eine Ablenkung?" },
   kriterien: "Drei-Finger-Regel und Ladungsvorzeichen.",
   musterloesung: { zustand: { feld: 1, theta: 28 }, vorhersage: { wahl: 1, begruendung: 2 }, messreihe: [-30, 0, 20, 28].map((theta) => ({ theta, feld: 1 })) },
 };
@@ -178,7 +178,7 @@ const L_X: KursLevel = {
   id: "ra-4-unbekannt",
   titel: "Was strahlt Präparat X?",
   sim: SIM,
-  anknuepfung: "Jede Art hat ihre Spur: Papier, Aluminium, Blei. Damit kannst du ein unbekanntes Präparat bestimmen.",
+  anknuepfung: "Was Aluminium und Blei bewirken, hast du noch nicht selbst gesehen. Prüfe es und bestimme damit ein unbekanntes Präparat.",
   lernziel: "Du bestimmst mit Absorbern die Strahlungsarten eines unbekannten Präparats (gA).",
   aufgabe: "Präparat X liegt $2\\,\\mathsf{cm}$ vor dem Zählrohr. Vermute zuerst, was es aussendet. Zähle dann ohne Absorber und mit Papier, Aluminium und Blei. Abstand und Torzeit lässt du gleich.",
   setup: { start: auf({ praep: 4, d: 0.02, x: 0.005 }), gesperrt: [...FEST, "praep", "d", "tor"], werkzeuge: ["tabelle"] },
@@ -347,9 +347,10 @@ const E_NUKLID: ErklaerLevel = {
 
 const L_ALPHA: KursLevel = {
   id: "ra-7-alpha",
+  zusatz: true,
   titel: "Energie messen: Kalibrieren",
   sim: SIM,
-  anknuepfung: "Art und Halbwertszeit kennst du. Noch ein Fingerabdruck fehlt: die Energie jedes einzelnen Teilchens.",
+  anknuepfung: "Der Detektor liefert zu jedem Treffer einen Kanal. Aber welche Energie gehört dazu?",
   lernziel: "Du kalibrierst einen Halbleiterdetektor und bestimmst die Energie einer unbekannten α-Linie (gA).",
   aufgabe: "Ein Halbleiterdetektor misst, wie stark jeder Treffer ist, und sortiert ihn in Kanäle. Jeder Berg ist eine Energie. Für drei Berge kennst du die Energie in MeV, einer kleinen Energieeinheit für Teilchen (Datenblatt). Bestimme damit die Energie der Linie von X.",
   messplan: [{
@@ -421,15 +422,14 @@ const E_DETEKTOR: ErklaerLevel = {
   art: "erklaeren",
   id: "ra-e-detektor",
   titel: "Detektor und γ-Spektrum",
-  anknuepfung: "Scharfe Linien bedeuten: Der Kern gibt Energie nur in bestimmten Portionen ab.",
+  anknuepfung: "Jetzt fehlt noch die Energie jedes einzelnen Teilchens. Das Zählrohr zählt nur, dafür braucht man ein anderes Gerät.",
   lernziel: "Du erklärst den Halbleiterdetektor und deutest ein γ-Spektrum mit den Energiestufen des Tochterkerns (gA).",
   bloecke: [
     { typ: "text", text: "Ein **Halbleiterdetektor** ist eine Diode in Sperrrichtung. In der **Sperrschicht** gibt es keine freien Ladungen. Ein Teilchen erzeugt dort Elektron-Loch-Paare, etwa eines je $3{,}6\\,\\mathsf{eV}$, bei $5{,}5\\,\\mathsf{MeV}$ also rund $1{,}5$ Millionen." },
-    { typ: "bild", bild: "radioaktivitaet-halbleiter", unterschrift: "Die Spannung saugt die Ladungen ab. Der Stromstoß ist umso größer, je mehr Energie das Teilchen abgibt." },
+    { typ: "bild", bild: "radioaktivitaet-halbleiter", unterschrift: "Die Spannung saugt die Ladungen ab. Der Stromstoß ist umso größer, je mehr Energie das Teilchen abgibt. Ein Rechner sortiert die Stromstöße nach ihrer Größe in nummerierte **Kanäle**." },
     { typ: "text", text: "Nach einem Zerfall ist der Tochterkern oft noch angeregt. Er springt auf tiefere Stufen und sendet γ-Strahlung aus. Die Energie einer γ-Linie ist der Abstand zweier Stufen, so hat jedes Nuklid sein Muster." },
     { typ: "bild", bild: "radioaktivitaet-detektor" },
     { typ: "merke", text: "Ein Halbleiterdetektor misst die Energie jedes Teilchens. Kalibrieren: bekannte Energien gegen Kanäle auftragen, mit $E = m \\cdot K$ unbekannte Linien umrechnen. Scharfe Linien zeigen, dass Kerne nur bestimmte Energiestufen haben. γ entsteht beim Sprung eines angeregten Tochterkerns." },
-    { typ: "merke", text: "Im α-Spektrum gehört jede Linie zu einem α-Strahler der Zerfallsreihe. β-Zerfälle erzeugen keine α-Linie." },
   ],
   fragen: [
     {
@@ -474,6 +474,7 @@ const E_BRAGG: ErklaerLevel = {
 const E_ABSCHIRMEN: ErklaerLevel = {
   art: "erklaeren",
   id: "ra-e-abschirmen",
+  zusatz: true,
   titel: "Abstandsgesetz und Halbwertsdicke",
   anknuepfung: "Doppelter Abstand, ein Viertel der Rate. Gegen γ-Strahlung hilft außerdem Stoff im Weg.",
   lernziel: "Du rechnest mit dem Abstandsgesetz und erklärst die Halbwertsdicke (eA).",
@@ -506,7 +507,7 @@ const E_TOCHTER: ErklaerLevel = {
   art: "erklaeren",
   id: "ra-e-tochter",
   titel: "Mutter und Tochter",
-  anknuepfung: "Mit kleinen Zeitschritten kannst du auch rechnen, wenn ein Zerfall den nächsten speist.",
+  anknuepfung: "Zurück zum Zerfall: Mit kleinen Zeitschritten kannst du auch rechnen, wenn ein Zerfall den nächsten speist.",
   lernziel: "Du modellierst einen Mutter-Tochter-Zerfall mit dem Differenzenverfahren (eA).",
   bloecke: [
     { typ: "text", text: "Ist der Tochterkern selbst radioaktiv, passiert in jedem Zeitschritt zweierlei. Die Mutter erzeugt neue Tochterkerne, und ein Teil der Töchter zerfällt weiter." },
@@ -560,6 +561,7 @@ const E_KERN: ErklaerLevel = {
 
 const L_ABSTAND: KursLevel = {
   id: "ra-8-abstand",
+  zusatz: true,
   titel: "Vorhersage: doppelter Abstand",
   sim: SIM,
   anknuepfung: "α endet schon nach kurzer Strecke, γ fliegt weit. Wie viel bringt Abstand, wenn die Strahlung in alle Richtungen fliegt?",
@@ -593,9 +595,9 @@ const L_DICKE: KursLevel = {
   id: "ra-9-halbwertsdicke",
   titel: "Messauftrag: Halbwertsdicke von Blei",
   sim: SIM,
-  anknuepfung: "Beim Abstand hilft Geometrie, bei γ-Strahlung zusätzlich Blei. Wie dick muss es sein?",
+  anknuepfung: "Dieselbe Funktion soll auch Blei im Weg von γ-Strahlung beschreiben. Wie dick muss die Wand sein, damit nur die Hälfte durchkommt?",
   lernziel: "Du bestimmst die Halbwertsdicke von Blei aus einem exponentiellen Verlauf (eA).",
-  aufgabe: "Bestimme die Halbwertsdicke von Blei für die γ-Strahlung von C so genau wie möglich. Du hast Zählrohr, Bleiplatten und eine Zählung ohne Präparat. Das Präparat steht fest vor dem Rohr.",
+  aufgabe: "Die Halbwertsdicke ist die Dicke, die nur die Hälfte durchlässt. Bestimme sie für Blei und die γ-Strahlung von C so genau wie möglich. Du hast Zählrohr, Bleiplatten und eine Zählung ohne Präparat. Das Präparat steht fest vor dem Rohr.",
   messauftrag: true,
   messplan: [
     {
@@ -637,14 +639,15 @@ const E_EXP: ErklaerLevel = {
   art: "erklaeren",
   id: "ra-e-exp",
   titel: "Die e-Funktion und ihre Grenzen",
-  anknuepfung: "Zerfall und Absorption folgen demselben Muster. Das lässt sich als eine einzige Funktion schreiben.",
+  anknuepfung: "Beim Zerfall blieb in gleichen Zeiten derselbe Anteil übrig. Das lässt sich als eine einzige Funktion schreiben.",
   lernziel: "Du beschreibst Zerfall mit der e-Funktion, modellierst ihn schrittweise und kennst seine Grenzen (eA).",
   bloecke: [
     { typ: "text", text: "Jeder Kern zerfällt je Zeit mit derselben Wahrscheinlichkeit $\\lambda$. Darum gilt $\\Delta N = -\\lambda \\cdot N \\cdot \\Delta t$. Beim **Differenzenverfahren** rechnet man das Schritt für Schritt, mit immer kleinerem $\\Delta t$ nähert sich das der e-Funktion." },
     { typ: "bild", bild: "radioaktivitaet-exp" },
-    { typ: "formel", tex: "N(t) = N_{0} \\cdot \\mathrm{e}^{-\\lambda \\cdot t} \\quad \\text{mit} \\quad \\lambda = \\frac{\\ln(2)}{T}", text: "Ebenso für die Dicke: $N(x) = N_{0} \\cdot \\mathrm{e}^{-\\mu \\cdot x}$ mit $\\mu = \\frac{\\ln(2)}{d_{1/2}}$. Dasselbe Muster findest du beim Entladen eines Kondensators." },
+    { typ: "formel", tex: "N(t) = N_{0} \\cdot \\mathrm{e}^{-\\lambda \\cdot t} \\quad \\text{mit} \\quad \\lambda = \\frac{\\ln(2)}{T}", text: "Ebenso für γ-Strahlung hinter einem Stoff der Dicke $x$: $N(x) = N_{0} \\cdot \\mathrm{e}^{-\\mu \\cdot x}$ mit $\\mu = \\frac{\\ln(2)}{d_{1/2}}$. Dabei ist $d_{1/2}$ die Dicke, die die Hälfte durchlässt." },
+    { typ: "text", text: "Ob Messwerte exponentiell fallen, prüfst du mit dem Logarithmus: $\\ln(N) = \\ln(N_{0}) - \\mu \\cdot x$ ist eine Gerade. Dasselbe Muster findest du beim Entladen eines Kondensators." },
     { typ: "text", text: "Die Formel gilt nur für sehr viele Kerne. Eine Zählung schwankt typisch um $\\sqrt{N}$, also bei $400$ Impulsen um etwa $20$ ($5\\,\\%$)." },
-    { typ: "merke", text: "Zerfall und Absorption sind exponentiell: $N = N_{0} \\cdot \\mathrm{e}^{-\\lambda t}$. Die Zählunsicherheit ist etwa $\\sqrt{N}$, die relative also $\\frac{1}{\\sqrt{N}}$. Wer länger zählt, misst genauer." },
+    { typ: "merke", text: "Der Zerfall und die Schwächung von γ-Strahlung in einem Stoff sind exponentiell: $N = N_{0} \\cdot \\mathrm{e}^{-\\lambda t}$. Die Zählunsicherheit ist etwa $\\sqrt{N}$, die relative also $\\frac{1}{\\sqrt{N}}$. Wer länger zählt, misst genauer." },
   ],
   fragen: [
     {
@@ -686,14 +689,14 @@ export const KURS: KursDef = {
       id: "ra-k-energie", titel: "Energie", lernziel: "Du misst die Energie von Kernstrahlung und deutest Spektren.",
       frage: "Wie viel Energie trägt die Strahlung?",
       fazit: "Ein Halbleiterdetektor misst die Energie. Scharfe Linien sind der Fingerabdruck eines Nuklids, ein α-Spektrum verrät so die α-Strahler einer Zerfallsreihe.",
-      level: [L_ALPHA, L_REIHE, E_DETEKTOR],
+      level: [E_DETEKTOR, L_ALPHA, L_REIHE],
     },
     {
       id: "ra-k-schutz", titel: "Abschirmen und Rechnen", lernziel: "Du beschreibst Abstand, Abschirmung und Zerfall mit Funktionen.",
-      frage: "Wie stark schwächen Abstand und Blei die Strahlung?",
-      fazit: "Der Abstand wirkt quadratisch, Blei exponentiell. Die Formeln gelten im Mittel, der einzelne Zerfall bleibt Zufall.",
+      frage: "Wie lässt sich berechnen, was von der Strahlung übrig bleibt?",
+      fazit: "Der Zerfall und die Schwächung von γ-Strahlung durch Blei folgen der e-Funktion. Die Formeln gelten im Mittel, der einzelne Zerfall bleibt Zufall.",
       niveau: "eA",
-      level: [E_BRAGG, L_ABSTAND, E_ABSCHIRMEN, L_DICKE, E_EXP, E_TOCHTER],
+      level: [E_BRAGG, E_EXP, L_DICKE, E_TOCHTER, L_ABSTAND, E_ABSCHIRMEN],
     },
     {
       id: "ra-k-kern", titel: "Energien im Kern", lernziel: "Du schätzt die Energien im Atomkern mit dem Potenzialtopf ab.",

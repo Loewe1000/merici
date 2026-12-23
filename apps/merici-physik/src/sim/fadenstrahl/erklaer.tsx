@@ -1,14 +1,13 @@
 // Bilder und kleine Widgets für die Erklär-Level des Fadenstrahl-Kurses (Register: src/sim/erklaer/register.ts). Jedes hat seinen eigenen Zustand und eigene Regler,
 // kennt kein three.js und rechnet mit physik.ts. Die Zeichnungen sind Typst-Abbildungen (typst/, svg/).
 import { useState } from "react";
-import { MathView } from "@schule/luecken/src/ui/content/MathView";
 import { RichText } from "../../ui/content/richText";
 import { TypstBild, useTypstStufe, type TypstStufen } from "@schule/kern/src/ui/TypstBild";
 import { ErklaerRegler } from "../erklaer/Regler";
 import kraftrichtung from "./svg/kraftrichtung.svg?raw";
 import helmholtz from "./svg/helmholtz.svg?raw";
 import radius from "./svg/radius.svg?raw";
-import { K, geschwindigkeit, helmholtzB, radiusTheorie } from "./physik";
+import { geschwindigkeit, helmholtzB, radiusTheorie } from "./physik";
 import { kreisbahnSchluessel } from "./typst/kreisbahn.stufen";
 
 const BAHNPUNKT = import.meta.glob("./svg/bahnpunkt/*.svg", { query: "?raw", import: "default" }) as TypstStufen;
@@ -26,7 +25,6 @@ const zehn = (v: number, stellen: number): string => {
 };
 /** Einheit m/s als Bruch */
 const MS = "\\frac{\\mathsf{m}}{\\mathsf{s}}";
-const EM_LITERATUR = K.e / K.m;
 
 /** Richtung der Lorentzkraft: positive Ladung (rechte Hand) und Elektron (linke Hand) bei gleichem v und B */
 export function KraftrichtungBild() {
@@ -110,28 +108,26 @@ export function RadiusBild() {
   );
 }
 
-/** e/m aus einem Messpunkt: Spannung und Strom wählen, r auf 1 mm gerundet ablesen und e/m berechnen */
+/** Ablesefehler beim Radius: wie stark ändert 1 mm das Ergebnis für e/m? Zeigt bewusst keinen Wert für e/m (den bestimmt das Kind im Messauftrag). */
 export function EmWidget() {
   const [uV, setU] = useState(180);
   const [strom, setStrom] = useState(1.6);
-  const B = helmholtzB(strom);
-  const rExakt = radiusTheorie(uV, B) * 100;
-  const rLies = Math.round(rExakt * 10) / 10;
-  const em = (2 * uV) / ((rLies / 100) ** 2 * B * B);
-  const abw = (em / EM_LITERATUR - 1) * 100;
-  const klein = rLies < 3;
+  const r = Math.round(radiusTheorie(uV, helmholtzB(strom)) * 1000) / 10;
+  /** Abweichung von e/m in Prozent, wenn r um `dr` cm falsch abgelesen wird (e/m ∼ 1/r²) */
+  const abw = (dr: number): string => de(Math.abs((r / (r + dr)) ** 2 - 1) * 100, 1);
+  const klein = r < 3;
   return (
     <div className="erkl-widget">
       <div className="erkl-bedienung">
         <ErklaerRegler label="Beschleunigungsspannung $U_{B}$ =" wert={uV} text={`${uV} V`} min={100} max={300} schritt={20} onChange={setU} />
         <ErklaerRegler label="Spulenstrom $I$ =" wert={strom} text={`${de(strom, 1)} A`} min={1.2} max={2.4} schritt={0.2} onChange={setStrom} />
       </div>
-      <p className="erkl-zeile"><RichText text={`Das Feld ist $B = ${tex(B * 1000, 2)}\\,\\mathsf{mT}$. Du liest den Radius an der Skala auf $1\\,\\mathsf{mm}$ genau ab: $r = ${tex(rLies, 1)}\\,\\mathsf{cm}$.`} /></p>
-      <div className="erkl-rechnung">
-        <MathView tex={`\\frac{e}{m} = \\frac{2 \\cdot U_{B}}{r^{2} \\cdot B^{2}} = \\frac{2 \\cdot ${uV}\\,\\mathsf{V}}{(${tex(rLies / 100, 3)}\\,\\mathsf{m})^{2} \\cdot (${tex(B * 1000, 2)} \\cdot 10^{-3}\\,\\mathsf{T})^{2}}`} align="left" />
-        <MathView tex={`\\frac{e}{m} = ${zehn(em, 2)}\\,\\frac{\\mathsf{C}}{\\mathsf{kg}}`} align="left" />
-      </div>
-      <p className="erkl-zeile"><RichText text={`Der Literaturwert ist $1{,}76 \\cdot 10^{11}\\,\\frac{\\mathsf{C}}{\\mathsf{kg}}$. Dein Wert liegt um ${de(Math.abs(abw), 1)} % ${abw >= 0 ? "darüber" : "darunter"}.${klein ? " Bei einem so kleinen Kreis macht die Rundung auf 1 mm relativ viel aus." : ""}`} /></p>
+      <p className="erkl-zeile"><RichText text={`Bei dieser Einstellung liest du an der Skala den Radius $r = ${tex(r, 1)}\\,\\mathsf{cm}$ ab. Wegen $\\frac{e}{m} \\sim \\frac{1}{r^{2}}$ wirkt ein Ablesefehler so:`} /></p>
+      <ul className="sp-werte erkl-werte">
+        <li><span className="sp-bez">Radius 1 mm zu groß abgelesen</span><RichText text={`$\\frac{e}{m}$ wird um ${abw(0.1)} % zu klein`} /></li>
+        <li><span className="sp-bez">Radius 1 mm zu klein abgelesen</span><RichText text={`$\\frac{e}{m}$ wird um ${abw(-0.1)} % zu groß`} /></li>
+      </ul>
+      {klein && <p className="erkl-zeile">Bei einem so kleinen Kreis macht 1 mm relativ viel aus.</p>}
     </div>
   );
 }

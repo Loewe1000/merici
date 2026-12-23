@@ -116,8 +116,8 @@ export function FarbstoffWidget() {
         <rect x={300} y={70} width={100} height={70} rx={8} fill={stoff ? rgb(stoff) : "var(--surface)"} stroke="var(--ink)" strokeWidth={2} />
         <text x={350} y={164} textAnchor="middle" className="t17">{stoff ? "Farbe der Lösung" : "farblos"}</text>
       </svg>
-      <ErklaerRegler label="π-Elektronen $b$" wert={b} text={`${b}`} min={6} max={12} schritt={2} onChange={setB} />
-      <p className="erkl-zeile"><RichText text={`Im Modell: geschlucktes Licht mit $\\lambda = ${tex(lam, 0)}\\,\\mathsf{nm}$.`} /></p>
+      <ErklaerRegler label="Länge der Kette $b$ (Bindungen)" wert={b} text={`${b}`} min={6} max={12} schritt={2} onChange={setB} />
+      <p className="erkl-zeile"><RichText text={`$b = ${b}$ Bindungen, ${b} $\\pi$-Elektronen. Im Modell: geschlucktes Licht mit $\\lambda = ${tex(lam, 0)}\\,\\mathsf{nm}$.`} /></p>
     </div>
   );
 }
@@ -131,6 +131,8 @@ export function AtomWidget() {
   const yH = (i: number) => 40 + (-energieWasserstoff(i) / 13.6) * 210;
   // Form der Wände: im Topf senkrecht, beim Kern ein Trichter (Breite wächst, je höher die Energie liegt)
   const ast = (seite: number) => Array.from({ length: 41 }, (_, i) => { const tiefe = 13 + i * 5; return `${i ? "L" : "M"}${(325 + (seite * 1113) / tiefe).toFixed(1)} ${40 + tiefe}`; }).join("");
+  // beim Kern reicht jedes Niveau nur von Wand zu Wand; ganz unten ist der Trichter so eng, dass es eine Mindestlänge braucht
+  const halb = (i: number) => Math.max(9, 1113 / (yH(i) - 40));
   return (
     <div className="erkl-widget">
       <svg className="sp-svg" viewBox="0 0 460 290" role="img" aria-label="Energieniveaus: Im Topf werden die Abstände nach oben größer, im Wasserstoffatom kleiner.">
@@ -138,8 +140,8 @@ export function AtomWidget() {
           <g key={i} opacity={i <= n ? 1 : 0.15}>
             <line x1={20} y1={yT(i)} x2={190} y2={yT(i)} stroke="var(--accent)" strokeWidth={3} />
             <text x={196} y={yT(i) + 6} className="t19">{i}</text>
-            <line x1={240} y1={yH(i)} x2={410} y2={yH(i)} stroke="var(--accent-2)" strokeWidth={3} />
-            <text x={416} y={yH(i) + 6} className="t19">{i}</text>
+            <line x1={325 - halb(i)} y1={yH(i)} x2={325 + halb(i)} y2={yH(i)} stroke="var(--accent-2)" strokeWidth={3} />
+            <text x={416} y={yH(i) + (i === 4 ? 2 : i === 3 ? 12 : 6)} className="t19">{i}</text>
           </g>
         ))}
         <line x1={240} y1={40} x2={410} y2={40} stroke="var(--muted)" strokeDasharray="6 5" />

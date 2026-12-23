@@ -14,6 +14,7 @@ type Fail = (where: string, message: string) => void;
 const level = (id: string) => SCHWING_LEVEL.find((l) => l.id === id)!;
 const zustandVon = (id: string, teil: Partial<SimZustand> = {}) => SCHWINGKREIS.normalisiere({ ...levelStart(SCHWINGKREIS, level(id)), ...teil });
 const ABLESE_LEVEL = ["schwing-5-induktivitaet", "schwing-7-messreihe", "schwing-11-oszilloskop-ablesen"];
+const FREQUENZ_LEVEL = "schwing-13-frequenz";
 
 export function runSchwingAbleseSelftest(fail: Fail) {
   const w = "Schwingkreis-Ablesen";
@@ -25,6 +26,29 @@ export function runSchwingAbleseSelftest(fail: Fail) {
   standbildTest(fail, w);
   textTest(fail, w);
   resonanzTest(fail, w);
+  frequenzTest(fail, w);
+}
+
+/** gA-Messauftrag: Dauer von N Schwingungen ablesen; auch mit Ablesungen am Rand der Toleranz trifft f, ohne Thomson und ohne L in der Tabelle */
+function frequenzTest(fail: Fail, w: string) {
+  const l = level(FREQUENZ_LEVEL);
+  const z0 = zustandVon(l.id);
+  if (SCHWINGKREIS.spaltenFuer!(z0).map((s) => s.id).join() !== "N,dt") fail(w, "Frequenz: Spalten sind nicht N und t");
+  if (!SCHWINGKREIS.auswertungGilt!("t-N", z0) || SCHWINGKREIS.auswertungGilt!("T2-C", z0) || SCHWINGKREIS.auswertungGilt!("t-N", zustandVon("schwing-5-induktivitaet"))) fail(w, "Frequenz: falsche Auswertung angeboten");
+  const voll = SCHWINGKREIS.messen(SCHWINGKREIS.normalisiere({ ...z0, anzahl: 8 }));
+  if (voll.ok) fail(w, "Frequenz: acht Schwingungen passen nicht auf den Startschirm und werden trotzdem gemessen");
+  for (const vz of [-1, 0, 1]) {
+    let t = leereTabelle();
+    for (const teil of l.musterloesung.messreihe!) {
+      const z = SCHWINGKREIS.normalisiere({ ...z0, ...teil });
+      const m = SCHWINGKREIS.messen(z);
+      if (!m.ok || !m.ablesen?.dt) { fail(w, "Frequenz: Musterlösung lässt sich nicht messen"); return; }
+      t = uebernehmen(SCHWINGKREIS, z, t, 30, undefined, { dt: m.ablesen.dt.soll + vz * m.ablesen.dt.tol }).tabelle;
+    }
+    const e = auswerten(SCHWINGKREIS.auswertungen.find((a) => a.id === "t-N")!, t).ergebnis;
+    if ("fehler" in e) fail(w, `Frequenz: ${e.fehler}`);
+    else if (!pruefeLevel(l, SCHWINGKREIS, { ergebnis: e.wert, tabelle: t }).ok) fail(w, `Frequenz bei Ablesefehler ${vz}: ${e.wert.toFixed(1)} Hz gilt nicht`);
+  }
 }
 
 /** Resonanz-Messauftrag: Wer je Kapazität die Frequenz mit der größten Amplitude nimmt (auch um 2 % daneben), trifft L */
@@ -59,7 +83,7 @@ function spaltenTest(fail: Fail, w: string) {
     if (t(z).modus !== "ablesen") fail(w, `Level ${id}: T ist keine Ablese-Spalte`);
     if (!(level(id).setup.gesperrt ?? []).includes("ablesen")) fail(w, `Level ${id}: Regler „ablesen“ nicht gesperrt (das Kind könnte auf „wird eingetragen“ umstellen)`);
   }
-  for (const l of SCHWING_LEVEL) if (!ABLESE_LEVEL.includes(l.id) && l.id !== "schwing-12-resonanz-c" && l.id !== "schwing-10-resonanz" && zustandVon(l.id).ablesen !== 0) fail(w, `Level ${l.id}: Ablesen ist an`);
+  for (const l of SCHWING_LEVEL) if (!ABLESE_LEVEL.includes(l.id) && l.id !== "schwing-12-resonanz-c" && l.id !== "schwing-10-resonanz" && l.id !== FREQUENZ_LEVEL && zustandVon(l.id).ablesen !== 0) fail(w, `Level ${l.id}: Ablesen ist an`);
   // C und L bleiben automatisch, nur T wird abgelesen
   const z = zustandVon("schwing-7-messreihe");
   const spalten = SCHWINGKREIS.spaltenFuer!(z);
@@ -240,7 +264,7 @@ function standbildTest(fail: Fail, w: string) {
 
 function textTest(fail: Fail, w: string) {
   const texte: string[] = [];
-  for (const id of ABLESE_LEVEL) {
+  for (const id of [...ABLESE_LEVEL, FREQUENZ_LEVEL]) {
     const l = level(id);
     texte.push(l.aufgabe ?? "", l.lernziel ?? "", l.kriterien ?? "", ...l.tipps, l.fragen?.vorher ?? "", l.fragen?.nachher ?? "", l.verstaendnis?.frage ?? "", ...(l.verstaendnis?.optionen ?? []), l.verstaendnis?.erklaerung ?? "");
     const z = l.ziel;

@@ -10,4 +10,5 @@ export const POL_BILDER: Record<(typeof POL_BILD_IDS)[number], ErklaerBild> = {
   "polarisation-pixel": lazy(() => import("./erklaer").then((m) => ({ default: m.PixelWidget }))),
   "polarisation-photon": lazy(() => import("./erklaer").then((m) => ({ default: m.PhotonWidget }))),
   "polarisation-super": lazy(() => import("./erklaer").then((m) => ({ default: m.SuperWidget }))),
+  "polarisation-anteil": lazy(() => import("./erklaer").then((m) => ({ default: m.AnteilBild }))),
 };

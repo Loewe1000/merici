@@ -223,7 +223,8 @@ export const PENDEL: SimDef = {
     if (!stoppzeitPasst(z)) return { ok: false, grund: `Diese Zeit passt nicht zu ${z.perioden} ${z.perioden === 1 ? "Schwingung" : "Schwingungen"}. Zähle noch einmal und stoppe neu.` };
     const T = z.stopp / z.perioden;
     const werte: Record<string, number> = { m: z.m, N: z.perioden, tg: z.stopp, T: Number(T.toFixed(4)), T2: Number((T * T).toFixed(4)) };
-    if (z.versuch === 1) werte.l = z.l; else werte.D = federkonstante(z);
+    // Federn ohne Aufdruck (X, Y) bekommen keinen D-Wert: Die Tabelle verriete ihn sonst, und sie zählten im Vergleich der Federn mit
+    if (z.versuch === 1) werte.l = z.l; else if (!FEDERN[z.feder]!.unbekannt) werte.D = federkonstante(z);
     return { ok: true, werte };
   },
   kennzahlen: (zs) => kennzahlen(normalisiere(zs)),

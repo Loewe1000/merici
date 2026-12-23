@@ -58,7 +58,7 @@ export function KraefteWidget() {
   const mz = g / 1000, M = 0.2;
   const a = (mz * G) / (M + mz), faden = M * a, gew = mz * G;
   // alle Pfeile im selben Maßstab
-  const L = (f: number) => 220 * f;
+  const L = (f: number) => 160 * f;
   const spitze = { rechts: (x: number, y: number) => `M${x + 2} ${y}l-10 -6v12z`, unten: (x: number, y: number) => `M${x} ${y + 2}l-6 -10h12z`, oben: (x: number, y: number) => `M${x} ${y - 2}l-6 10h12z` };
   const pfeil = (x1: number, y1: number, x2: number, y2: number, farbe: string, art: keyof typeof spitze) => (
     <g stroke={farbe} fill={farbe}>
@@ -68,22 +68,22 @@ export function KraefteWidget() {
   );
   return (
     <div className="erkl-widget">
-      <svg className="sp-svg" viewBox="0 0 440 280" role="img" aria-label="Gleiter auf der Bahn, Faden über eine Rolle zum hängenden Zugstück. Am Gleiter zieht der Faden nach rechts, am Zugstück ziehen die Gewichtskraft nach unten und der Faden nach oben.">
+      <svg className="sp-svg" viewBox="0 0 440 300" role="img" aria-label="Gleiter auf der Bahn, Faden über eine Rolle zum hängenden Zugstück. Am Gleiter zieht der Faden nach rechts, am Zugstück ziehen die Gewichtskraft nach unten und der Faden nach oben.">
         <rect x="10" y="100" width="282" height="10" fill="var(--line-strong)" />
         <rect x="40" y="66" width="90" height="34" rx="4" fill="#4b6a93" />
         <text x="85" y="88" textAnchor="middle" fill="#fff" fontSize="14">Gleiter</text>
         <circle cx="300" cy="86" r="12" fill="none" stroke="var(--line-strong)" strokeWidth="4" />
-        <path d="M130 74 H300 M312 86 V150" stroke="currentColor" strokeWidth="1.5" fill="none" />
-        <rect x="296" y="150" width="32" height="28" fill="#b08d3c" />
+        <path d="M130 74 H300 M312 86 V180" stroke="currentColor" strokeWidth="1.5" fill="none" />
+        <rect x="296" y="180" width="32" height="28" fill="#b08d3c" />
         {pfeil(130, 56, 130 + L(faden), 56, "#2563eb", "rechts")}
         <text x="40" y="34" fontSize="14" fill="currentColor">Faden am Gleiter: {de(faden, 3)} N</text>
-        {pfeil(304, 150, 304, 150 - L(faden), "#2563eb", "oben")}
-        {pfeil(320, 178, 320, 178 + L(gew), "#d23b2f", "unten")}
-        <text x="338" y="134" fontSize="14" fill="currentColor">Faden:</text>
-        <text x="338" y="152" fontSize="14" fill="currentColor">{de(faden, 3)} N</text>
-        <text x="338" y="188" fontSize="14" fill="currentColor">Gewichts-</text>
-        <text x="338" y="206" fontSize="14" fill="currentColor">kraft:</text>
-        <text x="338" y="224" fontSize="14" fill="currentColor">{de(gew, 3)} N</text>
+        {pfeil(304, 180, 304, 180 - L(faden), "#2563eb", "oben")}
+        {pfeil(320, 208, 320, 208 + L(gew), "#d23b2f", "unten")}
+        <text x="338" y="146" fontSize="14" fill="currentColor">Faden:</text>
+        <text x="338" y="164" fontSize="14" fill="currentColor">{de(faden, 3)} N</text>
+        <text x="338" y="222" fontSize="14" fill="currentColor">Gewichts-</text>
+        <text x="338" y="240" fontSize="14" fill="currentColor">kraft:</text>
+        <text x="338" y="258" fontSize="14" fill="currentColor">{de(gew, 3)} N</text>
       </svg>
       <div className="erkl-bedienung">
         <ErklaerRegler label="Zugstück $m_{Z}$ =" wert={g} text={`${g} g`} min={5} max={50} schritt={5} onChange={setG} />

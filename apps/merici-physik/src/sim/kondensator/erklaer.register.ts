@@ -11,4 +11,5 @@ export const KONDENSATOR_BILDER: Record<(typeof KONDENSATOR_BILD_IDS)[number], E
   "kondensator-feldlinien": lazy(() => import("./erklaer").then((m) => ({ default: m.FeldlinienBild }))),
   "kondensator-feld": lazy(() => import("./erklaer").then((m) => ({ default: m.FeldWidget }))),
   "kondensator-energie": lazy(() => import("./erklaer").then((m) => ({ default: m.EnergieWidget }))),
+  "kondensator-potenzial": lazy(() => import("./erklaer").then((m) => ({ default: m.PotenzialBild }))),
 };

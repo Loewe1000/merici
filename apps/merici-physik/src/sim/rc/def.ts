@@ -87,6 +87,17 @@ const auswertungen: AuswertungDef[] = [
     },
   },
   {
+    id: "i-t",
+    titel: "$I$ gegen $t$",
+    hinweis: "Passt eine Gerade zu deinen Punkten? Vergleiche, wie weit sie am Anfang, in der Mitte und am Ende daneben liegt.",
+    x: { symbol: "t", einheit: "s", faktor: 1 },
+    y: { symbol: "I", einheit: "µA", faktor: 1e6 },
+    steigungEinheit: "µA/s",
+    modell: "linear",
+    punkte: (zeilen) => zeilen.map((z) => [z.werte.t!, z.werte.I!] as [number, number]),
+    ergebnis: (fit: Fit) => ({ symbol: "m", name: "Steigung", wert: fit.params[0]!, einheit: "A/s" }),
+  },
+  {
     id: "I-t-exp",
     titel: "Exponentielle Regression",
     hinweis: "Die Auswertung legt eine Exponentialkurve $I(t) = I_{0} \\cdot \\mathrm{e}^{-\\frac{t}{\\tau}}$ durch deine Punkte.",
@@ -100,17 +111,6 @@ const auswertungen: AuswertungDef[] = [
       if (!(b < 0)) return { fehler: "Der Strom sinkt in deiner Reihe nicht. Miss während eines einzigen Vorgangs zu verschiedenen Zeiten." };
       return { symbol: "τ", name: "Zeitkonstante", wert: -1 / b, einheit: "s", anzeige: { einheit: "s", faktor: 1 } };
     },
-  },
-  {
-    id: "i-t",
-    titel: "$I$ gegen $t$",
-    hinweis: "Passt eine Gerade zu deinen Punkten? Vergleiche, wie weit sie am Anfang, in der Mitte und am Ende daneben liegt.",
-    x: { symbol: "t", einheit: "s", faktor: 1 },
-    y: { symbol: "I", einheit: "µA", faktor: 1e6 },
-    steigungEinheit: "µA/s",
-    modell: "linear",
-    punkte: (zeilen) => zeilen.map((z) => [z.werte.t!, z.werte.I!] as [number, number]),
-    ergebnis: (fit: Fit) => ({ symbol: "m", name: "Steigung", wert: fit.params[0]!, einheit: "A/s" }),
   },
   {
     id: "lnU-t",

@@ -25,6 +25,8 @@ export const K = {
   pMin: 113,
   /** Metallstab: so viel länger wird er beim Erwärmen (13,5 Maxima des roten Lasers), in m */
   stabHub: (13.5 * 632.8e-9) / 2,
+  /** Metallstab: Erwärmung vom Start bis zur Endtemperatur in K */
+  stabDT: 3,
 };
 
 export interface MiZustand {
@@ -71,6 +73,8 @@ export function normalisiere(z: Partial<SimZustand>): MiZustand {
 export const lambdaVon = (z: MiZustand): number => (z.versuch === 1 ? K.lambdaMw : K.lambda[z.laser]!);
 /** Weg des Spiegels seit dem Start in m (Laser: über den Hebel) */
 export const spiegelweg = (z: MiZustand): number => (z.versuch === 1 ? (z.s - K.s0) / 1000 : z.versuch === 3 ? (z.w / 100) * K.stabHub : (z.x * 1e-6) / K.hebel);
+/** Erwärmung des Stabs seit dem Start in K, auf die zwei Stellen des Thermometers */
+export const erwaermungK = (z: MiZustand): number => Math.round(z.w * K.stabDT) / 100;
 /** Änderung des Wegunterschieds seit dem hellen Start in m */
 export function wegunterschied(z: MiZustand): number {
   if (z.versuch === 2) return -2 * K.kuevette * K.nLuft * ((K.pAussen - z.p) / K.pAussen);

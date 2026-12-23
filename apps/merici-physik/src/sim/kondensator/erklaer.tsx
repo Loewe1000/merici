@@ -7,6 +7,7 @@ import { TypstBild, useTypstStufe, type TypstStufen } from "@schule/kern/src/ui/
 import { ErklaerRegler } from "../erklaer/Regler";
 import aufbau from "./svg/aufbau.svg?raw";
 import feldlinien from "./svg/feldlinien.svg?raw";
+import potenzial from "./svg/potenzial.svg?raw";
 import { EPS0 } from "../kern/schaltung";
 import { ABSTAENDE_MM, D_BASIS_MM, U_QUELLE, abstandSchluessel, ladungenImBild } from "./typst/abstand.stufen";
 import { N_FREI, STOFFE, linienImStoff, type StoffSchluessel } from "./typst/dielektrikum.stufen";
@@ -132,6 +133,13 @@ export function DielektrikumWidget() {
 export function FeldlinienBild() {
   return (
     <TypstBild svg={feldlinien} label="Feldlinien eines Plattenkondensators von der Seite: Die obere Platte ist positiv, die untere negativ. In der Mitte verlaufen die Feldlinien senkrecht, parallel und gleich dicht, das ist das homogene Feld. Am linken und rechten Rand wölben sie sich nach außen, das ist das Randfeld. Rechts der Plattenabstand d." />
+  );
+}
+
+/** Linien gleichen Potenzials zwischen den Platten, quer zu den Feldlinien */
+export function PotenzialBild() {
+  return (
+    <TypstBild svg={potenzial} label="Plattenkondensator von der Seite: oben die Plus-Platte, unten die Minus-Platte, dazwischen senkrechte Feldlinien von oben nach unten. Quer dazu gestrichelte Linien gleichen Potenzials mit 0 Volt an der Minus-Platte, 50, 100, 150 und 200 Volt an der Plus-Platte, in gleichen Abständen. Die Punkte P und R liegen beide auf der Linie mit 100 Volt." />
   );
 }
 

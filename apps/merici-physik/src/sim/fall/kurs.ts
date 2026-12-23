@@ -139,24 +139,49 @@ export const FALL_LEVEL: KursLevel[] = [
     anknuepfung: "Vierfache Höhe, doppelte Zeit. Ist das Zufall oder eine Regel? Dafür brauchst du mehr als zwei Messwerte.",
     titel: "Eine Messreihe zur Fallstrecke",
     sim: "fall",
-    aufgabe: "Miss die Fallzeit bei fünf verschiedenen Höhen zwischen $20$ und $200\\,\\mathsf{cm}$ und übernimm jeden Wert. Prüfe dann in der Auswertung: Passt bei $s$ gegen $t$ die gerade Linie zu den Punkten? Vergleiche mit $s$ gegen $t^{2}$.",
+    aufgabe: "Sage zuerst vorher. Miss dann die Fallzeit bei fünf Höhen zwischen $20$ und $200\\,\\mathsf{cm}$, über den ganzen Bereich verteilt, und übernimm jeden Wert. Vergleiche in der Auswertung $s$ gegen $t$ mit $s$ gegen $t^{2}$ und begründe.",
     setup: { start: { versuch: 0, s: 0.4, koerper: 0 }, gesperrt: [...FEST, "koerper", "luft"], werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["s-t", "s-t2"], ergebnisVerbergen: true, steigungVerbergen: true, ohneErklaerung: true },
     anzeigen: ["fa-zaehler"],
-    ziel: { typ: "messreihe", spalte: "s", von: 0.2, bis: 2, n: 5, beschreibung: "Fünf verschiedene Fallhöhen" },
+    ziel: {
+      typ: "vorhersage",
+      vorhersage: {
+        frage: "Du trägst die Fallstrecke $s$ über der Fallzeit $t$ auf. Wie liegen die Punkte?",
+        optionen: ["auf einer Geraden durch den Ursprung", "auf einer Kurve, die immer steiler wird", "auf einer Kurve, die immer flacher wird"],
+        richtig: 1,
+      },
+      versuch: [
+        { messung: { spalte: "s", von: 0.2, bis: 2, n: 5 }, beschreibung: "Fünf verschiedene Fallhöhen", offen: "Miss bei fünf verschiedenen Höhen und übernimm jeden Wert" },
+        { messung: { spalte: "s", von: 0.2, bis: 2, n: 2, spanne: 1 }, beschreibung: "Höhen über mindestens 1 m verteilt", offen: "Deine Höhen liegen zu dicht beieinander: Zwischen der kleinsten und der größten soll mindestens $1\\,\\mathsf{m}$ liegen" },
+      ],
+      begruendung: {
+        frage: "Was zeigt deine Messreihe?",
+        optionen: [
+          "$s$ ist proportional zu $t$, denn bei $s$ gegen $t$ passt die Gerade durch den Ursprung.",
+          "$s$ ist proportional zu $t^{2}$, denn bei $s$ gegen $t^{2}$ passt die Gerade durch den Ursprung.",
+          "$s$ wächst immer langsamer, denn bei $s$ gegen $t$ biegen die Punkte nach unten ab.",
+        ],
+        richtig: 1,
+        rueckmeldungen: [
+          "Sieh dir bei $s$ gegen $t$ die Enden und die Mitte an: Liegen die Punkte wirklich auf der Geraden oder in einem Bogen daneben?",
+          null,
+          "Prüfe die Richtung des Bogens: Kommt in gleichen Zeitschritten immer weniger oder immer mehr Strecke dazu?",
+        ],
+      },
+    },
     tipps: [
       "Verteile die Höhen über den ganzen Bereich, zum Beispiel unten, in der Mitte und oben.",
       "Für jede Höhe: einstellen, loslassen, warten, „Messwert übernehmen“.",
       "In der Auswertung wählst du oben das Diagramm. Liegen die Punkte auf einer Geraden durch den Ursprung oder auf einer Kurve?",
     ],
     lernziel: "Du findest aus einer Messreihe, dass die Fallstrecke proportional zum Quadrat der Fallzeit ist.",
-    fragen: { nachher: "In welchem Diagramm liegen die Punkte auf der Geraden, in welchem biegen sie ab? Was heißt das für $s$ und $t$?" },
+    fragen: { nachher: "Warum lässt sich mit fünf fast gleichen Höhen nicht entscheiden, welches Diagramm eine Gerade ergibt?" },
     verstaendnis: {
       frage: "Nach der Zeit $t$ ist die Kugel $20\\,\\mathsf{cm}$ gefallen. Wie weit ist sie nach der doppelten Zeit?",
       optionen: ["$40\\,\\mathsf{cm}$", "$80\\,\\mathsf{cm}$", "$160\\,\\mathsf{cm}$"],
       richtig: 1,
       erklaerung: "$s$ ist proportional zu $t^{2}$. Die doppelte Zeit gibt das Vierfache der Strecke, nicht das Doppelte und nicht das Achtfache.",
     },
-    musterloesung: { messreihe: reihe(HOEHEN) },
+    musterloesung: { messreihe: reihe(HOEHEN), vorhersage: { wahl: 1, begruendung: 1 } },
   },
   {
     id: "fall-5-g",
@@ -448,7 +473,7 @@ const ERKLAER: ErklaerLevel[] = [
     bloecke: [
       { typ: "text", text: "Der waagerechte Wurf besteht aus zwei Bewegungen, die sich nicht stören. Man nennt das Überlagerung.\nNach rechts bleibt die Geschwindigkeit $v_{0}$. Nach unten läuft der freie Fall." },
       { typ: "bild", bild: "fall-wurf", unterschrift: "Grün: nach rechts gleiche Abstände. Orange: nach unten wachsende Abstände." },
-      { typ: "formel", tex: "x = v_{0} \\cdot t \\qquad y = \\frac{1}{2} \\cdot g \\cdot t^{2} \\qquad v_{x} = v_{0} \\qquad v_{y} = g \\cdot t", text: "$x$: Weg nach rechts, $y$: gefallene Strecke, $v_{x}$ und $v_{y}$: Geschwindigkeit nach rechts und nach unten. Alle gehören zur selben Zeit $t$." },
+      { typ: "formel", tex: "\\begin{gathered} x = v_{0} \\cdot t \\qquad y = \\frac{1}{2} \\cdot g \\cdot t^{2} \\\\ v_{x} = v_{0} \\qquad v_{y} = g \\cdot t \\end{gathered}", text: "$x$: Weg nach rechts, $y$: gefallene Strecke, $v_{x}$ und $v_{y}$: Geschwindigkeit nach rechts und nach unten. Alle gehören zur selben Zeit $t$." },
       { typ: "bild", bild: "fall-wurf-tv", unterschrift: "Die beiden Geschwindigkeiten über der Zeit" },
       { typ: "formel", tex: "t_{F} = \\sqrt{\\frac{2 \\cdot h}{g}} \\qquad w = v_{0} \\cdot t_{F}", text: "$t_{F}$: Flugzeit, $h$: Abwurfhöhe, $w$: Wurfweite. Beispiel: Aus $h = 0{,}45\\,\\mathsf{m}$ dauert der Flug etwa $0{,}30\\,\\mathsf{s}$, mit $v_{0} = 2{,}0\\,\\mathsf{\\frac{m}{s}}$ sind das etwa $0{,}61\\,\\mathsf{m}$." },
       { typ: "merke", text: "Waagerechter Wurf: nach rechts gleichförmig ($v_{x} = v_{0}$, $x = v_{0} \\cdot t$), nach unten freier Fall ($v_{y} = g \\cdot t$, $y = \\frac{1}{2} \\cdot g \\cdot t^{2}$). Die Bahn ist eine Parabel. Die Flugzeit $t_{F} = \\sqrt{\\frac{2 \\cdot h}{g}}$ hängt nur von der Höhe $h$ ab, die Wurfweite $w = v_{0} \\cdot t_{F}$ auch von der Abwurfgeschwindigkeit $v_{0}$." },

@@ -154,7 +154,7 @@ export const PENDEL_LEVEL: KursLevel[] = [
     anknuepfung: "Die Masse zählt. Die Feder auch? Prüfe das in einem Kontrollexperiment: nur eine Sache ändern.",
     titel: "Kontrollexperiment: drei Federn",
     sim: "pendel",
-    aufgabe: "Miss $T$ für die Federn A, B und C. Alles andere bleibt gleich, besonders die Masse. Stoppe je $10$ Schwingungen und übernimm den Wert.",
+    aufgabe: "Miss $T$ für die Federn A, B und C. Alles andere bleibt gleich, besonders die Masse. Stoppe je $10$ Schwingungen und übernimm den Wert. X und Y brauchst du hier nicht.",
     setup: { start: { versuch: 0, feder: 1, m: 0.3, A: 0.04, sensor: 0, perioden: 10 }, gesperrt: FEST_UHR, ansicht: "nah", schema: false, werkzeuge: ["tabelle", "geraetedaten"], auswertungen: [], ohneErklaerung: true },
     anzeigen: ["pd-uhr"],
     ziel: { typ: "kontrollreihe", spalte: "D", von: 5, bis: 50, n: 3, konstant: ["m"], beschreibung: "Drei Federn mit derselben Masse" },
@@ -319,7 +319,7 @@ export const PENDEL_LEVEL: KursLevel[] = [
   },
   {
     id: "pendel-11-daempfung",
-    anknuepfung: "Ohne Reibung pendelt die Energie nur zwischen zwei Formen hin und her. Und wenn Wasser im Weg ist?",
+    anknuepfung: "Beim Messen von $g$ schwang die Kugel fast ungebremst, ihre Energie wechselte nur die Form. Und wenn Wasser im Weg ist?",
     titel: "Vorhersage: Pendel im Wasser",
     sim: "pendel",
     aufgabe: "Das Massestück schwingt jetzt nicht in Luft, sondern in Wasser. Sage vorher, was mit Amplitude und Periodendauer passiert. Stelle dann um, beobachte die Energiebalken und begründe.",
@@ -408,7 +408,7 @@ export const PENDEL_LEVEL: KursLevel[] = [
     titel: "Messauftrag: Fadenlänge und g",
     sim: "pendel",
     messauftrag: true,
-    aufgabe: "Bestimme den Ortsfaktor $g$ mit einem Fadenpendel. Miss bei mindestens fünf verschiedenen Längen je $10$ Schwingungen. Lenke nur wenig aus.",
+    aufgabe: "Bestimme den Ortsfaktor $g$ mit einem Fadenpendel. Miss bei mindestens fünf verschiedenen Längen je $10$ Schwingungen. Die Kugel ist nur wenig ausgelenkt.",
     messplan: [
       {
         frage: "Was veränderst du bei deinen Messungen?",

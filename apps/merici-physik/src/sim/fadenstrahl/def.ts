@@ -131,7 +131,7 @@ export const FADENSTRAHL: SimDef = {
     titel: "Spulendaten anzeigen",
     absaetze: [
       "Zwei gleiche Spulen mit je $N = 130$ Windungen und dem Radius $R = 15{,}0\\,\\mathsf{cm}$. Ihr Abstand ist gleich ihrem Radius (Helmholtz-Anordnung), dazwischen ist das Magnetfeld fast überall gleich stark.",
-      "In der Mitte gilt: $B = \\left(\\frac{4}{5}\\right)^{\\frac{3}{2}} \\cdot \\frac{\\mu_{0} \\cdot n \\cdot I}{R}$ mit $\\mu_{0} = 4\\pi \\cdot 10^{-7}\\,\\mathsf{\\frac{V \\cdot s}{A \\cdot m}}$.",
+      "In der Mitte gilt: $B = \\left(\\frac{4}{5}\\right)^{\\frac{3}{2}} \\cdot \\frac{\\mu_{0} \\cdot N \\cdot I}{R}$ mit $\\mu_{0} = 4\\pi \\cdot 10^{-7}\\,\\mathsf{\\frac{V \\cdot s}{A \\cdot m}}$.",
     ],
   },
   normalisiere: (z) => normalisiere(z) as SimZustand,

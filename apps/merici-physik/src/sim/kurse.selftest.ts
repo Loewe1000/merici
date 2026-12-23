@@ -96,8 +96,9 @@ function registerTest(fail: Fail, w: string) {
       // Hinweise (kein Fehler): Antwortlängen verraten die Lösung
       for (const h of levelHinweise(level)) hinweis(`Level ${level.id}: ${h}`);
     }
-    // Kurs mit Level aus *_LEVEL: alle Level der Simulation liegen im Kurs (nichts geht verloren)
-    for (const level of e.level) if (!alleKursLevel(k).includes(level)) fail(w, `Kurs ${k.id}: Level ${level.id} aus der Simulation fehlt im Kurs`);
+    // Kurs mit Level aus *_LEVEL: alle Level der Simulation liegen in einem ihrer Kurse (nichts geht verloren)
+    const imKurs = KURSE.filter((x) => x.sim === k.sim).flatMap(alleKursLevel);
+    for (const level of e.level) if (!imKurs.includes(level)) fail(w, `Kurs ${k.id}: Level ${level.id} aus der Simulation fehlt in den Kursen`);
   }
 }
 

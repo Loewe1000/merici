@@ -1,5 +1,5 @@
 // Kurs „Plattenkondensator“: eine Untersuchung zur Frage, wie viel Ladung auf zwei Metallplatten passt.
-//   1 Ladung und Aufbau (gA): Ladung ablesen, Q gegen U, Kapazität, Abstand, Fläche, Messauftrag elektrische Feldkonstante
+//   1 Ladung und Aufbau (gA): Ladung ablesen (freiwillig), Einheiten (freiwillig), Q gegen U, Kapazität, Abstand, Fläche, Messauftrag elektrische Feldkonstante
 //   2 Das Feld (gA): Kraft auf eine Probeladung (Messreihe), Feldstärke, Ausschlag einstellen (freiwillig)
 //   3 Abgeklemmt: Spannung und Energie (gA): Quelle getrennt, Energie des Feldes
 //   4 Dielektrikum (eA): Glas an der Quelle und getrennt (freiwillig), Messauftrag Dielektrizitätszahl
@@ -25,7 +25,7 @@ const L_GETRENNT: KursLevel = {
   anknuepfung: "Bisher hing die Quelle immer an den Platten. Was passiert, wenn du sie abklemmst und dann an den Platten ziehst?",
   lernziel: "Du erkennst, dass bei getrennter Quelle die Ladung gleich bleibt und die Spannung mit dem Plattenabstand wächst (gA).",
   aufgabe: "Die Platten wurden mit $100\\,\\mathsf{V}$ geladen und dann von der Quelle getrennt. Bringe die Spannung auf $200\\,\\mathsf{V}$. Rechne zuerst aus, welchen Abstand du brauchst, und stelle ihn dann ein. Beobachte im Schema die Ladungen und Feldlinien.",
-  setup: { start: { ...GETRENNT, d: 4e-3, energie: false }, gesperrt: ["Uq", "A", "eps", "einschub", "getrennt"], schema: true, werkzeuge: ["schema"] },
+  setup: { start: { ...GETRENNT, d: 4e-3, energie: false }, gesperrt: ["Uq", "A", "eps", "einschub", "getrennt"], schema: true, ansicht: "messblick", werkzeuge: ["schema"] },
   anzeigen: ["kd-zahlen"],
   ziel: {
     typ: "zustand",
@@ -431,9 +431,9 @@ const L_WOVON: KursLevel = {
   id: "kond-9-wovon-haengt-c-ab",
   titel: "Gehört die Spannung zur Kapazität?",
   sim: "kondensator",
-  anknuepfung: "Du kannst jetzt die Ladung ablesen. Und du hast gesehen: Mit der Spannung der Quelle ändert sie sich.",
+  anknuepfung: "Wie viel Ladung passt auf die Platten? Zuerst liegt ein Verdacht nahe: Es hängt an der Spannung der Quelle.",
   lernziel: "Du erkennst, dass die Ladung proportional zur Spannung ist und die Kapazität $C = \\frac{Q}{U}$ nicht von der Spannung abhängt (gA).",
-  aufgabe: "Die Kapazität ist $C = \\frac{Q}{U}$. Ändert sie sich mit der Spannung? Miss $Q$ bei mindestens fünf Spannungen von $50$ bis $450\\,\\mathsf{V}$, Abstand und Fläche bleiben gleich. Rechne für zwei Zeilen $C$ in pF aus und vergleiche.",
+  aufgabe: "Ändert sich die Kapazität $C = \\frac{Q}{U}$ mit der Spannung? Miss die Ladung $Q$ bei mindestens fünf Spannungen von $50$ bis $450\\,\\mathsf{V}$. Abstand und Fläche bleiben gleich. $Q$ steht in nC (Nanocoulomb, ein Milliardstel Coulomb), und $1\\,\\mathsf{\\frac{nC}{V}} = 1000\\,\\mathsf{pF}$ (Picofarad). Rechne für zwei Zeilen $C$ in pF aus.",
   setup: { start: { ...BASIS, ablesen: 2 }, gesperrt: ["eps", "einschub", "getrennt", "probe", "ablesen"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["Q-U"] },
   anzeigen: ["kd-geraet"],
   ziel: {
@@ -447,7 +447,7 @@ const L_WOVON: KursLevel = {
   },
   tipps: [
     "Wenn sich in einer Reihe zwei Größen gleichzeitig ändern, weißt du nicht, welche die Wirkung hat. Welche beiden Größen musst du also festhalten, während du die Spannung veränderst?",
-    "In der Tabelle stehen $U$ und das abgelesene $Q$. Die Kapazität ist $C = \\frac{Q}{U}$. Wie verhält sich $Q$, wenn du $U$ verdoppelst, und was folgt dann für $C$? Für die Umrechnung gilt $1\\,\\mathsf{\\frac{nC}{V}} = 1000\\,\\mathsf{pF}$, zum Beispiel $0{,}012\\,\\mathsf{\\frac{nC}{V}} = 12\\,\\mathsf{pF}$.",
+    "Ein Teilstrich am Zeiger: Teile den Unterschied zweier Zahlen durch die Anzahl der Teile dazwischen. In der Tabelle stehen $U$ und das abgelesene $Q$. Die Kapazität ist $C = \\frac{Q}{U}$. Wie verhält sich $Q$, wenn du $U$ verdoppelst, und was folgt dann für $C$? Für die Umrechnung gilt $1\\,\\mathsf{\\frac{nC}{V}} = 1000\\,\\mathsf{pF}$, zum Beispiel $0{,}012\\,\\mathsf{\\frac{nC}{V}} = 12\\,\\mathsf{pF}$.",
     "Teile in jeder Zeile $Q$ durch $U$ und vergleiche die Ergebnisse. Oder lass dir die Steigung der Geraden „$Q$ gegen $U$“ von der Auswertung zeigen: Sie ist die Kapazität.",
   ],
   fragen: {
@@ -464,7 +464,7 @@ const L_WOVON: KursLevel = {
     richtig: 0,
     erklaerung: "$Q$ und $U$ wachsen im gleichen Verhältnis, also bleibt der Quotient $C = \\frac{Q}{U}$ gleich. Die Kapazität gehört zum Aufbau der Platten. Die Spannung bestimmt nur, wie viel Ladung bei dieser Kapazität auf den Platten sitzt.",
   },
-  kriterien: "Variablenkontrolle: nur $U$ ändern, $d$ und $A$ konstant. Typische Fehlvorstellung: $C$ hänge von der Spannung ab. Musterlösung: fünf Spannungen von $50\\,\\mathsf{V}$ bis $400\\,\\mathsf{V}$. $Q$ wird am Messverstärker abgelesen (der Zeiger wird mit dem Wert eines Teils bestimmt, Toleranz ein halbes Teil).",
+  kriterien: "Variablenkontrolle: nur $U$ ändern, $d$ und $A$ konstant. Typische Fehlvorstellung: $C$ hänge von der Spannung ab. Musterlösung: fünf Spannungen von $50\\,\\mathsf{V}$ bis $400\\,\\mathsf{V}$. $Q$ wird am Messverstärker abgelesen: Das Kind bestimmt den Wert eines kleinen Teils selbst, die Toleranz ist ein halbes Teil. Die freiwillige Ableseübung davor gibt mehr Spielraum.",
   musterloesung: { messreihe: [50, 100, 200, 300, 400].map((Uq) => ({ Uq })) },
 };
 
@@ -472,6 +472,7 @@ const L_ABLESEN: KursLevel = {
   id: "kond-10-ablesen-ueben",
   titel: "Ladung messen am Messverstärker",
   sim: "kondensator",
+  zusatz: true,
   anknuepfung: "Um zu wissen, wie viel Ladung auf die Platten passt, musst du Ladung messen können. Dafür gibt es den Messverstärker.",
   lernziel: "Du liest die Ladung auf den Platten an einem Zeigerinstrument ab: Du bestimmst den Wert eines kleinen Teilstrichs und trägst die Ladung in nC ein (gA).",
   aufgabe: "Der Messverstärker zeigt die Ladung $Q$ auf den Platten mit einem Zeiger an. Lies $Q$ bei drei verschiedenen Spannungen ab und trage die Werte in nC in die Tabelle ein. Zähle zuerst, wie viel ein kleiner Teilstrich wert ist.",
@@ -513,7 +514,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
       { typ: "text", text: "Die Steigung deiner Geraden ist für diese Platten eine feste Zahl. Sie heißt Kapazität $C$. Je größer $C$ ist, desto mehr Ladung passt bei gleicher Spannung auf die Platten." },
       { typ: "formel", tex: "C = \\frac{Q}{U} \\quad\\Longleftrightarrow\\quad Q = C \\cdot U", text: "$Q$ ist der Betrag der Ladung auf einer Platte, $U$ die Spannung zwischen den Platten. Die Einheit von $C$ ist Farad, $1\\,\\mathsf{F} = 1\\,\\frac{\\mathsf{C}}{\\mathsf{V}}$." },
       { typ: "text", text: "$C$ sagt, wie viel Ladung je Volt auf die Platten kommt. Eine Höchstmenge ist das nicht. Eine Grenze setzt erst ein Funke durch die Luft, bei $5\\,\\mathsf{mm}$ Abstand ab etwa $15\\,000\\,\\mathsf{V}$." },
-      { typ: "merke", text: "Die Ladung auf einem Kondensator ist proportional zur Spannung: $Q = C \\cdot U$.\nDie Kapazität $C$ hängt nicht von der Spannung ab. Die Spannung bestimmt nur, wie viel Ladung tatsächlich auf den Platten sitzt." },
+      { typ: "merke", text: "Die Ladung auf einem Kondensator ist proportional zur Spannung: $Q = C \\cdot U$.\nDie Kapazität $C$ hängt nicht von der Spannung ab. Die Spannung bestimmt nur, wie viel Ladung tatsächlich auf den Platten sitzt.\nEinheiten: Die Ladung misst man in Coulomb ($\\mathsf{C}$). Stromstärke ist Ladung je Zeit, $I = \\frac{\\Delta Q}{\\Delta t}$, daher $1\\,\\mathsf{C} = 1\\,\\mathsf{A \\cdot s}$. $1\\,\\mathsf{nC}$ ist ein Milliardstel Coulomb.\nDie Spannung ist die je Ladung übertragene Energie, $U = \\frac{W}{q}$." },
     ],
     fragen: [
       {
@@ -718,8 +719,9 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     art: "erklaeren",
     id: "kondensator-e-spannung",
     titel: "Ladung und Spannung",
+    zusatz: true,
     lernziel: "Du gibst die Einheit der Ladung an und beschreibst die Spannung als die je Ladung übertragene Energie (gA).",
-    anknuepfung: "Du hast Ladungen in Nanocoulomb abgelesen. Was ist ein Coulomb, und was sagt die Spannung der Quelle?",
+    anknuepfung: "Die Ladung auf den Platten gibt man in Nanocoulomb an. Was ist ein Coulomb, und was sagt die Spannung der Quelle?",
     bloecke: [
       { typ: "text", text: "Die Ladung misst man in Coulomb ($\\mathsf{C}$). Ein Strom ist Ladung, die je Zeit fließt." },
       { typ: "formel", tex: "I = \\frac{\\Delta Q}{\\Delta t}", text: "$I$ ist die Stromstärke, $\\Delta Q$ die Ladung, die in der Zeit $\\Delta t$ fließt. Daraus folgt $1\\,\\mathsf{C} = 1\\,\\mathsf{A \\cdot s}$. Ein Nanocoulomb ($\\mathsf{nC}$) ist ein Milliardstel davon." },
@@ -752,6 +754,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
       { typ: "text", text: "Wähle einen Bezugspunkt, zum Beispiel die Minus-Platte. Das Potenzial $\\varphi$ eines Punktes sagt, wie viel Energie je Ladung nötig ist, um eine positive Ladung vom Bezugspunkt dorthin zu bringen." },
       { typ: "formel", tex: "U = \\varphi_{2} - \\varphi_{1}", text: "Die Spannung zwischen zwei Punkten ist die Differenz ihrer Potenziale. $\\varphi$ hat wie $U$ die Einheit $\\mathsf{V}$." },
       { typ: "text", text: "Im homogenen Feld wächst $\\varphi$ gleichmäßig von der Minus-Platte zur Plus-Platte. Punkte mit gleichem Potenzial liegen auf Ebenen parallel zu den Platten, quer zu den Feldlinien." },
+      { typ: "bild", bild: "kondensator-potenzial", unterschrift: "Von der Seite, die Minus-Platte ist unten. Die gestrichelten Linien verbinden Punkte mit gleichem Potenzial, von Linie zu Linie sind es $50\\,\\mathsf{V}$. $P$ und $R$ liegen auf derselben Linie." },
       { typ: "merke", text: "Die Spannung ist eine Potenzialdifferenz: $U = \\varphi_{2} - \\varphi_{1}$.\nAuf einer Fläche gleichen Potenzials liegt zwischen zwei Punkten keine Spannung. Sie steht senkrecht auf den Feldlinien." },
     ],
     fragen: [
@@ -777,7 +780,7 @@ const erkl = (id: string) => ERKLAER_LEVEL.find((l) => l.id === id)!;
 export const KURS: KursDef = {
   beschreibung: "Du misst, wie viel Ladung auf zwei Metallplatten passt, untersuchst das Feld dazwischen und bestimmst die elektrische Feldkonstante.",
   leitfrage: "Wie viel Ladung passt auf zwei Metallplatten, und wovon hängt das ab?",
-  antwort: "Auf die Platten passt die Ladung $Q = C \\cdot U$: je höher die Spannung, desto mehr. Die Kapazität $C = \\varepsilon_{0} \\cdot \\frac{A}{d}$ legt nur der Aufbau fest, große Platten in kleinem Abstand nehmen viel Ladung auf. Zwischen ihnen herrscht das Feld $E = \\frac{U}{d}$, in dem die Energie $W = \\frac{1}{2} \\cdot Q \\cdot U$ steckt. Eine feste Höchstmenge gibt es nicht, erst ein Funke durch die Luft setzt die Grenze.",
+  antwort: "Auf die Platten passt die Ladung $Q = C \\cdot U$: je höher die Spannung, desto mehr. Mit Luft dazwischen ist die Kapazität $C = \\varepsilon_{0} \\cdot \\frac{A}{d}$, sie hängt nur vom Aufbau ab, nicht von der Spannung: Große Platten in kleinem Abstand nehmen viel Ladung auf. Zwischen ihnen herrscht das Feld $E = \\frac{U}{d}$, in dem die Energie $W = \\frac{1}{2} \\cdot Q \\cdot U$ steckt. Eine feste Höchstmenge gibt es nicht, erst ein Funke durch die Luft setzt die Grenze.",
   kapitel: [
     {
       id: "kond-kapazitaet",
@@ -816,7 +819,7 @@ export const KURS: KursDef = {
       id: "kond-potenzial",
       titel: "Potenzial",
       lernziel: "Du beschreibst die Spannung zwischen zwei Punkten im Feld als Potenzialdifferenz (eA).",
-      frage: "Wie beschreibt man die Spannung an jeder Stelle zwischen den Platten?",
+      frage: "Welche Zahl kann man jeder einzelnen Stelle im Feld geben, und was hat sie mit der Spannung zu tun?",
       fazit: "Jeder Punkt hat ein Potenzial $\\varphi$, und die Spannung zwischen zwei Punkten ist $U = \\varphi_{2} - \\varphi_{1}$.",
       niveau: "eA",
       level: [erkl("kondensator-e-potenzial")],

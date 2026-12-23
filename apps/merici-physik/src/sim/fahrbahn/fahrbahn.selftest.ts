@@ -2,13 +2,14 @@
 import { auswerten } from "../kern/messtabelle";
 import type { Messtabelle, SimZustand } from "../kern/typen";
 import { FAHRBAHN } from "./def";
-import { ANKUNFT_T } from "./kurs";
-import { G, KLOTZ, beschleunigung, energien, fadenKraft, lage, normalisiere, zeitBei } from "./physik";
+import { ANKUNFT_T, FAHRBAHN_LEVEL } from "./kurs";
+import { G, KLOTZ, beschleunigung, energien, fadenKraft, gemesseneZeit, lage, normalisiere, zeitBei } from "./physik";
 
 type Fail = (where: string, message: string) => void;
 
 export function runFahrbahnSelftest(fail: Fail) {
   const w = "Fahrbahn";
+  const L14 = FAHRBAHN_LEVEL.find((l) => l.id === "fahrbahn-14-ankunft")!;
   const nah = (ist: number, soll: number, rel: number, was: string) => { if (!(Math.abs(ist - soll) <= rel * Math.abs(soll) + 1e-9)) fail(w, `${was}: ${ist} statt ${soll}`); };
   const zug = normalisiere({ versuch: 1, mz: 0.02, zu: 0.03 });
   nah(beschleunigung(zug), (0.02 * G) / 0.25, 1e-6, "a beim Zugfaden");
@@ -22,6 +23,11 @@ export function runFahrbahnSelftest(fail: Fail) {
   const t = 1.2, p = lage(zug, t), e = energien(zug, p.s, p.v);
   nah(e.gleiter + e.zugstueck, e.lage, 1e-6, "Energieerhaltung");
   nah(ANKUNFT_T, zeitBei(normalisiere({ versuch: 1, mz: 0.02, zu: 0.08 }), 1.2)!, 1e-9, "Ankunft");
+
+  // Ankunft-Level: die im Text genannte Zeit bis 50 cm ist die Anzeige des Zeitmessgeräts, und die Rechnung daraus trifft
+  const t50 = gemesseneZeit(normalisiere({ versuch: 1, mz: 0.02, zu: 0.08 }), 0.5)!;
+  if (!L14.aufgabe.includes(t50.toFixed(3).replace(".", "{,}"))) fail(w, `Ankunft: Der Aufgabentext nennt nicht ${t50} s`);
+  nah(Math.sqrt(1.2 / 0.5) * t50, ANKUNFT_T, 0.005, "Ankunft aus der Messung bei 50 cm");
 
   // Messen und Auswerten
   const tab = (basis: SimZustand, orte: number[]): Messtabelle => ({

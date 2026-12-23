@@ -1,5 +1,5 @@
 // Kurs „Michelson-Interferometer“ (Jahrgang 12). Leitfrage: Wie misst man eine Strecke, die kleiner ist als ein Tausendstel Millimeter?
-// Reine Daten, ohne Grafik. Kapitel 1 bis 3 für alle, Kapitel 4 (eA): Brechzahl von Luft und Ausblick Gravitationswellen.
+// Reine Daten, ohne Grafik. Kapitel 1 bis 3 für alle, Kapitel 4 (eA): Lichtwellenlänge, Brechzahl von Luft und Ausblick Gravitationswellen.
 import type { KursDef, KursLevel, ErklaerLevel } from "../kern/kurs";
 
 const FEST = ["versuch", "laser", "ablesen", "lauf"];
@@ -192,9 +192,8 @@ const L_MESSEN: KursLevel = {
   titel: "Messauftrag: die Wellenlänge von Laser X",
   sim: "michelson",
   messauftrag: true,
-  zusatz: true,
   lernziel: "Du bestimmst die Wellenlänge eines Lasers durch Zählen der Maxima an der Mikrometerschraube (eA).",
-  anknuepfung: "Bisher war die Wellenlänge bekannt. Umgekehrt geht es auch: Aus gezählten Maxima und dem Weg folgt $\\lambda$.",
+  anknuepfung: "Bei Mikrowellen hast du $\\lambda$ am Maßband bestimmt. Bei Licht geht das mit gezählten Maxima und der Schraube.",
   aufgabe: "Im Aufbau steckt ein grüner **Laser X**. Bestimme seine Wellenlänge aus mindestens vier Messwerten: Zähle die Maxima und lies die Schraube ab. Denke an den Hebel 1 : 10.",
   messplan: [
     {
@@ -235,33 +234,58 @@ const L_MESSEN: KursLevel = {
     richtig: 0,
     erklaerung: "Ein verzähltes Maximum sind bei 10 Maxima 10 %, bei 40 nur 2,5 %. Zähl- und Ablesefehler bleiben etwa gleich groß, der gemessene Weg aber wird länger.",
   },
-  kriterien: "Freiwillig: Die Wellenlängenbestimmung mit dem Michelson-Interferometer ist nur für eA prüfungsrelevant. Grüner Laser: $\\lambda = 532\\,\\mathsf{nm}$. Unsicherheit vor allem durch Verzählen, Ablesen der Schraube und Erschütterungen.",
+  kriterien: "Nur eA. Grüner Laser: $\\lambda = 532\\,\\mathsf{nm}$. Unsicherheit vor allem durch Verzählen, Ablesen der Schraube und Erschütterungen.",
   musterloesung: { messreihe: [0, 10, 20, 30, 40].map((N) => ({ x: Math.round(N * 2.66 * 5) / 5, strich: N })) },
 };
 
 const L_STAB: KursLevel = {
   id: "mi-12-stab",
-  titel: "Wie viel länger ist der Stab?",
+  titel: "Messauftrag: Wie viel länger wird der Stab?",
   sim: "michelson",
-  lernziel: "Du bestimmst aus gezählten Maxima eine unbekannte Längenänderung (gA).",
+  messauftrag: true,
+  lernziel: "Du misst mit selbst gezählten Maxima eine unbekannte Längenänderung (gA).",
   anknuepfung: "Du hast aus der Zahl der Maxima den Spiegelweg berechnet. Jetzt misst du so eine Länge, die niemand kennt: Die Wellenlänge ist der Maßstab.",
-  aufgabe: "Spiegel 2 sitzt nun am Ende eines Metallstabs. Erwärme den Stab, bis er seine Endtemperatur hat, und zähle die Maxima des roten Lasers ($633\\,\\mathsf{nm}$). Um wie viel ist der Stab länger geworden? Achte darauf, ob die Mitte am Ende hell oder dunkel ist.",
-  setup: { start: { versuch: 3, laser: 1, w: 0 }, gesperrt: ["versuch", "laser", "ablesen", "lauf"], schema: false, werkzeuge: [], auswertungen: ["w-N"] },
-  anzeigen: ["mi-schirm"],
-  ziel: { typ: "ergebnis", groesse: "x", wert: 4.2714e-6, relTol: 0.025, einheit: "m", anzeige: { einheit: "µm", faktor: 1e6 }, auswertung: "w-N" },
-  tipps: [
-    "Zähle jedes Mal, wenn die Mitte wieder hell wird. Ist sie am Ende dunkel, kommt noch ein halbes Maximum dazu.",
-    "Jedes Maximum steht für eine halbe Wellenlänge Spiegelweg. Der Spiegel wandert so weit, wie der Stab länger wird, hier ohne Hebel.",
-    "Rechne $x = N \\cdot \\frac{\\lambda}{2}$ mit $\\lambda = 0{,}633\\,\\mathsf{µm}$. Beispiel: $N = 8{,}5$ ergibt $2{,}69\\,\\mathsf{µm}$.",
+  aufgabe: "Spiegel 2 sitzt am Ende eines Metallstabs. Um wie viel wird der Stab bis zur Endtemperatur länger? Sie liegt $3{,}00\\,\\mathsf{K}$ über dem Start. Zähle die Maxima des roten Lasers mit $\\lambda = 633\\,\\mathsf{nm}$, miss bei mindestens vier Temperaturen, werte aus und gib die Längenänderung an.",
+  messplan: [
+    {
+      frage: "Wann schaltest du die Heizung aus und liest ab?",
+      optionen: ["Immer dann, wenn die Mitte gerade hell ist.", "Immer nach gleich vielen Sekunden Heizen.", "Immer wenn das Thermometer glatt zeigt."],
+      richtig: 0,
+      erklaerung: "Du zählst ganze Maxima. Hältst du irgendwo dazwischen an, gehört zu deinem Zählerstand ein Bruchteil, den du nicht kennst.",
+    },
+    {
+      frage: "Was trägst du gegeneinander auf?",
+      optionen: ["Die Zahl der Maxima über der Erwärmung.", "Die Erwärmung über der Dauer des Heizens.", "Die Zahl der Maxima über der Helligkeit."],
+      richtig: 0,
+      erklaerung: "Du willst wissen, wie viele Maxima zu welcher Erwärmung gehören. Die Dauer hängt nur von der Heizung ab, die Helligkeit wiederholt sich.",
+    },
+    {
+      frage: "Was darf sich während der Messung nicht bewegen?",
+      optionen: ["Spiegel 1, Strahlteiler und der Tisch.", "Spiegel 2 am Ende des warmen Stabs.", "Die Ringe auf dem Schirm in der Mitte."],
+      richtig: 0,
+      erklaerung: "Nur die Länge des Stabs soll den Wegunterschied ändern. Sonst zählst du Maxima mit, die nichts mit dem Stab zu tun haben.",
+    },
   ],
+  setup: { start: { versuch: 3, laser: 1, w: 0, ablesen: 1 }, gesperrt: ["versuch", "laser", "ablesen", "lauf"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["w-N"], ergebnisVerbergen: true },
+  anzeigen: ["mi-schirm"],
+  ziel: { typ: "ergebnis", groesse: "x", wert: 4.2714e-6, relTol: 0.03, einheit: "m", anzeige: { einheit: "µm", faktor: 1e6 }, auswertung: "w-N", mindest: 4, fehlwerte: [
+    { faktor: 13 / 13.5, relTol: 0.005, meldung: "Bei der Endtemperatur ist die Mitte nicht hell: Nach dem letzten ganzen Maximum wird der Stab noch ein Stück länger." },
+    { faktor: 2, meldung: "Du hast je Maximum eine ganze Wellenlänge gerechnet. Das Licht läuft zum Spiegel hin und zurück: Was folgt daraus?" },
+  ] },
+  tipps: [
+    "Am Start ist die Mitte hell und die Erwärmung null: Das ist dein erster Messwert. Zähle jedes Mal, wenn die Mitte wieder hell wird, und halte nur bei heller Mitte zum Ablesen an.",
+    "Jedes Maximum steht für eine halbe Wellenlänge Spiegelweg. Der Spiegel wandert so weit, wie der Stab länger wird, hier ohne Hebel.",
+    "Steigung mal gesamte Erwärmung ($3{,}00\\,\\mathsf{K}$) ergibt die Maxima $N$ bis zum Schluss, dann $x = N \\cdot \\frac{\\lambda}{2}$ mit $\\lambda = 0{,}633\\,\\mathsf{µm}$. Beispiel: $3{,}0$ Maxima je Kelvin und $2{,}0\\,\\mathsf{K}$ ergeben $N = 6$, also $1{,}90\\,\\mathsf{µm}$.",
+  ],
+  fragen: { vorher: "Was sagt dir ein einziges neues Maximum über den Stab?", nachher: "Du verzählst dich bis zum Schluss um ein Maximum. Um wie viel ändert sich deine Länge?" },
   verstaendnis: {
-    frage: "Die Mitte des Schirms ist jetzt dunkel. Wo bleibt das Licht, das dort fehlt?",
+    frage: "Bei der Endtemperatur ist die Mitte des Schirms dunkel. Wo bleibt das Licht, das dort fehlt?",
     optionen: ["Es läuft über den Strahlteiler zurück zum Laser.", "Es wird im Strahlteiler vollständig zu Wärme.", "Es löscht sich aus und ist damit verschwunden."],
     richtig: 0,
     erklaerung: "Energie verschwindet nicht. Die Überlagerung verteilt sie nur um: Was am Schirm fehlt, läuft in helle Ringe oder zurück Richtung Laser.",
   },
-  kriterien: "$N = 13{,}5$, also $x = 4{,}27\\,\\mathsf{µm}$; ein halbes Maximum sind $0{,}16\\,\\mathsf{µm}$. Greift die Fehlvorstellung auf, bei Auslöschung verschwinde Energie.",
-  musterloesung: { messreihe: [{ w: 0 }, { w: 50 }, { w: 100 }] },
+  kriterien: "Bis zur Endtemperatur ($3{,}00\\,\\mathsf{K}$) $N = 13{,}5$, also $4{,}5$ Maxima je Kelvin und $x = 4{,}27\\,\\mathsf{µm}$; ein halbes Maximum sind $0{,}16\\,\\mathsf{µm}$. Greift die Fehlvorstellung auf, bei Auslöschung verschwinde Energie.",
+  musterloesung: { messreihe: [0, 3, 6, 9, 12].map((N) => ({ w: Math.round((N / 13.5) * 1000) / 10, strich: N })) },
 };
 
 const E_KLEIN: ErklaerLevel = {
@@ -361,7 +385,7 @@ const E_GRAVITATION: ErklaerLevel = {
   }],
 };
 
-export const MICHELSON_LEVEL: KursLevel[] = [L_VERSCHIEBEN, L_MIKROWELLE, L_ZEHN, L_MESSEN, L_STAB, L_LUFT];
+export const MICHELSON_LEVEL: KursLevel[] = [L_VERSCHIEBEN, L_MIKROWELLE, L_ZEHN, L_STAB, L_MESSEN, L_LUFT];
 
 export const KURS: KursDef = {
   beschreibung: "Michelson-Interferometer mit Laser, Mikrowellen und Gasküvette: Maxima zählen und winzige Strecken messen.",
@@ -384,17 +408,17 @@ export const KURS: KursDef = {
     },
     {
       id: "mi-k3-messen", titel: "Messen mit Wellenlängen",
-      lernziel: "Du bestimmst eine Wellenlänge und weist kleine Längenänderungen nach.",
+      lernziel: "Du misst eine kleine Längenänderung und erklärst, was die Genauigkeit begrenzt.",
       frage: "Wie misst man mit diesem Gerät, und wie klein darf die Strecke sein?",
-      fazit: "Aus Weg und Zahl der Maxima folgt die Wellenlänge, aus Wellenlänge und Zahl der Weg. So werden Bruchteile eines Mikrometers messbar.",
-      level: [L_MESSEN, L_STAB, E_KLEIN],
+      fazit: "Aus Wellenlänge und Zahl der Maxima folgt eine Längenänderung. So werden Bruchteile eines Mikrometers messbar.",
+      level: [L_STAB, E_KLEIN],
     },
     {
-      id: "mi-k4-luft", titel: "Unsichtbare Änderungen", niveau: "eA",
-      lernziel: "Du misst die Brechzahl von Luft und kennst den Aufbau eines Gravitationswellendetektors.",
-      frage: "Was verrät das Interferometer, wenn sich nur der Lichtweg ändert und kein Spiegel gedreht wird?",
-      fazit: "Jede Änderung des optischen Wegs verschiebt die Ringe, ob durch Luft in einer Küvette oder durch eine Gravitationswelle.",
-      level: [E_BRECHZAHL, L_LUFT, E_GRAVITATION],
+      id: "mi-k4-luft", titel: "Licht und Luft vermessen", niveau: "eA",
+      lernziel: "Du misst eine Lichtwellenlänge und die Brechzahl von Luft und kennst den Aufbau eines Gravitationswellendetektors.",
+      frage: "Wie lang ist eine Lichtwelle, und was zeigt das Interferometer, wenn sich nur der Stoff im Lichtweg ändert?",
+      fazit: "Aus Schraubenweg und Zahl der Maxima folgt die Wellenlänge. Auch ohne verschobenen Spiegel wandern die Ringe, wenn sich der optische Weg ändert, etwa durch Luft in einer Küvette. Eine Gravitationswelle ändert dagegen die Armlängen selbst.",
+      level: [L_MESSEN, E_BRECHZAHL, L_LUFT, E_GRAVITATION],
     },
   ],
 };

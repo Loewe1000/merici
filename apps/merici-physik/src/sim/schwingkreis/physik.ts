@@ -25,6 +25,8 @@ export const K = {
   /** Zeitdehnung: Der Vorgang läuft so viel langsamer als in Wirklichkeit */
   dehnungen: [100, 1000, 10000],
   kaesten: 10,
+  /** Frequenzmessung: höchstens so viele Schwingungen auf einmal */
+  anzahlMax: 8,
   /** kleinster Widerstand bei erzwungener Schwingung (jede Spule hat etwas Widerstand) */
   rMinErzwungen: 5,
   /** fester Zeitschritt der Rechnung */
@@ -58,8 +60,10 @@ export type SchwingZustand = {
   dehnung: number;
   /** Einzelschuss: der Schirm hält nach einem Durchlauf an */
   einzel: boolean;
-  /** Messen: 0 = „Messwert übernehmen“ trägt T selbst ein, 1 = T am Standbild ablesen (mit Maxima-Linien, großzügigere Toleranz), 2 = ablesen ohne Hilfslinien (das Level legt es fest, Standard 0) */
+  /** Messen: 0 = „Messwert übernehmen“ trägt T selbst ein, 1 = T am Standbild ablesen (mit Maxima-Linien, großzügigere Toleranz), 2 = ablesen ohne Hilfslinien, 3 = die Dauer mehrerer Schwingungen ablesen (Frequenzmessung) (das Level legt es fest, Standard 0) */
   ablesen: number;
+  /** nur bei ablesen 3: Zahl der Schwingungen, deren Dauer abgelesen wird */
+  anzahl: number;
   /** Kernfaktor: um so viel vergrößert der Eisenkern die Induktivität (Standard K.muKern; ein Messauftrag nimmt einen unbekannten Kern) */
   mu: number;
   /** 1 = schlichte Ansicht für den Kurs: ohne Zeitdehnung, Einzelschuss und ohne Periodendauer als Zahl in der Schaltung */
@@ -69,7 +73,7 @@ export type SchwingZustand = {
 };
 
 export const START: SchwingZustand = {
-  C: 2e-6, n: 1000, kern: false, R: 0, U0: 6, schwingen: false, betrieb: 0, fBand: 0, fG: 1300, UG: 4, zeitbasis: 1e-4, dehnung: 1000, einzel: false, ablesen: 0, mu: K.muKern, schlicht: 0, pendel: true,
+  C: 2e-6, n: 1000, kern: false, R: 0, U0: 6, schwingen: false, betrieb: 0, fBand: 0, fG: 1300, UG: 4, zeitbasis: 1e-4, dehnung: 1000, einzel: false, ablesen: 0, anzahl: 1, mu: K.muKern, schlicht: 0, pendel: true,
 };
 
 const grenze = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -102,7 +106,8 @@ export function normalisiere(z: Partial<Record<string, number | boolean>>): Schw
     zeitbasis: naechster(zahl(z.zeitbasis, START.zeitbasis), K.zeitbasen),
     dehnung: naechster(zahl(z.dehnung, START.dehnung), K.dehnungen),
     einzel: z.einzel === undefined ? START.einzel : !!z.einzel,
-    ablesen: Math.min(2, Math.max(0, Math.round(zahl(z.ablesen, START.ablesen)))),
+    ablesen: Math.min(3, Math.max(0, Math.round(zahl(z.ablesen, START.ablesen)))),
+    anzahl: grenze(Math.round(zahl(z.anzahl, START.anzahl)), 1, K.anzahlMax),
     mu: grenze(zahl(z.mu, START.mu), 2, 20),
     schlicht: zahl(z.schlicht, START.schlicht) >= 0.5 ? 1 : 0,
     pendel: z.pendel === undefined ? START.pendel : !!z.pendel,
@@ -168,6 +173,9 @@ export const ableseToleranz = (z: SchwingZustand): number => {
   const roh = (z.ablesen === 1 ? K.ableseTol.einstieg : K.ableseTol.ohne) * z.zeitbasis;
   return z.ablesen === 1 ? roh : Math.min(roh, K.ableseTol.relMax * periode(z));
 };
+
+/** Toleranz beim Ablesen der Dauer von `anzahl` Schwingungen in s: ein Zehntel Kästchen, höchstens `relMax` der Dauer */
+export const dauerToleranz = (z: SchwingZustand): number => Math.min(K.ableseTol.ohne * z.zeitbasis, K.ableseTol.relMax * z.anzahl * periode(z));
 
 /** Spannung am Kondensator und Strom der freien Schwingung zur Zeit t (geschlossene Lösung, für das Standbild) */
 export const standbildKurve = (z: SchwingZustand, t: number): { uC: number; i: number } => ({ uC: uCFrei(kreis(z), z.U0, t), i: iFrei(kreis(z), z.U0, t) });

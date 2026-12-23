@@ -81,7 +81,8 @@ const BEWEGUNG = "Bewegung und Kraft", SCHALL = "Schall", EFELD = "Elektrisches 
 const SCHWINGUNG = "Schwingungen", WELLE = "Wellen", QUANTEN = "Quantenobjekte", ATOM = "Atom und Kern";
 
 export const KURSE: KursEintrag[] = [
-  kurs("fahrbahn", "fahrbahn", "Fahrbahn: Bewegung und Kraft", fahrbahn, { jahrgang: 11, gebiet: BEWEGUNG, thema: "phy11-1" }),
+  kurs("fahrbahn", "fahrbahn", "Fahrbahn: Bewegungen", fahrbahn, { jahrgang: 11, gebiet: BEWEGUNG, thema: "phy11-1" }),
+  kurs("fahrbahnkraft", "fahrbahn", "Fahrbahn: Kraft und Energie", { KURS: fahrbahn.KURS_KRAFT }, { jahrgang: 11, gebiet: BEWEGUNG, thema: "phy11-2" }),
   kurs("fall", "fall", "Fall und Wurf", fall, { jahrgang: 11, gebiet: BEWEGUNG, thema: "phy11-1" }),
   kurs("kreis", "kreis", "Kreisbewegung", kreis, { jahrgang: 11, gebiet: BEWEGUNG, thema: "phy11-1" }),
   kurs("akustik", "akustik", "Schall messen", akustik, { jahrgang: 11, gebiet: SCHALL }),

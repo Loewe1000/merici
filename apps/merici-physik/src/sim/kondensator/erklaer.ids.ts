@@ -8,4 +8,5 @@ export const KONDENSATOR_BILD_IDS = [
   "kondensator-feldlinien",
   "kondensator-feld",
   "kondensator-energie",
+  "kondensator-potenzial",
 ] as const;

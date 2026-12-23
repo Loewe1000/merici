@@ -1,7 +1,7 @@
 // Beschreibung des Schwingkreises für den Baukasten: Regler, Messspalten (C, L laut Aufdruck, T), Auswertungen (T² gegen C, T gegen √C → L), Statuszeile.
 import type { Fit } from "@schule/luecken/src/content/fit";
 import type { AuswertungDef, MessErgebnis, ReglerDef, SimDef, SpaltenDef } from "../kern/typen";
-import { K, START, ableseToleranz, ablesen, eigenschaften, induktivitaet, kennzahlen, normalisiere, periode, periodeThomson, rGrenzeThomson, type SchwingZustand } from "./physik";
+import { K, START, ableseToleranz, ablesen, dauerToleranz, eigenschaften, fenster, induktivitaet, kennzahlen, normalisiere, periode, periodeThomson, rGrenzeThomson, type SchwingZustand } from "./physik";
 
 const zeitbasisName = (s: number) => (s < 1e-3 ? `${String(Number((s * 1e6).toPrecision(2))).replace(".", ",")} µs` : `${String(Number((s * 1e3).toPrecision(2))).replace(".", ",")} ms`);
 
@@ -21,12 +21,13 @@ export const SCHWING_REGLER: ReglerDef[] = [
   { id: "einzel", art: "schalter", name: "Einzelschuss", an: "an", aus: "aus", wenn: { id: "schlicht", in: [0] }, gruppe: "haupt" },
   { id: "betrieb", art: "wahl", name: "Betrieb", optionen: [{ wert: 0, name: "freie Schwingung" }, { wert: 1, name: "erzwungen (Generator)" }], gruppe: "haupt" },
   { id: "UG", art: "regler", symbol: "U_G", name: "Amplitude des Generators", kurz: "Amplitude", einheit: "V", min: K.uMin, max: K.uMax, schritt: 0.5, stellen: 1, wenn: { id: "betrieb", in: [1] }, gruppe: "haupt" },
+  { id: "anzahl", art: "regler", symbol: "N", name: "Zahl der Schwingungen, deren Dauer du abliest", kurz: "Schwingungen", einheit: "", min: 1, max: K.anzahlMax, schritt: 1, stellen: 0, wenn: { id: "ablesen", in: [3] }, gruppe: "haupt" },
   // Schlichte Ansicht des Kurses (ohne Zeitdehnung und Einzelschuss): Das Level legt sie fest, in der Bedienung erscheint sie nie
   { id: "schlicht", art: "wahl", name: "Ansicht", gruppe: "zusatz", versteckt: true, optionen: [{ wert: 0, name: "mit allen Bedienelementen" }, { wert: 1, name: "schlicht" }] },
   // Wie T in die Tabelle kommt: Das Level legt es fest und sperrt es. Der Regler erscheint nur dort, wo das Kind abliest (Wert 1 oder 2).
   {
-    id: "ablesen", art: "wahl", name: "Messwert", gruppe: "zusatz", versteckt: true, wenn: { id: "ablesen", in: [1, 2] },
-    optionen: [{ wert: 0, name: "wird eingetragen" }, { wert: 1, name: "ablesen mit Maxima-Linien" }, { wert: 2, name: "ablesen" }],
+    id: "ablesen", art: "wahl", name: "Messwert", gruppe: "zusatz", versteckt: true, wenn: { id: "ablesen", in: [1, 2, 3] },
+    optionen: [{ wert: 0, name: "wird eingetragen" }, { wert: 1, name: "ablesen mit Maxima-Linien" }, { wert: 2, name: "ablesen" }, { wert: 3, name: "Dauer mehrerer Schwingungen ablesen" }],
   },
 ];
 
@@ -37,6 +38,16 @@ export const SCHWING_SPALTEN_RESONANZ: SpaltenDef[] = [
 ];
 /** Misst das Kind die Resonanz selbst? Dann zeichnet das Panel die Resonanzkurve nicht vor */
 export const misstResonanz = (z: SchwingZustand): boolean => z.betrieb === 1 && z.ablesen > 0;
+
+/** Frequenzmessung (`ablesen` 3): Zahl der Schwingungen und ihre am Standbild abgelesene Dauer */
+export const SCHWING_SPALTEN_FREQUENZ: SpaltenDef[] = [
+  { id: "N", symbol: "N", name: "Zahl der Schwingungen", einheit: "", faktor: 1, stellen: 0 },
+  {
+    id: "dt", symbol: "t", name: "Dauer dieser Schwingungen", einheit: "ms", faktor: 1e3, stellen: 3, modus: "ablesen", ablesart: "allgemein",
+    ableseHinweis: "Zähle die Kästchen vom linken Rand bis zum Maximum nach N Schwingungen und rechne mit der Zeit pro Kästchen. Bei kleinerer Zeit pro Kästchen ist die Kurve breiter.",
+  },
+];
+const misstFrequenz = (z: SchwingZustand): boolean => z.betrieb === 0 && z.ablesen === 3;
 
 export const SCHWING_SPALTEN: SpaltenDef[] = [
   { id: "C", symbol: "C", name: "Kapazität", einheit: "µF", faktor: 1e6, stellen: 2 },
@@ -101,6 +112,20 @@ const auswertungen: AuswertungDef[] = [
       return { symbol: "L", name: "Induktivität der Spule", wert: L_BEREICH(fit, "T2"), einheit: "H", anzeige: { einheit: "mH", faktor: 1e3 } };
     },
   },
+  {
+    id: "t-N",
+    titel: "$t$ gegen $N$",
+    hinweis: "Jede Schwingung dauert gleich lang. Die Steigung der Ursprungsgeraden ist die Dauer $T$ einer Schwingung, und es gilt $f = \\frac{1}{T}$. Rechne $T$ dafür in Sekunden um.",
+    x: { symbol: "N", einheit: "", faktor: 1 },
+    y: { symbol: "t", einheit: "ms", faktor: 1e3 },
+    steigungEinheit: "ms",
+    modell: "proportional",
+    punkte: (zeilen) => zeilen.map((z) => [z.werte.N!, z.werte.dt!] as [number, number]),
+    ergebnis: (fit) => {
+      if (!(fit.params[0]! > 0)) return { fehler: "Die Steigung ist nicht positiv." };
+      return { symbol: "f", name: "Frequenz des Schwingkreises", wert: 1 / fit.params[0]!, einheit: "Hz" };
+    },
+  },
 ];
 
 const de = (v: number, stellen: number) => v.toFixed(stellen).replace(".", ",");
@@ -126,6 +151,7 @@ export const SCHWINGKREIS: SimDef = {
   /** Wo das Level das Ablesen verlangt, ist T eine Ablese-Spalte. Ohne Ablesen (Standard, Aufgaben der Aufgabenwelt) bleibt alles wie bisher. */
   spaltenFuer(this: SimDef, zs) {
     if (misstResonanz(normalisiere(zs))) return SCHWING_SPALTEN_RESONANZ;
+    if (misstFrequenz(normalisiere(zs))) return SCHWING_SPALTEN_FREQUENZ;
     if (normalisiere(zs).ablesen === 0) return this.spalten;
     let a = ableseSpaltenCache.get(this.spalten);
     if (!a) { a = mitAblesen(this.spalten); ableseSpaltenCache.set(this.spalten, a); }
@@ -134,7 +160,7 @@ export const SCHWINGKREIS: SimDef = {
   ansichten: [{ id: "schaltung", name: "Schaltung" }],
   auswertungen,
   // Die Resonanz-Auswertung gehört zur Messung mit Generator, die beiden anderen zur freien Schwingung
-  auswertungGilt: (id, zs) => (id === "f-C") === misstResonanz(normalisiere(zs)),
+  auswertungGilt: (id, zs) => (misstFrequenz(normalisiere(zs)) ? id === "t-N" : id !== "t-N" && (id === "f-C") === misstResonanz(normalisiere(zs))),
   start: START,
   daten: {
     titel: "Gerätedaten anzeigen",
@@ -159,6 +185,7 @@ export const SCHWINGKREIS: SimDef = {
   doppelt(zs, tab) {
     const z = normalisiere(zs);
     if (misstResonanz(z)) return tab.zeilen.some((r) => r.werte.C !== undefined && Math.abs(r.werte.C - z.C) < 1e-9 && r.werte.f === z.fG) ? "Diese Einstellung steht schon in der Tabelle." : null;
+    if (misstFrequenz(z)) return tab.zeilen.some((r) => r.werte.N === z.anzahl) ? "Diese Zahl der Schwingungen steht schon in der Tabelle." : null;
     // Mit Ablesen steht in der Zeile, was das Kind abgelesen hat: dann gilt „gleiche Einstellung“, wenn dieser Wert innerhalb der Ablesetoleranz zur Periode passt
     const gleichT = (t: number | undefined) => (z.ablesen > 0 ? t !== undefined && Math.abs(t - periode(z)) <= ableseToleranz(z) : t === ablesen(periode(z)));
     const gleich = tab.zeilen.some((r) => r.werte.C !== undefined && Math.abs(r.werte.C - z.C) < 1e-9 && r.werte.L === induktivitaet(z.n, false) && gleichT(r.werte.T));
@@ -171,6 +198,11 @@ export const SCHWINGKREIS: SimDef = {
     if (z.betrieb === 1) return { ok: false, grund: "Die Periodendauer der freien Schwingung gibt es nur ohne Generator." };
     const T = periode(z);
     if (!Number.isFinite(T)) return { ok: false, grund: "Bei diesem Widerstand schwingt der Kreis nicht mehr." };
+    if (misstFrequenz(z)) {
+      const dauer = z.anzahl * T;
+      if (dauer > fenster(z)) return { ok: false, grund: "So viele Schwingungen passen nicht auf den Schirm. Wähle mehr Zeit pro Kästchen oder weniger Schwingungen." };
+      return { ok: true, werte: { N: z.anzahl, dt: ablesen(dauer) }, ablesen: { dt: { soll: dauer, tol: dauerToleranz(z) } } };
+    }
     // Die Auswertung rechnet nach Thomson (gilt ohne Dämpfung): Ist die gedämpfte Periode mehr als 1 % länger, verfälscht sie L
     if (T > periodeThomson(z) * 1.01) {
       // Liest das Kind selbst ab, soll es die Ursache selbst finden: kein Sollwert

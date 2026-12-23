@@ -1,6 +1,6 @@
 // Kurs „Polarisation“ an der Polarisationsbank: eine Untersuchung zur Frage, warum zwei durchsichtige Filter kein Licht durchlassen und ein dritter dazwischen wieder.
 //   1 Licht hat eine Richtung: zwei Filter, ein Filter allein, Querwelle und Polarisation, unbekanntes Filter (Messauftrag), Laser (freiwillig)
-//   2 Drei Filter und Alltag: das dritte Filter, Spiegelung an Glas, Sonnenbrille und Display
+//   2 Drei Filter und Alltag: das dritte Filter, Anteil von Filter zu Filter (Zeigerbild), Spiegelung an Glas, Sonnenbrille und Display
 //   3 Wie viel kommt durch (eA): Messreihe, Komponente und Quadrat (Malus), ein Zehntel einstellen, mehrere Filter, Mittelfilter einstellen
 //   4 Einzelne Photonen (eA): ein Photon am schrägen Filter, Wahrscheinlichkeit, Messreihe, Superposition oder Gemisch
 import type { ErklaerLevel, KursDef, KursLevel } from "../kern/kurs";
@@ -265,7 +265,7 @@ const L_X: KursLevel = {
     frage: "Du bestimmst die Richtung eines unbekannten Filters aus einer Messreihe. Die Lampe wird während der Messreihe etwas heller. Was bewirkt das?",
     optionen: ["Die Messpunkte passen nicht mehr gut zu einer Kurve.", "Die Richtung von Filter X verschiebt sich um 90°.", "Gar nichts, Helligkeit spielt keine Rolle."],
     richtig: 0,
-    erklaerung: "Dann ist $I_{0}$ nicht bei allen Punkten gleich. Die Punkte streuen, und die bestimmte Richtung wird ungenauer.",
+    erklaerung: "Dann gehören die Punkte nicht zur selben Ausgangshelligkeit. Sie streuen um die Kurve, und die bestimmte Richtung wird ungenauer.",
   },
   kriterien: "Toleranz 8 % um 35°. Sinnvoll: Dunkelstelle suchen, dann 90° verrechnen.",
   musterloesung: { messreihe: [0, 30, 60, 90, 125, 150].map((a3) => ({ a3 })) },
@@ -345,6 +345,28 @@ const L_DREI: KursLevel = {
   },
   kriterien: "Zentrale Fehlvorstellung: Filter wirken wie ein Lattenzaun und nehmen nur weg.",
   musterloesung: { zustand: { f2: true, a2: 45 }, vorhersage: { wahl: 2, begruendung: 1 } },
+};
+
+const E_ANTEIL: ErklaerLevel = {
+  art: "erklaeren",
+  id: "pol-e7-anteil",
+  titel: "Anteil für Anteil",
+  lernziel: "Du erklärst mit einem Zeigerbild, warum ein schräges Filter zwischen gekreuzten Filtern Licht durchlässt (gA).",
+  anknuepfung: "Mit dem Mittelfilter kommt wieder Licht an. Verfolge an Pfeilen, was von der Schwingung nach jedem Filter übrig ist.",
+  bloecke: [
+    { typ: "text", text: "Zeichne die Schwingung als Pfeil. Trifft sie schräg auf ein Filter, fällst du vom Ende des Pfeils ein Lot auf die Durchlassrichtung. Das Stück bis zum Lot ist der Anteil, der durchkommt." },
+    { typ: "bild", bild: "polarisation-anteil", unterschrift: "Von der Lampe aus gesehen. Grau: die Schwingung davor. Orange: der Anteil, der durchkommt." },
+    { typ: "text", text: "Senkrecht schwingendes Licht hat in waagerechter Richtung keinen Anteil. Hinter dem Mittelfilter schwingt das Licht aber schräg, und davon gibt es einen waagerechten Anteil." },
+    { typ: "merke", text: "Von schräg schwingendem Licht lässt ein Filter den Anteil in seiner Durchlassrichtung durch. Danach schwingt es in dieser Richtung, und davon passt wieder ein Anteil zum letzten Filter. Darum kommt mit einem schrägen Filter zwischen gekreuzten Filtern wieder Licht durch." },
+  ],
+  fragen: [
+    {
+      frage: "Filter 1 lässt senkrecht durch, Filter 2 waagerecht. Ein drittes, schräges Filter steht hinter Filter 2 statt zwischen beiden. Was kommt am Ende an?",
+      optionen: ["fast kein Licht", "so viel wie mit dem Filter in der Mitte", "mehr als mit dem Filter in der Mitte"],
+      richtig: 0,
+      erklaerung: "Schon hinter Filter 2 ist fast nichts mehr übrig. Ein Filter dahinter kann davon nur einen Anteil durchlassen, die Reihenfolge zählt also.",
+    },
+  ],
 };
 
 const E_DREI: ErklaerLevel = {
@@ -462,7 +484,7 @@ const E_ALLTAG: ErklaerLevel = {
     { typ: "text", text: "Eine polarisierende Sonnenbrille lässt nur senkrechte Schwingung durch. Das grelle Spiegeln auf Wasser, Straße oder Schnee schwingt waagerecht und wird stark geschwächt." },
     { typ: "text", text: "Ein Flüssigkristallbildschirm sitzt zwischen zwei gekreuzten Filtern. Ohne Spannung drehen die Kristalle die Schwingung um $90^{\\circ}$, das Licht kommt durch. Mit Spannung drehen sie nicht, das Pixel bleibt dunkel." },
     { typ: "bild", bild: "polarisation-pixel", unterschrift: "Ein Pixel mit gekreuzten Filtern und Flüssigkristall." },
-    { typ: "merke", text: "Hinter jedem Filter schwingt das Licht in dessen Richtung. Darum lässt ein schräges Filter zwischen gekreuzten wieder Licht durch.\nAn Glas oder Wasser gespiegeltes Licht ist teilweise polarisiert. Es schwingt vor allem parallel zur spiegelnden Fläche. Sonnenbrille: Ein senkrechtes Filter schwächt die waagerecht polarisierte Spiegelung. Flüssigkristallbildschirm: Zwischen gekreuzten Filtern dreht der Kristall die Schwingungsrichtung oder nicht. So wird jedes Pixel hell oder dunkel." },
+    { typ: "merke", text: "An Glas oder Wasser gespiegeltes Licht ist teilweise polarisiert. Es schwingt vor allem parallel zur spiegelnden Fläche. Sonnenbrille: Ein senkrechtes Filter schwächt die waagerecht polarisierte Spiegelung. Flüssigkristallbildschirm: Zwischen gekreuzten Filtern dreht der Kristall die Schwingungsrichtung oder nicht. So wird jedes Pixel hell oder dunkel." },
   ],
   fragen: [
     {
@@ -687,8 +709,8 @@ export const KURS: KursDef = {
       titel: "Drei Filter und der Alltag",
       lernziel: "Du erklärst das dritte Filter und kennst Anwendungen der Polarisation.",
       frage: "Wie kann ein zusätzliches Filter wieder Licht durchlassen, und wo nutzt man das?",
-      fazit: "Jedes Filter gibt dem Licht seine Richtung, darum hilft das mittlere. Spiegelungen sind teilweise polarisiert, und Bildschirme drehen die Richtung gezielt.",
-      level: [L_DREI, L_GLAS, E_ALLTAG],
+      fazit: "Von schräg schwingendem Licht lässt ein Filter den Anteil in seiner Durchlassrichtung durch, danach schwingt es so, und davon passt wieder ein Anteil zum letzten Filter. Spiegelungen sind teilweise polarisiert, und Bildschirme drehen die Richtung gezielt.",
+      level: [L_DREI, E_ANTEIL, L_GLAS, E_ALLTAG],
     },
     {
       id: "polarisation-malus",

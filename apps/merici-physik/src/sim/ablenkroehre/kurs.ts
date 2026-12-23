@@ -297,9 +297,10 @@ const E_FORMEL: ErklaerLevel = {
   bloecke: [
     { typ: "text", text: "An festen Stellen wächst $y$ proportional zu $U_y$. Mit dem Weg wächst $y$ quadratisch, und größere $U_B$ verkleinern $y$ im umgekehrten Verhältnis." },
     { typ: "bild", bild: "ablenkroehre-bahn", unterschrift: "Verstelle die Spannungen und beobachte, wie sich die Parabel ändert." },
-    { typ: "formel", tex: "y = \\frac{U_y \\cdot x^{2}}{4 \\cdot d \\cdot U_B}", text: "Die drei Zusammenhänge in einer Gleichung, gültig zwischen den Platten. $d$ ist der Plattenabstand. Die Herleitung folgt auf erhöhtem Niveau." },
-    { typ: "text", text: "Der Plattenabstand steckt im Feld $E = \\frac{U_y}{d}$: Je weiter die Platten auseinander, desto schwächer das Feld. Ladung und Masse des Elektrons heben sich heraus." },
-    { typ: "merke", text: "Zwischen den Platten gilt für die Ablenkung $y$ an der Stelle $x$: $y = \\frac{U_y \\cdot x^{2}}{4 \\cdot d \\cdot U_B}$. Dabei ist $U_y$ die Ablenkspannung, $U_B$ die Beschleunigungsspannung und $d$ der Plattenabstand. Die Ablenkung wächst mit $U_y$ und sinkt mit $U_B$. Werden die Teilchen mit derselben Spannung $U_B$ aus der Ruhe beschleunigt, ist die Ablenkung für jede Masse und jeden Ladungsbetrag gleich." },
+    { typ: "text", text: "Setze $t = \\frac{x}{v}$ in $y = \\frac{1}{2} \\cdot a \\cdot t^{2}$ ein. Dazu kommen $a = \\frac{e \\cdot U_y}{m \\cdot d}$ und aus der Energiebilanz $v^{2} = \\frac{2 \\cdot e \\cdot U_B}{m}$. Dann kürzen sich $e$ und $m$." },
+    { typ: "formel", tex: "y = \\frac{1}{2} \\cdot a \\cdot t^{2} = \\frac{1}{2} \\cdot \\frac{e \\cdot U_y}{m \\cdot d} \\cdot \\frac{x^{2} \\cdot m}{2 \\cdot e \\cdot U_B}", text: "Eingesetzt sind die Beschleunigung $a$ quer zu den Platten und die Zeit $t$, mit dem Tempo aus der Energiebilanz. Ladung $e$ und Masse $m$ kürzen sich." },
+    { typ: "formel", tex: "y = \\frac{U_y \\cdot x^{2}}{4 \\cdot d \\cdot U_B}", text: "Ablenkung zwischen den Platten an der Stelle $x$, mit dem Plattenabstand $d$. Auf erhöhtem Niveau leitest du das selbst her." },
+    { typ: "merke", text: "Zwischen den Platten gilt für die Ablenkung $y$ an der Stelle $x$: $y = \\frac{U_y \\cdot x^{2}}{4 \\cdot d \\cdot U_B}$. Dabei ist $U_y$ die Ablenkspannung, $U_B$ die Beschleunigungsspannung und $d$ der Plattenabstand. Die Ablenkung wächst mit $U_y$ und sinkt, wenn $U_B$ oder $d$ größer wird. Werden die Teilchen mit derselben Spannung $U_B$ aus der Ruhe beschleunigt, ist die Ablenkung für jede Masse und jeden Ladungsbetrag gleich." },
   ],
   fragen: [
     {

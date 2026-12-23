@@ -25,6 +25,8 @@ export function runPendelSelftest(fail: Fail) {
   if (normalisiere({ versuch: 2, daempfer: 0 }).daempfer !== 1) fail(w, "Erreger ohne Dämpfer zugelassen");
   const m = PENDEL.messen(normalisiere({ feder: 2, m: 0.2, perioden: 10, stopp: 6.28 }));
   if (!m.ok || !nah(m.werte.T!, 0.628)) fail(w, "Messzeile aus der Stoppuhr");
+  const x = PENDEL.messen(normalisiere({ feder: 4, m: 0.3, perioden: 10, stopp: 8.6 }));
+  if (!x.ok || "D" in x.werte) fail(w, "Feder ohne Aufdruck: Messzeile fehlt oder verrät D");
   if (PENDEL.messen(normalisiere({ stopp: 0 })).ok) fail(w, "Messen ohne gestoppte Zeit");
   if (PENDEL.messen(normalisiere({ feder: 1, m: 0.3, perioden: 10, stopp: 0.2 })).ok) fail(w, "Antippen der Stoppuhr gilt als Messung");
   if (Math.abs(auslenkung(r, 0)) > 1e-9 || !nah(Math.abs(auslenkung({ ...r, fE: f0 }, 40)), Math.abs(auslenkung({ ...r, fE: f0 }, 40 + 1 / f0)), 0.01)) fail(w, "Einschwingen: Start in Ruhe oder Endzustand falsch");

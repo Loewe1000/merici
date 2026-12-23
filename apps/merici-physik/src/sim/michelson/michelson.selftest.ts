@@ -38,6 +38,7 @@ export function runMichelsonSelftest(fail: Fail) {
     const je = 5 * K.lambda[laser]! * 1e6;
     pruefe(`x-N Laser ${laser}`, reihe("x-N", [0, 10, 20, 30].map((N) => ({ laser, x: N * je, strich: N })), "x", 1.5e-6), K.lambda[laser]!, 0.03);
   }
+  pruefe("w-N", reihe("w-N", [0, 3, 6, 9, 12].map((N) => ({ versuch: 3, w: (N / 13.5) * 100, strich: N })), "dT", 0.005), K.stabHub, 0.02);
   pruefe("s-N", reihe("s-N", [0, 1, 2, 3].map((k) => ({ versuch: 1, s: 7.5 + 16 * k, strich: k + 1 })), "s", 8e-4), K.lambdaMw, 0.04);
   pruefe("N-p", reihe("N-p", [0, 10, 20, 30].map((N) => ({ versuch: 2, p: 1013 - (N * 1013) / 42.98, strich: N })), null, 0), K.nLuft, 0.01);
 }

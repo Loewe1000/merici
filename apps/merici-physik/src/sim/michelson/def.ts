@@ -1,7 +1,7 @@
 // Beschreibung des Michelson-Interferometers für den Baukasten: Regler, Messspalten, Auswertungen, Status, Kennzahlen.
 import type { Fit } from "@schule/luecken/src/content/fit";
 import type { AuswertungDef, MessErgebnis, ReglerDef, SimDef, SpaltenDef, Zeile } from "../kern/typen";
-import { K, START, linealMm, maximaZahl, normalisiere, schraubeMm } from "./physik";
+import { K, START, erwaermungK, linealMm, maximaZahl, normalisiere, schraubeMm } from "./physik";
 
 const LICHT = { id: "versuch", in: [0, 2, 3] };
 
@@ -19,17 +19,18 @@ export const MI_REGLER: ReglerDef[] = [
 
 const N_SPALTE: SpaltenDef = { id: "N", symbol: "N", name: "Maxima laut Handzähler", einheit: "", faktor: 1, stellen: 0 };
 const ABLESEN = { modus: "ablesen" as const, ablesart: "allgemein" as const };
+const DT_SPALTE: SpaltenDef = { id: "dT", symbol: "Δϑ", tex: "\\Delta \\vartheta", name: "Erwärmung seit dem Start", einheit: "K", faktor: 1, stellen: 2 };
 const SPALTEN: Record<number, SpaltenDef[]> = {
   0: [N_SPALTE, { id: "x", symbol: "w", name: "Mikrometerschraube", einheit: "mm", faktor: 1000, stellen: 3 }],
   1: [N_SPALTE, { id: "s", symbol: "s", name: "Platte am Maßband", einheit: "mm", faktor: 1000, stellen: 1 }],
-  3: [N_SPALTE],
+  3: [N_SPALTE, DT_SPALTE],
   2: [N_SPALTE, { id: "dp", symbol: "Δp", tex: "\\Delta p", name: "abgepumpter Druck", einheit: "hPa", faktor: 0.01, stellen: 0 }],
 };
 const ABLESE_SPALTEN: Record<number, SpaltenDef[]> = {
   0: [N_SPALTE, { ...SPALTEN[0]![1]!, ...ABLESEN, ableseHinweis: "Lies Hülse plus Trommel ab (in mm, drei Stellen nach dem Komma), bevor du weiterdrehst." }],
   1: [N_SPALTE, { ...SPALTEN[1]![1]!, ...ABLESEN, ableseHinweis: "Lies am Maßband ab, wo die Platte steht (in mm), bevor du sie weiterschiebst." }],
   2: SPALTEN[2]!,
-  3: [N_SPALTE],
+  3: [N_SPALTE, { ...DT_SPALTE, ...ABLESEN, ablesart: "digital" as const, ableseHinweis: "Lies das Thermometer ab (in K, zwei Stellen nach dem Komma), bevor du weiterheizt." }],
 };
 
 const gleich = (zeilen: readonly Zeile[], id: string) => zeilen.every((z) => Math.abs(z.werte[id]! - zeilen[0]!.werte[id]!) <= 1e-12);
@@ -49,15 +50,18 @@ const auswertungen: AuswertungDef[] = [
     ergebnis: (fit: Fit, zeilen) => (gleich(zeilen, "N") || !(fit.params[0]! > 0) ? { fehler: ZAEHLEN } : lambdaErgebnis((2 * fit.params[0]!) / K.hebel, { einheit: "nm", faktor: 1e9 })),
   },
   {
-    // nur für die Prüfung der Musterlösung: Im Level mit dem Stab gibt es keine Tabelle, das Kind zählt und rechnet selbst
     id: "w-N",
-    titel: "Stab",
-    hinweis: "Jedes Maximum steht für eine halbe Wellenlänge Spiegelweg.",
-    x: { symbol: "N", einheit: "", faktor: 1 },
-    y: { symbol: "w", einheit: "%", faktor: 1 },
+    titel: "Maxima gegen Erwärmung",
+    hinweis: "Aufgetragen ist die Zahl der Maxima über der Erwärmung des Stabs. Die Steigung sagt, wie viele Maxima zu jedem Kelvin gehören.",
+    x: { symbol: "Δϑ", tex: "\\Delta \\vartheta", einheit: "K", faktor: 1 },
+    y: { symbol: "N", einheit: "", faktor: 1 },
+    steigungEinheit: "1/K",
     modell: "linear",
-    punkte: (zeilen) => zeilen.map((z) => [z.werte.m!, z.werte.w!] as [number, number]),
-    ergebnis: (_fit: Fit, zeilen) => ({ symbol: "x", name: "Längenänderung", wert: (Math.max(...zeilen.map((z) => z.werte.m!)) * K.lambda[1]!) / 2, einheit: "m" }),
+    punkte: (zeilen) => zeilen.map((z) => [z.werte.dT!, z.werte.N!] as [number, number]),
+    // Längenänderung bis zur Endtemperatur: Maxima je Kelvin mal Erwärmung mal halbe Wellenlänge
+    ergebnis: (fit: Fit, zeilen) => (gleich(zeilen, "dT") || !(fit.params[0]! > 0)
+      ? { fehler: "Heize zwischen den Messungen weiter und zähle mit. Mit nur einer Temperatur gibt es keine Gerade." }
+      : { symbol: "x", name: "Längenänderung bis zur Endtemperatur", wert: (fit.params[0]! * K.stabDT * K.lambda[1]!) / 2, einheit: "m", anzeige: { einheit: "µm", faktor: 1e6 } }),
   },
   {
     id: "s-N",
@@ -76,7 +80,7 @@ const auswertungen: AuswertungDef[] = [
     hinweis: "Trage die Zahl der Maxima über dem abgepumpten Druck auf. Die Steigung sagt, wie viele Maxima zu jedem Hektopascal gehören.",
     x: { symbol: "Δp", tex: "\\Delta p", einheit: "hPa", faktor: 0.01 },
     y: { symbol: "N", einheit: "", faktor: 1 },
-    steigungEinheit: "je hPa",
+    steigungEinheit: "1/hPa",
     modell: "linear",
     punkte: (zeilen) => zeilen.map((z) => [z.werte.dp!, z.werte.N!] as [number, number]),
     ergebnis: (fit: Fit, zeilen) => (gleich(zeilen, "dp") || !(fit.params[0]! > 0)
@@ -104,14 +108,16 @@ export const MICHELSON: SimDef = {
   messen(zs): MessErgebnis {
     const z = normalisiere(zs);
     const N = z.strich;
-    if (z.versuch === 3) return { ok: true, werte: { N, w: z.w, m: maximaZahl(z) } };
+    if (z.versuch === 3) {
+      const dT = erwaermungK(z), werte = { N, dT };
+      return z.ablesen === 1 ? { ok: true, werte, ablesen: { dT: { soll: dT, tol: 0.006 } } } : { ok: true, werte };
+    }
     if (z.versuch === 2) return { ok: true, werte: { N, dp: (K.pAussen - z.p) * 100 } };
     const id = z.versuch === 1 ? "s" : "x";
     const wert = (z.versuch === 1 ? linealMm(z) : schraubeMm(z)) / 1000;
     const werte = { N, [id]: wert };
     return z.ablesen === 1 ? { ok: true, werte, ablesen: { [id]: { soll: wert, tol: z.versuch === 1 ? 8e-4 : 2e-6 } } } : { ok: true, werte };
   },
-  messbar: (zs) => normalisiere(zs).versuch !== 3,
   doppelt: (_zs, tab, m) => (tab.zeilen.some((r) => r.werte.N === m.N) ? "Mit diesem Zählerstand steht schon eine Zeile in der Tabelle. Zähle weiter." : null),
   kennzahlen: (zs) => {
     const z = normalisiere(zs);

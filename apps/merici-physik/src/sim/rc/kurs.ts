@@ -133,7 +133,7 @@ export const RC_LEVEL: KursLevel[] = [
     titel: "Eine Messreihe beim Entladen aufnehmen",
     sim: "rc-kreis",
     aufgabe: "Miss die Entladung möglichst bei $0$, $1$, $2$, $3$, $4$ und $5\\,\\mathsf{s}$: Die Uhr steht am Anfang, mit „Einzelschritt“ rückst du sie weiter. Tippe jeweils auf „Messwert übernehmen“, lies $I$ ab und trage den Wert in µA ein.",
-    setup: { start: { R: 22e3, C: 1e-4, U0: 6, entladen: true, tempo: 1, ablesen: 1 }, gesperrt: ["R", "C", "U0", "entladen", "ablesen"], schema: false, werkzeuge: ["kurven", "tabelle", "auswertung", "geraetedaten"], auswertungen: ["i-t"], ergebnisVerbergen: true },
+    setup: { start: { R: 22e3, C: 1e-4, U0: 6, entladen: true, tempo: 1, ablesen: 1 }, gesperrt: ["R", "C", "U0", "entladen", "ablesen"], schema: false, werkzeuge: ["kurven", "tabelle", "auswertung", "geraetedaten"], auswertungen: ["i-t", "I-t-exp"], ergebnisVerbergen: true },
     anzeigen: ["rc-schaltung", "rc-messer"],
     ziel: { typ: "messreihe", spalte: "t", von: 0, bis: 6, n: 6, beschreibung: "Mindestens sechs verschiedene Zeiten zwischen 0 s und 6 s" },
     tipps: [
@@ -142,7 +142,7 @@ export const RC_LEVEL: KursLevel[] = [
       "Zum Beispiel bei $0\\,\\mathsf{s}$, $1\\,\\mathsf{s}$, $2\\,\\mathsf{s}$, $3\\,\\mathsf{s}$, $4\\,\\mathsf{s}$ und $5\\,\\mathsf{s}$.",
     ],
     lernziel: "Du nimmst eine Messreihe auf, die die ganze Kurve abdeckt.",
-    fragen: { nachher: "Schau in die Auswertung: Passt eine Gerade? Teile dann den Wert bei $2\\,\\mathsf{s}$ durch den bei $0\\,\\mathsf{s}$ und den bei $4\\,\\mathsf{s}$ durch den bei $2\\,\\mathsf{s}$. Was fällt auf, und welche Art von Funktion passt dazu?" },
+    fragen: { nachher: "Wähle in der Auswertung nacheinander beide Kurven: Welche passt besser zu deinen Punkten, und woran siehst du das? Teile dann den Wert bei $2\\,\\mathsf{s}$ durch den bei $0\\,\\mathsf{s}$ und den bei $4\\,\\mathsf{s}$ durch den bei $2\\,\\mathsf{s}$. Was fällt auf?" },
     verstaendnis: {
       frage: "Du misst nur bei $0\\,\\mathsf{s}$, $0{,}1\\,\\mathsf{s}$ und $0{,}2\\,\\mathsf{s}$. Warum reicht das nicht, um $\\tau$ sicher zu bestimmen?",
       optionen: [
@@ -153,7 +153,7 @@ export const RC_LEVEL: KursLevel[] = [
       richtig: 0,
       erklaerung: "$\\tau$ steckt in der Krümmung der Kurve. Erst wenn der Strom deutlich abgenommen hat, siehst du, wie schnell er fällt. Der Anfangsstrom $I_{0} = \\frac{U_{0}}{R}$ sagt nichts über $\\tau$, denn dafür bräuchtest du auch $C$. Und der Strom fließt von Anfang an, die ersten Werte sind nicht nutzlos, sie decken nur zu wenig von der Kurve ab.",
     },
-    kriterien: "Messreihe mit verschiedenen Zeiten; gezählt wird eine Zeile erst, wenn $I$ am Strommesser abgelesen und eingetragen ist (Toleranz zwei Teilstriche). Modellvergleich: Die Auswertung legt eine Gerade durch $I$ gegen $t$, die sichtbar nicht passt. Der gleiche Faktor in gleichen Zeiten spricht für eine exponentielle Regression $I(t) = I_{0} \\cdot \\mathrm{e}^{-\\frac{t}{\\tau}}$.",
+    kriterien: "Messreihe mit verschiedenen Zeiten; gezählt wird eine Zeile erst, wenn $I$ am Strommesser abgelesen und eingetragen ist (Toleranz zwei Teilstriche). Modellvergleich: Die Auswertung bietet eine Gerade und eine Exponentialkurve für $I$ gegen $t$ an. Die Gerade liegt sichtbar daneben, die Kurve geht durch die Punkte. Auch der gleiche Faktor in gleichen Zeiten spricht für die exponentielle Regression $I(t) = I_{0} \\cdot \\mathrm{e}^{-\\frac{t}{\\tau}}$.",
     musterloesung: { messreihe: [0, 1, 2, 3, 4, 5].map((t) => ({ t })) },
   },
   {
@@ -209,7 +209,7 @@ export const RC_LEVEL: KursLevel[] = [
     anknuepfung: "Du kannst $\\tau$ einstellen. Im Labor siehst du aber keine fertige Kurve: Den Ladestrom liest du an einem Zeigerinstrument ab.",
     titel: "Am Messgerät: den Ladestrom ablesen",
     sim: "rc-kreis",
-    aufgabe: "Der Kondensator wird geladen. Miss den Strom zu drei Zeiten zwischen $0\\,\\mathsf{s}$ und $6\\,\\mathsf{s}$: Halte an, tippe auf „Messwert übernehmen“, lies $I$ ab und trage ihn in µA ein, mit mindestens $1{,}9\\,\\mathsf{s}$ Abstand. Öffne dann die Auswertung: Welche Kurve passt durch deine Punkte?",
+    aufgabe: "Der Kondensator wird geladen. Miss den Strom zu drei Zeiten zwischen $0\\,\\mathsf{s}$ und $6\\,\\mathsf{s}$: Halte an, tippe auf „Messwert übernehmen“, lies $I$ ab und trage ihn in µA ein, mit mindestens $1{,}9\\,\\mathsf{s}$ Abstand. Sieh dir danach die Kurve durch deine Punkte an: Nach welcher Zeit ist der Strom laut Auswertung auf $37\\,\\%$ gesunken?",
     setup: { start: { R: 47e3, C: 1e-4, U0: 6, entladen: false, tempo: 1, ablesen: 1 }, gesperrt: ["R", "C", "U0", "entladen", "ablesen"], schema: false, werkzeuge: ["kurven", "tabelle", "auswertung"], auswertungen: ["I-t-exp"] },
     anzeigen: ["rc-schaltung", "rc-messer"],
     ziel: { typ: "messreihe", spalte: "t", von: 0, bis: 6, n: 3, beschreibung: "Drei abgelesene Stromstärken zu verschiedenen Zeiten zwischen 0 s und 6 s" },
@@ -219,7 +219,7 @@ export const RC_LEVEL: KursLevel[] = [
       "Lies den Wert an der Spitze des Zeigers ab, auch zwischen zwei Strichen. Trage ihn in µA ein, mit Komma als Dezimalzeichen. Das Gerät zeigt µA, die Eingabe erwartet µA.",
     ],
     lernziel: "Du liest die Stromstärke beim Laden an einem Zeigerinstrument ab und ermittelst mit einer exponentiellen Regression den Zusammenhang zwischen Zeit und Strom.",
-    fragen: { vorher: "Der Strommesser wählt seinen Messbereich selbst. Warum hilft das beim genauen Ablesen?", nachher: "Nach welcher Zeit $\\tau$ ist der Strom laut Auswertung auf etwa 37 % gesunken? Passt das zu deinen Werten?" },
+    fragen: { vorher: "Der Strommesser wählt seinen Messbereich selbst. Warum hilft das beim genauen Ablesen?", nachher: "Nach der Zeit $\\tau$ aus der Auswertung sollen noch $37\\,\\%$ vom Anfangsstrom fließen. Rechne diesen Wert aus und vergleiche mit deinen Messwerten: Passt er zu ihren Zeiten?" },
     verstaendnis: {
       frage: "Der Strommesser hat den Messbereich bis $100\\,\\mathsf{\\mu A}$ mit 50 kleinen Strichen. Der Zeiger steht auf dem 15. Strich. Welche Stromstärke liest du ab?",
       optionen: ["$30\\,\\mathsf{\\mu A}$", "$15\\,\\mathsf{\\mu A}$", "$0{,}15\\,\\mathsf{\\mu A}$"],
@@ -549,7 +549,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
           "Zur Hälfte, denn $\\tau$ ist die Zeit bis zur Hälfte.",
         ],
         richtig: 0,
-        erklaerung: "Setze $t = \\tau$ in die Formel für $U_{C}(t)$ beim Laden ein. $\\tau$ ist weder die Dauer des ganzen Ladens noch die Zeit bis zur Hälfte: Die Hälfte ist schon früher erreicht, voll ist der Kondensator erst nach etwa $5\\tau$.",
+        erklaerung: "Nach $\\tau$ ist der Strom auf 37 % gesunken. Überlege mit $U_{R} = U_{0} - U_{C}$, welcher Teil der Spannung dann am Kondensator liegt. $\\tau$ ist weder die Dauer des ganzen Ladens noch die Zeit bis zur Hälfte: Die Hälfte ist schon früher erreicht, voll ist der Kondensator erst nach etwa $5\\tau$.",
       },
     ],
     kriterien: "Zeitkonstante $\\tau = R \\cdot C$, Verlauf $\\mathrm{e}^{-\\frac{t}{\\tau}}$ und die Werte 63 % und 37 % als Grundlage für die Level zu $\\tau$ (Einstellen, Fehlersuche). Das Widget zeigt den Strom für $R = 10$ bis $40\\,\\mathsf{k\\Omega}$ und $C = 50$ bis $200\\,\\mathsf{\\mu F}$ bei $6\\,\\mathsf{V}$, die Tangente bei $t = 0$ schneidet die Zeitachse bei $\\tau$. Einige Einstellungen ergeben $\\tau = 2{,}0\\,\\mathsf{s}$, das verlangt das Level „Die Zeitkonstante auf 2,0 s bringen“. Das ist gewollt: Die Erklärung zeigt das Prinzip, das Level verlangt das eigene Einstellen an der Simulation.",
@@ -578,7 +578,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
           "$0\\,\\mathsf{V}$, denn nach $\\tau$ ist die Entladung abgeschlossen.",
         ],
         richtig: 0,
-        erklaerung: "Setze $t = \\tau$ in $U_{C}(t) = U_{0} \\cdot \\mathrm{e}^{-\\frac{t}{\\tau}}$ ein. Das Ergebnis ist das, was noch da ist, nicht das, was schon abgeflossen ist. Die 63 % gehören zum Laden. Ganz entladen ist der Kondensator erst nach etwa $5\\tau$.",
+        erklaerung: "Beim Entladen gilt $I = \\frac{U_{C}}{R}$, also sinkt $U_{C}$ wie der Strom. Welcher Anteil des Stroms ist nach $\\tau$ noch da? Gefragt ist das, was noch da ist, nicht das, was schon abgeflossen ist. Die 63 % gehören zum Laden. Ganz entladen ist der Kondensator erst nach etwa $5\\tau$.",
       },
       {
         frage: "Warum liegen beim Entladen die Kurven von $\\frac{U_{C}}{U_{0}}$ und $\\frac{I}{I_{0}}$ aufeinander?",

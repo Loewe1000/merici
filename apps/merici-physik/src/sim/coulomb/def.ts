@@ -112,7 +112,8 @@ export const COULOMB_SIM: SimDef = {
   doppelt: (_zs, tab, m) => {
     // eine noch nicht abgelesene Zeile trägt hier genau ihren Sollwert: erst sie ausfüllen, dann weiter messen
     const offen = tab.zeilen.find((z) => z.ablesen?.F && z.werte.F === z.ablesen.F.soll);
-    if (offen) return `Trag erst den Wert für r = ${(offen.werte.r! * 100).toFixed(1).replace(".", ",")} cm ein oder lösche die Zeile.`;
+    const zahl = (v: number) => v.toFixed(1).replace(".", ",");
+    if (offen) return `Trag erst den Wert für r = ${zahl(offen.werte.r! * 100)} cm und Q₁ = ${zahl(offen.werte.Q1! * 1e9)} nC ein oder lösche die Zeile.`;
     return tab.zeilen.some((z) => z.werte.r === m.r && z.werte.Q1 === m.Q1 && z.werte.Q2 === m.Q2) ? "Diese Einstellung steht schon in der Tabelle. Ändere den Abstand oder eine Ladung." : null;
   },
   kennzahlen: (zs) => {

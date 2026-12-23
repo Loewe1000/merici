@@ -76,7 +76,7 @@ const AUSW_COS2 = gerade("I-cos2", "$I$ gegen $(\\cos(\\alpha))^{2}$", "Liegen d
 /** Unbekanntes Filter: Kurve der Form cos² durch alle Messpunkte, ihr Scheitel ist α_X */
 const AUSW_RICHTUNG: AuswertungDef = {
   id: "richtung", titel: "$I$ gegen Skalenstellung",
-  hinweis: "Die Kurve hat die Form des Gesetzes von Malus und ist an deine Punkte angepasst. Passen die Punkte zu ihr? Lies $\\alpha_{X}$ selbst ab.",
+  hinweis: "Die Kurve ist an deine Punkte angepasst. Passen die Punkte zu ihr? Lies $\\alpha_{X}$ selbst ab.",
   x: { symbol: "α", tex: "\\alpha", einheit: "°", faktor: 1 }, y: { symbol: "I", einheit: "lx", faktor: 1 },
   modell: "kurve", kurve: cosQuadratKurve, konstant: ["a1"],
   punkte: punkteWinkel,

@@ -59,20 +59,21 @@ function Diagramme({ z, t }: { z: FahrbahnZustand; t: number }) {
 }
 
 function Energie({ z, t }: { z: FahrbahnZustand; t: number }) {
-  // Nach der Schranke bleibt der Stand an der Schranke stehen; v kommt dann aus der gemessenen Verdunkelungszeit, vorher aus der Rechnung
-  const durch = vorbei(z, z.s2, t);
-  const dunkel = durch ? gemesseneDunkelzeit(z, z.s2) : null;
-  const ort = durch ? z.s2 : lage(z, t).s;
+  // Nach der Schranke bleibt der Stand in der Mitte der Fahne stehen: Dorthin gehört v aus der gemessenen Verdunkelungszeit,
+  // also gilt auch die Lageenergie für diesen Ort. Vorher kommt v aus der Rechnung.
+  const mitte = z.s2 + FAHNE / 2;
+  const dunkel = vorbei(z, z.s2, t) ? gemesseneDunkelzeit(z, z.s2) : null;
+  const ort = dunkel === null ? Math.min(mitte, lage(z, t).s) : mitte;
   const v = dunkel === null ? Math.sqrt(2 * beschleunigung(z) * ort) : FAHNE / dunkel;
   const e = energien(z, ort, v);
-  const max = 1.05 * (energien(z, z.s2, 0).lage || 1);
+  const max = 1.05 * (energien(z, mitte, 0).lage || 1);
   return (
     <section className="sp-karte" aria-labelledby="fb-energie">
       <h3 id="fb-energie">Energie</h3>
       <EnergieBalken name="Lage: abgegeben" wert={e.lage} max={max} farbe="#2563eb" />
       <EnergieBalken name="Bewegung: Gleiter" wert={e.gleiter} max={max} farbe="#138a5c" />
       <EnergieBalken name="Bewegung: Zugstück" wert={e.zugstueck} max={max} farbe="#d97706" />
-      {dunkel !== null && <p className="muted small-print"><RichText text="Bewegung berechnet mit $v = \frac{b}{\Delta t}$ aus der gemessenen Verdunkelungszeit." /></p>}
+      {dunkel !== null && <p className="muted small-print"><RichText text="Stand in der Mitte der Fahne, $1\,\mathsf{cm}$ hinter der Schranke. Tempo aus der Verdunkelungszeit: $v = \frac{b}{\Delta t}$" /></p>}
     </section>
   );
 }

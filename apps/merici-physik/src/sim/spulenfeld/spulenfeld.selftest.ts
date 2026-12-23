@@ -4,7 +4,7 @@ import { auswerten } from "../kern/messtabelle";
 import type { Messtabelle } from "../kern/typen";
 import { SPULENFELD } from "./def";
 import { SPULENFELD_LEVEL } from "./kurs";
-import { K, MU0, TARA0, abgeglichen, anzeige, feldAmOrt, langeSpule, nadel, normalisiere, quellenFeld, spuleB } from "./physik";
+import { K, MU0, TARA0, abgeglichen, anzeige, einstellungsKennung, feldAmOrt, langeSpule, nadel, normalisiere, quellenFeld, spuleB } from "./physik";
 
 type Fail = (where: string, message: string) => void;
 
@@ -70,6 +70,13 @@ export function runSpulenfeldSelftest(fail: Fail) {
       }
     }
   }
+  // Feld auf Bestellung: passender Strom gilt, grob daneben oder ohne Nachmessen nicht
+  const e = SPULENFELD_LEVEL.find((x) => x.id === "spf-11-einstellen")!;
+  for (const [I, ok] of [[2.55, false], [2.65, true], [2.7, true], [2.8, false]] as const) {
+    const zustand = { ...levelStart(SPULENFELD, e), I, nach: einstellungsKennung({ N: 300, l: 0.4, I }) };
+    if (pruefeLevel(e, SPULENFELD, { zustand }).ok !== ok) fail(w, `2,5 mT bei ${I} A: erwartet ${ok}`);
+  }
+  if (pruefeLevel(e, SPULENFELD, { zustand: { ...levelStart(SPULENFELD, e), I: 2.65 } }).ok) fail(w, "2,5 mT ohne Nachmessen gilt");
   // „genau 3 mT“: Start zu schwach, zu starkes Feld zählt nicht
   const l = SPULENFELD_LEVEL.find((x) => x.id === "spf-7-nach-mass")!;
   if (pruefeLevel(l, SPULENFELD, { zustand: levelStart(SPULENFELD, l) }).ok) fail(w, "3 mT am Start erreicht");

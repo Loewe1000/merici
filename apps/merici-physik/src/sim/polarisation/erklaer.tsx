@@ -97,6 +97,40 @@ export function KomponenteWidget() {
   );
 }
 
+/** Drei Schritte von der Quelle aus gesehen: senkrecht, Anteil bei 45°, davon der Anteil waagerecht. Ohne Zahlen */
+export function AnteilBild() {
+  const L = 84, cy = 125;
+  // [Durchlassrichtung des Filters, Richtung davor, Länge davor]
+  const stufen = [[0, 0, L], [45, 0, L], [90, 45, L * Math.cos(45 * RAD)]] as const;
+  const namen = [["hinter Filter 1", "senkrecht"], ["Mittelfilter", "schräg"], ["Filter 2", "waagerecht"]];
+  return (
+    <svg viewBox="0 0 480 190" role="img" aria-label="Drei Pfeile: hinter Filter 1 senkrecht. Am schrägen Mittelfilter bleibt davon ein kürzerer schräger Anteil. An Filter 2 bleibt davon ein noch kürzerer waagerechter Anteil." style={bild}>
+      {stufen.map(([filter, davor, l], k) => {
+        const cx = 40 + k * 170;
+        const teil = l * Math.cos((filter - davor) * RAD);
+        const [vx, vy] = punkt(cx, cy, l, davor), [nx, ny] = punkt(cx, cy, teil, filter);
+        const [ax, ay] = punkt(cx, cy, L + 8, filter), [bx, by] = punkt(cx, cy, 16, filter + 180);
+        return (
+          <g key={k}>
+            {k > 0 && <line x1={bx} y1={by} x2={ax} y2={ay} stroke="currentColor" strokeDasharray="6 4" />}
+            {k > 0 && <Pfeil x={cx} y={cy} ex={vx} ey={vy} farbe="#8a93a3" />}
+            {k > 0 && <line x1={vx} y1={vy} x2={nx} y2={ny} stroke="currentColor" strokeDasharray="3 3" />}
+            <Pfeil x={cx} y={cy} ex={nx} ey={ny} farbe="#c77800" />
+            {namen[k]!.map((t, i) => <text key={t} x={cx + 30} y={159 + i * 21} textAnchor="middle" fontSize={18} fill="currentColor">{t}</text>)}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** Zeiger vom Ursprung mit Spitze */
+function Pfeil({ x, y, ex, ey, farbe }: { x: number; y: number; ex: number; ey: number; farbe: string }) {
+  const g = (Math.atan2(ex - x, y - ey) * 180) / Math.PI;
+  const [a, b] = [punkt(ex, ey, 11, g + 152), punkt(ex, ey, 11, g - 152)];
+  return <path d={`M${x},${y} L${ex},${ey} M${a[0]},${a[1]} L${ex},${ey} L${b[0]},${b[1]}`} stroke={farbe} strokeWidth={5} fill="none" strokeLinecap="round" strokeLinejoin="round" />;
+}
+
 /** Drei ideale Filter: Filter 1 bei 0°, Mittelfilter und Filter 2 frei */
 export function KetteWidget() {
   const [b, setB] = useState(45);

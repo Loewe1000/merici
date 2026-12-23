@@ -339,7 +339,7 @@ export function PhaseBild() {
   const px = (x: number) => 60 + x * 360; // x in Wellenlängen
   const R = 30;
   return (
-    <svg className="sp-svg" style={{ maxWidth: 560 }} viewBox="0 0 480 240" role="img" aria-label="Momentbild einer Welle über eine Wellenlänge. Darunter an fünf Orten Zeiger: oben, rechts, unten, links, oben. Jeder ist gegen den vorigen um eine Viertelumdrehung weitergedreht.">
+    <svg className="sp-svg" style={{ maxWidth: 560 }} viewBox="0 0 480 240" role="img" aria-label="Momentbild einer Welle über eine Wellenlänge. Darunter an fünf Orten Zeiger: oben, rechts, unten, links, oben. Jeder ist gegen den vorigen um eine Viertelumdrehung zurückgedreht.">
       <line x1={40} x2={440} y1={60} y2={60} stroke="#8a93a0" />
       <polyline points={linie((x) => Math.cos(2 * Math.PI * x), 0, 1, px, (y) => 60 - R * y)} fill="none" stroke={ORANGE} strokeWidth={3} />
       <Mass x1={px(0)} y1={14} x2={px(1)} y2={14} />
@@ -374,6 +374,14 @@ export function WanneBild() {
   const front = (x1: number, y1: number, x2: number, y2: number, k: string, farbe = BLAU) => <line key={k} x1={x1} y1={y1} x2={x2} y2={y2} stroke={farbe} strokeWidth={2.5} />;
   // Schnittpunkte der Fronten mit der Grenze liegen oben und unten gleich: Abstand L / sin(α)
   const stellen = Array.from({ length: 9 }, (_, i) => -60 + i * (L / Math.sin(alpha)));
+  // Laufrichtung senkrecht zu den Fronten: heller Rand, damit der Pfeil sich von den Fronten abhebt
+  const strahl = (x1: number, y1: number, x2: number, y2: number, k: string) => (
+    <g key={k}>
+      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--surface)" strokeWidth={8} />
+      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={SCHWARZ} strokeWidth={3} />
+      <path d="M 2 0 L -11 -6.5 L -11 6.5 Z" transform={`translate(${x2} ${y2}) rotate(${(Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI})`} fill={SCHWARZ} />
+    </g>
+  );
   const kasten = (x: number, name: string, id: string, kinder: ReactNode) => (
     <g transform={`translate(${x} 0)`}>
       <clipPath id={id}><rect x={0} y={0} width={150} height={150} /></clipPath>
@@ -383,7 +391,7 @@ export function WanneBild() {
     </g>
   );
   return (
-    <svg className="sp-svg" viewBox="0 0 480 180" role="img" aria-label="Drei Bilder von oben. Reflexion: schräge gerade Wellenfronten treffen eine Wand und laufen unter gleichem Winkel zurück. Brechung: Im flachen Wasser liegen die Fronten enger und knicken ab. Beugung: Hinter einem schmalen Spalt breiten sich die Wellen als Halbkreise aus.">
+    <svg className="sp-svg" viewBox="0 0 480 180" role="img" aria-label="Drei Bilder von oben. Reflexion: schräge gerade Wellenfronten treffen eine Wand und laufen unter gleichem Winkel zurück. Brechung: Im flachen Wasser liegen die Fronten enger und knicken ab, die Pfeile für die Laufrichtung verlaufen dort steiler. Beugung: Hinter einem schmalen Spalt breiten sich die Wellen als Halbkreise aus.">
       {kasten(4, "Reflexion", "ww-r", <>
         <rect x={0} y={128} width={150} height={8} fill="var(--ink)" />
         {[0, 1, 2, 3].map((i) => {
@@ -401,8 +409,12 @@ export function WanneBild() {
             {front(x, 75, x - 140 * Math.cos(beta), 75 + 140 * Math.sin(beta), "u")}
           </g>
         ))}
-        <text x={6} y={18}>tief</text>
-        <text x={144} y={142} textAnchor="end">flach</text>
+        {strahl(72 - 46 * Math.sin(alpha), 75 - 46 * Math.cos(alpha), 72, 75, "ein")}
+        {strahl(72, 75, 72 + 54 * Math.sin(beta), 75 + 54 * Math.cos(beta), "gebrochen")}
+        <rect x={3} y={4} width={38} height={21} rx={4} fill="var(--surface)" />
+        <text x={8} y={19}>tief</text>
+        <rect x={96} y={126} width={51} height={21} rx={4} fill="var(--surface)" />
+        <text x={143} y={142} textAnchor="end">flach</text>
       </>)}
       {kasten(326, "Beugung", "ww-s", <>
         {[0, 1, 2].map((i) => front(0, 62 - i * L, 150, 62 - i * L, `e${i}`))}

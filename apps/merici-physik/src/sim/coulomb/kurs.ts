@@ -8,21 +8,37 @@ const FEST = [...VERSTECKT, "t"];
 
 const L_FELDKRAFT: KursLevel = {
   id: "coul-11-kraft-je-ladung",
-  titel: "Messreihe: Kraft je Ladung",
+  titel: "Messauftrag: Kraft je Ladung",
   sim: "coulomb",
+  messauftrag: true,
   lernziel: "Du bestimmst aus Kraftmessungen, wie viel Kraft an einem Ort auf jede Ladungseinheit wirkt (gA).",
   anknuepfung: "Ladungen ziehen sich an oder stoßen sich ab, ohne sich zu berühren. Wie stark wirkt Kugel 2 an einem festen Ort?",
-  aufgabe: "Kugel 2 und der Abstand bleiben fest. Lade Kugel 1 mit vier verschiedenen Spannungen und miss jedes Mal die Kraft. Wie viel Kraft kommt an diesem Ort auf jede Ladung? Gib die Steigung in $\\mathsf{\\frac{kN}{C}}$ an. Die Auswertung nennt sie in $\\mathsf{\\frac{mN}{nC}}$, dabei gilt $1\\,\\mathsf{\\frac{mN}{nC}} = 1000\\,\\mathsf{\\frac{kN}{C}}$.",
-  setup: { start: { r: 0.12, U1: 5000, U2: 15000 }, gesperrt: [...FEST, "r", "U2", "minus"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["F-Q1"], ergebnisVerbergen: true },
+  aufgabe: "Kugel 2 ist mit $15\\,\\mathsf{kV}$ geladen. Wie viel Kraft wirkt $12\\,\\mathsf{cm}$ von ihr entfernt auf jede Ladungseinheit? Miss mit Kugel 1 mindestens vier Werte und trag jede abgelesene Kraft sofort ein. Antworte in $\\mathsf{\\frac{kN}{C}}$, dabei gilt $1\\,\\mathsf{\\frac{mN}{nC}} = 1000\\,\\mathsf{\\frac{kN}{C}}$.",
+  messplan: [
+    {
+      frage: "Was veränderst du von Messung zu Messung?",
+      optionen: ["die Ladung der Kugel 1", "die Ladung der Kugel 2", "den Abstand der Kugeln"],
+      richtig: 0,
+      erklaerung: "Gefragt ist nach einer festen Stelle neben einer fest geladenen Kugel 2. Ändere das, worauf dort die Kraft wirkt.",
+    },
+    {
+      frage: "Was hältst du fest?",
+      optionen: ["Kugel 2 und den Abstand", "Kugel 1 und den Abstand", "Kugel 1 und Kugel 2"],
+      richtig: 0,
+      erklaerung: "Fest bleiben muss alles, was bestimmt, wie stark an der gefragten Stelle gewirkt wird: wer wirkt und von wie weit.",
+    },
+  ],
+  setup: { start: { r: 0.12, U1: 5000, U2: 15000, ablesen: 1 }, gesperrt: [...FEST, "minus"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["F-Q1"], ergebnisVerbergen: true },
   anzeigen: ["co-sensor"],
   ziel: {
     typ: "ergebnis", groesse: "F/Q₁", wert: 20450, relTol: 0.04, einheit: "N/C", anzeige: { einheit: "kN/C", faktor: 0.001 }, auswertung: "F-Q1", mindest: 4,
   },
   tipps: [
-    "Vergleiche zwei Zeilen: Was passiert mit der Kraft, wenn die Ladung der Kugel 1 doppelt so groß ist?",
+    "Prüfe die Stelle: Die Mitten sind $12\\,\\mathsf{cm}$ auseinander, Kugel 2 hat $15\\,\\mathsf{kV}$. Was passiert mit der Kraft, wenn die Ladung der Kugel 1 doppelt so groß ist?",
     "Die Steigung der Geraden $F$ über $Q_{1}$ sagt, wie viel Kraft auf jede Ladungseinheit kommt. Du kannst auch $F$ durch $Q_{1}$ teilen.",
     "Es ist $1\\,\\mathsf{\\frac{mN}{nC}} = 1000\\,\\mathsf{\\frac{kN}{C}}$. Eine Steigung von $0{,}005\\,\\mathsf{\\frac{mN}{nC}}$ sind also $5\\,\\mathsf{\\frac{kN}{C}}$.",
   ],
+  fragen: { nachher: "Der Kraftsensor zeigt nur auf $0{,}01\\,\\mathsf{mN}$ an. Bei welcher deiner Messungen stört das am meisten, und welche Ladungen würdest du deshalb wählen?" },
   verstaendnis: {
     frage: "Du lädst Kugel 2 stärker und wiederholst die Messreihe. Was ändert sich?",
     optionen: ["Die Gerade wird steiler.", "Die Gerade bleibt genau gleich.", "Die Gerade beginnt nicht mehr bei null."],
@@ -361,7 +377,7 @@ const E_FELD: ErklaerLevel = {
   lernziel: "Du beschreibst das elektrische Feld durch die Kraft auf eine Probeladung, skizzierst Feldlinienbilder und erklärst den faradayschen Käfig (gA).",
   anknuepfung: "Die Kraft je Ladung hängt nicht davon ab, wie stark du Kugel 1 lädst. Sie gehört also zum Ort.",
   bloecke: [
-    { typ: "text", text: "Jede Ladung $Q$ erzeugt um sich ein **elektrisches Feld**. Eine **Probeladung** $q$ spürt darin die Kraft $F$. Wie stark das Feld an einem Ort ist, sagt die **Feldstärke** $E = \\frac{F}{q}$: Kraft pro Ladung.\nIn deiner Messung war Kugel 2 die Ladung $Q$ und Kugel 1 die Probeladung $q$. Deine Steigung von etwa $20\\,\\mathsf{\\frac{kN}{C}}$ war also die Feldstärke an diesem Ort. Eine Probeladung wählt man möglichst klein, damit sie die Ladungen, die das Feld erzeugen, nicht verschiebt." },
+    { typ: "text", text: "Jede Ladung $Q$ erzeugt um sich ein **elektrisches Feld**. Eine **Probeladung** $q$ spürt darin die Kraft $F$. Wie stark das Feld an einem Ort ist, sagt die **Feldstärke** $E = \\frac{F}{q}$: Kraft pro Ladung.\nIn deiner Messung war Kugel 2 die Ladung $Q$ und Kugel 1 die Probeladung $q$. Deine Steigung von etwa $20\\,\\mathsf{\\frac{kN}{C}}$ war also die Feldstärke an diesem Ort. Eine Probeladung wählt man möglichst klein, damit sie die Ladungen, die das Feld erzeugen, nicht verschiebt.\nDeine Kugel 1 war dafür nicht besonders klein geladen. Bei $12\\,\\mathsf{cm}$ Abstand verschieben sich die Ladungen aber nur wenig, die Kraft ändert sich dadurch um wenige Prozent." },
     { typ: "bild", bild: "coulomb-probe", unterschrift: "Setze die Probeladung an verschiedene Orte und ändere $q$. Der gestrichelte Pfeil zeigt $\\frac{F}{q}$." },
     { typ: "text", text: "Die Feldstärke zeigt in die Richtung der Kraft auf eine **positive** Probeladung. **Feldlinien** zeichnen diese Richtung nach." },
     { typ: "bild", bild: "coulomb-feldlinien", unterschrift: "Die Linien beginnen bei Plus und enden bei Minus. Je dichter, desto stärker das Feld. Bei mehreren Ladungen addieren sich die Felder wie Pfeile." },

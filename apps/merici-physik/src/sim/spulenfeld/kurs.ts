@@ -1,11 +1,11 @@
 // Kurs „Magnetfelder ausmessen“ am Magnetfeld-Labor: eine Untersuchung zur Frage, wie man ein Magnetfeld genau so stark baut, wie man es braucht.
 //   1 Felder sichtbar machen: Kompass am Draht, Feldlinien und Faustregel, Spule als Magnet (auch mit Stabmagnet und Spänen)
 //   2 Eine Zahl fürs Feld: Flussdichte und Hallsonde, Sonde abgleichen und ausrichten, Feld entlang der Achse
-//   3 Was das Feld stark macht: B und I (Messauftrag), Länge und Windungen, Eisenkern und Permeabilitätszahl
+//   3 Was das Feld stark macht: B und I (Messauftrag), Feld auf Bestellung, Länge und Windungen, Eisenkern und Permeabilitätszahl
 //   4 Das Feld berechnen (eA): Formel der langen Spule, 3 mT herstellen und nachmessen, Windungszahl der Spule X (Messauftrag)
 //   5 Genau hinsehen (eA): kurze Spulen, magnetische Feldkonstante (Messauftrag)
 import type { ErklaerLevel, KursDef, KursLevel } from "../kern/kurs";
-import { K, MU0, TARA0, einstellungsKennung } from "./physik";
+import { K, MU0, TARA0, einstellungsKennung, spuleB } from "./physik";
 
 /** Regler, die in den Messbank-Leveln feststehen */
 const TISCHSPERRE = ["quelle"];
@@ -148,7 +148,7 @@ const E_FLUSSDICHTE: ErklaerLevel = {
     { typ: "bild", bild: "spulenfeld-spule", unterschrift: "Spule mit 16 Windungen: Feldlinien von oben, Stromrichtung von vorn." },
     { typ: "merke", text: "Feld einer Spule: Die Feldlinien sind geschlossen. Innen laufen sie parallel und dicht (das Feld ist gleichmäßig), außen wie beim Stabmagneten. Nordende mit der rechten Faust: Die gekrümmten Finger zeigen in die technische Stromrichtung der Windungen, dann zeigt der Daumen zum Nordende." },
     { typ: "text", text: "Die Stärke heißt magnetische Flussdichte $B$. Ihre Einheit ist das Tesla ($\\mathsf{T}$). Das Erdfeld hat etwa $0{,}05\\,\\mathsf{mT}$, ein kleiner Magnet am Pol etwa $100\\,\\mathsf{mT}$." },
-    { typ: "text", text: "$B$ hat die Richtung der Feldlinien. Festgelegt ist $B$ über die Kraft $F$ auf ein Leiterstück der Länge $l$ (die Länge im Feld) quer zum Feld, in dem der Strom $I$ fließt:\n$B = \\frac{F}{I \\cdot l}$\nDiese Kraft misst eine Stromwaage.\nHier misst du $B$ mit einer Hallsonde, einem flachen Plättchen. Sie spürt nur den Anteil des Feldes, der senkrecht durch die Fläche geht." },
+    { typ: "text", text: "$B$ hat die Richtung der Feldlinien. Festgelegt ist $B$ über die Kraft $F$ auf ein Leiterstück der Länge $l$ (die Länge im Feld) quer zum Feld, in dem der Strom $I$ fließt:\n$B = \\frac{F}{I \\cdot l}$\n$I$ und $l$ gehören hier zum Leiterstück im Feld, nicht zur Spule. Die Kraft $F$ wächst mit beiden, deshalb hängt $B$ nicht davon ab. Messen kann man $F$ mit einer Stromwaage.\nDu misst $B$ mit einer Hallsonde, einem flachen Plättchen. Sie spürt nur den Anteil des Feldes, der senkrecht durch die Fläche geht." },
     { typ: "bild", bild: "spulenfeld-hall", unterschrift: "n ist die Senkrechte auf dem Plättchen." },
     { typ: "merke", text: "Flussdichte $B$: Stärke und Richtung eines Magnetfelds, Einheit $\\mathsf{T}$. Die Hallsonde zeigt den vollen Wert, wenn ihr Plättchen quer zu den Feldlinien steht. Schräg zeigt sie $B \\cdot \\cos(\\alpha)$, mit $\\alpha$ zwischen Feld und Senkrechter auf dem Plättchen. Vor dem Messen wird sie ohne Strom auf null gestellt (Nullabgleich)." },
   ],
@@ -263,12 +263,13 @@ const L_STROM: KursLevel = {
   titel: "Messauftrag: Flussdichte und Strom",
   sim: "spulenfeld",
   messauftrag: true,
-  lernziel: "Du zeigst mit einer eigenen Messreihe, dass die Flussdichte in der Spule proportional zum Strom ist (gA).",
+  lernziel: "Du zeigst mit einer eigenen Messreihe, dass die Flussdichte in der Spule proportional zum Strom ist, und bestimmst, wie viel jedes Ampere bringt (gA).",
   anknuepfung: "In der Mitte ist das Feld gleichmäßig. Wie ändert es sich, wenn du am Netzgerät drehst?",
-  aufgabe: "Wie hängt $B$ in der Spulenmitte vom Strom ab? Netzgerät und abgeglichene Hallsonde stehen bereit. Nimm mindestens vier Messwerte nach deinem Messplan und sieh dir das Diagramm an.",
-  setup: { start: { versuch: 1, spule: 0, N: 300, l: 0.4, I: 0, x: 0, winkel: 0, tara: TARA0, ablesen: 1 }, gesperrt: ["x", "winkel", "kern", "tara"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["B-I"], ergebnisVerbergen: true },
+  aufgabe: "Wie hängt $B$ in der Spulenmitte vom Strom ab? Netzgerät und abgeglichene Hallsonde stehen bereit. Nimm mindestens vier Messwerte nach deinem Messplan. Gib dann an, wie viel Millitesla jedes Ampere bringt.",
+  setup: { start: { versuch: 1, spule: 0, N: 300, l: 0.4, I: 0, x: 0, winkel: 0, tara: TARA0, ablesen: 1 }, gesperrt: ["x", "winkel", "kern", "tara"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["B-I-s"], ergebnisVerbergen: true, steigungVerbergen: true },
   anzeigen: ["sf-tesla"],
-  ziel: { typ: "kontrollreihe", spalte: "B", von: 0.0002, bis: 0.02, n: 4, konstant: ["N", "l"], konstantEinstellung: ["x"], beschreibung: "Vier abgelesene Werte bei verschiedenen Strömen an derselben Spule" },
+  // Steigung der langen Spule bei 300 Windungen auf 40 cm, in T/A
+  ziel: { typ: "ergebnis", groesse: "s", wert: spuleB(300, 0.4, 1, 0), relTol: 0.05, einheit: "T/A", anzeige: { einheit: "mT/A", faktor: 1000 }, auswertung: "B-I-s", mindest: 4 },
   messplan: [
     { frage: "Was veränderst du von Messung zu Messung?", optionen: ["den Strom $I$", "Strom und Windungszahl zugleich", "nichts, ich wiederhole nur"], richtig: 0, erklaerung: "Du brauchst eine Größe, die du gezielt änderst. Ändern sich zwei zugleich oder gar keine, erkennst du keinen Zusammenhang." },
     { frage: "Was hältst du dabei fest?", optionen: ["die Spule und den Ort der Sonde", "den Strom und die Spule", "nur die Länge der Spule"], richtig: 0, erklaerung: "Der Strom ist das, was du veränderst. Fest bleiben muss alles andere, was auf die Anzeige wirken kann." },
@@ -277,17 +278,48 @@ const L_STROM: KursLevel = {
   tipps: [
     "Stelle zuerst einen Strom ein, tippe auf „Messwert übernehmen“ und lies dann die Zahl am Teslameter ab.",
     "Nimm Ströme, die weit auseinander liegen, zum Beispiel ungefähr $1$, $2$, $3$ und $4\\,\\mathsf{A}$.",
-    "Trage in der Tabelle genau die Zahl der Anzeige ein. Komma und zwei Nachkommastellen gehören dazu.",
+    "Trage die Anzeige mit allen Ziffern ein. Lies dann an der Geraden ab: Sind es zum Beispiel bei $4\\,\\mathsf{A}$ genau $2{,}0\\,\\mathsf{mT}$, bringt jedes Ampere $0{,}50\\,\\mathsf{mT}$.",
   ],
-  fragen: { nachher: "Lies aus dem Diagramm: Wie viele Millitesla bringt jedes Ampere?" },
+  fragen: { nachher: "Die letzte Stelle am Teslameter ist auf etwa $0{,}01\\,\\mathsf{mT}$ unsicher. Bei welchem deiner Ströme macht das anteilig am meisten aus? Was folgt daraus für die Wahl der Ströme?" },
   verstaendnis: {
     frage: "Bei $2\\,\\mathsf{A}$ zeigt das Teslameter $1{,}9\\,\\mathsf{mT}$. Was zeigt es bei $3\\,\\mathsf{A}$ an derselben Stelle?",
     optionen: ["etwa $2{,}9\\,\\mathsf{mT}$", "etwa $3{,}8\\,\\mathsf{mT}$", "etwa $4{,}3\\,\\mathsf{mT}$"],
     richtig: 0,
     erklaerung: "$B$ ist proportional zum Strom: Das $1{,}5$-fache an Strom gibt das $1{,}5$-fache an Flussdichte.",
   },
-  kriterien: "Messen am Gerät, Ursprungsgerade erkennen. Ablesetoleranz: eine halbe Stelle.",
+  kriterien: "Messen am Gerät, Ursprungsgerade erkennen, Steigung bestimmen (auf 5 %). Messunsicherheit: Bei kleinen Strömen wiegt die letzte Stelle am meisten.",
   musterloesung: { messreihe: [{ I: 1 }, { I: 2 }, { I: 3 }, { I: 4 }] },
+};
+
+const L_EINSTELLEN: KursLevel = {
+  id: "spf-11-einstellen",
+  titel: "Ein Feld auf Bestellung",
+  sim: "spulenfeld",
+  lernziel: "Du liest aus deiner Messung ab, welcher Strom ein gewünschtes Feld erzeugt, stellst ihn ein und prüfst nach (gA).",
+  anknuepfung: "Du weißt jetzt, wie viel Feld jedes Ampere bringt. Damit kannst du auch rückwärts gehen: vom gewünschten Feld zum Strom.",
+  aufgabe: "Du brauchst in der Spulenmitte $2{,}5\\,\\mathsf{mT}$, mit derselben Spule wie eben. Bestimme aus deiner Messung den nötigen Strom und stelle ihn ein. Das Teslameter ist noch nicht angeschlossen. Prüfe zum Schluss mit „Nachmessen“.",
+  setup: { start: { versuch: 1, spule: 0, N: 300, l: 0.4, I: 0, x: 0, winkel: 0, tara: TARA0, tesla: false }, gesperrt: ["N", "l", "x", "winkel", "kern", "tara"], schema: false, werkzeuge: [] },
+  anzeigen: ["sf-tesla"],
+  ziel: {
+    typ: "zustand",
+    bedingungen: [
+      { groesse: "B", wert: 0.0025, tol: 0.00004, beschreibung: "Das Feld soll 2,5 mT stark sein", zuViel: "Das Feld ist zu stark, stelle weniger Strom ein", zuWenig: "Das Feld ist zu schwach, stelle mehr Strom ein" },
+      { groesse: "nachgemessen", ist: true, beschreibung: "Du sollst bei deiner Einstellung nachgemessen haben" },
+    ],
+  },
+  tipps: [
+    "Deine Steigung sagt, wie viel Millitesla jedes Ampere bringt. Weißt du sie nicht mehr, stelle $1\\,\\mathsf{A}$ ein und drücke „Nachmessen“.",
+    "Frage dich, wie oft der Beitrag von einem Ampere in $2{,}5\\,\\mathsf{mT}$ passt.",
+    "Ein Beispiel: Bringt jedes Ampere $0{,}50\\,\\mathsf{mT}$, braucht man für $2{,}0\\,\\mathsf{mT}$ genau $4\\,\\mathsf{A}$. Rechne so mit deiner Steigung und $2{,}5\\,\\mathsf{mT}$.",
+  ],
+  verstaendnis: {
+    frage: "Wann darfst du den Strom nicht mehr aus deiner Geraden ablesen?",
+    optionen: ["wenn die Sonde am Spulenende sitzt", "wenn du den Strom vorher nicht gemessen hast", "wenn du das Netzgerät neu eingeschaltet hast"],
+    richtig: 0,
+    erklaerung: "Die Gerade gilt für diese Spule und diesen Ort der Sonde. Zwischen den Messwerten darfst du ablesen, und Ausschalten ändert nichts.",
+  },
+  kriterien: "Die eigene Messung rückwärts nutzen, ohne Formel: Strom bestimmen, einstellen, nachmessen.",
+  musterloesung: { zustand: { I: 2.65, nach: einstellungsKennung({ N: 300, l: 0.4, I: 2.65 }) } },
 };
 
 const L_LAENGE: KursLevel = {
@@ -345,7 +377,7 @@ const E_FORMEL: ErklaerLevel = {
   art: "erklaeren",
   id: "spf-e3-formel",
   titel: "Die Formel der langen Spule",
-  lernziel: "Du berechnest die Flussdichte in einer langen Spule aus Strom, Windungszahl und Länge (gA).",
+  lernziel: "Du berechnest die Flussdichte in einer langen Spule aus Strom, Windungszahl und Länge (eA).",
   anknuepfung: "Mehr Strom, mehr Feld. Weniger Windungen je Länge, weniger Feld. Das passt in eine Gleichung.",
   bloecke: [
     { typ: "text", text: "Du hast gesehen: $B$ ist proportional zu $I$. Und es kommt darauf an, wie dicht die Windungen liegen, also auf $\\frac{N}{l}$: Ein Drittel der Windungen gab ein Drittel des Felds." },
@@ -626,7 +658,7 @@ export const KURS: KursDef = {
       lernziel: "Du beschreibst, wie die Flussdichte von Strom, Windungszahl, Länge und Eisenkern abhängt (gA).",
       frage: "Wovon hängt ab, wie stark das Feld in der Spule ist?",
       fazit: "$B$ wächst mit dem Strom und der Windungszahl, sinkt mit der Länge, und ein Eisenkern vervielfacht es. So stellst du ein Feld passend ein.",
-      level: [L_STROM, L_LAENGE, L_KERN, E_EISEN],
+      level: [L_STROM, L_EINSTELLEN, L_LAENGE, L_KERN, E_EISEN],
     },
     {
       id: "spulenfeld-formel",
@@ -649,4 +681,4 @@ export const KURS: KursDef = {
   ],
 };
 
-export const SPULENFELD_LEVEL: KursLevel[] = [L_DRAHT, L_SPULE, L_SONDE, L_ACHSE, L_STROM, L_LAENGE, L_NACH_MASS, L_KERN, L_WINDUNGEN, L_MU0];
+export const SPULENFELD_LEVEL: KursLevel[] = [L_DRAHT, L_SPULE, L_SONDE, L_ACHSE, L_STROM, L_EINSTELLEN, L_LAENGE, L_NACH_MASS, L_KERN, L_WINDUNGEN, L_MU0];

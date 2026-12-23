@@ -102,7 +102,7 @@ const L_SICHTBAR: KursLevel = {
   titel: "Den Strahl sichtbar machen",
   sim: "fadenstrahlrohr",
   lernziel: "Du erkennst, dass ein Strahl nur entsteht, wenn Elektronen austreten und schnell genug sind, um das Restgas zum Leuchten zu bringen (gA).",
-  anknuepfung: "Ein Elektron passt auf keine Waage. Vielleicht verrät es seine Masse, wenn du es in Bewegung bringst und ablenkst: Dafür brauchst du zuerst einen Strahl.",
+  anknuepfung: "Ein Elektron passt auf keine Waage. Was es trotzdem verrät, zeigt sich, wenn du es in Bewegung bringst und ablenkst: Dafür brauchst du zuerst einen Strahl.",
   aufgabe: "Vor dir steht das Fadenstrahlrohr: ein Glaskolben mit wenig Wasserstoffgas, darin eine Elektronenkanone. Noch ist nichts zu sehen. Stelle den Versuch so ein, dass ein Strahl leuchtet.",
   setup: { start: { heizung: false, U: 0, I: 0, umgepolt: false, winkel: 90 }, gesperrt: ["I", "umgepolt", "winkel", ...FEHLERQUELLEN], schema: false, werkzeuge: [] },
   anzeigen: [],
@@ -476,7 +476,7 @@ const L_MESSREIHE: KursLevel = {
     richtig: 1,
     erklaerung: "Der Radius hängt von $U_B$ und von $I$ ab, $r \\sim \\frac{\\sqrt{U_B}}{I}$. Änderst du beide zugleich, kann sich ihre Wirkung aufheben. Deshalb ändert man in einer Messreihe nur eine Größe und hält die anderen fest.",
   },
-  kriterien: "Kontrollreihe: mindestens fünf abgelesene Radien (3 bis 7,5 cm) bei gleichem Spulenstrom, Spannung beliebig. Der Spulenstrom ist frei; wechselt er zwischen den Zeilen, zählt nur die größte Gruppe mit gleichem Strom und die Meldung nennt die gewechselte Größe. Die Auswertung zeigt die Steigung, das Ergebnis für die spezifische Ladung folgt erst im nächsten Schritt.",
+  kriterien: "Kontrollreihe: mindestens fünf abgelesene Radien (3 bis 7,5 cm) bei gleichem Spulenstrom, Spannung beliebig. Der Spulenstrom ist frei; wechselt er zwischen den Zeilen, zählt nur die größte Gruppe mit gleichem Strom und die Meldung nennt die gewechselte Größe. Die Auswertung zeigt die Steigung, aber keine spezifische Ladung: Diese wird erst im Teil für das erhöhte Niveau bestimmt.",
   musterloesung: { messreihe: [{ U: 100 }, { U: 150 }, { U: 200 }, { U: 250 }, { U: 300 }] },
 };
 
@@ -568,7 +568,7 @@ const L_ABLESEN: KursLevel = {
   titel: "Ablesen üben: Radius an der Skala",
   sim: "fadenstrahlrohr",
   lernziel: "Du liest den Durchmesser des Kreises an einer Skala mit Millimeterteilung ab und rechnest daraus den Radius (gA).",
-  anknuepfung: "Im Radius steckt die Masse, also musst du ihn genau messen. Die Marken im Kolben reichen dafür nicht: Du brauchst eine Skala.",
+  anknuepfung: "Um die Regeln für den Radius zu prüfen, musst du ihn genau messen. Die Marken im Kolben reichen dafür nicht: Du brauchst eine Skala.",
   aufgabe: "Hinter dem Strahl steht eine Skala in cm, ein kleiner Strich ist 1 mm. Übernimm drei verschiedene Spannungen in die Tabelle, lies jeweils den Durchmesser $d$ ab und trage den Radius $r = \\frac{d}{2}$ in cm ein.",
   setup: { start: { heizung: true, U: 100, I: 1.5, umgepolt: false, winkel: 90, ablesen: 1 }, gesperrt: ["I", "umgepolt", "winkel", "heizung", ...FEHLERQUELLEN, "ablesen"], schema: false, werkzeuge: ["tabelle"] },
   anzeigen: ["fs-lupe"],
@@ -718,7 +718,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
       { typ: "bild", bild: "fadenstrahl-spulen", unterschrift: "Helmholtzspulen von der Seite gesehen, schematisch. Die Feldlinien im Kolben sind parallel und gleich dicht." },
       { typ: "formel", tex: "B = \\left(\\frac{4}{5}\\right)^{\\frac{3}{2}} \\cdot \\frac{\\mu_{0} \\cdot N \\cdot I}{R}", text: "Feld zwischen den Spulen mit $\\mu_{0} = 1{,}26 \\cdot 10^{-6}\\,\\mathsf{\\frac{V \\cdot s}{A \\cdot m}}$, $N = 130$ Windungen je Spule, Radius $R = 0{,}15\\,\\mathsf{m}$ und Spulenstrom $I$. Bei $I = 1\\,\\mathsf{A}$ ist $B$ etwa $0{,}78\\,\\mathsf{mT}$." },
       { typ: "formel", tex: "\\frac{e}{m} = \\frac{2 \\cdot U_{B}}{r^{2} \\cdot B^{2}}", text: "$U_{B}$ ist die Beschleunigungsspannung, $r$ der Radius und $B$ das Feld. Sie entsteht, wenn du $v$ aus der Kreisbahn in den Energiesatz einsetzt. Mit der Steigung $a$ der Geraden von $r^{2}$ gegen $U_{B}$ wird daraus $\\frac{e}{m} = \\frac{2}{a \\cdot B^{2}}$. Die Gerade nutzt alle Messpunkte." },
-      { typ: "bild", bild: "fadenstrahl-em", unterschrift: "Wähle einen Messpunkt. Der Radius ist auf 1 mm gerundet, wie bei einer Ablesung. Je größer der Kreis, desto weniger streut das Ergebnis." },
+      { typ: "bild", bild: "fadenstrahl-em", unterschrift: "Wähle eine Einstellung. Je größer der Kreis, desto weniger macht ein Ablesefehler von 1 mm beim Ergebnis aus." },
       { typ: "text", text: "Am echten Rohr liegt die Skala hinter dem Strahl. Schaust du schräg darauf, liest du falsch ab: Das heißt Parallaxe. Ein Spiegel hinter der Skala hilft, wenn du den Strahl mit seinem Spiegelbild zur Deckung bringst." },
       { typ: "merke", text: "So wird aus einem Kreis eine Masse. Rechne mit Metern und Tesla.\n1. Berechne $B$ aus dem Spulenstrom.\n2. Lies den Durchmesser $d$ ab und rechne $r = \\frac{d}{2}$.\n3. Trage $r^{2}$ gegen $U_{B}$ auf und bestimme die Steigung $a$.\n4. Berechne $\\frac{e}{m} = \\frac{2}{a \\cdot B^{2}}$.\n5. Teile die bekannte Elementarladung $e = 1{,}60 \\cdot 10^{-19}\\,\\mathsf{C}$ durch $\\frac{e}{m}$. Das Ergebnis ist die Masse $m$." },
     ],
@@ -744,7 +744,7 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
         erklaerung: "Ein Fehler von $1\\,\\mathsf{mm}$ sind bei $r = 3\\,\\mathsf{cm}$ etwa 3 %, bei $r = 6\\,\\mathsf{cm}$ nur etwa 1,5 %. Das Feld ist im ganzen Kolben nahezu gleich, auch bei kleinen Kreisen. Der Energiesatz gilt für jede Spannung.",
       },
     ],
-    kriterien: "Helmholtzfeld $B = \\left(\\frac{4}{5}\\right)^{\\frac{3}{2}} \\cdot \\frac{\\mu_{0} \\cdot N \\cdot I}{R}$, Radius an der Skala ablesen ($r = \\frac{d}{2}$) und $\\frac{e}{m} = \\frac{2}{a \\cdot B^{2}}$ aus der Steigung von $r^{2}$ gegen $U_{B}$. Bereitet das Level „e/m aus der Steigung bestimmen“ vor; die Rechnung dort bleibt dem Kind überlassen. Das Widget rechnet nur einen Einzelpunkt und zeigt den Einfluss der Ablesegenauigkeit.",
+    kriterien: "Helmholtzfeld $B = \\left(\\frac{4}{5}\\right)^{\\frac{3}{2}} \\cdot \\frac{\\mu_{0} \\cdot N \\cdot I}{R}$, Radius an der Skala ablesen ($r = \\frac{d}{2}$) und $\\frac{e}{m} = \\frac{2}{a \\cdot B^{2}}$ aus der Steigung von $r^{2}$ gegen $U_{B}$. Bereitet das Level „e/m aus der Steigung bestimmen“ vor; die Rechnung dort bleibt dem Kind überlassen. Das Widget zeigt nur den prozentualen Einfluss eines Ablesefehlers von 1 mm, ohne einen Wert für $\\frac{e}{m}$ zu verraten.",
   },
   {
     art: "erklaeren",
@@ -816,11 +816,12 @@ const ERKLAER_LEVEL: ErklaerLevel[] = [
     id: "fadenstrahl-e-genau",
     titel: "Schraubenbahn, Masse und Genauigkeit",
     lernziel: "Du fasst die Schraubenbahn und die Bestimmung der Masse zusammen und schätzt ab, wie sich Messfehler auf das Ergebnis auswirken (eA).",
-    anknuepfung: "Du hast die Masse selbst bestimmt. Wie sehr kannst du deinem Wert trauen?",
+    anknuepfung: "Die Bahn wird zur Schraube, weil nur der Anteil quer zum Feld abgelenkt wird. Zum Schluss: Wie genau ist deine Masse aus den Messungen?",
     bloecke: [
       { typ: "text", text: "Startet ein Elektron schräg zum Feld, zerlegst du $v$ in zwei Anteile. Der Anteil senkrecht zum Feld ergibt den Kreis, der Anteil längs des Feldes bleibt unverändert." },
       { typ: "formel", tex: "r = \\frac{m \\cdot v \\cdot \\sin(\\alpha)}{e \\cdot B}", text: "Radius der Schraubenbahn. $\\alpha$ ist der Winkel zwischen der Geschwindigkeit $v$ und dem Feld $B$. Längs des Feldes kommt das Elektron mit $v \\cdot \\cos(\\alpha)$ voran." },
       { typ: "formel", tex: "m = \\frac{e \\cdot r^{2} \\cdot B^{2}}{2 \\cdot U_{B}}", text: "Masse des Elektrons beim senkrechten Start mit der Elementarladung $e = 1{,}60 \\cdot 10^{-19}\\,\\mathsf{C}$, dem Radius $r$, dem Feld $B$ und der Spannung $U_{B}$." },
+      { typ: "text", text: "Vergleiche jetzt mit den Literaturwerten: $\\frac{e}{m} = 1{,}76 \\cdot 10^{11}\\,\\frac{\\mathsf{C}}{\\mathsf{kg}}$ und $m = 9{,}11 \\cdot 10^{-31}\\,\\mathsf{kg}$. Um wie viel Prozent weichen deine Ergebnisse ab?" },
       { typ: "bild", bild: "fadenstrahl-radius", unterschrift: "Der Radius geht quadratisch in die Masse ein. Deshalb lohnt sich genaues Ablesen besonders." },
       { typ: "merke", text: "Schräg zum Feld entsteht eine Schraubenbahn mit $r \\sim \\sin(\\alpha)$.\nBei der Masse zählen $r$ und $B$ quadratisch: $1\\,\\%$ Fehler in $r$ oder $B$ gibt etwa $2\\,\\%$ Fehler in $m$. Ein Fehler in $U_{B}$ geht nur einfach ein." },
     ],
@@ -842,7 +843,7 @@ const erkl = (id: string) => ERKLAER_LEVEL.find((l) => l.id === id)!;
 export const KURS: KursDef = {
   beschreibung: "Du erzeugst einen Elektronenstrahl, lenkst ihn im Magnetfeld auf eine Kreisbahn und bestimmst aus dem Kreis die Masse des Elektrons.",
   leitfrage: "Was verrät eine Kreisbahn über ein Elektron, das man auf keine Waage legen kann?",
-  antwort: "Die Lorentzkraft zwingt schnelle Elektronen im Magnetfeld auf einen Kreis mit dem Radius $r = \\frac{m \\cdot v}{e \\cdot B}$. Er wächst mit der Masse $m$ und mit der Spannung $U_{B}$ und sinkt mit dem Feld $B$, deshalb trennt man so Teilchen nach ihrer Masse. Wie man daraus die Masse selbst berechnet, gehört zum erhöhten Niveau.",
+  antwort: "Aus Spannung, Feld und Radius verrät der Kreis, in welchem Verhältnis Masse und Ladung des Elektrons stehen. Die Lorentzkraft zwingt es auf den Radius $r = \\frac{m \\cdot v}{e \\cdot B}$. Bei gleichem $U_{B}$ und $B$ läuft ein Teilchen mit größerem $\\frac{m}{q}$ auf einem größeren Kreis, so trennt man Teilchen. Mit der bekannten Ladung folgt aus dem Verhältnis auch die Masse des Elektrons: Sie ist winzig, rund $10^{-30}\\,\\mathsf{kg}$.",
   kapitel: [
     {
       id: "faden-kreisbahn",
@@ -857,7 +858,7 @@ export const KURS: KursDef = {
       titel: "Was die Größe des Kreises bestimmt",
       lernziel: "Du findest heraus, wie der Radius von $I$ und $U_B$ abhängt, erklärst das mit Kräften und Energie und stellst Kreise gezielt ein (gA).",
       frage: "Wovon hängt es ab, wie groß der Kreis ist?",
-      fazit: "Der Radius ist $r = \\frac{m \\cdot v}{e \\cdot B}$, und das Tempo $v$ folgt aus $U_B$: Die Masse $m$ steckt also im Kreis. Um sie herauszuholen, musst du den Radius genau messen.",
+      fazit: "Der Radius ist $r = \\frac{m \\cdot v}{e \\cdot B}$, und das Tempo $v$ folgt aus $U_B$: Im Radius steckt also auch die Masse $m$. Wie genau der Kreis diesen Regeln folgt, zeigt nur eine Messung an der Skala.",
       level: [L_VORHERSAGE_I, L_WOVON, L_VORHERSAGE_U, erkl("fadenstrahl-e-kreisbahn"), erkl("fadenstrahl-e-spannung"), L_MARKE_U, L_MARKE_I],
     },
     {

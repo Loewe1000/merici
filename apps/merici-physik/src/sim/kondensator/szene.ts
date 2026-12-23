@@ -1,12 +1,12 @@
 // 3D-Szene des Plattenkondensators (three.js): zwei Metallplatten auf Isolierfüßen, Dielektrikum zum Einschieben, Probekugel am Faden (schwingt zum
 // Ausschlag, tan α = q·E/(m·g)). Schema: Ladungen auf den Platten, Feldlinien von Plus nach Minus, Kraftpfeil, Abstand d. In der Realansicht stehen Netzgerät, Trennschalter, Messverstärker und ein Maßstab am Plattenabstand.
-// Die Zeichnung ist nicht maßstäblich: Der sichtbare Abstand wächst aber deutlich mit d (ohne Probeladung 6 mm Szene je 1 mm, im Feldversuch 4 mm je 1 mm).
+// Die Zeichnung ist nicht maßstäblich: Der sichtbare Abstand wächst aber deutlich mit d (ohne Probeladung 10 mm Szene je 1 mm, im Feldversuch 4 mm je 1 mm).
 // Koordinaten in Szeneneinheiten (≈ m): Plattennormale ist x (linke Platte positiv), y nach oben, Blick der Ansicht „Seitenblick“ von +z.
 // Aussehen nach dem Plan 3D-REALISMUS (Bausatz): polierte Aluplatten mit abgerundeter Kante auf Isolierfüßen aus Acrylglas, Messingbuchsen mit Kabeln nach hinten,
 // Dielektrikum als Plexiglasplatte mit Kantenglanz und Isoliergriff, Probekugel metallisiert an dünnem Seidenfaden, Stativ mit Muffen und Isolierstab, Grundplatte
 // mit Kontaktschatten. Dekoration hängt in der Gruppe `detail` (nur Realansicht); Gradbogen, Faden, Schema (Ladungen, Feldlinien, Potenzialflächen) bleiben wie sie waren.
 import {
-  BoxGeometry, BufferGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute, EdgesGeometry, Group, InstancedMesh, Line,
+  BoxGeometry, BufferGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute, EdgesGeometry, Group, InstancedMesh,
   LineBasicMaterial, LineSegments, RingGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, Vector3, CatmullRomCurve3, TubeGeometry, type Sprite,
 } from "three";
 import { baueBuehne, type Pose } from "../ui/buehne";
@@ -15,25 +15,27 @@ import type { Modus, SzeneHandle, SzenenBauer } from "../ui/szenentyp";
 import { bausatzVon, buchse, fasenQuader, grundplatte, kontaktschatten, muffe, stecker } from "../ui/bausatz";
 import { glasMaterial, glasStil } from "../ui/glas";
 import { hemisphaerenlicht, isolierfarbe, materialSatz, umgebung } from "../ui/material";
-import { K, feldstaerke, kraftProbe, normalisiere, type KondZustand } from "./physik";
+import { K, kraftProbe, normalisiere, type KondZustand } from "./physik";
 
 const POSEN: Record<string, Pose> = {
   // Der Azimut bleibt klein: Aus schrägem Blick verdeckt die vordere Platte die Probekugel im Spalt
   aufbau: { az: 10, el: 16, dist: 1.18, ziel: [-0.02, 0.02, 0], schmal: 1.02 },
   // Seitenansicht (beim Ablesen am Gradbogen „Gradbogen“): von vorn, nah genug, dass Teilung und Zahlen des Gradbogens zu erkennen sind
   messblick: { az: 0, el: 0, dist: 0.5, ziel: [0.01, 0.035, 0], schmal: 0.65 },
-  schema: { az: 24, el: 12, dist: 0.95, ziel: [0, 0.01, 0], schmal: 0.7 },
+  schema: { az: 18, el: 10, dist: 0.95, ziel: [0, 0.01, 0], schmal: 0.7 },
 };
 /** Ohne Gradbogen zeigt die Seitenansicht beide Platten ganz */
-const POSEN_SEITE: Record<string, Pose> = { ...POSEN, messblick: { az: 0, el: 0, dist: 0.95, ziel: [0, -0.02, 0], schmal: 0.75 } };
+const POSEN_SEITE: Record<string, Pose> = { ...POSEN, messblick: { az: 0, el: 0, dist: 1.1, ziel: [0, -0.005, 0], schmal: 1.15 } };
 const posenFuer = (z: KondZustand) => (z.ablesen === 3 ? POSEN : POSEN_SEITE);
 const FARBEN = { real: { bg: 0x0b1018, text: 0xffffff }, schema: { bg: 0xf1f4f8, text: 0x1c2733 } };
 const MAX_LADUNG = 64;
 const RASTER = 8;
 
+/** Szeneneinheiten je mm Plattenabstand ohne Probeladung (gilt auch für den Maßstab) */
+const VIS = 0.01;
 const seite = (A: number) => 0.3 * Math.sqrt(A / 0.025);
 /** Sichtbarer Plattenabstand: ohne Probeladung proportional zu d, im Feldversuch so weit, dass Kugel und Gradbogen zwischen die Platten passen */
-const abstandVis = (z: KondZustand) => (z.probe ? 0.05 + z.d * 1000 * 0.004 : Math.max(0.006, z.d * 1000 * 0.006));
+const abstandVis = (z: KondZustand) => (z.probe ? 0.05 + z.d * 1000 * 0.004 : Math.max(0.01, z.d * 1000 * VIS));
 /** Länge des Fadens; die Kugel hängt in der Mitte der Platten (Aufhängepunkt auf Höhe `FADEN`) */
 const FADEN = 0.06;
 
@@ -216,10 +218,10 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     massKey = key;
     for (const t of massTexte) { detail.remove(t); t.material.map?.dispose(); t.material.dispose(); }
     // Einheit am Maßstab: mm ohne Probeladung (bis 20 mm), cm im Feldversuch (bis 8 cm)
-    // ohne Probeladung 6 Szeneneinheiten je Meter (wie abstandVis), im Feldversuch auf den aktuellen Spalt bezogen
+    // ohne Probeladung wie abstandVis, im Feldversuch auf den aktuellen Spalt bezogen
     const bis = z.probe ? 80 : 20, teil = z.probe ? 5 : 1, zahl = z.probe ? 20 : 10;
     const x0 = -g / 2;
-    const xVon = (mm: number) => x0 + (z.probe ? (mm / (z.d * 1000)) * g : (mm * 6) / 1000);
+    const xVon = (mm: number) => x0 + (z.probe ? (mm / (z.d * 1000)) * g : mm * VIS);
     const y = -s / 2, zz = s / 2 + 0.012;
     const v: number[] = [];
     for (let mm = 0; mm <= bis; mm += teil) v.push(xVon(mm), y, zz, xVon(mm), y - (mm % zahl === 0 ? 0.016 : 0.008), zz);
@@ -311,18 +313,16 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const mat4 = new Matrix4();
 
   // ---- Schema: Feldlinien mit Pfeilen
-  const linienMat = new LineBasicMaterial({ color: 0xe0a21b, transparent: true });
+  const linienMat = new MeshBasicMaterial({ color: 0xb86e00 });
   const feldLinien = new Group();
   const feldPfeile = new Group();
   const FL: [number, number][] = [];
   for (const a of [-0.375, -0.125, 0.125, 0.375]) for (const b of [-0.375, -0.125, 0.125, 0.375]) FL.push([a, b]);
-  const linGeo = new BufferGeometry();
-  linGeo.setAttribute("position", new Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0], 3));
-  const kegelGeo = new ConeGeometry(0.007, 0.022, 10);
-  const kegelMat = new MeshBasicMaterial({ color: 0xe0a21b, transparent: true });
+  const linGeo = new CylinderGeometry(0.0017, 0.0017, 1, 6).rotateZ(Math.PI / 2);
+  const kegelGeo = new ConeGeometry(0.0065, 0.018, 10);
   for (let k = 0; k < FL.length; k++) {
-    feldLinien.add(new Line(linGeo, linienMat));
-    const kegel = new Mesh(kegelGeo, kegelMat);
+    feldLinien.add(new Mesh(linGeo, linienMat));
+    const kegel = new Mesh(kegelGeo, linienMat);
     kegel.rotation.z = -Math.PI / 2;
     feldPfeile.add(kegel);
   }
@@ -363,9 +363,11 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   /** Mit Probekugel sind die Platten leicht durchsichtig: Die Kugel bleibt auch bei großem Ausschlag nahe einer Platte zu sehen; im Schema sieht man so auch die Ladungen der hinteren Platte */
   const plattenStil = () => {
     const durch = z.probe || modus === "schema";
-    const dichte = durch ? (modus === "schema" ? 0.8 : 0.85) : 1;
+    // im Schema so durchsichtig, dass Ladungen und Feldlinien nicht hinter den Platten verschwinden
+    const dichte = durch ? (modus === "schema" ? 0.35 : 0.85) : 1;
     if (platteMat.transparent !== durch) { platteMat.transparent = durch; platteMat.needsUpdate = true; }
     platteMat.opacity = dichte;
+    platteMat.depthWrite = modus !== "schema";
   };
 
   /** Höhe der Tischfläche unter dem Gerät (Oberseite der Grundplatte) bei Plattenseite s */
@@ -512,11 +514,11 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       mat4.makeScale(klein, 1, 1).setPosition(g / 2 - 0.002 * klein, a * s * 0.9, b * s * 0.9); minusMesh.setMatrixAt(k, mat4);
     }
     plusMesh.instanceMatrix.needsUpdate = minusMesh.instanceMatrix.needsUpdate = true;
-    const E = feldstaerke(z);
-    linienMat.opacity = kegelMat.opacity = 0.4 + 0.6 * Math.min(1, E / 2e5);
     FL.forEach(([a, b], k) => {
       const l = feldLinien.children[k]!, p = feldPfeile.children[k]!;
-      l.position.set(0, a * s, b * s); l.scale.set(g - 0.004 * klein, 1, 1);
+      // im Feldversuch dünner, damit die Stäbe den Gradbogen nicht zudecken
+      const dick = z.probe ? 0.5 : 1;
+      l.position.set(0, a * s, b * s); l.scale.set(g - 0.004 * klein, dick, dick);
       p.position.set(0, a * s, b * s);
     });
     // Anschlüsse: + an der linken (roten), − an der rechten (blauen) Klemme
