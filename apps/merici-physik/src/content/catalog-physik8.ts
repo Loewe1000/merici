@@ -70,6 +70,7 @@ const abschnitt35: Section = {
     b("gewicht-masse-unterschied", "Gewichtskraft und Masse unterscheiden", "Masse ist ortsunabhängig, die Gewichtskraft hängt vom Ortsfaktor ab.", ["Größe, Einheit und Messgerät zuordnen", "Aussagen prüfen", "Alltagssprache richtigstellen"], "zuordnen, wahl"),
     b("gewicht-rechnen", "Gewichtskraft berechnen", "Mit F_G = m · g rechnest du die Gewichtskraft aus.", ["g = 10 N/kg, Masse in kg", "g = 9,81 N/kg, Masse in g", "Erde und Mond vergleichen"], "ggfra"),
     b("gewicht-umstellen", "Masse aus der Gewichtskraft", "Mit m = F_G : g bestimmst du die Masse.", ["Glatte Zahlen", "Einheiten N und kg", "Kraftmesserwert in Masse umdeuten"], "ggfra, formel-umstellen"),
+    b("gewicht-ortsfaktor", "Ortsfaktor verschiedener Himmelskörper", "Der Ortsfaktor ist auf Erde, Mond, Mars und Jupiter verschieden groß.", ["Ortsfaktor ablesen und vergleichen", "Gewichtskraft auf einem anderen Himmelskörper berechnen", "Unbekannten Himmelskörper aus zwei Kraftwerten bestimmen"], "tabelle, ggfra"),
     b("gewicht-diagramm", "Gewichtskraft-Masse-Diagramm", "Die Steigung im Diagramm ist der Ortsfaktor g.", ["Steigungsdreieck mit beiden Unterschieden", "Unterschied ablesen und g bestimmen", "Steigung in zwei Abschnitten bestimmen"], "steigung-flaeche"),
   ],
 };
@@ -177,6 +178,8 @@ const abschnitt21: Section = {
   blocks: [
     b("groesse-wert-einheit", "Größe, Zahlenwert und Einheit", "Eine Größe besteht aus Zahlenwert und Einheit. Du ordnest Formelzeichen, Größe und Einheit zu.", ["Einheit einer Größe wählen", "Einheiten den Formelzeichen zuordnen", "Angaben ohne oder mit falscher Einheit korrigieren"], "wahl, zuordnen"),
     b("groesse-umrechnen", "Einheiten umrechnen", "Länge, Zeit und Masse in anderen Einheiten angeben.", ["Einzelne Einheit umrechnen", "Hin und zurück in zwei Schritten", "Mehrstufig und mit Dezimalzahlen"], "einheit-umrechnen"),
+    b("groesse-vorsatz", "Vorsätze und Zehnerpotenzen", "Milli, Kilo und Mega stehen für Faktoren. Du schreibst Werte mit Vorsatz und mit Zehnerpotenz.", ["Vorsatz und Faktor zuordnen", "Wert mit Vorsatz umschreiben", "Zehnerpotenz-Schreibweise lesen und schreiben"], "zehnerpotenz-vorsatz"),
+    bE("groesse-ablesen", "Skala ablesen", "Messzylinder, Lineal, Kraftmesser und Thermometer werden richtig abgelesen.", ["Skala mit Zehnerteilung", "Skala mit Fünferteilung und Zweierteilung", "Zwischenwerte schätzen und Ablesefehler erkennen"], "skala-ablesen, wahl"),
     b("groesse-schaetzen", "Größen schätzen", "Typische Werte aus dem Alltag schätzen und vergleichen.", ["Größenordnung wählen", "Wert schätzen (Faktor 3 ist gut)", "Mit Bezugsgrößen vergleichen"], "schaetzen"),
     b("groesse-gleichung-umstellen", "Größengleichung umstellen", "Ein Produkt nach einem Faktor auflösen.", ["Gleichung nach einem Faktor umstellen", "Quotient umstellen", "Mit Einheitenprobe prüfen"], "wahl, ggfra"),
   ],
@@ -202,8 +205,12 @@ const abschnitt23: Section = {
   number: "2.3",
   title: "Auswerten einer Messreihe",
   blocks: [
+    b("mess-tabelle-anlegen", "Messtabelle anlegen", "Eine Messtabelle hat Spaltenköpfe mit Größe und Einheit. Du legst sie an und füllst sie.", ["Tabelle mit vorgegebenen Köpfen füllen", "Spaltenköpfe selbst setzen", "Fehlerhafte Tabelle verbessern"], "tabelle, messwerte-auswerten"),
+    b("mess-achsen-skalieren", "Achsen zweckmäßig skalieren", "Wertebereich, Schrittweite und Beschriftung sorgen dafür, dass alle Werte gut in das Diagramm passen.", ["Passende Skalierung wählen", "Achse selbst einteilen", "Platz ausnutzen und falsche Skalierung begründen"], "diagramm-zeichnen, wahl"),
+    b("mess-punkte-eintragen", "Messpunkte eintragen", "Du überträgst Messwerte als Punkte in ein Diagramm.", ["Vier Messwerte als Punkte eintragen", "Dezimalzahlen zwischen den Skalenstrichen eintragen", "Ausreißer in einer Messreihe erkennen"], "diagramm-zeichnen, koord-punkte"),
     b("mess-ausgleichsgerade", "Messwerte auswerten", "Punkte eintragen, Ausgleichsgerade legen und Zusammenhang deuten.", ["Punkte und Gerade", "Zusammenhang wählen", "Steigung deuten"], "messwerte-auswerten, diagramm-zeichnen"),
     b("mess-steigung", "Steigung bestimmen", "Steigungsdreieck ablesen und die Steigung mit Einheit deuten.", ["Steigung aus dem Dreieck", "Einheit der Steigung", "Dreieck selbst wählen"], "steigung-flaeche"),
+    b("mess-proportional", "Proportionale Zusammenhänge erkennen", "Doppelt so viel gehört zu doppelt so viel, und der Quotient bleibt gleich.", ["Tabelle durch Verdoppeln und Halbieren ergänzen", "Quotienten vergleichen", "Proportional und antiproportional unterscheiden"], "tabelle, wahl"),
   ],
 };
 
@@ -213,7 +220,12 @@ const abschnitt24: Section = {
   title: "t-s- und t-v-Diagramme",
   blocks: [
     b("ts-diagramm-lesen", "t-s-Diagramm lesen", "Weg zu einer Zeit ablesen, Pausen erkennen und die Steigung deuten.", ["Weg ablesen", "Steigung als Geschwindigkeit", "Abschnitte vergleichen"], "steigung-flaeche, diagramm-lesen"),
+    b("ts-steigung-geschwindigkeit", "Steigung ist die Geschwindigkeit", "Im t-s-Diagramm ist die Steigung die Geschwindigkeit: Je steiler, desto schneller.", ["Zwei Geraden vergleichen", "Geschwindigkeit aus dem Steigungsdreieck bestimmen", "Geschwindigkeit je Abschnitt und im Durchschnitt"], "steigung-flaeche"),
+    b("ts-geschichte", "Diagramm und Geschichte zuordnen", "Ein t-s-Diagramm erzählt eine Bewegung. Du übersetzt zwischen Verlauf und Worten.", ["Geschichte zum Diagramm wählen", "Abschnitte beschreiben", "Fehler in einer Geschichte zum Diagramm finden"], "zuordnen, wahl"),
+    b("ts-diagramm-zeichnen", "t-s-Diagramm zeichnen", "Aus einer Tabelle oder einer Geschichte zeichnest du ein t-s-Diagramm.", ["Bewegung mit gleicher Geschwindigkeit aus einer Tabelle", "Zwei Abschnitte mit Pause", "Hinweg und Rückweg mit eigener Skalierung"], "diagramm-zeichnen"),
     b("ts-tv-gleichfoermig", "t-v-Diagramm und Fläche", "Die Fläche unter der Geraden ist der Weg.", ["Geschwindigkeit ablesen", "Weg als Fläche", "Diagramme zuordnen"], "steigung-flaeche"),
+    b("ts-diagramm-umwandeln", "t-s- und t-v-Diagramm umwandeln", "Aus den Abschnitten eines t-s-Diagramms entsteht das t-v-Diagramm.", ["Ein Abschnitt", "Zwei Abschnitte mit Pause", "Hinweg und Rückweg mit dem Betrag der Geschwindigkeit"], "diagramm-umwandeln"),
+    b("ts-geschwindigkeitskontrolle", "Geschwindigkeitskontrollen", "Aus Messstrecke und Zeit bestimmst du die Durchschnittsgeschwindigkeit und prüfst das Tempolimit.", ["Geschwindigkeit zwischen zwei Messpunkten", "Tempolimit überschritten oder nicht", "Kürzeste erlaubte Zeit bestimmen"], "ggfra, einheit-umrechnen"),
   ],
 };
 
@@ -223,6 +235,10 @@ const abschnitt25: Section = {
   title: "Die beschleunigte Bewegung",
   blocks: [
     b("beschl-erkennen", "Beschleunigte Bewegung erkennen", "Die Geschwindigkeit nimmt zu, nimmt ab oder bleibt gleich.", ["Situation einordnen", "Diagramm deuten", "Alltag und Fachsprache"], "wahl"),
+    b("beschl-steigung", "Beschleunigung aus dem t-v-Diagramm", "Die Steigung im t-v-Diagramm ist die Beschleunigung.", ["Am Steigungsdreieck ablesen und die Zahl deuten", "Zuerst die Einheit der Geschwindigkeit umrechnen", "Zwei Fahrzeuge vergleichen"], "steigung-flaeche, ggfra"),
+    b("beschl-v-berechnen", "Geschwindigkeit nach der Zeit", "Bei gleichmäßiger Beschleunigung wächst die Geschwindigkeit linear mit der Zeit.", ["Aus Beschleunigung und Zeit", "Zeit oder Beschleunigung gesucht", "Mit Anfangsgeschwindigkeit"], "formel-umstellen, ggfra"),
+    b("beschl-weg-flaeche", "Weg als Fläche im t-v-Diagramm", "Die Fläche unter dem t-v-Diagramm ist der zurückgelegte Weg.", ["Dreieck beim Anfahren", "Rechteck und Dreieck", "Bremsweg aus dem Diagramm"], "steigung-flaeche"),
+    b("beschl-diagramme-umwandeln", "Bewegungsdiagramme zuordnen", "t-s-, t-v- und t-a-Diagramm zeigen dieselbe Bewegung auf verschiedene Weise.", ["t-v und t-a bei gleicher Beschleunigung", "Diagramme zuordnen und das unpassende finden", "Anfahren, Fahren und Bremsen in Abschnitten"], "diagramm-umwandeln, zuordnen"),
   ],
 };
 
