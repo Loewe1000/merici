@@ -1,87 +1,83 @@
 // Klasse 10 · Kapitel 5 · Knobeln und Spielen (fakultativ): Knobelaufgaben zu Körperberechnungen.
-// Siehe docs/plan-knobeln/KLASSE-9-10.md. Zahlenlücken mit Rundungsvorgabe (Taschenrechner) und Auswahl mit Rückmeldung.
-// Würfelgebäude (Zahlenraster mit Ansichtenprüfung) fehlt, denn dafür gibt es noch keine Prüffunktion.
+// Siehe docs/plan-knobeln/KLASSE-9-10.md. Erst vermuten (ohne Wertung), dann rechnen. Körper als solid3d (drehbar).
 
-import type { BlockDef, Level, Rng, WorkedLine } from "../types";
-import { block, type Draft, fmt, line, mr, num, pick, pickOne, retry, rgap, S, tab, text, wl } from "./util-knobel-k10";
+import type { BlockDef, Content, Inline, Level, Rng, Solid3Part, Vec3 } from "../types";
+import { block, type Draft, fmt, line, mr, num, pick, pickOne, rgap, S, tab, text, wl } from "./util-knobel-k10";
+import { glassFig, guess } from "./util-knobel-k10-bilder";
 
 const PI = Math.PI;
 const r1 = (v: number) => Math.round(v * 10) / 10;
+
+/** Körper nebeneinander bzw. ineinander als reine Darstellung */
+const solids = (parts: Solid3Part[], extra: { spread?: number | false; view?: { az: number; el: number }; alt?: string } = {}): Content =>
+  ({ t: "solid3d", parts, view: { az: 25, el: 22 }, keyAs: [], ...extra });
+
+/** Ecken eines Würfels mit der Kante 1 */
+const V: Vec3[] = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]];
+const poly = (verts: Vec3[], faces: number[][], color: "accent" | "coral" | "gold" | "blue" = "accent"): Solid3Part => ({ shape: "polyhedron", verts, faces, color });
+const ghostCube: Solid3Part = { shape: "polyhedron", verts: V, faces: [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]], ghost: true, color: "blue" };
+/** Pyramide: Spitze = Ecke 0, Grundfläche = eine der drei Seiten gegenüber */
+const cornerPyramid = (base: number[], color: "accent" | "coral" | "gold"): Solid3Part => {
+  const verts = [V[0], ...base.map((i) => V[i])];
+  return poly(verts, [[1, 2, 3, 4], [0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 1]], color);
+};
+const PYR = [[4, 5, 6, 7], [1, 2, 6, 5], [3, 2, 6, 7]];
+const TETRA = poly([V[0], V[2], V[5], V[7]], [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]], "coral");
+
+const frac = (z: number, n: number): Inline => ({ frac: { num: num(z, { width: 3, signed: false, decimal: false }), den: num(n, { width: 3, signed: false, decimal: false }), reduce: "remark" } });
 
 // ===========================================================================
 // knobel-koerper-archimedes: Archimedes' Lieblingsfigur
 
 function archimedes(level: Level, rng: Rng): Draft {
-  const intro = (r: string) => text(`Eine Kugel mit dem Radius ${r} passt genau in einen Zylinder mit dem Radius ${r} und der Höhe 2 · ${r}. Ein Kegel hat dieselbe Grundfläche und dieselbe Höhe wie der Zylinder.`);
-  const W = pick(rng, [150, 240, 300, 420, 600, 750, 900, 1200, 1800]);
-  const same = () => pickOne(rng, `${fmt(2 * W)} cm³`, [
-    [`${fmt(3 * W)} cm³`, "Das wäre das Volumen des Zylinders. Die Kugel fasst weniger als der Zylinder."],
-    [`${fmt(W / 2)} cm³`, "Die Kugel fasst mehr als der Kegel, nicht weniger. Wie oft passt der Kegel in die Kugel?"],
-    [`${fmt(4 * W)} cm³`, "So viel fasst die Kugel nicht. Wie oft passt der Kegel in die Kugel, wie oft in den Zylinder?"],
-  ], 0);
-  // Neues Beispiel ohne Aussage über den Radius: W kann kleiner sein als der Kegel davor
-  const again = (hint: string, hintRetry: string, worked: WorkedLine[]) => ({
-    ...S(`Ein neues Beispiel. Der Kegel fasst ${fmt(W)} cm³. Wie viel fasst die Kugel, die genau in den passenden Zylinder passt?`, [same()], hint, hintRetry, worked),
-    keyInstruction: `Bei einem größeren Radius fasst der Kegel ${fmt(W)} cm³. Wie viel fasst die Kugel, die genau in den passenden Zylinder passt?`,
-  });
-  if (level === 1) {
-    const r = pick(rng, Array.from({ length: 24 }, (_, i) => i + 2));
-    const vK = (PI * r * r * 2 * r) / 3, vG = (4 * PI * r ** 3) / 3, vZ = PI * r * r * 2 * r;
-    return {
-      steps: [
-        S("Berechne die drei Volumen. Runde auf Zehntel.", [intro(`${r} cm`), tab(["Körper", "Volumen"], [
-          ["Kegel", [rgap(vK, 1, [mr(vZ, "Das ist der Wert für den Zylinder. Beim Kegel kommt der Faktor ein Drittel dazu.", 0)], { unit: "cm³", width: 6 })]],
-          ["Kugel", [rgap(vG, 1, [mr(PI * r ** 3, "Prüfe die Formel für die Kugel: Es fehlt der Faktor vier Drittel.", 1)], { unit: "cm³", width: 6 })]],
-          ["Zylinder", [rgap(vZ, 1, [mr(vZ / 3, "Das ist der Wert für den Kegel. Der Zylinder hat keinen Faktor ein Drittel.", 2)], { unit: "cm³", width: 6 })]],
-        ])],
-          "Kegel: ein Drittel mal Grundfläche mal Höhe. Kugel: vier Drittel mal π mal r hoch drei. Zylinder: Grundfläche mal Höhe. Die Höhe von Kegel und Zylinder ist 2r.", `Der Radius ist ${r} cm, die Höhe ${2 * r} cm. Setze in die drei Formeln ein.`,
-          [wl("Kegel", "V = ⅓ · π · r² · h mit h = 2r.", undefined, [`⅓ · π · ${r}² · ${2 * r} ≈ ${fmt(r1(vK))} cm³`]), wl("Kugel", "V = ⁴⁄₃ · π · r³.", undefined, [`⁴⁄₃ · π · ${r}³ ≈ ${fmt(r1(vG))} cm³`]), wl("Zylinder", "V = π · r² · h mit h = 2r.", undefined, [`π · ${r}² · ${2 * r} ≈ ${fmt(r1(vZ))} cm³`])]),
-        S("Wie viele Kegel passen dem Volumen nach in die Kugel, wie viele in den Zylinder? Runde auf ganze Zahlen.", [line("Kegel in der Kugel: ", num(2, { width: 2, signed: false, decimal: false, mistakes: [mr(3, "So viele Kegel passen in den Zylinder.", 0)] })),
-          line("Kegel im Zylinder: ", num(3, { width: 2, signed: false, decimal: false, mistakes: [mr(2, "So viele Kegel passen in die Kugel.", 0)] }))],
-          "Wie oft passt der Kegel in die Kugel, wie oft in den Zylinder?", "Wie oft passt das Volumen des Kegels in das der Kugel?",
-          [wl("Verhältnis", "Kegel : Kugel : Zylinder = 1 : 2 : 3.", undefined, [`${fmt(r1(vG))} : ${fmt(r1(vK))} ≈ 2`, `${fmt(r1(vZ))} : ${fmt(r1(vK))} ≈ 3`])]),
-        again("In welchem Verhältnis stehen Kegel, Kugel und Zylinder?", "Wie oft passt der Kegel in die Kugel?",
-          [wl("Immer gleich", "Alle drei Volumen sind ein Vielfaches von π · r³. Die Vielfachen sind 2/3, 4/3 und 2. Das Verhältnis ist deshalb immer 1 : 2 : 3.")]),
-      ],
-    };
+  const story = text("Auf dem Grabstein von Archimedes soll eine Kugel in einem Zylinder gezeichnet gewesen sein. Auf diese Entdeckung war er am stolzesten.");
+  const scene = (): Content => solids([
+    { shape: "cylinder", r: 1, h: 2, name: "Zylinder" },
+    { shape: "sphere", r: 1, name: "Kugel" },
+    { shape: "cone", r: 1, h: 2, name: "Kegel" },
+  ], { alt: "Ein Zylinder, eine Kugel und ein Kegel mit gleichem Radius, der Zylinder und der Kegel sind so hoch wie die Kugel" });
+  const intro = (r: string) => text(`Zylinder und Kegel haben den Radius ${r} und die Höhe 2 · ${r}. Die Kugel hat den Radius ${r} und passt genau in den Zylinder.`);
+  const first = guess(rng, "Du füllst den Kegel und die Kugel mit Wasser und schüttest beides in den leeren Zylinder. Wie voll wird er?", ["Halb voll", "Etwa drei Viertel voll", "Genau randvoll", "Er läuft über"], 2, [story, scene()]);
+  if (level < 3) {
+    const V = 30 * pick(rng, Array.from({ length: 56 }, (_, i) => i + 5));
+    const estimate = guess(rng, "Wie oft passt der Inhalt des Kegels in die Kugel?", ["Etwa anderthalbmal", "Genau zweimal", "Etwa zweieinhalbmal", "Genau dreimal"], 1, [scene()]);
+    const count = (answer: number, message: string, other: number) => num(answer, { width: 2, signed: false, decimal: false, mistakes: [mr(other, message, 0)] });
+    const enough = line("Kegel und Kugel zusammen sind so viel wie ", count(3, "Zähle den Kegel selbst mit dazu.", 2), " Kegel.");
+    const ratio = level === 1
+      ? S("Entscheide es mit so wenig Rechnung wie möglich. Du darfst dir einen Radius aussuchen und π weglassen.", [intro("r"),
+        line("Kegel in der Kugel: ", count(2, "So viele Kegel passen in den Zylinder.", 3)), line("Kegel im Zylinder: ", count(3, "So viele Kegel passen in die Kugel.", 2)), enough],
+        "Nimm zum Beispiel r = 3. Dann gehen die Brüche auf.", "Kegel: ein Drittel mal r² mal Höhe. Kugel: vier Drittel mal r³. Vergleiche nur diese Zahlen.",
+        [wl("Mit r = 3, ohne π", "π steht in allen drei Volumen und ändert das Verhältnis nicht.", undefined, ["Kegel: ⅓ · 3² · 6 = 18", "Kugel: ⁴⁄₃ · 3³ = 36", "Zylinder: 3² · 6 = 54"]), wl("Archimedes", "Kegel, Kugel und Zylinder stehen im Verhältnis 1 : 2 : 3. Der Zylinder wird genau randvoll.", undefined, ["1 + 2 = 3"])])
+      : S("Zeige es für jeden Radius: Welche Zahl steht in jedem Volumen vor π · r³?", [intro("r"), tab(["Körper", "Zahl vor π · r³"], [
+        ["Kegel", [frac(2, 3)]], ["Kugel", [frac(4, 3)]], ["Zylinder", [num(2, { width: 2, signed: false, decimal: false, mistakes: [mr(1, "Die Höhe des Zylinders ist 2 · r, nicht r.", 0)] })]],
+      ]), enough],
+        "Setze als Höhe 2 · r ein.", "Kegel: ein Drittel mal π mal r² mal Höhe. Kugel: vier Drittel mal π mal r³.",
+        [wl("Kegel", "⅓ · π · r² · 2r = ⅔ · π · r³"), wl("Kugel", "⁴⁄₃ · π · r³"), wl("Zylinder", "π · r² · 2r = 2 · π · r³"), wl("Archimedes", "Die Zahlen stehen im Verhältnis 1 : 2 : 3. Der Zylinder wird genau randvoll.", undefined, ["⅔ + ⁴⁄₃ = 2"])]);
+    const transfer = S(`Ein anderer Satz dieser drei Körper hat einen unbekannten Radius. Der Kegel fasst ${fmt(V)} cm³. Wie viel fassen Kugel und Zylinder?`, [line("Kugel: ", num(2 * V, { width: 5, unit: "cm³", signed: false, mistakes: [mr(3 * V, "Das ist der Zylinder.", 0)] })), line("Zylinder: ", num(3 * V, { width: 5, unit: "cm³", signed: false, mistakes: [mr(2 * V, "Das ist die Kugel.", 0)] }))],
+      "Brauchst du den Radius überhaupt?", "Wie oft passte der Kegel in die Kugel und in den Zylinder?",
+      [wl("Verhältnis", "Kegel : Kugel : Zylinder = 1 : 2 : 3, bei jedem Radius.", undefined, [`2 · ${fmt(V)} = ${fmt(2 * V)} cm³`, `3 · ${fmt(V)} = ${fmt(3 * V)} cm³`])]);
+    if (level === 1) return { steps: [first, estimate, ratio, transfer] };
+    const why = S("Warum hängt das Verhältnis nicht vom Radius ab?", [pickOne(rng, "Alle drei Volumen sind ein festes Vielfaches von π · r³.", [
+      ["Alle drei Körper haben dieselbe Grundfläche.", "Die Kugel hat keine Grundfläche."],
+      ["Alle drei Körper haben dieselbe Oberfläche.", "Die Oberflächen sind verschieden."],
+      ["Größere Radien ändern nur die Form, nicht das Volumen.", "Größere Radien ändern das Volumen sehr stark."],
+    ], 0)], "Sieh dir an, wie r in den drei Formeln vorkommt.", "Schreibe alle drei Volumen mit r³.", [wl("Immer r³", "Beim Teilen der Volumen kürzt sich π · r³ weg. Übrig bleiben die Zahlen ⅔, ⁴⁄₃ und 2.")]);
+    return { steps: [first, estimate, ratio, transfer, why] };
   }
-  if (level === 2) {
-    const r = pick(rng, Array.from({ length: 20 }, (_, i) => 3 * (i + 1)));
-    const vK = (2 * r ** 3) / 3, vG = (4 * r ** 3) / 3, vZ = 2 * r ** 3;
-    return {
-      steps: [
-        S("Berechne die drei Volumen als Vielfache von π.", [intro(`${r} cm`), tab(["Körper", "Volumen"], [
-          ["Kegel", [num(vK, { width: 4, signed: false, decimal: false, unit: "· π cm³", mistakes: [mr(vZ, "Das ist der Wert für den Zylinder. Beim Kegel kommt der Faktor ein Drittel dazu.", 0)] })]],
-          ["Kugel", [num(vG, { width: 4, signed: false, decimal: false, unit: "· π cm³", mistakes: [mr(r ** 3, "Prüfe die Formel für die Kugel: Es fehlt der Faktor vier Drittel.", 0)] })]],
-          ["Zylinder", [num(vZ, { width: 4, signed: false, decimal: false, unit: "· π cm³", mistakes: [mr(vK, "Das ist der Wert für den Kegel.", 2)] })]],
-        ])],
-          "Gehe nach den Formeln vor und lass π stehen: Kegel ⅓ · r² · h, Kugel ⁴⁄₃ · r³, Zylinder r² · h. Die Höhe ist 2r.", `Der Radius ist ${r} cm, die Höhe ${2 * r} cm.`,
-          [wl("Kegel", "V = ⅓ · π · r² · h mit h = 2r.", undefined, [`⅓ · ${r}² · ${2 * r} = ${vK}, also ${vK} · π`]), wl("Kugel", "V = ⁴⁄₃ · π · r³.", undefined, [`⁴⁄₃ · ${r}³ = ${vG}, also ${vG} · π`]), wl("Zylinder", "V = π · r² · h mit h = 2r.", undefined, [`${r}² · ${2 * r} = ${vZ}, also ${vZ} · π`])]),
-        S("Kürze die Verhältnisse. Kegel : Kugel : Zylinder = 1 : □ : □", [text("Teile alle drei Volumen durch das Volumen des Kegels."), line("Kegel : Kugel : Zylinder = 1 : ", num(2, { width: 2, signed: false, decimal: false, mistakes: [mr(3, "Das ist die Zahl für den Zylinder.", 0)] }), " : ", num(3, { width: 2, signed: false, decimal: false, mistakes: [mr(2, "Das ist die Zahl für die Kugel.", 0)] }))],
-          "Wie oft passt das Volumen des Kegels in das der Kugel? Wie oft in das des Zylinders?", "Was passiert mit dem Faktor π, wenn du die Volumen durcheinander teilst?",
-          [wl("Verhältnis", "Das π und der Faktor r³ kürzen sich: Kegel : Kugel : Zylinder = 1 : 2 : 3.", undefined, [`${vG} : ${vK} = 2`, `${vZ} : ${vK} = 3`])]),
-        again("In welchem Verhältnis stehen Kegel, Kugel und Zylinder?", "Wie oft passt der Kegel in die Kugel?",
-          [wl("Immer gleich", "Alle drei Volumen sind ein Vielfaches von π · r³. Das Verhältnis ändert sich nie.")]),
-      ],
-    };
-  }
-  const Vz = pick(rng, [300, 600, 900, 1200, 1500, 1800, 2400, 3000, 4500]);
+  const Vz = 150 * pick(rng, Array.from({ length: 40 }, (_, i) => i + 2));
   return {
     steps: [
-      S("Schreibe die drei Volumen mit π · r³ als Einheit. Wie viele Drittel von π · r³ sind es?", [intro("r"), text("Alle Volumen sind ein Vielfaches von ⅓ · π · r³. Wie viele dieser Drittel sind es?"),
-        line("Der Kegel hat ", num(2, { width: 2, signed: false, decimal: false, mistakes: [mr(1, "Setze beim Kegel h = 2r in die Formel ein und fasse zusammen.", 0)] }), " Drittel von π · r³."),
-        line("Die Kugel hat ", num(4, { width: 2, signed: false, decimal: false, mistakes: [mr(3, "Schreibe die Formel der Kugel als Vielfaches von ein Drittel.", 0)] }), " Drittel von π · r³."),
-        line("Der Zylinder hat ", num(6, { width: 2, signed: false, decimal: false, mistakes: [mr(2, "Setze beim Zylinder h = 2r ein und schreibe das Ergebnis in Dritteln.", 2)] }), " Drittel von π · r³.")],
-        "Was ergibt sich, wenn du in jeder Formel die Höhe 2r einsetzt?", "Wie schreibst du 2 · π · r³ in Dritteln von π · r³?",
-        [wl("Kegel", "⅓ · π · r² · 2r = ²⁄₃ · π · r³, das sind 2 Drittel.", undefined, ["Kegel: 2"]), wl("Kugel", "⁴⁄₃ · π · r³, das sind 4 Drittel.", undefined, ["Kugel: 4"]), wl("Zylinder", "π · r² · 2r = 2 · π · r³ = ⁶⁄₃ · π · r³.", undefined, ["Zylinder: 6"])]),
-      S(`Der Zylinder, in den die Kugel genau passt, fasst ${fmt(Vz)} cm³. Wie viel fassen Kugel und Kegel?`, [line("Die Kugel fasst ", num((2 * Vz) / 3, { width: 5, unit: "cm³", signed: false, mistakes: [mr(Vz / 3, "Das ist das Volumen des Kegels.", 0)] })), line("Der Kegel fasst ", num(Vz / 3, { width: 5, unit: "cm³", signed: false, mistakes: [mr((2 * Vz) / 3, "Das ist das Volumen der Kugel.", 0)] }))],
-        "Wie viele Drittel von π · r³ hat der Zylinder, wie viele Kugel und Kegel?", "Wenn der Zylinder 6 Drittel hat, wie viel ist ein Drittel?",
-        [wl("Verhältnis", "Kegel : Kugel : Zylinder = 2 : 4 : 6 Drittel, also 1 : 2 : 3.", undefined, [`Kegel: ${fmt(Vz)} : 3 = ${fmt(Vz / 3)} cm³`, `Kugel: 2 · ${fmt(Vz)} : 3 = ${fmt((2 * Vz) / 3)} cm³`])]),
-      S("Der Radius wird verdoppelt. Das Volumen der Kugel wird um welchen Faktor größer?", [line("Faktor: ", num(8, { width: 2, signed: false, decimal: false, mistakes: [mr(4, "Das wäre der Faktor für die Oberfläche, die mit r² wächst. Das Volumen wächst mit r³.", 0), mr(2, "Das ist der Faktor für den Radius selbst. Im Volumen steht r³.", 0)] }))],
-        "Wie oft kommt der Radius im Volumen als Faktor vor?", "Das Volumen enthält r³. Setze 2r ein: (2r)³.",
-        [wl("Verdoppelter Radius", "Setzt man 2r ein, wird aus r³ der Term (2r)³ = 8r³. Das Volumen wird 8-mal so groß.", undefined, ["2³ = 8"])]),
-      again("In welchem Verhältnis stehen Kegel, Kugel und Zylinder?", "Wie oft passt der Kegel in die Kugel?",
-          [wl("Immer gleich", "Das Verhältnis Kegel : Kugel : Zylinder ist 1 : 2 : 3, bei jedem Radius.")]),
+      guess(rng, "Die Kugel wird in den randvollen Zylinder gedrückt, Wasser läuft über. Wie viel Wasser bleibt darin?", ["Die Hälfte", "Ein Drittel", "Ein Viertel", "Fast nichts"], 1, [story, scene()]),
+      S(`Der Zylinder fasst ${fmt(Vz)} cm³. Wie viel fasst die Kugel, und wie viel Wasser bleibt?`, [intro("r"), line("Kugel: ", num((2 * Vz) / 3, { width: 5, unit: "cm³", signed: false, mistakes: [mr(Vz / 3, "Das ist der Kegel.", 0)] })), line("Wasser: ", num(Vz / 3, { width: 5, unit: "cm³", signed: false, mistakes: [mr((2 * Vz) / 3, "Das ist die Kugel. Gesucht ist das Wasser.", 0)] }))],
+        "Schreibe die Volumen von Kugel und Zylinder mit r. Welchen Anteil hat die Kugel?", "Setze beim Zylinder h = 2r ein und vergleiche die beiden Formeln.",
+        [wl("Anteil", "Zylinder: 2π · r³. Kugel: ⁴⁄₃ · π · r³. Das sind zwei Drittel.", undefined, [`2 · ${fmt(Vz)} : 3 = ${fmt((2 * Vz) / 3)} cm³`, `${fmt(Vz)} − ${fmt((2 * Vz) / 3)} = ${fmt(Vz / 3)} cm³`])]),
+      S("Archimedes fand noch mehr: Vergleiche die Oberfläche der Kugel mit der Oberfläche des Zylinders (mit Boden und Deckel). Gib den Bruch gekürzt an.",
+        [line("Kugel : Zylinder = ", { frac: { num: num(2, { width: 2, signed: false, decimal: false }), den: num(3, { width: 2, signed: false, decimal: false }), reduce: "remark" } } as never)],
+        "Die Kugel hat die Oberfläche 4π · r². Aus welchen Teilen besteht die Oberfläche des Zylinders?", "Der Mantel ist 2π · r · 2r. Dazu kommen zwei Kreise.",
+        [wl("Oberflächen", "Zylinder: Mantel 4π · r² und zwei Kreise 2π · r², zusammen 6π · r².", undefined, ["4π · r² : 6π · r² = 2 : 3"])]),
+      S("Der Radius aller Körper wird verdoppelt. Wie viel mal so groß wird das Volumen der Kugel, wie viel mal so groß ihre Oberfläche?", [line("Volumen: ", num(8, { width: 2, signed: false, decimal: false, mistakes: [mr(4, "Das ist der Faktor für Flächen.", 0), mr(2, "Das ist der Faktor für den Radius.", 0)] })), line("Oberfläche: ", num(4, { width: 2, signed: false, decimal: false, mistakes: [mr(8, "Das ist der Faktor für das Volumen.", 0), mr(2, "Das ist der Faktor für den Radius.", 0)] }))],
+        "Wie oft steht r in der Volumenformel als Faktor, wie oft in der Oberflächenformel?", "Setze 2r für r ein.",
+        [wl("Faktoren", "Im Volumen steht r³, in der Oberfläche r².", undefined, ["2³ = 8", "2² = 4"])]),
     ],
   };
 }
@@ -90,156 +86,161 @@ function archimedes(level: Level, rng: Rng): Draft {
 // knobel-koerper-dose: Die beste Dose
 
 function dose(level: Level, rng: Rng): Draft {
-  const V = pick(rng, [250, 330, 400, 500, 600, 750, 1000, 1250, 1500, 2000]);
-  const r0 = Math.cbrt(V / (2 * PI));
-  const m = Math.round(r0);
-  const h = (r: number) => V / (PI * r * r), O = (r: number) => 2 * PI * r * r + (2 * V) / r;
-  const rs = retry(() => {
-    const off = pick(rng, [[-1, 0, 1], [-1, 0, 2], [-2, 0, 1], [-2, -1, 1]]);
-    const r = off.map((o) => m + o);
-    if (!r.every((x) => x >= 2)) return null;
-    // die kleinste Oberfläche muss sich sichtbar von der zweitkleinsten unterscheiden
-    const [low, next] = r.map(O).sort((x, y) => x - y);
-    return next - low >= 2 ? r : null;
-  });
-  const best = rs.reduce((b, r) => (O(r) < O(b) ? r : b), rs[0]);
-  const rowsTable = rs.map((r) => [`${r} cm`, [rgap(h(r), 1, [mr(V / (PI * r), "Das wäre ohne Quadrat im Nenner gerechnet. Die Grundfläche ist π mal r zum Quadrat.", 0)], { unit: "cm", width: 5 })],
-    [rgap(O(r), 0, [mr(2 * PI * r * h(r), "Das ist nur die Mantelfläche. Dazu kommen Deckel und Boden.", 0), mr(PI * r * r + 2 * PI * r * h(r), "Es fehlt eine Kreisfläche: Die Dose hat Deckel und Boden.", 0)], { unit: "cm²", width: 5, roundSlack: 3 })]]);
-  const first = S(`Eine zylinderförmige Dose soll genau ${fmt(V)} cm³ fassen. Berechne zu jedem Radius die Höhe und die Oberfläche der Dose. Runde die Höhe auf Zehntel und die Oberfläche auf ganze cm² (Abweichungen von wenigen cm² durch Rundung sind in Ordnung).`,
-    [text("Die Oberfläche (Material) besteht aus Boden, Deckel und Mantel."), tab(["Radius", "Höhe", "Oberfläche"], rowsTable)],
-    "Höhe: V = π · r² · h nach h umstellen. Oberfläche: Boden, Deckel und Mantel. Rechne für die Oberfläche am besten mit der genauen Höhe.", "Wie wird aus V = π · r² · h die Höhe h?",
-    [wl("Höhe", "V = π · r² · h wird nach h aufgelöst.", undefined, rs.map((r) => `${fmt(V)} : (π · ${r}²) ≈ ${fmt(r1(h(r)))} cm (r = ${r} cm)`)), wl("Oberfläche", "O = Boden + Deckel + Mantel = 2π r² + 2π r h.", undefined, rs.map((r) => `O ≈ ${fmt(Math.round(O(r)))} cm² (r = ${r} cm)`))]);
-  const second = S("Bei welchem der Radien braucht die Dose am wenigsten Material?", [pickOne(rng, `r = ${best} cm`, rs.filter((r) => r !== best).map((r): [string, string] => [`r = ${r} cm`, `Bei r = ${r} cm sind es ${fmt(Math.round(O(r)))} cm². Das ist nicht die kleinste Oberfläche der Tabelle.`]), 0, 3)],
-    "Vergleiche die drei Oberflächen.", "Weniger Material heißt kleinere Oberfläche.", [wl("Vergleichen", `Die kleinste Oberfläche in der Tabelle hat der Radius ${best} cm.`)]);
-  if (level === 1) return { steps: [first, second] };
-  const third = S("Berechne den Radius, bei dem die Oberfläche am kleinsten wird. Runde auf Zehntel.", [text(`Hilfe: Bei der besten Dose ist die Höhe so groß wie der Durchmesser, also h = 2r. Dann ist V = π · r² · 2r = 2 · π · r³.`),
-    line("Bester Radius: ", rgap(r0, 1, [mr(best, "Das ist der beste Radius der Tabelle. Der genaue Wert liegt etwas daneben, rechne ihn aus.", 0), mr(Math.sqrt(V / (2 * PI)), "Du hast eine Quadratwurzel gezogen. Bei r hoch drei brauchst du die dritte Wurzel.", 0)], { unit: "cm", width: 5 }))],
-    "Wie stellst du V = 2 · π · r³ nach r um?", "Welche Wurzel brauchst du, um aus r³ den Radius zu bekommen?",
-    [wl("Bester Radius", "Aus V = 2π r³ folgt r³ = V : (2π).", undefined, [`r = ³√(${fmt(V)} : (2π)) ≈ ${fmt(r1(r0))} cm`])]);
-  if (level === 2) return { steps: [first, second, third] };
-  const ratioTable = S("Berechne für jeden Radius aus der Tabelle das Verhältnis Höhe : Radius. Runde auf Zehntel.", [text(`Dose mit ${fmt(V)} cm³ Inhalt.`), tab(["Radius", "Höhe", "Höhe : Radius"], rs.map((r) => [`${r} cm`, `${fmt(r1(h(r)))} cm`, [rgap(h(r) / r, 1, [mr(h(r) / (2 * r), "Das ist die Höhe geteilt durch den Durchmesser.", 0)], { width: 5, roundSlack: 1 })]]))],
-    "Wie vergleichst du in jeder Zeile die Höhe mit dem Radius?", "Welche Zahlen aus welchen Spalten teilst du?", [wl("Verhältnis", "Höhe : Radius in jeder Zeile.", undefined, rs.map((r) => `${fmt(r1(h(r)))} : ${r} ≈ ${fmt(r1(h(r) / r))}`))]);
-  const ratioChoice = S(`Die kleinste Oberfläche überhaupt hat die Dose mit dem Radius r ≈ ${fmt(r1(r0))} cm. Dieser Radius muss nicht in deiner Tabelle stehen. Welches Verhältnis Höhe : Radius hat diese Dose?`, [pickOne(rng, "Höhe : Radius ist etwa 2.", [
-    ["Höhe : Radius ist etwa 1,5.", "Rechne für den genannten Radius erst die Höhe aus und teile sie dann durch den Radius."],
-    ["Höhe : Radius ist etwa 4.", "Rechne für den genannten Radius erst die Höhe aus und teile sie dann durch den Radius."],
-    ["Höhe : Radius ist etwa 0,5.", "Rechne für den genannten Radius erst die Höhe aus und teile sie dann durch den Radius."],
-  ], 0)], "Berechne für diesen Radius die Höhe wie in der Tabelle.", "Teile die Höhe durch den Radius.", [wl("Entdeckung", "Bei der Dose mit der kleinsten Oberfläche ist die Höhe etwa so groß wie der Durchmesser, also h ≈ 2r.", undefined, [`h = ${fmt(V)} : (π · ${fmt(r1(r0))}²) ≈ ${fmt(r1(h(r1(r0))))} cm`, `${fmt(r1(h(r1(r0))))} : ${fmt(r1(r0))} ≈ 2`])]);
-  const fifth = S("Warum sehen echte Dosen oft anders aus?", [pickOne(rng, "Neben dem Material zählen Herstellung, Stabilität und Greifen der Dose.", [
-    ["Eine Dose mit h = 2r kann in der Praxis nicht aufrecht stehen bleiben.", "Eine solche Dose steht problemlos. Es geht um andere Gründe als die Standfestigkeit."],
-    ["Die Rechnung gilt nur für Konservendosen und nicht für Getränkedosen.", "Die Rechnung gilt für jeden Zylinder mit festem Volumen."],
-    ["Bei kleinerem Inhalt ändert sich das beste Verhältnis sehr stark.", "Das beste Verhältnis ist für jedes Volumen etwa gleich."],
-  ], 0)], "Was ist an einer Dose neben dem Material noch wichtig?", "Denke an Herstellung, Lagerung und Benutzung.", [wl("Mehr als Material", "Das Optimum der Rechnung gilt nur für die Materialmenge. Dosen müssen auch stapelbar und gut greifbar sein und sich günstig herstellen lassen.")]);
-  return { steps: [first, second, ratioTable, ratioChoice, fifth] };
+  const vol = pick(rng, [200, 250, 300, 330, 350, 400, 425, 450, 500, 550, 580, 600, 650, 700, 750, 800, 850, 900, 950, 1000, 1100, 1200, 1250, 1500, 1750, 2000]);
+  const r0 = Math.cbrt(vol / (2 * PI));
+  const h = (r: number) => vol / (PI * r * r), O = (r: number) => 2 * PI * r * r + (2 * vol) / r;
+  const radii = [0.6, 0.8, 1.5].map((k) => Math.round(r0 * k * 10) / 10);
+  const shapes = (): Content => solids([
+    { shape: "cylinder", r: r0 * 0.6, h: h(r0 * 0.6), name: "schmal" },
+    { shape: "cylinder", r: r0, h: h(r0), name: "mittel" },
+    { shape: "cylinder", r: r0 * 1.6, h: h(r0 * 1.6), name: "flach" },
+  ], { view: { az: 0, el: 14 }, alt: "Drei Dosen mit gleichem Inhalt: schmal und hoch, mittel, breit und flach" });
+  const first = guess(rng, `Drei Dosen fassen alle ${fmt(vol)} cm³. Welche braucht am wenigsten Blech?`, ["Die schmale, hohe", "Die breite, flache", "Die mittlere", "Alle gleich viel"], 2, [shapes()]);
+  const table = S("Berechne die Oberfläche jeder Dose. Runde auf ganze cm².", [text(`Jede Dose fasst ${fmt(vol)} cm³. Zur Oberfläche gehören Boden, Deckel und Mantel.`), tab(["Radius", "Höhe", "Oberfläche"], radii.map((r) => [`${fmt(r)} cm`, `${fmt(r1(h(r)))} cm`, [rgap(O(r), 0, [mr(2 * PI * r * h(r), "Das ist nur der Mantel. Dazu kommen Boden und Deckel.", 0), mr(PI * r * r + 2 * PI * r * h(r), "Die Dose hat Boden und Deckel, also zwei Kreise.", 0)], { unit: "cm²", width: 5, roundSlack: 6 })]]))],
+    "Zwei Kreise und ein Mantel. Der Mantel ist abgewickelt ein Rechteck.", "Wie lang ist das Rechteck des Mantels?",
+    [wl("Oberfläche", "O = 2π · r² + 2π · r · h.", undefined, radii.map((r) => `r = ${fmt(r)} cm: ≈ ${fmt(Math.round(O(r)))} cm²`))]);
+  // beste Dose auf eine Nachkommastelle und die Schranke, unter die man kommen soll
+  const best1 = Math.round(r0 * 10) / 10;
+  const bound = Math.ceil(O(best1)) + 1;
+  const example = best1;
+  const search = S(`Finde selbst eine sehr sparsame Dose: Gib einen Radius an, mit dem weniger als ${fmt(bound)} cm² Blech nötig sind.`, [text(`Die Dose fasst ${fmt(vol)} cm³. Du darfst Kommazahlen benutzen.`),
+    line("Radius: ", num(example, { width: 5, unit: "cm", signed: false, decimal: true, accept: `x > 0 and 6.283185307 * x^2 + ${2 * vol} / x < ${bound}`, acceptMessage: `Mit diesem Radius braucht die Dose ${fmt(bound)} cm² oder mehr. Rechne nach und probiere dazwischen.` }))],
+    "Sieh dir deine Tabelle an. In welchem Bereich lohnt sich die Suche?", "Berechne die Oberfläche für Radien nahe bei deinem besten Wert aus der Tabelle. Die Höhe ist V : (π · r²).",
+    [wl("Suchen", `Zum Beispiel r = ${fmt(example)} cm mit etwa ${fmt(Math.round(O(example)))} cm².`, undefined, [`h = ${fmt(vol)} : (π · ${fmt(example)}²) ≈ ${fmt(r1(h(example)))} cm`])]);
+  if (level === 1) return { steps: [first, table, search] };
+  const shape = S(`Die sparsamste Dose hat den Radius r ≈ ${fmt(best1)} cm. Wie hoch ist sie, und wie oft passt der Radius in die Höhe? Runde die Höhe auf Zehntel und das Verhältnis auf ganze Zahlen.`, [line("Höhe: ", rgap(h(best1), 1, [mr(vol / (PI * best1), "Die Grundfläche ist π mal r zum Quadrat.", 0)], { unit: "cm", width: 5, roundSlack: 1 })), line("Höhe : Radius ≈ ", num(2, { width: 2, signed: false, decimal: false, mistakes: [mr(1, "Vergleiche die Höhe mit dem Radius, nicht mit dem Durchmesser.", 0)] }))],
+    "Stelle V = π · r² · h nach h um.", "Teile dann die Höhe durch den Radius.",
+    [wl("Entdeckung", "Die beste Dose ist so hoch wie breit: h ≈ 2r.", undefined, [`h = ${fmt(vol)} : (π · ${fmt(best1)}²) ≈ ${fmt(r1(h(best1)))} cm`, `${fmt(r1(h(best1)))} : ${fmt(best1)} ≈ 2`])]);
+  if (level === 2) return { steps: [first, table, search, shape] };
+  const real = Math.round(r0 * 0.77 * 10) / 10;
+  const more = 100 * (O(real) / O(r0) - 1);
+  const cost = S(`Echte Getränkedosen sind schlanker. Eine Dose mit ${fmt(vol)} cm³ hat den Radius ${fmt(real)} cm. Wie viel Prozent mehr Blech braucht sie als die beste Dose mit r = ${fmt(best1)} cm? Runde auf ganze Prozent.`, [line("mehr: ", rgap(more, 0, [mr(100 * (1 - O(r0) / O(real)), "Der Grundwert ist die Oberfläche der besten Dose.", 0)], { unit: "%", width: 4, roundSlack: 1 }))],
+    "Berechne beide Oberflächen. Welche ist der Grundwert?", "Teile den Unterschied durch die Oberfläche der besten Dose.",
+    [wl("Mehrverbrauch", "Vergleiche mit der besten Dose als Grundwert.", undefined, [`${fmt(Math.round(O(real)))} : ${fmt(Math.round(O(r0)))} ≈ ${fmt(r1(O(real) / O(r0)))}`, `≈ ${fmt(Math.round(more))} % mehr`])]);
+  const why = S("Warum baut man trotzdem schlanke Dosen?", [pickOne(rng, "Sie liegen gut in der Hand, und wenig mehr Blech kostet wenig.", [
+    ["Schlanke Dosen fassen bei gleichem Blech mehr Inhalt.", "Bei gleichem Inhalt braucht die schlanke Dose mehr Blech."],
+    ["Nur bei schlanken Dosen stimmt die Volumenformel.", "Die Formel gilt für jeden Zylinder."],
+    ["Die Rechnung gilt nur für sehr große Dosen.", "Das Verhältnis h = 2r gilt bei jedem Inhalt."],
+  ], 0)], "Was ist an einer Dose neben dem Material noch wichtig?", "Denk an Trinken, Stapeln und Verkaufen.", [wl("Mehr als Material", "Nah am Optimum ändert sich die Oberfläche nur wenig. Deshalb darf man die Form aus anderen Gründen wählen.")]);
+  return { steps: [first, table, search, shape, cost, why] };
 }
 
 // ===========================================================================
 // knobel-koerper-kegelglas: Das halb volle Kegelglas
 
 const FILL1: [number, number][] = [[1, 2], [1, 3], [2, 3], [1, 4], [3, 4]];
-const FILL2: [number, number][] = [[1, 5], [2, 5], [3, 5], [4, 5], [1, 10], [3, 10]];
+const FILL2: [number, number][] = [[1, 5], [2, 5], [3, 5], [4, 5], [3, 10]];
+const WORD: Record<string, string> = { "1/2": "der Hälfte", "1/3": "einem Drittel", "2/3": "zwei Dritteln", "1/4": "einem Viertel", "3/4": "drei Vierteln", "1/5": "einem Fünftel", "2/5": "zwei Fünfteln", "3/5": "drei Fünfteln", "4/5": "vier Fünfteln", "3/10": "drei Zehnteln" };
 
 function kegelglas(level: Level, rng: Rng): Draft {
-  const R = pick(rng, [3, 4, 5, 6]), H = pick(rng, [8, 9, 10, 12, 15]);
-  const full = (PI * R * R * H) / 3;
   if (level === 3) {
     const [sn, sd] = pick(rng, [[1, 2], [1, 3], [1, 4], [2, 3], [1, 5], [3, 4]]);
     const share = sn / sd, f = Math.cbrt(share);
     const shName = sn === 1 && sd === 2 ? "die Hälfte" : `${sn}/${sd}`;
+    const H = pick(rng, [8, 9, 10, 12, 15]);
+    const opts = [Math.round(100 * share), Math.round(100 * f) - 12, Math.round(100 * f), Math.min(97, Math.round(100 * f) + 9)];
+    const uniq = [...new Set(opts)].sort((x, y) => x - y).map((v) => `etwa ${v} % der Höhe`);
     return {
       steps: [
-        S(`Das Glas soll genau ${shName} seines Fassungsvermögens enthalten. Wie hoch muss man es füllen? Gib die Füllhöhe in Prozent der Glashöhe an. Runde auf ganze Prozent.`,
-          [text(`Das Kegelglas ist ${H} cm hoch und oben ${2 * R} cm breit. Bei der Füllhöhe f (als Anteil der Glashöhe) hat die Flüssigkeit den Radius f · ${R} cm und die Höhe f · ${H} cm.`), line("Füllhöhe: ", rgap(100 * f, 0, [mr(100 * share, "Das wäre der Anteil der Höhe gleich dem Anteil des Volumens. Das Volumen wächst aber mit der dritten Potenz der Höhe.", 0)], { unit: "%", width: 4 }))],
-          "Welchen Bruchteil des vollen Volumens hat der gefüllte Kegel, wenn die Füllhöhe f ist?", "Wie bekommst du aus f hoch 3 den Wert f?",
-          [wl("Füllhöhe", `f³ = ${fmt(Math.round(share * 1000) / 1000)}, also f = dritte Wurzel daraus.`, undefined, [`f ≈ ${fmt(Math.round(1000 * f) / 1000)}`, `≈ ${fmt(Math.round(100 * f))} % der Höhe`])]),
-        S(`Das Glas ist ${H} cm hoch. Wie hoch steht die Flüssigkeit dann? Runde auf Zehntel.`, [line("Füllhöhe: ", rgap(f * H, 1, [mr(share * H, "Das wäre der Anteil des Volumens mal die Höhe. Gesucht ist der Anteil der Höhe.", 0)], { unit: "cm", width: 5, roundSlack: 1 }))],
-          "Welcher Anteil der Höhe ist das? Wie viele Zentimeter sind das bei dieser Glashöhe?", "Wie rechnest du einen Prozentsatz der Höhe in Zentimeter um?", [wl("Höhe", `${fmt(Math.round(f * 1000) / 1000)} · ${H} cm ≈ ${fmt(r1(f * H))} cm.`)]),
-        S("Warum reicht der gleiche Anteil an der Höhe nicht für den gleichen Anteil am Volumen?", [pickOne(rng, "Nach oben wird das Glas breiter, deshalb fasst die obere Höhe mehr.", [
-          ["Das Glas wird nach unten breiter, die untere Höhe fasst mehr.", "Das Glas wird nach oben breiter, nicht nach unten."],
-          ["Das Volumen wächst nur mit dem Quadrat der Höhe.", "Beim Kegel kommt in Radius und Höhe je ein Faktor dazu. Wie oft kommt der Faktor insgesamt vor?"],
-          ["Ein Kegel fasst genau ein Drittel eines Zylinders, deshalb gilt es nicht.", "Der Faktor ein Drittel steht in jedem Kegelvolumen, auch im gefüllten Teil. Er ändert nichts am Anteil."],
-        ], 0)], "Wie ändert sich die Breite des Glases von unten nach oben?", "Wo liegt der größere Radius, in der unteren oder der oberen Hälfte der Höhe?", [wl("Form", "Das Volumen wächst mit h³: Die obere Hälfte des Glases ist viel breiter als die untere.")]),
+        guess(rng, `Das Glas soll ${shName} dessen enthalten, was hineinpasst. Wie hoch musst du füllen?`, uniq, uniq.indexOf(`etwa ${Math.round(100 * f)} % der Höhe`), [glassFig(0.5, "?")]),
+        S(`Berechne die Füllhöhe in Prozent der Glashöhe. Runde auf ganze Prozent.`,
+          [text("Die Flüssigkeit bildet wieder einen Kegel. Ist er f mal so hoch wie das Glas, dann ist er auch f mal so breit."), line("Füllhöhe: ", rgap(100 * f, 0, [mr(100 * share, "Der Anteil der Höhe ist nicht der Anteil des Volumens. Höhe und Breite wachsen beide.", 0), mr(100 * Math.sqrt(share), "Der kleine Kegel ist in drei Richtungen kleiner, nicht nur in zwei.", 0)], { unit: "%", width: 4 }))],
+          "Wenn Radius und Höhe beide f mal so groß sind, wie viel mal so groß ist das Volumen?", "Gesucht ist die Zahl f, deren dritte Potenz der gewünschte Anteil ist.",
+          [wl("Dritte Wurzel", `f³ = ${sn}/${sd}`, undefined, [`f = ³√(${sn}/${sd}) ≈ ${fmt(Math.round(1000 * f) / 1000)}`, `≈ ${fmt(Math.round(100 * f))} % der Höhe`])]),
+        S(`Das Glas ist ${H} cm hoch. Wie hoch steht die Flüssigkeit dann? Runde auf Zehntel.`, [glassFig(f, "?"), line("Füllhöhe: ", rgap(f * H, 1, [mr(share * H, "Das wäre der Anteil des Volumens mal die Höhe.", 0)], { unit: "cm", width: 5, roundSlack: 1 }))],
+          "Welcher Anteil der Höhe ist das?", "Rechne den Prozentsatz der Höhe in Zentimeter um.", [wl("Höhe", "Anteil der Höhe mal Glashöhe.", undefined, [`${fmt(Math.round(f * 1000) / 1000)} · ${H} cm ≈ ${fmt(r1(f * H))} cm`])]),
+        S("Warum steht die Flüssigkeit so hoch?", [pickOne(rng, "Unten ist das Glas schmal, die Menge sitzt vor allem oben.", [
+          ["Unten ist das Glas breit, deshalb steigt der Spiegel langsam.", "Das Glas ist unten eine Spitze."],
+          ["Das Volumen wächst nur mit dem Quadrat der Höhe.", "Beim Kegel wachsen Radius, Radius und Höhe. Zähle die Faktoren."],
+          ["Ein Kegel fasst ein Drittel eines Zylinders, das verschiebt den Spiegel.", "Der Faktor ein Drittel steht im vollen und im gefüllten Kegel."],
+        ], 0)], "Wie ändert sich die Breite des Glases von unten nach oben?", "Vergleiche die obere und die untere Hälfte.", [wl("Form", "Das Volumen wächst mit der dritten Potenz der Höhe. Die oberen Zentimeter fassen viel mehr als die unteren.")]),
       ],
     };
   }
   const [n, d] = pick(rng, level === 1 ? FILL1 : FILL2);
   const f = n / d;
-  const frac = `${n}/${d}`;
-  const partial = full * f ** 3;
-  const WORD: Record<string, string> = { "1/2": "zur halben Höhe", "1/3": "zu einem Drittel der Höhe", "2/3": "zu zwei Dritteln der Höhe", "1/4": "zu einem Viertel der Höhe", "3/4": "zu drei Vierteln der Höhe", "1/5": "zu einem Fünftel der Höhe", "2/5": "zu zwei Fünfteln der Höhe", "3/5": "zu drei Fünfteln der Höhe", "4/5": "zu vier Fünfteln der Höhe", "1/10": "zu einem Zehntel der Höhe", "3/10": "zu drei Zehnteln der Höhe" };
-  const wording = `bis ${WORD[frac]}`;
-  const pctGap = rgap(100 * f ** 3, 1, [mr(100 * f, "Das ist der Anteil der Höhe. Das Volumen wächst mit der dritten Potenz davon.", 0), mr(100 * f * f, "Das wäre der Faktor für eine Fläche. Beim Volumen gehört die dritte Potenz dazu.", 0)], { unit: "%", width: 5, roundSlack: 2 });
+  const pctTrue = 100 * f ** 3;
+  const opts = [...new Set([r1(100 * f), r1(100 * f * f), r1(pctTrue)])];
+  const options = [...opts.map((v) => `etwa ${fmt(v)} %`), "Das hängt von der Breite des Glases ab"];
+  const intro = text(`Ein Cocktailglas ist ein Kegel mit der Spitze unten. Es ist bis zu ${WORD[`${n}/${d}`]} seiner Höhe gefüllt.`);
+  const vermutung = guess(rng, "Wie viel Prozent der vollen Menge sind im Glas?", options, options.indexOf(`etwa ${fmt(r1(pctTrue))} %`), [intro, glassFig(f, `${n}/${d} · h`)]);
+  const scaleStep = S(`Die Flüssigkeit ist ein kleiner Kegel. Wie oft ist jedes seiner Maße kleiner als beim Glas? Berechne den Anteil am Volumen als Bruch.`,
+    [glassFig(f, `${n}/${d} · h`), text("Gib den gekürzten Bruch an."), line("Anteil = ", { frac: { num: num(n ** 3, { width: 4, signed: false, decimal: false }), den: num(d ** 3, { width: 5, signed: false, decimal: false }), reduce: "remark" } } as never)],
+    "Radius und Höhe sind beide kleiner geworden. Wie oft kommt jedes Maß in der Kegelformel vor?", "In V = ⅓ · π · r² · h steht der Faktor dreimal.",
+    [wl("Ähnlichkeit", `Radius und Höhe sind ${n}/${d} so groß. Das Volumen ist dann (${n}/${d})³ so groß.`, undefined, [`(${n}/${d})³ = ${n ** 3}/${d ** 3}`])]);
+  const pctStep = S("Wie viel Prozent sind das? Runde auf Zehntel.", [line("Anteil: ", rgap(pctTrue, 1, [mr(100 * f, "Das ist der Anteil der Höhe.", 0)], { unit: "%", width: 5, roundSlack: 1 }))],
+    "Rechne den Bruch in eine Prozentzahl um.", "Teile den Zähler durch den Nenner.", [wl("Prozent", "Bruch als Dezimalzahl, mal 100.", undefined, [`${n ** 3} : ${d ** 3} ≈ ${fmt(r1(pctTrue))} %`])]);
+  if (level === 1) {
+    const ml = d ** 3 * pick(rng, [2, 3, 4, 5]);
+    return {
+      steps: [vermutung, scaleStep, pctStep,
+        S(`In das volle Glas passen ${fmt(ml)} ml. Wie viel ist jetzt darin?`, [line("Inhalt: ", num((ml * n ** 3) / d ** 3, { width: 5, unit: "ml", signed: false, mistakes: [mr((ml * n) / d, "Das wäre der Anteil der Höhe.", 0)] }))],
+          "Nimm den Anteil aus dem vorigen Schritt.", "Berechne diesen Bruchteil der vollen Menge.", [wl("Inhalt", "Anteil mal volle Menge.", undefined, [`${fmt(ml)} : ${d ** 3} · ${n ** 3} = ${fmt((ml * n ** 3) / d ** 3)} ml`])]),
+      ],
+    };
+  }
+  const R = pick(rng, [3, 4, 5, 6]), H = pick(rng, [10, 15, 20]);
+  const part = (PI * (R * f) ** 2 * H * f) / 3;
   return {
-    steps: [
-      S(`Ein Kegelglas ist ${H} cm hoch und oben ${2 * R} cm breit. Wie viel Flüssigkeit passt hinein? Runde auf Zehntel.`, [text("Das Glas ist ein auf der Spitze stehender Kegel."), line("Fassungsvermögen: ", rgap(full, 1, [mr(PI * R * R * H, "Beim Kegel kommt noch der Faktor ein Drittel dazu.", 0), mr((PI * 2 * R * 2 * R * H) / 3, "Eingesetzt wurde der Durchmesser statt des Radius.", 0)], { unit: "cm³", width: 6 }))],
-        "Wie berechnet man das Volumen eines Kegels? Wie groß ist sein Radius?", "Welche Maße des Glases brauchst du für die Formel?", [wl("Kegel", "V = ⅓ · π · r² · h.", undefined, [`⅓ · π · ${R}² · ${H} ≈ ${fmt(r1(full))} cm³`])]),
-      S(`Das Glas wird ${wording} gefüllt. Wie viel Flüssigkeit ist darin? Runde auf Zehntel.`, [text(`Die Flüssigkeit bildet selbst einen kleinen Kegel. Seine Maße (Radius und Höhe) sind ${n}/${d} der Maße des Glases. Rechne mit den genauen Werten und runde erst am Ende.`),
-        line("Inhalt: ", rgap(partial, 1, [mr(full * f, "Das wäre der Anteil der Höhe vom vollen Glas. Das Volumen des kleinen Kegels ist aber viel kleiner.", 0)], { unit: "cm³", width: 6, roundSlack: 1 }))],
-        "Welche Maße hat der kleine Kegel? Wie berechnest du sein Volumen?", "V = ⅓ · π · r² · h mit den neuen Werten.",
-        [wl("Kleiner Kegel", "Gleiche Formel, kleinere Maße.", undefined, [`⅓ · π · ${fmt(Math.round(R * f * 100) / 100)}² · ${fmt(Math.round(H * f * 100) / 100)} ≈ ${fmt(r1(partial))} cm³`])]),
-      S("Wie viel Prozent des Fassungsvermögens ist das? Runde auf Zehntel.", [line("Anteil: ", pctGap)],
-        "Welchen Anteil des Fassungsvermögens macht der Inhalt aus?", "Wie ändert sich das Volumen eines Kegels, wenn Radius und Höhe mit demselben Faktor multipliziert werden?",
-        [wl("Anteil", `Der Anteil ist (${frac})³, denn Radius und Höhe verkleinern sich beide mit ${frac}.`, undefined, [`(${frac})³ = ${n ** 3}/${d ** 3} ≈ ${fmt(Math.round(100 * f ** 3 * 10) / 10)} %`])]),
-      S(`Ein Kind sagt: „Das Glas ist ${wording} gefüllt, also ist es auch zu ${frac} voll.“ Was stimmt?`, [pickOne(rng, `Nein. Beim Volumen gilt ${frac} hoch 3, viel weniger.`, [
-        [`Ja. Wer ${frac} der Höhe füllt, hat auch ${frac} der Menge.`, "Vergleiche mit deinem Ergebnis aus Schritt 3."],
-        [`Nein. Es ist sogar mehr als ${frac} vom Volumen.`, "Dein Ergebnis aus Schritt 3 ist kleiner als der Anteil bei der Höhe."],
-        ["Das hängt von der Breite des Glases ab.", "Der Anteil hängt nicht von der Breite ab. Er ist für jedes Kegelglas gleich."],
-      ], 0)], "Vergleiche den Anteil der Höhe mit dem Anteil des Volumens.", "Wie viel Prozent der Höhe sind gefüllt, und wie viel Prozent des Volumens?",
-      [wl("Ähnlichkeit", "Der gefüllte Teil ist ein ähnlicher Kegel. Bei Ähnlichkeit mit dem Faktor f wächst das Volumen mit f³.")]),
+    steps: [vermutung, scaleStep, pctStep,
+      S(`Das Glas ist ${H} cm hoch und oben ${2 * R} cm breit. Wie viel ist jetzt darin? Runde auf Zehntel.`, [line("Inhalt: ", rgap(part, 1, [mr((PI * R * R * H * f) / 3, "Nur die Höhe wurde verkleinert. Der Radius des kleinen Kegels ist auch kleiner.", 0), mr(PI * (R * f) ** 2 * H * f, "Beim Kegel kommt der Faktor ein Drittel dazu.", 0)], { unit: "cm³", width: 6, roundSlack: 1 }))],
+        "Welche Maße hat der kleine Kegel?", "Berechne Radius und Höhe der Flüssigkeit und setze in die Kegelformel ein.",
+        [wl("Kleiner Kegel", "Beide Maße mit dem Anteil der Höhe.", undefined, [`⅓ · π · ${fmt(Math.round(R * f * 100) / 100)}² · ${fmt(Math.round(H * f * 100) / 100)} ≈ ${fmt(r1(part))} cm³`])]),
     ],
   };
 }
 
 // ===========================================================================
-// knobel-koerper-pyramiden: Drei Pyramiden füllen einen Würfel
+// knobel-koerper-pyramiden: Pyramiden im Würfel
 
 function pyramiden(level: Level, rng: Rng): Draft {
-  const a = pick(rng, Array.from({ length: 20 }, (_, i) => 3 * (i + 1)));
+  const fracGap = (z: number, n: number) => ({ frac: { num: num(z, { width: 2, signed: false, decimal: false }), den: num(n, { width: 2, signed: false, decimal: false }), reduce: "remark" } }) as never;
   if (level === 1) {
+    const a = 3 * pick(rng, Array.from({ length: 20 }, (_, i) => i + 1));
+    const one = solids([ghostCube, cornerPyramid(PYR[0], "accent")], { spread: false, alt: "Würfel mit einer Pyramide: Spitze in einer Ecke, Grundfläche oben" });
+    const all = solids([cornerPyramid(PYR[0], "accent"), cornerPyramid(PYR[1], "coral"), cornerPyramid(PYR[2], "gold")], { spread: false });
     return {
       steps: [
-        S(`Ein Würfel mit der Kante ${a} cm wird in drei gleiche Pyramiden zerlegt. Wie groß ist das Volumen einer Pyramide?`,
-          [text("Alle drei Pyramiden haben dieselbe Spitze, eine Ecke O des Würfels. Ihre Grundflächen sind die drei Seitenflächen, die O nicht berühren. Die drei Pyramiden sind gleich groß und füllen den Würfel."),
-            line("Eine Pyramide hat ", num(a ** 3 / 3, { width: 5, unit: "cm³", signed: false, mistakes: [mr(a ** 3, "Das ist das Volumen des ganzen Würfels.", 0), mr(a ** 3 / 2, "Es sind drei gleiche Pyramiden, nicht zwei.", 0)] }), " Volumen.")],
-          "Welcher Teil des Würfels ist eine der drei gleichen Pyramiden?", "Wie viel Volumen hat der Würfel, und wie viele gleiche Teile sind es?",
-          [wl("Symmetrie", `Drei gleiche Pyramiden füllen den Würfel mit ${fmt(a ** 3)} cm³. Eine hat ein Drittel davon.`, undefined, [`${fmt(a ** 3)} : 3 = ${fmt(a ** 3 / 3)} cm³`])]),
-        S("Jede Pyramide hat die Grundfläche G und die Höhe h. Mit welchem Bruch musst du G · h malnehmen, um das Volumen zu bekommen?",
-          [text(`Hier ist G = ${a} · ${a} = ${fmt(a * a)} cm² und h = ${a} cm.`), text("V = ", { frac: { num: num(1, { width: 2, signed: false, decimal: false }), den: num(3, { width: 2, signed: false, decimal: false }), reduce: "remark" } } as never, " · G · h")],
-          `Vergleiche das Volumen einer Pyramide mit dem Produkt G · h = ${fmt(a ** 3)} cm³.`, "Welcher Bruchteil von G · h ist das Volumen der Pyramide?",
-          [wl("Formel", `G · h = ${fmt(a ** 3)} cm³ und V = ${fmt(a ** 3 / 3)} cm³. Das ist ein Drittel: V = ⅓ · G · h.`)]),
+        guess(rng, "Die Pyramide hat ihre Spitze in einer Ecke des Würfels und als Grundfläche eine ganze Seite gegenüber. Wie viele solcher Pyramiden füllen den Würfel?", ["2", "3", "4", "6"], 1, [one, text("Du kannst den Würfel drehen.")]),
+        S("Alle Pyramiden haben dieselbe Spitze. Jede bekommt eine andere Seite als Grundfläche. Wie viele Pyramiden passen so zusammen?",
+          [one, line("Anzahl: ", num(3, { width: 2, signed: false, decimal: false, mistakes: [mr(6, "An den drei Seiten, die die Spitze berühren, entsteht keine Pyramide.", 0), mr(2, "Zähle die Seiten, die die Spitze nicht berühren.", 0)] }))],
+          "Wie viele Seiten des Würfels berühren die Spitze, wie viele nicht?", "Liegt die Spitze auf einer Seite, hat die Pyramide darüber keine Höhe.",
+          [{ ...wl("Drei Pyramiden", "Drei Seiten berühren die Spitze nicht. Zu jeder gehört eine Pyramide, und alle drei sind gleich."), show: [all] }]),
+        S(`Der Würfel hat die Kante ${a} cm. Wie groß ist eine Pyramide, und mit welchem Bruch nimmst du G · h mal, um ihr Volumen zu bekommen?`,
+          [line("Eine Pyramide: ", num(a ** 3 / 3, { width: 5, unit: "cm³", signed: false, mistakes: [mr(a ** 3, "Das ist der ganze Würfel.", 0), mr(a ** 3 / 2, "Es sind drei gleiche Pyramiden.", 0)] })), line("V = ", fracGap(1, 3), " · G · h")],
+          "Der Würfel ist in gleich große Teile zerlegt. Wie groß ist jeder?", `Vergleiche eine Pyramide mit G · h = ${fmt(a ** 3)} cm³.`,
+          [wl("Die Formel", "G ist eine Würfelseite, h ist die Würfelkante. G · h ist der ganze Würfel, eine Pyramide ein Drittel davon.", undefined, [`${fmt(a ** 3)} : 3 = ${fmt(a ** 3 / 3)} cm³`, "V = ⅓ · G · h"])]),
       ],
     };
   }
   if (level === 2) {
-    const b = pick(rng, [2, 4, 6, 8, 10]), c = pick(rng, [3, 5, 7, 9, 11]);
-    const vol = a * b * c;
-    const g = (area: number, hh: number, row: number) => num((area * hh) / 3, { width: 5, unit: "cm³", signed: false, mistakes: [mr(area * hh, "Bei der Pyramide fehlt der Faktor ein Drittel.", row)] });
+    const a = 6 * pick(rng, Array.from({ length: 20 }, (_, i) => i + 1));
+    const M: Vec3 = [0.5, 0.5, 0.5];
+    const center = solids([ghostCube, poly([V[0], V[1], V[2], V[3], M], [[0, 1, 2, 3], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]], "coral")], { spread: false, alt: "Würfel mit einer Pyramide: Grundfläche unten, Spitze in der Würfelmitte" });
     return {
       steps: [
-        S(`Ein Quader hat die Kanten ${a} cm, ${b} cm und ${c} cm. Er wird in drei Pyramiden mit gemeinsamer Spitze O zerlegt. Berechne ihre Volumen mit V = ⅓ · G · h.`,
-          [text("Die Grundflächen sind die drei Seitenflächen, die O nicht berühren. Die Höhe jeder Pyramide ist die Kante, die senkrecht auf ihrer Grundfläche steht."),
-            line(`Grundfläche ${b} · ${c} mit Höhe ${a}: `, g(b * c, a, 0)), line(`Grundfläche ${a} · ${c} mit Höhe ${b}: `, g(a * c, b, 1)), line(`Grundfläche ${a} · ${b} mit Höhe ${c}: `, g(a * b, c, 2))],
-          "Welche Kante steht senkrecht auf der jeweiligen Grundfläche?", "Wie berechnest du das Volumen aus G und h?",
-          [wl("Drei Pyramiden", "Jede Pyramide: ein Drittel mal Grundfläche mal Höhe.", undefined, [`${b * c} · ${a} : 3 = ${fmt((b * c * a) / 3)} cm³`, `${a * c} · ${b} : 3 = ${fmt((a * c * b) / 3)} cm³`, `${a * b} · ${c} : 3 = ${fmt((a * b * c) / 3)} cm³`])]),
-        { ...S("Probe: Addiere die drei Volumen und vergleiche mit dem Quader. Wie viel cm³ ergeben sie zusammen?", [line("Zusammen ", num(vol, { width: 5, unit: "cm³", signed: false, mistakes: [mr(vol / 3, "Das ist nur eine Pyramide. Addiere alle drei.", 0)] }))],
-          "Wie viele Pyramiden sind es, und wie groß ist jede?", "Wie groß ist der Quader selbst? Vergleiche mit deinem Ergebnis.",
-          [wl("Probe", `Die Summe ist so groß wie der Quader: ${a} · ${b} · ${c} = ${fmt(vol)} cm³. Die Formel passt also zur Zerlegung.`)]),
-          keyInstruction: "Addiere die drei Volumen. Wie viel cm³ ergeben sie zusammen?" },
+        guess(rng, "Jetzt liegt die Spitze genau in der Mitte des Würfels. Die Grundfläche ist eine Seite. Wie viele solcher Pyramiden füllen den Würfel?", ["3", "4", "6", "8"], 2, [center]),
+        S(`Der Würfel hat die Kante ${a} cm. Zähle die Pyramiden und bestimme Höhe und Volumen einer Pyramide, ohne eine Pyramidenformel.`,
+          [center, line("Anzahl: ", num(6, { width: 2, signed: false, decimal: false, mistakes: [mr(3, "Jetzt berührt keine Seite die Spitze.", 0)] })), line("Höhe: ", num(a / 2, { width: 3, unit: "cm", signed: false, mistakes: [mr(a, "Die Spitze liegt in der Mitte, nicht auf der Gegenseite.", 0)] })), line("Volumen: ", num(a ** 3 / 6, { width: 5, unit: "cm³", signed: false, mistakes: [mr(a ** 3 / 3, "Teile durch die Zahl der Pyramiden.", 0)] }))],
+          "Zu welchen Seiten gehört eine Pyramide?", "Die Höhe geht von der Mitte senkrecht zu einer Seite.",
+          [wl("Sechs Pyramiden", "Jede der sechs Seiten bekommt eine Pyramide.", undefined, [`h = ${a} : 2 = ${a / 2} cm`, `V = ${fmt(a ** 3)} : 6 = ${fmt(a ** 3 / 6)} cm³`])]),
+        S("Passt das zur Formel V = k · G · h? Bestimme den Bruch k.", [text(`G = ${a} · ${a} cm², h = ${fmt(a / 2)} cm, V = ${fmt(a ** 3 / 6)} cm³.`), line("k = ", fracGap(1, 3))],
+          "Teile das Volumen durch G · h.", "Berechne zuerst G · h und vergleiche.", [wl("Dasselbe k", "Auch diese ganz andere Pyramide hat ein Drittel von G · h.", undefined, [`G · h = ${fmt(a ** 3 / 2)} cm³`, `${fmt(a ** 3 / 6)} : ${fmt(a ** 3 / 2)} = 1/3`])]),
       ],
     };
   }
-  const k = pick(rng, [2, 3, 4, 5, 6]);
-  const h = a / k;
+  const a = 3 * pick(rng, Array.from({ length: 20 }, (_, i) => i + 1));
+  const tet = solids([ghostCube, TETRA], { spread: false, alt: "Würfel, in dem ein Körper aus vier gleichseitigen Dreiecken steckt" });
   return {
     steps: [
-      S(`Der Würfel hat die Kante ${a} cm. Eine Pyramide hat dessen Bodenfläche als Grundfläche und die Höhe ${fmt(h)} cm. Wie groß ist ihr Volumen?`,
-        [line("Volumen: ", num((a * a * h) / 3, { width: 5, unit: "cm³", signed: false, mistakes: [mr(a * a * h, "Bei der Pyramide fehlt der Faktor ein Drittel.", 0)] }))],
-        "Wie lautet die Volumenformel der Pyramide? Wie groß ist die Grundfläche?", "Was ist G, was ist h in deiner Rechnung?", [wl("Pyramide", "V = ⅓ · G · h.", undefined, [`⅓ · ${a * a} · ${fmt(h)} = ${fmt((a * a * h) / 3)} cm³`])]),
-      S("Wie viele solcher Pyramiden haben zusammen das Volumen des Würfels?", [line("Anzahl: ", num(3 * k, { width: 3, signed: false, decimal: false, mistakes: [mr(3, "Das gilt für eine Pyramide, die so hoch ist wie der Würfel. Diese hier ist niedriger.", 0), mr(k, "Dazu kommt noch der Faktor ein Drittel der Pyramidenformel.", 0)] }))],
-        "Wie viel Volumen hat der Würfel, wie viel eine Pyramide?", "Wie oft passt das Volumen der Pyramide in das des Würfels?",
-        [wl("Anzahl", "Würfelvolumen geteilt durch Pyramidenvolumen.", undefined, [`${fmt(a ** 3)} : ${fmt((a * a * h) / 3)} = ${3 * k}`])]),
-      S(`Die Grundfläche der Pyramide wird halbiert, die Höhe ${fmt(h)} cm bleibt. Wie viele dieser Pyramiden haben jetzt zusammen das Volumen des Würfels?`, [line("Anzahl: ", num(6 * k, { width: 3, signed: false, decimal: false, mistakes: [mr(3 * k, "Das war die Zahl mit der vollen Grundfläche. Jetzt ist jede Pyramide kleiner.", 0)] }))],
-        "Wie ändert sich das Volumen der Pyramide, wenn die Grundfläche halbiert wird?", "Das Volumen ist halb so groß. Was heißt das für die Zahl der Pyramiden?",
-        [wl("Halbe Grundfläche", "Das Volumen ist proportional zur Grundfläche. Halbe Grundfläche heißt halbes Volumen, also doppelt so viele Pyramiden.", undefined, [`2 · ${3 * k} = ${6 * k}`])]),
+      guess(rng, "Verbindest du vier passende Ecken eines Würfels, entsteht ein Körper aus vier gleichseitigen Dreiecken. Welchen Anteil des Würfels füllt er?", ["Die Hälfte", "Ein Drittel", "Ein Viertel", "Ein Sechstel"], 1, [tet, text("Du kannst den Würfel drehen.")]),
+      S(`Neben dem Körper bleiben gleiche Pyramiden übrig. Wie viele sind es, und wie groß ist eine? Der Würfel hat die Kante ${a} cm.`,
+        [tet, line("Anzahl der Pyramiden: ", num(4, { width: 2, signed: false, decimal: false, mistakes: [mr(8, "Vier Ecken gehören zum Körper selbst. Nur an den anderen bleibt etwas übrig.", 0), mr(6, "Zähle die Ecken des Würfels, die nicht zum Körper gehören.", 0)] })), line("Eine Pyramide: ", num(a ** 3 / 6, { width: 5, unit: "cm³", signed: false, mistakes: [mr(a ** 3 / 3, "Die Grundfläche ist nur die halbe Seite des Würfels, ein Dreieck.", 0), mr(a ** 3 / 2, "Bei der Pyramide fehlt der Faktor ein Drittel.", 0)] }))],
+        "Schau dir die Ecken des Würfels an, die nicht zum Körper gehören.", "Die Grundfläche ist ein halbes Quadrat, die Höhe eine Würfelkante. Es gilt V = ⅓ · G · h.",
+        [wl("Vier Ecken", "An jeder freien Ecke sitzt eine Pyramide mit drei rechten Winkeln.", undefined, [`G = ${a} · ${a} : 2 = ${fmt((a * a) / 2)} cm²`, `V = ⅓ · ${fmt((a * a) / 2)} · ${a} = ${fmt(a ** 3 / 6)} cm³`])]),
+      S("Wie groß ist der Körper in der Mitte, und welcher Anteil des Würfels ist das?", [line("Volumen: ", num(a ** 3 / 3, { width: 5, unit: "cm³", signed: false, mistakes: [mr(a ** 3 - a ** 3 / 6, "Es sind mehrere Pyramiden abzuziehen.", 0), mr((4 * a ** 3) / 6, "Das sind die Pyramiden zusammen. Gesucht ist der Rest.", 0)] })), line("Anteil: ", fracGap(1, 3))],
+        "Ziehe vom Würfel alle Ecken ab.", "Würfel minus Anzahl mal eine Pyramide.",
+        [wl("Rest", "Würfel minus vier Ecken.", undefined, [`${fmt(a ** 3)} − 4 · ${fmt(a ** 3 / 6)} = ${fmt(a ** 3 / 3)} cm³`, "Das ist ein Drittel des Würfels."])]),
     ],
   };
 }

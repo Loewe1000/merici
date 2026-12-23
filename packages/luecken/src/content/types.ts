@@ -561,6 +561,8 @@ export interface VecGroup {
   v: number[];
   rule: VecRule;
   not?: number[][];
+  /** Vektoren, zu denen v nicht parallel sein darf (jedes Vielfache gilt nicht, auch mit Dezimalzahlen) */
+  notParallel?: number[][];
   name?: string;
   /** vorgegebene erste Komponenten ohne Feld in v (z. B. [0], wenn die erste Lücke für sich geprüft wird):
       Regel und Rückmeldung sehen den ganzen Vektor aus fest und v */

@@ -2,15 +2,15 @@
 // und Dezimalzahlen. Siehe docs/plan-knobeln/KLASSE-5-6.md. Offene Antworten werden über Bedingungen geprüft, Begründungen
 // sind eine Auswahl mit eigener Rückmeldung je falscher Option (keine freie Begründung).
 
-import type { BlockDef, Content, Inline, Level, Mistake, Rng, Step } from "../types";
+import type { BlockDef, Content, FigureItem, Inline, Level, Mistake, Rng, Step } from "../types";
+import { figure, poly, txt } from "./util-f6-k3";
 import { choiceM, ex, num, Q, qi, qs, sub, val } from "./util-f7-k3b";
 import type { Q as QT } from "./util-f7-k3b";
 import { add as qadd } from "./util-f7-k3b";
-import { coin, type Draft, fmt, fr, frMag, mk as mk0, NAMES7, par, pick, randInt, retry, sample, shuffle, step as step0, table, text } from "./util-f7-k3a";
+import { coin, type Draft, fmt, mk as mk0, NAMES7, pick, randInt, retry, sample, shuffle, step as step0, table, text } from "./util-f7-k3a";
 
 const block = (id: string, levels: Level[], generate: (level: Level, rng: Rng) => Draft): BlockDef => ({ id, levels, generate });
 const ALL: Level[] = [1, 2, 3];
-void par;
 
 const d2 = (x: number) => Number(x.toFixed(2));
 
@@ -32,6 +32,13 @@ const step = (instruction: string, content: Content[], hint: string, explanation
   const st = step0(instruction, content, hint, explanation);
   return { ...st, content: nextFor(st.content, next) as Content[] };
 };
+/** Vermutung ohne Wertung: jede Wahl zählt. `richtig` ist die zutreffende Antwort, sie steht bei „Lösung zeigen“ und im Lösungsweg. */
+const guess = (question: string, options: string[], richtig: number, content: Content[] = []): Step => ({
+  instruction: `Vermute zuerst: ${question}`,
+  content: [...content, { t: "choice", options, answer: [richtig], free: true }],
+  hint: "Hier gibt es kein Falsch. Wähle, was du vermutest.",
+  explanation: "Eine Vermutung zählt nie als Fehler. Gleich prüfst du sie.",
+});
 const money = (x: number) => { const v = d2(x); return Number.isInteger(v) ? `${fmt(v)} €` : `${v.toFixed(2).replace(".", ",")} €`; };
 
 /** Bruch als Lücke: Zähler und Nenner, vollständig gekürzt (Anmerkung bei nicht gekürztem Wert), ganze Zahl als Zahlenlücke */
@@ -73,6 +80,13 @@ function wallRows(bottom: QT[]): QT[][] {
   return rows;
 }
 
+/** größte Spitze bei beliebiger Anordnung der unteren Steine: die größten Steine gehören in die Mitte */
+function bestPeak(b: QT[]): QT {
+  const sorted = [...b].sort((x, y) => y.n / y.d - x.n / x.d);
+  const sum = b.reduce((acc, q) => qadd(acc, q), Q(0));
+  return b.length === 3 ? qadd(sum, sorted[0]) : [sorted[0], sorted[1], sorted[0], sorted[1]].reduce((acc, q) => qadd(acc, q), sum);
+}
+
 function bruchmauer(level: Level, rng: Rng): Draft {
   const decimal = level === 3;
   const stones = decimal ? 4 : 3;
@@ -97,6 +111,9 @@ function bruchmauer(level: Level, rng: Rng): Draft {
     const peak = rows[0][0];
     if (peak.n / peak.d > (decimal ? 4 : 3) || peak.d === 1) return null;
     if (!decimal && rows.slice(1).some((row) => row.some((q) => q.d === 1))) return null;
+    // Umordnen muss noch etwas bringen und eine lesbare Spitze geben
+    const best = bestPeak(b);
+    if (best.d === 1 || best.d > 120 || (best.n === peak.n && best.d === peak.d)) return null;
     return b;
   });
   const rows = wallRows(bottom);
@@ -144,9 +161,23 @@ function bruchmauer(level: Level, rng: Rng): Draft {
   const explanation = level === 1
     ? `Jeder Stein ist die Summe der beiden Steine darunter.;\n${sumLines.join(";\n")}`
     : `${times === 1 ? "Der fehlende Stein zählt in der Spitze einmal mit." : `Der fehlende Stein zählt in der Spitze ${times}-mal mit, weil von der Spitze ${times} Wege zu ihm führen.`};\n${knownText} + ${times === 1 ? "" : `${times} · `}Lücke = ${qs(peak, sty)}.;\nDie bekannten Anteile ergeben zusammen ${qs(restSum, sty)}, also ${qs(peak, sty)} − ${qs(restSum, sty)} = ${qs(afterRest, sty)}.;\n${times === 1 ? `Der fehlende Stein ist ${qs(hole!, sty)}.` : `Der fehlende Stein ist ${qs(afterRest, sty)} : ${times} = ${qs(hole!, sty)}.`};\n${sumLines.join(";\n")}`;
+  const best = bestPeak(bottom);
+  const sorted = [...bottom].sort((x, y) => y.n / y.d - x.n / x.d);
+  const total = bottom.reduce((acc, q) => qadd(acc, q), Q(0));
+  const list = bottom.map((q) => qs(q, sty)).join(", ");
+  const bestGap: Inline = decimal ? num(val(best), { decimal: true, width: 6, mistakes: [mk(val(peak), "Das ist die Spitze der jetzigen Mauer. Lege die Steine anders.")] })
+    : fgap(best, best.n !== total.n ? [[total.n, "Die Spitze ist nicht einfach die Summe der unteren Steine. Ein Stein zählt öfter."]] : []);
   return {
     intro: [text(intro)],
-    steps: [{ ...step(instruction, [wall(grid)], hint, explanation), hintRetry }],
+    steps: [
+      { ...step(instruction, [wall(grid)], hint, explanation), hintRetry },
+      guess("Bleibt die Spitze gleich, wenn du die unteren Steine vertauschst?", ["Ja, die Summe bleibt ja gleich", "Nein, die Spitze kann sich ändern"], 1),
+      { ...step(`Die Steine ${list} dürfen unten in beliebiger Reihenfolge liegen. Wie groß kann die Spitze höchstens werden?`,
+        [text("Die größte Spitze ist ", bestGap, ".")],
+        "Welche Plätze unten zählen in der Spitze öfter als die anderen?",
+        `${level === 3 ? "Die beiden mittleren Plätze zählen dreimal." : "Der mittlere Platz zählt zweimal."}; Dorthin ${level === 3 ? `gehören die größten Steine ${qs(sorted[0], sty)} und ${qs(sorted[1], sty)}` : `gehört der größte Stein ${qs(sorted[0], sty)}`}.; Die Spitze ist dann ${qs(best, sty)}.`),
+        hintRetry: level === 3 ? "Lege probeweise die zwei größten Steine in die Mitte und rechne die Mauer neu." : "Lege probeweise den größten Stein in die Mitte und rechne die Mauer neu." },
+    ],
   };
 }
 
@@ -194,29 +225,39 @@ const STORIES: Story[] = [
 ];
 
 function halbierung(level: Level, rng: Rng): Draft {
-  const starts: QT[] = level === 1 ? [Q(1, 2), Q(1, 3), Q(1, 4)] : level === 2 ? [Q(1, 4), Q(1, 3), Q(1, 6), Q(1, 5), Q(1, 10), Q(3, 8), Q(3, 10), Q(1, 8)] : [Q(1, 2), Q(1, 4), Q(1, 5)];
+  const starts: QT[] = level === 1 ? [Q(1, 2), Q(1, 3), Q(1, 4)] : level === 2 ? [Q(1, 4), Q(1, 3), Q(1, 6), Q(1, 5), Q(1, 10), Q(3, 8), Q(3, 10), Q(1, 8)] : [Q(1, 2), Q(1, 4), Q(1, 5), Q(1, 3), Q(1, 10)];
   const s = pick(rng, starts);
   const sty = pick(rng, STORIES);
   const goal = Q(2 * s.n, s.d);
   const term = (k: number) => Q(s.n, s.d * 2 ** k); // k = 0 ist s
   const partial = (k: number) => Array.from({ length: k }, (_, i) => term(i)).reduce(qadd, Q(0)); // Summe der ersten k Summanden
   const restK = (k: number) => sub(goal, partial(k));
+  /** Balken: das Ganze, die ersten drei Portionen hintereinander */
+  const bar = (): Content => {
+    const items: FigureItem[] = [];
+    let x = 0;
+    for (let k = 0; k < 3; k++) {
+      const len = 24 / 2 ** (k + 1);
+      items.push(poly([[x, 0], [x + len, 0], [x + len, 3], [x, 3]], { fill: k % 2 ? "coral" : "accent" }), txt([x + len / 2, 1.5], `${k + 1}.`));
+      x += len;
+    }
+    items.push(poly([[0, 0], [24, 0], [24, 3], [0, 3]], {}));
+    return figure(items);
+  };
+  const first = guess("Wie geht es weiter, wenn du immer weitermachst?", ["Irgendwann ist es mehr als das Ganze", "Irgendwann ist es genau das Ganze", "Es bleibt immer etwas übrig"], 2);
   const intro = [text(sty.capPre, qi(goal, "frac"), `${sty.capPost} ${sty.actStart} `, qi(s, "frac"), ` ${sty.actEnd}`)];
   const steps: Step[] = [];
   const reasons = (nSteps: number): Step => {
-    const rt = qs(restK(nSteps), "frac");
-    // „fehlen noch“ passt nur zum Becher und zum Weg, nicht zum Kuchen und zum Seil
-    const right = coin(rng) || (sty.unit !== "Liter" && sty.unit !== "km")
-      ? `Nein. Nach ${nSteps} ${sty.dat} bleiben ${rt} ${sty.unit} übrig, jeder Schritt halbiert nur den Rest.`
-      : `Nein. Nach ${nSteps} ${sty.dat} fehlen noch ${rt} ${sty.unit}, jeder Schritt halbiert nur den Rest.`;
-    const wrongA = `Ja. Nach ${nSteps} ${sty.dat} bleiben ${rt} ${sty.unit} übrig, und mit dem nächsten Schritt ist der Rest dann genau 0.`;
-    const wrongB = `Ja. Nach ${nSteps} ${sty.dat} sind es noch ${rt} ${sty.unit}, das ist so wenig, dass es mit ein paar weiteren Schritten bald aufgeht.`;
-    const wrongC = `Nein. Nach ${nSteps} ${sty.dat} bleiben ${rt} ${sty.unit} übrig, und dieser Rest wird dann wieder größer.`;
-    const choose = choiceM(rng, right, [wrongA, wrongB, wrongC], (option) => option === wrongC
-      ? "Vergleiche die Reste nach den ersten Schritten. Wird der Rest größer oder kleiner?"
-      : "Halbiere den Rest ein paar Mal. Kommt dabei jemals genau 0 heraus?", 4);
-    return step(`Kommt man mit immer kleineren Schritten irgendwann genau auf die ${sty.goal}? Welche Antwort stimmt?`, [choose],
-      "Schau auf die Reste, die du berechnet hast. Wird ein Rest jemals 0?",
+    const right = "Nein. Jedes Mal wird nur der halbe Rest genommen. Die andere Hälfte bleibt.";
+    const wrongA = "Ja. Der Rest wird so winzig, dass er nach vielen Schritten genau 0 ist.";
+    const wrongB = "Ja. Unendlich viele Schritte ergeben zusammen mehr als jede Zahl.";
+    const wrongC = "Nein. Die Nenner werden so groß, dass man nicht mehr addieren kann.";
+    const choose = choiceM(rng, right, [wrongA, wrongB, wrongC], (option) => option === wrongA
+      ? "Halbiere eine winzige Zahl. Kommt dabei jemals genau 0 heraus?"
+      : option === wrongB ? `Vergleiche deine Summen mit ${qs(goal, "frac")}. Werden sie je größer?`
+        : "Auch mit großen Nennern kann man rechnen. Schau auf den Rest.", 4);
+    return step(`Du hast ${nSteps} Schritte betrachtet. Kommt man mit immer kleineren Schritten irgendwann genau auf die ${sty.goal}?`, [choose],
+      "Was passiert mit dem Rest bei jedem neuen Schritt?",
       `Der Rest wird immer halbiert, aber nie 0.; ${sty.end}`);
   };
   if (level < 3) {
@@ -226,7 +267,8 @@ function halbierung(level: Level, rng: Rng): Draft {
     const rest = restK(n);
     const ans1 = fgap(total, [[total.n - 1, "Prüfe noch einmal, ob du alle Summanden gleichnamig gemacht hast."]]);
     const sumLine = ex(...terms.flatMap((q, i): Inline[] => (i ? [" + ", fshow(q)] : [fshow(q)])), " = ", ans1);
-    steps.push({ ...step(sty.sumQ(n), [{ t: "text", parts: sumLine }],
+    steps.push(first);
+    steps.push({ ...step(sty.sumQ(n), [bar(), { t: "text", parts: sumLine }],
       `Der größte Nenner ist ${terms[n - 1].d}. Wie viele Teile von ${terms[n - 1].d} sind die einzelnen Summanden?`,
       `Die Summanden sind ${terms.map((q) => qs(q, "frac")).join(", ")}.; Zusammen sind es ${qs(total, "frac")} ${sty.unit}.`),
       hintRetry: `Schreibe jeden Summanden mit dem Nenner ${terms[n - 1].d}. Zähle dann die Zähler zusammen.` });
@@ -237,439 +279,373 @@ function halbierung(level: Level, rng: Rng): Draft {
     steps.push(reasons(n));
     return { intro, steps };
   }
-  // Stufe 3: Rest unter eine Grenze bringen
-  const limits = [0.1, 0.05, 0.02, 0.01, 0.005, 0.002, 0.001];
-  const { t, nMin } = retry(() => {
-    const lim = pick(rng, limits);
-    let n = 1;
-    while (term(n - 1).n / term(n - 1).d >= lim && n < 30) n++;
-    if (Math.abs(term(n - 1).n / term(n - 1).d - lim) < 1e-12) return null;
-    return n >= 6 && n <= 11 ? { t: lim, nMin: n } : null;
-  });
-  const tText = fmt(t);
-  const tbl = table([`Anzahl ${sty.many}`, sty.tableHead], [1, 2, 3, 4, 5].map((k) => [String(k), k <= 2 ? fshow(term(k - 1)) : fgap(term(k - 1))]));
-  steps.push({ ...step(sty.tableQ, [tbl],
-    `Der Rest nach dem ersten Schritt ist ${qs(term(0), "frac")}, nach dem zweiten ${qs(term(1), "frac")}. Wie ändert er sich von Zeile zu Zeile?`,
-    `Der Rest wird von Zeile zu Zeile halbiert.; Die Reste sind ${[1, 2, 3, 4, 5].map((k) => qs(term(k - 1), "frac")).join(", ")}.`),
-    hintRetry: "Halbiere den Rest der Zeile davor. Das heißt: Der Nenner wird mal 2 genommen." });
-  const wrongBelow = nMin - 1;
-  steps.push({ ...step(sty.thresholdQ(tText),
-    [text("Nach ", num(nMin, { width: 2, mistakes: [mk(wrongBelow, `Prüfe nach ${wrongBelow} Schritten: Ist der Rest schon kleiner als ${tText}? Wandle den Bruch in eine Dezimalzahl um.`)] }), ` ${sty.dat} ist der Rest kleiner als ${tText} ${sty.unit}.`)],
-    `Setze die Tabelle gedanklich fort. Der Rest wird immer halbiert. Wandle die Reste in Dezimalzahlen um und vergleiche mit ${tText}.`,
-    `Die Reste sind ${qs(term(nMin - 3), "frac")}, ${qs(term(nMin - 2), "frac")}, ${qs(term(nMin - 1), "frac")} und so weiter.; Erst nach ${nMin} Schritten ist der Rest kleiner als ${tText} ${sty.unit}.`),
-    hintRetry: "Halbiere den Rest Schritt für Schritt. Schreibe dir jeden Rest als Dezimalzahl auf und vergleiche ihn mit der Grenze." });
-  steps.push(reasons(nMin));
+  // Stufe 3: ohne zu addieren vorhersagen
+  const n = randInt(rng, 8, 10);
+  const last = term(n - 1);
+  const total = partial(n);
+  const tbl = table([`Anzahl ${sty.many}`, sty.tableHead], [1, 2, 3, 4].map((k) => [String(k), fgap(term(k - 1))]));
+  steps.push(first);
+  steps.push({ ...step(sty.tableQ, [bar(), tbl],
+    `Was bleibt nach dem ersten Schritt vom Ganzen ${qs(goal, "frac")} übrig? Und nach dem zweiten?`,
+    `Die Reste sind ${[1, 2, 3, 4].map((k) => qs(term(k - 1), "frac")).join(", ")}.; Der Rest ist immer so groß wie der letzte Schritt.`),
+    hintRetry: "Rechne immer das Ganze minus alles, was schon weg ist." });
+  steps.push({ ...step(`Ohne ${n} Brüche zu addieren: ${sty.sumQ(n)}`, [text("Zusammen ", fgap(total, Number.isInteger(total.d / last.d) ? [[last.n * (total.d / last.d), "Das ist der Rest oder der letzte Schritt. Gefragt ist alles zusammen."]] : []), ` ${sty.unit}.`)],
+    "Du kennst das Ganze. Was weißt du nach den ersten Schritten über den Rest?",
+    `Nach ${n} Schritten ist der Rest so groß wie der ${n}. Schritt, also ${qs(last, "frac")}.; ${qs(goal, "frac")} − ${qs(last, "frac")} = ${qs(total, "frac")}.`),
+    hintRetry: "Setze die Tabelle im Kopf fort: Der Rest halbiert sich. Ziehe ihn dann vom Ganzen ab." });
+  steps.push(reasons(n));
   return { intro, steps };
 }
 
 // ===========================================================================
 // knobel-rundungsfalle: Die Rundungs-Falle
 
-function rundungsfalle(level: Level, rng: Rng): Draft {
-  const tenth = () => retry(() => { const a = randInt(rng, 11, 98); return a % 10 === 0 ? null : a; });
-  const rangeOf = (a10: number, whole: boolean) => (whole ? { lo: d2(a10 - 0.5), hi: d2(a10 + 0.49) } : { lo: d2(a10 / 10 - 0.05), hi: d2(a10 / 10 + 0.04) });
-  const gapDec = (v: number, wrong: [number, string][]) => num(v, { decimal: true, width: 5, mistakes: wrong.map(([x, m]) => mk(d2(x), m)) });
-  const loMsg = (what: string, lo: number) => `Rechne nach: ${fmt(d2(lo))} ${what}. Welche Zahl mit zwei Nachkommastellen ist die kleinste, die noch auf diesen Wert rundet?`;
-  const lowGap = (lim: { lo: number; hi: number }, label: string, whole: boolean) => gapDec(lim.lo, [
-    [lim.lo - 0.01, `Runde ${fmt(d2(lim.lo - 0.01))} auf ${whole ? "ganze Zahlen" : "Zehntel"}. Du erhältst nicht ${label}.`],
-    [lim.lo + 0.01, "Es geht noch eine Zahl weiter nach unten. Prüfe die Zahl davor."],
-  ]);
-  const highGap = (lim: { lo: number; hi: number }, label: string, whole: boolean) => gapDec(lim.hi, [
-    [lim.hi + 0.01, `Runde ${fmt(d2(lim.hi + 0.01))} auf ${whole ? "ganze Zahlen" : "Zehntel"}. Du erhältst nicht ${label}.`],
-    [lim.hi - 0.01, "Es geht noch eine Zahl weiter nach oben. Prüfe die Zahl danach."],
-  ]);
-  void loMsg;
-  if (level === 1) {
-    const a10 = tenth();
-    const r = a10 / 10;
-    const lim = rangeOf(a10, false);
-    const rt = fmt(r);
-    const inside = shuffle(rng, [lim.lo, d2(lim.lo + 0.02), d2(r), d2(lim.hi - 0.02), lim.hi]).slice(0, 3);
-    const outsideVal = pick(rng, [d2(lim.lo - 0.01), d2(lim.lo - 0.02), d2(lim.lo - 0.06), d2(lim.hi + 0.01), d2(lim.hi + 0.02)]);
-    const choose = choiceM(rng, fmt(outsideVal), inside.map(fmt), (option) => `Runde ${option} auf Zehntel. Auf welche Zahl kommst du? Vergleiche sie mit ${rt}.`, 4);
-    return {
-      intro: [text(`Eine Zahl wurde auf Zehntel gerundet. Das Ergebnis ist ${rt}. Die ungerundete Zahl hatte zwei Nachkommastellen.`)],
-      steps: [
-        { ...step("Wie klein und wie groß kann die ungerundete Zahl gewesen sein?", [
-          text("Die kleinste mögliche Zahl ist ", lowGap(lim, rt, false), "."),
-          text("Die größte mögliche Zahl ist ", highGap(lim, rt, false), "."),
-        ], `Zwischen welchen Zahlen mit zwei Nachkommastellen liegt ${rt}? Bei welcher Hundertstelziffer wird auf- bzw. abgerundet?`,
-        `Ab 5 Hundertsteln wird aufgerundet, bis 4 abgerundet.; Die kleinste Zahl ist ${fmt(lim.lo)}, die größte ${fmt(lim.hi)}.`),
-          hintRetry: `Schreibe ${rt} als ${fmt(r)}0. Welche Zahl mit zwei Nachkommastellen liegt direkt darunter? Rundet sie noch auf ${rt}?` },
-        step(`Welche dieser Zahlen rundet nicht auf ${rt}?`, [choose],
-          `Runde jede Zahl der Auswahl auf Zehntel. Eine kommt nicht auf ${rt}.`,
-          `${fmt(outsideVal)} rundet nicht auf ${rt}.; Alle Zahlen von ${fmt(lim.lo)} bis ${fmt(lim.hi)} runden auf ${rt}.`),
-      ],
-    };
+/** verteilt die Summe (in Hundertsteln) auf Zahlen zwischen den Grenzen: Beispiel-Lösung */
+function spread(total: number, lows: number[], highs: number[]): number[] {
+  const out = [...highs];
+  let over = out.reduce((x, y) => x + y, 0) - total;
+  for (let i = 0; i < out.length && over > 0; i++) {
+    const take = Math.min(over, out[i] - lows[i]);
+    out[i] -= take;
+    over -= take;
   }
-  const whole = level === 3;
-  const aVal = whole ? randInt(rng, 2, 9) : tenth();
-  const bVal = tenth();
-  const limA = rangeOf(aVal, whole);
-  const limB = rangeOf(bVal, false);
-  const ra = whole ? aVal : aVal / 10;
-  const rb = bVal / 10;
-  const S = d2(ra + rb);
-  const minSum = d2(limA.lo + limB.lo);
-  const maxSum = d2(limA.hi + limB.hi);
-  const aTxt = fmt(ra), bTxt = fmt(rb);
-  const [n1, n2] = sample(rng, NAMES7, 2);
-  const intro = whole
-    ? `${n1} hat zwei Zahlen gerundet: Die erste auf ganze Zahlen (${aTxt}), die zweite auf Zehntel (${bTxt}). Die ungerundeten Zahlen hatten höchstens zwei Nachkommastellen.`
-    : `${n1} und ${n2} haben zwei Zahlen auf Zehntel gerundet: ${aTxt} und ${bTxt}. Die ungerundeten Zahlen hatten zwei Nachkommastellen.`;
-  const tableC = table(["Gerundete Zahl", "kleinste mögliche Zahl", "größte mögliche Zahl"], [
-    [aTxt, lowGap(limA, aTxt, whole), highGap(limA, aTxt, whole)],
-    [bTxt, lowGap(limB, bTxt, false), highGap(limB, bTxt, false)],
-  ]);
-  const mistakeSum = (wrongs: [number, string][]) => wrongs;
-  void mistakeSum;
-  const sumGap = (v: number, wrongs: [number, string][]) => gapDec(v, wrongs);
-  const steps: Step[] = [
-    { ...step("Wie klein und wie groß kann jede ungerundete Zahl gewesen sein?", [tableC],
-      whole
-        ? `Beim Runden auf ganze Zahlen entscheidet die Zehntelziffer. Ab welcher Ziffer wird aufgerundet?`
-        : `Beim Runden auf Zehntel entscheidet die Hundertstelziffer. Ab welcher Ziffer wird aufgerundet?`,
-      `${aTxt} stammt aus Zahlen von ${fmt(limA.lo)} bis ${fmt(limA.hi)}, ${bTxt} aus Zahlen von ${fmt(limB.lo)} bis ${fmt(limB.hi)}.; Die Grenzen sind die kleinste und die größte Zahl, die noch auf den gerundeten Wert führt.`),
-      hintRetry: `Probiere Zahlen mit zwei Nachkommastellen knapp unter und knapp über ${aTxt}. Welche runden gerade noch auf ${aTxt}?` },
-    { ...step("Wie klein und wie groß kann die Summe der ungerundeten Zahlen sein?", [
-      text("Die kleinste mögliche Summe ist ", sumGap(minSum, [[S, `${aTxt} + ${bTxt} ist nicht die kleinste Summe. Nimm die kleinsten ungerundeten Zahlen.`], [maxSum, "Das ist die größte Summe. Gesucht ist zuerst die kleinste."]]), "."),
-      text("Die größte mögliche Summe ist ", sumGap(maxSum, [[S, `${aTxt} + ${bTxt} ist nicht die größte Summe. Nimm die größten ungerundeten Zahlen.`], [minSum, "Das ist die kleinste Summe. Gesucht ist jetzt die größte."]]), "."),
-    ], "Addiere für die kleinste Summe die beiden kleinsten Zahlen aus der Tabelle. Für die größte Summe die beiden größten.",
-    `${fmt(limA.lo)} + ${fmt(limB.lo)} = ${fmt(minSum)} und ${fmt(limA.hi)} + ${fmt(limB.hi)} = ${fmt(maxSum)}.; Die echte Summe liegt zwischen ${fmt(minSum)} und ${fmt(maxSum)}.`),
-      hintRetry: `Welche Zahlen aus der Tabelle gehören zur kleinsten Summe, welche zur größten? Addiere jeweils zwei.` },
-  ];
-  const right = `Die echte Summe liegt zwischen ${fmt(minSum)} und ${fmt(maxSum)}, denn jede Zahl wurde gerundet.`;
-  steps.push(step(`${n1} rechnet ${aTxt} + ${bTxt} = ${fmt(S)} und sagt: „Die echte Summe ist genau ${fmt(S)}.“ Welche Aussage stimmt?`, [choiceM(rng, right, [
-    `Die echte Summe ist genau ${fmt(S)}, denn Runden ändert den Wert der Zahlen nicht.`,
-    `Die echte Summe liegt zwischen ${fmt(S)} und ${fmt(maxSum)}, denn beim Runden wird abgerundet.`,
-    `Die echte Summe liegt zwischen ${fmt(minSum)} und ${fmt(S)}, denn beim Runden wird aufgerundet.`,
-  ], (option) => option.includes("genau")
-    ? `Vergleiche ${fmt(S)} mit den Grenzen aus der Tabelle. Kann die Summe auch ${fmt(minSum)} sein?`
-    : option.includes("abgerundet")
-      ? `Wird beim Runden immer abgerundet? Prüfe, ob ${fmt(minSum)} als Summe möglich ist.`
-      : `Wird beim Runden immer aufgerundet? Prüfe, ob ${fmt(maxSum)} als Summe möglich ist.`, 4)],
-  `Vergleiche ${fmt(S)} mit der kleinsten und der größten möglichen Summe aus dem vorigen Schritt.`,
-  `Die echte Summe liegt zwischen ${fmt(minSum)} und ${fmt(maxSum)}.; Weil ${fmt(S)} in der Mitte liegt, kann sie größer oder kleiner sein.`));
+  return out;
+}
+
+function rundungsfalle(level: Level, rng: Rng): Draft {
+  const count = level === 3 ? 3 : 2;
+  const rounded = retry(() => {
+    const list = Array.from({ length: count }, () => randInt(rng, 11, 89));
+    return list.every((v) => v % 10 !== 0) && new Set(list).size === count ? list : null;
+  });
+  // alles in Hundertsteln, damit nichts ungenau wird
+  const lows = rounded.map((v) => v * 10 - 5);
+  const highs = rounded.map((v) => v * 10 + 4);
+  const S = rounded.reduce((x, y) => x + y, 0) * 10;
+  const minSum = lows.reduce((x, y) => x + y, 0);
+  const maxSum = highs.reduce((x, y) => x + y, 0);
+  const up = level === 3 ? true : coin(rng);
+  const target = up ? S + (level === 3 ? pick(rng, [6, 7, 8, 9, 10, 11]) : pick(rng, [5, 6, 7])) : S - pick(rng, [6, 7, 8]);
+  const other = up ? S + 10 : S - 10;
+  const h = (v: number) => fmt(v / 100);
+  const names = sample(rng, NAMES7, count);
+  const dec = rounded.map((v) => fmt(v / 10));
+  const sumShown = fmt(S / 100);
+  const intro = `${dec.map((d, i) => `${names[i]} rundet eine Zahl auf Zehntel und erhält ${d}.`).join(" ")} Addiert man die gerundeten Zahlen, kommt ${sumShown} heraus.`;
+  const answers = spread(target, lows, highs);
+  // jede Zahl hat ihr eigenes Feld mit Namen, damit die Reihenfolge klar ist
+  const openGaps: Content[] = answers.map((v, i) => text(`Die Zahl von ${names[i]} ist `, num(v / 100, {
+    decimal: true, width: 5, accept: `x >= ${lows[i] / 100} and x < ${(lows[i] + 10) / 100}`,
+    acceptMessage: `Diese Zahl rundet nicht auf ${dec[i]}.`,
+    sum: { group: "zahlen", total: target / 100, message: `Jede Zahl rundet richtig, aber zusammen ergeben sie nicht ${h(target)}.` },
+  }), "."));
+  const openStep: Step = { ...step(`Beweise, dass die wahre Summe auch auf ${h(other)} gerundet werden kann. Finde Zahlen mit der wahren Summe ${h(target)}.`,
+    openGaps,
+    `Jede Zahl muss auf ihren Wert runden. Wie ${up ? "groß" : "klein"} darf jede höchstens ${up ? "werden" : "sein"}?`,
+    `Jede Zahl darf von ${dec.map((_, i) => `${h(lows[i])} bis ${h(highs[i])}`).join(" bzw. ")} reichen.; Zum Beispiel ${answers.map(h).join(" und ")}. Zusammen ist das ${h(target)}.; ${h(target)} rundet auf ${h(other)}.`),
+    hintRetry: `Nimm zuerst für alle Zahlen die ${up ? "größtmöglichen" : "kleinstmöglichen"}. Verringere oder vergrößere dann, bis die Summe passt.` };
+  const first = level === 3
+    ? guess("Wie weit kann die wahre Summe von drei Zahlen danebenliegen?", ["Höchstens um 0,05", "Auch um mehr als 0,1", "Höchstens um 0,04"], 1)
+    : guess(`Kann die wahre Summe auf Zehntel gerundet ${h(other)} ergeben?`, [`Nein, sie rundet immer auf ${sumShown}`, "Ja, das kann passieren"], 1);
+  const steps: Step[] = [first];
+  if (level >= 2) {
+    steps.push({ ...step("Wie klein und wie groß kann die wahre Summe mit zwei Nachkommastellen sein?",
+      [text("Die kleinste Summe ist ", num(minSum / 100, { decimal: true, width: 5, mistakes: [mk(S / 100, "Die gerundeten Zahlen sind nicht die kleinsten möglichen.")] }), "."),
+        text("Die größte Summe ist ", num(maxSum / 100, { decimal: true, width: 5, mistakes: [mk(S / 100, "Die gerundeten Zahlen sind nicht die größten möglichen.")] }), ".")],
+      "Überlege zuerst für jede einzelne Zahl, wie klein und wie groß sie sein kann.",
+      `Die Zahlen liegen zwischen ${dec.map((_, i) => `${h(lows[i])} und ${h(highs[i])}`).join(" bzw. ")}.; Die Summe liegt zwischen ${h(minSum)} und ${h(maxSum)}.`),
+      hintRetry: `Welche Zahlen mit zwei Nachkommastellen runden noch auf ${dec[0]}?` });
+  }
+  steps.push(openStep);
   return { intro: [text(intro)], steps };
 }
 
 // ===========================================================================
-// knobel-fehlerdetektiv: Der Fehler-Detektiv
-
-interface Case {
-  claim: Inline[];
-  right: Inline;
-  rightText: string;
-  errorRight: string;
-  errorWrong: [string, string][];
-  hint: string;
-  retry: string;
-  retry2: string;
-  why: string;
-  calc: string;
-}
+// knobel-fehlerdetektiv: Drei Verdächtige, eine rechnet richtig. Dann die falsche Regel selbst anwenden.
 
 const fracNum = (num_: number, den: number): Inline => ({ frac: { num: num_, den } });
-const mixedShow = (whole: number, n: number, d: number): Inline => ({ frac: { whole, num: n, den: d } });
 const gcdN = (x: number, y: number): number => (y ? gcdN(y, x % y) : x);
-const lcmN = (x: number, y: number) => (x / gcdN(x, y)) * y;
-/** nimmt aus dem Pool die richtige Fehlerart und drei weitere, die nicht zur Rechnung passen */
-const poolSplit = (pool: [string, string][], rightIndex: number): { errorRight: string; errorWrong: [string, string][] } => ({
-  errorRight: pool[rightIndex][0],
-  errorWrong: pool.filter((_, i) => i !== rightIndex).slice(0, 3),
-});
 
-/** Ende einer Rechenkette: ungekürzt, gekürzt, gemischte Zahl, ohne dasselbe doppelt zu schreiben */
-function chainEnd(sumN: number, L: number, truth: QT): string {
-  const parts = [`${sumN}/${L}`];
-  const red = `${truth.n}/${truth.d}`;
-  if (red !== parts[0]) parts.push(red);
-  if (truth.n > truth.d && truth.d > 1) parts.push(`${Math.floor(truth.n / truth.d)} ${truth.n % truth.d}/${truth.d}`);
-  return parts.join(" = ");
+interface Claim { name: string; line: string; kind: "right" | "a" | "b" }
+
+/** Auswahl der einen richtigen Rechnung */
+function suspects(rng: Rng, claims: Claim[], why: Record<"a" | "b", string>): Content {
+  const order = shuffle(rng, claims);
+  const text_ = (c: Claim) => `${c.name} rechnet ${c.line}`;
+  const right = order.findIndex((c) => c.kind === "right");
+  return {
+    t: "choice", options: order.map(text_), answer: [right],
+    mistakes: order.flatMap((c, i) => (c.kind === "right" ? [] : [{ option: i, message: why[c.kind], next: "Schätze bei jeder Rechnung, wie groß das Ergebnis ungefähr sein muss." }])),
+  };
 }
 
-/** true, wenn höchstens eine Fehlerart (als [Zähler, Nenner]) genau den falschen Bruch n/d ergibt */
-const onlyOne = (arten: [number, number][], n: number, d: number) => arten.filter(([x, y]) => x === n && y === d).length <= 1;
-
-function caseAddFrac(rng: Rng, mixed: boolean): Case {
+/** zwei Brüche mit verschiedenen Nennern, deren Summe höchstens zweistellige Nenner braucht */
+function pair(rng: Rng): [number, number, number, number] {
   return retry(() => {
     const dens = [2, 3, 4, 5, 6, 8];
     const b = pick(rng, dens), d = pick(rng, dens);
-    if (b === d) return null;
     const a = randInt(rng, 1, b - 1), c = randInt(rng, 1, d - 1);
-    const w1 = mixed ? randInt(rng, 1, 3) : 0, w2 = mixed ? randInt(rng, 1, 3) : 0;
-    const x = Q(w1 * b + a, b), y = Q(w2 * d + c, d);
-    const truth = qadd(x, y);
-    const wholeWrong = w1 + w2;
-    const variant = mixed ? (coin(rng) ? 1 : 4) : randInt(rng, 1, 4);
-    const L0 = lcmN(b, d);
-    const diffN = Math.abs(a * (L0 / b) - c * (L0 / d));
-    const wrongN = variant === 3 ? diffN : a + c;
-    const wrongD = variant === 1 ? b + d : variant === 2 ? b : L0;
-    if (wrongN === 0) return null;
-    // Die Rechnung darf nur zu einer der angebotenen Fehlerarten passen (Reihenfolge wie im Pool unten)
-    if (!mixed && onlyOne([[a + c, b + d], [a + c, b], [diffN, L0], [a + c, L0]], wrongN, wrongD) === false) return null;
-    const wrongVal = Q(wholeWrong * wrongD + wrongN, wrongD);
-    if (truth.n === wrongVal.n && truth.d === wrongVal.d) return null;
-    if (truth.d === 1 || a === b || c === d) return null;
-    // sonst passt auch „Übertrag zu den Ganzen fehlt“ zur selben Rechnung
-    if (mixed && variant === 4 && wrongN === a * (L0 / b) + c * (L0 / d) - L0) return null;
-    if ((variant === 2 || variant === 4) && wrongN >= wrongD) return null;
-    const left: Inline = w1 ? mixedShow(w1, a, b) : fracNum(a, b);
-    const mid: Inline = w2 ? mixedShow(w2, c, d) : fracNum(c, d);
-    const res: Inline = wholeWrong ? mixedShow(wholeWrong, wrongN, wrongD) : fracNum(wrongN, wrongD);
-    const L = lcmN(b, d);
-    const pool: [string, string][] = mixed
-      ? [
-        ["Zähler und Nenner wurden einzeln addiert.", `Vergleiche die Nenner ${b} und ${d} mit dem Nenner ${wrongD} im Ergebnis. Was wurde mit ihnen gemacht?`],
-        ["Es wurde statt addiert subtrahiert.", `Im Ergebnis stehen ${wholeWrong} Ganze. Welche Rechnung mit ${w1} und ${w2} ergibt das?`],
-        ["Der Übertrag der Bruchteile zu den Ganzen fehlt.", "Prüfe, ob die beiden Bruchteile zusammen mehr als ein Ganzes ergeben."],
-        ["Beim Erweitern wurde nur der Nenner verändert, nicht der Zähler.", "Prüfe, ob beim Erweitern Zähler und Nenner mit derselben Zahl multipliziert wurden."],
-      ]
-      : [
-        ["Zähler und Nenner wurden einzeln addiert.", variant === 1 ? `Vergleiche die Nenner ${b} und ${d} mit dem Nenner ${b + d} im Ergebnis. Was wurde mit ihnen gemacht?` : `Im Ergebnis steht der Nenner ${b} wie beim ersten Bruch. Wurden die Nenner addiert?`],
-        [`Nur die Zähler wurden addiert, der Nenner ${b} blieb stehen.`, `Der Nenner ${d} des zweiten Bruchs kommt im Ergebnis nicht vor. Dürfen Brüche mit verschiedenen Nennern so addiert werden?`],
-        ["Es wurde statt addiert subtrahiert.", `Im Ergebnis steht der Zähler ${wrongN}. Welche Rechnung mit ${a} und ${c} ergibt ihn?`],
-        ["Beim Erweitern wurde nur der Nenner verändert, nicht der Zähler.", "Prüfe, ob beim Erweitern Zähler und Nenner mit derselben Zahl multipliziert wurden."],
-      ];
-    const split = poolSplit(pool, variant === 1 ? 0 : variant === 2 ? 1 : variant === 3 ? 2 : 3);
-    const sum = x.n * (L / x.d) + y.n * (L / y.d);
-    return {
-      claim: ["Ben rechnet: ", left, " + ", mid, " = ", res],
-      right: frMag(fr(truth.n, truth.d)),
-      rightText: qs(truth, "frac"),
-      ...split,
-      hint: mixed ? "Schätze die Summe mit gerundeten Zahlen. Passt Bens Ergebnis dazu?" : `Wie groß ist ${a}/${b} ungefähr, wie groß ${c}/${d}? Passt Bens Ergebnis dazu?`,
-      retry: `Der gemeinsame Nenner von ${b} und ${d} ist ${L}. Passt dazu der Nenner im Ergebnis?`,
-      retry2: `Welcher gemeinsame Nenner passt zu ${b} und ${d}? Erweitere beide Brüche darauf.`,
-      why: "Man muss die Brüche erst gleichnamig machen, dann addiert man nur die Zähler.",
-      calc: `${qs(x, "frac")} + ${qs(y, "frac")} = ${x.n * (L / x.d)}/${L} + ${y.n * (L / y.d)}/${L} = ${chainEnd(sum, L, truth)}`,
-    } as Case;
+    return b !== d && gcdN(a, b) === 1 && gcdN(c, d) === 1 && gcdN(a + c, b + d) === 1 ? [a, b, c, d] : null;
   });
 }
+const rightSum = (a: number, b: number, c: number, d: number) => qs(qadd(Q(a, b), Q(c, d)), "frac");
 
-function caseSubFrac(rng: Rng): Case {
-  return retry(() => {
-    const dens = [3, 4, 5, 6, 8, 10];
-    const b = pick(rng, dens), d = pick(rng, dens.filter((v) => v < b));
-    if (!d) return null;
-    const a = randInt(rng, 2, b - 1), c = randInt(rng, 1, d - 1);
-    if (a <= c || b <= d) return null;
-    const variant = randInt(rng, 1, 4);
-    const x = Q(a, b), y = Q(c, d);
-    const truth = sub(x, y);
-    if (truth.n <= 0 || truth.d === 1) return null;
-    const L0 = lcmN(b, d);
-    const wn = variant === 3 ? (a * (L0 / b) + c * (L0 / d)) : a - c;
-    const wd = variant === 1 ? b - d : variant === 2 ? b : L0;
-    if (variant === 3 && wn >= wd) return null;
-    if (wn === 0 || wd === 0) return null;
-    // Die Rechnung darf nur zu einer der angebotenen Fehlerarten passen (Reihenfolge wie im Pool unten)
-    if (!onlyOne([[a - c, b - d], [a - c, b], [a * (L0 / b) + c * (L0 / d), L0], [a - c, L0]], wn, wd)) return null;
-    if (Q(wn, wd).n === truth.n && Q(wn, wd).d === truth.d) return null;
-    const L = lcmN(b, d);
-    const pool: [string, string][] = [
-      ["Zähler und Nenner wurden einzeln abgezogen.", `Vergleiche die Nenner ${b} und ${d} mit dem Nenner ${wd} im Ergebnis. Was wurde mit ihnen gemacht?`],
-      [`Nur die Zähler wurden abgezogen, der Nenner ${b} blieb stehen.`, `Der Nenner ${d} des zweiten Bruchs kommt im Ergebnis nicht vor. Dürfen Brüche mit verschiedenen Nennern so subtrahiert werden?`],
-      ["Es wurde statt abgezogen addiert.", `Im Ergebnis steht der Zähler ${wn}. Welche Rechnung mit ${a} und ${c} ergibt ihn?`],
-      ["Beim Erweitern wurde nur der Nenner verändert, nicht der Zähler.", "Prüfe, ob beim Erweitern Zähler und Nenner mit derselben Zahl multipliziert wurden."],
-    ];
-    const split = poolSplit(pool, variant === 1 ? 0 : variant === 2 ? 1 : variant === 3 ? 2 : 3);
-    return {
-      claim: ["Mia rechnet: ", fracNum(a, b), " − ", fracNum(c, d), " = ", fracNum(wn, wd)],
-      right: frMag(fr(truth.n, truth.d)),
-      rightText: qs(truth, "frac"),
-      ...split,
-      hint: `Wie groß ist ${a}/${b} ungefähr, wie groß ${c}/${d}? Passt Mias Ergebnis zur Differenz?`,
-      retry: `Der gemeinsame Nenner von ${b} und ${d} ist ${L}. Passt dazu der Nenner im Ergebnis?`,
-      retry2: `Welcher gemeinsame Nenner passt zu ${b} und ${d}? Erweitere beide Brüche darauf.`,
-      why: "Man muss die Brüche erst gleichnamig machen, dann subtrahiert man nur die Zähler.",
-      calc: `${a}/${b} − ${c}/${d} = ${a * (L / b)}/${L} − ${c * (L / d)}/${L} = ${chainEnd(a * (L / b) - c * (L / d), L, truth)}`,
-    } as Case;
+function fracCase(rng: Rng): Draft {
+  const [n1, n2, n3] = sample(rng, NAMES7, 3);
+  const p1 = pair(rng), p2 = pair(rng), p3 = pair(rng);
+  const lineOf = ([a, b, c, d]: number[], res: string) => `${a}/${b} + ${c}/${d} = ${res}`;
+  const choose = suspects(rng, [
+    { name: n1, kind: "a", line: lineOf(p1, `${p1[0] + p1[2]}/${p1[1] + p1[3]}`) },
+    { name: n2, kind: "b", line: lineOf(p2, `${p2[0] + p2[2]}/${p2[1]}`) },
+    { name: n3, kind: "right", line: lineOf(p3, rightSum(p3[0], p3[1], p3[2], p3[3])) },
+  ], {
+    a: "Schau dir die Nenner im Ergebnis an. Wurde hier gleichnamig gemacht?",
+    b: "Schau dir den Nenner des zweiten Bruchs an. Wo ist er im Ergebnis geblieben?",
   });
+  // Rückwärts: zweiter Bruch x/d so wählen, dass das falsche Ergebnis sogar kleiner als a/b ist (genau dann, wenn x/d < a/b)
+  const [ga, gb, gd] = retry(() => {
+    const gb = pick(rng, [2, 3, 4, 5]), ga = randInt(rng, 1, gb - 1), gd = pick(rng, [7, 8, 9, 10, 11, 12]);
+    return gcdN(ga, gb) === 1 && Math.floor((ga * gd - 1) / gb) >= 2 ? [ga, gb, gd] : null;
+  });
+  const gmax = Math.floor((ga * gd - 1) / gb);
+  const k = randInt(rng, 3, 9);
+  const reason = choiceM(rng, `2/${2 * k} ist so groß wie 1/${k}. Die Summe muss aber größer sein als 1/${k}.`, [
+    `Der Nenner ${2 * k} ist größer als ${k}. Beim Addieren darf ein Nenner nie größer werden.`,
+    `Der Zähler 2 ist gerade. Deshalb ist das Ergebnis noch nicht vollständig gekürzt.`,
+  ], (o) => o.startsWith("Der Nenner") ? "Bei 1/2 + 1/3 wird der Nenner größer und das ist richtig." : "Ein ungekürzter Bruch hat trotzdem den richtigen Wert.", 3);
+  return {
+    intro: [text(`Drei Kinder haben addiert. Nur eine Rechnung stimmt.`)],
+    steps: [
+      { ...step("Wer hat richtig gerechnet?", [choose], "Du musst nicht alles ausrechnen. Passt die Größe des Ergebnisses?",
+        `${n3} hat richtig gerechnet.; ${n1} hat Zähler und Nenner einzeln addiert. ${n2} hat den zweiten Nenner vergessen.`),
+        hintRetry: "Ist das Ergebnis größer als jeder der beiden Summanden?" },
+      { ...step(`Jetzt überlistest du ${n1}: ${n1} rechnet ${ga}/${gb} plus noch etwas. Finde einen Zähler, bei dem das Ergebnis von ${n1} sogar kleiner ist als ${ga}/${gb}.`,
+        [text("Zum Beispiel ", { frac: { num: ga, den: gb } }, " + ", { frac: { num: num(1, { width: 2, accept: `x >= 1 and x <= ${gmax}`, acceptMessage: `Rechne wie ${n1}: oben ${ga} plus dein Zähler, unten ${gb} + ${gd}. Ist das kleiner als ${ga}/${gb}?` }), den: gd } }, ".")],
+        `Was macht ${n1} mit Zählern und Nennern? Probiere große und kleine Zähler aus.`,
+        `Mit dem Zähler 1 kommt bei ${n1} nur ${ga + 1}/${gb + gd} heraus.; Das ist weniger als ${ga}/${gb}, obwohl etwas dazukam.`),
+        hintRetry: "Nimm einen möglichst kleinen zweiten Bruch." },
+      { ...step(`${n1} rechnet 1/${k} + 1/${k} = 2/${2 * k}. Woran sieht man sofort, dass das nicht stimmt?`, [reason],
+        `Wie groß ist 2/${2 * k} im Vergleich zu 1/${k}?`,
+        `2/${2 * k} = 1/${k}. Dann wäre nichts dazugekommen.; Die Regel kann also nicht stimmen.`) },
+    ],
+  };
 }
 
-function caseDecAdd(rng: Rng, sub_: boolean): Case {
-  return retry(() => {
-    const a10 = randInt(rng, 1, 9);
-    const b100 = randInt(rng, 11, 99);
-    if (b100 % 10 === 0) return null;
-    const A = a10 / 10, B = b100 / 100;
-    const variant = randInt(rng, 1, 4);
-    if (sub_) {
-      if (A <= B || b100 <= a10) return null;
-      // Variante 2: Ziffern stellenweise, immer die kleinere von der größeren abgezogen
-      const big = Math.round(A * 100), sm = b100;
-      const claim2 = (Math.abs(Math.floor(big / 10) - Math.floor(sm / 10)) * 10 + Math.abs((big % 10) - (sm % 10))) / 100;
-      const claim = variant === 1 ? (b100 - a10) / 100 : variant === 2 ? claim2 : variant === 3 ? d2(A + B) : d2((A - B) * 10);
-      const truth = d2(A - B);
-      if (Math.abs(claim - truth) < 1e-9 || claim <= 0) return null;
-      // Die Rechnung darf nur zu einer der angebotenen Fehlerarten passen
-      if ([(b100 - a10) / 100, claim2, d2(A + B), d2((A - B) * 10)].filter((v) => Math.abs(v - claim) < 1e-9).length > 1) return null;
-      const pool: [string, string][] = [
-        ["Die Ziffern standen nicht richtig untereinander.", `${fmt(A)} hat eine Nachkommastelle, ${fmt(B)} hat zwei. Welche Stelle steht im Ergebnis unter welcher?`],
-        ["Bei jeder Stelle wurde die kleinere Ziffer von der größeren abgezogen.", `Schau auf die Hundertstel: ${fmt(A)} hat dort keine Ziffer, ${fmt(B)} hat ${b100 % 10}. Wurde dort richtig gerechnet?`],
-        ["Es wurde statt abgezogen addiert.", `Rechne ${fmt(A)} + ${fmt(B)}. Ist das Oles Ergebnis?`],
-        ["Das Komma wurde um eine Stelle verschoben.", "Prüfe mit gerundeten Zahlen, ob das Ergebnis ungefähr stimmt."],
-      ];
-      const split = poolSplit(pool, variant === 1 ? 0 : variant === 2 ? 1 : variant === 3 ? 2 : 3);
-      return {
-        claim: ["Ole rechnet: ", `${fmt(A)} − ${fmt(B)} = ${fmt(claim)}`],
-        right: num(truth, { decimal: true, width: 5, mistakes: [mk(claim, "Das ist der Wert von Oles Rechnung. Schreibe die Zahlen mit dem Komma untereinander und rechne noch einmal.", "Schreibe beide Zahlen mit dem Komma genau untereinander und rechne Stelle für Stelle.")] }),
-        rightText: fmt(truth),
-        ...split,
-        hint: "Runde beide Zahlen auf Zehntel und subtrahiere sie im Kopf. Passt Oles Ergebnis ungefähr dazu?",
-        retry: `Schreibe ${fmt(A)} und ${fmt(B)} mit dem Komma genau untereinander. Wie viele Stellen hat jede Zahl?`,
-        retry2: "Rechne schriftlich mit dem Komma genau untereinander. Fülle fehlende Stellen mit einer Null auf.",
-        why: "Beim Addieren und Subtrahieren steht Komma unter Komma.",
-        calc: `${A.toFixed(2).replace(".", ",")} − ${B.toFixed(2).replace(".", ",")} = ${truth.toFixed(2).replace(".", ",")}`,
-      } as Case;
-    }
-    const truth = d2(A + B);
-    // Variante 2 braucht einen Übertrag bei den Zehnteln
-    const tenthsCarry = (a10 + Math.floor(b100 / 10)) >= 10;
-    const claim = variant === 1 ? (a10 + b100) / 100 : variant === 2 ? d2(truth - 1) : variant === 3 ? d2(Math.abs(B - A)) : d2(truth * 10);
-    if (variant === 2 && !tenthsCarry) return null;
-    // Die Rechnung darf nur zu einer der angebotenen Fehlerarten passen (ohne Übertrag entfällt „Übertrag vergessen“)
-    const erklaert = [(a10 + b100) / 100, tenthsCarry ? d2(truth - 1) : NaN, d2(Math.abs(B - A)), d2(truth * 10)];
-    if (erklaert.filter((v) => Math.abs(v - claim) < 1e-9).length > 1) return null;
-    if (Math.abs(claim - truth) < 1e-9) return null;
-    const pool: [string, string][] = [
-      ["Die Ziffern standen nicht richtig untereinander.", `${fmt(A)} hat eine Nachkommastelle, ${fmt(B)} zwei. Welche Stelle steht im Ergebnis unter welcher?`],
-      ["Der Übertrag bei den Zehnteln wurde vergessen.", `Addiere die Zehntel ${a10} und ${Math.floor(b100 / 10)}. Was passiert bei dem Ergebnis?`],
-      ["Es wurde statt addiert subtrahiert.", `Rechne ${fmt(B)} − ${fmt(A)} oder umgekehrt. Ist das Lenas Ergebnis?`],
-      ["Das Komma wurde um eine Stelle verschoben.", "Schätze mit gerundeten Zahlen, ob Lenas Ergebnis ungefähr stimmt."],
-    ];
-    const split = poolSplit(pool, variant === 1 ? 0 : variant === 2 ? 1 : variant === 3 ? 2 : 3);
-    return {
-      claim: ["Lena rechnet: ", `${fmt(A)} + ${fmt(B)} = ${fmt(claim)}`],
-      right: num(truth, { decimal: true, width: 5, mistakes: [mk(claim, "Das ist der Wert von Lenas Rechnung. Schreibe die Zahlen mit dem Komma untereinander und rechne noch einmal.", "Schreibe beide Zahlen mit dem Komma genau untereinander und rechne Stelle für Stelle.")] }),
-      rightText: fmt(truth),
-      ...split,
-      hint: "Runde beide Zahlen auf Zehntel und addiere sie im Kopf. Passt Lenas Ergebnis ungefähr dazu?",
-      retry: `Schreibe ${fmt(A)} und ${fmt(B)} mit dem Komma genau untereinander. Wie viele Stellen hat jede Zahl?`,
-      retry2: "Rechne schriftlich mit dem Komma genau untereinander. Fülle fehlende Stellen mit einer Null auf.",
-      why: "Beim Addieren und Subtrahieren steht Komma unter Komma.",
-      calc: `${A.toFixed(2).replace(".", ",")} + ${B.toFixed(2).replace(".", ",")} = ${truth.toFixed(2).replace(".", ",")}`,
-    } as Case;
+function decCase(rng: Rng): Draft {
+  const [n1, n2, n3] = sample(rng, NAMES7, 3);
+  // Regel a: vor und nach dem Komma getrennt addieren (2,8 + 3,5 = 5,13)
+  const carry = () => retry(() => {
+    const x = randInt(rng, 11, 69), y = randInt(rng, 11, 69);
+    return x % 10 && y % 10 && (x % 10) + (y % 10) > 10 ? [x, y] : null;
   });
+  const apart = (x: number, y: number) => `${Math.floor(x / 10) + Math.floor(y / 10)},${(x % 10) + (y % 10)}`;
+  const t = (v: number) => fmt(v / 10);
+  const h = (v: number) => fmt(v / 100);
+  const [a, b] = carry();
+  // Regel b: Ziffern rechtsbündig untereinander (0,4 + 0,25 = 0,29)
+  const c = randInt(rng, 2, 9), d = retry(() => { const v = randInt(rng, 11, 89); return v % 10 ? v : null; });
+  const [e, f] = carry();
+  const choose = suspects(rng, [
+    { name: n1, kind: "a", line: `${t(a)} + ${t(b)} = ${apart(a, b)}` },
+    { name: n2, kind: "b", line: `0,${c} + ${h(d)} = ${h(c + d)}` },
+    { name: n3, kind: "right", line: `${t(e)} + ${t(f)} = ${t(e + f)}` },
+  ], {
+    a: "Schau auf die Stellen nach dem Komma. Was passiert, wenn dort mehr als 9 Zehntel zusammenkommen?",
+    b: "Runde beide Zahlen grob. Steht hier Zehntel unter Zehntel?",
+  });
+  // Rückwärts: zu p eine Zahl unter 1 finden, mit der die falsche Regel weniger als p liefert (Übertrag bei den Zehnteln)
+  const p = retry(() => { const v = randInt(rng, 11, 69); return v % 10 >= 3 && v !== a ? v : null; });
+  const fit = Array.from({ length: p % 10 }, (_, i) => 10 - (p % 10) + i);
+  // Toms Ergebnis liegt um 9 Hundertstel je Zehntel daneben, egal welche Ganzen davorstehen
+  const digits = randInt(rng, 11, 16);
+  const whole = randInt(rng, 2, 6), whole2 = randInt(rng, 1, 5);
+  const first = randInt(rng, digits - 9, 9);
+  const off = h(9 * digits);
+  const digit = (value: number) => num(value, { width: 1, accept: `x >= ${digits - 9} and x <= 9`,
+    acceptMessage: `Mit dieser Ziffer ist der Unterschied nicht ${off}. Rechne wie ${n1} und dann richtig.`,
+    sum: { group: "ziffern", total: digits, message: `Rechne wie ${n1} und dann richtig. Der Unterschied ist noch nicht ${off}.` } });
+  return {
+    intro: [text(`Drei Kinder haben Kommazahlen addiert. Nur eine Rechnung stimmt.`)],
+    steps: [
+      { ...step("Wer hat richtig gerechnet?", [choose], "Runde die Zahlen. Passt das Ergebnis ungefähr, und auch genau?",
+        `${n3} hat richtig gerechnet.; ${n1} addiert vor und nach dem Komma getrennt. ${n2} schreibt die Zahlen rechtsbündig.`),
+        hintRetry: "Schreibe Komma unter Komma und rechne nach." },
+      { ...step(`Jetzt überlistest du ${n1}: Finde eine Zahl unter 1 mit einer Nachkommastelle, sodass ${n1} bei ${t(p)} plus diese Zahl weniger als ${t(p)} herausbekommt.`,
+        [text(`${t(p)} + `, num(fit[0] / 10, { decimal: true, width: 4, accept: fit.map((v) => `x = ${v / 10}`).join(" or "), acceptMessage: `Rechne wie ${n1}, vor und nach dem Komma getrennt. Ist das Ergebnis wirklich kleiner als ${t(p)}?` }))],
+        `Was schreibt ${n1} hin, wenn nach dem Komma mehr als 9 zusammenkommen?`,
+        `Die Zehntel müssen zusammen mindestens 10 ergeben, zum Beispiel mit ${t(fit[0])}.; ${n1} schreibt dann ${apart(p, fit[0])}. Richtig wäre ${t(p + fit[0])}.`),
+        hintRetry: `Probiere eine Zahl aus und rechne wie ${n1}. Wie viele Zehntel kommen nach dem Komma zusammen?` },
+      { ...step(`${n1} rechnet eine andere Aufgabe und liegt genau um ${off} unter dem richtigen Ergebnis. Welche Ziffern können nach den Kommas stehen?`,
+        [text(`${whole},`, digit(first), ` + ${whole2},`, digit(digits - first))],
+        `Probiere zwei Ziffern aus und rechne beides. Wie groß ist der Unterschied bei ${n1}?`,
+        `Richtig zählen die Ziffern als Zehntel, ${n1} schreibt sie als Hundertstel hin.; Je Zehntel fehlen also 9 Hundertstel. Die Ziffern ergeben zusammen ${digits}.; Zum Beispiel ${whole},${first} + ${whole2},${digits - first}.`),
+        hintRetry: "Nimm andere Ziffern. Wie ändert sich der Unterschied, wenn die Ziffern zusammen um 1 größer sind?" },
+    ],
+  };
 }
 
-function caseMixedSub(rng: Rng): Case {
-  return retry(() => {
-    const r = pick(rng, [4, 5, 6, 8, 10]);
+function mixedCase(rng: Rng): Draft {
+  const [n1, n2, n3] = sample(rng, NAMES7, 3);
+  /** p q/r − s t/r mit t > q */
+  const task = () => retry(() => {
+    const r = pick(rng, [5, 7, 8, 9]);
     const q = randInt(rng, 1, r - 2), t = randInt(rng, q + 1, r - 1);
-    const p = randInt(rng, 2, 6), s = p - randInt(rng, 1, 2);
-    if (s < 1) return null;
-    const x = Q(p * r + q, r), y = Q(s * r + t, r);
-    const truth = sub(x, y);
-    if (truth.n <= 0 || truth.d === 1) return null;
-    const claimWhole = p - s, claimNum = t - q;
-    return {
-      claim: ["Tom rechnet: ", mixedShow(p, q, r), " − ", mixedShow(s, t, r), " = ", claimWhole ? mixedShow(claimWhole, claimNum, r) : fracNum(claimNum, r)],
-      right: frMag(fr(truth.n, truth.d)),
-      rightText: qs(truth, "frac"),
-      errorRight: "Bei den Brüchen wurde der kleinere Zähler vom größeren abgezogen.",
-      errorWrong: [
-        ["Die Nenner wurden auch abgezogen.", `Der Nenner im Ergebnis ist ${r} wie in der Aufgabe. Schau auf die Zähler.`],
-        ["Die Ganzen wurden addiert statt abgezogen.", `Vergleiche die Ganzen ${p} und ${s} mit dem Ganzen im Ergebnis. Was wurde gerechnet?`],
-        ["Es wurde statt abgezogen addiert.", `Im Ergebnis steht der Zähler ${claimNum}. Welche Rechnung mit ${q} und ${t} ergibt ihn?`],
-      ],
-      hint: `Schätze: ${p} − ${s} ist ungefähr ${p - s}. Ist das Ergebnis von Tom ungefähr so groß?`,
-      retry: `Welcher Bruch ist größer, ${q}/${r} oder ${t}/${r}? Kann man dann den kleineren Zähler vom größeren abziehen, ohne etwas zu verändern?`,
-      retry2: `Zerlege ein Ganzes in ${r}/${r}. Dann kannst du die Brüche voneinander abziehen.`,
-      why: "Ist der abzuziehende Bruch größer, muss man ein Ganzes in Teile zerlegen.",
-      calc: `${p} ${q}/${r} − ${s} ${t}/${r} = ${(p - 1) * r + q + r}/${r} − ${s * r + t}/${r} = ${qs(truth, "frac")}`,
-    } as Case;
+    const p = randInt(rng, 4, 8), s = randInt(rng, 1, p - 2);
+    return gcdN(r, t - q) === 1 && gcdN(r, r + q - t) === 1 ? { p, q, r, s, t } : null;
   });
+  type M = { p: number; q: number; r: number; s: number; t: number };
+  const shown = ({ p, q, r, s, t }: M) => `${p} ${q}/${r} − ${s} ${t}/${r}`;
+  const swap = ({ p, q, r, s, t }: M) => `${p - s} ${t - q}/${r}`;
+  const noLend = ({ p, q, r, s, t }: M) => `${p - s} ${r + q - t}/${r}`;
+  const truth = ({ p, q, r, s, t }: M) => `${p - s - 1} ${r + q - t}/${r}`;
+  const m1 = task(), m2 = task(), m3 = task();
+  // Rückwärts: falsches minus richtiges Ergebnis ist 2 · (t − q) / r
+  const back = retry(() => {
+    const r = pick(rng, [8, 10, 12]);
+    const d = pick(rng, [r / 2, r / 2, r / 2 - 1, r / 2 - 2]);
+    const q = randInt(rng, 1, r - 1 - d);
+    const p = randInt(rng, 4, 8), s = randInt(rng, 1, p - 2);
+    return { p, q, r, s, d, t: q + d };
+  });
+  const gapText = qs(Q(2 * back.d, back.r), "frac");
+  const choose = suspects(rng, [
+    { name: n1, kind: "a", line: `${shown(m1)} = ${swap(m1)}` },
+    { name: n2, kind: "b", line: `${shown(m2)} = ${noLend(m2)}` },
+    { name: n3, kind: "right", line: `${shown(m3)} = ${truth(m3)}` },
+  ], {
+    a: "Schau auf die Zähler. In welcher Richtung wurde abgezogen?",
+    b: "Ein Ganzes wurde in Teile zerlegt. Ist es dann noch bei den Ganzen mitgezählt?",
+  });
+  const need = retry(() => {
+    const r = pick(rng, [8, 9, 10, 12]);
+    const t = randInt(rng, 3, r - 3);
+    const p = randInt(rng, 4, 9), s = randInt(rng, 1, p - 2);
+    return { p, r, s, t };
+  });
+  return {
+    intro: [text(`Drei Kinder haben gemischte Zahlen abgezogen. Nur eine Rechnung stimmt.`)],
+    steps: [
+      { ...step("Wer hat richtig gerechnet?", [choose], "Mache die Probe: Ergebnis plus abgezogene Zahl ergibt die erste Zahl.",
+        `${n3} hat richtig gerechnet.; ${n1} zieht den kleineren Zähler vom größeren ab. ${n2} vergisst, das zerlegte Ganze abzuziehen.`),
+        hintRetry: "Addiere Ergebnis und zweite Zahl. Kommt die erste heraus?" },
+      { ...step(`Jetzt rückwärts: Bei welchem Zähler liegt ${n1} um genau ${gapText} zu hoch?`,
+        [text(`${back.p} `, { frac: { num: back.q, den: back.r } }, ` − ${back.s} `, { frac: { num: num(back.t, { width: 2, mistakes: [mk(back.q + 2 * back.d, `Rechne mit diesem Zähler wie ${n1} und dann richtig. Wie groß ist der Unterschied wirklich?`)] }), den: back.r } })],
+        `Probiere einen Zähler aus. Rechne wie ${n1}, dann richtig, und vergleiche beide Ergebnisse.`,
+        `Mit dem Zähler ${back.t} rechnet ${n1} ${swap(back)}.; Richtig ist ${truth(back)}.; Der Unterschied ist ${gapText}.`),
+        hintRetry: `Vergrößere den Zähler um 1. Wie ändert sich der Fehler von ${n1}?` },
+      { ...step(`Bei welchem Zähler stimmt die Regel von ${n1} trotzdem? Finde einen passenden echten Bruch.`,
+        [text(`Die Regel stimmt bei ${need.p} `, { frac: { num: num(need.t + 1, { width: 2, accept: `x >= ${need.t} and x <= ${need.r - 1}`, acceptMessage: `Probiere es aus: Muss man hier ein Ganzes zerlegen? Der Bruch soll echt sein, also der Zähler kleiner als ${need.r}.` }), den: need.r } }, ` − ${need.s} `, fracNum(need.t, need.r), ".")],
+        "Wann muss man kein Ganzes zerlegen?",
+        `Ist der erste Zähler mindestens ${need.t}, kann man direkt abziehen.; Dann liefert „größer minus kleiner“ das Richtige, zum Beispiel mit ${need.t + 1}.`),
+        hintRetry: `Vergleiche den gesuchten Zähler mit ${need.t}.` },
+    ],
+  };
 }
 
 function fehlerdetektiv(level: Level, rng: Rng): Draft {
-  const c: Case = level === 1
-    ? (coin(rng) ? caseAddFrac(rng, false) : caseSubFrac(rng))
-    : level === 2
-      ? (coin(rng) ? caseDecAdd(rng, false) : caseDecAdd(rng, true))
-      : (coin(rng) ? caseMixedSub(rng) : caseAddFrac(rng, true));
-  const choose = choiceM(rng, c.errorRight, c.errorWrong.map(([o]) => o), (option) => c.errorWrong.find(([o]) => o === option)![1], 4);
-  const rightLine: Inline[] = ex("Das richtige Ergebnis ist ", c.right, ".");
-  const steps: Step[] = [
-    { ...step("Welcher Fehler steckt in der Rechnung?", [{ t: "text", parts: c.claim }, choose], c.hint,
-      `${c.errorRight}; ${c.why}`), hintRetry: c.retry },
-    { ...step("Rechne richtig.", [{ t: "text", parts: rightLine }],
-      "Rechne die Aufgabe noch einmal und beachte, was beim Fehler schiefging.",
-      `${c.calc}.; ${c.why}`), hintRetry: c.retry2 },
-  ];
-  return { steps };
+  return level === 1 ? fracCase(rng) : level === 2 ? decCase(rng) : mixedCase(rng);
 }
 
 // ===========================================================================
-// knobel-klassenfahrt: Bus oder Autos?
+// knobel-klassenfahrt: Der billigste Fahrschein (Einzel-, Gruppen- und Klassenticket)
 
 const DESTS = ["zum Museum in Hannover", "ins Schullandheim an der Nordsee", "zum Zoo in Bremen", "zum Freizeitpark im Harz", "zur Burg im Harz", "ins Schwimmbad in Celle"];
 
-/** teilt einen Betrag (in Cent) in n verschiedene Posten zwischen lo und hi Cent (Beispiel-Lösung) */
-function splitInRange(rng: Rng, total: number, n: number, lo: number, hi: number): number[] {
-  return retry(() => {
-    const parts: number[] = [];
-    let rest = total;
-    for (let i = 0; i < n - 1; i++) {
-      const left = n - 1 - i;
-      const min = Math.max(lo, rest - left * hi);
-      const max = Math.min(hi, rest - left * lo);
-      if (min > max) return null;
-      const v = randInt(rng, min, max);
-      parts.push(v);
-      rest -= v;
-    }
-    if (rest < lo || rest > hi) return null;
-    parts.push(rest);
-    return new Set(parts).size === n ? parts : null;
-  });
-}
-
 function klassenfahrt(level: Level, rng: Rng): Draft {
   const dest = pick(rng, DESTS);
-  const nCars = level === 1 ? 3 : level === 2 ? 4 : 5;
-  const given = level === 1 ? 1 : level === 2 ? 1 : 2;
-  const free = nCars - given;
-  // Beträge in Cent, alles auf ganze Cent
-  const lo = level === 3 ? 3000 : 2500;
-  const hi = level === 1 ? 6000 : level === 2 ? 5500 : 5000;
-  const bus = randInt(rng, nCars * 3500, nCars * 4500 + 2000) / 10 * 10 + randInt(rng, 0, 9) * 10;
-  // Gesamtkosten der Autos: ein Stück unter dem Bus
-  const saving = randInt(rng, 6, 40) * 50 + randInt(rng, 0, 1) * 10;
-  const carsTotal = bus - saving;
-  const givenCents = splitInRange(rng, 0 + randInt(rng, given * lo, given * hi), given, lo, hi);
-  const restTotal = carsTotal - givenCents.reduce((x, y) => x + y, 0);
-  if (restTotal < free * lo + 100 || restTotal > free * hi - 100) return klassenfahrt(level, rng);
-  const sample = splitInRange(rng, restTotal, free, lo, hi);
+  // Preise in Cent
+  const single = pick(rng, [320, 340, 360, 380, 420, 440, 460, 480]);
+  // Stufe 1: auch günstige Gruppentickets, damit sich die Gruppe manchmal schon bei 3 Kindern lohnt
+  const group = retry(() => { const v = randInt(rng, Math.floor(single * (level === 1 ? 2.2 : 3.2) / 10) + (level === 1 ? 1 : 0), Math.floor(single * 3.9 / 10)) * 10; return v % single ? v : null; });
   const eu = (c: number) => money(c / 100);
-  const member = `x >= ${lo / 100} and x <= ${hi / 100}`;
-  const carNames = Array.from({ length: nCars }, (_, i) => `Auto ${i + 1}`);
-  const givenText = givenCents.map((c, i) => `${carNames[i]} braucht Benzin für ${eu(c)}`).join(", ");
-  const fields = sample.map((c) => num(c / 100, {
-    decimal: true, money: true, unit: "€", width: 6, accept: member,
-    acceptMessage: `Ein Auto kostet mindestens ${eu(lo)} und höchstens ${eu(hi)}. Wähle einen Betrag in diesem Bereich.`,
-    sum: { group: "autos", total: restTotal / 100, message: `Zusammen müssen die freien Autos ${eu(restTotal)} kosten. Rechne deine Beträge zusammen.` },
-  }));
-  const content: Content[] = [text(...fields.flatMap((f, i): Inline[] => [`${carNames[given + i]}: `, f, i < fields.length - 1 ? "   " : ""]))];
-  const diffGap = num(saving / 100, {
-    decimal: true, money: true, unit: "€", width: 6,
-    mistakes: [mk(d2(bus / 100 + carsTotal / 100), "Gesucht ist der Unterschied, nicht die Summe. Subtrahiere.", "Ziehe den kleineren Betrag vom größeren ab, mit dem Komma untereinander.")],
+  const mix = (n: number) => {
+    let best = { g: 0, e: n, c: n * single };
+    for (let g = 1; g <= Math.ceil(n / 5); g++) {
+      const e = Math.max(0, n - 5 * g), c = g * group + e * single;
+      if (c < best.c) best = { g, e, c };
+    }
+    return best;
+  };
+  const euGap = (c: number, extra: Parameters<typeof num>[1] = {}) => num(c / 100, { decimal: true, money: true, unit: "€", width: 7, ...extra });
+  const prices = `Ein Einzelticket kostet ${eu(single)}. Ein Gruppenticket für bis zu 5 Personen kostet ${eu(group)}.`;
+  const calcMix = (n: number) => { const m = mix(n); return `${m.g} ${m.g === 1 ? "Gruppenticket" : "Gruppentickets"} und ${m.e} ${m.e === 1 ? "Einzelticket" : "Einzeltickets"} kosten ${eu(m.c)}.`; };
+  if (level === 1) {
+    const r = randInt(rng, 1, 4);
+    const n = 5 * randInt(rng, 3, 6) + r;
+    const m = mix(n);
+    const full = Math.floor(n / 5);
+    // die teurere der beiden Möglichkeiten für den Rest
+    const other = full * group + Math.max(group, r * single);
+    // Rückwärts: Was schafft man höchstens mit festem Geld?
+    const groups = retry(() => { const v = randInt(rng, 3, 6); return v === m.g ? null : v; });
+    const rest = randInt(rng, Math.ceil(single / 10), group / 10 - 1) * 10;
+    const budget = groups * group + rest;
+    const most = 5 * groups + Math.floor(rest / single);
+    return {
+      intro: [text(`${n} Kinder fahren ${dest}. ${prices}`)],
+      steps: [
+        guess("Was kauft man am besten für die Kinder, die nach den vollen Fünfergruppen übrig bleiben?", ["Immer Einzeltickets", "Immer noch ein Gruppenticket", "Das hängt von den Preisen und der Anzahl ab"], 2),
+        { ...step("Kaufe so billig wie möglich für alle Kinder.",
+          [text("Man kauft ", num(m.g, { width: 2 }), " Gruppentickets und ", num(m.e, { width: 2 }), " Einzeltickets."),
+            text("Das kostet ", euGap(m.c, { mistakes: [mk(other / 100, "Es geht noch billiger. Vergleiche für den Rest Einzeltickets und ein weiteres Gruppenticket.")] }), ".")],
+          "Was kosten die Kinder, die übrig bleiben, mit Einzeltickets? Vergleiche mit einem Gruppenticket.",
+          `Ein Platz in der Gruppe kostet weniger als ein Einzelticket, also erst Fünfergruppen bilden.; Für ${r === 1 ? "das eine Kind" : `die ${r} Kinder`}, die übrig bleiben, kosten Einzeltickets ${eu(r * single)}, ein Gruppenticket kostet ${eu(group)}.; ${calcMix(n)}`),
+          hintRetry: "Bilde zuerst Fünfergruppen. Wie viele Kinder bleiben übrig, und was ist für sie billiger?" },
+        { ...step(`Eine andere Gruppe hat genau ${eu(budget)}. Wie viele Kinder können damit höchstens fahren?`,
+          [text("Höchstens ", num(most, { width: 2, mistakes: [
+            ...(Math.floor(budget / single) !== most ? [mk(Math.floor(budget / single), "Du hast nur Einzeltickets gekauft. Mit Gruppentickets reicht das Geld für mehr Kinder.")] : []),
+            mk(5 * groups, "Nach den Gruppentickets ist noch Geld übrig. Reicht es für weitere Kinder?"),
+          ] }), " Kinder.")],
+          "Kaufe zuerst so viele Gruppentickets wie möglich. Was bleibt übrig?",
+          `${groups} Gruppentickets kosten ${eu(groups * group)}.; Es bleiben ${eu(rest)}. Das reicht für ${Math.floor(rest / single)} ${Math.floor(rest / single) === 1 ? "Einzelticket" : "Einzeltickets"}.; Zusammen sind es ${most} Kinder.`),
+          hintRetry: "Wie viele Kinder fahren mit den Gruppentickets? Reicht das restliche Geld noch für Einzeltickets?" },
+      ],
+    };
+  }
+  if (level === 2) {
+    // n ist ein Vielfaches von 5: Das n-te Kind fährt im Gruppenticket mit, ohne dass es teurer wird
+    const n = 5 * randInt(rng, 3, 5);
+    const lo = mix(n).c, hi = mix(n + 1).c;
+    const upTo = randInt(rng, 22, 49);
+    const free = Array.from({ length: upTo - 1 }, (_, i) => i + 2).filter((k) => mix(k).c === mix(k - 1).c).length;
+    const example = lo + Math.floor((hi - lo) / 20) * 10;
+    return {
+      intro: [text(`Für die Fahrt ${dest} gibt es Fahrscheine. ${prices} Außerdem soll es ein Klassenticket für bis zu 30 Personen geben.`)],
+      steps: [
+        guess("Wird die Fahrt mit jedem weiteren Kind teurer?", ["Ja, jedes Kind kostet etwas", "Nein, manchmal bleibt der Preis gleich"], 1),
+        { ...step("Was zahlen die Kinder ohne Klassenticket mindestens?",
+          [text(`${n - 1} Kinder zahlen `, euGap(mix(n - 1).c), "."), text(`${n} Kinder zahlen `, euGap(lo), ".")],
+          "Wie viele Gruppentickets lohnen sich, und was kosten die übrigen Kinder?",
+          `Für ${n - 1} Kinder nimmt man ${n / 5} Gruppentickets, ein Platz bleibt leer.; Für ${n} Kinder reichen dieselben ${n / 5} Gruppentickets für ${eu(lo)}.; Das Kind Nummer ${n} fährt also umsonst mit.`),
+          hintRetry: "Probiere verschieden viele Gruppentickets. Die restlichen Kinder bekommen Einzeltickets." },
+        { ...step(`Es kommt immer ein Kind dazu, von 1 bis ${upTo} Kindern. Wie oft wird die Fahrt dabei nicht teurer?`,
+          [text("Der Preis bleibt ", num(free, { width: 2, mistakes: [mk(upTo - free, "Das zählt die Male, in denen es teurer wird.")] }), "-mal gleich.")],
+          "Bei welchem Kind eben wurde es nicht teurer? Wann passiert das wieder?",
+          `Umsonst fährt immer das fünfte Kind einer Gruppe mit: das 5., 10., 15. und so weiter.; Bis ${upTo} sind das ${free} Kinder.`),
+          hintRetry: "Schreibe die Preise für 1 bis 10 Kinder auf. Wo steht zweimal hintereinander dasselbe?" },
+        { ...step(`Lege den Preis für das Klassenticket fest: Ab ${n + 1} Kindern soll es billiger sein als alles andere, bei ${n} Kindern aber noch nicht.`,
+          [text("Das Klassenticket kostet zum Beispiel ", num(example / 100, { decimal: true, money: true, unit: "€", width: 7, accept: `x >= ${lo / 100} and x < ${hi / 100}`, acceptMessage: `Prüfe beide Fälle: Bei ${n + 1} Kindern muss das Klassenticket billiger sein, bei ${n} Kindern noch nicht.` }), ".")],
+          `Was zahlen ${n + 1} Kinder ohne Klassenticket? Vergleiche deinen Preis mit beiden Fällen.`,
+          `${calcMix(n + 1)}; Der Preis muss unter ${eu(hi)} liegen und darf nicht unter ${eu(lo)} liegen.; Zum Beispiel ${eu(example)}.`),
+          hintRetry: "Berechne beide Preise ohne Klassenticket. Dein Preis liegt dazwischen." },
+      ],
+    };
+  }
+  const { nStar, klass } = retry(() => {
+    const nStar = randInt(rng, 11, 29);
+    const lo = mix(nStar - 1).c, hi = mix(nStar).c;
+    if (hi - lo < 20) return null;
+    return { nStar, klass: randInt(rng, lo / 10 + 1, hi / 10 - 1) * 10 };
   });
   return {
-    intro: [text(`Die Klasse fährt ${dest}. Der Bus kostet ${eu(bus)}. Die Eltern fahren lieber mit ${nCars} Autos, die zusammen genau ${eu(carsTotal)} Benzin brauchen. ${givenText}. Jedes Auto braucht Benzin für mindestens ${eu(lo)} und höchstens ${eu(hi)}.`)],
+    intro: [text(`Eine Klasse fährt ${dest}. ${prices} Ein Klassenticket für bis zu 30 Personen kostet ${eu(klass)}.`)],
     steps: [
-      { ...step(`Wie viel Benzin brauchen ${free === 1 ? "das übrige Auto" : `die übrigen ${free} Autos`}? Finde Beträge, die zu den Angaben passen. Es gibt viele Möglichkeiten.`,
-        content,
-        `Die Autos brauchen zusammen ${eu(carsTotal)}. Wie viel davon ist schon vergeben?`,
-        `Zusammen brauchen die Autos ${eu(carsTotal)}.; ${eu(carsTotal)} − ${givenCents.map(eu).join(" − ")} = ${eu(restTotal)} bleiben für die übrigen Autos. Zum Beispiel ${sample.map(eu).join(", ")}.`,
-        "Zähle die Beträge zusammen und vergleiche mit der Summe, die für die übrigen Autos bleibt."),
-        hintRetry: "Teile die Summe, die für die übrigen Autos bleibt, in Beträge. Jeder muss zwischen dem kleinsten und größten erlaubten Betrag liegen." },
-      step("Wie viel Euro sparen die Autos gegenüber dem Bus?", [text("Sie sparen ", diffGap, ".")],
-        `Vergleiche die Kosten ${eu(bus)} des Busses mit den Kosten der Autos.`,
-        `${eu(bus)} − ${eu(carsTotal)} = ${eu(saving)}.; Das sparen die Autos gegenüber dem Bus.`,
-        "Schreibe die beiden Beträge mit dem Komma untereinander und subtrahiere von rechts."),
+      guess("Ab wie vielen Kindern lohnt sich das Klassenticket?", ["Schon bei weniger als 15", "Irgendwo ab 15 bis 24", "Erst ab 25 oder mehr"], nStar < 15 ? 0 : nStar < 25 ? 1 : 2),
+      { ...step("Ab wie vielen Kindern ist das Klassenticket billiger als jede andere Möglichkeit?",
+        [text("Ab ", num(nStar, { width: 2, mistakes: [mk(nStar - 1, `Rechne für ${nStar - 1} Kinder nach. Ist das Klassenticket dort wirklich billiger?`), mk(Math.floor(klass / single) + 1, "Du hast nur mit Einzeltickets verglichen. Gruppentickets sind billiger.")] }), " Kindern.")],
+        "Wie teuer ist es ohne Klassenticket bei 5, 10, 15, 20 Kindern? Wo wird der Klassenpreis überschritten?",
+        `Bei ${nStar - 1} Kindern geht es für ${eu(mix(nStar - 1).c)}, das ist weniger als ${eu(klass)}.; Bei ${nStar} Kindern kostet es ohne Klassenticket schon ${eu(mix(nStar).c)}.; Also lohnt es sich ab ${nStar} Kindern.`),
+        hintRetry: "Rechne in Fünferschritten mit Gruppentickets, bis du nah am Klassenpreis bist. Dann zähle einzeln weiter." },
     ],
   };
 }

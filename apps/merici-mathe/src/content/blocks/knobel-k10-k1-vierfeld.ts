@@ -4,7 +4,7 @@
 
 import type { BlockDef, Content, Inline, Level, Rng } from "../types";
 import { ffC } from "./util-k10-k1";
-import { block, coin, type Draft, fmt, line, mr, num, pick, pickMany, pickOne, randInt, retry, rgap, S, shuffle, tab, text, was, wl } from "./util-knobel-k10";
+import { block, coin, type Draft, fmt, gcd, guess, line, mr, num, pic, pick, pickMany, pickOne, randInt, retry, rgap, S, shuffle, tab, text, wl } from "./util-knobel-k10";
 
 const pctGap = (raw: number, wrong: number[], msg: string) => rgap(raw, 0, wrong.map((w) => mr(w, msg)), { unit: "%", width: 3 });
 const ratio = (s: number, n: number) => `${fmt(s)} von ${fmt(n)}`;
@@ -29,15 +29,10 @@ function simpsonData(rng: Rng): { x: Grp; y: Grp } {
 
 function simpson(level: Level, rng: Rng): Draft {
   const d = simpsonData(rng);
-  const ctx = pick(rng, [
-    { a: "Behandlung A", b: "Behandlung B", g: ["kleine Steine", "große Steine"], good: "erfolgreichen Behandlungen", pos: "Erfolg", q: "Erfolgsquote",
-      intro: "Zwei Behandlungen gegen Nierensteine werden verglichen, getrennt nach kleinen und großen Steinen. Die Tabelle zeigt, wie viele Behandlungen erfolgreich waren." },
-    { a: "Mia", b: "Ben", g: ["im Training", "im Spiel"], good: "Treffer", pos: "Treffer", q: "Trefferquote",
-      intro: "Mia und Ben werfen Freiwürfe, im Training und im Spiel. Die Tabelle zeigt, wie viele Würfe getroffen haben." },
-  ]);
+  const ctx = { a: "Behandlung A", b: "Behandlung B", g: ["kleine Steine", "große Steine"], good: "erfolgreichen Behandlungen", pos: "Erfolg", q: "Erfolgsquote",
+    intro: "Du hast Nierensteine. Zwei Behandlungen stehen zur Wahl. Die Tabelle zeigt, wie oft jede bei kleinen und bei großen Steinen erfolgreich war." };
   // Wer in beiden Gruppen vorn liegt, steht zufällig links oder rechts
   const flip = coin(rng);
-  const poss = (n: string) => (n === "Ben" ? "seine" : "ihre");
   const left = flip ? d.y : d.x, right = flip ? d.x : d.y;
   const win = flip ? ctx.b : ctx.a, lose = flip ? ctx.a : ctx.b;
   const q = (s: number, n: number) => (100 * s) / n;
@@ -59,12 +54,6 @@ function simpson(level: Level, rng: Rng): Draft {
     "Was musst du für jede Spalte zuerst bestimmen, bevor du den Anteil berechnen kannst?", "Wie viele Erfolge und wie viele Fälle sind es in einer Spalte über beide Gruppen?",
     [wl("Gruppen zusammenfassen", "Zuerst addierst du Erfolge und Fälle über beide Gruppen, dann rechnest du die Quote aus. Die beiden Gruppenquoten darfst du nicht einfach mitteln.", undefined,
       [`${calc(sum(gA))} (${ctx.a})`, `${calc(sum(gB))} (${ctx.b})`])]);
-  const compareStep = S("Wer liegt in beiden Gruppen vorn, und wer liegt insgesamt vorn?", [pickOne(rng, `In beiden Gruppen ${win}, insgesamt ${lose}.`, [
-    [`In beiden Gruppen ${lose}, insgesamt ${win}.`, "Vergleiche die Quoten in jeder Gruppe einzeln und dann insgesamt."],
-    [`In beiden Gruppen und insgesamt ${win}.`, "Vergleiche die Gesamtquoten aus dem letzten Schritt noch einmal."],
-    [`In beiden Gruppen und insgesamt ${lose}.`, "Vergleiche die Quoten in den Gruppen noch einmal Zeile für Zeile."],
-  ], 0)], "Vergleiche die Quoten in jeder Zeile der Tabelle einzeln.", "Wer hat in der ersten Zeile die größere Zahl, wer in der zweiten, wer in der Zeile „insgesamt“?",
-  [wl("Ergebnis vergleichen", `In jeder Gruppe liegt ${win} vorn, insgesamt aber ${lose}. Das nennt man Simpson-Paradox.`)]);
   const hard = (g: Grp) => pctGap(q(g[1][1], sum(g)[1]), [q(g[1][0], sum(g)[0])], "Gefragt ist der Anteil aller Fälle, nicht der Erfolge.");
   const shareStep = S(`Wie viel Prozent aller Fälle von ${ctx.a} und von ${ctx.b} liegen in der Gruppe „${ctx.g[1]}“? Runde auf ganze Prozent.`,
     [tab(["", ctx.a, ctx.b], [[`Anteil der Fälle „${ctx.g[1]}“`, hard(gA), hard(gB)]])],
@@ -75,20 +64,41 @@ function simpson(level: Level, rng: Rng): Draft {
   const winG = flip ? gB : gA, loseG = flip ? gA : gB;
   const weighted = (winG[0][0] / winG[0][1]) * loseG[0][1] + (winG[1][0] / winG[1][1]) * loseG[1][1];
   const weightedPct = (100 * weighted) / sum(loseG)[1];
-  const weightedStep = S(`${win} würde ${poss(win)} Fälle genau so auf die beiden Gruppen verteilen wie ${lose}. Welche ${ctx.q} hätte ${win} dann insgesamt? Runde auf ganze Prozent.`,
-    [text(`Bei ${lose} liegen ${fmt(loseG[0][1])} Fälle in der Gruppe „${ctx.g[0]}“ und ${fmt(loseG[1][1])} in der Gruppe „${ctx.g[1]}“. ${win} behält ${poss(win)} Quoten in den Gruppen.`),
+  const weightedStep = S(`Fairer Vergleich: ${win} bekommt dieselben Fallzahlen wie ${lose} und behält die Quoten in den Gruppen. Welche ${ctx.q} hat ${win} dann insgesamt? Runde auf ganze Prozent.`,
+    [text(`Bei ${lose} liegen ${fmt(loseG[0][1])} Fälle in der Gruppe „${ctx.g[0]}“ und ${fmt(loseG[1][1])} in der Gruppe „${ctx.g[1]}“. ${win} behält die Quoten in den Gruppen.`),
       line("Neue Gesamtquote: ", rgap(weightedPct, 0, [mr(q(...sum(winG)), "Das ist die Gesamtquote mit der alten Verteilung der Fälle.", 0)], { unit: "%", width: 3, roundSlack: 1 }))],
     "Wie viele Erfolge ergeben sich in jeder Gruppe bei den neuen Fallzahlen?", "Wie viele Erfolge ergeben sich in jeder Gruppe bei den neuen Fallzahlen, und wie viele Fälle sind es insgesamt?",
     [wl("Gleiche Gewichte", "Mit denselben Fallzahlen vergleicht man fair. Dann liegt der Sieger der Gruppen auch insgesamt vorn.", undefined, [`${fmt(winG[0][0])} : ${fmt(winG[0][1])} · ${fmt(loseG[0][1])} + ${fmt(winG[1][0])} : ${fmt(winG[1][1])} · ${fmt(loseG[1][1])} ≈ ${fmt(Math.round(weighted))}`, `${fmt(Math.round(weighted))} : ${fmt(sum(loseG)[1])} ≈ ${fmt(Math.round(weightedPct))} %`])]);
-  const reason = { ...S(`Warum liegt ${win} in beiden Gruppen vorn, insgesamt aber hinten?`, [pickOne(rng,
+  // Balkenbild: Breite = Zahl der Fälle, Höhe = Quote; gestrichelt die Quote insgesamt
+  const scale = 16 / Math.max(sum(gA)[1], sum(gB)[1]);
+  const bars = ([[gA, ctx.a, 8], [gB, ctx.b, 0.9]] as [Grp, string, number][]).flatMap(([g, name, y]) => {
+    const total = q(...sum(g));
+    const w0 = g[0][1] * scale, w1 = g[1][1] * scale;
+    const rect = (x: number, w: number, i: number) => ({ k: "rect" as const, at: [x, y] as [number, number], w, h: (q(...g[i]) / 100) * 5, fill: (i === 0 ? "g1" : "g2") as "g1" | "g2", label: `${Math.round(q(...g[i]))} %` });
+    return [
+      { k: "text" as const, at: [0.2, y + 5.6] as [number, number], text: name, place: "e" as const, bold: true },
+      rect(1, w0, 0), rect(1 + w0, w1, 1),
+      { k: "line" as const, from: [1, y + (total / 100) * 5] as [number, number], to: [1 + w0 + w1, y + (total / 100) * 5] as [number, number], dashed: true, thick: true },
+      { k: "text" as const, at: [1.2 + w0 + w1, y + (total / 100) * 5] as [number, number], text: `${Math.round(total)} %`, place: "e" as const },
+      { k: "text" as const, at: [1 + w0 / 2, y - 0.5] as [number, number], text: "klein" },
+      { k: "text" as const, at: [1 + w0 + w1 / 2, y - 0.5] as [number, number], text: "groß" },
+    ];
+  });
+  const barPic = pic(20, 14.6, bars, `Balkenbild. Jeder Balken ist so breit wie die Zahl der Fälle und so hoch wie die ${ctx.q}. Gestrichelt ist die Quote insgesamt.`);
+  // Stufe 2 hat die Anteile als Zahlen, sonst liest man sie an der Balkenbreite ab
+  const check = level === 2 ? "Prüfe die Anteile aus dem Schritt davor. Wer hat den größeren Anteil der Fälle in der Gruppe mit den niedrigen Quoten?"
+    : "Vergleiche im Bild die Balkenbreiten. Welcher Balken ist in der Gruppe mit den niedrigen Quoten breiter?";
+  const reason = { ...S(`Warum liegt ${win} in beiden Gruppen vorn, insgesamt aber hinten?`, [text("Im Bild ist jeder Balken so breit wie die Zahl der Fälle. Die gestrichelte Linie zeigt die Quote insgesamt."), barPic, pickOne(rng,
     `${win} hat die meisten Fälle in der Gruppe mit den niedrigen Quoten, ${lose} in der anderen.`, [
-      [`${lose} hat die meisten Fälle in der Gruppe mit den niedrigen Quoten, ${win} in der anderen.`, "Prüfe die Anteile aus dem Schritt davor. Wer hat den größeren Anteil der Fälle in der Gruppe mit den niedrigen Quoten?"],
+      [`${lose} hat die meisten Fälle in der Gruppe mit den niedrigen Quoten, ${win} in der anderen.`, check],
       ["Die kleinere Gruppe zählt für das Gesamtergebnis mehr als die größere.", "Es zählt umgekehrt: Je mehr Fälle eine Gruppe hat, desto stärker geht ihre Quote ein."],
       ["Prozentzahlen darf man nicht vergleichen, wenn die Gruppen verschieden groß sind.", "Prozentzahlen darf man vergleichen. Entscheidend ist, wie die Fälle auf die Gruppen verteilt sind."],
-    ], 0)], `Schau auf die Anteile der Fälle in der Gruppe „${ctx.g[1]}“. Wie unterscheiden sie sich zwischen den beiden Spalten?`,
+    ], 0)], level === 2 ? `Schau auf die Anteile der Fälle in der Gruppe „${ctx.g[1]}“. Wie unterscheiden sie sich zwischen den beiden Spalten?` : "Schau auf die Breite der Balken. Wie unterscheidet sie sich zwischen den beiden Behandlungen?",
   "In welcher Gruppe sind die Quoten niedrig? Wer hat dort die meisten Fälle?",
   [wl("Gewichte beachten", "Die Gesamtquote ist ein gewichteter Mittelwert der Gruppenquoten. Wer mehr Fälle in der schwierigen Gruppe hat, rutscht insgesamt nach unten, obwohl er in jeder Gruppe vorn liegt.")]), keyInstruction: "Welche Erklärung stimmt?" };
-  return { steps: level === 1 ? [groupsStep, totalsStep, compareStep] : level === 2 ? [groupsStep, totalsStep, shareStep, reason] : [groupsStep, totalsStep, shareStep, weightedStep, reason] };
+  const bet = guess(`Du hast nur die Tabelle. Welche Behandlung nimmst du, wenn du nicht weißt, wie groß dein Stein ist?`,
+    [ctx.a, ctx.b, "Das ist egal"], [text(ctx.intro), tab(["", ctx.a, ctx.b], [0, 1].map((i) => [ctx.g[i], ratio(...gA[i]), ratio(...gB[i])]))], 2);
+  return { steps: level === 1 ? [bet, groupsStep, totalsStep, reason] : level === 2 ? [bet, groupsStep, totalsStep, shareStep, reason] : [bet, groupsStep, totalsStep, weightedStep, reason] };
 }
 
 // ===========================================================================
@@ -115,81 +125,79 @@ function poll(rng: Rng, ok: boolean): Poll {
   });
 }
 
+/** Venn-Bild: zwei Kreise, die Überschneidung ist offen */
+const venn = (n: number, left: string, right: string) => pic(12, 7, [
+  { k: "rect", at: [0.2, 0.2], w: 11.6, h: 6.6 },
+  { k: "circle", center: [4.7, 3.2], r: 2.4, fill: "g1" },
+  { k: "circle", center: [7.3, 3.2], r: 2.4, fill: "g2" },
+  { k: "text", at: [2.6, 6.2], text: left },
+  { k: "text", at: [9.4, 6.2], text: right },
+  { k: "text", at: [6, 3.2], text: "?", bold: true },
+  { k: "text", at: [0.4, 0.7], text: `alle: ${n}`, place: "e" },
+], `Zwei Kreise, die sich überschneiden: ${left} und ${right}, in einem Rahmen für alle ${n}. In der Überschneidung steht ein Fragezeichen.`);
+
+/** Fälschung: „beides“ liegt 1 bis 4 neben dem erlaubten Bereich (fällt nicht sofort auf) */
+function subtleFake(rng: Rng): Poll {
+  return retry(() => {
+    const p = poll(rng, false);
+    const off = both(p) < 0 ? -both(p) : both(p) - Math.min(p.a, p.b);
+    return off <= 4 ? p : null;
+  });
+}
+
 function unmoeglich(level: Level, rng: Rng): Draft {
   const c = pick(rng, SURVEYS);
-  const describe = (p: Poll) => `Eine Umfrage unter ${p.n} ${c.dat}: ${p.a} ${c.ask}, ${p.b} ${c.askB}, ${p.w} ${c.none}.`;
   const calcBoth = (p: Poll) => `${p.a} + ${p.b} − ${p.n - p.w} = ${fmt(both(p))}`;
-  const bothGap = (p: Poll, row: number) => num(both(p), { width: 3, mistakes: [mr(p.a + p.b, "So zählst du die doppelt, die beides mögen. Ziehe die Zahl derer ab, die mindestens eines mögen.", row)] });
-  const atLeastText = (p: Poll) => wl("Mindestens eines", "Mindestens eines mögen alle, außer denen, die keines mögen.", undefined, [`${p.n} − ${p.w} = ${p.n - p.w}`]);
-  const bothText = (p: Poll) => wl("Beides", "Zählst du alle aus der ersten Gruppe und alle aus der zweiten Gruppe zusammen, steht jeder, der beides mag, zweimal darin. Diese Doppelzählung ist die gesuchte Zahl.", undefined, [calcBoth(p)]);
 
-  if (level === 1) {
-    const p = poll(rng, coin(rng));
-    const neg = both(p) < 0;
-    const ok = possible(p);
-    const sameAnswer = ok
-      ? "Möglich. Die Zahl derer, die beides mögen, liegt zwischen 0 und der kleineren Einzelzahl."
-      : neg ? "Unmöglich. Die Zahl derer, die beides mögen, wäre negativ."
-        : "Unmöglich. Es würden mehr Personen beides mögen, als es in der kleineren Gruppe gibt.";
-    const wrong: [string, string][] = [
-      ["Möglich. Die Zahl derer, die beides mögen, liegt zwischen 0 und der kleineren Einzelzahl.", `Für beides hast du ${fmt(both(p))} berechnet. Liegt diese Zahl zwischen 0 und der kleineren Einzelzahl?`],
-      ["Unmöglich. Die Zahl derer, die beides mögen, wäre negativ.", `Für beides hast du ${fmt(both(p))} berechnet. Ist das negativ?`],
-      ["Unmöglich. Es würden mehr Personen beides mögen, als es in der kleineren Gruppe gibt.", `Für beides hast du ${fmt(both(p))} berechnet. Ist das größer als die kleinere der beiden Einzelzahlen ${Math.min(p.a, p.b)}?`],
-      [`Unmöglich. Beide Einzelzahlen zusammen sind größer als ${p.n}.`, "Dass beide Einzelzahlen zusammen größer als die Gesamtzahl sind, ist erlaubt, denn manche mögen beides."],
-    ];
-    return {
-      steps: [
-        S(`Wie viele ${c.who} mögen mindestens eines von beiden?`, [text(describe(p)), line("Es mögen ", num(p.n - p.w, { width: 3, signed: false, decimal: false, mistakes: [mr(p.w, "Das sind die, die keines mögen. Gesucht sind alle anderen.", 0)] }), ` ${c.who} mindestens eines von beiden.`)],
-          `Von allen ${p.n} nimmst du die weg, die keines von beiden mögen.`, "Wer gehört nicht zu denen, die mindestens eines von beiden mögen?", [atLeastText(p)]),
-        S("Wie viele mögen dann beides? Ist das Ergebnis negativ, gib es mit Minus an.", [text(describe(p)), line("Es mögen ", bothGap(p, 0), ` ${c.who} beides.`)],
-          "Zähle beide Einzelzahlen zusammen. Wer steht dann zweimal darin?", "Wie viele zählst du zweimal, wenn du beide Einzelzahlen addierst, und wie viele mögen mindestens eines?", [bothText(p)]),
-        S("Kann diese Umfrage stimmen?", [pickOne(rng, sameAnswer, wrong.filter(([o]) => o !== sameAnswer), 0)],
-          "Wer beides mag, darf nicht negativ sein und nicht größer als eine der Einzelzahlen.", "Vergleiche die Zahl derer, die beides mögen, mit 0 und mit der kleineren Einzelzahl.",
-          [wl("Prüfen", ok ? "Die Zahl liegt im erlaubten Bereich, die Umfrage kann stimmen." : "Die Zahl liegt außerhalb des erlaubten Bereichs, die Umfrage kann nicht stimmen.")]),
-      ],
-    };
-  }
-  if (level === 2) {
-    const polls = shuffle(rng, [poll(rng, true), poll(rng, true), poll(rng, false)]);
+  if (level < 3) {
+    const polls = shuffle(rng, level === 1 ? [poll(rng, true), poll(rng, true), poll(rng, false)] : [poll(rng, true), poll(rng, true), poll(rng, true), subtleFake(rng)]);
     const bad = polls.findIndex((p) => !possible(p));
-    const rows: Inline[][] = [
+    const fake = polls[bad];
+    const table: Content = tab(["", ...polls.map((_, i) => `Umfrage ${i + 1}`)], [
       [`${c.who} insgesamt`, ...polls.map((p) => fmt(p.n))],
       [c.ask, ...polls.map((p) => fmt(p.a))],
       [c.askB, ...polls.map((p) => fmt(p.b))],
       [c.none, ...polls.map((p) => fmt(p.w))],
-      ["beides", ...polls.map((p) => [bothGap(p, 0)] as Inline[]).flat()],
-    ].map((r) => r.map((x) => (Array.isArray(x) ? x : x))) as Inline[][];
-    const table: Content = tab(["", "Umfrage 1", "Umfrage 2", "Umfrage 3"], rows);
+    ]);
+    const story = text(`Ein Reporter hat ${level === 1 ? "drei" : "vier"} Umfragen abgeliefert. Eine davon hat er sich ausgedacht, und die Zahlen verraten ihn.`);
+    const hintPoll = "Zähle für eine Umfrage zuerst, wie viele mindestens eines mögen. Vergleiche das mit den beiden Einzelzahlen.";
     return {
       steps: [
-        S("Berechne für jede Umfrage, wie viele beides mögen. Ist das Ergebnis negativ, gib es mit Minus an.", [text("Drei Umfragen. Eine davon kann nicht stimmen."), table],
-          "Mindestens eines mögen alle außer denen, die keines mögen. Wer steht in der Summe der beiden Einzelzahlen doppelt?", "Wie viele zählst du zweimal, wenn du beide Einzelzahlen addierst, und wie viele mögen mindestens eines?",
-          [wl("Beides berechnen", "In jeder Umfrage: erst alle zählen, die mindestens eines mögen, dann die Einzelzahlen addieren und die Doppelzählung abziehen.", undefined, polls.map((p, i) => `${calcBoth(p)} (Umfrage ${i + 1})`))]),
-        S("Welche Umfrage kann nicht stimmen?", [pickOne(rng, `Umfrage ${bad + 1}`, polls.map((p, i): [string, string] => [`Umfrage ${i + 1}`,
-          `In Umfrage ${i + 1} mögen ${fmt(both(p))} beides. Die kleinere Einzelzahl ist ${Math.min(p.a, p.b)}. Ist das erlaubt?`]).filter((_, i) => i !== bad), 0, 3)],
-          "Die Zahl derer, die beides mögen, darf nicht negativ sein und nicht größer als die kleinere Einzelzahl.", "Vergleiche für jede Umfrage die Zahl derer, die beides mögen, mit 0 und mit der kleineren Einzelzahl.",
-          [wl("Prüfen", `Umfrage ${bad + 1} liegt außerhalb des erlaubten Bereichs von 0 bis zur kleineren Einzelzahl.`)]),
+        S("Welche Umfrage ist erfunden?", [story, table, pickOne(rng, `Umfrage ${bad + 1}`, polls.map((_, i): [string, string] => [`Umfrage ${i + 1}`,
+          `Umfrage ${i + 1} kann wirklich so ausgegangen sein. Prüfe, wie viele dort beides mögen.`]).filter((_, i) => i !== bad), 0, polls.length)],
+          hintPoll, "Wer beides mag, steht in beiden Einzelzahlen. Kann diese Zahl in jeder Umfrage stimmen?",
+          [wl("Beides berechnen", "Alle außer denen, die keines mögen, mögen mindestens eines. Die Einzelzahlen zählen die mit beidem doppelt.", undefined, polls.map((p, i) => `Umfrage ${i + 1}: ${calcBoth(p)}`)),
+            wl("Überführt", `Die Zahl für beides muss zwischen 0 und der kleineren Einzelzahl liegen. Umfrage ${bad + 1} verletzt das.`)]),
+        S(`Beweise es: Wie viele ${c.who} müssten in Umfrage ${bad + 1} beides mögen? Ist die Zahl negativ, gib sie mit Minus an.`,
+          [line("Beides: ", num(both(fake), { width: 3, mistakes: [mr(fake.a + fake.b, "So zählst du die doppelt, die beides mögen. Ziehe die ab, die mindestens eines mögen.", 0), mr(fake.a + fake.b - fake.n, "Denke an die, die keines von beiden mögen.", 0)] }))],
+          "Wie viele mögen mindestens eines? Wer ist in der Summe der Einzelzahlen doppelt?", "Ziehe von beiden Einzelzahlen zusammen die ab, die mindestens eines mögen.",
+          [wl("Beweis", both(fake) < 0 ? "Eine Anzahl kann nicht negativ sein." : `Beides kann nicht mehr sein als die kleinere Einzelzahl ${Math.min(fake.a, fake.b)}.`, undefined, [calcBoth(fake)])]),
       ],
     };
   }
-  // Stufe 3: größtmögliches und kleinstmögliches „beides“ und was dann „weder noch“ höchstens sein kann
+  // Stufe 3: die Grenze finden, dann selbst eine Zahl wählen, die eine Überschneidung erzwingt
   const n = randInt(rng, 30, 60);
   const a = randInt(rng, Math.ceil(n * 0.55), Math.floor(n * 0.8));
   const b = retry(() => { const v = randInt(rng, Math.ceil(n * 0.55), Math.floor(n * 0.8)); return v !== a ? v : null; });
-  const bmax = Math.min(a, b), bmin = Math.max(0, a + b - n);
+  const most = n - Math.max(a, b);
+  const need = randInt(rng, 5, 12);
+  const minB = n + need - a;
   return {
     steps: [
-      S("Eine Umfrage nennt nur die Einzelzahlen. Wie viele können höchstens und wie viele mindestens beides mögen?",
-        [text(`Eine Umfrage unter ${n} ${c.dat}: ${a} ${c.ask}, ${b} ${c.askB}.`), line("Höchstens ", num(bmax, { width: 3, signed: false, mistakes: [mr(Math.max(a, b), "Beides kann nicht größer sein als die kleinere der beiden Einzelzahlen.", 0)] }), ` ${c.who} mögen beides.`),
-          line("Mindestens ", num(bmin, { width: 3, signed: false, mistakes: [mr(a + b - n + 1, "Prüfe: Alle, die über die Gesamtzahl hinausragen, müssen beides mögen.", 1)] }), ` ${c.who} mögen beides.`)],
-        "Höchstens: Wie groß kann der Überschneidungsbereich der beiden Gruppen höchstens sein? Mindestens: Wie viele Plätze gibt es, und wie viele werden gebraucht?",
-        `Mindestens: Brauchen beide Gruppen zusammen mehr Plätze als es Personen (${n}) gibt? Was folgt für die, die in beiden stehen?`,
-        [wl("Höchstens", `Beides kann höchstens so groß sein wie die kleinere Einzelzahl (${bmax}), wenn alle aus der kleineren Gruppe auch in der anderen sind.`),
-          wl("Mindestens", `${a} + ${b} − ${n} = ${a + b - n}. Mehr als ${n} Plätze gibt es nicht, der Überschuss muss beides mögen.`)]),
-      S(`Wie viele ${c.who} mögen dann höchstens keines von beiden?`,
-        [text(`Eine Umfrage unter ${n} ${c.dat}: ${a} ${c.ask}, ${b} ${c.askB}.`), line("Höchstens ", num(n - Math.max(a, b), { width: 3, signed: false, mistakes: [mr(n - Math.min(a, b), "Das wäre richtig, wenn die größere Gruppe ganz in der kleineren läge. Das geht nicht.", 0)] }), ` ${c.who} mögen keines von beiden.`)],
-        "Keines von beiden ist am häufigsten, wenn möglichst viele beides mögen.", "Wann ist die Zahl derer, die keines mögen, am größten? Wie viele mögen dann mindestens eines?",
-        [wl("Höchstens keines", `Je mehr beides mögen, desto weniger mögen mindestens eines. Im Höchstfall ist die kleinere Gruppe ganz in der größeren: ${n} − ${Math.max(a, b)} = ${n - Math.max(a, b)}.`)]),
+      S(`Ein Reporter will wissen, wie dreist er beim „keines von beiden“ lügen darf. Wie viele können höchstens keines mögen?`,
+        [text(`Eine Umfrage unter ${n} ${c.dat}: ${a} ${c.ask}, ${b} ${c.askB}.`), venn(n, `${c.a}: ${a}`, `${c.b}: ${b}`),
+          line("Höchstens ", num(most, { width: 3, signed: false, mistakes: [mr(n - Math.min(a, b), "Dann müsste die größere Gruppe in den Platz der kleineren passen. Das geht nicht.", 0)] }), ` ${c.who} mögen keines von beiden.`)],
+        "Wie müssen die beiden Kreise liegen, damit außen möglichst viel Platz bleibt?", "Kann ein Kreis ganz im anderen liegen? Wie viele stehen dann in den Kreisen?",
+        [wl("Kreise ineinander", `Außen bleibt am meisten Platz, wenn die kleinere Gruppe ganz in der größeren liegt.`, undefined, [`${n} − ${Math.max(a, b)} = ${most}`])]),
+      S(`Neue Umfrage unter ${n} ${c.dat}: ${a} ${c.ask}. Wie viele müssen mindestens ${c.askB.replace("mögen ", "")} mögen, damit sicher mindestens ${need} beides mögen?`,
+        [line("Mindestens ", num(minB, { width: 3, signed: false, decimal: false, mistakes: [
+          mr(n, "Mit allen klappt es sicher. Gesucht ist die kleinste Zahl, mit der es schon klappt.", 0),
+          mr(need, "So viele sollen beides mögen. Außerhalb des ersten Kreises ist aber auch noch Platz für den zweiten.", 0),
+          mr(n - a, "Dann passen noch alle außerhalb des ersten Kreises hin. Niemand muss beides mögen.", 0),
+        ] }), ` ${c.who}`)],
+        "Wann müssen sich die beiden Kreise überschneiden, ob man will oder nicht?", `Wie viele ${c.who} passen höchstens in den zweiten Kreis, ohne den ersten zu berühren?`,
+        [wl("Außerhalb ist wenig Platz", `Zuerst füllt man die, die ${c.a} nicht mögen. Jeder weitere muss beides mögen.`, undefined, [`${n} − ${a} = ${n - a}`]),
+          wl("Überschneidung dazu", `Dazu kommen die ${need}, die beides mögen sollen.`, undefined, [`${n - a} + ${need} = ${minB}`])]),
     ],
   };
 }
@@ -203,74 +211,70 @@ const FEATS = [
   { a: "Handy", na: "kein Handy", b: "Musikinstrument", nb: "kein Instrument", who: "Jugendliche", dat: "Jugendlichen" },
 ] as const;
 
-/** Tafel (Zeilen A, nicht A; Spalten B, nicht B) aus Gesamtzahl, A, B und A∧B; inner = Lücken in den vier inneren Feldern */
-function tafel(f: (typeof FEATS)[number], N: number, A: number, B: number, ab: number, gaps: boolean, rowSeed = 0): Content {
-  const v = [[ab, A - ab, A], [B - ab, N - A - B + ab, N - A], [B, N - B, N]];
-  const cell = (i: number, j: number): Inline[] => {
-    if (!gaps || i === 2 || j === 2) return [fmt(v[i][j])];
-    return [num(v[i][j], { width: 3, signed: false, ...(i === 0 && j === 0 ? { mistakes: [mr(Math.min(A, B), "Das wäre der größtmögliche Wert. Wenn die Merkmale unabhängig sind, gilt für den Anteil von B in der Gruppe A dasselbe wie insgesamt.", rowSeed)] } : {}) })];
-  };
-  return ffC([f.a, f.na], [f.b, f.nb], cell, { total: N });
-}
-
 function unabhaengig(level: Level, rng: Rng): Draft {
   const f = pick(rng, FEATS);
-  const { N, A, B } = retry(() => {
-    const N = pick(rng, [100, 200, 400]);
-    const A = randInt(rng, N / 25, (4 * N) / 25) * 5, B = randInt(rng, N / 25, (4 * N) / 25) * 5;
-    return A !== B && (A * B) % N === 0 && (A * B) / N >= 5 && A / N !== 0.5 ? { N, A, B } : null;
-  });
-  const ab = (A * B) / N;
-  const fillWorked = [wl("Innerstes Feld", `Unabhängig heißt: Der Anteil von „${f.b}“ ist in der Gruppe „${f.a}“ so groß wie bei allen. Anteil bei allen: ${B} von ${N}.`, undefined,
-    [`${A} · ${B} : ${N} = ${ab}`]),
-  wl("Übrige Felder", "Alle anderen Felder ergeben sich aus den Randsummen.", undefined, [`${A} − ${ab} = ${A - ab}`, `${B} − ${ab} = ${B - ab}`, `${N - A} − ${B - ab} = ${N - A - B + ab}`])];
-  const intro = text(`Unter ${N} ${f.dat} haben ${A} „${f.a}“ und ${B} „${f.b}“.`);
-  const fill = S("Fülle die Tafel so, dass die beiden Merkmale voneinander unabhängig sind.", [intro, tafel(f, N, A, B, ab, true)],
-    `Unabhängig heißt: Der Anteil mit „${f.b}“ ist in der Gruppe „${f.a}“ derselbe wie bei allen ${N}.`,
-    `Wie groß ist der Anteil mit „${f.b}“ bei allen ${f.dat}? Auf wie viele Personen wendest du ihn in der Gruppe „${f.a}“ an?`, fillWorked);
-  if (level === 1) {
-    const pB = (100 * B) / N;
-    const alt = Math.round(pB + (pB > 50 ? -15 : 15));
-    return { steps: [fill, S("Welche Aussage passt zu einer unabhängigen Tafel?", [pickOne(rng,
-      `Der Anteil mit „${f.b}“ ist in beiden Zeilen gleich, nämlich ${fmt(pB)} %.`, [
-        [`In allen vier inneren Feldern stehen gleich viele Personen.`, "Dann wären die Zeilen- und Spaltensummen alle gleich. Vergleiche mit deiner Tafel."],
-        ["Die beiden Zeilensummen sind gleich groß.", "Gleiche Randsummen sagen nichts über Unabhängigkeit. Vergleiche die Anteile in den beiden Zeilen."],
-        [`Der Anteil mit „${f.b}“ ist in der Zeile „${f.a}“ ${alt > pB ? "größer" : "kleiner"} als bei allen, nämlich ${fmt(alt)} %.`, "Dann wären die beiden Zeilen verschieden. Berechne die Anteile in deiner Tafel."],
-      ], 0)], "Berechne den Anteil mit „" + f.b + "“ in beiden Zeilen deiner Tafel.", "Vergleiche die beiden Anteile aus den zwei Zeilen.",
-    [wl("Unabhängig", "Bei unabhängigen Merkmalen ändert die erste Eigenschaft nichts am Anteil der zweiten.")])] };
-  }
-  if (level === 2) {
-    const lo = Math.max(0, A + B - N) + 1, hi = Math.min(A, B) - 1;
-    const same = rng() < 0.35;
-    const ab2 = same ? ab : pick(rng, Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).filter((v) => Math.abs(v - ab) >= Math.max(2, Math.round(N / 25))));
-    const share1 = (100 * ab2) / A, share2 = (100 * (B - ab2)) / (N - A);
+  if (level === 3) {
+    const { N, A, g } = retry(() => {
+      const N = pick(rng, [60, 72, 84, 90, 120]);
+      const A = randInt(rng, 10, N - 10);
+      const g = gcd(A, N);
+      return g >= 6 && g <= 30 && 2 * A !== N ? { N, A, g } : null;
+    });
+    const step = N / g;
+    const valid = Array.from({ length: g - 1 }, (_, i) => (i + 1) * step).filter((v) => 2 * v !== N);
+    const cond = valid.map((v) => `x = ${v}`).join(" or ");
+    const opt = (answer: number) => num(answer, { width: 3, signed: false, decimal: false, accept: cond, distinct: "b",
+      acceptMessage: `Mit dieser Zahl geht es nicht: Entweder müssten in einem Feld halbe ${f.who} stehen, oder sie ist 0, ${N / 2} oder ${N}.` });
     return {
-      steps: [fill,
-        S(`Jetzt haben ${ab2} „${f.a}“ und „${f.b}“ zugleich. Berechne den Anteil mit „${f.b}“ in beiden Gruppen auf ganze Prozent.`,
-          [intro, tafel(f, N, A, B, ab2, false), tab(["", `Anteil „${f.b}“`], [[`in der Gruppe „${f.a}“`, pctGap(share1, [(100 * B) / N], "Das ist der Anteil bei allen. Gefragt ist der Anteil nur in dieser Gruppe.")], [`in der Gruppe „${f.na}“`, pctGap(share2, [(100 * B) / N], "Das ist der Anteil bei allen. Gefragt ist der Anteil nur in dieser Gruppe.")]])],
-          `Wie viele Personen sind in der Gruppe „${f.a}“? Wie viele davon haben „${f.b}“?`, `Wie viele Personen sind in der Gruppe „${f.na}“, und wie viele davon haben „${f.b}“?`,
-          [wl("Anteile", "Anteil = Zahl mit Merkmal geteilt durch die Zahl der Gruppe.", undefined, [`${ab2} : ${A} ≈ ${fmt(Math.round(share1))} %`, `${B - ab2} : ${N - A} ≈ ${fmt(Math.round(share2))} %`])]),
-        S("Sind die Merkmale unabhängig?", [pickOne(rng, same ? "Ja. Der Anteil ist in beiden Gruppen gleich groß." : "Nein. Der Anteil ist in den Gruppen verschieden.", [
-          [same ? "Nein. Der Anteil ist in den Gruppen verschieden." : "Ja. Der Anteil ist in beiden Gruppen gleich groß.", "Vergleiche die beiden Anteile aus dem letzten Schritt noch einmal."],
-          ["Ja. Die Randsummen sind ja dieselben wie vorher.", "Gleiche Randsummen reichen nicht. Vergleiche die beiden Anteile aus dem letzten Schritt."],
-          ["Nein. Es wurde nur ein Feld verändert.", "Ob sich die Anteile unterscheiden, zeigt der Vergleich der beiden Anteile aus dem letzten Schritt."],
-        ], 0)], "Vergleiche den Anteil in der ersten Gruppe mit dem in der zweiten.", "Bei unabhängigen Merkmalen müssten beide Anteile gleich sein.",
-        [wl("Vergleich", same ? `Die Anteile ${fmt(Math.round(share1))} % und ${fmt(Math.round(share2))} % sind gleich. Dann sind die Merkmale unabhängig.` : `Die Anteile ${fmt(Math.round(share1))} % und ${fmt(Math.round(share2))} % sind verschieden. Dann hängen die Merkmale zusammen.`)])],
+      steps: [
+        S(`Erfinde unabhängige Tafeln. Von ${N} ${f.dat} haben ${A} „${f.a}“. Wie viele könnten „${f.b}“ haben, wenn die Merkmale unabhängig sind? Nenne zwei verschiedene Zahlen (nicht 0, ${N / 2} oder ${N}).`,
+          [line("Erste Möglichkeit: ", opt(valid[0])), line("Zweite Möglichkeit: ", opt(valid[1]))],
+          "Welcher Anteil hat das erste Merkmal? Was muss für das Feld „beides“ herauskommen?", "Schreibe den Anteil der Gruppe als gekürzten Bruch. Für welche Anzahlen ist dieser Bruchteil eine ganze Zahl?",
+          [wl("Ganze Personen", `Bei Unabhängigkeit ist „beides“ der Anteil ${A} von ${N} an der gesuchten Zahl. Gekürzt muss das eine ganze Zahl ergeben.`, undefined, [`${A} : ${N} = ${A / g}/${N / g}`]),
+            wl("Passende Zahlen", `Die gesuchte Zahl muss also ein Vielfaches von ${step} sein.`, undefined, [`zum Beispiel ${valid[0]} oder ${valid[1]}`])]),
+        S(`Wie viele verschiedene Zahlen von 1 bis ${N - 1} passen insgesamt? Jetzt zählt auch ${N / 2} mit, falls es passt.`,
+          [line("Anzahl: ", num(g - 1, { width: 3, signed: false, decimal: false, mistakes: [mr(g, `Prüfe, ob du 0 oder ${N} mitgezählt hast.`, 0), mr(valid.length === g - 1 ? g + 1 : valid.length, `Zähle noch einmal alle Zahlen von 1 bis ${N - 1}, auch ${N / 2}.`, 0)] }))],
+          "Welches Muster haben deine beiden Zahlen?", "Zwischen welchen Vielfachen liegt 1 und wo endet die Liste vor der Gesamtzahl?",
+          [wl("Vielfache zählen", `Gezählt werden die Vielfachen von ${step} unterhalb von ${N}.`, undefined, [`${N} : ${step} − 1 = ${g - 1}`])]),
+      ],
     };
   }
-  // Stufe 3: aus A, A∧B rückwärts auf B
-  const B3 = B;
-  return {
-    steps: [
-      S(`Unabhängig: Wie viele ${f.who} haben „${f.b}“?`, [text(`Unter ${N} ${f.dat} haben ${A} „${f.a}“. Davon haben ${ab} auch „${f.b}“. Die beiden Merkmale sind unabhängig.`),
-        line("Es haben ", num(B3, { width: 3, signed: false, mistakes: [mr(ab, "Das sind nur die mit beiden Merkmalen. Gefragt sind alle mit „" + f.b + "“.", 0), mr(N - B3, "Das ist die Zahl ohne dieses Merkmal.", 0)] }), " „" + f.b + "“.")],
-        "Was bedeutet „unabhängig“ für den Anteil in der Gruppe und den Anteil bei allen?",
-        `Wie groß ist der Anteil mit „${f.b}“ in der Gruppe „${f.a}“? Gilt dieser Anteil auch für alle ${N}?`,
-        [wl("Anteil bestimmen", "Bei unabhängigen Merkmalen ist der Anteil in der Gruppe derselbe wie bei allen.", undefined, [`${ab} : ${A} = ${fmt(ab / A)}`, `${fmt(ab / A)} · ${N} = ${B3}`])]),
-      S("Fülle jetzt die ganze Tafel.", [text(`Unter ${N} ${f.dat} haben ${A} „${f.a}“ und ${B3} „${f.b}“.`), tafel(f, N, A, B3, ab, true)],
-        "Das Feld „beides“ kennst du. Welche Felder ergeben sich aus den Randsummen?", `Die Zahl mit „${f.a}“ ohne „${f.b}“ ist ${A} minus die Zahl mit beiden.`, fillWorked),
-    ],
-  };
+  const lower = level === 1 ? rng() < 0.5 : false;
+  const higher = level === 2 && coin(rng);
+  const { N, A, B, ab, ind } = retry(() => {
+    const N = pick(rng, [100, 200, 400]);
+    const A = randInt(rng, (13 * N) / 100, (17 * N) / 100) * 5, B = randInt(rng, (6 * N) / 100, (14 * N) / 100) * 5;
+    if ((A * B) % N !== 0 || A >= N) return null;
+    const ind = (A * B) / N;
+    const delta = Math.round(N / 20);
+    const ab = level === 1 ? (lower ? ind - delta : ind) : higher ? ind + delta : ind - delta;
+    // In jedem Fall haben in der großen Gruppe deutlich mehr auch das zweite Merkmal: die Zahlen täuschen
+    const rest = B - ab;
+    if (ab < 1 || rest < 1 || ab > A || rest > N - A || ab < 1.3 * rest) return null;
+    return { N, A, B, ab, ind };
+  });
+  const s1 = (100 * ab) / A, s2 = (100 * (B - ab)) / (N - A);
+  const table = ffC([f.a, f.na], [f.b, f.nb], (i, j) => [fmt([[ab, A - ab, A], [B - ab, N - A - B + ab, N - A], [B, N - B, N]][i][j])], { total: N });
+  const claim = `Schlagzeile der Schülerzeitung: Wer „${f.a}“ hat, hat viel öfter „${f.b}“! Als Beweis steht da: ${ab} gegen nur ${B - ab}.`;
+  const bet = guess("Stimmt die Schlagzeile?", ["Ja, die Zahlen sind eindeutig", "Nein, da ist etwas faul", "Das kann man nicht wissen"], [text(claim), table], 2);
+  const shares = S(`Prüfe nach. Wie groß ist der Anteil mit „${f.b}“ in jeder der beiden Gruppen? Runde auf ganze Prozent.`,
+    [table, tab(["", `Anteil „${f.b}“`], [[f.a, pctGap(s1, [(100 * ab) / N, (100 * ab) / B], `Teile durch die Größe der Gruppe „${f.a}“.`)], [f.na, pctGap(s2, [(100 * (B - ab)) / N, (100 * (B - ab)) / B], `Teile durch die Größe der Gruppe „${f.na}“.`)]])],
+    "Wie groß sind die beiden Gruppen, die du vergleichst?", `In der Gruppe „${f.a}“ sind ${A} ${f.who}. Wie viele sind in der anderen Gruppe?`,
+    [wl("Anteile", "Verschieden große Gruppen vergleicht man mit Anteilen, nicht mit Anzahlen.", undefined, [`${ab} : ${A} ≈ ${fmt(Math.round(s1))} %`, `${B - ab} : ${N - A} ≈ ${fmt(Math.round(s2))} %`])]);
+  const same = `Nein, „${f.b}“ ist in beiden Gruppen gleich häufig.`;
+  const less = `Nein, mit „${f.a}“ ist „${f.b}“ sogar seltener.`;
+  const more = `Ja, mit „${f.a}“ ist „${f.b}“ wirklich häufiger.`;
+  const right = ab === ind ? same : ab > ind ? more : less;
+  const judge = S("Was stimmt wirklich?", [pickOne(rng, right, ([[same, "Vergleiche die beiden Prozentzahlen noch einmal."], [less, "Vergleiche, in welcher Gruppe der Anteil größer ist."], [more, "Vergleiche, in welcher Gruppe der Anteil größer ist."],
+    [`Ja, denn ${ab} sind viel mehr als ${B - ab}.`, `Die Gruppe „${f.a}“ ist auch viel größer. Schau auf die Anteile.`]] as [string, string][]).filter(([o]) => o !== right), 0)],
+    "Welche Zahlen darf man bei verschieden großen Gruppen vergleichen?", "Schau auf deine beiden Prozentzahlen. Sind sie gleich, oder welche ist größer?",
+    [wl("Urteil", "Nur die Anteile zählen. Die Anzahlen täuschen, weil eine Gruppe viel größer ist.", undefined, [`${fmt(Math.round(s1))} % (${f.a}) und ${fmt(Math.round(s2))} % (${f.na})`])]);
+  if (level === 1) return { steps: [bet, shares, judge] };
+  const zero = S(`Wie viele müssten „${f.a}“ und „${f.b}“ zugleich haben, damit es gar keinen Zusammenhang gibt? Die Randzahlen bleiben gleich.`,
+    [table, line("Beides: ", num(ind, { width: 3, signed: false, decimal: false, mistakes: [mr(ab, "Das ist die Zahl aus der Umfrage. Dort sind die Anteile verschieden.", 0), mr(B / 2, "Die Gruppen sind nicht gleich groß. Sie dürfen nicht je die Hälfte bekommen.", 0)] }))],
+    "Wenn es keinen Zusammenhang gibt, wie groß ist dann der Anteil in jeder Gruppe?", `Wie groß ist der Anteil mit „${f.b}“ bei allen ${N}?`,
+    [wl("Unabhängig", `Ohne Zusammenhang ist der Anteil in der Gruppe „${f.a}“ so groß wie bei allen.`, undefined, [`${B} : ${N} = ${fmt(B / N)}`, `${fmt(B / N)} · ${A} = ${ind}`])]);
+  return { steps: [bet, shares, judge, zero] };
 }
 
 // ===========================================================================
@@ -313,25 +317,35 @@ function fehlt(level: Level, rng: Rng): Draft {
   const bad = ALLQ.filter((x) => !pair.includes(x) && rank([TOTAL, VEC[pair[0]], VEC[pair[1]], VEC[x]]) < 4);
   if (good.length < 2 || bad.length < 2) return fehlt(level, rng);
   const gs = shuffle(rng, good).slice(0, 3), bs = shuffle(rng, bad).slice(0, 2);
-  const N = randInt(rng, 40, 120);
-  const known = randInt(rng, 0, 3);
-  const names = pair.map((q) => text1[q]);
+  const cells = [randInt(rng, 6, 30), randInt(rng, 6, 30), randInt(rng, 6, 30), randInt(rng, 6, 30)];
+  const val = (q: Q) => VEC[q].reduce((sum, k, i) => sum + k * cells[i], 0);
+  const N = cells.reduce((x, y) => x + y, 0);
+  // Feld (Zeile, Spalte) der Tafel, in dem eine Angabe steht; 2 = Randsumme
+  const AT: Partial<Record<Q, [number, number]>> = { ab: [0, 0], anb: [0, 1], nab: [1, 0], nanb: [1, 1], A: [0, 2], nA: [1, 2], B: [2, 0], nB: [2, 1] };
+  const full = [[cells[0], cells[1], val("A")], [cells[2], cells[3], val("nA")], [val("B"), val("nB"), N]];
+  const known = (qs: Q[]) => (i: number, j: number) => qs.some((q) => AT[q]?.[0] === i && AT[q]?.[1] === j);
+  const has = known(pair);
+  const shown = ffC([f.a, f.na], [f.b, f.nb], (i, j) => [has(i, j) || (i === 2 && j === 2) ? fmt(full[i][j]) : "?"], { total: N });
+  const extra = pair.filter((q) => !AT[q]).map((q) => text(`Außerdem bekannt: ${fmt(val(q))} ${f.who} haben ${text1[q]}.`));
+  const buy = gs[0];
+  const after = known([...pair, buy]);
+  const filled = ffC([f.a, f.na], [f.b, f.nb], (i, j) => [after(i, j) || (i === 2 && j === 2) ? fmt(full[i][j])
+    : num(full[i][j], { width: 3, signed: false, decimal: false })], { total: N });
   const dim = (xs: Q[]) => xs.map((x) => text1[x]);
   return {
     steps: [
-      S("Welche weitere Zahl reicht, um die ganze Tafel zu füllen? Wähle alle passenden Angaben.",
-        [text(`Eine Umfrage unter ${N} ${f.dat}. Bekannt sind die Gesamtzahl ${N} und diese zwei Anzahlen:`), text(`1. ${names[0]}`), text(`2. ${names[1]}`), text("Du bekommst eine weitere Zahl dazu. Welche einzelne Zahl würde reichen?")
-          , pickMany(rng, dim(gs), dim(bs),
-            (_o, missed) => missed ? "Mit dieser Zahl zusammen mit den anderen kannst du alle vier Felder bestimmen." : "Diese Zahl kannst du schon aus den bekannten Zahlen ausrechnen. Sie bringt nichts Neues.")],
-        "Wie viele der vier inneren Felder sind durch die bekannten Zahlen schon festgelegt?",
-        "Welche Angabe lässt sich schon aus den bekannten Zahlen berechnen? Würde sie ein neues Feld festlegen?",
-        [wl("Neue Information", "Eine Angabe hilft nur, wenn man sie nicht schon aus den bekannten Zahlen ausrechnen kann. Dann legt sie ein weiteres Feld fest.", undefined,
+      S("Du darfst nur noch eine Zahl kaufen. Welche Angaben würden reichen, um die ganze Tafel zu füllen? Wähle alle passenden.",
+        [text(`Eine Umfrage unter ${N} ${f.dat}. Das Fragezeichen heißt: noch unbekannt.`), shown, ...extra,
+          pickMany(rng, dim(gs), dim(bs),
+            (_o, missed) => missed ? "Mit dieser Zahl zusammen mit den bekannten kannst du alle vier Felder bestimmen." : "Diese Zahl kannst du schon aus den bekannten Zahlen ausrechnen. Sie bringt nichts Neues.")],
+        "Welche Felder kannst du jetzt schon ausrechnen?", "Nimm eine Angabe und frage: Hätte ich diese Zahl auch selbst ausrechnen können?",
+        [wl("Neue Information", "Eine Angabe hilft nur, wenn man sie nicht schon aus den bekannten Zahlen ausrechnen kann.", undefined,
           [`Richtig: ${dim(gs).join("; ")}`, `Nichts Neues: ${dim(bs).join("; ")}`])]),
-      { ...S(`${known === 0 ? "In einer Tafel ist nur die Gesamtzahl bekannt, noch keines der vier inneren Felder." : `In einer Tafel sind die Gesamtzahl und ${known} der vier inneren Felder bekannt.`} Wie viele weitere innere Felder musst du noch erfragen, damit du alle vier kennst?`,
-        [text("Die Randsummen zählen nicht extra, denn sie ergeben sich aus den inneren Feldern."), was(line("Anzahl der Felder, die du noch erfragen musst: ", num(Math.max(0, 3 - known), { width: 2, signed: false, decimal: false, mistakes: [mr(4 - known, "Die Gesamtzahl ist ja schon bekannt. Wie viele Felder sind dadurch festgelegt?", 0), mr(Math.max(0, 3 - known) + 1, "Du brauchst eine Zahl weniger: Das letzte Feld ergibt sich aus der Gesamtzahl.", 0)].filter((m) => m.value !== Math.max(0, 3 - known)) })), line("Du musst noch ", num(Math.max(0, 3 - known), { width: 2, signed: false, decimal: false }), " Felder erfragen."))],
-        "Wie viele Felder gibt es, und was legt die Gesamtzahl fest?", "Wenn du alle Felder bis auf eines kennst, was folgt dann für das letzte?",
-        [wl("Freiheitsgrade", "Vier innere Felder, aber ihre Summe ist die Gesamtzahl. Drei Felder darf man frei wählen, das vierte ist dann festgelegt.")]),
-        keyInstruction: `In einer Tafel sind die Gesamtzahl und ${known} der vier inneren Felder bekannt. Wie viele weitere innere Felder musst du noch erfragen, damit du alle vier kennst?` },
+      S(`Gekauft! ${fmt(val(buy))} ${f.who} haben ${text1[buy]}. Fülle jetzt die ganze Tafel.`,
+        [...extra, filled],
+        "In welcher Zeile oder Spalte fehlt nur noch eine Zahl?", AT[buy] ? "Beginne mit der gekauften Zahl. Welche Nachbarzahl folgt aus einer Summe?" : "Die gekaufte Zahl steht in keinem einzelnen Feld. Aus welchen Feldern besteht sie?",
+        [wl("Summen nutzen", "Jede Randzahl ist die Summe ihrer zwei Felder, und alle vier Felder ergeben die Gesamtzahl.", undefined,
+          [`${text1.ab}: ${cells[0]}`, `${text1.anb}: ${cells[1]}`, `${text1.nab}: ${cells[2]}`, `${text1.nanb}: ${cells[3]}`])]),
     ],
   };
 }

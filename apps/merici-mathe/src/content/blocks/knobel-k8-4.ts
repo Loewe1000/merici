@@ -1,17 +1,17 @@
 // Klasse 8 · Kapitel 4 · Lineare Funktionen: Knobelaufgaben aus docs/plan-knobeln/KLASSE-7-8.md.
-// Offene Antworten (zum Beispiel „Nenne eine Steigung …“) prüft die App über eine Bedingung (accept, distinct) oder die Lage
-// gesetzter Punkte (onLine); Begründungen sind Auswahlfragen mit eigener Rückmeldung je falscher Option.
+// Offene Antworten (zum Beispiel „Nenne eine Steigung …“) prüft die App über eine Bedingung (accept, distinct),
+// Vermutungen sind Auswahlfragen ohne Wertung (free).
 
-import type { BlockDef, Content, GridPointGap, NumberGap, Pt, TermGap } from "../types";
+import type { BlockDef, Content, NumberGap, Step, TermGap } from "../types";
 import {
-  ALL, block, choose, dot, type Draft, fmt, gcd, mk, pick, randInt, retry, sample, keyedChoice, selectM, sgap, st, table, text, ugap,
+  ALL, block, type Draft, fmt, mk, pick, randInt, retry, sample, selectM, sgap, shuffle, st, table, text, ugap, dot,
 } from "./util-knobel-k8";
 
 type Lvl = 1 | 2 | 3;
 
 const pa = (v: number) => (v < 0 ? `(${fmt(v)})` : fmt(v));
 const clean = (v: number) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-9;
-const eur = (v: number) => (Number.isInteger(v) ? `${v} €` : `${v.toFixed(2).replace(".", ",")} €`);
+const r2 = (v: number) => Math.round(v * 100) / 100;
 /** Funktionsterm für die Anzeige: „−2x − 3“, „x + 1“, „0,5x“ */
 const fxText = (m: number, b: number) => `${m === 1 ? "" : m === -1 ? "−" : fmt(m)}x${b === 0 ? "" : b > 0 ? ` + ${fmt(b)}` : ` − ${fmt(-b)}`}`;
 /** höchstens zwei Nachkommastellen, echt zwischen lo und hi, möglichst nah an lo + part · (hi − lo) */
@@ -21,318 +21,314 @@ const between = (lo: number, hi: number, part: number, not?: number) => {
   for (let k = Math.floor(lo * 100) + 1; k / 100 < hi - 1e-9; k++) if (k / 100 > lo + 1e-9 && (not === undefined || Math.abs(k / 100 - not) > 1e-9)) all.push(k);
   return all.sort((u, v) => Math.abs(u - want) - Math.abs(v - want))[0] / 100;
 };
-const sgnWord = (v: number) => (v < 0 ? "nach unten" : "nach oben");
+/** Vermutung ohne Wertung: jede Wahl zählt */
+const guess = (question: string, options: string[], right: number, before: Content[] = []): Step => st(
+  question,
+  [...before, { t: "choice", options, answer: [right], free: true }],
+  "Hier gibt es kein Falsch. Schätze aus dem Bauch.",
+  "Wähle das, was dir am wahrscheinlichsten vorkommt.",
+  "Ob deine Vermutung stimmt, zeigt der nächste Schritt.",
+);
+/** zwei verschiedene Steigungen im offenen Intervall (lo; hi) */
+const twoSlopes = (lo: number, hi: number, outside: string, post: string): NumberGap[] => {
+  const e1 = between(lo, hi, 0.5);
+  const e2 = between(lo, hi, 0.25, e1);
+  return [e1, e2].map((e) => sgap(e, {
+    width: 6, decimal: true, accept: `x > ${dot(lo)} and x < ${dot(hi)}`, distinct: "m", acceptMessage: outside,
+    mistakes: [mk(lo, post), mk(hi, post)],
+  }));
+};
 
 // ===========================================================================
-// knobel-lin-bedingung: Geraden mit Bedingung
+// knobel-lin-bedingung: Torschuss mit Geraden
 
-function bedingung(level: Lvl, rng: () => number): Draft {
-  // Gerade durch P(0 | b), Nullstelle zwischen p und q (gleiches Vorzeichen)
+function tor(rng: () => number, level: 1 | 2): Draft {
   const cfg = retry(() => {
-    const bAbs = level === 1 ? pick(rng, [4, 6, 8, 9, 10, 12]) : randInt(rng, 2, 12);
-    const b = level === 3 && rng() < 0.5 ? -bAbs : bAbs;
-    const side = level === 3 && rng() < 0.5 ? -1 : 1;
-    const p = randInt(rng, 1, 7), q = randInt(rng, p + 1, 8);
-    if (level === 1 && (bAbs % p !== 0 || bAbs % q !== 0 || q / p < 1.4)) return null;
-    if (level >= 2 && (!clean(bAbs / p) || !clean(bAbs / q))) return null;
-    if (level >= 2 && Number.isInteger(bAbs / p) && Number.isInteger(bAbs / q)) return null;
-    return { b, side, p: side * p, q: side * q };
+    if (level === 1) {
+      const [b, p, q] = pick(rng, [[12, 2, 3], [12, 2, 4], [12, 2, 6], [12, 3, 4], [12, 3, 6], [12, 4, 6], [6, 1, 2], [6, 1, 3], [6, 2, 3], [8, 2, 4], [8, 1, 2], [10, 2, 5], [12, 1, 2], [12, 1, 3]]);
+      return { b, p, q, side: rng() < 0.5 ? -1 : 1 };
+    }
+    const b = randInt(rng, 4, 12), p = randInt(rng, 1, 5), q = randInt(rng, p + 1, 6);
+    if (![b / p, b / q, b / (2 * p), b / (2 * q)].every(clean)) return null;
+    if (Number.isInteger(b / p) && Number.isInteger(b / q)) return null;
+    return { b, p, q, side: rng() < 0.5 ? -1 : 1 };
   });
-  const { b, side } = cfg;
-  const lo0 = Math.min(cfg.p, cfg.q), hi0 = Math.max(cfg.p, cfg.q); // Stellen, lo0 < hi0
-  const slopeAt = (x: number) => -b / x;
-  const [mLo, mHi] = [slopeAt(lo0), slopeAt(hi0)].sort((u, v) => u - v);
-  const win = side > 0
-    ? { xMin: -2, xMax: 9 } : { xMin: -9, xMax: 2 };
-  const winY = b > 0 ? { yMin: -2, yMax: Math.max(10, b + 2) } : { yMin: Math.min(-10, b - 2), yMax: 2 };
-  const coord: Content = {
-    t: "coord", ...win, ...winY,
-    points: [{ at: [0, b], label: "P", place: "ne" }],
-    vlines: [{ x: lo0, label: `x = ${fmt(lo0)}` }, { x: hi0, label: `x = ${fmt(hi0)}` }],
-  };
-  const intro = [
-    text(`Eine Gerade geht durch den Punkt P(0 | ${fmt(b)}). Sie soll die x-Achse zwischen x = ${fmt(lo0)} und x = ${fmt(hi0)} schneiden.`),
-    coord,
-  ];
-  const mk2 = (v: number, msg: string) => (clean(v) && Math.abs(v) > 1e-9 ? [mk(v, msg)] : []);
-  const gapSlope = (m: number, x0: number): NumberGap => sgap(m, {
-    width: 5, decimal: true,
-    mistakes: [
-      ...mk2(-m, "Prüfe das Vorzeichen: Läuft die Gerade nach rechts nach oben oder nach unten? Was heißt das für die Steigung?"),
-      ...mk2(x0 / b, "Die Steigung ist die Änderung nach oben geteilt durch die Änderung nach rechts, nicht umgekehrt."),
+  const { b, p, q, side } = cfg;
+  const near = side * p, far = side * q;
+  const left = Math.min(near, far), right = Math.max(near, far);
+  const slope = (x: number) => -b / x;
+  const [mLo, mHi] = [slope(near), slope(far)].sort((u, v) => u - v);
+  const field = (reach: number, second = false): Content => ({
+    t: "coord",
+    xMin: side > 0 ? -1 : -(reach + 1), xMax: side > 0 ? reach + 1 : 1, yMin: -1, yMax: b + 1,
+    points: [{ at: [0, b], label: "P", place: side > 0 ? "ne" : "nw" }],
+    dots: second ? [[near, 0], [far, 0], [2 * near, 0], [2 * far, 0]] : [[near, 0], [far, 0]],
+    lines: [
+      { points: [[left, 0], [right, 0]], color: "coral", label: "Tor", dots: true },
+      ...(second ? [{ points: [[2 * left, 0.25], [2 * right, 0.25]] as [number, number][], color: "accent" as const, label: "neu", dots: true }] : []),
     ],
   });
+  const intro = [
+    text(`Du liegst mit dem Ball bei P(0 | ${b}) und schießt schnurgerade. Die Bahn ist die Gerade y = m · x + ${b}. Das Tor liegt auf der x-Achse zwischen den Pfosten bei x = ${fmt(left)} und x = ${fmt(right)}.`),
+  ];
+  const [ex1, ex2] = twoSlopes(mLo, mHi, "", "").map((g) => g.answer);
+  const probe = (m: number) => `m = ${fmt(m)}:\n${fmt(-b)} : ${pa(m)} ${clean(-b / m) ? "=" : "≈"} ${fmt(r2(-b / m))}`;
+  const step1 = st(
+    "Triff das Tor! Nenne zwei verschiedene Steigungen m, mit denen der Ball zwischen den Pfosten ankommt. Pfosten zählt nicht.",
+    [field(q), text("m = ", ...(() => { const [g1, g2] = twoSlopes(mLo, mHi, "Daneben! Überlege, bei welchem x dein Ball die x-Achse trifft.", "Pfosten! Der Ball soll zwischen die Pfosten."); return [g1, "   oder   m = ", g2]; })())],
+    "Läuft der Ball nach rechts oben oder nach rechts unten? Probiere eine Steigung und rechne aus, wo er auf der x-Achse landet.",
+    `Wähle einen Punkt im Tor. Wie weit geht es von P dorthin zur Seite, und wie weit nach unten?`,
+    `Probe: Wo trifft der Ball die x-Achse?;\n${probe(ex1)};\n${probe(ex2)};\nBeide Stellen liegen zwischen den Pfosten. Es gibt noch viel mehr passende Steigungen.`,
+  );
+  const post = (x: number) => sgap(slope(x), { width: 6, decimal: true, mistakes: [mk(-slope(x), "Prüfe das Vorzeichen: Läuft die Bahn nach rechts hinauf oder hinab?"), mk(-x / b, "Steigung ist Änderung nach oben durch Änderung nach rechts, nicht umgekehrt.")] });
   const step2 = st(
-    `Die Gerade geht durch P und trifft die x-Achse genau an einer Grenze. Welche Steigung hat sie, wenn sie die x-Achse bei x = ${fmt(lo0)} trifft? Und welche bei x = ${fmt(hi0)}?`,
-    [text(`Bei x = ${fmt(lo0)}: m = `, gapSlope(slopeAt(lo0), lo0), `   Bei x = ${fmt(hi0)}: m = `, gapSlope(slopeAt(hi0), hi0))],
-    "Zeichne ein Steigungsdreieck zwischen P und dem Punkt auf der x-Achse. Wie weit geht es nach rechts oder links, wie weit nach oben oder unten?",
-    `Von P(0 | ${fmt(b)}) bis zum Punkt (${fmt(lo0)} | 0): ${fmt(Math.abs(b))} Kästchen ${sgnWord(-b)}, ${fmt(Math.abs(lo0))} Kästchen ${lo0 > 0 ? "nach rechts" : "nach links"}. Teile die Änderung nach oben durch die Änderung nach rechts.`,
-    `Steigung = Änderung nach oben : Änderung nach rechts.; Bei x = ${fmt(lo0)}:\n${pa(-b)} : ${pa(lo0)} = ${fmt(slopeAt(lo0))};\nBei x = ${fmt(hi0)}:\n${pa(-b)} : ${pa(hi0)} = ${fmt(slopeAt(hi0))}`,
+    "Jetzt genau an die Pfosten: Mit welcher Steigung trifft der Ball den linken Pfosten, mit welcher den rechten?",
+    [field(q), text("Linker Pfosten: m = ", post(left)), text("Rechter Pfosten: m = ", post(right))],
+    "Zeichne in Gedanken ein Steigungsdreieck von P zum Pfosten.",
+    "Wie viele Kästchen geht es zur Seite, wie viele nach unten? Teile die Änderung in y durch die Änderung in x.",
+    `Steigung = Änderung in y : Änderung in x.;\nLinker Pfosten:\n${fmt(-b)} : ${pa(left)} = ${fmt(slope(left))}.;\nRechter Pfosten:\n${fmt(-b)} : ${pa(right)} = ${fmt(slope(right))}.`,
   );
-  step2.keyInstruction = `Die Gerade geht durch P und trifft die x-Achse genau an einer Grenze. Welche Steigung hat sie dann bei x = ${fmt(lo0)} und welche bei x = ${fmt(hi0)}?`;
-  const slopeAccept = `x > ${dot(mLo)} and x < ${dot(mHi)}`;
-  const slopeField = (answer: number): NumberGap => sgap(answer, {
-    width: 6, decimal: true, accept: slopeAccept, distinct: "m",
-    acceptMessage: `Mit dieser Steigung trifft die Gerade die x-Achse nicht zwischen ${fmt(lo0)} und ${fmt(hi0)}. Vergleiche sie mit den beiden Grenz-Steigungen.`,
-    mistakes: [mk(mLo, "Das ist eine Grenz-Steigung. Dann trifft die Gerade die x-Achse genau an der Grenze, nicht dazwischen."), mk(mHi, "Das ist eine Grenz-Steigung. Dann trifft die Gerade die x-Achse genau an der Grenze, nicht dazwischen.")],
-  });
-  // Beispiel-Lösungen mit höchstens zwei Nachkommastellen
-  const short = (v: number, other: number) => (clean(v) ? v : other);
-  const exM = short((mLo + mHi) / 2, between(mLo, mHi, 0.5));
-  const exM2 = short(Number((mLo + (mHi - mLo) / 4).toPrecision(6)), between(mLo, mHi, 0.25, exM));
-  const step3 = st(
-    `Nenne zwei verschiedene Steigungen m, bei denen y = m · x + ${fmt(b)} die x-Achse zwischen x = ${fmt(lo0)} und x = ${fmt(hi0)} schneidet.`.replace("+ −", "− "),
-    [text("m = ", slopeField(exM), "   m = ", slopeField(exM2))],
-    "Die beiden Steigungen aus dem letzten Schritt sind die Grenzen. Welche Zahlen liegen dazwischen?",
-    `Die Grenzen sind ${fmt(mLo)} und ${fmt(mHi)}. Nimm eine Zahl zwischen ihnen, zum Beispiel die Mitte.`,
-    `Erlaubt sind alle Steigungen zwischen ${fmt(mLo)} und ${fmt(mHi)}.; Zum Beispiel ${fmt(exM)}.`,
+  const newTor = `von x = ${fmt(2 * left)} bis x = ${fmt(2 * right)}`;
+  const step3 = guess(
+    `Ein neues Tor ist doppelt so breit und steht doppelt so weit weg (${newTor}). Vermute: Was passiert mit den beiden Pfosten-Steigungen?`,
+    ["Sie werden doppelt so groß.", "Sie bleiben gleich.", "Sie werden halb so groß."], 2,
   );
+  const newPost = (x: number) => sgap(slope(2 * x), { width: 6, decimal: true, mistakes: [mk(slope(x), "Das ist die Steigung zum alten Pfosten. Der neue Pfosten steht doppelt so weit weg.")] });
   const step4 = st(
-    "Die Nullstelle rückt weiter von der y-Achse weg, die Gerade geht weiter durch P. Was passiert mit der Steigung? Welche Begründung stimmt?",
-    [keyedChoice(choose(rng, "Der Abstand von P zur x-Achse bleibt gleich, der Weg zur Seite wird länger, also wird die Gerade flacher.", [
-      "Die Steigung hängt nur vom Punkt P ab.",
-      "Die Gerade wird steiler, denn sie muss weiter nach rechts ansteigen.",
-      "Die Steigung ist Höhe geteilt durch Strecke. Die Strecke wird länger und die Höhe wächst mit, deshalb bleibt die Steigung bei jeder Nullstelle gleich.",
-    ], [
-      "Das stimmt nicht: Ändert sich das Ziel auf der x-Achse, ändert sich das Steigungsdreieck und damit die Steigung.",
-      `Vergleiche deine zwei Grenz-Steigungen: ${fmt(slopeAt(lo0))} bei x = ${fmt(lo0)} und ${fmt(slopeAt(hi0))} bei x = ${fmt(hi0)}. Welche ist betragsmäßig kleiner?`,
-      "Der Abstand von P zur x-Achse ist immer derselbe. Was ändert sich dann am Steigungsdreieck?",
-    ]), "Die Höhe von P bleibt gleich, der Weg zur x-Achse wird länger, also wird die Gerade flacher.", [
-      "Die Steigung hängt nur vom Punkt P ab.",
-      "Die Gerade wird steiler, denn sie muss weiter nach rechts ansteigen.",
-      "Die Steigung ist Höhe geteilt durch Strecke. Die Strecke wird länger und die Höhe wächst mit, deshalb bleibt die Steigung bei jeder Nullstelle gleich.",
-    ])],
-    "Vergleiche die beiden Grenz-Steigungen. Welche ist betragsmäßig kleiner, und welche Stelle gehört dazu?",
-    "Der Abstand von P zur x-Achse bleibt gleich. Das Steigungsdreieck wird zur Seite länger. Was geschieht mit der Steilheit?",
-    "Gleicher Abstand zur x-Achse, aber ein längerer Weg zur Seite bedeutet eine flachere Gerade.; Deshalb hat die weiter entfernte Stelle den kleineren Betrag der Steigung.",
+    "Prüfe deine Vermutung: Mit welchen Steigungen triffst du genau die Pfosten des neuen Tors?",
+    [field(2 * q, true), text("Linker Pfosten: m = ", newPost(left)), text("Rechter Pfosten: m = ", newPost(right))],
+    "Zeichne wieder ein Steigungsdreieck von P zum neuen Pfosten.",
+    "Wie weit geht es jetzt zur Seite, wie weit nach unten? Vergleiche mit dem alten Tor.",
+    `Linker Pfosten:\n${fmt(-b)} : ${pa(2 * left)} = ${fmt(slope(2 * left))}.;\nRechter Pfosten:\n${fmt(-b)} : ${pa(2 * right)} = ${fmt(slope(2 * right))}.;\nZur Seite ist es doppelt so weit, nach unten gleich weit. Jede Steigung ist halb so groß.`,
   );
-  step4.keyInstruction = "Wie hängen die Steigung und die Lage der Nullstelle zusammen? Welche Begründung stimmt?";
-  return { intro, steps: [step2, step3, step4] };
+  const step5 = st(
+    "Du willst das neue Tor mit denselben Steigungen treffen wie das alte. Dafür darfst du den Ball höher oder tiefer auf die y-Achse legen. Wohin?",
+    [field(2 * q, true), text("P(0 | ", sgap(2 * b, { width: 4, decimal: true, mistakes: [mk(b, "Von hier aus sind die Steigungen zum neuen Tor nur halb so groß."), mk(b / 2, "Dann werden die Steigungen noch kleiner. Vergleiche die Steigungsdreiecke.")] }), ")")],
+    "Vergleiche die Steigungsdreiecke: Der Weg zur Seite ist beim neuen Tor doppelt so lang.",
+    "Die Steigung soll gleich bleiben. Wie muss sich dann der Weg nach unten ändern?",
+    `Zur Seite doppelt so weit, gleiche Steigung: Dann muss es auch doppelt so weit nach unten gehen.;\nDer Ball liegt bei P(0 | ${2 * b}). Alles ist eine Vergrößerung mit dem Faktor 2.`,
+  );
+  return { intro, steps: [step1, step2, step3, step4, step5] };
 }
+
+function mauer(rng: () => number): Draft {
+  const c = retry(() => {
+    const b = pick(rng, [8, 10, 12]), w = pick(rng, [1, 2, 4]);
+    const p = randInt(rng, w + 1, 8), q = randInt(rng, p + 1, 12);
+    const g1 = randInt(rng, 1, b - 2), g2 = randInt(rng, g1 + 1, b - 1);
+    const gl = -b / p, gh = -b / q, wl = (g1 - b) / w, wh = (g2 - b) / w;
+    if (![gl, gh, w * gl, w * gh].every(clean)) return null;
+    const lowerWall = wl < gl && gl < wh && wh < gh;
+    const upperWall = gl < wl && wl < gh && gh < wh;
+    if (!lowerWall && !upperWall) return null;
+    const lo = Math.max(gl, wl), hi = Math.min(gh, wh);
+    return hi - lo >= 0.25 ? { b, w, p, q, g1, g2, gl, gh, wl, wh, lo, hi } : null;
+  });
+  const { b, w, p, q, g1, g2, gl, gh, lo, hi } = c;
+  const field: Content = {
+    t: "coord", xMin: -1, xMax: q + 1, yMin: -1, yMax: b + 1,
+    points: [{ at: [0, b], label: "P", place: "ne" }],
+    lines: [
+      { points: [[p, 0], [q, 0]], color: "coral", label: "Tor", dots: true },
+      { points: [[w, 0], [w, g1]], color: "accent" },
+      { points: [[w, g2], [w, b + 1]], color: "accent", label: "Mauer" },
+    ],
+  };
+  const intro = [
+    text(`Du schießt von P(0 | ${b}) schnurgerade, die Bahn ist y = m · x + ${b}. Bei x = ${w} steht eine Mauer mit einem Loch von y = ${g1} bis y = ${g2}. Dahinter liegt das Tor zwischen x = ${p} und x = ${q}.`),
+    field,
+  ];
+  const [a1, a2] = twoSlopes(lo, hi, "So klappt es nicht. Prüfe zwei Dinge: Wie hoch ist der Ball an der Mauer, und wo landet er?", "Damit streift der Ball eine Kante. Er soll frei hindurch.");
+  const probe = (m: number) => `m = ${fmt(m)}:\nHöhe an der Mauer:\n${pa(m)} · ${w} + ${b} = ${fmt(r2(m * w + b))}\nLandung bei x:\n${fmt(-b)} : ${pa(m)} ${clean(-b / m) ? "=" : "≈"} ${fmt(r2(-b / m))}`;
+  const step1 = st(
+    "Nenne zwei verschiedene Steigungen, bei denen der Ball durch das Loch fliegt und im Tor landet.",
+    [text("m = ", a1, "   oder   m = ", a2)],
+    "Jedes Hindernis erlaubt nur einen Bereich von Steigungen. Untersuche Mauer und Tor einzeln.",
+    `Wie hoch ist der Ball bei x = ${w}? Setze in y = m · x + ${b} ein und vergleiche mit dem Loch.`,
+    `Ein Beispiel wird zweimal geprüft, an der Mauer und am Tor.;\n${probe(a1.answer)};\nDie Höhe liegt im Loch und die Landung im Tor. Es gibt noch mehr passende Steigungen.`,
+  );
+  // Die beiden Grenzen dürfen in beliebiger Reihenfolge stehen („zwischen −4 und −5“ ist auch richtig).
+  const bound = (v: number) => sgap(v, {
+    width: 6, decimal: true, accept: `x = ${dot(lo)} or x = ${dot(hi)}`, distinct: "g", acceptMessage: "Das ist keine der beiden Grenzen. Vergleiche den Bereich der Mauer mit dem des Tors.",
+    mistakes: [Math.min(gl, c.wl), Math.max(gh, c.wh)].map((x) => mk(x, "An dieser Grenze klappt nur eines von beiden. Beide Hindernisse müssen passen.")),
+  });
+  const step2 = st(
+    "Wo liegen die Grenzen? Gib den ganzen Bereich der erlaubten Steigungen an.",
+    [text("m liegt zwischen ", bound(lo), " und ", bound(hi))],
+    "Schreibe den Bereich für die Mauer und den Bereich für das Tor untereinander.",
+    "Markiere beide Bereiche auf einem Zahlenstrahl. Welches Stück gehört zu beiden?",
+    `Die Mauer erlaubt ${fmt(c.wl)} bis ${fmt(c.wh)}.;\nDas Tor erlaubt ${fmt(gl)} bis ${fmt(gh)}.;\nBeides zugleich geht von ${fmt(lo)} bis ${fmt(hi)}.`,
+  );
+  const y1 = r2(b + w * gl), y2 = r2(b + w * gh);
+  const step3 = st(
+    "Die Mauer wird umgebaut. Wie muss das Loch reichen, damit jeder Schuss, der ins Tor ginge, auch durch die Mauer kommt, und nicht mehr?",
+    [text("Das Loch reicht von y = ", sgap(y1, { width: 5, decimal: true }), " bis y = ", sgap(y2, { width: 5, decimal: true }), ".")],
+    "Welche beiden Schüsse sind die äußersten, die noch ins Tor gehen? Wo kreuzen sie die Mauer?",
+    `Nimm die beiden Pfosten-Schüsse und berechne ihre Höhe bei x = ${w}.`,
+    `Die äußersten Torschüsse haben die Steigungen ${fmt(gl)} und ${fmt(gh)}.;\nBei x = ${w}:\n${pa(gl)} · ${w} + ${b} = ${fmt(y1)} und ${pa(gh)} · ${w} + ${b} = ${fmt(y2)}.;\nDas Loch ist der „Schatten“ des Tors auf der Mauer.`,
+  );
+  return { intro, steps: [step1, step2, step3] };
+}
+
+const bedingung = (level: Lvl, rng: () => number): Draft => (level === 3 ? mauer(rng) : tor(rng, level));
 
 // ===========================================================================
 // knobel-lin-ausreisser: Welcher Punkt gehört nicht dazu?
 
 function ausreisser(level: Lvl, rng: () => number): Draft {
-  const letters = ["A", "B", "C", "D", "E"];
-  const cfg = retry(() => {
-    const m = level === 1 ? pick(rng, [1, 2, 3, -1, -2]) : level === 2 ? pick(rng, [-3, -2, -1, 1, 2, 3, 0.5, -0.5]) : pick(rng, [-2, -1.5, -0.5, 0.5, 1.5, 2.5, -2.5]);
-    const b = randInt(rng, -3, 3);
-    // x-Werte: Stufe 1 aufeinanderfolgend, sonst verschiedene Schrittweiten (bei Bruch-Steigung gerade Schritte)
-    const step = Number.isInteger(m) ? 1 : 2;
-    const x0 = randInt(rng, -4, 0);
-    let xs = Array.from({ length: 5 }, (_, i) => x0 + i * step);
-    if (level === 3) xs = sample(rng, Array.from({ length: 11 }, (_, i) => x0 - 1 + i * (Number.isInteger(m) ? 1 : 2)).filter((x) => Math.abs(x) <= 7), 5).sort((u, v) => u - v);
-    const ys = xs.map((x) => m * x + b);
-    if (ys.some((y) => !Number.isInteger(y) || Math.abs(y) > 9)) return null;
-    // Ausreißer: kleine Abweichung in y
-    const idx = randInt(rng, 0, 4);
-    const delta = pick(rng, [-2, -1, 1, 2]);
-    const bad = ys[idx] + delta;
-    if (Math.abs(bad) > 9) return null;
-    const pts: Pt[] = xs.map((x, i) => [x, i === idx ? bad : ys[i]] as Pt);
-    // auf der Geraden müssen zwei freie Gitterpunkte für den neuen Punkt F bleiben (Stufe 4)
-    let free = 0;
-    for (let x = -9; x <= 9; x++) if (Number.isInteger(m * x + b) && Math.abs(m * x + b) <= 9 && !xs.includes(x)) free++;
-    if (free < 2) return null;
-    // der Ausreißer liegt nicht auf der Geraden durch die anderen vier und ist nicht gerade der erste/letzte, damit man nicht nur an den Rändern sucht
-    return { m, b, xs, pts, idx };
+  const n = level === 2 ? 6 : 5;
+  const letters = ["A", "B", "C", "D", "E", "F"].slice(0, n);
+  const c = retry(() => {
+    const m = level === 1 ? pick(rng, [2, 3, -1, -2, -3]) : pick(rng, [-3, -2, -0.5, 0.5, 1.5, 2, 3, -1.5]);
+    const b = pick(rng, [-4, -3, -2, -1, 1, 2, 3, 4]);
+    const valid = Array.from({ length: 17 }, (_, i) => i - 8).filter((x) => x !== 0 && Number.isInteger(m * x + b) && Math.abs(m * x + b) <= 20);
+    if (valid.length < n + 2) return null;
+    const xs = sample(rng, valid, n);
+    if (xs.every((x, i) => i === 0 || x > xs[i - 1])) return null;
+    const idx = randInt(rng, 0, n - 1);
+    const right = m * xs[idx] + b;
+    if (level === 3) {
+      const other = pick(rng, valid.filter((x) => !xs.includes(x) && Math.abs(x - xs[idx]) <= 4));
+      if (other === undefined) return null;
+      return { m, b, xs, idx, right, rightX: other, bad: m * other + b };
+    }
+    const bad = right + pick(rng, [-3, -2, -1, 1, 2, 3]);
+    return { m, b, xs, idx, right, rightX: xs[idx], bad };
   });
-  const { m, b, xs, pts, idx } = cfg;
-  const label = (i: number) => `${letters[i]}(${fmt(pts[i][0])} | ${fmt(pts[i][1])})`;
-  const good = [0, 1, 2, 3, 4].filter((i) => i !== idx);
-  const slopeOf = (i: number, j: number) => (pts[j][1] - pts[i][1]) / (pts[j][0] - pts[i][0]);
-  const rows = pts.map((p, i) => [`${letters[i]}`, `${fmt(p[0])}`, `${fmt(p[1])}`]);
-  const intro = [text("Fünf Punkte sind gegeben. Vier von ihnen liegen auf einer Geraden, ein Punkt nicht. Du findest ihn, ohne zu zeichnen."), table(["Punkt", "x", "y"], rows)];
-  const options = [0, 1, 2, 3, 4].map(label);
-  const wrongHint = (option: string) => {
-    const i = options.indexOf(option);
-    const partner = good.find((g) => g !== i) as number;
-    const second = good.find((g) => g !== i && g !== partner) as number;
-    return `Die Steigung von ${letters[i]} nach ${letters[partner]} ist ${fmt(slopeOf(i, partner))}, von ${letters[i]} nach ${letters[second]} ist sie auch ${fmt(slopeOf(i, second))}. Das spricht dafür, dass ${letters[i]} auf der Geraden liegt. Bei welchem Punkt kommt eine andere Steigung heraus?`;
-  };
+  const { m, b, xs, idx, right, rightX, bad } = c;
+  const ys = xs.map((x, i) => (i === idx ? bad : m * x + b));
+  const rows = xs.map((x, i) => [letters[i], fmt(x), fmt(ys[i])]);
+  const intro = [
+    text(`Ein Messgerät notiert Punkte, die alle auf einer Geraden liegen sollen. Bei genau einem Punkt hat es sich verlesen${level === 3 ? ": Ein Wert ist falsch, x oder y" : " und einen falschen y-Wert notiert"}.`),
+    table(["Punkt", "x", "y"], rows),
+  ];
+  const good = xs.map((_, i) => i).filter((i) => i !== idx);
+  const [g1, g2] = good;
+  const who = selectM(letters, idx, (o) => `Vergleiche die Steigungen von ${o} zu zwei anderen Punkten. Passen sie zum Rest?`);
   const step1 = st(
-    "Welcher Punkt liegt nicht auf der Geraden durch die anderen vier? Prüfe es mit den Steigungen zwischen den Punkten.",
-    [{ t: "choice", options, answer: [idx], mistakes: options.flatMap((o, i) => (i === idx ? [] : [{ option: i, message: wrongHint(o) }])) }],
-    "Auf einer Geraden ist die Steigung zwischen je zwei Punkten gleich. Berechne die Steigung zwischen verschiedenen Punktpaaren, nicht nur zwischen Nachbarn.",
-    "Vergleiche die Steigungen verschiedener Paare. Bei welcher Rechnung kommt etwas anderes heraus als sonst?",
-    `Zwischen je zwei der vier anderen Punkte ist die Steigung ${fmt(m)}.; Der Punkt ${letters[idx]} weicht ab, seine Steigungen zu den anderen Punkten sind anders.`,
-  );
-  const wrongSlopes = [slopeOf(idx, good[0]), slopeOf(idx, good[1])].filter((v) => clean(v) && Math.abs(v - m) > 1e-9);
-  const step2 = st(
-    `Wie groß ist die Steigung der Geraden durch die vier Punkte, die zusammenpassen?`,
-    [text("m = ", sgap(m, { width: 5, decimal: true, mistakes: wrongSlopes.map((v) => mk(v, `Dafür hast du den Punkt ${letters[idx]} benutzt, der nicht auf der Geraden liegt. Nimm zwei Punkte, die zusammenpassen.`)) }))],
-    "Wähle zwei der vier Punkte aus, die zusammenpassen. Berechne y₂ − y₁ und x₂ − x₁.",
-    `Die Steigung ist (y₂ − y₁) : (x₂ − x₁). Nimm zum Beispiel ${letters[good[0]]} und ${letters[good[1]]}.`,
-    `Zum Beispiel mit ${letters[good[0]]} und ${letters[good[1]]}: (${fmt(pts[good[1]][1])} − ${pa(pts[good[0]][1])}) : (${fmt(pts[good[1]][0])} − ${pa(pts[good[0]][0])}) = ${fmt(m)}.`,
+    level === 3
+      ? "Finde den verlesenen Punkt. Es gibt zwei Reparaturen: nur y ändern oder nur x ändern. Gib beide an."
+      : "Finde den verlesenen Punkt und gib an, welcher y-Wert richtig gewesen wäre.",
+    level === 3
+      ? [text("Falsch ist der Punkt ", who, "."), text("Stimmt x, dann wäre y = ", sgap(right, { width: 4, mistakes: [mk(bad, "Das ist der verlesene Wert.")] }), "."), text("Stimmt y, dann wäre x = ", sgap(rightX, { width: 4, mistakes: [mk(xs[idx], "Das ist der alte x-Wert. Bei welchem x passt das y auf die Gerade?")] }), ".")]
+      : [text("Falsch ist der Punkt ", who, "."), text("Richtig wäre y = ", sgap(right, { width: 4, mistakes: [mk(bad, "Das ist der verlesene Wert.")] }), ".")],
+    "Auf einer Geraden ist die Steigung zwischen je zwei Punkten gleich. Vergleiche mehrere Paare.",
+    "Welche Steigung kommt immer wieder vor? Welcher Punkt ist an allen anderen Ergebnissen beteiligt?",
+    `Zwischen den richtigen Punkten ist die Steigung immer ${fmt(m)}. Alle Paare mit ${letters[idx]} weichen ab.;\nBei x = ${fmt(xs[idx])} gehört y = ${fmt(right)} dazu${level === 3 ? `, und y = ${fmt(bad)} gehört zu x = ${fmt(rightX)}` : ""}.`,
   );
   const eq: TermGap = {
-    gap: "term", answer: `${dot(m)}x${b === 0 ? "" : b > 0 ? `+${b}` : `${b}`}`, vars: ["x"], fraction: true, width: 12,
-    mistakes: [
-      ...(b !== 0 ? [{ term: `${dot(m)}x`, message: "Der y-Achsenabschnitt fehlt. Lies b ab oder setze einen der Punkte ein." }] : []),
-      ...(b !== 0 ? [{ term: `${dot(m)}x${-b > 0 ? "+" : ""}${-b}`, message: "Prüfe das Vorzeichen von b: Setze einen der Punkte in deine Gleichung ein. Stimmt sie?" }] : []),
-    ],
+    gap: "term", answer: `${dot(m)}x${b > 0 ? `+${b}` : `${b}`}`, vars: ["x"], fraction: true, width: 12,
+    mistakes: [{ term: `${dot(m)}x`, message: "Der y-Achsenabschnitt fehlt. Setze einen richtigen Punkt ein." }, { term: `${dot(m)}x${-b > 0 ? "+" : ""}${-b}`, message: "Prüfe das Vorzeichen von b: Setze einen richtigen Punkt ein." }],
   };
-  const step3 = st(
-    "Schreibe die Gleichung der Geraden auf.",
+  const step2 = st(
+    "Wie heißt die Gerade, auf der die richtigen Punkte liegen?",
     [text("f(x) = ", eq)],
-    "Die Gleichung hat die Form f(x) = m · x + b. Die Steigung kennst du. Wie bekommst du b?",
-    `Setze einen der vier Punkte, zum Beispiel ${label(good[0])}, in f(x) = ${fmt(m)} · x + b ein und löse nach b.`,
-    `m = ${fmt(m)}, b = ${fmt(b)}, also f(x) = ${fxText(m, b)}.; Probe mit ${label(good[0])}: ${fmt(m)} · ${pa(pts[good[0]][0])} ${b < 0 ? "−" : "+"} ${fmt(Math.abs(b))} = ${fmt(pts[good[0]][1])}.`,
+    "Die Gleichung hat die Form f(x) = m · x + b. Die Steigung hast du schon verglichen.",
+    `Setze den Punkt ${letters[g1]} in f(x) = m · x + b ein und löse nach b.`,
+    `m = ${fmt(m)} aus ${letters[g1]} und ${letters[g2]}.;\nMit ${letters[g1]} folgt b = ${fmt(b)}, also f(x) = ${fxText(m, b)}.`,
   );
-  // neuen Punkt auf die Gerade setzen
-  const winX = { xMin: -9, xMax: 9 }, winY = { yMin: -9, yMax: 9 };
-  const free = retry(() => {
-    const cand: Pt[] = [];
-    for (let x = -9; x <= 9; x++) {
-      const y = m * x + b;
-      if (Number.isInteger(y) && Math.abs(y) <= 9 && !xs.includes(x)) cand.push([x, y]);
-    }
-    return cand.length >= 2 ? cand : null;
-  });
-  const [n1, n2] = sample(rng, free, 2);
-  const place: GridPointGap[] = [{ gap: "gridpoint", label: "F", answer: n1, onLine: [n1, n2], awayFrom: good.map((g) => pts[g]) }];
-  const gridContent: Content = { t: "coord", ...winX, ...winY, points: pts.map((p, i) => ({ at: p, label: letters[i] })), place };
-  const step4 = st(
-    `Setze einen neuen Punkt F so, dass er auf der Geraden liegt. Er soll nicht auf einem der Punkte ${good.map((g) => letters[g]).join(", ")} liegen.`,
-    [gridContent],
-    `Gehe von einem Punkt der Geraden mit der Steigung ${fmt(m)} weiter: Wie viele Kästchen nach rechts, wie viele nach oben oder unten?`,
-    `Setze für x eine Zahl in f(x) = ${fxText(m, b)} ein. Dort steht dann dein Punkt (x | f(x)).`,
-    "Jeder Punkt (x | f(x)) liegt auf der Geraden.; Zum Beispiel " + `(${fmt(n1[0])} | ${fmt(n1[1])}).`,
-  );
-  step4.keyInstruction = `Setze einen neuen Punkt F so, dass er auf die Gerade fällt. Er soll nicht auf einem der Punkte ${good.map((g) => letters[g]).join(", ")} liegen.`;
-  return { intro, steps: [step1, step2, step3, step4] };
+  const steps = [step1, step2];
+  steps.push(st(
+    "Ein anderes Mal verliest sich das Gerät höchstens einmal. Wie viele Punkte braucht man mindestens, um sicher zu wissen, welcher falsch ist?",
+    [text("Man braucht mindestens ", ugap(4, { width: 2, mistakes: [mk(2, "Durch zwei Punkte geht immer eine Gerade. Du merkst gar nichts."), mk(3, "Bei drei Punkten merkst du, dass etwas nicht passt. Aber welcher ist es? Jedes Paar bildet seine eigene Gerade."), mk(5, "Es geht mit weniger Punkten."), mk(n, "Es geht mit weniger Punkten.")] }), " Punkte.")],
+    "Probiere klein: Was weißt du bei zwei Punkten, was bei drei Punkten?",
+    "Bei welcher Anzahl bleibt nur eine Gerade übrig, durch die alle Punkte bis auf einen gehen?",
+    "Bei 2 Punkten fällt nichts auf.;\nBei 3 Punkten passt etwas nicht, aber jedes der drei Paare könnte das richtige sein.;\nAb 4 Punkten gibt es nur eine Gerade durch drei davon. Also 4.",
+  ));
+  if (level === 3) {
+    steps.push(st(
+      "Jetzt können sich sogar zwei Werte verlesen. Wie viele Punkte braucht man mindestens, um die richtige Gerade sicher zu finden?",
+      [text("Man braucht mindestens ", ugap(6, { width: 2, mistakes: [mk(4, "Bei 4 Punkten und 2 Fehlern bleiben nur 2 richtige. Durch je zwei Punkte geht eine Gerade."), mk(5, "Fast. Bei 5 Punkten kann es zwei Geraden mit je drei Punkten geben, die sich in einem Punkt treffen.")] }), " Punkte.")],
+      "Kann es zwei verschiedene Geraden geben, die beide zu allen Punkten bis auf zwei passen?",
+      "Zwei Geraden haben höchstens einen Punkt gemeinsam. Zeichne ein X mit Punkten darauf.",
+      "Bei 5 Punkten passt ein X: zwei Geraden mit je 3 Punkten und einem gemeinsamen. Dann weiß man nicht, welche stimmt.;\nBei 6 Punkten müssten zwei Geraden je 4 Punkte haben und sich 2 teilen. Das geht nicht. Also 6.",
+    ));
+  }
+  return { intro, steps };
 }
 
 // ===========================================================================
-// knobel-lin-tarife: Zwei Handytarife
+// knobel-lin-tarife: Die Karte, die keiner nehmen sollte
 
 function tarife(level: Lvl, rng: () => number): Draft {
-  const cfg = retry(() => {
-    if (level === 1) {
-      const a = pick(rng, [0.05, 0.1, 0.15, 0.2]);
-      const b = Math.round((a + pick(rng, [0.05, 0.1, 0.15])) * 100) / 100;
-      const g = pick(rng, [3, 4, 5, 6, 8, 9, 10, 12, 15]);
-      const x0 = g / (b - a);
-      return Math.abs(x0 - Math.round(x0)) < 1e-9 && x0 >= 20 && x0 <= 100 ? { gA: g, a, gB: 0, b, x0: Math.round(x0) } : null;
-    }
-    if (level === 2) {
-      const a = pick(rng, [0.05, 0.08, 0.1, 0.12, 0.15]);
-      const b = Math.round((a + pick(rng, [0.05, 0.1, 0.15])) * 100) / 100;
-      const gB = pick(rng, [1, 2, 3]);
-      const gA = gB + pick(rng, [2, 3, 4, 5, 6]);
-      const x0 = (gA - gB) / (b - a);
-      return Math.abs(x0 - Math.round(x0)) < 1e-9 && x0 >= 20 && x0 <= 120 ? { gA, a, gB, b, x0: Math.round(x0) } : null;
-    }
-    // Stufe 3: Tarif A: Flatrate (feste Summe), Tarif B: Minutenpreis
-    const f = pick(rng, [6, 8, 9, 10, 12, 15, 18, 20]);
-    const b = pick(rng, [0.08, 0.1, 0.12, 0.15, 0.2, 0.25, 0.3]);
-    const x0 = f / b;
-    return Math.abs(x0 - Math.round(x0)) < 1e-9 && x0 >= 30 && x0 <= 160 ? { gA: f, a: 0, gB: 0, b, x0: Math.round(x0) } : null;
+  const t = retry(() => {
+    const a = randInt(rng, 8, 12), b = randInt(rng, 2, 4), c = randInt(rng, b + 2, a - 2);
+    const xs = level === 1 ? randInt(rng, 4, 8) : randInt(rng, 5, 10);
+    const gB = (a - b) * xs, low = (a - c) * xs, gC = randInt(rng, low + 2, gB - 3);
+    if (gC < low + 2 || gC > gB - 3 || gB - gC <= c - b) return null;
+    if (level === 3 && !clean(gC / xs)) return null;
+    const x1 = Math.floor((gB - gC - 1) / (c - b));
+    const x3 = Math.floor(gC / (a - c)) + 2;
+    if (x1 < 2 || x1 >= xs || x3 <= xs || x3 > 25) return null;
+    return { a, b, c, xs, gB, gC, low, x1, x3 };
   });
-  const swap = rng() < 0.5; // Tarif A ist mal der mit Grundgebühr, mal der nur mit Minutenpreis
-  const { x0 } = cfg;
-  const [gA, a, gB, b] = swap ? [cfg.gB, cfg.b, cfg.gA, cfg.a] : [cfg.gA, cfg.a, cfg.gB, cfg.b];
-  const flat = level === 3;
-  const costA = (x: number) => gA + a * x;
-  const costB = (x: number) => gB + b * x;
-  const termStr = (g: number, r: number) => `${g === 0 ? "" : dot(g)}${g === 0 ? "" : r === 0 ? "" : "+"}${r === 0 ? "" : `${dot(r)}x`}`;
-  const desc = (name: string, g: number, r: number) => (r === 0
-    ? `${name} ist eine Flatrate: ${eur(g)} im Monat, so viel man auch telefoniert.`
-    : g === 0 ? `${name} hat keine Grundgebühr und kostet ${eur(r)} je Minute.` : `${name} hat ${eur(g)} Grundgebühr im Monat und kostet ${eur(r)} je Minute.`);
-  const descA = desc("Tarif A", gA, a);
-  const descB = desc("Tarif B", gB, b);
-  const intro = [text(`${descA} ${descB} Die Zahl x steht für die Minuten im Monat, f(x) und g(x) für die Kosten in Euro.`)];
-  const termA = termStr(gA, a);
-  const termB = termStr(gB, b);
-  const mkTerm = (answer: string, wrong: { term: string; message: string }[]): TermGap => ({ gap: "term", answer, vars: ["x"], fraction: true, width: 12, mistakes: wrong.filter((w) => w.term !== answer) });
-  void flat;
-  const eqA = mkTerm(termA, [
-    ...(a > 0 && gA > 0 ? [{ term: `${dot(gA)}x`, message: "Die Grundgebühr zahlt man einmal, nicht für jede Minute. Sie wird nicht mit x multipliziert." }] : []),
-    ...(a > 0 && gA > 0 ? [{ term: `${dot(a)}+${dot(gA)}x`, message: "Die Grundgebühr gehört nicht zu x: Sie wird einmal bezahlt. Der Preis je Minute wird mit x multipliziert." }] : []),
-  ]);
-  const eqB = mkTerm(termB, b === 0
-    ? [{ term: `${dot(gB)}x`, message: "Eine Flatrate kostet immer gleich viel, x kommt nicht vor." }]
-    : gB > 0
-    ? [{ term: `${dot(gB)}x`, message: "Die Grundgebühr zahlt man einmal, nicht für jede Minute." }, { term: `${dot(b)}+${dot(gB)}x`, message: "Der Preis je Minute wird mit x multipliziert, die Grundgebühr wird einmal bezahlt." }]
-    : [{ term: `${dot(b)}+x`, message: "Der Preis je Minute wird mit x multipliziert, nicht addiert." }]);
-  const step1 = st(
-    "Schreibe die beiden Kostenfunktionen auf: f(x) für Tarif A und g(x) für Tarif B.",
-    [text("f(x) = ", eqA), text("g(x) = ", eqB)],
-    "Welche Kosten fallen einmal an, und welche hängen von den Minuten ab? Die Kosten je Minute werden mit x multipliziert.",
-    flat ? "Bei einer Flatrate hängen die Kosten nicht von x ab. Wie schreibt man dann f(x)?" : "Schreibe zuerst die Kosten für 10 Minuten auf. Wie ändert sich die Rechnung, wenn du 10 durch x ersetzt?",
-    `f(x) = ${termA.replace("+", " + ")}.; g(x) = ${termB.replace("+", " + ")}.`.replace(/(\d)\.(\d)/g, "$1,$2"),
+  const { a, b, c, xs, gB, gC, low, x1, x3 } = t;
+  const [nA, nC, nB] = shuffle(rng, ["Blau", "Gelb", "Rot"]);
+  const cards = [
+    { name: nA, g: 0, p: a },
+    { name: nB, g: gB, p: b },
+    { name: nC, g: gC, p: c },
+  ].sort((u, v) => ["Blau", "Gelb", "Rot"].indexOf(u.name) - ["Blau", "Gelb", "Rot"].indexOf(v.name));
+  const cost = (g: number, p: number, x: number) => g + p * x;
+  const desc = cards.map((k) => (k.g === 0 ? `Karte ${k.name}: ${k.p} € je Besuch, kein Jahresbeitrag.` : `Karte ${k.name}: ${k.g} € Jahresbeitrag und ${k.p} € je Besuch.`));
+  const intro = [text("Die Kletterhalle verkauft drei Karten."), ...desc.map((d) => text(d))];
+  const xMax = x3 + 2;
+  const top = a * xMax, yStep = top <= 150 ? 10 : 20;
+  const graph: Content = {
+    t: "coord", xMax, yMax: Math.ceil(top / yStep) * yStep, yStep, yLabelEvery: yStep * 2, xLabelEvery: 2, xLabel: "Besuche", yLabel: "€",
+    graphs: cards.map((k, i) => ({ fn: `${k.g}+${k.p}*x`, label: k.name, color: (["accent", "coral", "muted"] as const)[i] })),
+  };
+  const options = [...cards.map((k) => `Karte ${k.name}`), "Jede ist irgendwann die billigste."];
+  const step1 = guess(
+    "Vermute: Welche Karte ist bei keiner Zahl von Besuchen die billigste?",
+    options, cards.findIndex((k) => k.name === nC),
   );
+  const row = (k: { name: string; g: number; p: number }) => [`Karte ${k.name}`, [sgap(cost(k.g, k.p, x1), { width: 4, signed: false })], [sgap(cost(k.g, k.p, x3), { width: 4, signed: false })]];
   const step2 = st(
-    "Bei wie vielen Minuten kosten beide Tarife gleich viel? Setze f(x) und g(x) gleich.",
-    [text("Beide Tarife kosten bei ", sgap(x0, { width: 4, signed: false, unit: "Minuten", mistakes: [
-      ...(a === 0 ? [mk(Math.round(gA / (b + 0.0)), "")].filter((v) => v.message) : []),
-      ...(gA - gB > 0 && a > 0 ? [mk(Math.round((gA - gB) / (b + a)), "Beim Auflösen wird x-Glied von x-Glied abgezogen, nicht addiert. Forme die Gleichung noch einmal um.")] : []),
-      ...(Math.round(costA(x0)) !== x0 ? [mk(Math.round(costA(x0)), "Das sind die Kosten in Euro. Gesucht sind die Minuten, bei denen die Kosten gleich sind.")] : []),
-    ] }), " gleich viel.")],
-    "Setze die beiden Terme gleich und löse die Gleichung nach x.",
-    "Bringe die Glieder mit x auf eine Seite und die Zahlen auf die andere. Welche Gleichung entsteht, und durch welche Zahl teilst du dann?",
-    `Gleichsetzen: ${termA.replace("+", " + ")} = ${termB.replace("+", " + ")}.; Glieder mit x auf eine Seite, Zahlen auf die andere: ${fmt(Math.round(Math.abs(gA - gB) * 100) / 100)} = ${fmt(Math.round(Math.abs(b - a) * 100) / 100)}x.; Durch ${fmt(Math.round(Math.abs(b - a) * 100) / 100)} teilen: x = ${x0}.`.replace(/(\d)\.(\d)/g, "$1,$2"),
+    "Prüfe zwei Fälle: Was kostet jede Karte im Jahr bei wenigen und bei vielen Besuchen (in Euro)?",
+    [table(["Karte", `${x1} ${x1 === 1 ? "Besuch" : "Besuche"}`, `${x3} Besuche`], cards.map(row))],
+    "Zum Jahresbeitrag kommen die Kosten für alle Besuche dazu.",
+    "Multipliziere den Preis je Besuch mit der Zahl der Besuche und addiere den Jahresbeitrag.",
+    cards.map((k) => `Karte ${k.name}:\n${k.g} + ${k.p} · ${x1} = ${cost(k.g, k.p, x1)} und ${k.g} + ${k.p} · ${x3} = ${cost(k.g, k.p, x3)}`).join(";\n") + `;\nKarte ${nC} liegt beide Male in der Mitte: Sie schlägt mal die eine, mal die andere Karte.`,
   );
-  // welcher Tarif ist günstiger?
-  const before = Math.max(5, Math.round((x0 * 0.5) / 5) * 5), after = Math.round((x0 * 1.6) / 10) * 10 === x0 ? x0 + 20 : Math.round((x0 * 1.6) / 10) * 10;
-  const aCheaperBefore = costA(before) < costB(before);
   const step3 = st(
-    "Welcher Tarif ist bei wenigen und welcher bei vielen Minuten günstiger? Prüfe beide Stellen.",
-    [{ t: "text", parts: [`Bei ${before} Minuten ist `, selectM(["Tarif A", "Tarif B"], aCheaperBefore ? 0 : 1, () => `Rechne die Kosten bei ${before} Minuten für beide Tarife aus und vergleiche.`), ` günstiger. Bei ${after} Minuten ist `, selectM(["Tarif A", "Tarif B"], aCheaperBefore ? 1 : 0, () => `Rechne die Kosten bei ${after} Minuten für beide Tarife aus und vergleiche.`), " günstiger."] }],
-    "Setze die Minuten in f(x) und g(x) ein und vergleiche die beiden Ergebnisse.",
-    `Bei ${before} Minuten: f(${before}) und g(${before}). Welcher Wert ist kleiner?`,
-    `Bei ${before} Minuten: f = ${fmt(Math.round(costA(before) * 100) / 100)} €, g = ${fmt(Math.round(costB(before) * 100) / 100)} €.; Bei ${after} Minuten: f = ${fmt(Math.round(costA(after) * 100) / 100)} €, g = ${fmt(Math.round(costB(after) * 100) / 100)} €.`,
+    `Bei wie vielen Besuchen kosten Karte ${nA} und Karte ${nB} gleich viel? Und was kostet Karte ${nC} genau dann?`,
+    [graph, text("Gleich teuer bei ", sgap(xs, { width: 3, signed: false }), " Besuchen. Karte " + nC + " kostet dann ", sgap(cost(gC, c, xs), { width: 4, signed: false, unit: "€", mistakes: [mk(a * xs, `Das ist der Preis von ${nA} und ${nB}. Gesucht ist Karte ${nC}.`)] }), ".")],
+    "Am Graphen siehst du, wo sich zwei Geraden kreuzen. Prüfe den Wert mit der Rechnung.",
+    `Setze die Kosten gleich.\n${a}x = ${gB} + ${b}x`,
+    `${a}x = ${gB} + ${b}x, also ${a - b}x = ${gB} und x = ${xs}.;\nDort kosten beide ${a * xs} €, Karte ${nC} aber ${cost(gC, c, xs)} €.;\nAn dieser Stelle ist die billigste Karte am teuersten, und selbst da liegt ${nC} darüber. Also lohnt sich ${nC} nie.`,
   );
-  const steps = [step1, step2, step3];
-  if (flat) {
-    steps.push(st(
-      `Ab wie vielen ganzen Minuten im Monat ist ${swap ? "Tarif B" : "Tarif A"} (die Flatrate) günstiger als ${swap ? "Tarif A" : "Tarif B"}? Berechne dazu, wo beide Tarife gleich viel kosten.`,
-      [text("Ab ", sgap(x0 + 1, { width: 4, signed: false, unit: "Minuten", mistakes: [mk(x0, `Bei ${x0} Minuten kosten beide Tarife gleich viel, die Flatrate ist dann nicht günstiger.`)] }), " ist die Flatrate günstiger.")],
-      "Bei der Schnittstelle kosten beide gleich viel. Ab wann ist die Flatrate günstiger, nicht nur gleich teuer?",
-      "Wann wird der Minutentarif teurer als die Flatrate?",
-      `Bei ${x0} Minuten kosten beide Tarife ${eur(Math.round(costA(x0) * 100) / 100)}.; Mit einer Minute mehr wird der Minutentarif teurer: ab ${x0 + 1} Minuten ist die Flatrate günstiger.`,
-    ));
+  let step4: Step;
+  if (level === 1) {
+    step4 = st(
+      `Die Halle senkt den Jahresbeitrag von Karte ${nC}. Bei welchem Beitrag kosten alle drei Karten bei ${xs} Besuchen gleich viel?`,
+      [text("Beitrag: ", sgap(low, { width: 4, signed: false, unit: "€", mistakes: [mk(gC, "Das ist der alte Beitrag. Damit ist Karte " + nC + " dort noch zu teuer."), mk(a * xs, "Das sind die ganzen Kosten. Davon musst du die Besuche abziehen.")] }), ".")],
+      `Was müsste Karte ${nC} bei ${xs} Besuchen insgesamt kosten?`,
+      "Ziehe von den Gesamtkosten die Kosten für die Besuche ab.",
+      `Gesamt ${a * xs} €, davon ${xs} Besuche zu je ${c} €:\n${a * xs} − ${c} · ${xs} = ${low}.;\nUnter ${low} € wäre Karte ${nC} manchmal die billigste.`,
+    );
+  } else if (level === 2) {
+    const mkFee = (e: number) => sgap(e, { width: 5, signed: false, decimal: true, unit: "€", accept: `x > 0 and x < ${low}`, distinct: "g", acceptMessage: `Mit diesem Beitrag ist Karte ${nC} nie allein die billigste. Prüfe die Kosten bei ${xs} Besuchen.`, mistakes: [mk(low, `Dann kosten bei ${xs} Besuchen alle drei gleich viel. Karte ${nC} soll allein die billigste sein.`)] });
+    step4 = st(
+      `Rette Karte ${nC}! Ändere nur ihren Jahresbeitrag. Nenne zwei verschiedene Beiträge (nicht 0 €), bei denen sie manchmal allein die billigste ist.`,
+      [text("Zum Beispiel ", mkFee(low - 1), " oder ", mkFee(low - 2), ".")],
+      "An welcher Stelle hat Karte " + nC + " die beste Chance? Schau auf den Knick der billigsten Kosten.",
+      `Bei ${xs} Besuchen sind die anderen am teuersten. Was muss Karte ${nC} dort kosten?`,
+      `Bei ${xs} Besuchen kosten die anderen ${a * xs} €.;\nKarte ${nC} braucht dort weniger:\nBeitrag + ${c} · ${xs} < ${a * xs}, also Beitrag < ${low} €.`,
+    );
   } else {
-    const c = pick(rng, [30, 40, 50, 60, 80, 100, 150].filter((v) => Math.abs(v - x0) >= 10));
-    const diff = Math.round(Math.abs(costA(c) - costB(c)) * 100) / 100;
-    steps.push(st(
-      `Ein Kind telefoniert etwa ${c} Minuten im Monat. Wie viel spart es im Monat, wenn es den günstigeren Tarif nimmt?`,
-      [text("Es spart ", sgap(diff, { width: 5, signed: false, decimal: true, money: true, mistakes: [mk(Math.round(Math.max(costA(c), costB(c)) * 100) / 100, "Das ist der Preis des teureren Tarifs. Wie viel Euro ist der Unterschied?")] }), " im Monat.")],
-      `Rechne die Kosten beider Tarife bei ${c} Minuten aus. Was ist der Unterschied?`,
-      `f(${c}) und g(${c}) berechnen, dann das kleinere vom größeren abziehen.`,
-      `f(${c}) = ${fmt(Math.round(costA(c) * 100) / 100)} €, g(${c}) = ${fmt(Math.round(costB(c) * 100) / 100)} €.; Unterschied: ${fmt(diff)} €.`,
-    ));
+    const lim = r2(a - gC / xs);
+    const mkPrice = (e: number) => sgap(e, { width: 5, signed: false, decimal: true, unit: "€", accept: `x >= 0 and x < ${dot(lim)}`, distinct: "p", acceptMessage: `Mit diesem Preis ist Karte ${nC} nie allein die billigste. Prüfe die Kosten bei ${xs} Besuchen.`, mistakes: [mk(lim, `Dann kosten bei ${xs} Besuchen alle drei gleich viel. Karte ${nC} soll allein die billigste sein.`)] });
+    const ex = between(0, lim, 0.5);
+    step4 = st(
+      `Rette Karte ${nC}! Der Jahresbeitrag bleibt, ändere nur den Preis je Besuch. Nenne zwei verschiedene Preise, bei denen sie manchmal allein die billigste ist.`,
+      [text("Zum Beispiel ", mkPrice(ex), " oder ", mkPrice(between(0, lim, 0.25, ex)), " je Besuch.")],
+      "An welcher Stelle hat Karte " + nC + " die beste Chance? Schau auf den Knick der billigsten Kosten.",
+      `Bei ${xs} Besuchen sind die anderen am teuersten. Was darf Karte ${nC} dort je Besuch kosten?`,
+      `Bei ${xs} Besuchen kosten die anderen ${a * xs} €.;\nKarte ${nC} braucht dort weniger:\n${gC} + Preis · ${xs} < ${a * xs}, also Preis < ${fmt(lim)} €.`,
+    );
   }
-  // Knobelkern (rückwärts): feste Gebühr bzw. Minutenpreis so wählen, dass sich die Tarife bei m Minuten treffen
-  {
-    const [fixName, otherName] = swap ? ["Tarif B", "Tarif A"] : ["Tarif A", "Tarif B"];
-    const [r0, h0, q0] = [cfg.a, cfg.gB, cfg.b]; // erster Tarif: g0 + r0 x, zweiter: h0 + q0 x
-    if (flat) {
-      const F = cfg.gA;
-      const m = pick(rng, [20, 25, 40, 50, 60, 80, 100, 120].filter((v) => Math.abs(v - x0) >= 10 && Math.abs((F / v) * 100 - Math.round((F / v) * 100)) < 1e-9));
-      const price = Math.round((F / m) * 100) / 100;
-      steps.push(st(
-        `${fixName} ist die Flatrate mit ${eur(F)} im Monat. Wie hoch müsste der Minutenpreis von ${otherName} sein, damit sich beide Tarife genau bei ${m} Minuten treffen?`,
-        [text(`Der Minutenpreis müsste `, sgap(price, { width: 5, signed: false, decimal: true, money: true, mistakes: [mk(cfg.b, "Das ist der alte Minutenpreis. Rechne aus, was bei der neuen Minutenzahl gelten muss.")] }), " betragen.")],
-        `Was kosten beide Tarife, wenn sie sich bei ${m} Minuten treffen? Wie berechnest du daraus den Preis für eine Minute?`,
-        `Welche Rechnung gilt für ${otherName} bei ${m} Minuten, und wie groß soll das Ergebnis sein?`,
-        `Beide Tarife kosten bei ${m} Minuten ${eur(F)}.; ${m} · Minutenpreis = ${eur(F)}, also ${eur(F)} : ${m} = ${eur(price)}.`.replace(/(\d)\.(\d)/g, "$1,$2"),
-      ));
-    } else {
-      const m = pick(rng, [20, 30, 40, 50, 60, 80, 100].filter((v) => Math.abs(v - x0) >= 10));
-      const newFee = Math.round((h0 + (q0 - r0) * m) * 100) / 100;
-      steps.push(st(
-        `Wie hoch müsste die Grundgebühr von ${fixName} sein, damit sich beide Tarife genau bei ${m} Minuten treffen (die Minutenpreise bleiben gleich)?`,
-        [text("Die Grundgebühr müsste ", sgap(newFee, { width: 5, signed: false, decimal: true, money: true, mistakes: [mk(Math.round(cfg.gA * 100) / 100, "Das ist der alte Wert. Rechne aus, was bei der neuen Minutenzahl gelten muss.")] }), " betragen.")],
-        `Wie viel kostet ${otherName} bei ${m} Minuten? Wie hoch sind bei ${m} Minuten die Minutenkosten von ${fixName}?`,
-        `Was soll ${fixName} bei ${m} Minuten kosten, und wie viel davon sind Minutenkosten?`,
-        `${otherName} kostet bei ${m} Minuten ${eur(Math.round((h0 + q0 * m) * 100) / 100)}.; Die Minutenkosten von ${fixName} sind ${eur(Math.round(r0 * m * 100) / 100)}, also ist die feste Gebühr ${eur(newFee)}.`,
-      ));
-    }
-  }
-  void ugap; void gcd;
-  return { intro, steps };
+  return { intro, steps: [step1, step2, step3, step4] };
 }
 
 export const k8Knobel4Blocks: BlockDef[] = [

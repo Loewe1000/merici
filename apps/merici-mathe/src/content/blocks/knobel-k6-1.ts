@@ -2,24 +2,22 @@
 // Dezimalzahlen. Siehe docs/plan-knobeln/KLASSE-5-6.md. Offene Antworten werden über Bedingungen geprüft (accept, distinct),
 // Begründungen sind eine Auswahl („Welche Begründung stimmt?“) mit eigener Rückmeldung je falscher Option.
 
-import type { BlockDef, Content, Inline, Level, NumberGap, Rng } from "../types";
-import { choiceM, multiChoiceM, num, selectM } from "./util-f7-k3b";
-import { coin, type Draft, fmt, gcd, mk as mk0, NAMES7, pick, randInt, retry, sample, shuffle, step as step0, table, text } from "./util-f7-k3a";
+import type { BlockDef, Content, FigureItem, Inline, Level, NumberGap, Rng } from "../types";
+import { choiceM, num, selectM } from "./util-f7-k3b";
+import { coin, type Draft, fmt, gcd, mk as mk0, NAMES7, pick, randInt, retry, shuffle, step as step0, text } from "./util-f7-k3a";
 import type { Step } from "../types";
+import { figure, poly, seg, txt } from "./util-f6-k3";
 
 const block = (id: string, levels: Level[], generate: (level: Level, rng: Rng) => Draft): BlockDef => ({ id, levels, generate });
 const ALL: Level[] = [1, 2, 3];
 
 /** Bruch zum Anzeigen (Zähler und Nenner feste Zahlen) */
 const fr = (n: number, d: number): Inline => ({ frac: { num: n, den: d } });
-/** Wert ohne Rundungsartefakt (drei Nachkommastellen) */
-const r3 = (v: number) => Number(v.toFixed(3));
 const money = (x: number) => { const v = Number(x.toFixed(2)); return Number.isInteger(v) ? `${fmt(v)} €` : `${v.toFixed(2).replace(".", ",")} €`; };
 const eur = (v: number, extra: Partial<NumberGap> = {}): NumberGap => {
   const w = Number(v.toFixed(2));
   return num(w, { decimal: !Number.isInteger(w), money: true, unit: "€", width: 6, ...extra });
 };
-const teile = (n: number) => (n === 1 ? "1 Teil" : `${n} Teile`);
 const lcm = (a: number, b: number) => (a / gcd(a, b)) * b;
 
 /** Fehlerhinweis mit eigenem „So kommst du weiter“ (sonst setzt die App einen allgemeinen Satz ein) */
@@ -43,12 +41,19 @@ function choiceX(rng: Rng, correct: string, distractors: string[], message: (opt
   const c = choiceM(rng, correct, distractors, message, count) as Extract<Content, { t: "choice" }>;
   return { ...c, mistakes: (c.mistakes ?? []).map((m) => ({ ...m, next: nextFn(c.options[m.option]) })) };
 }
+/** Vermutung ohne Wertung: jede Wahl zählt. `richtig` ist die zutreffende Antwort, sie steht bei „Lösung zeigen“ und im Lösungsweg. */
+const guess = (question: string, options: string[], richtig: number, content: Content[] = []): Step => ({
+  instruction: `Vermute zuerst: ${question}`,
+  content: [...content, { t: "choice", options, answer: [richtig], free: true }],
+  hint: "Hier gibt es kein Falsch. Wähle, was du vermutest.",
+  explanation: "Eine Vermutung zählt nie als Fehler. Gleich prüfst du sie.",
+});
 const step = (instruction: string, content: Content[], hint: string, explanation: string): Step => {
   const s = step0(instruction, content, hint, explanation);
   return { ...s, content: nextFor(s.content) as Content[] };
 };
 // ===========================================================================
-// knobel-aegypt: Ägyptische Brüche (Summe von Stammbrüchen)
+// knobel-aegypt: Ägyptische Brüche. Brote gerecht verteilen, jeder bekommt nur Stücke der Form 1/n.
 
 interface Decomp { n: number; d: number; dens: number[] }
 
@@ -83,7 +88,7 @@ function buildPool(k: number, maxDen: number, maxD: number): Decomp[] {
       const key = `${n}/${d}`;
       if (seen.has(key)) return;
       seen.add(key);
-      if (d > maxD) return;
+      if (d > maxD || n < 2 || n >= d) return;
       const all = decompose(n, d, k, 2);
       if (all.length === 1) pool.push({ n, d, dens: all[0] });
       return;
@@ -94,63 +99,109 @@ function buildPool(k: number, maxDen: number, maxD: number): Decomp[] {
   return pool;
 }
 
-const POOL_AEGYPT_2 = buildPool(2, 20, 80);
-const POOL_AEGYPT_3 = buildPool(3, 20, 120);
+/** größter Stammbruch, der in n/d passt */
+const greedy = (n: number, d: number) => Math.ceil(d / n);
+const POOL_2 = buildPool(2, 30, 40);
+/** Stufe 1: das größte passende Stück ist 1/2, 1/3 oder 1/4 */
+const POOL_2_BIG = [2, 3, 4].map((a) => POOL_2.filter((p) => p.dens[0] === a && greedy(p.n, p.d) === a));
+/** Stufe 2: mit dem größten passenden Stück geht es nicht auf */
+const POOL_2_SKIP = buildPool(2, 40, 60).filter((p) => p.dens[0] > greedy(p.n, p.d));
+/** drei Stammbrüche: erst der größte, der passt, dann ein Rest, der sich auf genau eine Weise in zwei zerlegen lässt */
+const POOL_3: Decomp[] = [];
+for (let d = 4; d <= 40; d++) for (let n = 2; n < d; n++) {
+  if (gcd(n, d) !== 1) continue;
+  const a = greedy(n, d);
+  const rn = n * a - d, rd = d * a;
+  if (rn <= 0) continue;
+  const g = gcd(rn, rd);
+  const rest = decompose(rn / g, rd / g, 2, a + 1);
+  if (rest.length === 1 && rest[0][1] <= 40) POOL_3.push({ n, d, dens: [a, ...rest[0]] });
+}
+
+const LOAVES: [string, string, string][] = [["Brote", "Brot", "Arbeiter"], ["Fladenbrote", "Fladen", "Arbeiter"], ["Honigkuchen", "Kuchen", "Kinder"], ["Laibe Käse", "Laib", "Hirten"]];
+
+/** p Brote als Bild */
+function loaves(p: number): Content {
+  const items: FigureItem[] = [];
+  for (let i = 0; i < p; i++) {
+    const x = (i % 5) * 4, y = Math.floor(i / 5) * 3;
+    items.push(poly([[x, y], [x + 3, y], [x + 3, y + 2], [x, y + 2]], { fill: "coral" }));
+  }
+  return figure(items);
+}
 
 function aegypt(level: Level, rng: Rng): Draft {
-  const k = level === 3 ? 3 : 2;
-  const pool = k === 2 ? POOL_AEGYPT_2 : POOL_AEGYPT_3;
-  const { n, d, dens } = pick(rng, pool);
-  const tgt = d === 1 ? `${n}` : `${n}/${d}`;
-  const target: Inline = d === 1 ? String(n) : fr(n, d);
-  const member = dens.map((x) => `x = ${x}`).join(" or ");
+  const [many, one, who] = pick(rng, LOAVES);
+  const { p, q, n, d, dens } = retry(() => {
+    const dec = pick(rng, level === 1 ? pick(rng, POOL_2_BIG) : level === 2 ? POOL_2_SKIP : POOL_3);
+    const f = randInt(rng, 1, 3);
+    return dec.n * f <= 15 && dec.d * f <= 60 && dec.d * f >= 4 ? { ...dec, p: dec.n * f, q: dec.d * f } : null;
+  });
+  const share = `${n}/${d}`;
   const unit = (den: number | NumberGap): Inline => ({ frac: { num: 1, den } });
-  const sumText = (xs: number[]) => xs.map((x) => `1/${x}`).join(" + ");
-  const mistakeD = dens.includes(d) ? [] : [mk(d, `${d} ist der Nenner der Summe. Ein Stammbruch, der kleiner als ${tgt} ist, hat einen anderen Nenner.`, "Stammbrüche addierst du nicht über die Nenner. Mache sie erst gleichnamig und vergleiche dann.")];
-
-  const gapAt = (answer: number, extra: Partial<NumberGap> = {}): NumberGap => num(answer, { width: 2, mistakes: mistakeD, ...extra });
-  let instruction: string;
-  let content: Content;
-  let hint: string;
-  let hintRetry: string;
-  if (level === 1) {
-    const given = pick(rng, dens);
-    const other = dens.find((x) => x !== given) as number;
-    const [first, second] = coin(rng) ? [given, other] : [other, given];
-    instruction = "Ergänze den fehlenden Stammbruch.";
-    const parts: Inline[] = first === given
-      ? [target, " = ", unit(given), " + ", unit(gapAt(other))]
-      : [target, " = ", unit(gapAt(other)), " + ", unit(given)];
-    void second;
-    content = text(...parts);
-    hint = `Nimm ${1}/${given} von ${tgt} weg. Welcher Stammbruch bleibt übrig?`;
-    hintRetry = `Mache beide Brüche gleichnamig. Welcher gemeinsame Nenner passt, und welcher Stammbruch bleibt dann übrig?`;
-  } else {
-    const fields = dens.map((x, i) => gapAt(x, { ...(i > 0 ? { mistakes: [] } : {}), accept: member, distinct: "stamm", acceptMessage: `Mit diesem Nenner stimmt die Summe nicht. Rechne die Stammbrüche gleichnamig zusammen und vergleiche mit ${tgt}.` }));
-    instruction = `Schreibe ${tgt} als Summe von ${k === 2 ? "zwei" : "drei"} verschiedenen Stammbrüchen. Die Reihenfolge ist egal.`;
-    const parts: Inline[] = [target, " = "];
-    fields.forEach((f, i) => { if (i) parts.push(" + "); parts.push(unit(f)); });
-    content = text(...parts);
-    hint = k === 2
-      ? `Beide Stammbrüche sind kleiner als ${tgt}. Der größere ist größer als die Hälfte von ${tgt}. Welche Nenner kommen für ihn in Frage?`
-      : `Alle drei Stammbrüche sind kleiner als ${tgt}. Der größte ist größer als ein Drittel von ${tgt}. Welche Nenner kommen für ihn in Frage?`;
-    hintRetry = `Beginne beim kleinsten möglichen Nenner für den größten Stammbruch. Rechne aus, was bis ${tgt} noch fehlt, und prüfe, ob das ${k === 2 ? "ein Stammbruch" : "zwei Stammbrüche"} ${k === 2 ? "ist" : "sind"}.`;
+  const picture = loaves(p);
+  const intro = [text(`Im alten Ägypten gab es den Lohn in Brot. Die Ägypter rechneten nur mit Stammbrüchen (Zähler 1). ${q} ${who} teilen ${p} ${many} gerecht auf.`), picture];
+  const openFields = (list: number[], total: string): Content => {
+    const member = list.map((x) => `x = ${x}`).join(" or ");
+    const fields = list.map((x) => num(x, { width: 2, accept: member, distinct: "stamm", acceptMessage: `Mit diesem Nenner kommt nicht ${total} heraus. Rechne beide Stücke gleichnamig zusammen.` }));
+    const parts: Inline[] = ["Jeder bekommt "];
+    fields.forEach((f, i) => { if (i) parts.push(" und "); parts.push(unit(f), ` ${one}`); });
+    parts.push(".");
+    return text(...parts);
+  };
+  const lcmAll = dens.reduce((acc, x) => lcm(acc, x), 1);
+  const chain = (list: number[], total: string) => `${list.map((x) => `1/${x}`).join(" + ")} = ${list.map((x) => `${lcmAll / x}/${lcmAll}`).join(" + ")} = ${total}`;
+  if (level < 3) {
+    const g = greedy(n, d);
+    const [gn, gd] = reduce(n * g - d, d * g);
+    const find = step(`Niemand soll Krümel bekommen. Jeder erhält zwei verschieden große Stücke der Form 1/n. Welche?`,
+      [openFields(dens, share)],
+      level === 1 ? "Wie viel bekommt jeder insgesamt? Welches große Stück passt da sicher hinein?" : "Rechne für ein großes Stück aus, was noch fehlt. Ist der Rest wieder ein Stück 1/n?",
+      level === 1
+        ? `Jeder bekommt ${p} von ${q} Teilen, also ${share}.; Das größte passende Stück ist 1/${dens[0]}. Dann fehlt noch 1/${dens[1]}.; ${chain(dens, share)}.`
+        : `Das größte passende Stück wäre 1/${g}. Dann fehlt ${gn}/${gd}, das ist kein einzelnes Stück 1/n.; Mit dem kleineren Stück 1/${dens[0]} fehlt noch 1/${dens[1]}.; ${chain(dens, share)}.`);
+    const found: Step = { ...find, hintRetry: level === 1
+      ? `Gib jedem zuerst das größte Stück 1/n, das in ${share} hineinpasst. Rechne dann, was noch fehlt.`
+      : "Passt der Rest nicht, dann nimm als erstes Stück das nächstkleinere und rechne neu." };
+    return {
+      intro,
+      steps: level === 1 ? [found] : [
+        guess("Jeder bekommt zuerst das größte Stück 1/n, das passt. Kommt man so immer mit zwei Stücken aus?", ["Ja, das führt immer zum Ziel", "Nein, manchmal bleibt ein Rest, der kein Stück 1/n ist"], 1),
+        found,
+      ],
+    };
   }
-  const common = dens.reduce((acc, x) => lcm(acc, x), 1);
-  const asCommon = dens.map((x) => `${common / x}/${common}`).join(" + ");
-  const sumFr = `${dens.reduce((acc, x) => acc + common / x, 0)}/${common}`;
-  const chain = `${sumText(dens)} = ${asCommon} = ${sumFr}${sumFr === tgt ? "" : ` = ${tgt}`}`;
-  const explanation = level === 1
-    ? `Nimm den gegebenen Stammbruch von ${tgt} weg. Es bleibt ein Stammbruch übrig.; Beide Brüche bekommen den Nenner ${common}.; ${chain}.`
-    : `Alle Stammbrüche bekommen den gemeinsamen Nenner ${common}.; ${chain}.; Es gibt nur diese eine Zerlegung in verschiedene Stammbrüche.`;
+  const a = dens[0];
+  const rg = gcd(n * a - d, d * a);
+  const rn = (n * a - d) / rg, rd = (d * a) / rg;
+  const restText = `${rn}/${rd}`;
   return {
-    intro: [text("Ein Stammbruch hat im Zähler eine 1, zum Beispiel 1/5. Die alten Ägypter schrieben Brüche als Summe von verschiedenen Stammbrüchen.")],
-    steps: [{ ...step(instruction, [content], hint, explanation), hintRetry }],
+    intro,
+    steps: [
+      { ...step("Schneidet zuerst für jeden das größte Stück 1/n, das für alle reicht. Wie groß ist es?",
+        [text("Jeder bekommt zuerst ", unit(num(a, { width: 2, mistakes: [
+          mk(a - 1, `So große Stücke reichen nicht für alle ${q}.`, "Vergleiche das Stück mit dem, was jedem zusteht."),
+          mk(a + 1, "Das reicht für alle, aber es geht noch ein größeres Stück.", "Probiere den nächstkleineren Nenner."),
+        ] })), ` ${one}.`)],
+        `Jedem stehen ${share} ${one} zu. Welcher Stammbruch ist gerade noch kleiner?`,
+        `Jedem stehen ${share} zu.; 1/${a} ist kleiner. ${a === 2 ? "Ein ganzer wäre zu viel." : `1/${a - 1} wäre zu groß.`}`),
+        hintRetry: `Vergleiche ${share} mit 1/2, 1/3, 1/4 und so weiter.` },
+      { ...step("Wie viel steht jedem danach noch zu?",
+        [text("Noch ", { frac: { num: num(rn, { width: 2 }), den: num(rd, { width: 3 }), reduce: "remark" } }, ` ${one}.`)],
+        `Nimm das erste Stück von ${share} weg. Mache die Brüche vorher gleichnamig.`,
+        `${share} − 1/${a} = ${restText}.`),
+        hintRetry: `Welchen gemeinsamen Nenner haben ${d} und ${a}?` },
+      { ...step("Den Rest bekommt jeder in zwei verschiedenen Stücken der Form 1/n. In welchen?",
+        [openFields(dens.slice(1), restText)],
+        `Mach es wie am Anfang: Welches große Stück passt in ${restText}?`,
+        `In ${restText} passt 1/${dens[1]}.; Dann fehlt noch 1/${dens[2]}.; Zusammen ist es ${chain(dens, share)}.`),
+        hintRetry: `Suche den größten Stammbruch in ${restText} und ziehe ihn ab.` },
+    ],
   };
 }
 
 // ===========================================================================
-// knobel-wunderbruch: Falsches Kürzen durch Streichen gleicher Ziffern
+// knobel-wunderbruch: Falsches Kürzen durch Streichen gleicher Ziffern, das manchmal stimmt
 
 interface Strike { a: number; x: number; b: number; num: number; den: number }
 const ALL_STRIKES: Strike[] = [];
@@ -165,99 +216,97 @@ const WONDER = ALL_STRIKES.filter(isWonder);
 const PLAIN = ALL_STRIKES.filter((s) => !isWonder(s) && s.a < s.b);
 const reduce = (n: number, d: number): [number, number] => { const g = gcd(n, d); return [n / g, d / g]; };
 const strikeText = (s: Strike) => `${s.num}/${s.den}`;
-const strikeRedText = (s: Strike) => { const [n, d] = reduce(s.num, s.den); return d === 1 ? `${n}` : `${n}/${d}`; };
+const fracText = (n: number, d: number) => { const [p, q] = reduce(n, d); return q === 1 ? `${p}` : `${p}/${q}`; };
+const reducedGap = (n: number, d: number): Inline => {
+  const [p, q] = reduce(n, d);
+  return { frac: { num: num(p, { width: 2 }), den: num(q, { width: 2 }), reduce: "remark" } };
+};
+/** Lücke in der Mitte: Zähler aX, Nenner Xb; welche Ziffer? */
+function digitPuzzle(w: Strike): { content: Content[]; explanation: string; hint: string; retry: string } {
+  const gap = num(w.x, { width: 1 });
+  return {
+    content: [text(`${w.a}☐/☐${w.b} soll sich durch Streichen von ☐ zu ${w.a}/${w.b} kürzen lassen. Beide ☐ sind dieselbe Ziffer.`), text("Die Ziffer ist ", gap, ".")],
+    explanation: `Mit ${w.x} heißt der Bruch ${strikeText(w)}.; Gekürzt sind ${strikeText(w)} und ${w.a}/${w.b} beide ${fracText(w.a, w.b)}.`,
+    hint: `Der Bruch soll so groß sein wie ${w.a}/${w.b}. Probiere Ziffern aus.`,
+    retry: `Teste eine Ziffer: Ist Zähler mal ${w.b} so groß wie Nenner mal ${w.a}?`,
+  };
+}
 
 function wunderbruch(level: Level, rng: Rng): Draft {
-  const intro = text("Beim „Ziffernstreichen“ streicht man die Ziffer, die oben hinten und unten vorn steht. Aus 38/85 würde so 3/5. Manchmal geht das gut, aber nicht immer.");
+  const name = pick(rng, NAMES7);
+  const w = pick(rng, WONDER);
+  const shown = `${name} kürzt ${strikeText(w)}, indem die ${w.x} oben und unten durchgestrichen wird. Heraus kommt ${w.a}/${w.b}. Und das stimmt sogar!`;
   if (level === 1) {
-    const s = coin(rng) ? pick(rng, WONDER) : pick(rng, PLAIN.filter((p) => gcd(p.num, p.den) > 1));
+    const s = pick(rng, PLAIN.filter((p) => gcd(p.num, p.den) > 1 && p.num !== w.num));
     const [rn, rd] = reduce(s.num, s.den);
-    const same = isWonder(s);
-    const fracGap: Inline = { frac: { num: num(rn, { width: 2 }), den: num(rd, { width: 2 }), reduce: "remark" } };
-    const verdict = selectM(["gleich", "nicht gleich"], same ? 0 : 1, () => `Kürze ${strikeText(s)} vollständig und vergleiche den Bruch mit ${s.a}/${s.b}. Haben beide denselben Wert?`);
-    verdict.mistakes = (verdict.mistakes ?? []).map((m) => ({ ...m, next: "Schreibe beide Brüche untereinander und vergleiche Zähler und Nenner." }));
+    const other = pick(rng, WONDER.filter((o) => o.num !== w.num));
+    const near = PLAIN.filter((p) => p.num !== s.num && Math.abs(p.num / p.den - p.a / p.b) < 0.2);
+    const decoys: Strike[] = [];
+    while (decoys.length < 3) decoys.push(pick(rng, near.filter((p) => decoys.every((o) => o.num !== p.num && o.den !== p.den))));
+    const hunt = choiceM(rng, strikeText(other), decoys.map(strikeText), (o) => `Streiche bei ${o} und kürze dann richtig. Kommt zweimal dasselbe heraus?`, 4);
     return {
-      intro: [intro],
+      intro: [text(shown)],
       steps: [
-        { ...step(`Streiche in ${strikeText(s)} die Ziffer ${s.x} oben und unten. Es bleibt ${s.a}/${s.b}. Kürze zuerst ${strikeText(s)} vollständig.`,
-          [text(fr(s.num, s.den), " = ", fracGap)],
-          `Welche Zahl teilt Zähler ${s.num} und Nenner ${s.den} zugleich?`,
-          `${strikeText(s)} lässt sich durch ${gcd(s.num, s.den)} kürzen.; Der vollständig gekürzte Bruch ist ${rn}/${rd}.`),
-          hintRetry: `Probiere die Teiler von ${s.num}. Welcher davon teilt auch ${s.den}?` },
-        step("Vergleiche den gekürzten Bruch mit dem Ergebnis des Streichens.",
-          [text(fr(s.num, s.den), " und ", fr(s.a, s.b), " sind ", verdict, ".")],
-          `Hat der gekürzte Bruch denselben Wert wie ${s.a}/${s.b}? Kürze dafür auch ${s.a}/${s.b}, falls das geht.`,
-          same ? `Beide Brüche sind ${rn}/${rd}.; Hier hat das Streichen zufällig gestimmt.` : `Gekürzt ist es ${rn}/${rd}, das Streichen ergibt aber ${s.a}/${s.b}.; Das Streichen hat den Wert verändert.`),
+        guess(`Ist das Durchstreichen eine Regel, die immer klappt?`, ["Ja, das klappt bei jedem Bruch", "Nur bei manchen Brüchen", "Nur bei diesem einen Bruch"], 1),
+        { ...step(`Teste den Trick an ${strikeText(s)}. Streichen würde ${s.a}/${s.b} liefern. Was kommt beim richtigen Kürzen heraus?`,
+          [text(fr(s.num, s.den), " = ", reducedGap(s.num, s.den))],
+          `Welche Zahl teilt ${s.num} und ${s.den} zugleich?`,
+          `${strikeText(s)} lässt sich durch ${gcd(s.num, s.den)} kürzen.; Heraus kommt ${rn}/${rd}, der Trick liefert ${s.a}/${s.b}.; Hier geht der Trick schief.`),
+          hintRetry: `Probiere die Teiler von ${s.num}. Welcher teilt auch ${s.den}?` },
+        { ...step("Es gibt aber noch mehr Brüche, bei denen der Trick klappt. Welcher ist es?", [hunt],
+          "Streiche bei jedem Bruch die doppelte Ziffer. Hat der neue Bruch denselben Wert?",
+          `Bei ${strikeText(other)} bleibt ${other.a}/${other.b}.; Gekürzt sind beide ${fracText(other.a, other.b)}.`),
+          hintRetry: "Vergleiche über Kreuz: alter Zähler mal neuer Nenner und alter Nenner mal neuer Zähler." },
       ],
     };
   }
   if (level === 2) {
-    const wonders = sample(rng, WONDER, coin(rng) ? 1 : 2);
-    const plains = sample(rng, PLAIN.filter((p) => !wonders.some((w) => w.num === p.num)), 4 - wonders.length);
-    const msg = (option: string, isCorrect: boolean) => {
-      const s = [...wonders, ...plains].find((q) => strikeText(q) === option) as Strike;
-      return isCorrect
-        ? `Prüfe ${option} noch einmal: Streiche die ${s.x} und kürze danach ${option} vollständig. Vergleiche beide Ergebnisse.`
-        : `Kürze ${option} vollständig und vergleiche mit ${s.a}/${s.b}, dem Ergebnis des Streichens.`;
-    };
-    const pickOne = multiChoiceM(rng, wonders.map(strikeText), plains.map(strikeText), msg) as Extract<Content, { t: "choice" }>;
-    pickOne.mistakes = (pickOne.mistakes ?? []).map((m) => ({ ...m, next: `Streiche bei ${pickOne.options[m.option]} die gleiche Ziffer, kürze danach ${pickOne.options[m.option]} und vergleiche beide Ergebnisse.` }));
+    const others = shuffle(rng, WONDER.filter((o) => o.num !== w.num));
+    const long = (o: Strike, k: number) => ({ n: Number(`${o.a}${String(o.x).repeat(k)}`), d: Number(`${String(o.x).repeat(k)}${o.b}`), a: o.a, b: o.b });
+    const eq = (l: ReturnType<typeof long>) => `${l.n}/${l.d} = ${l.a}/${l.b}`;
+    const l2 = long(w, 2);
+    const real = [long(w, pick(rng, [2, 3])), long(others[0], pick(rng, [2, 3])), long(others[1], pick(rng, [2, 3]))];
+    const fake = retry(() => {
+      const f = long(pick(rng, PLAIN), pick(rng, [2, 3]));
+      return f.n < f.d && f.n * f.b !== f.d * f.a && Math.abs(f.n / f.d - f.a / f.b) < 0.12 ? f : null;
+    });
+    const liar = choiceM(rng, eq(fake), real.map(eq), (o) => `Prüfe ${o} über Kreuz. Sind beide Produkte gleich, dann stimmt die Gleichung.`, 4);
+    const puzzle = digitPuzzle(others[2]);
     return {
-      intro: [intro],
-      steps: [{ ...step("Bei welchen Brüchen bleibt der Wert gleich, wenn man die gleiche Ziffer oben und unten streicht?",
-        [pickOne],
-        "Streiche bei jedem Bruch die gleiche Ziffer und kürze danach den ganzen Bruch. Sind beide Ergebnisse gleich?",
-        wonders.map((w) => `${strikeText(w)} wird nach dem Streichen zu ${w.a}/${w.b}. Beide Brüche sind gekürzt ${strikeRedText(w)}.`).join("; ")
-          + `; Bei den anderen Brüchen ändert sich der Wert.`),
-        hintRetry: "Rechne bei jedem Bruch beides: erst streichen, dann den Originalbruch kürzen. Zähle, wie viele Brüche dasselbe ergeben." }],
+      intro: [text(shown)],
+      steps: [
+        guess(`Klappt das auch, wenn man mehr ${w.x}er einfügt: ${l2.n}/${l2.d}?`, ["Nein, das war nur Zufall", "Ja, dort klappt es auch", "Nur bei drei Ziffern, bei vier nicht mehr"], 1),
+        { ...step("Hier wurden lange Brüche so gekürzt. Drei Gleichungen stimmen, eine ist geschwindelt. Welche?", [liar],
+          "Wie prüfst du, ob zwei Brüche denselben Wert haben, ohne lange zu kürzen?",
+          `Bei ${eq(fake)} ist ${fake.n} · ${fake.b} = ${fake.n * fake.b}, aber ${fake.d} · ${fake.a} = ${fake.d * fake.a}.; Die anderen drei stimmen. Lange Wunderbrüche gibt es wirklich.`),
+          hintRetry: "Rechne bei jeder Gleichung über Kreuz: erster Zähler mal zweiter Nenner und umgekehrt." },
+        { ...step("Und noch ein Wunderbruch. Finde die fehlende Ziffer.", puzzle.content, puzzle.hint, puzzle.explanation), hintRetry: puzzle.retry },
+      ],
     };
   }
-  // Stufe 3: Ziffer finden, danach ein Gegenbeispiel erkennen
-  const { s, unknown } = retry(() => {
-    const w = pick(rng, WONDER);
-    const u = pick(rng, ["a", "x", "b"] as const);
-    // eindeutig: genau eine Ziffer 1 bis 9 am Platz u macht den Bruch zum Wunderbruch
-    const candidates = [] as number[];
-    for (let t = 1; t <= 9; t++) {
-      const q = { ...w, [u]: t } as { a: number; x: number; b: number };
-      if (10 * q.a + q.x === 10 * q.x + q.b) continue;
-      if ((10 * q.a + q.x) * q.b === (10 * q.x + q.b) * q.a) candidates.push(t);
-    }
-    return candidates.length === 1 && candidates[0] === w[u] ? { s: w, unknown: u } : null;
-  });
-  const box = "☐";
-  const dig = (key: "a" | "x" | "b") => (key === unknown ? box : String(s[key]));
-  const shown = `${dig("a")}${dig("x")}/${dig("x")}${dig("b")}`;
-  const result = `${dig("a")}/${dig("b")}`;
-  const digit = num(s[unknown], { width: 1, mistakes: [] });
-  const counter = pick(rng, PLAIN.filter((p) => p.num !== s.num));
-  const [crn, crd] = reduce(counter.num, counter.den);
-  const cres = crd === 1 ? `${crn}` : `${crn}/${crd}`;
-  const wtxt = strikeText(s);
-  const right = `Nein. ${strikeText(counter)} wird beim Streichen zu ${counter.a}/${counter.b}, gekürzt ist es ${cres}.`;
+  const v = pick(rng, WONDER.filter((o) => o.num !== w.num));
+  const counter = pick(rng, PLAIN.filter((p) => p.num !== w.num && p.num !== v.num && gcd(p.num, p.den) > 1));
+  const p1 = digitPuzzle(w), p2 = digitPuzzle(v);
+  const ctxt = strikeText(counter);
+  const right = `Nein, denn bei ${ctxt} stimmt es nicht. Ein Gegenbeispiel genügt.`;
   const ask = choiceX(rng, right, [
-    `Ja. ${wtxt} klappt, also klappt es auch bei ${strikeText(counter)} und bei allen anderen Brüchen.`,
-    `Nein. Bei ${wtxt} stimmt es nicht, denn Streichen ändert immer den Wert des Bruchs.`,
-    `Ja. Gekürzt ist es ${counter.a}/${counter.b}.`,
-  ], (option) => option.startsWith("Ja. " + wtxt)
-    ? "Ein paar Beispiele, die stimmen, beweisen noch nichts. Ein einziges Gegenbeispiel genügt, um eine Regel zu widerlegen."
-    : option.startsWith("Nein. Bei " + wtxt)
-      ? `Prüfe ${wtxt} selbst: Streiche die ${s.x} und kürze danach. Kommt dasselbe heraus?`
-      : `Kürze ${strikeText(counter)} vollständig. Ist das wirklich ${counter.a}/${counter.b}?`,
-  (option) => option.startsWith("Ja. " + wtxt)
-    ? "Suche einen Bruch, bei dem Streichen und Kürzen verschiedene Ergebnisse geben."
-    : `Streiche bei dem Bruch in der Aussage die gleiche Ziffer, kürze ihn und vergleiche beide Ergebnisse.`, 4);
+    "Ja, denn bei zwei Brüchen hat es schon geklappt. Das genügt.",
+    "Nein, denn Streichen ändert bei jedem Bruch den Wert.",
+    "Ja, denn oben und unten wird dieselbe Ziffer weggenommen.",
+  ], (option) => option.startsWith("Ja, denn bei")
+    ? "Beispiele, die stimmen, beweisen noch nichts. Vielleicht gibt es einen Bruch, bei dem es schiefgeht."
+    : option.startsWith("Nein, denn")
+      ? "Gerade eben hat das Streichen zweimal den richtigen Wert geliefert."
+      : "Gleiches oben und unten wegnehmen ist kein Kürzen. Beim Kürzen teilt man Zähler und Nenner.",
+  () => `Teste ${ctxt}: streichen und richtig kürzen. Vergleiche.`, 4);
   return {
-    intro: [intro],
+    intro: [text("Manche Brüche kann man falsch kürzen und bekommt trotzdem das Richtige: Man streicht einfach eine Ziffer oben und unten.")],
     steps: [
-      { ...step(`Welche Ziffer fehlt? Der Bruch soll beim Streichen den Wert behalten.`,
-        [text(`${shown}  wird beim Streichen der ${unknown === "x" ? box : s.x} zu  ${result}`), text(`Die Ziffer ist `, digit, ".")],
-        `Setze eine Ziffer ein, streiche und kürze den Bruch. Hat er denselben Wert wie ${result}? Probiere die Ziffern nacheinander.`,
-        `Mit der Ziffer ${s[unknown]} ist es ${strikeText(s)}, und das Streichen ergibt ${s.a}/${s.b}.; Gekürzt sind ${strikeText(s)} und ${s.a}/${s.b} beide ${strikeRedText(s)}.`),
-        hintRetry: `Der Bruch muss denselben Wert wie ${result} haben. Teste die Ziffern von 1 an und vergleiche jedes Mal beide Brüche gekürzt.` },
-      step("Gilt das Streichen gleicher Ziffern bei jedem Bruch? Welche Aussage stimmt?", [ask],
-        "Suche einen Bruch, bei dem Streichen und Kürzen verschiedene Ergebnisse geben. Prüfe die Brüche in den Aussagen.",
-        `Bei ${strikeText(counter)} stimmt das Streichen nicht.; Ein einziges Gegenbeispiel zeigt, dass die Regel nicht allgemein gilt.`),
+      { ...step("Finde die fehlende Ziffer des ersten Wunderbruchs.", p1.content, p1.hint, p1.explanation), hintRetry: p1.retry },
+      { ...step("Und die des zweiten?", p2.content, p2.hint, p2.explanation), hintRetry: p2.retry },
+      step(`Darf man die Ziffer in der Mitte also immer streichen? Teste ${ctxt}.`, [ask],
+        `Kürze ${ctxt} richtig und vergleiche mit dem gestrichenen Bruch.`,
+        `${ctxt} ist ${fracText(counter.num, counter.den)}, Streichen ergibt ${counter.a}/${counter.b}.; Ein einziges Gegenbeispiel widerlegt die Regel.`),
     ],
   };
 }
@@ -275,35 +324,47 @@ const WAREN: Ware[] = [
   { lead: "Ein Fußball", bases: [20, 40, 50] },
   { lead: "Ein Tablet", bases: [200, 250, 400] },
 ];
+const RISES: [number, number][] = [[1, 2], [1, 3], [1, 4], [1, 5], [2, 3], [2, 5], [3, 4], [1, 6], [3, 5], [1, 9]];
+const cutOf = ([p, q]: [number, number]) => reduce(p, p + q);
+const cutGap = (rise: [number, number]): Inline => {
+  const [cn, cd] = cutOf(rise);
+  return { frac: {
+    num: num(cn, { width: 2 }),
+    den: num(cd, { width: 2, mistakes: [mk(rise[1], "Das ist derselbe Bruchteil wie beim Erhöhen. Der neue Preis ist aber größer, also ist derselbe Bruchteil davon zu viel.", "Rechne in Euro: Wie viel kam dazu? Welcher Bruchteil des neuen Preises ist das?")] }),
+    reduce: "remark",
+  } };
+};
 
 function preisfalle(level: Level, rng: Rng): Draft {
-  const nice = (b: number) => [100, 200, 400].includes(b);
-  const ware = pick(rng, level === 3 ? WAREN.filter((w) => w.bases.some(nice)) : WAREN);
+  const ware = pick(rng, WAREN);
   const lead = ware.lead;
-  /** alle Preise gehen auf ganze Cent auf */
-  const exact = (b: number, p: number) => (b * (10000 - p * p)) % 100 === 0;
   if (level === 3) {
-    const { base, pct } = retry(() => {
-      const b = pick(rng, ware.bases.filter(nice));
-      const p = pick(rng, [10, 15, 20, 25, 30, 35, 40, 45, 50]);
-      return exact(b, p) ? { base: b, pct: p } : null;
-    });
-    const result = base * (1 - (pct / 100) ** 2);
+    const rise = pick(rng, RISES);
+    const [p, q] = rise;
+    const rise2 = pick(rng, RISES.filter((r) => r[0] !== p || r[1] !== q));
+    const base = q * pick(rng, [20, 40, 60, 80, 100].filter((m) => m * q <= 600));
+    const up = base + (base / q) * p;
+    const [cn, cd] = cutOf(rise);
+    const [cn2, cd2] = cutOf(rise2);
     return {
-      intro: [text(`${lead} kostet zuerst ${money(base)}. Der Preis steigt um einen Prozentsatz und sinkt dann um denselben Prozentsatz. Danach kostet es ${money(result)}.`)],
+      intro: [text(`${lead} kostet ${money(base)}. Der Preis steigt um ${p}/${q}. Später soll es wieder genau ${money(base)} kosten.`)],
       steps: [
-        { ...step("Um wie viel Prozent stieg und sank der Preis?",
-          [text("Der Preis stieg und sank um ", num(pct, { width: 2, unit: "%" }), ".")],
-          `Der Endpreis ist kleiner als ${money(base)}. Probiere einen Prozentsatz aus. Rechne beide Schritte nach.`,
-          `Bei ${pct} % steigt der Preis auf ${money(base * (1 + pct / 100))}.; Dann sinkt er um ${pct} % von ${money(base * (1 + pct / 100))} auf ${money(result)}.`),
-          hintRetry: `Probiere einen Prozentsatz aus. Rechne beide Schritte und vergleiche das Ergebnis mit ${money(result)}. Ist dein Endpreis zu hoch oder zu niedrig?` },
-        step("Um wie viel Euro ist der Endpreis niedriger als der Anfangspreis?",
-          [text("Er ist um ", eur(base - result), " niedriger.")],
-          `Vergleiche ${money(base)} und ${money(result)}.`,
-          `${money(base)} − ${money(result)} = ${money(base - result)}.; Das Erhöhen und Senken um denselben Prozentsatz gleicht sich nicht aus.`),
+        guess("Um welchen Bruchteil muss der neue Preis dafür sinken?", ["Um denselben Bruchteil wie beim Erhöhen", "Um einen kleineren Bruchteil", "Um einen größeren Bruchteil"], 1),
+        { ...step("Finde den Bruchteil vom neuen Preis.",
+          [text("Der neue Preis muss um ", cutGap(rise), " sinken.")],
+          `Wie viel Euro kamen dazu? Welcher Bruchteil vom neuen Preis ist das?`,
+          `${p}/${q} von ${money(base)} sind ${money(up - base)}. Der neue Preis ist ${money(up)}.; ${money(up - base)} von ${money(up)} sind ${cn}/${cd}.`),
+          hintRetry: "Berechne zuerst den neuen Preis in Euro. Teile dann den Zuschlag durch den neuen Preis." },
+        { ...step(`Jetzt ohne Preise: Ein Preis steigt um ${rise2[0]}/${rise2[1]}. Um welchen Bruchteil muss er sinken?`,
+          [text("Er muss um ", cutGap(rise2), " sinken.")],
+          `Stell dir den Anfangspreis in ${rise2[1]} gleichen Teilen vor. Wie viele Teile hat der neue Preis?`,
+          `Der alte Preis hat ${rise2[1]} Teile, der neue ${rise2[1] + rise2[0]}.; Weg müssen ${rise2[0]} von ${rise2[1] + rise2[0]} Teilen, das sind ${cn2}/${cd2}.`),
+          hintRetry: "Wähle selbst einen passenden Preis und rechne wie im Schritt davor." },
       ],
     };
   }
+  /** alle Preise gehen auf ganze Cent auf */
+  const exact = (b: number, p: number) => (b * (10000 - p * p)) % 100 === 0;
   const { base, pct } = retry(() => {
     const b = pick(rng, ware.bases);
     const p = level === 1 ? pick(rng, [10, 20, 25]) : pick(rng, [10, 20, 25, 30, 40]);
@@ -316,345 +377,399 @@ function preisfalle(level: Level, rng: Rng): Draft {
     const stepBack = `Die ${pct} % beim Senken beziehen sich jetzt auf ${money(up)}, nicht auf ${money(base)}. Rechne ${pct} % von ${money(up)}.`;
     const cut = money(base * pct / 100);
     const reason = choiceX(rng,
-      `Die ${pct} % beziehen sich beim Senken auf ${money(up)}. Es werden mehr als ${cut} abgezogen.`,
+      `Die ${pct} % beziehen sich beim Senken auf ${money(up)}. Es wird mehr als ${cut} abgezogen.`,
       [
-        `Die ${pct} % werden beim Senken von ${money(base)} berechnet, es werden ${cut} abgezogen.`,
-        `Beim Senken nimmt man ${pct} % von ${money(up)}. Das sind weniger als ${cut}.`,
-        `Beim Erhöhen kamen ${cut} zu viel dazu, deshalb ist der Endpreis zu niedrig.`,
-      ], (option) => option.startsWith("Die " + pct + " % werden")
-        ? `Prüfe: Auf welchen Preis beziehen sich die ${pct} % beim zweiten Schritt, auf ${money(base)} oder auf den neuen Preis?`
+        `Die ${pct} % beziehen sich beim Senken auf ${money(base)}. Es werden genau ${cut} abgezogen.`,
+        `Beim Senken nimmt man ${pct} % von ${money(up)}. Das ist weniger als ${cut}.`,
+        `Beim Erhöhen kamen mehr als ${pct} % dazu. Deshalb ist der Endpreis zu niedrig.`,
+      ], (option) => option.startsWith(`Die ${pct} % beziehen sich beim Senken auf ${money(base)}`)
+        ? `Auf welchen Preis beziehen sich die ${pct} % beim zweiten Schritt, auf ${money(base)} oder auf den neuen?`
         : option.startsWith("Beim Senken nimmt")
           ? `${money(up)} ist mehr als ${money(base)}. Sind ${pct} % davon dann mehr oder weniger Euro?`
-          : `Beim Erhöhen kamen genau ${pct} % von ${money(base)} dazu, das stimmt. Prüfe den zweiten Schritt.`,
-      (option) => option.startsWith("Beim Erhöhen")
-        ? `Rechne ${pct} % von ${money(base)} und ${pct} % von ${money(up)}. Welche Zahl ist größer?`
-        : `Vergleiche ${pct} % von ${money(base)} mit ${pct} % von ${money(up)}.`, 4);
+          : `Beim Erhöhen kamen genau ${pct} % von ${money(base)} dazu. Prüfe den zweiten Schritt.`,
+      () => `Vergleiche ${pct} % von ${money(base)} mit ${pct} % von ${money(up)}.`, 4);
     return {
       intro: [text(`${lead} kostet ${money(base)}. Der Preis steigt um ${pct} %. Danach sinkt der neue Preis wieder um ${pct} %.`)],
       steps: [
-        step(`Wie teuer ist es nach dem Erhöhen um ${pct} %?`, [text("Der Preis beträgt ", eur(up), ".")],
-          `Rechne ${pct} % von ${money(base)} und addiere sie zu ${money(base)}.`,
-          `${pct} % von ${money(base)} sind ${money(base * pct / 100)}.; ${money(base)} + ${money(base * pct / 100)} = ${money(up)}.`),
-        step(`Wie teuer ist es nach dem Senken um ${pct} %?`,
-          [text("Der Preis beträgt jetzt ", eur(down, { mistakes: [mk(base, stepBack, `Berechne ${pct} % von ${money(up)} und ziehe sie von ${money(up)} ab.`)] }), ".")],
+        guess("Was kostet es am Ende?", [`Wieder genau ${money(base)}`, `Mehr als ${money(base)}`, `Weniger als ${money(base)}`], 2),
+        { ...step("Prüfe nach: Berechne beide Preise.",
+          [text("Nach dem Erhöhen ", eur(up), "."), text("Nach dem Senken ", eur(down, { mistakes: [mk(base, stepBack, `Berechne ${pct} % von ${money(up)} und ziehe sie ab.`)] }), ".")],
           `Auf welchen Preis beziehen sich die ${pct} % beim Senken?`,
-          `${pct} % von ${money(up)} sind ${money(up * pct / 100)}.; ${money(up)} − ${money(up * pct / 100)} = ${money(down)}.`),
-        step("Warum kostet es nicht wieder den Anfangspreis? Welche Begründung stimmt?", [reason],
-          `Wie viel Euro kamen beim Erhöhen dazu? Wie viel fielen beim Senken weg? Sind das gleich viele?`,
-          `Beim Erhöhen kamen ${money(base * pct / 100)} dazu, beim Senken fielen ${money(up * pct / 100)} weg.; Der zweite Schritt rechnet von einem größeren Preis aus.`),
+          `${money(base)} + ${money(base * pct / 100)} = ${money(up)}.; ${money(up)} − ${money(up * pct / 100)} = ${money(down)}.`),
+          hintRetry: `Rechne erst ${pct} % von ${money(base)}, dann ${pct} % vom neuen Preis.` },
+        step("Warum ist das so? Welche Begründung stimmt?", [reason],
+          "Wie viel Euro kamen beim Erhöhen dazu, wie viel fielen beim Senken weg?",
+          `Es kamen ${money(base * pct / 100)} dazu und fielen ${money(up * pct / 100)} weg.; Der zweite Schritt rechnet von einem größeren Preis aus.`),
       ],
     };
   }
   // Stufe 2: beide Reihenfolgen
-  const upDown = down;
   const downUp = down1 * (1 + pct / 100);
-  const wrongBack = (first: number) => mk(base, `Der zweite Schritt bezieht sich auf ${money(first)}, nicht auf ${money(base)}. Rechne die Prozente von ${money(first)}.`, `Berechne ${pct} % von ${money(first)} und addiere oder subtrahiere sie.`);
-  const grid: Content = table(["", "nach dem 1. Schritt", "nach dem 2. Schritt"], [
-    [`Weg A: erst ${pct} % mehr, dann ${pct} % weniger`, [eur(up)], [eur(upDown, { mistakes: [wrongBack(up)] })]],
-    [`Weg B: erst ${pct} % weniger, dann ${pct} % mehr`, [eur(down1)], [eur(downUp, { mistakes: [wrongBack(down1)] })]],
-  ]);
-  const cut = money(base * pct / 100);
-  const verdict = choiceX(rng,
-    `Beide Wege enden bei ${money(upDown)}. Das ist weniger als der Anfangspreis ${money(base)}.`,
-    [
-      `Beide Wege enden wieder bei ${money(base)}. Erhöhen und Senken gleichen sich aus.`,
-      `Weg A endet bei ${money(up)}, Weg B bei ${money(down1)}. Die Wege sind verschieden.`,
-      `Weg B endet höher, weil man zuerst ${cut} spart. Weg A endet niedriger.`,
-    ], (option) => option.startsWith("Beide Wege enden wieder")
-      ? `Vergleiche mit deinen Preisen in der Tabelle. Steht dort ${money(base)}?`
-      : option.startsWith("Weg A endet bei")
-        ? "Das sind die Preise nach dem ersten Schritt. Gefragt ist der Endpreis nach dem zweiten Schritt."
-        : "Vergleiche die beiden Endpreise in deiner Tabelle. Sind sie wirklich verschieden?",
-    (option) => option.startsWith("Weg A endet bei")
-      ? "Lies in der Tabelle die Spalte „nach dem 2. Schritt“ ab."
-      : "Lies beide Endpreise in der letzten Spalte ab und vergleiche sie miteinander.", 4);
+  const wrongBack = (first: number) => mk(base, `Der zweite Schritt bezieht sich auf ${money(first)}, nicht auf ${money(base)}.`, `Berechne ${pct} % von ${money(first)} und addiere oder subtrahiere sie.`);
   return {
-    intro: [text(`${lead} kostet ${money(base)}. Der Preis wird zweimal um jeweils ${pct} % geändert, einmal erhöht und einmal gesenkt. Du vergleichst die beiden Reihenfolgen.`)],
+    intro: [text(`${lead} kostet ${money(base)}. ${pick(rng, NAMES7)} will den Preis um ${pct} % erhöhen und dann um ${pct} % senken. Oder erst senken und dann erhöhen.`)],
     steps: [
-      step("Fülle die Tabelle aus. Rechne bei jedem Schritt mit dem Preis, den es gerade gibt.", [grid],
-        `Beim 2. Schritt rechnest du mit dem Preis aus dem 1. Schritt, nicht mit ${money(base)}.`,
-        `Weg A: ${money(base)} + ${pct} % = ${money(up)}, dann − ${pct} % = ${money(upDown)}.; Weg B: ${money(base)} − ${pct} % = ${money(down1)}, dann + ${pct} % = ${money(downUp)}.`),
-      step("Welche Aussage über die beiden Endpreise stimmt?", [verdict],
-        `Lies beide Endpreise ab. Vergleiche sie miteinander und mit ${money(base)}.`,
-        `Beide Endpreise sind ${money(upDown)}.; Ob man zuerst erhöht oder zuerst senkt, ändert hier nichts am Endpreis.`),
+      guess("Welche Reihenfolge endet billiger?", ["Erst erhöhen, dann senken", "Erst senken, dann erhöhen", "Beide enden gleich"], 2),
+      { ...step("Prüfe nach: Was kostet es am Ende?",
+        [text("Erst mehr, dann weniger kostet es ", eur(down, { mistakes: [wrongBack(up)] })), text("Erst weniger, dann mehr kostet es ", eur(downUp, { mistakes: [wrongBack(down1)] }))],
+        `Beim zweiten Schritt rechnest du mit dem Preis nach dem ersten Schritt.`,
+        `Erst mehr geht von ${money(base)} über ${money(up)} zu ${money(down)}.; Erst weniger geht von ${money(base)} über ${money(down1)} zu ${money(downUp)}.`),
+        hintRetry: `Schreibe dir nach dem ersten Schritt den Zwischenpreis auf. Nimm ${pct} % davon.` },
+      step("Warum enden beide Reihenfolgen gleich? Welche Begründung stimmt?", [choiceX(rng,
+        "Jeder Schritt vervielfacht den Preis. Beim Vervielfachen darf man die Reihenfolge tauschen.",
+        [
+          "Gleiche Prozente heben sich immer auf, egal in welcher Reihenfolge man rechnet.",
+          "Man zieht beide Male gleich viele Euro ab, nur einmal früher und einmal später.",
+          "Das ist hier Zufall. Bei einem anderen Preis ist eine der Reihenfolgen billiger.",
+        ], (o) => o.startsWith("Gleiche Prozente") ? `Dann müsste am Ende wieder ${money(base)} stehen. Vergleiche.`
+          : o.startsWith("Man zieht") ? "Vergleiche die Euro-Beträge der Schritte. Sind sie in beiden Reihenfolgen gleich?"
+            : "Probiere einen anderen Preis aus. Ändert sich die Gleichheit?",
+        () => "Schau dir an, womit der Preis in jedem Schritt multipliziert wird.", 4)],
+        `Mit welcher Zahl muss man den Preis beim Erhöhen multiplizieren, mit welcher beim Senken?`,
+        `Erhöhen heißt mal ${fmt(Number((1 + pct / 100).toFixed(2)))}, senken mal ${fmt(Number((1 - pct / 100).toFixed(2)))}.; Beim Multiplizieren ist die Reihenfolge egal.`),
     ],
   };
 }
 
 // ===========================================================================
-// knobel-sirup: Mischungen
+// knobel-sirup: Mischungen schmecken
 
 const DRINKS: [string, string][] = [["Sirup", "Wasser"], ["Himbeersirup", "Sprudel"], ["Holundersirup", "Wasser"], ["Apfelsaft", "Mineralwasser"], ["Orangensaft", "Wasser"]];
-const RATIOS: [number, number][] = [[1, 3], [1, 4], [1, 5], [2, 3], [2, 5], [3, 4], [1, 2], [3, 5], [1, 6], [2, 7], [3, 7]];
-const UNITS = [0.1, 0.2, 0.25, 0.5];
 
 function sirup(level: Level, rng: Rng): Draft {
   const [s, w] = pick(rng, DRINKS);
-  if (level === 3) {
-    const { a1, b1, a2, b2, u1, u2 } = retry(() => {
-      const [a1, b1] = pick(rng, RATIOS);
-      const [a2, b2] = pick(rng, RATIOS);
-      const u1 = pick(rng, UNITS);
-      const u2 = pick(rng, UNITS);
-      if (a1 * b2 === a2 * b1) return null; // gleiche Verhältnisse
-      const sA = r3(a1 * u1);
-      const sB = r3(a2 * u2);
-      const wA = r3(b1 * u1);
-      const wB = r3(b2 * u2);
-      const [rs, rw] = [r3(sA + sB), r3(wA + wB)];
-      const sc = 1000;
-      const g = gcd(Math.round(rs * sc), Math.round(rw * sc));
-      const [pa, pb] = [Math.round(rs * sc) / g, Math.round(rw * sc) / g];
-      const naive = reduce(a1 + a2, b1 + b2);
-      if (pa > 12 || pb > 12 || (pa === naive[0] && pb === naive[1]) || pa === pb) return null;
-      return { a1, b1, a2, b2, u1, u2 };
-    });
-    const vA = r3((a1 + b1) * u1);
-    const vB = r3((a2 + b2) * u2);
-    const sA = r3(a1 * u1);
-    const sB = r3(a2 * u2);
-    const wA = r3(b1 * u1);
-    const wB = r3(b2 * u2);
-    const sT = r3(sA + sB);
-    const wT = r3(wA + wB);
-    const g = gcd(Math.round(sT * 1000), Math.round(wT * 1000));
-    const pa = Math.round(sT * 1000) / g;
-    const pb = Math.round(wT * 1000) / g;
-    const [na, nb] = reduce(a1 + a2, b1 + b2);
-    const cell = (v: number, wrongNote?: [number, string]): NumberGap => num(v, { decimal: true, width: 5, unit: "l", mistakes: wrongNote ? [mk(wrongNote[0], wrongNote[1])] : [] });
-    const grid: Content = table(["", "Menge", `${s}`, `${w}`], [
-      [`Krug A, ${a1} : ${b1}`, `${fmt(vA)} l`, [cell(sA)], [cell(wA)]],
-      [`Krug B, ${a2} : ${b2}`, `${fmt(vB)} l`, [cell(sB)], [cell(wB)]],
-      ["zusammen", `${fmt(r3(vA + vB))} l`, [cell(sT)], [cell(wT)]],
-    ]);
-    const ratio = text(`${s} : ${w} = `, num(pa, { width: 2, mistakes: [mk(na, `So kommt ${na} heraus, wenn man die Teile beider Krüge einfach zusammenzählt. Die Krüge haben aber verschiedene Mengen.`, "Rechne mit den Litern aus der Tabelle, nicht mit den Teilen.")] }), " : ", num(pb, { width: 2, mistakes: [mk(nb, `So kommt ${nb} heraus, wenn man die Teile beider Krüge einfach zusammenzählt. Die Krüge haben aber verschiedene Mengen.`, "Rechne mit den Litern aus der Tabelle, nicht mit den Teilen.")] }), " (gekürzt)");
-    const big = vA >= vB ? [a1, b1] : [a2, b2];
-    const why = choiceX(rng,
-      `Man zählt die Liter zusammen, ${fmt(sT)} l zu ${fmt(wT)} l. Das gibt ${pa} : ${pb}.`,
-      [
-        `Man zählt ${a1} + ${a2} Teile ${s} und ${b1} + ${b2} Teile ${w}. Das gibt ${a1 + a2} : ${b1 + b2}.`,
-        `Man nimmt in beiden Krügen gleich große Teile. Das gibt ${na} : ${nb}.`,
-        `Man nimmt nur den größeren Krug allein. Das gibt ${big[0]} : ${big[1]}.`,
-      ], (option) => option.startsWith("Man zählt " + a1)
-        ? `Ein Teil ist in Krug A ${fmt(u1)} l und in Krug B ${fmt(u2)} l. Dürfen die Teile dann einfach addiert werden?`
-        : option.startsWith("Man nimmt in beiden")
-          ? `Vergleiche ${fmt(u1)} l und ${fmt(u2)} l. Sind die Teile wirklich gleich groß?`
-          : "Beide Krüge werden zusammengegossen. Dann zählt der Inhalt beider Krüge.",
-      (option) => option.startsWith("Man nimmt nur")
-        ? "Welche Mengen sind insgesamt im Gefäß? Lies sie aus deiner Tabelle ab."
-        : "Rechne mit den Litern aus deiner Tabelle statt mit den Teilen.", 4);
-    return {
-      intro: [text(`Zwei Krüge werden zusammengegossen. In Krug A ist ${s} im Verhältnis ${a1} : ${b1} mit ${w} gemischt, in Krug B im Verhältnis ${a2} : ${b2}.`)],
-      steps: [
-        step("Berechne, wie viel Liter von jeder Zutat in jedem Krug sind und zusammen.", [grid],
-          `Wie viele Teile hat Krug A insgesamt, und wie viel Liter ist ein Teil? Dann ist ein Teil ${s} dran.`,
-          `Krug A hat ${a1 + b1} Teile, ein Teil sind ${fmt(u1)} l.; Krug B hat ${a2 + b2} Teile, ein Teil sind ${fmt(u2)} l. Zusammen sind es ${fmt(sT)} l ${s} und ${fmt(wT)} l ${w}.`),
-        step("Wie lautet das Verhältnis in der Mischung beider Krüge?", [ratio],
-          `Es sind ${fmt(sT)} l ${s} und ${fmt(wT)} l ${w}. Rechne beide Mengen in dieselbe kleinere Einheit um und kürze.`,
-          `${fmt(sT)} l zu ${fmt(wT)} l ist ${pa} : ${pb}.; Das Verhältnis steht gekürzt da.`),
-        step(`Warum ist das Verhältnis nicht einfach ${a1 + a2} : ${b1 + b2}? Welche Begründung stimmt?`, [why],
-          `Krug A hat ${a1 + b1} Teile, Krug B hat ${a2 + b2} Teile. Sind ein Teil in Krug A und ein Teil in Krug B gleich viel Liter?`,
-          `Ein Teil ist in Krug A ${fmt(u1)} l und in Krug B ${fmt(u2)} l.; Man muss die Mengen zusammenzählen.`),
-      ],
-    };
-  }
-  const [a, b] = pick(rng, RATIOS.filter(([x, y]) => (level === 1 ? y <= 5 : true) && x + y > 3));
-  const u = pick(rng, UNITS);
-  const total = r3((a + b) * u);
-  const sMenge = r3(a * u);
-  const wMenge = r3(b * u);
-  if (level === 1) {
-    return {
-      intro: [text(`Für ein Getränk mischt Mira ${s} und ${w} im Verhältnis ${a} : ${b}. Sie macht ${fmt(total)} Liter Getränk.`)],
-      steps: [
-        step("Wie viele Teile hat die Mischung insgesamt?", [text("Die Mischung hat ", num(a + b, { width: 2 }), " Teile.")],
-          `${teile(a)} ${s} und ${teile(b)} ${w}. Wie viele sind das zusammen?`,
-          `${a} + ${b} = ${a + b} Teile.; Das Verhältnis ${a} : ${b} gibt die Teile der beiden Zutaten an.`),
-        step("Wie viel Liter ist ein Teil?", [text("Ein Teil ist ", num(u, { decimal: true, width: 4, unit: "l", mistakes: [mk(total, "Das ist die ganze Menge. Sie besteht aus mehreren Teilen.", `Teile ${fmt(total)} Liter durch die Zahl der Teile.`)] }), ".")],
-          `Verteile ${fmt(total)} Liter gleichmäßig auf ${a + b} Teile.`,
-          `${fmt(total)} l : ${a + b} = ${fmt(u)} l.; Jeder Teil ist gleich groß.`),
-        step("Wie viel Liter von jeder Zutat braucht sie?", [text("Sie braucht ", num(sMenge, { decimal: true, width: 5, unit: "l", mistakes: [mk(wMenge, `Das ist die Menge ${w}. Gefragt ist ${s}, es hat ${teile(a)}.`, `Multipliziere die Größe eines Teils mit ${a}.`)] }), ` ${s} und `, num(wMenge, { decimal: true, width: 5, unit: "l", mistakes: [mk(sMenge, `Das ist die Menge ${s}. Gefragt ist ${w}, es hat ${teile(b)}.`, `Multipliziere die Größe eines Teils mit ${b}.`)] }), ` ${w}.`)],
-          `${s} hat ${teile(a)}, ${w} hat ${teile(b)}. Wie viel Liter sind das jeweils?`,
-          `${s}: ${a} · ${fmt(u)} l = ${fmt(sMenge)} l.; ${w}: ${b} · ${fmt(u)} l = ${fmt(wMenge)} l.`),
-      ],
-    };
-  }
-  // Stufe 2: rückwärts, eine Zutat ist gegeben
-  const givenIsFirst = coin(rng);
-  const given = givenIsFirst ? sMenge : wMenge;
-  const givenName = givenIsFirst ? s : w;
-  const givenParts = givenIsFirst ? a : b;
-  const otherName = givenIsFirst ? w : s;
-  const otherMenge = givenIsFirst ? wMenge : sMenge;
-  const otherParts = givenIsFirst ? b : a;
-  return {
-    intro: [text(`In einem Getränk sind ${s} und ${w} im Verhältnis ${a} : ${b} gemischt. Darin sind ${fmt(given)} Liter ${givenName}.`)],
-    steps: [
-      step(`Wie viel Liter ${otherName} sind darin, und wie viel Liter Getränk insgesamt?`,
-        [text("Es sind ", num(otherMenge, { decimal: true, width: 5, unit: "l", mistakes: [mk(given, `${otherName} hat ${teile(otherParts)}, ${givenName} hat ${teile(givenParts)}. Die Mengen sind nicht gleich.`, `Berechne erst die Größe eines Teils und nimm sie mal ${otherParts}.`)] }), ` ${otherName} darin. Das Getränk hat insgesamt `, num(total, { decimal: true, width: 5, unit: "l", mistakes: [mk(r3(given * (a + b)), `Rechne zuerst aus, wie viel Liter ein Teil ist. Das Getränk hat dann ${a + b} solche Teile.`, "Teile die gegebene Menge durch die Teile der Zutat und nimm das Ergebnis mal alle Teile.")] }), ".")],
-        `${givenName} hat ${teile(givenParts)} und das sind ${fmt(given)} Liter. Wie viel Liter ist dann ein Teil?`,
-        `Ein Teil ist ${fmt(given)} l : ${givenParts} = ${fmt(u)} l.; ${otherName} hat ${teile(otherParts)}, das sind ${fmt(otherMenge)} l. Insgesamt sind es ${a + b} Teile, das sind ${fmt(total)} l.`),
-    ],
+  const who = pick(rng, NAMES7);
+  const strip = (title: string, a: number, b: number): Content => ({ t: "strip", title, labels: [s, w], values: [a, b] });
+  const shareGap = (a: number, b: number): Inline => {
+    const [p, q] = reduce(a, a + b);
+    return { frac: {
+      num: num(p, { width: 2 }),
+      den: num(q, { width: 2, mistakes: [mk(b, `Das ist nur der ${w}. Der Anteil bezieht sich auf das ganze Getränk.`, "Zähle zuerst alle Gläser im Krug.")] }),
+      reduce: "remark",
+    } };
   };
-}
-
-// ===========================================================================
-// knobel-zwischen: Zahlen zwischen zwei Dezimalzahlen
-
-/** drei Zahlen mit wenigen Stellen, die echt zwischen lo und hi liegen (verteilt über den Bereich) */
-function between3(lo: number, hi: number): number[] {
-  for (let dec = 1; dec <= 5; dec++) {
-    const unit = 10 ** dec;
-    const list: number[] = [];
-    for (let k = Math.floor(lo * unit + 1e-9) + 1; k / unit < hi - 1e-12; k++) list.push(Number((k / unit).toFixed(dec)));
-    if (list.length >= 3) return [list[Math.floor(list.length / 4)], list[Math.floor(list.length / 2)], list[Math.floor((3 * list.length) / 4)]];
-  }
-  throw new Error("keine drei Zahlen");
-}
-
-function zwischen(level: Level, rng: Rng): Draft {
-  const place = level === 1 ? 10 : level === 2 ? 100 : 1000;
-  const dec = level === 1 ? 1 : level === 2 ? 2 : 3;
-  const lowCount = level === 1 ? randInt(rng, 1, 98) : level === 2 ? randInt(rng, 11, 497) : randInt(rng, 101, 4987);
-  const lo = lowCount / place;
-  const hi = (lowCount + 1) / place;
-  const loText = lo.toFixed(dec).replace(".", ",");
-  const hiText = hi.toFixed(dec).replace(".", ",");
-  const steps: Step[] = [];
-  const accept = `x > ${r3(lo)} and x < ${r3(hi)}`;
-  const between = `zwischen ${loText} und ${hiText}`;
-  const examples = between3(lo, hi);
-  const field = (answer: number): NumberGap => num(answer, {
-    decimal: true, width: 6, accept, distinct: "z",
-    acceptMessage: `Diese Zahl liegt nicht ${between}. Vergleiche sie mit beiden Grenzen, Stelle für Stelle.`,
-    mistakes: [
-      mk(r3(lo), `${loText} ist die untere Grenze selbst. Gesucht ist eine Zahl ${between}.`, `Hänge an ${loText} eine Ziffer an, die nicht 0 ist.`),
-      mk(r3(hi), `${hiText} ist die obere Grenze selbst. Gesucht ist eine Zahl ${between}.`, `Wähle eine Zahl, die kleiner als ${hiText} ist, aber größer als ${loText}.`),
-    ],
-  });
-  steps.push({ ...step(`Nenne drei verschiedene Zahlen ${between}.`,
-    [text("z = ", field(examples[0]), "   z = ", field(examples[1]), "   z = ", field(examples[2]))],
-    `Hänge an ${loText} eine Stelle an. Liegt die neue Zahl noch unter ${hiText}?`,
-    `Zum Beispiel ${examples.map(fmt).join(", ")}.; Zwischen zwei Dezimalzahlen liegen immer noch weitere Zahlen.`),
-    hintRetry: `Schreibe beide Grenzen mit einer Stelle mehr: ${loText}0 und ${hiText}0. Welche Zahlen liegen dazwischen?` });
-  const mid = Number(((lo + hi) / 2).toFixed(6));
-  if (level >= 2) {
-    steps.push(step(`Welche Zahl liegt genau in der Mitte zwischen ${loText} und ${hiText}?`,
-      [text("Die Mitte ist ", num(mid, { decimal: true, width: 6, mistakes: [mk(r3(lo + hi), "Das ist die Summe der Grenzen. Für die Mitte teilst du sie noch durch 2.", "Teile die Summe der beiden Grenzen durch 2.")] }), ".")],
-      `Wo liegt die Mitte zweier Zahlen? Wie rechnest du sie aus ${loText} und ${hiText}?`,
-      `${loText} + ${hiText} = ${fmt(Number((lo + hi).toFixed(6)))}.; Die Hälfte davon ist ${fmt(mid)}.`));
-    const right = `Nein. Zwischen ${loText} und ${hiText} liegt zum Beispiel ${fmt(mid)}, also folgt ${hiText} nicht direkt.`;
-    const ask = choiceX(rng, right, [
-      `Ja. Nach ${loText} kommt direkt ${hiText}, so wie nach 3 die 4 kommt.`,
-      `Ja. ${loText} und ${hiText} liegen nebeneinander, dazwischen liegt keine Zahl mehr.`,
-      `Nein. Es liegt aber nur eine Zahl dazwischen, nämlich die Mitte ${fmt(mid)}.`,
-    ], (option) => option.startsWith("Ja. Nach")
-      ? `Du hast gerade Zahlen zwischen ${loText} und ${hiText} gefunden. Dann kann ${hiText} nicht direkt folgen.`
-      : option.startsWith("Ja. " + loText)
-        ? "Bei ganzen Zahlen gibt es nichts dazwischen, bei Dezimalzahlen schon. Denke an die Mitte."
-        : `Suche eine Zahl zwischen ${loText} und ${fmt(mid)}. Gibt es wirklich keine?`,
-    () => `Setze die Mitte ${fmt(mid)} ein. Liegt sie zwischen ${loText} und ${hiText}?`, 4);
-    steps.push(step(`Gibt es eine Dezimalzahl, die direkt nach ${loText} kommt? Welche Aussage stimmt?`, [ask],
-      `Du hast Zahlen zwischen ${loText} und ${hiText} gefunden. Was heißt das für eine „direkt nächste“ Zahl?`,
-      "Zwischen zwei Dezimalzahlen findest du immer eine weitere, zum Beispiel die Mitte.; Deshalb hat keine Dezimalzahl einen direkten Nachfolger."));
-  }
-  return { intro: [text(level === 1 ? "Auf dem Zahlenstrahl liegen zwischen zwei Zahlen noch viele andere Zahlen." : "Zwischen zwei Dezimalzahlen passen immer noch weitere Zahlen. Du findest sie, indem du eine Stelle anfügst.")], steps };
-}
-
-// ===========================================================================
-// knobel-bildformat: Seitenverhältnis von Fotos und Rahmen
-
-const FORMATS: [number, number][] = [[4, 3], [3, 2], [5, 4], [16, 9], [7, 5]];
-
-function bildformat(level: Level, rng: Rng): Draft {
-  const name = pick(rng, NAMES7);
   if (level === 1) {
-    const [a, b] = pick(rng, FORMATS.filter(([x]) => x !== 16));
-    const f = randInt(rng, 3, Math.floor(28 / a));
-    const w = a * f;
-    const h = b * f;
-    // Rahmen: gleiches Format, einmal kleiner (passt nicht), einmal größer (passt)
-    const fits = coin(rng);
-    const rf = fits ? f + randInt(rng, 1, 3) : Math.max(2, f - randInt(rng, 1, 2));
-    const rw = a * rf;
-    const rh = b * rf;
-    const verdict = selectM(["ja", "nein"], fits ? 0 : 1, () => "Vergleiche Breite und Höhe des Fotos mit denen des Rahmens. Passen beide Maße?");
-    verdict.mistakes = (verdict.mistakes ?? []).map((m) => ({ ...m, next: "Vergleiche zuerst die Breiten, dann die Höhen. Beide Maße des Fotos müssen kleiner oder gleich sein." }));
+    // nur Paare, bei denen eine naive Regel scheitert: der schwächere Krug hat mehr Sirup oder den kleineren Unterschied
+    const [a, b, c, d] = retry(() => {
+      const a = randInt(rng, 1, 6), b = randInt(rng, 2, 9), c = randInt(rng, 1, 6), d = randInt(rng, 2, 9);
+      const s1 = a / (a + b), s2 = c / (c + d);
+      if (a >= b || c >= d || Math.abs(s1 - s2) <= 0.005 || Math.abs(s1 - s2) >= 0.09) return null;
+      const [ws, ww, ls, lw] = s1 > s2 ? [a, b, c, d] : [c, d, a, b];
+      return ls > ws || lw - ls < ww - ws ? [a, b, c, d] : null;
+    });
+    const moreA = a / (a + b) > c / (c + d);
+    const verdict = selectM(["Krug A", "Krug B"], moreA ? 0 : 1, () => "Vergleiche die beiden Anteile. Mache die Brüche gleichnamig.");
+    verdict.mistakes = (verdict.mistakes ?? []).map((m) => ({ ...m, next: "Bringe beide Anteile auf denselben Nenner und vergleiche die Zähler." }));
     return {
-      intro: [text(`${name} lässt ein Foto im Format ${a} : ${b} drucken. Das Format gibt das Verhältnis von Breite zu Höhe an.`)],
+      intro: [text(`Geschmackstest: In Krug A mischt ${who} ${a} Gläser ${s} mit ${b} Gläsern ${w}. In Krug B sind es ${c} Gläser ${s} und ${d} Gläser ${w}.`)],
       steps: [
-        step(`Das Foto ist ${w} cm breit. Wie hoch ist es?`, [text("Das Foto ist ", num(h, { width: 2, unit: "cm", mistakes: [mk(w - (a - b), `Die Höhe ist nicht ${a - b} cm kürzer, sondern im Verhältnis ${a} : ${b} zur Breite.`, `Teile ${w} cm durch ${a}. Das ist ein Teil. Nimm ihn mal ${b}.`)] }), " hoch.")],
-          `Aus ${a} Teilen Breite werden ${w} cm. Wie viel cm ist ein Teil?`,
-          `${w} cm : ${a} = ${f} cm für einen Teil.; Die Höhe hat ${b} Teile, also ${b} · ${f} cm = ${h} cm.`),
-        step(`Ein Rahmen hat innen die Maße ${rw} cm mal ${rh} cm. Passt das Foto hinein?`, [text("Passt das Foto in den Rahmen? ", verdict)],
-          "Vergleiche Breite mit Breite. Vergleiche dann Höhe mit Höhe.",
-          `Das Foto ist ${w} cm mal ${h} cm, der Rahmen ${rw} cm mal ${rh} cm.; ${fits ? "Beide Maße des Fotos sind kleiner oder gleich." : "Mindestens ein Maß des Fotos ist zu groß."}`),
+        guess(`In welchem Krug schmeckt es kräftiger nach ${s}?`, ["In Krug A", "In Krug B", "Beide schmecken gleich"], moreA ? 0 : 1),
+        { ...step(`Prüfe nach: Welcher Anteil im Krug ist ${s}?`,
+          [text("In Krug A sind ", shareGap(a, b), ` ${s}.`), text("In Krug B sind ", shareGap(c, d), ` ${s}.`)],
+          "Wie viele Gläser sind insgesamt in jedem Krug?",
+          `In Krug A sind es ${a} von ${a + b} Gläsern, in Krug B ${c} von ${c + d}.`),
+          hintRetry: `Der Anteil ist Gläser ${s} durch alle Gläser.` },
+        { ...step("Also, welcher schmeckt kräftiger?", [text("Kräftiger schmeckt ", verdict, ".")],
+          "Vergleiche die beiden Brüche mit einem gemeinsamen Nenner.",
+          `Mit gemeinsamem Nenner sind es ${a * (c + d)}/${(a + b) * (c + d)} und ${c * (a + b)}/${(a + b) * (c + d)}.; Der größere Zähler gewinnt.`),
+          hintShow: [strip("Krug A", a, b), strip("Krug B", c, d)] },
       ],
     };
   }
   if (level === 2) {
-    const [a, b] = pick(rng, FORMATS.filter(([x]) => x !== 16));
-    const rf = randInt(rng, 3, Math.floor(36 / a));
-    const rw = a * rf;
-    const h = b * rf; // Höhe bei Rahmenbreite
-    const frameH = h + 2 * randInt(rng, 1, 3);
-    const border = frameH - h;
-    const gapH = num(h, { width: 2, unit: "cm", mistakes: [mk(Math.round((rw * a) / b), `Das Verhältnis ist Breite zu Höhe, also ${a} zu ${b}. Die Höhe ist kleiner als die Breite.`, `Teile ${rw} cm durch ${a}. Nimm das Ergebnis mal ${b}.`)] });
+    const [a, b, k] = retry(() => {
+      const a = randInt(rng, 1, 6), b = randInt(rng, 1, 6), k = randInt(rng, 1, 4);
+      return a !== b && gcd(a, b) === 1 ? [a, b, k] : null;
+    });
+    const up = a < b;
+    const right = up
+      ? "Die neuen Gläser sind halb und halb. Das ist kräftiger als vorher, also schmeckt es kräftiger."
+      : "Die neuen Gläser sind halb und halb. Das ist schwächer als vorher, also schmeckt es wässriger.";
+    const reason = choiceX(rng, right, [
+      `Von beiden kommt gleich viel dazu. Deshalb bleibt das Verhältnis ${s} zu ${w} gleich.`,
+      `Der Unterschied zwischen ${s} und ${w} bleibt gleich. Also schmeckt es wie vorher.`,
+      up ? `Es kommt ${w} dazu, und ${w} verdünnt immer. Also schmeckt es wässriger.` : `Es kommt ${s} dazu, und ${s} macht immer kräftiger. Also schmeckt es kräftiger.`,
+    ], (o) => o.startsWith("Von beiden") ? "Vergleiche die Anteile vorher und nachher. Sind sie wirklich gleich?"
+      : o.startsWith("Der Unterschied") ? "Gleicher Unterschied heißt nicht gleicher Anteil. Vergleiche 1 zu 2 mit 11 zu 12."
+        : "Es kommen beide Zutaten dazu. Schau auf den Anteil, nicht nur auf eine Zutat.",
+    () => "Vergleiche deine beiden Anteile.", 4);
     return {
-      intro: [text(`${name} füllt einen Rahmen ganz in der Breite mit einem Foto im Format ${a} : ${b}. Der Rahmen ist innen ${rw} cm breit und ${frameH} cm hoch.`)],
+      intro: [text(`${who} mischt ${a} Gläser ${s} mit ${b} Gläsern ${w}. Dann gießt ${who} noch ${k} ${k === 1 ? "Glas" : "Gläser"} ${s} und ${k} ${k === 1 ? "Glas" : "Gläser"} ${w} dazu.`)],
       steps: [
-        step("Wie hoch ist das Foto, wenn es die Breite des Rahmens genau füllt?", [text("Das Foto ist ", gapH, " hoch.")],
-          `Aus ${a} Teilen Breite werden ${rw} cm. Wie viel cm ist ein Teil, und wie viele Teile hat die Höhe?`,
-          `${rw} cm : ${a} = ${rf} cm für einen Teil.; Die Höhe hat ${b} Teile, also ${b} · ${rf} cm = ${h} cm.`),
-        step("Wie viel cm bleiben oben und unten zusammen frei?", [text("Es bleiben ", num(border, { width: 2, unit: "cm", mistakes: [mk(Math.round(border / 2), "Das ist der Rand auf einer Seite. Gefragt ist der Rand oben und unten zusammen.", "Rechne Rahmenhöhe minus Fotohöhe, ohne zu teilen.")] }), " frei.")],
-          `Der Rahmen ist ${frameH} cm hoch, das Foto ${h} cm.`,
-          `${frameH} cm − ${h} cm = ${border} cm.; Das ist der Rand oben und unten zusammen.`),
+        guess("Wie schmeckt es jetzt?", ["Genau wie vorher", `Kräftiger nach ${s}`, "Wässriger"], up ? 1 : 2),
+        { ...step(`Prüfe nach: Welcher Anteil ist ${s}?`,
+          [text("Vorher sind ", shareGap(a, b), ` ${s}.`), text("Nachher sind ", shareGap(a + k, b + k), ` ${s}.`)],
+          `Wie viele Gläser sind vorher im Krug, wie viele nachher?`,
+          `Vorher ${a} von ${a + b} Gläsern.; Nachher ${a + k} von ${a + b + 2 * k} Gläsern.`),
+          hintRetry: `Nachher sind es mehr ${s} und mehr ${w}. Zähle beides neu.` },
+        { ...step("Warum ist das so?", [reason],
+          "Was für ein Gemisch wird dazugegossen? Wie stark schmeckt es allein?",
+          "Die zugegossenen Gläser sind zur Hälfte das eine und zur Hälfte das andere.; Der Geschmack rückt deshalb in Richtung Hälfte."),
+          hintShow: [strip("Vorher", a, b), strip("Nachher", a + k, b + k)] },
       ],
     };
   }
-  // Stufe 3: Bild und Rahmen haben verschiedene Formate, welches Maß ist begrenzt?
-  const wantWidth = coin(rng);
-  const pick3 = retry(() => {
-    const [a, b] = pick(rng, FORMATS);
-    const [fa, fb] = pick(rng, FORMATS);
-    if (fa * b === fb * a) return null;
-    const k = randInt(rng, 2, 5);
-    // Rahmen im Format fa : fb mit Maßen, die zum Bildformat passen: Breite durch a, Höhe durch b teilbar
-    const W = lcm(fa, a) * randInt(rng, 1, 2);
-    const H = lcm(fb, b) * randInt(rng, 1, 2);
-    if (W / H < 0.9 || W / H > 2.2 || Math.abs(W / H - a / b) < 0.01) return null;
-    if (W > 48 || H > 48 || W < 12 || H < 8) return null;
-    const h1 = (W * b) / a; // Bild füllt die Breite
-    const w2 = (H * a) / b; // Bild füllt die Höhe
-    void k;
-    if ((h1 <= H) !== wantWidth) return null;
-    return { a, b, W, H, h1, w2, widthLimited: h1 <= H };
+  // Stufe 3: aus zwei Krügen auf ein Ziel mischen
+  const middle = randInt(rng, 0, 3) === 0; // manchmal liegt das Ziel genau in der Mitte, dann stimmt „gleich viele“
+  const { i, j, t, n, x } = retry(() => {
+    const i = randInt(rng, 1, 7), j = randInt(rng, i + 2, 9), t = randInt(rng, i + 1, j - 1), n = randInt(rng, 6, 24);
+    const x = (n * (j - t)) / (j - i);
+    return (2 * t === i + j) === middle && Number.isInteger(x) && x >= 2 && n - x >= 2 && (n * t) % 10 === 0 ? { i, j, t, n, x } : null;
   });
-  const { a, b, W, H, h1, w2, widthLimited } = pick3;
-  const wMax = widthLimited ? W : w2;
-  const hMax = widthLimited ? h1 : H;
-  const select = selectM(["die Breite", "die Höhe"], widthLimited ? 0 : 1, (option) => `Prüfe: Wenn das Bild ${option === "die Breite" ? "die Breite" : "die Höhe"} füllt, passt dann auch die andere Seite in den Rahmen?`);
-  select.mistakes = (select.mistakes ?? []).map((m) => ({ ...m, next: `Rechne aus, wie hoch das Bild bei der Breite ${W} cm wäre. Vergleiche mit ${H} cm.` }));
-  const free = widthLimited ? H - hMax : W - wMax;
+  const rat = (v: number) => { const g = gcd(v, 10 - v); return `${v / g} : ${(10 - v) / g}`; };
+  const y = n - x;
+  const juice = (n * t) / 10;
+  const wrongHalf = n % 2 === 0 && x !== n / 2 ? [mk(n / 2, "Gleich viel aus beiden Krügen ergibt die Mitte zwischen den Anteilen. Das Ziel liegt aber nicht in der Mitte.", "Rechne nach, wie viel Saft in deiner Mischung ist.")] : [];
   return {
-    intro: [text(`${name} will ein Bild im Format ${a} : ${b} in einen Rahmen legen. Der Rahmen ist innen ${W} cm breit und ${H} cm hoch. Das Bild soll so groß wie möglich werden, ohne sein Format zu verändern.`)],
+    intro: [text(`In Krug A sind ${s} und ${w} im Verhältnis ${rat(i)} gemischt, in Krug B im Verhältnis ${rat(j)}. ${who} will ${n} Gläser mit dem Verhältnis ${rat(t)}.`)],
     steps: [
-      step("Welches Maß des Rahmens begrenzt das Bild?", [text("Es begrenzt ", select, ".")],
-        `Nimm an, das Bild füllt die ganze Breite ${W} cm. Wie hoch wäre es dann? Passt das in ${H} cm?`,
-        `Füllt das Bild die Breite, ist es ${h1 % 1 === 0 ? h1 : fmt(h1)} cm hoch.; ${widthLimited ? `Das passt in ${H} cm, also begrenzt die Breite.` : `Das ist mehr als ${H} cm, also begrenzt die Höhe.`}`),
-      step("Wie groß ist das größte Bild?", [text("Breite ", num(wMax, { width: 2, unit: "cm", mistakes: [mk(widthLimited ? w2 : W, "Dieses Maß gehört zum anderen Fall. Das Bild darf den Rahmen nicht überragen.", "Das begrenzende Maß passt genau. Rechne nur das andere mit dem Format aus.")] }), ", Höhe ", num(hMax, { width: 2, unit: "cm", mistakes: [mk(widthLimited ? H : h1, "Dieses Maß gehört zum anderen Fall. Das Bild darf den Rahmen nicht überragen.", "Das begrenzende Maß passt genau. Rechne nur das andere mit dem Format aus.")] }), ".")],
-        "Ein Maß passt genau in den Rahmen. Wie bekommst du das andere aus dem Format?",
-        `Das Bild nutzt ${widthLimited ? `die ganze Breite ${W} cm` : `die ganze Höhe ${H} cm`}.; Mit dem Format ${a} : ${b} ist es dann ${wMax} cm breit und ${hMax} cm hoch.`),
-      step(`Wie viel cm bleiben ${widthLimited ? "oben und unten" : "links und rechts"} zusammen frei?`, [text("Es bleiben ", num(free, { width: 2, unit: "cm" }), " frei.")],
-        `Vergleiche ${widthLimited ? `die Höhe ${H} cm des Rahmens mit der Höhe ${hMax} cm des Bildes` : `die Breite ${W} cm des Rahmens mit der Breite ${wMax} cm des Bildes`}.`,
-        `${widthLimited ? `${H} cm − ${hMax} cm` : `${W} cm − ${wMax} cm`} = ${free} cm.; Dieser Rand bleibt frei.`),
+      guess("Aus welchem Krug kommen mehr Gläser?", ["Mehr aus Krug A", "Mehr aus Krug B", "Gleich viele"], x > y ? 0 : x < y ? 1 : 2),
+      { ...step("Wie viele Gläser nimmt man aus jedem Krug?",
+        [text("Aus Krug A ", num(x, { width: 2, mistakes: wrongHalf }), " Gläser, aus Krug B ", num(y, { width: 2, mistakes: n % 2 === 0 && y !== n / 2 ? [mk(n / 2, "Gleich viel aus beiden Krügen trifft das Ziel nicht.", "Rechne nach, wie viel Saft in deiner Mischung ist.")] : [] }), " Gläser.")],
+        `Rechne zuerst den Anteil ${s} für jeden Krug aus, dann für das Ziel. Probiere eine Aufteilung.`,
+        `Krug A enthält ${i}/10 ${s}, Krug B ${j}/10, das Ziel ${t}/10.; ${n} Gläser brauchen ${juice} Gläser ${s}.; ${x} · ${i}/10 + ${y} · ${j}/10 = ${juice}.`),
+        hintRetry: `In ${n} Gläsern sollen ${juice} Gläser ${s} sein. Probiere für Krug A eine Zahl und rechne nach.` },
+    ],
+  };
+}
+
+// ===========================================================================
+// knobel-zwischen: Zoomen zwischen zwei Dezimalzahlen
+
+const dec5 = (v: number) => Number(v.toFixed(6));
+
+/** Lupe: Strecke von lo bis hi mit zehn gleichen Teilen */
+function lupe(lo: string, hi: string): Content {
+  const items: FigureItem[] = [seg([0, 0], [20, 0])];
+  for (let k = 0; k <= 10; k++) items.push(seg([2 * k, k % 10 ? -0.4 : -0.9], [2 * k, k % 10 ? 0.4 : 0.9]));
+  items.push(txt([0, 2.2], lo), txt([20, 2.2], hi));
+  return figure(items, { margin: 2 });
+}
+
+function zwischen(level: Level, rng: Rng): Draft {
+  const dec = level === 1 ? 1 : 2;
+  const place = 10 ** dec;
+  const low = level === 1 ? randInt(rng, 1, 98) / place : level === 2 ? randInt(rng, 11, 997) / place : randInt(rng, 1, 40) - 1 / place;
+  const loV = dec5(low);
+  const hiV = dec5(low + 1 / place);
+  const fx = (v: number, d: number) => v.toFixed(d).replace(".", ",");
+  const opp = pick(rng, NAMES7);
+  const L = fx(loV, dec), H = fx(hiV, dec);
+  /** offene Lücke: irgendeine Zahl echt zwischen a und b */
+  const open = (a: number, b: number, at: string, bt: string): Inline => num(dec5((a + b) / 2), { decimal: true, width: 8, accept: `x > ${a} and x < ${b}`,
+    acceptMessage: `Diese Zahl liegt nicht zwischen ${at} und ${bt}. Vergleiche Stelle für Stelle.`,
+    mistakes: [mk(a, `${at} ist die Grenze selbst. Gesucht ist eine Zahl dazwischen.`, `Hänge an ${at} eine Ziffer an, die nicht 0 ist.`), mk(b, `${bt} ist die Grenze selbst. Gesucht ist eine Zahl dazwischen.`, `Wähle eine Zahl, die etwas kleiner als ${bt} ist.`)] });
+  /** größte Zahl mit höchstens k Nachkommastellen, die kleiner als die obere Grenze ist */
+  const below = (k: number) => dec5(hiV - 10 ** -k);
+  const nearest = (k: number): Step => ({ ...step(`Höchstens ${k} Nachkommastellen sind erlaubt. Welche Zahl unter ${H} liegt dann am nächsten an ${H}?`,
+    [text("Am nächsten liegt ", num(below(k), { decimal: true, width: 8, mistakes: [
+      mk(hiV, `Gesucht ist eine Zahl, die kleiner als ${H} ist.`),
+      mk(below(k - 1), `Mit ${k} Nachkommastellen kommt man noch näher heran.`),
+    ] }), ".")],
+    `Schreibe ${H} mit ${k} Nachkommastellen. Welche Zahl kommt direkt davor?`,
+    `Ein kleinster Schritt mit ${k} Nachkommastellen ist ${fmt(dec5(10 ** -k))}.; ${fx(hiV, k)} − ${fmt(dec5(10 ** -k))} = ${fx(below(k), k)}.`),
+    hintRetry: `Wie groß ist der kleinste Schritt bei ${k} Nachkommastellen? Gehe so viel von ${H} zurück.` });
+  const count = (from: number, ft: string, k: number, digits: number): Step => {
+    const total = Math.round((hiV - from) * 10 ** k) - 1;
+    return { ...step(`Jetzt zählen: Wie viele Zahlen mit höchstens ${k} Nachkommastellen liegen zwischen ${ft} und ${H}?`,
+      [text("Es sind ", num(total, { width: 4, mistakes: [
+        mk(9, "So viele sind es nur, wenn eine einzige Stelle dazukommt.", `Schreibe beide Grenzen mit ${k} Nachkommastellen.`),
+        mk(total + 1, "Eine Grenze ist mitgezählt.", "Zwischen zehn gleichen Teilen liegen nur neun Striche."),
+        mk(total + 2, "Beide Grenzen sind mitgezählt.", "Zähle nur die Zahlen echt dazwischen."),
+      ] }), " Zahlen.")],
+      `Schreibe ${ft} und ${H} mit ${k} Nachkommastellen. Wie viele Schritte liegen dazwischen?`,
+      `Mit ${k} Nachkommastellen heißen die Grenzen ${fx(from, k)} und ${fx(hiV, k)}.; Dazwischen sind ${total + 1} Schritte, also ${total} Zahlen.`),
+      hintRetry: `Jede Stelle mehr teilt jeden Schritt in zehn Teile. Es kommen ${digits} Stellen dazu.` };
+  };
+  const steps: Step[] = [guess(`Wie viele Zahlen liegen zwischen ${L} und ${H}?`, ["Gar keine", "Ungefähr zehn", "Unbegrenzt viele"], 2)];
+  if (level < 3) {
+    steps.push({ ...step(`${opp} behauptet: „Zwischen ${L} und ${H} liegt nichts.“ Nenne eine Zahl dazwischen.`,
+      [lupe(L, H), text("Dazwischen liegt zum Beispiel ", open(loV, hiV, L, H), ".")],
+      "Schreibe beide Grenzen mit einer Stelle mehr. Was liegt dazwischen?",
+      `Schreibe eine Stelle mehr, also ${L}0 und ${H}0.; Mit ${dec + 1} Nachkommastellen findest du hier neun Zahlen, mit mehr Stellen noch viel mehr.`),
+      hintRetry: `Die Lupe zeigt zehn kleine Teile. Wie heißt der fünfte Strich nach ${L}?` });
+  }
+  if (level === 1) {
+    steps.push(nearest(3));
+    steps.push({ ...step(`Wie weit ist diese Zahl noch von ${H} entfernt?`,
+      [text("Der Abstand ist ", num(0.001, { decimal: true, width: 8, mistakes: [mk(0.01, "Prüfe die Stelle: Ist das Tausendstel oder Hundertstel?"), mk(0.0001, "So klein geht es mit drei Nachkommastellen nicht.")] }), ".")],
+      `Rechne ${H} minus deine Zahl. Schreibe beide untereinander.`,
+      `${fx(hiV, 3)} − ${fx(below(3), 3)} = 0,001.; Mit jeder weiteren Stelle wird der Abstand zehnmal so klein.`),
+      hintRetry: `Schreibe ${H} mit drei Nachkommastellen. Welche Stelle unterscheidet die beiden Zahlen am Ende?` });
+  } else if (level === 2) {
+    steps.push(count(loV, L, 4, 2));
+    steps.push(nearest(4));
+  } else {
+    steps.push(nearest(3));
+    steps.push(count(below(3), fx(below(3), 3), 5, 2));
+    steps.push(nearest(5));
+  }
+  const why = choiceM(rng,
+    `An jede solche Zahl kann man noch eine 9 hängen. Sie liegt näher an ${H}.`,
+    [
+      `Sehr viele Neunen ergeben genau ${H}. Deshalb ist ${H} selbst die Zahl davor.`,
+      "Nach ein paar Nachkommastellen ist zwischen den Zahlen kein Platz mehr.",
+      "Eine angehängte 9 macht die Zahl kleiner, weil die neue Stelle sehr klein ist.",
+    ], (o) => o.startsWith("Sehr viele") ? `Ziehe eine Zahl mit vielen Neunen von ${H} ab. Bleibt ein Abstand?`
+      : o.startsWith("Nach ein paar") ? "Denke an die Lupe. Kann man jede Lücke noch einmal vergrößern?"
+        : "Vergleiche 0,9 und 0,99. Welche Zahl ist größer?", 4);
+  steps.push(step(`${opp} sagt: „Mit genug Neunen bin ich bei der letzten Zahl vor ${H}.“ Warum stimmt das nicht?`, [why],
+    "Was ist passiert, als eine Stelle mehr erlaubt war?",
+    `Jede weitere 9 bringt die Zahl näher an ${H}, ein Abstand bleibt trotzdem.; Deshalb gibt es keine letzte Zahl vor ${H}.`));
+  return { intro: [text(`${opp} will nicht glauben, dass zwischen zwei Dezimalzahlen immer noch Platz ist.`)], steps };
+}
+
+// ===========================================================================
+// knobel-bildformat: Bildformate, Rahmen, schwarze Balken
+
+const PHOTOS: [number, number][] = [[3, 2], [4, 3], [5, 4], [5, 3], [7, 5], [8, 5], [7, 4], [9, 7], [11, 8], [7, 6], [13, 10], [16, 9], [9, 5], [6, 5], [11, 9]];
+/** Bildschirm und breiterer Film */
+const SCREENS: [[number, number], [number, number]][] = [
+  [[4, 3], [16, 9]], [[3, 2], [16, 9]], [[5, 4], [3, 2]], [[4, 3], [2, 1]], [[8, 5], [2, 1]], [[1, 1], [4, 3]], [[1, 1], [16, 9]], [[3, 2], [2, 1]], [[5, 4], [16, 9]], [[8, 5], [7, 3]],
+];
+const rect = (x: number, y: number, w: number, h: number, extra: Partial<Extract<FigureItem, { k: "polygon" }>> = {}) => poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], extra);
+const fracGap = (n: number, d: number): Inline => {
+  const [p, q] = reduce(n, d);
+  return { frac: { num: num(p, { width: 3 }), den: num(q, { width: 3 }), reduce: "remark" } };
+};
+
+function bildformat(level: Level, rng: Rng): Draft {
+  const name = pick(rng, NAMES7);
+  if (level === 1) {
+    // Paare, bei denen „größerer Unterschied, größerer Verlust“ in die Irre führt
+    const [more, less] = retry(() => {
+      const x = pick(rng, PHOTOS), y = pick(rng, PHOTOS);
+      return (x[0] - x[1]) / x[0] > (y[0] - y[1]) / y[0] + 0.01 && x[0] - x[1] <= y[0] - y[1] ? [x, y] : null;
+    });
+    const moreFirst = coin(rng);
+    const [a, b] = moreFirst ? more : less;
+    const [c, d] = moreFirst ? less : more;
+    /** quadratisches Feld (9 × 9) mit überstehendem Foto */
+    const photo = (x: number, w: number, h: number, label: string): FigureItem[] => {
+      const over = ((w / h) * 9 - 9) / 2;
+      return [
+        rect(x + over, 0, 9, 9, { color: "accent" }),
+        rect(x, 0, over, 9, { fill: "muted", hatch: "coral" }),
+        rect(x + over + 9, 0, over, 9, { fill: "muted", hatch: "coral" }),
+        rect(x, 0, 9 + 2 * over, 9),
+        txt([x + over + 4.5, 4.5], label),
+      ];
+    };
+    const picture = figure([...photo(0, a, b, "A"), ...photo((a / b) * 9 + 3, c, d, "B")]);
+    const scale = choiceM(rng,
+      "Der Bruchteil bleibt gleich. Alle Längen werden doppelt so groß.",
+      [
+        "Der Bruchteil wird doppelt so groß, weil doppelt so viele Zentimeter wegfallen.",
+        "Der Bruchteil wird halb so groß, weil mehr Platz für das Foto da ist.",
+        "Der Bruchteil wird viermal so groß, weil die Fläche viermal so groß ist.",
+      ], (o) => o.includes("doppelt so groß, weil") ? "Werden auch die Zentimeter des ganzen Fotos mehr?"
+        : o.includes("halb so groß") ? "Das Foto wächst mit dem Feld. Passt dann mehr davon hinein?"
+          : "Vergleiche die abgeschnittene Fläche mit der ganzen Fotofläche. Wie wachsen beide?", 4);
+    return {
+      intro: [text(`${name} hat Foto A im Format ${a} : ${b} und Foto B im Format ${c} : ${d} (Breite zu Höhe). Jedes soll ein quadratisches Feld ganz füllen. Was übersteht, wird abgeschnitten.`)],
+      steps: [
+        guess("Welches Foto verliert den größeren Teil?", ["Foto A", "Foto B", "Beide gleich viel"], moreFirst ? 0 : 1),
+        { ...step("Prüfe nach: Welcher Bruchteil jedes Fotos geht verloren?",
+          [picture, text("Von Foto A gehen ", fracGap(a - b, a), " verloren."), text("Von Foto B gehen ", fracGap(c - d, c), " verloren.")],
+          "Die Höhe passt genau ins Feld. Wie viele Teile der Breite passen dann hinein?",
+          `Von ${a} Teilen der Breite bei Foto A passen ${b} ins Feld, ${a - b} stehen über.; Bei Foto B stehen ${c - d} von ${c} Teilen über.`),
+          hintRetry: "Ein Foto im Format 2 : 1 verliert die Hälfte. Überlege, warum, und übertrage es." },
+        step("Jetzt ist das Feld doppelt so breit und doppelt so hoch. Was passiert mit dem verlorenen Bruchteil?", [scale],
+          "Zeichne das große Feld im Kopf. Wie groß muss das Foto jetzt sein?",
+          "Feld, Foto und abgeschnittene Streifen werden in jeder Richtung doppelt so lang.; Der Anteil an der Breite bleibt deshalb gleich."),
+      ],
+    };
+  }
+  if (level === 2) {
+    const [c, d] = pick(rng, [[16, 9], [2, 1], [7, 3], [12, 5], [9, 5]] as [number, number][]);
+    const boxes = ([[1, 1], [5, 4], [4, 3], [3, 2], [8, 5], [5, 3], [16, 9]] as [number, number][]).filter(([x, y]) => x / y < c / d - 0.01);
+    /** schwarzer Bruchteil bei Film c : d in voller Breite auf einem Bildschirm x : y */
+    const dark = ([x, y]: [number, number]): [number, number] => reduce(c * y - d * x, c * y);
+    const one = pick(rng, boxes);
+    const two = pick(rng, boxes.filter((o) => o !== one));
+    const third = retry(() => {
+      const [fn, fd] = pick(rng, [[1, 3], [1, 4], [1, 5], [1, 6], [1, 10], [2, 5], [1, 2]] as [number, number][]);
+      const [pn, qn] = reduce(c * (fd - fn), d * fd);
+      const used = [one, two].some((o) => { const [x, y] = dark(o); return x === fn && y === fd; });
+      return !used && qn > 1 && pn > qn && pn <= 32 && qn <= 25 ? { fn, fd, pn, qn } : null;
+    });
+    const [n1, d1] = dark(one), [n2, d2] = dark(two);
+    const screen = (x: number, w: number, h: number): FigureItem[] => {
+      const sh = (12 * h) / w, fh = (12 * d) / c;
+      return [
+        rect(x, 0, 12, (sh - fh) / 2, { fill: "muted" }), rect(x, (sh + fh) / 2, 12, (sh - fh) / 2, { fill: "muted" }),
+        rect(x, (sh - fh) / 2, 12, fh, { fill: "accent" }), rect(x, 0, 12, sh),
+        txt([x + 6, sh / 2], w === one[0] && h === one[1] ? "1" : "2"),
+      ];
+    };
+    return {
+      intro: [text(`${name} zeigt einen Film im Format ${c} : ${d} auf zwei Bildschirmen (Breite zu Höhe). Bildschirm 1 hat das Format ${one[0]} : ${one[1]}, Bildschirm 2 das Format ${two[0]} : ${two[1]}. Der Film läuft ganz in der Breite.`)],
+      steps: [
+        guess("Auf welchem Bildschirm ist ein größerer Teil schwarz?", ["Auf Bildschirm 1", "Auf Bildschirm 2"], n1 / d1 > n2 / d2 ? 0 : 1),
+        { ...step("Prüfe nach: Welcher Bruchteil ist schwarz?",
+          [figure([...screen(0, one[0], one[1]), ...screen(15, two[0], two[1])]), text("Auf Bildschirm 1 sind ", fracGap(n1, d1), " schwarz."), text("Auf Bildschirm 2 sind ", fracGap(n2, d2), " schwarz.")],
+          `Denke dir Bildschirm und Film ${c * one[0]} Teile breit. Wie hoch sind dann beide?`,
+          `Bei gleicher Breite vergleicht man nur die Höhen. Der Film hat ${d}/${c} der Breite als Höhe.; Bildschirm 1 hat ${one[1]}/${one[0]}, Bildschirm 2 hat ${two[1]}/${two[0]} der Breite als Höhe.; Schwarz ist der Unterschied, geteilt durch die Bildschirmhöhe.`),
+          hintRetry: "Wähle eine Breite, die sich durch beide Formate gut teilen lässt. Berechne dann die beiden Höhen." },
+        { ...step(`Umgekehrt: Auf einem dritten Bildschirm ist mit demselben Film genau ${third.fn}/${third.fd} schwarz. Welches Format hat er?`,
+          [text("Breite durch Höhe ist ", fracGap(third.pn, third.qn), ".")],
+          `Der Film füllt den Rest der Höhe. Welcher Bruchteil ist das, und wie hoch ist der Film bei ${c} Teilen Breite?`,
+          `Der Film füllt ${third.fd - third.fn}/${third.fd} der Höhe. Er ist ${d} Teile hoch bei ${c} Teilen Breite.; Also sind ${d} Teile genau ${third.fd - third.fn}/${third.fd} der Bildschirmhöhe.; Breite durch Höhe ist ${third.pn}/${third.qn}.`),
+          hintRetry: "Teile die Filmhöhe in so viele gleiche Stücke, wie nicht schwarz sind. Wie viele Stücke hat dann die ganze Höhe?" },
+      ],
+    };
+  }
+  const [[p, q], [c, d]] = pick(rng, SCREENS);
+  // alle Maße ganzzahlig: Bildschirm, Filmhöhe (in voller Breite) und Filmbreite (in voller Höhe)
+  const widths = Array.from({ length: 180 }, (_, k) => k + 1).filter((v) => v >= 12 && v % p === 0 && v % c === 0 && (v * q * c) % (p * d) === 0);
+  const W = pick(rng, widths.slice(0, 4));
+  const H = (W * q) / p;
+  const h = (W * d) / c;
+  const black = H - h;
+  const sw = 12, sh = (12 * q) / p, fh = (12 * d) / c;
+  const barPic = figure([
+    rect(0, 0, sw, (sh - fh) / 2, { fill: "muted" }), rect(0, (sh + fh) / 2, sw, (sh - fh) / 2, { fill: "muted" }),
+    rect(0, (sh - fh) / 2, sw, fh, { fill: "accent" }), rect(0, 0, sw, sh),
+  ]);
+  const intro = `${name} hat einen Bildschirm im Format ${p} : ${q} (${W} cm mal ${H} cm) und einen Film im Format ${c} : ${d}.`;
+  const wf = (H * c) / d; // Film füllt die Höhe
+  const cutPic = figure([
+    rect((14 - 12 * (wf / W)) / 2, 0, 12 * (wf / W), sh, { hatch: "coral", fill: "muted" }),
+    rect(1, 0, 12, sh, { fill: "accent" }),
+  ], { margin: 1 });
+  const reason = choiceX(rng,
+    "Film und Bildschirm passen beide Male gleich zusammen. Nur ist einmal die Breite voll, einmal die Höhe.",
+    [
+      "Die schwarzen Balken und die abgeschnittenen Streifen sind immer gleich viele cm breit.",
+      "Das ist Zufall. Bei anderen Formaten sind die beiden Anteile verschieden groß.",
+      "Ein Film im Bildschirm kann nie mehr als diesen einen Anteil verlieren, egal wie er läuft.",
+    ], (o) => o.startsWith("Die schwarzen") ? "Vergleiche die Zentimeter: Die Balken und die Streifen liegen an verschiedenen Seiten."
+      : o.startsWith("Das ist Zufall") ? "Probiere zwei andere Formate aus. Was passiert?"
+        : "Läuft der Film viel breiter als der Bildschirm, verliert man mehr. Die Frage ist, warum beide Fälle gleich sind.",
+    () => "Überlege, wie sich Breite und Höhe in den beiden Bildern verhalten.", 4);
+  return {
+    intro: [text(`${intro} Entweder läuft er ganz (schwarze Balken) oder er füllt die ganze Höhe und wird an den Seiten abgeschnitten.`)],
+    steps: [
+      guess("Was ist größer: der schwarze Teil des Bildschirms oder der abgeschnittene Teil des Films?", ["Der schwarze Teil", "Der abgeschnittene Teil", "Beide sind gleich groß"], 2),
+      { ...step("Erst mit Balken: Welcher Bruchteil des Bildschirms ist schwarz?",
+        [barPic, text("Schwarz sind ", fracGap(black, H), ".")],
+        "Wie hoch ist der Film, wenn er die ganze Breite füllt?",
+        `Der Film ist ${h} cm hoch.; ${black} cm von ${H} cm sind ${reduce(black, H)[0]}/${reduce(black, H)[1]}.`),
+        hintRetry: `Berechne die Filmhöhe bei Breite ${W} cm. Vergleiche mit ${H} cm.` },
+      { ...step("Jetzt füllt der Film die Höhe: Welcher Bruchteil des Films wird abgeschnitten?",
+        [cutPic, text("Abgeschnitten werden ", fracGap(wf - W, wf), " des Films.")],
+        "Wie breit ist der Film, wenn er die ganze Höhe füllt?",
+        `Der Film ist ${wf} cm breit, der Bildschirm ${W} cm.; ${wf - W} cm von ${wf} cm sind ${reduce(wf - W, wf)[0]}/${reduce(wf - W, wf)[1]}.`),
+        hintRetry: `Berechne die Filmbreite bei Höhe ${H} cm. Vergleiche mit ${W} cm.` },
+      step("Vergleiche beide Ergebnisse. Warum ist das so?", [reason],
+        "Denke den Film einmal kleiner und einmal größer. Was bleibt an den Formen gleich?",
+        "In beiden Bildern ist eine Seite voll. Auf der anderen Seite stehen Film und Bildschirm im selben Verhältnis.; Deshalb ist der verlorene Anteil gleich."),
     ],
   };
 }
 
 // ===========================================================================
 
-void shuffle;
 export const k6Knobel1Blocks: BlockDef[] = [
   block("knobel-aegypt", ALL, aegypt),
   block("knobel-wunderbruch", ALL, wunderbruch),

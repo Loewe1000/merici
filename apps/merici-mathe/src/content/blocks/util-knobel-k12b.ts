@@ -38,3 +38,25 @@ export function poolChoice(rng: Rng, rights: string[], wrongs: PO[], count = 4, 
   }
   return choiceOf(rng, right, picked, row);
 }
+
+/**
+ * Vermutung ohne Wertung (choice free): jede Wahl ist richtig, die nächsten Schritte prüfen sie. Die Reihenfolge der
+ * Optionen bleibt, wie übergeben (natürlich sortiert).
+ */
+export function vermute(frage: string, options: string[], hint: string, content: Content[] = []): Step {
+  return S(`Vermute zuerst: ${frage}`, [...content, { t: "choice", options, answer: [0], free: true }], hint,
+    "Hier gibt es kein Richtig oder Falsch. Tippe auf das, was dir am wahrscheinlichsten vorkommt.",
+    [wl("Vermutung", "Ob deine Vermutung stimmt, zeigen die nächsten Schritte.")]);
+}
+
+/**
+ * Mehrfachauswahl „alle antippen, die passen“: richtige und falsche Aussagen gemischt. Jede falsche hat ihre eigene
+ * Meldung, vergessene richtige bekommen die gemeinsame Meldung `vergessen`.
+ */
+export function mehrfach(rng: Rng, rights: string[], wrongs: PO[], vergessen: string, row = 0): Extract<Content, { t: "choice" }> {
+  const all = shuffle(rng, [...rights.map((text) => ({ text, ok: true, message: vergessen })), ...wrongs.map((w) => ({ ...w, ok: false }))]);
+  return {
+    t: "choice", multiple: true, options: all.map((o) => o.text), answer: all.flatMap((o, i) => (o.ok ? [i] : [])),
+    mistakes: all.map((o, i) => ({ option: i, message: o.message, row })),
+  };
+}

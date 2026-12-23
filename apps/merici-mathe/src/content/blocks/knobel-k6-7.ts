@@ -3,7 +3,7 @@
 // Auswahl mit eigener Rückmeldung je falscher Option.
 
 import type { BlockDef, Content, Inline, Level, NumberGap, Rng } from "../types";
-import { coin, type Draft, fmt, mk as mk0, pick, randInt, retry, shuffle, step, text } from "./util-f7-k3a";
+import { type Draft, fmt, mk as mk0, pick, randInt, retry, sample, shuffle, step, text } from "./util-f7-k3a";
 import { choiceM } from "./util-f7-k3b";
 import { gq, num, Q } from "./util-f7-k3b";
 
@@ -52,6 +52,8 @@ function datensatz(level: Level, rng: Rng): Draft {
       w.push(w[3] + randInt(rng, 2, 8));
       if (sumOf(w) % 5 !== 0) return null;
       if (pairCount(w[0], w[2], w[2], w[4], w[1] + w[3]) < 3) return null;
+      // die kleinste mögliche erste Lücke soll nicht einfach die erste Zahl sein
+      if (w[1] + w[3] - w[4] <= w[0]) return null;
       return w;
     });
     const mean = sumOf(v) / 5;
@@ -64,17 +66,17 @@ function datensatz(level: Level, rng: Rng): Draft {
       sum: { group: "d", total: s, message: wrongSum },
     });
     return {
-      intro: [text(`Fünf Zahlen stehen der Größe nach geordnet in einer Reihe. Ihr Mittelwert ist ${fmt(mean)}. Zwei Zahlen fehlen.`)],
+      intro: [text(`Fünf Kinder haben Muscheln gesammelt. Die Anzahlen stehen der Größe nach geordnet, ihr Mittelwert ist ${fmt(mean)}. Zwei Zettel sind nass geworden und unlesbar.`)],
       steps: [
         { ...step("Setze zwei Zahlen so ein, dass die Reihe geordnet bleibt und der Mittelwert stimmt. Es gibt mehrere Lösungen.",
           [text(`${fmt(v[0])}, `, gapAt(1), `, ${fmt(v[2])}, `, gapAt(3), `, ${fmt(v[4])}`)],
           `Der Mittelwert ist ${fmt(mean)}. Wie groß ist dann die Summe aller fünf Zahlen?`,
           `Die Summe aller fünf Zahlen ist 5 · ${fmt(mean)} = ${fmt(5 * mean)}.; Die drei bekannten Zahlen ergeben ${fmt(v[0] + v[2] + v[4])}, für die beiden Lücken bleiben ${fmt(s)}.; Zum Beispiel ${fmt(v[1])} und ${fmt(v[3])}.`),
           hintRetry: `Die drei bekannten Zahlen ergeben zusammen ${fmt(v[0] + v[2] + v[4])}. Wie viel bleibt dann für die beiden Lücken zusammen?` },
-        step(`Setze für die erste Lücke jetzt ${fmt(v[1] + 1)} ein. Der Mittelwert soll gleich bleiben. Wie groß ist dann die zweite Lücke?`,
-          [text(`${fmt(v[0])}, ${fmt(v[1] + 1)}, ${fmt(v[2])}, `, num(v[3] - 1, { width: 3, mistakes: [mk(v[3] + 1, "Wenn die erste Lücke wächst, darf die zweite nicht auch wachsen. Die Summe aller Zahlen bleibt gleich.", "Rechne: Wie viel mehr ist die erste Lücke geworden? Um genau so viel muss die zweite kleiner werden."), mk(v[3], "Die zweite Lücke bleibt so nicht stehen. Die Summe würde dann um 1 größer.", "Vergleiche die neue Summe der beiden Lücken mit der alten.")] }), `, ${fmt(v[4])}`)],
-          "Der Mittelwert bleibt gleich, wenn die Summe gleich bleibt. Was passiert mit der Summe, wenn nur die erste Lücke wächst?",
-          `Die Summe der beiden Lücken war ${fmt(s)}.; Die erste Lücke ist jetzt ${fmt(v[1] + 1)}, also bleiben für die zweite ${fmt(s)} − ${fmt(v[1] + 1)} = ${fmt(v[3] - 1)}.`),
+        step("Wie klein kann die Zahl in der ersten Lücke höchstens werden? Gesucht ist die kleinste, die noch passt.",
+          [text("Die kleinste passende Zahl ist ", num(s - v[4], { width: 3, mistakes: [mk(v[0], `Rechne mit ${fmt(v[0])} die zweite Lücke aus. Passt sie dann noch in die Reihe?`, "Die beiden Lücken haben eine feste Summe. Wie groß darf die zweite höchstens sein?")] }), ".")],
+          "Wird die erste Lücke kleiner, muss die zweite größer werden. Wie groß darf die höchstens sein?",
+          `Die beiden Lücken ergeben zusammen ${fmt(s)}.; Die zweite Lücke ist höchstens ${fmt(v[4])}.; Für die erste bleiben mindestens ${fmt(s)} − ${fmt(v[4])} = ${fmt(s - v[4])}.`),
       ],
     };
   }
@@ -94,9 +96,10 @@ function datensatz(level: Level, rng: Rng): Draft {
     const mean = sumOf(v) / 6;
     const median = (v[2] + v[3]) / 2;
     const known = v[0] + v[1] + v[3] + v[5];
-    const range = v[5] - v[0];
+    const top = v[4] + v[5];
+    const half = Math.ceil(top / 2);
     return {
-      intro: [text(`Sechs Zahlen stehen der Größe nach geordnet in einer Reihe. Ihr Mittelwert ist ${fmt(mean)}, ihr Median ist ${fmt(median)}. Zwei Zahlen fehlen.`)],
+      intro: [text(`Detektivfall: Sechs Kinder haben Sammelkarten gezählt. Die Anzahlen stehen der Größe nach geordnet, ihr Mittelwert ist ${fmt(mean)}, ihr Median ${fmt(median)}. Zwei Zahlen hat jemand weggewischt.`)],
       steps: [
         { ...step("Finde die beiden fehlenden Zahlen.",
           [text(`${fmt(v[0])}, ${fmt(v[1])}, `, num(v[2], { width: 3, mistakes: [mk(median, "Der Median ist der Mittelwert der beiden mittleren Zahlen. Die gesuchte Zahl ist nicht selbst der Median.")] }),
@@ -104,9 +107,12 @@ function datensatz(level: Level, rng: Rng): Draft {
           "Der Median ist der Mittelwert der beiden mittleren Zahlen. Eine davon kennst du. Welche Zahl muss die andere sein?",
           `Der Median ${fmt(median)} liegt in der Mitte von ${fmt(v[2])} und ${fmt(v[3])}, also ist die dritte Zahl 2 · ${fmt(median)} − ${fmt(v[3])} = ${fmt(v[2])}.; Die Summe aller sechs Zahlen ist 6 · ${fmt(mean)} = ${fmt(6 * mean)}.; Die fünfte Zahl ist ${fmt(6 * mean)} − ${fmt(known + v[2])} = ${fmt(v[4])}.`),
           hintRetry: `Die vier bekannten Zahlen und die dritte Zahl ergeben zusammen ${fmt(known + v[2])}. Wie groß ist die Summe aller sechs Zahlen?` },
-        step("Bestimme die Spannweite der Reihe.", [text("Die Spannweite ist ", num(range, { width: 3, mistakes: [mk(v[5] - v[1], "Die Spannweite ist der Abstand zwischen der kleinsten und der größten Zahl.")] }), ".")],
-          "Welche Zahl ist die kleinste, welche die größte?",
-          `Die Spannweite ist ${fmt(v[5])} − ${fmt(v[0])} = ${fmt(range)}.`),
+        step("Jetzt wird auch die größte Zahl weggewischt. Median, Mittelwert und die anderen Zahlen bleiben. Wie groß kann die größte Zahl höchstens und mindestens sein?",
+          [text(`${fmt(v[0])}, ${fmt(v[1])}, ${fmt(v[2])}, ${fmt(v[3])}, ?, ?`),
+            text("Höchstens ", num(top - v[3], { width: 3, mistakes: [mk(top, "Dann bliebe für die fünfte Zahl nichts übrig. Wie klein darf sie höchstens sein?", "Die fünfte Zahl steht rechts von der vierten. Sie darf nicht kleiner sein.")] }), "."),
+            text("Mindestens ", num(half, { width: 3, mistakes: [mk(v[3], "Rechne die fünfte Zahl dazu aus. Ist sie dann noch kleiner als die größte?", "Die beiden letzten Zahlen haben eine feste Summe.")] }), ".")],
+          "Wie viel ergeben die beiden letzten Zahlen zusammen? Wie dürfen sie sich diese Summe teilen?",
+          `Die beiden letzten Zahlen ergeben zusammen ${fmt(top)}.; Die fünfte ist mindestens ${fmt(v[3])}, also ist die größte höchstens ${fmt(top)} − ${fmt(v[3])} = ${fmt(top - v[3])}.; Die größte ist nie kleiner als die fünfte, also mindestens ${fmt(half)}.`),
       ],
     };
   }
@@ -130,7 +136,7 @@ function datensatz(level: Level, rng: Rng): Draft {
     sum: { group: "d", total: total - a, message: wrongSum },
   });
   return {
-    intro: [text(`Fünf Zahlen stehen der Größe nach geordnet in einer Reihe. Die kleinste Zahl ist ${fmt(a)}. Die Spannweite ist ${fmt(R)}, der Median ist ${fmt(med)} und der Mittelwert ist ${fmt(mean)}.`)],
+    intro: [text(`Fünf Kinder haben Steine übers Wasser springen lassen und die Sprünge gezählt, der Größe nach geordnet. Die kleinste Zahl ist ${fmt(a)}. Die Spannweite ist ${fmt(R)}, der Median ist ${fmt(med)} und der Mittelwert ist ${fmt(mean)}.`)],
     steps: [
       { ...step("Finde die vier übrigen Zahlen. Es gibt mehrere Lösungen.",
         [text(`${fmt(a)}, `,
@@ -145,302 +151,176 @@ function datensatz(level: Level, rng: Rng): Draft {
         [text(`${fmt(a)}, ${fmt(v1 + 1)}, ${fmt(med)}, `, num(v3 - 1, { width: 3, mistakes: [mk(v3 + 1, "Wenn die zweite Zahl wächst, darf die vierte nicht auch wachsen. Die Summe aller Zahlen bleibt gleich.", "Um wie viel ist die zweite Zahl größer geworden? Um genau so viel muss die vierte kleiner werden."), mk(v3, "Die vierte Zahl bleibt so nicht stehen. Die Summe würde dann um 1 größer.", "Vergleiche die neue Summe der beiden Zahlen mit der alten.")] }), `, ${fmt(max)}`)],
         "Median und größte Zahl sind festgelegt. Was bleibt gleich, wenn der Mittelwert gleich bleibt?",
         `Die zweite und die vierte Zahl ergaben zusammen ${fmt(v1 + v3)}.; Die zweite ist jetzt ${fmt(v1 + 1)}, also ist die vierte ${fmt(v1 + v3)} − ${fmt(v1 + 1)} = ${fmt(v3 - 1)}.`),
+      step("Kleinste Zahl, Median und Spannweite bleiben. Wie groß kann der Mittelwert höchstens werden?",
+        [text("Höchstens ", ngap((a + 2 * med + 2 * max) / 5, { mistakes: [mk(max, "Nicht alle Zahlen dürfen so groß sein: Die kleinste Zahl und der Median liegen fest.", "Schreibe die fünf Plätze auf und setze in jeden die größte Zahl, die dort erlaubt ist.")] }), ".")],
+        "Wie groß darf die zweite Zahl höchstens sein, wie groß die vierte?",
+        `Am größten wird die Summe mit ${fmt(a)}, ${fmt(med)}, ${fmt(med)}, ${fmt(max)}, ${fmt(max)}.; Der Mittelwert ist dann ${fmt(a + 2 * med + 2 * max)} : 5 = ${fmt((a + 2 * med + 2 * max) / 5)}.`),
     ],
   };
 }
 
 // ===========================================================================
-// knobel-zwei-wuerfel: Wie viele der 36 Würfelpaare?
-
-type EvKind = "sum" | "diff" | "prod";
-interface Ev { kind: EvKind; value: number }
-
-const pairHit = (ev: Ev, a: number, b: number) =>
-  ev.kind === "sum" ? a + b === ev.value : ev.kind === "diff" ? Math.abs(a - b) === ev.value : a * b === ev.value;
-
-function countEv(ev: Ev): number {
-  let n = 0;
-  for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) if (pairHit(ev, a, b)) n++;
-  return n;
-}
-/** Paare ohne Rücksicht auf die Reihenfolge (2 und 5 gleich 5 und 2) */
-function countUnordered(ev: Ev): number {
-  let n = 0;
-  for (let a = 1; a <= 6; a++) for (let b = a; b <= 6; b++) if (pairHit(ev, a, b)) n++;
-  return n;
-}
-const evText = (ev: Ev) =>
-  ev.kind === "sum" ? `Die Augensumme ist ${ev.value}.` : ev.kind === "diff" ? `Der Unterschied der beiden Augenzahlen ist ${ev.value}.` : `Das Produkt der beiden Augenzahlen ist ${ev.value}.`;
-const evShort = (ev: Ev) =>
-  ev.kind === "sum" ? `Augensumme ${ev.value}` : ev.kind === "diff" ? `Unterschied ${ev.value}` : `Produkt ${ev.value}`;
+// knobel-zwei-wuerfel: Ist das Würfelspiel fair?
 
 const DIE_GRID: Content = {
   t: "chance",
   devices: [{ k: "outcomes", rows: ["1", "2", "3", "4", "5", "6"], cols: ["1", "2", "3", "4", "5", "6"], rowName: "roter Würfel", colName: "blauer Würfel", cells: "none" }],
 };
 
-function randEv(rng: Rng, kinds: EvKind[]): Ev {
-  return retry(() => {
-    const kind = pick(rng, kinds);
-    const value = kind === "sum" ? randInt(rng, 3, 11) : kind === "diff" ? randInt(rng, 0, 4) : pick(rng, [4, 6, 8, 9, 10, 12, 15, 16, 18, 20, 24, 30]);
-    const ev = { kind, value };
-    const c = countEv(ev);
-    return c >= 2 && c <= 8 ? ev : null;
-  });
-}
+const guess = (question: string, options: string[], answer: number) =>
+  step(`Vermute zuerst: ${question}`, [{ t: "choice", options, answer: [answer], free: true } as Content],
+    "Hier zählt deine Vermutung. Du prüfst sie gleich.", "Im nächsten Schritt siehst du, was stimmt.");
 
-function countGap(ev: Ev, extra: Partial<NumberGap> = {}): NumberGap {
-  const total = countEv(ev);
-  const unordered = countUnordered(ev);
-  const mistakes = [];
-  if (unordered !== total) mistakes.push(mk(unordered, "Der rote und der blaue Würfel sind verschieden. Das Paar rot 2 und blau 5 ist ein anderes Paar als rot 5 und blau 2. Zähle beide.", "Zähle jedes Paar einzeln, auch wenn dieselben Augenzahlen vertauscht vorkommen."));
-  return num(total, { width: 2, mistakes, ...extra });
-}
+const PAIRS: [number, number][] = [];
+for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) PAIRS.push([a, b]);
+const sumWays = (s: number) => PAIRS.filter(([a, b]) => a + b === s).length;
+
+interface Game { rule: string; anna: (a: number, b: number) => boolean }
+const listSums = (v: number[]) => `${v.slice(0, -1).join(", ")} oder ${v[v.length - 1]}`;
+const sumGame = (sums: number[]): Game => ({ rule: `Anna gewinnt bei der Augensumme ${listSums(sums)}. Ben gewinnt bei allen anderen Summen.`, anna: (a, b) => sums.includes(a + b) });
+const GAMES1: Game[] = [[5, 6, 7, 8], [6, 7, 8], [4, 6, 7, 8], [5, 7, 9], [6, 7, 8, 9], [2, 3, 4, 10, 11, 12]].map(sumGame);
+const GAMES2: Game[] = [
+  { rule: "Anna gewinnt, wenn das Produkt der Augenzahlen gerade ist. Ben gewinnt, wenn es ungerade ist.", anna: (a, b) => (a * b) % 2 === 0 },
+  { rule: "Anna gewinnt, wenn die Augensumme gerade ist. Ben gewinnt, wenn sie ungerade ist.", anna: (a, b) => (a + b) % 2 === 0 },
+  { rule: "Anna gewinnt, wenn sich die Augenzahlen um 0, 1 oder 2 unterscheiden. Ben gewinnt bei 3, 4 oder 5.", anna: (a, b) => Math.abs(a - b) <= 2 },
+  { rule: "Anna gewinnt, wenn die Augensumme durch 3 teilbar ist. Ben gewinnt sonst.", anna: (a, b) => (a + b) % 3 === 0 },
+  { rule: "Anna gewinnt, wenn mindestens ein Würfel eine 5 oder 6 zeigt. Ben gewinnt sonst.", anna: (a, b) => a >= 5 || b >= 5 },
+];
+
+const WHO = ["Anna gewinnt öfter", "Ben gewinnt öfter", "Das Spiel ist fair"];
+const verdictOf = (anna: number) => (anna > 18 ? 0 : anna < 18 ? 1 : 2);
+const pairList = (game: Game) => PAIRS.filter(([a, b]) => game.anna(a, b)).map(([a, b]) => `${a}|${b}`).join(", ");
 
 function wuerfel(level: Level, rng: Rng): Draft {
-  const starts = ["Zwei Würfel werden geworfen, ein roter und ein blauer.", "Lea wirft einen roten und einen blauen Würfel.", "Bei einem Brettspiel werden ein roter und ein blauer Würfel geworfen."];
-  const intro = [text(`${pick(rng, starts)} Jedes der 36 Felder im Raster ist ein Paar, zum Beispiel rot 2 und blau 5.`), DIE_GRID];
-  if (level === 1 && coin(rng, 0.5)) {
-    const ev = retry(() => {
-      const kind: EvKind = coin(rng) ? "diff" : "prod";
-      const value = kind === "diff" ? randInt(rng, 0, 4) : pick(rng, [4, 6, 8, 9, 10, 12, 15, 16, 18, 20, 24, 30]);
-      return { kind, value } as Ev;
-    });
-    const c = countEv(ev);
-    return {
-      intro,
-      steps: [
-        { ...step(`${evText(ev)} Wie viele der 36 Paare gehören dazu?`, [text("Es gibt ", countGap(ev), " solche Paare.")],
-          "Welche Augenzahl muss der blaue Würfel zeigen, wenn der rote eine 1 zeigt? Probiere dann die anderen roten Augenzahlen.",
-          c === 1 ? `Es passt nur das Paar ${shufflePairs(ev)[0]}.; Das ist 1 Paar.` : `Die Paare sind ${shufflePairs(ev).join(", ")}.; Das sind ${c} Paare.`),
-          hintRetry: "Gehe die Augenzahlen des roten Würfels von 1 bis 6 durch. Passt zu jeder eine blaue Augenzahl?" },
-        step("Wie viele der 36 Paare gehören nicht dazu?", [text("Es gibt ", num(36 - c, { width: 2, mistakes: [mk(c, "Das sind die Paare, die dazugehören. Gefragt sind die anderen.")] }), " andere Paare.")],
-          "Alle Paare zusammen sind 36. Wie viele hast du in Schritt 1 gefunden?",
-          `36 − ${c} = ${36 - c}.; Diese Paare gehören nicht zum Ereignis.`),
-        step("Wie groß ist der Anteil der Paare, die dazugehören? Gib ihn als gekürzten Bruch an.", [text("Der Anteil ist ", gq(Q(c, 36), "frac"), ".")],
-          "Der Anteil ist die Zahl der Paare durch 36. Wie viele Paare hast du in Schritt 1 gefunden?",
-          `Der Anteil ist ${c}/36${Q(c, 36).d !== 36 ? `, gekürzt ${Q(c, 36).n}/${Q(c, 36).d}` : ""}.`),
-      ],
-    };
+  if (level < 3) {
+    const game = pick(rng, level === 1 ? GAMES1 : GAMES2);
+    const anna = PAIRS.filter(([a, b]) => game.anna(a, b)).length;
+    const v = verdictOf(anna);
+    const verdict = step("Ist das Spiel fair?", [text(pickSelect(rng, WHO, v, () => "Vergleiche, wie viele der 36 Paare zu Anna und wie viele zu Ben gehören."))],
+      "Wie viele der 36 Paare bleiben für Ben?", `Anna hat ${anna} Paare, Ben hat ${36 - anna}.; ${WHO[v]}.`);
+    const count = step("Färbe in Gedanken Annas Felder im Raster. Wie viele sind es?",
+      [text("Anna gewinnt bei ", num(anna, { width: 2, mistakes: [mk(36 - anna, "Das sind die Felder von Ben.")] }), " Paaren.")],
+      "Gehe das Raster Zeile für Zeile durch. Rot 2 und blau 5 ist ein anderes Paar als rot 5 und blau 2.",
+      `Annas Paare sind ${pairList(game)}.; Das sind ${anna} Paare.`);
+    const steps = [guess("Wer gewinnt öfter?", WHO, v), count, verdict];
+    if (level === 2) {
+      const f = Q(anna, 36);
+      steps.push(step("Welcher Anteil aller Würfe gewinnt für Anna? Kürze den Bruch.", [text("Der Anteil ist ", gq(f, "frac"), ".")],
+        "Teile die Zahl von Annas Paaren durch alle Paare.", `${anna}/36${f.d !== 36 ? ` = ${f.n}/${f.d}` : ""}.`));
+    }
+    return { intro: [text(`Anna und Ben werfen einen roten und einen blauen Würfel. ${game.rule}`), DIE_GRID], steps };
   }
-  if (level === 1) {
-    const s = pick(rng, [2, 3, 4, 5, 6, 8, 9, 10, 11, 12]);
-    const ev: Ev = { kind: "sum", value: s };
-    const partner = 14 - s;
-    return {
-      intro,
-      steps: [
-        { ...step(`Wie viele der 36 Paare haben die Augensumme ${s}?`, [text("Es gibt ", countGap(ev), " solche Paare.")],
-          `Welche Augenzahl muss der blaue Würfel zeigen, wenn der rote eine 1 zeigt? Probiere dann die anderen roten Augenzahlen.`,
-          countEv(ev) === 1 ? `Nur das Paar ${shufflePairs(ev)[0]} hat die Augensumme ${s}.; Das ist 1 Paar.` : `Die Paare mit Augensumme ${s} sind ${shufflePairs(ev).join(", ")}.; Das sind ${countEv(ev)} Paare.`),
-          hintRetry: `Gehe die Augenzahlen des roten Würfels von 1 bis 6 durch. Passt zu jeder eine blaue Augenzahl?` },
-        step(`Die Augensumme ${s} hat genau so viele Paare wie eine andere Augensumme. Welche?`,
-          [text("Die Augensumme ist ", num(partner, { width: 2, mistakes: [mk(s, "Gesucht ist eine andere Augensumme."), mk(partner + 1, "Zähle die Paare dieser Augensumme noch einmal. Hat sie wirklich genauso viele?"), mk(partner - 1, "Zähle die Paare dieser Augensumme noch einmal. Hat sie wirklich genauso viele?")] }), ".")],
-          `Zähle die Paare einiger anderer Augensummen. Welche hat ebenfalls ${countEv(ev)} ${countEv(ev) === 1 ? "Paar" : "Paare"}?`,
-          `Ersetzt man in jedem Paar jede Augenzahl x durch 7 − x, entsteht ein Paar mit der Summe 14 − ${s} = ${partner}.; Beide Summen haben ${countEv(ev)} ${countEv(ev) === 1 ? "Paar" : "Paare"}.`),
-        step(`Die Augensumme 7 kommt am häufigsten vor. Wie viele Paare mehr als die Augensumme ${s} hat sie?`,
-          [text("Die Augensumme 7 hat ", num(6 - countEv(ev), { width: 2, mistakes: [mk(6, "Das ist die Zahl der Paare der Augensumme 7. Gefragt ist der Unterschied zu den Paaren der Augensumme " + s + ".", `Ziehe die Zahl deiner Paare für die Augensumme ${s} von der Zahl der Paare für die Augensumme 7 ab.`)] }), 6 - countEv(ev) === 1 ? ` Paar mehr als die Augensumme ${s}.` : ` Paare mehr als die Augensumme ${s}.`)],
-          `Zähle die Paare der Augensumme 7 und ziehe die Paare der Augensumme ${s} ab.`,
-          `Die Augensumme 7 hat 6 Paare, die Augensumme ${s} hat ${countEv(ev)} ${countEv(ev) === 1 ? "Paar" : "Paare"}.; Der Unterschied ist 6 − ${countEv(ev)} = ${6 - countEv(ev)}.`),
-      ],
-    };
-  }
-  if (level === 2) {
-    const ev = randEv(rng, ["sum", "diff", "prod"]);
-    const total = countEv(ev);
-    const frac = Q(total, 36);
-    return {
-      intro,
-      steps: [
-        { ...step(`${evText(ev)} Wie viele der 36 Paare gehören dazu?`, [text("Es gibt ", countGap(ev), " solche Paare.")],
-          ev.kind === "diff" ? "Der Unterschied ist die größere minus die kleinere Augenzahl. Welche Augenzahl muss der blaue Würfel zeigen, wenn der rote eine 1 zeigt?"
-            : ev.kind === "prod" ? "Welche Augenzahlen ergeben mit der 1 des roten Würfels dieses Produkt? Probiere alle Augenzahlen für den roten Würfel durch."
-              : "Welche Augenzahl muss der blaue Würfel zeigen, wenn der rote eine 1 zeigt? Probiere alle Augenzahlen für den roten Würfel durch.",
-          `Die Paare sind ${shufflePairs(ev).join(", ")}.; Das sind ${total} Paare.`),
-          hintRetry: "Gehe die roten Augenzahlen von 1 bis 6 durch. Suche zu jeder die passenden blauen." },
-        step("Wie groß ist der Anteil dieser Paare an allen 36 Paaren? Gib ihn als gekürzten Bruch an.", [text("Der Anteil ist ", gq(frac, "frac"), ".")],
-          `Der Anteil ist die Zahl der Paare durch 36. Wie viele Paare hast du in Schritt 1 gefunden?`,
-          `Der Anteil ist ${total}/36${frac.d !== 36 ? `, gekürzt ${frac.n}/${frac.d}` : ""}.`),
-      ],
-    };
-  }
-  // Stufe 3: zwei Ereignisse vergleichen
-  const { a, b } = retry(() => {
-    const e1 = randEv(rng, ["sum", "diff", "prod"]);
-    const e2 = randEv(rng, ["sum", "diff", "prod"]);
-    if (e1.kind === e2.kind) return null;
-    if (countEv(e1) === countEv(e2) && rng() < 0.2) return null;
-    return { a: e1, b: e2 };
+  // Stufe 3: das Spiel fair machen
+  const { extra, pairs } = retry(() => {
+    const extra = pick(rng, [4, 5, 6, 8, 9, 10]);
+    const missing = 18 - sumWays(7) - sumWays(extra);
+    const pairs: [number, number][] = [];
+    for (let x = 2; x <= 12; x++) for (let y = x + 1; y <= 12; y++) if (![7, extra].includes(x) && ![7, extra].includes(y) && sumWays(x) + sumWays(y) === missing) pairs.push([x, y]);
+    return pairs.length >= 2 ? { extra, pairs } : null;
   });
-  const ca = countEv(a);
-  const cb = countEv(b);
-  const labels = [evShort(a), evShort(b)];
-  const options = ["Das erste Ereignis kommt öfter vor", "Das zweite Ereignis kommt öfter vor", "Beide kommen gleich oft vor"];
-  const verdictAt = ca > cb ? 0 : ca < cb ? 1 : 2;
-  const diffGap = Math.abs(ca - cb);
+  const missing = 18 - sumWays(7) - sumWays(extra);
+  const chosen = sample(rng, pairs, 2);
+  const set: Content = {
+    t: "solset", pairs: true, fields: 2, noEmpty: true, allLabel: false, signed: false, lead: "Zwei Möglichkeiten:",
+    answer: chosen, accept: pairs.map(([x, y]) => `x = ${x} and y = ${y}`).join(" or "),
+  } as Content;
   return {
-    intro: [...intro, text(`${evText(a)} Das ist das erste Ereignis. ${evText(b)} Das ist das zweite Ereignis.`)],
+    intro: [text(`Anna und Ben werfen zwei Würfel und bilden die Augensumme. Anna bekommt schon die 7 und die ${extra}. Sie darf noch genau zwei weitere Summen wählen. Ben bekommt alle übrigen.`), DIE_GRID],
     steps: [
-      { ...step("Wie viele der 36 Paare gehören zu jedem Ereignis?", [text("Zum ersten Ereignis gehören ", countGap(a), " Paare."), text("Zum zweiten Ereignis gehören ", countGap(b), " Paare.")],
-        "Suche die Paare getrennt für jedes Ereignis. Gehe die Augenzahlen des roten Würfels von 1 bis 6 durch.",
-        `Zu „${labels[0]}“ gehören ${ca} Paare, zu „${labels[1]}“ gehören ${cb} Paare.`),
-        hintRetry: "Schreibe erst alle Paare des ersten Ereignisses auf, dann die des zweiten. Rot 2 und blau 5 ist ein anderes Paar als rot 5 und blau 2." },
-      step("Welches Ereignis kommt öfter vor?", [text(pickSelect(rng, options, verdictAt, () => "Vergleiche die beiden Anzahlen aus Schritt 1 noch einmal. Ist eine größer?"))],
-        "Vergleiche die beiden Anzahlen aus Schritt 1.", `${labels[0]} hat ${ca} Paare, ${labels[1]} hat ${cb} Paare.`),
-      step("Um wie viele Paare unterscheiden sich die beiden Ereignisse?", [text("Der Unterschied beträgt ", num(diffGap, { width: 2, mistakes: [mk(ca + cb, "Gefragt ist der Unterschied, nicht die Summe.")] }), " Paare.")],
-        "Ziehe die kleinere Anzahl von der größeren ab.", `Der Unterschied ist ${Math.max(ca, cb)} − ${Math.min(ca, cb)} = ${diffGap}.`),
+      guess("Kann man das Spiel damit fair machen?", ["Ja, das geht", "Nein, das geht nicht"], 0),
+      step("Wie viele Paare braucht Anna noch, damit das Spiel fair ist?",
+        [text("Ihr fehlen ", num(missing, { width: 2, mistakes: [mk(36 - sumWays(7) - sumWays(extra), "Fair heißt nicht, dass Anna alle 36 Paare bekommt.")].filter((m) => m.value !== missing) }), " Paare.")],
+        "Bei einem fairen Spiel bekommen beide gleich viele der 36 Paare.",
+        `Fair heißt 18 Paare für jeden.; Mit der 7 und der ${extra} hat Anna ${sumWays(7) + sumWays(extra)} Paare, es fehlen ${missing}.`),
+      { ...step("Welche zwei Summen kann Anna dazunehmen? Finde zwei Möglichkeiten, die kleinere Summe zuerst.", [set],
+        "Wie viele Paare hat jede Augensumme? Zähle die Diagonalen im Raster.",
+        chosen.map(([x, y]) => `Die Summen ${x} und ${y} haben ${sumWays(x)} und ${sumWays(y)} Paare`).join(".; ") + "."),
+        hintRetry: "Die 2 und die 12 haben nur ein Paar, die 7 hat sechs. Schreibe eine Liste für alle Summen." },
     ],
   };
 }
 
-function shufflePairs(ev: Ev): string[] {
-  const out: string[] = [];
-  for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) if (pairHit(ev, a, b)) out.push(`${a} und ${b}`);
-  return out;
-}
-
 // ===========================================================================
-// knobel-ausreisser: Mittelwert oder Median?
-
-interface Ctx { unit: string; lo: number; hi: number; unitStep: number; outLo: number; outHi: number; intro: (v: number[]) => string; typical: string }
-const CTXS: Ctx[] = [
-  { unit: "€", lo: 1800, hi: 2400, unitStep: 100, outLo: 30, outHi: 60, intro: (v) => `In einem kleinen Betrieb arbeiten ${v.length} Personen. Ihre Monatsgehälter in Euro: ${v.map(fmt).join(", ")}.`, typical: "das typische Gehalt" },
-  { unit: "€", lo: 10, hi: 25, unitStep: 1, outLo: 25, outHi: 60, intro: (v) => `In einer Klasse wurden ${v.length} Kinder nach ihrem Taschengeld pro Monat gefragt. Die Antworten in Euro: ${v.map(fmt).join(", ")}.`, typical: "das typische Taschengeld" },
-  { unit: "min", lo: 8, hi: 20, unitStep: 1, outLo: 25, outHi: 45, intro: (v) => `${v.length} Kinder haben ihre Schulwegzeit in Minuten aufgeschrieben: ${v.map(fmt).join(", ")}.`, typical: "die typische Schulwegzeit" },
-  { unit: "€", lo: 40, hi: 90, unitStep: 5, outLo: 20, outHi: 30, intro: (v) => `Eine Eisdiele hatte an ${v.length} Tagen diese Tageseinnahmen in Euro: ${v.map(fmt).join(", ")}.`, typical: "die typische Tageseinnahme" },
-];
-
-const removeOne = (v: number[], x: number) => { const i = v.indexOf(x); return [...v.slice(0, i), ...v.slice(i + 1)]; };
-const median = (v: number[]) => {
-  const s = [...v].sort((p, q) => p - q);
-  const n = s.length;
-  return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
-};
-
-type OutKind = "high" | "low" | "none";
+// knobel-ausreisser: Der Durchschnittslohn-Trick
 
 function ausreisser(level: Level, rng: Rng): Draft {
-  const ctx = pick(rng, CTXS);
-  const kind: OutKind = pick(rng, ["high", "high", "low", "none"] as OutKind[]);
-  const base = randInt(rng, 0, Math.floor((ctx.hi - ctx.lo) / ctx.unitStep)) * ctx.unitStep + ctx.lo;
-  const make = (needEven4: boolean) => retry(() => {
-    const small = [0, 1, 2, 3].map(() => base + ctx.unitStep * randInt(rng, 0, 4));
-    const out = kind === "high" ? base + ctx.unitStep * randInt(rng, ctx.outLo, ctx.outHi)
-      : kind === "low" ? Math.max(ctx.unitStep, Math.round(base / pick(rng, [3, 4, 5]) / ctx.unitStep) * ctx.unitStep)
-        : base + ctx.unitStep * randInt(rng, 0, 4);
-    const all = shuffle(rng, [...small, out]);
-    if (sumOf(all) % 5 !== 0 || new Set(small).size < 3) return null;
-    if (kind === "low" && out >= Math.min(...small)) return null;
-    if (needEven4 && (sumOf(small) % 4 !== 0 || (([...small].sort((p, q) => p - q)[1] + [...small].sort((p, q) => p - q)[2]) % 2 !== 0))) return null;
-    if (level === 3 && (5 * median(all) - sumOf(small) < ctx.unitStep || 5 * median(all) - sumOf(small) === out)) return null;
-    return { all, small, out };
+  const firm = pick(rng, ["Die Bäckerei Krume", "Die Firma Blitzblank", "Die Werkstatt Zahnrad", "Die Gärtnerei Grünspross"]);
+  const M = pick(rng, [2800, 3000, 3200, 3400]);
+  const boss = "Chefin";
+  const euro = (x: number) => `${fmt(x)} €`;
+  const low = 1000;
+  const lowMsg = `Löhne unter ${fmt(low)} € gibt es hier nicht.`;
+  const lohn = (answer: number, accept: string, acceptMessage: string, total: number): NumberGap => ({
+    gap: "number", answer, width: 5, unit: "€", accept, acceptMessage,
+    sum: { group: "lohn", total, message: "Mit diesen Löhnen stimmt der Durchschnitt nicht. Rechne die Summe aller fünf Löhne nach." },
   });
-  const dropMid = level === 2 && coin(rng);
-  const wantSel = pick(rng, [0, 1, 1, 2]);
-  const verdictOf = (all5: number[], drop: number) => {
-    const rest = removeOne(all5, drop);
-    const dm = Math.abs(sumOf(all5) / 5 - sumOf(rest) / 4);
-    const dd = Math.abs(median(all5) - median(rest));
-    return { rest, dm, dd, v: dm > dd + 1e-9 ? 0 : dm < dd - 1e-9 ? 1 : 2 };
-  };
-  const makeL2 = () => {
-    for (let i = 0; i < 400; i++) {
-      const r = make(false);
-      const drop = dropMid ? median(r.all) : r.out;
-      if (dropMid && !r.all.includes(drop)) continue;
-      const rest = removeOne(r.all, drop);
-      if (sumOf(rest) % 4 !== 0 || (2 * median(rest)) % 2 !== 0) continue;
-      if (i < 300 && verdictOf(r.all, drop).v !== wantSel) continue;
-      return { ...r, drop };
-    }
-    const r = make(true);
-    return { ...r, drop: r.out };
-  };
-  const L2 = level === 2 ? makeL2() : null;
-  const { all, small, out } = L2 ?? make(false);
-  const mean5 = sumOf(all) / 5;
-  const med5 = median(all);
-  const where = ctx.unit === "€" ? "€" : "min";
-  const base1: Content = text(ctx.intro(all));
   if (level === 1) {
-    const dir = kind === "high" ? "nach oben" : "nach unten";
-    // nur fragen, wenn der Median die Summe wirklich nicht liefert
-    const total = coin(rng, 0.3) && mean5 !== med5;
-    const right = total
-      ? `Der Mittelwert. Mal 5 genommen ergibt er genau die Summe ${fmt(sumOf(all))}, der Median nicht.`
-      : kind === "none"
-        ? "Beide passen gleich gut. Die Werte liegen eng beieinander, es gibt keinen Ausreißer."
-        : `Der Median. Der Wert ${fmt(out)} zieht den Mittelwert ${dir}, der Median bleibt bei den anderen.`;
-    const wrong = total ? [
-      `Der Median. Er liegt in der Mitte der Werte und passt deshalb besser für Summen.`,
-      `Beide passen gleich gut, denn beide liegen nah an den Werten der Reihe.`,
-      "Keiner von beiden. Dafür braucht man die Spannweite, weil sie alle Werte erfasst.",
-    ] : [
-      kind === "none" ? `Der Median. Der Wert ${fmt(out)} zieht den Mittelwert ${dir}, der Median bleibt dort.` : `Der Mittelwert. Er benutzt alle Werte, und ${fmt(out)} gehört genauso dazu wie jeder andere.`,
-      kind === "none" ? "Nur der Mittelwert passt, denn er benutzt alle Werte der Reihe sehr genau." : `Beide passen gleich gut. Die Werte ${fmt(Math.min(...small))} bis ${fmt(Math.max(...small))} liegen eng zusammen.`,
-      "Keiner von beiden. Dafür braucht man die Spannweite, weil sie zeigt, was normal ist.",
-    ];
+    const { C, each } = retry(() => {
+      const C = M + 100 * randInt(rng, 20, 60);
+      const T = 5 * M - C;
+      return T % 4 === 0 && T / 4 >= low + 500 ? { C, each: T / 4 } : null;
+    });
+    const total = 5 * M - C;
+    const gap = () => lohn(each, `x >= ${low} and x < ${M}`, `Jeder der vier soll weniger als ${fmt(M)} € verdienen, aber mindestens ${fmt(low)} €.`, total);
     return {
-      intro: [base1],
+      intro: [text(`${firm} wirbt: „Bei uns verdient man im Durchschnitt ${euro(M)} im Monat!“ Dort arbeiten eine ${boss} und vier Angestellte. Die ${boss} verdient ${euro(C)}. Kein Lohn liegt unter ${euro(low)}.`)],
       steps: [
-        { ...step("Berechne den Mittelwert aller Werte.", [text("Der Mittelwert ist ", ngap(mean5, { unit: where, mistakes: [mk(Math.round(sumOf(all) / 4 * 100) / 100, "Du hast durch 4 geteilt. Wie viele Werte sind es insgesamt?", "Zähle die Werte der Aufgabe und teile die Summe durch diese Zahl."), mk(sumOf(all), "Das ist die Summe. Teile sie durch die Zahl der Werte.", "Teile die Summe durch die Zahl der Werte.")] }))],
-          "Addiere alle Werte. Durch welche Zahl musst du die Summe teilen?",
-          `Die Summe aller Werte ist ${fmt(sumOf(all))}.; Der Mittelwert ist ${fmt(sumOf(all))} : 5 = ${fmt(mean5)}.`),
-          hintRetry: "Zähle, wie viele Werte in der Aufgabe stehen. Durch diese Zahl teilst du die Summe." },
-        step("Bestimme den Median.", [text("Der Median ist ", ngap(med5, { unit: where, mistakes: [mk(mean5, "Das ist der Mittelwert. Ordne die Werte der Größe nach und nimm den mittleren.", "Schreibe die Werte der Größe nach auf und suche den mittleren."), mk(Math.max(...all), "Das ist der größte Wert. Der Median steht in der Mitte der geordneten Werte.", "Streiche von beiden Enden der geordneten Reihe immer einen Wert, bis einer übrig bleibt.")] }))],
-          "Ordne die Werte der Größe nach. Welcher Wert steht in der Mitte?",
-          `Geordnet: ${[...all].sort((p, q) => p - q).map(fmt).join(", ")}.; Der Median ist der mittlere Wert ${fmt(med5)}.`),
-        step(total ? `Man will die Summe aller ${all.length} Werte aus einem Wert berechnen. Welcher Wert hilft dabei besser?` : `Welcher Wert beschreibt ${ctx.typical} besser?`, [choiceM(rng, right, wrong,
-          (o) => total ? `Prüfe: Mittelwert mal ${all.length} und Median mal ${all.length}. Welcher Wert ergibt die Summe ${fmt(sumOf(all))}?` : o.startsWith("Der Mittelwert") ? `Vergleiche den Mittelwert ${fmt(mean5)} mit den Werten der Reihe. Liegt er in der Nähe der meisten?`
-            : o.startsWith("Beide") ? `Vergleiche Mittelwert ${fmt(mean5)} und Median ${fmt(med5)}. Wie weit liegen sie auseinander?`
-              : o.startsWith("Nur der Mittelwert") ? `Vergleiche Mittelwert ${fmt(mean5)} und Median ${fmt(med5)}. Gibt es einen Grund, nur einen zu nehmen?`
-                : o.startsWith("Der Median") ? `Vergleiche Mittelwert ${fmt(mean5)} und Median ${fmt(med5)}. Fällt ein Wert aus der Reihe?`
-                  : "Die Spannweite sagt nur, wie weit die Werte auseinanderliegen. Sie beschreibt nicht, was typisch ist.", 4)],
-          total ? "Wie rechnest du den Mittelwert aus? Was ergibt dein Mittelwert mal die Zahl der Werte?" : "Vergleiche Mittelwert und Median mit den meisten Werten. Welche Zahl liegt dort? Fällt ein Wert aus der Reihe?",
-          total ? `Der Mittelwert ist die Summe geteilt durch die Zahl der Werte.; Mittelwert mal Zahl der Werte gibt die Summe ${fmt(sumOf(all))} zurück.` : kind === "none" ? "Kein Wert fällt aus der Reihe.; Mittelwert und Median liegen dicht beieinander, beide passen." : `Der Wert ${fmt(out)} ist ein Ausreißer.; Er zieht den Mittelwert ${dir}, der Median bleibt bei den meisten Werten.`),
+        guess("Können alle vier Angestellten weniger verdienen als der Durchschnitt?", ["Ja, das geht", "Nein, unmöglich"], 0),
+        { ...step("Erfinde vier Löhne, für die die Werbung stimmt. Jeder soll kleiner als der Durchschnitt sein.",
+          [text(gap(), ", ", gap(), ", ", gap(), ", ", gap())],
+          "Wie viel Geld verdienen alle fünf zusammen? Wie viel davon bleibt für die vier?",
+          `Alle fünf verdienen zusammen 5 · ${euro(M)} = ${euro(5 * M)}.; Ohne die ${boss} bleiben ${euro(total)}.; Zum Beispiel viermal ${euro(each)}.`),
+          hintRetry: `Alle fünf zusammen haben 5 · ${euro(M)}. Ziehe den Lohn der ${boss} ab.` },
+        step("Welcher Wert zeigt besser, was ein Angestellter hier verdient?", [choiceM(rng, "Der Median, denn der hohe Lohn verschiebt ihn kaum.",
+          ["Der Durchschnitt, denn er benutzt wirklich alle Löhne.", "Der größte Wert, denn so viel kann man dort verdienen.", "Die Spannweite, denn sie zeigt die Unterschiede der Löhne."],
+          () => "Vergleiche den Wert mit deinen vier Löhnen. Passt er zu dem, was die meisten verdienen?", 4)],
+          "Ordne alle fünf Löhne. Welcher steht in der Mitte?",
+          "Der Median steht in der Mitte der geordneten Löhne.; Ein einzelner sehr hoher Lohn verschiebt ihn kaum."),
       ],
     };
   }
   if (level === 2) {
-    const drop = (L2 as { drop: number }).drop;
-    const rest = removeOne(all, drop);
-    const mean4 = sumOf(rest) / 4;
-    const med4 = median(rest);
-    const dm = Math.abs(mean5 - mean4);
-    const dd = Math.abs(med5 - med4);
+    const v = retry(() => {
+      const med = M - 100 * randInt(rng, 5, 10);
+      const w1 = med - 100 * randInt(rng, 3, 7);
+      const w2 = med - 100 * randInt(rng, 0, 3);
+      const w4 = med + 100 * randInt(rng, 0, 8);
+      const C = 5 * M - med - w1 - w2 - w4;
+      return C >= M + 1500 && C > w4 && w1 >= low ? { med, w1, w2, w4, C } : null;
+    });
+    const total = 5 * M - v.C - v.med;
+    const below = () => `x >= ${low} and x <= ${v.med}`;
+    const belowMsg = `Dieser Lohn darf höchstens so groß wie der Median sein. ${lowMsg}`;
     return {
-      intro: [base1],
+      intro: [text(`${firm} wirbt mit einem Durchschnittslohn von ${euro(M)}. Dort arbeiten fünf Leute. Die ${boss} verdient ${euro(v.C)}. Der Median aller fünf Löhne ist aber nur ${euro(v.med)}, und eine Person verdient genau so viel. Kein Lohn liegt unter ${euro(low)}.`)],
       steps: [
-        { ...step("Berechne Mittelwert und Median aller fünf Werte.", [text("Der Mittelwert ist ", ngap(mean5, { unit: where })), text("Der Median ist ", ngap(med5, { unit: where, mistakes: [mk(mean5, "Das ist der Mittelwert. Ordne die Werte der Größe nach und nimm den mittleren.", "Schreibe die Werte der Größe nach auf und suche den mittleren.")] }))],
-          "Addiere alle Werte und teile durch 5. Ordne sie auch der Größe nach.",
-          `Mittelwert ${fmt(sumOf(all))} : 5 = ${fmt(mean5)}.; Der Median ist der mittlere der geordneten Werte, ${fmt(med5)}.`),
-          hintRetry: "Für den Mittelwert addierst du alle Werte. Für den Median ordnest du sie der Größe nach." },
-        step(`Der Wert ${fmt(drop)} wird weggelassen. Berechne Mittelwert und Median der übrigen vier Werte.`, [text("Der Mittelwert ist ", ngap(mean4, { unit: where, mistakes: [mk(mean5, "Das ist der Mittelwert mit allen fünf Werten. Jetzt gibt es nur noch vier Werte.", "Addiere nur die vier übrigen Werte und teile durch 4.")] })), text("Der Median ist ", ngap(med4, { unit: where, mistakes: [mk(med5, "Das ist der Median von vorhin. Bei vier Werten liegt er zwischen den beiden mittleren Werten.", "Ordne die vier Werte und nimm den Mittelwert der beiden mittleren.")] }))],
-          "Mit vier Werten teilst du durch 4. Der Median liegt zwischen den beiden mittleren geordneten Werten.",
-          `Mittelwert ${fmt(sumOf(rest))} : 4 = ${fmt(mean4)}.; Der Median ist die Mitte der beiden mittleren Werte, ${fmt(med4)}.`),
-        step("Was verändert sich durch das Weglassen stärker?", [text("Stärker verändert hat sich ", pickSelect(rng, ["der Mittelwert", "der Median", "beide gleich stark"], dm > dd ? 0 : dm < dd ? 1 : 2, () => "Berechne bei beiden die Änderung und vergleiche sie."), ".")],
-          "Wie stark hat sich jeder der beiden Werte durch das Weglassen verändert?",
-          `Der Mittelwert ändert sich um ${fmt(dm)}, der Median um ${fmt(dd)}.`),
+        { ...step("Erfinde die drei Löhne, die noch fehlen.",
+          [text("Zwei Löhne, höchstens so groß wie der Median: ", lohn(v.w1, below(), belowMsg, total), ", ", lohn(v.w2, below(), belowMsg, total)),
+            text(`Ein Lohn zwischen dem Median und dem Lohn der ${boss}: `, lohn(v.w4, `x >= ${v.med} and x <= ${v.C}`, `Dieser Lohn liegt zwischen dem Median und dem Lohn der ${boss}.`, total))],
+          "Wie viel verdienen alle fünf zusammen? Wie viel bleibt für die drei fehlenden Löhne?",
+          `Alle fünf zusammen: 5 · ${euro(M)} = ${euro(5 * M)}.; Für die drei Lücken bleiben ${euro(total)}.; Zum Beispiel ${euro(v.w1)}, ${euro(v.w2)} und ${euro(v.w4)}.`),
+          hintRetry: `Ziehe ${euro(v.C)} und ${euro(v.med)} von der Summe aller Löhne ab.` },
+        step("Um wie viel liegt der Durchschnitt über dem Median?",
+          [text("Um ", num(M - v.med, { width: 4, unit: "€", mistakes: [mk(v.C - v.med, `Gefragt ist der Abstand zwischen Durchschnitt und Median, nicht der Lohn der ${boss}.`)].filter((m) => m.value !== M - v.med) }), ".")],
+          "Vergleiche die beiden Zahlen aus der Aufgabe.",
+          `${euro(M)} − ${euro(v.med)} = ${euro(M - v.med)}.; Der hohe Lohn zieht nur den Durchschnitt nach oben.`),
       ],
     };
   }
-  // Stufe 3: Welchen Wert müsste der Ausreißer haben, damit der Mittelwert dem Median gleicht?
-  const need = 5 * med5 - sumOf(small);
-  const fixedAll = [...small, need];
-  const med2 = median(fixedAll);
+  const L = M - 100 * randInt(rng, 4, 10);
+  const C = 5 * M - 4 * L;
   return {
-    intro: [base1, text(`Der Wert ${fmt(out)} soll durch einen anderen Wert ersetzt werden. Danach soll der Mittelwert so groß sein wie der Median der ursprünglichen fünf Werte.`)],
+    intro: [text(`${firm} wirbt mit einem Durchschnittslohn von ${euro(M)}. Dort arbeiten eine ${boss} und vier Angestellte. Kein Angestellter verdient mehr als ${euro(L)}.`)],
     steps: [
-      { ...step("Berechne zuerst den Median der ursprünglichen Werte.", [text("Der Median ist ", ngap(med5, { unit: where, mistakes: [mk(mean5, "Das ist der Mittelwert. Ordne die Werte der Größe nach und nimm den mittleren.", "Schreibe die Werte der Größe nach auf und suche den mittleren.")] }))],
-        "Ordne die fünf Werte der Größe nach. Welcher steht in der Mitte?",
-        `Geordnet: ${[...all].sort((p, q) => p - q).map(fmt).join(", ")}.; Der Median ist ${fmt(med5)}.`) },
-      { ...step(`Welchen Wert muss der neue fünfte Wert haben, wenn der Mittelwert ${fmt(med5)} sein soll?`, [text("Der neue Wert ist ", ngap(need, { unit: where, mistakes: [mk(med5, "Das ist der gewünschte Mittelwert, nicht der neue Wert. Der Mittelwert wird aus allen fünf Werten gebildet.", "Wie groß muss die Summe aller fünf Werte sein? Davon ziehst du die vier bleibenden Werte ab."), mk(4 * med5 - sumOf(small), "Es sind fünf Werte, nicht vier. Rechne mit 5 · Mittelwert.", "Multipliziere den gewünschten Mittelwert mit 5, nicht mit 4.")] }))],
-        `Wie groß muss die Summe aller fünf Werte sein, wenn der Mittelwert ${fmt(med5)} ist?`,
-        `Die Summe aller fünf Werte muss 5 · ${fmt(med5)} = ${fmt(5 * med5)} sein.; Die vier bleibenden Werte ergeben ${fmt(sumOf(small))}, also fehlen ${fmt(need)}.`),
-        hintRetry: `Die vier bleibenden Werte haben zusammen ${fmt(sumOf(small))}. Wie viel muss zur Summe ${fmt(5 * med5)} noch dazukommen?` },
-      step("Wie groß ist dann der Median der fünf neuen Werte?", [text("Der Median ist ", ngap(med2, { unit: where, mistakes: [mk(med5, "Das ist der Median der ursprünglichen Werte. Ordne die neuen fünf Werte noch einmal.", "Setze den neuen Wert in die Reihe ein und ordne alle fünf der Größe nach.")] }))],
-        "Setze den neuen Wert in die Reihe ein und ordne die fünf Werte der Größe nach.",
-        `Geordnet: ${[...fixedAll].sort((p, q) => p - q).map(fmt).join(", ")}.; Der Median ist ${fmt(med2)}.`),
+      step(`Wie viel verdient die ${boss} mindestens?`,
+        [text("Mindestens ", num(C, { width: 5, unit: "€", mistakes: [mk(5 * M - 5 * L, `Fünf Löhne sind es, aber die ${boss} ist nicht durch die Grenze gebunden.`), mk(M, "Dann wäre der Durchschnitt zu klein. Die vier anderen liegen alle darunter.")].filter((m) => m.value !== C) }), ".")],
+        `Die ${boss} verdient am wenigsten, wenn die vier anderen möglichst viel bekommen. Wie viel ist das zusammen?`,
+        `Alle fünf zusammen: 5 · ${euro(M)} = ${euro(5 * M)}.; Die vier anderen haben höchstens 4 · ${euro(L)} = ${euro(4 * L)}.; Für die ${boss} bleiben mindestens ${euro(C)}.`),
+      step(`Die ${boss} bekommt 1 000 € mehr. Wie ändern sich Durchschnitt und Median?`,
+        [text("Der Durchschnitt steigt um ", num(200, { width: 4, unit: "€", mistakes: [mk(1000, "Die 1 000 € verteilen sich beim Durchschnitt auf alle fünf.")] }), "."),
+          text("Der Median steigt um ", num(0, { width: 4, unit: "€", mistakes: [mk(200, "Der Median ist der mittlere Lohn. Ändert sich der?")] }), ".")],
+        "Welcher der fünf Löhne steht geordnet in der Mitte? Ändert sich daran etwas?",
+        `1 000 € : 5 = 200 €.; Der mittlere Lohn bleibt gleich, also bleibt der Median gleich.`),
     ],
   };
 }

@@ -1,10 +1,9 @@
 // Klasse 10 · Kapitel 3 · Knobeln und Spielen (fakultativ): Knobelaufgaben zu exponentiellen Zusammenhängen.
-// Siehe docs/plan-knobeln/KLASSE-9-10.md. Zahlenlücken, Auswahl mit Rückmeldung und eine Exponentialkurve zum Zeichnen.
+// Siehe docs/plan-knobeln/KLASSE-9-10.md. Erst vermuten, dann prüfen. Zahlenlücken und Auswahl mit Rückmeldung.
 
-import type { BlockDef, CurveGap, Level, Rng } from "../types";
-import { coord } from "./util-k8-k4";
+import type { BlockDef, Content, Level, Rng } from "../types";
 import { NAMES } from "./util-k10-k3";
-import { block, type Draft, fmt, line, mr, num, pick, pickOne, retry, rgap, S, shuffle, tab, text, wl } from "./util-knobel-k10";
+import { block, type Draft, fmt, guess, line, mr, num, pic, pick, pickOne, randInt, retry, rgap, sample, S, tab, text, wl } from "./util-knobel-k10";
 
 const dgap = (answer: number, mistakes: ReturnType<typeof mr>[] = [], extra = {}) => num(answer, { width: 3, signed: false, decimal: false, mistakes, ...extra });
 
@@ -13,6 +12,16 @@ const dgap = (answer: number, mistakes: ReturnType<typeof mr>[] = [], extra = {}
 
 const FRAC = { 2: "einem Viertel", 3: "einem Achtel", 4: "einem Sechzehntel", 5: "einem Zweiunddreißigstel" } as Record<number, string>;
 const FRAC3 = { 2: "einem Neuntel", 3: "einem Siebenundzwanzigstel", 4: "einem Einundachtzigstel" } as Record<number, string>;
+
+/** vier Teiche: die letzten vier Tage, der Anteil halbiert sich rückwärts (Bild im Lösungsweg) */
+const ponds = (T: number): Content => pic(16, 5, [1 / 8, 1 / 4, 1 / 2, 1].flatMap((f, i) => {
+  const c: [number, number] = [2 + 4 * i, 3];
+  return [
+    { k: "circle" as const, center: c, r: 1.7, ...(f === 1 ? { fill: "g3" as const } : {}) },
+    ...(f < 1 ? [{ k: "sector" as const, center: c, r: 1.7, from: 90, to: 90 + 360 * f, fill: "g3" as const }] : []),
+    { k: "text" as const, at: [c[0], 0.5] as [number, number], text: `Tag ${T - 3 + i}` },
+  ];
+}), `Vier Teiche an den letzten vier Tagen: ein Achtel, ein Viertel, die Hälfte und ganz bedeckt.`);
 
 function seerosen(level: Level, rng: Rng): Draft {
   const T = pick(rng, [18, 20, 22, 24, 26, 28, 30, 32, 36, 40]);
@@ -43,7 +52,7 @@ function seerosen(level: Level, rng: Rng): Draft {
         S(`Die Fläche der Seerosen verdoppelt sich jeden Tag. Nach ${T} Tagen ist der Teich ganz bedeckt. Wann war er halb bedeckt?`,
           [text("Jeden Tag verdoppelt sich die bedeckte Fläche."), line("Am Tag ", dgap(T - 1, [mr(T / 2, "So würde die Fläche gleichmäßig wachsen. Sie verdoppelt sich aber jeden Tag. Wie groß war sie einen Tag vor dem Ende?", 0)]))],
           "Was passiert mit der Fläche von einem Tag zum nächsten?", "Wie groß war die Fläche einen Tag vor dem Ende, verglichen mit der Fläche am Ende?",
-          [wl("Einen Tag zurück", "Verdoppelt sich die Fläche jeden Tag, dann war sie einen Tag vor dem Ende halb so groß.", undefined, [`Tag ${T} voll, Tag ${T - 1} halb voll`])]),
+          [{ ...wl("Einen Tag zurück", "Verdoppelt sich die Fläche jeden Tag, dann war sie einen Tag vor dem Ende halb so groß.", undefined, [`Tag ${T} voll, Tag ${T - 1} halb voll`]), show: [ponds(T)] }]),
         S(`Wann war der Teich zu ${FRAC[k]} bedeckt?`, [line("Am Tag ", dgap(T - k, [mr(T - 1, "Das ist der Tag mit der Hälfte. Gefragt ist ein kleinerer Anteil.", 0), mr(T / 2 ** k, "Die Fläche wächst nicht gleichmäßig, sondern verdoppelt sich jeden Tag.", 0)]))],
           "Jeden Tag zurück halbiert die Fläche.", `Wie oft musst du die ganze Fläche halbieren, bis nur noch ${FRAC[k].replace("einem", "ein")} übrig ist?`,
           [wl("Mehrere Tage zurück", `Pro Tag zurück halbiert sich die Fläche. Nach ${k} Tagen zurück ist sie nur noch ${FRAC[k].replace("einem", "ein")} der ganzen Fläche.`, undefined, [`${T} − ${k} = ${T - k}`])]),
@@ -56,6 +65,8 @@ function seerosen(level: Level, rng: Rng): Draft {
   const k = pick(rng, [3, 4, 5]);
   const j = pick(rng, [1, 2, 3]);
   const lilies = 2 ** j;
+  const m = pick(rng, [3, 4]);
+  const part = m === 3 ? "sieben Achtel" : "15 Sechzehntel";
   const pctK = 100 / 2 ** k;
   return {
     steps: [
@@ -67,9 +78,14 @@ function seerosen(level: Level, rng: Rng): Draft {
         [text(`Mit einer Seerose ist der Teich am Tag ${T} voll. Jede Seerose verdoppelt ihre Fläche täglich.`), line("Voll am Tag ", dgap(T - j, [mr(T / lilies, "So würde sich die Zeit durch die Zahl der Seerosen teilen. Das Wachstum ist aber nicht gleichmäßig, sondern verdoppelt sich täglich.", 0)]))],
         `Mit ${lilies} Seerosen startest du mit der ${lilies}-fachen Fläche. Wie viele Verdopplungen stecken da schon drin?`, `Wie oft musst du 1 verdoppeln, um ${lilies} zu erreichen?`,
         [wl("Vorsprung", `${lilies} Seerosen entsprechen ${j === 1 ? "schon einer Verdopplung. Du sparst einen Tag." : `schon ${j} Verdopplungen. Du sparst ${j} Tage.`}`, undefined, [`${T} − ${j} = ${T - j}`])]),
-      S("Wann ist der Teich dann halb voll?", [line("Halb voll am Tag ", dgap(T - j - 1, [mr(T - j, "Das ist der Tag, an dem er ganz voll ist.", 0), mr(T - 1, "Das gilt für nur eine Seerose.", 0)]))],
-        "Halb voll ist einen Tag vor ganz voll.", "An welchem Tag ist er ganz voll, und was war einen Tag davor?",
-        [wl("Einen Tag früher", `Ganz voll ist Tag ${T - j}, halb voll ist einen Tag früher.`, undefined, [`${T - j} − 1 = ${T - j - 1}`])]),
+      guess(`Wieder wächst nur eine Seerose, voll wäre der Teich am Tag ${T}. Am Tag ${T - 1} fischt ein Gärtner ${part} aller Seerosen heraus. Wie viel später wird der Teich voll?`,
+        ["nur ein paar Tage", `etwa ${T} Tage, also doppelt so spät`, "noch viel später"], [], 0),
+      S("Rechne nach: An welchem Tag ist der Teich jetzt voll?",
+        [text(`Am Tag ${T - 1} ist der Teich halb voll. Dann nimmt der Gärtner ${part} heraus. Der Rest verdoppelt sich weiter jeden Tag.`),
+          line("Voll am Tag ", dgap(T + m, [mr(T - 1 + m, `Vergiss nicht: Vor dem Fischen war der Teich nur halb voll, nicht ganz voll.`, 1), mr(2 * T, "Die Seerosen fangen nicht von vorn an. Wie groß ist der Rest, und wie oft muss er sich verdoppeln?", 1)]))],
+        "Welcher Anteil des Teichs ist nach dem Fischen noch bedeckt?", "Nimm von der Hälfte den übrig gebliebenen Teil. Wie oft muss er sich verdoppeln, bis 1 erreicht ist?",
+        [wl("Was bleibt", `Von der halben Fläche bleibt nur ein Teil von ${2 ** m} übrig.`, undefined, [`1/2 : ${2 ** m} = 1/${2 ** (m + 1)}`]),
+          wl("Wieder verdoppeln", `Bis zum ganzen Teich sind es ${m + 1} Verdopplungen ab Tag ${T - 1}.`, undefined, [`${T - 1} + ${m + 1} = ${T + m}`])]),
     ],
   };
 }
@@ -78,52 +94,74 @@ function seerosen(level: Level, rng: Rng): Draft {
 // knobel-exp-ueberholt: Wer überholt wen?
 
 interface Race { start: number; startB: number; d: number; p: number; n: number }
-const lin = (r: Race, n: number) => r.start + r.d * n;
 const exp = (r: Race, n: number) => r.startB * (1 + r.p / 100) ** n;
+/** erstes Jahr, in dem B mehr hat als eine Anlage mit dem Zuwachs d (höchstens 80) */
+const overtake = (r: Race, d: number) => { let n = 1; while (n <= 80 && exp(r, n) <= r.start + d * n) n++; return n; };
 
 function race(rng: Rng, lowStart: boolean): Race {
   return retry(() => {
     const start = pick(rng, [1000, 2000, 500]);
-    const startB = lowStart ? Math.round((start * pick(rng, [0.5, 0.6, 0.8])) / 10) * 10 : start;
+    const startB = lowStart ? Math.round((start * pick(rng, [0.6, 0.8])) / 10) * 10 : start;
     const d = (start / 1000) * pick(rng, [100, 100, 80, 120]);
     const p = pick(rng, lowStart ? [7, 8, 9, 10] : [5, 6, 7]);
     const r: Race = { start, startB, d, p, n: 0 };
-    let n = 1;
-    while (n <= 60 && exp(r, n) <= lin(r, n)) n++;
-    r.n = n;
-    return n >= 10 && n <= 40 ? r : null;
+    r.n = overtake(r, d);
+    return r.n >= 10 && r.n <= 40 && overtake(r, 2 * d) <= 80 ? r : null;
   });
+}
+
+/** beide Verläufe als Graph, nur zur Bestätigung im Lösungsweg */
+function raceGraph(r: Race, d: number, n: number, a: string, b: string): Content {
+  const xStep = n > 45 ? 10 : 5;
+  const xMax = Math.ceil((n + 4) / xStep) * xStep;
+  const top = Math.max(exp(r, xMax), r.start + d * xMax);
+  const yStep = [500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000].find((v) => top / v <= 12) ?? 2000000;
+  return { t: "coord", xMax, yMax: Math.ceil(top / yStep) * yStep, xStep, yStep, xLabel: "Jahre", yLabel: "Euro", grid: true, keyAs: [],
+    graphs: [{ fn: `${r.start} + ${d}*x`, label: a }, { fn: `${r.startB} * ${1 + r.p / 100}^x`, label: b, color: "coral" }] };
 }
 
 function ueberholt(level: Level, rng: Rng): Draft {
   const r = race(rng, level === 3);
-  const years = [10, 20, 30];
-  const eur = (v: number) => `${fmt(v)} €`;
-  const intro = text(level === 3
-    ? `Anlage A beginnt mit ${eur(r.start)} und bekommt jedes Jahr ${eur(r.d)} dazu. Anlage B beginnt mit ${eur(r.startB)} und wächst jedes Jahr um ${r.p} %.`
-    : `Beide Anlagen beginnen mit ${eur(r.start)}. Anlage A bekommt jedes Jahr ${eur(r.d)} dazu. Anlage B wächst jedes Jahr um ${r.p} %.`);
-  const tableStep = S("Berechne, wie viel Geld Anlage B nach 10, 20 und 30 Jahren hat. Runde auf ganze Euro.", [intro, tab(["Jahre", "Anlage A", "Anlage B"], years.map((y) => [
-    String(y), eur(lin(r, y)), [rgap(exp(r, y), 0, [mr(lin(r, y), "Das ist der Wert von Anlage A. Bei B wächst das Geld jedes Jahr um den Prozentsatz, nicht um denselben Betrag.", 0)], { unit: "€", width: 6 })],
-  ]))],
-    "Mit welchem Faktor wird das Guthaben von B jedes Jahr multipliziert? Was bedeutet das nach 10 Jahren?",
-    "Wie oft wird dieser Faktor nach 10 Jahren angewendet, und mit welchem Betrag startet B?",
-    [wl("Wachstumsfaktor", `Wachstum um ${r.p} % heißt: mal ${fmt(1 + r.p / 100)} pro Jahr. Nach n Jahren: ${fmt(r.startB)} € mal ${fmt(1 + r.p / 100)}ⁿ.`, undefined, years.map((y) => `${y} Jahre: ${fmt(r.startB)} · ${fmt(1 + r.p / 100)}^${y} ≈ ${fmt(Math.round(exp(r, y)))} €`))]);
-  const yearStep = S("In welchem Jahr hat Anlage B zum ersten Mal mehr Geld als Anlage A?", [intro, line("Im Jahr ", dgap(r.n, [mr(r.n - 1, "In diesem Jahr hat A noch mehr Geld. Prüfe mit dem Taschenrechner.", 0), mr(r.n + 1, "Ein Jahr früher hat B schon mehr. Prüfe mit dem Taschenrechner.", 0)]))],
-    "Schau in die Tabelle: Wer liegt nach 10, 20 und 30 Jahren vorn? Zwischen welchen Jahren könnte es wechseln?", `Nach ${years[1]} Jahren hat A ${eur(lin(r, 20))} und B ${eur(Math.round(exp(r, 20)))}. Wer liegt vorn, und in welche Richtung musst du suchen?`,
-    [wl("Jahr suchen", `Man vergleicht die beiden Werte Jahr für Jahr, bis B vorn liegt.`, undefined, [`Jahr ${r.n - 1}: A = ${eur(lin(r, r.n - 1))}, B ≈ ${eur(Math.round(exp(r, r.n - 1)))}`, `Jahr ${r.n}: A = ${eur(lin(r, r.n))}, B ≈ ${eur(Math.round(exp(r, r.n)))}`])]);
-  if (level === 1) return { steps: [tableStep, yearStep] };
-  const why = S("Warum überholt B die Anlage A irgendwann?", [pickOne(rng,
-    "Der Zuwachs von B wird jedes Jahr größer, der von A bleibt gleich.", [
-      ["B hat am Anfang weniger Zuwachs als A, also bleibt A immer vorn.", "Am Anfang kann A vorn liegen, aber vergleiche den Zuwachs von B in einem späten Jahr mit dem in einem frühen."],
-      ["Der Zuwachs von B bleibt gleich, nur ist er etwas größer als der von A.", "B wächst um denselben Prozentsatz, nicht um denselben Betrag. Der Betrag wird jedes Jahr größer."],
-      ["Der Zuwachs von A wird jedes Jahr kleiner, deshalb holt B auf.", "A bekommt jedes Jahr denselben Betrag dazu. Er wird nicht kleiner."],
-    ], 0)], "Vergleiche den Zuwachs in einem frühen Jahr mit dem Zuwachs in einem späten Jahr.", `Wie groß ist ${r.p} % von ${eur(r.startB)} und wie groß ist ${r.p} % von ${eur(Math.round(exp(r, 20)))}?`,
-  [wl("Wachstum erklären", "Prozentuales Wachstum bezieht sich immer auf das, was schon da ist. Deshalb wird der Zuwachs von Jahr zu Jahr größer, während A jedes Jahr gleich viel dazubekommt.")]);
-  return { steps: [tableStep, yearStep, why] };
+  const [a, b] = sample(rng, NAMES, 2);
+  const eur = (v: number) => `${fmt(Math.round(v))} €`;
+  const factor = fmt(1 + r.p / 100);
+  const story = text(level === 3
+    ? `${a} hat ${eur(r.start)} und legt jedes Jahr ${eur(r.d)} dazu. ${b} hat nur ${eur(r.startB)}, bekommt darauf aber jedes Jahr ${r.p} % Zinsen.`
+    : `Oma schenkt ${a} und ${b} je ${eur(r.start)}. ${a} legt jedes Jahr ${eur(r.d)} ins Sparschwein dazu. ${b} legt nichts dazu, bekommt aber jedes Jahr ${r.p} % Zinsen.`);
+  const bet = guess(`Wann hat ${b} mehr Geld als ${a}?`, ["nach ungefähr 3 Jahren", "nach ungefähr 10 bis 20 Jahren", "nach mehr als 20 Jahren", "nie"], [story], 3);
+  const worked = (d: number, n: number) => [
+    wl("Faktor", `${r.p} % Zinsen heißt: jedes Jahr mal ${factor}.`, undefined, [`${b}: ${fmt(r.startB)} · ${factor}ⁿ`]),
+    { ...wl("Jahr suchen", `Vergleiche die beiden Jahr für Jahr. Im Graphen siehst du, wo ${b} vorbeizieht.`, undefined, [`Jahr ${n - 1}: ${eur(r.start + d * (n - 1))} gegen ${eur(exp(r, n - 1))}`, `Jahr ${n}: ${eur(r.start + d * n)} gegen ${eur(exp(r, n))}`]), show: [raceGraph(r, d, n, a, b)] },
+  ];
+  const yearStep = (d: number, n: number, question: string, extraContent: Content[]) => S(question,
+    [...extraContent, line("Im Jahr ", dgap(n, [mr(n - 1, `In diesem Jahr hat ${a} noch mehr Geld. Prüfe mit dem Taschenrechner.`, 1), mr(n + 1, `Ein Jahr früher hat ${b} schon mehr. Prüfe mit dem Taschenrechner.`, 1)]))],
+    `Berechne das Guthaben von beiden in einem Jahr deiner Wahl. Wer liegt vorn, und in welche Richtung musst du weitersuchen?`,
+    `Probiere in Zehnerschritten: Wie steht es nach 10, 20 und 30 Jahren? Dazwischen kannst du dann genauer suchen.`,
+    worked(d, n));
+  const first = yearStep(r.d, r.n, `In welchem Jahr hat ${b} zum ersten Mal mehr Geld als ${a}?`, [story]);
+  if (level === 1) return { steps: [bet, first] };
+  if (level === 2) {
+    const why = S(`Warum überholt ${b} irgendwann, obwohl der Vorsprung von ${a} am Anfang wächst?`, [pickOne(rng,
+      `Der Zuwachs von ${b} wird jedes Jahr größer, der von ${a} bleibt gleich.`, [
+        [`Der Zuwachs von ${b} ist schon im ersten Jahr größer als der von ${a}.`, "Rechne beide Zuwächse im ersten Jahr aus und vergleiche."],
+        [`Der Zuwachs von ${b} bleibt gleich, ist aber etwas größer als der von ${a}.`, "Prozente vom wachsenden Guthaben ergeben jedes Jahr einen anderen Betrag."],
+        [`Der Zuwachs von ${a} wird jedes Jahr kleiner, der von ${b} bleibt gleich.`, `${a} legt jedes Jahr denselben Betrag dazu.`],
+      ], 0)], "Vergleiche den Zuwachs in einem frühen Jahr mit dem Zuwachs in einem späten Jahr.", `Wie groß sind ${r.p} % vom Anfangsbetrag, und wie groß sind sie nach vielen Jahren?`,
+    [wl("Wachstum erklären", "Prozente beziehen sich auf das, was schon da ist. Deshalb wird der Zuwachs immer größer.")]);
+    return { steps: [bet, first, why] };
+  }
+  const n2 = overtake(r, 2 * r.d);
+  const bet2 = guess(`${a} legt ab jetzt von Anfang an doppelt so viel dazu, also ${eur(2 * r.d)} im Jahr. Wie viel später zieht ${b} vorbei?`,
+    ["nur einige Jahre später", "erst nach doppelt so vielen Jahren", "gar nicht mehr"], [], 2);
+  const second = yearStep(2 * r.d, n2, `${a} legt jedes Jahr ${eur(2 * r.d)} dazu. In welchem Jahr hat ${b} jetzt zum ersten Mal mehr?`, [text(`Bei ${b} bleibt alles gleich: ${eur(r.startB)} und ${r.p} % Zinsen.`)]);
+  return { steps: [bet, first, bet2, second] };
 }
 
 // ===========================================================================
-// knobel-exp-plusminus: Plus 50 Prozent, minus 50 Prozent
+// knobel-exp-plusminus: Prozent rauf, Prozent runter
+
+/** Anstiege in ganzen Prozent, bei denen auch der aufhebende Rückgang eine ganze Zahl ist */
+const CLEAN_UP = Array.from({ length: 9900 }, (_, i) => i + 1).filter((p) => (100 * p) % (100 + p) === 0);
 
 function plusminus(level: Level, rng: Rng): Draft {
   if (level === 1) {
@@ -131,56 +169,58 @@ function plusminus(level: Level, rng: Rng): Draft {
     const S0 = pick(rng, [60, 80, 120, 160, 180, 200, 240, 400]);
     const up = S0 * (1 + p / 100), down = up * (1 - p / 100);
     const change = -(p * p) / 100;
+    const story = text(`Ein Laden erhöht den Preis einer Jacke um ${p} %. Später wirbt er: „Jetzt ${p} % billiger!“ Vorher kostete sie ${fmt(S0)} €.`);
     return {
       steps: [
-        S(`Ein Preis von ${fmt(S0)} € steigt um ${p} % und fällt danach um ${p} %. Wie viel kostet es am Ende?`,
-          [line("Nach dem Anstieg: ", num(up, { width: 5, unit: "€", signed: false, mistakes: [mr(S0 + p, `Prozent sind ein Teil vom Preis, nicht ${p} €.`, 0)] })), line("Nach dem Fallen: ", num(down, { width: 5, unit: "€", signed: false, mistakes: [mr(S0, "So wäre der Preis wieder derselbe. Das Fallen bezieht sich aber auf den schon erhöhten Preis.", 1)] }))],
-          "Auf welchen Preis bezieht sich das Fallen: auf den alten oder auf den schon erhöhten?", "Mit welchem Preis startet die zweite Rechnung?",
-          [wl("Anstieg", `Anstieg um ${p} % heißt mal ${fmt(1 + p / 100)}.`, undefined, [`${fmt(S0)} · ${fmt(1 + p / 100)} = ${fmt(up)}`]), wl("Fallen", `Fallen um ${p} % heißt mal ${fmt(1 - p / 100)}, bezogen auf den neuen Preis.`, undefined, [`${fmt(up)} · ${fmt(1 - p / 100)} = ${fmt(down)}`])]),
-        S("Um wie viel Prozent hat sich der Preis insgesamt verändert? Ein Minus bedeutet billiger.",
-          [line("Veränderung: ", num(change, { width: 5, unit: "%", mistakes: [mr(0, "Das Fallen bezieht sich auf einen größeren Preis als der Anstieg, deshalb heben sie sich nicht auf.", 0), mr(-change, "Prüfe das Vorzeichen: Der Preis ist niedriger als am Anfang.", 0)] }))],
-          "Wie vergleichst du den Endpreis mit dem Anfangspreis?", "Welcher Preis ist der Endpreis, welcher der Anfangspreis?",
-          [wl("Gesamtfaktor", `Gesamtfaktor ${fmt(1 + p / 100)} · ${fmt(1 - p / 100)} = ${fmt((1 + p / 100) * (1 - p / 100))}. Das sind ${fmt(Math.abs(change))} % weniger.`)]),
+        guess("Was kostet die Jacke jetzt, verglichen mit ganz am Anfang?", ["mehr als am Anfang", "genauso viel", "weniger als am Anfang"], [story], 1),
+        S("Rechne nach. Wie viel kostet die Jacke am Ende, und wie hat sich der Preis insgesamt verändert? Ein Minus bedeutet billiger.",
+          [story, line("Endpreis: ", num(down, { width: 5, unit: "€", signed: false, mistakes: [mr(S0, "Das Fallen bezieht sich auf den schon erhöhten Preis, nicht auf den alten.", 1)] })),
+            line("Veränderung: ", num(change, { width: 5, unit: "%", mistakes: [mr(0, "Die beiden Prozentsätze beziehen sich auf verschieden große Preise.", 1), mr(-change, "Prüfe das Vorzeichen: Ist die Jacke teurer oder billiger geworden?", 1)] }))],
+          "Auf welchen Preis bezieht sich „billiger“: auf den alten oder auf den erhöhten?", "Berechne erst den erhöhten Preis. Von ihm geht die zweite Änderung aus.",
+          [wl("Anstieg", `Anstieg um ${p} % heißt mal ${fmt(1 + p / 100)}.`, undefined, [`${fmt(S0)} € · ${fmt(1 + p / 100)} = ${fmt(up)} €`]), wl("Fallen", `Fallen um ${p} % heißt mal ${fmt(1 - p / 100)}, bezogen auf den neuen Preis.`, undefined, [`${fmt(up)} € · ${fmt(1 - p / 100)} = ${fmt(down)} €`]), wl("Vergleich", `Insgesamt sind es ${fmt(Math.abs(change))} % weniger als am Anfang.`)]),
       ],
     };
   }
   if (level === 2) {
-    const q = pick(rng, [20, 36, 50, 60, 75, 80, 84]);
-    const S0 = pick(rng, [40, 50, 80, 120, 160, 200, 250]);
+    const q = pick(rng, [20, 36, 50, 60, 75, 80]);
+    const S0 = pick(rng, [50, 80, 120, 160, 200, 250]);
     const after = S0 * (1 - q / 100);
     const back = (100 * q) / (100 - q);
+    const story = text(`Im Ausverkauf fällt der Preis eines Fahrrads um ${q} %. Vorher waren es ${fmt(S0)} €. Danach soll wieder der alte Preis gelten.`);
     return {
       steps: [
-        S(`Ein Preis von ${fmt(S0)} € fällt um ${q} %. Wie viel kostet es danach?`, [line("Danach: ", num(after, { width: 5, unit: "€", signed: false, mistakes: [mr(S0 - q, `Prozent sind ein Teil vom Preis, nicht ${q} €.`, 0)] }))],
-          "Wie viel Prozent des Preises bleiben nach dem Fallen?", "Mit welchem Faktor multiplizierst du den Preis beim Fallen?", [wl("Fallen", `Es bleiben ${100 - q} % vom Preis.`, undefined, [`${fmt(S0)} · ${fmt(1 - q / 100)} = ${fmt(after)}`])]),
-        S("Um wie viel Prozent muss er danach steigen, um wieder den alten Preis zu erreichen?",
-          [line("Anstieg: ", num(back, { width: 5, unit: "%", signed: false, mistakes: [mr(q, `Der Anstieg bezieht sich auf den kleineren Preis ${fmt(after)} €, deshalb braucht er mehr als ${q} %.`, 0)] }))],
-          `Wie viel fehlt bis ${fmt(S0)} €? Auf welchen Preis beziehen sich die Prozent des Anstiegs?`, "Wie groß ist der Preis nach dem Fallen, und wie groß ist der Preis, den du wieder erreichen willst?",
-          [wl("Rückweg", `Der Anstieg bezieht sich auf den neuen Preis ${fmt(after)} €. Es fehlen ${fmt(S0 - after)} €.`, undefined, [`${fmt(S0 - after)} : ${fmt(after)} = ${fmt(back / 100)} = ${fmt(back)} %`])]),
-        S("Warum reichen nicht dieselben Prozent wie beim Fallen?", [pickOne(rng, "Beim Steigen bezieht man die Prozent auf den kleineren Preis.", [
-          ["Beim Steigen zählen Prozent weniger als beim Fallen, deshalb braucht man mehr.", "Ein Prozent ist immer ein Hundertstel. Entscheidend ist, auf welchen Preis es sich bezieht."],
-          ["Beim Steigen bezieht man die Prozent auf den größeren Preis.", `Nach dem Fallen ist der Preis kleiner (${fmt(after)} € statt ${fmt(S0)} €). Darauf beziehen sich die Prozent.`],
-          ["Beide Rechnungen beziehen sich auf denselben Preis.", `Probiere es: ${q} % mehr als ${fmt(after)} € ergibt nicht ${fmt(S0)} €.`],
-        ], 0)], "Auf welchen Preis beziehen sich die Prozent beim Fallen, auf welchen beim Steigen?", "Wie groß ist der Preis vor dem Fallen, wie groß danach?",
-        [wl("Anderer Grundwert", "Die Prozente bezogen sich beim Fallen auf den großen Preis, beim Steigen auf den kleinen. Auf den kleineren Preis muss deshalb ein größerer Prozentsatz kommen.")]),
+        guess("Um wie viel Prozent muss der Preis steigen, damit er wieder so hoch ist wie vorher?", ["um weniger Prozent, als er gefallen ist", "um genau so viele Prozent", "um mehr Prozent, als er gefallen ist"], [story], 0),
+        S("Berechne den nötigen Anstieg.", [story, line("Anstieg: ", num(back, { width: 5, unit: "%", signed: false, mistakes: [mr(q, "Der Anstieg bezieht sich auf den kleineren Preis, deshalb reichen dieselben Prozent nicht.", 1)] }))],
+          "Auf welchen Preis beziehen sich die Prozent des Anstiegs?", "Berechne zuerst den Preis im Ausverkauf. Wie viel fehlt von dort bis zum alten Preis?",
+          [wl("Ausverkauf", `Es bleiben ${100 - q} % vom Preis.`, undefined, [`${fmt(S0)} € · ${fmt(1 - q / 100)} = ${fmt(after)} €`]),
+            wl("Rückweg", "Der fehlende Betrag wird mit dem neuen, kleineren Preis verglichen.", undefined, [`${fmt(S0 - after)} € : ${fmt(after)} € = ${fmt(back / 100)} = ${fmt(back)} %`])]),
+        S("Warum reichen nicht dieselben Prozent wie beim Fallen?", [pickOne(rng, "Beim Steigen zählen die Prozent vom kleineren Preis.", [
+          ["Beim Steigen ist ein Prozent weniger als beim Fallen.", "Ein Prozent ist immer ein Hundertstel. Entscheidend ist, wovon."],
+          ["Beim Steigen zählen die Prozent vom größeren Preis.", "Nach dem Fallen ist der Preis kleiner. Davon wird gerechnet."],
+          ["Beide Male zählen die Prozent vom selben Preis.", "Probiere es mit den Preisen aus der Aufgabe aus."],
+        ], 0)], "Von welchem Preis werden die Prozent beim Fallen gerechnet, von welchem beim Steigen?", "Wie groß ist der Preis vor dem Fallen, wie groß danach?",
+        [wl("Anderer Grundwert", "Die Prozente bezogen sich beim Fallen auf den großen Preis, beim Steigen auf den kleinen.")]),
       ],
     };
   }
-  const p = pick(rng, [10, 15, 20, 25, 30, 40]);
-  const S0 = pick(rng, [150, 200, 250, 400, 500, 800]);
-  const up = S0 * (1 + p / 100) ** 3, down = up * (1 - p / 100) ** 3;
-  const total = ((down / S0) - 1) * 100;
+  const p = pick(rng, [10, 20, 30, 40, 50]);
+  const S0 = pick(rng, [100, 200, 300, 400, 500]);
+  const end = S0 * (1 + p / 100) * (1 - p / 100);
+  const story = text(`Zwei Läden verkaufen dieselbe Spielkonsole für ${fmt(S0)} €. Laden A erhöht erst um ${p} % und senkt dann um ${p} %. Laden B senkt erst um ${p} % und erhöht dann um ${p} %.`);
+  const price = (first: number) => num(end, { width: 5, unit: "€", signed: false, mistakes: [mr(S0, "Die zweite Änderung bezieht sich auf den neuen Preis, nicht auf den alten.", first)] });
+  const cond = CLEAN_UP.map((v) => `x = ${v}`).join(" or ");
+  const gapUp = (answer: number) => num(answer, { width: 4, unit: "%", signed: false, decimal: false, accept: cond, distinct: "p",
+    acceptMessage: "Bei diesem Anstieg ist der Rückgang zum alten Preis keine ganze Zahl. Rechne ihn nach." });
   return {
     steps: [
-      S(`Ein Preis von ${fmt(S0)} € steigt drei Jahre lang jedes Jahr um ${p} %. Wie viel kostet er dann? Runde auf Cent.`, [line("Nach drei Jahren: ", rgap(up, 2, [mr(S0 * (1 + 3 * p / 100), `Das wäre gleichbleibender Zuwachs von ${p} % des Startpreises. Jedes Jahr wird aber vom neuen Preis gerechnet.`, 0)], { unit: "€", width: 7 }))],
-        "Mit welchem Faktor wächst der Preis in einem Jahr?", "Wie oft wendest du diesen Faktor an, und mit welchem Preis startest du?", [wl("Dreimal steigen", `Dreimal mal ${fmt(1 + p / 100)}.`, undefined, [`${fmt(S0)} · ${fmt(1 + p / 100)}³ ≈ ${fmt(Math.round(up * 100) / 100)} €`])]),
-      S(`Dann fällt der Preis drei Jahre lang jedes Jahr um ${p} %. Wie viel kostet er danach? Rechne mit dem genauen Preis weiter und runde auf Cent.`, [line("Danach: ", rgap(down, 2, [mr(S0, "So wäre der Preis wieder derselbe. Jedes Fallen bezieht sich aber auf den vorigen Preis.", 0)], { unit: "€", width: 7, roundSlack: 1 }))],
-        "Mit welchem Faktor fällt der Preis in einem Jahr, und bei welchem Preis beginnt das Fallen?", "Wie oft wendest du den Faktor an?",
-        [wl("Dreimal fallen", `Dreimal mal ${fmt(1 - p / 100)}.`, undefined, [`${fmt(Math.round(up * 100) / 100)} · ${fmt(1 - p / 100)}³ ≈ ${fmt(Math.round(down * 100) / 100)} €`])]),
-      S("Um wie viel Prozent hat sich der Preis insgesamt verändert? Runde auf Zehntel. Ein Minus bedeutet billiger.",
-        [line("Veränderung: ", rgap(total, 1, [mr(0, "Er ist nicht wieder beim Startpreis. Vergleiche den Endpreis mit dem Anfangspreis.", 0)], { unit: "%", width: 6 }))],
-        "Der Gesamtfaktor ist (1 + Prozentsatz) hoch 3 mal (1 − Prozentsatz) hoch 3.", `Vergleiche ${fmt(Math.round(down * 100) / 100)} € mit ${fmt(S0)} €.`,
-        [wl("Gesamtfaktor", `Gesamtfaktor = ${fmt(Math.round((down / S0) * 10000) / 10000)}. Das sind ${fmt(Math.abs(Math.round(total * 10) / 10))} % weniger.`)]),
+      guess("Wo ist die Konsole am Ende billiger?", ["in Laden A", "in Laden B", "in beiden gleich"], [story], 0),
+      S("Rechne nach. Was kostet die Konsole am Ende in jedem Laden?", [story, line("Laden A: ", price(0)), line("Laden B: ", price(0))],
+        "Mit welchem Faktor rechnest du bei einer Erhöhung, mit welchem bei einer Senkung?", "Schreibe für beide Läden die Rechnung mit den zwei Faktoren auf. Was fällt dir auf?",
+        [wl("Faktoren", "Beide Läden nehmen mit denselben zwei Zahlen mal, nur in anderer Reihenfolge.", undefined, [`A: ${fmt(S0)} € · ${fmt(1 + p / 100)} · ${fmt(1 - p / 100)} = ${fmt(end)} €`, `B: ${fmt(S0)} € · ${fmt(1 - p / 100)} · ${fmt(1 + p / 100)} = ${fmt(end)} €`])]),
+      S("Knobelfrage: Ein Preis steigt und fällt danach genau auf den alten Preis zurück. Beide Prozentsätze sind ganze Zahlen. Nenne zwei verschiedene Anstiege, für die das geht.",
+        [line("Erster Anstieg: ", gapUp(25)), line("Zweiter Anstieg: ", gapUp(100))],
+        "Welche Faktoren heben sich auf? Denke an Brüche und ihre Kehrwerte.", "Ein Anstieg auf 5/4 wird durch den Faktor 4/5 aufgehoben. Welche anderen Faktoren haben einen Kehrwert mit ganzen Prozenten?",
+        [wl("Kehrwert", "Der zweite Faktor muss der Kehrwert des ersten sein. Beide müssen ganze Prozente ergeben.", undefined, ["1,25 · 0,8 = 1, also +25 % und −20 %", "2 · 0,5 = 1, also +100 % und −50 %"])]),
     ],
   };
 }
@@ -191,99 +231,145 @@ function plusminus(level: Level, rng: Rng): Draft {
 /** genaue Verdopplungszeit in Jahren */
 const exactTime = (p: number) => Math.log(2) / Math.log(1 + p / 100);
 const tenth = (v: number) => Math.round(v * 10) / 10;
-/** Unterschied zwischen Faustregel und genauer Zeit, so wie beide in der Tabelle stehen */
-const gap72 = (p: number) => Math.abs(tenth(exactTime(p)) - tenth(72 / p));
 
 function regel72(level: Level, rng: Rng): Draft {
-  if (level === 1 || level === 2) {
-    const pool = level === 1 ? [1, 2, 3, 4, 6, 8, 9, 12, 18, 24] : [5, 7, 8, 9, 10, 12, 15, 18, 20, 24];
-    const ps = retry(() => {
-      const t = shuffle(rng, pool).slice(0, 3).sort((a, b) => a - b);
-      if (level === 2) return t;
-      // eindeutig größter Unterschied, damit die Vergleichsfrage nur eine Antwort hat
-      const [first, next] = t.map(gap72).sort((x, y) => y - x);
-      return first - next > 0.15 ? t : null;
-    });
-    const rows = ps.map((p) => [`${p} %`, [rgap(72 / p, 1, [mr(exactTime(p), "Das ist die genaue Zeit aus der letzten Spalte. Hier geht es um die Faustregel: 72 geteilt durch den Zinssatz.", 0)], { width: 5 })], [rgap(exactTime(p), 1, [mr(72 / p, "So viele Jahre sagt die Faustregel. Gesucht ist die genaue Zeit: Löse q hoch n = 2 mit dem Logarithmus.", 1)], { width: 5 })]]);
-    const first = S("Bestimme für jeden Zinssatz die Verdopplungszeit nach der Faustregel und die genaue Zeit. Runde beide auf Zehntel.",
-      [text("Faustregel: Bei einem Zinssatz von p % verdoppelt sich ein Guthaben ungefähr nach 72 : p Jahren. Genau: Löse qⁿ = 2 mit dem Logarithmus. Dabei ist q der Wachstumsfaktor."), tab(["Zinssatz", "Faustregel (Jahre)", "genau (Jahre)"], rows.map((r) => [r[0] as string, r[1] as never, r[2] as never]))],
-      "Wie berechnest du die Faustregel? Wie löst du q hoch n = 2 nach n auf?", `Welcher Wachstumsfaktor q gehört zu ${ps[0]} %? Wie bekommst du die Hochzahl aus q hoch n = 2 mit dem Logarithmus?`,
-      [wl("Faustregel", "72 geteilt durch den Zinssatz in Prozent.", undefined, ps.map((p) => `72 : ${p} ≈ ${fmt(tenth(72 / p))}`)), wl("Genau", "Aus q hoch n = 2 folgt n = ln(2) : ln(q).", undefined, ps.map((p) => `ln(2) : ln(${fmt(1 + p / 100)}) ≈ ${fmt(tenth(exactTime(p)))}`))]);
-    const pw = ps.reduce((best, p) => (gap72(p) > gap72(best) ? p : best), ps[0]);
-    const second = level === 1
-      ? S("In welcher Zeile liegen die Faustregel und die genaue Zeit am weitesten auseinander?", [pickOne(rng, `${pw} %`, ps.filter((x) => x !== pw).map((x): [string, string] => [`${x} %`, `Bei ${x} % ist der Unterschied in Jahren kleiner als in einer anderen Zeile.`]), 0, 3)],
-        "Berechne in jeder Zeile den Unterschied der beiden Zahlen.", "In welcher Zeile ist der Unterschied am größten?", [wl("Vergleich", `Bei ${pw} % liegen die beiden Zahlen am weitesten auseinander.`)])
-      : S(`Wie groß ist bei ${pw} % der Wachstumsfaktor nach ${fmt(tenth(72 / pw))} Jahren (laut Faustregel)? Runde auf drei Nachkommastellen.`,
-        [line("Faktor: ", rgap((1 + pw / 100) ** tenth(72 / pw), 3, [mr(2, "Genau 2 wäre es, wenn die Faustregel exakt wäre. Rechne mit dem Taschenrechner.", 0)], { width: 6 }))],
-        "Zu welchem Zeitpunkt vergleichst du das Guthaben mit dem Doppelten?", "Welcher Wachstumsfaktor gehört zum Zinssatz, und wie oft wird er angewendet?",
-        [wl("Probe", `Der Faktor ${fmt(1 + pw / 100)} hoch ${fmt(tenth(72 / pw))} liegt nahe bei 2.`, undefined, [`${fmt(1 + pw / 100)} hoch ${fmt(tenth(72 / pw))} ≈ ${fmt(Math.round((1 + pw / 100) ** tenth(72 / pw) * 1000) / 1000)}`])]);
-    return { steps: [first, second] };
+  if (level === 1) {
+    const pool = [2, 3, 4, 6, 8, 9, 12];
+    const ps = sample(rng, pool, 3).sort((x, y) => x - y);
+    const next = pick(rng, [2, 3, 4, 6, 8, 9, 12, 18, 24].filter((v) => !ps.includes(v)));
+    const prod = (p: number) => tenth(p * tenth(exactTime(p)));
+    return {
+      steps: [
+        S("So lange dauert es, bis sich Geld auf dem Konto verdoppelt. Rechne für jede Zeile Zinssatz mal Jahre. Fällt dir etwas auf?",
+          [tab(["Zinssatz", "Jahre bis doppelt", "Zinssatz mal Jahre"], ps.map((p) => [`${p} %`, fmt(tenth(exactTime(p))), [rgap(prod(p), 1, [mr(tenth(p + tenth(exactTime(p))), "Hier soll malgenommen werden, nicht addiert.", 0)], { width: 5 })]]))],
+          "Nimm in jeder Zeile den Zinssatz ohne Prozentzeichen mal die Jahre.", "Vergleiche die drei Ergebnisse miteinander.",
+          [wl("Produkte", "Die Produkte sind fast gleich, obwohl Zinssätze und Zeiten sehr verschieden sind.", undefined, ps.map((p) => `${p} · ${fmt(tenth(exactTime(p)))} = ${fmt(prod(p))}`))]),
+        S("Erfinde eine Faustzahl: Welche glatte Zahl passt zu allen drei Zeilen ungefähr?",
+          [line("Meine Faustzahl: ", num(72, { width: 4, signed: false, decimal: false, accept: "x >= 69 and x <= 74", acceptMessage: "Diese Zahl passt nicht zu deinen Ergebnissen. Wähle eine Zahl in ihrer Nähe." }))],
+          "Schau auf deine drei Ergebnisse. Wo liegen sie?", "Gesucht ist eine ganze Zahl, die möglichst nah bei allen dreien liegt.",
+          [wl("Faustzahl", "Alle Produkte liegen um 70. Banken rechnen gern mit 72, weil man 72 durch viele Zahlen teilen kann.")]),
+        S(`Nutze die berühmte Faustzahl 72: Nach wie vielen Jahren hat sich Geld bei ${next} % ungefähr verdoppelt?`,
+          [line("Nach etwa ", num(72 / next, { width: 4, unit: "Jahren", signed: false, decimal: false, mistakes: [mr(72 * next, "Zinssatz mal Jahre soll 72 ergeben. Gesucht sind die Jahre.", 0), mr(100 / next, "Das wäre gleichmäßiges Wachstum ohne Zinseszins.", 0)] }))],
+          "Welche Zahl mal Zinssatz ergibt die Faustzahl?", "Stelle die Frage um: Zinssatz mal Jahre ist 72.",
+          [wl("Faustregel", "Jahre bis zum Doppelten sind ungefähr 72 durch den Zinssatz.", undefined, [`72 : ${next} = ${fmt(72 / next)}`])]),
+      ],
+    };
   }
-  const pL3 = pick(rng, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15]);
-  const kidL3 = pick(rng, NAMES);
-  const hiR = pick(rng, [80, 90, 100]);
-  const exact = Math.log(2) / Math.log(1 + pL3 / 100);
+  if (level === 2) {
+    const [p, k] = pick(rng, [[6, 3], [9, 3], [12, 3], [8, 4], [12, 4]] as [number, number][]);
+    const G = pick(rng, [500, 1000, 2000, 3000, 5000]);
+    const T = 72 / p, years = k * T, p2 = (72 * (k + 1)) / years;
+    const story = text(`Ein Urgroßvater legt ${fmt(G)} € zu ${p} % Zinsen an und vergisst sie ${years} Jahre lang.`);
+    return {
+      steps: [
+        guess(`Wie viel Geld ist nach ${years} Jahren ungefähr da?`, ["ein bisschen mehr als doppelt so viel", "etwa drei- bis viermal so viel", "mindestens achtmal so viel"], [story], 0),
+        S("Rechne es ohne Taschenrechner aus. Die 72er-Regel hilft: Bei p % verdoppelt sich Geld etwa alle 72 : p Jahre.",
+          [story, line("Ungefähr ", num(G * 2 ** k, { width: 7, unit: "€", signed: false, decimal: false, mistakes: [mr(G * (1 + (p * years) / 100), "Das wäre ohne Zinseszins. Die Zinsen bringen selbst Zinsen.", 1), mr(G * 2 * k, "Jede Verdopplung nimmt den ganzen Betrag mal 2, nicht plus denselben Betrag.", 1)] }))],
+          "Wie lange dauert eine Verdopplung, und wie oft passt das in die Zeit?", "Nach einer Verdopplungszeit ist es doppelt so viel. Was ist nach der zweiten da?",
+          [wl("Verdopplungszeit", "Mit der 72er-Regel.", undefined, [`72 : ${p} = ${T}`, `${years} : ${T} = ${k}`]), wl("Verdoppeln", `${k}-mal verdoppeln.`, undefined, [`${fmt(G)} € · 2^${k} = ${fmt(G * 2 ** k)} €`])]),
+        S(`Wie hoch müsste der Zinssatz sein, damit in denselben ${years} Jahren doppelt so viel herauskommt wie eben?`,
+          [line("Zinssatz: ", num(p2, { width: 4, unit: "%", signed: false, decimal: false, mistakes: [mr(2 * p, "Doppelter Zins ergäbe doppelt so viele Verdopplungen, also viel mehr als das Doppelte.", 0)] }))],
+          "Wie viele Verdopplungen mehr braucht man für das Doppelte?", "Du brauchst eine Verdopplung mehr in derselben Zeit. Wie lang darf dann eine Verdopplung dauern?",
+          [wl("Eine Verdopplung mehr", "Doppelt so viel Geld bedeutet nur eine Verdopplung zusätzlich.", undefined, [`${years} : ${k + 1} = ${fmt(years / (k + 1))} Jahre je Verdopplung`, `72 : ${fmt(years / (k + 1))} = ${p2} %`])]),
+      ],
+    };
+  }
+  // Grenze der 72: Fürs Verdreifachen braucht es eine andere Faustzahl. Selbst finden und benutzen.
+  const ps = sample(rng, [2, 3, 4, 6, 8, 9, 12], 3).sort((x, y) => x - y);
+  const triple = (p: number) => tenth(Math.log(3) / Math.log(1 + p / 100));
+  const prod = (p: number) => tenth(p * triple(p));
+  // Höchstens 76 Jahre, damit die Dauer glaubhaft bleibt
+  const [p, T, k] = pick(rng, [[6, 19, 2], [6, 19, 3], [6, 19, 4], [3, 38, 2]] as [number, number, number][]);
+  const G = pick(rng, [100, 200, 500, 1000, 2000]);
+  const years = k * T;
   return {
     steps: [
-      S(`${kidL3} legt Geld zu ${pL3} % Zinsen an. Wie lange dauert es genau, bis sich das Guthaben verdoppelt? Löse (1 + ${fmt(pL3 / 100)})ⁿ = 2 mit dem Logarithmus. Runde auf Zehntel.`, [line("n ≈ ", rgap(exact, 1, [mr(72 / pL3, "Das ist die Faustregel. Gefragt ist die genaue Rechnung mit dem Logarithmus.", 0)], { unit: "Jahre", width: 6 }))],
-        "Was musst du in q hoch n = 2 mit dem Logarithmus tun?", "Was musst du in q hoch n = 2 tun, um n zu bekommen?",
-        [wl("Genaue Verdopplungszeit", "Aus q hoch n = 2 folgt n = ln(2) : ln(q).", undefined, [`n = ln(2) : ln(${fmt(1 + pL3 / 100)}) ≈ ${fmt(Math.round(exact * 10) / 10)} Jahre`])]),
-      S(`Multipliziere die genaue Zeit mit dem Zinssatz: ${pL3} · n. Rechne mit dem genauen n aus dem Taschenrechner und runde auf Zehntel. Bei der Faustregel müsste immer 72 herauskommen.`, [text("Wenn die Faustregel genau wäre, käme für jeden Zinssatz dieselbe Zahl heraus."), line("Zinssatz mal Zeit ≈ ", rgap(pL3 * exact, 1, Math.abs(72 - pL3 * exact) > 0.8 ? [mr(72, "Das wäre das Ergebnis der Faustregel. Hier zählt die genaue Zeit.", 0)] : [], { width: 6, roundSlack: 6 }))],
-        "Multipliziere deine genaue Zeit mit dem Zinssatz in Prozent.", "Wie weit liegt das Ergebnis von 72 entfernt?",
-        [wl("Prüfen", "Bei sehr kleinen Zinssätzen nähert sich das Produkt dem Wert 100 · ln(2) ≈ 69,3, bei größeren Zinssätzen wird es größer.", undefined, [`${pL3} · n mit dem genauen n ≈ ${fmt(Math.round(pL3 * exact * 10) / 10)}`])]),
-      S("Warum nimmt man trotzdem 72 als Faustregel?", [pickOne(rng, "72 passt für mittlere Zinssätze gut und hat viele Teiler.", [
-        ["72 ist genau der Wert 100 · ln(2), nur anders geschrieben.", "100 · ln(2) ist etwa 69,3, nicht 72."],
-        ["72 gilt exakt für jeden Zinssatz, 69,3 nur für kleine.", "Auch 72 ist nur eine Näherung. Dein Ergebnis zeigt, dass das Produkt vom Zinssatz abhängt."],
-        ["69,3 ist falsch, weil der Logarithmus zu ungenau ist.", "69,3 ist der genaue Grenzwert für sehr kleine Zinssätze."],
-      ], 0)], "Durch welche Zinssätze lässt sich 72 ohne Rest teilen? Wie nah lag dein Ergebnis bei 72?", "Bei welchen Zinssätzen liegt das Produkt in der Nähe von 72?", [wl("Bequem", "72 liegt in der Mitte der üblichen Werte und ist durch viele Zinssätze teilbar.")]),
-      S("Bei welchem Zinssatz liegt Zinssatz mal genaue Zeit am weitesten von 72 entfernt?", [pickOne(rng, `Bei ${hiR} % (sehr hoher Zins)`, [
-        ["Bei 2 % (kleiner Zins)", `Bei 2 % ergibt Zinssatz mal Zeit etwa ${fmt(Math.round(2 * Math.log(2) / Math.log(1.02) * 10) / 10)}. Das liegt nah bei 72.`],
-        ["Bei 6 % (mittlerer Zins)", `Bei 6 % ergibt Zinssatz mal Zeit etwa ${fmt(Math.round(6 * Math.log(2) / Math.log(1.06) * 10) / 10)}. Das liegt nah bei 72.`],
-        ["Bei 15 % (recht hoher Zins)", `Bei 15 % ergibt Zinssatz mal Zeit etwa ${fmt(Math.round(15 * Math.log(2) / Math.log(1.15) * 10) / 10)}. Das liegt noch recht nah bei 72.`],
-      ], 0)], "Wie verändert sich das Produkt aus Zinssatz und genauer Zeit, wenn der Zinssatz immer größer wird?", "Welchen Wert hat das Produkt bei einem Zinssatz von 100 %, wenn das Guthaben nach genau 1 Jahr doppelt so groß ist?",
-      [wl("Grenze der Regel", "Die Faustregel ist nur für kleine und mittlere Zinssätze gut. Je größer der Zinssatz, desto weiter liegt das Produkt von 72 entfernt.")]),
+      S("Die 72 gilt fürs Verdoppeln. So lange dauert es, bis sich Geld verdreifacht. Rechne für jede Zeile Zinssatz mal Jahre.",
+        [tab(["Zinssatz", "Jahre bis dreifach", "Zinssatz mal Jahre"], ps.map((z) => [`${z} %`, fmt(triple(z)), [rgap(prod(z), 1, [mr(tenth(z + triple(z)), "Hier soll malgenommen werden, nicht addiert.", 0)], { width: 6 })]]))],
+        "Nimm in jeder Zeile den Zinssatz ohne Prozentzeichen mal die Jahre.", "Vergleiche die drei Ergebnisse miteinander.",
+        [wl("Produkte", "Auch hier liegen die Produkte nah beieinander.", undefined, ps.map((z) => `${z} · ${fmt(triple(z))} = ${fmt(prod(z))}`))]),
+      S("Erfinde die Faustzahl fürs Verdreifachen: Welche ganze Zahl passt zu allen drei Zeilen ungefähr?",
+        [line("Meine Faustzahl: ", num(114, { width: 4, signed: false, decimal: false, accept: "x >= 110 and x <= 118", acceptMessage: "Diese Zahl passt nicht zu deinen Ergebnissen. Wähle eine Zahl in ihrer Nähe.", mistakes: [mr(72, "Das ist die Zahl fürs Verdoppeln. Schau auf deine neuen Ergebnisse.", 0)] }))],
+        "Wo liegen deine drei Ergebnisse?", "Gesucht ist eine ganze Zahl, die möglichst nah bei allen dreien liegt.",
+        [wl("Faustzahl", "Die Produkte liegen zwischen 110 und 117. Man kann gut mit 114 rechnen, weil man 114 durch 2, 3 und 6 teilen kann.")]),
+      S(`Rechne jetzt mit 114 und ohne Taschenrechner: ${fmt(G)} € liegen ${years} Jahre lang zu ${p} % Zinsen auf dem Konto. Wie viel ist das ungefähr?`,
+        [line("Ungefähr ", num(G * 3 ** k, { width: 7, unit: "€", signed: false, decimal: false, mistakes: [mr(G * 3 * k, "Jede Verdreifachung nimmt den ganzen Betrag mal 3, nicht plus denselben Betrag.", 1), mr(G * (1 + (p * years) / 100), "Das wäre ohne Zinseszins. Die Zinsen bringen selbst Zinsen.", 1), mr(G * 2 ** k, "Hier wird verdreifacht, nicht verdoppelt.", 1)] }))],
+        "Wie lange dauert eine Verdreifachung bei diesem Zinssatz?", "Zinssatz mal Jahre ist 114. Wie oft passt diese Zeit in die ganze Dauer?",
+        [wl("Verdreifachungszeit", "Mit der neuen Faustzahl.", undefined, [`114 : ${p} = ${T}`, `${years} : ${T} = ${k}`]), wl("Verdreifachen", `${k}-mal verdreifachen.`, undefined, [`${fmt(G)} € · 3^${k} = ${fmt(G * 3 ** k)} €`])]),
     ],
   };
 }
 
 // ===========================================================================
-// knobel-exp-kurve: Die Kurve durch zwei Punkte
+// knobel-exp-kurve: Die verschmierten Messwerte
+
+const clock = (h: number) => `${h} Uhr`;
+/** Laborbuch: nur zwei Zeilen lesbar */
+const log = (rows: [number, number][]): Content => tab(["Uhrzeit", "Bakterien"], rows.map(([h, v]) => [clock(h), fmt(v)]));
 
 function kurve(level: Level, rng: Rng): Draft {
-  const bList: Record<Level, number[]> = { 1: [2, 3, 4, 1.5, 5], 2: [0.5, 0.25, 0.2, 0.4, 0.75, 0.6], 3: [2, 0.5, 1.5, 0.25] };
-  const grid = (v: number) => Math.abs(v * 2 - Math.round(v * 2)) < 1e-9 && v >= 0.5;
-  const X1 = level === 1 ? 0 : 1;
-  const { a, b, n } = retry(() => {
-    const b = pick(rng, bList[level]);
-    const a = pick(rng, [0.5, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 24, 25, 32]);
-    const n = level === 3 ? 2 : pick(rng, [2, 3]);
-    const xs = [X1, level === 3 ? 3 : X1 + n, level === 1 ? 1 : 2];
-    const ys = xs.map((x) => a * b ** x);
-    return ys.every((y) => grid(y) && y <= 26) && a <= 26 ? { a, b, n } : null;
-  });
-  const fnm = pick(rng, ["f", "g", "h"]);
-  // nicht A und B: So heißen die beiden Anfasser beim Zeichnen
-  const [pn, qn] = pick(rng, [["P", "Q"], ["C", "D"], ["R", "S"]]);
-  const x1 = X1, x2 = level === 3 ? 3 : X1 + n;
-  const y1 = a * b ** x1, y2 = a * b ** x2;
-  const bAt = level === 1 ? 1 : 2;
-  const yB = a * b ** bAt;
-  const ymax = Math.max(y1, y2, yB, a);
-  const gap: CurveGap = { gap: "curve", kind: "exp", label: fnm, answer: { a, b, c: 0 }, snapY: 0.5, ...(bAt !== 1 ? { bAt } : {}) };
-  const window = { xMin: -2, xMax: 4, yMin: -1, yMax: Math.ceil(ymax) + 1 };
-  const pts = [{ at: [x1, y1] as [number, number], label: pn }, { at: [x2, y2] as [number, number], label: qn }];
-  const baseText = (v: number) => (v === 0.5 ? "0,5" : fmt(v));
-  const bGap = num(b, { width: 4, signed: false, decimal: true, mistakes: [mr(y2 / y1, "Das ist das Verhältnis der beiden y-Werte, also b hoch den Abstand der x-Werte.", 0), mr(y2 - y1, "Beim exponentiellen Wachstum wird mit b malgenommen, nicht addiert.", 0)] });
-  const bStep = S(`Eine Funktion ${fnm}(x) = a · bˣ geht durch die Punkte ${pn}(${fmt(x1)} | ${fmt(y1)}) und ${qn}(${fmt(x2)} | ${fmt(y2)}). Bestimme b.`,
-    [text(`Von ${pn} zu ${qn} ändert sich x um ${x2 - x1}.`), line("b = ", bGap)],
-    `Bei jedem Schritt von x um 1 wird y mit b malgenommen. Von ${pn} zu ${qn} sind es ${x2 - x1} Schritte.`, `Teile den zweiten y-Wert durch den ersten. Das Ergebnis ist b hoch ${x2 - x1}. Welche Zahl hoch ${x2 - x1} ergibt das?`,
-    [wl("Verhältnis", `Von x = ${fmt(x1)} bis x = ${fmt(x2)} sind es ${x2 - x1} Schritte. Das Verhältnis der y-Werte ist b hoch ${x2 - x1}.`, undefined, [`${fmt(y2)} : ${fmt(y1)} = ${fmt(y2 / y1)}`, `b = ${baseText(b)}`])]);
-  const drawStep = S(`Zeichne den Graphen von ${fnm}. Setze den Anfasser A auf die y-Achse und den Anfasser B bei x = ${bAt}.`, [text(`Der Graph von ${fnm}(x) = a · bˣ geht durch ${pn} und ${qn}.`), coord(window, { points: pts, draw: [gap] })],
-    `Der Anfasser A liegt bei x = 0. Der Anfasser B liegt bei x = ${bAt}. Wo liegt der Graph dort?`, `Setze b = ${baseText(b)} ein und rechne ${fnm}(${bAt}) aus. Den y-Wert bei x = 0 kennst du aus a.`,
-    [wl("Anfasser", `Bei x = 0 ist ${fnm} gleich a = ${fmt(a)}. Bei x = ${bAt} ist ${fnm} gleich ${fmt(a)} · ${baseText(b)}${bAt === 1 ? "" : "^" + bAt} = ${fmt(yB)}.`)]);
-  const aStep = S("Bestimme a.", [text(`b = ${baseText(b)}.`), line("a = ", num(a, { width: 3, signed: false, decimal: true, mistakes: [mr(y1, `Das ist ${fnm} an der Stelle des Punktes ${pn}. Gesucht ist ${fnm} bei x = 0.`, 0)] }))],
-    `Setze ${pn} in ${fnm}(x) = a · ${baseText(b)}ˣ ein.`, `${fnm}(${fmt(x1)}) = a · ${baseText(b)}^${fmt(x1)} muss ${fmt(y1)} ergeben.`, [wl("a bestimmen", `a · ${baseText(b)}^${fmt(x1)} = ${fmt(y1)}.`, undefined, [`a = ${fmt(a)}`])]);
-  return { steps: level === 1 ? [bStep, drawStep] : [bStep, aStep, drawStep] };
+  const clockGap = (s: number, b: number, h1: number) => num(s, { width: 3, unit: "Uhr", signed: false, decimal: false, mistakes: [
+    mr(s + 1, `Um diese Uhrzeit sind es noch mehr als eines. Gehe noch weiter zurück.`, 1), mr(s - 1, "Jetzt bist du zu weit zurückgegangen: Ein Bakterium gibt es erst später.", 1), mr(h1 - b, "Zähle die Schritte zurück, nicht die Bakterien.", 1)] });
+  const graph = (s: number, b: number, per: number, pts: [number, number][]): Content => {
+    const xMax = Math.ceil((pts[1][0] + 1) / 2) * 2, xMin = Math.floor(s / 2) * 2;
+    const yStep = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find((v) => pts[1][1] / v <= 12) ?? 10000;
+    return { t: "coord", xMin, xMax, yMax: Math.ceil(pts[1][1] / yStep) * yStep, yStep, xLabel: "Uhr", yLabel: "Anzahl", keyAs: [],
+      graphs: [{ fn: `${b}^((x-${s})/${per})`, domain: [s, pts[1][0]] }], points: pts.map((p, i) => ({ at: p, label: i === 0 ? "P" : "Q", place: "nw" as const })) };
+  };
+  if (level === 1) {
+    const b = pick(rng, [2, 3]);
+    const k = b === 2 ? randInt(rng, 4, 7) : randInt(rng, 3, 5);
+    const g = pick(rng, [2, 3]);
+    const s = randInt(rng, 6, 10);
+    const h1 = s + k, h2 = h1 + g;
+    const rows: [number, number][] = [[h1, b ** k], [h2, b ** (k + g)]];
+    return {
+      steps: [
+        S("Wann war es ein einziges Bakterium?", [text("Im Labor hat jemand Kaffee verschüttet. Nur zwei Zeilen sind noch lesbar. Die Anzahl wird jede Stunde mit derselben Zahl malgenommen."), log(rows), line("Um ", clockGap(s, b, h1))],
+          "Wie oft wurde zwischen den beiden Messungen malgenommen, und womit?", `Von ${clock(h1)} bis ${clock(h2)} sind es ${g} Stunden. Welche Zahl ${g}-mal als Faktor macht aus ${b ** k} die ${b ** (k + g)}?`,
+          [wl("Faktor", `In ${g} Stunden wird ${g}-mal mit derselben Zahl malgenommen.`, undefined, [`${fmt(b ** (k + g))} : ${fmt(b ** k)} = ${b ** g}`, `Faktor je Stunde: ${b}`]),
+            { ...wl("Zurück", `Rückwärts wird geteilt. Von ${fmt(b ** k)} bis 1 sind es ${k} Schritte.`, undefined, [`${h1} − ${k} = ${s}`]), show: [graph(s, b, 1, rows)] }]),
+      ],
+    };
+  }
+  if (level === 2) {
+    // Messungen am selben Tag
+    const { d, k, j, s } = retry(() => {
+      const d = pick(rng, [2, 3]), k = randInt(rng, 3, 5), j = pick(rng, [2, 3]), s = randInt(rng, 1, 5);
+      return s + d * (k + j) <= 23 ? { d, k, j, s } : null;
+    });
+    const h1 = s + d * k, h2 = h1 + d * j;
+    const rows: [number, number][] = [[h1, 2 ** k], [h2, 2 ** (k + j)]];
+    return {
+      steps: [
+        S("Wann war es ein einziges Bakterium?", [text("Nur zwei Zeilen im Laborbuch sind lesbar. Diese Bakterien verdoppeln sich regelmäßig, aber nicht jede Stunde."), log(rows), line("Um ", clockGap(s, 2, h1))],
+          "Wie oft hat sich die Anzahl zwischen den Messungen verdoppelt?", "Teile die Zeit zwischen den Messungen durch die Zahl der Verdopplungen. So lange dauert eine.",
+          [wl("Verdopplungszeit", `In ${d * j} Stunden gibt es ${j} Verdopplungen.`, undefined, [`${fmt(2 ** (k + j))} : ${2 ** k} = ${2 ** j}`, `${d * j} : ${j} = ${d} Stunden je Verdopplung`]),
+            { ...wl("Zurück", `Von 1 bis ${2 ** k} sind es ${k} Verdopplungen.`, undefined, [`${h1} − ${k} · ${d} = ${s}`]), show: [graph(s, 2, d, rows)] }]),
+      ],
+    };
+  }
+  const q = pick(rng, [2, 3, 4, 5]);
+  const c = pick(rng, [20, 50, 80, 100, 200]);
+  const g = pick(rng, [2, 3]);
+  const h1 = randInt(rng, 8, 11);
+  const mid = h1 + g, h2 = h1 + 2 * g, later = h2 + g;
+  const v1 = c, v2 = c * q * q, linear = (v1 + v2) / 2;
+  const top = [100, 200, 500, 1000, 2000, 5000].find((v) => (c * q ** 3) / v <= 12) ?? 10000;
+  const story = text("Zwei Messwerte einer Bakterienkultur sind lesbar. Sie wächst exponentiell, also in gleichen Zeiten immer mit demselben Faktor.");
+  const rows: [number, number][] = [[h1, v1], [h2, v2]];
+  const gapOf = (v: number, row: number, wrong: ReturnType<typeof mr>[] = []) => num(v, { width: String(v).length + 2, signed: false, decimal: false, mistakes: wrong.map((w) => ({ ...w, row })) });
+  return {
+    steps: [
+      guess(`Wie viele Bakterien waren es um ${clock(mid)}, genau in der Mitte?`, [`genau ${fmt(linear)}`, `weniger als ${fmt(linear)}`, `mehr als ${fmt(linear)}`], [story, log(rows)], 0),
+      S(`Berechne die Anzahl um ${clock(mid)}.`, [log(rows), line(`Um ${clock(mid)}: `, gapOf(c * q, 1, [mr(linear, "So wäre es bei gleichem Zuwachs. Hier bleibt aber der Faktor gleich.", 1)]))],
+        "Beide Hälften der Zeit sind gleich lang. Was ist dann in beiden gleich?", "In jeder Hälfte wird mit derselben Zahl malgenommen. Welche Zahl zweimal hintereinander ergibt den ganzen Faktor?",
+        [wl("Ganzer Faktor", "Von der ersten bis zur zweiten Messung.", undefined, [`${fmt(v2)} : ${fmt(v1)} = ${q * q}`]), wl("Halbe Zeit", `Zweimal derselbe Faktor, also ${q} · ${q}.`, undefined, [`${fmt(v1)} · ${q} = ${fmt(c * q)}`])]),
+      S(`Und um ${clock(later)}?`, [line(`Um ${clock(later)}: `, gapOf(c * q ** 3, 0, [mr(v2 + (v2 - v1) / 2, "So wäre es bei gleichem Zuwachs. Hier zählt der Faktor.", 0)]))],
+        "Wie weit ist diese Uhrzeit von der zweiten Messung entfernt?", "Der gleiche Zeitabschnitt wie vorhin bringt wieder denselben Faktor.",
+        [{ ...wl("Noch ein Abschnitt", `Wieder ${g} Stunden, also noch einmal mal ${q}.`, undefined, [`${fmt(v2)} · ${q} = ${fmt(c * q ** 3)}`]), show: [{ t: "coord", xMin: h1 - 1, xMax: later + 1, yStep: top, yMax: Math.ceil((c * q ** 3) / top) * top, xLabel: "Uhr", yLabel: "Anzahl", keyAs: [], graphs: [{ fn: `${c} * ${q}^((x-${h1})/${g})`, domain: [h1, later] }], dots: [[h1, v1], [mid, c * q], [h2, v2], [later, c * q ** 3]] }] }]),
+    ],
+  };
 }
 
 // ===========================================================================

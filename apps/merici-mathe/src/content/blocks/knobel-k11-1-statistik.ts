@@ -27,66 +27,69 @@ function kennwerte(level: Level, rng: Rng): Draft {
   const n = level === 1 ? 5 : level === 2 ? 7 : 9;
   const k = (n - 1) / 2; // Werte links bzw. rechts vom Median
   const free = k - 1; // freie Werte je Seite (kleinster und größter Wert sind festgelegt)
-  const { lo, med, hi, total, mean } = retry(() => {
+  const { lo, med, hi, total, mean, max2 } = retry(() => {
     const lo = randInt(rng, 1, 8);
     const med = lo + randInt(rng, 2, 6);
-    const hi = med + randInt(rng, 3, 8);
-    const minT = free * lo + free * med, maxT = free * med + free * hi;
-    const t = randInt(rng, minT + 2, maxT - 2);
+    const hi = med + randInt(rng, 4, 10);
+    // Die Summe ist so knapp, dass die zweitgrößte Zahl den größten Wert nicht erreichen kann
+    const minT = free * lo + free * med, maxT = free * lo + (free - 1) * med + hi - 1;
+    if (maxT <= minT + 1) return null;
+    const t = randInt(rng, minT + 1, maxT);
     const sum = lo + med + hi + t;
-    return sum % n === 0 ? { lo, med, hi, total: t, mean: sum / n } : null;
+    const max2 = t - free * lo - (free - 1) * med;
+    return sum % n === 0 ? { lo, med, hi, total: t, mean: sum / n, max2 } : null;
   });
   const range = hi - lo;
   const sum = n * mean;
   const sortSides = (v: number[]) => [...v.slice(0, free).sort((p, q) => p - q), ...v.slice(free).sort((p, q) => p - q)];
-  const sol = (): number[] => sortSides(retry(() => spread(rng, free, free, lo, med, hi, total)));
-  const solutions = level === 3 ? retry(() => {
-    const a = sol(), b = sol();
-    const key = (x: number[]) => [...x].sort((p, q) => p - q).join(",");
-    return key(a) !== key(b) ? [a, b] : null;
-  }) : [sol()];
-  const guided = level === 1;
+  const sol = sortSides(retry(() => spread(rng, free, free, lo, med, hi, total)));
   const leftCond = `x >= ${lo} and x <= ${med}`;
   const rightCond = `x >= ${med} and x <= ${hi}`;
-  const gaps = (values: number[], name: string): Inline[] => {
-    const out: Inline[] = [];
-    const sumInfo = { group: name, total: guided ? total : total + hi, ...(level === 3 ? { family: "kennwerte" } : {}), message: `Mit den festen Zahlen ergeben alle ${n} Zahlen noch nicht den Mittelwert ${fmt(mean)}. Rechne die Summe nach.` };
-    const mkGap = (v: number, cond: string, msg: string) => whole(v, { width: 2, accept: cond, acceptMessage: msg, sum: sumInfo });
-    out.push(fmt(lo), ",  ");
-    values.slice(0, free).forEach((v) => out.push(mkGap(v, leftCond, "Diese Zahl passt nicht: Links vom Median stehen Zahlen zwischen dem kleinsten Wert und dem Median."), ",  "));
-    out.push(fmt(med), ",  ");
-    values.slice(free).forEach((v) => out.push(mkGap(v, rightCond, "Diese Zahl passt nicht: Rechts vom Median stehen Zahlen zwischen dem Median und dem größten Wert."), ",  "));
-    if (guided) out.push(fmt(hi));
-    else out.push(whole(hi, { width: 2, accept: `x = ${hi}`, acceptMessage: "Dieser Wert passt nicht zur Spannweite.", sum: sumInfo }));
-    return out;
-  };
-  const rows: Content[] = [];
-  solutions.forEach((sl, i) => {
-    if (solutions.length > 1) rows.push(text(`Lösung ${i + 1}`));
-    rows.push(text(...gaps(sl, String.fromCharCode(97 + i))));
-  });
-  const intro = text(`Gesucht sind ${n} natürliche Zahlen. Der Mittelwert soll ${fmt(mean)} sein, der Median ${fmt(med)} und die Spannweite ${fmt(range)}. Der kleinste Wert ist ${fmt(lo)}.`);
-  const exTxt = (x: number[]) => [lo, ...x.slice(0, free), med, ...x.slice(free), hi].map(fmt).join(", ");
-  return {
-    intro: [intro],
-    steps: [
-      ...(guided ? [S(`Wie groß ist die Summe aller ${n} Zahlen?`, [text("Die Summe beträgt ", whole(sum, { width: 4, mistakes: [mr(mean, "Das ist der Mittelwert. Er ist die Summe geteilt durch die Anzahl der Zahlen.", 0)] }), ".")],
-        `Der Mittelwert ist die Summe geteilt durch die Anzahl. Wie kommst du von ${fmt(mean)} zurück zur Summe?`, `Die Summe geteilt durch ${n} muss ${fmt(mean)} ergeben.`,
-        [wl("Summe aus dem Mittelwert", `Mittelwert = Summe : Anzahl. Also ist die Summe der Mittelwert mal die Anzahl.`, undefined, [`${fmt(mean)} · ${n} = ${fmt(sum)}`])]),
-      S(`Wie groß ist der größte Wert?`, [text("Der größte Wert ist ", whole(hi, { width: 3, mistakes: [mr(range, "Das ist die Spannweite, also der Abstand zwischen größtem und kleinstem Wert.", 0)] }), ".")],
-        `Die Spannweite ist der Abstand zwischen dem größten und dem kleinsten Wert. Der kleinste Wert ist ${fmt(lo)}.`, "Wie weit liegt der größte Wert vom kleinsten Wert entfernt?",
-        [wl("Größter Wert", "Spannweite = größter Wert minus kleinster Wert. Also kommt man vom kleinsten Wert um die Spannweite nach oben.", undefined, [`${fmt(lo)} + ${fmt(range)} = ${fmt(hi)}`])])] : []),
-      S(solutions.length > 1 ? "Trage die fehlenden Zahlen ein. Finde zwei verschiedene Lösungen." : "Trage die fehlenden Zahlen ein.", [text("Links vom Median soll keine größere Zahl stehen, rechts keine kleinere. Die Reihenfolge innerhalb einer Seite ist egal."), ...rows],
-        guided ? `Drei Zahlen stehen fest. Wie viel bleibt von der Summe für die übrigen Zahlen?` : `Welche Summe muss herauskommen, und wie groß ist der größte Wert?`,
-        guided ? `Die übrigen Zahlen ergeben zusammen die Gesamtsumme minus die festen Zahlen. Links vom Median ist keine Zahl größer als er.` : `Der größte Wert liegt eine Spannweite über dem kleinsten. Links vom Median ist keine Zahl größer als er.`,
-        [...(guided ? [] : [wl("Summe und größter Wert", "Die Summe ist der Mittelwert mal die Anzahl. Der größte Wert liegt eine Spannweite über dem kleinsten.", undefined, [`${fmt(mean)} · ${n} = ${fmt(sum)}`, `${fmt(lo)} + ${fmt(range)} = ${fmt(hi)}`])]), wl("Rest der Summe", "Die festen Zahlen kennst du schon. Der Rest der Summe verteilt sich auf die freien Felder.", undefined, [`${fmt(sum)} − ${fmt(lo)} − ${fmt(med)} − ${fmt(hi)} = ${fmt(total)}`]),
-          wl("Anordnung beachten", `Damit der Median bleibt, stehen links nur Zahlen zwischen ${fmt(lo)} und ${fmt(med)}, rechts nur Zahlen zwischen ${fmt(med)} und ${fmt(hi)}.`, undefined, solutions.map((x, i) => `${i === 0 ? "Eine mögliche Lösung ist" : "Eine weitere Lösung ist"} ${exTxt(x)}`))]),
+  const sumInfo = { group: "a", total: total + hi, message: `Mit den festen Zahlen ergeben alle ${n} Zahlen noch nicht den Mittelwert ${fmt(mean)}. Rechne die Summe nach.` };
+  const mkGap = (v: number, cond: string, msg: string) => whole(v, { width: 2, accept: cond, acceptMessage: msg, sum: sumInfo });
+  const row: Inline[] = [fmt(lo), ",  "];
+  sol.slice(0, free).forEach((v) => row.push(mkGap(v, leftCond, "Diese Zahl passt nicht: Links vom Median stehen Zahlen zwischen dem kleinsten Wert und dem Median."), ",  "));
+  row.push(fmt(med), ",  ");
+  sol.slice(free).forEach((v) => row.push(mkGap(v, rightCond, "Diese Zahl passt nicht: Rechts vom Median stehen Zahlen zwischen dem Median und dem größten Wert."), ",  "));
+  row.push(whole(hi, { width: 2, accept: `x = ${hi}`, acceptMessage: "Dieser Wert passt nicht zur Spannweite.", sum: sumInfo }));
+  const px = (v: number) => Math.round((1 + ((v - lo) / range) * 18) * 100) / 100;
+  const strahl: Content = {
+    t: "sketch", width: 20, height: 5, keyAs: [],
+    alt: `Zahlenstrahl mit dem kleinsten Wert ${fmt(lo)}, dem Median ${fmt(med)} und dem Mittelwert ${fmt(mean)}. Der größte Wert ist noch nicht eingezeichnet.`,
+    items: [
+      { k: "line", from: [0.3, 2.5], to: [19.7, 2.5], arrow: true },
+      { k: "mark", at: [px(lo), 2.5], label: `kleinster ${fmt(lo)}`, place: "n" },
+      { k: "mark", at: [px(med), 2.5], label: `Median ${fmt(med)}`, place: "n" },
+      { k: "line", from: [px(mean), 1.2], to: [px(mean), 2.3], arrow: true, color: "coral" },
+      { k: "text", at: [px(mean), 0.6], text: `Mittelwert ${fmt(mean)}`, color: "coral" },
+      { k: "text", at: [18.5, 4], text: "größter ?" },
     ],
   };
+  const intro = text(`${n} Kinder haben beim Dosenwerfen Punkte gesammelt, jedes eine natürliche Zahl. Der Mittelwert ist ${fmt(mean)}, der Median ${fmt(med)}, die Spannweite ${fmt(range)}. Das schwächste Kind hat ${fmt(lo)} Punkte.`);
+  const exTxt = [lo, ...sol.slice(0, free), med, ...sol.slice(free), hi].map(fmt).join(", ");
+  const s1 = S("Wie könnten die Punkte aussehen? Trage eine Möglichkeit ein.",
+    [text("Die Zahlen stehen der Größe nach: links vom Median keine größere, rechts keine kleinere."), strahl, text(...row)],
+    `Welche Summe müssen alle ${n} Zahlen zusammen haben?`,
+    "Zuerst die Summe und den größten Wert bestimmen. Dann den Rest passend verteilen.",
+    [wl("Summe und größter Wert", "Die Summe ist der Mittelwert mal die Anzahl. Der größte Wert liegt eine Spannweite über dem kleinsten.", undefined, [`${fmt(mean)} · ${n} = ${fmt(sum)}`, `${fmt(lo)} + ${fmt(range)} = ${fmt(hi)}`]),
+      wl("Rest verteilen", "Die festen Zahlen kennst du. Der Rest der Summe verteilt sich auf die freien Felder.", undefined, [`${fmt(sum)} − ${fmt(lo)} − ${fmt(med)} − ${fmt(hi)} = ${fmt(total)}`]),
+      wl("Eine Lösung", `Links nur Zahlen von ${fmt(lo)} bis ${fmt(med)}, rechts nur von ${fmt(med)} bis ${fmt(hi)}. Es gibt viele Möglichkeiten.`, undefined, [exTxt])]);
+  const s2 = S("Knobelfrage: Wie viele Punkte kann das zweitbeste Kind höchstens haben?",
+    [text(`Das beste Kind hat ${fmt(hi)} Punkte. Alle Angaben von oben gelten weiter.`), strahl,
+      text("Höchstens ", whole(max2, { width: 3, mistakes: [
+        mr(hi, "So viele wie das beste Kind? Rechne nach, ob dann die Summe noch stimmt.", 1),
+        mr(total - free * lo - free * med, "Zähle nach, wie viele Kinder rechts vom Median noch mindestens so viel wie der Median haben müssen.", 1),
+        mr(total - (2 * free - 1) * lo, "Die Kinder rechts vom Median können nicht so wenig haben wie das schwächste Kind.", 1),
+      ] }), " Punkte.")],
+    "Wenn ein Kind möglichst viel haben soll, was müssen dann alle anderen haben?",
+    "Gib den anderen so wenig wie erlaubt: links den kleinsten Wert, rechts den Median.",
+    [wl("Alle anderen klein", "Damit das zweitbeste Kind viel hat, haben alle anderen so wenig wie erlaubt. Links vom Median ist das der kleinste Wert, rechts der Median.", undefined, [`links ${free}-mal ${fmt(lo)}${free > 1 ? `, rechts ${free - 1}-mal ${fmt(med)}` : ""}`]),
+      wl("Rest für eins", "Was von der Summe übrig bleibt, gehört dem zweitbesten Kind.", undefined, [`${fmt(total)} − ${free} · ${fmt(lo)}${free > 1 ? ` − ${free - 1} · ${fmt(med)}` : ""} = ${fmt(max2)}`])]);
+  return { intro: [intro], steps: [s1, s2] };
 }
 
 // ===========================================================================
-// knobel-k11-durchschnitt: Kann der Median so groß sein?
+// knobel-k11-durchschnitt: Wie groß kann der Median sein?
 
 const CONTEXTS = [
   { dat: "dem Taschengeld im Monat", unit: "€", who: "Kinder" },
@@ -98,70 +101,70 @@ function durchschnitt(level: Level, rng: Rng): Draft {
   const ctx = pick(rng, CONTEXTS);
   const n = pick(rng, [21, 25, 27, 31, 35]); // ungerade: der mittlere Wert ist der Median
   const k = (n + 1) / 2; // so viele Kinder haben mindestens den Median
-  const m = randInt(rng, 3, 8) * 5; // Mittelwert
+  const m = randInt(rng, 4, 8) * 5; // Mittelwert
   const sum = n * m;
-  const t = Math.floor(sum / k);
+  const L = level === 1 ? 0 : pick(rng, [5, 10]); // Mindestwert je Kind
+  const restL = (n - k) * L;
+  const t = Math.floor((sum - restL) / k); // größtmöglicher Median
   const possible = rng() < 0.5;
-  const med = level === 1
-    ? (possible ? randInt(rng, m - 5, t - 4) : t + randInt(rng, 3, 10))
-    : level === 2
-      ? (possible ? t - randInt(rng, 2, 8) : t + randInt(rng, 2, 6))
-      : (possible ? t - randInt(rng, 0, 3) : t + randInt(rng, 1, 3));
-  const minSum = k * med;
-  const rest = sum - minSum;
+  const claim = possible ? randInt(rng, m + 2, t - 1) : t + randInt(rng, 1, level === 1 ? 8 : 4);
   const u = ctx.unit;
   const unitIn = (v: number) => `${fmt(v)} ${u}`;
-  const intro = text(`In einer Gruppe sind ${n} ${ctx.who}. Gefragt wurde nach ${ctx.dat}. Niemand hat einen negativen Wert. Der Mittelwert ist ${unitIn(m)}. Ein Kind behauptet: „Der Median ist ${unitIn(med)}.“`);
-  const steps: Step[] = [];
-  steps.push({ ...S("Kann die Behauptung stimmen? Überlege genau und entscheide dann. Die nächsten Schritte rechnen es nach.",
-    [pickOne(rng, possible ? "Ja, die Behauptung kann stimmen." : "Nein, die Behauptung kann nicht stimmen.", [[possible ? "Nein, die Behauptung kann nicht stimmen." : "Ja, die Behauptung kann stimmen.", "Rechne nach: Wie viel haben die Kinder ab dem Median mindestens zusammen? Vergleiche das mit der Summe aller Werte."]], 0, 2)],
-    "Überlege, ob ein Median weit über oder weit unter dem Mittelwert liegen darf.", "Probiere es aus: Wie müssten die Werte aussehen, damit es aufgeht?",
-    [wl("Prüfidee", "Die Kinder ab dem Median haben mindestens den Median. Brauchen sie zusammen mehr als die Summe aller Werte, kann die Behauptung nicht stimmen. Die nächsten Schritte rechnen das nach.")]),
-    keyInstruction: "Kann die Behauptung stimmen? Entscheide zuerst aus dem Bauch. Danach prüfst du es mit einer Rechnung." });
-  steps.push(S(`Wie groß ist die Summe aller ${n} Werte?`, [text("Die Summe beträgt ", whole(sum, { unit: u, width: 5, mistakes: [mr(m, "Das ist der Mittelwert. Die Summe ist die Anzahl mal der Mittelwert.", 0)] }), ".")],
-    "Der Mittelwert ist die Summe geteilt durch die Anzahl der Werte.", `Wie viele Werte sind es? Verbinde Mittelwert und Anzahl.`,
-    [wl("Summe", "Mittelwert = Summe : Anzahl, also Summe = Mittelwert mal Anzahl.", undefined, [`${n} · ${fmt(m)} ${u} = ${unitIn(sum)}`])]));
-  const countGap = text("Mindestens ", whole(k, { width: 3, mistakes: [mr((n - 1) / 2, "Das Kind mit dem mittleren Wert hat genau den Median und zählt mit.", 0)] }), " Kinder haben den Wert des Medians oder mehr.");
-  if (level >= 2) {
-    steps.push(S(`Bei ${n} Werten ist der Median der mittlere Wert der sortierten Reihe. Wie viele Kinder haben mindestens so viel wie der Median?`, [countGap],
-      "Sortiere die Werte der Größe nach. Der mittlere Wert ist der Median.", "Der mittlere Wert zählt mit, dazu alle Werte rechts davon.",
-      [wl("Obere Hälfte", "Das mittlere Kind hat genau den Median. Dazu kommen alle Kinder, die in der sortierten Reihe rechts davon stehen.", undefined, [`(${n} + 1) : 2 = ${k}`])]));
-  }
-  const minFrage = (wer: string) => (level >= 2 ? `Diese ${k} Kinder haben jeweils mindestens ${unitIn(med)}. Wie viel haben sie zusammen mindestens?` : `${wer} ${k} Kinder, haben jeweils mindestens ${unitIn(med)}. Wie viel haben sie zusammen mindestens?`);
-  steps.push({ ...S(minFrage("Das mittlere Kind und alle darüber, zusammen"),
-    [text("Sie haben zusammen mindestens ", whole(minSum, { unit: u, width: 5, mistakes: [mr(sum, "Das ist die Summe aller Kinder. Hier geht es nur um die oberen Kinder.", 0)] }), ".")],
-    `Wie wenig kann jedes dieser ${k} Kinder haben? Was folgt daraus für die Summe?`, `Wie viele Kinder sind es, und wie viel hat jedes mindestens?`,
-    [wl("Mindestsumme", "Jedes dieser Kinder hat mindestens den Wert des Medians. Zusammen haben sie also mindestens Anzahl mal Median.", undefined, [`${k} · ${unitIn(med)} = ${unitIn(minSum)}`])]),
-    keyInstruction: minFrage("Die mittleren Kinder und alle darüber, das sind") });
-  const restGap = num(rest, { unit: u, width: 5, signed: true, decimal: false, mistakes: [mr(-rest, "Prüfe das Vorzeichen. Von der Gesamtsumme zieht man die Mindestsumme ab.", 0)] });
-  steps.push(S("Wie viel bleibt dann für die übrigen Kinder übrig?", [{ ...text("Der Rest beträgt ", restGap, "."), keyAs: [text("Es bleiben ", restGap, " übrig.")] }],
-    "Von der Gesamtsumme aller Kinder geht die Mindestsumme der oberen Kinder ab.", "Ist das Ergebnis negativ, reicht die Summe nicht aus.",
-    [wl("Rest", "Was die oberen Kinder mindestens brauchen, fehlt für die übrigen. Ist der Rest negativ, reicht die Gesamtsumme nicht.", undefined, [`${unitIn(sum)} − ${unitIn(minSum)} = ${unitIn(rest)}`])]));
+  const minSatz = L === 0 ? "Niemand hat einen negativen Wert." : `Jedes Kind hat mindestens ${unitIn(L)}.`;
+  const intro = text(`In einer Gruppe sind ${n} ${ctx.who}. Gefragt wurde nach ${ctx.dat}. ${minSatz} Der Mittelwert ist ${unitIn(m)}.`);
+  const guess: Step = S("Vermute zuerst: Wie groß kann der Median sein, verglichen mit dem Mittelwert? Schätze erst, ohne zu rechnen.",
+    [{ t: "choice", options: ["höchstens so groß wie der Mittelwert", "ein bisschen größer", "fast doppelt so groß"], answer: [2], free: true }],
+    "Stell dir extreme Verteilungen vor: Wer könnte wenig haben, wer viel?",
+    "Denke an eine Gruppe, in der einige fast nichts haben.",
+    [wl("Vermutung", "Jede Vermutung ist erlaubt. Im nächsten Schritt findest du es heraus.")]);
+  const maxMs = [
+    mr(m, "Das ist der Mittelwert. Muss der Median wirklich so klein sein?", 1),
+    mr(2 * m, `Rechne nach: Wie viele Kinder müssen mindestens so viel wie der Median haben? Nicht genau die Hälfte.`, 0),
+    ...(L > 0 ? [mr(Math.floor(sum / k), "Die Kinder unter dem Median haben nicht null. Sie brauchen auch einen Teil der Summe.", 1)] : []),
+    mr(Math.ceil((sum - restL) / k), `Dann hätten die oberen Kinder zusammen mehr, als übrig ist. Runde ab.`, 2),
+  ];
+  const s1 = S("Wie groß kann der Median höchstens sein? Gib die größte ganze Zahl an.",
+    [text("Der Median ist höchstens ", whole(t, { unit: u, width: 4, mistakes: maxMs }), " groß.")],
+    "Damit der Median groß wird: Was sollten die Kinder unter dem Median haben?",
+    "Wie viele Kinder haben mindestens den Median, und wie viel bleibt für sie von der Summe?",
+    [wl("Wer zählt oben mit?", `Die Reihe ist sortiert. Das mittlere Kind und alle rechts davon haben mindestens den Median, das sind ${k} Kinder.`, undefined, [`(${n} + 1) : 2 = ${k}`]),
+      wl("Die anderen klein halten", `Die ${n - k} Kinder darunter haben so wenig wie erlaubt, der Rest der Summe bleibt für die oberen Kinder.`, undefined, [`${n} · ${fmt(m)} ${u} = ${unitIn(sum)}`, `${unitIn(sum)} − ${n - k} · ${unitIn(L)} = ${unitIn(sum - restL)}`]),
+      wl("Gleich verteilen", "Alle oberen Kinder haben mindestens den Median. Gleich verteilt wird er am größten.", undefined, [`${unitIn(sum - restL)} : ${k} ≈ ${fmt(Math.floor(((sum - restL) / k) * 10) / 10)} ${u}, also höchstens ${unitIn(t)}`])]);
   const reason = possible
-    ? pickOne(rng, "Die Kinder ab dem Median brauchen zusammen weniger als alle haben.", [
-      level === 1 && med > m
-        ? ["Ein Median darf beliebig weit über dem Mittelwert liegen, also muss man nicht rechnen.", "Beliebig weit geht nicht, weil die Summe begrenzt ist. Schau auf den Rest."]
-        : ["Der Median liegt unter dem Mittelwert, also muss man nicht rechnen.", "Ohne Rechnung weiß man es nicht. Schau auf den Rest."],
-      ["Der Mittelwert liegt immer in der Mitte, also gilt das auch für den Median.", "Der Mittelwert ist nicht der mittlere Wert. Schau auf den Rest."],
-      ["Die Hälfte der Kinder hat weniger als den Median, das reicht als Grund.", "Das sagt nichts über die Summe. Schau auf den Rest."],
-    ], 0)
-    : pickOne(rng, "Schon die Kinder ab dem Median brauchen mehr, als alle zusammen haben.", [
-      ["Ein Median über dem Mittelwert ist nie möglich, das ist eine Regel.", "Das ist keine Regel. Es kommt auf die Zahlen an. Schau auf den Rest."],
-      ["Der Mittelwert ist das Mittel aus kleinstem und größtem Wert.", "Der Mittelwert ist die Summe geteilt durch die Anzahl. Schau auf den Rest."],
-      ["Der Median muss genau in der Mitte zwischen kleinstem und größtem Wert liegen.", "Der Median ist der mittlere Wert der sortierten Reihe. Schau auf den Rest."],
-    ], 0);
-  steps.push(S("Welche Begründung stimmt?", [reason], "Schau auf das Vorzeichen des Rests.", "Was bedeutet das Vorzeichen für die Kinder ab dem Median?",
-    [wl("Entscheidung", possible ? "Der Rest ist nicht negativ. Es bleibt genug für die übrigen Kinder, die Behauptung ist möglich." : "Der Rest ist negativ. Selbst wenn die übrigen Kinder nichts haben, reicht die Gesamtsumme nicht. Die Behauptung ist unmöglich.")]));
+    ? pickOne(rng, "Ja, denn die oberen Kinder brauchen zusammen nicht mehr, als für sie übrig ist.", [
+      ["Nein, denn der Median kann nie so weit über dem Mittelwert der Gruppe liegen.", "Nutze dein Ergebnis von eben: Wie groß kann der Median werden?"],
+      ["Nein, denn dann hätten mehr als die Hälfte mehr als den Mittelwert, das geht nicht.", "Das ist erlaubt. Die übrigen Kinder haben dann eben wenig."],
+      ["Ja, denn der Median hat mit der Summe aller Werte überhaupt nichts zu tun.", "Die oberen Kinder haben zusammen mindestens Anzahl mal Median. Das ist sehr wohl an die Summe gebunden."],
+    ])
+    : pickOne(rng, "Nein, denn die oberen Kinder brauchen zusammen mehr, als für sie übrig ist.", [
+      ["Nein, denn der Median kann nie größer als der Mittelwert der Gruppe werden.", "Doch, du hast eben gezeigt, dass er größer werden kann. Es gibt nur eine Obergrenze."],
+      ["Ja, denn die anderen Kinder können einfach entsprechend weniger bekommen als bisher.", "Irgendwann haben sie nichts mehr abzugeben. Schau auf den kleinsten erlaubten Wert."],
+      ["Ja, denn der Median hängt nur von der Mitte ab und gar nicht von der Summe aller Werte.", "Die oberen Kinder haben zusammen mindestens Anzahl mal Median. Das ist an die Summe gebunden."],
+    ]);
+  const s2 = S(`Ein Kind behauptet: „Der Median ist ${unitIn(claim)}.“ Kann das stimmen?`,
+    [reason],
+    "Vergleiche die Behauptung mit deiner größtmöglichen Zahl.",
+    `Rechne nach, was ${k} Kinder mit je diesem Wert zusammen hätten.`,
+    [wl("Vergleich", possible ? `Die Behauptung liegt nicht über dem größtmöglichen Median ${unitIn(t)}. Also kann sie stimmen.` : `Die Behauptung liegt über dem größtmöglichen Median ${unitIn(t)}. Die oberen Kinder bräuchten mehr, als übrig ist.`, undefined, [`${k} · ${unitIn(claim)} = ${unitIn(k * claim)}`, `übrig sind ${unitIn(sum - restL)}`])]);
+  const steps = [guess, s1, s2];
   if (level === 3) {
-    steps.push(S(`Wie groß darf der Median höchstens sein, damit die Behauptung noch möglich ist? Gib die größte ganze Zahl an, die noch möglich ist.`, [text(`Der Median darf höchstens `, whole(t, { unit: u, width: 4, mistakes: [mr(m, "Das ist der Mittelwert. Der Median darf größer sein, weil die Kinder darunter wenig haben können.", 0), mr(2 * m, `Rechne mit ${k} Kindern, nicht mit der Hälfte aller Kinder.`, 0), ...[Math.ceil(sum / k)].filter((v) => v !== t && v !== m && v !== 2 * m).map((v) => mr(v, `Das ist aufgerundet. Dann hätten die ${k} Kinder zusammen mehr, als alle Kinder zusammen haben.`, 0))] }), " groß sein.")],
-      `Die ${k} Kinder ab dem Median dürfen zusammen höchstens die Gesamtsumme haben. Wie groß ist dann jeder Wert höchstens?`, "Wie viele Kinder müssen mindestens so viel wie der Median haben, und was ist dann die Obergrenze für jeden Wert?",
-      [wl("Größtmöglicher Median", "Alle Kinder ab dem Median haben mindestens den Median. Ihre Summe darf nicht über der Gesamtsumme liegen.", undefined, [`${unitIn(sum)} : ${k} ≈ ${fmt(Math.floor((sum / k) * 10) / 10)} ${u}, also höchstens ${unitIn(t)}`])]));
+    const M = t - randInt(rng, 2, 6);
+    const max = sum - (k - 1) * M - restL;
+    steps.push(S(`Der Median sei nun ${unitIn(M)}. Wie viel kann das Kind mit dem höchsten Wert höchstens haben?`,
+      [text("Höchstens ", whole(max, { unit: u, width: 5, mistakes: [
+        mr(sum - restL - (k - 1) * L, "Die anderen Kinder ab dem Median haben mindestens den Median, nicht den Mindestwert.", 1),
+        mr(sum - k * M - restL, "Eins der oberen Kinder ist das gesuchte selbst. Für wie viele andere ziehst du den Median ab?", 1),
+      ] }), ".")],
+      "Wenn eines viel haben soll, was bekommen dann alle anderen?",
+      "Trenne die anderen Kinder: die ab dem Median und die darunter. Was ist jeweils das Kleinste?",
+      [wl("Alle anderen klein", "Die anderen Kinder ab dem Median haben genau den Median, die darunter genau den Mindestwert.", undefined, [`${k - 1} · ${unitIn(M)} + ${n - k} · ${unitIn(L)} = ${unitIn((k - 1) * M + restL)}`]),
+        wl("Rest für eins", "Der Rest der Summe gehört dem Kind mit dem höchsten Wert.", undefined, [`${unitIn(sum)} − ${unitIn((k - 1) * M + restL)} = ${unitIn(max)}`])]));
   }
   return { intro: [intro], steps };
 }
 
 // ===========================================================================
-// knobel-k11-gruppen: Besser in jeder Teilgruppe, schlechter insgesamt
+// knobel-k11-gruppen: Wer hat gewonnen?
 
 const GROUP_CTX = [
   { test: "Mathetest", g1: "Fortgeschrittenen", g1n: "Fortgeschrittene", g1d: "Fortgeschrittenen", g2: "Anfänger", a: "Kurs A", b: "Kurs B" },
@@ -169,18 +172,40 @@ const GROUP_CTX = [
   { test: "Lauftest", g1: "Vereinskinder", g1n: "Vereinskinder", g1d: "Vereinskindern", g2: "Nichtvereinskinder", a: "Klasse A", b: "Klasse B" },
 ];
 
+/** Balkenbild: Breite = Anzahl, Höhe = Schnitt */
+function balken(names: [string, string], rows: [number, number, number, number][], g1: string, g2: string): Content {
+  const T = rows[0][0] + rows[0][2];
+  const w = 16;
+  const items: Extract<Content, { t: "sketch" }>["items"] = [];
+  rows.forEach(([n1, s1, , s2], i) => {
+    const y = i === 0 ? 8 : 0.5;
+    const w1 = (n1 / T) * w;
+    items.push({ k: "rect", at: [3, y], w: w1, h: (s1 / 100) * 6, fill: "coral" });
+    items.push({ k: "rect", at: [3 + w1, y], w: w - w1, h: (s2 / 100) * 6, fill: true });
+    items.push({ k: "text", at: [1.4, y + 1.5], text: names[i], bold: true });
+  });
+  return { t: "sketch", width: 20, height: 14, keyAs: [], alt: `Balkenbild: Die Breite zeigt die Anzahl, die Höhe den Schnitt. Links ${g1}, rechts ${g2}.`, items };
+}
+
 function gruppen(level: Level, rng: Rng): Draft {
   const ctx = pick(rng, GROUP_CTX);
   const ratio: [number, number] = level === 1 ? [1, 9] : level === 2 ? pick(rng, [[1, 9], [1, 4]] as [number, number][]) : pick(rng, [[1, 9], [1, 4], [2, 8], [3, 7]] as [number, number][]);
   const unit = level === 1 ? 10 : level === 2 ? 5 : pick(rng, [4, 6, 8, 12]);
   const sizes = (flip: boolean): [number, number] => (flip ? [ratio[1] * unit, ratio[0] * unit] : [ratio[0] * unit, ratio[1] * unit]);
-  const { a1, a2, b1, b2 } = retry(() => {
+  // In etwa einem Drittel der Fälle gewinnt Team A auch insgesamt, damit die Vermutung nicht immer dieselbe Antwort hat
+  const aWins = rng() < 1 / 3;
+  const [nA1, nA2] = sizes(false);
+  const T = nA1 + nA2;
+  const { a1, a2, b1, b2, nB1, nB2 } = retry(() => {
     const b1 = randInt(rng, 60, 85), b2 = randInt(rng, 20, 45);
     const a1 = b1 + randInt(rng, 2, 5), a2 = b2 + randInt(rng, 2, 5);
-    return { a1, a2, b1, b2 };
+    if (!aWins) { const [nB1, nB2] = sizes(true); return { a1, a2, b1, b2, nB1, nB2 }; }
+    // B hat mehr Profis als A und liegt trotzdem hinten
+    const nB1 = nA1 + randInt(rng, 1, Math.max(1, Math.floor(T / 5)));
+    const sumA = nA1 * a1 + nA2 * a2, sumB = nB1 * b1 + (T - nB1) * b2;
+    const need = Math.floor((sumB - T * a2) / (a1 - a2)) + 1;
+    return sumA - sumB >= T / 4 && need >= 2 ? { a1, a2, b1, b2, nB1, nB2: T - nB1 } : null;
   });
-  const [nA1, nA2] = sizes(false), [nB1, nB2] = sizes(true);
-  const T = nA1 + nA2;
   const sumA = nA1 * a1 + nA2 * a2, sumB = nB1 * b1 + nB2 * b2;
   const totA = sumA / T, totB = sumB / T;
   const plainA = (a1 + a2) / 2, plainB = (b1 + b2) / 2;
@@ -188,38 +213,43 @@ function gruppen(level: Level, rng: Rng): Draft {
     [ctx.a, fmt(nA1), fmt(a1), fmt(nA2), fmt(a2)],
     [ctx.b, fmt(nB1), fmt(b1), fmt(nB2), fmt(b2)],
   ]);
-  const intro = text(`Beim ${ctx.test} treten ${ctx.a} und ${ctx.b} an. In beiden Teilgruppen (${ctx.g1n} und ${ctx.g2}) ist ${ctx.a} im Schnitt besser als ${ctx.b}.`);
+  const intro = text(`Beim ${ctx.test} treten ${ctx.a} und ${ctx.b} an. Die Tabelle zeigt, wie viele mitmachen und wie viele Punkte sie im Schnitt holen.`);
   const g = (v: number, plain: number) => num(v, { width: 5, signed: false, decimal: true, mistakes: [mr(plain, "Das ist der Mittelwert der beiden Teilgruppenschnitte. Die Teilgruppen sind aber nicht gleich groß. Wie viel Gewicht hat jede?", 0)] });
-  const steps: Step[] = [
-    S(`Berechne den Gesamtschnitt von ${ctx.a} und von ${ctx.b} über alle Teilnehmenden.`, [tbl, text(`Der Gesamtschnitt von ${ctx.a} ist `, g(totA, plainA), "."), text(`Der Gesamtschnitt von ${ctx.b} ist `, g(totB, plainB), ".")],
-      `Wie viele Punkte haben alle Teilnehmenden einer Gruppe zusammen? Teile dann durch ihre Anzahl.`,
-      `Wie viele Punkte haben bei ${ctx.a} die ${ctx.g1} zusammen, wie viele die ${ctx.g2}?`,
-      [wl("Gewichtetes Mittel", "Jede Teilgruppe zählt so oft, wie sie Mitglieder hat. Erst alle Punkte zusammenzählen, dann durch die Anzahl aller teilen.", undefined, [`Für ${ctx.a} gilt (${fmt(nA1)} · ${fmt(a1)} + ${fmt(nA2)} · ${fmt(a2)}) : ${fmt(T)} = ${fmt(totA)}`, `Für ${ctx.b} gilt (${fmt(nB1)} · ${fmt(b1)} + ${fmt(nB2)} · ${fmt(b2)}) : ${fmt(T)} = ${fmt(totB)}`])]),
-  ];
-  if (level >= 2) {
-    steps.push(S(`Wie groß wäre der Gesamtschnitt, wenn man nur die beiden Teilgruppenschnitte mittelt?`, [text(`Für ${ctx.a} ergibt das `, num(plainA, { width: 5, signed: false, decimal: true }), "."), text(`Für ${ctx.b} ergibt das `, num(plainB, { width: 5, signed: false, decimal: true }), ".")],
-      "Zwei Zahlen mittelt man, indem man sie addiert und durch 2 teilt.", "Hier zählt jede Teilgruppe gleich viel, egal wie viele Teilnehmende sie hat.",
-      [wl("Einfaches Mittel", `Ohne Gewichte zählt jede Teilgruppe gleich. Dann läge ${ctx.a} vor ${ctx.b}.`, undefined, [`Für ${ctx.a} gilt (${fmt(a1)} + ${fmt(a2)}) : 2 = ${fmt(plainA)}`, `Für ${ctx.b} gilt (${fmt(b1)} + ${fmt(b2)}) : 2 = ${fmt(plainB)}`])]));
-  }
+  const s0 = S("Vermute zuerst: Wer hat insgesamt den höheren Schnitt? Schätze erst, ohne zu rechnen.",
+    [tbl, { t: "choice", options: [ctx.a, ctx.b, "beide gleich"], answer: [aWins ? 0 : 1], free: true }],
+    "Schau auf beide Teilgruppen: Wer ist dort besser, und wie viele sind es?",
+    "Achte nicht nur auf die Schnitte, sondern auch auf die Anzahlen.",
+    [wl("Vermutung", "Jede Vermutung ist erlaubt. Jetzt rechnest du nach.")]);
+  const s1 = S(`Berechne den Gesamtschnitt von ${ctx.a} und von ${ctx.b}.`,
+    [tbl, text(`Der Gesamtschnitt von ${ctx.a} ist `, g(totA, plainA), "."), text(`Der Gesamtschnitt von ${ctx.b} ist `, g(totB, plainB), ".")],
+    "Wie viele Punkte haben alle einer Gruppe zusammen? Teile dann durch ihre Anzahl.",
+    `Wie viele Punkte haben bei ${ctx.a} die ${ctx.g1} zusammen, wie viele die ${ctx.g2}?`,
+    [wl("Gewichtetes Mittel", "Jede Teilgruppe zählt so oft, wie sie Mitglieder hat. Erst alle Punkte zusammenzählen, dann durch die Anzahl aller teilen.", undefined, [`Für ${ctx.a} gilt (${fmt(nA1)} · ${fmt(a1)} + ${fmt(nA2)} · ${fmt(a2)}) : ${fmt(T)} = ${fmt(totA)}`, `Für ${ctx.b} gilt (${fmt(nB1)} · ${fmt(b1)} + ${fmt(nB2)} · ${fmt(b2)}) : ${fmt(T)} = ${fmt(totB)}`]),
+      aWins
+        ? wl("Vergleich", `${ctx.a} ist in beiden Teilgruppen besser und liegt auch insgesamt vorn, obwohl ${ctx.b} mehr ${ctx.g1n} hat.`)
+        : wl("Überraschung", `${ctx.a} ist in beiden Teilgruppen besser und liegt trotzdem hinten. ${ctx.b} hat viel mehr starke ${ctx.g1n}.`)]);
+  const bild = balken([ctx.a, ctx.b], [[nA1, a1, nA2, a2], [nB1, b1, nB2, b2]], ctx.g1n, ctx.g2);
+  const nMin = Math.floor((sumB - T * a2) / (a1 - a2)) + 1; // Profis bei A, ab denen A vorn liegt
+  const rowsA = [wl("Gleichstand suchen", `${ctx.a} braucht zusammen mehr Punkte als ${ctx.b}, denn beide haben ${fmt(T)} Teilnehmende. Mit x ${ctx.g1d} bei ${ctx.a} gilt die Ungleichung.`, undefined, [`x · ${fmt(a1)} + (${fmt(T)} − x) · ${fmt(a2)} > ${fmt(sumB)}`, `x · ${fmt(a1 - a2)} > ${fmt(sumB - T * a2)}`]),
+    wl("Ergebnis", `Die kleinste passende ganze Zahl ist ${fmt(nMin)}.`, undefined, [`x ≥ ${fmt(nMin)}`])];
+  const head2 = `${ctx.a} darf seine ${fmt(T)} Plätze neu auf ${ctx.g1n} und ${ctx.g2} verteilen. Die Schnitte bleiben. Im Bild zeigt die Breite eines Balkens die Anzahl, die Höhe den Schnitt.`;
+  const steps: Step[] = [s0, s1];
+  steps.push(S(`Wie viele ${ctx.g1n} braucht ${ctx.a} mindestens, um ${ctx.b} zu schlagen?`,
+    [text(head2), bild, text("Mindestens ", whole(nMin, { width: 3, mistakes: [mr(nMin - 1, "Mit dieser Anzahl ist es noch nicht genug. Rechne den Gesamtschnitt nach.", 0), mr(nMin + 1, "Damit liegt das Team vorn. Geht es auch mit weniger?", 1)] }), ` ${ctx.g1n}.`)],
+    `Wie viele Punkte hat ${ctx.b} insgesamt? So viele muss ${ctx.a} übertreffen.`,
+    level === 1
+      ? "Probiere eine Anzahl aus und rechne den Gesamtschnitt. War er zu klein oder reicht auch weniger?"
+      : "Nenne die Anzahl x und schreibe die Punkte aller als Term mit x auf.",
+    rowsA));
   if (level === 3) {
-    // Knobeln: Wie viele ${g1} muss ${b} haben, damit ${b} insgesamt vorn liegt? Viele Lösungen.
-    const K = T * (b1 - b2), R = T * sumA - T * T * b2;
-    const nMin = Math.floor(R / K) + 1;
-    steps.push(S(`${ctx.b} hat insgesamt ${fmt(T)} Teilnehmende. Wie viele ${ctx.g1n} muss ${ctx.b} mindestens haben, damit der Gesamtschnitt von ${ctx.b} über dem von ${ctx.a} liegt?`,
-      [text(`Der Schnitt der ${ctx.g1} bei ${ctx.b} bleibt ${fmt(b1)}, der der ${ctx.g2} ${fmt(b2)}.`), text(`${ctx.b} braucht mindestens `, whole(nMin, { width: 3, mistakes: [mr(nMin - 1, `Mit dieser Anzahl liegt ${ctx.b} noch nicht vorn. Rechne den Gesamtschnitt nach.`, 0)] }), ` ${ctx.g1n}.`)],
-      `Wie hoch ist der Gesamtschnitt von ${ctx.b}, wenn es x ${ctx.g1n} sind? Probiere Anzahlen und rechne nach.`, "Je mehr Teilnehmende zur stärkeren Teilgruppe gehören, desto höher liegt der Gesamtschnitt.",
-      [wl("Ungleichung", `Die ${fmt(T)} Teilnehmenden sind bei beiden gleich viele. Darum liegt ${ctx.b} vorn, wenn alle Punkte zusammen mehr als ${fmt(sumA)} sind, so viele hat ${ctx.a}. Dabei ist x die Anzahl der ${ctx.g1} bei ${ctx.b}.`, undefined, [`x · ${fmt(b1)} + (${fmt(T)} − x) · ${fmt(b2)} > ${fmt(sumA)}`, `x · ${fmt(b1 - b2)} > ${fmt(sumA - T * b2)}`, `x > ${fmt(sumA - T * b2)} : ${fmt(b1 - b2)}, die kleinste passende ganze Zahl ist ${fmt(nMin)}`]),
-        wl("Probe", `Der Gesamtschnitt von ${ctx.a} ist ${fmt(totA)}.`, undefined, [`Bei ${fmt(nMin - 1)} ${ctx.g1d} liegt ${ctx.b} noch nicht vorn: (${fmt(nMin - 1)} · ${fmt(b1)} + ${fmt(T - nMin + 1)} · ${fmt(b2)}) : ${fmt(T)} ≈ ${fmt(Math.round((((nMin - 1) * b1 + (T - nMin + 1) * b2) / T) * 10) / 10)}`, `Bei ${fmt(nMin)} ${ctx.g1d} liegt ${ctx.b} vorn: (${fmt(nMin)} · ${fmt(b1)} + ${fmt(T - nMin)} · ${fmt(b2)}) : ${fmt(T)} ≈ ${fmt(Math.round(((nMin * b1 + (T - nMin) * b2) / T) * 10) / 10)}`])]));
+    const nMax = Math.ceil((sumA - T * b2) / (b1 - b2)) - 1; // Profis bei B, bis zu denen A vorn liegt
+    steps.push(S(`Jetzt bleibt ${ctx.a} wie in der Tabelle. Wie viele ${ctx.g1n} darf ${ctx.b} höchstens haben, damit ${ctx.a} vorn liegt?`,
+      [text("Höchstens ", whole(nMax, { width: 3, mistakes: [mr(nMax + 1, `Dann liegt ${ctx.a} nicht mehr vorn. Rechne den Gesamtschnitt nach.`, 0)] }), ` ${ctx.g1n}.`)],
+      `Wie viele Punkte hat ${ctx.a}? ${ctx.b} muss darunter bleiben.`,
+      "Schreibe die Punkte von allen mit der Anzahl x als Term. Sie müssen kleiner sein.",
+      [wl("Ungleichung", `${ctx.a} hat ${fmt(sumA)} Punkte. ${ctx.b} darf mit x ${ctx.g1d} nicht so viele erreichen.`, undefined, [`x · ${fmt(b1)} + (${fmt(T)} − x) · ${fmt(b2)} < ${fmt(sumA)}`]),
+        wl("Ergebnis", "Die größte passende ganze Zahl ist die Antwort.", undefined, [`x ≤ ${fmt(nMax)}`])]));
   }
-  const right = `Bei ${ctx.b} ist die starke Teilgruppe viel größer und zieht den Schnitt hoch.`;
-  steps.push(S(`${ctx.a} ist in beiden Teilgruppen besser, aber insgesamt schlechter. Wie kann das sein?`,
-    [pickOne(rng, right, [
-      [`${ctx.a} hat insgesamt mehr Teilnehmende als ${ctx.b}, deshalb sinkt sein Schnitt.`, "Beide haben gleich viele Teilnehmende insgesamt. Schau auf die Tabelle."],
-      ["Der Gesamtschnitt ist immer der Mittelwert der beiden Teilgruppenschnitte.", "Das gilt nur, wenn beide Teilgruppen gleich groß sind. Prüfe die Anzahlen in der Tabelle."],
-      ["Bei der Rechnung ist ein Fehler passiert, denn das geht nicht.", "Es ist kein Rechenfehler. Schau, wie viele Teilnehmende in den Teilgruppen sind."],
-    ], 0)],
-    "Vergleiche die Größen der Teilgruppen in der Tabelle.", "Welche Teilgruppe hat den höheren Schnitt, und bei wem ist sie größer?",
-    [wl("Warum das geht", `Die Teilgruppe mit dem hohen Schnitt ist bei ${ctx.b} viel größer. Sie zieht den Gesamtschnitt von ${ctx.b} nach oben, bei ${ctx.a} ist sie klein.`)]));
   return { intro: [intro], steps };
 }
 

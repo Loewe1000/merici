@@ -1159,91 +1159,91 @@ export const klasse6: Book = {
             {
               "id": "knobel-aegypt",
               "title": "Ägyptische Brüche",
-              "description": "Einen Bruch als Summe von verschiedenen Stammbrüchen schreiben (Zähler 1) und dabei die passenden Nenner finden.",
+              "description": "Brot gerecht aufteilen wie im alten Ägypten: einen Bruch als Summe verschiedener Stammbrüche (Zähler 1) schreiben.",
               "coverage": "new",
               "levels": {
-                "1": "ein Stammbruch ist gegeben, der zweite fehlt",
-                "2": "zwei verschiedene Stammbrüche selbst finden",
-                "3": "drei verschiedene Stammbrüche"
+                "1": "zwei Stammbrüche finden, große Stücke",
+                "2": "zwei Stammbrüche finden, das größte Stück führt nicht zum Ziel",
+                "3": "drei Stammbrüche, Schritt für Schritt"
               },
-              "typeHint": "Zahlenlücken im Nenner mit Bedingung (jeder Nenner aus der Lösungsmenge, alle verschieden)",
+              "typeHint": "Bild der Brote, Zahlenlücken im Nenner mit Bedingung (alle verschieden), Bruchlücke",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-wunderbruch",
               "title": "Wunderbrüche: Ziffern streichen",
-              "description": "Prüfen, ob das Streichen gleicher Ziffern (16/64 zu 1/4) den Wert erhält, Wunderbrüche finden und ein Gegenbeispiel erkennen.",
+              "description": "Ein falscher Kürzungstrick liefert das richtige Ergebnis. Vermuten, nachprüfen, Wunderbrüche finden und ein Gegenbeispiel erkennen.",
               "coverage": "new",
               "levels": {
-                "1": "ein Bruch, kürzen und vergleichen",
-                "2": "aus vier Brüchen die Wunderbrüche wählen",
-                "3": "fehlende Ziffer finden, dann entscheiden, ob die Regel immer gilt"
+                "1": "Trick testen und einen zweiten Wunderbruch finden",
+                "2": "den Schwindler unter langen Wunderbrüchen finden",
+                "3": "zwei Ziffernrätsel, dann entscheiden, ob die Regel immer gilt"
               },
-              "typeHint": "Bruchlücke (Kürzen), Auswahl im Text, Mehrfachauswahl, Zahlenlücke (Ziffer), Auswahl der Begründung",
+              "typeHint": "Vermutung, Bruchlücke, Auswahl, Zahlenlücke (Ziffer)",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-preisfalle",
               "title": "Die Preis-Falle",
-              "description": "Ein Preis steigt um einen Prozentsatz und sinkt dann um denselben Prozentsatz. Warum kommt nicht der Anfangspreis heraus?",
+              "description": "Ein Preis steigt und sinkt danach wieder. Warum kommt nicht einfach der Anfangspreis heraus?",
               "coverage": "new",
               "levels": {
-                "1": "erst rauf, dann runter, mit Begründung",
-                "2": "beide Reihenfolgen vergleichen",
-                "3": "aus dem Endpreis den Prozentsatz bestimmen"
+                "1": "um denselben Prozentsatz rauf und runter",
+                "2": "zwei Reihenfolgen vergleichen",
+                "3": "um welchen Bruchteil muss der Preis sinken"
               },
-              "typeHint": "Zahlenlücken (Geld), Tabelle mit Zahlenlücken, Auswahl der Begründung",
+              "typeHint": "Vermutung, Zahlenlücken (Geld), Bruchlücke, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-sirup",
-              "title": "Getränke mischen",
-              "description": "Mischungen im Verhältnis a : b: Mengen der Zutaten bestimmen, rückwärts aus einer Zutat die Gesamtmenge finden und zwei Mischungen zusammengießen.",
+              "title": "Geschmackstest",
+              "description": "Welche Apfelschorle schmeckt kräftiger? Erst vermuten, dann mit Anteilen und Verhältnissen prüfen.",
               "coverage": "new",
               "levels": {
-                "1": "Gesamtmenge gegeben, in Teilschritten",
-                "2": "eine Zutatenmenge gegeben, Rest bestimmen",
-                "3": "zwei Krüge mit verschiedenen Verhältnissen mischen, neues Verhältnis kürzen"
+                "1": "zwei Krüge vergleichen",
+                "2": "von beiden Zutaten gleich viel dazugießen",
+                "3": "aus zwei Krügen ein Zielverhältnis mischen"
               },
-              "typeHint": "Zahlenlücken mit Einheit, Tabelle mit Zahlenlücken, Auswahl der Begründung",
+              "typeHint": "Vermutung, Bruchlücken, Zahlenlücken, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-zwischen",
               "title": "Zwischen zwei Dezimalzahlen",
-              "description": "Mehrere Zahlen zwischen zwei Dezimalzahlen nennen, die Mitte bestimmen und begründen, warum es keine direkt nächste Dezimalzahl gibt.",
+              "description": "Mit der Lupe immer neue Zahlen zwischen zwei Dezimalzahlen finden, zählen und erkennen, dass es keine letzte gibt.",
               "coverage": "new",
               "levels": {
-                "1": "zwischen zwei Zehnteln",
-                "2": "zwischen zwei Hundertsteln, Mitte, Begründung",
-                "3": "zwischen zwei Tausendsteln, Mitte, Begründung"
+                "1": "zwischen zwei Zehnteln, die nächste Zahl mit drei Stellen",
+                "2": "zwischen zwei Hundertsteln, Zahlen zählen",
+                "3": "direkt vor der nächsten ganzen Zahl"
               },
-              "typeHint": "Zahlenlücken mit Bedingung (alle verschieden), Zahlenlücke, Auswahl der Begründung",
+              "typeHint": "Vermutung, Zahlengerade als Lupe, Zahlenlücken mit Bedingung, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-bildformat",
               "title": "Bildformate",
-              "description": "Aus dem Seitenverhältnis (4 : 3) die Höhe eines Fotos bestimmen und prüfen, wie groß ein Bild im Rahmen werden kann.",
+              "description": "Fotos und Filme in ein anderes Format bringen: Wie viel wird abgeschnitten, wie viel bleibt schwarz?",
               "coverage": "new",
               "levels": {
-                "1": "Höhe aus der Breite, passt es in den Rahmen",
-                "2": "Foto füllt die Breite, Rand oben und unten",
-                "3": "Bild und Rahmen mit verschiedenen Formaten, welches Maß begrenzt"
+                "1": "zwei Fotos in ein quadratisches Feld: welches verliert mehr",
+                "2": "ein Film auf zwei Bildschirmen, dann das Format zum schwarzen Anteil",
+                "3": "schwarzen und abgeschnittenen Anteil vergleichen"
               },
-              "typeHint": "Zahlenlücken mit Einheit, Auswahl im Text",
+              "typeHint": "Vermutung, Bild, Zahlenlücken mit Einheit, Bruchlücken, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-bruch-zielschuss",
               "title": "Spiel: Bruch-Zielschuss",
-              "description": "Brüche, Dezimalzahlen und Prozente suchen ihren Platz auf dem Strahl von 0 bis 1 bzw. 0 bis 2. Tippe die Stelle an. Die App zeigt, wie nah du warst.",
+              "description": "Bogenschießen auf der Festwiese: Triff Brüche, Dezimalzahlen und Prozente auf dem Strahl von 0 bis 1 bzw. 0 bis 2. Nach dem Schuss zählt das Bild die Teile ab.",
               "coverage": "new",
               "levels": {},
               "typeHint": "Spiel (Stelle auf dem Strahl antippen), allein gegen die App",
@@ -1708,77 +1708,77 @@ export const klasse6: Book = {
             {
               "id": "knobel-bruchmauer",
               "title": "Die Bruchmauer",
-              "description": "Eine Zahlenmauer mit Brüchen bzw. Dezimalzahlen ergänzen, auch rückwärts: aus der Spitze den fehlenden Stein unten finden.",
+              "description": "Eine Zahlenmauer mit Brüchen bzw. Dezimalzahlen ergänzen und herausfinden, wie die Spitze möglichst groß wird.",
               "coverage": "new",
               "levels": {
-                "1": "3 Steine unten mit Brüchen, ganze Mauer ergänzen",
-                "2": "3 Steine mit Brüchen, ein Stein unten fehlt, Spitze gegeben",
-                "3": "4 Steine mit Dezimalzahlen, ein Stein fehlt"
+                "1": "3 Steine unten mit Brüchen, Mauer ergänzen, größte Spitze",
+                "2": "ein Stein unten fehlt, Spitze gegeben, größte Spitze",
+                "3": "4 Steine mit Dezimalzahlen, ein Stein fehlt, größte Spitze"
               },
-              "typeHint": "Rechenmauer mit Bruchlücken bzw. Zahlenlücken",
+              "typeHint": "Rechenmauer mit Bruchlücken bzw. Zahlenlücken, Vermutung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-halbierungstreppe",
               "title": "Die Halbierungstreppe",
-              "description": "Immer die Hälfte vom letzten Mal addieren, den Rest bis zum Ziel berechnen und begründen, dass man das Ziel nie genau erreicht.",
+              "description": "Immer die Hälfte vom letzten Mal nehmen: Kommt man je ans Ziel? Erst vermuten, dann über den Rest begründen.",
               "coverage": "new",
               "levels": {
-                "1": "Start mit 1/2, 1/3 oder 1/4, zwei bis sieben Schritte",
-                "2": "andere Startbrüche, Ziel ist das Doppelte des ersten Gusses",
-                "3": "Tabelle der Reste fortsetzen, nach wie vielen Güssen der Rest unter eine Grenze fällt"
+                "1": "Start mit 1/2, 1/3 oder 1/4, Summe und Rest",
+                "2": "auch kleinere und schwierigere Startbrüche",
+                "3": "Tabelle der Reste, Summe nach vielen Schritten ohne Addieren"
               },
-              "typeHint": "Bruchlücken, Zahlenlücke, Auswahl der Begründung",
+              "typeHint": "Vermutung, Bild, Bruchlücken, Tabelle, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-rundungsfalle",
               "title": "Die Rundungs-Falle",
-              "description": "Aus gerundeten Zahlen die kleinste und die größte mögliche ungerundete Zahl bestimmen und erkennen, dass die Summe der gerundeten Zahlen nur eine Näherung ist.",
+              "description": "Gerundete Zahlen addieren: Kann die wahre Summe anders gerundet werden? Zahlen finden, die das beweisen.",
               "coverage": "new",
               "levels": {
-                "1": "eine auf Zehntel gerundete Zahl",
-                "2": "zwei auf Zehntel gerundete Zahlen, kleinste und größte Summe",
-                "3": "eine Zahl auf ganze Zahlen, eine auf Zehntel gerundet"
+                "1": "zwei Zahlen finden, deren Summe anders rundet",
+                "2": "kleinste und größte Summe, dann ein Beispiel finden",
+                "3": "drei Zahlen, noch größere Abweichung"
               },
-              "typeHint": "Zahlenlücken mit Komma, Auswahl",
+              "typeHint": "Vermutung, Zahlenlücken mit Komma und Bedingung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-fehlerdetektiv",
               "title": "Der Fehler-Detektiv",
-              "description": "Den Fehler in einer fertigen Rechnung finden und die Aufgabe richtig rechnen.",
+              "description": "Drei Rechnungen, nur eine stimmt. Die falsche Regel durchschauen und mit eigenen Zahlen überlisten.",
               "coverage": "new",
               "levels": {
-                "1": "Brüche addieren oder abziehen mit einem typischen Fehler",
-                "2": "Dezimalzahlen mit typischen Fehlern bei Stellen, Übertrag oder Komma",
-                "3": "gemischte Zahlen mit Entbündeln und Addition gemischter Zahlen"
+                "1": "Brüche addieren",
+                "2": "Kommazahlen addieren",
+                "3": "gemischte Zahlen abziehen"
               },
-              "typeHint": "Auswahl der Fehlerart, Bruchlücke bzw. Zahlenlücke",
+              "typeHint": "Auswahl, Bruchlücke bzw. Zahlenlücke, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-klassenfahrt",
-              "title": "Bus oder Autos?",
-              "description": "Die Benzinkosten mehrerer Autos so wählen, dass sie zusammen genau eine vorgegebene Summe ergeben und jedes Auto im erlaubten Bereich bleibt, und die Ersparnis gegenüber dem Bus bestimmen.",
+              "title": "Der billigste Fahrschein",
+              "description": "Einzeltickets, Gruppentickets und Klassenticket: die billigste Möglichkeit für alle finden.",
               "coverage": "new",
               "levels": {
-                "1": "drei Autos, ein Betrag gegeben",
-                "2": "vier Autos",
-                "3": "fünf Autos, zwei Beträge gegeben, enger Bereich"
+                "1": "billigste Mischung für den Rest, dann möglichst viele Kinder für festes Geld",
+                "2": "wann ein Kind umsonst mitfährt, dann einen Klassenpreis festlegen",
+                "3": "ab wie vielen Kindern lohnt sich das Klassenticket"
               },
-              "typeHint": "Zahlenlücken mit Geld und Bedingung (Bereich je Betrag, feste Summe), Zahlenlücke",
+              "typeHint": "Vermutung, Zahlenlücken (Anzahl und Geld)",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-bruch-bingo",
               "title": "Spiel: Bruch-Bingo",
-              "description": "Rechne Aufgaben mit Brüchen und tippe das Ergebnis auf der Karte an. Auf der Karte lauern die Ergebnisse typischer Fehler, zum Beispiel addierte Nenner. Manche Ergebnisse stehen nicht auf der Karte.",
+              "description": "Bingo gegen Robo Rudi: Rechne mit Brüchen und stempel das Ergebnis. Auf der Karte lauern typische Fehler, manche Werte stehen zweimal in anderer Schreibweise da.",
               "coverage": "new",
               "levels": {
                 "1": "gleichnamige Brüche",
@@ -1791,15 +1791,15 @@ export const klasse6: Book = {
             },
             {
               "id": "spiel-dezimal-domino",
-              "title": "Spiel: Dezimal-Domino",
-              "description": "Lege Aufgaben und Ergebnisse zu einer Kette (3,4 + 1,25 und 4,65). Steine, die fast passen, zeigen typische Rechenfehler, zum Beispiel das Komma an der falschen Stelle.",
+              "title": "Spiel: Frachthafen",
+              "description": "Lade Container mit Dezimalgewichten auf ein Schiff (3,4 t + 1,25 t). Die Hafenwaage zeigt erst beim Ablegen, ob das Gewicht stimmt, und rechnet Komma unter Komma vor.",
               "coverage": "new",
               "levels": {
-                "1": "Kette aus 6 Steinen, Zehntel plus und minus Zehntel, 1 Stein, der fast passt",
-                "2": "Kreis aus 8 Steinen, Zehntel und Hundertstel gemischt, 2 Steine, die fast passen",
-                "3": "Kreis aus 10 Steinen, Runden und Nullen beim Subtrahieren (10 − 3,47), 3 Steine, die fast passen"
+                "1": "Zielgewicht treffen, mit Zehnteln, 4 Schiffe",
+                "2": "Rechts so schwer laden wie links, Zehntel und Hundertstel gemischt, 3 Schiffe",
+                "3": "Umladen mit Plus und Minus, bis zu drei Nachkommastellen, 3 Schiffe"
               },
-              "typeHint": "Spiel (Steine im Vorrat antippen, Kette legen), allein",
+              "typeHint": "Spiel (Container antippen und laden), allein",
               "digital": "gut",
               "entwurf": true
             }
@@ -2110,14 +2110,14 @@ export const klasse6: Book = {
             {
               "id": "knobel-uhrzeiger",
               "title": "Der Winkel zwischen den Uhrzeigern",
-              "description": "Die Stellung beider Zeiger in Grad berechnen, den kleineren Winkel dazwischen bestimmen und Uhrzeiten zu einem Winkel finden.",
+              "description": "Vermutungen über die Uhrzeiger prüfen: Winkel berechnen und herausfinden, wann die Zeiger übereinander liegen.",
               "coverage": "new",
               "levels": {
-                "1": "volle und halbe Stunden",
-                "2": "Zeiten mit Minuten, dazu zwei volle Stunden zu einem Winkel nennen",
-                "3": "andere Minutenzahlen, auch Winkel von 30° und 150° bei vollen Stunden"
+                "1": "halbe Stunden: stimmt die Behauptung",
+                "2": "Winkel bei Zeiten mit Minuten, eine Stunde später",
+                "3": "wann liegen die Zeiger genau übereinander"
               },
-              "typeHint": "Zahlenlücken mit Grad, Uhr, Zahlenlücken mit Bedingung (zwei verschiedene Stunden)",
+              "typeHint": "Vermutung, Uhr, Zahlenlücken mit Grad bzw. Minuten",
               "digital": "gut",
               "entwurf": true
             },
@@ -2127,46 +2127,46 @@ export const klasse6: Book = {
               "description": "Aus zwei Abständen zu zwei Orten die möglichen Schatzorte finden, indem man Kreise zeichnet und die Schnittpunkte setzt.",
               "coverage": "new",
               "levels": {
-                "1": "Abstände in Kästchen, ein Schnittpunkt, rechtwinklige Dreiecke 3-4-5 und 6-8-10",
-                "2": "Abstände in cm umrechnen, beide Schnittpunkte setzen",
-                "3": "erst bestimmen, ob es 0, 1 oder 2 Orte gibt, dann zeichnen bzw. begründen"
+                "1": "beide Orte finden und B so verschieben, dass nur einer bleibt",
+                "2": "ein dritter Hinweis entscheidet zwischen zwei Stellen",
+                "3": "Anzahl der Orte bestimmen und passende Abstände finden"
               },
-              "typeHint": "Zirkel (Kreise zeichnen) und Schnittpunkte setzen, Zahlenlücken, Auswahl der Begründung",
+              "typeHint": "Zirkel (Kreise zeichnen) und Schnittpunkte setzen, Zahlenlücken, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-winkelfaecher",
               "title": "Gleiche Winkel um einen Punkt",
-              "description": "Einen Vollwinkel in gleiche Teile teilen, Winkel im Kreis und im regelmäßigen Vieleck bestimmen und begründen, warum die Blume aufgeht.",
+              "description": "Gleiche Winkel um einen Punkt: warum die Zirkelblume aufgeht und welche Vielecke sich genau zeichnen lassen.",
               "coverage": "new",
               "levels": {
-                "1": "Torte, Pizza oder Glücksrad mit 4 bis 45 Teilen, einen Winkel zeichnen",
-                "2": "Vieleck im Kreis, Winkel am Mittelpunkt und an der Seite",
-                "3": "rückwärts aus einem Winkel die Eckenzahl bestimmen, Blume mit sechs Radien begründen"
+                "1": "mit dem Zirkel den Radius abtragen und die Blume erklären",
+                "2": "ab wie vielen Ecken der Winkel groß genug ist",
+                "3": "welche Vielecke haben ganzzahlige Mittelpunktswinkel, und wie viele sind es"
               },
-              "typeHint": "Zahlenlücken mit Grad, Winkel zeichnen mit dem Geodreieck, Auswahl der Begründung",
+              "typeHint": "Vermutung, Zirkel, Zahlenlücken mit Grad, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-beruehrende-kreise",
               "title": "Kreise, die sich berühren",
-              "description": "Abstände von Mittelpunkten sich berührender Kreise aus den Radien bestimmen und umgekehrt.",
+              "description": "Aus den Abständen sich berührender Kreise die Radien herausfinden.",
               "coverage": "new",
               "levels": {
-                "1": "drei gleiche Kreise, Seiten und Umfang des Mittelpunktdreiecks",
-                "2": "Reihe aus großen und kleinen Kreisen, Länge oder kleiner Radius gesucht",
-                "3": "drei verschieden große Kreise, aus den Seiten die Radien zurückrechnen"
+                "1": "drei Kreise, aus drei Abständen die Radien",
+                "2": "Ring aus vier Kreisen, fehlender Abstand ohne Radien",
+                "3": "nur Umfang und eine Seite bekannt"
               },
-              "typeHint": "Zeichnung mit Kreisen, Zahlenlücken mit Einheit",
+              "typeHint": "Vermutung, Zeichnung mit Kreisen, Zahlenlücken mit Einheit",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-winkel-schaetzmeister",
               "title": "Spiel: Winkel-Schätzmeister",
-              "description": "Stelle den Winkel nach Gefühl ein, indem du den zweiten Schenkel drehst. Danach misst die App nach und zeigt dir die Abweichung. Spitze, stumpfe und überstumpfe Winkel.",
+              "description": "Drehe den Lichtstrahl des Leuchtturms nach Gefühl auf den genannten Winkel und rette das Schiff im Nebel. Danach misst ein Winkelmesser nach. Spitze, stumpfe und überstumpfe Winkel.",
               "coverage": "new",
               "levels": {},
               "typeHint": "Spiel (Schenkel drehen oder ziehen, Plus/Minus-Knöpfe), allein gegen die App",
@@ -3112,71 +3112,71 @@ export const klasse6: Book = {
           "blocks": [
             {
               "id": "knobel-groesser-kleiner",
-              "title": "Größer oder kleiner?",
-              "description": "Ein Päckchen mit Stammbrüchen fortsetzen, beim Teilen durch einen Bruch das Muster entdecken und die Regel als Auswahl begründen.",
+              "title": "Zahlenkarten: größtes Ergebnis",
+              "description": "Zahlenkarten so in Bruchaufgaben mit Teilen legen, dass das Ergebnis möglichst groß oder klein wird.",
               "coverage": "new",
               "levels": {
-                "1": "Zahl mal Stammbruch (24 · 1/3), Ergebnisse werden kleiner",
-                "2": "Zahl durch Stammbruch (4 : 1/6), wie oft passt der Bruch hinein",
-                "3": "Teilen durch Brüche mit wachsendem Zähler (12 : 3/8)"
+                "1": "drei Karten, eine Zahl durch einen Bruch",
+                "2": "vier Karten, Malnehmen und Teilen",
+                "3": "sechs Karten zur Auswahl, größtes mal kleinstes Ergebnis"
               },
-              "typeHint": "Tabelle mit Zahlenlücken, Zahlenlücken, Auswahl der Regel",
+              "typeHint": "Vermutung, Zahlenkarten in Lücken (jede passende Anordnung zählt), Zahlenlücken",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-kommaverschiebung",
-              "title": "Der Kommaverschiebungs-Detektiv",
-              "description": "Aus einer fertigen Malaufgabe (36 · 25 = 900) die Ergebnisse verwandter Aufgaben mit Dezimalzahlen ohne neues Ausrechnen bestimmen.",
+              "title": "Der Klecks auf den Kommas",
+              "description": "Ein Klecks hat die Kommas gelöscht: alle Möglichkeiten finden, sie wieder in die Faktoren zu setzen.",
               "coverage": "new",
               "levels": {
-                "1": "ein Faktor verschiebt sich um eine Stelle",
-                "2": "beide Faktoren verschieben sich",
-                "3": "zusätzlich Divisionen, bei denen Dividend und Divisor verschoben werden"
+                "1": "Malaufgabe mit einer Nachkommastelle, zwei Möglichkeiten",
+                "2": "zwei Nachkommastellen, drei Möglichkeiten",
+                "3": "Geteiltaufgabe, drei Möglichkeiten"
               },
-              "typeHint": "Zahlenlücken (Dezimalzahlen), Auswahl der Regel",
+              "typeHint": "Vermutung, offene Zahlenpaare, Zahlenlücke",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-groesste-summe",
               "title": "Die größte Summe",
-              "description": "Vier Brüche so in ■ · ■ + ■ · ■ setzen, dass die Summe möglichst groß oder klein wird: die drei Paarungen berechnen, vergleichen und eine Regel finden.",
+              "description": "Vier Zahlen oder Brüche so in ■ · ■ + ■ · ■ setzen, dass die Summe möglichst groß oder klein wird.",
               "coverage": "new",
               "levels": {
-                "1": "vier Stammbrüche, größte Summe",
-                "2": "Brüche mit Zähler größer als 1, größte oder kleinste Summe",
-                "3": "auch unechte Brüche, größte und kleinste Summe"
+                "1": "natürliche Zahlen, größte Summe",
+                "2": "Stammbrüche, größte Summe",
+                "3": "Brüche auch über 1, größte und kleinste Summe"
               },
-              "typeHint": "Bruchlücken, Auswahl (Paarung und Regel)",
+              "typeHint": "Vermutung, Auswahllisten in den Kästchen, Bruchlücken",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-kuchen",
               "title": "Der Kuchen: Anteile vom Rest",
-              "description": "Ein Kind isst einen Teil vom Kuchen, das nächste einen Teil vom Rest: Anteile vom Ganzen und den übrigen Rest berechnen und vergleichen.",
+              "description": "Kinder nehmen nacheinander einen Teil vom Rest: Anteile berechnen und so wählen, dass alle gleich viel bekommen.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Kinder, Stammbrüche",
-                "2": "zwei Kinder, Brüche mit Zähler größer als 1",
-                "3": "drei Kinder"
+                "1": "zwei Kinder, wer isst mehr, mit Streifenbild",
+                "2": "Bruchteil vom Rest so wählen, dass drei Kinder gleich viel bekommen",
+                "3": "drei bis fünf Kinder, alle gleich viel, alle Bruchteile selbst finden"
               },
-              "typeHint": "Bruchlücken, Auswahl bei „Wer hat mehr?“",
+              "typeHint": "Vermutung, Bruchlücken, Streifenbild",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-plaetzchen",
-              "title": "Die Plätzchen-Diebe",
-              "description": "Mehrere Kinder nehmen nacheinander einen Bruchteil von dem, was gerade in der Dose liegt. Aus dem Rest rückwärts rechnen, wie viele es am Anfang waren.",
+              "title": "Die Dosen-Diebe",
+              "description": "Mehrere Kinder nehmen nacheinander einen Bruchteil von dem, was gerade in der Dose liegt. Aus dem Rest rückwärts rechnen.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Kinder, Stammbrüche",
-                "2": "drei Kinder, Hälfte, Drittel oder Viertel",
+                "1": "zwei Kinder, mit Zwischenschritt",
+                "2": "drei Kinder, Startzahl und wer am meisten nahm",
                 "3": "drei oder vier Kinder, auch zwei Drittel und drei Viertel"
               },
-              "typeHint": "Zahlenlücken",
+              "typeHint": "Zahlenlücken, Vermutung, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
@@ -3197,7 +3197,7 @@ export const klasse6: Book = {
             {
               "id": "spiel-zahlenmaschine",
               "title": "Spiel: Die Zahlenmaschine",
-              "description": "Baue aus Bausteinen wie mal 10 oder geteilt durch 100 eine Kette. Sie soll die Eingangszahl in die Zielzahl verwandeln.",
+              "description": "Baue aus Bausteinen wie mal 10 oder geteilt durch 100 eine Kette. Sie soll die Eingangszahl in die Zielzahl verwandeln. Einmal klemmt eine Station und rechnet zweimal.",
               "coverage": "new",
               "levels": {
                 "1": "mal und geteilt durch 10 und 100, ab der dritten Aufgabe mit einem festen Baustein",
@@ -3614,56 +3614,56 @@ export const klasse6: Book = {
             {
               "id": "knobel-symmetrie-woerter",
               "title": "Symmetrische Wörter",
-              "description": "Buchstaben und Wörter daraufhin prüfen, ob sie bei Spiegelung an einer waagerechten oder senkrechten Achse gleich bleiben.",
+              "description": "Wörter auf Spiegelsymmetrie prüfen und halbe Wörter an der Spiegelachse ergänzen.",
               "coverage": "new",
               "levels": {
-                "1": "waagerechte Achse (ECHO)",
-                "2": "senkrechte Achse, auch Wörter, die rückwärts gleich lauten, aber unsymmetrische Buchstaben haben (ANNA)",
-                "3": "für jedes Wort beide Achsen bestimmen"
+                "1": "waagerechte Achse, halbes Wort und ganze Wörter",
+                "2": "senkrechte Achse, Codewörter aus der linken Hälfte",
+                "3": "Wörter erkennen, von denen nur die obere Hälfte zu sehen ist"
               },
-              "typeHint": "Mehrfachauswahl, Zuordnung per Auswahl, Auswahl der Begründung",
+              "typeHint": "Mehrfachauswahl, Bild, Auswahl je Buchstabe",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-uhr-spiegel",
               "title": "Die Uhr im Spiegel",
-              "description": "Aus der Zeigerstellung der Uhr im Spiegel die wirkliche Uhrzeit bestimmen und die Regel dahinter finden.",
+              "description": "Aus dem Spiegelbild einer Uhr die wirkliche Zeit bestimmen und Zeiten finden, die im Spiegel gleich aussehen.",
               "coverage": "new",
               "levels": {
-                "1": "volle und halbe Stunden",
-                "2": "Minuten 10, 15, 45 oder 50",
-                "3": "Minuten in Fünferschritten, dazu die Uhrzeit aus dem Abstand zur Spiegelzeit bestimmen"
+                "1": "volle und halbe Stunden, Zeiten mit gleichem Spiegelbild",
+                "2": "Viertelstunden und zehn Minuten, zweite Uhr",
+                "3": "Fünf-Minuten-Zeiten, Unterschied der Zeiten, gleiches Spiegelbild"
               },
-              "typeHint": "Uhr mit Zahlenlücken, Auswahl der Regel, Zahlenlücken mit Bedingung (zwei verschiedene volle Stunden)",
+              "typeHint": "Uhrbild, Zahlenlücken",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-falten-schneiden",
               "title": "Falten und Schneiden",
-              "description": "Wie viele Löcher entstehen, wenn ein gefaltetes Papier durchlöchert wird? Anzahl und Lage der Löcher bestimmen.",
+              "description": "Ein Blatt wird gefaltet und gelocht: Lochzahlen vorhersagen, unmögliche Anzahlen erkennen und Löcher an den Falten spiegeln.",
               "coverage": "new",
               "levels": {
-                "1": "ein bis vier Faltungen, ein bis drei Schnitte",
-                "2": "bis sechs Faltungen, rückwärts auf die Zahl der Faltungen schließen",
-                "3": "zweimal gefaltet, die Lage der Löcher im Gitter setzen"
+                "1": "ein bis vier Faltungen, eine unmögliche Lochzahl erkennen",
+                "2": "auch rückwärts: Zahl der Faltungen",
+                "3": "Löcher im Gitter setzen, Löcher auf den Falten"
               },
-              "typeHint": "Zahlenlücken, Punkte im Gitter setzen, Auswahl der Begründung",
+              "typeHint": "Zahlenlücken, Bild, Auswahl, Punkte im Gitter",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-achsen-zaehlen",
-              "title": "Achsen und Drehwinkel zählen",
-              "description": "Bei regelmäßigen Vielecken und besonderen Vierecken und Dreiecken die Zahl der Symmetrieachsen und den kleinsten Drehwinkel bestimmen.",
+              "title": "Figuren symmetrisch färben",
+              "description": "Im Gitter möglichst wenige Felder dazufärben, damit eine Figur dreh- oder achsensymmetrisch wird, und die Achsen der fertigen Figur untersuchen.",
               "coverage": "new",
               "levels": {
-                "1": "regelmäßiges Vieleck, Achsen und Drehwinkel",
-                "2": "Achsen durch Ecken und durch Seitenmitten unterscheiden",
-                "3": "Rechteck, Raute, Parallelogramm, Drachen, Trapez, Dreiecke"
+                "1": "halbe Drehung, Achsen der fertigen Figur",
+                "2": "Vierteldrehung ohne Achse",
+                "3": "zwei Achsen verlangt, es entstehen vier"
               },
-              "typeHint": "Zeichnung mit Zahlenlücken, Tabelle mit Zahlenlücken, Auswahl der Aussage",
+              "typeHint": "Vermutung, Kästchen färben, Zahlenlücken",
               "digital": "gut",
               "entwurf": true
             },
@@ -4087,78 +4087,78 @@ export const klasse6: Book = {
           "blocks": [
             {
               "id": "knobel-zwei-moeglichkeiten",
-              "title": "Das gleichschenklige Dreieck: zwei Möglichkeiten",
-              "description": "Aus einem gegebenen Winkel die anderen Winkel eines gleichschenkligen Dreiecks bestimmen und erkennen, dass es zwei Dreiecke geben kann.",
+              "title": "Gleichschenklig: ein Winkel ist bekannt",
+              "description": "Aus einem Winkel eines gleichschenkligen Dreiecks alle möglichen Dreiecke finden.",
               "coverage": "new",
               "levels": {
-                "1": "Winkel an der Spitze gegeben, Basiswinkel bestimmen",
-                "2": "ein Winkel gegeben, beide Möglichkeiten nennen",
-                "3": "mit der Angabe spitzwinklig oder stumpfwinklig das passende Dreieck bestimmen"
+                "1": "Winkel aus Beziehungen zwischen Spitze und Basis",
+                "2": "Zahl der möglichen Dreiecke und beide angeben",
+                "3": "Winkel, bei denen es nur ein Dreieck gibt"
               },
-              "typeHint": "Zahlenlücken, bei mittel Zahlenlücken mit Bedingung (jede Zahl aus den möglichen Winkeln, Summe 180°, beide Möglichkeiten verschieden), Auswahl der Begründung",
+              "typeHint": "Zahlenlücken, offene Zahlenpaare",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-vieleck-winkelsumme",
-              "title": "Winkelsumme im Vieleck entdecken",
-              "description": "Vielecke von einer Ecke aus in Dreiecke zerlegen, die Winkelsumme bestimmen und die Regel (n − 2) · 180° als Term aufschreiben, auch umgekehrt.",
+              "title": "Welche Winkelsummen gibt es?",
+              "description": "Vielecke in Dreiecke zerlegen und prüfen, welche Winkelsummen und Innenwinkel möglich sind.",
               "coverage": "new",
               "levels": {
-                "1": "Tabelle für 5- bis 10-Eck, Term für die Winkelsumme",
-                "2": "regelmäßige Vielecke, Innenwinkel und Term dafür",
-                "3": "aus der Winkelsumme oder dem Innenwinkel die Zahl der Ecken bestimmen (Außenwinkel)"
+                "1": "Ecken abschneiden: wie ändert sich die Winkelsumme",
+                "2": "mögliche und unmögliche Winkelsummen",
+                "3": "mögliche Innenwinkel regelmäßiger Vielecke"
               },
-              "typeHint": "Tabelle mit Zahlenlücken, Termlücke, Zahlenlücken",
+              "typeHint": "Vermutung, Bild, Tabelle, Auswahl, Zahlenlücken",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-acht-winkel",
-              "title": "Alle acht Winkel an Parallelen",
-              "description": "Aus einem Winkel an zwei Parallelen mit Querlinie alle anderen sieben Winkel bestimmen und Winkelpaare benennen.",
+              "title": "Der Käfer im Zickzack",
+              "description": "Winkel bei einem Zickzackweg zwischen zwei Parallelen bestimmen, mit einer Hilfsparallele.",
               "coverage": "new",
               "levels": {
-                "1": "ein Winkel bei S gegeben",
-                "2": "ein beliebiger Winkel gegeben, Stufen-, Wechsel-, Scheitel- und Nebenwinkel benennen",
-                "3": "nur das Verhältnis zweier Nebenwinkel gegeben"
+                "1": "ein Knick, Knickwinkel gesucht",
+                "2": "ein Knick, rückwärts und gleiche Winkel",
+                "3": "zwei Knicke und eine allgemeine Gleichung"
               },
-              "typeHint": "Figur mit beschrifteten Winkeln, Zahlenlücken, Auswahl der Winkelart",
+              "typeHint": "Vermutung, Bild, Winkellücken, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-viereck-steckbrief",
-              "title": "Viereck-Steckbriefe",
-              "description": "Steckbriefe mit Angaben zu Seiten, Winkeln, Symmetrieachsen und Diagonalen den richtigen Vierecken zuordnen.",
+              "title": "Vierecke bauen",
+              "description": "Die vierte Ecke im Gitter so setzen, dass das Viereck die verlangten Eigenschaften hat.",
               "coverage": "new",
               "levels": {
-                "1": "vier Vierecke mit eindeutigen Angaben",
-                "2": "fünf Vierecke, auch Angaben zu Diagonalen",
-                "3": "sechs Vierecke mit schwierigeren Angaben, Aussagen prüfen"
+                "1": "Drachen und Raute",
+                "2": "gleich lange Diagonalen, Trapez mit Spiegelachse",
+                "3": "Diagonalen gleich lang und senkrecht, Parallelogramm"
               },
-              "typeHint": "Zuordnen, bei schwer zusätzlich Aussagen über das Haus der Vierecke beurteilen",
+              "typeHint": "Punkte im Gitter (alle passenden Lagen zählen), Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-parkett",
-              "title": "Parkett: Welche Vielecke füllen die Fläche?",
-              "description": "Mit Innenwinkeln regelmäßiger Vielecke prüfen, ob die Winkel an einem Punkt genau 360° ergeben und welches Vieleck noch fehlt.",
+              "title": "Parkett: Was passt an einen Punkt?",
+              "description": "Herausfinden, welche regelmäßigen Vielecke allein oder gemischt um einen Punkt lückenlos passen.",
               "coverage": "new",
               "levels": {
-                "1": "ein Vieleck allein um einen Punkt, Lücke bestimmen",
-                "2": "verschiedene Vielecke an einem Punkt, Winkelsumme mit 360° vergleichen",
-                "3": "ein Vieleck fehlt, Winkel und Zahl der Ecken bestimmen"
+                "1": "eine Sorte, Lücke am Bild",
+                "2": "zwei Sorten mischen",
+                "3": "zwei gleiche oder drei verschiedene Sorten"
               },
-              "typeHint": "Zahlenlücken, Tabelle, Auswahl",
+              "typeHint": "Vermutung, Auswahl, Bild, offene Zahlenpaare",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-winkel-detektiv",
               "title": "Spiel: Winkel-Detektiv",
-              "description": "Eine Skizze zeigt gegebene Winkel und den gesuchten Winkel α. Rechne ihn aus. Die Skizze ist nicht maßstabsgetreu. Hinweiskarten helfen, aber sie kosten. Bei einfachen Fällen wählst du danach den Winkelsatz.",
+              "description": "Eine Skizze zeigt gegebene Winkel und den gesuchten Winkel α. Rechne ihn aus. Die Skizze ist nicht maßstabsgetreu. Hinweiskarten helfen, aber sie kosten. Bei einfachen Fällen wählst du danach den Winkelsatz. Nach jedem Beweis streichst du eine verdächtige Person.",
               "coverage": "new",
               "levels": {
                 "1": "Scheitel- und Nebenwinkel, Winkelsumme im Dreieck, ein Fall mit beidem",
@@ -4562,42 +4562,42 @@ export const klasse6: Book = {
             {
               "id": "knobel-datensatz-vorgaben",
               "title": "Datensätze mit Vorgaben",
-              "description": "Fehlende Zahlen so einsetzen, dass Mittelwert, Median und Spannweite stimmen. Oft gibt es mehrere Lösungen.",
+              "description": "Fehlende Zahlen so ergänzen, dass Mittelwert, Median und Spannweite passen, und den größtmöglichen Mittelwert finden.",
               "coverage": "new",
               "levels": {
-                "1": "fünf Zahlen, nur der Mittelwert gegeben, mehrere Lösungen",
-                "2": "sechs Zahlen, Median und Mittelwert legen die fehlenden Zahlen fest",
-                "3": "Spannweite, Median und Mittelwert gegeben, vier Zahlen gesucht"
+                "1": "zwei Lücken bei gegebenem Mittelwert",
+                "2": "Median und Mittelwert, größte Zahl eingrenzen",
+                "3": "vier Lücken und größtmöglicher Mittelwert"
               },
-              "typeHint": "Zahlenlücken mit Bedingung (Lage in der geordneten Reihe, Summe über die Lücken), Auswahl",
+              "typeHint": "offene Zahlenlücken mit Bedingung, Zahlenlücken",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-zwei-wuerfel",
-              "title": "Zwei Würfel: Wie viele der 36 Paare?",
-              "description": "Im Ergebnisraster zweier Würfel Paare zu Augensumme, Unterschied oder Produkt zählen, Anteile als Bruch angeben und Ereignisse vergleichen.",
+              "title": "Ist das Würfelspiel fair?",
+              "description": "Gewinnregeln für zwei Würfel vergleichen, die Paare zählen und ein Spiel fair machen.",
               "coverage": "new",
               "levels": {
-                "1": "Paare zu Augensumme, Unterschied oder Produkt zählen, gleich häufige Summen finden",
-                "2": "Summe, Unterschied oder Produkt zählen, Anteil als gekürzter Bruch",
-                "3": "zwei verschiedene Ereignisse zählen und vergleichen"
+                "1": "Augensummen verteilt, wer gewinnt öfter",
+                "2": "Regeln mit Produkt, Summe oder Unterschied",
+                "3": "Summen so wählen, dass das Spiel fair ist"
               },
-              "typeHint": "Zahlenlücken, Bruchlücke, Ergebnisraster, Auswahl",
+              "typeHint": "Vermutung, Raster, Zahlenlücken, Auswahl, offene Zahlenpaare",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-ausreisser",
-              "title": "Der Ausreißer: Mittelwert oder Median?",
-              "description": "Mittelwert und Median von Datensätzen mit einem Ausreißer bestimmen und entscheiden, welcher Wert besser passt.",
+              "title": "Der Durchschnittslohn-Trick",
+              "description": "Mit Löhnen untersuchen, wie ein sehr hoher Wert den Durchschnitt verzerrt, den Median aber kaum.",
               "coverage": "new",
               "levels": {
-                "1": "Mittelwert und Median berechnen, den besseren Kennwert wählen",
-                "2": "Ausreißer weglassen und die Änderung von Mittelwert und Median vergleichen",
-                "3": "einen neuen fünften Wert für einen vorgegebenen Mittelwert bestimmen, Median der neuen Werte"
+                "1": "vier Löhne selbst erfinden",
+                "2": "Median und Durchschnitt vorgegeben",
+                "3": "Mindestlohn der Chefin, Wirkung einer Erhöhung"
               },
-              "typeHint": "Zahlenlücken mit Einheit, Auswahl der Begründung",
+              "typeHint": "Vermutung, offene Zahlenlücken mit Bedingung, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
@@ -4608,7 +4608,7 @@ export const klasse6: Book = {
               "coverage": "new",
               "levels": {
                 "1": "fünf Werte, Mittelwert und Spannweite, Kennwerte live",
-                "2": "sieben Werte, dazu der Median, die eigenen Kennwerte erst nach Prüfen",
+                "2": "sieben Werte, dazu der Median, die eigenen Kennwerte erst nach Prüfen, ab Runde 3 klemmt eine Säule",
                 "3": "dazu der Modalwert, ohne Zahlen, erst Prüfen zeigt ✓ oder ✗"
               },
               "typeHint": "Spiel (Säulen ziehen oder antippen, Lämpchen für Mittelwert, Median, Spannweite, Modalwert), allein gegen die App",

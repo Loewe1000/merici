@@ -1,18 +1,15 @@
 // Klasse 9 · Kapitel 3 · Streifzug „Knobeln und Spielen“ (fakultativ, Förderung): Knobelaufgaben zu quadratischen Funktionen.
-// Siehe docs/plan-knobeln/KLASSE-9-10.md. Offene Antworten (mehrere richtige Lösungen) prüft eine Bedingung (accept, distinct);
-// Begründungen sind eine Auswahl mit eigener Rückmeldung je falscher Option.
+// Siehe docs/plan-knobeln/KLASSE-9-10.md. Muster: erst vermuten (ohne Wertung), dann prüfen; Bilder tragen das Aha
+// (Weide an der Mauer, Torbogen, Schüsse an die Parabel, Wasserstrahl durch Ringe).
 
-import type { BlockDef, Inline, Level, Rng, Step, WorkedLine } from "../types";
-import { blk, cl, fd, num, pick, rd, sel, shuffle, stepW, text } from "./util-k9-k1";
+import type { BlockDef, Content, Inline, Level, Pt, Rng, SliderGap, Step, WorkedLine } from "../types";
+import { blk, cl, fd, num, pick, rd, sel, stepW, text } from "./util-k9-k1";
 import { choiceM, sample } from "./util-f7-k7";
 import { table } from "./util-f7-k3a";
-import { withRows } from "./knobel-k9-util";
+import { skizze, vermute, withRows } from "./knobel-k9-util";
 
 const wl = (title: string, body: string, ...calc: string[]): WorkedLine => ({ title, text: body, ...(calc.length ? { calc } : {}) });
 const sq = (n: number) => n * n;
-
-// ===========================================================================
-// knobel-parabel-hirte: Der Hirte und die Mauer
 
 function hirte(level: Level, rng: Rng) {
   const L = level === 1 ? pick(rng, [40, 48, 60, 64, 72, 80, 100]) : level === 2 ? pick(rng, [48, 60, 72, 120]) : pick(rng, [48, 56, 60, 64, 72, 80]);
@@ -28,17 +25,27 @@ function hirte(level: Level, rng: Rng) {
     : level === 2
       ? sample(rng, [q - 6, q - 4, q - 2, q + 2, q + 4, q + 6, q + 8, q - 8].filter((v) => v > 0 && v < L / 2 && Math.abs(v - L / 3) > 0.01), 4).sort((a, b) => a - b)
       : [xb - 5, xb - 2, xb + 2, xb + 5];
+  const weideBild = (mauer: string): Content => skizze(14, 8, [
+    { k: "rect", at: [1, 6], w: 12, h: 0.7, fill: "muted", hatch: "muted", color: "muted" },
+    { k: "text", at: [7, 7.2], text: mauer },
+    { k: "rect", at: [3, 1.5], w: 8, h: 4.5, fill: true },
+    { k: "text", at: [2.1, 3.7], text: "x" },
+    { k: "text", at: [11.9, 3.7], text: "x" },
+    { k: "text", at: [7, 0.8], text: "Länge" },
+  ], "Rechteckige Weide an einer Mauer, die zwei kurzen Seiten haben die Breite x");
+  const fit = (x: number) => (level === 3 ? [sel(["ja", "nein"], length(x) <= M ? 0 : 1, { [length(x) <= M ? 1 : 0]: `Vergleiche die Länge mit den ${fd(M)} m der Mauer.` })] : []);
   const rows: (string | Inline | Inline[])[][] = xs.map((x) => [
     `${fd(x)} m`,
     num(length(x), { width: 3, unit: "m", mistakes: [{ value: L - x, message: "An der Mauer braucht man keinen Zaun. Die zwei kurzen Seiten brauchen zusammen 2 · x Zaun." }] }),
     num(area(x), { width: 4, unit: "m²", mistakes: [{ value: x * L, message: "Die Länge ist nicht der ganze Zaun. Zwei Stücke der Breite x gehen ab." }, { value: x * (L - x), message: "Zwei Seiten der Breite x brauchen Zaun, nicht nur eine." }] }),
+    ...fit(x),
   ]);
   const intro = level === 3
     ? `Ein Hirte hat ${L} m Zaun. Er umzäunt eine rechteckige Weide, die an einer Mauer liegt. An der Mauer braucht er keinen Zaun. Die Mauer ist aber nur ${M} m lang, die Weide darf an der Mauer also nicht länger sein.`
     : `Ein Hirte hat ${L} m Zaun. Er umzäunt eine rechteckige Weide, die an einer Mauer liegt. An der Mauer braucht er keinen Zaun, der Zaun reicht also nur für drei Seiten.`;
   const step1 = stepW(
     `${intro} Die Breite der Weide (senkrecht zur Mauer) heißt x. Berechne für jede Breite die Länge an der Mauer und die Fläche.`,
-    [table(["Breite x", "Länge an der Mauer", "Fläche"], rows)],
+    [...(level === 3 ? [weideBild(`Mauer, nur ${fd(M)} m`)] : []), table(["Breite x", "Länge an der Mauer", "Fläche", ...(level === 3 ? ["passt an die Mauer?"] : [])], rows)],
     `Zwei Seiten haben die Breite x, die dritte Seite ist die Länge. Wie viel Zaun bleibt für die Länge übrig?`,
     xs.map((x) => `Bei x = ${fd(x)} m ist die Länge ${fd(length(x))} m und die Fläche ${fd(area(x))} m²`).join("; "),
     xs.map((x) => wl(`x = ${fd(x)} m`, `Die zwei kurzen Seiten brauchen ${fd(2 * x)} m Zaun. Der Rest ist die Länge.`, `Länge = ${L} m − 2 · ${fd(x)} m = ${fd(length(x))} m`, `Fläche = ${fd(x)} m · ${fd(length(x))} m = ${fd(area(x))} m²`)),
@@ -46,13 +53,17 @@ function hirte(level: Level, rng: Rng) {
   step1.hintRetry = `Für x = ${fd(xs[0])} m brauchen die zwei kurzen Seiten zweimal x an Zaun. Wie lang ist dann die dritte Seite?`;
   if (level === 3) {
     step1.keyInstruction = step1.instruction;
-    step1.instruction += " Nicht jede Breite passt an die Mauer. Rechne trotzdem alle Zeilen aus und prüfe danach, welche erlaubt sind.";
+    step1.instruction += " Rechne alle Zeilen aus und entscheide jedes Mal, ob die Weide an die Mauer passt.";
   }
-  const steps: Step[] = [step1];
+  const steps: Step[] = [vermute(
+    `Ein Hirte hat ${L} m Zaun und baut eine rechteckige Weide an eine lange Mauer. Welche Form gibt wohl die größte Weide?`,
+    ["ein Quadrat", "doppelt so lang wie breit", "möglichst lang und schmal"], 1,
+    [weideBild("Mauer")],
+  ), step1];
 
   steps.push(stepW(
     level === 3 ? `Welche Breite ist jetzt die beste? Beachte, dass die Länge höchstens ${M} m sein darf. Wie groß ist dann die Fläche?` : "Welche Breite ergibt die größte Fläche? Wie groß ist diese Fläche? Probiere weitere Breiten aus und suche das Maximum.",
-    [text("Beste Breite x = ", num(xb, { width: 3, unit: "m" })), text("Größte Fläche = ", num(area(xb), { width: 4, unit: "m²" }))],
+    [punkteBild(L, xs, area), text("Beste Breite x = ", num(xb, { width: 3, unit: "m" })), text("Größte Fläche = ", num(area(xb), { width: 4, unit: "m²" }))],
     level === 3
       ? `Welche Zeilen deiner Tabelle sind erlaubt? Die Länge darf höchstens ${M} m sein. Wo ist die Fläche unter diesen Zeilen am größten?`
       : "Die Fläche steigt erst und fällt dann wieder. Wo liegt der höchste Punkt? Probiere Breiten zwischen den größten Flächen deiner Tabelle.",
@@ -67,7 +78,7 @@ function hirte(level: Level, rng: Rng) {
         wl("Fläche", "Breite mal Länge.", `${fd(q)} m · ${fd(length(q))} m = ${fd(area(q))} m²`),
       ],
   ));
-  steps[1].hintRetry = level === 3
+  steps[2].hintRetry = level === 3
     ? `Die Länge ${M} m ist erlaubt. Zu welcher Breite gehört sie, wenn die Länge ${L} − 2x beträgt?`
     : level === 1
       ? "Wie ändert sich die Fläche von Zeile zu Zeile? Wo kippt der Anstieg in ein Absinken?"
@@ -94,18 +105,15 @@ function hirte(level: Level, rng: Rng) {
       [wl("Seite des Quadrats", `Drei gleich lange Seiten teilen den Zaun.`, `${fd(L)} m : 3 ≈ ${fd(rd(L / 3, 2))} m`), wl("Fläche", "Seite mal Seite.", `${fd(rd(L / 3, 2))} m · ${fd(rd(L / 3, 2))} m ≈ ${fd(rd(sqa, 1))} m²`), wl("Vergleich", `Das Quadrat hat weniger Fläche als die beste Weide mit ${fd(area(xb))} m².`)],
     ));
   } else {
-    const right = `Ohne Grenze läge der Höhepunkt bei ${fd(q)} m Breite, dort wäre die Länge ${fd(length(q))} m und damit zu lang.`;
+    const right = `Der höchste Punkt gehört zu einer Länge, die nicht an die Mauer passt.`;
+    const wr: [string, string][] = [
+      [`Die beste Weide ist immer doppelt so lang wie breit, auch an kurzer Mauer.`, `Dann wäre die Länge ${fd(length(q))} m. Passt das an ${fd(M)} m Mauer?`],
+      [`Bei kurzer Mauer ist das Quadrat am besten, weil es am meisten Fläche hat.`, `Deine beste Weide ist ${fd(xb)} m breit und ${fd(M)} m lang. Ist das ein Quadrat?`],
+      [`Mit kurzer Mauer wandert der Scheitel der Parabel mit zur neuen Grenze.`, `Die Formel für die Fläche ändert sich nicht. Nur ein Teil der Breiten ist erlaubt.`],
+    ];
     steps.push(stepW(
       "Ohne die Mauergrenze wäre die Weide bei einer anderen Breite am größten. Warum gilt das jetzt nicht mehr? Welche Begründung stimmt?",
-      [choiceM(rng, right, [
-        `Die Fläche wächst mit der Breite immer weiter, daher wählt man die größte Breite von ${fd(L / 2 - 1)} m und baut dort.`,
-        `Der Zaun reicht nicht für die Breite ${fd(xb)} m, daher muss man eine breitere Weide wählen.`,
-        `Bei ${fd(q)} m Breite wäre die Fläche am kleinsten.`,
-      ], (option) => option.startsWith("Die Fläche wächst")
-        ? `Prüfe mit deiner Tabelle: Die Fläche wird mit größerer Breite wieder kleiner.`
-        : option.startsWith("Der Zaun reicht")
-          ? `Prüfe: Für die Breite ${fd(xb)} m braucht man ${fd(2 * xb)} m Zaun für die kurzen Seiten und ${fd(M)} m für die Länge. Das sind ${fd(L)} m.`
-          : `Prüfe: Bei ${fd(q)} m Breite wäre die Fläche ${fd(area(q))} m². Ist das kleiner als ${fd(area(xb))} m²?`, 4)],
+      [choiceM(rng, right, wr.map(([o]) => o), (option) => wr.find(([o]) => o === option)?.[1] ?? "", 4)],
       `Wo läge der höchste Punkt ohne die Mauergrenze? Wie lang wäre dort die Länge?`,
       right,
       [wl("Ohne Grenze", `Der höchste Punkt wäre bei x = ${fd(q)} m, dort wäre die Länge ${fd(length(q))} m.`, `${fd(q)} m · ${fd(length(q))} m = ${fd(area(q))} m²`),
@@ -115,248 +123,264 @@ function hirte(level: Level, rng: Rng) {
   return { steps };
 }
 
+
+/** die Tabellenwerte als Punkte im x-A-Diagramm; die Achse ist auf den Zaun abgestimmt */
+function punkteBild(L: number, xs: number[], area: (x: number) => number): Content {
+  const xStep = L / 20;
+  const top = sq(L) / 8;
+  const yStep = top <= 200 ? 20 : top <= 500 ? 50 : top <= 1000 ? 100 : 200;
+  return { t: "coord", xMax: L / 2, yMax: Math.ceil(top / yStep + 1) * yStep, xStep, yStep, xLabelEvery: xStep * 4, yLabelEvery: yStep * 2, xLabel: "Breite x in m", yLabel: "Fläche in m²", dots: xs.map((x) => [x, area(x)] as Pt), keyAs: [] };
+}
+
 // ===========================================================================
 // knobel-parabel-torbogen: Der Torbogen und der Lkw
 
+/** Bogen mit Lkw, maßstäblich (Meter); shift = Versatz aus der Mitte */
+function torBild(a: number, h: number, w: number, bw: number, ht: number, shift = 0, leer = false): Content {
+  return {
+    t: "coord", xMin: -Math.ceil(w), xMax: Math.ceil(w), yMax: Math.ceil(h) + 1, xLabel: "m", yLabel: "m",
+    polygons: leer ? [] : [{ points: [[shift - bw / 2, 0], [shift + bw / 2, 0], [shift + bw / 2, ht], [shift - bw / 2, ht]], color: "coral", fill: "coral" }],
+    graphs: [{ fn: `${h} - ${a}*x^2` }],
+    keyAs: [],
+  };
+}
+
 function torbogen(level: Level, rng: Rng) {
-  const combos: [number, number][] = [[0.5, 3], [0.5, 2.5], [0.25, 4], [1, 2], [0.2, 5], [0.25, 5], [0.2, 4]];
-  const [a, wRaw] = pick(rng, combos);
-  const w = level < 3 && wRaw === 5 ? 4 : wRaw;        // Lkw: keine Tore mit 5 m Höhe und mehr
-  const h = a * w * w;
+  const gates: { a: number; w: number }[] = level === 2
+    ? [{ a: 0.5, w: 3.5 }, { a: 0.25, w: 5 }, { a: 0.3, w: 4 }]
+    : [{ a: 0.5, w: 3 }, { a: 0.8, w: 2.5 }, { a: 1, w: 2.5 }, { a: 0.5, w: 3.5 }, { a: 0.4, w: 3.5 }];
+  const { a, w } = pick(rng, gates);
+  const h = cl(a * w * w, 6);
   const f = (x: number) => h - a * x * x;
   const term = `f(x) = −${fd(a)}x² + ${fd(h)}`;
   const bridge = level === 3;
-  const intro = bridge
-    ? `Ein Brückenbogen über einem Kanal hat die Form einer Parabel mit der Gleichung ${term}. Er ist am Wasser ${fd(2 * w)} m breit und in der Mitte ${fd(h)} m hoch. Alle Maße sind in Metern.`
-    : `Ein Torbogen hat die Form einer Parabel mit der Gleichung ${term}. Er ist am Boden ${fd(2 * w)} m breit und in der Mitte ${fd(h)} m hoch. Alle Maße sind in Metern.`;
-  const steps: Step[] = [];
-  const bw = pick(rng, [1.8, 2, 2.2, 2.5].filter((v) => v < 2 * w - 0.9));
+  const bw = pick(rng, [2, 2.2, 2.4, 2.5]);
   const edge = f(bw / 2);
   const rr = (v: number) => fd(rd(cl(v), 2));
+  // Höhe des Lkw/Schiffs: zwischen 2 m und 4 m, mit Luft nach oben
+  const margin = pick(rng, [0.3, 0.4, 0.5, 0.6]);
+  const ht = Math.min(4, cl(Math.floor((edge - margin) * 10) / 10));
+  const xH = Math.sqrt((h - ht) / a);
+  const er = bridge ? "es" : "er";
+  // Die Falle: niedriger als der Bogen in der Mitte und schmaler als unten, aber die oberen Ecken stoßen an
+  const hoch = cl(Math.round((edge + 0.6 * (h - edge)) * 10) / 10);
+  const gross = bridge ? "Ein Ausflugsschiff" : "Ein Sondertransport";
+  const ort = bridge
+    ? `Ein Brückenbogen über einem Kanal hat die Form ${term} (in Metern). In der Mitte ist er ${fd(h)} m hoch, am Wasser ${fd(2 * w)} m breit.`
+    : `Ein Torbogen hat die Form ${term} (in Metern). In der Mitte ist er ${fd(h)} m hoch, unten ${fd(2 * w)} m breit.`;
+  const bogen = torBild(a, h, w, bw, ht, 0, true);
+  const bild = torBild(a, h, w, bw, ht);
+  const steps: Step[] = [];
+  steps.push(vermute(`${ort} ${gross} ist ${fd(bw)} m breit und ${bridge ? `ragt ${fd(hoch)} m über das Wasser` : `${fd(hoch)} m hoch`}. Passt ${er} durch, wenn ${er} genau in der Mitte fährt?`, [`Ja, ${er} ist niedriger und schmaler als der Bogen`, "Ja, aber nur ganz knapp", `Nein, ${er} stößt an`], 2, [bogen]));
+  const room = edge - ht;
+  steps.push(stepW(
+    `Rechne nach. Wie hoch ist der Bogen genau über den oberen Ecken ${bridge ? "des Schiffs" : "des Transports"}, und um wie viel ist ${er} dort zu hoch? Runde auf Hundertstel.`,
+    [bogen, text("Bogen über der Ecke ≈ ", num(edge, { round: 2, roundSlack: 1, width: 5, unit: "m", mistakes: [{ value: h, message: "Das ist die Höhe in der Mitte. Wie weit ist die obere Ecke von der Mitte entfernt?" }, { value: f(bw), message: `${bridge ? "Das Schiff" : "Der Transport"} steht mittig. Links und rechts der Mitte liegt je die halbe Breite.` }] })), text("zu hoch um ≈ ", num(hoch - edge, { round: 2, roundSlack: 2, width: 5, unit: "m" }))],
+    "Welcher Punkt ragt am weitesten nach außen und oben? Setze seine x-Stelle in f ein.",
+    `f(${fd(bw / 2)}) ≈ ${rr(edge)} m, also ist ${er} dort etwa ${rr(hoch - edge)} m zu hoch.`,
+    [wl("Ecke", "Die Dachkante ist von der Mitte aus halb so weit entfernt wie die Breite.", `x = ${fd(bw)} m : 2 = ${fd(bw / 2)} m`), wl("Bogenhöhe dort", "Stelle in den Term einsetzen.", `f(${fd(bw / 2)}) ≈ ${rr(edge)} m`), wl("Zu hoch", "Höhe des Fahrzeugs minus Höhe des Bogens. Die Höhe in der Mitte nützt an den Ecken nichts.", `${fd(hoch)} m − ${rr(edge)} m ≈ ${rr(hoch - edge)} m`)],
+  ));
 
-  if (level < 3) {
-    const oldQuestion = `${intro} Ein Lkw ist ${fd(bw)} m breit und fährt mittig durch. Wo (bei welchem x) wird es für ihn am knappsten, und wie hoch ist der Bogen dort? Runde die Höhe auf Hundertstel.`;
+  const offStep = (height: number, extra: string, x: number): Step => {
+    const d = x - bw / 2;
+    return stepW(
+      `${extra}Wie weit darf ${er} höchstens aus der Mitte abweichen, ohne anzustoßen? Runde auf Hundertstel.`,
+      [bild, text("Abweichung ≈ ", num(d, { round: 2, roundSlack: 1, width: 5, unit: "m", mistakes: [{ value: x, message: "Das ist die Stelle, an der die Ecke anstößt. Die Mitte des Fahrzeugs ist noch ein halbes Fahrzeug davon entfernt." }] }))],
+      "Die äußere Ecke darf höchstens dorthin, wo der Bogen so hoch ist wie das Fahrzeug.",
+      `Die Ecke darf bis x ≈ ${rr(x)} m, also darf die Mitte um ${rr(d)} m abweichen.`,
+      [wl("Grenze für die Ecke", `Wo ist der Bogen ${fd(cl(height))} m hoch?`, `${fd(h)} − ${fd(a)}x² = ${fd(cl(height))}`, `x = √((${fd(h)} − ${fd(cl(height))}) : ${fd(a)}) ≈ ${rr(x)} m`), wl("Mitte", "Die Ecke ist ein halbes Fahrzeug von der Mitte entfernt.", `${rr(x)} m − ${fd(bw / 2)} m ≈ ${rr(d)} m`)],
+    );
+  };
+  steps.push(offStep(ht, bridge ? `Ein flacheres Schiff ist auch ${fd(bw)} m breit, ragt aber nur ${fd(ht)} m über das Wasser. Es passt durch und fährt nicht genau in der Mitte. ` : `Ein normaler Lkw ist auch ${fd(bw)} m breit, aber nur ${fd(ht)} m hoch. Er passt durch. Sein Fahrer fährt nicht genau in der Mitte. `, xH));
+
+  if (level === 2) {
+    const lane = f(bw);
     steps.push(stepW(
-      `${intro} Ein Lkw ist ${fd(bw)} m breit und fährt mittig durch. An welcher Stelle x rechts von der Mitte (x > 0) wird es für ihn am knappsten, und wie hoch ist der Bogen dort? Runde die Höhe auf Hundertstel.`,
-      [text("Am knappsten wird es bei x = ", num(bw / 2, { width: 4, decimal: true, mistakes: [{ value: bw, message: "Der Lkw steht mittig. Von der Mitte aus gesehen liegt die Kante nur halb so weit entfernt." }] }), "."), text("Der Bogen ist dort ", num(edge, { round: 2, roundSlack: 1, width: 5, unit: "m", mistakes: [{ value: h, message: "Das ist die Höhe in der Mitte. Der Engpass liegt weiter außen, an der Dachkante." }] }), " hoch.")],
-      "Der Bogen ist in der Mitte am höchsten und fällt nach außen. Welcher Punkt des Lkw ragt am weitesten nach außen?",
-      `x = ${fd(bw / 2)}, f(${fd(bw / 2)}) = ${rr(edge)} m.`,
-      [wl("Engpass finden", `Die Dachkante ist von der Mitte aus gesehen halb so weit entfernt wie der Lkw breit ist. Links von der Mitte ist es genauso knapp.`, `${fd(bw)} m : 2 = ${fd(bw / 2)} m`), wl("Einsetzen", "Setze die Stelle in den Term ein.", `f(${fd(bw / 2)}) = −${fd(a)} · ${fd(sq(bw / 2))} + ${fd(h)}`, `f(${fd(bw / 2)}) = ${rr(edge)} m`)],
+      `Gegenverkehr: Der Lkw muss ganz auf der rechten Spur bleiben, seine linke Seite steht auf der Mittellinie. Wie hoch darf er dann höchstens sein? Runde auf Hundertstel.`,
+      [torBild(a, h, w, bw, rd(lane / 2, 1), bw / 2), text("höchstens ≈ ", num(lane, { round: 2, roundSlack: 1, width: 5, unit: "m", decimal: true, mistakes: [{ value: edge, message: "Das gilt für die Fahrt in der Mitte. Wo ist jetzt die äußere Kante?" }] }))],
+      "Welche x-Stelle hat die äußere Kante, wenn die linke auf der Mittellinie steht?",
+      `f(${fd(bw)}) ≈ ${rr(lane)} m.`,
+      [wl("Kante", "Die äußere Kante ist eine ganze Breite von der Mitte entfernt.", `x = ${fd(bw)} m`), wl("Höhe", "In den Term einsetzen.", `f(${fd(bw)}) ≈ ${rr(lane)} m`)],
     ));
-    steps[0].keyInstruction = oldQuestion;
-    const sign = rng() < 0.5 ? -1 : 1;
-    const delta = pick(rng, level === 1 ? [0.3, 0.5, 0.7] : [0.1, 0.2, 0.3]);
-    // Lkw-Höhe zwischen 2 m und 4,2 m halten
-    const raw = edge + sign * delta;
-    const ht = rd(raw > 4.2 ? edge - delta : raw < 2 && edge + delta <= 4.2 ? edge + delta : raw, 2);
+  }
+  if (level === 3) {
+    const rise = cl(Math.floor(room * 5) / 10, 2) || 0.1;
+    const x2 = Math.sqrt((h - ht - rise) / a);
+    const s2 = offStep(ht + rise, `Hochwasser: Das Wasser steigt um ${fd(rise)} m. `, x2);
+    steps.push(s2);
+    // höher als die Luft über der Ecke: dieses Schiff passt nicht mehr, ein schmaleres schon
+    const rise2 = cl(Math.ceil((room + 0.1) * 10) / 10, 1);
+    const half = Math.sqrt((h - ht - rise2) / a);
     steps.push(stepW(
-      `Der Lkw ist ${fd(ht)} m hoch. Wie viel Platz bleibt zwischen Dach und Bogen? Ist das Ergebnis negativ, passt der Lkw nicht durch. Runde auf Hundertstel.`,
-      [text("Der Platz beträgt ", num(edge - ht, { round: 2, roundSlack: 1, width: 5, signed: true, unit: "m", mistakes: [{ value: ht - edge, message: "Prüfe das Vorzeichen: Bleibt Platz, ist der Bogen höher als der Lkw." }] }), ".")],
-      "Ziehe die Höhe des Lkw von der Höhe des Bogens an der Dachkante ab.",
-      `${rr(edge)} m − ${fd(ht)} m = ${rr(edge - ht)} m.`,
-      [wl("Abstand bilden", "Bogenhöhe an der Dachkante minus Höhe des Lkw.", `${rr(edge)} m − ${fd(ht)} m = ${rr(edge - ht)} m`), wl("Deutung", edge - ht >= 0 ? "Das Ergebnis ist positiv, der Lkw passt durch." : "Das Ergebnis ist negativ, der Lkw passt nicht durch.")],
-    ));
-    if (level === 2) {
-      const okW = [1.8, 2, 2.2, 2.5, 3].filter((v) => v < 2 * w - 0.4 && v !== bw);
-      const clean = okW.filter((v) => Math.abs(f(v / 2) * 100 - Math.round(f(v / 2) * 100)) < 1e-9);
-      const bw2 = pick(rng, clean.length ? clean : okW);
-      const lim = f(bw2 / 2);
-      steps.push(stepW(
-        `Ein anderer Lkw ist ${fd(bw2)} m breit. Wie hoch darf er höchstens sein, damit er noch durchpasst? Runde auf Hundertstel.`,
-        [text("Höhe höchstens ", num(lim, { round: 2, width: 5, unit: "m", decimal: true }))],
-        `Welche Stelle des Bogens ist für einen Lkw der Breite ${fd(bw2)} m der Engpass? Setze sie ein.`,
-        `f(${fd(bw2 / 2)}) = ${rr(lim)} m.`,
-        [wl("Engpass", `Die Dachkante liegt bei x = ${fd(bw2 / 2)}.`, `f(${fd(bw2 / 2)}) = −${fd(a)} · ${fd(sq(bw2 / 2))} + ${fd(h)} = ${rr(lim)} m`)],
-      ));
-    }
-  } else {
-    const ht = rd(h * pick(rng, [0.5, 0.6, 0.7]), 1);
-    const x = Math.sqrt((h - ht) / a);
-    steps.push(stepW(
-      `${intro} Ein Schiff ragt ${fd(ht)} m über das Wasser. An welcher Stelle x > 0 ist der Bogen genau ${fd(ht)} m hoch? Runde auf Hundertstel.`,
-      [text("x ≈ ", num(x, { round: 2, width: 5, unit: "m", mistakes: [{ value: (h - ht) / a, message: "Aus x² = ... musst du noch die Wurzel ziehen." }] }))],
-      `Löse ${fd(ht)} = −${fd(a)}x² + ${fd(h)} nach x² auf und ziehe dann die Wurzel.`,
-      `x = √((${fd(h)} − ${fd(ht)}) : ${fd(a)}) ≈ ${rr(x)} m`,
-      [
-        wl("Gleichung aufstellen", `Gesucht ist x mit f(x) = ${fd(ht)}.`, `−${fd(a)}x² + ${fd(h)} = ${fd(ht)}`),
-        wl("Nach x² auflösen", "Subtrahiere das Absolutglied und teile durch den Faktor vor x².", `x² = (${fd(h)} − ${fd(ht)}) : ${fd(a)} = ${fd(cl((h - ht) / a))}`),
-        wl("Wurzel ziehen", "Weil x > 0 gesucht ist, bleibt nur die positive Wurzel.", `x = √${fd(cl((h - ht) / a))} ≈ ${rr(x)} m`),
-      ],
-    ));
-    steps[0].hintRetry = `Rechne ${fd(h)} − ${fd(ht)} und teile durch ${fd(a)}. Aus welcher Zahl ziehst du die Wurzel?`;
-    steps.push(stepW(
-      "Wie breit darf das Schiff höchstens sein? Runde auf Hundertstel.",
-      [text("Breite höchstens ", num(2 * x, { round: 2, roundSlack: 1, width: 5, unit: "m", mistakes: [{ value: rd(x, 2), message: "Das Schiff fährt in der Mitte. Von der Mitte aus gehst du nach rechts und links." }] }))],
-      "Die Stelle x liegt rechts von der Mitte. Wo liegt der Rand links?",
-      `Breite = 2 · ${fd(rd(x, 4))} m ≈ ${rr(2 * x)} m.`,
-      [wl("Symmetrie", `Der Bogen ist symmetrisch zur y-Achse. Links liegt die Stelle −${fd(rd(x, 4))}, rechts ${fd(rd(x, 4))}.`, `Breite = 2 · ${fd(rd(x, 4))} m ≈ ${rr(2 * x)} m`)],
-    ));
-    const bwTruck = rd(2 * x + pick(rng, [-0.4, -0.3, 0.3, 0.4]), 1);
-    steps.push(stepW(
-      `Ein Schiff ragt ${fd(ht)} m über das Wasser und ist ${fd(bwTruck)} m breit. Wie viel Spielraum bleibt in der Breite? Ist das Ergebnis negativ, passt es nicht durch. Runde auf Hundertstel.`,
-      [text("Der Spielraum beträgt ", num(2 * x - bwTruck, { round: 2, roundSlack: 1, width: 5, signed: true, unit: "m" }), ".")],
-      "Ziehe die Breite des Schiffs von der größtmöglichen Breite bei dieser Höhe ab.",
-      `${rr(2 * x)} m − ${fd(bwTruck)} m = ${rr(2 * x - bwTruck)} m.`,
-      [wl("Spielraum", `Bei dieser Höhe ist der Bogen ${rr(2 * x)} m breit.`, `${rr(2 * x)} m − ${fd(bwTruck)} m = ${rr(2 * x - bwTruck)} m`)],
+      `Jetzt steigt das Wasser sogar um ${fd(rise2)} m (vom normalen Stand aus). Wie breit darf ein Schiff, das ${fd(ht)} m über das Wasser ragt, dann höchstens sein? Runde auf Hundertstel.`,
+      [bild, text("höchstens ≈ ", num(2 * half, { round: 2, roundSlack: 1, width: 5, unit: "m", mistakes: [{ value: half, message: "Das ist der Platz von der Mitte nach einer Seite. Das Schiff ist doppelt so breit." }, { value: 2 * xH, message: "So breit dürfte es beim normalen Wasserstand sein. Das Wasser ist aber gestiegen." }] }))],
+      "Wie hoch liegt jetzt die obere Ecke über dem alten Wasserstand? Wo ist der Bogen genau so hoch?",
+      `Höchstens ${rr(2 * half)} m.`,
+      [wl("Neue Höhe", "Die obere Ecke liegt um den Anstieg höher.", `${fd(ht)} m + ${fd(rise2)} m = ${fd(cl(ht + rise2))} m`), wl("Ecke", "Wo ist der Bogen so hoch?", `${fd(h)} − ${fd(a)}x² = ${fd(cl(ht + rise2))}`, `x ≈ ${rr(half)}`), wl("Breite", "Links und rechts von der Mitte.", `2 · ${rr(half)} m ≈ ${rr(2 * half)} m`)],
     ));
   }
   return { steps };
 }
 
 // ===========================================================================
-// knobel-parabel-schnitt: Gerade trifft Parabel
+// knobel-parabel-schnitt: Parabel-Billard (Schüsse aus einem Punkt, die die Parabel nur streifen)
 
 function schnitt(level: Level, rng: Rng) {
-  const m = level === 1 ? pick(rng, [2, 4, -2, -4]) : level === 2 ? pick(rng, [6, 8, 10, -6, -8, -10]) : pick(rng, [1, 3, 5, 7, -1, -3, -5, -7]);
-  const ct = -sq(m) / 4;                        // Berührung
-  const fmtM = (v: number) => (v === 1 ? "" : v === -1 ? "−" : fd(v));
-  const lin = (c: number) => `y = ${fmtM(m)}x ${c < 0 ? "−" : "+"} ${fd(Math.abs(c))}`;
-  const lineTerm = (c: number) => (c === 0 ? `y = ${fmtM(m)}x` : lin(c));
-  /** x² + px + q = 0 aus x² = m·x + c */
-  const quad = (c: number) => {
-    const p = -m, q = -c;
-    const pt = p === 0 ? "" : ` ${p > 0 ? "+" : "−"} ${Math.abs(p) === 1 ? "" : fd(Math.abs(p))}x`;
-    const qt = q === 0 ? "" : ` ${q > 0 ? "+" : "−"} ${fd(Math.abs(q))}`;
-    return `x²${pt}${qt} = 0`;
-  };
-  const count = (c: number) => (sq(m) + 4 * c > 1e-9 ? 2 : Math.abs(sq(m) + 4 * c) < 1e-9 ? 1 : 0);
-  // vier Werte für c aus fünf Möglichkeiten (zwei darunter, genau, zwei darüber), in aufsteigender Reihenfolge
-  const gap2 = level === 1 ? pick(rng, [1, 2, 3]) : pick(rng, [1, 2]);
-  // die Berührzeile fehlt, das Kind bestimmt das berührende c in Schritt 2 selbst
-  let cs = shuffle(rng, [-3, -2, -1, 1, 2, 3].map((o) => cl(ct + o * gap2))).slice(0, 4);
-  if (!cs.some((v) => v < ct) || !cs.some((v) => v > ct)) cs = [ct - 2 * gap2, ct - gap2, ct + gap2, ct + 2 * gap2].map((v) => cl(v));
-  // früher stand c = ct manchmal in der Tabelle und verriet Schritt 2; die Zufallszahl bleibt, damit andere Aufgaben gleich bleiben
-  if (rng() < 1 / 3) rng();
-  const cOrder = shuffle(rng, cs);
-  const opts = ["0", "1", "2"];
-  const rows: (string | Inline | Inline[])[][] = cOrder.map((c) => {
-    const o = shuffle(rng, opts);
-    const ans = o.indexOf(String(count(c)));
-    const msgs = [
-      `Keine Lösung hieße: Die Zahl unter der Wurzel der p-q-Formel für ${quad(c)} ist negativ. Ist sie das?`,
-      `Eine Lösung hieße: Die Zahl unter der Wurzel der p-q-Formel für ${quad(c)} ist 0. Ist sie das?`,
-      `Zwei Lösungen hieße: Die Zahl unter der Wurzel der p-q-Formel für ${quad(c)} ist positiv. Ist sie das?`,
-    ];
-    return [fd(c), lineTerm(c), sel(o, ans, Object.fromEntries(o.map((v, i) => [i, msgs[Number(v)]]).filter((_, i) => i !== ans)))];
+  const specs: { a: number; c: number }[] = level === 1
+    ? [{ a: 1, c: 1 }, { a: 1, c: 4 }, { a: 1, c: 9 }, { a: 1, c: 16 }]
+    : level === 2
+      ? [{ a: 1, c: 2.25 }, { a: 1, c: 6.25 }, { a: 1, c: 9 }, { a: 1, c: 12.25 }, { a: 1, c: 16 }]
+      : [{ a: 0.5, c: 8 }, { a: 0.5, c: 2 }, { a: 0.25, c: 4 }, { a: 0.25, c: 9 }, { a: 2, c: 2 }, { a: 2, c: 8 }, { a: 0.5, c: 18 }, { a: 2, c: 4.5 }];
+  const { a, c } = pick(rng, specs);
+  const m = cl(2 * Math.sqrt(a * c));
+  const xT = cl(m / (2 * a));
+  const eq = a === 1 ? "y = x²" : `y = ${fd(a)}x²`;
+  const lhs = a === 1 ? "x²" : `${fd(a)}x²`;
+  const xMax = Math.ceil(xT + 3);
+  const yMax = Math.ceil((c + Math.max(3, c / 2)) / 2) * 2;
+  let yMin = -Math.ceil(c) - 1;
+  if (yMax - yMin > 24 && (yMax - yMin) % 2) yMin -= 1;
+  const mMax = Math.ceil(m + 4);
+  const bild = (extra: { sliders?: SliderGap[] }): Content => ({
+    t: "coord", xMin: -xMax, xMax, yMin, yMax,
+    ...(yMax - yMin > 24 ? { yStep: 2 } : {}),
+    graphs: [{ fn: `${a}*x^2`, label: "p" }],
+    points: [{ at: [0, -c], label: "P", place: "se" }],
+    ...(extra.sliders ? { sliders: extra.sliders } : {}),
+  });
+  const shot = (rising: boolean): SliderGap => ({
+    gap: "slider", fn: rising ? `p*x - ${c}` : `p*x - ${c}`, min: rising ? 0 : -mMax, max: rising ? mMax : 0, step: 0.5,
+    start: 0, answer: rising ? m : -m, tolerance: 0.2, label: rising ? "Schuss 1" : "Schuss 2",
+    hintHigh: rising ? "Schuss 1 schneidet die Parabel zweimal. Flacher." : "Schuss 2 geht an der Parabel vorbei. Steiler.",
+    hintLow: rising ? "Schuss 1 geht an der Parabel vorbei. Steiler." : "Schuss 2 schneidet die Parabel zweimal. Flacher.",
   });
   const steps: Step[] = [];
+  const start = `Vom Punkt P(0 | ${fd(-c)}) schießt du geradlinig auf die Parabel ${eq}. Ein Schuss soll die Parabel nur streifen.`;
+  steps.push(vermute(`${start} Wie viele solche Schüsse gibt es wohl?`, ["genau einen", "genau zwei", "unendlich viele"], 1, [bild({})]));
   steps.push(stepW(
-    `Die Gerade y = ${fmtM(m)}x + c wird nach oben oder unten verschoben. Wie viele Schnittpunkte hat sie mit der Parabel y = x²? Fülle die Tabelle aus.`,
-    [table(["c", "Gerade", "Zahl der Schnittpunkte"], rows)],
-    "Setze beide Terme gleich: x² = " + `${fmtM(m)}x + c. Forme die Gleichung so um, dass rechts 0 steht, und prüfe, wie viele Lösungen sie hat.`,
-    cOrder.map((c) => `c = ${fd(c)}: ${count(c)} Schnittpunkt${count(c) === 1 ? "" : "e"}`).join("; "),
-    cOrder.map((c) => wl(`c = ${fd(c)}`, "Gleichsetzen ergibt eine quadratische Gleichung. Ihre Lösungen sind die x-Werte der Schnittpunkte.", quad(c), `(p : 2)² − q = (${fd(-m / 2)})² − (${fd(-c)}) = ${fd(sq(m) / 4 + c)}`)),
+    "Stelle beide Schüsse so ein, dass sie die Parabel nur streifen. Schuss 1 steigt nach rechts, Schuss 2 steigt nach links.",
+    [bild({ sliders: [shot(true), shot(false)] })],
+    "Ein streifender Schuss berührt die Parabel, ohne sie zu durchqueren.",
+    `Schuss 1 hat die Steigung ${fd(m)}, Schuss 2 die Steigung ${fd(-m)}.`,
+    [wl("Probieren", "Zu flach geht der Schuss an der Parabel vorbei, zu steil schneidet er sie zweimal."), wl("Zwei Schüsse", "Wegen der Spiegelung an der y-Achse gibt es immer zwei.", `Steigungen ${fd(m)} und ${fd(-m)}`)],
   ));
-  steps[0].hintRetry = `Für c = ${fd(cOrder[0])} lautet die Gleichung ${quad(cOrder[0])}. Was verrät die Zahl unter der Wurzel in der p-q-Formel über die Lösungen?`;
-
   steps.push(stepW(
-    `Bei welchem c berührt die Gerade y = ${fmtM(m)}x + c die Parabel genau in einem Punkt?`,
-    [text("c = ", num(ct, { width: 5, signed: true, decimal: !Number.isInteger(ct), mistakes: [{ value: -ct, message: "Prüfe das Vorzeichen: Berührt die Gerade die Parabel von oben oder von unten?" }, { value: -sq(m) / 2, message: "Prüfe die Zahl unter der Wurzel noch einmal. Sie soll genau 0 sein." }] }))],
-    "Die Gleichung hat genau eine Lösung (doppelte Lösung), wenn die Zahl unter der Wurzel in der p-q-Formel 0 ist.",
-    `Der Term unter der Wurzel ist (${fd(-m / 2)})² + c. Er ist 0 für c = ${fd(ct)}.`,
-    [
-      wl("Gleichung aufstellen", "Gleichsetzen und alles auf eine Seite bringen.", `x² ${m > 0 ? "−" : "+"} ${Math.abs(m) === 1 ? "" : fd(Math.abs(m))}x − c = 0`),
-      wl("Doppelte Lösung", "Genau ein Schnittpunkt heißt genau eine Lösung. Das passiert, wenn die Zahl unter der Wurzel 0 ist.", `(${fd(-m / 2)})² + c = 0`, `c = ${fd(ct)}`),
-    ],
+    "Wo trifft Schuss 1 die Parabel? Rechne den Berührpunkt aus.",
+    [bild({}), text("x = ", num(xT, { width: 4, decimal: true, signed: true, mistakes: [{ value: -xT, message: "Schuss 1 steigt nach rechts und berührt rechts von der y-Achse." }] })), text("y = ", num(c, { width: 5, decimal: true, signed: true, mistakes: [{ value: -c, message: "Die Parabel liegt nie unter der x-Achse." }] }))],
+    "Setze die Parabel und die Gerade gleich. Beim Streifen gibt es nur eine einzige Lösung.",
+    `Berührpunkt (${fd(xT)} | ${fd(c)}).`,
+    [wl("Gleichsetzen", "Beide Terme sind am Treffpunkt gleich.", `${lhs} = ${fd(m)}x − ${fd(c)}`), wl("Umstellen", "Rechts soll 0 stehen.", `x² − ${fd(cl(m / a))}x + ${fd(cl(c / a))} = 0`), wl("Eine Lösung", "Die p-q-Formel liefert nur eine Lösung, die Wurzel ist 0.", `x = ${fd(xT)}`), wl("y-Wert", "In die Parabel einsetzen.", `y = ${a === 1 ? "" : `${fd(a)} · `}${fd(xT)}² = ${fd(c)}`)],
   ));
-  steps[1].hintRetry = `Die Zahl unter der Wurzel ist (p : 2)² − q mit p = ${fd(-m)} und q = −c. Wann ist sie 0?`;
-
-  if (level >= 2) {
+  steps[2].hintMore = ["Schreibe die Gleichung so um, dass rechts 0 steht.", "Bei genau einer Lösung liegt sie bei x = −p : 2 in der p-q-Formel."];
+  if (level < 3) {
+    const M = pick(rng, [10, 12, 14, 16, 18, 20, 22].filter((v) => v !== m));
+    const tief = sq(M / 2);
     steps.push(stepW(
-      `An welcher Stelle x berührt die Gerade bei diesem c die Parabel?`,
-      [text("x = ", num(m / 2, { width: 4, signed: true, decimal: !Number.isInteger(m / 2), mistakes: [{ value: -m / 2, message: "Setze deinen Wert in die Gleichung ein. Bei der doppelten Lösung gilt x = −p : 2." }, { value: ct, message: "Das ist der Wert von c. Gefragt ist die Stelle, an der sich beide Graphen berühren." }] }))],
-      "Bei einer doppelten Lösung gilt in der p-q-Formel x = −p : 2.",
-      `x = ${fd(m / 2)}.`,
-      [wl("Doppelte Lösung", `Die Gleichung ${quad(ct)} hat die Lösung x = −p : 2 mit p = ${fd(-m)}.`, `x = ${fd(m)} : 2 = ${fd(m / 2)}`)],
+      `Jetzt rückwärts. Schuss 1 soll die Steigung ${M} haben. Wo auf der y-Achse muss P liegen?`,
+      [text("P(0 | ", num(-tief, { width: 5, signed: true, mistakes: [{ value: tief, message: "P liegt unter der x-Achse." }, { value: -M, message: "Setze ein: Geht eine Gerade mit dieser Steigung von dort wirklich nur an einer Stelle an die Parabel?" }] }), ")")],
+      "Wo berührt ein Schuss mit dieser Steigung die Parabel? Denke an die einzige Lösung deiner Gleichung.",
+      `P(0 | ${fd(-tief)}).`,
+      [wl("Gleichung", "Gesucht ist c, sodass es nur eine Lösung gibt.", `x² − ${M}x + c = 0`), wl("Eine Lösung", "Die Wurzel in der p-q-Formel ist 0.", `(${M} : 2)² − c = 0`), wl("Punkt", "c liegt unter der x-Achse.", `c = ${fd(tief)}`, `P(0 | ${fd(-tief)})`)],
+    ));
+  } else {
+    const a2 = pick(rng, [0.25, 0.5, 1, 2].filter((v) => v !== a));
+    const tief = cl(1 / (4 * a2));
+    const eq2 = a2 === 1 ? "y = x²" : `y = ${fd(a2)}x²`;
+    steps.push(stepW(
+      `Rückwärts und knifflig. Neue Parabel ${eq2}: Wo muss P liegen, damit die beiden streifenden Schüsse senkrecht aufeinander stehen?`,
+      [text("P(0 | ", num(-tief, { width: 5, decimal: true, signed: true, mistakes: [{ value: tief, message: "P liegt unter der x-Achse." }, ...(tief !== 1 ? [{ value: -1, message: "1 ist die passende Steigung. Gesucht ist die Höhe von P." }] : [])] }), ")")],
+      "Die Schüsse sind spiegelbildlich. Welche Steigung muss jeder haben, damit zwischen ihnen 90° liegen?",
+      `Die Steigungen sind 1 und −1, also P(0 | ${fd(-tief)}).`,
+      [wl("Steigung", "Zwischen den Schüssen sind 90°, jeder bildet 45° mit der y-Achse.", "m = 1 und m = −1"), wl("Eine Lösung", "Schuss 1 gleichsetzen, es darf nur eine Lösung geben.", `${a2 === 1 ? "" : fd(a2)}x² − x + c = 0`), wl("Punkt", "Nach c auflösen.", `c = 1 : (4 · ${fd(a2)}) = ${fd(tief)}`, `P(0 | ${fd(-tief)})`)],
     ));
   }
-
-  const right = `c < ${fd(ct)}`;
-  const sample1 = cl(ct - 1);
-  const wrongs = sample(rng, [`c > ${fd(ct)}`, `c < 0`, `c = ${fd(ct)}`, `c ≤ ${fd(ct)}`], 3);
-  steps.push(stepW(
-    "Für welche Werte von c hat die Gerade keinen Schnittpunkt mit der Parabel?",
-    [choiceM(rng, right, wrongs, (option) => option.startsWith("c >")
-      ? `Prüfe zum Beispiel c = ${fd(cl(ct + 1))}: Wie groß ist die Zahl unter der Wurzel? Ist sie negativ?`
-      : option === `c < 0`
-        ? `Prüfe c = ${fd(cl(ct / 2))}: Das ist kleiner als 0, aber die Gerade hat trotzdem Schnittpunkte. Für welche c ist die Zahl unter der Wurzel negativ?`
-        : `Bei c = ${fd(ct)} berührt die Gerade die Parabel genau einmal. Das ist ein Schnittpunkt, nicht keiner.`, 4)],
-    `Setze zum Beispiel c = ${fd(sample1)} in die Gleichung ein. Wie viele Lösungen hat sie?`,
-    right,
-    [wl("Keine Lösung", "Keine Schnittpunkte heißt keine Lösung der Gleichung. Das passiert, wenn die Zahl unter der Wurzel negativ ist.", `${fd(sq(m))} + 4c < 0`, `c < ${fd(ct)}`)],
-  ));
   return { steps };
 }
 
 // ===========================================================================
-// knobel-parabel-nebenbed: Parabel durch zwei Punkte mit Nebenbedingung
+// knobel-parabel-nebenbed: Wasserstrahl durch Ringe (Parameter a in y = a · x · (W − x))
 
 function nebenbed(level: Level, rng: Rng) {
-  const d = level === 1 ? pick(rng, [2, 3]) : pick(rng, [2, 3, 4]);
-  const x1 = level === 1 ? 0 : pick(rng, [-3, -2, -1, 1, 2]);
-  const x2 = x1 + 2 * d;
-  const mid = x1 + d;
-  const dd = sq(d);
-  // Scheitelhöhe e = −a · d²; Stufe 3: Parabel nach unten geöffnet (a < 0), Scheitel über der x-Achse
-  const down = level === 3;
-  const lo = level === 1 ? pick(rng, [1, 2, 3, 4]) : pick(rng, [2, 3]);
-  const hi = lo + (level === 1 ? pick(rng, [2, 3, 4]) : pick(rng, [3, 4]));
-  const accept = down ? `0 - x*${dd} > ${lo} and 0 - x*${dd} < ${hi}` : `x*${dd} > ${lo} and x*${dd} < ${hi}`;
-  const lowA = cl(lo / dd), highA = cl(hi / dd);
-  // Beispielwerte: Vielfache von 0,05 im offenen Bereich, zwei mit Abstand
-  const cand: number[] = [];
-  for (let v = Math.ceil(lowA / 0.05 + 1e-9) * 0.05; v < highA - 1e-9; v += 0.05) if (v > lowA + 1e-9) cand.push(cl(v, 2));
-  const ex = [cand[Math.floor(cand.length / 3)], cand[Math.floor((2 * cand.length) / 3)]].map((v) => (down ? -v : v));
-  if (ex[0] === ex[1]) ex[1] = down ? -cand[cand.length - 1] : cand[cand.length - 1];
-  const fac = (r: number) => (r === 0 ? "x" : `(x ${r > 0 ? "−" : "+"} ${Math.abs(r)})`);
-  const term = `f(x) = a · ${fac(x1)} · ${fac(x2)}`;
-  const mn = (v: number) => (v < 0 ? "−" : "") + Math.abs(v);
-  const range = down ? `zwischen y = ${lo} und y = ${hi}` : `zwischen y = −${hi} und y = −${lo}`;
-  const field = (v: number) => num(v, { width: 5, decimal: true, signed: true, accept, distinct: "a", acceptMessage: `Mit diesem a liegt der Scheitel nicht ${range}. Berechne seine Höhe: Der Scheitel liegt bei x = ${fd(mid)}.` });
+  const W = level === 1 ? 6 : 8;
+  const k = (x: number) => x * (W - x);
+  const [x1, x2] = pick(rng, (level === 1 ? [[1, 4], [2, 5], [1, 3], [3, 5]] : [[1, 5], [2, 6], [2, 7], [3, 7], [1, 6]]) as [number, number][]);
+  const aMin = pick(rng, [0.2, 0.25, 0.3, 0.35, 0.4]);
+  const aMax = cl(aMin + pick(rng, [0.1, 0.15]));
+  // Ring 1 legt das kleinste, Ring 2 das größte a fest
+  const lo1 = cl(aMin * k(x1)), hi1 = cl(Math.ceil((aMax * k(x1) + 0.6) * 2) / 2);
+  const hi2 = cl(aMax * k(x2)), lo2 = cl(Math.floor((aMin * k(x2) - 0.6) * 2) / 2);
+  const decke = level === 3 ? cl(Math.round(((aMin + aMax) / 2) * sq(W / 2) * 10) / 10) : 0;
+  const top = level === 3 ? cl(decke / sq(W / 2), 4) : aMax;
+  const yMax = Math.ceil(Math.max(hi1, hi2, level === 3 ? decke : 0, aMax * sq(W / 2)) + 1);
+  const ring = (x: number, lo: number, hi: number, label: string) => ({ points: [[x, lo], [x, hi]] as Pt[], label, dots: true, color: "coral" as const });
+  const rings = [ring(x1, lo1, hi1, "Ring 1"), ring(x2, lo2, hi2, "Ring 2")];
+  const base = {
+    t: "coord" as const, xMax: W + 1, yMax, ...(yMax > 20 ? { yStep: 2 } : {}),
+    lines: rings,
+    points: [{ at: [0, 0] as Pt, label: "Start", place: "ne" as const }, { at: [W, 0] as Pt, label: "Ziel", place: "ne" as const }],
+  };
+  const mitDecke = level === 3 ? { ...base, hlines: [{ y: decke, label: "Decke" }] } : base;
+  // das Reglerraster geht durch die Mitte des erlaubten Bereichs
+  const aMid = cl((aMin + top) / 2, 5);
+  const sMin = cl(aMid - Math.floor((aMid - 0.05) * 100) / 100, 5);
+  const slider: SliderGap = {
+    gap: "slider", fn: `p*x*(${W}-x)`, min: sMin, max: 0.8, step: 0.01, start: sMin,
+    answer: aMid, tolerance: cl((top - aMin) / 2 + 0.0001, 4), label: "a",
+    hintLow: "Der Strahl ist zu flach. Er geht unter einem Ring durch.",
+    hintHigh: level === 3 ? "Der Strahl ist zu hoch. Er trifft die Decke oder fliegt über einen Ring." : "Der Strahl ist zu hoch. Er fliegt über einen Ring.",
+  };
+  const ringText = (x: number, lo: number, hi: number, n: number) => `Ring ${n} hängt bei x = ${x} und reicht von ${fd(lo)} m bis ${fd(hi)} m Höhe.`;
+  const intro = `Ein Wasserstrahl startet bei (0 | 0) und landet bei (${W} | 0). Er hat die Form y = a · x · (${W} − x), alles in Metern. ${ringText(x1, lo1, hi1, 1)} ${ringText(x2, lo2, hi2, 2)}${level === 3 ? ` Eine Decke hängt in ${fd(decke)} m Höhe.` : ""}`;
   const steps: Step[] = [];
+  steps.push(vermute(`${intro} Wird man durch beide Ringe kommen, wenn man nur a verändert?`, ["Ja, mit genau einem Wert", "Ja, mit mehreren Werten", "Nein, das geht nicht"], 1, [{ ...mitDecke }]));
   steps.push(stepW(
-    `Eine Parabel soll durch die Punkte (${mn(x1)} | 0) und (${mn(x2)} | 0) gehen. Alle diese Parabeln haben die Form ${term}. Wähle zwei verschiedene Werte für a, bei denen der Scheitel ${range} liegt.`,
-    [text(...ex.flatMap((v, i) => [i ? "   a = " : "a = ", field(v)]))],
-    `Der Scheitel liegt in der Mitte zwischen den Nullstellen, bei x = ${fd(mid)}. Setze das in den Term ein: Wie hängt die Scheitelhöhe von a ab?`,
-    `Zum Beispiel a = ${fd(ex[0])}: Der Scheitel liegt bei (${fd(mid)} | ${fd(cl(-ex[0] * dd * -1 * -1))}).`,
-    [
-      wl("Scheitel finden", `Eine Parabel ist symmetrisch. Der Scheitel liegt in der Mitte der Nullstellen ${mn(x1)} und ${mn(x2)}.`, `x = (${x1 < 0 ? `(${mn(x1)})` : x1} + ${x2}) : 2 = ${fd(mid)}`),
-      wl("Scheitelhöhe", "Setze x in den Term ein.", `f(${fd(mid)}) = a · ${fd(mid - x1)} · (${fd(mid - x2)}) = ${fd(-dd)} · a`),
-      wl("Bereich", `Die Scheitelhöhe ${fd(-dd)} · a soll ${range} liegen. Das gilt für a ${down ? `zwischen ${fd(-highA)} und ${fd(-lowA)}` : `zwischen ${fd(lowA)} und ${fd(highA)}`}.`),
-    ],
+    `Stelle a so ein, dass der Strahl durch beide Ringe geht${level === 3 ? " und die Decke nicht trifft" : ""}.`,
+    [{ ...mitDecke, sliders: [slider] }],
+    "Was passiert mit der höchsten Stelle, wenn du a veränderst? Schau auf beide Ringe.",
+    "Ein passender Wert liegt zwischen dem kleinsten und dem größten erlaubten a.",
+    [wl("Probieren", "Je größer a, desto höher der Strahl. Ein Ring begrenzt a nach unten, der andere nach oben.")],
   ));
-  steps[0].keyInstruction = steps[0].instruction.replace("Alle diese Parabeln haben die Form ", "Es gibt unendlich viele solche Parabeln: ");
-  steps[0].hintRetry = `Die Scheitelhöhe ist f(${fd(mid)}) = ${fd(-dd)} · a. Welche Zahlen für a ergeben einen Wert ${range}?`;
-
-  const nice: number[] = [];
-  for (let v = 0.25; v < 12; v += 0.25) if (v > lowA + 1e-9 && v < highA - 1e-9) nice.push(v);
-  const mag = nice.length ? pick(rng, nice) : cl((lowA + highA) / 2);
-  const e = down ? mag * dd : -mag * dd;
-  const aExact = -e / dd;
+  const boundWl = [
+    wl("Ring 1", `Bei x = ${x1} ist die Höhe a · ${x1} · ${W - x1}.`, `${fd(lo1)} ≤ ${k(x1)} · a ≤ ${fd(hi1)}`),
+    wl("Ring 2", `Bei x = ${x2} ist die Höhe a · ${x2} · ${W - x2}.`, `${fd(lo2)} ≤ ${k(x2)} · a ≤ ${fd(hi2)}`),
+  ];
   steps.push(stepW(
-    `Jetzt genau: Der Scheitel soll bei (${fd(mid)} | ${fd(e)}) liegen. Welches a gehört dazu?`,
-    [text("a = ", num(aExact, { width: 6, signed: true, decimal: true, mistakes: [{ value: -aExact, message: `Prüfe das Vorzeichen: Der Scheitel liegt ${e < 0 ? "unter" : "über"} der x-Achse. Wie muss die Parabel dann geöffnet sein?` }, { value: cl(e / (down ? 1 : 1) * 1), message: "Das ist die Höhe des Scheitels. Setze x = Mitte in den Term ein und löse nach a auf." }] }))],
-    `Wie hängt die Scheitelhöhe von a ab? Setze die Mitte der Nullstellen in den Term ein und vergleiche mit der gegebenen Höhe.`,
-    `a = ${fd(e)} : ${fd(-dd)} = ${fd(aExact)}.`,
-    [wl("Gleichung aufstellen", "Die Scheitelhöhe ist bekannt.", `${fd(-dd)} · a = ${fd(e)}`), wl("Auflösen", "Teile durch den Faktor vor a.", `a = ${fd(e)} : ${fd(-dd)} = ${fd(aExact)}`)],
+    `${level === 3 ? "Lass die Decke zuerst weg. " : "Jetzt genau. "}Welches ist das kleinste und welches das größte a, das durch beide Ringe geht? Runde auf Hundertstel.`,
+    [{ ...base }, text("kleinstes a ≈ ", num(aMin, { round: 2, width: 5, decimal: true, mistakes: [{ value: cl(lo2 / k(x2), 2), message: "Dieser Wert passt für Ring 2, aber nicht für Ring 1." }] })), text("größtes a ≈ ", num(aMax, { round: 2, width: 5, decimal: true, mistakes: [{ value: cl(hi1 / k(x1), 2), message: "Dieser Wert passt für Ring 1, aber nicht für Ring 2." }] }))],
+    "Setze für jeden Ring seine x-Stelle ein. Welche a sind dann erlaubt? Beide Ringe müssen gelten.",
+    `a liegt zwischen ${fd(aMin)} und ${fd(aMax)}.`,
+    [...boundWl, wl("Beides zugleich", "Nimm das größere der unteren und das kleinere der oberen Grenzen.", `${fd(aMin)} ≤ a ≤ ${fd(aMax)}`)],
   ));
-
-  const right = `Der Faktor a darf jede Zahl außer 0 sein, die Nullstellen ${mn(x1)} und ${mn(x2)} bleiben.`;
-  steps.push(stepW(
-    `Warum gibt es unendlich viele Parabeln durch die Punkte (${mn(x1)} | 0) und (${mn(x2)} | 0)? Welche Begründung stimmt?`,
-    [choiceM(rng, right, [
-      "Man kann die Parabel beliebig nach oben und unten verschieben, ohne die Nullstellen zu ändern.",
-      "Der Scheitel liegt fest, nur die Verschiebung nach links und rechts ändert sich.",
-      "Die Nullstellen ändern sich mit a, also gibt es viele.",
-    ], (option) => option.startsWith("Man kann die Parabel")
-      ? "Verschiebt man die Parabel nach oben, sind die Nullstellen nicht mehr bei x = " + mn(x1) + " und x = " + mn(x2) + ". Das ist nicht der Grund."
-      : option.startsWith("Der Scheitel liegt fest")
-        ? "Der Scheitel liegt immer in der Mitte der Nullstellen, seine Höhe hängt aber von a ab."
-        : `Setze x = ${mn(x1)} und x = ${mn(x2)} in den Term ein: Was kommt für jedes a heraus?`, 4)],
-    "Setze die beiden Nullstellen in den Term ein. Hängt das Ergebnis von a ab?",
-    right,
-    [wl("Nullstellen prüfen", `In ${term} wird ein Faktor 0, wenn x = ${mn(x1)} oder x = ${mn(x2)} ist. Das gilt für jedes a.`), wl("Folgerung", "Deshalb gibt es unendlich viele Parabeln durch beide Punkte. Der Faktor a bestimmt, wie steil und in welche Richtung sie geöffnet ist.")],
-  ));
+  steps[2].hintMore = ["Die Höhe an der Stelle x ist a mal eine feste Zahl. Welche Zahl ist das bei Ring 1?", "Jeder Ring liefert einen Bereich für a. Suche die Schnittmenge beider Bereiche."];
+  if (level === 1) {
+    const x3 = W / 2;
+    steps.push(stepW(
+      "Wie hoch ist der höchste erlaubte Strahl an seiner höchsten Stelle? Runde auf Hundertstel.",
+      [text("Höhe ≈ ", num(aMax * sq(x3), { round: 2, width: 5, unit: "m", mistakes: [{ value: aMin * sq(x3), message: "Gesucht ist der höchste erlaubte Strahl, also das größte a." }] }))],
+      "Wo liegt die höchste Stelle zwischen den Nullstellen?",
+      `Höhe ≈ ${fd(rd(aMax * sq(x3), 2))} m.`,
+      [wl("Höchste Stelle", `Sie liegt in der Mitte, bei x = ${x3}.`, `${fd(aMax)} · ${x3} · ${x3} ≈ ${fd(rd(aMax * sq(x3), 2))} m`)],
+    ));
+  } else if (level === 2) {
+    const x3 = pick(rng, [4, 3, 5].filter((v) => v !== x1 && v !== x2));
+    const h3 = cl(aMin * k(x3) + pick(rng, [0.4, 0.6, 0.8]) * (aMax - aMin) * k(x3), 2);
+    const a3 = h3 / k(x3);
+    steps.push(stepW(
+      `Bei x = ${x3} hängt ein kleiner Glockenring in ${fd(h3)} m Höhe. Welches a trifft ihn genau? Runde auf Tausendstel.`,
+      [text("a ≈ ", num(a3, { round: 3, roundSlack: 1, width: 6, decimal: true }))],
+      "Setze die Stelle ein und löse die Gleichung nach a auf.",
+      `a ≈ ${fd(rd(a3, 3))}, und das liegt zwischen den Grenzen.`,
+      [wl("Gleichung", "Die Höhe an der Stelle muss stimmen.", `a · ${x3} · ${W - x3} = ${fd(h3)}`), wl("Auflösen", "Teilen.", `a = ${fd(h3)} : ${k(x3)} ≈ ${fd(rd(a3, 3))}`)],
+    ));
+  } else {
+    steps.push(stepW(
+      "Was ändert die Decke? Wie groß darf a jetzt höchstens sein? Runde auf Hundertstel.",
+      [{ ...mitDecke }, text("größtes a ≈ ", num(top, { round: 2, width: 5, decimal: true, mistakes: [{ value: aMax, message: "Mit diesem a fliegt der Strahl gegen die Decke. Wo ist er am höchsten?" }] }))],
+      "Wo ist der Strahl am höchsten? Diese Höhe darf die Decke nicht überschreiten.",
+      `Größtes a ≈ ${fd(rd(top, 2))}.`,
+      [wl("Höchste Stelle", `Sie liegt in der Mitte, bei x = ${W / 2}.`, `a · ${W / 2} · ${W / 2} ≤ ${fd(decke)}`), wl("Auflösen", "Teilen.", `a ≤ ${fd(decke)} : ${sq(W / 2)} ≈ ${fd(rd(top, 2))}`)],
+    ));
+  }
   return { steps };
 }
 

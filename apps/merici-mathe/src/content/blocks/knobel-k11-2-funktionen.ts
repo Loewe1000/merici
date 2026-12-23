@@ -2,12 +2,12 @@
 // Siehe docs/plan-knobeln/KLASSE-11-13.md. Termlücken (Scheitelform), Zahlenlücken mit Bedingung (accept, distinct),
 // Zuordnen und Auswahl mit Rückmeldung je falscher Option, Punkte setzen im Koordinatensystem.
 
-import type { BlockDef, Level, Mistake, NumberGap, Pt, Rng, TermGap } from "../types";
-import { block, type Draft, fmt, line, mr, num, pick, randInt, retry, S, text, wl } from "./util-knobel-k11";
+import type { BlockDef, Content, Level, Mistake, NumberGap, Pt, Rng, Step, TermGap } from "../types";
+import { block, type Draft, fmt, line, mr, num, pick, randInt, retry, S, shuffle, text, wl } from "./util-knobel-k11";
 import { coord, type Win } from "./util-k8-k4";
-import { vertexIn, vertexTex } from "./util-knobel-k11-funktionen";
-import { symmetrieSteps } from "./util-knobel-k11-symmetrie";
-import { umkehrSteps } from "./util-knobel-k11-umkehr";
+import { parabelFn, vertexIn, vertexTex } from "./util-knobel-k11-funktionen";
+import { symmetriePartnerSteps } from "./util-knobel-k11-symmetrie";
+import { umkehrRaetselSteps } from "./util-knobel-k11-umkehr";
 
 const nz = (rng: Rng, lo: number, hi: number): number => retry(() => { const v = randInt(rng, lo, hi); return v === 0 ? null : v; });
 const W6: Win = { xMin: -6, xMax: 6, yMin: -6, yMax: 6 };
@@ -65,7 +65,7 @@ function scheitel(level: Level, rng: Rng): Draft {
         line("Die Achse ist die Gerade x = ", num(d, { width: 3, mistakes: [mr(2 * d, "Das ist die Summe der beiden x-Werte. Die Mitte ist halb so weit.", 0), mr(k, "Das ist der Abstand von A zur Mitte, nicht die Stelle der Mitte.", 0)].filter((x) => x.value !== d) }))],
       "Zwei Punkte auf gleicher Höhe liegen spiegelbildlich zur Achse. Wo liegt die Mitte zwischen ihren x-Werten?",
       `Die x-Werte von A und B sind ${t(A[0])} und ${t(B[0])}. Addiere sie und überlege, was für die Mitte noch fehlt.`,
-      [wl("Mitte bestimmen", `A und B haben dieselbe Höhe, also liegen sie spiegelbildlich zur Symmetrieachse. Die Achse geht durch die Mitte ihrer x-Werte.`, undefined, [`(${t(A[0])} + ${t(B[0])}) : 2 = ${t(d)}`]),
+      [wl("Mitte bestimmen", `A und B haben dieselbe Höhe, also liegen sie spiegelbildlich zur Symmetrieachse. Die Achse geht durch die Mitte ihrer x-Werte.`, undefined, [`(${t(A[0])} + ${B[0] < 0 ? `(${t(B[0])})` : t(B[0])}) : 2 = ${t(d)}`]),
         wl("Scheitel", `Der Scheitel liegt auf der Achse, also gilt d = ${t(d)}.`)]);
     const form = S("Bestimme die Gleichung der Parabel in Scheitelform.",
       [text(`Die Parabel geht durch A(${t(A[0])} | ${t(A[1])}), B(${t(B[0])} | ${t(B[1])}) und C(${t(C[0])} | ${t(C[1])}). Ihre Symmetrieachse ist die Gerade x = ${t(d)}.`),
@@ -96,41 +96,83 @@ function tor(level: Level, rng: Rng): Draft {
       H = L + (k === 1 ? pick(rng, [2, 3]) : pick(rng, [0.5, 0.75, 1]));
       gates.push({ k, x: d + pick(rng, [-1, 1]) * k, lo: L, hi: H });
     } else {
-      L = 1; H = pick(rng, [1.5, 1.75, 2]);
-      const s1 = pick(rng, [-1, 1]);
-      gates.push({ k: 1, x: d + s1, lo: L, hi: Math.ceil(H) + 1 });
-      gates.push({ k: 2, x: d - s1 * 2, lo: 0.25, hi: H });
+      // Ein Tor liefert die untere Grenze, das andere die obere; beide wechseln
+      L = pick(rng, [0.5, 0.75, 1, 1.25, 1.5]);
+      H = L + pick(rng, [0.25, 0.5, 0.75]);
+      const [ku, ko] = shuffle(rng, [1, 2, 3]);
+      const side = pick(rng, [-1, 1]);
+      const unten: Gate = { k: ku, x: d + side * ku, lo: L, hi: H + pick(rng, [0.25, 0.5, 1]) };
+      const oben: Gate = { k: ko, x: d - side * ko, lo: L - pick(rng, [0.25, 0.5]), hi: H };
+      if (oben.lo <= 0) return null;
+      gates.push(...(rng() < 0.5 ? [unten, oben] : [oben, unten]));
     }
     const ys = gates.map((g) => [e + sgn * g.lo * g.k * g.k, e + sgn * g.hi * g.k * g.k]);
-    if (ys.some((pair) => pair.some((y) => !Number.isInteger(y) || Math.abs(y) > 9))) return null;
+    if (ys.some((pair) => pair.some((y) => !Number.isInteger(level === 1 ? y : 2 * y) || Math.abs(y) > 9 || Math.abs(gates[0].x) > 9 || Math.abs(gates[gates.length - 1].x) > 9))) return null;
     return { sgn, d, e, gates, ys, L, H };
   });
   const { sgn, d, e, gates, ys, L, H } = p;
   const names = ["A", "B", "C", "D"];
   const pts = gates.flatMap((g, i) => ys[i].map((y, j) => ({ at: [g.x, y] as Pt, label: names[2 * i + j] })));
   const figure = coord(W10, { points: [{ at: [d, e], label: "S" }, ...pts] });
-  const cond = sgn > 0 ? `${L} < x and x < ${H}` : `${-H} < x and x < ${-L}`;
-  const ex = [L + (H - L) * 0.4, L + (H - L) * 0.7].map((v) => sgn * Math.round(v * 100) / 100);
-  const msg = "Mit diesem a läuft der Graph nicht zwischen den Punkten hindurch. Setze die x-Koordinate eines Punktes in f(x) ein.";
-  const gap = (v: number): NumberGap => num(v, { width: 5, accept: cond, distinct: "a", acceptMessage: msg });
+  const lower = sgn > 0 ? L : -H, upper = sgn > 0 ? H : -L;
   const gateTxt = gates.length === 1
     ? "Der Graph soll zwischen A und B hindurchlaufen, ohne die Punkte zu berühren."
     : "Der Graph soll zwischen A und B und zwischen C und D hindurchlaufen, ohne die Punkte zu berühren.";
-  const eTeil = e === 0 ? "" : ` ${e < 0 ? "−" : "+"} ${Math.abs(e)}`;
-  const gleichung = (tex: string) => text(`Die Parabel hat die Gleichung $${tex}$ und den Scheitel S(${t(d)} | ${t(e)}). ${gateTxt}`);
   const tex = vertexTex(undefined, d, e);
+  const koord = pts.map((q) => `${q.label}(${t(q.at[0])} | ${t(q.at[1])})`).join(", ");
+  const eTeil = e === 0 ? "" : ` ${e < 0 ? "−" : "+"} ${Math.abs(e)}`;
+  const grenzen = (i: number) => [Math.min(...ys[i]), Math.max(...ys[i])];
   const worked = gates.map((g, i) =>
-    wl(gates.length === 1 ? "Höhe beim Tor" : `Höhe beim Tor ${i + 1}`, `Das Tor liegt ${g.k} ${g.k === 1 ? "Einheit" : "Einheiten"} neben dem Scheitel. Dort hat f die Höhe a · ${g.k * g.k}${eTeil}, und die muss zwischen ${t(Math.min(...ys[i]))} und ${t(Math.max(...ys[i]))} liegen.`, undefined,
-      [`${t(Math.min(...ys[i]))} < a · ${g.k * g.k}${eTeil} < ${t(Math.max(...ys[i]))}`]));
-  worked.push(wl("Bedingung für a", gates.length === 1 ? "Aufgelöst ergibt sich ein Bereich für a. Jede Zahl darin passt." : "Beide Bedingungen zusammen ergeben einen Bereich für a. Jede Zahl darin passt.", undefined, [sgn > 0 ? `${t(L)} < a < ${t(H)}` : `${t(-H)} < a < ${t(-L)}`, `zum Beispiel a = ${t(ex[0])} und a = ${t(ex[1])}`]));
-  return {
-    steps: [S("Finde zwei verschiedene Werte für a, bei denen der Graph durch das Tor läuft.",
-      [e === 0 ? { ...gleichung(tex), keyAs: [gleichung(`${tex} + 0`)] } : gleichung(tex), figure,
-        text("a = ", gap(ex[0]), "  und  a = ", gap(ex[1]))],
-      "Setze die x-Koordinate des Tors in f(x) = a(x − d)² + e ein. Was muss für den Funktionswert dort gelten?",
-      "Der Funktionswert muss zwischen den y-Werten der beiden Punkte liegen. Was folgt daraus für a?",
-      worked)],
+    wl(gates.length === 1 ? "Höhe beim Tor" : `Höhe beim Tor ${i + 1}`, `Das Tor liegt ${g.k} ${g.k === 1 ? "Einheit" : "Einheiten"} neben dem Scheitel. Dort hat f die Höhe a · ${g.k * g.k}${eTeil}, und die muss zwischen den beiden Punkten liegen.`, undefined,
+      [`${t(grenzen(i)[0])} < a · ${g.k * g.k}${eTeil} < ${t(grenzen(i)[1])}`]));
+  const bild = coord(W10, { points: [{ at: [d, e], label: "S" }, ...pts], graphs: [{ fn: parabelFn(lower, d, e), dashed: true }, { fn: parabelFn(upper, d, e), dashed: true }] });
+  worked.push({ ...wl("Die Grenzen", gates.length === 1 ? "Aufgelöst ergibt sich ein Bereich für a. Die gestrichelten Parabeln gehen genau durch die Punkte." : "Beide Tore zusammen: Gültig ist nur, was zu beiden passt. Die gestrichelten Parabeln berühren je ein Tor.", undefined, [`${t(lower)} < a < ${t(upper)}`]), show: [bild] });
+  const ms = (own: number, other: number) => [
+    mr(other, "Das ist die andere Grenze. Welche Zahl ist kleiner?", worked.length - 1),
+    ...(-own !== other ? [mr(-own, "Prüfe das Vorzeichen. Ist die Parabel nach oben oder nach unten geöffnet?", worked.length - 1)] : []),
+  ];
+  const main = S("Zwischen welchen Zahlen muss a liegen, damit der Graph durch das Tor läuft?",
+      [e === 0 ? { ...text(`Die Parabel hat die Gleichung $${tex}$ und den Scheitel S(${t(d)} | ${t(e)}). ${gateTxt}`), keyAs: [text(`Die Parabel hat die Gleichung $${tex} + 0$ und den Scheitel S(${t(d)} | ${t(e)}). ${gateTxt}`)] } : text(`Die Parabel hat die Gleichung $${tex}$ und den Scheitel S(${t(d)} | ${t(e)}). ${gateTxt}`), figure,
+        ...(level === 2 ? [text(`Die Punkte sind ${koord}.`)] : []),
+        text("a liegt zwischen ", num(lower, { width: 5, mistakes: ms(lower, upper) }), " und ", num(upper, { width: 5, mistakes: ms(upper, lower) }), ".")],
+      "Die Parabel soll jeden Punkt des Tors gerade noch verfehlen. Was passiert, wenn sie genau durch einen Punkt geht?",
+      "Setze die x-Koordinate eines Punktes in f(x) ein und rechne aus, bei welchem a die Parabel genau durch ihn geht.",
+      worked);
+  if (level === 1) return { steps: [main, torHoehe(rng, sgn, d, gates[0], ys[0])] };
+
+  // Welche zwei Punkte legen die Grenzen fest?
+  const eng = [L, H].map((grenze, j) => {
+    const i = gates.findIndex((g) => (j === 0 ? g.lo : g.hi) === grenze);
+    return 2 * i + j;
+  }).sort((x, y) => x - y);
+  const entscheidet: Content = {
+    t: "choice", options: pts.map((q) => q.label), answer: eng, multiple: true,
+    mistakes: pts.map((q, i) => ({
+      option: i, row: 0,
+      message: eng.includes(i) ? "Es fehlt noch ein Punkt, der eine Grenze festlegt." : `Rechne aus, bei welchem a die Parabel genau durch ${q.label} geht. Ist diese Zahl eine deiner beiden Grenzen?`,
+    })),
   };
+  const welche = S("Nur zwei der vier Punkte legen die Grenzen für a fest. Welche?",
+    [text(`Die Parabel hat die Gleichung $${tex}$. Die Punkte sind ${koord}.`), figure, entscheidet],
+    "Die anderen beiden Punkte könnte man verschieben, ohne dass sich an den Grenzen etwas ändert.",
+    "Berechne für jeden Punkt das a, bei dem die Parabel genau durch ihn geht. Vergleiche mit deinen Grenzen.",
+    [wl("Ein a je Punkt", `Durch die Punkte geht die Parabel bei diesen Werten von a. Grenzen sind nur die Werte, die zu ${eng.map((i) => pts[i].label).join(" und ")} gehören.`, undefined,
+      pts.map((q) => `${q.label}: a = ${t((q.at[1] - e) / ((q.at[0] - d) * (q.at[0] - d)))}`))]);
+  return { steps: [main, welche] };
+}
+
+/** Stufe 1, Schritt 2: umgekehrt gedacht. a ist fest, die Höhe des Scheitels wird gesucht */
+function torHoehe(rng: Rng, sgn: number, d: number, g: { k: number; x: number }, ys: number[]): Step {
+  const a = sgn * pick(rng, g.k === 1 ? [1, 2, 3] : [0.5, 1, 1.5]);
+  const [u, o] = [Math.min(...ys), Math.max(...ys)];
+  const lo = u - a * g.k * g.k, hi = o - a * g.k * g.k;
+  return S("Jetzt ist a fest, und der Scheitel darf nach oben oder unten rutschen. Zwischen welchen Zahlen muss e liegen?",
+    [text(`Die Parabel hat die Gleichung $${vertexTex(a, d, undefined)}$. Das Tor liegt bei x = ${t(g.x)} zwischen den Höhen ${t(u)} und ${t(o)}.`),
+      text("e liegt zwischen ", num(lo, { width: 5, mistakes: [mr(u + a * g.k * g.k, "Welche Höhe hat die Parabel über ihrem Scheitel an der Torstelle? Rechne von dort zurück.", 0)].filter((m) => m.value !== lo && m.value !== hi) }), " und ", num(hi, { width: 5, mistakes: [mr(o + a * g.k * g.k, "Welche Höhe hat die Parabel über ihrem Scheitel an der Torstelle? Rechne von dort zurück.", 0)].filter((m) => m.value !== hi && m.value !== lo) }), ".")],
+    "Wie weit liegt die Parabel an der Torstelle über oder unter ihrem Scheitel?",
+    "Setze die Torstelle in f(x) ein. Das Ergebnis mit e muss zwischen den beiden Höhen liegen.",
+    [wl("Höhe an der Torstelle", "An der Torstelle ist die Höhe eine feste Zahl plus e.", undefined, [`${t(u)} < ${t(a * g.k * g.k)} + e < ${t(o)}`]),
+      wl("Nach e auflösen", "Ziehe auf allen drei Seiten dieselbe Zahl ab.", undefined, [`${t(lo)} < e < ${t(hi)}`])]);
 }
 
 function termGap(answer: string, mistakes: TermMistake[]): TermGap {
@@ -176,7 +218,20 @@ function beruehren(level: Level, rng: Rng): Draft {
       "Wo muss der Scheitel einer nach oben geöffneten Parabel liegen, wenn sie die x-Achse nie trifft?",
       `Die Scheitelhöhe ist ${par} − ${sq(p)} und muss über der Achse liegen. Was heißt das für ${par}?`,
       rows([wl("Kein Schnittpunkt", `Liegt der Scheitel über der x-Achse und ist die Parabel nach oben geöffnet, trifft sie die Achse nie: ${par} − ${sq(p)} > 0.`, undefined, [`${par} > ${sq(p)}`, `zum Beispiel ${par} = ${sq(p) + 2}`])]));
-    return { steps: [touch, two, none] };
+    const bild = (cs: number[]) => coord({ xMin: -10, xMax: 10, yMin: -8, yMax: 14 }, { graphs: cs.map((c) => ({ fn: `x^2+(${sign * 2 * p})*x+(${c})`, label: `${par} = ${t(c)}` })) });
+    for (const [st, cs] of [[touch, [sq(p)]], [two, [sq(p) - 3]], [none, [sq(p) + 3]]] as const) {
+      const w = st.worked!;
+      st.worked = [...w.slice(0, -1), { ...w[w.length - 1], show: [bild([...cs])] }];
+    }
+    // Umgekehrt gedacht: jetzt ist die Zahl vor x frei, und es gibt zwei Lösungen
+    const k = pick(rng, [2, 3, 4, 5, 6, 7].filter((v) => v !== p));
+    const gapB = (v: number) => open(v, `x = ${2 * k} or x = ${-2 * k}`, "b", "Mit diesem b berührt die Parabel die x-Achse nicht. Bestimme die Höhe des Scheitels.", [mr(k, `Setze b = ${k} ein und bestimme die Höhe des Scheitels. Liegt er auf der x-Achse?`, 0)]);
+    const beide = S("Jetzt ist die Zahl vor x frei. Für welche zwei Werte von b berührt die Parabel die x-Achse?",
+      [text(`Neue Parabel: $${name}(x) = x^2 + b x + ${sq(k)}$.`), text("b = ", gapB(2 * k), "  oder  b = ", gapB(-2 * k))],
+      "Der Scheitel muss wieder auf der x-Achse liegen. Er darf links oder rechts der y-Achse sein.",
+      "Schreibe die Parabel als Quadrat einer Klammer. Welche Zahl kann in der Klammer stehen?",
+      [wl("Quadrat erkennen", `Berührt die Parabel die x-Achse, ist sie ein Quadrat (x + d)². Dann ist d² = ${sq(k)}, also gibt es zwei Möglichkeiten für d.`, undefined, [`(x + ${k})² = x² + ${2 * k}x + ${sq(k)}`, `(x − ${k})² = x² − ${2 * k}x + ${sq(k)}`])]);
+    return { steps: [touch, two, none, beide] };
   }
   if (level === 2) {
     const combos: { a0: number; c: number }[] = [];
@@ -193,11 +248,15 @@ function beruehren(level: Level, rng: Rng): Draft {
       wl("Normalform", `Teile die Gleichung durch a. Dann ist p = b : a und q = c : a, und die Diskriminante ist D = (p : 2)² − q.`, undefined, [`p = ${t(b)} : a, q = ${c} : a`]),
       wl("D vereinfachen", `Multiplizierst du D mit a² (das ist positiv), ändert sich das Vorzeichen nicht. Es bleibt ein einfacher Ausdruck.`, undefined, [`D · a² = ${half < 0 ? `(${t(half)})` : t(half)}² − ${ca} = ${P} − ${ca}`]),
     ];
-    const touch = S("Für welchen Wert von a berührt die Parabel die x-Achse in genau einem Punkt?",
-      [head, line("a = ", num(a0, { width: 3, mistakes: [mr(Math.abs(half), because(Math.abs(half)), 1), mr(c, because(c), 1), mr(Math.abs(half) / 2, because(Math.abs(half) / 2), 1)].filter((m) => m.value !== a0) }))],
-      "Berühren heißt eine Lösung, also D = 0. Teile die Gleichung zuerst durch a.",
-      "Bestimme p und q nach dem Teilen durch a. Wann ist (p : 2)² − q gleich null?",
-      [...lines, wl("Berühren", `Berührt die Parabel die Achse, ist D = 0, also auch D · a² = 0.`, undefined, [`${P} − ${ca} = 0`, `a = ${a0}`])]);
+    const oneCond = `x = ${a0} or x = 0`;
+    const oneMsg = "Bei diesem a hat der Graph nicht genau einen Punkt mit der x-Achse gemeinsam.";
+    const oneGap = (v: number) => num(v, { width: 3, accept: oneCond, distinct: "a1", acceptMessage: oneMsg, mistakes: [mr(Math.abs(half), because(Math.abs(half)), 1), mr(c, because(c), 1)].filter((m) => m.value !== a0 && m.value !== 0) });
+    const touch = S("Nenne alle Werte von a, bei denen der Graph genau einen Punkt mit der x-Achse gemeinsam hat.",
+      [head, text("Es sind zwei Werte."), text("a = ", oneGap(a0), "  und  a = ", oneGap(0))],
+      "Ist der Graph für jeden Wert von a eine Parabel?",
+      "Eine Parabel berührt bei D = 0. Und was für ein Graph entsteht bei a = 0?",
+      [...lines, wl("Berühren", `Berührt die Parabel die Achse, ist D = 0, also auch D · a² = 0.`, undefined, [`${P} − ${ca} = 0`, `a = ${a0}`]),
+        wl("Der zweite Fall", `Bei a = 0 ist es keine Parabel, sondern eine Gerade mit Steigung ${t(b)}. Sie schneidet die x-Achse genau einmal.`, undefined, [`${name}(x) = ${t(b)}x + ${c}`])]);
     const twoCond = `0 < x and x < ${a0}`;
     const ex2 = a0 === 1 ? [0.5, 0.25] : [a0 - 1, a0 - 0.5];
     const twoMsg = `${ZERO_COUNT} Oder der Wert ist nicht positiv.`;
@@ -235,22 +294,27 @@ function beruehren(level: Level, rng: Rng): Draft {
     "Berühren heißt D = 0. Bringe die Gleichung zuerst auf die Normalform mit p und q.",
     `Setze p und q in D = (p : 2)² − q ein. Für welche ${par} ist D gleich 0?`,
     [...lines, wl("Berühren", `Berührt die Parabel die Achse, ist D · a² = 0. Das ergibt ${par}² = ${4 * a * c}, und diese Gleichung hat zwei Lösungen.`, undefined, [`(${par} : 2)² = ${t(a * c)}`, `${par} = ${kInfo} oder ${par} = ${t(-kInfo)}`])]);
-  const noneCond = `x*x > 1 and x*x < ${sq(kInfo)}`;
-  const noneMsg = "Bei diesem Wert schneidet oder berührt die Parabel die x-Achse, oder ihr Betrag ist kleiner als 2.";
-  const none = S(`Nenne drei verschiedene ganze Zahlen für ${par}, bei denen es keinen Schnittpunkt gibt. Der Betrag von ${par} soll mindestens 2 sein.`,
-    [head, text(`${par} = `, num(2, { width: 3, signed: true, decimal: false, accept: noneCond, distinct: `${par}2`, acceptMessage: noneMsg }),
-      `,  ${par} = `, num(-2, { width: 3, signed: true, decimal: false, accept: noneCond, distinct: `${par}2`, acceptMessage: noneMsg }),
-      `  und  ${par} = `, num(3, { width: 3, signed: true, decimal: false, accept: noneCond, distinct: `${par}2`, acceptMessage: noneMsg }))],
-    "Keine Schnittpunkte heißen D < 0. Welchen Bereich für den Parameter ergibt das?",
-    `Du kennst die beiden Werte mit D = 0. Zwischen ihnen und außerhalb davon hat D verschiedene Vorzeichen.`,
-    [...lines, wl("Kein Schnittpunkt", `Ohne Schnittpunkt ist D · a² < 0, also ${par}² < ${4 * a * c}. Das gilt für alle ${par} zwischen ${t(-kInfo)} und ${kInfo}. Mit Betrag mindestens 2 bleiben die Werte von ${t(-kInfo + 1)} bis ${t(-2)} und von 2 bis ${kInfo - 1}.`, undefined, [`${t(-kInfo)} < ${par} < ${kInfo}`, `zum Beispiel ${par} = 2, ${par} = −2 und ${par} = 3`])]);
-  const twoMsg = "Bei diesem Wert hat die Parabel nicht zwei Schnittpunkte, oder der Wert ist nicht positiv.";
-  const two = S(`Nenne zwei verschiedene positive ganze Zahlen für ${par}, bei denen die Parabel die x-Achse zweimal schneidet.`,
-    [head, text(`${par} = `, num(kInfo + 1, { width: 3, signed: false, decimal: false, accept: `x > ${kInfo}`, distinct: `${par}3`, acceptMessage: twoMsg }), `  und  ${par} = `, num(kInfo + 3, { width: 3, signed: false, decimal: false, accept: `x > ${kInfo}`, distinct: `${par}3`, acceptMessage: twoMsg }))],
-    `Zwei Schnittpunkte heißen D > 0. Für welche Zahlen ist (${par} : 2)² größer als a · c?`,
-    `Du kennst den positiven Wert mit D = 0. Größere positive Werte machen D · a² größer als null.`,
-    [...lines, wl("Zwei Schnittpunkte", `Zwei Schnittpunkte gibt es, wenn D · a² > 0 ist, also ${par}² > ${4 * a * c}. Für positive ${par} heißt das ${par} > ${kInfo}.`, undefined, [`${par} > ${kInfo}`, `zum Beispiel ${par} = ${kInfo + 1} und ${par} = ${kInfo + 3}`])]);
-  return { steps: [touch, none, two] };
+  const nB = Math.round(r / Math.abs(a));
+  const xCond = `x = ${nB} or x = ${-nB}`;
+  const xGap = (v: number) => num(v, { width: 3, decimal: false, accept: xCond, distinct: "xb", acceptMessage: "An dieser Stelle berührt keine der beiden Parabeln die x-Achse." });
+  const where = S("Wo berühren die beiden Parabeln die x-Achse?",
+    [text(`Du kennst jetzt die beiden Werte von ${par}: ${t(kInfo)} und ${t(-kInfo)}. Gib die beiden Berührstellen an.`), head, text("x = ", xGap(nB), "  und  x = ", xGap(-nB))],
+    "An der Berührstelle liegt der Scheitel der Parabel.",
+    "Setze eine der beiden Zahlen ein und bestimme den Scheitel.",
+    [{ ...wl("Scheitelstelle", `Die Berührstelle ist die Scheitelstelle −${par} : (2 · a). Zu den beiden Werten von ${par} gehören zwei gespiegelte Stellen.`, undefined, [`x = ${t(nB)} oder x = ${t(-nB)}`]),
+      show: [coord({ xMin: -8, xMax: 8, yMin: -12, yMax: 12, yStep: 2 }, { graphs: [kInfo, -kInfo].map((k) => ({ fn: `(${a})*x^2+(${k})*x+(${c})`, label: `${par} = ${t(k)}` })) })] }]);
+  const anz = 2 * kInfo - 1;
+  const none = S(`Wie viele ganze Zahlen ${par} gibt es, bei denen die Parabel die x-Achse gar nicht trifft?`,
+    [head, line("Es sind ", num(anz, { width: 3, signed: false, decimal: false, mistakes: [
+      mr(2 * kInfo + 1, "Bei den Grenzwerten berührt die Parabel die x-Achse. Sie trifft sie also dort.", 1),
+      mr(kInfo - 1, "Du hast nur die positiven Zahlen gezählt. Was ist mit den negativen und der Null?", 1),
+      mr(2 * kInfo - 2, "Die Null gehört auch dazu. Setze sie ein.", 1),
+      mr(2 * kInfo, "Zähle die Zahlen zwischen den beiden Grenzwerten noch einmal einzeln.", 1),
+    ].filter((m) => m.value !== anz && m.value >= 0) }), " Zahlen.")],
+    "Du kennst die beiden Werte, bei denen die Parabel gerade berührt. Was passiert dazwischen?",
+    "Zähle alle ganzen Zahlen zwischen den beiden Grenzwerten, die Grenzen selbst nicht mit.",
+    [...lines, wl("Zählen", `Ohne Schnittpunkt ist D · a² < 0, also ${par}² < ${4 * a * c}. Das gilt für alle ganzen Zahlen zwischen ${t(-kInfo)} und ${kInfo}.`, undefined, [`von ${t(-kInfo + 1)} bis ${kInfo - 1}: ${anz} Zahlen`])]);
+  return { steps: [touch, where, none] };
 }
 
 // ===========================================================================
@@ -258,7 +322,7 @@ function beruehren(level: Level, rng: Rng): Draft {
 export const knobelK11FunktionenBlocks: BlockDef[] = [
   block("knobel-k11-scheitel", scheitel),
   block("knobel-k11-beruehren", beruehren),
-  block("knobel-k11-symmetrie", (level, rng) => ({ steps: symmetrieSteps(level, rng) })),
-  block("knobel-k11-umkehr", (level, rng) => ({ steps: umkehrSteps(level, rng) })),
+  block("knobel-k11-symmetrie", (level, rng) => ({ steps: symmetriePartnerSteps(level, rng) })),
+  block("knobel-k11-umkehr", (level, rng) => ({ steps: umkehrRaetselSteps(level, rng) })),
 ];
 

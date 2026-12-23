@@ -520,7 +520,7 @@ export const klasse12: Book = {
             {
               "id": "spiel-gauss-werkstatt",
               "title": "Spiel: Gauß-Werkstatt",
-              "description": "Ein Gleichungssystem steht als Zahlenschema da. Wähle Zeilenoperationen und bringe es in möglichst wenigen Zügen in Stufenform. Danach liest du die Lösungsmenge ab.",
+              "description": "Ein Gleichungssystem steht als Zahlenschema auf der Werkbank. Wähle Zeilenoperationen und baue in möglichst wenigen Zügen die Treppe aus Nullen. Sag die neuen Zahlen selbst voraus, dann bestimmst du die Lösungsmenge.",
               "coverage": "new",
               "levels": {
                 "1": "3×3 eindeutig lösbar, kleine Zahlen, Lösung x, y, z eintragen",
@@ -534,12 +534,12 @@ export const klasse12: Book = {
             {
               "id": "knobel-qlgs-dritte",
               "title": "Die dritte Gleichung entscheidet",
-              "description": "Ein Gleichungssystem mit einer Lücke in der letzten Gleichung: Setze so ein, dass es genau eine, keine oder unendlich viele Lösungen gibt, und entdecke, was die rechte Seite entscheidet.",
+              "description": "In der letzten Gleichung fehlen zwei Zahlen. Erst vermuten, dann Paare bauen: keine, genau eine oder unendlich viele Lösungen.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Gleichungen mit x und y (zwei Geraden), Lösungspaare bei unendlich vielen Lösungen",
-                "2": "drei Gleichungen, III ist aus I und II zusammengesetzt",
-                "3": "größere Faktoren, zwei verschiedene rechte Seiten ohne Lösung, danach eine Lösung bei frei gewähltem z"
+                "1": "zwei Gleichungen mit x und y (zwei Geraden)",
+                "2": "drei Gleichungen, III passt zu I und II mit kleinen Vielfachen",
+                "3": "drei Gleichungen, III passt zu I und II mit größeren und negativen Vielfachen"
               },
               "typeHint": "Zahlenlücke in der Formel mit Bedingung (jede passende Zahl zählt, bei „keine Lösung“ zwei verschiedene), Zahlfelder, Auswahl der Begründung",
               "digital": "gut",
@@ -547,27 +547,27 @@ export const klasse12: Book = {
             },
             {
               "id": "knobel-qlgs-parabel",
-              "title": "Parabel mit versteckten Angaben",
-              "description": "Aus wenigen sichtbaren Angaben (Nullstellen, Scheitelpunkt, Punkte gleicher Höhe) die Symmetrie nutzen, die Gleichung angeben und begründen, warum drei Angaben genügen.",
+              "title": "Spurensuche am Wasserstrahl",
+              "description": "Von einem Wasserstrahl ist nur ein Stück erhalten. Landestelle vermuten, Parabel rekonstruieren herausfinden, welche Angabe nichts Neues bringt, und welche den Strahl festlegt.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Nullstellen und y des Scheitelpunkts",
-                "2": "eine Nullstelle und der Scheitelpunkt, die zweite folgt aus der Symmetrie",
-                "3": "drei Punkte, zwei davon in gleicher Höhe"
+                "1": "zwei Punkte gleicher Höhe und der höchste Punkt",
+                "2": "zwei Punkte gleicher Höhe und ein dritter Punkt",
+                "3": "zwei Punkte gleicher Höhe und die Steigung in einem Punkt"
               },
-              "typeHint": "Zahlfeld für die Mitte bzw. die zweite Nullstelle, Termfeld (jede gleichwertige Form), Auswahl der Begründung",
+              "typeHint": "Zahlfeld für die Mitte bzw. die zweite Nullstelle, Termfeld (jede gleichwertige Form), Zahlenpaare mit Bedingung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-qlgs-legierung",
-              "title": "Mischung mit Haken",
-              "description": "Zwei Sorten ergeben genau eine Mischung, mit einer dritten Sorte gibt es unendlich viele. Mengen bestimmen und zwei verschiedene Mischungen finden.",
+              "title": "Wie viel Schrott passt hinein?",
+              "description": "Drei Metallsorten, zwei Bedingungen: verschiedene Mischungen finden und dann möglichst viel von der Schrottsorte unterbringen.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Sorten, Gesamtmenge und Kupferanteil",
-                "2": "dritte Sorte mit fester Menge, danach zwei verschiedene Mengen der dritten Sorte",
-                "3": "dazu die Menge, bei der eine Sorte wegfällt"
+                "1": "zwei Mischungen und die größte Schrottmenge",
+                "2": "zusätzlich die Mischung an der Grenze",
+                "3": "zusätzlich die billigste Mischung bei gegebenen Preisen"
               },
               "typeHint": "Zahlfelder mit Einheit, Zahlenlücken mit Bedingung (Menge der dritten Sorte, zwei verschiedene)",
               "digital": "gut",
@@ -575,13 +575,13 @@ export const klasse12: Book = {
             },
             {
               "id": "knobel-qlgs-raetsel",
-              "title": "Zahlenrätsel mit Schlüssel",
-              "description": "Drei oder vier Zahlen aus Angaben wie „doppelt so groß“, „um 4 größer“ und der Summe bestimmen. Eine Zahl dient als Schlüssel, die anderen werden durch sie ausgedrückt.",
+              "title": "Summen im Kreis",
+              "description": "Nachbarn im Kreis verraten nur die Summe ihrer Zahlen. Wann lassen sich alle Zahlen zurückholen, wann gibt es viele oder keine Lösung?",
               "coverage": "new",
               "levels": {
-                "1": "drei Zahlen, zwei Angaben zu einer Zahl plus Summe",
-                "2": "Angaben aufeinander bezogen (Kette)",
-                "3": "vier Zahlen, eine Zahl als Summe zweier anderer"
+                "1": "3 und 4 Personen",
+                "2": "5 und 4 Personen, fehlende Summe",
+                "3": "6 Personen und eine allgemeine Regel"
               },
               "typeHint": "Zahlfelder (Minus-Taste)",
               "digital": "gut",
@@ -1599,7 +1599,7 @@ export const klasse12: Book = {
             {
               "id": "spiel-funktionsbaukasten",
               "title": "Spiel: Funktionsbaukasten",
-              "description": "Ein Zielgraph ist gegeben. Baue aus Bausteinen wie Verschieben, Strecken, e-Funktion und Logarithmus eine Kette, deren Graph genau auf dem Ziel liegt. In Stufe 1 siehst du den Graphen deiner Kette sofort.",
+              "description": "Ein Zielgraph ist gegeben. Baue aus Maschinen wie Verschieben, Strecken, e-Funktion und Logarithmus eine Straße, deren Graph genau auf dem Ziel liegt. Dann läuft eine Zahl durch dein Band.",
               "coverage": "new",
               "levels": {
                 "1": "ein Funktionsbaustein mit Verschiebung oder Streckung, höchstens 3 Bausteine",
@@ -1613,12 +1613,12 @@ export const klasse12: Book = {
             {
               "id": "knobel-qwachs-verdopplung",
               "title": "Wie lange, bis es sich verdoppelt?",
-              "description": "Verdopplungs-, Halbwerts-, Verdreifachungs- oder Vervierfachungszeit mit ln berechnen, mit einer Faustregel (70, 110 bzw. 140 geteilt durch den Prozentsatz) vergleichen und begründen, woher die Regel kommt.",
+              "description": "Verdopplungszeiten erforschen, die Konstante in p · T entdecken, eine eigene Faustregel aufstellen und anwenden.",
               "coverage": "new",
               "levels": {
-                "1": "Wachstum oder Abnahme um 4 bis 12 % pro Schritt: Verdopplung oder Halbierung, 70er-Regel",
-                "2": "4 bis 15 % pro Schritt: Vervierfachung oder Abnahme auf ein Viertel, 140er-Regel",
-                "3": "4 bis 15 % pro Schritt: Verdreifachung oder Abnahme auf ein Drittel, 110er-Regel"
+                "1": "verdoppeln: eigene Faustregel finden und umgekehrt nutzen",
+                "2": "verdreifachen: eigene Faustregel finden und umgekehrt nutzen",
+                "3": "woher die 70 kommt: p immer kleiner"
               },
               "typeHint": "Zahlfelder mit Rundung (Taschenrechner), Auswahl im Satz, Auswahl der Begründung",
               "digital": "gut (WTR)",
@@ -1626,13 +1626,13 @@ export const klasse12: Book = {
             },
             {
               "id": "knobel-qwachs-glocke",
-              "title": "Der Hochpunkt der Glocke",
-              "description": "Eine Funktion c · x^n · e^(−kx) mit der Produktregel ableiten, den Hochpunkt bestimmen und begründen, warum der Faktor mit e keine Nullstelle liefert bzw. warum x = 0 kein Hochpunkt ist.",
+              "title": "Der Gipfel ohne Rechnen",
+              "description": "An Graphen von c · xⁿ · e^(−kx) die Gipfelstellen ablesen, ein Muster vorhersagen, mit der Ableitung beweisen und selbst passende Zahlen wählen.",
               "coverage": "new",
               "levels": {
-                "1": "x · e^(−kx), ein Hochpunkt",
-                "2": "gerade Hochzahl, zweite Nullstelle von f′ bei x = 0 ist ein Tiefpunkt",
-                "3": "ungerade Hochzahl, bei x = 0 kein Vorzeichenwechsel von f′"
+                "1": "k = 0,5",
+                "2": "k = 2",
+                "3": "k unbekannt, aus den Graphen bestimmen"
               },
               "typeHint": "Termfeld mit e-Taste (jede gleichwertige Form), Zahlfelder (x-Wert, y-Wert gerundet mit Rechner), Auswahl der Begründung",
               "digital": "gut (WTR)",
@@ -1640,29 +1640,29 @@ export const klasse12: Book = {
             },
             {
               "id": "knobel-qwachs-modell",
-              "title": "Welches Wachstum ist es?",
-              "description": "Aus einer Messreihe Differenzen (und bei begrenztem bzw. exponentiellem Wachstum deren Quotienten) berechnen, das passende Modell wählen und die Reihe fortsetzen oder die Grenze bestimmen.",
+              "title": "Wer behält recht?",
+              "description": "Wenige Messwerte, mehrere Meinungen: Voraussagen geben, eigene Regeln bauen und herausfinden, wann eine Messung entscheidet.",
               "coverage": "new",
               "levels": {
-                "1": "gleichmäßig oder exponentiell (Faktor 2 oder 3)",
-                "2": "exponentiell oder begrenzt, auch Abnahme auf eine Grenze",
-                "3": "begrenzt oder logistisch, größte Änderung finden"
+                "1": "exponentiell gegen gleichmäßig: wann entscheidet eine Messung?",
+                "2": "nur zwei Werte: gleichmäßig, exponentiell oder begrenzt",
+                "3": "drei Werte, eigene Regel und entscheidende Messung"
               },
-              "typeHint": "Tabelle als Anzeige, Zahlfelder (Minus-Taste), Auswahl des Modells mit gezielter Rückmeldung je falscher Option",
+              "typeHint": "Tabelle und Punktdiagramm, Zahlfelder, Zahlenpaare mit Bedingung, Auswahl mit Rückmeldung je falscher Option",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-qwachs-dgl",
               "title": "Wie die Funktion, so die Ableitung",
-              "description": "Zeigen, dass c · e^(kx) die Gleichung f′ = k · f für jedes c erfüllt, zwei verschiedene Funktionen angeben und mit einem Anfangswert genau eine Funktion festlegen.",
+              "description": "Funktionen zu f′ = k · f (und mit Zusatzzahl) finden, auch die unscheinbare Lösung, und zeigen, dass es keine anderen gibt.",
               "coverage": "new",
               "levels": {
-                "1": "f′ = f und Vielfache von e^x",
-                "2": "f′ = k · f mit passender Hochzahl",
-                "3": "zusätzlich f(0) vorgegeben, genau eine Funktion"
+                "1": "f′ = f",
+                "2": "f′ = k · f",
+                "3": "f′ = k · f plus eine Zahl"
               },
-              "typeHint": "Termfeld mit e-Taste, Zahlenlücken in der Formel mit Bedingung (c ungleich 0 und 1, zwei verschiedene), Auswahl der Begründung",
+              "typeHint": "Termfeld mit e-Taste, Zahlfeld, Auswahl der Folgerung",
               "digital": "gut",
               "entwurf": true
             }
@@ -2522,7 +2522,7 @@ export const klasse12: Book = {
             {
               "id": "spiel-stausee-manager",
               "title": "Spiel: Stausee-Manager",
-              "description": "Der Zufluss in einen Stausee ist über den Tag gegeben. Lege fest, wie viel Wasser du in jedem Block abfließen lässt. Der Pegel ist der Bestand und muss immer im erlaubten Band bleiben.",
+              "description": "Der Zufluss in einen Stausee ist über den Tag gegeben. Lege den Abfluss fest, sage den Pegel am Abend voraus und lass den Tag laufen. Der See darf weder überlaufen noch austrocknen.",
               "coverage": "new",
               "levels": {
                 "1": "eine Regenspitze, die der Ablauf allein nicht schafft",
@@ -2535,13 +2535,13 @@ export const klasse12: Book = {
             },
             {
               "id": "knobel-qint-weg",
-              "title": "Aus der Geschwindigkeit die Strecke",
-              "description": "Aus einem v-t-Diagramm (Beschleunigen, Fahren, Bremsen) die Wege als Flächen berechnen; vorwärts und rückwärts: Position gegen gefahrene Strecke; aus der Beschleunigung die Geschwindigkeit rekonstruieren.",
+              "title": "Wann holt B den A ein?",
+              "description": "Zwei Fahrzeuge im Geschwindigkeitsdiagramm: Einholzeit vermuten, größten Vorsprung und Einholzeit über Flächen bestimmen.",
               "coverage": "new",
               "levels": {
-                "1": "Dreieck, Rechteck, Dreieck; kürzerer Bremsweg bei halber Bremszeit",
-                "2": "Fläche unter der Zeitachse, Bilanz und Gesamtstrecke",
-                "3": "a-t-Diagramm, Geschwindigkeit nach jedem Abschnitt, Zeitpunkt der größten Geschwindigkeit"
+                "1": "B wird gleichmäßig schneller",
+                "2": "B beschleunigt und fährt dann gleichmäßig",
+                "3": "B startet verspätet"
               },
               "typeHint": "Koordinatensystem als Anzeige (Linienzug, gefärbte Flächen), Zahlfelder mit Einheit (Minus-Taste), Auswahl der Begründung",
               "digital": "gut",
@@ -2550,12 +2550,12 @@ export const klasse12: Book = {
             {
               "id": "knobel-qint-gleich",
               "title": "Gleiches Integral, ganz anderer Graph",
-              "description": "Zu einer Konstanten eine Treppenfunktion mit demselben Integral finden. Die Höhen sind frei wählbar, nur ihre Summe ist festgelegt. Danach Mittelwert und Begründung.",
+              "description": "Zu einer Konstanten andere Funktionen mit demselben Integral bauen: Treppen mit lauter verschiedenen Stufen, Geraden und Parabeln, und entdecken, was sie gemeinsam haben.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Stufen, Integral einer Konstanten nachbauen",
-                "2": "drei Stufen",
-                "3": "vier oder fünf Stufen, Integral 0, die erste Höhe ist vorgegeben"
+                "1": "Treppe mit möglichst hoher niedrigster Stufe",
+                "2": "Geraden: ein gemeinsamer Punkt",
+                "3": "Parabeln: zwei gemeinsame Punkte"
               },
               "typeHint": "Zahlenlücken mit Bedingung (Summe der Höhen, alle verschieden, bei „Integral 0“ nie 0), Zahlfeld, Auswahl der Begründung",
               "digital": "gut",
@@ -2563,13 +2563,13 @@ export const klasse12: Book = {
             },
             {
               "id": "knobel-qint-bilanz",
-              "title": "Flächenbilanz und Betrag",
-              "description": "Integral und Flächeninhalt berechnen und begründen, warum sie verschieden sind. Von −a bis a ist das Integral 0, von 0 bis a ist es negativ.",
+              "title": "Schiebe die Grenze, bis die Bilanz 0 ist",
+              "description": "Die rechte Integrationsgrenze finden, bei der das Integral 0 ist, vorher an den Flächen abschätzen, den Flächeninhalt vergleichen und Intervalle mit Integral 0 suchen.",
               "coverage": "new",
               "levels": {
-                "1": "f(x) = c · x",
-                "2": "f(x) = c · x³",
-                "3": "f(x) = c · (x³ − a²x), von −a bis a mit Teilintegral als Zwischenschritt oder von 0 bis a"
+                "1": "Grenze und Flächeninhalt bei x² − c, Muster auf eine neue Funktion übertragen",
+                "2": "zusätzlich symmetrische Intervalle bei x³ − a²x",
+                "3": "zusätzlich ein nicht symmetrisches Intervall mit Integral 0"
               },
               "typeHint": "Koordinatensystem mit gefärbten Flächen (Anzeige), Zahlfelder (Minus-Taste), Auswahl der Begründung",
               "digital": "gut",
@@ -2578,26 +2578,26 @@ export const klasse12: Book = {
             {
               "id": "knobel-qint-stamm",
               "title": "Was sagt der Graph von f über F?",
-              "description": "Am Graphen von f ablesen, wo eine Stammfunktion F Hochpunkte, Tiefpunkte und Wendepunkte hat, ohne F zu berechnen.",
+              "description": "Am Graphen von f ablesen, wo eine Stammfunktion F Hochpunkte, Tiefpunkte und Wendepunkte hat, die größte Stelle vermuten und durch Flächenvergleich finden, dann rückwärts denken.",
               "coverage": "new",
               "levels": {
-                "1": "Parabel, Hochpunkt, Tiefpunkt und Wendepunkt von F",
-                "2": "Kurve dritten Grades mit drei Nullstellen",
-                "3": "doppelte Nullstelle (Terrassenpunkt) und Anzahl der Extrempunkte"
+                "1": "Parabel, dazu die Stelle mit demselben Wert von F",
+                "2": "Kurve dritten Grades, dazu die Anzahl der Nullstellen einer Stammfunktion",
+                "3": "doppelte Nullstelle (Terrassenpunkt), dazu Umkehrfrage oder Anzahl der Nullstellen"
               },
-              "typeHint": "Koordinatensystem (Anzeige), Tabelle mit Auswahl je Zeile mit gezielter Rückmeldung je falscher Option, Zahlfeld",
+              "typeHint": "Koordinatensystem (Anzeige), Tabelle mit Auswahl je Zeile mit gezielter Rückmeldung je falscher Option, Zahlfeld, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-qint-kegel",
-              "title": "Rotation und Kegel",
-              "description": "Eine rotierende Gerade erzeugt Kegel oder Kegelstumpf. Das Volumen mit dem Integral und mit der Formel berechnen. Beide Wege müssen übereinstimmen.",
+              "title": "Das halb volle Glas",
+              "description": "Kegelförmiges Glas: Anteil bei halber Höhe vermuten, mit dem Rotationsintegral nachrechnen und die Höhe für halbes Volumen bestimmen.",
               "coverage": "new",
               "levels": {
-                "1": "y = m · x von 0 bis h, Vergleich mit der Kegelformel, doppelte Höhe",
-                "2": "Kegelstumpf zwischen a und b, kleiner abgeschnittener Kegel",
-                "3": "y = m · x + c, Quadrat ausmultiplizieren, Integral und Kegelstumpfformel"
+                "1": "halbe Höhe und halbes Volumen",
+                "2": "andere Füllhöhe und ein Viertel des Volumens",
+                "3": "zusätzlich Vergleich mit einer Schale"
               },
               "typeHint": "Zahlfelder (Faktor vor π, Dezimalzahlen), Koordinatensystem als Anzeige",
               "digital": "gut",
@@ -3079,7 +3079,7 @@ export const klasse12: Book = {
             {
               "id": "spiel-scharen-detektiv",
               "title": "Spiel: Scharen-Detektiv",
-              "description": "Mehrere Kurven einer Funktionenschar liegen im Bild, ihr Parameter t ist verdeckt. Berechne t für jede Kurve aus einem ihrer Punkte. Die gestrichelte Kurve zeigt, was dein t ergibt.",
+              "description": "Mehrere Kurven einer Funktionenschar liegen im Bild, ihr Parameter t ist verdeckt. Berechne t aus einem Punkt jeder Kurve, sprenge die Kristalle mit dem Laser und sage beim Kettenschuss weitere Punkte voraus.",
               "coverage": "new",
               "levels": {
                 "1": "zwei Kurven, Verschiebung und Streckung",
@@ -3093,14 +3093,14 @@ export const klasse12: Book = {
             {
               "id": "knobel-qschar-knick",
               "title": "Glatter Übergang",
-              "description": "Eine abschnittsweise definierte Funktion so ergänzen, dass der Übergang knickfrei ist: gleicher Funktionswert und gleiche Steigung. Danach klären, was „knickfrei“ für die Ableitung heißt.",
+              "description": "Rutsche und Achterbahn: das fehlende Bahnstück so bauen, dass es ohne Sprung und ohne Knick anschließt. Erst vermuten, dann zeichnen und rechnen.",
               "coverage": "new",
               "levels": {
-                "1": "erstes Stück c · x², Gerade als zweites Stück",
-                "2": "erstes Stück c · x² + d",
-                "3": "zweites Stück ist wieder eine Parabel, b und d bestimmen"
+                "1": "gerades Stück an eine Parabel-Rutsche zeichnen und den Bodenpunkt finden",
+                "2": "Parabelstück von Ü zum Zielpunkt Z zeichnen und angeben",
+                "3": "Parabelstück mit zwei glatten Übergängen (Hügel und Rampe)"
               },
-              "typeHint": "Koordinatensystem (Anzeige), Zahlfelder (Minus-Taste), Auswahl der Begründung",
+              "typeHint": "Vermutung ohne Wertung, Gerade oder Parabel im Koordinatensystem zeichnen, Zahlfeld, Termfeld, Auswahl der Begründung",
               "digital": "gut",
               "level": "eA",
               "entwurf": true
@@ -3108,44 +3108,44 @@ export const klasse12: Book = {
             {
               "id": "knobel-qschar-extrema",
               "title": "Für welches t gibt es Extrempunkte?",
-              "description": "Bei einer Schar die Ableitung mit dem Parameter t bilden und Zahlen t finden, für die es zwei (in Stufe 3 drei) Extrempunkte gibt, und eine, für die es keinen (bzw. nur einen) gibt.",
+              "description": "Die Grenze finden, an der bei einer Schar die Buckel verschwinden: erst vermuten, mit einem Regler suchen, dann alle passenden t genau angeben.",
               "coverage": "new",
               "levels": {
-                "1": "f_t(x) = x³ − t·x",
-                "2": "f_t(x) = x³ + t·x², nur t = 0 hat keinen Extrempunkt",
-                "3": "f_t(x) = x⁴ − t·x², drei Extrempunkte oder genau einer"
+                "1": "f_t(x) = x³ + 3k·x² + t·x, auch positive t haben zwei Extrempunkte, die Mitte zwischen ihnen bleibt fest",
+                "2": "f_t(x) = x³ + t·x² + 3k²·x, eine Grenze mit dem Regler suchen, die zweite vorhersagen, Stellen der neuen Buckel",
+                "3": "Grad 4 mit drei Extrempunkten, Stelle der neuen Buckel und einer Ausnahme bei t = 0"
               },
-              "typeHint": "Termfeld mit Parameter, Zahlenlücken mit Bedingung (jede passende Zahl zählt, zwei verschiedene), Auswahl der Begründung",
+              "typeHint": "Vermutung ohne Wertung, Schieberegler am Graphen, Vergleichszeichen wählen und Grenze eintippen, Auswahl der Begründung",
               "digital": "gut",
               "level": "eA",
               "entwurf": true
             },
             {
               "id": "knobel-qschar-ortskurve",
-              "title": "Alle Hochpunkte auf einer Kurve",
-              "description": "Hochpunkt H_t einer Schar bestimmen (x und y in Abhängigkeit von t) und die Ortskurve aller Hochpunkte ohne t angeben.",
+              "title": "Alle Gipfel auf einer Kurve",
+              "description": "Feuerwerk: Die Gipfel einer Parabelschar liegen auf einer Kurve. Diese Kurve finden, zeichnen und umgekehrt eine Schar zu einer vorgegebenen Kurve oder Geraden bauen.",
               "coverage": "new",
               "levels": {
-                "1": "f_t(x) = −a·x² + 2a·p·t·x + r mit kleinen Zahlen",
-                "2": "zusätzlich ein Glied mit t",
-                "3": "Hochpunkt bei x = p·t mit p = 2, 3 oder 4, Glied mit t und Konstante"
+                "1": "drei Raketen im Bild ohne den tiefsten Gipfel, Ortskurve zeichnen und angeben, Gipfel einer fernen Rakete",
+                "2": "zweites Feuerwerk mit anderen Bahnen und derselben Gipfelkurve",
+                "3": "Gipfel auf einer Geraden durch zwei Punkte, dann die zwei Raketen durch einen Ballon finden"
               },
-              "typeHint": "Termfelder (Parameter t bzw. Variable x), Auswahl der Begründung",
+              "typeHint": "Vermutung ohne Wertung, Bild mit drei Bahnen, Parabel zeichnen, Termfeld, Zahlfelder",
               "digital": "gut",
               "level": "eA",
               "entwurf": true
             },
             {
               "id": "knobel-qschar-residuen",
-              "title": "Ist die Gerade ein gutes Modell?",
-              "description": "Zu einer gegebenen Regressionsgeraden die Abweichungen der Messwerte berechnen, ihr Vorzeichenmuster erkennen und beurteilen, ob die Gerade zu den Daten passt.",
+              "title": "Welche Gerade lügt?",
+              "description": "Drei Messreihen mit Regressionsgeraden. Residuenplots zuordnen und das brauchbare Modell erkennen: kleine Residuen mit Muster gegen große ohne Muster.",
               "coverage": "new",
               "levels": {
-                "1": "sechs Messwerte, meist gekrümmt, Muster der Vorzeichen",
-                "2": "sieben Messwerte, gekrümmt oder zufällig streuend",
-                "3": "wie Stufe 2, bei gekrümmten Daten schwächere Krümmung mit leichter Streuung"
+                "1": "zwei Bögen und eine ungeordnete Messreihe",
+                "2": "Bogen, Welle und ungeordnete Messreihe",
+                "3": "wie Stufe 2, jeder Residuenplot mit eigenem Maßstab"
               },
-              "typeHint": "Tabelle (Anzeige), Zahlfelder (Minus-Taste, Dezimalzahlen), Auswahl der Beurteilung mit gezielter Rückmeldung je falscher Option",
+              "typeHint": "Bildreihen mit Streudiagrammen und Residuenplots, Zahlfelder, Zuordnung per Auswahl, Begründung",
               "digital": "gut",
               "entwurf": true
             }
@@ -4121,58 +4121,72 @@ export const klasse12: Book = {
           "title": "Knobeln und Spielen",
           "blocks": [
             {
-              "id": "spiel-kollisionskurs",
-              "title": "Spiel: Kollisionskurs",
-              "description": "Zwei Drohnen fliegen auf Geraden im Raum. Stelle einen Wert ein und starte den Flug. Schneiden sich die Wege? Und stoßen die Drohnen wirklich zusammen, also zur selben Zeit am selben Ort?",
+              "id": "spiel-uboot-jagd",
+              "title": "Spiel: U-Boot-Jagd",
+              "description": "Ein U-Boot liegt verborgen in einem Quader unter Wasser. Lege Sonar-Geraden x = p + t·v durch den Raum und finde es mit den Echos: Richtung, Abstand Punkt-Gerade und ein fahrendes U-Boot.",
               "coverage": "new",
               "levels": {
-                "1": "Wege sollen sich schneiden, die dritte Komponente der Richtung gesucht",
-                "2": "Schnittpunkt gegeben, Start so verschieben, dass die Drohnen zusammenstoßen",
-                "3": "Schnittpunkt gesucht, Tempo so einstellen, dass beide gleichzeitig ankommen"
+                "1": "Auf einen Punkt zielen, mit Lotfußpunkt und Abstand aus dem Echo weiterrechnen",
+                "2": "Echo nennt nur den Abstand, Koordinaten des U-Boots erschließen",
+                "3": "Fahrendes U-Boot: Ort, Minute und Torpedofahrt berechnen"
               },
-              "typeHint": "Spiel (Draufsicht und Seitenansicht mit Flug-Animation, Zeitleiste, ein Wert mit Plus/Minus), allein am Tablet",
+              "typeHint": "Spiel (3D-Quader, Spaltenvektoren für Stützpunkt und Richtung), allein am Tablet",
+              "digital": "gut (Geradengleichung, Abstand, Bewegung auf einer Geraden)",
+              "entwurf": true
+            },
+            {
+              "id": "spiel-kollisionskurs",
+              "title": "Spiel: Kollisionskurs",
+              "description": "Eine Drohne ist mit einem Paket ausgerissen. Schneiden sich die Bahnen? Und ist die Fang-Drohne wirklich zur selben Zeit am selben Ort? Rechne und ändere Start oder Richtung.",
+              "coverage": "new",
+              "levels": {
+                "1": "Kreuzungspunkt gegeben, Flugzeiten berechnen und neuen Startpunkt bestimmen",
+                "2": "Treffen, nur Kreuzung oder windschief mit Zeiten und Höhen, dann Startpunkt oder Steigung ändern",
+                "3": "Abfangen: Richtung oder Startpunkt berechnen, auch mit späterem Start"
+              },
+              "typeHint": "Spiel (3D-Luftraum mit Flug-Animation, Zeitleiste, Zahlentasten), allein am Tablet",
               "digital": "gut (gewertet wird die Rechnung mit Parametern t und s)",
               "entwurf": true
             },
             {
               "id": "knobel-qvek-wuerfel",
-              "title": "Der fehlende Punkt",
-              "description": "Von einem Würfel oder Quader mit achsenparallelen Kanten sind einige Ecken gegeben. Die fehlenden Ecken, Verbindungsvektoren und die Raumdiagonale bestimmen.",
+              "title": "Der schiefe Würfel",
+              "description": "Ein Würfel steht schief im Raum. Aus wenigen Ecken die fehlenden bestimmen, mit drehbarem Bild.",
               "coverage": "new",
               "levels": {
-                "1": "Würfel mit gerader Kantenlänge, G, Vektor BG und Mitte der Raumdiagonalen",
-                "2": "Quader mit Ecke C und G, Länge der Raumdiagonalen",
-                "3": "nur A und G gegeben, B, E, H und ein Vektor"
+                "1": "A, C, F, H gegeben: Kante, Ecke G und Raumdiagonale",
+                "2": "nur A, B, D gegeben: es gibt zwei Würfel",
+                "3": "A, C, E gegeben: die Ecken B und D finden"
               },
-              "typeHint": "Punktfelder und Vektorfelder mit gezielten Fehlerhinweisen, Zahlfeld",
+              "typeHint": "Vermutung ohne Wertung, drehbarer Körper, Punktfelder, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-qvek-schnitt",
-              "title": "Schnittpunkt gesucht",
-              "description": "In der Gleichung einer Geraden h fehlt eine Zahl. Sie so wählen, dass h die Gerade g schneidet, den Schnittpunkt bestimmen, und danach erklären, für welche Zahlen die Geraden windschief sind.",
+              "title": "Treffen sich die Sonden?",
+              "description": "Zwei Raumsonden fliegen auf Geraden. Die fehlende Zahl so wählen, dass sich die Bahnen kreuzen, und klären, ob die Sonden auch zusammenstoßen.",
               "coverage": "new",
               "levels": {
-                "1": "kleine Richtungsvektoren, Schnittpunkt, windschiefe Lagen",
-                "2": "größere Richtungsvektoren",
-                "3": "zusätzlich die Parameterwerte r und s am Schnittpunkt"
+                "1": "Schnittpunkt, Urteil und Folgefrage zur Startzeit",
+                "2": "Urteil, dann neuer Startpunkt für einen Zusammenstoß",
+                "3": "neue Geschwindigkeit so wählen, dass die Sonden zusammenstoßen"
               },
-              "typeHint": "Zahlenlücke in der Geradengleichung mit Bedingung (genau eine Zahl bzw. zwei verschiedene), Punktfeld, Auswahl der Begründung",
+              "typeHint": "Vermutung ohne Wertung, Raumbild, Zahlenlücke in der Geradengleichung, Punktfeld, Auswahl des Urteils",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-qvek-rechtwinklig",
               "title": "Dreieck mit rechtem Winkel",
-              "description": "Ein Punkt C(t | y | z) bewegt sich auf einer Geraden. Für welche t hat das Dreieck ABC einen rechten Winkel bei B, bei C oder bei A? Bei C gibt es zwei Lösungen, und der Satz des Thales erklärt, warum.",
+              "description": "Ein Punkt C wandert auf einer Geraden. Wo ist das Dreieck ABC rechtwinklig, und welche Form bilden alle passenden Punkte im Raum?",
               "coverage": "new",
               "levels": {
-                "1": "rechter Winkel bei B, linear in t",
-                "2": "rechter Winkel bei C, quadratische Gleichung mit zwei Lösungen",
-                "3": "alle drei Ecken nacheinander"
+                "1": "rechter Winkel bei B und bei A, Ebene als Ortsmenge",
+                "2": "rechter Winkel bei C mit zwei Lösungen, Thaleskugel",
+                "3": "Anzahl aller Lagen bestimmen (2, 3 oder 4)"
               },
-              "typeHint": "Vektorfeld, Zahlfelder, Zahlenlücken mit Bedingung (beide Lösungen, verschieden), Auswahl der Begründung",
+              "typeHint": "Vermutung ohne Wertung, Raumbild, Zahlfelder, Auswahl der Form",
               "digital": "gut",
               "entwurf": true
             },
@@ -4182,9 +4196,9 @@ export const klasse12: Book = {
               "description": "Vektoren angeben, die zu einem oder zu zwei gegebenen Vektoren orthogonal sind. Es gibt viele richtige Antworten. Danach Betrag, Richtung und Begründung.",
               "coverage": "new",
               "levels": {
-                "1": "orthogonal zu a, auch mit erster Komponente 0",
-                "2": "orthogonal zu a und b, Vielfache mit vorgegebener dritter Komponente",
-                "3": "Skalarprodukt, Normalenrichtung und ihr Betrag"
+                "1": "orthogonal zu a, Ebene entdecken, einen Vektor in zwei Stücke zerlegen",
+                "2": "orthogonal zu a und b, von einem Punkt aus senkrecht bis zum Boden",
+                "3": "Normalenrichtung mit vorgegebener Länge, Vektoren bis zu einer Grenze zählen"
               },
               "typeHint": "Vektorfeld mit Regel „orthogonal“ (jeder passende Vektor zählt), Zahlenlücke mit Bedingung in einer Komponente, Auswahl der Begründung",
               "digital": "gut",
@@ -4192,15 +4206,15 @@ export const klasse12: Book = {
             },
             {
               "id": "knobel-qvek-schwerpunkt",
-              "title": "Schwerpunkt als Mittelwert",
-              "description": "Den Schwerpunkt eines Dreiecks oder Tetraeders als Mittelwert der Ortsvektoren der Ecken bestimmen und das Teilungsverhältnis der Seitenhalbierenden (2 : 1) bzw. der Verbindung zum Flächenschwerpunkt (3 : 1) herausfinden.",
+              "title": "Schwerpunkt rückwärts",
+              "description": "Aus Schwerpunkt, Seitenmitten oder Flächenschwerpunkten die verlorenen Ecken eines Dreiecks oder Tetraeders zurückgewinnen.",
               "coverage": "new",
               "levels": {
-                "1": "Dreieck, Schwerpunkt, Seitenmitte, Verhältnis",
-                "2": "mit der Summe der Ortsvektoren als Zwischenschritt",
-                "3": "Tetraeder, Schwerpunkt der Grundfläche, Verhältnis 3 : 1"
+                "1": "zwei Ecken und S gegeben, dritte Ecke und Teilung 2 : 1",
+                "2": "nur die drei Seitenmitten gegeben",
+                "3": "Tetraeder aus den vier Flächenschwerpunkten"
               },
-              "typeHint": "Punktfelder, Vektorfeld, Zahlfelder für das Verhältnis, Auswahl der Begründung",
+              "typeHint": "Vermutung ohne Wertung, Skizze, Punktfelder, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             }
@@ -4995,63 +5009,63 @@ export const klasse12: Book = {
             {
               "id": "knobel-ebene-bauen",
               "title": "Ebene nach Vorgaben bauen",
-              "description": "Eine Ebene so angeben, dass Bedingungen gelten, zu denen es mehrere richtige Lösungen geben kann: parallel zu E durch einen Punkt, senkrecht auf E durch einen Punkt, durch einen Achsenpunkt parallel zu einer Geraden. Die App prüft die Bedingungen, nicht eine feste Gleichung.",
+              "description": "Ebenen nach Bauaufträgen angeben, deren Bedingungen sich reiben: gleiche Achsenabschnitte, ein doppelt so großer Abschnitt, Abschnitte im Verhältnis. Dazu: Wie viele Ebenen passen, und wann gibt es keine?",
               "coverage": "new",
               "levels": {
-                "1": "Ebene durch P parallel zu E, welche Angaben eine Ebene festlegen",
-                "2": "Ebene durch P senkrecht zu E (viele Lösungen), Richtung der Geraden, die in allen solchen Ebenen liegt",
-                "3": "Ebene durch einen Achsenpunkt parallel zu einer Geraden, Achsenpunkte aus der Gleichung einer anderen Ebene"
+                "1": "Ebene durch P mit gleichen Achsenabschnitten, wie viele Ebenen treffen alle Achsen gleich weit vom Ursprung",
+                "2": "erst vermuten, dann Ebene durch P parallel zu g mit doppelt so großem x₃-Abschnitt",
+                "3": "Abschnitte im Verhältnis, für welchen Punkt gibt es keine solche Ebene"
               },
-              "typeHint": "Koordinatengleichung als offene Antwort (Gruppe `coordEq` mit Regeln), Spaltenvektor-Feld mit Regel, Zahlfelder, Auswahl",
+              "typeHint": "Schrägbild (coord3), Koordinatengleichung als offene Antwort (`coordEq`), Vermutung, Zahlfelder",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-ebene-gerade",
               "title": "Gerade nach Lage zur Ebene bauen",
-              "description": "Eine Gerade angeben, die eine vorgegebene Lage zu E hat: schneidet schräg, ist parallel, liegt in E, steht senkrecht. Die App prüft die Lage, jede passende Gerade zählt.",
+              "description": "Geraden mit vorgegebener Lage zu einer Ebene bauen, die eine Richtung in E senkrecht zu einer Geraden finden und ein Spiegelrätsel lösen: Wo trifft ein Laserstrahl den Spiegel, damit er von A nach B kommt?",
               "coverage": "new",
               "levels": {
-                "1": "eine Gerade, die E schräg schneidet, eine, die E nicht trifft",
-                "2": "Gerade durch S, die E schräg schneidet, Gerade in E, Aussage über u · n",
-                "3": "Lotgerade durch Q, Durchstoßpunkt, Spiegelpunkt von Q an E"
+                "1": "Gerade parallel zu E, dann die eine Richtung, die auch eine Koordinatenebene nie trifft (erst vermuten)",
+                "2": "Gerade durch S, die E schräg schneidet, Gerade in E, erst vermuten: wie viele Geraden in E stehen senkrecht auf g",
+                "3": "Spiegelrätsel: Auftreffpunkt des Laserstrahls und Länge des Weges"
               },
-              "typeHint": "Geradengleichung als offene Antwort (Gruppe `lageGE`), Punktfelder, Auswahl",
+              "typeHint": "Schrägbild (coord3), Geradengleichung als offene Antwort (`lageGE`), Vermutung, Punktfeld, Vektorfeld mit Regel, Zahlfeld",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-ebene-dach",
               "title": "Dachflächen und Dachkante",
-              "description": "Dachflächen als Ebenen: Flächen angeben, die eine gegebene Kante enthalten, und aus zwei Flächengleichungen Richtung und einen Punkt der Dachkante bestimmen. Dazu: Wann gibt es keine Kante (parallele oder gleiche Flächen)?",
+              "description": "Dächer als Ebenen: Dachflächen, die sich im rechten Winkel treffen, ein First bei ungleich hohen Wänden und ein Walmdach, bei dem die Länge des Firsts nicht von der Neigung abhängt.",
               "coverage": "new",
               "levels": {
-                "1": "zwei verschiedene, nicht waagerechte Ebenen durch die Dachkante g, wie viele Ebenen enthalten g",
-                "2": "Richtung und Punkt der Dachkante aus zwei Gleichungen, ist sie waagerecht",
-                "3": "unter drei Flächenpaaren das mit Kante finden, Richtung der Kante, Parameter a für „keine Kante“"
+                "1": "rechter Winkel am First: erst vermuten, dann beide Dachflächen und Lage und Höhe des Firsts",
+                "2": "ungleich hohe Wände: erst vermuten, dann Lage und Höhe des Firsts und eine Dachfläche",
+                "3": "Walmdach: erst vermuten, dann Länge und Höhe des Firsts und eine Walmfläche"
               },
-              "typeHint": "Koordinatengleichung als offene Antwort (`coordEq`, `containsLine`), Spaltenvektor-Felder mit Regel, Auswahl, Zahlfeld",
+              "typeHint": "Giebelskizze, 3D-Körper, Koordinatengleichung als offene Antwort (`coordEq`), Vermutung, Zahlfelder",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-ebene-zuordnen",
               "title": "Welche Ebene ist es?",
-              "description": "Ebenengleichungen ihrer Lage zuordnen, ohne zu zeichnen: parallel zu einer Achse, parallel zu einer Koordinatenebene, enthält eine Achse, geht durch den Ursprung. Fehlende Variablen und die rechte Seite entscheiden.",
+              "description": "Zu Bildern und Steckbriefen selbst die Ebenengleichung bauen: Spurdreieck, parallele Ebene, Ebene ohne Spurdreieck, Steckbriefe mit einer oder unendlich vielen Lösungen und das regelmäßige Sechseck im Würfel.",
               "coverage": "new",
               "levels": {
-                "1": "drei Ebenen (parallel zu einer Achse, parallel zu einer Koordinatenebene, alle Achsen)",
-                "2": "dazu eine Ebene, die eine Achse enthält",
-                "3": "fünf Ebenen, auch durch den Ursprung ohne Achse in der Ebene"
+                "1": "Ebene aus dem Bild, dann die parallele Ebene durch Q (erst vermuten, wie sich die Abschnitte ändern)",
+                "2": "Ebene durch eine Achse ablesen, dann zwei Steckbriefe: erst vermuten, wie viele Ebenen passen",
+                "3": "Sechseckschnitt im Würfel als Gleichung, wie viele solche Ebenen gibt es"
               },
-              "typeHint": "Tabelle mit Auswahl-Lücken (je Gleichung die passende Lage)",
+              "typeHint": "Schrägbild (coord3), Koordinatengleichung als offene Antwort (`coordEq`), Zahlfeld",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-ebenen-baumeister",
               "title": "Spiel: Ebenen-Baumeister",
-              "description": "Baue die Ebene, die der Auftrag verlangt, und gib ihre Koordinatengleichung ein. Die App zeigt deine Ebene im drehbaren Raum und markiert einen Punkt, der nicht passt.",
+              "description": "Stelle die Ebenengleichung ein und starte den Laserschnitt durch den Raum. Triff alle Kristalle und verfehle die Bombe.",
               "coverage": "new",
               "levels": {
                 "1": "Ebene durch einen Punkt mit gegebenem Normalenvektor oder parallel zu einer Ebene",
@@ -5682,63 +5696,63 @@ export const klasse12: Book = {
             {
               "id": "knobel-abstand-seiten",
               "title": "Punkte und Ebenen im vorgegebenen Abstand",
-              "description": "Mehrere richtige Lösungen: Punkte auf einer Achse, die von E einen gegebenen Abstand haben (je Seite einer), parallele Ebenen im gegebenen Abstand, Mittelebene und Teilebene zwischen zwei parallelen Ebenen.",
+              "description": "Schatzsuche mit Abständen: Punkte auf einer Achse mit vorgegebenem Abstand zu einer oder zwei Ebenen, und Ebenen, die von E₁ doppelt so weit entfernt sind wie von E₂. Erst vermuten, wie viele Lösungen es gibt.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Achsenpunkte im Abstand k von E, wie viele gibt es",
-                "2": "rechte Seite von F im Abstand k von E (zwei Möglichkeiten), Formel für den Abstand paralleler Ebenen",
-                "3": "Abstand zweier paralleler Ebenen, Mittelebene, Ebene im Verhältnis 2 : 1"
+                "1": "zwei Punkte im Abstand k von E, dann der eine Punkt mit passendem Abstand zu F",
+                "2": "Punkte, die von zwei Ebenen gleich weit entfernt sind, auch bei parallelen Ebenen",
+                "3": "alle Ebenen mit doppeltem Abstand (eine zwischen, eine außerhalb)"
               },
-              "typeHint": "Zahlfelder mit Bedingung (`accept`, `distinct`), Koordinatengleichung als offene Antwort (`coordEq`), Zahlfeld, Auswahl",
+              "typeHint": "Querschnittsskizze, Vermutung, Zahlfelder mit Bedingung (`accept`, `distinct`)",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-lot-weg",
-              "title": "Der kürzeste Weg zur Geraden",
-              "description": "Lotfußpunkt von P auf g und Abstand bestimmen, danach nachprüfen, dass jeder andere Punkt der Geraden weiter von P entfernt ist (Pythagoras im Dreieck P F Q).",
+              "title": "Der kürzeste Weg über die Wasserleitung",
+              "description": "Lea läuft von A zur Wasserleitung g und weiter nach B. Wo füllt sie, damit der Weg am kürzesten ist? Die Idee: B um die Leitung drehen, dann wird der Weg eine Strecke.",
               "coverage": "new",
               "levels": {
-                "1": "Gerade parallel zu einer Achse, ganzzahliger Abstand",
-                "2": "allgemeine Richtung, Quadrat der Entfernung zu einem anderen Punkt Q, Begründung",
-                "3": "Abstand² nicht quadratisch, Quadrat der Entfernung zu Q, Begründung"
+                "1": "A und B auf derselben Seite, Leitung parallel zu einer Achse",
+                "2": "A und B in verschiedenen Ebenen um die Leitung",
+                "3": "schräge Leitung, Quadrat der Weglänge"
               },
-              "typeHint": "Punktfeld, Zahlfelder, Auswahl (Begründung)",
+              "typeHint": "Schrägbild (coord3), Vermutung, Punktfeld, Zahlfeld",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-winkel-gerade-ebene",
               "title": "Gerade im vorgegebenen Winkel zur Ebene",
-              "description": "Einen Richtungsvektor angeben, bei dem eine Gerade E unter 30°, 45° oder 60° schneidet. Die App prüft den Winkel, jede passende Richtung zählt. Dazu die Formel mit dem Sinus.",
+              "description": "Geraden finden, die E in 30°, 45° oder 60° schneiden, erkennen, dass sie einen Doppelkegel bilden, und seinen Treffkreis, seine größte Öffnung oder den steilsten Winkel in einer Wand untersuchen.",
               "coverage": "new",
               "levels": {
-                "1": "Richtung für den Winkel, Auswahl der Formel",
-                "2": "Richtung und eine zweite, andere Richtung",
-                "3": "dazu den Schnittwinkel einer gegebenen Richtung auf eine Dezimale"
+                "1": "Richtung für den Winkel, Anzahl der Geraden und der Kreis ihrer Treffpunkte in E",
+                "2": "Richtung, Anzahl und der größte Winkel zwischen zwei solchen Geraden",
+                "3": "Gerade in einer Wand (u₁ = 0) und größtmöglicher Winkel"
               },
-              "typeHint": "Spaltenvektor-Feld mit Winkelregel (`vec`, `angle`), Auswahl, Zahlfeld mit Toleranz",
+              "typeHint": "Vektorfeld mit Winkelregel (`vec`, `angle`, `fest`), 3D-Kegelbild, Auswahllücken, Zahlfeld mit Toleranz",
               "digital": "gut (Stufe 3 mit Taschenrechner)",
               "entwurf": true
             },
             {
               "id": "knobel-kugel-beruehrt",
-              "title": "Kugel berührt Ebene",
-              "description": "Radius und Berührpunkt aus Mittelpunkt und Ebene, und umgekehrt: für welche Ebenen n · x = c berührt eine Kugel mit gegebenem Radius (zwei Lösungen, eine je Seite).",
+              "title": "Kugel in der Zimmerecke",
+              "description": "Eine Kugel liegt in der Zimmerecke und berührt eine schräge Platte. Welche Radien passen, wie viele Kugeln gibt es, und wo berühren sie die Platte?",
               "coverage": "new",
               "levels": {
-                "1": "Ebene parallel zu einer Koordinatenebene",
-                "2": "Ebene mit ganzzahligem Normalenbetrag, Radius und Berührpunkt",
-                "3": "beide Ebenen mit festem Normalenvektor, Begründung"
+                "1": "Radius gegeben: Für welche Platten (zwei Lösungen) berührt die Kugel",
+                "2": "erst vermuten, dann beide Radien und die verschobene Platte für einen vorgegebenen Radius",
+                "3": "beide Kugeln in beliebiger Ecke und ihre Berührpunkte"
               },
-              "typeHint": "Zahlfelder, Punktfeld, Zahlfelder mit Bedingung (`accept`, `distinct`), Auswahl",
+              "typeHint": "Querschnittsskizze, Vermutung, Zahlfelder, Punktfeld",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-lotsen",
               "title": "Spiel: Lotsen-Spiel",
-              "description": "Eine Drohne soll auf dem kürzesten Weg zur Landefläche fliegen. Gib den Lotfußpunkt ein. Die App zeigt dir, wie viel länger dein Weg ist als der kürzeste.",
+              "description": "Deine Paketdrohne hat wenig Akku. Berechne den Lotfußpunkt und lande auf dem kürzesten Weg.",
               "coverage": "new",
               "levels": {
                 "1": "Landefläche ist eine Ebene, Fußpunkt ganzzahlig",
@@ -6416,36 +6430,36 @@ export const klasse12: Book = {
           "blocks": [
             {
               "id": "knobel-fair-wuerfel",
-              "title": "Das faire Pausenspiel",
-              "description": "Zwei Würfel, Auszahlung je nach Ereignis. Auszahlungen so festlegen, dass der Erwartungswert dem Einsatz entspricht. Bei gleich wahrscheinlichen Ereignissen gibt es viele Lösungen, die App prüft die Summe.",
+              "title": "Das Pausenspiel mit dem großen Gewinn",
+              "description": "Zwei Würfel, kleiner und großer Gewinn. Erst vermuten, was mehr bringt, dann mit dem Erwartungswert prüfen. Stufe 2: ein Spiel mit vorgegebenem Veranstaltergewinn bauen und einen Verlauf über 200 Runden deuten.",
               "coverage": "new",
               "levels": {
-                "1": "zwei gleich wahrscheinliche Ereignisse, Summe der Auszahlungen finden",
-                "2": "eine unbekannte Auszahlung bei verschieden wahrscheinlichen Ereignissen, Wirkung eines höheren Einsatzes",
-                "3": "mittlere Auszahlung aus der ganzen Tabelle, Einsatz mit Gewinn für den Veranstalter"
+                "1": "zwei Angebote vergleichen, faire Auszahlung finden, ein zweites Gewinnereignis wählen",
+                "2": "beide Gewinne aus Faktor und Veranstaltergewinn bestimmen, Kontostandkurve deuten",
+                "3": "Auszahlungen mit Bedingung selbst wählen, größter ganzer Betrag"
               },
-              "typeHint": "Zahlfelder mit Bedingung (`accept`, `sum`), Tabelle mit Zahlfeld, Auswahl",
-              "digital": "gut (Stufe 3 mit Taschenrechner)",
+              "typeHint": "Zahlfelder mit Bedingung (`accept`, `sum`), Tabelle, Liniendiagramm, Auswahl",
+              "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-erwartung-gleich",
               "title": "Gleicher Erwartungswert, verschiedene Streuung",
-              "description": "Verteilungen mit vorgegebenem Erwartungswert angeben, deren Werte nah am Erwartungswert (kleine Streuung) oder weit davon entfernt (große Streuung) liegen. Zeigt, dass der Erwartungswert die Streuung nicht festlegt.",
+              "description": "Wahrscheinlichkeiten so wählen, dass eine Verteilung denselben Erwartungswert und eine vorgegebene Standardabweichung hat. Erst vermuten, wie sich die Wahrscheinlichkeiten ändern.",
               "coverage": "new",
               "levels": {
-                "1": "zwei gleich wahrscheinliche Werte",
-                "2": "vier gleich wahrscheinliche Werte",
-                "3": "Erwartungswert und Standardabweichung einer Verteilung berechnen, dazu eine Verteilung mit gleichem Erwartungswert und größerer Standardabweichung"
+                "1": "doppelte Standardabweichung bei gleichen Werten",
+                "2": "doppelt so weit entfernte Werte bei gleicher Standardabweichung",
+                "3": "zwei Werte mit gleichem σ, seltene weit entfernte Werte"
               },
-              "typeHint": "Tabelle mit Zahlfeldern und Bedingungen (`accept`, `sum`, `family`), Zahlfelder, Auswahl",
+              "typeHint": "Säulenbild, Tabelle mit Zahlfeldern, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-test-positiv",
               "title": "Das positive Testergebnis",
-              "description": "Mit natürlichen Häufigkeiten die Wahrscheinlichkeit bestimmen, bei positivem Test wirklich krank zu sein, und erklären, warum sie so klein ist. Stufe 3: zweiter positiver Test.",
+              "description": "Erst vermuten, dann mit natürlichen Häufigkeiten die Wahrscheinlichkeit bestimmen, bei positivem Test wirklich krank zu sein, und am Punktefeld erklären, warum sie so klein ist. Stufe 3: zweiter positiver Test.",
               "coverage": "new",
               "levels": {
                 "1": "1 000 oder 2 000 Personen, häufige Krankheit",
@@ -6458,36 +6472,36 @@ export const klasse12: Book = {
             },
             {
               "id": "knobel-unabhaengig-tafel",
-              "title": "Unabhängig oder nur zufällig gleich?",
-              "description": "Vierfeldertafel mit gegebenen Randwerten so füllen, dass A und B unabhängig sind, und einen Wert angeben, bei dem sie es nicht sind. Dazu: sich ausschließende Ereignisse sind nicht unabhängig.",
+              "title": "Unabhängig würfeln: Geht das?",
+              "description": "Zu einem gegebenen Ereignis A unabhängige Ereignisse B finden und herausfinden, welche Größen von B überhaupt möglich sind.",
               "coverage": "new",
               "levels": {
-                "1": "unabhängige Tafel füllen, Ausschließen und Unabhängigkeit unterscheiden",
-                "2": "dazu ein Wert für P(A ∩ B), der Unabhängigkeit verletzt",
-                "3": "P(B) aus P(A) und P(A ∪ B) bei Unabhängigkeit, Gegenereignis"
+                "1": "Würfel mit 6 bis 10 Zahlen: vermuten, Anzahl prüfen, passende B antippen",
+                "2": "Würfel mit 12 bis 20 Zahlen",
+                "3": "alle möglichen Größen von B, Glücksrad mit Primzahl an Feldern"
               },
-              "typeHint": "Vierfeldertafel mit Zahlfeldern, Zahlfeld mit Bedingung (`accept`), Auswahl",
+              "typeHint": "Zahlfelder, Mehrfachauswahl, freie und bewertete Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-geburtstag",
               "title": "Geburtstagsparadox",
-              "description": "Mit dem Gegenereignis die Wahrscheinlichkeit für zwei gleiche Geburtstage berechnen und die kleinste Gruppengröße über einer Schwelle finden, erst mit wenigen Tagen im Jahr, dann mit 365. Begründung über die Zahl der Paare.",
+              "description": "Erst schätzen, dann mit dem Gegenereignis die kleinste Gruppengröße für zwei gleiche Geburtstage finden und über die Zahl der Paare begründen. Stufe 3: derselbe Geburtstag wie du.",
               "coverage": "new",
               "levels": {
-                "1": "Jahr mit 6 bis 16 Tagen, Schwelle 50 %",
-                "2": "Jahr mit 15 bis 50 Tagen, Schwellen 50 % bis 80 %",
-                "3": "365 Tage und andere Längen, Schwellen bis 90 %"
+                "1": "kurzes Märchenjahr, Schwelle 50 %",
+                "2": "365 Tage, Schwellen von 25 % bis 99 %, Kurve",
+                "3": "jemand mit demselben Geburtstag wie du, Vergleich mit irgendeinem Paar"
               },
-              "typeHint": "Zahlfelder (Rundung), Auswahl",
+              "typeHint": "Zahlfelder, Liniendiagramm, Auswahl",
               "digital": "gut (Taschenrechner)",
               "entwurf": true
             },
             {
               "id": "spiel-fairness-labor",
               "title": "Spiel: Fairness-Labor",
-              "description": "Ein Pausenspiel ist noch unfair. Setze die Gewinne so, dass der Erwartungswert 0 ist. Danach laufen 1000 Spiele und zeigen, wie der Durchschnitt auf 0 zuläuft.",
+              "description": "Deine Schulfestbude ist noch unfair. Setze den Gewinn so, dass der Erwartungswert 0 ist. Dann schicke Gäste hin und sieh, was in der Kasse passiert.",
               "coverage": "new",
               "levels": {
                 "1": "Glücksrad mit drei Feldern, ein Gewinn gesucht, Beiträge der Zeilen live",
@@ -7209,55 +7223,55 @@ export const klasse12: Book = {
           "blocks": [
             {
               "id": "knobel-bin-mindestens",
-              "title": "Wie oft mindestens?",
-              "description": "Mit dem Gegenereignis die kleinste Zahl von Versuchen bestimmen, bei der mindestens ein Treffer (später zwei) mit hoher Wahrscheinlichkeit auftritt.",
+              "title": "Welche Wette lohnt sich?",
+              "description": "Zwei Wetten, die gleich gut aussehen (de Méré). Erst vermuten, dann mit dem Gegenereignis prüfen. Stufe 3: Wette von Newton und Pepys.",
               "coverage": "new",
               "levels": {
-                "1": "Würfel, Münze, Glücksrad, Karten: Ungleichung wählen, kleinstes n",
-                "2": "kleine Trefferwahrscheinlichkeit, dann die höhere Schwelle",
-                "3": "mindestens zwei Treffer, Begründung"
+                "1": "zwei Wetten vergleichen, Denkfehler benennen",
+                "2": "dazu die kleinste Zahl von Versuchen für 50 %, 75 % oder 90 %",
+                "3": "drei Wetten mit 1, 2 und 3 geforderten Treffern"
               },
-              "typeHint": "Zahlfeld mit Hinweisen zur Nachbarzahl, Auswahl (Ungleichung, Begründung)",
+              "typeHint": "Zahlfelder (Rundung), Auswahl",
               "digital": "gut (Taschenrechner)",
               "entwurf": true
             },
             {
               "id": "knobel-bin-wahrscheinlichster",
               "title": "Der wahrscheinlichste Wert",
-              "description": "Erwartungswert und wahrscheinlichster Wert einer Binomialverteilung unterscheiden. Stufe 3: Wann gibt es zwei gleich wahrscheinliche Werte?",
+              "description": "Erst vermuten, welcher Wert am häufigsten ist. Dann herausfinden, wann eine Binomialverteilung zwei gleich hohe Spitzen hat, und die Regel dafür entdecken.",
               "coverage": "new",
               "levels": {
-                "1": "kleine Beispiele: Erwartungswert, drei Wahrscheinlichkeiten, wahrscheinlichster Wert",
-                "2": "Erwartungswert keine ganze Zahl, drei Wahrscheinlichkeiten berechnen",
-                "3": "zwei gleich hohe Werte erkennen und begründen"
+                "1": "zwei Verteilungen mit gleichem Erwartungswert, aber verschiedenen häufigsten Werten",
+                "2": "n und p für zwei gleiche Spitzen finden, Regel wählen",
+                "3": "zwei eigene Werte für p, Regel wählen"
               },
-              "typeHint": "Zahlfelder (Rundung), Zahlfelder mit Bedingung (`accept`, `distinct`), Auswahl",
-              "digital": "gut (ab Stufe 2 Taschenrechner)",
+              "typeHint": "Zahlfelder (Rundung), Zahlfelder mit Bedingung (`accept`, `distinct`), Histogramm, Auswahl",
+              "digital": "gut (ab Stufe 1 Taschenrechner)",
               "entwurf": true
             },
             {
               "id": "knobel-bin-lotto",
               "title": "Sechser im Lotto?",
-              "description": "Die Wahrscheinlichkeit für mindestens einen Hauptgewinn bei vielen Ziehungen als „1 zu …“ angeben, die Näherung n · p begründen, und die Zahl der Jahre bis zu einer Wahrscheinlichkeit von 50 %, 90 % oder 99 % bestimmen.",
+              "description": "Gleiche Chance, aber verschieden viel Geld: Zahlen wählen im Lotto. Dazu die Chance über viele Jahre, ein Münzturm zum Vorstellen und die Zeit bis zum ersten Hauptgewinn.",
               "coverage": "new",
               "levels": {
-                "1": "ein bis vier Jahre, Ansatz mit dem Gegenereignis",
-                "2": "5 bis 40 Jahre, Begründung der Näherung",
-                "3": "Jahre bis zu einer Wahrscheinlichkeit von 50 %, 90 % oder 99 %"
+                "1": "gleiche Chance, geteilter Gewinn, Chance in einigen Jahren",
+                "2": "Münzturm schätzen und berechnen, Jahre bis zum Turm von 10 m",
+                "3": "Jahre bis 50 % und bis 90 %, 99 % oder 99,9 %"
               },
-              "typeHint": "Zahlfelder mit relativer Toleranz, Auswahl",
+              "typeHint": "Zahlfelder mit relativer Toleranz, freie und bewertete Auswahl",
               "digital": "gut (Taschenrechner)",
               "entwurf": true
             },
             {
               "id": "knobel-bin-bernoulli",
               "title": "Bernoulli oder nicht?",
-              "description": "Situationen als Bernoulli-Kette einordnen (feste Zahl der Versuche, zwei Ausgänge, gleichbleibendes p, unabhängig), auch Ziehen ohne Zurücklegen aus kleiner und großer Menge.",
+              "description": "Situationen als Bernoulli-Kette einordnen und alle Änderungen finden, die eine kaputte Situation reparieren, auch Ziehen ohne Zurücklegen.",
               "coverage": "new",
               "levels": {
-                "1": "vier Situationen, ja oder nein",
-                "2": "fünf Situationen, Bedingungen benennen",
-                "3": "dazu „keine Kette, aber gute Näherung“, Näherungswert für Ziehen ohne Zurücklegen"
+                "1": "Situationen einordnen und eine reparieren",
+                "2": "erst reparieren, dann mehr Situationen, auch „gute Näherung“",
+                "3": "dazu genauer Wert gegen Näherung bei kleiner und großer Lieferung"
               },
               "typeHint": "Tabelle mit Auswahl-Lücken, Mehrfachauswahl, Zahlfeld (Rundung)",
               "digital": "gut (Stufe 3 Taschenrechner)",
@@ -7266,12 +7280,12 @@ export const klasse12: Book = {
             {
               "id": "knobel-bin-verdaechtig",
               "title": "Die verdächtige Stichprobe",
-              "description": "Passt eine Stichprobe zur Behauptung des Herstellers? P(X ≥ k) berechnen und mit 5 % vergleichen. Stufe 3: kleinste Anzahl k, ab der man die Behauptung ablehnt, und was das Irrtumsrisiko bedeutet.",
+              "description": "Passt eine Stichprobe zur Behauptung? P(X ≥ k) berechnen und mit 5 % vergleichen. Stufe 2: gleicher Anteil, verschiedene Stichproben. Stufe 3: Ablehnungsgrenze und Irrtumsrisiko.",
               "coverage": "new",
               "levels": {
-                "1": "kleine Stichprobe, Wahrscheinlichkeit und Entscheidung",
-                "2": "größere Stichproben (150 bis 300)",
-                "3": "kleinstes k bei höchstens 5 % Irrtumsrisiko, Deutung"
+                "1": "zwei Firmen: die Probe mit mehr Treffern ist die harmlosere",
+                "2": "zwei Prüfungen mit gleichem Anteil: nur die große spricht dagegen",
+                "3": "kleinstes k bei höchstens 5 % Irrtumsrisiko, unentdeckter schlechterer Anteil, Deutung"
               },
               "typeHint": "Zahlfelder (Rundung), Auswahl (Entscheidung, Deutung)",
               "digital": "gut (Taschenrechner)",
@@ -7280,7 +7294,7 @@ export const klasse12: Book = {
             {
               "id": "spiel-sigma-wanderung",
               "title": "Spiel: Sigma-Wanderung",
-              "description": "Eine Maschine zählt Treffer bei n Versuchen. Setze die Zone um den Erwartungswert so, dass etwa 68 % oder 95 % der Ergebnisse darin liegen. Danach siehst du an 200 Stichproben, wie deine Zone abschneidet.",
+              "description": "Stelle einen Korb um den Erwartungswert auf, der etwa 68 % oder 95 % der Ergebnisse fängt. Tippe, wie viele von 200 Bällen er fängt.",
               "coverage": "new",
               "levels": {
                 "1": "bekanntes p, glatte Standardabweichung, Zone für 68 %",
@@ -7294,10 +7308,10 @@ export const klasse12: Book = {
             {
               "id": "spiel-pruefplan",
               "title": "Spiel: Prüfplan-Planer",
-              "description": "Eine Fabrik prüft Lieferungen mit einer Stichprobe. Stelle n und c so ein, dass gute Lieferungen fast immer angenommen und schlechte fast nie angenommen werden. Bleibe dabei im Budget.",
+              "description": "Eine Fabrik prüft Lieferungen mit Stichproben. Stelle n und c so ein, dass gute Kisten fast immer durchkommen und schlechte fast nie. Bleibe dabei im Budget.",
               "coverage": "new",
               "levels": {
-                "1": "Live-Kurve, großzügiges Budget",
+                "1": "Live-Kurve ablesen und vorhersagen, großzügiges Budget",
                 "2": "P(X ≤ c) selbst rechnen, dann Test mit Zahlen (begrenzt), knapperes Budget",
                 "3": "wenige Tests nur mit Haken, knappes Budget, höhere Sicherheit"
               },
@@ -7931,26 +7945,26 @@ export const klasse12: Book = {
             {
               "id": "knobel-sigma-rueckwaerts",
               "title": "Sigma-Regeln vorwärts und rückwärts",
-              "description": "Bereiche um μ für 68,3 %, 95,4 % und 99,7 % bestimmen, rückwärts aus den Grenzen die Zahl der σ, σ und μ ermitteln, und angeben, wie groß σ höchstens sein darf.",
+              "description": "Sigma-Regeln vorwärts und rückwärts nutzen, mit Glockenbildern. Stufe 2: Welche von zwei Maschinen füllt häufiger zu wenig ein?",
               "coverage": "new",
               "levels": {
-                "1": "Bereich und Randanteil bei bekannten μ und σ",
-                "2": "Zahl der σ aus den Grenzen, Anteil, größtes erlaubtes σ",
-                "3": "μ und σ aus Bereich und Anteil, dann der 99,7-%-Bereich"
+                "1": "rückwärts: größtes σ für einen Randanteil, einseitig und beidseitig",
+                "2": "zwei Maschinen vergleichen, μ passend einstellen",
+                "3": "μ und σ aus zwei Anteilen auf verschiedenen Seiten"
               },
-              "typeHint": "Zahlfelder, Zahlfeld mit Bedingung (`accept`)",
+              "typeHint": "Zahlfelder, Glockenbild, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-stichprobe-reicht",
               "title": "Wie viele reichen?",
-              "description": "Halbe Breite eines 95-%-Konfidenzintervalls aus n berechnen und die nötige Stichprobengröße für eine gewünschte Breite bestimmen, mit und ohne Vorwissen über den Anteil. Warum rechnet man mit 0,5?",
+              "description": "Radius eines 95-%-Konfidenzintervalls berechnen und die nötige Stichprobengröße bestimmen. Braucht Deutschland eine größere Stichprobe als eine Stadt?",
               "coverage": "new",
               "levels": {
-                "1": "halbe Breite für gegebenes n, Wirkung einer vervierfachten Stichprobe",
-                "2": "n für halbe Breite 1 bis 5 Prozentpunkte bei h = 0,5, Begründung",
-                "3": "erst ohne, dann mit Vorwissen über den Anteil, Begründung"
+                "1": "Radius für gegebenes n, Stichprobe für ein Drittel des Radius",
+                "2": "Stadt und Deutschland: n bei h = 0,5 vermuten und berechnen",
+                "3": "erst ohne, dann mit Vorwissen über den Anteil, prüfen ob die Planung hält"
               },
               "typeHint": "Zahlfelder (Rundung), Zahlfeld (aufrunden), Auswahl",
               "digital": "gut (Taschenrechner)",
@@ -7959,38 +7973,38 @@ export const klasse12: Book = {
             {
               "id": "knobel-konfidenz-aussage",
               "title": "Was sagt ein Konfidenzintervall?",
-              "description": "Das Intervall berechnen (Stufe 1 mit der Näherungsformel, ab Stufe 2 exakt mit dem Gleichungslöser) und aus mehreren Aussagen die richtige Lesart wählen: Das Verfahren trifft auf lange Sicht in etwa 95 % der Stichproben den wahren Anteil. Dazu Wirkung von n und vom Niveau auf die Breite.",
+              "description": "Das Intervall mit der Näherungsformel berechnen oder viele Intervalle im Bild auszählen und die richtige Lesart wählen. Stufe 3: Zwei Umfragen mit überlappenden Intervallen.",
               "coverage": "new",
               "levels": {
-                "1": "Intervall berechnen, Lesart wählen",
-                "2": "dazu: wie viele von vielen Intervallen enthalten p",
-                "3": "dazu Faktor der Breite bei vervierfachter Stichprobe, 99 % statt 95 %"
+                "1": "schätzen, Intervall berechnen, Lesart wählen",
+                "2": "40 Intervalle: Fehltreffer zählen, Niveau erkennen, Lesart",
+                "3": "zwei überlappende Intervalle und die Stichprobe, ab der sie sich trennen"
               },
-              "typeHint": "Zahlfelder (Rundung), Zahlfeld, Auswahl",
+              "typeHint": "Zahlfelder (Rundung), Bild mit Intervallen, Auswahl",
               "digital": "gut (Taschenrechner)",
               "entwurf": true
             },
             {
               "id": "knobel-normal-oder-expo",
-              "title": "Normal, exponentiell oder keins von beiden?",
-              "description": "Messreihen der passenden Verteilung zuordnen (Glocke, abfallend, diskret oder gemischt). Dazu die Gedächtnislosigkeit der Exponentialverteilung und die Zeit, nach der der Anruf mit 50 % gekommen ist.",
+              "title": "Glocke, Rutsche oder keins? Und wann kommt der Bus?",
+              "description": "Histogramme passenden Messreihen und Verteilungen zuordnen. Ab Stufe 2 das Busrätsel zur Gedächtnislosigkeit der Exponentialverteilung.",
               "coverage": "new",
               "levels": {
-                "1": "fünf Messreihen: normal, exponentiell oder keins von beiden",
-                "2": "fünf Messreihen, dazu bedingte Wartezeit und Begründung",
-                "3": "mehr Messreihen ohne passende Verteilung, dazu die Zeit bis 50 %"
+                "1": "erst ohne Bild: normal, exponentiell oder keins, dann an Histogrammen prüfen",
+                "2": "Busrätsel: mittlere Restwartezeit und bedingte Wahrscheinlichkeit",
+                "3": "dazu die Zeit bis 50 % und ihr Unterschied zum Mittelwert"
               },
-              "typeHint": "Tabelle mit Auswahl-Lücken, Zahlfelder (Rundung), Auswahl",
+              "typeHint": "Histogramme, Tabelle mit Auswahl-Lücken, Zahlfelder, Auswahl",
               "digital": "gut (ab Stufe 2 Taschenrechner)",
               "entwurf": true
             },
             {
               "id": "spiel-glocken-passer",
               "title": "Spiel: Glockenkurven-Passer",
-              "description": "Messdaten liegen als Histogramm vor. Stelle μ und σ einer Glocke so ein, dass sie passt. Manche Daten sind gar nicht normalverteilt: Dann passt keine Glocke.",
+              "description": "Messdaten liegen als Kugelsäulen vor. Ziehe μ und σ einer Glocke so zurecht, dass sie passt. Manche Daten sind gar nicht normalverteilt: Dann passt keine Glocke.",
               "coverage": "new",
               "levels": {
-                "1": "Passungsbalken und Glocke live",
+                "1": "Glocke live, Passung erst nach dem Prüfen",
                 "2": "ohne Live-Anzeige, μ und σ aus dem Histogramm ablesen, Glocke erst beim Prüfen",
                 "3": "auch schiefe, zweigipflige und gleichmäßige Daten: „Keine Glocke passt“ sagen und den Grund nennen"
               },
@@ -8001,7 +8015,7 @@ export const klasse12: Book = {
             {
               "id": "spiel-konfidenz-faenger",
               "title": "Spiel: Konfidenz-Fänger",
-              "description": "Eine Umfrage soll einen unbekannten Anteil schätzen. Wähle Niveau und Stichprobe, lass 50 Umfragen laufen und sieh, welche Intervalle den wahren Anteil verfehlen. Dann gib den billigsten passenden Plan ab.",
+              "description": "Eine Umfrage soll einen unbekannten Anteil schätzen. Rechne aus, wie viele Menschen du befragen musst, und wirf 50 Netze aus. Zu weite Netze reißen, zu große Befragungen kosten Münzen.",
               "coverage": "new",
               "levels": {
                 "1": "Niveau 95 % fest, nur n wählen, ungünstigster Fall p = 0,5",

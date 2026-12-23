@@ -1125,6 +1125,7 @@ function vecRuleVerdict(v: RV, group: Extract<MathGroup, { kind: "vec" }>): GapV
   const name = group.name ?? "dem gegebenen Vektor";
   for (const other of group.not ?? []) if (rvEq(v, rvFrom(other))) return vecError("Das ist schon gegeben. Gib einen anderen Vektor an.", "vek.schon-gegeben", { tag: "schon gegeben" });
   const zero = rvIsZero(v);
+  if (!zero) for (const other of group.notParallel ?? []) if (rvCollinear(v, rvFrom(other))) return vecError("Das ist ein Vielfaches des gegebenen Vektors. Gib eine andere Richtung an.", "vek.kollinear", { tag: "kollinear", why: "Ein Vielfaches beschreibt dieselbe Richtung, also keine zweite Gerade." });
   switch (rule.is) {
     case "collinear": {
       const to = rvFrom(rule.to);

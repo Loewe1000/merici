@@ -400,70 +400,70 @@ export const klasse10: Book = {
             {
               "id": "knobel-vf-simpson",
               "title": "Das Nierenstein-Paradox",
-              "description": "Zwei Behandlungen (oder zwei Spieler) in zwei Gruppen vergleichen: Wer liegt in jeder Gruppe vorn, wer insgesamt? Erklären, warum sich das Ergebnis dreht.",
+              "description": "Zwei Behandlungen gegen Nierensteine vergleichen: erst wählen, dann rechnen und merken, dass sich das Ergebnis insgesamt dreht. Erklären, warum.",
               "coverage": "new",
               "levels": {
-                "1": "Quoten je Gruppe und insgesamt berechnen, wer liegt in den Gruppen vorn und wer insgesamt",
-                "2": "dazu der Anteil der Fälle je Gruppe, Auswahl der Erklärung",
-                "3": "zusätzlich die Gesamtquote bei gleicher Verteilung der Fälle"
+                "1": "Vermutung, Quoten je Gruppe und insgesamt, Erklärung mit Balkenbild",
+                "2": "dazu der Anteil der Fälle je Gruppe",
+                "3": "statt dessen die Gesamtquote bei gleicher Verteilung der Fälle"
               },
-              "typeHint": "Tabelle mit Prozentlücken (auf ganze Prozent), Auswahl der Erklärung",
+              "typeHint": "Vermutung, Tabelle mit Prozentlücken, Balkenbild, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-vf-unmoeglich",
               "title": "Unmögliche Umfrage",
-              "description": "Aus den Einzelzahlen einer Umfrage berechnen, wie viele beides mögen, und entscheiden, ob die Umfrage überhaupt stimmen kann.",
+              "description": "Ein Reporter hat eine Umfrage erfunden. Ihn überführen und herausfinden, wann sich zwei Gruppen überschneiden müssen.",
               "coverage": "new",
               "levels": {
-                "1": "eine Umfrage, „mindestens eines“ und „beides“ berechnen, möglich oder unmöglich",
-                "2": "drei Umfragen, eine davon unmöglich",
-                "3": "nur die Einzelzahlen bekannt, größtes und kleinstes „beides“ und größtes „keines“"
+                "1": "drei Umfragen, die erfundene finden und beweisen",
+                "2": "vier Umfragen, die Fälschung fällt weniger auf",
+                "3": "höchstens „keines von beiden“, dann die kleinste Zahl, die eine Überschneidung erzwingt"
               },
-              "typeHint": "Zahlenlücken (auch negativ), Auswahl mit Begründung",
+              "typeHint": "Auswahl, Zahlenlücken (auch negativ, auch mit Bedingung), Venn-Bild",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-vf-unabhaengig",
               "title": "Wann sind zwei Merkmale unabhängig?",
-              "description": "Die Vierfeldertafel so füllen, dass zwei Merkmale unabhängig sind, und erkennen, wann sich das ändert.",
+              "description": "Eine Schlagzeile mit großen Anzahlen prüfen und entdecken, dass nur Anteile zählen. Unabhängige Tafeln selbst erfinden.",
               "coverage": "new",
               "levels": {
-                "1": "Tafel unabhängig füllen, Auswahl „was heißt unabhängig“",
-                "2": "danach eine zweite Angabe zu „beides“, Anteile in beiden Gruppen vergleichen",
-                "3": "aus A und „A und B“ die Zahl mit B bei Unabhängigkeit bestimmen, dann die Tafel"
+                "1": "Vermutung, Anteile in beiden Gruppen, Urteil",
+                "2": "dazu die Zahl ohne jeden Zusammenhang",
+                "3": "selbst zwei passende Randzahlen finden und alle zählen"
               },
-              "typeHint": "Vierfeldertafel mit Zahlenlücken, Prozentlücken, Auswahl",
+              "typeHint": "Vermutung, Vierfeldertafel, Prozentlücken, Auswahl, offene Zahlenlücken",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-vf-fehlt",
               "title": "Was fehlt noch?",
-              "description": "Entscheiden, welche weitere Angabe reicht, um eine ganze Vierfeldertafel zu füllen, und wie viele Zahlen man mindestens kennen muss.",
+              "description": "Nur eine weitere Zahl darf man kaufen: Welche reicht, um die ganze Vierfeldertafel zu füllen?",
               "coverage": "new",
               "levels": {
                 "1": "bekannt sind die Gesamtzahl und zwei Randsummen",
                 "2": "mindestens eine der beiden Angaben ist ein inneres Feld",
                 "3": "zwei beliebige Angaben bekannt"
               },
-              "typeHint": "Mehrfachauswahl mit Rückmeldung je Option, Zahlenlücke",
+              "typeHint": "Mehrfachauswahl mit Rückmeldung je Option, Vierfeldertafel mit Zahlenlücken",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-kommissar-vierfeld",
               "title": "Spiel: Kommissar Vierfeld",
-              "description": "Ein Kriminalfall mit Hinweiskarten. Fülle die verdeckte Vierfeldertafel aus den Hinweisen („Von den Personen mit Brille tragen 60 % eine Mütze“) und finde mit der Aussage des Zeugen die Gruppe des Täters. Passt die Tafel nicht, nennt die App den Hinweis, den du noch einmal prüfen sollst.",
+              "description": "Ein Kriminalfall mit Hinweiskarten. Fülle die verdeckte Vierfeldertafel aus den Hinweisen („Von den Personen mit Brille tragen 60 % eine Mütze“) dann belege zwei Zeugenaussagen über Anteile mit „x von y“ aus deiner Tafel und fasse den Täter. Passt die Tafel nicht, nennt die App den Hinweis, den du noch einmal prüfen sollst.",
               "coverage": "new",
               "levels": {
-                "1": "drei Hinweise mit absoluten Zahlen, kleinste Gruppe gesucht",
-                "2": "drei Hinweise, einer mit Prozent einer Teilgruppe, der Zeuge nennt einen Prozentanteil",
+                "1": "drei Hinweise mit absoluten Zahlen, zwei Zeugen mit bedingten Anteilen",
+                "2": "drei Hinweise, einer mit Prozent einer Teilgruppe, zwei Zeugen mit bedingten Anteilen",
                 "3": "vier Hinweise, meist Prozente, auch von allen Personen, drei Fälle"
               },
-              "typeHint": "Spiel (Hinweiskarten, Vierfeldertafel mit Zahlfeldern und Randsummen, Täter antippen), allein am Tablet",
+              "typeHint": "Spiel (Hinweiskarten, Vierfeldertafel mit Zahlfeldern und Randsummen, Beweis „x von y“), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }
@@ -1173,56 +1173,56 @@ export const klasse10: Book = {
             {
               "id": "knobel-pot-endziffer",
               "title": "Mit welcher Ziffer endet die Riesenzahl?",
-              "description": "Den Takt der Endziffern von Potenzen erkennen und damit die Endziffer und die Stellenzahl riesiger Zahlen bestimmen.",
+              "description": "Die letzte Ziffer riesiger Potenzen finden, ohne sie auszurechnen. Das Muster muss man selbst entdecken.",
               "coverage": "new",
               "levels": {
-                "1": "Endziffern von a¹ bis a⁴, dann Endziffer von a hoch N",
-                "2": "Länge des Takts bestimmen, dann Endziffer (auch Basen mit kürzerem Takt)",
-                "3": "2^k mit 2¹⁰ ≈ 10³ abschätzen, Stellenzahl und Endziffer"
-              },
-              "typeHint": "Tabelle mit Zahlenlücken, Zahlenlücken",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-pot-falten",
-              "title": "Papier bis zum Mond",
-              "description": "Ein Blatt immer wieder falten: Dicke nach 10, 20, 30 Faltungen berechnen und herausfinden, wie viele Faltungen bis zu einem Ziel nötig sind.",
-              "coverage": "new",
-              "levels": {
-                "1": "Ziele bis 3 km (Türme und Berge)",
-                "2": "Ziele bis 585 km, dann doppelt so dickes Papier",
-                "3": "Ziele im Weltall oder rund um die Erde, Dicke nach 30 Faltungen in Kilometern, doppelt so dickes Papier"
-              },
-              "typeHint": "Tabelle mit Zahlenlücken (Taschenrechner), Zahlenlücken",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "knobel-pot-turm",
-              "title": "Potenzturm",
-              "description": "Zwei Potenztürme mit denselben Zahlen aber anderer Klammerung ausrechnen und vergleichen.",
-              "coverage": "new",
-              "levels": {
-                "1": "kleine Zahlen, Faktor zwischen beiden Werten",
-                "2": "Leseregel für Potenztürme",
-                "3": "Faktor zwischen beiden Werten und Leseregel"
+                "1": "letzte Ziffer einer Potenz",
+                "2": "letzte Ziffer einer Summe zweier Potenzen",
+                "3": "letzte Ziffer eines Potenzturms, kann eine Zweierpotenz auf 0 enden?"
               },
               "typeHint": "Zahlenlücken, Auswahl mit Rückmeldung",
               "digital": "gut",
               "entwurf": true
             },
             {
-              "id": "knobel-pot-fermi",
-              "title": "Wie viele Sekunden bist du alt?",
-              "description": "Mit Zehnerpotenzen schätzen: Sekunden eines Tages, eines Jahres, eines Lebens. Die Antwort zählt, wenn sie im passenden Bereich liegt.",
+              "id": "knobel-pot-falten",
+              "title": "Wie hoch wird gefaltetes Papier?",
+              "description": "Ein Blatt immer wieder falten: erst schätzen, dann herausfinden, wie viele Faltungen bis zu einem Ziel nötig sind.",
               "coverage": "new",
               "levels": {
-                "1": "Sekunden von Tag, Jahr und Lebensalter",
-                "2": "Tage und Jahre einer sehr großen Sekundenzahl (eine halbe bis fünf Milliarden)",
-                "3": "Herzschläge im bisherigen Leben"
+                "1": "Vermutung mit Höhenleiter, Ziele bis 3 km",
+                "2": "Ziele bis 585 km, dann doppelt so dickes Papier",
+                "3": "Ziele im Weltall oder rund um die Erde, dann 1 000-mal so weit"
               },
-              "typeHint": "Zahlenlücken mit Bedingung (Bereich), Zahlenlücken mit Rundung",
+              "typeHint": "Vermutung, Bild, Zahlenlücken (Taschenrechner)",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-pot-turm",
+              "title": "Die größte Zahl aus drei Ziffern",
+              "description": "Aus drei Ziffern die größte Zahl bilden. Überraschung: Der höchste Turm gewinnt nicht immer.",
+              "coverage": "new",
+              "levels": {
+                "1": "dreimal die 1 oder 2, Stellenzahl eines kleinen Turms",
+                "2": "drei verschiedene Ziffern, auch mit der 1: Vermutung und Vergleich aller Schreibweisen",
+                "3": "größte Zahl aus drei Ziffern, dann die Stellenzahl eines Turms"
+              },
+              "typeHint": "Vermutung, Auswahl mit Rückmeldung, Zahlenlücken",
+              "digital": "gut",
+              "entwurf": true
+            },
+            {
+              "id": "knobel-pot-fermi",
+              "title": "Riesige Zahlen schätzen",
+              "description": "Fermi-Fragen: erst vermuten, dann mit eigenen Annahmen oder Zehnerpotenzen nachrechnen.",
+              "coverage": "new",
+              "levels": {
+                "1": "Millionen und Milliarden Sekunden",
+                "2": "Lebenslange Größen: eigene Annahme mit einer berechneten Grenze vergleichen",
+                "3": "Ketten und Stapel aus Milliarden Teilen mit Erde, Raumstation und Everest vergleichen"
+              },
+              "typeHint": "Vermutung, Zahlenlücken (auch mit Bereich), Auswahl",
               "digital": "gut",
               "entwurf": true
             },
@@ -1233,8 +1233,8 @@ export const klasse10: Book = {
               "coverage": "new",
               "levels": {
                 "1": "natürliche Hochzahlen, auch 0 und 1",
-                "2": "negative Hochzahlen und Brüche als Basis",
-                "3": "rationale Hochzahlen und Wurzeln (27^(2/3), 4^(−1/2))"
+                "2": "negative Hochzahlen und Brüche als Basis, Karten der App verdeckt",
+                "3": "rationale Hochzahlen und Wurzeln (27^(2/3), 4^(−1/2)), Karten der App verdeckt"
               },
               "typeHint": "Spiel (Karten der Größe nach antippen, dann Karten ausspielen), allein am Tablet",
               "digital": "gut",
@@ -2050,56 +2050,56 @@ export const klasse10: Book = {
             {
               "id": "knobel-exp-ueberholt",
               "title": "Wer überholt wen?",
-              "description": "Eine Anlage mit festem Zuwachs und eine mit Prozenten vergleichen und das Jahr bestimmen, ab dem die prozentuale Anlage vorn liegt.",
+              "description": "Sparschwein gegen Zinsen: erst vermuten, dann das Jahr finden, in dem die Zinsen vorbeiziehen.",
               "coverage": "new",
               "levels": {
-                "1": "gleicher Start, Tabelle und Jahr des Überholens",
+                "1": "Vermutung und Jahr des Überholens",
                 "2": "dazu die Erklärung durch Auswahl",
-                "3": "die prozentuale Anlage startet niedriger"
+                "3": "kleinerer Start mit Zinsen, dann doppelter Sparbetrag"
               },
-              "typeHint": "Tabelle mit Geldlücken (Taschenrechner), Zahlenlücke, Auswahl",
+              "typeHint": "Vermutung, Zahlenlücke, Auswahl, Graph im Lösungsweg",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-exp-plusminus",
-              "title": "Plus 50 Prozent, minus 50 Prozent",
-              "description": "Anstieg und Fallen um denselben Prozentsatz hintereinander, den Rückweg bestimmen und erklären, warum der Grundwert wechselt.",
+              "title": "Prozent rauf, Prozent runter",
+              "description": "Heben sich Anstieg und Senkung auf? Vermuten, nachrechnen und selbst passende Prozentsätze finden.",
               "coverage": "new",
               "levels": {
-                "1": "erst plus, dann minus, Gesamtveränderung in Prozent",
-                "2": "nach −q % wieder auf den alten Preis, Warum-Frage",
-                "3": "drei Jahre plus, drei Jahre minus"
+                "1": "erst rauf, dann runter um denselben Prozentsatz",
+                "2": "nach dem Ausverkauf zurück zum alten Preis",
+                "3": "Reihenfolge vertauscht, dann zwei Anstiege mit ganzzahligem Rückweg"
               },
-              "typeHint": "Zahlenlücken (auch negativ), Auswahl mit Rückmeldung",
+              "typeHint": "Vermutung, Zahlenlücken (auch offen), Auswahl mit Rückmeldung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-exp-72",
               "title": "Die 72er-Regel",
-              "description": "Die Faustregel für die Verdopplungszeit mit der genauen Rechnung vergleichen, ihre Grenzen finden und verstehen, woher die Zahl 72 kommt.",
+              "description": "Die Faustzahl für die Verdopplungszeit selbst entdecken und anwenden, dann eine fürs Verdreifachen finden.",
               "coverage": "new",
               "levels": {
-                "1": "drei Zinssätze, Faustregel und genaue Zeit",
-                "2": "drei Zinssätze, dazu die Probe mit dem Wachstumsfaktor",
-                "3": "100 · ln(2), warum 72, wo die Regel versagt"
+                "1": "Zinssatz mal Zeit untersuchen und eine Faustzahl vorschlagen",
+                "2": "mit der Regel Jahrzehnte im Kopf rechnen",
+                "3": "genaue Zeit, der Fall 100 %, warum 72"
               },
-              "typeHint": "Tabelle mit Zahlenlücken (Taschenrechner), Auswahl mit Rückmeldung",
+              "typeHint": "Tabelle, offene Zahlenlücke, Vermutung, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-exp-kurve",
-              "title": "Die Kurve durch zwei Punkte",
-              "description": "Aus zwei Punkten die Basis b einer Exponentialfunktion bestimmen und den Graphen zeichnen.",
+              "title": "Die verschmierten Messwerte",
+              "description": "Aus zwei lesbaren Messwerten einer Bakterienkultur auf Zeiten und Anzahlen schließen, die niemand notiert hat.",
               "coverage": "new",
               "levels": {
-                "1": "ein Punkt auf der y-Achse, b > 1",
-                "2": "b < 1, keiner der Punkte auf der y-Achse, erst b und a",
-                "3": "b größer oder kleiner als 1, Punkte bei x = 1 und x = 3"
+                "1": "wann war es ein einziges Bakterium (Faktor je Stunde)",
+                "2": "Verdopplung nur alle paar Stunden",
+                "3": "Wert in der Mitte und danach, Vermutung gegen gleichmäßigen Zuwachs"
               },
-              "typeHint": "Zahlenlücke, Kurve zeichnen (Exponentialgraph mit zwei Anfassern)",
+              "typeHint": "Tabelle, Zahlenlücken, Vermutung, Graph im Lösungsweg",
               "digital": "gut",
               "entwurf": true
             },
@@ -2120,7 +2120,7 @@ export const klasse10: Book = {
             {
               "id": "spiel-exp-mal-tausend",
               "title": "Spiel: Mal-Tausend",
-              "description": "Start bei 1. Abwechselnd mit einer Zahl von 2 bis 9 multiplizieren. Wer zuerst mindestens 1000 erreicht, gewinnt. Im Kern ein Strategiespiel mit Wachstumsnachspann: Danach vier Fragen zu Sofortsieg, sicherer Zahl, Zügen mit ·9 und Verdopplungen.",
+              "description": "Start bei 1. Abwechselnd mit einer Zahl von 2 bis 9 multiplizieren. Wer zuerst mindestens 1000 erreicht, gewinnt die Runde. Es geht über zwei Gewinnrunden, das Anfangsrecht wechselt. Im Kern ein Strategiespiel mit Wachstumsnachspann: Danach vier Fragen zu Sofortsieg, sicherer Zahl, Zügen mit ·9 und Verdopplungen.",
               "coverage": "new",
               "levels": {},
               "typeHint": "Spiel (Faktor antippen), gegen die App oder zu zweit an zwei Tablets, mit Entdeckung nach dem Spiel",
@@ -2513,56 +2513,56 @@ export const klasse10: Book = {
             {
               "id": "knobel-kreis-seil",
               "title": "Das Seil um die Erde",
-              "description": "Ein Seil wird länger gemacht und überall gleich weit abgehoben: Wie groß ist der Abstand, und warum hängt er nicht vom Radius ab?",
+              "description": "Ein Seil um die Erde wird nur wenige Meter länger: Passt eine Katze darunter? Und warum hängt der Abstand nicht vom Radius ab?",
               "coverage": "new",
               "levels": {
-                "1": "verschiedene Bälle und ein Apfel",
-                "2": "Erde, Mond, Mars oder Jupiter",
-                "3": "Erde, dazu die umgekehrte Frage (wie viel länger bei gegebenem Abstand) und der Tennisball"
+                "1": "Vermutung, Abstand bei der Erde und bei einem Ball",
+                "2": "Erde oder Tennisball im Vergleich, dazu die umgekehrte Frage",
+                "3": "quadratische Erde: eckiges und rundes Seil"
               },
-              "typeHint": "Zahlenlücken (Taschenrechner), Auswahl mit Rückmeldung",
+              "typeHint": "Vermutung ohne Wertung, Bild, Zahlenlücken, Auswahl mit Rückmeldung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-kreis-pizza",
               "title": "Pizza-Preis",
-              "description": "Zwei Pizzen verschiedener Größe vergleichen und einen Preis nennen, bei dem die große je Quadratzentimeter billiger ist.",
+              "description": "Zwei kleine oder eine große Pizza? Erst schätzen, dann rechnen: Entscheidend ist das Quadrat des Durchmessers.",
               "coverage": "new",
               "levels": {
-                "1": "doppelter Durchmesser, vierfache Fläche",
-                "2": "andere Durchmesser, Flächenfaktor",
-                "3": "bei gegebenem Preis den kleinsten Durchmesser bestimmen"
+                "1": "zwei kleine oder eine große",
+                "2": "dazu die einzelne Pizza mit derselben Fläche",
+                "3": "ab welchem Durchmesser lohnt sich die teurere große"
               },
-              "typeHint": "Tabelle mit Flächenlücken, Zahlenlücke mit Bedingung (Preisbereich)",
+              "typeHint": "Vermutung ohne Wertung, Bild, Flächenlücken, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-kreis-hippokrates",
               "title": "Die Möndchen des Hippokrates",
-              "description": "Flächen von Dreieck und Halbkreisen berechnen und entdecken, dass die Möndchen so groß sind wie das Dreieck.",
+              "description": "Die Geschichte der Möndchen: Sind die runden Figuren größer, kleiner oder so groß wie das Dreieck, und warum?",
               "coverage": "new",
               "levels": {
-                "1": "gerade Kathetenlängen",
-                "2": "ungerade Kathetenlängen",
-                "3": "zuerst die Hypotenuse selbst berechnen"
+                "1": "gleich lange Katheten, gerade Zahlen",
+                "2": "gleich lange Katheten, ungerade Zahlen",
+                "3": "ungleiche Katheten"
               },
-              "typeHint": "Tabelle mit Flächenlücken (Taschenrechner), Zahlenlücke, Auswahl",
+              "typeHint": "Vermutung ohne Wertung, Bild, Tabelle mit Flächenlücken (Taschenrechner), Begründungsauswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-kreis-karton",
               "title": "Münzen im Karton",
-              "description": "Wie viel Prozent bleiben leer, wenn gleich große Münzen ein Quadratraster füllen, und warum hängt das nicht von der Zahl der Münzen ab?",
+              "description": "Viele kleine oder wenige große Münzen: Wo bleibt mehr frei? Und was passiert, wenn man sie versetzt legt?",
               "coverage": "new",
               "levels": {
-                "1": "4 bis 25 Münzen",
-                "2": "zwei Anordnungen im selben Karton vergleichen",
-                "3": "Radius aus der Kartongröße, freie Fläche, Prozent"
+                "1": "zwei Kartons vergleichen",
+                "2": "halb so breite Münzen",
+                "3": "versetzte Packung, wie viele Münzen passen"
               },
-              "typeHint": "Tabelle und Zahlenlücken mit Rundung, Auswahl mit Rückmeldung",
+              "typeHint": "Vermutung ohne Wertung, Bild, Zahlenlücken mit Rundung, Auswahl mit Rückmeldung",
               "digital": "gut",
               "entwurf": true
             },
@@ -3416,63 +3416,63 @@ export const klasse10: Book = {
             {
               "id": "knobel-koerper-archimedes",
               "title": "Archimedes' Lieblingsfigur",
-              "description": "Kegel, Kugel und Zylinder mit gleichem Radius und passender Höhe vergleichen und das Verhältnis 1 : 2 : 3 entdecken.",
+              "description": "Kegel und Kugel in den Zylinder geschüttet: Wie voll wird er? Archimedes' Verhältnis 1 : 2 : 3 entdecken.",
               "coverage": "new",
               "levels": {
                 "1": "Volumen mit Taschenrechner, Verhältnis",
-                "2": "Volumen als Vielfache von π",
-                "3": "Volumen in Drittel von π · r³, Verdopplung des Radius"
+                "2": "Volumen als Vielfache von π, Transfer",
+                "3": "Wasser beim Eintauchen der Kugel, Oberflächen, doppelter Radius"
               },
-              "typeHint": "Tabelle mit Volumenlücken, Zahlenlücken, Auswahl mit Rückmeldung",
+              "typeHint": "Vermutung ohne Wertung, Bild, 3D-Körper, Volumenlücken, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-koerper-dose",
               "title": "Die beste Dose",
-              "description": "Zylinder mit festem Volumen und verschiedenen Radien vergleichen und die Form mit der kleinsten Oberfläche finden.",
+              "description": "Welche Dose braucht am wenigsten Blech? Selbst eine sparsame Dose finden und das Verhältnis h = 2r entdecken.",
               "coverage": "new",
               "levels": {
-                "1": "Volumen zwischen 250 cm³ und 2 Litern, drei Radien, welcher ist am besten",
-                "2": "dazu der genaue beste Radius",
-                "3": "Höhe zu Radius beim Optimum, warum echte Dosen anders aussehen"
+                "1": "drei Dosen vergleichen, selbst eine bessere finden",
+                "2": "dazu Höhe und Radius der besten Dose",
+                "3": "Mehrverbrauch echter Dosen und Gründe dafür"
               },
-              "typeHint": "Tabelle mit Zahlenlücken (Taschenrechner), Auswahl, Zahlenlücken",
+              "typeHint": "Vermutung ohne Wertung, Bild, 3D-Körper, Zahlenlücken, offener Radius mit Bedingung, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-koerper-kegelglas",
               "title": "Das halb volle Kegelglas",
-              "description": "Wie viel Prozent fasst ein Kegelglas, das bis zur halben Höhe gefüllt ist? Ähnlichkeit und die dritte Potenz.",
+              "description": "Wie viel ist wirklich im halb gefüllten Cocktailglas? Erst schätzen, dann die dritte Potenz entdecken.",
               "coverage": "new",
               "levels": {
                 "1": "Füllhöhe halb, Drittel oder Viertel",
-                "2": "Füllhöhe in Fünfteln oder Zehnteln",
-                "3": "wie hoch muss man für die halbe Menge füllen"
+                "2": "Füllhöhe in Fünfteln oder Zehnteln, dazu die Menge in cm³",
+                "3": "wie hoch muss man für einen Anteil füllen"
               },
-              "typeHint": "Zahlenlücken (Taschenrechner), Auswahl mit Rückmeldung",
+              "typeHint": "Vermutung ohne Wertung, Bild, Bruch- und Zahlenlücken, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-koerper-pyramiden",
-              "title": "Drei Pyramiden füllen einen Würfel",
-              "description": "Einen Würfel oder Quader in Pyramiden mit gemeinsamer Spitze zerlegen und damit die Formel V = ⅓ · G · h verstehen und prüfen.",
+              "title": "Pyramiden im Würfel",
+              "description": "Drehbare 3D-Bilder: Wie viele Pyramiden füllen den Würfel? Daraus folgt V = ⅓ · G · h, und ein Tetraeder überrascht.",
               "coverage": "new",
               "levels": {
-                "1": "Würfel",
-                "2": "Quader mit drei verschiedenen Kanten",
-                "3": "Pyramiden mit kleinerer Höhe, wie viele füllen den Würfel"
+                "1": "drei Pyramiden mit Spitze in einer Ecke",
+                "2": "sechs Pyramiden mit Spitze in der Würfelmitte",
+                "3": "das Tetraeder im Würfel"
               },
-              "typeHint": "Zahlenlücken, Auswahl mit Rückmeldung",
+              "typeHint": "Vermutung ohne Wertung, Bild, 3D-Körper, Zahlen- und Bruchlücken",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-koerper-verpackung",
               "title": "Spiel: Verpackungs-Designer",
-              "description": "Entwirf eine Dose, einen Karton, eine Geschenkpackung oder eine Trinkflasche für ein vorgegebenes Volumen. Stelle die Maße mit zwei Reglern ein, rechne das Volumen aus und mache die Füllprobe. Passt der Körper zum Auftrag, rechnest du seine Oberfläche.",
+              "description": "Entwirf eine Dose, einen Karton, eine Geschenkpackung oder eine Trinkflasche für ein vorgegebenes Volumen. Stelle die Maße mit zwei Reglern ein, rechne das Volumen aus und mache die Füllprobe. Passt der Körper zum Auftrag, rechnest du seine Oberfläche. Der Pappvorrat muss für alle drei Pakete reichen.",
               "coverage": "new",
               "levels": {
                 "1": "Zylinder, Quader und offener Eimer",
@@ -4026,49 +4026,49 @@ export const klasse10: Book = {
             {
               "id": "knobel-per-riesenrad",
               "title": "Das Riesenrad",
-              "description": "Wie lange ist man pro Fahrt über einer bestimmten Höhe? Aus der Höhenformel einen Kosinuswert, daraus einen Winkel und damit eine Zeit bestimmen.",
+              "description": "Ist man halb so lange oben wie unten? Am Bild vermuten und den Zeitanteil über einer Höhe aus dem Kreis bestimmen.",
               "coverage": "new",
               "levels": {
-                "1": "Höhen über und unter der Mitte, Zeit über dieser Höhe",
-                "2": "andere Höhen, Zeit unter dieser Höhe",
-                "3": "Zeit über der Höhe in ganzen Sekunden"
+                "1": "halber Radius über der Mitte",
+                "2": "halber Radius unter der Mitte",
+                "3": "andere Höhe, Zeit in Sekunden"
               },
-              "typeHint": "Zahlenlücken mit Rundung (Taschenrechner auf DEG)",
+              "typeHint": "Vermutung ohne Wertung, Bild, Zahlenlücken mit Rundung, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-per-hafen",
               "title": "Das Hafenfenster",
-              "description": "Wann ist der Wasserstand hoch genug, dass ein Schiff auslaufen darf? Zeitfenster aus einer Sinusfunktion bestimmen.",
+              "description": "Ein Schiff braucht genug Wasser: Zeitfenster aus der Pegelkurve bestimmen und rechtzeitig loskommen.",
               "coverage": "new",
               "levels": {
-                "1": "ein Zeitfenster",
-                "2": "dazu das zweite Zeitfenster nach der Periode",
-                "3": "dazu die Gesamtzeit pro Tag"
+                "1": "erstes Zeitfenster",
+                "2": "dazu: frühester Start nach dem Laden",
+                "3": "dazu: höchstmöglicher Tiefgang für ein langes Fenster"
               },
-              "typeHint": "Zahlenlücken (Winkel, Uhrzeiten)",
+              "typeHint": "Vermutung ohne Wertung, Bild, Graph, Winkel- und Uhrzeitlücken",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-per-loesungen",
               "title": "Wie viele Lösungen?",
-              "description": "Gleichungen wie sin(x) = 0,5 in einem Winkelbereich lösen, auch wenn der Taschenrechner nur eine Lösung nennt.",
+              "description": "Am Graphen Lösungen suchen und dann umgekehrt selbst eine Grenze oder eine rechte Seite zu einer Anzahl von Lösungen wählen.",
               "coverage": "new",
               "levels": {
-                "1": "Bereich von 360°, sin oder cos mit ±0,5, dazu eine Gleichung mit Sonderfall",
-                "2": "dasselbe über 720°",
-                "3": "Bereich von 1 080°, Anzahl und größte Lösung, Warum-Frage"
+                "1": "Grenze für eine Anzahl wählen, Lösungen in großen Bereichen",
+                "2": "dazu rechte Seiten für verschiedene Anzahlen",
+                "3": "größere Anzahlen über drei Umläufe"
               },
-              "typeHint": "Zahlenlücken (geordnete Lösungen), Auswahl mit Rückmeldung",
+              "typeHint": "Graph, Zahlenlücken mit Bedingung (offene Antworten)",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-per-zeiger",
               "title": "Wann stehen die Zeiger übereinander?",
-              "description": "Aus den Winkelgeschwindigkeiten der Uhrzeiger berechnen, wann sie übereinander, gegenüber oder im rechten Winkel stehen.",
+              "description": "Erst schätzen, wie oft es passiert, dann mit den Winkelgeschwindigkeiten berechnen, wann die Zeiger übereinander, gegenüber oder im rechten Winkel stehen.",
               "coverage": "new",
               "levels": {
                 "1": "gegenüber oder übereinander, Winkel je Minute",
@@ -4082,7 +4082,7 @@ export const klasse10: Book = {
             {
               "id": "spiel-per-wellenreiter",
               "title": "Spiel: Wellenreiter",
-              "description": "Stelle Amplitude, Faktor b, Verschiebung und Mittellinie der Wellenbahn f(x) = a · sin(b · (x − c)) + d ein, damit der Gleiter durch die Ringe fliegt. Am Ende auch Kosinuskurven mit Hindernis.",
+              "description": "Stelle Amplitude, Faktor b, Verschiebung und Mittellinie der Wellenbahn f(x) = a · sin(b · (x − c)) + d ein, damit der Surfer auf deiner Welle durch die Ringe fährt. Am Ende auch Kosinuskurven mit Hindernis.",
               "coverage": "new",
               "levels": {},
               "typeHint": "Spiel (Parameter einstellen, Ringe auf einer Achse im Bogenmaß treffen), allein am Tablet",
@@ -4369,70 +4369,70 @@ export const klasse10: Book = {
             {
               "id": "knobel-zahl-periode",
               "title": "Periodenlänge-Detektiv",
-              "description": "Erkennen, wann 1/n endlich ist, Periodenlängen bestimmen und begründen, warum die Periode nie länger als n − 1 ist.",
+              "description": "Endliche und periodische Brüche: Ringtausch bei Siebteln, längere Perioden bei kleineren Nennern und die Zahlen aus lauter Neunen.",
               "coverage": "new",
               "levels": {
-                "1": "drei endliche Brüche 1/n nennen, Begründung",
-                "2": "Periodenlängen aus Dezimalzahlen ablesen, längste Periode wählen",
-                "3": "mögliche Reste, Periodenlänge von 1/n, Schubfach-Begründung"
+                "1": "aufgehende Nenner finden, Nachkommastellen",
+                "2": "die Ziffern von 1/7 im Kreis, 142857 · 7",
+                "3": "welche Periode ist länger, Neunerzahlen, Schubfach"
               },
-              "typeHint": "Zahlenlücken mit Bedingung (verschieden), Tabelle mit Zahlenlücken, Auswahl",
+              "typeHint": "Vermutung, offene Zahlenlücken, Tabelle, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-zahl-neuner",
               "title": "Ist 0,999… gleich 1?",
-              "description": "Mit dem Abziehverfahren periodische Dezimalzahlen in Brüche verwandeln und damit zeigen, dass 0,999… genau 1 ist.",
+              "description": "Zwei Kinder streiten: Ist 0,999… gleich 1? Eine Zahl dazwischen suchen, umrechnen und ein Gegenargument prüfen.",
               "coverage": "new",
               "levels": {
                 "1": "Periode mit einer Ziffer",
                 "2": "Periode mit zwei Ziffern",
-                "3": "0,d999… ergibt eine endliche Dezimalzahl"
+                "3": "0,d999… und der Fehler im Gegenargument"
               },
-              "typeHint": "Zahlenlücken, Bruchfeld, Auswahl mit Rückmeldung",
+              "typeHint": "Vermutung, Zahlen- und Bruchlücken, Auswahl mit Rückmeldung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-zahl-achilles",
               "title": "Achilles und die Schildkröte",
-              "description": "Die Teilstrecken von Zeno berechnen, die Zeit des Einholens bestimmen und verstehen, warum unendlich viele Teilstrecken endlich lang sind.",
+              "description": "Zeno behauptet, Achilles hole die Schildkröte nie ein: Etappen am Zahlenstrahl, Einholzeit und der Denkfehler.",
               "coverage": "new",
               "levels": {
-                "1": "Teilstrecken, Einholzeit, Strecke",
-                "2": "dazu die Auswahl zu Zenos Behauptung",
-                "3": "wie viel fehlt nach vier Teilstrecken"
+                "1": "Etappen, Einholzeit, Denkfehler",
+                "2": "dazu die Länge aller Etappen als Bruch",
+                "3": "dazu: nach wie vielen Etappen unter 1 mm"
               },
-              "typeHint": "Tabelle mit Zahlenlücken, Zahlenlücken, Auswahl",
+              "typeHint": "Vermutung ohne Wertung, Bild, Zahlen- und Bruchlücken, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-zahl-koch",
               "title": "Die Koch-Schneeflocke",
-              "description": "Anzahl der Kanten, Umfang und Fläche der Kochschen Schneeflocke berechnen: unbegrenzter Umfang bei begrenzter Fläche.",
+              "description": "Passt ein unendlich langer Rand auf eine Postkarte? Die Schneeflocke zeichnen lassen, Umfang und Fläche untersuchen.",
               "coverage": "new",
               "levels": {
-                "1": "Kanten und Kantenlänge, Umfang nach Schritt 2 oder 3",
-                "2": "Umfang bis Schritt 3 oder 4, Faktor 4/3, unbegrenzt",
-                "3": "Fläche, Grenzwert 1,6"
+                "1": "Kanten, Rand, Faktor 4/3",
+                "2": "Rand bis Schritt 3, ab wann er groß wird",
+                "3": "Fläche bleibt im Kreis, Grenzwert"
               },
-              "typeHint": "Tabelle mit Zahlenlücken, Zahlenlücken, Auswahl",
+              "typeHint": "Vermutung ohne Wertung, Bild, Tabellen, Zahlenlücken, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-zahl-wurzel",
               "title": "Warum manche Wurzeln nicht rational sind",
-              "description": "Den Widerspruchsbeweis mit Lücken ergänzen: Aus Auswahllisten die passenden Terme und Wörter wählen.",
+              "description": "Den Widerspruchsbeweis ordnen und ergänzen und bei √4 die Stelle finden, an der er bricht.",
               "coverage": "new",
               "levels": {
-                "1": "√2, √3, √5 oder √7, zwei Lücken",
-                "2": "√2, √3, √5 oder √7, vier Lücken",
-                "3": "√3, √5, √7 oder √11, fünf Lücken"
+                "1": "Beweiszeilen ordnen",
+                "2": "Beweis mit Lücken, Gegenprobe √4",
+                "3": "Fehlersuche und eigenes Gegenbeispiel"
               },
-              "typeHint": "Auswahllücken im Beweistext",
+              "typeHint": "Vermutung, Sortieren, Auswahllücken, offene Zahl mit Bedingung",
               "digital": "gut",
               "entwurf": true
             },
@@ -4449,14 +4449,14 @@ export const klasse10: Book = {
             {
               "id": "spiel-zahl-folgenfaenger",
               "title": "Spiel: Folgenfänger",
-              "description": "Eine Folge wird als Punktreihe gezeigt. Lege die Linie y = g auf den Grenzwert und ein Band darum, das die Glieder einfängt. Die App färbt die Punkte im Band. Das Band zählt nur, wenn die Linie auf dem Grenzwert liegt.",
+              "description": "Zu sehen sind nur die ersten Glieder einer Folge. Bestimme den Grenzwert g aus dem Term und wirf ein Netz. Ein Fernglas prüft danach weit rechts. Das Netz zählt nur, wenn g der Grenzwert ist.",
               "coverage": "new",
               "levels": {
-                "1": "Bandbreite vorgegeben, Linie auf den Grenzwert und alle Glieder ab n = 20 ins Band",
-                "2": "Linie auf den Grenzwert, Bandbreite vorgegeben (bis ±0,01), kleinstes n finden, ab dem alle Glieder im Band liegen",
-                "3": "Band mit höchstens ±0,1 wählen oder erkennen, dass bei Folgen ohne Grenzwert kein schmales Band passt"
+                "1": "Netzbreite vorgegeben, Grenzwert finden und alle Glieder ab n = 20 ins Netz",
+                "2": "Grenzwert finden, Netzbreite vorgegeben (bis ±0,015), kleinstes n finden, ab dem alle Glieder im Netz liegen",
+                "3": "Netz mit höchstens der verlangten Breite wählen oder erkennen, dass bei Folgen ohne Grenzwert kein schmales Netz passt"
               },
-              "typeHint": "Spiel (Linie mit Schieber, Tippen ins Bild oder Plus und Minus, Bandbreite, Zahlfeld für n, Punktdiagramm der Folge), allein am Tablet",
+              "typeHint": "Spiel (Zahlfeld für g, Netzbreite, Zahlfeld für n, Punktdiagramm der Folge mit Fernglas), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }

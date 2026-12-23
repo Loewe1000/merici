@@ -6,9 +6,9 @@
 import type { BlockDef, Content, Inline, Rng, SelectGap } from "../types";
 import type { Draft } from "./util-k12-k2c";
 import { W, blk, text, tn, fmt, pick, retry, shuffle, N, selGap } from "./util-k12-k6";
-import { S, wl, mr, poolChoice } from "./util-knobel-k12b";
+import { S, wl, mr, poolChoice, vermute } from "./util-knobel-k12b";
+import { bellCoord } from "@schule/luecken/src/content/bell";
 import { roundDec, safeRound } from "./util-k12-k9";
-import { confWilson } from "./util-k12-k10";
 
 const tab = (head: Inline[][], rows: Inline[][][]): Content => ({ t: "table", head, rows });
 const dec = (v: number, d = 1): string => String(roundDec(v, d)).replace(".", ",");
@@ -17,70 +17,117 @@ const rg = (v: number, round: number, mistakes: ReturnType<typeof mr>[] = [], ex
 // ===========================================================================
 // knobel-sigma-rueckwaerts: Sigma-Regeln vorwärts und rückwärts
 
-const BETA: Record<number, number> = { 1: 68.3, 2: 95.4, 3: 99.7 };
 const CTX_S = [
   { what: "Eine Maschine füllt Beutel mit Mehl. Die Füllmenge in g", unit: "g", mus: [500, 1000, 250], sigmas: [2, 4, 5, 10] },
   { what: "Eine Abfüllanlage füllt Wasserflaschen. Die Füllmenge in ml", unit: "ml", mus: [500, 1000, 750], sigmas: [3, 5, 6, 10] },
   { what: "Eine Schraubenmaschine fertigt Bolzen. Die Länge in mm", unit: "mm", mus: [40, 60, 80], sigmas: [0.5, 1, 2] },
 ] as const;
 
+const CTX_2 = [
+  { ware: "Mehlbeutel", u: "g", L: 500 },
+  { ware: "Wasserflaschen", u: "ml", L: 750 },
+  { ware: "Zuckerpakete", u: "g", L: 1000 },
+] as const;
+
+/** Zwei Glocken mit verschiedener Streuung (gleiche Fläche unter beiden), Flächen unter der Mindestmenge L getönt */
+function zweiGlocken(L: number, muA: number, sA: number, muB: number, sB: number, u: string): Content {
+  const fn = (mu: number, s: number) => `${Math.round((sA / s) * 1000) / 1000}*exp(-0.5*((x-${mu})/${s})^2)`;
+  const xMin = L - 3 * sB, xMax = muB + 3 * sB;
+  const xStep = [1, 2, 5, 10].find((st) => (xMax - xMin) / st <= 38) ?? 20;
+  return {
+    t: "coord", xMin: Math.floor(xMin / xStep) * xStep, xMax: Math.ceil(xMax / xStep) * xStep, xStep, yMax: 1.2, yStep: 0.2, grid: false, yAxis: false, xLabel: u,
+    xTicks: [{ at: L, label: String(L) }, { at: muA, label: "μA" }, { at: muB, label: "μB" }].filter((t, i, arr) => arr.findIndex((o) => Math.abs(o.at - t.at) < (xMax - xMin) / 20) === i),
+    areas: [{ fn: fn(muA, sA), from: xMin, to: L, color: "accent" }, { fn: fn(muB, sB), from: xMin, to: L, color: "coral" }],
+    graphs: [{ fn: fn(muA, sA), color: "accent", label: "A" }, { fn: fn(muB, sB), color: "coral", label: "B" }],
+    vlines: [{ x: L }],
+  };
+}
+
+function maschinen(rng: Rng): Draft {
+  const { c, sA, sB, muA, muB } = retry(() => {
+    const c = pick(rng, CTX_2), sA = pick(rng, [2, 3, 4]), sB = pick(rng, [8, 10, 12]);
+    const muA = c.L + 2 * sA, muB = c.L + sB;
+    return muB - muA >= 2 ? { c, sA, sB, muA, muB } : null;
+  });
+  const fix = c.L + 2 * sB;
+  const intro = text(`Auf den ${c.ware === "Zuckerpakete" ? "Zuckerpaketen" : c.ware.endsWith("n") ? c.ware : c.ware + "n"} steht ${fmt(c.L)} ${c.u}. Maschine A füllt mit μ = ${fmt(muA)} ${c.u} und σ = ${sA} ${c.u}. Maschine B füllt mit μ = ${fmt(muB)} ${c.u} und σ = ${sB} ${c.u}. Die Füllmenge ist normalverteilt.`);
+  const bild = zweiGlocken(c.L, muA, sA, muB, sB, c.u);
+  const s0 = vermute(`Maschine B füllt im Mittel mehr ein. Welche Maschine liefert häufiger zu wenig, also unter ${fmt(c.L)} ${c.u}?`, ["Maschine A", "Maschine B", "Beide gleich oft"], "Wie weit liegen die Mindestmenge und μ auseinander, gemessen in σ?", [intro]);
+  const s1 = S(`Wie viel Prozent der ${c.ware} liegen bei jeder Maschine unter ${fmt(c.L)} ${c.u}? Nutze die Sigma-Regeln.`,
+    [intro, text("Maschine A ", N(2.3, [mr(4.6, "Das ist der Anteil außerhalb beider Seiten. Zu wenig liegt nur auf einer Seite.", 0)], { width: 5, signed: false, decimal: true, tolerance: 0.1 }), " %"), text("Maschine B ", N(15.9, [mr(31.7, "Das ist der Anteil außerhalb beider Seiten. Zu wenig liegt nur auf einer Seite.", 1)], { width: 5, signed: false, decimal: true, tolerance: 0.2 }), " %")],
+    "Wie viele σ liegt die Mindestmenge unter μ?", "Bestimme zuerst für jede Maschine den Abstand von μ zur Mindestmenge in σ. Danach hilft die Sigma-Regel und die Symmetrie.", [
+      W("Maschine A", `Die Mindestmenge liegt 2σ unter μ. 95,4 % liegen in μ ± 2σ.`, `(100\\,\\%-95{,}4\\,\\%):2=2{,}3\\,\\%`),
+      W("Maschine B", `Die Mindestmenge liegt 1σ unter μ. 68,3 % liegen in μ ± σ.`, `(100\\,\\%-68{,}3\\,\\%):2\\approx 15{,}9\\,\\%`),
+      { ...wl("Überraschung", "Maschine B füllt im Mittel mehr, liefert aber viel öfter zu wenig. Sie streut zu stark."), show: [bild] },
+    ]);
+  const s2 = S(`Maschine B soll neu eingestellt werden, damit sie genauso selten zu wenig liefert wie Maschine A. σ bleibt ${sB} ${c.u}. Welches μ braucht sie mindestens?`,
+    [bild, text("μ = ", N(fix, [mr(c.L + sB * 3, "Das wäre noch sicherer als A. Gesucht ist das kleinste μ.", 0), mr(c.L + 2 * sA, "Das ist μ von A. B streut aber viel stärker.", 0)].filter((m) => m.value !== fix), { width: 5, signed: false, unit: c.u }))],
+    "Bei A sind es 2σ bis zur Mindestmenge. Was heißt das für B?", "Die Mindestmenge muss bei B genauso viele σ unter μ liegen wie bei A. Rechne mit σ von B.", [
+      W("Gleicher Abstand in σ", "Auch bei B muss die Mindestmenge 2σ unter μ liegen.", `\\mu=${tn(c.L)}+2\\cdot ${sB}=${tn(fix)}`),
+      wl("Preis", `Dafür füllt B im Mittel ${fmt(fix - muA)} ${c.u} mehr ein als A. Eine kleine Streuung spart Material.`),
+    ]);
+  return { steps: [s0, s1, s2] };
+}
+
+const CTX_R = [
+  { what: "Eine Maschine füllt Beutel mit Mehl. Die Füllmenge", unit: "g", mus: [500, 1000, 250], ds: [6, 12, 30] },
+  { what: "Eine Abfüllanlage füllt Wasserflaschen. Die Füllmenge", unit: "ml", mus: [500, 1000, 750], ds: [6, 12, 30] },
+  { what: "Eine Schraubenmaschine fertigt Bolzen. Die Länge", unit: "mm", mus: [40, 60, 80], ds: [3, 6] },
+] as const;
+const EINE: Record<number, string> = { 1: "15,9", 2: "2,3", 3: "0,15" };
+const BEIDE: Record<number, string> = { 1: "31,7", 2: "4,6", 3: "0,3" };
+
+/** Stufe 1 rückwärts: Wie groß darf σ höchstens sein? Erst einseitig, dann beidseitig */
+function grenzSigma(rng: Rng): Draft {
+  const c = pick(rng, CTX_R);
+  const mu = pick(rng, c.mus), d = pick(rng, c.ds), u = c.unit;
+  const k = pick(rng, [1, 2, 3]), j = pick(rng, [1, 2, 3].filter((x) => x !== k));
+  const a = mu - d, b = mu + d;
+  const info = text(`${c.what} ist normalverteilt mit μ = ${fmt(mu)} ${u}. Die Streuung σ kann man an der Maschine einstellen.`);
+  const de = (x: number) => String(roundDec(x, 2)).replace(".", ",");
+  const bild = (s: number, beide: boolean) => bellCoord({ mu, sigma: s, ticks: [{ at: a, label: de(a) }, { at: mu, label: "μ" }, ...(beide ? [{ at: b, label: de(b) }] : [])], areas: [{ to: a, color: "coral" }, ...(beide ? [{ from: b, color: "coral" as const }] : [])], marks: beide ? [a, b] : [a], xLabel: u });
+  const s0 = vermute(`Höchstens ${EINE[k]} % sollen unter ${fmt(a)} ${u} liegen. Wie groß darf σ höchstens sein?`, [`${de(d)} ${u}`, `${de(d / 2)} ${u}`, `${de(d / 3)} ${u}`], "Je kleiner σ ist, desto schmaler ist die Glocke.", [info]);
+  const feld = (v: number, wrong: number[], row: number) => N(v, wrong.filter((w) => w !== v).map((w) => mr(w, "Mit diesem σ passt der Anteil nicht. Wie viele σ muss die Grenze von μ entfernt sein?", row)), { width: 5, signed: false, decimal: true });
+  const s1 = S(`Höchstens ${EINE[k]} % sollen unter ${fmt(a)} ${u} liegen. Bestimme das größte σ, das diese Forderung erfüllt.`,
+    [info, text("σ höchstens ", feld(d / k, [d, d / 2, d / 3], 1), ` ${u}`)],
+    "Zu welcher Sigma-Regel gehört dieser Anteil auf einer Seite?", "Verdopple den Anteil und ziehe ihn von 100 % ab. Die passende Regel sagt, wie viele σ zwischen der Grenze und μ liegen.", [
+      W("Sigma-Regel", `Unter μ − ${k}σ liegen etwa ${EINE[k]} %.`, `\\mu-${k}\\sigma=${tn(a)}`),
+      { ...W("σ", "Der Abstand von der Grenze zu μ verteilt sich auf so viele σ.", `\\sigma=\\frac{${tn(mu)}-${tn(a)}}{${k}}=${tn(d / k)}`), show: [bild(d / k, false)] },
+    ]);
+  const s2 = S(`Ein anderer Kunde verlangt, dass insgesamt höchstens ${BEIDE[j]} % außerhalb von ${fmt(a)} ${u} bis ${fmt(b)} ${u} liegen. Wie groß darf σ jetzt höchstens sein?`,
+    [info, text("σ höchstens ", feld(d / j, [d, d / 2, d / 3], 1), ` ${u}`)],
+    "Der Anteil gehört jetzt zu beiden Seiten zusammen. Welche Regel passt?", "Ziehe den Anteil von 100 % ab. Zu diesem Anteil in der Mitte gehört eine Sigma-Regel.", [
+      W("Sigma-Regel", `Außerhalb von μ ± ${j}σ liegen zusammen etwa ${BEIDE[j]} %.`, `${j}\\sigma=${tn(d)}`),
+      { ...W("σ", "Nach σ auflösen.", `\\sigma=\\frac{${tn(d)}}{${j}}=${tn(d / j)}`), show: [bild(d / j, true)] },
+    ]);
+  return { steps: [s0, s1, s2] };
+}
+
 function sigmaGen(level: 1 | 2 | 3) {
   return (rng: Rng): Draft => {
+    if (level === 1) return grenzSigma(rng);
+    if (level === 2) return maschinen(rng);
     const c = pick(rng, CTX_S);
     const mu = pick(rng, c.mus);
     const sigma = pick(rng, c.sigmas);
     const rng2 = (x: number) => roundDec(x, 2);
-    const k = level === 1 ? pick(rng, [1, 2, 3]) : level === 2 ? pick(rng, [2, 3]) : pick(rng, [1, 2]);
-    const beta = BETA[k];
     const u = c.unit;
-    const intro = (m: number, s: number | null) => text(`${c.what} ist normalverteilt${s !== null ? ` mit μ = ${fmt(m)} ${u} und σ = ${fmt(s)} ${u}` : ""}.`);
-    const steps = [];
-    if (level === 1) {
-      const lo = rng2(mu - k * sigma), hi = rng2(mu + k * sigma);
-      steps.push(S(`In welchem Bereich um μ liegen etwa ${dec(beta)} % der Werte? Gib die Grenzen an.`, [intro(mu, sigma), text("von ", N(lo, [mr(mu - sigma, k === 1 ? "" : `Das wäre μ − σ. Für ${dec(beta)} % ist der Bereich breiter.`, 0)].filter((m) => m.message), { width: 5 }), ` ${u} bis `, N(hi, [mr(mu + sigma, k === 1 ? "" : `Das wäre μ + σ. Für ${dec(beta)} % ist der Bereich breiter.`, 0)].filter((m) => m.message), { width: 5 }), ` ${u}`)],
-        `Die Sigma-Regeln ordnen jeder Breite eine Wahrscheinlichkeit zu. Wie viele σ zu jeder Seite von μ gehören zu ${dec(beta)} %?`,
-        `Für ${dec(beta)} % reicht der Bereich ${k} σ nach unten und ${k} σ nach oben von μ aus. Wie groß ist das in ${u}?`, [
-          W("Sigma-Regel", `Etwa ${dec(beta)} % der Werte liegen im Bereich μ ± ${k}σ.`, `\\left[\\mu-${k}\\sigma;\\ \\mu+${k}\\sigma\\right]`),
-          W("Grenzen", "Setze μ und σ ein.", `\\left[${tn(mu)}-${k}\\cdot ${tn(sigma)};\\ ${tn(mu)}+${k}\\cdot ${tn(sigma)}\\right]=\\left[${tn(lo)};\\ ${tn(hi)}\\right]`),
-        ]));
-      const tail = (100 - beta) / 2;
-      steps.push(S(`Wie viel Prozent der Werte liegen unter ${fmt(lo)} ${u}?`, [intro(mu, sigma), text("Anteil ", N(tail, [mr(100 - beta, "Das ist der Anteil außerhalb des Bereichs, auf beiden Seiten zusammen. Unter der unteren Grenze liegt nur eine Seite.", 1)], { width: 5, signed: false, decimal: true, tolerance: 0.1 }), " %")],
-        "Die Werte außerhalb des Bereichs verteilen sich auf zwei Seiten. Wie groß ist ihr Anteil insgesamt?", "Die Normalverteilung ist symmetrisch. Welcher Teil des Restes liegt links, welcher rechts?", [
-          W("Rest", `Außerhalb des Bereichs liegen ${dec(100 - beta, 1)} %.`, `100\\,\\%-${tn(beta)}\\,\\%=${tn(roundDec(100 - beta, 1))}\\,\\%`),
-          W("Eine Seite", "Wegen der Symmetrie liegt die Hälfte davon links.", `${tn(roundDec(100 - beta, 1))}\\,\\%:2=${tn(tail)}\\,\\%`),
-        ]));
-    } else if (level === 2) {
-      const lo = mu - k * sigma, hi = mu + k * sigma;
-      steps.push(S("Die Grenzen sind gegeben. Wie viele σ liegen die Grenzen von μ entfernt?", [intro(mu, sigma), text(`Gegeben ist der Bereich von ${fmt(lo)} ${u} bis ${fmt(hi)} ${u}.`), text("Abstand in σ ", N(k, [mr(hi - mu, "Das ist der Abstand in " + u + ". Gefragt ist, wie viele σ das sind.", 0)].filter((m) => m.value !== k), { width: 3, signed: false, decimal: true }))],
-        "Wie weit liegt die obere Grenze von μ entfernt? Wie oft passt σ in diesen Abstand?", "Teile den Abstand der Grenze von μ durch σ.", [
-          W("Abstand", "Die obere Grenze liegt so weit über μ.", `${tn(hi)}-${tn(mu)}=${tn(hi - mu)}`),
-          W("In σ", "Teile durch σ.", `${tn(hi - mu)}:${tn(sigma)}=${tn(k)}`),
-        ]));
-      steps.push(S(`Wie viel Prozent der Werte liegen in diesem Bereich? Nutze die Sigma-Regeln.`, [intro(mu, sigma), text(`Der Bereich ist ${fmt(lo)} ${u} bis ${fmt(hi)} ${u}.`), text("Anteil ", N(beta, [mr(BETA[k === 2 ? 1 : 2], `Das gehört zu ${k === 2 ? 1 : 2} σ. Hier sind es ${k} σ zu jeder Seite.`, 0)], { width: 5, signed: false, decimal: true, ...(k === 2 ? { tolerance: 0.5 } : {}) }), " %")],
-        "Welche der drei Sigma-Regeln passt zu dieser Zahl von σ?", "Die drei Regeln gehören zu einem, zwei und drei σ. Welche passt hier?", [
-          wl("Sigma-Regel", `Zu ${k} σ gehören etwa ${dec(beta)} %.`),
-        ]));
-      const sigNew = rng2(sigma * pick(rng, [0.5, 0.75]));
-      const t = rng2(3 * sigNew);
-      steps.push(S(`Die Maschine wird neu eingestellt. Jetzt sollen mindestens 99,7 % der Werte zwischen ${fmt(mu - t)} ${u} und ${fmt(mu + t)} ${u} liegen. Wie groß darf σ höchstens sein? Gib den größten erlaubten Wert an.`, [text(`μ bleibt ${fmt(mu)} ${u}.`), text("σ = ", N(sigNew, [mr(t, "Das wäre der Abstand der Grenze von μ. Für 99,7 % müssen drei σ in diesen Abstand passen.", 1)], { width: 5, signed: false, decimal: true, unit: u }))],
-        "Für 99,7 % brauchst du den Bereich μ ± 3σ. Er darf nicht über die Grenzen hinausragen. Wie weit liegt die obere Grenze von μ entfernt?", "Der Bereich μ ± 3σ muss innerhalb der Grenzen liegen. Wie groß darf σ also höchstens sein, wenn der Abstand von μ zur Grenze " + fmt(t) + " " + u + " beträgt?", [
-          W("Bedingung", "Der 3σ-Bereich darf nicht über die Grenzen hinausragen.", `3\\sigma\\le ${tn(t)}`),
-          W("Höchstens", "Teile durch 3.", `\\sigma\\le \\frac{${tn(t)}}{3}=${tn(sigNew)}`),
-        ]));
-    } else {
-      const lo = mu - k * sigma, hi = mu + k * sigma;
-      steps.push(S(`Das Gerät wird so eingestellt, dass etwa ${dec(beta)} % der Werte zwischen ${fmt(lo)} ${u} und ${fmt(hi)} ${u} liegen. Bestimme μ und σ.`, [text(`${c.what} ist normalverteilt.`), text("μ = ", N(mu, [], { width: 5 })), text("σ = ", N(sigma, [mr(hi - mu, `Das ist die halbe Breite des Bereichs. Sie entspricht ${k} σ, nicht einem σ.`, 1)].filter((m) => m.value !== sigma), { width: 5, signed: false, decimal: true }))],
-        "Die Normalverteilung ist symmetrisch. Wo liegt μ in Bezug auf die beiden Grenzen? Wie viele σ reichen zu jeder Seite?",
-        `Die Mitte der Grenzen ist μ. Von μ bis zu einer Grenze sind es ${k} σ.`, [
-          W("μ", "Der Bereich liegt symmetrisch um μ. Also ist μ die Mitte der beiden Grenzen.", `\\mu=\\frac{${tn(lo)}+${tn(hi)}}{2}=${tn(mu)}`),
-          W("σ", `Für ${dec(beta)} % reichen ${k} σ zu jeder Seite. Der Abstand von μ zur Grenze ist ${fmt(hi - mu)} ${u}.`, `\\sigma=\\frac{${tn(hi - mu)}}{${k}}=${tn(sigma)}`),
-        ]));
-      const lo3 = mu - 3 * sigma, hi3 = mu + 3 * sigma;
-      steps.push(S("Zwischen welchen Grenzen liegen bei derselben Einstellung etwa 99,7 % der Werte?", [text(`μ = ${fmt(mu)} ${u} und σ = ${fmt(sigma)} ${u}.`), text("von ", N(lo3, [mr(lo, `Das ist die Untergrenze für ${dec(beta)} %. Für 99,7 % ist der Bereich breiter.`, 0)], { width: 5 }), ` ${u} bis `, N(hi3, [mr(hi, `Das ist die Obergrenze für ${dec(beta)} %. Für 99,7 % ist der Bereich breiter.`, 0)], { width: 5 }), ` ${u}`)],
-        "Zu 99,7 % gehört μ ± 3σ.", "Rechne μ − 3σ und μ + 3σ aus.", [
-          W("Grenzen", "Für 99,7 % reichen drei σ zu jeder Seite von μ.", `\\left[${tn(mu)}-3\\cdot ${tn(sigma)};\\ ${tn(mu)}+3\\cdot ${tn(sigma)}\\right]=\\left[${tn(lo3)};\\ ${tn(hi3)}\\right]`),
-        ]));
-    }
+    const steps: Draft["steps"] = [];
+    // Zwei Angaben auf verschiedenen Seiten: μ liegt nicht in der Mitte
+    const [ku, ko] = pick(rng, [[2, 1], [1, 2], [3, 1], [1, 3], [3, 2], [2, 3]]);
+    const a = rng2(mu - ku * sigma), b = rng2(mu + ko * sigma);
+    const rand: Record<number, number> = { 1: 15.9, 2: 2.3, 3: 0.15 };
+    const de = (x: number) => String(x).replace(".", ",");
+    const info = text(`${c.what} ist normalverteilt. Etwa ${de(rand[ku])} % der Werte liegen unter ${fmt(a)} ${u} und etwa ${de(rand[ko])} % liegen über ${fmt(b)} ${u}.`);
+    steps.push(vermute("Wo liegt μ zwischen den beiden Grenzen?", [`näher bei ${fmt(a)} ${u}`, "genau in der Mitte", `näher bei ${fmt(b)} ${u}`], "Je weniger Werte jenseits einer Grenze liegen, desto weiter ist sie von μ entfernt.", [info]));
+    const mitte = rng2((a + b) / 2);
+    steps.push(S("Bestimme μ und σ.", [info, text("μ = ", N(mu, [mr(mitte, "Die Mitte wäre nur richtig, wenn auf beiden Seiten gleich viele Werte außerhalb lägen.", 0)], { width: 6, decimal: true })), text("σ = ", N(sigma, [mr(rng2((b - a) / 2), "So rechnest du, wenn beide Grenzen gleich weit von μ entfernt sind. Wie viele σ sind es auf jeder Seite?", 1)].filter((m) => m.value !== sigma), { width: 5, signed: false, decimal: true }))],
+      "Wie viele σ ist jede Grenze von μ entfernt? Die Sigma-Regeln helfen für jede Seite einzeln.",
+      "Verdopple den Anteil auf einer Seite und ziehe ihn von 100 % ab. So findest du die passende Sigma-Regel. Zähle dann die σ zwischen den beiden Grenzen.", [
+        W("Abstände in σ", `Zu ${de(rand[ku])} % auf einer Seite gehören ${ku}σ, zu ${de(rand[ko])} % gehören ${ko}σ.`, `${tn(a)}=\\mu-${ku}\\sigma,\\quad ${tn(b)}=\\mu+${ko}\\sigma`),
+        W("σ", `Zwischen den Grenzen liegen ${ku + ko} Standardabweichungen.`, `\\sigma=\\frac{${tn(b)}-${tn(a)}}{${ku + ko}}=${tn(sigma)}`),
+        { ...W("μ", "Von der unteren Grenze aus nach oben rechnen.", `\\mu=${tn(a)}+${ku}\\cdot ${tn(sigma)}=${tn(mu)}`), show: [bellCoord({ mu, sigma, ticks: [{ at: a, label: de(a) }, { at: mu, label: "μ" }, { at: b, label: de(b) }], areas: [{ to: a, color: "coral" }, { from: b, color: "coral" }], marks: [a, b], xLabel: u })] },
+      ]));
     return { steps };
   };
 }
@@ -101,8 +148,8 @@ function stichGen(level: 1 | 2 | 3) {
       "Ein Radiosender will den Anteil der Hörerinnen und Hörer schätzen, die eine bestimmte Sendung einschalten.",
       "Ein Verkehrsbetrieb will den Anteil der Fahrgäste schätzen, die ihr Ticket mit einer App kaufen.",
     ]);
-    const intro = text(`${context} Das 95-%-Konfidenzintervall wird mit der Näherungsformel h ± r mit r = 1,96 · √(h(1 − h) : n) bestimmt. Der Radius r ist die halbe Länge des Intervalls.`);
-    const steps = [];
+    const intro = text(`${context} Das 95-%-Konfidenzintervall ist näherungsweise h ± r mit dem Radius r = 1,96 · √(h(1 − h) : n).`);
+    const steps: Draft["steps"] = [];
     const nStep = (m: number, p0: number | null, withText: string) => {
       const nn = ceilN(Z95, p0 ?? 0.5, m);
       const mTxt = fmt(roundDec(m * 100, 1));
@@ -129,24 +176,29 @@ function stichGen(level: 1 | 2 | 3) {
           W("Radius", "Der Faktor 1,96 gehört zu 95 %.", `r=1{,}96\\cdot\\sqrt{\\frac{${tn(h)}\\cdot (1-${tn(h)})}{${n}}}\\approx ${tn(roundDec(r / 100, 4))}`),
           wl("Prozentpunkte", `${dec(r, 1)} Prozentpunkte.`),
         ]));
-      const n4 = 4 * n;
-      steps.push(S(`Die Stichprobe wird auf ${fmt(n4)} Personen vervierfacht, der Anteil bleibt gleich. Wie ändert sich der Radius?`, [poolChoice(rng, ["Er halbiert sich."], [
-        { text: "Er wird auf ein Viertel verkleinert.", message: "Der Radius hängt von der Wurzel aus n ab. Vervierfachen von n halbiert die Wurzel nur." },
-        { text: "Er bleibt gleich.", message: "Der Radius hängt von n ab. Mit größerem n wird er kleiner." },
-        { text: "Er wird nur um ein Viertel kleiner.", message: "Der Radius wächst mit 1 : √n. Dort steckt eine Wurzel, und die macht aus einem Faktor 4 den Faktor 2." },
-        { text: "Er wird auf ein Sechzehntel verkleinert.", message: "Rechne mit der Wurzel: Welchen Faktor ergibt √4?" },
-        { text: "Er verdoppelt sich.", message: "Mehr Personen machen das Intervall schmaler, nicht breiter." },
-      ])], "Wie geht n in die Formel für den Radius ein? Steht dort n selbst oder etwas anderes?", "Der Radius enthält die Wurzel aus n im Nenner. Wie ändert sich die Wurzel, wenn n vervierfacht wird?", [
-        wl("Wurzel", "Der Radius ist proportional zu 1 : √n. Vervierfachst du n, halbierst du die Wurzel im Nenner und damit den Radius."),
-      ]));
+      steps.push(S("Der Radius soll nur noch ein Drittel so groß sein, der Anteil bleibt gleich. Wie viele Personen braucht man dann? Du kommst ohne die lange Rechnung aus.",
+        [intro, text(`bisher ${fmt(n)} Personen, neu `, N(9 * n, [mr(3 * n, "Prüfe das: Mit dreimal so vielen Personen schrumpft der Radius nur durch die Wurzel aus 3.", 0), mr(6 * n, "Prüfe das: Die Wurzel aus 6 ist noch nicht 3.", 0)], { width: 6, signed: false }), " Personen")],
+        "Wie geht n in die Formel für den Radius ein? Steht dort n selbst oder etwas anderes?", "Der Radius enthält die Wurzel aus n im Nenner. Welche Zahl hat die Wurzel 3?", [
+          W("Wurzel", "Der Radius ist proportional zu 1 durch die Wurzel aus n. Für ein Drittel muss die Wurzel dreimal so groß werden.", `\\sqrt{9\\cdot ${n}}=3\\cdot\\sqrt{${n}}`),
+          wl("Ergebnis", `Man braucht neunmal so viele, also ${fmt(9 * n)} Personen. Genauigkeit ist teuer.`),
+        ]));
       const m1 = pick(rng, [0.04, 0.05]);
       steps.push(nStep(m1, null, `Das Intervall soll nun höchstens einen Radius von ${fmt(m1 * 100)} Prozentpunkten haben. Wie groß muss die Stichprobe mindestens sein, wenn man den Anteil nicht kennt und mit h = 0,5 rechnet?`));
     } else {
       const m = pick(rng, level === 2 ? [0.01, 0.015, 0.02, 0.025, 0.03, 0.04, 0.05] : [0.02, 0.025, 0.03, 0.04, 0.05]);
       const mTxt = fmt(roundDec(m * 100, 1));
       const stepN = nStep(m, null, `Das Konfidenzintervall soll einen Radius von höchstens ${mTxt} Prozentpunkten haben. Wie groß muss die Stichprobe mindestens sein, wenn man über den Anteil nichts weiß und deshalb mit h = 0,5 rechnet?`);
-      steps.push(stepN);
       if (level === 2) {
+        const ort = pick(rng, [["Kassel", "rund 200 000"], ["Goslar", "rund 50 000"], ["Münster", "rund 320 000"], ["Oldenburg", "rund 170 000"]]);
+        steps.push(vermute(`Eine Umfrage soll in ${ort[0]} (${ort[1]} Einwohner) und in ganz Deutschland (84 Millionen) gleich genau sein. Wie viel mehr Leute muss man in Deutschland fragen?`,
+          ["viele hundert Mal so viele", "etwas mehr", "genauso viele"], "Kommt die Einwohnerzahl in der Formel vor?"));
+        steps.push(stepN);
+        const nn = ceilN(Z95, 0.5, m);
+        steps.push(S(`Wie viele Personen braucht die Umfrage in ganz Deutschland für denselben Radius von ${mTxt} ${mTxt === "1" ? "Prozentpunkt" : "Prozentpunkten"}?`, [intro, text("n = ", N(nn, [mr(nn * 500, "Du hast mit der Einwohnerzahl hochgerechnet. Steht sie in der Formel für den Radius?", 0)], { width: 9, signed: false }))],
+          "Welche Größen stehen in der Formel für den Radius?", "In der Formel stehen der Radius, h und n. Von der Größe der Gesamtbevölkerung steht dort nichts.", [
+            W("Formel", "Der Radius hängt nur von h und n ab, nicht von der Größe der Bevölkerung.", `r=1{,}96\\cdot\\sqrt{\\frac{h\\,(1-h)}{n}}`),
+            wl("Überraschung", `Man fragt in Deutschland genauso viele, nämlich ${fmt(nn)}. Wichtig ist nur, dass die Auswahl zufällig ist.`),
+          ]));
         steps.push(S("Warum rechnet man ohne Vorwissen mit h = 0,5?", [poolChoice(rng, ["Dort ist h(1 − h) am größten. Dann reicht die Stichprobe in jedem Fall."], [
           { text: "Weil der wahre Anteil in der Praxis fast immer bei 50 % liegt und die Rechnung dann am genauesten ist.", message: "Der wahre Anteil kann beliebig sein. Man rechnet mit 0,5, weil das der ungünstigste Fall ist." },
           { text: "Weil bei h = 0,5 die Wurzel im Ausdruck für den Radius verschwindet und alles einfacher wird.", message: "Die Wurzel verschwindet nicht. Bei h = 0,5 ist h(1 − h) am größten." },
@@ -159,16 +211,26 @@ function stichGen(level: 1 | 2 | 3) {
           wl("Größtes Produkt", "Das Produkt h · (1 − h) ist bei h = 0,5 am größten. Dann ist die Streuung und damit das nötige n am größten."),
         ]));
       } else {
+        steps.push(stepN);
         const p0 = pick(rng, [0.1, 0.2, 0.3]);
         steps.push(nStep(m, p0, `Aus einer früheren Umfrage weiß man, dass der Anteil bei etwa ${dec(p0 * 100, 0)} % liegt. Wie groß muss die Stichprobe jetzt mindestens sein, damit der Radius höchstens ${mTxt} Prozentpunkte beträgt?`));
-        steps.push(S("Warum reicht mit Vorwissen eine kleinere Stichprobe?", [poolChoice(rng, ["Weil h(1 − h) bei Anteilen nahe 0 oder 1 kleiner als 0,25 ist.", "Weil h(1 − h) bei Anteilen nahe 0 oder 1 deutlich unter 0,25 liegt.", "Weil bei Anteilen nahe 0 oder 1 das Produkt h(1 − h) klein ist."], [
-          { text: "Weil der Anteil unter 50 % liegt, braucht man weniger Personen.", message: "Entscheidend ist nicht, ob der Anteil unter 50 % liegt, sondern wie weit er von 0,5 entfernt ist. 0,7 und 0,3 verlangen gleich große Stichproben." },
-          { text: "Weil das Konfidenzniveau mit Vorwissen von 95 % auf 90 % gesenkt werden darf.", message: "Das Konfidenzniveau bleibt 95 %. Es ändert sich nur das Produkt h(1 − h) in der Formel." },
-          { text: "Weil der vermutete Anteil das Intervall automatisch zu einer Seite verschiebt.", message: "Die Lage des Intervalls hängt von h ab, nicht von n. Für n zählt die Länge, also h(1 − h)." },
-          { text: "Weil bei einem kleinen Anteil weniger Personen überhaupt antworten.", message: "Die Zahl der Antwortenden wird vorgegeben und nicht kleiner. Es geht um die Rechnung für n." },
-        ])], "Berechne h(1 − h) für den vermuteten Anteil und vergleiche mit 0,25.", "Je weiter der Anteil von 0,5 entfernt ist, desto kleiner wird h(1 − h).", [
-          wl("Streuung", "Ein Anteil nahe 0 oder 1 streut weniger als ein Anteil nahe 0,5. Das spart Stichprobe."),
-        ]));
+        const np = ceilN(Z95, p0, m);
+        const t = retry(() => {
+          const hr = Math.round(pick(rng, [p0 / 2, p0 + 0.15, 0.5]) * 100) / 100;
+          const r = Z95 * Math.sqrt((hr * (1 - hr)) / np) * 100;
+          return safeRound(r, 2) && Math.abs(r - m * 100) > 0.05 ? { hr, r } : null;
+        });
+        const haelt = t.r <= m * 100;
+        const hrTxt = `${fmt(Math.round(t.hr * 100))} %`;
+        const lage = `Du befragst ${fmt(np)} Personen, so viele wie mit dem Vorwissen berechnet. Heraus kommt aber h = ${hrTxt}.`;
+        steps.push(vermute("Hält dein Intervall dann trotzdem die Vorgabe für den Radius ein?", ["Ja, die Vorgabe wird eingehalten.", "Nein, der Radius ist jetzt zu groß."], "War die Planung für jeden Anteil sicher?", [text(`${lage} Die Vorgabe war höchstens ${mTxt} Prozentpunkte.`)]));
+        const opts = ["hält die Vorgabe ein", "ist zu groß"];
+        steps.push(S("Prüfe es. Berechne den Radius in Prozentpunkten und runde auf zwei Stellen.",
+          [intro, text(lage), text("r = ", rg(t.r, 2), " Prozentpunkte"), text("Der Radius ", selGap(opts, haelt ? 0 : 1, haelt ? { 1: `Vergleiche deinen Wert mit ${mTxt} Prozentpunkten.` } : { 0: `Vergleiche deinen Wert mit ${mTxt} Prozentpunkten.` }), ".")],
+          "Welches h und welches n gehören jetzt in die Formel?", "Setze den neuen Anteil und die geplante Personenzahl in die Formel für r ein.", [
+            W("Radius", "Mit dem neuen Anteil und dem geplanten n.", `r=1{,}96\\cdot\\sqrt{\\frac{${tn(t.hr)}\\cdot ${tn(roundDec(1 - t.hr, 2))}}{${np}}}\\approx ${tn(roundDec(t.r / 100, 4))}`),
+            wl("Folge", haelt ? `Der Anteil liegt noch weiter von 50 % weg als gedacht. Er streut weniger, die Vorgabe wird eingehalten.` : `Der Anteil liegt näher an 50 % als gedacht. Er streut stärker, die Vorgabe wird verfehlt. Wer mit Vorwissen spart, trägt dieses Risiko.`),
+          ]));
       }
     }
     return { steps };
@@ -178,172 +240,237 @@ function stichGen(level: 1 | 2 | 3) {
 // ===========================================================================
 // knobel-konfidenz-aussage: Was sagt ein Konfidenzintervall?
 
+/** 40 Konfidenzintervalle untereinander mit einer Linie beim wahren Anteil; genau `fehl` verfehlen ihn */
+function intervallBild(rng: Rng, p: number, n: number, z: number, fehl: number): Content {
+  const se = Math.sqrt((p * (1 - p)) / n) * 100, r = z * se, pp = p * 100;
+  const verfehlt = shuffle(rng, Array.from({ length: 40 }, (_, i) => i < fehl));
+  const hs = verfehlt.map((f) => {
+    const u = f ? z * 1.12 + rng() * 0.7 : (rng() - rng()) * z * 0.85;
+    const sgn = f ? (rng() < 0.5 ? -1 : 1) : 1;
+    return pp + sgn * u * se;
+  });
+  const half = Math.ceil((z * 1.12 + 0.7 + z) * se) + 1;
+  const xStep = [1, 2, 5].find((st) => (2 * half) / st <= 36) ?? 10;
+  const xMin = Math.floor((pp - half) / xStep) * xStep, xMax = Math.ceil((pp + half) / xStep) * xStep;
+  const rd = (v: number) => Math.round(v * 100) / 100;
+  return {
+    t: "coord", xMin, xMax, xStep, yMax: 42, yStep: 2, grid: false, yAxis: false, xLabel: "%",
+    xTicks: [{ at: rd(pp), label: "p" }],
+    lines: hs.map((h, i) => ({ points: [[rd(h - r), i + 1], [rd(h + r), i + 1]] as [number, number][], color: "accent" as const })),
+    dots: hs.map((h, i) => [rd(h), i + 1] as [number, number]),
+    vlines: [{ x: rd(pp), solid: true, color: "coral" }],
+  };
+}
+
+/** Stufe 3: Zwei Umfragen, deren Intervalle sich überlappen, und die Stichprobe, ab der sie es nicht mehr tun */
+function vergleich(rng: Rng): Draft {
+  const d = retry(() => {
+    const n = pick(rng, [200, 400, 500, 600, 800, 1000]), hB = pick(rng, [0.25, 0.3, 0.35, 0.4, 0.45, 0.5]), diff = pick(rng, [2, 3, 4, 5]);
+    const hA = Math.round(hB * 100 + diff) / 100;
+    const sA = Math.sqrt(hA * (1 - hA)), sB = Math.sqrt(hB * (1 - hB));
+    const rA = (Z95 * sA) / Math.sqrt(n), rB = (Z95 * sB) / Math.sqrt(n);
+    const exakt = ((Z95 * (sA + sB)) / (hA - hB)) ** 2;
+    const grenzen = [hA - rA, hA + rA, hB - rB, hB + rB].map((x) => x * 100);
+    const ganz = (x: number) => Math.abs(x - Math.round(x)) < 1e-6;
+    return ganz(n * hA) && ganz(n * hB) && hB + rB - (hA - rA) > 0.005 && exakt > 1.2 * n && grenzen.every((x) => safeRound(x, 1)) ? { n, hA, hB, sA, sB, rA, rB, exakt, grenzen } : null;
+  });
+  const { n, hA, hB, sA, sB, rA, rB, exakt, grenzen: [loA, hiA, loB, hiB] } = d;
+  const nMin = Math.ceil(exakt);
+  const sit = text(`Zwei getrennte Umfragen befragen je ${fmt(n)} Personen. In Nordstadt nutzen ${dec(hA * 100, 0)} % eine Bus-App, in Südstadt ${dec(hB * 100, 0)} %. Für jede Stadt ist das 95-%-Konfidenzintervall näherungsweise h ± r mit r = 1,96 · √(h(1 − h) : n).`);
+  const s0 = vermute("Kann der wahre Anteil in Südstadt trotzdem größer sein als in Nordstadt?", ["Nein, Nordstadt liegt vorne.", "Ja, das kann gut sein.", "Dazu kann man gar nichts sagen."], "Wie genau ist jede der beiden Zahlen?", [sit]);
+  const s1 = S("Berechne beide 95-%-Konfidenzintervalle in Prozent. Runde auf eine Dezimale.", [sit, text("Nordstadt: von ", rg(loA, 1), " % bis ", rg(hiA, 1), " %"), text("Südstadt: von ", rg(loB, 1), " % bis ", rg(hiB, 1), " %")],
+    "Berechne für jede Stadt zuerst den Radius r.", "Setze h als Dezimalzahl ein. Ziehe r von h ab und addiere r zu h.", [
+      W("Nordstadt", "Radius, dann die Grenzen.", `r\\approx ${tn(roundDec(rA, 4))}:\\quad \\left[${tn(roundDec(loA, 1))}\\,\\%;\\ ${tn(roundDec(hiA, 1))}\\,\\%\\right]`),
+      W("Südstadt", "Radius, dann die Grenzen.", `r\\approx ${tn(roundDec(rB, 4))}:\\quad \\left[${tn(roundDec(loB, 1))}\\,\\%;\\ ${tn(roundDec(hiB, 1))}\\,\\%\\right]`),
+    ]);
+  const s2 = S("Was folgt aus den beiden Intervallen?", [poolChoice(rng, ["Die Intervalle überlappen. Auch ein Vorsprung von Südstadt passt noch zu den Daten.", "Sie überlappen, deshalb ist ein Vorsprung von Südstadt nicht ausgeschlossen."], [
+    { text: "Nordstadt liegt sicher vorne, denn dort wurde in der Umfrage der größere Anteil gemessen.", message: "Die gemessenen Anteile schwanken von Stichprobe zu Stichprobe. Schau auf die Intervalle." },
+    { text: "Jedes Intervall enthält sicher seinen wahren Anteil, also liegt Nordstadt vorne.", message: "Sicher ist das nicht. Und selbst dann gäbe es Werte, die in beiden Intervallen liegen." },
+    { text: "Südstadt liegt in Wahrheit mit genau 50 % Wahrscheinlichkeit vorne.", message: "So eine Wahrscheinlichkeit liefern die Intervalle nicht." },
+    { text: "Beide Städte haben damit nachweislich genau denselben Anteil.", message: "Überlappen heißt nur, dass man den Unterschied nicht sicher erkennt. Gleich müssen die Anteile nicht sein." },
+  ])], "Gibt es Werte, die in beiden Intervallen liegen?", "Überlege, ob der Anteil in Südstadt größer sein kann als der in Nordstadt, wenn beide in ihrem Intervall liegen.", [
+    wl("Überlappung", `Die Intervalle haben gemeinsame Werte. Die Daten reichen nicht, um Nordstadt sicher vorne zu sehen.`),
+  ]);
+  const s3 = S("Wie viele Personen müsste man in jeder Stadt mindestens befragen, damit sich die Intervalle nicht mehr überlappen? Nimm an, dass die gemessenen Anteile gleich bleiben.",
+    [sit, text("n mindestens ", N(nMin, [mr(Math.ceil(((Z95 * sA) / (hA - hB)) ** 2), "Du hast nur einen Radius berücksichtigt. Zwischen den Anteilen müssen beide Platz finden.", 0)], { width: 6, signed: false, relTolerance: 0.01 }))],
+    "Wie groß dürfen die beiden Radien zusammen höchstens sein?", "Die Summe der beiden Radien muss kleiner als der Abstand der Anteile sein. Löse nach der Wurzel aus n auf und quadriere.", [
+      W("Bedingung", "Beide Radien zusammen passen in den Abstand der Anteile.", `\\frac{1{,}96\\cdot (${tn(roundDec(sA, 4))}+${tn(roundDec(sB, 4))})}{\\sqrt{n}}<${tn(roundDec(hA - hB, 2))}`),
+      W("Auflösen", "Nach n umstellen und aufrunden.", `n>\\left(\\frac{1{,}96\\cdot ${tn(roundDec(sA + sB, 4))}}{${tn(roundDec(hA - hB, 2))}}\\right)^{2}\\approx ${tn(roundDec(exakt, 1))}`),
+      wl("Ergebnis", `Man braucht in jeder Stadt etwa ${fmt(nMin)} Personen.`),
+    ]);
+  return { steps: [s0, s1, s2, s3] };
+}
+
 function konfGen(level: 1 | 2 | 3) {
   return (rng: Rng): Draft => {
-    // Stufe 1: Näherungsformel h ± r. Stufe 2 und 3: exaktes Intervall, die Grenzen sind die Lösungen p von
-    // p ± 1,96 · √(p(1 − p) : n) = h (Gleichungslöser des GTR). Die Näherung ist dort ein typischer Fehler mit eigener Meldung.
-    const exakt = level >= 2;
-    const { n, h, lo, hi, r, alo, ahi } = retry(() => {
+    const { n, h, lo, hi, r } = retry(() => {
       const n = pick(rng, [150, 200, 250, 300, 400, 500, 600, 800, 1000, 1200]);
       const h = pick(rng, [0.25, 0.3, 0.35, 0.4, 0.45, 0.55, 0.6, 0.65, 0.7]);
       const r = Z95 * Math.sqrt((h * (1 - h)) / n);
-      const alo = (h - r) * 100, ahi = (h + r) * 100;
-      const w = confWilson(h, n, Z95);
-      const lo = exakt ? w.lo * 100 : alo, hi = exakt ? w.hi * 100 : ahi;
-      return Number.isInteger(Math.round(n * h * 1e6) / 1e6) && safeRound(lo, 1) && safeRound(hi, 1) ? { n, h, lo, hi, r, alo, ahi } : null;
+      const lo = (h - r) * 100, hi = (h + r) * 100;
+      return Number.isInteger(Math.round(n * h * 1e6) / 1e6) && safeRound(lo, 1) && safeRound(hi, 1) ? { n, h, lo, hi, r } : null;
     });
-    const naeh = "Das ist die Näherung mit h unter der Wurzel. Exakt steht dort das gesuchte p: Löse die Gleichung mit dem Gleichungslöser.";
-    const sit = exakt
-      ? text(`In einer Umfrage unter ${fmt(n)} zufällig ausgewählten Personen sagen ${dec(h * 100, 0)} %, dass sie ein bestimmtes Produkt nutzen. Das 95-%-Konfidenzintervall für den Anteil p in der Gesamtbevölkerung enthält alle p, mit denen h verträglich ist. Seine Grenzen sind die Lösungen der Gleichungen p − 1,96 · √(p(1 − p) : n) = h und p + 1,96 · √(p(1 − p) : n) = h.`)
-      : text(`In einer Umfrage unter ${fmt(n)} zufällig ausgewählten Personen sagen ${dec(h * 100, 0)} %, dass sie ein bestimmtes Produkt nutzen. Das 95-%-Konfidenzintervall für den Anteil p in der Gesamtbevölkerung wird näherungsweise mit h ± r berechnet, wobei r = 1,96 · √(h(1 − h) : n) der Radius ist.`);
-    const steps = [];
-    if (exakt) {
-      steps.push(S("Bestimme das 95-%-Konfidenzintervall exakt mit dem Gleichungslöser deines Geräts. Gib die Grenzen in Prozent an und runde auf eine Dezimale.", [sit, text("von ", rg(lo, 1, roundDec(alo, 1) !== roundDec(lo, 1) ? [mr(alo, naeh, 0)] : []), " % bis ", rg(hi, 1, roundDec(ahi, 1) !== roundDec(hi, 1) ? [mr(ahi, naeh, 1)] : []), " %")],
-        "Welche Gleichung gehört zur oberen Grenze, welche zur unteren? Setze n und h ein.", `Gib p + 1,96 · √(p(1 − p) : ${n}) = ${dec(h, 2)} in den Gleichungslöser ein. Wo musst du für die andere Grenze das Vorzeichen ändern?`, [
-          W("Untere Grenze", "Für die untere Grenze p liegt h am oberen Rand des Prognoseintervalls von p.", `p+1{,}96\\cdot\\sqrt{\\frac{p\\,(1-p)}{${n}}}=${tn(h)}\\ \\Rightarrow\\ p\\approx ${tn(roundDec(lo / 100, 3))}`),
-          W("Obere Grenze", "Für die obere Grenze p liegt h am unteren Rand des Prognoseintervalls von p.", `p-1{,}96\\cdot\\sqrt{\\frac{p\\,(1-p)}{${n}}}=${tn(h)}\\ \\Rightarrow\\ p\\approx ${tn(roundDec(hi / 100, 3))}`),
-          wl("Vergleich mit der Näherung", `Die Näherung h ± 1,96 · √(h(1 − h) : n) ergibt etwa ${dec(alo)} % bis ${dec(ahi)} %. Bei großem n liegen beide nah beieinander.`),
-        ]));
-    } else {
-    steps.push(S("Berechne das 95-%-Konfidenzintervall für den Anteil p in Prozent. Runde auf eine Dezimale.", [sit, text("von ", rg(lo, 1), " % bis ", rg(hi, 1), " %")],
+    const sit = text(`In einer Umfrage unter ${fmt(n)} zufällig ausgewählten Personen sagen ${dec(h * 100, 0)} %, dass sie ein bestimmtes Produkt nutzen. Das 95-%-Konfidenzintervall für den Anteil p ist näherungsweise h ± r mit r = 1,96 · √(h(1 − h) : n).`);
+    const rights = ["Das Verfahren liefert auf lange Sicht in etwa 95 % der Fälle ein Intervall, das p enthält.", "Von sehr vielen so berechneten Intervallen enthalten etwa 95 % den festen Wert p."];
+    const wrongs: { text: string; message: string }[] = [
+      { text: `Der wahre Anteil p liegt mit 95 % Wahrscheinlichkeit zwischen ${dec(lo)} % und ${dec(hi)} %.`, message: "p ist eine feste Zahl. Zufällig sind die Grenzen. Die 95 % gehören zum Verfahren, nicht zu diesem einen Intervall." },
+      { text: `95 % aller Personen haben einen Wert zwischen ${dec(lo)} % und ${dec(hi)} %.`, message: "Jede Person hat Ja oder Nein gesagt. Das Intervall schätzt den Anteil in der Bevölkerung." },
+      { text: `Die nächste Umfrage liefert mit 95 % Wahrscheinlichkeit einen Anteil zwischen ${dec(lo)} % und ${dec(hi)} %.`, message: "Das Intervall sagt nichts direkt über eine neue Umfrage. Gesucht wird der feste Anteil p." },
+      { text: `Das berechnete Intervall trifft p, denn mit 95 % Sicherheit ist die Umfrage in allem richtig.`, message: "Ein einzelnes Intervall trifft p oder nicht. Die 95 % beschreiben, wie oft das Verfahren trifft." },
+    ];
+    const lese = (frage: string, bild: Content[] = []) => S(frage, [...bild, poolChoice(rng, rights, wrongs)],
+      "Denke an viele Umfragen mit jeweils eigener Stichprobe. Was verändert sich, was bleibt gleich?", "Der wahre Anteil p ist eine feste Zahl. Das Intervall wird aus der Stichprobe berechnet und wechselt von Umfrage zu Umfrage.", [
+        wl("Lesart", "Das Intervall schwankt von Umfrage zu Umfrage, p bleibt fest. Das Verfahren ist so gebaut, dass etwa 95 % der Intervalle p enthalten."),
+      ]);
+    const rechne = S("Berechne das 95-%-Konfidenzintervall für den Anteil p in Prozent. Runde auf eine Dezimale.", [sit, text("von ", rg(lo, 1), " % bis ", rg(hi, 1), " %")],
       "Das Intervall hat die Form h ± r. Wie berechnest du den Radius r mit dem Faktor 1,96?", "Berechne r = 1,96 · √(h(1 − h) : n). Ziehe r von h ab und addiere r zu h. Rechne dann in Prozent um.", [
         W("Radius", "Faktor 1,96 für 95 %.", `r=1{,}96\\cdot\\sqrt{\\frac{${tn(h)}\\cdot (1-${tn(h)})}{${n}}}\\approx ${tn(roundDec(r, 4))}`),
         W("Intervall", "Ziehe r von h ab und addiere r.", `\\left[${tn(h)}-${tn(roundDec(r, 4))};\\ ${tn(h)}+${tn(roundDec(r, 4))}\\right]\\approx\\left[${tn(roundDec(lo / 100, 3))};\\ ${tn(roundDec(hi / 100, 3))}\\right]`),
-      ]));
+      ]);
+    if (level === 1) return { steps: [vermute(`Wie weit kann der wahre Anteil vom gemessenen Anteil ${dec(h * 100, 0)} % entfernt sein, wenn man nur ${fmt(n)} Personen fragt?`, ["etwa 1 Prozentpunkt", "etwa 5 Prozentpunkte", "etwa 15 Prozentpunkte"], "Schätze, bevor du rechnest.", [sit]), rechne, lese("Wie liest man ein 95-%-Konfidenzintervall richtig?")] };
+    if (level === 2) {
+      const p = pick(rng, [0.3, 0.4, 0.5, 0.6]), m = pick(rng, [100, 200, 400]);
+      const S0 = pick(rng, [{ niveau: "80 %", z: 1.282, fehl: 8 }, { niveau: "90 %", z: 1.645, fehl: 4 }, { niveau: "95 %", z: 1.96, fehl: 2 }]);
+      const bild = intervallBild(rng, p, m, S0.z, S0.fehl);
+      const s1 = S("Jede Linie ist das Konfidenzintervall aus einer anderen Umfrage, alle mit demselben Verfahren. Die senkrechte Linie ist der wahre Anteil p. Wie viele Intervalle verfehlen p?",
+        [bild, text("Anzahl ", N(S0.fehl, [mr(40 - S0.fehl, "Das ist die Zahl der Intervalle, die p enthalten. Gefragt sind die, die p verfehlen.", 0)], { width: 3, signed: false }), " von 40")],
+        "Ein Intervall verfehlt p, wenn es die senkrechte Linie nicht berührt.", "Gehe die Linien von unten nach oben durch und zähle die, die ganz links oder ganz rechts von p liegen.", [
+          W("Zählen", `${S0.fehl} Intervalle liegen ganz neben p.`, `\\frac{${S0.fehl}}{40}=${tn(S0.fehl / 40)}`),
+        ]);
+      const opts = ["80 %", "90 %", "95 %", "99 %"];
+      const s2 = S("Welches Niveau hatte das Verfahren vermutlich?", [bild, text("Niveau ", selGap(opts, opts.indexOf(S0.niveau), Object.fromEntries(opts.map((o, i) => [i, `Bei ${o} würden von 40 Intervallen im Mittel ${fmt(Math.round(40 * (1 - Number.parseInt(o, 10) / 100) * 10) / 10)} den Wert p verfehlen. Vergleiche mit deiner Zählung.`]))))],
+        "Welcher Anteil der Intervalle enthält p?", "Rechne den Anteil der Intervalle aus, die p enthalten, und vergleiche mit den Niveaus.", [
+          W("Anteil der Treffer", "Die Intervalle mit p darin, geteilt durch alle.", `\\frac{${40 - S0.fehl}}{40}=${tn((40 - S0.fehl) / 40)}`),
+          wl("Niveau", `Das passt zu ${S0.niveau}. Weil 40 Intervalle nur eine Stichprobe von Verfahren sind, ist das eine Schätzung.`),
+        ]);
+      return { steps: [s1, s2, lese(`Jetzt machst du selbst eine Umfrage. Ihr 95-%-Konfidenzintervall geht von ${dec(lo)} % bis ${dec(hi)} %. Den Anteil p kennst du nicht. Was weißt du über dieses Intervall?`)] };
     }
-    const rights = ["Etwa 95 % aller so berechneten Intervalle überdecken den wahren Anteil p.", "Bei vielen Umfragen überdecken etwa 95 % der Intervalle den festen Wert p."];
-    const wrongs: { text: string; message: string }[] = [
-      { text: `95 % aller Personen haben einen Wert zwischen ${dec(lo)} % und ${dec(hi)} %.`, message: "Hier geht es nicht um die einzelnen Personen. Jede Person hat Ja oder Nein gesagt. Das Intervall schätzt den Anteil in der Gesamtbevölkerung." },
-      { text: `In der nächsten Umfrage liegt der Anteil mit 95 % Wahrscheinlichkeit zwischen ${dec(lo)} % und ${dec(hi)} %.`, message: "Das Intervall sagt nichts direkt über eine neue Umfrage. Gesucht wird der feste Anteil p in der Gesamtbevölkerung." },
-      { text: "Mit 95 % Wahrscheinlichkeit stimmt die Umfrage in jedem Punkt.", message: "Das Intervall sagt nichts über Fehler der Umfrage, etwa durch ungeeignete Auswahl. Es beschreibt nur die zufällige Schwankung." },
-      { text: `Der wahre Anteil p liegt mit 95 % Wahrscheinlichkeit zwischen ${dec(lo)} % und ${dec(hi)} %.`, message: "p ist eine feste Zahl, zufällig sind die Grenzen des Intervalls. Die 95 % gehören zum Verfahren, nicht zu diesem einen Intervall." },
-      { text: `Der wahre Anteil p liegt zu 95 % im Intervall [${dec(lo)}; ${dec(hi)}], zu 5 % darüber oder darunter.`, message: "p liegt entweder im Intervall oder nicht. Die 5 % beschreiben, wie oft das Verfahren p verfehlt." },
-    ];
-    const readingChoice = () => poolChoice(rng, rights, wrongs);
-    if (level === 1) {
-      steps.push(S("Wie liest man ein 95-%-Konfidenzintervall richtig?", [readingChoice()],
-        "Denke an viele Umfragen mit jeweils eigener Stichprobe. Was verändert sich von Umfrage zu Umfrage, was bleibt gleich?", "Der wahre Anteil p ist eine feste Zahl. Das Intervall wird aus der Stichprobe berechnet und ändert sich von Umfrage zu Umfrage.", [
-          wl("Lesart", "Das Intervall hängt von der Stichprobe ab und schwankt von Umfrage zu Umfrage. Der wahre Anteil bleibt fest. Das Verfahren ist so gebaut, dass etwa 95 % der Intervalle den wahren Anteil enthalten."),
-        ]));
-    } else if (level === 2) {
-      const bigN = pick(rng, [100, 200, 400, 500]), beta = pick(rng, [0.9, 0.95, 0.99]);
-      steps.push(S(`Ein Verfahren für Konfidenzintervalle hat das Niveau ${fmt(beta * 100)} %. Es wird sehr oft wiederholt, jedes Mal mit einer neuen Stichprobe gleicher Größe. Von ${fmt(bigN)} so berechneten Intervallen überdecken im Mittel wie viele den wahren Anteil p?`, [text("im Mittel ", N(Math.round(bigN * beta), [mr(bigN, "Das wären alle Intervalle. Bei einem Verfahren mit diesem Niveau verfehlen im Mittel einige Intervalle den wahren Anteil.", 0), mr(Math.round(bigN * (1 - beta)), "Das ist die Zahl der Intervalle, die p verfehlen. Gefragt ist, wie viele p überdecken.", 0)], { width: 4, signed: false }), ` von ${fmt(bigN)} Intervallen`)],
-        "Welcher Anteil der Intervalle überdeckt p, wenn das Niveau gegeben ist?", "Berechne diesen Anteil von der Zahl der Intervalle.", [
-          W("Erwartung", "Der Anteil des Niveaus der Intervalle überdeckt den wahren Anteil.", `${tn(beta)}\\cdot ${bigN}=${tn(Math.round(bigN * beta))}`),
-        ]));
-      steps.push(S("Wie liest man das berechnete Intervall richtig?", [readingChoice()],
-        "Nimm den Gedanken aus dem letzten Schritt mit: viele Intervalle, ein fester wahrer Anteil.", "Welche der Aussagen beschreibt, wie oft das Verfahren das wahre p trifft?", [
-          wl("Lesart", "Das Niveau 95 % gehört zum Verfahren: Auf lange Sicht überdecken etwa 95 % der Intervalle den wahren Anteil."),
-        ]));
-    } else {
-      const n4 = 4 * n;
-      steps.push(S(`Die Umfrage wird mit ${fmt(n4)} statt ${fmt(n)} Personen wiederholt, der Anteil bleibt etwa gleich. Für diese Abschätzung genügt die Näherung h ± r mit r = 1,96 · √(h(1 − h) : n). Um welchen Faktor ändert sich der Radius r?`, [text("Faktor ", N(0.5, [mr(0.25, "Der Radius ist proportional zu 1 : √n. Aus dem Faktor 4 bei n wird nur der Faktor 2 beim Radius.", 0), mr(4, "Mit mehr Personen wird das Intervall schmaler, nicht breiter.", 0)], { width: 4, signed: false, decimal: true }))],
-        "Wie geht n in den Radius ein? Steht dort n oder etwas anderes?", "Der Radius hängt von der Wurzel aus n im Nenner ab. Wie ändert sich 1 : √n, wenn n vervierfacht wird?", [
-          W("Wurzel", "Der Radius ist proportional zu 1 : √n.", `\\frac{1}{\\sqrt{4n}}=\\frac{1}{2}\\cdot\\frac{1}{\\sqrt{n}}`),
-        ]));
-      steps.push(S("Statt 95 % soll das Niveau 99 % sein, bei gleicher Stichprobe. Was geschieht mit dem Intervall?", [poolChoice(rng, ["Es wird länger, weil vor der Wurzel ein größerer Faktor steht.", "Es wird breiter, weil das höhere Niveau einen größeren Faktor verlangt."], [
-        { text: "Es wird kürzer, weil die Aussage damit sicherer wird und der Faktor vor der Wurzel deshalb abnimmt.", message: "Mehr Sicherheit kostet Genauigkeit. Das Intervall muss länger werden, damit es p häufiger überdeckt." },
-        { text: "Es bleibt gleich, nur die Aussage über die Sicherheit ändert sich, nicht die Länge des Intervalls.", message: "Das Niveau steckt im Faktor vor der Wurzel. Wächst er, wächst die Länge." },
-        { text: "Es wird kürzer, weil die Aussage damit sicherer wird.", message: "Mehr Sicherheit kostet Genauigkeit. Das Intervall muss länger werden, damit es p häufiger überdeckt." },
-        { text: "Es bleibt gleich, denn nur das Niveau ändert sich.", message: "Das Niveau steckt im Faktor vor der Wurzel. Wächst er, wächst die Länge." },
-        { text: "Es wird länger, weil die Stichprobe dadurch kleiner wird.", message: "Die Stichprobe bleibt gleich groß. Nur der Faktor ändert sich." },
-        { text: "Es wird kürzer, weil der Faktor mit dem Niveau abnimmt.", message: "Je höher das Niveau, desto größer der Faktor. Vergleiche die Faktoren für 95 % und 99 %." },
-        { text: "Es verschiebt sich nach oben, die Länge bleibt gleich.", message: "Die Mitte h bleibt gleich. Verändert wird der Radius um h." },
-      ])], "Welchen Faktor verwendest du bei 95 %, welchen bei 99 %?", "Je höher das Niveau, desto größer der Faktor vor der Wurzel.", [
-        wl("Niveau und Länge", "Ein höheres Niveau verlangt einen größeren Faktor und damit ein längeres Intervall."),
-      ]));
-      steps.push(S("Welche Aussage über ein 95-%-Konfidenzintervall stimmt?", [readingChoice()],
-        "Wiederhole, was sich bei vielen Stichproben ändert und was gleich bleibt.", "Das Niveau beschreibt das Verfahren auf lange Sicht.", [
-          wl("Lesart", "Das Niveau 95 % gehört zum Verfahren auf lange Sicht."),
-        ]));
-    }
-    return { steps };
+    return vergleich(rng);
   };
 }
 
 // ===========================================================================
-// knobel-normal-oder-expo: Welche Verteilung passt?
+// knobel-normal-oder-expo: Histogramme und das Busrätsel
 
-interface DSit { text: string; kind: "normal" | "expo" | "keine"; why: string }
+type Form = "glocke" | "abfall" | "zwei" | "schief" | "gleich";
+const FORM_HOEHE: Record<Form, number[]> = {
+  glocke: [1, 3, 7, 10, 10, 7, 3, 1],
+  abfall: [10, 7, 5, 4, 3, 2, 1, 1],
+  zwei: [3, 9, 6, 2, 2, 6, 9, 3],
+  schief: [2, 7, 10, 8, 5, 3, 2, 1],
+  gleich: [6, 5, 6, 6, 5, 6, 6, 5],
+};
+const histBild = (h: number[]): Content => ({ t: "hist", edges: h.map((_, i) => i).concat(h.length), heights: h, yMax: 12, yStep: 4, yLabel: "Anzahl", xLabel: "Messwert" });
+
+interface DSit { text: string; form: Form; why: string }
 const DSITS: DSit[] = [
-  { text: "Körpergröße erwachsener Männer in einem Land", kind: "normal", why: "Viele kleine Einflüsse überlagern sich. Die Werte häufen sich symmetrisch um einen Mittelwert." },
-  { text: "Füllmenge von Mehlpackungen aus einer Maschine", kind: "normal", why: "Zufällige Abweichungen nach oben und unten gleichen sich aus, das Histogramm ist glockenförmig." },
-  { text: "Messfehler einer Waage bei wiederholten Wägungen", kind: "normal", why: "Kleine Fehler in beide Richtungen treten symmetrisch auf, große sind selten." },
-  { text: "Wartezeit bis zum nächsten Anruf in einer Hotline", kind: "expo", why: "Kurze Wartezeiten sind am häufigsten, lange werden immer seltener. Das Histogramm fällt ab." },
-  { text: "Dauer von Telefongesprächen", kind: "expo", why: "Viele Gespräche sind kurz, nur wenige sind sehr lang. Das Histogramm fällt von links nach rechts ab." },
-  { text: "Lebensdauer eines elektronischen Bauteils bei Zufallsausfällen", kind: "expo", why: "Der Ausfall kann jederzeit eintreten, ohne dass das Bauteil „altert“. Das passt zur Exponentialverteilung." },
-  { text: "Augenzahl bei einem Würfelwurf", kind: "keine", why: "Die Werte sind diskret und alle gleich wahrscheinlich. Es ist weder eine Glocke noch ein Abfall." },
-  { text: "Anzahl der Mädchen unter 10 Neugeborenen", kind: "keine", why: "Es wird gezählt (diskret). Mit σ ≈ 1,6 ist σ kleiner als 3, die Normalverteilung passt hier nicht gut." },
-  { text: "Gewicht von Äpfeln einer Sorte beim Wiegen", kind: "normal", why: "Viele kleine Einflüsse überlagern sich. Die Gewichte häufen sich symmetrisch um einen Mittelwert." },
-  { text: "Länge von Schrauben aus einer Maschine", kind: "normal", why: "Zufällige Abweichungen nach oben und unten sind gleich wahrscheinlich, große Abweichungen sind selten." },
-  { text: "Zeit zwischen zwei Erdbeben in einer Region", kind: "expo", why: "Kurze Abstände sind am häufigsten, lange werden seltener. Das Histogramm fällt ab." },
-  { text: "Zeit bis zum nächsten Kunden an einer Kasse", kind: "expo", why: "Kurze Zeiten treten am häufigsten auf, lange Zeiten sind selten. Das Histogramm fällt ab." },
-  { text: "Anzahl der Anrufe in einer Stunde", kind: "keine", why: "Es wird gezählt (diskret). Die beiden stetigen Verteilungen passen nicht." },
-  { text: "Augensumme zweier Würfel", kind: "keine", why: "Die Werte sind diskret und haben eine Dreiecksform. Das ist weder eine Glocke noch ein stetiger Abfall." },
-  { text: "Körpergröße aller Kinder einer Schule von Klasse 1 bis 13", kind: "keine", why: "Die Altersgruppen mischen sich. Das Histogramm hat mehrere Gipfel und ist nicht glockenförmig." },
+  { text: "Füllmenge von Mehlpackungen aus einer Maschine", form: "glocke", why: "Viele kleine zufällige Abweichungen nach oben und unten, die meisten Werte nahe der Mitte." },
+  { text: "Messfehler einer Waage bei wiederholten Wägungen", form: "glocke", why: "Kleine Fehler in beide Richtungen sind häufig, große selten." },
+  { text: "Körpergröße erwachsener Frauen in einem Land", form: "glocke", why: "Viele kleine Einflüsse überlagern sich, die Werte häufen sich symmetrisch." },
+  { text: "Länge von Schrauben aus einer Maschine", form: "glocke", why: "Zufällige Abweichungen nach beiden Seiten, große sind selten." },
+  { text: "Zeit zwischen zwei Anrufen in einer Hotline, die rein zufällig eingehen", form: "abfall", why: "Kurze Wartezeiten sind am häufigsten, lange werden immer seltener." },
+  { text: "Zeit zwischen zwei Erdbeben in einer Region", form: "abfall", why: "Kurze Abstände sind am häufigsten, lange werden seltener." },
+  { text: "Lebensdauer eines Bauteils, das nicht altert und zufällig ausfällt", form: "abfall", why: "Der Ausfall kann jederzeit eintreten, ohne dass das Bauteil altert." },
+  { text: "Zeit bis zum nächsten Zerfall eines radioaktiven Stoffs", form: "abfall", why: "Der Zerfall kennt kein Alter, kurze Zeiten sind am häufigsten." },
+  { text: "Körpergröße von Kindern einer Schule, gemessen nur in Klasse 5 und Klasse 12", form: "zwei", why: "Zwei Gruppen mischen sich, deshalb entstehen zwei Gipfel." },
+  { text: "Ankunftszeit in der Mensa, wenn zwei Klassenstufen nacheinander Pause haben", form: "zwei", why: "Zwei Pausen ergeben zwei Häufungen." },
+  { text: "Monatliche Einkommen in einem Land", form: "schief", why: "Die meisten liegen im unteren Bereich, einige sehr weit darüber. Das Bild ist schief und fällt nicht von Anfang an ab." },
+  { text: "Dauer eines Schulwegs in Minuten, viele wohnen nah und wenige sehr weit weg", form: "schief", why: "Fast niemand braucht 0 Minuten, die Werte sind schief verteilt." },
+  { text: "Wartezeit auf eine Bahn, die genau alle 10 Minuten fährt, bei zufälliger Ankunft", form: "gleich", why: "Jede Wartezeit von 0 bis 10 Minuten ist gleich wahrscheinlich." },
+  { text: "Sekundenzeiger einer Uhr zu einem zufälligen Zeitpunkt", form: "gleich", why: "Jede Stellung ist gleich wahrscheinlich." },
 ];
-const DOPT = ["Normalverteilung", "Exponentialverteilung", "Keine von beiden"];
-const dlabel = (k: DSit["kind"]) => (k === "normal" ? DOPT[0] : k === "expo" ? DOPT[1] : DOPT[2]);
+const VERT = ["Normalverteilung", "Exponentialverteilung", "keine von beiden"];
+const vertOf = (f: Form) => (f === "glocke" ? 0 : f === "abfall" ? 1 : 2);
+
+function zuordnen(rng: Rng): Draft["steps"] {
+  const zusatz = shuffle(rng, ["zwei", "schief", "gleich"] as Form[]).slice(0, 2);
+  const formen = shuffle(rng, ["glocke", "abfall", ...zusatz] as Form[]);
+  const rows = shuffle(rng, formen.map((f) => pick(rng, DSITS.filter((s) => s.form === f))));
+  const namen = ["A", "B", "C", "D"];
+  const bilder: Content = { t: "figrow", cols: 2, phoneCols: 1, items: formen.map((f, i) => ({ content: histBild(FORM_HOEHE[f]), label: `Histogramm ${namen[i]}` })) };
+  const waehle = rows.map((s, si) => {
+    const vm: Record<number, string> = {};
+    VERT.forEach((_, j) => { if (j !== vertOf(s.form)) vm[j] = "Stell dir viele Messwerte vor. Welche sind häufig: die in der Mitte, die ganz kleinen oder etwas anderes?"; });
+    const v: SelectGap = selGap(VERT, vertOf(s.form), vm);
+    v.mistakes = v.mistakes?.map((m) => ({ ...m, row: 2 + si }));
+    return [[s.text], [v]] as Inline[][];
+  });
+  const s1 = S("Entscheide zuerst ohne Bild. Welche Verteilung passt zu welcher Messreihe?", [tab([["Messreihe"], ["Verteilung"]], waehle)],
+    "Überlege, welche Werte bei der Messreihe häufig sind und welche selten.",
+    "Eine Glocke hat einen Gipfel in der Mitte. Die Exponentialverteilung ist bei ganz kleinen Werten am höchsten und fällt dann ab. Nicht jede Messreihe ist eines von beiden.", [
+      wl("Normalverteilung", "Glockenform, symmetrisch um den Mittelwert, entsteht durch viele kleine zufällige Einflüsse."),
+      wl("Exponentialverteilung", "Ganz links am höchsten, dann fallend. Typisch sind Wartezeiten ohne Gedächtnis."),
+      ...rows.map((s, i) => wl(`Messreihe ${i + 1}`, `${s.why} Passend ist: ${VERT[vertOf(s.form)]}.`)),
+    ]);
+  const ordne = rows.map((s, si) => {
+    const right = formen.indexOf(s.form);
+    const hm: Record<number, string> = {};
+    namen.forEach((_, j) => { if (j !== right) hm[j] = "Stell dir vor, wie diese Werte verteilt sind: Gibt es eine oder zwei Häufungen, liegt sie vorn, in der Mitte, oder sind alle Werte gleich häufig?"; });
+    const g: SelectGap = selGap(namen, right, hm);
+    g.mistakes = g.mistakes?.map((m) => ({ ...m, row: si }));
+    return [[s.text], [g]] as Inline[][];
+  });
+  const s2 = S("Prüfe jetzt an den Histogrammen. Ordne jeder Messreihe eines zu.", [bilder, tab([["Messreihe"], ["Histogramm"]], ordne)],
+    "Welche Form erwartest du für jede Messreihe? Suche das passende Bild.",
+    "Achte auf die Zahl der Gipfel, auf die Lage des höchsten Balkens und darauf, ob das Bild symmetrisch ist.",
+    rows.map((s, i) => wl(`Messreihe ${i + 1}`, `${s.why} Das ist Histogramm ${namen[formen.indexOf(s.form)]}.`)));
+  return [s1, s2];
+}
+
+/** Dichte der Wartezeit mit der Hälfte aller Fälle (getönt) und dem Mittelwert */
+function wartebild(mu: number): Content {
+  const fn = `exp(-x/${mu})`, half = Math.round(mu * Math.LN2 * 1000) / 1000, xMax = 4 * mu;
+  return {
+    t: "coord", xMin: 0, xMax, xStep: xMax / 20, yMin: 0, yMax: 1.15, yStep: 0.23, grid: false, yAxis: false, xLabel: "min",
+    xTicks: [0, mu, 2 * mu, 3 * mu].map((v) => ({ at: v, label: String(v).replace(".", ",") })),
+    areas: [{ fn, from: 0, to: half, color: "accent" }],
+    graphs: [{ fn }],
+    vlines: [{ x: half, top: 0.5, solid: true, color: "accent" }, { x: mu, top: Math.exp(-1), label: "μ", solid: true, color: "coral" }],
+  };
+}
 
 function distGen(level: 1 | 2 | 3) {
   return (rng: Rng): Draft => {
-    const counts = level === 1 ? { normal: 2, expo: 2, keine: 1 } : level === 2 ? { normal: 2, expo: 2, keine: 1 } : { normal: 1, expo: 2, keine: 2 };
-    const rows = shuffle(rng, (["normal", "expo", "keine"] as const).flatMap((k) => shuffle(rng, DSITS.filter((s) => s.kind === k)).slice(0, counts[k])));
-    const msgFor = (s: DSit, chosen: string): string => {
-      if (chosen === DOPT[0]) return s.kind === "expo" ? "Wo liegen bei dieser Messreihe die meisten Werte: in der Mitte oder bei den kleinen Werten? Wie sieht das Histogramm aus?" : "Wird hier gemessen oder gezählt? Und mischen sich vielleicht mehrere Gruppen? Passt die Glockenform dann wirklich?";
-      if (chosen === DOPT[1]) return s.kind === "normal" ? "Fällt das Histogramm hier wirklich von links nach rechts ab? Wo liegt die Mitte der Werte?" : "Wird hier gemessen oder gezählt? Passt ein stetiger Abfall von links nach rechts zu dieser Messreihe?";
-      return s.kind === "normal" ? "Wird hier gemessen? Überlagern sich viele kleine Einflüsse? Welche Form hat dann das Histogramm?" : "Wird hier gemessen, und wie verläuft das Histogramm: Wo liegen die meisten Werte?";
-    };
-    const cells = rows.map((s, si) => {
-      const msgs: Record<number, string> = {};
-      DOPT.forEach((o, j) => { if (o !== dlabel(s.kind)) msgs[j] = msgFor(s, o); });
-      const g: SelectGap = selGap(DOPT, DOPT.indexOf(dlabel(s.kind)), msgs);
-      g.mistakes = g.mistakes?.map((m) => ({ ...m, row: 2 + si }));
-      return [[s.text], [g]] as Inline[][];
-    });
-    const steps: Draft["steps"] = [{ keyInstruction: "Welche Verteilung passt zu welcher Messreihe? Denke an die Form des Histogramms.", ...S("Welche Verteilung passt zu welcher Messreihe? Stell dir dazu das Histogramm vor.", [tab([["Messreihe"], ["passende Verteilung"]], cells)],
-      "Wie sieht das Histogramm aus: glockenförmig und symmetrisch, von links nach rechts abfallend, oder etwas ganz anderes? Wird gezählt oder gemessen?",
-      "Die Normalverteilung hat eine Glockenform mit einem Gipfel in der Mitte. Die Exponentialverteilung fällt ab. Gezählte Größen sind diskret.", [
-        wl("Normalverteilung", "Glockenform, symmetrisch um den Mittelwert, entsteht durch viele kleine zufällige Einflüsse."),
-        wl("Exponentialverteilung", "Das Histogramm fällt ab. Typisch sind Wartezeiten und Lebensdauern ohne Alterung."),
-        ...rows.map((s, i) => wl(`Messreihe ${i + 1}`, s.why)),
-      ]) }];
-    if (level >= 2) {
-      const mu = pick(rng, [4, 5, 8]);
-      const s0 = pick(rng, [1, 2, 3]);
-      const t0 = pick(rng, [2, 3, 4]);
-      const lam = 1 / mu;
-      const ans = Math.exp(-lam * t0);
+    if (level === 1) return { steps: zuordnen(rng) };
+    const rate = pick(rng, [4, 5, 6, 12, 15]), mu = 60 / rate;
+    const s0 = pick(rng, [2, 3, 4]);
+    const intro = `Die Busse an deiner Haltestelle kommen rein zufällig, etwa ${rate} pro Stunde.`;
+    // erst nach der Überraschung nennen: μ ist die Antwort auf die ersten beiden Schritte
+    const modell = `${intro} Die Wartezeit ist dann exponentialverteilt mit μ = ${mu} Minuten.`;
+    const s1 = vermute(`Du kommst irgendwann an die Haltestelle. Wie lange wartest du im Mittel auf den Bus?`, [`${mu / 2} Minuten`, `${mu} Minuten`, `${mu * 2} Minuten`].map((x) => x.replace(".", ",")), "Die Busse fahren nicht nach Fahrplan.", [text(intro)]);
+    const s2 = S(`Du wartest schon ${s0} Minuten und kein Bus ist gekommen. Wie lange wartest du jetzt im Mittel noch?`, [text(intro), text("noch ", N(mu, [mr(mu - s0, "Die schon vergangene Zeit zieht man nicht ab. Die Verteilung hat kein Gedächtnis.", 0), mr(mu / 2, "Die Hälfte wäre so bei einem festen Takt. Hier kommen die Busse zufällig.", 0)].filter((m) => m.value !== mu), { width: 3, signed: false, decimal: true }), " Minuten")],
+      "Ändert die schon gewartete Zeit die Chance, dass der Bus bald kommt?", "Vergleiche die Wahrscheinlichkeit, noch länger als t Minuten zu warten, vor und nach dem Warten. Ist sie verschieden?", [
+        W("Mittlerer Abstand", `Bei ${rate} Bussen pro Stunde liegen im Mittel so viele Minuten zwischen zwei Bussen.`, `60:${rate}=${mu}`),
+        W("Gedächtnislos", "Bei rein zufälligen Bussen ist die Wartezeit exponentialverteilt. Die schon vergangene Zeit spielt keine Rolle.", `P(X>${s0}+t\\mid X>${s0})=P(X>t)`),
+        wl("Ergebnis", `Also wartest du im Mittel wieder ${mu} Minuten, so wie bei der Ankunft.`),
+      ]);
+    if (level === 2) {
+      const t0 = pick(rng, [2, 3, 4, 5]);
+      const ans = Math.exp(-t0 / mu);
       const answer = retry(() => (safeRound(ans, 4) ? ans : null));
-      const wrong = Math.exp(-lam * (s0 + t0));
-      steps.push(S(`Die Wartezeit auf den nächsten Anruf ist exponentialverteilt mit μ = ${mu} Minuten. Seit ${s0} ${s0 === 1 ? "Minute" : "Minuten"} ist kein Anruf gekommen. Wie wahrscheinlich ist es, dass auch in den nächsten ${t0} Minuten keiner kommt? Runde auf vier Stellen.`,
-        [text("Wahrscheinlichkeit ", rg(answer, 4, [mr(wrong, `Das ist die Wahrscheinlichkeit, von Anfang an länger als ${s0 + t0} Minuten zu warten. Du weißt aber schon, dass ${s0} ${s0 === 1 ? "Minute" : "Minuten"} ohne Anruf vergangen ${s0 === 1 ? "ist" : "sind"}.`, 1)]))],
-        "Die Exponentialverteilung ist gedächtnislos. Was bedeutet das für die bereits vergangene Zeit? Wie groß ist λ bei μ = " + mu + "?", `Welche der beiden Zeiten ${s0} und ${t0} Minuten ist für die Frage noch offen? Wie berechnest du λ aus μ?`, [
-          W("Gedächtnislos", "Die schon vergangene Zeit spielt keine Rolle. Es zählt nur die neue Wartezeit.", `P(X>${s0 + t0}\\mid X>${s0})=P(X>${t0})`),
-          W("Rechnung", `Mit λ = 1 : ${mu} gilt P(X > t) = e^(−λt).`, `e^{-\\frac{${t0}}{${mu}}}\\approx ${tn(roundDec(answer, 4))}`),
-        ]));
-      if (level === 3) {
-        const mu3 = pick(rng, [4, 5, 8]);
-        const half = mu3 * Math.LN2;
-        steps.push(S(`Die Wartezeit ist exponentialverteilt mit μ = ${mu3} Minuten. Nach wie vielen Minuten ist der nächste Anruf mit einer Wahrscheinlichkeit von 50 % gekommen? Runde auf zwei Stellen.`, [text("Zeit ", rg(half, 2, [mr(mu3, "Das ist der Erwartungswert. Er ist nicht dieselbe Zahl wie die Zeit, nach der der Anruf mit 50 % gekommen ist.", 1), mr(mu3 / 2, "Die Hälfte des Erwartungswerts ist es nicht. Die Verteilung ist nicht symmetrisch.", 1)]), " Minuten")],
-          "Gesucht ist die Zeit t mit P(X ≤ t) = 0,5. Wie lautet die Verteilungsfunktion der Exponentialverteilung, und wie groß ist λ?", "Löse 1 − e^(−λt) = 0,5 nach t auf. Mit dem natürlichen Logarithmus holst du t aus dem Exponenten.", [
-            W("Ansatz", "Die Wahrscheinlichkeit, dass der Anruf bis zur Zeit t gekommen ist.", `1-e^{-\\lambda t}=0{,}5\\ \\Rightarrow\\ e^{-\\lambda t}=0{,}5`),
-            W("Auflösen", `Mit λ = 1 : ${mu3}.`, `t=\\frac{\\ln 2}{\\lambda}=${mu3}\\cdot \\ln 2\\approx ${tn(roundDec(half, 2))}`),
-          ]));
-      }
-      steps.push(S("Was heißt es, dass die Exponentialverteilung gedächtnislos ist?", [poolChoice(rng, ["Die Restwartezeit hängt nicht davon ab, wie lange man schon wartet."], [
-        { text: "Man kann nach einer bestimmten Wartezeit sicher sein, dass der Anruf in der nächsten Minute kommt.", message: "Auch nach langem Warten bleibt die Chance für die nächsten Minuten gleich groß." },
-        { text: "Die Verteilung vergisst nach jedem Anruf alle Angaben und beginnt mit anderen Parametern neu.", message: "Die Parameter bleiben gleich. Gedächtnislos heißt nur, dass die bisherige Wartezeit nichts über die weitere aussagt." },
-        { text: "Die Wartezeit ist bei jedem Anruf genau gleich lang und planbar.", message: "Die Wartezeiten schwanken. Gedächtnislos heißt nur, dass die bisherige Wartezeit die weitere nicht beeinflusst." },
-        { text: "Je länger man wartet, desto wahrscheinlicher kommt der Anruf bald.", message: "Das Gegenteil ist gemeint: Auch nach langem Warten ist die Chance für die nächsten Minuten nicht größer." },
-        { text: "Die Verteilung kennt keine kurzen Wartezeiten, nur lange.", message: "Kurze Wartezeiten sind bei der Exponentialverteilung am häufigsten." },
-        { text: "Die Wartezeit wird mit der Zeit immer kürzer, das System lernt.", message: "Das Gegenteil von Lernen ist gemeint: Die Vergangenheit hat keinen Einfluss auf die Zukunft." },
-        { text: "Nach einer langen Wartezeit kommt der Anruf bestimmt bald.", message: "Auch nach langem Warten bleibt die Chance für die nächsten Minuten gleich groß." },
-      ])], "Vergleiche deine Rechnung: Hat die schon vergangene Zeit das Ergebnis verändert?", "Welche Zahl aus der Aufgabe kam in deiner Rechnung gar nicht vor?", [
-        wl("Gedächtnislosigkeit", "Weil e^(−λ(s+t)) = e^(−λs) · e^(−λt) gilt, kürzt sich der Teil der schon vergangenen Zeit weg."),
-      ]));
+      const s3 = S(`Du wartest schon ${s0} Minuten. Wie wahrscheinlich ist es, dass auch in den nächsten ${t0} Minuten kein Bus kommt? Runde auf vier Stellen.`,
+        [text(modell), text("Wahrscheinlichkeit ", rg(answer, 4, [mr(Math.exp(-(s0 + t0) / mu), `Das ist die Wahrscheinlichkeit, von Anfang an länger als ${s0 + t0} Minuten zu warten. Du weißt aber schon, dass ${s0} Minuten vergangen sind.`, 1)]))],
+        "Welche Zeit ist für die Frage noch offen?", "λ ist 1 durch μ. Die Wahrscheinlichkeit, länger als t Minuten zu warten, ist e hoch minus λ t.", [
+          W("Gedächtnislos", "Es zählt nur die neue Wartezeit.", `P(X>${s0 + t0}\\mid X>${s0})=P(X>${t0})`),
+          W("Rechnung", `Mit λ = 1 : ${mu}.`, `e^{-\\frac{${t0}}{${mu}}}\\approx ${tn(roundDec(answer, 4))}`),
+        ]);
+      return { steps: [s1, s2, s3] };
     }
-    return { steps };
+    const half = mu * Math.LN2;
+    const s3 = S("Nach wie vielen Minuten ist der nächste Bus mit einer Wahrscheinlichkeit von 50 % gekommen? Runde auf zwei Stellen.", [text(modell), text("Zeit ", rg(half, 2, [mr(mu, "Das ist die mittlere Wartezeit, nicht der Zeitpunkt, an dem die Hälfte der Fälle abgeschlossen ist.", 1), mr(mu / 2, "Die Verteilung ist nicht symmetrisch. Rechne mit der Formel.", 1)]), " Minuten")],
+      "Gesucht ist t mit P(X ≤ t) = 0,5. Wie lautet die Verteilungsfunktion?", "Löse 1 − e^(−λt) = 0,5 nach t auf. Der natürliche Logarithmus holt t aus dem Exponenten.", [
+        W("Ansatz", "Bis zur Zeit t ist der Bus mit 50 % gekommen.", `1-e^{-\\lambda t}=0{,}5\\ \\Rightarrow\\ e^{-\\lambda t}=0{,}5`),
+        W("Auflösen", `Mit λ = 1 : ${mu}.`, `t=\\frac{\\ln 2}{\\lambda}=${mu}\\cdot \\ln 2\\approx ${tn(roundDec(half, 2))}`),
+      ]);
+    const s4 = S("Die mittlere Wartezeit ist größer als diese Zeit. Wie passt das zusammen?", [wartebild(mu), text("Die Kurve zeigt, wie häufig die Wartezeiten sind. Die grüne Fläche ist die Hälfte aller Fälle, μ ist die mittlere Wartezeit."), poolChoice(rng, ["Wenige sehr lange Wartezeiten ziehen den Mittelwert nach oben, die meisten sind kürzer."], [
+      { text: "Der Mittelwert ist falsch, denn die Hälfte der Wartezeiten muss immer darüber liegen.", message: "Mittelwert und Mitte der Häufigkeit sind verschieden. Schau auf das Bild: Wie weit reicht die Kurve nach rechts?" },
+      { text: "Die ersten Minuten zählen beim Mittelwert nicht mit, deshalb ist er größer als die andere Zeit.", message: "Alle Wartezeiten zählen mit. Es geht um die Form der Verteilung." },
+      { text: "Nach der Hälfte der Zeit ändert sich die Verteilung und die Busse kommen seltener.", message: "Die Verteilung hat kein Gedächtnis, sie ändert sich nie." },
+      { text: "Die Busse fahren häufiger, als der Mittelwert behauptet, und das gleicht sich später aus.", message: "Der Mittelwert stimmt. Unterscheide Mittelwert und die Zeit, nach der die Hälfte fertig ist." },
+    ])], "Vergleiche im Bild die Stelle μ mit dem Ende der grünen Fläche.", "Wie weit nach rechts reicht die Kurve noch? Was machen solche Werte mit einem Mittelwert?", [
+      wl("Schiefe Verteilung", "Wenige lange Wartezeiten heben den Mittelwert an. Die Zeit, nach der die Hälfte fertig ist, ist deshalb kleiner."),
+    ]);
+    return { steps: [s1, s2, s3, s4] };
   };
 }
 
