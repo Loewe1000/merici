@@ -16,7 +16,7 @@ const NO_GAP: KraftGap = { gap: "kraftpfeile", modus: "zeichnen", ziele: [] };
 
 /** Maßstab als Zeile: „Maßstab: 1 Kästchen entspricht 2 N“ */
 export function MasstabZeile({ je, einheit }: { je: number; einheit: string }) {
-  return <p className="pb-masstab">Maßstab: 1 Kästchen entspricht {deZahl(je)} <UnitMath unit={einheit} /></p>;
+  return <p className="pb-masstab">Maßstab: 1 Kästchen entspricht {deZahl(je)}{"\u00A0"}{/^\p{L}+$/u.test(einheit) ? einheit : <UnitMath unit={einheit} />}</p>;
 }
 
 export function KraftpfeileView({ node }: { node: KraftpfeileContent }) {

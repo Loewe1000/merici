@@ -380,6 +380,7 @@ function nebeneinander(bilder: Content[]): Content {
   const items: SketchItem[] = teile.flatMap((b, i): SketchItem[] => {
     const dx = i * (breite + 0.2);
     return [...b.items.map((it): SketchItem => {
+      if (it.k === "dots") return { ...it, points: it.points.map((p) => schieben(p, dx)) };
       if (it.k === "circle") return { ...it, center: schieben(it.center, dx) };
       if (it.k === "rect") return { ...it, at: schieben(it.at, dx) };
       if (it.k === "mark" || it.k === "text") return { ...it, at: schieben(it.at, dx) };
@@ -430,7 +431,7 @@ function orbitalBild(f: Form, e: Ebene, marken: Marke[] = [], skala = 0.5): Cont
   const mitte = 5.6;
   // Punkte außerhalb des Bildes weglassen (bei größerem Maßstab rund, damit keine Kanten entstehen)
   const aussen = (x: number, y: number) => (skala > 0.5 ? Math.hypot(x, y) > 5.4 / skala : Math.abs(x) > 10 || Math.abs(y) > 10);
-  const items: SketchItem[] = orbitalPunkte(f).flatMap(([x, y]): SketchItem[] => (aussen(x, y) ? [] : [{ k: "circle", center: [rund(mitte + x * skala, 3), rund(mitte + y * skala, 3)], r: 0.05, fill: true, color: "g1" }]));
+  const items: SketchItem[] = [{ k: "dots", points: orbitalPunkte(f).filter(([x, y]) => !aussen(x, y)).map(([x, y]) => [rund(mitte + x * skala, 3), rund(mitte + y * skala, 3)]), r: 0.05, color: "g1" }];
   items.push({ k: "mark", at: [mitte, mitte], color: "coral" }, { k: "axes", at: [0.2, 0.2], x: 1.5, y: 1.5, xLabel: e.h, yLabel: e.v });
   for (const p of marken) {
     const c: [number, number] = [rund(mitte + p.x * skala, 3), rund(mitte + p.y * skala, 3)];
@@ -559,7 +560,7 @@ function kastenBild(a: number, b: number, h: string, v: string): Content {
     return lo;
   };
   const items: SketchItem[] = [{ k: "rect", at: [1.6, 1.6], w: 8, h: 8 }, { k: "axes", at: [0.2, 0.2], x: 1.2, y: 1.2, xLabel: h, yLabel: v }];
-  for (let i = 0; i < 220; i++) items.push({ k: "circle", center: [rund(1.6 + 8 * inv(a, (i + 0.5) / 220), 3), rund(1.6 + 8 * inv(b, (i * 0.6180339887 + 0.21) % 1), 3)], r: 0.07, fill: true, color: "g1" });
+  items.push({ k: "dots", points: Array.from({ length: 220 }, (_, i) => [rund(1.6 + 8 * inv(a, (i + 0.5) / 220), 3), rund(1.6 + 8 * inv(b, (i * 0.6180339887 + 0.21) % 1), 3)]), r: 0.07, color: "g1" });
   return { t: "sketch", width: 9.8, height: 9.8, items, alt: `Punktwolke im Würfel, Schnitt in der ${h}-${v}-Ebene.` };
 }
 interface Kasten { a: number; b: number; name: string }
