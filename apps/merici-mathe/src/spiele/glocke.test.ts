@@ -1,7 +1,7 @@
 // Logik-Test Glockenkurven-Passer: jede Stufe liefert über 200 Startwerte lösbare, eindeutige Runden ohne entartete Fälle.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { GRUENDE, dichte, gRunde, grundHinweis, passung, phi, pruefeGlocke, type GArt, type GStufe } from "./glocke";
+import { GRUENDE, anteilImBereich, dichte, gRunde, grundHinweis, passung, phi, pruefeGlocke, type GArt, type GStufe } from "./glocke";
 import { zufall } from "./zufall";
 
 test("Φ stimmt", () => {
@@ -63,4 +63,13 @@ test("Glocke: Hinweise nennen die Lösung nicht", () => {
   if (p.art === "falsch") assert.ok(!p.text.includes(String(r.wahr!.mu)));
   assert.equal(GRUENDE.length, 3);
   assert.ok(grundHinweis("zwei", "schief").startsWith("Das ist nicht der Grund"));
+});
+
+test("Glocke: Anteil der Kugeln zwischen μ − σ und μ + σ liegt bei den wahren Werten nahe 68 %", () => {
+  for (let seed = 1; seed <= 100; seed++) {
+    const r = gRunde(1, zufall(seed));
+    const a = anteilImBereich(r, r.wahr!.mu - r.wahr!.sigma, r.wahr!.mu + r.wahr!.sigma);
+    assert.ok(a > 0.6 && a < 0.76, String(a));
+    assert.ok(Math.abs(anteilImBereich(r, r.grenzen[0], r.grenzen[r.grenzen.length - 1]) - 1) < 1e-9);
+  }
 });

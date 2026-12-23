@@ -477,7 +477,8 @@ function setzenAufgabe(seed: number, stufe: Level): AufgabeN {
   const [von, bis] = BEREICH[stufe];
   const pos = z.int(von, bis);
   const ton = tonBei(pos);
-  const nurName = stufe !== 3;
+  const nurName = stufe === 1;
+  const tippStufe: Level = nurName ? 1 : 3;
   return {
     id: SETZEN_ID,
     seed,
@@ -486,8 +487,8 @@ function setzenAufgabe(seed: number, stufe: Level): AufgabeN {
     titel: "Setze die Note",
     auftrag: nurName ? `Setze ein ${grundname(ton.stamm, 0)} ins Notensystem, an irgendeiner Stelle.` : `Setze die Note ${tonName(ton)} ins Notensystem.`,
     tipps: [
-      ankerTipp(pos, stufe),
-      schritteTipp(pos, stufe),
+      ankerTipp(pos, tippStufe),
+      schritteTipp(pos, tippStufe),
       nurName ? "Zähle von g auf der 2. Linie aus in der Reihe der Töne weiter: g, a, h, c, d, … oder rückwärts: g, f, e, d, c." : STRICHE_TIPP,
     ],
     erklaerung: nurName
@@ -857,7 +858,7 @@ function tasteAufgabe(seed: number, stufe: Level): AufgabeK {
       "Bestimme zuerst den Namen der Note. Der Violinschlüssel umkreist die 2. Linie: Dort steht g′.",
       KLAVIATUR_TIPPS[1],
       stufe === 1
-        ? KLAVIATUR_TIPPS[2]
+        ? `${KLAVIATUR_TIPPS[2]} Die Höhe zählt: c′ liegt ganz links, c″ ganz rechts.`
         : stufe === 2
           ? "Achte auf die Oktave: Töne mit einem Strich liegen im linken Teil der Klaviatur, Töne mit zwei Strichen im rechten Teil."
           : "Achte auf die Oktave: Die Klaviatur beginnt links bei c′. Je mehr Striche, desto weiter rechts liegt die Taste.",
@@ -1004,8 +1005,13 @@ function tastenZuordnenAufgabe(seed: number, stufe: Level): AufgabeZ {
   const name = (m: number) => nameAuf(tonAusMidi(m), s);
   const frei = z.mischen(weisse(von, bis)).filter((m) => !tasten.some((t) => tonAusMidi(t).stamm === tonAusMidi(m).stamm) && !tasten.some((t) => name(t) === name(m)));
   const ueberzaehlig = stufe === 1 || !frei.length ? [] : [{ anzeige: { art: "text", text: name(frei[0]) } as const, text: name(frei[0]) }];
+  // Stufe 2: auf allen Karten dieselbe beschriftete Taste (möglichst c), sonst ist die Oktave am Bild nicht erkennbar;
+  // ihr Buchstabe ist weder gesucht noch der überzählige Name
+  const unbeteiligt = weisse(von, bis).filter((m) => !tasten.some((t) => tonAusMidi(t).stamm === tonAusMidi(m).stamm) && !ueberzaehlig.some((u) => u.text === name(m)));
+  const orient = unbeteiligt.find((m) => m % 12 === 0) ?? unbeteiligt[0];
+  const beschriftet = stufe === 1 || orient === undefined ? {} : { namen: [orient] };
   const paare: PaarEntwurf[] = tasten.map((m) => ({
-    links: { anzeige: { art: "klaviatur", von, bis, markiert: [m] }, text: `Taste ${tastenLage(m)}` },
+    links: { anzeige: { art: "klaviatur", von, bis, markiert: [m], ...beschriftet }, text: `Taste ${tastenLage(m)}` },
     rechts: { anzeige: { art: "text", text: name(m) }, text: name(m) },
   }));
   const karten = bauePaare(z, paare, ueberzaehlig);
@@ -1113,7 +1119,7 @@ function schrittAufgabe(seed: number, stufe: Level): AufgabeS {
     tipps: [
       stufe === 1 ? "Liegt zwischen den beiden weißen Tasten eine schwarze Taste?" : "Schau, ob zwischen den beiden Tasten noch eine Taste liegt. Schwarze zählen mit.",
       "Keine Taste dazwischen: Halbton. Genau eine Taste dazwischen: Ganzton.",
-      stufe === 1 ? "Zwischen e und f und zwischen h und c gibt es keine schwarze Taste." : "Jede Taste zählt, ob weiß oder schwarz: Zwei Tasten nebeneinander sind ein Halbton.",
+      stufe === 1 ? "Zwischen e und f und zwischen h und c gibt es keine schwarze Taste." : "Jede Taste zählt, ob weiß oder schwarz: Liegt zwischen zwei Tasten keine andere, auch keine schwarze, ist es ein Halbton.",
     ],
     erklaerung: `Zwischen ${mitSchwarz(a, b) ? "den beiden Tasten" : `${tonName(tonAusMidi(a))} und ${tonName(tonAusMidi(b))}`} ${dazwischen === 0 ? "liegt keine Taste" : "liegt eine Taste"}. Der Schritt ist ${d === 1 ? "ein Halbton" : "ein Ganzton"}.`,
     reiz: { art: "klaviatur", von, bis, markiert: [a, b] },
@@ -1230,13 +1236,13 @@ export const JG5_2_EINTRAEGE: readonly Katalogeintrag[] = [
   eintrag(LINIEN, { id: "mu5-note-auf-position", format: "N", titel: "Note nach Lage setzen", beschreibung: "Eine Note auf eine genannte Linie oder in einen genannten Zwischenraum setzen.", stufen: { 1: "Linien und Zwischenräume im System.", 2: "Auch Hilfslinien." }, generator: positionAufgabe }),
   eintrag(LINIEN, { id: "mu5-hoeher-tiefer", format: "S", titel: "Höher oder tiefer?", beschreibung: "Am Notenbild erkennen, welche Note höher oder tiefer klingt.", stufen: { 1: "Zwei oder drei Noten, weit auseinander.", 2: "Drei Noten, näher beieinander.", 3: "Vier Noten, dicht beieinander, auch mit Hilfslinien." }, generator: hoeheAufgabe }),
   eintrag(NAMEN, { id: "mu5-notenname-waehlen", format: "S", titel: "Notennamen lesen", beschreibung: "Notennamen im Violinschlüssel lesen.", stufen: { 1: "Töne von e′ bis c″, nur der Buchstabe.", 2: NAMEN_STUFEN[2], 3: NAMEN_STUFEN[3] }, generator: nameAufgabe }),
-  eintrag(NAMEN, { id: "mu5-note-setzen", format: "N", titel: "Setze die Note", beschreibung: "Eine genannte Note selbst ins Notensystem setzen.", stufen: NAMEN_STUFEN, generator: setzenAufgabe }),
+  eintrag(NAMEN, { id: "mu5-note-setzen", format: "N", titel: "Setze die Note", beschreibung: "Eine genannte Note selbst ins Notensystem setzen.", stufen: { 1: NAMEN_STUFEN[1], 2: "Töne von c′ bis g″, die Oktavstriche zählen.", 3: NAMEN_STUFEN[3] }, generator: setzenAufgabe }),
   eintrag(NAMEN, { id: "mu5-tonalphabet", format: "S", titel: "Die Reihe der Töne", beschreibung: "Die Reihe c, d, e, f, g, a, h vorwärts und rückwärts fortsetzen.", stufen: { 1: "Die Reihe vorwärts fortsetzen.", 2: "Die Reihe rückwärts fortsetzen.", 3: "Eine Lücke in der Reihe füllen." }, generator: alphabetAufgabe }),
   eintrag(NAMEN, { id: "mu5-noten-zuordnen", format: "Z", titel: "Noten und Namen", beschreibung: "Noten im Violinschlüssel ihren Namen zuordnen.", stufen: { 1: "Drei Noten im System.", 2: "Vier Noten, ein Name zu viel.", 3: "Vier Noten mit Hilfslinien und Oktavstrichen." }, generator: notenZuordnenAufgabe }),
   eintrag(NAMEN, { id: "mu5-notenwoerter", format: "S", titel: "Notenwörter", beschreibung: "Aus Tonnamen ein Wort lesen und die passende Notenzeile finden.", stufen: { 1: "Wörter mit drei Buchstaben.", 2: "Wörter mit vier Buchstaben.", 3: "Längere Wörter, auch mit Hilfslinien." }, generator: notenwortAufgabe }),
   eintrag(KLAVIATUR, { id: "mu5-tastenname", format: "S", titel: "Tasten benennen", beschreibung: "Weiße Tasten auf der Klaviatur benennen.", stufen: { 1: "Weiße Tasten von c′ bis h′.", 2: "Weiße Tasten über zwei Oktaven, mit Oktavstrichen." }, generator: tastennameAufgabe }),
   eintrag(KLAVIATUR, { id: "mu5-tasten-zuordnen", format: "Z", titel: "Tasten und Namen", beschreibung: "Markierte Tasten ihren Namen zuordnen.", stufen: { 1: "Drei Tasten von c′ bis h′.", 2: "Vier Tasten, ein Name zu viel, mit Oktavstrichen." }, generator: tastenZuordnenAufgabe }),
-  eintrag(KLAVIATUR, { id: "mu5-taste-zur-note", format: "K", titel: "Taste zur Note", beschreibung: "Zu einer Note die passende Taste auf der Klaviatur tippen.", stufen: { 1: NAMEN_STUFEN[1], 2: NAMEN_STUFEN[2], 3: "Töne von c′ bis c‴ mit Hilfslinien und Oktavstrichen." }, generator: tasteAufgabe }),
+  eintrag(KLAVIATUR, { id: "mu5-taste-zur-note", format: "K", titel: "Taste zur Note", beschreibung: "Zu einer Note die passende Taste auf der Klaviatur tippen.", stufen: { 1: "Töne von c′ bis c″ auf einer Oktave der Klaviatur, die Höhe zählt.", 2: NAMEN_STUFEN[2], 3: "Töne von c′ bis c‴ mit Hilfslinien und Oktavstrichen." }, generator: tasteAufgabe }),
   eintrag(KLAVIATUR, { id: "mu5-taste-zu-notenbild", format: "S", titel: "Taste zum Notenbild", beschreibung: "Zu einer markierten Taste die passende Note im Notensystem finden.", stufen: { 1: "Tasten von c′ bis c″.", 2: "Tasten über zwei Oktaven.", 3: "Auch Noten an Hilfslinien." }, generator: noteBildAufgabe }),
   eintrag(KLAVIATUR, { id: "mu5-oktave", format: "K", titel: "Eine Oktave weiter", beschreibung: "Dieselbe Taste eine Oktave höher oder tiefer finden.", stufen: { 1: "Eine Oktave höher, die Taste ist markiert.", 2: "Eine Oktave tiefer, die Taste ist markiert.", 3: "Höher oder tiefer, ohne markierte Taste." }, generator: oktaveAufgabe }),
   eintrag(KLAVIATUR, { id: "mu5-melodie-tippen", format: "K", titel: "Melodie tippen", beschreibung: "Eine kleine Melodie vom Notenbild auf der Klaviatur spielen.", stufen: { 1: "Drei Töne in Sekund- und Terzschritten.", 2: "Vier Töne, die auf und ab gehen.", 3: "Fünf Töne, die auf und ab gehen." }, generator: melodieAufgabe }),

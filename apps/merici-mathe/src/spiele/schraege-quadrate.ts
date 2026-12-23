@@ -45,9 +45,9 @@ export interface QuadratStand {
 interface Regel { n: number; nurGerade: boolean; ziel: number; titel: string; kurz: string }
 
 export const QUADRAT_VARIANTEN: Record<string, Regel> = {
-  gerade: { n: 6, nurGerade: true, ziel: 12, titel: "Gerade Quadrate", kurz: "Nur gerade stehende Quadrate zählen." },
   schraeg: { n: 5, nurGerade: false, ziel: 12, titel: "Auch schräge Quadrate", kurz: "Auch schiefe Quadrate zählen." },
   gross: { n: 7, nurGerade: false, ziel: 20, titel: "Großes Gitter", kurz: "Auf 7 × 7 Punkten zählen auch schräge Quadrate." },
+  gerade: { n: 6, nurGerade: true, ziel: 12, titel: "Gerade Quadrate", kurz: "Nur gerade stehende Quadrate zählen." },
 };
 
 const cache = new Map<string, [number, number][][]>();
@@ -104,9 +104,9 @@ export const quadratspiel: SpielDef<QuadratStand, QuadratZug> = {
   id: "schraege-quadrate",
   titel: "Schräge Quadrate",
   tippNachNiederlage: "Pass auf, wenn der andere schon drei Ecken eines Quadrats hat. Die vierte musst du besetzen.",
-  varianten: Object.entries(QUADRAT_VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz, ziel: `Wer zuerst ${v.ziel} Punkte hat, gewinnt, und ist das Gitter voll, zählt der Punktestand.`, anleitung: "Setze abwechselnd einen Punkt. Vollendet er ein Quadrat aus deinen Punkten, trage die Fläche ein. Bei falscher Fläche verfallen die Punkte." })),
+  varianten: Object.entries(QUADRAT_VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz, ziel: `Wer zuerst ${v.ziel} Punkte hat, gewinnt. Ist das Gitter voll, zählt der Punktestand. Bei Gleichstand gewinnt, wer nicht angefangen hat.`, anleitung: "Setze abwechselnd einen Punkt. Vollendet dein Punkt ein Quadrat? Dann tippe erst auf „Quadrat!“, wähle den Punkt und trage die Fläche ein. Bei mehreren Quadraten zählst du die Flächen zusammen. Ohne Ruf oder mit falscher Fläche gibt es keine Punkte." })),
   start(variante, _rnd, beginnt) {
-    const id = QUADRAT_VARIANTEN[variante] ? variante : "gerade";
+    const id = QUADRAT_VARIANTEN[variante] ? variante : "schraeg";
     const v = QUADRAT_VARIANTEN[id];
     return {
       variante: id, n: v.n, nurGerade: v.nurGerade, ziel: v.ziel, felder: Array.from({ length: v.n * v.n }, () => null),

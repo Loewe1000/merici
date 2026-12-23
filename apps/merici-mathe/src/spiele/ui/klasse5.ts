@@ -4,11 +4,11 @@ import { Rechenpfad } from "./Rechenpfad";
 import { Eckenjaeger } from "./Eckenjaeger";
 import { Zaunbauer } from "./Zaunbauer";
 import { BauplanBaumeister } from "./Bauplan";
-import { dominoSolo } from "./Domino";
-import { FLAECHEN_DOMINO } from "../flaechenDomino";
+import { WuerfelstadtVorschau } from "./wuerfelstadt/Vorschau";
+import { Inselbauer, InselbauerVorschau } from "./Inselbauer";
 
 registriereSpielUi("rechenpfad", { solo: Rechenpfad });
 registriereSpielUi("eckenjaeger", { solo: Eckenjaeger });
 registriereSpielUi("zaunbauer", { solo: Zaunbauer });
-registriereSpielUi(FLAECHEN_DOMINO.id, { solo: dominoSolo(FLAECHEN_DOMINO) });
-registriereSpielUi("bauplan-baumeister", { solo: BauplanBaumeister });
+registriereSpielUi("domino-flaeche", { solo: Inselbauer, vorschau: InselbauerVorschau, welt: "meer" });
+registriereSpielUi("bauplan-baumeister", { solo: BauplanBaumeister, vorschau: WuerfelstadtVorschau, welt: "werkstatt" });

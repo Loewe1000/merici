@@ -1,16 +1,12 @@
-// Hauptfläche des Gitterspektrometers (2D, ohne 3D-Bühne): Aufbau von oben mit Teilkreis, Blick durch das Fernrohr (Fadenkreuz, Linien mit Ordnung),
-// Termschema der Atome (Übergang antippen zeigt die Linie) mit Übersichtsspektrum. Rechnet nur mit physik.ts.
+// Anzeigen des Gitterspektrometers neben der 3D-Bühne: Blick durch das Fernrohr (Fadenkreuz, Linien mit Ordnung), Nonius am Teilkreis,
+// Spektrum auf einen Blick (1. Ordnung, mit Vergleichsspektrum beim Sternlicht) und Termschema (Übergang antippen). Rechnet nur mit physik.ts.
 import { useState } from "react";
 import { RichText } from "../../ui/content/richText";
-import { spektralRgb } from "../kern/welle";
 import type { PanelProps } from "../ui/panelTyp";
-import { K, ORDNUNGEN, alpha, energieEv, kontinuumHell, lampeVon, niveau, normalisiere, sichtLinien, teilkreisHinweis, winkelAblesen, type Lampe, type SpektroZustand } from "./physik";
-
-const de = (v: number, stellen: number) => v.toFixed(stellen).replace(".", ",").replace("-", "−");
-const tex = (v: number, stellen: number) => de(v, stellen).replace(",", "{,}");
-const RAD = Math.PI / 180;
-const rgb = (nm: number, hell = 1): string => { const c = spektralRgb(nm * 1e-9); return `rgb(${Math.round(c[0] * 255 * hell)}, ${Math.round(c[1] * 255 * hell)}, ${Math.round(c[2] * 255 * hell)})`; };
-const farbName = (nm: number): string => (nm < 380 ? "ultraviolett" : nm < 450 ? "violett" : nm < 495 ? "blau" : nm < 520 ? "türkis" : nm < 565 ? "grün" : nm < 590 ? "gelb" : nm < 625 ? "orange" : nm <= 780 ? "rot" : "infrarot");
+import { Nonius } from "./nonius";
+import "./spektrometer.css";
+import { de, farbName, mischFarbe, rgb, tex } from "./farbe";
+import { K, LAMPEN, ORDNUNGEN, alpha, breiteHelligkeit, dunkleLinien, energieEv, hatBreit, kontinuumHell, lampeVon, niveau, noniusWinkel, normalisiere, sichtLinien, teilkreisHinweis, winkelAblesen, type Lampe, type SpektroZustand } from "./physik";
 
 export default function SpektrometerPanel({ zustand }: PanelProps) {
   const z = normalisiere(zustand);
@@ -18,132 +14,88 @@ export default function SpektrometerPanel({ zustand }: PanelProps) {
   const [gewaehlt, setGewaehlt] = useState<string | null>(null);
   const uebergaenge = lampe.linien.filter((l) => l.von && l.nach);
   const wahl = uebergaenge.find((l) => `${l.von}-${l.nach}` === gewaehlt) ?? null;
+  const ablesen = z.ablesen === 1;
+  /** Karte, die zum Ablesen groß über die ganze Breite steht */
+  const [gross, setGross] = useState<"nonius" | "term" | null>(null);
+  const lupe = (karte: "nonius" | "term", name: string) => (
+    <button type="button" className={"sp-knopf s17-lupe" + (gross === karte ? " gewaehlt" : "")} aria-pressed={gross === karte} aria-label={gross === karte ? `${name} wieder kleiner` : `${name} vergrößern`} onClick={() => setGross(gross === karte ? null : karte)}>{gross === karte ? "−" : "+"}</button>
+  );
 
   return (
-    <div className="sim-panel s17">
-      {/* Der Blick durch das Fernrohr steht zuerst: Auf dem Hochformat (unter 900 px) steht nur die erste Karte vor den Reglern, so liegt er möglichst nah an grobem Trieb und Feintrieb */}
+    <div className={"sim-panel s17" + (lampe.niveaus.length > 0 ? " s17-mit-term" : "") + (gross ? ` s17-gross s17-gross-${gross}` : "")}>
       <section className="sp-karte" aria-labelledby="sp-fernrohr">
         <h3 id="sp-fernrohr">Blick durch das Fernrohr</h3>
-        <p className="sp-hinweis" style={{ marginTop: 0 }}>Die Zahl über einer Linie ist ihre Ordnung <span className="kursiv">k</span>. Das Gesichtsfeld zeigt etwa 2° Breite. Führe eine Linie mit dem Feintrieb ans Fadenkreuz und lies den Winkel ab.</p>
-        {/* Platz bleibt reserviert (zwei Zeilen), damit die Regler nicht springen, wenn der Hinweis erscheint */}
-        <p className="sp-hinweis" role="status" style={{ minHeight: "3em" }}>{teilkreisHinweis(z)}</p>
-        <div className="sp-kasten" aria-label="Skalenwerte">
-          <div><b>{z.ablesefehler ? "Winkel am Teilkreis (abgelesen, ±0,02°)" : "Winkel am Teilkreis"}</b><RichText text={`$\\alpha = ${tex(winkelAblesen(z), 2)}^{\\circ}$`} /></div>
-          <div><b>Gitter</b><RichText text={`$g = ${tex(1e3 / z.gitter, 3)}\\,\\mathsf{\\mu m}$`} /></div>
-        </div>
         <Fernrohr z={z} />
+        <p className="sp-hinweis" role="status">{teilkreisHinweis(z) || <RichText text={`$g = ${tex(1e3 / z.gitter, 3)}\\,\\mathsf{\\mu m}$${ablesen ? "" : `, $\\alpha = ${tex(winkelAblesen(z), 2)}^{\\circ}$`}`} />}</p>
       </section>
 
-      <section className="sp-karte" aria-labelledby="sp-aufbau">
-        <h3 id="sp-aufbau">Aufbau von oben</h3>
-        <Aufbau z={z} />
+      <section className="sp-karte s17-nonius" aria-labelledby="sp-nonius">
+        <h3 id="sp-nonius">Nonius am Teilkreis</h3>
+        <Nonius winkel={ablesen ? noniusWinkel(z) : winkelAblesen(z)} />
+        {lupe("nonius", "Nonius")}
       </section>
 
-      <section className="sp-karte sp-breit" aria-labelledby="sp-term">
-        <h3 id="sp-term">{lampe.niveaus.length ? `Termschema ${lampe.name}` : "Termschema"}</h3>
-        {lampe.niveaus.length > 0 ? (
-          <>
-            <Termschema lampe={lampe} gewaehlt={gewaehlt} onWahl={setGewaehlt} />
-            <div className="sp-knoepfe" role="group" aria-label="Übergang wählen">
-              {uebergaenge.map((l) => {
-                const id = `${l.von}-${l.nach}`;
-                const von = niveau(lampe, l.von!), nach = niveau(lampe, l.nach!);
-                return <button key={id} type="button" className={"sp-knopf" + (gewaehlt === id ? " gewaehlt" : "")} aria-pressed={gewaehlt === id} onClick={() => setGewaehlt(gewaehlt === id ? null : id)}>{von.name} → {nach.name}</button>;
-              })}
-            </div>
-            <Uebersicht lampe={lampe} wahl={wahl} />
-            <p className="sp-hinweis" role="status" aria-live="polite">
-              {wahl
-                ? <RichText text={`Übergang ${niveau(lampe, wahl.von!).name} nach ${niveau(lampe, wahl.nach!).name}: $\\Delta E = ${tex(niveau(lampe, wahl.von!).e - niveau(lampe, wahl.nach!).e, 2)}\\,\\mathsf{eV}$, das Photon hat die Wellenlänge $\\lambda = \\frac{h \\cdot c}{\\Delta E} = ${tex(wahl.nm, 1)}\\,\\mathsf{nm}$ (${farbName(wahl.nm)}).`} />
-                : "Das Termschema zeigt die Energieniveaus des Atoms; ein Pfeil ist ein Sprung des Elektrons, bei dem ein Photon ausgesendet wird. Tippe auf einen Übergang im Schema. Die zugehörige Linie leuchtet dann im Spektrum unter dem Schema auf."}
-            </p>
-          </>
-        ) : lampe.kontinuum ? (
-          <p>Eine Glühlampe hat kein Termschema: Ihr glühender Draht sendet alle Wellenlängen aus. Schalte den Natriumdampf ein und such die dunkle Linie im Spektrum.</p>
-        ) : (
-          <>
-            <p>Für {lampe.name} zeigt die Simulation kein Termschema. Du erkennst das Gas an den Wellenlängen seiner Linien, die du mit dem Fernrohr ausmisst.</p>
-            <Uebersicht lampe={lampe} wahl={null} />
-          </>
-        )}
+      {lampe.niveaus.length > 0 && (
+        <section className="sp-karte s17-term" aria-labelledby="sp-term">
+          <h3 id="sp-term">Termschema {lampe.name}</h3>
+          <div className="s17-termfeld">
+          <Termschema lampe={lampe} gewaehlt={gewaehlt} onWahl={setGewaehlt} zeigen={z.lambdaZeigen} />
+          <div className="sp-knoepfe" role="group" aria-label="Übergang wählen">
+            {uebergaenge.map((l) => {
+              const id = `${l.von}-${l.nach}`;
+              const von = niveau(lampe, l.von!), nach = niveau(lampe, l.nach!);
+              return <button key={id} type="button" className={"sp-knopf" + (gewaehlt === id ? " gewaehlt" : "")} aria-pressed={gewaehlt === id} onClick={() => setGewaehlt(gewaehlt === id ? null : id)}>{von.name} → {nach.name}</button>;
+            })}
+          </div>
+          <p className="sp-hinweis" role="status" aria-live="polite">
+            {wahl
+              ? <RichText text={`Übergang ${niveau(lampe, wahl.von!).name} nach ${niveau(lampe, wahl.nach!).name}: $\\Delta E = ${tex(niveau(lampe, wahl.von!).e - niveau(lampe, wahl.nach!).e, 2)}\\,\\mathsf{eV}$${z.lambdaZeigen ? `, Wellenlänge $\\lambda = \\frac{h \\cdot c}{\\Delta E} = ${tex(wahl.nm, 1)}\\,\\mathsf{nm}$ (${farbName(wahl.nm)})` : ". Die Wellenlänge berechnest du selbst"}.`} />
+              : "Jeder Pfeil ist ein Sprung nach unten. Tippe auf einen."}
+          </p>
+          </div>
+          {lupe("term", "Termschema")}
+        </section>
+      )}
+      <section className="sp-karte s17-flach" aria-labelledby="sp-uebersicht">
+        <h3 id="sp-uebersicht">Spektrum auf einen Blick</h3>
+        <Ueberblick z={z} />
       </section>
+
     </div>
   );
 }
 
 // ---------------------------------------------------------------------------
 
-function Aufbau({ z }: { z: SpektroZustand }) {
-  const cx = 190, cy = 190, R = 150;
-  const a = alpha(z);
-  const sichtbar = ORDNUNGEN.flatMap((k) => sichtLinien(z, k)).filter((l) => l.winkel <= K.winkelMax);
-  const kont = lampeVon(z).kontinuum === true;
-  const ende = (grad: number, r: number) => ({ x: cx + r * Math.cos(grad * RAD), y: cy - r * Math.sin(grad * RAD) });
-  const teile = Array.from({ length: 7 }, (_, i) => i * 10);
-  const fern = ende(a, R + 6);
-  const halo = { paintOrder: "stroke", stroke: "var(--surface)", strokeWidth: 4, strokeLinejoin: "round" } as const;
-  // „Fernrohr“ neben dem Arm: Der Abstand zur Armachse richtet sich nach dem Winkel (halbe Textbreite 33, halbe Höhe 10 auf die Armnormale projiziert, dazu die Armbreite),
-  // so läuft der Arm nie durch das Wort. Bei kleinem Winkel unter dem Arm, sonst darüber.
-  const seite = a < 12 ? -1 : 1;
-  const abstand = 9 + 33 * Math.sin(a * RAD) + 11 * Math.cos(a * RAD);
-  // unter dem Arm (kleiner Winkel) weiter außen, damit das α (bei kleinem Winkel unter dem Arm) frei bleibt
-  const rf = (seite < 0 ? 0.76 : 0.62) * R;
-  const fp = { x: cx + rf * Math.cos(a * RAD) - seite * abstand * Math.sin(a * RAD), y: cy - rf * Math.sin(a * RAD) - seite * abstand * Math.cos(a * RAD) + 5 };
-  const wp = a >= 16 ? ende(a / 2, 64) : { x: cx + 58, y: cy + 20 };
-  return (
-    <svg className="sp-svg" viewBox="0 0 460 262" role="img" aria-label={`Aufbau von oben: Spaltlampe und Kollimator links, Strichgitter in der Mitte, Fernrohr auf dem Teilkreis bei ${de(winkelAblesen(z), 2)} Grad`}>
-      <rect x={14} y={cy - 12} width={34} height={24} rx={4} fill="#c8a24a" stroke="#10151b" strokeWidth={2} />
-      <text x={31} y={cy + 28} textAnchor="middle" className="t19">Lampe</text>
-      <rect x={48} y={cy - 7} width={cx - 56} height={14} fill="#aeb7c2" stroke="#4b5563" strokeWidth={2} />
-      <text x={(48 + cx - 8) / 2} y={cy - 32} textAnchor="middle" className="t19">Kollimator</text>
-      {/* Teilkreis */}
-      <path d={`M ${cx + R} ${cy} A ${R} ${R} 0 0 0 ${ende(60, R).x} ${ende(60, R).y}`} fill="none" stroke="var(--line-strong)" strokeWidth={2} />
-      {teile.map((g) => { const p = ende(g, R), q = ende(g, R - 9), t = ende(g, R + 26); return <g key={g}><line x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="var(--ink)" strokeWidth={1.5} /><text x={t.x} y={t.y + 5} textAnchor="middle" className="t19">{g}°</text></g>; })}
-      {/* Spektrum als Lichtfächer */}
-      {!kont && sichtbar.map((l, i) => { const p = ende(l.winkel, R - 2); return <line key={i} x1={cx} y1={cy} x2={p.x} y2={p.y} stroke={rgb(l.nm)} strokeWidth={1.4} opacity={l.hell > 0.05 ? 0.4 + 0.5 * l.hell : 0.1} />; })}
-      {kont && ORDNUNGEN.map((k) => { const sg = (k * 400e-9) / (1e-3 / z.gitter), sr = (k * 700e-9) / (1e-3 / z.gitter); if (sg >= 1 || Math.asin(sg) / RAD > K.winkelMax) return null; const gruen = ende(Math.asin(sg) / RAD, R - 2), rot = ende(Math.min(K.winkelMax, sr < 1 ? Math.asin(sr) / RAD : 90), R - 2); return <path key={k} d={`M ${cx} ${cy} L ${gruen.x} ${gruen.y} A ${R} ${R} 0 0 0 ${rot.x} ${rot.y} Z`} fill="url(#sp-regenbogen)" opacity={0.55} />; })}
-      <defs>
-        <linearGradient id="sp-regenbogen" x1="0" x2="1" y1="0" y2="1">
-          {[400, 450, 500, 550, 600, 650, 700].map((nm, i) => <stop key={nm} offset={i / 6} stopColor={rgb(nm)} />)}
-        </linearGradient>
-      </defs>
-      <line x1={cx} y1={cy} x2={cx + R - 4} y2={cy} stroke="var(--muted)" strokeWidth={1.2} strokeDasharray="4 4" />
-      <rect x={cx - 3} y={cy - 22} width={6} height={44} fill="#9ec9ee" stroke="#4b6a88" strokeWidth={1.5} />
-      <text x={cx - 8} y={cy + 40} textAnchor="end" className="t19">Gitter</text>
-      {z.dampf && <g><rect x={78} y={cy - 22} width={22} height={44} rx={4} fill="#f4c542" opacity={0.55} stroke="#8a6a00" strokeWidth={1.5} /><text x={89} y={cy + 60} textAnchor="middle" className="t19">Na-Dampf</text></g>}
-      {/* Fernrohr */}
-      <line x1={cx} y1={cy} x2={fern.x} y2={fern.y} stroke="#10151b" strokeWidth={9} strokeLinecap="round" />
-      <line x1={cx} y1={cy} x2={fern.x} y2={fern.y} stroke="#4b6a88" strokeWidth={5} strokeLinecap="round" />
-            <path d={`M ${cx + 44} ${cy} A 44 44 0 0 0 ${ende(a, 44).x} ${ende(a, 44).y}`} fill="none" stroke="var(--ink)" strokeWidth={1.5} />
-      <text x={wp.x} y={wp.y + 5} textAnchor="middle" className="kursiv t19" style={halo}>α</text>
-      <text x={fp.x} y={fp.y} textAnchor="middle" className="t19" style={halo}>Fernrohr</text>
-    </svg>
-  );
-}
-
 function Fernrohr({ z }: { z: SpektroZustand }) {
   const B = 460, H = 130, mitte = B / 2, pxProGrad = (B - 20) / (2 * K.feld);
   const a = alpha(z);
-  const kont = lampeVon(z).kontinuum === true;
+  const lampe = lampeVon(z);
+  const breit = hatBreit(lampe);
   const linien = ORDNUNGEN.flatMap((k) => sichtLinien(z, k)).filter((l) => Math.abs(l.winkel - a) <= K.feld + 0.15);
+  const dunkel = ORDNUNGEN.flatMap((k) => dunkleLinien(z, k)).filter((l) => Math.abs(l.winkel - a) <= K.feld);
   // Ordnungsmarken: dicht beieinanderliegende Linien derselben Ordnung teilen sich eine Marke
   const ordnungen: { x: number; text: string }[] = [];
-  for (const l of linien) {
+  for (const l of [...linien, ...dunkel].sort((p, q) => p.winkel - q.winkel)) {
     const x = mitte + (l.winkel - a) * pxProGrad, text = `${l.ordnung}.`;
     const vor = ordnungen[ordnungen.length - 1];
     if (vor && vor.text === text && x - vor.x < 24) vor.x = (vor.x + x) / 2; else ordnungen.push({ x, text });
   }
   const streifen: { x: number; nm: number; hell: number }[] = [];
-  if (kont) for (let i = 0; i < 92; i++) {
+  if (breit) for (let i = 0; i < 92; i++) {
     const w = a - K.feld + ((i + 0.5) / 92) * 2 * K.feld;
-    for (const k of ORDNUNGEN) { const c = kontinuumHell(z, w, k); if (c) { streifen.push({ x: 10 + ((i + 0.5) / 92) * (B - 20), nm: c.nm, hell: c.hell }); break; } }
+    for (const k of ORDNUNGEN) { const c = kontinuumHell(z, w, k); if (c) { if (c.hell > 0.02) streifen.push({ x: 10 + ((i + 0.5) / 92) * (B - 20), nm: c.nm, hell: c.hell }); break; } }
   }
+  // 0. Ordnung: geradeaus das Bild des Spalts in der Mischfarbe, hier wird nichts getrennt
+  const null0 = a <= K.feld + 0.15;
+  const nichts = !breit && linien.length === 0 && !null0;
   return (
-    <svg className="sp-svg" viewBox={`0 0 ${B} ${H}`} role="img" aria-label={`Gesichtsfeld des Fernrohrs bei ${de(a, 2)} Grad: ${kont ? "ein kontinuierliches Spektrum" : linien.length === 0 ? "keine Linie im Feld" : linien.length + " Linie" + (linien.length === 1 ? "" : "n") + " im Feld"}`}>
+    <svg className="sp-svg" viewBox={`0 0 ${B} ${H}`} role="img" aria-label={`Gesichtsfeld des Fernrohrs${z.ablesen === 1 ? "" : ` bei ${de(a, 2)} Grad`}: ${null0 ? "gerade Richtung mit 0. Ordnung, " : ""}${breit ? "breite Farbbereiche" : linien.length === 0 ? "keine Linie im Feld" : linien.length + " Linie" + (linien.length === 1 ? "" : "n") + " im Feld"}`}>
       <defs><clipPath id="sp-feld"><rect x={10} y={22} width={B - 20} height={88} rx={10} /></clipPath></defs>
       <rect x={10} y={22} width={B - 20} height={88} rx={10} fill="#05080e" />
       <g clipPath="url(#sp-feld)">
         {streifen.map((s, i) => <rect key={i} x={s.x - 3.2} y={22} width={6.4} height={88} fill={rgb(s.nm, s.hell)} />)}
+        {null0 && <rect x={mitte - a * pxProGrad - 6} y={22} width={12} height={88} fill={mischFarbe(lampe.linien)} />}
         {linien.map((l, i) => {
           const x = mitte + (l.winkel - a) * pxProGrad;
           const c = rgb(l.nm);
@@ -155,18 +107,94 @@ function Fernrohr({ z }: { z: SpektroZustand }) {
           );
         })}
       </g>
-      {ordnungen.map((o, i) => <text key={"t" + i} x={o.x} y={15} textAnchor="middle" className="kursiv t19">{o.text}</text>)}
-      <line x1={mitte} y1={22} x2={mitte} y2={110} stroke="#f2f6fb" strokeWidth={1.4} />
+      {null0 && <text x={mitte - a * pxProGrad} y={16} textAnchor="middle" className="t20" style={{ fontWeight: 700 }}>0.</text>}
+      {ordnungen.map((o, i) => <text key={"t" + i} x={o.x} y={16} textAnchor="middle" className="t20" style={{ fontWeight: 700 }}>{o.text}</text>)}
+      {/* Fadenkreuz mit dunklem Rand, damit es auch auf Gelb und Grün zu sehen ist */}
+      <line x1={mitte} y1={22} x2={mitte} y2={110} stroke="#05080e" strokeWidth={4.2} />
+      <circle cx={mitte} cy={66} r={16} fill="none" stroke="#05080e" strokeWidth={3.8} />
+      <line x1={mitte} y1={22} x2={mitte} y2={110} stroke="#f2f6fb" strokeWidth={1.6} />
       <line x1={10} y1={66} x2={B - 10} y2={66} stroke="#f2f6fb" strokeWidth={1.1} opacity={0.5} />
-      <circle cx={mitte} cy={66} r={16} fill="none" stroke="#f2f6fb" strokeWidth={1.2} opacity={0.7} />
+      <circle cx={mitte} cy={66} r={16} fill="none" stroke="#f2f6fb" strokeWidth={1.4} />
+      <polygon points={`${mitte - 8},112 ${mitte + 8},112 ${mitte},123`} fill="var(--ink)" />
       <rect x={10} y={22} width={B - 20} height={88} rx={10} fill="none" stroke="#4b5563" strokeWidth={3} />
-      {!kont && linien.length === 0 && <g><rect x={mitte - 135} y={24} width={270} height={28} rx={6} fill="#05080e" /><text x={mitte} y={44} textAnchor="middle" style={{ fill: "#c3cad5" }} className="t17">keine Linie im Gesichtsfeld</text></g>}
+      {nichts && <g><rect x={mitte - 135} y={24} width={270} height={28} rx={6} fill="#05080e" /><text x={mitte} y={44} textAnchor="middle" style={{ fill: "#c3cad5" }} className="t17">keine Linie im Gesichtsfeld</text></g>}
     </svg>
   );
 }
 
-function Termschema({ lampe, gewaehlt, onWahl }: { lampe: Lampe; gewaehlt: string | null; onWahl: (id: string | null) => void }) {
-  const B = 460, H = 352, yO = 62, xL = 160, xR = B - 8;
+/** Spektrum der 1. Ordnung von 400 bis 700 nm, wie im Handspektroskop; beim Sternlicht lässt sich ein Vergleichsspektrum darunterlegen */
+function Ueberblick({ z }: { z: SpektroZustand }) {
+  const lampe = lampeVon(z);
+  const [vergleich, setVergleich] = useState<number | null>(null);
+  const stern = lampe.dunkel !== undefined;
+  const vgl = stern && vergleich !== null ? LAMPEN[vergleich]! : null;
+  return (
+    <>
+      <Streifen lampe={lampe} dampf={z.dampf} zahlen={z.lambdaZeigen} kurve={!stern && hatBreit(lampe)} />
+      {/* keine Vergleichsspektren im Messauftrag am Sternlicht: Dort entscheidet die eigene Messung */}
+      {stern && z.ablesen !== 1 && (
+        <>
+          <div className="sp-knoepfe" role="group" aria-label="Vergleichsspektrum darunterlegen">
+            {[[0, "Wasserstoff"], [1, "Helium"], [2, "Natrium"], [3, "Quecksilber"]].map(([id, name]) => (
+              <button key={id} type="button" className={"sp-knopf" + (vergleich === id ? " gewaehlt" : "")} aria-pressed={vergleich === id} onClick={() => setVergleich(vergleich === id ? null : (id as number))}>{name}</button>
+            ))}
+          </div>
+          {vgl ? <Streifen lampe={vgl} dampf={false} zahlen={z.lambdaZeigen} /> : <p className="sp-hinweis">Lege zum Vergleich das Spektrum einer Lampe darunter.</p>}
+        </>
+      )}
+    </>
+  );
+}
+
+function Streifen({ lampe, dampf, zahlen, kurve = false }: { lampe: Lampe; dampf: boolean; zahlen: boolean; kurve?: boolean }) {
+  const oben = kurve ? 72 : 0;
+  const B = 700, H = (zahlen ? 62 : 40) + oben, x0 = 10, x1 = B - 10, n0 = 400, n1 = 710;
+  const px = (nm: number) => x0 + ((nm - n0) / (n1 - n0)) * (x1 - x0);
+  const dunkel = [...(lampe.dunkel ?? []), ...(dampf && lampe.kontinuum ? [K.resonanz] : [])];
+  const breit = hatBreit(lampe);
+  return (
+    <svg className={"sp-svg" + (kurve ? " s17-kurve" : "")} viewBox={`0 0 ${B} ${H}`} role="img" aria-label={`Spektrum von ${lampe.id === 8 ? "Röhre X" : lampe.name}: ${breit ? "breite Farbbereiche" : "einzelne Linien"}${dunkel.length ? " mit dunklen Linien" : ""}${kurve ? ". Darüber die Intensität über der Wellenlänge" : ""}`}>
+      {kurve && <Kurve lampe={lampe} dampf={dampf} px={px} n0={n0} n1={n1} />}
+      <g transform={`translate(0 ${oben})`}>
+      <rect x={x0} y={4} width={x1 - x0} height={32} fill="#05080e" />
+      {breit && Array.from({ length: 150 }, (_, i) => {
+        const nm = n0 + ((i + 0.5) / 150) * (n1 - n0);
+        const h = breiteHelligkeit(lampe, nm);
+        return h > 0.02 ? <rect key={i} x={px(nm) - (x1 - x0) / 300} y={4} width={(x1 - x0) / 150 + 0.8} height={32} fill={rgb(nm, h)} /> : null;
+      })}
+      {lampe.linien.filter((l) => l.nm >= n0 && l.nm <= n1).map((l, i) => <line key={i} x1={px(l.nm)} y1={4} x2={px(l.nm)} y2={36} stroke={rgb(l.nm)} strokeWidth={2.4} opacity={0.45 + 0.55 * l.hell} />)}
+      {dunkel.filter((nm) => nm >= n0 && nm <= n1).map((nm) => <line key={nm} x1={px(nm)} y1={4} x2={px(nm)} y2={36} stroke="#05080e" strokeWidth={2.4} />)}
+      <rect x={x0} y={4} width={x1 - x0} height={32} fill="none" stroke="#4b5563" strokeWidth={1.5} />
+      {zahlen && [400, 500, 600, 700].map((nm) => <text key={nm} x={px(nm)} y={56} textAnchor={nm === 400 ? "start" : "middle"} className="t19">{nm === 700 ? "700 nm" : nm}</text>)}
+      </g>
+    </svg>
+  );
+}
+
+/** Intensität über der Wellenlänge (Modell): Glühlampe steigt zum Roten hin an, Leuchtstoffe als Banden, Gaslinien als schmale Spitzen */
+function Kurve({ lampe, dampf, px, n0, n1 }: { lampe: Lampe; dampf: boolean; px: (nm: number) => number; n0: number; n1: number }) {
+  // Glühwendel bei etwa 2700 K (Plancksches Strahlungsgesetz, auf den Wert am roten Ende bezogen)
+  const planck = (nm: number) => 1 / (nm ** 5 * (Math.exp(1.4388e7 / (nm * 2700)) - 1));
+  const wert = (nm: number) => {
+    const breit = lampe.kontinuum ? (planck(nm) / planck(n1)) * (dampf && Math.abs(nm - K.resonanz) < 2 ? K.durchlass : 1) : (lampe.baender ?? []).reduce((s, b) => s + b.hell * Math.exp(-((nm - b.nm) ** 2) / (2 * b.sigma ** 2)), 0);
+    return breit + lampe.linien.reduce((s, l) => s + l.hell * Math.exp(-((nm - l.nm) ** 2) / 8), 0);
+  };
+  const werte = Array.from({ length: n1 - n0 + 1 }, (_, i) => wert(n0 + i));
+  // höchster Punkt knapp unter dem oberen Rand, nichts wird abgeschnitten
+  const hoch = Math.max(1, ...werte);
+  const punkte = werte.map((v, i) => `${px(n0 + i).toFixed(1)},${(66 - (58 * v) / hoch).toFixed(1)}`).join(" ");
+  return (
+    <g>
+      <line x1={px(n0)} y1={66} x2={px(n1)} y2={66} stroke="var(--muted)" strokeWidth={1.2} />
+      <line x1={px(n0)} y1={66} x2={px(n0)} y2={4} stroke="var(--muted)" strokeWidth={1.2} />
+      <polyline points={punkte} fill="none" stroke="var(--ink)" strokeWidth={2} strokeLinejoin="round" />
+      <text x={px(n0) + 8} y={20} className="kursiv t19">I(λ)</text>
+    </g>
+  );
+}
+
+function Termschema({ lampe, gewaehlt, onWahl, zeigen }: { lampe: Lampe; gewaehlt: string | null; onWahl: (id: string | null) => void; zeigen: boolean }) {
+  const B = 460, H = 280, yO = 62, xL = 160, xR = B - 8;
   const uebergaenge = lampe.linien.filter((l) => l.von && l.nach);
   // Energieachse: nur die beteiligten Niveaus bekommen Platz; ein tieferes unbeteiligtes Niveau (Wasserstoff n = 1) sitzt hinter einem Achsenbruch ganz unten
   const beteiligt = new Set(uebergaenge.flatMap((l) => [l.von!, l.nach!]));
@@ -208,15 +236,16 @@ function Termschema({ lampe, gewaehlt, onWahl }: { lampe: Lampe; gewaehlt: strin
         const x = xi(i), ya = y(o.e), yb = y(u.e);
         const an = gewaehlt === id;
         const sichtbar = l.nm >= K.sichtbar[0] && l.nm <= K.sichtbar[1];
-        const farbe = sichtbar ? rgb(l.nm, 0.9) : "#7c3aed";
+        // Sind die Wellenlängen verborgen, verraten auch die Pfeile keine Farbe
+        const farbe = !zeigen ? "var(--ink)" : sichtbar ? rgb(l.nm, 0.9) : "#7c3aed";
         return (
-          <g key={id} role="button" tabIndex={0} aria-pressed={an} aria-label={`Übergang von ${o.name} nach ${u.name}, ${de(energieEv(l.nm), 2)} Elektronenvolt, ${de(l.nm, 1)} Nanometer`} style={{ cursor: "pointer" }}
+          <g key={id} role="button" tabIndex={0} aria-pressed={an} aria-label={`Übergang von ${o.name} nach ${u.name}, ${de(energieEv(l.nm), 2)} Elektronenvolt${zeigen ? `, ${de(l.nm, 1)} Nanometer` : ""}`} style={{ cursor: "pointer" }}
             onClick={() => onWahl(an ? null : id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onWahl(an ? null : id); } }}>
             <rect x={x - 34} y={14} width={68} height={yb - 14 + 12} fill="transparent" />
             <line x1={x} y1={36} x2={x} y2={ya} stroke={farbe} strokeWidth={1.5} strokeDasharray="1 4" strokeLinecap="round" opacity={0.8} />
             <line x1={x} y1={ya} x2={x} y2={yb - 7} stroke={farbe} strokeWidth={an ? 5 : 3} strokeDasharray={sichtbar ? undefined : "5 4"} />
             <polygon points={`${x - 6},${yb - 10} ${x + 6},${yb - 10} ${x},${yb}`} fill={farbe} />
-            <text x={x} y={30} textAnchor="middle" className="t17" style={{ ...halo, fontWeight: an ? 700 : 400 }}>{de(l.nm, 1)} nm</text>
+            <text x={x} y={30} textAnchor="middle" className="t17" style={{ ...halo, fontWeight: an ? 700 : 400 }}>{zeigen ? `${de(l.nm, 1)} nm` : "? nm"}</text>
             {an && <circle cx={x} cy={(ya + yb) / 2} r={11} fill="none" stroke="var(--focus)" strokeWidth={2.5} />}
           </g>
         );
@@ -226,22 +255,3 @@ function Termschema({ lampe, gewaehlt, onWahl }: { lampe: Lampe; gewaehlt: strin
   );
 }
 
-/** Übersichtsspektrum 400 bis 700 nm mit den Linien der Lampe; der gewählte Übergang ist hervorgehoben */
-function Uebersicht({ lampe, wahl }: { lampe: Lampe; wahl: Lampe["linien"][number] | null }) {
-  const B = 460, H = 90, x0 = 10, x1 = B - 10, n0 = 400, n1 = 720;
-  const px = (nm: number) => x0 + ((nm - n0) / (n1 - n0)) * (x1 - x0);
-  return (
-    <svg className="sp-svg" viewBox={`0 0 ${B} ${H}`} role="img" aria-label={wahl ? `Spektrum von 400 bis 720 Nanometer, die Linie bei ${de(wahl.nm, 1)} Nanometer ist markiert` : "Spektrum von 400 bis 720 Nanometer mit den Linien der Lampe"}>
-      <defs><linearGradient id="sp-ueber" x1="0" x2="1">{[400, 450, 500, 550, 600, 650, 700, 720].map((nm) => <stop key={nm} offset={(nm - 400) / 320} stopColor={rgb(nm, 0.45)} />)}</linearGradient></defs>
-      <rect x={x0} y={36} width={x1 - x0} height={30} fill="url(#sp-ueber)" stroke="#4b5563" strokeWidth={1.5} />
-      {lampe.linien.filter((l) => l.nm >= n0 && l.nm <= n1).map((l, i) => <line key={i} x1={px(l.nm)} y1={36} x2={px(l.nm)} y2={66} stroke={rgb(l.nm)} strokeWidth={2.2} opacity={0.4 + 0.6 * l.hell} />)}
-      {wahl && wahl.nm >= n0 && wahl.nm <= n1 && (
-        <g>
-          <line x1={px(wahl.nm)} y1={30} x2={px(wahl.nm)} y2={72} stroke="#fff" strokeWidth={4} /><line x1={px(wahl.nm)} y1={30} x2={px(wahl.nm)} y2={72} stroke={rgb(wahl.nm)} strokeWidth={2} />
-          <text x={Math.max(34, Math.min(B - 34, px(wahl.nm)))} y={24} textAnchor="middle" className="t19">{de(wahl.nm, 1)} nm</text>
-        </g>
-      )}
-      {[400, 500, 600, 700].map((nm) => <text key={nm} x={px(nm)} y={86} textAnchor={nm === 400 ? "start" : "middle"} className="t19">{nm}</text>)}
-    </svg>
-  );
-}

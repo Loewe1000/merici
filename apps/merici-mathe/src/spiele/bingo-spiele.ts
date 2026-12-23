@@ -1,4 +1,5 @@
-// Angaben der Bingo-Spiele (rein rechnerisch, ohne React). Baustein: bingo.ts, Oberfläche: ui/Bingo.tsx.
+// Angaben der Bingo-Spiele und der Schnäppchenjagd (rein rechnerisch, ohne React). Bingo: bingo.ts und ui/Bingo.tsx,
+// Schnäppchenjagd: prozent-bingo.ts und ui/Schnaeppchen.tsx.
 import type { SpielAnmeldung } from "@schule/kern/src/spiele";
 
 export const BINGO_SPIELE: SpielAnmeldung[] = [
@@ -7,13 +8,14 @@ export const BINGO_SPIELE: SpielAnmeldung[] = [
     solo: {
       id: "teiler-bingo",
       titel: "Teiler-Bingo",
-      kurz: "Auf der Karte stehen Zahlen. Tippe die Zahl an, die zum Hinweis passt, etwa „teilbar durch 3 und durch 4“.",
+      kurz: "Bingo gegen Robo Rudi: Die Trommel ruft Hinweise wie „durch 3 teilbar“. Stempel eine passende Zahl und hab vor Rudi eine Reihe voll.",
+      anleitung: "Passen mehrere Zahlen, suchst du dir eine aus. Passt keine freie Zahl, tippe auf „Kein freies Feld passt“. Drei richtige am Stück geben einen Joker.",
       stufen: {
         1: "Endziffernregeln: Teilbarkeit durch 2, 5 und 10, dazu die Anzahl der Stellen.",
         2: "Teilbarkeit durch 3, 4, 6 und 9, dazu die Quersumme.",
         3: "Vierstellige Zahlen, drei Bedingungen, auch Teilbarkeit durch 8 und 12.",
       },
-      ziel: "Fülle auf jeder Karte eine Reihe (Stufe 3: zwei Reihen) mit höchstens 3 Fehlern.",
+      ziel: "Gewinne zwei Karten gegen Rudi. Höchstens 3 Fehler.",
     },
   },
   {
@@ -21,27 +23,29 @@ export const BINGO_SPIELE: SpielAnmeldung[] = [
     solo: {
       id: "bruch-bingo",
       titel: "Bruch-Bingo",
-      kurz: "Rechne Aufgaben mit Brüchen und tippe das Ergebnis auf der Karte an. Auf der Karte lauern auch die Ergebnisse typischer Fehler.",
+      kurz: "Bingo gegen Robo Rudi: Rechne die Aufgabe aus der Trommel, stempel das Ergebnis und hab vor Rudi eine Reihe voll. Auf der Karte lauern typische Fehler.",
+      anleitung: "Manche Ergebnisse stehen zweimal da, anders geschrieben: Dann suchst du dir ein Feld aus. Passt kein freies Feld, tippe auf „Kein freies Feld passt“. Drei richtige am Stück geben einen Joker.",
       stufen: {
         1: "Gleichnamige Brüche addieren und subtrahieren.",
         2: "Ungleichnamige Brüche, ein Nenner passt in den anderen.",
         3: "Beliebige Nenner, Ergebnisse auch als gemischte Zahl. Zwei Reihen voll.",
       },
-      ziel: "Fülle auf jeder Karte eine Reihe (Stufe 3: zwei Reihen) mit höchstens 3 Fehlern.",
+      ziel: "Gewinne gegen Rudi (Stufe 1 und 2: zwei Karten, Stufe 3: eine Karte mit zwei Reihen). Höchstens 3 Fehler. Ein Bingo von Rudi kostet kein Herz.",
     },
   },
   {
     block: "spiel-prozent-bingo",
     solo: {
       id: "prozent-bingo",
-      titel: "Prozent-Bingo",
-      kurz: "Rechne Aufgaben zur Prozentrechnung und tippe das Ergebnis auf der Karte an. Achte darauf, was gesucht ist.",
+      titel: "Schnäppchenjagd",
+      kurz: "Geh mit Taschengeld einkaufen: Wähle das billigste Angebot, rechne an der Kasse und entlarve Schilder, die schwindeln. Am Ende muss es noch für deinen Wunsch reichen.",
+      anleitung: "Wer zu teuer kauft, zahlt mehr. Wer sich verrechnet, gibt Kalle Trinkgeld. Wer Kalle beim Schwindeln erwischt, bekommt Geld zurück.",
       stufen: {
-        1: "Prozentwert gesucht: wie viel sind 15 % von 80 €?",
-        2: "Prozentwert und Grundwert gemischt, dazu Karten, auf denen der Prozentsatz gesucht ist.",
-        3: "Rabatt, Aufschlag und Rückwärtsrechnen im Alltag. Zwei Reihen voll.",
+        1: "Angebote mit Rabatt in Prozent vergleichen und ein Schild prüfen.",
+        2: "Euro oder Prozent? Rabattschilder prüfen und den alten Preis finden.",
+        3: "Zwei Rabatte nacheinander, Preiserhöhungen und Rückwärtsrechnen.",
       },
-      ziel: "Fülle auf jeder Karte eine Reihe (Stufe 3: zwei Reihen) mit höchstens 3 Fehlern.",
+      ziel: "Kaufe alles ein und behalte genug Geld für deinen Wunsch.",
     },
   },
 ];

@@ -17,7 +17,7 @@ export interface BaukastenRunde {
   stufe: BStufe;
   /** die Kette, aus der das Ziel entstanden ist (zeigt man nicht) */
   geheim: Kette;
-  /** größte erlaubte Kettenlänge */
+  /** größte erlaubte Kettenlänge (je Stufe fest, verrät die Länge der geheimen Kette nicht) */
   limit: number;
 }
 
@@ -27,6 +27,8 @@ export const BAUKASTEN_STUFEN: Record<BStufe, { runden: number; fehler: number }
   3: { runden: 4, fehler: 2 },
 };
 
+export const BAUKASTEN_LIMIT: Record<BStufe, number> = { 1: 3, 2: 4, 3: 4 };
+
 export const FENSTER = { x0: -4, x1: 6, y0: -4, y1: 6 };
 export const PLUS_WERTE = [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5];
 export const MAL_WERTE = [-3, -2, 0.5, 2, 3];
@@ -34,7 +36,7 @@ export const MAL_WERTE = [-3, -2, 0.5, 2, 3];
 const ganz = (rnd: Rnd, von: number, bis: number) => von + Math.floor(rnd() * (bis - von + 1));
 const pick = <T,>(rnd: Rnd, xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)];
 
-/** Wert nach einem Baustein; NaN = nicht definiert (oder zu groß zum Zeichnen) */
+/** Wert nach einem Baustein; NaN = nicht definiert. Sehr große Werte bleiben stehen (auch Infinity), sie sind definiert */
 export function schritt(b: Baustein, v: number): number {
   if (Number.isNaN(v)) return NaN;
   let y: number;
@@ -46,7 +48,7 @@ export function schritt(b: Baustein, v: number): number {
     case "quad": y = v * v; break;
     case "neg": y = -v; break;
   }
-  return Math.abs(y) > 1e5 ? NaN : y;
+  return y;
 }
 
 export function wertKette(k: Kette, x: number): number {
@@ -73,7 +75,8 @@ export function erstesAbweichen(a: Kette, b: Kette): number | null {
   for (const x of [...ganzeStellen, ...STELLEN]) {
     const ya = wertKette(a, x), yb = wertKette(b, x);
     if (Number.isNaN(ya) !== Number.isNaN(yb)) return x;
-    if (!Number.isNaN(ya) && Math.abs(ya - yb) > NAH * Math.max(1, Math.abs(ya))) return x;
+    if (Number.isNaN(ya) || ya === yb) continue;
+    if (!Number.isFinite(ya) || !Number.isFinite(yb) || Math.abs(ya - yb) > NAH * Math.max(1, Math.abs(ya))) return x;
   }
   return null;
 }
@@ -83,16 +86,20 @@ export function baukastenHinweis(ziel: Kette, meine: Kette): string {
   if (erstesAbweichen(ziel, meine) === null) return "";
   // auffälligste ganzzahlige Stelle: erst Definitionsunterschied, sonst größter Abstand
   let x = erstesAbweichen(ziel, meine)!;
-  let best = -1;
-  for (let k = -4; k <= 6; k++) {
+  // verschiedene Definitionsbereiche: auf die senkrechte Grenze hinweisen statt auf irgendeine Randstelle
+  const bereichAnders = STELLEN.some((s) => Number.isNaN(wertKette(ziel, s)) !== Number.isNaN(wertKette(meine, s)));
+  if (bereichAnders) return "Dein Graph ist nicht für dieselben x definiert wie das Ziel. Vergleiche, wo die beiden Graphen senkrecht abbrechen und zu welcher Seite sie weiterlaufen.";
+  // größter im Fenster sichtbarer Abstand
+  const imBild = (y: number) => Math.max(FENSTER.y0, Math.min(FENSTER.y1, y));
+  let best = 1e-6;
+  for (let k = FENSTER.x0; k <= FENSTER.x1; k++) {
     const a = wertKette(ziel, k), b = wertKette(meine, k);
-    const d = Number.isNaN(a) !== Number.isNaN(b) ? 1e9 : Number.isNaN(a) ? 0 : Math.abs(a - b);
-    if (d > best && d > 1e-6) { best = d; x = k; }
+    if (Number.isNaN(a)) continue;
+    const d = Math.abs(imBild(a) - imBild(b));
+    if (d > best) { best = d; x = k; }
   }
   const xt = zahlText(Math.abs(x - Math.round(x)) < 0.05 ? Math.round(x) : Math.round(x * 10) / 10);
   const yz = wertKette(ziel, x), ym = wertKette(meine, x);
-  if (Number.isNaN(ym)) return `Dein Graph ist bei x = ${xt} nicht definiert, der Zielgraph schon. Für welche x gibt es deinen Graphen, für welche das Ziel?`;
-  if (Number.isNaN(yz)) return `Der Zielgraph hat bei x = ${xt} keinen Punkt, deiner schon. Für welche x ist das Ziel vorhanden?`;
   return `Bei x = ${xt} liegt dein Graph ${ym > yz ? "über" : "unter"} dem Ziel.`;
 }
 
@@ -187,7 +194,7 @@ export function baukastenRunde(stufe: BStufe, rnd: Rnd): BaukastenRunde {
     if (!gutSichtbar(k)) continue;
     // jedes Weglassen eines Bausteins ändert den Graphen (keine überflüssigen Bausteine)
     if (k.some((_, i) => gleicheFunktion(k, k.filter((__, j) => j !== i)))) continue;
-    return { stufe, geheim: k, limit: k.length };
+    return { stufe, geheim: k, limit: BAUKASTEN_LIMIT[stufe] };
   }
   throw new Error("Baukasten-Runde nicht erzeugt");
 }

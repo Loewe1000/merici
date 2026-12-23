@@ -1,4 +1,5 @@
-// Spielbaustein „Domino-Kette“ (rein rechnerisch, ohne React; Oberfläche: ui/Domino.tsx).
+// Spielbaustein „Domino-Kette“ (rein rechnerisch, ohne React; Oberfläche: ui/Domino.tsx). Im Kreis (Stufe 2 und 3) darf
+// an beiden Enden angelegt werden.
 //
 // Ein Stein hat zwei Hälften. Die rechte Hälfte eines Steins muss zur linken Hälfte des nächsten passen: gleicher Wert,
 // andere Darstellung. Jede Hälfte trägt dazu einen `wert` (Schlüssel des Werts, vom Spiel berechnet) und einen `text`
@@ -16,6 +17,8 @@ export interface Haelfte {
   wert: string;
   /** nur für Ablenker: kurzer Denkanstoß zum typischen Fehler dahinter (ohne die Lösung); wird an den Hinweis gehängt */
   grund?: string;
+  /** nur für Ablenker: Texte der Kettenenden, zu denen `grund` gehört (setzt der Generator); fehlt er, gilt der Grund überall */
+  grundBei?: string[];
 }
 
 export interface Paar {
@@ -25,6 +28,10 @@ export interface Paar {
   ablenker?: Haelfte[];
   /** durch Hinsehen lösbar (gleiche Zeichen auf beiden Hälften); höchstens eines je Runde */
   leicht?: boolean;
+  /** Paare derselben Gruppe sehen sich zum Verwechseln ähnlich (gleiche Ziffern, anderer Wert): sie kommen zu zweit oder zu dritt in die Kette */
+  gruppe?: string;
+  /** die Ablenker-Gründe gelten nur, wenn `a` (die Aufgabe) am Kettenende liegt, nicht bei `b` (dem Ergebnis) */
+  grundNurBeiA?: boolean;
 }
 
 export interface Stein {
@@ -63,6 +70,8 @@ export interface DominoSpiel {
   paare: (rnd: () => number, stufe: GegnerStufe) => Paar[];
   spez: Record<GegnerStufe, DominoSpez & { runden: number; fehler: number }>;
   warum: (ende: Haelfte, versuch: Haelfte) => string;
+  /** Umrechnung oder Umformung eines gerade angelegten Paars (darf $…$ enthalten); sonst „a = b“ */
+  erklaere?: (a: Haelfte, b: Haelfte) => string;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -110,20 +119,48 @@ export function baueRunde(paare: readonly Paar[], spez: DominoSpez, rnd: () => n
   const werte = new Set<string>(), texte = new Set<string>();
   const gewaehlt: Paar[] = [];
   let leichte = 0;
-  for (const p of mische(rnd, paare)) {
-    if (gewaehlt.length >= m) break;
-    if (p.leicht && leichte >= 1) continue;
+  const geht = (p: Paar) => !gewaehlt.includes(p) && !(p.leicht && leichte >= 1) && p.a.wert === p.b.wert && p.a.text !== p.b.text
+    && !werte.has(p.a.wert) && !texte.has(p.a.text) && !texte.has(p.b.text);
+  const nimm = (p: Paar) => {
     if (p.leicht) leichte++;
-    if (p.a.wert !== p.b.wert || p.a.text === p.b.text) continue;
-    if (werte.has(p.a.wert) || texte.has(p.a.text) || texte.has(p.b.text)) continue;
     werte.add(p.a.wert); texte.add(p.a.text); texte.add(p.b.text);
     gewaehlt.push(p);
+  };
+  const reihe = mische(rnd, paare);
+  // erst Paare mit Gruppe zu zweit oder zu dritt (sonst verrät das Ziffernbild den Nachfolger), dann auffüllen
+  const partner = (p: Paar) => reihe.find((q) => q.gruppe === p.gruppe && geht(q));
+  for (const p of reihe) {
+    if (gewaehlt.length >= m) break;
+    if (!geht(p)) continue;
+    if (!p.gruppe) { nimm(p); continue; }
+    if (m - gewaehlt.length < 2 || !reihe.some((q) => q.gruppe === p.gruppe && q.a.wert !== p.a.wert && geht(q))) continue;
+    nimm(p);
+    for (let i = 0; i < 2 && gewaehlt.length < m; i++) { const q = partner(p); if (q) nimm(q); }
   }
+  for (const p of reihe) if (gewaehlt.length < m && geht(p)) nimm(p);
   if (gewaehlt.length < m) return null;
+  // Zwillinge sollen in der Kette nicht immer nebeneinander liegen
+  if (gewaehlt.some((p) => p.gruppe)) gewaehlt.splice(0, gewaehlt.length, ...mische(rnd, gewaehlt));
 
-  // je Paar: welche Darstellung steht links auf „ihrem“ Stein (L), welche rechts auf dem Stein davor (R)
+  // Ablenker: links eine Hälfte, die fast passt (anderer wahrer Wert, neuer Text). Rechts eine Hälfte aus einem nicht
+  // benutzten Paar, damit der Stein wie ein echter aussieht und sich nicht ohne Rechnen aussortieren lässt.
+  // Die rechte Hälfte von Paar 0 schließt im Kreis nur noch den Ring und liegt nie offen: Von ihm kommt kein Fangstein.
+  const belegt = new Set(texte);
+  const jePaar = gewaehlt.map((p, i) => (spez.kreis && i === 0 ? [] : mische(rnd, p.ablenker ?? [])).flatMap((h) => {
+    if (werte.has(h.wert) || belegt.has(h.text)) return [];
+    belegt.add(h.text);
+    return [{ i, h: { ...h, grundBei: p.grundNurBeiA ? [p.a.text] : [p.a.text, p.b.text] } }];
+  }));
+  const ab: Haelfte[] = jePaar.flat().map((x) => x.h);
+  // möglichst jeder Fangstein zu einem anderen Paar
+  const wahl = [...mische(rnd, jePaar.flatMap((x) => x.slice(0, 1))), ...mische(rnd, jePaar.flatMap((x) => x.slice(1)))].slice(0, spez.ablenker);
+  const links: Haelfte[] = wahl.map((x) => x.h);
+
+  // je Paar: welche Darstellung steht links auf „ihrem“ Stein (L), welche rechts auf dem Stein davor (R). Gilt der Grund
+  // eines Fangsteins nur für die Aufgabe `a`, muss sie rechts stehen: Sonst liegt sie nie am Kettenende.
+  const aufgabeOffen = new Set(wahl.filter((x) => gewaehlt[x.i].grundNurBeiA).map((x) => x.i));
   const L: Haelfte[] = [], R: Haelfte[] = [];
-  gewaehlt.forEach((p) => { const t = rnd() < 0.5; L.push(t ? p.a : p.b); R.push(t ? p.b : p.a); });
+  gewaehlt.forEach((p, i) => { const t = !aufgabeOffen.has(i) && rnd() < 0.5; L.push(t ? p.a : p.b); R.push(t ? p.b : p.a); });
 
   const echte: Omit<Stein, "id">[] = [];
   if (spez.kreis) {
@@ -132,24 +169,16 @@ export function baueRunde(paare: readonly Paar[], spez: DominoSpez, rnd: () => n
     for (let i = 0; i <= m; i++) echte.push({ links: i === 0 ? START : L[i - 1], rechts: i === m ? ZIEL : R[i] });
   }
 
-  // Ablenker: Hälften mit anderem wahren Wert und neuem Text; je Stein zwei Hälften von verschiedenen Paaren
-  const ab: { h: Haelfte; von: number }[] = [];
-  const belegt = new Set(texte);
-  gewaehlt.forEach((p, i) => {
-    for (const h of mische(rnd, p.ablenker ?? [])) {
-      if (werte.has(h.wert) || belegt.has(h.text)) continue;
-      belegt.add(h.text);
-      ab.push({ h, von: i });
-    }
-  });
+  const abWerte = new Set(links.map((h) => h.wert));
   const abSteine: Omit<Stein, "id">[] = [];
-  const rest = mische(rnd, ab);
-  while (abSteine.length < spez.ablenker && rest.length >= 2) {
-    const x = rest.shift()!;
-    const j = rest.findIndex((y) => y.von !== x.von);
-    if (j < 0) break;
-    const [y] = rest.splice(j, 1);
-    abSteine.push({ links: x.h, rechts: y.h, ablenker: true });
+  const uebrig = reihe.filter((p) => !gewaehlt.includes(p));
+  for (const x of links) {
+    const frei = uebrig.flatMap((p) => (rnd() < 0.5 ? [p.a, p.b] : [p.b, p.a])).find((h) => !werte.has(h.wert) && !abWerte.has(h.wert) && !belegt.has(h.text));
+    // Notfall (kleiner Vorrat an Paaren): eine zweite Fast-Hälfte
+    const y = frei ?? ab.find((h) => !links.includes(h) && !abSteine.some((t) => t.rechts.text === h.text));
+    if (!y) break;
+    belegt.add(y.text);
+    abSteine.push({ links: x, rechts: { text: y.text, wert: y.wert }, ablenker: true });
   }
 
   const alle = mische(rnd, [...echte.map((s, i) => ({ s, i })), ...abSteine.map((s) => ({ s, i: -1 }))]);
@@ -203,8 +232,7 @@ export function pruefeRunde(r: DominoRunde, spez: DominoSpez): string[] {
 }
 
 /** Runde für ein Spiel und eine Stufe erzeugen (wiederholt, bis eine saubere Runde herauskommt) */
-export function erzeugeRunde(spiel: DominoSpiel, stufe: GegnerStufe, rnd: () => number): DominoRunde {
-  const spez = spiel.spez[stufe];
+export function erzeugeRunde(spiel: DominoSpiel, stufe: GegnerStufe, rnd: () => number, spez: DominoSpez = spiel.spez[stufe]): DominoRunde {
   for (let versuch = 0; versuch < 60; versuch++) {
     const r = baueRunde(spiel.paare(rnd, stufe), spez, rnd, spiel.warum);
     if (r && pruefeRunde(r, spez).length === 0) return r;
@@ -215,24 +243,90 @@ export function erzeugeRunde(spiel: DominoSpiel, stufe: GegnerStufe, rnd: () => 
 // ---------------------------------------------------------------------------------------------------------------
 // Stand einer Runde (Ids der angelegten Steine, ohne Startstein)
 
-export interface DominoStand { ids: number[] }
-export const neuerStand = (): DominoStand => ({ ids: [] });
+/** `ids`: rechts angelegt (vom Startstein aus), `links`: links angelegt (nur im Kreis) */
+export interface DominoStand { ids: number[]; links?: number[] }
+export const neuerStand = (): DominoStand => ({ ids: [], links: [] });
 
-export const kette = (r: DominoRunde, s: DominoStand): Stein[] => [r.start, ...s.ids.map((id) => r.vorrat.find((x) => x.id === id)!)];
-export const vorratRest = (r: DominoRunde, s: DominoStand): Stein[] => r.vorrat.filter((x) => !s.ids.includes(x.id));
+const finde = (r: DominoRunde, id: number) => r.vorrat.find((x) => x.id === id)!;
+export const kette = (r: DominoRunde, s: DominoStand): Stein[] =>
+  [...[...(s.links ?? [])].reverse().map((id) => finde(r, id)), r.start, ...s.ids.map((id) => finde(r, id))];
+export const vorratRest = (r: DominoRunde, s: DominoStand): Stein[] => r.vorrat.filter((x) => !s.ids.includes(x.id) && !(s.links ?? []).includes(x.id));
+/** rechtes Ende der Kette */
 export const endeHaelfte = (r: DominoRunde, s: DominoStand): Haelfte => { const k = kette(r, s); return k[k.length - 1].rechts; };
+/** linkes Ende der Kette */
+export const anfangHaelfte = (r: DominoRunde, s: DominoStand): Haelfte => kette(r, s)[0].links;
 
-export type Anlegen = { ok: true; stand: DominoStand; fertig: boolean } | { ok: false; hinweis: string };
+export type Anlegen = { ok: true; stand: DominoStand; fertig: boolean; seite: "rechts" | "links" } | { ok: false; hinweis: string };
 
-/** Stein antippen: anlegen, wenn er passt; sonst ein Hinweis, warum die Hälften nicht gleich sind */
+/** Stein antippen: anlegen, wenn er an ein Ende passt (im Kreis beide Enden); sonst ein Hinweis, warum nicht */
 export function lege(r: DominoRunde, s: DominoStand, id: number): Anlegen {
   const stein = vorratRest(r, s).find((x) => x.id === id);
   if (!stein) return { ok: false, hinweis: "" };
-  const ende = endeHaelfte(r, s);
-  if (!passt(ende, stein.links)) return { ok: false, hinweis: [r.warum(ende, stein.links), stein.links.grund].filter(Boolean).join(" ") };
-  const neu = { ids: [...s.ids, id] };
-  return { ok: true, stand: neu, fertig: vorratRest(r, neu).every((x) => x.ablenker) };
+  const ende = endeHaelfte(r, s), anfang = anfangHaelfte(r, s);
+  const seite = passt(ende, stein.links) ? "rechts" : r.kreis && passt(stein.rechts, anfang) ? "links" : null;
+  if (!seite) {
+    // Der Grund eines Fangsteins beschreibt einen Fehler bei einer bestimmten Aufgabe: nur dort nennen
+    const { grund, grundBei } = stein.links;
+    const offen = !grundBei || grundBei.includes(ende.text) || (r.kreis && grundBei.includes(anfang.text));
+    const dazu = offen ? grund : undefined;
+    if (!r.kreis) return { ok: false, hinweis: [r.warum(ende, stein.links), dazu].filter(Boolean).join(" ") };
+    // im Ring beide Enden nennen: Das Kind wollte vielleicht vorn anlegen
+    let hinten = r.warum(ende, stein.links);
+    const vorn = r.warum(anfang, stein.rechts);
+    const rat = vorn.slice(vorn.indexOf(". ") + 2);
+    if (vorn.includes(". ") && hinten.endsWith(" " + rat)) hinten = hinten.slice(0, -rat.length - 1);
+    return { ok: false, hinweis: ["Passt an keines der beiden Enden.", "Hinten: " + hinten, "Vorn: " + vorn, dazu].filter(Boolean).join("\n") };
+  }
+  const neu: DominoStand = seite === "rechts" ? { ids: [...s.ids, id], links: s.links ?? [] } : { ids: s.ids, links: [...(s.links ?? []), id] };
+  return { ok: true, stand: neu, seite, fertig: vorratRest(r, neu).every((x) => x.ablenker) };
 }
 
-/** letzten Stein zurücknehmen (der Startstein bleibt) */
-export const zurueck = (s: DominoStand): DominoStand => ({ ids: s.ids.slice(0, -1) });
+/** letzten rechts angelegten Stein zurücknehmen (der Startstein bleibt) */
+export const zurueck = (s: DominoStand): DominoStand => ({ ids: s.ids.slice(0, -1), links: s.links ?? [] });
+
+// ---------------------------------------------------------------------------------------------------------------
+// Duell gegen den Automaten: Ring, jeder hat Steine auf der Hand, der Rest liegt auf dem Stapel. Wer dran ist, legt einen
+// passenden Stein an eines der Enden oder zieht (Zug vorbei). Wer zuerst keinen Stein mehr hat, gewinnt.
+
+export interface Duell { stand: DominoStand; hand: number[]; app: number[]; stapel: number[] }
+
+export function teileAus(r: DominoRunde, karten: number, rnd: () => number): Duell {
+  const ids = mische(rnd, r.vorrat.filter((s) => !s.ablenker).map((s) => s.id));
+  return { stand: neuerStand(), hand: ids.slice(0, karten), app: ids.slice(karten, 2 * karten), stapel: ids.slice(2 * karten) };
+}
+
+/** Steine aus `ids`, die an eines der beiden Enden passen */
+export const passende = (r: DominoRunde, s: DominoStand, ids: readonly number[]): number[] => ids.filter((id) => lege(r, s, id).ok);
+
+/** Steine eines Spielers nach dem Anlegen oder Ziehen */
+export const ziehe = (d: Duell, wer: "hand" | "app"): Duell =>
+  d.stapel.length ? { ...d, [wer]: [...d[wer], d.stapel[0]], stapel: d.stapel.slice(1) } : d;
+
+export function legeImDuell(r: DominoRunde, d: Duell, wer: "hand" | "app", id: number): Duell | null {
+  const res = lege(r, d.stand, id);
+  return res.ok && d[wer].includes(id) ? { ...d, stand: res.stand, [wer]: d[wer].filter((x) => x !== id) } : null;
+}
+
+/** wie oft der Automat einen passenden Stein übersieht und lieber zieht */
+export const UEBERSEHEN: Record<GegnerStufe, number> = { 1: 0.45, 2: 0.25, 3: 0.1 };
+
+/** Ende der Kette: „links“ = vorn, „rechts“ = hinten */
+export type Seite = "links" | "rechts";
+
+/** Passt der Stein an ein Ende, das nicht gesperrt ist? */
+export function darf(r: DominoRunde, s: DominoStand, id: number, gesperrt: Seite | null): boolean {
+  const res = lege(r, s, id);
+  return res.ok && res.seite !== gesperrt;
+}
+
+/** Stein, den der Automat legt, oder null (er zieht oder passt). Bei leerem Stapel übersieht er nichts (sonst stünde alles).
+ *  `gesperrt`: Dieses Ende darf er in diesem Zug nicht benutzen. */
+export function appWahl(r: DominoRunde, d: Duell, stufe: GegnerStufe, rnd: () => number, gesperrt: Seite | null = null): number | null {
+  const gehen = d.app.filter((id) => darf(r, d.stand, id, gesperrt));
+  if (!gehen.length || (d.stapel.length && rnd() < UEBERSEHEN[stufe])) return null;
+  return gehen[Math.floor(rnd() * gehen.length)];
+}
+
+/** Ringgröße und Steine je Hand im Duell */
+export const DUELL: Record<GegnerStufe, { steine: number; karten: number }> = { 1: { steine: 9, karten: 3 }, 2: { steine: 11, karten: 4 }, 3: { steine: 11, karten: 4 } };
+export const duellSpez = (stufe: GegnerStufe): DominoSpez => ({ steine: DUELL[stufe].steine, kreis: true, ablenker: 0 });

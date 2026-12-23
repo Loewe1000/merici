@@ -55,10 +55,15 @@ export type BeugungZustand = {
   /** Wie die Öffnung des Messschiebers in die Tabelle kommt (Steuergröße des Levels, nur dort gesetzt und gesperrt): 0 „Messwert übernehmen“ trägt sie ein,
    *  1 das Kind liest sie am Nonius ab (mit Hilfslinie), 2 ohne Hilfslinie. Beim Ablesen zeigen weder Regler noch Panel die Zahl. */
   ablesen: number;
+  /** Steuergrößen des Levels ohne Regler: Backenpaare des Messschiebers (2 beide, 1 nur innen, 0 keiner), Magnet steht bei B = 0 neben der Röhre
+   *  (mit Maßstab auf dem Schirm), Röhrendaten ohne h (es ist gesucht) */
+  backen: number;
+  magnetDa: boolean;
+  ohneH: boolean;
 };
 
 /** Messschieber beim Start nahe an den Ringen bei 5 kV (22,04 mm und 38,3 mm) */
-export const START: BeugungZustand = { U: 5000, Bm: 0, D1: 0.022, D2: 0.0383, rel: false, ablesefehler: false, folie: 0, zahlen: true, ablesen: 0 };
+export const START: BeugungZustand = { U: 5000, Bm: 0, D1: 0.022, D2: 0.0383, rel: false, ablesefehler: false, folie: 0, zahlen: true, ablesen: 0, backen: 2, magnetDa: false, ohneH: false };
 
 /** Verhältnis der beiden Netzebenenabstände der Folie X */
 export const VERHAELTNIS_X = 0.866;
@@ -79,6 +84,9 @@ export function normalisiere(z: Partial<Record<string, number | boolean>>): Beug
     folie: Math.round(grenze(zahl("folie"), 0, 1)),
     zahlen: schalter("zahlen"),
     ablesen: Math.round(grenze(zahl("ablesen"), 0, 2)),
+    backen: Math.round(grenze(zahl("backen"), 0, 2)),
+    magnetDa: schalter("magnetDa"),
+    ohneH: schalter("ohneH"),
   };
 }
 
@@ -168,6 +176,10 @@ export function kennzahlen(z: BeugungZustand): Record<string, number | string | 
     ringD1: ringDurchmesser(z, ebenen(z)[0]),
     ringD2: ringDurchmesser(z, ebenen(z)[1]),
     verschiebung: verschiebung(z),
+    // mit umgekehrtem Vorzeichen: so lassen sich obere Grenzen als „mindestens“ prüfen und die Rückmeldung nennt die Richtung
+    lambdaNeg: -wellenlaenge(z),
+    ringD1Neg: -ringDurchmesser(z, ebenen(z)[0]),
+    verschiebungNeg: -verschiebung(z),
     schieber1: schieberAmRing(z, 1),
     schieber2: schieberAmRing(z, 2),
     ring2Sichtbar: ringSichtbar(z, ebenen(z)[1]),

@@ -22,7 +22,7 @@ export function Regler({ name, anzeige, schritte, text, gesperrt = false, onAend
     const einfach = Math.abs(s) === Math.min(...schritte.map(Math.abs));
     const t = text ? text(s) : (s < 0 ? "−" : "+") + Math.abs(s);
     return (
-      <button key={s} type="button" className="button qs-knopf" disabled={gesperrt} aria-label={`${name} ${s > 0 ? "erhöhen" : "verringern"}${Math.abs(s) === 1 ? "" : " um " + Math.abs(s)}`} onClick={() => onAendern(s)}>
+      <button key={s} type="button" className="button qs-knopf" disabled={gesperrt} aria-label={`${name} ${s > 0 ? "erhöhen" : "verringern"}${einfach ? "" : " um " + t.replace(/^[+−]/, "")}`} onClick={() => onAendern(s)}>
         {einfach ? (s < 0 ? <Minus size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />) : t}
       </button>
     );

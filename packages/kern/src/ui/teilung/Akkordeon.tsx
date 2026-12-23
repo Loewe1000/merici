@@ -103,7 +103,12 @@ export function Akkordeon({ abschnitte, art = "akkordeon", schluessel, className
             <h2 className="akk-kopf">
               <button
                 type="button" id={`${basis}-k-${a.id}`} aria-expanded={auf} aria-controls={`${basis}-i-${a.id}`}
-                onClick={() => merke(auf ? offen.filter((x) => x !== a.id) : [...offen, a.id])}
+                onClick={(e) => {
+                  merke(auf ? offen.filter((x) => x !== a.id) : [...offen, a.id]);
+                  // geöffneter Abschnitt am unteren Rand: ins Bild rollen (erst nach dem Aufklappen)
+                  const abschnitt = e.currentTarget.closest("section");
+                  if (!auf) window.setTimeout(() => abschnitt?.scrollIntoView({ block: "nearest", behavior: "smooth" }), 60);
+                }}
               >
                 <ChevronDown size={20} className="akk-pfeil" aria-hidden="true" />
                 <span className="akk-titel">{a.titel}</span>

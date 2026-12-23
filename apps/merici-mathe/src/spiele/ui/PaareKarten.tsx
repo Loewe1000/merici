@@ -5,7 +5,7 @@ import { fmt, type GraphKurve, type Inhalt, type WaageStueck } from "../paare";
 
 export function KartenInhalt({ inhalt }: { inhalt: Inhalt }) {
   switch (inhalt.art) {
-    case "text": return <span className={"pa-text" + (inhalt.text.length <= 26 ? " kurz" : "")}><RichText text={inhalt.text} /></span>;
+    case "text": return <TextBild text={inhalt.text} />;
     case "tabelle": return <TabelleBild kopf={inhalt.kopf} zeilen={inhalt.zeilen} />;
     case "graph": return <GraphBild kurve={inhalt.kurve} xmax={inhalt.xmax} ymax={inhalt.ymax} xschritt={inhalt.xschritt} yschritt={inhalt.yschritt} />;
     case "bruchbild": return <BruchBild form={inhalt.form} z={inhalt.z} n={inhalt.n} />;
@@ -13,13 +13,58 @@ export function KartenInhalt({ inhalt }: { inhalt: Inhalt }) {
   }
 }
 
+/** Brüche auf Karten und in der Bonusfrage in voller Größe */
+export const grosseBrueche = (text: string): string => text.replace(/\\frac/g, "\\dfrac");
+
+/** Schriftgröße nach Art und Länge: reine Brüche und Zahlen groß, lange Gleichungen in zwei Zeilen, Sätze als Fließtext */
+function TextBild({ text }: { text: string }) {
+  const t = grosseBrueche(text);
+  if (!text.startsWith("$") && !text.endsWith("%")) return <span className="pa-text satz"><RichText text={t} /></span>;
+  if (/^\$\\frac\{\d+\}\{\d+\}\$$/.test(text)) return <span className="pa-text bruch"><RichText text={t} /></span>;
+  // sichtbare Länge ohne TeX-Befehle
+  const n = text.replace(/\\[a-z]+|[{}$ \\]/g, "").length;
+  const gleich = t.indexOf("=");
+  if (n >= 7 && text.startsWith("$") && gleich > 0 && !text.startsWith("$L")) {
+    return (
+      <span className={"pa-text zwei" + (n > 14 ? " lang" : "")}>
+        <RichText text={t.slice(0, gleich).trim() + "$"} />
+        <RichText text={"$" + t.slice(gleich).trim()} />
+      </span>
+    );
+  }
+  return <span className={"pa-text" + (n <= 6 ? " kurz" : " mittel")}><RichText text={t} /></span>;
+}
+
 function TabelleBild({ kopf, zeilen }: { kopf: [string, string]; zeilen: [string, string][] }) {
   return (
-    <table className="pa-tab">
-      <thead><tr><th scope="col">{kopf[0]}</th><th scope="col">{kopf[1]}</th></tr></thead>
-      <tbody>{zeilen.map((z, i) => <tr key={i}><td>{z[0]}</td><td>{z[1]}</td></tr>)}</tbody>
-    </table>
+    <div className="pa-tabfeld">
+      <table className="pa-tab">
+        <thead><tr><th scope="col">{kopf[0]}</th><th scope="col">{kopf[1]}</th></tr></thead>
+        <tbody>{zeilen.map((z, i) => <tr key={i}><td>{z[0]}</td><td>{z[1]}</td></tr>)}</tbody>
+      </table>
+    </div>
   );
+}
+
+// ---- Zeichen auf der Kartenrückseite (je Art der Darstellung) ----
+export function ArtZeichen({ sorte }: { sorte: string }) {
+  const z = () => {
+    switch (sorte) {
+      case "bild": return <><circle cx="20" cy="20" r="14" /><path className="voll" d="M20 20V6A14 14 0 0 1 34 20Z" /></>;
+      case "bruch": return <><path d="M9 20H31" /><text x="20" y="15">a</text><text x="20" y="35">b</text></>;
+      case "dezimal": return <text x="20" y="27">0,5</text>;
+      case "prozent": return <text x="20" y="29" className="gross">%</text>;
+      case "text": case "aufgabe": return <><path d="M6 8H34V30H18L10 36V30H6Z" /><path d="M12 16H28M12 22H23" /></>;
+      case "tabelle": return <path d="M6 8H34V32H6ZM6 16H34M6 24H34M20 8V32" />;
+      case "graph": return <><path d="M7 5V33H35" /><path d="M9 31C18 29 22 14 33 8" /></>;
+      case "term": return <text x="20" y="27">f(x)</text>;
+      case "waage": return <path d="M20 8V33M12 34H28M7 12H33M7 12L2 23H12ZM33 12L28 23H38Z" />;
+      case "gleichung": return <path d="M9 15H31M9 25H31" />;
+      case "schritt": return <path d="M7 14H30L24 8M33 26H10L16 32" />;
+      default: return <><circle cx="13" cy="20" r="7" /><path d="M20 20H36M30 20V27M36 20V25" /></>;
+    }
+  };
+  return <svg className="pa-zeichen" viewBox="0 0 40 40">{z()}</svg>;
 }
 
 // ---- Graph ----
@@ -84,26 +129,37 @@ function BruchBild({ form, z, n }: { form: "kreis" | "streifen" | "raster"; z: n
   }
   const [zeilen, spalten] = RASTER[n] ?? [1, n];
   const k = 100 / Math.max(zeilen, spalten);
+  // mittig im Feld; der Rand hält die Ecke mit der Kartennummer frei
+  const x0 = (110 - spalten * k) / 2, y0 = (110 - zeilen * k) / 2;
   return (
-    <svg className="pa-svg" viewBox="0 0 110 110" role="img" aria-label="Kästchen, einige gefärbt">
-      {Array.from({ length: n }, (_, i) => <rect key={i} x={5 + (i % spalten) * k} y={5 + Math.floor(i / spalten) * k} width={k} height={k} className={"pa-teil" + (i < z ? " voll" : "")} />)}
+    <svg className="pa-svg" viewBox="-4 -4 118 118" role="img" aria-label="Kästchen, einige gefärbt">
+      {Array.from({ length: n }, (_, i) => <rect key={i} x={x0 + (i % spalten) * k} y={y0 + Math.floor(i / spalten) * k} width={k} height={k} className={"pa-teil" + (i < z ? " voll" : "")} />)}
     </svg>
   );
 }
 
 // ---- Waage ----
+// Fast quadratisch wie die Karte: kurzer Balken oben, hohe Seile, zwei Schalen, jede nur so breit wie nötig. Ein Klammer-Bündel
+// ist ein Rahmen mit Sack, Pluszeichen und Gewicht, damit es als „x plus 2“ gelesen wird und nicht als „x mal 2“.
 interface Platz { x: number; y: number; w: number; s: WaageStueck }
-const IH = 30, GAP = 4, PLATTE = 150;
+const IH = 34, GAP = 5, REIHE = 10, INNEN = 27, PLUS = 15;
 
-const breite = (s: WaageStueck): number => s.t === "x" ? 30 : s.t === "g" ? (String(s.wert).length > 1 ? 40 : 30) : s.inhalt.reduce((a, t) => a + breite(t) + GAP, 0) + 8;
+const einzeln = (s: WaageStueck): number => (s.t === "g" && String(s.wert).length > 1 ? 38 : 30);
+const breite = (s: WaageStueck): number => s.t === "b" ? s.inhalt.length * (INNEN + PLUS) - PLUS + 8 : einzeln(s);
+/** Breite der Schale: zwei Bündel oder drei bis vier Stücke nebeneinander */
+const platte = (st: WaageStueck[]): number => {
+  if (st.some((s) => s.t === "b")) return st.length > 1 ? 2 * breite(st[0]) + GAP + 4 : breite(st[0]) + 8;
+  const alle = st.reduce((a, s) => a + breite(s) + GAP, -GAP);
+  return Math.max(56, Math.min(104, alle + 4));
+};
 
-/** Stücke in Reihen legen (von unten nach oben), x relativ zur Mitte der Waagschale */
-function lege(stuecke: WaageStueck[]): Platz[] {
+/** Stücke in Reihen legen (von unten nach oben), x relativ zur Mitte der Waagschale; jede Klammer ist ein Bündel für sich */
+function lege(stuecke: WaageStueck[], PLATTE: number): Platz[] {
   const reihen: WaageStueck[][] = [[]];
-  let rest = PLATTE + 8;
+  let rest = PLATTE + GAP;
   for (const s of stuecke) {
     const w = breite(s) + GAP;
-    if (w > rest && reihen[reihen.length - 1].length > 0) { reihen.push([]); rest = PLATTE + 8; }
+    if (w > rest && reihen[reihen.length - 1].length > 0) { reihen.push([]); rest = PLATTE + GAP; }
     reihen[reihen.length - 1].push(s);
     rest -= w;
   }
@@ -111,42 +167,57 @@ function lege(stuecke: WaageStueck[]): Platz[] {
   reihen.forEach((reihe, r) => {
     const gesamt = reihe.reduce((a, s) => a + breite(s) + GAP, -GAP);
     let x = -gesamt / 2;
-    for (const s of reihe) { aus.push({ x, y: -(r + 1) * (IH + GAP) + GAP, w: breite(s), s }); x += breite(s) + GAP; }
+    for (const s of reihe) { aus.push({ x, y: -(r + 1) * (IH + REIHE) + 5, w: breite(s), s }); x += breite(s) + GAP; }
   });
   return aus;
 }
 
 function Stueck({ p }: { p: Platz }) {
   const { s, x, y, w } = p;
-  if (s.t === "x") return <g><rect className="pw-sack" x={x} y={y} width={w} height={IH} rx={9} /><text className="pw-x" x={x + w / 2} y={y + 22} textAnchor="middle">x</text></g>;
-  if (s.t === "g") return <g><rect className="pw-gew" x={x} y={y} width={w} height={IH} rx={4} /><text className="pw-zahl" x={x + w / 2} y={y + 21} textAnchor="middle">{fmt(s.wert)}</text></g>;
-  let ix = x + 4;
+  const m = x + w / 2;
+  if (s.t === "x") return (
+    <g>
+      {/* Sack: zugebundener Hals, runder Bauch */}
+      <path className="pw-sack" d={`M${m - 6} ${y + 7}L${m - 10} ${y}Q${m} ${y + 4} ${m + 10} ${y}L${m + 6} ${y + 7}C${x + w + 3} ${y + 13} ${x + w + 2} ${y + IH} ${m + 8} ${y + IH}H${m - 8}C${x - 2} ${y + IH} ${x - 3} ${y + 13} ${m - 6} ${y + 7}Z`} />
+      <text className="pw-x" x={m} y={y + 28} textAnchor="middle">x</text>
+    </g>
+  );
+  if (s.t === "g") return <g><rect className="pw-gew" x={x} y={y + 2} width={w} height={IH - 2} rx={3} /><text className="pw-zahl" x={m} y={y + 27} textAnchor="middle">{fmt(s.wert)}</text></g>;
   return (
     <g>
-      <rect className="pw-buendel" x={x} y={y - 3} width={w} height={IH + 6} rx={11} />
-      {s.inhalt.map((t, i) => { const w2 = breite(t); const g = <Stueck key={i} p={{ x: ix, y, w: w2, s: t }} />; ix += w2 + GAP; return g; })}
+      <rect className="pw-buendel" x={x} y={y - 4} width={w} height={IH + 7} rx={9} />
+      {s.inhalt.map((t, i) => (
+        <g key={i}>
+          <Stueck p={{ x: x + 4 + i * (INNEN + PLUS), y, w: INNEN, s: t }} />
+          {i > 0 && <text className="pw-plus" x={x + 4 + i * (INNEN + PLUS) - PLUS / 2} y={y + 26} textAnchor="middle">+</text>}
+        </g>
+      ))}
     </g>
   );
 }
 
 function WaageBild({ links, rechts }: { links: WaageStueck[]; rechts: WaageStueck[] }) {
-  const Y = 150, M = 160, L = 80, R = 240;
+  const PL = platte(links), PR = platte(rechts);
+  const L = PL / 2 + 2, R = L + PL / 2 + PR / 2 + 10, M = (L + R) / 2, BALKEN = 14, W = R + PR / 2 + 2;
+  const reihen = (st: WaageStueck[], p: number) => new Set(lege(st, p).map((x) => x.y)).size;
+  // Höhe nach dem höheren Stapel: flache Waagen werden nicht unnötig klein
+  const Y = Math.max(W * 0.62, BALKEN + 22 + Math.max(reihen(links, PL), reihen(rechts, PR)) * (IH + REIHE));
   return (
-    <svg className="pa-svg" viewBox="0 25 320 165" role="img" aria-label="Waage im Gleichgewicht">
-      <line className="pw-balken" x1={L} y1={50} x2={R} y2={50} />
-      <line className="pw-saeule" x1={M} y1={50} x2={M} y2={172} />
-      <rect className="pw-fuss" x={M - 36} y={172} width={72} height={8} rx={3} />
-      <circle className="pw-gelenk" cx={M} cy={50} r={6} />
-      {[L, R].map((c) => (
+    <svg className="pa-svg pa-waage" viewBox={`0 0 ${W} ${Y + 22}`} role="img" aria-label="Waage im Gleichgewicht">
+      <line className="pw-balken" x1={L} y1={BALKEN} x2={R} y2={BALKEN} />
+      <line className="pw-saeule" x1={M} y1={BALKEN} x2={M} y2={Y + 14} />
+      <rect className="pw-fuss" x={M - 30} y={Y + 12} width={60} height={9} rx={3} />
+      <circle className="pw-gelenk" cx={M} cy={BALKEN} r={7} />
+      {([[L, PL], [R, PR]] as const).map(([c, p]) => (
         <g key={c}>
-          <line className="pw-seil" x1={c} y1={50} x2={c - PLATTE / 2} y2={Y} />
-          <line className="pw-seil" x1={c} y1={50} x2={c + PLATTE / 2} y2={Y} />
-          <line className="pw-platte" x1={c - PLATTE / 2} y1={Y} x2={c + PLATTE / 2} y2={Y} />
+          <line className="pw-seil" x1={c} y1={BALKEN} x2={c - p / 2} y2={Y} />
+          <line className="pw-seil" x1={c} y1={BALKEN} x2={c + p / 2} y2={Y} />
+          <line className="pw-platte" x1={c - p / 2} y1={Y} x2={c + p / 2} y2={Y} />
         </g>
       ))}
-      {[[L, links], [R, rechts]].map(([c, st]) => (
-        <g key={c as number} transform={`translate(${c as number} ${Y})`}>
-          {lege(st as WaageStueck[]).map((p, i) => <Stueck key={i} p={p} />)}
+      {([[L, links, PL], [R, rechts, PR]] as const).map(([c, st, p]) => (
+        <g key={c} transform={`translate(${c} ${Y})`}>
+          {lege(st, p).map((q, i) => <Stueck key={i} p={q} />)}
         </g>
       ))}
     </svg>

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { seedRnd as zufall, binomKenn } from "./zufallslabor";
-import { sigmaFolge, sigmaHinweis, sigmaOk, sigmaRunde, vernuenftigeZone, zoneP, type SigmaStufe } from "./sigmawanderung";
+import { sigmaFolge, sigmaHinweis, sigmaOk, sigmaRunde, vernuenftigeZone, zoneP, type SigmaStufe, schmalerKorb, tippPunkte } from "./sigmawanderung";
 
 const STUFEN: SigmaStufe[] = [1, 2, 3];
 
@@ -92,4 +92,13 @@ test("Sigma: einseitige oder schiefe Zonen mit passender Menge werden abgelehnt,
     const f = sigmaFolge(s, zufall(seed));
     assert.equal(new Set(f.map((x) => `${x.n}|${x.p}|${x.ziel}`)).size, 5);
   }
+});
+
+test("Sigma: Punkte für den Tipp und Bonus für den schmalen Korb", () => {
+  assert.equal(tippPunkte(136, 136), 100);
+  assert.equal(tippPunkte(130, 136), 76);
+  assert.equal(tippPunkte(0, 136), 0);
+  const r = { n: 100, p: 0.5, verdeckt: false, ziel: 0.68 as const, band: [0.645, 0.79] as [number, number], budget: 10 };
+  assert.ok(schmalerKorb(r, 45, 55));
+  assert.ok(!schmalerKorb(r, 43, 57));
 });

@@ -103,8 +103,10 @@ function sampleCombo(rng: Rng, level: Level): Combo {
 }
 
 /** sechs Kombinationen: m unmögliche mit verschiedenen Regeln, der Rest möglich, alle verschieden und nicht trivial */
-export function pickCombos(rng: Rng, level: Level): Combo[] {
-  const want = level === 1 ? 2 : 2 + (rng() < 0.5 ? 1 : 0);
+export function pickCombos(rng: Rng, level: Level, wantImp?: number): Combo[] {
+  const want = wantImp ?? (level === 1 ? 2 : 2 + (rng() < 0.5 ? 1 : 0));
+  // Stufe 1 kennt nur zwei Regeln: eine dritte unmögliche Zeile darf eine davon wiederholen
+  const regeln = level === 1 ? 2 : Infinity;
   for (let attempt = 0; attempt < 5000; attempt++) {
     const imp: Combo[] = [], pos: Combo[] = [];
     const rules = new Set<Rule>();
@@ -115,7 +117,7 @@ export function pickCombos(rng: Rng, level: Level): Combo[] {
       const vs = violations(c);
       const key = comboText(c);
       if (seen.has(key) || vs.length > 1) continue;
-      if (vs.length === 1) { if (imp.length >= want || rules.has(vs[0])) continue; imp.push(c); rules.add(vs[0]); }
+      if (vs.length === 1) { if (imp.length >= want || (rules.has(vs[0]) && rules.size < regeln)) continue; imp.push(c); rules.add(vs[0]); }
       else if (pos.length < 6 - want) pos.push(c);
       else continue;
       seen.add(key);

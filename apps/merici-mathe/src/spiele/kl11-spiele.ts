@@ -11,14 +11,14 @@ export const KL11_SPIELE: SpielAnmeldung[] = [
     solo: {
       id: "kennwert-schmiede",
       titel: "Kennwert-Schmiede",
-      kurz: "Verschiebe Punkte auf dem Zahlenstrahl, bis Mittelwert, Median und Spannweite die Zielwerte haben. Erst denken, dann prüfen.",
+      kurz: "Verschiebe Punkte auf dem Zahlenstrahl, bis Mittelwert, Median und Spannweite die Zielwerte haben.",
       stufen: {
-        1: "Fünf Punkte, Ziele für Mittelwert, Median und Spannweite, live sichtbar.",
+        1: "Fünf Punkte, höchstens zwei bewegen. Mittelwert, Median und Spannweite live.",
         2: "Sieben verschiedene Werte, unteres Quartil, Kennwerte nur beim Prüfen (sechsmal).",
-        3: "Ein Ausreißer: Sage voraus, was sich ändert, bewege zwei Punkte, vier Prüfungen.",
+        3: "Sage voraus, was sich ändert, bewege höchstens zwei Punkte, vier Prüfungen.",
       },
       ziel: "Löse drei Aufträge, wobei du in Stufe 2 und 3 nur begrenzt prüfen darfst.",
-      anleitung: "Tippe einen Punkt an und schiebe ihn mit den Knöpfen. Du kannst auch eine Stelle auf dem Strahl antippen.",
+      anleitung: "Ziehe einen Punkt oder tippe ihn an und schiebe ihn mit den Knöpfen. In Stufe 1 kostet jeder neue Zug Glut. Ist sie aus, wird neu geheizt.",
     },
   },
   {
@@ -26,14 +26,14 @@ export const KL11_SPIELE: SpielAnmeldung[] = [
     solo: {
       id: "faktor-falle",
       titel: "Faktor-Falle",
-      kurz: "Öffne das Polynom-Schloss im Bild mit passenden Linearfaktoren. Der Einsetz-Rechner hilft bei den Nullstellen.",
+      kurz: "Öffne das Polynom-Schloss im Bild mit passenden Linearfaktoren. Das Sonar hilft bei den Nullstellen.",
       stufen: {
-        1: "Grad 3, drei ganze Nullstellen. Das Produkt wird live ausmultipliziert.",
+        1: "Grad 3, drei ganze Nullstellen. Du siehst das Absolutglied deiner Karten.",
         2: "Grad 3, mit doppelter Nullstelle oder Faktor (2x + 1), ohne Live-Produkt.",
         3: "Grad 4 mit doppelter Nullstelle, einer halbzahligen Nullstelle und Leitkoeffizient 2.",
       },
       ziel: "Öffne drei Schlösser, wobei jeder falsche Schlüssel ein Herz kostet.",
-      anleitung: "Tippe eine Karte an, um sie in die Zeile zu setzen. Tippe einen belegten Platz an, um ihn zu leeren. Mit dem Einsetz-Rechner findest du Nullstellen.",
+      anleitung: "Tippe eine Karte an, um sie in die Zeile zu setzen. Tippe einen belegten Platz an, um ihn zu leeren. Tippe unter dem Sonar eine Stelle an, um f(x) zu messen. Wenige Messungen bringen mehr Sterne.",
     },
   },
   {
@@ -43,12 +43,12 @@ export const KL11_SPIELE: SpielAnmeldung[] = [
       titel: "Tangenten-Jagd",
       kurz: "Stelle die Steigung ein und lege die Tangente an die drei Ziele auf dem Graphen. Sie trifft, wenn die Steigung genau genug passt.",
       stufen: {
-        1: "Du siehst die Gerade live und liest die Steigung ab.",
+        1: "Du liest die Steigung am Graphen ab und schießt. Danach siehst du die Abweichung.",
         2: "Nur der Funktionsterm. Du leitest ab und rechnest die Steigung aus.",
-        3: "Nur eine Wertetabelle. Du schätzt die Steigung mit einem Differenzenquotienten.",
+        3: "Nur eine Wertetabelle. Du bestimmst die Steigung näherungsweise mit einem Differenzenquotienten.",
       },
       ziel: "Triff in zwei Runden alle Ziele, wobei jede falsche Steigung ein Herz kostet.",
-      anleitung: "Stelle die Steigung mit − und + oder im Zahlfeld ein und lege die Tangente an.",
+      anleitung: "Stelle die Steigung ein und feuere. In Stufe 1 kannst du die Kanone auch mit dem Finger am Zielpunkt drehen.",
     },
   },
   {
@@ -56,14 +56,14 @@ export const KL11_SPIELE: SpielAnmeldung[] = [
     solo: {
       id: "extremwert-werkstatt",
       titel: "Extremwert-Werkstatt",
-      kurz: "Stelle die Zielfunktion auf und berechne die Extremstelle mit A′(x) = 0. Prüfe den erlaubten Bereich.",
+      kurz: "Schachtelfabrik: Schneide die Ecken eines Kartons aus und verpacke mehr als die Konkurrenz. Den besten Schnitt findest du mit V′(x) = 0.",
       stufen: {
-        1: "Gehege an der Hauswand: Zielfunktion wählen, x mit A′(x) = 0 berechnen.",
-        2: "Norman-Fenster mit Halbkreis, Stelle nicht glatt, zwei Nachkommastellen.",
-        3: "Rechteck unter der Parabel, manchmal entscheidet der Rand statt A′ = 0.",
+        1: "Quadratischer Karton: Zielfunktion wählen, probieren, Meisterschnitt berechnen.",
+        2: "Rechteckiger Karton, die Ableitung hat zwei Nullstellen.",
+        3: "Die Stanze schneidet nur begrenzt tief. Das Beste liegt manchmal am Rand.",
       },
-      ziel: "Löse drei Aufgaben, wobei jede falsche Wahl und jede falsche Stelle ein Herz kostet.",
-      anleitung: "Erst die Zielfunktion wählen, dann die Stelle mit A′(x) = 0 eintippen. In Stufe 3 zählt der Rand.",
+      ziel: "Erfülle drei Aufträge, wobei jede falsche Wahl und jede falsche Rechnung ein Herz kostet.",
+      anleitung: "Wähle erst die Zielfunktion. Dann hast du drei Probeschnitte. Zum Schluss berechnest du den besten Schnitt mit V′(x) = 0.",
     },
   },
 ];

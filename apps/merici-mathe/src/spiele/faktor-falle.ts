@@ -17,7 +17,7 @@ export interface FRunde {
   loesung: Faktor[];
   /** die Leiste, gemischt; jede Karte darf beliebig oft benutzt werden */
   karten: Faktor[];
-  /** Stufe 1: das Produkt der gesetzten Faktoren wird live ausmultipliziert gezeigt */
+  /** Stufe 1: das Absolutglied des Produkts der gesetzten Faktoren wird gezeigt */
   vorschau: boolean;
 }
 
@@ -100,7 +100,7 @@ const fakt = (p: number, q: number): Faktor => ({ p, q });
 const einzigartig = (fs: Faktor[]): Faktor[] => fs.filter((f, i) => fs.findIndex((g) => gleicheFaktoren(f, g)) === i);
 
 /**
- * Stufe 1: Grad 3, drei verschiedene ganze Nullstellen (verschiedene Beträge), Karten (x − a) und (x + a) je Nullstelle.
+ * Stufe 1: Grad 3, drei verschiedene ganze Nullstellen (verschiedene Beträge), drei Ablenker (zwei mit umgedrehtem Vorzeichen, einer mit anderer Zahl).
  * Stufe 2: Grad 3 mit einer doppelten Nullstelle, dazu ein Faktor mit Leitkoeffizient 2 in der Hälfte der Fälle, ohne Vorschau.
  * Stufe 3: Grad 4: doppelte Nullstelle, ein Faktor (2x − c) und ein weiterer einfacher Faktor, ohne Vorschau.
  */
@@ -109,10 +109,12 @@ export function bauen(stufe: Stufe, rnd: () => number): FRunde {
     let loesung: Faktor[];
     let karten: Faktor[];
     if (stufe === 1) {
-      const betraege = mischen(rnd, [1, 2, 3, 4, 5]).slice(0, 3);
+      const [b1, b2, b3, andere] = mischen(rnd, [1, 2, 3, 4, 5]);
+      const betraege = [b1, b2, b3];
       const nst = betraege.map((b) => (rnd() < 0.5 ? b : -b));
       loesung = nst.map((a) => fakt(1, -a));
-      karten = betraege.flatMap((b) => [fakt(1, -b), fakt(1, b)]);
+      // nicht nur Vorzeichenpaare, sonst reicht das Durchprobieren von 8 Kombinationen
+      karten = [...loesung, fakt(1, nst[0]), fakt(1, nst[1]), fakt(1, rnd() < 0.5 ? andere : -andere)];
     } else if (stufe === 2) {
       const [a, b, c] = mischen(rnd, [1, 2, 3, 4, 5]).slice(0, 3).map((x) => (rnd() < 0.5 ? x : -x));
       if (rnd() < 0.5) {
@@ -181,10 +183,10 @@ export function urteil(r: FRunde, gesetzt: readonly Faktor[]): Urteil {
   if (falsch) {
     // den falschen Faktor nicht nennen, sonst lässt sich die Zerlegung durch Ausschluss finden
     void falsch;
-    return { ok: false, text: "Mindestens ein Faktor passt nicht. Prüfe die Nullstellen der Faktoren mit dem Einsetz-Rechner: Kommt 0 heraus?" };
+    return { ok: false, text: "Mindestens ein Faktor passt nicht. Miss die Nullstellen der Faktoren mit dem Sonar. Kommt dort 0 heraus?" };
   }
   return { ok: false, text: r.stufe === 1
-    ? "Jeder Faktor passt, aber dir fehlt noch einer, oder einer ist doppelt gesetzt. Vergleiche mit den Nullstellen aus dem Rechner."
+    ? "Jeder Faktor passt, aber dir fehlt noch einer, oder einer ist doppelt gesetzt. Vergleiche mit den Nullstellen aus dem Sonar."
     : "Jeder Faktor teilt f, aber ihre Häufigkeit stimmt noch nicht. Kommt eine Nullstelle doppelt vor, oder fehlt eine?" };
 }
 

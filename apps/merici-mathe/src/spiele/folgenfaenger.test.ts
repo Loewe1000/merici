@@ -17,6 +17,10 @@ test("Folgenfänger: Befund und Prüfung (a_n = (n+1)/n)", () => {
   assert.equal(pruefeBand(r, 1.02, 0.05).grund, "grenzwert");
   assert.equal(pruefeBand(r, 1.004, 0.05).ok, true);
   assert.equal(pruefeBand(r, 0.9, 0.05).ok, false);
+  // Linie daneben: gemeldet wird das erste sichtbare Glied ab n = 20, nicht eines weit außerhalb des Bildes
+  const daneben = pruefeBand(r, 0.5, 0.05);
+  assert.equal(daneben.n, N0);
+  assert.ok(folgenHinweis(r, 0.5, 0.05, daneben).includes("a_{20}"));
 });
 
 for (const stufe of [1, 2, 3] as FolgenStufe[]) {

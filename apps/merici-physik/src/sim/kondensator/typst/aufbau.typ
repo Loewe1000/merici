@@ -18,7 +18,6 @@
   linienpfeile(xs.map(x => ((x, h / 2 - 2 * r - 0.04), (x, -h / 2 + 2 * r + 0.04))))
   content((l / 2, h / 2 + 0.14 + 0.4), beschriftung(text(fill: akzent)[$+Q$]))
   content((l / 2, -h / 2 - 0.14 - 0.4), beschriftung(text(fill: strahl)[$-Q$]))
-  content((l / 2, 0.0), box(fill: papier, inset: (x: 3pt, y: 1pt), beschriftung[$arrow(E)$]))
 
   // Abstand d
   line((l + 0.3, h / 2 + 0.14), (l + 0.9, h / 2 + 0.14), stroke: (paint: muted, thickness: duenn, dash: "dotted"))

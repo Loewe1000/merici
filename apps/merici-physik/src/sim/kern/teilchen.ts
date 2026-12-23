@@ -55,14 +55,16 @@ export function integriere(spec: BahnSpec): Bahn {
   const f: FeldWert = { E: [0, 0, 0], B: [0, 0, 0] };
   let weg = 0;
   let ende = "schritte";
-  // Leapfrog: v gilt zur halben Schrittzeit. Anfangsgeschwindigkeit deshalb einen halben Schritt zurückdrehen,
-  // sonst ist der Kreis um eine halbe Schrittlänge verschoben.
+  // Leapfrog: v gilt zur halben Schrittzeit. Anfangsgeschwindigkeit deshalb einen halben Schritt zurücksetzen (Boris rückwärts: halber Anteil E,
+  // Drehung um B, halber Anteil E), sonst ist die Bahn um eine halbe Schrittlänge verschoben.
   feld(x, y, z, f);
   {
+    const hx = qm * f.E[0] * dt * 0.25, hy = qm * f.E[1] * dt * 0.25, hz = qm * f.E[2] * dt * 0.25;
+    vx -= hx; vy -= hy; vz -= hz;
     const tx = -qm * f.B[0] * dt * 0.25, ty = -qm * f.B[1] * dt * 0.25, tz = -qm * f.B[2] * dt * 0.25;
     const s = 2 / (1 + tx * tx + ty * ty + tz * tz);
     const wx = vx + (vy * tz - vz * ty), wy = vy + (vz * tx - vx * tz), wz = vz + (vx * ty - vy * tx);
-    vx += s * (wy * tz - wz * ty); vy += s * (wz * tx - wx * tz); vz += s * (wx * ty - wy * tx);
+    vx += s * (wy * tz - wz * ty) - hx; vy += s * (wz * tx - wx * tz) - hy; vz += s * (wx * ty - wy * tx) - hz;
   }
   for (let k = 1; k <= spec.maxSchritte; k++) {
     feld(x, y, z, f);

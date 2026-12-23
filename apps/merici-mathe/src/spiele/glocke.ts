@@ -73,6 +73,16 @@ export function passung(r: Pick<GRunde, "grenzen" | "haeufig">, mu: number, sigm
   return s;
 }
 
+/** Anteil der Messwerte zwischen a und b (innerhalb einer Klasse gleichmäßig verteilt angenommen) */
+export function anteilImBereich(r: Pick<GRunde, "grenzen" | "haeufig">, a: number, b: number): number {
+  let s = 0;
+  r.haeufig.forEach((h, i) => {
+    const lo = r.grenzen[i], hi = r.grenzen[i + 1];
+    s += h * Math.max(0, Math.min(1, (Math.min(b, hi) - Math.max(a, lo)) / (hi - lo)));
+  });
+  return s;
+}
+
 // ---------- Daten erzeugen ----------
 
 const norm = (rnd: Rnd) => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
@@ -89,8 +99,6 @@ function histogramm(daten: number[], breite: number, lo?: number, hi?: number) {
 
 const mittelwert = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const standardabw = (xs: number[]) => { const m = mittelwert(xs); return Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / xs.length); };
-
-const runde1 = (x: number) => Math.round(x * 10) / 10;
 
 export const SCHIEF = { name: "Wartezeit am Schalter", einheit: "min", mittel: 6, breite: 2 };
 export const ZWEI = { name: "Körpergröße einer gemischten Gruppe aus Kindern und Erwachsenen", einheit: "cm", mu1: 122, mu2: 172, sigma: 8, breite: 6 };
@@ -139,9 +147,22 @@ export function gRunde(stufe: GStufe, rnd: Rnd, art?: GArt): GRunde {
   return {
     stufe, art: welche, name, einheit, grenzen, haeufig, n, mittel, sd,
     muSchritt: ms, sigmaSchritt: ss, muBereich, sigmaBereich,
-    start: { mu: startMu, sigma: startSigma }, schranke: runde1((ref - abstand) * 1000) / 1000, wahr, live: stufe === 1,
+    start: { mu: startMu, sigma: startSigma }, schranke: Math.ceil((ref - abstand) * 100) / 100, wahr, live: stufe === 1,
   };
 }
+
+/** Stufe 3: genau zwei normale und zwei verschiedene nicht normale Messreihen, gemischt. Sonst kommt der Kern der Stufe
+ *  (keine Glocke passt) in manchen Durchgängen gar nicht vor. */
+export function gDeck(stufe: GStufe, rnd: Rnd): GArt[] {
+  if (stufe < 3) return Array.from({ length: GLOCKE_RUNDEN }, () => "normal" as const);
+  const misch = <T,>(xs: T[]) => { for (let i = xs.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [xs[i], xs[j]] = [xs[j], xs[i]]; } return xs; };
+  const andere = misch<GArt>(["schief", "zwei", "gleich"]).slice(0, 2);
+  return misch<GArt>(["normal", "normal", ...andere]);
+}
+
+/** Passung in ganzen Prozent, so wie sie angezeigt wird; die Wertung rechnet mit derselben Zahl */
+export const prozentWert = (x: number) => Math.round(x * 100);
+export const genug = (r: Pick<GRunde, "schranke">, wert: number) => prozentWert(wert) >= prozentWert(r.schranke);
 
 export type GPruefung =
   | { art: "ok"; wert: number }
@@ -150,7 +171,7 @@ export type GPruefung =
 /** Prüfung einer eingestellten Glocke bei normal verteilten Daten */
 export function pruefeGlocke(r: GRunde, mu: number, sigma: number): GPruefung {
   const wert = passung(r, mu, sigma);
-  if (wert >= r.schranke - 1e-9) return { art: "ok", wert };
+  if (genug(r, wert)) return { art: "ok", wert };
   const dMu = mu - r.mittel;
   let text: string;
   if (Math.abs(dMu) > 0.12 * r.sd) text = dMu < 0 ? "Der Gipfel deiner Glocke liegt zu weit links. Wo ist der höchste Balken?" : "Der Gipfel deiner Glocke liegt zu weit rechts. Wo ist der höchste Balken?";

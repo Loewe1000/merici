@@ -7,13 +7,13 @@ import { ablesungEintragen, auswerten, leereTabelle, offeneAblesungen, uebernehm
 import type { Messtabelle, SimZustand } from "../kern/typen";
 import { AUSSCHLAG_MAX, BEREICHE, GRADBOGEN, TOLERANZ_ALPHA, bereichFuer, geraet, kraftAusWinkel, lupeGradbogen, teilNC, toleranzQ } from "./ablese";
 import { KONDENSATOR } from "./def";
-import { F_PROBE_400, KOND_LEVEL, MATERIAL_X } from "./kurs";
-import { K, START, ablesenQ, kraftProbe, normalisiere, winkelProbe } from "./physik";
+import { F_PROBE, KOND_LEVEL, MATERIAL_X } from "./kurs";
+import { START, ablesenQ, kraftProbe, normalisiere, winkelProbe } from "./physik";
 
 type Fail = (where: string, message: string) => void;
 const hinweisGemeldet = new Set<string>();
 
-const IDS_ABLESEN = ["kond-4-epsr", "kond-9-wovon-haengt-c-ab", "kond-10-ablesen-ueben"];
+const IDS_ABLESEN = ["kond-4-epsr", "kond-9-wovon-haengt-c-ab", "kond-10-ablesen-ueben", "kond-12-feldkonstante"];
 /** Level, in dem das Kind den Winkel α am Gradbogen abliest (ablesen = 3) */
 const ID_GRAD = "kond-11-kraft-probeladung";
 const level = (id: string) => KOND_LEVEL.find((l) => l.id === id)!;
@@ -39,7 +39,7 @@ function spaltenTest(fail: Fail, w: string) {
     if (!(level(id).setup.gesperrt ?? []).includes("ablesen")) fail(w, `Level ${id}: Regler „ablesen“ nicht gesperrt (das Kind könnte auf „wird eingetragen“ umstellen)`);
     if (!level(id).setup.werkzeuge?.includes("tabelle")) fail(w, `Level ${id}: ohne Tabelle`);
   }
-  for (const l of KOND_LEVEL) if (!IDS_ABLESEN.includes(l.id) && l.id !== ID_GRAD && zustandVon(l.id).ablesen !== 0) fail(w, `Level ${l.id}: Ablesen ist an`);
+  for (const l of KOND_LEVEL) if (!IDS_ABLESEN.includes(l.id) && l.id !== ID_GRAD && l.id !== "kond-7-probeladung" && zustandVon(l.id).ablesen !== 0) fail(w, `Level ${l.id}: Ablesen ist an`);
   // Die Spalten U, d, A bleiben „auto“ (das Kind hat sie eingestellt)
   for (const s of KONDENSATOR.spaltenFuer!(zustandVon("kond-4-epsr"))) if (s.id !== "Q" && s.modus === "ablesen") fail(w, `Spalte ${s.id} ist Ablese-Spalte`);
   // Standard: Messen wie immer (Fingerabdruck der Aufgaben bleibt), keine Ablese-Angaben
@@ -140,6 +140,16 @@ function worstCaseTest(fail: Fail, w: string) {
     if (abw > relTol) fail(w, `kond-4: Worst-Case bei A = ${A * 1e4} cm², U = ${Uq} V, Abständen ${ds.length} (Vorzeichen ${vz}) weicht um ${(abw * 100).toFixed(1)} % ab, erlaubt sind ${relTol * 100} %`);
   }
   if (!(schlimmster > 0)) fail(w, "Worst-Case-Test hat nichts bewegt");
+  // kond-12: ε0 aus der Steigung in Luft, auch bei kleiner Fläche und Spannung innerhalb der Toleranz
+  const e0 = level("kond-12-feldkonstante");
+  const ae = KONDENSATOR.auswertungen.find((x) => x.id === "C-1/d-luft")!;
+  if (e0.ziel.typ !== "ergebnis") fail(w, "kond-12: kein Ergebnis-Ziel");
+  else for (const A of [1e-2, 2.5e-2, 5e-2]) for (const Uq of [10, 50, 200, 500]) for (const ds of abstaende) for (const vz of [1, -1, 0]) {
+    const lauf = auswerten(ae, reihe(ds.map((d) => ({ d })), { ...zustandVon("kond-12-feldkonstante"), A, Uq }, vz));
+    if ("fehler" in lauf.ergebnis) { fail(w, `kond-12: ${lauf.ergebnis.fehler}`); continue; }
+    const abw = Math.abs(lauf.ergebnis.wert / e0.ziel.wert - 1);
+    if (abw > e0.ziel.relTol) fail(w, `kond-12: Worst-Case bei A = ${A * 1e4} cm², U = ${Uq} V weicht um ${(abw * 100).toFixed(1)} % ab`);
+  }
   // kond-9: Kapazität aus Q gegen U bleibt auch im ungünstigsten Fall innerhalb 5 % (die Auswertung zeigt C als Steigung)
   const aq = KONDENSATOR.auswertungen.find((x) => x.id === "Q-U")!;
   const b9 = zustandVon("kond-9-wovon-haengt-c-ab");
@@ -221,15 +231,15 @@ function gradbogenTest(fail: Fail, w: string) {
   if (z.ablesen !== 3 || !alpha || alpha.modus !== "ablesen") fail(w, `${ID_GRAD}: α ist keine Ablese-Spalte`);
   if (sp.some((s) => s.id === "Q" || s.id === "A") || sp.some((s) => s.id !== "alpha" && s.modus === "ablesen")) fail(w, `${ID_GRAD}: Spalten Q oder A vorhanden oder weitere Ablese-Spalte`);
   if (!(l.setup.gesperrt ?? []).includes("ablesen") || !(l.setup.gesperrt ?? []).includes("probe") || !(l.setup.gesperrt ?? []).includes("d")) fail(w, `${ID_GRAD}: ablesen, probe oder d nicht gesperrt`);
-  if (!l.setup.werkzeuge?.includes("tabelle") || l.setup.werkzeuge.includes("auswertung")) fail(w, `${ID_GRAD}: Tabelle fehlt oder Auswertung (würde F verraten) angeboten`);
+  if (!l.setup.werkzeuge?.includes("tabelle") || !l.setup.werkzeuge.includes("auswertung") || !l.setup.ergebnisVerbergen) fail(w, `${ID_GRAD}: Tabelle oder Auswertung fehlt, oder die Auswertung zeigt F direkt`);
   const gilt = (id: string, zs: SimZustand) => KONDENSATOR.auswertungGilt?.(id, zs) ?? true;
   if (!gilt("F-alpha", z) || gilt("Q-U", z) || gilt("C-1/d", z)) fail(w, "Auswertungen am Gradbogen: F-alpha gilt nicht oder die anderen gelten");
   if (gilt("F-alpha", zustandVon("kond-10-ablesen-ueben")) || !gilt("Q-U", zustandVon("kond-10-ablesen-ueben")) || gilt("F-alpha", START as unknown as SimZustand)) fail(w, "Auswertung F-alpha gilt außerhalb des Gradbogens");
   // Messen: Sollwert ist der wahre Ausschlag, Toleranz ein halbes Teil (0,5°); ohne Probeladung nichts abzulesen
-  const m = KONDENSATOR.messen({ ...z, Uq: 400 });
-  if (!m.ok || !m.ablesen?.alpha || Math.abs(m.ablesen.alpha.soll - winkelProbe(normalisiere({ ...z, Uq: 400 }))) > 1e-12 || m.ablesen.alpha.tol !== 0.5 || TOLERANZ_ALPHA !== GRADBOGEN.teil / 2) { fail(w, "messen liefert nicht α und die halbe Teilung"); return; }
+  const m = KONDENSATOR.messen({ ...z, Uq: 6000 });
+  if (!m.ok || !m.ablesen?.alpha || Math.abs(m.ablesen.alpha.soll - winkelProbe(normalisiere({ ...z, Uq: 6000 }))) > 1e-12 || m.ablesen.alpha.tol !== 0.5 || TOLERANZ_ALPHA !== GRADBOGEN.teil / 2) { fail(w, "messen liefert nicht α und die halbe Teilung"); return; }
   if (KONDENSATOR.messen({ ...z, probe: false }).ok) fail(w, "Ablesen von α ohne Probeladung ist möglich");
-  const e = uebernehmen(KONDENSATOR, normalisiere({ ...z, Uq: 400 }), leereTabelle());
+  const e = uebernehmen(KONDENSATOR, normalisiere({ ...z, Uq: 6000 }), leereTabelle());
   if (e.fehler || !e.zeile || offeneAblesungen(e.zeile).join() !== "alpha" || e.zeile.werte.alpha !== undefined) { fail(w, `Übernehmen am Gradbogen: ${e.fehler ?? "α steht schon in der Zeile oder ist nicht offen"}`); return; }
   const soll = m.ablesen.alpha.soll, tol = m.ablesen.alpha.tol;
   const tr = (x: number) => ablesungEintragen(KONDENSATOR, e.tabelle, e.zeile!, "alpha", x).urteil;
@@ -241,7 +251,7 @@ function gradbogenTest(fail: Fail, w: string) {
   }
   // Lupe: In jedem Zustand mit Probeladung liegt der Faden im Fenster (12°, ganze Teile, innerhalb 0° bis 90°); Winkel immer unter 90°
   let n = 0;
-  for (const d of [1e-3, 2e-3, 3e-3, 5e-3, 1e-2, 2e-2]) for (const A of [1e-2, 5e-2]) for (const eps of [1, 3.4, 6]) for (let Uq = 10; Uq <= 500; Uq += 10) for (const getrennt of [false, true]) {
+  for (const d of [4e-2, 5e-2, 6e-2, 7e-2, 8e-2]) for (const A of [1e-2, 5e-2]) for (const eps of [1, 3.4, 6]) for (let Uq = 1000; Uq <= 6000; Uq += 100) for (const getrennt of [false, true]) {
     const zz = normalisiere({ d, A, eps, einschub: 1, Uq, getrennt, probe: true });
     const a = winkelProbe(zz), lp = lupeGradbogen(zz);
     n++;
@@ -249,22 +259,24 @@ function gradbogenTest(fail: Fail, w: string) {
   }
   if (lupeGradbogen(normalisiere({ ...z, probe: false })).marke !== null) fail(w, "Lupe zeigt einen Faden ohne Probeladung");
   if (n < 500) fail(w, `Lupe-Test: nur ${n} Zustände`);
-  // Soll des Levels: F = q · E = m · g · tan(α) bei 400 V und 3,0 mm
-  const z400 = normalisiere({ ...z, Uq: 400 });
+  // Soll des Levels: F = q · E = m · g · tan(α) bei 6,0 kV und 6,0 cm
+  const zMax = normalisiere({ ...z, Uq: 6000 });
   if (l.ziel.typ !== "ergebnis") { fail(w, `${ID_GRAD}: kein Ergebnis-Ziel`); return; }
-  if (Math.abs(l.ziel.wert - kraftProbe(z400)) > 1e-12 || Math.abs(kraftAusWinkel(winkelProbe(z400)) / l.ziel.wert - 1) > 1e-9 || Math.abs(F_PROBE_400 - l.ziel.wert) > 1e-15) fail(w, `${ID_GRAD}: Soll von F stimmt nicht mit q · E und m · g · tan(α) überein`);
-  // Worst-Case: Die Ablesung liegt um genau die Toleranz daneben (zu groß und zu klein), das Kind rechnet mit g = 9,81 oder mit g = 10 und rundet F auf drei Stellen.
-  // Auch dann bleibt das Ergebnis innerhalb von relTol.
+  if (Math.abs(l.ziel.wert - kraftProbe(zMax)) > 1e-15 || Math.abs(kraftAusWinkel(winkelProbe(zMax)) / l.ziel.wert - 1) > 1e-9 || Math.abs(F_PROBE - l.ziel.wert) > 1e-15) fail(w, `${ID_GRAD}: Soll von F stimmt nicht mit q · E und m · g · tan(α) überein`);
+  // Worst-Case: fünf Winkel von 2 bis 6 kV, jede Ablesung um genau die Toleranz daneben (alle zu groß, alle zu klein, abwechselnd)
+  const aus = KONDENSATOR.auswertungen.find((x) => x.id === "F-alpha")!;
   let schlimmster = 0;
-  for (const vz of [1, -1]) for (const g of [K.g, 9.8, 10]) {
-    const a = winkelProbe(z400) + vz * tol;
-    const F = Number((K.mProbe * g * Math.tan((a * Math.PI) / 180)).toPrecision(3));
-    const abw = Math.abs(F / l.ziel.wert - 1);
+  for (const vz of [1, -1, 0]) {
+    let t = leereTabelle();
+    [2000, 3000, 4000, 5000, 6000].forEach((Uq, i) => {
+      const zz = normalisiere({ ...z, Uq });
+      t = uebernehmen(KONDENSATOR, zz, t, 30, undefined, { alpha: winkelProbe(zz) + (vz === 0 ? (i % 2 ? 1 : -1) : vz) * tol }).tabelle;
+    });
+    const lauf = auswerten(aus, t);
+    if ("fehler" in lauf.ergebnis) { fail(w, `${ID_GRAD}: ${lauf.ergebnis.fehler}`); continue; }
+    const abw = Math.abs(lauf.ergebnis.wert / l.ziel.wert - 1);
     schlimmster = Math.max(schlimmster, abw);
-    if (abw > l.ziel.relTol) fail(w, `${ID_GRAD}: Worst-Case (Ablesung ${vz > 0 ? "+" : "−"}0,5°, g = ${g}) weicht um ${(abw * 100).toFixed(1)} % ab, erlaubt sind ${l.ziel.relTol * 100} %`);
+    if (abw > l.ziel.relTol) fail(w, `${ID_GRAD}: Worst-Case (Vorzeichen ${vz}) weicht um ${(abw * 100).toFixed(1)} % ab, erlaubt sind ${l.ziel.relTol * 100} %`);
   }
   if (!(schlimmster > 0.015)) fail(w, `${ID_GRAD}: Worst-Case bewegt zu wenig (${(schlimmster * 100).toFixed(2)} %), Toleranz prüfen`);
-  // Winkel beim Level im Bereich, in dem die halbe Teilung höchstens etwa 3 % in F ausmacht (nicht zu flach)
-  const rel = (Math.tan(((winkelProbe(z400) + tol) * Math.PI) / 180) / Math.tan((winkelProbe(z400) * Math.PI) / 180)) - 1;
-  if (rel > 0.03) fail(w, `${ID_GRAD}: Der Winkel ist zu flach, eine halbe Teilung macht ${(rel * 100).toFixed(1)} % in F`);
 }

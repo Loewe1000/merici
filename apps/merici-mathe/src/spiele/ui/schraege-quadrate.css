@@ -1,35 +1,58 @@
-/* Schräge Quadrate: Gitter mit Punkten. Ich = grüner Kreis (--accent), Gegner = Koralle als Raute (--accent-2). */
-.sq { display: flex; flex-direction: column; gap: 12px; }
-.sq-punkte { display: flex; flex-wrap: wrap; gap: 10px; }
-.sq-punkte div { flex: 1 1 130px; display: flex; flex-direction: column; padding: 8px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); }
-.sq-punkte div.ich { border-color: var(--accent); background: var(--accent-soft); }
-.sq-punkte div.andere { border-color: var(--accent-2); background: var(--accent-2-soft); border-style: dashed; }
-.sq-punkte span { color: var(--muted); font-size: .92rem; }
-.sq-punkte strong { font-size: 1.8rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.sq-gitter { width: 100%; max-width: 640px; }
+/* Schräge Quadrate als Nagelbrett. Ich = grüner Kreis (--accent), Gegner = Koralle als Raute (--accent-2). Das Holz ist
+   in beiden Farbschemata hell, im dunklen etwas gedämpft. */
+.sq { display: flex; flex-direction: column; gap: 10px; container-type: inline-size; }
+.sq-spiel { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.sq-seite { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.sq-gitter { width: 100%; max-width: min(640px, 64dvh); justify-self: center; }
+@container (min-width: 780px) {
+  .sq-spiel { grid-template-columns: minmax(0, min(62dvh, 560px)) minmax(240px, 1fr); align-items: start; justify-content: center; }
+}
+@media (orientation: portrait) { .sq-gitter { max-width: min(560px, 48dvh); } .sq-seite { width: 100%; max-width: 640px; justify-self: center; } }
 .sq-gitter svg { width: 100%; height: auto; display: block; touch-action: manipulation; }
-.sq-gitter .linie { stroke: var(--line-strong); stroke-width: 1; }
-.sq-gitter .achse { font-size: 15px; fill: var(--muted); text-anchor: middle; }
-.sq-gitter .leer { fill: var(--line-strong); }
+.sq-gitter .holz { fill: #e8c48a; stroke: #9a6a33; stroke-width: 4; }
+.sq-gitter .linie { stroke: #b58c52; stroke-width: 1.5; }
+.sq-gitter .achse { font-size: 16px; font-weight: 700; fill: #5a3a14; text-anchor: middle; }
+.sq-gitter .leer { fill: #8d9298; stroke: #474b52; stroke-width: 2; }
+.sq-gitter .glanz { fill: #fff; opacity: .7; pointer-events: none; }
 .sq-gitter .treffer { fill: transparent; }
 .sq-gitter .stelle.frei { cursor: pointer; }
 .sq-gitter .stelle.frei:hover .leer { fill: var(--accent); }
-.sq-gitter .stelle:focus-visible .treffer { stroke: var(--focus); stroke-width: 3; }
-.sq-gitter .ich { fill: var(--accent); stroke: var(--accent-strong); stroke-width: 2; }
-.sq-gitter .andere { fill: var(--accent-2); stroke: var(--accent-2-strong); stroke-width: 2; }
-.sq-gitter .neu { fill: none; stroke: var(--star); stroke-width: 3; }
-.sq-gitter .quadrat { stroke-width: 3; stroke-linejoin: round; }
-.sq-gitter .quadrat.ich { fill: color-mix(in srgb, var(--accent) 22%, transparent); stroke: var(--accent-strong); }
-.sq-gitter .quadrat.andere { fill: color-mix(in srgb, var(--accent-2) 22%, transparent); stroke: var(--accent-2-strong); }
-.sq-gitter .quadrat.alt { stroke-width: 1.5; stroke-opacity: .5; fill-opacity: .35; }
-.sq-gitter .dreieck { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 6 4; }
-.sq-gitter .kathete { font-size: 17px; font-weight: 700; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
-.sq-letztes { padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
+.sq-gitter .stelle:focus-visible .treffer { stroke: #1a1a1a; stroke-width: 3; }
+.sq-gitter .ich { fill: #1c8f66; stroke: #07402c; stroke-width: 3; }
+.sq-gitter .andere { fill: #e0603f; stroke: #6e2210; stroke-width: 3; }
+.sq-gitter .neu { fill: none; stroke: #fff; stroke-width: 4; }
+.sq-gitter .waehlt { fill-opacity: .5; stroke-dasharray: 4 3; }
+.sq-gitter .quadrat { stroke-width: 7; stroke-linejoin: round; }
+.sq-gitter .quadrat.ich { fill: rgb(28 143 102 / .28); stroke: #11805a; }
+.sq-gitter .quadrat.andere { fill: rgb(224 96 63 / .28); stroke: #c4482a; stroke-dasharray: none; }
+.sq-gitter .quadrat.alt { stroke-width: 4; stroke-opacity: .6; fill-opacity: .5; }
+.sq-gitter .quadrat.spannt { stroke-dasharray: 1; animation: sq-spannen .8s ease-out; }
+.sq-gitter .rahmen { animation: sq-blende .6s .7s ease-out both; pointer-events: none; }
+.sq-gitter .rahmen .eck { fill: rgb(255 255 255 / .55); stroke: #5a3a14; stroke-width: 1.5; }
+.sq-gitter .rahmen .gross { fill: none; stroke: #2b1a05; stroke-width: 2.5; stroke-dasharray: 9 6; }
+.sq-gitter .katheten { animation: sq-blende .6s .7s ease-out both; pointer-events: none; }
+.sq-gitter .katheten rect { fill: #2b1a05; stroke: #fff; stroke-width: 2; }
+.sq-gitter .katheten text { font-size: 20px; font-weight: 800; fill: #fff; text-anchor: middle; }
+.sq-ziel { margin: 0; color: var(--muted); font-size: .92rem; }
+.sq-ruf { min-height: 58px; border-radius: 18px; border: 3px solid #b7791f; background: linear-gradient(#ffe58a, #f4bc3d); color: #3d2600; font-size: 1.6rem; font-weight: 900; box-shadow: 0 5px 0 #9a6416; cursor: pointer; touch-action: manipulation; }
+.sq-ruf.an { transform: translateY(4px); box-shadow: 0 1px 0 #9a6416; background: #f4a52a; outline: 4px solid var(--accent); outline-offset: 2px; }
+.sq-ruf:disabled { opacity: .5; cursor: default; }
+.sq-ruf:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.sq-frage { display: flex; flex-direction: column; gap: 8px; }
+.sq-frage .button { min-height: 52px; }
+.sq-letztes { padding: 10px 14px; border-radius: 14px; background: var(--accent-soft); display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
 .sq-letztes p { margin: 0; line-height: 1.45; }
-.sq-letztes .gross { font-size: 1.15rem; font-weight: 700; }
+.sq-letztes .gross { font-size: 1.1rem; font-weight: 700; }
+.sq-letztes .klein { color: var(--muted); font-size: .92rem; }
+.sq-beweis { margin-top: 4px; font-weight: 600; }
 .sq-verlauf { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-variant-numeric: tabular-nums; }
 .sq-verlauf li span { display: inline-block; min-width: 5.5em; color: var(--muted); }
 .sq-verlauf li.ich span { color: var(--accent-strong); font-weight: 600; }
+:root[data-theme="dark"] .sq-gitter svg { filter: brightness(.85); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sq-gitter svg { filter: brightness(.85); } }
+@keyframes sq-spannen { from { stroke-dashoffset: 1; fill-opacity: 0; } }
+@keyframes sq-blende { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sq-gitter .quadrat.spannt, .sq-gitter .rahmen, .sq-gitter .katheten { animation: none; } }
 .sq-vorschau .linie { stroke: var(--line-strong); stroke-width: 1; }
 .sq-vorschau .quadrat { fill: color-mix(in srgb, var(--accent) 22%, transparent); stroke: var(--accent-strong); stroke-width: 2.5; stroke-linejoin: round; }
 .sq-vorschau .ich { fill: var(--accent); }
@@ -38,9 +61,3 @@
 .sq-vorschau .dreieck { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: 5 3; }
 .sq-vorschau text { font-size: 13px; font-weight: 700; fill: var(--ink); text-anchor: middle; }
 
-.sq-frage { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-.sq-frage input { width: 6em; min-height: 48px; font-size: 1.4rem; padding: 6px 10px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
-.sq-frage .button { min-height: 48px; }
-.sq-gitter .quadrat.vorschau { stroke-dasharray: 8 5; }
-.sq-letztes .klein { color: var(--muted); font-size: .92rem; }
-.sq-gitter .waehlt { fill-opacity: .45; stroke-dasharray: 4 3; }

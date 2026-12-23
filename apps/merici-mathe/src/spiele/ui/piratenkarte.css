@@ -1,26 +1,58 @@
-/* Piratenkarte (Kl. 8, Kap. 5). Farben nur aus den App-Variablen. */
-.pk-spiel, .pk { display: flex; flex-direction: column; gap: 12px; }
-.pk-karte { width: 100%; max-width: 600px; }
-.pk-svg { width: 100%; height: auto; display: block; touch-action: manipulation; cursor: crosshair; }
-.pk-feld { fill: color-mix(in srgb, var(--hint-soft) 70%, var(--surface)); stroke: var(--line-strong); stroke-width: 2; }
-.pk-gitter { stroke: var(--line); stroke-width: 1; }
-.pk-achse-linie { stroke: var(--ink); stroke-width: 2; }
-.pk-achse { font-size: 14px; fill: var(--muted); text-anchor: middle; }
-.pk-linie { fill: none; stroke-width: 4; stroke-linecap: round; }
+/* Piratenkarte (Kl. 8, Kap. 5). */
+.pk-gitter { stroke: color-mix(in srgb, var(--ink) 22%, transparent); stroke-width: 1; }
+.pk-achse-linie { stroke: var(--ink); stroke-width: 2.5; }
+.pk-achse { font-size: 17px; font-weight: 700; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; pointer-events: none; }
+.pk-achse.name { font-style: italic; font-size: 20px; }
+.pk-linie { fill: none; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 100; animation: pk-spannen .9s ease-out both; }
 .pk-linie.pk-f0 { stroke: var(--accent); }
-.pk-linie.pk-f1 { stroke: var(--accent-2); }
-.pk-kreuz { stroke: var(--bad); stroke-width: 4; stroke-linecap: round; }
-.pk-schatz { color: var(--star); fill: color-mix(in srgb, var(--star) 40%, transparent); }
-.pk-hinweise { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; }
-.pk-hinweis { border: 1.5px solid var(--line); border-left-width: 8px; border-radius: 14px; padding: 10px 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.pk-linie.pk-f1 { stroke: color-mix(in srgb, #c2392f 85%, var(--ink)); }
+.pk-linie.pk-gestrichelt { stroke-dasharray: 3 2; animation: pk-auf .9s ease-out both; }
+.pk-pflock { animation: pk-stecken .45s cubic-bezier(.3, 1.7, .5, 1) both; }
+.pk-pflock-kopf { stroke: var(--surface); stroke-width: 2.5; }
+.pk-pflock.pk-f0 .pk-pflock-kopf { fill: var(--accent); }
+.pk-pflock.pk-f1 .pk-pflock-kopf { fill: color-mix(in srgb, #c2392f 85%, var(--ink)); }
+.pk-kreuz path { stroke: var(--bad); stroke-width: 5; stroke-linecap: round; }
+.pk-kreuz circle { fill: none; stroke: var(--bad); stroke-width: 2; stroke-dasharray: 4 4; }
+.pk-nebel { pointer-events: none; transition: opacity 1.2s; }
+.pk-nebel ellipse { fill: color-mix(in srgb, #aebcc8 55%, var(--surface)); opacity: .72; animation: pk-ziehen 6s ease-in-out infinite alternate; }
+.pk-nebel ellipse:nth-child(even) { animation-delay: -3s; }
+.pk-nebel.weg { opacity: 0; }
+.pk-beutel { display: inline-flex; align-items: center; gap: 5px; }
+.pk-beutel b { display: inline-block; animation: pk-hops .5s ease-out; }
+
+.pk-hinweise { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 8px; }
+.pk-hinweis { min-height: 56px; border: 1.5px solid color-mix(in srgb, #b98a2e 45%, var(--line)); border-left-width: 8px; border-radius: 14px; padding: 8px 12px; background: color-mix(in srgb, #e9c877 16%, var(--surface)); display: flex; flex-direction: column; justify-content: center; gap: 4px; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.pk-hinweis:disabled { cursor: default; opacity: 1; }
 .pk-hinweis.pk-f0 { border-left-color: var(--accent); }
-.pk-hinweis.pk-f1 { border-left-color: var(--accent-2); }
-.pk-text { margin: 0; line-height: 1.5; font-size: 1.1rem; }
-.pk-graben { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.pk-graben > .sm-leiste { flex: 1 1 auto; justify-content: flex-end; }
-.pk-graben label { display: inline-flex; align-items: center; gap: 6px; font-size: 1.2rem; }
-.pk-graben input { width: 4.5em; min-height: 48px; font-size: 1.3rem; padding: 6px 10px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
-.pk-linie.pk-gestrichelt { stroke-dasharray: 14 10; }
-.pk-tabelle { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
-.pk-tabelle label { display: inline-flex; align-items: center; gap: 6px; font-size: 1.1rem; }
-.pk-tabelle input { width: 4em; min-height: 44px; font-size: 1.2rem; padding: 4px 8px; border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.pk-hinweis.pk-f1 { border-left-color: color-mix(in srgb, #c2392f 85%, var(--ink)); border-left-style: dashed; }
+.pk-hinweis.an { box-shadow: 0 0 0 3px var(--ink); }
+.pk-text { line-height: 1.6; font-size: 1.2rem; }
+.pk-punkte { color: var(--muted); }
+.pk-hinweis.an .pk-punkte { color: var(--ink); font-weight: 700; }
+.pk-graben { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pk-graben label { display: inline-flex; align-items: center; gap: 4px; font-size: 1.2rem; white-space: nowrap; }
+.pk-graben input { width: 2.6em; min-height: 48px; box-sizing: border-box; font-size: 1.2rem; text-align: center; padding: 4px; border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.pk-knoepfe { display: inline-flex; gap: 8px; margin-left: auto; }
+.pk-knoepfe .button { min-height: 52px; padding-inline: 14px; }
+.pk-wette { min-height: 48px; justify-content: center; border: 2px dashed #c9922a; background: var(--surface); color: var(--ink); }
+.pk-wette.an { border-style: solid; background: color-mix(in srgb, #f2c53d 35%, var(--surface)); }
+.pk-frage { font-weight: 700; }
+.pk-pflock-mitte { fill: var(--surface); }
+.pk-kreuz text { font-size: 19px; font-weight: 800; text-anchor: middle; fill: var(--ink); stroke: var(--surface); stroke-width: 6px; paint-order: stroke; }
+@media (orientation: portrait) { .pk .ik-karte { width: min(100%, 640px, max(440px, calc(100dvh - 540px))); } }
+@media (orientation: landscape) and (min-width: 900px) {
+  /* Die Knöpfe stehen über den Hinweisen und bleiben so ohne Scrollen erreichbar */
+  .pk .ik-karte { width: min(660px, calc(100dvh - 130px), calc(100vw - 500px)); }
+  .pk .pk-graben { order: -2; }
+  .pk .pk-wette, .pk .ik-seite > .sm-leiste { order: -1; position: static; }
+  .pk .pk-text { font-size: 1.1rem; }
+  .pk .pk-hinweis { padding: 6px 10px; }
+}
+.pk-pflock.pk-schief { transform: rotate(28deg); opacity: .75; animation: pk-wackel 1s ease-out both; }
+@keyframes pk-spannen { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes pk-auf { from { opacity: 0; } }
+@keyframes pk-stecken { from { transform: translateY(-40px); opacity: 0; } }
+@keyframes pk-wackel { 0% { transform: translateY(-40px); opacity: 0; } 30% { transform: rotate(0deg); opacity: 1; } 45% { transform: rotate(38deg); } 60% { transform: rotate(16deg); } 75% { transform: rotate(34deg); } 100% { transform: rotate(28deg); opacity: .75; } }
+@keyframes pk-ziehen { from { transform: translateX(-22px); } to { transform: translateX(24px); } }
+@keyframes pk-hops { 40% { transform: scale(1.5); } }
+@media (prefers-reduced-motion: reduce) { .pk-linie, .pk-pflock, .pk-pflock.pk-schief, .pk-nebel ellipse, .pk-beutel b { animation: none; } .pk-nebel { transition: none; } }

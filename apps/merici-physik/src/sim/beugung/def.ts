@@ -6,8 +6,8 @@ import { K, START, ableseToleranz, ebenen, kennzahlen, normalisiere, ringTrifftS
 
 export const BEUGUNG_REGLER: ReglerDef[] = [
   { id: "U", art: "regler", symbol: "U_A", name: "Beschleunigungsspannung", kurz: "Beschleunigung", einheit: "kV", faktor: 1e-3, min: K.uMin, max: K.uMax, schritt: 100, stellen: 1, gruppe: "haupt" },
-  { id: "D1", art: "regler", symbol: "D_1", name: "Messschieber am inneren Ring", kurz: "Innerer Ring", einheit: "mm", faktor: 1000, min: 0, max: K.schieberMax, schritt: K.ablese, stellen: 1, gruppe: "haupt", wenn: { id: "ablesen", in: [0] } },
-  { id: "D2", art: "regler", symbol: "D_2", name: "Messschieber am äußeren Ring", kurz: "Äußerer Ring", einheit: "mm", faktor: 1000, min: 0, max: K.schieberMax, schritt: K.ablese, stellen: 1, gruppe: "haupt", wenn: { id: "ablesen", in: [0] } },
+  { id: "D1", art: "regler", symbol: "D_1", name: "Messschieber am inneren Ring", kurz: "Messschieber innen", einheit: "mm", faktor: 1000, min: 0, max: K.schieberMax, schritt: K.ablese, stellen: 1, gruppe: "haupt", wenn: [{ id: "ablesen", in: [0] }, { id: "backen", in: [1, 2] }] },
+  { id: "D2", art: "regler", symbol: "D_2", name: "Messschieber am äußeren Ring", kurz: "Messschieber außen", einheit: "mm", faktor: 1000, min: 0, max: K.schieberMax, schritt: K.ablese, stellen: 1, gruppe: "haupt", wenn: [{ id: "ablesen", in: [0] }, { id: "backen", in: [2] }] },
   { id: "Bm", art: "regler", symbol: "B", name: "Magnet an der Röhre", kurz: "Magnet", einheit: "mT", faktor: 1000, min: -K.bMax, max: K.bMax, schritt: 0.0001, stellen: 1, gruppe: "haupt" },
   { id: "folie", art: "wahl", name: "Folie in der Röhre", gruppe: "zusatz", optionen: [{ wert: 0, name: "Graphit" }, { wert: 1, name: "Folie X" }] },
   { id: "rel", art: "schalter", name: "Relativistische Korrektur im Modell", an: "an", aus: "aus", gruppe: "zusatz" },
@@ -18,6 +18,10 @@ export const BEUGUNG_REGLER: ReglerDef[] = [
     id: "ablesen", art: "wahl", name: "Messwert", gruppe: "zusatz", versteckt: true, wenn: { id: "ablesen", in: [1, 2] },
     optionen: [{ wert: 0, name: "wird eingetragen" }, { wert: 1, name: "ablesen am Nonius mit Hilfslinie" }, { wert: 2, name: "ablesen am Nonius" }],
   },
+  // Steuergrößen der Level ohne eigene Bedienung
+  { id: "backen", art: "wahl", name: "Messschieber am Schirm", gruppe: "zusatz", versteckt: true, wenn: { id: "backen", in: [] }, optionen: [{ wert: 0, name: "keiner" }, { wert: 1, name: "nur innen" }, { wert: 2, name: "beide" }] },
+  { id: "magnetDa", art: "schalter", name: "Magnet neben der Röhre", gruppe: "zusatz", versteckt: true, wenn: { id: "magnetDa", in: [] } },
+  { id: "ohneH", art: "schalter", name: "Röhrendaten ohne das plancksche Wirkungsquantum", gruppe: "zusatz", versteckt: true, wenn: { id: "ohneH", in: [] } },
 ];
 
 export const BEUGUNG_SPALTEN: SpaltenDef[] = [
@@ -61,9 +65,29 @@ const auswertung = (id: "D1" | "D2", dGraphit: number, nr: 1 | 2): AuswertungDef
   },
 });
 
+/** Wellenlänge aus dem Ring gegen 1/v aus der Spannung: Ist λ antiproportional zu v, liegt eine Ursprungsgerade mit der Steigung λ·v vor (Kleinwinkelnäherung, nur Graphit) */
+const geschwindigkeit = (U: number) => Math.sqrt((2 * E_LADUNG * U) / M_ELEKTRON);
+const lambdaGegenV: AuswertungDef = {
+  id: "lambda-v",
+  titel: "$\\lambda$ gegen $\\frac{1}{v}$",
+  hinweis: "Jeder Punkt ist eine Messung: $\\lambda \\approx \\frac{D_{1} \\cdot d_{1}}{2 \\cdot L}$ aus deinem Ring, $v = \\sqrt{\\frac{2 \\cdot e \\cdot U_{A}}{m}}$ aus der Spannung. Die Steigung der Ursprungsgeraden ist $\\lambda \\cdot v$.",
+  x: { symbol: "1/v", tex: "\\frac{1}{v}", einheit: "ns/m", faktor: 1e9 },
+  y: { symbol: "λ", tex: "\\lambda", einheit: "pm", faktor: 1e12 },
+  steigungEinheit: "pm·m/ns",
+  modell: "proportional",
+  punkte: (zeilen) => zeilen.map((z) => [1 / geschwindigkeit(z.werte.U!), (z.werte.D1! * K.d1) / (2 * K.L)] as [number, number]),
+  ergebnis: (fit: Fit, zeilen) => {
+    if (zeilen.some((z) => z.einstellung?.folie === 1)) return { fehler: "Diese Auswertung rechnet mit dem Netzebenenabstand von Graphit. Lösche die Zeilen der Folie X." };
+    const a = fit.params[0]!;
+    if (!(a > 0)) return { fehler: "Die Steigung ist nicht positiv." };
+    return { symbol: "\\lambda \\cdot v", name: "Produkt aus Wellenlänge und Geschwindigkeit", wert: a, einheit: "m²/s" };
+  },
+};
+
 /** Folie und Ablese-Modus des zuletzt gezeigten Zustands (für die Röhrendaten, siehe `daten`) */
 let folieAktuell = 0;
 let ableseAktuell = false;
+let ohneHAktuell = false;
 
 export function statusText(z: BeugungZustand): string {
   const v = verschiebung(z);
@@ -73,8 +97,7 @@ export function statusText(z: BeugungZustand): string {
   if (!ringTrifftSchirm(z, d1) && !ringTrifftSchirm(z, d2) && Math.abs(v) > K.schirmR) aus = " Das Muster liegt außerhalb des Schirms. Verkleinere das Magnetfeld.";
   else if (Math.abs(v) > K.schirmR) aus = " Die Mitte des Musters liegt schon außerhalb des Schirms, nur noch Teile der Ringe sind zu sehen.";
   else if (Math.abs(v) + 0.0001 > K.schirmR * 0.6) aus = " Ein Teil des Musters liegt schon am Rand des Schirms.";
-  const wo = z.folie === 1 ? "der Kristallite in der Folie X" : "der Graphitkristalle";
-  return `Um den hellen Fleck in der Mitte liegen zwei unscharfe Ringe: Die Elektronen werden an den Netzebenen ${wo} gebeugt. Die vielen Kristallite liegen in allen Richtungen und liefern alle Winkel, deshalb entsteht ein Kegel und auf dem Schirm ein Ring statt eines Punkts.${m}${aus}`;
+  return `Um den hellen Fleck in der Mitte liegen zwei unscharfe Ringe.${m}${aus}`;
 }
 
 /** Rückmeldung, wie weit der Messschieber vom Ring entfernt ist (grob in ganzen Millimetern, damit der Durchmesser nicht auf 0,1 mm verraten wird) */
@@ -102,7 +125,7 @@ export const ELEKTRONENBEUGUNG: SimDef = {
     return a;
   },
   ansichten: [{ id: "aufbau", name: "Aufbau" }, { id: "messblick", name: "Schirm" }, { id: "schema", name: "Schemablick" }],
-  auswertungen: [auswertung("D1", K.d1, 1), auswertung("D2", K.d2, 2)],
+  auswertungen: [auswertung("D1", K.d1, 1), auswertung("D2", K.d2, 2), lambdaGegenV],
   start: START,
   /** Röhrendaten je eingesetzter Folie: bei Folie X stehen keine Graphitwerte im Kasten (SimPlayer liest `daten` nach `status` im selben Durchlauf, `folieAktuell` kommt von dort) */
   get daten() {
@@ -113,12 +136,9 @@ export const ELEKTRONENBEUGUNG: SimDef = {
         x
           ? "Der Abstand zwischen Folie X und Schirm ist $L = 13{,}5\\,\\mathsf{cm}$. Die Netzebenenabstände der Folie X sind unbekannt."
           : "Der Abstand zwischen Graphitfolie und Schirm ist $L = 13{,}5\\,\\mathsf{cm}$. Graphit hat zwei Netzebenenabstände: $d_{1} = 213\\,\\mathsf{pm}$ (innerer Ring) und $d_{2} = 123\\,\\mathsf{pm}$ (äußerer Ring).",
-        "Die Elektronen sind nach der Spannung $U_{A}$ mit der Wellenlänge $\\lambda = \\frac{h}{\\sqrt{2 \\cdot m \\cdot e \\cdot U_{A}}}$ unterwegs. Bragg-Bedingung:",
-        "$2 \\cdot d \\cdot \\sin(\\theta) = \\lambda$",
-        "Der Strahl wird um $2\\theta$ abgelenkt, der Ring hat den Durchmesser:",
-        "$D = 2 \\cdot L \\cdot \\tan(2\\theta)$",
+        "Die Elektronen sind nach der Spannung $U_{A}$ mit der Wellenlänge $\\lambda = \\frac{h}{\\sqrt{2 \\cdot m \\cdot e \\cdot U_{A}}}$ unterwegs.",
         ...(x ? [] : ["Unter den weiteren Einstellungen kannst du statt Graphit die Folie X einsetzen. Ihre Netzebenenabstände sind unbekannt."]),
-        "Konstanten: $h = 6{,}626 \\cdot 10^{-34}\\,\\mathsf{J \\cdot s}$, $e = 1{,}602 \\cdot 10^{-19}\\,\\mathsf{C}$, $m_{e} = 9{,}109 \\cdot 10^{-31}\\,\\mathsf{kg}$.",
+        `Konstanten: ${ohneHAktuell ? "" : "$h = 6{,}626 \\cdot 10^{-34}\\,\\mathsf{J \\cdot s}$, "}$e = 1{,}602 \\cdot 10^{-19}\\,\\mathsf{C}$, $m_{e} = 9{,}109 \\cdot 10^{-31}\\,\\mathsf{kg}$.`,
         ableseAktuell
           ? "Der Messschieber hat einen Nonius. Stelle die Backen so ein, dass sie die Mitte des unscharfen inneren Rings berühren, und lies die Öffnung am Nonius ab."
           : "Der Messschieber hat zwei Paare von Backen. Stelle die Backen so ein, dass sie die Mitte der unscharfen Ringe berühren, und lies den Durchmesser ab.",
@@ -138,7 +158,7 @@ export const ELEKTRONENBEUGUNG: SimDef = {
     return { ok: true, werte: { ...werte, D1: schieberSoll(z, 1) }, ablesen: { D1: { soll: schieberSoll(z, 1), tol } } };
   },
   kennzahlen: (zs) => kennzahlen(normalisiere(zs)),
-  status: (zs) => { const z = normalisiere(zs); folieAktuell = z.folie; ableseAktuell = z.ablesen > 0; return statusText(z); },
+  status: (zs) => { const z = normalisiere(zs); folieAktuell = z.folie; ableseAktuell = z.ablesen > 0; ohneHAktuell = z.ohneH; return statusText(z); },
   // Die Korrektur gehört zum Aufbau (andere Wellenlängenformel). Die Folie nicht: Der Folienvergleich braucht beide Folien in einer Tabelle, die Zeile merkt sich die Folie (`einstellung`), die Auswertung prüft sie
   aufbau: (zs) => { const z = normalisiere(zs); return z.rel ? "rel" : "klass"; },
   /** Kennung neben dem ersten Wert: welche Folie bei der Messung eingesetzt war (Zeilen ohne gespeicherte Einstellung: keine Kennung) */

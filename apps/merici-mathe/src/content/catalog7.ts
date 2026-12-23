@@ -602,64 +602,64 @@ export const klasse7: Book = {
           "blocks": [
             {
               "id": "knobel-zuo-tabellen",
-              "title": "Ein Startwert, drei Tabellen",
-              "description": "Eine Tabelle mit festem ersten Wert so ergänzen, dass die Zuordnung proportional, dann antiproportional und zuletzt weder noch ist, und erkennen, woran man eine antiproportionale Tabelle erkennt.",
+              "title": "Zwei Spalten, zwei Geschichten",
+              "description": "Von einer Tabelle sind nur zwei Spalten bekannt. Vermuten, sie nach zwei verschiedenen Regeln fortsetzen und jeder Fortsetzung eine passende Situation zuordnen.",
               "coverage": "new",
               "levels": {
-                "1": "Startwert bei x = 1, vier Spalten, proportional und antiproportional",
-                "2": "Startwert nicht bei x = 1, zusätzlich „weder noch“",
-                "3": "fünf Spalten mit Dezimalzahlen, zusätzlich „weder noch“"
+                "1": "proportional oder verdoppelnd",
+                "2": "antiproportional oder gleichmäßig abnehmend",
+                "3": "zwei Tabellen mit gleichem Anfang, Dezimalzahlen, ein x rückwärts"
               },
-              "typeHint": "Tabelle mit Zahlenlücken, Zahlenlücke mit Bedingung (weder proportional noch antiproportional), Auswahl der Begründung",
+              "typeHint": "Vermutung, Tabellen mit Zahlenlücken, Zuordnen von Situationen, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-zuo-rechtecke",
-              "title": "Rechtecke mit gleicher Fläche oder gleichem Umfang",
-              "description": "Länge und Breite aller Rechtecke mit gleich vielen Kästchen ergänzen, entdecken, was bei doppelter Länge mit der Breite passiert, und begründen, warum die Zuordnung antiproportional ist.",
+              "title": "Das sparsamste Gehege",
+              "description": "Gehege auf dem Gitter aufspannen: Brauchen gleich große Gehege gleich viel Zaun, und haben Gehege mit gleich viel Zaun gleich viel Platz?",
               "coverage": "new",
               "levels": {
-                "1": "eine Fläche, Breite gesucht",
-                "2": "größere Flächen, mal fehlt die Länge, mal die Breite",
-                "3": "Rechtecke mit gleichem Umfang, Produkt als Gegenprobe, die Zuordnung ist nicht antiproportional"
+                "1": "kleine Flächen, dazu Fläche gleich Zaunlänge",
+                "2": "größere Flächen",
+                "3": "gleich viel Zaun, größte Fläche, nicht antiproportional"
               },
-              "typeHint": "Tabelle mit Zahlenlücken, Auswahl der Begründung",
+              "typeHint": "Vermutung, Punkte auf dem Gitter setzen, Tabelle mit Zahlenlücken, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-zuo-taxi",
               "title": "Doppelt so weit, doppelt so teuer?",
-              "description": "Preise mit einer festen Gebühr berechnen und die Behauptung „doppelte Menge, doppelter Preis“ widerlegen.",
+              "description": "Aus zwei Preisen Grundgebühr und Preis je Einheit herausfinden, zwei Anbieter vergleichen und entdecken, dass weniger Ware mehr kosten kann.",
               "coverage": "new",
               "levels": {
-                "1": "feste Gebühr plus Preis je Einheit, Abweichung vom Doppelten",
-                "2": "zwei Angebote, welche sind proportional (keines, eines oder beide)",
-                "3": "Mengenrabatt ab einer Schwelle"
+                "1": "Grundgebühr und Preis je Einheit aus zwei Preisen",
+                "2": "zwei Taxis, ab welcher Strecke lohnt sich welches",
+                "3": "Mengenrabatt: weniger Stück kosten mehr"
               },
-              "typeHint": "Zahlenlücken mit Einheit, Auswahl der Begründung",
+              "typeHint": "Vermutung, Zahlenlücken mit Einheit, offene Lücken mit Bedingung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-zuo-karten",
-              "title": "Proportional, antiproportional oder keines?",
-              "description": "Alltagszuordnungen den drei Arten zuordnen. Dazu gehören Fallen wie Fläche eines Quadrats, Mengenrabatt oder Taxipreis.",
+              "title": "Karten sortieren",
+              "description": "Zuordnungen in proportional, antiproportional und weder noch sortieren und die Schwindler, die nur proportional aussehen, mit Zahlen überführen.",
               "coverage": "new",
               "levels": {
-                "1": "4 Zuordnungen",
-                "2": "5 Zuordnungen",
-                "3": "6 Zuordnungen mit mindestens zwei Fallen"
+                "1": "4 Karten, ein Schwindler",
+                "2": "5 Karten, ein Schwindler",
+                "3": "6 Karten, zwei Schwindler"
               },
-              "typeHint": "Auswahl im Tabellentext, Rückmeldung mit Prüfzahlen",
+              "typeHint": "Vermutung, Auswahl im Tabellentext, Gegenbeispiel mit Zahlenlücken",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-zuordnung-memory",
               "title": "Spiel: Darstellungs-Memory",
-              "description": "Zu jeder Zuordnung gehören vier Karten: Text, Tabelle, Graph und Term. Finde die Vierergruppen.",
+              "description": "Zu jeder Zuordnung gehören vier Karten: Text, Tabelle, Graph und Term. Jede gefundene Gruppe zeichnet eine Linie an den Sternenhimmel.",
               "coverage": "new",
               "levels": {
                 "1": "4 proportionale Zuordnungen",
@@ -1390,84 +1390,84 @@ export const klasse7: Book = {
             {
               "id": "knobel-proz-falle",
               "title": "Die Rabatt-Falle",
-              "description": "Ein Preis steigt und sinkt um denselben Prozentsatz. Rechne nach, warum der alte Preis nie wieder herauskommt.",
+              "description": "Erst vermuten, was eine Jacke nach Erhöhung und Senkung um denselben Prozentsatz kostet, dann nachrechnen, die Reihenfolge tauschen und rückwärts denken.",
               "coverage": "new",
               "levels": {
                 "1": "erst Erhöhung, dann Senkung, Preis 100 €",
-                "2": "erst Senkung, dann Erhöhung, andere Anfangspreise",
-                "3": "Um wie viel Prozent muss ein gesenkter Preis steigen, damit er wieder der alte ist?"
+                "2": "erst Senkung, dann Erhöhung, andere Preise",
+                "3": "Um wie viel Prozent muss ein gesenkter Preis wieder steigen?"
               },
-              "typeHint": "Tabelle mit Zahlenlücken, Zahlenlücken mit Prozentzeichen, Auswahl der Begründung",
+              "typeHint": "Vermutung, Zahlenlücken mit Euro und Prozent, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-proz-prozentwert",
-              "title": "Immer derselbe Prozentwert",
-              "description": "Zu verschiedenen Grundwerten den Prozentsatz ergänzen, wenn der Prozentwert gleich bleibt, und erkennen, dass Grundwert und Prozentsatz antiproportional sind.",
+              "title": "Der Tauschtrick",
+              "description": "Entdecken, dass a % von b gleich b % von a ist, damit schwere Aufgaben im Kopf lösen, eigene Beispiele finden und begründen.",
               "coverage": "new",
               "levels": {
-                "1": "ganze Prozentsätze",
-                "2": "Prozentsätze mit Komma",
-                "3": "umgekehrt, Grundwerte zu gegebenen Prozentsätzen"
+                "1": "einfache Zahlen",
+                "2": "schwerere Zahlen",
+                "3": "zwei Summen geschickt rechnen"
               },
-              "typeHint": "Tabelle mit Zahlenlücken, Auswahl",
+              "typeHint": "Vermutung, Zahlenlücken, offene Lücken mit Bedingung, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-proz-spar",
-              "title": "Das Spar-Rätsel",
-              "description": "Zinsen, Zinssatz und Kapital rückwärts bestimmen und nicht Zinsbetrag und Endbetrag verwechseln.",
+              "title": "Die Zinswette",
+              "description": "Zwei Banken werben mit gleich viel Prozent in zwei Jahren. Vermuten, Jahr für Jahr rechnen und herausfinden, woher der Unterschied kommt.",
               "coverage": "new",
               "levels": {
-                "1": "Zinsen und Zinssatz aus Anfangs- und Endbetrag",
-                "2": "Kapital für gewünschte Zinsen",
-                "3": "Startkapital aus dem Endbetrag"
+                "1": "kleine Zinssätze, Zinsen auf Zinsen",
+                "2": "große Zinssätze, Zinssatz zum Gleichziehen",
+                "3": "Reihenfolge tauschen, beste Aufteilung finden"
               },
-              "typeHint": "Zahlenlücken mit Euro und Prozent, Auswahl der Begründung",
+              "typeHint": "Vermutung, Zahlenlücken mit Euro und Prozent, offene Aufteilung, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-proz-mehr100",
-              "title": "Mehr als 100 Prozent?",
-              "description": "Aussagen mit Prozentzahlen über 100 als möglich oder nicht möglich einordnen und mit Zahlen prüfen.",
+              "title": "Der Schlagzeilen-Check",
+              "description": "Schlagzeilen mit Prozentzahlen prüfen, eine unsinnige Meldung reparieren und eigene passende Zahlen erfinden.",
               "coverage": "new",
               "levels": {
-                "1": "4 Aussagen, dazu neuer Preis nach einer Erhöhung um 100 %",
-                "2": "6 Aussagen, dazu neuer Preis nach einer Erhöhung um mehr als 100 %",
-                "3": "zusätzlich „auf 120 %“ gegenüber „um 120 %“"
+                "1": "4 Schlagzeilen, mehr als 100 % Zuwachs",
+                "2": "5 Schlagzeilen, „auf“ und „um“",
+                "3": "nach großem Zuwachs zurück zum alten Preis"
               },
-              "typeHint": "Auswahl im Tabellentext, Zahlenlücken",
+              "typeHint": "Auswahl im Tabellentext, Auswahl, offene Lücken mit Bedingung, Zahlenlücken",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-proz-zeitung",
               "title": "Die Zeitungsmeldung",
-              "description": "Eine Meldung mit zwei Preisänderungen hintereinander mit einem Beispielpreis prüfen und erklären, warum man die Prozentzahlen nicht addieren darf.",
+              "description": "Eine Schlagzeile addiert zwei Preisänderungen. Vermuten, nachrechnen, richtigstellen und selbst eine wahre Meldung mit null Veränderung bauen.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Erhöhungen, Beispielpreis 100 €",
-                "2": "andere Beispielpreise",
-                "3": "Senkungen und gemischte Änderungen"
+                "1": "zwei Erhöhungen",
+                "2": "zwei Senkungen",
+                "3": "auch gemischte Änderungen"
               },
-              "typeHint": "Zahlenlücken, Auswahl der Begründung",
+              "typeHint": "Vermutung, Zahlenlücken",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-prozent-bingo",
-              "title": "Spiel: Prozent-Bingo",
-              "description": "Rechne Aufgaben zur Prozentrechnung und tippe das Ergebnis auf der Karte an. Auf der Karte lauern die Ergebnisse typischer Fehler, zum Beispiel der Rest statt des Anteils.",
+              "title": "Spiel: Schnäppchenjagd",
+              "description": "Einkaufen mit Taschengeld: Vergleiche drei Angebote, rechne an der Kasse und prüfe, ob Rabattschilder schwindeln. Am Ende muss es noch für den Wunsch reichen.",
               "coverage": "new",
               "levels": {
-                "1": "Prozentwert gesucht",
-                "2": "Prozentwert, Prozentsatz und Grundwert gemischt",
-                "3": "Rabatt, Aufschlag und Rückwärtsrechnen, zwei Reihen"
+                "1": "Angebote mit Prozentrabatt vergleichen (Prozentwert), ein Schild prüfen",
+                "2": "Euro oder Prozent, Schilder prüfen (Prozentsatz), alter Preis (Grundwert)",
+                "3": "zwei Rabatte nacheinander, Preiserhöhung, Rückwärtsrechnen"
               },
-              "typeHint": "Spiel (Ergebnisfeld auf der Karte antippen), allein",
+              "typeHint": "Spiel (Angebot wählen, Preis eintippen), allein",
               "digital": "gut",
               "entwurf": true
             }
@@ -2283,13 +2283,13 @@ export const klasse7: Book = {
                 "2": "gleichbleibender Faktor rechts, zwei Aufgaben danach",
                 "3": "Schrittweite 2, Umkehrung mit Division"
               },
-              "typeHint": "Tabelle mit Zahlenlücken (Minus-Taste), Auswahl der Begründung",
+              "typeHint": "Vermutung, Tabelle mit Zahlenlücken (Minus-Taste), Auswahl der Begründung",
               "digital": "gut"
             },
             {
               "id": "knobel-rat-mauer",
               "title": "Die Zahlenmauer mit fehlendem Stein",
-              "description": "Von der Spitze rückwärts rechnen, den fehlenden Stein unten finden und die ganze Mauer ergänzen.",
+              "description": "Von der Spitze rückwärts rechnen, den fehlenden Stein unten finden und herausfinden, wie oft er in der Spitze steckt.",
               "coverage": "new",
               "levels": {
                 "1": "3 Steine unten, ganze Zahlen",
@@ -2302,40 +2302,40 @@ export const klasse7: Book = {
             {
               "id": "knobel-rat-aufzug",
               "title": "Der Aufzug",
-              "description": "Aus vorgegebenen Fahrten (hoch und runter) genau n Fahrten so wählen, dass der Aufzug wieder im Erdgeschoss ankommt, und zwei verschiedene Lösungen finden.",
+              "description": "Genau n Fahrten so wählen, dass der Aufzug wieder im Erdgeschoss ankommt, zwei Lösungen finden und erklären, warum es mit zwei Fahrten nicht geht.",
               "coverage": "new",
               "levels": {
                 "1": "3 Fahrten",
                 "2": "4 Fahrten",
                 "3": "5 Fahrten, größere Stockwerke"
               },
-              "typeHint": "Zahlenlücken mit Bedingung (jede Fahrt aus der Auswahl, Summe 0, Lösungen verschieden)",
+              "typeHint": "Bild vom Schacht, Zahlenlücken mit Bedingung, Auswahl der Begründung",
               "digital": "gut"
             },
             {
               "id": "knobel-rat-ungleichung",
-              "title": "Ungleichung ohne Namen",
-              "description": "Drei verschiedene Zahlen finden, die eine Ungleichung mit negativem Faktor erfüllen, und danach die Lösungsmenge auswählen.",
+              "title": "Die geheime Grenze",
+              "description": "Ein Teil der Ungleichung ist verdeckt. Aus getesteten Zahlen auf dem Zahlenstrahl darauf schließen, die Grenze finden und das gedrehte Zeichen erklären.",
               "coverage": "new",
               "levels": {
-                "1": "(−3) · x > 6",
-                "2": "(−3) · x + 2 > 11",
-                "3": "zusätzlich eine zweite Grenze für x"
+                "1": "(−k) · x < c, c verdeckt",
+                "2": "(−k) · x + b < c, c verdeckt",
+                "3": "a · x < c, der Faktor a verdeckt"
               },
-              "typeHint": "Zahlenlücken mit Bedingung (verschiedene Lösungen), Auswahl der Lösungsmenge",
+              "typeHint": "Vermutung, Zahlenstrahl, offene Lücken mit Bedingung, Zahlenlücke, Auswahl der Begründung",
               "digital": "gut"
             },
             {
               "id": "knobel-rat-kleinste",
-              "title": "Gibt es die kleinste Zahl größer als 0?",
-              "description": "Zahlen zwischen 0 und einer kleinen Grenze nennen, halbieren und begründen, warum es keine kleinste positive Zahl gibt.",
+              "title": "Duell um die kleinste Zahl",
+              "description": "Den Computer unterbieten und entdecken, mit welcher Strategie man immer gewinnt: Es gibt keine kleinste Zahl größer als 0.",
               "coverage": "new",
               "levels": {
-                "1": "Grenze 0,1",
-                "2": "Grenze 0,01, zweimal halbieren",
-                "3": "Zahlen zwischen −0,001 und 0, kleinere Grenze"
+                "1": "zwei Runden, Strategien wählen",
+                "2": "dazu eine Zahl zwischen zwei Zahlen finden",
+                "3": "sehr kleine Zahlen, Strategie mit Variable"
               },
-              "typeHint": "Zahlenlücken mit Bedingung, Halbieren mit Zahlenlücke, Auswahl der Begründung",
+              "typeHint": "Vermutung, offene Lücken mit Bedingung, Mehrfachauswahl",
               "digital": "gut"
             },
             {
@@ -2912,43 +2912,43 @@ export const klasse7: Book = {
           "blocks": [
             {
               "id": "knobel-kong-reichen",
-              "title": "Reichen diese Angaben?",
-              "description": "Zu Angaben für ein Dreieck entscheiden, ob es genau ein Dreieck, mehrere oder keines gibt, und begründen, warum drei Winkel nicht reichen.",
+              "title": "Der Zeuge verrät eine Angabe",
+              "description": "Von einem Dreieck sind c und α bekannt. Welche dritte Angabe ergibt genau ein Dreieck, zwei oder keines? Längen für a selbst finden.",
               "coverage": "new",
               "levels": {
-                "1": "4 Angaben (sss oder sws, drei Winkel, Seiten zu kurz)",
-                "2": "5 Angaben, auch wsw und SsW in beiden Lagen",
-                "3": "6 Angaben, auch Winkelsumme zu groß"
+                "1": "5 Angaben einordnen, dann: welche Angabe geht immer?",
+                "2": "zusätzlich eine Länge für zwei Dreiecke finden",
+                "3": "Länge für zwei Dreiecke, Berührfall und alle Fälle mit genau einem Dreieck"
               },
-              "typeHint": "Auswahl im Tabellentext mit Rückmeldung zur Zeichenprobe, Auswahl der Begründung",
+              "typeHint": "Figur mit Geodreieck, Auswahl im Tabellentext, offene Zahlenlücke mit Bedingung, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-kong-streichholz",
               "title": "Streichholz-Dreiecke",
-              "description": "Mit einer festen Zahl Streichhölzer verschiedene Dreiecke legen. Warum geht (2, 4, 6) nicht? Wie viele nicht kongruente Dreiecke gibt es?",
+              "description": "Mit Streichhölzern (mit Bild) verschiedene Dreiecke legen. Warum klappt manches nicht zu? Warum geben mehr Hölzer manchmal weniger Dreiecke?",
               "coverage": "new",
               "levels": {
-                "1": "Umfang 9 bis 15, zwei Dreiecke",
-                "2": "Umfang 16 bis 21, zusätzlich Begründung zur Dreiecksungleichung",
-                "3": "Umfang 18 bis 26, zusätzlich alle verschiedenen Dreiecke zählen"
+                "1": "11 bis 13 Hölzer: vermuten, zwei Dreiecke, offenes Dreieck erklären",
+                "2": "14 bis 18 Hölzer: vermuten, alle zählen, erklären",
+                "3": "n und n + 1 Hölzer vergleichen: mehr Hölzer, weniger Dreiecke"
               },
-              "typeHint": "Zahlenlücken mit Bedingung (jede Seite zulässig, Summe, Lösungen verschieden), Auswahl, Zahlenlücke",
+              "typeHint": "Streichholzbild, Vermutung, Zahlenlücken mit Bedingung, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-kong-karte",
-              "title": "Der Kartenfehler",
-              "description": "Auf einer Karte (Koordinatensystem) sind drei rechtwinklige Dreiecke eingezeichnet. Zwei sind kongruent. Welche, und mit welchem Satz?",
+              "title": "Die gefälschte Schatzkarte",
+              "description": "Ein Schatzdreieck wurde gedreht und gespiegelt abgezeichnet, einmal falsch. Die Fälschung finden, begründen und selbst eine Kopie vollenden.",
               "coverage": "new",
               "levels": {
-                "1": "Katheten deutlich verschieden",
-                "2": "das dritte Dreieck hat gleichen Flächeninhalt",
-                "3": "das dritte Dreieck hat dieselbe Form in doppelter Größe"
+                "1": "3 Kopien, die Fälschung weicht deutlich ab",
+                "2": "4 Kopien, zwei Seiten stimmen",
+                "3": "4 Kopien, gleiche Fläche und zwei gleiche Seiten"
               },
-              "typeHint": "Koordinatensystem mit Dreiecken, Auswahl, Auswahl des Kongruenzsatzes",
+              "typeHint": "Dreiecke auf dem Gitter, Auswahl, Punkt setzen",
               "digital": "gut",
               "entwurf": true
             },
@@ -2958,25 +2958,25 @@ export const klasse7: Book = {
               "description": "Mit Winkel, einer anliegenden Seite und der Gegenseite zeichnen, mit dem Zirkel B suchen und prüfen, wie viele Dreiecke es gibt.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Dreiecke, Kreis zeichnen, beide Punkte setzen, messen",
-                "2": "vorher die Anzahl wählen, ein oder zwei Dreiecke",
-                "3": "auch der Fall ohne Dreieck"
+                "1": "vermuten, Kreis zeichnen und alle Punkte B setzen",
+                "2": "ein oder zwei Dreiecke: Anzahl wählen und konstruieren",
+                "3": "auch ohne Dreieck, dazu a so wählen, dass es genau eines gibt"
               },
-              "typeHint": "Zirkel und Punkte setzen, Geodreieck, Zahlenlücken mit Toleranz, Auswahl",
+              "typeHint": "Zirkel und Punkte setzen, Geodreieck, Zahlenlücke mit Toleranz, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-staebe-baukasten",
               "title": "Spiel: Stäbe-Baukasten",
-              "description": "Aus einem Kasten mit Stäben drei auswählen und zu einem Dreieck legen. Finde alle verschiedenen Dreiecke, die sich bauen lassen, und fülle das Album. Wann schließen die Stäbe nicht? Wann ist ein Dreieck kongruent zu einem anderen?",
+              "description": "Zielkarten aus Stäben bauen: drei Stäbe wählen, vorhersagen und mit dem Finger zuklappen. Schließt sich das Dreieck, liegt es flach oder bleibt eine Lücke?",
               "coverage": "new",
               "levels": {
-                "1": "5 Stäbe, ganze Zentimeter",
-                "2": "6 Stäbe, zwei gleich lang, Stäbe liegen flach aufeinander",
-                "3": "7 Stäbe, zwei Paare gleich lang, größere Längen und mehr Dreiecke"
+                "1": "4 Karten, 5 Stäbe",
+                "2": "5 Karten, 6 Stäbe, auch gleichschenklig und flach",
+                "3": "6 Karten, 7 Stäbe, größere Längen"
               },
-              "typeHint": "Spiel (Stäbe antippen, Dreieck oder Lücke wird gezeigt, Album), allein am Tablet",
+              "typeHint": "Spiel (Stäbe antippen, vorhersagen, zuklappen, Zielkarten füllen), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }
@@ -3392,57 +3392,57 @@ export const klasse7: Book = {
           "blocks": [
             {
               "id": "knobel-kons-umkreis",
-              "title": "Wo liegt der Umkreismittelpunkt?",
-              "description": "Bei spitz-, recht- und stumpfwinkligen Dreiecken entscheiden, ob der Mittelpunkt des Umkreises im Dreieck, auf einer Seite oder außerhalb liegt, und den Satz des Thales anwenden.",
+              "title": "Der Brunnen für drei Dörfer",
+              "description": "Den Punkt finden, der von drei Dörfern gleich weit entfernt ist, und entdecken, wann er auf der Straße liegt.",
               "coverage": "new",
               "levels": {
-                "1": "Dreieck im Koordinatensystem, Art erkennen und begründen",
-                "2": "zwei Winkel gegeben, dritten berechnen, beim rechten Winkel die Hypotenuse wählen",
-                "3": "vier Dreiecke, bei dem rechtwinkligen aus dem Radius die Hypotenuse berechnen"
+                "1": "vermuten, Brunnen setzen, spitz- oder rechtwinklig",
+                "2": "stumpfwinklig: Brunnen außerhalb",
+                "3": "drittes Dorf so setzen, dass der Brunnen auf der Straße liegt (Thales)"
               },
-              "typeHint": "Koordinatensystem mit Dreieck, Auswahl, Zahlenlücken mit Winkeln",
+              "typeHint": "Punkt setzen auf dem Gitter, Auswahl, Zahlenlücke",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-kons-thales",
               "title": "Der Satz des Thales in Zahlen",
-              "description": "Mit gleichschenkligen Dreiecken im Halbkreis alle Winkel berechnen und sehen, warum der Winkel bei C immer 90° ist.",
+              "description": "Vermuten, wie sich der Winkel bei C verhält, nachrechnen und die Begründung in die richtige Reihenfolge bringen.",
               "coverage": "new",
               "levels": {
-                "1": "ein Mittelpunktswinkel gegeben",
-                "2": "der Basiswinkel α gegeben",
-                "3": "der andere Mittelpunktswinkel gegeben"
+                "1": "vermuten, ein Mittelpunktswinkel gegeben",
+                "2": "vermuten, der Basiswinkel α gegeben",
+                "3": "Umkehrung: Wo liegt C bei größerem oder kleinerem Winkel?"
               },
-              "typeHint": "Figur mit Kreis, Zahlenlücken mit Gradzeichen, Auswahl der Begründung",
+              "typeHint": "Figur mit Kreis, Vermutung, Zahlenlücken, Sortieren, Punkt setzen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-kons-schwerpunkt",
-              "title": "Der Schwerpunkt im Dreieck",
-              "description": "Mit Koordinaten die Mitte einer Seite und den Schwerpunkt bestimmen und entdecken, wie S die Seitenhalbierende teilt.",
+              "title": "Wo balanciert das Pappdreieck?",
+              "description": "Erst den Balancepunkt vermuten, dann die Seitenhalbierenden schneiden und das Verhältnis 2 : 1 entdecken.",
               "coverage": "new",
               "levels": {
-                "1": "Schritt für Schritt von der Seitenmitte zum Schwerpunkt, Verhältnis wählen",
-                "2": "Summe der Koordinaten und Mittelwert entdecken",
+                "1": "vermuten, Seitenmitte, Schwerpunkt setzen, Verhältnis",
+                "2": "zusätzlich Mittelwert der Koordinaten entdecken",
                 "3": "dritte Ecke aus Schwerpunkt und zwei Ecken berechnen"
               },
-              "typeHint": "Koordinatensystem, Zahlenlücken mit Minus-Taste, Auswahl",
+              "typeHint": "Koordinatensystem, Punkt setzen, Zahlenlücken, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-kons-winkel",
-              "title": "Welche Winkel kann man konstruieren?",
-              "description": "Nur mit Zirkel und Lineal aus 60° und 90° durch Halbieren, Addieren und Subtrahieren Winkel erzeugen und herausfinden, welche möglich sind.",
+              "title": "Die Winkel-Werkstatt",
+              "description": "Aus 60° und 90° (höchstens dreimal halbiert) Winkel durch Addieren und Abziehen bauen und herausfinden, welche unmöglich sind.",
               "coverage": "new",
               "levels": {
-                "1": "Schrittfolge aus 60° oder 90° berechnen",
-                "2": "aus einer Liste alle konstruierbaren Winkel wählen",
-                "3": "Liste mit 37,5°, 52,5° und anderen Winkeln"
+                "1": "zwei Winkel aus zwei Karten, einer auf zwei Arten",
+                "2": "zwei und drei Karten, dann ein unmöglicher Winkel",
+                "3": "drei Karten, unmögliche Winkel wählen"
               },
-              "typeHint": "Zahlenlücken mit Gradzeichen, Mehrfachauswahl",
+              "typeHint": "offene Zahlenlücken (Summe der Karten), Vermutung, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
@@ -3452,25 +3452,25 @@ export const klasse7: Book = {
               "description": "Der Schatz liegt gleich weit von zwei Wegen und von zwei Bäumen. Winkelhalbierende und Mittelsenkrechte im Koordinatensystem schneiden.",
               "coverage": "new",
               "levels": {
-                "1": "Bäume liegen waagerecht nebeneinander, erster Quadrant",
-                "2": "Bäume schräg",
-                "3": "alle vier Quadranten"
+                "1": "Bäume waagerecht, erst die Gerade für die Wege finden",
+                "2": "Bäume schräg, direkt den Schatz setzen",
+                "3": "zwei Schätze finden"
               },
-              "typeHint": "Koordinatensystem, Punkt setzen, Auswahl",
+              "typeHint": "Koordinatensystem, Punkte setzen, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-schatzkarte",
               "title": "Spiel: Schatzkarten-Rallye",
-              "description": "Hinweise wie „gleich weit von der Eiche und vom Brunnen“ beschreiben geometrische Orte. Wähle den passenden Ort (Mittelsenkrechte, Winkelhalbierende, Kreis), lege ihn auf die Karte und grabe den Schatz am Schnittpunkt aus.",
+              "description": "Hinweise wie „vom Brunnen genauso weit wie von der Eiche“ beschreiben geometrische Orte. Konstruiere sie selbst auf der Schatzinsel (Kreis, Mittelsenkrechte, Winkelhalbierende) und grabe den Schatz am Schnittpunkt aus. Münzen gibt es auch für gutes Schätzen und frühes Graben.",
               "coverage": "new",
               "levels": {
                 "1": "zwei Hinweise, Mittelsenkrechte und Kreis",
                 "2": "zwei Hinweise, auch die Winkelhalbierende zwischen zwei Wegen",
-                "3": "drei Hinweise, die sich in einem Punkt treffen"
+                "3": "drei Hinweise, Kreis auch über den Durchmesser"
               },
-              "typeHint": "Spiel (Ort aus vier Möglichkeiten wählen, Schnittpunkt auf der Karte antippen), allein am Tablet",
+              "typeHint": "Spiel (Orte selbst konstruieren, Schnittpunkt auf der Karte antippen, Münzen für Schätzung und frühes Graben), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             },
@@ -3833,71 +3833,71 @@ export const klasse7: Book = {
           "blocks": [
             {
               "id": "knobel-zufall-summe",
-              "title": "Sechs, sieben oder acht?",
-              "description": "Zwei Würfel, zwei Spieler mit verschiedenen Summen: Fülle die Anzahlen am Ergebnisraster aus, entscheide, wer im Vorteil ist, und mache das Spiel fair.",
+              "title": "Zwei Würfel: Wer gewinnt?",
+              "description": "Wetten, dann am Ergebnisraster zählen: Wer ist im Vorteil? Welche Angebote machen das Spiel fair?",
               "coverage": "new",
               "levels": {
-                "1": "zwei Summen gegen die Summe 7",
-                "2": "andere Ereignisse wie „kleiner als 6“ oder Pasch",
-                "3": "Das Spiel fair machen, wenn ein Spieler eine einzelne Summe hat, passende Summen wählen"
+                "1": "wetten, zwei Summen gegen die Summe 7",
+                "2": "wetten, andere Ereignisse wie „kleiner als 6“ oder Pasch",
+                "3": "alle fairen Angebote finden, auch mit mehreren Summen"
               },
-              "typeHint": "Ergebnisraster, Zahlenlücken, Auswahl",
+              "typeHint": "Vermutung, Ergebnisraster, Zahlenlücken, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-zufall-urne",
               "title": "Urne mit Bedingung",
-              "description": "Eine Urne so füllen, dass P(rot) und P(blau) gegeben sind. Wie wenige Kugeln braucht sie mindestens?",
+              "description": "Eine Lostrommel so füllen, dass die Wahrscheinlichkeiten stimmen: kleinste Anzahl vermuten, finden, füllen und weitere finden.",
               "coverage": "new",
               "levels": {
-                "1": "Anteile 1/a und 1/b",
-                "2": "größere Nenner, Warum geht eine andere Zahl nicht?",
-                "3": "drei Farben mit Anteilen"
+                "1": "zwei Farben, kleinste Trommel füllen",
+                "2": "zusätzlich eine größere Trommel und die Regel",
+                "3": "drei Farben, grün doppelt so wahrscheinlich wie blau"
               },
-              "typeHint": "Zahlenlücken, Auswahl der Begründung",
+              "typeHint": "Vermutung, Zahlenlücken, offene Zahlenlücke, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-zufall-folge",
-              "title": "Fünfmal Kopf in Folge",
+              "title": "Mehrmals Kopf in Folge",
               "description": "Folgen von Münzwürfen zählen, zeigen, dass nach mehrmals Kopf Zahl nicht wahrscheinlicher ist, und Folgen vergleichen.",
               "coverage": "new",
               "levels": {
-                "1": "3 oder 4 Würfe",
-                "2": "4 oder 5 Würfe, Vergleich zweier Folgen",
-                "3": "5 bis 7 Würfe"
+                "1": "3 oder 4 Würfe: vermuten, zählen, Irrtum prüfen",
+                "2": "4 oder 5 Würfe, Folgen vergleichen",
+                "3": "5 bis 7 Würfe, Folgen vergleichen"
               },
-              "typeHint": "Zahlenlücken, Auswahl im Text, Auswahl der Begründung",
+              "typeHint": "Vermutung, Zahlenlücken, Auswahl im Text, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-zufall-tuer",
               "title": "Das Ziegenproblem",
-              "description": "Mit einer Tabelle aller Fälle herausfinden, ob Bleiben oder Wechseln besser ist.",
+              "description": "Erst vermuten (Türen im Bild), dann mit allen Fällen prüfen, ob Bleiben oder Wechseln besser ist.",
               "coverage": "new",
               "levels": {
                 "1": "3 Türen",
                 "2": "4 oder 5 Türen",
-                "3": "5 bis 7 Türen"
+                "3": "5 bis 7 Türen, dazu 100 Türen"
               },
-              "typeHint": "Tabelle mit Auswahl, Zahlenlücken, Auswahl der Begründung",
+              "typeHint": "Türenbild, Vermutung, Tabelle mit Auswahl, Zahlenlücken, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-zufalls-detektiv",
               "title": "Spiel: Zufalls-Detektiv",
-              "description": "In einem Säckchen stecken Kugeln in verdeckten Anteilen. Ziehe Kugeln, lies die Strichliste und schätze die Anteile. Wer mit wenigen Versuchen richtig liegt, bekommt eine Sparsam-Marke.",
+              "description": "Am Tatort liegt ein Säckchen mit Kugeln. Ziehe Kugeln, rechne die Anteile aus, vergleiche sie mit den Mischungen der Verdächtigen und klage die richtige Figur an. Sichere Beweise bringen Punkte, aber jede Kugel kostet eine Münze.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Farben, höchstens 400 Versuche, volle Zehner",
-                "2": "drei Farben, höchstens 500 Versuche",
-                "3": "drei Farben, Anteile in Fünfern, bis zu 500 Versuche"
+                "1": "drei Verdächtige, zwei Farben, Mischungen in Prozent",
+                "2": "drei Farben, Mischungen als Kugelzahlen",
+                "3": "vier Verdächtige, verschieden große Säckchen mit ähnlichen Anteilen"
               },
-              "typeHint": "Spiel (Versuche mit 1 oder 10 Kugeln, Strichliste und Säulen der relativen Häufigkeit, Anteile mit Plus und Minus schätzen), allein am Tablet",
+              "typeHint": "Spiel (Kugeln ziehen, relative Häufigkeiten berechnen und mit Mischungen vergleichen, anklagen), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }
@@ -4535,15 +4535,15 @@ export const klasse7: Book = {
           "blocks": [
             {
               "id": "knobel-gl-raetsel",
-              "title": "Zahlenrätsel rückwärts",
-              "description": "Eine gedachte Zahl rückwärts bestimmen und die Gleichung dazu aufstellen.",
+              "title": "Der Zaubertrick",
+              "description": "Ein Zaubertrick liefert immer dieselbe Zahl: ausprobieren, mit x erklären und einen eigenen Trick vollenden.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Rechenschritte",
-                "2": "drei Rechenschritte",
-                "3": "vier Rechenschritte, auch negative Zahlen"
+                "1": "vier Schritte, x fällt ganz weg",
+                "2": "größere Faktoren, mehrfaches Abziehen der Zahl",
+                "3": "fünf Schritte, auch negative Zahlen"
               },
-              "typeHint": "Tabelle mit Zahlenlücken, Auswahl der passenden Gleichung, Auswahl",
+              "typeHint": "Vermutung, Zahlenlücken, Termlücken",
               "digital": "gut",
               "entwurf": true
             },
@@ -4564,7 +4564,7 @@ export const klasse7: Book = {
             {
               "id": "knobel-gl-fehler",
               "title": "Der Fehlerdetektiv",
-              "description": "In einer Rechnung den ersten Fehler finden, die Zeile richtig schreiben und mit einer Probe prüfen.",
+              "description": "Leas Lösung mit der Probe entlarven, den ersten Fehler finden und richtig weiterrechnen.",
               "coverage": "new",
               "levels": {
                 "1": "drei Zeilen, positive Zahlen",
@@ -4578,39 +4578,39 @@ export const klasse7: Book = {
             {
               "id": "knobel-gl-alter",
               "title": "Das Altersrätsel",
-              "description": "Aus einer Geschichte über Alter eine Gleichung aufstellen, lösen und in der Geschichte prüfen.",
+              "description": "Aus einer Geschichte über Alter eine Tabelle mit Termen und die Gleichung selbst aufstellen und lösen.",
               "coverage": "new",
               "levels": {
                 "1": "in einigen Jahren",
                 "2": "vor einigen Jahren",
-                "3": "in einigen Jahren, zusätzlich: Wann ist das Elternteil nur noch doppelt so alt?"
+                "3": "ohne Tabelle: Wann nur noch doppelt so alt ist gegeben, beide Alter gesucht"
               },
-              "typeHint": "Auswahl der passenden Gleichung, Zahlenlücken mit Einheit",
+              "typeHint": "Termlücken in Tabelle, Gleichungslücke, Zahlenlücken mit Einheit",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-gl-waagen",
               "title": "Zwei Waagen, zwei Sorten",
-              "description": "Aus zwei Waagen das Gewicht von zwei Sorten durch Probieren mit einer Tabelle bestimmen.",
+              "description": "Zwei Balkenwaagen mit Früchten: ohne Probieren herausfinden, was jede Sorte wiegt.",
               "coverage": "new",
               "levels": {
-                "1": "2 und 1 gegen 1 und 2, volle 50 g",
-                "2": "andere Anzahlen",
-                "3": "Anzahlen bis 4"
+                "1": "auf beiden Waagen liegt von einer Sorte gleich viel",
+                "2": "vertauschte Anzahlen",
+                "3": "erst eine Waage vervielfachen"
               },
-              "typeHint": "Tabelle mit Zahlenlücken und Auswahl",
+              "typeHint": "Waagenbild, Zahlenlücken mit Einheit",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-waagenmeister",
               "title": "Spiel: Waagenmeister",
-              "description": "Eine Waage im Gleichgewicht mit Kisten (x) und Gewichten. Nimm auf beiden Seiten gleich viel weg oder teile beide Seiten, bis eine Kiste allein steht. Der Meister-Weg zeigt am Ende die wenigsten Züge.",
+              "description": "Eine Balkenwaage mit Kisten (x) und Gewichten. Wähle selbst die Umformung für beide Seiten. Geht sie auf einer Seite nicht, kippt die Waage. Am Ende springt die Kiste auf und zeigt x, mit Probe. Wer vorher richtig auf x wettet, gewinnt Münzen dazu.",
               "coverage": "new",
               "levels": {
-                "1": "Gewichte und Kisten wegnehmen",
-                "2": "zusätzlich beide Seiten teilen",
+                "1": "Gewichte und Kisten wegnehmen, ab der zweiten Waage auch teilen",
+                "2": "Teilen mit größeren Zahlen und gemeinsamen Teilern",
                 "3": "Kisten auf beiden Seiten, mehrere Schritte"
               },
               "typeHint": "Spiel (Waage mit Zügen auf beiden Seiten, Gleichung wird mitgeschrieben), allein am Tablet",

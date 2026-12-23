@@ -187,6 +187,10 @@ function geoTest(fail: Fail, w: string) {
     if (m >= 0 && m <= 12 && !imFenster(m, g)) fail(w, `Fenster enthält die Marke ${m} nicht`);
     if (lupeX(g.von, g, 100) !== 0 || Math.abs(lupeX(g.bis, g, 100) - 100) > 1e-9) fail(w, "lupeX Ränder");
   }
+  // sehr kleine Größen (Ladung in C): Reserve relativ, nicht absolut
+  const q = { von: 2e-10, bis: 4e-10 };
+  if (imFenster(1e-9, q) || imFenster(1e-10, q) || !imFenster(4e-10, q)) fail(w, "imFenster bei sehr kleinen Größen");
+  if (pruefeAblesung(3e-10, 5e-12, 4e-10).ok || !pruefeAblesung(3e-10, 5e-12, 3.04e-10).ok) fail(w, "Ablesung bei sehr kleinen Größen");
   // Skala breiter als der Bereich: Fenster füllt die Skala
   const klein = lupenFenster(1, 5, 0, 3, 0.1);
   if (klein.von !== 0 || klein.bis !== 3) fail(w, "Fenster größer als Skala");

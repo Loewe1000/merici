@@ -2,202 +2,264 @@
 // Siehe docs/plan-knobeln/KLASSE-11-13.md. Offene Antworten (mehrere richtige Lösungen) prüft die App über Bedingungen
 // (accept, sum, family an Zahlenlücken). Begründungen sind Auswahlfragen mit eigener Rückmeldung je falscher Option.
 
-import type { BlockDef, Content, Inline, NumberGap, Rng } from "../types";
+import type { BlockDef, Content, Inline, Rng } from "../types";
 import type { Draft } from "./util-k12-k2c";
-import { W, blk, text, tn, fmt, pick, randInt, retry, N } from "./util-k12-k6";
-import { S, wl, mr, poolChoice } from "./util-knobel-k12b";
+import { W, blk, text, tn, fmt, pick, randInt, retry, shuffle, N } from "./util-k12-k6";
+import { S, wl, mr, poolChoice, vermute, mehrfach } from "./util-knobel-k12b";
 import { safeRound } from "./util-k12-k9";
 
 const fm = (v: number, d = 2): string => String(Math.round(v * 10 ** d) / 10 ** d).replace(".", ",").replace("-", "−");
-const eur = (v: number): string => (Number.isInteger(v) ? `${v}` : fm(v, 2).padEnd(0)) + " €";
+const eur = (v: number): string => (Number.isInteger(v) ? `${v}` : v.toFixed(2).replace(".", ",")) + " €";
 const tab = (head: Inline[][], rows: Inline[][][]): Content => ({ t: "table", head, rows });
 
 // ===========================================================================
-// knobel-fair-wuerfel: das faire Pausenspiel
+// knobel-fair-wuerfel: das Pausenspiel mit dem großen Gewinn
 
-const PAIRS_FAIR = [
-  { a: "Augensumme 7", b: "Pasch (beide Würfel zeigen dieselbe Zahl)", cnt: 6, wa: 7, wb: 1, pa: "(1|6), (2|5), (3|4), (4|3), (5|2), (6|1)", pb: "(1|1) bis (6|6)" },
-  { a: "Augensumme 5", b: "Augensumme 9", cnt: 4, wa: 5, wb: 9, pa: "(1|4), (2|3), (3|2), (4|1)", pb: "(3|6), (4|5), (5|4), (6|3)" },
-  { a: "Augensumme 4", b: "Augensumme 10", cnt: 3, wa: 4, wb: 10, pa: "(1|3), (2|2), (3|1)", pb: "(4|6), (5|5), (6|4)" },
-  { a: "Augensumme 3", b: "Augensumme 11", cnt: 2, wa: 3, wb: 11, pa: "(1|2), (2|1)", pb: "(5|6), (6|5)" },
-] as const;
+interface Ereignis { name: string; c: number; pairs: string }
+const HAEUFIG: Ereignis[] = [
+  { name: "Augensumme 7", c: 6, pairs: "(1|6), (2|5), (3|4), (4|3), (5|2), (6|1)" },
+  { name: "Augensumme 6", c: 5, pairs: "(1|5), (2|4), (3|3), (4|2), (5|1)" },
+  { name: "Pasch", c: 6, pairs: "(1|1), (2|2), (3|3), (4|4), (5|5), (6|6)" },
+  { name: "Augensumme 5", c: 4, pairs: "(1|4), (2|3), (3|2), (4|1)" },
+];
+const SELTEN: Ereignis[] = [
+  { name: "Augensumme 12", c: 1, pairs: "(6|6)" },
+  { name: "Augensumme 2", c: 1, pairs: "(1|1)" },
+  { name: "Augensumme 11", c: 2, pairs: "(5|6), (6|5)" },
+  { name: "Augensumme 3", c: 2, pairs: "(1|2), (2|1)" },
+];
 
-function fairL1(rng: Rng): Draft {
-  const e = pick(rng, [1, 2, 3, 4, 5, 6]);
-  const raw = pick(rng, PAIRS_FAIR);
-  const sw = rng() < 0.5;
-  const P = sw ? { a: raw.b, b: raw.a, cnt: raw.cnt, wa: raw.wb, wb: raw.wa, pa: raw.pb, pb: raw.pa } : raw;
-  const total = (36 * e) / P.cnt;
-  const first = randInt(rng, 1, total - 1);
-  const frac = `\\frac{${P.cnt}}{36}`;
-  const sumCfg = { group: "auszahlung", total, message: "Zusammen passt das noch nicht: Das Spiel wäre nicht fair. Die mittlere Auszahlung pro Spiel muss gleich dem Einsatz sein." };
-  const g = (v: number): NumberGap => N(v, [], { width: 2, signed: false, accept: "x >= 1", sum: sumCfg, acceptMessage: "Die Auszahlung soll größer als 0 € sein." });
-  const count = (v: number, wrong: number, why: string): NumberGap => N(v, [mr(wrong, why, 0)], { width: 2, signed: false });
-  const s1 = S("Zwei Würfel werden geworfen. Wie viele der 36 gleich wahrscheinlichen Ergebnisse gehören zu den beiden Ereignissen?",
-    [tab([["Ereignis"], ["günstige Ergebnisse von 36"]], [[[P.a], [count(P.cnt, P.wa, P.wa === 1 ? "Es gibt mehr als ein Ergebnis, bei dem beide Würfel dieselbe Zahl zeigen. Zähle alle." : "Die Zahl in der Aufgabe ist die Augensumme. Gezählt werden die Würfe, zum Beispiel (1 | 6), zu diesem Ereignis.")]], [[P.b], [count(P.cnt, P.wb, P.wb === 1 ? "Es gibt mehr als ein Ergebnis, bei dem beide Würfel dieselbe Zahl zeigen. Zähle alle." : "Die Zahl in der Aufgabe ist die Augensumme. Gezählt werden die Würfe, zum Beispiel (1 | 6), zu diesem Ereignis.")]]])],
-    "Schreibe die Ergebnisse als Paare (erster Würfel | zweiter Würfel). Wie viele Paare gehören zu jedem Ereignis?",
-    "Beginne bei jedem Ereignis mit dem ersten passenden Paar und gehe dann systematisch weiter. Vergleiche am Ende die beiden Anzahlen.", [
-      W(P.a, `Diese Paare gehören dazu: ${P.pa}.`, `\\frac{${P.cnt}}{36}`),
-      W(P.b, `Diese Paare gehören dazu: ${P.pb}.`, `\\frac{${P.cnt}}{36}`),
-    ].map((w) => ({ ...w, math: undefined })));
-  const s2 = S(`Du zahlst ${eur(e)} Einsatz und wirfst zwei Würfel. Das Spiel soll fair sein. Lege die beiden Auszahlungen so fest, dass beide größer als 0 € sind.`,
-    [text(`Bei einem Wurf mit dem Ereignis „${P.a}“ zahlt das Spiel `, g(first), " € aus."), text(`Bei einem Wurf mit dem Ereignis „${P.b}“ zahlt das Spiel `, g(total - first), " € aus."), text("In allen anderen Fällen zahlt es nichts aus.")],
-    "Ein Spiel ist fair, wenn die mittlere Auszahlung pro Spiel gleich dem Einsatz ist. Wie berechnest du die mittlere Auszahlung? Wie wahrscheinlich sind die beiden Ereignisse?",
-    "Beide Ereignisse haben dieselbe Wahrscheinlichkeit. Schreibe die mittlere Auszahlung als Summe auf und setze sie gleich dem Einsatz. Was folgt für die Summe der beiden Auszahlungen?", [
-      W("Fairness", "Das Spiel ist fair, wenn der Erwartungswert der Auszahlung gleich dem Einsatz ist.", `E=${frac}\\cdot a+${frac}\\cdot b=${e}`),
-      W("Summe", `Beide Ereignisse haben die Wahrscheinlichkeit ${P.cnt}/36. Multipliziere die Gleichung mit 36 und teile durch ${P.cnt}.`, `a+b=${total}`),
-      wl("Viele Lösungen", `Jedes Paar positiver Zahlen mit Summe ${total} geht, zum Beispiel ${first} und ${total - first}.`),
-    ]);
-  const s3 = S("Das Spiel ist fair. Was heißt das?", [poolChoice(rng, ["Auf lange Sicht ist der Gewinn pro Spiel im Mittel null."], [
-    { text: "Jeder zweite Spieler gewinnt auf lange Sicht seinen Einsatz zurück.", message: "Fair sagt nichts darüber, wie oft jemand gewinnt. Auch ein faires Spiel kann einzelne Spiele verlieren." },
-    { text: "Nach genau 36 Spielen hat man den eingesetzten Betrag zurück.", message: "Der Erwartungswert gilt im Mittel auf lange Sicht, nicht nach einer bestimmten Zahl von Spielen." },
-    { text: "Man gewinnt in jedem Spiel genau den Einsatz zurück.", message: "Im einzelnen Spiel gewinnt oder verliert man fast immer etwas. Fair bezieht sich auf den Mittelwert." },
-    { text: "Der Veranstalter und alle Spieler gewinnen gleich oft.", message: "Fair sagt nichts über die Zahl der Gewinner. Es geht um die mittlere Auszahlung im Vergleich zum Einsatz." },
-    { text: "Spielt man dreimal, hat man sicher einmal gewonnen.", message: "Auch ein faires Spiel kann mehrere Spiele hintereinander verlieren. Fair gilt im Mittel auf lange Sicht." },
-  ])], "Was sagt der Erwartungswert der Auszahlung minus Einsatz?", "Spielst du sehr oft, wohin geht der Durchschnitt des Gewinns?", [
-    wl("Fairness", "Mittlere Auszahlung minus Einsatz ist null. Einzelne Spiele können trotzdem Gewinn oder Verlust bringen."),
-  ]);
-  return { steps: [s1, s2, s3] };
+/** Verlauf des Gewinns des Veranstalters über 200 Spiele als Kurve (zufällig, aber fest je Aufgabe) */
+function kontoBild(rng: Rng, gewinne: { c: number; pay: number }[], e: number): { bild: Content; ende: number } {
+  let summe = 0;
+  const pts: [number, number][] = [[0, 0]];
+  for (let i = 1; i <= 200; i++) {
+    let z = Math.floor(rng() * 36);
+    let pay = 0;
+    for (const g of gewinne) { if (z < g.c) { pay = g.pay; break; } z -= g.c; }
+    summe += e - pay;
+    if (i % 4 === 0) pts.push([i, summe]);
+  }
+  const ys = pts.map((q) => q[1]).concat(0);
+  const lo = Math.min(...ys), hi = Math.max(...ys);
+  const yStep = [5, 10, 20, 25, 50, 100, 200, 500].find((st) => (hi - lo) / st <= 10) ?? 1000;
+  const yMin = Math.floor(lo / yStep) * yStep - yStep, yMax = Math.ceil(hi / yStep) * yStep + yStep;
+  const bild: Content = { t: "coord", xMax: 200, yMin, yMax, xStep: 10, yStep, xLabelEvery: 50, yLabelEvery: yStep * 2, xLabel: "Spiele", yLabel: "€", lines: [{ points: pts, color: "accent" }] };
+  return { bild, ende: summe };
 }
 
-const euro2 = (v: number): string => v.toFixed(2).replace(".", ",");
-const FAIR_G = [{ name: "Augensumme 7", c: 6 }, { name: "Augensumme 5 oder 9", c: 8 }, { name: "Augensumme 2, 3 oder 12", c: 4 }] as const;
+function fairL1(rng: Rng): Draft {
+  const { A, B, a, b } = retry(() => {
+    const A = pick(rng, HAEUFIG), B = pick(rng, SELTEN);
+    const a = pick(rng, [3, 4, 5, 6, 8, 9, 10, 12]);
+    const fair = (a * A.c) / B.c;
+    const b = pick(rng, [10, 12, 15, 20, 25, 30]);
+    // k = so viele Würfelpaare braucht B zusätzlich, um A einzuholen
+    const k = Math.ceil((a * A.c - b * B.c) / b);
+    return Number.isInteger(fair) && b > a && b < fair && a * A.c - b * B.c >= 3 && k >= 3 && k <= 5 ? { A, B, a, b } : null;
+  });
+  const fair = (a * A.c) / B.c;
+  const eA = a * A.c, eB = b * B.c;
+  const intro = [tab([[""], ["Du bekommst"], ["wenn zwei Würfel zeigen"]], [[["Angebot A"], [`${a} €`], [A.name]], [["Angebot B"], [`${b} €`], [B.name]]])];
+  const s0 = vermute("Welches Angebot bringt dir auf lange Sicht mehr Geld? Du darfst jede Runde eines wählen.", ["Angebot A", "Angebot B", "Beide bringen gleich viel."],
+    "Ein großer Gewinn kommt selten. Überlege, wie selten.", intro);
+  const s1 = S("Stell dir 36 Würfe vor, in denen jedes Würfelpaar genau einmal fällt. Wie viel Euro bringt jedes Angebot in diesen 36 Würfen?",
+    [...intro,
+      text("Angebot A ", N(eA, [mr(a, "Das ist die Auszahlung für einen Gewinn. Wie oft gewinnst du in 36 Würfen?", 0)], { width: 4, signed: false }), " €"),
+      text("Angebot B ", N(eB, [mr(b, "Das ist die Auszahlung für einen Gewinn. Wie oft gewinnst du in 36 Würfen?", 1)].filter((m) => m.value !== eB), { width: 4, signed: false }), " €")],
+    "Wie viele der 36 Würfe gehören zu jedem Ereignis? Schreibe die Paare auf.",
+    "Zähle die passenden Paare (erster Würfel | zweiter Würfel). Jedes Mal bekommst du die Auszahlung.", [
+      W("Angebot A", `Zu „${A.name}“ gehören ${A.c} der 36 Paare: ${A.pairs}.`, `${A.c}\\cdot ${a}=${eA}`),
+      W("Angebot B", `Zu „${B.name}“ ${B.c === 1 ? "gehört 1 Paar" : `gehören ${B.c} Paare`}: ${B.pairs}.`, `${B.c}\\cdot ${b}=${eB}`),
+      wl("Vergleich", `Der große Gewinn von ${b} € bringt auf lange Sicht weniger als die ${a} €.`),
+    ]);
+  const s2 = S("Wie hoch müsste die Auszahlung bei Angebot B sein, damit beide Angebote im Mittel gleich viel bringen?",
+    [...intro, text("Angebot B ", N(fair, [mr(a, `Dann wäre das seltene Ereignis benachteiligt: ${B.name} fällt viel seltener als ${A.name}.`, 0), ...(b !== a * A.c ? [mr(a * A.c, `Prüfe, wie viele Paare zu „${B.name}“ gehören. Teile noch durch diese Zahl.`, 0)] : [])].filter((m) => m.value !== fair), { width: 4, signed: false }), " €")],
+    "Wie oft fällt das Ereignis von B im Vergleich zum Ereignis von A?",
+    "Vergleiche die Zahl der Paare. Wenn B viel seltener gewinnt, muss der Gewinn entsprechend größer sein.", [
+      W("Gleichung", "In 36 Würfen sollen beide Angebote gleich viel bringen.", `${A.c}\\cdot ${a}=${B.c}\\cdot x`),
+      W("Auflösen", "Durch die Zahl der Paare von B teilen.", `x=\\frac{${a}\\cdot ${A.c}}{${B.c}}=${fair}`),
+    ]);
+  const fehlt = eA - eB, k = Math.ceil(fehlt / b);
+  const summe = Number(B.name.replace("Augensumme ", ""));
+  const passend = Array.from({ length: 11 }, (_, i) => i + 2).filter((s) => s !== summe && 6 - Math.abs(s - 7) >= k);
+  const s3 = S(`Die Auszahlung bei B bleibt ${b} €. Dafür darf B noch bei einer zweiten Augensumme zahlen. Nenne eine, mit der B auf lange Sicht mindestens so viel bringt wie A.`,
+    [...intro, text("zweite Augensumme ", N(passend[0], [], { width: 2, signed: false, accept: passend.map((s) => `x = ${s}`).join(" or "), acceptMessage: `Damit bringt B in 36 Würfen noch weniger als A, oder es ist keine neue Augensumme. Wie viele Würfelpaare gehören zu deiner Summe?` }))],
+    "Wie viel Geld fehlt B in 36 Würfen noch? Wie viele Gewinne sind das?",
+    "Zähle für deine Augensumme die Würfelpaare. Jedes Paar bringt in 36 Würfen eine Auszahlung dazu.", [
+      W("Es fehlt", "So viel bringt B in 36 Würfen weniger als A.", `${eA}-${eB}=${fehlt}`),
+      W("Nötige Paare", `Jedes neue Würfelpaar bringt ${b} €. Es braucht also mindestens ${k} Paare.`, `${k}\\cdot ${b}=${k * b}\\ge ${fehlt}`),
+      wl("Passende Summen", `Mindestens ${k} Paare haben die Augensummen ${passend.join(", ")}.`),
+    ]);
+  return { steps: [s0, s1, s2, s3] };
+}
+
+const FAIR_PAARE = [
+  { h: "Augensumme 7", hc: 6, s: "Augensumme 2 oder 12", sc: 2 },
+  { h: "Augensumme 7", hc: 6, s: "Augensumme 11", sc: 2 },
+  { h: "Augensumme 6 oder 8", hc: 10, s: "Augensumme 2 oder 12", sc: 2 },
+  { h: "Augensumme 7", hc: 6, s: "Augensumme 12", sc: 1 },
+  { h: "Pasch", hc: 6, s: "Augensumme 3", sc: 2 },
+] as const;
 
 function fairL2(rng: Rng): Draft {
-  const { e, u, pay, x } = retry(() => {
-    const e = pick(rng, [2, 3, 4, 5, 6]);
-    const u = randInt(rng, 0, 2);
-    const pay = FAIR_G.map(() => randInt(rng, 1, 6));
-    const rest = FAIR_G.reduce((sum, g, i) => (i === u ? sum : sum + g.c * pay[i]), 0);
-    const num = 36 * e - rest;
-    return num > 0 && num % FAIR_G[u].c === 0 && num / FAIR_G[u].c <= 40 ? { e, u, pay, x: num / FAIR_G[u].c } : null;
+  const { e, m, k, P, x } = retry(() => {
+    const e = pick(rng, [2, 3, 4, 5, 6]), m = pick(rng, [0, 0.5, 1, 1.5]), k = pick(rng, [3, 4, 5, 6]), P = pick(rng, FAIR_PAARE);
+    const x = (36 * (e - m)) / (P.hc + P.sc * k);
+    return m < e && Number.isInteger(x) && x >= 2 && x * k <= 100 ? { e, m, k, P, x } : null;
   });
-  const U = FAIR_G[u];
-  const gap = N(x, [mr(e, "Das ist der Einsatz, nicht die Auszahlung. Die Auszahlung muss den Anteil der anderen Ereignisse mit ausgleichen.", 0)].filter((m) => m.value !== x), { width: 3, signed: false });
-  const rows = FAIR_G.map((g, i) => [[g.name], [String(g.c)], i === u ? [gap, " €"] : [`${pay[i]} €`]]);
-  rows.push([["alle anderen Summen"], [String(36 - FAIR_G.reduce((sum, g) => sum + g.c, 0))], ["0 €"]]);
-  const terms = FAIR_G.map((g, i) => (i === u ? `\\frac{${g.c}}{36}\\cdot x` : `\\frac{${g.c}}{36}\\cdot ${pay[i]}`)).join("+");
-  const s1 = S(`Du zahlst ${eur(e)} Einsatz und wirfst zwei Würfel. Wie hoch muss die Auszahlung für „${U.name}“ sein, damit das Spiel fair ist?`,
-    [tab([["Ereignis"], ["günstige Ergebnisse von 36"], ["Auszahlung"]], rows as Inline[][][])],
-    "Das Spiel ist fair, wenn die mittlere Auszahlung gleich dem Einsatz ist. Wie berechnest du die mittlere Auszahlung aus der Tabelle?",
-    "Multipliziere jede Auszahlung mit ihrer Wahrscheinlichkeit (günstige Ergebnisse durch 36), addiere und setze die Summe gleich dem Einsatz. Löse nach der Unbekannten auf.", [
-      W("Erwartungswert", "Jede Auszahlung wird mit ihrer Wahrscheinlichkeit gewichtet. Die Summe soll den Einsatz ergeben.", `${terms}=${e}`),
-      W("Mit 36 multiplizieren", "So verschwinden die Brüche.", `${FAIR_G.map((g, i) => (i === u ? `${g.c}x` : String(g.c * pay[i]))).join("+")}=${36 * e}`),
-      W("Auflösen", `Ziehe die bekannten Teile ab und teile durch ${U.c}.`, `x=${x}`),
+  const ziel = m === 0 ? "Das Spiel soll fair sein." : `Der Veranstalter will im Mittel ${eur(m)} pro Spiel verdienen.`;
+  const situation = text(`Ein Pausenspiel mit zwei Würfeln kostet ${eur(e)} Einsatz. Bei „${P.h}“ gibt es den kleinen Gewinn, bei „${P.s}“ den großen. Sonst gibt es nichts. Der große Gewinn soll genau ${k}-mal so groß sein wie der kleine. ${ziel}`);
+  const feld = (v: number, wrong: number, msg: string) => N(v, wrong !== v ? [mr(wrong, msg, 2)] : [], { width: 4, signed: false });
+  const s1 = S("Baue das Spiel: Wie groß müssen die beiden Gewinne sein?",
+    [situation, text("kleiner Gewinn ", feld(x, (36 * (e - m)) / (P.hc + P.sc), "Dann wäre der große Gewinn genauso groß wie der kleine."), " €"), text("großer Gewinn ", feld(x * k, x, "Das ist der kleine Gewinn. Der große ist ein Vielfaches davon."), " €")],
+    "Wie viel muss das Spiel im Mittel pro Runde auszahlen?",
+    "Nenne den kleinen Gewinn x. Dann ist der große ein Vielfaches von x. Schreibe die mittlere Auszahlung mit beiden Wahrscheinlichkeiten auf.", [
+      W("Mittlere Auszahlung", "Einsatz minus Gewinn des Veranstalters.", `${tn(e)}-${tn(m)}=${tn(e - m)}`),
+      W("Gleichung", `Zu „${P.h}“ gehören ${P.hc} Würfe, zu „${P.s}“ ${P.sc === 1 ? "1 Wurf" : `${P.sc} Würfe`} von 36.`, `\\frac{${P.hc}}{36}\\cdot x+\\frac{${P.sc}}{36}\\cdot ${k}x=${tn(e - m)}`),
+      W("Auflösen", "Mit 36 multiplizieren und zusammenfassen.", `${P.hc + P.sc * k}x=${tn(36 * (e - m))}\\ \\Rightarrow\\ x=${x},\\quad ${k}x=${x * k}`),
     ]);
-  const delta = 36 / U.c;
-  const s2 = S(`Der Einsatz steigt um 1 €. Um wie viel Euro muss die Auszahlung für „${U.name}“ steigen, damit das Spiel fair bleibt? Die anderen Auszahlungen bleiben gleich.`,
-    [text("Anstieg ", N(delta, [mr(1, `Das Ereignis tritt nur bei ${U.c} von 36 Würfen auf. Seine Auszahlung zählt nur mit diesem Anteil in den Erwartungswert.`, 0), mr(36, "Das Ereignis tritt nicht nur bei einem von 36 Würfen auf. Prüfe, mit welchem Anteil es zählt.", 0)], { width: 4, signed: false, decimal: true }), " €")],
-    "Mit welchem Anteil geht die Auszahlung für dieses Ereignis in den Erwartungswert ein?", "Der Erwartungswert soll um 1 € wachsen. Wie viel muss die Auszahlung wachsen, wenn sie nur mit ihrem Anteil zählt?", [
-      wl("Gewicht", `Die Auszahlung zählt mit dem Gewicht ${U.c}/36. Wächst der Erwartungswert um 1, muss sie um 36 geteilt durch ${U.c} wachsen.`),
-    ]);
+  const { bild, ende } = kontoBild(rng, [{ c: P.hc, pay: x }, { c: P.sc, pay: x * k }], e);
+  const erwartet = 200 * m;
+  const s2 = S(`Das Bild zeigt 200 gespielte Runden deines Spiels. Am Ende hat der Veranstalter ${fmt(ende)} €, im Mittel erwartet man ${fmt(erwartet)} €. Wie passt das zusammen?`, [bild, poolChoice(rng, ["Der Erwartungswert ist ein Mittel auf lange Sicht. Einzelne Verläufe schwanken darum."], [
+    { text: "Die Auszahlungen sind falsch berechnet, sonst käme genau der erwartete Betrag heraus.", message: "Auch bei richtigen Auszahlungen schwankt das Ergebnis. Jede Serie von Würfen ist anders." },
+    { text: "Nach Gewinnen der Spieler folgen Verluste, bis genau der erwartete Betrag erreicht ist.", message: "Die Würfel haben kein Gedächtnis. Sie gleichen nichts aus." },
+    { text: "Der Erwartungswert gilt erst ab der 36. Runde und dann in jeder Runde ganz genau.", message: "Er gilt nie für einzelne Runden. Er beschreibt den Durchschnitt über sehr viele Runden." },
+    { text: "Der Veranstalter gewinnt in jeder Runde den erwarteten Betrag, das Bild täuscht.", message: "Schau auf die Kurve: Sie geht in manchen Runden hinunter." },
+  ])], "Was beschreibt der Erwartungswert: eine einzelne Serie oder den Durchschnitt?", "Stell dir vor, du spielst die 200 Runden noch einmal. Sieht die Kurve dann gleich aus?", [
+    wl("Schwankung", "Der Erwartungswert sagt, wohin der Durchschnitt auf lange Sicht geht. 200 Runden können deutlich darüber oder darunter liegen."),
+  ]);
   return { steps: [s1, s2] };
 }
 
 function fairL3(rng: Rng): Draft {
-  const { e, m, g7, total } = retry(() => {
-    const e = pick(rng, [3, 4, 5]), m = pick(rng, [0.5, 1, 1.5]), g7 = randInt(rng, 1, 6);
+  const { e, m, g7, total, P } = retry(() => {
+    const e = pick(rng, [3, 4, 5, 6]), m = pick(rng, [0.5, 1, 1.5, 2]), g7 = randInt(rng, 1, 8);
+    const P = pick(rng, [{ a: "Augensumme 6", b: "Augensumme 8", c: 5 }, { a: "Augensumme 5", b: "Augensumme 9", c: 4 }]);
     const num = 36 * (e - m) - 6 * g7;
-    return num > 0 && num % 5 === 0 && num / 5 >= 4 && num / 5 <= 30 ? { e, m, g7, total: num / 5 } : null;
+    return num > 0 && num % P.c === 0 && num / P.c >= 12 && num / P.c <= 40 ? { e, m, g7, total: num / P.c, P } : null;
   });
-  const first = randInt(rng, 1, total - 1);
+  const grenze = total / 4;
   const sumCfg = { group: "veranstalter", total, message: "Zusammen passt das noch nicht: Der Veranstalter verdient im Mittel nicht den gewünschten Betrag. Prüfe den Erwartungswert der Auszahlung." };
-  const g = (v: number): NumberGap => N(v, [], { width: 2, signed: false, accept: "x >= 1", sum: sumCfg, acceptMessage: "Die Auszahlung soll größer als 0 € sein." });
-  const table = tab([["Ereignis"], ["günstige Ergebnisse von 36"], ["Auszahlung"]], [
-    [["Augensumme 7"], ["6"], [`${g7} €`]], [["Augensumme 6"], ["5"], [g(first), " €"]], [["Augensumme 8"], ["5"], [g(total - first), " €"]], [["alle anderen Summen"], ["20"], ["0 €"]],
+  const klein = Math.floor(grenze);
+  // Beispiel im ersten Schritt: nicht am Rand, sonst wäre der zweite Schritt schon verraten
+  const bsp = Math.max(1, Math.floor(total / 8));
+  const gk = N(bsp, [], { width: 3, signed: false, accept: `x > 0 and x <= ${grenze}`, sum: sumCfg, acceptMessage: "Mit dieser kleinen Auszahlung ist die große nicht mindestens dreimal so groß. Oder sie ist nicht größer als 0 €." });
+  const gg = N(total - bsp, [], { width: 3, signed: false, accept: `x >= ${total - grenze} and x < ${total}`, sum: sumCfg, acceptMessage: "Diese Auszahlung ist nicht mindestens dreimal so groß wie die kleine, oder sie lässt für die kleine nichts übrig." });
+  const table = tab([["Ereignis"], ["günstige Würfe von 36"], ["Auszahlung"]], [
+    [["Augensumme 7"], ["6"], [`${g7} €`]], [[P.a], [String(P.c)], [gk, " €"]], [[P.b], [String(P.c)], [gg, " €"]], [["alle anderen Summen"], [String(36 - 6 - 2 * P.c)], ["0 €"]],
   ] as Inline[][][]);
-  const s1 = S(`Du zahlst ${eur(e)} Einsatz und wirfst zwei Würfel. Der Veranstalter will im Mittel ${euro2(m)} € pro Spiel verdienen. Lege die Auszahlungen für „Augensumme 6“ und „Augensumme 8“ so fest, dass beide größer als 0 € sind.`, [table],
-    "Der Gewinn des Veranstalters ist Einsatz minus mittlere Auszahlung. Wie groß muss die mittlere Auszahlung also sein?",
-    "Schreibe die mittlere Auszahlung als Summe auf. Beide unbekannten Ereignisse haben dieselbe Wahrscheinlichkeit. Was folgt für die Summe ihrer Auszahlungen?", [
-      W("Mittlere Auszahlung", "Einsatz minus gewünschter Gewinn ergibt die mittlere Auszahlung.", `E=${tn(e)}-${tn(m)}=${tn(e - m)}`),
-      W("Gleichung", "Die beiden unbekannten Ereignisse haben je die Wahrscheinlichkeit 5/36.", `\\frac{6}{36}\\cdot ${g7}+\\frac{5}{36}\\cdot (a+b)=${tn(e - m)}`),
-      wl("Summe", `Aufgelöst ergibt sich a + b = ${total}. Jedes Paar positiver Zahlen mit dieser Summe geht, zum Beispiel ${first} und ${total - first}.`),
+  const s1 = S(`Du zahlst ${eur(e)} Einsatz und wirfst zwei Würfel. Der Veranstalter will im Mittel ${eur(m)} pro Spiel verdienen. Die Auszahlung für „${P.b}“ soll mindestens dreimal so groß sein wie die für „${P.a}“. Beide sind größer als 0 €.`, [table],
+    "Wie groß muss die mittlere Auszahlung sein? Was folgt daraus für die beiden unbekannten Auszahlungen zusammen?",
+    "Beide unbekannten Ereignisse sind gleich wahrscheinlich, also zählt nur ihre Summe. Rechne zuerst aus, wie groß die Summe sein muss, und teile sie dann auf.", [
+      W("Mittlere Auszahlung", "Einsatz minus gewünschter Gewinn.", `E=${tn(e)}-${tn(m)}=${tn(e - m)}`),
+      W("Summe", `Beide unbekannten Ereignisse haben die Wahrscheinlichkeit ${P.c}/36.`, `\\frac{6}{36}\\cdot ${g7}+\\frac{${P.c}}{36}\\cdot (a+b)=${tn(e - m)}\\ \\Rightarrow\\ a+b=${total}`),
+      wl("Aufteilen", `Jede Aufteilung der ${total} € passt, bei der die eine Auszahlung mindestens dreimal so groß ist wie die andere. Ein Beispiel: ${bsp} € und ${total - bsp} €.`),
     ]);
-  const s2 = S(`Bei 1 000 Spielen ist der mittlere Gewinn des Veranstalters etwa wie hoch?`, [text("Gewinn ", N(1000 * m, [mr(m, "Das ist der Gewinn pro Spiel. Gefragt ist der Gewinn bei 1 000 Spielen.", 0)], { width: 5, signed: false, decimal: true }), " €")],
-    "Wie viel verdient der Veranstalter im Mittel bei einem einzigen Spiel?", "Multipliziere den mittleren Gewinn pro Spiel mit der Zahl der Spiele.", [
-      wl("Hochrechnen", `Pro Spiel ${euro2(m)} €, bei 1 000 Spielen ${euro2(1000 * m)} €.`),
+  const s2 = S("Wie groß darf die kleine Auszahlung höchstens sein, wenn sie ein ganzer Euro-Betrag ist?",
+    [text("höchstens ", N(klein, klein * 3 !== klein ? [mr(Math.floor(total / 3), "Dann ist die große nicht mehr dreimal so groß. Rechne nach.", 0), ...(klein !== Math.floor(total / 2) ? [mr(Math.floor(total / 2), "Dann wären beide etwa gleich groß.", 0)] : [])].filter((x) => x.value !== klein) : [], { width: 3, signed: false }), " €")],
+    "Die kleine und drei kleine zusammen dürfen die Summe nicht übersteigen.",
+    "Ist die kleine Auszahlung a, dann ist die große mindestens 3a. Zusammen sind das mindestens 4a.", [
+      W("Ungleichung", "Zusammen dürfen beide nur die Summe ergeben.", `a+3a\\le ${total}\\ \\Rightarrow\\ a\\le ${tn(grenze)}`),
+      wl("Ganze Euro", `Die größte ganze Zahl darunter ist ${klein}.`),
     ]);
   return { steps: [s1, s2] };
 }
 
 // ===========================================================================
-// knobel-erwartung-gleich: gleicher Erwartungswert, verschiedene Streuung
+// knobel-erwartung-gleich: Mitte gleich, Streuung verschieden
 
+const pctTxt = (p: number) => `${fm(p, 1)} %`;
+const saeulen = (title: string, labels: string[], values: number[]): Content => ({ t: "bars", orientation: "vertical", title, labels, values, axisStep: 10, max: 100, unit: "%" });
 
-function sumGap(v: number, group: string, total: number, accept: string, msg: string): NumberGap {
-  return N(v, [], { width: 3, accept, acceptMessage: msg, distinct: group, sum: { group, total, family: "verteilung", message: "Die Werte haben nicht den Erwartungswert, den die Aufgabe verlangt. Der Erwartungswert ist die Summe der Werte mal ihre Wahrscheinlichkeiten." } });
-}
+/** Werte und Wahrscheinlichkeiten als Tabelle, weil man sie an den Säulen nicht genau ablesen kann */
+const wertTab = (name: string, vals: number[], zellen: Inline[][]): Content => tab([["x"], ...vals.map((v) => [String(v)] as Inline[])], [[[`P(${name} = x)`], ...zellen]]);
+const pctTab = (name: string, vals: number[], ps: number[]): Content => wertTab(name, vals, ps.map((v) => [pctTxt(v)] as Inline[]));
+
+/** Tabelle zum Ausfüllen: Antwort in Prozent, typische Fehlerwerte an den äußeren Feldern */
+const bauTab = (name: string, vals: number[], answer: number[], wrongOuter: number[]): Content =>
+  wertTab(name, vals, answer.map((v, i) => [N(v, i === 1 ? [] : wrongOuter.filter((w) => w !== v).map((w) => mr(w, "Die äußeren Wahrscheinlichkeiten stimmen noch nicht. Vergleiche die Varianzen.", 0)), { width: 3, signed: false }), " %"] as Inline[]));
 
 function gleichL(level: 1 | 2) {
   return (rng: Rng): Draft => {
-    const n = level === 1 ? 2 : 4;
-    const mu = pick(rng, [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    const dA = 2, dB = 4;
-    const accA = `x >= ${mu - dA} and x <= ${mu + dA}`, accB = `x <= ${mu - dB} or x >= ${mu + dB}`;
-    const msgA = "Dieser Wert liegt zu weit vom Erwartungswert entfernt. Für eine kleine Streuung müssen alle Werte nahe am Erwartungswert liegen.";
-    const msgB = "Dieser Wert liegt zu nah am Erwartungswert. Für eine große Streuung müssen alle Werte weit vom Erwartungswert entfernt liegen.";
-    const exA = level === 1 ? [mu - 1, mu + 1] : [mu - 2, mu - 1, mu + 1, mu + 2];
-    const exB = level === 1 ? [mu - 4, mu + 4] : [mu - 6, mu - 4, mu + 4, mu + 6];
-    const probRow: Inline[][] = [["Wahrscheinlichkeit"], ...exA.map(() => [level === 1 ? "0,5" : "0,25"])];
-    const rowsFor = (ex: number[], grp: string, acc: string, msg: string): Inline[][][] => [
-      [["Wert"], ...ex.map((v) => [sumGap(v, grp, n * mu, acc, msg)] as Inline[])],
-      [probRow[0], ...probRow.slice(1)],
-    ];
-    const head = (name: string): Inline[][] => [[name], ...exA.map((_, i) => [`x${"₁₂₃₄"[i]}`] as Inline[])];
-    const ctx = pick(rng, ["Die Zufallsgröße X", "Die Zufallsgröße X (Gewinn in Euro bei einem Spiel)", "Die Zufallsgröße X (Punktzahl bei einem Spiel)"]);
-    const s1 = S(`${ctx} hat den Erwartungswert ${mu}. Ihre ${n} verschiedenen Werte sind gleich wahrscheinlich. Gib Werte an, sodass die Streuung klein ist. Alle Werte sollen höchstens ${dA} vom Erwartungswert entfernt sein.`,
-      [tab(head("X"), rowsFor(exA, "A", accA, msgA))],
-      "Der Erwartungswert ist bei gleich wahrscheinlichen Werten der Mittelwert. Welche Summe müssen die Werte haben?",
-      `Die Summe der ${n} Werte ist ${n} mal der Erwartungswert. Verteile sie so, dass alle Werte im erlaubten Bereich um den Erwartungswert liegen.`, [
-        W("Summe", `Bei ${n} gleich wahrscheinlichen Werten ist der Erwartungswert die Summe geteilt durch ${n}.`, `\\frac{x_1+\\dots +x_{${n}}}{${n}}=${mu}\\ \\Rightarrow\\ x_1+\\dots +x_{${n}}=${n * mu}`),
-        wl("Beispiel", `Ein Beispiel: ${exA.join(", ")}. Alle Werte liegen im Bereich von ${mu - dA} bis ${mu + dA}.`),
+    const mu = pick(rng, [20, 30, 40, 50, 60]);
+    const d = pick(rng, [5, 10]);
+    // Stufe 1: doppelte σ bei denselben Werten. Stufe 2: gleiche σ bei doppelt so weit außen liegenden Werten.
+    const p = level === 1 ? pick(rng, [2, 8]) : pick(rng, [8, 32]);
+    const sigma = Math.round(Math.sqrt((2 * p) / 100) * d * 100) / 100;
+    const vals = [mu - d, mu, mu + d];
+    const xs = [p, 100 - 2 * p, p];
+    const labels = vals.map(String);
+    const bild = saeulen("X", labels, xs);
+    const werte = pctTab("X", vals, xs);
+    const sigmaGap = N(sigma, [mr(sigma * sigma, "Das ist die Varianz. Die Standardabweichung ist die Wurzel daraus.", 1)].filter((x) => x.value !== sigma), { width: 4, signed: false, decimal: true });
+    const rechne = S("Wie groß ist die Standardabweichung von X?", [bild, werte, text(`X hat den Erwartungswert ${mu}. σ = `, sigmaGap)],
+      "Welche Werte weichen vom Erwartungswert ab, wie weit und wie oft?",
+      "Quadriere die Abstände zum Erwartungswert, gewichte sie mit ihren Wahrscheinlichkeiten und zieh die Wurzel.", [
+        W("Varianz", "Nur die äußeren Werte weichen ab, beide um denselben Abstand.", `V=2\\cdot ${tn(p / 100)}\\cdot ${d}^{2}=${tn(sigma * sigma)}`),
+        W("Standardabweichung", "Die Wurzel der Varianz.", `\\sigma=\\sqrt{${tn(sigma * sigma)}}=${tn(sigma)}`),
       ]);
-    const s2 = S(`Gib nun Werte für eine Zufallsgröße Y an, die ebenfalls den Erwartungswert ${mu} hat. Alle Werte sollen verschieden sein und jeder soll mindestens ${dB} vom Erwartungswert entfernt liegen.`,
-      [tab(head("Y"), rowsFor(exB, "B", accB, msgB))],
-      "Die Summe der Werte muss dieselbe sein wie bei X. Wie verteilst du sie, wenn kein Wert nahe am Erwartungswert liegen darf?",
-      "Wähle einige Werte weit unter und einige weit über dem Erwartungswert. Sie müssen sich so ausgleichen, dass die Summe stimmt.", [
-        wl("Ausgleichen", "Werte unter dem Erwartungswert und Werte darüber gleichen sich aus. Die Summe bleibt gleich."),
-        wl("Beispiel", `Ein Beispiel: ${exB.join(", ")}.`),
+    if (level === 1) {
+      const frage = vermute(`Y hat dieselben drei Werte und denselben Erwartungswert wie X. Die Standardabweichung soll doppelt so groß sein. Wie ändert sich die Wahrscheinlichkeit der äußeren Werte?`,
+        ["Sie wird doppelt so groß.", "Sie wird viermal so groß.", "Sie bleibt, nur die Mitte ändert sich."], "Denke an das Quadrat in der Varianz.", [bild, werte]);
+      const q = 4 * p;
+      const bauen = S("Baue Y. Trage die Wahrscheinlichkeiten so ein, dass Y denselben Erwartungswert und die doppelte Standardabweichung wie X hat.",
+        [werte, bauTab("Y", vals, [q, 100 - 2 * q, q], [2 * p, p])],
+        "Wie groß ist die Varianz von Y, wenn σ doppelt so groß ist?",
+        "Bei doppelter Standardabweichung ist die Varianz viermal so groß. Beide äußeren Werte sind gleich wahrscheinlich, der mittlere bekommt den Rest.", [
+          W("Varianz von Y", "Doppelte Standardabweichung heißt vierfache Varianz.", `V_Y=4\\cdot ${tn(sigma * sigma)}=${tn(4 * sigma * sigma)}`),
+          W("Äußere Werte", "Die Abstände bleiben gleich, also wächst die Wahrscheinlichkeit auf das Vierfache.", `2\\cdot q\\cdot ${d}^{2}=${tn(4 * sigma * sigma)}\\ \\Rightarrow\\ q=${tn(q / 100)}`),
+          wl("Mitte", `Die äußeren Werte haben je ${pctTxt(q)}, der mittlere bekommt den Rest, also ${pctTxt(100 - 2 * q)}.`),
+        ]);
+      return { steps: [frage, rechne, bauen] };
+    }
+    const q = p / 4;
+    const zv = [mu - 2 * d, mu, mu + 2 * d];
+    const frage = vermute(`Z hat die Werte ${zv.join(", ")} und dieselbe Standardabweichung wie X. Wie oft müssen die äußeren Werte bei Z vorkommen, verglichen mit X?`,
+      ["halb so oft", "viermal so selten", "gleich oft"], "Wie geht der Abstand in die Varianz ein?", [bild, werte]);
+    const bauen = S("Baue Z. Trage die Wahrscheinlichkeiten so ein, dass Z denselben Erwartungswert und dieselbe Standardabweichung wie X hat.",
+      [werte, bauTab("Z", zv, [q, 100 - 2 * q, q], [p, p / 2])],
+      "Die äußeren Werte von Z sind doppelt so weit weg. Was macht das mit dem Quadrat des Abstands?",
+      "Die Varianz von Z soll gleich der von X sein. Die Abstände sind doppelt so groß, ihre Quadrate also viermal so groß.", [
+        W("Gleiche Varianz", "Die Abstände sind jetzt doppelt so groß.", `2\\cdot q\\cdot ${2 * d}^{2}=${tn(sigma * sigma)}\\ \\Rightarrow\\ q=${tn(q / 100)}`),
+        wl("Mitte", `Die äußeren Werte haben je ${pctTxt(q)}, der mittlere hat ${pctTxt(100 - 2 * q)}.`),
       ]);
-    const s3 = S("X und Y haben denselben Erwartungswert. Was folgt daraus?", [poolChoice(rng, ["Die Standardabweichung kann sich trotzdem stark unterscheiden.", "Die Streuung der beiden Zufallsgrößen kann trotzdem sehr verschieden sein."], [
-      { text: "Die beiden Zufallsgrößen haben dieselbe Verteilung.", message: "Vergleiche die Werte deiner beiden Tabellen. Gleiche Mitte, aber ganz andere Werte." },
-      { text: "Die beiden Zufallsgrößen haben dieselbe Standardabweichung.", message: "Vergleiche die Abstände der Werte vom Erwartungswert in deinen beiden Verteilungen." },
-      { text: "Die Werte von Y liegen alle auf derselben Seite vom Erwartungswert.", message: "Dann könnte der Erwartungswert nicht in der Mitte der Werte liegen. Prüfe deine Werte von Y." },
-      { text: "Y hat mehr Werte als X, sonst wären die Erwartungswerte verschieden.", message: "Die Zahl der Werte spielt für den Erwartungswert keine entscheidende Rolle. Ausgleichen kommt auf die Lage an." },
-      { text: "Wer den Erwartungswert kennt, kennt auch die Standardabweichung.", message: "Der Erwartungswert beschreibt die Mitte, die Standardabweichung die Streuung. Das sind zwei Kennzahlen." },
-    ])], "Vergleiche die Abstände vom Erwartungswert in deinen beiden Verteilungen.", "Was misst die Standardabweichung, und was misst der Erwartungswert?", [
-      wl("Mitte und Streuung", "Der Erwartungswert beschreibt die Mitte, die Standardabweichung die Streuung. Zwei Verteilungen mit gleicher Mitte können unterschiedlich weit streuen."),
-    ]);
-    return { steps: [s1, s2, s3] };
+    return { steps: [rechne, frage, bauen] };
   };
 }
 
 function gleichL3(rng: Rng): Draft {
-  const mu = pick(rng, [5, 6, 7, 8, 10, 12, 15, 18, 20, 24]);
-  const d = pick(rng, [4, 8, 12]);
-  const sigma = d / 2;
-  const t = sigma + 2;
-  const table = tab([["Wert"], [`${mu - d}`], [`${mu}`], [`${mu + d}`]], [[["Wahrscheinlichkeit"], ["0,125"], ["0,75"], ["0,125"]]]);
-  const s1 = S("Die Zufallsgröße X hat diese Verteilung. Berechne den Erwartungswert und die Standardabweichung.", [table,
-    text("Erwartungswert ", N(mu, [], { width: 3 })),
-    text("Standardabweichung ", N(sigma, [mr(sigma * sigma, "Das ist die Varianz. Die Standardabweichung ist die Wurzel daraus.", 1)], { width: 3, signed: false }))],
-    "Der Erwartungswert ist die Summe aus Wert mal Wahrscheinlichkeit. Die Verteilung ist symmetrisch. Wie hilft dir das? Für die Standardabweichung brauchst du zuerst die Varianz.",
-    "Die Varianz ist die Summe der Wahrscheinlichkeiten mal die Quadrate der Abstände zum Erwartungswert. Die Standardabweichung ist die Wurzel der Varianz.", [
-      W("Erwartungswert", "Die Verteilung ist symmetrisch um die mittlere Zahl.", `\\mu=${tn(mu - d)}\\cdot 0{,}125+${tn(mu)}\\cdot 0{,}75+${tn(mu + d)}\\cdot 0{,}125=${tn(mu)}`),
-      W("Varianz", "Die Abstände zum Erwartungswert sind d, 0 und d. Sie werden quadriert und gewichtet.", `V=${d}^{2}\\cdot 0{,}125+0\\cdot 0{,}75+${d}^{2}\\cdot 0{,}125=${tn(sigma * sigma)}`),
-      W("Standardabweichung", "Die Wurzel der Varianz.", `\\sigma=\\sqrt{${tn(sigma * sigma)}}=${tn(sigma)}`),
+  const mu = pick(rng, [20, 30, 40, 50, 60]);
+  const d = pick(rng, [5, 10]);
+  const p = pick(rng, [18, 32]);
+  const sigma = Math.round(Math.sqrt((2 * p) / 100) * d * 100) / 100;
+  const vals = [mu - d, mu, mu + d];
+  const bild = saeulen("X", vals.map(String), [p, 100 - 2 * p, p]);
+  const werte = pctTab("X", vals, [p, 100 - 2 * p, p]);
+  const s1 = S("Y hat nur zwei Werte, beide gleich wahrscheinlich. Y soll denselben Erwartungswert und dieselbe Standardabweichung wie X haben. Welche Werte sind das?",
+    [bild, werte, text(`X hat den Erwartungswert ${mu}. Werte von Y sind `, ...[mu - sigma, mu + sigma].map((v) => N(v, [], { width: 4, signed: false, decimal: true, accept: `x = ${mu - sigma} or x = ${mu + sigma}`, distinct: "y", acceptMessage: "Prüfe Erwartungswert und Standardabweichung. Bestimme zuerst die Standardabweichung von X." })).flatMap((g, i) => (i ? [" und ", g] : [g])))],
+    "Wie groß ist die Standardabweichung von X? Wie weit liegen zwei gleich wahrscheinliche Werte dann vom Erwartungswert?",
+    "Bei zwei gleich wahrscheinlichen Werten ist die Standardabweichung genau ihr Abstand zum Erwartungswert.", [
+      W("Standardabweichung von X", "Nur die äußeren Werte weichen ab.", `\\sigma=\\sqrt{2\\cdot ${tn(p / 100)}\\cdot ${d}^{2}}=${tn(sigma)}`),
+      W("Werte von Y", "Beide Werte liegen um die Standardabweichung vom Erwartungswert entfernt.", `${mu}-${tn(sigma)}=${tn(mu - sigma)},\\quad ${mu}+${tn(sigma)}=${tn(mu + sigma)}`),
     ]);
-  const acc = `x <= ${mu - t} or x >= ${mu + t}`;
-  const cfg = (v: number): NumberGap => sumGap(v, "B", 2 * mu, acc, `Dieser Wert liegt zu nah am Erwartungswert. Die Standardabweichung der neuen Zufallsgröße soll mindestens 2 größer sein als die von X.`);
-  const s2 = S("Gib eine Zufallsgröße Y mit zwei gleich wahrscheinlichen Werten an. Sie soll denselben Erwartungswert wie X haben und eine um mindestens 2 größere Standardabweichung.",
-    [tab([["Y"], ["x₁"], ["x₂"]], [[["Wert"], [cfg(mu - t - 1)], [cfg(mu + t + 1)]], [["Wahrscheinlichkeit"], ["0,5"], ["0,5"]]])],
-    "Bei zwei gleich wahrscheinlichen Werten haben beide denselben Abstand zum Erwartungswert. Wie hängt dieser Abstand mit der Standardabweichung zusammen?",
-    "Bei zwei gleich wahrscheinlichen Werten ist die Standardabweichung der Abstand der Werte vom Erwartungswert. Welche Abstände sind dann erlaubt?", [
-      W("Standardabweichung von Y", "Beide Werte liegen gleich weit vom Erwartungswert entfernt. Dieser Abstand ist die Standardabweichung.", `\\sigma_Y=\\left|x_1-\\mu\\right|`),
-      W("Bedingung", `Gefordert ist σ_Y ≥ ${sigma} + 2 = ${t}.`, `\\left|x_1-${mu}\\right|\\ge ${t}`),
-      wl("Summe", `Die beiden Werte müssen zusammen ${2 * mu} ergeben, damit der Erwartungswert ${mu} bleibt.`),
+  const D = Math.round((sigma / 0.2) * 100) / 100;
+  const s2 = S(`Z nimmt ${mu} mit 96 % an. Die beiden anderen Werte sind gleich wahrscheinlich, je 2 %. Wie weit müssen sie vom Erwartungswert ${mu} entfernt sein, damit Z dieselbe Standardabweichung wie X hat?`,
+    [bild, werte, text("Abstand ", N(D, [mr(sigma, "Dann wäre die Varianz viel zu klein, denn die äußeren Werte kommen sehr selten vor.", 0)].filter((x) => x.value !== D), { width: 4, signed: false, decimal: true }))],
+    "Die Varianz von Z ist die Summe aus Wahrscheinlichkeit mal Abstand im Quadrat.",
+    "Nenne den Abstand a. Schreibe die Varianz von Z mit a auf und setze sie gleich der Varianz von X.", [
+      W("Gleiche Varianz", "Zwei äußere Werte mit je 2 %.", `2\\cdot 0{,}02\\cdot a^{2}=${tn(sigma * sigma)}`),
+      W("Auflösen", "Durch 0,04 teilen und die Wurzel ziehen.", `a=\\sqrt{\\frac{${tn(sigma * sigma)}}{0{,}04}}=${tn(D)}`),
     ]);
-  return { steps: [s1, s2] };
+  const s3 = S("Selten, aber weit weg: Was zeigt Z über die Standardabweichung?", [poolChoice(rng, ["Wenige, sehr weit entfernte Werte können σ so groß machen wie häufige nahe Werte."], [
+    { text: "Die Standardabweichung hängt nur von den häufigsten Werten ab, seltene Werte zählen kaum.", message: "Bei Z kommen die äußeren Werte selten vor und prägen die Streuung trotzdem. Der Abstand wird quadriert." },
+    { text: "Zwei Zufallsgrößen mit gleicher Standardabweichung haben immer auch dieselbe Verteilung.", message: "Vergleiche X und Z: gleiche σ, aber ganz andere Werte." },
+    { text: "Wer den Erwartungswert und σ kennt, kann alle Werte der Zufallsgröße angeben.", message: "Zwei Kennzahlen legen die Verteilung nicht fest. Du hast selbst verschiedene gebaut." },
+    { text: "Die Standardabweichung ist der größte Abstand eines Wertes vom Erwartungswert.", message: "Bei Z ist der größte Abstand viel größer als σ." },
+  ])], "Vergleiche die Abstände und die Wahrscheinlichkeiten von X und Z.", "Was passiert mit dem Abstand in der Varianz?", [
+    wl("Quadrat", "Der Abstand geht im Quadrat ein. Deshalb wirkt ein weit entfernter Wert stark, auch wenn er selten ist."),
+  ]);
+  return { steps: [s1, s2, s3] };
 }
 
 // ===========================================================================
@@ -217,6 +279,19 @@ function testData(rng: Rng, level: 1 | 2 | 3) {
     const post = (100 * tp) / (tp + f1), post2 = (100 * tp2) / (tp2 + f2);
     return post <= sens / 2 && safeRound(post, 1) && (level < 3 || safeRound(post2, 1)) ? { N: total, sick, sens, fp, p: `${String(prev).replace(".", ",")} %` } : null;
   });
+}
+
+/** Alle positiv Getesteten als Punktefeld: grün = krank, rot = gesund; ein Quadrat steht für g Personen */
+function positivFeld(krank: number, gesund: number): Content {
+  const g = [1, 2, 5, 10, 20, 50, 100, 200, 500].find((x) => Math.round(krank / x) + Math.round(gesund / x) <= 120) ?? 1000;
+  const k = Math.max(1, Math.round(krank / g)), n = k + Math.round(gesund / g);
+  const COLS = 12, rows = Math.ceil(n / COLS);
+  const items: Extract<Content, { t: "figure" }>["items"] = Array.from({ length: n }, (_, i) => {
+    const x = i % COLS, y = Math.floor(i / COLS);
+    return { k: "polygon", points: [[x + 0.1, y + 0.1], [x + 0.9, y + 0.1], [x + 0.9, y + 0.9], [x + 0.1, y + 0.9]], fill: i < k ? "accent" : "coral", color: i < k ? "accent" : "coral", ...(i < k ? {} : { hatch: "coral" as const }) };
+  });
+  items.push({ k: "text", at: [COLS / 2, rows + 0.8], text: `ein Kästchen = ${g === 1 ? "1 Person" : `${g} Personen`}, grün krank, rot gesund` });
+  return { t: "figure", width: COLS, height: rows + 1.4, items };
 }
 
 function testGen(level: 1 | 2 | 3) {
@@ -251,16 +326,18 @@ function testGen(level: 1 | 2 | 3) {
         W("Alle Positiven", "Positiv sind die Erkannten und die falschen Alarme.", `${tp}+${fpn}=${tp + fpn}`),
         W("Anteil", "Der Anteil der Kranken unter den Positiven.", `\\frac{${tp}}{${tp + fpn}}\\approx ${tn(Math.round(post * 10) / 10)}\\,\\%`),
       ]);
-    const s3 = S("Warum ist die Wahrscheinlichkeit bei einem positiven Test viel kleiner als die Trefferquote des Tests?", [poolChoice(rng, ["Es gibt viel mehr Gesunde als Kranke, daher entstehen viele falsche Alarme."], [
-      { text: "Die Trefferquote gilt für alle Personen, nicht nur für die Kranken.", message: "Die Trefferquote gehört zu den Kranken. Für die Gesunden gilt die Rate der falschen Alarme." },
-      { text: "Von den Kranken sind die meisten positiv, also sind auch die meisten Positiven krank.", message: "Das vertauscht die Richtung. Vergleiche in der Spalte „Test positiv“ die Kranken mit den Gesunden." },
-      { text: "Beim positiven Ergebnis zählt nur die Zahl der erkannten Kranken, falsche Alarme spielen keine Rolle.", message: "Auch die Gesunden mit positivem Ergebnis gehören zu allen Positiven. Zähle beide Gruppen." },
-      { text: "Der Test erkennt Gesunde schlechter als Kranke, darum steht hier ein kleiner Wert.", message: "Vergleiche die Anzahlen in der Spalte „Test positiv“, nicht die Güte für die beiden Gruppen." },
-    ])], "Vergleiche in der Spalte „Test positiv“ die Zahl der Kranken mit der Zahl der Gesunden.", "Wie viele falsche Alarme entstehen, wenn viele Gesunde getestet werden?", [
+    const s3 = S("Vergleiche mit deiner Vermutung. Warum ist die Wahrscheinlichkeit bei einem positiven Test so viel kleiner als die Trefferquote?", [poolChoice(rng, ["Es gibt viel mehr Gesunde als Kranke, deshalb kommen von ihnen viele falsche Alarme."], [
+      { text: "Ein Teil der Kranken bekommt ein negatives Ergebnis, deshalb fehlen sie unter den Positiven.", message: "Das sind nur wenige Personen. Vergleiche im Bild, wie viele Positive gesund sind." },
+      { text: "Die Trefferquote wird hier auf alle Personen bezogen, deshalb wird der Anteil so klein.", message: "Die Trefferquote gehört nur zu den Kranken. Schau, welche Gruppen unter den Positiven sind." },
+      { text: "Der Test irrt sich bei Gesunden häufiger als bei Kranken, deshalb sind viele falsch.", message: "Vergleiche die Fehlerraten mit den Gruppengrößen. Nicht die Rate allein entscheidet." },
+      { text: "Seltene Krankheiten erkennt ein Test schlechter, deshalb stimmt das Ergebnis oft nicht.", message: "Die Trefferquote bleibt gleich, egal wie selten die Krankheit ist. Schau auf die Zahlen der Gruppen." },
+    ])], "Vergleiche im Bild die Punkte der Kranken mit denen der Gesunden.", "Wie viele falsche Alarme entstehen, wenn viele Gesunde getestet werden?", [
       wl("Viele Gesunde", "Es gibt viel mehr Gesunde als Kranke. Auch wenn nur ein kleiner Anteil der Gesunden fälschlich anschlägt, sind es mehr Personen als die erkannten Kranken."),
     ]);
-    const steps = [s1, s2];
-    steps.push({ ...s3, content: [filled, ...s3.content] });
+    const guess = vermute("Jemand wird positiv getestet. Wie wahrscheinlich ist es, dass diese Person wirklich krank ist?", [`ungefähr ${sens} %`, "ungefähr die Hälfte", "höchstens ein Drittel"],
+      "Bauchgefühl reicht. Gleich rechnest du nach.");
+    const steps = [guess, s1, s2];
+    steps.push({ ...s3, content: [positivFeld(tp, fpn), filled, ...s3.content] });
     if (level === 3) {
       const tp2 = (sens * sens * sick) / 10000, fp2 = (fp * fp * healthy) / 10000;
       const post2 = (100 * tp2) / (tp2 + fp2);
@@ -281,75 +358,135 @@ function testGen(level: 1 | 2 | 3) {
 // ===========================================================================
 // knobel-unabhaengig-tafel: unabhängig oder nur zufällig gleich?
 
-function unabData(rng: Rng) {
-  return retry(() => {
-    const a = pick(rng, [10, 20, 25, 30, 40, 50, 60, 70, 75, 80]), b = pick(rng, [10, 20, 25, 30, 40, 50, 60, 70, 75, 80]);
-    if ((a * b) % 100 !== 0 || a === b) return null;
-    return { a, b, ab: (a * b) / 100 };
-  });
+const zahlen = (n: number, f: (x: number) => boolean) => Array.from({ length: n }, (_, i) => i + 1).filter(f);
+const teil = (d: number) => ({ name: `eine durch ${d} teilbare Zahl`, f: (x: number) => x % d === 0 });
+/** Ereignisse je Würfelgröße n: teilbar, größer als, höchstens */
+const EREIGNISSE = (n: number): { name: string; f: (x: number) => boolean }[] => [
+  ...[2, 3, 4, 5, 6].filter((d) => n % d === 0 && d < n / 2 + 1).map(teil),
+  ...[n / 2, n / 3, n / 4].filter((m) => Number.isInteger(m) && m >= 2).flatMap((m) => [
+    { name: `eine Zahl größer als ${n - m}`, f: (x: number) => x > n - m },
+    { name: `eine Zahl kleiner oder gleich ${m}`, f: (x: number) => x <= m },
+  ]),
+];
+const ggt = (a: number, b: number): number => (b === 0 ? a : ggt(b, a % b));
+const wuerfelText = (n: number, name: string) => text(`Ein fairer Würfel hat die Zahlen 1 bis ${n}. A bedeutet: Es fällt ${name}. B ist ein weiteres Ereignis.`);
+
+/** Ein Ereignis B mit k Zahlen, davon ov aus A */
+const bauB = (rng: Rng, n: number, A: number[], k: number, ov: number): number[] =>
+  [...shuffle(rng, A).slice(0, ov), ...shuffle(rng, zahlen(n, (x) => !A.includes(x))).slice(0, k - ov)].sort((a, b) => a - b);
+const menge = (l: number[]) => `B = {${l.join(", ")}}`;
+
+/**
+ * Sechs Ereignisse B zum Antippen, zwei oder drei davon unabhängig von A. Die Größen sind gemischt, damit weder die Größe
+ * noch die Zahl der Treffer in A verraten, welche passen.
+ */
+function welcheB(rng: Rng, n: number, A: number[]): Extract<Content, { t: "choice" }> {
+  const m = A.length, frei = n - m;
+  const kmin = n / ggt(m, n);
+  const passt: [number, number][] = [], daneben: [number, number][] = [];
+  for (let k = 2; k <= Math.min(9, n - 1); k++) for (let ov = Math.max(0, k - frei); ov <= Math.min(k, m); ov++) {
+    if (ov * n === m * k) passt.push([k, ov]);
+    else if (Math.abs(ov - (m * k) / n) <= 1.01) daneben.push([k, ov]);
+  }
+  const anzahl = pick(rng, [2, 3]);
+  const sizes = shuffle(rng, passt);
+  const rights: string[] = [];
+  for (let i = 0; rights.length < anzahl && i < 60; i++) {
+    const [k, ov] = sizes[i % sizes.length];
+    const t = menge(bauB(rng, n, A, k, ov));
+    if (!rights.includes(t)) rights.push(t);
+  }
+  const wrongs: { text: string; message: string }[] = [];
+  const cand = shuffle(rng, daneben);
+  // zuerst Ereignisse mit derselben Größe wie ein passendes, sonst genügte ein Blick auf die Größe
+  cand.sort((a, b) => Number(b[0] % kmin === 0) - Number(a[0] % kmin === 0));
+  for (let i = 0; wrongs.length < 6 - rights.length && i < 200; i++) {
+    const [k, ov] = i % 2 === 0 ? cand[(i / 2) % cand.length] : cand[cand.length - 1 - (((i - 1) / 2) % cand.length)];
+    const t = menge(bauB(rng, n, A, k, ov));
+    if (!rights.includes(t) && !wrongs.some((w) => w.text === t)) wrongs.push({ text: t, message: `Bei ${t} liegen ${ov} von ${k} Zahlen in A. Vergleiche diesen Anteil mit dem Anteil von A an allen ${n} Zahlen.` });
+  }
+  return mehrfach(rng, rights, wrongs, "Es gibt noch mehr Ereignisse, die passen. Prüfe auch die anderen Größen.");
 }
+
+const liste = (l: number[]) => l.join(", ");
+const zuA = (n: number, A: number[], k: number) => W("Bedingung", "Unabhängig heißt, dass das Produkt stimmt.", `P(A\\cap B)=P(A)\\cdot P(B)=\\frac{${A.length}}{${n}}\\cdot \\frac{${k}}{${n}}`);
 
 function unabGen(level: 1 | 2 | 3) {
   return (rng: Rng): Draft => {
-    const { a, b, ab } = unabData(rng);
-    const g = (v: number, wrong: number | null, msg: string) => N(v, wrong !== null && wrong !== v ? [mr(wrong, msg, 0)] : [], { width: 3, signed: false, unit: "%" });
-    const tableFor = (c: number): Content => tab([[""], ["B"], ["nicht B"], ["zusammen"]], [
-      [["A"], [g(c, Math.min(a, b), "Das wäre der größte mögliche Wert. Bei Unabhängigkeit gilt P(A ∩ B) = P(A) · P(B).")], [g(a - c, null, "")], [`${a} %`]],
-      [["nicht A"], [g(b - c, null, "")], [g(100 - a - b + c, null, "")], [`${100 - a} %`]],
-      [["zusammen"], [`${b} %`], [`${100 - b} %`], ["100 %"]],
-    ]);
-    const intro = text(`Von den Ereignissen A und B ist bekannt: P(A) = ${a} % und P(B) = ${b} %.`);
-    if (level < 3) {
-      const s1 = S("Fülle die Tafel so, dass A und B stochastisch unabhängig sind. Alle Angaben sind in Prozent.", [intro, tableFor(ab)],
-        "Bei Unabhängigkeit gilt P(A ∩ B) = P(A) · P(B). Welches Feld der Tafel ist das? Die übrigen Felder ergeben sich aus den Randsummen.",
-        "Rechne P(A) · P(B) als Produkt der Prozentzahlen, dann durch 100. Die anderen Felder ergeben sich durch Subtraktion von den Randwerten.", [
-          W("Unabhängig", "Bei stochastischer Unabhängigkeit ist P(A ∩ B) das Produkt der Einzelwahrscheinlichkeiten.", `P(A\\cap B)=${a}\\,\\%\\cdot ${b}\\,\\%=${tn(ab)}\\,\\%`),
-          wl("Übrige Felder", "Mit den Randsummen folgen die anderen drei Felder durch Subtraktion."),
+    if (level === 1) {
+      const n = pick(rng, [6, 8, 10]);
+      // A ist immer die Hälfte aller Zahlen, so braucht B mit 3 Zahlen 1,5 Zahlen aus A
+      const halb = [{ name: "eine gerade Zahl", f: (x: number) => x % 2 === 0 }, { name: "eine ungerade Zahl", f: (x: number) => x % 2 === 1 }, { name: `eine Zahl größer als ${n / 2}`, f: (x: number) => x > n / 2 }, { name: `eine Zahl kleiner oder gleich ${n / 2}`, f: (x: number) => x <= n / 2 }, ...(n === 6 ? [{ name: "eine Primzahl", f: (x: number) => x === 2 || x === 3 || x === 5 }] : [])];
+      const ev = pick(rng, halb), A = zahlen(n, ev.f);
+      const h = A.length;
+      const s0 = vermute("Gibt es ein B mit genau 3 Augenzahlen, das von A unabhängig ist?", ["Ja, sicher gibt es so ein B.", "Nein, das geht nicht.", "Nur für bestimmte Ereignisse A."], "Prüfe an einem Beispiel.", [wuerfelText(n, ev.name)]);
+      const s1 = S("Angenommen, B hat 3 Augenzahlen. Wie viele davon müssten zu A gehören, damit A und B unabhängig sind? Du darfst eine Kommazahl eingeben.",
+        [wuerfelText(n, ev.name), text("Anzahl ", N(1.5, [mr(1, `Probiere: Mit 1 Zahl aus A ist P(A ∩ B) = 1/${n}. Vergleiche mit dem Produkt.`, 1), mr(3, "Dann gehören alle Zahlen von B zu A. Vergleiche mit dem Produkt.", 1)], { width: 4, signed: false, decimal: true }))],
+        "Wie groß ist P(A ∩ B) bei Unabhängigkeit?",
+        `Berechne P(A) · P(B). Das ist der Anteil von A ∩ B unter allen ${n} Zahlen.`, [
+          W("Bedingung", "Unabhängig heißt, dass das Produkt stimmt.", `P(A\\cap B)=\\frac{${h}}{${n}}\\cdot \\frac{3}{${n}}=\\frac{3}{${2 * n}}`),
+          W("Anzahl", `Mal ${n} Zahlen.`, `\\frac{3}{${2 * n}}\\cdot ${n}=1{,}5`),
+          wl("Geht nicht", "1,5 Zahlen gibt es nicht. Mit 3 Augenzahlen gibt es also kein solches B."),
         ]);
-      if (level === 1) {
-        const s2 = S("Zwei Ereignisse A und B schließen sich aus, es gilt also P(A ∩ B) = 0. Sind sie unabhängig, wenn P(A) und P(B) beide größer als 0 sind?", [poolChoice(rng, ["Nein, weil P(A) · P(B) positiv ist, P(A ∩ B) aber 0."], [
-          { text: "Ja, weil sich beide Ereignisse ausschließen.", message: "Tritt A ein, kann B nicht mehr eintreten. Das ist die stärkste Art von Beeinflussung." },
-          { text: "Nein, weil unabhängige Ereignisse dieselbe Wahrscheinlichkeit haben müssten.", message: "Unabhängige Ereignisse dürfen verschieden wahrscheinlich sein. Entscheidend ist P(A ∩ B) = P(A) · P(B)." },
-          { text: "Ja, weil sich ausschließende Ereignisse einander nicht beeinflussen.", message: "Tritt A ein, kann B nicht mehr eintreten. Das ist die stärkste Art von Beeinflussung." },
-          { text: "Ja, weil die Schnittmenge leer ist und dort nichts schiefgehen kann.", message: "Eine leere Schnittmenge bedeutet P(A ∩ B) = 0. Bei Unabhängigkeit müsste es aber P(A) · P(B) sein." },
-          { text: "Nein, weil P(A ∩ B) dann gleich P(A) + P(B) sein müsste.", message: "Bei Unabhängigkeit gilt das Produkt, nicht die Summe." },
-          { text: "Das lässt sich nur mit konkreten Zahlen für P(A) und P(B) entscheiden.", message: "Es hängt nicht von den Zahlen ab. Prüfe, ob das Produkt zweier positiver Zahlen 0 sein kann." },
-        ])], "Wie ist P(A ∩ B) bei Unabhängigkeit definiert? Kann ein Produkt zweier positiver Zahlen 0 sein?", "Vergleiche das Produkt zweier positiver Wahrscheinlichkeiten mit 0.", [
-          wl("Ausschließen ist nicht unabhängig", "Schließen sich A und B aus, ist die Wahrscheinlichkeit von A ∩ B gleich 0. Das Produkt zweier positiver Zahlen ist nie 0. Also sind sie abhängig."),
+      const s2 = S("Welche dieser Ereignisse B sind von A unabhängig? Tippe alle an.",
+        [wuerfelText(n, ev.name), welcheB(rng, n, A)],
+        "Schreibe die Zahlen von A auf. Wie viele davon liegen in jedem B?", "Unabhängig heißt: Der Anteil von A innerhalb von B ist so groß wie der Anteil von A an allen Zahlen.", [
+          wl("Zahlen von A", `A = {${liste(A)}}.`),
+          W("Anteil von A", "Diesen Anteil muss auch B haben.", `\\frac{${h}}{${n}}=\\frac{1}{2}`),
+          wl("Prüfen", "Passend ist jedes B, bei dem genau die Hälfte der Zahlen in A liegt, egal wie groß B ist."),
         ]);
-        return { steps: [s1, s2] };
-      }
-      // Stufe 2: nicht unabhängig, mit denselben Randsummen
-      const lo = Math.max(0, a + b - 100), hi = Math.min(a, b);
-      const sol = retry(() => { const v = randInt(rng, lo, hi); return v !== ab ? v : null; });
-      const s2 = S("Gib jetzt einen Wert für P(A ∩ B) an, bei dem A und B nicht unabhängig sind. Die Randsummen bleiben gleich.", [intro, text("P(A ∩ B) = ", N(sol, [mr(ab, "Mit diesem Wert sind A und B unabhängig. Gesucht ist ein Wert, der ihnen nicht entspricht.", 0)], { width: 3, signed: false, accept: `x >= ${lo} and x <= ${hi} and x != ${ab}`, acceptMessage: `Dieser Wert ist nicht möglich oder macht A und B unabhängig. P(A ∩ B) kann höchstens so groß sein wie P(A) und P(B), und die übrigen Felder der Tafel dürfen nicht negativ werden.` }), " %")],
-        "Welcher Wert für P(A ∩ B) würde A und B unabhängig machen? Welche Werte sind überhaupt möglich, wenn alle Felder der Tafel nicht negativ sein sollen?",
-        "P(A ∩ B) darf nicht größer sein als die kleinere der beiden Einzelwahrscheinlichkeiten. Und alle vier Felder der Tafel müssen mindestens 0 sein. Dann wähle einen Wert, der nicht das Produkt ist.", [
-          W("Zulässige Werte", "P(A ∩ B) liegt zwischen dem größeren Wert aus 0 und P(A) + P(B) − 100 % und dem kleineren der beiden Einzelwerte.", `${lo}\\,\\%\\le P(A\\cap B)\\le ${hi}\\,\\%`),
-          W("Unabhängig wäre", "Bei diesem einen Wert wären A und B unabhängig. Jeder andere zulässige Wert gibt abhängige Ereignisse.", `${tn(ab)}\\,\\%`),
-        ]);
-      return { steps: [s1, s2] };
+      return { steps: [s0, s1, s2] };
     }
-    // Stufe 3: P(A) und P(A ∪ B) gegeben, gesucht P(B) bei Unabhängigkeit
-    const u = a + b - ab;
-    const s1 = S("Von A und B kennst du P(A) und P(A ∪ B). Wie groß muss P(B) sein, damit A und B stochastisch unabhängig sind?", [text(`P(A) = ${a} % und P(A ∪ B) = ${u} %.`), text("P(B) = ", N(b, [mr(u - a, "Das wäre P(B) bei sich ausschließenden Ereignissen. Dann gäbe es keine Überschneidung, aber unabhängige Ereignisse mit positiver Wahrscheinlichkeit schneiden sich immer.", 0)], { width: 3, signed: false }), " %")],
-      "Für die Vereinigung gilt P(A ∪ B) = P(A) + P(B) − P(A ∩ B). Was ist P(A ∩ B) bei Unabhängigkeit?",
-      "Ersetze P(A ∩ B) durch das Produkt P(A) · P(B). In der Gleichung bleibt P(B) als einzige Unbekannte. Löse sie nach P(B) auf.", [
-        W("Vereinigung", "Die Vereinigungsformel mit dem Produkt aus der Unabhängigkeit.", `P(A\\cup B)=P(A)+P(B)-P(A)\\cdot P(B)`),
-        W("Zahlen einsetzen", "Rechne in Prozent von 100: Setze P(B) = x.", `${tn(u / 100)}=${tn(a / 100)}+x-${tn(a / 100)}\\cdot x`),
-        W("Auflösen", "Fasse die Glieder mit x zusammen.", `x\\cdot ${tn(1 - a / 100)}=${tn((u - a) / 100)}\\ \\Rightarrow\\ x=${tn(b / 100)}`),
+    if (level === 2) {
+      const { n, ev, A, k, ov } = retry(() => {
+        const n = pick(rng, [12, 16, 18, 20]), ev = pick(rng, EREIGNISSE(n)), A = zahlen(n, ev.f), k = pick(rng, [3, 4, 5, 6, 8, 9]);
+        const ov = (A.length * k) / n;
+        return Number.isInteger(ov) && ov >= 1 && k - ov <= 6 && ov <= 3 ? { n, ev, A, k, ov } : null;
+      });
+      const s0 = vermute(`Beim Würfel mit ${n} Zahlen soll B genau ${k} Zahlen haben. Gibt es ein solches B, das von A unabhängig ist?`, ["Ja, es gibt eins.", "Nein, das geht nicht."], "Denke an das Produkt P(A) · P(B).", [wuerfelText(n, ev.name)]);
+      const s1 = S(`Wie viele der ${k} Zahlen von B müssen zu A gehören?`, [wuerfelText(n, ev.name), text("Anzahl aus A ", N(ov, [mr(k / 2, "Die Hälfte aus A ist nur richtig, wenn A die Hälfte aller Zahlen enthält. Rechne mit P(A).", 1)].filter((m) => m.value !== ov), { width: 3, signed: false }))],
+        "Welcher Anteil aller Zahlen ist A? Welchen Anteil von B muss A dann haben?",
+        "Bei Unabhängigkeit ist der Anteil von A innerhalb von B genauso groß wie der Anteil von A an allen Zahlen.", [
+          zuA(n, A, k),
+          W("Anzahl aus A", `Mal ${n} gerechnet.`, `\\frac{${A.length}}{${n}}\\cdot ${k}=${ov}`),
+        ]);
+      const s2 = S("Welche dieser Ereignisse B sind von A unabhängig? Tippe alle an. Die Größe von B darf jetzt verschieden sein.", [wuerfelText(n, ev.name), welcheB(rng, n, A)],
+        "Schreibe zuerst auf, welche Zahlen zu A gehören.", "Zähle bei jedem B, wie viele Zahlen in A liegen. Vergleiche den Anteil mit dem Anteil von A an allen Zahlen.", [
+          wl("Zahlen von A", `A = {${liste(A)}}.`),
+          W("Anteil von A", "Diesen Anteil muss auch B haben.", `\\frac{${A.length}}{${n}}`),
+        ]);
+      return { steps: [s0, s1, s2] };
+    }
+    // Die Größe von A teilt n nicht: erst der größte gemeinsame Teiler entscheidet
+    const { n, ev, A, m } = retry(() => {
+      const n = pick(rng, [12, 16, 18, 20]), m = randInt(rng, 3, n - 2), t = ggt(m, n);
+      if (t <= 1 || t >= m || n / t > 6) return null;
+      const ev = pick(rng, [{ name: `eine Zahl kleiner oder gleich ${m}`, f: (x: number) => x <= m }, { name: `eine Zahl größer als ${n - m}`, f: (x: number) => x > n - m }]);
+      return { n, ev, A: zahlen(n, ev.f), m };
+    });
+    const g = ggt(m, n), kmin = n / g, anz = g - 1;
+    const prim = pick(rng, [7, 11, 13]), am = randInt(rng, 2, prim - 2);
+    const s1 = S(`Wie klein kann ein Ereignis B sein, das von A unabhängig ist? B soll mindestens eine Zahl enthalten, aber nicht alle ${n}. Gib die kleinste Größe von B an und wie viele verschiedene Größen möglich sind.`,
+      [wuerfelText(n, ev.name), text("kleinste Größe ", N(kmin, [mr(1, "Eine einzelne Zahl gehört ganz zu A oder gar nicht. Prüfe das Produkt.", 0)].filter((x) => x.value !== kmin), { width: 3, signed: false })),
+        text("Anzahl der möglichen Größen ", N(anz, anz !== n - 1 ? [mr(n - 1, "Nicht jede Größe geht. Die Zahl aus A in B muss ganz sein.", 1)] : [], { width: 3, signed: false }))],
+      `A hat ${m} von ${n} Zahlen. Wann ist ${m} mal (Größe von B) durch ${n} teilbar?`,
+      "In B müssen P(A) · |B| Zahlen aus A liegen. Das muss eine ganze Zahl sein. Schreibe die Größen 1, 2, 3, … nacheinander auf.", [
+        W("Ganze Zahl", "Die Zahl der Zahlen aus A in B muss ganz sein.", `\\frac{${m}}{${n}}\\cdot |B|\\ \\text{ganz}`),
+        wl("Größen", `Das ist der Fall, wenn die Größe von B ein Vielfaches von ${kmin} ist. Unter ${n} sind das ${anz} Größen.`),
       ]);
-    const s2 = S("A und B sind stochastisch unabhängig. Gilt das dann auch für A und das Gegenereignis von B?", [poolChoice(rng, ["Ja, denn P(A ∩ nicht B) = P(A) · P(nicht B) lässt sich herleiten."], [
-      { text: "Nein, denn das Gegenereignis von B hängt von B ab.", message: "Das Gegenteil von B ist nicht abhängig von A. Rechne P(A ∩ nicht B) aus und vergleiche mit P(A) · P(nicht B)." },
-      { text: "Nein, denn die Unabhängigkeit von A und B gilt nur für B selbst und niemals für Gegenereignisse oder Vereinigungen.", message: "Die Unabhängigkeit überträgt sich auf die Gegenereignisse. Prüfe es mit der Vierfeldertafel." },
-      { text: "Nein, Unabhängigkeit gilt immer nur für ein Paar von Ereignissen.", message: "Die Unabhängigkeit überträgt sich auf die Gegenereignisse. Prüfe es mit der Vierfeldertafel." },
-      { text: "Ja, aber nur wenn P(A) = P(B) ist.", message: "Die Gleichheit der Wahrscheinlichkeiten spielt keine Rolle. Rechne P(A ∩ nicht B) = P(A) − P(A ∩ B) aus." },
-      { text: "Das hängt von den Wahrscheinlichkeiten von A und B ab.", message: "Es hängt nicht von den Zahlen ab. Das Ergebnis gilt für alle unabhängigen Ereignisse." },
-      { text: "Ja, denn nicht B hat dieselbe Wahrscheinlichkeit wie B.", message: "P(nicht B) = 1 − P(B) ist im Allgemeinen nicht P(B). Der Grund liegt in der Rechnung mit P(A ∩ B)." },
-    ])], "Schreibe P(A ∩ nicht B) mit Hilfe von P(A) und P(A ∩ B) auf. Was weißt du über P(A ∩ B)?", "Setze für P(A ∩ B) das Produkt P(A) · P(B) ein und klammere P(A) aus.", [
-      wl("Gegenereignis", "P(A ∩ nicht B) = P(A) − P(A ∩ B) = P(A) − P(A) · P(B) = P(A) · (1 − P(B)). Das ist P(A) · P(nicht B)."),
-    ]);
-    return { steps: [s1, s2] };
+    const s2 = S("Welche dieser Ereignisse B sind von A unabhängig? Tippe alle an.", [wuerfelText(n, ev.name), welcheB(rng, n, A)],
+      "Welcher Anteil aller Zahlen gehört zu A? Kürze den Bruch.", "Zähle bei jedem B, wie viele Zahlen in A liegen. Der Anteil muss derselbe sein wie bei allen Zahlen.", [
+        wl("Zahlen von A", `A = {${liste(A)}}.`),
+        W("Anteil von A", "Diesen Anteil muss auch B haben.", `\\frac{${m}}{${n}}=\\frac{${m / g}}{${kmin}}`),
+      ]);
+    const s3 = S(`Ein Glücksrad hat ${prim} gleich große Felder. A bedeutet: Es erscheint eines von ${am} bestimmten Feldern. B soll mindestens 1 und höchstens ${prim - 1} Felder haben. Für wie viele dieser Größen kann B von A unabhängig sein?`,
+      [text("Anzahl ", N(0, [mr(1, "Prüfe für eine Größe k, ob der Anteil von A mal k ganz sein kann.", 0), mr(prim - 1, "Bei vielen Größen wäre die Zahl der Felder aus A keine ganze Zahl.", 0)], { width: 3, signed: false }))],
+      `Wann ist ${am} mal k durch ${prim} teilbar?`,
+      `${prim} ist eine Primzahl. Kann ${am} mal k durch ${prim} teilbar sein, wenn k kleiner als ${prim} ist?`, [
+        W("Ganze Zahl", "Die Zahl der Felder aus A in B müsste ganz sein.", `\\frac{${am}}{${prim}}\\cdot k`),
+        wl("Primzahl", `${prim} teilt weder ${am} noch eine Größe k unter ${prim}. Deshalb gibt es keine passende Größe: Nur das leere und das sichere Ereignis sind unabhängig.`),
+      ]);
+    return { steps: [s1, s2, s3] };
   };
 }
 
@@ -360,44 +497,101 @@ const pAllDiff = (d: number, n: number): number => { let p = 1; for (let i = 0; 
 /** kleinste Personenzahl, bei der P(mindestens zwei gleich) über der Schwelle liegt */
 const minPeople = (d: number, thr: number): number => { let n = 1; while (1 - pAllDiff(d, n) <= thr) n++; return n; };
 
+const perz = (v: number) => `${fm(v * 100, 1)} %`;
+const paare = (n: number) => (n * (n - 1)) / 2;
+const OPT = (xs: number[]) => [...new Set(xs)].sort((x, y) => x - y).map((x) => `${x} Personen`);
+
+/** Kurve: Wahrscheinlichkeit für zwei gleiche Geburtstage je Gruppengröße (365 Tage) */
+const kurve = (nMax: number): Content => ({
+  t: "coord", xMax: nMax, yMax: 100, xStep: 5, yStep: 10, xLabelEvery: 10, yLabelEvery: 20, xLabel: "Personen", yLabel: "%",
+  lines: [{ points: Array.from({ length: nMax }, (_, i) => [i + 1, Math.round((1 - pAllDiff(365, i + 1)) * 1000) / 10] as [number, number]), color: "accent" }],
+  hlines: [{ y: 50, label: "50 %" }],
+});
+
+/** Paare-Frage als Auswahl (Begründung) */
+const warumPaare = (rng: Rng, n: number): Content => poolChoice(rng, [`Verglichen werden Paare von Personen, und ${n} Personen bilden schon ${paare(n)} verschiedene Paare.`], [
+  { text: "Geburtstage häufen sich in bestimmten Monaten, darum stimmen viele von ihnen überein.", message: "Hier ist jeder Tag gleich wahrscheinlich. Die Häufung entsteht nicht durch bevorzugte Tage." },
+  { text: "Jede neue Person hat eine gleich große Chance, sodass die Wahrscheinlichkeit gleichmäßig wächst.", message: "Die Kurve wächst nicht gleichmäßig. Zähle, wie viele neue Vergleiche jede Person bringt." },
+  { text: "Die Rechnung mit dem Gegenereignis rundet nach oben und überschätzt darum die Chance.", message: "Das Gegenereignis liefert den genauen Wert. Schau auf die Zahl der Vergleiche." },
+  { text: "Eine Gruppe braucht nur halb so viele Personen wie das Jahr Tage hat, dann ist die Chance groß.", message: "Das Ergebnis liegt viel darunter. Zähle die Vergleiche statt der Personen." },
+]);
+
 function geburtstagGen(level: 1 | 2 | 3) {
   return (rng: Rng): Draft => {
-    const { d, thr } = level === 1 ? { d: pick(rng, [6, 7, 8, 9, 10, 11, 12, 14, 16]), thr: 0.5 }
-      : level === 2 ? retry(() => { const d = pick(rng, [15, 20, 25, 30, 40, 50]); const thr = pick(rng, [0.5, 0.5, 0.6, 0.8]); const n = minPeople(d, thr); return n >= 4 && n <= 12 && Math.abs(1 - pAllDiff(d, n) - thr) > 0.01 && Math.abs(1 - pAllDiff(d, n - 1) - thr) > 0.01 ? { d, thr } : null; })
-        : (() => { const t = pick(rng, [0.5, 0.6, 0.8, 0.9]); return { d: pick(rng, [365, 365, 200, 500, 1000]), thr: t }; })();
-    const n = minPeople(d, thr);
-    const small = [level === 3 ? 4 : 3, 3, 4, 5].find((kk) => safeRound((1 - pAllDiff(d, kk)) * 100, 1)) ?? 3;
-    const pSmall = Math.round((1 - pAllDiff(d, small)) * 1000) / 10;
-    const prod = Array.from({ length: small }, (_, i) => (i === 0 ? "1" : `\\frac{${d - i}}{${d}}`)).join("\\cdot ");
-    const pct = (v: number) => `${fm(v * 100, 1)} %`;
-    const place = pick(rng, ["Auf einem Planeten", "Auf einer Insel", "In einem Märchenreich"]);
-    const intro = text(d === 365 ? pick(rng, ["Das Jahr hat 365 Tage. Jede Person hat mit gleicher Wahrscheinlichkeit an jedem Tag Geburtstag. Schaltjahre bleiben unberücksichtigt.", "Ein Jahr hat 365 Tage. Jede Person hat mit gleicher Wahrscheinlichkeit an jedem Tag Geburtstag, Schaltjahre bleiben unberücksichtigt."]) : `${place} hat das Jahr nur ${d} Tage. Jede Person hat mit gleicher Wahrscheinlichkeit an jedem Tag Geburtstag.`);
-    const s1 = S(`In einer Gruppe sind ${small} Personen. Wie wahrscheinlich ist es, dass mindestens zwei am selben Tag Geburtstag haben? Runde auf eine Dezimale.`,
-      [intro, text("Wahrscheinlichkeit ", N((1 - pAllDiff(d, small)) * 100, [mr(Math.round(pAllDiff(d, small) * 1000) / 10, "Das ist die Wahrscheinlichkeit, dass alle verschieden sind. Gefragt ist das Gegenteil davon.", 1)], { width: 4, signed: false, decimal: true, round: 1 }), " %")],
-      `Rechne mit dem Gegenereignis: alle ${small} haben an verschiedenen Tagen Geburtstag. Wie viele Tage bleiben für ${small === 4 ? "die zweite, die dritte und die vierte" : "die zweite und die dritte"} Person?`,
-      "Multipliziere die Wahrscheinlichkeiten der einzelnen Personen und ziehe das Ergebnis von 1 ab. Die erste Person hat keine Einschränkung.", [
-        W("Gegenereignis", `Das Gegenteil von „mindestens zwei am selben Tag“ ist „alle an verschiedenen Tagen“. Jede weitere Person darf nur auf einen noch nicht gewählten Tag fallen.`, `P(\\text{alle verschieden})=${prod}`),
-        W("Ergebnis", "Von 1 abziehen.", `P=1-${tn(Math.round(pAllDiff(d, small) * 10000) / 10000)}\\approx ${tn(pSmall / 100)}`),
+    if (level === 1) {
+      const d = pick(rng, [6, 7, 8, 9, 10, 11, 12, 14, 16]);
+      const n = minPeople(d, 0.5);
+      const place = pick(rng, ["Auf einem Planeten", "Auf einer Insel", "In einem Märchenreich"]);
+      const intro = text(`${place} hat das Jahr nur ${d} Tage. Jede Person hat mit gleicher Wahrscheinlichkeit an jedem Tag Geburtstag.`);
+      const s0 = vermute(`Wie viele Personen braucht es, damit es wahrscheinlicher ist als nicht, dass zwei am selben Tag Geburtstag haben?`, OPT([n, Math.max(n + 1, Math.ceil(d / 2) + 1), d]), "Bei wie vielen Personen stimmen sicher zwei überein?", [intro]);
+      const prod = `\\frac{${d - 1}}{${d}}\\cdot \\frac{${d - 2}}{${d}}`;
+      const s1 = S("Wie wahrscheinlich ist es, dass bei 3 Personen mindestens zwei am selben Tag Geburtstag haben? Runde auf eine Dezimale.",
+        [intro, text("Wahrscheinlichkeit ", N((1 - pAllDiff(d, 3)) * 100, [mr(Math.round(pAllDiff(d, 3) * 1000) / 10, "Das ist die Wahrscheinlichkeit, dass alle verschieden sind. Gefragt ist das Gegenteil davon.", 1)], { width: 4, signed: false, decimal: true, round: 1 }), " %")],
+        "Rechne mit dem Gegenereignis: alle haben an verschiedenen Tagen Geburtstag.",
+        "Die erste Person hat keine Einschränkung. Wie viele Tage bleiben für die zweite und die dritte?", [
+          W("Gegenereignis", "Alle drei haben an verschiedenen Tagen Geburtstag.", `P(\\text{alle verschieden})=${prod}`),
+          W("Ergebnis", "Von 1 abziehen.", `P=1-${tn(Math.round(pAllDiff(d, 3) * 10000) / 10000)}\\approx ${tn(Math.round((1 - pAllDiff(d, 3)) * 1000) / 1000)}`),
+        ]);
+      const s2 = S("Wie viele Personen müssen mindestens in der Gruppe sein, damit mindestens zwei gleiche Geburtstage wahrscheinlicher sind als nicht?",
+        [intro, text("kleinste Zahl ", N(n, [mr(n - 1, `Bei ${n - 1} Personen sind es erst ${perz(1 - pAllDiff(d, n - 1))}. Das ist noch nicht mehr als 50 %.`, 1), mr(n + 1, "Es geht auch mit weniger. Gesucht ist die kleinste Zahl.", 1)], { width: 3, signed: false }), " Personen")],
+        "Nimm eine Person mehr. Wie ändert sich die Wahrscheinlichkeit, dass alle verschieden sind?",
+        "Multipliziere mit dem nächsten Bruch, bis die Wahrscheinlichkeit für „alle verschieden“ unter 50 % fällt.", [
+          W("Rechenweg", "Mit jeder Person kommt ein Faktor dazu.", `P(\\text{alle verschieden})=\\frac{${d}}{${d}}\\cdot \\frac{${d - 1}}{${d}}\\cdot \\ldots`),
+          wl("Ergebnis", `Bei ${n - 1} Personen sind es ${perz(1 - pAllDiff(d, n - 1))}, bei ${n} Personen ${perz(1 - pAllDiff(d, n))}.`),
+        ]);
+      const s3 = S("Vergleiche mit deiner Vermutung. Warum reichen so wenige Personen?", [warumPaare(rng, n)],
+        `Wie viele Paare kann man aus ${n} Personen bilden?`, "Jedes Paar könnte am selben Tag Geburtstag haben. Wie schnell wächst die Zahl der Paare?", [
+          wl("Paare", `Bei ${n} Personen gibt es ${n} · ${n - 1} : 2 = ${paare(n)} Paare. Jedes Paar kann übereinstimmen.`),
+        ]);
+      return { steps: [s0, s1, s2, s3] };
+    }
+    const jahr = text("Ein Jahr hat 365 Tage. Jede Person hat mit gleicher Wahrscheinlichkeit an jedem Tag Geburtstag, Schaltjahre bleiben unberücksichtigt.");
+    if (level === 2) {
+      const thr = pick(rng, [0.25, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99]);
+      const n = minPeople(365, thr), n0 = n - randInt(rng, 2, 4);
+      const s0 = vermute(`Wie viele Personen braucht es, damit zwei am selben Tag Geburtstag haben, mit einer Wahrscheinlichkeit von mehr als ${fm(thr * 100, 0)} %?`, OPT([n, 100, 183, Math.round(365 * thr)]), "Bedenke: 366 Personen wären ganz sicher.", [jahr]);
+      const p0 = Math.round(pAllDiff(365, n0) * 10000) / 10000;
+      const s1 = S(`Für ${n0} Personen ist schon bekannt, dass alle mit der Wahrscheinlichkeit ${fm(p0, 4)} verschieden sind. Rechne weiter: Ab wie vielen Personen ist die Wahrscheinlichkeit für zwei gleiche Geburtstage größer als ${fm(thr * 100, 0)} %?`,
+        [jahr, text("kleinste Zahl ", N(n, [mr(n - 1, `Bei ${n - 1} Personen sind es erst ${perz(1 - pAllDiff(365, n - 1))}.`, 1), mr(n + 1, "Es geht auch mit weniger. Gesucht ist die kleinste Zahl.", 1)], { width: 3, signed: false }), " Personen")],
+        "Welcher Faktor kommt mit der nächsten Person dazu?", `Die nächste Person hat noch 365 − ${n0} freie Tage. Multipliziere und vergleiche mit ${fm(1 - thr, 2)}.`, [
+          W("Nächster Faktor", "Mit jeder Person wird die Zahl der freien Tage kleiner.", `P_{${n0 + 1}}=${tn(p0)}\\cdot \\frac{${365 - n0}}{365}`),
+          wl("Ergebnis", `Bei ${n - 1} Personen sind es ${perz(1 - pAllDiff(365, n - 1))}, bei ${n} Personen ${perz(1 - pAllDiff(365, n))}.`),
+        ]);
+      const s2 = S(`Wie viele Paare von Personen gibt es bei ${n} Personen?`, [text("Anzahl Paare ", N(paare(n), [mr(n * n, "Ein Paar aus derselben Person zählt nicht, und A mit B ist dasselbe Paar wie B mit A.", 0), mr(n * (n - 1), "Jedes Paar hast du doppelt gezählt.", 0)], { width: 5, signed: false }))],
+        "Jede Person kann mit jeder anderen ein Paar bilden.", "Zähle, wie viele Partner jede Person hat, und überlege, wie oft dabei jedes Paar vorkommt.", [
+          W("Paare", "Jede Person hat n − 1 Partner, jedes Paar wird dabei zweimal gezählt.", `\\frac{${n}\\cdot ${n - 1}}{2}=${paare(n)}`),
+        ]);
+      const s3 = S("Vergleiche mit deiner Vermutung. Warum reichen so wenige Personen?", [kurve(60), warumPaare(rng, n)],
+        `Wie viele Vergleiche gibt es bei ${n} Personen?`, "Jedes Paar könnte am selben Tag Geburtstag haben.", [
+          wl("Paare", `Bei ${n} Personen gibt es ${paare(n)} Paare. Jedes Paar kann übereinstimmen, darum wächst die Wahrscheinlichkeit schnell.`),
+        ]);
+      return { steps: [s0, s1, s2, s3] };
+    }
+    const d = pick(rng, [365, 365, 365, 100, 150, 200, 250, 300, 500, 700, 1000]);
+    const nAny = minPeople(d, 0.5);
+    const nSelf = Math.ceil(Math.log(0.5) / Math.log(1 - 1 / d));
+    const intro = text(d === 365 ? "Ein Jahr hat 365 Tage. Jeder Tag ist als Geburtstag gleich wahrscheinlich." : `Auf einem Planeten hat das Jahr ${d} Tage. Jeder Tag ist als Geburtstag gleich wahrscheinlich.`);
+    const s0 = vermute(`Schon bei ${nAny} Personen haben mit mehr als 50 % Wahrscheinlichkeit zwei am selben Tag Geburtstag. Wie viele andere Personen braucht es, damit mit mehr als 50 % jemand am selben Tag wie du Geburtstag hat?`, OPT([nAny, Math.round(d / 2), nSelf, d]), "Jetzt ist ein bestimmter Tag festgelegt.", [intro]);
+    const s1 = S("Berechne die kleinste Zahl anderer Personen, bei der das mit mehr als 50 % passiert.",
+      [intro, text("kleinste Zahl ", N(nSelf, [mr(nAny, "Das gilt für irgendein Paar. Jetzt zählt nur dein eigener Geburtstag.", 0), mr(Math.round(d / 2), "Die Hälfte der Tage reicht nicht, weil manche Personen denselben Tag haben.", 0), mr(nSelf - 1, "Mit dieser Zahl sind es noch nicht mehr als 50 %.", 0)].filter((x) => x.value !== nSelf), { width: 4, signed: false }), " Personen")],
+      "Wie wahrscheinlich ist es, dass eine andere Person nicht an deinem Tag Geburtstag hat?", "Löse (Wahrscheinlichkeit für „nicht an deinem Tag“) hoch n ist kleiner als 0,5 mit dem Logarithmus.", [
+        W("Gegenereignis", "Keine der n anderen Personen hat an deinem Tag Geburtstag.", `\\left(\\frac{${d - 1}}{${d}}\\right)^{n}<0{,}5`),
+        W("Logarithmus", "Der Logarithmus holt n aus dem Exponenten.", `n>\\frac{\\ln 0{,}5}{\\ln \\frac{${d - 1}}{${d}}}\\approx ${tn(Math.round((Math.log(0.5) / Math.log(1 - 1 / d)) * 10) / 10)}`),
+        wl("Ergebnis", `Man braucht ${nSelf} andere Personen.`),
       ]);
-    const nGap = N(n, [mr(n - 1, `Bei ${n - 1} Personen sind es erst ${pct(1 - pAllDiff(d, n - 1))}. Das reicht noch nicht über ${fm(thr * 100, 0)} %.`, 1), mr(n + 1, `Mit ${n + 1} Personen geht es, aber es geht auch mit weniger. Gesucht ist die kleinste Zahl.`, 1)], { width: 3, signed: false });
-    const s2 = S(`Wie viele Personen müssen mindestens in der Gruppe sein, damit die Wahrscheinlichkeit für mindestens zwei gleiche Geburtstage größer als ${fm(thr * 100, 0)} % ist? Du darfst den Taschenrechner nutzen.`,
-      [intro, text("kleinste Zahl ", nGap, " Personen")],
-      "Probiere nacheinander größere Gruppen. Die Wahrscheinlichkeit des Gegenereignisses sinkt mit jeder zusätzlichen Person. Ab wann ist sie kleiner als " + fm((1 - thr) * 100, 0) + " %?",
-      "Rechne das Produkt für verschiedene Personenzahlen aus. Bei welcher Zahl springt die Wahrscheinlichkeit über die Schwelle?", [
-        W("Rechenweg", "Mit jeder Person kommt ein Faktor dazu. Das Produkt sinkt.", `P(\\text{alle verschieden})=\\frac{${d}}{${d}}\\cdot \\frac{${d - 1}}{${d}}\\cdot \\ldots`),
-        wl("Ergebnis", `Bei ${n - 1} Personen ist P(mindestens zwei gleich) = ${pct(1 - pAllDiff(d, n - 1))}, bei ${n} Personen ${pct(1 - pAllDiff(d, n))}. Erst ${n} Personen überschreiten die Schwelle.`),
+    const s2 = S(`Wie viele Paare von Personen gibt es in einer Gruppe von ${nAny} Personen?`, [text("Anzahl Paare ", N(paare(nAny), [mr(nAny * (nAny - 1), "Jedes Paar hast du doppelt gezählt.", 0)], { width: 4, signed: false }))],
+      "Jede Person bildet mit jeder anderen ein Paar.", "Zähle die Partner jeder Person. Wie oft kommt dabei jedes Paar vor?", [
+        W("Paare", "Jedes Paar nur einmal.", `\\frac{${nAny}\\cdot ${nAny - 1}}{2}=${paare(nAny)}`),
       ]);
-    const pairs = (n * (n - 1)) / 2;
-    const s3 = S("Warum kommt es schon bei so wenigen Personen zu einer Übereinstimmung?", [poolChoice(rng, [`Verglichen werden Paare, nicht Personen: Bei ${n} Personen sind es ${pairs} Paare.`], [
-      { text: "Geburtstage häufen sich in bestimmten Monaten, deshalb stimmen viele überein.", message: "Hier ist jeder Tag gleich wahrscheinlich. Die Häufung entsteht nicht durch bevorzugte Tage." },
-      { text: "Jede neue Person hat nur noch die halbe Chance, mit einer anderen übereinzustimmen.", message: "Mit jeder neuen Person kommen mehr Vergleiche dazu, nicht weniger. Zähle die Paare." },
-      { text: "Bei jeder Gruppengröße ist die Wahrscheinlichkeit für eine Übereinstimmung gleich hoch.", message: "Die Wahrscheinlichkeit wächst mit jeder Person. Vergleiche deine Ergebnisse für verschiedene Gruppengrößen." },
-      { text: "Das Gegenereignis „alle verschieden“ wird mit jeder Person genau um 1 % kleiner.", message: "Die Abnahme ist nicht gleichmäßig. Jede Person bringt einen anderen Faktor ins Produkt." },
-      { text: "Die Rechnung mit dem Gegenereignis überschätzt die Wahrscheinlichkeit.", message: "Das Gegenereignis liefert den genauen Wert. Der Grund liegt in der Zahl der Paare." },
-    ])], "Wie viele Paare gibt es bei " + n + " Personen? Vergleiche das mit der Zahl der Personen.", "Jedes Paar könnte am selben Tag Geburtstag haben. Wie schnell wächst die Zahl der Paare?", [
-      wl("Paare", `Bei ${n} Personen gibt es ${n}·${n - 1}/2 = ${pairs} Paare. Jedes Paar kann übereinstimmen, darum wächst die Wahrscheinlichkeit schnell.`),
+    const s3 = S(`Warum braucht man für deinen Tag ${nSelf} Personen, aber für irgendein Paar nur ${nAny}?`, [poolChoice(rng, ["Bei deinem Tag zählt nur jedes Paar mit dir, sonst zählen alle Paare der Gruppe."], [
+      { text: "Bei deinem Tag ist jede Person weniger wahrscheinlich, weil du schon an einem Tag geboren bist.", message: "Jede Person hat für deinen Tag dieselbe Chance. Zähle, welche Paare zählen." },
+      { text: "Bei irgendeinem Paar darf man einzelne Personen mehrfach zählen, bei dir nicht.", message: "Doppelt gezählt wird nicht. Vergleiche die Zahl der Paare, die überhaupt treffen können." },
+      { text: "Bei deinem Tag muss der Treffer früher kommen, weil der Tag von Anfang an festliegt.", message: "Die Reihenfolge spielt keine Rolle. Vergleiche, wie viele Paare es jeweils gibt." },
+      { text: "Bei irgendeinem Paar hilft die Häufung in manchen Monaten, bei dir aber nicht.", message: "Alle Tage sind gleich wahrscheinlich. Zähle stattdessen die Paare." },
+    ])], "Welche Paare können bei deinem Tag zu einem Treffer führen?", "Mit dir bildet jede der anderen Personen genau ein Paar.", [
+      wl("Paare", `Mit dir bildet jede der ${nSelf} Personen genau ein Paar, das sind ${nSelf} Vergleiche. In einer Gruppe von ${nAny} Personen gibt es schon ${paare(nAny)} Paare. Beide Zahlen sind ähnlich groß.`),
     ]);
-    return { steps: [s1, s2, s3] };
+    return { steps: [s0, s1, s2, s3] };
   };
 }
 

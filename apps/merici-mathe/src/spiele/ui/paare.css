@@ -1,45 +1,270 @@
-/* Paare finden (Memory): Karten, Graph, Bruchbild, Waage. Farben nur aus den Variablen der App (hell und dunkel). */
-.pa { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 920px; }
-.pa-karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--pa-min, 140px), 1fr)); gap: 10px; }
+/* Paare finden (Memory): Bühne (Leuchtturm, Sternenhimmel, Schatztruhe), drehende Karten, Graph, Bruchbild, Waage.
+   Flächen aus den Variablen der App (hell und dunkel); die Bühnen sind eigene Nachtbilder mit festen Farben. */
+.pa { --kh: 128px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; width: 100%; max-width: 920px; }
+.pa-seite { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pa-stand { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; margin: 0; padding: 6px 10px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.pa-stand strong { color: var(--ink); font-size: 1rem; }
+.pa-gold, .pa-gold strong { color: #b7791f; font-weight: 800; }
+@media (prefers-color-scheme: dark) { .pa-gold, .pa-gold strong { color: #ffd166; } }
+.pa-rekord { flex-basis: 100%; font-size: .85rem; }
+.pa-ernte { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; border-radius: 14px; border: 2px solid #d99a1f; background: color-mix(in srgb, #ffd166 18%, var(--surface)); text-align: center; line-height: 1.35; animation: pa-neu .4s ease-out; }
+.pa-ernte p { margin: 0; }
+.pa-ernte-titel { font-size: 1.2rem; font-weight: 800; }
+.pa-ernte-gold { font-size: 1.45rem; line-height: 1; color: var(--muted); white-space: nowrap; letter-spacing: -.04em; }
+.pa-ernte-gold span { display: inline-block; }
+.pa-ernte-gold .voll { color: #d99a1f; animation: pa-stern .45s cubic-bezier(.2, 1.7, .4, 1) backwards; }
+@keyframes pa-stern { from { transform: scale(0) rotate(-120deg); } }
+.pa-ernte .button { min-height: 48px; min-width: 10em; }
+.pa-info { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pa-auftrag { margin: 0; padding: 4px 4px 0; font-weight: 700; line-height: 1.4; }
+.pa .sm-meldung { font-size: .98rem; }
+.pa-weiter { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--muted); font: inherit; font-size: .92rem; text-decoration: underline; cursor: pointer; }
+.pa-sammlung { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pa-sammlung li { padding: 4px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line-strong); border-left: 7px solid var(--farbe); animation: pa-neu .4s ease-out; }
+@keyframes pa-neu { from { transform: scale(.5); opacity: 0; } }
 
-.pa-karte { display: grid; position: relative; aspect-ratio: 1.2 / 1; min-height: 104px; padding: 0; border-radius: 14px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.pa-karte:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.pa-nr { position: absolute; top: 3px; left: 7px; z-index: 1; font-size: 0.78rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
-.pa-rueck, .pa-vorn { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; }
-.pa-rueck { background: repeating-linear-gradient(45deg, var(--accent-soft) 0 10px, var(--surface-2) 10px 20px); color: var(--accent-strong); font-size: 2.2rem; font-weight: 800; }
-.pa-vorn { visibility: hidden; padding: 6px; }
+/* ---- Karten ---- */
+.pa-karten { display: grid; grid-template-columns: repeat(var(--sp-hoch, 4), minmax(0, 1fr)); grid-auto-rows: var(--kh); gap: 10px; align-content: start; min-width: 0; }
+.pa .pa-karten > .pa-karte { display: block; position: relative; height: auto; min-height: 0; aspect-ratio: auto; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; perspective: 800px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.pa-karte:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 14px; }
+.pa-dreh { position: absolute; inset: 0; display: block; transform-style: preserve-3d; transition: transform .42s cubic-bezier(.3, 1.25, .5, 1); animation: pa-legen .35s ease-out backwards; }
+@keyframes pa-legen { from { opacity: 0; translate: 0 -14px; } }
+.pa-karte:not(.offen):active .pa-dreh { scale: .96; }
+.pa-karte.offen .pa-dreh { transform: rotateY(180deg); }
+.pa-rueck, .pa-vorn { position: absolute; inset: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: 14px; -webkit-backface-visibility: hidden; backface-visibility: hidden; container-type: inline-size; }
+.pa-karte { --k: #2563ab; }
+.pa-s-bruch, .pa-s-tabelle, .pa-s-waage, .pa-s-schritt { --k: #1f7a55; }
+.pa-s-dezimal, .pa-s-graph, .pa-s-gleichung { --k: #6f45a3; }
+.pa-s-prozent, .pa-s-term, .pa-s-loesung { --k: #a85217; }
+.pa-rueck { flex-direction: column; gap: 4px; color: #fff; border: 3px solid color-mix(in srgb, var(--k) 45%, #fff); box-shadow: 0 3px 0 rgb(0 0 0 / .22);
+  background: radial-gradient(circle at 50% 42%, rgb(255 255 255 / .2) 0 24%, transparent 25%), repeating-linear-gradient(45deg, rgb(255 255 255 / .09) 0 7px, transparent 7px 14px), var(--k); }
+.pa-art { font-size: .95rem; font-weight: 800; line-height: 1.1; }
+.pa-zeichen { width: min(48px, 42%); height: auto; max-height: 52%; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.pa-zeichen .voll { fill: #fff; }
+.pa-zeichen text { fill: #fff; stroke: none; font-size: 15px; font-weight: 800; text-anchor: middle; }
+.pa-zeichen text.gross { font-size: 27px; }
+.pa-nr { position: absolute; top: 3px; left: 8px; z-index: 1; font-size: .78rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
+.pa-rueck .pa-nr { color: rgb(255 255 255 / .85); }
+.pa-vorn { transform: rotateY(180deg); visibility: hidden; transition: visibility 0s linear .2s; padding: 10px 6px 4px; min-width: 0; background: var(--surface); border: 2px solid var(--line-strong); border-top: 6px solid var(--k); }
+.pa-rueck { transition: visibility 0s linear .2s; }
+.pa-karte.offen .pa-vorn { visibility: visible; }
 .pa-karte.offen .pa-rueck { visibility: hidden; }
-.pa-karte.offen .pa-vorn { visibility: visible; animation: pa-auf 0.26s ease-out; }
-.pa-karte.gefunden { border-color: var(--good); background: var(--good-soft); cursor: default; }
-.pa-karte.fehl { border-color: var(--bad); background: var(--bad-soft); }
-.pa-karte.zeigen { border-style: dashed; cursor: default; }
-@keyframes pa-auf { from { transform: scaleX(0.15); } to { transform: scaleX(1); } }
-@media (prefers-reduced-motion: reduce) { .pa-karte.offen .pa-vorn { animation: none; } }
+.pa-karte.gefunden { cursor: default; }
+.pa-karte.gefunden .pa-vorn { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, var(--surface)); box-shadow: 0 0 0 1px var(--good); }
+.pa-karte.fehl .pa-vorn { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, var(--surface)); }
+.pa-karte.fehl { animation: pa-wackeln .4s ease-in-out .25s; }
+.pa-karte.zeigen { cursor: default; }
+.pa-karte.zeigen .pa-vorn { border-style: dashed; }
+@keyframes pa-wackeln { 25% { translate: -6px 0; } 50% { translate: 5px 0; } 75% { translate: -3px 0; } }
+.pa-flug { position: fixed; z-index: 250; pointer-events: none; border-radius: 14px; background: color-mix(in srgb, #ffd166 70%, #fff); border: 3px solid #d99a1f; }
 
-.pa-text { font-size: 1rem; line-height: 1.35; text-align: center; hyphens: none; -webkit-hyphens: none; overflow-wrap: anywhere; }
-.pa-text.kurz { font-size: 1.55rem; font-weight: 600; }
-.pa-tab { border-collapse: collapse; font-size: 0.98rem; font-variant-numeric: tabular-nums; }
-.pa-tab th, .pa-tab td { padding: 2px 12px; text-align: center; border-bottom: 1px solid var(--line); }
+.pa-text { font-size: clamp(.9rem, 9.4cqi, 1.45rem); line-height: 1.3; text-align: center; hyphens: none; -webkit-hyphens: none; overflow-wrap: anywhere; }
+.pa-text.satz { font-size: clamp(.9rem, 10.4cqi, 1.2rem); line-height: 1.18; padding-top: 4px; text-wrap: balance; }
+.pa-text.mittel { font-size: clamp(.95rem, 12cqi, 1.6rem); font-weight: 600; white-space: nowrap; }
+.pa-text.kurz { font-size: clamp(1.4rem, 22cqi, 2.4rem); font-weight: 600; }
+.pa-text.bruch { font-size: clamp(1.6rem, 26cqi, 2.4rem); font-weight: 600; line-height: 1.1; }
+/* lange Gleichungen: linke Seite oben, „= rechte Seite“ darunter */
+.pa-text.zwei { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: clamp(1.05rem, 13cqi, 1.7rem); font-weight: 600; white-space: nowrap; line-height: 1.2; }
+.pa-text.zwei.lang { font-size: clamp(.95rem, 11.6cqi, 1.6rem); }
+.pa-text .katex { font-size: 1.08em; }
+/* Die Tabelle richtet sich nach der Kartenhöhe (der Spielrahmen setzt sie am Tablet fest): außerhalb des Flusses, Schrift in cqh */
+.pa-tabfeld { position: absolute; inset: 4px; display: flex; align-items: center; justify-content: center; container-type: size; }
+.pa-tab { border-collapse: collapse; font-size: min(0.98rem, 11.5cqh); line-height: 1.3; font-variant-numeric: tabular-nums; }
+.pa-tab th, .pa-tab td { padding: 0.1em 12px; text-align: center; border-bottom: 1px solid var(--line); }
 .pa-tab th { background: var(--surface-2); font-style: italic; }
-.pa-svg { display: block; width: 100%; height: auto; max-height: 100%; }
+/* Bilder füllen die Karte, ohne sie zu vergrößern: außerhalb des Flusses, das SVG passt sich samt Seitenverhältnis ein */
+.pa-svg { display: block; position: absolute; top: 8px; left: 8px; width: calc(100% - 16px); height: calc(100% - 16px); }
 
+.pa-svg.pa-waage { left: 2px; width: calc(100% - 4px); }
 .pa-raster { stroke: var(--line); stroke-width: 0.7; }
 .pa-achse { stroke: var(--ink); stroke-width: 1.2; }
-.pa-tick { fill: var(--muted); font-size: 13px; }
+.pa-tick { fill: var(--muted); font-size: 16px; font-weight: 600; }
 .pa-achsname { fill: var(--ink); font-size: 14px; font-style: italic; }
 .pa-kurve { stroke: var(--accent-2); stroke-width: 2.2; stroke-linecap: round; }
 .pa-punkt { fill: var(--accent-2); stroke: var(--surface); stroke-width: 1; }
 .pa-teil { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
 .pa-teil.voll { fill: var(--accent); }
 
-.pw-balken { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+.pw-balken { stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
 .pw-saeule { stroke: var(--ink); stroke-width: 5; }
 .pw-fuss { fill: var(--ink); }
 .pw-gelenk { fill: var(--surface); stroke: var(--ink); stroke-width: 3; }
 .pw-seil { stroke: var(--muted); stroke-width: 1.2; }
 .pw-platte { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
-.pw-sack { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
-.pw-x { fill: var(--accent-strong); font-size: 21px; font-style: italic; font-weight: 700; font-family: Georgia, "Times New Roman", serif; }
+.pw-sack { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; }
+.pw-x { fill: var(--accent-strong); font-size: 30px; font-style: italic; font-weight: 700; font-family: Georgia, "Times New Roman", serif; }
 .pw-gew { fill: var(--surface-2); stroke: var(--ink); stroke-width: 2; }
-.pw-zahl { fill: var(--ink); font-size: 19px; font-weight: 700; }
-.pw-buendel { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 4 3; }
+.pw-zahl { fill: var(--ink); font-size: 28px; font-weight: 800; }
+.pw-buendel { fill: color-mix(in srgb, #ffb020 30%, var(--surface)); stroke: #b7791f; stroke-width: 2.5; }
+
+/* ---- Bühnen ---- */
+.pa-buehne { min-width: 0; min-height: 0; display: flex; justify-content: center; }
+.pb { display: block; width: 100%; height: auto; border-radius: 16px; user-select: none; -webkit-user-select: none; }
+.pb text { font-family: inherit; }
+.pb-nacht { fill: #13264a; }
+.pb-funkel { fill: #fff; animation: pb-funkel 3s ease-in-out infinite; }
+@keyframes pb-funkel { 50% { opacity: .2; } }
+/* Leuchtturm */
+.pb-meer { fill: #1d6f9f; }
+.pb-meer.zwei { fill: #2a8cba; }
+.pb-fels { fill: #6d6a73; }
+.pb-mauer { fill: #f4efe6; }
+.pb-band { fill: #d9645c; }
+.pb-galerie, .pb-dach { fill: #8a2f2c; }
+.pb-lampe { fill: #6b7690; transition: fill .4s; }
+.pb-turm.fertig .pb-lampe { fill: #ffe27a; }
+.pb-strahlen { fill: #ffe08a; opacity: 0; transform-origin: 76px 46px; }
+.pb-turm.fertig .pb-strahlen { animation: pb-licht 1.3s ease-in-out infinite alternate; opacity: .55; }
+@keyframes pb-licht { from { transform: scaleX(1); } to { transform: scaleX(.15); } }
+.pb-marke, .pb-leiste { stroke: #cfe0ff; stroke-width: 2; }
+.pb-grenze { fill: #fff; font-size: 18px; font-weight: 800; }
+.pb-fenster { animation: pb-zuenden .6s ease-out; }
+@keyframes pb-zuenden { from { opacity: 0; } 40% { filter: brightness(1.8); } }
+.pb-zeiger { stroke: #9ecbff; stroke-width: 1.5; }
+.pb-luke { fill: #9ecbff; stroke: #1b2440; stroke-width: 2; }
+.pb-schild { fill: #fff; stroke: #9ecbff; stroke-width: 2; }
+.pb-bruch { fill: #152040; font-size: 13.5px; font-weight: 800; }
+.pb-strich { stroke: #152040; stroke-width: 1.6; }
+.pb-zusatz { fill: #152040; font-size: 14px; font-weight: 700; }
+.pb-fenster.gold .pb-luke { fill: #ffd166; }
+.pb-fenster.gold .pb-schild { fill: #fff2c2; stroke: #f0b429; }
+.pb-turm .pb-stern { fill: #ffd166; }
+/* Sternenhimmel */
+.pb-himmel .pb-nacht { fill: #10163a; }
+.pb-raster { stroke: rgb(255 255 255 / .16); stroke-width: 1; }
+.pb-achse { stroke: #e8ecff; stroke-width: 1.8; fill: none; }
+.pb-tick { fill: #e8ecff; font-size: 15px; font-weight: 700; }
+.pb-linie, .pb-glut { fill: none; stroke-linecap: round; stroke-dasharray: 1 1; animation: pb-ziehen .9s ease-out .5s backwards; }
+.pb-linie { stroke-width: 3.2; }
+.pb-glut { stroke-width: 10; opacity: .22; }
+@keyframes pb-ziehen { from { stroke-dashoffset: 1; } }
+.pb-himmel .pb-stern { stroke: #10163a; stroke-width: 1; animation: pb-stern .5s cubic-bezier(.2, 1.6, .4, 1); transform-box: fill-box; transform-origin: center; }
+@keyframes pb-stern { from { transform: scale(0) rotate(-90deg); } }
+.pb-himmel.fertig .pb-glut { animation: pb-leuchten 1s ease-in-out infinite alternate; }
+@keyframes pb-leuchten { from { opacity: .15; } to { opacity: .6; } }
+.pb-schnuppe { stroke: #fff6c9; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 36 200; animation: pb-schnuppe 1.4s ease-in infinite; }
+@keyframes pb-schnuppe { from { stroke-dashoffset: 36; } to { stroke-dashoffset: -100; } }
+.pb-feuer { fill: none; stroke-width: 3.5; stroke-linecap: round; transform-box: fill-box; transform-origin: center; animation: pb-feuer 1.5s ease-out infinite backwards; }
+@keyframes pb-feuer { from { transform: scale(.1); opacity: 1; } 70% { opacity: 1; } to { transform: scale(1.15); opacity: 0; } }
+.pb-sternbild { fill: none; stroke: #ffd166; stroke-width: 2.5; stroke-dasharray: 1 1; animation: pb-ziehen 1.4s ease-out .3s backwards; }
+.pb-juwel { stroke: #3a2a20; stroke-width: 2; }
+.pb-krone { fill: #ffd166; stroke: #8a5a06; stroke-width: 3; stroke-linejoin: round; animation: pb-zuenden .8s ease-out .6s backwards; }
+/* Schatztruhe und Waage */
+.pb-keller { fill: #3a2a20; }
+.pb-saeule, .pb-balken { stroke: #e8dccb; stroke-width: 6; stroke-linecap: round; fill: none; }
+.pb-balken { transition: all .6s cubic-bezier(.3, 1.6, .5, 1); }
+.pb-gelenk { fill: #f0c25a; }
+.pb-schale { transition: transform .6s cubic-bezier(.3, 1.6, .5, 1); }
+.pb-seil { stroke: #c9b79c; stroke-width: 1.6; fill: none; }
+.pb-teller { fill: #c9b79c; }
+.pb-karton { fill: #fff; stroke: #f0c25a; stroke-width: 2; }
+.pb-term { fill: #241a12; font-size: 17px; font-weight: 800; }
+.pb-seite { fill: #e8dccb; font-size: 12px; font-weight: 700; }
+.pb-probe { fill: #ffd166; font-size: 16px; font-weight: 800; }
+.pb-kiste { fill: #b9702a; stroke: #6e3f15; stroke-width: 3; }
+.pb-deckel path { fill: #a4622a; stroke: #6e3f15; stroke-width: 3; }
+.pb-deckel .pb-beschlag, .pb-beschlag { stroke: #f0c25a; stroke-width: 7; fill: none; }
+.pb-deckel { transition: transform .8s cubic-bezier(.3, 1.4, .5, 1) .2s; }
+.pb-gold circle { fill: #ffd166; stroke: #b98a1d; stroke-width: 2; }
+.pb-schein { fill: #ffd166; opacity: 0; transition: opacity .8s; }
+.pb-tresor.fertig .pb-deckel { transform: translateY(-34px); }
+.pb-tresor.fertig .pb-schein { opacity: .5; }
+.pb-schloss { fill: #cfd3da; stroke: #4a4f5a; stroke-width: 2; }
+.pb-schloss .pb-buegel { fill: none; stroke: #cfd3da; stroke-width: 4; transition: transform .35s cubic-bezier(.3, 1.8, .5, 1) .7s; }
+.pb-schloss.auf { fill: #7fd6a4; stroke: #14452c; }
+.pb-schloss.auf .pb-buegel { stroke: #7fd6a4; transform: translate(9px, -6px) rotate(24deg); }
+.pb-schloss.gold { fill: #ffd166; stroke: #6e4b06; }
+.pb-schloss.gold .pb-buegel { stroke: #ffd166; }
+
+/* ---- Punktebalken, Modus und Duell ---- */
+.pa-balken { position: relative; flex-basis: 100%; height: 10px; margin: 6px 0; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); }
+.pa-balken i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: #d99a1f; transition: width .6s cubic-bezier(.3, 1.4, .5, 1); }
+.pa-balken b { position: absolute; top: 50%; translate: -50% -55%; font-size: 1.15rem; line-height: 1; color: var(--muted); }
+.pa-balken.voll b { color: #d99a1f; }
+.pa-modus { display: flex; gap: 8px; }
+.pa-modus .button { flex: 1; min-height: 48px; }
+.pa-modus .button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); font-weight: 800; }
+.pa-duell { flex-wrap: nowrap; gap: 8px; }
+.pa-team { flex: 1; padding: 8px 6px; border-radius: 10px; border: 3px solid transparent; text-align: center; color: var(--ink); }
+.pa-team.t0 { background: color-mix(in srgb, #2f7de1 18%, var(--surface)); }
+.pa-team.t1 { background: color-mix(in srgb, #e8791e 20%, var(--surface)); }
+.pa-team.t0.dran { border-color: #2f7de1; }
+.pa-team.t1.dran { border-color: #e8791e; }
+
+/* ---- Zug auf der großen Bühne ---- */
+.pz-decke { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 12px; box-sizing: border-box; background: rgb(8 12 30 / .72); animation: pa-blende .25s ease-out; }
+@keyframes pa-blende { from { opacity: 0; } }
+.pz { box-sizing: border-box; width: min(720px, 100%); max-height: 100%; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; justify-items: center; padding: 16px; border-radius: 20px; background: var(--surface); color: var(--ink); border: 2px solid #d99a1f; box-shadow: 0 18px 50px rgb(0 0 0 / .45); animation: pa-neu .35s cubic-bezier(.3, 1.4, .5, 1); }
+.pz:focus { outline: none; }
+.pz p { margin: 0; }
+.pz-team { font-weight: 800; color: var(--muted); }
+.pz-frage { font-size: 1.4rem; font-weight: 800; text-align: center; line-height: 1.35; }
+.pz-geschichte { font-size: 1.15rem; font-weight: 600; color: var(--muted); }
+.pz .pz-bild { width: auto; max-width: 100%; height: min(520px, calc(100dvh - 330px)); min-height: 220px; touch-action: none; }
+.pz .pb-turm.pz-bild, .pz .pb-himmel.pz-bild { cursor: pointer; }
+.pz-unten { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.pz-hilfe { color: var(--muted); font-weight: 600; }
+.pz-knopf { min-height: 52px; min-width: 12em; font-size: 1.1rem; }
+.pz-wahl { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.pz-wahl .button { min-height: 52px; font-size: 1.05rem; }
+.pz-steller { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.pz-steller .button { min-width: 54px; min-height: 52px; font-size: 1.35rem; font-weight: 800; }
+.pz-steller output { min-width: 5.5em; padding: 8px 6px; border-radius: 10px; border: 3px solid #d99a1f; background: var(--surface-2); font-size: 1.5rem; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pz-ernte { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 1.1rem; line-height: 1.4; }
+.pz-punkte { font-size: 2.2rem; line-height: 1; color: var(--muted); }
+.pz-punkte span { display: inline-block; }
+.pz-punkte .voll { color: #d99a1f; animation: pa-stern .45s cubic-bezier(.2, 1.7, .4, 1) backwards; }
+.pz-strahl { fill: #ffe08a; opacity: .5; }
+.pz-tipp { stroke: #ffd166; stroke-width: 2.5; stroke-dasharray: 6 4; }
+.pz-schrift { fill: #fff; font-size: 13px; font-weight: 800; paint-order: stroke; stroke: #10163a; stroke-width: 3.5px; }
+.pz-altfenster { fill: #9ecbff; opacity: .75; }
+.pz-teilung { stroke: #cfe0ff; stroke-width: 1.5; }
+.pz-soll { stroke: #7fe3b0; stroke-width: 3; }
+.pz-wahr { animation: pa-blende .6s ease-out .2s backwards; }
+.pz-wahr .pb-luke { fill: #7fe3b0; }
+.pz-wahr .pb-schild { stroke: #2f9e6b; stroke-width: 3; }
+.pb-bruch.gross { font-size: 18px; }
+.pz-spalte { stroke: #9ecbff; stroke-width: 2; stroke-dasharray: 4 5; }
+.pz-linie { stroke: #5ee0c5; }
+.pz-stern { fill: #ffd166; stroke: #10163a; stroke-width: 1.5; }
+.pz-stern.daneben { fill: #ff8f8f; }
+.pz-stern.wahr { fill: #7fe3b0; animation: pa-blende .6s ease-out .8s backwards; }
+.pw-plus { fill: var(--ink); font-size: 24px; font-weight: 800; }
+.pz .pb-term { font-size: 21px; }
+.pz .pb-probe { font-size: 19px; }
+/* Quer: Bild links, Frage und Knöpfe rechts */
+@media (orientation: landscape) and (min-width: 900px) {
+  .pz { width: min(1040px, 100%); grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 18px; align-items: start; }
+  .pz .pz-bild { grid-column: 1; grid-row: 1 / span 3; width: 100%; height: min(640px, calc(100dvh - 70px)); }
+  .pz-team { grid-column: 2; grid-row: 1; }
+  .pz-frage { grid-column: 2; grid-row: 2; }
+  .pz-unten { grid-column: 2; grid-row: 3; align-self: center; }
+  .pz-steller { flex-wrap: wrap; }
+}
+
+/* ---- Aufteilung: alles auf einem Bildschirm ---- */
+/* Quer (iPad, Beamer): Karten links, Bühne rechts */
+@media (orientation: landscape) and (min-width: 900px) {
+  .pa.pa { --kh: clamp(92px, calc((100dvh - 215px) / var(--z-quer) - 10px), 176px); max-width: none; grid-template-columns: minmax(0, 1fr) clamp(250px, 27%, 340px); align-items: start; }
+  .pa > .pa-karten { grid-column: 1; grid-row: 1; grid-template-columns: repeat(var(--sp-quer, 4), minmax(0, 1fr)); }
+  .pa > .pa-seite { grid-column: 2; grid-row: 1; }
+  .pa .pa-seite .pb { max-height: max(190px, calc(100dvh - 500px)); }
+}
+/* Hochkant (iPad): Bühne oben links, Meldung und Bonus daneben, darunter die Karten */
+@media (orientation: portrait) and (min-width: 700px) {
+  .pa.pa { --kh: clamp(100px, calc((100dvh - 500px) / var(--z-hoch) - 10px), 170px); }
+  .pa > .pa-seite { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); grid-template-rows: auto 270px; }
+  .pa .pa-stand { grid-column: 1 / -1; }
+  .pa .pa-seite .pb { width: auto; max-width: 100%; height: 270px; }
+  .pa .pa-info { max-height: 270px; overflow-y: auto; }
+}
+@media (max-width: 699px) {
+  .pa .pa-karten { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .pa.pa-himmel .pa-karten, .pa.pa-tresor .pa-karten { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pa .pa-seite .pb { width: auto; max-width: 100%; max-height: 260px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pa-dreh, .pa-rueck, .pa-vorn, .pb *, .pa-balken i, .pz-decke, .pz, .pz-punkte .voll, .pa-sammlung li, .pa-karte.fehl, .pa-ernte, .pa-ernte-gold .voll { animation: none !important; transition: none !important; }
+  .pa-flug { display: none; }
+}

@@ -1,0 +1,101 @@
+/* Nim als Froschfluss (NimFluss.tsx). Die Landschaft hat feste Farben, die Schrift darauf ist immer dunkel auf hellem Grund
+   oder hell auf Wasser; im dunklen Farbschema wird nur abgedunkelt. */
+.nf { display: flex; flex-direction: column; gap: 10px; }
+.nf-teich { flex-shrink: 0; border-radius: 18px; overflow: hidden; border: 2px solid #2c6e8f; background: #3d8fb5; }
+.nf-teich svg { display: block; max-width: none !important; touch-action: manipulation; }
+.nf-himmel { fill: #cdeefa; }
+.nf-huegel { fill: #7cc282; }
+.nf-wasser { fill: #3d8fb5; }
+.nf-welle { fill: none; stroke: #9fd6ea; stroke-width: 2.500; stroke-linecap: round; opacity: .7; }
+.nf-schilf { fill: none; stroke: #3e7d3a; stroke-width: 3; stroke-linecap: round; }
+.nf-kolben { fill: #8a5a2b; }
+.nf-rose { outline: none; }
+.nf-rose .treffer { fill: transparent; }
+.nf-rose.weg .nf-blatt { translate: 0 9px; opacity: .38; transition: translate .5s .6s, opacity .5s .6s; }
+.nf-fisch { opacity: 0; animation: nf-fisch .9s .45s ease-in-out both; }
+.nf-fisch .koerper { fill: #ffb020; stroke: #8a4b00; stroke-width: 2; }
+.nf-fisch .auge { fill: #fff; stroke: #5a3300; }
+.nf-haps { fill: #fff; font-size: 20px; font-weight: 900; paint-order: stroke; stroke: #7a3b00; stroke-width: 5px; opacity: 0; animation: nf-haps 1s .55s ease-out both; }
+.nf-rose.frei { cursor: pointer; }
+.nf-rose .schatten { fill: #1d5c7a; opacity: .5; }
+.nf-rose .blatt { fill: #4ea65b; stroke: #2f7a41; stroke-width: 2; }
+.nf-rose.ziel .blatt { fill: #f2c14e; stroke: #a66f0a; }
+.nf-rose.gefunden .blatt { fill: #ffe083; stroke: #a66f0a; }
+.nf-rose:focus-visible .treffer { stroke: #fff; stroke-width: 3; }
+.nf-rose.frei:hover .blatt { fill: #6cc374; }
+.nf-rose.daneben .nf-blatt { animation: nf-nein .4s ease-in-out; }
+.nf-rose.daneben .blatt { fill: #d9705a; stroke: #8c3522; }
+.nf-rose .strich { stroke: #fff; stroke-width: 2.500; }
+.nf-zahl { pointer-events: none; fill: #fff; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: #1b4f69; stroke-width: 4px; }
+.nf-stern { fill: #ffd23f; stroke: #7a5200; stroke-width: 1.500; animation: nf-auf .4s cubic-bezier(.2, 1.6, .4, 1); }
+.nf-bogen path { fill: none; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1; animation: nf-zeichne .55s ease-out both; }
+.nf-bogen.ich path { stroke: #146b4f; }
+.nf-bogen.andere path { stroke: #b23f22; stroke-width: 3; stroke-dasharray: .045 .025; animation: none; }
+.nf-bogen rect { stroke: #fff; stroke-width: 2; }
+.nf-bogen.ich rect { fill: #146b4f; }
+.nf-bogen.andere rect { fill: #b23f22; }
+.nf-bogen text { fill: #fff; font-size: 15px; font-weight: 800; }
+.nf-bogen.alt { opacity: .3; }
+.nf-bogen { pointer-events: none; }
+.nf-fliege { animation: nf-summt 2.4s ease-in-out infinite; }
+.nf-fliege .leib { fill: #f0a400; stroke: #6b4300; stroke-width: 1.500; }
+.nf-fliege .fluegel { fill: #fff; opacity: .85; stroke: #7aa; }
+.nf-fliege.nervoes { animation: nf-zittert .28s linear infinite; }
+.nf-ziel.nervoes { fill: #9b1c1c; font-size: 19px; }
+.nf-ziel { fill: #123; font-size: 16px; font-weight: 800; }
+.nf-frosch { transition: transform .55s cubic-bezier(.4, 0, .3, 1); pointer-events: none; }
+.nf-frosch .huepft { animation: nf-sprung .55s ease-in-out; }
+.nf .leib:not(.nf-fliege .leib) { stroke-width: 2; }
+.nf-frosch .leib, .nf-zuschauer .leib { fill: #7ed957; stroke: #2c6b1e; }
+.nf-frosch .bein, .nf-zuschauer .bein { fill: #5fb83e; stroke: #2c6b1e; stroke-width: 1.500; }
+.nf-frosch .bauch, .nf-zuschauer .bauch { fill: #e5f7b0; }
+.nf-frosch.andere .leib, .nf-zuschauer.andere .leib { fill: #ff9a5c; stroke: #8c3a10; }
+.nf-frosch.andere .bein, .nf-zuschauer.andere .bein { fill: #ee7a3a; stroke: #8c3a10; }
+.nf-frosch.andere .bauch, .nf-zuschauer.andere .bauch { fill: #ffe9b8; }
+.nf .auge { fill: #fff; stroke: #2c6b1e; }
+.nf .pupille { fill: #111; }
+.nf .mund { fill: #2c6b1e; stroke: #2c6b1e; stroke-width: 2; stroke-linecap: round; fill-opacity: .2; }
+.nf-schild { fill: #ffe36b; stroke: #7a5200; stroke-width: 2; }
+.nf-rose.hier .nf-zahl { fill: #2b1d00; stroke: none; font-size: 19px; }
+.nf-zuschauer .stein { fill: #8f9aa3; stroke: #4d5a63; stroke-width: 2; }
+.nf-zuschauer text { fill: #fff; font-size: 16px; font-weight: 800; paint-order: stroke; stroke: #1b4f69; stroke-width: 4px; }
+.nf-zuschauer.dran .stein { fill: #ffd23f; stroke: #7a5200; }
+.nf-zuschauer.dran .figur { animation: nf-hibbelig 1s ease-in-out infinite; }
+.nf-platsch { pointer-events: none; }
+.nf-platsch ellipse { fill: none; stroke: #fff; stroke-width: 3; opacity: 0; vector-effect: non-scaling-stroke; animation: nf-ring .7s .45s ease-out; }
+.nf-platsch ellipse.zwei { animation-delay: .65s; }
+.nf-platsch circle { fill: #e3f6ff; opacity: 0; animation: nf-tropfen .55s .48s ease-out; }
+.nf-zunge { fill: none; stroke: #e5486b; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: nf-zunge .6s .75s ease-in-out; pointer-events: none; }
+.nf-beute { animation: nf-gefangen .3s 1.05s ease-in forwards; }
+.nf-beute .leib { fill: #f0a400; stroke: #6b4300; stroke-width: 1.500; }
+.nf-beute .fluegel { fill: #fff; opacity: .85; stroke: #7aa; }
+.nf-schnapp { fill: #ffe36b; font-size: 30px; font-weight: 900; paint-order: stroke; stroke: #5a3300; stroke-width: 6px; animation: nf-auf .4s 1.1s cubic-bezier(.2, 1.8, .4, 1) both; }
+.nf-rechnungen { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; font-variant-numeric: tabular-nums; font-size: 1.15rem; font-weight: 700; }
+.nf-rechnungen li { padding: 6px 12px; border-radius: 12px; border: 2px solid var(--accent); background: var(--accent-soft); }
+.nf-rechnungen li.andere { border-color: var(--accent-2); border-style: dashed; background: var(--accent-2-soft); }
+.nf-rechnungen span { font-size: .85rem; color: var(--muted); margin-right: 4px; }
+.nf-forscher { padding: 12px 16px; border-radius: 16px; background: var(--surface); border: 1.5px solid var(--line-strong); }
+.nf-forscher h3 { margin: 0 0 4px; font-size: 1.1rem; }
+.nf-forscher p { margin: 4px 0; line-height: 1.45; }
+:root[data-theme="dark"] .nf-teich svg { filter: brightness(.8) saturate(.9); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .nf-teich svg { filter: brightness(.8) saturate(.9); } }
+@keyframes nf-fisch { 0% { opacity: 0; transform: translate(-40px, 40px) rotate(-60deg); } 15% { opacity: 1; } 50% { opacity: 1; transform: translate(0, -34px) rotate(0); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(40px, 44px) rotate(65deg); } }
+@keyframes nf-haps { 0% { opacity: 0; } 30%, 70% { opacity: 1; } 100% { opacity: 0; translate: 0 -12px; } }
+@keyframes nf-zittert { 25% { transform: translate(7px, -9px); } 50% { transform: translate(-6px, -3px); } 75% { transform: translate(3px, 6px); } }
+@keyframes nf-hibbelig { 40% { transform: translateY(-12px); } }
+@keyframes nf-ring { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+@keyframes nf-tropfen { from { opacity: 1; } 50% { transform: translate(var(--dx), -22px); opacity: 1; } to { transform: translate(var(--dx), 0); opacity: 0; } }
+@keyframes nf-zunge { 45%, 60% { stroke-dashoffset: 0; } }
+@keyframes nf-gefangen { to { transform: translateY(var(--runter)) scale(.3); opacity: 0; } }
+@keyframes nf-zeichne { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes nf-sprung { 50% { transform: translateY(-64px) scale(1.12); } }
+@keyframes nf-summt { 25% { transform: translate(4px, -4px); } 60% { transform: translate(-4px, 2px); } }
+@keyframes nf-nein { 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
+@keyframes nf-auf { from { opacity: 0; translate: 0 14px; } }
+.nf-vorschau { border-radius: 10px; }
+@media (prefers-reduced-motion: reduce) {
+  .nf-frosch { transition: none; }
+  .nf-frosch .huepft, .nf-fliege, .nf-bogen path, .nf-stern, .nf-rose.daneben .nf-blatt, .nf-zuschauer.dran .figur, .nf-platsch *, .nf-zunge, .nf-schnapp { animation: none; }
+  .nf-beute, .nf-fisch, .nf-haps { display: none; }
+  .nf-fliege.nervoes { animation: none; }
+}

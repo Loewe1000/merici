@@ -1,0 +1,6 @@
+.rv { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 16px; background: var(--accent-2-soft); border: 2px solid var(--accent-2); }
+.rv h3 { margin: 0; font-size: 1.15rem; }
+.rv p { margin: 0; line-height: 1.45; }
+.rv-knoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
+.rv-knoepfe button { min-height: 52px; }
+.rv-lauf { display: flex; flex-direction: column; gap: 10px; padding: 10px; border-radius: 14px; background: var(--surface); }

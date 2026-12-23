@@ -2,7 +2,7 @@
 // Umkehrbarkeit begründen (Auswahl), Einschränkung als Intervall, Term der Umkehrfunktion.
 
 import type { GridPointGap, Level, Pt, Rng, Step } from "../types";
-import { fmt, line, mr, num, pick, pickOne, randInt, retry, S, text, wl } from "./util-knobel-k11";
+import { fmt, line, mr, num, pick, pickMany, pickOne, randInt, retry, S, shuffle, text, wl } from "./util-knobel-k11";
 import { coord, type Win } from "./util-k8-k4";
 
 const W6: Win = { xMin: -6, xMax: 6, yMin: -6, yMax: 6 };
@@ -160,3 +160,135 @@ export function umkehrSteps(level: Level, rng: Rng): Step[] {
   return level === 1 ? umkehrStufe1(rng) : level === 2 ? umkehrStufe2(rng) : umkehrStufe3(rng);
 }
 
+
+// ---------------------------------------------------------------------------
+// Rätsel um die Zahlenmaschine: codieren, decodieren, selbst decodierend
+
+function raetsel1(rng: Rng): Step[] {
+  const p = retry(() => {
+    const k = pick(rng, [1, 2, 3, 4, 5]), r = pick(rng, [-2, -1, 1, 2]);
+    const c = -(r * r * r + (k - 1) * r);
+    const f = (x: number) => x * x * x + k * x + c;
+    const x0 = pick(rng, [-2, -1, 0, 1, 2]);
+    const y0 = f(x0);
+    // Ausgabe im Grafikfenster, damit man sie auch am Graphen ablesen kann
+    if (x0 === r || y0 === x0 || Math.abs(y0) > 14 || Math.abs(c) > 12) return null;
+    // zweite Frage: zweimal hintereinander codiert
+    const a0 = pick(rng, [-2, -1, 0, 1, 2]);
+    const a1 = f(a0), a2 = f(a1);
+    if (a0 === r || a0 === x0 || Math.abs(a1) > 6 || Math.abs(a2) > 250 || a2 === y0) return null;
+    return { k, r, c, x0, y0, a0, a1, a2 };
+  });
+  const { k, r, c, x0, y0, a0, a1, a2 } = p;
+  const fTex = `f(x) = x^3 + ${k === 1 ? "" : k}x${c === 0 ? "" : c > 0 ? ` + ${c}` : ` - ${-c}`}`;
+  const fn = `x^3+${k}*x+(${c})`;
+  const bild = coord(W6, { graphs: [{ fn, label: "f" }] });
+  const dec = S(`Die Maschine hat die Zahl ${t(y0)} ausgegeben. Welche Zahl wurde hineingesteckt?`,
+    [text(`Eine Zahlenmaschine codiert jede Zahl x mit $${fTex}$. Der Decodierer f⁻¹ macht das rückgängig.`), coord({ xMin: -4, xMax: 4, yMin: -16, yMax: 16, yStep: 2 }, { graphs: [{ fn, label: "f" }] }), line(`f⁻¹(${t(y0)}) = `, num(x0, { width: 3, decimal: false, mistakes: [mr(y0, "Das ist die ausgegebene Zahl. Gesucht ist die Zahl, die hineinging.", 0), ...(1 / y0 !== x0 && y0 !== 0 ? [mr(1 / y0, "Der Decodierer ist kein Kehrwert. Er sucht die Eingabe zur Ausgabe.", 0)] : [])] }))],
+    "Welches x liefert genau diese Ausgabe?",
+    "Probiere kleine ganze Zahlen in f aus oder lies am Graphen ab.",
+    [wl("Decodieren heißt suchen", `Gesucht ist das x mit f(x) = ${t(y0)}. Einsetzen zeigt, dass x = ${t(x0)} passt.`, undefined, [`f(${t(x0)}) = ${t(y0)}`])]);
+  const same = S("Bei welcher Zahl geben Codierer und Decodierer dasselbe aus?",
+    [text(`Gesucht ist eine ganze Zahl x mit f(x) = f⁻¹(x). Die Maschine ist $${fTex}$.`), bild, line("x = ", num(r, { width: 3, decimal: false, mistakes: [mr(-r, "Rechne f an dieser Stelle aus. Kommt die Zahl selbst heraus?", 1)] }))],
+    "Wie hängen die Graphen von f und f⁻¹ zusammen? Wo können sie sich treffen?",
+    "Die Graphen sind an der Geraden y = x gespiegelt. Bei welchen Punkten hat die Spiegelung keinen Einfluss?",
+    [wl("Spiegelung", "Der Graph von f⁻¹ entsteht durch Spiegelung an y = x. Weil f immer steigt, treffen sich f und f⁻¹ nur auf dieser Geraden."),
+      { ...wl("Gleichung", "Auf der Geraden y = x gilt f(x) = x. Probiere kleine ganze Zahlen.", undefined, [`x³${k === 1 ? "" : k === 2 ? " + x" : ` + ${k - 1}x`}${c === 0 ? "" : c > 0 ? ` + ${c}` : ` − ${-c}`} = 0`, `f(${t(r)}) = ${t(r)}`]), show: [coord(W6, { graphs: [{ fn, label: "f" }, AXIS] })] }]);
+  const twice = S(`Zweimal codiert: Am Ende kam ${t(a2)} heraus. Mit welcher Zahl fing es an?`,
+    [text(`Jemand steckt eine Zahl in die Maschine $${fTex}$ und das Ergebnis gleich noch einmal hinein.`), line("Startzahl: ", num(a0, { width: 3, decimal: false, mistakes: [mr(a1, "Das ist die Zahl nach dem ersten Durchlauf. Einmal musst du noch zurück.", 0)].filter((m) => m.value !== a0) }))],
+    "Gehe rückwärts, einen Durchlauf nach dem anderen.",
+    "Welche Zahl muss beim zweiten Durchlauf hineingegangen sein? Decodiere danach noch einmal.",
+    [wl("Zweiten Durchlauf zurück", `Gesucht ist die Zahl, aus der ${t(a2)} wird.`, undefined, [`f(${t(a1)}) = ${t(a2)}`]),
+      wl("Ersten Durchlauf zurück", `Nun ist die Zahl gesucht, aus der ${t(a1)} wird.`, undefined, [`f(${t(a0)}) = ${t(a1)}`])]);
+  return [dec, same, twice];
+}
+
+function raetsel2(rng: Rng): Step[] {
+  const { d, e } = retry(() => {
+    const d = nz(rng, -3, 3), e = randInt(rng, -3, 2);
+    return e === d || Math.abs(d + 2) > 6 || Math.abs(d - 2) > 6 ? null : { d, e };
+  });
+  const y1 = e + 4;
+  const fn = `(x-(${d}))^2+(${e})`;
+  const fTex = `f(x) = (x ${d > 0 ? "-" : "+"} ${Math.abs(d)})^2 ${e === 0 ? "" : e > 0 ? `+ ${e}` : `- ${-e}`}`;
+  const cond = `x = ${d - 2} or x = ${d + 2}`;
+  const gap = (v: number) => num(v, { width: 3, decimal: false, accept: cond, distinct: "c", acceptMessage: "Bei dieser Zahl kommt nicht die gesuchte Ausgabe heraus. Setze sie ein." });
+  const crack = S(`Die Maschine gibt ${t(y1)} aus. Welche Zahlen könnten hineingesteckt worden sein?`,
+    [text(`Die Maschine codiert mit $${fTex}$. Gib beide Möglichkeiten an.`), coord(W6, { graphs: [{ fn, label: "f" }] }), text("x = ", gap(d - 2), "  oder  x = ", gap(d + 2))],
+    "Löse die Gleichung, die die Ausgabe vorgibt. Wie viele Lösungen gibt es?",
+    "Die Klammer im Quadrat darf positiv oder negativ sein.",
+    [wl("Zwei Eingaben", `Zum Wert ${t(y1)} gehören zwei Stellen. Der Decodierer wüsste nicht, welche er nehmen soll.`, undefined, [`f(${t(d - 2)}) = ${t(y1)}`, `f(${t(d + 2)}) = ${t(y1)}`])]);
+  const m = pick(rng, [1, 3]);
+  const y2 = e + m * m;
+  const range = S(`Erlaubt sind nur Eingaben x ≥ a. Wie klein und wie groß darf a sein, wenn ${t(y2)} noch als Ausgabe vorkommen soll?`,
+    [text(`Maschine: $${fTex}$. Außerdem soll jede Ausgabe eindeutig decodierbar sein.`),
+      text("a geht von ", num(d, { width: 3, decimal: false, mistakes: [mr(d - m, "Ab dieser Grenze kommen manche Ausgaben doppelt vor.", 0), mr(e, "Das ist die kleinste Ausgabe. a ist eine Eingabe.", 0)].filter((v) => v.value !== d) }),
+        " bis ", num(d + m, { width: 3, decimal: false, mistakes: [mr(d - m, "Auch diese Eingabe liefert die Ausgabe. Mit dieser Grenze sind aber Ausgaben doppelt.", 1), mr(y2, "Das ist die Ausgabe. a ist eine Eingabe.", 1)].filter((v) => v.value !== d + m) }), ".")],
+    "Zwei Bedingungen: keine Ausgabe doppelt, und die verlangte Ausgabe muss noch dabei sein.",
+    "Wo kehrt der Graph um? Und welche Eingabe rechts davon liefert die verlangte Ausgabe?",
+    [wl("Eindeutig", `Links vom Scheitel fällt der Graph, rechts davon steigt er. Also darf a nicht kleiner als ${t(d)} sein.`, undefined, [`a ≥ ${t(d)}`]),
+      wl("Ausgabe erhalten", `Rechts vom Scheitel gehört ${t(y2)} zur Eingabe ${t(d + m)}. Diese Eingabe muss erlaubt bleiben.`, undefined, [`f(${t(d + m)}) = ${t(y2)}`, `a ≤ ${t(d + m)}`])]);
+  const P: Pt[] = [[d, e], [d + 1, e + 1], [d + 2, e + 4]].filter((q) => inWin(q as Pt) && inWin([q[1], q[0]])) as Pt[];
+  const names = ["P", "Q", "R"];
+  const mirror = S("So sieht der Decodierer aus: Spiegle die markierten Punkte an y = x.",
+    [text(`Die Maschine arbeitet nur noch mit x ≥ ${t(d)}.`), coord(W6, { graphs: [{ fn, domain: [d, 6], label: "f" }, AXIS], points: P.map((q, i) => ({ at: q, label: names[i] })), place: P.map((q, i) => mirrorGap(`${names[i]}′`, q)) })],
+    "Beim Decodieren tauschen Eingabe und Ausgabe ihre Rollen.",
+    "Vertausche bei jedem Punkt die beiden Koordinaten.",
+    [wl("Tauschen", "Der Graph des Decodierers ist der Graph von f an y = x gespiegelt. Aus (x | y) wird (y | x).")]);
+  return [crack, range, mirror];
+}
+
+function raetsel3(rng: Rng): Step[] {
+  const { d, s } = retry(() => {
+    const d = nz(rng, -4, 4), s = randInt(rng, 1, 5);
+    return s === Math.abs(d) ? null : { d, s };
+  });
+  const q = s * s - d * d; // f(x) = (d·x + q)/(x − d) lässt d ± s fest
+  const n = pick(rng, [3, 4, 5, 6, 8]), c = pick(rng, [1, 2, 3]), m = pick(rng, [2, 3, 5]);
+  type Masch = { tex: string; ok: boolean; why: string };
+  const self: Masch[] = [
+    { tex: `f(x) = ${n} - x`, ok: true, why: `Aus x wird ${n} − x, und daraus wird ${n} − (${n} − x) = x.` },
+    { tex: `f(x) = \\frac{${n}}{x}`, ok: true, why: `Zweimal ${n} geteilt durch die Zahl ergibt wieder die Startzahl.` },
+    { tex: `f(x) = ${c} + \\frac{${n}}{x - ${c}}`, ok: true, why: `Nach dem ersten Durchlauf ist f(x) − ${c} = ${n} : (x − ${c}). Der zweite Durchlauf dreht das wieder um.` },
+    { tex: `f(x) = -x - ${n}`, ok: true, why: `Aus x wird −x − ${n}, und daraus wird x + ${n} − ${n} = x.` },
+  ];
+  const other: Masch[] = [
+    { tex: `f(x) = x - ${n}`, ok: false, why: `Zweimal wird ${n} abgezogen. Man landet bei x − ${2 * n}.` },
+    { tex: `f(x) = ${m}x`, ok: false, why: `Zweimal mal ${m} ergibt ${m * m}x.` },
+    { tex: `f(x) = \\frac{${n}}{x} + ${c}`, ok: false, why: "Setze eine Zahl zweimal nacheinander ein. Sie kommt nicht zurück." },
+    { tex: `f(x) = \\frac{${n}}{x - ${c}}`, ok: false, why: "Setze eine Zahl zweimal nacheinander ein. Sie kommt nicht zurück." },
+    { tex: `f(x) = ${m}x - ${n}`, ok: false, why: `Vor x steht nach zwei Durchläufen ${m * m}, nicht 1.` },
+  ];
+  const nOk = pick(rng, [2, 3]);
+  const shown = [...shuffle(rng, self).slice(0, nOk), ...shuffle(rng, other).slice(0, 5 - nOk)];
+  const by = new Map(shown.map((v) => [`$${v.tex}$`, v]));
+  const choice = pickMany(rng, shown.filter((v) => v.ok).map((v) => `$${v.tex}$`), shown.filter((v) => !v.ok).map((v) => `$${v.tex}$`),
+    (_, missed) => (missed ? "Du hast eine passende Maschine übersehen. Teste jede mit einer Zahl zweimal nacheinander." : "Stecke eine Zahl hinein und das Ergebnis noch einmal. Kommt die Startzahl zurück?"), 0);
+  if (choice.t === "choice") choice.mistakes = choice.mistakes?.map((v) => ({ ...v, row: v.option }));
+  const options = choice.t === "choice" ? choice.options : [];
+  const lin = S("Welche Maschinen decodieren sich selbst?",
+    [text("Zweimal hintereinander durch dieselbe Maschine, und die Startzahl ist wieder da. Wähle alle passenden."), choice],
+    "Teste jede Maschine mit einer Zahl. Gehe dann mit dem Ergebnis noch einmal hinein.",
+    "Ein einzelner Test kann täuschen. Rechne f(f(x)) mit x aus.",
+    options.map((o) => { const v = by.get(o)!; return wl(v.ok ? "Passt" : "Passt nicht", v.why, v.tex); }));
+  const nenner = `x ${d > 0 ? "−" : "+"} ${Math.abs(d)}`;
+  const zaehlerQ = `${q < 0 ? "−" : "+"} ${Math.abs(q)}`;
+  const box = S("Welche Zahl gehört in die Lücke, damit sich auch diese Maschine selbst decodiert?",
+    [text(`Die Maschine rechnet f(x) = (□ · x ${zaehlerQ}) : (${nenner}). Wähle die Zahl für □ so, dass f(f(x)) = x ist.`), line("□ = ", num(d, { width: 3, decimal: false, mistakes: [mr(-d, "Setze zur Probe x = 0 ein und dann das Ergebnis noch einmal. Kommt 0 heraus?", 1)] }))],
+    "Teste mit x = 0: Was kommt zweimal hintereinander heraus?",
+    "Stecke 0 hinein, das Ergebnis wieder hinein und setze die Ausgabe gleich 0.",
+    [wl("Test mit 0", "Aus 0 wird eine Zahl. Steckt man sie wieder hinein, soll 0 herauskommen. Dann muss der Zähler 0 sein."),
+      wl("Lücke", "Das gilt nur, wenn die Zahl vor x zum Nenner passt.", undefined, [`□ = ${t(d)}`])]);
+  const fix = (v: number) => num(v, { width: 3, decimal: false, accept: `x = ${d + s} or x = ${d - s}`, distinct: "fx", acceptMessage: "Diese Zahl bleibt nicht gleich. Setze sie ein." });
+  const same = S("Welche beiden Zahlen lässt diese Maschine unverändert?",
+    [text(`Die Maschine rechnet f(x) = (${t(d)} · x ${zaehlerQ}) : (${nenner}).`), text("x = ", fix(d - s), "  und  x = ", fix(d + s))],
+    "Unverändert heißt f(x) = x. Stelle die Gleichung auf.",
+    "Multipliziere mit dem Nenner und löse die quadratische Gleichung.",
+    [wl("Gleichung", "Setze f(x) gleich x und multipliziere mit dem Nenner.", undefined, [`x · (${nenner}) = ${d === 1 ? "" : d === -1 ? "−" : t(d)}x ${zaehlerQ}`, `(x ${d > 0 ? "−" : "+"} ${Math.abs(d)})² = ${s * s}`]),
+      wl("Lösen", "Zieh die Wurzel. Es gibt eine Lösung mit plus und eine mit minus.", undefined, [`x = ${t(d - s)} oder x = ${t(d + s)}`])]);
+  return [lin, box, same];
+}
+
+export function umkehrRaetselSteps(level: Level, rng: Rng): Step[] {
+  return level === 1 ? raetsel1(rng) : level === 2 ? raetsel2(rng) : raetsel3(rng);
+}

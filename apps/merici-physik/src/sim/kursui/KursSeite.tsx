@@ -1,14 +1,15 @@
 // Seiten der Simulations-Kurse für Kinder: #/kurs (Liste), #/kurs/<id> (Übersicht mit Kapiteln und Leveln), #/kurs/<id>/<level> (Level).
-import { lazy, Suspense, useState } from "react";
-import { ArrowRight, BookOpen, Check, FlaskConical, Lock } from "lucide-react";
+import { Fragment, lazy, Suspense, useState } from "react";
+import { ArrowRight, BookOpen, Check, FlaskConical, History, Lock, Ruler } from "lucide-react";
 import { Loading } from "@schule/kern/src/ui/common";
 import { leaveToPlan } from "@schule/kern/src/ui/returnTo";
 import { RichText } from "../../ui/content/richText";
-import { istErklaer } from "../kern/kurs";
+import { istErklaer, pflichtLevel } from "../kern/kurs";
 import { kursEintrag, kurseDesJahrgangs, type KursEintrag } from "../kurse";
 import { useKursJahrgang } from "../../ui/jahrgang";
 import { kapitelFortschritt, naechstesOffenes } from "./fortschritt";
 import { fortschrittSpeicher } from "./speicher";
+import { ersterMessauftrag, kapitelGeschafft, kursGeschafft, wiederholFragen } from "./rotfaden";
 import type { KursZugang } from "./api";
 import { filterJahrgang, laborOffen, LABOR_GESPERRT_TEXT, kursSichtbar, levelFreigegeben, levelOffen, offeneKapitel, sichtbareKapitel, sperrText, GESPERRT_TEXT } from "./freigabe";
 import { useKurse } from "./useKurse";
@@ -21,6 +22,7 @@ export const levelNummern = (kurs: KursEintrag): Map<string, number> => new Map(
 const LevelAnsicht = lazy(() => import("./LevelAnsicht").then((m) => ({ default: m.LevelAnsicht })));
 const ErklaerAnsicht = lazy(() => import("./ErklaerAnsicht").then((m) => ({ default: m.ErklaerAnsicht })));
 const KursLabor = lazy(() => import("./KursLabor").then((m) => ({ default: m.KursLabor })));
+const Wiederholen = lazy(() => import("./Wiederholen").then((m) => ({ default: m.Wiederholen })));
 
 /** `grades`: Klassenstufen des Kindes; Kursliste nur für den gewählten Jahrgang. null (Lehrkraft, Gast): alle Kurse */
 /** Lehrkraft kam über „Ausprobieren“ von ihrer Kursseite (packages/kurse TeacherCourses, Schlüssel KURS_HERKUNFT): dorthin führt „Kurse“ */
@@ -52,7 +54,7 @@ export function KursSeite({ kurs, level, grades = null, lehrkraft = false }: { k
     const frueh = kurs ? kursEintrag(kurs) : null;
     return <main className="page kurs-seite">{frueh && !level && <header className="kurs-kopf"><h1>{frueh.titel}</h1></header>}<Loading /></main>;
   }
-  if (!kurs) return <Kursliste zugang={zugang} jahrgang={jahrgang} />;
+  if (!kurs) return <Kursliste zugang={zugang} jahrgang={jahrgang} eigene={grades ?? []} />;
   const eintrag = kursEintrag(kurs);
   if (!eintrag) {
     return (
@@ -84,6 +86,7 @@ export function KursSeite({ kurs, level, grades = null, lehrkraft = false }: { k
     }
     return <Suspense fallback={<Loading />}><KursLabor kurs={eintrag} vorschau={lehrkraft} /></Suspense>;
   }
+  if (level === "wiederholen") return <Suspense fallback={<Loading />}><Wiederholen key={eintrag.id} kurs={eintrag} kapitel={sichtbareKapitel(zugang, eintrag)} offen={(id) => levelOffen(zugang, id)} /></Suspense>;
   const kapitel = eintrag.kapitel.find((k) => k.level.some((l) => l.id === level));
   const lev = kapitel?.level.find((l) => l.id === level);
   if (!kapitel || !lev || !levelFreigegeben(zugang, lev.id)) {
@@ -110,7 +113,7 @@ export function KursSeite({ kurs, level, grades = null, lehrkraft = false }: { k
   return <Suspense fallback={<Loading />}><LevelAnsicht key={lev.id} kurs={fuerLevel} kapitel={kapitel} level={lev} nummer={levelNummern(eintrag).get(lev.id)} vorschau={lehrkraft} /></Suspense>;
 }
 
-function Kursliste({ zugang, jahrgang }: { zugang: KursZugang | null; jahrgang: number | null }) {
+function Kursliste({ zugang, jahrgang, eigene }: { zugang: KursZugang | null; jahrgang: number | null; eigene: readonly number[] }) {
   const speicher = fortschrittSpeicher();
   const kurse = kurseDesJahrgangs(filterJahrgang(zugang, jahrgang)).filter((k) => kursSichtbar(zugang, k) && sichtbareKapitel(zugang, k).length + (k.kapitel.length === 0 ? 1 : 0) > 0);
   if (kurse.length === 0) {
@@ -122,30 +125,49 @@ function Kursliste({ zugang, jahrgang }: { zugang: KursZugang | null; jahrgang: 
       </main>
     );
   }
+  // Jahrgänge in Unterrichtsfolge, der eigene zuerst
+  const jahrgaenge = [...new Set(kurse.map((k) => k.jahrgang))].sort((a, b) => Number(eigene.includes(b)) - Number(eigene.includes(a)) || a - b);
+  const karte = (k: KursEintrag) => {
+    const level = sichtbareKapitel(zugang, k).flatMap((c) => pflichtLevel(c.level));
+    const stand = speicher.lesen(k.id);
+    const geschafft = level.filter((l) => stand[l.id]?.geschafft).length;
+    const leer = level.length === 0;
+    return (
+      <li key={k.id}>
+        <a className={"kurs-karte" + (leer ? " leer" : "")} href={`#/kurs/${k.id}`} aria-disabled={leer || undefined}>
+          <KursBild id={k.id} className="kurs-karte-bild" />
+          <span className="kurs-karte-titel">{k.titel}</span>
+          <span className="kurs-karte-meta">{leer ? "Kommt bald" : `${geschafft} von ${level.length} Leveln geschafft${k.platzhalter ? " (Kurs wächst noch)" : ""}`}</span>
+          {!leer && <progress max={level.length} value={geschafft} aria-label="Fortschritt im Kurs" />}
+        </a>
+      </li>
+    );
+  };
   return (
     <main className="page kurs-seite">
       <header className="kurs-kopf">
         <h1>Simulations-Kurse</h1>
         <p>Experimentiere an virtuellen Versuchen und löse die Aufgaben Schritt für Schritt.</p>
+        {jahrgaenge.length > 1 && (
+          <nav className="kurs-sprung" aria-label="Zum Jahrgang springen">
+            {jahrgaenge.map((j) => <button key={j} type="button" className="button secondary small" onClick={() => document.getElementById(`jg-${j}`)?.scrollIntoView({ block: "start" })}>Jahrgang {j}</button>)}
+          </nav>
+        )}
       </header>
-      <ul className="kurs-liste">
-        {kurse.map((k) => {
-          const level = sichtbareKapitel(zugang, k).flatMap((c) => c.level);
-          const stand = speicher.lesen(k.id);
-          const geschafft = level.filter((l) => stand[l.id]?.geschafft).length;
-          const leer = level.length === 0;
-          return (
-            <li key={k.id}>
-              <a className={"kurs-karte" + (leer ? " leer" : "")} href={`#/kurs/${k.id}`} aria-disabled={leer || undefined}>
-                <KursBild id={k.id} className="kurs-karte-bild" />
-                <span className="kurs-karte-titel">{k.titel}</span>
-                <span className="kurs-karte-meta">{leer ? "Kommt bald" : `${geschafft} von ${level.length} Leveln geschafft${k.platzhalter ? " (Kurs wächst noch)" : ""}`}</span>
-                {!leer && <progress max={level.length} value={geschafft} aria-label="Fortschritt im Kurs" />}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
+      {jahrgaenge.map((j) => {
+        const imJahrgang = kurse.filter((k) => k.jahrgang === j);
+        return (
+          <section key={j} className="kurs-jahrgang" aria-labelledby={`jg-${j}`}>
+            <h2 id={`jg-${j}`}>Jahrgang {j}</h2>
+            {[...new Set(imJahrgang.map((k) => k.gebiet))].map((gebiet) => (
+              <Fragment key={gebiet}>
+                <h3>{gebiet}</h3>
+                <ul className="kurs-liste">{imJahrgang.filter((k) => k.gebiet === gebiet).map(karte)}</ul>
+              </Fragment>
+            ))}
+          </section>
+        );
+      })}
       <p><a href="#/">Zurück zur Startseite</a></p>
     </main>
   );
@@ -167,9 +189,13 @@ function Uebersicht({ kurs, zugang, lehrkraft }: { kurs: KursEintrag; zugang: Ku
   const kapitelListe = sichtbareKapitel(zugang, kurs);
   const weiter = naechstesOffenes(offeneKapitel(zugang, kurs), stand);
   const nummern = levelNummern(kurs);
-  const alleLevel = kapitelListe.flatMap((k) => k.level);
+  const alleLevel = kapitelListe.flatMap((k) => pflichtLevel(k.level));
   const gesamt = alleLevel.length;
   const geschafftGesamt = alleLevel.filter((l) => stand[l.id]?.geschafft).length;
+  const messen = ersterMessauftrag(offeneKapitel(zugang, kurs));
+  const wiederholen = kurs.kapitel.some((k) => k.fazit) || wiederholFragen(kapitelListe).length > 0;
+  const beantwortet = kursGeschafft(kurs.kapitel, stand);
+  const frei = laborOffen(zugang, kurs.id) || lehrkraft;
   return (
     <main className="page kurs-seite">
       <nav className="breadcrumb" aria-label="Pfad"><KurseLink lehrkraft={lehrkraft} /><span className="crumb-sep" aria-hidden="true">›</span><span aria-current="page">{kurs.titel}</span></nav>
@@ -177,32 +203,39 @@ function Uebersicht({ kurs, zugang, lehrkraft }: { kurs: KursEintrag; zugang: Ku
       <header className="kurs-kopf kurs-kopf-bild">
         <KursBild id={kurs.id} className="kurs-kopf-vorschau" />
         <h1>{kurs.titel}</h1>
-        {kurs.beschreibung && <KursBeschreibung text={kurs.beschreibung} />}
+        {kurs.leitfrage
+          ? <p className="kurs-leitfrage"><RichText text={kurs.leitfrage} /></p>
+          : kurs.beschreibung && <KursBeschreibung text={kurs.beschreibung} />}
+        {beantwortet && kurs.antwort && <div className="kurs-antwort"><p><RichText text={kurs.antwort} /></p></div>}
         {gesamt > 0 && (
           <div className="kurs-gesamt">
             <progress max={gesamt} value={geschafftGesamt} aria-label="Fortschritt im ganzen Kurs" />
             <span>{geschafftGesamt} von {gesamt} Level geschafft</span>
           </div>
         )}
-        {(weiter || laborOffen(zugang, kurs.id) || lehrkraft) && (
+        {(weiter || messen || wiederholen || frei) && (
           <div className="kurs-aktionen">
-            {weiter && <a className="button primary" href={`#/kurs/${kurs.id}/${weiter.levelId}`}>{Object.keys(stand).length ? "Weiter üben" : "Los geht’s"} <ArrowRight size={20} aria-hidden="true" /></a>}
-            {(laborOffen(zugang, kurs.id) || lehrkraft) && (
-              <a className="button secondary" href={`#/kurs/${kurs.id}/labor`}><FlaskConical size={18} aria-hidden="true" /> Frei experimentieren</a>
-            )}
-            {lehrkraft && <span className="kurs-aktionen-hinweis">Kinder: erst nach Freischaltung</span>}
+            {weiter && <a className="button primary" href={`#/kurs/${kurs.id}/${weiter.levelId}`}>{Object.keys(stand).length ? "Weiter" : "Los geht’s"} <ArrowRight size={20} aria-hidden="true" /></a>}
+            {messen && <a className="button secondary" href={`#/kurs/${kurs.id}/${messen}`}><Ruler size={18} aria-hidden="true" /> Selbst messen</a>}
+            {wiederholen && <a className={"button " + (weiter ? "secondary" : "primary")} href={`#/kurs/${kurs.id}/wiederholen`}><History size={18} aria-hidden="true" /> Wiederholen</a>}
+            {frei && <a className="button ghost" href={`#/kurs/${kurs.id}/labor`}><FlaskConical size={18} aria-hidden="true" /> Frei experimentieren</a>}
+            {lehrkraft && <span className="kurs-aktionen-hinweis">Freies Experimentieren für Kinder: erst nach Freischaltung</span>}
           </div>
         )}
-        {!weiter && kapitelListe.length > 0 && <p className="kurs-schon"><Check size={18} aria-hidden="true" /> {kapitelListe.flatMap((k) => k.level).every((l) => stand[l.id]?.geschafft) ? "Du hast den ganzen Kurs geschafft." : "Mach weiter, sobald die nächsten Level offen sind."}</p>}
+        {!weiter && kapitelListe.length > 0 && <p className="kurs-schon"><Check size={18} aria-hidden="true" /> {alleLevel.every((l) => stand[l.id]?.geschafft) ? "Du hast den ganzen Kurs geschafft." : "Mach weiter, sobald die nächsten Level offen sind."}</p>}
       </header>
       {kapitelListe.length === 0 && <p className="kurs-leer">Dieser Kurs kommt bald.</p>}
       {kapitelListe.map((k) => {
         const f = kapitelFortschritt(k, stand);
+        // Fazit erst, wenn das ganze Kapitel geschafft ist (auch Level, die gerade nicht freigegeben sind)
+        const fertig = kapitelGeschafft(kurs.kapitel.find((c) => c.id === k.id)!, stand);
         return (
           <section key={k.id} className="kurs-kapitel" aria-labelledby={`kap-${k.id}`}>
             <div className="kurs-kapitel-kopf">
               <h2 id={`kap-${k.id}`}>{k.titel}</h2>
+              {k.niveau === "eA" && <span className="kurs-ea">erhöhtes Niveau</span>}
               <span className="kurs-zaehler">{f.geschafft} von {f.gesamt}</span>
+              {k.frage && <p className="kurs-kapitelfrage"><RichText text={k.frage} /></p>}
             </div>
             <ol className="kurs-levels">
               {k.level.map((l, i) => {
@@ -214,7 +247,7 @@ function Uebersicht({ kurs, zugang, lehrkraft }: { kurs: KursEintrag; zugang: Ku
                       <div className="kurs-level-kachel gesperrt" aria-disabled="true">
                         <span className="kurs-level-nr" aria-hidden="true"><Lock size={18} /></span>
                         <span className="kurs-level-text">
-                          <span className="kurs-level-titel">{l.titel}</span>
+                          <span className="kurs-level-titel">{l.titel}{l.zusatz && <span className="kurs-freiwillig">freiwillig</span>}</span>
                           <span className="kurs-level-sperre">{sperrText(zugang, l.id)}</span>
                         </span>
                       </div>
@@ -226,7 +259,7 @@ function Uebersicht({ kurs, zugang, lehrkraft }: { kurs: KursEintrag; zugang: Ku
                     <a className={"kurs-level-kachel" + (istErklaer(l) ? " erklaeren" : "") + (s?.geschafft ? " fertig" : "") + (naechstes ? " naechstes" : "")} href={`#/kurs/${kurs.id}/${l.id}`}>
                       <span className="kurs-level-nr" aria-hidden="true">{s?.geschafft ? <Check size={20} /> : nummern.get(l.id) ?? i + 1}</span>
                       <span className="kurs-level-text">
-                        <span className="kurs-level-titel">{l.titel}{s?.geschafft && <span className="visually-hidden"> (geschafft)</span>}{istErklaer(l) && <><BookOpen size={16} aria-hidden="true" className="kurs-art-icon" /><span className="visually-hidden"> (Erklär-Level)</span></>}</span>
+                        <span className="kurs-level-titel">{l.titel}{l.zusatz && <span className="kurs-freiwillig">freiwillig</span>}{s?.geschafft && <span className="visually-hidden"> (geschafft)</span>}{istErklaer(l) && <><BookOpen size={16} aria-hidden="true" className="kurs-art-icon" /><span className="visually-hidden"> (Erklär-Level)</span></>}{!istErklaer(l) && l.messauftrag && <><Ruler size={16} aria-hidden="true" className="kurs-art-icon" /><span className="visually-hidden"> (Messauftrag)</span></>}</span>
                       </span>
                       {naechstes && <span className="kurs-weiter" aria-hidden="true">Weiter <ArrowRight size={16} /></span>}
                     </a>
@@ -234,6 +267,7 @@ function Uebersicht({ kurs, zugang, lehrkraft }: { kurs: KursEintrag; zugang: Ku
                 );
               })}
             </ol>
+            {fertig && k.fazit && <p className="kurs-fazit"><RichText text={k.fazit} /></p>}
           </section>
         );
       })}

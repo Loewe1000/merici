@@ -64,6 +64,9 @@ export function rowsTable(rows: (string | Inline | Inline[])[][]): Content {
   return node;
 }
 
+/** Genitiv eines Vornamens: „Linas“, aber „Deniz’“ und „Jonas’“ */
+export const gen = (name: string): string => (/[szxß]$/.test(name) ? `${name}’` : `${name}s`);
+
 /** Wert ohne Rundungsartefakt (zwei Nachkommastellen) */
 export const r2 = (v: number) => Math.round(v * 100) / 100;
 

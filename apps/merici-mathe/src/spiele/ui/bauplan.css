@@ -1,23 +1,77 @@
-/* Bauplan-Baumeister (Bauplan.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
-.bb { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 720px; }
-.bb-brett { display: flex; flex-direction: column; gap: 12px; }
+/* Würfelstadt (Bauplan.tsx). Farben aus den Variablen der App (hell und dunkel). Quer: Bühne links, Auftrag rechts. */
+.bb { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; width: 100%; max-width: 1140px; margin-inline: auto; align-items: start; }
+.bb-buehne { position: relative; height: clamp(380px, calc(100dvh - 190px), 760px); min-width: 0; }
+.bb-buehne > .b3d { height: 100%; }
+.bb-seite { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+@media (max-width: 899px) {
+  .bb { grid-template-columns: minmax(0, 1fr); max-width: 720px; }
+  .bb-buehne { height: clamp(320px, 46dvh, 560px); }
+}
+/* iPad hochkant: Zähler und Rückmeldung links, Bauplan (und Tasten) rechts daneben */
+@media (min-width: 700px) and (max-width: 899px) {
+  .bb-seite { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; }
+  .bb-seite > * { grid-column: 1; }
+  .bb-seite > .sm-auftrag, .bb-seite > .bb-pruefen { grid-column: 1 / -1; }
+  .bb-seite > .bb-plaene { grid-column: 2; grid-row: 2 / span 3; }
+  .bb-zaehlung { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
-.bb-flaeche { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-.bb-titel { margin: 0 0 6px; font-size: 1rem; }
-.bb-gitter { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-width: 360px; }
-.bb-feld { aspect-ratio: 1; min-height: 56px; font: inherit; font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 12px; cursor: pointer; touch-action: manipulation; }
+.bb-werkzeug { position: absolute; top: 10px; left: 10px; z-index: 2; display: flex; gap: 6px; }
+.bb-werkzeug.rechts { left: auto; right: 10px; }
+.bb-werkzeug button { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; min-width: 48px; justify-content: center; padding: 0 14px; border-radius: 999px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; box-shadow: 0 2px 8px rgb(0 0 0 / .14); }
+.bb-werkzeug button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-strong); }
+.bb-werkzeug button:disabled { opacity: .55; cursor: default; }
+@media (max-width: 1000px) and (min-width: 900px) { .bb-werkzeug.rechts { top: 66px; } }
+
+.bb-zaehler { display: flex; gap: 8px; }
+.bb-zahl { flex: 1; display: flex; flex-direction: column; padding: 6px 12px; border-radius: 14px; background: var(--surface); border: 2px solid var(--line); }
+.bb-zahl span { font-size: .85rem; color: var(--muted); }
+.bb-zahl strong { font-size: 1.9rem; line-height: 1.15; font-variant-numeric: tabular-nums; animation: bb-hops .25s ease-out; }
+.bb-zahl small { font-size: .95rem; font-weight: 600; color: var(--muted); }
+.bb-zahl.passt { border-color: var(--good); background: var(--good-soft, var(--accent-soft)); }
+.bb-zahl.zuviel { border-color: var(--bad); }
+@keyframes bb-hops { from { transform: translateY(-5px); } to { transform: none; } }
+
+.bb-zaehlung { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 8px; padding: 8px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); font-size: .95rem; }
+.bb-zaehlung span { display: inline-flex; align-items: center; gap: 6px; }
+.bb-zaehlung i { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.bb-zaehlung p { grid-column: 1 / -1; margin: 2px 0 0; font-variant-numeric: tabular-nums; }
+
+.bb-plaene { display: flex; justify-content: center; align-items: flex-start; gap: 10px; }
+.bb-raster { display: flex; flex-direction: column; align-items: center; }
+.bb-titel { margin: 0 0 4px; font-size: .95rem; }
+.bb-gitter { display: grid; grid-template-columns: repeat(4, 44px); gap: 4px; }
+.bb-feld { display: grid; place-items: center; height: 44px; padding: 0; font: inherit; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 10px; touch-action: manipulation; }
+button.bb-feld { cursor: pointer; }
 .bb-feld.belegt { color: var(--ink); background: var(--accent-soft); border-color: var(--accent); }
-.bb-feld:active:not(:disabled) { transform: scale(.96); }
-.bb-feld:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.bb-feld:disabled { cursor: default; opacity: .8; }
-.sm-leiste .button { display: inline-flex; align-items: center; gap: 6px; }
+.bb-feld:active:not(:disabled) { transform: scale(.94); }
+.bb-feld:focus-visible, .bb-tasten button:focus-visible, .bb-werkzeug button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.vorlage .bb-gitter { grid-template-columns: repeat(4, 40px); }
+.vorlage .bb-feld { height: 40px; font-size: 1.15rem; border-style: dashed; }
+.bb-vorn-marke { margin: 2px 0 0; font-size: .8rem; color: var(--muted); }
 
-.bb-schraeg { width: 100%; max-width: 360px; height: auto; display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-.bb-boden { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1; }
-.bb-oben { fill: color-mix(in srgb, var(--accent) 30%, var(--surface)); stroke: var(--ink); stroke-opacity: .55; stroke-width: 1; stroke-linejoin: round; }
-.bb-links { fill: color-mix(in srgb, var(--accent) 55%, var(--surface)); stroke: var(--ink); stroke-opacity: .55; stroke-width: 1; stroke-linejoin: round; }
-.bb-rechts { fill: color-mix(in srgb, var(--accent) 78%, var(--surface)); stroke: var(--ink); stroke-opacity: .55; stroke-width: 1; stroke-linejoin: round; }
-.bb-leer { fill: var(--muted); font-size: 14px; text-anchor: middle; }
-@media (max-width: 560px) { .bb-flaeche { grid-template-columns: minmax(0, 1fr); } }
+.bb-tasten { display: grid; grid-template-columns: repeat(3, 46px); gap: 4px; padding-top: 23px; }
+.bb-tasten button { min-height: 44px; padding: 0; font: inherit; font-size: 1.35rem; font-weight: 700; border-radius: 12px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; touch-action: manipulation; }
+.bb-tasten button.breit { grid-column: span 2; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: .95rem; gap: 4px; }
+.bb-tasten button:disabled { opacity: .45; cursor: default; }
+.bb-pruefen { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; width: 100%; }
 
-.sm-leiste .button[aria-pressed="true"] { border-color: var(--accent-strong); background: var(--accent-soft); }
+.bb-ersatz { height: 100%; display: grid; place-items: center; padding: 64px 12px 12px; box-sizing: border-box; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); }
+.bb-ersatz svg { width: 100%; height: 100%; min-height: 0; }
+.bb-boden { fill: var(--surface-2); stroke: var(--line-strong); }
+.bb-vorne { fill: var(--muted); font-size: 14px; text-anchor: middle; }
+.bb-buehne.abend > .b3d { background: linear-gradient(#262a5e 0%, #7a4f86 45%, #f0956a 80%, #f8cd85 100%); }
+.bb-buehne > .b3d { transition: background .6s; }
+
+.bb-feier { padding: 12px 14px; border-radius: 16px; background: var(--surface); border: 2px solid var(--accent); }
+.bb-feier h3 { margin: 0 0 8px; font-size: 1.3rem; }
+.bb-feier ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.bb-feier li { display: grid; grid-template-columns: 14px auto 1fr auto; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
+.bb-feier li i { width: 14px; height: 14px; border-radius: 4px; }
+.bb-feier li.neu { font-weight: 700; animation: bb-rein .5s ease-out; }
+.bb-feier p { margin: 10px 0 0; }
+@keyframes bb-rein { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+@media (min-width: 700px) and (max-width: 899px) { .bb-seite > .bb-feier { grid-column: 1 / -1; } }
+.bb-stadt2d { height: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 8px; }
+.bb-stadt2d .bb-ersatz { padding: 8px; min-height: 0; }
+@media (prefers-reduced-motion: reduce) { .bb-zahl strong, .bb-feier li.neu { animation: none; } }

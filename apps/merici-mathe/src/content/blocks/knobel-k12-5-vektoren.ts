@@ -1,11 +1,12 @@
 // Qualifikationsphase · Kapitel 5 · Knobeln und Spielen (fakultativ): Knobelaufgaben zu Vektoren und Geraden im Raum.
-// Siehe docs/plan-knobeln/KLASSE-11-13.md. Nur vorhandene Formate: Punkt- und Vektorfelder (auch mit Regel „orthogonal“),
-// Zahlenlücken mit Bedingung (accept, distinct), Formeln mit Lücken, Auswahl mit gezielter Rückmeldung je falscher Option.
+// Siehe docs/plan-knobeln/KLASSE-11-13.md. Muster: erst vermuten (ohne Wertung), dann prüfen. Raumbilder (coord3, solid3d)
+// sind reine Anzeige (keyless) und verraten keine Koordinaten.
 
-import type { BlockDef, Level, MathContent, NumberGap, Rng, VecRule } from "../types";
-import { S, blk, fm, line, mr, mt, mx, num, pick, pickOne, pt, randInt, retry, text, wl, N } from "./util-knobel-k12";
+import type { BlockDef, Content, Level, MathContent, NumberGap, Rng, VecRule, WorkedLine } from "../types";
+import { S, blk, fm, line, mr, mt, mx, num, pick, pickOne, pt, randInt, retry, shuffle, text, wl, N } from "./util-knobel-k12";
+import { coord3Lint } from "@schule/luecken/src/ui/content/coord3Layout";
 import {
-  addV, crossV, dotV, gcdV, isZeroV, mulV, normV, ptInput, quadVec, randDir, randV, subV, texLine, texPt, texVec, tn, vecInput, type V3, type Wrong,
+  addV, crossV, dotV, gcdV, isZeroV, mulV, normV, ptInput, quadVec, randDir, randV, subV, texLine, texPt, texVec, tn, vecInput, type V3,
 } from "./util-k12-k5";
 
 const P = (name: string, p: readonly number[]) => `$${texPt(name, p)}$`;
@@ -15,162 +16,257 @@ const sg = (x: number) => `${x < 0 ? "−" : "+"} ${fm(Math.abs(x))}`;
 const quad = (b: number, c: number) => `t²${b === 0 ? "" : ` ${b > 0 ? "−" : "+"} ${fm(Math.abs(b))}t`}${c === 0 ? "" : ` ${sg(c)}`}`;
 const dotCalc = (a: readonly number[], b: readonly number[]) => `${a.map((x, i) => `${pt(x)} · ${pt(b[i])}`).join(" + ")} = ${fm(dotV(a, b))}`;
 
-/** Spaltenvektor aus eigenen Zahlenlücken, optional mit Regel */
-function colGaps(lead: string, gaps: NumberGap[], rule?: VecRule, trail = ""): MathContent {
+/** Spaltenvektor mit erster Komponente 0: diese Lücke prüft für sich, die Regel „senkrecht“ gilt nur für die beiden anderen
+    (eine Vektorgruppe über alle drei würde die Vorgabe überschreiben). Die Regel rechnet mit dem ganzen Vektor (fest: [0]). */
+function nullVorn(lead: string, gaps: NumberGap[], to: number[]): MathContent {
   const m = mx().t(lead).t("\\begin{pmatrix}");
   const idx: number[] = [];
   gaps.forEach((g, i) => { if (i) m.t("\\\\"); m.gap(g); idx.push(m.slots.length - 1); });
-  m.t("\\end{pmatrix}").t(trail);
-  if (rule) m.groups.push({ kind: "vec", v: idx, rule });
+  m.t("\\end{pmatrix}");
+  m.groups.push({ kind: "vec", v: idx.slice(1), fest: [0], rule: { is: "orthogonal", to } });
   return m.done("left");
 }
 
-// ===========================================================================
-// knobel-qvek-wuerfel: Der fehlende Punkt
+type Pt3 = [number, number, number];
 
-function wuerfel(level: Level, rng: Rng) {
-  if (level < 3) {
-    const cube = level === 1;
-    const edges: [number, number, number] = cube
-      ? (() => { const s = pick(rng, [2, 4, 6, 8]); return [s, s, s] as [number, number, number]; })()
-      : (() => { const q = quadVec(rng, { dMax: 13, noZero: true }); return [Math.abs(q[0]), Math.abs(q[1]), Math.abs(q[2])] as [number, number, number]; })();
-    const [l, w, h] = edges;
-    const A: V3 = randV(rng, -3, 3);
-    const B: V3 = addV(A, [l, 0, 0]), D: V3 = addV(A, [0, w, 0]), E: V3 = addV(A, [0, 0, h]);
-    const C = subV(addV(B, D), A), G = subV(addV(C, E), A);
-    const intro = [text(cube
-      ? `Ein Würfel ABCDEFGH hat die Kanten AB, AD und AE entlang der Koordinatenachsen. Gegeben sind ${P("A", A)}, ${P("B", B)}, ${P("D", D)} und ${P("E", E)}. Dabei liegt C über B und D im Grundquadrat, und G liegt über C.`
-      : `Ein Quader ABCDEFGH hat die Kanten AB, AD und AE entlang der Koordinatenachsen. Gegeben sind ${P("A", A)}, ${P("B", B)}, ${P("D", D)} und ${P("E", E)}. Dabei liegt C im Grundrechteck gegenüber von A, und G liegt über C.`)];
-    const sCwrongs: Wrong[] = [{ v: B, message: "Das ist der Punkt B. Gesucht ist der Punkt C gegenüber von A im Grundrechteck." }, { v: D, message: "Das ist der Punkt D. Gesucht ist der Punkt C gegenüber von A im Grundrechteck." }];
-    const sGwrongs: Wrong[] = [{ v: C, message: "Das ist der Punkt C im Grundrechteck. G liegt eine Kante höher, über C." }, { v: E, message: "Das ist der Punkt E. G liegt über C." }];
-    const steps = [];
-    if (level === 2) {
-      steps.push(S("Bestimme die Koordinaten von C.",
-        [ptInput(C, { name: "C", wrongs: sCwrongs, width: 3 })],
-        "Wie kommst du von A nach C? Gehe die Kanten AB und AD nacheinander entlang.",
-        "Welche zwei Kanten gehst du von A aus, um nach C zu kommen? Welche Koordinaten ändern sich dabei?",
-        [wl("Verschiebung", "C erreichst du von A aus, indem du die Kante AB und die Kante AD entlanggehst.", undefined, [`C = A + AB + AD`, `C = ${ptTxt("", addV(addV(A, subV(B, A)), subV(D, A))).trim()}`])]));
-    }
-    steps.push(S("Bestimme die Koordinaten von G.",
-      [ptInput(G, { name: "G", wrongs: sGwrongs, width: 3 })],
-      level === 1 ? "G liegt über C. Wie kommst du von A nach G? Gehe nacheinander alle drei Kanten entlang." : "G liegt über C. Gehe von A aus alle drei Kanten entlang.",
-      "Wie lang ist jede der drei Kanten, und in welche Achsenrichtung zeigt sie? Addiere die Kanten zum Ortsvektor von A.",
-      [wl("Alle drei Kanten", "G ist die Ecke gegenüber von A. Von A aus geht man eine Kante in jede Achsenrichtung.", undefined, [`G = A + AB + AD + AE`, `G = ${ptTxt("", G).trim()}`])]));
-    const BG = subV(G, B);
-    steps.push(S("Welcher Vektor führt von B nach G?",
-      [vecInput(BG, { lead: "\\overrightarrow{BG}=", wrongs: [{ v: subV(B, G), message: "Das ist der Vektor von G nach B. Der Vektor von B nach G ist die Gegenrichtung." }, { v: G, message: "Das ist der Ortsvektor von G. Gesucht ist der Verbindungsvektor von B nach G." }], width: 3 })],
-      "Ein Verbindungsvektor entsteht als Zielpunkt minus Startpunkt.",
-      "Welche Komponenten ändern sich von B nach G, und um wie viel? Welche bleiben gleich?",
-      [wl("Verbindungsvektor", "Zielpunkt minus Startpunkt, Komponente für Komponente.", undefined, [`BG = G − B = ${vecTxt(G)} − ${vecTxt(B)} = ${vecTxt(BG)}`])]));
-    if (level === 1) {
-      const M = [0, 1, 2].map((i) => (A[i] + G[i]) / 2) as V3;
-      steps.push(S("Bestimme die Mitte M der Raumdiagonalen AG.",
-        [ptInput(M, { name: "M", wrongs: [{ v: G, message: "Das ist der Punkt G, das Ende der Raumdiagonalen. Gesucht ist die Mitte zwischen A und G." }], width: 3 })],
-        "Die Mitte einer Strecke liegt zwischen den Endpunkten. Wie rechnest du aus den Koordinaten von A und G die Koordinaten der Mitte?",
-        "Addiere die Koordinaten von A und G und halbiere jede Summe.",
-        [wl("Mitte", "Die Koordinaten der Mitte sind die Mittelwerte der Koordinaten der Endpunkte.", undefined, [`M = (A + G) : 2 = ${ptTxt("", M).trim()}`])]));
-    } else {
-      const d = Math.round(normV(subV(G, A)));
-      steps.push(S("Wie lang ist die Raumdiagonale AG?",
-        [line("|AG| = ", N(d, [mr(l + w + h, "Das ist die Summe der Kantenlängen. Die Länge einer Raumdiagonalen entsteht mit dem Satz des Pythagoras im Raum.", 0), mr(l * l + w * w + h * h, "Das ist die Summe der Quadrate. Zum Schluss muss noch die Wurzel gezogen werden.", 0)], { width: 3 }))],
-        "Die Raumdiagonale ist der Betrag des Vektors von A nach G. Wie berechnest du den Betrag eines Vektors?",
-        `Der Vektor AG hat die Komponenten ${vecTxt(subV(G, A))}. Quadriere sie, addiere und ziehe die Wurzel.`,
-        [wl("Betrag", "Der Betrag ist die Wurzel aus der Summe der Quadrate der Komponenten.", undefined, [`|AG| = √(${fm(l)}² + ${fm(w)}² + ${fm(h)}²) = √${fm(l * l + w * w + h * h)} = ${fm(d)}`])]));
-    }
-    return { intro, steps };
-  }
-  // Stufe 3: nur A und G gegeben (gegenüberliegende Ecken eines Quaders mit achsenparallelen Kanten)
-  const q = quadVec(rng, { dMax: 13, noZero: true });
-  const [l, w, h] = [Math.abs(q[0]), Math.abs(q[1]), Math.abs(q[2])];
-  const A = randV(rng, -3, 3);
-  const [sx, sy, sz] = [1, 1, 1];
-  const G: V3 = addV(A, [sx * l, sy * w, sz * h]);
-  const B: V3 = [G[0], A[1], A[2]], D: V3 = [A[0], G[1], A[2]], E: V3 = [A[0], A[1], G[2]];
-  const C: V3 = [G[0], G[1], A[2]], F: V3 = [G[0], A[1], G[2]], H: V3 = [A[0], G[1], G[2]];
-  const intro = [text(`Ein Quader ABCDEFGH hat achsenparallele Kanten. A, B, C und D bilden das Grundrechteck, E, F, G und H das Deckrechteck. Die Kante AB ist parallel zur x₁-Achse, AD zur x₂-Achse und AE zur x₃-Achse. Gegeben sind die gegenüberliegenden Ecken ${P("A", A)} und ${P("G", G)}.`)];
-  const s1 = S("Bestimme die Koordinaten von B und E.",
-    [ptInput(B, { name: "B", wrongs: [{ v: D, message: "Das ist der Punkt D, nicht B. B liegt auf einer anderen Kante von A." }, { v: C, message: "Das ist der Punkt C. B liegt auf einer Kante von A." }], width: 3 }), ptInput(E, { name: "E", wrongs: [{ v: G, message: "Das ist der Punkt G. E liegt auf der Kante von A nach oben." }], width: 3 })],
-    "B liegt auf der Kante von A in die x₁-Richtung, E auf der Kante von A in die x₃-Richtung. Welche Koordinaten ändern sich von A zu B, welche bleiben?",
-    "B hat von G die x₁-Koordinate, aber von A die übrigen Koordinaten. E hat von G die x₃-Koordinate, aber von A die übrigen.",
-    [wl("Koordinaten mischen", "Eine Kante ändert nur eine Koordinate. B übernimmt von G die x₁-Koordinate und von A die anderen. E übernimmt von G die x₃-Koordinate und von A die anderen.", undefined, [`B = ${ptTxt("", B).trim()}`, `E = ${ptTxt("", E).trim()}`])]);
-  const s2 = S("Bestimme die Koordinaten von H.",
-    [ptInput(H, { name: "H", wrongs: [{ v: D, message: "Das ist der Punkt D, ein Punkt des Grundrechtecks. H gehört zum Deckrechteck." }, { v: F, message: "Das ist der Punkt F. H liegt neben E, nicht neben B." }], width: 3 })],
-    "H liegt am Ende der Kante, die von D parallel zu AE verläuft. Welche Koordinaten stimmen mit A überein, welche mit G?",
-    "H stimmt mit A in der x₁-Koordinate überein, mit G in den anderen beiden.",
-    [wl("H", "H liegt auf der Kante von D parallel zu AE. Es stimmt in der x₁-Koordinate mit A überein, in x₂ und x₃ mit G.", undefined, [`H = ${ptTxt("", H).trim()}`])]);
-  const FD = subV(D, F);
-  const s3 = S("Welcher Vektor führt von F nach D?",
-    [vecInput(FD, { lead: "\\overrightarrow{FD}=", wrongs: [{ v: subV(F, D), message: "Das ist der Vektor von D nach F. Der Vektor von F nach D hat die Gegenrichtung." }], width: 3 })],
-    "Zielpunkt minus Startpunkt. Du kennst F und D aus den Würfelregeln: F liegt am Ende der Kante von B parallel zu AE, D am Ende der Kante von A in x₂-Richtung.",
-    "Welche Koordinaten haben F und D? Ziehe dann komponentenweise Start von Ziel ab.",
-    [wl("Verbindungsvektor", "Zielpunkt minus Startpunkt, Komponente für Komponente.", undefined, [`FD = D − F = ${vecTxt(D)} − ${vecTxt(F)} = ${vecTxt(FD)}`])]);
-  return { intro, steps: [s1, s2, s3] };
+/** Raumbild ist auch auf schmalen Bildschirmen groß genug und ohne überdeckte Namen */
+const lesbar = (pic: Content): boolean => pic.t !== "coord3" || coord3Lint(pic).every((m) => m.startsWith("Hinweis"));
+
+/** Vermutung ohne Wertung: jede Wahl zählt, `shown` erscheint nur bei „Lösung zeigen“ */
+const guess = (question: string, options: string[], shown: number) =>
+  S(`Vermute zuerst: ${question}`, [{ t: "choice", options, answer: [shown], free: true }],
+    "Hier zählt jede Vermutung. Du prüfst sie gleich.", "Wähle, was du für richtig hältst.",
+    [wl("Vermutung", "Jede Vermutung ist erlaubt. Die nächsten Schritte zeigen, was stimmt.")]);
+
+// Schematischer, schief stehender Würfel (immer dasselbe Bild, keine Koordinaten der Aufgabe)
+// B liegt im Bild höher als D (Stufe 3 fragt nach der höheren Ecke)
+const U: Pt3 = [-2, 1, 2], V: Pt3 = [-2, -2, -1], W: Pt3 = [1, -2, 2];
+const corner = (i: number, j: number, k: number): Pt3 => [0, 1, 2].map((n) => i * U[n] + j * V[n] + k * W[n]) as Pt3;
+const CUBE: Record<string, Pt3> = { A: corner(0, 0, 0), B: corner(1, 0, 0), C: corner(1, 1, 0), D: corner(0, 1, 0), E: corner(0, 0, 1), F: corner(1, 0, 1), G: corner(1, 1, 1), H: corner(0, 1, 1) };
+function cubePic(given: string[], sought: string[]): Content {
+  const names = Object.keys(CUBE);
+  const edges: [string, string][] = [["A", "B"], ["B", "C"], ["C", "D"], ["D", "A"], ["E", "F"], ["F", "G"], ["G", "H"], ["H", "E"], ["A", "E"], ["B", "F"], ["C", "G"], ["D", "H"]];
+  return {
+    t: "solid3d",
+    segments: edges.map(([a, b]) => ({ from: CUBE[a], to: CUBE[b] })),
+    points: names.map((n) => ({ at: CUBE[n], label: given.includes(n) ? n : sought.includes(n) ? `${n}?` : n, ...(sought.includes(n) ? { hollow: true } : {}) })),
+    keyAs: [],
+    alt: `Schiefer Würfel ABCDEFGH. Gegeben: ${given.join(", ")}. Gesucht: ${sought.join(", ")}.`,
+  };
 }
 
 // ===========================================================================
-// knobel-qvek-schnitt: Schnittpunkt gesucht
+// knobel-qvek-wuerfel: Der schiefe Würfel
+
+/** drei paarweise senkrechte, gleich lange ganzzahlige Kanten */
+const BASES: { len: number; k: [Pt3, Pt3, Pt3] }[] = [
+  { len: 3, k: [[2, 2, 1], [-2, 1, 2], [1, -2, 2]] },
+  { len: 7, k: [[2, 3, 6], [3, -6, 2], [6, 2, -3]] },
+  { len: 9, k: [[1, 4, 8], [4, 7, -4], [8, -4, 1]] },
+];
+
+function edgesOf(rng: Rng, lens: number[]) {
+  return retry(() => {
+    const base = pick(rng, BASES.filter((b) => lens.includes(b.len)));
+    const perm = shuffle(rng, [0, 1, 2]);
+    const signs = [0, 1, 2].map(() => pick(rng, [1, -1]));
+    const vs = shuffle(rng, base.k).map((v) => perm.map((p, i) => v[p] * signs[i]) as Pt3);
+    let [u, v, w] = vs;
+    if (w[2] < 0) w = w.map((x) => -x) as Pt3;
+    if (u[2] < v[2]) [u, v] = [v, u];
+    return u[2] !== v[2] ? { len: base.len, u, v, w } : null;
+  });
+}
+
+function wuerfel(level: Level, rng: Rng) {
+  const { len, u, v, w } = edgesOf(rng, level === 1 ? [3, 7] : [3, 7, 9]);
+  const A = randV(rng, -3, 3);
+  const B = addV(A, u), D = addV(A, v), E = addV(A, w), C = addV(B, v);
+  const facts = wl("Würfel", "An jeder Ecke stehen drei gleich lange Kanten paarweise senkrecht aufeinander.", undefined, [`AB = B − A = ${vecTxt(u)}`, `AD = D − A = ${vecTxt(v)}`]);
+
+  if (level === 1) {
+    const F = addV(B, w), H = addV(D, w), G = addV(C, w);
+    const intro = [text(`Ein Würfel ABCDEFGH steht schief im Raum. Gegeben sind ${P("A", A)}, ${P("C", C)}, ${P("F", F)} und ${P("H", H)}. Keine zwei dieser Ecken sind durch eine Kante verbunden.`), cubePic(["A", "C", "F", "H"], ["G"])];
+    const s0 = guess("Wie viele verschiedene Längen haben die sechs Strecken zwischen A, C, F und H?",
+      ["Nur eine: Alle sechs sind gleich lang.", "Zwei verschiedene Längen.", "Drei verschiedene Längen."], 0);
+    const s1 = S("Wie lang ist eine Kante des Würfels?",
+      [line("|AC|² = ", num(2 * len * len, [mr(len * len, "Das wäre eine Kante zum Quadrat. AC ist aber keine Kante.", 0)], { width: 4 })),
+        line("Kante = ", num(len, [mr(2 * len * len, "Das ist AC zum Quadrat. Eine Kante ist kürzer als AC.", 1)].filter((m) => m.value !== len), { width: 3 }))],
+      "Was für eine Strecke ist AC im Würfel?",
+      "AC ist die Diagonale eines Quadrats. Denke an den Satz des Pythagoras.",
+      [wl("Flächendiagonale", "AC ist die Diagonale der Grundfläche.", undefined, [`|AC|² = ${2 * len * len}`]),
+        wl("Kante", "Im Quadrat ist die Diagonale zum Quadrat doppelt so groß wie die Seite zum Quadrat.", undefined, [`Kante = √(${2 * len * len} : 2) = ${len}`])]);
+    const s2 = S("Wo liegt die Ecke G?",
+      [ptInput(G, { name: "G", wrongs: [
+        { v: subV(addV(F, H), A), message: "Du bist eine Kante zu weit gegangen. Zeichne den Weg am Bild nach." },
+        { v: subV(addV(addV(C, F), H), mulV(A, 2)), message: "In diesem Weg steckt jede Kante zweimal." },
+      ], width: 3 })],
+      "Schreibe die Wege von A nach C, F und H mit den drei Kanten auf. Addiere sie.",
+      "Jede Kante kommt in AC, AF und AH zusammen genau zweimal vor.",
+      [wl("Drei Wege", "Jede der drei Kanten kommt in zwei der Wege vor.", undefined, ["AC + AF + AH = 2 · AG"]),
+        wl("Ecke G", "Die Hälfte der Summe führt von A nach G.", undefined, [`AG = ${vecTxt(subV(G, A))}`, `G = ${ptTxt("", G).trim()}`])]);
+    const s3 = S("Wie lang ist die Raumdiagonale AG?",
+      [line("|AG| = √", num(3 * len * len, [mr(2 * len * len, "Das gehört zur Flächendiagonale. AG läuft quer durch den Würfel.", 0)], { width: 4 }))],
+      "Die Länge ist der Betrag des Vektors.",
+      "Quadriere die Komponenten von AG und addiere sie.",
+      [wl("Raumdiagonale", "Betrag von AG.", undefined, [`|AG| = √${3 * len * len} = ${len} · √3`])]);
+    return { intro, steps: [s0, s1, s2, s3] };
+  }
+
+  if (level === 2) {
+    const E2 = subV(A, w);
+    const intro = [text(`Von einem Würfel ABCDEFGH kennt man nur drei Ecken: ${P("A", A)}, ${P("B", B)} und ${P("D", D)}. Er steht schief im Raum.`), cubePic(["A", "B", "D"], ["E"])];
+    const s0 = guess("Wie viele Würfel passen zu diesen drei Ecken?", ["Genau einer.", "Genau zwei.", "Unendlich viele."], 1);
+    const wr = (target: Pt3) => [{ v: C, message: "Das ist C. C liegt in derselben Fläche wie A, B und D." }, { v: target, message: "Das ist die andere Lösung. Achte auf die x₃-Koordinate." }];
+    const s1 = S("Finde alle Lagen der Ecke E. E₁ hat die größere x₃-Koordinate, E₂ die kleinere.",
+      [ptInput(E, { name: "E₁", wrongs: wr(E2), width: 3 }), ptInput(E2, { name: "E₂", wrongs: wr(E), width: 3 })],
+      "Die Kante AE steht senkrecht auf AB und auf AD. Wie lang muss sie sein?",
+      "Suche einen Vektor n mit n · AB = 0 und n · AD = 0. Passe dann seine Länge an.",
+      [facts,
+        wl("Senkrecht", "AE steht senkrecht auf beiden Kanten. Das sind zwei Gleichungen.", undefined, ["AE · AB = 0", "AE · AD = 0"]),
+        wl("Länge", `AE ist so lang wie AB, also ${len}. Damit bleiben zwei Richtungen.`, undefined, [`AE = ±${vecTxt(w)}`]),
+        wl("Punkte", "Von A aus in beide Richtungen gehen.", undefined, [`E₁ = ${ptTxt("", E).trim()}`, `E₂ = ${ptTxt("", E2).trim()}`])]);
+    const s2 = S("Wie liegen die beiden Würfel zueinander?",
+      [pickOne(rng, "Sie sind Spiegelbilder an der Ebene, in der A, B und D liegen.", [
+        ["Sie sind um eine Kantenlänge in Richtung der Kante AB gegeneinander verschoben.", "Beide Würfel haben die Ecken A, B und D gemeinsam. Sie können nicht verschoben sein."],
+        ["Sie sind gleich, nur ihre Ecken E und G haben die Namen miteinander getauscht.", "Vergleiche E₁ und E₂: Es sind verschiedene Punkte im Raum."],
+      ])],
+      "Vergleiche die Vektoren von A nach E₁ und von A nach E₂.",
+      "Welche Fläche haben beide Würfel gemeinsam?",
+      [wl("Spiegelung", "Beide Würfel teilen die Fläche ABCD. Der eine steht auf der einen Seite, der andere auf der anderen.", undefined, ["AE₂ = −AE₁"])]);
+    return { intro, steps: [s0, s1, s2] };
+  }
+
+  const M = [0, 1, 2].map((i) => (A[i] + C[i]) / 2) as Pt3;
+  const intro = [text(`Ein Würfel ABCDEFGH steht schief im Raum. Man kennt ${P("A", A)}, ${P("C", C)} und ${P("E", E)}. AC ist eine Flächendiagonale, AE eine Kante.`), cubePic(["A", "C", "E"], ["B", "D"])];
+  const s0 = guess("Wie weit ist die Ecke B von der Mitte der Diagonale AC entfernt?",
+    ["Genauso weit wie A von dieser Mitte.", "So weit, wie eine Kante des Würfels lang ist.", "Halb so weit wie A von dieser Mitte."], 0);
+  const wrongB = (other: Pt3) => [{ v: other, message: "Das ist die andere Ecke. Achte darauf, welche die größere x₃-Koordinate hat." }, { v: M, message: "Das ist die Mitte von AC. B liegt seitlich daneben." }];
+  const work: WorkedLine[] = [
+    wl("Mitte", "B und D liegen auf der zweiten Diagonale des Quadrats. Beide Diagonalen haben dieselbe Mitte M.", undefined, [`M = (A + C) : 2 = ${ptTxt("", M).trim()}`]),
+    wl("Richtung", "Die zweite Diagonale steht senkrecht auf AC und auf AE.", undefined, ["n · AC = 0", "n · AE = 0"]),
+    wl("Länge", "MB ist halb so lang wie BD, also so lang wie MA.", undefined, [`MB = ±${vecTxt([0, 1, 2].map((i) => (u[i] - v[i]) / 2))}`]),
+  ];
+  const s1 = S("Finde die Ecke B. Von B und D hat B die größere x₃-Koordinate.",
+    [ptInput(B, { name: "B", wrongs: wrongB(D), width: 3 })],
+    "Was weißt du über die beiden Diagonalen eines Quadrats? Und welche Richtung steht auf AE senkrecht?",
+    "Starte in der Mitte von AC. Suche eine Richtung, die senkrecht auf AC und auf AE steht.",
+    [...work, wl("B", "Von M aus nach oben gehen.", undefined, [`B = ${ptTxt("", B).trim()}`])]);
+  const s2 = S("Finde auch die Ecke D.",
+    [ptInput(D, { name: "D", wrongs: [{ v: B, message: "Das ist noch einmal B. D liegt auf der anderen Seite der Mitte." }], width: 3 })],
+    "D liegt B gegenüber. Welche Rolle spielt die Mitte von AC?",
+    "Gehe von der Mitte genauso weit wie nach B, nur in die Gegenrichtung.",
+    [wl("Punktspiegelung an M", "D liegt B gegenüber.", undefined, [`D = 2 · M − B = ${ptTxt("", D).trim()}`])]);
+  return { intro, steps: [s0, s1, s2] };
+}
+
+// ===========================================================================
+// knobel-qvek-schnitt: Treffen sich die Sonden?
 
 function schnitt(level: Level, rng: Rng) {
   const dMax = level === 1 ? 2 : 3;
   const g = retry(() => {
-    const S0 = randV(rng, -4, 4);
+    const S0 = randV(rng, -3, 3);
     const u = randDir(rng, dMax, { maxZeros: 1 }), v = randDir(rng, dMax, { maxZeros: 1 });
     const cr = crossV(u, v);
     if (isZeroV(cr) || cr[2] === 0) return null;
-    const nzi = (m: number) => retry(() => { const k = randInt(rng, -m, m); return k === 0 ? null : k; });
-    const r0 = nzi(3), s0 = nzi(3);
+    const r0 = randInt(rng, 1, 4);
+    const s0 = level !== 1 ? randInt(rng, 1, 4) : rng() < 0.4 ? r0 : randInt(rng, 1, 4);
+    if (level !== 1 && r0 === s0) return null;
+    // Stufe 3: die neue Geschwindigkeit (s0 / r0) · v hat ganze Komponenten
+    if (level === 3 && v.some((x) => (x * s0) % r0 !== 0)) return null;
     const p = subV(S0, mulV(u, r0)), q = subV(S0, mulV(v, s0));
-    if ([...p, ...q].some((x) => Math.abs(x) > 12)) return null;
-    return { S0, u, v, r0, s0, p, q };
+    if ([...p, ...q].some((x) => Math.abs(x) > 9)) return null;
+    const off = pick(rng, [-3, -2, 2, 3]);
+    const range: [number, number] = [0, Math.max(r0, s0) + 1];
+    const pic: Content = { t: "coord3", rotatable: true, numbers: false, keyAs: [], lines: [
+      { p: p as Pt3, u: u as Pt3, range, label: "g", arrow: true },
+      { p: [q[0], q[1], q[2] + off], u: v as Pt3, range, label: "h", dashed: true, color: "coral", arrow: true },
+    ] };
+    return lesbar(pic) ? { S0, u, v, r0, s0, p, q, pic } : null;
   });
-  const { S0, u, v, r0, s0, p, q } = g;
+  const { S0, u, v, r0, s0, p, q, pic } = g;
   const a0 = q[2];
-  const gLine = mt(texLine("g", p, u, "r"));
-  const hLine = (gap: NumberGap) => {
-    const m = mx().t("h\\colon\\ \\vec{x}=").t("\\begin{pmatrix}").t(tn(q[0])).t("\\\\").t(tn(q[1])).t("\\\\").gap(gap).t("\\end{pmatrix}").t("+s\\cdot ").t(texVec(v));
-    return m.done("left");
-  };
-  const intro = [text("Gegeben sind die Geraden g und h. In der Gleichung von h fehlt die dritte Koordinate des Stützvektors. Sie heißt a."), gLine];
-  const gapA = num(a0, [], { accept: `x = ${a0}`, acceptMessage: "Mit dieser Zahl schneiden sich g und h nicht, sie sind windschief. Stelle die drei Gleichungen für r und s auf und prüfe, ob sie eine gemeinsame Lösung haben.", width: 3, signed: true });
-  const s1 = S("Wähle a so, dass sich g und h schneiden.",
+  const hLine = (gap: NumberGap) => mx().t("h\\colon\\ \\vec{x}=").t("\\begin{pmatrix}").t(tn(q[0])).t("\\\\").t(tn(q[1])).t("\\\\").gap(gap).t("\\end{pmatrix}").t("+s\\cdot ").t(texVec(v)).done("left");
+  const intro: Content[] = [text("Zwei Raumsonden starten gleichzeitig. Sonde 1 ist nach r Stunden am Punkt von g zum Parameter r, Sonde 2 nach s Stunden am Punkt von h zum Parameter s."), mt(texLine("g", p, u, "r")), text("In der Gleichung von h fehlt eine Zahl. Sie heißt a. Im Bild ist h gestrichelt und mit einem falschen a gezeichnet."), pic];
+  const s0g = guess("Wenn sich die beiden Flugbahnen kreuzen, stoßen die Sonden dann zusammen?",
+    ["Ja, auf jeden Fall.", "Nicht unbedingt.", "Nein, das ist unmöglich."], 1);
+  const gapA = num(a0, [], { accept: `x = ${a0}`, acceptMessage: "Mit dieser Zahl kreuzen sich die Bahnen nicht. Prüfe alle drei Gleichungen.", width: 3, signed: true });
+  const s1 = S("Für welches a kreuzen sich die Flugbahnen?",
     [hLine(gapA)],
-    "Zwei Geraden schneiden sich, wenn es Zahlen r und s gibt, mit denen beide Geradengleichungen denselben Punkt liefern. Wie viele Gleichungen entstehen, wenn du die Stützvektoren und Richtungsvektoren gleichsetzt?",
-    "Löse die ersten beiden Gleichungen nach r und s auf. Setze dann r und s in die dritte Gleichung ein. Was ergibt sich für a?",
-    [
-      wl("Gleichsetzen", "Setze g und h gleich. Das gibt drei Gleichungen mit den Unbekannten r, s und a.", undefined, [`${fm(p[0])} + r · ${pt(u[0])} = ${fm(q[0])} + s · ${pt(v[0])}`, `${fm(p[1])} + r · ${pt(u[1])} = ${fm(q[1])} + s · ${pt(v[1])}`, `${fm(p[2])} + r · ${pt(u[2])} = a + s · ${pt(v[2])}`]),
-      wl("r und s", "Die ersten beiden Gleichungen enthalten a nicht. Aus ihnen folgen r und s.", undefined, [`r = ${fm(r0)}`, `s = ${fm(s0)}`]),
-      wl("a bestimmen", "Setze r und s in die dritte Gleichung ein und löse nach a auf.", undefined, [`a = ${fm(p[2])} + ${pt(r0)} · ${pt(u[2])} − ${pt(s0)} · ${pt(v[2])} = ${fm(a0)}`]),
-    ]);
-  const steps = [s1];
-  if (level === 3) {
-    steps.push(S("Gib die Parameterwerte r und s an, die zum Schnittpunkt gehören.",
-      [line("r = ", N(r0, [mr(s0, "Das ist der Wert von s. Der Wert r gehört zur Geraden g.", 0)].filter((m) => m.value !== r0), { width: 3 })), line("s = ", N(s0, [mr(r0, "Das ist der Wert von r. Der Wert s gehört zur Geraden h.", 0)].filter((m) => m.value !== s0), { width: 3 }))],
-      "Beim Lösen der Gleichungen hast du r und s gefunden. Welcher Wert gehört zu g, welcher zu h?",
-      "In g wird mit r gerechnet, in h mit s.",
-      [wl("Parameterwerte", "Die Zahl r gehört zu g, die Zahl s gehört zu h.", undefined, [`r = ${fm(r0)}`, `s = ${fm(s0)}`])]));
+    "Gesucht ist ein gemeinsamer Punkt. Wie viele Gleichungen bekommst du, wenn du g und h gleichsetzt?",
+    "Löse zwei Gleichungen nach r und s auf und setze beides in die dritte ein.",
+    [wl("Gleichsetzen", "Drei Gleichungen für r, s und a.", undefined, [`${fm(p[0])} + r · ${pt(u[0])} = ${fm(q[0])} + s · ${pt(v[0])}`, `${fm(p[1])} + r · ${pt(u[1])} = ${fm(q[1])} + s · ${pt(v[1])}`, `${fm(p[2])} + r · ${pt(u[2])} = a + s · ${pt(v[2])}`]),
+      wl("r und s", "Die ersten beiden Gleichungen enthalten a nicht.", undefined, [`r = ${fm(r0)}`, `s = ${fm(s0)}`]),
+      wl("a bestimmen", "Die dritte Gleichung liefert a.", undefined, [`a = ${fm(a0)}`])]);
+  const timeWorked = wl("Zeiten", "Die Parameter am Kreuzungspunkt sind die Flugzeiten.", undefined, [`r = ${fm(r0)} (Sonde 1)`, `s = ${fm(s0)} (Sonde 2)`]);
+  const hit = r0 === s0;
+  const verdict = () => {
+    const yes = "Ja, beide sind zur selben Zeit am Kreuzungspunkt.";
+    const no = "Nein, sie erreichen den Punkt zu verschiedenen Zeiten.";
+    return S("Stoßen die Sonden zusammen?",
+      [pickOne(rng, hit ? yes : no, [
+        [hit ? no : yes, "Vergleiche die Flugzeiten r und s am Kreuzungspunkt."],
+        ["Ja, denn ihre beiden Flugbahnen haben einen gemeinsamen Punkt.", "Ein gemeinsamer Punkt der Bahnen sagt noch nichts darüber, wann die Sonden dort sind."],
+        ["Nein, denn ihre Startpunkte liegen an verschiedenen Stellen im Raum.", "Auch von verschiedenen Startpunkten aus kann man sich treffen."],
+      ])],
+      "Zum Zusammenstoß müssen Ort und Zeit übereinstimmen. Welche Zahlen stehen für die Zeit?",
+      "Vergleiche, nach wie vielen Stunden jede Sonde am Kreuzungspunkt ist.",
+      [timeWorked, wl("Urteil", hit ? "Beide Zeiten sind gleich: Die Sonden stoßen zusammen." : "Die Zeiten sind verschieden: Die Sonden verfehlen sich.")]);
+  };
+
+  if (level === 1) {
+    const s2 = S("Wo kreuzen sich die Bahnen?",
+      [ptInput(S0, { name: "S", wrongs: [{ v: p, message: "Das ist der Start von Sonde 1." }, { v: q, message: "Das ist der Start von Sonde 2." }], width: 3 })],
+      "Du kennst die Parameter am Kreuzungspunkt. In welche Gleichung kannst du sie einsetzen?",
+      "Setze r in die Gleichung von g ein.",
+      [wl("Einsetzen", "Den Parameter in g einsetzen.", undefined, [`S = ${vecTxt(p)} + ${pt(r0)} · ${vecTxt(u)} = ${vecTxt(S0)}`])]);
+    let s3: ReturnType<typeof S>;
+    if (hit) {
+      const d = pick(rng, [1, 2]);
+      const at = addV(p, mulV(u, r0 + d)) as V3;
+      s3 = S(`Jetzt startet Sonde 2 ${d === 1 ? "eine Stunde" : "zwei Stunden"} später, sonst bleibt alles gleich. Wo ist Sonde 1 in dem Moment, in dem Sonde 2 den Kreuzungspunkt erreicht?`,
+        [ptInput(at, { name: "X", wrongs: [{ v: S0, message: "Zu diesem Zeitpunkt ist Sonde 1 schon weitergeflogen." }, { v: addV(p, mulV(u, r0 - d)), message: "Prüfe die Richtung: Kommt Sonde 2 früher oder später an?" }], width: 3 })],
+        "Wie lange ist Sonde 1 schon unterwegs, wenn Sonde 2 ankommt?",
+        "Sonde 2 kommt nach ihrem späteren Start an. Rechne die Verspätung zur Flugzeit dazu und setze in g ein.",
+        [wl("Zeit", `Sonde 1 ist dann ${r0 + d} Stunden unterwegs.`, undefined, [`r = ${r0} + ${d} = ${r0 + d}`]),
+          wl("Ort", "Die Zeit in g einsetzen.", undefined, [`X = ${vecTxt(p)} + ${r0 + d} · ${vecTxt(u)} = ${vecTxt(at)}`])]);
+    } else {
+      const diff = r0 - s0;
+      const later = diff > 0 ? 1 : 0;
+      s3 = S("Sonde 2 soll genau dann am Kreuzungspunkt sein, wenn Sonde 1 dort ist. Wie viel früher oder später muss sie starten?",
+        [line("Sonde 2 startet ", num(Math.abs(diff), [mr(r0 + s0, "Die Flugzeiten werden nicht addiert. Vergleiche, wer wie lange braucht.", 0)].filter((m) => m.value !== Math.abs(diff)), { width: 3 }), " Stunden ", {
+          gap: "select", options: ["früher", "später"], answer: later,
+          mistakes: [{ option: 1 - later, message: "Wer braucht länger bis zum Kreuzungspunkt, Sonde 1 oder Sonde 2?" }],
+        }, ".")],
+        "Wie lange fliegt jede Sonde bis zum Kreuzungspunkt?",
+        "Die Flugzeiten sind r und s. Der Unterschied muss beim Start ausgeglichen werden.",
+        [timeWorked, wl("Ausgleichen", `Sonde 2 startet ${Math.abs(diff)} Stunden ${later ? "später" : "früher"}.`, undefined, [`${fm(r0)} − ${fm(s0)} = ${fm(diff)}`])]);
+    }
+    return { intro, steps: [s0g, s1, s2, verdict(), s3] };
   }
-  steps.push(S("Bestimme den Schnittpunkt von g und h für dieses a.",
-    [ptInput(S0, { name: "S", wrongs: [{ v: p, message: "Das ist der Stützpunkt von g. Der Schnittpunkt liegt auf g bei einem anderen Parameter." }, { v: q, message: "Das ist der Stützpunkt von h. Der Schnittpunkt liegt auf h bei einem anderen Parameter." }], width: 3 })],
-    "Setze r in g oder s in h ein.",
-    "Welcher Parameter r gehört zum Schnittpunkt? Setze ihn in die Gleichung von g ein.",
-    [wl("Einsetzen", "Setze den Parameterwert in die Geradengleichung ein.", undefined, [`S = ${vecTxt(p)} + ${pt(r0)} · ${vecTxt(u)} = ${vecTxt(S0)}`])]));
-  steps.push(S("Für welche Zahlen a sind g und h windschief?",
-    [pickOne(rng, `Für jede Zahl a außer a = ${fm(a0)}, also für alle anderen Zahlen.`, [[`Nur für Zahlen a, die kleiner sind als ${fm(a0)}.`, "Auch größere Zahlen a verschieben h so, dass die Geraden aneinander vorbeilaufen."],
-      [`Nur für Zahlen a, die größer sind als ${fm(a0)}.`, "Auch kleinere Zahlen a verschieben h so, dass die Geraden aneinander vorbeilaufen."],
-      ["Nur für Zahlen a, bei denen sich g und h in einem Punkt treffen.", "Dort schneiden sich die Geraden. Gefragt sind die Zahlen, bei denen sie sich nicht schneiden."]], 1)],
-    "g und h sind nicht parallel. Sie sind windschief, wenn sie sich nicht schneiden. Für welches a schneiden sie sich?",
-    "Du kennst das a, für das sich die Geraden schneiden. Was gilt für jede andere Zahl?",
-    [
-      wl("Nicht parallel", "Die Richtungsvektoren sind keine Vielfachen voneinander. Parallel sind g und h also nie."),
-      wl("Windschief", "Nur für ein einziges a schneiden sich die Geraden. Für jedes andere a sind sie windschief."),
-    ]));
-  steps.push(S("Warum schneiden sich g und h nur für genau ein a?",
-    [pickOne(rng, "Nur in einer Lage von h, die durch a verschoben wird, trifft h die Gerade g.", [["Wenn sich a ändert, wird h gedreht und trifft g nur einmal.", "Die Richtung von h ändert sich nicht, nur der Stützvektor. h wird verschoben, nicht gedreht."],
-      ["Zwei Geraden im Raum haben immer genau einen Schnittpunkt, wenn sie nicht parallel sind.", "Im Raum können nicht parallele Geraden aneinander vorbeilaufen: Sie sind windschief."]], 1)],
-    "Was verändert die Zahl a an der Geraden h: die Richtung oder die Lage?",
-    "Stell dir vor, h wird längs der x₃-Achse verschoben. Wie oft kann sie dabei g treffen?",
-    [wl("Verschiebung", "Die Zahl a steht im Stützvektor. Sie verschiebt h in Richtung der x₃-Achse und lässt die Richtung gleich.")]));
-  return { intro, steps };
+  if (level === 2) {
+    const start = addV(q, mulV(v, s0 - r0)) as V3;
+    const s2 = S("Sonde 2 behält Startzeit und Geschwindigkeit, darf aber an einer anderen Stelle auf h starten. Wo muss sie starten, damit die Sonden zusammenstoßen?",
+      [ptInput(start, { name: "Q", wrongs: [{ v: addV(q, mulV(v, r0 - s0)), message: "Prüfe die Richtung: Muss Sonde 2 näher an den Kreuzungspunkt heran oder weiter weg?" }, { v: S0, message: "Das ist der Kreuzungspunkt. Von dort würde Sonde 2 sofort wegfliegen." }], width: 3 })],
+      "Wann ist Sonde 1 am Kreuzungspunkt? Wie weit kommt Sonde 2 in genau dieser Zeit?",
+      "Gehe vom Kreuzungspunkt aus so viele Stunden zurück, wie Sonde 1 bis dorthin braucht.",
+      [timeWorked, wl("Rückwärts gehen", "Sonde 2 muss zur Zeit r am Kreuzungspunkt S sein.", undefined, [`Q = S − ${fm(r0)} · ${vecTxt(v)} = ${vecTxt(start)}`])]);
+    return { intro, steps: [s0g, s1, verdict(), s2] };
+  }
+  const w = mulV(v, s0).map((x) => x / r0) as V3;
+  const s2 = S("Sonde 2 behält Startpunkt und Startzeit, fliegt aber schneller oder langsamer auf h. Welchen Geschwindigkeitsvektor w braucht sie, damit die Sonden zusammenstoßen?",
+    [vecInput(w, { lead: "\\vec{w}=", wrongs: [{ v, message: "Das ist die bisherige Geschwindigkeit. Damit verfehlen sich die Sonden." }], width: 3 })],
+    "Welche Strecke muss Sonde 2 vom Start bis zum Kreuzungspunkt fliegen, und wie viel Zeit hat sie dafür?",
+    "Sonde 2 muss genau dann ankommen, wenn Sonde 1 dort ist. Teile die Strecke durch diese Zeit.",
+    [timeWorked, wl("Strecke durch Zeit", "Der Weg zum Kreuzungspunkt muss in der Zeit r geschafft sein.", undefined, [`w = (S − Q) : ${fm(r0)} = ${vecTxt(w)}`])]);
+  const meet = ptInput(S0, { name: "S", wrongs: [{ v: p, message: "Das ist der Start von Sonde 1." }, { v: q, message: "Das ist der Start von Sonde 2." }], width: 3 });
+  const s3 = S("Wo findet der Zusammenstoß dann statt?",
+    [meet],
+    "Ändert eine andere Geschwindigkeit die Flugbahn oder nur die Zeit?",
+    "Setze den Parameter am Kreuzungspunkt in die Gleichung von g ein.",
+    [wl("Ort", "Die Bahn bleibt gleich, nur das Tempo ändert sich.", undefined, [`S = ${vecTxt(p)} + ${pt(r0)} · ${vecTxt(u)} = ${vecTxt(S0)}`])]);
+  return { intro, steps: [s0g, s1, s2, s3] };
 }
 
 // ===========================================================================
@@ -178,92 +274,115 @@ function schnitt(level: Level, rng: Rng) {
 
 function rechtwinklig(level: Level, rng: Rng) {
   const range = level === 1 ? 3 : 4;
+  /** Zahl der Lagen bei C in Stufe 3 */
+  const wantC = level === 3 ? pick(rng, [2, 1, 0]) : 2;
   const triple = retry(() => {
     const A = randV(rng, -range, range), B = randV(rng, -range, range);
     const c2 = randInt(rng, -range, range), c3 = randInt(rng, -range, range);
-    if (isZeroV(subV(A, B)) || c2 === A[1] || c2 === B[1]) return null;
-    // Skalarprodukt bei B: (A − B)·(C − B) = 0, linear in t
-    // bei A: (B − A)·(C − A) = 0, linear in t
+    if (A[0] === B[0] || c2 === A[1] || c2 === B[1]) return null;
+    // Skalarprodukt bei O: (X − O)·(C − O) = 0 ist linear in t
     const lin = (O: V3, X: V3): number | null => {
-      // (X − O)·(C − O) = 0 mit C = (t, c2, c3) → (X1−O1)(t − O1) + (X2−O2)(c2 − O2) + (X3−O3)(c3 − O3) = 0
-      const dx = X[0] - O[0];
-      if (dx === 0) return null;
-      const rest = (X[1] - O[1]) * (c2 - O[1]) + (X[2] - O[2]) * (c3 - O[2]);
-      const t = O[0] - rest / dx;
-      return Number.isInteger(t) ? t : null;
+      const t = O[0] - ((X[1] - O[1]) * (c2 - O[1]) + (X[2] - O[2]) * (c3 - O[2])) / (X[0] - O[0]);
+      return Number.isInteger(t) && Math.abs(t) <= 12 ? t : null;
     };
     const tB = lin(B, A), tA = lin(A, B);
-    // bei C: (A − C)·(B − C) = t² − (a1 + b1) t + a1 b1 + K = 0
     const K = (A[1] - c2) * (B[1] - c2) + (A[2] - c3) * (B[2] - c3);
     const bq = A[0] + B[0], cq = A[0] * B[0] + K;
     const disc = bq * bq - 4 * cq;
     const sq = Math.round(Math.sqrt(Math.max(disc, 0)));
-    const rootsC = disc > 0 && sq * sq === disc && (bq + sq) % 2 === 0 ? [(bq - sq) / 2, (bq + sq) / 2] : null;
-    if (level === 1) return tB !== null && A[0] !== B[0] && ![c2 - B[1], c3 - B[2], B[0], A[0]].includes(tB as number) ? { A, B, c2, c3, tB: tB as number, tA: tA as number | null, rootsC, K, bq, cq } : null;
-    if (level === 2) return rootsC && rootsC[0] !== rootsC[1] ? { A, B, c2, c3, tB, tA, rootsC, K, bq, cq } : null;
-    return tA !== null && tB !== null && rootsC && rootsC[0] !== rootsC[1] && new Set([tA, tB, ...rootsC]).size === 4 ? { A, B, c2, c3, tB, tA, rootsC, K, bq, cq } : null;
+    let rootsC: number[] | null = null;
+    if (disc < 0) rootsC = [];
+    else if (sq * sq === disc && (bq + sq) % 2 === 0) rootsC = disc === 0 ? [bq / 2] : [(bq - sq) / 2, (bq + sq) / 2];
+    if (tA === null || tB === null || tA === tB || !rootsC) return null;
+    if (rootsC.some((t) => Math.abs(t) > 12 || t === tA || t === tB)) return null;
+    if (rootsC.length !== wantC) return null;
+    const lo = Math.min(tA, tB, ...rootsC, A[0], B[0]) - 1, hi = Math.max(tA, tB, ...rootsC, A[0], B[0]) + 1;
+    const cLine = { p: [0, c2, c3] as Pt3, u: [1, 0, 0] as Pt3, range: [lo, hi] as [number, number], label: "Bahn von C" };
+    const pic: Content = { t: "coord3", rotatable: true, numbers: false, keyAs: [], points: [{ at: A as Pt3, label: "A" }, { at: B as Pt3, label: "B" }], segments: [{ from: A as Pt3, to: B as Pt3 }], lines: [cLine] };
+    if (!lesbar(pic)) return null;
+    return { A, B, c2, c3, tA, tB, rootsC, cLine, pic };
   });
-  const { A, B, c2, c3, tB, tA, rootsC, K, bq, cq } = triple;
-  const Ct = `C(t | ${fm(c2)} | ${fm(c3)})`;
-  const intro = [text(`Gegeben sind ${P("A", A)}, ${P("B", B)} und ${Ct.replace(/^C/, "$C").replace(/\)$/, ")$").replace(/ \| /g, "\\,|\\,").replace(/−/g, "-")}. Der Punkt C kann sich auf einer Geraden bewegen, denn t ist frei wählbar. Das Dreieck ABC soll einen rechten Winkel haben.`)];
-  const steps = [];
+  const { A, B, c2, c3, tA, tB, rootsC, cLine, pic } = triple;
+  const bq = A[0] + B[0], cq = A[0] * B[0] + (A[1] - c2) * (B[1] - c2) + (A[2] - c3) * (B[2] - c3);
+  const ab = { from: A as Pt3, to: B as Pt3 };
+  const points = [{ at: A as Pt3, label: "A" }, { at: B as Pt3, label: "B" }];
+  const intro: Content[] = [text(`Gegeben sind ${P("A", A)}, ${P("B", B)} und $C\\left(t\\,|\\,${tn(c2)}\\,|\\,${tn(c3)}\\right)$. Der Punkt C wandert auf einer Geraden, denn t ist frei wählbar. Das Dreieck ABC soll einen rechten Winkel haben.`), pic];
+  const linear = (corner: "A" | "B") => {
+    const O = corner === "A" ? A : B, X = corner === "A" ? B : A, T = corner === "A" ? tA : tB;
+    const d = subV(X, O);
+    return { d, T, worked: [
+      wl("Bedingung", `Rechter Winkel bei ${corner}: Die beiden Vektoren an dieser Ecke haben das Skalarprodukt 0.`),
+      wl("Gleichung", "Die Gleichung ist linear in t.", undefined, [`${fm(d[0])} · (t − ${pt(O[0])}) + ${pt(d[1])} · ${pt(c2 - O[1])} + ${pt(d[2])} · ${pt(c3 - O[2])} = 0`, `t = ${fm(T)}`]),
+    ] };
+  };
+  const tGap = (value: number, message: string) => num(value, [], { accept: `x = ${value}`, acceptMessage: message, width: 3, signed: true });
+  const M = [0, 1, 2].map((i) => (A[i] + B[i]) / 2) as Pt3;
+  const sphere = (ts: number[]): Content => ({ t: "coord3", rotatable: true, numbers: false, points: [...points, ...ts.map((t) => ({ at: [t, c2, c3] as Pt3, label: "C", color: "coral" as const }))], segments: [ab], lines: [cLine], spheres: [{ c: M, r: normV(subV(B, A)) / 2 }] });
+  const where = () => S("Stell dir alle Punkte C im ganzen Raum vor, bei denen der Winkel bei C ein rechter ist. Welche Form bilden sie?",
+    [pickOne(rng, "Die Oberfläche einer Kugel, die die Strecke AB als Durchmesser hat.", [
+      ["Ein Kreis in einer einzigen Ebene, der die Strecke AB als Durchmesser hat.", "Das gilt in der Ebene. Im Raum darfst du den Kreis noch um AB drehen."],
+      ["Eine Ebene durch die Mitte von AB, die senkrecht auf der Strecke AB steht.", "Dort sind A und B gleich weit entfernt. Der Winkel ist aber nicht überall 90°."],
+    ])],
+    "Was weißt du aus der Ebene über Dreiecke mit rechtem Winkel über einer Strecke AB?",
+    "Denke an den Satz des Thales und drehe das Bild um die Strecke AB.",
+    [{ title: "Thales im Raum", text: "Alle Punkte mit rechtem Winkel über AB liegen auf der Kugel mit Durchmesser AB. Eine Gerade trifft sie höchstens zweimal.", show: [sphere(rootsC)] }]);
+  const quadWorked = [
+    wl("Bei C", "Beide Vektoren an C enthalten t. Das Skalarprodukt ist quadratisch.", undefined, [`${quad(bq, cq)} = 0`]),
+  ];
+
   if (level === 1) {
-    const T = tB as number;
-    const BA = subV(A, B);
-    steps.push(S("Der rechte Winkel soll bei B liegen. Bestimme den Vektor von B nach A.",
-      [vecInput(BA, { lead: "\\overrightarrow{BA}=", wrongs: [{ v: subV(B, A), message: "Das ist der Vektor von A nach B. Gesucht ist der Vektor von B nach A." }], width: 3 })],
-      "Zielpunkt minus Startpunkt.",
-      "Welcher Punkt ist der Startpunkt, welcher der Zielpunkt? Ziehe komponentenweise ab.",
-      [wl("Verbindungsvektor", "Zielpunkt minus Startpunkt.", undefined, [`BA = A − B = ${vecTxt(BA)}`])]));
-    steps.push(S("Für welches t hat das Dreieck bei B einen rechten Winkel?",
-      [line("t = ", N(T, [mr(B[0], "Das ist die erste Koordinate von B. Der Vektor BC hat als erste Komponente t minus diese Zahl.", 1)].filter((m) => m.value !== T), { width: 3 }))],
-      "Ein rechter Winkel bei B heißt: Die Vektoren BA und BC stehen senkrecht aufeinander. Was gilt dann für ihr Skalarprodukt?",
-      `Der Vektor BC hat die Komponenten (t − ${pt(B[0])} | ${fm(c2 - B[1])} | ${fm(c3 - B[2])}). Bilde das Skalarprodukt mit BA und setze es gleich 0.`,
-      [
-        wl("Bedingung", "Zwei Vektoren stehen senkrecht aufeinander, wenn ihr Skalarprodukt 0 ist."),
-        wl("Gleichung", `Das Skalarprodukt von BA und BC ist 0. Es ist linear in t.`, undefined, [`${fm(BA[0])} · (t − ${pt(B[0])}) + ${pt(BA[1])} · ${pt(c2 - B[1])} + ${pt(BA[2])} · ${pt(c3 - B[2])} = 0`]),
-        wl("Lösung", "Löse die Gleichung nach t auf.", undefined, [`t = ${fm(T)}`]),
-      ]));
-    return { intro, steps };
+    const s0 = guess("Wie viele Stellen auf der Geraden geben einen rechten Winkel bei B?", ["Keine einzige.", "Genau eine.", "Genau zwei."], 1);
+    const b = linear("B"), a = linear("A");
+    const s1 = S("Für welches t liegt der rechte Winkel bei B?",
+      [line("t = ", tGap(b.T, "Mit diesem t stehen BA und BC nicht senkrecht aufeinander."))],
+      "Welche zwei Vektoren beginnen in B? Was muss ihr Skalarprodukt sein?",
+      "Stelle BA und BC auf und setze ihr Skalarprodukt gleich 0.",
+      b.worked);
+    const s2 = S("Und für welches t liegt er bei A?",
+      [line("t = ", tGap(a.T, "Mit diesem t stehen AB und AC nicht senkrecht aufeinander."))],
+      "Jetzt beginnen beide Vektoren in A.",
+      "Stelle AB und AC auf und setze ihr Skalarprodukt gleich 0.",
+      a.worked);
+    const s3 = S("Alle Punkte C im ganzen Raum mit rechtem Winkel bei B bilden eine Form. Welche?",
+      [pickOne(rng, "Eine Ebene durch B, die senkrecht auf der Strecke AB steht.", [
+        ["Eine Kugel um den Punkt B, deren Radius so lang ist wie die Strecke AB.", "Der Abstand von C zu B ist beliebig. Es kommt nur auf den Winkel an."],
+        ["Eine Gerade durch B, die im rechten Winkel zur Strecke AB verläuft.", "Im Raum gibt es durch B unendlich viele Geraden, die senkrecht auf AB stehen."],
+      ])],
+      "Wie viele Richtungen stehen im Raum senkrecht auf BA?",
+      "Alle diese Richtungen zusammen füllen eine Fläche oder eine Linie?",
+      [wl("Ebene", "Alle Vektoren senkrecht zu AB bilden eine Ebene. Die Gerade von C durchsticht sie genau einmal.")]);
+    return { intro, steps: [s0, s1, s2, s3] };
   }
+
+  const accC = `x = ${rootsC[0]} or x = ${rootsC[1] ?? rootsC[0]}`;
+  const gapC = (e: number) => num(e, [], { accept: accC, distinct: "tc", acceptMessage: "Mit diesem t steht CA nicht senkrecht auf CB.", width: 3, signed: true });
   if (level === 2) {
-    steps.push(S("Der rechte Winkel soll bei C liegen. Stelle das Skalarprodukt von CA und CB als Term in t auf: t² − b·t + c. Gib b und c an.",
-      [line("b = ", N(bq, [mr(-bq, "Prüfe das Vorzeichen. Der Term hat die Form t² − b·t + c.", 0)].filter((m) => m.value !== bq), { width: 3 })), line("c = ", N(cq, [mr(K, "Es fehlt noch das Produkt der ersten Komponenten von A und B. Beide Komponenten gehören zum Skalarprodukt.", 0)].filter((m) => m.value !== cq), { width: 3 }))],
-      "CA und CB haben die Komponenten (a₁ − t | …) und (b₁ − t | …). Multipliziere die Komponenten und addiere. Welche Terme enthalten t?",
-      `Das Produkt der ersten Komponenten ist (${fm(A[0])} − t) · (${fm(B[0])} − t). Dazu kommen die Produkte der zweiten und dritten Komponenten, in denen kein t steht.`,
-      [
-        wl("Vektoren", "CA und CB sind Zielpunkt minus Startpunkt.", undefined, [`CA = (${fm(A[0])} − t | ${fm(A[1] - c2)} | ${fm(A[2] - c3)})`, `CB = (${fm(B[0])} − t | ${fm(B[1] - c2)} | ${fm(B[2] - c3)})`]),
-        wl("Skalarprodukt", "Multipliziere die Komponenten und addiere. Nur die erste Komponente enthält t.", undefined, [`(${fm(A[0])} − t)(${fm(B[0])} − t) ${sg((A[1] - c2) * (B[1] - c2))} ${sg((A[2] - c3) * (B[2] - c3))}`.replace(/ \+ /g, " + ").replace(/\) \+ /, ") + ").replace(/ ([+−]) ([+−]) /g, " $1 "), quad(bq, cq)]),
-      ]));
+    const s0 = guess("Wie viele Stellen auf der Geraden geben einen rechten Winkel bei C?", ["Genau eine.", "Genau zwei.", "Unendlich viele."], 1);
+    const s1 = S("Finde alle t, für die der rechte Winkel bei C liegt.",
+      [line("t = ", gapC(rootsC[0]), "   und   t = ", gapC(rootsC[1]))],
+      "Stelle CA und CB mit t auf. Was muss ihr Skalarprodukt sein?",
+      "Multipliziere aus. Es entsteht eine quadratische Gleichung in t.",
+      [...quadWorked, wl("Lösungen", "Beide Lösungen gehören zu einem Punkt C.", undefined, [`t = ${fm(rootsC[0])} oder t = ${fm(rootsC[1])}`])]);
+    return { intro, steps: [s0, s1, where()] };
   }
-  const accC = `x = ${rootsC![0]} or x = ${rootsC![1]}`;
-  const gapC = (e: number) => num(e, [], { accept: accC, distinct: "tc", acceptMessage: "Mit diesem t steht CA nicht senkrecht auf CB. Setze t in das Skalarprodukt ein und prüfe, ob 0 herauskommt.", width: 3, signed: true });
-  if (level === 2) {
-    steps.push(S("Für welche t hat das Dreieck bei C einen rechten Winkel? Es gibt zwei Lösungen. Gib beide an.",
-      [line("t = ", gapC(rootsC![0]), "   und   t = ", gapC(rootsC![1]))],
-      "Das Skalarprodukt muss 0 sein: Du hast eine Gleichung zweiten Grades in t.",
-      "Löse t² − b·t + c = 0 mit deinen Zahlen b und c, zum Beispiel mit der Lösungsformel oder durch Faktorisieren.",
-      [wl("Quadratische Gleichung", "Das Skalarprodukt ist 0. Das ist eine Gleichung zweiten Grades in t.", undefined, [`${quad(bq, cq)} = 0`]), wl("Lösungen", "Beide Lösungen gehören zu einem Punkt C mit rechtem Winkel.", undefined, [`t = ${fm(rootsC![0])} oder t = ${fm(rootsC![1])}`])]));
-  } else {
-    const gA = num(tA as number, [], { accept: `x = ${tA}`, acceptMessage: "Mit diesem t steht AB nicht senkrecht auf AC. Setze t in das Skalarprodukt von AB und AC ein.", width: 3, signed: true });
-    const gB = num(tB as number, [], { accept: `x = ${tB}`, acceptMessage: "Mit diesem t steht BA nicht senkrecht auf BC. Setze t in das Skalarprodukt von BA und BC ein.", width: 3, signed: true });
-    steps.push(S("Der rechte Winkel kann bei A, bei B oder bei C liegen. Gib für jede Ecke das passende t an.",
-      [line("Rechter Winkel bei A: t = ", gA), line("Rechter Winkel bei B: t = ", gB), line("Rechter Winkel bei C: t = ", gapC(rootsC![0]), "   oder   t = ", gapC(rootsC![1]))],
-      "Bilde für jede Ecke das Skalarprodukt der beiden Vektoren, die von dieser Ecke ausgehen, und setze es gleich 0.",
-      "Bei A und bei B kommt t nur in einer Komponente vor, die Gleichung ist linear. Bei C kommt t in beiden Vektoren vor, die Gleichung ist quadratisch.",
-      [
-        wl("Bei A und B", "Das Skalarprodukt ist linear in t. Jede dieser Ecken liefert genau ein t.", undefined, [`A: t = ${fm(tA as number)}`, `B: t = ${fm(tB as number)}`]),
-        wl("Bei C", "Das Skalarprodukt ist ein Term zweiten Grades in t. Es gibt zwei Lösungen.", undefined, [`${quad(bq, cq)} = 0`, `t = ${fm(rootsC![0])} oder t = ${fm(rootsC![1])}`]),
-      ]));
-  }
-  steps.push(S("Warum gibt es bei der Ecke C zwei Lösungen?",
-    [pickOne(rng, "Das Skalarprodukt ist in t quadratisch und hat hier zwei Nullstellen.", [["Das Skalarprodukt ist symmetrisch, CA · CB = CB · CA, deshalb gibt es zwei Lösungen.", "Die Symmetrie des Skalarprodukts ändert die Zahl der Lösungen nicht. Schau auf den Grad der Gleichung in t."],
-      ["C liegt auf zwei Geraden, die beide einen rechten Winkel ergeben.", "C liegt auf einer einzigen Geraden, sie hängt vom Parameter t ab."],
-      ["Das Skalarprodukt ist linear in t, aber der Winkel kann zweimal 90° haben.", "Bei einer linearen Gleichung gibt es nur eine Lösung, wie bei A und B."]], steps.length)],
-    "Von welchem Grad ist die Gleichung in t? Wie viele Lösungen sind dann höchstens möglich?",
-    "Wie viele Lösungen hat eine quadratische Gleichung höchstens? Vergleiche mit den Gleichungen bei A und B.",
-    [wl("Grad der Gleichung", "Das Skalarprodukt ist in t quadratisch, deshalb gibt es höchstens zwei Lösungen. Geometrisch liegen alle Punkte C mit rechtem Winkel auf der Thaleskugel über AB, und eine Gerade trifft sie zweimal.")]));
-  return { intro, steps };
+
+  const total = 2 + rootsC.length;
+  const s0 = guess("Wie viele Stellen auf der Geraden geben ein rechtwinkliges Dreieck?", ["Immer genau drei, eine je Ecke.", "Verschieden viele, aber höchstens vier.", "Unendlich viele."], 1);
+  const a = linear("A"), b = linear("B");
+  const cText = rootsC.length === 0 ? "Die Gleichung bei C hat keine Lösung." : rootsC.length === 1 ? "Die Gleichung bei C hat genau eine Lösung." : "Die Gleichung bei C hat zwei Lösungen.";
+  const s1 = S("Prüfe nach: Wie viele verschiedene t gibt es insgesamt, bei denen das Dreieck rechtwinklig ist?",
+    [line("Anzahl = ", num(total, [mr(3, "Schau bei C genau hin: Wie viele Lösungen hat diese Gleichung?", 2), mr(4, "Hat die quadratische Gleichung bei C wirklich zwei verschiedene Lösungen?", 2)].filter((m) => m.value !== total), { width: 3 }))],
+    "Jede Ecke kann den rechten Winkel haben. Wie viele Lösungen hat die Gleichung bei jeder Ecke?",
+    "Bei A und B ist die Gleichung linear. Bei C ist sie quadratisch: Prüfe die Zahl unter der Wurzel.",
+    [wl("Bei A und B", "Jede dieser linearen Gleichungen liefert genau ein t."), ...quadWorked, wl("Zählen", `${cText} Zusammen sind es ${total} Stellen.`)]);
+  const rows: Content[] = [line("Rechter Winkel bei A: t = ", tGap(tA, "Mit diesem t steht AB nicht senkrecht auf AC.")), line("Rechter Winkel bei B: t = ", tGap(tB, "Mit diesem t steht BA nicht senkrecht auf BC."))];
+  if (rootsC.length === 2) rows.push(line("Rechter Winkel bei C: t = ", gapC(rootsC[0]), "   oder   t = ", gapC(rootsC[1])));
+  if (rootsC.length === 1) rows.push(line("Rechter Winkel bei C: t = ", tGap(rootsC[0], "Mit diesem t steht CA nicht senkrecht auf CB.")));
+  const s2 = S("Gib alle diese t an.", rows,
+    "Bilde für jede Ecke das Skalarprodukt der zwei Vektoren, die dort beginnen.",
+    "Setze jedes Skalarprodukt gleich 0 und löse nach t auf.",
+    [wl("Bei A", "Lineare Gleichung.", undefined, [`t = ${fm(a.T)}`]), wl("Bei B", "Lineare Gleichung.", undefined, [`t = ${fm(b.T)}`]), ...(rootsC.length ? [wl("Bei C", cText, undefined, [`t = ${rootsC.map((t) => fm(t)).join(" oder t = ")}`])] : [])]);
+  return { intro, steps: [s0, s1, s2, where()] };
 }
 
 // ===========================================================================
@@ -271,35 +390,50 @@ function rechtwinklig(level: Level, rng: Rng) {
 
 function senkrecht(level: Level, rng: Rng) {
   if (level === 1) {
-    const a = retry(() => { const v = randV(rng, -4, 4, { maxZeros: 1 }); return !isZeroV(v) && v[1] !== 0 && v[2] !== 0 ? v : null; });
+    const a = retry(() => { const v = randV(rng, -3, 3, { maxZeros: 1 }); return !isZeroV(v) && v[1] !== 0 && v[2] !== 0 ? v : null; });
     const sol = (() => { const k = pick(rng, [1, -1, 2]); return [0, a[2] * k, -a[1] * k] as V3; })();
     const solFree: V3 = [a[1], -a[0], 0];
     const ex: V3 = isZeroV(solFree) ? [0, a[2], -a[1]] : solFree;
     const ruleA: VecRule = { is: "orthogonal", to: [...a] };
     const intro = [text(`Gegeben ist der Vektor $\\vec{a}=${texVec(a)}$. Zwei Vektoren stehen senkrecht aufeinander, wenn ihr Skalarprodukt 0 ist.`)];
+    const s0 = guess("Alle Vektoren, die senkrecht auf a stehen, beginnen im Ursprung. Wo liegen ihre Spitzen?",
+      ["Auf einer Geraden.", "Auf einer Ebene.", "Auf einer Kugel."], 1);
     const s1 = S("Gib einen Vektor b an, der senkrecht auf a steht. Er darf nicht der Nullvektor sein.",
       [vecInput(ex, { lead: "\\vec{b}=", rule: ruleA, wrongs: [], width: 3 })],
       "Das Skalarprodukt von a und b muss 0 sein. Mit den Komponenten b₁, b₂, b₃ ergibt sich eine Gleichung. Wie viele Komponenten darfst du frei wählen?",
       "Wähle zwei Komponenten selbst, zum Beispiel b₁ und b₂, und bestimme b₃ so, dass das Skalarprodukt 0 wird.",
       [wl("Bedingung", "Das Skalarprodukt von a und b muss 0 sein.", undefined, [`${fm(a[0])} · b₁ + ${pt(a[1])} · b₂ + ${pt(a[2])} · b₃ = 0`]), wl("Beispiel", "Wähle zwei Zahlen und löse nach der dritten auf.", undefined, [`b = ${vecTxt(ex)}`, dotCalc(a, ex)])]);
     const gaps = [num(0, [], { accept: "x = 0", acceptMessage: "Für diese Aufgabe soll die erste Komponente 0 sein.", width: 3, signed: true }), N(sol[1], [], { width: 3 }), N(sol[2], [], { width: 3 })];
-    const s2 = S("Gib einen Vektor c an, der senkrecht auf a steht und dessen erste Komponente 0 ist.",
-      [colGaps("\\vec{c}=", gaps, ruleA)],
+    const s2 = S("Gib einen Vektor c an, der senkrecht auf a steht und dessen erste Komponente 0 ist. Er darf nicht der Nullvektor sein.",
+      [nullVorn("\\vec{c}=", gaps, [...a])],
       "Setze c₁ = 0 in das Skalarprodukt ein. Welche Gleichung bleibt für c₂ und c₃?",
       `Es bleibt ${pt(a[1])} · c₂ + ${pt(a[2])} · c₃ = 0. Wähle c₂ und bestimme c₃.`,
       [wl("c₁ = 0", "Das Skalarprodukt vereinfacht sich, weil der Summand mit c₁ wegfällt.", undefined, [`${pt(a[1])} · c₂ + ${pt(a[2])} · c₃ = 0`]), wl("Beispiel", "Wähle c₂ und löse nach c₃ auf. Jedes Vielfache passt ebenfalls.", undefined, [`c = ${vecTxt(sol)}`])]);
-    const s3 = S("Wie viele verschiedene Richtungen gibt es für Vektoren, die senkrecht auf a stehen?",
-      [pickOne(rng, "Unendlich viele, sie liegen alle in einer Ebene durch den Ursprung.", [["Genau eine Richtung, wie bei der Normalen einer Geraden in der Ebene.", "Das gilt nur in der Ebene. Im Raum gibt es viele Möglichkeiten, wie du in den Schritten gesehen hast."],
-      ["Genau zwei Richtungen, b und −b.", "Du hast Vektoren gefunden, die nicht Vielfache von b sind. Es gibt mehr als zwei Richtungen."]], 2)],
-      "Wie viele Komponenten durftest du frei wählen? Was heißt das für die Menge aller senkrechten Vektoren?",
-      "Alle Vektoren b mit a · b = 0 bilden die Ebene a₁x₁ + a₂x₂ + a₃x₃ = 0. Wie viele Richtungen enthält eine Ebene?",
-      [wl("Ebene", "Alle Vektoren b mit a · b = 0 liegen in einer Ebene durch den Ursprung. Dort gibt es unendlich viele Richtungen.")]);
-    return { intro, steps: [s1, s2, s3] };
+    const s3 = S("Prüfe deine Vermutung: Du hast verschiedene Vektoren gefunden, die senkrecht auf a stehen. Wo liegen alle solchen Spitzen?",
+      [pickOne(rng, "Auf einer Ebene durch den Ursprung.", [
+        ["Auf einer Geraden durch den Ursprung.", "Deine Vektoren b und c zeigen meist in verschiedene Richtungen. Eine Gerade hat nur eine."],
+        ["Auf einer Kugel um den Ursprung.", "Auch 2 · b steht senkrecht auf a. Der Abstand zum Ursprung ist also nicht fest."],
+      ], 0)],
+      "Darfst du b verlängern? Darfst du b und c addieren?",
+      "Wie viele Komponenten durftest du frei wählen?",
+      [{ title: "Ebene", text: "Zwei Komponenten sind frei wählbar. Alle passenden Vektoren liegen in einer Ebene durch den Ursprung.", show: [{ t: "coord3", rotatable: true, numbers: false, vectors: [{ v: a, label: "a", color: "coral" }], planes: [{ p: [0, 0, 0], u: ex, v: crossV(a, ex).map((x) => x / normV(a)) as [number, number, number], r: [-1, 1], s: [-1, 1] }] }] }]);
+    // v = λ · a + b mit b senkrecht auf a
+    const lam = pick(rng, [-2, -1, 2, 3]);
+    const part = pick(rng, [1, -1]) === 1 ? ex : sol;
+    const v = addV(mulV(a, lam), part) as V3;
+    const s4 = S(`Knacke den Vektor $\\vec{v}=${texVec(v)}$: Er besteht aus einem Stück in Richtung a und einem Stück b, das senkrecht auf a steht. Es gilt v = k · a + b.`,
+      [line("k = ", num(lam, [mr(dotV(v, a), "Das ist das Skalarprodukt von v und a. In k · a · a steckt noch eine Zahl.", 0)].filter((m) => m.value !== lam), { signed: true, width: 3 })),
+        vecInput(part, { lead: "\\vec{b}=", wrongs: [{ v: subV(v, a) as V3, message: "Damit steht b noch nicht senkrecht auf a. Prüfe das Skalarprodukt." }], width: 3 })],
+      "Bilde auf beiden Seiten das Skalarprodukt mit a. Was wird aus dem Stück b?",
+      "Weil b senkrecht auf a steht, fällt b beim Skalarprodukt mit a weg. Übrig bleibt eine Gleichung für k.",
+      [wl("Skalarprodukt mit a", "Das Stück b fällt weg.", undefined, [`v · a = k · (a · a)`, `${fm(dotV(v, a))} = k · ${fm(dotV(a, a))}`, `k = ${fm(lam)}`]),
+        wl("Rest", "Ziehe k · a von v ab.", undefined, [`b = ${vecTxt(part)}`])]);
+    return { intro, steps: [s0, s1, s2, s3, s4] };
   }
   // Stufen 2 und 3: Richtung senkrecht zu zwei Vektoren
   const base = retry(() => {
     const nn: V3 = level === 3 ? quadVec(rng, { dMax: 15, noZero: false }) : randDir(rng, 3, { maxZeros: 1 });
-    if (isZeroV(nn) || gcdV(nn) !== 1) return null;
+    if (isZeroV(nn) || gcdV(nn) !== 1 || (level === 3 && nn[2] === 0)) return null;
     const plane: V3[] = [];
     for (let x = -4; x <= 4; x++) for (let y = -4; y <= 4; y++) for (let z = -4; z <= 4; z++) {
       const v: V3 = [x, y, z];
@@ -312,131 +446,182 @@ function senkrecht(level: Level, rng: Rng) {
     const gc = gcdV(cr) || 1;
     const prim = mulV(cr, 1 / gc) as V3;
     if (level === 3 && prim.some((x, i) => Math.abs(x) !== Math.abs(nn[i]))) return null;
-    if (level === 2 && prim[2] === 0) return null;
-    return { a, b, prim };
+    if (level === 2 && (prim[2] === 0 || prim.some((x) => Math.abs(x) > 12))) return null;
+    const len = normV(prim);
+    const vectors = [{ v: a, label: "a", color: "coral" as const }, { v: b, label: "b", color: "coral" as const }];
+    const pic: Content = { t: "coord3", rotatable: true, numbers: false, keyAs: [], vectors };
+    const picLine: Content = { t: "coord3", rotatable: true, numbers: false, keyAs: [], vectors, lines: [{ p: [0, 0, 0], u: prim.map((x) => (4 * x) / len) as Pt3, range: [-1, 1], dashed: true }] };
+    return lesbar(pic) && lesbar(picLine) ? { a, b, prim, pic, picLine } : null;
   });
-  const { a, b, prim } = base;
+  const { a, b, prim, pic, picLine } = base;
   const rule2: VecRule = { is: "orthogonal", to: [[...a], [...b]] };
-  const intro = [text(`Gegeben sind $\\vec{a}=${texVec(a)}$ und $\\vec{b}=${texVec(b)}$.`)];
+  const intro = [text(`Gegeben sind $\\vec{a}=${texVec(a)}$ und $\\vec{b}=${texVec(b)}$.`), pic];
+  const s0 = guess("Wo liegen alle Vektoren, die senkrecht auf a und auf b stehen, wenn sie im Ursprung beginnen?",
+    ["Auf einer einzigen Geraden.", "In einer ganzen Ebene.", "Nur der Nullvektor passt."], 0);
+  const sN = (name: string) => S(`Gib einen Vektor ${name} an, der senkrecht auf a und auf b steht. Er darf nicht der Nullvektor sein.`,
+    [vecInput(prim, { lead: `\\vec{${name}}=`, rule: rule2, wrongs: [{ v: a, message: "Das ist der Vektor a selbst. Er steht nicht senkrecht auf sich selbst." }, { v: b, message: "Das ist der Vektor b selbst. Er steht nicht senkrecht auf sich selbst." }], width: 3 })],
+    `${name} muss zwei Skalarprodukte 0 machen: a · ${name} = 0 und b · ${name} = 0. Wie viele Gleichungen für wie viele Unbekannte sind das?`,
+    `Setze für eine Komponente von ${name} eine Zahl ein und löse die zwei Gleichungen für die anderen beiden.`,
+    [wl("Zwei Bedingungen", `${name} steht senkrecht auf a und auf b. Das sind zwei Gleichungen für drei Unbekannte.`, undefined, [`${vecTxt(a)} · ${name} = 0`, `${vecTxt(b)} · ${name} = 0`]), wl("Ein Beispiel", "Eine Komponente darf frei gewählt werden. Die anderen folgen daraus.", undefined, [`${name} = ${vecTxt(prim)}`])]);
   if (level === 2) {
-    const k = pick(rng, [1, 2, -1]);
-    const nk = mulV(prim, k);
-    const s1 = S("Gib einen Vektor n an, der senkrecht auf a und auf b steht. Er darf nicht der Nullvektor sein.",
-      [vecInput(prim, { lead: "\\vec{n}=", rule: rule2, wrongs: [{ v: a, message: "Das ist der Vektor a selbst. Er steht nicht senkrecht auf sich selbst." }, { v: b, message: "Das ist der Vektor b selbst. Er steht nicht senkrecht auf sich selbst." }], width: 3 })],
-      "n muss zwei Skalarprodukte 0 machen: a · n = 0 und b · n = 0. Wie viele Gleichungen für wie viele Unbekannte sind das?",
-      "Setze für eine Komponente von n eine Zahl ein und löse die zwei Gleichungen für die anderen beiden.",
-      [wl("Zwei Bedingungen", "n steht senkrecht auf a und auf b. Das sind zwei Gleichungen für drei Unbekannte.", undefined, [`${vecTxt(a)} · n = 0`, `${vecTxt(b)} · n = 0`]), wl("Ein Beispiel", "Eine Komponente darf frei gewählt werden. Die anderen folgen daraus.", undefined, [`n = ${vecTxt(prim)}`])]);
-    const gaps2 = nk.map((x, i) => (i === 2 ? num(x, [], { accept: `x = ${x}`, acceptMessage: `Für diese Aufgabe soll die dritte Komponente ${fm(x)} sein.`, width: 3, signed: true }) : N(x, [], { width: 3 })));
-    const s2 = S(`Gib einen Vektor m an, der senkrecht auf a und auf b steht und dessen dritte Komponente ${fm(nk[2])} ist.`,
-      [colGaps("\\vec{m}=", gaps2, rule2)],
-      "Alle Vektoren, die senkrecht auf a und b stehen, sind Vielfache von n. Mit welcher Zahl musst du n multiplizieren, damit die dritte Komponente passt?",
-      `Welche dritte Komponente hat dein n? Mit welcher Zahl multiplizierst du, damit ${fm(nk[2])} herauskommt?`,
-      [wl("Vielfache von n", "Jeder Vektor, der senkrecht auf a und b steht, ist ein Vielfaches von n.", undefined, [`m = k · ${vecTxt(prim)}`]), wl("k bestimmen", "Die dritte Komponente legt k fest.", undefined, [`m = ${vecTxt(nk)}`])]);
-    const s3 = S("Warum genügt eine einzige Richtung für alle Vektoren, die auf a und b senkrecht stehen?",
-      [pickOne(rng, "Zwei nicht parallele Vektoren spannen eine Ebene auf, senkrecht dazu gibt es nur eine Richtung.", [["Zwei Bedingungen für drei Komponenten legen genau einen Vektor fest.", "Es bleibt ein Faktor frei: Jedes Vielfache von n ist ebenfalls richtig."],
-      ["Beide Bedingungen zusammen lassen für n zwei Möglichkeiten übrig, die Richtung hat zwei Lösungen.", "n und −n zeigen in dieselbe Gerade. Es bleibt eine Richtung."]], 2)],
-      "Wie viele Bedingungen legen die Richtung von n fest?",
-      "Wie viele Komponenten von n lassen sich frei wählen, wenn zwei Gleichungen gelten?",
-      [wl("Eindeutige Richtung", "Zwei Bedingungen legen von den drei Komponenten zwei fest. Nur ein gemeinsamer Faktor bleibt frei.")]);
-    return { intro, steps: [s1, s2, s3] };
+    // Lot auf den Boden: von P aus in Richtung n bis x3 = 0
+    const k = pick(rng, Math.abs(prim[2]) <= 4 ? [1, -1, 2, -2] : [1, -1]);
+    const Pt: V3 = [randInt(rng, -4, 4), randInt(rng, -4, 4), -k * prim[2]];
+    const Q = addV(Pt, mulV(prim, k)) as V3;
+    const s2 = S(`Vom Punkt ${P("P", Pt)} aus gehst du senkrecht zu a und zu b, bis du auf den Boden triffst (die x₁x₂-Ebene). In welchem Punkt Q kommst du an?`,
+      [ptInput(Q, { name: "Q", wrongs: [{ v: subV(Pt, mulV(prim, k)) as V3, message: "Du gehst in die falsche Richtung. Die dritte Koordinate muss am Ende 0 sein." }, { v: [Pt[0], Pt[1], 0], message: "Das ist der Weg senkrecht zum Boden. Gefragt ist senkrecht zu a und b." }], width: 3 })],
+      "Welche Vektoren darfst du zum Gehen benutzen? Was weißt du über die dritte Koordinate von Q?",
+      "Q ist P plus ein Vielfaches deines Vektors n. Wähle das Vielfache so, dass die dritte Koordinate 0 wird.",
+      [wl("Weg", "Du gehst ein Vielfaches von n.", undefined, [`Q = P + k · ${vecTxt(prim)}`]),
+        wl("Boden", "Auf dem Boden ist die dritte Koordinate 0.", undefined, [`${fm(Pt[2])} + k · ${pt(prim[2])} = 0`, `k = ${fm(k)}`, `Q = ${ptTxt("", Q).trim()}`])]);
+    const s3 = S("Warum gibt es nur diese eine Stelle am Boden?",
+      [picLine, pickOne(rng, "Alle Vektoren senkrecht zu a und b liegen auf einer Geraden, und die trifft den Boden nur einmal.", [["Zwei Bedingungen für drei Komponenten legen genau einen Vektor fest, deshalb gibt es nur einen Weg.", "Es bleibt ein Faktor frei: Jedes Vielfache von n ist ebenfalls richtig."],
+      ["Senkrecht zu a und b kann man von P aus nur nach unten gehen, nie nach oben.", "Auch −n steht senkrecht auf a und b."]], 2)],
+      "Wie viele Richtungen stehen senkrecht auf a und auf b?",
+      "Dreh das Bild. Wie oft schneidet eine Gerade eine Ebene, wenn sie nicht parallel zu ihr ist?",
+      [wl("Eine Richtung", "Zwei Bedingungen lassen nur eine Richtung übrig. Die Gerade durch P in dieser Richtung durchstößt den Boden genau einmal.")]);
+    return { intro, steps: [s0, sN("n"), s2, s3] };
   }
-  // Stufe 3: a, b, n paarweise orthogonal
-  const s2 = S("Gib einen Vektor c an, der auf a und auf b senkrecht steht. Er darf nicht der Nullvektor sein.",
-    [vecInput(prim, { lead: "\\vec{c}=", rule: rule2, wrongs: [{ v: a, message: "Das ist der Vektor a selbst. Er steht nicht senkrecht auf sich selbst." }, { v: b, message: "Das ist der Vektor b selbst. Er steht nicht senkrecht auf sich selbst." }], width: 3 })],
-    "c muss zwei Skalarprodukte 0 machen: a · c = 0 und b · c = 0. Wie viele Gleichungen für wie viele Unbekannte sind das?",
-    "Setze für eine Komponente von c eine Zahl ein und löse die zwei Gleichungen für die anderen beiden.",
-    [wl("Zwei Bedingungen", "c steht senkrecht auf a und auf b.", undefined, [`${vecTxt(a)} · c = 0`, `${vecTxt(b)} · c = 0`]), wl("Ein Beispiel", "Eine Komponente darf frei gewählt werden.", undefined, [`c = ${vecTxt(prim)}`])]);
+  // Stufe 3: Länge und Richtung vorgeben, dann zählen
   const d = Math.round(normV(prim));
+  const s2 = sN("c");
   const s3 = S("Wie lang ist der kürzeste Vektor mit ganzzahligen Komponenten, der in diese Richtung zeigt? Gib den Betrag an.",
-    [line("|c| = ", N(d, [mr(Math.abs(prim[0]) + Math.abs(prim[1]) + Math.abs(prim[2]), "Das ist die Summe der Beträge der Komponenten. Der Betrag ist die Wurzel aus der Summe der Quadrate.", 0), mr(rq2(prim[0] * prim[0] + prim[1] * prim[1] + prim[2] * prim[2]), "Das ist die Summe der Quadrate. Es fehlt noch die Wurzel.", 0)], { width: 3 }))],
+    [line("Betrag = ", N(d, [mr(Math.abs(prim[0]) + Math.abs(prim[1]) + Math.abs(prim[2]), "Das ist die Summe der Beträge der Komponenten. Der Betrag ist die Wurzel aus der Summe der Quadrate.", 0), mr(rq2(dotV(prim, prim)), "Das ist die Summe der Quadrate. Es fehlt noch die Wurzel.", 0)].filter((m) => m.value !== d), { width: 3 }))],
     "Wie bekommst du aus deinem c einen Vektor ohne gemeinsamen Teiler der Komponenten? Wie rechnest du dann den Betrag?",
     "Der Betrag ist die Wurzel aus der Summe der Quadrate der Komponenten.",
-    [wl("Betrag", "Der kürzeste ganzzahlige Vektor hat keinen gemeinsamen Teiler der Komponenten. Sein Betrag ist die Wurzel aus der Summe der Quadrate.", undefined, [`|c| = √(${prim.map((x) => `${pt(x)}²`).join(" + ")}) = ${fm(d)}`])]);
-  const fi = prim.findIndex((x) => x !== 0);
-  const sol: V3 = mulV(prim, prim[fi] > 0 ? 2 : -2) as V3;
-  const s4 = S(`Gib den Vektor in dieser Richtung an, der doppelt so lang ist wie der kürzeste ganzzahlige Vektor aus dem vorigen Schritt und dessen ${fi + 1}. Komponente positiv ist.`,
-    [vecInput(sol, { lead: "\\vec{e}=", wrongs: [{ v: mulV(sol, -1), message: `Die ${fi + 1}. Komponente soll positiv sein. Prüfe die Richtung.` }, { v: prim, message: "Dieser Vektor ist nur einfach so lang. Gesucht ist der doppelt so lange." }], width: 3 })],
-    "Doppelt so lang heißt: Alle Komponenten werden mit demselben Faktor multipliziert. Mit welchem?",
-    "Prüfe zum Schluss das Vorzeichen der geforderten Komponente.",
-    [wl("Verdoppeln", "Jede Komponente wird verdoppelt. Das Vorzeichen richtet sich nach der Vorgabe.", undefined, [`e = ${vecTxt(sol)}`])]);
-  return { intro, steps: [s2, s3, s4] };
+    [wl("Betrag", "Der kürzeste ganzzahlige Vektor hat keinen gemeinsamen Teiler der Komponenten.", undefined, [`Betrag = √(${prim.map((x) => `${pt(x)}²`).join(" + ")}) = ${fm(d)}`])]);
+  const factor = pick(rng, [2, 3]);
+  const up = mulV(prim, prim[2] > 0 ? factor : -factor) as V3;
+  const s4 = S(`Gib den Vektor w an, der senkrecht auf a und auf b steht, den Betrag ${fm(factor * d)} hat und dessen dritte Komponente positiv ist.`,
+    [vecInput(up, { lead: "\\vec{w}=", wrongs: [{ v: mulV(up, -1) as V3, message: "Die Länge stimmt, aber die dritte Komponente soll positiv sein." }, { v: mulV(up, 1 / factor) as V3, message: "Die Richtung stimmt, die Länge noch nicht." }], width: 3 })],
+    "Mit welcher Zahl musst du den kürzesten Vektor multiplizieren? Welches Vorzeichen braucht diese Zahl?",
+    "Teile den gewünschten Betrag durch den kürzesten Betrag. Prüfe dann die dritte Komponente.",
+    [wl("Faktor", "Der Betrag bestimmt die Größe des Faktors.", undefined, [`${fm(factor * d)} : ${fm(d)} = ${factor}`]), wl("Vorzeichen", "Die dritte Komponente soll positiv sein.", undefined, [`w = ${vecTxt(up)}`])]);
+  // Grenze, die kein Vielfaches des kürzesten Betrags ist
+  const M = retry(() => { const x = randInt(rng, 2 * d + 1, 6 * d - 1); return x % d === 0 ? null : x; });
+  const half = Math.floor(M / d);
+  const s5 = S(`Wie viele Vektoren mit ganzzahligen Komponenten stehen senkrecht auf a und auf b, sind nicht der Nullvektor und haben höchstens den Betrag ${fm(M)}?`,
+    [line("Anzahl = ", num(2 * half, [mr(half, "Auf der Geraden kann man in zwei Richtungen gehen.", 0), mr(2 * half + 1, "Der Nullvektor zählt hier nicht mit.", 0), mr(2 * (half + 1), "Der längste Vektor, den du mitzählst, ist zu lang.", 0)].filter((m) => m.value !== 2 * half), { width: 3 }))],
+    "Alle passenden Vektoren liegen auf einer Geraden. Welche Vielfachen deines kürzesten Vektors sind erlaubt?",
+    "Wie oft passt der kürzeste Betrag in die Grenze? Denke auch an negative Faktoren.",
+    [wl("Vielfache", "Jeder passende Vektor ist ein ganzzahliges Vielfaches k · c des kürzesten Vektors.", undefined, [`|k| · ${fm(d)} ≤ ${fm(M)}`]),
+      wl("Zählen", `Der Betrag von k ist höchstens ${half}. Ohne die 0 sind das ${2 * half} Vektoren.`)]);
+  return { intro, steps: [s0, s2, s3, s4, s5] };
 }
 const rq2 = (v: number) => Math.round(v * 1e6) / 1e6;
 
 // ===========================================================================
-// knobel-qvek-schwerpunkt: Schwerpunkt als Mittelwert
+// knobel-qvek-schwerpunkt: Schwerpunkt rückwärts
+
+const flat = (items: Extract<Content, { t: "figure" }>["items"], alt: string): Content => ({ t: "figure", width: 14, height: 9, items, keyAs: [], alt } as Content);
+const vsum = (...vs: readonly (readonly number[])[]): Pt3 => vs.reduce<Pt3>((s, p) => addV(s, p) as Pt3, [0, 0, 0]);
 
 function schwerpunkt(level: Level, rng: Rng) {
-  const n = level === 3 ? 4 : 3;
-  const pts = retry(() => {
-    const ps = Array.from({ length: n }, () => randV(rng, -4, 4));
-    const sum = ps.reduce((s, p) => addV(s, p), [0, 0, 0] as V3);
-    if (sum.some((x) => x % n !== 0)) return null;
-    if (n === 4) { const s3 = addV(addV(ps[0], ps[1]), ps[2]); if (s3.some((x) => x % 3 !== 0)) return null; }
-    if (new Set(ps.map((p) => p.join(","))).size < n || isZeroV(sum)) return null;
-    // nicht alle in einer Ebene (Tetraeder) bzw. nicht kollinear (Dreieck)
-    if (n === 3 && isZeroV(crossV(subV(ps[1], ps[0]), subV(ps[2], ps[0])))) return null;
-    if (n === 4 && dotV(crossV(subV(ps[1], ps[0]), subV(ps[2], ps[0])), subV(ps[3], ps[0])) === 0) return null;
-    return ps;
+  if (level === 1) {
+    const g = retry(() => {
+      const A = randV(rng, -5, 5);
+      const d = randV(rng, -3, 3);
+      const B = addV(A, mulV(d, 2));
+      const Sg = randV(rng, -3, 3);
+      const C = subV(mulV(Sg, 3), addV(A, B));
+      if (C.some((x) => Math.abs(x) > 12) || isZeroV(crossV(subV(B, A), subV(C, A)))) return null;
+      return { A, B, C, Sg };
+    });
+    const { A, B, C, Sg } = g;
+    const M = mulV(addV(A, B), 0.5);
+    const pic = flat([
+      { k: "polygon", points: [[1, 8], [10, 8], [13, 1]] },
+      { k: "point", at: [1, 8], label: "A" }, { k: "point", at: [10, 8], label: "B" }, { k: "point", at: [13, 1], label: "C?" }, { k: "point", at: [8, 5.67], label: "S" },
+    ], "Skizze eines Dreiecks ABC mit Schwerpunkt S. C ist gesucht.");
+    const intro: Content[] = [text(`Von einem Dreieck ABC sind zwei Ecken bekannt: ${P("A", A)} und ${P("B", B)}. Außerdem kennt man den Schwerpunkt ${P("S", Sg)}. Die Ecke C ist verloren gegangen.`), pic];
+    const s0 = guess("Ist die dritte Ecke damit eindeutig festgelegt?", ["Ja, es gibt genau einen Punkt C.", "Nein, es passen genau zwei Punkte.", "Nein, es passen unendlich viele Punkte."], 0);
+    const s1 = S("Finde die Ecke C.",
+      [ptInput(C, { name: "C", wrongs: [{ v: subV(subV(mulV(Sg, 2), A), B), message: "Der Mittelwert hat drei Ecken. Wie oft steckt S in der Summe der Ecken?" }, { v: subV(mulV(Sg, 2), M), message: "S liegt nicht in der Mitte zwischen C und der Seitenmitte." }], width: 3 })],
+      "Der Schwerpunkt ist der Mittelwert der drei Ecken. Was ist dann die Summe der drei Ortsvektoren?",
+      "Stelle die Formel für den Mittelwert nach dem Ortsvektor von C um.",
+      [wl("Mittelwert", "S ist die Summe der Ecken geteilt durch 3.", undefined, ["3 · S = A + B + C"]), wl("Umstellen", "A und B abziehen.", undefined, [`C = 3 · S − A − B = ${ptTxt("", C).trim()}`])]);
+    const s2 = S("Entdecke etwas: Bestimme die Mitte M von AB. Wie oft passt die Strecke MS in die Strecke SC?",
+      [ptInput(M, { name: "M", wrongs: [{ v: Sg, message: "Das ist S. Gesucht ist die Mitte von A und B." }], width: 3 }),
+        line("SC ist ", num(2, [mr(3, "MC ist dreimal so lang wie MS. Gefragt ist SC.", 1), mr(0.5, "Prüfe die Reihenfolge: SC ist die längere Strecke.", 1)], { width: 3 }), "-mal so lang wie MS.")],
+      "Vergleiche die Vektoren von M nach S und von S nach C.",
+      "Berechne beide Vektoren. Mit welcher Zahl wird aus dem einen der andere?",
+      [wl("Mitte", "Mittelwert von A und B.", undefined, [`M = ${ptTxt("", M).trim()}`]), wl("Vergleich", "Die Vektoren sind Vielfache voneinander.", undefined, [`MS = ${vecTxt(subV(Sg, M))}`, `SC = ${vecTxt(subV(C, Sg))} = 2 · MS`])]);
+    return { intro, steps: [s0, s1, s2] };
+  }
+
+  if (level === 2) {
+    const g = retry(() => {
+      const A = randV(rng, -4, 4);
+      const d = randV(rng, -3, 3), e = randV(rng, -3, 3);
+      if (vsum(d, e).some((x) => x % 3 !== 0) || isZeroV(crossV(d, e))) return null;
+      return { A, B: addV(A, mulV(d, 2)), C: addV(A, mulV(e, 2)) };
+    });
+    const { A, B, C } = g;
+    const mid = (p: V3, q: V3) => mulV(addV(p, q), 0.5) as V3;
+    const Ma = mid(B, C), Mb = mid(A, C), Mc = mid(A, B);
+    const Sg = mulV(vsum(A, B, C), 1 / 3);
+    const pic = flat([
+      { k: "polygon", points: [[1, 8], [13, 8], [5, 1]] },
+      { k: "polygon", points: [[9, 4.5], [3, 4.5], [7, 8]], dashed: true } as never,
+      { k: "point", at: [1, 8], label: "A?" }, { k: "point", at: [13, 8], label: "B?" }, { k: "point", at: [5, 1], label: "C?" },
+      { k: "point", at: [9, 4.5], label: "Ma" }, { k: "point", at: [3, 4.5], label: "Mb" }, { k: "point", at: [7, 8], label: "Mc" },
+    ], "Skizze eines Dreiecks ABC mit den Seitenmitten Ma, Mb und Mc. Die Ecken sind gesucht.");
+    const intro: Content[] = [text(`Von einem Dreieck ABC sind nur noch die drei Seitenmitten bekannt: ${P("M_a", Ma)}, ${P("M_b", Mb)} und ${P("M_c", Mc)}. Dabei liegt $M_a$ gegenüber von A, $M_b$ gegenüber von B und $M_c$ gegenüber von C.`), pic];
+    const s0 = guess("Kann man aus den drei Seitenmitten das Dreieck zurückgewinnen?", ["Ja, es gibt genau ein passendes Dreieck.", "Es passen zwei verschiedene Dreiecke.", "Es passen unendlich viele Dreiecke."], 0);
+    const wr = (own: V3) => [{ v: own, message: "Das ist eine Seitenmitte. Die Ecke liegt weiter außen." }, { v: vsum(Ma, Mb, Mc), message: "Du hast alle drei addiert. Eine der Mitten muss abgezogen werden." }];
+    const s1 = S("Finde die drei Ecken.",
+      [ptInput(A, { name: "A", wrongs: wr(Ma), width: 3 }), ptInput(B, { name: "B", wrongs: wr(Mb), width: 3 }), ptInput(C, { name: "C", wrongs: wr(Mc), width: 3 })],
+      "Sieh dir das Viereck aus A, $M_c$, $M_a$ und $M_b$ an. Was für ein Viereck ist das?",
+      "Im Parallelogramm sind gegenüberliegende Seiten gleiche Vektoren. Gehe von $M_b$ aus.",
+      [wl("Parallelogramm", "A, $M_c$, $M_a$ und $M_b$ bilden ein Parallelogramm.", undefined, ["A − M_b = M_c − M_a"]),
+        wl("Ecken", "Nach der Ecke umstellen. Bei B und C geht es genauso.", undefined, [`A = M_b + M_c − M_a = ${ptTxt("", A).trim()}`, `B = M_a + M_c − M_b = ${ptTxt("", B).trim()}`, `C = M_a + M_b − M_c = ${ptTxt("", C).trim()}`])]);
+    const s2 = S("Bestimme den Schwerpunkt S des großen Dreiecks ABC.",
+      [ptInput(Sg as V3, { name: "S", wrongs: [{ v: vsum(A, B, C), message: "Das ist die Summe. Zum Mittelwert fehlt noch das Teilen." }], width: 3 })],
+      "Der Schwerpunkt ist der Mittelwert der drei Ecken.",
+      "Addiere die Ecken komponentenweise und teile durch 3.",
+      [wl("Mittelwert", "Ecken addieren und durch 3 teilen.", undefined, [`S = ${ptTxt("", Sg).trim()}`])]);
+    const s3 = S("Berechne im Kopf auch den Mittelwert von $M_a$, $M_b$ und $M_c$. Warum haben beide Dreiecke denselben Schwerpunkt?",
+      [pickOne(rng, "Die Summe der drei Seitenmitten ist genauso groß wie die Summe der drei Ecken.", [
+        ["Jede Seitenmitte liegt vom Schwerpunkt genauso weit entfernt wie die Ecke gegenüber.", "Vergleiche die Längen: Die Ecke ist weiter von S entfernt als die Mitte gegenüber."],
+        ["Das kleine Dreieck ist nur verschoben, deshalb bleibt sein Schwerpunkt an derselben Stelle.", "Eine Verschiebung würde den Schwerpunkt mitverschieben."],
+      ])],
+      "Schreibe jede Seitenmitte mit den Ecken auf und addiere alle drei.",
+      "Wie oft kommt jede Ecke in der Summe vor, und welchen Vorfaktor hat sie?",
+      [wl("Summe", "Jede Ecke kommt zweimal mit dem Faktor ein Halb vor.", undefined, ["M_a + M_b + M_c = A + B + C"])]);
+    return { intro, steps: [s0, s1, s2, s3] };
+  }
+
+  const g = retry(() => {
+    const A = randV(rng, -2, 2);
+    const ds = [randV(rng, -2, 2), randV(rng, -2, 2), randV(rng, -2, 2)];
+    const P4: V3[] = [A, ...ds.map((d) => addV(A, mulV(d, 3)) as V3)];
+    if (vsum(...P4).some((x) => x % 4 !== 0)) return null;
+    if (dotV(crossV(ds[0], ds[1]), ds[2]) === 0) return null;
+    return P4;
   });
-  const labels = ["A", "B", "C", "D"].slice(0, n);
-  const sum = pts.reduce((s, p) => addV(s, p), [0, 0, 0] as V3);
-  const Sg = mulV(sum, 1 / n);
-  const intro = [text(n === 3
-    ? `Ein Dreieck hat die Ecken ${labels.map((l, i) => P(l, pts[i])).join(", ")}. Der Schwerpunkt S ist der Mittelwert der Ortsvektoren der Ecken.`
-    : `Ein Tetraeder hat die Ecken ${labels.map((l, i) => P(l, pts[i])).join(", ")}. Der Schwerpunkt S ist der Mittelwert der Ortsvektoren der vier Ecken.`)];
-  const steps = [];
-  if (level >= 2) {
-    steps.push(S(`Berechne die Summe der ${n} Ortsvektoren.`,
-      [vecInput(sum, { lead: n === 3 ? "\\vec{a}+\\vec{b}+\\vec{c}=" : "\\vec{a}+\\vec{b}+\\vec{c}+\\vec{d}=", wrongs: [{ v: Sg, message: "Das ist schon der Mittelwert. Hier ist zunächst die Summe der Vektoren gefragt." }], width: 3 })],
-      "Addiere die Vektoren komponentenweise: erst alle ersten Komponenten, dann alle zweiten, dann alle dritten.",
-      `Die ersten Komponenten sind ${pts.map((p) => pt(p[0])).join(", ")}. Addiere sie.`,
-      [wl("Komponentenweise addieren", "Jede Komponente der Summe ist die Summe der entsprechenden Komponenten.", undefined, [`Summe = ${vecTxt(sum)}`])]));
-  }
-  steps.push(S("Berechne den Schwerpunkt S.",
-    [ptInput(Sg, { name: "S", wrongs: [{ v: sum, message: `Das ist die Summe der Ortsvektoren. Der Mittelwert entsteht, wenn du noch durch ${n} teilst.` }], width: 3 })],
-    `Der Schwerpunkt ist der Mittelwert der Ortsvektoren: Addiere und teile durch ${n}.`,
-    `Addiere die x₁-Koordinaten aller Ecken und teile durch ${n}. Mache dasselbe mit x₂ und x₃.`,
-    [wl("Mittelwert", `Jede Koordinate von S ist der Mittelwert der entsprechenden Koordinaten der ${n} Ecken.`, undefined, [`S = (${labels.join(" + ")}) : ${n} = ${ptTxt("", Sg).trim()}`])]));
-  if (n === 3) {
-    const Ma = mulV(addV(pts[1], pts[2]), 0.5) as V3;
-    if (Ma.some((x) => !Number.isInteger(x))) {
-      // halbe Zahlen sind erlaubt: Dezimalfelder
-    }
-    steps.push(S("Bestimme den Mittelpunkt M der Seite BC.",
-      [ptInput(Ma, { name: "M", wrongs: [{ v: Sg, message: "Das ist der Schwerpunkt. Gesucht ist die Mitte der Seite BC." }], width: 4 })],
-      "Die Mitte einer Strecke ist der Mittelwert der Ortsvektoren ihrer Endpunkte.",
-      "Addiere die Koordinaten von B und C und halbiere.",
-      [wl("Mitte der Seite", "Der Mittelpunkt von BC ist der Mittelwert von B und C.", undefined, [`M = (B + C) : 2 = ${ptTxt("", Ma).trim()}`])]));
-    const fo = pick(rng, [{ l: "AS : SM", x: 2, y: 1 }, { l: "AS : AM", x: 2, y: 3 }, { l: "SM : AM", x: 1, y: 3 }, { l: "AM : SM", x: 3, y: 1 }]);
-    const [l1, l2] = fo.l.split(" : ");
-    steps.push(S(`S liegt auf der Strecke AM. Gib das Verhältnis ${fo.l} der Längen an, mit kleinen ganzen Zahlen.`,
-      [text(`${fo.l} = `, num(fo.x, [mr(fo.y, "Prüfe die Reihenfolge: Welche der beiden Strecken ist die längere?", 0)].filter((m) => m.value !== fo.x), { width: 2 }), " : ", num(fo.y, [mr(fo.x, "Prüfe die Reihenfolge: Welche der beiden Strecken ist die längere?", 0)].filter((m) => m.value !== fo.y), { width: 2 }))],
-      `Vergleiche die Längen der Strecken ${l1} und ${l2}. Wie verhalten sich ihre Vektoren zueinander?`,
-      "Schreibe die beiden Strecken als Vielfache desselben Vektors und vergleiche die Faktoren.",
-      [wl("Vektoren vergleichen", "Alle drei Punkte liegen auf einer Geraden. Die Vektoren sind Vielfache voneinander.", undefined, [`AS = ${vecTxt(subV(Sg, pts[0]))}`, `SM = ${vecTxt(subV(Ma, Sg))}`]), wl("Verhältnis", "Der Schwerpunkt teilt die Seitenhalbierende von der Ecke aus im Verhältnis 2 : 1.", undefined, [`${fo.l} = ${fo.x} : ${fo.y}`])]));
-  } else {
-    const Sface = mulV(addV(addV(pts[0], pts[1]), pts[2]), 1 / 3) as V3;
-    steps.push(S("Der Punkt T ist der Schwerpunkt des Dreiecks ABC (ohne D). Bestimme T.",
-      [ptInput(Sface, { name: "T", wrongs: [{ v: Sg, message: "Das ist der Schwerpunkt aller vier Ecken. Gesucht ist der Schwerpunkt der drei Ecken A, B und C." }], width: 4 })],
-      "Der Schwerpunkt eines Dreiecks ist der Mittelwert der drei Ecken.",
-      "Addiere die Koordinaten von A, B und C und teile durch 3.",
-      [wl("Schwerpunkt des Dreiecks", "Mittelwert der drei Ortsvektoren.", undefined, [`T = (A + B + C) : 3 = ${ptTxt("", Sface).trim()}`])]));
-    const fo = pick(rng, [{ l: "DS : ST", x: 3, y: 1 }, { l: "DS : DT", x: 3, y: 4 }, { l: "ST : DT", x: 1, y: 4 }, { l: "DT : ST", x: 4, y: 1 }]);
-    const [l1, l2] = fo.l.split(" : ");
-    steps.push(S(`S liegt auf der Strecke DT. Gib das Verhältnis ${fo.l} der Längen an, mit kleinen ganzen Zahlen.`,
-      [text(`${fo.l} = `, num(fo.x, [mr(fo.y, "Prüfe die Reihenfolge: Welche der beiden Strecken ist die längere?", 0)].filter((m) => m.value !== fo.x), { width: 2 }), " : ", num(fo.y, [mr(fo.x, "Prüfe die Reihenfolge: Welche der beiden Strecken ist die längere?", 0)].filter((m) => m.value !== fo.y), { width: 2 }))],
-      `Schreibe S als gewichteten Mittelwert von D und T. Wie schwer ist D, wie schwer sind A, B und C zusammen? Vergleiche dann ${l1} und ${l2}.`,
-      "Der Punkt mit dem größeren Gewicht liegt näher an S. Wie verhalten sich die Abstände zu den Gewichten?",
-      [wl("Gewichte", "Der Schwerpunkt des Tetraeders ist der gewichtete Mittelwert aus D (Gewicht 1) und T (Gewicht 3).", undefined, ["S = (D + 3 · T) : 4"]), wl("Verhältnis", "S liegt dreimal so weit von D entfernt wie von T.", undefined, [`${fo.l} = ${fo.x} : ${fo.y}`])]));
-  }
-  steps.push(S("Warum ist der Schwerpunkt der Mittelwert der Ortsvektoren?",
-    [pickOne(rng, "Gleich schwere Ecken balancieren beim Mittelwert der Ortsvektoren.", [["S ist der Mittelpunkt einer Seitenhalbierenden.", "S teilt die Seitenhalbierende im Verhältnis, nicht in der Mitte."],
-      ["Der Schwerpunkt ist der Punkt, der von allen Ecken gleich weit entfernt ist.", "Der gleiche Abstand zu allen Ecken gehört zum Umkreismittelpunkt, nicht zum Schwerpunkt."]], steps.length)],
-    "Was wird aus S, wenn du eine Ecke verschiebst?",
-    "Was passiert mit dem Mittelwert, wenn du eine Ecke verschiebst?",
-    [wl("Balancepunkt", "Der Mittelwert gewichtet jede Ecke gleich. Das ist der Balancepunkt gleich schwerer Punkte.")]));
-  return { intro, steps };
+  const total = vsum(...g);
+  const faces = g.map((p) => mulV(subV(total, p), 1 / 3) as V3);
+  const Sg = mulV(total, 1 / 4) as V3;
+  const [TA, TB, TC, TD] = faces;
+  const D = g[3];
+  const tet: Pt3[] = [[0, 0, 0], [6, 1, 0], [2, 5, 0], [2.5, 2, 5]];
+  const pic: Content = { t: "solid3d", keyAs: [], segments: [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]].map(([i, j]) => ({ from: tet[i], to: tet[j] })),
+    points: tet.map((at, i) => ({ at, label: `${"ABCD"[i]}?` })), alt: "Skizze eines Tetraeders ABCD. Die Ecken sind gesucht." };
+  const intro: Content[] = [text(`Ein Tetraeder ABCD ist verschwunden. Geblieben sind die Schwerpunkte seiner vier Seitenflächen: ${P("T_A", TA)}, ${P("T_B", TB)}, ${P("T_C", TC)} und ${P("T_D", TD)}. $T_A$ ist der Schwerpunkt der Fläche gegenüber von A, entsprechend die anderen.`), pic];
+  const s0 = guess("Kann man aus diesen vier Punkten die Ecken zurückgewinnen?", ["Ja, alle vier Ecken sind eindeutig bestimmt.", "Nur den Mittelpunkt, aber nicht die Ecken.", "Nein, dafür fehlt mindestens eine Angabe."], 0);
+  const s1 = S("Finde die Ecke D.",
+    [ptInput(D, { name: "D", wrongs: [{ v: TD, message: "Das ist der Flächenschwerpunkt gegenüber von D." }, { v: vsum(TA, TB, TC), message: "Du hast drei Flächenschwerpunkte addiert. In dieser Summe steckt noch mehr als D." }], width: 3 })],
+    "Schreibe jeden Flächenschwerpunkt mit den Ecken auf. Was passiert, wenn du alle vier addierst?",
+    "Die Summe der vier Flächenschwerpunkte ist so groß wie die Summe der vier Ecken. Welche drei stecken in $3 \\cdot T_D$?",
+    [wl("Alle addieren", "Jede Ecke gehört zu drei Flächen.", undefined, ["T_A + T_B + T_C + T_D = A + B + C + D"]),
+      wl("Fläche ohne D", "Drei Ecken stecken in $T_D$.", undefined, ["3 · T_D = A + B + C"]),
+      wl("Differenz", "Zieht man das ab, bleibt D.", undefined, [`D = T_A + T_B + T_C − 2 · T_D = ${ptTxt("", D).trim()}`])]);
+  const s2 = S("Wo liegt der Schwerpunkt S des Tetraeders (Mittelwert der vier Ecken)?",
+    [ptInput(Sg, { name: "S", wrongs: [{ v: total, message: "Das ist die Summe. Zum Mittelwert fehlt noch das Teilen." }], width: 3 })],
+    "Brauchst du dafür wirklich alle vier Ecken?",
+    "Die Summe der Ecken ist so groß wie die Summe der Flächenschwerpunkte.",
+    [wl("Abkürzung", "S ist auch der Mittelwert der vier Flächenschwerpunkte.", undefined, [`S = (T_A + T_B + T_C + T_D) : 4 = ${ptTxt("", Sg).trim()}`])]);
+  return { intro, steps: [s0, s1, s2] };
 }
 
 export const knobelK12VektorenBlocks: BlockDef[] = [
@@ -446,4 +631,3 @@ export const knobelK12VektorenBlocks: BlockDef[] = [
   blk("knobel-qvek-senkrecht", senkrecht as never),
   blk("knobel-qvek-schwerpunkt", schwerpunkt as never),
 ];
-

@@ -250,7 +250,7 @@ export function codierLaufPixelzeilen(seed: number): AufgabeK {
     ],
     erklaerung: zeilen.map((r, i) => `Zeile ${i + 1} hat die Kodierung ${r.code}.`).join("\n"),
     kopf: ["Zeile", "Pixel", "Kodierung"],
-    zeilen: zeilen.map((r, i): KZelle[] => [String(i + 1), r.pixel, { erwartet: [r.code], platzhalter: "z. B. 3W5S" }]),
+    zeilen: zeilen.map((r, i): KZelle[] => [String(i + 1), r.pixel, { erwartet: [r.code], platzhalter: "Zahl und W/S" }]),
     hinweis: `Die Zahlen einer Zeile ergeben zusammen ${BREITE}. Schreibe erst die Zahl, dann W oder S.`,
   };
 }
@@ -423,23 +423,28 @@ const codeTabelle = (codes: Readonly<Record<string, string>>): Anzeige => ({
     .map((c) => [c, codes[c]]),
 });
 
-/** S, Erarbeitung: Welches Zeichen bekommt den kürzesten (oder längsten) Code? */
+/** S, Erarbeitung: Welches Zeichen bekommt den kürzesten Code? */
 export function codierHuffErarbeitung(seed: number): AufgabeS {
   const z = zufall(seed);
   const zeichen = z.auswahl(HUFF_ZEICHEN, 4).sort();
-  const zahlen = z.auswahl(Array.from({ length: 14 }, (_, i) => i + 1), 4);
+  // Das häufigste Zeichen ist häufiger als die beiden seltensten zusammen: Dann hat genau dieses Zeichen den kürzesten Code.
+  let zahlen: number[];
+  let sortiert: number[];
+  do {
+    zahlen = z.auswahl(Array.from({ length: 14 }, (_, i) => i + 1), 4);
+    sortiert = [...zahlen].sort((a, b) => b - a);
+  } while (sortiert[0] <= sortiert[2] + sortiert[3]);
   const liste = zeichen.map((c, i) => ({ c, n: zahlen[i] }));
-  const kuerzest = z.next() < 0.5;
   const nach = [...liste].sort((a, b) => b.n - a.n);
-  const ziel = kuerzest ? nach[0] : nach[nach.length - 1];
-  const gegenteil = kuerzest ? nach[nach.length - 1] : nach[0];
+  const ziel = nach[0];
+  const gegenteil = nach[nach.length - 1];
   return {
     id: HUFF_ERARBEITUNG_ID,
     seed,
     format: "S",
     ...kopf(ORT_HUFF),
-    titel: kuerzest ? "Wer bekommt den kürzesten Code?" : "Wer bekommt den längsten Code?",
-    auftrag: `Ein Text enthält diese Zeichen in dieser Häufigkeit. Welches Zeichen bekommt bei der Huffman-Kodierung den ${kuerzest ? "kürzesten" : "längsten"} Code?`,
+    titel: "Wer bekommt den kürzesten Code?",
+    auftrag: `Ein Text enthält diese Zeichen in dieser Häufigkeit. Welches Zeichen bekommt bei der Huffman-Kodierung den kürzesten Code?`,
     info: {
       titel: "Huffman-Kodierung",
       absaetze: [
@@ -461,16 +466,16 @@ export function codierHuffErarbeitung(seed: number): AufgabeS {
     tipps: [
       "Sieh dir die Häufigkeit jedes Zeichens an. Welche Zahl ist die größte, welche die kleinste?",
       "Häufige Zeichen bekommen kurze Codes, seltene Zeichen lange Codes.",
-      `Du suchst den ${kuerzest ? "kürzesten" : "längsten"} Code. Gehe die Zeilen deiner Tabelle durch und halte fest, welches Zeichen dazu passt.`,
+      "Du suchst den kürzesten Code. Gehe die Zeilen deiner Tabelle durch und halte fest, welches Zeichen dazu passt.",
     ],
-    erklaerung: `${ziel.c} kommt ${ziel.n}-mal vor, ${gegenteil.c} nur ${gegenteil.n}-mal. Häufige Zeichen bekommen kurze, seltene lange Codes. Deshalb bekommt ${ziel.c} den ${kuerzest ? "kürzesten" : "längsten"} Code.`,
+    erklaerung: `${ziel.c} kommt ${ziel.n}-mal vor, ${gegenteil.c} nur ${gegenteil.n}-mal. Häufige Zeichen bekommen kurze, seltene lange Codes. Deshalb bekommt ${ziel.c} den kürzesten Code.`,
     reiz: { art: "tabelle", kopf: ["Zeichen", "Häufigkeit"], zeilen: liste.map((x) => [x.c, String(x.n)]) },
     ...waehlen(z, [
       ok(ziel.c),
-      nein(gegenteil.c, `${gegenteil.c} kommt ${gegenteil.n}-mal vor und ist damit das ${kuerzest ? "seltenste" : "häufigste"} Zeichen. Je häufiger ein Zeichen ist, desto kürzer ist sein Code.`, "huff-haeufigkeit-vertauscht"),
+      nein(gegenteil.c, `${gegenteil.c} kommt ${gegenteil.n}-mal vor und ist damit das seltenste Zeichen. Je häufiger ein Zeichen ist, desto kürzer ist sein Code.`, "huff-haeufigkeit-vertauscht"),
       ...liste
         .filter((x) => x.c !== ziel.c && x.c !== gegenteil.c)
-        .map((x) => nein(x.c, `${x.c} kommt ${x.n}-mal vor. Vergleiche mit den anderen Häufigkeiten: Es gibt ein Zeichen, das ${kuerzest ? "noch häufiger" : "noch seltener"} ist.`, "huff-haeufigkeit-ignoriert")),
+        .map((x) => nein(x.c, `${x.c} kommt ${x.n}-mal vor. Vergleiche mit den anderen Häufigkeiten: Es gibt ein Zeichen, das noch häufiger ist.`, "huff-haeufigkeit-ignoriert")),
     ]),
   };
 }
@@ -598,7 +603,7 @@ export function codierHuffTabelleNutzen(seed: number): AufgabeT {
         ],
         erklaerung: `Die Codes der Zeichen:\n${nachweis}\nHintereinander ergibt das ${bits}.`,
         reiz: [tafel, text(wort)],
-        eingabe: { label: "Bitfolge", platzhalter: "Bits", art: "bits" },
+        eingabe: { label: "Bitfolge", platzhalter: "Bits", art: "bits", genaueLaenge: true },
         erwartet: [bits],
         hinweis: "Schlage jedes Zeichen noch einmal in der Tabelle nach und setze die Codes in der Reihenfolge des Wortes zusammen.",
       };
@@ -1235,7 +1240,7 @@ export function codierHamByteKodieren(seed: number): AufgabeT {
     ],
     erklaerung: `Erste Hälfte ${a.join("")}: Das Codewort ist ${wa.join("")}.\nZweite Hälfte ${b.join("")}: Das Codewort ist ${wb.join("")}.\nZusammen sind das 14 Bits: ${antwort}.`,
     reiz: [{ art: "bitstrom", bits: `${a.join("")} ${b.join("")}` }],
-    eingabe: { label: "14 Bits", platzhalter: "Bits", art: "bits" },
+    eingabe: { label: "14 Bits", platzhalter: "Bits", art: "bits", genaueLaenge: true },
     erwartet: [antwort],
     hinweis: "Prüfe die Datenbits an den Positionen 3, 5, 6, 7 und danach jedes Paritätsbit einzeln.",
   };
@@ -1289,7 +1294,7 @@ export function codierHamKorrigieren(seed: number): AufgabeT {
     ],
     erklaerung: `Prüfung:\nc1 = ${c[1]}, c2 = ${c[2]}, c4 = ${c[4]}\nDer Fehler steht an Position ${pos}. Das korrigierte Wort ist ${g.wort.join("")}${nurDaten ? `, die Datenbits sind ${g.daten.join("")}` : ""}.`,
     reiz: [wortTabelle(g.empfangen)],
-    eingabe: { label: nurDaten ? "Datenbits" : "Wort", platzhalter: "Bits", art: "bits" },
+    eingabe: { label: nurDaten ? "Datenbits" : "Wort", platzhalter: "Bits", art: "bits", genaueLaenge: true },
     erwartet: [antwort],
     hinweis: "Finde zuerst die Fehlerposition und kippe nur dieses eine Bit.",
   };
@@ -1528,12 +1533,13 @@ export function codierVnBefehlszyklus(seed: number): AufgabeO {
   const r = z.pick(RECHEN_BEFEHLE);
   const b = z.int(2, 9);
   const a = r.befehl === "SUBTRAHIERE" ? z.int(b + 1, 20) : z.int(2, 9);
+  const adresse = z.int(10, 99);
   const ergebnis = r.rechne(a, b);
   const schritte = [
-    `Das Steuerwerk holt den Befehl „${r.befehl} ${b}“ über den Bus aus dem Speicher`,
+    `Das Steuerwerk holt den Befehl „${r.befehl} ${adresse}“ über den Bus aus dem Speicher`,
     "Das Steuerwerk erkennt, was der Befehl bedeutet",
-    `Das Rechenwerk rechnet ${a} ${r.zeichen} ${b}`,
-    `Das Ergebnis ${ergebnis} wird in den Speicher geschrieben`,
+    `Die Zahl ${b} wird aus der Speicherzelle ${adresse} über den Bus geholt`,
+    `Das Rechenwerk rechnet ${a} ${r.zeichen} ${b} und behält das Ergebnis ${ergebnis}`,
   ];
   const { karten, loesung } = kartenOrdnen(z, schritte);
   return {
@@ -1542,11 +1548,11 @@ export function codierVnBefehlszyklus(seed: number): AufgabeO {
     format: "O",
     ...kopf(ORT_VN),
     titel: "Der Weg eines Befehls",
-    auftrag: `Die CPU führt den Befehl „${r.befehl} ${b}“ aus. Im Rechenwerk steht schon die Zahl ${a}. Bringe die Schritte in die richtige Reihenfolge.`,
+    auftrag: `Die CPU führt „${r.befehl} ${adresse}“ aus. In der Speicherzelle mit der Adresse ${adresse} steht ${b}, im Rechenwerk schon ${a}. Ordne die Schritte.`,
     tipps: [
       "Am Anfang liegt der Befehl noch im Speicher. Was muss zuerst passieren?",
       "Die CPU muss den Befehl erst verstehen, bevor das Rechenwerk etwas tun kann.",
-      "Das Ergebnis entsteht im Rechenwerk. Danach kommt es zurück in den Speicher.",
+      "Das Rechenwerk braucht beide Zahlen, bevor es rechnen kann.",
     ],
     erklaerung: schritte.map((t, i) => `${i + 1}. ${t}`).join("\n"),
     karten,
@@ -1609,18 +1615,21 @@ interface Bauteil {
   name: string;
   erwartet: readonly string[];
 }
-const EA = ["E/A", "EA", "Ein-/Ausgabe", "Ein- und Ausgabe", "Eingabe/Ausgabe", "Ein/Ausgabe"];
+const EA = ["E/A", "EA", "Ein-/Ausgabe", "Ein- und Ausgabe", "Eingabe/Ausgabe", "Ein/Ausgabe", "Ein und Ausgabe", "Eingabe und Ausgabe", "Ein-Ausgabe", "Ein-/Ausgabewerk", "Ein- und Ausgabewerk"];
+const EINGABE = [...EA, "Eingabe", "Eingabewerk"];
+const AUSGABE = [...EA, "Ausgabe", "Ausgabewerk"];
+const SPEICHER = ["Speicher", "Arbeitsspeicher", "Hauptspeicher", "Speicherwerk"];
 const BAUTEILE: readonly Bauteil[] = [
-  { name: "Tastatur", erwartet: [...EA, "Eingabe"] },
-  { name: "Monitor", erwartet: [...EA, "Ausgabe"] },
-  { name: "Maus", erwartet: [...EA, "Eingabe"] },
-  { name: "Lautsprecher", erwartet: [...EA, "Ausgabe"] },
-  { name: "Arbeitsspeicher (RAM)", erwartet: ["Speicher", "Arbeitsspeicher", "Hauptspeicher"] },
+  { name: "Tastatur", erwartet: EINGABE },
+  { name: "Monitor", erwartet: AUSGABE },
+  { name: "Maus", erwartet: EINGABE },
+  { name: "Lautsprecher", erwartet: AUSGABE },
+  { name: "Arbeitsspeicher (RAM)", erwartet: SPEICHER },
   { name: "Der Teil der CPU, der Zahlen addiert", erwartet: ["Rechenwerk", "ALU"] },
-  { name: "Der Teil der CPU, der Befehle holt und den Ablauf steuert", erwartet: ["Steuerwerk"] },
+  { name: "Der Teil der CPU, der Befehle holt und den Ablauf steuert", erwartet: ["Steuerwerk", "Leitwerk"] },
   { name: "Die Leitungen zwischen CPU und Speicher", erwartet: ["Bus", "Bussystem"] },
-  { name: "Der Speicher für die Programme und ihre Daten", erwartet: ["Speicher", "Arbeitsspeicher", "Hauptspeicher"] },
-  { name: "Drucker", erwartet: [...EA, "Ausgabe"] },
+  { name: "Der Speicher für die Programme und ihre Daten", erwartet: SPEICHER },
+  { name: "Drucker", erwartet: AUSGABE },
 ];
 
 /** K: Bauteile einer Komponente zuordnen */

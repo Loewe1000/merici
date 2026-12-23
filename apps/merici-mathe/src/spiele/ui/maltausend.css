@@ -1,16 +1,88 @@
-/* Mal-Tausend (MalBrett.tsx): große Zahl, Balken, Faktorknöpfe, Entdeckung. Farben nur aus den Variablen der App. */
-.mt { display: flex; flex-direction: column; gap: 14px; }
-.mt-zahl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
-.mt-zahl strong { font-size: 2.8rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent-strong); }
-.mt-zahl span { color: var(--muted); }
-.mt-balken { position: relative; height: 22px; border-radius: 99px; border: 1.5px solid var(--line-strong); background: var(--surface); overflow: hidden; }
-.mt-balken i { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 99px; transition: width .35s ease; }
-.mt-ziel { position: absolute; right: 10px; top: 0; line-height: 19px; font-size: .85rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
-.mt-knoepfe { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 10px; }
-.mt-knoepfe button { min-height: 60px; border-radius: 14px; font-size: 1.5rem; font-weight: 700; border: 2px solid var(--accent-strong); background: var(--accent); color: var(--on-accent); cursor: pointer; touch-action: manipulation; font-variant-numeric: tabular-nums; }
+/* Mal-Tausend als Raketenstart (MalBrett.tsx). Der Weltraum ist in beiden Farbschemata dunkel. */
+.mt { display: flex; flex-direction: column; gap: 10px; container-type: inline-size; }
+.mt-feld { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@container (min-width: 700px) { .mt-feld { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); align-items: start; justify-content: center; } }
+.mt-himmel { border-radius: 22px; overflow: hidden; background: linear-gradient(#0b0f2e, #1c2366 60%, #38458f); border: 2px solid #4b55a8; justify-self: center; width: 100%; max-width: 440px; }
+/* feste Mindesthöhe: Das Einpassen des Rahmens darf die Leiter nicht verkleinern, die Zonen müssen lesbar bleiben */
+.mt-himmel { flex-shrink: 0; position: relative; }
+.mt-weiter { position: absolute; right: 14px; bottom: 30%; min-height: 52px; padding: 0 22px; border: 0; border-radius: 99px; background: #ffd23f; color: #2b1d00; font-size: 1.15rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.mt-stand { display: flex; gap: 18px; justify-content: center; width: 100%; font-weight: 800; }
+.mt-stand i { display: inline-block; width: 18px; height: 18px; margin-left: 4px; border-radius: 50%; border: 3px solid var(--accent); vertical-align: -3px; }
+.mt-stand .andere i { border-color: var(--accent-2); border-radius: 4px; }
+.mt-stand .ich i.voll { background: var(--accent); }
+.mt-stand .andere i.voll { background: var(--accent-2); }
+.mt-hilfe { min-height: 48px; }
+.mt-pult .mt-entdeckung .zb-tasten { flex-direction: column; max-width: 250px; }
+.mt-pult .mt-entdeckung .zb-anzeige { width: 100%; }
+.mt-pult .mt-entdeckung .zb-block { grid-template-columns: repeat(3, 1fr); }
+.mt-himmel svg { display: block; width: 100%; height: clamp(500px, calc(100dvh - 300px), 600px) !important; max-width: none !important; margin-inline: auto; }
+.mt-himmel.bebt { animation: mt-beben .45s ease-in-out; }
+.mt-himmel.bebt2 { animation: mt-beben2 .45s ease-in-out; }
+.mt-qualm circle { fill: #dfe3ff; opacity: 0; animation: mt-qualm 1s ease-out; }
+.mt-rakete.gelandet { transition-duration: 1.2s; }
+.mt-fahne { animation: mt-blende .5s 1.2s both; }
+.mt-fahne line { stroke: #fff; stroke-width: 3; }
+.mt-fahne.ich path { fill: #1fa574; stroke: #fff; stroke-width: 1.500; }
+.mt-fahne.andere path { fill: #d9563a; stroke: #fff; stroke-width: 1.500; }
+.mt-feuerwerk circle { fill: #ffd23f; opacity: 0; animation: mt-funke 1s ease-out 2; }
+.mt-feuerwerk circle:nth-child(odd) { fill: #7fe0ff; }
+.mt-antwort { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.mt-antwort-knoepfe { display: flex; gap: 10px; }
+.mt-antwort-knoepfe button { min-height: 52px; }
+@keyframes mt-beben { 20% { translate: -5px 2px; } 50% { translate: 5px -2px; } 75% { translate: -3px 1px; } }
+@keyframes mt-beben2 { 20% { translate: -5px 2px; } 50% { translate: 5px -2px; } 75% { translate: -3px 1px; } }
+@keyframes mt-qualm { from { opacity: .85; } to { translate: var(--dx) var(--dy); scale: 1.6; opacity: 0; } }
+@keyframes mt-funke { 0% { opacity: 1; } 100% { translate: var(--dx) var(--dy); opacity: 0; } }
+.mt-himmel .stern { fill: #fff; animation: mt-funkel 3s ease-in-out infinite alternate; }
+.mt-himmel .erde { fill: #2f7fc2; stroke: #6fe0a0; stroke-width: 8; }
+.mt-marke line { stroke: #8a93d8; stroke-width: 1.500; stroke-dasharray: 5 7; }
+.mt-marke text { fill: #eef0ff; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mt-marke.ziel line { stroke: #ffd23f; stroke-width: 3; }
+.mt-marke.ziel text { fill: #ffd23f; font-size: 22px; }
+
+.mt-mond .mond { fill: #eeead0; }
+.mt-mond .krater { fill: #cbc6a2; }
+.mt-mond.erreicht { filter: drop-shadow(0 0 16px #ffe27a); }
+.mt-block rect { stroke: #fff; stroke-width: 2; }
+.mt-block.ich rect { fill: #1fa574; }
+.mt-block.andere rect { fill: #d9563a; stroke-dasharray: 6 4; }
+.mt-block text { fill: #fff; font-size: 23px; font-weight: 800; }
+.mt-block.neu { animation: mt-stapel .6s ease-out; transform-box: fill-box; transform-origin: bottom; }
+.mt-zone rect { fill: #ffd23f; fill-opacity: .28; stroke: #ffd23f; stroke-width: 2; }
+.mt-zone text { fill: #ffe68a; font-size: 24px; font-weight: 800; paint-order: stroke; stroke: #111540; stroke-width: 5px; }
+.mt-zone { animation: mt-blende .7s ease-out; }
+.mt-rakete { transition: transform 1.1s cubic-bezier(.55, 0, .25, 1); }
+.mt-rakete .rumpf { fill: #f4f5ff; stroke: #7c85c9; stroke-width: 2.500; }
+.mt-rakete .flosse { fill: #e8674a; stroke: #8c2f18; stroke-width: 1.500; }
+.mt-rakete .fenster { fill: #58b8ff; stroke: #2b4f8c; stroke-width: 2.500; }
+.mt-rakete .flamme { fill: #ffb020; stroke: #ff6a00; stroke-width: 2; opacity: .55; transform-origin: 0 26px; }
+.mt-rakete .zuendet .flamme { animation: mt-zuendet 1.1s ease-out; }
+.mt-rakete .schild { fill: #fff; stroke: #ffd23f; stroke-width: 3; }
+.mt-rakete .wert { fill: #141a4a; font-size: 24px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.mt-rakete .zeiger { stroke: #fff; stroke-width: 2; stroke-dasharray: 3 4; }
+.mt-pult { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.mt-zahl { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 16px; padding: 8px; border-radius: 18px; background: var(--surface); border: 1.5px solid var(--line); }
+.mt-zahl strong { font-size: 3.4rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--accent-strong); animation: mt-huepf .45s ease-out; }
+.mt-zahl span { color: var(--muted); font-weight: 650; }
+.mt-knoepfe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.mt-knoepfe button { min-height: 68px; border-radius: 18px; font-size: 1.7rem; font-weight: 800; border: 0; background: var(--accent); color: var(--on-accent); box-shadow: 0 5px 0 var(--accent-strong); cursor: pointer; touch-action: manipulation; font-variant-numeric: tabular-nums; }
+.mt-knoepfe button:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--accent-strong); }
 .mt-knoepfe button:disabled { opacity: .45; cursor: default; }
 .mt-knoepfe button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.mt-verlauf { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.1rem; }
+.mt-verlauf li { padding: 5px 12px; border-radius: 4px 10px 10px 4px; border-left: 4px solid var(--accent); background: var(--surface); }
+.mt-verlauf li.andere { border-left-color: var(--accent-2); }
+.mt-verlauf span { display: inline-block; min-width: 4.5em; color: var(--muted); font-size: .9rem; }
 .mt-entdeckung { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
 .mt-entdeckung h3 { margin: 0; font-size: 1.1rem; }
 .mt-entdeckung p { margin: 0; line-height: 1.45; }
 .mt-skala { margin: -8px 0 0; font-size: .9rem; color: var(--muted); }
+@keyframes mt-funkel { to { opacity: .25; } }
+@keyframes mt-stapel { from { transform: scaleY(0); } }
+@keyframes mt-zuendet { 0%, 60% { opacity: 1; transform: scaleY(2) scaleX(1.3); } }
+@keyframes mt-blende { from { opacity: 0; } }
+@keyframes mt-huepf { 40% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) {
+  .mt-himmel.bebt, .mt-himmel.bebt2, .mt-qualm circle, .mt-fahne, .mt-feuerwerk circle, .mt-himmel .stern, .mt-block.neu, .mt-rakete .zuendet .flamme, .mt-zone, .mt-zahl strong { animation: none; }
+  .mt-rakete { transition: none; }
+}

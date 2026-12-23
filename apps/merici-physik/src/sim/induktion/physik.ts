@@ -61,6 +61,10 @@ export type InduktionZustand = {
   U0: number;
   /** Messen (Versuch 0): 0 = „Messwert übernehmen“ trägt |U| selbst ein, 1 = |U| im Oszilloskopbild ablesen (mit Hilfslinie), 2 = ablesen ohne Hilfslinie (das Level legt es fest, Standard 0) */
   ablesen: number;
+  /** 1 = Achsen und Zeitlupe bleiben beim Verstellen gleich (Maßstab der größten Einstellung), damit man Kurven vergleichen kann; das Level legt es fest */
+  fest?: number;
+  /** 1 = keine Zahl und keine Marken zur Zeitkonstante (noch nicht eingeführt oder selbst abzulesen) */
+  ohneTau?: number;
 };
 
 // Selbstinduktion: 2000 Windungen mit Kern und 10 Ω ergeben τ ≈ 24 ms, einen Einschaltvorgang, den man sieht
@@ -89,7 +93,19 @@ export function normalisiere(z: Partial<Record<string, number | boolean>>): Indu
     Rv: runde(grenze(zahl(z.Rv, START.Rv), K.rMin, K.rMax), 5),
     U0: runde(grenze(zahl(z.U0, START.U0), K.uMin, K.uMax), 1),
     ablesen: Math.round(grenze(zahl(z.ablesen, 0), 0, 2)),
+    // nur wenn gesetzt, damit Zustände ohne diese Angaben unverändert bleiben
+    ...(zahl(z.fest, 0) >= 0.5 ? { fest: 1 } : {}),
+    ...(zahl(z.ohneTau, 0) >= 0.5 ? { ohneTau: 1 } : {}),
   };
+}
+
+/** Zustand, nach dem sich Achsen und Zeitlupe richten: mit `fest` die größte Einstellung der Größe, die das Level verstellen lässt, sonst der Zustand selbst */
+export function massstab(z: InduktionZustand): InduktionZustand {
+  if (!z.fest) return z;
+  if (z.versuch === 0) return { ...z, N: Math.max(...K.windungenSchleife) };
+  if (z.versuch === 1) return { ...z, Idot: K.idMax };
+  if (z.versuch === 4) return { ...z, kern: true };
+  return z;
 }
 
 /** wirksame Flussdichte (der unbekannte Magnet X hat einen festen Wert) */
@@ -201,6 +217,7 @@ export function kennzahlen(z: InduktionZustand): Record<string, number | string 
     tau: tauSpule(z),
     L: spuleL(z),
     periode: 1 / z.f,
+    an: z.an,
   };
 }
 

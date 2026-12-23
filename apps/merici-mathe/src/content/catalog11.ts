@@ -433,7 +433,7 @@ export const klasse11: Book = {
             {
               "id": "spiel-kennwert-schmiede",
               "title": "Spiel: Kennwert-Schmiede",
-              "description": "Punkte auf einem Zahlenstrahl so verschieben, dass Mittelwert, Median, Spannweite und Quartile vorgegebene Zielwerte haben. Erst live, dann nur nach dem Prüfen (begrenzte Prüfungen). Am Ende: ein Ausreißer, bei dem nach einer Vorhersage nur zwei Punkte bewegt werden dürfen.",
+              "description": "Punkte auf einem Zahlenstrahl so verschieben, dass Mittelwert, Median, Spannweite und Quartile vorgegebene Zielwerte haben. Erst live mit höchstens zwei bewegten Punkten, dann nur nach dem Prüfen (begrenzte Prüfungen). Am Ende: nach einer Vorhersage dürfen nur zwei Punkte bewegt werden.",
               "coverage": "new",
               "levels": {},
               "typeHint": "Spiel (Punkte verschieben, Kennwerte live, viele richtige Lösungen), allein am Tablet",
@@ -442,13 +442,13 @@ export const klasse11: Book = {
             },
             {
               "id": "knobel-k11-kennwerte",
-              "title": "Zahlen mit vorgegebenen Kennwerten finden",
-              "description": "Zahlen finden, die einen vorgegebenen Mittelwert, Median und eine Spannweite haben. Es gibt viele richtige Lösungen, geprüft wird die Bedingung.",
+              "title": "Dosenwerfen: Zahlen zu Kennwerten",
+              "description": "Zu Mittelwert, Median und Spannweite eine passende Punkteliste finden (viele richtige Lösungen). Dann die Knobelfrage: Wie viel kann das zweitbeste Kind höchstens haben?",
               "coverage": "new",
               "levels": {
-                "1": "5 Zahlen, ein Wert je Seite frei",
-                "2": "7 Zahlen, je zwei Werte frei",
-                "3": "9 Zahlen, zwei verschiedene Lösungen"
+                "1": "5 Kinder",
+                "2": "7 Kinder",
+                "3": "9 Kinder"
               },
               "typeHint": "Zahlfelder mit Bedingung (Bereich je Feld, Summe über alle freien Felder), Mehrschritt",
               "digital": "gut",
@@ -457,12 +457,12 @@ export const klasse11: Book = {
             {
               "id": "knobel-k11-durchschnitt",
               "title": "Kann der Median so groß sein?",
-              "description": "Aus Mittelwert und Anzahl die Gesamtsumme bestimmen, die Mindestsumme der oberen Hälfte berechnen und entscheiden, ob ein behaupteter Median möglich ist.",
+              "description": "Erst vermuten, wie groß der Median trotz festem Mittelwert sein kann, dann die obere Grenze bestimmen und eine Behauptung beurteilen.",
               "coverage": "new",
               "levels": {
-                "1": "Median klar zu klein oder zu groß",
-                "2": "Median nahe an der Grenze",
-                "3": "ungerade Anzahl, mittlerer Wert zählt mit"
+                "1": "niemand hat einen negativen Wert",
+                "2": "jedes Kind hat mindestens 5 oder 10",
+                "3": "dazu: größter möglicher Höchstwert bei gegebenem Median"
               },
               "typeHint": "Mehrschritt: Zahlfelder (auch negativer Rest), Auswahl mit Rückmeldung je Option",
               "digital": "gut",
@@ -470,15 +470,15 @@ export const klasse11: Book = {
             },
             {
               "id": "knobel-k11-gruppen",
-              "title": "Besser in jeder Gruppe, schlechter insgesamt",
-              "description": "Gewichtete Gesamtschnitte zweier Kurse berechnen, mit dem einfachen Mittel der Gruppenschnitte vergleichen und das Paradox erklären.",
+              "title": "Wer hat insgesamt gewonnen?",
+              "description": "Erst vermuten, dann die Gesamtschnitte berechnen und überlegen, wie viele Profis das Team mit den besseren Teilgruppen mindestens braucht, um vorn zu liegen (mit Balkenbild).",
               "coverage": "new",
               "levels": {
-                "1": "Gruppengrößen 10 und 90",
-                "2": "auch 1 : 4, einfaches Mittel als Gegenprobe",
-                "3": "wechselnde Größen"
+                "1": "kleinste nötige Anzahl an Profis, Verhältnis 1 zu 9",
+                "2": "dazu auch das Verhältnis 1 zu 4",
+                "3": "dazu: wie viele Profis die anderen höchstens haben dürfen"
               },
-              "typeHint": "Tabelle, Zahlfelder, Auswahl der Begründung",
+              "typeHint": "Tabelle, Zahlfelder, Vermutung als Auswahl",
               "digital": "gut",
               "entwurf": true
             }
@@ -999,7 +999,7 @@ export const klasse11: Book = {
             {
               "id": "spiel-fkt-schuetze",
               "title": "Spiel: Parameter-Schütze",
-              "description": "Stelle a, d, e und die Hochzahl n von f(x) = a · (x − d)^n + e so ein, dass der Graph alle Zielpunkte trifft. Potenz-, Hyperbel- und Wurzelfunktionen, am Ende mit gesperrtem Wert und Mauer.",
+              "description": "Stelle a, d, e und die Hochzahl n von f(x) = a · (x − d)ⁿ + e so ein, dass die Feuerwerksrakete auf ihrem Graphen alle Laternen zündet. Potenz-, Hyperbel- und Wurzelfunktionen, am Ende mit gesperrtem Wert und Mauer.",
               "coverage": "new",
               "levels": {},
               "typeHint": "Spiel (Parameter einstellen, Zielpunkte im Koordinatensystem treffen), allein am Tablet",
@@ -1008,12 +1008,12 @@ export const klasse11: Book = {
             },
             {
               "id": "knobel-k11-scheitel",
-              "title": "Durchs Tor und Gleichung aus Punkten",
-              "description": "Eine Parabel mit gegebenem Scheitel durch ein Tor aus zwei Punkten schicken (mehrere richtige Werte für a). Am Ende aus drei Gitterpunkten ohne Graph die Scheitelform bestimmen.",
+              "title": "Parabeln durch Tor und Punkte",
+              "description": "Den Streckfaktor a so eingrenzen, dass die Parabel durch Tore aus Gitterpunkten läuft. Stufe 3: aus drei Gitterpunkten ohne Graph die Scheitelform bestimmen.",
               "coverage": "new",
               "levels": {
-                "1": "ein Tor, a gesucht",
-                "2": "zwei Tore an verschiedenen Stellen, a im Schnitt der Bedingungen",
+                "1": "ein Tor, Grenzen für a, dann für die Höhe des Scheitels",
+                "2": "zwei Tore, Grenzen für a und die zwei entscheidenden Punkte",
                 "3": "kein Graph, nur drei Gitterpunkte, erst Symmetrieachse, dann Gleichung"
               },
               "typeHint": "Zahlenlücken mit Bedingung, Termfeld (Scheitelform)",
@@ -1026,9 +1026,9 @@ export const klasse11: Book = {
               "description": "Einen Parameter so wählen, dass die Parabel die x-Achse berührt, zweimal schneidet oder gar nicht trifft. Meist gibt es mehrere richtige Werte, die App prüft die Bedingung. Die Diskriminante ist D = (p/2)² − q der Normalform (durch a teilen).",
               "coverage": "new",
               "levels": {
-                "1": "Parameter c im Absolutglied, Scheitelform hilft",
-                "2": "Parameter a vor x², a = 0 ist eine Falle",
-                "3": "Parameter k im linearen Glied (beide Berührwerte, drei ganze Werte mit Betrag mindestens 2 ohne Nullstelle, zwei positive Werte mit zwei Nullstellen)"
+                "1": "Parameter c im Absolutglied, dann zwei Werte für die Zahl vor x",
+                "2": "Parameter a vor x², auch der Fall a = 0 zählt",
+                "3": "Parameter k im linearen Glied: beide Berührwerte, Berührstellen, Anzahl ganzer Zahlen ohne Nullstelle"
               },
               "typeHint": "Zahlenlücken mit Bedingung (mehrere richtige Werte, verschieden)",
               "digital": "gut",
@@ -1036,13 +1036,13 @@ export const klasse11: Book = {
             },
             {
               "id": "knobel-k11-umkehr",
-              "title": "Umkehren, ohne zu rechnen",
-              "description": "Punkte an y = x spiegeln, Werte der Umkehrfunktion am Graphen ablesen, begründen, warum eine Einschränkung nötig ist, und Grenzen für umkehrbare Intervalle finden.",
+              "title": "Die Zahlenmaschine",
+              "description": "Eine Maschine codiert Zahlen, der Decodierer ist die Umkehrfunktion: decodieren, Eingaben einschränken und Maschinen finden, die sich selbst decodieren.",
               "coverage": "new",
               "levels": {
-                "1": "streng steigende Funktion, ein Punkt spiegeln, f⁻¹(y) ablesen",
-                "2": "Parabel, Warum nicht umkehrbar, einen Ast spiegeln (drei Punkte) und ablesen",
-                "3": "zwei verschiedene Grenzen a mit umkehrbarem [a; ∞[ und definiertem f⁻¹(y), die beste Grenze, Anfangspunkt von f⁻¹ setzen"
+                "1": "Ausgabe decodieren, unveränderte Zahl, zweimal codiert",
+                "2": "zwei mögliche Eingaben, erlaubte Grenzen, Punkte spiegeln",
+                "3": "Maschinen, die sich selbst decodieren"
               },
               "typeHint": "Punkte setzen im Koordinatensystem, Zahlenlücken (auch mit Bedingung), Auswahl der Begründung",
               "digital": "gut",
@@ -1624,22 +1624,22 @@ export const klasse11: Book = {
             {
               "id": "spiel-faktor-falle",
               "title": "Spiel: Faktor-Falle",
-              "description": "Ein Polynom hängt als Schloss im Bild. Aus einer Leiste setzt du Linearfaktoren zur Zerlegung zusammen und testest mit einem Einsetz-Rechner Nullstellen. Doppelte Nullstellen und Leitkoeffizient 2 kommen in den schweren Stufen vor.",
+              "description": "Ein Polynom hängt als Schloss im Bild. Aus einer Leiste setzt du Linearfaktoren zur Zerlegung zusammen und misst mit einem Sonar Nullstellen. Doppelte Nullstellen und Leitkoeffizient 2 kommen in den schweren Stufen vor.",
               "coverage": "new",
               "levels": {},
-              "typeHint": "Spiel (Karten in eine Produktzeile setzen, Einsetz-Rechner), allein am Tablet",
+              "typeHint": "Spiel (Karten in eine Produktzeile setzen, Sonar zum Messen von f(x)), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-k11-faktor",
-              "title": "Faktor gesucht",
-              "description": "Stufe 1 und 2: Die Nullstellen stehen in den Klammern fest, nur die Zahl a davor ist frei. Finde zwei verschiedene Zahlen a, bei denen der Graph die y-Achse mindestens in einer vorgegebenen Höhe schneidet, und erkenne, was für alle gleich bleibt. Stufe 3: Grad 4 mit drei gegebenen Nullstellen, finde zwei mögliche vierte Nullstellen c mit f(0) ≥ T und schreibe die Produktform.",
+              "title": "Welche Gleichung gehört zum Graphen?",
+              "description": "Stufe 1 und 2: ein Bildrätsel, aus Graph und zwei Punkten die Funktion als Produkt aufschreiben, eine Nullstelle liegt außerhalb des Bildes. Stufe 3: die vierte Nullstelle so wählen, dass f(0) groß genug ist.",
               "coverage": "new",
               "levels": {
-                "1": "drei verschiedene Nullstellen, Wert bei x = 0 mindestens N",
-                "2": "doppelte Nullstelle in den Klammern",
-                "3": "Grad 4, drei Nullstellen gegeben, vierte Nullstelle c gesucht (f(0) ≥ T), Produktform mit Hochzahl"
+                "1": "zwei Nullstellen sichtbar, eine versteckt",
+                "2": "mit Berührstelle und versteckter Nullstelle",
+                "3": "Grad 4, vierte Nullstelle gesucht, Produktform"
               },
               "typeHint": "Zahlfelder mit Bedingung (mehrere richtige, verschiedene Zahlen), Auswahl; Stufe 3 Zahlfelder mit Bedingung (c ist Nullstelle, f(0) ≥ T) und Term-Feld in Linearfaktorform",
               "digital": "gut",
@@ -1648,40 +1648,40 @@ export const klasse11: Book = {
             {
               "id": "knobel-k11-kombi",
               "title": "Welche Kombination geht nicht?",
-              "description": "Sechs Eigenschaften-Kombinationen (Grad, Zahl der Nullstellen, Symmetrie, Verhalten an den Enden): bei jeder entscheiden, ob es so eine ganzrationale Funktion gibt, dann die richtige Begründung für eine unmögliche wählen.",
+              "description": "Vier Eigenschaften-Kombinationen (Grad, Zahl der Nullstellen, Symmetrie, Verhalten an den Enden): bei jeder entscheiden, ob es so eine ganzrationale Funktion gibt, ein Beispiel unter Graphen finden und eine unmögliche begründen.",
               "coverage": "new",
               "levels": {
                 "1": "Grad und Anzahl der Nullstellen",
                 "2": "Achsen- und Punktsymmetrie dazu",
                 "3": "Verhalten an den Enden, Symmetrie und Nullstellen gemischt"
               },
-              "typeHint": "Auswahl je Zeile mit gezielter Rückmeldung, dann Auswahl der Begründung",
+              "typeHint": "Auswahl je Zeile mit gezielter Rückmeldung, Graphenwahl, dann Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-k11-endverhalten",
               "title": "Nur für große x gleich",
-              "description": "Finde die Zahlen a und c so, dass g(x) für große |x| praktisch wie f verläuft, bei x = 0 aber mindestens 5 von f(0) entfernt ist, und prüfe an einer Tabelle, wie klein der Unterschied in Prozent wird.",
+              "description": "Zahlen a und c finden, sodass g für große |x| fast wie f verläuft, bei x = 0 aber deutlich abweicht. Dann nah und fern vergleichen: Der Abstand wächst, das Verhältnis geht trotzdem gegen 1. Bei welchen anderen g ist das auch so?",
               "coverage": "new",
               "levels": {
-                "1": "f vom Grad 2, ausmultipliert",
-                "2": "Grad 4 als Produkt zweier Klammern",
-                "3": "Grad 3 oder 4 als Produkt mit mehreren Klammern"
+                "1": "f vom Grad 2",
+                "2": "Produkt aus Klammern",
+                "3": "Produkt aus mehreren Klammern"
               },
-              "typeHint": "Zahlfelder mit Bedingung (a = Leitkoeffizient, c mit Mindestabstand), Prozentwerte als Zahlfelder, Auswahl der Beobachtung",
+              "typeHint": "Zahlfelder mit Bedingung (a = Leitkoeffizient, c mit Mindestabstand), Zehnerpotenz zum Verhältnis, Mehrfachauswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-k11-differenzen",
-              "title": "Punkte bestimmen den Grad",
-              "description": "Aus gleichabständigen Punkten eine Differenzentabelle (Unterschiede benachbarter Werte, Zeile für Zeile) ausfüllen, den Mindestgrad bestimmen, den nächsten Funktionswert vorhersagen und begründen, warum ein kleinerer Grad nicht reicht.",
+              "title": "Was kommt als Nächstes?",
+              "description": "Eine Zahlenfolge fortsetzen, den Grad der passenden Funktion finden und dann eine zweite Funktion bauen, die dieselben Werte hat, aber anders weitergeht.",
               "coverage": "new",
               "levels": {
-                "1": "fünf Punkte, Grad 1 oder 2",
-                "2": "fünf Punkte, Grad 2 oder 3",
-                "3": "sechs Punkte mit negativem Start, Grad 3 oder 4, erste Differenzen gegeben"
+                "1": "Grad 2",
+                "2": "Grad 3",
+                "3": "Grad 3 oder 4 mit sechs Werten"
               },
               "typeHint": "Tabelle mit Zahlfeldern, Zahlfelder für Grad und nächsten y-Wert, Auswahl der Begründung",
               "digital": "gut",
@@ -1690,12 +1690,12 @@ export const klasse11: Book = {
             {
               "id": "knobel-k11-symmetrie",
               "title": "Symmetrie von Produkten",
-              "description": "Produkte aus Faktoren der Symmetrie zuordnen, die passende Begründung wählen und eine Hochzahl finden, die zu einer Symmetrie führt. Zwei Faktoren ohne Symmetrie können ein symmetrisches Produkt ergeben.",
+              "description": "Zu einem Faktor ohne Symmetrie den Partner finden, der das Produkt symmetrisch macht. Danach Produkte ihrer Symmetrie zuordnen.",
               "coverage": "new",
               "levels": {
-                "1": "Produkte aus symmetrischen Faktoren, ein Produkt ohne Symmetrie",
-                "2": "auch Faktoren ohne Symmetrie, Hochzahl n im zweiten Faktor gesucht",
-                "3": "mit der Falle (x + k)(x − k), Hochzahl n gesucht"
+                "1": "zwei verschiedene Partner, Zuordnen",
+                "2": "quadratischer Partner, dazu Hochzahlen gesucht",
+                "3": "punktsymmetrisches Produkt, dazu Hochzahlen gesucht"
               },
               "typeHint": "Zuordnen, Auswahl der Begründung, Zahlenlücken mit Bedingung",
               "digital": "gut",
@@ -2316,7 +2316,7 @@ export const klasse11: Book = {
             {
               "id": "spiel-tangenten-jagd",
               "title": "Spiel: Tangenten-Jagd",
-              "description": "Auf einem Graphen liegen drei Zielpunkte. Du stellst die Steigung der Tangente ein, bis sie genau genug passt. Erst mit Graph und Vorschau, dann nur mit Funktionsterm, zuletzt nur mit einer Wertetabelle.",
+              "description": "Auf einem Graphen liegen drei Zielpunkte. Du stellst die Steigung der Tangente ein und feuerst. Erst mit Graph ohne Vorschau, dann nur mit Funktionsterm, zuletzt nur mit einer Wertetabelle.",
               "coverage": "new",
               "levels": {},
               "typeHint": "Spiel (Steigung einstellen, Tangente anlegen), allein am Tablet",
@@ -2326,12 +2326,12 @@ export const klasse11: Book = {
             {
               "id": "knobel-k11-gleichsteil",
               "title": "Gleiche Steigung, andere Stelle",
-              "description": "Eine Funktion ist gegeben. Finde zwei (später drei) verschiedene Stellen mit derselben vorgegebenen Steigung, jede Probe f′(x) = m zählt. Danach die richtige Aussage über Lage und y-Achsenabschnitte der Tangenten wählen.",
+              "description": "Stellen mit vorgegebener Steigung finden und bei einer unbekannten Funktion die zweite Tangente allein aus der Symmetrie bestimmen.",
               "coverage": "new",
               "levels": {
-                "1": "f(x) = x³ − cx + d, zwei Stellen symmetrisch zu 0",
-                "2": "Grad 3 mit x²-Glied, zwei Stellen nicht symmetrisch",
-                "3": "Grad 4, drei Stellen"
+                "1": "punktsymmetrisch zu einem Punkt auf der y-Achse",
+                "2": "Symmetrie zum Wendepunkt",
+                "3": "zweite Stelle ohne Gleichung, dazu die einmalige Steigung"
               },
               "typeHint": "Zahlfelder mit Bedingung (f′(x) = m, verschiedene Zahlen), Auswahl mit Rückmeldung",
               "digital": "gut",
@@ -2339,13 +2339,13 @@ export const klasse11: Book = {
             },
             {
               "id": "knobel-k11-rakete",
-              "title": "Die Rakete, die rückwärts fliegt",
-              "description": "Höhe h(t) = −5t² + vt + h₀. Zeitpunkt mit h′(t) = 0 und Werte von h′ (auch negative) berechnen, dann drei Zeitpunkte mit h′ > 0, h′ = 0 und h′ < 0 zuordnen: steigt die Rakete, fällt sie oder ändert sich die Höhe nicht. Schwer: Aufprallzeit und h′ beim Aufprall.",
+              "title": "Der Ball am Fenster",
+              "description": "Aus zwei Zeitpunkten, an denen ein Ball am Fenster vorbeifliegt, auf den höchsten Punkt und die Änderungsraten schließen, ganz ohne Formel für die Höhe.",
               "coverage": "new",
               "levels": {
-                "1": "h′(t) ist gegeben, Zeit mit h′(t) = 0 und ein Wert von h′",
-                "2": "h′ selbst bilden, zwei Zeitpunkte mit Vorzeichen, dann h′(t) = 0",
-                "3": "Start von einem Turm, Aufprallzeit aus h(t) = 0 und h′ beim Aufprall"
+                "1": "höchster Punkt und Zeitpunkt zu halber Änderungsrate",
+                "2": "Rate aus der Abnahme um 10 m/s je Sekunde",
+                "3": "Wurf vom Turm: Startrate, Aufprall und Turmhöhe"
               },
               "typeHint": "Zahlfelder, Zuordnen mit gezielter Rückmeldung",
               "digital": "gut",
@@ -2353,13 +2353,13 @@ export const klasse11: Book = {
             },
             {
               "id": "knobel-k11-betrag",
-              "title": "Nicht differenzierbar?",
-              "description": "Differenzenquotienten von rechts und links für Betragsfunktionen berechnen (Begriffe differenzierbar, stetig und Knick werden kurz erklärt), Grenzwerte angeben und entscheiden, ob die Funktion an der Knickstelle differenzierbar ist.",
+              "title": "Unter der Lupe",
+              "description": "Unter vier Funktionen mit Beträgen die mit Knick finden, mit Sekantensteigungen belegen und eine Funktion bauen, bei der ein Knick verschwindet.",
               "coverage": "new",
               "levels": {
-                "1": "f(x) = m|x| oder m·x|x| bei 0, vier Differenzenquotienten",
-                "2": "f(x) = m|x − a| + c oder m(x − a)|x − a| + c mit Funktionswerten und Grenzwerten",
-                "3": "m|x| und m·x·|x| im Vergleich, welche ist bei 0 differenzierbar"
+                "1": "einfache Beträge",
+                "2": "Betrag von Parabeln und Produkte",
+                "3": "schwierigere Produkte, genau ein Knick"
               },
               "typeHint": "Tabelle mit Zahlfeldern, Zahlfelder für Grenzwerte, Auswahl des Fazits (differenzierbar oder nicht, je nach Seed)",
               "digital": "gut",
@@ -2953,12 +2953,12 @@ export const klasse11: Book = {
             {
               "id": "knobel-k11-gehege",
               "title": "Gehege am Zaun",
-              "description": "Zielfunktion der Fläche aufstellen (Termfeld), mit A′(x) = 0 die besten Seiten und die größte Fläche bestimmen, entdecken, dass in jeder Richtung der halbe Zaun steht, und das Ergebnis auf eine andere Zaunlänge ohne Rechnung übertragen. Gleicher Sachkontext wie `extremwert-rechteck-zaun`, die Knobelidee ist die Entdeckung und ihre Anwendung.",
+              "description": "Größtes Gehege mit A′(x) = 0 bestimmen, entdecken, dass in jeder Richtung der halbe Zaun steht, und die Entdeckung auf ein größeres Gehege anwenden.",
               "coverage": "new",
               "levels": {
-                "1": "Gehege an einer Mauer, drei Zaunseiten",
-                "2": "ein Trennzaun (an der Mauer oder frei auf der Wiese)",
-                "3": "zwei Trennzäune, Zielfunktion mit Bruch"
+                "1": "an der Mauer",
+                "2": "frei mit einem Trennzaun",
+                "3": "frei mit zwei Trennzäunen"
               },
               "typeHint": "Termfeld (Zielfunktion), Zahlenlücken mit Einheit, Auswahl der Beobachtung, Übertragung als Zahlenlücken",
               "digital": "gut",
@@ -2966,13 +2966,13 @@ export const klasse11: Book = {
             },
             {
               "id": "knobel-k11-parameter",
-              "title": "Parameter retten",
-              "description": "Einen Parameter so bestimmen, dass der Graph eine waagerechte Tangente hat, und dann prüfen, ob dort wirklich ein Extrempunkt liegt oder ein Sattelpunkt. Mit Wertetabelle von f′ und Begründung zur Auswahl.",
+              "title": "Hat Mia recht?",
+              "description": "Einen Parameter so bestimmen, dass der Graph eine waagerechte Tangente hat, und Mias Behauptung zu Hochpunkt oder Tiefpunkt am Vorzeichen von f′ prüfen.",
               "coverage": "new",
               "levels": {
-                "1": "f(x) = c·x³ + a·x, immer ein Extrempunkt",
-                "2": "f(x) = x³ + b·x² + a·x, in etwa jeder dritten Aufgabe ein Sattelpunkt",
-                "3": "a und b gesucht aus Punkt und waagerechter Tangente, in etwa jeder dritten Aufgabe ein Sattelpunkt"
+                "1": "ein Parameter, dazu Sattelpunkt und gar keine waagerechte Tangente",
+                "2": "mit quadratischem Glied, auch Sattelpunkte, dazu: wann hilft kein a",
+                "3": "zwei Parameter, dazu die Frage, wann kein a hilft"
               },
               "typeHint": "Zahlenlücken, Tabelle mit Lücken, Auswahl (Art des Punktes, Begründung mit Rückmeldung je Option)",
               "digital": "gut",
@@ -2980,13 +2980,13 @@ export const klasse11: Book = {
             },
             {
               "id": "knobel-k11-aussagen",
-              "title": "Doppelte Nullstelle, doppelter Spaß",
-              "description": "Aussagen über Nullstellen und Extrempunkte eines Produkts aus Linearfaktoren prüfen (Mehrfachauswahl mit Rückmeldung je Aussage, Aussagen und Stellen wechseln von Aufgabe zu Aufgabe), dann den Extrempunkt zwischen den Nullstellen berechnen.",
+              "title": "Graph ohne Rechnen",
+              "description": "Aus der Faktorform ablesen, welche Aussagen stimmen und welcher Graph passt, dann selbst eine Funktion zu Eigenschaften bauen.",
               "coverage": "new",
               "levels": {
-                "1": "f(x) = ±x²(x − s), vier Aussagen",
-                "2": "doppelte (selten dreifache) Nullstelle an beliebiger Stelle, fünf Aussagen, auch y-Wert des Extrempunkts",
-                "3": "meist dreifache Nullstelle (Sattelpunkt) mit vierter Potenz"
+                "1": "einfache Faktoren, Funktion dritten Grades bauen",
+                "2": "die doppelte Nullstelle beim Bauen selbst erschließen",
+                "3": "Funktion vierten Grades bauen"
               },
               "typeHint": "Mehrfachauswahl, Zahlenlücken",
               "digital": "gut",
@@ -2994,13 +2994,13 @@ export const klasse11: Book = {
             },
             {
               "id": "knobel-k11-wendestelle",
-              "title": "Wendestelle aus f′ finden",
-              "description": "Aus Tabelle oder Graph der Ableitung die Wendestellen von f als Stellen der größten oder kleinsten Steigung finden und deuten.",
+              "title": "Wo ändert sich die Krümmung?",
+              "description": "Wendestellen an der Ableitung erkennen: am Stausee mit Wertetabelle, dann an Vasen, in die gleichmäßig Wasser fließt.",
               "coverage": "new",
               "levels": {
-                "1": "f′ nur als Wertetabelle (Parabel), eine Wendestelle, größte oder kleinste Steigung",
-                "2": "Wertetabelle einer Kurve dritten Grades, zwei Wendestellen, Stelle mit der größeren Steigung",
-                "3": "Graph von f′, zwei Wendestellen, Warum-Auswahl, Krümmung zwischen den Wendestellen"
+                "1": "Wertetabelle von f′ mit Lücke an der Wendestelle",
+                "2": "Vase zum Graphen von h′ finden",
+                "3": "Graph zur Vase finden und zwei Wendestellen ablesen"
               },
               "typeHint": "Tabelle oder Koordinatensystem mit f′ (Anzeige), Zahlenlücken (bei zwei Wendestellen mit Bedingung, verschieden), Auswahl",
               "digital": "gut",
@@ -3009,10 +3009,10 @@ export const klasse11: Book = {
             {
               "id": "spiel-extremwert-werkstatt",
               "title": "Spiel: Extremwert-Werkstatt",
-              "description": "Gehege an der Hauswand, Norman-Fenster, Rechteck unter einer Parabel: Zielfunktion aus vier Karten wählen, Extremstelle aus A′(x) = 0 berechnen und eintippen, in der schwersten Stufe die Randbedingung prüfen (Rand oder Innenpunkt). Danach zeigt die App Graph und Ableitung; ein Regler dient nur der Anschauung.",
+              "description": "Schachtelfabrik: Aus einem Karton werden die Ecken ausgeschnitten und die Seiten hochgeklappt. Zielfunktion V(x) aus vier Karten wählen, drei Probeschnitte als Punkte im Diagramm sammeln, den besten Schnitt aus V′(x) = 0 berechnen und damit die Konkurrenz schlagen. In der schwersten Stufe begrenzt die Stanze die Schnitttiefe (Rand oder Innenpunkt).",
               "coverage": "new",
               "levels": {},
-              "typeHint": "Spiel (Zielfunktion wählen, Extremstelle berechnen, Randwert beachten), allein am Tablet",
+              "typeHint": "Spiel (Zielfunktion wählen, probieren, Extremstelle berechnen), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }

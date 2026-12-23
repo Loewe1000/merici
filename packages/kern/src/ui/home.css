@@ -126,13 +126,6 @@
 .preview-view a { min-height: 36px; padding: 0 10px; font-size: .85rem; }
 
 /* Startseite: „Heute fällig“ oben */
-.overview-due { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 12px 16px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
-.overview-due > svg { grid-row: 1 / span 2; color: var(--accent-strong, var(--accent)); }
-.overview-due-title { min-width: 0; font-weight: 700; color: inherit; text-decoration: none; }
-.overview-due-title:active { text-decoration: underline; }
-.overview-due-sub { color: var(--muted); font-size: .85rem; }
-.overview-due .tag { grid-column: 2; justify-self: start; }
-.overview-go { grid-column: 3; grid-row: 1 / span 2; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-weight: 650; text-decoration: none; }
 /* Mehr Farbe: Grün und Koralle, ruhig und nur als Akzent. Grün folgt der App (--good); Koralle ist überall dieselbe. */
 .kid-page, .preview-shell, .tour-mock {
   --kid-green: var(--good);
@@ -154,38 +147,74 @@
   --kid-coral-strong: #ffb499;
   --kid-coral-soft: #3a241b;
 }
-.kid-page .overview-due { border-left: 4px solid var(--kid-coral); background: linear-gradient(100deg, color-mix(in srgb, var(--kid-coral-soft) 70%, var(--surface)), var(--surface-2) 65%); }
-.kid-page .overview-due > svg { color: var(--kid-coral); }
 .kid-page .tag.hw { background: var(--kid-coral-soft); color: var(--kid-coral); }
 
-/* Startseite als Kacheln */
-.tile-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 700px) {
-  .tile-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .kid-tile.kid-tile-free:last-child { grid-column: 1 / -1; }
+/* Startseite als Kacheln: Hausaufgaben und „Von deiner Lehrkraft“ breit mit Karten, die übrigen schmal mit Zeilen */
+.kt-grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 720px) { .kt-grid { grid-template-columns: 1fr 1fr; } .kt-tile.breit { grid-column: 1 / -1; } }
+.kt-tile { --kt-tone: var(--kid-green-strong); --kt-tone-soft: color-mix(in srgb, var(--kid-green) 10%, var(--surface)); min-width: 0; display: grid; align-content: start; gap: 10px; padding: 14px 16px 16px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
+.kt-tile.tone-coral { --kt-tone: var(--kid-coral-strong); --kt-tone-soft: color-mix(in srgb, var(--kid-coral) 10%, var(--surface)); }
+.kt-tile.breit { background: var(--kt-tone-soft); border-color: color-mix(in srgb, var(--kt-tone) 22%, var(--line)); }
+.kt-tile.breit.leer { background: var(--surface); border-color: var(--line); }
+.kt-tile a { color: inherit; text-decoration: none; }
+.kt-head { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.kt-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; flex: none; background: var(--kt-tone-soft); color: var(--kt-tone); }
+.kt-tile.breit .kt-icon, .kt-tile.breit .kt-empty-ic { background: var(--surface); }
+.kt-head-text { display: grid; min-width: 0; }
+.kt-title { font-weight: 750; font-size: 1.05rem; }
+.kt-tile-hw .kt-title { font-size: 1.2rem; }
+.kt-head-sub { font-size: .82rem; color: var(--muted); font-weight: 550; }
+.kt-all { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 4px 0 10px; white-space: nowrap; font-size: .88rem; font-weight: 650; color: var(--kt-tone) !important; }
+.kt-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 0; color: var(--muted); font-size: .92rem; }
+.kt-empty-ic { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--kt-tone-soft); color: var(--kt-tone); }
+.kt-empty a { display: inline-flex; align-items: center; min-height: 44px; color: var(--kt-tone) !important; font-weight: 650; }
+/* Karten (breite Kacheln) */
+.kt-cards { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.kt-card { display: grid; align-content: space-between; gap: 12px; min-height: 118px; padding: 12px 12px 10px; border-radius: 14px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); box-shadow: 0 1px 3px rgb(0 0 0 / .05); }
+.kt-card.haupt { border-color: color-mix(in srgb, var(--kt-tone) 45%, var(--line)); box-shadow: 0 2px 8px color-mix(in srgb, var(--kt-tone) 18%, transparent); }
+.kt-card-top { display: flex; gap: 11px; align-items: flex-start; min-width: 0; }
+.kt-card-ic { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; flex: none; background: var(--kt-tone-soft); color: var(--kt-tone); }
+.kt-card-text { display: grid; gap: 3px; min-width: 0; }
+.kt-card-title { font-weight: 700; font-size: .95rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.kt-card-when { font-size: .8rem; font-weight: 650; color: var(--muted); }
+.kt-card-when.nah, .kt-card.vorbei .kt-card-when { color: var(--kid-coral-strong); }
+.kt-card.vorbei .kt-card-when { font-weight: 750; }
+.kt-card-sub { font-size: .84rem; color: var(--muted); line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.kt-card-go { justify-self: end; display: inline-flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 10px 0 14px; border-radius: 999px; background: var(--kt-tone-soft); color: var(--kt-tone); font-weight: 700; font-size: .9rem; }
+.kt-card.haupt .kt-card-go { background: var(--kt-tone); color: var(--surface); }
+/* Zeilen (schmale Kacheln) */
+.kt-rows { display: grid; gap: 8px; }
+.kt-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 52px; padding: 6px 8px 6px 14px; border-radius: 14px; background: var(--kt-tone-soft); border: 1px solid color-mix(in srgb, var(--kt-tone) 20%, transparent); font-size: .9rem; font-weight: 650; }
+.kt-row > svg { flex: none; color: var(--kt-tone); }
+.kt-row-text { display: grid; gap: 1px; min-width: 0; }
+.kt-row-sub { font-size: .78rem; font-weight: 500; color: var(--muted); }
+/* Kalenderblatt und Fortschrittsring */
+.kt-cal { display: inline-grid; flex: none; width: 42px; padding-bottom: 3px; border-radius: 9px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--line) 80%, transparent); background: var(--surface); text-align: center; }
+.kt-cal-wt { background: color-mix(in srgb, var(--ink) 10%, var(--surface)); color: var(--ink); font-size: .66rem; font-weight: 750; line-height: 16px; text-transform: uppercase; letter-spacing: .03em; }
+.kt-cal-tag { font-size: 1.05rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.kt-cal-mon { font-size: .72rem; font-weight: 650; color: var(--muted); line-height: 1; }
+.kt-cal.nah, .kt-cal.vorbei { border-color: color-mix(in srgb, var(--kid-coral-strong) 45%, var(--line)); }
+.kt-cal.vorbei { border: 2px solid var(--kid-coral-strong); }
+.kt-cal.nah .kt-cal-wt, .kt-cal.vorbei .kt-cal-wt { background: var(--kid-coral-strong); color: var(--surface); }
+.kt-ring { position: relative; display: inline-grid; place-items: center; flex: none; }
+.kt-ring svg { position: absolute; inset: 0; }
+.kt-ring-bg { stroke: color-mix(in srgb, var(--kt-tone) 16%, transparent); }
+.kt-ring-fg { stroke: var(--kt-tone); }
+.kt-ring-text { font-size: .72rem; font-weight: 750; color: var(--ink); font-variant-numeric: tabular-nums; }
+/* Handy: nur die erste Karte mit Wort-Knopf, die übrigen mit rundem Pfeil daneben */
+@media (max-width: 559px) {
+  .kt-all-lang { display: none; }
+  .kt-card { grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-height: 0; padding: 10px 10px 10px 12px; }
+  .kt-card.haupt { grid-template-columns: minmax(0, 1fr); }
+  .kt-card:not(.haupt) .kt-card-go { padding: 0; width: 40px; height: 40px; justify-content: center; }
+  .kt-card:not(.haupt) .kt-card-go-wort { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
-.kid-tile { display: grid; align-content: start; gap: 6px; padding: 14px 16px 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); min-width: 0; }
-.kid-tile.tone-coral { background: color-mix(in srgb, var(--kid-coral-soft) 55%, var(--surface)); border-color: color-mix(in srgb, var(--kid-coral) 24%, var(--line)); }
-.kid-tile.tone-green { background: color-mix(in srgb, var(--kid-green) 7%, var(--surface)); border-color: color-mix(in srgb, var(--kid-green) 24%, var(--line)); }
-.kid-tile-head { display: flex; align-items: center; gap: 9px; min-height: 44px; color: inherit; text-decoration: none; font-weight: 750; font-size: 1.02rem; }
-.kid-tile-head:active { text-decoration: underline; }
-.kid-tile-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; flex: none; background: color-mix(in srgb, var(--kid-green) 14%, var(--surface)); color: var(--kid-green-strong); }
-.kid-tile.tone-coral .kid-tile-icon { background: color-mix(in srgb, var(--kid-coral) 16%, var(--surface)); color: var(--kid-coral); }
-.kid-tile-count { margin-left: auto; display: inline-grid; place-items: center; min-width: 26px; height: 24px; padding: 0 7px; border-radius: 999px; font-size: .85rem; background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
-.tone-coral .kid-tile-count { color: var(--kid-coral); border-color: color-mix(in srgb, var(--kid-coral) 30%, var(--line)); }
-.tone-green .kid-tile-count { color: var(--kid-green-strong); border-color: color-mix(in srgb, var(--kid-green) 30%, var(--line)); }
-.kid-tile-items { list-style: none; margin: 0; padding: 0; display: grid; }
-.kid-tile-items li + li, .kid-tile-items > .kid-tile-item + .kid-tile-item { border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
-.kid-tile-items a, .kid-tile-items .kid-tile-item { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 0; color: inherit; text-decoration: none; }
-.kid-tile-items a > svg, .kid-tile-items .kid-tile-item > svg { flex: none; color: var(--muted); }
-.kid-tile-item-text { display: grid; gap: 1px; min-width: 0; }
-.kid-tile-item-title { font-size: .92rem; font-weight: 650; line-height: 1.25; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
-.kid-tile-item-sub { font-size: .8rem; color: var(--muted); line-height: 1.25; }
-.kid-tile-empty { margin: 2px 0 6px; font-size: .9rem; }
-.kid-tile-all { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; margin-top: 2px; color: var(--muted); font-size: .85rem; font-weight: 600; text-decoration: none; }
-@media (hover: hover) { .kid-tile-all:hover { color: var(--ink); } }
 
 /* „Knobeln und Spielen“, für die Klasse (noch) nicht freigeschaltet (Mathe, Musik) */
 .section-item.knobel-zu { background: var(--surface-muted, var(--surface)); }
 .section-item.knobel-zu .section-summary-static { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: center; padding: 14px 18px; color: var(--muted); }
 .section-item.knobel-zu .section-count { grid-column: 2; font-size: .92rem; }
+
+.kt-tile.breit + .kt-tile:not(.breit):last-child { grid-column: 1 / -1; }
+.kt-all-link { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; color: var(--muted); font-size: .88rem; font-weight: 600; text-decoration: none; }
+@media (hover: hover) { .kt-all-link:hover { color: var(--ink); } }

@@ -1,307 +1,241 @@
 // Qualifikationsphase · Kapitel 3 · Knobeln und Spielen (fakultativ): Knobelaufgaben zur Integralrechnung.
-// Siehe docs/plan-knobeln/KLASSE-11-13.md. Nur vorhandene Formate: Zahlenlücken (auch mit Bedingung accept, distinct, sum),
-// Auswahl im Satz und Tabelle, Koordinatensystem als Anzeige (Linienzug, Vielecke, Flächen unter Graphen).
+// Siehe docs/plan-knobeln/KLASSE-11-13.md. Muster: erst vermuten (Auswahl ohne Wertung), dann selbst rechnen; offene Antworten
+// werden mit Bedingung geprüft (Zahlenpaare, Lücken mit accept und Summe).
 
-import type { BlockDef, Content, Level, Rng } from "../types";
+import type { BlockDef, Content, Level, Rng, Step } from "../types";
 import {
-  S, blk, fm, line, mr, mx, num, pick, pickOne, pt, randInt, retry, shuffle, text, tab, wl, N,
+  S, blk, fm, line, mr, num, pick, pickOne, randInt, retry, shuffle, text, tab, wl, N,
 } from "./util-knobel-k12";
-import { fitWin, windowForArea, areasFor, areaName } from "./util-k12-k3a";
-import { rq } from "./util-k12-k2";
+import { fitWin, windowForArea } from "./util-k12-k3a";
 
 type Coord = Extract<Content, { t: "coord" }>;
 
+/** Vermutung ohne Wertung: jede Wahl gilt */
+const vermute = (frage: string, options: string[], richtig: number, pic: Content[] = []): Step => ({
+  instruction: `Vermute zuerst: ${frage}`,
+  content: [...pic, { t: "choice", options, answer: [richtig], free: true }],
+  hint: "Hier gibt es noch kein Richtig oder Falsch. Rate ruhig, danach prüfst du selbst.",
+  explanation: "Deine Vermutung wird nicht bewertet. In den nächsten Schritten prüfst du sie.",
+});
+
+/** Zahlenpaare, geprüft mit einer Bedingung in x (erste Zahl) und y (zweite Zahl) */
+const pairs = (lead: string, answer: [number, number][], accept: string): Content => ({
+  t: "solset", answer, pairs: true, fields: answer.length, accept, lead, signed: true, decimal: true, noEmpty: true, allLabel: false,
+});
+
 // ===========================================================================
-// knobel-qint-weg: Aus der Geschwindigkeit die Strecke
+// knobel-qint-weg: Wann holt B den A ein?
 
-function weg(level: Level, rng: Rng): Draft0 {
-  if (level === 1) return wegBremsen(rng);
-  if (level === 2) return wegVorRueck(rng);
-  return wegBeschleunigung(rng);
-}
-type Draft0 = ReturnType<typeof wegBremsen>;
-
-function wegBremsen(rng: Rng) {
-  const v = pick(rng, [4, 8, 12]);
-  const { t1, tm, t3 } = retry(() => {
-    const a = pick(rng, [2, 3, 4, 5]), b = pick(rng, [3, 4, 5, 6]), c = pick(rng, [2, 3, 4, 5]);
-    return a !== c && a !== b && c !== b ? { t1: a, tm: b, t3: c } : null;
-  });
-  const T2 = t1 + tm, T3 = T2 + t3;
-  const A1 = (v * t1) / 2, A2 = v * tm, A3 = (v * t3) / 2;
-  const total = A1 + A2 + A3;
-  const win = fitWin({ x0: 0, x1: T3, y0: 0, y1: v });
-  const pic: Coord = {
-    t: "coord", ...win, xLabel: "t in s", yLabel: "v in m/s",
-    lines: [{ points: [[0, 0], [t1, v], [T2, v], [T3, 0]] }],
-    polygons: [
-      { points: [[0, 0], [t1, v], [t1, 0]], label: areaName(1) },
-      { points: [[t1, 0], [t1, v], [T2, v], [T2, 0]], label: areaName(2) },
-      { points: [[T2, 0], [T2, v], [T3, 0]], label: areaName(3) },
-    ],
-  };
-  const tri = (a: number, base: number) => mr(a * base, "So groß wäre das Rechteck mit denselben Seiten. Das Dreieck ist nur halb so groß wie dieses Rechteck.", 0);
-  const intro = [text("Ein Zug beschleunigt gleichmäßig, fährt dann mit gleichbleibender Geschwindigkeit und bremst gleichmäßig bis zum Stillstand. Das Bild zeigt die Geschwindigkeit. Die Fläche zwischen Graph und Zeitachse ist der zurückgelegte Weg."), pic];
-  const s1 = S("Berechne die Wege in den drei Abschnitten.",
-    [line(`${areaName(1)} (Beschleunigen): `, N(A1, [tri(v, t1)], { unit: "m", width: 4 })),
-      line(`${areaName(2)} (gleichbleibend): `, N(A2, [mr(v + tm, "Die Fläche eines Rechtecks ist Länge mal Breite, nicht die Summe.", 1)], { unit: "m", width: 4 })),
-      line(`${areaName(3)} (Bremsen): `, N(A3, [tri(v, t3)], { unit: "m", width: 4 }))],
-    "Welche Form hat die Fläche in jedem Abschnitt? Was musst du dafür aus dem Bild ablesen, und wie groß ist die Fläche dieser Form?",
-    "Welche zwei Größen aus dem Bild brauchst du für die Fläche eines Dreiecks, und wie verknüpfst du sie?",
-    [
-      wl("Fläche ist Weg", "Der Weg in einem Zeitabschnitt ist die Fläche zwischen dem Graphen und der Zeitachse."),
-      wl("Dreiecke", "Beim Beschleunigen und Bremsen ist die Fläche ein Dreieck: Grundseite mal Höhe geteilt durch 2.", undefined, [`${areaName(1)} = ${t1} · ${v} : 2 = ${A1}`, `${areaName(3)} = ${t3} · ${v} : 2 = ${A3}`]),
-      wl("Rechteck", `Bei gleichbleibender Geschwindigkeit ist die Fläche ein Rechteck: Dauer mal Geschwindigkeit.`, undefined, [`${areaName(2)} = ${tm} · ${v} = ${A2}`]),
-    ]);
-  const s2 = S("Wie lang ist der gesamte Weg?",
-    [line("Weg: ", N(total, [mr(rq((A1 + A3) / 2 + A2), "Prüfe, ob du die Dreiecke vollständig dazugezählt hast.", 0), mr(A1 + A2, "Es fehlt noch ein Abschnitt.", 0)], { unit: "m", width: 4 }))],
-    "Welche Wege müssen zusammen gerechnet werden?",
-    `Die drei Abschnitte folgen aufeinander: Beschleunigen, gleichbleibend, Bremsen. Addiere ihre Wege.`,
-    [wl("Gesamtweg", "Die Wege der drei Abschnitte werden addiert.", undefined, [`${A1} + ${A2} + ${A3} = ${total}`])]);
-  const half = A3 / 2;
-  const saved = A3 - half;
-  const s3 = S(`Der Lokführer bremst jetzt doppelt so stark: Das Bremsen dauert nur ${fm(t3 / 2)} s statt ${t3} s. Um wie viel Meter wird der Weg dadurch kürzer?`,
-    [line("Der Weg wird kürzer um ", N(saved, [mr(half, "Das ist der neue Bremsweg. Gefragt ist, um wie viel er kürzer wird.", 2), mr(A3, "Das ist der alte Bremsweg. Wie groß ist die Fläche bei der kürzeren Bremszeit?", 2)], { unit: "m", width: 4 }))],
-    "Wie ändert sich die Fläche des Bremsdreiecks, wenn seine Grundseite halb so lang ist und die Höhe gleich bleibt?",
-    "Welche Größen des Bremsdreiecks ändern sich, welche bleiben gleich? Wie wirkt das auf die Fläche?",
-    [
-      wl("Neuer Bremsweg", `Das Dreieck hat nur noch die halbe Grundseite, also auch die halbe Fläche.`, undefined, [`${fm(t3 / 2)} · ${v} : 2 = ${fm(half)}`]),
-      wl("Unterschied", "Der Weg wird um den Unterschied der beiden Bremswege kürzer.", undefined, [`${A3} − ${fm(half)} = ${fm(saved)}`]),
-    ]);
-  return { intro, steps: [s1, s2, s3] };
-}
-
-/** vorwärts und rückwärts: Bilanz und Gesamtweg */
-function wegVorRueck(rng: Rng) {
-  const b1 = pick(rng, [4, 6, 8]);
-  const b2 = pick(rng, [2, 4, 6]);
-  const vv = pick(rng, [2, 3, 4, 5, 6]);
-  const ww = retry(() => { const w = pick(rng, [2, 3, 4, 5, 6]); return w * b2 !== vv * b1 ? w : null; });
-  const A1 = (vv * b1) / 2, A2 = (ww * b2) / 2;
-  if (!Number.isInteger(A1) || !Number.isInteger(A2)) throw new Error("nicht ganzzahlig");
-  const T1 = b1, T2 = b1 + b2;
-  const win = fitWin({ x0: 0, x1: T2, y0: -ww, y1: vv });
-  const pic: Coord = {
-    t: "coord", ...win, xLabel: "t in s", yLabel: "v in m/s",
-    lines: [{ points: [[0, 0], [T1 / 2, vv], [T1, 0], [T1 + b2 / 2, -ww], [T2, 0]] }],
-    polygons: [
-      { points: [[0, 0], [T1 / 2, vv], [T1, 0]], label: areaName(1) },
-      { points: [[T1, 0], [T1 + b2 / 2, -ww], [T2, 0]], label: areaName(2), fill: "coral", hatch: "coral", color: "coral" },
-    ],
-  };
-  const net = A1 - A2;
-  const total = A1 + A2;
-  const intro = [text("Ein ferngesteuerter Wagen fährt auf einer geraden Schiene erst vorwärts und dann rückwärts. Das Bild zeigt seine Geschwindigkeit. Unterhalb der Zeitachse fährt er rückwärts."), pic];
-  const s1 = S("Berechne die beiden Dreiecksflächen als Beträge.",
-    [line(`${areaName(1)} (vorwärts): `, N(A1, [mr(vv * b1, "So groß wäre das Rechteck mit denselben Seiten. Das Dreieck ist halb so groß.", 0)], { unit: "m", width: 4 })),
-      line(`${areaName(2)} (rückwärts): `, N(A2, [mr(ww * b2, "So groß wäre das Rechteck mit denselben Seiten. Das Dreieck ist halb so groß.", 0), mr(-A2, "Eine Fläche ist als Betrag positiv. Gefragt ist hier der Betrag.", 0)].filter((m) => m.value !== A2), { unit: "m", width: 4 }))],
-    "Beide Flächen sind Dreiecke. Lies Grundseite und Höhe aus dem Bild ab.",
-    "Welche zwei Größen aus dem Bild brauchst du für die Fläche eines Dreiecks, und wie verknüpfst du sie?",
-    [
-      wl("Beträge der Flächen", "Auch unterhalb der Zeitachse ist die Fläche ein Weg, den der Wagen zurücklegt. Als Fläche zählt zunächst der Betrag."),
-      wl("Dreiecke", "Grundseite mal Höhe geteilt durch 2.", undefined, [`${areaName(1)} = ${b1} · ${vv} : 2 = ${A1}`, `${areaName(2)} = ${b2} · ${ww} : 2 = ${A2}`]),
-    ]);
-  const s2 = S("Wo ist der Wagen am Ende, vom Startpunkt aus gesehen? Vorwärts zählt positiv, rückwärts negativ.",
-    [line("Position: ", N(net, [mr(total, "Das wäre die Summe der Wege. Rückwärts fahren bringt den Wagen aber zurück zum Start.", 1), mr(-net, "Prüfe das Vorzeichen: War der Weg vorwärts größer oder der Weg rückwärts?", 1)].filter((m) => m.value !== net), { unit: "m", width: 4 }))],
-    "Rückwärts fahren verringert die Entfernung vom Start. Was musst du mit den beiden Flächen rechnen?",
-    `Der Wagen fährt zuerst ${A1} m vorwärts. Was passiert danach mit seiner Position?`,
-    [wl("Bilanz", "Die Position ergibt sich aus Vorwärtsweg minus Rückwärtsweg. Das ist das Integral der Geschwindigkeit, bei dem die Fläche unter der Zeitachse negativ zählt.", undefined, [`${A1} − ${A2} = ${fm(net)}`])]);
-  const s3 = S("Wie viele Meter ist der Wagen insgesamt gefahren?",
-    [line("Gefahrene Strecke: ", N(total, [mr(net, "Das ist die Position am Ende. Die gefahrene Strecke zählt beide Fahrtrichtungen.", 2)].filter((m) => m.value !== total), { unit: "m", width: 4 }))],
-    "Die Strecke zählt jeden Meter, den der Wagen gefahren ist, egal in welche Richtung.",
-    "Addiere die Beträge der beiden Flächen.",
-    [wl("Strecke", "Hier zählt jede Fläche mit ihrem Betrag.", undefined, [`${A1} + ${A2} = ${total}`])]);
-  const s4 = S("Warum sind Position und gefahrene Strecke verschieden?",
-    [pickOne(rng, "Bei der Position zählt rückwärts negativ, bei der Strecke zählt jeder Weg positiv.", [["Die gefahrene Strecke ist kleiner als die Position, weil beim Rückwärtsfahren Strecke wegfällt.", "Die gefahrene Strecke ist hier größer als die Position. Rechne beide Zahlen noch einmal an."],
-      ["Position und Strecke sind verschieden, weil der Wagen rückwärts langsamer ist.", "Die Geschwindigkeit ändert nichts an der Zählweise. Es geht um das Vorzeichen der Flächen."]], 2)],
-    "Was zählt bei der Position, wenn der Wagen rückwärts fährt?",
-    "Vergleiche, wie du die zweite Fläche in Schritt 2 und in Schritt 3 gerechnet hast.",
-    [wl("Unterschied", "Die Position ist das Integral: Flächen unterhalb der Zeitachse zählen negativ. Die gefahrene Strecke addiert die Beträge aller Flächen.")]);
-  return { intro, steps: [s1, s2, s3, s4] };
-}
-
-/** Beschleunigung gegeben, Geschwindigkeit gesucht */
-function wegBeschleunigung(rng: Rng) {
+function weg(level: Level, rng: Rng) {
+  // A fährt von Anfang an mit v. B startet (in Stufe 3 erst nach d Sekunden) aus dem Stand.
+  // Stufe 1: B wird gleichmäßig schneller. Stufen 2 und 3: B beschleunigt ta Sekunden bis vm und bleibt dann dabei.
   const g = retry(() => {
-    const d1 = pick(rng, [2, 3, 4]);
-    const d2 = pick(rng, [2, 3, 4]);
-    const d3 = pick(rng, [2, 3, 4]);
-    const a1 = pick(rng, [2, 3, 4, 5]);
-    const a2 = pick(rng, [1, 2]);
-    const a3 = -pick(rng, [2, 3, 4]);
-    const v0 = pick(rng, [0, 2, 4]);
-    const vv = [v0, v0 + a1 * d1, v0 + a1 * d1 + a2 * d2, v0 + a1 * d1 + a2 * d2 + a3 * d3];
-    if (vv[3] < 0 || vv[3] > vv[2]) return null;
-    return { d1, d2, d3, a1, a2, a3, v0, vv };
+    if (level === 1) {
+      const v = pick(rng, [4, 6, 8, 10, 12, 14]), t1 = pick(rng, [3, 4, 5, 6, 7]);
+      return { v, vm: 0, ta: t1, d: 0, catchT: 2 * t1, gapT: t1, lead: (v * t1) / 2 };
+    }
+    const v = pick(rng, [6, 8, 9, 10, 12, 14, 15, 16]), vm = v + pick(rng, [2, 3, 4, 5, 6, 8]), ta = pick(rng, [4, 6, 8, 9, 10, 12, 14, 15, 16]);
+    const d = level === 3 ? pick(rng, [1, 2, 3, 4]) : 0;
+    const catchT = (vm * (ta / 2 + d)) / (vm - v);
+    const gapT = d + (ta * v) / vm;
+    const lead = v * gapT - (v * v * ta) / (2 * vm);
+    if (!Number.isInteger(catchT) || !Number.isInteger(gapT) || !Number.isInteger(lead) || catchT <= d + ta || catchT > 60 || vm >= 2 * v) return null;
+    return { v, vm, ta, d, catchT, gapT, lead };
   });
-  const { d1, d2, d3, a1, a2, a3, v0, vv } = g;
-  const T1 = d1, T2 = d1 + d2, T3 = d1 + d2 + d3;
-  const win = fitWin({ x0: 0, x1: T3, y0: Math.min(a3, 0), y1: a1 });
-  const pts: [number, number][] = [[0, a1], [T1, a1], [T1, a2], [T2, a2], [T2, a3], [T3, a3]];
+  const { v, vm, ta, d, catchT, gapT, lead } = g;
+  const bLine: [number, number][] = level === 1 ? [[0, 0], [catchT + 2, (v * (catchT + 2)) / ta]] : [[0, 0], [d, 0], [d + ta, vm], [catchT + 3, vm]];
+  const bPts = bLine.filter((p, i) => i === 0 || p[0] !== bLine[i - 1][0] || p[1] !== bLine[i - 1][1]);
+  const xEnd = bPts[bPts.length - 1][0];
   const pic: Coord = {
-    t: "coord", ...win, xLabel: "t in s", yLabel: "a in m/s²",
-    lines: [{ points: pts }],
-    polygons: [
-      { points: [[0, 0], [0, a1], [T1, a1], [T1, 0]], label: areaName(1) },
-      { points: [[T1, 0], [T1, a2], [T2, a2], [T2, 0]], label: areaName(2) },
-      { points: [[T2, 0], [T2, a3], [T3, a3], [T3, 0]], label: areaName(3), fill: "coral", hatch: "coral", color: "coral" },
-    ],
+    t: "coord", ...fitWin({ x0: 0, x1: xEnd, y0: 0, y1: Math.max(v, bPts[bPts.length - 1][1]) }), xLabel: "t in s", yLabel: "v in m/s",
+    lines: [{ points: [[0, v], [xEnd, v]], label: "A" }, { points: bPts, label: "B", color: "coral" }],
   };
-  const intro = [text(`Ein Auto startet mit der Geschwindigkeit ${fm(v0)} m/s. Das Bild zeigt seine Beschleunigung a. Wenn a positiv ist, wird das Auto schneller, wenn a negativ ist, wird es langsamer. Die Fläche zwischen Graph und Zeitachse ist die Änderung der Geschwindigkeit.`), pic];
-  const mkGap = (val: number, others: number[], row: number) => N(val, others.filter((o) => o !== val).map((o) => mr(o, "Diese Geschwindigkeit gehört zu einer anderen Zeit. Die Geschwindigkeit ändert sich um die Fläche des jeweiligen Abschnitts.", row)), { unit: "m/s", width: 4 });
-  const s1 = S("Wie schnell ist das Auto nach jedem Abschnitt?",
-    [line(`v nach ${T1} s: `, mkGap(vv[1], [vv[0], vv[2], vv[3]], 1)), line(`v nach ${T2} s: `, mkGap(vv[2], [vv[1], vv[3]], 1)), line(`v nach ${T3} s: `, mkGap(vv[3], [vv[2]], 1))],
-    "Wie ändert sich die Geschwindigkeit in einem Abschnitt? Welche Fläche gehört dazu, und wie rechnest du sie aus?",
-    "Wie ändert sich die Geschwindigkeit in einem Abschnitt mit gleichbleibendem a? Mit welcher Geschwindigkeit beginnt der nächste Abschnitt?",
+  const intro = [text(level === 1
+    ? `Zwei Roller fahren nebeneinander los. A fährt von Anfang an mit ${fm(v)} m/s. B startet aus dem Stand und wird immer schneller. Das Bild zeigt die Geschwindigkeiten.`
+    : level === 2
+      ? `A fährt mit ${fm(v)} m/s an B vorbei. In diesem Moment startet B aus dem Stand, beschleunigt ${fm(ta)} s lang und fährt dann mit ${fm(vm)} m/s weiter.`
+      : `A fährt mit ${fm(v)} m/s an B vorbei. B schläft noch und startet erst ${fm(d)} s später aus dem Stand. B beschleunigt ${fm(ta)} s lang und fährt dann mit ${fm(vm)} m/s weiter.`), pic];
+  const cross = gapT;
+  const bet = [...new Set([cross, catchT, Math.round((cross + catchT) / 2), catchT + cross])].sort((a, b) => a - b);
+  const s0 = vermute("Nach wie vielen Sekunden hat B den A wieder eingeholt?", bet.map((t) => `nach ${fm(t)} s`), bet.indexOf(catchT));
+  const s1 = S("Wann ist der Vorsprung von A am größten, und wie groß ist er dann?",
+    [line("Zeit: t = ", num(gapT, [mr(catchT, "Dann hat B schon eingeholt, der Vorsprung ist 0.", 0)].filter((m) => m.value !== gapT), { decimal: true }), " s"),
+      line("Vorsprung: ", num(lead, [mr(v * gapT, "Das ist der Weg von A. B ist auch schon ein Stück gefahren.", 1)].filter((m) => m.value !== lead), { decimal: true, width: 5 }), " m")],
+    "Solange A schneller ist als B, wächst der Vorsprung. Wo im Bild ändert sich das?",
+    "Der Vorsprung ist die Fläche zwischen den beiden Linien, bis sie sich schneiden.",
     [
-      wl("Fläche ist Änderung", "Die Fläche unter dem a-t-Graphen ist die Änderung der Geschwindigkeit. Unter der Zeitachse ist sie negativ."),
-      wl("Abschnitt für Abschnitt", "Zur Geschwindigkeit am Anfang des Abschnitts kommt Beschleunigung mal Dauer dazu.", undefined, [
-        `v(${T1}) = ${fm(v0)} + ${d1} · ${fm(a1)} = ${fm(vv[1])}`,
-        `v(${T2}) = ${fm(vv[1])} + ${d2} · ${fm(a2)} = ${fm(vv[2])}`,
-        `v(${T3}) = ${fm(vv[2])} + ${d3} · ${pt(a3)} = ${fm(vv[3])}`,
-      ]),
+      wl("Höchster Vorsprung", "Solange B langsamer ist als A, wird der Vorsprung größer. Am größten ist er, wenn beide gleich schnell sind.", undefined, [`t = ${fm(gapT)} s`]),
+      wl("Fläche", "Weg von A minus Weg von B bis zu diesem Zeitpunkt.", undefined, [`${fm(v)} · ${fm(gapT)} − ${fm(v * gapT - lead)} = ${fm(lead)}`]),
     ]);
-  const s2 = S("Zu welchem Zeitpunkt (in s) ist das Auto am schnellsten?",
-    [line("t = ", N(T2, [
-      mr(T1, "Danach ist a immer noch positiv, das Auto wird also noch schneller.", 1),
-      mr(T3, "Zum Schluss ist das Auto langsamer als zuvor, weil a negativ war.", 1),
-    ], { unit: "s", width: 3 }))],
-    "Wann hört das Schnellerwerden auf, und wann beginnt das Langsamerwerden?",
-    "Schau auf das Vorzeichen von a. Wann wechselt es von positiv zu negativ?",
-    [wl("Maximum der Geschwindigkeit", "Solange a positiv ist, wird das Auto schneller. Sobald a negativ ist, nimmt die Geschwindigkeit ab. Das Maximum liegt beim Wechsel.", undefined, [`t = ${T2} s`])]);
-  const s3 = S("Warum liegt die größte Geschwindigkeit dort?",
-    [pickOne(rng, "Davor ist a positiv und v steigt, danach ist a negativ und v sinkt.", [["Dort hat a seinen größten Wert, deshalb ist dort auch die Geschwindigkeit am größten.", "Der Wert von a sagt, wie stark sich v ändert, nicht wie groß v ist."],
-      ["Dort ist a gleich 0, also ist auch v gleich 0.", "Wenn a gleich 0 ist, ändert sich v nicht. Es heißt nicht, dass v gleich 0 ist."]], 0)],
-    "Was sagt das Vorzeichen von a über die Geschwindigkeit?",
-    "Vergleiche die Geschwindigkeiten aus Schritt 1 vor und nach dem Wechsel von a.",
-    [wl("Vorzeichen von a", "Positives a heißt: v steigt. Negatives a heißt: v sinkt. Beim Wechsel von positiv zu negativ liegt das Maximum.")]);
-  return { intro, steps: [s1, s2, s3] };
+  const s2 = S("Wann hat B den A eingeholt?",
+    [line("t = ", num(catchT, [mr(gapT, "Dort sind beide nur gleich schnell. Die Wege sind aber noch nicht gleich.", 0)].filter((m) => m.value !== catchT), { decimal: true }), " s")],
+    "Eingeholt heißt: beide sind gleich weit. Was bedeutet das für die Flächen unter den Linien?",
+    level === 1 ? "Der Weg von B ist ein Dreieck unter seiner Linie, der von A ein Rechteck." : "Der Weg von B ist ein Dreieck beim Beschleunigen plus ein Rechteck danach.",
+    [
+      wl("Gleiche Wege", "Die Flächen unter beiden Linien müssen gleich groß sein.", undefined, level === 1
+        ? [`${fm(v)} · t = t · (${fm(v)} · t : ${fm(ta)}) : 2`, `t = ${fm(catchT)}`]
+        : [`${fm(v)} · t = ${fm(vm)} · ${fm(ta)} : 2 + ${fm(vm)} · (t − ${fm(d + ta)})`, `t = ${fm(catchT)}`]),
+    ]);
+  const dist = v * catchT;
+  const s3 = S("Wie weit sind beide dann gefahren, und wie schnell ist B in diesem Moment?",
+    [line("Weg: ", num(dist, [], { decimal: true, width: 5 }), " m"),
+      line("Tempo von B: ", num(level === 1 ? 2 * v : vm, [mr(v, "So schnell waren beide beim größten Vorsprung. B ist seitdem schneller geworden.", 0)], { decimal: true }), " m/s")],
+    "Der Weg lässt sich am einfachsten über A berechnen.", "A hat die ganze Zeit dasselbe Tempo.",
+    [wl("Ablesen", "A fährt gleichmäßig, B ist schneller als A, denn er muss aufholen.", undefined, [`${fm(v)} · ${fm(catchT)} = ${fm(dist)}`, `B: ${fm(level === 1 ? 2 * v : vm)} m/s`])]);
+  return { intro, steps: [s0, s1, s2, s3] };
 }
 
 // ===========================================================================
 // knobel-qint-gleich: Gleiches Integral, ganz anderer Graph
 
 function gleich(level: Level, rng: Rng) {
-  const n = level === 1 ? 2 : level === 2 ? 3 : pick(rng, [4, 5]);
-  const w = level === 1 ? pick(rng, [1, 2, 3]) : level === 2 ? pick(rng, [1, 2]) : pick(rng, [1, 2]);
-  const m = level === 3 ? 0 : level === 1 ? pick(rng, [2, 3, 4, 5]) : pick(rng, [2, 3, 4]);
-  const given = level === 3 ? pick(rng, [-4, -3, -2, -1, 1, 2, 3, 4]) : 0;
-  const width = n * w;
-  const I = m * width;
-  const total = level === 3 ? -given : m * n;
-  const gapsCount = level === 3 ? n - 1 : n;
-  const accept = level === 3 ? `x != 0 and x != ${given} and x > -10 and x < 10` : "x > -10 and x < 10";
-  const examples = retry(() => {
-    // gapsCount verschiedene Zahlen mit Summe total (bei Stufe 3 alle ungleich 0 und ungleich given)
-    const hs: number[] = [];
-    let rest = total;
-    for (let i = 0; i < gapsCount - 1; i++) { const v = randInt(rng, -6, 6); hs.push(v); rest -= v; }
-    hs.push(rest);
-    if (new Set(hs).size !== hs.length) return null;
-    if (level === 3 && hs.some((h) => h === 0 || h === given)) return null;
-    if (level < 3 && hs.every((h) => h === m)) return null;
-    if (hs.some((h) => Math.abs(h) > 9)) return null;
-    return hs;
-  });
-  const heights = level === 3 ? [given, ...examples] : examples;
-  const win = fitWin({ x0: 0, x1: width, y0: Math.min(0, m), y1: Math.max(m, 1) });
-  const pic: Coord | null = level === 3 ? null : {
-    t: "coord", ...win, xLabel: "x", yLabel: "y",
-    lines: [{ points: [[0, m], [width, m]] }],
-    polygons: [{ points: [[0, 0], [0, m], [width, m], [width, 0]], label: fm(I) }],
-  };
-  const pieceText = Array.from({ length: n }, (_, i) => `von ${fm(i * w)} bis ${fm((i + 1) * w)}`).join(", ");
-  const intro = level === 3
-    ? [text(`Gesucht ist eine Treppenfunktion f auf dem Intervall von 0 bis ${fm(width)}. Sie besteht aus ${n} Stufen der Breite ${fm(w)}. Die erste Stufe hat die Höhe ${fm(given)}. Das Integral von f über das ganze Intervall soll 0 sein, und f soll nirgends 0 sein.`)]
-    : [text(`Die konstante Funktion f(x) = ${fm(m)} hat auf dem Intervall von 0 bis ${fm(width)} das Integral ${fm(I)}. Gesucht ist eine andere Funktion mit demselben Integral: eine Treppenfunktion mit ${n} gleich breiten Stufen (${pieceText}), deren Höhen alle verschieden sind. Negative Höhen sind erlaubt.`), pic!];
-  const sumInfo = { group: "h", total, message: `So passt das Integral nicht. Es ist die Summe aus Stufenbreite mal Höhe. Rechne mit deinen Höhen nach.` };
-  const mkGap = (ex: number) => num(ex, [], { accept, distinct: "h", sum: sumInfo, width: 3, acceptMessage: level === 3 ? "Diese Höhe geht nicht: Sie darf nicht 0 sein und nicht gleich der Höhe der ersten Stufe. Wähle außerdem eine Zahl zwischen −9 und 9." : "Wähle eine Höhe zwischen −9 und 9." } as never);
-  const gaps = examples.map((e, i) => [`${level === 3 ? i + 2 : i + 1}. Stufe: `, mkGap(e)] as const);
-  const s1 = S(level === 3 ? `Wähle die Höhen der übrigen ${n - 1} Stufen zwischen −9 und 9. Alle Höhen sollen verschieden sein.` : `Wähle die Höhen der ${n} Stufen zwischen −9 und 9. Alle Höhen sollen verschieden sein.`,
-    gaps.map(([lab, g]) => line(lab, g, " ")),
-    `Das Integral ist die Summe der Flächen aller Stufen. Eine Stufe hat die Fläche Breite mal Höhe. Was muss deshalb für die Summe der Höhen gelten?`,
-    level === 3 ? `Alle Stufen sind gleich breit. Wie groß muss die Summe aller ${n} Höhen sein, damit das Integral 0 ist? Wie viel bleibt für die übrigen Stufen?` : `Alle Stufen sind gleich breit. Wie groß muss die Summe der Höhen sein, damit alle Flächen zusammen ${fm(I)} ergeben?`,
-    [
-      wl("Integral als Summe", `Das Integral ist die Summe der Flächen: Stufenbreite ${fm(w)} mal Höhe, für jede Stufe.`),
-      wl("Summe der Höhen", level === 3 ? `Alle Stufen sind gleich breit, die Breite ${fm(w)} lässt sich ausklammern. Für ein Integral von 0 muss die Summe der Höhen 0 sein.` : `Alle Stufen sind gleich breit. Die Summe der Höhen muss deshalb ${fm(I)} geteilt durch ${fm(w)} sein.`, undefined, [level === 3 ? `${fm(w)} · (${heights.map((h) => pt(h)).join(" + ")}) = 0` : `${fm(w)} · (${n === 2 ? "h₁ + h₂" : "h₁ + h₂ + h₃"}) = ${fm(I)}`]),
-      wl("Beispiel", `Zum Beispiel passen die Höhen ${heights.map(fm).join(", ")}.`),
-    ]);
-  const s3 = S("Warum gibt es so viele verschiedene Funktionen mit demselben Integral?",
-    [pickOne(rng, "Das Integral zählt nur die Summe der Flächenstücke mit Vorzeichen, nicht ihre Verteilung auf die Stufen.", [
-      ["Das Integral hängt allein von den Grenzen des Intervalls ab, die Funktion spielt dabei keine Rolle.", "Die Funktion spielt eine Rolle: Ihre Flächenstücke bestimmen das Integral. Nur die Verteilung der Flächenstücke ist egal."],
-      ["Die Höhen müssen alle gleich sein, sonst kann das Integral nicht denselben Wert wie bei der Konstanten haben.", "Du hast selbst Höhen gewählt, die verschieden waren, und das Integral stimmte."],
-      [level === 3 ? "Das Integral ist immer 0, wenn die Höhen alle verschieden sind." : "Das Integral einer Treppenfunktion ist immer gleich dem Integral einer Konstanten über dasselbe Intervall.", "Das gilt nur, wenn die Summe der Flächen gleich ist. Du musstest die Summe der Höhen genau treffen."],
-    ], 1)],
-    "Woraus setzt sich das Integral einer Treppenfunktion zusammen? Was passiert, wenn eine Höhe größer wird und eine andere kleiner?",
-    "Vergleiche zwei verschiedene Lösungen: Was haben sie gemeinsam?",
-    [wl("Verteilung egal", "Das Integral ist die Summe der (vorzeichenbehafteten) Flächen. Mehrere Verteilungen derselben Summe sind möglich.")]);
-  return { intro, steps: [s1, s3] };
+  if (level === 1) {
+    const n = pick(rng, [3, 4]);
+    const m = pick(rng, n === 3 ? [2, 3, 4, 5, 6, 7, 8] : [3, 4, 5, 6, 7, 8]);
+    const w = pick(rng, [1, 2, 3]);
+    const b = n * w;
+    const pic: Coord = { t: "coord", ...fitWin({ x0: 0, x1: b, y0: 0, y1: n * m }), polygons: [{ points: [[0, 0], [0, m], [b, m], [b, 0]] }], lines: [{ points: [[0, m], [b, m]] }] };
+    const intro = [text(`Die Funktion f(x) = ${fm(m)} hat von 0 bis ${fm(b)} das Integral ${fm(m * b)}. Gesucht ist eine Treppe mit ${n} Stufen der Breite ${fm(w)}, die dasselbe Integral hat. Alle Höhen sind ganze Zahlen ab 0, und keine zwei Stufen sind gleich hoch.`), pic];
+    // höchstmögliche niedrigste Stufe: L + (L+1) + … + (L+n−1) ≤ n·m
+    const low = Math.floor((n * m - (n * (n - 1)) / 2) / n);
+    const ex = Array.from({ length: n }, (_, i) => low + i);
+    ex[n - 1] += n * m - ex.reduce((x, y) => x + y, 0);
+    const bet = [...new Set([m, m - 1, low, 0])].sort((x, y) => x - y);
+    const s0 = vermute("Wie hoch kann die niedrigste Stufe höchstens sein?", bet.map((x) => `${fm(x)}`), bet.indexOf(low));
+    const sum = { group: "h", total: n * m, message: "So passt das Integral nicht. Rechne Stufenbreite mal Höhe für jede Stufe und addiere." };
+    const s1 = S("Baue die Treppe so, dass ihre niedrigste Stufe so hoch wie möglich ist.",
+      ex.map((h, i) => line(`${i + 1}. Stufe: `, num(h, [], { accept: `x >= ${low}`, distinct: "stufe", sum, width: 3, acceptMessage: "Mit so einer niedrigen Stufe geht noch mehr. Die niedrigste Stufe kann höher sein." }))),
+      "Was muss für die Summe aller Höhen gelten? Und wie nah können verschiedene ganze Zahlen beieinander liegen?",
+      "Teile die Summe gerecht auf alle Stufen auf. Verschiebe dann so wenig wie möglich, bis alle Höhen verschieden sind.",
+      [
+        wl("Summe der Höhen", "Alle Stufen sind gleich breit, die Breite lässt sich ausklammern.", undefined, [`h₁ + … = ${fm(m * b)} : ${fm(w)} = ${fm(n * m)}`]),
+        wl("Dicht beieinander", "Die niedrigste Stufe ist am höchsten, wenn alle Höhen möglichst nah beieinander liegen.", undefined, [`z. B. ${ex.map(fm).join(", ")}`]),
+      ]);
+    const s2 = S(`Warum kann die niedrigste Stufe nicht ${fm(m)} hoch sein?`,
+      [pickOne(rng, "Dann wären alle anderen höher, und die Fläche wäre zu groß.", [
+        ["Dann wäre die Treppe breiter als das ganze Intervall.", "Die Höhe einer Stufe ändert nichts an ihrer Breite."],
+        ["Eine Stufe darf nie so hoch sein wie die Funktion.", "Eine einzelne Stufe darf so hoch sein. Überlege, was dann für die anderen Stufen folgt."],
+      ], 0)],
+      "Stell dir vor, die niedrigste Stufe hat diese Höhe. Wie hoch sind dann die anderen?", "Vergleiche die Summe der Höhen mit der Summe, die du brauchst.",
+      [wl("Mittelwert", `Im Mittel ist eine Stufe ${fm(m)} hoch. Die niedrigste liegt darunter, außer alle sind gleich hoch.`)]);
+    return { intro, steps: [s0, s1, s2] };
+  }
+  if (level === 2) {
+    const h = pick(rng, [2, 3, 4, 5]), m = pick(rng, [2, 3, 4, 5, 6, 7, 8]), b = 2 * h;
+    const pic: Coord = { t: "coord", ...fitWin({ x0: 0, x1: b, y0: 0, y1: m + 2 }), lines: [{ points: [[0, m], [b, m]] }], polygons: [{ points: [[0, 0], [0, m], [b, m], [b, 0]] }] };
+    const intro = [text(`f(x) = ${fm(m)} hat von 0 bis ${fm(b)} das Integral ${fm(m * b)}. Gesucht sind schräge Geraden g(x) = s · x + t mit demselben Integral.`), pic];
+    const s0 = vermute("Wie viele solche Geraden gibt es?", ["genau eine", "genau zwei", "unendlich viele"], 2);
+    const s1 = S("Gib zwei verschiedene Geraden an, mit s ≠ 0.",
+      [pairs("(s | t) =", [[1, m - h], [-1, m + h]], `x*${h} + y = ${m} and x != 0`)],
+      "Berechne das Integral von s · x + t von 0 bis b mit der Stammfunktion.",
+      `Du kommst auf eine Gleichung mit s und t. Wähle s und rechne t aus.`,
+      [wl("Integral", "Die Stammfunktion ist s x²/2 + t x.", undefined, [`s · ${fm(b)}²/2 + t · ${fm(b)} = ${fm(m * b)}`, `${fm(h)}s + t = ${fm(m)}`])]);
+    const s2 = S("Alle deine Geraden gehen durch denselben Punkt. Welchen?",
+      [line("P( ", num(h, [mr(b, "Am rechten Ende haben verschiedene Geraden verschiedene Höhen. Probiere in der Mitte.", 0)], { decimal: true }), " | ", num(m, [], { decimal: true }), " )")],
+      "Setze verschiedene x in deine zwei Geraden ein und vergleiche.", `Probiere die Mitte des Intervalls, x = ${fm(h)}.`,
+      [wl("Mitte", `Bei x = ${fm(h)} ist g(${fm(h)}) = ${fm(h)}s + t = ${fm(m)}, egal welches s.`)]);
+    const s3 = S("Warum ist das so?",
+      [pickOne(rng, "Rechts von der Mitte kommt so viel dazu, wie links fehlt.", [
+        ["Links von der Mitte liegt jede Gerade über der Konstanten.", "Bei positiver Steigung liegt die Gerade links darunter."],
+        ["Die Gerade und die Konstante haben immer dieselbe Steigung.", "Die Steigung s ist frei wählbar, die Konstante hat Steigung 0."],
+      ], 0)],
+      "Zeichne eine deiner Geraden in Gedanken über die Konstante.", "Vergleiche die beiden Dreiecke links und rechts vom Schnittpunkt.",
+      [wl("Ausgleich", "Die Dreiecke zwischen Gerade und Konstante sind links und rechts gleich groß, mit entgegengesetztem Vorzeichen.")]);
+    return { intro, steps: [s0, s1, s2, s3] };
+  }
+  const h = pick(rng, [3, 6]), b = 2 * h, K = (h * h) / 3;
+  const m = K * randInt(rng, 1, 12);
+  const pic: Coord = { t: "coord", ...fitWin({ x0: 0, x1: b, y0: 0, y1: m + Math.ceil(m / 4) + 2 }), lines: [{ points: [[0, m], [b, m]] }], polygons: [{ points: [[0, 0], [0, m], [b, m], [b, 0]] }] };
+  const intro = [text(`f(x) = ${fm(m)} hat von 0 bis ${b} das Integral ${fm(m * b)}. Gesucht sind Parabeln g(x) = a · (x − ${h})² + c mit demselben Integral.`), pic];
+  const s0 = vermute("Gibt es Punkte, durch die alle diese Parabeln gehen?", ["keinen", "genau einen", "genau zwei"], 2);
+  const s1 = S("Gib zwei verschiedene Parabeln an, mit a ≠ 0.",
+    [pairs("(a | c) =", [[1, m - K], [-1, m + K]], `x*${K} + y = ${m} and x != 0`)],
+    `Berechne das Integral von a · (x − ${h})² + c von 0 bis ${b}.`,
+    `Die Stammfunktion von (x − ${h})² ist (x − ${h})³ : 3. Du kommst auf eine Gleichung mit a und c.`,
+    [wl("Integral", `Die Stammfunktion ist a (x − ${h})³/3 + c x.`, undefined, [`${fm((2 * h ** 3) / 3)}a + ${b}c = ${fm(m * b)}`, `${fm(K)}a + c = ${fm(m)}`])]);
+  const s2 = S("Alle diese Parabeln gehen durch zwei gemeinsame Punkte. Auf welcher Höhe y liegen beide?",
+    [line("y = ", num(m, [mr(m - K, "Das ist der Wert c einer deiner Parabeln, nicht die gemeinsame Höhe.", 0)], { decimal: true }))],
+    "Setze c = … aus deiner Bedingung in g(x) ein und sortiere nach a.",
+    `g(x) = a · ((x − ${h})² − ${K}) + ${fm(m)}. Wann spielt a keine Rolle mehr?`,
+    [wl("a fällt heraus", `Mit c = ${fm(m)} − ${fm(K)}a ist g(x) = a · ((x − ${h})² − ${fm(K)}) + ${fm(m)}. Ist die Klammer 0, kommt ${fm(m)} heraus, egal welches a.`, undefined, [`y = ${fm(m)}`])]);
+  const s3 = S(`Welche dieser Parabeln berührt bei x = ${h} genau die x-Achse (g(${h}) = 0)? Gib a an.`,
+    [line("a = ", num(m / K, [mr(-m / K, "Prüfe das Vorzeichen: Die Parabel soll nach oben geöffnet sein, um noch genug Fläche zu haben.", 0), mr(m, "Das Integral muss weiterhin stimmen. Nutze deine Bedingung.", 0)].filter((x) => x.value !== m / K), { signed: true, decimal: true }))],
+    `g(${h}) = c. Welches a gehört zu c = 0?`, "Setze c = 0 in deine Bedingung ein.",
+    [wl("Berührung", `g(${h}) = c = 0.`, undefined, [`${fm(K)}a = ${fm(m)}`, `a = ${fm(m / K)}`])]);
+  return { intro, steps: [s0, s1, s2, s3] };
 }
 
 // ===========================================================================
-// knobel-qint-bilanz: Flächenbilanz und Betrag
+// knobel-qint-bilanz: Schiebe die Grenze, bis die Bilanz 0 ist
 
 function bilanz(level: Level, rng: Rng) {
-  // f(x) = c · x^n bzw. c · (x³ − a² x), punktsymmetrisch zum Ursprung; Intervall von −a bis a (sym) oder von 0 bis a
-  const sym = rng() < 0.5;
-  const cAbs = pick(rng, [1, 2, 3, 4]);
-  const cs = sym ? pick(rng, [1, -1]) : level === 3 ? 1 : -1; // ohne Symmetrie: Integral von 0 bis a ist negativ
-  const c = cs * cAbs;
-  const cTex = c === 1 ? "" : c === -1 ? "-" : String(c);
-  let fn: string, fTex: string, a: number;
-  let intHalf: number; // Integral von 0 bis a (orientiert)
-  if (level === 1) { a = pick(rng, [2, 3, 4, 5, 6]); fn = `${c}*x`; fTex = `${cTex}x`; intHalf = (c * a * a) / 2; }
-  else if (level === 2) { a = pick(rng, [1, 2, 3, 4]); fn = `${c}*x^3`; fTex = `${cTex}x^{3}`; intHalf = (c * a ** 4) / 4; }
-  else { a = pick(rng, [2, 3, 4]); fn = `${c}*(x^3-${a * a}*x)`; fTex = `${cTex}\\left(x^{3}-${a * a}x\\right)`; intHalf = c * (a ** 4 / 4 - (a * a * a * a) / 2); }
-  const aH = Math.abs(intHalf);
-  const lo = sym ? -a : 0;
-  const total = sym ? 2 * aH : aH;
-  const integral = sym ? 0 : intHalf;
-  const f = (x: number) => (level === 1 ? c * x : level === 2 ? c * x ** 3 : c * (x ** 3 - a * a * x));
-  const win = windowForArea({ fns: [f], from: -a, to: a, roots: level === 3 ? [-a, 0, a] : [0], cap: 40 });
-  const pic: Coord = {
-    t: "coord", ...win,
-    graphs: [{ fn, label: "f" }],
-    areas: sym ? [areasFor(fn, undefined, -a, 0), areasFor(fn, undefined, 0, a)] : level === 3 ? [areasFor(fn, undefined, 0, a)] : [areasFor(fn, undefined, 0, a)],
-  };
-  const intro = [text(`Gegeben ist die Funktion $f(x) = ${fTex}$. Betrachtet wird das Intervall von ${fm(lo)} bis ${fm(a)}.`), pic];
-  const steps = [];
-  const stamm = level === 1 ? "Die Stammfunktion von x ist x²/2." : level === 2 ? "Die Stammfunktion von x³ ist x⁴/4." : "Die Stammfunktion von x³ ist x⁴/4, die von x ist x²/2.";
-  if (level === 3 && sym) {
-    steps.push(S(`Berechne das Integral von f von 0 bis ${fm(a)}.`,
-      [line(`Das Integral von 0 bis ${fm(a)} ist `, N(intHalf, [mr(-intHalf, `Prüfe das Vorzeichen. Wo liegt der Graph zwischen 0 und ${fm(a)}, oberhalb oder unterhalb der x-Achse?`, 0), mr(aH * 2, `Das ist der Betrag der ganzen Fläche. Hier ist nur das halbe Intervall von 0 bis ${fm(a)} gefragt.`, 0)].filter((m) => m.value !== intHalf), { width: 4 }), ".")],
-      "Bestimme eine Stammfunktion von f und setze die Grenzen ein.",
-      `${stamm} Setze ${fm(a)} und 0 ein.`,
-      [wl("Stammfunktion", "Jede Potenz wird einzeln integriert.", undefined, [`F(x) = ${c === 1 ? "" : c === -1 ? "−" : `${fm(c)} · `}(x⁴/4 − ${fm(a * a / 2)}x²)`]), wl("Grenzen einsetzen", `F(${fm(a)}) − F(0)`, undefined, [`${fm(intHalf)}`])]));
+  const c = pick(rng, [1, 4, 9, 16, 25]);
+  const sc = pick(rng, [1, -1, 2, -2, 0.5, -0.5]);
+  const root = Math.sqrt(c);
+  const b = Math.sqrt(3 * c);
+  const pre = sc === 1 ? "" : sc === -1 ? "-" : `${fm(sc).replace("−", "-").replace(",", "{,}")}\\cdot `;
+  const fTex = sc === 1 ? `x^{2}-${c}` : `${pre}\\left(x^{2}-${c}\\right)`;
+  const graph = (fn: string, f: (x: number) => number, to: number, roots: number[]): Coord => ({ t: "coord", ...windowForArea({ fns: [f], from: -1, to, roots, cap: 60 }), graphs: [{ fn, label: "f" }] });
+  // f von 0 bis b ganz im Bild: zwischen f(0) = −sc·c und f(b) = 2·sc·c
+  const ys = c <= 1 ? 1 : c <= 4 ? 2 : c <= 9 ? 5 : c <= 16 ? 10 : 20;
+  const fPic: Coord = { t: "coord", areas: [{ fn: `(${sc})*(x^2-${c})`, from: 0, to: root }], xMin: -2, xMax: Math.ceil(b) + 1, yMin: Math.floor((Math.min(-sc * c, 2 * sc * c) * 1.1) / ys) * ys, yMax: Math.ceil((Math.max(-sc * c, 2 * sc * c) * 1.1) / ys) * ys, xStep: 1, yStep: ys, graphs: [{ fn: `(${sc})*(x^2-${c})`, label: "f" }] };
+  const area = (4 / 3) * c * root * Math.abs(sc);
+  const intro = [text(`Gegeben ist $f(x) = ${fTex}$. Du startest bei x = 0 und schiebst die rechte Grenze b nach rechts. Erst ist die Bilanz ${sc > 0 ? "negativ" : "positiv"}. Irgendwann ist das Integral von 0 bis b wieder 0.`), fPic];
+  // Zwei gleich breite Stücke: A₁ von 0 bis zur Nullstelle, A₂ von dort bis zur doppelten Nullstelle
+  const fn = `(${sc})*(x^2-${c})`;
+  const zys = c <= 1 ? 1 : c <= 4 ? 2 : c <= 9 ? 5 : c <= 16 ? 10 : 20;
+  const zPic: Coord = { t: "coord", xMin: -1, xMax: 2 * root + 1, yMin: Math.floor((Math.min(-sc * c, 3 * sc * c) * 1.1) / zys) * zys, yMax: Math.ceil((Math.max(-sc * c, 3 * sc * c) * 1.1) / zys) * zys, xStep: 1, yStep: zys,
+    graphs: [{ fn, label: "f" }], areas: [{ fn, from: 0, to: root, label: "A₁" }, { fn, from: root, to: 2 * root, label: "A₂" }] };
+  const s0 = vermute(`Die Nullstelle ist x = ${fm(root)}. Liegt die gesuchte Grenze b vor, bei oder hinter der doppelten Nullstelle x = ${fm(2 * root)}?`, ["davor", "genau dort", "dahinter"], 0);
+  const sv = S(`Jetzt siehst du beide Stücke bis x = ${fm(2 * root)}. Entscheide ohne zu rechnen: Wo liegt b?`,
+    [zPic, pickOne(rng, "Davor, denn A₂ ist schon größer als A₁.", [
+      ["Genau dort, denn A₁ und A₂ sind gleich breit.", "Gleich breit heißt nicht gleich groß. Vergleiche, wie weit sich der Graph in A₁ und in A₂ von der x-Achse entfernt."],
+      ["Dahinter, denn A₁ ist größer als A₂.", "Schau dir die Flächen im Bild an. Welche ist größer?"],
+    ], 0)],
+    "Wann ist die Bilanz 0? Vergleiche dazu die Größe der Flächen A₁ und A₂.",
+    "Was passiert mit der Bilanz, wenn das Stück über die Nullstelle hinaus schon mehr Fläche hat als A₁?",
+    [wl("Flächen vergleichen", `A₂ ist größer als A₁. Schon vor x = ${fm(2 * root)} ist also so viel Fläche dazugekommen, wie in A₁ steckt.`, undefined, [`b < ${fm(2 * root)}`])]);
+  const s1 = S("Bestimme b > 0 mit Integral von 0 bis b gleich 0. Runde auf zwei Dezimalstellen.",
+    [line("b ≈ ", N(b, [mr(root, "Dort ist f(x) = 0. Von dort an wird der erste Teil erst wieder ausgeglichen.", 0), mr(2 * root, "Die Fläche jenseits der Nullstelle wächst viel schneller. Rechne mit der Stammfunktion.", 0)], { round: 2, width: 5 }))],
+    "Schreibe die Stammfunktion auf und setze die Grenzen ein.",
+    `Eine Stammfunktion ist ein Vielfaches von x³/3 − ${c}x. Wann ist sie bei b wieder 0?`,
+    [wl("Gleichung", "F(b) − F(0) = 0.", undefined, [`b³/3 − ${c}b = 0`, `b² = ${fm(3 * c)}`, `b ≈ ${fm(Math.round(b * 100) / 100)}`])]);
+  const s2 = S("Und wie groß ist der Flächeninhalt zwischen Graph und x-Achse von 0 bis b? Runde auf zwei Dezimalstellen.",
+    [line("A ≈ ", N(area, [mr(0, "Das ist das Integral. Der Flächeninhalt zählt beide Teile positiv.", 0), mr(area / 2, "Das ist nur der Teil unter der Achse. Wie groß ist der Teil darüber?", 0)], { round: 2, width: 5 }))],
+    "Die Bilanz ist 0. Was bedeutet das für den Teil unter und den Teil über der Achse?",
+    `Rechne den Teil von 0 bis ${fm(root)} und verdopple.`,
+    [wl("Zwei gleiche Teile", "Die Bilanz ist 0, also sind beide Teile gleich groß. Die Fläche zählt beide.", undefined, [`Teil von 0 bis ${fm(root)}: ${fm(Math.round((area / 2) * 100) / 100)}`, `A ≈ ${fm(Math.round(area * 100) / 100)}`])]);
+  if (level === 1) {
+    const z = pick(rng, [2, 3, 10]), d = c * z * z, neu = z * b;
+    const vor = pick(rng, [3, 5, 7].filter((x) => x !== Math.abs(sc)));
+    const st = S(`Ohne neue Stammfunktion: Neue Funktion h(x) = ${fm(vor)} · (x² − ${fm(d)}). Bei welchem b > 0 ist das Integral von 0 bis b wieder 0? Runde auf zwei Stellen.`,
+      [line("b ≈ ", N(neu, [mr(b, "Das ist die Grenze der alten Funktion. Die Nullstelle hat sich verschoben.", 0), mr(vor * b, "Der Faktor vor der Klammer verschiebt die Grenze nicht.", 0)].filter((x) => Math.abs(x.value - neu) > 0.5), { round: 2, tolerance: 0.006 * z + 0.006, width: 5 }))],
+      "Vergleiche die Nullstellen der alten und der neuen Funktion. Was macht der Faktor vor der Klammer?",
+      "Wievielmal so groß wie die Nullstelle war deine alte Grenze?",
+      [wl("Muster", "Der Faktor vor der Klammer kürzt sich. Die Grenze ist immer √3 mal die Nullstelle.", undefined, [`b = √3 · ${fm(z * root)} ≈ ${fm(Math.round(neu * 100) / 100)}`])]);
+    return { intro, steps: [s0, sv, s1, s2, st] };
   }
-  const first = `von ${fm(lo)} bis ${fm(a)}`;
-  const intWrong = [
-    ...(sym ? [mr(2 * aH, "Das wäre die Summe der Beträge der beiden Flächen. Das Integral zählt Flächen unter der x-Achse negativ.", 1), mr(aH, "Das ist die Fläche einer Seite. Wie verhält sich die andere Seite?", 1)] : [mr(aH, "Prüfe das Vorzeichen. Der Graph liegt zwischen 0 und " + fm(a) + " unterhalb der x-Achse.", 1)]),
-  ];
-  steps.push(S(`Berechne das Integral von f ${first}.`,
-    [line("Das Integral ist ", N(integral, intWrong, { width: 4 }), ".")],
-    sym ? "Schau auf das Bild: Welche Flächen liegen oberhalb, welche unterhalb der x-Achse? Wie verhalten sie sich zueinander?" : "Bestimme eine Stammfunktion von f und setze die Grenzen ein. Wo liegt der Graph, oberhalb oder unterhalb der x-Achse?",
-    sym ? "Das Integral zählt Flächen oberhalb der x-Achse positiv und unterhalb negativ. Wie liegen die Flächen links und rechts von 0?" : `${stamm} Setze ${fm(a)} und 0 ein.`,
-    sym
-      ? [wl("Positiv und negativ", "Das Integral zählt Flächen oberhalb der x-Achse positiv und unterhalb negativ."), wl("Symmetrie", "Der Graph ist punktsymmetrisch zum Ursprung. Die Fläche links ist deshalb genauso groß wie rechts, aber mit entgegengesetztem Vorzeichen.", undefined, ["Integral = 0"])]
-      : [wl("Stammfunktion und Grenzen", "Bilde eine Stammfunktion und setze die Grenzen ein.", undefined, [`Integral = ${fm(intHalf)}`]), wl("Vorzeichen", "Der Graph liegt zwischen 0 und " + fm(a) + " unterhalb der x-Achse, deshalb ist das Integral negativ.")]));
-  steps.push(S(`Wie groß ist der Flächeninhalt zwischen dem Graphen und der x-Achse ${first}?`,
-    [line("Der Flächeninhalt ist ", N(total, [mr(sym ? 0 : intHalf, sym ? "Das ist das Integral. Der Flächeninhalt zählt beide Flächen mit ihrem Betrag." : "Das ist das Integral mit Vorzeichen. Der Flächeninhalt zählt die Fläche mit ihrem Betrag.", 2), ...(sym ? [mr(aH, "Das ist nur eine der beiden Flächen. Es gibt noch eine zweite.", 2)] : [])].filter((m) => m.value !== total), { width: 4 }), ".")],
-    "Der Flächeninhalt zählt jede Fläche mit ihrem Betrag. Welche Flächen gibt es?",
-    sym ? `Rechne die eine Seite mit dem Integral von 0 bis ${fm(a)} (Betrag). Wie viele gleich große Flächen gibt es?` : "Der Flächeninhalt ist der Betrag des Integrals, wenn der Graph nur auf einer Seite der Achse liegt.",
-    sym
-      ? [wl("Eine Seite", `Das Integral von 0 bis ${fm(a)} ist ${fm(intHalf)}. Als Fläche zählt der Betrag.`, undefined, [`|${fm(intHalf)}| = ${fm(aH)}`]), wl("Beide Seiten", "Wegen der Symmetrie ist die andere Seite genauso groß.", undefined, [`2 · ${fm(aH)} = ${fm(2 * aH)}`])]
-      : [wl("Betrag", "Der Graph liegt nur unterhalb der x-Achse. Der Flächeninhalt ist der Betrag des Integrals.", undefined, [`|${fm(intHalf)}| = ${fm(aH)}`])]));
-  steps.push(S(sym ? "Warum ist das Integral 0, aber der Flächeninhalt nicht?" : "Warum ist das Integral negativ, der Flächeninhalt aber positiv?",
-    [pickOne(rng, "Das Integral zählt Fläche unter der x-Achse negativ, der Flächeninhalt zählt sie immer positiv.", [
-      ["Beim Integral wird die Fläche noch durch die Länge des Intervalls geteilt, beim Flächeninhalt nicht.", "Geteilt durch die Länge wird nur beim Mittelwert. Das Integral selbst ist eine Fläche mit Vorzeichen."],
-      ["Der Flächeninhalt ist immer genau doppelt so groß wie das Integral, weil man beide Seiten zählt.", "Das stimmt nicht allgemein. Vergleiche deine beiden Ergebnisse."],
-      ["Das Integral zählt nur die Fläche oberhalb der x-Achse, der Flächeninhalt zählt jede Fläche zweimal.", "Das Integral zählt auch Flächen unterhalb der x-Achse, nur mit negativem Vorzeichen."],
-    ], steps.length)],
-    "Vergleiche, wie die Flächen unter der x-Achse in beiden Rechnungen behandelt wurden.",
-    "Welche beiden Zahlen hast du für Integral und Flächeninhalt bekommen? Was unterscheidet die Rechnungen?",
-    [wl("Vorzeichen", "Das Integral addiert Flächen mit Vorzeichen: unter der x-Achse negativ. Der Flächeninhalt addiert die Beträge.")]));
-  return { intro, steps };
+  const a = level === 2 ? pick(rng, [2, 3, 4]) : pick(rng, [5, 10]);
+  const gTex = `x^{3}-${a * a}x`;
+  const gPic: Coord = a === 10
+    ? { t: "coord", xMin: -12, xMax: 12, yMin: -500, yMax: 500, xStep: 2, yStep: 100, graphs: [{ fn: "x^3-100*x", label: "g" }] }
+    : graph(`x^3-${a * a}*x`, (x) => x ** 3 - a * a * x, a, [-a, a]);
+  if (level === 2) {
+    const u = a === 2 ? 1 : 2;
+    const s3 = S(`Neue Funktion g(x) = $${gTex}$. Finde zwei verschiedene Intervalle [u; v] mit ganzen Zahlen und u < v, über denen das Integral 0 ist. Rechnen musst du kaum.`,
+      [gPic, pairs("(u | v) =", [[-u, u], [-a, a]], `x < y and x^2 = y^2 or x < y and x^2 + y^2 = ${2 * a * a}`)],
+      "Welche Symmetrie hat der Graph?", "Was passiert mit den Flächen links und rechts, wenn du gleich weit nach beiden Seiten gehst?",
+      [wl("Punktsymmetrie", "Von −v bis v heben sich die beiden Seiten auf.", undefined, [`(−${fm(u)} | ${fm(u)}), (−${a} | ${a})`])]);
+    return { intro, steps: [s0, sv, s1, s2, s3] };
+  }
+  const k = a / 5;
+  const ex: [number, number][] = [[-k, 7 * k]];
+  const s3 = S(`Neue Funktion g(x) = $${gTex}$. Symmetrische Intervalle sind leicht. Finde ein Intervall [u; v] mit ganzen Zahlen, u < v und u ≠ −v, über dem das Integral 0 ist.`,
+    [gPic, pairs("(u | v) =", ex, `x < y and x + y != 0 and x^2 + y^2 = ${2 * a * a}`)],
+    "Berechne F(v) − F(u) und klammere aus.",
+    `F(x) = x⁴/4 − ${fm((a * a) / 2)}x². Schreibe F(v) − F(u) als Produkt mit dem Faktor v² − u².`,
+    [wl("Faktorisieren", "Das Integral ist (v² − u²) · (v² + u² − 2a²) : 4. Der erste Faktor gehört zu den symmetrischen Intervallen, der zweite zu den versteckten.", undefined, [`u² + v² = ${fm(2 * a * a)}`, `z. B. (−${fm(k)} | ${fm(7 * k)})`])]);
+  return { intro, steps: [s0, sv, s1, s2, s3] };
 }
 
 // ===========================================================================
@@ -323,12 +257,26 @@ function classify(f: (x: number) => number, x: number): Kind {
   return Math.abs(d) < 1e-4 ? "wende" : "kein";
 }
 
+/** Wert von F an der Stelle x mit F(x0) = 0 (Simpson) */
+function integ(f: (x: number) => number, x0: number, x: number): number {
+  const n = 200, h = (x - x0) / n;
+  let s = f(x0) + f(x);
+  for (let i = 1; i < n; i++) s += f(x0 + i * h) * (i % 2 ? 4 : 2);
+  return (s * h) / 3;
+}
+
 function stamm(level: Level, rng: Rng) {
+  return retry(() => stammVersuch(level, rng));
+}
+
+function stammVersuch(level: Level, rng: Rng) {
   const sign = pick(rng, [1, -1]);
   let fn: string, f: (x: number) => number;
   let points: number[];
   const sc = (v: number) => `${sign === 1 ? "" : "-"}${v}`;
   let withTerrasse = false;
+  // Zusatzfrage: entweder eine Stelle, an der F wieder so groß ist wie bei `von` (gleich), oder die Zahl der Nullstellen von G mit G(von) = 0
+  let zusatz: { von: number; gleich?: number; spiegel?: number; ecke: number; krit?: number[] };
   if (level === 1) {
     const r = randInt(rng, -4, 1);
     const s = r + pick(rng, [2, 4]);
@@ -336,24 +284,31 @@ function stamm(level: Level, rng: Rng) {
     fn = `${sc(k)}*(x-(${r}))*(x-(${s}))`;
     f = (x) => sign * k * (x - r) * (x - s);
     points = [r, s, (r + s) / 2, pick(rng, [r - 1, s + 1])];
+    zusatz = { von: r, gleich: (3 * s - r) / 2, spiegel: 2 * s - r, ecke: s };
   } else if (level === 2) {
-    const r1 = randInt(rng, -4, -2), r2 = r1 + pick(rng, [2, 3]), r3 = r2 + pick(rng, [2, 3]);
+    // Nullstellen mit ganzzahliger Extremstelle von f: (0, 3, 8) hat sie bei 6, (0, 5, 8) bei 2
+    const [o2, o3, ex] = pick(rng, [[3, 8, 6], [5, 8, 2]]);
+    const r1 = randInt(rng, -5, -3), r2 = r1 + o2, r3 = r1 + o3;
     fn = `${sc(0.1)}*(x-(${r1}))*(x-(${r2}))*(x-(${r3}))`;
     f = (x) => sign * 0.1 * (x - r1) * (x - r2) * (x - r3);
-    points = [r1, r2, r3, pick(rng, [r1 - 1, r3 + 1])];
+    points = [r1, r2, r3, r1 + ex];
+    zusatz = { von: r1, ecke: r2, krit: [r1, r2, r3] };
   } else {
     withTerrasse = true;
     const r = randInt(rng, -4, -1);
-    const s = r + pick(rng, [2, 3, 4]);
-    if (coinI(rng)) {
+    const einfach = coinI(rng);
+    const s = r + pick(rng, einfach ? [3, 6] : [2, 3, 4]);
+    if (einfach) {
       fn = `${sc(0.2)}*(x-(${r}))^2*(x-(${s}))`;
       f = (x) => sign * 0.2 * (x - r) ** 2 * (x - s);
-      points = [r, s, s + 1];
+      points = [r, s, s + 1, r - 1];
+      zusatz = { von: r, gleich: r + (4 * (s - r)) / 3, spiegel: 2 * s - r, ecke: s };
     } else {
       const u = s + pick(rng, [2, 3]);
       fn = `${sc(0.05)}*(x-(${r}))^2*(x-(${s}))*(x-(${u}))`;
       f = (x) => sign * 0.05 * (x - r) ** 2 * (x - s) * (x - u);
       points = [r, s, u, u + 1];
+      zusatz = { von: r, ecke: s, krit: [s, u] };
     }
   }
   const rows = shuffle(rng, points).map((x) => ({ x, type: classify(f, x) }));
@@ -388,131 +343,105 @@ function stamm(level: Level, rng: Rng) {
     "F′ = f. Wo f positiv ist, steigt F, wo f negativ ist, fällt F. Schau bei jeder Stelle, was f links und rechts davon macht.",
     "Prüfe bei jeder Stelle, ob f dort null ist und ob f das Vorzeichen wechselt. Prüfe sonst, ob f dort ein Extremum hat.",
     rows.map((r) => wl(`x = ${fm(r.x)}`, descr(r).replace(/^x = [^:]*: /, "")))) ];
-  if (withTerrasse) {
-    const nExt = rows.filter((r) => r.type === "hoch" || r.type === "tief").length;
-    steps.push(S("Wie viele Extrempunkte hat F an den Stellen aus der Tabelle?",
-      [line("Es sind ", num(nExt, [mr(rows.length, "Zählt der Terrassenpunkt oder der Punkt ohne Besonderheit mit? Ein Extrempunkt braucht einen Vorzeichenwechsel von f.", 0)].filter((m) => m.value !== nExt), { width: 2 }), ".")],
-      "Zähle nur die Stellen, an denen f null ist und das Vorzeichen wechselt.",
-      "Die doppelte Nullstelle von f ist ein Terrassenpunkt von F, kein Extrempunkt.",
-      [wl("Extrempunkte", "F hat nur dort einen Extrempunkt, wo f das Vorzeichen wechselt. Die doppelte Nullstelle zählt nicht.", undefined, [`Anzahl = ${nExt}`])]));
+  // Krönung: An welcher der Stellen ist F am größten? Flächen vergleichen. Der Vorsprung muss deutlich sein.
+  const x0 = Math.min(...points);
+  const vals = rows.map((r) => ({ x: r.x, v: integ(f, x0, r.x) }));
+  const sorted = [...vals].sort((a, b) => b.v - a.v);
+  const spread = sorted[0].v - sorted[sorted.length - 1].v;
+  if (sorted[0].v - sorted[1].v < 0.2 * spread) return null;
+  const best = sorted[0].x;
+  const xs = [...points].sort((a, b) => a - b);
+  steps.unshift(vermute("An welcher dieser vier Stellen ist F wohl am größten?", xs.map((x) => `x = ${fm(x)}`), xs.indexOf(best)));
+  steps.push(S("Krönung: An welcher der vier Stellen aus der Tabelle ist F am größten? Vergleiche Flächen unter dem Graphen von f.",
+    [line("x = ", num(best, rows.filter((r) => r.x !== best).map((r) => mr(r.x, "Vergleiche noch einmal: Wie viel Fläche geht bis dorthin verloren, und wie viel kommt dazu?", 0)), { signed: true, width: 3 }))],
+    "F wächst, wo f positiv ist, und fällt, wo f negativ ist. Die Änderung ist die Fläche.",
+    "Gehe die Stellen von links nach rechts durch und zähle die Flächen mit Vorzeichen zusammen.",
+    [wl("Flächen bilanzieren", "Die Änderung von F zwischen zwei Stellen ist die Fläche zwischen Graph und x-Achse mit Vorzeichen.", undefined, [`größtes F bei x = ${fm(best)}`])]));
+  const { von, gleich: ziel, spiegel, ecke, krit } = zusatz!;
+  if (ziel !== undefined) {
+    steps.push(S(`Umkehrfrage: An welcher anderen Stelle ist F wieder genau so groß wie bei x = ${fm(von)}?`,
+      [line("x = ", num(ziel, [
+        mr(spiegel!, "Gleich breit heißt nicht gleich viel Fläche. Vergleiche die beiden Flächen im Bild genauer.", 0),
+        mr(ecke, "Bis dorthin hat sich F nur in eine Richtung geändert. Es muss erst wieder zurückgehen.", 0),
+      ].filter((x) => x.value !== ziel), { signed: true, width: 3 }))],
+      "Was muss für die Flächen zwischen den beiden Stellen gelten, damit F am Ende denselben Wert hat?",
+      "Lies die Nullstellen ab, stelle f mit einem unbekannten Faktor c auf und bilde die Stammfunktion. Was passiert mit c?",
+      [
+        wl("Bilanz 0", "F ist wieder gleich groß, wenn das Integral zwischen den Stellen 0 ist. Der Faktor vor f kürzt sich dabei.", undefined, [`∫ f(x) dx = 0 von ${fm(von)} bis ${fm(ziel)}`]),
+        wl("Stelle", "Das Flächenstück über der Achse hebt das darunter genau auf.", undefined, [`x = ${fm(ziel)}`]),
+      ]));
+  } else {
+    // Nullstellen von G mit G(von) = 0: an den Extremstellen auswerten, dazwischen ist G monoton
+    const stellen = [von - 60, ...krit!, von + 60];
+    const werte = stellen.map((x) => integ(f, von, x));
+    const inner = werte.slice(1, -1);
+    const weite = Math.max(...inner, 0) - Math.min(...inner, 0);
+    if (inner.some((v) => Math.abs(v) > 1e-9 && Math.abs(v) < 0.1 * weite)) return null;
+    const anzahl = inner.filter((v) => Math.abs(v) <= 1e-9).length + werte.slice(1).filter((v, i) => v * werte[i] < 0 && Math.abs(v) > 1e-9 && Math.abs(werte[i]) > 1e-9).length;
+    steps.push(S(`Überlege weiter: G ist die Stammfunktion von f mit G(${fm(von)}) = 0. Wie viele Nullstellen hat G insgesamt, auch außerhalb des Bildes?`,
+      [{ t: "choice", options: ["1", "2", "3", "4"], answer: [anzahl - 1], mistakes: [0, 1, 2, 3].map((i) => ({ option: i, message: "Zeichne dir auf, wo G steigt und wo G fällt. Vergleiche dann die Flächen: Kommt G wieder bis 0?", row: 0 })).filter((x) => x.option !== anzahl - 1) } as Content],
+      "Wo steigt G, wo fällt G? Und wie hoch oder tief liegt G an den Umkehrstellen?",
+      "Vergleiche die Flächen nacheinander. Überlege auch, was G ganz links und ganz rechts macht.",
+      [wl("Verlauf von G", "Zwischen zwei Umkehrstellen hat G höchstens eine Nullstelle. Ob G die Achse erreicht, entscheiden die Flächen.", undefined, [`Anzahl der Nullstellen: ${anzahl}`])]));
   }
   return { intro: [text("Von einer Funktion f ist der Graph gegeben. Die Funktion F ist eine Stammfunktion von f, es gilt also F′(x) = f(x). Der Graph von F ist nicht gegeben."), pic], steps };
 }
 const coinI = (rng: Rng) => rng() < 0.5;
 
 // ===========================================================================
-// knobel-qint-kegel [eA]: Rotation und Kegel
+// knobel-qint-kegel [eA]: Das Glas, das nur halb voll aussieht
 
-const MQ: [number, number][] = [[1, 1], [2, 1], [3, 1], [1, 2], [3, 2], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5]];
-const finite = (v: number) => Math.abs(v * 1e4 - Math.round(v * 1e4)) < 1e-6;
+/** Kegelglas mit der Spitze unten, Wasser bis zum Anteil part der Höhe */
+const glas = (R: number, H: number, part: number): Content => ({
+  t: "solid3d",
+  parts: [
+    { shape: "frustum", r1: 0.05, r2: R, h: H, ghost: true },
+    { shape: "frustum", r1: 0.05, r2: R * part, h: H * part, color: "accent" },
+  ],
+  spread: false, view: { az: 0, el: 15 },
+});
 
 function kegel(level: Level, rng: Rng) {
-  // Geradensteigung m = p / q; Stufe 1: Kegel von 0 bis h, Stufe 2: Kegelstumpf von a bis b, Stufe 3: y = m x + c von 0 bis h
-  const g = retry(() => {
-    const [p, q] = pick(rng, MQ);
-    const m = p / q;
-    const b = pick(rng, [3, 6, 9, 12]);
-    let a = 0;
-    if (level === 2) { const as = Array.from({ length: b }, (_, i) => i).filter((v) => v >= 1 && (b - v) % 3 === 0); if (!as.length) return null; a = pick(rng, as); }
-    const c = level === 3 ? pick(rng, [1, 2]) : 0;
-    const sq = m * m;
-    const coef = level === 3 ? (sq * b ** 3) / 3 + (2 * m * c * b ** 2) / 2 + c * c * b : (sq * (b ** 3 - a ** 3)) / 3;
-    if (!finite(coef) || coef > 900 || coef < 1) return null;
-    return { p, q, m, b, a, c, coef: rq(coef) };
-  });
-  const { p, q, m, b, a, c, coef } = g;
-  const mTxt = q === 1 ? (p === 1 ? "x" : `${p}x`) : p === 1 ? `x/${q}` : `${p}x/${q}`;
-  const mTex = q === 1 ? (p === 1 ? "x" : `${p}x`) : `\\frac{${p === 1 ? "" : p}x}{${q}}`;
-  const sq = rq(m * m);
-  const R = rq(m * b + c), r0 = rq(m * a + c);
-  if (level === 1) {
-    const win = fitWin({ x0: 0, x1: b, y0: 0, y1: R });
-    const pic: Coord = { t: "coord", ...win, lines: [{ points: [[0, 0], [b, R]], label: "y" }], polygons: [{ points: [[0, 0], [b, R], [b, 0]], fill: false, color: "muted" }] };
-    const intro = [text(`Die Gerade $y = ${mTex}$ rotiert zwischen x = 0 und x = ${b} um die x-Achse. Dabei entsteht ein Kegel. Alle Längen sind in Längeneinheiten (LE). Das Volumen eines Rotationskörpers ist V = π · ∫ (f(x))² dx.`), pic];
-    const s1 = S("Berechne das Volumen mit dem Integral. Gib den Faktor vor π an.",
-      [line("V = ", N(coef, [
-        mr(rq(sq * b ** 3), "Die Stammfunktion von x² ist x³ geteilt durch 3. Dabei fehlt das Teilen durch 3.", 1),
-        mr(rq((m * b * b) / 2), "Beim Rotieren wird der Funktionswert quadriert. Hier fehlt das Quadrat.", 0),
-      ].filter((x) => Math.abs(x.value - coef) > 1e-9), { width: 5 }), " · π")],
-      `In der Klammer steht f(x) = ${mTxt}. Was ist (${mTxt})²? Bestimme dann eine Stammfunktion.`,
-      "Quadriere zuerst die Funktionsvorschrift. Wie lautet die Stammfunktion von x²?",
-      [
-        wl("Quadrat", "Beim Rotieren entsteht an jeder Stelle ein Kreis mit dem Radius f(x). Seine Fläche ist π · f(x)².", undefined, [`(${mTxt})² = ${fm(sq)} · x²`]),
-        wl("Stammfunktion", "Die Stammfunktion von x² ist x³/3.", undefined, [`F(x) = ${fm(sq)} · x³/3`]),
-        wl("Grenzen einsetzen", `Setze ${b} ein. Bei 0 kommt 0 heraus.`, undefined, [`V = π · ${fm(sq)} · ${b}³/3 = ${fm(coef)} · π`]),
-      ]);
-    const s2 = S("Berechne dasselbe Volumen mit der Kegelformel V = ⅓ · π · r² · h. Gib erst den Radius r der Grundfläche an, dann den Faktor vor π.",
-      [line("r = ", N(R, [mr(b, "Das ist die Höhe des Kegels. Der Radius ist die Höhe des Graphen am rechten Ende, also f(h).", 0)].filter((x) => Math.abs(x.value - R) > 1e-9), { width: 4 })),
-        line("V = ", N(coef, [mr(rq(R * R * b), "Dabei fehlt das Teilen durch 3.", 1)].filter((x) => Math.abs(x.value - coef) > 1e-9), { width: 5 }), " · π")],
-      "Der Radius der Grundfläche ist der größte Funktionswert. Setze ihn und die Höhe in die Kegelformel ein.",
-      `Die Höhe ist ${b}. Wie groß ist der Radius am rechten Ende? Rechne dann ⅓ · r² · ${b}.`,
-      [wl("Radius", `Am rechten Ende ist der Radius gleich dem Funktionswert f(${b}).`, undefined, [`r = ${fm(R)}`]), wl("Kegelformel", "Setze r und h in die Formel ein.", undefined, [`V = 1/3 · π · ${fm(R)}² · ${b} = ${fm(coef)} · π`])]);
-    const sc = pick(rng, [
-      { t: "Der Radius wird verdoppelt, die Höhe bleibt gleich.", f: 4, hint: "Der Radius geht quadratisch in die Formel ein." },
-      { t: "Die Höhe wird verdreifacht, der Radius bleibt gleich.", f: 3, hint: "Die Höhe geht einfach in die Formel ein." },
-      { t: "Der Radius wird verdreifacht, die Höhe bleibt gleich.", f: 9, hint: "Der Radius geht quadratisch in die Formel ein." },
-      { t: "Radius und Höhe werden beide verdoppelt.", f: 8, hint: "Der Radius geht quadratisch, die Höhe einfach ein." },
-      { t: "Der Radius wird halbiert, die Höhe bleibt gleich.", f: 0.25, hint: "Der Radius geht quadratisch in die Formel ein." },
-    ]);
-    const s3 = S(`Ein Kegel hat den Radius r und die Höhe h. ${sc.t} Wie viel mal so groß ist das neue Volumen?`,
-      [line("Das Volumen wird ", N(sc.f, [mr(sc.f === 4 ? 2 : sc.f === 9 ? 3 : sc.f === 8 ? 4 : sc.f === 0.25 ? 0.5 : 9, "Prüfe, welcher Faktor in der Formel V = ⅓ · π · r² · h mit dem Quadrat eingeht.", 0)], { width: 3 }), "-mal so groß.")],
-      "In der Formel für das Volumen stehen Radius und Höhe. Wie oft kommt jeder Faktor vor?",
-      "Setze die veränderten Größen in V = ⅓ · π · r² · h ein und vergleiche mit dem alten Volumen.",
-      [wl("Faktoren", sc.hint, undefined, [`Faktor = ${fm(sc.f)}`])]);
-    return { intro, steps: [s1, s2, s3] };
+  const H = pick(rng, [10, 12, 15, 18, 20]), R = pick(rng, [3, 4, 5, 6]);
+  const q = level === 2 ? pick(rng, [0.75, 0.8]) : 0.5;
+  const anteil = q ** 3;
+  const half = level === 2 ? 0.25 : 0.5;
+  const hz = H * Math.cbrt(half);
+  const bowl = level === 3;
+  const intro = [text(`Ein Glas hat die Form eines Kegels mit der Spitze unten. Es ist ${fm(H)} cm hoch und oben hat es den Radius ${fm(R)} cm.${bowl ? " Daneben steht eine Schale, deren Rand eine Parabel ist: Sie entsteht, wenn y = √x um die x-Achse rotiert." : ""}`), glas(R, H, q)];
+  const s0 = vermute(`Das Glas ist bis ${fm(q * 100)} % seiner Höhe gefüllt. Welcher Anteil des Volumens ist drin?`,
+    level === 2 ? [`etwa ${fm(Math.round(q * 100))} %`, `etwa ${fm(Math.round(q * q * 100))} %`, `etwa ${fm(Math.round(anteil * 100))} %`] : ["die Hälfte", "ein Viertel", "ein Achtel"], 2);
+  const vq = (R * R * q ** 3 * H) / 3;
+  const s1 = S(`Rechne nach: Volumen des Wassers bei ${fm(q * 100)} % der Höhe. Die Gerade y = ${fm(R)}x/${fm(H)} rotiert um die x-Achse, x ist die Höhe. Gib den Faktor vor π auf zwei Dezimalstellen an.`,
+    [line("V = ", N(vq, [mr((R * R * q * H) / 3, "Bei halber Höhe ist auch der Radius kleiner. Er geht quadratisch ein.", 0)].filter((x) => Math.abs(x.value - vq) > 0.05), { round: 2, width: 5 }), " · π")],
+    "V = π · ∫ (f(x))² dx von 0 bis zur Wasserhöhe.",
+    `Die Wasserhöhe ist ${fm(q * H)} cm.`,
+    [wl("Integral", "Quadrieren, integrieren, Grenze einsetzen.", undefined, [`V = π · (${fm(R)}/${fm(H)})² · ${fm(q * H)}³ : 3`, `V ≈ ${fm(Math.round(vq * 100) / 100)} · π`])]);
+  const s2 = S("Welcher Anteil des ganzen Glases ist das? Als Dezimalzahl auf zwei Stellen.",
+    [line("Anteil ≈ ", N(anteil, [mr(q, "Das wäre der Anteil der Höhe.", 0), mr(q * q, "Der Radius geht zwar quadratisch ein, aber auch die Höhe wird kleiner.", 0)], { round: 2, width: 4 }))],
+    "Teile das Wasservolumen durch das Volumen des ganzen Glases.",
+    `Das ganze Glas hat π · ${fm(R)}² · ${fm(H)} : 3.`,
+    [wl("Kubisch", "Höhe und Radius werden beide mit demselben Faktor kleiner, das Volumen also mit der dritten Potenz.", undefined, [`${fm(q)}³ ≈ ${fm(Math.round(anteil * 100) / 100)}`])]);
+  const s3 = S(`Bis zu welcher Höhe muss man füllen, damit ${half === 0.5 ? "die Hälfte" : "ein Viertel"} des Volumens drin ist? Runde auf eine Dezimalstelle.`,
+    [line("h ≈ ", N(hz, [mr(half * H, "Das ist der Anteil der Höhe, aber das Volumen wächst nicht gleichmäßig mit der Höhe.", 0), mr(H * Math.sqrt(half), "Das passt für eine Fläche. Beim Volumen steckt die dritte Potenz drin.", 0)].filter((x) => Math.abs(x.value - hz) > 0.1), { round: 1, width: 5 }), " cm")],
+    "Das Volumen bei Höhe h ist der Anteil (h/H)³ des Ganzen.",
+    `Löse (h/${fm(H)})³ = ${fm(half)}.`,
+    [wl("Dritte Wurzel", "Das Volumen wächst mit h³.", undefined, [`h = ${fm(H)} · ∛${fm(half)}`, `h ≈ ${fm(Math.round(hz * 10) / 10)}`])]);
+  const steps = [s0, s1, s2, s3];
+  if (bowl) {
+    const hb = H * Math.SQRT1_2;
+    steps.push(S(`Zum Vergleich die Schale y = √x von x = 0 bis x = ${fm(H)}. Welcher Anteil ihres Volumens ist bis zur halben Höhe drin?`,
+      [{ t: "coord", ...fitWin({ x0: 0, x1: H, y0: 0, y1: Math.sqrt(H) }), graphs: [{ fn: "sqrt(x)", label: "y", domain: [0, H] }] },
+        line("Anteil = ", N(0.25, [mr(0.125, "Das gilt für den Kegel. Bei der Schale ist (f(x))² = x.", 0), mr(0.5, "Die Schale wird nach oben weiter. Rechne das Integral.", 0)], { decimal: true, width: 4 }))],
+      "Hier ist (f(x))² = x. Integriere bis zur halben und bis zur ganzen Höhe.",
+      "Die Stammfunktion von x ist x²/2.",
+      [wl("Quadratisch", "Das Volumen der Schale wächst mit h².", undefined, [`(0,5)² = 0,25`])]));
+    steps.push(S("Und bis zu welcher Höhe ist die Schale halb voll? Runde auf eine Dezimalstelle.",
+      [line("h ≈ ", N(hb, [mr(hz, "Das ist die Höhe beim Kegel. Die Schale wächst anders.", 0), mr(H / 2, "Bei halber Höhe ist erst ein Viertel drin.", 0)], { round: 1, width: 5 }), " cm")],
+      "Volumen bei Höhe h ist der Anteil (h/H)².", `Löse (h/${fm(H)})² = 0,5.`,
+      [wl("Wurzel", "Beim Kegel die dritte Wurzel, bei der Schale die zweite.", undefined, [`h = ${fm(H)} · √0,5`, `h ≈ ${fm(Math.round(hb * 10) / 10)}`])]));
   }
-  if (level === 2) {
-    const full = rq((sq * b ** 3) / 3);
-    const cut = rq((sq * a ** 3) / 3);
-    const H = b - a;
-    const win = fitWin({ x0: 0, x1: b, y0: 0, y1: R });
-    const pic: Coord = { t: "coord", ...win, lines: [{ points: [[0, 0], [b, R]] }], polygons: [{ points: [[a, 0], [a, r0], [b, R], [b, 0]], fill: "accent", color: "accent", label: "Kegelstumpf" }] };
-    const intro = [text(`Die Gerade $y = ${mTex}$ rotiert zwischen x = ${a} und x = ${b} um die x-Achse. Dabei entsteht ein Kegelstumpf. Alle Längen sind in Längeneinheiten (LE). Das Volumen eines Rotationskörpers ist V = π · ∫ (f(x))² dx.`), pic];
-    const s1 = S("Berechne das Volumen mit dem Integral. Gib den Faktor vor π an.",
-      [line("V = ", N(coef, [mr(full, `Das ist das Volumen des ganzen Kegels von 0 bis ${b}. Es fehlt das Abziehen des Teils von 0 bis ${a}.`, 2), mr(rq(sq * (b ** 3 - a ** 3)), "Bei der Stammfunktion von x² fehlt das Teilen durch 3.", 1)].filter((x) => Math.abs(x.value - coef) > 1e-9), { width: 5 }), " · π")],
-      `Setze in V = π · ∫ von ${a} bis ${b} von (${mTxt})² dx eine Stammfunktion ein. Die untere Grenze ist hier nicht 0.`,
-      `Die Stammfunktion von (${mTxt})² ist ${fm(sq)} · x³/3. Setze zuerst ${b}, dann ${a} ein und ziehe ab.`,
-      [
-        wl("Stammfunktion", `Das Quadrat ist ${fm(sq)} · x², die Stammfunktion hat x³/3.`, undefined, [`F(x) = ${fm(sq)} · x³/3`]),
-        wl("Grenzen", `Obere Grenze minus untere Grenze: ${b} und ${a}.`, undefined, [`V = π · ${fm(sq)} · (${b}³ − ${a}³)/3 = ${fm(coef)} · π`]),
-      ]);
-    const kl = rq(R * R + R * r0 + r0 * r0);
-    const s2 = S("Berechne dasselbe Volumen mit der Formel für den Kegelstumpf V = π · H/3 · (R² + R · r + r²). Gib den Faktor vor π an.",
-      [text(`Hier ist H = ${H}, r = ${fm(r0)} der Radius links und R = ${fm(R)} der Radius rechts.`), line("V = ", N(coef, [mr(rq(H * kl), "Dabei fehlt das Teilen durch 3.", 0)].filter((x) => Math.abs(x.value - coef) > 1e-9), { width: 5 }), " · π")],
-      "Setze die drei Werte in die Formel ein. Rechne zuerst die Klammer aus.",
-      `Rechne R², R · r und r² einzeln: ${fm(R)}², ${fm(R)} · ${fm(r0)} und ${fm(r0)}².`,
-      [wl("Klammer", "Die drei Produkte werden addiert.", undefined, [`R² + R · r + r² = ${fm(kl)}`]), wl("Volumen", "Mit H/3 multiplizieren.", undefined, [`V = ${H}/3 · ${fm(kl)} · π = ${fm(coef)} · π`])]);
-    const s3 = S(`Von dem ganzen Kegel von x = 0 bis x = ${b} wird ein kleiner Kegel von x = 0 bis x = ${a} abgeschnitten. Wie groß ist sein Volumen? Gib den Faktor vor π an.`,
-      [line("V = ", N(cut, [mr(full, `Das ist das Volumen des ganzen Kegels. Hier ist der kleine Kegel bis zur Stelle ${a} gefragt.`, 0)].filter((x) => Math.abs(x.value - cut) > 1e-9), { width: 5 }), " · π")],
-      `Der kleine Kegel reicht von 0 bis ${a}. Rechne wie bei einem Kegel von 0 bis h.`,
-      "Welche zwei Volumen kennst du schon? Wie hängen sie mit dem kleinen Kegel zusammen?",
-      [wl("Kleiner Kegel", `Ganzer Kegel minus Kegelstumpf, oder direkt das Integral von 0 bis ${a}.`, undefined, [`${fm(full)} − ${fm(coef)} = ${fm(cut)}`])]);
-    return { intro, steps: [s1, s2, s3] };
-  }
-  // Stufe 3: y = m x + c, Rotation von 0 bis b
-  const A = sq, B = rq(2 * m * c), C = c * c;
-  const fnTxt = `${mTxt} + ${c}`;
-  const tex = `${mTex}+${c}`;
-  const win = fitWin({ x0: 0, x1: b, y0: 0, y1: R });
-  const pic: Coord = { t: "coord", ...win, lines: [{ points: [[0, c], [b, R]] }], polygons: [{ points: [[0, 0], [0, c], [b, R], [b, 0]], fill: "accent", color: "accent" }] };
-  const intro = [text(`Die Gerade $y = ${tex}$ rotiert zwischen x = 0 und x = ${b} um die x-Achse. Dabei entsteht ein Kegelstumpf. Alle Längen sind in Längeneinheiten (LE). Das Volumen eines Rotationskörpers ist V = π · ∫ (f(x))² dx.`), pic];
-  const s1 = S("Quadriere die Funktionsvorschrift. Du brauchst (f(x))² als Summe aus drei Gliedern.",
-    [mx().t(`\\left(${tex}\\right)^{2}=`).gap(N(A, [], { width: 5 })).t("x^{2}+").gap(N(B, [], { width: 5 })).t("x+").gap(N(C, [], { width: 3 })).done("left")],
-    "Wende die binomische Formel (a + b)² = a² + 2ab + b² an. Welche Terme sind a und b?",
-    "Welche Terme sind a und b? Rechne das Quadrat von a, das doppelte Produkt und das Quadrat von b einzeln aus.",
-    [wl("Binomische Formel", "(a + b)² = a² + 2ab + b²", undefined, [`a = ${mTxt}`, `b = ${c}`]), wl("Die drei Glieder", "Jetzt a², 2ab und b² ausrechnen.", undefined, [`(${fnTxt})² = ${fm(A)}x² + ${fm(B)}x + ${fm(C)}`])]);
-  const s2 = S("Berechne das Volumen mit dem Integral. Gib den Faktor vor π an.",
-    [line("V = ", N(coef, [mr(rq(A * b ** 3 + B * b ** 2 + C * b), "Beim Integrieren fehlen die Nenner: x² wird zu x³/3 und x zu x²/2.", 0)].filter((x) => Math.abs(x.value - coef) > 1e-9), { width: 5 }), " · π")],
-    `Integriere jedes der drei Glieder einzeln von 0 bis ${b}.`,
-    "Die Stammfunktion von x² ist x³/3, von x ist x²/2 und von einer Zahl ist die Zahl mal x.",
-    [wl("Stammfunktion", "Jedes Glied wird einzeln integriert.", undefined, [`F(x) = ${fm(A)} · x³/3 + ${fm(B)} · x²/2 + ${fm(C)} · x`]), wl("Grenzen", `Setze ${b} ein. Bei 0 ist F gleich 0.`, undefined, [`V = ${fm(coef)} · π`])]);
-  const kl = rq(R * R + R * c + c * c);
-  const s3 = S("Berechne dasselbe Volumen mit der Formel für den Kegelstumpf V = π · H/3 · (R² + R · r + r²). Gib den Faktor vor π an.",
-    [text(`Hier ist H = ${b}, r = ${fm(c)} der Radius links und R = ${fm(R)} der Radius rechts.`), line("V = ", N(coef, [mr(rq(b * kl), "Dabei fehlt das Teilen durch 3.", 0)].filter((x) => Math.abs(x.value - coef) > 1e-9), { width: 5 }), " · π")],
-    "Setze H, r und R in die Formel ein. Rechne zuerst die Klammer aus.",
-    `Rechne ${fm(R)}², ${fm(R)} · ${fm(c)} und ${fm(c)}² und addiere. Multipliziere dann mit ${b}/3.`,
-    [wl("Klammer", "Drei Produkte addieren.", undefined, [`R² + R · r + r² = ${fm(kl)}`]), wl("Volumen", "Mit H/3 multiplizieren. Das Ergebnis stimmt mit dem Integral überein.", undefined, [`V = ${b}/3 · ${fm(kl)} · π = ${fm(coef)} · π`])]);
-  return { intro, steps: [s1, s2, s3] };
+  return { intro, steps };
 }
 
 export const knobelK12IntegralBlocks: BlockDef[] = [
@@ -522,4 +451,3 @@ export const knobelK12IntegralBlocks: BlockDef[] = [
   blk("knobel-qint-stamm", stamm as never),
   blk("knobel-qint-kegel", kegel as never),
 ];
-

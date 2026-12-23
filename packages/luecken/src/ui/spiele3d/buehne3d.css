@@ -1,0 +1,17 @@
+/* 3D-Bühne: Größe, Welt-Hintergrund (hell und dunkel über --surface), Knopf „Ansicht zurück“ */
+.b3d { --welt: #2f9a6a; --welt2: #d9a23a; position: relative; width: 100%; min-width: 0; height: clamp(320px, 62vh, 620px); border-radius: 18px; overflow: hidden; isolation: isolate;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--welt) 26%, var(--surface)), color-mix(in srgb, var(--welt2) 14%, var(--surface)) 80%); }
+.b3d[data-b3d-welt="meer"] { --welt: #1684c4; --welt2: #14a3a3; }
+.b3d[data-b3d-welt="weltraum"] { --welt: #5b55c9; --welt2: #2b6fd0; }
+.b3d[data-b3d-welt="werkstatt"] { --welt: #b9702a; --welt2: #8a8f99; }
+.b3d[data-b3d-welt="labor"] { --welt: #9a4fb5; --welt2: #2f93b8; }
+/* Sterne im Weltraum */
+.b3d[data-b3d-welt="weltraum"]::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .3; pointer-events: none;
+  background-image: radial-gradient(circle at 20px 30px, var(--ink) 1.5px, transparent 2px), radial-gradient(circle at 90px 80px, var(--ink) 1px, transparent 1.5px), radial-gradient(circle at 130px 20px, var(--ink) 1px, transparent 1.5px);
+  background-size: 160px 130px; }
+.b3d-flaeche { position: absolute; inset: 0; }
+.b3d-flaeche canvas { display: block; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.b3d-flaeche canvas:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: 18px; }
+.b3d-laden { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--muted); pointer-events: none; }
+.b3d-zurueck { position: absolute; right: 10px; bottom: 10px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-strong, var(--line));
+  background: var(--surface); color: var(--ink); font: inherit; font-size: .9rem; font-weight: 650; cursor: pointer; }

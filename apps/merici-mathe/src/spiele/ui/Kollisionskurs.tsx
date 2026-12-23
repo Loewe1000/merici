@@ -1,183 +1,288 @@
-// Spiel „Kollisionskurs“ (Q Kapitel 5): Zwei Drohnen auf Geraden im Raum. Das Kind stellt einen Wert ein (a, Startverschiebung k oder
-// Tempo k) und startet den Flug; die App prüft Schnittpunkt der Wege bzw. Treffen zur selben Zeit. Logik: ../kollision.ts.
-// Zwei Ansichten (Draufsicht x-y, Seitenansicht x-z), Zeitleiste und Flug-Animation. Kein Ziehen nötig, Knöpfe mindestens 44 px.
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Minus, Play, Plus } from "lucide-react";
+// Spiel „Kollisionskurs“ (Q Kapitel 5): Zwei Drohnen fliegen wirklich im Raum auf ihren Geraden. Drohne 1 ist mit einem
+// Paket ausgerissen, Drohne 2 soll sie fangen. Das Kind entscheidet durch Rechnen, ob und wann sie sich treffen, und
+// ändert Start oder Richtung. Regeln: ../kollision.ts, 3D: kollision3d/szene.ts,
+// ohne WebGL: kollision3d/Plan2D.tsx.
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { FastForward, Play, RotateCcw } from "lucide-react";
 import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
+import { klang } from "@schule/kern/src/ui/spiele/gefuehl/ton";
+import { wenigBewegung } from "@schule/kern/src/ui/spiele/gefuehl/funken";
+import { Buehne3D } from "@schule/luecken/src/ui/spiele3d";
 import { RichText } from "../../ui/content/richText";
-import { Auftrag, Knopfleiste, RundenKopf, Rueckmeldung, Tipp, useRunden, zufall, type Runden } from "./runden";
-import { KOLLISION_STUFEN, drohne2, geschafft, kollisionHinweis, kollisionsRunde, ort, vecText, zahlT, type KollisionsRunde, type Vec } from "../kollision";
+import { Auftrag, RundenKopf, Rueckmeldung, useRunden, zufall } from "./runden";
+import {
+  KOLLISION_STUFEN, NAH, abstand, aendertStart, aufloesung, bahnVorher, befund, flugEnde, kollisionsSpiel, ort1, ort2, pruefeFix, pruefeUrteil,
+  schritte, schrittPunkte, vecText, zahlT, type Bahn, type KRunde, type Schritt, type Urteil, type Vec,
+} from "../kollision";
+import type { SzenenDaten } from "./kollision3d/szene";
+import { Plan2D } from "./kollision3d/Plan2D";
+import { Zahlen, leseFeld, type FeldDef } from "./kollision3d/Zahlen";
+import { Flucht, liesRekord, merkeRekord } from "./kollision3d/Flucht";
 import "./kollision.css";
 
-const tex = (n: number) => zahlT(n).replace(",", "{,}");
-const spalte = (v: Vec) => `\\begin{pmatrix}${v.map(tex).join("\\\\")}\\end{pmatrix}`;
+const szene = () => import("./kollision3d/szene");
+/** echte Millisekunden je Sekunde Spielzeit */
+const TEMPO = 850;
 
-const SW = 330, SH = 290, SR = { l: 30, r: 10, t: 10, b: 24 };
+const tex = (n: number) => zahlT(n).replace("−", "-").replace(",", "{,}");
+const spalte = (v: (number | string)[]) => `\\begin{pmatrix}${v.map((x) => (typeof x === "number" ? tex(x) : x)).join("\\\\")}\\end{pmatrix}`;
 
-interface Ansicht { name: string; h: string; v: string; proj: (p: Vec) => [number, number] }
-const ANSICHTEN: Ansicht[] = [
-  { name: "Draufsicht", h: "x", v: "y", proj: (p) => [p[0], p[1]] },
-  { name: "Seitenansicht", h: "x", v: "z", proj: (p) => [p[0], p[2]] },
-];
-
-function Feld({ runde, ansicht, wert, tau, zeigeS }: { runde: KollisionsRunde; ansicht: Ansicht; wert: number; tau: number; zeigeS: boolean }) {
-  const lo = drohne2(runde, runde.loesung);
-  const cur = drohne2(runde, wert);
-  // Fenster aus der Lösungskonstellation (stabil beim Einstellen)
-  const pts: [number, number][] = [
-    ansicht.proj(ort(runde.A, runde.u, 0)), ansicht.proj(ort(runde.A, runde.u, runde.T)),
-    ansicht.proj(ort(lo.B, lo.w, 0)), ansicht.proj(ort(lo.B, lo.w, runde.T)), ansicht.proj(runde.S)
-  ];
-  let x0 = Math.min(...pts.map((p) => p[0])), x1 = Math.max(...pts.map((p) => p[0]));
-  let y0 = Math.min(0, ...pts.map((p) => p[1])), y1 = Math.max(...pts.map((p) => p[1]));
-  x0 = Math.floor(x0 - 1); x1 = Math.ceil(x1 + 1); y0 = ansicht.v === "z" ? 0 : Math.floor(y0 - 1); y1 = Math.ceil(y1 + 1);
-  const spanX = x1 - x0, spanY = y1 - y0;
-  const s = Math.min((SW - SR.l - SR.r) / spanX, (SH - SR.t - SR.b) / spanY);
-  const ox = SR.l, oy = SH - SR.b;
-  const px = (x: number) => ox + (x - x0) * s;
-  const py = (y: number) => oy - (y - y0) * s;
-  const schritt = Math.max(1, Math.ceil(Math.max(spanX, spanY) / 6));
-  const ticksX: number[] = [], ticksY: number[] = [];
-  for (let x = Math.ceil(x0 / schritt) * schritt; x <= x1; x += schritt) ticksX.push(x);
-  for (let y = Math.ceil(y0 / schritt) * schritt; y <= y1; y += schritt) ticksY.push(y);
-  const klipp = `kk-klipp-${ansicht.v}`;
-  const linie = (A: Vec, w: Vec, von: number, bis: number) => {
-    const a = ansicht.proj(ort(A, w, von)), b = ansicht.proj(ort(A, w, bis));
-    return `M${px(a[0]).toFixed(1)},${py(a[1]).toFixed(1)}L${px(b[0]).toFixed(1)},${py(b[1]).toFixed(1)}`;
-  };
-  const d1 = ansicht.proj(ort(runde.A, runde.u, tau)), d2 = ansicht.proj(ort(cur.B, cur.w, tau));
-  const st1 = ansicht.proj(runde.A), st2 = ansicht.proj(cur.B);
-  const sp = ansicht.proj(runde.S);
+const Formeln = memo(function Formeln({ r, schritt }: { r: KRunde; schritt: Schritt }) {
+  const t2 = r.stufe === 3 ? "t" : "s";
+  const fix = schritt === "fix";
+  const lauf2 = r.d ? `(t - ${r.d})` : "t";
+  const g1 = `\\vec{x} = ${spalte(r.A)} + t \\cdot ${spalte(r.u)}`;
+  const g2 = !fix ? `\\vec{x} = ${spalte(r.B)} + ${t2} \\cdot ${spalte(r.v)}`
+    : r.art === "nie" ? `\\vec{x} = ${spalte(r.B)} + s \\cdot ${spalte([r.v[0], r.v[1], "a"])}`
+    : aendertStart(r) ? `\\vec{x} = ${spalte(["b_1", "b_2", "b_3"])} + ${lauf2} \\cdot ${spalte(r.v)}`
+    : `\\vec{x} = ${spalte(r.B)} + ${lauf2} \\cdot ${spalte(["v_1", "v_2", "v_3"])}`;
   return (
-    <figure className="kk-fig">
-      <figcaption>{ansicht.name} ({ansicht.h} und {ansicht.v})</figcaption>
-      <svg viewBox={`0 0 ${SW} ${SH}`} className="kk-svg" role="img" aria-label={`${ansicht.name} der beiden Flugbahnen`}>
-        <defs><clipPath id={klipp}><rect x={SR.l} y={SR.t} width={SW - SR.l - SR.r} height={SH - SR.t - SR.b} /></clipPath></defs>
-        <rect x={SR.l} y={SR.t} width={SW - SR.l - SR.r} height={SH - SR.t - SR.b} className="kk-feld" />
-        {ticksX.map((x) => <g key={"x" + x}><line x1={px(x)} x2={px(x)} y1={SR.t} y2={SH - SR.b} className="kk-gitter" /><text x={px(x)} y={SH - SR.b + 15} textAnchor="middle" className="kk-tick">{zahlT(x)}</text></g>)}
-        {ticksY.map((y) => <g key={"y" + y}><line x1={SR.l} x2={SW - SR.r} y1={py(y)} y2={py(y)} className="kk-gitter" /><text x={SR.l - 5} y={py(y) + 4} textAnchor="end" className="kk-tick">{zahlT(y)}</text></g>)}
-        <g clipPath={`url(#${klipp})`}>
-          <path d={linie(runde.A, runde.u, -30, 30)} className="kk-weg k1 lang" />
-          <path d={linie(cur.B, cur.w, -30, 30)} className="kk-weg k2 lang" />
-          <path d={linie(runde.A, runde.u, 0, runde.T)} className="kk-weg k1" />
-          <path d={linie(cur.B, cur.w, 0, runde.T)} className="kk-weg k2" />
-          <rect x={px(st1[0]) - 5} y={py(st1[1]) - 5} width={10} height={10} className="kk-start k1" />
-          <rect x={px(st2[0]) - 5} y={py(st2[1]) - 5} width={10} height={10} className="kk-start k2" />
-          {zeigeS && <polygon points={sternPunkte(px(sp[0]), py(sp[1]), 11)} className="kk-stern" />}
-          <circle cx={px(d1[0])} cy={py(d1[1])} r={9} className="kk-drohne k1" />
-          <circle cx={px(d2[0])} cy={py(d2[1])} r={9} className="kk-drohne k2" />
-          <text x={px(d1[0])} y={py(d1[1]) + 4} textAnchor="middle" className="kk-nr">1</text>
-          <text x={px(d2[0])} y={py(d2[1]) + 4} textAnchor="middle" className="kk-nr">2</text>
-        </g>
-      </svg>
-    </figure>
+    <div className="kk-formeln" role="group" aria-label="Gleichungen der Drohnen">
+      <div className="kk-formel k1"><strong>Drohne 1 (Ausreißer)</strong><RichText text={`$${g1}$`} /></div>
+      <div className="kk-formel k2"><strong>Drohne 2 (Fänger)</strong><RichText text={`$${g2}$`} /></div>
+    </div>
   );
-}
+});
 
-function sternPunkte(cx: number, cy: number, r: number): string {
-  const pts: string[] = [];
-  for (let i = 0; i < 10; i++) {
-    const w = (Math.PI / 5) * i - Math.PI / 2;
-    const rr = i % 2 === 0 ? r : r * 0.45;
-    pts.push(`${(cx + rr * Math.cos(w)).toFixed(1)},${(cy + rr * Math.sin(w)).toFixed(1)}`);
+function auftragText(r: KRunde, schritt: Schritt): { satz: string; angaben: string } {
+  if (schritt === "urteil") {
+    return r.stufe === 1
+      ? { satz: `Die Bahnen kreuzen sich in S${vecText(r.S)}. Erwischt Drohne 2 die Ausreißerin dort?`, angaben: "Nach wie vielen Sekunden ist jede Drohne in S? t gehört zu Drohne 1, s zu Drohne 2. Beide starten bei 0." }
+      : { satz: "Erwischt Drohne 2 die Ausreißerin?", angaben: "Finde t und s aus x₁ und x₂. Dann die Höhe x₃ jeder Drohne zu ihrer Zeit." };
   }
-  return pts.join(" ");
+  if (r.art === "verpasst") {
+    return r.T === r.t1
+      ? { satz: `Fang sie in S! Von welchem Punkt muss Drohne 2 starten?`, angaben: `Drohne 1 ist nach ${r.t1} s in S. Die Richtung von Drohne 2 bleibt, beide starten bei 0.` }
+      : { satz: `Neuer Plan: Fang sie genau nach ${r.T} s! Von wo muss Drohne 2 starten?`, angaben: "Die Richtung von Drohne 2 bleibt, beide starten bei 0." };
+  }
+  if (r.art === "nie") return { satz: "Die Höhe passt nicht. Welche Steigung a braucht Drohne 2?", angaben: "Nur die dritte Richtungszahl darf sich ändern." };
+  if (r.art === "start") return { satz: `Fang die Ausreißerin bei t = ${r.T} s!`, angaben: `Drohne 2 startet erst bei t = ${r.d} s. Von welchem Punkt muss sie starten? Ihre Richtung bleibt.` };
+  if (r.art === "richtung") return { satz: `Fang die Ausreißerin bei t = ${r.T} s! Welche Richtung braucht Drohne 2?`, angaben: "Die Richtung ist der Weg in einer Sekunde. Beide starten bei t = 0." };
+  return { satz: `Fang die Ausreißerin bei t = ${r.T} s!`, angaben: `Drohne 2 startet erst bei t = ${r.d} s. Welche Richtung braucht sie?` };
 }
 
-function Flug({ runde, r }: { runde: KollisionsRunde; r: Runden }) {
-  const [idx, setIdx] = useState(Math.max(0, runde.werte.indexOf(runde.start)));
-  const [tau, setTau] = useState(0);
-  const [fliegt, setFliegt] = useState(false);
-  const [versuche, setVersuche] = useState(0);
-  const [zeigeS, setZeigeS] = useState(runde.stufe === 2);
-  const rafRef = useRef<number | null>(null);
-  const aus = r.wartet || r.vorbei;
-  const wert = runde.werte[idx];
+const fixFelder = (r: KRunde): { felder: FeldDef[]; vektor?: string } => {
+  if (r.art === "nie") return { felder: [{ name: "k", label: "a" }] };
+  const n = aendertStart(r) ? "b" : "v";
+  return { felder: [1, 2, 3].map((i) => ({ name: `w${i}`, label: `${n}${"₁₂₃"[i - 1]}` })), vektor: aendertStart(r) ? "Start" : "Richtung" };
+};
 
-  useEffect(() => () => { if (rafRef.current != null) cancelAnimationFrame(rafRef.current); }, []);
+const urteilFelder = (r: KRunde): FeldDef[] => r.stufe === 1
+  ? [{ name: "t", label: "t (Drohne 1)" }, { name: "s", label: "s (Drohne 2)" }]
+  : [{ name: "t", label: "t" }, { name: "s", label: "s" }, { name: "h1", label: "x₃ Drohne 1" }, { name: "h2", label: "x₃ Drohne 2" }];
 
-  const animieren = () => {
-    if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
-    const dauer = 2400;
-    const t0 = performance.now();
-    setFliegt(true);
-    const tick = (jetzt: number) => {
-      const f = Math.min(1, (jetzt - t0) / dauer);
-      setTau(f * runde.T);
-      if (f < 1) rafRef.current = requestAnimationFrame(tick);
-      else { rafRef.current = null; setFliegt(false); }
-    };
-    setTau(0);
-    rafRef.current = requestAnimationFrame(tick);
-  };
-
-  const feuern = () => {
-    if (aus || fliegt) return;
-    setVersuche((v) => v + 1);
-    animieren();
-    if (geschafft(runde, wert)) {
-      setZeigeS(true);
-      r.richtig(runde.stufe === 1
-        ? `Die Wege schneiden sich in S${vecText(runde.S)}. Ob die Drohnen auch gleichzeitig dort sind, ist eine andere Frage. Das klärt die nächste Stufe.`
-        : `Zusammenstoß in S${vecText(runde.S)} zur Zeit ${zahlT(runde.t0)}. Beide Drohnen sind zur selben Zeit am selben Ort.`);
-    } else r.falsch(kollisionHinweis(runde, wert));
-  };
-
-  const name = runde.stufe === 1 ? "a" : "k";
-  const A = runde.A, u = runde.u;
-  const g1 = `\\vec{x} = ${spalte(A)} + t \\cdot ${spalte(u)}`;
-  const g2 =
-    runde.stufe === 1 ? `\\vec{x} = ${spalte(runde.B0)} + s \\cdot \\begin{pmatrix}${tex(runde.v[0])}\\\\${tex(runde.v[1])}\\\\ a\\end{pmatrix}`
-    : runde.stufe === 2 ? `\\vec{x} = ${spalte(runde.B0)} + k \\cdot ${spalte(runde.v)} + s \\cdot ${spalte(runde.v)}`
-    : `\\vec{x} = ${spalte(runde.B0)} + s \\cdot k \\cdot ${spalte(runde.v)}`;
-
-  return (
-    <>
-      <Auftrag
-        angaben={runde.stufe === 1 ? "Die Draufsicht täuscht, die Höhe entscheidet. Die Seitenansicht erscheint nach dem Treffer." : runde.stufe === 2 ? "Beide Drohnen müssen zur selben Zeit ankommen." : "Die Wege schneiden sich, die Ankunftszeiten sind verschieden."}
-        kennzahl={<span>Flüge: <strong>{versuche}</strong></span>}
-      >
-        {runde.stufe === 1 && "Wähle a so, dass sich die Wege der Drohnen schneiden."}
-        {runde.stufe === 2 && <>Wähle k so, dass die Drohnen in S{vecText(runde.S)} zusammenstoßen.</>}
-        {runde.stufe === 3 && "Wähle den Tempo-Faktor k so, dass die Drohnen zusammenstoßen."}
-      </Auftrag>
-      <Rueckmeldung r={r} />
-      <div className="kk-ansichten">
-        {ANSICHTEN.filter((a) => runde.stufe !== 1 || a.v === "y" || zeigeS).map((a) => <Feld key={a.name} runde={runde} ansicht={a} wert={wert} tau={tau} zeigeS={zeigeS} />)}
-      </div>
-      <div className="kk-steuer">
-        <div className="kk-wahl">
-          <span className="kk-name">{name} =</span>
-          <button type="button" className="button kk-knopf" disabled={aus || fliegt || idx === 0} aria-label={`${name} kleiner`} onClick={() => { setIdx(idx - 1); setTau(0); }}><Minus size={22} aria-hidden="true" /></button>
-          <span className="kk-wert">{zahlT(wert)}</span>
-          <button type="button" className="button kk-knopf" disabled={aus || fliegt || idx === runde.werte.length - 1} aria-label={`${name} größer`} onClick={() => { setIdx(idx + 1); setTau(0); }}><Plus size={22} aria-hidden="true" /></button>
-        </div>
-        <label className="kk-zeit">
-          <span>Zeit: <strong>{zahlT(Math.round(tau * 10) / 10)}</strong></span>
-          <input type="range" min={0} max={runde.T} step={0.1} value={tau} disabled={fliegt} aria-label="Zeit der Flugbahn"
-            onChange={(e) => setTau(Number(e.target.value))} />
-        </label>
-      </div>
-      <Knopfleiste>
-        <button type="button" className="button primary" disabled={aus || fliegt} onClick={feuern}><Play size={18} aria-hidden="true" /> Flug starten</button>
-      </Knopfleiste>
-      <Tipp titel="Gleichungen der Drohnen"><div className="kk-formeln"><strong>Drohne 1</strong><RichText text={`$${g1}$`} /><strong>Drohne 2</strong><RichText text={`$${g2}$`} /></div></Tipp>
-    </>
-  );
+interface Stand {
+  runde: number;
+  /** Index in schritte(r) */
+  schritt: number;
+  werte: Record<string, string>;
+  aktiv: string;
+  tau: number;
+  fliegt: boolean;
+  /** zuletzt geflogene Bahn von Drohne 2 */
+  geflogen: Bahn | null;
+  /** Bahnen sind aufgedeckt */
+  offen: boolean;
 }
+
+const neu = (runde: number, r: KRunde): Stand => ({
+  runde, schritt: 0, werte: {}, aktiv: schritte(r)[0] === "urteil" ? "t" : fixFelder(r).felder[0].name,
+  tau: 0, fliegt: false, geflogen: null, offen: r.stufe === 1,
+});
 
 export function Kollisionskurs({ stufe, onFertig }: SoloProps) {
   const cfg = KOLLISION_STUFEN[stufe];
-  const runden = useMemo(() => {
-    const rnd = zufall();
-    return Array.from({ length: cfg.runden }, () => kollisionsRunde(stufe, rnd));
-  }, [stufe, cfg.runden]);
-  const r = useRunden({ runden: cfg.runden, fehler: cfg.fehler, onFertig, pause: 3000 });
-  const runde = runden[Math.min(r.runde, runden.length - 1)];
+  const spiel = useMemo(() => kollisionsSpiel(stufe, zufall()), [stufe]);
+  const lauf = useRunden({ runden: cfg.runden, fehler: cfg.fehler, onFertig, pause: 3800 });
+  const index = Math.min(lauf.runde, spiel.length - 1);
+  const r = spiel[index];
+  const [alt, setStand] = useState<Stand>(() => neu(0, spiel[0]));
+  const stand = alt.runde === index ? alt : neu(index, r);
+  if (alt !== stand) setStand(stand);
+  const schritt = schritte(r)[stand.schritt];
+  const aendere = (teil: Partial<Stand>) => setStand((s) => ({ ...s, ...teil }));
+
+  const raf = useRef<number | null>(null);
+  const tempo = useRef(1);
+  const [zeitlupe, setZeitlupe] = useState(false);
+  // Punkte: zählt je gelöstem Schritt, im ersten Versuch mehr
+  const [konto, setKonto] = useState({ punkte: 0, serie: 0, plus: 0 });
+  const [rekord, setRekord] = useState(() => liesRekord(stufe));
+  const [neuerRekord, setNeuerRekord] = useState(false);
+  const patzer = useRef(false);
+  useEffect(() => {
+    if (!lauf.vorbei || konto.punkte <= rekord) return;
+    merkeRekord(stufe, konto.punkte);
+    setRekord(konto.punkte);
+    setNeuerRekord(true);
+  }, [lauf.vorbei, konto.punkte, rekord, stufe]);
+  const zaehle = () => {
+    const erster = !patzer.current;
+    patzer.current = false;
+    setKonto((k) => {
+      const serie = erster ? k.serie + 1 : 0;
+      const plus = schrittPunkte(erster, serie);
+      return { punkte: k.punkte + plus, serie, plus };
+    });
+  };
+  const stopp = () => { if (raf.current != null) cancelAnimationFrame(raf.current); raf.current = null; };
+  useEffect(() => stopp, [index]);
+
+  // nach dem Aufdecken ändert sich nichts mehr an der Rechnung, bis der Flug zu Ende ist
+  const gesperrt = stand.fliegt || lauf.wartet || lauf.vorbei;
+
+  /** leise: nur noch einmal ansehen, die Rückmeldung bleibt stehen */
+  const fliege = (bahn: Bahn, danach: () => void, teil: Partial<Stand> = {}, leise = false) => {
+    stopp();
+    tempo.current = 1;
+    const ende = flugEnde(r, bahn);
+    const b = befund(r, bahn, ende);
+    aendere({ ...teil, geflogen: bahn, tau: 0, fliegt: true, offen: true });
+    if (!leise) lauf.info("Die Drohnen fliegen …");
+    const ruhig = wenigBewegung();
+    let vor = 0, tau = 0, gewarnt = false, gekracht = false;
+    const tick = (jetzt: number) => {
+      const dt = vor ? Math.min(100, jetzt - vor) : 0;
+      vor = jetzt;
+      // Zeitlupe kurz vor und beim Fang (nicht, wenn jemand „Schneller“ getippt hat)
+      const langsam = !ruhig && tempo.current === 1 && b.treff !== null && tau > b.treff - 0.6 && tau < b.treff + 0.25;
+      setZeitlupe(langsam);
+      tau = ruhig ? ende : Math.min(ende, tau + (dt / TEMPO) * tempo.current * (langsam ? 0.35 : 1));
+      if (b.treff !== null && tau >= b.treff && !gekracht) { gekracht = true; klang("fanfare"); }
+      if (b.treff === null && !gewarnt && abstand(ort1(r, tau), ort2(bahn, tau)) < NAH) { gewarnt = true; klang("daneben"); }
+      setStand((s) => ({ ...s, tau }));
+      if (tau < ende) raf.current = requestAnimationFrame(tick);
+      else { raf.current = null; setZeitlupe(false); aendere({ fliegt: false }); danach(); }
+    };
+    // ein Bild Zeit, damit die Drohnen erst am Start stehen
+    raf.current = requestAnimationFrame(tick);
+  };
+  const schneller = () => { tempo.current = 4; };
+
+  /** falsche Antwort; ohne weitere Versuche mit Auflösung */
+  const falsch = (text: string) => {
+    patzer.current = true;
+    setKonto((k) => ({ ...k, serie: 0, plus: 0 }));
+    lauf.falsch(lauf.fehler + 1 > lauf.fehlerMax ? `${text} ${aufloesung(r, schritt)}` : text);
+  };
+
+  const entscheide = (wahl: Urteil) => {
+    if (gesperrt) return;
+    const lies = (name: string) => leseFeld(stand.werte[name]);
+    if (urteilFelder(r).some((f) => lies(f.name) === null)) { lauf.info("Erst rechnen: Füll alle Felder aus, dann entscheide."); return; }
+    const p = pruefeUrteil(r, wahl, { t: lies("t"), s: lies("s"), h1: lies("h1"), h2: lies("h2") });
+    if (!p.ok) { falsch(p.text); return; }
+    const weiter = schritte(r).length > 1;
+    fliege(bahnVorher(r)!, () => {
+      zaehle();
+      if (!weiter) { lauf.richtig(p.text); return; }
+      lauf.gut(`${p.text} Jetzt änderst du Drohne 2.`);
+      aendere({ schritt: 1, werte: {}, aktiv: fixFelder(r).felder[0].name });
+    });
+  };
+
+  const fix = schritt === "fix" ? fixFelder(r) : null;
+  const fixWerte = fix ? fix.felder.map((f) => leseFeld(stand.werte[f.name])) : [];
+  const voll = fix !== null && fixWerte.every((w) => w !== null);
+
+  const starte = () => {
+    if (gesperrt || !fix) return;
+    if (!voll) { lauf.info("Füll zuerst alle Felder aus."); return; }
+    const werte = fixWerte as number[];
+    const p = pruefeFix(r, werte);
+    const luft = [p.bahn.B, ort2(p.bahn, flugEnde(r, p.bahn))];
+    if (luft.some((q) => q[2] < 0 || q.some((c) => c < -8 || c > 25))) { falsch(`Damit verlässt Drohne 2 den Luftraum. ${p.text}`); return; }
+    fliege(p.bahn, () => {
+      if (!p.ok) { falsch(p.text); return; }
+      zaehle();
+      lauf.richtig(p.text);
+    });
+  };
+
+  // Start von Drohne 2, wie eingestellt (nur der Startpunkt, nie die Bahn: sonst wäre Probieren billiger als Rechnen)
+  let start2: Vec = r.B;
+  if (schritt === "fix" && aendertStart(r)) start2 = [0, 1, 2].map((i) => Math.max(-2, Math.min(14, fixWerte[i] ?? r.B[i]))) as Vec;
+  if (start2[2] < 0) start2 = [start2[0], start2[1], 0];
+
+  const bahn = stand.geflogen ?? (bahnVorher(r) ? { ...bahnVorher(r)!, B: start2 } : null);
+  const zeigeStart = stand.geflogen ? stand.geflogen.B : start2;
+  const linie1 = stand.offen || r.stufe === 3;
+  const linie2 = stand.geflogen !== null || r.stufe === 1 && schritt === "urteil";
+  const zeigeS = r.stufe === 1;
+  const schluessel = JSON.stringify([zeigeStart, bahn, linie1, linie2, zeigeS]);
+  const entwischt = lauf.vorbei && lauf.fehler > lauf.fehlerMax;
+  const daten: SzenenDaten = useMemo(
+    () => ({ nr: index, runde: r, start2: zeigeStart, bahn, linie1, linie2, zeigeS, tau: stand.tau, entwischt }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [index, r, schluessel, stand.tau, entwischt],
+  );
+
+  const ende = flugEnde(r, stand.geflogen);
+  const treff = stand.geflogen ? befund(r, stand.geflogen, ende).treff : null;
+  const kracht = treff !== null && stand.tau >= treff - 1e-6;
+  const dist = stand.geflogen && stand.tau > 0.05 ? abstand(ort1(r, stand.tau), ort2(stand.geflogen, stand.tau)) : Infinity;
+  const nah = !kracht && dist < NAH;
+
+  const setze = (name: string, wert: string) => {
+    if (gesperrt) return;
+    stopp();
+    // neue Eingabe: Drohnen zurück an den Start
+    setStand((s) => ({ ...s, werte: { ...s.werte, [name]: wert }, ...(schritt === "fix" ? { geflogen: null, tau: 0 } : {}) }));
+  };
+  const auftrag = auftragText(r, schritt);
+  const pakete = lauf.punkte?.length ?? 0;
+
   return (
     <div className="kk">
-      <RundenKopf r={r} />
-      <Flug key={r.runde} runde={runde} r={r} />
+      <RundenKopf r={lauf} />
+      <Auftrag angaben={auftrag.angaben}>{auftrag.satz}</Auftrag>
+      <div className="kk-spalten">
+        <div className="kk-bild">
+          <Flucht fehler={lauf.fehler} erlaubt={lauf.fehlerMax} pakete={pakete} runden={cfg.runden} gefangen={kracht}
+            punkte={konto.punkte} plus={konto.plus} serie={konto.serie} rekord={rekord} neu={neuerRekord} />
+          <div className={"kk-raum" + (nah ? " nah" : "") + (kracht ? " krach" : "")}>
+            <Buehne3D<SzenenDaten> szene={szene} daten={daten} welt="weltraum" hoehe="var(--kk-hoehe)" rand={0.01} onTipp={schneller}
+              label={`Luftraum: Drohne 1 startet bei ${vecText(r.A)}, Drohne 2 bei ${vecText(zeigeStart)}`} ersatz={<Plan2D d={daten} />} />
+            <div className="kk-uhr" aria-hidden="true">t = {zahlT(Math.round(stand.tau * 10) / 10)} s</div>
+            <div className="kk-warnung" role="status">
+              {kracht ? <span className="krach">Gefangen!</span> : nah ? <span>Beinahe! Abstand {zahlT(Math.round(dist * 10) / 10)}</span> : null}
+            </div>
+            {zeitlupe && <div className="kk-zeitlupe" aria-hidden="true">Zeitlupe</div>}
+            {stand.fliegt && (
+              <button type="button" className="kk-schneller" onClick={schneller}><FastForward size={20} aria-hidden="true" /> Schneller</button>
+            )}
+            {stand.geflogen && !stand.fliegt && (
+              <div className="kk-zeit">
+                <button type="button" className="kk-nochmal" disabled={lauf.wartet && !lauf.vorbei} aria-label="Flug noch einmal ansehen"
+                  onClick={() => fliege(stand.geflogen!, () => undefined, {}, true)}><RotateCcw size={20} aria-hidden="true" /></button>
+                <input type="range" min={0} max={ende} step={0.1} value={stand.tau} aria-label="Zeit verschieben"
+                  onChange={(e) => aendere({ tau: Number(e.target.value) })} />
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="kk-pult">
+          <Formeln r={r} schritt={schritt} />
+          <Rueckmeldung r={lauf} />
+          {schritt === "urteil" ? (
+            <>
+              <Zahlen felder={urteilFelder(r)}
+                werte={stand.werte} aktiv={stand.aktiv} gesperrt={gesperrt} setze={setze} waehle={(aktiv) => aendere({ aktiv })} />
+              <div className="kk-wahl">
+                <button type="button" className="button kk-urteil" disabled={gesperrt} onClick={() => entscheide("treffen")}>Sie treffen sich</button>
+                <button type="button" className="button kk-urteil" disabled={gesperrt} onClick={() => entscheide("verpasst")}>{r.stufe === 1 ? "Sie verpassen sich" : "Nur die Bahnen kreuzen sich"}</button>
+                {r.stufe === 2 && <button type="button" className="button kk-urteil" disabled={gesperrt} onClick={() => entscheide("nie")}>Die Bahnen treffen sich nie</button>}
+              </div>
+            </>
+          ) : (
+            <>
+              <Zahlen felder={fix!.felder} vektor={fix!.vektor} werte={stand.werte} aktiv={stand.aktiv} gesperrt={gesperrt}
+                setze={setze} waehle={(aktiv) => aendere({ aktiv })} enter={starte} />
+              <button type="button" className="button primary big kk-los" disabled={gesperrt || !voll} onClick={starte}><Play size={20} aria-hidden="true" /> Flug starten</button>
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

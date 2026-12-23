@@ -9,7 +9,10 @@ export type KStufe = 1 | 2 | 3;
 export const NIVEAUS = [90, 95, 99] as const;
 export type Niveau = (typeof NIVEAUS)[number];
 export const Z: Record<Niveau, number> = { 90: 1.645, 95: 1.96, 99: 2.576 };
-export const N_LISTE = [100, 150, 200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 900, 1000, 1200, 1500, 2000];
+/** Stichprobenumfang: jede ganze Zahl in diesem Bereich lässt sich bestellen */
+export const N_MIN = 50;
+export const N_MAX = 5000;
+export const N_START = 100;
 export const KONF_RUNDEN = 4;
 export const KONF_FEHLER = 2;
 export const KONF_LAUF = 50;
@@ -27,22 +30,22 @@ export interface KRunde {
   niveauFest: Niveau | null;
   /** größte erlaubte halbe Breite (Anteil, 0,05 = ± 5 Prozentpunkte) */
   ziel: number;
-  /** kleinster Stichprobenumfang aus der Liste, der genügt */
+  /** kleinster Stichprobenumfang, der genügt */
   nMin: number;
 }
 
 export const halbeBreite = (niveau: Niveau, n: number, p: number) => Z[niveau] * Math.sqrt((p * (1 - p)) / n);
 
-/** kleinstes n der Liste, bei dem mit einem erlaubten Niveau die halbe Breite höchstens `ziel` ist */
+/** kleinstes n, bei dem mit dem kleinsten erlaubten Niveau die halbe Breite höchstens `ziel` ist */
 export function kleinstesN(pPlan: number, niveauMin: Niveau, ziel: number, fest: Niveau | null): number | null {
-  for (const n of N_LISTE) {
-    for (const nv of NIVEAUS) {
-      if (fest != null && nv !== fest) continue;
-      if (nv >= niveauMin && halbeBreite(nv, n, pPlan) <= ziel + 1e-12) return n;
-    }
-  }
-  return null;
+  const nv = fest ?? niveauMin;
+  if (nv < niveauMin) return null;
+  const n = Math.max(N_MIN, Math.ceil((Z[nv] / ziel) ** 2 * pPlan * (1 - pPlan) - 1e-9));
+  return n <= N_MAX ? n : null;
 }
+
+/** Bis hierhin gilt ein Plan als richtig: 1 % Spielraum für gerundete z-Werte (2,58 statt 2,576) */
+export const grenzeN = (nMin: number) => Math.ceil(nMin * 1.01);
 
 const prozent = (x: number) => String(Math.round(x * 1000) / 10).replace(".", ",") + " %";
 
@@ -73,7 +76,7 @@ export type KPruefung = { art: "ok" } | { art: "niveau" | "breit" | "billiger" }
 export function pruefeKonf(r: KRunde, niveau: Niveau, n: number): KPruefung {
   if (niveau < r.niveauMin) return { art: "niveau" };
   if (halbeBreite(niveau, n, r.pPlan) > r.ziel + 1e-12) return { art: "breit" };
-  if (n > r.nMin) return { art: "billiger" };
+  if (n > grenzeN(r.nMin)) return { art: "billiger" };
   return { art: "ok" };
 }
 

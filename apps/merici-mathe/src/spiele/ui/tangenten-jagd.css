@@ -1,27 +1,86 @@
 /* Tangenten-Jagd (TangentenJagd.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
 .tjagd { display: flex; flex-direction: column; gap: 12px; }
 .tj-bereich { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
-.tj-plot { flex: 1 1 380px; min-width: 0; max-width: 640px; }
-.tj-steuer { flex: 1 1 280px; min-width: 0; max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
+.tj-plot.sm-brett { flex: 0 1 auto; width: auto; min-width: 0; max-width: 100%; margin-inline: auto; }
+.tj-seite { flex: 1 1 290px; min-width: 0; max-width: 460px; margin-inline: auto; display: flex; flex-direction: column; gap: 12px; }
+.tj-steuer { display: flex; flex-direction: column; gap: 10px; }
 .tj-term { font-size: 1.4rem; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); min-height: 3.2rem; display: flex; align-items: center; }
 .tj-stell { display: flex; align-items: center; gap: 8px; }
 .tj-knopf { min-width: 56px; min-height: 56px; padding: 0; justify-content: center; }
-.tj-zahl { width: 6em; min-height: 56px; font-size: 1.4rem; text-align: center; font-variant-numeric: tabular-nums; padding: 4px 8px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
+.tj-zahl { width: 4.5em; min-width: 0; min-height: 56px; font-size: 1.4rem; text-align: center; font-variant-numeric: tabular-nums; padding: 4px 8px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
 .tj-tabelle { border-collapse: collapse; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
 .tj-tabelle th, .tj-tabelle td { border: 1.5px solid var(--line-strong); padding: 8px 16px; text-align: right; }
 .tj-tabelle th { background: var(--accent-soft); font-weight: 700; text-align: left; }
 
-.tj-svg { width: 100%; height: auto; max-height: 74vh; display: block; }
-.tj-feld { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
-.tj-gitter { stroke: var(--line); stroke-width: 1; }
-.tj-achse { stroke: var(--ink); stroke-width: 1.6; }
-.tj-tick { fill: var(--muted); font-size: 13px; }
-.tj-kurve { fill: none; stroke: var(--chart); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+/* Breite aus der erlaubten Höhe, damit neben dem Diagramm kein leerer Rand steht */
+.tj-svg { width: min(100%, 90vw, calc(max(360px, 100dvh - 320px) * var(--seiten))); height: auto; display: block; background: #0c1230; border-radius: 14px; }
+.tj-plot .tj-svg { width: min(90vw, 620px, calc(max(360px, 100dvh - 320px) * var(--seiten))); }
+.tj-feld { fill: #111a3f; stroke: #46548c; stroke-width: 1.5; }
+.tj-gitter { stroke: #2b376b; stroke-width: 1; }
+.tj-achse { stroke: #e4e9ff; stroke-width: 1.6; }
+.tj-tick { fill: #e4e9ff; font-size: 20px; font-weight: 600; paint-order: stroke; stroke: #111a3f; stroke-width: 4px; }
+.tj-kurve { fill: none; stroke: #5eead4; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 .tj-gerade { stroke-linecap: round; fill: none; }
-.tj-gerade.vorschau { stroke: var(--accent-strong); stroke-width: 3; stroke-dasharray: 8 6; }
-.tj-gerade.treffer { stroke: var(--star); stroke-width: 4; }
+.tj-gerade.treffer { stroke: #ffd34d; stroke-width: 4; }
 .tj-gerade.daneben { stroke: var(--bad, #d64545); stroke-width: 3.5; }
-.tj-punkt { fill: var(--surface); stroke: var(--ink); stroke-width: 2.5; }
-.tj-ziel.aktuell .tj-punkt { fill: var(--accent-2); }
-.tj-ziel.erledigt .tj-punkt { fill: var(--star); }
-.tj-name { fill: var(--ink); font-size: 16px; font-weight: 800; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.tj-punkt { fill: #111a3f; stroke: #fff; stroke-width: 2.5; }
+.tj-ziel.aktuell .tj-punkt { fill: #ff8a5c; }
+.tj-ziel.erledigt .tj-punkt { fill: #ffd34d; }
+.tj-name { fill: #fff; font-size: 24px; font-weight: 800; paint-order: stroke; stroke: #0c1230; stroke-width: 4px; stroke-linejoin: round; }
+.tj-sterne circle { fill: #fff; opacity: .55; animation: tj-funkel 3.5s ease-in-out infinite; }
+@keyframes tj-funkel { 50% { opacity: .1; } }
+.tj-dunst { fill: #3c4a8c; opacity: .42; }
+.tj-schwade { animation: tj-zieh 7s ease-in-out infinite alternate; }
+@keyframes tj-zieh { to { translate: 34px -10px; } }
+.tj-riss { transform-box: fill-box; transform-origin: center; animation: tj-riss .9s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes tj-riss { from { scale: 0; } }
+.tj-wertung { list-style: none; margin: 0; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; gap: 8px; }
+.tj-wertung li { display: grid; grid-template-columns: 1.4em minmax(0, 1fr) 5em; align-items: center; gap: 8px; }
+.tj-wertung li.jetzt b { color: var(--accent-strong); text-decoration: underline; }
+.tj-balken { height: 14px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line-strong); overflow: hidden; }
+.tj-balken i { display: block; height: 100%; background: #ffc933; transition: width .6s ease-out; }
+.tj-zahlp { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tj-hinweis { margin: 0; color: var(--muted); font-size: .95rem; }
+.tj-laser .tj-gerade { stroke-dasharray: 1; animation: tj-schuss .5s ease-out both; }
+@keyframes tj-schuss { from { stroke-dashoffset: 1; } }
+.tj-laser.daneben .tj-gerade { animation: tj-schuss .5s ease-out both, tj-verpufft 2.4s ease-in .6s both; }
+@keyframes tj-verpufft { to { opacity: .4; } }
+.tj-knall { fill: none; stroke: #ffd34d; stroke-width: 4; transform-box: fill-box; transform-origin: center; animation: tj-knall .9s ease-out .2s both; }
+@keyframes tj-knall { from { opacity: 1; transform: scale(.4); } to { opacity: 0; transform: scale(4); } }
+@media (prefers-reduced-motion: reduce) { .tj-laser *, .tj-knall, .tj-riss, .tj-schwade, .tj-sterne circle, .tj-scheibe * { animation: none !important; } .tj-knall { opacity: 0; } }
+
+/* Cockpit: Diagramm und Bedienung auf einer Nachtfläche, in hell und dunkel gleich */
+.tj-bereich { --surface: #1a2355; --surface-2: #222d66; --ink: #eef1ff; --muted: #b4bde8; --line: #34407a; --line-strong: #6271b8; --accent-soft: #26326e; --accent-strong: #a9bcff;
+  flex-wrap: nowrap; align-items: stretch; background: #0c1230; color: var(--ink); border-radius: 16px; padding: 10px; gap: 12px; }
+.tj-seite { flex: 1 1 260px; justify-content: center; gap: 10px; }
+.tj-bereich .button { background: #26326e; color: #eef1ff; border: 1.5px solid #6271b8; }
+.tj-plot.sm-brett { background: transparent; border: 0; padding: 0; box-shadow: none; display: flex; align-items: center; }
+.tj-plot .tj-svg { width: min(60vw, 660px, calc(max(340px, 100dvh - 340px) * var(--seiten))); }
+.tj-svg.drehbar { touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.tj-kanone line { stroke: #e9d5ff; stroke-width: 12; stroke-linecap: round; }
+.tj-kanone circle { fill: rgb(233 213 255 / .18); stroke: #e9d5ff; stroke-width: 2.5; stroke-dasharray: 5 4; }
+.tj-kugel.treffer { fill: #fff3c2; filter: drop-shadow(0 0 8px #ffd34d); }
+.tj-kugel.daneben { fill: #ffb0a6; opacity: .7; }
+.tj-scheibe { margin: 0; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.tj-scheibe svg { width: 120px; height: 120px; flex: none; }
+.tj-scheibe figcaption { font-weight: 800; font-size: 1.15rem; min-width: 4.5em; }
+.tj-scheibe .aussen { fill: #222d66; stroke: #6271b8; stroke-width: 2; }
+.tj-scheibe .silber { fill: #7c86ad; }
+.tj-scheibe .ring { fill: #c9cfe6; }
+.tj-scheibe .gold { fill: #ffd34d; }
+.tj-scheibe .kreuz { stroke: #0c1230; stroke-width: 1; opacity: .5; }
+.tj-scheibe .einschlag circle { fill: #e2503a; stroke: #fff; stroke-width: 2.5; }
+.tj-scheibe .einschlag.ok circle { fill: #1d9e5a; }
+.tj-scheibe .einschlag circle { animation: tj-einschlag .45s cubic-bezier(.2, 1.8, .4, 1) .35s both; }
+@keyframes tj-einschlag { from { scale: 3; opacity: 0; } }
+@media (orientation: portrait) {
+  .tj-bereich { flex-direction: column; }
+  .tj-seite { flex: none; max-width: 100%; width: 100%; }
+  .tj-plot .tj-svg { width: min(100%, 90vw); }
+}
+@media (orientation: portrait) {
+  .tj-plot.sm-brett { width: 100%; justify-content: center; margin: 0; }
+  .tj-plot .tj-svg { width: min(720px, 100%, calc(48dvh * var(--seiten))); }
+}
+.tj-kugel { animation: tj-kugel-weg .15s linear .75s forwards; }
+@keyframes tj-kugel-weg { to { opacity: 0; } }

@@ -1,0 +1,6 @@
+/* Telefon: Zähler und Zeigerkarte stehen untereinander in voller Höhe (sonst schiebt die Zeigerkarte die Zähler auf null zusammen); die Anzeige rollt. */
+@media (max-width: 600px) {
+  .sim-labor[data-anzeige-braucht] .sim-panel.mz { flex: none; height: max-content; grid-template-rows: none; grid-auto-rows: max-content; }
+  .sim-labor[data-anzeige-braucht] .sim-panel.mz > .sp-karte { overflow: visible; min-height: max-content; }
+  .sim-labor[data-anzeige-braucht] .sim-panel.mz > .sp-karte > svg.sp-svg { flex: none; height: auto; min-height: 0; }
+}

@@ -1,4 +1,4 @@
-// Rechteckspule für die 3D-Szenen (Plan: docs/physik/plan/3D-REALISMUS.md, Baustein B3, Punkt 3): Leiterschleife und Drehspule im Generator.
+// Rechteckspule für die 3D-Szenen, Baustein B3, Punkt 3: Leiterschleife und Drehspule im Generator.
 // Der Draht läuft als geschlossene, an den Ecken verrundete Kurve (CatmullRomCurve3, closed). Jede Windung ist ein TubeGeometry,
 // alle Windungen zusammen werden zu einem einzigen Mesh zusammengeführt (ein Draw Call statt 4 × N Quader).
 // Lage: Die Windungsebene ist die xz-Ebene (Seite `breite` entlang x, Seite `tiefe` entlang z), die Windungen liegen in Richtung y übereinander

@@ -445,64 +445,64 @@ export const klasse8: Book = {
           "blocks": [
             {
               "id": "knobel-gl-bruchsumme",
-              "title": "Ein Drittel und ein Viertel",
-              "description": "Aus einem Text über Bruchteile einer Zahl eine Gleichung aufstellen, mit dem Hauptnenner lösen und überlegen, was geschieht, wenn die rechte Seite doppelt so groß wird.",
+              "title": "Das Rätsel vom Grabstein",
+              "description": "Aus einem Rätsel über Lebensabschnitte (Bruchteile und Jahre) das Alter finden, mit Gleichung oder Teilbarkeit. Zuerst schätzen, am Ende einen verwitterten Stein enträtseln, dessen letzte Jahre fehlen.",
               "coverage": "new",
               "levels": {
-                "1": "Summe zweier Bruchteile",
-                "2": "Unterschied zweier Bruchteile",
-                "3": "zwei Bruchteile und eine feste Zahl ergeben die Zahl selbst"
+                "1": "zwei Bruchteile und ein Rest",
+                "2": "drei Bruchteile und ein Rest",
+                "3": "Diophant mit Sohn, dazu ein verwitterter Stein (Quadratzahl)"
               },
-              "typeHint": "Gleichungslücke (Gleichung aufstellen), Zahlenlücken",
+              "typeHint": "Auswahl ohne Wertung (Vermutung), Zahlenlücken (mit Bedingung)",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-gl-parameter",
-              "title": "Der Parameter a",
-              "description": "Eine Gleichung mit einer zweiten Zahl a untersuchen: für welche a gibt es keine, genau eine oder unendlich viele Lösungen? Mehrere Zahlen a nennen und die Begründung wählen.",
+              "title": "Die unlösbare Gleichung",
+              "description": "Die Zahl a so wählen, dass die Gleichung sabotiert wird: erst vermuten, dann mit zwei Geraden und Regler ausprobieren und begründen, wann es keine Lösung gibt.",
               "coverage": "new",
               "levels": {
-                "1": "3x + a = 3x + 5, keine oder unendlich viele Lösungen",
-                "2": "3x + 5 = a · x + 5, genau eine oder unendlich viele",
-                "3": "a · (x + 2) = 3 · (x + 2), eine Lösung für jedes a"
+                "1": "a · x + q: genau ein a sabotiert (Parallelen)",
+                "2": "a · (x − k) + b: Drehung um einen Punkt, Sabotage nur mit zweiter Zahl",
+                "3": "wie Stufe 2 mit Klammern auf beiden Seiten"
               },
-              "typeHint": "Zahlenlücken mit Bedingung (verschiedene Werte für a), Auswahl der Begründung",
+              "typeHint": "Vermutung, Regler am Graphen, Zahlenlücken mit Bedingung, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-gl-saft",
               "title": "Saft und Wasser",
-              "description": "Die passende Verhältnisgleichung zu einem Mischungsverhältnis wählen, fehlende Mengen berechnen und den Saft für eine feste Menge Mischung bestimmen. Zum Schluss: Mischungen vergleichen oder Wasser nachgießen (rückwärts denken).",
+              "description": "Erst vermuten, welches Glas stärker schmeckt, dann mit gleich großen Kannen prüfen und Wasser nachgießen. Stufe 3: das Löffelrätsel (mehr Wasser im Saft oder mehr Saft im Wasser?).",
               "coverage": "new",
               "levels": {
-                "1": "ganze Liter",
-                "2": "halbe Liter, Dezimalzahlen",
-                "3": "gegeben ist das Wasser, gesucht der Saft"
+                "1": "beide Gläser haben gleich viel mehr Wasser als Saft",
+                "2": "verschiedene Verhältnisse",
+                "3": "Löffelrätsel"
               },
-              "typeHint": "Auswahl der Verhältnisgleichung, Zahlenlücken mit Einheit",
+              "typeHint": "Vermutung, Zahlenlücken mit Einheit, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-gl-aufholjagd",
-              "title": "Aufholjagd",
-              "description": "Eine Radfahrerin startet vor dem Verfolger. Gleichung aufstellen, lösen, den Ort des Einholens bestimmen und die Probe machen. Zum Schluss umgekehrt: Welcher Vorsprung gehört zu einer anderen Fahrzeit?",
+              "title": "Die rastlose Fliege",
+              "description": "Eine Fliege oder ein Hund pendelt zwischen zwei Radfahrern. Aha: Es zählt nur die Zeit. Gleichung für das Treffen oder Einholen, Weg-Zeit-Diagramm.",
               "coverage": "new",
               "levels": {
-                "1": "Vorsprung in ganzen Stunden",
-                "2": "Vorsprung in halben Stunden",
-                "3": "Vorsprung in Minuten, am Ende die Frage, ob vor dem Ziel eingeholt wird"
+                "1": "zwei Räder fahren aufeinander zu, Fliege dazwischen",
+                "2": "Verfolgung mit Hund, Treffpunkt im Diagramm setzen",
+                "3": "aus dem Weg des Hundes auf den Vorsprung schließen"
               },
-              "typeHint": "Gleichungslücke (Gleichung aufstellen), Zahlenlücken mit Einheit",
+              "typeHint": "Vermutung, Zahlenlücken mit Einheit, Punkt im Diagramm",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-gleichung-memory",
               "title": "Spiel: Gleichungs-Memory",
-              "description": "Eine Gleichung, vier Gesichter: Aufgabe, Waage, Gleichung und Lösung. Finde die Vierergruppen.",
+              "description": "Eine Gleichung, vier Gesichter: Aufgabe, Waage, Gleichung und Lösung. Jede Vierergruppe öffnet ein Schloss der Schatztruhe.",
               "coverage": "new",
               "levels": {
                 "1": "4 einfache Gleichungen mit Waage",
@@ -1154,49 +1154,49 @@ export const klasse8: Book = {
             {
               "id": "knobel-fl-spitze",
               "title": "Gleiche Fläche, andere Gestalt",
-              "description": "Die Höhe einer Dreiecksspitze bestimmen, zwei verschiedene Spitzen mit gleicher Fläche setzen und begründen, was beim Verschieben gleich bleibt.",
+              "description": "Drei verschiedene Spitzen mit gleicher Dreiecksfläche setzen, die Form aller Spitzen finden und das Dreieck mit Schnitten durch eine Ecke in passende Teile teilen.",
               "coverage": "new",
               "levels": {
-                "1": "waagerechte Grundseite",
-                "2": "senkrechte Grundseite",
-                "3": "schräge Grundseite, die Fläche selbst bestimmen und parallel verschieben"
+                "1": "waagerechte Seite, in Drittel teilen",
+                "2": "senkrechte Seite, ein Stück dreimal so groß",
+                "3": "schräge Seite, Fläche selbst bestimmen, in Drittel teilen"
               },
-              "typeHint": "Zahlenlücke, Punkte setzen (auf der Linie gleicher Höhe), Auswahl der Begründung",
+              "typeHint": "Punkte setzen, Auswahl der Form",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-fl-wuerfel",
-              "title": "Würfel wachsen",
-              "description": "Oberfläche und Volumen in einer Tabelle bestimmen und herausfinden, was bei verdoppelter oder verdreifachter Kante passiert. Zum Schluss rückwärts: Aus dem Volumenfaktor die Kante finden.",
+              "title": "Doppelt so schwer, wie groß?",
+              "description": "Schokowürfel und Schokofiguren: erst vermuten, wie die Masse mit der Größe wächst, dann rückwärts von der Masse auf die Länge schließen.",
               "coverage": "new",
               "levels": {
-                "1": "Würfel, Kante verdoppeln",
-                "2": "Würfel, Kante verdreifachen",
-                "3": "Quader, alle Kanten oder nur die Höhe verdoppeln"
+                "1": "Würfel mit doppelter Kante",
+                "2": "Würfel mit dreifacher Kante",
+                "3": "Figur doppelt so schwer, wie hoch (mit Taschenrechner)"
               },
-              "typeHint": "Tabelle mit Zahlenlücken, Zahlenlücken, Auswahl der Begründung",
+              "typeHint": "Vermutung, 3D-Würfel, Zahlenlücken",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-fl-pick",
               "title": "Die Formel von Pick",
-              "description": "Aus Tabellen mit Randpunkten, Innenpunkten und Fläche die Formel A = i + r/2 − 1 entdecken und an einem Vieleck auf dem Gitter prüfen. Zum Schluss: mehrere Möglichkeiten für Rand- und Innenpunkte zu einer Fläche nennen.",
+              "description": "An gezeichneten Vielecken Randpunkte und Innenpunkte zählen, die Formel A = i + r/2 − 1 entdecken, prüfen und am Geobrett ein Dreieck passend setzen.",
               "coverage": "new",
               "levels": {
-                "1": "Rechtecke und L-Formen",
+                "1": "L-Formen, mindestens ein Innenpunkt",
                 "2": "Dreiecke mit schrägen Seiten",
-                "3": "Vierecke, dazu Innenpunkte aus Fläche und Rand zurückrechnen"
+                "3": "Vierecke, Geobrett mit schräger Seite"
               },
-              "typeHint": "Tabelle mit Zahlenlücken, Termlücke, Zählen am Gitter",
+              "typeHint": "Tabellen mit Figuren, Termlücke, Zählen, Punkt setzen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-dreiecks-landnahme",
               "title": "Spiel: Dreiecks-Landnahme",
-              "description": "Auf einem Gitter nehmen zwei abwechselnd Land: ein Dreieck mit Ecken auf Gitterpunkten. Wer ein Dreieck setzt, muss dessen Flächeninhalt richtig eintippen, sonst verfällt der Zug. Dreiecke haben 2 bis 8 Kästchen. Wer mehr als die Hälfte des Gitters (33 Kästchen) hat, gewinnt.",
+              "description": "Auf einem Gitter nehmen zwei abwechselnd Land: ein Dreieck mit Ecken auf Gitterpunkten. Wer ein Dreieck setzt, muss dessen Flächeninhalt richtig eintippen, sonst verfällt der Zug. Dreiecke haben 2 bis 8 Kästchen, und jede Größe darf man nur einmal nehmen. Jedes Kästchen ist ein Punkt, dazu kommen Schätze auf der Insel und ein Bonus für richtige Flächen in Folge. Wer zuerst 40 Punkte hat, gewinnt.",
               "coverage": "new",
               "levels": {
                 "1": "Dreiecke mit waagerechter Seite (Variante „Mit waagerechter Seite“, App-Gegner probiert)",
@@ -2175,49 +2175,49 @@ export const klasse8: Book = {
             {
               "id": "knobel-term-zauber",
               "title": "Der Zahlenzauber",
-              "description": "Mit einer gedachten Zahl rechnen, die Schritte als Terme mit n aufschreiben und begründen, warum immer dasselbe herauskommt.",
+              "description": "Die App errät das Ergebnis, das Kind entzaubert den Trick mit Termen und erfindet die fehlende Zahl für einen eigenen Trick.",
               "coverage": "new",
               "levels": {
-                "1": "Ergebnis immer 0",
-                "2": "Ergebnis immer eine feste Zahl",
-                "3": "Zauber mit Quadraten und dem Produkt zweier Klammern"
+                "1": "Ergebnis 3 bis 9, eigener Trick: eine Zahl fehlt",
+                "2": "Ergebnis 4 bis 15, eigener Trick: erste Zahl fehlt",
+                "3": "Quadratzauber: zwei Zahlen finden"
               },
-              "typeHint": "Tabelle mit Zahlenlücken, Tabelle mit Termlücken, Auswahl der Begründung",
+              "typeHint": "Vermutung, Termlücken, Auswahl der Begründung, Zahlenpaar",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-term-quadrate",
-              "title": "Quadrate auf Fünf",
-              "description": "Ein Muster bei den Quadraten von 15, 25, 35 … entdecken, nutzen und mit einem Term begründen; Produkte um eine Mitte mit m² − d².",
+              "title": "Die Rechenwette",
+              "description": "Quadrate auf 5 und Produkte um eine Mitte im Kopf rechnen und mit Flächenbildern erklären.",
               "coverage": "new",
               "levels": {
-                "1": "Muster entdecken und nutzen",
-                "2": "mit (10n + 5)² begründen",
-                "3": "Produkte (m − d)(m + d) im Kopf, Term m² − d²"
+                "1": "Muster finden, nutzen und am Bild sehen",
+                "2": "Muster nutzen, Bild, (10n + 5)² und 100 · n(n + 1)",
+                "3": "(m − d)(m + d) am Bild, rückwärts zerlegen"
               },
-              "typeHint": "Tabelle mit Zahlenlücken, Termlücke (ausmultiplizieren), Auswahl der Begründung",
+              "typeHint": "Zahlenlücken, Flächenbild, Termlücken",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-term-beet",
               "title": "Der Weg ums Beet",
-              "description": "Den Term für die Fläche eines Wegs um ein Beet aufstellen, vereinfachen und einsetzen. Zum Schluss ein Gegenbeispiel: Doppelte Breite oder doppeltes Beet, doppelte Wegfläche?",
+              "description": "Ist der Unterschied zwischen Außen- und Innenrand beim kleinen Beet oder beim großen Platz größer? Danach die Wegfläche als Term und rückwärts die Beetbreite.",
               "coverage": "new",
               "levels": {
                 "1": "quadratisches Beet, Weg ringsum",
                 "2": "Beet an der Hauswand, Weg an drei Seiten",
                 "3": "rechteckiges Beet, Weg ringsum"
               },
-              "typeHint": "Termlücken (aufstellen, vereinfachen), Zahlenlücke mit Einheit",
+              "typeHint": "Vermutung, Zahlenlücken, Termlücke, Gleichung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-term-domino",
               "title": "Spiel: Term-Domino",
-              "description": "Lege gleichwertige Terme zu einer Kette, die sich schließt (3(x + 4) und 3x + 12, (x + 3)² und x² + 6x + 9). Steine, die fast passen, sind „fast gleich“, zum Beispiel x² + 9 statt (x + 3)².",
+              "description": "Lege gleichwertige Terme zu einer Kette (3(x + 4) und 3x + 12, (x + 3)² und x² + 6x + 9), bis die Rakete startet. Ab Stufe 2 ist die Kette ein Ring mit zwei Enden. Fangsteine sind „fast gleich“, zum Beispiel x² + 9 statt (x + 3)².",
               "coverage": "new",
               "levels": {
                 "1": "Kette aus 6 Steinen, eine Klammer ausmultiplizieren und ausklammern, 1 Stein, der fast passt",
@@ -2736,50 +2736,50 @@ export const klasse8: Book = {
           "blocks": [
             {
               "id": "knobel-lin-bedingung",
-              "title": "Geraden mit Bedingung",
-              "description": "Eine Gerade durch einen festen Punkt soll die x-Achse in einem Bereich schneiden. Stellen und Steigungen nennen, die passen, und begründen, warum die Steigung flacher wird.",
+              "title": "Torschuss mit Geraden",
+              "description": "Von einem Punkt auf der y-Achse ins Tor schießen: passende Steigungen finden, die Pfosten treffen und untersuchen, was mit den Steigungen passiert, wenn das Tor doppelt so weit und breit ist. In Stufe 3 muss der Ball zusätzlich durch ein Loch in der Mauer.",
               "coverage": "new",
               "levels": {
-                "1": "Grenz-Steigungen ganzzahlig",
-                "2": "Grenz-Steigungen als Dezimalzahlen",
-                "3": "auch negative y-Achsenabschnitte und Stellen links der y-Achse"
+                "1": "ganzzahlige Pfosten-Steigungen, altes und doppelt so weites Tor",
+                "2": "Pfosten-Steigungen als Dezimalzahlen",
+                "3": "Mauer mit Loch und Tor zugleich, Schatten des Tors auf der Mauer"
               },
-              "typeHint": "Zahlenlücken mit Bedingung (mehrere Antworten möglich), Zahlenlücken, Auswahl der Begründung",
+              "typeHint": "Zahlenlücken mit Bedingung (mehrere Antworten möglich), Vermutung, Zahlenlücken, Koordinatensystem",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-lin-ausreisser",
               "title": "Welcher Punkt gehört nicht dazu?",
-              "description": "Fünf Punkte stehen in einer Tabelle, vier liegen auf einer Geraden. Den falschen Punkt über die Steigungen finden, die Gleichung aufschreiben und einen neuen Punkt auf die Gerade setzen.",
+              "description": "Ein Messgerät hat sich verlesen: den falschen Punkt finden und reparieren, die Gerade aufschreiben und knobeln, wie viele Messpunkte man mindestens braucht, um den Fehler sicher zu finden.",
               "coverage": "new",
               "levels": {
-                "1": "ganzzahlige Steigung, x-Werte nebeneinander",
-                "2": "auch negative und halbe Steigungen",
-                "3": "x-Werte mit Lücken, Steigungen mit Bruch"
+                "1": "5 Punkte, ganzzahlige Steigung, ein falscher y-Wert",
+                "2": "6 Punkte, auch negative und halbe Steigungen",
+                "3": "falscher x- oder y-Wert mit zwei Reparaturen, auch zwei Fehler"
               },
-              "typeHint": "Auswahl, Zahlenlücke, Termlücke, Punkt setzen (auf die Gerade)",
+              "typeHint": "Auswahl im Text, Zahlenlücken, Termlücke",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-lin-tarife",
-              "title": "Zwei Handytarife",
-              "description": "Kostenfunktionen aufstellen, die Schnittstelle bestimmen und entscheiden, welcher Tarif wann günstiger ist. Zum Schluss rückwärts: Welche feste Gebühr lässt die Tarife bei vorgegebenen Minuten gleich kosten?",
+              "title": "Die Karte, die keiner braucht",
+              "description": "Drei Karten der Kletterhalle: vermuten, welche nie die billigste ist, mit Zahlen und Graph prüfen und die Karte durch einen neuen Preis retten.",
               "coverage": "new",
               "levels": {
-                "1": "Grundgebühr gegen reinen Minutenpreis",
-                "2": "beide Tarife mit Grundgebühr",
-                "3": "Flatrate gegen Minutenpreis, ab wie vielen ganzen Minuten günstiger"
+                "1": "Kosten vergleichen, Beitrag für den Treffpunkt aller drei Karten",
+                "2": "neuen Jahresbeitrag frei wählen (mehrere richtig)",
+                "3": "neuen Preis je Besuch frei wählen (mehrere richtig)"
               },
-              "typeHint": "Termlücken, Zahlenlücken, Auswahl im Text",
+              "typeHint": "Vermutung, Tabelle, Zahlenlücken mit Bedingung, Koordinatensystem mit Graphen",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-lin-laser",
               "title": "Spiel: Laser-Rätsel",
-              "description": "Stelle Steigung m und y-Achsenabschnitt b einer Geraden ein und feuere den Laser, bis er die Sterne im Koordinatensystem trifft. Zuerst mit Vorschau, dann aus zwei Sternen berechnet, am Ende mit Wand.",
+              "description": "Stelle Steigung m und y-Achsenabschnitt b ein, drehe die Laserkanone und sprenge die Kristallsterne im Koordinatensystem. Zuerst mit Vorschau, dann aus zwei Sternen berechnet, am Ende mit Schutzwänden.",
               "coverage": "new",
               "levels": {},
               "typeHint": "Spiel (Parameter mit Plus/Minus und Zahlfeld einstellen, Treffer im Koordinatensystem), allein am Tablet",
@@ -3190,71 +3190,71 @@ export const klasse8: Book = {
           "blocks": [
             {
               "id": "knobel-lgs-zahlen",
-              "title": "Zwei Zahlen gesucht",
-              "description": "Zwei Zahlen aus Bedingungen finden, das System aufstellen und das passende Verfahren begründen.",
+              "title": "Zahlendreieck und Zahlenviereck",
+              "description": "Verdeckte Zahlen in den Ecken finden, wenn auf den Seiten ihre Summen stehen. Warum geht das beim Dreieck eindeutig und beim Viereck nicht?",
               "coverage": "new",
               "levels": {
-                "1": "Summe und Differenz, erst Probieren in der Tabelle",
-                "2": "Summe und Vielfaches",
-                "3": "Doppeltes der ersten plus zweite Zahl und Differenz"
+                "1": "Dreieck, Summe aller Ecken mit einem Trick",
+                "2": "Dreieck und Viereck mit mehreren Lösungen",
+                "3": "fehlende Seite im Viereck bestimmen und Lösungen zählen"
               },
-              "typeHint": "Tabelle mit Zahlenlücken, Gleichungslücken (aufstellen), Zahlenlücken, Auswahl der Begründung",
+              "typeHint": "Skizze, Zahlenlücken, Tabelle, Vermutung, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-lgs-huehner",
               "title": "Hühner und Kaninchen",
-              "description": "Aus der Zahl der Tiere und der Beine ein System aufstellen, lösen und prüfen, ob eine Behauptung überhaupt stimmen kann.",
+              "description": "Tiere und Beine erst mit einem Trick ohne x und y knobeln, dann sehen, dass das Gleichungssystem genau diesen Trick rechnet. In Stufe 1 und 2 zum Schluss: Welche Beinzahlen sind überhaupt möglich?",
               "coverage": "new",
               "levels": {
-                "1": "Tiere und Beine, eine ungerade Beinzahl ist unmöglich",
-                "2": "Fahrräder und Dreiräder, zu viele Räder sind unmöglich",
-                "3": "drei Behauptungen über Tiere und Beine prüfen"
+                "1": "Tiere mit 2 und 4 Beinen, Trick und Gleichungen",
+                "2": "Fahrräder und Dreiräder",
+                "3": "mit Spinnen, mögliche Herden zählen"
               },
-              "typeHint": "Gleichungslücken (aufstellen), Zahlenlücken, Auswahl der Begründung",
+              "typeHint": "Zahlenlücken, Gleichungslücken (aufstellen), Auswahl, Denkbild als Tipp",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-lgs-sonderfall",
               "title": "Keine, eine oder unendlich viele Lösungen",
-              "description": "Gleichung II so ergänzen, dass das System keine, genau eine oder unendlich viele Lösungen hat.",
+              "description": "Ein System ohne Lösung umbauen: immer nur eine Zahl ändern, um unendlich viele Lösungen oder einen Schnittpunkt zu erzeugen, und herausfinden, was mit welcher Zahl unmöglich ist.",
               "coverage": "new",
               "levels": {
                 "1": "Gleichung II ist das Doppelte von I",
-                "2": "Vielfache wie 3, −2 oder −1, auch negative Zahlen",
-                "3": "Zahl vor x und rechte Seite gemeinsam ergänzen"
+                "2": "Gleichung II ist das 2-, 3- oder 4-Fache von I, auch negative Zahlen",
+                "3": "zusätzlich die eine Zahl vor x finden, bei der es nicht genau eine Lösung gibt"
               },
-              "typeHint": "Zahlenlücken in einer Gleichung (mit Bedingung, mehrere Antworten möglich), Auswahl der Begründung",
+              "typeHint": "Punkte setzen im Koordinatensystem, Auswahl im Text, Zahlenlücken, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-lgs-mischung",
-              "title": "Saftmischung",
-              "description": "Aus zwei Säften mit verschiedenem Fruchtanteil eine Mischung herstellen: vorher schätzen, dann das System aufstellen, lösen und die Probe machen. Zum Schluss ein Grenzfall: Ist ein Anteil außerhalb der beiden Säfte mischbar?",
+              "title": "Die Goldwaage",
+              "description": "Zwei Goldlegierungen mischen: vermuten, rechnen und an der Waage selbst entdecken, wie Abstände und Massen zusammenhängen. Dann nur noch mit der Waage rechnen.",
               "coverage": "new",
               "levels": {
-                "1": "10 Liter, Säfte mit 10 % bis 80 % in Zehnerschritten",
-                "2": "20 Liter, auch 25 % und 75 %",
-                "3": "20 bis 40 Liter, Säfte mit Fruchtanteilen in Fünferschritten"
+                "1": "100 g, Anteile in Zehnerschritten",
+                "2": "100 bis 300 g, Anteile in Fünferschritten",
+                "3": "zusätzlich rückwärts den Goldanteil der Mischung bestimmen"
               },
-              "typeHint": "Auswahl der Schätzung, Gleichungslücken (aufstellen), Zahlenlücken",
+              "typeHint": "Skizze der Waage, Vermutung, Zahlenlücken, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-piratenkarte",
               "title": "Spiel: Piratenkarte",
-              "description": "Zwei Hinweise sind Gleichungen mit x und y, der Schatz liegt auf beiden Linien. Rechne für jede Gleichung zwei Punkte aus (Wertetabelle), dann wird die Linie gezeichnet. Grabe den Schatz am Schnittpunkt aus oder rechne ihn direkt. Manche Karten haben keinen oder unendlich viele Schatzplätze.",
+              "description": "Zwei Hinweise sind Gleichungen mit x und y, der Schatz liegt auf beiden Linien. Punkte ausrechnen, als Pflöcke selbst ins Gitter stecken und graben. Wer ohne Seile wettet, bekommt dreifache Münzen. Auf der Nebelkarte muss gleichgesetzt oder eingesetzt werden.",
               "coverage": "new",
               "levels": {
                 "1": "beide Hinweise als y = mx + t mit ganzen Zahlen, Schnittpunkt auf einem Gitterpunkt",
                 "2": "Steigungen mit Brüchen, Hinweise auch als ax + by = c",
                 "3": "auch Karten ohne Schatz und mit unendlich vielen Schatzplätzen"
               },
-              "typeHint": "Spiel (Wertetabelle je Gleichung, Linien werden gezeichnet, Punkt antippen oder x und y eintippen), allein am Tablet",
+              "typeHint": "Spiel (selbst berechnete Punkte ins Gitter stecken, Linien werden gespannt, am Schnittpunkt graben), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }
@@ -3565,71 +3565,71 @@ export const klasse8: Book = {
           "blocks": [
             {
               "id": "knobel-zuf-wege",
-              "title": "Wie viele Wege?",
-              "description": "Die Zahl der Möglichkeiten mit dem Baum begründen und mit Mal berechnen: Menüs, Zahlenschlösser, Passwörter.",
+              "title": "Der abgenutzte Türcode",
+              "description": "An einem Türschloss glänzen die benutzten Tasten. Wie viele Codes sind möglich? Überraschung: Weniger Tasten können mehr Codes bedeuten.",
               "coverage": "new",
               "levels": {
-                "1": "Menü aus drei Gängen und Schloss mit 3 Rädchen",
-                "2": "Schloss mit 4 Rädchen, mit und ohne Wiederholung",
-                "3": "Passwort aus Buchstaben und Ziffern"
+                "1": "3 Ziffern, 3 oder 2 glänzende Tasten",
+                "2": "4 Ziffern, 4, 3 oder 2 glänzende Tasten",
+                "3": "5 Ziffern, 2 bis 5 glänzende Tasten vergleichen"
               },
-              "typeHint": "Zahlenlücken, Auswahl der Begründung",
+              "typeHint": "Skizze Tastenfeld, Vermutung, Zahlenlücken, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-zuf-mindestens",
-              "title": "Mindestens einmal",
-              "description": "Die Wahrscheinlichkeit für „mindestens einmal“ über das Gegenereignis berechnen. Zum Schluss rückwärts: Wie viele Versuche für über 75, 90 oder 99 Prozent?",
+              "title": "Die Würfelwette",
+              "description": "Zwei Wetten, die beide „eigentlich 100 %“ versprechen: erst schätzen, dann über das Gegenteil rechnen und vergleichen. In Stufe 3 die berühmten Wetten des Chevalier de Méré.",
               "coverage": "new",
               "levels": {
-                "1": "Münze, 2 Würfe",
-                "2": "Münze, 3 Würfe, oder Würfel, 2 Würfe",
-                "3": "3 Versuche mit Würfel, Glücksrad oder Urne mit Zurücklegen"
+                "1": "Münze gegen Glücksrad: welche Wette ist besser, wie oft muss man aufholen",
+                "2": "zwei Glücksräder mit 3 und 4 Feldern",
+                "3": "4 Würfe gegen 24 Würfe mit zwei Würfeln, klein anfangen und entscheiden"
               },
-              "typeHint": "Bruchlücken, Auswahl der Begründung",
+              "typeHint": "Vermutung, Bruchlücken, Zahlenlücken, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-zuf-fair",
-              "title": "Zurücklegen macht’s fair",
-              "description": "Bei einer Urne die Gewinnchance mit und ohne Zurücklegen berechnen und entscheiden, welche Regel ein faires Spiel ergibt.",
+              "title": "Ist das fair?",
+              "description": "Zwei Kugeln aus der Urne: erst aus dem Bauch entscheiden, dann rechnen und selbst faire Urnen finden. Am Ende zeigt sich ein Zahlenmuster.",
               "coverage": "new",
               "levels": {
-                "1": "2 rote und 2 blaue Kugeln",
-                "2": "gleich viele rote und blaue Kugeln",
-                "3": "ungleiche Anzahlen, fair auch ohne Zurücklegen möglich"
+                "1": "kleine Urnen, die zweite faire Urne mit 3 roten Kugeln",
+                "2": "beide fairen Urnen mit 6 roten Kugeln",
+                "3": "beide fairen Urnen mit 10 roten Kugeln und die Reihe fortsetzen"
               },
-              "typeHint": "Bruchlücken, Auswahl im Text, Auswahl der Begründung",
+              "typeHint": "Skizze der Urne, Vermutung, Bruchlücken, Zahlenlücken mit Bedingung, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-zuf-pascal",
-              "title": "Pfade und Pascal",
-              "description": "Mit dem Pascal’schen Dreieck die Pfade zählen, die zu genau k-mal Kopf führen, und die Wahrscheinlichkeit angeben. Zum Schluss das Muster der Zeilensumme, „mindestens“ und „höchstens“.",
+              "title": "Wege zur Eisdiele",
+              "description": "Kürzeste Wege im Straßennetz zählen und dabei das Pascal’sche Dreieck selbst entdecken, eine Baustelle umgehen und die Münzwurf-Wahrscheinlichkeit bestimmen.",
               "coverage": "new",
               "levels": {
-                "1": "4 Würfe, genau 2-mal Kopf",
-                "2": "5 oder 6 Würfe",
-                "3": "6 oder 7 Würfe"
+                "1": "kleine Netze, zusammen 5 oder 6 Blöcke",
+                "2": "Netze mit zusammen 6 oder 7 Blöcken",
+                "3": "Netze mit zusammen 8 Blöcken"
               },
-              "typeHint": "Tabelle mit Zahlenlücken, Zahlenlücke, Bruchlücke, Auswahl der Begründung",
+              "typeHint": "Skizze Straßennetz, Vermutung, Tabelle mit Zahlenlücken, Zahlenlücke, Bruchlücke",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-kugelbahn-prognose",
               "title": "Spiel: Kugelbahn-Prognose",
-              "description": "Kugeln fallen durch Weichen in Fächer. Berechne mit den Pfadregeln, wie viele von n Kugeln in ein Fach fallen, und gib deine Prognose ab. Danach fallen die Kugeln und du siehst Prognose gegen Wirklichkeit.",
+              "description": "Kugeln fallen durch Weichen in Fächer. Berechne mit den Pfadregeln, wie viele von n Kugeln in ein Fach fallen. Stimmt die Rechnung, wählst du einen Fangkorb um deine Prognose und siehst dem Kugelregen zu.",
               "coverage": "new",
               "levels": {
-                "1": "fairer Weg an jeder Weiche (1/2 zu 1/2), zwei Reihen",
+                "1": "faire Weichen (1/2 zu 1/2), erst zwei, dann drei Reihen",
                 "2": "Weichen mit 1/3 zu 2/3, zwei Reihen",
                 "3": "drei Reihen mit verschiedenen Weichen hintereinander, auch zwei Fächer zusammen"
               },
-              "typeHint": "Spiel (Kugelbahn mit Probekugeln, Zahleingabe der Prognose, Säulen der Häufigkeit), allein am Tablet",
+              "typeHint": "Spiel (Kugelbahn mit Weg zum Antippen, Zahleingabe der Prognose, Fangkorb und Kugelregen), allein am Tablet",
               "digital": "gut (gewertet wird die Rechnung, nicht der Zufall)",
               "entwurf": true
             }

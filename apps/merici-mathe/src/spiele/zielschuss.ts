@@ -34,6 +34,8 @@ export interface ZielRunde {
   bis: number;
   marken: Marke[];
   striche: number[];
+  /** Striche, die erst nach dem Schuss erscheinen (Kontrolle, sonst wäre es bloßes Abzählen) */
+  stricheDanach?: number[];
   /** Plus/Minus-Schritte: klein, groß. Die kleine Schrittweite ist auch das Raster beim Antippen. */
   schritt: [number, number];
   /** größter Abstand für 3, 2 und 1 Punkt(e) */
@@ -53,6 +55,13 @@ export interface ZielRunde {
   hilfslinien?: Marke[];
   /** Winkel bis 180°: Der bewegliche Schenkel darf auf beiden Seiten des festen liegen (Winkel und Spiegelwert 360° minus Winkel zählen gleich) */
   spiegel?: boolean;
+  // Bilder nach dem Schuss (Erklärung)
+  /** so viele gleiche Teile zählt die Zeichnung ab, ab `von` (davor liegen `ganze` ganze Einheiten) */
+  teilung?: { von: number; schritt: number; anzahl: number; ganze?: number };
+  /** Nachbarmarken, zwischen denen das Ziel liegt: werden nach dem Schuss markiert */
+  nachbarn?: [number, number];
+  /** Quadrate k², n, (k+1)² zur Wurzel aus n */
+  quadrate?: { k: number; n: number };
   /** Entscheidungsfrage vor dem Platzieren (nur Zoom-Runden): erzwingt die Probe mit einer Zwischenstelle */
   vorfrage?: Vorfrage;
 }
@@ -66,6 +75,8 @@ export interface Vorfrage {
   richtig: string;
   /** Rückmeldung bei falscher Antwort (nennt die Probe, nicht die Antwort) */
   falsch: string;
+  /** Zündcode vor dem Vergleich: die Probe selbst ausrechnen (Quadrat der Mitte) */
+  code: { frage: string; wahl: string[]; loesung: string; hilfe: string };
 }
 
 // ---------- Zahlen und Zufall (ohne React) ----------
@@ -124,6 +135,19 @@ export const MAX_PUNKTE = 3;
 /** Geschafft: in allen Runden zusammen mindestens so viele Punkte (5 Runden, höchstens 15) */
 export const MINDEST_PUNKTE = 9;
 export const ZS_RUNDEN = 5;
+/** Feinschritte (kleiner Schritt) je Runde. Mehr würden erlauben, die Stelle von 0 aus abzuzählen statt zu schätzen. */
+export const FEINSCHRITTE = 3;
+
+/** Fehler vor dem Start (Lupe, Zündcode, Vergleich). So viel, dass Raten mit Nachbessern nicht zum Ziel reicht. */
+export const ABZUG = 2;
+/** Punkte der Runde: Ein Fehler vor dem Start kostet `ABZUG` Punkte. */
+export const rundenPunkte = (punkte: number, fehlerVorher: boolean) => Math.max(0, punkte - (fehlerVorher ? ABZUG : 0));
+
+/** Gold in der Schatzkammer (nur Zahlenstrahl, zählt nicht für das Ziel): die letzte Truhe ist doppelt so viel wert */
+export const muenzen = (punkte: number, letzte: boolean) => (punkte > MAX_PUNKTE ? 200 : [0, 20, 50, 100][punkte]) * (letzte ? 2 : 1);
+
+/** Goldschuss (einmal je Spiel): Ein Volltreffer zählt doppelt, alles andere gibt 0 Punkte. */
+export const goldPunkte = (punkte: number) => (punkte === MAX_PUNKTE ? 2 * MAX_PUNKTE : 0);
 
 /** Winkel mit `spiegel`: ein Schenkel unterhalb des festen Schenkels (über 180° gemessen) zählt als 360° minus Wert */
 export function wirksam(r: ZielRunde, tipp: number): number {
@@ -140,6 +164,12 @@ export function bewerte(r: ZielRunde, tippRoh: number): { punkte: number; abstan
 
 export const punkteWort = (p: number) => (p === 1 ? "1 Punkt" : `${p} Punkte`);
 
+/** Angetippte Stelle auf dem Strahl. Der grobe Tipp vor dem Zoomen wird nicht gerastet: Sonst springt eine Stelle knapp vor
+ *  einer Ausschnittsgrenze auf die Grenze und das Nachbarfenster öffnet sich. */
+export function strahlTipp(x: number, raster: number, von: number, bis: number, grob: boolean): number {
+  return begrenzen(grob ? x : rastern(x, raster), von, bis);
+}
+
 /** Linker Rand des Zoom-Ausschnitts, in dem `wert` liegt (Ausschnitte sind Vielfache der Breite ab `von`) */
 export function ausschnittVon(wert: number, r: ZielRunde): number {
   const z = r.zoom;
@@ -154,17 +184,47 @@ export function zielImAusschnitt(r: ZielRunde, fv: number): boolean {
   return r.ziel >= fv - 1e-9 && r.ziel <= fv + z.breite + 1e-9;
 }
 
-/** Rückmeldung nach dem Schuss, Zeile für Zeile (je Zeile ein kurzer Satz, mit Bezug zur Aufgabe) */
-export function rueckmeldung(r: ZielRunde, tippRoh: number, punkte: number, fv?: number | null): string[] {
+/** Abstand zum Ziel, gerundet wie angezeigt. Bild (Klammer) und Text nutzen denselben Wert. */
+export function abstandGerundet(r: ZielRunde, tipp: number): number {
+  const f = 10 ** r.stellen;
+  return Math.round(Math.abs(wirksam(r, tipp) - r.ziel) * f + 1e-7) / f;
+}
+
+/** Wurzel-Runden mit Probe: passt die gewählte Lupe nicht, erklären diese Zeilen, warum (ohne die richtige zu nennen) */
+export function lupeFalschText(r: ZielRunde, fv: number): string[] {
+  const z = r.zoom;
+  if (!z || zielImAusschnitt(r, fv)) return [];
+  const term = r.zielText.split(" ≈")[0];
+  const kopf = `Die Lupe passt nicht. ${term} liegt nicht zwischen ${z.text(fv)} und ${z.text(fv + z.breite)}.`;
+  const n = r.quadrate?.n;
+  if (n == null) return [kopf];
+  if (term !== `√${n}`) return [kopf, `Schätze zuerst √${n}. Welche Quadratzahlen liegen neben ${n}?`];
+  const zuGross = fv * fv > n;
+  const g = zuGross ? fv : fv + z.breite;
+  return [kopf, `${zahlText(g)}² = ${zahlText(g * g)}`, `Das ist ${zuGross ? "mehr" : "weniger"} als ${n}.`];
+}
+
+/** Rückmeldung nach dem Schuss, Zeile für Zeile (je Zeile ein kurzer Satz, mit Bezug zur Aufgabe).
+ *  Die letzte Zeile ist immer der Denkanstoß der Runde. */
+export function rueckmeldung(r: ZielRunde, tippRoh: number, punkte: number, fv?: number | null, abzug: boolean | "lupe" | "code" = false, gold = false): string[] {
   const tipp = wirksam(r, tippRoh);
   const zeilen: string[] = [];
-  const kopf = ["Leider daneben.", "Knapp daneben.", "Sehr nah!", "Voll getroffen!"][punkte];
-  zeilen.push(`${kopf} ${punkteWort(punkte)}.`);
-  if (r.zoom && fv != null && !zielImAusschnitt(r, fv)) {
-    zeilen.push(`Dein Ausschnitt ging von ${r.zoom.text(fv)} bis ${r.zoom.text(fv + r.zoom.breite)}. Das Ziel lag woanders.`);
+  const betrag = abstandGerundet(r, tippRoh);
+  const abw = tipp < r.ziel ? -betrag : betrag;
+  const naehe = bewerte(r, tippRoh).punkte;
+  const kopf = ["Leider daneben.", "Knapp daneben.", "Sehr nah!", abw === 0 ? "Voll getroffen!" : "Treffer!"][naehe];
+  const sicher = rundenPunkte(naehe, !!abzug);
+  if (gold) zeilen.push(sicher === MAX_PUNKTE ? `Goldschuss sitzt! ${punkteWort(goldPunkte(sicher))}.` : `Goldschuss nicht im Gold. 0 Punkte.`);
+  else zeilen.push(`${kopf} ${punkteWort(sicher)}.`);
+  if (abzug && punkte < naehe) {
+    const was = abzug === "lupe" ? "Die erste Lupe passte nicht." : abzug === "code" ? "Der erste Zündcode war falsch." : "Die Probe war zuerst falsch.";
+    zeilen.push(`${was} Das kostet ${punkteWort(ABZUG)}.`);
   }
-  const f = 10 ** r.stellen;
-  const abw = Math.round((tipp - r.ziel) * f) / f;
+  if (r.zoom && fv != null && !zielImAusschnitt(r, fv)) {
+    const t = r.zoom.text;
+    const richtig = ausschnittVon(r.ziel, r);
+    zeilen.push(`Du hast von ${t(fv)} bis ${t(fv + r.zoom.breite)} gezoomt. Richtig war ${t(richtig)} bis ${t(richtig + r.zoom.breite)}.`);
+  }
   if (abw === 0) {
     zeilen.push(r.art === "winkel" ? "Dein Winkel stimmt fast genau." : "Du lagst fast genau auf dem Ziel.");
   } else {

@@ -1,8 +1,10 @@
 // Die Zahlenmaschine (Klasse 6, Kapitel 4, Kommaverschiebung): Aus Bausteinen (mal 10, durch 100, mal 0,1 …) baut das Kind eine
 // Kette, die die Eingangszahl in die Zielzahl verwandelt. Jeder Baustein verschiebt das Komma, die Ziffern bleiben gleich.
-// Stufe 1: freie Kette, höchstens 2 Bausteine aus mal/durch 10 und 100. Stufe 2: auch mal/durch 0,1 und 0,01 (Teilen durch
+// Stufe 1: freie Kette, höchstens 2 Bausteine aus mal/durch 10 und 100. Ab der dritten Aufgabe steht ein Baustein in die
+// falsche Richtung schon fest, er muss mit zwei weiteren ausgeglichen werden. Stufe 2: auch mal/durch 0,1 und 0,01 (Teilen durch
 // 0,1 macht größer!). Stufe 3: Kette mit festen Bausteinen und zwei Lücken, die das Kind füllt, im Wechsel mit „rückwärts“:
 // Die Kette ist fertig, die Eingangszahl fehlt und das Kind tippt sie ein.
+// Der vierte Auftrag ist besonders: Eine Station klemmt und rechnet ihre Operation zweimal. Das muss man mitdenken.
 import { ganz, misch, waehle, type Rnd, type Stufe } from "./hilfen-k6";
 
 /** Dezimalzahl als Ziffernfolge m mal 10 hoch e (exakt, ohne Gleitkomma) */
@@ -49,7 +51,13 @@ export interface MaschinenRunde {
   luecken: boolean;
   /** Kette ist fertig, das Kind tippt die Eingangszahl (Stufe 3, jede zweite Runde) */
   rueckwaerts: boolean;
+  /** Platz, der klemmt: Sein Baustein rechnet zweimal */
+  klemmt?: number;
 }
+/** die Rechnungen, die wirklich passieren: der Baustein auf dem klemmenden Platz zweimal */
+export const wirksam = (plaetze: readonly (Baustein | null)[], klemmt?: number): Baustein[] => plaetze.flatMap((b, i) => (!b ? [] : i === klemmt ? [b, b] : [b]));
+/** der Auftrag (0 gezählt), in dem eine Station klemmt */
+export const KLEMM_AUFTRAG = 3;
 
 /** Zahl am Ende der Kette */
 export function laufe(eingang: Dez, kette: Baustein[]): Dez[] {
@@ -66,18 +74,37 @@ const EINGAENGE: Record<Stufe, Dez[]> = {
 
 /** Die Kette, mit der die Runde gebaut wurde (nur für den Test und Rückmeldungen) */
 export function maschinenRunde(stufe: Stufe, rnd: Rnd, nr = 0): MaschinenRunde {
+  const r = baueRunde(stufe, rnd, nr);
+  if (nr !== KLEMM_AUFTRAG) return r;
+  // Stufe 1 ab hier mit fester Station: es klemmt die erste freie dahinter; rückwärts klemmt eine feste Station
+  const klemmt = r.rueckwaerts ? 1 : r.plaetze.findIndex((p) => p === null);
+  let ziel = r.ziel;
+  if (r.rueckwaerts) ziel = { m: r.eingang.m, e: r.ziel.e + r.plaetze[klemmt]!.stellen };
+  const neu: MaschinenRunde = { ...r, ziel, klemmt };
+  // das Ziel soll sich vom Eingang unterscheiden und nicht mit einer einzigen Station ohne die klemmende erledigt sein
+  // Zahl und Zwischenzahlen bleiben in der Stellenwerttafel (höchstens 6 Nachkommastellen)
+  const zuLang = dezText(ziel).length > 9 || (r.rueckwaerts && laufe(r.eingang, wirksam(r.plaetze, klemmt)).some((w) => w.e < -6 || dezText(w).length > 9));
+  if (zuLang || ziel.e === r.eingang.e || (!r.rueckwaerts && (Math.abs(ziel.e - r.eingang.e) < 2 || !loesbar(neu)))) return maschinenRunde(stufe, rnd, nr);
+  return neu;
+}
+function baueRunde(stufe: Stufe, rnd: Rnd, nr: number): MaschinenRunde {
   const eingang = waehle(rnd, EINGAENGE[stufe]);
   if (stufe < 3) {
     const palette = stufe === 1 ? PALETTE_EINFACH : PALETTE_ALLE;
     // Stufe 1: Verschiebung 2 oder 3 (3 braucht zwei Bausteine), Stufe 2: 1 bis 4, in beide Richtungen
     const s = (stufe === 1 ? waehle(rnd, [2, 3, 3]) : ganz(rnd, 1, 4)) * (rnd() < 0.5 ? -1 : 1);
-    return { eingang, ziel: { m: eingang.m, e: eingang.e + s }, palette, plaetze: [null, null], max: 2, luecken: false, rueckwaerts: false };
+    const ziel = { m: eingang.m, e: eingang.e + s };
+    if (stufe === 1 && nr >= 2) {
+      const gegen = BAUSTEINE[s > 0 ? "durch10" : "mal10"];
+      return { eingang, ziel, palette, plaetze: [gegen, null, null], max: 3, luecken: false, rueckwaerts: false };
+    }
+    return { eingang, ziel, palette, plaetze: [null, null], max: 2, luecken: false, rueckwaerts: false };
   }
   if (nr % 2 === 1) {
     // rückwärts: drei feste Bausteine, die Eingangszahl ist gesucht
     const kette = misch(rnd, PALETTE_ALLE).slice(0, 3);
     const s = kette.reduce((a, b) => a + b.stellen, 0);
-    if (s === 0) return maschinenRunde(stufe, rnd, nr);
+    if (s === 0) return baueRunde(stufe, rnd, nr);
     return { eingang, ziel: { m: eingang.m, e: eingang.e + s }, palette: PALETTE_ALLE, plaetze: kette, max: 3, luecken: false, rueckwaerts: true };
   }
   // Stufe 3: vier Plätze, zwei feste Bausteine, zwei Lücken
@@ -90,7 +117,7 @@ export function maschinenRunde(stufe: Stufe, rnd: Rnd, nr = 0): MaschinenRunde {
   const festSumme = plaetze.reduce((a, b) => a + (b ? b.stellen : 0), 0);
   // das Ziel liegt „gesamt“ Stellen neben der Eingangszahl, die Lücken müssen also gesamt − festSumme leisten (höchstens ±4)
   const fehlt = gesamt - festSumme;
-  if (Math.abs(fehlt) > 4 || fehlt === 0 && rnd() < 0.7) return maschinenRunde(stufe, rnd, nr);
+  if (Math.abs(fehlt) > 4 || fehlt === 0 && rnd() < 0.7) return baueRunde(stufe, rnd, nr);
   return { eingang, ziel: { m: eingang.m, e: eingang.e + gesamt }, palette: PALETTE_ALLE, plaetze, max: 4, luecken: true, rueckwaerts: false };
 }
 
@@ -102,7 +129,7 @@ export function loesbar(r: MaschinenRunde): boolean {
     if (k === frei.length) {
       const bs = kette.filter((b): b is Baustein => !!b);
       if (!r.luecken && bs.length === 0) return false;
-      return bs.length <= r.max && dezGleich(laufe(r.eingang, bs).slice(-1)[0], r.ziel);
+      return bs.length <= r.max && dezGleich(laufe(r.eingang, wirksam(kette, r.klemmt)).slice(-1)[0], r.ziel);
     }
     const optionen: (Baustein | null)[] = r.luecken ? r.palette : [null, ...r.palette];
     for (const o of optionen) { kette[frei[k]] = o; if (probiere(k + 1, kette)) return true; }

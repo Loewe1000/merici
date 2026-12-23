@@ -98,6 +98,10 @@ export function pruefeTipp(r: SRunde, tipp: Pt, fehlerBisher: number): Tipp {
   const dx = bild[0].x - r.ziel[0].x;
   const dy = bild[0].y - r.ziel[0].y;
   let hinweis = `Dein Schatten liegt ${Richtung(dx, dy)}.`;
+  // warum der Schatten so wandert: P′ = (1 − k)·Z + k·P, für k > 1 läuft er der Lampe entgegen
+  hinweis += r.n > r.d
+    ? " Bei diesem Faktor wandert der Schatten entgegen der Lampe: Schiebst du sie nach rechts, geht er nach links."
+    : " Bei diesem Faktor wandert der Schatten mit der Lampe: Schiebst du sie nach rechts, geht er auch nach rechts.";
   if (fehlerBisher >= 1) hinweis += " Die Lampe steht auf der Geraden durch A und A′.";
   if (fehlerBisher >= 2) hinweis += " Auch die Gerade durch B und B′ geht durch die Lampe.";
   return { richtig, bild, hinweis };
@@ -121,6 +125,6 @@ export function pruefeFaktor(r: SRunde, n: number, d: number): string | null {
   const gross = Math.abs(n) / d;
   const echt = seite(r.ziel[0], r.ziel[1]) / seite(r.dreieck[0], r.dreieck[1]);
   return gross > echt
-    ? "Dein Faktor macht die Figur zu groß. Messe eine Seite von A′B′C′ in Kästchen und vergleiche sie mit der Seite von ABC."
-    : "Dein Faktor macht die Figur zu klein. Messe eine Seite von A′B′C′ in Kästchen und vergleiche sie mit der Seite von ABC.";
+    ? "Dein Faktor macht die Figur zu groß. Miss eine Seite von A′B′C′ in Kästchen und vergleiche sie mit der Seite von ABC."
+    : "Dein Faktor macht die Figur zu klein. Miss eine Seite von A′B′C′ in Kästchen und vergleiche sie mit der Seite von ABC.";
 }

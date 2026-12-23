@@ -7,7 +7,8 @@ import { anderer, type SpielDef, type Sitz } from "@schule/kern/src/spiele/types
 
 export interface Bruch { p: number; q: number }
 export interface DuellZug { p: number; q: number }
-export interface DuellSchritt { sitz: Sitz; bruch: Bruch; links: Bruch; rechts: Bruch }
+/** `verfallen`: der Zug davor ist nach zwei Fehlgriffen verfallen (wer, und der zuletzt getippte Bruch) */
+export interface DuellSchritt { sitz: Sitz; bruch: Bruch; links: Bruch; rechts: Bruch; verfallen?: { sitz: Sitz; bruch: Bruch } }
 
 export interface DuellStand {
   variante: string;
@@ -26,6 +27,8 @@ export interface DuellStand {
   fehlgriffe: number;
   /** Meldung zum letzten Fehlgriff, mit dem Sitz, der ihn gemacht hat */
   meldung: { sitz: Sitz; text: string } | null;
+  /** verfallener Zug, der noch in keinem Schritt des Verlaufs steht */
+  verfallen?: { sitz: Sitz; bruch: Bruch } | null;
 }
 
 export const NULL: Bruch = { p: 0, q: 1 };
@@ -90,7 +93,7 @@ export const zwischenduell: SpielDef<DuellStand, DuellZug> = {
   id: "zwischen-duell",
   titel: "Zwischen-Duell",
   tippNachNiederlage: "Zähle nach deinem Zug, wie viele Brüche links und rechts noch in der Lücke liegen. Welche Anzahl ist für dich günstig?",
-  varianten: Object.entries(DUELL_VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz, ziel: "Wer keinen neuen Bruch in der Lücke mehr findet, verliert.", anleitung: "Nenne abwechselnd Brüche. Tippe einen Bruch an, der zwischen den Nachbarn des letzten Bruchs liegt." })),
+  varianten: Object.entries(DUELL_VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz, ziel: "Wer keinen neuen Bruch in der Lücke mehr findet, verliert. Überlege gut, wer anfangen soll.", anleitung: "Nenne abwechselnd Brüche. Tippe einen Bruch an, der zwischen den Nachbarn des letzten Bruchs liegt." })),
   start(variante, _rnd, beginnt) {
     const id = DUELL_VARIANTEN[variante] ? variante : "sechs";
     const nenner = DUELL_VARIANTEN[id].nenner;
@@ -106,7 +109,7 @@ export const zwischenduell: SpielDef<DuellStand, DuellZug> = {
       // Fehlgriff: der erste ist eine Warnung, der zweite verliert den Zug
       const n = stand.fehlgriffe + 1;
       if (n < 2) return { ...stand, fehlgriffe: n, meldung: { sitz, text: `${fehler} Vergleiche den Bruch mit den Grenzen. Beim nächsten Fehlgriff verfällt dein Zug.` } };
-      return { ...stand, fehlgriffe: 0, amZug: anderer(sitz), meldung: { sitz, text: `${fehler} Dein Zug verfällt.` } };
+      return { ...stand, fehlgriffe: 0, amZug: anderer(sitz), meldung: { sitz, text: `${fehler} Dein Zug verfällt.` }, verfallen: { sitz, bruch: kuerze(b) } };
     }
     const k = kuerze(b);
     // neue Lücke: die Nachbarn des neuen Bruchs unter allen genannten Zahlen (mit 0 und 1)
@@ -119,7 +122,8 @@ export const zwischenduell: SpielDef<DuellStand, DuellZug> = {
       lo: links,
       hi: rechts,
       amZug: anderer(sitz),
-      verlauf: [...stand.verlauf, { sitz, bruch: k, links, rechts }],
+      verlauf: [...stand.verlauf, { sitz, bruch: k, links, rechts, ...(stand.verfallen ? { verfallen: stand.verfallen } : {}) }],
+      verfallen: null,
       sieger: null,
       fehlgriffe: 0,
       meldung: null,

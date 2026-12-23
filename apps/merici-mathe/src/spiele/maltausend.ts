@@ -17,7 +17,16 @@ export interface MalStand {
   amZug: Sitz;
   verlauf: MalSchritt[];
   sieger: Sitz | null;
+  /** Best of 3: gewonnene Runden je Sitz, laufende Runde (ab 0), wer diese Runde begonnen hat */
+  siege: [number, number];
+  runde: number;
+  beginnt: Sitz;
+  /** die eben beendete Runde (für die Landung im Brett) */
+  letzte: { sieger: Sitz; zahl: number; verlauf: MalSchritt[] } | null;
 }
+
+/** So viele Runden muss man gewinnen */
+export const MAL_SIEGE = 2;
 
 interface Regel { start: number; ziel: number; faktoren: number[]; titel: string; kurz: string }
 
@@ -54,12 +63,12 @@ export const zugRechnung = (z: MalSchritt) => `${z.von} · ${z.mal} = ${z.nach}`
 export const maltausend: SpielDef<MalStand, MalZug> = {
   id: "mal-tausend",
   titel: "Mal-Tausend",
-  tippNachNiederlage: "Rechne rückwärts. Von welcher Zahl aus gewinnt man mit dem größten Faktor sofort? Und welche Zahl willst du dem Gegner hinterlassen?",
-  varianten: Object.entries(MAL_VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz, ziel: `Wer zuerst mindestens ${v.ziel} erreicht, gewinnt.`, anleitung: "Tippe einen Faktor an, mit dem du die Zahl multiplizierst. Jede Verdopplung rückt den Balken gleich weit." })),
+  tippNachNiederlage: "Rechne rückwärts. Von welcher Zahl aus gewinnt man mit dem größten Faktor sofort? Und welche Zahl willst du dem Gegner hinterlassen? Probiere auch einmal, wer anfangen soll.",
+  varianten: Object.entries(MAL_VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz, ziel: `Wer zuerst mindestens ${v.ziel} erreicht, gewinnt die Runde. Gewonnen hat, wer zwei Runden holt. Wer anfängt, wechselt jede Runde.`, anleitung: "Tippe einen Faktor an, mit dem du die Zahl multiplizierst. Jeder Faktor stapelt einen Block unter die Rakete. Verdoppeln hebt sie immer gleich hoch. In jeder neuen Runde fängt die andere Seite an." })),
   start(variante, _rnd, beginnt) {
     const id = MAL_VARIANTEN[variante] ? variante : "tausend";
     const v = MAL_VARIANTEN[id];
-    return { variante: id, start: v.start, ziel: v.ziel, faktoren: v.faktoren, zahl: v.start, amZug: beginnt, verlauf: [], sieger: null };
+    return { variante: id, start: v.start, ziel: v.ziel, faktoren: v.faktoren, zahl: v.start, amZug: beginnt, verlauf: [], sieger: null, siege: [0, 0], runde: 0, beginnt, letzte: null };
   },
   zug(stand, sitz, zug) {
     if (stand.sieger !== null) return "Das Spiel ist schon vorbei.";
@@ -68,13 +77,14 @@ export const maltausend: SpielDef<MalStand, MalZug> = {
     if (!Number.isInteger(mal)) return "Wähle, womit du multiplizierst.";
     if (!stand.faktoren.includes(mal)) return `Du willst mit ${mal} multiplizieren. Erlaubt sind ${liste(stand.faktoren)}.`;
     const nach = stand.zahl * mal;
-    return {
-      ...stand,
-      zahl: nach,
-      amZug: anderer(sitz),
-      verlauf: [...stand.verlauf, { sitz, von: stand.zahl, mal, nach }],
-      sieger: nach >= stand.ziel ? sitz : null,
-    };
+    const verlauf = [...stand.verlauf, { sitz, von: stand.zahl, mal, nach }];
+    if (nach < stand.ziel) return { ...stand, zahl: nach, amZug: anderer(sitz), verlauf };
+    const siege: [number, number] = [stand.siege[0], stand.siege[1]];
+    siege[sitz] += 1;
+    if (siege[sitz] >= MAL_SIEGE) return { ...stand, zahl: nach, amZug: anderer(sitz), verlauf, siege, sieger: sitz };
+    // nächste Runde: wieder ab dem Start, diesmal fängt die andere Seite an
+    const beginnt = anderer(stand.beginnt);
+    return { ...stand, zahl: stand.start, amZug: beginnt, beginnt, verlauf: [], siege, runde: stand.runde + 1, letzte: { sieger: sitz, zahl: nach, verlauf } };
   },
   amZug: (stand) => (stand.sieger === null ? stand.amZug : null),
   sieger: (stand) => stand.sieger,

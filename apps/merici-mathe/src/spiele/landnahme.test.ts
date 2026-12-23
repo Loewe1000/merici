@@ -1,7 +1,7 @@
 // Läuft mit: npx tsx --test src/spiele/landnahme.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { erlaubteDreiecke, flaecheVon, landspiel, ueberlappt, type LandStand, type Tri } from "./landnahme";
+import { SCHATZ_WERT, erlaubteDreiecke, flaecheVon, genommen, landspiel, schliesstEin, ueberlappt, wertung, type LandStand, type Tri } from "./landnahme";
 import { zufall } from "./zufall";
 
 test("Überlappung: Berühren ist erlaubt, Eindringen nicht", () => {
@@ -57,7 +57,7 @@ test("Am Anfang gibt es erlaubte Dreiecke in beiden Varianten", () => {
 test("Gierig gegen gierig: kein Sitz gewinnt viel mehr als die Hälfte (Ausgleich für den Zweiten)", () => {
   const gierig = (s: LandStand, rnd: () => number) => {
     let bf = -1, bs: Tri[] = [];
-    for (const t of erlaubteDreiecke(s)) { const f = flaecheVon(t); if (f > bf) { bf = f; bs = [t]; } else if (f === bf) bs.push(t); }
+    for (const t of erlaubteDreiecke(s, false, genommen(s, landspiel.amZug(s)!))) { const f = flaecheVon(t); if (f > bf) { bf = f; bs = [t]; } else if (f === bf) bs.push(t); }
     return { punkte: bs[Math.floor(rnd() * bs.length)], flaeche: bf };
   };
   for (const variante of ["waagerecht", "beliebig"]) {
@@ -71,4 +71,35 @@ test("Gierig gegen gierig: kein Sitz gewinnt viel mehr als die Hälfte (Ausgleic
     }
     assert.ok(anfaenger / N >= 0.35 && anfaenger / N <= 0.65, `${variante}: Anfänger gewinnt ${anfaenger} von ${N}`);
   }
+});
+
+test("Jede Größe nur einmal, und die Ablehnung kommt erst nach richtiger Rechnung", () => {
+  let s = landspiel.start("waagerecht", Math.random, 0) as LandStand;
+  s = landspiel.zug(s, 0, { punkte: [[0, 0], [4, 0], [2, 3]], flaeche: 6 }) as LandStand;
+  s = landspiel.zug(s, 1, { punkte: [[4, 0], [8, 0], [6, 3]], flaeche: 6 }) as LandStand;
+  assert.match(landspiel.zug(s, 0, { punkte: [[0, 8], [4, 8], [2, 5]], flaeche: 6 }) as string, /schon/);
+  const falsch = landspiel.zug(s, 0, { punkte: [[0, 8], [4, 8], [2, 5]], flaeche: 12 }) as LandStand;
+  assert.equal(falsch.amZug, 1);
+  for (const variante of ["waagerecht", "beliebig"]) for (let seed = 1; seed <= 20; seed++) {
+    const rnd = zufall(seed);
+    let p = landspiel.start(variante, rnd, 0) as LandStand;
+    while (landspiel.sieger(p) === null) p = landspiel.zug(p, landspiel.amZug(p)!, landspiel.appZug(p, landspiel.amZug(p)!, 3, rnd)) as LandStand;
+    for (const sitz of [0, 1] as const) assert.equal(new Set(genommen(p, sitz)).size, genommen(p, sitz).length);
+  }
+});
+
+test("Schätze und Serie: nur wer die Kästchenmitte einschließt, bekommt Punkte; richtige Züge in Folge zählen extra", () => {
+  assert.equal(schliesstEin([[0, 0], [4, 0], [0, 4]], 1, 1), true);
+  assert.equal(schliesstEin([[0, 0], [4, 0], [0, 4]], 3, 3), false, "außerhalb");
+  assert.equal(schliesstEin([[0, 0], [4, 0], [0, 4]], 2, 1), false, "Mitte auf der Seite zählt nicht");
+  let s = landspiel.start("waagerecht", zufall(3), 0) as LandStand;
+  assert.equal(s.schaetze.length, 4);
+  for (const a of s.schaetze) assert.ok(s.schaetze.some((b) => b.x === 7 - a.x && b.y === 7 - a.y), "punktsymmetrisch");
+  s = { ...s, schaetze: [{ x: 1, y: 0, sitz: null }, { x: 6, y: 7, sitz: null }] };
+  s = landspiel.zug(s, 0, { punkte: [[0, 0], [4, 0], [2, 3]], flaeche: 6 }) as LandStand;
+  assert.equal(s.schaetze[0].sitz, 0);
+  assert.equal(wertung(s, 0), 6 + SCHATZ_WERT);
+  s = landspiel.zug(s, 1, { punkte: [[4, 0], [8, 0], [6, 3]], flaeche: 6 }) as LandStand;
+  s = landspiel.zug(s, 0, { punkte: [[0, 8], [4, 8], [2, 4]], flaeche: 8 }) as LandStand;
+  assert.equal(wertung(s, 0), 6 + SCHATZ_WERT + 8 + 1, "zweiter richtiger Zug: Serie +1");
 });

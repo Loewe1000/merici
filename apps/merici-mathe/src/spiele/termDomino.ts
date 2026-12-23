@@ -143,7 +143,7 @@ function warum(ende: Haelfte, versuch: Haelfte): string {
   const probe = [2, 3, 1, 4, -1, 5].find((x) => auswerten(e.p, x) !== auswerten(t.p, x));
   if (probe === undefined) return `${ende.text} und ${versuch.text} sind nicht gleich. Multipliziere die Klammern Schritt für Schritt aus.`;
   const zt = (n: number) => String(n).replace("-", "−");
-  const nach = `Setze ${e.v} = ${probe} ein. ${versuch.text} ergibt dann ${zt(auswerten(t.p, probe))}. Hat der Term am Kettenende denselben Wert?`;
+  const nach = `Setze ${e.v} = ${probe} ein. ${versuch.text} ergibt dann ${zt(auswerten(t.p, probe))}. Hat der Term an diesem Ende denselben Wert?`;
   return nach;
 }
 
@@ -158,7 +158,7 @@ export const TERM_DOMINO: DominoSpiel = {
   spez: {
     1: { steine: 6, kreis: false, ablenker: 1, runden: 2, fehler: 3 },
     2: { steine: 8, kreis: true, ablenker: 2, runden: 2, fehler: 3 },
-    3: { steine: 10, kreis: true, ablenker: 3, runden: 1, fehler: 4 },
+    3: { steine: 10, kreis: true, ablenker: 3, runden: 2, fehler: 4 },
   },
   warum,
 };

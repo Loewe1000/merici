@@ -1,7 +1,7 @@
 // Kugelbahn-Prognose (Klasse 8, Kapitel 6): Kugeln fallen durch ein Brett mit Weichen (Galton-Brett) in Fächer. Das Kind
 // sagt voraus, wie viele von n Kugeln in ein Fach (oder in zwei Fächer) fallen. Gewertet wird die Prognose gegen den
 // Erwartungswert n · P (Pfadregeln), nicht gegen das, was die Simulation danach zufällig ergibt.
-import { bruchVon, fachName, folge, rundungsToleranz, verteilung, type Geraet, type Rnd } from "./zufallslabor";
+import { binomKenn, bruchVon, fachName, folge, rundungsToleranz, verteilung, type Geraet, type Rnd } from "./zufallslabor";
 
 export type BahnStufe = 1 | 2 | 3;
 
@@ -48,12 +48,13 @@ const FAECHER_WAHL: Record<number, number[][]> = {
   3: [[0], [1], [2], [3], [0, 1], [2, 3], [1, 2], [0, 3]],
 };
 
-export function bahnRunde(stufe: BahnStufe, rnd: Rnd): BahnRunde {
+export function bahnRunde(stufe: BahnStufe, rnd: Rnd, reihenStufe1: 2 | 3 = 2): BahnRunde {
   let reihen: number[];
   let n: number;
   if (stufe === 1) {
-    reihen = [1 / 2, 1 / 2];
-    n = waehle(rnd, [80, 100, 200]);
+    reihen = new Array(reihenStufe1).fill(1 / 2);
+    // bei drei Reihen durch 8 teilbar
+    n = waehle(rnd, reihenStufe1 === 2 ? [80, 100, 200] : [80, 160, 200, 240]);
   } else if (stufe === 2) {
     // an jeder Weiche 1/3 zu 2/3 (je nach Brett links oder rechts die größere Chance)
     const pl = waehle(rnd, [1 / 3, 2 / 3]);
@@ -77,16 +78,20 @@ export function bahnRunde(stufe: BahnStufe, rnd: Rnd): BahnRunde {
   return { reihen, n, faecher, p };
 }
 
-/** fünf Runden ohne gleiche Aufgabe (Brett, Fächer, n) */
-export const bahnFolge = (stufe: BahnStufe, rnd: Rnd, anzahl = BAHN_RUNDEN): BahnRunde[] =>
-  folge(anzahl, () => bahnRunde(stufe, rnd), (r) => `${r.reihen.map((x) => x.toFixed(3)).join(",")}|${r.faecher.join(",")}|${r.n}`);
+/** fünf Runden ohne gleiche Frage (Brett und Fächer); Stufe 1: erst drei Runden mit zwei Reihen, dann drei Reihen */
+export function bahnFolge(stufe: BahnStufe, rnd: Rnd, anzahl = BAHN_RUNDEN): BahnRunde[] {
+  const teil = (k: number, reihen: 2 | 3 = 2) => folge(k, () => bahnRunde(stufe, rnd, reihen), (r) => `${r.reihen.map((x) => x.toFixed(3)).join(",")}|${r.faecher.join(",")}`);
+  if (stufe !== 1) return teil(anzahl);
+  const zwei = Math.min(3, anzahl);
+  return [...teil(zwei), ...teil(anzahl - zwei, 3)];
+}
 
 export const faecherText = (f: number[]) => f.map(fachName).join(" oder ");
 
-/** erwartete Anzahl (ganzzahlig, denn n ist so gewählt) */
 /** Rechnung für die Erfolgsmeldung: „90 · 1/9 = 10“ */
 export const rechnung = (r: BahnRunde) => `${r.n} · ${bruchVon(r.p)} = ${erwartet(r)}`;
 
+/** erwartete Anzahl (ganzzahlig, denn n ist so gewählt) */
 export const erwartet = (r: BahnRunde) => Math.round(r.n * r.p);
 
 /** Die Anzahl ist genau berechenbar: nur Rundung ist erlaubt (Toleranz nach σ gehört zur Beurteilung der Simulation) */
@@ -97,7 +102,7 @@ export type BahnHinweis = { art: "info" | "falsch"; text: string };
 /** Rückmeldung zur Prognose; verrät die Zahl nicht */
 export function bahnHinweis(r: BahnRunde, antwort: number): BahnHinweis {
   const tol = rundungsToleranz(r.n) + 1;
-  if (antwort > r.n) return { art: "info", text: `Es fallen nur ${r.n} Kugeln. Mehr als ${r.n} in einem Fach geht nicht.` };
+  if (antwort > r.n) return { art: "info", text: `Es fallen nur ${r.n} Kugeln. Mehr als ${r.n} geht nicht.` };
   if (Math.abs(antwort - 100 * r.p) <= 1.5 && r.n !== 100 || (antwort <= 1 && Math.abs(antwort - r.p) <= 0.02)) return { art: "falsch", text: `Gefragt ist die Anzahl der Kugeln von ${r.n}, nicht der Anteil.` };
   const R = r.reihen.length;
   const gleich = (r.n / (R + 1)) * r.faecher.length;
@@ -107,5 +112,49 @@ export function bahnHinweis(r: BahnRunde, antwort: number): BahnHinweis {
   if (wege.length > 1 && Math.abs(antwort - einWeg) <= tol) return { art: "falsch", text: `Das passt zu einem einzigen Weg. Zu ${faecherText(r.faecher)} führen ${wege.length} Wege. Rechne jeden Weg und addiere.` };
   const summeAeste = r.n * wege.reduce((a, w) => a + w.pfad.reduce<number>((s, b, i) => s + (b === 0 ? r.reihen[i] : 1 - r.reihen[i]), 0), 0);
   if (Math.abs(antwort - summeAeste) <= tol && summeAeste > r.n) return { art: "falsch", text: "Entlang eines Weges multiplizierst du die Wahrscheinlichkeiten. Addiert werden erst die verschiedenen Wege." };
-  return { art: "falsch", text: `Rechne einen Weg nach ${faecherText(r.faecher)} aus: Multipliziere die Wahrscheinlichkeiten der Weichen. Dann zähle alle Wege dorthin.` };
+  const beispiel = wege[0].pfad.map((b) => (b === 0 ? "links" : "rechts")).join(", dann ");
+  const weitere = wege.length > 1 ? " Suche danach alle anderen Wege dorthin und addiere." : " Gibt es noch andere Wege dorthin?";
+  return { art: "falsch", text: `Ein Weg nach ${fachName(wege[0].fach)} ist: ${beispiel}. Multipliziere die Wahrscheinlichkeiten dieses Weges.${weitere}` };
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Fangkorb: Nach der richtigen Rechnung wettet das Kind, wie nah der Zufall an die Rechnung kommt. Enger Korb, mehr
+// Punkte. Die Breiten richten sich nach der Standardabweichung, damit sich Risiko und Punkte die Waage halten.
+// ---------------------------------------------------------------------------------------------------------------
+
+export interface Korb {
+  id: "eng" | "mittel" | "weit";
+  name: string;
+  /** so viele Kugeln darf die Anzahl von der Prognose abweichen */
+  breite: number;
+  punkte: number;
+}
+
+export function koerbe(r: BahnRunde, gold = false): Korb[] {
+  const s = binomKenn(r.n, r.p).sigma;
+  const f = gold ? 2 : 1;
+  return [
+    { id: "eng", name: "Enger Korb", breite: Math.max(1, Math.round(0.4 * s)), punkte: 50 * f },
+    { id: "mittel", name: "Mittlerer Korb", breite: Math.max(2, Math.round(1.1 * s)), punkte: 20 * f },
+    { id: "weit", name: "Weiter Korb", breite: Math.max(3, Math.round(2 * s)), punkte: 10 * f },
+  ];
+}
+
+/** Punktemarken für die Pokale: Bronze gibt es mit sicheren Körben, Gold nur mit Wagnis */
+export const POKALE = [
+  { name: "Bronze", ab: 60 },
+  { name: "Silber", ab: 100 },
+  { name: "Gold", ab: 180 },
+] as const;
+/** Anzahl erreichter Pokale (0 bis 3) */
+export const pokale = (punkte: number) => POKALE.filter((p) => punkte >= p.ab).length;
+
+export const imKorb = (prognose: number, gefallen: number, k: Korb) => Math.abs(gefallen - prognose) <= k.breite;
+
+/** ein Weg als Rechnung: „1/3 · 2/3 = 2/9“ */
+export function wegRechnung(reihen: number[], pfad: readonly (0 | 1)[]): string {
+  const faktoren = pfad.map((b, i) => (b === 0 ? reihen[i] : 1 - reihen[i]));
+  return `${faktoren.map(bruchVon).join(" · ")} = ${bruchVon(faktoren.reduce((a, b) => a * b, 1))}`;
+}
+
+export const wegText = (pfad: readonly (0 | 1)[]) => pfad.map((b) => (b === 0 ? "links" : "rechts")).join(", ");

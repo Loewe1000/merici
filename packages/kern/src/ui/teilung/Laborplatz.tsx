@@ -65,8 +65,11 @@ export interface LaborplatzProps {
   schliessen?: { id: string; nr: number };
   /** Abschnitt von außen öffnen bzw. als Reiter wählen (z. B. „Messen“, wenn eine Ablesung wartet) */
   zeigen?: { id: string; nr: number };
-  /** Der Antwortbereich braucht viel Platz (Vorhersage mit Antworten zur Auswahl): Er wächst bis zu drei Vierteln der Bedienspalte, im Hochformat bekommt die Bedienung mehr Höhe */
-  antwortGross?: boolean;
+  /** Erst lesen und wählen (Vorhersage, Messplan): Aufgabe, Antwortbereich und Abschnitte stehen untereinander in EINER scrollenden Spalte, `antwortFuss` darunter fest.
+   *  Im Hochformat bekommt die Bedienung mehr Höhe */
+  einSpalte?: boolean;
+  /** feste Zeile unter der Spalte (z. B. „Plan prüfen“); sie verdeckt nichts */
+  antwortFuss?: ReactNode;
   /** Schwebt unten rechts über dem Hauptbereich (z. B. „Messwert übernehmen“ ohne Bühne) */
   schwebend?: ReactNode;
   /** Hinweis für Handys im Hochformat (einmal, wegklickbar) */
@@ -79,7 +82,7 @@ export interface LaborplatzProps {
   seitenName?: string;
 }
 
-export function Laborplatz({ buehne, buehneVerborgen = false, anzeige, anzeigeName = "Anzeige", anzeigeBraucht, anzeigeKlein = false, navigation, navigationAufBuehne = false, kopf, abschnitte, schliessen, zeigen, antwort, antwortGross = false, schwebend, handyHinweis, schluessel = "labor", seitenName = "Bedienung" }: LaborplatzProps) {
+export function Laborplatz({ buehne, buehneVerborgen = false, anzeige, anzeigeName = "Anzeige", anzeigeBraucht, anzeigeKlein = false, navigation, navigationAufBuehne = false, kopf, abschnitte, schliessen, zeigen, antwort, einSpalte = false, antwortFuss, schwebend, handyHinweis, schluessel = "labor", seitenName = "Bedienung" }: LaborplatzProps) {
   const form = useForm();
   const hoch = form === "hoch";
   const [seite, setSeite] = useTeilung(`${schluessel}.seite`, 0.64);
@@ -91,13 +94,14 @@ export function Laborplatz({ buehne, buehneVerborgen = false, anzeige, anzeigeNa
   const braucht = !!anzeige && anzeigeBraucht === true;
   // Hochformat mit Anzeige: Bühne etwa 30 %, Anzeige etwa 35 %, der Rest für Aufgabe, Regler und Prüfen (Handy: die Bühne mindestens 240 px)
   // ohne Bühne (die Anzeige ist die ganze Fläche): oben weniger, damit die Regler Platz haben
-  const obenNormal = braucht ? (handy ? 0.58 : buehne && !buehneVerborgen ? 0.65 : 0.56) : handy ? (anzeigeKlein ? 0.42 : anzeige ? 0.5 : 0.52) : anzeige ? 0.62 : 0.68;
-  // Vorhersage mit Antworten (antwortGross): die Optionen sollen ohne Innenscrollen passen, darum etwas weniger für den Hauptbereich
-  const obenStandard = antwortGross ? Math.min(obenNormal, handy ? 0.46 : 0.56) : obenNormal;
-  const [oben, setOben] = useTeilung(`${schluessel}.oben${anzeige ? ".anzeige" : ""}${braucht ? ".braucht" : ""}${braucht && !(buehne && !buehneVerborgen) ? ".allein" : ""}${antwortGross ? ".vorh" : ""}`, obenStandard);
+  // Tablet hoch: Regler, Tabelle und Aufgabe brauchen Platz, die Anzeige (Lupe) darf kleiner sein
+  const obenNormal = braucht ? (handy ? 0.6 : tablet ? 0.57 : 0.6) : handy ? (anzeigeKlein ? 0.42 : anzeige ? 0.5 : 0.52) : anzeige ? (tablet ? 0.54 : 0.62) : tablet ? 0.6 : 0.68;
+  // Vorhersage und Messplan (einSpalte): Aufgabe und Antworten brauchen Höhe, darum weniger für den Hauptbereich
+  const obenStandard = einSpalte ? Math.min(obenNormal, handy ? 0.42 : 0.46) : obenNormal;
+  const [oben, setOben] = useTeilung(`${schluessel}.oben${anzeige ? ".anzeige" : ""}${braucht ? ".braucht" : ""}${braucht && !(buehne && !buehneVerborgen) ? ".allein" : ""}${einSpalte ? ".vorh" : ""}`, obenStandard);
   const [antwortAnteil, setAntwort, antwortGezogen] = useTeilung(`${schluessel}.antwort`, 0.42);
   // Bühne über der Anzeige: Braucht das Level die Anzeige und ist es ein Tablet, etwa 50/50
-  const buehnenStandard = braucht ? (hoch ? (handy ? 0.52 : 0.46) : tablet ? 0.5 : 0.56) : hoch ? 0.54 : 0.56;
+  const buehnenStandard = braucht ? (hoch ? (handy ? 0.42 : 0.55) : tablet ? 0.5 : 0.56) : hoch ? 0.54 : 0.56;
   const [buehnenAnteil, setBuehne, buehnenGezogen] = useTeilung(`${schluessel}.anzeige${hoch ? ".hoch2" : ""}${braucht ? ".braucht" : ""}`, buehnenStandard);
   const [seiteZu, setSeiteZu] = useMerker(`${schluessel}.seiteZu`, false);
   const [anzeigeZu, setAnzeigeZu] = useMerker(`${schluessel}.anzeigeZu`, anzeigeBraucht === false);
@@ -167,7 +171,7 @@ export function Laborplatz({ buehne, buehneVerborgen = false, anzeige, anzeigeNa
   );
 
   return (
-    <div className="labor" ref={wurzel} data-form={form} data-seite={zeigeSeite ? "offen" : "zu"} data-vorn={vorn ? "" : undefined}>
+    <div className="labor" ref={wurzel} data-form={form} data-seite={zeigeSeite ? "offen" : "zu"} data-vorn={vorn ? "" : undefined} data-braucht={braucht && !einSpalte ? "" : undefined}>
       <div className="labor-haupt" style={zeigeSeite && form !== "schublade" ? { flexGrow: anteil } : undefined}>
         {buehne && <div className="labor-buehne" hidden={buehneVerborgen} style={anzeige && !anzeigeZuWirksam && !anzeigeNachInhalt ? { flexGrow: buehnenAnteil } : undefined}>{buehne}</div>}
         {anzeigeTeil}
@@ -195,16 +199,30 @@ export function Laborplatz({ buehne, buehneVerborgen = false, anzeige, anzeigeNa
               <button type="button" onClick={() => setHinweisWeg(true)} aria-label="Hinweis schließen"><X size={18} aria-hidden="true" /></button>
             </p>
           )}
-          {kopf && !hoch && <AufgabenKopf kopf={kopf} startOffen schliessenNr={schliessen?.nr} />}
-          <div className="labor-abschnitte" style={antwort && antwortGezogen ? { flexGrow: 1 - antwortAnteil } : undefined}>
-            <Akkordeon key={form === "schublade" ? "reiter" : hoch ? "hoch" : "quer"} abschnitte={abschnitteFuerForm} art={form === "schublade" ? "reiter" : "akkordeon"} schliessen={kopf ? undefined : schliessen} zeigen={zeigen} />
-          </div>
-          {kopf && hoch && <AufgabenKopf kopf={kopf} startOffen={false} schliessenNr={schliessen?.nr} />}
-          {antwort && (
+          {einSpalte ? (
             <>
-              <Teiler richtung="waagrecht" vomEnde wert={antwortAnteil} standard={0.42} min={0.24} max={0.6} onWert={setAntwort} name="Höhe des Antwortbereichs" />
-              {/* bis zum ersten Ziehen so hoch wie ihr Inhalt (höchstens die Hälfte), danach nach der Trennlinie */}
-              <div className={"labor-antwort" + (antwortGezogen ? "" : " nach-inhalt") + (antwortGross ? " gross" : "")} style={antwortGezogen ? { flexGrow: antwortAnteil } : undefined}>{antwort}</div>
+              <div className="labor-spalte">
+                {kopf && <AufgabenKopf kopf={kopf} startOffen fest />}
+                {antwort && <div className="labor-spalte-antwort">{antwort}</div>}
+                <Akkordeon key="spalte" abschnitte={abschnitteFuerForm} />
+              </div>
+              {antwortFuss && <div className="labor-fuss">{antwortFuss}</div>}
+            </>
+          ) : (
+            <>
+              {kopf && !hoch && <AufgabenKopf kopf={kopf} startOffen schliessenNr={schliessen?.nr} />}
+              <div className="labor-abschnitte" style={antwort && antwortGezogen ? { flexGrow: 1 - antwortAnteil } : undefined}>
+                <Akkordeon key={form === "schublade" ? "reiter" : hoch ? "hoch" : "quer"} abschnitte={abschnitteFuerForm} art={form === "schublade" ? "reiter" : "akkordeon"} schliessen={kopf ? undefined : schliessen} zeigen={zeigen} />
+              </div>
+              {kopf && hoch && <AufgabenKopf kopf={kopf} startOffen={!handy} schliessenNr={schliessen?.nr} />}
+              {antwort && (
+                <>
+                  <Teiler richtung="waagrecht" vomEnde wert={antwortAnteil} standard={0.42} min={0.24} max={0.6} onWert={setAntwort} name="Höhe des Antwortbereichs" />
+                  {/* bis zum ersten Ziehen so hoch wie ihr Inhalt (höchstens die Hälfte), danach nach der Trennlinie */}
+                  <div className={"labor-antwort" + (antwortGezogen ? "" : " nach-inhalt")} style={antwortGezogen ? { flexGrow: antwortAnteil } : undefined}>{antwort}</div>
+                </>
+              )}
+              {antwortFuss && <div className="labor-fuss">{antwortFuss}</div>}
             </>
           )}
         </aside>

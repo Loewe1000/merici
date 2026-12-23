@@ -58,11 +58,11 @@ export function AbleseLupe({ fenster, teil, zahlenJe, skalaVon, marke, einheit, 
             {hilfslinie && <line className="sl-hilfe" x1={x(marke)} x2={x(marke)} y1={26} y2={yKante + lang} />}
             <line className="sl-marke" x1={x(marke)} x2={x(marke)} y1={18} y2={yKante + 4} />
             <circle className="sl-punkt" cx={x(marke)} cy={26} r={5} />
-            {markenName && <text className="sl-name" style={{ fontSize: fs }} x={Math.min(Math.max(x(marke), R + 24), B - R - 24)} y={14} textAnchor="middle">{markenName}</text>}
+            {markenName && <text className={"sl-markenname" + (markenName.length === 1 ? " kurz" : "")} style={{ fontSize: fs }} x={Math.min(Math.max(x(marke), R + 24), B - R - 24)} y={14} textAnchor="middle">{markenName}</text>}
           </g>
         )}
         {marke !== undefined && !drin && (
-          <text className="sl-name" style={{ fontSize: fs }} x={links ? R : B - R} y={40} textAnchor={links ? "start" : "end"}>{links ? "◀ " : ""}{markenName ?? "Marke"} liegt außerhalb{links ? "" : " ▶"}</text>
+          <text className="sl-markenname" style={{ fontSize: fs }} x={links ? R : B - R} y={40} textAnchor={links ? "start" : "end"}>{links ? "◀ " : ""}{markenName ?? "Marke"} liegt außerhalb{links ? "" : " ▶"}</text>
         )}
       </svg>
       <figcaption className="sl-unter">Skala in {einheit}, Teilstriche im Abstand {deZahl(teil)} {einheit}</figcaption>

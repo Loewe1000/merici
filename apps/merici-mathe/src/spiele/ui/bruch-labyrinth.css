@@ -1,15 +1,74 @@
-/* Bruch-Labyrinth (BruchLabyrinth.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
-.bruchlab { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 640px; }
-.bruchlab-gitter { display: grid; gap: 8px; width: 100%; }
-.bruchlab-gitter.g3 { grid-template-columns: repeat(3, 1fr); }
-.bruchlab-gitter.g4 { grid-template-columns: repeat(4, 1fr); }
-.bruchlab-feld { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 84px; padding: 6px; font: inherit; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 14px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.bruchlab-feld:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.bruchlab-feld.start, .bruchlab-feld.ziel { background: var(--accent-soft); border-color: var(--accent); }
-.bruchlab-kopf { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent-strong); }
-.bruchlab-zahl { font-size: 1.5rem; }
-.bruchlab-feld.weg { background: var(--accent-soft); border-color: var(--accent-strong); }
-.bruchlab-feld.hier { box-shadow: 0 0 0 3px var(--star); }
-.bruchlab-op { line-height: 1.2; text-align: center; }
-.bruchlab-schritt { position: absolute; top: 4px; left: 6px; min-width: 22px; height: 22px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: .8rem; line-height: 22px; text-align: center; }
-@media (max-width: 480px) { .bruchlab-feld { min-height: 68px; font-size: 1.25rem; } .bruchlab-zahl { font-size: 1.25rem; } }
+/* Bruch-Labyrinth: Verlies bei Fackelschein. Eigene Farben, hell und dunkel gleich. */
+.bruchlab { width: 100%; max-width: 1040px; margin-inline: auto; }
+.bruchlab-zwei { display: flex; flex-direction: column; gap: 8px; }
+.bruchlab-kopfteil, .bruchlab-unten { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.bruchlab-bild { display: block; width: 100%; height: auto; max-width: min(100%, max(360px, calc(100vh - 470px))); margin-inline: auto; user-select: none; -webkit-user-select: none; }
+.bruchlab-bild .fels { fill: #2c2633; }
+.bruchlab-kammer { cursor: pointer; outline: none; touch-action: manipulation; }
+.bruchlab-kammer .boden { fill: #d9cfbd; stroke: #8b7d66; stroke-width: 3; }
+.bruchlab-kammer.start .boden { fill: #bfe0c4; stroke: #3d8a55; }
+.bruchlab-kammer.tor .boden { fill: #9b8f7c; }
+.bruchlab-kammer.weg .boden { fill: #ffd98a; stroke: #b9710f; }
+.bruchlab-kammer.nachbar .boden { stroke: #fff; stroke-width: 6; stroke-dasharray: 11 8; }
+.bruchlab-kammer:focus-visible .boden { stroke: #2f7bff; stroke-width: 7; }
+.bruchlab-op, .bruchlab-ziel { font-size: 32px; font-weight: 800; text-anchor: middle; fill: #241d12; font-variant-numeric: tabular-nums; }
+.bruchlab-op.bruch, .bruchlab-ziel.bruch { font-size: 27px; }
+.bruchlab-kopf { font-size: 16px; font-weight: 800; letter-spacing: .08em; text-anchor: middle; fill: #241d12; }
+.bruchlab-nr { font-size: 15px; font-weight: 800; fill: #7a3f06; }
+.bruchlab-zwischen { font-size: 19px; font-weight: 800; text-anchor: middle; fill: #0d4a8a; paint-order: stroke; stroke: #fff; stroke-width: 6px; stroke-linejoin: round; }
+.tor-loch { fill: #3b2a1c; stroke: #e0b64a; stroke-width: 5; transition: fill .4s; }
+.tor-loch.offen { fill: #fff3b0; }
+.tor-loch.nein { stroke: #e2463a; }
+.tor-gitter path { stroke: #7d828c; stroke-width: 5; stroke-linecap: round; fill: none; }
+.tor-gitter { transition: transform .6s ease, opacity .6s; }
+.tor-gitter.offen { transform: translateY(-46px); opacity: 0; }
+.tor-gitter.nein { animation: bl-ruettel .45s ease; }
+.tor-schild { fill: #fdf6e3; stroke: #7a5a1c; stroke-width: 2.5; }
+.mauern rect { fill: #6d6478; stroke: #4a4355; stroke-width: 2; pointer-events: none; }
+.bruchlab-spur { fill: #c4520f; stroke: #fff; stroke-width: 2.5; stroke-linejoin: round; pointer-events: none; }
+.bruchlab-kopf.hell { fill: #fff; }
+.bruchlab-wanderer { transition: transform .42s ease; pointer-events: none; }
+.bruchlab-wanderer .hops { animation: bl-hops .42s ease; }
+.bruchlab-wanderer .blase rect { fill: #fff; stroke: #1b4f8f; stroke-width: 3; }
+.bruchlab-wanderer .blase text { font-size: 22px; font-weight: 800; text-anchor: middle; fill: #10345f; }
+@keyframes bl-hops { 50% { transform: translateY(-22px); } }
+@keyframes bl-ruettel { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .bruchlab-wanderer, .tor-gitter { transition: none; } .bruchlab-wanderer .hops, .tor-gitter.nein { animation: none; } }
+.bruchlab-beute { animation: bl-beute .7s cubic-bezier(.3, 1.7, .5, 1) both; pointer-events: none; }
+.bruchlab-beute circle { fill: #fff3b0; opacity: .92; stroke: #e0a800; stroke-width: 3; }
+@keyframes bl-beute { from { transform: scale(.1) translateY(60px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bruchlab-beute { animation: none; } }
+.bruchlab-karte { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.bruchlab-plan { display: block; width: 100%; max-width: 280px; height: auto; }
+.bruchlab-plan .grund { fill: #2c2633; }
+.bruchlab-plan .gang { fill: none; stroke: #8b7d66; stroke-width: 9; stroke-linejoin: round; }
+.bruchlab-plan .raum rect { fill: #9b8f7c; stroke: #5d5348; stroke-width: 3; }
+.bruchlab-plan .raum.hier rect { fill: #ffd98a; stroke: #fff; }
+.bruchlab-plan .raum.fertig rect { fill: #5b5268; stroke: #e0b64a; }
+.bruchlab-plan .raum text { font-size: 17px; font-weight: 800; text-anchor: middle; fill: #241d12; }
+.bruchlab-plan .raum.fertig text { fill: #ffd84a; }
+.bruchlab-plan .kammer rect { fill: #6d5420; stroke: #e0b64a; }
+.bruchlab-plan .kammer text { font-size: 14px; fill: #fff; }
+.bruchlab-plan .kammer .truhe { fill: #9a5a2a; stroke: #e8b923; stroke-width: 2; }
+.bruchlab-plan .kammer .schloss { fill: #ffd84a; }
+.bruchlab-plan .marke { transition: transform .9s ease-in-out; }
+.bruchlab-fackel { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 92px; flex: none; font-size: .82rem; line-height: 1.25; text-align: center; color: var(--muted); }
+.bruchlab-fackel svg { width: 40px; height: 80px; overflow: visible; }
+.bruchlab-fackel .flamme { transform-origin: 24px 46px; animation: bl-flamme .5s ease-in-out infinite alternate; }
+.bruchlab-dunkel { fill: #05030a; pointer-events: none; transition: opacity .6s; }
+.bruchlab-kammerschatz { animation: bl-auf .4s both; }
+.bruchlab-kammerschatz > rect { fill: #1c1526; opacity: .95; }
+.bruchlab-kammerschatz .strahlen { fill: #fff2a8; opacity: .35; }
+.bruchlab-kammerschatz text { font-size: 34px; font-weight: 900; text-anchor: middle; fill: #ffd84a; }
+.bruchlab-kammerschatz .stueck { animation: bl-beute .7s cubic-bezier(.3, 1.7, .5, 1) both; }
+@keyframes bl-flamme { to { transform: scale(1.06, .93) skewX(3deg); } }
+@keyframes bl-auf { from { opacity: 0; } }
+/* quer: Labyrinth groß links, alles andere daneben */
+@media (orientation: landscape) and (min-width: 900px) {
+  .bruchlab-zwei { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto 1fr; column-gap: 16px; align-items: start; }
+  .bruchlab-brett { grid-column: 1; grid-row: 1 / 3; }
+  .bruchlab-kopfteil { grid-column: 2; grid-row: 1; }
+  .bruchlab-unten { grid-column: 2; grid-row: 2; }
+  .bruchlab-bild { max-width: min(100%, max(440px, calc(100vh - 150px))); }
+}
+@media (prefers-reduced-motion: reduce) { .bruchlab-fackel .flamme, .bruchlab-kammerschatz, .bruchlab-kammerschatz .stueck { animation: none; } .bruchlab-plan .marke { transition: none; } }

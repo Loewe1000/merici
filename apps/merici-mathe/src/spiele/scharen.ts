@@ -1,5 +1,5 @@
 // Scharen-Detektiv (Q Kapitel 4): Einige Graphen einer Funktionenschar f_t sind im Bild, ihr Parameter t ist verdeckt. Das Kind
-// stellt t ein, bis die Suchkurve auf einer Zielkurve liegt, und ordnet sie zu. In Stufe 3 liegen die Extrempunkte aller Kurven
+// berechnet t aus einem Punkt jeder Kurve; die gestrichelte Suchkurve zeigt, was die Eingabe ergibt. In Stufe 3 liegen die Extrempunkte aller Kurven
 // auf einer Ortskurve, die das Kind wählt. Reine Logik ohne React (Oberfläche: ui/Scharen.tsx).
 
 export type CStufe = 1 | 2 | 3;
@@ -123,10 +123,42 @@ export function eindeutigerPunkt(s: Schar, t: number, rnd: Rnd): [number, number
   for (const x of xs) {
     const y = s.f(t, x);
     if (Number.isNaN(y) || y < F.y0 || y > F.y1) continue;
+    // nie der Scheitel selbst: dann ließe sich t ablesen statt einsetzen
+    const links = s.f(t, x - 0.5), rechts = s.f(t, x + 0.5);
+    if (Math.abs(links - rechts) < 1e-9 && Math.abs(links - y) > 1e-9) continue;
     const yy = r2(y);
     const glatt = Math.abs(yy - Math.round(yy)) < 1e-9;
     if (!glatt && Math.abs(yy) < 0.1) continue;
     if (s.tWerte.filter((u) => passtPunkt(s, u, x, yy)).length === 1) return [x, yy];
+  }
+  return null;
+}
+
+/** Alle noch offenen Kristalle, die die Kurve zu t trifft. Jedes t, dessen Kurve durch den Punkt geht, ist richtig
+ *  (bei (x − t)² gibt es zwei, beide zählen). */
+export function getroffene(r: ScharRunde, t: number, offen: boolean[]): number[] {
+  return r.punkte.slice(0, r.ziele.length).flatMap(([x, y], i) => (offen[i] && passtPunkt(r.schar, t, x, y) ? [i] : []));
+}
+
+/** Ein weiteres t, dessen Kurve auch durch (x | y) geht (in halben Schritten gesucht); null, wenn es keins gibt */
+export function zweitesT(s: Schar, t: number, x: number, y: number): number | null {
+  for (let k = -24; k <= 24; k++) {
+    const u = k / 2;
+    if (Math.abs(u - t) > 0.3 && Math.abs(s.f(u, x) - y) < 1e-9) return u;
+  }
+  return null;
+}
+
+/** Stelle für den Kettenschuss: ein zweiter, verdeckter Kristall auf der Kurve zu t. Das Kind sagt seine Höhe voraus.
+ *  Die Höhe hängt wirklich von t ab (sonst müsste man nichts einsetzen). */
+export function kettenStelle(s: Schar, t: number, x0: number): number | null {
+  const F = s.fenster;
+  for (const x of [-x0, 1, 2, -1, -2, 3, -3, 0.5, -0.5]) {
+    if (x === x0) continue;
+    const y = s.f(t, x);
+    if (Number.isNaN(y) || y < F.y0 || y > F.y1) continue;
+    if (Math.abs(s.f(t + 1, x) - y) < 0.15) continue;
+    return x;
   }
   return null;
 }
@@ -183,5 +215,5 @@ export function extrempunkte(r: ScharRunde, ts: number[]): [number, number][] {
 
 export function punktHinweis(r: ScharRunde, i: number): string {
   const [x, y] = r.punkte[i];
-  return `Setze x = ${zahlText(x)} in f_t ein und löse nach t auf, bis ${zahlText(y)} herauskommt.`;
+  return `Setze x = ${zahlText(x)} in $f_t(x)$ ein und löse nach t auf, bis ${zahlText(y)} herauskommt.`;
 }

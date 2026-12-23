@@ -1,36 +1,128 @@
-/* Domino-Kette (Domino.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
-.dm-spiel { display: flex; flex-direction: column; gap: 12px; }
-.dm-brett { display: flex; flex-direction: column; gap: 12px; }
-.dm-titel { margin: 4px 0 0; font-size: 1.05rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+/* Domino-Tisch (Domino.tsx). Der Tisch ist in beiden Farbschemata ein dunkler Filz, die Steine sind helles Elfenbein. */
+.dm-thema-glocke { --dm-filz: #6b4a2f; --dm-rahmen: #3f2a19; }
+.dm-thema-rakete { --dm-filz: #27305c; --dm-rahmen: #151a38; }
+.dm-thema-baum { --dm-filz: #1f5c45; --dm-rahmen: #123a2b; }
+.dm-spiel { display: flex; flex-direction: column; gap: 10px; }
+.dm-brett { display: flex; flex-direction: column; gap: 8px; }
+.dm-flaeche { display: flex; flex-direction: column; gap: 10px; }
+.dm-links { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+@media (orientation: landscape) and (min-width: 900px) {
+  .dm-flaeche { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+}
 
-.dm-kette { display: flex; flex-wrap: wrap; gap: 10px 8px; list-style: none; margin: 0; padding: 0; }
-.dm-vorrat { display: flex; flex-wrap: wrap; gap: 10px; }
+.dm-tisch { padding: 14px; border-radius: 20px; border: 5px solid var(--dm-rahmen); background: radial-gradient(ellipse at 50% 35%, color-mix(in srgb, var(--dm-filz) 85%, #fff), var(--dm-filz) 70%); box-shadow: inset 0 3px 18px rgb(0 0 0 / .35); perspective: 800px; }
+.dm-raster { display: grid; gap: 10px 8px; grid-auto-rows: minmax(68px, auto); }
 
-.dm-stein { display: inline-flex; align-items: stretch; border: 2px solid var(--line-strong); border-radius: 12px; overflow: hidden; background: var(--surface); max-width: 100%; }
-.dm-h { display: flex; align-items: center; justify-content: center; min-width: 88px; min-height: 56px; padding: 6px 10px; text-align: center; font-size: 1.12rem; line-height: 1.25; color: var(--ink); background: color-mix(in srgb, var(--t, var(--surface-2)) 24%, var(--surface)); }
-.dm-h + .dm-h { border-left: 2px solid var(--line-strong); }
-.dm-rand { font-style: italic; color: var(--muted); }
+/* Die Hälften liegen übereinander (oben zum Stein davor, unten zum nächsten): So wird auch nichts Langes abgeschnitten */
+.dm-stein { --elfenbein: #fbf6e8; display: flex; flex-direction: column; align-items: stretch; min-width: 0; border-radius: 12px; border: 1px solid #b7a98a; background: var(--elfenbein); color: #22201c; box-shadow: 0 4px 0 #a8976f, 0 7px 10px rgb(0 0 0 / .28); overflow: hidden; }
+.dm-h { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 36px; padding: 2px 3px; text-align: center; font-size: 1rem; font-weight: 650; line-height: 1.2; color: #22201c; background: color-mix(in srgb, var(--t, #fbf6e8) 30%, #fbf6e8); }
+.dm-h + .dm-h { border-top: 3px solid #6b5a3a; }
+.dm-gelegt .dm-h { font-size: .94rem; padding-inline: 1px; }
+/* Steine sind in beiden Farbschemata hell: auch Formeln (--ink) bleiben dunkel */
+.dm-stein, .dm-ende, .dm-erklaerung { --ink: #22201c; }
+.dm-rand { font-style: italic; color: #6d665a; }
 
-.dm-c0 { --t: var(--accent); }
-.dm-c1 { --t: var(--accent-2); }
-.dm-c2 { --t: var(--chart); }
-.dm-c3 { --t: var(--star); }
-.dm-c4 { --t: var(--good); }
-.dm-c5 { --t: var(--hint); }
-.dm-start { --t: var(--line-strong); }
-.dm-zu { --t: var(--good); }
-.dm-ziel { --t: var(--good); }
-.dm-neutral { --t: var(--surface-2); }
-.dm-offen { background: var(--surface); box-shadow: inset 0 0 0 3px var(--accent); }
+.dm-c0 { --t: #2f6fd6; }
+.dm-c1 { --t: #e0701b; }
+.dm-c2 { --t: #9b4dca; }
+.dm-c3 { --t: #d6a400; }
+.dm-c4 { --t: #2f9e57; }
+.dm-c5 { --t: #d6456a; }
+.dm-start, .dm-neutral { --t: #fbf6e8; }
+.dm-ziel { --t: #2f9e57; }
+.dm-offen { background: #fff; box-shadow: inset 0 0 0 4px #ffb300; animation: dm-glimmt 1.4s ease-in-out infinite; }
+@keyframes dm-glimmt { 50% { box-shadow: inset 0 0 0 4px #ffe28a; } }
 
-.dm-wahl { padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: center; }
+.dm-platz { display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 2px dashed rgb(255 255 255 / .28); color: #fff; font-size: 1.6rem; font-weight: 800; }
+.dm-platz-offen { border: 3px dashed #ffcd45; background: rgb(255 205 69 / .14); }
+.dm-platz-name { font-size: 1.1rem; }
+.dm-platz-zu { border: 3px solid #ff8a80; background: repeating-linear-gradient(45deg, rgb(255 90 80 / .55) 0 10px, rgb(0 0 0 / .25) 10px 20px); font-size: 1rem; }
+
+.dm-mitte { display: flex; align-items: center; justify-content: center; min-height: 62px; min-width: 0; text-align: center; color: #fff; }
+.dm-suche { display: flex; flex-direction: column; align-items: center; gap: 8px; font-weight: 700; }
+.dm-suche p { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; margin: 0; }
+.dm-ende { padding: 4px 10px; border-radius: 10px; background: #fff; color: #22201c; font-size: 1.15rem; box-shadow: inset 0 0 0 3px #ffb300; }
+.dm-erklaerung { display: flex; flex-wrap: wrap; justify-content: center; column-gap: .3em; row-gap: 2px; box-sizing: border-box; margin: 0; padding: 6px 8px; border-radius: 14px; background: #fbf6e8; color: #22201c; font-size: 1.05rem; font-weight: 700; animation: dm-auf .35s ease-out; max-width: 100%; }
+.dm-erklaerung > span { white-space: nowrap; }
+@keyframes dm-auf { from { transform: scale(.6); opacity: 0; } }
+
+.dm-vorrat { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px 8px; align-content: start; padding-bottom: 6px; }
+.dm-wahl .dm-h { min-height: 39px; }
+.dm-wahl { padding: 0; font: inherit; cursor: pointer; text-align: center; }
 .dm-wahl:hover:not(:disabled) { border-color: var(--accent); }
-.dm-wahl:active:not(:disabled) { transform: scale(.97); }
+.dm-wahl:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #a8976f; }
 .dm-wahl:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.dm-wahl:disabled { cursor: default; opacity: .75; }
+.dm-wahl:disabled { cursor: default; }
 .dm-dunkel { opacity: .5; }
-.dm-falsch { border-color: var(--bad); animation: dm-wackeln .4s; }
-@keyframes dm-wackeln { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
-@media (prefers-reduced-motion: reduce) { .dm-falsch { animation: none; } }
+.dm-falsch { box-shadow: 0 0 0 3px var(--bad), 0 4px 0 #a8976f; animation: dm-wackeln .45s; }
+@keyframes dm-wackeln { 0%, 100% { transform: none; } 20% { transform: translateX(-7px) rotate(-3deg); } 50% { transform: translateX(7px) rotate(3deg); } 80% { transform: translateX(-3px); } }
 
-@media (max-width: 480px) { .dm-h { min-width: 72px; padding: 6px 8px; font-size: 1.02rem; } }
+/* Dominoeffekt: die Steine kippen der Reihe nach flach um */
+.dm-fallen .dm-gelegt { transform-origin: 50% 100%; animation: dm-kippt .45s cubic-bezier(.5, 0, .9, .5) forwards; animation-delay: calc(.7s + var(--i) * .15s); }
+@keyframes dm-kippt {
+  0% { transform: none; }
+  80% { transform: perspective(300px) rotateX(-74deg); filter: brightness(.82); }
+  90% { transform: perspective(300px) rotateX(-64deg); }
+  100% { transform: perspective(300px) rotateX(-72deg); filter: brightness(.82); box-shadow: 0 1px 0 #a8976f; }
+}
+.dm-funke { position: fixed; z-index: 60; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: #fff6b0; box-shadow: 0 0 14px 8px #ffb300; pointer-events: none; }
+
+/* Die Szene wächst mit jedem Stein und wird am Ende lebendig */
+.dm-seite { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.dm-werk { position: relative; overflow: hidden; height: clamp(128px, calc(100vh - 630px), 260px); border-radius: 16px; border: 4px solid var(--dm-rahmen); background: linear-gradient(#1d2b55, #34518a); }
+.dm-thema-glocke .dm-werk { background: linear-gradient(#4b7fb8, #a9cfe6); }
+.dm-thema-baum .dm-werk { background: linear-gradient(#163f3a, #3d7f68); }
+.dm-szene { display: block; width: 100%; height: 100%; overflow: visible; }
+.dm-duell .dm-werk { height: clamp(110px, calc(100vh - 690px), 220px); }
+.dm-plus { position: absolute; right: 8px; top: 8px; max-width: 40%; padding: 3px 10px; border-radius: 10px; background: rgb(0 0 0 / .62); color: #ffd34d; font-weight: 800; font-size: .95rem; text-align: right; animation: dm-hoch .5s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes dm-hoch { from { transform: translateY(18px) scale(.5); opacity: 0; } }
+.dm-sammel { position: absolute; left: 8px; top: 8px; padding: 3px 10px; border-radius: 10px; background: rgb(0 0 0 / .62); color: #fff; font-weight: 800; }
+.dm-blitz { position: absolute; left: 8px; bottom: 8px; display: flex; flex-direction: column; gap: 3px; width: 108px; padding: 4px 8px 6px; border-radius: 10px; background: rgb(0 0 0 / .62); color: #fff; font-size: .85rem; font-weight: 700; }
+.dm-blitz i { display: block; height: 7px; border-radius: 4px; background: #ffd34d; transform-origin: left; animation: dm-leer linear forwards; }
+@keyframes dm-leer { to { transform: scaleX(0); } }
+.dm-fahrt, .dm-stamm { transition: transform .6s cubic-bezier(.3, 1.4, .5, 1); }
+.dm-stamm { transform-origin: 200px 162px; }
+.dm-stueck { transform-box: fill-box; transform-origin: 50% 50%; transition: transform .55s cubic-bezier(.3, 1.6, .5, 1), opacity .3s; }
+.dm-fehlt { opacity: 0; transform: translateY(-60px) scale(.6); }
+.dm-neu { transform-box: fill-box; transform-origin: center; animation: dm-krone .6s cubic-bezier(.3, 1.8, .5, 1) both; }
+.dm-flamme { opacity: 0; transform-origin: 200px 162px; }
+.dm-klingt { opacity: 0; }
+.dm-schwingt { transform-origin: 200px 104px; }
+.dm-glocke.dm-lebt .dm-schwingt { animation: dm-schwingt .4s ease-in-out 7 alternate both; }
+@keyframes dm-schwingt { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+.dm-glocke.dm-lebt .dm-klingt { animation: dm-blink .4s 7 alternate both; }
+@keyframes dm-blink { from { opacity: 0; } to { opacity: 1; } }
+.dm-rakete.dm-lebt .dm-flamme { opacity: 1; animation: dm-flacker .12s infinite alternate; }
+.dm-rakete.dm-lebt .dm-steigt { animation: dm-steigt 2.2s cubic-bezier(.5, 0, .7, .5) .3s both; }
+@keyframes dm-steigt { 0% { transform: translateY(0); } 20% { transform: translateY(3px); } 100% { transform: translateY(-260px); } }
+@keyframes dm-flacker { to { transform: scaleY(.65); } }
+.dm-bluete { transform-box: fill-box; transform-origin: center; animation: dm-krone .6s cubic-bezier(.3, 1.8, .5, 1) both; }
+@keyframes dm-krone { from { transform: scale(0); } }
+
+@media (orientation: portrait) {
+  .dm-werk { height: 210px; }
+  .dm-duell .dm-werk { height: 96px; }
+}
+
+/* Duell: die Steine des Gegners liegen offen */
+.dm-gegner { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px 10px; border-radius: 14px; border: 3px solid var(--dm-rahmen); background: var(--dm-filz); color: #fff; }
+.dm-gegner-kopf { display: flex; align-items: center; gap: 10px; }
+.dm-figur { flex: none; width: 52px; height: 52px; }
+.dm-denkt .dm-figur { animation: dm-nickt .5s ease-in-out infinite alternate; }
+@keyframes dm-nickt { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+.dm-gegner-text { min-width: 0; }
+.dm-gegner-text p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0; }
+.dm-rest { font-size: 1.25rem; font-weight: 800; color: #ffd34d; }
+.dm-gegnerhand { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px 6px; padding-bottom: 4px; }
+.dm-fremd { --elfenbein: #e9e2d0; }
+.dm-fremd .dm-h { min-height: 30px; font-size: .84rem; background: var(--elfenbein); padding-inline: 1px; }
+.dm-meine { margin: 0; font-weight: 800; }
+.dm-aktionen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dm-aktionen .button { min-height: 48px; padding-inline: 6px; }
+.dm-brett .sm-meldung > span { white-space: pre-line; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-falsch, .dm-offen, .dm-erklaerung, .dm-plus, .dm-neu, .dm-bluete, .dm-blitz i, .dm-denkt .dm-figur, .dm-fallen .dm-gelegt, .dm-szene * { animation: none !important; transition: none; }
+  .dm-blitz i { display: none; }
+  .dm-glocke.dm-lebt .dm-klingt, .dm-rakete.dm-lebt .dm-flamme { opacity: 1; }
+}

@@ -1,7 +1,7 @@
 // Hilfen für knobel-k11-symmetrie (knobel-k11-2-funktionen.ts): Terme mit bekannter Symmetrie erzeugen, Zuordnen,
 // Begründung als Auswahl, Hochzahl gesucht (Zahlenlücken mit Bedingung).
 
-import type { Level, NumberGap, Rng, Step } from "../types";
+import type { Content, Level, NumberGap, Rng, Step } from "../types";
 import { num, pick, pickOne, retry, S, sample, shuffle, text, wl } from "./util-knobel-k11";
 
 type Cls = "even" | "odd" | "none";
@@ -176,7 +176,7 @@ function reasonStep(rng: Rng, it: Item): Step {
 const SYMWORD: Record<Cls, string> = { even: "achsensymmetrisch zur y-Achse", odd: "punktsymmetrisch zum Ursprung", none: "weder achsensymmetrisch noch punktsymmetrisch" };
 
 function exponentStep(level: Level, rng: Rng): Step {
-  const nm = pick(rng, NAMES);
+  const nm = pick(rng, ["r", "s", "u", "v", "w"]); // Namen, die in den Schritten davor nicht vorkommen
   const lo = level === 2 ? 1 : 2;
   const range = Array.from({ length: 9 - lo + 1 }, (_, i) => lo + i);
   let txt: string, target: Cls, needEven: boolean, why: string, hint: string, hintRetry: string;
@@ -220,8 +220,77 @@ export function symmetrieSteps(level: Level, rng: Rng): Step[] {
     if (!list.some((x) => x.factors)) return null;
     return list;
   });
-  const def = items.filter((x) => x.factors);
-  const steps = [reasonStep(rng, pick(rng, def)), matchStep(level, items)];
+  // Das Produkt der Begründungsfrage steht nicht in der Zuordnung, sonst wäre dort eine Zeile schon gelöst
+  const key = (x: Item) => x.txt.split(" · ").sort().join("|");
+  const used = new Set(items.map(key));
+  const extra = retry(() => {
+    const it = makeProduct(rng, pick(rng, ["EE", "OO", "EO"] as PType[]), "q");
+    return used.has(key(it)) ? null : it;
+  });
+  const steps = [reasonStep(rng, extra), matchStep(level, items)];
+  if (level >= 2) steps.push(exponentStep(3, rng));
+  return steps;
+}
+
+// ---------------------------------------------------------------------------
+// Der Symmetrie-Partner: zu einem unsymmetrischen Faktor den zweiten suchen
+
+const lin = (v: number, name = "x") => (v === 0 ? "" : `${v < 0 ? "−" : "+"} ${Math.abs(v) === 1 && name ? "" : Math.abs(v)}${name}`);
+
+/** Stufe 1: zu x² + kx zwei verschiedene Partner, einmal achsen- und einmal punktsymmetrisch */
+function zweiPartner(rng: Rng): Step {
+  const k = pick(rng, [1, 2, 3, 4, 5, -1, -2, -3, -4, -5]);
+  const c = pick(rng, [2, 3]);
+  const d = pick(rng, [1, 2, 3]);
+  const factor = `x² ${lin(k)}`;
+  const gap = (v: number): NumberGap => num(v, { width: 3, decimal: false, mistakes: [{ value: -v, message: "Setze x = 1 und x = −1 ein und vergleiche die beiden Werte.", row: 0 }] });
+  const graph: Content = { t: "coord", xMin: -5, xMax: 5, yMin: -60, yMax: 60, yStep: 20, graphs: [{ fn: `(x^2+(${k})*x)*(${d}*x^2+(${-d * k})*x)`, label: "q" }, { fn: `(x^2+(${k})*x)*(${c}*x+(${-c * k}))`, label: "r" }] };
+  return S("Finde zwei Partner: q soll achsensymmetrisch zur y-Achse sein, r punktsymmetrisch zum Ursprung.",
+    [text("Der erste Faktor allein hat keine Symmetrie. Mit dem passenden Partner bekommt das Produkt eine."),
+      text(`q(x) = (${factor}) · (${d === 1 ? "" : d}x² + `, gap(-d * k), "x)"),
+      text(`r(x) = (${factor}) · (${c}x + `, gap(-c * k), ")")],
+    "Was geschieht mit dem ersten Faktor, wenn du x durch −x ersetzt?",
+    "Klammere aus dem ersten Faktor x aus. Welcher Linearfaktor braucht dann noch ein Gegenstück?",
+    [wl("Ausklammern", "Der erste Faktor ist x mal ein Linearfaktor. Zum Linearfaktor gehört ein Gegenstück mit geändertem Vorzeichen.", undefined, [`${factor} = x · (x ${lin(k, "")})`, `(x ${lin(k, "")}) · (x ${lin(-k, "")}) = x² − ${k * k}`]),
+      { ...wl("Ergebnis", "Bei q kommt das x zweimal vor, also nur gerade Hochzahlen. Bei r kommt es einmal vor, also nur ungerade.", undefined, [`q(x) = ${d === 1 ? "" : `${d} · `}x² · (x² − ${k * k})`, `r(x) = ${c} · x · (x² − ${k * k})`]), show: [graph] }]);
+}
+
+function partnerStep(level: Level, rng: Rng): Step {
+  if (level === 1) return zweiPartner(rng);
+  const k = pick(rng, [2, 3, 4, 5, -2, -3, -4, -5]);
+  const q = pick(rng, [1, 2, 3, 4, 5, 6, -2, -3, -4]);
+  const pm = pick(rng, [1, 2, 3, 4, -1, -2, -3, -5]);
+  const punkt = level === 3;
+  const factor = level === 2 ? `x² ${lin(pm)} ${lin(q, "")}` : `x ${lin(k, "")}`;
+  const fn = level === 2 ? `(x^2+(${pm})*x+(${q}))*(x^2+(${-pm})*x+(${q}))` : punkt ? `(x+(${k}))*(x^2+(${-k})*x)` : `(x+(${k}))*(x+(${-k}))`;
+  const word = punkt ? "punktsymmetrisch zum Ursprung" : "achsensymmetrisch zur y-Achse";
+  const gap = (v: number, hint: string): NumberGap => num(v, { width: 3, decimal: false, mistakes: v !== 0 ? [{ value: -v, message: hint, row: 0 }] : [] });
+  const merk = "Setze eine Zahl und ihr Gegenteil ein, zum Beispiel x = 1 und x = −1. Passen die Werte?";
+  const content: Content[] = [text(`Der erste Faktor allein hat keine Symmetrie. Trotzdem soll das Produkt ${word} sein.`)];
+  content.push(text(`q(x) = (${factor}) · (x² + `, gap(level === 2 ? -pm : -k, merk), "x + ", gap(level === 2 ? q : 0, merk), ")"));
+  const graph: Content = { t: "coord", xMin: -5, xMax: 5, yMin: -30, yMax: 30, yStep: 10, graphs: [{ fn, label: "q" }] };
+  return S(`Finde den Partner: Welcher zweite Faktor macht das Produkt ${word}?`, content,
+    "Was geschieht mit dem ersten Faktor, wenn du x durch −x ersetzt?",
+    "Vergleiche den ersten Faktor mit sich selbst bei −x. Was müsste der zweite Faktor davon enthalten?",
+    [wl("Idee", punkt
+      ? "Ein punktsymmetrisches Produkt braucht nur ungerade Hochzahlen. Der Partner enthält den Faktor x mal den ersten Faktor mit geändertem Vorzeichen."
+      : "Ersetzt man x durch −x, sollen die beiden Faktoren nur ihre Plätze tauschen. Der Partner ist also der erste Faktor mit −x statt x, eventuell mit geändertem Vorzeichen."),
+      { ...wl("Ergebnis", "Ausmultipliziert bleiben nur die passenden Hochzahlen übrig. Das Bild zeigt die Symmetrie.", undefined, [level === 2 ? `q(x) = (x² ${lin(pm)} ${lin(q, "")}) · (x² ${lin(-pm)} ${lin(q, "")})` : punkt ? `q(x) = (x ${lin(k, "")}) · (x² ${lin(-k)}) = x³ − ${k * k}x` : `q(x) = (x ${lin(k, "")}) · (x ${lin(-k, "")}) = x² − ${k * k}`]), show: [graph] }]);
+}
+
+export function symmetriePartnerSteps(level: Level, rng: Rng): Step[] {
+  const names = shuffle(rng, NAMES);
+  const items = retry(() => {
+    let types: PType[];
+    if (level === 1) types = shuffle(rng, ["EE", "OO", "EO", pick(rng, ["EE", "OO", "EO"] as PType[]), "NE"] as PType[]);
+    else if (level === 2) types = shuffle(rng, [pick(rng, ["EE", "OO", "EO"] as PType[]), pick(rng, ["NE", "NO"] as PType[]), "NN", ...sample(rng, ["EE", "OO", "EO", "NE", "NO"] as PType[], 2)]);
+    else types = shuffle(rng, [pick(rng, ["EE", "OO", "EO"] as PType[]), pick(rng, ["NE", "NO", "NN"] as PType[]), "TRAP", ...sample(rng, ["EE", "OO", "EO", "NE", "NO", "NN", "TRAP"] as PType[], 2)]);
+    const list = types.map((tp, i) => makeProduct(rng, tp, names[i]));
+    if (new Set(list.map((x) => x.txt.split(" · ").sort().join("|"))).size < 5) return null;
+    if (new Set(list.map((x) => x.cls)).size < (level === 1 ? 2 : 3)) return null;
+    return list;
+  });
+  const steps = [partnerStep(level, rng), matchStep(level, items)];
   if (level >= 2) steps.push(exponentStep(3, rng));
   return steps;
 }

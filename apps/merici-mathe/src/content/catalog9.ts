@@ -335,77 +335,77 @@ export const klasse9: Book = {
             {
               "id": "knobel-wurzel-gitter",
               "title": "Schräge Quadrate auf dem Gitter",
-              "description": "Zahlenpaare (a | b) finden, bei denen ein schräges Gitterquadrat genau n Kästchen groß wird, und begründen, welche Flächen möglich sind.",
+              "description": "Die Fläche eines schrägen Gitterquadrats finden, selbst Quadrate mit vorgegebener Fläche bauen und entdecken, welche Flächen möglich sind.",
               "coverage": "new",
               "levels": {
-                "1": "zwei Paare mit a ≠ b, Fläche bis 60",
-                "2": "drei Paare, Fläche bis 250, Mehrfachauswahl möglicher Flächen",
-                "3": "zwei Paare mit a < b, Fläche bis 400, Begründung, warum es keine Gitterquadrate mit Fläche 3, 6 oder 7 gibt"
+                "1": "Fläche eines schrägen Quadrats, Punkt B für eine Fläche setzen",
+                "2": "Fläche finden, zwei verschiedene Quadrate mit 25 Kästchen bauen, mögliche Flächen wählen",
+                "3": "zwei Quadrate mit 50 Kästchen, mögliche Flächen, Begründung für 3, 6 oder 7"
               },
-              "typeHint": "Lösungsmengen-Feld mit Bedingung (a² + b² = n, alle Paare verschieden), Mehrfachauswahl, Auswahl der Begründung",
+              "typeHint": "Zahlenlücke, Punkte auf dem Gitter setzen (jede passende Lage zählt), Mehrfachauswahl, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-wurzel-quadratzahl",
               "title": "Kann das eine Quadratzahl sein?",
-              "description": "Aus sechs Zahlen alle auswählen, die Quadratzahlen sein können, ohne Taschenrechner, und die Endziffernregel begründen.",
+              "description": "Herausfinden, auf welche Ziffern oder wie viele Nullen Quadratzahlen enden, die eine Quadratzahl aus fünf Zahlen finden und ihre Grundzahl bestimmen.",
               "coverage": "new",
               "levels": {
-                "1": "dreistellige Zahlen",
-                "2": "vierstellige Zahlen",
-                "3": "Zahlen mit Endnullen (gerade oder ungerade Anzahl)"
+                "1": "Endziffern, dreistellige Zahlen",
+                "2": "Endziffern, vierstellige Zahlen",
+                "3": "Endnullen, fünfstellige Zahlen"
               },
-              "typeHint": "Mehrfachauswahl, Auswahl der Begründung",
+              "typeHint": "Mehrfachauswahl, Auswahl, Zahlenlücke",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-wurzel-summe",
               "title": "Wurzelsumme",
-              "description": "Alle Zahlenpaare (a | b) mit √a + √b = n finden und entdecken, dass nur Quadratzahlen möglich sind.",
+              "description": "√a + √b = √n mit natürlichen Zahlen: erst vermuten, dann Paare finden, zählen und entdecken, für welche n es geht.",
               "coverage": "new",
               "levels": {
-                "1": "Summe 3 bis 5, zwei Paare",
-                "2": "Summe 5 bis 7, drei Paare, Begründung",
-                "3": "Summe 8 bis 12, vier Paare"
+                "1": "√32 bis √75: beide Paare finden",
+                "2": "zwei Paare finden und alle zählen",
+                "3": "alle Paare zählen und wählen, für welche n es geht"
               },
-              "typeHint": "Lösungsmengen-Feld mit Bedingung, Mehrfachauswahl, Auswahl der Begründung",
+              "typeHint": "Vermutung ohne Wertung, Lösungsmengen-Feld mit Bedingung, Zahlenlücke, Mehrfachauswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-wurzel-zwischen",
               "title": "Wurzel-Zwischenstopp",
-              "description": "Zahlen x nennen, deren Wurzel zwischen zwei Grenzen liegt, auch ganz eng und mit Nachkommastellen.",
+              "description": "Wie viele natürliche Zahlen haben eine Wurzel zwischen n und n + 1? Am Bild zählen, verallgemeinern und rückwärts denken.",
               "coverage": "new",
               "levels": {
-                "1": "drei Zahlen zwischen zwei Quadratzahlen, dazu die Anzahl",
-                "2": "zusätzlich eine ganze Zahl mit Zehntelgrenzen",
-                "3": "Dezimalzahlen mit Zehntel- und Hundertstelgrenzen (Taschenrechner erlaubt)"
+                "1": "mit Bild zählen, dann ein großes n",
+                "2": "große n, rückwärts n bestimmen, kleinste Zahl",
+                "3": "Term für den Abstand 1 und für den Abstand 2 oder 3"
               },
-              "typeHint": "Zahlenlücken mit Bedingung (x liegt zwischen den quadrierten Grenzen, alle verschieden)",
+              "typeHint": "Zahlenlücken, Termlücken, Figur",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-wurzel-quadrat",
-              "title": "Wann gilt √(x²) = x?",
-              "description": "√(x²) für negative x berechnen, den Gültigkeitsbereich bestimmen und den passenden Ausdruck mit Betrag wählen.",
+              "title": "Der Trugbeweis mit der Wurzel",
+              "description": "Falsche „Beweise“ wie 4 = 5 entlarven: die falsche Zeile antippen, reparieren und √(x²) richtig auflösen.",
               "coverage": "new",
               "levels": {
-                "1": "√(x²), Werte auswählen",
-                "2": "√((x − k)²)",
-                "3": "√(x² + 2kx + k²)"
+                "1": "−k = k, Term für negative x",
+                "2": "zwei Zahlen mit demselben Quadrat, Term für x kleiner als k",
+                "3": "Beweis mit binomischer Formel, Gleichung mit zwei Lösungen"
               },
-              "typeHint": "Zahlenlücke mit Minus-Taste, Mehrfachauswahl, Auswahl",
+              "typeHint": "Auswahl der falschen Zeile, Zahlenlücke, Termlücke, Lösungsmengen-Feld",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-wurzel-zielschuss",
               "title": "Spiel: Wurzel-Zielschuss",
-              "description": "Eine Wurzel oder ein Term mit Wurzel wird genannt. Setze ihn ohne Taschenrechner auf den Zahlenstrahl, indem du mit Quadratzahlen einschachtelst. Die App zeigt, wie nah du warst.",
+              "description": "Schicke eine Rakete zur genannten Wurzel auf dem Zahlenstrahl. Schachtle ohne Taschenrechner mit Quadratzahlen ein. Nach dem Start zeigen Quadrate, warum die Wurzel dort liegt.",
               "coverage": "new",
               "levels": {},
               "typeHint": "Spiel (Stelle auf dem Zahlenstrahl antippen, ab Stufe 2 mit Zoom), allein gegen die App",
@@ -415,14 +415,14 @@ export const klasse9: Book = {
             {
               "id": "spiel-wurzel-domino",
               "title": "Spiel: Wurzel-Domino",
-              "description": "Lege Wurzelterme und ihre Werte zu einer Kette, die sich zum Ring schließt (√49 und 7, √50 und 5√2). Steine, die fast passen, zeigen typische Fehler wie √(a + b) = √a + √b.",
+              "description": "Lege Wurzelterme und ihre Werte zu einer Kette (√49 und 7, √50 und 5√2), bis alle Steine umkippen und ein Baum wächst. Ab Stufe 2 ist die Kette ein Ring mit zwei Enden. Fangsteine zeigen typische Fehler wie √(a + b) = √a + √b.",
               "coverage": "new",
               "levels": {
                 "1": "Kette aus 6 Steinen, Wurzeln aus Quadratzahlen, Dezimalzahlen und Brüchen, 1 Stein, der fast passt",
                 "2": "Kreis aus 8 Steinen, Produkte und Quotienten (√2 · √8), 2 Steine, die fast passen",
                 "3": "Kreis aus 10 Steinen, Teilwurzeln und Summen (√50, 3√2 + 2√2), 3 Steine, die fast passen"
               },
-              "typeHint": "Spiel (Steine im Vorrat antippen, Ring legen), allein",
+              "typeHint": "Spiel (Steine im Vorrat antippen, Kette legen), allein",
               "digital": "gut",
               "entwurf": true
             }
@@ -785,63 +785,63 @@ export const klasse9: Book = {
             {
               "id": "knobel-pyth-tripel",
               "title": "Die Tripel-Fabrik",
-              "description": "Rechtwinklige Dreiecke mit ganzzahligen Seiten finden und die Regel (m² − n², 2mn, m² + n²) entdecken.",
+              "description": "Die Regel der Tripel-Fabrik knacken und Dreiecke mit ganzzahligen Seiten zu einer vorgegebenen Kathete finden.",
               "coverage": "new",
               "levels": {
-                "1": "Hypotenuse höchstens 15 oder 17, Regel wird genannt",
-                "2": "Hypotenuse höchstens 20 oder 25, Regel selbst erkennen",
-                "3": "Hypotenuse höchstens 30 oder 35, größere m und n, Probe mit dem Satz des Pythagoras"
+                "1": "eine Tabellenzeile, Dreieck mit Primzahl-Kathete",
+                "2": "zwei Zeilen, dazu eine Kathete mit zwei Dreiecken",
+                "3": "größere Zahlen, drei Dreiecke, den Fehler der Fabrik finden"
               },
-              "typeHint": "Lösungsmengen-Feld mit Bedingung, Tabelle mit Zahlenlücken, Auswahl der Begründung",
+              "typeHint": "Tabelle mit Zahlenlücken, Lösungsmengen-Feld mit Bedingung, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-pyth-seil",
               "title": "Das Seil mit Knoten",
-              "description": "Ein Seil mit n gleich langen Abschnitten als rechtwinkliges Dreieck legen: Katheten mit ganzzahligen Seiten finden.",
+              "description": "Mit Knotenseilen rechte Winkel legen: Ecken am 12-Knoten-Seil finden und Seillängen mit mehreren Dreiecken entdecken.",
               "coverage": "new",
               "levels": {
-                "1": "ein Dreieck (Umfang 12 bis 60)",
-                "2": "zwei Dreiecke (Umfang bis 100), Wirkung des Streckens auf den Umfang",
-                "3": "drei Dreiecke (Umfang bis 150)"
+                "1": "12-Knoten-Seil, dann ein längeres Seil",
+                "2": "Länge mit zwei Dreiecken finden",
+                "3": "Länge mit drei Dreiecken finden"
               },
-              "typeHint": "Lösungsmengen-Feld mit Bedingung (Umfang n, a² + b² = c²), Auswahl",
+              "typeHint": "Figur, Vermutung ohne Wertung, Lösungsmengen-Feld mit Bedingung, Zahlenlücke mit Bedingung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-pyth-leiter",
               "title": "Die rutschende Leiter",
-              "description": "Eine Leiter rutscht oben nach unten oder unten nach außen. Berechne, wie weit sich das andere Ende bewegt, und vergleiche die Strecken.",
+              "description": "Eine Leiter rutscht: erst vermuten, dann rechnen und herausfinden, wann beide Enden gleich weit rutschen.",
               "coverage": "new",
               "levels": {
-                "1": "Leiter 10 bis 15 m, oben um 1 oder 2 m, Schritt für Schritt",
-                "2": "größere Leitern, bis 3 m, direkt der Fußabstand",
-                "3": "der Fuß wird nach außen gezogen, wie weit sinkt das obere Ende"
+                "1": "Schritt für Schritt mit Bild",
+                "2": "direkt die Rutschweite, dann gleich weit",
+                "3": "Fuß wird weggezogen, dann gleich weit"
               },
-              "typeHint": "Zahlenlücken mit Einheit (Rundung auf Hundertstel), Auswahl",
+              "typeHint": "Figur, Vermutung ohne Wertung, Zahlenlücken (Rundung auf Hundertstel)",
               "digital": "gut (Taschenrechner erlaubt)",
               "entwurf": true
             },
             {
               "id": "knobel-pyth-ameise",
               "title": "Der Weg der Ameise",
-              "description": "Über die Oberfläche eines Quaders zur gegenüberliegenden Ecke: drei Abwicklungen vergleichen und den kürzesten Weg finden.",
+              "description": "Der kürzeste Weg über die Oberfläche: Ameise auf dem Quader, in Stufe 3 Spinne und Fliege im Raum.",
               "coverage": "new",
               "levels": {
-                "1": "die drei Rechtecke sind gegeben",
-                "2": "erste Rechteckseite selbst bestimmen, ein Weg und dann zwei Wege",
-                "3": "alle drei Wege selbst, dazu die Raumdiagonale und der Unterschied"
+                "1": "eine Aufklappung berechnen, dann die kürzeste finden",
+                "2": "kürzesten Weg selbst finden",
+                "3": "Spinne und Fliege: Weg über fünf Flächen"
               },
-              "typeHint": "Zahlenlücken (Rundung auf Zehntel), Auswahl, Auswahl der Begründung",
+              "typeHint": "3D-Körper, Netz, Vermutung ohne Wertung, Zahlenlücken",
               "digital": "gut (Taschenrechner erlaubt)",
               "entwurf": true
             },
             {
               "id": "spiel-schraege-quadrate",
               "title": "Spiel: Schräge Quadrate",
-              "description": "Auf dem Gitter abwechselnd Punkte setzen. Wer ein Quadrat aus vier eigenen Punkten vollendet (auch schräg), bekommt so viele Punkte wie Kästchen. Das Kind erkennt das Quadrat selbst, rechnet die Fläche a² + b² aus und trägt sie ein, sonst (auch bei nicht gemeldetem Quadrat) verfallen die Punkte; danach zeigt die App die Seitenlänge √(a² + b²). Wer anfängt, hat einen Vorteil.",
+              "description": "Auf dem Gitter abwechselnd Punkte setzen. Wer ein Quadrat aus vier eigenen Punkten vollendet (auch schräg), bekommt so viele Punkte wie Kästchen. Das Kind erkennt das Quadrat selbst, ruft „Quadrat!“, rechnet die Fläche a² + b² aus und trägt sie ein (bei mehreren Quadraten die Summe der Flächen), sonst (auch bei nicht gemeldetem Quadrat) verfallen die Punkte; danach zeigt die App die Seitenlänge √(a² + b²). Wer anfängt, hat einen Vorteil.",
               "coverage": "new",
               "levels": {},
               "typeHint": "Spiel (Gitterpunkt antippen), gegen die App oder zu zweit an zwei Tablets",
@@ -1777,63 +1777,63 @@ export const klasse9: Book = {
             {
               "id": "knobel-parabel-hirte",
               "title": "Der Hirte und die Mauer",
-              "description": "Aus 40 bis 80 m Zaun eine rechteckige Weide an einer Mauer bauen und die größte Fläche finden. Das Quadrat ist nicht das Beste.",
+              "description": "Aus Zaun eine rechteckige Weide an einer Mauer bauen und die größte Fläche finden. Welche Form ist die beste?",
               "coverage": "new",
               "levels": {
-                "1": "Tabelle mit Breiten um die beste herum, dann die beste Länge bei mehr Zaun ohne Tabelle",
-                "2": "beliebige Breiten, Fläche eines Quadrats zum Vergleich",
-                "3": "die Mauer ist kürzer als die beste Länge, das Maximum liegt am Rand"
+                "1": "Form vermuten, Tabelle, beste Weide im Diagramm, Muster bei mehr Zaun",
+                "2": "beliebige Breiten, Vergleich mit dem Quadrat",
+                "3": "kurze Mauer: welche Zeilen passen, Maximum am Rand, Begründung"
               },
-              "typeHint": "Tabelle mit Zahlenlücken (Länge, Fläche), Zahlenlücken, Auswahl der Begründung",
+              "typeHint": "Vermutung, Sachskizze, Tabelle, Koordinatensystem, Zahlenlücken, Auswahl",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-parabel-torbogen",
               "title": "Der Torbogen und der Lkw",
-              "description": "Ein parabelförmiger Torbogen: Passt ein Lkw einer bestimmten Breite und Höhe durch?",
+              "description": "Niedriger und schmaler als der Bogen: Passt ein Lkw dann sicher durch? Und wie weit darf er aus der Mitte?",
               "coverage": "new",
               "levels": {
-                "1": "Bogenhöhe an der Lkw-Ecke berechnen, passt er",
-                "2": "zusätzlich die größte Höhe für eine andere Breite",
-                "3": "aus der Höhe die größte Breite bestimmen (Wurzel)"
+                "1": "Hoher Transport: Bogenhöhe über der Ecke, dann größte Abweichung eines niedrigeren Lkw",
+                "2": "dazu Gegenverkehr: die äußere Kante ist eine ganze Breite von der Mitte",
+                "3": "Brücke und Schiff, Hochwasser: neue Abweichung und größter Wasseranstieg"
               },
-              "typeHint": "Zahlenlücken mit Einheit, Auswahl",
+              "typeHint": "Vermutung, Koordinatensystem mit Fahrzeug, Zahlenlücken",
               "digital": "gut (Taschenrechner erlaubt ab Stufe 3)",
               "entwurf": true
             },
             {
               "id": "knobel-parabel-schnitt",
-              "title": "Gerade trifft Parabel",
-              "description": "Wie viele Schnittpunkte haben y = x² und die verschobene Gerade y = mx + c? Wann berührt sie, wann gibt es keinen?",
+              "title": "Parabel-Billard",
+              "description": "Von einem Punkt unter der Parabel so schießen, dass die Gerade die Parabel nur streift.",
               "coverage": "new",
               "levels": {
-                "1": "m = 2 oder 4, ganze Zahlen",
-                "2": "m = ±2, ±4, ±6, dazu die Stelle der Berührung",
-                "3": "ungerade m, Dezimalzahlen"
+                "1": "y = x²: zwei Schüsse einstellen, Berührpunkte, Muster bei tieferem Punkt",
+                "2": "größere Zahlen, auch halbe Steigungen",
+                "3": "Parabeln y = a·x², warum die Berührhöhe nicht von a abhängt"
               },
-              "typeHint": "Tabelle mit Auswahl (0, 1, 2), Zahlenlücken, Auswahl",
+              "typeHint": "Vermutung, Regler im Koordinatensystem, Zahlenlücken",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-parabel-nebenbed",
-              "title": "Parabeln mit Nebenbedingung",
-              "description": "Parabeln durch zwei Nullstellen: Es gibt unendlich viele. Wähle a so, dass der Scheitel in einem Bereich liegt, und bestimme dann das a für einen genauen Scheitel.",
+              "title": "Wasserstrahl durch Ringe",
+              "description": "Die Parabel y = a · x · (W − x) so einstellen, dass der Strahl durch zwei Ringe fliegt, und die Grenzen für a finden.",
               "coverage": "new",
               "levels": {
-                "1": "Nullstellen 0 und 2d",
-                "2": "Nullstellen links und rechts der y-Achse",
-                "3": "nach unten geöffnete Parabel, Scheitel über der x-Achse"
+                "1": "zwei Ringe einstellen, kleinstes und größtes a, höchster Strahl",
+                "2": "breiterer Strahl, dazu ein Glockenring genau treffen",
+                "3": "mit Decke: der Scheitel begrenzt a"
               },
-              "typeHint": "Zahlenlücken mit Bedingung (Scheitelhöhe im Bereich, alle verschieden), Zahlenlücke, Auswahl der Begründung",
+              "typeHint": "Vermutung, Regler im Koordinatensystem, Zahlenlücken",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "spiel-par-treffer",
               "title": "Spiel: Parabel-Treffer",
-              "description": "Stelle a, d und e der Parabel f(x) = a(x − d)² + e ein und lass den Ball durch die Ringe fliegen. Zuerst ein Regler mit Vorschau, dann zwei, am Ende alle drei mit Mauer.",
+              "description": "Stelle a, d und e der Parabel f(x) = a(x − d)² + e ein und lass den Delfin durch die Reifen springen. Zuerst ein Regler mit Vorschau, dann zwei, am Ende alle drei mit Sperre.",
               "coverage": "new",
               "levels": {},
               "typeHint": "Spiel (Parameter einstellen, Ringe im Koordinatensystem treffen), allein am Tablet",
@@ -2200,42 +2200,42 @@ export const klasse9: Book = {
             {
               "id": "knobel-aehn-schatten",
               "title": "Schatten und Höhe",
-              "description": "Aus Stab und Schatten die Höhe eines Baums oder Turms bestimmen und beurteilen, wie sich Messfehler auswirken.",
+              "description": "Mit Schatten messen, was man nicht erreicht: Baum, Schatten an der Hauswand, Pyramide.",
               "coverage": "new",
               "levels": {
-                "1": "Stab 1 bis 2 m, Wirkung eines zu langen Stabschattens",
-                "2": "Person und Turm (Rundung), Schattenlänge zu gegebener Höhe",
-                "3": "Messfehler von 5 cm, größte und kleinste Höhe, welcher Fehler stärker wirkt"
+                "1": "Baumhöhe mit Stab und Schatten, Schatten bei tieferer Sonne, warum Thales auf Schatten gleich Höhe wartete",
+                "2": "Schatten knickt an einer Hauswand: Höhe und Schatten ohne Wand",
+                "3": "Pyramide: die halbe Seite zählt mit, welcher Messfehler wirkt stärker"
               },
-              "typeHint": "Zahlenlücken mit Einheit, Auswahl, Auswahl der Begründung",
+              "typeHint": "Vermutung, Sachskizze, Zahlenlücken mit Einheit, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
             {
               "id": "knobel-aehn-din",
               "title": "Das Geheimnis von DIN A4",
-              "description": "Warum ist ein gefaltetes DIN-Blatt zum ganzen ähnlich? Das Seitenverhältnis √2 entdecken und für A0 nutzen.",
+              "description": "Warum hat ein halbes DIN-Blatt dieselbe Form wie das ganze? Falten, ausprobieren, √2 entdecken.",
               "coverage": "new",
               "levels": {
-                "1": "Verhältnis Länge : Breite für vier Blätter, darunter ein Fremdformat mit fast gleichem Verhältnis, ähnliche Blätter wählen",
-                "2": "ganzes und halbes Blatt vergleichen, Gleichung L : B = B : (L : 2), L² : B²",
-                "3": "Breite und Länge von A0 mit √2 · B · B = 1"
+                "1": "A4, halbes A4 und zwei andere Blätter vergleichen, Gegenprobe durch Falten",
+                "2": "Längen ausprobieren, bis halbes und ganzes Blatt gleich geformt sind",
+                "3": "Ein Blatt ohne Waage wiegen, Maße von A0 und A4"
               },
-              "typeHint": "Tabelle mit Zahlenlücken (Rundung auf Hundertstel), Auswahl der Gleichung, Zahlenlücken",
+              "typeHint": "Vermutung, Faltbild, Tabelle, Zahlenlücken, Mehrfachauswahl",
               "digital": "gut (Taschenrechner erlaubt)",
               "entwurf": true
             },
             {
               "id": "knobel-aehn-gulliver",
               "title": "Gulliver in Liliput",
-              "description": "Länge, Fläche und Volumen bei Vergrößerung: Mit welchem Faktor wächst was?",
+              "description": "Länge, Fläche und Volumen beim Vergrößern: Portionen, Fußsohlen und Riesenknochen.",
               "coverage": "new",
               "levels": {
-                "1": "k = 2 bis 7, Fläche und Volumen, aus dem Flächenfaktor das k bestimmen",
-                "2": "Gulliver mit k bis 12, warum nicht nur k Frühstücke",
-                "3": "Modellschiff im Maßstab 1 : k, Farbe und Gewicht, aus dem Gewicht den Maßstab bestimmen"
+                "1": "Würfel aus Würfeln erforschen, Portionen und Stoff für Gulliver, rückwärts vom Stoff zum Gewicht",
+                "2": "Gewicht und Fußsohle: wie stark wird die Sohle belastet und warum",
+                "3": "Warum Riesen nicht stehen können: Knochenquerschnitt und nötige Dicke"
               },
-              "typeHint": "Tabelle mit Zahlenlücken, Auswahl (k, k², k³), Zahlenlücken, Auswahl der Begründung",
+              "typeHint": "Vermutung, 3D-Würfel, Zahlenlücken, Auswahl der Begründung",
               "digital": "gut",
               "entwurf": true
             },
@@ -2245,9 +2245,9 @@ export const klasse9: Book = {
               "description": "Aus Stäben Dreiecke legen, die zu einem vorgegebenen Dreieck ähnlich sind, und das Tripel erkennen, das kein Dreieck ergibt.",
               "coverage": "new",
               "levels": {
-                "1": "Vergleichsdreieck (2 | 3 | 4) und ähnliche, Faktor 2",
-                "2": "Faktoren 1 bis 3, nah beieinanderliegende Fangtripel",
-                "3": "Faktoren mit Bruch (0,5 und 1,5)"
+                "1": "überall gleich viel dazu prüfen, dann Faktoren 2 und 3",
+                "2": "Faktoren 2 bis 4, nah beieinanderliegende Fangtripel",
+                "3": "viele Vergleichsdreiecke, auch Faktor 0,5 und 1,5"
               },
               "typeHint": "Mehrfachauswahl, Auswahl",
               "digital": "gut",
@@ -2784,14 +2784,14 @@ export const klasse9: Book = {
             {
               "id": "knobel-trig-steigung",
               "title": "200 % Steigung",
-              "description": "Steigung in Prozent und Winkel: Welcher Winkel gehört zu 12 %, zu 100 %, zu 200 %?",
+              "description": "Steigung in Prozent und Winkel: Gibt es 200 %, 1 000 % und eine senkrechte Wand?",
               "coverage": "new",
               "levels": {
-                "1": "8 bis 25 %, dazu 100 %",
-                "2": "30 bis 120 %, dazu die Frage nach 200 %",
-                "3": "Straßenlänge und Höhe, Winkel, Prozentangabe, Begründung des Unterschieds"
+                "1": "Winkel zum Schild, 100 % schätzen und prüfen, riesige Prozentzahlen",
+                "2": "doppelter Winkel: ist die Prozentzahl doppelt?",
+                "3": "Straßenlänge und Höhe: Prozent, Winkel, Höhe auf einem 100-%-Weg"
               },
-              "typeHint": "Zahlenlücken mit Einheit (Rundung auf Zehntel), Auswahl der Begründung",
+              "typeHint": "Vermutung, Steigungsdreieck, Zahlenlücken mit Einheit, Auswahl",
               "digital": "gut (Taschenrechner erlaubt)",
               "entwurf": true
             },
@@ -2801,53 +2801,53 @@ export const klasse9: Book = {
               "description": "Aussagen über Sinus, Kosinus und Tangens prüfen und falsche mit einem Gegenbeispiel widerlegen.",
               "coverage": "new",
               "levels": {
-                "1": "sechs einfache Aussagen",
-                "2": "auch tan(α) = 1 : sin(α) und cos(2α) = 2 cos(α), dazu: ein Gegenbeispiel genügt",
-                "3": "auch sin(α + β) und Ungleichungen"
+                "1": "vier einfache Aussagen, ein Gegenbeispiel berechnen",
+                "2": "sechs Aussagen, Gegenbeispiel, den einen Treffer-Winkel finden, Grund am Dreieck",
+                "3": "sechs Aussagen, auch Ungleichung und Summe, Treffer-Winkel und Grund am Dreieck"
               },
-              "typeHint": "Mehrfachauswahl, Zahlenlücken (Rundung auf Hundertstel), Auswahl",
+              "typeHint": "Mehrfachauswahl, Zahlenlücken, Auswahl mit Dreiecksbild",
               "digital": "gut (Taschenrechner erlaubt)",
               "entwurf": true
             },
             {
               "id": "knobel-trig-turm",
               "title": "Wie hoch ist der Turm?",
-              "description": "Der Turm ist von zwei Punkten A und B anvisiert, der Fuß ist unzugänglich. Gleichung aufstellen, nach h lösen, Probe.",
+              "description": "Ein Fluss versperrt den Weg: Mit zwei Winkeln und einer Strecke die Turmhöhe finden.",
               "coverage": "new",
               "levels": {
-                "1": "Winkel 30°, 45°, 60°",
-                "2": "beliebige Winkel",
-                "3": "mit Augenhöhe, Gesamthöhe"
+                "1": "Winkel verdoppeln sich: die Sichtlinie ohne Taschenrechner, dann die Höhe",
+                "2": "beliebige Winkel, Höhe ohne vorgegebene Gleichung, Probe",
+                "3": "mit Augenhöhe"
               },
-              "typeHint": "Auswahl der Gleichung, Zahlenlücken mit Einheit (Rundung auf Zehntel)",
+              "typeHint": "Vermutung, Geländebild, Zahlenlücken mit Einheit",
               "digital": "gut (Taschenrechner erlaubt)",
               "entwurf": true
             },
             {
               "id": "knobel-trig-sinus",
               "title": "Wie viele Dreiecke passen zu a, b und α?",
-              "description": "Entscheiden, ob es keines, eines oder zwei gibt, die Winkel β und die dritten Seiten bestimmen und begründen, warum der Taschenrechner nur einen Winkel liefert.",
+              "description": "Den Zirkelbogen um C mit einem Regler einstellen: Wann gibt es ein oder zwei Dreiecke?",
               "coverage": "new",
               "levels": {
-                "1": "Winkel β, Anzahl der Dreiecke, bei zwei Dreiecken der zweite Winkel",
-                "2": "dazu γ, auch der Fall mit nur einem Dreieck",
-                "3": "Anzahl der Dreiecke bestimmen, dazu die Seiten c, Bedingung für höchstens ein Dreieck"
+                "1": "zwei Dreiecke einstellen, spitzen und stumpfen Winkel berechnen",
+                "2": "den Berührfall finden, Grenzen für zwei Dreiecke, a länger als b",
+                "3": "Entdeckung: c₁ + c₂ bleibt gleich, Begründung"
               },
-              "typeHint": "Zahlenlücken mit Einheit (Rundung auf Zehntel), Auswahl der Begründung",
+              "typeHint": "Regler am Zirkelbild, Zahlenlücken, Auswahl der Begründung",
               "digital": "gut (Taschenrechner erlaubt)",
               "entwurf": true
             },
             {
               "id": "knobel-trig-gitter",
-              "title": "Welches Dreieck hat diesen Winkel?",
-              "description": "Rechtwinklige Dreiecke mit ganzzahligen Katheten finden, die denselben Sinus, Kosinus oder Tangens haben, und erkennen, dass sie ähnlich sind.",
+              "title": "Winkel auf dem Gitter",
+              "description": "Dreiecke mit gegebenem Winkel auf dem Kästchengitter bauen, auch schräg, und das Rätsel um 45° lösen.",
               "coverage": "new",
               "levels": {
-                "1": "tan(α) = 0,75, 1,5, 4 : 3 oder 2,4",
-                "2": "sin(α) oder cos(α) = 0,6 oder 0,8",
-                "3": "Werte ohne 3-4-5-Dreieck wie 5 : 13, 8 : 17, 7 : 25"
+                "1": "schräge Strecke, Punkt C zum Tangens setzen, Winkel, Fläche ohne Messen",
+                "2": "schwierigere Verhältnisse, dazu der Sinus",
+                "3": "zwei Winkel zusammenlegen und 45° am Gitter sehen"
               },
-              "typeHint": "Lösungsmengen-Feld mit Bedingung, Zahlenlücke, Auswahl der Begründung",
+              "typeHint": "Punkt auf dem Gitter setzen, Zahlenlücken, Auswahl",
               "digital": "gut (Taschenrechner erlaubt)",
               "entwurf": true
             },

@@ -3,16 +3,7 @@ import { useId, useMemo } from "react";
 import { Check, X } from "lucide-react";
 import { RichText } from "../../ui/content/richText";
 import type { Auswahl as AuswahlDef } from "../kern/kurs";
-
-/** Reihenfolge der Antworten: feste Mischung aus einer Saat (id oder Fragetext), damit die richtige Antwort nicht immer vorn steht und bei jedem Öffnen gleich bleibt. Eintrag = Index in def.optionen */
-export function mischung(anzahl: number, saat: string): number[] {
-  let h = 2166136261;
-  for (let i = 0; i < saat.length; i++) { h ^= saat.charCodeAt(i); h = Math.imul(h, 16777619); }
-  const zufall = () => { h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const reihe = Array.from({ length: anzahl }, (_, i) => i);
-  for (let i = anzahl - 1; i > 0; i--) { const j = Math.floor(zufall() * (i + 1)); [reihe[i], reihe[j]] = [reihe[j]!, reihe[i]!]; }
-  return reihe;
-}
+import { mischung } from "./rotfaden";
 
 export function Auswahl({ def, saat, wahl, onWahl, fest = false, aufloesen = false, urteil = null }: {
   def: AuswahlDef;

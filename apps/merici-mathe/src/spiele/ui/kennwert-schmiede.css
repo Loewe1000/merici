@@ -1,13 +1,13 @@
 /* Kennwert-Schmiede (KennwertSchmiede.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
-.ks { display: flex; flex-direction: column; gap: 12px; }
+.ks { display: flex; flex-direction: column; gap: 8px; }
 .ks-bereich { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
-.ks-links { flex: 1 1 400px; min-width: 0; max-width: 680px; display: flex; flex-direction: column; gap: 10px; }
+.ks-links { flex: 1 1 400px; min-width: 0; max-width: 680px; display: flex; flex-direction: column; gap: 8px; }
 .ks-brett { max-width: 680px; }
 .ks-svg { border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); }
 .ks-flaeche { fill: transparent; cursor: pointer; }
 .ks-achse { stroke: var(--ink); stroke-width: 2; }
 .ks-tick { stroke: var(--ink); stroke-width: 1.5; }
-.ks-ticktext { fill: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.ks-ticktext { fill: var(--muted); font-size: 16px; font-variant-numeric: tabular-nums; }
 .ks-treff { fill: transparent; }
 .ks-punkt { cursor: pointer; }
 .ks-kreis { fill: var(--accent-soft); stroke: var(--accent-strong); stroke-width: 2.5; }
@@ -18,14 +18,15 @@
 .ks-mittel { fill: var(--accent-2); stroke: var(--ink); stroke-width: 1.2; }
 .ks-median { fill: var(--star); stroke: var(--ink); stroke-width: 1.2; }
 .ks-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.ks-chip { min-height: 48px; min-width: 64px; justify-content: center; font-variant-numeric: tabular-nums; font-size: 1.05rem; }
+.ks-chip { min-height: 46px; min-width: 60px; padding-inline: 8px; justify-content: center; font-variant-numeric: tabular-nums; font-size: 1.05rem; }
 .ks-chip.gewaehlt { background: var(--accent-soft); border-color: var(--accent-strong); outline: 2px solid var(--accent-strong); }
 .ks-schieben { display: flex; flex-wrap: wrap; gap: 8px; }
 .ks-knopf { min-width: 60px; min-height: 52px; font-size: 1.25rem; font-weight: 700; justify-content: center; }
-.ks-tafel { flex: 1 1 300px; min-width: 0; max-width: 440px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); padding: 6px 10px; }
-.ks-zeile { display: grid; grid-template-columns: 1.5fr 0.7fr 0.7fr 1.2fr; gap: 8px; align-items: center; min-height: 48px; border-bottom: 1px solid var(--line); font-size: 1.05rem; }
+.ks-rechts { flex: 1 1 300px; min-width: 0; max-width: 440px; display: flex; flex-direction: column; gap: 8px; }
+.ks-tafel { border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); padding: 6px 10px; }
+.ks-zeile { display: grid; grid-template-columns: 1.5fr 0.7fr 0.7fr 1.2fr; gap: 8px; align-items: center; min-height: 36px; border-bottom: 1px solid var(--line); font-size: 1.05rem; }
 .ks-zeile:last-of-type { border-bottom: 0; }
-.ks-kopf { min-height: 32px; color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+.ks-kopf { min-height: 28px; color: var(--muted); font-size: 0.9rem; font-weight: 600; }
 .ks-zahl { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 .ks-zeile.ok { color: var(--good-strong, var(--ink)); }
 .ks-zeile.ok .ks-zahl { font-weight: 800; }
@@ -38,3 +39,51 @@
 .ks-sym.median { background: var(--star); transform: rotate(45deg) scale(0.75); margin-left: 8px; }
 .ks-frage { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 2px solid var(--accent-strong); border-radius: 14px; background: var(--accent-soft); }
 .ks-option { min-height: 56px; justify-content: flex-start; text-align: left; font-size: 1.05rem; white-space: normal; }
+.ks-svg { user-select: none; -webkit-user-select: none; }
+.ks-punkt { cursor: grab; }
+/* touch-action wirkt nur am <svg>, nicht an Gruppen darin: sonst bricht der Browser das Ziehen mit pointercancel ab */
+.ks-svg.ziehbar { touch-action: none; }
+.ks-balken { transition: transform .45s cubic-bezier(.3, 1.6, .5, 1); }
+.ks-lager { fill: #8b95a8; stroke: var(--ink); stroke-width: 1.5; }
+.ks-lager.waage { fill: var(--good, #2e8b57); }
+.ks-esse { width: 100%; height: auto; display: block; border-radius: 12px; }
+.ks-esse .wand { fill: #2a1c17; }
+.ks-esse .fuge { stroke: #3d2a22; stroke-width: 2; fill: none; }
+.ks-esse .ofen { fill: #6b4438; stroke: #8f6253; stroke-width: 3; }
+.ks-esse .loch { fill: #140b08; }
+.ks-esse .kohle { fill: #3a2119; stroke: #ff7a2b; stroke-width: 1.5; }
+.ks-esse .glutwuchs { transition: transform .5s ease-out; }
+.ks-esse .flamme { transform-box: fill-box; transform-origin: 50% 100%; animation: ks-flacker .7s ease-in-out infinite alternate; }
+.ks-esse .flamme.rot { fill: #ff6a1f; }
+.ks-esse .flamme.gelb { fill: #ffd34d; animation-duration: .5s; }
+@keyframes ks-flacker { from { scale: 1 .9; } to { scale: .93 1.12; } }
+.ks-esse .glutrohr { fill: #140b08; stroke: #8f6253; stroke-width: 2; }
+.ks-esse .glutstand { fill: #ff8a2b; transition: y .4s, height .4s; }
+.ks-esse .glutstand.knapp { fill: #e2503a; }
+.ks-esse .gluttext { fill: #ffd9a0; font-size: 12px; font-weight: 700; }
+.ks-esse .eisen { fill: #7d8597; stroke: #c9cfda; stroke-width: 2; stroke-linejoin: round; }
+.ks-esse .stueck { fill: none; stroke: #e0b9a6; stroke-width: 1.5; stroke-dasharray: 4 3; transition: fill .4s; }
+.ks-esse.fertig .stueck { stroke: #fff1c2; animation: ks-glut 1.6s ease-out both; }
+@keyframes ks-glut { from { filter: brightness(3) drop-shadow(0 0 10px #fff); } to { filter: brightness(1.15) drop-shadow(0 0 5px #ffb03a); } }
+.ks-esse .rune { fill: #4a342b; stroke: #8a6a5c; stroke-width: 1.5; transition: fill .3s; }
+.ks-esse .rune.an { fill: #ff8a2b; stroke: #ffd9a0; }
+.ks-esse .brett { fill: #1d120e; stroke: #6b4a3c; stroke-width: 2; stroke-dasharray: 5 4; }
+.ks-esse .brett.voll { fill: #4a2f22; stroke: #e0a95a; stroke-dasharray: none; }
+.ks-esse .fertiges { fill: #ffc14d; stroke: #fff1c2; }
+.ks-esse .sterne { fill: #ffd34d; font-size: 15px; }
+.ks-esse .leer { fill: #8a6a5c; font-size: 24px; font-weight: 800; }
+.ks-esse .hammer { transform-origin: 356px 77px; animation: ks-hieb .75s ease-in both; }
+@keyframes ks-hieb { 0% { transform: rotate(48deg); opacity: 0; } 15% { opacity: 1; } 45% { transform: rotate(-22deg); } 60% { transform: rotate(-12deg); } 80% { opacity: 1; } 100% { transform: rotate(30deg); opacity: 0; } }
+.ks-esse .stiel { fill: #b07a45; }
+.ks-esse .kopf { fill: #cfd5e0; stroke: #3a4150; stroke-width: 2; }
+.ks-esse .schlagfunken line { stroke: #ffd34d; stroke-width: 4; stroke-linecap: round; opacity: 0; animation: ks-spruehen .45s ease-out .32s both; }
+@keyframes ks-spruehen { from { opacity: 1; translate: 0 6px; } to { opacity: 0; translate: 0 -8px; } }
+/* hochkant: Zahlenstrahl über die volle Breite, Schmiede und Tafel darunter */
+@media (orientation: portrait), (max-width: 900px) {
+  .ks-bereich { flex-direction: column; align-items: stretch; }
+  .ks-links, .ks-rechts { flex: none; max-width: 100%; width: 100%; }
+  .ks-brett { max-width: none; width: 100%; }
+  .ks-rechts { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+  .ks-rechts > * { flex: 1 1 320px; min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .ks-balken, .ks-esse * { transition: none !important; animation: none !important; } .ks-esse .hammer, .ks-esse .schlagfunken { display: none; } }

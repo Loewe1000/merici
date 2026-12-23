@@ -224,3 +224,37 @@ export function figureRow(shapes: readonly (readonly Cell[])[], labels: readonly
 
 /** Eine einzelne Kästchenfigur als Grafik */
 export const figureOne = (cells: readonly Cell[], label?: string): Content => figureRow([cells], label ? [label] : []);
+
+/** Vermutung ohne Wertung (choice free): jede Wahl ist richtig, „Lösung zeigen“ trägt `shown` ein (darf nichts verraten) */
+export function vermutung(question: string, options: string[], shown: number, content: Content[] = []): Step {
+  return stp(question, [...content, { t: "choice", options, answer: [shown], free: true }],
+    "Hier gibt es kein Falsch. Wähle, was du vermutest.", "Vertraue deinem Gefühl. Gleich prüfst du es.",
+    "Das war deine Vermutung. Prüfe sie im nächsten Schritt.",
+    [wl("Vermuten", "Erst vermuten, dann prüfen. Jede Vermutung ist erlaubt."), wl("Weiter", "Im nächsten Schritt findest du es selbst heraus.")]);
+}
+
+/** Ziffernkarten als Bild */
+export function cardPicture(digits: readonly number[]): Content {
+  return {
+    t: "figure", width: digits.length * 3 + 1, height: 5,
+    items: digits.flatMap((d, i) => [
+      { k: "polygon" as const, points: [[1 + 3 * i, 1], [3 + 3 * i, 1], [3 + 3 * i, 4], [1 + 3 * i, 4]] as Pt[], fill: true },
+      { k: "text" as const, at: [2 + 3 * i, 2.5] as Pt, text: String(d) },
+    ]),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Vermutung vor dem Rechnen und Auswahl ohne Wertung
+
+/** „Erst vermuten“: Auswahl ohne Fehlerwertung (jede Wahl ist richtig), optional mit Bildkärtchen. */
+export function guessStep(instruction: string, content: Content[], options: string[], answer: number, cards?: Content[]): Step {
+  return {
+    instruction,
+    content: [...content, { t: "choice", options, answer: [answer], free: true, ...(cards ? { cards } : {}) }],
+    hint: "Du darfst raten. Gleich prüfst du deine Vermutung.",
+    hintRetry: "Wähle das, was dir am wahrscheinlichsten vorkommt.",
+    explanation: "Eine Vermutung zählt nie als Fehler. Die nächsten Schritte zeigen, was stimmt.",
+    worked: [wl("Vermuten", "Eine Vermutung darf falsch sein."), wl("Prüfen", "In den nächsten Schritten rechnest du nach.")],
+  };
+}

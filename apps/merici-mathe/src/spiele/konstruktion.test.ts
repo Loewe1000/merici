@@ -118,3 +118,13 @@ test("Schnittpunkte liegen im Feld und sind eindeutig", () => {
   assert.ok(ps.every((p) => p[0] >= -0.3 && p[0] <= BREITE + 0.3 && p[1] >= -0.3 && p[1] <= HOEHE + 0.3));
 });
 
+
+test("Mittelsenkrechte: mit Radius AB liegen beide Schnittpunkte auf dem Blatt", () => {
+  for (const id of ["mittelsenkrechte", "mittelpunkt"]) for (let n = 1; n <= 400; n++) {
+    const s = AUFGABEN[1].find((a) => a.id === id)!.start(zufall(n));
+    const a = pt(s, "A"), b = pt(s, "B");
+    const x = schnitt(kreisDurch(a, b), kreisDurch(b, a));
+    assert.equal(x.length, 2);
+    for (const p of x) assert.ok(imFeld(p), `${id} Seed ${n}`);
+  }
+});

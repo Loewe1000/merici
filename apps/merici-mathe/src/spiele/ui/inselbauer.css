@@ -1,0 +1,37 @@
+/* Inselbauer (Inselbauer.tsx). Meer und Insel haben feste Farben (in beiden Farbschemata gleich gut lesbar). */
+.ib-spiel, .ib-brett { display: flex; flex-direction: column; gap: 10px; }
+.ib-flaeche { display: flex; flex-direction: column; gap: 10px; }
+.ib-bestellung { display: flex; flex-wrap: wrap; align-content: start; gap: 10px; }
+.ib-bestellung .sm-meldung { flex: 1 1 100%; }
+.ib-karte { display: flex; flex-direction: column; flex: 1 1 180px; margin: 0; padding: 10px 16px; border-radius: 14px; background: #fbf1d3; color: #3b2a10; border: 3px solid #c9a15a; }
+.ib-karte span { font-size: .95rem; font-weight: 700; }
+.ib-karte strong { font-size: 1.6rem; line-height: 1.25; }
+.ib-f { border-left: 12px solid #4f9a35; }
+.ib-u { border-left: 12px solid #e2a51c; }
+@media (orientation: landscape) and (min-width: 900px) {
+  .ib-flaeche { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: start; }
+  .ib-bestellung { flex-direction: column; flex-wrap: nowrap; }
+  .ib-karte, .ib-bestellung .sm-meldung { flex: none; }
+}
+.ib-see { min-width: 0; }
+.ib-meer { display: block; width: 100%; max-width: 620px; margin-inline: auto; height: auto; touch-action: manipulation; }
+@media (orientation: landscape) { .ib-meer { max-height: calc(100dvh - 300px); min-height: 360px; } }
+.ib-zelle { cursor: pointer; }
+.ib-fest { cursor: default; }
+.ib-zelle:focus { outline: none; }
+.ib-zelle:focus-visible .ib-wasser { stroke: #fff; stroke-width: 4; }
+.ib-wasser { fill: #3da0d8; }
+@media (hover: hover) { .ib-zelle:hover .ib-wasser { fill: #5bb4e6; } }
+.ib-land { animation: ib-hebt .3s cubic-bezier(.3, 1.5, .5, 1); transform-origin: 30px 30px; }
+@keyframes ib-hebt { from { transform: scale(.3); } }
+.ib-nr { font-size: 20px; font-weight: 800; text-anchor: middle; fill: #173a0c; animation: ib-auf .25s both; }
+.ib-meter { animation: ib-auf .25s both; }
+.ib-meter circle { fill: #fff; stroke: #8a5a00; stroke-width: 1.5; }
+.ib-meter text { font-size: 13px; font-weight: 800; text-anchor: middle; fill: #3b2a10; }
+@keyframes ib-auf { from { opacity: 0; } }
+.ib-palme { animation: ib-waechst .6s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes ib-waechst { from { transform: scale(0); } }
+.ib-schiff path { stroke-linejoin: round; }
+.ib-schiff { animation: ib-kommt 1.4s ease-out both; }
+@keyframes ib-kommt { from { translate: 120px 0; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ib-land, .ib-nr, .ib-meter, .ib-palme, .ib-schiff { animation: none; } }

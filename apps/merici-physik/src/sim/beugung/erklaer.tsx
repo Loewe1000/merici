@@ -4,6 +4,7 @@ import { useState } from "react";
 import { MathView } from "@schule/luecken/src/ui/content/MathView";
 import { RichText } from "../../ui/content/richText";
 import roehre from "./svg/roehre.svg?raw";
+import winkel from "./svg/winkel.svg?raw";
 import { TypstBild, useTypstStufe, type TypstStufen } from "@schule/kern/src/ui/TypstBild";
 import { ErklaerRegler } from "../erklaer/Regler";
 import { E_LADUNG, H_PLANCK, M_ELEKTRON } from "../kern/welle";
@@ -29,6 +30,13 @@ export function RoehreBild() {
   );
 }
 
+/** Winkel und Längen für die Auswertung eines Rings (statisch, aus Typst) */
+export function WinkelBild() {
+  return (
+    <TypstBild svg={winkel} label="Seitenansicht: Die Elektronen treffen die Folie und werden um den Winkel α abgelenkt. Im Abstand L hinter der Folie steht der Schirm, dort hat der Ring den Durchmesser D. Ein Ausschnitt der Folie zeigt parallele Atomreihen im Abstand d." />
+  );
+}
+
 /** Wellenlänge der Elektronen aus der Spannung: Regler, Rechnung mit Zahlen und eine Welle, deren Länge mit λ wächst; darunter der Netzebenenabstand im gleichen Maßstab */
 export function WellenlaengeWidget() {
   const [uV, setUV] = useState(5000);
@@ -41,7 +49,9 @@ export function WellenlaengeWidget() {
   ];
   return (
     <div className="erkl-widget">
-      <ErklaerRegler label="Beschleunigungsspannung $U_{A}$ =" wert={uV} text={`${de(uV / 1000, 1)} kV`} min={2000} max={10000} schritt={1000} onChange={setUV} />
+      <div className="sp-knoepfe erkl-knoepfe" role="group" aria-label="Beschleunigungsspannung wählen">
+        {[2000, 5000, 10000].map((u) => <button key={u} type="button" className={"sp-knopf" + (uV === u ? " gewaehlt" : "")} aria-pressed={uV === u} onClick={() => setUV(u)}>{de(u / 1000, 0)} kV</button>)}
+      </div>
       <p className="erkl-zeile">Rechnung für diese Spannung:</p>
       <div className="erkl-rechnung">
         {rechnung.map((t) => <MathView key={t} tex={t} align="left" />)}

@@ -1,21 +1,29 @@
 // Spiel „Potenz-Duell“ (Klasse 10, Kapitel 2): Karten mit Potenzen ausrechnen, vergleichen und klug ausspielen. Logik: ../potenzduell.ts.
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { SoloProps } from "@schule/kern/src/ui/spiele/registry";
 import { RichText } from "../../ui/content/richText";
-import { Auftrag, Knopfleiste, Rueckmeldung, RundenKopf, useRunden } from "./runden";
+import { Auftrag, Rueckmeldung, RundenKopf, useRunden } from "./runden";
 import { RUNDEN_DUELL, SIEGE, haetteKleinereGereicht, neuesDuell, schlaegt, type Karte } from "../potenzduell";
 import "./spiele-mathe.css";
 import "./potenzduell.css";
 
 interface Gespielt { kind: number; app: number }
 
+/** „$6^2 = 36$“ für die Rückmeldung nach der Runde */
+const wert = (k: Karte) => `$${k.tex} = ${k.text.replace(",", "{,}")}$`;
 const Formel = ({ k }: { k: Karte }) => <RichText text={`$${k.tex}$`} />;
 
 export function PotenzDuell({ stufe, onFertig }: SoloProps) {
   const duell = useMemo(() => neuesDuell(stufe, Math.random), [stufe]);
-  // Herzen = erlaubte Niederlagen (verlorene Runden und Fehlgriffe beim Ordnen); die Runden zählt das Duell selbst
+  // Herzen = Fehlgriffe beim Ordnen. Eine Runde abzugeben ist kein Fehler (oft ist es klug), sie zählt nur für die App.
   // Die Runden zählt das Duell selbst (Ende schon bei 5 Siegen), darum wird `runde` im RundenKopf unten überschrieben.
-  const r = useRunden({ runden: RUNDEN_DUELL, fehler: RUNDEN_DUELL - SIEGE, onFertig });
+  // Bilanz für die Schlusskarte: Das Gerüst kennt die Duell-Runden nicht. Gewonnen zeigt „gewonnene/gespielte Runden“.
+  // Verloren geben wir keine mit, sonst stünde dort „Runde 1“ und „Fehler 0“. Warum es vorbei ist, sagt dann das Ziel.
+  const stand = useRef({ siege: 0, gespielt: 0 });
+  const r = useRunden({
+    runden: RUNDEN_DUELL, fehler: RUNDEN_DUELL - SIEGE,
+    onFertig: (geschafft, b) => onFertig(geschafft, geschafft && b ? { ...b, runden: stand.current.gespielt, geschafft: stand.current.siege } : undefined),
+  });
   const [gespielt, setGespielt] = useState<Gespielt[]>([]);
   const [wartet, setWartet] = useState(false);
   const [ordnung, setOrdnung] = useState<number[]>([]);
@@ -37,7 +45,7 @@ export function PotenzDuell({ stufe, onFertig }: SoloProps) {
     if (kleinste.j === i) {
       const neu = [...ordnung, i];
       setOrdnung(neu);
-      if (neu.length === duell.kind.length) r.gut("Alle Karten geordnet und sortiert. Die App legt zuerst.");
+      if (neu.length === duell.kind.length) r.gut("Alle Karten geordnet. Jetzt beginnt das Duell.");
       else r.info("");
     } else {
       const f = fehlgriffe + 1;
@@ -58,72 +66,103 @@ export function PotenzDuell({ stufe, onFertig }: SoloProps) {
     setWartet(true);
     const rest = duell.kind.filter((_, j) => !benutzt.has(j));
     const s = neu.filter((g) => schlaegt(duell.kind[g.kind], duell.app[g.app])).length;
+    stand.current = { siege: s, gespielt: neu.length };
     if (gewinn) {
-      let text = `Runde gewonnen: ${meine.text} schlägt ${appKarte.text}.`;
+      let text = `Runde gewonnen. ${wert(meine)} ist größer als ${wert(appKarte)}.`;
       if (s < SIEGE && haetteKleinereGereicht(rest, meine, appKarte)) text += " Eine kleinere Karte hätte gereicht.";
       if (s >= SIEGE) { r.gut(text + " Duell gewonnen!"); r.beenden(true); }
       else r.gut(text);
     } else {
-      r.falsch(`Runde verloren: ${meine.text} schlägt ${appKarte.text} nicht.${r.fehler + 1 > r.fehlerMax ? " Duell verloren." : ""}`);
+      const text = `Diese Runde geht an die App. ${wert(appKarte)} ist größer als ${wert(meine)}.`;
+      // nach drei abgegebenen Runden sind fünf Siege nicht mehr möglich
+      if (neu.length - s > RUNDEN_DUELL - SIEGE) { r.daneben(`${text} Die App hat ${neu.length - s} Runden. Du kannst keine ${SIEGE} mehr holen.`); r.beenden(false); }
+      else r.info(text);
     }
   };
 
   // leere Meldung: useRunden hat (noch) kein Leeren, darum ein leerer Hinweis
   const weiter = () => { setWartet(false); r.info(""); };
 
+  // ab Stufe 2 liegen die Karten der App verdeckt, erst die gespielte dreht sich um
+  const verdeckt = stufe > 1;
+  const gewonnen = wartet && letzte ? schlaegt(duell.kind[letzte.kind], duell.app[letzte.app]) : null;
+  const appSiege = runde - siege;
+
   return (
     <div className="pd">
       <RundenKopf r={{ ...r, runden: ordnen ? 1 : RUNDEN_DUELL, runde: Math.max(0, Math.min(wartet ? runde - 1 : runde, RUNDEN_DUELL - 1)) }} />
-      <Auftrag kennzahl={<>Siege <strong>{siege}</strong> von {SIEGE}</>}>
-        {ordnen ? "Tippe deine Karten an, von der kleinsten zur größten." : "Lege eine größere Karte als die App."}
+      <Auftrag>
+        {ordnen ? "Tippe deine Karten an, von der kleinsten zur größten." : `Hol ${SIEGE} Runden. Größer legen oder klein abgeben.`}
       </Auftrag>
       <Rueckmeldung r={r} />
 
-      <div className="pd-tisch">
-        <div className="pd-platz app">
-          <span className="pd-etikett">Die App legt</span>
-          <div className="pd-karte gross" aria-label="Karte der App"><Formel k={appKarte} /></div>
+      <div className="pd-saal">
+        <div className="pd-reihe app" aria-label={verdeckt ? "Karten der App, verdeckt" : "Karten der App"}>
+          <span className="pd-etikett">Karten der App</span>
+          {duell.app.map((k, i) => {
+            const g = gespielt.find((x) => x.app === i);
+            return verdeckt && !g
+              ? <div key={i} className="pd-karte klein ruecken" aria-label="verdeckte Karte" />
+              : <div key={i} className={"pd-karte klein" + (g ? " weg" : "")}><Formel k={k} /></div>;
+          })}
         </div>
-        <div className="pd-platz">
-          <span className="pd-etikett">Du legst</span>
-          <div className={"pd-karte gross" + (wartet && letzte ? (schlaegt(duell.kind[letzte.kind], duell.app[letzte.app]) ? " gewonnen" : " verloren") : " leer")}>
-            {wartet && letzte ? <Formel k={duell.kind[letzte.kind]} /> : <span aria-hidden="true">?</span>}
+
+        <div className="pd-tisch">
+          <Stiche name="Du" n={siege} art="ich" />
+          <div className="pd-platz app">
+            <span className="pd-etikett">Die App legt</span>
+            <div key={ordnen ? "zu" : appIdx} className={"pd-dreh" + (ordnen ? " zu" : "") + (gewonnen === false ? " sieger" : gewonnen ? " verlierer" : "")} aria-label="Karte der App">
+              <div className="pd-innen">
+                <div className="pd-karte gross vorn">{ordnen ? null : <Formel k={appKarte} />}</div>
+                <div className="pd-karte gross ruecken" aria-hidden="true" />
+              </div>
+            </div>
+            <p className="pd-wert">{wartet && letzte ? <RichText text={wert(duell.app[letzte.app])} /> : "\u00a0"}</p>
           </div>
+          <div className="pd-mitte">
+            <span className="pd-vs" aria-hidden="true">{gewonnen === null ? "VS" : gewonnen ? "<" : ">"}</span>
+            {wartet && !r.vorbei && <button type="button" className="button primary pd-weiter" onClick={weiter}>Weiter</button>}
+          </div>
+          <div className="pd-platz">
+            <span className="pd-etikett">Du legst</span>
+            <div className={"pd-karte gross" + (gewonnen === null ? " leer" : gewonnen ? " gewonnen" : " verloren")} key={wartet ? "l" + runde : "leer"}>
+              {wartet && letzte ? <Formel k={duell.kind[letzte.kind]} /> : <span aria-hidden="true">?</span>}
+            </div>
+            <p className="pd-wert">{wartet && letzte ? <RichText text={wert(duell.kind[letzte.kind])} /> : "\u00a0"}</p>
+          </div>
+          <Stiche name="App" n={appSiege} art="app" />
+        </div>
+
+        <div className="pd-reihe hand" role="group" aria-label="Deine Karten">
+          {(ordnen ? duell.kind.map((_, i) => i) : ordnung).map((i, pos) => {
+            const k = duell.kind[i];
+            const gesetzt = ordnen && ordnung.includes(i);
+            return (
+              <button
+                key={i} type="button" className={"pd-karte hand" + (gesetzt ? " geordnet" : "") + (!ordnen && benutzt.has(i) ? " gelegt" : "")}
+                disabled={ordnen ? gesetzt || r.vorbei : gesperrt || benutzt.has(i)}
+                onClick={() => (ordnen ? sortiere(i) : spiele(i))}
+                aria-label={ordnen ? `Karte ${i + 1} einsortieren` : `Karte ${pos + 1} ausspielen`}
+              >
+                <Formel k={k} />
+                {gesetzt && <span className="pd-nr" aria-hidden="true">{ordnung.indexOf(i) + 1}</span>}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      <div className="pd-reihe" aria-label="Karten der App">
-        <span className="pd-etikett">App</span>
-        {duell.app.map((k, i) => {
-          const g = gespielt.find((x) => x.app === i);
-          return <div key={i} className={"pd-karte klein" + (g ? " weg" : "")}><Formel k={k} /></div>;
-        })}
-      </div>
+    </div>
+  );
+}
 
-      <div className="pd-reihe" role="group" aria-label="Deine Karten">
-        <span className="pd-etikett">Du</span>
-        {(ordnen ? duell.kind.map((_, i) => i) : ordnung).map((i, pos) => {
-          const k = duell.kind[i];
-          const gesetzt = ordnen && ordnung.includes(i);
-          return (
-            <button
-              key={i} type="button" className={"pd-karte hand" + (gesetzt ? " geordnet" : "")}
-              disabled={ordnen ? gesetzt || r.vorbei : gesperrt || benutzt.has(i)}
-              onClick={() => (ordnen ? sortiere(i) : spiele(i))}
-              aria-label={ordnen ? `Karte ${i + 1} einsortieren` : `Karte ${pos + 1} ausspielen`}
-            >
-              <Formel k={k} />
-              {gesetzt && <span className="pd-nr" aria-hidden="true">{ordnung.indexOf(i) + 1}</span>}
-            </button>
-          );
-        })}
-      </div>
-
-      {wartet && !r.vorbei && (
-        <Knopfleiste>
-          <button type="button" className="button primary" onClick={weiter}>Nächste Runde</button>
-        </Knopfleiste>
-      )}
+/** gewonnene Stiche als Plätze, fünf führen zum Sieg */
+function Stiche({ name, n, art }: { name: string; n: number; art: "ich" | "app" }) {
+  return (
+    <div className={"pd-stiche " + art} role="img" aria-label={`${name}: ${n} Runden gewonnen`}>
+      <strong key={n}>{n}</strong>
+      <span>{name}</span>
+      <div>{Array.from({ length: SIEGE }, (_, i) => <i key={i} className={i < n ? "voll" : ""} />)}</div>
     </div>
   );
 }

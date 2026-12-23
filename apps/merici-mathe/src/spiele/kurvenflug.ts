@@ -9,7 +9,8 @@
 //
 // Jede Runde hat Ziele (Punkte, die die Kurve treffen muss), eventuell Wände (die sie nicht berühren darf) und Parameter,
 // die das Kind einstellt (andere sind gesperrt). Der Erzeuger prüft, dass jede Runde auf dem Einstellgitter lösbar ist und
-// dass es genau eine Kurve gibt, die alle Ziele trifft (Wände schränken nur zusätzlich ein, die Lösung umgeht sie).
+// dass es genau eine Kurve gibt, die alle Ziele trifft und die Wände umgeht. Ausnahme: Laser Stufe 3 (`mehrere`), dort
+// zählt jede Gerade, die den Stern trifft und an den Wänden vorbeikommt.
 
 export type KurvenSpiel = "laser" | "parabel" | "welle" | "potenz";
 export type Stufe = 1 | 2 | 3;
@@ -51,6 +52,8 @@ export interface KRunde {
   trig?: "sin" | "cos";
   /** Wand nur als Zusatz (die Ziele legen die Kurve schon fest) */
   wandZusatz?: boolean;
+  /** mehrere Kurven sind richtig (Laser Stufe 3) */
+  mehrere?: boolean;
 }
 
 export interface Ergebnis {
@@ -160,6 +163,14 @@ export function termTex(r: KRunde, w: Werte): string {
   }
 }
 
+/** Term in zwei Teilen (Kern und Summand am Ende), damit lange Terme umbrechen können statt abgeschnitten zu werden */
+export function termTeile(r: KRunde, w: Werte): [string, string] {
+  const voll = termTex(r, w);
+  const k = r.spiel === "welle" ? w.d : r.spiel === "laser" ? (nah(w.m, 0) ? 0 : w.b) : w.e;
+  const rest = nah(k, 0) ? "" : plus(k);
+  return [voll.slice(0, voll.length - rest.length), rest.trim()];
+}
+
 // ---------- Schuss ----------
 
 export function schiesse(r: KRunde, w: Werte): Ergebnis {
@@ -177,14 +188,19 @@ export function schiesse(r: KRunde, w: Werte): Ergebnis {
   return { treffer, abweichung, wandTreffer, alleZiele, wandFrei, ok: alleZiele && wandFrei };
 }
 
-const ZIELWORT: Record<KurvenSpiel, [string, string]> = {
-  laser: ["Stern", "Sternen"], parabel: ["Ring", "Ringen"], welle: ["Ring", "Ringen"], potenz: ["Ring", "Ringen"],
+/** Einzahl, Dativ Mehrzahl („von 3 Ringen“), Akkusativ Mehrzahl („durch alle 3 Ringe“), „den Ring“ */
+const ZIELWORT: Record<KurvenSpiel, [string, string, string, string]> = {
+  laser: ["Stern", "Sternen", "Sterne", "den Stern"], parabel: ["Reifen", "Reifen", "Reifen", "den Reifen"],
+  welle: ["Ring", "Ringen", "Ringe", "den Ring"], potenz: ["Laterne", "Laternen", "Laternen", "die Laterne"],
 };
-const ARTIKEL: Record<string, string> = { Wand: "die", Mauer: "die", Hindernis: "das" };
+/** wer an der Wand hängen bleibt */
+const PRALL: Record<KurvenSpiel, string> = { laser: "der Laser endet", parabel: "der Delfin prallt", welle: "der Surfer prallt", potenz: "die Rakete prallt" };
+const ARTIKEL: Record<string, string> = { Wand: "die", Mauer: "die", Sperre: "die", Hindernis: "das" };
+const WAENDE: Record<string, string> = { Wand: "den Wänden", Mauer: "den Mauern", Sperre: "den Sperren", Hindernis: "den Hindernissen" };
 
 /** Denkanstoß ab dem dritten Fehlschuss: Verfahren passend zu den freien Reglern und zum Grund, keine Zahlen der Lösung */
-function denkanstoss(r: KRunde, e: Ergebnis): string {
-  if (e.alleZiele && !e.wandFrei) return `Alle ${ZIELWORT[r.spiel][1]} sitzen. Ändere die Kurve so, dass sie ${r.waende.length > 1 ? "an den Wänden" : `an ${ARTIKEL[r.wandName] === "das" ? "dem" : "der"} ${r.wandName}`} vorbeikommt, ohne ein Ziel zu verlieren.`;
+function denkanstoss(r: KRunde, e: Ergebnis, spaeter = false): string {
+  if (e.alleZiele && !e.wandFrei) return `Ändere die Kurve so, dass sie an ${r.waende.length > 1 ? WAENDE[r.wandName] ?? "den Wänden" : `${ARTIKEL[r.wandName] === "das" ? "dem" : "der"} ${r.wandName}`} vorbeikommt, ohne ein Ziel zu verlieren.`;
   const frei = r.params.filter((p) => !p.gesperrt).map((p) => p.key);
   const nur = (k: string) => frei.length === 1 && frei[0] === k;
   switch (r.spiel) {
@@ -193,19 +209,34 @@ function denkanstoss(r: KRunde, e: Ergebnis): string {
       if (nur("m")) return "Denkanstoß: Die Steigung m sagt, wie viel y je Schritt nach rechts dazukommt.";
       if (nur("b")) return "Denkanstoß: b ist die Höhe bei x = 0. Schiebe den Laser, bis die Höhe beim Stern stimmt.";
       return "Denkanstoß: Die Steigung ist der Höhenunterschied der Sterne geteilt durch ihren Abstand in x-Richtung.";
-    case "parabel":
+    case "parabel": {
       if (nur("a")) return "Denkanstoß: a streckt die Parabel. Ist a negativ, öffnet sie sich nach unten.";
       if (nur("e")) return "Denkanstoß: e schiebt die ganze Parabel nach oben oder unten.";
-      if (nur("d")) return "Denkanstoß: Zwei Ringe auf gleicher Höhe liegen symmetrisch zur Achse x = d.";
-      return "Denkanstoß: Der Scheitel liegt auf der Symmetrieachse x = d. Zwei Ringe auf gleicher Höhe liegen symmetrisch dazu.";
-    case "welle":
+      const einsetzen = "Setze einen Reifen in f(x) = a(x − d)² + e ein. Was muss dann gelten?";
+      // die Symmetrie hilft nur, wenn d frei ist und zwei Reifen wirklich gleich hoch liegen
+      const paar = r.ziele.flatMap((z, i) => r.ziele.slice(i + 1).filter((q) => nah(q.y, z.y)).map((q) => [z.name, q.name]))[0];
+      const d = r.params.find((p) => p.key === "d");
+      if (d?.gesperrt) return `Denkanstoß: Die Symmetrieachse liegt schon fest bei x = ${zahlText(d.start)}. ${einsetzen}`;
+      if (paar && !spaeter) return `Denkanstoß: Die Reifen ${paar[0]} und ${paar[1]} sind gleich hoch. Die Symmetrieachse x = d liegt genau in der Mitte zwischen ihnen.`;
+      return `Denkanstoß: ${einsetzen}`;
+    }
+    case "welle": {
       if (nur("a")) return "Denkanstoß: Die Amplitude ist der Abstand zwischen Mittellinie und Hochpunkt.";
       if (nur("b")) return "Denkanstoß: b ist 2π geteilt durch die Periode. Wie lang ist eine ganze Welle?";
       if (nur("d")) return "Denkanstoß: Die Mittellinie liegt in der Mitte zwischen Hoch- und Tiefpunkt.";
-      return "Denkanstoß: Amplitude ist der halbe Abstand von Hoch- und Tiefpunkt. Die Mittellinie liegt dazwischen, und b ist 2π geteilt durch die Periode.";
+      if (spaeter) return "Denkanstoß: Setze einen Ring in deinen Term ein. Kommt seine Höhe heraus? Ändere immer nur einen Wert.";
+      const teile: string[] = [];
+      if (frei.includes("d")) teile.push("Die Mittellinie d liegt zwischen Hoch- und Tiefpunkt.");
+      if (frei.includes("a")) teile.push("a ist der Abstand von dort zum Hochpunkt.");
+      if (frei.includes("b")) teile.push("b ist 2π geteilt durch die Periode.");
+      if (frei.includes("c")) teile.push("c: Wo beginnt eine Welle? Sinus startet auf der Mittellinie nach oben, Kosinus am Hochpunkt.");
+      return `Denkanstoß: ${teile.join(" ")}`;
+    }
     case "potenz":
       if (frei.includes("n")) return "Denkanstoß: Hat die Kurve einen Pol oder gibt es sie nur rechts von x = d? Das verrät die Hochzahl.";
-      return "Denkanstoß: a streckt oder spiegelt die Kurve, d schiebt sie nach rechts, e nach oben.";
+      if (nur("a")) return "Denkanstoß: a streckt die Kurve. Wechselt a das Vorzeichen, wird sie an der x-Achse gespiegelt.";
+      if (nur("e")) return "Denkanstoß: e schiebt die ganze Kurve nach oben oder unten.";
+      return "Denkanstoß: Setze die Koordinaten einer Laterne in die Gleichung ein. Was muss dann gelten?";
   }
 }
 
@@ -215,11 +246,18 @@ export function rueckmeldung(r: KRunde, e: Ergebnis, fehlschuesse = 1): string {
   const [wort, wortMehr] = ZIELWORT[r.spiel];
   const getroffen = e.treffer.filter(Boolean).length;
   const teile: string[] = [];
-  if (n > 1) teile.push(`${getroffen} von ${n} ${wortMehr} getroffen.`);
-  if (fehlschuesse >= 3) { teile.push(denkanstoss(r, e)); return teile.join(" "); }
-  const i = e.treffer.findIndex((t) => !t);
+  // erste Wand in Flugrichtung; dahinter kommt der Flug nicht an, darum zählt dort „passt durch“ statt „getroffen“
+  const wand = r.waende.filter((_, k) => e.wandTreffer[k]).sort((a, b) => (r.spiel === "laser" ? Math.abs(a.x) - Math.abs(b.x) : a.x - b.x))[0];
+  if (wand && getroffen > 0) {
+    const durch = getroffen < n ? `${getroffen} von ${n} ${wortMehr}` : n === 1 ? ZIELWORT[r.spiel][3] : `${n === 2 ? "beide" : `alle ${n}`} ${ZIELWORT[r.spiel][2]}`;
+    teile.push(`Deine ${r.spiel === "laser" ? "Gerade geht" : "Kurve passt"} durch ${durch}.`);
+  } else if (n > 1) teile.push(`${getroffen} von ${n} ${wortMehr} getroffen.`);
+  // Denkanstoß beim 3., 5., 7. Fehlschuss, dazwischen wieder, wo die Kurve liegt (nicht zweimal derselbe Satz hintereinander)
+  if (fehlschuesse >= 3 && fehlschuesse % 2 === 1) { teile.push(denkanstoss(r, e, fehlschuesse >= 5)); return teile.join(" "); }
+  // ein Ring ohne Funktionswert geht vor: nur so erfährt das Kind, warum dort nichts trifft (und der Schuss frei war)
+  const ohneWert = e.abweichung.indexOf(null);
+  const i = ohneWert >= 0 ? ohneWert : e.treffer.findIndex((t) => !t);
   const wer = r.spiel === "laser" ? "dein Laser" : "deine Kurve";
-  const werGross = r.spiel === "laser" ? "Der Laser" : "Die Kurve";
   if (i >= 0) {
     const z = r.ziele[i];
     const ab = e.abweichung[i];
@@ -230,8 +268,11 @@ export function rueckmeldung(r: KRunde, e: Ergebnis, fehlschuesse = 1): string {
       teile.push(`${knapp}Bei ${ort} liegt ${wer} ${ab > 0 ? "zu hoch" : "zu tief"}.`);
     }
   }
-  const j = e.wandTreffer.findIndex(Boolean);
-  if (j >= 0 && i < 0) teile.push(`${werGross} schneidet ${ARTIKEL[r.wandName] ?? "die"} ${r.wandName} bei x = ${xText(r, r.waende[j].x)}.`);
+  if (wand && i < 0) {
+    const gegen = r.spiel === "laser" ? `an ${ARTIKEL[r.wandName] === "das" ? "dem" : "der"}` : `gegen ${ARTIKEL[r.wandName] ?? "die"}`;
+    const satz = `${PRALL[r.spiel]} bei x\u00a0=\u00a0${xText(r, wand.x)} ${gegen} ${r.wandName}.`;
+    teile.push(getroffen > 0 ? `Aber ${satz}` : satz[0].toUpperCase() + satz.slice(1));
+  }
   return teile.join(" ");
 }
 
@@ -292,9 +333,9 @@ export function rundeFehler(r: KRunde): string | null {
   if (frei.length && frei.every((p) => nah(r.loesung[p.key], p.start))) return "Startwerte sind schon die Lösung";
   const ohne = loesungenAufGitter(r);
   const mit = ohne.filter((a) => schiesse(r, a.werte).wandFrei);
-  if (mit.length !== 1) return `${mit.length} verschiedene Kurven treffen alle Ziele und umgehen die Wände`;
+  if (r.mehrere ? mit.length < 1 || mit.length === ohne.length : mit.length !== 1) return `${mit.length} verschiedene Kurven treffen alle Ziele und umgehen die Wände`;
   if (r.waende.length && !r.wandZusatz && ohne.length < 2) return "die Wände ändern nichts an der Lösung";
-  if (mit[0].unterschrift !== unterschrift(r, r.loesung)) return "die einzige Kurve ist nicht die Lösung";
+  if (!r.mehrere && mit[0].unterschrift !== unterschrift(r, r.loesung)) return "die einzige Kurve ist nicht die Lösung";
   for (const z of r.ziele) {
     if (r.fenster.x0 > z.x || z.x > r.fenster.x1 || z.y < r.fenster.y0 || z.y > r.fenster.y1) return "Ziel außerhalb des Fensters";
   }
@@ -427,7 +468,10 @@ function versuchLaser(stufe: Stufe, rnd: Rnd): KRunde | null {
   r.params = [param("m", -5, 5, mStep, 0), param("b", -6, 6, bStep, 0)];
   if (quart) {
     if (!waendeErzwingen(rnd, r, [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5])) return null;
-    r.aufgabe = "Der Laser soll den Stern treffen, ohne eine Wand zu berühren. Nur eine Gerade schafft beides.";
+    // Die Wände sind auf dem groben Raster gebaut; das Kind darf feiner stellen, jede passende Gerade zählt
+    r.params = [param("m", -5, 5, mStep, 0), param("b", -6, 6, 0.25, 0)];
+    r.mehrere = true;
+    r.aufgabe = "Finde eine Gerade, die den Stern trifft und keine Wand berührt. Stelle dafür $m$ und $b$ ein.";
   } else {
     r.aufgabe = "Der Laser soll beide Sterne treffen. Berechne aus den beiden Punkten die Steigung $m$ und den y-Achsenabschnitt $b$.";
   }
@@ -437,7 +481,7 @@ function versuchLaser(stufe: Stufe, rnd: Rnd): KRunde | null {
 // --- Parabel ---
 
 function versuchParabel(stufe: Stufe, rnd: Rnd): KRunde | null {
-  const r = leer("parabel", stufe, F_PARABEL, 0.12, "Mauer");
+  const r = leer("parabel", stufe, F_PARABEL, 0.12, "Sperre");
   const ok = (y: number) => vielfaches(y, 0.5) && imFenster(r, y, 0.4);
   if (stufe === 1) {
     const a0 = waehle(rnd, [-2, -1, -0.5, 0.5, 1, 2]);
@@ -450,17 +494,17 @@ function versuchParabel(stufe: Stufe, rnd: Rnd): KRunde | null {
       const x = d0 + waehle(rnd, [-3, -2, -1, 1, 2, 3]);
       mitZielen(r, [{ x, y: f(x) }]);
       r.params = [param("a", -3, 3, 0.5, 1), param("d", -6, 6, 1, d0, true), param("e", -4, 8, 1, e0, true)];
-      r.aufgabe = "Der Ball startet im Scheitel der Parabel. Stelle die Öffnung $a$ so ein, dass er durch den Ring fliegt.";
+      r.aufgabe = "Der Scheitel der Parabel ist fest. Stelle die Öffnung $a$ so ein, dass der Delfin durch den Reifen springt.";
     } else if (modus === "e") {
       const x = d0 + waehle(rnd, [-3, -2, -1, 0, 1, 2, 3]);
       mitZielen(r, [{ x, y: f(x) }]);
       r.params = [param("a", -3, 3, 0.5, a0, true), param("d", -6, 6, 1, d0, true), param("e", -4, 8, 1, 0)];
-      r.aufgabe = "Die Parabel ist fest. Schiebe sie mit $e$ nach oben oder unten, bis der Ball durch den Ring fliegt.";
+      r.aufgabe = "Die Parabel ist fest. Schiebe sie mit $e$ nach oben oder unten, bis der Delfin durch den Reifen springt.";
     } else {
       const k = waehle(rnd, [1, 2, 3]);
       mitZielen(r, [{ x: d0 - k, y: f(d0 - k) }, { x: d0 + k, y: f(d0 + k) }]);
       r.params = [param("a", -3, 3, 0.5, a0, true), param("d", -6, 6, 1, 0), param("e", -4, 8, 1, e0, true)];
-      r.aufgabe = "Die Parabel ist fest. Schiebe sie mit $d$ nach links oder rechts, bis der Ball durch beide Ringe fliegt.";
+      r.aufgabe = "Die Parabel ist fest. Schiebe sie mit $d$ nach links oder rechts, bis der Delfin durch beide Reifen springt.";
     }
     return r.ziele.every((z) => ok(z.y)) && d0 - 3 > -7 ? r : null;
   }
@@ -482,16 +526,26 @@ function versuchParabel(stufe: Stufe, rnd: Rnd): KRunde | null {
     const paar = mischt(rnd, xs).slice(0, 2).sort((p, q) => p - q);
     if (paar.length < 2) return null;
     mitZielen(r, paar.map((x) => ({ x, y: f(x) })));
-    r.aufgabe = `Ein Wert der Parabel ist gesperrt. Stelle die beiden anderen so ein, dass der Ball durch beide Ringe fliegt.`;
+    r.aufgabe = `Ein Wert der Parabel ist gesperrt. Stelle die beiden anderen so ein, dass der Delfin durch beide Reifen springt.`;
     return r;
   }
   r.params = [aD, dD, eD];
-  // drei Ringe legen die Parabel rechnerisch fest (Gleichungssystem oder Scheitel und Symmetrie); die Mauer ist Zusatz
-  const drei = mischt(rnd, xs).slice(0, 3).sort((p, q) => p - q);
-  if (drei.length < 3) return null;
-  mitZielen(r, drei.map((x) => ({ x, y: f(x) })));
-  if (!wandZusatz(rnd, r, [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6])) return null;
-  r.aufgabe = "Der Ball soll durch alle drei Ringe fliegen, ohne die Mauer zu berühren. Alle drei Werte $a$, $d$ und $e$ sind frei. Die Ringe legen die Parabel fest.";
+  // Zwei Reifen liegen immer gleich hoch (Symmetrie verrät d). Die dritte Bedingung ist ein dritter Reifen oder eine echte Sperre.
+  const paare = xs.flatMap((x) => (x < d0 && xs.includes(2 * d0 - x) ? [[x, 2 * d0 - x]] : []));
+  if (!paare.length) return null;
+  const paar = waehle(rnd, paare);
+  const achse = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6];
+  if (rnd() < 0.5) {
+    const rest = xs.filter((x) => !paar.includes(x) && x !== d0 && !nah(f(x), f(paar[0])));
+    if (!rest.length) return null;
+    mitZielen(r, [...paar, waehle(rnd, rest)].sort((p, q) => p - q).map((x) => ({ x, y: f(x) })));
+    if (!wandZusatz(rnd, r, achse)) return null;
+    r.aufgabe = "Der Delfin soll durch alle drei Reifen springen, ohne die Sperre zu berühren. Zwei Reifen sind gleich hoch: Was verrät dir das über $d$?";
+    return r;
+  }
+  mitZielen(r, paar.map((x) => ({ x, y: f(x) })));
+  if (!waendeErzwingen(rnd, r, achse)) return null;
+  r.aufgabe = "Die zwei Reifen sind gleich hoch. Nur eine Parabel springt hindurch und kommt an den Sperren vorbei. Stelle $a$, $d$ und $e$ ein.";
   return r;
 }
 
@@ -513,7 +567,7 @@ function wellenpunkte(r: KRunde, w: Werte): { x: number; y: number }[] {
   return out;
 }
 
-function versuchWelle(stufe: Stufe, rnd: Rnd): KRunde | null {
+function versuchWelle(stufe: Stufe, rnd: Rnd, frei = 4): KRunde | null {
   const r = leer("welle", stufe, F_WELLE, 0.2, "Hindernis");
   r.trig = "sin";
   const aD = (start: number, gesperrt = false) => param("a", 0.5, 4, 0.5, start, gesperrt);
@@ -533,10 +587,10 @@ function versuchWelle(stufe: Stufe, rnd: Rnd): KRunde | null {
     if (zwei.length < 2) return null;
     mitZielen(r, zwei);
     r.aufgabe = modus === "a"
-      ? "Stelle die Amplitude $a$ so ein, dass der Gleiter durch die Ringe fliegt."
+      ? "Stelle die Amplitude $a$ so ein, dass der Surfer durch die Ringe fährt."
       : modus === "b"
-        ? "Stelle $b$ so ein, dass der Gleiter die Ringe trifft. Je größer $b$, desto kürzer die Periode."
-        : "Die Welle ist fest. Hebe oder senke die Mittellinie mit $d$, bis der Gleiter durch die Ringe fliegt.";
+        ? "Stelle $b$ so ein, dass der Surfer die Ringe trifft. Je größer $b$, desto kürzer die Periode."
+        : "Die Welle ist fest. Hebe oder senke die Mittellinie mit $d$, bis der Surfer durch die Ringe fährt.";
     return r;
   }
   if (stufe === 2) {
@@ -558,15 +612,25 @@ function versuchWelle(stufe: Stufe, rnd: Rnd): KRunde | null {
   const c0 = waehle(rnd, [-1, -0.75, -0.5, -0.25, 0.25, 0.5, 0.75, 1]);
   const d0 = waehle(rnd, [-2, -1, 0, 1, 2]);
   r.loesung = { a: a0, b: b0, c: c0, d: d0 };
-  r.params = [aD(1), bD(1), cD(0), dD(0)];
+  // Surfstrecke: erst c und d, dann kommt a dazu, am Ende b
+  r.params = [frei >= 3 ? aD(1) : aD(a0, true), frei >= 4 ? bD(1) : bD(b0, true), cD(0), dD(0)];
   const pts = wellenpunkte(r, r.loesung).filter((p) => imFenster(r, p.y, 0.3));
   const drei = mischt(rnd, pts).slice(0, 3).sort((p, q) => p.x - q.x);
   if (drei.length < 3) return null;
   mitZielen(r, drei);
-  if (!waendeErzwingen(rnd, r, [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6, 7, 8, 9, 10, 11, 12].map((x) => x * (PI / 4)))) return null;
-  r.aufgabe = r.trig === "cos"
-    ? "Der Gleiter soll durch die Ringe fliegen, ohne ein Hindernis zu berühren. Es ist eine Kosinuskurve, alle vier Werte sind frei."
-    : "Der Gleiter soll durch die Ringe fliegen, ohne ein Hindernis zu berühren. Alle vier Werte sind frei.";
+  // Hindernisse nur bei Vielfachen von π/4: so sind sie an der x-Achse ablesbar
+  const stellen = Array.from({ length: 17 }, (_, k) => (k - 1) * (PI / 4));
+  if (!waendeErzwingen(rnd, r, stellen)) {
+    if (frei >= 4) return null;
+    r.waende = [];
+    if (!wandZusatz(rnd, r, stellen)) return null;
+  }
+  const art = r.trig === "cos" ? "Es ist eine Kosinuskurve." : "Es ist eine Sinuskurve.";
+  r.aufgabe = frei === 2
+    ? `Surfstrecke, Teil 1: Finde $c$ und $d$, ohne ein Hindernis zu berühren. ${art}`
+    : frei === 3
+      ? `Surfstrecke, Teil 2: Jetzt ist auch $a$ frei. Surfe durch alle Ringe. ${art}`
+      : `Surfstrecke, Finale: Alle vier Werte sind frei. Surfe durch alle Ringe. ${art}`;
   return r;
 }
 
@@ -596,11 +660,11 @@ function versuchPotenz(stufe: Stufe, rnd: Rnd): KRunde | null {
     if (modus === "a") {
       r.loesung = { n: n0, a: a0, d: 0, e: 0 };
       r.params = [nD(true), aD(1), dD(0, true), eD(0, true)];
-      r.aufgabe = "Die Hochzahl ist fest. Strecke oder spiegle die Kurve mit $a$, bis sie durch den Ring geht.";
+      r.aufgabe = "Die Hochzahl ist fest. Strecke oder spiegle die Kurve mit $a$, bis sie durch die Laterne geht.";
     } else {
       r.loesung = { n: n0, a: a0, d: 0, e: ganz(rnd, -3, 3) };
       r.params = [nD(true), aD(a0, true), dD(0, true), eD(0)];
-      r.aufgabe = "Hochzahl und Streckung sind fest. Schiebe die Kurve mit $e$ nach oben oder unten, bis sie durch den Ring geht.";
+      r.aufgabe = "Hochzahl und Streckung sind fest. Schiebe die Kurve mit $e$ nach oben oder unten, bis sie durch die Laterne geht.";
     }
     const p = punkte(r.loesung, xs.filter((x) => x !== 0));
     if (!p.length) return null;
@@ -619,7 +683,7 @@ function versuchPotenz(stufe: Stufe, rnd: Rnd): KRunde | null {
     const zwei = mischt(rnd, p).slice(0, 2).sort((u, v) => u.x - v.x);
     if (zwei.length < 2) return null;
     mitZielen(r, zwei);
-    r.aufgabe = `Die Hochzahl ist $n = ${tex(n0)}$ und ein Wert ist gesperrt. Stelle die beiden anderen so ein, dass die Kurve durch beide Ringe geht.`;
+    r.aufgabe = `Die Hochzahl ist $n = ${tex(n0)}$ und ein Wert ist gesperrt. Stelle die beiden anderen so ein, dass die Kurve durch beide Laternen geht.`;
     return r;
   }
   const ds = d0 === 0 ? -2 : d0;
@@ -630,31 +694,44 @@ function versuchPotenz(stufe: Stufe, rnd: Rnd): KRunde | null {
   if (zwei.length < 2) return null;
   mitZielen(r, zwei);
   if (!waendeErzwingen(rnd, r, xs)) return null;
-  r.aufgabe = "Welche Kurvenform führt durch beide Ringe, ohne eine Mauer zu berühren? Die Hochzahl $n$ ist unbekannt, $d$ ist gesperrt.";
+  r.aufgabe = "Welche Kurvenform führt durch beide Laternen, ohne eine Mauer zu berühren? Die Hochzahl $n$ ist unbekannt, $d$ ist gesperrt.";
   return r;
 }
 
-const VERSUCH: Record<KurvenSpiel, (s: Stufe, rnd: Rnd) => KRunde | null> = {
+const VERSUCH: Record<KurvenSpiel, (s: Stufe, rnd: Rnd, frei?: number) => KRunde | null> = {
   laser: versuchLaser, parabel: versuchParabel, welle: versuchWelle, potenz: versuchPotenz,
 };
 
 /** Eine Runde erzeugen: lösbar, eindeutig, ohne entartete Fälle (sonst wird neu gewürfelt) */
-export function bauen(spiel: KurvenSpiel, stufe: Stufe, rnd: Rnd): KRunde {
-  for (let i = 0; i < 600; i++) {
-    const r = VERSUCH[spiel](stufe, rnd);
+export function bauen(spiel: KurvenSpiel, stufe: Stufe, rnd: Rnd, frei?: number): KRunde {
+  for (let i = 0; i < 900; i++) {
+    const r = VERSUCH[spiel](stufe, rnd, frei);
     if (r && !rundeFehler(r)) return r;
   }
   throw new Error(`Kurvenflug ${spiel} Stufe ${stufe}: keine gültige Runde gefunden`);
 }
 
-/** Runden einer Stufe, ohne dass sich Ziele wiederholen */
+/** so viele verschiedene freie Regler gibt es in Stufe 1 */
+const ARTEN: Record<KurvenSpiel, number> = { laser: 2, parabel: 3, welle: 3, potenz: 2 };
+
+/**
+ * Runden einer Stufe, ohne dass sich Ziele wiederholen. Stufe 1: Jeder Regler kommt an die Reihe, und die Live-Vorschau
+ * gibt es nur in der ersten Runde (danach erst überlegen, dann feuern).
+ */
 export function baueRunden(spiel: KurvenSpiel, stufe: Stufe, anzahl: number, rnd: Rnd): KRunde[] {
   const out: KRunde[] = [];
   const gesehen = new Set<string>();
-  for (let i = 0; i < anzahl * 8 && out.length < anzahl; i++) {
-    const r = bauen(spiel, stufe, rnd);
+  const arten = new Set<string>();
+  for (let i = 0; i < anzahl * 40 && out.length < anzahl; i++) {
+    const r = bauen(spiel, stufe, rnd, spiel === "welle" && stufe === 3 ? Math.min(4, out.length + 2) : undefined);
     const key = JSON.stringify([r.ziele, r.params.map((p) => p.key + (p.gesperrt ? "!" : ""))]);
     if (gesehen.has(key)) continue;
+    if (stufe === 1) {
+      const art = r.params.filter((p) => !p.gesperrt).map((p) => p.key).join();
+      if (arten.size < ARTEN[spiel] && arten.has(art)) continue;
+      arten.add(art);
+      r.vorschau = out.length === 0;
+    }
     gesehen.add(key);
     out.push(r);
   }
@@ -673,3 +750,68 @@ export const STUFEN: Record<KurvenSpiel, Record<Stufe, StufenAngabe>> = {
 export const KURVEN_TITEL: Record<KurvenSpiel, string> = {
   laser: "Laser-Rätsel", parabel: "Parabel-Treffer", welle: "Wellenreiter", potenz: "Parameter-Schütze",
 };
+
+// ---------- Bonus: Funktionswert vorhersagen ----------
+
+export interface Bonus {
+  x: number;
+  /** Raster, auf dem das Kind die Höhe wählt */
+  schritt: number;
+}
+
+/** Eine Stelle, an der das Kind vor dem Start vorhersagt, wo seine Kurve vorbeikommt: abseits von Zielen und Wänden */
+export function bonusStelle(r: KRunde, rnd: Rnd): Bonus | null {
+  const f = r.fenster;
+  const schritt = r.spiel === "potenz" || r.mehrere ? 0.25 : 0.5;
+  const xs = f.pi ? Array.from({ length: 16 }, (_, k) => (k - 1) * (PI / 4)) : Array.from({ length: Math.floor(f.x1 - f.x0) - 1 }, (_, i) => f.x0 + 1 + i);
+  const abstand = f.pi ? 0.7 : 0.9;
+  const passt = xs.filter((x) => {
+    // bei x = 0 stünde der y-Achsenabschnitt schon im Term
+    if (!f.pi && nah(x, 0)) return false;
+    if (r.ziele.some((z) => Math.abs(z.x - x) < abstand) || r.waende.some((w) => Math.abs(w.x - x) < abstand)) return false;
+    const v = wert(r, r.loesung, x);
+    return Number.isFinite(v) && imFenster(r, v, 0.5) && vielfaches(v, schritt === 0.25 && r.spiel === "potenz" ? 0.25 : 0.5);
+  });
+  return passt.length ? { x: waehle(rnd, passt), schritt } : null;
+}
+
+/** Stimmt die Vorhersage mit der eigenen Kurve? */
+export function bonusTrifft(r: KRunde, w: Werte, b: Bonus, y: number): boolean {
+  const v = wert(r, w, b.x);
+  return Number.isFinite(v) && Math.abs(v - y) <= r.tol;
+}
+
+// ---------- Beschriftungen ohne Überdeckung ----------
+
+/** Rechteck in Bildpunkten, x und y sind die linke obere Ecke */
+export interface Kasten { x: number; y: number; w: number; h: number }
+
+const schnitt = (a: Kasten, b: Kasten) =>
+  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+/** Ersten Platz wählen, der nichts verdeckt und im Rahmen bleibt; sonst den mit der kleinsten Überdeckung */
+export function besterPlatz(plaetze: Kasten[], belegt: Kasten[], rahmen: Kasten): number {
+  let beste = 0;
+  let wenig = Infinity;
+  plaetze.forEach((k, i) => {
+    const draussen = k.w * k.h - schnitt(k, rahmen);
+    const s = belegt.reduce((n, b) => n + schnitt(k, b), 3 * draussen);
+    if (s < wenig - 0.5) { wenig = s; beste = i; }
+  });
+  return beste;
+}
+
+/** Plätze für die Beschriftung eines Ziels bei (cx, cy) mit Radius `r`: nah zuerst, dann weiter weg */
+export function zielPlaetze(cx: number, cy: number, r: number, w: number, h: number): Kasten[] {
+  const out: Kasten[] = [];
+  for (const ab of [0, h, 2 * h, 3 * h]) {
+    const rechts = cx + r * 0.7 + 3, links = cx - r * 0.7 - 3 - w, mitte = cx - w / 2;
+    const oben = cy - r - 2 - h - ab, unten = cy + r + 2 + ab;
+    out.push(
+      { x: rechts, y: oben, w, h }, { x: links, y: oben, w, h }, { x: rechts, y: unten, w, h }, { x: links, y: unten, w, h },
+      { x: mitte, y: oben, w, h }, { x: mitte, y: unten, w, h },
+      { x: cx + r + 5 + ab, y: cy - h / 2, w, h }, { x: cx - r - 5 - ab - w, y: cy - h / 2, w, h },
+    );
+  }
+  return out;
+}

@@ -15,10 +15,11 @@ import { glasMaterial, glasStil, glasteil, rohrProfil } from "../ui/glas";
 import { kathode as baueKathode } from "../ui/kanone";
 import { hemisphaerenlicht, materialSatz, umgebung, type IsolierFarbe } from "../ui/material";
 import type { Modus, SzeneHandle, SzenenBauer } from "../ui/szenentyp";
-import { leuchtProfil, normalisiere, u1, type FhZustand } from "./physik";
+import { strommesser, voltmeter } from "./ablese";
+import { leuchtProfil, normalisiere, u1, u2, type FhZustand } from "./physik";
 
 const POSEN: Record<string, Pose> = {
-  aufbau: { az: 28, el: 14, dist: 0.5, ziel: [0.005, 0.008, 0], schmal: 0.9, schmalQuer: 1.03, schmalAz: -6 },
+  aufbau: { az: 20, el: 14, dist: 0.54, ziel: [0.05, 0.004, 0], schmal: 0.98, schmalQuer: 1.08, schmalAz: -6 },
   messblick: { az: 0, el: 2, dist: 0.34, ziel: [0.01, 0.01, 0], schmal: 1.18, schmalQuer: 1.1 },
   schema: { az: 0, el: 5, dist: 0.5, ziel: [0, 0.01, 0], schmal: 1.02, schmalQuer: 1.02 },
 };
@@ -149,6 +150,49 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     geraet.add(m);
     return m;
   });
+
+  // Von schräg gesehen ist eine Schicht eine leuchtende Scheibe: je Abschnitt zusätzlich ein schwacher Kreis quer zur Achse
+  const kreisGeo = bs.geometrie("fh-schicht-kreis", () => new CircleGeometry(R_SCHICHT * 0.93, bs.seg(32, 20)).rotateY(Math.PI / 2));
+  const kreise = schichten.map((s) => {
+    const m = new Mesh(kreisGeo, new MeshBasicMaterial({ color: farbeNeon, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }));
+    m.position.x = s.position.x;
+    m.renderOrder = 3;
+    geraet.add(m);
+    return m;
+  });
+
+  // ---- Betriebsgerät neben der Röhre mit zwei Zeigerinstrumenten (U1 und Auffängerstrom); die Zahlen liest man am Gerät im Bedienfeld ab, hier zeigt sich nur der Ausschlag
+  const betrieb = new Group();
+  betrieb.position.set(0.232, TISCH, -0.02);
+  betrieb.rotation.y = -0.22;
+  traeger.add(betrieb);
+  const BB = 0.092, BH = 0.15, BT = 0.06;
+  betrieb.add(new Mesh(bs.geometrie("fh-betrieb", () => kasten(BB, BH, BT, 0, BH / 2, 0, 0.003)), gehaeuse));
+  const zifferblatt = (schrift: string) => bs.textur("fh-blatt-" + schrift, () => {
+    const c = document.createElement("canvas");
+    c.width = 256; c.height = 176;
+    const g = c.getContext("2d")!;
+    g.fillStyle = "#f3f0e6"; g.fillRect(0, 0, 256, 176);
+    g.strokeStyle = "#222"; g.lineWidth = 2;
+    for (let i = 0; i <= 20; i++) {
+      const a = ((-50 + 5 * i) * Math.PI) / 180, r = 118, l = i % 5 === 0 ? 20 : 11;
+      g.beginPath(); g.moveTo(128 + r * Math.sin(a), 136 - r * Math.cos(a)); g.lineTo(128 + (r - l) * Math.sin(a), 136 - (r - l) * Math.cos(a)); g.stroke();
+    }
+    g.fillStyle = "#222"; g.font = "bold 40px sans-serif"; g.textAlign = "center"; g.fillText(schrift, 128, 170);
+    return materialSatz(bs).canvasTextur(c, { farbe: true });
+  });
+  const instrument = (schrift: string, y: number) => {
+    const blatt = new Mesh(bs.geometrie("fh-blatt", () => new PlaneGeometry(0.072, 0.0495)), bs.material("fh-blatt-" + schrift, () => new MeshBasicMaterial({ map: zifferblatt(schrift) })));
+    blatt.position.set(0, y, BT / 2 + 0.0006);
+    const zeiger = new Group();
+    zeiger.position.set(0, y - 0.0135, BT / 2 + 0.0016);
+    const nadel = new Mesh(bs.geometrie("fh-nadel", () => new BoxGeometry(0.0011, 0.03, 0.0004).translate(0, 0.015, 0)), bs.material("fh-nadel", () => new MeshBasicMaterial({ color: 0xc0261c })));
+    zeiger.add(nadel);
+    betrieb.add(blatt, zeiger);
+    return (anteil: number) => { zeiger.rotation.z = (50 - 100 * Math.min(1, Math.max(0, anteil))) * (Math.PI / 180); };
+  };
+  const zeigeU = instrument("U₁ in V", 0.112);
+  const zeigeI = instrument("I in nA", 0.053);
 
   // ---- Boden: Grundplatte mit Fase und Gummifüßen, Kontaktschatten statt Echtzeitschatten
   const gp = grundplatte(bs, 0.32, 0.19);
@@ -315,18 +359,24 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   // ---- Beschriftung der Realansicht bei Quecksilber: Ofen, Tropfen und der Hinweis, dass das Leuchten unsichtbar ist
   const real = new Group();
   scene.add(real);
+  const realHg = new Group();
+  const realX = new Group();
+  real.add(realHg, realX);
+  let textZiel = realHg;
   const textReal = (teile: TextTeil[], x: number, y: number, h = 0.011, farbe = 0xe6edf5) => {
     const sp = beschriftung(teile, h);
     sp.material.color.setHex(farbe);
     sp.position.set(x, y, 0.05);
-    real.add(sp);
+    textZiel.add(sp);
   };
   // „Ofen“ steht auf dem Fensterrahmen oben links (weder über Lüftungsschlitzen noch am Bildrand)
   textReal([{ text: "Ofen" }], -0.075, 0.048, 0.0105);
   textReal([{ text: "Quecksilbertropfen" }], -0.031, -0.0525, 0.0068);
   // zweizeilig und über der Röhre: unten links sitzt der Knopf „Zurück zur Ansicht“ (gemeinsamer Teil)
-  textReal([{ text: "Die Stöße leuchten im UV" }], -0.02, 0.112, 0.0075);
-  textReal([{ text: "und sind unsichtbar (siehe Schema)" }], -0.02, 0.1, 0.0075);
+  textZiel = real;
+  textReal([{ text: "Leuchten im UV: unsichtbar" }], -0.02, 0.084, 0.0075);
+  textZiel = realX;
+  textReal([{ text: "Gas X" }], -0.06, -0.053, 0.0105);
 
   // ---- Schema: Beschriftung
   const schema = new Group();
@@ -339,18 +389,19 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   };
   text([{ text: "Kathode" }], X_K, 0.056);
   text([{ text: "Gitter" }], X_G - 0.014, 0.056);
-  text([{ text: "Auffänger" }], X_A + 0.022, 0.074);
-  text([{ text: "U", kursiv: true }, { text: "1", tief: true }], (X_K + X_G) / 2, -0.07, 0.016);
-  text([{ text: "U", kursiv: true }, { text: "2", tief: true }], (X_G + X_A) / 2 + 0.002, -0.07, 0.016);
+  text([{ text: "Auffänger" }], X_A + 0.012, 0.047);
+  text([{ text: "U", kursiv: true }, { text: "1", tief: true }], (X_K + X_G) / 2, -0.056, 0.016);
+  text([{ text: "U", kursiv: true }, { text: "2", tief: true }], (X_G + X_A) / 2 + 0.002, -0.056, 0.016);
   const pfeil = new Mesh(new BoxGeometry(X_G - X_K, 0.0012, 0.0012), new MeshBasicMaterial({ color: 0x2563eb }));
-  pfeil.position.set((X_K + X_G) / 2, -0.062, 0.03);
+  pfeil.position.set((X_K + X_G) / 2, -0.046, 0.03);
   schema.add(pfeil);
   const pfeil2 = new Mesh(new BoxGeometry(X_A - X_G, 0.0012, 0.0012), new MeshBasicMaterial({ color: 0xb8602e }));
-  pfeil2.position.set((X_G + X_A) / 2, -0.062, 0.03);
+  pfeil2.position.set((X_G + X_A) / 2, -0.046, 0.03);
   schema.add(pfeil2);
 
   const zeichnen = () => {
     const neon = z.gas === 0;
+    const hg = z.gas === 1;
     const { profil, helligkeit } = leuchtProfil(z, SCHICHTEN);
     const schemaAn = modus === "schema";
     for (let i = 0; i < SCHICHTEN; i++) {
@@ -359,18 +410,29 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       // Neon: sichtbares Orange; Quecksilber: im Schema in Falschfarbe (UV), in der Realansicht unsichtbar
       const wert = profil[i]! * helligkeit;
       let deckkraft: number;
-      if (neon) { mat.color.setHex(farbeNeon); deckkraft = schemaAn ? Math.min(0.9, wert * 1.4) : Math.min(0.85, wert * 1.1); }
+      if (neon) { mat.color.setHex(farbeNeon); deckkraft = schemaAn ? Math.min(0.95, wert * 2.6) : wert > 0.02 ? Math.min(1, 0.25 * profil[i]! + wert * 1.8) : 0; }
       else { mat.color.setHex(farbeUV); deckkraft = schemaAn ? Math.min(0.9, wert * 1.4) : 0; }
       mat.opacity = deckkraft;
       m.visible = deckkraft > 0.004;
       mat.blending = schemaAn ? NormalBlending : AdditiveBlending;
       mat.needsUpdate = true;
+      const k = kreise[i]!, km = k.material as MeshBasicMaterial;
+      km.color.copy(mat.color);
+      km.opacity = deckkraft * (schemaAn ? 0.18 : neon ? 0.2 : 0.1);
+      k.visible = deckkraft > 0.04;
+      km.blending = mat.blending;
+      km.needsUpdate = true;
     }
+    const um = voltmeter(z), am = strommesser(z);
+    zeigeU(um.wert / um.bereiche[0]!.max);
+    zeigeI(am.wert / am.bereiche[0]!.max);
     traeger.visible = !schemaAn;
-    neonTeile.visible = neon;
-    ofen.visible = !neon;
-    tropfen.visible = !neon && !schemaAn;
+    neonTeile.visible = !hg;
+    ofen.visible = hg;
+    tropfen.visible = hg && !schemaAn;
     real.visible = !neon && !schemaAn;
+    realHg.visible = hg;
+    realX.visible = z.gas === 2;
     // Heizband des Ofens: dunkelrot bei kalt, orange bei heiß (nur Darstellung, die Temperatur selbst bleibt im Panel)
     const warm = Math.min(1, Math.max(0, (z.T - 100) / 200));
     heizMat.color.setRGB(0.1 + 0.26 * warm, 0.018 + 0.03 * warm, 0.01);
@@ -384,11 +446,11 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   };
   zeichnen();
 
-  let satz = JSON.stringify([z.gas, u1(z), z.gas === 0 ? z.U2 : z.U2h, z.T]);
+  let satz = JSON.stringify([z.gas, u1(z), u2(z), z.T]);
   return {
     setZustand(neu: SimZustand) {
       z = normalisiere(neu);
-      const s = JSON.stringify([z.gas, u1(z), z.gas === 0 ? z.U2 : z.U2h, z.T]);
+      const s = JSON.stringify([z.gas, u1(z), u2(z), z.T]);
       if (s !== satz) { satz = s; zeichnen(); }
     },
     setModus(m) { if (m === modus) return; modus = m; zeichnen(); },

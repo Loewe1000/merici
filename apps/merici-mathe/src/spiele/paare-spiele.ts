@@ -11,10 +11,10 @@ export const PAARE_SPIELE: SpielAnmeldung[] = [
     solo: {
       id: "bruch-memory",
       titel: "Bruch-Memory",
-      kurz: "Decke Karten auf und finde ohne Zeitdruck, was zusammengehört: Bild, Bruch, Dezimalzahl und Prozent.",
+      kurz: "Decke Karten auf und finde ohne Zeitdruck, was zusammengehört: Bild, Bruch, Dezimalzahl und Prozent. Bring den Leuchtturm zum Strahlen.",
       stufen: BRUCH_STUFEN,
       ziel: BRUCH_ZIEL,
-      anleitung: "Decke Karten auf, die zusammengehören. Passt eine nicht, drehen sich alle offenen um, und du verlierst ein Herz.",
+      anleitung: "Decke Karten auf, die zusammengehören. Die Rückseite zeigt die Art der Karte. Nach jedem Fund schätzt du am Leuchtturm, wie hoch der Bruch liegt. Je näher, desto mehr Punkte. Auch zu zweit als Duell.",
     },
   },
   {
@@ -22,10 +22,10 @@ export const PAARE_SPIELE: SpielAnmeldung[] = [
     solo: {
       id: "darstellungs-memory",
       titel: "Darstellungs-Memory",
-      kurz: "Finde die Vierergruppen: Zu jeder Zuordnung gehören Text, Tabelle, Graph und Term.",
+      kurz: "Finde die Vierergruppen: Zu jeder Zuordnung gehören Text, Tabelle, Graph und Term. Lass den Sternenhimmel leuchten.",
       stufen: ZUORDNUNG_STUFEN,
       ziel: ZUORDNUNG_ZIEL,
-      anleitung: "Decke Karten auf, die zusammengehören. Passt eine nicht, drehen sich alle offenen um, und du verlierst ein Herz.",
+      anleitung: "Decke Karten auf, die zusammengehören. Die Rückseite zeigt die Art der Karte. Nach jedem Fund setzt du selbst einen Stern an den Himmel. Triffst du genau, gibt es drei Punkte. Auch zu zweit als Duell.",
     },
   },
   {
@@ -33,10 +33,10 @@ export const PAARE_SPIELE: SpielAnmeldung[] = [
     solo: {
       id: "gleichungs-memory",
       titel: "Gleichungs-Memory",
-      kurz: "Finde die Vierergruppen: Aufgabe, Waage, Gleichung und Lösung zeigen eine Gleichung.",
+      kurz: "Finde die Vierergruppen: Aufgabe, Waage, Gleichung und Lösung zeigen eine Gleichung. Knack die Schatztruhe.",
       stufen: GLEICHUNG_STUFEN,
       ziel: GLEICHUNG_ZIEL,
-      anleitung: "Decke Karten auf, die zusammengehören. Passt eine nicht, drehen sich alle offenen um, und du verlierst ein Herz.",
+      anleitung: "Decke Karten auf, die zusammengehören. Die Rückseite zeigt die Art der Karte. Nach jedem Fund sagst du voraus, wohin die Waage kippt, und knackst ein neues Schloss mit deiner eigenen Zahl. Auch zu zweit als Duell.",
     },
   },
 ];

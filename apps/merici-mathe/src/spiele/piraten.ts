@@ -1,5 +1,6 @@
 // „Piratenkarte“ (Kl. 8, Kap. 5 Lineare Gleichungssysteme): Zwei Hinweise sind Gleichungen mit x und y, der Schatz liegt auf
-// beiden Linien. Das Kind lässt die Linien zeichnen oder rechnet und gräbt den Schatz aus. In Stufe 3 gibt es auch Karten
+// beiden Linien. Das Kind steckt selbst berechnete Punkte als Pflöcke ins Gitter
+// (dann spannt sich das Seil) oder wettet und rechnet den Schatzpunkt direkt. In Stufe 3 gibt es auch Karten
 // ohne Schatz (parallele Linien) oder mit unendlich vielen Stellen (dieselbe Linie zweimal).
 // Rein rechnerisch, Oberfläche: ui/Piratenkarte.tsx. Test: piraten.test.ts.
 import type { GegnerStufe } from "@schule/kern/src/spiele/types";
@@ -70,11 +71,11 @@ const hinweis = (f: Form): Hinweis => ({ form: f, gerade: geradeAus(f), text: `$
 /** Liegt der Punkt (x|y) auf der Geraden? */
 export const liegtAuf = (g: Gerade, x: number, y: number) => Math.abs(g.a * x + g.b * y - g.c) < 1e-9;
 
-/** Gitterpunkte der Geraden auf der Karte (Karte 0 bis KARTE) */
-function sichtbar(g: Gerade): number {
-  let k = 0;
-  for (let x = 0; x <= KARTE; x++) for (let y = 0; y <= KARTE; y++) if (liegtAuf(g, x, y)) k++;
-  return k;
+/** Auf der Karte müssen zwei Pflöcke mit verschiedenem x Platz haben, auch ohne den Schatzpunkt */
+export function genugPlatz(g: Gerade, ohne: readonly [number, number] | null): boolean {
+  const xs: number[] = [];
+  for (let x = 0; x <= KARTE; x++) for (let y = 0; y <= KARTE; y++) if (liegtAuf(g, x, y) && !(ohne && x === ohne[0] && y === ohne[1])) xs.push(x);
+  return xs.length >= 2 && Math.max(...xs) - Math.min(...xs) >= 2;
 }
 
 const ganz = (rnd: () => number, von: number, bis: number) => von + Math.floor(rnd() * (bis - von + 1));
@@ -104,30 +105,51 @@ function eindeutig(stufe: GegnerStufe, rnd: () => number): PiratenRunde {
       f2 = { art: "allgemein", a, b, c: a * px + b * py };
     }
     const g1 = geradeAus(f1), g2 = geradeAus(f2);
-    if (parallel(g1, g2) || sichtbar(g1) < 2 || sichtbar(g2) < 2) continue;
+    if (parallel(g1, g2) || !genugPlatz(g1, [px, py]) || !genugPlatz(g2, [px, py])) continue;
     return { fall: "eindeutig", hinweise: [hinweis(f1), hinweis(f2)], schatz: [px, py] };
   }
   throw new Error("Keine passende Piratenkarte gefunden");
 }
 
-/** Paar paralleler bzw. gleicher Linien: y = m x + t und die Allgemeinform derselben (oder einer verschobenen) Geraden */
-function sonderfall(fall: "keine" | "unendlich", rnd: () => number): PiratenRunde {
-  for (let versuch = 0; versuch < 10000; versuch++) {
-    const m = waehle(rnd, [-2, -1, 1, 2, 3]);
-    const t = ganz(rnd, 1, 8);
-    const f1: Form = { art: "steigung", m: q(m), t: q(t) };
-    const k = waehle(rnd, [2, 3]);
-    const verschiebung = fall === "keine" ? waehle(rnd, [-3, -2, 2, 3]) : 0;
-    // k·(m·x − y) = −k·t, bei „keine“ mit verschobenem t
-    const f2: Form = { art: "allgemein", a: k * m, b: -k, c: -k * (t + verschiebung) };
-    if (sichtbar(geradeAus(f1)) < 3 || sichtbar(geradeAus(f2)) < 3) continue;
-    return { fall, hinweise: [hinweis(f1), hinweis(f2)], schatz: null };
+/** Steigungen der Stufe 3: je zur Hälfte ganz und Bruch */
+function steigung3(rnd: () => number): Q {
+  if (rnd() < 0.5) return q(waehle(rnd, [-3, -2, -1, 1, 2, 3]));
+  const [n, d] = waehle(rnd, [[1, 2], [3, 2], [5, 2], [1, 3], [2, 3]] as const);
+  return q(waehle(rnd, [-1, 1]) * n, d);
+}
+
+/** y = m x + t (t ganz) als a·x + b·y = c. |b| ist immer 2 oder 3, das Vorzeichen zufällig. */
+function alsAllgemein(m: Q, t: number, rnd: () => number): Form {
+  const k = waehle(rnd, [-1, 1]) * (m[1] === 1 ? waehle(rnd, [2, 3]) : 1);
+  return { art: "allgemein", a: -m[0] * k, b: m[1] * k, c: m[1] * t * k };
+}
+
+/** Stufe 3: Alle drei Fälle entstehen auf demselben Weg (Hinweis 1: y = m x + t, Hinweis 2: a x + b y = c). Nur so lässt
+ *  sich die Zahl der Schatzplätze nicht am Aussehen ablesen (Bruch oder ganz, Vorzeichen), sondern nur durch Umstellen. */
+function stufe3(fall: Fall, rnd: () => number): PiratenRunde {
+  for (let versuch = 0; versuch < 20000; versuch++) {
+    const m = steigung3(rnd);
+    const px = m[1] * ganz(rnd, 1, Math.floor(9 / m[1]));
+    const py = ganz(rnd, 1, 9);
+    const t = py - (m[0] * px) / m[1];
+    let m2 = m, t2 = t;
+    if (fall === "eindeutig") {
+      m2 = steigung3(rnd);
+      if ((m2[0] === m[0] && m2[1] === m[1]) || px % m2[1] !== 0) continue;
+      t2 = py - (m2[0] * px) / m2[1];
+    } else if (fall === "keine") t2 = t + waehle(rnd, [-3, -2, 2, 3]);
+    if (Math.abs(t) > 12 || Math.abs(t2) > 12) continue;
+    const f1: Form = { art: "steigung", m, t: q(t) };
+    const f2 = alsAllgemein(m2, t2, rnd);
+    const schatz: [number, number] | null = fall === "eindeutig" ? [px, py] : null;
+    if (!genugPlatz(geradeAus(f1), schatz) || !genugPlatz(geradeAus(f2), schatz)) continue;
+    return { fall, hinweise: [hinweis(f1), hinweis(f2)], schatz };
   }
   throw new Error("Keine passende Piratenkarte gefunden");
 }
 
 export function erzeugePiratenRunde(stufe: GegnerStufe, rnd: () => number, fall: Fall = "eindeutig"): PiratenRunde {
-  return fall === "eindeutig" ? eindeutig(stufe, rnd) : sonderfall(fall, rnd);
+  return stufe === 3 ? stufe3(fall, rnd) : eindeutig(stufe, rnd);
 }
 
 /** Die Fälle der vier Runden einer Stufe */
@@ -138,6 +160,31 @@ export function faelle(stufe: GegnerStufe, rnd: () => number): Fall[] {
   return a;
 }
 
+/** Nebelkarten: keine Wertetabelle und keine Linien, der Schnittpunkt wird gerechnet (Gleichsetzen oder Einsetzen).
+ *  Es ist jede zweite Karte mit genau einem Schatz. */
+export function nebelKarten(f: readonly Fall[]): boolean[] {
+  let n = 0;
+  return f.map((fall) => fall === "eindeutig" && ++n % 2 === 0);
+}
+
+/** Münzen: Karte mit Seilen, gewonnene Wette (ohne Seile), Nebelkarte, Karte ohne genau einen Platz; verlorene Wette kostet */
+export const MUENZEN = { karte: 10, wette: 30, nebel: 20, sonder: 20, strafe: 10 };
+
+const zahlText = (n: number) => (n < 0 ? "−" : "") + String(Math.round(Math.abs(n) * 100) / 100).replace(".", ",");
+
+/** Setzt den Punkt in einen Hinweis ein und schreibt die Rechnung hin (für die Erklärung nach einer Fehlgrabung) */
+export function einsetzProbe(f: Form, x: number, y: number): { rechnung: string; stimmt: boolean } {
+  const g = geradeAus(f);
+  const stimmt = liegtAuf(g, x, y);
+  const k = (n: number) => (n < 0 ? `(${zahlText(n)})` : zahlText(n));
+  if (f.art === "steigung") {
+    const rechts = (f.m[0] / f.m[1]) * x + f.t[0] / f.t[1];
+    return { stimmt, rechnung: `Rechts kommt ${zahlText(rechts)} heraus, y ist ${zahlText(y)}.` };
+  }
+  const links = f.a * x + f.b * y;
+  return { stimmt, rechnung: `${zahlText(f.a)} · ${k(x)} ${f.b < 0 ? "−" : "+"} ${zahlText(Math.abs(f.b))} · ${k(y)} = ${zahlText(links)}, verlangt ist ${zahlText(f.c)}.` };
+}
+
 /** Löst das System (Kontrolle für Tests) */
 export function loese(g1: Gerade, g2: Gerade): Fall | [number, number] {
   const det = g1.a * g2.b - g2.a * g1.b;
@@ -146,14 +193,4 @@ export function loese(g1: Gerade, g2: Gerade): Fall | [number, number] {
     return gleich ? "unendlich" : "keine";
   }
   return [(g1.c * g2.b - g2.c * g1.b) / det, (g1.a * g2.c - g2.a * g1.c) / det];
-}
-
-/** Zwei Gitterpunkte der Geraden auf der Karte, mindestens 3 Einheiten in x auseinander, für die Wertetabelle des Kindes */
-export function stuetzpunkte(g: Gerade, rnd: () => number): [number, number][] {
-  const pts: [number, number][] = [];
-  for (let x = 0; x <= KARTE; x++) for (let y = 0; y <= KARTE; y++) if (liegtAuf(g, x, y)) pts.push([x, y]);
-  const weit = [] as [[number, number], [number, number]][];
-  for (const a of pts) for (const b of pts) if (b[0] - a[0] >= 3) weit.push([a, b]);
-  const paar = weit.length ? weit[Math.floor(rnd() * weit.length)] : [pts[0], pts[pts.length - 1]];
-  return [paar[0], paar[1]];
 }

@@ -1,0 +1,48 @@
+/* Faltwerkstatt: Knöpfe groß für den Finger, Regler zum Auf- und Zufalten, flache Fassung ohne WebGL */
+.fw { display: flex; flex-direction: column; gap: 10px; }
+.fw-knopf.button { min-height: 52px; min-width: 120px; font-size: 1.1rem; }
+.fw-jn { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; width: 100%; }
+.fw-jn > .button { flex: 1 1 200px; max-width: 340px; }
+.fw .sm-leiste > .button.primary:last-child { margin-left: auto; }
+.fw-regler { display: flex; align-items: center; gap: 10px; flex: 1 1 240px; max-width: 460px; min-height: 52px; font-weight: 650; }
+.fw-regler input { flex: 1; min-width: 0; height: 44px; accent-color: var(--accent); }
+.fw-flach { display: block; width: 100%; height: clamp(300px, 46vh, 560px); border-radius: 18px; background: color-mix(in srgb, #c8904e 45%, var(--surface)); touch-action: manipulation; }
+.fw .sm-leiste { min-height: 52px; }
+/* „Ansicht zurück“ nach oben, unten liegen oft Ecken des Netzes */
+.fw .b3d-zurueck { bottom: auto; top: 10px; }
+/* die zwei Antworten sind die Hauptaktion: kräftig gefüllt */
+.fw-jn > .button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; font-size: 1.25rem; font-weight: 800; color: #fff; border: 0; box-shadow: 0 4px 0 rgb(0 0 0 / 0.25); }
+.fw-jn > .button.fw-ja { background: #1d7a52; }
+.fw-jn > .button.fw-nein { background: #b4461f; }
+.fw-jn > .button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgb(0 0 0 / 0.25); }
+/* Sammelheft der 11 Würfelnetze */
+.fw-heft { border-radius: 16px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); }
+.fw-heft p { margin: 0 0 6px; font-weight: 700; }
+.fw-heft ul { display: grid; grid-template-columns: repeat(11, minmax(0, 66px)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.fw-heft li { display: grid; place-items: center; height: 48px; border-radius: 10px; border: 2px dashed var(--line); color: var(--muted); font-weight: 800; font-size: 1.3rem; }
+.fw-heft li.da { border-style: solid; background: color-mix(in srgb, #c8904e 22%, var(--surface)); }
+.fw-heft li.neu { border-color: var(--star, #e8a800); animation: fw-neu 0.7s ease-out 2; }
+.fw-heft svg { width: 100%; max-width: 56px; height: 42px; }
+.fw-heft li.fliegt > svg { visibility: hidden; }
+.fw-flieger { position: fixed; z-index: 1000; pointer-events: none; filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.35)); }
+.fw-flieger svg { display: block; width: 100%; height: 100%; }
+@keyframes fw-neu { 50% { transform: scale(1.18); } }
+@media (prefers-reduced-motion: reduce) { .fw-heft li.neu { animation: none; } }
+/* der große Faltregler: das Kind zieht das Netz selbst zu */
+.fw-ziehen { display: flex; align-items: center; gap: 12px; flex: 1 1 320px; min-height: 64px; font-weight: 800; font-size: 1.1rem; }
+.fw-ziehen input { appearance: none; -webkit-appearance: none; flex: 1; min-width: 0; height: 64px; margin: 0; padding: 0 6px; border-radius: 32px; cursor: grab; touch-action: none;
+  border: 2px solid var(--accent); background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, var(--surface)), color-mix(in srgb, var(--accent) 40%, var(--surface))); }
+.fw-ziehen input::-webkit-slider-thumb { -webkit-appearance: none; width: 80px; height: 52px; border-radius: 26px; border: 3px solid #fff; box-shadow: 0 3px 8px rgb(0 0 0 / 0.35);
+  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7M22 5l7 7-7 7'/%3E%3C/svg%3E") center / 40px 24px no-repeat; }
+.fw-ziehen input::-moz-range-thumb { width: 72px; height: 48px; border-radius: 24px; border: 3px solid #fff; background: var(--accent); }
+.fw-ziehen input:active { cursor: grabbing; }
+/* freies Bauen: Raster zum Antippen */
+.fw-frei { display: grid; place-content: center; justify-items: center; gap: 10px; height: clamp(300px, 46vh, 560px); border-radius: 18px; background: color-mix(in srgb, #c8904e 45%, var(--surface)); }
+.fw-raster { display: grid; grid-template-columns: repeat(6, clamp(56px, 8.4vh, 92px)); grid-auto-rows: clamp(56px, 8.4vh, 92px); gap: 3px; }
+.fw-raster button { padding: 0; border: 2px dashed rgb(51 38 26 / 0.45); border-radius: 6px; background: rgb(255 253 246 / 0.4); cursor: pointer; touch-action: manipulation; }
+.fw-raster button.an { border: 2px solid #33261a; box-shadow: 0 3px 0 rgb(0 0 0 / 0.25); animation: fw-leg 0.25s ease-out; }
+.fw-frei p { margin: 0; font-weight: 800; color: var(--ink); text-align: center; padding: 0 12px; }
+@keyframes fw-leg { from { transform: scale(1.18); } }
+/* Regal für Quader, Pyramide und Prisma */
+.fw-heft.fw-regal ul { grid-template-columns: repeat(6, minmax(0, 84px)); }
+@media (prefers-reduced-motion: reduce) { .fw-raster button.an { animation: none; } }

@@ -3,9 +3,10 @@
 // Ein Gitter aus Rechenfeldern („+ 4“, „· 3“, „: 2“). Das Kind geht von oben links nach unten rechts, immer nach rechts oder
 // nach unten. Jedes betretene Feld rechnet mit. Am Ende muss genau die Zielzahl herauskommen. Jede Runde hat genau einen
 // Weg zum Ziel (die Aufgaben werden so erzeugt), Raten lohnt also nicht.
-//   Stufe 1: 3 × 3 Felder, nur +, − und kleines Einmaleins. Die Zwischenergebnisse werden mitgezeigt.
+//   Stufe 1: 3 × 3 Felder, nur +, − und kleines Einmaleins. Die Zwischenergebnisse erscheinen erst, wenn der Weg am Ziel ist
+//            (sonst ließen sich alle Wege ohne Rechnen abklappern).
 //   Stufe 2: 3 × 4 Felder mit auch Division. Die Zwischenergebnisse werden nicht gezeigt: das Kind rechnet selbst.
-//   Stufe 3: Die Felder bilden einen Term, es gilt Punkt vor Strich. Klammerfelder wie „· (6 − 2)“. Falle: von links nach
+//   Stufe 3: Die Felder bilden einen Term, es gilt Punkt vor Strich. Klammerfelder wie „· (6 − 2)“, mindestens eines auf dem Lösungsweg. Falle: von links nach
 //            rechts gerechnet käme bei einem anderen Weg die Zielzahl heraus.
 import type { GegnerStufe } from "@schule/kern/src/spiele/types";
 
@@ -28,7 +29,7 @@ export interface PfadRunde {
   felder: Feld[][];
   /** true: Punkt vor Strich (Stufe 3); false: Schritt für Schritt von links nach rechts */
   punktVorStrich: boolean;
-  /** Zwischenergebnisse zeigen */
+  /** Zwischenergebnisse zeigen, sobald der Weg am Ziel angekommen ist */
   zeigeZwischen: boolean;
   /** der einzige Weg zum Ziel (nur für Tests und die Auswertung) */
   loesung: [number, number][];
@@ -132,7 +133,7 @@ function zufallsFeld(rnd: Zufall, stufe: GegnerStufe): Feld {
     const n = ganz(rnd, 2, 5);
     return { op: ":", n, text: `: ${n}` };
   }
-  const art = waehle(rnd, ["+", "+", "−", "−", "·", "·", "k", ":"] as const);
+  const art = waehle(rnd, ["+", "+", "−", "−", "·", "·", "k", "k", ":"] as const);
   if (art === "+") { const n = ganz(rnd, 2, 12); return { op: "+", n, text: `+ ${n}` }; }
   if (art === "−") { const n = ganz(rnd, 2, 12); return { op: "−", n, text: `− ${n}` }; }
   if (art === "·") { const n = ganz(rnd, 2, 5); return { op: "·", n, text: `· ${n}` }; }
@@ -140,7 +141,9 @@ function zufallsFeld(rnd: Zufall, stufe: GegnerStufe): Feld {
   // Klammerfeld: der Wert der Klammer ist der Operand
   const n = ganz(rnd, 2, 5);
   const b = ganz(rnd, 1, 6);
-  return waehle(rnd, [0, 1]) === 0 ? { op: "·", n, text: `· (${n + b} − ${b})` } : { op: "·", n, text: `· (${n - 1} + 1)` };
+  if (waehle(rnd, [0, 1]) === 0) return { op: "·", n, text: `· (${n + b} − ${b})` };
+  const a = ganz(rnd, 1, n - 1);
+  return { op: "·", n, text: `· (${a} + ${n - a})` };
 }
 
 /** Runde erzeugen: genau ein Weg ergibt die Zielzahl (Stufe 3: dazu möglichst eine „Links-nach-rechts-Falle“) */
@@ -163,6 +166,8 @@ export function erzeugePfad(stufe: GegnerStufe, rnd: Zufall): PfadRunde {
     // Das Ziel soll ein Weg sein, der nicht nur „alles Plus“ ist (sonst ist der Weg zu leicht zu erraten)
     const ops = felderAufWeg(felder, w0.w);
     if (ops.every((f) => f.op === "+")) continue;
+    // Stufe 3: die Klammer soll wirklich vorkommen, also auf dem Lösungsweg liegen
+    if (stufe === 3 && !ops.some((f) => f.text.includes("("))) continue;
     const runde: PfadRunde = { stufe, start, ziel, zeilen: sp.zeilen, spalten: sp.spalten, felder, punktVorStrich: sp.punkt, zeigeZwischen: stufe === 1, loesung: w0.w };
     if (stufe !== 3) return runde;
     // Falle: ein anderer Weg ergibt von links nach rechts gerechnet das Ziel, mit Punkt vor Strich aber nicht
@@ -214,7 +219,7 @@ export function pruefeWeg(r: PfadRunde, weg: readonly [number, number][]): Auswe
   if (r.punktVorStrich) {
     const l = wertLinks(r.start, felder);
     if (l.ok && l.wert === r.ziel) text += " Von links nach rechts gerechnet käme das Ziel heraus. Hier gilt aber Punkt vor Strich.";
-    else text += " Rechne die Punktrechnungen zuerst.";
+    else text += " Gerechnet ist mit Punkt vor Strich. Suche einen anderen Weg.";
   }
   return { ok: false, hinweis: text };
 }

@@ -1,10 +1,10 @@
 // Klasse 10 · Kapitel 6 · Knobeln und Spielen (fakultativ): Knobelaufgaben zu periodischen Vorgängen.
-// Siehe docs/plan-knobeln/KLASSE-9-10.md. Winkel in Grad (Taschenrechner auf DEG). Zahlenlücken, Auswahl mit Rückmeldung.
-// Die Sinuskurve nach Maß (Zeichnen ohne feste Verschiebung) braucht eine neue Prüfung und fehlt hier: Dafür gibt es
-// „Parameter-Detektiv“ mit Zahlenlücken und Auswahl.
+// Siehe docs/plan-knobeln/KLASSE-9-10.md. Winkel in Grad (Taschenrechner auf DEG). Erst vermuten, dann rechnen,
+// mit Bild (Riesenrad, Pegelkurve, Graph, Uhr). Offene Antworten werden als Bedingung geprüft.
 
-import type { BlockDef, Inline, Level, Rng } from "../types";
-import { block, type Draft, fmt, line, mr, num, pick, pickOne, retry, rgap, S, text, wl } from "./util-knobel-k10";
+import type { BlockDef, Content, Inline, Level, Rng } from "../types";
+import { block, type Draft, fmt, line, mr, num, pick, pickOne, retry, rgap, S, tab, text, wl } from "./util-knobel-k10";
+import { guess, wheelFig } from "./util-knobel-k10-bilder";
 
 const DEG = 180 / Math.PI;
 const acosD = (c: number) => Math.acos(c) * DEG;
@@ -15,31 +15,37 @@ const r1 = (v: number) => Math.round(v * 10) / 10;
 // knobel-per-riesenrad: Das Riesenrad
 
 function riesenrad(level: Level, rng: Rng): Draft {
-  const R = pick(rng, [10, 20, 30]);
-  const M = R + 2;
-  const T = pick(rng, [6, 8, 9, 10, 12, 15, 18]);
-  const p = level === 1 ? pick(rng, [0.2, 0.4, 0.5, 0.6, 0.8]) : level === 2 ? pick(rng, [0.3, 0.6, 0.7]) : pick(rng, [0.3, 0.5, 0.6, 0.7]);
+  const R = pick(rng, [10, 20, 30, 40, 50, 60]);
+  const M = R + pick(rng, [2, 3, 4, 5]);
+  const T = pick(rng, [6, 9, 12, 15, 18, 21, 24, 30]);
+  const p = level === 1 ? 0.5 : level === 2 ? -0.5 : pick(rng, [0.3, 0.6, 0.7, 0.8]);
   const H = M + p * R;
-  const phi = acosD(-p);
-  const above = T * (360 - 2 * phi) / 360;
-  const unitSec = level === 3;
-  const intro = text(`Ein Riesenrad hat den Radius ${R} m. Sein Mittelpunkt liegt ${M} m über dem Boden. Eine Runde dauert ${T} Minuten, die Fahrt beginnt unten. Die Höhe nach t Minuten ist h(t) = ${M} − ${R} · cos(360° · t : ${T}) in Metern.`);
-  const s1 = S(`Wie groß muss cos(360° · t : ${T}) sein, damit man genau ${fmt(H)} m hoch ist?`, [intro,
-    line(`cos(360° · t : ${T}) = `, num(-p, { width: 5, mistakes: [mr(p, "Setze deinen Wert in die Formel ein. Kommt die gesuchte Höhe heraus?", 0), mr((H - M) / M, "Du hast durch die Mittelhöhe geteilt. Die Schwankung der Höhe ist der Radius.", 0)] }))],
-    `Setze h(t) = ${fmt(H)} in die Formel ein und stelle nach dem Kosinus um.`, "Wie weit liegt die gesuchte Höhe über oder unter der Mitte, und wie hängt das mit dem Radius zusammen?",
-    [wl("Gleichung", `${fmt(H)} = ${M} − ${R} · cos(…) ergibt ${R} · cos(…) = ${M} − ${fmt(H)}.`, undefined, [`cos(…) = (${M} − ${fmt(H)}) : ${R} = ${fmt(-p)}`])]);
-  const s2 = S(`Bestimme mit dem Taschenrechner den Winkel (in Grad zwischen 0° und 180°), dessen Kosinus ${fmt(-p)} ist. Runde auf Zehntel.`,
-    [text("Stelle den Taschenrechner auf DEG (Grad)."), line("Winkel: ", rgap(phi, 1, [mr(acosD(p), "Du hast das Vorzeichen übersehen: Der Kosinus ist negativ, der Winkel liegt über 90°.", 0)], { unit: "°", width: 6 }))],
-    "Du brauchst die Umkehrfunktion des Kosinus (cos⁻¹ oder arccos).", "Welche Taste liefert aus dem Kosinuswert den Winkel? Auf welche Einheit muss der Rechner stehen?",
-    [wl("Winkel", `Der Kosinus ist negativ, also liegt der Winkel zwischen 90° und 180°.`, undefined, [`arccos(${fmt(-p)}) ≈ ${fmt(r1(phi))}°`])]);
-  const s3 = S(unitSec ? "Wie lange ist man pro Fahrt über dieser Höhe? Rechne in ganzen Sekunden." : level === 2 ? "Wie viele Minuten pro Fahrt ist man unter dieser Höhe? Runde auf Zehntel." : "Wie viele Minuten pro Fahrt ist man über dieser Höhe? Runde auf Zehntel.",
-    [text(level === 2 ? `Man ist unter ${fmt(H)} m, solange der Kosinus größer als ${fmt(-p)} ist.` : `Man ist über ${fmt(H)} m, solange der Kosinus kleiner als ${fmt(-p)} ist.`),
-      line(level === 2 ? "Zeit unter dieser Höhe: " : "Zeit über dieser Höhe: ", unitSec
-        ? num(Math.round(above * 60), { width: 5, unit: "s", signed: false, decimal: false, tolerance: 2, mistakes: [mr(Math.round(T * 60 * (phi * 2) / 360), "Das ist die Zeit unterhalb dieser Höhe. Gefragt ist die Zeit darüber.", 0)] })
-        : level === 2 ? rgap(T - above, 1, [mr(above, "Das ist die Zeit oberhalb dieser Höhe. Gefragt ist die Zeit darunter.", 0)], { unit: "min", width: 5, roundSlack: 1 }) : rgap(above, 1, [mr(T * (phi * 2) / 360, "Das ist die Zeit unterhalb dieser Höhe. Gefragt ist die Zeit darüber.", 0)], { unit: "min", width: 5, roundSlack: 1 }))],
-    `Ein voller Umlauf mit 360° dauert ${T} Minuten. Für welche Winkel ist der Kosinus ${level === 2 ? "größer" : "kleiner"} als ${fmt(-p)}?`, "Welchen Teil von 360° machen diese Winkel aus? Welcher Teil der Umlaufzeit ist das?",
-    [wl("Winkelbereich", `Zwischen ${fmt(r1(phi))}° und ${fmt(r1(360 - phi))}° sind es ${fmt(r1(360 - 2 * phi))}°.`, undefined, [level === 2 ? `${fmt(r1(2 * phi))} : 360 · ${T} min ≈ ${fmt(r1(T - above))} min` : `${fmt(r1(360 - 2 * phi))} : 360 · ${T} min ≈ ${fmt(r1(above))} min${unitSec ? `, das sind ${fmt(r1(above))} min · 60 ≈ ${fmt(Math.round(above * 60))} s` : ""}`])]);
-  return { steps: [s1, s2, s3] };
+  const half = acosD(p); // halber Winkel des Bogens oberhalb der Linie
+  const above = (T * 2 * half) / 360;
+  const intro = text(`Ein Riesenrad hat den Radius ${R} m. Sein Mittelpunkt M liegt ${M} m über dem Boden. Eine Runde dauert ${T} Minuten, die Gondel fährt gleichmäßig.`);
+  const fig = wheelFig(p, `${fmt(H)} m`);
+  const where = p === 0.5 ? "halb so hoch über der Mitte wie der Radius" : p === -0.5 ? "unter der Mitte, und zwar um den halben Radius" : `${fmt(p * R)} m über der Mitte`;
+  const shareText = (v: number) => `etwa ${Math.round(100 * v)} %`;
+  const shares = [...new Set([above / T - 0.1, above / T, above / T + 0.12, 0.5].map(shareText))];
+  const first = guess(rng, `Die Linie liegt ${where}. Welchen Teil der Fahrt bist du darüber?`, level === 1 ? ["Ein Viertel", "Die Hälfte", "Ein Drittel", "Ein Sechstel"] : level === 2 ? ["Die Hälfte", "Drei Viertel", "Zwei Drittel", "Fünf Sechstel"] : shares, level === 3 ? shares.indexOf(shareText(above / T)) : 2, [intro, fig]);
+  const angle = S("Wie groß ist der Winkel bei M zwischen dem höchsten Punkt und dem Punkt, an dem die Gondel die Linie kreuzt? Runde auf Zehntel.", [fig, text("Denk dir ein rechtwinkliges Dreieck aus M, dem Kreuzungspunkt und der Senkrechten durch M."), line("Winkel: ", rgap(half, 1, [mr(90 - half, "Das ist der Winkel zur Waagerechten. Gefragt ist der Winkel zum höchsten Punkt.", 0), mr(2 * half, "Das ist der ganze Bogen oberhalb. Gefragt ist eine Seite.", 0)], { unit: "°", width: 6 }))],
+    p < 0 ? "Die Linie liegt unter M. Ist der Winkel dann kleiner oder größer als 90°?" : "Wie lang ist die Strecke von M senkrecht bis zur Linie, wie lang die Strecke zur Gondel?", `Die Gondel ist ${R} m von M entfernt. Die Linie liegt ${fmt(Math.abs(p) * R)} m ${p < 0 ? "unter" : "über"} M. Nutze den Kosinus.`,
+    [wl("Dreieck", "Kosinus ist Höhe über M geteilt durch den Radius.", undefined, [`cos(α) = ${fmt(p * R)} : ${R} = ${fmt(p)}`, `α = arccos(${fmt(p)}) ≈ ${fmt(r1(half))}°`])]);
+  const time = S(level === 3 ? "Wie viele Sekunden bist du pro Runde über der Linie? Runde auf ganze Sekunden." : "Wie viele Minuten bist du pro Runde über der Linie? Runde auf Zehntel.", [fig,
+    line("Zeit: ", level === 3
+      ? num(Math.round(above * 60), { width: 5, unit: "s", signed: false, decimal: false, tolerance: 2, mistakes: [mr(Math.round(above * 30), "Der Bogen oberhalb liegt links und rechts vom höchsten Punkt.", 0)] })
+      : rgap(above, 1, [mr(above / 2, "Der Bogen oberhalb liegt links und rechts vom höchsten Punkt.", 0), mr(T - above, "Das ist die Zeit unterhalb der Linie.", 0)], { unit: "min", width: 5 }))],
+    "Wie groß ist der ganze Bogen oberhalb der Linie?", "Welcher Teil von 360° ist dieser Bogen? Derselbe Teil ist es von der Rundenzeit.",
+    [wl("Anteil der Runde", "Der Bogen oberhalb ist doppelt so groß wie dein Winkel.", undefined, [`${fmt(r1(2 * half))}° : 360° · ${T} min ≈ ${fmt(r1(above))} min${level === 3 ? `, das sind ≈ ${Math.round(above * 60)} s` : ""}`])]);
+  // Anteil der Höhe des Rads über der Linie gegen Anteil der Rundenzeit darüber
+  const hPct = Math.round(50 * (1 - p)), tPct = Math.round((100 * above) / T);
+  const why = S(`Über der Linie liegen ${hPct} % der Höhe des Rads. Bist du auch ${hPct} % der Zeit darüber?`, [fig, pickOne(rng, "Nein: Ganz oben und ganz unten ändert sich die Höhe nur langsam.", [
+    ["Ja: Die Gondel fährt gleichmäßig, also zählt die Höhe wie die Zeit.", "Der Winkel wächst gleichmäßig, die Höhe aber nicht. Vergleiche mit deiner Zeit."],
+    ["Nein: Die Gondel fährt oben langsamer als an den Seiten des Rads.", "Die Gondel fährt überall gleich schnell. Nur die Höhe ändert sich verschieden schnell."],
+    ["Ja: Das stimmt aber nur, wenn das Rad groß genug gebaut ist.", "Der Radius kürzt sich in der Rechnung weg."],
+  ], 0)], "Welcher Teil der Rundenzeit ist deine Zeit aus dem letzten Schritt?", "Vergleiche die Bewegung ganz oben mit der Bewegung auf Höhe von M.",
+    [wl("Höhe und Zeit", `Über der Linie liegen ${hPct} % der Höhe, aber etwa ${tPct} % der Zeit. An der Seite ändert sich die Höhe schnell, ganz oben und unten kaum.`)]);
+  return { steps: [first, angle, time, why] };
 }
 
 // ===========================================================================
@@ -47,97 +53,148 @@ function riesenrad(level: Level, rng: Rng): Draft {
 
 function hafen(level: Level, rng: Rng): Draft {
   const T = 12;
-  const s0 = pick(rng, [1, 2, 3, 4, 5, 6]);
-  const c = pick(rng, level === 3 ? [0.3, 0.6, 0.8, 0.9] : [0.5, 0.5, 0.6, 0.8]);
-  const A = c === 0.5 ? pick(rng, [2, 4]) : 10;
-  const M = pick(rng, [5, 6, 7]) + (c === 0.5 ? 0 : 6);
-    const H = M + A * c;
+  const s0 = pick(rng, [1, 2, 3, 4, 5]);
+  const c = pick(rng, level === 3 ? [0.3, 0.6, 0.8] : [0.5, 0.6, 0.8]);
+  const A = pick(rng, [2, 3]);
+  const M = pick(rng, [5, 6, 7]);
+  const H = M + A * c;
   const x1 = asinD(c), x2 = 180 - x1;
   const t1 = (x1 * T) / 360, t2 = (x2 * T) / 360;
-  const intro = text(`Der Wasserstand im Hafen ist h(t) = ${M} + ${A} · sin(360° · t : ${T}). Dabei ist t die Zeit in Stunden nach ${s0} Uhr morgens, h in Metern. Ein Schiff braucht mehr als ${fmt(H)} m Wasser zum Auslaufen.`);
-  const s1 = S(`Wie groß muss sin(360° · t : ${T}) sein, damit der Wasserstand genau ${fmt(H)} m ist?`, [intro, line(`sin(360° · t : ${T}) = `, num(c, { width: 4, signed: false, mistakes: [mr(H / A, "Zuerst muss die Mittellinie abgezogen werden: Der Sinus-Anteil ist der Wasserstand minus " + M + ".", 0)] }))],
-    "Wie hoch liegt die gesuchte Höhe über dem Mittelwasserstand?", "Wie viel davon kommt von der Sinuswelle, und wie groß ist ihre Amplitude?",
-    [wl("Gleichung", `${fmt(H)} = ${M} + ${A} · sin(…) ergibt sin(…) = (${fmt(H)} − ${M}) : ${A}.`, undefined, [`sin(…) = ${fmt(c)}`])]);
-  const s2 = S(`Bestimme die beiden Winkel zwischen 0° und 180° mit sin(x) = ${fmt(c)}. Runde auf Zehntel.`, [text("Der Sinus hat zwischen 0° und 180° zwei Winkel mit demselben Wert. Der Taschenrechner nennt nur den kleineren."),
-    line("kleinerer Winkel: ", rgap(x1, 1, [mr(x2, "Das ist der größere der beiden Winkel.", 0)], { unit: "°", width: 6 })), line("größerer Winkel: ", rgap(x2, 1, [mr(x1, "Das ist der Winkel, den der Taschenrechner nennt. Der zweite liegt symmetrisch dazu.", 0)], { unit: "°", width: 6 }))],
-    "Der Taschenrechner liefert nur einen der beiden Winkel. Der andere liegt spiegelbildlich zur 90°-Linie.", "Wo liegt der zweite Winkel, wenn der Sinus symmetrisch zur 90°-Linie verläuft?",
-    [wl("Zwei Winkel", "Der Sinus ist symmetrisch zu 90°: sin(x) = sin(180° − x).", undefined, [`x₁ = arcsin(${fmt(c)}) ≈ ${fmt(r1(x1))}°`, `x₂ = 180° − ${fmt(r1(x1))}° = ${fmt(r1(x2))}°`])]);
-  const roundOne = c !== 0.5;
-  const gp = (v: number, row: number): Inline[] => {
-    if (!roundOne) return [g(v, row)];
-    const tot = Math.round((s0 + v) * 60);
-    return [num(Math.floor(tot / 60), { width: 2, signed: false, decimal: false, mistakes: [mr(Math.floor(v), `Die Zeit t beginnt um ${s0} Uhr. Gesucht ist die Uhrzeit.`, row)].filter((m) => m.value !== Math.floor(tot / 60)) }), " Uhr ", num(tot % 60, { width: 2, signed: false, decimal: false, tolerance: 1 }), " Minuten"];
+  const start = s0 + t1, end = s0 + t2;
+  const graph: Content = {
+    t: "coord", xMin: 0, xMax: 24, xStep: 1, xLabelEvery: 4, yMin: 0, yMax: M + A + 1, yLabelEvery: 2, xLabel: "Uhrzeit", yLabel: "Wasser in m",
+    graphs: [{ fn: `${M} + ${A} * sin(pi / 6 * (x - ${s0}))`, label: "h" }],
+    hlines: [{ y: H, label: `${fmt(H)} m`, color: "coral" }],
   };
-  const g = (v: number, row: number) => (roundOne
-    ? rgap(s0 + v, 1, [mr(v, `Die Zeit t beginnt um ${s0} Uhr. Gesucht ist die Uhrzeit.`, row)], { unit: "Uhr", width: 5 })
-    : num(s0 + v, { width: 3, signed: false, decimal: false, unit: "Uhr", mistakes: [mr(v, `Die Zeit t beginnt um ${s0} Uhr. Gesucht ist die Uhrzeit.`, row)] }));
-  const s3 = S(`In welchem Zeitfenster zwischen ${s0} Uhr und ${s0 + T} Uhr darf das Schiff auslaufen?`, [text(`Winkel ${fmt(r1(x1))}° und ${fmt(r1(x2))}°. Die ganze Kurve (360°) dauert ${T} Stunden. Die Zeit t zählt ab ${s0} Uhr.`), line("von ", ...gp(t1, 0), " bis ", ...gp(t2, 0))],
-    `Rechne den Winkel in Stunden um: Ein Winkel ist ein Teil von 360°, die Zeit derselbe Teil von ${T} Stunden. Danach kommt der Beginn ${s0} Uhr dazu.`, `Welchen Teil von 360° machen ${fmt(r1(x1))}° aus? Welcher Teil von ${T} Stunden ist das, und wann beginnt die Zählung?`,
-    [wl("Winkel in Zeit", `Zeit = Winkel : 360° · ${T} h.`, undefined, [`${fmt(r1(x1))}° : 360° · ${T} = ${fmt(r1(t1))} h, also ${fmt(r1(t1 + s0))} Uhr`, `${fmt(r1(x2))}° : 360° · ${T} = ${fmt(r1(t2))} h, also ${fmt(r1(t2 + s0))} Uhr`])]);
-  const s4 = S(`Zu welcher Zeit nach ${s0 + T} Uhr darf das Schiff noch einmal auslaufen?`, [text(`Der Wasserstand wiederholt sich nach ${T} Stunden.`), line("von ", ...gp(t1 + T, 0), " bis ", ...gp(t2 + T, 0))],
-    `Die Periode ist ${T} Stunden. Was bedeutet das für das Zeitfenster am Nachmittag?`, "Wann wiederholt sich der Wasserstand?",
-    [wl("Periode", `Nach ${T} Stunden wiederholt sich alles.`, undefined, [`${fmt(r1(t1 + s0))} + ${T} = ${fmt(r1(t1 + s0 + T))} Uhr`, `${fmt(r1(t2 + s0))} + ${T} = ${fmt(r1(t2 + s0 + T))} Uhr`])]);
-  const total = 2 * (t2 - t1);
-  const s5 = S("Wie viele Stunden pro Tag (24 Stunden) darf das Schiff insgesamt auslaufen? Runde auf Zehntel.", [line("Stunden pro Tag: ", rgap(total, 1, [mr(t2 - t1, "Das ist nur ein Zeitfenster. Es gibt zwei pro Tag.", 0)], { unit: "h", width: 5, roundSlack: 3 }))],
-    "Wie lang ist ein Zeitfenster? Wie viele Zeitfenster hat ein Tag?", "Ein Zeitfenster ist die Differenz der beiden Zeiten. Es gibt zwei pro Tag.",
-    [wl("Gesamtdauer", "Länge eines Fensters mal Anzahl der Fenster.", undefined, [`2 · (${fmt(Math.round(t2 * 100) / 100)} − ${fmt(Math.round(t1 * 100) / 100)}) ≈ ${fmt(r1(total))} h`])]);
-  return { steps: level === 1 ? [s1, s2, s3] : level === 2 ? [s1, s2, s3, s4] : [s1, s2, s3, s4, s5] };
+  const clockGaps = (v: number, row: number): Inline[] => {
+    const tot = Math.round(v * 60);
+    const hour = Math.floor(tot / 60);
+    return [num(hour, { width: 2, signed: false, decimal: false, mistakes: [mr(Math.floor(v - s0), `Die Zeit t beginnt um ${s0} Uhr. Gesucht ist die Uhrzeit.`, row)].filter((m) => m.value !== hour) }), " Uhr ", num(tot % 60, { width: 2, signed: false, decimal: false, tolerance: 1 }), " Minuten"];
+  };
+  const intro = text(`Das Schiff „Merici“ liegt im Hafen. Zum Auslaufen braucht es mehr als ${fmt(H)} m Wasser. Der Wasserstand ist h(t) = ${M} + ${A} · sin(360° · t : ${T}), t in Stunden nach ${s0} Uhr, h in Metern.`);
+  const hours = (v: number) => `etwa ${Math.round(v)} Stunden`;
+  const hourOptions = [...new Set([(t2 - t1), 2 * (t2 - t1), 4 * (t2 - t1), 12].map(hours))];
+  const first = guess(rng, "Wie viele Stunden am Tag (24 Stunden) darf das Schiff wohl auslaufen? Schau auf die Kurve.", hourOptions, hourOptions.indexOf(hours(2 * (t2 - t1))), [intro, graph]);
+  const angles = S(`Die Kurve kreuzt die rote Linie. Löse dafür sin(x) = ${fmt(c)} zwischen 0° und 180°. Runde auf Zehntel.`, [graph, text(`Hier ist x = 360° · t : ${T}.`),
+    line("kleinerer Winkel: ", rgap(x1, 1, [mr(x2, "Das ist der größere der beiden Winkel.", 0)], { unit: "°", width: 6 })), line("größerer Winkel: ", rgap(x2, 1, [mr(x1, "Den nennt der Taschenrechner. Der zweite liegt symmetrisch zu 90°.", 0)], { unit: "°", width: 6 }))],
+    "Sieh dir die Kurve an. Wie oft kreuzt sie in einer halben Welle die Linie?", "Die Sinuskurve ist zur 90°-Linie symmetrisch.",
+    [wl("Gleichung", "Wasserstand gleich Grenze setzen und umstellen.", undefined, [`${M} + ${A} · sin(x) = ${fmt(H)}`, `sin(x) = ${fmt(c)}`]), wl("Zwei Winkel", "sin(x) = sin(180° − x)", undefined, [`x₁ ≈ ${fmt(r1(x1))}°`, `x₂ ≈ 180° − ${fmt(r1(x1))}° = ${fmt(r1(x2))}°`])]);
+  const windows = S(`Von wann bis wann darf das Schiff nach ${s0} Uhr zum ersten Mal auslaufen?`, [graph, line("von ", ...clockGaps(start, 1)), line("bis ", ...clockGaps(end, 1))],
+    `Ein Winkel ist ein Teil von 360°, die Zeit derselbe Teil von ${T} Stunden.`, `Teile die Winkel durch 30°, das sind die Stunden nach ${s0} Uhr.`,
+    [wl("Winkel in Zeit", `Zeit = Winkel : 360° · ${T} h, danach ${s0} Uhr dazu.`, undefined, [`t₁ ≈ ${fmt(Math.round(t1 * 100) / 100)} h`, `t₂ ≈ ${fmt(Math.round(t2 * 100) / 100)} h`])]);
+  if (level === 1) {
+    // Entscheidung nur durch Ablesen am Graphen; Fälle mit deutlichem Abstand zu den Fensterrändern
+    const want = pick(rng, [0, 1, 2]); // 0 = sofort, 1 = kurz warten, 2 = Fenster verpasst
+    const fits = [-1, 0, 1, 2, 3, 4, 5, 6].flatMap((k) => [1, 2, 3].map((l) => ({ at: s0 + k, l, ready: s0 + k + l })))
+      .filter((q) => (want === 0 ? q.ready > start + 0.6 && q.ready < end - 0.6 : want === 1 ? q.ready < start - 0.7 : q.ready > end + 0.7));
+    const q = pick(rng, fits);
+    const answers = ["Ich kann gleich nach dem Laden los.", "Ich warte noch, bis das Wasser zum ersten Mal hoch genug ist.", "Ich habe das erste Fenster verpasst und warte auf das nächste."];
+    const hintFor = ["Suche die Uhrzeit, zu der du fertig bist. Liegt die Kurve dort über der roten Linie?", "Liegt die Kurve beim Fertigsein noch unter der Linie, vor dem ersten Berg?", "War die Kurve beim Fertigsein schon wieder unter die Linie gefallen?"];
+    const decide = S(`Du kommst um ${q.at} Uhr am Schiff an. Das Laden dauert ${q.l} h. Lies am Graphen ab: Was passiert dann?`,
+      [graph, pickOne(rng, answers[want], answers.map((o, i) => [o, hintFor[i]] as [string, string]).filter((_, i) => i !== want), 0, 3)],
+      "Wann ist das Schiff fertig beladen? Suche diese Uhrzeit auf der x-Achse.", "Auslaufen geht nur, wenn die Kurve über der roten Linie liegt.",
+      [wl("Ablesen", `Fertig bist du um ${q.ready} Uhr. Die Kurve liegt zum ersten Mal etwa von ${fmt(r1(start))} Uhr bis ${fmt(r1(end))} Uhr über der Linie.`)]);
+    return { steps: [first, decide, angles, windows] };
+  }
+  // Rätsel: ankommen, laden, wann geht es frühestens los?
+  const load = pick(rng, [1, 2, 3]);
+  const arrive = retry(() => {
+    const v = s0 + pick(rng, [0, 1, 2, 3, 4, 5, 6]);
+    const ready = v + load;
+    // Fälle, die sich nicht am Rundungsrand entscheiden
+    return Math.abs(ready - end) > 0.3 && Math.abs(ready - start) > 0.3 ? v : null;
+  });
+  const ready = arrive + load;
+  const depart = ready <= start ? start : ready < end ? ready : start + T;
+  const puzzle = S(`Du kommst um ${arrive} Uhr am Schiff an. Das Laden dauert ${load} h. Wann kannst du frühestens auslaufen?`, [graph, line("frühestens um ", ...clockGaps(depart, 2))],
+    "Wann ist das Schiff fertig beladen? Liegt das vor, in oder nach dem Zeitfenster?", "Vergleiche die Fertig-Zeit mit deinem ersten Fenster. Das nächste kommt eine Periode später.",
+    [wl("Fertig beladen", `Um ${ready} Uhr ist das Laden fertig.`), wl("Vergleichen", depart === ready ? "Das liegt im ersten Fenster, du kannst sofort los." : ready <= start ? "Das Fenster hat noch nicht begonnen. Du wartest auf den Anfang." : `Das erste Fenster ist vorbei. Das nächste beginnt ${T} Stunden später.`)]);
+  if (level === 2) return { steps: [first, angles, windows, puzzle] };
+  const W = pick(rng, [2, 3, 4, 8].filter((w) => Math.abs(Math.sin((90 - 15 * w) / DEG) - c) > 0.05));
+  const need = M + A * Math.sin((90 - 15 * W) / DEG);
+  const reverse = S(`Umgekehrt: Ein anderes Schiff braucht Zeit für die Ausfahrt. Jedes Fenster soll mindestens ${W} Stunden lang sein. Wie viele Meter Wasser darf es höchstens brauchen? Runde auf Hundertstel.`, [line("höchstens: ", rgap(need, 2, [mr(M + A * Math.sin((15 * W) / DEG), "Das Fenster liegt symmetrisch um den höchsten Stand, also um 90°.", 0)], { unit: "m", width: 6 }))],
+    `Wie viel Grad sind ${W} Stunden? Wo liegt die Mitte des Fensters?`, "Das Fenster liegt symmetrisch um 90°. Berechne den Sinus am Rand.",
+    [wl("Fenster in Grad", `${W} h sind ${30 * W}°, je ${15 * W}° links und rechts von 90°.`, undefined, [`h = ${M} + ${A} · sin(${fmt(90 - 15 * W)}°) ≈ ${fmt(Math.round(need * 100) / 100)} m`])]);
+  return { steps: [first, angles, windows, puzzle, reverse] };
 }
 
 // ===========================================================================
 // knobel-per-loesungen: Wie viele Lösungen?
 
-type F = { name: "sin" | "cos"; c: number };
-const val = (f: F, x: number) => (f.name === "sin" ? Math.sin((x * Math.PI) / 180) : Math.cos((x * Math.PI) / 180));
-function solutions(f: F, max: number, from = 0): number[] {
-  const out: number[] = [];
-  for (let x = from; x <= max; x++) if (Math.abs(val(f, x) - f.c) < 1e-9) out.push(x);
-  return out;
-}
-const calcValue = (f: F) => (f.name === "sin" ? asinD(f.c) : acosD(f.c));
-
 function loesungen(level: Level, rng: Rng): Draft {
-  const wrongHint = "Der Taschenrechner nennt nur eine Lösung. Die anderen findest du über die Symmetrie von Sinus oder Kosinus und über die Periode 360°.";
-  const gaps = (xs: number[], rowOf: (i: number) => number) => xs.map((x, i) => line(`${i + 1}. Lösung: `, num(x, { width: 4, signed: false, decimal: false, unit: "°", mistakes: [mr(xs[(i + 1) % xs.length], "Ordne die Lösungen von klein nach groß. Das ist eine andere Lösung.", rowOf(i))].filter((m) => m.value !== x) })));
-  if (level === 1 || level === 2) {
-    const f: F = pick(rng, [{ name: "sin", c: 0.5 }, { name: "sin", c: -0.5 }, { name: "cos", c: 0.5 }, { name: "cos", c: -0.5 }]);
-    const from = pick(rng, [45, 135, 225, 315]);
-    const max = from + (level === 1 ? 360 : 720);
-    const xs = solutions(f, max, from);
-    const eq = `${f.name}(x) = ${fmt(f.c)}`;
-    const calc = Math.round(calcValue(f));
-    const first = S(`Löse ${eq} für ${fmt(from)}° ≤ x ≤ ${fmt(max)}°. Gib die Lösungen von klein nach groß an.`, [text(`Der Taschenrechner nennt als Lösung x = ${fmt(calc)}°. Das ist nicht die einzige.`), ...gaps(xs, () => 0)],
-      "Wie viele Winkel pro Umlauf von 360° gehören zum selben Wert? Wo liegt der zweite?",
-      "Wo liegt der zweite Winkel in einem Umlauf? Was ändert sich in jedem weiteren Umlauf?",
-      [wl("Zwei Lösungen pro Umlauf", f.name === "sin" ? "Sinus: x und 180° minus x, also zwei Winkel pro Umlauf von 360°." : "Kosinus: x und 360° minus x, also zwei Winkel pro Umlauf von 360°.", undefined, [`Lösungen: ${xs.map(fmt).join("°, ")}°`])]);
-    const f2: F = pick(rng, [{ name: pick(rng, ["sin", "cos"] as const), c: 1 }, { name: pick(rng, ["sin", "cos"] as const), c: -1 }, { name: pick(rng, ["sin", "cos"] as const), c: 0 }, { name: pick(rng, ["sin", "cos"] as const), c: 2 }]);
-    const xs2 = solutions(f2, max, from);
-    const eq2 = `${f2.name}(x) = ${fmt(f2.c)}`;
-    const count = S(`Wie viele Lösungen hat ${eq2} zwischen ${fmt(from)}° und ${fmt(max)}°?`, [line("Es gibt ", num(xs2.length, { width: 2, signed: false, decimal: false, mistakes: [mr(xs.length, "Das ist die Zahl für die Gleichung aus dem ersten Schritt. Hier steht ein anderer Wert rechts.", 0)].filter((m) => m.value !== xs2.length) }), " Lösungen.")],
-      "Wie oft erreicht die Kurve in einem Umlauf diesen Wert? Gibt es Sonderfälle?", "Wo liegen der höchste Wert, der tiefste Wert und die Nullstellen der Kurve?",
-      [wl("Zählen", xs2.length === 0 ? "Der Wert liegt außerhalb des Wertebereichs von −1 bis 1. Es gibt keine Lösung." : `${xs2.length} Lösungen: ${xs2.map(fmt).join("°, ")}°.`)]);
-    return { steps: [first, count] };
-  }
-  const f: F = pick(rng, [{ name: "sin", c: 0.5 }, { name: "sin", c: 0 }, { name: "sin", c: 1 }, { name: "sin", c: -1 }, { name: "sin", c: -0.5 }, { name: "cos", c: 0.5 }, { name: "cos", c: 0 }, { name: "cos", c: -1 }, { name: "cos", c: 1 }, { name: "cos", c: -0.5 }]);
-  const from3 = pick(rng, [45, 135, 225, 315]);
-  const max = from3 + 1080;
-  const xs = solutions(f, max, from3);
-  const eq = `${f.name}(x) = ${fmt(f.c)}`;
-  return {
-    steps: [
-      S(`Wie viele Lösungen hat ${eq} zwischen ${fmt(from3)}° und ${fmt(max)}°?`, [text("Der Taschenrechner nennt nur eine Lösung. Der Bereich umfasst drei Umläufe."), line("Anzahl: ", num(xs.length, { width: 2, signed: false, decimal: false, mistakes: [mr(1, wrongHint, 0), mr((max - from3) / 180, "Prüfe, wie viele Lösungen es pro Umlauf wirklich gibt. Bei höchstem oder tiefstem Wert fallen die zwei Winkel zusammen.", 0)].filter((m) => m.value !== xs.length) }))],
-        "Wie oft erreicht die Kurve den Wert in einem Umlauf?", "Wie oft trifft die Kurve die Gerade y = " + fmt(f.c) + " in drei Umläufen? Gibt es Sonderfälle?",
-        [wl("Zählen", `Lösungen: ${xs.map(fmt).join("°, ")}°.`)]),
-      S("Wie groß ist die größte Lösung in diesem Bereich?", [line("Größte Lösung: ", num(xs[xs.length - 1], { width: 5, signed: false, decimal: false, unit: "°", mistakes: [mr(xs[xs.length - 2], "Das ist die zweitgrößte Lösung.", 0), mr(xs[xs.length - 1] + 360, "Diese Lösung liegt außerhalb des Bereichs.", 0)].filter((m) => m.value !== xs[xs.length - 1]) }))],
-        "Wo liegt die letzte Lösung vor dem Ende des Bereichs?", "Welche Lösungen aus dem ersten Umlauf wiederholen sich in den weiteren Umläufen?",
-        [wl("Größte Lösung", `Die Lösungen sind ${xs.map(fmt).join("°, ")}°. Die größte ist ${fmt(xs[xs.length - 1])}°.`)]),
-      S("Warum nennt der Taschenrechner nur eine Lösung?", [pickOne(rng, "Er liefert nur den Winkel aus dem Hauptbereich, die anderen muss man finden.", [
-        ["Er liefert den Winkel im Bogenmaß, deshalb fehlen die anderen Lösungen.", "Du hast in diesem Bereich mehrere Lösungen gefunden."],
-        ["Der Sinus lässt sich nicht umkehren, deshalb nennt der Rechner nur eine Näherung.", "Er rechnet genau, aber er beantwortet nur die Umkehrfunktion, die genau einen Winkel liefert."],
-        ["Die anderen Lösungen liegen außerhalb des Bereichs, den der Rechner anzeigen kann.", "Der Taschenrechner liefert oft einen positiven Winkel. Er nennt aber nur einen einzigen."],
-      ], 0)], "Wie viele Winkel gehören zum selben Sinus oder Kosinus?", "Wie oft wiederholt sich die Kurve in dem Bereich?", [wl("Umkehrfunktion", "Der Taschenrechner liefert einen Winkel aus dem Hauptbereich. Alle anderen Lösungen entstehen durch Spiegeln und durch Addieren von 360°.")]),
-    ],
+  const name = pick(rng, ["sin", "cos"] as const);
+  const c = pick(rng, [0.5, -0.5]);
+  const eq = `${name}(x) = ${fmt(c)}`;
+  // Lösungen in [0°; 360°) und die n-te Lösung ab 0°
+  const base = name === "sin" ? (c > 0 ? [30, 150] : [210, 330]) : c > 0 ? [60, 300] : [120, 240];
+  const nth = (n: number) => base[(n - 1) % 2] + 360 * Math.floor((n - 1) / 2);
+  const graph: Content = {
+    t: "coord", xMin: 0, xMax: 360, xStep: 30, xLabelEvery: 90, yMin: -1.5, yMax: 1.5, yStep: 0.5, xLabel: "x in °", yLabel: "y",
+    graphs: [{ fn: `${name}(x * pi / 180)`, label: name }],
+    hlines: [{ y: c, label: `y = ${fmt(c)}`, color: "coral" }],
   };
+  // Kurve mit mehreren Umläufen, ohne Linie
+  const wide = (f: "sin" | "cos", xMax: number): Content => ({ t: "coord", xMin: 0, xMax, xStep: 90, xLabelEvery: 180, yMin: -1.5, yMax: 1.5, yStep: 0.5, xLabel: "x in °", yLabel: "y", graphs: [{ fn: `${f}(x * pi / 180)`, label: f }] });
+  const times = (v: number) => `${v}-mal`;
+  const range = (n: number, mistakes: ReturnType<typeof mr>[] = []) => num(nth(n), { width: 5, signed: false, decimal: false, unit: "°", accept: `x >= ${nth(n)} and x < ${nth(n + 1)}`, acceptMessage: `Zähle die Lösungen zwischen 0° und deiner Grenze. Es sind nicht genau ${n}.`, ...(mistakes.length ? { mistakes } : {}) });
+  const first = S(`Löse ${eq} für 0° ≤ x ≤ 360°.`, [graph, line("kleinere Lösung: ", num(base[0], { width: 4, signed: false, decimal: false, unit: "°" })), line("größere Lösung: ", num(base[1], { width: 4, signed: false, decimal: false, unit: "°" }))],
+    "Wo kreuzt die Kurve die rote Linie?", "Nutze die Symmetrie der Kurve. Ein Winkel kommt vom Taschenrechner oder aus dem Kopf.",
+    [wl("Zwei Lösungen", "Pro Umlauf von 360° kreuzt die Kurve die Linie zweimal.", undefined, [`x = ${base[0]}° oder x = ${base[1]}°`])]);
+  const n = level === 1 ? pick(rng, [3, 4, 5]) : level === 2 ? pick(rng, [5, 6, 7]) : pick(rng, [9, 11, 12]);
+  const open = S(`Jetzt wählst du: Gib eine obere Grenze b an, sodass ${eq} zwischen 0° und b genau ${n} Lösungen hat.`, [graph, text("Die Kurve läuft rechts immer weiter."), line("b = ", range(n))],
+    `Zähle die Lösungen Umlauf für Umlauf. Wo liegt die Lösung Nummer ${n}?`, `In jedem Umlauf kommen 2 Lösungen dazu. Die Grenze liegt hinter Lösung ${n} und vor Lösung ${n + 1}.`,
+    [wl("Grenzen", `Lösung ${n} liegt bei ${nth(n)}°, die nächste bei ${nth(n + 1)}°.`, undefined, [`${nth(n)}° ≤ b < ${nth(n + 1)}°`])]);
+  if (level === 1) {
+    const big = pick(rng, [3600, 1800, 1440]);
+    const count = (2 * big) / 360;
+    const options = ["2-mal", times(count / 2), times(count), "Unendlich oft"];
+    const vermutung = guess(rng, `Wie oft trifft die Kurve von ${name}(x) die Gerade y = ${fmt(c)} zwischen 0° und ${fmt(big)}°?`, options, 2, [graph]);
+    // Überraschung: eine ungerade Anzahl gibt es nur für genau ein c (Ränder zählen mit)
+    const f = pick(rng, ["sin", "cos"] as const);
+    const cOdd = f === "sin" ? 0 : 1;
+    const nOdd = f === "sin" ? 5 : 3;
+    const flat = "Dort sind es gerade viele. Zähle auch die Punkte bei 0° und 720°.";
+    const odd = S(`Bisher lagen in jedem Umlauf zwei Lösungen. Finde ein c, bei dem ${f}(x) = c zwischen 0° und 720° eine ungerade Anzahl von Lösungen hat.`, [wide(f, 720), text("Die Ränder 0° und 720° zählen mit."),
+      line("c = ", num(cOdd, { width: 4, signed: true, decimal: true, accept: `x = ${cOdd}`, acceptMessage: "Mit diesem c ist die Anzahl nicht ungerade. Zähle auch die Ränder.", mistakes: [-1, 0, 1].filter((v) => v !== cOdd).map((v) => mr(v, flat, 0)) })),
+      line("Anzahl der Lösungen: ", num(nOdd, { width: 2, signed: false, decimal: false, mistakes: [mr(nOdd - 1, "Zähle die Punkte am Rand bei 0° und 720° mit.", 0)] }))],
+      "Schiebe die Gerade in Gedanken nach oben und unten. Wo trifft sie die Kurve genau am Rand?", "Schau, welchen Wert die Kurve bei 0° und bei 720° hat.",
+      [wl("Am Rand zählen", `Nur die Gerade y = ${cOdd} trifft die Kurve so, dass am Rand ein Punkt übrig bleibt.`, undefined, [`c = ${cOdd}`, `${nOdd} Lösungen`])]);
+    return {
+      steps: [vermutung, first, open,
+        S(`Wie viele Lösungen hat ${eq} zwischen 0° und ${fmt(big)}°?`, [line("Anzahl: ", num(count, { width: 3, signed: false, decimal: false, mistakes: [mr(count / 2, "Pro Umlauf sind es zwei Lösungen.", 0)] }))],
+          "Wie viele Umläufe passen in den Bereich?", "Teile die Grenze durch 360°. Jeder Umlauf bringt gleich viele Lösungen.",
+          [wl("Umläufe", "Jeder volle Umlauf bringt zwei Lösungen.", undefined, [`${fmt(big)} : 360 = ${big / 360}`, `${big / 360} · 2 = ${count}`])]),
+        odd,
+      ],
+    };
+  }
+  // zweite offene Aufgabe: zu einer vorgegebenen Anzahl eine rechte Seite finden
+  const max = level === 2 ? 720 : 1080;
+  const fn = pick(rng, ["sin", "cos"] as const);
+  // Anzahl der Lösungen in [0; max] je rechter Seite
+  const val = (v: number) => (fn === "sin" ? Math.sin(v / DEG) : Math.cos(v / DEG));
+  const countAt = (t: number) => Array.from({ length: max + 1 }, (_, x) => x).filter((x) => Math.abs(val(x) - t) < 1e-9).length;
+  const counts = { top: countAt(1), bottom: countAt(-1), zero: countAt(0), other: 2 * (max / 360) };
+  const groups: { n: number; cond: string[]; example: number }[] = [];
+  const add = (nn: number, cond: string, example: number) => {
+    const g = groups.find((q) => q.n === nn);
+    if (g) g.cond.push(cond);
+    else groups.push({ n: nn, cond: [cond], example });
+  };
+  add(counts.top, "x = 1", 1);
+  add(counts.bottom, "x = -1", -1);
+  add(counts.zero, "x = 0", 0);
+  add(counts.other, "x > -1 and x < 0 or x > 0 and x < 1", 0.5);
+  add(0, "x > 1 or x < -1", 2);
+  const want = pick(rng, groups.filter((q) => q.n % 2 === 1));
+  const cGap = (g: { n: number; cond: string[]; example: number }) => num(g.example, { width: 4, signed: true, decimal: true, accept: g.cond.join(" or "), acceptMessage: `Mit diesem c hat die Gleichung nicht genau ${g.n} Lösungen.` });
+  const other = groups.find((q) => q.n === counts.other)!;
+  const none = groups.find((q) => q.n === 0)!;
+  const vermutung = guess(rng, `Kann ${fn}(x) = c zwischen 0° und ${max}° auch eine ungerade Anzahl von Lösungen haben?`, ["Nein, in jedem Umlauf sind es zwei", "Ja, wenn c passend gewählt ist", "Nur, wenn c größer als 1 ist"], 1, [wide(fn, max)]);
+  const findC = S(`Gib für jede Zeile ein c an, sodass ${fn}(x) = c zwischen 0° und ${max}° genau so viele Lösungen hat.`, [text(`Die Ränder 0° und ${max}° zählen mit.`), tab(["Anzahl", "c"], [[String(want.n), [cGap(want)]], [String(other.n), [cGap(other)]], ["0", [cGap(none)]]])],
+    "Zeichne in Gedanken eine waagerechte Gerade und verschiebe sie. Wann ändert sich die Anzahl?", "Probiere c am höchsten und tiefsten Punkt, bei 0, dazwischen und außerhalb.",
+    [wl("Verschieben", "Am höchsten und tiefsten Punkt berührt die Gerade nur die Spitzen. Oberhalb und unterhalb trifft sie nichts.", undefined, [`${want.n} Lösungen: zum Beispiel c = ${fmt(want.example)}`, `${other.n} Lösungen: zum Beispiel c = ${fmt(other.example)}`, `0 Lösungen: zum Beispiel c = ${fmt(none.example)}`])]);
+  return { steps: [vermutung, first, open, findC] };
 }
 
 // ===========================================================================
@@ -182,9 +239,10 @@ function zeiger(level: Level, rng: Rng): Draft {
         [wl("Unterschied", "Minutenzeiger 6°, Stundenzeiger 0,5° pro Minute. Der Unterschied ist 5,5° pro Minute.")]);
   const begin = k === 0 ? "Um 12:00 Uhr stehen beide Zeiger auf der 12." : `Um ${clock}:00 Uhr steht der Minutenzeiger bei 0° und der Stundenzeiger bei ${start}° (von der 12 aus gemessen).`;
   const rel = level === 3 ? "Zwischen den beiden Zeigern liegen genau 90°, es ist egal, welcher Zeiger vorn liegt." : mode.beta === 0 ? "Der Minutenzeiger muss den Stundenzeiger einholen." : `Der Minutenzeiger muss ${mode.beta}° vor dem Stundenzeiger stehen (im Uhrzeigersinn gemessen).`;
-  const timeStep = S(`Nach wie vielen Minuten ab ${clock}:00 Uhr stehen die Zeiger ${mode.name}? Runde auf Hundertstel.`,
-    [text(begin), text(rel),
-      line("Nach ", rgap(t, 2, [mr(d / 6, "Das wäre richtig, wenn der Stundenzeiger stillstünde. Er bewegt sich aber auch.", 0)], { unit: "min", width: 6, roundSlack: 1 }))],
+  const nameFirst = level === 3 ? mode.name : `zum ersten Mal ${mode.name}`;
+  const timeStep = S(`Nach wie vielen Minuten ab ${clock}:00 Uhr stehen die Zeiger ${nameFirst}? Runde auf Hundertstel.`,
+    [{ t: "clock", h: clock, m: 0 }, text(begin), text(rel),
+      line("Nach ", rgap(t, 2, [mr(d / 6, "Das wäre richtig, wenn der Stundenzeiger stillstünde. Er bewegt sich aber auch.", 0), ...(level === 3 ? [] : [mr((d + 360) / 5.5, "So stehen die Zeiger erst beim zweiten Mal. Gesucht ist das erste Mal.", 0)])], { unit: "min", width: 6, roundSlack: 1 }))],
     "Wie viel Grad pro Minute gewinnt der Minutenzeiger auf den Stundenzeiger?", "Welchen Winkel hat jeder Zeiger nach t Minuten? Wie groß muss der Unterschied dann sein?",
     [wl("Gleichung", `Der Minutenzeiger startet bei 0°, der Stundenzeiger bei ${start}°. Der Minutenzeiger gewinnt 5,5° pro Minute. Er muss ${d}° aufholen.`, undefined, [`5,5 · t = ${d}`, `t = ${d} : 5,5 ≈ ${fmt(Math.round(t * 100) / 100)} Minuten`])]);
   const HH = pick(rng, [12, 24]);
@@ -193,7 +251,10 @@ function zeiger(level: Level, rng: Rng): Draft {
     line("Anzahl: ", num(cnt, { width: 3, signed: false, decimal: false, mistakes: [mr(HH, "Die Zeiger stehen nicht stündlich so zueinander. Wie lange dauert es von einem Mal bis zum nächsten?", 0), mr(cnt === 11 ? 22 : cnt / 2, "Prüfe, wie oft der Minutenzeiger in 12 Stunden den Stundenzeiger überholt und wie oft dabei der gesuchte Abstand vorkommt.", 0)] }))],
     "Wie viele volle Umläufe schafft der Minutenzeiger in dieser Zeit, wie viele der Stundenzeiger?", "Wie oft überholt der schnellere Zeiger den langsameren? Wie oft kommt der gesuchte Abstand bei einer Überholung vor?",
     [wl("Zählen", mode.count === 22 ? `Bei jedem Überholvorgang steht der Zeigerabstand zweimal bei 90°, einmal davor und einmal danach. Das ergibt ${cnt} Mal in ${HH} Stunden.` : `Der Minutenzeiger überholt den Stundenzeiger ${cnt}-mal in ${HH} Stunden. Genauso oft kommt der gesuchte Abstand vor.`)]);
-  return { steps: [speedStep, timeStep, countStep] };
+  const clockPic: Content = { t: "clock", h: clock, m: 0 };
+  const word = level === 3 ? "im rechten Winkel" : mode.name;
+  const first = guess(rng, `Wie oft stehen Stunden- und Minutenzeiger in ${HH} Stunden ${word}?`, [...new Set([HH, level === 3 ? 4 * HH : 2 * HH, cnt, HH / 2])].sort((a, b) => a - b).map((v) => `${v}-mal`), [...new Set([HH, level === 3 ? 4 * HH : 2 * HH, cnt, HH / 2])].sort((a, b) => a - b).indexOf(cnt), [clockPic]);
+  return { steps: [first, speedStep, timeStep, countStep] };
 }
 
 // ===========================================================================

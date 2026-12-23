@@ -16,14 +16,14 @@ export const SPIELE_K10_3457: SpielAnmeldung[] = [
     solo: {
       id: "algenbluete",
       titel: "Algenblüte",
-      kurz: "Im See wachsen die Algen jede Woche. Plane 12 Wochen mit Filter, Nährstoffsperre und Sonnensegel.",
+      kurz: "Im See wachsen die Algen jede Woche. Plane 12 Wochen mit Maßnahmen, damit es am Ende nicht zu viele sind.",
       stufen: {
         1: "Filter und Nährstoffsperre, mit Vorschau der Kurve beim Planen.",
         2: "Auch ein Sonnensegel. Punkte kommen dazu, ohne Vorschau.",
         3: "Knappes Budget und ein Höchstwert, der in jeder Woche gilt.",
       },
       ziel: "Schaffe 4 Runden mit höchstens 3 Fehlversuchen.",
-      anleitung: "Wähle oben eine Maßnahme und tippe die Woche an. Zum Entfernen wähle Streichen. Die Wirkung steht unter „Tipp“.",
+      anleitung: "Wähle oben eine Maßnahme und tippe die Woche an. Zum Entfernen wähle Streichen. Die Wirkung steht auf den Knöpfen der Maßnahmen.",
     },
   },
   {
@@ -46,14 +46,14 @@ export const SPIELE_K10_3457: SpielAnmeldung[] = [
     solo: {
       id: "verpackungs-designer",
       titel: "Verpackungs-Designer",
-      kurz: "Entwirf eine Dose, einen Karton oder eine Trinkflasche für ein vorgegebenes Volumen. Stelle die Maße ein, rechne Volumen und Oberfläche selbst aus und tippe beide Werte ein.",
+      kurz: "Entwirf Verpackungen für ein vorgegebenes Volumen und rechne aus, wie viel Material sie brauchen.",
       stufen: {
         1: "Zylinder, Quader und offener Eimer: Volumen und Oberfläche mit einfachen Formeln.",
         2: "Spitztüte und Geschenkpackung mit Mantellinie s (Pythagoras) und ein Zylinder.",
         3: "Zusammengesetzte Körper: Trinkflasche (Zylinder mit Halbkugel), Keksdose mit Kegeldeckel, Eistüte.",
       },
-      ziel: "Volumen und Oberfläche dürfen um höchstens 5 % von der richtigen Rechnung abweichen.",
-      anleitung: "Stelle die Maße mit den Reglern ein. Rechne Volumen und Oberfläche selbst aus und tippe beide Werte ein.",
+      ziel: "Deine Rechnung darf um höchstens 2 % abweichen, dein Körper um höchstens 5 % vom gewünschten Volumen.",
+      anleitung: "Stelle die Maße ein, rechne das Volumen aus und mache die Füllprobe. Passt der Körper, rechnest du die Oberfläche. Der Pappvorrat muss für alle drei Pakete reichen. Nimm einen Taschenrechner.",
     },
   },
   {
@@ -61,14 +61,14 @@ export const SPIELE_K10_3457: SpielAnmeldung[] = [
     solo: {
       id: "folgenfaenger",
       titel: "Folgenfänger",
-      kurz: "Eine Folge wird als Punktreihe gezeigt. Lege die Linie y = g auf den Grenzwert und ein Band darum.",
+      kurz: "Du siehst nur die ersten Glieder. Bestimme den Grenzwert g aus dem Term und wirf ein Netz um die Folge.",
       stufen: {
-        1: "Die Bandbreite ist vorgegeben, du legst die Linie auf den Grenzwert.",
-        2: "Linie und Band sind gegeben. Ab welchem n liegen alle Glieder darin?",
-        3: "Auch Folgen ohne Grenzwert: Dort passt kein schmales Band.",
+        1: "Die Netzbreite ist vorgegeben, du suchst den Grenzwert.",
+        2: "Suche den Grenzwert und das n, ab dem alle Glieder im Netz liegen.",
+        3: "Auch Folgen ohne Grenzwert. Dort passt kein schmales Netz.",
       },
       ziel: "Schaffe 5 Runden mit höchstens 2 Fehlern.",
-      anleitung: "Setze die Linie auf die richtige Höhe: Tippe ins Bild oder nutze die Knöpfe. Das Bild reicht nur bis n = 40. In Stufe 2 rechnest du weiter.",
+      anleitung: "Tippe g ein und wirf das Netz. Danach prüft das Fernglas weit rechts. Ein Treffer beim ersten Wurf und ein engeres Netz bringen mehr Fangpunkte.",
     },
   },
 ];

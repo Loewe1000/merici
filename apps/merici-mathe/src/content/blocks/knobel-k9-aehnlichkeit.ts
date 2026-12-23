@@ -1,139 +1,175 @@
 // Klasse 9 · Kapitel 4 · Streifzug „Knobeln und Spielen“ (fakultativ, Förderung): Knobelaufgaben zur Ähnlichkeit.
-// Siehe docs/plan-knobeln/KLASSE-9-10.md. Begründungen sind eine Auswahl („Welche Begründung stimmt?“) mit eigener
-// Rückmeldung je falscher Option; offene Antworten (Stäbe) prüft die Auswahl über die Tabelle der richtigen Tripel.
+// Siehe docs/plan-knobeln/KLASSE-9-10.md. Muster: erst vermuten (ohne Wertung), dann prüfen; Bilder tragen das Aha
+// (Schatten, Faltblatt, Würfelstapel, Stäbe). Begründungen sind eine Auswahl mit eigener Rückmeldung je falscher Option.
 
-import type { BlockDef, Level, Rng, Step, WorkedLine } from "../types";
-import { blk, cl, fd, num, pick, rd, sel, shuffle, stepW, text } from "./util-k9-k1";
+import type { BlockDef, Content, Level, Rng, SketchItem, Step, WorkedLine } from "../types";
+import { blk, cl, fd, num, pick, rd, shuffle, stepW, text } from "./util-k9-k1";
 import { choiceM, multiChoiceM, sample } from "./util-f7-k7";
 import { table } from "./util-f7-k3a";
-import { withRows } from "./knobel-k9-util";
+import { skizze, vermute, withRows } from "./knobel-k9-util";
 
 const wl = (title: string, body: string, ...calc: string[]): WorkedLine => ({ title, text: body, ...(calc.length ? { calc } : {}) });
-const r1 = (v: number) => fd(rd(v, 1));
-const r2 = (v: number) => fd(rd(v, 2));
+// erst cl: 6,749999999999999 soll wie in der Wertung als 6,75 gerundet werden
+const r1 = (v: number) => fd(rd(cl(v), 1));
+const r2 = (v: number) => fd(rd(cl(v), 2));
 
 // ===========================================================================
 // knobel-aehn-schatten: Schatten und Höhe
 
 const STAB: { s: number; t: number }[] = [{ s: 1.2, t: 0.9 }, { s: 1.5, t: 1 }, { s: 2, t: 1.5 }, { s: 1, t: 0.8 }, { s: 1.6, t: 1.2 }, { s: 1.8, t: 1.2 }];
 
-/** Schätzen: Welcher Messfehler wirkt stärker auf die berechnete Höhe? (Anteil des Fehlers an der Schattenlänge entscheidet) */
-function schaetzStep(rng: Rng, nameS: string, lenS: number, nameL: string, lenL: number): Step {
-  let e1 = 2, e2 = 20;
-  const want = pick(rng, ["kurz", "lang", "gleich"] as const);
-  const cand: [number, number][] = [];
-  for (let a1 = 1; a1 <= 6; a1++) for (let a2 = 5; a2 <= 60; a2++) {
-    const diff = a1 / lenS - a2 / lenL;
-    const kind = Math.abs(diff) < 1e-9 ? "gleich" : diff > 0 ? "kurz" : "lang";
-    if (kind === want && (want === "gleich" || Math.abs(diff) > 0.3)) cand.push([a1, a2]);
-  }
-  const all: [number, number][] = [];
-  for (let a1 = 1; a1 <= 6; a1++) for (let a2 = 5; a2 <= 60; a2++) if (Math.abs(a1 / lenS - a2 / lenL) > 0.3) all.push([a1, a2]);
-  [e1, e2] = cand.length ? pick(rng, cand) : pick(rng, all);
-  const rs = e1 / 100 / lenS, rl = e2 / 100 / lenL;
-  const opts = shuffle(rng, [`beim ${nameS}`, `beim ${nameL}`, "bei beiden gleich stark"]);
-  const ans = Math.abs(rs - rl) < 1e-9 ? "bei beiden gleich stark" : rs > rl ? `beim ${nameS}` : `beim ${nameL}`;
-  return stepW(
-    `Du misst den ${nameS} (${fd(lenS)} m) um ${e1} cm zu kurz oder den ${nameL} (${fd(lenL)} m) um ${e2} cm zu kurz. Schätze zuerst, ohne zu rechnen: Bei welchem Fehler ändert sich die berechnete Höhe stärker?`,
-    [text("Die berechnete Höhe ändert sich stärker ", sel(opts, opts.indexOf(ans), Object.fromEntries(opts.map((_o, i) => [i, "Welchen Anteil der Schattenlänge macht der Fehler jeweils aus?"]).filter((_, i) => i !== opts.indexOf(ans)))), ".")],
-    "Vergleiche, welchen Bruchteil der gemessenen Schattenlänge der Fehler jeweils ausmacht.",
-    Math.abs(rs - rl) < 1e-9 ? `Der Fehler macht bei beiden denselben Anteil aus (${fd(rd(rs * 100, 1))} %).` : `Der Fehler macht beim ${rs > rl ? nameS : nameL} den größeren Anteil aus (${fd(rd(rs * 100, 1))} % gegen ${fd(rd(rl * 100, 1))} %).`,
-    [wl("Anteile vergleichen", "Entscheidend ist der Anteil des Fehlers an der Schattenlänge.", `${e1} cm von ${fd(lenS)} m sind ${fd(rd(rs * 100, 1))} %`, `${e2} cm von ${fd(lenL)} m sind ${fd(rd(rl * 100, 1))} %`)],
-  );
+/** Stab und Baum mit ihren Schatten; die Sonnenstrahlen sind gestrichelt (nicht maßstäblich beschriftet ist nur, was gegeben ist) */
+function schattenBild(s: number, t: number, H: number, T: number, baum: string, stabL: string, baumS: string, stabS: string): Content {
+  const k = 12 / Math.max(T + t + 2, H * 1.2);
+  const sx = 1, bx = sx + (t + 1.2) * k;
+  const items: SketchItem[] = [
+    { k: "ground", from: [0, 1], to: [bx + T * k + 1.5, 1] },
+    { k: "line", from: [sx, 1], to: [sx, 1 + s * k], thick: true, label: stabL, side: "left" },
+    { k: "line", from: [sx, 1 + s * k], to: [sx + t * k, 1], dashed: true },
+    { k: "dim", from: [sx, 0.4], to: [sx + t * k, 0.4], label: stabS },
+    { k: "line", from: [bx, 1], to: [bx, 1 + H * k], thick: true, label: baum, side: "left" },
+    { k: "line", from: [bx, 1 + H * k], to: [bx + T * k, 1], dashed: true },
+    { k: "dim", from: [bx, 0.4], to: [bx + T * k, 0.4], label: baumS },
+    { k: "icon", name: "sun", at: [bx - 1.2, 1 + H * k], h: 1.2 },
+  ];
+  return skizze(bx + T * k + 2, 1 + H * k + 2, items, "Stab und Baum mit ihren Schatten, die Sonnenstrahlen sind parallel");
+}
+
+/** Baum neben einer Hauswand: ein Teil des Schattens steigt die Wand hoch */
+function wandBild(H: number, g: number, w: number): Content {
+  const k = 9 / Math.max(H, g + 2);
+  const bx = 1.5, wx = bx + g * k;
+  return skizze(wx + 4, 1 + H * k + 1.5, [
+    { k: "ground", from: [0, 1], to: [wx, 1] },
+    { k: "line", from: [bx, 1], to: [bx, 1 + H * k], thick: true, label: "h = ?", side: "left" },
+    { k: "rect", at: [wx, 1], w: 1.6, h: Math.max(w * k + 1.5, 4), fill: "muted", color: "muted" },
+    { k: "line", from: [bx, 1 + H * k], to: [wx, 1 + w * k], dashed: true },
+    { k: "line", from: [wx, 1], to: [wx, 1 + w * k], thick: true, color: "coral" },
+    { k: "dim", from: [bx, 0.4], to: [wx, 0.4], label: `${fd(g)} m` },
+    { k: "text", at: [wx + 2.8, 1 + (w * k) / 2], text: `${fd(w)} m` },
+  ], `Baum vor einer Wand: ${fd(g)} m Schatten am Boden, ${fd(w)} m Schatten an der Wand`);
+}
+
+/** Pyramide im Schnitt: halbe Seite unter der Spitze, Schatten hinter der Kante */
+function pyramidenBild(a: number, l: number, h: number): Content {
+  const k = 14 / (a + l);
+  const x0 = 1, m = x0 + (a / 2) * k, edge = x0 + a * k, end = edge + l * k, top = 1 + h * k;
+  return skizze(end + 1.5, top + 1.5, [
+    { k: "ground", from: [0, 1], to: [end + 1, 1] },
+    { k: "poly", points: [[x0, 1], [edge, 1], [m, top]], fill: true },
+    { k: "line", from: [m, 1], to: [m, top], dashed: true, label: "h = ?", side: "left" },
+    { k: "line", from: [m, top], to: [end, 1], dashed: true },
+    { k: "dim", from: [x0, 0.3], to: [edge, 0.3], label: `${fd(a)} m` },
+    { k: "dim", from: [edge, 0.3], to: [end, 0.3], label: `${fd(l)} m` },
+  ], `Pyramide mit Seitenlänge ${fd(a)} m, Schatten reicht ${fd(l)} m hinter die Kante`);
 }
 
 function schatten(level: Level, rng: Rng) {
   const { s, t } = pick(rng, STAB);
   const r = s / t;
-  // Baumschatten so, dass die Höhe eine Zahl mit höchstens einer Nachkommastelle ist
-  let T = 6;
-  for (let i = 0; i < 60; i++) {
-    T = pick(rng, [3.6, 4.5, 4.8, 5.4, 6, 7.2, 7.5, 8.4, 9, 10.5, 12, 13.5, 15, 16.5]);
-    if (Math.abs(r * T * 10 - Math.round(r * T * 10)) < 1e-6) break;
-  }
-  const Hn = cl(r * T, 6);
   const steps: Step[] = [];
 
   if (level === 1) {
-    steps.push(schaetzStep(rng, "Stabschatten", t, "Baumschatten", T));
+    let T = 6;
+    for (let i = 0; i < 60; i++) {
+      T = pick(rng, [3.6, 4.5, 4.8, 5.4, 6, 7.2, 7.5, 8.4, 9, 10.5, 12, 13.5, 15]);
+      if (Math.abs(r * T * 10 - Math.round(r * T * 10)) < 1e-6) break;
+    }
+    const H = cl(r * T, 6);
     steps.push(stepW(
-      `Ein Stab ist ${fd(s)} m lang und wirft einen ${fd(t)} m langen Schatten. Zur gleichen Zeit wirft ein Baum einen ${fd(T)} m langen Schatten. Wie hoch ist der Baum?`,
-      [text("Der Baum ist ", num(Hn, { width: 4, unit: "m", mistakes: [
-        { value: cl(s + T - t), message: "Stab und Baum haben gleich geformte Dreiecke. Man addiert nicht, man vergleicht Verhältnisse: Wie oft passt der Stabschatten in den Baumschatten?" },
-        { value: cl(T * t / s), message: "Der Baum ist höher als sein Schatten ist lang, so wie der Stab höher ist als sein Schatten. Vertausche Höhe und Schatten nicht." },
+      "Kein Baum zum Hochklettern, aber die Sonne scheint. Wie hoch ist der Baum?",
+      [schattenBild(s, t, H, T, "h = ?", `${fd(s)} m`, `${fd(T)} m`, `${fd(t)} m`), text("Der Baum ist ", num(H, { width: 4, unit: "m", mistakes: [
+        { value: cl(s + T - t), message: "Beide Dreiecke haben die gleiche Form. Vergleiche, wie oft der eine Schatten in den anderen passt." },
+        { value: cl(T * t / s), message: "Du hast Höhe und Schatten vertauscht. Beim Stab ist die Höhe länger als der Schatten." },
       ] }), " hoch.")],
-      `Wie oft passt der Stabschatten (${fd(t)} m) in den Baumschatten (${fd(T)} m)? Die Höhe wächst mit demselben Faktor.`,
-      `Höhe = ${fd(T)} m : ${fd(t)} m · ${fd(s)} m = ${fd(Hn)} m.`,
-      [
-        wl("Ähnliche Dreiecke", "Die Sonne trifft Stab und Baum im gleichen Winkel. Beide Dreiecke aus Höhe und Schatten sind ähnlich, ihre Seitenverhältnisse stimmen überein.", `Höhe : Schatten = ${fd(s)} : ${fd(t)}`),
-        wl("Faktor bestimmen", `Der Baumschatten ist ${fd(T)} m lang, der Stabschatten ${fd(t)} m.`, `${fd(T)} : ${fd(t)} = ${fd(cl(T / t, 4))}`),
-        wl("Höhe berechnen", "Mit demselben Faktor wächst auch die Höhe.", `${fd(cl(T / t, 4))} · ${fd(s)} m = ${fd(Hn)} m`),
-      ],
+      "Die Sonnenstrahlen sind parallel. Was sagt das über die beiden Dreiecke?",
+      `Höhe = ${fd(T)} m : ${fd(t)} m · ${fd(s)} m = ${fd(H)} m.`,
+      [wl("Ähnliche Dreiecke", "Die Sonne trifft Stab und Baum im gleichen Winkel. Die Dreiecke sind ähnlich."), wl("Faktor", "Wie oft passt der Stabschatten in den Baumschatten?", `${fd(T)} : ${fd(t)} = ${fd(cl(T / t, 4))}`), wl("Höhe", "Mit demselben Faktor wächst die Höhe.", `${fd(cl(T / t, 4))} · ${fd(s)} m = ${fd(H)} m`)],
     ));
-    steps[1].hintRetry = `Der Baumschatten ist ${fd(cl(T / t, 4))} mal so lang wie der Stabschatten. Was folgt daraus für die Höhe?`;
-    const tooLong = rng() < 0.5;
-    const opts = shuffle(rng, ["zu groß", "zu klein", "trotzdem richtig"]);
-    const ans = tooLong ? "zu klein" : "zu groß";
-    const dt = tooLong ? 0.3 : -0.3;
+    const t2 = cl(t * pick(rng, [1.5, 2, 2.5]), 3);
+    const T2 = cl(H * t2 / s, 4);
     steps.push(stepW(
-      `Du misst den Stabschatten aus Versehen ${tooLong ? "zu lang" : "zu kurz"}. Wie wirkt sich das auf die berechnete Baumhöhe aus?`,
-      [text("Die berechnete Baumhöhe ist dann ", sel(opts, opts.indexOf(ans), Object.fromEntries(opts.map((_o, i) => [i, "Rechne probehalber mit einem anderen Stabschatten. Wird der Faktor T : t größer oder kleiner, und was folgt für die Höhe?"]).filter((_, i) => i !== opts.indexOf(ans)))), ".")],
-      "Rechne probehalber mit einem anderen Stabschatten. Wird die Höhe größer oder kleiner?",
-      tooLong ? "Ein zu langer Stabschatten gibt einen kleineren Faktor, also eine zu kleine Baumhöhe." : "Ein zu kurzer Stabschatten gibt einen größeren Faktor, also eine zu große Baumhöhe.",
-      [wl("Probe", `Mit einem Stabschatten von ${fd(cl(t + dt))} m statt ${fd(t)} m ergibt sich`, `${fd(T)} m : ${fd(cl(t + dt))} m · ${fd(s)} m ≈ ${r1(T / (t + dt) * s)} m`), wl("Folgerung", tooLong ? "Ein größerer Teiler gibt ein kleineres Ergebnis. Die Höhe wird zu klein berechnet." : "Ein kleinerer Teiler gibt ein größeres Ergebnis. Die Höhe wird zu groß berechnet.")],
+      `Zwei Stunden später steht die Sonne tiefer. Der Stabschatten ist jetzt ${fd(t2)} m lang. Wie lang ist der Baumschatten? Runde auf Hundertstel.`,
+      [text("Der Baumschatten ist ", num(T2, { round: 2, width: 5, unit: "m", mistakes: [{ value: cl(T + t2 - t), message: "Die Schatten wachsen nicht um die gleiche Länge, sondern um den gleichen Faktor." }] }), " lang.")],
+      "Die Höhen bleiben gleich. Was passiert mit dem Verhältnis Schatten zu Höhe?",
+      `Baumschatten = ${fd(H)} m : ${fd(s)} m · ${fd(t2)} m ≈ ${r2(T2)} m.`,
+      [wl("Neues Verhältnis", "Auch jetzt sind die Dreiecke ähnlich.", `Schatten : Höhe = ${fd(t2)} : ${fd(s)}`), wl("Baumschatten", "Der Baum ist mehrere Stäbe hoch, sein Schatten ebenso viele Stabschatten lang.", `${fd(H)} : ${fd(s)} · ${fd(t2)} m ≈ ${r2(T2)} m`)],
+    ));
+    const right = "Dann ist der Schatten eines Baums genauso lang wie der Baum hoch ist.";
+    const wr: [string, string][] = [
+      ["Dann steht die Sonne senkrecht und alle Schatten sind besonders kurz.", "Bei senkrechter Sonne gäbe es fast gar keinen Schatten. Welcher Winkel passt zu Schatten gleich Höhe?"],
+      ["Dann sind Stab und Baum gleich hoch, man muss nur noch messen.", "Stab und Baum sind verschieden hoch. Gleich ist nur das Verhältnis."],
+      ["Dann sind die Dreiecke kongruent und haben dieselbe Fläche.", "Die Dreiecke sind nur ähnlich, das Baumdreieck ist viel größer."],
+    ];
+    steps.push(stepW(
+      "Thales soll gewartet haben, bis sein Stabschatten genauso lang war wie der Stab. Warum war das so schlau?",
+      [choiceM(rng, right, wr.map(([o]) => o), (option) => wr.find(([o]) => o === option)?.[1] ?? "", 4)],
+      "Was gilt dann für das Verhältnis Höhe zu Schatten beim Stab, und was folgt für jeden anderen Gegenstand?",
+      right,
+      [wl("Verhältnis 1", "Ist der Stabschatten so lang wie der Stab, ist Höhe : Schatten = 1. Bei jedem ähnlichen Dreieck gilt das auch. Man misst also nur noch den Schatten.")],
     ));
   } else if (level === 2) {
-    const P = pick(rng, [1.5, 1.6, 1.7, 1.8, 1.75]);
-    const ps = pick(rng, [2, 2.5, 3, 2.4]);
-    const turmS = pick(rng, [24, 30, 36, 42, 27]);
-    const turmH = P * turmS / ps;
-    steps.push(schaetzStep(rng, "Personenschatten", ps, "Turmschatten", turmS));
+    let H = 8, g = 5, w = 1.5;
+    for (let i = 0; i < 200; i++) {
+      H = pick(rng, [6, 7.5, 8, 9, 10, 12, 13.5, 15]);
+      w = pick(rng, [0.8, 1.2, 1.5, 2, 2.4, 3]);
+      g = cl((H - w) / r, 4);
+      if (w < H / 2 && g >= 3 && Math.abs(g * 10 - Math.round(g * 10)) < 1e-6) break;
+    }
+    if (Math.abs(g * 10 - Math.round(g * 10)) > 1e-6) { g = cl(Math.round(((H - w) / r) * 10) / 10); H = cl(g * r + w, 2); }
+    const full = cl(g + w / r, 4);
+    steps.push(vermute(`Ein Baum steht vor einer Hauswand. Sein Schatten läuft ${fd(g)} m über den Boden und noch ${fd(w)} m die Wand hoch. Ein ${fd(s)} m langer Stab wirft zur gleichen Zeit ${fd(t)} m Schatten. Was vermutest du über den Schatten ohne Wand?`, ["Der Bodenschatten wäre länger als die beiden Stücke zusammen", `Der Schatten wäre genau ${fd(cl(g + w))} m lang`, "Der Schatten wäre kürzer als die beiden Stücke zusammen"], 2, [wandBild(H, g, w)]));
     steps.push(stepW(
-      `Eine ${fd(P)} m große Person wirft einen ${fd(ps)} m langen Schatten. Zur gleichen Zeit wirft ein Turm einen ${fd(turmS)} m langen Schatten. Wie hoch ist der Turm? Runde auf Zehntel.`,
-      [text("Der Turm ist ", num(turmH, { round: 1, width: 5, unit: "m", mistakes: [{ value: cl(turmS * ps / P), message: `Prüfe die Reihenfolge: Bei der Person ist Höhe : Schatten = ${fd(P)} : ${fd(ps)}. Dasselbe Verhältnis gilt beim Turm.` }, { value: cl(P + turmS - ps), message: "Man addiert nicht. Man vergleicht Verhältnisse: Wie oft passt der Personenschatten in den Turmschatten?" }] }), " hoch.")],
-      `Der Turmschatten ist so viel mal länger als der Personenschatten. Wie oft passt ${fd(ps)} m in ${fd(turmS)} m?`,
-      `Höhe = ${fd(turmS)} : ${fd(ps)} · ${fd(P)} m ≈ ${r1(turmH)} m.`,
-      [wl("Ähnliche Dreiecke", "Person und Turm bilden mit ihren Schatten ähnliche Dreiecke.", `Höhe : Schatten = ${fd(P)} : ${fd(ps)}`), wl("Rechnen", "Teile den Turmschatten durch den Personenschatten und multipliziere mit der Personengröße.", `${fd(turmS)} : ${fd(ps)} · ${fd(P)} m ≈ ${r1(turmH)} m`)],
+      "Wie hoch ist der Baum? Runde auf Zehntel.",
+      [wandBild(H, g, w), text("h ≈ ", num(H, { round: 1, roundSlack: 1, width: 5, unit: "m", mistakes: [
+        { value: rd((g + w) * r, 1), message: "Das Wandstück ist kein Schatten am Boden. Rechne die beiden Teile getrennt." },
+        { value: rd(g * r, 1), message: "Du hast nur den Schatten am Boden benutzt. Was fehlt noch bis zur Spitze?" },
+      ] }))],
+      "Stell dir in Höhe der Wandschatten-Spitze eine waagerechte Linie zum Baum vor. Welche Teile der Höhe ergibt das?",
+      `h = ${fd(g)} m : ${fd(t)} m · ${fd(s)} m + ${fd(w)} m ≈ ${r1(H)} m.`,
+      [wl("Teilen", "Zeichne von der Schattenspitze an der Wand eine Waagerechte zum Baum. Unten bleibt ein Stück so hoch wie der Wandschatten."), wl("Oberes Stück", "Darüber liegt ein Dreieck, das zum Stabdreieck ähnlich ist. Sein Schatten ist der ganze Bodenschatten.", `${fd(g)} : ${fd(t)} · ${fd(s)} m ≈ ${r2(g * r)} m`), wl("Zusammen", "Das Wandstück kommt oben drauf.", `${r2(g * r)} m + ${fd(w)} m ≈ ${r1(H)} m`)],
     ));
-    steps[1].hintRetry = `Der Turmschatten ist ${fd(rd(turmS / ps, 2))} mal so lang wie der Personenschatten. Was folgt für die Höhe?`;
-    // Schritt 2: Schattenlänge zu gegebener Höhe
-    const hh = pick(rng, [6, 7.5, 9, 10.5, 12]);
-    const shadow = hh * t / s;
+    steps[1].hintMore = ["Zeichne vom Ende des Wandschattens eine Waagerechte zum Baum. Sie teilt die Höhe in zwei Teile.", "Das untere Teil ist so lang wie der Wandschatten. Das obere Teil berechnest du mit dem Bodenschatten."];
     steps.push(stepW(
-      `Ein Stab ist ${fd(s)} m lang und wirft einen ${fd(t)} m langen Schatten. Wie lang ist zur gleichen Zeit der Schatten eines ${fd(hh)} m hohen Mastes? Runde auf Zehntel.`,
-      [text("Der Schatten des Mastes ist ", num(shadow, { round: 1, width: 5, unit: "m" }), " lang.")],
-      `Wie oft passt die Stablänge ${fd(s)} m in die Masthöhe ${fd(hh)} m? Um denselben Faktor ist der Schatten des Mastes länger als der Stabschatten.`,
-      `Schatten = ${fd(hh)} : ${fd(s)} · ${fd(t)} m ≈ ${r1(shadow)} m.`,
-      [wl("Faktor", `Der Mast ist ${fd(rd(hh / s, 2))} mal so hoch wie der Stab.`, `${fd(hh)} : ${fd(s)} = ${fd(rd(hh / s, 2))}`), wl("Schatten", "Der Schatten ist um denselben Faktor länger.", `${fd(rd(hh / s, 2))} · ${fd(t)} m ≈ ${r1(shadow)} m`)],
+      "Und ohne Wand? Wie lang wäre der ganze Schatten am Boden? Runde auf Zehntel.",
+      [text("Schatten ≈ ", num(full, { round: 1, roundSlack: 1, width: 5, unit: "m", mistakes: [{ value: rd(g + w, 1), message: "An der Wand zählt die Strecke anders als am Boden. Welcher Bodenschatten gehört zu diesem Höhenstück?" }] }))],
+      "Die Höhe kennst du jetzt. Wie oft passt der Stab in den Baum?",
+      `Ohne Wand ≈ ${r1(full)} m, also kürzer als ${fd(cl(g + w))} m.`,
+      [wl("Schatten", "Schatten und Höhe wachsen mit demselben Faktor.", `${r2(H)} : ${fd(s)} · ${fd(t)} m ≈ ${r1(full)} m`)],
     ));
   } else {
-    const tL = t - 0.05, tH = t + 0.05;
-    const hMin = s * T / tH, hMax = s * T / tL;
+    const [a, l] = pick(rng, [[230, 65], [230, 85], [215, 70], [105, 40], [190, 55], [146, 45], [220, 90], [96, 36]] as const);
+    const st = pick(rng, [{ s: 2, t: 2.5 }, { s: 1.5, t: 2 }, { s: 2, t: 3 }, { s: 1, t: 1.5 }, { s: 1.6, t: 2 }]);
+    const h = cl(((a / 2 + l) * st.s) / st.t, 4);
+    const ohne = cl((l * st.s) / st.t, 4);
+    steps.push(vermute(`Eine Pyramide hat eine ${fd(a)} m lange Seite. Ihr Schatten reicht ${fd(l)} m hinter die Kante. Ein ${fd(st.s)} m langer Stab wirft ${fd(st.t)} m Schatten. Mit den ${fd(l)} m allein käme man auf ${fd(Math.round(ohne))} m Höhe. Was vermutest du?`, ["Die Pyramide ist etwa so hoch", "Sie ist viel höher", "Sie ist niedriger"], 1, [pyramidenBild(a, l, h)]));
     steps.push(stepW(
-      `Ein Stab ist ${fd(s)} m lang und wirft einen ${fd(t)} m langen Schatten. Ein Baum wirft zur gleichen Zeit einen ${fd(T)} m langen Schatten. Wie hoch ist der Baum?`,
-      [text("Der Baum ist ", num(Hn, { width: 4, unit: "m" }), " hoch.")],
-      `Wie oft passt der Stabschatten in den Baumschatten? Die Höhe wächst mit demselben Faktor.`,
-      `Höhe = ${fd(T)} : ${fd(t)} · ${fd(s)} = ${fd(Hn)} m.`,
-      [wl("Ähnliche Dreiecke", "Stab und Baum bilden mit ihren Schatten ähnliche Dreiecke.", `Höhe : Schatten = ${fd(s)} : ${fd(t)}`), wl("Rechnen", "Faktor mal Stablänge.", `${fd(T)} : ${fd(t)} · ${fd(s)} = ${fd(Hn)} m`)],
+      "Wie hoch ist die Pyramide? Runde auf Zehntel.",
+      [pyramidenBild(a, l, h), text("h ≈ ", num(h, { round: 1, roundSlack: 1, width: 5, unit: "m", mistakes: [
+        { value: rd(ohne, 1), message: "Die Höhe steht mitten in der Pyramide, nicht an der Kante. Wie weit reicht der Schatten von dort?" },
+        { value: rd(((a + l) * st.s) / st.t, 1), message: "Du hast die ganze Seite dazugezählt. Die Spitze liegt über der Mitte." },
+      ] }))],
+      "Wo steht die Spitze senkrecht über dem Boden? Von dort aus zählt der Schatten.",
+      `h = (${fd(a / 2)} m + ${fd(l)} m) · ${fd(st.s)} : ${fd(st.t)} ≈ ${r1(h)} m.`,
+      [wl("Halbe Seite", "Die Spitze liegt über der Mitte der Grundfläche.", `${fd(a)} m : 2 + ${fd(l)} m = ${fd(a / 2 + l)} m`), wl("Ähnliche Dreiecke", "Dieser Schatten gehört zur ganzen Höhe.", `h = ${fd(a / 2 + l)} m : ${fd(st.t)} · ${fd(st.s)} ≈ ${r1(h)} m`)],
     ));
+    steps[1].hintMore = ["Die Höhe geht von der Spitze senkrecht nach unten in die Mitte der Grundfläche.", "Der Schatten von der Höhe aus ist die halbe Seite plus das Stück hinter der Kante."];
+    const dStab = (((a / 2 + l) * st.s) / (st.t - 0.05)) - h;
+    const dPyr = (1 * st.s) / st.t;
+    const schlimm = "Die 5 cm am Stab, denn sie sind ein großer Teil des kurzen Schattens.";
+    const andere: [string, string][] = [
+      ["Der 1 m an der Pyramide, denn 1 m ist 20-mal so lang wie 5 cm.", "Vergleiche deine beiden Fehler in der Höhe."],
+      ["Beide sind gleich schlimm, denn beides sind nur kleine Messfehler.", "Deine beiden Fehler in der Höhe sind nicht gleich groß."],
+      ["Der 1 m an der Pyramide, denn dort ist auch die Höhe viel größer.", "Vergleiche deine beiden Ergebnisse. Welche Höhe ändert sich stärker?"],
+    ];
     steps.push(stepW(
-      `Ein Stab ist ${fd(s)} m lang und wirft einen ${fd(t)} m langen Schatten. Ein Baum wirft zur gleichen Zeit einen ${fd(T)} m langen Schatten. Den Stabschatten hast du mit einer Genauigkeit von 5 cm gemessen. Er kann also zwischen ${fd(cl(tL))} m und ${fd(cl(tH))} m lang sein. Zwischen welchen Höhen liegt der Baum? Runde auf Zehntel.`,
-      [text("Mindestens ", num(hMin, { round: 1, width: 5, unit: "m" })), text("Höchstens ", num(hMax, { round: 1, width: 5, unit: "m" }))],
-      "Ein längerer Stabschatten gibt eine kleinere Baumhöhe. Welche Schattenlänge gehört zur kleinsten Höhe?",
-      `Mindestens ${r1(hMin)} m, höchstens ${r1(hMax)} m.`,
-      [wl("Kleinste Höhe", `Der längste Stabschatten (${fd(cl(tH))} m) ergibt die kleinste Höhe.`, `${fd(T)} : ${fd(cl(tH))} · ${fd(s)} ≈ ${r1(hMin)} m`), wl("Größte Höhe", `Der kürzeste Stabschatten (${fd(cl(tL))} m) ergibt die größte Höhe.`, `${fd(T)} : ${fd(cl(tL))} · ${fd(s)} ≈ ${r1(hMax)} m`)],
-    ));
-    const dStab = s * T / (t - 0.05) - Hn;
-    const dBaum = r * 0.05;
-    steps.push(stepW(
-      `Jetzt vergleichst du die Messfehler. Wie viel Meter ändert sich die berechnete Baumhöhe höchstens, wenn nur der Stabschatten um 5 cm zu kurz gemessen wurde, und wie viel, wenn nur der Baumschatten um 5 cm zu lang gemessen wurde? Runde auf Hundertstel.`,
-      [text("Fehler am Stabschatten ", num(dStab, { round: 2, roundSlack: 1, width: 5, unit: "m" })), text("Fehler am Baumschatten ", num(dBaum, { round: 2, roundSlack: 1, width: 5, unit: "m" }))],
-      "Rechne die Höhe noch einmal mit dem veränderten Schatten und vergleiche mit der ersten Höhe.",
-      `Stabschatten: ${r2(dStab)} m, Baumschatten: ${r2(dBaum)} m. Der Fehler am kurzen Stabschatten wirkt stärker.`,
-      [wl("Fehler am Stabschatten", `Mit ${fd(cl(t - 0.05))} m statt ${fd(t)} m ergibt sich eine neue Höhe.`, `${fd(T)} : ${fd(cl(t - 0.05))} · ${fd(s)} − ${fd(Hn)} ≈ ${r2(dStab)} m`), wl("Fehler am Baumschatten", `Die Höhe wächst mit dem Faktor ${fd(rd(r, 3))}.`, `0,05 · ${fd(rd(r, 3))} ≈ ${r2(dBaum)} m`), wl("Vergleich", "Fünf Zentimeter wirken beim kurzen Stabschatten viel stärker, weil sie dort ein größerer Anteil sind.")],
+      "Welcher Messfehler ist schlimmer? Berechne, um wie viel sich die Höhe ändert, wenn der Stabschatten 5 cm zu kurz gemessen wird, und wie viel, wenn der Pyramidenschatten 1 m zu lang gemessen wird. Runde auf Zehntel und entscheide.",
+      [text("Fehler am Stabschatten ≈ ", num(dStab, { round: 1, roundSlack: 1, width: 5, unit: "m" })), text("Fehler am Pyramidenschatten ≈ ", num(dPyr, { round: 1, roundSlack: 1, width: 5, unit: "m" })), choiceM(rng, schlimm, andere.map(([o]) => o), (option) => andere.find(([o]) => o === option)?.[1] ?? "", 4)],
+      "Rechne die Höhe einmal mit dem falschen Wert neu und vergleiche.",
+      `Stabschatten etwa ${r1(dStab)} m, Pyramidenschatten etwa ${r1(dPyr)} m. Der Fehler am Stab ist schlimmer.`,
+      [wl("Stabschatten zu kurz", `Mit ${fd(cl(st.t - 0.05))} m statt ${fd(st.t)} m.`, `${fd(a / 2 + l)} : ${fd(cl(st.t - 0.05))} · ${fd(st.s)} m − ${r2(h)} m ≈ ${r2(dStab)} m`), wl("Pyramidenschatten zu lang", "Ein Meter mehr Schatten.", `1 m : ${fd(st.t)} · ${fd(st.s)} ≈ ${r2(dPyr)} m`), wl("Vergleich", "Der kleine Fehler am kurzen Stab wirkt viel stärker als ein ganzer Meter am langen Schatten.")],
     ));
   }
-  if (level === 3) steps.shift();
   return { steps };
 }
 
@@ -144,6 +180,28 @@ const DIN: { name: string; l: number; b: number }[] = [
   { name: "A2", l: 59.4, b: 42 }, { name: "A3", l: 42, b: 29.7 }, { name: "A4", l: 29.7, b: 21 }, { name: "A5", l: 21, b: 14.85 }, { name: "A6", l: 14.85, b: 10.5 },
 ];
 
+/** Blätter mit gemeinsamer Ecke unten links und der Diagonale des größten DIN-Blatts */
+function eckeBild(sheets: { name: string; l: number; b: number; kurz?: string }[]): Content {
+  const max = Math.max(...sheets.map((x) => x.l));
+  const k = 11 / max;
+  const items: SketchItem[] = sheets.map((x): SketchItem => ({ k: "rect", at: [1, 1], w: x.l * k, h: x.b * k }));
+  // Namen nebeneinander versetzt, damit sie sich bei fast gleich großen Blättern nicht überdecken
+  [...sheets].sort((x, y) => x.l - y.l).forEach((x, i) => items.push({ k: "text", at: [1.5 + i * 1.3, 1 + x.b * k + 0.35], text: x.kurz ?? x.name.replace("Blatt ", "") }));
+  items.push({ k: "line", from: [1, 1], to: [1 + 11, 1 + 11 / Math.SQRT2], dashed: true, color: "coral" });
+  return skizze(13.5, 11 / Math.SQRT2 + 2.5, items, "Blätter Ecke auf Ecke gelegt, dazu eine Diagonale");
+}
+
+/** Faltbild: ganzes Blatt mit Faltlinie, daneben das halbe Blatt (gedreht) */
+function faltBild(l: number, b: number, lLabel: string, bLabel: string): Content {
+  const k = 8 / l;
+  return skizze(8 + l * k / 2 + 8, 8 * 0.75 + 3, [
+    { k: "rect", at: [1, 1], w: l * k, h: b * k, fill: true, sideLabels: [lLabel, null, null, bLabel] },
+    { k: "line", from: [1 + (l * k) / 2, 1], to: [1 + (l * k) / 2, 1 + b * k], dashed: true, color: "coral", label: "Falz" },
+    { k: "rect", at: [l * k + 4, 1], w: b * k, h: (l * k) / 2, fill: "accent" },
+    { k: "text", at: [l * k + 4 + (b * k) / 2, 0.4], text: "halbes Blatt" },
+  ], "Ein Blatt, in der Mitte gefaltet, daneben das halbe Blatt");
+}
+
 function din(level: Level, rng: Rng) {
   const steps: Step[] = [];
   const mm = rng() < 0.5;
@@ -151,103 +209,111 @@ function din(level: Level, rng: Rng) {
   const un = mm ? "mm" : "cm";
   const v = (x: number) => fd(cl(x * sc));
   if (level === 1) {
-    // zwei DIN-Blätter und zwei Fremdformate (eines mit fast gleichem Verhältnis): Welche sind ähnlich?
-    const two = sample(rng, DIN, 2);
-    const fremdPool = [{ name: "Schulheft", l: 29.7, b: 21.3 }, { name: "Heftumschlag", l: 30, b: 21 }, { name: "Foto", l: 15, b: 10 }, { name: "Postkarte", l: 15, b: 10.5 }, { name: "Plakat", l: 80, b: 60 }, { name: "Karteikarte", l: 21, b: 14.8 }];
-    const near = pick(rng, fremdPool.filter((f) => Math.abs(f.l / f.b - Math.SQRT2) < 0.04 && Math.abs(rd(f.l / f.b, 2) - 1.41) > 0.005));
+    // immer das ganze und das halbe A4-Blatt, dazu zwei fremde Blätter: ein knapp danebenliegendes und ein klar anderes
+    const fremdPool = [{ l: 29.7, b: 21.3 }, { l: 30, b: 21 }, { l: 14, b: 10 }, { l: 23, b: 16 }, { l: 15, b: 10.5 }, { l: 15, b: 10 }, { l: 80, b: 60 }, { l: 20, b: 15 }, { l: 16, b: 9 }, { l: 24, b: 20 }];
+    // knapp daneben: beim Falten muss sich das gerundete Verhältnis sichtbar ändern und darf nicht 1,41 werden
+    const near = pick(rng, fremdPool.filter((f) => {
+      const q = f.l / f.b;
+      return Math.abs(q - Math.SQRT2) < 0.04 && rd(q, 2) !== 1.41 && rd(2 / q, 2) !== 1.41 && rd(2 / q, 2) !== rd(q, 2);
+    }));
     const far = pick(rng, fremdPool.filter((f) => Math.abs(f.l / f.b - Math.SQRT2) > 0.07));
-    const rows = shuffle(rng, [...two, near, far]);
+    const ganz = { name: "ganzes Blatt", kurz: "ganz", l: 29.7, b: 21 };
+    const halb = { name: "halbes Blatt", kurz: "halb", l: 21, b: 14.85 };
+    const [f1, f2] = shuffle(rng, [near, far]);
+    const b1 = { ...f1, name: "Blatt 1", kurz: "1" };
+    const b2 = { ...f2, name: "Blatt 2", kurz: "2" };
+    const rows = [ganz, halb, b1, b2];
+    const nearRow = f1 === near ? b1 : b2;
+    const farRow = f1 === near ? b2 : b1;
+    steps.push(vermute(`Ein A4-Blatt wird in der Mitte gefaltet. Hat das halbe Blatt die gleiche Form wie das ganze?`, ["Ja, genau die gleiche Form", "Nein, es ist etwas breiter", "Nein, es ist etwas länger"], 0, [faltBild(29.7, 21, "29,7 cm", "21 cm")]));
     steps.push(stepW(
-      "Berechne bei jedem Blatt, wie oft die Breite in die Länge passt (Länge : Breite). Runde auf Hundertstel.",
+      "Prüfe es: Berechne bei jedem Blatt Länge : Breite. Vorn stehen das ganze und das halbe A4-Blatt, dazu zwei andere Blätter. Runde auf Hundertstel.",
       [table(["Blatt", "Länge", "Breite", "Länge : Breite"], rows.map((f) => [f.name, `${v(f.l)} ${un}`, `${v(f.b)} ${un}`, num(f.l / f.b, { round: 2, width: 4, mistakes: [{ value: cl(f.b / f.l), message: "Du hast Breite durch Länge gerechnet. Gesucht ist Länge : Breite." }] })]))],
-      "Die Länge ist die größere Zahl. Teile sie durch die Breite und runde das Ergebnis auf zwei Stellen nach dem Komma.",
+      "Die Länge ist die größere Zahl.",
       rows.map((f) => `${f.name} ergibt ${fd(rd(f.l / f.b, 2))}`).join("; "),
       rows.map((f) => wl(f.name, "Teile die Länge durch die Breite.", `${v(f.l)} : ${v(f.b)} ≈ ${fd(rd(f.l / f.b, 2))}`)),
     ));
     steps.push(stepW(
-      `Zwei Blätter sind ähnlich, wenn ihre Seitenverhältnisse gleich sind. Welche Blätter aus der Tabelle sind zueinander ähnlich? Wähle alle aus.`,
-      [multiChoiceM(rng, two.map((f) => f.name), [near.name, far.name], (_option, isCorrect) => isCorrect
-        ? "Vergleiche das Verhältnis dieses Blatts mit den anderen Blättern aus der Tabelle. Welche Zahlen sind genau gleich?"
-        : "Vergleiche das Verhältnis dieses Blatts genau mit den anderen. Sind die Zahlen wirklich gleich oder nur ähnlich groß?")],
-      "Ähnliche Figuren haben dasselbe Verhältnis von Länge zu Breite. Welche Zahlen in deiner Tabelle sind gleich?",
-      `Ähnlich sind ${two.map((f) => f.name).join(" und ")}.`,
-      [wl("Verhältnisse vergleichen", "Zwei Blätter mit demselben Verhältnis sind ähnlich.", ...rows.map((f) => `${f.name} hat ${fd(rd(f.l / f.b, 2))}`))],
+      "Zwei Blätter sind ähnlich, wenn ihre Verhältnisse gleich sind. Welche Blätter aus deiner Tabelle sind zueinander ähnlich? Wähle alle aus.",
+      [eckeBild([ganz, halb, nearRow]), multiChoiceM(rng, [ganz.name, halb.name], [nearRow.name, farRow.name], (_option, isCorrect) => (isCorrect
+        ? "Vergleiche das Verhältnis dieses Blatts mit den anderen. Welche Zahlen sind gleich?"
+        : "Sind die Verhältnisse wirklich gleich oder nur ähnlich groß? Schau auf die Ecke an der Diagonale."))],
+      "Liegen die Blätter Ecke auf Ecke, haben ähnliche Blätter ihre andere Ecke auf derselben Diagonale.",
+      `Ähnlich sind ${ganz.name} und ${halb.name}. Beim Halbieren bleibt die Form von A4 erhalten.`,
+      [wl("Verhältnisse vergleichen", "Zwei Blätter mit demselben Verhältnis sind ähnlich. Ihre Ecken liegen auf einer Diagonale.", ...rows.map((f) => `${f.name} hat ${fd(rd(f.l / f.b, 2))}`))],
+    ));
+    // Gegenprobe: bei einem fast gleichen Blatt ändert das Falten die Form
+    const hl = nearRow.b;
+    const hb = cl(nearRow.l / 2);
+    steps.push(stepW(
+      `Ist das bei jedem Blatt so? ${nearRow.name} sieht fast aus wie A4. Falte auch dieses Blatt in der Mitte. Wie lang und breit ist die Hälfte, und was ergibt Länge : Breite? Runde auf Hundertstel und vergleiche mit vorher.`,
+      [
+        text("Länge ", num(hl * sc, { width: 4, unit: un, decimal: true, mistakes: [{ value: cl(hb * sc), message: "Die Länge ist die längere Seite der Hälfte." }] })),
+        text("Breite ", num(cl(hb * sc), { width: 4, unit: un, decimal: true })),
+        text("Länge : Breite ≈ ", num(hl / hb, { round: 2, width: 4, mistakes: [{ value: cl(nearRow.l / nearRow.b), message: "Das ist das Verhältnis vor dem Falten. Rechne mit den Seiten der Hälfte." }] })),
+      ],
+      "Welche Seite wird beim Falten halbiert, und welche bleibt?",
+      `Vorher ${fd(rd(nearRow.l / nearRow.b, 2))}, nachher ${fd(rd(hl / hb, 2))}. Die Form ändert sich.`,
+      [wl("Hälfte", "Die lange Seite wird halbiert. Die kurze Seite ist jetzt die längere.", `${v(nearRow.l)} ${un} : 2 = ${fd(cl(hb * sc))} ${un}`), wl("Verhältnis", "Länge durch Breite.", `${v(hl)} : ${fd(cl(hb * sc))} ≈ ${fd(rd(hl / hb, 2))}`), wl("Aha", "Fast wie A4 reicht nicht. Nur wenn das Verhältnis genau passt, bleibt die Form beim Falten gleich.")],
     ));
   } else if (level === 2) {
-    const f = pick(rng, DIN.slice(0, 4));
-    const half = { l: f.b, b: f.l / 2 };
-    const how = pick(rng, ["Faltest du ein", "Schneidest du ein", "Halbierst du ein"]);
+    const B = pick(rng, [8, 9, 10, 11, 12, 14, 15, 16, 18, 20, 21, 22, 24, 25, 26, 28, 30, 32, 35, 36, 40, 45, 50, 60]);
+    const L = B * Math.SQRT2;
+    steps.push(vermute(`Ein Blatt ist ${B} cm breit. Wie lang muss es sein, damit das halbe Blatt dieselbe Form hat wie das ganze?`, [`${fd(cl(1.5 * B))} cm, also 1,5-mal so lang`, `${fd(2 * B)} cm, also doppelt so lang`, `weniger als ${fd(cl(1.5 * B))} cm, also weniger als 1,5-mal so lang`], 2, [faltBild(cl(1.45 * B), B, "?", `${B} cm`)]));
+    const tries = [cl(1.25 * B), cl(1.5 * B)];
+    const lage = `zwischen ${fd(tries[0])} cm und ${fd(tries[1])} cm`;
+    const daneben: [string, string][] = [
+      [`kürzer als ${fd(tries[0])} cm`, "Schau, welches Blatt bei deinen Proben das größere Verhältnis hat. Was ändert sich von Probe zu Probe?"],
+      [`länger als ${fd(tries[1])} cm`, "Bei noch längerem Blatt: Werden sich die Verhältnisse ähnlicher oder verschiedener?"],
+    ];
     steps.push(stepW(
-      `${how} ${f.name}-Blatt (${v(f.l)} ${un} × ${v(f.b)} ${un}) in der Mitte${how.startsWith("Falt") ? "" : " quer durch"}, entsteht das nächste Format. Das halbe Blatt hat die Seiten ${v(half.l)} ${un} und ${v(half.b)} ${un}. Rechne bei beiden Blättern Länge : Breite aus. Runde auf Hundertstel.`,
-      [text("Ganzes Blatt ≈ ", num(f.l / f.b, { round: 2, width: 4 })), text("Halbes Blatt ≈ ", num(half.l / half.b, { round: 2, width: 4 }))],
-      "Teile bei jedem Blatt die längere Seite durch die kürzere.",
-      `${v(f.l)} : ${v(f.b)} ≈ ${fd(rd(f.l / f.b, 2))} und ${v(half.l)} : ${v(half.b)} ≈ ${fd(rd(half.l / half.b, 2))}.`,
-      [wl("Beide Verhältnisse", "Länge durch Breite, jeweils mit dem Taschenrechner.", `${v(f.l)} : ${v(f.b)} ≈ ${fd(rd(f.l / f.b, 2))}`, `${v(half.l)} : ${v(half.b)} ≈ ${fd(rd(half.l / half.b, 2))}`), wl("Vergleich", "Beide Zahlen sind gleich. Das halbe Blatt ist ähnlich zum ganzen.")],
+      "Probiere zwei Längen. Berechne Länge : Breite beim ganzen und beim halben Blatt. Die lange Seite steht immer vorn. Runde auf Hundertstel. Wo muss dann die passende Länge liegen?",
+      [table(["Länge", "ganzes Blatt", "halbes Blatt"], tries.map((l) => {
+        const h = l / 2;
+        return [`${fd(l)} cm`, num(l / B, { round: 2, width: 4 }), num(Math.max(h, B) / Math.min(h, B), { round: 2, width: 4, mistakes: [{ value: h / B, message: "Die längere Seite steht vorn. Welche ist beim halben Blatt die längere?" }] })];
+      })), choiceM(rng, lage, daneben.map(([o]) => o), (option) => daneben.find(([o]) => o === option)?.[1] ?? "", 3)],
+      `Das halbe Blatt hat die Seiten ${B} cm und die halbe Länge.`,
+      `Bei der kürzeren Länge hat das halbe Blatt das größere Verhältnis, bei der längeren das ganze. Die passende Länge liegt ${lage}.`,
+      tries.map((l) => wl(`Länge ${fd(l)} cm`, "Ganzes und halbes Blatt vergleichen.", `${fd(l)} : ${B} ≈ ${fd(rd(l / B, 2))}`, `${fd(Math.max(l / 2, B))} : ${fd(Math.min(l / 2, B))} ≈ ${fd(rd(Math.max(l / 2, B) / Math.min(l / 2, B), 2))}`)),
     ));
-    const right = "L : B = B : (L : 2)";
-    const wr = ["L : B = (L : 2) : B", "L : B = (B : 2) : (L : 2)", "L : B = 2"];
     steps.push(stepW(
-      "Das halbe Blatt soll zum ganzen Blatt ähnlich sein. Dann müssen die Seitenverhältnisse gleich sein. Welche Gleichung drückt das aus? L ist die Länge, B die Breite.",
-      [choiceM(rng, right, wr, (option) => option === wr[0]
-        ? `Beim halben Blatt ist die Länge B und die Breite L : 2. Prüfe mit ${f.name}: ${v(f.l / 2)} : ${v(f.b)} ≈ ${fd(rd(f.l / 2 / f.b, 2))}, aber das Verhältnis des ganzen Blatts ist ${fd(rd(f.l / f.b, 2))}.`
-        : option === wr[2]
-          ? `Prüfe mit ${f.name}: ${v(f.l)} : ${v(f.b)} ≈ ${fd(rd(f.l / f.b, 2))}, das ist nicht 2.`
-          : `Prüfe mit ${f.name}: ${v(f.b / 2)} : ${v(f.l / 2)} ≈ ${fd(rd(f.b / f.l, 2))}, aber das ganze Blatt hat das Verhältnis ${fd(rd(f.l / f.b, 2))}.`, 4)],
-      "Beim Falten wird die Länge halbiert. Welche Seite ist beim halben Blatt die längere, welche die kürzere?",
-      right,
-      [wl("Halbes Blatt", "Die längere Seite des halben Blatts ist B, die kürzere ist L : 2."), wl("Gleiche Verhältnisse", "Das ganze Blatt hat das Verhältnis L : B, das halbe Blatt das Verhältnis B : (L : 2). Beide sind gleich.", right)],
+      "Jetzt finde die Länge, bei der beide Verhältnisse gleich sind. Runde auf Zehntel. Welche Wurzel steckt darin?",
+      [text("Länge ≈ ", num(L, { round: 1, roundSlack: 1, width: 5, unit: "cm", mistakes: [{ value: cl(1.5 * B), message: "Die Verhältnisse deiner Probe waren verschieden. Die richtige Länge liegt etwas darunter." }] })), text("Also ist L : B die Wurzel aus ", num(2, { width: 2 }), ".")],
+      "Die beiden Verhältnisse gehen auf einen Schlag ineinander über. Schreibe die Gleichung L : B = B : (L : 2) auf und löse nach L.",
+      `L = ${B} cm · √2 ≈ ${r1(L)} cm.`,
+      [wl("Gleichung", "Ganzes und halbes Blatt sollen dasselbe Verhältnis haben.", `L : ${B} = ${B} : (L : 2)`), wl("Umformen", "Über Kreuz malnehmen.", `L² = 2 · ${B}² = ${2 * B * B}`), wl("Wurzel", "Ziehe die Wurzel.", `L = √${2 * B * B} ≈ ${r1(L)} cm`, "L : B = √2 ≈ 1,41")],
     ));
-    const rightQ = "L² = 2 · B²";
-    const wq = ["L = 2 · B", "L² = B² : 2", "L = B²"];
-    steps.push(stepW(
-      "Aus L : B = B : (L : 2) soll eine Gleichung ohne Brüche werden. Multipliziere beide Seiten kreuzweise. Welche Gleichung folgt?",
-      [choiceM(rng, rightQ, wq, (option) => option === wq[0]
-        ? `Prüfe mit ${f.name}: ${v(f.l)} ist nicht das Doppelte von ${v(f.b)}.`
-        : option === wq[1]
-          ? `Prüfe mit ${f.name}: ${v(f.l)}² ist nicht die Hälfte von ${v(f.b)}², sondern etwa das Doppelte.`
-          : `Prüfe mit ${f.name}: ${v(f.b)}² ist etwas ganz anderes als ${v(f.l)}.`, 4)],
-      "Kreuzweise malnehmen heißt: Zähler links mal Nenner rechts gleich Zähler rechts mal Nenner links.",
-      `${rightQ}, also L : B = √2.`,
-      [wl("Kreuzweise multiplizieren", "L · (L : 2) = B · B.", "L² : 2 = B²"), wl("Umformen", "Multipliziere beide Seiten mit 2.", "L² = 2 · B²"), wl("Folgerung", "Teilt man durch B², erhält man (L : B)² = 2, also L : B = √2 ≈ 1,41. Das ist die Verbindung zu den Wurzeln.")],
-    ));
+    steps[2].hintMore = ["Teste Längen zwischen 1,4 mal und 1,5 mal der Breite.", "Beim ganzen Blatt ist es L : B, beim halben B : (L : 2). Setze beide gleich."];
   } else {
-    const nA = pick(rng, [0, 1, 2, 3, 4]);
-    const inCm = rng() < 0.5;
-    const area = inCm ? 10000 / 2 ** nA : 1 / 2 ** nA;
-    const areaT = fd(area);
-    const U = inCm ? "cm" : "m";
-    const dig = inCm ? 1 : 3;
-    const what = pick(rng, ["Ein Blatt", "Ein Plakat", "Eine Zeichenplatte"]);
-    const eqRight = `√2 · B · B = ${areaT}`;
-    const eqWrong = [`√2 · B = ${areaT}`, `B · B = √2 · ${areaT}`, `2 · B · B = ${areaT}`];
+    const n = pick(rng, [2, 3, 4, 5, 6]);
+    const gsm = pick(rng, [80, 90, 120, 160]);
+    const mass = cl(gsm / 2 ** n, 4);
+    // als Lösung gezeigt wird die Schätzung, die am nächsten liegt
+    const abstand = [1, 5, 20, 100].map((o) => Math.abs(Math.log(mass / o)));
+    const naechste = abstand.indexOf(Math.min(...abstand));
+    steps.push(vermute(`Ein A0-Blatt hat genau 1 m² Fläche. Jedes nächste Format ist die Hälfte. 1 m² des Papiers wiegt ${gsm} g. Schätze, wie viel ein A${n}-Blatt wiegt.`, ["etwa 1 g", "etwa 5 g", "etwa 20 g", "etwa 100 g"], naechste, [eckeBild(DIN.slice(0, 4))]));
     steps.push(stepW(
-      `${what} im Format A${nA} hat den Flächeninhalt ${areaT} ${U}². Die Länge ist √2 mal so groß wie die Breite B. Welche Gleichung stimmt?`,
-      [choiceM(rng, eqRight, eqWrong, (option) => option === eqWrong[0]
-        ? "Die Fläche ist Länge mal Breite. Hier steht nur ein Faktor B."
-        : option === eqWrong[1]
-          ? "Die Länge ist √2 · B. Das Produkt Länge mal Breite ist die Fläche, nicht umgekehrt."
-          : "Die Länge ist √2 mal die Breite, nicht 2 mal.", 4)],
-      "Fläche gleich Länge mal Breite. Wie lang ist die Länge, wenn die Breite B ist?",
-      eqRight,
-      [wl("Fläche aufstellen", "Länge mal Breite ist die Fläche. Die Länge ist √2 · B.", eqRight)],
+      `Jetzt ohne Waage. Wie viel wiegt ein A${n}-Blatt? Runde auf Zehntel.`,
+      [text("Masse ≈ ", num(mass, { round: 1, width: 5, unit: "g", mistakes: [{ value: rd(gsm / (2 * n), 1), message: "Jedes Format halbiert die Fläche. Du halbierst also mehrmals hintereinander, nicht durch 2 · n." }] }))],
+      "Wie oft musst du A0 halbieren, bis du beim Format bist?",
+      `A${n} ist 1/${2 ** n} m² groß, also ${r1(mass)} g.`,
+      [wl("Fläche", `A${n} entsteht durch ${n}-mal Halbieren.`, `1 m² : ${2 ** n} = 1/${2 ** n} m²`), wl("Masse", "Masse je Quadratmeter teilen.", `${gsm} g : ${2 ** n} ≈ ${r1(mass)} g`)],
     ));
-    const B = Math.sqrt(area / Math.SQRT2);
-    const dd = (x: number) => fd(rd(x, dig));
-    const roundWord = inCm ? "Zehntel" : "Tausendstel";
+    const B0 = Math.sqrt(10000 / Math.SQRT2);
     steps.push(stepW(
-      `Löse die Gleichung ${eqRight} nach B. Runde auf ${roundWord}.`,
-      [text("B ≈ ", num(B, { round: dig, width: 5, unit: U }))],
-      `Löse erst nach B² auf. Dann ziehst du die Wurzel.`,
-      `B² = ${areaT} : √2 ≈ ${fd(rd(area / Math.SQRT2, 4))} und B ≈ ${dd(B)} ${U}.`,
-      [wl("Nach B² auflösen", "Teile durch √2.", `B² = ${areaT} : √2 ≈ ${fd(rd(area / Math.SQRT2, 4))}`), wl("Wurzel ziehen", "Ziehe die Wurzel.", `B = √${fd(rd(area / Math.SQRT2, 4))} ≈ ${dd(B)} ${U}`)],
+      "Und die Seiten von A0? Die Länge ist √2 mal die Breite, die Fläche 10 000 cm². Runde auf Zehntel.",
+      [text("Breite ≈ ", num(B0, { round: 1, width: 5, unit: "cm" })), text("Länge ≈ ", num(B0 * Math.SQRT2, { round: 1, roundSlack: 1, width: 5, unit: "cm" }))],
+      "Länge mal Breite ist die Fläche. Setze Länge = √2 · B ein.",
+      `B ≈ ${r1(B0)} cm, L ≈ ${r1(B0 * Math.SQRT2)} cm.`,
+      [wl("Gleichung", "Länge mal Breite gleich Fläche.", "√2 · B · B = 10 000"), wl("Breite", "Nach B auflösen.", `B = √(10 000 : √2) ≈ ${r1(B0)} cm`), wl("Länge", "Mal √2.", `L = √2 · ${r1(B0)} cm ≈ ${r1(B0 * Math.SQRT2)} cm`)],
     ));
-    steps[1].hintRetry = `Teile ${areaT} durch 1,414. Aus welcher Zahl ziehst du dann die Wurzel?`;
+    const Lq = B0 * Math.SQRT2 / 4;
     steps.push(stepW(
-      `Wie lang ist das Format A${nA}? Rechne mit der Länge L = √2 · B. Runde auf ${roundWord}.`,
-      [text("L ≈ ", num(Math.SQRT2 * B, { round: dig, roundSlack: 1, width: 5, unit: U }))],
-      `Multipliziere deine Breite (etwa ${dd(B)} ${U}) mit √2.`,
-      `L = √2 · ${dd(B)} ${U} ≈ ${dd(Math.SQRT2 * B)} ${U}.`,
-      [wl("Länge", "Länge gleich √2 mal Breite.", `L = 1,414 · ${dd(B)} ${U} ≈ ${dd(Math.SQRT2 * B)} ${U}`), wl("Probe", `Länge mal Breite muss ${areaT} ${U}² ergeben.`, `${dd(Math.SQRT2 * B)} ${U} · ${dd(B)} ${U} ≈ ${areaT} ${U}²`)],
+      "Wie lang ist A4? Rechne, ohne jedes Format einzeln auszurechnen. Runde auf Zehntel.",
+      [text("Länge von A4 ≈ ", num(Lq, { round: 1, roundSlack: 1, width: 5, unit: "cm", mistakes: [{ value: rd((B0 * Math.SQRT2) / 16, 1), message: "A4 ist 4-mal halbiert, die Längen schrumpfen aber nur auf ein Viertel." }] }))],
+      "Von A0 bis A4 sind es vier Halbierungen. Was passiert bei zweien mit jeder Seite?",
+      `A4 ist ≈ ${r1(Lq)} cm lang.`,
+      [wl("Zweimal halbieren", "Bei zwei Halbierungen wird die Form gleich und jede Seite halb so lang."), wl("Vier Halbierungen", "Zweimal dieses Paar.", `${r1(B0 * Math.SQRT2)} cm : 4 ≈ ${r1(Lq)} cm`)],
     ));
   }
   return { steps };
@@ -256,108 +322,106 @@ function din(level: Level, rng: Rng) {
 // ===========================================================================
 // knobel-aehn-gulliver: Gulliver in Liliput
 
+/** Würfel aus kleinen Würfeln */
+function stapel(k: number): Content {
+  const cells: [number, number, number][] = [];
+  for (let x = 0; x < k; x++) for (let y = 0; y < k; y++) for (let z = 0; z < k; z++) cells.push([x, y, z]);
+  return { t: "solid3d", parts: [{ shape: "cubes", cells }], rotatable: true, keyAs: [], alt: `Würfel aus ${k} mal ${k} mal ${k} kleinen Würfeln` };
+}
+
 function gulliver(level: Level, rng: Rng) {
   const steps: Step[] = [];
-  const ks = level === 1 ? [2, 3, 4, 5, 6, 7] : [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15];
-  const k = pick(rng, ks);
   const mist2 = (kk: number) => [
-    { value: 2 * kk, message: "Die Fläche wächst in zwei Richtungen: Länge und Breite wachsen beide mit dem Faktor k. Wie rechnest du dann?" },
+    { value: 2 * kk, message: "Die Fläche wächst in zwei Richtungen mit dem Faktor k. Wie rechnest du dann?" },
     { value: kk ** 3, message: "Das ist der Faktor für das Volumen. Eine Fläche hat nur zwei Richtungen." },
   ];
   const mist3 = (kk: number) => [
-    { value: 3 * kk, message: "Das Volumen wächst in drei Richtungen: Länge, Breite und Höhe wachsen alle mit dem Faktor k." },
+    { value: 3 * kk, message: "Das Volumen wächst in drei Richtungen, alle mit dem Faktor k." },
     { value: kk * kk, message: "Das ist der Faktor für die Fläche. Ein Volumen hat drei Richtungen." },
   ];
 
   if (level === 1) {
-    const kk = sample(rng, [2, 3, 4, 5, 6, 7], 3).sort((a, b) => a - b);
+    const k = pick(rng, [2, 3, 4]);
+    const portions = pick(rng, [10, 12]);
+    steps.push(vermute(`In Lilliput ist Gulliver ${portions}-mal so groß wie die Einwohner. Wie viele Portionen Essen braucht er wohl am Tag, wenn jeder Liliputaner eine braucht?`, [`${portions}`, `${portions * portions}`, `${fd(portions ** 3)}`], 2));
     steps.push(stepW(
-      "Ein Körper wird mit dem Faktor k vergrößert. Alle Längen werden k mal so groß. Fülle aus, mit welchem Faktor die Fläche und das Volumen wachsen.",
-      [table(["Faktor der Länge k", "Faktor der Fläche", "Faktor des Volumens"], kk.map((v) => [String(v), num(v * v, { width: 3, mistakes: mist2(v) }), num(v ** 3, { width: 4, mistakes: mist3(v) })]))],
-      "Eine Fläche hat zwei Richtungen, ein Volumen hat drei. In jeder Richtung wird alles k mal so groß.",
-      kk.map((v) => `k = ${v}: Fläche ${v * v}, Volumen ${v ** 3}`).join("; "),
-      kk.map((v) => wl(`k = ${v}`, "Die Fläche wächst mit k², das Volumen mit k³.", `${v}² = ${v * v}`, `${v}³ = ${v ** 3}`)),
+      `Erforsche es mit Würfeln. Aus kleinen Würfeln entsteht ein ${k}-mal so großer. Wie viele kleine Würfel sind es, und wie viele Quadrate sieht man außen?`,
+      [stapel(k), text("kleine Würfel ", num(k ** 3, { width: 4, mistakes: mist3(k) })), text("Quadrate außen ", num(6 * k * k, { width: 4, mistakes: [{ value: 6 * k, message: "Eine Fläche hat zwei Richtungen. Zähle die Quadrate auf einer Seitenfläche." }] }))],
+      "Zähle die Schichten. Wie viele Würfel hat eine Schicht? Wie viele Quadrate eine Seite?",
+      `Es sind ${k ** 3} Würfel und ${6 * k * k} Quadrate.`,
+      [wl("Volumen", `Es sind ${k} Schichten mit je ${k * k} Würfeln.`, `${k} · ${k} · ${k} = ${k ** 3}`), wl("Oberfläche", `Sechs Seiten mit je ${k * k} Quadraten.`, `6 · ${k * k} = ${6 * k * k}`)],
     ));
-    steps[0].hintRetry = "Eine Fläche hat zwei Richtungen, in beiden wächst alles mit k. Wie rechnest du k mit sich selbst zusammen?";
-    const items: [string, number, string][] = [
-      ["Die Länge des Fußes wächst mit dem Faktor ", 0, "Eine Länge hat nur eine Richtung."],
-      ["Der Stoff für ein Hemd wächst mit dem Faktor ", 1, "Stoff ist eine Fläche. Wie viele Richtungen hat eine Fläche?"],
-      ["Das Gewicht des Frühstücks wächst mit dem Faktor ", 2, "Das Gewicht hängt vom Volumen ab. Wie viele Richtungen hat ein Volumen?"],
-      ["Die Länge der Nase wächst mit dem Faktor ", 0, "Eine Länge hat nur eine Richtung."],
-      ["Die Farbe für ein Schild wächst mit dem Faktor ", 1, "Farbe deckt eine Fläche. Wie viele Richtungen hat eine Fläche?"],
-      ["Das Wasser in seinem Glas wächst mit dem Faktor ", 2, "Wasser füllt ein Volumen. Wie viele Richtungen hat ein Volumen?"],
-      ["Die Glasfläche seiner Brille wächst mit dem Faktor ", 1, "Die Fläche des Glases hat zwei Richtungen."],
-    ];
-    const pickItems = sample(rng, items, 3);
-    const rowOpts = pickItems.map(() => shuffle(rng, ["k", "k²", "k³"]));
     steps.push(stepW(
-      "Gulliver ist k mal so groß wie ein Liliputaner. Mit welchem Faktor wächst jede Größe?",
-      pickItems.map(([label, ans, why], r) => text(label, sel(rowOpts[r], rowOpts[r].indexOf(["k", "k²", "k³"][ans]), Object.fromEntries(rowOpts[r].map((_o, i) => [i, why]).filter(([i]) => i !== rowOpts[r].indexOf(["k", "k²", "k³"][ans])))), ".")),
-      "Überlege bei jeder Größe, ob sie eine Länge, eine Fläche oder ein Volumen ist.",
-      "Länge: k. Fläche: k². Volumen und Gewicht: k³.",
-      [wl("Länge", "Eine Länge wächst nur in einer Richtung: Faktor k."), wl("Fläche", "Stoff, Farbe und Glas bedecken eine Fläche: Faktor k²."), wl("Volumen und Gewicht", "Gewicht und Wasser folgen dem Volumen: Faktor k³.")],
+      `Jetzt zu Gulliver. Er ist ${portions}-mal so groß. Wie viele Portionen braucht er, und wie viel mal so viel Stoff für sein Hemd?`,
+      [text("Portionen ", num(portions ** 3, { width: 5, mistakes: mist3(portions) })), text("Stoff ", num(portions * portions, { width: 4, mistakes: mist2(portions) }), "-mal so viel")],
+      "Was entspricht den kleinen Würfeln, was den Quadraten?",
+      `Portionen ${fd(portions ** 3)}, Stoff ${portions * portions}-mal so viel.`,
+      [wl("Essen", "Essen füllt einen Körper. Das sind so viele Portionen wie kleine Würfel.", `${portions}³ = ${fd(portions ** 3)}`), wl("Stoff", "Stoff bedeckt eine Fläche.", `${portions}² = ${portions * portions}`), wl("Swift", "Der Erfinder der Geschichte, Jonathan Swift, rechnete genau so.")],
     ));
     const kInv = pick(rng, [3, 4, 5, 6, 7, 8, 9]);
     steps.push(stepW(
-      `Bei einem anderen Körper wächst die Fläche auf das ${fd(kInv * kInv)}fache. Mit welchem Faktor k wurden alle Längen vergrößert, und auf das Wievielfache wächst dann das Volumen?`,
-      [text("k = ", num(kInv, { width: 3, mistakes: [{ value: kInv * kInv, message: "Das ist der Faktor der Fläche. Gesucht ist der Faktor für die Längen." }] })), text("Das Volumen wächst auf das ", num(kInv ** 3, { width: 5, mistakes: [{ value: kInv * kInv, message: "Das ist der Faktor der Fläche. Ein Volumen wächst mit drei Richtungen." }] }), "fache.")],
-      "Welche Zahl mit sich selbst malgenommen ergibt den Faktor der Fläche?",
-      `k = ${kInv}, denn ${kInv}² = ${kInv * kInv}. Das Volumen wächst mit ${kInv}³ = ${kInv ** 3}.`,
-      [wl("Faktor der Längen", "Die Fläche wächst mit k². Welche Zahl hat dieses Quadrat?", `${kInv}² = ${kInv * kInv}`), wl("Volumen", "Das Volumen wächst mit k³.", `${kInv}³ = ${kInv ** 3}`)],
+      `Rückwärts. Ein Riese braucht für seinen Mantel ${kInv * kInv}-mal so viel Stoff wie du. Wie viel mal so schwer ist er?`,
+      [text("Er ist ", num(kInv ** 3, { width: 5, mistakes: [{ value: kInv * kInv, message: "Das ist der Faktor der Fläche. Das Gewicht hängt vom Volumen ab." }, { value: kInv, message: "Das ist der Faktor der Längen. Wie wächst das Volumen damit?" }] }), "-mal so schwer.")],
+      "Finde zuerst, wie viel mal so groß er ist.",
+      `Er ist ${kInv}-mal so groß, also ${kInv ** 3}-mal so schwer.`,
+      [wl("Längenfaktor", "Die Fläche wächst mit k².", `${kInv}² = ${kInv * kInv}`), wl("Gewicht", "Das Gewicht wächst mit k³.", `${kInv}³ = ${kInv ** 3}`)],
     ));
   } else if (level === 2) {
-    const cx = pick(rng, [
-      { cloth: "ein Hemd", clothS: "für sein Hemd", meal: "Frühstück", meals: "Frühstücke" },
-      { cloth: "einen Mantel", clothS: "für seinen Mantel", meal: "Mittagessen", meals: "Mittagessen" },
-      { cloth: "ein Zelt", clothS: "für sein Zelt", meal: "Abendessen", meals: "Abendessen" },
-    ]);
+    const k = pick(rng, [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 21, 22, 24, 25, 30]);
+    steps.push(vermute(`Gulliver ist ${k}-mal so groß wie ein Liliputaner. Er steht barfuß auf dem Boden. Ist jedes Stück seiner Fußsohle stärker belastet als beim Liliputaner?`, ["Gleich stark, alles wächst mit", "Stärker belastet", "Schwächer belastet, er hat große Füße"], 1));
     steps.push(stepW(
-      `Die Liliputaner sind ${k} mal kleiner als Gulliver, alle Maße von Gulliver sind ${k} mal so groß. Ein Liliputaner braucht für ${cx.cloth} 1 Einheit Stoff und isst 1 Einheit ${cx.meal}. Wie viele Einheiten braucht Gulliver?`,
-      [text("Gulliver braucht ", num(k * k, { width: 4, mistakes: mist2(k) }), ` Einheiten Stoff ${cx.clothS}.`), text("Gulliver isst ", num(k ** 3, { width: 5, mistakes: mist3(k) }), ` Einheiten ${cx.meal}.`)],
-      "Ist Stoff eine Länge, eine Fläche oder ein Volumen? Und das Essen? Wie wächst jede dieser Größen, wenn alle Längen k mal so groß werden?",
-      `Stoff: ${k}² = ${k * k}. ${cx.meal}: ${k}³ = ${k ** 3}.`,
-      [wl("Stoff", "Der Stoff bedeckt eine Fläche. Sie wächst mit k².", `${k}² = ${k * k}`), wl(cx.meal, "Das Essen entspricht dem Volumen. Es wächst mit k³.", `${k}³ = ${k ** 3}`)],
+      "Rechne zuerst. Wie viel mal so groß sind seine Fußsohle und sein Gewicht?",
+      [text("Fußsohle ", num(k * k, { width: 4, mistakes: mist2(k) }), "-mal so groß"), text("Gewicht ", num(k ** 3, { width: 5, mistakes: mist3(k) }), "-mal so groß")],
+      "Ist die Sohle eine Länge, eine Fläche oder ein Volumen? Und das Gewicht?",
+      `Sohle ${k * k}-mal, Gewicht ${fd(k ** 3)}-mal so groß.`,
+      [wl("Sohle", "Die Sohle ist eine Fläche.", `${k}² = ${k * k}`), wl("Gewicht", "Das Gewicht folgt dem Volumen.", `${k}³ = ${k ** 3}`)],
     ));
-    steps[0].hintRetry = `Eine Fläche wächst in zwei Richtungen mit ${k}. Welche Rechnung ergibt das?`;
-    const right = `Er ist ${k} mal so lang, breit und hoch, also wiegt er ${k} · ${k} · ${k} mal so viel.`;
     steps.push(stepW(
-      `Warum braucht Gulliver nicht nur ${k} ${cx.meals}? Welche Begründung stimmt?`,
-      [choiceM(rng, right, [
-        `Er ist nur ${k} mal so lang, also wiegt er ${k} mal so viel.`,
-        `Er ist ${k} mal so lang und breit, also wiegt er ${k} + ${k} = ${k * 2} mal so viel.`,
-        `Er ist ${k} mal so lang, breit und hoch, also wiegt er ${k} · ${k} mal so viel, denn nur zwei Richtungen zählen beim Gewicht.`,
-      ], (option) => option.startsWith(`Er ist nur ${k}`)
-        ? "Nur die Länge wächst mit k. Auch Breite und Höhe werden k mal so groß. Wie viele Richtungen sind das?"
-        : option.includes(`= ${k * 2} mal`)
-          ? "Man addiert nicht, man multipliziert die drei Richtungen: Länge, Breite und Höhe."
-          : "Das Gewicht hängt vom Volumen ab, und ein Volumen hat drei Richtungen, nicht zwei.", 4)],
-      "Zähle, in wie vielen Richtungen Gulliver größer ist als ein Liliputaner.",
-      right,
-      [wl("Drei Richtungen", "Länge, Breite und Höhe sind jeweils k mal so groß.", `${k} · ${k} · ${k} = ${k ** 3}`), wl("Folgerung", "Gulliver braucht so viel Essen wie so viele Liliputaner zusammen.")],
+      "Und nun der Druck auf jedes Stück der Sohle. Wie viel mal so groß ist er?",
+      [text("Belastung ", num(k, { width: 3, mistakes: [{ value: 1, message: "Vergleiche, wie stark das Gewicht und die Sohle gewachsen sind." }, { value: k ** 3, message: "Das ist das Gewicht. Es verteilt sich auf eine größere Sohle." }] }), "-mal so groß")],
+      "Verteile das Gewicht auf die Sohle. Teile den einen Faktor durch den anderen.",
+      `${fd(k ** 3)} : ${k * k} = ${k}-mal so groß.`,
+      [wl("Druck", "Gewicht geteilt durch Fläche.", `${fd(k ** 3)} : ${k * k} = ${k}`), wl("Aha", "Obwohl alles gleich geformt ist, drückt jedes Stück der Sohle viel stärker.")],
+    ));
+    const wr: [string, string][] = [
+      ["Alle Längen sind gleich stark vergrößert, deshalb bleibt auch die Belastung gleich.", "Deine Rechnung zeigt, dass die Belastung gewachsen ist."],
+      ["Die Sohle wächst schneller als das Gewicht, deshalb wird er immer leichter.", "Vergleiche die Faktoren: Wächst die Sohle wirklich schneller?"],
+      ["Die Belastung hängt nur vom Material ab, die Größe spielt dabei keine Rolle.", "Du hast die Belastung gerade aus der Größe berechnet."],
+    ];
+    const better = `Die Sohle wächst nur mit k², das Gewicht aber viel schneller mit k³.`;
+    steps.push(stepW(
+      "Warum ist das so? Welche Begründung stimmt?",
+      [choiceM(rng, better, wr.map(([o]) => o), (option) => wr.find(([o]) => o === option)?.[1] ?? "", 4)],
+      "Vergleiche k² mit k³.",
+      better,
+      [wl("Vergleich", "Fläche mit k², Gewicht mit k³. Bei großem k gewinnt k³.", `${k}² = ${k * k}`, `${k}³ = ${k ** 3}`)],
     ));
   } else {
-    const kk = pick(rng, [3, 4, 5, 6, 8, 10]);
+    // nur Quadratzahlen: ohne Rechner lösbar
+    const k = pick(rng, [4, 9, 16, 25, 36, 49, 64, 81, 100]);
+    const root = Math.sqrt(k);
+    const wer = pick(rng, ["Riesen", "Trolle", "Zyklopen"]);
+    steps.push(vermute(`In Märchen gibt es ${wer}, die wie Menschen aussehen, nur ${k}-mal so groß. Kann so eine Gestalt stehen?`, ["Ja, er ist nur groß", "Ja, seine Knochen sind ja auch dicker", "Nein, seine Knochen würden brechen"], 2));
     steps.push(stepW(
-      `Ein Modellschiff ist im Maßstab 1 : ${kk} gebaut. Alle Längen sind ${kk} mal kleiner als beim echten Schiff. Das Modell braucht den ... Teil der Farbe des echten Schiffs.`,
-      [text("1 : ", num(kk * kk, { width: 4, mistakes: [{ value: kk, message: "Die Farbe deckt eine Fläche. Eine Fläche schrumpft in zwei Richtungen." }, { value: kk ** 3, message: "Das wäre der Teil beim Gewicht. Die Farbe deckt aber nur die Oberfläche." }] }), "")],
-      "Farbe deckt eine Fläche. Wie viele Richtungen schrumpfen, wenn alle Längen kleiner werden?",
-      `1 : ${kk}² = 1 : ${kk * kk}`,
-      [wl("Fläche", "Die Farbe bedeckt die Oberfläche. Eine Fläche schrumpft mit dem Faktor 1 : k².", `${kk}² = ${kk * kk}`)],
+      "Wie viel mal so groß sind sein Gewicht und die Querschnittsfläche seiner Beinknochen?",
+      [text("Gewicht ", num(k ** 3, { width: 5, mistakes: mist3(k) }), "-mal so groß"), text("Knochenquerschnitt ", num(k * k, { width: 4, mistakes: mist2(k) }), "-mal so groß")],
+      "Ein Querschnitt ist eine Fläche.",
+      `Gewicht ${fd(k ** 3)}-mal, Querschnitt ${k * k}-mal so groß.`,
+      [wl("Gewicht", "Volumen wächst mit k³.", `${k}³ = ${k ** 3}`), wl("Knochen", "Ein Querschnitt ist eine Fläche.", `${k}² = ${k * k}`)],
     ));
     steps.push(stepW(
-      `Das Modell ist aus dem gleichen Material wie das echte Schiff. Es wiegt den ... Teil des echten Schiffs.`,
-      [text("1 : ", num(kk ** 3, { width: 5, mistakes: [{ value: kk * kk, message: "Das ist der Teil bei der Farbe. Das Gewicht hängt vom Volumen ab, das hat drei Richtungen." }, { value: kk, message: "Nicht nur die Länge schrumpft. Breite und Höhe auch." }] }), "")],
-      "Das Gewicht folgt dem Volumen. Wie viele Richtungen schrumpfen?",
-      `1 : ${kk}³ = 1 : ${kk ** 3}`,
-      [wl("Volumen", "Das Gewicht ist proportional zum Volumen und schrumpft mit dem Faktor 1 : k³.", `${kk}³ = ${kk ** 3}`)],
+      "Wie viel mal so stark wird dann jedes Stück Knochen belastet?",
+      [text("Belastung ", num(k, { width: 3, mistakes: [{ value: 1, message: "Das Gewicht wächst stärker als der Querschnitt." }] }), "-mal so groß")],
+      "Verteile das Gewicht auf den Querschnitt.",
+      `${fd(k ** 3)} : ${k * k} = ${k}.`,
+      [wl("Belastung", "Gewicht geteilt durch Querschnitt.", `${fd(k ** 3)} : ${k * k} = ${k}`)],
     ));
-    const n = pick(rng, [2, 3, 4, 5, 6, 10].filter((v) => v !== kk));
     steps.push(stepW(
-      `Ein anderes Modell aus demselben Material wiegt nur den ${n ** 3}. Teil des echten Schiffs. In welchem Maßstab 1 : n ist es gebaut?`,
-      [text("Maßstab 1 : ", num(n, { width: 3, mistakes: [{ value: n ** 3, message: "Das ist der Gewichtsfaktor. Gesucht ist der Faktor für die Länge: Welche Zahl ergibt mit 3 als Hochzahl diesen Faktor?" }, { value: n * n, message: "Das wäre der Faktor für die Fläche. Das Gewicht folgt dem Volumen." }] }))],
-      `Das Gewicht schrumpft mit n³. Welche Zahl mit sich selbst dreimal multipliziert ergibt ${n ** 3}?`,
-      `n³ = ${n ** 3}, also n = ${n}.`,
-      [wl("Gleichung", "Das Gewicht schrumpft mit dem Faktor 1 : n³.", `n³ = ${n ** 3}`), wl("Dritte Wurzel", "Suche die Zahl, die dreimal mit sich selbst multipliziert diesen Wert ergibt.", `${n} · ${n} · ${n} = ${n ** 3}, also n = ${n}`)],
+      "Damit der Riese nicht zusammenbricht, sollen die Knochen nicht stärker belastet werden als beim Menschen. Wie viel mal so dick (Durchmesser) müssten sie dann sein?",
+      [text("Durchmesser ", num(k * root, { width: 5, mistakes: [{ value: k, message: "Dann wäre die Figur maßstäblich, und die Belastung zu groß." }, { value: k ** 3, message: "Gesucht ist der Durchmesser. Die Querschnittsfläche wächst mit dem Quadrat davon." }] }), "-mal so dick")],
+      "Die Querschnittsfläche muss so wachsen wie das Gewicht. Wie wächst die Fläche, wenn der Durchmesser mit einem Faktor wächst?",
+      `Durchmesser ${fd(k * root)}-mal so dick.`,
+      [wl("Fläche nötig", "Der Querschnitt muss so wachsen wie das Gewicht.", `${k}³ = ${k ** 3}`), wl("Durchmesser", "Die Fläche wächst mit dem Quadrat des Durchmessers.", `√${k ** 3} = ${fd(k * root)}`), wl("Aha", `Der Riese wäre ${k}-mal so hoch, aber seine Knochen ${fd(k * root)}-mal so dick. Er sähe nicht mehr wie ein Mensch aus.`)],
     ));
   }
   return { steps };
@@ -371,9 +435,22 @@ const isTriangle = (t: Tri) => t[0] + t[1] > t[2];
 const similarTo = (t: Tri, base: Tri) => t[0] * base[1] === t[1] * base[0] && t[0] * base[2] === t[2] * base[0];
 const triText = (t: Tri) => `(${t.join(" | ")})`;
 
+/** die Stäbe als Balken in ihrer Länge */
+function stabBild(list: number[]): Content {
+  const max = Math.max(...list);
+  const items: SketchItem[] = list.flatMap((v, i): SketchItem[] => {
+    const y = (list.length - 1 - i) * 1.1 + 0.6;
+    return [
+      { k: "rect", at: [1.6, y], w: (v / max) * 12, h: 0.6, fill: true },
+      { k: "text", at: [0.8, y + 0.3], text: String(v) },
+    ];
+  });
+  return skizze(15, list.length * 1.1 + 0.6, items, `Stäbe mit den Längen ${list.join(", ")}`);
+}
+
 function staebe(level: Level, rng: Rng) {
   for (let attempt = 0; attempt < 400; attempt++) {
-    const base: Tri = pick(rng, level === 1 ? [[2, 3, 4], [3, 4, 5], [4, 5, 6], [3, 5, 7], [2, 4, 5], [4, 5, 7]] : level === 2 ? [[3, 4, 6], [4, 6, 7], [5, 6, 8], [3, 5, 7], [4, 5, 7], [2, 3, 4], [3, 4, 5]] : [[6, 8, 10], [6, 9, 12], [4, 6, 9], [8, 10, 12]]) as Tri;
+    const base: Tri = pick(rng, level === 1 ? [[2, 3, 4], [3, 4, 5], [4, 5, 6], [3, 5, 7], [2, 4, 5], [4, 5, 7]] : level === 2 ? [[3, 4, 6], [4, 6, 7], [5, 6, 8], [3, 5, 7], [4, 5, 7], [2, 3, 4], [3, 4, 5]] : [[6, 8, 10], [6, 9, 12], [8, 10, 12], [4, 6, 8], [6, 8, 12], [8, 12, 14], [6, 10, 14], [10, 12, 16], [8, 10, 14], [6, 10, 12]]) as Tri;
     const factors = level === 3 ? [0.5, 1.5, 2] : level === 2 ? [2, 3, 4] : [2, 3];
     const similar: Tri[] = factors.map((f) => base.map((v) => v * f) as Tri).filter((t) => t.every((v) => Number.isInteger(v)));
     if (level === 3 && !similar.some((t) => t[0] < base[0])) continue;
@@ -387,7 +464,8 @@ function staebe(level: Level, rng: Rng) {
     if (list.length < 6 || list.length > 9) continue;
     const triples: Tri[] = [];
     for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) for (let k = j + 1; k < list.length; k++) triples.push([list[i], list[j], list[k]]);
-    const sim = triples.filter((t) => isTriangle(t) && similarTo(t, base));
+    // das Vergleichsdreieck selbst steht nicht zur Wahl
+    const sim = triples.filter((t) => isTriangle(t) && similarTo(t, base) && triText(t) !== triText(base));
     const near = triples.filter((t) => isTriangle(t) && !similarTo(t, base));
     const bad = triples.filter((t) => !isTriangle(t));
     if (sim.length < 2 || near.length < 3 || bad.length < 1) continue;
@@ -408,7 +486,7 @@ function staebe(level: Level, rng: Rng) {
     };
     const step1 = stepW(
       `Du hast Stäbe mit den Längen ${list.join(", ")} (jede Länge einmal). Aus je drei Stäben legst du ein Dreieck. Welche Dreiecke sind ähnlich zum Dreieck ${baseText}? Wähle alle aus.`,
-      [multiChoiceM(rng, rightTri.map(opts), wrongTri.map(opts), msg)],
+      [stabBild(list), multiChoiceM(rng, rightTri.map(opts), wrongTri.map(opts), msg)],
       `Bei ähnlichen Dreiecken haben alle drei Seiten denselben Faktor zum Dreieck ${baseText}. Teile die Seiten der Reihe nach.`,
       `Ähnlich zu ${baseText} sind ${rightTri.map(triText).join(", ")}.`,
       [
@@ -432,7 +510,38 @@ function staebe(level: Level, rng: Rng) {
       [wl("Dreiecksungleichung", "Zwei Seiten zusammen müssen länger sein als die dritte.", `${badPick[0]} + ${badPick[1]} = ${badPick[0] + badPick[1]}  ≤  ${badPick[2]}`)],
     );
     step2.hintRetry = "Addiere bei jedem Tripel die zwei kleineren Zahlen und vergleiche mit der größten.";
-    return { steps: [step1, step2] };
+    // Einstieg gegen die Fehlvorstellung „überall gleich viel dazu vergrößert“
+    const plus = pick(rng, [2, 3]);
+    const longer = base.map((v) => v + plus) as Tri;
+    const guess = vermute(`Ein Dreieck hat die Seiten ${triText(base)}. Du verlängerst jeden der drei Stäbe um ${plus}. Hat das neue Dreieck ${triText(longer)} dieselbe Form?`, ["Ja, alle wachsen gleich, also bleibt die Form", "Nein, die Form ändert sich"], 1, [stabBild([...base, ...longer])]);
+    const check = stepW(
+      `Prüfe es mit den Faktoren. Wie viel mal so lang wie vorher ist jede Seite von ${triText(longer)}? Runde auf Hundertstel.`,
+      longer.map((v, i) => text(`${v} : ${base[i]} ≈ `, num(v / base[i], { round: 2, width: 4, ...(v / base[i] !== plus ? { mistakes: [{ value: plus, message: "Das ist der Unterschied. Gesucht ist der Faktor, also neue Länge durch alte Länge." }] } : {}) }))),
+      "Ähnlich heißt: Alle drei Seiten haben denselben Faktor. Teile die neue Länge durch die alte.",
+      `Die Faktoren sind ${longer.map((v, i) => fd(rd(v / base[i], 2))).join("; ")}. Sie sind verschieden, die Form ändert sich.`,
+      [...longer.map((v, i) => wl(`Seite ${base[i]}`, "Neue Länge durch alte Länge.", `${v} : ${base[i]} ≈ ${fd(rd(v / base[i], 2))}`)), wl("Aha", "Überall gleich viel dazu vergrößert nicht ähnlich. Ähnlich wird es nur mit demselben Faktor für alle Seiten.")],
+    );
+    if (level < 3) return { steps: [guess, check, step1, step2] };
+    // Umkehrung: derselbe Stab als kürzeste und als längste Seite eines ähnlichen Dreiecks
+    const nice = (x: number) => Math.abs(x * 10 - Math.round(x * 10)) < 1e-6;
+    const others = (u: number) => [(u * base[1]) / base[0], (u * base[2]) / base[0], (u * base[0]) / base[2], (u * base[1]) / base[2]];
+    const fits = [...list, 20, 24, 28, 30, 40, 42, 60].filter((u) => others(u).every(nice));
+    const inList = fits.filter((u) => list.includes(u));
+    const u = inList.length ? pick(rng, inList) : fits[0];
+    const [m1, l1, s2, m2] = others(u).map((x) => cl(x, 2));
+    const vertauscht = "Hier ist der Stab die längste Seite. Die beiden anderen müssen kürzer sein.";
+    const step3 = stepW(
+      `Jetzt rückwärts. Du darfst neue Stäbe zusägen. Der Stab mit der Länge ${u} soll eine Seite eines Dreiecks sein, das zu ${baseText} ähnlich ist. Einmal ist er die kürzeste Seite, einmal die längste. Wie lang sind jeweils die beiden anderen Seiten?`,
+      [
+        text(`${u} ist die kürzeste Seite. Die mittlere Seite ist `, num(m1, { width: 4, decimal: true }), " und die längste ", num(l1, { width: 4, decimal: true }), "."),
+        text(`${u} ist die längste Seite. Die kürzeste Seite ist `, num(s2, { width: 4, decimal: true, mistakes: [{ value: m1, message: vertauscht }] }), " und die mittlere ", num(m2, { width: 4, decimal: true, mistakes: [{ value: l1, message: vertauscht }] }), "."),
+      ],
+      `Welche Seite von ${baseText} gehört zum Stab ${u}? Daraus folgt der Faktor.`,
+      `Als kürzeste Seite: ${fd(m1)} und ${fd(l1)}. Als längste Seite: ${fd(s2)} und ${fd(m2)}.`,
+      [wl("Kürzeste Seite", `Der Stab entspricht der Seite ${base[0]}. Alle Seiten haben denselben Faktor.`, `Faktor ${u} : ${base[0]}`, `${base[1]} · ${u} : ${base[0]} = ${fd(m1)}`, `${base[2]} · ${u} : ${base[0]} = ${fd(l1)}`), wl("Längste Seite", `Der Stab entspricht der Seite ${base[2]}.`, `Faktor ${u} : ${base[2]}`, `${base[0]} · ${u} : ${base[2]} = ${fd(s2)}`, `${base[1]} · ${u} : ${base[2]} = ${fd(m2)}`)],
+    );
+    step3.hintRetry = `Ist ${u} die kürzeste Seite, gehört er zur Seite ${base[0]}. Zu welcher gehört er als längste Seite?`;
+    return { steps: [guess, check, step1, step2, step3] };
   }
   throw new Error("staebe: keine passende Stabauswahl");
 }

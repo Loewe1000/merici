@@ -7,7 +7,8 @@ import { betrag, ganz, gitterVektoren, kreuz, mal, minus, parallel, plus, skalar
 export type LStufe = 1 | 2 | 3;
 
 export type Ziel =
-  | { art: "ebene"; name: string; n: V3; d: number; fuss: V3 }
+  /** `mitte`: Mitte des gezeichneten Flächenstücks, bewusst neben dem Fußpunkt (sonst stünde die Lösung im Bild) */
+  | { art: "ebene"; name: string; n: V3; d: number; fuss: V3; mitte: V3 }
   | { art: "gerade"; name: string; p: V3; u: V3; fuss: V3 };
 
 export interface LRunde {
@@ -24,6 +25,12 @@ export const LOTSEN_RUNDEN = 5;
 export const LOTSEN_FEHLER = 2;
 /** erlaubte Abweichung des eingegebenen Fußpunkts (Meter) */
 export const LOT_TOL = 0.05;
+
+/** Akku in Prozent: Ein kürzester Flug kostet 14, Umwege kosten im Verhältnis mehr. Fünf Lieferungen ohne Umweg lassen 30 übrig. */
+export const FLUG_GRUND = 14;
+export const flugKosten = (weg: number, kuerzester: number) => Math.min(35, Math.round((FLUG_GRUND * weg) / Math.max(kuerzester, 0.1)));
+export const LADEN = { akku: 25, preis: 20 };
+export const GOLD_PREIS = 40;
 
 export const abstandZiel = (z: Ziel, s: V3): number => (z.art === "ebene" ? Math.abs(skalar(z.n, s) - z.d) / betrag(z.n) : betrag(minus(s, z.fuss)));
 
@@ -45,8 +52,14 @@ function punktIn(rnd: Rnd, m: number): V3 {
   return [ganz(rnd, -m, m), ganz(rnd, -m, m), ganz(rnd, -m, m)];
 }
 
-function ebeneZiel(name: string, n: V3, fuss: V3): Ziel {
-  return { art: "ebene", name, n, d: skalar(n, fuss), fuss };
+function ebeneZiel(rnd: Rnd, name: string, n: V3, fuss: V3): Ziel {
+  // zwei Richtungen in der Ebene (Länge 1); Versatz je 0,8 bis 1,6, so bleibt F im Quadrat mit Halbseite 2,5
+  const e1 = kreuz(n, Math.abs(n[0]) < Math.abs(n[1]) ? [1, 0, 0] : [0, 1, 0]);
+  const u = mal(1 / betrag(e1), e1);
+  const e2 = kreuz(n, u);
+  const v = mal(1 / betrag(e2), e2);
+  const weg = () => (0.8 + 0.8 * rnd()) * (rnd() < 0.5 ? -1 : 1);
+  return { art: "ebene", name, n, d: skalar(n, fuss), fuss, mitte: plus(fuss, plus(mal(weg(), u), mal(weg(), v))) as V3 };
 }
 
 function stufe1(rnd: Rnd): LRunde {
@@ -57,7 +70,7 @@ function stufe1(rnd: Rnd): LRunde {
   return {
     stufe: 1,
     start,
-    ziele: [ebeneZiel("Landefläche", n, fuss)],
+    ziele: [ebeneZiel(rnd, "Landefläche", n, fuss)],
     naechstes: 0,
     wahl: false,
     geschichte: `Die Drohne steht bei ${benannt("S", start)}.`,
@@ -104,7 +117,7 @@ function stufe3(rnd: Rnd): LRunde {
     const dA = Math.abs(kA) * betrag(nA), dB = Math.abs(kB) * betrag(nB);
     if (Math.abs(dA - dB) < 1.5) continue;
     const fA = minus(s, mal(kA, nA)) as V3, fB = minus(s, mal(kB, nB)) as V3;
-    const ziele = [ebeneZiel("Landefläche A", nA, fA), ebeneZiel("Landefläche B", nB, fB)];
+    const ziele = [ebeneZiel(rnd, "Landefläche A", nA, fA), ebeneZiel(rnd, "Landefläche B", nB, fB)];
     return {
       stufe: 3,
       start: s,
@@ -147,7 +160,7 @@ export function pruefeLot(r: LRunde, f: V3, wahl: number | null): LPruefung {
   if (!aufZiel(zl, f, LOT_TOL)) {
     if (zl.art === "ebene") {
       const links = skalar(zl.n, f);
-      return { art: "daneben", text: `F liegt nicht auf der ${r.wahl ? "näheren " : ""}Landefläche: Links kommt ${z(Math.round(links * 100) / 100)} heraus, rechts steht ${z(zl.d)}.` };
+      return { art: "daneben", text: `F liegt nicht auf der ${r.wahl ? "näheren " : ""}Landefläche. Setze F in die Gleichung ein: Links kommt ${z(Math.round(links * 100) / 100)} heraus, rechts steht ${z(zl.d)}.` };
     }
     return { art: "daneben", text: "F liegt nicht auf dem Landestreifen g." };
   }
@@ -155,7 +168,7 @@ export function pruefeLot(r: LRunde, f: V3, wahl: number | null): LPruefung {
   const kuerzester = abstandZiel(zl, r.start);
   if (betrag(minus(f, zl.fuss)) <= LOT_TOL) return { art: "ok", weg, kuerzester };
   const zusatz = weg - kuerzester;
-  return { art: "laenger", zusatz, text: `Dein Weg ist ${meter(zusatz)} m länger als der kürzeste. Er muss senkrecht auf ${zl.art === "ebene" ? "der Ebene" : "g"} stehen.` };
+  return { art: "laenger", zusatz, text: `Dein Weg ist ${zusatz < 0.005 ? "etwas" : meter(zusatz) + " m"} länger als der kürzeste. Er muss senkrecht auf ${zl.art === "ebene" ? "der Ebene" : "g"} stehen.` };
 }
 
 export const meterText = meter;

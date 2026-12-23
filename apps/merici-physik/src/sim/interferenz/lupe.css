@@ -1,0 +1,12 @@
+/* Tablet hoch: Die Schirm-Karte ist breit und niedrig. Die Lupe ist das Messgerät und steht deshalb rechts neben dem Schirmbild statt darunter,
+   die Sprungknöpfe unter dem Schirmbild; Werte und Hinweis folgen darunter. */
+@media (orientation: portrait) and (min-width: 700px) {
+  @container karte (min-width: 560px) {
+    .sim-labor[data-anzeige-braucht] .sim-panel.ifz > .sp-karte.mit-lupe:has(> canvas.sp-leinwand) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sim-labor[data-anzeige-braucht] .sim-panel.ifz > .sp-karte.mit-lupe > canvas.sp-leinwand { grid-area: 1 / 1; margin: 0 0 6px; }
+    .sim-labor[data-anzeige-braucht] .sim-panel.ifz > .sp-karte.mit-lupe > canvas.sp-leinwand ~ .sp-knoepfe { grid-area: 2 / 1; margin: 0; }
+    .sim-labor[data-anzeige-braucht] .sim-panel.ifz > .sp-karte.mit-lupe:has(> canvas.sp-leinwand) > figure.sim-lupe { grid-area: 1 / 2 / 3 / 3; }
+    .sim-labor[data-anzeige-braucht] .sim-panel.ifz > .sp-karte.mit-lupe > canvas.sp-leinwand ~ .sp-werte,
+    .sim-labor[data-anzeige-braucht] .sim-panel.ifz > .sp-karte.mit-lupe > canvas.sp-leinwand ~ p { grid-area: auto; grid-column: 1 / -1; }
+  }
+}

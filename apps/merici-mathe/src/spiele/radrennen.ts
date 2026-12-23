@@ -90,7 +90,8 @@ export function radEingabeFehler(r: RadRunde, eingabe: number | null): string | 
 
 /** Hinweis nach einem Fehlversuch: Denkanstoß mit den Zahlen der Aufgabe, ohne das Ergebnis zu nennen */
 export function radHinweis(r: RadRunde, e: RadErgebnis): string {
-  const grobM = (x: number) => String(Math.round(Math.abs(x) * 10) / 10).replace(".", ",");
+  // unter 1 m auf Zentimeter genau, sonst stünde bei knappen Fehlversuchen „0 m“ da
+  const grobM = (x: number) => String(Math.abs(x) < 1 ? Math.round(Math.abs(x) * 100) / 100 : Math.round(Math.abs(x) * 10) / 10).replace(".", ",");
   const wo = e.abweichung > 0 ? `etwa ${grobM(e.abweichung)} m hinter dem Ziel` : `etwa ${grobM(e.abweichung)} m vor dem Ziel`;
   const quotient = e.strecke / e.ziel;
   let ursache = "";

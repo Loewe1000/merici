@@ -1,88 +1,87 @@
 // Klasse 5 · Kapitel 3 · „Knobeln und Spielen“ (fakultativ): Knobelaufgaben zu Grundbegriffen der Geometrie.
 // Plan: docs/plan-knobeln/KLASSE-5-6.md. Wie viele Rechtecke? Würfelnetze finden, der vierte Eckpunkt, Vierecks-Steckbriefe.
 // Die App prüft alles selbst: feste Zahlen, Mehrfachauswahl mit Grafik-Kärtchen (Netze werden im Generator gefaltet geprüft),
-// Punkte setzen mit mehreren richtigen Lagen (accept), Steckbriefe mit genau einer Lösung.
+// Punkte setzen mit allen richtigen Lagen (accept, im Generator ausgerechnet). Vorne steht oft eine Vermutung ohne Wertung.
 
 import type { BlockDef, Content, Level, Pt, Rng, WorkedLine } from "../types";
-import { ALL, block, choiceK, type Cell, type Draft, fmt, figureOne, mk, ng, pick, randInt, retry, sample, shuffle, stp, text, wl } from "./util-knobel5";
+import { ALL, block, choiceK, type Cell, type Draft, fmt, figureOne, mk, ng, pick, randInt, retry, sample, shuffle, stp, text, vermutung, wl } from "./util-knobel5";
 
 // ===========================================================================
 // knobel-geo-rechtecke: Wie viele Rechtecke?
 
 /** Anzahl aller Rechtecke in einem Streifen aus n Kästchen: 1 + 2 + … + n */
 const tri = (n: number) => (n * (n + 1)) / 2;
+/** Anzahl aller Quadrate in einem Gitter aus a mal b Kästchen */
+const squaresIn = (a: number, b: number) => Array.from({ length: Math.min(a, b) }, (_, k) => (a - k) * (b - k)).reduce((x, y) => x + y, 0);
 
 const stripPic = (cols: number, rows: number): Content => ({
   t: "grid", cols, rows, filled: Array.from({ length: cols * rows }, (_, i) => [i % cols, Math.floor(i / cols)] as Pt),
   polygons: [{ points: [[0, 0], [cols, 0], [cols, rows], [0, rows]] }],
 });
 
+const guessRects = (values: number[], total: number, pic: Content) => {
+  const options = [...new Set(values)].sort((a, b) => a - b);
+  return vermutung("Wie viele Rechtecke siehst du in diesem Bild? Schätze.", options.map(fmt), options.indexOf(total), [pic]);
+};
+
 function rechtecke(level: Level, rng: Rng): Draft {
-  const rule = "In einem Streifen gibt es Rechtecke mit 1 Kästchen, mit 2 Kästchen, mit 3 Kästchen und so weiter bis zum ganzen Streifen.";
+  const rule = "Auch Rechtecke aus mehreren Kästchen zählen, sogar das ganze Bild.";
   const mi = (v: number, message: string, why: string, next: string, short: string, tag: string, row = 0) => mk(v, { message, why, next, short, tag, row, rule });
   const countStrip = (n: number, row = 0) => ng(tri(n), { mistakes: [
-    mi(n, "Das sind nur die einzelnen Kästchen.", "Du hast nur die kleinsten Rechtecke gezählt. Auch Rechtecke aus mehreren Kästchen zählen.", "Zähle erst die einzelnen Kästchen, dann alle Rechtecke aus 2 Kästchen, dann aus 3 und so weiter.", "Auch Rechtecke aus mehreren Kästchen zählen.", "nur kleine gezählt", row),
-    mi(tri(n) - 1, "Das ganze Rechteck zählt auch mit.", "Du hast das größte Rechteck, den ganzen Streifen, nicht mitgezählt.", "Zähle auch den ganzen Streifen als Rechteck.", "Der ganze Streifen ist auch ein Rechteck.", "ganzes vergessen", row),
-    mi(2 ** n - 1, "Das sind zu viele.", "Rechtecke müssen aus nebeneinander liegenden Kästchen bestehen. Lücken sind nicht erlaubt.", "Zähle nur Rechtecke aus Kästchen, die direkt nebeneinander liegen.", "Nur zusammenhängende Kästchen.", "zu viele", row),
+    mi(n, "Das sind nur die einzelnen Kästchen.", "Auch Rechtecke aus mehreren Kästchen zählen.", "Suche Rechtecke aus 2 Kästchen, dann aus 3.", "Auch große Rechtecke zählen.", "nur kleine gezählt", row),
+    mi(tri(n) - 1, "Ein Rechteck fehlt noch.", "Du hast eins vergessen, vielleicht das ganze Bild.", "Ist der ganze Streifen mitgezählt?", "Der ganze Streifen zählt auch.", "ganzes vergessen", row),
+    mi(2 ** n - 1, "Das sind zu viele.", "Ein Rechteck hat keine Lücken.", "Zähle nur Kästchen, die nebeneinander liegen.", "Keine Lücken erlaubt.", "zu viele", row),
   ] });
   if (level === 1) {
-    const k0 = randInt(rng, 1, 6);
-    const sizes = [0, 1, 2, 3, 4].map((i) => k0 + i);
-    const nBig = randInt(rng, k0 + 5, k0 + 10);
-    const step1 = stp(`Zähle alle Rechtecke in Streifen aus ${sizes.map(fmt).join(", ")} Kästchen, auch die großen.`,
-      [{ t: "table", head: [["Kästchen im Streifen"], ["Anzahl der Rechtecke"]], rows: sizes.map((n, i) => [[fmt(n)], i < 2 ? [fmt(tri(n))] : [countStrip(n, 1)]]) }],
-      "Bei zwei Kästchen nebeneinander gibt es zwei einzelne Kästchen und das Rechteck aus beiden. Zähle bei den nächsten Streifen genauso.",
-      `Bei ${fmt(sizes[2])} Kästchen: erst die einzelnen, dann alle aus 2 Kästchen, dann aus 3 und so weiter. Wie viele sind das zusammen?`,
-      `Die Anzahlen der Rechtecke sind ${sizes.map((n) => tri(n)).join(", ")}.`,
-      [wl("Muster der Zählung", "Zähle erst die Rechtecke aus einem Kästchen, dann aus zwei, dann aus drei.", `${sizes[2]} Kästchen: ${Array.from({ length: sizes[2] }, (_, i) => sizes[2] - i).join(" + ")} = ${tri(sizes[2])}`), wl("Ergebnis", "So ergibt sich die Tabelle.", ...sizes.map((n) => `${n} Kästchen: ${tri(n)}`))]);
-    const step2 = stp(`Wie viele Rechtecke gibt es in einem Streifen aus ${fmt(nBig)} Kästchen?`,
-      [stripPic(nBig, 1), text(`Es gibt `, countStrip(nBig, 1), " Rechtecke.")],
-      "Um wie viel wächst die Zahl in der Tabelle von Zeile zu Zeile?",
-      `In der Tabelle wächst die Anzahl von Zeile zu Zeile. Welche Zahl kommt bei ${fmt(nBig)} Kästchen dazu?`,
-      `Es gibt ${tri(nBig)} Rechtecke (1 + 2 + … + ${nBig}).`,
-      [wl("Muster", "Von Zeile zu Zeile kommt eine Zahl mehr dazu: erst 2, dann 3, dann 4.", "1, 3, 6, 10, 15, …"), wl("Fortsetzen", `Bis ${fmt(nBig)} Kästchen setzt du das Muster fort. Oder du addierst 1 + 2 + … + ${fmt(nBig)}.`, `${Array.from({ length: nBig }, (_, i) => i + 1).join(" + ")} = ${fmt(tri(nBig))}`)]);
-    return { intro: [text("In einem Streifen zählen auch große Rechtecke aus mehreren Kästchen.")], steps: [step1, step2] };
+    const n = pick(rng, [4, 5, 6]);
+    const nBig = randInt(rng, 8, 18);
+    const widths = Array.from({ length: n }, (_, i) => i + 1);
+    const perWidth = (w: number) => ng(n - w + 1, { width: 3, mistakes: [
+      mi(Math.floor(n / w), "Rechtecke dürfen sich überlappen.", "Du hast nur Rechtecke ohne Überlappung gezählt.", "Schiebe das Rechteck Kästchen für Kästchen weiter.", "Rechtecke dürfen überlappen.", "ohne Überlappung", 0),
+    ] });
+    const sort = stp("Sammle die Rechtecke nach ihrer Breite. Schiebe jede Breite durch den Streifen.",
+      [stripPic(n, 1), { t: "table", head: [["Breite in Kästchen"], ["So viele Rechtecke"]], rows: widths.map((w) => [[fmt(w)], [perWidth(w)]]) }, text("Zusammen sind es ", countStrip(n, 1), " Rechtecke.")],
+      "Wo kann ein Rechteck mit 2 Kästchen anfangen?", "Schiebe es Kästchen für Kästchen nach rechts.",
+      `${widths.map((w) => n - w + 1).join(" + ")} = ${fmt(tri(n))}`,
+      [wl("Nach Breite sortieren", "Ein Rechteck einer Breite kann an mehreren Stellen beginnen.", ...widths.map((w) => `Breite ${w}: ${n - w + 1} Stück`)), wl("Zusammen", "Addiere alle Anzahlen.", `${widths.map((w) => n - w + 1).join(" + ")} = ${fmt(tri(n))}`)]);
+    const big = stp(`Und jetzt ${fmt(nBig)} Kästchen? Finde den Trick, ohne alle einzeln zu zeichnen.`,
+      [stripPic(nBig, 1), text("Es gibt ", countStrip(nBig, 1), " Rechtecke.")],
+      "Schau dir deine Anzahlen von eben an. Siehst du ein Muster?", "Die Anzahlen zählen rückwärts bis 1.",
+      `Es gibt ${fmt(tri(nBig))} Rechtecke.`,
+      [wl("Muster", `Breite 1 gibt es ${fmt(nBig)}-mal, Breite 2 einmal weniger, und so weiter.`), wl("Addieren", "Alle Zahlen von 1 an zusammenzählen.", `${Array.from({ length: nBig }, (_, i) => i + 1).join(" + ")} = ${fmt(tri(nBig))}`)]);
+    return { intro: [text("Ein Rechteck kann aus einem oder mehreren Kästchen bestehen.")], steps: [guessRects([n, n + 1, 2 * n, tri(n)], tri(n), stripPic(n, 1)), sort, big] };
   }
   const [a, b] = level === 2
-    ? retry(() => { const x = randInt(rng, 2, 5), y = randInt(rng, 2, 9); return x * y <= 36 ? [x, y] as [number, number] : null; })
-    : retry(() => { const x = randInt(rng, 3, 7), y = randInt(rng, 4, 9); return x !== y && x * y <= 54 ? [x, y] as [number, number] : null; });
+    ? retry(() => { const x = randInt(rng, 2, 6), y = randInt(rng, 3, 9); return x !== y && x * y <= 36 ? [x, y] as [number, number] : null; })
+    : retry(() => { const x = randInt(rng, 3, 6), y = randInt(rng, 3, 9); return x !== y && x * y <= 54 ? [x, y] as [number, number] : null; });
   const total = tri(a) * tri(b);
   const pic = stripPic(b, a);
-  const rows = ng(tri(b), { mistakes: [
-    mi(b, "Das sind nur die einzelnen Kästchen der Reihe.", "Du hast nur die einzelnen Kästchen gezählt. Auch größere Rechtecke in der Reihe zählen.", "Zähle die Rechtecke aus 1, aus 2, aus 3 Kästchen und so weiter.", "Auch größere Rechtecke zählen.", "nur kleine gezählt", 0),
-    mi(tri(b) - 1, "Der ganze Streifen zählt auch.", "Du hast die ganze Reihe nicht mitgezählt.", "Zähle auch die ganze Reihe als Rechteck.", "Auch die ganze Reihe ist ein Rechteck.", "ganzes vergessen", 0),
-  ] });
+  const squares = squaresIn(a, b);
   const gridMist = [
-    mi(a * b, "Das sind nur die einzelnen Kästchen.", "Du hast nur die kleinen Kästchen gezählt. Es gibt viele größere Rechtecke.", "In der Reihe hast du die Rechtecke schon gezählt. Wie lassen sich die Reihen kombinieren?", "Auch größere Rechtecke zählen.", "nur kleine gezählt", 1),
-    mi(a * tri(b), "Das sind nur Rechtecke, die eine Reihe hoch sind.", "Rechtecke dürfen auch zwei oder mehr Reihen hoch sein. Du hast nur die Rechtecke gezählt, die in einer Reihe liegen.", `Wie viele verschiedene Höhen kann ein Rechteck im Gitter haben? Zähle sie wie bei den Streifen.`, "Rechtecke können auch höher sein.", "nur eine Höhe", 1),
-    mi(tri(a) + tri(b), "Das ist die Summe, nicht das Produkt.", "Jede Höhe und jede Breite lassen sich kombinieren. Dann musst du multiplizieren, nicht addieren.", "Wie viele Möglichkeiten gibt es für die Breite und wie viele für die Höhe? Sie lassen sich frei kombinieren.", "Die Möglichkeiten werden malgenommen.", "addiert", 1),
+    mi(a * b, "Das sind nur die einzelnen Kästchen.", "Es gibt auch viele größere Rechtecke.", "Zähle erst die Rechtecke in nur einer Reihe.", "Auch große Rechtecke zählen.", "nur kleine gezählt", 1),
+    mi(a * tri(b), "Das sind nur Rechtecke mit Höhe 1.", "Rechtecke dürfen auch zwei oder mehr Reihen hoch sein.", "Welche Höhen kann ein Rechteck haben?", "Auch höhere Rechtecke zählen.", "nur eine Höhe", 1),
+    mi(tri(a) + tri(b), "Jede Breite passt zu jeder Höhe.", "Darum zählst du nicht einfach zusammen.", "Lege eine Tabelle aus Breiten und Höhen an.", "Alle Kombinationen zählen.", "addiert", 1),
   ];
-  const stepA = stp(`Wie viele Rechtecke gibt es in einer Reihe mit ${fmt(b)} Kästchen?`,
-    [stripPic(b, 1), text(`In einer Reihe gibt es `, rows, " Rechtecke.")],
-    "Zähle erst die einzelnen Kästchen. Dann kommen Rechtecke aus zwei Kästchen.",
-    `Bei ${fmt(b)} Kästchen: Es gibt ${fmt(b)} einzelne. Wie viele aus zwei Kästchen nebeneinander?`,
-    `In einer Reihe gibt es ${tri(b)} Rechtecke.`,
-    [wl("Rechtecke nach Breite", "Zähle die Rechtecke jeder Breite: Breite 1, Breite 2 und so weiter.", ...Array.from({ length: b }, (_, i) => (b - i === 1 ? `Es gibt 1 Rechteck mit der Breite ${i + 1}.` : `Es gibt ${b - i} Rechtecke mit der Breite ${i + 1}.`))), wl("Zusammen", "Addiere alle Anzahlen.", `${Array.from({ length: b }, (_, i) => b - i).join(" + ")} = ${fmt(tri(b))}`)]);
-  const stepB = stp(`Wie viele Rechtecke gibt es im ganzen Gitter aus ${fmt(a)} mal ${fmt(b)} Kästchen?`,
-    [pic, text(`Im Gitter gibt es `, ng(total, { mistakes: gridMist }), " Rechtecke.")],
-    "Ein Rechteck hat eine Breite und eine Höhe. Wie viele Breiten gibt es zur Auswahl, wie viele Höhen?",
-    `Die Breite wählst du wie in einer Reihe aus ${fmt(b)} Kästchen. Die Höhe wählst du wie in einer Spalte aus ${fmt(a)} Kästchen. Wie viele Spalten- und Reihenwahlen gibt es?`,
-    `${tri(b)} · ${tri(a)} = ${total}.`,
-    [wl("Breite wählen", `Für die Breite gibt es so viele Möglichkeiten wie Rechtecke in einer Reihe.`, `${fmt(tri(b))} Möglichkeiten`), wl("Höhe wählen", `Für die Höhe gibt es so viele Möglichkeiten wie Rechtecke in einer Spalte.`, `${fmt(tri(a))} Möglichkeiten`), wl("Kombinieren", "Jede Breite lässt sich mit jeder Höhe kombinieren. Darum werden die Anzahlen malgenommen.", `${fmt(tri(b))} · ${fmt(tri(a))} = ${fmt(total)}`)]);
-  const steps = [stepA, stepB];
-  if (level === 3) {
-    const right = "Jede Breite lässt sich mit jeder Höhe kombinieren. Darum multipliziert man die beiden Anzahlen miteinander.";
-    steps.push(stp("Warum rechnet man hier mal und nicht plus?", [choiceK(rng, right, [
-      { text: "Es gibt doppelt so viele Rechtecke wie Kästchen. Darum rechnet man mal zwei.", fb: { message: "Es kommt nicht auf die Zahl der Kästchen an.", why: "Gezählt werden Rechtecke, nicht Kästchen. Die Zahl der Rechtecke ist viel größer als die Zahl der Kästchen.", next: "Wie viele Breiten und wie viele Höhen kann ein Rechteck im Gitter haben?", short: "Es geht ums Kombinieren von Breite und Höhe.", row: 1, tag: "Kästchen gezählt" } },
-      { text: "Man zählt die Rechtecke einer Reihe und rechnet mal die Zahl der Reihen. Das liefert dann alle Rechtecke im Gitter.", fb: { message: "So fehlen die höheren Rechtecke.", why: "Rechtecke, die zwei oder mehr Reihen hoch sind, werden so nicht gezählt. Auch die Höhe kann gewählt werden.", next: "Wie viele verschiedene Höhen kann ein Rechteck im Gitter haben?", short: "Auch die Höhe kann gewählt werden.", row: 1, tag: "nur eine Höhe" } },
-      { text: "Die Rechtecke der Reihen und der Spalten werden addiert, weil beide Zählungen gleich wichtig sind.", fb: { message: "Addieren zählt zu wenige Rechtecke.", why: "Jede Breite gehört zu jeder Höhe. Beim Addieren zählt man jedes Rechteck nur einmal pro Richtung, nicht in allen Kombinationen.", next: "Prüfe mit einem kleinen Gitter, ob Plus oder Mal die richtige Anzahl liefert.", short: "Alle Kombinationen zählen.", row: 1, tag: "addiert" } },
-    ])],
-      "Wie viele Möglichkeiten gibt es für die Breite? Wie viele für die Höhe? Was passiert, wenn man beides auswählt?",
-      "Wähle erst die Breite, dann die Höhe. Jede Breite passt zu jeder Höhe.",
-      right,
-      [wl("Auswahl", "Ein Rechteck wählst du in zwei Schritten: erst die Breite, dann die Höhe."), wl("Kombinieren", "Jede der Breiten passt zu jeder der Höhen. Darum werden die Anzahlen malgenommen.")]));
+  const totalGap = ng(total, { mistakes: gridMist });
+  const guess = guessRects([a * b, 2 * a * b, total, 2 * total], total, pic);
+  const gridWorked = [wl("Breite wählen", "So viele Möglichkeiten hat die Breite wie in einer Reihe.", `${Array.from({ length: b }, (_, i) => b - i).join(" + ")} = ${fmt(tri(b))}`), wl("Höhe wählen", "Die Höhe zählst du genauso, aber in einer Spalte.", `${Array.from({ length: a }, (_, i) => a - i).join(" + ")} = ${fmt(tri(a))}`), wl("Kombinieren", "Jede Breite passt zu jeder Höhe.", `${fmt(tri(b))} · ${fmt(tri(a))} = ${fmt(total)}`)];
+  const whole = (instruction: string, hint: string) => stp(instruction, [pic, text("Im Gitter gibt es ", totalGap, " Rechtecke.")], hint, "Wähle erst die Breite, dann die Höhe. Wie viele Wahlen gibt es jeweils?", `${fmt(tri(b))} · ${fmt(tri(a))} = ${fmt(total)}`, gridWorked);
+  if (level === 2) {
+    const row = stp(`Fang klein an: Nur eine Reihe mit ${fmt(b)} Kästchen. Wie viele Rechtecke sind darin?`,
+      [stripPic(b, 1), text("In einer Reihe gibt es ", countStrip(b), " Rechtecke.")],
+      "Sortiere nach der Breite.", "Wie oft passt Breite 2 in die Reihe?",
+      `In einer Reihe gibt es ${fmt(tri(b))} Rechtecke.`,
+      [wl("Nach Breite", "Zähle jede Breite einzeln."), wl("Zusammen", "Addiere alle Anzahlen.", `${Array.from({ length: b }, (_, i) => b - i).join(" + ")} = ${fmt(tri(b))}`)]);
+    return { intro: [text(`Ein Gitter hat ${fmt(a)} Reihen mit je ${fmt(b)} Kästchen.`)], steps: [guess, row, whole("Jetzt das ganze Gitter. Wie viele Rechtecke sind es?", "Ein Rechteck hat eine Breite und eine Höhe.")] };
   }
-  return { intro: [text(`Ein Gitter hat ${fmt(a)} Reihen mit je ${fmt(b)} Kästchen. Gezählt werden alle Rechtecke, auch die großen.`)], steps };
+  const sq = stp("Und wie viele davon sind Quadrate?", [pic, text("Quadrate: ", ng(squares, { mistakes: [
+    mi(a * b, "Das sind nur die kleinsten Quadrate.", "Es gibt auch Quadrate aus 4 oder 9 Kästchen.", "Suche Quadrate mit der Seite 2, dann 3.", "Auch große Quadrate zählen.", "nur kleine gezählt", 0),
+    mi(total, "Nicht jedes Rechteck ist ein Quadrat.", "Ein Quadrat ist gleich breit wie hoch.", "Zähle nur gleich breite und hohe Rechtecke.", "Breite gleich Höhe.", "alle Rechtecke", 0),
+  ] }), ".")],
+    "Ein Quadrat ist gleich breit wie hoch. Welche Seitenlängen gehen?", "Zähle für jede Seitenlänge, wo das Quadrat liegen kann.",
+    `${Array.from({ length: Math.min(a, b) }, (_, k) => (a - k) * (b - k)).join(" + ")} = ${fmt(squares)}`,
+    [wl("Nach Seitenlänge", "Zähle für jede Seitenlänge die möglichen Plätze.", ...Array.from({ length: Math.min(a, b) }, (_, k) => `${a - k} · ${b - k} = ${(a - k) * (b - k)}`)), wl("Zusammen", "Addiere.", `${Array.from({ length: Math.min(a, b) }, (_, k) => (a - k) * (b - k)).join(" + ")} = ${fmt(squares)}`)]);
+  return { intro: [text(`Ein Gitter hat ${fmt(a)} Reihen mit je ${fmt(b)} Kästchen.`)], steps: [guess, whole("Zähle wirklich alle Rechtecke, auch die großen. Finde einen Trick.", "Probiere zuerst mit nur einer Reihe."), sq] };
 }
 
 // ===========================================================================
@@ -104,9 +103,8 @@ function variants(cells: readonly Cell[]): Cell[][] {
 }
 const canon = (cells: readonly Cell[]) => variants(cells).map(cellKey).sort()[0];
 
-/** Würfel über das Netz rollen: ein Netz ist es genau dann, wenn jedes Kästchen auf eine andere Würfelseite trifft */
-function isCubeNet(cells: readonly Cell[]): boolean {
-  if (cells.length !== 6) return false;
+/** Würfel über das Netz rollen: welche Würfelseite (0 bis 5, gegenüber liegen 0/1, 2/3, 4/5) landet auf welchem Kästchen? */
+function rollSides(cells: readonly Cell[]): Map<string, number> {
   const has = new Set(cells.map(([x, y]) => `${x},${y}`));
   type St = { bottom: number; top: number; north: number; south: number; east: number; west: number };
   const roll = (s: St, dx: number, dy: number): St => {
@@ -128,8 +126,38 @@ function isCubeNet(cells: readonly Cell[]): boolean {
       queue.push({ at: [nx, ny], st: next });
     }
   }
+  return seen;
+}
+/** ein Netz ist es genau dann, wenn jedes Kästchen auf eine andere Würfelseite trifft */
+function isCubeNet(cells: readonly Cell[]): boolean {
+  if (cells.length !== 6) return false;
+  const seen = rollSides(cells);
   return seen.size === 6 && new Set(seen.values()).size === 6;
 }
+
+/** lange Reihen erkennt man sofort als falsch: in Stufe 1 und 2 nicht als Ablenker */
+function longRow(cells: readonly Cell[]): boolean {
+  const has = new Set(cells.map(([x, y]) => `${x},${y}`));
+  return [[1, 0], [0, 1]].some(([dx, dy]) => cells.some(([x, y]) => [0, 1, 2, 3, 4].every((n) => has.has(`${x + n * dx},${y + n * dy}`))));
+}
+
+/** Das Muster in 3D, mit Schieber „Falten“ */
+const foldPic = (cells: readonly Cell[], labels?: string[]): Content => ({
+  t: "solid3d",
+  parts: [{ shape: "net", faces: cells.map(([x, y], i) => ({ pts: [[x, -y - 1], [x + 1, -y - 1], [x + 1, -y], [x, -y]] as [number, number][], angle: Math.PI / 2, ...(labels ? { label: labels[i] } : {}) })) }],
+});
+
+/** Netz mit Nummern in den Kästchen */
+const numberedNet = (cells: readonly Cell[]): Content => {
+  const w = Math.max(...cells.map((c) => c[0])) + 1, h = Math.max(...cells.map((c) => c[1])) + 1;
+  return {
+    t: "figure", width: 2 * w + 2, height: 2 * h + 2,
+    items: cells.flatMap(([x, y], i) => [
+      { k: "polygon" as const, points: [[1 + 2 * x, 1 + 2 * y], [3 + 2 * x, 1 + 2 * y], [3 + 2 * x, 3 + 2 * y], [1 + 2 * x, 3 + 2 * y]] as Pt[], fill: true },
+      { k: "text" as const, at: [2 + 2 * x, 2 + 2 * y] as Pt, text: String(i + 1) },
+    ]),
+  };
+};
 
 interface Hex { cells: Cell[]; net: boolean }
 let HEXES: Hex[] | null = null;
@@ -183,12 +211,14 @@ function wuerfelnetze(level: Level, rng: Rng): Draft {
     return out;
   };
   const picked = sample(rng, nets, nNets).map((h) => h.cells);
-  const pool = level === 3 ? nearMisses() : non.map((h) => h.cells);
+  const pool = level === 3 ? nearMisses() : non.map((h) => h.cells).filter((c) => !longRow(c));
+  const connected = new Set(all.map((h) => canon(h.cells)));
   const wrongs: Cell[][] = [];
   const seen = new Set<string>();
   for (const c of shuffle(rng, pool)) {
     const k = canon(c);
-    if (seen.has(k)) continue;
+    // nur zusammenhängende Figuren (nearMisses kann auch zerfallene erzeugen)
+    if (seen.has(k) || !connected.has(k)) continue;
     seen.add(k);
     wrongs.push(c);
     if (wrongs.length === nCards - nNets) break;
@@ -209,16 +239,34 @@ function wuerfelnetze(level: Level, rng: Rng): Draft {
     mistakes: names.flatMap((n, i) => (cards[i].net ? (single ? [] : [{ option: i, ...detailOf(missedFb(n)) }]) : [{ option: i, ...detailOf(wrongFb(n)) }])),
   };
   const answerNames = names.filter((_, i) => cards[i].net);
+  const firstNet = cards.find((c) => c.net) as { cells: Cell[] };
+  const firstBad = cards.find((c) => !c.net);
   const worked: WorkedLine[] = [
-    wl("Falten prüfen", "Falte jedes Muster in Gedanken. Es ist ein Netz, wenn jedes Kästchen auf eine andere Seite des Würfels trifft."),
+    wl("Falten prüfen", "Ein Muster ist ein Netz, wenn jede Würfelseite genau einmal vorkommt."),
     wl("Ergebnis", "So sieht es für jedes Muster aus:", ...names.map((n, i) => (cards[i].net ? `Muster ${n} ist ein Würfelnetz.` : `Muster ${n} ist kein Netz. ${whyNotNet(cards[i].cells)}`))),
+    { title: "Falte es selbst", text: "Schiebe den Regler. So schließt sich ein Netz zum Würfel.", show: [foldPic(firstNet.cells)] },
+    ...(firstBad ? [{ title: "Und das hier?", text: "Hier liegen zwei Flächen aufeinander.", show: [foldPic(firstBad.cells)] }] : []),
   ];
+  const steps: Draft["steps"] = [stp(level === 1 ? "Welches Muster ist ein Würfelnetz?" : "Welche Muster sind Würfelnetze?", [withCards],
+    "Lege ein Kästchen als Boden. Klappe die Nachbarn hoch.",
+    "Liegt irgendwo eine Seite doppelt?",
+    answerNames.length === 1 ? `Das Würfelnetz ist ${answerNames[0]}.` : `Würfelnetze sind: ${answerNames.join(", ")}.`, worked)];
+  if (level > 1) {
+    const net = shuffle(rng, firstNet.cells.map((c) => [...c] as Cell));
+    const sides = rollSides(net);
+    const idOf = (c: Cell) => sides.get(`${c[0]},${c[1]}`) as number;
+    const k = randInt(rng, 0, 5);
+    const opp = net.findIndex((c) => idOf(c) === (idOf(net[k]) ^ 1));
+    const neighbours = net.flatMap((c, i) => (Math.abs(c[0] - net[k][0]) + Math.abs(c[1] - net[k][1]) === 1 ? [i] : []));
+    const gap = ng(opp + 1, { width: 2, mistakes: neighbours.map((i) => mk(i + 1, { message: "Nachbarn liegen nie gegenüber.", why: "Kästchen mit gemeinsamer Kante stoßen am Würfel an einer Kante zusammen.", next: "Suche ein Kästchen, das die Kante nicht berührt.", short: "Nachbarn liegen nie gegenüber.", tag: "Nachbar gewählt", row: 0, rule })) });
+    steps.push(stp(`Falte dieses Netz in Gedanken. Welches Kästchen liegt gegenüber von Kästchen ${k + 1}?`, [numberedNet(net), text("Gegenüber liegt Kästchen ", gap, ".")],
+      "Wähle ein Kästchen als Boden. Wo landen die Nachbarn?", "Gegenüberliegende Flächen berühren sich nie.",
+      `Gegenüber von ${k + 1} liegt ${opp + 1}.`,
+      [wl("Nachbarn streichen", `Die Nachbarn von ${k + 1} kommen nicht in Frage.`), { title: "Falten", text: `Falte das Netz. Gegenüber von ${k + 1} liegt ${opp + 1}.`, show: [foldPic(net, net.map((_, i) => String(i + 1)))] }]));
+  }
   return {
-    intro: [text(level === 1 ? "Von diesen Mustern aus Kästchen ist genau eines ein Würfelnetz. Man kann es zu einem Würfel falten." : "Von diesen Mustern aus Kästchen sind manche Würfelnetze. Man kann sie zu einem Würfel falten, ohne dass eine Seite doppelt liegt oder fehlt.")],
-    steps: [stp(level === 1 ? "Welches Muster ist ein Würfelnetz?" : "Welche Muster sind Würfelnetze?", [withCards],
-      "Falte in Gedanken. Lege ein Kästchen als Boden und klappe die Nachbarn hoch. Liegt eine Seite doppelt?",
-      "Zähle: Welche Kästchen sind oben, unten, vorn, hinten, links, rechts? Jede Seite kommt genau einmal vor.",
-      answerNames.length === 1 ? `Das Würfelnetz ist ${answerNames[0]}.` : `Würfelnetze sind: ${answerNames.join(", ")}.`, worked)],
+    intro: [text(level === 1 ? "Von diesen Mustern aus Kästchen ist genau eines ein Würfelnetz. Man kann es zu einem Würfel falten." : "Manche dieser Muster kann man zu einem Würfel falten. Keine Seite liegt dann doppelt, keine fehlt.")],
+    steps,
   };
 }
 
@@ -226,220 +274,256 @@ function wuerfelnetze(level: Level, rng: Rng): Draft {
 // knobel-geo-vierter-punkt: Der vierte Eckpunkt
 
 const eq = (p: Pt, q: Pt) => p[0] === q[0] && p[1] === q[1];
+const labelOf = (p: Pt) => `(${p[0]}|${p[1]})`;
+const walk = (from: Pt, to: Pt) => {
+  const dx = to[0] - from[0], dy = to[1] - from[1];
+  return [dx !== 0 ? `${Math.abs(dx)} nach ${dx > 0 ? "rechts" : "links"}` : "", dy !== 0 ? `${Math.abs(dy)} nach ${dy > 0 ? "oben" : "unten"}` : ""].filter(Boolean).join(" und ");
+};
 
 function vierterPunkt(level: Level, rng: Rng): Draft {
-  const rule = "In einem Parallelogramm sind gegenüberliegende Seiten parallel und gleich lang. Von einem Punkt zum nächsten geht man dort denselben Weg.";
+  const rule = "Gegenüberliegende Seiten sind parallel und gleich lang. Man geht dort denselben Weg.";
+  const swapped = (p: Pt) => ({ at: [p[1], p[0]] as Pt, message: "x und y sind vertauscht.", why: "Die erste Zahl geht nach rechts, die zweite nach oben.", next: "Lies bei den Nachbarpunkten erst rechts, dann oben ab.", short: "x und y sind vertauscht.", tag: "vertauscht", row: 0, rule });
   if (level === 1) {
-    const x1 = randInt(rng, 1, 4), w = randInt(rng, 2, 5), y1 = randInt(rng, 1, 3), h = randInt(rng, 2, 4);
-    const A: Pt = [x1, y1], B: Pt = [x1 + w, y1], C: Pt = [x1 + w, y1 + h], D: Pt = [x1, y1 + h];
-    const swap = coin(rng);
-    const given = swap ? [A, B, C] : [B, C, D];
-    const gn = swap ? ["A", "B", "C"] : ["B", "C", "D"];
-    const miss = swap ? D : A;
-    const missName = swap ? "D" : "A";
+    // schiefes Quadrat auf beiden Seiten der Strecke AB
+    const { A, B, up, down } = retry(() => {
+      const u = pick(rng, [[2, 1], [3, 1], [2, -1], [3, -1], [3, 2], [3, -2], [2, 2], [2, -2]]);
+      const v: Pt = [-u[1], u[0]];
+      const A: Pt = [randInt(rng, 0, 9), randInt(rng, 0, 8)];
+      const B: Pt = [A[0] + u[0], A[1] + u[1]];
+      const up: Pt[] = [[B[0] + v[0], B[1] + v[1]], [A[0] + v[0], A[1] + v[1]]];
+      const down: Pt[] = [[B[0] - v[0], B[1] - v[1]], [A[0] - v[0], A[1] - v[1]]];
+      return [A, B, ...up, ...down].every((p) => p[0] >= 0 && p[0] <= 10 && p[1] >= 0 && p[1] <= 8) ? { A, B, up, down } : null;
+    });
+    const ends = [{ at: A, label: "A" }, { at: B, label: "B" }];
+    const sq = (at: Pt, message: string, why: string, next: string, tag: string) => ({ at, message, why, next, short: message, tag, row: 0, rule: "Im Quadrat sind alle Seiten gleich lang und alle Winkel rechte Winkel." });
+    const gapsFor = (sol: Pt[], other: Pt[], labels: string[], wrongSide: string) => sol.map((answer, i) => ({
+      gap: "gridpoint" as const, label: labels[i], answer,
+      mistakes: [
+        swapped(answer),
+        sq(other[i], wrongSide, "Auf der anderen Seite der Strecke AB liegt das andere Quadrat.", "Spiegle deine Richtung: Gehe auf die andere Seite von AB.", "falsche Seite"),
+        sq(sol[1 - i], `${labels[i]} gehört neben ${i === 0 ? "B" : "A"}.`, "Die Ecken eines Vierecks werden der Reihe nach benannt.", "Laufe einmal um das Quadrat: A, B, dann die beiden neuen Ecken.", "Ecken vertauscht"),
+      ].filter((m, j, all) => !eq(m.at, answer) && !eq(m.at, A) && !eq(m.at, B) && m.at[0] >= 0 && m.at[1] >= 0 && m.at[0] <= 10 && m.at[1] <= 8 && all.findIndex((o) => eq(o.at, m.at)) === j),
+    }));
+    const dx = B[0] - A[0], dy = B[1] - A[1];
+    const turned = `Von A nach B geht es ${walk(A, B)}. Für die Seite daneben dreht sich der Weg: ${Math.abs(dy)} und ${Math.abs(dx)} Kästchen tauschen ihre Rollen.`;
     return {
-      intro: [text(`Die Punkte ${gn.join(", ")} sind drei Ecken eines Rechtecks ABCD. Die Seiten liegen auf den Gitterlinien.`)],
-      steps: [stp(`Setze die vierte Ecke ${missName} des Rechtecks.`,
-        [{ t: "coord", xMax: 10, yMax: 8, points: given.map((p, i) => ({ at: p, label: gn[i] })), polygons: [{ points: given, fill: false }], place: [{ gap: "gridpoint", label: missName, answer: miss, mistakes: [
-          { at: [miss[1], miss[0]] as Pt, message: "x und y sind vertauscht.", why: "Du hast die beiden Koordinaten vertauscht. Die erste Zahl geht nach rechts, die zweite nach oben.", next: "Lies bei den Nachbarpunkten ab, wie weit es nach rechts und wie weit es nach oben geht.", short: "x und y sind vertauscht.", tag: "vertauscht", row: 1, rule },
-        ].filter((m) => !eq(m.at, miss)) }] }],
-        "Bei einem Rechteck sind die gegenüberliegenden Seiten gleich lang und liegen parallel. Wie weit geht es von der fehlenden Ecke zur Nachbarecke?",
-        `Gehe von einer Nachbarecke dieselben Schritte wie auf der gegenüberliegenden Seite.`,
-        `${missName}(${miss[0]}|${miss[1]})`,
-        [wl("Gegenüberliegende Seiten", "Gegenüberliegende Seiten eines Rechtecks sind gleich lang und parallel."), wl("Ecke bestimmen", `Übertrage die Seite von der gegenüberliegenden Ecke. Dann liegt ${missName} bei (${miss[0]}|${miss[1]}).`)])],
+      intro: [text("A und B sind zwei Ecken eines Quadrats. Die Strecke AB liegt schief auf dem Gitter.")],
+      steps: [
+        stp("Setze C und D so, dass ein Quadrat ABCD entsteht. Es soll über der Strecke AB liegen.",
+          [{ t: "coord", xMax: 10, yMax: 8, points: ends, lines: [{ points: [A, B] }], place: gapsFor(up, down, ["C", "D"], "Dieser Punkt liegt unter AB.") }],
+          "Wie kommst du von A nach B? Die Seite BC ist genauso lang und steht senkrecht dazu.", "Vertausche die beiden Schritte des Weges. Eine Richtung dreht sich um.",
+          `C${labelOf(up[0])} und D${labelOf(up[1])}`,
+          [wl("Weg ablesen", turned), wl("Ecken setzen", `Von B aus kommst du zu C${labelOf(up[0])}, von A aus zu D${labelOf(up[1])}.`)]),
+        stp("Es gibt noch ein zweites Quadrat mit der Seite AB. Setze seine beiden Ecken E und F. E liegt neben B.",
+          [{ t: "coord", xMax: 10, yMax: 8, points: [...ends, { at: up[0], label: "C" }, { at: up[1], label: "D" }], polygons: [{ points: [A, B, up[0], up[1]], fill: false }], place: gapsFor(down, up, ["E", "F"], "Dort liegt schon das erste Quadrat.") }],
+          "Wo ist noch Platz für ein Quadrat an der Strecke AB?", "Gehe von B genau entgegengesetzt wie zu C.",
+          `E${labelOf(down[0])} und F${labelOf(down[1])}`,
+          [wl("Andere Seite", `Von B nach C ging es ${walk(B, up[0])}. Zu E geht es genau umgekehrt: ${walk(B, down[0])}.`), wl("Ecken", `E${labelOf(down[0])} und F${labelOf(down[1])}`)]),
+      ],
     };
   }
   const found = retry(() => {
     const P = (): Pt => [randInt(rng, 1, 9), randInt(rng, 1, 7)];
     const A = P(), B = P(), C = P();
-    const cross = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]);
-    if (cross === 0) return null;
+    if ((B[0] - A[0]) * (C[1] - A[1]) === (B[1] - A[1]) * (C[0] - A[0])) return null;
     const dist = (p: Pt, q: Pt) => Math.max(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1]));
     if (dist(A, B) < 2 || dist(A, C) < 2 || dist(B, C) < 2) return null;
     const d1: Pt = [A[0] + C[0] - B[0], A[1] + C[1] - B[1]];
     const d2: Pt = [A[0] + B[0] - C[0], A[1] + B[1] - C[1]];
     const d3: Pt = [B[0] + C[0] - A[0], B[1] + C[1] - A[1]];
-    const ok = (d: Pt) => d[0] >= 0 && d[0] <= 10 && d[1] >= 0 && d[1] <= 8;
-    if (![d1, d2, d3].every(ok)) return null;
-    // kein rechter Winkel bei A, B oder C: sonst wäre eine der Lösungen ein Rechteck
+    if (![d1, d2, d3].every((d) => d[0] >= 0 && d[0] <= 10 && d[1] >= 0 && d[1] <= 8)) return null;
+    // kein rechter Winkel: sonst wäre eine der Lösungen ein Rechteck
     const dot = (p: Pt, q: Pt, r: Pt) => (q[0] - p[0]) * (r[0] - p[0]) + (q[1] - p[1]) * (r[1] - p[1]);
     if (dot(A, B, C) === 0 || dot(B, A, C) === 0 || dot(C, A, B) === 0) return null;
     return { A, B, C, sols: [d1, d2, d3] };
   });
   const { A, B, C, sols } = found;
-  const labelOf = (p: Pt) => `(${p[0]}|${p[1]})`;
-  const walk = (from: Pt, to: Pt) => {
-    const dx = to[0] - from[0], dy = to[1] - from[1];
-    const parts = [dx !== 0 ? `${Math.abs(dx)} nach ${dx > 0 ? "rechts" : "links"}` : "", dy !== 0 ? `${Math.abs(dy)} nach ${dy > 0 ? "oben" : "unten"}` : ""].filter(Boolean);
-    return parts.join(" und ");
-  };
   const worked: WorkedLine[] = [
-    wl("Drei Möglichkeiten", "Der vierte Punkt kann gegenüber von A, von B oder von C liegen. Jedes Mal entsteht ein anderes Parallelogramm."),
-    wl("Gegenüber von B", `Von B nach A geht es ${walk(B, A)}. Von C aus geht man genauso. Dann liegt D bei ${labelOf(sols[0])}.`),
-    wl("Gegenüber von C", `Von C nach A geht es ${walk(C, A)}. Von B aus geht man genauso. Dann liegt D bei ${labelOf(sols[1])}.`),
-    wl("Gegenüber von A", `Von A nach B geht es ${walk(A, B)}. Von C aus geht man genauso. Dann liegt D bei ${labelOf(sols[2])}.`),
+    wl("Drei Möglichkeiten", "D kann gegenüber von A, von B oder von C liegen."),
+    wl("Gegenüber von B", `Von B nach A geht es ${walk(B, A)}. Von C aus genauso: D${labelOf(sols[0])}.`),
+    wl("Gegenüber von C", `Von C nach A geht es ${walk(C, A)}. Von B aus genauso: D${labelOf(sols[1])}.`),
+    wl("Gegenüber von A", `Von A nach B geht es ${walk(A, B)}. Von C aus genauso: D${labelOf(sols[2])}.`),
   ];
-  const labelsBase = [{ at: A, label: "A" }, { at: B, label: "B" }, { at: C, label: "C" }];
-  const parMsg = { message: "Mit diesem Punkt entsteht kein Parallelogramm.", why: "Bei einem Parallelogramm sind gegenüberliegende Seiten parallel und gleich lang. Mit diesem Punkt stimmt das nicht.", next: "Gehe von einer Seite aus denselben Weg bis zur gegenüberliegenden Seite. Wo landest du?", short: "Gegenüberliegende Seiten müssen parallel und gleich lang sein.", tag: "Seiten nicht parallel", row: 0, rule };
-  const mistakesFor = (p: Pt) => [
-    { at: [p[1], p[0]] as Pt, message: "x und y sind vertauscht.", why: "Du hast die beiden Koordinaten vertauscht. Die erste Zahl geht nach rechts, die zweite nach oben.", next: "Lies bei den Nachbarpunkten ab, wie weit es nach rechts und wie weit es nach oben geht.", short: "x und y sind vertauscht.", tag: "vertauscht", row: 1, rule },
-    { at: [A[0], C[1]] as Pt, ...parMsg }, { at: [C[0], A[1]] as Pt, ...parMsg }, { at: [B[0], A[1]] as Pt, ...parMsg }, { at: [A[0], B[1]] as Pt, ...parMsg },
-  ].filter((m, i, all) => m.at[0] >= 0 && m.at[1] >= 0 && m.at[0] <= 10 && m.at[1] <= 8 && !sols.some((q) => eq(q, m.at)) && ![A, B, C].some((q) => eq(q, m.at)) && all.findIndex((o) => eq(o.at, m.at)) === i);
-  if (level === 2) {
-    const [d1, d2, d3] = shuffle(rng, sols);
-    const placeGap = { gap: "gridpoint" as const, label: "D", answer: d1, accept: [d2, d3], mistakes: mistakesFor(d1) };
-    const oppOf = (d: Pt) => (eq(d, sols[0]) ? 1 : eq(d, sols[1]) ? 2 : 0);
-    const askD = pick(rng, sols);
-    const oppRight = ["A", "B", "C"][oppOf(askD)];
-    const oppChoice: Content = {
-      t: "choice", options: ["A", "B", "C"], answer: [oppOf(askD)],
-      mistakes: ["A", "B", "C"].flatMap((nm, i) => (i === oppOf(askD) ? [] : [{ option: i, message: `${nm} liegt nicht gegenüber.`, why: `Wenn D bei ${labelOf(askD)} liegt, ist der Weg von D zur Nachbarecke derselbe wie bei einem anderen Eckenpaar. ${nm} liegt nicht gegenüber von D.`, next: `Gehe von ${nm} den Weg zu den beiden anderen Punkten und prüfe, ob D in der Mitte des Parallelogramms gegenüberliegt.`, short: `${nm} liegt nicht gegenüber von D.`, row: 1, tag: "falsche Ecke", rule }])),
-    };
-    return {
-      intro: [text("Die Punkte A, B und C sind drei Ecken eines Parallelogramms. Der vierte Eckpunkt D fehlt. Es gibt mehrere richtige Punkte.")],
-      steps: [
-        stp("Setze einen Punkt D so, dass ein Parallelogramm entsteht.",
-          [{ t: "coord", xMax: 10, yMax: 8, points: labelsBase, place: [placeGap] }],
-          "Ein Parallelogramm hat zwei Paare gleich langer, paralleler Seiten. Welche Ecke von A, B, C liegt dem Punkt D gegenüber?",
-          "Suche dir eine der drei Ecken aus, die D gegenüberliegen soll. Gehe von den beiden anderen Punkten denselben Weg wie zwischen den anderen Ecken.",
-          `Zum Beispiel D${labelOf(sols[0])}; es gibt drei Möglichkeiten.`, worked.slice(0, 2)),
-        stp(`Ein anderes Kind setzt D bei ${labelOf(askD)}. Welcher der Punkte A, B, C liegt dann gegenüber von D?`, [oppChoice],
-          "In einem Parallelogramm liegen sich Ecken gegenüber. Welche Ecke gehört zu D?",
-          "Gehe von D aus zu den beiden Nachbarecken. Die dritte Ecke liegt dem Punkt D gegenüber.",
-          `Gegenüber von D liegt ${oppRight}.`, worked),
-      ],
-    };
-  }
-  // Stufe 3: alle drei Lagen
+  const points = [{ at: A, label: "A" }, { at: B, label: "B" }, { at: C, label: "C" }];
+  const parMsg = { message: "So entsteht kein Parallelogramm.", why: "Die gegenüberliegenden Seiten sind nicht parallel und gleich lang.", next: "Gehe von einer Ecke denselben Weg wie auf der Gegenseite.", short: "Gegenseiten parallel und gleich lang.", tag: "Seiten nicht parallel", row: 0, rule };
+  const mistakesFor = (p: Pt) => [swapped(p), { at: [A[0], C[1]] as Pt, ...parMsg }, { at: [C[0], A[1]] as Pt, ...parMsg }, { at: [B[0], A[1]] as Pt, ...parMsg }, { at: [A[0], B[1]] as Pt, ...parMsg }]
+    .filter((m, i, all) => m.at[0] >= 0 && m.at[1] >= 0 && m.at[0] <= 10 && m.at[1] <= 8 && !sols.some((q) => eq(q, m.at)) && ![A, B, C].some((q) => eq(q, m.at)) && all.findIndex((o) => eq(o.at, m.at)) === i);
+  const guess = vermutung("A, B und C sind Ecken eines Parallelogramms. Wie viele Stellen gibt es für die vierte Ecke?", ["genau eine", "zwei", "drei", "unendlich viele"], 2,
+    [{ t: "coord", xMax: 10, yMax: 8, points }]);
   const gaps = ["D₁", "D₂", "D₃"].map((label, i) => ({
     gap: "gridpoint" as const, label, answer: sols[i], accept: sols.filter((_, j) => j !== i),
     distinctFrom: [0, 1, 2].filter((j) => j !== i),
     mistakes: mistakesFor(sols[i]),
   }));
-  return {
-    intro: [text("Die Punkte A, B und C sind drei Ecken eines Parallelogramms. Der vierte Eckpunkt D fehlt, und es gibt mehr als eine Lage dafür.")],
-    steps: [stp("Setze drei verschiedene Punkte D₁, D₂ und D₃, bei denen jeweils ein Parallelogramm entsteht.",
-      [{ t: "coord", xMax: 10, yMax: 8, points: labelsBase, place: gaps }],
-      "Der Punkt D kann gegenüber von A, von B oder von C liegen. Wähle eine Ecke. Gehe von den beiden anderen Punkten denselben Weg.",
-      "Nimm als Beispiel an, D liegt gegenüber von B. Wie kommst du von B nach A? Welcher Weg führt von C nach D?",
-      `Die drei Punkte sind ${sols.map(labelOf).join(", ")}.`, worked)],
-  };
+  const set = stp(level === 2 ? "D kann gegenüber von A, von B oder von C liegen. Setze alle drei Stellen." : "Finde alle Stellen für die vierte Ecke.",
+    [{ t: "coord", xMax: 10, yMax: 8, points, place: gaps }],
+    "Welche Ecke soll D gegenüberliegen? A, B oder C?",
+    "Wähle eine andere Ecke als Gegenüber. Übertrage den Weg.",
+    `Die Punkte sind ${sols.map(labelOf).join(", ")}.`, worked);
+  if (level === 2) return { intro: [text("Es kommt darauf an, welche Ecke der vierten gegenüberliegt.")], steps: [guess, set] };
+  const bigPic: Content = { t: "coord", xMax: 10, yMax: 8, points: [...points, ...sols.map((p, i) => ({ at: p, label: ["D₁", "D₂", "D₃"][i] }))], polygons: [{ points: sols, fill: false }, { points: [A, B, C] }] };
+  const big = stp("Verbinde deine drei Punkte zu einem großen Dreieck. Wie oft passt das Dreieck ABC hinein?",
+    [bigPic, text("Es passt ", ng(4, { width: 2, mistakes: [
+      mk(3, { message: "Zähle auch die Mitte.", why: "Zwischen den äußeren Dreiecken liegt noch eines.", next: "Schau dir das Dreieck ABC selbst an.", short: "Auch ABC selbst zählt.", tag: "Mitte vergessen", row: 0, rule }),
+    ] }), "-mal hinein.")],
+    "Zerlege das große Dreieck mit den Strecken AB, BC und CA.", "Wie sehen die kleinen Dreiecke aus, verglichen mit ABC?",
+    "Es passt 4-mal hinein.",
+    [wl("Zerlegen", "Die Seiten von ABC teilen das große Dreieck in kleine Dreiecke."), wl("Zählen", "Drei Dreiecke an den Ecken und ABC in der Mitte. Alle sind gleich groß.", "3 + 1 = 4")]);
+  return { intro: [text("Es kommt darauf an, welche Ecke der vierten gegenüberliegt.")], steps: [guess, set, big] };
 }
 
 // ===========================================================================
-// knobel-geo-viereck-steckbrief: Wer bin ich?
+// knobel-geo-viereck-steckbrief: Viereck-Detektiv
 
 type VType = "Quadrat" | "Rechteck" | "Raute" | "Parallelogramm" | "Trapez" | "Drachenviereck";
-const ARTICLE: Record<VType, string> = { Quadrat: "Ein Quadrat", Rechteck: "Ein Rechteck", Raute: "Eine Raute", Parallelogramm: "Ein Parallelogramm", Trapez: "Ein Trapez", Drachenviereck: "Ein Drachenviereck" };
-type PropKey = "parallel" | "rechte" | "gleich" | "diagSenkrecht" | "diagGleich";
-type Val = number | boolean | undefined;
-/** Eigenschaften der Vierecke in der genauesten Form (Raute ohne Quadrat und so weiter); undefined = nicht festgelegt */
-const TABLE: Record<VType, Record<PropKey, Val>> = {
-  Quadrat: { parallel: 2, rechte: 4, gleich: true, diagSenkrecht: true, diagGleich: true },
-  Rechteck: { parallel: 2, rechte: 4, gleich: false, diagSenkrecht: false, diagGleich: true },
-  Raute: { parallel: 2, rechte: 0, gleich: true, diagSenkrecht: true, diagGleich: false },
-  Parallelogramm: { parallel: 2, rechte: 0, gleich: false, diagSenkrecht: false, diagGleich: false },
-  Trapez: { parallel: 1, rechte: undefined, gleich: false, diagSenkrecht: undefined, diagGleich: undefined },
-  Drachenviereck: { parallel: 0, rechte: undefined, gleich: false, diagSenkrecht: true, diagGleich: undefined },
+const TYPES: VType[] = ["Quadrat", "Rechteck", "Raute", "Parallelogramm", "Trapez", "Drachenviereck"];
+/** je ein möglichst allgemeines Bild (Gitterpunkte, y nach unten) */
+const SHAPE: Record<VType, Pt[]> = {
+  Quadrat: [[2, 1], [6, 1], [6, 5], [2, 5]],
+  Rechteck: [[1, 2], [7, 2], [7, 5], [1, 5]],
+  Raute: [[4, 0], [6, 3], [4, 6], [2, 3]],
+  Parallelogramm: [[3, 1], [8, 1], [6, 5], [1, 5]],
+  Trapez: [[1, 5], [7, 5], [5, 1], [2, 1]],
+  Drachenviereck: [[4, 0], [6, 2], [4, 6], [2, 2]],
 };
-interface ClueDef { key: PropKey; value: Val; text: string }
-const CLUES: ClueDef[] = [
-  { key: "parallel", value: 2, text: "Ich habe zwei Paare paralleler Seiten." },
-  { key: "parallel", value: 1, text: "Ich habe genau ein Paar paralleler Seiten." },
-  { key: "parallel", value: 0, text: "Ich habe keine parallelen Seiten." },
-  { key: "rechte", value: 4, text: "Ich habe vier rechte Winkel." },
-  { key: "rechte", value: 0, text: "Ich habe keinen rechten Winkel." },
-  { key: "gleich", value: true, text: "Alle meine Seiten sind gleich lang." },
-  { key: "gleich", value: false, text: "Meine Seiten sind nicht alle gleich lang." },
-  { key: "diagSenkrecht", value: true, text: "Meine Diagonalen stehen senkrecht aufeinander." },
-  { key: "diagSenkrecht", value: false, text: "Meine Diagonalen stehen nicht senkrecht aufeinander." },
-  { key: "diagGleich", value: true, text: "Meine Diagonalen sind gleich lang." },
-  { key: "diagGleich", value: false, text: "Meine Diagonalen sind nicht gleich lang." },
+const card = (t: VType): Content => ({ t: "grid", cols: 8, rows: 6, polygons: [{ points: SHAPE[t] }] });
+const EVERY: Record<VType, string> = { Quadrat: "jedes Quadrat", Rechteck: "jedes Rechteck", Raute: "jede Raute", Parallelogramm: "jedes Parallelogramm", Trapez: "jedes Trapez", Drachenviereck: "jedes Drachenviereck" };
+/** Eigenschaften, die jedes Viereck der genannten Arten hat (Sonderformen zählen mit) */
+const PROPS: { text: string; types: VType[] }[] = [
+  { text: "zwei Paare paralleler Seiten", types: ["Quadrat", "Rechteck", "Raute", "Parallelogramm"] },
+  { text: "mindestens ein Paar paralleler Seiten", types: ["Quadrat", "Rechteck", "Raute", "Parallelogramm", "Trapez"] },
+  { text: "vier rechte Winkel", types: ["Quadrat", "Rechteck"] },
+  { text: "vier gleich lange Seiten", types: ["Quadrat", "Raute"] },
+  { text: "senkrechte Diagonalen", types: ["Quadrat", "Raute", "Drachenviereck"] },
+  { text: "gleich lange Diagonalen", types: ["Quadrat", "Rechteck"] },
+  { text: "Diagonalen, die sich in der Mitte treffen", types: ["Quadrat", "Rechteck", "Raute", "Parallelogramm"] },
+  { text: "mindestens eine Symmetrieachse", types: ["Quadrat", "Rechteck", "Raute", "Drachenviereck"] },
+  { text: "mindestens zwei gleich lange Seiten", types: ["Quadrat", "Rechteck", "Raute", "Parallelogramm", "Drachenviereck"] },
 ];
-const fact = (type: VType, c: ClueDef): string => {
-  const WHO: Record<VType, string> = { Quadrat: "Ein Quadrat", Rechteck: "Ein Rechteck, das kein Quadrat ist,", Raute: "Eine Raute, die kein Quadrat ist,", Parallelogramm: "Ein Parallelogramm, das weder Rechteck noch Raute ist,", Trapez: "Ein Trapez", Drachenviereck: "Ein Drachenviereck, das keine Raute ist," };
-  const who = WHO[type];
-  const v = TABLE[type][c.key];
-  switch (c.key) {
-    case "parallel": return `${who} hat ${v === 2 ? "zwei Paare paralleler Seiten" : v === 1 ? "nur ein Paar paralleler Seiten" : "keine parallelen Seiten"}.`;
-    case "rechte": return `${who} hat ${v === 4 ? "vier rechte Winkel" : "keinen rechten Winkel"}.`;
-    case "gleich": return v ? `${who} hat vier gleich lange Seiten.` : `${who} hat nicht vier gleich lange Seiten.`;
-    case "diagSenkrecht": return v ? `${who} hat senkrechte Diagonalen.` : `${who} hat Diagonalen, die nicht senkrecht aufeinander stehen.`;
-    default: return v ? `${who} hat gleich lange Diagonalen.` : `${who} hat Diagonalen, die nicht gleich lang sind.`;
-  }
-};
-const truthOf = (type: VType, c: ClueDef) => TABLE[type][c.key] === c.value;
-const rules = (type: VType, c: ClueDef) => TABLE[type][c.key] !== undefined && TABLE[type][c.key] !== c.value;
 
-void ARTICLE;
-function steckbrief(level: Level, rng: Rng): Draft {
-  const pool: VType[] = level === 1 ? ["Quadrat", "Rechteck", "Raute", "Parallelogramm"] : ["Quadrat", "Rechteck", "Raute", "Parallelogramm", "Trapez", "Drachenviereck"];
-  const wrongFb = (o: string, clues: ClueDef[]) => {
-    const type = o as VType;
-    const c = clues.find((cl) => rules(type, cl)) as ClueDef;
-    return { message: "Das passt nicht zu allen Aussagen.", why: `${fact(type, c)} Im Steckbrief steht etwas anderes.`, next: "Prüfe jede Aussage des Steckbriefs der Reihe nach an deiner Wahl.", short: `${fact(type, c)}`, row: 0, tag: "Aussage verletzt", rule: "Alle Aussagen müssen gleichzeitig stimmen." };
-  };
-  const riddle = (used: Set<VType>) => retry(() => {
-    const target = pick(rng, pool.filter((t) => !used.has(t)));
-    const options = shuffle(rng, [target, ...sample(rng, pool.filter((t) => t !== target), 3)]);
-    const others = options.filter((o) => o !== target);
-    const trueClues = CLUES.filter((c) => truthOf(target, c) && (level > 1 || (c.key !== "diagSenkrecht" && c.key !== "diagGleich")));
-    const k = level === 1 ? 2 : level === 2 ? 3 : pick(rng, [3, 4]);
-    const clues = sample(rng, trueClues, k);
-    if (!others.every((o) => clues.some((c) => rules(o, c)))) return null;
-    // jede Aussage ist nötig: ohne sie bliebe ein weiteres Viereck übrig
-    for (let i = 0; i < clues.length; i++) {
-      const rest = clues.filter((_, j) => j !== i);
-      if (others.every((o) => rest.some((c) => rules(o, c)))) return null;
-    }
-    return { target, options, clues };
+function alwaysStep(rng: Rng, count: 1 | 2): Draft["steps"][number] {
+  const { props, options, right } = retry(() => {
+    const props = sample(rng, PROPS, count);
+    // keine Eigenschaft darf die andere schon enthalten
+    if (props.some((p) => props.some((q) => q !== p && p.types.every((t) => q.types.includes(t))))) return null;
+    const options = shuffle(rng, TYPES).slice(0, 5);
+    const right = options.filter((t) => props.every((p) => p.types.includes(t)));
+    return right.length >= 2 && right.length < options.length ? { props, options, right } : null;
   });
-  const used = new Set<VType>();
-  const makeStep = () => {
-    const r = riddle(used);
-    used.add(r.target);
-    const { target, options, clues } = r;
-    const choice = choiceK(rng, target, options.filter((o) => o !== target).map((o) => ({ text: o, fb: wrongFb(o, clues) })));
-    return stp(`Wer bin ich? ${clues.map((c) => c.text).join(" ")}`,
-      [choice],
-      `Streiche zuerst alle Vierecke, die eine Aussage des Steckbriefs verletzen. Beginne mit: „${clues[0].text}“`,
-      `Prüfe die letzte Aussage an jedem Viereck der Auswahl.`,
-      `${target}.`,
-      [wl("Vierecke streichen", "Eine Aussage nach der anderen schließt Vierecke aus.", ...options.filter((o) => o !== target).map((o) => fact(o as VType, clues.find((cl) => rules(o as VType, cl)) as ClueDef))),
-        wl("Übrig bleibt", `Alle Aussagen passen zu dem Viereck: ${target}.`)]);
+  const notAlways = (o: VType) => `Nicht ${EVERY[o]} hat ${(props.find((x) => !x.types.includes(o)) as { text: string }).text}.`;
+  const rule = "Ein Quadrat ist auch ein Rechteck und eine Raute. Sonderformen zählen mit.";
+  const choice: Content = {
+    t: "choice", options, answer: options.flatMap((o, i) => (right.includes(o) ? [i] : [])), multiple: true, cards: options.map(card),
+    mistakes: options.map((o, i) => ({ option: i, ...(right.includes(o)
+      ? { message: "Prüfe jedes Viereck noch einmal einzeln.", why: "Ein passendes Viereck fehlt. Denke an die Sonderformen.", next: "Zeichne von jeder Art ein Beispiel und prüfe, ob es immer so sein muss.", short: "Ein passendes Viereck fehlt noch.", row: 0, tag: "Viereck übersehen", rule: "Prüfe jede Art einzeln, auch die besonderen Formen." }
+      : { message: "Nicht jedes dieser Art passt.", why: notAlways(o), next: "Zeichne ein möglichst schiefes Beispiel dieser Art.", short: notAlways(o), row: 0, tag: "nicht immer", rule }) })),
   };
-  const steps = [makeStep()];
-  if (level < 3) steps.push(makeStep());
-  else {
-    // Stufe 3, zweiter Schritt: Welche Vierecke passen zu allen Aussagen? (Mehrfachauswahl, eindeutig entscheidbare Vierecke)
-    const multi = retry(() => {
-      const k = 2;
-      const clues = sample(rng, CLUES.filter((c) => c.key !== "rechte" || true), k);
-      if (clues[0].key === clues[1].key) return null;
-      const decidable = pool.filter((t) => clues.every((c) => TABLE[t][c.key] !== undefined));
-      if (decidable.length < 5) return null;
-      const options = shuffle(rng, decidable).slice(0, 5);
-      const right = options.filter((t) => clues.every((c) => truthOf(t, c)));
-      return right.length >= 1 && right.length <= 3 ? { clues, options, allRight: right } : null;
-    });
-    const options = multi.options;
-    const right = options.filter((t) => multi.clues.every((c) => truthOf(t, c)));
-    const wrong = options.filter((t) => !right.includes(t));
-    const detail = (o: string, bad: boolean) => (bad
-      ? { message: "Das passt nicht zu allen Aussagen.", why: `${fact(o as VType, multi.clues.find((cl) => rules(o as VType, cl)) as ClueDef)} Im Steckbrief steht etwas anderes.`, next: "Prüfe jede Aussage des Steckbriefs an jedem Viereck einzeln.", short: "Eine Aussage stimmt bei diesem Viereck nicht.", row: 0, tag: "Aussage verletzt", rule: "Alle Aussagen müssen gleichzeitig stimmen." }
-      : { message: "Prüfe jedes Viereck noch einmal einzeln.", why: "Zu diesem Viereck passen alle Aussagen. Du hast es nicht ausgewählt.", next: "Prüfe jede Aussage des Steckbriefs an jedem Viereck einzeln.", short: "Ein passendes Viereck fehlt noch.", row: 0, tag: "Viereck übersehen", rule: "Alle Aussagen müssen gleichzeitig stimmen." });
-    const choiceMulti: Content = {
-      t: "choice", options, answer: options.flatMap((o, i) => (right.includes(o) ? [i] : [])), multiple: true,
-      mistakes: options.map((o, i) => ({ option: i, ...detail(o, wrong.includes(o)) })),
-    };
-    steps.push(stp(`Aussage 1: „${multi.clues[0].text}“ Aussage 2: „${multi.clues[1].text}“ Welche Vierecke passen zu beiden?`,
-      [choiceMulti],
-      "Prüfe jedes Viereck einzeln: Passen beide Aussagen zugleich?",
-      `Prüfe die erste Aussage an jedem Viereck. Streiche die, bei denen sie nicht stimmt.`,
-      `Es passen: ${right.join(", ")}.`,
-      [wl("Aussagen prüfen", "Prüfe jedes Viereck mit beiden Aussagen.", ...options.map((o) => (right.includes(o) ? `Bei ${o} passen beide Aussagen.` : fact(o as VType, multi.clues.find((cl) => rules(o as VType, cl)) as ClueDef)))), wl("Passende", `Alle Aussagen passen zu: ${right.join(", ")}.`)]));
-  }
-  return { intro: [text("Vierecke beschreiben sich selbst. Gesucht ist das Viereck, das am genauesten passt.")], steps };
+  return stp(`Welche Vierecke haben immer ${props.map((p) => p.text).join(" und ")}?`, [choice],
+    "Die Bilder zeigen nur ein Beispiel. Gilt es für alle dieser Art?", "Kann man die Figur schiefer zeichnen und sie verliert die Eigenschaft?",
+    `Es passen: ${right.join(", ")}.`,
+    [wl("Prüfen", "Prüfe jede Art. Muss sie die Eigenschaft immer haben?", ...options.map((o) => (right.includes(o) ? `${EVERY[o][0].toUpperCase()}${EVERY[o].slice(1)} hat das.` : notAlways(o)))), wl("Passende", `${right.join(", ")}`)]);
+}
+
+/** Schneiden sich zwei Strecken (auch Berühren)? */
+function crosses(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
+  const o = (p: Pt, q: Pt, r: Pt) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+  return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b);
+}
+/** ABCD ein einfaches Viereck: keine drei Punkte auf einer Geraden, keine Überschneidung */
+function simple(A: Pt, B: Pt, C: Pt, D: Pt): boolean {
+  const col = (p: Pt, q: Pt, r: Pt) => (q[0] - p[0]) * (r[1] - p[1]) === (q[1] - p[1]) * (r[0] - p[0]);
+  if ([[A, B, C], [A, B, D], [A, C, D], [B, C, D]].some(([p, q, r]) => col(p, q, r))) return false;
+  return !crosses(A, B, C, D) && !crosses(B, C, D, A);
+}
+const d2 = (p: Pt, q: Pt) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
+const dotAt = (p: Pt, q: Pt, r: Pt) => (q[0] - p[0]) * (r[0] - p[0]) + (q[1] - p[1]) * (r[1] - p[1]);
+
+type Task4 = "drachen" | "diagGleich" | "diagBeides";
+const BUILD: Record<Task4, { order: string; ok: (A: Pt, B: Pt, C: Pt, D: Pt) => boolean; forbid: (A: Pt, B: Pt, C: Pt, D: Pt) => boolean; forbidText: string; hint: string; hint2: string; why: string }> = {
+  drachen: {
+    order: "zwei Paare gleich langer Nachbarseiten hat, aber nicht vier gleiche Seiten",
+    ok: (A, B, C, D) => ((d2(A, B) === d2(A, D) && d2(C, B) === d2(C, D)) || (d2(B, A) === d2(B, C) && d2(D, A) === d2(D, C))),
+    forbid: (A, B, C, D) => d2(A, B) === d2(B, C) && d2(B, C) === d2(C, D) && d2(C, D) === d2(D, A),
+    forbidText: "Das sind vier gleiche Seiten.", hint: "", hint2: "",
+    why: "Ein Drachenviereck ist spiegelgleich an einer Diagonalen.",
+  },
+  diagGleich: {
+    order: "gleich lange Diagonalen AC und BD hat, aber kein Rechteck ist",
+    ok: (A, B, C, D) => d2(A, C) === d2(B, D),
+    forbid: (A, B, C, D) => dotAt(A, B, D) === 0 && dotAt(B, A, C) === 0 && dotAt(C, B, D) === 0,
+    forbidText: "Das ist ein Rechteck.", hint: "Wie lang ist AC? BD muss genauso lang sein.", hint2: "Gehe von B denselben Weg wie von A nach C, auch gedreht.",
+    why: "Die Diagonale BD muss so lang wie AC sein.",
+  },
+  diagBeides: {
+    order: "gleich lange und senkrechte Diagonalen AC und BD hat, aber kein Quadrat ist",
+    ok: (A, B, C, D) => d2(A, C) === d2(B, D) && (C[0] - A[0]) * (D[0] - B[0]) + (C[1] - A[1]) * (D[1] - B[1]) === 0,
+    forbid: (A, B, C, D) => dotAt(A, B, D) === 0 && dotAt(B, A, C) === 0 && d2(A, B) === d2(B, C),
+    forbidText: "Das ist ein Quadrat.", hint: "Drehe die Strecke AC um eine Vierteldrehung.", hint2: "BD ist die gedrehte Strecke AC, ab B.",
+    why: "BD muss so lang wie AC sein und senkrecht dazu stehen.",
+  },
+};
+
+/** Tipps beim Drachenviereck je nachdem, ob AB und BC schon gleich lang sind */
+function drachenHints(kind: Task4, equal: boolean, task: { hint: string; hint2: string }): [string, string] {
+  if (kind !== "drachen") return [task.hint, task.hint2];
+  return equal
+    ? ["AB und BC sind gleich lang. Welche zwei Seiten fehlen noch?", "D soll von A und von C gleich weit weg sein."]
+    : ["Welche neue Seite muss so lang wie AB sein?", "Spiegle die Ecke B an der Diagonale AC."];
+}
+
+function buildStep(rng: Rng, kind: Task4): Draft["steps"][number] {
+  const task = BUILD[kind];
+  const found = retry(() => {
+    const P = (): Pt => [randInt(rng, 1, 8), randInt(rng, 1, 7)];
+    const A = P(), B = P(), C = P();
+    if (d2(A, C) < 9 || d2(A, B) < 4 || d2(B, C) < 4) return null;
+    if (kind === "drachen" && d2(A, B) === d2(B, C) && rng() < 0.5) return null;
+    const sols: Pt[] = [];
+    const bad: Pt[] = [];
+    for (let x = 0; x <= 9; x++) for (let y = 0; y <= 8; y++) {
+      const D: Pt = [x, y];
+      if (!simple(A, B, C, D) || !task.ok(A, B, C, D)) continue;
+      (task.forbid(A, B, C, D) ? bad : sols).push(D);
+    }
+    return sols.length >= 1 && sols.length <= 9 ? { A, B, C, sols, bad } : null;
+  });
+  const { A, B, C, sols, bad } = found;
+  const answer = pick(rng, sols);
+  return stp(`Setze D so, dass das Viereck ABCD ${task.order}.`,
+    [{ t: "coord", xMax: 9, yMax: 8, points: [{ at: A, label: "A" }, { at: B, label: "B" }, { at: C, label: "C" }], lines: [{ points: [A, B, C] }], place: [{ gap: "gridpoint", label: "D", answer, accept: sols.filter((p) => p !== answer),
+      mistakes: bad.map((at) => ({ at, message: task.forbidText, why: "Gesucht ist eine andere Form.", next: "Suche eine weitere Stelle für D.", short: task.forbidText, tag: "Sonderform", row: 0, rule: task.why })) }] }],
+    ...drachenHints(kind, d2(A, B) === d2(B, C), task), `Zum Beispiel D${labelOf(answer)}.`,
+    [wl("Bedingung", task.why), wl("Lösung", `Zum Beispiel passt D${labelOf(answer)}. Prüfe die Eigenschaft.`)]);
+}
+
+const IMPOSSIBLE = [
+  { text: "Ich habe genau drei rechte Winkel.", why: "Drei rechte Winkel erzwingen den vierten. Die Winkel ergeben zusammen 360°." },
+  { text: "Ich habe vier gleich lange Seiten, aber nur ein Paar paralleler Seiten.", why: "Vier gleiche Seiten ergeben immer eine Raute. Sie hat zwei Paare." },
+  { text: "Ich habe vier rechte Winkel, aber verschieden lange Diagonalen.", why: "Vier rechte Winkel ergeben ein Rechteck. Dessen Diagonalen sind gleich lang." },
+  { text: "Ich habe zwei Paare paralleler Seiten und genau einen rechten Winkel.", why: "Parallele Seiten übertragen den rechten Winkel auf alle Ecken." },
+];
+const POSSIBLE = [
+  "Meine Diagonalen sind gleich lang und senkrecht, aber ich bin kein Quadrat.",
+  "Ich habe genau zwei rechte Winkel.",
+  "Ich habe vier gleich lange Seiten, aber keinen rechten Winkel.",
+  "Meine Diagonalen sind senkrecht, aber keine Seiten sind parallel.",
+  "Ich habe genau einen rechten Winkel.",
+];
+
+function impossibleStep(rng: Rng): Draft["steps"][number] {
+  const bad = pick(rng, IMPOSSIBLE);
+  const others = sample(rng, POSSIBLE, 3);
+  const choice = choiceK(rng, bad.text, others.map((t) => ({ text: t, fb: { message: "So ein Viereck gibt es.", why: "Man kann es wirklich zeichnen. Probiere schiefe Formen.", next: "Skizziere das Viereck. Zeichne auch ungewöhnliche.", short: "Das gibt es wirklich.", row: 0, tag: "gibt es doch", rule: "Ein Viereck muss nicht zu einer bekannten Art gehören." } })));
+  return stp("Vier Steckbriefe. Zu einem gibt es kein Viereck. Welcher ist es?", [choice],
+    "Versuche jedes Viereck zu zeichnen.", "Denke auch an Vierecke, die keinen Namen haben.",
+    bad.text, [wl("Zeichnen", "Drei Steckbriefe kannst du wirklich zeichnen."), wl("Unmöglich", bad.why)]);
+}
+
+function steckbrief(level: Level, rng: Rng): Draft {
+  const steps = level === 1 ? [alwaysStep(rng, 1), buildStep(rng, "drachen")]
+    : level === 2 ? [alwaysStep(rng, 2), buildStep(rng, "diagGleich")]
+      : [impossibleStep(rng), buildStep(rng, "diagBeides")];
+  return { intro: [text("Vierecke haben Eigenschaften. Prüfe genau, was immer gilt und was möglich ist.")], steps };
 }
 
 export const knobelK5Kap3Blocks: BlockDef[] = [
@@ -448,5 +532,3 @@ export const knobelK5Kap3Blocks: BlockDef[] = [
   block("knobel-geo-vierter-punkt", ALL, vierterPunkt),
   block("knobel-geo-viereck-steckbrief", ALL, steckbrief),
 ];
-
-function coin(rng: Rng) { return rng() < 0.5; }

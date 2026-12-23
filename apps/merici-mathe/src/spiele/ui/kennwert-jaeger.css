@@ -1,24 +1,39 @@
-/* Kennwert-Jäger (KennwertJaeger.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
-.kj { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 640px; }
-.kj-ziele { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.kj-ziel { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 12px; border: 2px solid var(--line-strong); border-radius: 12px; background: var(--surface); }
+/* Kennwert-Jäger: Lichtshow-Bühne. Die Bühne hat eigene Farben (hell und dunkel gleich). */
+.kj { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 1040px; margin-inline: auto; }
+.kj-zwei { display: flex; gap: 14px; align-items: stretch; }
+.kj-buehne { --h: clamp(220px, calc(100vh - 470px), 360px); position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 18px; background: radial-gradient(120% 90% at 50% 100%, #3b2f73, #161330 70%); overflow: hidden; }
+.kj-reihe { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 6px; position: relative; z-index: 1; }
+.kj-reihe.spuren { height: var(--h); }
+.kj-knopf { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; color: #fff; background: #3c3670; border: 2px solid #8d84d6; border-radius: 10px; cursor: pointer; touch-action: manipulation; }
+.kj-knopf:disabled { opacity: .35; cursor: default; }
+.kj-knopf:focus-visible, .kj-spur:focus-visible { outline: 3px solid #ffe066; outline-offset: 2px; }
+.kj-spur { position: relative; height: 100%; background: rgb(255 255 255 / .07); border-radius: 8px; touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.kj-spur.fest { background: rgb(255 255 255 / .18); cursor: default; }
+.kj-saeule { position: absolute; left: 4px; right: 4px; bottom: 0; border-radius: 4px 4px 0 0; transition: height .12s ease; --c: #38d5c8; background: repeating-linear-gradient(to top, var(--c) 0 calc(var(--h) / var(--max) - 2px), #161330 calc(var(--h) / var(--max) - 2px) calc(var(--h) / var(--max))); }
+.kj-saeule.f1 { --c: #8b9bff; } .kj-saeule.f2 { --c: #ff7ab8; } .kj-saeule.f3 { --c: #b6e85a; } .kj-saeule.f4 { --c: #5fc4ff; } .kj-saeule.f5 { --c: #c89bff; } .kj-saeule.f6 { --c: #6ee0a0; }
+.kj-ueber { position: absolute; left: 4px; right: 4px; background: rgb(255 140 30 / .85); border-radius: 3px; pointer-events: none; }
+.kj-luecke { position: absolute; left: 4px; right: 4px; border: 2px dashed #ffae5c; border-radius: 3px; pointer-events: none; box-sizing: border-box; }
+.kj-zahl { position: absolute; top: 4px; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 2px; font-size: 1.25rem; font-weight: 800; color: #fff; text-shadow: 0 1px 3px #000, 0 0 3px #000; font-variant-numeric: tabular-nums; pointer-events: none; }
+.kj-linie { position: absolute; left: 0; right: 0; height: 0; pointer-events: none; border-top: 3px dashed #ffe066; }
+.kj-linie.jetzt { border-top: 3px solid #fff; }
+.kj-buehne.show .kj-saeule { animation: kj-tanz .45s ease-in-out infinite alternate; transform-origin: bottom; }
+.kj-buehne.show .kj-spur:nth-child(2n) .kj-saeule { animation-delay: .22s; }
+.kj-strahler i { position: absolute; top: -20px; width: 60px; height: 130%; transform-origin: top center; background: linear-gradient(rgb(255 255 220 / .55), rgb(255 255 220 / 0)); clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); animation: kj-schwenk 1.2s ease-in-out infinite alternate; mix-blend-mode: screen; }
+.kj-strahler i:nth-child(1) { left: 8%; } .kj-strahler i:nth-child(2) { left: 34%; animation-delay: -.7s; } .kj-strahler i:nth-child(3) { left: 58%; animation-delay: -.3s; } .kj-strahler i:nth-child(4) { left: 82%; animation-delay: -1s; }
+@keyframes kj-tanz { to { transform: scaleY(.9); filter: brightness(1.35); } }
+@keyframes kj-schwenk { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+.kj-seite { flex: 0 0 310px; display: flex; flex-direction: column; gap: 10px; }
+.kj-ziele { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.kj-ziel { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 10px; padding: 8px 12px; border: 2px solid var(--line-strong); border-radius: 12px; background: var(--surface); }
 .kj-ziel.gut { border-color: var(--good); background: var(--good-soft, var(--accent-soft)); }
 .kj-ziel.schlecht { border-color: var(--bad); background: var(--bad-soft); }
-.kj-lampe { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 999px; background: var(--line); color: var(--on-accent); flex: none; }
-.kj-ziel.gut .kj-lampe { background: var(--good); }
+.kj-lampe { grid-row: span 2; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 999px; background: var(--line); color: var(--on-accent); }
+.kj-ziel.gut .kj-lampe { background: var(--good); box-shadow: 0 0 14px 4px color-mix(in srgb, var(--good) 60%, transparent); }
 .kj-ziel.schlecht .kj-lampe { background: var(--bad); color: var(--on-bad); }
 .kj-name { font-weight: 700; }
-.kj-wert { margin-left: auto; font-variant-numeric: tabular-nums; }
-.kj-feld { --h: 220px; display: flex; flex-direction: column; gap: 6px; }
-.kj-reihe { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 6px; }
-.kj-reihe.spuren { position: relative; height: var(--h); }
-.kj-knopf { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; color: var(--ink); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 10px; cursor: pointer; touch-action: manipulation; }
-.kj-knopf:disabled { opacity: .4; cursor: default; }
-.kj-knopf:focus-visible, .kj-spur:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.kj-spur { position: relative; display: flex; align-items: flex-end; height: 100%; background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: 8px; overflow: hidden; touch-action: manipulation; cursor: pointer; user-select: none; -webkit-user-select: none; }
-.kj-saeule { width: 100%; background: var(--accent); border-radius: 4px 4px 0 0; transition: height .12s ease; min-height: 0; }
-.kj-zahl { position: absolute; top: 4px; left: 0; right: 0; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
-.kj-linie { position: absolute; left: 0; right: 0; height: 0; pointer-events: none; border-top: 2px dashed var(--star); }
-.kj-linie.jetzt { border-top: 2px solid var(--ink); opacity: .55; }
+.kj-wert { font-variant-numeric: tabular-nums; }
+.kj-wert strong { font-size: 1.2rem; }
+.kj-legende { margin: 0; font-size: .92rem; color: var(--muted); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-@media (max-width: 480px) { .kj-feld { --h: 190px; } .kj-ziel .kj-wert { margin-left: 0; } }
+@media (max-width: 900px) { .kj-zwei { flex-direction: column; } .kj-buehne { flex: none; } .kj-seite { flex: none; } }
+@media (prefers-reduced-motion: reduce) { .kj-buehne.show .kj-saeule, .kj-strahler i { animation: none; } .kj-saeule { transition: none; } }

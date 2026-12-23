@@ -1,363 +1,328 @@
 // Klasse 7 · Kapitel 1 · Abschnitt „Knobeln und Spielen“: Knobelaufgaben zu Zuordnungen.
-// Siehe docs/plan-knobeln/KLASSE-7-8.md. Vorbild: f7-k3-knobeln.ts. Offene Antworten werden über Bedingungen geprüft,
-// Begründungen sind eine Auswahl mit eigener Rückmeldung je falscher Option.
+// Siehe docs/plan-knobeln/KLASSE-7-8.md. Muster: erst vermuten (Auswahl ohne Wertung), dann prüfen. Offene Antworten werden
+// über Bedingungen geprüft, Begründungen sind eine Auswahl mit eigener Rückmeldung je falscher Option.
 
 import {
-  ALL, block, choiceBal, choiceM, coin, type Draft, fmt, type Inline, mk, money, NAMES7, pick, randInt, retry, r2, rowsTable, sample, selectM, sgap, shuffle,
+  ALL, block, choiceBal, choiceM, type Draft, fmt, type Inline, mk, money, pick, retry, r2, rowsTable, sample, selectM, sgap, shuffle,
   table, text, type BlockDef, type Content, type Level, type Rng,
 } from "./util-f7-knobel";
 import { step } from "./util-f7-k3a";
-import type { Step } from "../types";
+import type { GridPointGap, Pt, Step } from "../types";
 
-const lcm = (a: number, b: number): number => { let x = a, y = b; while (y) [x, y] = [y, x % y]; return (a * b) / x; };
-const decimals = (v: number): boolean => Math.abs(v * 100 - Math.round(v * 100)) < 1e-9;
+/** Vermutung ohne Wertung: jede Wahl zählt, die Lösung zeigt nur die erste Option */
+const guess = (question: string, options: string[], content: Content[] = []): Step => ({
+  instruction: `Vermute zuerst. ${question}`,
+  content: [...content, { t: "choice", options, answer: [0], free: true }],
+  hint: "Hier gibt es kein Falsch. Wähle, was du vermutest.",
+  explanation: "Eine Vermutung zählt nie als Fehler.; Gleich prüfst du sie.",
+});
 
 // ===========================================================================
-// knobel-zuo-tabellen: Ein Startwert, drei Tabellen
+// knobel-zuo-tabellen: Zwei Spalten, zwei Geschichten (dieselben zwei Spalten, verschiedene Regeln und Situationen)
+
+interface Story { text: string; fits: 0 | 1 | 2; test: string }
 
 function tabellen(level: Level, rng: Rng): Draft {
-  const xsList: number[][] = level === 1
-    ? [[1, 2, 3, 4], [1, 2, 4, 8], [1, 2, 3, 6], [1, 2, 5, 10], [1, 2, 4, 5], [1, 3, 4, 6], [1, 2, 6, 12], [1, 2, 3, 12]]
-    : level === 2
-      ? [[2, 3, 4, 6], [2, 4, 5, 10], [3, 4, 6, 12], [2, 3, 6, 9], [4, 5, 8, 10]]
-      : [[1, 2, 3, 4, 5], [1, 2, 4, 5, 8], [2, 3, 4, 5, 6], [1, 2, 3, 5, 6]];
-  const { xs, y0 } = retry(() => {
-    const list = pick(rng, xsList);
-    const y = level === 3 ? randInt(rng, 3, 40) : randInt(rng, 2, 60);
-    const x0 = list[0];
-    const prod = x0 * y;
-    const ok = list.every((x) => {
-      const prop = (y * x) / x0, anti = prod / x;
-      return level === 3 ? decimals(prop) && decimals(anti) : Number.isInteger(prop) && Number.isInteger(anti);
-    });
-    // Stufe 3: mindestens ein Wert mit Komma, sonst wäre es nur Stufe 2 mit größeren Zahlen
-    const hasDec = list.some((x) => !Number.isInteger(prod / x) || !Number.isInteger((y * x) / x0));
-    if (!ok || (level === 3 && !hasDec)) return null;
-    if (level === 1 && y % lcm(list[0], list[list.length - 1]) !== 0 && list.some((x) => (x0 * y) % x !== 0)) return null;
-    return { xs: list, y0: y };
-  });
-  const x0 = xs[0];
-  const prodC = x0 * y0;
-  const k = r2(y0 / x0);
-  const prop = xs.map((x) => r2((y0 * x) / x0));
-  const anti = xs.map((x) => r2(prodC / x));
-  const xRow = (): Inline[] => ["x"];
-  const tableFor = (ys: (number | Inline)[]): Content => rowsTable([
-    ["x", ...xs.map((x) => fmt(x))],
-    ["y", ...ys.map((y) => (typeof y === "number" ? fmt(y) : y))],
-  ]);
-  void xRow;
-  const first = xs[1];
-  const gapsA = prop.map((v, i) => i === 0 ? v : sgap(v, {
-    width: 4,
-    mistakes: [
-      mk(anti[i], "Das passt zu antiproportional: Dort wird y kleiner, wenn x größer wird. Hier soll y mit x im selben Verhältnis wachsen."),
-      mk(r2(y0 + (xs[i] - x0)), "Nicht addieren. Wird x mit einer Zahl multipliziert, wird auch y mit dieser Zahl multipliziert."),
-    ],
-  }));
-  const gapsB = anti.map((v, i) => i === 0 ? v : sgap(v, {
-    width: 4,
-    mistakes: [
-      mk(prop[i], "Das passt zu proportional: Dort wird y größer, wenn x größer wird. Hier soll y kleiner werden."),
-      mk(r2(y0 - (xs[i] - x0)), "Nicht subtrahieren. Wird x mit einer Zahl multipliziert, wird y durch diese Zahl geteilt."),
-    ],
-  }));
-  const steps: Step[] = [
-    { ...step("Ergänze die Tabelle so, dass die Zuordnung proportional ist.", [tableFor(gapsA)],
-      `Von x = ${x0} zu x = ${first}: Mit welcher Zahl wird x multipliziert? Was passiert dann mit y?`,
-      `Bei einer proportionalen Zuordnung bleibt y : x immer gleich. Hier ist ${fmt(y0)} : ${fmt(x0)} = ${fmt(k)}.; Jeder Wert ist x mal ${fmt(k)}, also ${prop.map(fmt).join(", ")}.`),
-      hintRetry: `Der Quotient y : x ist in jeder Spalte gleich. Bestimme ihn aus der ersten Spalte: ${fmt(y0)} : ${fmt(x0)}.` },
-    { ...step("Ergänze die Tabelle so, dass die Zuordnung antiproportional ist.", [tableFor(gapsB)],
-      `Von x = ${x0} zu x = ${first}: Mit welcher Zahl wird x multipliziert? Was passiert dann mit y?`,
-      `Bei einer antiproportionalen Zuordnung bleibt das Produkt x · y immer gleich. Hier ist ${fmt(x0)} · ${fmt(y0)} = ${fmt(prodC)}.; Jedes y ist ${fmt(prodC)} geteilt durch x, also ${anti.map(fmt).join(", ")}.`),
-      hintRetry: `Das Produkt x · y ist in jeder Spalte gleich. Bestimme es aus der ersten Spalte: ${fmt(x0)} · ${fmt(y0)}.` },
-  ];
-  {
-    const wrongProp = prop[1], wrongAnti = anti[1];
-    const own = retry(() => { const v = randInt(rng, 2, Math.max(12, Math.round(y0 * 2))); return v === wrongProp || v === wrongAnti ? null : v; });
-    const field = sgap(own, {
-      width: 4, decimal: true, accept: `x > 0 and x != ${wrongProp} and x != ${wrongAnti}`,
-      acceptMessage: "Diese Zahl passt nicht. Wähle eine positive Zahl, mit der die Zuordnung weder proportional noch antiproportional ist.",
-      mistakes: [
-        mk(wrongProp, `Mit ${fmt(wrongProp)} ist die Zuordnung proportional. Gesucht ist ein Wert, der zu keinem der beiden Typen passt.`),
-        mk(wrongAnti, `Mit ${fmt(wrongAnti)} ist die Zuordnung antiproportional. Gesucht ist ein Wert, der zu keinem der beiden Typen passt.`),
+  const x0 = level === 3 ? pick(rng, [2, 4, 6]) : pick(rng, level === 1 ? [1, 2, 3, 5] : [2, 3, 4, 5]);
+  const y0 = level === 1 ? pick(rng, [3, 4, 5, 6, 7, 8, 9, 11, 12]) : level === 2 ? 6 * pick(rng, [2, 3, 4, 5, 6, 7, 8]) : 4 * pick(rng, [3, 5, 6, 7, 9, 10]);
+  const x1 = 2 * x0, x2 = 3 * x0;
+  const grid = (xs: number[], ys: Inline[]): Content => rowsTable([["x", ...xs.map((x) => fmt(x))], ["y", ...ys.map((y) => [y])]]);
+
+  const tap: Omit<Story, "fits"> = { text: "Ein Wasserhahn läuft gleichmäßig. x sind die Minuten, y die Liter in der Wanne.", test: "Doppelt so lange läuft der Hahn. Wie viel Wasser ist dann da, und was passiert beim Dreifachen?" };
+  const bacteria: Omit<Story, "fits"> = { text: `Bakterien verdoppeln ihre Zahl ${x0 === 1 ? "jede Stunde" : `alle ${fmt(x0)} Stunden`}. x sind die Stunden, y die Bakterien.`, test: "Rechne von Spalte zu Spalte: Wird immer dasselbe addiert oder immer mit 2 multipliziert?" };
+  const share: Omit<Story, "fits"> = { text: `Kinder teilen sich ${fmt(x0 * y0)} € gerecht. x sind die Kinder, y ist der Anteil in Euro.`, test: "Rechne den Anteil für jede Anzahl Kinder in der Tabelle aus." };
+  const candle: Omit<Story, "fits"> = { text: "Eine Kerze wird in jeder Stunde gleich viel kürzer. x sind die Stunden, y ist die Länge in cm.", test: "Wie viel kürzer wird die Kerze von der ersten zur zweiten Spalte? Wie lang ist sie nach noch einmal so langer Zeit?" };
+  const taxi: Story = { text: "Ein Taxi verlangt eine Grundgebühr und dazu je Kilometer gleich viel. x sind die Kilometer, y ist der Preis.", fits: 2, test: "Doppelte Strecke: Wird wegen der Grundgebühr auch der Preis doppelt so groß? Vergleiche mit beiden Tabellen." };
+  const savings: Story = { text: "Du sparst jede Woche gleich viel. x sind die Wochen, y ist dein Erspartes in Euro.", fits: 2, test: "Wird dein Erspartes mit der Zeit mehr oder weniger? Und in den Tabellen?" };
+
+  const stories = (list: Story[]): Step => {
+    const rows: Inline[][][] = shuffle(rng, list).map((s) => [[s.text], [selectM(["Tabelle A", "Tabelle B", "keine von beiden"], s.fits, () => s.test)]]);
+    return step("Welche Geschichte passt zu welcher Tabelle?", [{ t: "table", head: [["Geschichte"], ["passt zu"]], rows }],
+      "Prüfe jede Geschichte an den Spalten: Was passiert mit y, wenn x größer wird?",
+      level === 3
+        ? "Die gemeinsame erste Spalte lässt mehrere Regeln zu.; Erst die Geschichte sagt, welche Regel weitergilt."
+        : "Die Zahlen der ersten beiden Spalten lassen mehrere Regeln zu.; Erst die Geschichte sagt, welche Regel weitergilt.");
+  };
+  const why = (): Step => step("Zwei Spalten sind gegeben. Warum steht damit noch nicht fest, wie es weitergeht?", [choiceBal(rng,
+    "Zu denselben zwei Spalten passen mehrere Regeln. Erst die Situation sagt, welche gilt.", [
+      "Zwei Spalten reichen immer, wenn x sich verdoppelt. Die dritte folgt dann von selbst.",
+      "Ab drei Spalten steht jede Zuordnung fest, egal was die Zahlen beschreiben.",
+      "Eine der beiden Tabellen ist falsch gerechnet, denn es gibt nur eine Fortsetzung.",
+      "Die Regel mit der größeren Zahl in der nächsten Spalte ist immer die richtige.",
+    ], (option) => option.startsWith("Zwei Spalten")
+      ? "Du hast selbst zwei Tabellen mit denselben ersten Spalten ausgefüllt. Folgt die dritte also von selbst?"
+      : option.startsWith("Ab drei")
+        ? "Auch nach drei Spalten könnte die vierte anders weitergehen. Was legt die Regel fest?"
+        : option.startsWith("Eine der beiden")
+          ? "Prüfe beide Tabellen. Stimmen bei jeder die ersten beiden Spalten mit ihrer Regel überein?"
+          : "Ob eine Regel passt, hängt nicht von der Größe der Zahl ab. Schau auf die Geschichten.", 4)],
+    "Denke an deine beiden Tabellen. Worin waren sie gleich, worin verschieden?",
+    "Zwei Spalten passen zu mehreren Regeln.; Welche Regel gilt, sagt erst die Situation.");
+
+  const whyFirst = (): Step => step("Beide Tabellen haben dieselbe erste Spalte. Warum steht damit nicht fest, wie es weitergeht?", [choiceBal(rng,
+    "Zu derselben ersten Spalte passen mehrere Regeln. Erst die Situation sagt, welche gilt.", [
+      "Aus der ersten Spalte folgt alles. Eine der beiden Tabellen ist also falsch gerechnet.",
+      "Mit der ersten Spalte ist jede Zuordnung proportional, solange x größer als 0 ist.",
+      "Nur die Zahlen in der ersten Spalte entscheiden. Die Situation spielt dabei keine Rolle.",
+      "Es steht doch fest, denn y muss immer größer werden, wenn x größer wird.",
+    ], (option) => option.startsWith("Aus der ersten")
+      ? "Prüfe beide Tabellen. Hält jede ihre Regel ein, von der ersten Spalte an?"
+      : option.startsWith("Mit der ersten")
+        ? "Schau auf Tabelle B. Wächst y dort im selben Verhältnis wie x?"
+        : option.startsWith("Nur die Zahlen")
+          ? "Du hast aus derselben Spalte zwei verschiedene Tabellen gemacht. Was hat dann entschieden?"
+          : "Schau auf Tabelle B. Wird y dort größer?", 4)],
+    "Denke an deine beiden Tabellen. Was war gleich, und ab wann wurden sie verschieden?",
+    "Die erste Spalte passt zu mehreren Regeln.; Welche Regel gilt, sagt erst die Situation.");
+
+  if (level < 3) {
+    const half = level === 2;
+    const y1 = half ? y0 / 2 : 2 * y0;
+    const a2 = half ? y0 / 3 : 3 * y0; // Tabelle A: antiproportional bzw. proportional
+    const b2 = half ? 0 : 4 * y0; // Tabelle B: immer gleich viel weg bzw. immer verdoppelt
+    const ruleA = half ? "antiproportional" : "proportional";
+    const ruleB = half ? "wird y von Spalte zu Spalte immer um gleich viel kleiner" : "verdoppelt sich y von Spalte zu Spalte";
+    return {
+      intro: [text("Von einer Tabelle sind nur zwei Spalten bekannt."), grid([x0, x1], [fmt(y0), fmt(y1)])],
+      steps: [
+        guess("Kann die Tabelle nur auf eine Art weitergehen?", ["Ja, nur auf eine Art", "Nein, auf verschiedene Arten"]),
+        { ...step(`Fülle die dritte Spalte auf zwei Arten. Tabelle A ist ${ruleA}. In Tabelle B ${ruleB}.`,
+          [text("Tabelle A"), grid([x0, x1, x2], [fmt(y0), fmt(y1), sgap(a2, { width: 4, mistakes: [half
+            ? mk(0, "Das wäre immer gleich viel weg. Antiproportional heißt: x · y bleibt gleich.")
+            : mk(4 * y0, "Das wäre Verdoppeln von Spalte zu Spalte. Proportional heißt: y : x bleibt gleich.")] })]),
+            text("Tabelle B"), grid([x0, x1, x2], [fmt(y0), fmt(y1), sgap(b2, { width: 4, mistakes: [half
+              ? mk(y0 / 3, "Das gehört zu Tabelle A. In Tabelle B wird immer gleich viel abgezogen.")
+              : mk(3 * y0, "Das gehört zu Tabelle A. In Tabelle B wird y noch einmal verdoppelt.")] })])],
+          half ? "Tabelle A: Rechne x · y in der ersten Spalte. Tabelle B: Wie viel wird von der ersten zur zweiten Spalte abgezogen?"
+            : "Tabelle A: Rechne y : x in der ersten Spalte. Tabelle B: Mit welcher Zahl wird y von Spalte zu Spalte multipliziert?",
+          half ? `In Tabelle A ist x · y = ${fmt(x0 * y0)}, also steht dort ${fmt(a2)}.; In Tabelle B werden immer ${fmt(y0 / 2)} abgezogen, also steht dort ${fmt(b2)}.`
+            : `In Tabelle A gehört zu jedem x das gleiche Vielfache: x wird verdreifacht, also auch y, dort steht ${fmt(a2)}.; In Tabelle B wird ${fmt(y1)} noch einmal verdoppelt, also steht dort ${fmt(b2)}.`),
+          hintRetry: `Von x = ${fmt(x0)} zu x = ${fmt(x2)} wird x verdreifacht. Das zählt nur für Tabelle A. Tabelle B geht Schritt für Schritt.` },
+        stories(half
+          ? [{ ...share, fits: 0 }, { ...candle, fits: 1 }, savings]
+          : [{ ...tap, fits: 0 }, { ...bacteria, fits: 1 }, taxi]),
+        why(),
       ],
-    });
-    steps.push({ ...step("Ergänze die Tabelle so, dass die Zuordnung weder proportional noch antiproportional ist.",
-      [rowsTable([["x", fmt(x0), fmt(xs[1])], ["y", fmt(y0), [field]]])],
-      `Welcher Wert für y wäre bei x = ${fmt(xs[1])} proportional, welcher antiproportional? Diese beiden Werte sind verboten.`,
-      `Proportional wäre y = ${fmt(wrongProp)}, antiproportional y = ${fmt(wrongAnti)}.; Jeder andere Wert ist richtig, zum Beispiel ${fmt(own)}.`),
-      hintRetry: "Du suchst nur einen einzigen Wert. Er darf von beiden verbotenen Werten verschieden sein." });
+    };
   }
-  // Woran erkennt man antiproportional?
-  const s0 = x0 + y0, s1 = xs[1] + anti[1];
-  const how = choiceM(rng, "Das Produkt x · y ist in jeder Spalte gleich.", [
-    "Der Quotient y : x ist in jeder Spalte gleich.",
-    "Die Summe x + y ist in jeder Spalte gleich.",
-    "Wenn x größer wird, wird y kleiner.",
-  ], (option) => option.startsWith("Der Quotient")
-    ? "Das ist das Merkmal der proportionalen Tabelle von oben. Was passiert in der antiproportionalen Tabelle mit y, wenn x größer wird?"
-    : option.startsWith("Die Summe")
-      ? `Rechne in deiner antiproportionalen Tabelle nach: In der ersten Spalte ist ${fmt(x0)} + ${fmt(y0)} = ${fmt(s0)}, in der zweiten Spalte ${fmt(xs[1])} + ${fmt(anti[1])} = ${fmt(r2(s1))}.`
-      : "Das reicht nicht. Bei y = 20 − x wird y auch kleiner, wenn x größer wird, und die Zuordnung ist nicht antiproportional. Wie prüfst du es genau?", 4);
-  steps.push(step("Woran erkennst du in einer Tabelle, dass die Zuordnung antiproportional ist?", [how],
-    `Vergleiche deine antiproportionale Tabelle von oben: Was bleibt in den Spalten ${fmt(x0)} und ${fmt(xs[1])} gleich, wenn du x und y verrechnest?`,
-    `Bei einer antiproportionalen Zuordnung ist das Produkt x · y immer gleich.; Hier ist es ${fmt(prodC)}.`));
+
+  // Stufe 3: dieselbe erste Spalte, zwei Tabellen
+  const xa = 2.5 * x0, ya = 2.5 * y0, k = pick(rng, [5, 8, 10]); // nicht 4: sonst stünden y = y0/4 und x = 4·x0 schon als Lücke bzw. Kopf da
+  const yb = y0 / 4, xb = 4 * x0;
+  const xs = k * x0, small = r2(y0 / k);
   return {
-    intro: [text(`In jeder Tabelle steht für x = ${fmt(x0)} schon der Wert y = ${fmt(y0)}.`)],
-    steps,
+    intro: [text("Zwei Tabellen beginnen mit derselben Spalte. Tabelle A geht proportional weiter, Tabelle B antiproportional."),
+      text("Tabelle A"), grid([x0, x1], [fmt(y0), fmt(2 * y0)]), text("Tabelle B"), grid([x0, x1], [fmt(y0), fmt(y0 / 2)])],
+    steps: [
+      guess(`Bei x = ${fmt(xb)}: Um welchen Faktor liegen die beiden y-Werte dann auseinander?`, ["2-fach", "4-fach", "8-fach", "16-fach"]),
+      { ...step("Fülle beide Tabellen.", [
+        text("Tabelle A"), grid([xa, xb], [sgap(ya, { width: 4, mistakes: [mk(y0 + xa - x0, "Nicht addieren. In Tabelle A ist y : x in jeder Spalte gleich.")] }), sgap(4 * y0, { width: 4 })]),
+        text("Tabelle B"), grid([xb], [sgap(yb, { width: 4, mistakes: [mk(4 * y0, "Das gehört zu Tabelle A. In Tabelle B wird y kleiner, wenn x größer wird.")] })]),
+        text(`In Tabelle B steht y = ${fmt(small)} bei x = `, sgap(xs, { width: 4, mistakes: [mk(r2(x0 / k), "Wenn y in Tabelle B kleiner wird, muss x größer werden.")] }), "."),
+      ],
+        `Vergleiche jede Spalte mit der ersten Spalte x = ${fmt(x0)}. Mit welcher Zahl wird x multipliziert?`,
+        `In Tabelle A wachsen x und y mit demselben Faktor, in Tabelle B ist x · y = ${fmt(x0 * y0)}.; Bei x = ${fmt(xb)} steht in A der Wert ${fmt(4 * y0)} und in B der Wert ${fmt(yb)}, das eine ist 16-mal so groß wie das andere.; y = ${fmt(small)} erreicht Tabelle B bei x = ${fmt(xs)}.`),
+        hintRetry: `Von x = ${fmt(x0)} zu x = ${fmt(xb)} wird mit 4 multipliziert. Was macht Tabelle A dann mit y, was Tabelle B?` },
+      stories([{ ...tap, fits: 0 }, { ...share, fits: 1 }, taxi]),
+      whyFirst(),
+    ],
   };
 }
 
 // ===========================================================================
-// knobel-zuo-rechtecke: Alle Rechtecke mit gleicher Fläche (Stufe 3: gleicher Umfang)
+// knobel-zuo-rechtecke: Das sparsamste Gehege (Stufe 3: gleich viel Zaun)
 
-const divisors = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1).filter((d) => n % d === 0);
+/** Rechtecke mit langer Seite waagrecht, die ins Gitter passen: [Länge, Breite] */
+const fits = (cols: number, rows: number, ok: (l: number, b: number) => boolean): [number, number][] => {
+  const out: [number, number][] = [];
+  for (let b = 1; b <= rows; b++) for (let l = b; l <= cols; l++) if (ok(l, b)) out.push([l, b]);
+  return out;
+};
+
+/** Gitter: S unten links, das Kind setzt die Ecke gegenüber für drei verschiedene Rechtecke */
+function cornerGrid(cols: number, rows: number, list: [number, number][], rng: Rng): { node: Content; picked: [number, number][] } {
+  const at = ([l, b]: [number, number]): Pt => [l, rows - b];
+  const picked = sample(rng, list, 3).sort((p, q) => p[0] - q[0]);
+  const place: GridPointGap[] = picked.map((r, i) => ({
+    gap: "gridpoint", label: ["A", "B", "C"][i], answer: at(r), accept: list.map(at),
+    ...(i ? { distinctFrom: Array.from({ length: i }, (_, j) => j) } : {}),
+  }));
+  return { node: { t: "grid", cols, rows, points: [{ at: [0, rows], label: "S" }], place }, picked };
+}
 
 function rechtecke(level: Level, rng: Rng): Draft {
-  if (level === 3) return umfang(rng);
-  const area = pick(rng, level === 1 ? [12, 16, 18, 20, 24, 28, 30, 32, 36, 40] : [24, 30, 36, 40, 48, 60, 72, 80, 90, 96]);
-  let divs = divisors(area);
-  const cap = level === 1 ? 6 : 7;
-  // Länge 2 muss vorkommen (Verdopplung), die Auswahl der übrigen Zeilen wechselt
-  if (divs.length > cap) divs = [divs[0], divs[1], ...sample(rng, divs.slice(2, -1), cap - 3).sort((p, q) => p - q), divs[divs.length - 1]];
-  // Länge wächst, Breite = Fläche : Länge. Stufe 2: mal fehlt die Länge, mal die Breite.
-  const rows: Inline[][] = divs.map((l, i): Inline[] => {
-    const b = area / l;
-    if (i === 0) return [fmt(l), fmt(b)];
-    if (level === 1 || i % 2 === 1) {
-      return [fmt(l), sgap(b, { width: 3, mistakes: [mk(Math.max(1, l - 1), "Die Fläche muss immer " + fmt(area) + " Kästchen groß sein. Rechne Länge mal Breite.")] })];
-    }
-    return [sgap(l, { width: 3 }), fmt(b)];
-  }) as Inline[][];
-  const grid: Content = { t: "table", head: [["Länge"], ["Breite"]], rows: rows.map((r) => r.map((c) => (Array.isArray(c) ? c : [c]))) } as Content;
-  // Verdopplung: Länge l und 2l kommen beide vor
-  const l = retry(() => { const v = pick(rng, divs); return divs.includes(2 * v) ? v : null; });
-  const doubling = choiceM(rng, "Die Breite wird halbiert.", [
-    "Die Breite wird auch doppelt so groß.",
-    "Die Breite bleibt gleich.",
-    `Die Breite wird um ${fmt(area / l - area / (2 * l) + 1)} kleiner.`,
-  ], () => `Schau in der Tabelle auf die Zeilen mit Länge ${fmt(l)} und Länge ${fmt(2 * l)}. Wie hat sich die Breite verändert?`, 4);
-  const word = choiceBal(rng, `Länge · Breite ist immer ${fmt(area)}, deshalb ist die Zuordnung antiproportional.`, [
-    "Die Breite wird kleiner, wenn die Länge größer wird. Deshalb ist es immer antiproportional.",
-    `Die Fläche ist immer ${fmt(area)} Kästchen, deshalb ist die Zuordnung proportional.`,
-    "Die Zahlen in der Tabelle sehen nicht regelmäßig aus, deshalb ist die Zuordnung weder noch.",
-    "Die Zuordnung ist weder noch.",
-    "Die Breite sinkt, wenn die Länge steigt, und so etwas heißt antiproportional, auch wenn das Produkt nicht gleich bleibt.",
-  ], (option) => option.startsWith("Die Breite wird kleiner")
-    ? "Das reicht nicht. Bei y = 20 − x wird y auch kleiner, und die Zuordnung ist nicht antiproportional. Was bleibt in deiner Tabelle in jeder Zeile gleich?"
-    : option.startsWith("Die Fläche")
-      ? `Prüfe den Quotienten Breite : Länge in den ersten beiden Zeilen. Ist er gleich? Was bleibt stattdessen gleich?`
-      : "Die Zahlen folgen einer Regel. Was bleibt in jeder Zeile gleich, wenn du Länge und Breite verrechnest?", 4);
+  if (level === 3) return zaun(rng);
+  // nicht 16 und 18: 4 mal 4 und 6 mal 3 sind die Lösung des vorletzten Schritts
+  const { area, list, cols, rows } = retry(() => {
+    const a = pick(rng, level === 1 ? [12, 20, 24, 30, 36, 40] : [48, 60, 72, 80, 90, 120]);
+    const c = pick(rng, [14, 15, 16, 17, 18, 19, 20]), r = pick(rng, level === 1 ? [6, 7, 8] : [8, 9, 10]);
+    const found = fits(c, r, (l, b) => l * b === a);
+    return found.length >= 3 ? { area: a, list: found, cols: c, rows: r } : null;
+  });
+  const { node } = cornerGrid(cols, rows, list, rng);
+  const sorted = list.slice().sort((p, q) => p[0] - q[0]);
+  const best = sorted[0];
+  const u = (l: number, b: number) => 2 * (l + b);
+  const which = choiceM(rng, "Länge und Breite der Gehege", ["Länge und Zaunlänge der Gehege", "Länge und Fläche der Gehege", "Breite und Zaunlänge der Gehege"],
+    (option) => option.includes("Fläche")
+      ? "Die Fläche ist bei allen Gehegen gleich. Wird sie halbiert, wenn die Länge verdoppelt wird?"
+      : "Schau in deine Zaun-Tabelle: Verdopple die erste Größe. Wird der Zaun dann genau halb so lang? Rechne Länge mal Zaunlänge für zwei Zeilen.", 4);
   return {
-    intro: [text(`Auf Kästchenpapier legst du Rechtecke mit genau ${fmt(area)} Kästchen. Länge und Breite sind ganze Zahlen. Die erste Zeile ist schon ausgefüllt.`)],
+    intro: [text(`Ein Gehege soll genau ${fmt(area)} Kästchen groß sein. Die Seiten sind ganze Kästchen lang.`)],
     steps: [
-      { ...step(level === 1 ? "Ergänze die Breite in jeder Zeile." : "Ergänze die fehlende Länge oder Breite in jeder Zeile.", [grid],
-        `Wie viele Kästchen hat jedes Rechteck? Wie hängen Länge, Breite und diese Anzahl zusammen?`,
-        `Jedes Rechteck hat ${fmt(area)} Kästchen, also gilt Länge · Breite = ${fmt(area)}.; Die fehlende Zahl ist ${fmt(area)} geteilt durch die bekannte Zahl der Zeile.`),
-        hintRetry: `Welche Breite braucht ein Rechteck mit Länge ${fmt(divs[1])}, damit es genauso viele Kästchen hat wie das Rechteck der ersten Zeile?` },
-      step("Was passiert mit der Breite, wenn die Länge verdoppelt wird?", [doubling],
-        `Suche zwei Zeilen, in denen die zweite Länge doppelt so groß ist wie die erste, zum Beispiel ${fmt(l)} und ${fmt(2 * l)}.`,
-        `Länge ${fmt(l)} gehört zur Breite ${fmt(area / l)}, Länge ${fmt(2 * l)} zur Breite ${fmt(area / (2 * l))}.; Die Breite ist halb so groß.`),
-      step("Welche Begründung stimmt?", [word],
-        "Rechne in zwei Zeilen Länge mal Breite aus. Was fällt auf?",
-        `Länge · Breite ist in jeder Zeile ${fmt(area)}.; Ein gleichbleibendes Produkt gehört zu einer antiproportionalen Zuordnung.`),
+      guess("Alle Gehege sind gleich groß. Brauchen sie auch gleich viel Zaun?", ["Ja, gleich viel", "Nein, lange schmale brauchen mehr", "Nein, lange schmale brauchen weniger"]),
+      { ...step(`S ist die Ecke unten links. Setze für drei verschiedene Gehege die Ecke oben rechts. Die lange Seite liegt waagrecht.`, [node],
+        `Länge mal Breite muss ${fmt(area)} sein. Beginne mit einer Breite und rechne die Länge aus.`,
+        `Länge · Breite = ${fmt(area)}.; Möglich sind hier ${sorted.map(([l, b]) => `${l} mal ${b}`).join(", ")}.`),
+        hintRetry: `Probiere die Breite ${best[1]}. Wie lang muss das Gehege dann sein?` },
+      { ...step("Wie viele Kästchenkanten lang ist der Zaun? Trage ein und finde das sparsamste Gehege.", [
+        table(["Länge", "Breite", "Zaun"], sorted.map(([l, b]) => [fmt(l), fmt(b), [sgap(u(l, b), { width: 3, mistakes: [mk(l + b, "Der Zaun geht ganz herum. Jede Seitenlänge kommt zweimal vor."), mk(area, "Das ist die Fläche. Gesucht ist der Rand.")] })]])),
+        text("Am wenigsten Zaun braucht das Gehege mit der Länge ", sgap(best[0], { width: 3, mistakes: [mk(sorted[sorted.length - 1][0], "Vergleiche die Zahlen in der letzten Spalte. Welche ist die kleinste?")] }), "."),
+      ], "Der Zaun besteht aus zwei Längen und zwei Breiten.",
+        `Der Zaun ist 2 · (Länge + Breite).; Die kürzeste Zahl ist ${fmt(u(...best))}, beim Gehege ${best[0]} mal ${best[1]}.; Je näher das Gehege am Quadrat ist, desto weniger Zaun braucht es.`),
+        hintRetry: `Für ${sorted[0][0]} mal ${sorted[0][1]}: Zähle alle vier Seiten zusammen.` },
+      { ...step("Es gibt Gehege, bei denen Fläche und Zaun dieselbe Zahl sind. Es geht jetzt nicht mehr um die Fläche von oben. Finde diese Gehege.", [
+        text("Ein Quadrat mit der Seitenlänge ", sgap(4, { width: 2, mistakes: [mk(2, "Ein Quadrat mit Seite 2 hat die Fläche 4, aber den Zaun 8. Probiere eine größere Zahl.")] }), "."),
+        text("Ein Rechteck, das kein Quadrat ist: Breite 3, Länge ", sgap(6, { width: 2, mistakes: [mk(3, "Das wäre ein Quadrat. Gesucht ist eine andere Länge.")] }), "."),
+      ], "Rechne für eine Seitenlänge Fläche und Zaun aus und vergleiche. Ist die Fläche zu klein, nimm eine längere Seite.",
+        "Quadrat 4 mal 4 hat die Fläche 16 und den Zaun 16.; Rechteck 6 mal 3 hat die Fläche 18 und den Zaun 18.; Mit ganzen Zahlen gibt es nur diese beiden."),
+        hintRetry: "Probiere beim Rechteck mit Breite 3 nacheinander die Längen 4, 5, 6 und vergleiche Fläche und Zaun." },
+      step("Welche Zuordnung zwischen den Gehegen ist antiproportional?", [which], "Antiproportional heißt: Das Produkt der beiden Größen ist immer gleich.",
+        `Länge · Breite ist immer ${fmt(area)}.; Deshalb sind Länge und Breite antiproportional, Länge und Zaun aber nicht.`),
     ],
   };
 }
 
-function umfang(rng: Rng): Draft {
-  const half = pick(rng, [8, 9, 10, 11, 12, 13, 14]); // halber Umfang
-  const u = 2 * half;
-  const lens = sample(rng, Array.from({ length: half - 2 }, (_, i) => i + 2), 4).sort((p, q) => p - q);
-  const all = [1, ...lens];
-  const rows = all.map((l, i) => i === 0
-    ? [fmt(l), fmt(half - l), fmt(l * (half - l))]
-    : [fmt(l),
-      sgap(half - l, { width: 3, mistakes: [mk(Math.max(1, l * 2 - half), "Der Umfang ist " + fmt(u) + " cm. Zähle Länge und Breite zusammen: Sie ergeben den halben Umfang.")] }),
-      sgap(l * (half - l), { width: 4 })]) as Inline[][];
-  const grid: Content = table(["Länge in cm", "Breite in cm", "Länge · Breite in cm²"], rows);
-  const same = choiceBal(rng, `Länge + Breite ist immer ${fmt(half)} cm.`, [
-    `Länge · Breite ist immer ${fmt(all[0] * (half - all[0]))} cm².`,
-    "Länge : Breite ist immer gleich.",
-    "Nichts bleibt gleich, jede Zeile ist anders.",
-    "Die Breite bleibt gleich.",
-    `Das Produkt Länge · Breite bleibt gleich, es ist immer ${fmt(all[0] * (half - all[0]))} cm².`,
-  ], (option) => option.startsWith("Länge ·") || option.startsWith("Das Produkt")
-    ? `Schau in die letzte Spalte deiner Tabelle: ${fmt(all[0] * (half - all[0]))}, dann ${fmt(all[1] * (half - all[1]))}. Bleibt das Produkt gleich?`
-    : option.startsWith("Länge :")
-      ? "Rechne den Quotienten Länge : Breite für die ersten zwei Zeilen aus. Ist er gleich?"
-      : "Der Umfang ist bei allen Rechtecken derselbe. Was heißt das für Länge und Breite zusammen?", 4);
-  const kind = choiceBal(rng, "Nein, denn die Produkte Länge · Breite in der letzten Spalte sind verschieden.", [
-    "Ja, denn die Breite wird kleiner, wenn die Länge größer wird.",
-    "Ja, denn Länge und Breite ergeben immer denselben Umfang.",
-    "Nein, denn die Zuordnung ist proportional, die Summe bleibt gleich.",
-    "Ja, denn Länge und Breite gehören zu demselben Rechteck mit festem Umfang und sind deshalb antiproportional.",
-    "Ja, denn die Breite sinkt.",
-  ], (option) => option.startsWith("Ja, denn die Breite")
-    ? "Das reicht nicht. Auch bei y = 20 − x wird y kleiner. Entscheidend ist, ob das Produkt gleich bleibt. Prüfe es in der letzten Spalte."
-    : option.startsWith("Ja, denn Länge")
-      ? "Der Umfang wird mit 2 · Länge + 2 · Breite berechnet, das ist keine Rechnung mit dem Produkt. Prüfe das Produkt in der letzten Spalte."
-      : option.includes("proportional")
-        ? "Bei proportionalen Zuordnungen ist der Quotient gleich und die Werte wachsen gemeinsam. Hier wird die Breite kleiner, wenn die Länge größer wird."
-        : "Schau in die Tabelle: Die Breite ändert sich von Zeile zu Zeile.", 4);
+function zaun(rng: Rng): Draft {
+  const half = pick(rng, [10, 12, 14, 16]); // halber Zaun
+  const cols = half - 1, rows = half / 2;
+  const list = fits(cols, rows, (l, b) => l + b === half);
+  const { node } = cornerGrid(cols, rows, list, rng);
+  const sorted = list.slice().sort((p, q) => q[0] - p[0]);
+  const best = sorted[sorted.length - 1];
+  const kind = choiceBal(rng, "Nein. Länge + Breite bleibt gleich, aber Länge · Breite ändert sich.", [
+    "Ja. Die Breite wird immer kleiner, wenn die Länge größer wird.",
+    "Ja. Der Zaun bleibt gleich, also gehört alles zu einem festen Wert.",
+    "Nein. Die Zuordnung ist proportional, weil die Summe gleich bleibt.",
+  ], (option) => option.startsWith("Ja. Die Breite")
+    ? "Das reicht nicht. Auch bei y = 20 − x wird y kleiner. Prüfe das Produkt Länge · Breite in deiner Tabelle."
+    : option.startsWith("Ja. Der Zaun")
+      ? "Antiproportional braucht ein festes Produkt. Ist der Zaun ein Produkt aus Länge und Breite?"
+      : "Bei proportionalen Zuordnungen wachsen beide Größen gemeinsam. Tun sie das hier?", 4);
   return {
-    intro: [text(`Alle Rechtecke haben den Umfang ${fmt(u)} cm. Länge und Breite sind ganze Zahlen. Die erste Zeile ist ausgefüllt.`)],
+    intro: [text(`Für jedes Gehege hast du genau ${fmt(2 * half)} Kästchenkanten Zaun. Die Seiten sind ganze Kästchen lang.`)],
     steps: [
-      { ...step("Ergänze die Breite und das Produkt Länge · Breite.", [grid],
-        `Wie berechnest du den Umfang eines Rechtecks aus Länge und Breite?`,
-        `Der halbe Umfang ist ${fmt(half)} cm, also Länge + Breite = ${fmt(half)}.; Die Breite ist ${fmt(half)} minus die Länge, das Produkt multiplizierst du aus.`),
-        hintRetry: `Der Umfang ist ${fmt(u)} cm, also ist 2 · (Länge + Breite) = ${fmt(u)}. Was gilt dann für Länge + Breite?` },
-      step("Was bleibt in jeder Zeile gleich?", [same],
-        "Vergleiche die Zeilen. Rechne Länge und Breite auf verschiedene Weisen zusammen.",
-        `Länge + Breite ist immer ${fmt(half)} cm, weil der Umfang gleich ist.; Das Produkt ändert sich von Zeile zu Zeile.`),
-      step("Ist die Zuordnung Länge zu Breite antiproportional?", [kind],
-        "Welche Größe müsste in einer antiproportionalen Zuordnung gleich bleiben? Prüfe sie in deiner Tabelle.",
-        "Antiproportional wäre die Zuordnung, wenn das Produkt Länge · Breite immer gleich wäre.; Hier ist die Summe gleich, das Produkt aber nicht."),
+      guess("Gleich viel Zaun. Ist in jedem Gehege auch gleich viel Platz?", ["Ja, gleich viel", "Nein, im langen schmalen ist mehr Platz", "Nein, im langen schmalen ist weniger Platz"]),
+      { ...step("S ist die Ecke unten links. Setze für drei verschiedene Gehege die Ecke oben rechts. Die lange Seite liegt waagrecht.", [node],
+        "Zwei Längen und zwei Breiten ergeben zusammen den Zaun. Wie viel ist dann Länge plus Breite?",
+        `Länge + Breite = ${fmt(half)}.; Möglich sind ${sorted.map(([l, b]) => `${l} mal ${b}`).join(", ")}.`),
+        hintRetry: `Länge und Breite ergeben zusammen ${fmt(half)}, nicht ${fmt(2 * half)}.` },
+      { ...step("Wie viel Platz hat jedes Gehege? Trage ein und finde das beste.", [
+        table(["Länge", "Breite", "Fläche"], sorted.map(([l, b]) => [fmt(l), fmt(b), [sgap(l * b, { width: 3, mistakes: [mk(2 * (l + b), "Das ist der Zaun. Gesucht ist der Platz im Gehege.")] })]])),
+        text("Den meisten Platz hat das Gehege mit der Länge ", sgap(best[0], { width: 3, mistakes: [mk(sorted[0][0], "Vergleiche die Flächen in der letzten Spalte. Welche ist die größte?")] }), "."),
+      ], "Fläche ist Länge mal Breite.", `Die größte Fläche ist ${fmt(best[0] * best[1])}.; Das ist das Quadrat ${best[0]} mal ${best[1]}.; Lange schmale Gehege verschenken Platz.`),
+        hintRetry: `Für ${sorted[0][0]} mal ${sorted[0][1]}: Multipliziere Länge und Breite.` },
+      step("Sind Länge und Breite dieser Gehege antiproportional?", [kind], "Was müsste bei einer antiproportionalen Zuordnung gleich bleiben? Prüfe es in deiner Tabelle.",
+        "Antiproportional wäre die Zuordnung nur bei festem Produkt Länge · Breite.; Hier ist die Summe fest, das Produkt nicht."),
     ],
   };
 }
 
 // ===========================================================================
-// knobel-zuo-taxi: Doppelt so viel, doppelt so teuer? (Stufe 1 Grundpreis, 2 zwei Angebote, 3 Mengenrabatt)
+// knobel-zuo-taxi: Doppelt so weit, doppelt so teuer? (Stufe 1 Grundgebühr finden, 2 zwei Anbieter, 3 Mengenrabatt)
 
-interface Tariff { intro: (g: string, p: string) => string; what: string; n: number; g: number[]; p: number[]; unit: (n: number) => string; ask: (n: number) => string }
-
-const TARIFFS: Tariff[] = [
-  { intro: (g, p) => `Eine Taxifahrt kostet eine feste Gebühr von ${g}. Dazu kommen ${p} für jeden Kilometer.`, what: "Fahrt", n: 2, g: [2, 3, 4, 5], p: [1.5, 2, 2.5, 3], unit: (n) => `${n} km`, ask: (n) => `eine Fahrt von ${n} km` },
-  { intro: (g, p) => `Ein E-Roller kostet eine feste Gebühr von ${g} zum Entsperren. Dazu kommen ${p} für jede Minute.`, what: "Fahrt", n: 5, g: [1, 2], p: [0.2, 0.3, 0.4, 0.5], unit: (n) => `${n} Minuten`, ask: (n) => `${n} Minuten Fahrt` },
-  { intro: (g, p) => `Ein Klempner berechnet eine feste Gebühr von ${g} für die Anfahrt. Dazu kommen ${p} für jede Arbeitsstunde.`, what: "Einsatz", n: 2, g: [30, 40, 50], p: [40, 50, 60], unit: (n) => `${n} Stunden`, ask: (n) => `ein Einsatz von ${n} Stunden` },
-  { intro: (g, p) => `Ein Fotobuch kostet eine feste Gebühr von ${g}. Dazu kommen ${p} für jede Seite.`, what: "Fotobuch", n: 10, g: [5, 8, 10], p: [0.5, 0.75, 1], unit: (n) => `${n} Seiten`, ask: (n) => `ein Fotobuch mit ${n} Seiten` },
+const TARIFFS = [
+  { thing: "Ein Taxi", unit: "km", one: "Kilometer", g: [3, 4, 5], p: [2, 3], m: [2, 3, 4] },
+  { thing: "Ein E-Roller", unit: "Minuten", one: "Minute", g: [1, 2], p: [0.2, 0.3, 0.5], m: [5, 10] },
+  { thing: "Ein Klempner", unit: "Stunden", one: "Stunde", g: [30, 40, 50], p: [40, 50, 60], m: [2, 3, 4] },
+  { thing: "Ein Fotobuch", unit: "Seiten", one: "Seite", g: [5, 8, 10], p: [0.5, 1], m: [10, 20] },
 ];
 
 function taxi(level: Level, rng: Rng): Draft {
-  if (level === 2) return zweiAngebote(rng);
+  if (level === 2) return zweiAnbieter(rng);
   if (level === 3) return rabatt(rng);
-  const { t, g, p, n } = retry(() => {
-    const tt = pick(rng, TARIFFS), gg = pick(rng, tt.g), pp = pick(rng, tt.p);
-    const naiveV = r2(2 * (gg + pp * tt.n));
-    return [2 * tt.n, tt.n, gg, pp, 2 * pp, r2(gg + pp * tt.n)].includes(naiveV) ? null : { t: tt, g: gg, p: pp, n: tt.n };
-  });
-  const name = pick(rng, NAMES7);
-  const price = (m: number) => r2(g + p * m);
-  const p1 = price(n), p2 = price(2 * n);
-  const naive = 2 * p1;
-  const field = (v: number, m: number, doubled: boolean) => sgap(v, {
-    width: 5, decimal: true, unit: "€",
-    mistakes: [mk(r2(p * m), "Die feste Gebühr fehlt noch."), ...(doubled ? [mk(r2(naive), "Das wäre das Doppelte des ersten Preises. Rechne den Preis für die größere Menge neu aus.")] : [])],
-  });
-  const reason = choiceM(rng, "Die feste Gebühr wird nur einmal bezahlt, nicht doppelt.", [
-    `${name} hat recht, denn doppelt so viel kostet immer doppelt so viel.`,
-    `Für ${t.unit(2 * n)} zahlt man mehr als das Doppelte, weil große Mengen teurer sind.`,
-    "Der Preis hängt gar nicht von der Menge ab.",
-  ], (option) => option.startsWith(name)
-    ? `Rechne nach: Das Doppelte von ${money(p1)} sind ${money(r2(naive))}. Stimmt das mit dem Preis für ${t.unit(2 * n)} überein?`
-    : option.endsWith("teurer sind.")
-      ? `Vergleiche ${money(p2)} mit dem Doppelten von ${money(p1)}. Welcher Betrag ist größer?`
-      : `Vergleiche den Preis für ${t.unit(n)} mit dem Preis für ${t.unit(2 * n)}. Sie sind verschieden.`, 4);
+  const t = pick(rng, TARIFFS), g = pick(rng, t.g), p = pick(rng, t.p), m = pick(rng, t.m);
+  const price = (x: number) => r2(g + p * x);
+  const P1 = price(m), P2 = price(2 * m), P4 = price(4 * m);
   return {
-    intro: [text(t.intro(money(g), money(p)))],
+    intro: [text(`${t.thing} kostet eine feste Grundgebühr und dazu immer gleich viel je ${t.one}. ${fmt(m)} ${t.unit} kosten ${money(P1)}. ${fmt(2 * m)} ${t.unit} kosten ${money(P2)}.`)],
     steps: [
-      { ...step(`Wie viel kostet ${t.ask(n)}, wie viel ${t.ask(2 * n)}?`, [text(`${t.unit(n)}: `, field(p1, n, false)), text(`${t.unit(2 * n)}: `, field(p2, 2 * n, true))],
-        `Was kostet der Teil, der von der Menge abhängt, für ${t.unit(n)}? Was kommt noch dazu?`,
-        `Zur festen Gebühr kommt der Preis je Einheit mal die Menge.; ${t.unit(n)} kosten ${money(g)} + ${fmt(n)} · ${money(p)} = ${money(p1)}.; ${t.unit(2 * n)} kosten ${money(g)} + ${fmt(2 * n)} · ${money(p)} = ${money(p2)}.`),
-        hintRetry: `Für ${t.unit(n)}: Rechne ${fmt(n)} · ${money(p)} aus. Danach fehlt noch ein Betrag.` },
-      { ...step(`${name} sagt: „Doppelt so viel, doppelt so teuer.“ Wie viel müsste ${t.ask(2 * n)} nach ${name}s Rechnung kosten?`,
-        [text("nach der Rechnung: ", sgap(r2(naive), { width: 5, decimal: true, unit: "€", mistakes: [mk(p2, "Das ist der richtige Preis. Gesucht ist, was nach der Rechnung von " + name + " herauskäme.")] }))],
-        `${name} verdoppelt den Preis für ${t.unit(n)}. Wie viel ist das?`,
-        `${name} rechnet 2 · ${money(p1)} = ${money(r2(naive))}.; Der richtige Preis ist ${money(p2)}. Der Unterschied ist ${money(r2(naive - p2))}, das ist genau die feste Gebühr.`),
-        hintRetry: `Den Preis für ${t.unit(n)} kennst du schon aus dem ersten Schritt. Was rechnet ${name} damit?` },
-      step("Welche Begründung widerlegt die Behauptung?", [reason],
-        `Vergleiche ${money(p2)} mit dem Doppelten von ${money(p1)}. Woher kommt der Unterschied?`,
-        `Die feste Gebühr ${money(g)} fällt nur einmal an, in ${name}s Rechnung aber zweimal.; Deshalb ist die Zuordnung nicht proportional.`),
+      guess(`${fmt(4 * m)} ${t.unit} sind doppelt so viel wie ${fmt(2 * m)}. Ist dann auch der Preis doppelt so hoch?`, ["Ja, genau doppelt so hoch", "Nein, weniger als doppelt so hoch", "Nein, mehr als doppelt so hoch"]),
+      { ...step(`Finde heraus, was je ${t.one} bezahlt wird und wie hoch die Grundgebühr ist.`, [
+        text(`Je ${t.one}: `, sgap(p, { width: 5, decimal: true, unit: "€", mistakes: [mk(r2(P1 / m), "Dabei hast du die Grundgebühr mitgeteilt. Was kommt zwischen den beiden Fahrten nur dazu?"), mk(r2(P2 - P1), `Das ist der Preis für ${fmt(m)} ${t.unit} zusätzlich. Gesucht ist der Preis für eine Einheit.`)] })),
+        text("Grundgebühr: ", sgap(g, { width: 5, decimal: true, unit: "€", mistakes: [mk(r2(P1 - (P2 - P1) / 2), "Prüfe: Ziehe den ganzen Anteil für die erste Menge vom ersten Preis ab.")] })),
+      ], `Von ${fmt(m)} auf ${fmt(2 * m)} ${t.unit} steigt der Preis. Die Grundgebühr steckt in beiden Preisen. Woher kommt also der Unterschied?`,
+        `Die ${fmt(m)} ${t.unit} mehr kosten ${money(P2)} − ${money(P1)} = ${money(r2(P2 - P1))}.; Je ${t.one} sind das ${money(r2(P2 - P1))} : ${fmt(m)} = ${money(p)}.; Die Grundgebühr ist ${money(P1)} − ${fmt(m)} · ${money(p)} = ${money(g)}.`),
+        hintRetry: `Der Unterschied ${money(r2(P2 - P1))} gehört zu ${fmt(m)} ${t.unit}. Was kostet dann eine Einheit?` },
+      { ...step(`Was kosten ${fmt(4 * m)} ${t.unit} wirklich?`, [text("Preis: ", sgap(P4, { width: 5, decimal: true, unit: "€", mistakes: [mk(r2(2 * P2), "Damit bezahlst du die Grundgebühr zweimal."), mk(r2(4 * P1), "Damit bezahlst du die Grundgebühr viermal.")] }))],
+        "Die Grundgebühr fällt nur einmal an.", `${money(g)} + ${fmt(4 * m)} · ${money(p)} = ${money(P4)}.; Doppelt so weit ist nicht doppelt so teuer, weil die Grundgebühr nur einmal bezahlt wird.`),
+        hintRetry: `Rechne zuerst ${fmt(4 * m)} · ${money(p)}. Zähle dann die Grundgebühr einmal dazu.` },
     ],
   };
 }
 
-function zweiAngebote(rng: Rng): Draft {
-  const shops: { lead: string; label: string; pure: (a: string) => string; mix: (g: string, p: string) => string; unit: (n: number) => string; n: number; p: number[]; g: number[] }[] = [
-    { lead: "Im Schwimmbad gibt es zwei Angebote.", label: "Angebot", pure: (a) => `${a} je Besuch`, mix: (g, p) => `${g} Jahresgebühr und ${p} je Besuch`, unit: (n) => `${n} Besuche`, n: 3, p: [1, 2], g: [6, 8, 10] },
-    { lead: "Zwei Läden vermieten Fahrräder.", label: "Laden", pure: (a) => `${a} je Tag`, mix: (g, p) => `${g} Gebühr und ${p} je Tag`, unit: (n) => `${n} Tage`, n: 2, p: [4, 5, 6], g: [8, 10, 12] },
-    { lead: "Eine Druckerei bietet zwei Tarife.", label: "Tarif", pure: (a) => `${a} je Plakat`, mix: (g, p) => `${g} Einrichtung und ${p} je Plakat`, unit: (n) => `${n} Plakate`, n: 5, p: [2, 3], g: [10, 20] },
-  ];
-  const s = pick(rng, shops);
-  const n = s.n;
-  const kind = pick(rng, ["eins", "eins", "beide", "keins"] as const);
-  // zwei Angebote: reine Angebote (ohne Gebühr) sind proportional
-  const mkOffer = (isPure: boolean) => ({ pure: isPure, g: isPure ? 0 : pick(rng, s.g), p: isPure ? pick(rng, [3, 4, 5, 6, 7, 8]) : pick(rng, s.p) });
-  const offers = retry(() => {
-    const pureFirst = coin(rng);
-    const list = kind === "eins" ? [mkOffer(pureFirst), mkOffer(!pureFirst)] : kind === "beide" ? [mkOffer(true), mkOffer(true)] : [mkOffer(false), mkOffer(false)];
-    // verschiedene Angebote, und kein Preis soll beide Angebote gleich machen
-    const same = (m: number) => list[0].g + list[0].p * m === list[1].g + list[1].p * m;
-    return list[0].g === list[1].g && list[0].p === list[1].p || same(n) || same(2 * n) ? null : list;
+function zweiAnbieter(rng: Rng): Draft {
+  const { g, p, q, n, m1 } = retry(() => {
+    const gg = pick(rng, [3, 4, 5, 6]), pp = pick(rng, [1.5, 2]), nn = pick(rng, [4, 6, 8, 10, 12, 16]), m = pick(rng, [2, 3, 5]);
+    const qq = pp + gg / nn;
+    return Math.abs(qq * 4 - Math.round(qq * 4)) < 1e-9 && nn !== m && nn !== 2 * m ? { g: gg, p: pp, q: qq, n: nn, m1: m } : null;
   });
-  const price = (o: { g: number; p: number }, m: number) => o.g + o.p * m;
-  const nm = (i: number) => `${s.label} ${i === 0 ? "A" : "B"}`;
-  const f = (v: number, wrong: number[] = []) => sgap(v, { width: 4, unit: "€", mistakes: wrong.map((w) => mk(w, "Prüfe, ob du die feste Gebühr einmal dazugerechnet hast.")) });
-  const cell = (i: number, m: number): Inline[] => [f(price(offers[i], m), offers[i].pure ? [] : [offers[i].p * m])];
-  const prop = offers.map((o) => o.pure);
-  const pl = s.label === "Laden" ? "Läden" : s.label === "Tarif" ? "Tarife" : "Angebote";
-  const correct = kind === "eins" ? `Nur ${nm(prop[0] ? 0 : 1)}` : kind === "beide" ? `Beide ${pl}` : `Keiner der beiden ${pl}`;
-  const choose = choiceM(rng, correct, [`Nur ${nm(0)}`, `Nur ${nm(1)}`, `Beide ${pl}`, `Keiner der beiden ${pl}`].filter((o) => o !== correct), (option) => {
-    const i = option.endsWith("A") ? 0 : option.endsWith("B") ? 1 : -1;
-    if (i >= 0) return `Verdopple den Preis für ${s.unit(n)} bei ${nm(i)} und vergleiche mit dem Preis für ${s.unit(2 * n)}. Ist das gleich?`;
-    return `Prüfe bei jedem der beiden ${pl}: Ist der Preis für ${s.unit(2 * n)} genau das Doppelte vom Preis für ${s.unit(n)}?`;
-  }, 4);
-  const desc = (o: { pure: boolean; g: number; p: number }) => (o.pure ? s.pure(money(o.p)) : s.mix(money(o.g), money(o.p)));
-  const why = offers.map((o, i) => `Bei ${nm(i)} ergibt das Doppelte von ${money(price(o, n))} den Betrag ${money(2 * price(o, n))}, und der Preis für ${s.unit(2 * n)} ist ${2 * price(o, n) === price(o, 2 * n) ? "ebenfalls" : "nur"} ${money(price(o, 2 * n))}`);
+  const price = (x: number) => r2(g + p * x);
+  const P1 = price(m1), P2 = price(2 * m1);
+  const coord: Content = { t: "coord", xMax: 20, yMax: 50, yStep: 5, yLabelEvery: 10, xLabelEvery: 5, xLabel: "km", yLabel: "€",
+    lines: [{ points: [[0, g], [20, price(20)]], label: "A" }, { points: [[0, 0], [Math.min(20, r2(50 / q)), r2(Math.min(20, r2(50 / q)) * q)]], label: "B", dashed: true, color: "coral" }] };
   return {
-    intro: [text(`${s.lead} ${s.label} A: ${desc(offers[0])}. ${s.label} B: ${desc(offers[1])}.`)],
+    intro: [text(`Zwei Taxis in der Stadt. Taxi A verlangt eine Grundgebühr und einen Preis je Kilometer: ${fmt(m1)} km kosten ${money(P1)}, ${fmt(2 * m1)} km kosten ${money(P2)}. Taxi B verlangt keine Grundgebühr, aber ${money(q)} je Kilometer.`)],
     steps: [
-      { ...step(`Berechne die Preise für ${s.unit(n)} und für ${s.unit(2 * n)}.`,
-        [table(["", `${s.unit(n)}`, `${s.unit(2 * n)}`], [[`${s.label} A`, cell(0, n), cell(0, 2 * n)], [`${s.label} B`, cell(1, n), cell(1, 2 * n)]])],
-        "Bei einem Angebot mit fester Gebühr kommt zu den Kosten je Einheit noch etwas dazu. Was?",
-        offers.map((o, i) => `Bei ${nm(i)} kosten ${s.unit(n)} ${o.pure ? "" : `${money(o.g)} + `}${fmt(n)} · ${money(o.p)}, das sind ${money(price(o, n))}, und ${s.unit(2 * n)} kosten ${money(price(o, 2 * n))}`).join("; ") + "."),
-        hintRetry: "Rechne bei jedem Angebot zuerst den Teil, der von der Menge abhängt. Danach fehlt eventuell noch ein fester Betrag." },
-      step("Bei welchem Angebot kostet die doppelte Menge genau das Doppelte?", [choose],
-        `Verdopple jeweils den Preis für ${s.unit(n)} und vergleiche mit dem Preis für ${s.unit(2 * n)}.`,
-        why.join("; ") + "; Nur Angebote ohne feste Gebühr sind proportional."),
+      guess("Welches Taxi ist billiger?", ["immer Taxi A", "immer Taxi B", "das hängt von der Strecke ab"]),
+      { ...step("Wie rechnet Taxi A?", [
+        text("Je Kilometer: ", sgap(p, { width: 5, decimal: true, unit: "€", mistakes: [mk(r2(P1 / m1), "Dabei hast du die Grundgebühr mitgeteilt. Vergleiche die beiden Fahrten.")] })),
+        text("Grundgebühr: ", sgap(g, { width: 5, decimal: true, unit: "€" })),
+      ], "Vergleiche die beiden Preise. Der Unterschied gehört nur zu den zusätzlichen Kilometern.",
+        `${fmt(m1)} km mehr kosten ${money(r2(P2 - P1))}, also ${money(p)} je Kilometer.; Die Grundgebühr ist ${money(P1)} − ${fmt(m1)} · ${money(p)} = ${money(g)}.`),
+        hintRetry: `${fmt(m1)} km zusätzlich kosten ${money(r2(P2 - P1))}. Was kostet 1 km?` },
+      { ...step("Bei welcher Strecke kosten beide Taxis genau gleich viel?", [text("Strecke: ", sgap(n, { width: 4, unit: "km", mistakes: [mk(g, "Das ist die Grundgebühr in Euro. Gesucht ist eine Strecke in Kilometern.")] }))],
+        "Taxi B ist je Kilometer teurer. Wie viel holt Taxi A mit jedem Kilometer auf?",
+        `Taxi B ist je Kilometer um ${money(r2(q - p))} teurer.; Taxi A hat am Anfang ${money(g)} Vorsprung für B aufzuholen.; ${money(g)} : ${money(r2(q - p))} = ${fmt(n)}, also sind es ${fmt(n)} km.`),
+        hintRetry: `Je Kilometer holt A genau ${money(r2(q - p))} auf. Wie oft muss das passieren, um ${money(g)} auszugleichen?`,
+        hintShow: [coord] },
+      { ...step("Nenne eine Strecke, bei der Taxi B billiger ist, und eine, bei der Taxi A billiger ist.", [
+        text("B ist billiger bei ", sgap(1, { width: 4, decimal: true, unit: "km", accept: `x > 0 and x < ${n}`, acceptMessage: "Vergleiche beide Preise für diese Strecke. B ist dort nicht billiger." }), "."),
+        text("A ist billiger bei ", sgap(n + 2, { width: 4, decimal: true, unit: "km", accept: `x > ${n}`, acceptMessage: "Vergleiche beide Preise für diese Strecke. A ist dort nicht billiger." }), "."),
+      ], "Denke an die Strecke, bei der beide gleich viel kosten. Was passiert davor, was danach?",
+        `Bei weniger als ${fmt(n)} km ist B billiger, bei mehr als ${fmt(n)} km ist A billiger.; Die Grundgebühr lohnt sich erst auf langen Strecken.`),
+        hintRetry: `Bei genau ${fmt(n)} km sind beide gleich teuer. Liegt die Grundgebühr bei kurzen Fahrten stärker im Gewicht?` },
     ],
   };
 }
 
 function rabatt(rng: Rng): Draft {
-  const items = [
-    { name: "Brötchen", unit: "Stück", p: [0.4, 0.5, 0.6], d: 0.1, t: 10 },
-    { name: "Kopien", unit: "Seiten", p: [0.2, 0.3], d: 0.05, t: 20 },
-    { name: "Schrauben", unit: "Stück", p: [0.3, 0.4], d: 0.05, t: 20 },
-    { name: "Blumen", unit: "Stück", p: [1.5, 2, 2.5], d: 0.5, t: 10 },
-  ];
-  const it = pick(rng, items);
-  const p = pick(rng, it.p);
-  const t = it.t, half = t / 2;
-  const price = (m: number) => r2(m * (m >= t ? p - it.d : p));
-  const name = pick(rng, NAMES7);
-  const f = (v: number) => sgap(v, { width: 5, decimal: true, unit: "€" });
-  const naive = r2(2 * price(half));
-  const E = it.unit === "Seiten" ? "Blatt" : "Stück";
-  const choose = choiceBal(rng, `Ab ${t} ${it.unit} sinkt der Preis je ${E}, deshalb kosten ${t} ${it.unit} weniger als das Doppelte.`, [
-    `Für ${t} ${it.unit} zahlt man mehr als das Doppelte, weil man viel mehr kauft.`,
-    `Die Zuordnung ist proportional, denn mehr ${it.name} kosten immer mehr Geld.`,
-    `Die Zuordnung ist antiproportional, denn der Preis je ${E} wird kleiner.`,
-    `Der Preis ist gleich, weil der Preis je ${E} fest ist.`,
-    `Für ${t} ${it.unit} zahlt man genau das Doppelte, weil doppelt so viele ${it.name} auch doppelt so viel kosten, egal wie viele es sind.`,
-  ], (option) => option.includes("mehr als das Doppelte")
-    ? `Das Doppelte von ${money(price(half))} sind ${money(naive)}. Ist der Preis für ${t} ${it.unit} größer?`
-    : option.includes("genau das Doppelte") || option.startsWith("Der Preis ist gleich") || option.includes("proportional, denn mehr")
-      ? "Bei proportionalen Zuordnungen kostet die doppelte Menge genau das Doppelte. Prüfe es mit deinen Preisen."
-      : `Beim Kaufen von mehr ${it.name} wird der Gesamtpreis größer, nicht kleiner. Gefragt ist die Zuordnung Anzahl zu Gesamtpreis.`, 4);
+  const { it, p, t, cheap, T, below, first } = retry(() => {
+    const item = pick(rng, [
+      { where: "Beim Bäcker", one: "ein Brötchen", many: "Brötchen", p: [0.4, 0.5, 0.6, 0.7], d: 0.1, t: [10, 12, 15, 20] },
+      { where: "Im Copyshop", one: "eine Kopie", many: "Kopien", p: [0.2, 0.3, 0.4], d: 0.05, t: [20, 25, 30, 40] },
+      { where: "Im Baumarkt", one: "eine Schraube", many: "Schrauben", p: [0.3, 0.4, 0.5], d: 0.05, t: [20, 30, 40, 50] },
+      { where: "Auf dem Markt", one: "eine Blume", many: "Blumen", p: [1.5, 2, 2.5, 3], d: 0.5, t: [10, 12, 15] },
+    ]);
+    const price = pick(rng, item.p), limit = pick(rng, item.t), less = r2(price - item.d);
+    const total = r2(limit * less);
+    const n = Math.floor(total / price + 1e-9) + 1; // erste Anzahl unter limit, die mehr kostet als limit Stück
+    return n <= limit - 3 ? { it: item, p: price, t: limit, cheap: less, T: total, below: r2((limit - 1) * price), first: n } : null;
+  });
   return {
-    intro: [text(`${it.name === "Kopien" ? "Im Copyshop" : it.name === "Brötchen" ? "Beim Bäcker" : it.name === "Schrauben" ? "Im Baumarkt" : "Auf dem Markt"} kostet ein${it.name === "Kopien" ? "e Seite" : it.name === "Blumen" ? "e Blume" : it.name === "Brötchen" ? " Brötchen" : "e Schraube"} ${money(p)}. Ab ${t} ${it.unit} gilt für alle ${it.unit === "Seiten" ? "Seiten" : "Stücke"} ein Mengenrabatt: Jedes ${it.unit === "Seiten" ? "Blatt" : "Stück"} ist dann ${money(it.d)} billiger.`)],
+    intro: [text(`${it.where} kostet ${it.one} ${money(p)}. Wer mindestens ${t} ${it.many} kauft, bezahlt für jedes Stück ${money(it.d)} weniger.`)],
     steps: [
-      { ...step(`Berechne den Preis für ${half}, ${t} und ${2 * t} ${it.unit}.`,
-        [table(["Anzahl", `${half}`, `${t}`, `${2 * t}`], [["Preis", [f(price(half))], [f(price(t))], [f(price(2 * t))]]])],
-        `Ab ${t} ${it.unit} ändert sich der Preis je ${it.unit === "Seiten" ? "Blatt" : "Stück"}. Wie viel kostet ein ${it.unit === "Seiten" ? "Blatt" : "Stück"} dann?`,
-        `Für ${half} ${it.unit} gilt der volle Preis: ${half} · ${money(p)} = ${money(price(half))}.; Ab ${t} ${it.unit} kostet jedes ${money(r2(p - it.d))}: ${t} · ${money(r2(p - it.d))} = ${money(price(t))} und ${2 * t} · ${money(r2(p - it.d))} = ${money(price(2 * t))}.`),
-        hintRetry: `Was kostet ${it.unit === "Seiten" ? "ein Blatt" : "ein Stück"} ab ${t} ${it.unit}, und wie viele sind es dann?` },
-      step(`${name} sagt: „Doppelt so viele ${it.name}, doppelt so teuer.“ Welche Begründung zeigt, dass das nicht immer stimmt?`, [choose],
-        `Vergleiche ${money(price(t))} mit dem Doppelten von ${money(price(half))}.`,
-        `Doppelt so viele ${it.name} wie ${half} sind ${t}. Doppelt so teuer wären ${money(naive)}, der Preis ist aber ${money(price(t))}.; Die Zuordnung ist nicht proportional, weil sich der Preis je ${it.unit === "Seiten" ? "Blatt" : "Stück"} ab ${t} ändert.`),
+      guess("Kann es sein, dass man für weniger Ware mehr bezahlt?", ["Nein, weniger Ware kostet immer weniger", "Ja, das kann passieren"]),
+      { ...step(`Was kosten ${t - 1} ${it.many}, was kosten ${t}?`, [
+        text(`${t - 1} ${it.many}: `, sgap(below, { width: 5, decimal: true, unit: "€", mistakes: [mk(r2((t - 1) * cheap), `Den Rabatt gibt es erst ab ${t} Stück.`)] })),
+        text(`${t} ${it.many}: `, sgap(T, { width: 5, decimal: true, unit: "€", mistakes: [mk(r2(t * p), "Ab hier gilt der Rabatt für jedes Stück.")] })),
+      ], `Ab welcher Anzahl gilt der kleinere Preis?`, `${t - 1} · ${money(p)} = ${money(below)}.; ${t} · ${money(cheap)} = ${money(T)}.; Ein Stück weniger kostet hier mehr.`),
+        hintRetry: `Bei ${t - 1} Stück gilt noch der volle Preis ${money(p)}.` },
+      { ...step(`Wie viele ${it.many} muss man mindestens nehmen, ohne Rabatt, damit es schon teurer ist als ${t} Stück?`,
+        [text("Anzahl: ", sgap(first, { width: 3, mistakes: [mk(first - 1, `Rechne ${first - 1} · ${money(p)} nach. Ist das wirklich mehr als ${money(T)}?`), mk(t - 1, "Auch kleinere Anzahlen sind schon teurer. Gesucht ist die kleinste.")] }))],
+        `Vergleiche mit dem Preis für ${t} Stück. Wie viele Stück zum vollen Preis passen in diesen Betrag?`,
+        `${t} Stück kosten ${money(T)}.; ${first - 1} Stück kosten ${money(r2((first - 1) * p))}, ${first} Stück kosten ${money(r2(first * p))}.; Ab ${first} Stück sollte man lieber ${t} nehmen.`),
+        hintRetry: `Probiere ${t - 2} Stück: Kosten sie mehr als ${money(T)}? Gehe dann weiter nach unten.` },
     ],
   };
 }
@@ -366,7 +331,7 @@ function rabatt(rng: Rng): Draft {
 // knobel-zuo-karten: Proportional, antiproportional oder keines von beiden?
 
 type Kind = "p" | "a" | "n";
-interface Card { text: string; kind: Kind; test: string; hard?: boolean }
+interface Card { text: string; kind: Kind; test: string }
 
 const CARDS: Card[] = [
   { text: "Anzahl der Brötchen und Gesamtpreis (jedes Brötchen kostet gleich viel)", kind: "p", test: "Vergleiche den Preis für 2 Brötchen mit dem Preis für 4 Brötchen." },
@@ -379,41 +344,88 @@ const CARDS: Card[] = [
   { text: "Anzahl der Kinder und Anteil jedes Kindes an 24 Gummibärchen", kind: "a", test: "Vergleiche den Anteil bei 4 Kindern mit dem bei 8 Kindern." },
   { text: "Anzahl der Wasserhähne und Füllzeit einer Badewanne (alle Hähne gleich)", kind: "a", test: "Was passiert mit der Füllzeit, wenn zwei Hähne statt einem laufen?" },
   { text: "Länge und Breite aller Rechtecke mit 36 Kästchen", kind: "a", test: "Vergleiche die Breite bei Länge 3 mit der Breite bei Länge 6." },
-  { text: "Alter eines Kindes und Körpergröße", kind: "n", test: "Ein Kind ist mit 6 Jahren 1,15 m groß. Ist es mit 12 Jahren genau 2,30 m groß?" },
-  { text: "Seitenlänge eines Quadrats und Flächeninhalt", kind: "n", test: "Berechne den Flächeninhalt für 2 cm und für 4 cm Seitenlänge. Vergleiche.", hard: true },
-  { text: "Strecke und Taxipreis (Grundpreis 3 €, dazu 2 € je Kilometer)", kind: "n", test: "Berechne den Preis für 1 km und für 2 km. Vergleiche.", hard: true },
-  { text: "Anzahl der Brötchen und Preis (ab 10 Stück gibt es Mengenrabatt)", kind: "n", test: "Was kosten 5 Brötchen, was kosten 10? Vergleiche mit dem Doppelten.", hard: true },
-  { text: "Zeit und Wasserstand in der Badewanne (am Anfang stehen schon 10 cm Wasser)", kind: "n", test: "Der Wasserstand ist nach 0 Minuten 10 cm. Nach 5 Minuten sind es 20 cm. Ist er nach 10 Minuten 40 cm?", hard: true },
-  { text: "Seitenlänge eines Würfels und sein Volumen", kind: "n", test: "Berechne das Volumen für 1 cm und für 2 cm Kantenlänge. Vergleiche.", hard: true },
-  { text: "Länge einer Rechteckseite (andere Seite 3 cm) und Umfang des Rechtecks", kind: "n", test: "Berechne den Umfang für die Länge 2 cm und für 4 cm. Vergleiche.", hard: true },
-  { text: "Schuhgröße und Körpergröße", kind: "n", test: "Prüfe, ob doppelt so große Schuhe zu einer doppelt so großen Person gehören." },
+];
+
+/** Schwindler: „je mehr, desto mehr“, aber nicht proportional. f(s) ist für s und 2s nachrechenbar. */
+interface Fake { text: string; label: string; value: string; unit: string; f: (s: number) => number; s: number[]; tarn?: Tarn }
+/** nur Schwindler mit festem Anfangswert: je größer die Zahl, desto näher am Doppelten, es fehlt aber immer genau der Anfangswert */
+interface Tarn { ask: string; unit: string; min: number; example: number; start: number }
+const FAKES: Fake[] = [
+  { text: "Seitenlänge eines Quadrats und Flächeninhalt", label: "Seite in cm", value: "Fläche in cm²", unit: "cm²", f: (s) => s * s, s: [2, 3, 4, 5, 6] },
+  { text: "Kantenlänge eines Würfels und Volumen", label: "Kante in cm", value: "Volumen in cm³", unit: "cm³", f: (s) => s * s * s, s: [1, 2, 3, 4, 5] },
+  { text: "Strecke und Taxipreis (Grundpreis 3 €, dazu 2 € je Kilometer)", label: "Strecke in km", value: "Preis in €", unit: "€", f: (s) => 3 + 2 * s, s: [1, 2, 3, 4, 5],
+    tarn: { ask: "Nenne eine Strecke, bei der die doppelte Strecke mehr als 1,9-mal so viel kostet.", unit: "km", min: 13.5, example: 20, start: 3 } },
+  { text: "Zeit und Wasserstand (am Anfang stehen 10 cm Wasser in der Wanne, jede Minute kommen 2 cm dazu)", label: "Zeit in min", value: "Wasserstand in cm", unit: "cm", f: (s) => 10 + 2 * s, s: [3, 4, 5, 6, 8],
+    tarn: { ask: "Nenne eine Zeit, bei der nach der doppelten Zeit das Wasser mehr als 1,9-mal so hoch steht.", unit: "min", min: 45, example: 60, start: 10 } },
+  { text: "Länge eines Rechtecks (Breite 3 cm) und Umfang", label: "Länge in cm", value: "Umfang in cm", unit: "cm", f: (s) => 2 * s + 6, s: [2, 3, 4, 5, 7],
+    tarn: { ask: "Nenne eine Länge, bei der die doppelte Länge mehr als 1,9-mal so viel Umfang hat.", unit: "cm", min: 27, example: 30, start: 6 } },
 ];
 
 function karten(level: Level, rng: Rng): Draft {
   const count = level === 1 ? 4 : level === 2 ? 5 : 6;
-  const pool = level === 3 ? CARDS : CARDS.filter((c) => !c.hard);
+  // immer ein getarnter Schwindler dabei, Stufe 3 dazu einer mit Fläche oder Volumen
+  const hidden = pick(rng, FAKES.filter((f) => f.tarn));
+  const fakes = level === 3 ? shuffle(rng, [hidden, pick(rng, FAKES.filter((f) => !f.tarn))]) : [hidden];
   const picked = retry(() => {
-    const list = sample(rng, pool, count);
-    // Jede Art kommt vor; keine Art kommt öfter als die Hälfte vor; Stufe 3 enthält mindestens zwei Fallen
-    const kinds = (["p", "a", "n"] as Kind[]).map((k) => list.filter((c) => c.kind === k).length);
-    if (level === 3 && list.filter((c) => c.hard).length < 2) return null;
-    return kinds.every((n) => n >= 1 && n <= Math.ceil(count / 2)) ? list : null;
+    const list = sample(rng, CARDS, count - fakes.length);
+    const np = list.filter((c) => c.kind === "p").length, na = list.length - np;
+    return np >= 1 && na >= 1 && Math.abs(np - na) <= 2 ? list : null;
   });
+  const all: Card[] = shuffle(rng, [...picked, ...fakes.map((f) => ({ text: f.text, kind: "n" as Kind, test: "Rechne die zweite Größe für eine Zahl und für die doppelte Zahl aus." }))]);
   const OPTIONS = ["proportional", "antiproportional", "weder noch"];
   const idx = (k: Kind) => (k === "p" ? 0 : k === "a" ? 1 : 2);
-  const rows: Inline[][][] = picked.map((c) => [
+  const rows: Inline[][][] = all.map((c) => [
     [c.text],
     [selectM(OPTIONS, idx(c.kind), (_o, i) => i === 0 ? `${c.test} Wird die zweite Größe dabei im gleichen Verhältnis größer?` : i === 1 ? `${c.test} Wird die zweite Größe dabei im umgekehrten Verhältnis kleiner?` : `${c.test} Gilt eine der beiden Regeln wirklich für alle Zahlen?`)],
   ]);
   const grid: Content = { t: "table", head: [["Zuordnung"], ["Die Zuordnung ist …"]], rows };
-  const nums = picked.map((c) => c.kind);
+  const proof = (fake: Fake): Step => {
+    const s = pick(rng, fake.s);
+    const a = fake.f(s), b = fake.f(2 * s);
+    const g = (v: number, mistakes: ReturnType<typeof mk>[] = []) => sgap(v, { width: 4, mistakes });
+    return { ...step(`Überführe den Schwindler: ${fake.text}. Sieht nach „je mehr, desto mehr“ aus. Rechne nach.`, [
+      table([fake.label, fake.value], [[fmt(s), [g(a, fake.unit === "cm²" ? [mk(4 * s, "Das ist der Umfang eines Quadrats. Gesucht ist hier der Flächeninhalt.")] : [])]], [fmt(2 * s), [g(b, [mk(2 * a, "Nicht einfach verdoppeln. Rechne die Größe neu aus.")])]]]),
+      text("Wäre die Zuordnung proportional, müsste unten stehen: ", g(2 * a, [mk(b, "Das ist der echte Wert. Was müsste dort bei einer proportionalen Zuordnung stehen?")]), "."),
+    ], "Rechne beide Werte direkt aus der Beschreibung aus. Verdoppelt sich die zweite Größe wirklich?",
+      `Bei ${fmt(s)} sind es ${fmt(a)} ${fake.unit}, bei ${fmt(2 * s)} sind es ${fmt(b)} ${fake.unit}.; Proportional wäre ${fmt(2 * a)} ${fake.unit}.; Ein einziges Gegenbeispiel genügt: weder noch.`),
+      hintRetry: "Die obere Zeile rechnest du aus der Beschreibung. Für die Frage darunter verdoppelst du genau diesen Wert." };
+  };
+  const tarnSteps = (fake: Fake & { tarn: Tarn }): Step[] => {
+    const t = fake.tarn, u = fake.unit;
+    const gap = choiceBal(rng, `Immer genau ${fmt(t.start)} ${u}, egal wie groß die Zahl ist.`, [
+      `Immer weniger, bei sehr großen Zahlen fehlt gar nichts mehr.`,
+      `Immer mehr, weil auch die beiden Werte immer größer werden.`,
+      `Immer genau ${fmt(2 * t.start)} ${u}, weil der Anfangswert zweimal zählt.`,
+      `Gar nichts, sobald die Zahl groß genug ist.`,
+    ], (option) => option.startsWith("Immer genau")
+      ? "Rechne es für eine Zahl aus: Wert bei der doppelten Zahl und zum Vergleich zweimal der Wert bei der Zahl."
+      : option.startsWith("Immer mehr")
+        ? "Rechne den Unterschied für eine kleine und für eine große Zahl wirklich aus. Wächst er?"
+        : "Rechne den Unterschied für deine große Zahl genau aus. Ist er wirklich kleiner geworden?", 4);
+    return [
+      { ...step(`Ein Schwindler tarnt sich gut: ${fake.text}. ${t.ask}`, [text("Deine Zahl: ", sgap(t.example, {
+        width: 5, decimal: true, unit: t.unit, accept: `x > ${t.min}`,
+        acceptMessage: "Rechne den Wert für deine Zahl und für die doppelte Zahl. Teile den großen durch den kleinen. Ist das mehr als 1,9?",
+      }))], "Probiere eine Zahl. Rechne beide Werte und vergleiche den zweiten mit dem Doppelten vom ersten.",
+        `Zum Beispiel ${fmt(t.example)}: Die Werte sind ${fmt(fake.f(t.example))} ${u} und ${fmt(fake.f(2 * t.example))} ${u}.; Das ist fast doppelt so viel, aber nicht genau.`),
+        hintRetry: "Nimm erst eine kleine Zahl und dann eine zehnmal so große. Was passiert mit dem Vergleich?" },
+      step("Fast doppelt ist nicht doppelt. Wie viel fehlt bei diesem Schwindler zum genauen Doppelten?", [gap],
+        "Vergleiche bei zwei verschiedenen Zahlen: zweimal der erste Wert und der Wert bei der doppelten Zahl.",
+        `Zweimal der Wert enthält den Anfangswert doppelt, der Wert bei der doppelten Zahl nur einmal.; Es fehlen immer genau ${fmt(t.start)} ${u}.; Bei großen Zahlen fällt das kaum auf, proportional ist es trotzdem nicht.`),
+    ];
+  };
   return {
-    intro: [text("Es gibt Zuordnungen, die proportional sind, und solche, die antiproportional sind. Viele sind keins von beiden.")],
-    steps: [{ ...step("Wähle für jede Zuordnung die richtige Antwort.", [grid],
-      "Nimm eine Zahl für die erste Größe und die doppelte Zahl. Was passiert mit der zweiten Größe?",
-      `Bei proportionalen Zuordnungen verdoppelt sich die zweite Größe, wenn sich die erste verdoppelt.; Bei antiproportionalen halbiert sie sich. Alles andere ist weder noch.`),
-      hintRetry: "Verdopple die erste Größe mit einer Zahl deiner Wahl und rechne die zweite Größe aus. Verdoppelt oder halbiert sie sich oder keins von beidem?" }],
-    context: nums.join(""),
+    intro: [text("Auf den Karten stehen Zuordnungen. Schau bei jeder genau hin.")],
+    steps: [
+      guess("Wenn die eine Größe wächst und die andere auch: Ist das immer proportional?", ["Ja, immer", "Nein, nicht immer"]),
+      { ...step("Sortiere die Karten.", [grid],
+        "Nimm eine Zahl für die erste Größe und die doppelte Zahl. Was passiert mit der zweiten Größe?",
+        `Proportional: Verdoppelt sich die erste Größe, verdoppelt sich auch die zweite.; Antiproportional: Die zweite halbiert sich. Alles andere ist weder noch.`),
+        hintRetry: "Verdopple die erste Größe mit einer Zahl deiner Wahl und rechne die zweite Größe aus. Verdoppelt oder halbiert sie sich oder keins von beidem?" },
+      ...fakes.map(proof),
+      ...tarnSteps(hidden as Fake & { tarn: Tarn }),
+    ],
+    context: all.map((c) => c.kind).join(""),
   };
 }
 
@@ -425,4 +437,3 @@ export const k7Knobel1Blocks: BlockDef[] = [
   block("knobel-zuo-taxi", ALL, taxi),
   block("knobel-zuo-karten", ALL, karten),
 ];
-void shuffle;

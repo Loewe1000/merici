@@ -1,32 +1,17 @@
 // Klasse 6 · Kapitel 5 · Abschnitt „Knobeln und Spielen“ (fakultativ): Knobelaufgaben zur Symmetrie.
 // Siehe docs/plan-knobeln/KLASSE-5-6.md. Offene Antworten werden über Bedingungen geprüft (accept, distinct),
-// Begründungen als Auswahl („Welche Regel stimmt?“) mit eigener Rückmeldung je falscher Option.
+// dazu Bauaufgaben im Gitter und Bilder; Vermutungen sind eine Auswahl ohne Wertung (free).
 
-import type { BlockDef, Content, Inline, Level, Pt, Rng, Step } from "../types";
+import type { BlockDef, Content, FigureItem, Inline, Level, Pt, Rng, Step } from "../types";
 import {
-  ALL, block, choiceM, fmt, mk as mk0, multiChoiceM, pick, randInt, retry, sample, selectM, shuffle, step, table, text,
+  ALL, block, mk as mk0, multiChoiceM, pick, randInt, retry, sample, shuffle, step, text,
 } from "./util-f7-knobel";
 import type { Draft } from "./util-f7-knobel";
 import { num } from "./util-f7-k3b";
+import { figure, seg } from "./util-f6-k3";
 
 /** Fehlerhinweis mit eigenem „So kommst du weiter“ */
 const mk = (value: number, message: string, next?: string) => ({ ...mk0(value, message), ...(next ? { next } : {}) });
-
-/** Auswahl mit gleich langen Optionen: eine richtige Aussage (zufällig aus rights), drei falsche (zufällig aus wrongs) */
-function fairChoice(rng: Rng, rights: string[], wrongs: { text: string; message: string; next: string }[]): Content {
-  // Die richtige Option soll nur in etwa jedem vierten Fall die längste sein
-  const wantLongest = rng() < 0.25;
-  let right = pick(rng, rights);
-  let ws = sample(rng, wrongs, 3);
-  for (let i = 0; i < 40; i++) {
-    const isLongest = ws.every((w) => w.text.length <= right.length);
-    if (isLongest === wantLongest) break;
-    right = pick(rng, rights);
-    ws = sample(rng, wrongs, 3);
-  }
-  const c = choiceM(rng, right, ws.map((w) => w.text), (o) => ws.find((w) => w.text === o)!.message, 4) as Extract<Content, { t: "choice" }>;
-  return { ...c, mistakes: c.mistakes?.map((m) => ({ ...m, next: ws.find((w) => w.text === c.options[m.option])?.next })) };
-}
 
 /** setzt für alle Fehler ohne eigenes „So kommst du weiter“ den Satz der Übung (Zahl, Auswahl) */
 function fillNext<T>(node: T, num: string, sel: string): T {
@@ -54,8 +39,6 @@ const iGap = (answer: number, mistakes: { v: number; m: string }[] = [], width =
 /** Buchstaben, die an einer waagerechten bzw. senkrechten Achse durch ihre Mitte gespiegelt gleich bleiben */
 const H_LETTERS = "BCDEHIKOX";
 const V_LETTERS = "AHIMOTUVWXY";
-const H_NOT = "AFGJLMNPQRSTUVWYZ";
-const V_NOT = "BCDEFGJKLNPQRSZ";
 
 const isH = (w: string) => [...w].every((c) => H_LETTERS.includes(c));
 const isV = (w: string) => [...w].every((c) => V_LETTERS.includes(c)) && [...w].reverse().join("") === w;
@@ -72,20 +55,142 @@ const H_ONLY = WORDS.filter((w) => isH(w) && !isV(w));
 const V_ONLY = WORDS.filter((w) => isV(w) && !isH(w));
 const NONE = WORDS.filter((w) => !isH(w) && !isV(w));
 
+/** Beispielbild: der Buchstabe F und sein Spiegelbild an der gestrichelten Achse (F selbst wird nicht gefragt) */
+function mirrorPicture(horizontal: boolean): Content {
+  const f: [Pt, Pt][] = [[[0, 0], [0, 4]], [[0, 0], [2, 0]], [[0, 2], [1.5, 2]]];
+  const flip = (q: Pt): Pt => (horizontal ? [q[0], 10 - q[1]] : [8 - q[0], q[1]]);
+  const axis: [Pt, Pt] = horizontal ? [[-1, 5], [3, 5]] : [[4, -0.5], [4, 4.5]];
+  return figure([
+    ...f.map(([a, b]) => seg(a, b)),
+    ...f.map(([a, b]) => seg(flip(a), flip(b), { color: "coral" })),
+    seg(axis[0], axis[1], { dashed: true, color: "muted" }),
+  ], { margin: 0.6, grid: false });
+}
+
+// Blockbuchstaben in einem Kasten 2 breit und 4 hoch: nur die obere Hälfte (y von 0 bis 2)
+const O_TOP: Pt[] = [[0, 2], [0, 0.5], [0.5, 0], [1.5, 0], [2, 0.5], [2, 2]];
+const BOWL_TOP: Pt[] = [[0, 2], [0, 0], [1.4, 0], [2, 0.5], [2, 1.5], [1.4, 2], [0, 2]];
+const E_TOP: Pt[][] = [[[2, 0], [0, 0], [0, 2], [1.5, 2]]];
+const X_TOP: Pt[][] = [[[0, 0], [1, 2], [2, 0]]];
+const TOPS: Record<string, Pt[][]> = {
+  B: [BOWL_TOP], P: [BOWL_TOP], R: [BOWL_TOP],
+  C: [[[2, 0.5], [1.5, 0], [0.5, 0], [0, 0.5], [0, 2]]],
+  D: [[[0, 2], [0, 0], [1, 0], [2, 1], [2, 2]]],
+  E: E_TOP, F: E_TOP,
+  H: [[[0, 0], [0, 2]], [[2, 0], [2, 2]], [[0, 2], [2, 2]]],
+  I: [[[1, 0], [1, 2]]],
+  K: [[[0, 0], [0, 2]], [[2, 0], [0, 2]]],
+  O: [O_TOP],
+  X: X_TOP, Y: X_TOP,
+};
+/** zu jedem Buchstaben Ablenker mit gleicher oder ähnlicher oberer Hälfte */
+const LOOKALIKE: Record<string, string[]> = {
+  B: ["P", "R"], C: ["G", "O"], D: ["O", "P"], E: ["F", "C"], H: ["U", "N"], I: ["T", "J"], K: ["R", "X"], O: ["Q", "C"], X: ["Y", "K"],
+};
+/** Buchstaben, deren obere Hälfte allein nicht eindeutig ist */
+const AMBIGUOUS = "BEX";
+const HALF_WORDS = ["BOX", "ECHO", "CODE", "HECK", "BOCK", "EICHE", "HEIDE", "DECKE", "BEO", "HOCH", "KOCH", "KICK", "DOCH", "BIO"];
+
+function halfWord(word: string): Content {
+  const items: FigureItem[] = [];
+  [...word].forEach((ch, i) => {
+    for (const line of TOPS[ch]) for (let k = 1; k < line.length; k++) items.push(seg([line[k - 1][0] + 3.2 * i, line[k - 1][1]], [line[k][0] + 3.2 * i, line[k][1]]));
+  });
+  items.push(seg([-0.6, 2], [3.2 * word.length - 0.6, 2], { dashed: true, color: "coral" }));
+  return figure(items, { margin: 0.6, grid: false });
+}
+
+function halfStep(rng: Rng, word: string, instruction: string, easy = false): Step {
+  const parts: Inline[] = ["Das Wort heißt "];
+  [...word].forEach((ch) => {
+    // leicht: Ablenker mit deutlich anderer oberer Hälfte, sonst zum Verwechseln ähnlich
+    const others = easy ? sample(rng, EASY_OTHERS.filter((o) => o !== ch), 2) : LOOKALIKE[ch];
+    const options = shuffle(rng, [ch, ...others]);
+    const answer = options.indexOf(ch);
+    parts.push({
+      gap: "select", options, answer,
+      mistakes: options.map((o, i) => ({
+        option: i,
+        message: H_LETTERS.includes(o) ? `Vergleiche die obere Hälfte vom ${o} genau mit dem Bild.` : `Spiegle das ${o} an der waagerechten Achse. Sieht die untere Hälfte dann so aus wie die obere?`,
+      })).filter((m) => m.option !== answer),
+    }, " ");
+  });
+  return step(instruction, [halfWord(word), text(...parts)],
+    easy ? "Spiegle jeden halben Buchstaben nach unten. Was entsteht?" : "Manche halben Buchstaben passen zu mehreren Buchstaben. Welcher davon ist oben und unten gleich?",
+    `Spiegle die obere Hälfte nach unten.; Nur Buchstaben, die oben und unten gleich sind, kommen in Frage.; Das Wort ist ${word}.`);
+}
+
+const EASY_WORDS = ["HOCH", "KOCH", "KICK", "DOCH", "ECHO", "CODE", "BIO"];
+const EASY_OTHERS = ["H", "I", "K", "O", "X", "D"];
+
+/** Blockbuchstaben in einem Kasten 2 breit und 4 hoch, alle mit senkrechter Achse bei x = 1 */
+const GLYPHS: Record<string, Pt[][]> = {
+  A: [[[0, 4], [1, 0], [2, 4]], [[0.35, 2.6], [1.65, 2.6]]],
+  H: [[[0, 0], [0, 4]], [[2, 0], [2, 4]], [[0, 2], [2, 2]]],
+  M: [[[0, 4], [0, 0], [1, 2], [2, 0], [2, 4]]],
+  O: [[[0.6, 0], [1.4, 0], [2, 0.7], [2, 3.3], [1.4, 4], [0.6, 4], [0, 3.3], [0, 0.7], [0.6, 0]]],
+  T: [[[0, 0], [2, 0]], [[1, 0], [1, 4]]],
+  U: [[[0, 0], [0, 3.3], [0.6, 4], [1.4, 4], [2, 3.3], [2, 0]]],
+  V: [[[0, 0], [1, 4], [2, 0]]],
+  W: [[[0, 0], [0.5, 4], [1, 1.6], [1.5, 4], [2, 0]]],
+  X: [[[0, 0], [2, 4]], [[2, 0], [0, 4]]],
+  Y: [[[0, 0], [1, 2], [2, 0]], [[1, 2], [1, 4]]],
+};
+
+/** linke Hälfte eines Codeworts; mit `middle` zusätzlich der halbe Buchstabe auf der Achse */
+function leftPicture(left: string[], middle?: string): Content {
+  const axisX = middle ? 3.2 * left.length + 1 : 3.2 * left.length - 0.6;
+  const items: FigureItem[] = [seg([axisX, -0.8], [axisX, 4.8], { dashed: true, color: "coral" })];
+  const draw = (ch: string, x0: number, half: boolean) => {
+    for (const line of GLYPHS[ch]) for (let k = 1; k < line.length; k++) {
+      let p = line[k - 1];
+      let q = line[k];
+      if (half) {
+        if (p[0] > 1 && q[0] > 1) continue;
+        // Strecke an der Achse abschneiden
+        const cut = (from: Pt, to: Pt): Pt => [1, from[1] + ((to[1] - from[1]) * (1 - from[0])) / (to[0] - from[0])];
+        if (q[0] > 1) q = cut(p, q);
+        else if (p[0] > 1) p = cut(q, p);
+        if (p[0] === q[0] && p[1] === q[1]) continue;
+      }
+      items.push(seg([p[0] + x0, p[1]], [q[0] + x0, q[1]]));
+    }
+  };
+  left.forEach((ch, i) => draw(ch, 3.2 * i, false));
+  if (middle) draw(middle, 3.2 * left.length, true);
+  return figure(items, { margin: 0.8, grid: false });
+}
+
+/** Codewort aus der linken Hälfte ergänzen: rechts kehrt sich die Reihenfolge um */
+function codeStep(rng: Rng, odd: boolean): Step {
+  const letters = sample(rng, Object.keys(GLYPHS), 6);
+  const left = letters.slice(0, odd ? 2 : 3);
+  const middle = odd ? letters[2] : undefined;
+  const options = shuffle(rng, letters.slice(0, 5));
+  const select = (right: string, message: (o: string) => string): Inline => ({
+    gap: "select", options, answer: options.indexOf(right),
+    mistakes: options.map((o, i) => ({ option: i, message: message(o) })).filter((m) => m.option !== options.indexOf(right)),
+  });
+  const mirrored = [...left].reverse();
+  const parts: Inline[] = middle
+    ? ["Auf der Achse steht ", select(middle, () => "Spiegle den halben Buchstaben an der Achse. Was entsteht?"), ", rechts davon folgen "]
+    : ["Rechts von der Achse folgen "];
+  mirrored.forEach((ch) => parts.push(select(ch, () => "Stell dir die Achse als Spiegel vor. Welcher Buchstabe steht dort gleich weit von der Achse entfernt wie links?"), " "));
+  const word = [...left, ...(middle ? [middle] : []), ...mirrored].join("");
+  return step(odd ? "Noch ein Codewort. Diesmal geht die Achse mitten durch einen Buchstaben. Ergänze den Rest." : "Du siehst nur die linke Hälfte eines Codeworts. Welche Buchstaben stehen rechts von der Achse?",
+    [leftPicture(left, middle), text(...parts)],
+    "Welcher Buchstabe steht im Spiegel ganz nah an der Achse?",
+    `Der Buchstabe neben der Achse erscheint auch rechts neben der Achse.; Rechts stehen die Buchstaben also in umgekehrter Reihenfolge.; Das Codewort ist ${word}.`);
+}
+
 function symmetrieWoerter(level: Level, rng: Rng): Draft {
   if (level < 3) {
     const horizontal = level === 1;
     const axis = horizontal ? "waagerechten" : "senkrechten";
-    const good = horizontal ? H_LETTERS : V_LETTERS;
-    const bad = horizontal ? H_NOT : V_NOT;
-    const kLetters = pick(rng, [1, 2, 3, 4, 5]);
-    const letters = sample(rng, [...good], kLetters).concat(sample(rng, [...bad], 6 - kLetters));
-    const letterStep = multiChoiceM(rng, letters.slice(0, kLetters), letters.slice(kLetters), (option, missing) => missing
-      ? `Prüfe den Buchstaben ${option} noch einmal: Stelle ihn dir an einer ${axis} Achse in seiner Mitte gespiegelt vor.`
-      : `Zeichne ${option} auf Papier und falte an der ${axis} Linie durch die Mitte. Passen die Hälften aufeinander?`);
 
     // Wörter: die Hälfte spiegelsymmetrisch, dazu Fastsymmetrische
-    const okWords = horizontal ? H_ONLY.concat(BOTH) : V_ONLY.concat(BOTH);
+    const half = horizontal ? pick(rng, EASY_WORDS) : "";
+    const okWords = (horizontal ? H_ONLY.concat(BOTH) : V_ONLY.concat(BOTH)).filter((w) => w !== half);
     const near = horizontal ? NONE.concat(V_ONLY).filter((w) => !isH(w)) : NONE.concat(H_ONLY).filter((w) => !isV(w));
     const tricky = horizontal
       ? near.filter((w) => [...w].filter((c) => H_LETTERS.includes(c)).length >= w.length - 1)
@@ -95,70 +200,39 @@ function symmetrieWoerter(level: Level, rng: Rng): Draft {
     const trickyPick = sample(rng, tricky, Math.min(tricky.length, 2, 6 - correctN));
     const rest = sample(rng, near.filter((w) => !trickyPick.includes(w)), 6 - correctN - trickyPick.length);
     const wrong = trickyPick.concat(rest);
-    const wordStep = multiChoiceM(rng, right, wrong, (option, missing) => missing
+    const wordStep = step(`Welche Wörter sehen nach der Spiegelung an der ${axis} Achse genauso aus?`, [multiChoiceM(rng, right, wrong, (option, missing) => missing
       ? `Prüfe ${option} Buchstabe für Buchstabe noch einmal. ${horizontal ? "Bleibt jeder Buchstabe bei der Spiegelung gleich?" : "Bleibt jeder Buchstabe gleich, und liest sich das Wort auch rückwärts gleich?"}`
       : horizontal
         ? `Spiegle ${option} Buchstabe für Buchstabe an der waagerechten Achse. Einer davon sieht danach anders aus.`
-        : `Prüfe zwei Dinge bei ${option}: Ist jeder Buchstabe selbst symmetrisch, und liest sich das Wort rückwärts genauso?`);
+        : `Prüfe zwei Dinge bei ${option}: Ist jeder Buchstabe selbst symmetrisch, und liest sich das Wort rückwärts genauso?`)],
+    horizontal ? "Prüfe jeden Buchstaben. Ein einziger veränderter Buchstabe verändert das Wort." : "Prüfe zwei Dinge: Jeder Buchstabe muss symmetrisch sein, und die Reihenfolge der Buchstaben kehrt sich um.",
+    horizontal
+      ? `Alle Buchstaben des Wortes müssen an der waagerechten Achse gleich bleiben.; Die Reihenfolge ändert sich dabei nicht.; Richtig sind ${right.join(", ")}.`
+      : `Alle Buchstaben müssen symmetrisch sein, und das Wort muss rückwärts gelesen gleich bleiben.; Richtig sind ${right.join(", ")}.`);
     return withNext({
-      intro: [text(horizontal
-        ? "Alle Wörter sind in Blockbuchstaben geschrieben. Die Spiegelachse liegt waagerecht in der Mitte der Zeile. Das Wort kippt dabei um."
-        : "Alle Wörter sind in Blockbuchstaben geschrieben. Die Spiegelachse liegt senkrecht in der Mitte des Wortes. Das Wort wird dabei umgedreht.")],
-      steps: [
-        step(`Welche Buchstaben sehen nach der Spiegelung an einer ${axis} Achse in ihrer Mitte genauso aus?`, [letterStep],
-          "Stelle dir jeden Buchstaben als Figur vor. Passt die obere (linke) Hälfte genau auf die untere (rechte)?",
-          horizontal
-            ? `Bei einer waagerechten Achse müssen die obere und die untere Hälfte gleich sein.; Das gilt für ${letters.slice(0, kLetters).join(", ")}.`
-            : `Bei einer senkrechten Achse müssen die linke und die rechte Hälfte gleich sein.; Das gilt für ${letters.slice(0, kLetters).join(", ")}.`),
-        step(`Welche Wörter sehen nach der Spiegelung an der ${axis} Achse genauso aus?`, [wordStep],
-          horizontal ? "Prüfe jeden Buchstaben. Ein einziger veränderter Buchstabe verändert das Wort." : "Prüfe zwei Dinge: Jeder Buchstabe muss symmetrisch sein, und die Reihenfolge der Buchstaben kehrt sich um.",
-          horizontal
-            ? `Alle Buchstaben des Wortes müssen an der waagerechten Achse gleich bleiben.; Die Reihenfolge ändert sich dabei nicht.; Richtig sind ${right.join(", ")}.`
-            : `Alle Buchstaben müssen symmetrisch sein, und das Wort muss rückwärts gelesen gleich bleiben.; Richtig sind ${right.join(", ")}.`),
-      ],
-    }, "Spiegle den Buchstaben im Kopf oder zeichne ihn: Bleibt er gleich?", "Prüfe jeden Buchstaben des Wortes einzeln und, bei der senkrechten Achse, auch die Reihenfolge.");
+      intro: [horizontal
+        ? { ...text("Alle Wörter sind in Blockbuchstaben geschrieben. Die Spiegelachse liegt waagerecht in der Mitte der Zeile. Oben und unten werden dabei vertauscht."),
+          keyAs: [text("Alle Wörter sind in Blockbuchstaben geschrieben. Die Spiegelachse liegt waagerecht in der Mitte der Zeile. Das Wort kippt dabei um.")] }
+        : text("Alle Wörter sind in Blockbuchstaben geschrieben. Die Spiegelachse liegt senkrecht in der Mitte des Wortes. Das Wort wird dabei umgedreht."),
+        mirrorPicture(horizontal)],
+      steps: horizontal
+        ? [halfStep(rng, half, "Ein Wort ist zur Hälfte verdeckt. Es sieht gespiegelt genauso aus. Wie heißt es?", true), wordStep]
+        : [codeStep(rng, false), codeStep(rng, true), wordStep],
+    }, horizontal ? "Spiegle den Buchstaben im Kopf oder zeichne ihn: Bleibt er gleich?" : "Spiegle Buchstabe für Buchstabe an der Achse und achte auf die Reihenfolge.",
+    "Prüfe jeden Buchstaben des Wortes einzeln und, bei der senkrechten Achse, auch die Reihenfolge.");
   }
 
-  // Stufe 3: Achsen je Wort bestimmen
-  const kinds: ("H" | "V" | "B" | "N")[] = retry(() => {
-    const list = Array.from({ length: 4 }, () => pick(rng, ["H", "V", "B", "N", "N"] as const));
-    return new Set(list).size >= 3 ? list : null;
-  });
-  const used = new Set<string>();
-  const pickWord = (k: "H" | "V" | "B" | "N") => retry(() => { const w = pick(rng, k === "H" ? H_ONLY : k === "V" ? V_ONLY : k === "B" ? BOTH : NONE); return used.has(w) ? null : (used.add(w), w); });
-  const words = kinds.map((k) => ({ k, w: pickWord(k) }));
-  const OPT = ["waagerecht", "senkrecht", "beide", "keine"];
-  const idx = { H: 0, V: 1, B: 2, N: 3 };
-  const label = (k: "H" | "V" | "B" | "N") => (k === "H" ? "Nur eine waagerechte Achse." : k === "V" ? "Nur eine senkrechte Achse." : k === "B" ? "Eine waagerechte und eine senkrechte Achse." : "Keine dieser beiden Achsen.");
-  const msgFor = (w: string, o: string) => o === "waagerecht"
-    ? `Prüfe die Buchstaben von ${w} einzeln an der waagerechten Achse. Bleibt jeder Buchstabe gleich?`
-    : o === "senkrecht"
-      ? `Lies ${w} rückwärts und prüfe jeden Buchstaben an der senkrechten Achse.`
-      : o === "beide"
-        ? `Prüfe beide Achsen für ${w} getrennt. Passt wirklich jede?`
-        : `Prüfe noch einmal, ob bei ${w} nicht doch eine der beiden Achsen passt.`;
-  const rows = words.map(({ k, w }) => [[w], [selectM(OPT, idx[k], (o) => msgFor(w, o))]]) as Inline[][][];
-  const table3: Content = table(["Wort", "Achsen, an denen es gleich bleibt"], rows.map((r) => r.map((c) => c as Inline[])) as unknown as (string | Inline | Inline[])[][]);
-  const reason = fairChoice(rng, [
-    "Jeder Buchstabe ist selbst symmetrisch, und das Wort liest sich rückwärts gleich.",
-    "Alle Buchstaben sind symmetrisch, und das Wort bleibt rückwärts gleich.",
-  ], [
-    { text: "Jeder Buchstabe ist selbst symmetrisch, und das Wort hat eine gerade Länge.", message: "Vergleiche TOT und OTTO. Zählt die Länge des Wortes überhaupt?", next: "Prüfe TOT und OTTO: Beide bleiben gleich, obwohl ihre Längen verschieden sind." },
-    { text: "Das Wort liest sich rückwärts gleich, und es hat höchstens vier Buchstaben.", message: "Denke an ANNA: Sie liest sich rückwärts gleich. Bleibt das N im Spiegel gleich?", next: "Spiegle die Buchstaben von ANNA einzeln an der senkrechten Achse." },
-    { text: "Jeder Buchstabe ist selbst symmetrisch, das allein reicht schon aus.", message: "Denke an OMA: O, M und A sind symmetrisch. Wie sieht das Wort im Spiegel aus?", next: "Schreibe OMA und das gespiegelte Wort untereinander und vergleiche." },
-    { text: "Das Wort liest sich rückwärts gleich, das allein reicht schon aus.", message: "Denke an ANNA: Sie liest sich rückwärts gleich. Bleibt das N im Spiegel gleich?", next: "Spiegle die Buchstaben von ANNA einzeln an der senkrechten Achse." },
-  ]);
+  // Stufe 3: Geheimwörter, von denen nur die obere Hälfte zu sehen ist (beide mit mehrdeutiger Hälfte)
+  const tricky = HALF_WORDS.filter((w) => [...w].some((c) => AMBIGUOUS.includes(c)));
+  const w1 = pick(rng, tricky);
+  const w2 = pick(rng, tricky.filter((w) => w !== w1));
   return withNext({
-    intro: [text("Alle Wörter sind in Blockbuchstaben geschrieben. Die Wörter stehen in einer Zeile. Es gibt eine waagerechte Achse in der Mitte der Zeile und eine senkrechte Achse in der Mitte des Wortes.")],
+    intro: [text("Von zwei Wörtern in Blockbuchstaben ist nur die obere Hälfte zu sehen. Die gestrichelte Linie ist die Spiegelachse. Jedes Wort sieht nach dem Spiegeln an ihr genauso aus.")],
     steps: [
-      step("Bei welchen Achsen sieht das Wort nach der Spiegelung genauso aus?", [table3],
-        "Prüfe die waagerechte Achse mit jedem Buchstaben einzeln. Prüfe die senkrechte Achse mit der Reihenfolge und den Buchstaben.",
-        words.map(({ k, w }) => `${w} hat ${label(k).charAt(0).toLowerCase()}${label(k).slice(1)}`).join(" ; ").replace(/\. ; /g, ".; ")),
-      step("Wann bleibt ein Wort bei der senkrechten Achse gleich?", [reason],
-        "Teste ein Wort wie OMA, ANNA und TOT.",
-        "Es müssen zwei Bedingungen zugleich gelten.; Jeder Buchstabe ist symmetrisch, und das Wort liest sich rückwärts gleich."),
+      halfStep(rng, w1, "Nur die obere Hälfte ist zu sehen. Das Wort sieht gespiegelt genauso aus. Wie heißt es?"),
+      halfStep(rng, w2, "Noch ein halbes Wort. Auch dieses bleibt beim Spiegeln gleich."),
     ],
-  }, "Spiegle die Buchstaben einzeln und lies das Wort rückwärts.", "Prüfe jedes Wort an beiden Achsen getrennt.");
+  }, "Spiegle die obere Hälfte nach unten und prüfe, welcher Buchstabe dann entsteht.", "Prüfe bei jedem Buchstaben, ob er oben und unten gleich aussieht.");
 }
 
 // ===========================================================================
@@ -177,8 +251,11 @@ function uhrSpiegel(level: Level, rng: Rng): Draft {
     const hh = randInt(rng, 1, 11);
     const mm = pick(rng, mins);
     if ((hh === 6 && mm === 0) || (mm === 30 && hh === 5)) return null;
+    // 11:xx im Spiegel wäre 12:xx in Wirklichkeit, beide zusammen dann 24 statt 12 Stunden
+    if (hh === 11 && mm !== 0) return null;
     return taken && taken.h === hh && taken.m === mm ? null : { h: hh, m: mm };
   });
+  const who = pick(rng, ["Mia", "Lea", "Ida", "Ben", "Emil", "Noah"]);
   const { h, m } = draw();
   const { rh, rm } = mirrorOf(h, m);
   const hourMist: { v: number; m: string; n: string }[] = [{ v: h, m: "Das ist die Zeit auf der Spiegeluhr. Gefragt ist die wirkliche Uhr.", n: "Die wirkliche Zeit und die Spiegelzeit ergeben zusammen 12 Stunden. Rechne damit." }];
@@ -195,25 +272,30 @@ function uhrSpiegel(level: Level, rng: Rng): Draft {
     "Im Spiegel sind links und rechts vertauscht. Wie weit ist der Minutenzeiger auf der Spiegeluhr von der 12 entfernt?",
     `Die Spiegeluhr zeigt ${t} Uhr.; Beide Zeiten ergeben zusammen 12 Stunden.; Die wirkliche Zeit ist 12:00 Uhr − ${t} Uhr = ${clock2(rh, rm)} Uhr.`),
     hintRetry: m === 0
-      ? `Rechne ${h} Stunden bis zu 12 Stunden. Wie viele Stunden fehlen?`
-      : `Rechne zuerst ${m} Minuten bis zur vollen Stunde, danach die Stunden.`,
+      ? `Wie viele Stunden fehlen von ${t} Uhr bis 12:00 Uhr?`
+      : `Rechne zuerst von ${t} Uhr bis zur nächsten vollen Stunde. Rechne dann die Stunden bis 12:00 Uhr.`,
   };
   const steps: Step[] = [stepOne];
+  // Wann sieht die Uhr im Spiegel das nächste Mal genauso aus? Das ist nur um 6:00 und um 12:00 Uhr so.
+  const now = rh * 60 + rm;
+  const nextSame = (now % 720) < 360 ? 6 : 12;
+  const realTime = clock2(rh, rm);
 
-  if (level < 3) {
-    steps.push(step("Vergleiche die beiden Zeiten. Welche Regel steckt dahinter?", [
-      text(`Spiegeluhr ${t} Uhr und wirkliche Uhr ${clock2(rh, rm)} Uhr ergeben zusammen `, num(12, { width: 2, mistakes: [mk(24, "Rechne die Stunden und Minuten beider Zeiten zusammen. Ergibt das einen ganzen Tag?", "Addiere erst die Minuten, dann die Stunden, und wandle 60 Minuten in 1 Stunde um.")] }), " Stunden."),
-    ],
-    `Addiere ${t} und ${clock2(rh, rm)}. Erst die Minuten, dann die Stunden.`,
-    `${t} + ${clock2(rh, rm)} ergibt 12:00.; Spiegeluhr und wirkliche Uhr zeigen zusammen immer 12 Stunden.`));
-    const second = draw({ h, m });
-    const s2 = mirrorOf(second.h, second.m);
-    steps.push(step("Eine andere Uhr im Spiegel. Wende die Regel an.", [
-      { t: "clock", h: second.h, m: second.m, label: "Spiegelbild einer zweiten Uhr" } as Content,
-      text("Es ist ", gap(s2.rh, [{ v: second.h, m: "Das ist die Zeit auf der Spiegeluhr. Gefragt ist die wirkliche Uhr.", n: "Rechne 12:00 Uhr minus die Zeit der Spiegeluhr." }]), " Uhr und ", gap(s2.rm, [{ v: second.m, m: "Im Spiegel sind links und rechts vertauscht.", n: "Zähle die Minuten bis zur nächsten vollen Stunde." }]), " Minuten."),
-    ],
-    `Wie viel fehlt der Spiegeluhr ${clock2(second.h, second.m)} Uhr bis 12:00 Uhr?`,
-    `Spiegeluhr und wirkliche Uhr ergeben zusammen 12 Stunden.; 12:00 Uhr − ${clock2(second.h, second.m)} Uhr = ${clock2(s2.rh, s2.rm)} Uhr.`));
+  if (level === 1) {
+    steps.push(step(`Es ist wirklich ${realTime} Uhr. Zu welcher Uhrzeit sieht die Uhr im Spiegel das nächste Mal genauso aus wie in echt?`,
+      [text("Um ", num(nextSame, { width: 2, mistakes: [mk(nextSame === 6 ? 12 : 6, "Auch dann sieht die Uhr gleich aus. Gibt es vorher schon eine Zeit?")] }), " Uhr.")],
+      "Welche Zeigerstellungen ändern sich nicht, wenn links und rechts vertauscht werden?",
+      `Nichts ändert sich nur, wenn beide Zeiger auf der senkrechten Mittellinie liegen, also um 6:00 und um 12:00 Uhr.; Nach ${realTime} Uhr kommt zuerst ${nextSame}:00 Uhr.`));
+  } else if (level === 2) {
+    const d = pick(rng, [20, 25, 35, 40]);
+    const later = (h * 60 + m - d + 720) % 720;
+    const lh = Math.floor(later / 60) === 0 ? 12 : Math.floor(later / 60);
+    const lm = later % 60;
+    const forward = (h * 60 + m + d) % 720;
+    steps.push(step(`${d} Minuten später schaut ${who} wieder in den Spiegel. Welche Zeit zeigt die Uhr im Spiegel dann?`,
+      [text("Im Spiegel sieht man ", gap(lh, [{ v: Math.floor(forward / 60) || 12, m: "Die Spiegeluhr läuft nicht vorwärts. Bestimme zuerst die wirkliche Zeit nach der Pause.", n: "Rechne die wirkliche Zeit aus und spiegle sie dann." }]), " Uhr und ", gap(lm, [{ v: forward % 60, m: "Die Zeiger im Spiegel drehen sich andersherum.", n: "Rechne die wirkliche Zeit aus und spiegle sie dann." }]), " Minuten.")],
+      "Die wirkliche Uhr läuft vorwärts. In welche Richtung läuft dann die Uhr im Spiegel?",
+      `Die Uhr im Spiegel läuft rückwärts.; ${t} Uhr minus ${d} Minuten sind ${clock2(lh, lm)} Uhr.`));
   } else {
     const d = randInt(rng, 1, 10);
     const realMin = ((12 - d) * 60) / 2;
@@ -224,68 +306,74 @@ function uhrSpiegel(level: Level, rng: Rng): Draft {
     ],
     "Die beiden Zeiten ergeben zusammen 12 Stunden. Wie groß ist die kleinere, wenn die größere um den Unterschied abweicht?",
     `Spiegelzeit und wirkliche Zeit ergeben zusammen 12 Stunden.; Wirklich + ${d} ${d === 1 ? "Stunde" : "Stunden"} = Spiegelzeit, also ist 2 · wirklich + ${d} ${d === 1 ? "Stunde" : "Stunden"} = 12 Stunden.; Die wirkliche Zeit ist ${clock2(rH, rM)} Uhr.`));
+    const wait = nextSame * 60 - (now % 720);
+    steps.push(step(`Zurück zur ersten Uhr: Es ist wirklich ${realTime} Uhr. Wie viele Minuten dauert es, bis diese Uhr im Spiegel das nächste Mal genauso aussieht wie in echt?`,
+      [text("Es dauert ", num(wait, { width: 3, mistakes: [mk(wait + 360, "Es gibt schon früher eine Zeit, zu der die Uhr gespiegelt gleich aussieht.")] }), " Minuten.")],
+      "Bei welchen Zeigerstellungen ändert das Spiegeln nichts? Welche davon kommt als nächste?",
+      `Gleich sieht die Uhr nur um 6:00 und um 12:00 Uhr aus.; Von ${realTime} Uhr bis ${nextSame}:00 Uhr sind es ${wait} Minuten.`));
   }
-  return withNext({ intro: [text("Mia schaut in einen Spiegel und sieht darin eine Uhr. Die Uhr unten zeigt, was Mia im Spiegel sieht.")], steps },
-    "Rechne 12:00 Uhr minus die Zeit der Spiegeluhr, Stunden und Minuten zusammen.", "Prüfe die Regel mit 12 Stunden an deiner Aufgabe.");
+  return withNext({ intro: [text(`${who} schaut in einen Spiegel und sieht darin eine Uhr. Die Uhr unten zeigt, was ${who} im Spiegel sieht.`)], steps },
+    "Rechne 12:00 Uhr minus die Zeit der Spiegeluhr, Stunden und Minuten zusammen.", "Stell dir die Zeiger an der senkrechten Mittellinie gespiegelt vor.");
 }
 
 // ===========================================================================
 // knobel-falten-schneiden
 
+/** Bild: Blatt, einmal gefaltet, zweimal gefaltet */
+function foldPicture(): Content {
+  const box = (x: number, y: number, w: number, h: number): FigureItem => ({ k: "polygon", points: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], fill: true });
+  return figure([
+    box(0, 0, 4, 4), seg([2, 0], [2, 4], { dashed: true, color: "coral" }),
+    box(6, 0, 2, 4), seg([6, 2], [8, 2], { dashed: true, color: "coral" }),
+    box(10, 0, 2, 2),
+  ], { margin: 0.6, grid: false });
+}
+
 function faltenSchneidenRaw(level: Level, rng: Rng): Draft {
-  const rule = (f: number) => fairChoice(rng, [
-    `Nach ${f} ${f === 1 ? "Faltung" : "Faltungen"} liegen ${2 ** f} Lagen übereinander, ein Schnitt macht ${2 ** f} Löcher.`,
-    "Jedes Falten verdoppelt die Lagen, darum verdoppelt sich auch die Zahl der Löcher.",
-  ], [
-    { text: `Nach ${f} ${f === 1 ? "Faltung" : "Faltungen"} liegen ${f === 1 ? 3 : f + 1} Lagen übereinander, ein Schnitt macht ${f === 1 ? 3 : f + 1} Löcher.`, message: `Nach einer Faltung sind es 2 Lagen, nach zwei Faltungen aber 4 und nicht 3. Zähle weiter.`, next: "Zähle die Lagen nach jeder Faltung einzeln auf: 1, 2, 4 und so weiter." },
-    { text: "Jedes Falten fügt zwei neue Löcher hinzu, denn es gibt zwei neue Kanten.", message: `Vergleiche zwei Faltungen hintereinander: Kommen bei ${Math.max(1, f - 1)} und ${f} Faltungen gleich viele Löcher dazu?`, next: "Rechne die Löcher nach einer, zwei und drei Faltungen aus und vergleiche die Unterschiede." },
-    { text: "Die Zahl der Löcher hängt nur von den Schnitten ab, das Falten ändert nichts.", message: "Probiere es mit einem Blatt: Ungefaltet ergibt ein Schnitt ein Loch. Wie ist es gefaltet?", next: "Überlege, durch wie viele Papierlagen ein Schnitt geht, wenn das Blatt gefaltet ist." },
-    { text: "Jedes Falten verdreifacht die Lagen, darum verdreifacht sich die Zahl der Löcher.", message: "Nach einmal Falten liegen zwei Lagen übereinander. Wie viele sind es nach zweimal Falten?", next: "Zähle die Lagen nach einer und nach zwei Faltungen und vergleiche mit dem Dreifachen." },
-  ]);
-  const ruleStep = (lastFolds: number) => step("Warum ändert sich die Zahl der Löcher so? Welche Begründung stimmt?", [rule(lastFolds)],
-    "Wie viele Lagen Papier liegen nach jedem Falten übereinander?",
-    "Beim Falten liegen doppelt so viele Lagen übereinander.; Der Schnitt geht durch alle Lagen, also entstehen doppelt so viele Löcher.");
+  /** Welche Lochzahl kann nach f Faltungen nicht entstehen? Nur Vielfache von 2^f sind möglich. */
+  const impossibleStep = (f: number): Step => {
+    const lagen = 2 ** f;
+    const goods = sample(rng, [1, 2, 3, 4, 5], 3).map((k) => k * lagen);
+    const bad = (2 * randInt(rng, 1, 4) + 1) * (lagen / 2);
+    const options = shuffle(rng, [...goods, bad]).map((v) => `${v} Löcher`);
+    const answer = options.indexOf(`${bad} Löcher`);
+    return step(`Ein Blatt wird ${f}-mal gefaltet. Dann schneidet jemand Löcher, keines auf einer Falte. Welche Anzahl kann nach dem Aufklappen nicht herauskommen?`,
+      [{ t: "choice", options, answer: [answer], mistakes: options.map((_, i) => i).filter((i) => i !== answer).map((i) => ({ option: i, message: `Diese Anzahl geht: Teile sie durch die Zahl der Lagen, dann weißt du, wie viele Löcher geschnitten wurden.` })) }],
+      "Wie viele Löcher entstehen aus einem einzigen Schnitt? Was folgt für jede mögliche Anzahl?",
+      `Jeder Schnitt geht durch ${lagen} Lagen und macht ${lagen} Löcher.; Die Anzahl ist immer ein Vielfaches von ${lagen}.; ${bad} ist kein Vielfaches von ${lagen}.`);
+  };
 
-  if (level === 1) {
-    const pairs = retry(() => {
-      const all: [number, number][] = [];
-      for (let n = 1; n <= 4; n++) for (let k = 1; k <= 3; k++) all.push([n, k]);
-      const s = sample(rng, all, 3);
-      return new Set(s.map((x) => x[0] * 10 + x[1])).size === 3 && new Set(s.map((x) => x[0] * x[1] * 1000 + x[0])).size === 3 ? s : null;
-    });
-    const gaps = pairs.map(([n, k]) => text(`${n === 1 ? "Einmal" : fmt(n) + "-mal"} gefaltet und ${k === 1 ? "ein Loch" : k + " Löcher"} geschnitten. Es entstehen `, iGap(k * 2 ** n, [{ v: n === 1 ? k + 2 : k * (n + 1), m: "Das Falten verdoppelt die Zahl der Löcher jedes Mal, es kommen nicht immer gleich viele dazu." }, { v: k * n, m: "Die Lagen wachsen nicht um 1 je Falten. Nach einmal Falten sind es 2 Lagen, nach zweimal 4." }], 3), " Löcher."));
+  /** Umkehrfrage: nur die Lochzahl ist bekannt, alle Paare aus Faltungen und Schnitten suchen */
+  const reverseStep = (total: number): Step => {
+    const pairs: Pt[] = [];
+    for (let n = 1; total % 2 ** n === 0; n++) pairs.push([n, total / 2 ** n]);
+    const set: Content = {
+      t: "solset", pairs: true, fields: pairs.length, noEmpty: true, allLabel: false, signed: false, lead: "Paare:",
+      answer: pairs, accept: pairs.map(([x, y]) => `x = ${x} and y = ${y}`).join(" or "),
+    } as Content;
     return {
-      intro: [text("Ein Blatt wird immer in der Mitte gefaltet. Dann werden Löcher durch alle Lagen geschnitten, und das Blatt wird wieder aufgeklappt.")],
-      steps: [
-        { ...step("Wie viele Löcher hat das Blatt nach dem Aufklappen?", gaps,
-          `Wie viele Lagen Papier liegen übereinander, wenn du ${pairs[0][0]}-mal gefaltet hast?`,
-          pairs.map(([n, k]) => `Nach ${n} ${n === 1 ? "Faltung" : "Faltungen"} liegen ${2 ** n} Lagen übereinander, bei ${k} ${k === 1 ? "Loch" : "Löchern"} sind das ${k * 2 ** n} Löcher`).join(".; ") + "."),
-          hintRetry: pairs[0][0] === 1 ? "Nach einmal Falten liegen 2 Lagen übereinander. Wie viele Löcher macht dann ein Schnitt?" : `Nach einmal Falten liegen 2 Lagen übereinander, nach zweimal 4. Wie geht es weiter bis zu ${pairs[0][0]} Faltungen?` },
-        ruleStep(pairs[0][0]),
-      ],
+      ...step(`Nach dem Aufklappen sind es ${total} Löcher. Es wurde mindestens einmal gefaltet. Finde alle Möglichkeiten. Schreibe (Zahl der Faltungen | geschnittene Löcher).`, [set],
+        "Beginne mit einmal Falten: Wie viele Löcher muss man dann schneiden? Mache danach mit zweimal Falten weiter.",
+        pairs.map(([n, k]) => `${2 ** n} Lagen · ${k} = ${total}`).join(".; ") + "."),
+      hintRetry: "Die Zahl der Lagen ist 2, 4, 8, 16 und so weiter. Welche davon passen glatt in die Lochzahl?",
     };
-  }
+  };
+  const faltIntro = () => text("Ein Blatt wird immer in der Mitte gefaltet. Dann werden Löcher durch alle Lagen geschnitten, keines auf einer Falte, und das Blatt wird wieder aufgeklappt.");
 
-  if (level === 2) {
-    const forward = retry(() => {
-      const a: [number, number] = [randInt(rng, 4, 6), randInt(rng, 1, 2)];
-      const b: [number, number] = [randInt(rng, 3, 5), randInt(rng, 2, 4)];
-      return a[0] * a[1] * 1000 + a[0] !== b[0] * b[1] * 1000 + b[0] ? [a, b] : null;
-    });
-    const rev = retry(() => { const n = randInt(rng, 3, 6); const k = randInt(rng, 2, 5); return n === forward[0][0] || n === forward[1][0] ? null : { n, k }; });
-    const gapsForward = forward.map(([n, k]) => text(`${n}-mal gefaltet und ${k === 1 ? "ein Loch" : k + " Löcher"} geschnitten. Es entstehen `, iGap(k * 2 ** n, [{ v: k * 2 * n, m: "Das Falten verdoppelt die Zahl der Löcher jedes Mal. Es werden nicht immer zwei addiert." }], 3), " Löcher."));
+  if (level < 3) {
+    const n = level === 1 ? randInt(rng, 2, 3) : randInt(rng, 4, 6);
+    const k = level === 1 ? randInt(rng, 2, 3) : randInt(rng, 2, 4);
+    const total = pick(rng, level === 1 ? [12, 20, 24, 40] : [16, 48, 80]);
     return {
-      intro: [text("Ein Blatt wird immer in der Mitte gefaltet. Dann werden Löcher durch alle Lagen geschnitten, und das Blatt wird wieder aufgeklappt.")],
+      intro: [faltIntro(), foldPicture()],
       steps: [
-        { ...step("Wie viele Löcher hat das Blatt nach dem Aufklappen?", gapsForward,
-          `Wie viele Lagen liegen nach ${forward[0][0]} Faltungen übereinander? Verdoppele bei jedem Falten.`,
-          forward.map(([n, k]) => `Nach ${n} Faltungen liegen ${2 ** n} Lagen übereinander, mit ${k} ${k === 1 ? "Loch" : "Löchern"} entstehen ${k * 2 ** n} Löcher`).join(".; ") + "."),
-          hintRetry: `Nach einmal Falten liegen 2 Lagen übereinander, nach zweimal 4, nach dreimal 8. Rechne so weiter.` },
-        { ...step("Wie oft wurde das Blatt gefaltet?", [text(`Es wurden ${rev.k === 1 ? "ein Loch" : rev.k + " Löcher"} geschnitten. Nach dem Aufklappen sind es ${fmt(rev.k * 2 ** rev.n)} Löcher. Das Blatt wurde `, iGap(rev.n, [{ v: 2 ** rev.n, m: "Das ist die Zahl der Lagen, nicht die Zahl der Faltungen. Wie oft musst du verdoppeln?" }], 2), "-mal gefaltet.")],
-          `Teile durch die Zahl der Löcher, die du geschnitten hast. Wie viele Lagen waren es, und wie oft verdoppelt man bis dahin?`,
-          `${fmt(rev.k * 2 ** rev.n)} : ${rev.k} = ${2 ** rev.n} Lagen.; ${2 ** rev.n} entsteht nach ${rev.n} Verdopplungen aus 1.`),
-          hintRetry: `Verdopple 1 so oft, bis du bei der Zahl der Lagen ankommst. Zähle die Verdopplungen.` },
-        ruleStep(forward[0][0]),
+        { ...step("Wie viele Löcher hat das Blatt nach dem Aufklappen?",
+          [text(`${n}-mal gefaltet und ${k} Löcher geschnitten. Es entstehen `, iGap(k * 2 ** n, [{ v: k * 2 * n, m: "Das Falten verdoppelt die Zahl der Löcher jedes Mal. Es kommen nicht immer gleich viele dazu." }], 3), " Löcher.")],
+          `Wie viele Lagen Papier liegen übereinander, wenn du ${n}-mal gefaltet hast?`,
+          `Nach ${n} Faltungen liegen ${2 ** n} Lagen übereinander, bei ${k} Löchern sind das ${k * 2 ** n} Löcher.`),
+          hintRetry: `Nach einmal Falten liegen 2 Lagen übereinander, nach zweimal 4. Wie geht es weiter bis zu ${n} Faltungen?` },
+        reverseStep(total),
+        impossibleStep(level === 1 ? 3 : 4),
       ],
     };
   }
@@ -295,7 +383,7 @@ function faltenSchneidenRaw(level: Level, rng: Rng): Draft {
   const y = randInt(rng, 1, 3);
   const k3 = randInt(rng, 2, 3);
   const kinds = [
-    { text: "alle genau auf die senkrechte Falte", count: 2, why: "Ein Loch auf der senkrechten Falte hat dort kein getrenntes Spiegelbild. Nur die waagerechte Falte verdoppelt es." },
+    { text: "alle genau auf die senkrechte Falte, aber nicht in die Mitte", count: 2, why: "Ein Loch auf der senkrechten Falte hat dort kein getrenntes Spiegelbild. Nur die waagerechte Falte verdoppelt es." },
     { text: "genau in die Mitte, wo sich beide Falten kreuzen", count: 1, why: "In der Mitte fallen alle Spiegelbilder auf das Loch selbst." },
     { text: "alle mitten in ein Viertel, nicht auf eine Falte", count: 4, why: "Weit weg von den Falten hat jedes Loch vier verschiedene Spiegelbilder." },
   ];
@@ -324,9 +412,9 @@ function faltenSchneidenRaw(level: Level, rng: Rng): Draft {
         `Das Loch L1 bei (${given[0]} | ${given[1]}) wird an der senkrechten Falte gespiegelt.; Danach werden beide Löcher an der waagerechten Falte gespiegelt.; So entstehen vier Löcher.`),
         hintRetry: `Das Loch L1 liegt ${given[0]} Kästchen von links und ${given[1]} Kästchen von oben. Wie weit sind seine Spiegelbilder vom Rand entfernt?` },
       { ...step(`Das Blatt wird wieder zweimal gefaltet. ${kn === 1 ? "Jetzt wird ein Loch geschnitten, " : `Jetzt werden ${kn} Löcher an verschiedenen Stellen geschnitten, `}${kind.text}. Wie viele Löcher hat das Blatt nach dem Aufklappen?`,
-        [text("Es hat ", iGap(kn * kind.count, [{ v: kn * 4, m: "So viele Löcher gäbe es, wenn jedes Loch vier Spiegelbilder hätte. Prüfe, ob manche Spiegelbilder zusammenfallen." }], 3), kn * kind.count === 1 ? " Loch." : " Löcher.")],
+        [text("Die Zahl der Löcher ist ", iGap(kn * kind.count, [{ v: kn * 4, m: "So viele Löcher gäbe es, wenn jedes Loch vier Spiegelbilder hätte. Prüfe, ob manche Spiegelbilder zusammenfallen." }], 3), ".")],
         "Spiegle ein Loch an beiden Falten. Fällt ein Spiegelbild auf ein anderes oder auf das Loch selbst?",
-        `${kind.why}; Jedes der ${kn} ${kn === 1 ? "Löcher" : "Löcher"} ergibt ${kind.count} ${kind.count === 1 ? "Loch" : "Löcher"}, das sind ${kn * kind.count} Löcher.`),
+        `${kind.why}; ${kn === 1 ? "Das eine Loch" : `Jedes der ${kn} Löcher`} ergibt ${kind.count} ${kind.count === 1 ? "Loch" : "Löcher"}.${kn === 1 ? "" : ` Das sind ${kn * kind.count} Löcher.`}`),
         hintRetry: "Ein Loch auf einer Falte hat dort kein getrenntes Spiegelbild. Wie viele verschiedene Stellen entstehen dann?" },
     ],
   };
@@ -335,118 +423,90 @@ function faltenSchneidenRaw(level: Level, rng: Rng): Draft {
 // ===========================================================================
 // knobel-achsen-zaehlen
 
-function polygonFigure(n: number, turn = 0): Content {
-  const c: Pt = [4.5, 4.5];
-  const r = 3.6;
-  const pts = Array.from({ length: n }, (_, i) => {
-    const a = (-90 + turn + (360 / n) * i) * Math.PI / 180;
-    return [Number((c[0] + r * Math.cos(a)).toFixed(2)), Number((c[1] + r * Math.sin(a)).toFixed(2))] as Pt;
-  });
-  return { t: "figure", width: 9, height: 9, grid: false, items: [{ k: "polygon", points: pts, fill: true }] };
+const N = 6;
+type Move = (c: Pt) => Pt;
+const rot90: Move = ([x, y]) => [N - 1 - y, x];
+const rot180: Move = ([x, y]) => [N - 1 - x, N - 1 - y];
+const mirV: Move = ([x, y]) => [N - 1 - x, y];
+const mirH: Move = ([x, y]) => [x, N - 1 - y];
+const mirD: Move = ([x, y]) => [y, x];
+const mirA: Move = ([x, y]) => [N - 1 - y, N - 1 - x];
+const ckey = (c: Pt) => `${c[0]},${c[1]}`;
+
+/** kleinste Figur, die die Felder enthält und unter allen Bewegungen gleich bleibt */
+function closure(cells: Pt[], moves: Move[]): Pt[] {
+  const all = new Map(cells.map((c) => [ckey(c), c]));
+  const todo = [...cells];
+  while (todo.length) {
+    const c = todo.pop()!;
+    for (const m of moves) { const d = m(c); if (!all.has(ckey(d))) { all.set(ckey(d), d); todo.push(d); } }
+  }
+  return [...all.values()];
+}
+const invariant = (cells: Pt[], m: Move) => { const set = new Set(cells.map(ckey)); return cells.every((c) => set.has(ckey(m(c)))); };
+const axesOf = (cells: Pt[]) => [mirV, mirH, mirD, mirA].filter((m) => invariant(cells, m)).length;
+
+/** zusammenhängende Startfigur aus n Feldern */
+function blob(rng: Rng, n: number): Pt[] {
+  const cells: Pt[] = [[randInt(rng, 0, N - 1), randInt(rng, 0, N - 1)]];
+  while (cells.length < n) {
+    const [x, y] = pick(rng, cells);
+    const [dx, dy] = pick(rng, [[1, 0], [-1, 0], [0, 1], [0, -1]] as Pt[]);
+    const c: Pt = [x + dx, y + dy];
+    if (c[0] < 0 || c[1] < 0 || c[0] >= N || c[1] >= N || cells.some((d) => ckey(d) === ckey(c))) continue;
+    cells.push(c);
+  }
+  return cells;
 }
 
-interface Shape { name: string; axes: number; angle: number; wrongAxes: number; axesMsg: string; wrongAngle: number; angleMsg: string }
-const SHAPES: Shape[] = [
-  { name: "Rechteck (kein Quadrat)", axes: 2, angle: 180, wrongAxes: 4, axesMsg: "Die Diagonalen eines Rechtecks sind keine Achsen. Falte zur Probe.", wrongAngle: 90, angleMsg: "Nach einer Vierteldrehung liegt ein Rechteck quer. Es passt noch nicht auf sich." },
-  { name: "Raute (kein Quadrat)", axes: 2, angle: 180, wrongAxes: 4, axesMsg: "Bei einer Raute sind nur die Diagonalen Achsen, die Mittellinien nicht.", wrongAngle: 90, angleMsg: "Nach einer Vierteldrehung hat die Raute ihre Spitzen an anderen Stellen. Passt sie auf sich?" },
-  { name: "Parallelogramm (kein Rechteck)", axes: 0, angle: 180, wrongAxes: 2, axesMsg: "Falte zur Probe an einer Diagonale oder einer Mittellinie. Liegen die Hälften genau aufeinander?", wrongAngle: 360, angleMsg: "Die volle Drehung passt immer. Gesucht ist die kleinste, die nicht 360° ist." },
-  { name: "Drachenviereck", axes: 1, angle: 360, wrongAxes: 2, axesMsg: "Nur eine Diagonale des Drachens ist Achse. Falte zur Probe die andere.", wrongAngle: 180, angleMsg: "Nach einer halben Drehung zeigen die Spitzen des Drachens in die andere Richtung. Passt er auf sich?" },
-  { name: "gleichschenkliges Trapez", axes: 1, angle: 360, wrongAxes: 2, axesMsg: "Das Trapez hat nur die Achse durch die Mitten der parallelen Seiten.", wrongAngle: 180, angleMsg: "Nach einer halben Drehung steht die lange Seite oben. Passt das Trapez auf sich?" },
-  { name: "gleichseitiges Dreieck", axes: 3, angle: 120, wrongAxes: 1, axesMsg: "Durch jede Ecke geht eine Achse. Zähle sie alle.", wrongAngle: 180, angleMsg: "Nach einer halben Drehung steht das Dreieck auf der Spitze. Passt es auf sich?" },
-  { name: "gleichschenkliges Dreieck (nicht gleichseitig)", axes: 1, angle: 360, wrongAxes: 3, axesMsg: "Nur durch die Spitze geht eine Achse. Falte zur Probe an den anderen Ecken.", wrongAngle: 120, angleMsg: "Nur beim gleichseitigen Dreieck passt die Drehung um 120°. Hier sind die Seiten verschieden lang." },
-  { name: "Quadrat", axes: 4, angle: 90, wrongAxes: 2, axesMsg: "Beim Quadrat sind Diagonalen und Mittellinien Achsen.", wrongAngle: 180, angleMsg: "Das Quadrat passt schon nach einer kleineren Drehung auf sich." },
-];
-
-const ECK: Record<number, string> = { 3: "Dreieck", 4: "Viereck", 5: "Fünfeck", 6: "Sechseck", 8: "Achteck", 9: "Neuneck", 10: "Zehneck", 12: "Zwölfeck", 15: "Fünfzehneck", 18: "Achtzehneck", 20: "Zwanzigeck" };
-
 function achsenZaehlenRaw(level: Level, rng: Rng): Draft {
-  if (level < 3) {
-    const reverse = level === 1 && rng() < 0.5;
-    const n = level === 1 ? (reverse ? pick(rng, [5, 6, 8, 9, 10, 12, 15, 18, 20]) : pick(rng, [3, 4, 5, 6, 8, 9, 10, 12])) : pick(rng, [5, 6, 8, 9, 10, 12, 15, 18, 20]);
-    const angle = 360 / n;
-    const even = n % 2 === 0;
-    const fig = polygonFigure(n, pick(rng, [0, 180 / n, 90 / n]));
-    const dreh = text("Der kleinste Drehwinkel, bei dem das Vieleck auf sich passt, ist ", iGap(angle, [{ v: 180, m: "Das ist eine halbe Drehung. Für ein Vieleck mit mehr als vier Ecken ist der kleinste Winkel kleiner." }, { v: n, m: "Das ist die Zahl der Ecken, gefragt ist ein Winkel in Grad." }, { v: 360 / n / 2, m: "Das ist der halbe Drehwinkel. Wie oft muss sich das Vieleck drehen, bis es wieder die Ausgangslage hat?" }].filter((x) => n > 4 || x.v !== 180), 3, "°"), ".");
-    const steps = [];
-    if (reverse) {
-      steps.push({
-        ...step(`Ein regelmäßiges Vieleck passt nach einer Drehung um ${fmt(angle)}° auf sich, und das ist der kleinste solche Winkel. Wie viele Ecken und wie viele Achsen hat es?`, [
-          text("Es hat ", iGap(n, [{ v: 360 / (angle * 2) * 1, m: "Eine volle Drehung hat 360°, nicht 180°. Wie oft passt der Winkel in 360°?" }, { v: angle, m: "Das ist der Drehwinkel, gefragt ist die Zahl der Ecken." }], 2), " Ecken."),
-          text("Es hat ", iGap(n, [{ v: n / 2, m: "Jede Ecke bringt eine Achse mit. Eine Achse zählt dabei nur einmal." }], 2), " Achsen.")],
-          `Nach so vielen Drehungen um ${fmt(angle)}° ist eine volle Drehung geschafft. Wie viele sind das?`,
-          `Eine volle Drehung hat 360°.; 360° : ${fmt(angle)}° = ${n}, also hat das Vieleck ${n} Ecken.; Ein regelmäßiges Vieleck hat so viele Achsen wie Ecken.`),
-        hintRetry: `Wie oft passt ${fmt(angle)}° in 360°? Dividiere 360 durch ${fmt(angle)}.` });
-    } else if (level === 1) {
-      steps.push({
-        ...step(`Das regelmäßige ${ECK[n]} hat gleich lange Seiten und gleiche Winkel. Wie viele Achsen und welchen Drehwinkel hat es?`, [fig,
-          text("Es hat ", iGap(n, [{ v: Math.floor(n / 2), m: n % 2 === 0 ? "Es gibt mehr Achsen. Zähle auch die Achsen durch Seitenmitten mit." : "Jede Achse geht durch eine Ecke und die gegenüberliegende Seitenmitte. Zähle alle Ecken." }, { v: 2 * n, m: "Jede Achse geht in beide Richtungen. Sie wird nur einmal gezählt." }], 2), " Achsen."), dreh],
-          `Wie oft musst du um den kleinsten Winkel drehen, bis das Vieleck wieder in der Ausgangslage ist?`,
-          `Ein regelmäßiges ${ECK[n]} hat ${n} Achsen.; Eine volle Drehung hat 360°. Sie wird in ${n} gleiche Drehungen geteilt: 360° : ${n} = ${fmt(angle)}°.`),
-        hintRetry: `Jede Ecke bringt eine Achse mit. Wie viele Ecken hat das Vieleck, und was ist 360° : ${n}?` });
-    } else {
-      const a = even ? n / 2 : 0;
-      const c = even ? 0 : n;
-      steps.push({
-        ...step(`Das regelmäßige ${ECK[n]} hat Achsen durch Ecken und durch Seitenmitten. Wie viele Achsen gibt es jeweils?`, [fig,
-          text("Durch zwei Ecken gehen ", iGap(a, even ? [{ v: n, m: "Jede Achse geht durch zwei Ecken und zählt nur einmal." }] : [{ v: n, m: "Bei einer ungeraden Eckenzahl hat keine Ecke eine Gegenüber-Ecke." }], 2), " Achsen."),
-          text("Durch zwei Seitenmitten gehen ", iGap(a, even ? [{ v: n, m: "Jede Achse geht durch zwei Seitenmitten und zählt nur einmal." }] : [], 2), " Achsen."),
-          text("Durch eine Ecke und eine Seitenmitte gehen ", iGap(c, even ? [{ v: n, m: "Bei einer geraden Eckenzahl liegt einer Ecke wieder eine Ecke gegenüber." }] : [{ v: 2 * n, m: "Jede Achse zählt nur einmal." }], 2), " Achsen."),
-          dreh],
-          even ? "Bei einer geraden Eckenzahl liegt jeder Ecke eine Ecke gegenüber. Was liegt einer Seitenmitte gegenüber?" : "Bei einer ungeraden Eckenzahl liegt einer Ecke eine Seite gegenüber. Wie viele Ecken gibt es?",
-          even
-            ? `Das ${ECK[n]} hat ${n / 2} Achsen durch zwei gegenüberliegende Ecken und ${n / 2} durch zwei gegenüberliegende Seitenmitten.; Zusammen sind das ${n} Achsen.; Der Drehwinkel ist 360° : ${n} = ${fmt(angle)}°.`
-            : `Jede der ${n} Ecken liegt einer Seitenmitte gegenüber, also gibt es ${n} Achsen durch eine Ecke und eine Seitenmitte.; Der Drehwinkel ist 360° : ${n} = ${fmt(angle)}°.`),
-        hintRetry: "Zeichne die Achse durch eine Ecke und überlege, wo sie auf der anderen Seite des Vielecks herauskommt." });
-    }
-    const options = level === 1
-      ? fairChoice(rng, [
-        `Mit mehr Ecken wird der kleinste Drehwinkel kleiner als beim Dreieck (120°).`,
-        "Je mehr Ecken ein regelmäßiges Vieleck hat, desto kleiner ist sein kleinster Drehwinkel.",
-      ], [
-        { text: "Je mehr Ecken ein regelmäßiges Vieleck hat, desto größer ist sein kleinster Drehwinkel.", message: `Vergleiche ein Dreieck (120°) mit deinem ${ECK[n] ?? "Vieleck"}. Welcher Winkel ist kleiner?`, next: "Berechne 360° : 3 und 360° : 4 und vergleiche die Ergebnisse." },
-        { text: "Der kleinste Drehwinkel ist bei jedem regelmäßigen Vieleck gleich groß.", message: "Ein Quadrat passt nach 90° auf sich, ein Sechseck schon nach 60°.", next: "Berechne 360° : 4 und 360° : 6 und vergleiche." },
-        { text: "Je mehr Ecken ein regelmäßiges Vieleck hat, desto weniger Achsen hat es.", message: "Zähle die Achsen von Dreieck, Quadrat und deinem Vieleck. Werden es mehr oder weniger?", next: "Schreibe Ecken und Achsen von Dreieck und Quadrat nebeneinander." },
-        { text: "Je mehr Ecken ein regelmäßiges Vieleck hat, desto größer ist der kleinste Drehwinkel.", message: "Mehr Ecken heißen mehr gleiche Teile um den Mittelpunkt. Werden die Teile dann größer oder kleiner?", next: "Rechne den kleinsten Drehwinkel für 4 und für 8 Ecken und vergleiche." },
-      ])
-      : fairChoice(rng, [
-        "Bei gerader Eckenzahl gibt es zwei Arten von Achsen, bei ungerader nur eine Art.",
-        "Bei ungerader Eckenzahl geht jede Achse durch eine Ecke und die Gegenseite.",
-      ], [
-        { text: "Bei gerader Eckenzahl gibt es nur Achsen durch Ecken, bei ungerader nur durch Seitenmitten.", message: "Prüfe es am Quadrat: Gibt es dort auch Achsen durch Seitenmitten?", next: "Zeichne ein Quadrat und alle Achsen. Wohin laufen sie?" },
-        { text: "Bei jedem regelmäßigen Vieleck geht jede Achse durch zwei gegenüberliegende Ecken.", message: "Zeichne die Achsen im Dreieck. Geht jede durch zwei Ecken?", next: "Zeichne ein Dreieck und eine Achse. Wo kommt sie auf der anderen Seite heraus?" },
-        { text: "Bei gerader Eckenzahl gibt es doppelt so viele Achsen, wie das Vieleck Ecken hat.", message: "Zähle die Achsen eines Quadrats. Sind es doppelt so viele wie Ecken?", next: "Zähle die Achsen von Quadrat und Sechseck und vergleiche mit der Eckenzahl." },
-        { text: "Bei ungerader Eckenzahl gibt es keine Achse, sondern nur Drehsymmetrie.", message: "Falte ein gleichseitiges Dreieck. Passen die Hälften aufeinander?", next: "Falte ein gleichseitiges Dreieck durch eine Ecke und die Mitte der Gegenseite." },
-      ]);
-    steps.push(step(level === 1 ? "Welche Aussage über Eckenzahl und Drehwinkel stimmt?" : "Welche Aussage über die Lage der Achsen stimmt?", [options],
-      "Teste die Aussage an einem Dreieck und einem Quadrat.", level === 1 ? "Der Drehwinkel ist 360° geteilt durch die Eckenzahl.; Mehr Ecken ergeben einen kleineren Winkel." : "Bei gerader Eckenzahl liegt jeder Ecke eine Ecke gegenüber.; Bei ungerader Eckenzahl liegt jeder Ecke eine Seite gegenüber."));
-    return { steps };
-  }
-
-  // Stufe 3: Figuren, die keine regelmäßigen Vielecke sind
-  const shapes = retry(() => {
-    const s = sample(rng, SHAPES, 4);
-    return new Set(s.map((x) => x.axes)).size >= 3 ? s : null;
+  const moves = level === 1 ? [rot180] : level === 2 ? [rot90] : [mirV, mirD];
+  const { given, added, full } = retry(() => {
+    const given = blob(rng, level === 1 ? randInt(rng, 5, 6) : level === 2 ? randInt(rng, 3, 4) : 3);
+    const full = closure(given, moves);
+    const added = full.filter((c) => !given.some((g) => ckey(g) === ckey(c)));
+    if (added.length < (level === 1 ? 4 : 5) || added.length > (level === 1 ? 6 : level === 2 ? 12 : 16) || full.length > 24) return null;
+    if (level < 3 && axesOf(full) !== 0) return null;
+    return { given, added, full };
   });
-  const rows = shapes.map((sh) => [[sh.name], [iGap(sh.axes, [{ v: sh.wrongAxes, m: sh.axesMsg }], 2)], [iGap(sh.angle, [{ v: sh.wrongAngle, m: sh.angleMsg }], 3, "°")]]);
-  const t3: Content = table(["Figur", "Achsen", "Kleinster Drehwinkel"], rows as unknown as (string | Inline | Inline[])[][]);
-  const reason = fairChoice(rng, [
-    "Beides ist unabhängig: Ein Drachen hat nur Achsen, ein Parallelogramm nur Drehung.",
-    "Achsen und Drehung sind verschieden: Drachen und Parallelogramm zeigen es.",
-  ], [
-    { text: "Jede achsensymmetrische Figur ist auch drehsymmetrisch, weil man sie ja auch drehen kann.", message: "Drehe einen Drachen im Kopf um 180°. Passt er auf sich?", next: "Skizziere einen Drachen und drehe das Blatt um 180°." },
-    { text: "Jede drehsymmetrische Figur hat mindestens eine Achse, sonst könnte man sie nicht drehen.", message: "Falte ein Parallelogramm. Liegen die Hälften aufeinander?", next: "Falte ein Parallelogramm an einer Diagonale und prüfe die Hälften." },
-    { text: "Figuren mit zwei Achsen haben nie eine Drehsymmetrie, weil sie schon Achsen haben.", message: "Drehe ein Rechteck um 180°. Passt es auf sich?", next: "Drehe ein Rechteck um 180° und vergleiche mit der Ausgangslage." },
-    { text: "Eine Figur ohne Achse kann nie auf sich passen, wenn man sie dreht.", message: "Drehe ein Parallelogramm um 180°. Passt es auf sich?", next: "Drehe ein Parallelogramm um 180° und vergleiche mit der Ausgangslage." },
-  ]);
+  const free: Pt[] = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!given.some((g) => ckey(g) === ckey([x, y]))) free.push([x, y]);
+  const grid: Content = {
+    t: "grid", cols: N, rows: N, filled: given,
+    ...(level < 3
+      ? { points: [{ at: [3, 3] as Pt, center: true, label: "Z" }] }
+      : { lines: [{ from: [3, 0] as Pt, to: [3, 6] as Pt, extend: "line" as const, dashed: true, label: "a" }, { from: [0, 0] as Pt, to: [6, 6] as Pt, extend: "line" as const, dashed: true, color: "coral" as const, label: "b" }] }),
+    shade: { gap: "shade", cells: free, answer: added.length, exact: added, mistakes: [{ count: free.length, message: "Färbe so wenige Felder wie möglich dazu." }] },
+  };
+  const wish = level === 1 ? "bei einer halben Drehung um Z (180°) auf sich passt" : level === 2 ? "bei einer Vierteldrehung um Z (90°) auf sich passt" : "an der Achse a und auch an der Achse b spiegelsymmetrisch ist";
+  const colorStep = step(`Färbe so wenige Felder wie möglich dazu, damit die Figur ${wish}.`, [grid],
+    level < 3 ? "Nimm ein gefärbtes Feld und drehe es in Gedanken um Z. Wohin kommt es?" : "Spiegle jedes gefärbte Feld an a und an b. Spiegle auch die neuen Felder wieder.",
+    level < 3
+      ? `Jedes gefärbte Feld braucht sein gedrehtes Feld${level === 2 ? ", und das gleich dreimal" : ""}.; Es kommen ${added.length} Felder dazu.`
+      : `Jedes Feld wird an a und an b gespiegelt.; Die neuen Felder werden wieder gespiegelt, bis nichts Neues mehr kommt.; Es kommen ${added.length} Felder dazu, zusammen ${full.length}.`);
+  const axes = level < 3 ? 0 : 4;
+  const questionStep = step("Schau dir deine fertige Figur an. Wie viele Spiegelachsen hat sie?",
+    [text("Sie hat ", iGap(axes, level < 3 ? [{ v: 2, m: "Falte die Figur in Gedanken. Liegen die Hälften wirklich genau aufeinander?" }, { v: 4, m: "Passt sie beim Drehen oder beim Falten? Falte sie an jeder Linie in Gedanken." }] : [{ v: 2, m: "Zwei Achsen hast du verlangt. Prüfe auch die waagerechte und die andere schräge Linie." }], 2), " Achsen.")],
+    level < 3 ? "Falte in Gedanken: waagerecht, senkrecht und über beide Diagonalen." : "Prüfe auch die Linien, die nicht gestrichelt sind.",
+    level < 3 ? "Die Figur passt beim Drehen auf sich.; Beim Falten liegt sie aber an keiner Linie genau aufeinander: Drehsymmetrie ohne Achse." : "Aus den Achsen a und b entstehen zwei weitere Achsen.; Die Figur hat 4 Achsen und passt auch bei einer Vierteldrehung auf sich.");
+  const angle = level === 1 ? 180 : 90;
+  const angleStep = step("Um welchen kleinsten Winkel kannst du die fertige Figur drehen, damit sie auf sich passt?",
+    [text("Um ", iGap(angle, level === 3 ? [{ v: 180, m: "Es geht auch schon mit weniger. Probiere eine Vierteldrehung." }] : [{ v: 360, m: "Die volle Drehung passt immer. Gesucht ist eine kleinere." }], 3, "°"), ".")],
+    "Drehe die Figur in Gedanken in Vierteln. Wann sieht sie wieder genauso aus?",
+    level === 3 ? "Zwei Achsen erzeugen eine Drehung.; Hier sind sie um 45° versetzt, darum ist die Drehung 90°." : `Die Figur passt nach ${angle}° wieder auf sich.`);
+  const intro = level < 3
+    ? "Einige Felder sind schon gefärbt. Z ist der Mittelpunkt des Gitters."
+    : "Einige Felder sind schon gefärbt. Zwei Achsen sind eingezeichnet: a steht senkrecht, b läuft schräg.";
+  const first = level === 1
+    ? ["Wird die fertige Figur auch eine Spiegelachse haben?", ["Ja, ganz sicher", "Nein, nicht unbedingt"], 1] as const
+    : level === 2
+      ? ["Muss eine Figur, die man um 90° drehen kann, eine Achse haben?", ["Ja, muss sie", "Nein, muss sie nicht"], 1] as const
+      : ["Du verlangst zwei Achsen. Wie viele Achsen hat die Figur am Ende?", ["Genau zwei", "Mehr als zwei", "Nur eine"], 1] as const;
   return {
-    intro: [text("Trage ein, wie viele Achsen die Figur hat und um welchen kleinsten Winkel du sie drehen kannst, damit sie auf sich passt. Hat sie keine Drehsymmetrie, schreibe 360°.")],
+    intro: [text(intro)],
     steps: [
-      { ...step("Fülle die Tabelle aus.", [t3],
-        "Falte die Figur im Kopf. Wie viele Faltlinien passen? Drehe sie dann: Nach welchem Winkel sieht sie wieder genauso aus?",
-        shapes.map((sh) => `${sh.name} hat ${sh.axes} ${sh.axes === 1 ? "Achse" : "Achsen"}, der kleinste Drehwinkel ist ${sh.angle}°`).join(".; ") + "."),
-        hintRetry: `Nimm die erste Figur der Tabelle (${shapes[0].name}). Fahre mit dem Finger die Umrisse nach und teste, wie oft sie beim Drehen auf sich passt.` },
-      step("Welche Aussage über Achsen und Drehsymmetrie stimmt?", [reason], "Teste die Aussagen an den Figuren der Tabelle.",
-        "Achsensymmetrie und Drehsymmetrie sind verschiedene Eigenschaften.; Eine Figur kann beide, eine oder keine haben."),
+      step(`Vermute zuerst: ${first[0]}`, [{ t: "choice", options: [...first[1]], answer: [first[2]], free: true }], "Hier zählt deine Vermutung. Du prüfst sie gleich.", "Im nächsten Schritt siehst du, was stimmt."),
+      colorStep, questionStep, ...(level === 1 ? [] : [angleStep]),
     ],
   };
 }
@@ -456,7 +516,7 @@ function achsenZaehlenRaw(level: Level, rng: Rng): Draft {
 const faltenSchneiden = (level: Level, rng: Rng) => withNext(faltenSchneidenRaw(level, rng),
   "Zähle, wie viele Lagen Papier nach dem Falten übereinanderliegen. Jeder Schnitt geht durch alle Lagen.", "Zähle die Lagen nach jeder Faltung und vergleiche mit den Aussagen.");
 const achsenZaehlen = (level: Level, rng: Rng) => withNext(achsenZaehlenRaw(level, rng),
-  "Falte die Figur im Kopf an jeder möglichen Linie und drehe sie. Zähle erst, wenn du jede Linie geprüft hast.", "Teste die Aussage an einem Dreieck, einem Quadrat und der Figur der Aufgabe.");
+  "Gehe Feld für Feld vor: Wohin kommt ein gefärbtes Feld beim Drehen oder Spiegeln?", "Prüfe die fertige Figur durch Drehen und durch Falten.");
 
 export const k6Knobel5Blocks: BlockDef[] = [
   block("knobel-symmetrie-woerter", ALL, symmetrieWoerter),

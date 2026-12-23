@@ -291,6 +291,27 @@ test("Hamming: Kodieren, Fehlerstelle und Korrigieren unabhängig nachgerechnet"
   }
 });
 
+test("Hamming und Huffman: führende Nullen zählen, mit eigener Rückmeldung", () => {
+  let geprueft = 0;
+  for (const id of [HUFF_TABELLE_NUTZEN_ID, HAM_BYTE_ID, HAM_KORRIGIEREN_ID])
+    for (const seed of SEEDS) {
+      const a = hol(id, seed) as AufgabeT;
+      if (a.eingabe.art !== "bits") continue;
+      assert.equal(a.eingabe.genaueLaenge, true, `${id} seed ${seed}`);
+      const soll = a.erwartet[0];
+      assert.equal(pruefeEingaben(a, { text: soll }).richtig, true);
+      assert.equal(pruefeEingaben(a, { text: `0b${soll}` }).richtig, true);
+      assert.equal(pruefeEingaben(a, { text: `0${soll}` }).richtig, false);
+      if (!/^0+[01]/.test(soll)) continue;
+      geprueft++;
+      const p = pruefeEingaben(a, { text: soll.replace(/^0+(?=.)/, "") });
+      assert.equal(p.richtig, false, `${id} seed ${seed}: ${soll}`);
+      assert.equal(p.fehlercode, "nullen-fehlen");
+      assert.equal(fehlerArt(a, p)?.tag, "Führende Nullen fehlen");
+    }
+  assert.ok(geprueft > 0, "Fälle mit führender Null kommen vor");
+});
+
 test("Von-Neumann: Speicherzugriffe und Bus nachgerechnet", () => {
   for (const seed of SEEDS) {
     const s = hol(VN_SPEICHERZUGRIFFE_ID, seed) as AufgabeT;

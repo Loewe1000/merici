@@ -2,7 +2,7 @@
 //   Heute: lokal im Browser (localStorage, jeder Zugriff mit try/catch; ohne Speicher läuft alles weiter, nur ohne Merken).
 //   Später (Server): eine zweite Implementierung von FortschrittSpeicher, die beim Start den Stand des Kindes lädt (`lesen` liefert aus dem Zwischenspeicher)
 //   und `schreiben` an die Kurs-Aktivität (registerActivity, „Kapitel geschafft“) sendet. Die Oberfläche kennt nur die Schnittstelle, siehe speicher.ts.
-import type { KursKapitel } from "../kern/kurs";
+import { pflichtLevel, type KursKapitel } from "../kern/kurs";
 
 export interface LevelStand {
   geschafft: boolean;
@@ -71,19 +71,21 @@ export function aktualisiere(speicher: FortschrittSpeicher, kursId: string, leve
   return neu;
 }
 
+/** Fortschritt für Kinder: freiwillige Level zählen nicht */
 export function kapitelFortschritt(kapitel: KursKapitel, stand: KursStand): { geschafft: number; gesamt: number } {
-  return { geschafft: kapitel.level.filter((l) => stand[l.id]?.geschafft).length, gesamt: kapitel.level.length };
+  const level = pflichtLevel(kapitel.level);
+  return { geschafft: level.filter((l) => stand[l.id]?.geschafft).length, gesamt: level.length };
 }
 
-/** Erstes Level, das noch nicht geschafft ist (Reihenfolge der Kapitel), oder null */
+/** Erstes Pflicht-Level, das noch nicht geschafft ist (Reihenfolge der Kapitel), oder null */
 export function naechstesOffenes(kapitel: KursKapitel[], stand: KursStand): { kapitel: KursKapitel; levelId: string } | null {
-  for (const k of kapitel) for (const l of k.level) if (!stand[l.id]?.geschafft) return { kapitel: k, levelId: l.id };
+  for (const k of kapitel) for (const l of k.level) if (!l.zusatz && !stand[l.id]?.geschafft) return { kapitel: k, levelId: l.id };
   return null;
 }
 
-/** Level nach dem angegebenen (auch über Kapitelgrenzen) oder null am Ende des Kurses */
+/** Nächstes Pflicht-Level nach dem angegebenen (auch über Kapitelgrenzen) oder null am Ende des Kurses */
 export function folgeLevel(kapitel: KursKapitel[], levelId: string): string | null {
-  const alle = kapitel.flatMap((k) => k.level.map((l) => l.id));
-  const i = alle.indexOf(levelId);
-  return i >= 0 && i + 1 < alle.length ? alle[i + 1]! : null;
+  const alle = kapitel.flatMap((k) => k.level);
+  const i = alle.findIndex((l) => l.id === levelId);
+  return i < 0 ? null : alle.slice(i + 1).find((l) => !l.zusatz)?.id ?? null;
 }

@@ -1,16 +1,16 @@
 // Katalog dieser App für das Kurs-Paket (Weiche des Pakets, packages/kurse/server/course-catalog.ts): die Simulations-Kurse
-// aus src/sim/kurse.ts. Kurs-ID = Welt = kurs.id; Kapitel und Level kommen aus kapitel[].level[]; alle Level sind Pflicht
-// (zählen für „Kapitel geschafft“). Keine Pflichtfolge (kein `unlocked`): Die Level eines freigegebenen Kurses sind alle offen,
+// aus src/sim/kurse.ts. Kurs-ID = Welt = kurs.id; Kapitel und Level kommen aus kapitel[].level[]; Pflicht (zählt für „Kapitel
+// geschafft“) sind alle Level ohne `zusatz`, gerechnet beim Lesen (gespeicherte Daten bleiben gleich). Keine Pflichtfolge (kein `unlocked`): Die Level eines freigegebenen Kurses sind alle offen,
 // so wie die Kurs-Oberfläche sie heute zeigt; gesteuert wird allein über die Freigaben der Lehrkraft.
 // Läuft auf dem Server: src/sim/kurse.ts enthält nur Daten (kein three.js, kein React).
 import type { CourseCatalog, CourseChapter, CourseLevel } from "@schule/kurse/server/course-catalog.ts";
 import { KURSE, alleKursSchritte } from "../src/sim/kurse.ts";
-import { istErklaer } from "../src/sim/kern/kurs.ts";
+import { istErklaer, pflichtLevel } from "../src/sim/kern/kurs.ts";
 import { physik7 } from "../src/content/catalog-physik7.ts";
 import { physik11 } from "../src/content/catalog-physik11.ts";
 import { physik12 } from "../src/content/catalog-physik12.ts";
 
-type SimLevel = CourseLevel & { concept: string; chapterId: string; universe: string; version: number; tips: readonly unknown[]; sim: string };
+type SimLevel = CourseLevel & { concept: string; chapterId: string; universe: string; version: number; tips: readonly unknown[]; sim: string; pflicht: boolean };
 type SimChapter = CourseChapter & { universe: string };
 
 const levels: SimLevel[] = [];
@@ -23,6 +23,7 @@ for (const kurs of KURSE) {
     if (seenChapters.has(kapitel.id)) throw new Error(`Kapitel-id ${kapitel.id} kommt in mehreren Kursen vor (Kurs ${kurs.id})`);
     seenChapters.add(kapitel.id);
     chapters.push({ id: kapitel.id, title: kapitel.titel, universe: kurs.id });
+    const pflicht = new Set(pflichtLevel(kapitel.level));
     for (const level of kapitel.level) {
       if (seenLevels.has(level.id)) throw new Error(`Level-id ${level.id} kommt in mehreren Kursen vor (Kurs ${kurs.id})`);
       seenLevels.add(level.id);
@@ -36,6 +37,7 @@ for (const kurs of KURSE) {
         universe: kurs.id,
         version: 1,
         sim: kurs.sim,
+        pflicht: pflicht.has(level),
         concept: level.lernziel ?? "",
         tips: erklaer ? [] : level.tipps,
         ...(erklaer ? { kind: "erklaeren" as const } : {}),
@@ -71,5 +73,5 @@ export const catalog: CourseCatalog<SimLevel, SimChapter> = {
     const kurs = KURS_BY_ID.get(worldId);
     return kurs ? { jahrgang: kurs.jahrgang, thema: kurs.thema, themaTitel: kurs.thema ? CHAPTER_TITLE.get(kurs.thema) : undefined } : undefined;
   },
-  isPflicht: () => true,
+  isPflicht: (level) => level.pflicht,
 };

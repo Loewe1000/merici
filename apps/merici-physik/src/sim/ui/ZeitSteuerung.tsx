@@ -9,7 +9,8 @@ export function ZeitSteuerung({ uhr, schritt, extra }: { uhr: Uhr; /** Länge ei
   const aus = !uhr.laeuft || uhr.fertig;
   /** Einzelschuss zu Ende: „Start“ täte nichts, also heißt der Knopf „Neustart“ und beginnt von vorn */
   const zuEnde = uhr.fertig;
-  const neustart = () => { uhr.zuruecksetzen(); uhr.laeuft = true; uhr.aendere(); };
+  // Neustart stellt auf 0; war die Uhr angehalten, bleibt sie es. Nach einem zu Ende gelaufenen Durchlauf beginnt er von selbst
+  const neustart = () => { const lief = zuEnde || uhr.laeuft; uhr.zuruecksetzen(); uhr.laeuft = lief; uhr.aendere(); };
   return (
     <div className="sp-knoepfe zeit-steuerung" role="group" aria-label="Zeitsteuerung">
       <button type="button" className="sp-knopf" onClick={() => (zuEnde ? neustart() : uhr.setLaeuft(aus))}>

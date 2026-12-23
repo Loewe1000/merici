@@ -2,153 +2,108 @@
 // Plan: docs/plan-knobeln/KLASSE-5-6.md. Fehlende Ziffer, Wer bin ich?, die Lampen, zwei Regeln mit demselben Anfang.
 // Offene Antworten prüft die App über eine Bedingung (accept mit allen passenden Zahlen, distinct); sonst feste Zahlen.
 
-import type { BlockDef, Content, Level, Rng } from "../types";
-import { ALL, block, choiceK, coin, type Draft, fmt, mk, ng, pick, randInt, retry, sample, selK, shuffle, stp, text, wl } from "./util-knobel5";
+import type { BlockDef, Content, Level, Pt, Rng } from "../types";
+import { ALL, block, choiceK, type Draft, fmt, guessStep, mk, ng, pick, randInt, retry, sample, selK, shuffle, stp, text, wl } from "./util-knobel5";
 
 const digitSum = (n: number) => String(n).split("").reduce((s, d) => s + Number(d), 0);
 const NAMES = ["Anna", "Ben", "Cara", "Dilan", "Emil", "Fiona", "Jonas", "Lea", "Mia", "Noah", "Paula", "Tim"];
-const RULE: Record<number, string> = {
-  2: "Endziffer gerade (0, 2, 4, 6, 8)",
-  3: "Quersumme durch 3 teilbar",
-  4: "letzte zwei Ziffern durch 4 teilbar",
-  5: "Endziffer 0 oder 5",
-  9: "Quersumme durch 9 teilbar",
-  6: "durch 2 und durch 3 teilbar",
-  8: "letzte drei Ziffern durch 8 teilbar",
-  7: "durch 7 teilbar",
-  11: "durch 11 teilbar",
-  12: "durch 12 teilbar",
-  15: "durch 15 teilbar",
-  25: "durch 25 teilbar",
-};
-const hasDistinct = (n: number) => { const s = String(n); return new Set(s.split("")).size === s.length; };
-const lcm = (a: number, b: number) => { let m = a; while (m % b) m += a; return m; };
-
 // ===========================================================================
-// knobel-teil-fehlende-ziffer: Fehlende Ziffer
+// knobel-teil-fehlende-ziffer: Der zerrissene Kassenzettel
+
+const DIV_HELP: Record<number, string> = {
+  6: "durch 2 und durch 3", 12: "durch 3 und durch 4", 15: "durch 3 und durch 5", 18: "durch 2 und durch 9",
+  36: "durch 4 und durch 9", 45: "durch 5 und durch 9", 72: "durch 8 und durch 9",
+};
+const PARTS: Record<number, [number, number]> = { 6: [2, 3], 12: [3, 4], 15: [3, 5], 18: [2, 9], 36: [4, 9], 45: [5, 9], 72: [8, 9] };
+const orList = (vals: number[]) => vals.map((v) => `x = ${v}`).join(" or ");
+const WHO = ["Die Klasse 5a", "Die Klasse 5b", "Der Sportverein", "Die Theater-AG", "Der Chor"];
 
 function fehlendeZiffer(level: Level, rng: Rng): Draft {
-  const rule = "Teilbarkeitsregeln: 2 und 5 prüft man an der Endziffer, 3 und 9 an der Quersumme, 4 an den letzten zwei Ziffern.";
+  const rule = "Ist eine Zahl durch ein Produkt aus zwei Zahlen ohne gemeinsamen Teiler teilbar, so ist sie durch beide teilbar. Prüfe beide Regeln einzeln.";
   const mi = (v: number, message: string, why: string, next: string, short: string, tag: string, row = 0) => mk(v, { message, why, next, short, tag, row, rule });
+  const who = pick(rng, level === 3 ? ["Eine Stiftung", "Eine große Stadt", "Ein Konzertveranstalter"] : WHO);
   if (level === 1) {
-    const m = pick(rng, [3, 9]);
-    const pos = m === 2 || m === 5 ? 2 : randInt(rng, 1, 2);
-    const parts = retry(() => {
-      const d = [randInt(rng, 1, 9), randInt(rng, 0, 9), randInt(rng, 0, 9)];
-      const ok = Array.from({ length: 10 }, (_, x) => x).filter((x) => { const dd = [...d]; dd[pos] = x; return Number(dd.join("")) % m === 0; });
-      return ok.length >= 1 && ok.length <= 5 ? { d, ok } : null;
+    const found = retry(() => {
+      const d = pick(rng, [6, 12, 15]);
+      const pos = d === 12 ? 1 : d === 6 ? 2 : randInt(rng, 0, 1);
+      const digits = [randInt(rng, 1, 9), randInt(rng, 0, 9), randInt(rng, 0, 9)];
+      if (d === 15) digits[2] = pick(rng, [0, 5]);
+      const numWith = (x: number) => Number(digits.map((y, i) => (i === pos ? x : y)).join(""));
+      const range = Array.from({ length: 10 }, (_, x) => x).filter((x) => pos !== 0 || x > 0);
+      const ok = range.filter((x) => numWith(x) % d === 0);
+      return ok.length === (d === 15 ? 3 : 2) ? { d, pos, digits, ok, numWith, range } : null;
     });
-    const { d, ok } = parts;
-    const shown = d.map((x, i) => (i === pos ? "■" : String(x))).join("");
-    const known = d.filter((_, i) => i !== pos).reduce((s, x) => s + x, 0);
-    const notOk = shuffle(rng, Array.from({ length: 10 }, (_, x) => x).filter((x) => !ok.includes(x)));
-    const numWith = (x: number) => Number(d.map((y, i) => (i === pos ? String(x) : String(y))).join(""));
-    const ordered = m === 9 ? [...notOk].sort((p, q) => Number(numWith(q) % 3 === 0) - Number(numWith(p) % 3 === 0)) : notOk;
-    const wrongs = ordered.slice(0, 2).map((x) => {
-      const n = numWith(x);
-      if (m === 9 && n % 3 === 0) return { v: x, msg: "Die Zahl ist durch 3, aber nicht durch 9 teilbar.", why: "Bei dieser Ziffer ist die Quersumme durch 3 teilbar. Für 9 muss sie aber durch 9 teilbar sein." };
-      if (m === 2 || m === 5) return { v: x, msg: "Mit dieser Endziffer passt es nicht.", why: `Mit dieser Ziffer endet die Zahl auf ${x}. Das passt nicht zur Regel für ${m}.` };
-      return { v: x, msg: "Die Quersumme passt nicht.", why: `Mit dieser Ziffer ist die Quersumme ${digitSum(n)}. Das ist nicht durch ${m} teilbar.` };
-    });
-    const gap = ng(ok[0], {
-      width: 2, accept: ok.map((x) => `x = ${x}`).join(" or "),
-      acceptMessage: `Mit dieser Ziffer ist die Zahl nicht durch ${m} teilbar. Prüfe die Regel für ${m}.`,
-      mistakes: wrongs.map((w) => mi(w.v, w.msg, w.why, `Prüfe die Regel für ${m}: ${RULE[m]}.`, w.msg, "Regel nicht erfüllt", 0)),
-    });
-    const countGap = ng(ok.length, { mistakes: [
-      mi(ok.length - 1, "Es passt noch eine Ziffer mehr.", "Du hast eine passende Ziffer übersehen.", "Probiere alle Ziffern von 0 bis 9 aus.", "Alle Ziffern prüfen.", "eine vergessen", 1),
-      mi(ok.length + 1, "Das sind zu viele Ziffern.", "Du hast eine Ziffer gezählt, die nicht passt.", "Prüfe jede Ziffer, die du gezählt hast, noch einmal mit der Regel.", "Jede Ziffer prüfen.", "zu viele", 1),
-      mi(10, "Es passen nicht alle Ziffern.", "Es gibt Ziffern, die die Regel verletzen.", "Probiere zwei oder drei Ziffern aus.", "Nicht alle passen.", "alle", 1),
-    ].filter((x) => x.value !== ok.length) });
-    return {
-      intro: [text(`Die Zahl ${shown} hat eine Ziffer, die fehlt. Du sollst die Ziffer für ■ einsetzen.`)],
-      steps: [
-        stp(`Welche Ziffer passt für ■, damit die Zahl ${shown} durch ${m} teilbar ist?`,
-          [text(`Für ■ passt die Ziffer `, gap, ".")],
-          m === 2 || m === 5 ? `Für ${m} schaut man auf die Endziffer. Welche Endziffern sind erlaubt?` : `Für ${m} schaut man auf die Quersumme. Die bekannten Ziffern ergeben zusammen ${fmt(known)}. Wie viel muss dazukommen?`,
-          m === 2 || m === 5 ? `${RULE[m]}. Welche Ziffer musst du dann einsetzen?` : `Wie weit ist es von ${fmt(known)} bis zum nächsten Vielfachen von ${m}?`,
-          `Zum Beispiel ${ok[0]}: ${shown.replace("■", String(ok[0]))} ist durch ${m} teilbar.`,
-          [wl("Regel", `Für ${m} gilt: ${RULE[m]}.`), wl("Ziffer einsetzen", m === 2 || m === 5 ? "Setze eine passende Endziffer ein." : `Die bekannten Ziffern haben die Quersumme ${fmt(known)}. Ergänze so, dass die Summe durch ${m} teilbar wird.`, ...ok.slice(0, 3).map((x) => (m === 2 || m === 5 ? `Bei ${shown.replace("■", String(x))} ist die Endziffer ${x}.` : `Bei ${shown.replace("■", String(x))} ist die Quersumme ${digitSum(Number(shown.replace("■", String(x))))}.`)))]),
-        ...([stp("Wie viele Ziffern passen für ■?", [text("Es passen ", countGap, " Ziffern.")],
-          "Probiere alle Ziffern von 0 bis 9 der Reihe nach aus und zähle die passenden.",
-          `Die Regel für ${m}: ${RULE[m]}. Wie viele der zehn Ziffern erfüllen sie?`,
-          `Es passen ${ok.length} Ziffern: ${ok.join(", ")}.`,
-          [wl("Alle Ziffern prüfen", `Prüfe 0 bis 9 mit der Regel: ${RULE[m]}.`), wl("Zählen", "Die passenden Ziffern sind:", ok.join(", "))])]),
-      ],
-    };
+    const { d, pos, digits, ok, numWith, range } = found;
+    const shown = digits.map((x, i) => (i === pos ? "■" : String(x))).join("");
+    const [p, q] = PARTS[d];
+    const wrong = shuffle(rng, range.filter((x) => !ok.includes(x))).sort((x, y) => Number(numWith(y) % p === 0 || numWith(y) % q === 0) - Number(numWith(x) % p === 0 || numWith(x) % q === 0)).slice(0, 2);
+    const gap = (v: number) => ng(v, { width: 2, accept: orList(ok), distinct: "z", acceptMessage: `Mit dieser Ziffer geht es nicht auf. Prüfe ${DIV_HELP[d]} einzeln.`,
+      mistakes: wrong.map((x) => mi(x, "Nur eine Regel passt.", "Bei dieser Ziffer ist höchstens eine der beiden Teilbarkeiten erfüllt.", `Prüfe die Zahl ${DIV_HELP[d]}.`, "Beide Regeln prüfen.", "nur eine Regel")) });
+    const step1 = stp(`Welche Ziffern können unter dem Riss stehen? Es sind ${ok.length === 2 ? "zwei" : "drei"}.`,
+      ok.map((v, i) => text(`Möglichkeit ${i + 1}: `, gap(v), ".")),
+      `Welche beiden Regeln stecken in „durch ${d} teilbar“?`,
+      `Die Zahl muss ${DIV_HELP[d]} teilbar sein. Fange mit einer Regel an und streiche dann.`,
+      `Passend sind ${ok.join(" und ")}.`,
+      [wl("Zwei Regeln", `Durch ${d} teilbar heißt ${DIV_HELP[d]} teilbar.`, `${p} · ${q} = ${d}`), wl("Ziffern prüfen", "Nur diese Ziffern erfüllen beide Regeln.", ...ok.map((x) => `${numWith(x)} : ${d} = ${numWith(x) / d}`))]);
+    const small = numWith(ok[0]) / d, big = numWith(ok[ok.length - 1]) / d;
+    const step2 = stp(`Nimm den größten passenden Betrag. Wie viel Euro bekommt jedes der ${d} Kinder?`,
+      [text("Jedes Kind bekommt ", ng(big, { width: 4, unit: "€", mistakes: [
+        mi(small, "Das ist der kleinste Betrag.", "Gesucht ist der größte passende Betrag.", "Nimm die größte Ziffer, die du gefunden hast.", "Größten Betrag nehmen.", "kleinsten genommen", 0),
+        mi(numWith(ok[ok.length - 1]), "Das ist der ganze Betrag.", "Er wird noch auf die Kinder verteilt.", "Teile den Betrag durch die Zahl der Kinder.", "Teilen.", "nicht geteilt", 0),
+      ] }), ".")],
+      "Setze die größte Ziffer ein und teile.",
+      "Dividiere den größten Betrag durch die Zahl der Kinder.",
+      `${numWith(ok[ok.length - 1])} : ${d} = ${big}.`,
+      [wl("Größter Betrag", "Die größte passende Ziffer ergibt den größten Betrag.", `${numWith(ok[ok.length - 1])} €`), wl("Verteilen", "Teile durch die Zahl der Kinder.", `${numWith(ok[ok.length - 1])} € : ${d} = ${big} €`)]);
+    return { intro: [text(`${who} hat ${shown} € eingesammelt und ohne Rest auf ${d} Kinder verteilt. Eine Ziffer des Kassenzettels ist unter einem Riss.`)], steps: [step1, step2] };
   }
-  if (level === 2) {
-    const [m1, m2] = pick(rng, [[2, 3], [2, 9], [3, 5], [4, 5], [5, 9], [4, 9], [2, 5], [3, 4]] as [number, number][]);
-    const L = lcm(m1, m2);
-    const nums = Array.from({ length: 900 }, (_, i) => 100 + i).filter((n) => n % L === 0 && hasDistinct(n));
-    const accept = nums.map((n) => `x = ${n}`).join(" or ");
-    const ex = sample(rng, nums, 3).sort((p, q) => p - q);
-    const field = (v: number) => ng(v, { width: 4, accept, distinct: "z",
-      acceptMessage: `Diese Zahl hat nicht drei verschiedene Ziffern oder ist nicht durch ${m1} und ${m2} teilbar. Prüfe beides.`,
-      mistakes: [
-        mi((Math.floor(v / L) * L) + 1 > 999 ? v + 1 : (Math.floor(v / L) * L) + 1, `Prüfe die Teilbarkeit durch ${m1} und ${m2}.`, `Diese Zahl ist nicht gleichzeitig durch ${m1} und durch ${m2} teilbar.`, `Prüfe die Regel für ${m1} und für ${m2} getrennt.`, "Eine Regel passt nicht.", "Regel verletzt", 0),
-      ].filter((x) => !nums.includes(x.value)),
-    });
-    const step1 = stp(`Nenne drei verschiedene dreistellige Zahlen, die durch ${m1} und durch ${m2} teilbar sind. In jeder Zahl müssen alle drei Ziffern verschieden sein.`,
-      [text("Die erste Zahl ist ", field(ex[0]), "."), text("Die zweite Zahl ist ", field(ex[1]), "."), text("Die dritte Zahl ist ", field(ex[2]), ".")],
-      `Welche Regel gilt für ${m1}, welche für ${m2}? Suche eine Zahl, bei der beide stimmen.`,
-      `Die Zahl muss durch ${L} teilbar sein. Prüfe ein Vielfaches von ${L} und achte auf verschiedene Ziffern.`,
-      `Zum Beispiel ${ex.map(fmt).join(", ")}.`,
-      [wl("Regeln", `Für ${m1}: ${RULE[m1]}. Für ${m2}: ${RULE[m2]}.`), wl("Zahlen suchen", `Eine Zahl, die durch ${m1} und durch ${m2} teilbar ist, ist durch ${L} teilbar. Suche Vielfache von ${L} mit drei verschiedenen Ziffern.`, ...ex.map((n) => `${n} : ${L} = ${n / L}`))]);
-    const right = "Beide Regeln müssen gleichzeitig erfüllt sein, es reicht also nicht, nur eine von beiden zu prüfen.";
-    const w3 = (text: string, message: string, why: string, next: string, short: string, tag: string) => ({ text, fb: { message, why, next, short, row: 0, tag } });
-    const step2 = stp(`Woran erkennst du, dass eine Zahl durch ${m1} und durch ${m2} teilbar ist?`, [choiceK(rng, right, [
-      w3(`Es genügt, dass die Regel für ${m1} oder die für ${m2} erfüllt ist, die andere ist egal.`, "Es müssen beide Regeln stimmen.", "Mit nur einer Regel ist die Zahl höchstens durch eine der beiden Zahlen teilbar.", `Prüfe eine Zahl, bei der nur eine der beiden Regeln stimmt. Ist sie durch ${L} teilbar?`, "Beide Regeln müssen stimmen.", "oder statt und"),
-      w3(`Die Quersumme der Zahl muss durch ${L} teilbar sein, dann gelten beide Regeln zugleich.`, "Das ist keine der Regeln.", `Eine Quersummenregel gibt es nur für 3 und 9. Für ${L} hilft sie nicht.`, "Welche Regeln kennst du für Endziffer, Quersumme und letzte Ziffern?", "Quersumme gibt es nur für 3 und 9.", "Quersumme verwechselt"),
-      w3(`Nur die Endziffer der Zahl entscheidet, die übrigen Ziffern der Zahl sind für die Teilbarkeit gar nicht wichtig.`, "Das stimmt nur für manche Regeln.", "Bei Regeln für 3, 4 oder 9 zählen auch die anderen Ziffern. Nur bei 2, 5 und 10 reicht die Endziffer.", "Prüfe an deinen Zahlen aus Schritt 1, ob die Endziffer allein reicht.", "Nicht nur die Endziffer zählt.", "nur Endziffer"),
-    ])],
-      "Prüfe die Aussagen an einer deiner Zahlen aus Schritt 1.", "Probiere bei jeder Aussage, ob eine Zahl aus Schritt 1 sie erfüllt. Welche Aussage stimmt wirklich für alle?",
-      right, [wl("Prüfen", "Probiere jede Aussage an den Zahlen aus Schritt 1."), wl("Ergebnis", right)]);
-    return { intro: [text("Teilbarkeitsregeln helfen beim Suchen von Zahlen.")], steps: [step1, step2] };
-  }
-  // Stufe 3: kleinste und größte Zahl
-  const { m, len, distinct, lo, hi, all } = retry(() => {
-    const m = pick(rng, [3, 4, 5, 6, 7, 8, 9, 11, 12, 15, 25]);
-    const len = pick(rng, [3, 4]);
-    const distinct = coin(rng);
-    const lo = 10 ** (len - 1), hi = 10 ** len - 1;
+  const found = retry(() => {
+    const d = pick(rng, level === 2 ? [12, 15, 18, 36, 45] : [36, 45, 72]);
+    const mid = level === 2 ? [randInt(rng, 0, 9), randInt(rng, 0, 9)] : [randInt(rng, 0, 9), randInt(rng, 0, 9), randInt(rng, 0, 9)];
+    const make = (first: number, last: number) => Number(`${first}${mid.join("")}${last}`);
     const all: number[] = [];
-    for (let n = lo; n <= hi; n++) if (n % m === 0 && (!distinct || hasDistinct(n))) all.push(n);
-    // keine triviale Antwort wie 100 oder 999
-    return all.length > 2 && all[0] !== lo && all[all.length - 1] !== hi ? { m, len, distinct, lo, hi, all } : null;
+    for (let f = 1; f <= 9; f++) for (let l = 0; l <= 9; l++) if (make(f, l) % d === 0) all.push(make(f, l));
+    return all.length >= 2 && all.length <= (level === 2 ? 5 : 8) ? { d, mid, make, all } : null;
   });
-  const smallest = all[0], largest = all[all.length - 1];
-  const adj = len === 3 ? "dreistellige" : "vierstellige";
-  const words = `${adj} Zahl${distinct ? " mit lauter verschiedenen Ziffern" : ""}`;
-  const wordsDat = `${adj}n Zahl${distinct ? " mit lauter verschiedenen Ziffern" : ""}`;
-  const firstOf = (list: number[], pred: (n: number) => boolean, fromEnd: boolean) => (fromEnd ? [...list].reverse() : list).find(pred) as number;
-  const range = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
-  const howTo = [2, 3, 4, 5, 9].includes(m) ? `Nutze die Regel für ${m}.` : `Teile durch ${m} und prüfe den Rest.`;
-  const gap = (answer: number, kind: "kleinste" | "größte") => {
-    const fromEnd = kind === "größte";
-    const ignoreM = firstOf(range, (n) => !distinct || hasDistinct(n), fromEnd);
-    const ignoreDistinct = distinct ? firstOf(range, (n) => n % m === 0, fromEnd) : -1;
-    const second = (fromEnd ? [...all].reverse() : all)[1];
-    return ng(answer, { width: 6, mistakes: [
-      mi(ignoreM, `Diese Zahl ist nicht durch ${m} teilbar.`, `Das ist die ${kind} ${words}, aber sie ist nicht durch ${m} teilbar. Beide Bedingungen müssen stimmen.`, `Prüfe die Teilbarkeit durch ${m} an dieser Zahl. Welche Zahl in der Nähe ist teilbar?`, `Die Zahl muss durch ${m} teilbar sein.`, "Teilbarkeit vergessen", 0),
-      ...(distinct && ignoreDistinct > 0 ? [mi(ignoreDistinct, "Die Ziffern sind nicht alle verschieden.", "Diese Zahl ist durch " + m + " teilbar, aber in ihr kommt eine Ziffer doppelt vor.", "Prüfe bei deiner Zahl, ob alle Ziffern verschieden sind.", "Alle Ziffern müssen verschieden sein.", "Ziffern doppelt", 0)] : []),
-      mi(second, `Es gibt eine ${kind === "kleinste" ? "kleinere" : "größere"} Zahl, die auch passt.`, `Deine Zahl passt zwar, aber es gibt eine ${kind === "kleinste" ? "kleinere" : "größere"}.`, `Suche weiter ${kind === "kleinste" ? "unten" : "oben"} und prüfe jede Zahl mit den Bedingungen.`, `Es geht noch ${kind === "kleinste" ? "kleiner" : "größer"}.`, "nicht die " + kind, 0),
-    ] });
+  const { d, mid, all } = found;
+  const shown = `■${mid.join("")}■`;
+  const [p, q] = PARTS[d];
+  const lo = all[0], hi = all[all.length - 1];
+  const near = (v: number, mod: number, other: number) => {
+    for (let n = v - 1; n > v - 200; n--) if (n % mod === 0 && n % other !== 0 && String(n).slice(1, -1) === mid.join("")) return n;
+    return -1;
   };
-  const w = (kind: string, answer: number) => [wl("Bedingungen", `Gesucht ist die ${kind} ${words}, die durch ${m} teilbar ist.`), wl("Suchen", `Beginne ${kind === "kleinste" ? "bei der kleinsten" : "bei der größten"} Zahl und gehe so lange ${kind === "kleinste" ? "nach oben" : "nach unten"}, bis beide Bedingungen stimmen.`, `${fmt(answer)}: ${RULE[m]}${distinct ? ", alle Ziffern verschieden" : ""}`)];
-  return {
-    intro: [text(`Gesucht ist eine ${words}, die durch ${m} teilbar ist.`)],
-    steps: [
-      stp(`Wie heißt die kleinste ${words}, die durch ${m} teilbar ist?`, [text("Die kleinste Zahl ist ", gap(smallest, "kleinste"), ".")],
-        `Welche ${words} ist die kleinste überhaupt? Ist sie durch ${m} teilbar? Wenn nicht, suche die nächste, die passt.`,
-        `Starte bei der kleinsten ${wordsDat} und prüfe jede Zahl nacheinander. ${howTo}`,
-        `Die kleinste passende Zahl ist ${fmt(smallest)}.`, w("kleinste", smallest)),
-      stp(`Wie heißt die größte ${words}, die durch ${m} teilbar ist?`, [text("Die größte Zahl ist ", gap(largest, "größte"), ".")],
-        `Welche ${words} ist die größte überhaupt? Ist sie durch ${m} teilbar? Wenn nicht, suche die nächste kleinere, die passt.`,
-        `Starte bei der größten ${wordsDat} und gehe nach unten. ${howTo}`,
-        `Die größte passende Zahl ist ${fmt(largest)}.`, w("größte", largest)),
-    ],
-  };
+  const single = (v: number) => [near(v, p, q), near(v, q, p)].filter((x) => x > 0 && !all.includes(x)).map((x, i) => mi(x, "Nur eine Regel passt.", "Diese Zahl erfüllt nur eine der beiden Teilbarkeiten.", `Prüfe ${DIV_HELP[d]} einzeln.`, "Beide Regeln prüfen.", i ? "nur zweite Regel" : "nur erste Regel"));
+  const intro = [text(`${who} hat ${shown} € ohne Rest auf ${d} Personen verteilt. Von der Summe sind die erste und die letzte Ziffer zerrissen.`)];
+  const rows = [wl("Zwei Regeln", `Durch ${d} teilbar heißt ${DIV_HELP[d]} teilbar.`, `${p} · ${q} = ${d}`)];
+  const listWorked = wl("Alle Möglichkeiten", "Erst die letzte Ziffer bestimmen, dann die erste über die andere Regel.", ...all.map((n) => `${fmt(n)} : ${d} = ${fmt(n / d)}`));
+  if (level === 2) {
+    const gap = (v: number) => ng(v, { width: 5, accept: orList(all), distinct: "z", acceptMessage: `Diese Summe passt nicht zum Zettel oder ist nicht durch ${d} teilbar.`, mistakes: single(v) });
+    const step1 = stp("Wie viel Geld kann es gewesen sein? Nenne zwei verschiedene Summen.",
+      [text("Zum Beispiel ", gap(all[0]), " € oder ", gap(all[1]), " €.")],
+      `Welche Regel für ${d} schränkt die letzte Ziffer am stärksten ein?`,
+      `Suche zuerst eine passende letzte Ziffer. Dann die erste mit der anderen Regel.`,
+      `Zum Beispiel ${fmt(all[0])} und ${fmt(all[1])}.`, [...rows, listWorked]);
+    const step2 = stp("Wie viele verschiedene Summen sind möglich?",
+      [text("Es gibt ", ng(all.length, { width: 2, mistakes: [
+        mi(all.length - 1, "Eine fehlt noch.", "Prüfe jede letzte Ziffer, die möglich ist.", "Gehe die letzten Ziffern der Reihe nach durch.", "Eine vergessen.", "vergessen"),
+        mi(all.length + 1, "Das ist eine zu viel.", "Eine deiner Zahlen erfüllt nicht beide Regeln.", "Prüfe jede Zahl mit beiden Regeln.", "Eine passt nicht.", "zu viel"),
+      ] }), " Möglichkeiten.")],
+      "Gehe alle erlaubten letzten Ziffern durch.",
+      "Für jede letzte Ziffer gibt es höchstens wenige erste Ziffern.",
+      `Es sind ${all.length}.`, [listWorked, wl("Zählen", `Das sind ${all.length} Summen.`)]);
+    return { intro, steps: [step1, step2] };
+  }
+  const gapEnd = (answer: number, kind: "kleinste" | "größte") => ng(answer, { width: 7, mistakes: [
+    ...single(answer),
+    mi(kind === "kleinste" ? all[1] : all[all.length - 2], `Es gibt eine ${kind === "kleinste" ? "kleinere" : "größere"} Summe.`, "Deine Zahl passt, aber eine andere liegt noch weiter außen.", `Beginne mit der ${kind === "kleinste" ? "kleinsten" : "größten"} ersten Ziffer.`, "Nicht am Rand.", "nicht extrem"),
+  ] });
+  const one = (kind: "kleinste" | "größte", v: number) => stp(`Wie groß ist die ${kind} Summe, die zum Zettel passt?`,
+    [text(`Die ${kind} Summe ist `, gapEnd(v, kind), " €.")],
+    `Welche Regel bestimmt die letzte Ziffer, und welche die erste?`,
+    `Probiere erste Ziffern ${kind === "kleinste" ? "ab 1 aufwärts" : "ab 9 abwärts"} und suche dazu die letzte.`,
+    `${fmt(v)} €.`, [...rows, wl("Außen suchen", `Die ${kind} Summe steht ganz ${kind === "kleinste" ? "vorn" : "hinten"} in der Liste.`, `${fmt(v)} : ${d} = ${fmt(v / d)}`)]);
+  return { intro, steps: [one("kleinste", lo), one("größte", hi)] };
 }
 
 // ===========================================================================
@@ -171,46 +126,76 @@ function zahlenRaetsel(level: Level, rng: Rng): Draft {
     out.push({ text: n % 2 === 0 ? "Ich bin gerade." : "Ich bin ungerade.", holds: (x) => (x % 2 === 0) === (n % 2 === 0), why: n % 2 === 0 ? "Sie ist ungerade." : "Sie ist gerade." });
     return out;
   };
-  const makeStep = (used: Set<number>) => {
-    const found = retry(() => {
-      const n = randInt(rng, 12, bound - 1);
-      if (used.has(n)) return null;
-      const pool = mkClues(n);
-      const chosen = [pool[0], ...sample(rng, pool.slice(1), clueCount - 1)];
-      const universe = Array.from({ length: 3 * bound }, (_, i) => i + 1);
-      const cands = universe.filter((x) => chosen.every((c) => c.holds(x)));
-      if (cands.length !== 1 || cands[0] !== n) return null;
-      // jede Aussage ist nötig
-      for (let i = 0; i < chosen.length; i++) {
-        const rest = chosen.filter((_, j) => j !== i);
-        if (universe.filter((x) => rest.every((c) => c.holds(x))).length === 1) return null;
-      }
-      return { n, chosen };
-    });
-    used.add(found.n);
-    const { n, chosen } = found;
-    const near = chosen.flatMap((c, i) => {
-      const others = chosen.filter((_, j) => j !== i);
-      const cand = Array.from({ length: bound - 1 }, (_, k) => k + 1).filter((x) => x !== n && others.every((o) => o.holds(x)) && !c.holds(x));
-      return cand.length ? [{ x: cand[0], clue: c }] : [];
-    });
-    const seen = new Set<number>();
-    const mist = near.filter((m) => !seen.has(m.x) && (seen.add(m.x), true)).slice(0, 3).map((m) => mk(m.x, {
-      message: `Eine Aussage des Rätsels passt nicht.`,
-      why: `Zu dieser Zahl passt die Aussage „${m.clue.text}“ nicht. ${m.clue.why}`,
-      next: "Prüfe die Zahl mit jeder Aussage nacheinander.", short: `Die Aussage „${m.clue.text}“ stimmt nicht.`,
-      row: 1, tag: "Aussage verletzt", rule: "Alle Aussagen müssen gleichzeitig stimmen.",
-    }));
-    return stp(`Wer bin ich? ${chosen.map((c) => c.text).join(" ")}`,
-      [text("Ich bin die Zahl ", ng(n, { width: 4, mistakes: mist }), ".")],
-      `Fange mit einer Aussage an und sammle alle Zahlen, die dazu passen. Die nächste Aussage streicht dann Zahlen.`,
-      `Zähle zuerst auf, welche Zahlen zu „${(chosen.slice(1).find((c) => /teilbar|kleiner|größer/.test(c.text)) ?? chosen[1]).text}“ passen. Prüfe dann die übrigen Aussagen daran.`,
-      `Die gesuchte Zahl ist ${n}.`,
-      [wl("Aussage für Aussage", "Jede Aussage streicht Zahlen. Es bleibt genau eine übrig.", ...(() => { let cand = Array.from({ length: bound - 1 }, (_, i) => i + 1); return chosen.map((c) => { cand = cand.filter((x) => c.holds(x)); return `Nach „${c.text}“ bleiben ${cand.length > 8 ? cand.slice(0, 8).join(", ") + " …" : cand.join(", ")}.`; }); })()), wl("Die Zahl", `Nur ${fmt(n)} erfüllt alle Aussagen.`)]);
+  const universe = Array.from({ length: 3 * bound }, (_, i) => i + 1);
+  const solve = (cl: Clue[]) => universe.filter((x) => cl.every((c) => c.holds(x)));
+  const without = (cl: Clue[], i: number) => cl.filter((_, j) => j !== i);
+  // Stufe 1 und 3: jede Karte ist nötig. Stufe 2: genau eine Karte ist überflüssig.
+  const attempt = () => {
+    const n = randInt(rng, 12, bound - 1);
+    const pool = mkClues(n);
+    const chosen = shuffle(rng, [pool[0], ...sample(rng, pool.slice(1), clueCount - 1)]);
+    const cands = solve(chosen);
+    if (cands.length !== 1) return null;
+    const free = chosen.flatMap((_, i) => (solve(without(chosen, i)).length === 1 ? [i] : []));
+    if (level === 2) {
+      if (free.length !== 1 || chosen[free[0]].text.startsWith("Ich bin kleiner")) return null;
+      // die überflüssige Karte darf nicht schon aus einer einzigen anderen folgen (sonst sieht man es sofort)
+      const extra = chosen[free[0]];
+      const obvious = chosen.some((c, j) => j !== free[0] && universe.every((x) => x >= bound || !c.holds(x) || extra.holds(x)));
+      return obvious ? null : { n, chosen, free: free[0] };
+    }
+    if (free.length) return null;
+    if (level === 1) return { n, chosen, free: -1 };
+    // Stufe 3: eine Karte, ohne die mindestens eine weitere Zahl passt
+    const drop = chosen.findIndex((c, i) => !c.text.startsWith("Ich bin kleiner") && solve(without(chosen, i)).length >= 2 && solve(without(chosen, i)).length <= 12);
+    return drop >= 0 ? { n, chosen, free: drop } : null;
   };
-  const used = new Set<number>();
-  const steps = level === 1 ? [makeStep(used)] : [makeStep(used), makeStep(used)];
-  return { intro: [text("Zahlenrätsel: Jede Aussage muss stimmen. Es gibt nur eine Zahl, die alle erfüllt.")], steps };
+  const found = retry(() => {
+    for (let i = 0; i < 60; i++) { const out = attempt(); if (out) return out; }
+    return null;
+  });
+  const { n, chosen, free } = found;
+  const cards: Content = { t: "table", head: [["Karte"], ["Aussage"]], rows: chosen.map((c, i) => [[String(i + 1)], [c.text]]) };
+  const seen = new Set<number>();
+  const mist = chosen.flatMap((c, i) => {
+    const cand = Array.from({ length: bound - 1 }, (_, k) => k + 1).filter((x) => x !== n && without(chosen, i).every((o) => o.holds(x)) && !c.holds(x));
+    return cand.length && !seen.has(cand[0]) && seen.add(cand[0]) ? [mk(cand[0], {
+      message: "Eine Aussage passt nicht.", why: `Zu dieser Zahl passt die Aussage auf Karte ${i + 1} nicht.`,
+      next: "Prüfe die Zahl mit jeder Karte nacheinander.", short: `Karte ${i + 1} stimmt nicht.`, row: 1, tag: "Aussage verletzt", rule: "Alle Aussagen müssen gleichzeitig stimmen.",
+    })] : [];
+  }).slice(0, 3);
+  const zero = () => mk(0, {
+    message: "Meine Zahl ist größer als 0.", why: "Das steht über den Karten.",
+    next: "Suche eine Zahl ab 1.", short: "Größer als 0.", row: 0, tag: "Null", rule: "Gesucht ist eine Zahl größer als 0.",
+  });
+  const trace = (() => { let cand = Array.from({ length: bound - 1 }, (_, i) => i + 1); return chosen.map((c, i) => { cand = cand.filter((x) => c.holds(x)); return `Nach Karte ${i + 1} bleiben ${cand.length > 8 ? cand.slice(0, 8).join(", ") + " …" : cand.join(", ")}.`; }); })();
+  const step1 = stp("Wer bin ich? Alle Karten stimmen.", [cards, text("Ich bin die Zahl ", ng(n, { width: 4, mistakes: [zero(), ...mist] }), ".")],
+    "Welche Karte lässt am wenigsten Zahlen übrig? Fange mit ihr an.",
+    "Schreibe die Zahlen zu einer Karte auf. Streiche dann mit den anderen Karten.",
+    `Die gesuchte Zahl ist ${n}.`,
+    [wl("Karte für Karte", "Jede Karte streicht Zahlen.", ...trace), wl("Die Zahl", `Nur ${fmt(n)} erfüllt alle Karten.`)]);
+  const steps = [step1];
+  if (level === 2) {
+    const names = chosen.map((_, i) => `Karte ${i + 1}`);
+    const rest = without(chosen, free);
+    steps.push(stp("Eine Karte braucht man gar nicht. Welche?",
+      [cards, { t: "choice", options: names, answer: [free], mistakes: names.flatMap((_, i) => (i === free ? [] : [{ option: i, message: "Diese Karte braucht man.", why: "Ohne sie passen mehrere Zahlen.", next: "Lass die Karte weg und suche eine zweite Zahl.", short: `Ohne ${names[i]} gibt es mehr Lösungen.`, row: 0, tag: "nötige Karte", rule: "Eine Karte ist überflüssig, wenn die anderen schon nur eine Zahl zulassen." }])) }],
+      "Lass immer eine Karte weg. Passt dann noch eine zweite Zahl?",
+      "Prüfe, ob die übrigen Karten auch ohne die fragliche Karte nur eine Zahl zulassen.",
+      `Karte ${free + 1} ist überflüssig.`,
+      [wl("Weglassen", `Ohne Karte ${free + 1} bleibt nur ${fmt(n)}.`, rest.map((c) => c.text).join(" ")), wl("Folgerung", "Die anderen Karten legen die Zahl schon fest.")]));
+  }
+  if (level === 3) {
+    const others = solve(without(chosen, free)).filter((x) => x !== n);
+    const dropped = chosen[free];
+    steps.push(stp(`Karte ${free + 1} geht verloren. Nenne eine andere Zahl, die zu allen übrigen Karten passt.`,
+      [cards, text("Auch die Zahl ", ng(others[0], { width: 4, accept: orList(others), acceptMessage: "Diese Zahl passt nicht zu allen übrigen Karten.", mistakes: [zero(), mk(n, { message: "Das war die alte Zahl.", why: "Gesucht ist eine andere Zahl.", next: "Suche eine Zahl, die die verlorene Karte nicht erfüllt.", short: "Eine andere Zahl finden.", row: 0, tag: "alte Zahl", rule: "Ohne eine Bedingung passen mehr Zahlen." })] }), " würde passen.")],
+      "Die neue Zahl muss die verlorene Aussage nicht erfüllen.",
+      "Gehe die Zahlen zu den übrigen Karten durch.",
+      `Zum Beispiel ${others[0]}.`,
+      [wl("Ohne die Karte", `Die Aussage „${dropped.text}“ fällt weg.`), wl("Weitere Zahlen", "Diese passen jetzt auch.", others.slice(0, 8).join(", "))]));
+  }
+  return { intro: [text("Zahlenrätsel: Meine Zahl ist größer als 0. Jede Karte enthält eine wahre Aussage über sie.")], steps };
 }
 
 // ===========================================================================
@@ -218,125 +203,203 @@ function zahlenRaetsel(level: Level, rng: Rng): Draft {
 
 const divisors = (n: number) => { const d: number[] = []; for (let i = 1; i <= n; i++) if (n % i === 0) d.push(i); return d; };
 
+function lampGrid(n: number, shade?: { answer: number; exact: Pt[] }): Content {
+  const cols = 5, rows = Math.ceil(n / cols);
+  const cells: Pt[] = Array.from({ length: n }, (_, i) => [i % cols, Math.floor(i / cols)] as Pt);
+  return {
+    t: "grid", cols, rows,
+    polygons: cells.map(([x, y], i) => ({ points: [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]] as Pt[], label: String(i + 1) })),
+    ...(shade ? { shade: { gap: "shade" as const, answer: shade.answer, exact: shade.exact, cells } } : {}),
+  };
+}
+const lit = (n: number, upTo = n) => divisors(n).filter((d) => d <= upTo).length % 2 === 1;
+const cellOf = (n: number): Pt => [(n - 1) % 5, Math.floor((n - 1) / 5)];
+
 function lampen(level: Level, rng: Rng): Draft {
-  const rule = "Lampe n wird von jedem Kind geschaltet, dessen Nummer ein Teiler von n ist. Ungerade oft geschaltet heißt: Die Lampe leuchtet am Ende.";
+  const rule = "Eine Lampe wird von jedem Kind geschaltet, dessen Nummer ein Teiler der Lampennummer ist. Ungerade oft geschaltet heißt: Sie leuchtet.";
   const mi = (v: number, message: string, why: string, next: string, short: string, tag: string, row = 0) => mk(v, { message, why, next, short, tag, row, rule });
-  const N = level === 1 ? randInt(rng, 12, 36) : level === 2 ? randInt(rng, 40, 90) : randInt(rng, 90, 200);
-  const lampPool = Array.from({ length: N }, (_, i) => i + 1).filter((n) => n > 3);
-  const squaresIn = lampPool.filter((n) => Number.isInteger(Math.sqrt(n)));
-  const others = lampPool.filter((n) => !Number.isInteger(Math.sqrt(n)));
-  // genau eine Lampe, die leuchtet, und zwei, die aus sind (sonst ist Raten zu leicht)
-  const lamps = retry(() => {
-    const cSq = randInt(rng, 1, 2);
-    const l = [...sample(rng, squaresIn, cSq), ...sample(rng, others.filter((n) => level > 1 || n <= 36), 3 - cSq)].sort((a, b) => a - b);
-    return new Set(l).size === 3 ? l : null;
-  });
-  const dc = (n: number) => divisors(n).length;
-  const lit = (n: number) => dc(n) % 2 === 1;
-  const lampGap = (n: number) => ng(dc(n), { mistakes: [
-    mi(dc(n) - 2, "Die Kinder 1 und " + n + " schalten auch.", "Auch das Kind mit der Nummer 1 und das Kind mit der Nummer der Lampe selbst zählen als Teiler.", "Zähle auch die 1 und die Zahl selbst als Teiler.", "1 und die Zahl selbst zählen.", "1 und n vergessen", 0),
-    mi(Math.round(dc(n) / 2), "Du hast nur die Hälfte der Teiler.", "Teiler kommen paarweise vor. Du hast nur eins aus jedem Paar gezählt.", "Suche zu jedem Teiler auch den Partner, mit dem er multipliziert n ergibt.", "Teiler kommen paarweise.", "nur die Hälfte", 0),
-    mi(Math.max(0, dc(n) - 1), "Es fehlt ein Teiler.", "Du hast einen Teiler übersehen, wahrscheinlich in der Mitte der Liste.", "Prüfe jede Zahl von 1 bis zur Wurzel und deren Partner noch einmal.", "Ein Teiler fehlt.", "einen vergessen", 0),
-  ] });
-  const step1 = stp(`Es gibt ${fmt(N)} Lampen, alle sind aus. Kind 1 schaltet jede Lampe um. Kind 2 schaltet jede zweite um, Kind 3 jede dritte, und so weiter bis Kind ${fmt(N)}. Wie oft wird jede dieser Lampen geschaltet?`,
-    lamps.map((n) => text(`Lampe ${fmt(n)} wird `, lampGap(n), " Mal geschaltet.")),
-    "Lampe n wird von einem Kind geschaltet, wenn dessen Nummer in n aufgeht. Zähle die Teiler.",
-    `Schreibe für jede Lampe alle Teiler auf. Zum Beispiel für Lampe ${fmt(lamps[0])}.`,
-    `${lamps.map((n) => `Lampe ${n} wird ${dc(n)} Mal geschaltet`).join(". ")}.`,
-    [wl("Teiler suchen", "Lampe n wird von allen Kindern geschaltet, deren Nummer ein Teiler von n ist.", ...lamps.map((n) => `Die Teiler von ${n} sind ${divisors(n).join(", ")}.`)), wl("Anzahl", "Zähle die Teiler jeder Lampe.", ...lamps.map((n) => `Lampe ${n} wird ${dc(n)} Mal geschaltet.`))]);
-  const gaps = lamps.map((n) => text(`Lampe ${fmt(n)} ist am Ende `, selK(["an", "aus"], lit(n) ? 0 : 1, () => ({ message: lit(n) ? "Zähle noch einmal, wie oft sie geschaltet wird." : "Zähle noch einmal, wie oft sie geschaltet wird.", why: `Die Lampe ist anfangs aus. Nach einem Schalten ist sie an, nach zwei Mal wieder aus. Sie wird ${dc(n)} Mal geschaltet.`, next: "Ist die Anzahl der Schaltungen gerade oder ungerade? Was heißt das für die Lampe?", short: `${dc(n)} Mal schalten ergibt ${lit(n) ? "an" : "aus"}.`, row: 1, tag: "gerade/ungerade", rule })), "."));
-  const step2 = stp("Welche dieser Lampen leuchten am Ende, welche sind aus?", gaps,
-    "Die Lampen sind am Anfang aus. Was passiert nach einem Schalten, was nach zwei?",
-    "Bei einer ungeraden Anzahl von Schaltungen ist die Lampe am Ende an, bei einer geraden aus.",
-    lamps.map((n) => `Lampe ${n}: ${lit(n) ? "an" : "aus"}`).join("; ") + ".",
-    [wl("Gerade oder ungerade", "Jede Schaltung wechselt zwischen aus und an. Gerade viele Schaltungen: wieder aus. Ungerade: an."), wl("Ergebnis", "So sieht es für die Lampen aus.", ...lamps.map((n) => `Lampe ${n}: ${dc(n)} Mal, am Ende ${lit(n) ? "an" : "aus"}`))]);
-  const k = Math.floor(Math.sqrt(N));
-  const squares = Array.from({ length: k }, (_, i) => (i + 1) ** 2);
-  const countGap = ng(k, { mistakes: [
-    mi(k - 1, "Eine Lampe fehlt.", "Du hast eine leuchtende Lampe übersehen. Prüfe alle Quadratzahlen bis zum Ende.", "Zähle noch einmal alle Lampen, deren Nummer eine Quadratzahl ist.", "Eine fehlt.", "eine vergessen", 1),
-    mi(k + 1, "Das sind zu viele.", "Du hast eine Lampe gezählt, die nicht leuchtet. Prüfe, ob die Nummer wirklich eine Quadratzahl ist.", "Prüfe jede Lampe, die du gezählt hast.", "Nur Quadratzahlen.", "zu viele", 1),
-    mi(Math.round(N / 2), "Es leuchten nicht die Hälfte.", "Leuchten nur die Lampen mit ungerader Anzahl von Teilern. Das sind viel weniger als die Hälfte.", "Prüfe, welche Zahlen bis " + fmt(N) + " eine ungerade Anzahl von Teilern haben.", "Nur wenige leuchten.", "geschätzt", 1),
-  ].filter((m) => m.value !== k) });
-  const right = "Teiler kommen paarweise vor. Nur bei Quadratzahlen ist ein Teiler sein eigener Partner.";
-  const step3 = stp(`Wie viele der ${fmt(N)} Lampen leuchten am Ende?`, [text("Es leuchten ", countGap, " Lampen.")],
-    "Welche Zahlen haben eine ungerade Anzahl von Teilern? Prüfe die Lampen aus Schritt 1 und 2: Was haben die leuchtenden gemeinsam?",
-    "Welche Nummern haben die leuchtenden Lampen gemeinsam? Schreibe sie untereinander.",
-    `Es leuchten die Lampen ${squares.slice(0, 6).join(", ")}${k > 6 ? " …" : ""}: ${k} Lampen.`,
-    [wl("Muster erkennen", "Die Lampen, die an sind, haben Quadratzahlen als Nummer: 1, 4, 9, 16 und so weiter."), wl("Zählen", `Zähle die Quadratzahlen bis ${fmt(N)}.`, squares.slice(0, 8).join(", ") + (k > 8 ? " …" : ""), `${k} Lampen`)]);
-  const steps = [step1, step2, step3];
-  if (level >= 2) steps.push(stp("Warum leuchten nur Lampen mit Quadratzahlen als Nummer?", [choiceK(rng, right, [
-    { text: "Quadratzahlen haben viele Teiler. Darum wird ihre Lampe am häufigsten geschaltet und bleibt an.", fb: { message: "Auch bei Quadratzahlen schalten viele Kinder.", why: "Auch Quadratzahlen haben mehrere Teiler. Alle diese Kinder schalten die Lampe.", next: "Wie viele Teiler hat zum Beispiel die Zahl 16? Zähle sie.", short: "Mehr als ein Kind schaltet.", row: 1, tag: "nur Kind 1" } },
-    { text: "Quadratzahlen haben immer eine gerade Anzahl von Teilern. Darum bleibt ihre Lampe am Ende an.", fb: { message: "Es ist umgekehrt.", why: "Bei Quadratzahlen ist die Anzahl der Teiler ungerade, bei allen anderen Zahlen gerade.", next: "Zähle die Teiler von 9 und von 10. Welche Zahl hat eine ungerade Anzahl?", short: "Quadratzahlen haben ungerade viele Teiler.", row: 1, tag: "gerade/ungerade vertauscht" } },
-    { text: "Kind 1 schaltet an, und bei Quadratzahlen schaltet kein Kind sie wieder aus.", fb: { message: "Das ist kein Zufall.", why: "Es folgt aus der Art, wie Teiler paarweise auftreten. Bei Quadratzahlen bleibt ein Teiler ohne Partner.", next: "Schreibe die Teiler von 16 als Paare auf. Welcher Teiler hat keinen anderen Partner?", short: "Das folgt aus den Teilerpaaren.", row: 1, tag: "Zufall" } },
-  ])],
-    "Schreibe die Teiler einer Zahl als Paare auf, zum Beispiel für 10 und für 16.",
-    "Bei welchen Zahlen hat ein Teiler keinen anderen Partner?",
-    right,
-    [wl("Teilerpaare", "Zu jedem Teiler d gehört der Partner n : d. Meist sind die beiden verschieden und bilden ein Paar."), wl("Quadratzahlen", "Bei Quadratzahlen ist ein Teiler sein eigener Partner. Darum bleibt eine ungerade Anzahl, und die Lampe leuchtet.")]));
-  return { intro: [text("Die Klasse spielt ein Lampenspiel. Am Anfang sind alle Lampen aus.")], steps };
+  const story = "Alle Lampen sind aus. Kind 1 schaltet jede Lampe um, Kind 2 jede zweite, Kind 3 jede dritte, und so weiter.";
+  const all = (N: number) => Array.from({ length: N }, (_, i) => i + 1);
+  const rightWhy = "Teiler kommen paarweise vor. Nur bei Quadratzahlen ist ein Teiler sein eigener Partner.";
+  const whyStep = (row: string) => stp("Warum haben ausgerechnet diese Zahlen eine ungerade Anzahl von Teilern?",
+    [choiceK(rng, rightWhy, [
+      { text: "Diese Zahlen sind besonders groß und haben darum besonders viele Teiler, so dass am Ende ein Teiler übrig bleibt.", fb: { message: "Die Größe entscheidet nicht.", why: "Auch große andere Zahlen haben eine gerade Anzahl von Teilern.", next: "Zähle die Teiler von 9 und von 10.", short: "Größe ist nicht der Grund.", row: 1, tag: "Größe" } },
+      { text: "Diese Zahlen sind abwechselnd gerade und ungerade, und darum wechselt auch ihre Lampe am Ende nicht mehr zurück.", fb: { message: "Gerade oder ungerade ist nicht der Grund.", why: "Es kommt nur darauf an, wie viele Teiler eine Zahl hat.", next: "Schreibe die Teiler von 16 als Paare auf.", short: "Auf die Teiler kommt es an.", row: 1, tag: "gerade Zahl" } },
+    ])],
+    "Schreibe die Teiler von 16 als Paare auf.",
+    "Bei welchem Teiler ist der Partner er selbst?",
+    rightWhy,
+    [wl("Teilerpaare", "Zu jedem Teiler gehört ein Partner. Zusammen ergeben sie die Zahl.", row), wl("Quadratzahl", "Bei Quadratzahlen ist ein Teiler sein eigener Partner. Darum bleibt eine ungerade Anzahl.")]);
+  const countSteps = (N: number) => {
+    const k = Math.floor(Math.sqrt(N));
+    return stp(`Jetzt sind es ${fmt(N)} Lampen und ${fmt(N)} Kinder. Wie viele Lampen leuchten am Ende?`,
+      [text("Es leuchten ", ng(k, { width: 3, mistakes: [
+        mi(k - 1, "Eine Lampe fehlt.", "Prüfe, ob du alle bis zum Ende hast.", "Schreibe die leuchtenden Nummern auf.", "Eine fehlt.", "vergessen"),
+        mi(k + 1, "Das ist eine zu viel.", "Die nächste passende Nummer liegt schon hinter dem Ende.", "Prüfe die letzte Nummer.", "Zu groß.", "zu viel"),
+        mi(Math.round(N / 2), "So viele leuchten nicht.", "Eine gerade Anzahl von Teilern ist viel häufiger.", "Welche Nummern waren vorhin an?", "Nur wenige.", "geschätzt"),
+      ] }), " Lampen.")],
+      "Welche Nummern waren vorhin an? Was haben sie gemeinsam?",
+      "Die Nummern 1, 4, 9 haben etwas gemeinsam. Suche alle bis zum Ende.",
+      `Es leuchten ${k} Lampen.`,
+      [wl("Muster", "Es leuchten die Quadratzahlen.", "1 · 1 = 1, 2 · 2 = 4, 3 · 3 = 9"), wl("Zählen", `Die größte Quadratzahl bis ${fmt(N)} gehört zur Zahl ${k}.`, `${k} · ${k} = ${k * k}`)]);
+  };
+  const finalStep = (lead: string, N: number) => {
+    const final = all(N).filter((n) => lit(n));
+    return stp(`${lead} Welche Lampen leuchten am Ende? Färbe sie.`,
+      [lampGrid(N, { answer: final.length, exact: final.map(cellOf) })],
+      "Eine Lampe wird nur von den Kindern geschaltet, deren Nummer in ihre Nummer passt.",
+      "Zähle für jede Lampe die Teiler. Ungerade viele: Sie leuchtet.",
+      `Es leuchten ${final.join(", ")}.`,
+      [wl("Teiler zählen", "Ungerade viele Teiler heißt an.", ...final.map((n) => `Die Teiler von ${n} sind ${divisors(n).join(", ")}.`)), wl("Muster", "Es sind genau die Quadratzahlen.")]);
+  };
+  if (level === 1) {
+    const N = pick(rng, [15, 20]);
+    const kids = pick(rng, [3, 4]);
+    const early = all(N).filter((n) => lit(n, kids));
+    const step1 = stp(`Erst einmal sind nur die Kinder 1 bis ${kids} dran. Färbe alle Lampen, die danach leuchten.`,
+      [lampGrid(N, { answer: early.length, exact: early.map(cellOf) })],
+      "Gehe Kind für Kind vor. Jedes Mal wechselt eine Lampe.",
+      "Kind 1 macht alle an. Kind 2 schaltet jede zweite wieder aus. Dann weiter.",
+      `Es leuchten ${early.join(", ")}.`,
+      [wl("Kind für Kind", "Schalte der Reihe nach um."), wl("Ergebnis", "Diese Lampen sind jetzt an.", early.join(", "))]);
+    const step2 = finalStep(`Nun machen alle ${N} Kinder mit.`, N);
+    const M = pick(rng, [50, 100, 150, 200, 300]);
+    return { intro: [text(story)], steps: [step1, step2, countSteps(M)] };
+  }
+  if (level === 2) {
+    const N = pick(rng, [100, 200, 400, 500]);
+    const step0 = guessStep(`Es gibt ${fmt(N)} Lampen und ${fmt(N)} Kinder. Was schätzt du: Wie viele Lampen leuchten am Ende?`, [],
+      ["ungefähr die Hälfte", "ungefähr ein Drittel", "nur ganz wenige"], 2);
+    const sq = pick(rng, [9, 16, 25, 36]);
+    const other = pick(rng, [12, 18, 20, 24, 30].filter((x) => x !== sq));
+    const prime = pick(rng, [7, 11, 13, 17]);
+    const lamps = shuffle(rng, [sq, other, prime]);
+    const dc = (n: number) => divisors(n).length;
+    const lampStep = stp("Untersuche drei Lampen. Wie oft wird jede geschaltet?",
+      lamps.map((n) => text(`Lampe ${n} wird `, ng(dc(n), { mistakes: [
+        mi(dc(n) - 2, "Kind 1 und das Kind mit der Lampennummer fehlen.", "Jede Zahl ist durch eins und durch sich selbst teilbar.", "Zähle beide dazu.", "Eins und die Zahl zählen.", "Ränder vergessen"),
+        mi(dc(n) - 1, "Ein Teiler fehlt.", "Du hast einen Teiler übersehen.", "Suche die Teiler als Paare.", "Ein Teiler fehlt.", "vergessen"),
+      ] }), " Mal geschaltet.")),
+      "Lampe n wird von allen Kindern geschaltet, deren Nummer in n passt.",
+      "Schreibe alle Teiler der Lampennummer auf.",
+      lamps.map((n) => `Lampe ${n} wird ${dc(n)}-mal geschaltet.`).join(" "),
+      [wl("Teiler suchen", "Jeder Teiler ist ein Kind, das schaltet.", ...lamps.map((n) => `Die Teiler von ${n} sind ${divisors(n).join(", ")}.`)), wl("Anzahl", "Ungerade viele bedeutet an.", ...lamps.map((n) => `Lampe ${n} ist ${lit(n) ? "an" : "aus"}.`))]);
+    const small = finalStep("Probiere es klein: 20 Lampen und 20 Kinder.", 20);
+    return { intro: [text(story)], steps: [step0, lampStep, small, countSteps(N), whyStep("16 = 1 · 16 = 2 · 8 = 4 · 4")] };
+  }
+  const k = randInt(rng, 11, 18);
+  const lo = pick(rng, [100, 150, 200]), hi = lo + pick(rng, [150, 200, 250, 300]);
+  const between = all(hi).filter((x) => x >= lo && lit(x));
+  const step1 = stp(`Es gibt sehr viele Lampen und Kinder. Welche Nummer hat die ${k}. Lampe, die am Ende leuchtet?`,
+    [text(`Es ist Lampe `, ng(k * k, { width: 4, mistakes: [
+      mi((k - 1) * (k - 1), "Das ist eine Lampe davor.", "Du hast eine Lampe zu früh aufgehört.", "Zähle die leuchtenden Lampen durch.", "Eine weiter.", "verzählt"),
+      mi((k + 1) * (k + 1), "Das ist eine Lampe danach.", "Du bist eine zu weit gegangen.", "Zähle die leuchtenden Lampen durch.", "Eine zurück.", "verzählt"),
+      mi(2 * k, "Verdoppeln hilft nicht.", "Die leuchtenden Nummern wachsen immer schneller.", "Schreibe die ersten vier leuchtenden auf.", "Muster prüfen.", "verdoppelt"),
+    ] }), ".")],
+    "Welche Nummern haben eine ungerade Anzahl von Teilern? Probiere kleine Zahlen.",
+    "Schreibe die leuchtenden Lampen unter den ersten zehn auf.",
+    `${k} · ${k} = ${k * k}.`,
+    [wl("Muster", "Leuchtende Nummern sind 1, 4, 9, 16: die Quadratzahlen."), wl("Die gesuchte", `Die ${k}. Quadratzahl.`, `${k} · ${k} = ${k * k}`)]);
+  const step2 = stp(`Wie viele Lampen mit Nummern von ${lo} bis ${hi} leuchten?`,
+    [text("Es leuchten ", ng(between.length, { width: 3, mistakes: [
+      mi(between.length - 1, "Eine fehlt.", "Prüfe den Anfang und das Ende.", "Schreibe die Quadratzahlen im Bereich auf.", "Eine fehlt.", "vergessen"),
+      mi(between.length + 1, "Eine ist zu viel.", "Eine deiner Zahlen liegt außerhalb.", "Prüfe den Anfang und das Ende.", "Außerhalb.", "zu viel"),
+      mi(Math.floor(Math.sqrt(hi)), "Das sind alle bis zum Ende.", "Die Lampen vor dem Bereich gehören nicht dazu.", "Ziehe die früheren ab.", "Erst ab dem Anfang.", "alle"),
+    ] }), " Lampen.")],
+    "Welche Quadratzahlen liegen in diesem Bereich?",
+    "Suche die erste und die letzte Quadratzahl im Bereich.",
+    `Es sind ${between.length}: ${between.join(", ")}.`,
+    [wl("Erste und letzte", `Die erste ist ${between[0]}, die letzte ${between[between.length - 1]}.`), wl("Zählen", "Das sind alle dazwischen.", between.join(", "))]);
+  return { intro: [text(story)], steps: [step1, step2, whyStep("36 = 1 · 36 = 2 · 18 = 3 · 12 = 4 · 9 = 6 · 6")] };
 }
 
 // ===========================================================================
 // knobel-teil-zwei-regeln: Zwei Regeln, derselbe Anfang
 
+const genitive = (name: string) => (/[sxz]$/.test(name) ? `${name}’` : `${name}s`);
+
 function zweiRegeln(level: Level, rng: Rng): Draft {
-  const r = level === 1 ? 2 : pick(rng, [2, 3, 4]);
-  const a = randInt(rng, 1, 5);
+  // Stufe 2 nur mit Verdoppeln: dann ist jede gesuchte Zahl in beiden Folgen nach höchstens 12 Zahlen erreicht oder überholt.
+  const r = level === 1 ? pick(rng, [2, 3]) : level === 2 ? 2 : pick(rng, [2, 3, 4]);
+  const a = level === 1 ? randInt(rng, 1, 6) : randInt(rng, 1, level === 2 ? 9 : 5);
   const [nameA, nameB] = sample(rng, NAMES, 2);
-  const g = (k: number) => a * r ** k;
-  const d1 = a * (r - 1), d2 = a * r * (r - 1);
-  const e = d2 - d1;
-  const q = [a, g(1), g(2)];
-  const seqB = [a, g(1), g(2)];
+  const d1 = a * (r - 1), d2 = a * r * (r - 1), e = d2 - d1;
+  const seqA = Array.from({ length: 12 }, (_, i) => a * r ** i);
+  const seqB = [a, a * r, a * r * r];
   let diff = d2;
-  for (let i = 0; i < 4; i++) { diff += e; seqB.push(seqB[seqB.length - 1] + diff); }
-  const seqA = Array.from({ length: 7 }, (_, i) => g(i));
-  const rule = "Mit den ersten drei Zahlen ist nicht festgelegt, wie es weitergeht. Zwei verschiedene Regeln können denselben Anfang haben.";
+  while (seqB.length < 12) { diff += e; seqB.push(seqB[seqB.length - 1] + diff); }
+  const q = seqA.slice(0, 3);
+  const rule = "Mit den ersten Zahlen ist nicht festgelegt, wie es weitergeht. Zwei Regeln können denselben Anfang haben.";
   const mi = (v: number, message: string, why: string, next: string, short: string, tag: string, row = 0) => mk(v, { message, why, next, short, tag, row, rule });
-  const ruleA = `${nameA} sagt: Jede Zahl ist das ${r === 2 ? "Doppelte" : r === 3 ? "Dreifache" : "Vierfache"} der Zahl davor.`;
-  const ruleB = `${nameB} sagt: Von Zahl zu Zahl wird der Unterschied zur Zahl davor immer um ${fmt(e)} größer.`;
-  const start = `Die Folge beginnt mit ${q.map(fmt).join(", ")}.`;
-  const askCount = level === 1 ? 1 : level === 2 ? 2 : 3;
-  const gapsA = Array.from({ length: askCount }, (_, i) => text(`Bei ${nameA} ist die ${4 + i}. Zahl `, ng(seqA[3 + i], { width: 5, mistakes: [
-    mi(seqB[3 + i], `Das passt zu ${nameB}.`, `Du hast die Regel von ${nameB} benutzt. ${nameA} multipliziert.`, `Lies die Regel von ${nameA} noch einmal. Was macht sie mit der Zahl davor?`, `Das ist ${nameB}s Folge.`, "Regeln vertauscht", 0),
-    mi(seqA[2 + i] + d1 * (i + 1), "So wächst die Folge nicht.", "Du hast immer um denselben Betrag addiert. Die Regel sagt etwas anderes.", "Rechne die nächste Zahl mit der Regel aus, nicht mit dem Unterschied der ersten beiden Zahlen.", "Nicht um denselben Betrag.", "gleichmäßig addiert", 0),
-  ] }), "."));
-  const gapsB = Array.from({ length: askCount }, (_, i) => text(`Bei ${nameB} ist die ${4 + i}. Zahl `, ng(seqB[3 + i], { width: 5, mistakes: [
-    mi(seqA[3 + i], `Das passt zu ${nameA}.`, `Du hast die Regel von ${nameA} benutzt. ${nameB} rechnet mit Unterschieden.`, `Lies die Regel von ${nameB} noch einmal. Wie ändert sich der Unterschied?`, `Das ist ${nameA}s Folge.`, "Regeln vertauscht", 1),
-    mi(seqB[2 + i] + (seqB[2 + i] - seqB[1 + i]), "Der Unterschied wird größer.", "Du hast den Unterschied nicht größer gemacht. Er wächst bei jedem Schritt.", `Der Unterschied zur Zahl davor wird bei jedem Schritt um ${fmt(e)} größer.`, "Der Unterschied wächst.", "Unterschied gleich", 1),
-  ] }), "."));
-  const right = "Drei Zahlen legen eine Folge nicht fest, denn zwei Regeln können denselben Anfang haben.";
-  const step1 = stp(`${start} ${ruleA} Wie geht es bei ${nameA} weiter?`, gapsA,
-    `Berechne die nächste Zahl nach der Regel von ${nameA}. Was machst du mit der Zahl davor?`,
-    `Die letzte Zahl am Anfang ist ${fmt(g(2))}. Wende die Regel auf sie an.`,
-    `Bei ${nameA}: ${seqA.slice(3, 3 + askCount).map(fmt).join(", ")}.`,
-    [wl("Regel anwenden", `${nameA} nimmt jedes Mal die Zahl davor mal ${fmt(r)}.`, ...seqA.slice(3, 3 + askCount).map((v, i) => `${fmt(seqA[2 + i])} · ${fmt(r)} = ${fmt(v)}`)), wl("Ergebnis", `Die Folge von ${nameA} lautet ${seqA.slice(0, 3 + askCount).map(fmt).join(", ")}.`)]);
-  const step2 = stp(`${ruleB} Wie geht es bei ${nameB} weiter?`, gapsB,
-    `Wie groß ist der Unterschied zwischen den letzten beiden Zahlen? Wie groß ist er in der nächsten Zeile?`,
-    `Die Unterschiede der ersten Zahlen sind ${fmt(d1)} und ${fmt(d2)}. Wie ändert sich der Unterschied?`,
-    `Bei ${nameB}: ${seqB.slice(3, 3 + askCount).map(fmt).join(", ")}.`,
-    [wl("Unterschiede", `Die Unterschiede sind ${fmt(d1)} und ${fmt(d2)}. Jeder neue Unterschied ist um ${fmt(e)} größer.`, `${fmt(d2)} + ${fmt(e)} = ${fmt(d2 + e)}`), wl("Zahlen berechnen", "Addiere den neuen Unterschied zur letzten Zahl.", ...seqB.slice(3, 3 + askCount).map((v, i) => `${fmt(seqB[2 + i])} + ${fmt(seqB[2 + i] === g(2) ? d2 + e : v - seqB[2 + i])} = ${fmt(v)}`))]);
-  const gapDiff = Math.abs(seqA[3] - seqB[3]);
-  const stepDiff = stp("Vergleiche die 4. Zahlen der beiden Folgen.", [text("Die 4. Zahlen unterscheiden sich um ", ng(gapDiff, { width: 5, mistakes: [
-    mi(seqA[3] + seqB[3], "Du sollst den Unterschied finden.", "Du hast die beiden Zahlen addiert. Der Unterschied ist das Ergebnis einer Subtraktion.", "Ziehe die kleinere Zahl von der größeren ab.", "Nicht addieren.", "addiert", 1),
-    mi(seqA[3], `Das ist die 4. Zahl von ${nameA}.`, `Du hast nur die Zahl von ${nameA} genannt. Gesucht ist der Unterschied der beiden Zahlen.`, "Ziehe die kleinere Zahl von der größeren ab.", "Das ist eine der beiden Zahlen.", "eine Zahl genannt", 1),
-  ].filter((x) => x.value !== gapDiff) }), "."),],
-    "Schreibe die 4. Zahl von beiden Folgen auf. Welche ist größer?",
-    "Der Unterschied ist die größere Zahl minus die kleinere Zahl.",
-    `${nameA}: ${fmt(seqA[3])}, ${nameB}: ${fmt(seqB[3])}.`,
-    [wl("Beide Zahlen", `${nameA} hat ${fmt(seqA[3])}. ${nameB} hat ${fmt(seqB[3])}.`), wl("Unterschied", "Ziehe die kleinere Zahl von der größeren ab.", `${fmt(Math.max(seqA[3], seqB[3]))} − ${fmt(Math.min(seqA[3], seqB[3]))} = ${fmt(gapDiff)}`)]);
-  const step3 = stp("Was zeigt dieses Beispiel?", [choiceK(rng, right, [
-    { text: `Eine der beiden Regeln ist falsch, denn zu drei Zahlen gibt es genau eine richtige Regel.`, fb: { message: "Beide Regeln erzeugen den Anfang richtig.", why: `Beide Regeln ergeben den Anfang ${q.map(fmt).join(", ")}. Sie unterscheiden sich erst danach.`, next: "Prüfe, ob beide Regeln die ersten drei Zahlen ergeben.", short: "Beide Regeln stimmen mit dem Anfang überein.", row: 1, tag: "eine Regel angenommen" } },
-    { text: "Es kommt nur auf die ersten beiden Zahlen an, die dritte Zahl ändert nichts.", fb: { message: "Auch die dritte Zahl legt nicht alles fest.", why: "Mit nur wenigen Zahlen bleiben immer mehrere Regeln übrig, die dazu passen.", next: "Prüfe: Gibt es eine zweite Regel, die mit den ersten drei Zahlen übereinstimmt?", short: "Wenige Zahlen legen die Folge nicht fest.", row: 1, tag: "zu wenig Zahlen" } },
-    { text: `Beide Regeln sind falsch, denn nach dem gemeinsamen Anfang liefern sie verschiedene Zahlen.`, fb: { message: "Eine Regel ist nicht falsch, nur weil sie später etwas anderes liefert.", why: `Beide Regeln erzeugen den Anfang ${q.map(fmt).join(", ")} richtig. Danach gehen sie verschiedene Wege, aber falsch ist keine.`, next: "Prüfe die erste Regel und die zweite an den ersten drei Zahlen.", short: "Beide Regeln sind erlaubt.", row: 1, tag: "Regel abgelehnt" } },
-  ])],
-    "Vergleiche die beiden Folgen. Wo unterscheiden sie sich zum ersten Mal?",
-    "Haben beide Regeln denselben Anfang? Und wie geht es danach weiter?",
-    right,
-    [wl("Beide Folgen vergleichen", `Anfang bei beiden: ${q.map(fmt).join(", ")}.`, `${nameA}: ${seqA.slice(0, 5).map(fmt).join(", ")}`, `${nameB}: ${seqB.slice(0, 5).map(fmt).join(", ")}`), wl("Folgerung", "Wenige Zahlen reichen nicht, um eine Folge festzulegen. Man braucht die Regel.")]);
-  const steps = level === 3 ? [step1, step2, step3] : [step1, step2, stepDiff];
-  void shuffle; void selK;
-  return { intro: [text(`${nameA} und ${nameB} setzen dieselbe Zahlenfolge fort, aber mit verschiedenen Regeln.`)], steps };
+  const table4: Content = { t: "table", head: [["Kind"], ["1."], ["2."], ["3."], ["4."]], rows: [[[nameA], [fmt(seqA[0])], [fmt(seqA[1])], [fmt(seqA[2])], [fmt(seqA[3])]], [[nameB], [fmt(seqB[0])], [fmt(seqB[1])], [fmt(seqB[2])], [fmt(seqB[3])]]] };
+  const step0 = guessStep(`Beide beginnen mit ${q.map(fmt).join(", ")}. ${nameA} schreibt als nächste Zahl ${fmt(seqA[3])}, ${nameB} schreibt ${fmt(seqB[3])}. Wer hat recht?`,
+    [table4], [`Nur ${nameA}`, `Nur ${nameB}`, "Beide können recht haben"], 2);
+  const idx = level === 3 ? [4, 5] : [4];
+  const stepB = stp(`${nameB} hat eine Regel. Finde sie und schreibe ${genitive(nameB)} nächste ${idx.length === 1 ? "Zahl" : "Zahlen"} auf.`,
+    [table4, ...idx.map((i) => text(`Die ${i + 1}. Zahl von ${nameB} ist `, ng(seqB[i], { width: 6, mistakes: [
+      mi(seqA[i], `Das passt zu ${nameA}.`, `Du hast die Regel von ${nameA} benutzt. ${nameB} geht anders vor.`, "Schau auf die Unterschiede zwischen den Zahlen.", `Nicht ${genitive(nameA)} Regel.`, "Regeln vertauscht"),
+      mi(seqB[i - 1] + (seqB[i - 1] - seqB[i - 2]), "Der Unterschied bleibt nicht gleich.", "Die Unterschiede wachsen von Schritt zu Schritt.", "Rechne die Unterschiede aus und schau, wie sie wachsen.", "Der Unterschied wächst.", "Unterschied gleich"),
+    ] }), "."))],
+    `Schreibe die Unterschiede zwischen ${genitive(nameB)} Nachbarzahlen auf.`,
+    "Wie ändern sich die Unterschiede? Setze das fort.",
+    `${idx.map((i) => fmt(seqB[i])).join(", ")}.`,
+    [wl("Unterschiede", "Von Zahl zu Zahl wachsen die Unterschiede immer um dasselbe.", `${fmt(seqB[1] - seqB[0])}, ${fmt(seqB[2] - seqB[1])}, ${fmt(seqB[3] - seqB[2])}`), wl("Weiter", `${nameB} addiert den nächsten Unterschied.`, ...idx.map((i) => `${fmt(seqB[i - 1])} + ${fmt(seqB[i] - seqB[i - 1])} = ${fmt(seqB[i])}`))]);
+  const stepA = stp(`Und wie geht es bei ${nameA} weiter?`,
+    idx.map((i) => text(`Die ${i + 1}. Zahl von ${nameA} ist `, ng(seqA[i], { width: 6, mistakes: [
+      mi(seqB[i], `Das passt zu ${nameB}.`, `Du hast ${genitive(nameB)} Regel benutzt.`, `Schau bei ${nameA}: Was passiert von Zahl zu Zahl?`, `Nicht ${genitive(nameB)} Regel.`, "Regeln vertauscht"),
+      mi(seqA[i - 1] + (seqA[i - 1] - seqA[i - 2]), "So wächst die Folge nicht.", "Sie wird nicht immer um denselben Betrag größer.", "Vergleiche jede Zahl mit ihrer Vorgängerin beim Malnehmen.", "Malnehmen statt addieren.", "addiert"),
+    ] }), ".")),
+    `Womit muss ${nameA} jede Zahl malnehmen?`,
+    "Teile die zweite Zahl durch die erste. Stimmt das auch danach?",
+    idx.map((i) => fmt(seqA[i])).join(", ") + ".",
+    [wl("Regel erkennen", `${nameA} nimmt jedes Mal dieselbe Zahl mal.`, `${fmt(seqA[1])} : ${fmt(seqA[0])} = ${r}`), wl("Weiter", "Wende die Regel an.", ...idx.map((i) => `${fmt(seqA[i - 1])} · ${r} = ${fmt(seqA[i])}`))]);
+  if (level === 1) {
+    const g = seqA[4] - seqB[4];
+    const stepD = stp("Wie weit liegen die fünften Zahlen auseinander?",
+      [text("Sie unterscheiden sich um ", ng(g, { width: 5, mistakes: [
+        mi(seqA[3] - seqB[3], "Das ist der Unterschied der vierten Zahlen.", "Gesucht sind die fünften Zahlen.", "Nimm die beiden letzten Zahlen.", "Fünfte Zahlen.", "vierte genommen"),
+        mi(seqA[4] + seqB[4], "Addiert statt verglichen.", "Der Unterschied ist das Ergebnis einer Subtraktion.", "Ziehe die kleinere Zahl ab.", "Abziehen.", "addiert"),
+      ] }), ".")],
+      "Ziehe die kleinere Zahl von der größeren ab.",
+      "Nimm die beiden fünften Zahlen aus deinen Antworten.",
+      `${fmt(seqA[4])} − ${fmt(seqB[4])} = ${fmt(g)}.`,
+      [wl("Fünfte Zahlen", `${nameA} hat ${fmt(seqA[4])}, ${nameB} hat ${fmt(seqB[4])}.`), wl("Unterschied", "Gleicher Anfang, und doch wachsen die Folgen auseinander.", `${fmt(seqA[4])} − ${fmt(seqB[4])} = ${fmt(g)}`)]);
+    return { intro: [text("Zwei Kinder setzen dieselbe Zahlenfolge fort.")], steps: [step0, stepB, stepA, stepD] };
+  }
+  if (level === 2) {
+    // beide Folgen weit genug rechnen, damit jede gesuchte Zahl nur bei einem Kind vorkommt
+    const longB = [...seqB];
+    const longA = [...seqA];
+    const pickPlace = (own: number[], other: number[], places: number[]) => pick(rng, places.filter((p) => !other.includes(own[p - 1])));
+    const pa = pickPlace(longA, longB, [6, 7]);
+    const pb = pickPlace(longB, longA, [7, 8, 9]);
+    const targets = shuffle(rng, [{ who: 0, place: pa, value: longA[pa - 1] }, { who: 1, place: pb, value: longB[pb - 1] }]);
+    const find = stp("Wer schreibt diese Zahlen irgendwann auf? Und als wievielte Zahl?",
+      targets.map((t) => text(`Die Zahl ${fmt(t.value)} schreibt `, selK([nameA, nameB], t.who, () => ({
+        message: "Bei diesem Kind kommt die Zahl nicht vor.", why: "Die Zahl wird übersprungen.", next: "Rechne beide Folgen weiter, bis sie an der Zahl vorbei sind.",
+        short: "Beide Folgen weiterrechnen.", row: 0, tag: "falsches Kind", rule,
+      })), " als ", ng(t.place, { width: 3, mistakes: [
+        mi(t.place - 1, "Eine Stelle zu früh.", "Die erste Zahl zählt als Stelle 1.", "Zähle die Zahlen von Anfang an durch.", "Von 1 an zählen.", "zu früh"),
+        mi(t.place + 1, "Eine Stelle zu spät.", "Du hast eine Zahl zu viel gezählt.", "Zähle die Zahlen von Anfang an durch.", "Von 1 an zählen.", "zu spät"),
+      ] }), ". Zahl.")),
+      "Rechne beide Folgen weiter. Schreibe über jede Zahl ihre Stelle.",
+      `Wie geht es bei ${nameA} weiter, wie bei ${nameB}? Höre auf, wenn du an der Zahl vorbei bist.`,
+      targets.map((t) => `Die Zahl ${fmt(t.value)} schreibt ${[nameA, nameB][t.who]} als ${t.place}. Zahl.`).join(" "),
+      [wl(nameA, "Jedes Mal mal dieselbe Zahl.", longA.slice(0, pa).map(fmt).join(", ")), wl(nameB, "Die Unterschiede wachsen gleichmäßig.", longB.slice(0, pb).map(fmt).join(", "))]);
+    return { intro: [text("Zwei Kinder setzen dieselbe Zahlenfolge fort.")], steps: [step0, stepB, stepA, find] };
+  }
+  const limit = pick(rng, [100, 200, 500, 1000]);
+  const place = seqA.findIndex((v, i) => v - seqB[i] > limit) + 1;
+  const stepL = stp(`Ab der wievielten Zahl liegt ${nameA} um mehr als ${fmt(limit)} über ${nameB}?`,
+    [text("Ab der ", ng(place, { width: 3, mistakes: [
+      mi(place - 1, "Dort ist der Abstand noch zu klein.", "An dieser Stelle ist die Grenze noch nicht überschritten.", "Rechne beide Folgen eine Zahl weiter.", "Noch nicht.", "zu früh"),
+      mi(place + 1, "Schon vorher ist es so weit.", "Prüfe auch die Stelle davor.", "Vergleiche die Stelle davor.", "Schon früher.", "zu spät"),
+    ] }), ". Zahl.")],
+    "Rechne beide Folgen weiter und vergleiche Zahl für Zahl.",
+    "Lege eine Tabelle an: Zahl von beiden und der Unterschied.",
+    `Ab der ${place}. Zahl.`,
+    [wl("Beide weiterrechnen", "Vergleiche Stelle für Stelle.", ...seqA.slice(3, place).map((v, i) => `${fmt(v)} − ${fmt(seqB[i + 3])} = ${fmt(v - seqB[i + 3])}`)), wl("Ergebnis", `Zum ersten Mal mehr als ${fmt(limit)} ist es bei der ${place}. Zahl.`)]);
+  return { intro: [text("Zwei Kinder setzen dieselbe Zahlenfolge fort. Erst sieht alles ähnlich aus.")], steps: [step0, stepB, stepA, stepL] };
 }
 
 export const knobelK5Kap6Blocks: BlockDef[] = [

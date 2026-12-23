@@ -3,17 +3,19 @@
 // Termfeld in Linearfaktorform, Auswahl je Zeile mit gezielter Rückmeldung, Tabellen mit Lücken.
 // Die Eigenschaften-Kombinationen (knobel-k11-kombi) stecken in util-knobel-k11-ganzrational.ts.
 
-import type { BlockDef, Level, Rng } from "../types";
-import { type Combo, comboExample, comboText, comboVerdict, pickCombos, REASON_TEXT, type Rule } from "./util-knobel-k11-ganzrational";
-import { block, type Draft, fmt, line, mr, num, pick, pickOne, randInt, retry, S, shuffle, tab, text, wl } from "./util-knobel-k11";
+import type { BlockDef, Content, Level, Rng, Step } from "../types";
+import { type Combo, comboExample, comboExampleParts, comboText, comboVerdict, pickCombos, REASON_TEXT, type Rule, symmetry, violations } from "./util-knobel-k11-ganzrational";
+import { block, type Draft, fmt, line, mr, num, pick, pickMany, pickOne, randInt, retry, S, shuffle, tab, text, wl } from "./util-knobel-k11";
 import { sel } from "./util-k8-k4";
-import { at, fromRoots, mul, polyTex, trim, type Poly } from "./util-k11-poly";
-import { factorsInput, lf, tf } from "./util-k11-k3b";
+import { add, at, fromRoots, mul, polyFn, polyTex, shiftX, sub, trim, type Poly } from "./util-k11-poly";
+import { factorsInput, lf, polyCoord, polyWin, tf } from "./util-k11-k3b";
 
 const nz = (rng: Rng, lo: number, hi: number, not: number[] = []): number => retry(() => { const v = randInt(rng, lo, hi); return v === 0 || not.includes(v) ? null : v; });
 const sortAsc = (v: number[]) => [...v].sort((x, y) => x - y);
 const fmtP = (v: number) => (v < 0 ? `(${fmt(v)})` : fmt(v));
 const aTxt = (a: number) => (a === 1 ? "" : a === -1 ? "−" : fmt(a));
+/** Faktor vor x in TeX und Funktionstermen: 1 → "", −1 → "-" */
+const coefX = (a: number) => (a === 1 ? "" : a === -1 ? "-" : String(a));
 
 // ===========================================================================
 // knobel-k11-faktor: Faktor gesucht
@@ -51,7 +53,7 @@ function faktorDrei(rng: Rng): Draft {
     "Prüfe die Kandidaten einzeln: Setze x = 0 und c ein und rechne f(0) aus.",
     [
       wl("Nur dreifach verschieden", `Der Faktor (x − c) bringt die Nullstelle c mit. Damit es bei drei verschiedenen Nullstellen bleibt, muss c schon eine davon sein, also c ∈ {${rsTxt}}.`, undefined, [`c ∈ {${rsTxt}}`]),
-      wl("Wert bei x = 0", `Für jede Möglichkeit rechnest du f(0) aus. Es muss mindestens ${fmt(T)} sein.`, undefined, sorted.map((r) => `c = ${fmt(r)}: f(0) = ${fmt(Q * r)}${Q * r >= T ? " ≥ " + fmt(T) : " < " + fmt(T)}`)),
+      wl("Wert bei x = 0", `Für jede Möglichkeit rechnest du f(0) aus. Es muss mindestens ${fmt(T)} sein.`, undefined, sorted.map((r) => `c = ${fmt(r)} ergibt f(0) = ${fmt(Q * r)}${Q * r >= T ? " ≥ " + fmt(T) : " < " + fmt(T)}`)),
     ],
   );
   const roots4 = [...rs, best];
@@ -64,73 +66,66 @@ function faktorDrei(rng: Rng): Draft {
     [text("f(x) = ", tf(factorsInput(roots4, 1), { form: "linear-factors", mistakes: ms2 }))],
     "Aus jeder Nullstelle r wird die Klammer (x − r). Achte auf das Vorzeichen.",
     "Das gewählte c ist schon eine der drei Nullstellen. Ihre Klammer kommt deshalb zweimal vor, geschrieben mit Hochzahl.",
-    [wl("Produkt aufschreiben", `Bei c = ${fmt(best)} hat f den größten Wert bei x = 0. Die Nullstelle ${fmt(best)} ist dann doppelt.`, undefined, [`f(x) = ${factorsText2(roots4, 1)}`])],
+    [{ ...wl("Produkt aufschreiben", `Bei c = ${fmt(best)} hat f den größten Wert bei x = 0. Die Nullstelle ${fmt(best)} ist dann doppelt und der Graph berührt dort nur.`, undefined, [`f(x) = ${factorsText2(roots4, 1)}`]), show: [polyCoord([fromRoots(roots4, 1)], polyWin([fromRoots(roots4, 1)], Math.min(...rs) - 1, Math.max(...rs) + 1, 40), ["f"])] }],
   );
   return { steps: [s1, s2] };
 }
 
 // ---------------------------------------------------------------------------
-// Stufe 1/2: gleiche Nullstellen, verschiedene Funktionen (mehrere Lösungen)
+// Stufe 1/2: Bildrätsel. Nullstellen am Graphen ablesen, der versteckte Punkt verrät die Zahl vor den Klammern.
 
-function faktorZwei(level: Level, rng: Rng): Draft {
+function bildraetsel(level: Level, rng: Rng): Draft {
   const res = retry(() => {
+    let sicht: number[];
     let roots: number[];
-    if (level === 1) roots = [nz(rng, -4, 4), nz(rng, -4, 4), nz(rng, -4, 4)];
-    else { const r = nz(rng, -3, 3), t = nz(rng, -4, 4, [r]); roots = [r, r, t]; }
-    const distinct = new Set(roots).size;
-    if (level === 1 && distinct < 3) return null;
-    const P = at(fromRoots(roots, 1), 0);
-    return Math.abs(P) >= 2 && Math.abs(P) <= 36 ? { roots, P } : null;
+    const h = pick(rng, [-8, -7, -6, -5, 5, 6, 7, 8]); // versteckte Nullstelle, nicht im Bild
+    if (level === 1) {
+      sicht = [nz(rng, -3, 3), nz(rng, -3, 3)];
+      if (sicht[0] === sicht[1]) return null;
+      roots = [...sicht, h];
+    } else {
+      const r = nz(rng, -3, 3), t = nz(rng, -3, 3, [r]);
+      sicht = [r, r, t];
+      roots = [...sicht, h];
+    }
+    const a = pick(rng, level === 1 ? [0.5, -0.5, 0.25, -0.25, 1, -1] : [0.25, -0.25, 0.5, -0.5]);
+    const poly = fromRoots(roots, a);
+    const y0 = at(poly, 0);
+    const lo = Math.min(0, ...sicht) - 1, hi = Math.max(0, ...sicht) + 1;
+    if (h >= lo - 1 && h <= hi + 1) return null;
+    const qs = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).filter((q) => q !== 0 && !roots.includes(q) && Number.isInteger(at(poly, q) * 2) && Math.abs(at(poly, q)) <= 30);
+    if (!qs.length) return null;
+    const q = pick(rng, qs);
+    let top = 0;
+    for (let x = lo; x <= hi; x += 0.25) top = Math.max(top, Math.abs(at(poly, x)));
+    return Number.isInteger(y0 * 2) && top <= 36 && top >= 2 && Math.abs(y0) >= 1 && Math.abs(y0) <= 30 ? { roots: sortAsc(roots), sicht, a, poly, y0, lo, hi, h, q } : null;
   });
-  const { roots, P } = res;
-  const k = pick(rng, [2, 3]);
-  const N = Math.abs(P) * k;
-  const M = Math.abs(P) * (k + 2);
-  const sorted = sortAsc(roots);
-  const fac = factorsText2(sorted, 1);
-  const facTex = (() => {
-    const counts = new Map<number, number>();
-    for (const r of sorted) counts.set(r, (counts.get(r) ?? 0) + 1);
-    return [...counts.entries()].map(([r, n]) => `(x${r < 0 ? "+" : "-"}${Math.abs(r)})${n > 1 ? `^{${n}}` : ""}`).join("");
-  })();
-  const cond = `x * ${P < 0 ? `(${P})` : P} >= ${N} and x * ${P < 0 ? `(${P})` : P} <= ${M}`;
-  const exA = P > 0 ? k : -k;
-  const exB = P > 0 ? k + 1 + randInt(rng, 0, 1) : -(k + 1 + randInt(rng, 0, 1));
+  const { roots, sicht, a, poly, y0, lo, hi, h, q } = res;
+  const win = polyWin([poly], lo, hi, 40);
+  const bild = polyCoord([poly], win, ["f"]);
+  const yq = at(poly, q);
+  const graph: Content = { ...bild, points: [{ at: [0, y0], label: "P", place: "ne" }, { at: [q, yq], label: "Q", place: "ne" }] };
+  const grad = level === 1 ? 3 : 4;
   const ms = [
-    mr(0, "Mit a = 0 ist f die Nullfunktion und hat keine einzelnen Nullstellen.", 0),
-    mr(1, `Dann ist f(0) = ${fmt(P)}. Verlangt ist ein Wert zwischen ${N} und ${M}.`, 0),
-    mr(-1, `Dann ist f(0) = ${fmt(-P)}. Verlangt ist ein Wert zwischen ${N} und ${M}.`, 0),
-    mr(100, `Dann ist f(0) = ${fmt(100 * P)}. Das liegt außerhalb von ${N} bis ${M}.`, 0),
-    mr(-100, `Dann ist f(0) = ${fmt(-100 * P)}. Das liegt außerhalb von ${N} bis ${M}.`, 0),
-  ].filter((m) => !(m.value * P >= N && m.value * P <= M));
-  const gap = () => num(exA, { width: 3, decimal: false, accept: cond, distinct: "a", mistakes: ms });
-  const gap2 = () => num(exB, { width: 3, decimal: false, accept: cond, distinct: "a", mistakes: ms });
+    { term: factorsInput(roots, 1), message: "Deine Nullstellen passen, aber der Graph geht nicht durch P. Was steht vor den Klammern?", row: 2 },
+    { term: factorsInput(roots.map((r) => -r), a), message: "Setze eine Nullstelle aus dem Bild in deinen Term ein. Kommt 0 heraus?", row: 0 },
+    { term: factorsInput(roots, -a), message: "Prüfe das Vorzeichen: Setze x = 0 ein. Kommt die Höhe von P heraus?", row: 2 },
+  ];
+  // Anteil der sichtbaren Klammern bei 0 und bei q
+  const s0 = at(fromRoots(sicht, 1), 0), sq = at(fromRoots(sicht, 1), q);
   const s1 = S(
-    "Finde zwei verschiedene Zahlen a.",
-    [text(`Gegeben ist $f(x) = a${facTex}$ mit einer Zahl a ungleich 0. Der Graph von $f$ soll die y-Achse zwischen $y = ${N}$ und $y = ${M}$ schneiden.`),
-      line("erste Zahl a = ", gap()), line("zweite Zahl a = ", gap2())],
-    "Bei x = 0 hat f den Wert f(0). Setze 0 in f ein und lass a stehen.",
-    "Das Ergebnis ist a mal eine feste Zahl. Diese Zahl und die Bedingung sagen dir, welche Zahlen a passen.",
-    [
-      wl("Wert bei x = 0", `Setzt du x = 0 ein, bleibt a mal das Produkt der Zahlen in den Klammern übrig.`, undefined, [`f(0) = a · ${sorted.map((r) => fmtP(-r)).join(" · ")} = ${fmt(P)}a`]),
-      wl("Bedingung lösen", `Der Wert f(0) soll zwischen ${N} und ${M} liegen. Das gilt für jedes a von ${fmt(Math.min(N / P, M / P))} bis ${fmt(Math.max(N / P, M / P))}, zum Beispiel a = ${fmt(exA)} oder a = ${fmt(exB)}.`, undefined, [`${N} ≤ ${fmt(P)}a ≤ ${M}`]),
-    ],
+    "Welche Gleichung gehört zu diesem Graphen? Schreibe f(x) als Produkt.",
+    [text(`Der Graph gehört zu einer ganzrationalen Funktion vom Grad ${grad}. Er geht durch P(0 | ${fmt(y0)}) und Q(${fmt(q)} | ${fmt(yq)}). Eine Nullstelle liegt außerhalb des Bildes.`), graph,
+      text("f(x) = ", tf(factorsInput(roots, a), { form: "linear-factors", mistakes: ms }))],
+    level === 1 ? "Zwei Nullstellen siehst du. Wie viele fehlen noch, und was weißt du durch P und Q?" : "Wo schneidet der Graph, wo berührt er nur? Wie viele Klammern fehlen dann noch?",
+    "Setze für die fehlende Nullstelle einen Buchstaben ein. P und Q liefern je eine Gleichung. Teile die eine durch die andere.",
+    [wl("Sichtbare Nullstellen", level === 1 ? "Zu jeder Nullstelle r gehört die Klammer (x − r). Die dritte Nullstelle c ist noch unbekannt." : "Zu jeder Nullstelle r gehört die Klammer (x − r). Wo der Graph nur berührt, kommt sie zweimal vor. Die letzte Nullstelle c ist noch unbekannt.", undefined, [`f(x) = a · ${factorsText2(sicht, 1)} · (x − c)`]),
+      wl("Zwei Punkte", "P und Q eingesetzt ergeben zwei Gleichungen für a und c.", undefined, [`a · ${fmtP(s0)} · (−c) = ${fmt(y0)}`, `a · ${fmtP(sq)} · (${fmt(q)} − c) = ${fmt(yq)}`]),
+      wl("Lösen", "Aus beiden Gleichungen folgen die versteckte Nullstelle und die Zahl davor.", undefined, [`c = ${fmt(h)}`, `a = ${fmt(a)}`])],
   );
-  const right = "Die Nullstellen bleiben gleich, nur die Steilheit und der Wert bei x = 0 ändern sich.";
-  const s2 = S(
-    "Was haben alle deine Funktionen gemeinsam?",
-    [pickOne(rng, right, [
-      ["Die Nullstellen wandern mit, weil der Wert bei x = 0 größer oder kleiner wird.", "Die Nullstellen stehen in den Klammern, a steht davor. Setze eine Nullstelle ein: Was kommt für jedes a heraus?"],
-      ["Der Graph bleibt gleich, weil nur eine Zahl vor den Klammern geändert wird.", "Ihr Wert bei x = 0 ist verschieden, also sind es verschiedene Graphen. Vergleiche f(0) für deine beiden Zahlen."],
-      ["Die Anzahl der Nullstellen ändert sich, weil a mit jeder Nullstelle multipliziert wird.", "Ein Produkt wird 0, sobald ein Faktor 0 wird. Das gilt für jedes a ungleich 0 und ändert die Nullstellen nicht."],
-    ], 0, 4)],
-    "Setze eine Nullstelle in f ein und lass a stehen. Was kommt heraus, wie du auch a wählst?",
-    "Die Nullstellen kommen aus den Klammern. Überlege, was die Zahl a vor den Klammern am Graphen verändert.",
-    [wl("Gemeinsamkeit", `In ${fac} steht a nur als Faktor. Eine Nullstelle macht eine Klammer zu 0, das Produkt wird dann 0, egal welches a. Nur der Wert bei x = 0 und die Steilheit hängen von a ab.`)],
-  );
-  return { steps: [s1, s2] };
+  return { steps: [s1] };
 }
-const faktor = (level: Level, rng: Rng): Draft => (level === 3 ? faktorDrei(rng) : faktorZwei(level, rng));
+const faktor = (level: Level, rng: Rng): Draft => (level === 3 ? faktorDrei(rng) : bildraetsel(level, rng));
 function factorsText2(roots: number[], a: number): string {
   const counts = new Map<number, number>();
   for (const r of roots) counts.set(r, (counts.get(r) ?? 0) + 1);
@@ -176,7 +171,12 @@ const MYTHS: { text: string; why: string; when: (c: Combo) => boolean }[] = [
 ];
 
 function kombi(level: Level, rng: Rng): Draft {
-  const combos = pickCombos(rng, level);
+  // ein bis drei unmögliche Zeilen, damit man nicht mitzählen kann
+  const nNo = pick(rng, [1, 2, 3]);
+  const six = pickCombos(rng, level, nNo === 3 ? 3 : 2);
+  const no = six.filter((c) => comboVerdict(c) !== null).slice(0, nNo);
+  const yes = six.filter((c) => comboVerdict(c) === null).slice(0, 4 - nNo);
+  const combos = six.filter((c) => no.includes(c) || yes.includes(c));
   const rows = combos.map((c, i) => {
     const v = comboVerdict(c);
     const imp = v !== null;
@@ -190,7 +190,8 @@ function kombi(level: Level, rng: Rng): Draft {
     const v = comboVerdict(c);
     if (v) return wl(`Kombination ${i + 1}`, `Das geht nicht. ${REASON_TEXT[v]}`, undefined, [comboText(c)]);
     const ex = comboExample(c);
-    return wl(`Kombination ${i + 1}`, "Das geht, denn die Angaben widersprechen sich nicht. Ein Beispiel zeigt es.", `f(x) = ${ex}`, [comboText(c)]);
+    const p = comboExampleParts(c).p;
+    return { ...wl(`Kombination ${i + 1}`, "Das geht, denn die Angaben widersprechen sich nicht. Ein Beispiel zeigt es.", `f(x) = ${ex}`, [comboText(c)]), show: [polyCoord([p], polyWin([p], -3, 3, 20), ["f"])] };
   });
 
   const s1 = S(
@@ -205,29 +206,90 @@ function kombi(level: Level, rng: Rng): Draft {
     worked,
   );
 
-  // Schritt 2: Begründung zu einer unmöglichen Kombination
+  const s2 = beispielWahl(rng, yes);
+
+  // Schritt 3: Begründung zu einer unmöglichen Kombination
   const imps = combos.filter((c) => comboVerdict(c) !== null);
   const target = pick(rng, imps);
   const rule = comboVerdict(target)!;
   const correct = REASON_TEXT[rule];
   const pool: { text: string; why: string }[] = [];
+  // Regeln, die die Unmöglichkeit ebenfalls begründen, sind keine Ablenker. "ungerade" nennt auch die Richtung der Enden und
+  // ließe sich bei der Regel "enden" immer als Begründung lesen (auch bei geradem Grad), deshalb dort nie als Ablenker.
+  // Stehen Symmetrie und Enden beide in der Kombination, ist auch die Regel zu den Enden vertretbar (sie passen nicht zusammen)
+  const alsoRight = new Set<Rule>([...violations(target), ...(rule === "enden" ? ["ungerade" as const] : []), ...(target.sym && target.ends !== undefined ? ["enden" as const] : [])]);
   for (const r of Object.keys(REASON_TEXT) as Rule[]) {
-    if (r !== rule && RULE_WHEN[r](target)) pool.push({ text: REASON_TEXT[r], why: `Diese Regel stimmt zwar, erklärt hier aber nichts. In der Kombination steht: ${comboText(target)}. Prüfe, welche dieser Angaben sich widersprechen.` });
+    if (!alsoRight.has(r) && RULE_WHEN[r](target)) pool.push({ text: REASON_TEXT[r], why: `Diese Regel stimmt zwar, erklärt hier aber nichts. In der Kombination steht: ${comboText(target)}. Prüfe, welche dieser Angaben sich widersprechen.` });
   }
   for (const m of MYTHS) if (m.when(target)) pool.push({ text: m.text, why: m.why });
-  if (pool.length < 3) for (const r of Object.keys(REASON_TEXT) as Rule[]) if (r !== rule && !RULE_WHEN[r](target)) pool.push({ text: REASON_TEXT[r], why: `Diese Regel stimmt zwar, erklärt hier aber nichts. In der Kombination steht: ${comboText(target)}. Prüfe, welche dieser Angaben sich widersprechen.` });
+  if (pool.length < 3) for (const r of Object.keys(REASON_TEXT) as Rule[]) if (!alsoRight.has(r) && !RULE_WHEN[r](target)) pool.push({ text: REASON_TEXT[r], why: `Diese Regel stimmt zwar, erklärt hier aber nichts. In der Kombination steht: ${comboText(target)}. Prüfe, welche dieser Angaben sich widersprechen.` });
+  // Ein Ablenker muss etwa so lang sein wie die richtige Begründung. Gibt keine passende Regel das her
+  // (meist bei "enden"), kommt eine lange, hier nicht zutreffende Regel dazu, sonst wäre die Aufgabe nicht erzeugbar.
+  const longEnough = (t: string) => t.length >= correct.length - 3;
+  if (!pool.some((o) => longEnough(o.text))) {
+    const rules = Object.keys(REASON_TEXT) as Rule[];
+    const extra = rules.find((r) => r !== rule && !alsoRight.has(r) && !violations(target).includes(r) && longEnough(REASON_TEXT[r]))
+      ?? rules.find((r) => r !== rule && !violations(target).includes(r) && !(r === "enden" && target.sym && target.ends !== undefined) && longEnough(REASON_TEXT[r]))!;
+    pool.push({ text: REASON_TEXT[extra], why: `Diese Regel stimmt zwar, erklärt hier aber nichts. In der Kombination steht: ${comboText(target)}. Prüfe, welche dieser Angaben sich widersprechen.` });
+  }
   const wrongs = retry(() => {
     const w = shuffle(rng, pool).slice(0, 3);
-    return w.length === 3 && Math.max(...w.map((o) => o.text.length)) >= correct.length - 3 ? w : null;
+    return w.length === 3 && w.some((o) => longEnough(o.text)) ? w : null;
   }).map((o): [string, string] => [o.text, o.why]);
-  const s2 = S(
+  const s3 = S(
     "Welche Begründung zeigt, warum diese Kombination nicht geht?",
     [text(`${comboText(target)}`), pickOne(rng, correct, wrongs, 0)],
     "Die Begründung muss zu den Angaben der Kombination passen. Eine Regel, die nur wahr ist, reicht nicht.",
     "Zwei Angaben der Kombination passen nicht zusammen. Welche Regel verbindet genau diese beiden?",
     [wl("Widerspruch finden", `Bei dieser Kombination gilt: ${correct}`, undefined, [comboText(target)])],
   );
-  return { steps: [s1, s2] };
+  return { steps: [s1, s2, s3] };
+}
+
+/** Schritt 2: zu einer möglichen Kombination den passenden Graphen finden. Die anderen Graphen verletzen sichtbar eine Angabe */
+function beispielWahl(rng: Rng, yes: Combo[]): Step {
+  const target = [...yes].sort((x, y) => Object.keys(y).length - Object.keys(x).length)[0];
+  const right = comboExampleParts(target).p;
+  const n = target.n;
+  const zeros = (p: Poly) => {
+    // verschiedene reelle Nullstellen: ganzzahlige (auch Berührstellen) und dazu Vorzeichenwechsel dazwischen
+    const stellen: number[] = [];
+    for (let x = -12; x <= 12; x++) if (Math.abs(at(p, x)) < 1e-9) stellen.push(x);
+    for (let i = -240; i < 240; i++) {
+      const a = i / 20 + 0.0137, b = a + 0.05;
+      if (at(p, a) * at(p, b) < 0 && !stellen.some((x) => x >= a && x <= b)) stellen.push(a);
+    }
+    return stellen.length;
+  };
+  const passt = (p: Poly) => {
+    const q = trim(p), top = q[q.length - 1];
+    if (target.sym && symmetry(q) !== (target.sym === "achse" ? "achse" : "ursprung")) return false;
+    if (target.ends !== undefined && ((top < 0) !== (target.ends === 1 || target.ends === 3))) return false;
+    if (target.k !== undefined && zeros(q) !== target.k) return false;
+    return true;
+  };
+  const kand: Poly[] = [right.map((v) => -v), shiftX(right, 1), shiftX(right, -1), add(right, [6]), add(right, [-6])];
+  for (let k = 0; k <= n; k++) {
+    if (k === 0 && n % 2 === 1) continue;
+    const p = comboExampleParts({ n, k }).p;
+    kand.push(p, p.map((v) => -v));
+  }
+  const gleich = (a: Poly, b: Poly) => [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].every((x) => Math.abs(at(a, x) - at(b, x)) < 1e-9);
+  const falsch: Poly[] = [];
+  for (const p of shuffle(rng, kand)) if (falsch.length < 3 && !passt(p) && !falsch.some((o) => gleich(o, p))) falsch.push(p);
+  const alle = shuffle(rng, [right, ...falsch]);
+  const win = polyWin(alle, -5, 5, 20);
+  const answer = alle.indexOf(right);
+  return S(
+    "Diese Kombination gibt es. Welcher Graph zeigt ein Beispiel dafür?",
+    [text(comboText(target)), {
+      t: "choice", options: alle.map((_, i) => "ABCD"[i]), answer: [answer], cards: alle.map((p) => polyCoord([p], win)),
+      mistakes: alle.map((_, i) => i).filter((i) => i !== answer).map((i) => ({ option: i, message: "Prüfe jede Angabe der Kombination einzeln an diesem Graphen. Eine passt nicht.", row: 0 })),
+    }],
+    "Gehe die Angaben nacheinander durch und streiche alle Graphen, bei denen eine nicht stimmt.",
+    "Zähle die Stellen auf der x-Achse, prüfe die Spiegelung und schau, wohin die beiden Enden zeigen.",
+    [{ ...wl("Angaben prüfen", "Nur dieser Graph erfüllt alle Angaben der Kombination.", `f(x) = ${comboExample(target)}`, [comboText(target)]), show: [polyCoord([right], win, ["f"])] }],
+  );
 }
 
 // ===========================================================================
@@ -239,7 +301,7 @@ function endverhalten(level: Level, rng: Rng): Draft {
 }
 function endverhaltenOnce(level: Level, rng: Rng): Draft {
   // f: gegebene Funktion (Stufe 1 ausmultipliert, Stufe 2 und 3 als Produkt), g = a·x^n + mittlerer Summand + c
-  let n: number, f: Poly, fTex: string, mid: number, lead: number, leadCalc: string;
+  let n: number, f: Poly, fTex: string, lead: number, leadCalc: string;
   const sup = "⁰¹²³⁴⁵⁶⁷⁸⁹";
   if (level === 1) {
     n = 2;
@@ -247,7 +309,6 @@ function endverhaltenOnce(level: Level, rng: Rng): Draft {
     const q = nz(rng, -5, 5);
     const r = nz(rng, -6, 6);
     f = [r, q, p];
-    mid = nz(rng, -6, 6, [q]);
     const parts = [[p, "x^{2}"], [q, "x"], [r, ""]] as [number, string][];
     const mixed = shuffle(rng, parts);
     fTex = mixed.map(([c, b], i) => `${c < 0 ? "-" : i ? "+" : ""}${Math.abs(c) === 1 && b ? "" : Math.abs(c)}${b}`).join("");
@@ -261,9 +322,8 @@ function endverhaltenOnce(level: Level, rng: Rng): Draft {
       return Math.abs(q * r) >= 2 ? { p, q, r } : null;
     });
     f = mul([res.q, 0, res.p], [res.r, 0, 1]);
-    mid = retry(() => { const v = nz(rng, -6, 6); return trim(f)[2] === v ? null : v; });
     fTex = `(${aTxt(res.p)}x^{2}${res.q < 0 ? "-" : "+"}${Math.abs(res.q)})(x^{2}${res.r < 0 ? "-" : "+"}${Math.abs(res.r)})`;
-    leadCalc = `${fmt(res.p)}x² · x² = ${fmt(res.p)}x⁴`;
+    leadCalc = `${aTxt(res.p)}x² · x² = ${aTxt(res.p)}x⁴`;
   } else {
     const res = retry(() => {
       const cubic = rng() < 0.5;
@@ -277,7 +337,6 @@ function endverhaltenOnce(level: Level, rng: Rng): Draft {
     });
     f = res.pp;
     n = trim(f).length - 1;
-    mid = retry(() => { const v = nz(rng, -6, 6); return trim(f)[n - 1] === v ? null : v; });
     const par = (r0: number) => `(x${r0 < 0 ? "+" : "-"}${Math.abs(r0)})`;
     fTex = `${aTxt(res.k)}${par(res.s0)}${res.cubic ? par(res.t) : ""}(${res.m}x-${res.u})${res.cubic ? "" : `(x^{2}+${res.c})`}`;
     leadCalc = `${fmt(res.k)} · 1 · ${res.cubic ? "1 · " : ""}${res.m}${res.cubic ? "" : " · 1"} = ${fmt(res.k * res.m)}`;
@@ -285,7 +344,9 @@ function endverhaltenOnce(level: Level, rng: Rng): Draft {
   lead = trim(f)[n];
   const f0 = at(f, 0);
   const midPow = level === 1 ? n - 1 : level === 2 ? n - 2 : n - 1;
-  const gTex = (a: string, c: string) => `$g(x) = ${a}x^{${n}} ${mid < 0 ? "-" : "+"} ${Math.abs(mid)}${midPow === 1 ? "x" : `x^{${midPow}}`} + ${c}$`;
+  // größer als der Faktor in f, damit g(x) − f(x) in der Tabelle positiv ist und wächst
+  const mid = retry(() => { const v = (trim(f)[midPow] ?? 0) + randInt(rng, 1, 6); return v !== 0 && Math.abs(v) <= 20 ? v : null; });
+  const gTex = (a: string, c: string) => `$g(x) = ${a}x^{${n}} ${mid < 0 ? "-" : "+"} ${coefX(Math.abs(mid))}${midPow === 1 ? "x" : `x^{${midPow}}`} + ${c}$`;
   void sup;
 
   // Fehlerwerte: Koeffizienten niedrigerer Hochzahlen und f(0) für a; Beinahe-Treffer für c
@@ -325,60 +386,75 @@ function endverhaltenOnce(level: Level, rng: Rng): Draft {
     ],
   );
 
-  // Schritt 2: Prozentwerte an zwei Stellen (h hat denselben oder einen anderen höchsten Summanden)
-  const same = rng() < 0.5;
-  const xsList = n === 2 ? [[10, 100], [10, 50]] : n === 3 ? [[5, 20], [10, 50], [6, 30]] : [[5, 10], [4, 10], [6, 12]];
-  const pct = (e: { fx: number; hx: number }) => Math.round((100 * Math.abs(e.hx - e.fx)) / Math.abs(e.fx) * 10) / 10;
-  const dd = retry(() => {
-    const xs = pick(rng, xsList);
-    const u = nz(rng, -5, 5), v = nz(rng, -8, 8);
-    const delta = same ? 0 : pick(rng, [1, -1, 2, -2]);
-    if (!same && (lead + delta === 0 || Math.abs(delta) > Math.abs(lead) * 1.5)) return null;
-    const dPoly: Poly = n === 2 || n === 3 ? [v, u] : [v, 0, u];
-    const h = trim(f).map((c, i) => c + (dPoly[i] ?? 0));
-    h[n] = (h[n] ?? 0) + delta;
-    const val = xs.map((x) => ({ x, fx: at(f, x), hx: at(h, x) }));
-    if (val.some((e) => Math.abs(e.fx) < 20 || e.hx === e.fx)) return null;
-    const [p1, p2] = val.map(pct);
-    if (same) return p1 > p2 && p2 >= 0.1 && p1 < 100 ? { h, val, p1, p2 } : null;
-    return p1 < 250 && p2 < 250 && Math.abs(p1 - p2) < 0.5 * Math.max(p1, p2) ? { h, val, p1, p2 } : null;
+  // Schritt 2: nah und fern sehen. Der Abstand wächst, das Verhältnis geht trotzdem gegen 1.
+  const g: number[] = [];
+  while (g.length <= n) g.push(0);
+  g[0] = cEx; g[midPow] = mid; g[n] = lead;
+  const zoom = (X: number, name: string): Content => {
+    let top = 1;
+    for (let x = -X; x <= X; x += X / 50) top = Math.max(top, Math.abs(at(f, x)), Math.abs(at(g, x)));
+    const mag = 10 ** Math.floor(Math.log10(top / 4));
+    const yStep = mag * (top / 4 / mag > 5 ? 10 : top / 4 / mag > 2 ? 5 : top / 4 / mag > 1 ? 2 : 1);
+    const yMax = Math.ceil(top / yStep) * yStep;
+    return { t: "coord", xMin: -X, xMax: X, yMin: -yMax, yMax, xStep: X / 4, yStep, yNumbers: false, xLabel: name, graphs: [{ fn: polyFn(f), label: "f" }, { fn: polyFn(g), label: "g", color: "coral", dashed: true }] };
+  };
+  // Tabelle mit zwei bzw. drei kleinen x; gesucht ist die erste Zehnerpotenz, ab der das Verhältnis nah genug an 1 liegt (weiter rechts als die Tabelle)
+  const diff = sub(g, f);
+  const xs = midPow === n - 2 ? [10, 100] : [10, 100, 1000];
+  if (at(diff, 10) <= 0 || at(diff, 100) <= at(diff, 10)) throw new Error("Abstand nicht positiv");
+  const dev = (x: number) => Math.abs(at(diff, x) / at(f, x));
+  const exps = Array.from({ length: 9 }, (_, i) => i + 1);
+  const passend = [2, 3, 4, 5, 6, 7, 8].flatMap((m) => {
+    const tol = 10 ** -m;
+    const k = exps.find((e) => dev(10 ** e) < tol);
+    // jenseits der Tabelle, nicht knapp an der Grenze
+    return k !== undefined && k > xs.length && k <= 7 && dev(10 ** k) < 0.8 * tol && dev(10 ** (k - 1)) > 1.25 * tol ? [{ m, k }] : [];
   });
-  const { h, val, p2 } = dd;
-  const hTex = polyTex(h);
-  const qTxt = fmt(Math.round((100 * Math.abs(h[n] - lead)) / Math.abs(lead) * 10) / 10);
-  const gapsP = val.map((e) => {
-    const ans = pct(e);
-    const ms = [mr(Math.round((100 * Math.abs(e.hx - e.fx)) / Math.abs(e.hx) * 10) / 10, "Der Prozentsatz bezieht sich auf f(x), nicht auf h(x).", 1)].filter((m) => m.value !== ans);
-    return num(ans, { width: 5, signed: false, round: 1, unit: "%", mistakes: ms });
-  });
-  const tableP = tab(["x", "f(x)", "h(x)", "Unterschied in % von f(x)"], val.map((e, i) => [[fmt(e.x)], [fmt(e.fx)], [fmt(e.hx)], [gapsP[i]]]));
+  if (!passend.length) throw new Error("keine Schranke");
+  const { m: stellen, k: hoch } = pick(rng, passend);
+  const tolTxt = `0,${"0".repeat(stellen - 1)}1`;
+  const grenze = 10 ** hoch;
+  const nah = (v: number) => (Math.round(v * 1e8) / 1e8).toFixed(8).replace(/0+$/, "").replace(/\.$/, "").replace(".", ",").replace("-", "−");
+  const rows = xs.map((x) => [[fmt(x)], [fmt(at(diff, x))], [nah(at(g, x) / at(f, x))]]);
+  const gShow = polyTex(g);
   const s2 = S(
-    "Vergleiche f mit h. Runde auf eine Nachkommastelle.",
-    [text(`Gegeben ist außerdem $h(x) = ${hTex}$. Wie groß ist der Unterschied $|h(x) - f(x)|$ im Verhältnis zu f(x)?`), tableP],
-    "Berechne zuerst den Unterschied der beiden Funktionswerte. Wie viel Prozent von f(x) ist das?",
-    "Teile den Unterschied durch f(x) und rechne in Prozent um. Runde auf eine Stelle nach dem Komma.",
-    [
-      wl("Unterschied berechnen", "Ziehe die beiden Funktionswerte voneinander ab und nimm den Betrag.", undefined, val.map((e) => `|${fmtP(e.hx)} − ${fmtP(e.fx)}| = ${fmt(Math.abs(e.hx - e.fx))}`)),
-      wl("In Prozent von f(x)", "Teile den Unterschied durch f(x) und multipliziere mit 100.", undefined, val.map((e) => `${fmt(Math.abs(e.hx - e.fx))} : ${fmt(Math.abs(e.fx))} · 100 ≈ ${fmt(pct(e))} %`)),
-    ],
+    `Ab welcher Zahl x = 10, 100, 1000, … liegt g(x) : f(x) näher als ${tolTxt} an 1?`,
+    [text(`Nimm die Lösung $g(x) = ${gShow}$. Die Bilder zeigen f und g (gestrichelt), oben nah und unten weit weg. Die Tabelle zeigt den Abstand und das Verhältnis.`), zoom(3, "nah"), zoom(n >= 4 ? 20 : 100, "fern"),
+      tab(["x", "g(x) − f(x)", "g(x) : f(x)"], rows as never),
+      text("Ab x = ", num(grenze, { width: 9, decimal: false, signed: false, mistakes: [mr(grenze / 10, `Hier liegt das Verhältnis noch nicht näher als ${tolTxt} an 1.`, 0), mr(grenze * 10, "Dort passt es, aber schon früher reicht es.", 0)] }), ".")],
+    "Der Abstand wird immer größer. Schau stattdessen, wie weit das Verhältnis von 1 entfernt ist.",
+    "Was passiert mit dem Unterschied zu 1, wenn x zehnmal so groß wird? Setze das Muster über die Tabelle hinaus fort.",
+    [wl("Muster erkennen", `Der Abstand wächst, der Unterschied des Verhältnisses zu 1 wird trotzdem bei jedem Schritt ungefähr ${midPow === n - 2 ? "hundertmal" : "zehnmal"} kleiner.`, undefined, xs.map((x) => `x = ${fmt(x)}: Unterschied zu 1 etwa ${nah(dev(x))}`)),
+      wl("Fortsetzen", `Bei x = ${fmt(grenze)} ist der Unterschied zum ersten Mal kleiner als ${tolTxt}.`)],
   );
 
-  // Schritt 3: Auswahl, richtig hängt davon ab, ob die höchsten Summanden gleich sind
-  const sinkt = "Die Prozentwerte sinken weiter gegen 0, weil bei f und h der höchste Summand gleich ist.";
-  const bleibt = `Die Prozentwerte nähern sich ${qTxt} %, weil bei f und h die höchsten Summanden verschieden sind.`;
-  const wachsen: [string, string] = [`Die Prozentwerte wachsen weiter über ${fmt(p2)} % hinaus, weil der Unterschied der Funktionswerte wächst.`, "Der Unterschied wächst zwar, aber f(x) wächst mit. Entscheidend ist, was mit dem Verhältnis passiert."];
-  const schnitt: [string, string] = ["Die Prozentwerte werden ab einem bestimmten x genau 0, weil sich die Graphen von f und h dann schneiden.", "Ein Schnittpunkt gilt nur für ein einzelnes x. Für sehr große x entscheidet der höchste Summand."];
-  const fremd: [string, string] = same
-    ? [`Die Prozentwerte bleiben bei etwa ${fmt(p2)} %, weil die höchsten Summanden von f und h verschieden sind.`, "Vergleiche die höchsten Summanden von f und h. Sind sie wirklich verschieden?"]
-    : [sinkt, "Vergleiche die höchsten Summanden von f und h. Sind sie wirklich gleich?"];
+  // Schritt 3: bei welchen anderen g passiert dasselbe?
+  type Kand = { tex: string; ok: boolean; why: string };
+  const k1 = pick(rng, [3, 5, 7, 20]), k2 = pick(rng, [10, 50, 100]), c2 = pick(rng, [1, 4, 9]);
+  const pw = (e: number) => (e === 1 ? "x" : `x^{${e}}`);
+  const ja: Kand[] = [
+    { tex: `g(x) = f(x) + ${k1}${pw(n - 1)}`, ok: true, why: `Der Abstand ist ${k1}x${n - 1 === 1 ? "" : sup[n - 1]} und wächst über jede Grenze. Seine Hochzahl ist aber kleiner als die von f.` },
+    { tex: `g(x) = f(x) - ${k2}x + ${c2}`, ok: true, why: `Auch ein abgezogener Summand mit kleinerer Hochzahl lässt den Abstand wachsen, aber viel langsamer als f.` },
+  ];
+  const neinK: Kand[] = [
+    { tex: `g(x) = f(x) + ${pick(rng, [500, 1000, 5000])}`, ok: false, why: "Der Abstand ist immer diese eine Zahl. Er wächst nicht." },
+    { tex: "g(x) = 2 \\cdot f(x)", ok: false, why: "Das Verhältnis g(x) : f(x) ist immer 2." },
+    { tex: "g(x) = 1{,}01 \\cdot f(x)", ok: false, why: "Das Verhältnis g(x) : f(x) ist immer 1,01. Es kommt der 1 nicht beliebig nahe." },
+    { tex: `g(x) = f(x) + ${pw(n)}`, ok: false, why: "Der Summand hat dieselbe Hochzahl wie f. Er ändert den Faktor vor der höchsten Hochzahl." },
+  ];
+  const nJa = pick(rng, [1, 2]);
+  const shown = [...shuffle(rng, ja).slice(0, nJa), ...shuffle(rng, neinK).slice(0, 4 - nJa)];
+  const by = new Map(shown.map((v) => [`$${v.tex}$`, v]));
+  const choice = pickMany(rng, shown.filter((v) => v.ok).map((v) => `$${v.tex}$`), shown.filter((v) => !v.ok).map((v) => `$${v.tex}$`),
+    (_, missed) => (missed ? "Eine passende Funktion fehlt. Prüfe den Abstand und das Verhältnis getrennt." : "Prüfe beides einzeln: Wächst der Abstand wirklich? Und geht das Verhältnis wirklich gegen 1?"), 0);
+  if (choice.t === "choice") choice.mistakes = choice.mistakes?.map((v) => ({ ...v, row: v.option }));
+  const options = choice.t === "choice" ? choice.options : [];
   const s3 = S(
-    "Was geschieht mit den Prozentwerten, wenn x immer größer wird?",
-    [pickOne(rng, same ? sinkt : bleibt, [wachsen, schnitt, fremd], 0, 4)],
-    "Wie viel Prozent sind es bei der ersten Zeile, wie viel bei der zweiten? Welcher Summand bestimmt für große x den Wert?",
-    "Vergleiche den höchsten Summanden von f mit dem von h. Sind sie gleich oder verschieden?",
-    [wl("Verhältnis beobachten", same
-      ? "Je größer x wird, desto mehr bestimmt der höchste Summand den Wert. Er ist bei f und h gleich, also werden die Funktionswerte im Verhältnis immer ähnlicher."
-      : `Je größer x wird, desto mehr bestimmt der höchste Summand den Wert. Er ist bei f und h verschieden, deshalb bleibt ein fester Unterschied von etwa ${qTxt} %.`)],
+    "Bei welchen g geht g(x) : f(x) gegen 1, obwohl der Abstand zwischen g und f über jede Grenze wächst?",
+    [text(`Weiterhin ist $f(x) = ${fTex}$. Gemeint sind immer größere x. Wähle alle passenden.`), choice],
+    "Zwei Fragen für jede Funktion: Wie groß ist der Abstand? Wie groß ist er im Vergleich zu f(x)?",
+    "Setze eine große Zahl ein und teile den Abstand durch f(x). Was passiert für noch größere Zahlen?",
+    options.map((o) => { const v = by.get(o)!; return wl(v.ok ? "Passt" : "Passt nicht", v.why, v.tex); }),
   );
   return { steps: [s1, s2, s3] };
 }
@@ -389,108 +465,57 @@ function endverhaltenOnce(level: Level, rng: Rng): Draft {
 const orderName = (m: number) => (m === 0 ? "y-Werte" : `${m}. Differenzen`);
 
 function differenzen(level: Level, rng: Rng): Draft {
-  const degs = level === 1 ? [1, 2] : level === 2 ? [2, 3] : [3, 4];
-  const d = pick(rng, degs);
+  const d = level === 1 ? 2 : level === 2 ? 3 : pick(rng, [3, 4]);
   const L = level === 3 ? 6 : 5;
-  const x0 = level === 3 ? pick(rng, [-2, -1, 0]) : 0;
-  const xs = Array.from({ length: L }, (_, i) => x0 + i);
-  const rowsCount = level === 1 ? 2 : level === 2 ? 3 : 4; // Zeilen mit Differenzen
-
+  const xs = Array.from({ length: L }, (_, i) => i);
   const p = retry(() => {
-    const coef = Array.from({ length: d + 1 }, (_, i) => (i === d ? nz(rng, -3, 3) : randInt(rng, -4, 4)));
-    if (d >= 3 && Math.abs(coef[d]) > 2) return null;
-    if (coef.filter((c) => c !== 0).length < (d === 1 ? 2 : 3)) return null;
+    const coef = Array.from({ length: d + 1 }, (_, i) => (i === d ? (d === 4 ? 1 : pick(rng, [1, 2, -1])) : randInt(rng, -4, 4)));
+    if (coef.filter((c) => c !== 0).length < 3) return null;
     const ys = xs.map((x) => at(coef, x));
-    if (Math.max(...ys.map(Math.abs)) > 60) return null;
-    return coef;
+    return Math.max(...ys.map(Math.abs)) <= 90 && new Set(ys).size >= 3 ? coef : null;
   });
   const ys = xs.map((x) => at(p, x));
-  const next = at(p, x0 + L);
-  // Differenzenschema
+  const next = at(p, L);
   const diffs: number[][] = [ys];
-  for (let k = 1; k <= rowsCount; k++) { const prev = diffs[k - 1]; diffs.push(prev.slice(1).map((v, i) => v - prev[i])); }
-  // Fortsetzung: gleichbleibende d-te Differenz, dann nach unten aufbauen
-  const cont: number[] = diffs.map((r) => r[r.length - 1]);
-  const lastConst = cont[d];
-  const contNext: number[] = [];
-  contNext[d] = lastConst;
-  for (let k = d - 1; k >= 0; k--) contNext[k] = cont[k] + contNext[k + 1];
-
-  const startRow = level === 3 ? 2 : 1; // Stufe 3: erste Differenzen sind gegeben
-  const cell = (k: number, j: number) => {
-    const v = diffs[k][j];
-    return num(v, { width: 4, decimal: false, mistakes: v !== 0 ? [mr(-v, "Ziehe den linken Wert vom rechten ab, nicht umgekehrt.", k - startRow)] : [] });
-  };
-  const blank: string[] = [""];
-  const rowsT = [
-    [["y"], ...ys.map((v) => [fmt(v)])],
-    ...Array.from({ length: rowsCount }, (_, i) => {
-      const k = i + 1;
-      const cells = Array.from({ length: L }, (_, j) => (j < k ? blank : k < startRow ? [fmt(diffs[k][j - k])] : [cell(k, j - k)]));
-      return [[`${k}. Differenzen`], ...cells];
-    }),
-  ];
-  const pointsText = xs.map((x, i) => `(${fmt(x)} | ${fmt(ys[i])})`).join(", ");
-  const head = ["x", ...xs.map((x) => fmt(x))];
-  const table = tab(head, rowsT as never);
+  for (let k = 1; k <= d; k++) { const prev = diffs[k - 1]; diffs.push(prev.slice(1).map((v, i) => v - prev[i])); }
+  const fak = Array.from({ length: L }, (_, i) => L - i).reduce((a, b) => a * b, 1);
+  const k = pick(rng, level === 1 ? [1, 2] : [1, 2, -1, -2]);
+  const wish = next + k * fak;
+  const produkt = `x · ${xs.slice(1).map((v) => `(x − ${v})`).join(" · ")}`;
+  const reihe = ys.map(fmt).join(",  ");
+  const pyramide = Array.from({ length: d }, (_, i) => `${orderName(i + 1)} ${diffs[i + 1].map(fmt).join(", ")}`);
+  const weiter = [`${orderName(d)} bleiben ${fmt(diffs[d][0])}`, ...Array.from({ length: d }, (_, i) => {
+    const row = d - 1 - i;
+    let v = diffs[d][0];
+    for (let j = d - 1; j >= row; j--) v = diffs[j][diffs[j].length - 1] + v;
+    return `dann geht es in den ${orderName(row)} mit ${fmt(v)} weiter`;
+  })];
   const s1 = S(
-    "Fülle die Differenzentabelle aus.",
-    [text(`Eine ganzrationale Funktion läuft durch die Punkte ${pointsText}.`),
-      text("Eine Differenz ist der Unterschied zweier benachbarter Werte: rechter Wert minus linker Wert. Sie steht unter dem rechten der beiden Werte. Jede Zeile entsteht aus der Zeile darüber."), table],
-    "Rechne in jeder Zeile von links nach rechts: rechter Wert minus linker Wert. Die nächste Zeile berechnest du aus der Zeile darüber.",
-    "Ziehe bei den ersten beiden Werten den linken vom rechten ab. Mache das mit allen Nachbarn, dann mit der neuen Zeile.",
-    Array.from({ length: rowsCount - (startRow - 1) }, (_, i) => {
-      const k = i + startRow;
-      return wl(`${k}. Differenzen`, k === 1 ? "Ziehe bei je zwei benachbarten y-Werten den linken vom rechten ab." : `Ziehe bei je zwei benachbarten Werten der ${orderName(k - 1)} den linken vom rechten ab.`, undefined, [diffs[k].map(fmt).join(", ")]);
-    }),
+    "Was kommt bei der Funktion mit möglichst kleinem Grad als Nächstes?",
+    [text(`Eine geheime ganzrationale Funktion hat für x = 0, 1, 2 und so weiter diese Werte. Nimm die Funktion mit möglichst kleinem Grad.`), text(reihe + ",  …"),
+      text("Als Nächstes kommt ", num(next, { width: 5, decimal: false, mistakes: d >= 2 ? [mr(ys[L - 1] + diffs[1][diffs[1].length - 1], "So rechnest du mit gleichem Unterschied weiter. Die Unterschiede ändern sich aber.", 0)].filter((m) => m.value !== next) : [] }), ".")],
+    "Wie groß sind die Unterschiede zwischen Nachbarn?",
+    "Bilde auch die Unterschiede der Unterschiede, so lange, bis alle gleich sind.",
+    [wl("Unterschiede", "Schreibe unter je zwei Nachbarn ihren Unterschied und wiederhole das, bis alle Zahlen gleich sind.", undefined, pyramide),
+      wl("Weiterrechnen", "Die letzte Zeile bleibt gleich. Von dort aus rechnest du Zeile für Zeile nach oben.", undefined, weiter)],
   );
-
-  // Schritt 2: Mindestgrad
-  const gradMs = [
-    mr(d + 1, "Eine Zeile früher waren die Werte schon alle gleich. Der Grad hängt mit dieser Zeile zusammen.", 1),
-    mr(d - 1, `Bei Grad ${d - 1} müssten schon die ${orderName(d - 1)} alle gleich sein. Das ist nicht der Fall.`, 1),
-  ].filter((m) => m.value >= 0);
   const s2 = S(
-    "Untersuche die Tabelle und bestimme den Grad.",
-    [text("Schau dir die Zeilen an. In Zeile ", num(d, { width: 2, signed: false, decimal: false, mistakes: [mr(d + 1, "In der Zeile davor waren die Werte schon alle gleich.", 0), ...(d - 1 >= 0 ? [mr(d - 1, "In dieser Zeile sind noch nicht alle Werte gleich. Schau noch einmal hin.", 0)] : [])] }), " stehen zum ersten Mal lauter gleiche Werte."),
-      text("Die Funktion hat mindestens den Grad ", num(d, { width: 2, signed: false, decimal: false, mistakes: gradMs }), ".")],
-    "Eine Gerade hat schon in der ersten Zeile lauter gleiche Werte. Was ist bei einer Parabel?",
-    "Probiere die Tabelle für eine einfache Funktion aus, zum Beispiel y = x² mit fünf Punkten. Wie hängen die Zeile und der Grad zusammen?",
-    [
-      wl("Erste konstante Zeile", `In der Zeile ${d} stehen zum ersten Mal lauter gleiche Werte: ${diffs[d].map(fmt).join(", ")}.`, undefined, [`Zeile ${d}`]),
-      wl("Zeile und Grad", `Bei einer Geraden sind die 1. Differenzen konstant, bei einer Parabel die 2. Allgemein gehört zu den konstanten ${d}. Differenzen der Grad ${d}.`, undefined, [`Grad ${d}`]),
-    ],
+    "Welchen Grad hat die einfachste Funktion, die so weitergeht?",
+    [text("Der Grad ist ", num(d, { width: 2, signed: false, decimal: false, mistakes: [mr(d + 1, "In der Zeile davor waren die Werte schon alle gleich.", 0), mr(d - 1, "In dieser Zeile sind noch nicht alle Werte gleich.", 0)] }), ".")],
+    "In welcher Zeile der Unterschiede werden alle Zahlen gleich?",
+    "Vergleiche mit y = x². Welche Zeile wird dort gleich?",
+    [wl("Zeile und Grad", `In den ${d}. Differenzen sind alle Zahlen gleich. Dazu gehört der Grad ${d}.`, undefined, pyramide)],
   );
-
-  // Schritt 3: Fortsetzen
-  const yMs = d >= 2 ? [mr(ys[L - 1] + diffs[1][diffs[1].length - 1], "So rechnest du mit gleichbleibender 1. Differenz weiter. Die 1. Differenzen ändern sich aber von Zeile zu Zeile.", 0)] : [];
-  const nextLines = Array.from({ length: d }, (_, i) => {
-    const k = d - 1 - i;
-    return `Die ${orderName(k)} gehen von ${fmt(cont[k])} auf ${fmt(contNext[k])}.`;
-  });
   const s3 = S(
-    `Setze die Tabelle nach rechts fort. Welchen y-Wert hat die Funktion bei x = ${fmt(x0 + L)}?`,
-    [text(`Die ${orderName(d)} bleiben bei jedem weiteren Punkt gleich. Daraus entstehen von unten nach oben die nächsten Werte.`), text(`Bei x = ${fmt(x0 + L)} hat die Funktion den y-Wert `, num(next, { width: 4, decimal: false, mistakes: yMs.filter((m) => m.value !== next) }), ".")],
-    "Die konstante Zeile bekommt einen weiteren gleichen Wert. Rechne dann Zeile für Zeile nach oben.",
-    "Der neue Wert einer Zeile ist ihr letzter Wert plus der neue Wert der Zeile darunter.",
-    [wl("Tabelle verlängern", `Die ${orderName(d)} bleiben gleich. Von dort aus rechnest du Zeile für Zeile nach oben: neuer Wert = letzter Wert der Zeile + neuer Wert der Zeile darunter.`, undefined, nextLines)],
+    "Jetzt die Überraschung: Jede Zahl kann als Nächstes kommen. Welches k passt?",
+    [text(`Ein Kind behauptet: Nein, als Nächstes kommt ${fmt(wish)}! Es nimmt g(x) = f(x) + k · ${produkt}. Dabei ist f deine Funktion von oben.`),
+      text("k = ", num(k, { width: 4, decimal: false, mistakes: [mr(wish - next, "Das ist der ganze Unterschied. Was liefert das Produkt an dieser Stelle?", 1)].filter((m) => m.value !== k) }))],
+    "Was passiert mit dem Produkt bei x = 0, 1, 2 und so weiter?",
+    `Setze x = ${L} in das Produkt ein. Wie groß ist es dort, und wie groß ist f(${L})?`,
+    [wl("Dieselben Werte", `Für x = 0 bis ${L - 1} ist ein Faktor 0. Dort ist g genau wie f.`),
+      wl("Neue Stelle", `Bei x = ${L} ist das Produkt ${fmt(fak)}. Damit g(${L}) = ${fmt(wish)} gilt, muss k die Lücke füllen.`, undefined, [`${fmt(next)} + k · ${fmt(fak)} = ${fmt(wish)}`, `k = ${fmt(k)}`])],
   );
-
-  // Schritt 4: Begründung
-  const m = d - 1;
-  const right = `Die ${orderName(m)} sind nicht alle gleich. Bei Grad ${m} wären sie es.`;
-  const s4 = S(
-    `Warum reicht eine Funktion vom Grad ${m} nicht aus?`,
-    [pickOne(rng, right, [
-      [`Bei ${L} Punkten braucht man immer Grad ${L - 1}, das ist Pflicht.`, "Die Zahl der Punkte allein entscheidet nicht. Durch viele Punkte kann auch ein viel kleinerer Grad reichen, wenn die Differenzen passen."],
-      ["Die y-Werte wachsen nicht gleichmäßig an, deshalb muss der Grad höher sein.", "Ungleichmäßiges Wachstum sagt noch nicht den Grad. Entscheidend ist, in welcher Differenzenzeile alle Werte gleich werden."],
-      ["Der Graph geht nicht durch den Ursprung, deshalb muss der Grad höher sein.", "Ob der Ursprung dabei ist, hat mit dem Grad nichts zu tun. Eine Verschiebung ändert die Differenzen nicht."],
-    ], 0, 4)],
-    "Denke an die Zeile, in der alle Werte gleich sind. In welcher Zeile müsste das bei dem kleineren Grad schon der Fall sein?",
-    "Prüfe diese Zeile in deiner Tabelle. Sind dort alle Werte gleich?",
-    [wl("Warum nicht kleiner?", `Bei einer Funktion vom Grad ${m} wären die ${orderName(m)} alle gleich. Das ist hier nicht so: ${m === 0 ? diffs[0].map(fmt).join(", ") : diffs[m].map(fmt).join(", ")}.`)],
-  );
-  return { steps: [s1, s2, s3, s4] };
+  return { steps: [s1, s2, s3] };
 }
 
 export const knobelK11GanzrationalBlocks: BlockDef[] = [

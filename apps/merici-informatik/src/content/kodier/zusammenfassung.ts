@@ -319,6 +319,7 @@ const TAGS: Record<string, string> = {
   "zahl-falsch": "Dezimalzahl falsch",
   "trennung-fehlt": "Buchstaben nicht getrennt",
   "laenge-falsch": "Länge stimmt nicht",
+  "nullen-fehlen": "Führende Nullen fehlen",
   "inhalt-falsch": "Inhalt falsch",
   "zeichen-falsch": "Zeichen verwechselt",
   "falsche-zeile-oberhalb": "Falsche Stelle gewählt",

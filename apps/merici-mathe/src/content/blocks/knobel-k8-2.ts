@@ -1,295 +1,254 @@
 // Klasse 8 · Kapitel 2 · Flächen und Volumen: Knobelaufgaben aus docs/plan-knobeln/KLASSE-7-8.md.
-// Offene Aufgaben (Spitzen setzen) prüft die App über die Lage der Punkte (Linie gleicher Höhe), Begründungen sind Auswahlfragen.
+// Muster: erst vermuten (Auswahl ohne Wertung), dann probieren oder rechnen, dann die Überraschung begründen.
+// Offene Aufgaben (Spitzen setzen) prüft die App über die Lage der Punkte.
 
-import type { BlockDef, Content, GridPointGap, Pt, TermGap } from "../types";
+import type { BlockDef, Content, GridPointGap, Pt, Step, TermGap } from "../types";
 import {
-  ALL, block, choose, selectMix, type Draft, fmt, gcd, mk, pick, randInt, retry, sample, sgap, st, table, text, ugap,
+  ALL, block, choose, type Draft, fmt, gcd, mk, pick, randInt, retry, sample, sgap, st, table, text, ugap,
 } from "./util-knobel-k8";
 
 type Lvl = 1 | 2 | 3;
+
+const guess = (instruction: string, options: string[], answer: number, content: Content[] = []): Step => st(
+  instruction,
+  [...content, { t: "choice", options, answer: [answer], free: true }],
+  "Hier gibt es noch kein Richtig oder Falsch. Entscheide dich nach Gefühl.",
+  "Wähle eine Möglichkeit. Danach prüfst du sie.",
+  "Eine Vermutung zählt nie als Fehler.; Im nächsten Schritt prüfst du sie.",
+);
 
 // ===========================================================================
 // knobel-fl-spitze: Gleiche Fläche, andere Gestalt (Spitze wandert)
 
 const WIN = { xMax: 10, yMax: 9 };
 
+/** Flächen der drei Dreiecke zwischen Dreieck und umschließendem Rechteck, sonst null (z. B. Ecke im Inneren) */
+function cutOff(pts: Pt[]): { w: number; h: number; outer: number[] } | null {
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const corner = (p: Pt) => (p[0] === x0 || p[0] === x1) && (p[1] === y0 || p[1] === y1);
+  const [k, ...more] = pts.filter(corner);
+  if (!k || more.length) return null;
+  const fx = x0 + x1 - k[0], fy = y0 + y1 - k[1]; // gegenüberliegende Seiten
+  const rest = pts.filter((p) => p !== k);
+  const a = rest.find((p) => p[0] === fx), b = rest.find((p) => p[1] === fy);
+  if (!a || !b || a === b) return null;
+  return {
+    w: x1 - x0, h: y1 - y0,
+    outer: [(x1 - x0) * Math.abs(a[1] - k[1]), (y1 - y0) * Math.abs(b[0] - k[0]), Math.abs(a[0] - b[0]) * Math.abs(b[1] - a[1])].map((v) => v / 2),
+  };
+}
+
 function spitze(level: Lvl, rng: () => number): Draft {
-  // Grundseite AB und die Linie, auf der die Spitze C liegen darf
-  let A: Pt, B: Pt, C0: Pt, F: number, b: number, h: number;
-  let linePts: [Pt, Pt];
-  let candidates: Pt[];
+  let A: Pt, B: Pt, C0: Pt;
+  const parts = level === 2 ? 4 : 3; // in so viele gleiche Abschnitte zerfällt die Grundseite
   if (level === 1) {
-    b = randInt(rng, 3, 6);
-    h = retry(() => { const v = randInt(rng, 2, 5); return (b * v) % 2 === 0 && v !== b ? v : null; });
+    const b = pick(rng, [3, 6]);
+    const h = retry(() => { const v = randInt(rng, 2, 6); return (b * v) % 2 === 0 ? v : null; });
     const x0 = randInt(rng, 1, 9 - b);
     const y0 = randInt(rng, 1, 3);
     A = [x0, y0]; B = [x0 + b, y0];
-    F = (b * h) / 2;
-    linePts = [[0, y0 + h], [1, y0 + h]];
-    C0 = [x0, y0 + h];
-    candidates = Array.from({ length: 11 }, (_, i) => [i, y0 + h] as Pt);
+    C0 = [randInt(rng, 0, 10), y0 + h];
   } else if (level === 2) {
-    b = randInt(rng, 3, 6);
-    h = retry(() => { const v = randInt(rng, 2, 7); return (b * v) % 2 === 0 && v !== b ? v : null; });
-    const x0 = 1;
-    const y0 = randInt(rng, 1, 8 - b);
-    A = [x0, y0]; B = [x0, y0 + b];
-    F = (b * h) / 2;
-    linePts = [[x0 + h, 0], [x0 + h, 1]];
-    C0 = [x0 + h, y0];
-    candidates = Array.from({ length: 10 }, (_, i) => [x0 + h, i] as Pt);
+    const h = randInt(rng, 2, 8);
+    const x0 = randInt(rng, 1, 2);
+    const y0 = randInt(rng, 1, 5);
+    A = [x0, y0]; B = [x0, y0 + 4];
+    C0 = [x0 + h, randInt(rng, 0, 9)];
   } else {
-    const dir = pick(rng, [[2, 1], [1, 1], [3, 1], [1, 2], [1, 3], [2, 3]] as Pt[]);
-    const [u, v] = dir;
+    const [u, v] = pick(rng, [[2, 1], [1, 1], [1, 2]] as Pt[]);
     const found = retry(() => {
-      const x0 = randInt(rng, 1, 3);
-      const y0 = randInt(rng, 1, 3);
-      const cx = randInt(rng, 0, 6);
-      const cy = randInt(rng, 2, 6);
-      const cross = u * cy - v * cx;
-      if (cross < 4 || cross > 12) return null;
-      const c0: Pt = [x0 + cx, y0 + cy];
-      if (c0[0] > 10 || c0[1] > 9) return null;
-      const pts: Pt[] = [];
-      for (let k = -8; k <= 8; k++) {
-        const p: Pt = [c0[0] + k * u, c0[1] + k * v];
-        if (k !== 0 && p[0] >= 0 && p[0] <= 10 && p[1] >= 0 && p[1] <= 9) pts.push(p);
-      }
-      if (pts.length < 3) return null;
-      return { x0, y0, c0, pts, cross };
+      const x0 = randInt(rng, 0, 3), y0 = randInt(rng, 0, 3);
+      if (x0 + 3 * u > WIN.xMax || y0 + 3 * v > WIN.yMax) return null;
+      const c: Pt = [randInt(rng, 0, 10), randInt(rng, 1, 9)];
+      const cross = Math.abs(3 * u * (c[1] - y0) - 3 * v * (c[0] - x0));
+      if (cross < 9 || cross > 36) return null;
+      // genau eine Ecke ist Ecke des umschließenden Rechtecks, die beiden anderen liegen auf den Seiten gegenüber:
+      // dann bleiben außen genau drei rechtwinklige Dreiecke
+      if (!cutOff([[x0, y0], [x0 + 3 * u, y0 + 3 * v], c])) return null;
+      // es braucht genug weitere Gitterpunkte mit derselben Höhe
+      let free = 0;
+      for (let x = 0; x <= WIN.xMax; x++) for (let y = 0; y <= WIN.yMax; y++) if (Math.abs(3 * u * (y - y0) - 3 * v * (x - x0)) === cross && !(x === c[0] && y === c[1])) free++;
+      return free >= 5 ? { x0, y0, c } : null;
     });
-    A = [found.x0, found.y0]; B = [found.x0 + u, found.y0 + v];
-    C0 = found.c0;
-    F = found.cross / 2;
-    b = 0; h = 0;
-    linePts = [C0, [C0[0] + u, C0[1] + v]];
-    candidates = found.pts;
+    A = [found.x0, found.y0]; B = [found.x0 + 3 * u, found.y0 + 3 * v];
+    C0 = found.c;
   }
+  const crossOf = (p: Pt) => (B[0] - A[0]) * (p[1] - A[1]) - (B[1] - A[1]) * (p[0] - A[0]);
+  const area2 = Math.abs(crossOf(C0));
+  const F = area2 / 2;
+  const all: Pt[] = [];
+  for (let x = 0; x <= WIN.xMax; x++) for (let y = 0; y <= WIN.yMax; y++) if (Math.abs(crossOf([x, y])) === area2) all.push([x, y]);
+  const fresh = all.filter((p) => !(p[0] === C0[0] && p[1] === C0[1]));
+  const labels = level === 3 ? ["D", "E", "F"] : ["C", "D", "E"];
+  const chosen = sample(rng, level === 3 ? fresh : all, 3);
   const win = { t: "coord" as const, xMax: WIN.xMax, yMax: WIN.yMax };
-  const free = candidates.filter((p) => !(p[0] === C0[0] && p[1] === C0[1]));
-  const [p1, p2] = sample(rng, level === 3 ? free : candidates, 2);
-  // auch Punkte auf der anderen Seite von AB (gleicher Abstand) ergeben dieselbe Fläche
-  void linePts;
-  const area2 = Math.round(2 * F);
-  const other: Pt[] = [];
-  for (let x = 0; x <= WIN.xMax; x++) for (let y = 0; y <= WIN.yMax; y++) {
-    if (Math.abs((B[0] - A[0]) * (y - A[1]) - (B[1] - A[1]) * (x - A[0])) === area2) other.push([x, y]);
-  }
-  const mkPlace = (labels: [string, string]): GridPointGap[] => [
-    { gap: "gridpoint", label: labels[0], answer: p1, accept: other, ...(level === 3 ? { awayFrom: [C0] } : {}) },
-    { gap: "gridpoint", label: labels[1], answer: p2, accept: other, distinctFrom: [0], ...(level === 3 ? { awayFrom: [C0] } : {}) },
-  ];
   const base = { points: [{ at: A, label: "A" }, { at: B, label: "B" }], lines: [{ points: [A, B] as Pt[] }] };
-  const steps = [];
-  if (level < 3) {
-    const baseText = level === 1 ? `Die Grundseite AB ist ${b} Kästchen lang und liegt waagerecht.` : `Die Grundseite AB ist ${b} Kästchen lang und liegt senkrecht.`;
-    steps.push(st(
-      `Das Dreieck ABC soll genau ${fmt(F)} Kästchen groß sein. ${level === 1 ? "Wie hoch muss die Spitze C über der Grundseite liegen?" : "Wie weit muss die Spitze C von der Grundseite AB entfernt liegen?"}`,
-      [{ ...win, ...base }, text(level === 1 ? "Die Spitze liegt " : "Die Spitze liegt ", ugap(h, { width: 2, mistakes: [mk(F, "Das ist die Fläche, gesucht ist die Höhe. Stelle die Flächenformel um.")] }), level === 1 ? " Kästchen über der Grundseite." : " Kästchen von der Grundseite entfernt.")],
-      `Die Fläche eines Dreiecks ist Grundseite mal Höhe geteilt durch 2. Welche Größe kennst du, welche suchst du?`,
-      `${baseText} Aus ${fmt(F)} = ${b} · Höhe : 2 folgt: Mit welcher Zahl musst du ${b} multiplizieren, um das Doppelte von ${fmt(F)} zu bekommen?`,
-      `Fläche = Grundseite · Höhe : 2.; ${fmt(F)} · 2 = ${b} · Höhe, also ${fmt(2 * F)} : ${b} = ${h}.`,
-    ));
-  } else {
-    const tri: Pt[] = [A, B, C0];
-    const dx = B[0] - A[0], dy = B[1] - A[1];
-    const w = Math.max(A[0], B[0], C0[0]) - Math.min(A[0], B[0], C0[0]);
-    const hh = Math.max(A[1], B[1], C0[1]) - Math.min(A[1], B[1], C0[1]);
+  const shown = { polygons: [{ points: [A, B, C0] as Pt[] }], points: [...base.points, { at: C0, label: "C" }] };
+  const place: GridPointGap[] = labels.map((label, i) => ({
+    gap: "gridpoint", label, answer: chosen[i], accept: all, ...(i ? { distinctFrom: Array.from({ length: i }, (_, k) => k) } : {}),
+    ...(level === 3 ? { awayFrom: [C0] } : {}),
+  }));
+  const steps: Step[] = [];
+  if (level === 3) {
+    const { w, h: hh, outer } = cutOff([A, B, C0])!;
     steps.push(st(
       "Wie viele Kästchen groß ist das Dreieck ABC?",
-      [{ ...win, ...base, polygons: [{ points: tri }], points: [...base.points, { at: C0, label: "C" }] }, text("Das Dreieck hat ", sgap(F, { width: 4, signed: false, decimal: true, mistakes: [mk(2 * F, "Das ist das Doppelte. Hast du am Ende durch 2 geteilt?"), mk(w * hh, "Das ist das umgebende Rechteck. Wie viel davon gehört nicht zum Dreieck?")] }), " Kästchen.")],
-      "Setze das Dreieck in ein Rechteck. Welche Teile liegen außerhalb des Dreiecks, und wie groß sind sie?",
-      `Das umgebende Rechteck hat ${w} mal ${hh} Kästchen. Wie viele Kästchen davon liegen außerhalb des Dreiecks? Zerlege sie in Dreiecke.`,
-      `Umgebendes Rechteck: ${w} · ${hh} = ${w * hh} Kästchen.; Außerhalb des Dreiecks liegen ${fmt(w * hh - F)} Kästchen. ${w * hh} − ${fmt(w * hh - F)} = ${fmt(F)} Kästchen.`,
+      [{ ...win, ...base, ...shown }, text("Fläche: ", sgap(F, { width: 4, signed: false, decimal: true, mistakes: [mk(2 * F, "Das ist das Doppelte. Hast du am Ende durch 2 geteilt?"), mk(w * hh, "Das ist das Rechteck um das Dreieck. Ein Teil davon gehört nicht dazu.")].filter((m) => m.value !== F) }), " Kästchen")],
+      "Zeichne in Gedanken ein Rechteck um das Dreieck. Welche Teile gehören nicht dazu?",
+      `Das Rechteck hat ${w} mal ${hh} Kästchen. Außen bleiben drei rechtwinklige Dreiecke. Berechne jedes einzeln.`,
+      `Das Rechteck hat ${w} · ${hh} = ${w * hh} Kästchen.; Die drei Dreiecke außen haben ${outer.map((v) => fmt(v)).join(" und ")} Kästchen.; ${w * hh} − ${outer.map((v) => fmt(v)).join(" − ")} = ${fmt(F)} Kästchen.`,
     ));
-    void dx; void dy;
   }
-  const exInfo = level === 3
-    ? "Die Spitze darf auf jeder Gitterpunkt-Stelle der Linie liegen, die parallel zur Grundseite durch C verläuft."
-    : "";
-  void exInfo;
   steps.push(st(
     level === 3
-      ? `Setze zwei neue Spitzen D und E, die nicht mit C zusammenfallen. Die Dreiecke ABD und ABE sollen auch ${fmt(F)} Kästchen groß sein.`
-      : `Setze zwei verschiedene Spitzen C und D. Beide Dreiecke ABC und ABD sollen ${fmt(F)} Kästchen groß sein.`,
-    [{ ...win, ...base, ...(level === 3 ? { polygons: [{ points: [A, B, C0] as Pt[] }], points: [...base.points, { at: C0, label: "C" }] } : {}), place: mkPlace(level === 3 ? ["D", "E"] : ["C", "D"]) }],
+      ? `Gesucht sind drei neue Spitzen D, E und F. Jedes Dreieck mit AB soll genau so groß sein wie ABC, also ${fmt(F)} Kästchen.`
+      : `Die Strecke AB ist eine Seite. Setze drei verschiedene Spitzen. Jedes Dreieck mit AB soll genau ${fmt(F)} Kästchen groß sein. Finde auch ungewöhnliche Dreiecke!`,
+    [{ ...win, ...base, ...(level === 3 ? shown : {}), place }],
+    "Probiere zuerst eine Spitze genau über oder neben A. Was ändert sich, wenn du die Spitze verschiebst?",
     level === 3
-      ? "Die Fläche bleibt gleich, wenn Grundseite und Höhe gleich bleiben. Wohin kannst du die Spitze schieben, ohne die Höhe zu ändern?"
-      : "Die Fläche bleibt gleich, wenn die Höhe gleich bleibt. Auf welcher Linie liegen alle Spitzen mit dieser Höhe?",
-    level === 3
-      ? "Der Abstand der Spitze von der Grundseite bleibt gleich, wenn du parallel zur Grundseite verschiebst. Gehe von C aus so, wie die Grundseite von A nach B geht."
-      : level === 1
-        ? `Alle Spitzen in der Höhe ${h} über AB liegen auf einer waagerechten Linie. In welcher Zeile liegt sie?`
-        : `Alle Spitzen im Abstand ${h} von AB liegen auf einer senkrechten Linie. Bei welchem x-Wert liegt sie?`,
-    level === 3
-      ? "Die Spitze wandert parallel zur Grundseite AB.; Dabei bleibt der Abstand zur Grundseite gleich, also bleibt die Fläche gleich."
-      : "Die Spitze wandert parallel zur Grundseite.; Dabei bleibt die Höhe gleich, also bleibt die Fläche gleich.",
+      ? "Verschiebe die Spitze C so, dass sie nicht näher an die Seite AB heran und nicht weiter weg rückt."
+      : "Rechne aus, wie weit die Spitze von der Seite AB entfernt sein muss. Dann probiere verschiedene Stellen mit diesem Abstand.",
+    `Alle Spitzen mit dem richtigen Abstand zu AB passen.; Sie liegen auf zwei Geraden parallel zu AB.`,
   ));
   steps.push(st(
-    "Du schiebst die Spitze entlang der Linie. Was bleibt dabei gleich? Welche Aussage stimmt?",
-    [choose(rng, "Die Grundseite und die Höhe bleiben gleich, deshalb bleibt auch die Fläche des Dreiecks gleich.", [
-      "Die Seiten AC und BC bleiben gleich lang, deshalb bleibt auch die Fläche des Dreiecks gleich.",
-      "Der Umfang des Dreiecks bleibt gleich, deshalb bleibt auch die Fläche des Dreiecks gleich.",
-      "Die Form des Dreiecks bleibt gleich, es ändert sich nur seine Lage, deshalb bleibt die Fläche gleich.",
+    "Stell dir vor, du setzt alle möglichen Spitzen, auch zwischen den Gitterpunkten und außerhalb des Blatts. Welche Form entsteht?",
+    [choose(rng, "Zwei Geraden parallel zu AB, eine auf jeder Seite", [
+      "Eine einzige Gerade parallel zu AB, auf der Seite von C",
+      "Ein großer Kreis um die Mitte der Strecke AB",
+      "Zwei Geraden senkrecht zu AB, durch A und durch B",
     ], [
-      "Miss nach: Wenn die Spitze wandert, werden die Seiten AC und BC länger oder kürzer. Welche Größen halten die Fläche fest?",
-      "Der Umfang ändert sich, sobald die Spitze weiter weg wandert, denn die Seiten werden länger. Was hält die Fläche fest?",
-      "Die Form ändert sich deutlich: Das Dreieck wird spitzer oder schiefer. Was bleibt wirklich gleich?",
+      "Du kannst die Spitze auch auf die andere Seite von AB klappen. Ändert sich dabei die Fläche?",
+      "Auf einem Kreis hat jeder Punkt denselben Abstand zur Mitte, aber nicht zur Seite AB. Was bestimmt die Fläche?",
+      "Wandert die Spitze senkrecht zu AB weg, wird die Höhe größer. Was passiert dann mit der Fläche?",
     ])],
-    "Die Flächenformel hat zwei Größen. Ändert sich eine davon, wenn die Spitze auf der Linie wandert?",
-    "Vergleiche zwei deiner Dreiecke: Welche Strecke ist bei beiden gleich lang, und wie weit ist die Spitze jeweils von dieser Strecke entfernt?",
-    "Die Fläche hängt nur von der Grundseite und der Höhe ab.; Beide bleiben gleich, solange die Spitze auf der parallelen Linie wandert.",
+    "Die Fläche hängt von AB und von der Höhe ab. Welche Punkte haben dieselbe Höhe?",
+    "Sieh dir deine drei Spitzen an. Wie weit ist jede von der Geraden durch A und B entfernt?",
+    "Alle Spitzen haben denselben Abstand von AB.; Das sind zwei Geraden parallel zu AB.",
   ));
-  return { intro: [text("Auf dem Kästchenpapier liegt die Strecke AB. Sie ist die Grundseite eines Dreiecks.")], steps };
+  // Aha-Anwendung: Teilen durch die Ecke C
+  const at = (k: number): Pt => [A[0] + ((B[0] - A[0]) * k) / parts, A[1] + ((B[1] - A[1]) * k) / parts];
+  const tri = { ...win, ...shown, lines: base.lines };
+  if (level === 2) {
+    steps.push(st(
+      "Jetzt teilst du das Dreieck ABC mit einem Schnitt durch C. Das Stück bei A soll dreimal so groß sein wie das Stück bei B. Setze den Punkt P auf AB.",
+      [{ ...tri, place: [{ gap: "gridpoint", label: "P", answer: at(3), mistakes: [{ at: at(1), message: "Welches der beiden Stücke soll das große sein? Es liegt bei A." }, { at: at(2), message: "Dann wären beide Stücke gleich groß." }] }] }],
+      "Beide Stücke haben die Spitze C. Was ist bei ihnen gleich, was ist verschieden?",
+      "Die Höhe ist für beide Stücke gleich. Wie müssen dann ihre Grundseiten zueinander stehen?",
+      "Beide Stücke haben dieselbe Höhe von C aus.; Die Fläche wächst mit der Grundseite, also muss AP dreimal so lang sein wie PB.",
+    ));
+  } else {
+    const t1 = at(1), t2 = at(2);
+    steps.push(st(
+      "Eine Bäckerin will die Teigecke ABC mit zwei Schnitten durch C in drei gleich große Stücke teilen. Setze die Punkte P und Q auf AB.",
+      [{ ...tri, place: [
+        { gap: "gridpoint", label: "P", answer: t1, accept: [t1, t2] },
+        { gap: "gridpoint", label: "Q", answer: t2, accept: [t1, t2], distinctFrom: [0] },
+      ] }],
+      "Alle drei Stücke haben die Spitze C. Was ist bei ihnen gleich?",
+      "Die Höhe ist gleich. Was muss dann für die drei Grundseiten gelten?",
+      "Alle drei Stücke haben dieselbe Höhe von C aus.; Also genügt es, AB in drei gleich lange Strecken zu teilen.",
+    ));
+  }
+  return { intro: [text("Auf dem Kästchenpapier liegt die Strecke AB. Sie ist eine Seite eines Dreiecks.")], steps };
 }
 
 // ===========================================================================
-// knobel-fl-wuerfel: Würfel und Quader wachsen
+// knobel-fl-wuerfel: Doppelt so groß, wie schwer? (Würfel aus Schokolade)
 
-const geo = (n: number) => String(n);
+const cubeCells = (n: number): [number, number, number][] => {
+  const out: [number, number, number][] = [];
+  for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) for (let z = 0; z < n; z++) out.push([x, y, z]);
+  return out;
+};
+const cubeFigure = (edges: number[]): Content => ({ t: "solid3d", parts: edges.map((n) => ({ shape: "cubes" as const, cells: cubeCells(n) })), rotatable: false });
 
-/** Knobelkern: erst vermuten (Volumen verdoppeln oder halbieren), dann rückwärts vom Volumenfaktor auf die Kante schließen */
-function kernSteps(rng: () => number, K: number, what: string, unitText: string, base: number, word: string): ReturnType<typeof st>[] {
-  const double = rng() < 0.5;
-  const options = double ? ["doppelt so lang", "weniger als doppelt so lang", "mehr als doppelt so lang"] : ["halb so lang", "mehr als halb so lang", "weniger als halb so lang"];
-  const guess = st(
-    `Ein Würfel soll ${double ? "doppelt" : "halb"} so viel Volumen haben wie ${what.includes("Quader") ? "ein Würfel mit der Kante " + unitText : what}. Was vermutest du für seine Kante, bevor du rechnest?`,
-    [{ t: "text", parts: ["Seine Kante ist ", selectMix(rng, options, 1, () => "Probiere es mit der Tabelle: Verdoppelst du die Kante, wird das Volumen mehr als verdoppelt. Was heißt das umgekehrt?"), "."] }],
-    "Was passiert mit dem Volumen, wenn du die Kante verdoppelst? Wie ist es umgekehrt?",
-    "Wie verändert sich das Volumen in deiner Tabelle, wenn du die Kante verdoppelst?",
-    double ? "Das Doppelte des Volumens braucht weniger als die doppelte Kante, denn die Kante wirkt dreimal.; Umgekehrt braucht das halbe Volumen mehr als die halbe Kante." : "Das halbe Volumen braucht mehr als die halbe Kante, denn die Kante wirkt dreimal.; Umgekehrt braucht das doppelte Volumen weniger als die doppelte Kante.",
+function wuerfelSchokolade(level: 1 | 2, rng: () => number): Draft {
+  const k = level === 1 ? 2 : 3;
+  const e = level === 1 ? pick(rng, [2, 3]) : 2;
+  const m = pick(rng, [8, 10, 12, 15, 16, 18, 20, 24, 25, 30, 32, 40]);
+  const big = k * e;
+  const K = level === 1 ? pick(rng, [3, 4]) : pick(rng, [4, 5]); // für die Rückfrage
+  const kWord = k === 2 ? "doppelt" : "dreimal";
+  const intro = [text(`In der Schokoladenfabrik gibt es Würfel aus lauter kleinen Stücken. Der kleine Würfel hat die Kante ${e} cm und wiegt ${m} g.`), cubeFigure([e])];
+  const stepGuess = guess(
+    `Vermute zuerst: Ein Würfel mit ${kWord} so langer Kante wird gebaut. Wie viele Male so schwer ist er?`,
+    [`${k}-mal so schwer`, `${k * k}-mal so schwer`, `${k ** 3}-mal so schwer`, `${k === 2 ? 6 : 12}-mal so schwer`],
+    2,
   );
-  const num = st(
-    `Ein anderer Körper hat ${K ** 3}-mal so viel Volumen wie ${what}, alle Kanten sind im selben Verhältnis größer. Wie lang ist die ${word} des neuen Körpers?`,
-    [text(`Die ${word} ist `, sgap(K * base, { width: 3, signed: false, unit: "cm", mistakes: [mk(K ** 3 * base, "Das ist das Volumenverhältnis mal die Länge. Die Kanten wachsen langsamer als das Volumen.")] }), " lang.")],
-    "Alle Kanten wachsen mit demselben Faktor. Aus welchem Kantenfaktor entsteht der Volumenfaktor?",
-    `Welche Zahl mal sich selbst und noch einmal mit sich selbst ergibt ${K ** 3}?`,
-    `Volumenfaktor ${K ** 3} = ${K} · ${K} · ${K}, also ist jede Kante ${K}-mal so lang.; ${K} · ${base} cm = ${K * base} cm.`,
+  const stepCount = st(
+    `Hier stehen beide Würfel nebeneinander. Wie schwer ist der große Würfel mit der Kante ${big} cm?`,
+    [cubeFigure([e, big]), text("Er wiegt ", sgap(m * k ** 3, { width: 5, signed: false, unit: "g", mistakes: [mk(m * k, "Die Kante ist länger, aber der Würfel wächst in drei Richtungen: Länge, Breite und Höhe."), mk(m * k * k, "Du hast nur eine Fläche betrachtet. Wie viele Schichten hat der große Würfel?")] }))],
+    "Wie oft passt der kleine Würfel in den großen? Zähle entlang der Länge, der Breite und der Höhe.",
+    `Der kleine Würfel passt ${k}-mal in die Länge, ${k}-mal in die Breite und ${k}-mal in die Höhe.`,
+    `${k} · ${k} · ${k} = ${k ** 3} kleine Würfel füllen den großen.; ${k ** 3} · ${m} g = ${m * k ** 3} g.`,
   );
-  return [guess, num];
+  const stepBack = st(
+    `Ein anderer Schokowürfel wiegt ${m * K ** 3} g. Wie lang ist seine Kante?`,
+    [text("Die Kante ist ", sgap(e * K, { width: 4, signed: false, unit: "cm", mistakes: [mk(e * K ** 3, "Die Masse ist so oft größer, aber die Kante wächst viel langsamer als die Masse.")] }), " lang.")],
+    `Wie viele kleine Würfel mit ${m} g stecken darin?`,
+    `Teile ${m * K ** 3} g durch ${m} g. Welche Zahl mal sich selbst und noch einmal mal sich selbst ergibt das?`,
+    `${m * K ** 3} : ${m} = ${K ** 3} = ${K} · ${K} · ${K}.; Die Kante ist ${K}-mal so lang: ${K} · ${e} cm = ${e * K} cm.`,
+  );
+  const stepSurface = st(
+    `Zerbrich den großen Würfel in ${k ** 3} kleine Würfel mit der Kante ${e} cm. Du willst jeden einzeln in Folie packen. Wie viel mal so viel Folie brauchst du wie für den großen Würfel?`,
+    [cubeFigure([big]), text(ugap(k, { width: 3, mistakes: [mk(1, "Beim Zerbrechen entstehen neue Flächen, die vorher im Inneren waren."), mk(k ** 3, `So viele Würfel sind es, aber jeder hat eine viel kleinere Oberfläche.`)] }), "-mal so viel")],
+    "Vergleiche die ganze Oberfläche aller kleinen Würfel mit der Oberfläche des großen.",
+    `Ein kleiner Würfel hat 6 Quadrate mit ${e} cm Seite. Der große hat 6 Quadrate mit ${big} cm Seite.`,
+    `Alle kleinen: ${k ** 3} · 6 · ${e * e} = ${k ** 3 * 6 * e * e} cm².; Der große: 6 · ${big * big} = ${6 * big * big} cm². Also ${k}-mal so viel.`,
+  );
+  return { intro, steps: [stepGuess, stepCount, stepBack, stepSurface] };
+}
+
+function wuerfelFigur(rng: () => number): Draft {
+  const thing = pick(rng, ["Der Schokohase", "Der Schokonikolaus", "Der Schokobär", "Die Schokofigur"]);
+  const h = pick(rng, [8, 10, 12, 15, 16, 20]);
+  const m = pick(rng, [50, 80, 100, 120, 150, 200]);
+  const exact = h * Math.cbrt(2);
+  const lo = Math.round((exact - 0.3) * 10) / 10, hi = Math.round((exact + 0.3) * 10) / 10;
+  const sample5 = Math.round(exact * 2) / 2;
+  const intro = [text(`${thing} ist ${h} cm hoch und wiegt ${m} g. Die Fabrik gießt eine zweite, genau gleich geformte Figur, die doppelt so schwer ist.`)];
+  const stepGuess = guess("Vermute zuerst: Wie hoch ist die schwere Figur ungefähr?", [
+    `etwa ${fmt(Math.round(h * 1.1 * 10) / 10)} cm`, `etwa ${fmt(Math.round(h * 1.26 * 10) / 10)} cm`, `etwa ${fmt(h * 1.5)} cm`, `etwa ${2 * h} cm`,
+  ], 1);
+  const stepDouble = st(
+    `Probiere zuerst das Naheliegende: Wie schwer wäre eine ${2 * h} cm hohe Figur gleicher Form?`,
+    [text("Sie wöge ", sgap(8 * m, { width: 5, signed: false, unit: "g", mistakes: [mk(2 * m, "Die Figur wird nicht nur höher, sondern auch breiter und tiefer."), mk(4 * m, "Hier fehlt eine Richtung. Die Figur wächst in Höhe, Breite und Tiefe.")] }))],
+    "Alle drei Ausdehnungen wachsen mit. Denk an einen Würfel, dessen Kante doppelt so lang wird.",
+    "Wie viele kleine Würfel passen in einen Würfel mit doppelt so langer Kante?",
+    `Höhe, Breite und Tiefe werden je doppelt so groß.; 2 · 2 · 2 = 8, also 8 · ${m} g = ${8 * m} g.`,
+  );
+  const stepFind = st(
+    `Das ist viel zu schwer. Wie hoch muss die Figur sein, damit sie etwa ${2 * m} g wiegt? Probiere mit dem Taschenrechner. Eine Stelle hinter dem Komma genügt.`,
+    [text("Höhe: ", sgap(sample5, {
+      width: 5, decimal: true, signed: false, unit: "cm", accept: `x >= ${lo} and x <= ${hi}`,
+      acceptMessage: "Rechne nach: Wie viel mal so hoch ist deine Figur? Diesen Faktor nimmst du dreimal mit sich selbst. Liegst du bei 2?",
+      mistakes: [mk(2 * h, "Die Figur wäre dann 8-mal so schwer.")],
+    }))],
+    "Die Masse wächst mit dem Faktor dreimal mit sich selbst. Welcher Faktor, dreimal mit sich selbst, ergibt ungefähr 2?",
+    "Probiere Faktoren zwischen 1 und 1,5: Rechne jeweils Faktor · Faktor · Faktor.",
+    `1,26 · 1,26 · 1,26 ist ungefähr 2.; Die Höhe ist etwa 1,26 · ${h} cm = ${fmt(Math.round(exact * 10) / 10)} cm.`,
+  );
+  const stepWhy = st(
+    "Warum ist die doppelt so schwere Figur nur ein Stück höher?",
+    [choose(rng, "Weil auch Breite und Tiefe wachsen, verteilt sich das Doppelte auf drei Richtungen.", [
+      "Weil schwere Schokolade dichter gepresst wird und so weniger Platz braucht.",
+      "Weil die Oberfläche doppelt so groß wird und dafür die Höhe kaum wächst.",
+      "Weil nur die Höhe wächst und dabei die Figur unten breiter werden muss.",
+    ], [
+      "Die Schokolade ist bei beiden dieselbe. Was wächst, wenn die Figur gleich geformt bleibt?",
+      "Die Masse hängt vom Volumen ab. Welche Maße bestimmen das Volumen?",
+      "Die Figur ist gleich geformt: Alle Maße ändern sich im gleichen Verhältnis. Welche sind das?",
+    ])],
+    "Die Figur behält ihre Form. Welche Maße ändern sich dann alle?",
+    "Schau auf den Würfel: In wie viele Richtungen wächst das Volumen?",
+    "Höhe, Breite und Tiefe wachsen gemeinsam.; Deshalb braucht es für das Doppelte nur etwa 26 % mehr Höhe.",
+  );
+  return { intro, steps: [stepGuess, stepDouble, stepFind, stepWhy] };
 }
 
 function wuerfel(level: Lvl, rng: () => number): Draft {
-  if (level < 3) {
-    const k = level === 1 ? 2 : 3;
-    // Kanten der Tabelle: ein Paar (a, k·a) für den Vergleich plus zwei weitere Kanten, aufsteigend
-    const base = pick(rng, level === 1 ? [1, 2, 3, 4, 5] : [1, 2, 3]);
-    const others = retry(() => {
-      const c = sample(rng, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12], 2);
-      return c.some((v) => v === base || v === k * base) ? null : c;
-    });
-    const edges = [base, k * base, ...others].sort((u, v) => u - v);
-    const rows = edges.map((a, i) => {
-      if (i === 0) return [`${a}`, `${6 * a * a}`, `${a * a * a}`];
-      return [`${a}`, [sgap(6 * a * a, { width: 4, signed: false })], [sgap(a * a * a, { width: 3, signed: false })]];
-    });
-    const tab = table(["Kante in cm", "Oberfläche in cm²", "Volumen in cm³"], rows as (string | ReturnType<typeof sgap>[])[][]);
-    const aFrom = base;
-    const aTo = aFrom * k;
-    const oFrom = 6 * aFrom * aFrom, oTo = 6 * aTo * aTo;
-    const vFrom = aFrom ** 3, vTo = aTo ** 3;
-    const kids = pick(rng, ["Das Volumen wird 6-mal so groß", "Die Oberfläche wird 3-mal so groß"]);
-    void kids;
-    const stepTable = st(
-      "Ergänze die Tabelle für Würfel mit verschiedenen Kantenlängen. Die erste Zeile ist schon ausgefüllt.",
-      [tab],
-      "Ein Würfel hat 6 gleich große Quadrate als Oberfläche. Wie groß ist ein Quadrat bei der Kante der ersten leeren Zeile?",
-      "Das Volumen eines Würfels ist Kante · Kante · Kante. Rechne zuerst die erste leere Zeile der Tabelle aus.",
-      "Oberfläche = 6 · Kante · Kante.; Volumen = Kante · Kante · Kante.",
-    );
-    const stepFactor = st(
-      `Die Kante eines Würfels wird ${k === 2 ? "verdoppelt" : "verdreifacht"}, zum Beispiel von ${aFrom} cm auf ${aTo} cm. Das Ergebnis vergleichst du mit der Tabelle.`,
-      [text(`Die Oberfläche wird das `, ugap(k * k, { width: 2, mistakes: [mk(k, `Das gilt nur für die Kante. Die Oberfläche besteht aus Quadraten: Wie viel mal so groß wird ein Quadrat, wenn die Seite ${k === 2 ? "doppelt" : "dreimal"} so lang ist?`)] }), `-fache. Das Volumen wird das `, ugap(k ** 3, { width: 3, mistakes: [mk(k * k, "Das ist der Faktor der Oberfläche. Das Volumen hat eine Richtung mehr: Rechne Länge · Breite · Höhe."), mk(k, "Das gilt nur für die Kante. Rechne in der Tabelle nach.")] }), "-fache.")],
-      `Teile die Oberfläche bei ${aTo} cm durch die Oberfläche bei ${aFrom} cm. Mache dasselbe mit dem Volumen.`,
-      `${oTo} : ${oFrom} ist der Faktor der Oberfläche. Wie groß ist ${vTo} : ${vFrom}?`,
-      `Oberfläche: ${oTo} : ${oFrom} = ${k * k}.; Volumen: ${vTo} : ${vFrom} = ${k ** 3}.`,
-    );
-    const stepWhy = st(
-      `Warum wächst das Volumen stärker als die Kante, wenn die Kante ${k === 2 ? "doppelt" : "dreimal"} so lang wird? Welche Begründung stimmt?`,
-      [choose(rng,
-        `Länge, Breite und Höhe wachsen alle: ${k} · ${k} · ${k} = ${k ** 3}-mal so viel Volumen.`,
-        [
-          `Das Volumen wächst um ${3 * k}, denn ${k} + ${k} + ${k}.`,
-          `Jede Fläche wird ${k * k}-mal so groß, also wird auch das Volumen ${k * k}-mal so groß.`,
-          `Die Kante wird ${k}-mal so lang, und das Volumen ist ein Würfel mit dieser Kante, deshalb wächst es genauso, nämlich ${k}-mal, wie die Kante selbst.`,
-        ],
-        [
-          "Beim Volumen wird nicht addiert, sondern multipliziert: Länge mal Breite mal Höhe.",
-          "Das gilt für die Oberfläche. Das Volumen hat noch eine Richtung mehr: die Höhe.",
-          `Das Volumen ist Länge mal Breite mal Höhe. Wie oft kommt der Faktor ${k} darin vor?`,
-        ])],
-      "Schreibe das Volumen eines Würfels mit der Kante a als Produkt. Was passiert mit jedem Faktor?",
-      `Das Volumen ist a · a · a. Ersetze jedes a durch ${k} · a und rechne den Faktor zusammen.`,
-      `Jede der drei Längen wird ${k}-mal so groß.; ${k} · ${k} · ${k} = ${k ** 3}.`,
-    );
-    const stepsBack = kernSteps(rng, level === 1 ? pick(rng, [4, 5]) : pick(rng, [4, 5, 6]), `der Würfel mit der Kante ${base} cm`, `${base} cm`, base, "Kante");
-    return { intro: [text("Würfel wachsen. Du untersuchst, was dabei mit Oberfläche und Volumen passiert.")], steps: [stepTable, stepFactor, stepWhy, ...stepsBack] };
-  }
-  // Stufe 3: Quader mit quadratischer Grundfläche, zwei Arten zu vergrößern
-  const kk = pick(rng, [2, 3]);
-  const kWord = kk === 2 ? "verdoppelst" : "verdreifachst";
-  const { a, c } = retry(() => {
-    const a = randInt(rng, 2, 6);
-    const c = randInt(rng, 1, 8);
-    const ratio = (a + 2 * kk * c) / (a + 2 * c);
-    return Math.abs(ratio * 100 - Math.round(ratio * 100)) < 1e-9 && c !== a ? { a, c } : null;
-  });
-  const oQ = (x: number, y: number) => 2 * x * x + 4 * x * y;
-  const vQ = (x: number, y: number) => x * x * y;
-  const o1 = oQ(a, c), v1 = vQ(a, c);
-  const o2 = oQ(kk * a, kk * c), v2 = vQ(kk * a, kk * c);
-  const o3 = oQ(a, kk * c), v3 = vQ(a, kk * c);
-  const nameK = kk === 2 ? "verdoppelt" : "verdreifacht";
-  const rows = [
-    [`${a} cm · ${a} cm · ${c} cm`, `${o1}`, `${v1}`],
-    [`${kk * a} cm · ${kk * a} cm · ${kk * c} cm`, [sgap(o2, { width: 5, signed: false })], [sgap(v2, { width: 5, signed: false })]],
-    [`${a} cm · ${a} cm · ${kk * c} cm`, [sgap(o3, { width: 4, signed: false })], [sgap(v3, { width: 4, signed: false })]],
-  ];
-  const stepTable = st(
-    `Ein Quader hat die Maße ${a} cm mal ${a} cm mal ${c} cm. Du ${kWord} ihn auf zwei Arten: alle drei Kanten, oder nur die Höhe. Ergänze die Tabelle.`,
-    [table(["Maße", "Oberfläche in cm²", "Volumen in cm³"], rows as (string | ReturnType<typeof sgap>[])[][])],
-    "Die Oberfläche besteht aus zwei Quadraten (oben und unten) und vier gleich großen Rechtecken. Rechne zuerst die zweite Zeile der Tabelle aus.",
-    `Bei ${2 * a} mal ${2 * a} mal ${2 * c} sind es zwei Quadrate mit ${2 * a} cm Seite und vier Rechtecke mit ${2 * a} cm mal ${2 * c} cm. Wie groß ist die Oberfläche zusammen?`,
-    `Oberfläche = 2 · Grundfläche + 4 · Seitenfläche, Volumen = Grundfläche · Höhe.; Erste Zeile: Oberfläche ${o1} cm², Volumen ${v1} cm³.`,
-  );
-  const fo = o2 / o1, fv = v2 / v1;
-  const stepAll = st(
-    `Um welchen Faktor werden Oberfläche und Volumen größer, wenn alle drei Kanten ${nameK} werden? Vergleiche die ersten beiden Zeilen.`,
-    [text("Die Oberfläche wird das ", ugap(fo, { width: 2, mistakes: [mk(kk, `Wird jede Kante ${kk}-mal so lang, wird jede Fläche mehr als ${kk}-mal so groß. Teile die Oberflächen durch einander.`)] }), "-fache, das Volumen das ", ugap(fv, { width: 3, mistakes: [mk(fo, "Das ist der Faktor der Oberfläche. Teile die Volumina durch einander.")] }), "-fache.")],
-    `Teile die Zahlen in der Tabelle: ${o2} durch ${o1} und ${v2} durch ${v1}.`,
-    `Länge, Breite und Höhe werden jeweils ${kk}-mal so groß. Wie oft kommt der Faktor ${kk} im Volumen vor, wie oft in einer Fläche?`,
-    `Oberfläche: ${o2} : ${o1} = ${fo}.; Volumen: ${v2} : ${v1} = ${fv}.`,
-  );
-  const ho = o3 / o1;
-  const stepHeight = st(
-    `Und wenn nur die Höhe ${nameK} wird? Vergleiche den ersten Quader mit dem dritten Quader der Tabelle.`,
-    [text("Das Volumen wird das ", ugap(kk, { width: 2 }), "-fache, die Oberfläche das ", sgap(ho, { width: 4, signed: false, decimal: true, mistakes: [mk(kk, "Die Oberfläche besteht aus mehr als der Seitenfläche. Zwei Flächen (oben und unten) bleiben gleich groß. Teile die Oberflächen durch einander.")] }), "-fache.")],
-    `Teile ${v3} durch ${v1} und ${o3} durch ${o1}.`,
-    "Das Volumen hängt von allen drei Maßen ab, die Oberfläche hat Teile, die sich nicht ändern: die Grundfläche oben und unten.",
-    `Volumen: ${v3} : ${v1} = ${kk}.; Oberfläche: ${o3} : ${o1} = ${fmt(ho)}. Die Oberfläche wird weniger als ${kk}-mal so groß.`,
-  );
-  const stepWhy = st(
-    `Warum wird die Oberfläche weniger als ${kk}-mal so groß, obwohl die Höhe ${kk}-mal so groß ist? Welche Begründung stimmt?`,
-    [choose(rng,
-      "Nur die vier Seitenflächen wachsen, oben und unten bleiben gleich.",
-      [
-        "Alle sechs Flächen wachsen, aber weniger stark.",
-        "Die Oberfläche wächst immer langsamer als das Volumen.",
-        "Die Höhe geht in die Oberfläche nur einmal ein, deshalb wirkt eine Vergrößerung der Höhe nur halb so stark wie bei Länge und Breite.",
-      ],
-      [
-        "Das passt nicht zur Tabelle: Oben und unten haben sich nicht geändert. Welche Flächen ändern sich wirklich?",
-        `Das gilt nicht allgemein. Bei allen drei Kanten wurde die Oberfläche ${fo}-mal so groß, das Volumen ${fv}-mal. Welche Teile ändern sich hier?`,
-        `Die Höhe geht in vier Seitenflächen ein, nicht halb. Schau, welche Flächen sich ändern, wenn die Höhe ${nameK} wird.`,
-      ])],
-    "Welche Flächen des Quaders ändern sich, wenn nur die Höhe wächst? Welche nicht?",
-    `Oben und unten liegen die Quadrate. Ändern sie sich, wenn die Höhe ${nameK} wird?`,
-    `Die vier Seitenflächen werden ${kk}-mal so groß.; Die Flächen oben und unten bleiben gleich, deshalb wird die Oberfläche weniger als ${kk}-mal so groß.`,
-  );
-  return {
-    intro: [text("Ein Quader hat eine quadratische Grundfläche. Du vergleichst zwei Arten, ihn größer zu machen.")],
-    steps: [stepTable, stepAll, stepHeight, stepWhy, ...kernSteps(rng, pick(rng, [4, 5]), `der Quader mit ${a} cm mal ${a} cm mal ${c} cm`, `${c} cm`, c, "Höhe")],
-  };
+  return level === 3 ? wuerfelFigur(rng) : wuerfelSchokolade(level, rng);
 }
 
 // ===========================================================================
@@ -309,131 +268,151 @@ function hull(points: Pt[]): Pt[] {
 /** Innenpunkte nach Pick (A = I + R/2 − 1) */
 const innerOf = (pts: Pt[]) => (polyArea2(pts) - polyBoundary(pts) + 2) / 2;
 
-/** Vieleck auf Gitterpunkten: Stufe 1 Rechteck oder L-Form mit waagerechten und senkrechten Seiten, sonst Dreieck oder Viereck mit schrägen Seiten */
+/** kleine Vielecke (Ecken in 0…4 × 0…3), nach „Randpunkte|Innenpunkte“ geordnet, einmal aufgebaut */
+let poolCache: Map<string, Pt[][]> | null = null;
+function smallPool(): Map<string, Pt[][]> {
+  if (poolCache) return poolCache;
+  const pts: Pt[] = [];
+  for (let x = 0; x <= 4; x++) for (let y = 0; y <= 3; y++) pts.push([x, y]);
+  const map = new Map<string, Pt[][]>();
+  const seen = new Set<string>();
+  const len = (p: Pt[]) => p.reduce((s, q, i) => s + Math.hypot(q[0] - p[(i + 1) % p.length][0], q[1] - p[(i + 1) % p.length][1]), 0);
+  const add = (raw: Pt[]) => {
+    const h = hull(raw);
+    if (h.length !== raw.length) return;
+    const mx = Math.min(...h.map((p) => p[0])), my = Math.min(...h.map((p) => p[1]));
+    const norm = h.map((p) => [p[0] - mx, p[1] - my] as Pt);
+    const sig = norm.map((p) => p.join(",")).sort().join(";");
+    if (seen.has(sig)) return;
+    seen.add(sig);
+    const key = `${polyBoundary(norm)}|${innerOf(norm)}`;
+    const list = map.get(key) ?? [];
+    list.push(norm);
+    map.set(key, list);
+  };
+  const n = pts.length;
+  for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) for (let c = b + 1; c < n; c++) {
+    add([pts[a], pts[b], pts[c]]);
+    for (let d = c + 1; d < n; d++) add([pts[a], pts[b], pts[c], pts[d]]);
+  }
+  // nur die gedrungensten Figuren behalten: keine langen, spitzen Splitter
+  for (const [key, list] of map) map.set(key, list.sort((p, q) => len(p) - len(q)).slice(0, 8));
+  return (poolCache = map);
+}
+
+/** drei Figuren nebeneinander in einem Gitter */
+const figures = (polys: Pt[][], caption: string): Content => {
+  let off = 1;
+  const placed = polys.map((p) => {
+    const shifted = p.map(([x, y]) => [x + off, y + 1] as Pt);
+    off += Math.max(...p.map((q) => q[0])) + 2;
+    return { points: shifted };
+  });
+  return { t: "grid", cols: off, rows: Math.max(...polys.flat().map((p) => p[1])) + 2, polygons: placed, caption };
+};
+
+/** Vieleck auf Gitterpunkten für das Zählen: Stufe 1 L-Form, sonst Dreieck bzw. Viereck mit schrägen Seiten */
 function pickPolygon(level: Lvl, rng: () => number): Pt[] {
   if (level === 1) {
-    return retry(() => {
-      const w = randInt(rng, 3, 7), h = randInt(rng, 2, 5);
-      const x0 = randInt(rng, 1, 9 - w), y0 = randInt(rng, 1, 7 - h);
-      if (coinish(rng)) return [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]] as Pt[];
-      const cw = randInt(rng, 1, w - 2), ch = randInt(rng, 1, h - 1);
-      if (cw < 1 || ch < 1) return null;
-      return [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h - ch], [x0 + w - cw, y0 + h - ch], [x0 + w - cw, y0 + h], [x0, y0 + h]] as Pt[];
-    });
+    const w = randInt(rng, 4, 7), h = randInt(rng, 3, 5);
+    const cw = randInt(rng, 1, w - 2), ch = randInt(rng, 1, h - 2);
+    const x0 = randInt(rng, 1, 9 - w), y0 = randInt(rng, 1, 7 - h);
+    return [[x0, y0], [x0 + w, y0], [x0 + w, y0 + h - ch], [x0 + w - cw, y0 + h - ch], [x0 + w - cw, y0 + h], [x0, y0 + h]] as Pt[];
   }
   return retry(() => {
     const n = level === 2 ? 3 : 4;
     const raw: Pt[] = Array.from({ length: n + 1 }, () => [randInt(rng, 1, 9), randInt(rng, 1, 7)] as Pt);
     const hl = hull(raw);
     if (hl.length !== n) return null;
-    const a2 = polyArea2(hl), r = polyBoundary(hl);
-    const inner = (a2 - r + 2) / 2;
-    if (a2 < 12 || a2 > (level === 2 ? 36 : 50) || r < 6 || r > 16 || inner < 2 || inner > 18) return null;
-    // keine zu langen, flachen Figuren
-    return hl;
+    const a2 = polyArea2(hl), r = polyBoundary(hl), inner = innerOf(hl);
+    return a2 < 16 || a2 > 50 || r < 6 || r > 16 || inner < 3 || inner > 18 ? null : hl;
   });
 }
-const coinish = (rng: () => number) => rng() < 0.5;
 
 function pickFormel(level: Lvl, rng: () => number): Draft {
-  // Reihe 1: keine Innenpunkte, Randpunkte r wachsen (A = r/2 − 1)
-  const r0 = randInt(rng, 3, 6);
-  const row1 = Array.from({ length: 4 }, (_, i) => r0 + 2 * i); // r = 3|4, 5|6, …
-  const gapIdx = 3;
-  const t1 = table(["Randpunkte r", "Innenpunkte i", "Fläche in Kästchen"], row1.map((r, k) => [
-    `${r}`, "0", k === gapIdx ? [sgap(r / 2 - 1, { width: 3, signed: false, decimal: true, mistakes: [mk(r / 2, "Das ist r : 2 ohne den letzten Schritt. Vergleiche mit den Zeilen darüber, wie viel kleiner die Fläche ist."), mk(r - 1, "Schau, wie sich die Fläche von Zeile zu Zeile ändert, wenn r um 2 wächst.")] })] : [fmt(r / 2 - 1)],
-  ]));
+  const pool = smallPool();
+  const take = (r: number, i: number) => pick(rng, pool.get(`${r}|${i}`) ?? [[[0, 0], [1, 0], [0, 1]] as Pt[]]);
+  const area = (r: number, i: number) => i + r / 2 - 1;
+  const has = (r: number, i: number) => (pool.get(`${r}|${i}`)?.length ?? 0) > 0;
+  // 1. Reihe: keine Innenpunkte
+  const rs = pick(rng, [[3, 5, 7], [4, 6, 8], [3, 6, 8], [4, 5, 7], [3, 4, 7], [5, 6, 9]].filter((set) => set.every((r) => has(r, 0))));
+  const row1 = rs.map((r) => take(r, 0));
+  const rowA = ["A", "B", "C"];
   const step1 = st(
-    "Alle Vielecke der Tabelle haben Eckpunkte auf Gitterpunkten und keinen Punkt im Innern. Welche Fläche gehört zur letzten Zeile? Suche das Muster.",
-    [t1],
-    "Wie ändert sich die Fläche, wenn r um 2 größer wird? Setze das Muster fort.",
-    `Um wie viel wächst die Fläche von Zeile zu Zeile? In der letzten Zeile ist r = ${row1[gapIdx]}.`,
-    `Die Fläche ist immer r : 2 − 1.; Für r = ${row1[gapIdx]}: ${row1[gapIdx]} : 2 − 1 = ${fmt(row1[gapIdx] / 2 - 1)}.`,
+    "Keine der Figuren hat Punkte im Innern. Zähle jeweils die Gitterpunkte auf dem Rand (auch die Ecken). Ergänze die Fläche von C.",
+    [figures(row1, "Von links nach rechts: A, B, C. Ein Kästchen ist 1 groß."), table(["Figur", "Randpunkte r", "Fläche"], rs.map((r, k) => [
+      rowA[k], [ugap(r, { width: 2, mistakes: [mk(row1[k].length, "Das sind nur die Ecken. Auch auf den Seiten können Gitterpunkte liegen.")].filter((m) => m.value !== r) })],
+      k === 2 ? [sgap(area(r, 0), { width: 4, signed: false, decimal: true, mistakes: [mk(r / 2, "Vergleiche mit A und B: Was fehlt zu r : 2?")] })] : [fmt(area(r, 0))],
+    ]) as never)],
+    "Zähle zuerst die Ecken, dann jede Seite einzeln. Vergleiche dann r und die Fläche bei A und B.",
+    "Wie viel größer wird die Fläche, wenn r um 2 wächst? Rechne von A oder B zu C.",
+    `r = ${rs.join(", ")}.; Bei jeder Figur gilt: Fläche = r : 2 − 1. Für C sind das ${fmt(area(rs[2], 0))}.`,
   );
-  // Reihe 2: r = 4 (oder 6), Innenpunkte wachsen (A = i + r/2 − 1)
-  const rFix = pick(rng, level === 1 ? [4, 6] : [4, 6, 8]);
-  const iRows = [0, 1, 2, 5];
-  const t2 = table(["Randpunkte r", "Innenpunkte i", "Fläche in Kästchen"], iRows.map((i, k) => [
-    `${rFix}`, `${i}`, k === 3 ? [sgap(i + rFix / 2 - 1, { width: 3, signed: false, mistakes: [mk(i, "Auch die Randpunkte tragen etwas zur Fläche bei. Schau in die erste Zeile: Dort ist i = 0 und die Fläche nicht 0.")] })] : [fmt(i + rFix / 2 - 1)],
-  ]));
+  // 2. Reihe: gleicher Rand, mehr Innenpunkte
+  const rFix = pick(rng, [3, 4, 5, 6].filter((r) => [1, 2, 3].every((i) => has(r, i))));
+  const row2 = [1, 2, 3].map((i) => take(rFix, i));
   const step2 = st(
-    `Jetzt ist r immer ${rFix}. Die Zahl der Innenpunkte i ändert sich. Welche Fläche gehört zur letzten Zeile?`,
-    [t2],
-    "Wie ändert sich die Fläche, wenn ein Innenpunkt dazukommt?",
-    `Um wie viel wächst die Fläche von Zeile zu Zeile? In der ersten Zeile ist sie ${fmt(rFix / 2 - 1)}.`,
-    `Mit jedem Innenpunkt wächst die Fläche um 1.; Für i = 5: ${fmt(rFix / 2 - 1)} + 5 = ${fmt(5 + rFix / 2 - 1)}.`,
+    `Jetzt haben alle drei Figuren ${rFix} Randpunkte. Zähle die Punkte im Innern. Ergänze die Fläche von F.`,
+    [figures(row2, "Von links nach rechts: D, E, F."), table(["Figur", "Innenpunkte i", "Fläche"], [1, 2, 3].map((i, k) => [
+      ["D", "E", "F"][k], [ugap(i, { width: 2 })], k === 2 ? [sgap(area(rFix, i), { width: 4, signed: false, decimal: true, mistakes: [mk(i, "Auch die Randpunkte zählen. Vergleiche mit D und E.")].filter((m) => m.value !== area(rFix, i)) })] : [fmt(area(rFix, i))],
+    ]) as never)],
+    "Wie ändert sich die Fläche von D nach E, wenn ein Innenpunkt dazukommt?",
+    "Vergleiche die Innenpunkte und die Flächen. Setze das Muster fort.",
+    `Jeder Innenpunkt bringt 1 dazu.; F hat 3 Innenpunkte, die Fläche ist ${fmt(area(rFix, 3))}.`,
   );
-  // Formel
   const formula: TermGap = { gap: "term", answer: "i + r/2 - 1", vars: ["i", "r"], fraction: true, width: 10, mistakes: [
-    { term: "i + r/2", message: "Die erste Tabelle zeigt: Ohne Innenpunkte ist die Fläche r : 2 − 1. Fehlt dir noch etwas?" },
-    { term: "i + r - 1", message: "Wenn r um 2 wächst, wächst die Fläche nur um 1. Wie kommst du von r zu dem, was dazukommt?" },
-    { term: "i + r/2 + 1", message: "Setze eine Zeile der ersten Tabelle in deinen Term ein. Stimmt das Ergebnis?" },
+    { term: "i + r/2", message: "Die erste Reihe zeigt: Ohne Innenpunkte ist die Fläche r : 2 − 1. Fehlt noch etwas?" },
+    { term: "i + r - 1", message: "Wenn r um 2 wächst, wächst die Fläche nur um 1." },
+    { term: "i + r/2 + 1", message: "Setze Figur A in deinen Term ein. Stimmt das Ergebnis?" },
   ] };
   const step3 = st(
-    "Schreibe die Fläche A als Term mit den Zahlen r und i, so wie es beide Tabellen zeigen.",
+    "Du hast es entdeckt! Schreibe die Fläche A als Term mit r und i.",
     [text("A = ", formula)],
-    "Die erste Tabelle zeigt, was r allein macht (i = 0), die zweite, was i dazutut. Setze beides zusammen.",
-    "Aus der ersten Tabelle: A = r : 2 − 1. Wie ändert sich das, wenn i Innenpunkte dazukommen?",
-    "Die Fläche ist A = i + r/2 − 1.; Das ist die Formel von Pick.",
+    "Die erste Reihe zeigt, was r allein macht. Die zweite zeigt, was i dazutut.",
+    "Aus der ersten Reihe: A = r : 2 − 1 ohne Innenpunkte. Jetzt kommen i Innenpunkte dazu.",
+    "A = i + r/2 − 1.; Das ist die Formel von Pick.",
   );
-  // Figur: zählen und rechnen
   const poly = pickPolygon(level, rng);
-  const R = polyBoundary(poly), I = innerOf(poly), A = (polyArea2(poly)) / 2;
-  const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
-  const grid: Content = { t: "grid", cols: 10, rows: 8, polygons: [{ points: poly, label: "" }], caption: "Alle Ecken liegen auf Gitterpunkten." };
+  const R = polyBoundary(poly), I = innerOf(poly), A = polyArea2(poly) / 2;
   const step4 = st(
-    "Zähle bei dem Vieleck die Randpunkte r (alle Gitterpunkte auf der Umrandung, auch die Ecken) und die Innenpunkte i.",
-    [grid, text("r = ", ugap(R, { width: 2, mistakes: [mk(poly.length, "Das sind nur die Ecken. Auch die Gitterpunkte auf den Seiten gehören zum Rand.")] }), "   i = ", ugap(I, { width: 2 }))],
-    "Zähle zuerst die Gitterpunkte auf dem Rand, auch die zwischen den Ecken. Dann die Gitterpunkte, die ganz im Innern liegen.",
-    level === 1
-      ? "Bei Seiten, die waagerecht oder senkrecht laufen, liegt auf jedem Kästchenpunkt der Seite ein Randpunkt."
-      : "Bei schrägen Seiten kann es zwischen den Ecken weitere Gitterpunkte geben. Prüfe jede Seite einzeln.",
-    `Randpunkte: ${R}.; Innenpunkte: ${I}.`,
+    "Prüfe deine Formel an einem großen Vieleck: Zähle r und i und berechne die Fläche.",
+    [{ t: "grid", cols: 10, rows: 8, polygons: [{ points: poly }], caption: "Alle Ecken liegen auf Gitterpunkten." },
+      text("r = ", ugap(R, { width: 2, mistakes: [mk(poly.length, "Das sind nur die Ecken. Auch die Gitterpunkte auf den Seiten gehören zum Rand.")].filter((m) => m.value !== R) }), "   i = ", ugap(I, { width: 2 }), "   A = ", sgap(A, { width: 4, signed: false, decimal: true, mistakes: [mk(I + R / 2, "Am Ende fehlt noch − 1.")] }))],
+    "Zähle zuerst alle Randpunkte, dann die Punkte ganz im Innern. Dann setze in die Formel ein.",
+    level === 1 ? "Bei waagerechten und senkrechten Seiten liegt auf jedem Kästchenpunkt ein Randpunkt." : "Bei schrägen Seiten kann zwischen den Ecken ein weiterer Gitterpunkt liegen.",
+    `r = ${R}, i = ${I}.; A = ${I} + ${R}/2 − 1 = ${fmt(A)}.`,
   );
-  const step5 = st(
-    "Berechne mit der Formel die Fläche des Vielecks.",
-    [grid, text("Das Vieleck hat ", sgap(A, { width: 4, signed: false, decimal: true, mistakes: [mk(I + R / 2, "Du musst am Ende noch 1 abziehen.")] }), " Kästchen.")],
-    "Setze die gezählten Zahlen in deine Formel ein.",
-    `Setze r = ${R} und i = ${I} ein.`,
-    `A = ${I} + ${R}/2 − 1 = ${fmt(A)}.; Die Formel von Pick spart das Zerlegen in Dreiecke und Rechtecke.`,
-  );
-  const steps = [step1, step2, step3, step4, step5];
-  // Knobelkern: mehrere Lösungen (Paare aus Randpunkten und Innenpunkten zu einer Fläche)
-  {
-    const target = randInt(rng, 6, 14);
-    const cond = level === 1 ? `x/2 + y - 1 = ${target} and x >= 3 and y >= 0` : level === 2 ? `x/2 + y - 1 = ${target} and x >= 3 and y >= 1` : `x/2 + y - 1 = ${target} and x >= 4 and y >= 0 and x <= 20`;
-    const ex: Pt[] = [];
-    for (let r = (level === 3 ? 4 : 3); r <= 20 && ex.length < 2; r += 1) {
-      const i = target + 1 - r / 2;
-      if (Number.isInteger(i) && i >= (level === 2 ? 1 : 0)) ex.push([r, i]);
+  // Geobrett: die dritte Ecke so setzen, dass Fläche und Innenpunkte passen
+  const COLS = 9, ROWS = 7;
+  const geo = retry(() => {
+    const w = randInt(rng, 2, 4);
+    const x0 = randInt(rng, 1, 3);
+    const a: Pt = [x0, ROWS - 1];
+    const b: Pt = level === 3 ? [x0 + w, ROWS - 1 - randInt(rng, 1, 2)] : [x0 + w, ROWS - 1];
+    const byKey = new Map<string, Pt[]>();
+    for (let x = 0; x <= COLS; x++) for (let y = 0; y <= ROWS; y++) {
+      const tri: Pt[] = [a, b, [x, y]];
+      if (polyArea2(tri) === 0) continue;
+      const key = `${polyArea2(tri) / 2}|${innerOf(tri)}`;
+      byKey.set(key, [...(byKey.get(key) ?? []), [x, y]]);
     }
-    steps.push(st(
-      `Ein Gitterpunkt-Vieleck soll die Fläche ${target} Kästchen haben. Nenne zwei verschiedene Möglichkeiten für die Zahl der Randpunkte r und der Innenpunkte i${level === 2 ? " (mindestens ein Innenpunkt)" : ""}.`,
-      [{ t: "solset", answer: ex, pairs: true, fields: 2, accept: cond, noEmpty: true, allLabel: false, lead: "(r | i) ∈", signed: false }],
-      "Welche Paare (r | i) ergeben die Fläche? Wie hängen r und i bei dieser Fläche zusammen?",
-      `Setze deine Formel mit A = ${target} an. Wähle eine Zahl für r und überlege, welche Zahl für i dann passt.`,
-      `i = ${target + 1} − r/2. Zum Beispiel r = ${ex[0][0]}, i = ${ex[0][1]} und r = ${ex[1][0]}, i = ${ex[1][1]}.; Es gibt mehrere Möglichkeiten, denn r und i hängen nur über die Fläche zusammen.`,
-    ));
-  }
-  if (level === 3) {
-    // Umkehrung: Innenpunkte aus Fläche und Rand
-    const [r3, a3] = retry(() => {
-      const r = randInt(rng, 6, 14);
-      const a = randInt(rng, 8, 30);
-      const i = a - r / 2 + 1;
-      return Number.isInteger(i) && i >= 1 && r % 2 === 0 ? ([r, a] as [number, number]) : null;
-    });
-    const i3 = a3 - r3 / 2 + 1;
-    steps.push(st(
-      `Ein anderes Vieleck mit Ecken auf Gitterpunkten hat r = ${r3} Randpunkte und eine Fläche von ${a3} Kästchen. Wie viele Innenpunkte hat es?`,
-      [text("Es hat ", ugap(i3, { width: 3, mistakes: [mk(a3 - r3 / 2, "Rechne auch den Summanden −1 der Formel mit. Stelle A = i + r/2 − 1 nach i um.")] }), " Innenpunkte.")],
-      "Setze die bekannten Zahlen in die Formel ein und löse nach i auf.",
-      `A = i + r/2 − 1 mit A = ${a3} und r = ${r3}. Bringe alles außer i auf die andere Seite.`,
-      `${a3} = i + ${r3}/2 − 1, also i = ${a3} − ${r3 / 2} + 1 = ${i3}.`,
-    ));
-  }
-  void xs; void ys;
-  return { intro: [text("Auf dem Gitterpapier liegen Vielecke, deren Ecken auf Gitterpunkten sitzen. Georg Pick fand eine Formel für ihre Fläche. Du findest sie selbst.")], steps };
+    const options = [...byKey].filter(([k, pts]) => { const [F, i] = k.split("|").map(Number); return F >= 4 && F <= 10 && i >= (level === 1 ? 1 : 2) && pts.length >= 2 && pts.length <= 8; });
+    if (!options.length) return null;
+    const [key, pts] = pick(rng, options);
+    const [F, i] = key.split("|").map(Number);
+    return { a, b, F, i, pts };
+  });
+  const step5 = st(
+    `Geobrett: Setze die dritte Ecke C. Das Dreieck ABC soll die Fläche ${fmt(geo.F)} haben und genau ${geo.i} ${geo.i === 1 ? "Punkt" : "Punkte"} im Innern.`,
+    [{ t: "grid", cols: COLS, rows: ROWS, lines: [{ from: geo.a, to: geo.b }], points: [{ at: geo.a, label: "A" }, { at: geo.b, label: "B" }], place: [{ gap: "gridpoint", label: "C", answer: geo.pts[0], accept: geo.pts }], connect: "closed", caption: "Ein Kästchen ist 1 groß." }],
+    "Die Formel verrät dir, wie viele Randpunkte das Dreieck braucht.",
+    `Aus A = i + r/2 − 1 folgt r. Wähle dann C so, dass es passt, und zähle nach.`,
+    `${fmt(geo.F)} = ${geo.i} + r/2 − 1, also r = ${2 * (geo.F - geo.i + 1)}.; Es gibt mehrere passende Ecken, zum Beispiel C(${geo.pts[0].join(" | ")}) von links oben aus gezählt.`,
+  );
+  return {
+    intro: [text("Auf dem Gitterpapier liegen Vielecke, deren Ecken auf Gitterpunkten sitzen. Georg Pick fand heraus: Zum Messen ihrer Fläche genügt Zählen. Finde seine Formel.")],
+    steps: [step1, step2, step3, step4, step5],
+  };
 }
 
 export const k8Knobel2Blocks: BlockDef[] = [
@@ -441,5 +420,3 @@ export const k8Knobel2Blocks: BlockDef[] = [
   block("knobel-fl-wuerfel", ALL, wuerfel),
   block("knobel-fl-pick", ALL, pickFormel),
 ];
-
-void geo; void polyArea2;

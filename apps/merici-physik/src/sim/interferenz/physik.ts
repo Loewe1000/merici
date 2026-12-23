@@ -34,6 +34,9 @@ export interface Blende {
   linien?: number;
 }
 
+/** Silberscheibe als Reflexionsgitter (kein Teil des Blendenrads): Der Laser läuft durch ein Loch im Schirm, die Scheibe wirft die Maxima zurück */
+export const SCHEIBE: Blende & { b: number } = { id: "scheibe", name: "Silberscheibe", art: "gitter", g: 1.6e-6, b: 0.5e-6 };
+
 /** Blendenrad: sechs Stellungen */
 export const BLENDEN: readonly Blende[] = [
   { id: "mehr-025", name: "Mehrfachspalt 0,25 mm", art: "spalte", g: 250e-6 },
@@ -55,7 +58,7 @@ export type InterferenzZustand = {
   blende: number;
   /** Zahl der Spalte (beleuchtet) */
   N: number;
-  /** Spaltbreite in m (Mehrfachspalte und Einzelspalt; beim Gitter die halbe Gitterkonstante) */
+  /** Spaltbreite in m (Mehrfachspalte und Einzelspalt; beim Gitter ein Viertel der Gitterkonstante) */
   b: number;
   /** Abstand Blende–Schirm in m */
   a: number;
@@ -66,9 +69,15 @@ export type InterferenzZustand = {
   ablesefehler: boolean;
   /** Messen: 0 = „Messwert übernehmen“ trägt k und d_k selbst ein, 1 = k zählen und d_k an der Lupe ablesen (mit Hilfslinie), 2 = ablesen ohne Hilfslinie (das Level legt es fest, Standard 0) */
   ablesen: number;
+  /** 0 = Blendenrad (Durchlicht), 1 = Silberscheibe in Reflexion (das Level legt es fest, Standard 0) */
+  scheibe: number;
+  /** 1 = Messpunkt nur von Hand schieben: keine Sprungknöpfe, keine Ordnungsmarken (das Level legt es fest, Standard 0; beim Ablesen ohne Hilfslinie gilt das immer) */
+  freihand: number;
+  /** halbe Breite des Ausschnitts im Schirmbild in m, bleibt beim Verstellen gleich (das Level legt sie fest); 0 = auf das Muster zugeschnitten */
+  halb: number;
 };
 
-export const START: InterferenzZustand = { licht: 0, lambdaX: K.lamXStandard, blende: 0, N: 2, b: 50e-6, a: 2, s: 0, kurve: true, ablesefehler: false, ablesen: 0 };
+export const START: InterferenzZustand = { licht: 0, lambdaX: K.lamXStandard, blende: 0, N: 2, b: 50e-6, a: 2, s: 0, kurve: true, ablesefehler: false, ablesen: 0, scheibe: 0, freihand: 0, halb: 0 };
 
 const grenze = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const raster = (v: number, schritt: number) => Math.round(v / schritt) * schritt;
@@ -88,6 +97,9 @@ export function normalisiere(z: Partial<Record<string, number | boolean>>): Inte
     kurve: schalter("kurve"),
     ablesefehler: schalter("ablesefehler"),
     ablesen: Math.round(grenze(zahl("ablesen"), 0, 2)),
+    scheibe: Math.round(grenze(zahl("scheibe"), 0, 1)),
+    freihand: Math.round(grenze(zahl("freihand"), 0, 1)),
+    halb: Number(raster(grenze(zahl("halb"), 0, K.schirmHalb), 0.001).toFixed(4)),
   };
 }
 
@@ -108,9 +120,10 @@ export interface Aufbau {
 }
 
 export function aufbau(zs: InterferenzZustand): Aufbau {
-  const bl = BLENDEN[zs.blende]!;
-  const b = bl.art === "gitter" ? bl.g / 2 : zs.b;
-  const struktur: Struktur = bl.art === "einzel" ? { N: 1, g: 0, b } : { N: zs.N, g: bl.g, b };
+  const reflex = zs.scheibe === 1;
+  const bl = reflex ? SCHEIBE : BLENDEN[zs.blende]!;
+  const b = reflex ? SCHEIBE.b : bl.art === "gitter" ? bl.g / 4 : zs.b;
+  const struktur: Struktur = bl.art === "einzel" ? { N: 1, g: 0, b } : { N: reflex ? 100 : zs.N, g: bl.g, b };
   const weiss = zs.licht === 3;
   const lam1 = weiss ? 0 : zs.licht === 0 ? K.lam.rot : zs.licht === 1 ? K.lam.gruen : zs.licht === 2 ? K.lam.blau : zs.lambdaX;
   return { blende: bl, struktur, gMass: bl.art === "einzel" ? b : bl.g, weiss, lam: weiss ? WEISS : [lam1], lam1, lichtName: LICHT_NAMEN[zs.licht]! };
@@ -120,7 +133,7 @@ const WEISS = WEISSLICHT;
 
 /**
  * Ordnungen k ≥ 1 (eine Schirmseite), die auf den Schirm passen: sichtbar mit Marke oder fehlend. Beim Gitter und Mehrfachspalt fehlt eine Ordnung,
- * wenn ihr Hauptmaximum genau auf ein Minimum der Spaltfunktion fällt (Intensität unter 0,2 % der Mitte); beim Gitter mit b = g/2 sind das alle geraden Ordnungen.
+ * wenn ihr Hauptmaximum genau auf ein Minimum der Spaltfunktion fällt (Intensität unter 0,2 % der Mitte); beim Gitter mit b = g/4 ist das jede vierte Ordnung.
  */
 export function ordnungen(zs: InterferenzZustand): { marken: { art: "maximum" | "minimum"; k: number; s: number }[]; fehlend: number[]; schwach: number[] } {
   const A = aufbau(zs);
@@ -175,8 +188,15 @@ export function intensitaetAm(zs: InterferenzZustand, s = zs.s): number {
   return A.lam.reduce((sum, l) => sum + intensitaet(A.struktur, l, sinA), 0) / A.lam.length;
 }
 
-/** halbe Breite des gezeigten Ausschnitts im Schirmbild (m): Hauptmaxima bis zur 6. Ordnung, bei Beugung am Spalt bis zum 5. Minimum, höchstens der Schirm */
+/** halbe Breite des gezeigten Ausschnitts im Schirmbild (m): der festgelegte Ausschnitt, sonst auf das Muster zugeschnitten */
 export function ausschnittHalb(zs: InterferenzZustand): number {
+  return zs.halb > 0 && zs.scheibe !== 1 ? zs.halb : ausschnittPassend(zs);
+}
+
+/** Ausschnitt, der auf das Muster zugeschnitten ist (m): Hauptmaxima bis zur 6. Ordnung, bei Beugung am Spalt bis zum 5. Minimum, höchstens der Schirm */
+export function ausschnittPassend(zs: InterferenzZustand): number {
+  // Scheibe: große Winkel, der ganze Schirm
+  if (zs.scheibe === 1) return K.schirmHalb;
   const A = aufbau(zs);
   // Weißlicht und der unbekannte Laser X: feste Bezugswellenlänge, damit die Schirmskala die gesuchte Wellenlänge nicht verrät
   const lam = A.weiss || zs.licht === 4 ? 550e-9 : A.lam1;
@@ -230,6 +250,8 @@ export function kennzahlen(zs: InterferenzZustand): Record<string, number | stri
   const m = marken(zs);
   const k1 = hauptmaximumLage(zs, 1);
   const naehe = naechsteMarke(zs);
+  // Drehung von Zeiger 2 gegen Zeiger 1 in Grad (0 in der Mitte, 360 im 1. Maximum); ohne eine einzelne Wellenlänge oder ohne Nachbarspalt 0
+  const drehung = A.lam1 > 0 && A.struktur.g > 0 ? (360 * A.struktur.g * Math.abs(sinWinkel(zs.s, zs.a))) / A.lam1 : 0;
   return {
     licht: A.lichtName,
     weiss: A.weiss,
@@ -242,6 +264,9 @@ export function kennzahlen(zs: InterferenzZustand): Record<string, number | stri
     // wie viele Ordnungen (je Seite) auf dem Schirm zu sehen sind
     ordnungen: m.length,
     markeK: naehe,
+    zeigerDrehung: drehung,
+    // Kurs-Bedingungen kennen nur Untergrenzen: die Obergrenze läuft über den negativen Wert
+    zeigerDrehungNeg: -drehung,
     intensitaet: intensitaetAm(zs),
   };
 }

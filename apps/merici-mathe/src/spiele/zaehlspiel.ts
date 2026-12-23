@@ -47,8 +47,8 @@ export function zugRechnung(von: number, nach: number): string {
 export const zaehlspiel: SpielDef<ZaehlStand, ZaehlZug> = {
   id: "wer-sagt-20",
   titel: "Wer sagt 20?",
-  tippNachNiederlage: "Schau dir an, welche Zahlen die App immer sagt. Und es kann wichtig sein, wer anfängt.",
-  varianten: Object.entries(ZAEHL_VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz, ziel: `Wer genau die ${v.ziel} sagt, gewinnt.`, anleitung: `Tippe ${oderText(v.schritte)} oder gleich die Zahl in der Reihe.` })),
+  tippNachNiederlage: "Schau dir an, welche Zahlen die App immer sagt. Probiere auch einmal, wer anfangen soll.",
+  varianten: Object.entries(ZAEHL_VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz, ziel: `Wer genau die ${v.ziel} sagt, gewinnt. Überlege gut, wer anfangen soll.`, anleitung: `Tippe ${oderText(v.schritte)} oder gleich die Zahl in der Reihe.` })),
   start(variante, _rnd, beginnt) {
     const id = ZAEHL_VARIANTEN[variante] ? variante : "zwanzig";
     const v = ZAEHL_VARIANTEN[id];

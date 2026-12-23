@@ -9,17 +9,20 @@ interface Ziel {
   /** Schreibweise in Aufgabe und an der Zielmarke */
   text: string;
   tipp: string;
+  /** Stufe 1: in so viele Teile zerlegt die Kontrolle nach dem Schuss die Strecke von 0 bis 1 */
+  teile?: number;
 }
 
 const NBSP = " ";
 const bruch = (p: number, q: number): Ziel => ({
   wert: p / q,
   text: `${p}/${q}`,
+  teile: q,
   tipp: p === 1
     ? `Teile die Strecke von 0 bis 1 in ${q} gleiche Teile. Der erste Teil gehört zu 1/${q}.`
     : `Teile die Strecke von 0 bis 1 in ${q} gleiche Teile. Zähle ${p} Teile ab.`,
 });
-const zehntel = (p: number): Ziel => ({ wert: p / 10, text: `${p}/10`, tipp: `Die Striche teilen die Strecke in Zehntel. Zähle ${p} Striche von 0 aus.` });
+const zehntel = (p: number): Ziel => ({ wert: p / 10, text: `${p}/10`, teile: 10, tipp: `Teile die Strecke von 0 bis 1 in 10 gleiche Teile. Zähle ${p} Teile ab.` });
 const dezimal = (d: number): Ziel => {
   const z10 = Math.floor(d * 10 + 1e-9);
   return { wert: d, text: zahlText(d), tipp: `${zahlText(d)} liegt zwischen ${zahlText(z10 / 10)} und ${zahlText((z10 + 1) / 10)}.` };
@@ -56,6 +59,21 @@ function ziehe(rnd: Zufall, gruppen: Ziel[][], rest: Ziel[], n: number): Ziel[] 
   return mische(rnd, gewaehlt);
 }
 
+/** In welche Teile die Zeichnung nach dem Schuss zerlegt und abzählt (aus der Schreibweise des Ziels) */
+function teilungVon(z: Ziel): ZielRunde["teilung"] {
+  const br = /^(?:(\d+) )?(\d+)\/(\d+)$/.exec(z.text);
+  if (br) {
+    const ganze = Number(br[1] ?? 0), p = Number(br[2]), q = Number(br[3]);
+    return { von: ganze, schritt: 1 / q, anzahl: p, ganze };
+  }
+  if (z.text.endsWith("%")) {
+    const p = Math.round(z.wert * 100);
+    if (p % 25 === 0) return { von: 0, schritt: 0.25, anzahl: p / 25 };
+    return { von: 0, schritt: 0.1, anzahl: Math.floor(p / 10) };
+  }
+  return { von: 0, schritt: 0.1, anzahl: Math.floor(z.wert * 10 + 1e-9) };
+}
+
 export function bruchRunden(stufe: 1 | 2 | 3, rnd: Zufall = Math.random): ZielRunde[] {
   let gewaehlt: Ziel[];
   if (stufe === 1) {
@@ -73,6 +91,7 @@ export function bruchRunden(stufe: 1 | 2 | 3, rnd: Zufall = Math.random): ZielRu
     gewaehlt = ziehe(rnd, [pro, pro, gem, gem, unech], [...pro, ...gem, ...unech], 5);
   }
   return gewaehlt.map((z): ZielRunde => {
+    const teilung = teilungVon(z);
     const bis = stufe === 3 ? 2 : 1;
     const gemeinsam = {
       art: "strahl" as const,
@@ -84,9 +103,11 @@ export function bruchRunden(stufe: 1 | 2 | 3, rnd: Zufall = Math.random): ZielRu
       stellen: 2,
       einheit: "",
       tipp: z.tipp,
+      teilung,
+      stricheDanach: teilung ? werteReihe(0, bis, teilung.schritt) : undefined,
     };
     if (stufe === 1) {
-      return { ...gemeinsam, marken: reihe(0, 1, 1, zahlText), striche: werteReihe(0, 1, 0.1), schritt: [0.01, 0.05], toleranz: [0.04, 0.08, 0.15] };
+      return { ...gemeinsam, marken: reihe(0, 1, 1, zahlText), striche: [0.5], schritt: [0.01, 0.05], toleranz: [0.04, 0.08, 0.15] };
     }
     if (stufe === 2) {
       return { ...gemeinsam, marken: [{ wert: 0, text: "0" }, { wert: 0.5, text: "1/2" }, { wert: 1, text: "1" }], striche: werteReihe(0, 1, 0.25), schritt: [0.01, 0.05], toleranz: [0.03, 0.06, 0.12] };

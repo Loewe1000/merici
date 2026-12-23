@@ -1,24 +1,65 @@
 /* Funktionsbaukasten (Baukasten.tsx). Farben nur aus den Variablen der App (hell und dunkel). */
-.bk { display: flex; flex-direction: column; gap: 12px; }
-.bk-bereich { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
-.bk-plot { flex: 1 1 360px; min-width: 0; max-width: 520px; }
-.bk-steuer { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-.bk-svg { max-height: 70vh; }
+.bk-plot { min-width: 0; width: 100%; }
+.bk-svg { max-height: min(68vh, 520px); }
+/* hochkant: Graph niedriger und Funktionsbausteine in einer Reihe, damit alle Bausteine über der Knopfleiste liegen */
+@media (orientation: portrait) { .bk-svg { max-height: min(32dvh, 380px); } .bk .bk-fest { grid-template-columns: repeat(4, minmax(0, 1fr)); } .bk .bk-palette { gap: 6px; } }
 .bk-feld { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
 .bk-gitter { stroke: var(--line); stroke-width: 1; }
 .bk-achse { stroke: var(--ink); stroke-width: 1.6; }
 .bk-tick { fill: var(--muted); font-size: 13px; }
 .bk-ziel { fill: none; stroke: var(--ink); stroke-width: 4; stroke-dasharray: 9 7; stroke-linecap: round; opacity: 0.8; }
+.bk-ziel.passt { stroke: var(--good-strong); opacity: 1; }
+.bk-leuchten { fill: none; stroke: var(--good); stroke-width: 16; stroke-linecap: round; opacity: .3; animation: qz-glimmen 1s ease-in-out infinite alternate; }
 .bk-meine { fill: none; stroke: var(--accent-2); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
-.bk-kette { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 1.15rem; font-weight: 600; min-height: 2.4em; }
-.bk-x { font-style: italic; font-weight: 700; }
-.bk-chip { padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); border: 1px solid var(--accent); }
-.bk-leer { color: var(--muted); }
-.bk-term { font-size: 1.4rem; min-height: 3rem; padding: 6px 12px; border-radius: 12px; background: var(--surface-2); overflow-x: auto; display: flex; align-items: center; }
+.bk-meine.passt { stroke: var(--good); stroke-width: 5; }
+.bk-meine.alt { stroke: var(--muted); opacity: 0.6; }
+.bk-zwischen { fill: none; stroke: var(--accent-2); stroke-width: 2; opacity: .25; }
+.bk-punkt { fill: var(--star); stroke: var(--ink); stroke-width: 2.5; }
+.bk-band { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; min-height: 76px; padding: 8px; border-radius: 14px; background: var(--surface-2);
+  background-image: repeating-linear-gradient(90deg, transparent 0 14px, color-mix(in srgb, var(--line-strong) 55%, transparent) 14px 18px); background-size: 100% 6px; background-position: 0 38px; background-repeat: no-repeat; }
+.bk-band.laeuft { animation: bk-band .6s linear infinite; }
+@keyframes bk-band { to { background-position: 36px 38px; } }
+.bk-eingang, .bk-maschine { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 58px; }
+.bk-eingang > b, .bk-maschine > b { display: flex; align-items: center; justify-content: center; min-height: 48px; min-width: 58px; padding: 0 10px; border-radius: 12px; border: 2px solid var(--line-strong); background: var(--surface); font-size: 1.15rem; white-space: nowrap; }
+.bk-maschine > b { border-top: 6px solid var(--accent); }
+.bk-maschine.an > b { background: var(--accent-soft); border-color: var(--accent); }
+.bk-ball { padding: 1px 9px; border-radius: 999px; background: var(--star, #e8a800); color: #201600; font-weight: 800; font-variant-numeric: tabular-nums; }
+.bk-leer { align-self: center; color: var(--muted); font-size: 1.4rem; }
+.bk-term { font-size: 1.3rem; min-height: 2.6rem; padding: 4px 12px; border-radius: 12px; background: var(--surface-2); overflow-x: auto; display: flex; align-items: center; }
 .bk-palette { display: flex; flex-direction: column; gap: 8px; }
 .bk-param { display: flex; gap: 6px; align-items: center; }
 .bk-knopf { min-width: 48px; min-height: 48px; padding: 0; justify-content: center; }
-.bk-anhaengen { flex: 1; min-height: 48px; font-size: 1.2rem; justify-content: center; }
+.bk-anhaengen { flex: 1; min-height: 48px; font-size: 1.2rem; justify-content: center; border: 1.5px solid var(--accent); }
 .bk-fest { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.bk-baustein { min-height: 48px; font-size: 1.2rem; justify-content: center; }
-.bk-meine.alt { stroke: var(--muted); opacity: 0.6; }
+.bk-baustein { min-height: 48px; font-size: 1.2rem; justify-content: center; border: 1.5px solid var(--accent); }
+@media (prefers-reduced-motion: reduce) { .bk-band.laeuft, .bk-leuchten { animation: none; } }
+
+/* Leuchtschirm (in beiden Farbschemata dunkel) und farbige Maschinen: jede Sorte hat ihre Farbe, im Knopf wie auf dem Band */
+.bk-svg { background: #0f1830; border-radius: 18px; box-shadow: inset 0 0 0 4px #33406b; }
+.bk-feld { fill: #0f1830; stroke: #3a4a7a; }
+.bk-gitter { stroke: #222f57; }
+.bk-achse { stroke: #aebcea; }
+.bk-tick { fill: #aebcea; }
+.bk-ziel { stroke: #ffd35c; opacity: .95; stroke-width: 5; }
+.bk-ziel.passt { stroke: #6dffb0; }
+.bk-leuchten { stroke: #3ee08f; }
+.bk-meine { stroke: #5fe3ff; stroke-width: 4.5; filter: drop-shadow(0 0 5px #2fb8ff); }
+.bk-meine.passt { stroke: #6dffb0; filter: drop-shadow(0 0 8px #3ee08f); }
+.bk-meine.alt { stroke: #7783ad; filter: none; }
+.bk-zwischen { stroke: #5fe3ff; opacity: .28; }
+.bk-plus { --m: #2f7fe0; }
+.bk-mal { --m: #e07b16; }
+.bk-exp { --m: #9a4fd8; }
+.bk-ln { --m: #c93b7c; }
+.bk-quad { --m: #16936a; }
+.bk-neg { --m: #5b6782; }
+.bk-anhaengen, .bk-param .bk-anhaengen, .bk-baustein { background: color-mix(in srgb, var(--m, var(--accent)) 16%, var(--surface)); border: 2px solid var(--m, var(--accent)); border-bottom-width: 5px; font-weight: 700; }
+.bk-param .bk-anhaengen { border-color: var(--m); }
+.bk-anhaengen:active:not(:disabled), .bk-baustein:active:not(:disabled) { transform: translateY(3px); border-bottom-width: 2px; }
+.bk-band { background-color: #2a3150; min-height: 96px; padding: 14px 10px 8px; background-image: repeating-linear-gradient(90deg, #4b5680 0 14px, #6f7bab 14px 18px); background-size: 100% 10px; background-position: 0 44px; box-shadow: inset 0 0 0 3px #454f7c; }
+@keyframes bk-band { to { background-position: 36px 44px; } }
+.bk-eingang > b, .bk-maschine > b { background: #fff; color: #14233b; border-color: #9aa5cc; min-height: 56px; }
+.bk-maschine > b { background: var(--m); border-color: #fff; border-top: 2px solid #fff; color: #fff; box-shadow: 0 5px 0 rgb(0 0 0 / .35); animation: qz-pop .35s cubic-bezier(.2, 1.5, .4, 1) both; }
+.bk-maschine.an > b { background: var(--m); border-color: #ffd35c; box-shadow: 0 0 16px #ffd35c; }
+.bk-leer { color: #aebcea; }
+@media (prefers-reduced-motion: reduce) { .bk-maschine > b { animation: none; } }

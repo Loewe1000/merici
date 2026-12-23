@@ -185,7 +185,16 @@ export function pruefeT(a: AufgabeT, eingabe: string): Pruefung {
   } else if (art === "bits" && a.tafel !== "hex") {
     // Binärzahlen: mit und ohne führende Nullen richtig (bis acht Stellen), „0b“ davor ist erlaubt
     const ohne0b = text.replace(/^0B(?=[01])/, "");
-    if (/^[01]{1,8}$/.test(ohne0b) && erwartetListe.some((e) => ohneNullen(e) === ohneNullen(ohne0b))) return ok;
+    if (a.eingabe.genaueLaenge) {
+      // Codes mit fester Länge (Hamming, Huffman): Jede Stelle zählt, auch eine 0 ganz vorne.
+      text = ohne0b;
+      if (!erwartetListe.includes(text) && erwartetListe.some((e) => e.length > text.length && ohneNullen(e) === ohneNullen(text)))
+        return {
+          richtig: false,
+          fehlercode: "nullen-fehlen",
+          hinweis: "Am Anfang fehlt mindestens eine 0. Bei diesem Code zählt jede Stelle, auch eine 0 ganz vorne. Schreibe alle Stellen auf.",
+        };
+    } else if (/^[01]{1,8}$/.test(ohne0b) && erwartetListe.some((e) => ohneNullen(e) === ohneNullen(ohne0b))) return ok;
   }
   if (erwartetListe.includes(text)) return ok;
   const erwartet = erwartetListe[0];

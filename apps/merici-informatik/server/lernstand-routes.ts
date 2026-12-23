@@ -299,6 +299,13 @@ export function lernstandRoutes({ db, catalog, builtinSheets, secret }: Lernstan
     return { classId, grade: block.grade, number: kapitel.number, title: block.chapterTitle, reason: focus.reason };
   };
 
+  // Kindersicht der Lehrkraft („So sieht es ein Kind“): „Euer Kapitel“ für das Beispielkind dieser Klasse
+  app.get("/classes/:id/klassenkapitel", (c) => {
+    const { classId } = access(c);
+    const kapitel = cached(db, "klassenkapitel", `${classId}|${localDate(new Date())}`, [classTag(classId)], () => klassenKapitel(classId), { max: 200 });
+    return c.json({ kapitel: kapitel ? [kapitel] : [] });
+  });
+
   // „Euer Kapitel gerade“: je Klasse des Kindes das Kapitel im Blick, wie es die Lehrkraft im Lernstand sieht
   app.get("/me/klassenkapitel", (c) => {
     const user = c.get("user");

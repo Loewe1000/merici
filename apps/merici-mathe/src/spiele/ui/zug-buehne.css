@@ -1,0 +1,36 @@
+/* Gemeinsame Bausteine der Mathe-Zugspiele (zug-buehne.tsx). Ich = Grün (--accent), Gegner = Koralle (--accent-2). */
+.zb-flug { position: fixed; z-index: 1000; display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 6px; border-radius: 99px; font-weight: 800; font-size: 1rem; pointer-events: none; box-shadow: 0 4px 10px rgb(0 0 0 / .3); font-variant-numeric: tabular-nums; }
+.zb-flug.gold { background: radial-gradient(circle at 35% 30%, #fff1b0, #f0b429 60%, #b7791f); color: #4a2f00; }
+.zb-flug.ich { background: var(--accent); color: var(--on-accent); }
+.zb-flug.andere { background: var(--accent-2); color: #fff; }
+
+.zb-tasten { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 250px; }
+.zb-anzeige { width: 100%; box-sizing: border-box; min-height: 52px; font-size: 1.6rem; font-weight: 700; text-align: center; padding: 4px 10px; border: 2px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); font-variant-numeric: tabular-nums; }
+.zb-anzeige::placeholder { font-size: 1rem; font-weight: 500; color: var(--muted); }
+.zb-block { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.zb-block button { min-height: 46px; border-radius: 12px; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); font-size: 1.3rem; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
+.zb-block button:active:not(:disabled) { background: var(--accent-soft); transform: scale(.95); }
+.zb-tasten.aus button, .zb-tasten.aus input { opacity: .45; cursor: default; }
+.zb-block button:focus-visible, .zb-anzeige:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.zb-rennen { display: grid; gap: 6px; }
+.zb-bahn { display: grid; grid-template-columns: minmax(62px, max-content) 1fr 3.4ch; align-items: center; gap: 10px; }
+.zb-name { font-weight: 700; font-size: .95rem; }
+.zb-spur { position: relative; height: 16px; border-radius: 99px; background: var(--surface); border: 1.5px solid var(--line-strong); }
+.zb-spur i { position: absolute; inset: 0 auto 0 0; border-radius: 99px; transition: width .7s cubic-bezier(.3, 1.3, .4, 1); }
+.zb-figur { position: absolute; top: 50%; width: 22px; height: 22px; border-radius: 50%; transform: translate(-50%, -50%); border: 3px solid var(--surface); transition: left .7s cubic-bezier(.3, 1.3, .4, 1); }
+.zb-bahn.ich i, .zb-bahn.ich .zb-figur { background: var(--accent); }
+.zb-bahn.andere i, .zb-bahn.andere .zb-figur { background: var(--accent-2); }
+.zb-bahn.andere .zb-figur { border-radius: 4px; rotate: 45deg; width: 18px; height: 18px; }
+.zb-bahn strong { font-size: 1.4rem; text-align: right; font-variant-numeric: tabular-nums; animation: zb-huepf .4s ease-out; }
+@keyframes zb-huepf { 40% { transform: scale(1.35); } }
+@media (prefers-reduced-motion: reduce) {
+  .zb-spur i, .zb-figur { transition: none; }
+  .zb-bahn strong { animation: none; }
+}
+/* hochkant: Ziffern in zwei Reihen neben der Anzeige, damit Brett und Hauptknopf auf den Schirm passen */
+@media (orientation: portrait) {
+  .zb-tasten { flex-direction: row; align-items: stretch; max-width: 640px; }
+  .zb-anzeige { width: 9em; flex: none; }
+  .zb-block { flex: 1; grid-template-columns: repeat(6, minmax(44px, 1fr)); }
+}

@@ -13,3 +13,4 @@ registriereSpielUi("fairness-labor", { solo: FairnessLabor });
 registriereSpielUi("pruefplan-planer", { solo: PruefplanPlaner });
 registriereSpielUi("glocken-passer", { solo: GlockenPasser });
 registriereSpielUi("konfidenz-faenger", { solo: KonfidenzFaenger });
+import "./vorschau-q";

@@ -43,6 +43,7 @@ export const KODIER_EINTRAEGE: readonly Katalogeintrag[] = KATALOG;
  * - ohneBuehne, huelle, quotientModus, zeigeZahlen: Anzeige-Schalter und Gerüst (wie viel Rechenweg vorgegeben ist, Eingabeweise).
  * - name, zielName: Farbnamen als Etikett; die Farbe steckt in rgb/zielRgb.
  * - label, platzhalter: Beschriftung des Eingabefelds (die Eingabeart `art` bleibt).
+ * - genaueLaenge: Prüfregel (führende Nullen mitschreiben), die gestellte Aufgabe und ihre Lösung bleiben gleich.
  *
  * Seit den Bausteinen der Welle 0 ebenfalls weggelassen:
  * - info: Erarbeitung (Info-Kasten) über dem Auftrag, nur Text und Bild zum Lesen.
@@ -65,7 +66,7 @@ export const KODIER_KEY_OHNE: ReadonlySet<string> = new Set([
   "tafel", "tafelOffen",
   "ohneBuehne", "huelle", "quotientModus", "zeigeZahlen",
   "name", "zielName",
-  "label", "platzhalter",
+  "label", "platzhalter", "genaueLaenge",
   "info", "sprache", "zeilennummern", "unterschrift", "markeAnfang", "markeEnde",
   "darstellung", "koordinaten",
 ]);

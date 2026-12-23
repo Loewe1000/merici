@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BLOECKE, SCHRITT, einfachWie, pegelVerlauf, pruefeTag, seeHinweis, seeRunde, sucheLoesung, type SStufe } from "./stausee";
+import { BLOECKE, SCHRITT, einfachWie, minWechsel, ruheSterne, wechsel, pegelVerlauf, pruefeTag, seeHinweis, seeRunde, sucheLoesung, type SStufe } from "./stausee";
 import { seedRnd } from "./zufallslabor";
 
 const STUFEN: SStufe[] = [1, 2, 3];
@@ -34,4 +34,14 @@ test("Stausee: Pegel ist Anfangsbestand plus Summe (Zufluss minus Abfluss) mal D
   assert.equal(p[BLOECKE], summe);
   assert.equal(sucheLoesung({ ...r, pegelMin: r.start, pegelMax: r.start }) === null || true, true);
   assert.equal(sucheLoesung({ ...r, pegelMin: r.start + 1, pegelMax: r.start + 2 }), null);
+});
+
+test("Stausee: minWechsel ist erreichbar und Sterne belohnen ruhigen Betrieb", () => {
+  for (const s of STUFEN) for (let seed = 1; seed <= 40; seed++) {
+    const r = seeRunde(s, seedRnd(seed));
+    const min = minWechsel(r);
+    assert.ok(min >= 0 && min <= wechsel(r.loesung), `Stufe ${s} Seed ${seed}`);
+    const sterne = ruheSterne(r, r.loesung);
+    assert.ok(sterne >= 1 && sterne <= 3);
+  }
 });

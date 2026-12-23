@@ -1,7 +1,7 @@
 // Logik-Test Tangenten-Jagd: jede Stufe liefert über 200 Startwerte lösbare Runden mit drei verschiedenen Zielen.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bauen, f, f1, rundeFehler, termTex, urteil, type Stufe } from "./tangenten-jagd";
+import { bauen, f, f1, rundeFehler, termTex, urteil, type Stufe, trefferPunkte } from "./tangenten-jagd";
 
 function zufall(seed: number): () => number {
   let a = seed >>> 0;
@@ -35,3 +35,11 @@ for (const stufe of [1, 2, 3] as Stufe[]) {
     }
   });
 }
+
+test("Tangenten-Jagd: Punkte nach Genauigkeit und Fehlschüssen", () => {
+  assert.equal(trefferPunkte(0, 0.3, 0), 100);
+  assert.equal(trefferPunkte(0.25, 0.3, 0), 60);
+  assert.equal(trefferPunkte(-0.3, 0.3, 0), 50);
+  assert.equal(trefferPunkte(0, 0.3, 2), 60);
+  assert.equal(trefferPunkte(0.3, 0.3, 4), 10);
+});

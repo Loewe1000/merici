@@ -89,7 +89,23 @@ function zufallsWerte(rnd: () => number, n: number, von: number, bis: number, ve
 
 const summeGlatt = (w: number[]) => w.reduce((a, b) => a + b, 0) % w.length === 0;
 
-/** Ein Auftrag. Stufe 1: fünf Punkte, drei Ziele. Stufe 2: sieben verschiedene Werte, vier Ziele. Stufe 3: Ausreißer, höchstens zwei Punkte bewegen. */
+/** Geht der Auftrag schon, wenn man nur einen Punkt bewegt? */
+export function mitEinemPunkt(a: Auftrag): boolean {
+  const p = [...a.start];
+  for (let i = 0; i < p.length; i++) {
+    for (let v = a.min; v <= a.max; v++) { p[i] = v; if (pruefe(a, p).kennwerteOk) return true; }
+    p[i] = a.start[i];
+  }
+  return false;
+}
+
+/** Kennwert für die Anzeige: höchstens zwei Nachkommastellen, gerundet mit „≈“ */
+export function wertText(x: number): string {
+  const r = Math.round(x * 100) / 100;
+  return (gleich(r, x) ? "" : "≈ ") + String(r).replace(".", ",").replace("-", "−");
+}
+
+/** Ein Auftrag. Stufe 1: fünf Punkte, drei Ziele, höchstens zwei Punkte bewegen. Stufe 2: sieben verschiedene Werte, vier Ziele. Stufe 3: höchstens zwei Punkte bewegen. */
 export function baueAuftrag(stufe: Stufe, rnd: () => number): Auftrag {
   const n = ANZAHL[stufe];
   const [min, max] = STRAHL[stufe];
@@ -98,36 +114,52 @@ export function baueAuftrag(stufe: Stufe, rnd: () => number): Auftrag {
       const start = zufallsWerte(rnd, n, 5, max - 12, false);
       const ks = kennwerte(start);
       if (ks.spanne < 8 || ks.spanne > 40) continue;
-      // der kleinste und der größte Punkt wandern (Ausreißer), Median und Quartile bleiben dabei stehen
-      const ord = start.map((_, i) => i).sort((i, j) => start[i] - start[j]);
-      const lo = ord[0], hi = ord[n - 1];
+      // zwei beliebige Punkte wandern: mal ändern sich nur die Ränder, mal auch Median oder Quartile
+      const i = ganz(rnd, 0, n - 1);
+      const j = (i + ganz(rnd, 1, n - 1)) % n;
       const lsg = [...start];
-      lsg[lo] = ganz(rnd, min, start[ord[1]]);
-      lsg[hi] = ganz(rnd, start[ord[n - 2]], max);
+      lsg[i] = ganz(rnd, min, max);
+      lsg[j] = ganz(rnd, min, max);
+      if (lsg.filter((p, k) => p !== start[k]).length !== 2 || !summeGlatt(lsg)) continue;
       const kl = kennwerte(lsg);
-      if (!summeGlatt(lsg)) continue;
-      if (!gleich(kl.median, ks.median) || !gleich(kl.q1, ks.q1) || !gleich(kl.q3, ks.q3)) continue;
-      if (Math.abs(kl.mittel - ks.mittel) < 3 || gleich(kl.spanne, ks.spanne)) continue;
-      if (lsg.filter((p, i) => p !== start[i]).length !== 2) continue;
-      return {
-        stufe, start, min, max, verschieben: 2, verschieden: false, beispiel: lsg,
-        ziele: [
-          { kennwert: "mittel", wert: kl.mittel }, { kennwert: "spanne", wert: kl.spanne },
-          { kennwert: "q1", wert: kl.q1 }, { kennwert: "median", wert: kl.median }, { kennwert: "q3", wert: kl.q3 },
-        ],
-      };
+      if (Math.abs(kl.mittel - ks.mittel) < 3) continue;
+      // meist soll sich neben dem Mittelwert auch eine Lage in der Mitte ändern
+      const mitte = !gleich(kl.median, ks.median) || !gleich(kl.q1, ks.q1) || !gleich(kl.q3, ks.q3);
+      if (!mitte && (gleich(kl.spanne, ks.spanne) || rnd() < 0.7)) continue;
+      const ziele: Ziel[] = [
+        { kennwert: "mittel", wert: kl.mittel }, { kennwert: "spanne", wert: kl.spanne },
+        { kennwert: "q1", wert: kl.q1 }, { kennwert: "median", wert: kl.median }, { kennwert: "q3", wert: kl.q3 },
+      ];
+      const a: Auftrag = { stufe, start, min, max, verschieben: 2, verschieden: false, beispiel: lsg, ziele };
+      if (mitEinemPunkt(a)) continue;
+      return a;
+    }
+    if (stufe === 1) {
+      // Ziel nur mit zwei Punkten erreichbar: aus dem Start entsteht die Lösung durch zwei Verschiebungen
+      const start = zufallsWerte(rnd, n, min + 2, max - 2, false);
+      const i = ganz(rnd, 0, n - 1);
+      const j = (i + ganz(rnd, 1, n - 1)) % n;
+      const lsg = [...start];
+      lsg[i] = ganz(rnd, min, max);
+      lsg[j] = ganz(rnd, min, max);
+      if (!summeGlatt(lsg) || lsg.filter((p, k) => p !== start[k]).length !== 2) continue;
+      const kl = kennwerte(lsg);
+      const ziele: Ziel[] = [{ kennwert: "mittel", wert: kl.mittel }, { kennwert: "median", wert: kl.median }, { kennwert: "spanne", wert: kl.spanne }];
+      const a: Auftrag = { stufe, start, min, max, ziele, verschieben: 2, verschieden: false, beispiel: lsg };
+      if (kl.spanne < 8 || pruefe(a, start).zeilen.some((z) => z.ok) || mitEinemPunkt(a)) continue;
+      return a;
     }
     const verschieden = stufe === 2;
     const lsg = zufallsWerte(rnd, n, min, max, verschieden);
     if (!summeGlatt(lsg)) continue;
     const kl = kennwerte(lsg);
-    if (kl.spanne < (stufe === 1 ? 8 : 20)) continue;
+    if (kl.spanne < 20) continue;
     // Median und Mittelwert sollen verschieden sein, sonst ist der Auftrag zu leicht
     if (Math.abs(kl.mittel - kl.median) < 2) continue;
     const start = zufallsWerte(rnd, n, min, max, verschieden);
     const ziele: Ziel[] = [
       { kennwert: "mittel", wert: kl.mittel }, { kennwert: "median", wert: kl.median }, { kennwert: "spanne", wert: kl.spanne },
-      ...(stufe === 2 ? [{ kennwert: "q1" as const, wert: kl.q1 }] : []),
+      { kennwert: "q1", wert: kl.q1 },
     ];
     const a: Auftrag = { stufe, start, min, max, ziele, verschieben: null, verschieden, beispiel: lsg };
     if (pruefe(a, start).zeilen.some((z) => z.ok)) continue;
@@ -147,6 +179,9 @@ export function richtung(z: Zeile): string {
 }
 
 export const RUNDEN = 3;
+
+/** Stufe 1: so viele Züge (neuer Punkt angefasst) hält die Glut, dann wird von vorn geheizt */
+export const GLUT = 8;
 
 /** Stufe 2 und 3: wie oft das Kind die Kennwerte prüfen darf (null: Anzeige immer live) */
 export const PRUEFUNGEN: Record<Stufe, number | null> = { 1: null, 2: 6, 3: 4 };

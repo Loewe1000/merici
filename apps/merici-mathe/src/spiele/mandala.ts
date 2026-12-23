@@ -1,6 +1,7 @@
 // Mandala-Maler (Klasse 6, Kapitel 5 Symmetrie): Das Kind färbt Kästchen, die App spiegelt oder dreht jedes Kästchen live mit.
 // Aufgabe: ein Vorbild nachbauen, und zwar mit höchstens so vielen eigenen Tipps, wie das Vorbild „Grundbausteine“ hat.
-// Das geht nur mit der richtigen Symmetrie. Ein Tipp zählt, wenn er neue Kästchen färbt (Löschen ist frei).
+// Das geht nur mit der richtigen Symmetrie. Ein Tipp zählt, wenn er neue Kästchen färbt. Den letzten Tipp kann man sofort
+// zurücknehmen (Vertipper). Älteres Löschen gibt nichts zurück, ein neuer Anfang kostet ein Herz.
 // Stufe 1: zwei Symmetrien zur Auswahl, das Vorbild entscheidet (Achse, zwei Achsen, Punkt). Stufe 2: das Kind wählt die Symmetrie, auch Vierteldrehung.
 // Stufe 3: größeres Feld, auch Spiegelung an der Diagonalen.
 import { ganz, misch, waehle, type Rnd, type Stufe } from "./hilfen-k6";
@@ -47,6 +48,16 @@ export function bahnenZahl(modus: Modus, n: number, zellen: ReadonlySet<number>)
   }
   return k;
 }
+
+/** Symmetrie für den Erfolgssatz und die Probe: die gewählte nur, wenn das Vorbild sie wirklich hat, sonst die des Vorbilds.
+ *  (Das Kind kann die Wahl zwischen den Tipps wechseln, die zuletzt gewählte muss nicht passen.) */
+export const probeModus = (wahl: Modus, n: number, zellen: ReadonlySet<number>, vorbild: Modus): Modus => (bahnenZahl(wahl, n, zellen) === null ? vorbild : wahl);
+
+/** Was aus der Symmetrie gleich mit folgt (nur Sätze, die immer gelten) */
+export const FOLGT: Partial<Record<Modus, string>> = {
+  VH: "Darum ist es auch punktsymmetrisch: Eine halbe Drehung ändert nichts.",
+  R4: "Darum ist es auch punktsymmetrisch: Zwei Vierteldrehungen sind eine halbe.",
+};
 
 /** Beste Symmetrie des Vorbilds: die mit den wenigsten Grundbausteinen. Bei Gleichstand gewinnt `bevorzugt`. */
 export function besteSymmetrie(n: number, zellen: ReadonlySet<number>, bevorzugt?: Modus): { modus: Modus; bausteine: number } {
@@ -96,7 +107,7 @@ export function mandalaRunde(stufe: Stufe, rnd: Rnd): MandalaRunde {
 }
 const bahnenAnzahl = (modus: Modus, n: number, zellen: ReadonlySet<number>) => bahnenZahl(modus, n, zellen) ?? 99;
 
-/** Ein Tipp auf Kästchen i: ist es gefärbt, werden alle Bildkästchen gelöscht (frei), sonst alle gefärbt (zählt als Tipp) */
+/** Ein Tipp auf Kästchen i: ist es gefärbt, werden alle Bildkästchen gelöscht (zählt nicht), sonst alle gefärbt (zählt als Tipp) */
 export function tippe(modus: Modus, n: number, zellen: ReadonlySet<number>, i: number): { zellen: Set<number>; zaehlt: boolean } {
   const neu = new Set(zellen);
   const b = bahn(modus, n, i);
@@ -104,11 +115,29 @@ export function tippe(modus: Modus, n: number, zellen: ReadonlySet<number>, i: n
   b.forEach((j) => neu.add(j));
   return { zellen: neu, zaehlt: true };
 }
+/** Das Bild des Kindes: Farbe, gezählte Tipps und die Kästchen des letzten Tipps (solange er zurückgenommen werden darf) */
+export interface Stand { zellen: ReadonlySet<number>; tipps: number; letzter: readonly number[] | null }
+export const LEER: Stand = { zellen: new Set(), tipps: 0, letzter: null };
+export type ZugArt = "gefaerbt" | "zurueck" | "geloescht" | "voll";
+
+/** Antippen mit Zählung: Ein Tipp auf ein Kästchen des letzten Tipps nimmt ihn zurück und schenkt ihn wieder.
+ *  Sind `max` Tipps verbraucht, geht nur noch das Zurücknehmen. */
+export function zug(modus: Modus, n: number, max: number, s: Stand, i: number): Stand & { art: ZugArt } {
+  if (s.letzter?.includes(i)) {
+    const zellen = new Set(s.zellen);
+    s.letzter.forEach((j) => zellen.delete(j));
+    return { zellen, tipps: s.tipps - 1, letzter: null, art: "zurueck" };
+  }
+  if (s.tipps >= max) return { ...s, art: "voll" };
+  const t = tippe(modus, n, s.zellen, i);
+  if (!t.zaehlt) return { zellen: t.zellen, tipps: s.tipps, letzter: null, art: "geloescht" };
+  return { zellen: t.zellen, tipps: s.tipps + 1, letzter: [...t.zellen].filter((j) => !s.zellen.has(j)), art: "gefaerbt" };
+}
+
 export const gleichZellen = (a: ReadonlySet<number>, b: ReadonlySet<number>) => a.size === b.size && [...a].every((i) => b.has(i));
 export const unterschied = (a: ReadonlySet<number>, b: ReadonlySet<number>) => [...a].filter((i) => !b.has(i)).length + [...b].filter((i) => !a.has(i)).length;
 
-/** Denkanstoß, wenn die Tipps aufgebraucht sind (verrät die Symmetrie nicht) */
-/** Meldung, wenn die Tipps aufgebraucht sind: je nachdem, ob die Symmetrie richtig gewählt war (verrät sie nicht) */
+/** Meldung beim neuen Anfang: je nachdem, ob die Symmetrie richtig gewählt war (verrät sie nicht) */
 export const MANDALA_RICHTIG_GEWAEHLT = [
   "Die Symmetrie passt. Suche im Vorbild die Kästchen, die zusammengehören.",
   "Die Symmetrie passt, aber Kästchen fehlen oder stören.",

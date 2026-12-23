@@ -1,0 +1,59 @@
+/* Schatzsuchen: Insel, Truhe, Sand. Farben mit den App-Variablen gemischt, damit hell und dunkel lesbar bleiben. */
+.ik-meer { fill: color-mix(in srgb, #1f93cf 55%, var(--surface)); }
+.ik-welle path { fill: none; stroke: color-mix(in srgb, #fff 55%, transparent); stroke-width: 3; stroke-linecap: round; }
+.ik-welle { animation: ik-duenung 5s ease-in-out infinite alternate; }
+.ik-welle.w1 { animation-delay: -1.7s; } .ik-welle.w2 { animation-delay: -3.4s; }
+.ik-schaum { fill: color-mix(in srgb, #fff 40%, transparent); }
+.ik-strand { fill: color-mix(in srgb, #e2b75a 62%, var(--surface)); }
+.ik-sand { fill: color-mix(in srgb, #edd089 30%, var(--surface)); stroke: color-mix(in srgb, #b98a2e 55%, var(--surface)); stroke-width: 2; }
+.ik-deko { pointer-events: none; }
+.ik-schatten { fill: rgb(0 0 0 / .18); }
+.ik-stamm { fill: none; stroke: #8a5a2b; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 9 1.5; }
+.ik-blatt { fill: #2f9a55; stroke: #1d6b39; stroke-width: 1; stroke-linejoin: round; }
+.ik-krone { transform-origin: 4px -44px; animation: ik-wiegen 4.5s ease-in-out infinite alternate; }
+.ik-nuss { fill: #6b4320; }
+.ik-kompass { fill: var(--surface); stroke: #8a5a2b; stroke-width: 3; opacity: .92; }
+.ik-nadel-s { fill: var(--muted); } .ik-nadel-n { fill: #d0413a; }
+.ik-n { font-size: 14px; font-weight: 800; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.ik-schiff { animation: ik-schaukeln 3.6s ease-in-out infinite alternate; }
+.ik-holz { fill: #9a6230; stroke: #5c3817; stroke-width: 2; stroke-linejoin: round; }
+.ik-mast { stroke: #5c3817; stroke-width: 3; }
+.ik-segel { fill: #f6f0df; stroke: #b9ad8c; stroke-width: 1.5; }
+.ik-flagge { fill: #d0413a; }
+.ik-beschlag { fill: none; stroke: #e8b93c; stroke-width: 3; }
+.ik-gold { fill: #f2c53d; stroke: #a87a10; stroke-width: 1.5; }
+.ik-glanz { fill: color-mix(in srgb, #ffd34d 45%, transparent); animation: ik-auf .5s ease-out both; }
+.ik-kiste { animation: ik-hoch .45s cubic-bezier(.2, 1.4, .5, 1) both; }
+.ik-deckel { transform-origin: -23px -6px; transform: rotate(-32deg) translateY(-4px); animation: ik-deckel .5s .35s cubic-bezier(.2, 1.6, .5, 1) both; }
+.ik-muenze { fill: #f7cd45; stroke: #a87a10; stroke-width: 1.5; transform: translate(var(--dx), var(--dy)); animation: ik-muenze .55s ease-out both; }
+.ik-loch { fill: color-mix(in srgb, #7a5418 70%, var(--surface)); stroke: #6b4a14; stroke-width: 2; }
+.ik-fund { animation: ik-hoch .5s .25s cubic-bezier(.2, 1.5, .5, 1) both; }
+.ik-krabbe { fill: #e0533d; stroke: #8e2a1b; stroke-width: 1.5; }
+.ik-krabbe-bein { fill: none; stroke: #b63a28; stroke-width: 3; stroke-linecap: round; }
+.ik-auge { fill: #fff; stroke: #222; stroke-width: 2; }
+.ik-stiefel { fill: #6d5a48; stroke: #3d3128; stroke-width: 2; }
+.ik-wurf circle { fill: #c99b3f; opacity: 0; animation: ik-wurf .7s ease-out both; }
+.ik-muenz-icon { vertical-align: -3px; } .ik-muenz-icon circle { fill: #f2c53d; stroke: #8c6508; stroke-width: 1.5; } .ik-muenz-icon path { fill: #8c6508; }
+@keyframes ik-duenung { from { transform: translateX(-7px); } to { transform: translateX(9px); } }
+@keyframes ik-wiegen { from { transform: rotate(-3deg); } to { transform: rotate(4deg); } }
+@keyframes ik-schaukeln { from { transform: rotate(-4deg); } to { transform: rotate(4deg) translateY(2px); } }
+@keyframes ik-hoch { from { opacity: 0; transform: translateY(16px) scale(.5); } }
+@keyframes ik-auf { from { opacity: 0; } }
+@keyframes ik-deckel { from { transform: rotate(0deg); } }
+@keyframes ik-muenze { from { opacity: 0; transform: translate(0, 0); } }
+@keyframes ik-wurf { 0% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
+@media (prefers-reduced-motion: reduce) {
+  .ik-welle, .ik-krone, .ik-schiff, .ik-glanz, .ik-kiste, .ik-deckel, .ik-muenze, .ik-fund { animation: none; }
+  .ik-wurf { display: none; }
+}
+
+/* Gemeinsames Layout: Karte und Seitenspalte */
+.ik-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "oben" "karte" "seite"; gap: 10px; align-items: start; }
+.ik-oben { grid-area: oben; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ik-karte { grid-area: karte; width: min(100%, 640px, max(440px, calc(100dvh - 500px))); justify-self: center; }
+.ik-seite { grid-area: seite; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ik-karte svg { display: block; width: 100%; height: auto; touch-action: manipulation; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+@media (orientation: landscape) and (min-width: 900px) {
+  .ik-layout { grid-template-columns: auto minmax(290px, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "karte oben" "karte seite"; column-gap: 14px; }
+  .ik-karte { width: min(690px, calc(100dvh - 112px), calc(100vw - 420px)); justify-self: start; }
+}

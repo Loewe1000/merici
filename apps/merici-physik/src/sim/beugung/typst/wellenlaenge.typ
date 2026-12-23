@@ -37,7 +37,7 @@
   content((x2 + 0.15, ym + 0.55), t($lambda = #lam thin "pm"$, fill: mass), anchor: "west")
 
   // Netzebenen im Abstand d im gleichen Maßstab: zwei senkrechte Atomreihen
-  content((0, 3.0), hinweis("Abstand zweier Netzebenen im Graphit, gleicher Maßstab"), anchor: "south-west")
+  content((0, 3.0), hinweis("Abstand zweier Atomreihen (Netzebenen) im Graphit, gleicher Maßstab"), anchor: "south-west")
   for x in (0, breite) {
     line((x, 0.15), (x, 2.8), stroke: (paint: muted, thickness: duenn, dash: "dashed"))
     for k in range(5) {

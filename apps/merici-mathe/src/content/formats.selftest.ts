@@ -597,6 +597,19 @@ export function runFormatSelftest(fail: Fail) {
     want("Punkt auf der Mittelsenkrechten, aber nicht auf den Kreisen", run([[6, 3], [6, 11]]), "ok ok ok error");
     want("Kreis fehlt: Punkt nicht richtig", run([[6, 3], [6, 9]], [null, { center: B, r: 5 }]), "empty ok error error");
     want("Punkt liegt auf dem einen, aber nicht auf dem anderen Kreis", run([[6, 3], [6, 9]], [{ center: A, r: 5 }, { center: B, r: 6 }]), "ok error error error"); }
+  // Punkte ohne Zirkel: distinctFrom auch im Gitter; die Meldungen sprechen nicht von Schnittpunkt oder Winkel
+  { const holes: [number, number][] = [[6, 2], [2, 6], [6, 6]];
+    const place: GridPointGap[] = holes.map((answer, i) => ({ gap: "gridpoint", label: `L${i + 2}`, answer, accept: holes.filter((o) => o !== answer), distinctFrom: Array.from({ length: i }, (_, j) => j) }));
+    const run = (node: Content, points: [number, number][]) => verdictsWith([node], (_gaps, inputs) => { points.forEach((value, k) => { inputs[k] = { kind: "gridpoint", value }; }); });
+    const grid: Content = { t: "grid", cols: 8, rows: 8, place };
+    const states = (points: [number, number][]) => run(grid, points).map(summary).join(" ");
+    if (states([[6, 6], [6, 2], [2, 6]]) !== "ok ok ok") fail("Formate: Gitter distinctFrom", "drei verschiedene Stellen in anderer Reihenfolge abgelehnt");
+    if (states([[6, 2], [6, 2], [6, 2]]) !== "ok error error") fail("Formate: Gitter distinctFrom", "dieselbe Stelle mehrfach angenommen");
+    const twice = run(grid, [[6, 2], [6, 2], [2, 6]])[1] as { message?: string };
+    if (twice.message !== "Diesen Punkt hast du schon für L2 gesetzt. Gesucht ist eine andere Stelle.") fail("Formate: Gitter distinctFrom", `Meldung: ${twice.message}`);
+    const given: Content = { t: "coord", xMax: 8, yMax: 8, place: [{ gap: "gridpoint", label: "F", answer: [2, 2], onLine: [[2, 2], [4, 4]], awayFrom: [[6, 6]] }] };
+    const taken = run(given, [[6, 6]])[0] as { message?: string };
+    if (taken.message !== "Dieser Punkt ist schon gegeben. Setze einen anderen.") fail("Formate: awayFrom ohne Zirkel", `Meldung: ${taken.message}`); }
   // rayFrom (Punkt nur auf dem Strahl ab dem Scheitel) und okRange/radiusLow/radiusHigh (frei wählbarer Radius)
   { const S: [number, number] = [4, 6];
     const cg: CircleGap = { gap: "circle", center: S, r: 3, label: "Kreis um S" };
@@ -884,6 +897,11 @@ export function runFormatSelftest(fail: Fail) {
     want("orthogonal parallel statt senkrecht", run(vecNode([1, 2, 0], { is: "orthogonal", to: [2, -1, 0] }, {}), ["2", "-1", "0"]), "error:vek.parallel-statt-senkrecht");
     const orth1 = vecNode([1, 2, 0], { is: "orthogonal", to: [2, -1, 0] });
     want("orthogonal ein Vektor", run(orth1, ["1", "2", "7"]), "ok");
+    // fest: erste Komponente vorgegeben, die Gruppe liegt nur über den beiden anderen und rechnet mit dem ganzen Vektor
+    const festNode: Extract<Content, { t: "math" }> = { t: "math", tex: "\\slot{0} \\slot{1}", slots: [vn(3), vn(-2)], groups: [{ kind: "vec", v: [0, 1], fest: [0], rule: { is: "orthogonal", to: [1, 2, 3] } }] };
+    want("fest Muster", run(festNode, ["3", "-2"]), "ok");
+    want("fest nicht parallel", run(festNode, ["2", "3"]), "error:vek.nicht-orthogonal");
+    want("fest Nullvektor", run(festNode, ["0", "0"]), "error:vek.nullvektor");
     const online = vecNode([2, 2, 0], { is: "onLine", p: [1, 0, 2], u });
     want("Punkt auf Gerade Muster", run(online, ["2", "2", "0"]), "ok");
     want("Punkt auf Gerade t = 0", run(online, ["1", "0", "2"]), "ok");
@@ -1314,4 +1332,10 @@ export function runFormatSelftest(fail: Fail) {
   const f = compileFn("0.5*(x-2)^2-3"), g = compileFn("2x^2 - 3x + 1"), h = compileFn("-x^2"), s = compileFn("2sin(pi/2*x)+1");
   if (!f || f(4) !== -1 || !g || g(2) !== 3 || !h || h(3) !== -9 || !s || Math.abs(s(1) - 3) > 1e-12) fail("Formate: compileFn", "Auswertung falsch");
   if (compileFn("2 +") || compileFn("foo(x)")) fail("Formate: compileFn", "ungültige Vorschrift wurde akzeptiert");
+
+  // knobel-k11-kombi Stufe 3: jeder Seed liefert beim ersten Aufruf genug Ablenker (auch bei der Regel zu den Enden)
+  { const kombi = getBlockDef("knobel-k11-kombi")!;
+    for (let seed = 1; seed <= 100; seed++) {
+      try { kombi.generate(3, createRng(seed)); } catch (error) { fail("Formate: knobel-k11-kombi", `Seed ${seed}: ${(error as Error).message}`); break; }
+    } }
 }
