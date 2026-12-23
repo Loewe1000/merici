@@ -256,7 +256,9 @@ export function PfeilBrett({ box, gitter = true, achsen = false, snap, snapWinke
   const beschr = ziele.map((z, i) => `${z.name}: ${pfeile[i] && vollstaendig(pfeile[i]!) ? "gezeichnet" : "noch nicht gezeichnet"}`).join(", ");
   return (
     <div className="pb-brett">
-      {editierbar && <p className="ct-note">{ziele.length > 0 && ziele.every((_, i) => fest(i)) ? "Der Anfang ist vorgegeben. Ziehe die Pfeilspitze." : "Tippe auf den Anfangspunkt und ziehe die Pfeilspitze."}</p>}
+      {editierbar && <p className="ct-note">{ziele.length > 0 && ziele.every((z) => z.kreis)
+        ? "Anfang und Länge sind vorgegeben. Tippe dorthin, wohin der Zeiger zeigen soll."
+        : ziele.length > 0 && ziele.every((_, i) => fest(i)) ? "Der Anfang ist vorgegeben. Ziehe die Pfeilspitze." : "Tippe auf den Anfangspunkt und ziehe die Pfeilspitze."}</p>}
       <svg
         ref={svgRef}
         className={"ct-svg pb-svg" + (editierbar ? " editierbar" : "") + (markFehler ? " is-error" : "")}

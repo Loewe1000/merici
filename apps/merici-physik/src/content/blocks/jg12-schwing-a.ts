@@ -118,7 +118,7 @@ const groessenL3: Gen = (rng) => {
   const bild = diagramm({ T, teile: 8 as 4, yMax: A + 1, yStep: 1, y: achsenName("s", "cm"), extra: { graphs: [{ fn: sinusFn(A, T), label: "1" }, { fn: sinusFn(A, T, d2), label: "2", dashed: true, color: "coral" }] } });
   const steps: Step[] = [
     step("Um welche Zeit $\\Delta t$ sind die beiden Kurven gegeneinander verschoben? Gib den kleinsten Abstand an.",
-      [{ t: "text", parts: ["$\\Delta t =$ ", feld(dt, { unit: "s", tolerance: c(T / 40), fehler: [{ wert: c(T - dt), frage: "Gibt es zwischen den Kurven noch einen kleineren Abstand gleicher Punkte?" }] })] }],
+      [{ t: "text", parts: ["$\\Delta t =$ ", feld(dt, { unit: "s", tolerance: c(T / 150), fehler: [{ wert: c(T - dt), frage: "Gibt es zwischen den Kurven noch einen kleineren Abstand gleicher Punkte?" }] })] }],
       "Nimm einen Hochpunkt von Kurve 1 und suche den nächstgelegenen Hochpunkt von Kurve 2.", `Gleiche Punkte liegen ${g(dt, "s", "\\Delta t")} auseinander.`),
     step("Wie groß ist die Phasenverschiebung $\\Delta\\varphi$ in Grad?",
       [{ t: "text", parts: ["$\\Delta\\varphi =$ ", feld(phi, { unit: "°", tolerance: 3, fehler: [{ wert: 360 - phi, frage: "Hast du den kleineren Abstand genommen?" }, { wert: c((dt / T) * 180), frage: "Eine volle Periode entspricht welchem Winkel?" }] })] }],
@@ -302,8 +302,11 @@ const oszilloskopBild = (zeit: number, spannung: number, periode: number, amplit
 const QUELLEN = [
   { text: "einen Tongenerator", fs: [20, 40, 100, 200, 400, 1000, 2000], us: [1.2, 1.5, 2.4, 3, 6, 8] },
   { text: "einen Funktionsgenerator", fs: [20, 40, 100, 200, 400, 1000, 2000], us: [1.2, 1.5, 2.4, 3, 6, 8] },
-  { text: "ein Mikrofon mit Verstärker vor einer Stimmgabel", fs: [250, 400, 500, 1000], us: [0.3, 0.6, 1.2, 1.5] },
+  { text: "ein Mikrofon mit Verstärker vor einer Stimmgabel", fs: [200, 400, 1000, 2000], us: [0.3, 0.6, 1.2, 1.5] },
 ] as const;
+
+/** Stufen der Zeitbasis am Oszilloskop: 1, 2 oder 5 mal eine Zehnerpotenz */
+const istStufe = (v: number) => [1, 2, 5].includes(c(v / 10 ** Math.floor(Math.log10(v) + 1e-9)));
 
 const osziL3: Gen = (rng) => {
   const sz = pick(rng, QUELLEN);
@@ -316,8 +319,8 @@ const osziL3: Gen = (rng) => {
   const stelle = spannungen.indexOf(uDiv);
   const von = Math.min(Math.max(0, stelle - 1), spannungen.length - 4);
   const auswahl = spannungen.slice(von, von + 4);
-  // zweite Einstellung: n Perioden auf 10 Kästchen
-  const n = pick(rng, [2.5, 4, 5]);
+  // zweite Einstellung: n Perioden auf 10 Kästchen, wieder eine am Gerät übliche Stufe
+  const n = pick(rng, [2.5, 4, 5].filter((k) => istStufe((k * T) / 10)));
   const neu = c((n * T) / 10);
   return {
     context: "Zeitbasis wählen",
@@ -521,7 +524,7 @@ const kraftL2: Gen = (rng) => {
         "Es gilt $F = -D \\cdot s$. Rechne die Auslenkung in Meter um.", `$F = -${D}\\,\\mathsf{\\frac{N}{m}} \\cdot (${zl(s / 100).replace(",", "{,}")}\\,\\mathsf{m})$, also ${g(F, "N", "F")}.`,
         { hintRetry: "Setze die Auslenkung in Metern ein und multipliziere mit $-D$." }),
       step("Zeichne die Kennlinie $F(s)$ als Gerade durch den Ursprung. Setze dazu den Punkt P.",
-        [bild({ draw: [{ gap: "curve", kind: "line", answer: { m: c(-einheit), b: 0 }, throughOrigin: true } satisfies CurveGap] })],
+        [bild({ draw: [{ gap: "curve", kind: "line", answer: { m: c(-einheit), b: 0 }, throughOrigin: true, snapY: 0.1 } satisfies CurveGap] })],
         "Berechne einen zweiten Wert von $F$ für eine bequeme Auslenkung und setze den Punkt dorthin.", `Die Gerade fällt: Bei $s = 5\\,\\mathsf{cm}$ ist $F = ${zl(-5 * einheit).replace(",", "{,}")}\\,\\mathsf{N}$.`),
     ],
   };
@@ -640,7 +643,7 @@ const tsL2: Gen = (rng) => {
         { hintRetry: "Lies Amplitude und Periodendauer ab und rechne die Amplitude in Meter um." }),
       step(`Zeichne das $t$-$v$-Diagramm in Vielfachen von $v_{max}$. Grau gestrichelt siehst du die Auslenkung. ${ZEICHNEN}`,
         [diagramm({ T, yMax: 1.5, yStep: 0.5, yLabelEvery: 0.5, y: "v : vₘₐₓ", extra: { graphs: [{ fn: sinusFn(1, T, d0), dashed: true, color: "muted" }], draw: [sinusLuecke(1, T, d0 - T / 4)] } })],
-        "Die Geschwindigkeit ist die Steigung der Auslenkungskurve. Wo ist diese Steigung null, wo am größten?",
+        "Die Geschwindigkeit ist die Steigung der Auslenkungskurve. Wo verläuft die Kurve waagerecht, wo am steilsten?",
         "An den Umkehrpunkten ist $v = 0$, beim Durchgang durch die Ruhelage ist $\\left|v\\right|$ am größten.",
         { hintRetry: "Schaue zuerst auf $t = 0$: Steigt, fällt oder ist die Auslenkung dort gerade am Umkehrpunkt?" }),
     ],

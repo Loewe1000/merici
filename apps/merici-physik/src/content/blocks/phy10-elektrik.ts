@@ -168,7 +168,7 @@ const lampenSchluss = (rng: Rng, art: "flacher" | "kalt" | "konstant", ra: numbe
   if (art === "kalt") return schritt("Wie groß ist der Widerstand des Fadens, wenn die Lampe noch ganz kalt ist?", [wahl(rng, "kleiner als im Punkt A", [
     WG("größer als im Punkt B", "Der Widerstand eines Metalls wächst mit der Temperatur. Ist der kalte Faden wärmer oder kälter als in B?"),
     WG("zwischen den Werten von A und B", "In A leuchtet der Faden schon mit Spannung. Ist er dort so kalt wie ohne Strom?"),
-  ])], "Vergleiche die Temperatur des kalten Fadens mit der in A.", `Der Faden ist kalt am wenigsten heiß. Sein Widerstand ist kleiner als ${deutsch(ra)} Ω in A.`);
+  ])], "Ist der ganz kalte Faden wärmer oder kälter als in A? Was heißt das für seinen Widerstand?", `Der Faden ist kalt am wenigsten heiß. Sein Widerstand ist kleiner als ${deutsch(ra)} Ω in A.`);
   if (art === "konstant") return schritt("Statt der Lampe wird ein Draht angeschlossen, dessen Widerstand sich beim Erwärmen nicht ändert. Wie sieht seine Kennlinie aus?", [wahl(rng, "eine Gerade durch den Ursprung", [
     WG("eine Kurve, die immer flacher wird", "Flacher wird die Kennlinie, wenn der Widerstand steigt. Tut er das hier?"),
     WG("eine waagerechte Gerade", "Waagerecht hieße: Der Strom ist bei jeder Spannung gleich. Passt das zu einem festen Widerstand?"),
@@ -176,7 +176,7 @@ const lampenSchluss = (rng: Rng, art: "flacher" | "kalt" | "konstant", ra: numbe
   return schritt("Warum wird die Kennlinie zu großen Spannungen hin flacher?", [wahl(rng, "Der Faden wird heißer und sein Widerstand steigt.", [
     WG("Der Faden wird heißer und sein Widerstand sinkt.", "Vergleiche deine Werte: Ist R_B kleiner als R_A?"),
     WG("Die Lampe hält den Strom bei jeder Spannung gleich.", "Der Strom steigt doch von A nach B weiter an. Was ändert sich am Widerstand?"),
-  ])], "Vergleiche R_A und R_B. Wie hängt das mit der Temperatur des Fadens zusammen?", `R steigt von etwa ${deutsch(ra)} Ω auf ${deutsch(rb)} Ω. Bei größerer Spannung fließt mehr Strom, der Faden wird heißer, und der Widerstand des Metalls steigt.`);
+  ])], "Ist R_B größer oder kleiner als R_A? Wie hängt das mit der Temperatur des Fadens zusammen?", `R steigt von etwa ${deutsch(ra)} Ω auf ${deutsch(rb)} Ω. Bei größerer Spannung fließt mehr Strom, der Faden wird heißer, und der Widerstand des Metalls steigt.`);
 };
 
 /** Glühlampe: Kennlinie I = k · U^p durch zwei Gitterkreuzungen A und B (Kennlinie wird flacher) */
@@ -199,8 +199,8 @@ const widerstandS3: Werk = (rng) => {
     return {
       intro: [T("Die Kennlinie einer Glühlampe wurde gemessen."), graph],
       steps: [
-        schritt("Lies die Werte im Punkt A ab und berechne den Widerstand des Glühfadens.", [feld(ra, "A", ua, ia)], "R = U : I. Lies beide Werte an den Achsen ab und rechne den Strom in Ampere um.", `R_A = ${deutsch(ua)} V : ${deutsch(ia / 1000)} A ≈ ${deutsch(ra)} Ω`),
-        schritt("Berechne den Widerstand im Punkt B.", [feld(rb, "B", ub, ib)], "Rechne genauso wie im Punkt A.", `R_B = ${deutsch(ub)} V : ${deutsch(ib / 1000)} A ≈ ${deutsch(rb)} Ω`),
+        schritt("Lies die Werte im Punkt A ab und berechne den Widerstand des Glühfadens.", [feld(ra, "A", ua, ia)], "Welche Spannung und welcher Strom gehören zum Punkt A? In welcher Einheit brauchst du den Strom zum Rechnen?", `R_A = ${deutsch(ua)} V : ${deutsch(ia / 1000)} A ≈ ${deutsch(ra)} Ω`),
+        schritt("Berechne den Widerstand im Punkt B.", [feld(rb, "B", ub, ib)], "Welche Werte gehören zum Punkt B, und wie bist du bei A vorgegangen?", `R_B = ${deutsch(ub)} V : ${deutsch(ib / 1000)} A ≈ ${deutsch(rb)} Ω`),
         lampenSchluss(rng, schluss, ra, rb),
       ],
       context: `widerstand 3 ${umax} ${ib} ${ua} ${schluss}`,
@@ -287,10 +287,10 @@ const ntcS3: Werk = (rng) => {
     intro: [T(`Ein Dämmerungsschalter enthält einen LDR in Reihe mit einem festen Widerstand von ${rf} kΩ an ${u0} V. Die Lampe schaltet ein, wenn die Spannung am LDR größer als ${deutsch(us)} V ist. Gerade hat der LDR ${ldr} kΩ.`)],
     steps: [
       schritt("Berechne die Spannung am LDR.", [zahlFeld(uL, "V", { label: "$U_\\mathrm{LDR} =$", relTolerance: 0.02, fehler: [{ wert: r2(u0 - uL), frage: "Das ist die Spannung am festen Widerstand. Welcher Teil gehört zum LDR?" }, { wert: u0, frage: "Die Spannung der Quelle teilt sich auf beide Widerstände auf. Wie viel bleibt am LDR?" }] })],
-        "Berechne zuerst den Strom: I = U : (R_fest + R_LDR). Dann U_LDR = R_LDR · I.", `I = ${u0} V : (${rf} kΩ + ${ldr} kΩ) ≈ ${deutsch(r3(i))} mA\nU_LDR = ${ldr} kΩ · ${deutsch(r3(i))} mA ≈ ${deutsch(uL)} V`),
+        "Welcher Strom fließt durch beide Widerstände der Reihenschaltung? Welche Spannung braucht dieser Strom am LDR?", `I = ${u0} V : (${rf} kΩ + ${ldr} kΩ) ≈ ${deutsch(r3(i))} mA\nU_LDR = ${ldr} kΩ · ${deutsch(r3(i))} mA ≈ ${deutsch(uL)} V`),
       schritt("Leuchtet die Lampe gerade?", [wahl(rng, an ? "Ja, die Lampe ist eingeschaltet." : "Nein, die Lampe bleibt aus.", [
         WG(an ? "Nein, die Lampe bleibt aus." : "Ja, die Lampe ist eingeschaltet.", `Vergleiche deine Spannung am LDR mit ${deutsch(us)} V. Ist sie größer?`),
-      ])], `Vergleiche U_LDR mit der Schaltschwelle ${deutsch(us)} V.`, `${deutsch(uL)} V ist ${an ? "größer" : "nicht größer"} als ${deutsch(us)} V. ${an ? "Die Lampe ist eingeschaltet." : "Die Lampe bleibt aus."}`),
+      ])], `Ist deine Spannung am LDR größer oder kleiner als die Schaltschwelle ${deutsch(us)} V?`, `${deutsch(uL)} V ist ${an ? "größer" : "nicht größer"} als ${deutsch(us)} V. ${an ? "Die Lampe ist eingeschaltet." : "Die Lampe bleibt aus."}`),
       (() => {
         const dunkler = rng() < 0.5;
         const wort = dunkler ? "dunkler" : "heller";
@@ -368,9 +368,9 @@ const thermoS3: Werk = (rng) => {
         gap: "schaltplan", modus: "bauen", aufbau: { breite: 8, hoehe: 3 }, leiste,
         struktur: [{ art: "reihe", a: "A", b: sensor.s }, { art: "parallel", a: "V", b: sensor.s }],
         loesung: { teile: [{ x: 0, y: 0, dreh: 90 }, { x: 1, y: 0, dreh: 0 }, { x: 4, y: 0, dreh: 90 }, { x: 6, y: 0, dreh: 90 }], drahte: [[0, 0, 1, 0], [1, 1, 2, 0], [2, 1, 0, 1], [3, 0, 2, 0], [3, 1, 2, 1]] },
-      })], "Der Strom soll durch den Strommesser fließen. Die Spannung misst man zwischen den beiden Anschlüssen des Sensors.", "Der Strommesser liegt in Reihe mit dem Sensor, der Spannungsmesser parallel zum Sensor."),
+      })], "Welches Messgerät muss der Strom durchfließen? Zwischen welchen zwei Stellen misst du die Spannung am Sensor?", "Der Strommesser liegt in Reihe mit dem Sensor, der Spannungsmesser parallel zum Sensor."),
       schritt(`Der Spannungsmesser zeigt ${deutsch(u)} V, der Strommesser ${deutsch(iMa)} mA. Wie groß ist der Widerstand des Sensors?`, [zahlFeld(rk, "kΩ", { label: "$R =$", relTolerance: 0.02, fehler: [{ wert: r2(iMa / u), frage: "R = U : I. Steht bei dir der Strom im Zähler?" }] })],
-        "R = U : I. Volt geteilt durch Milliampere ergibt Kiloohm.", `R = ${deutsch(u)} V : ${deutsch(iMa)} mA = ${deutsch(rk)} kΩ`),
+        "Wie berechnest du den Widerstand aus Spannung und Stromstärke? Welche Einheit ergibt Volt geteilt durch Milliampere?", `R = ${deutsch(u)} V : ${deutsch(iMa)} mA = ${deutsch(rk)} kΩ`),
     ],
     context: `thermo 3 ${sensor.s} ${u} ${rk}`,
   };
@@ -923,7 +923,9 @@ const KENN3: { d: (typeof DIODEN)[number]; ua: number; ub: number; ia: number; i
   for (const ua of xs) for (const ub of xs) for (const ia of [5, 10, 15]) for (const ib of [20, 25, 30, 35]) {
     if (ub - ua < 0.2) continue;
     const k = (ib - ia) / (ub - ua), us = ua - ia / k;
-    if (Math.abs(us - d.us) <= 0.15 && us + 40 / k <= d.umax + 0.4) out.push({ d, ua, ub, ia, ib, us: r3(us), k });
+    // die gezeichnete Kurve ist im Knick rund: A darf höchstens 0,5 mA daneben liegen
+    const rund = k * 0.05 * Math.log1p(Math.exp(-(ua - us) / 0.05));
+    if (rund <= 0.5 && Math.abs(us - d.us) <= 0.15 && us + 40 / k <= d.umax + 0.4) out.push({ d, ua, ub, ia, ib, us: r3(us), k });
   }
   return out;
 });
@@ -935,18 +937,18 @@ const kennSchluss = (rng: Rng, art: "diode" | "vergleich" | "zwischen", w: (type
     return schritt(`Ein zweites Bauteil lässt bei ${um} V den Strom ${im} mA fließen, bei ${2 * um} V sind es ${2 * im} mA. Verhält es sich an diesen Stellen wie ein ohmscher Widerstand?`, [wahl(rng, "Ja, R ist beide Male gleich groß.", [
       WG("Nein, denn der Strom ist beide Male verschieden.", "Ohmsch heißt nicht: gleicher Strom. Berechne beide Male U : I."),
       WG("Nein, denn die Spannung wurde verdoppelt.", "Entscheidend ist der Quotient U : I. Wie groß ist er beide Male?"),
-    ])], "Berechne R = U : I für beide Messungen.", `Beide Male ist U : I = ${deutsch(r3((um / im) * 1000))} Ω. Der Widerstand bleibt gleich.`);
+    ])], "Wie groß ist U : I bei der ersten und wie groß bei der zweiten Messung?", `Beide Male ist U : I = ${deutsch(r3((um / im) * 1000))} Ω. Der Widerstand bleibt gleich.`);
   }
   if (art === "zwischen") {
     const um = r2((ua + ub) / 2);
     const iw = r2(k * 0.05 * Math.log(1 + Math.exp((um - us) / 0.05)));
     return schritt(`Lies an der Kennlinie ab: Welcher Strom fließt bei ${deutsch(um)} V?`, [zahlFeld(iw, "mA", { label: "$I =$", tolerance: 2.5, fehler: [{ wert: ia, frage: "Das ist der Strom im Punkt A. Gehe auf der Spannungsachse weiter nach rechts." }].filter((f) => Math.abs(f.wert - iw) > 3) })],
-      "Gehe auf der Spannungsachse zum Wert, senkrecht hoch bis zur Kurve, dann waagerecht zur Stromachse.", `Bei ${deutsch(um)} V zeigt die Kennlinie von ${d.dat} etwa ${deutsch(Math.round(iw))} mA.`);
+      "Wo liegt diese Spannung auf der waagerechten Achse? Welcher Strom gehört dort zur Kurve?", `Bei ${deutsch(um)} V zeigt die Kennlinie von ${d.dat} etwa ${deutsch(Math.round(iw))} mA.`);
   }
   return schritt("Ist die Diode ein ohmscher Widerstand?", [wahl(rng, "Nein, R ändert sich mit U.", [
     WG("Ja, ihr Widerstand ist an jeder Stelle gleich.", "Vergleiche R_A und R_B. Sind sie gleich?"),
     WG("Ja, denn der Strom steigt mit der Spannung an.", "Bei einem ohmschen Widerstand wäre die Kennlinie eine Ursprungsgerade. Ist sie das hier?"),
-  ])], "Ohmsch heißt: R bleibt gleich, die Kennlinie ist eine Ursprungsgerade.", `R_A ≈ ${deutsch(ra)} Ω und R_B ≈ ${deutsch(rb)} Ω sind verschieden. Die Kennlinie ist keine Ursprungsgerade, die Diode ist kein ohmscher Widerstand.`);
+  ])], "Was muss für den Widerstand an jeder Stelle gelten, damit ein Bauteil ohmsch ist?", `R_A ≈ ${deutsch(ra)} Ω und R_B ≈ ${deutsch(rb)} Ω sind verschieden. Die Kennlinie ist keine Ursprungsgerade, die Diode ist kein ohmscher Widerstand.`);
 };
 const kennS3: Werk = (rng) => {
   const d0 = pick(rng, DIODEN);
@@ -958,7 +960,7 @@ const kennS3: Werk = (rng) => {
     intro: [T(`Die Kennlinie gehört zu ${d.dat}. Lies die Werte in den Punkten A und B ab.`), kennlinie({ us, umax: d.umax }, k, { points: [{ at: [ua, ia], label: "A", place: "nw" }, { at: [ub, ib], label: "B", place: "nw" }] }, gitter(d))],
     steps: [
       schritt("Berechne den Widerstand der Diode in A und in B.", [feld(ra, "A", ua, ia), feld(rb, "B", ub, ib)],
-        "R = U : I, den Strom in Ampere.", `R_A = ${deutsch(ua)} V : ${deutsch(ia / 1000)} A ≈ ${deutsch(ra)} Ω\nR_B = ${deutsch(ub)} V : ${deutsch(ib / 1000)} A ≈ ${deutsch(rb)} Ω`),
+        "Wie berechnest du R aus U und I? In welcher Einheit muss der Strom dafür stehen?", `R_A = ${deutsch(ua)} V : ${deutsch(ia / 1000)} A ≈ ${deutsch(ra)} Ω\nR_B = ${deutsch(ub)} V : ${deutsch(ib / 1000)} A ≈ ${deutsch(rb)} Ω`),
       kennSchluss(rng, schluss, { d, ua, ub, ia, ib, us, k, ra, rb }),
     ],
     context: `kenn 3 ${d.n} ${ua} ${ub} ${ia} ${ib} ${schluss}`,
@@ -994,7 +996,8 @@ const ledMessS2: Werk = (rng) => {
   const xmax = r2(us + 0.8);
   const ymax = Math.ceil((zeilen[6]![1] + 2) / 4) * 4;
   const coord = (extra: Partial<Extract<Content, { t: "coord" }>>): Content => ({ t: "coord", xMin: 0, xMax: xmax, xStep: du, xLabelEvery: 1, yMin: 0, yMax: ymax, yStep: 2, yLabelEvery: 4, xLabel: "¤U¤ in V", yLabel: "¤I¤ in mA", grid: true, ...extra }) as Content;
-  const setzen = [2, 3, 4, 6];
+  // höchstens einer der einzutragenden Punkte liegt bei I = 0
+  const setzen = [2, 4, 5, 6];
   const namen = ["P₁", "P₂", "P₃", "P₄"];
   const tabelleMess = tab(["¤U¤ in V", ...zeilen.map(([u]) => deutsch(u))], [["¤I¤ in mA", ...zeilen.map(([, i]) => deutsch(i))], ["Punkt", ...zeilen.map((_, j) => (setzen.includes(j) ? namen[setzen.indexOf(j)]! : ""))]]);
   const gegeben = zeilen.filter((_, j) => !setzen.includes(j)).map(([u, i]) => [u, i] as [number, number]);
@@ -1141,10 +1144,10 @@ const ledEnS3: Werk = (rng) => {
     intro: [T(`Eine LED-Lampe nimmt ${pl} W elektrische Leistung auf und gibt ${deutsch(lichtL)} W als Licht ab. Eine Glühlampe nimmt ${pg} W auf und gibt ${deutsch(lichtG)} W als Licht ab.`)],
     steps: [
       schritt("Berechne die Wirkungsgrade beider Lampen.", [feld("LED", eL), feld("Glüh", eG)],
-        "η = nutzbare Leistung : aufgenommene Leistung.", `η_LED = ${deutsch(lichtL)} W : ${pl} W ≈ ${eL} %\nη_Glüh = ${deutsch(lichtG)} W : ${pg} W ≈ ${eG} %`),
+        "Welcher Anteil der aufgenommenen Leistung wird bei jeder Lampe als Licht genutzt?", `η_LED = ${deutsch(lichtL)} W : ${pl} W ≈ ${eL} %\nη_Glüh = ${deutsch(lichtG)} W : ${pg} W ≈ ${eG} %`),
       schritt(`Welches Energieflussbild gehört zur ${gefragt}?`, [{ t: "choice", options: ["A", "B", "C"], answer: [karten.findIndex((x) => x.g === "")], cards: karten.map((x) => fluss(x.w)),
         mistakes: karten.flatMap((x, option) => (x.g ? [{ option, message: x.g }] : [])) }],
-        "Die Breite eines Pfeils zeigt seinen Anteil an der Energie.", `Bei der ${gefragt} werden etwa ${richtig} % als Licht abgegeben. Der Lichtpfeil ist entsprechend breit, der Rest ist thermische Energie.`),
+        "Wie breit muss der Lichtpfeil bei diesem Wirkungsgrad sein?", `Bei der ${gefragt} werden etwa ${richtig} % als Licht abgegeben. Der Lichtpfeil ist entsprechend breit, der Rest ist thermische Energie.`),
     ],
     context: `led en 3 ${pl} ${lichtL} ${pg} ${lichtG} ${gefragt}`,
   };

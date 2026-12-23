@@ -669,7 +669,7 @@ const amontonsS1: Werk = (rng) => {
 const AMONTONS_SZ = [
   { s: "Ein Autoreifen hat morgens bei 280 K einen Druck von", p: [300, 320, 340], t1: 280, t2: [300, 310, 320] },
   { s: "Eine Spraydose mit Druckluft als Treibgas hat bei 293 K einen Druck von", p: [500, 600, 700], t1: 293, t2: [323, 333, 343] },
-  { s: "Eine Pressluftflasche hat bei 290 K einen Druck von", p: [1000, 1200, 1500], t1: 290, t2: [260, 270, 310] },
+  { s: "Der Druckluftkessel einer Werkstatt hat bei 290 K einen Druck von", p: [800, 900, 1000], t1: 290, t2: [260, 270, 310] },
   { s: "Eine leere Glasflasche wird bei 363 K dicht verschlossen. Die trockene Luft darin hat dann einen Druck von", p: [100, 105], t1: 363, t2: [293, 300, 280] },
 ];
 const amontonsS2: Werk = (rng) => {
@@ -925,7 +925,7 @@ const gayS3: Werk = (rng) => {
   return {
     intro: [T("Ein Gas wird bei gleichem Druck erwärmt. Gemessen werden die Celsius-Temperatur und das Volumen.")],
     steps: [
-      schritt("Zeichne die Ausgleichsgerade und verlängere sie bis zur waagerechten Achse.", [werte, diagramm({ draw: [{ gap: "curve", kind: "line", answer: { m: c, b: Number(b.toFixed(6)) }, snap: 0.04, snapY: 0.002, fitTo: { points: punkte, maxWorse: Number((0.04 * (vol(227) - vol(-23))).toFixed(3)) } }] })], "Die Gerade soll durch alle Messpunkte gehen. Setze P und Q möglichst weit auseinander.", "Die Gerade geht durch die Messpunkte und trifft links die ϑ-Achse bei etwa −273 °C."),
+      schritt("Zeichne die Ausgleichsgerade und verlängere sie bis zur waagerechten Achse.", [werte, diagramm({ draw: [{ gap: "curve", kind: "line", answer: { m: c, b: Number(b.toFixed(6)) }, snap: 0.04, snapY: 0.002, band: { at: [-273, 227], tol: Number((15 * c).toFixed(3)) } }] })], "Die Gerade soll durch alle Messpunkte gehen. Setze P und Q möglichst weit auseinander.", "Die Gerade geht durch die Messpunkte und trifft links die ϑ-Achse bei etwa −273 °C."),
       schritt("Bei welcher Temperatur wäre das Volumen null? Lies an der Geraden ab.", [diagramm({ graphs: [{ fn: gerade }] }), zahlFeld(-273, "°C", { label: "$ϑ_0 =$", tolerance: 16, fehler: [{ wert: 273, frage: "Prüfe das Vorzeichen: Liegt der Schnittpunkt links oder rechts von der Null?" }, { wert: 0, frage: "Bei 0 °C hat das Gas noch Volumen. Wo erreicht die Gerade die Höhe null?" }] })], "Suche die Stelle, an der die Gerade die waagerechte Achse trifft.", "Die Gerade schneidet die ϑ-Achse bei etwa −273 °C. Das ist der absolute Nullpunkt."),
       schritt("Welches Volumen hat das Gas bei 0 °C? Lies an der Geraden ab.", [diagramm({ graphs: [{ fn: gerade }] }), zahlFeld(Number(b.toFixed(2)), "L", { label: "$V_0 =$", tolerance: 0.25 })], "Suche auf der waagerechten Achse die Null und gehe senkrecht bis zur Geraden.", `Bei 0 °C liest man etwa ${deutsch(Number(b.toFixed(1)))} L ab.`),
       schritt(d.frage, [wahl(rng, d.richtig, d.falsch.map(([t, g]) => WG(t, g)))], d.tipp, `${d.richtig} Die Kelvin-Temperatur zählt ab etwa −273 °C.`),
@@ -1027,13 +1027,13 @@ interface Anwendung {
 }
 const ANWENDUNG: Anwendung[] = [
   { id: "blase", gesucht: "V_2", einheitV: "cm³", p1: [200, 300, 400], v1: [2, 3, 4, 5], p2: [100], v2: [0], c1: [4, 5, 7], c2: [15, 18, 20],
-    text: (v) => `Eine Luftblase hat tief im See ${deutsch(v.v1)} cm³ bei ${deutsch(v.p1)} kPa und ${deutsch(v.c1)} °C. Oben herrschen ${deutsch(v.p2)} kPa und ${deutsch(v.c2)} °C. Wie groß ist ihr Volumen dort?` },
+    text: (v) => `Eine Luftblase hat tief im See ${deutsch(v.v1)}\u00a0cm³ bei ${deutsch(v.p1)}\u00a0kPa und ${deutsch(v.c1)}\u00a0°C. Oben herrschen ${deutsch(v.p2)}\u00a0kPa und ${deutsch(v.c2)}\u00a0°C. Wie groß ist ihr Volumen dort?` },
   { id: "ballon", gesucht: "V_2", einheitV: "m³", p1: [100], v1: [2, 3, 4, 5], p2: [40, 50, 60], v2: [0], c1: [15, 17, 20], c2: [-20, -25, -30],
-    text: (v) => `Ein Wetterballon hat am Boden ${deutsch(v.v1)} m³ bei ${deutsch(v.p1)} kPa und ${deutsch(v.c1)} °C. In der Höhe herrschen ${deutsch(v.p2)} kPa und ${deutsch(v.c2)} °C. Wie groß ist sein Volumen dort?` },
+    text: (v) => `Ein Wetterballon hat am Boden ${deutsch(v.v1)}\u00a0m³ bei ${deutsch(v.p1)}\u00a0kPa und ${deutsch(v.c1)}\u00a0°C. In der Höhe herrschen ${deutsch(v.p2)}\u00a0kPa und ${deutsch(v.c2)}\u00a0°C. Wie groß ist sein Volumen dort?` },
   { id: "pumpe", gesucht: "p_2", einheitV: "cm³", p1: [100], v1: [300, 360, 400], p2: [0], v2: [100, 120, 150], c1: [20], c2: [40, 50, 60],
-    text: (v) => `In einer Luftpumpe sind ${deutsch(v.v1)} cm³ Luft bei ${deutsch(v.p1)} kPa und ${deutsch(v.c1)} °C. Beim Zusammendrücken auf ${deutsch(v.v2)} cm³ erwärmt sie sich auf ${deutsch(v.c2)} °C. Wie groß ist der Druck jetzt?` },
+    text: (v) => `In einer Luftpumpe sind ${deutsch(v.v1)}\u00a0cm³ Luft bei ${deutsch(v.p1)}\u00a0kPa und ${deutsch(v.c1)}\u00a0°C. Beim Zusammendrücken auf ${deutsch(v.v2)}\u00a0cm³ erwärmt sie sich auf ${deutsch(v.c2)}\u00a0°C. Wie groß ist der Druck jetzt?` },
   { id: "reifen", gesucht: "p_2", einheitV: "L", p1: [300, 320, 340, 360], v1: [30], p2: [0], v2: [31], c1: [5, 7, 10], c2: [35, 40, 45],
-    text: (v) => `Ein Autoreifen hat ${deutsch(v.v1)} L Luft bei ${deutsch(v.p1)} kPa (absolut) und ${deutsch(v.c1)} °C. Nach langer Fahrt sind es ${deutsch(v.v2)} L und ${deutsch(v.c2)} °C. Wie groß ist der Druck jetzt?` },
+    text: (v) => `Ein Autoreifen hat ${deutsch(v.v1)}\u00a0L Luft bei ${deutsch(v.p1)}\u00a0kPa (absolut) und ${deutsch(v.c1)}\u00a0°C. Nach langer Fahrt sind es ${deutsch(v.v2)}\u00a0L und ${deutsch(v.c2)}\u00a0°C. Wie groß ist der Druck jetzt?` },
 ];
 const allgS3: Werk = (rng) => {
   const sz = pick(rng, ANWENDUNG);
@@ -1370,7 +1370,7 @@ const isobarS3: Werk = (rng) => {
   };
 };
 
-const vpBasis = (extra: Partial<Extract<Content, { t: "coord" }>>): Content => ({ t: "coord", xMin: 0, xMax: 6, xStep: 0.5, xLabelEvery: 1, yMin: 0, yMax: 300, yStep: 25, yLabelEvery: 50, xLabel: "V in L", yLabel: "p in kPa", grid: true, ...extra } as Content);
+const vpBasis = (extra: Partial<Extract<Content, { t: "coord" }>>): Content => ({ t: "coord", xMin: 0, xMax: 6, xStep: 0.5, xLabelEvery: 1, yMin: 0, yMax: 300, yStep: 25, yLabelEvery: 50, xLabel: "$V$ in L", yLabel: "$p$ in kPa", grid: true, ...extra } as Content);
 const flaecheS1: Werk = (rng) => {
   const p = pick(rng, [100, 150, 200, 250]);
   const v1 = pick(rng, [1, 1.5, 2]);
@@ -1503,11 +1503,11 @@ const TAKTE = [
 ];
 const TAKT_FRAGEN = [
   { f: "In welchem Takt gibt das Gas Energie an den Arbeitskolben ab?", r: 1, hint: "Bei welchem Takt bewegt das Gas den Kolben von sich weg?" },
-  { f: "In welchem Takt nimmt das Gas Wärme von der heißen Seite auf?", r: 0, hint: "In welche Richtung fließt Wärme, und wann wird dabei die Temperatur höher?" },
-  { f: "In welchem Takt gibt das Gas Wärme an die kalte Seite ab?", r: 2, hint: "Wann sinkt die Temperatur des Gases?" },
+  { f: "In welchem Takt steigt die Temperatur des Gases?", r: 0, hint: "Wodurch wird das Gas wärmer?" },
+  { f: "In welchem Takt sinkt die Temperatur des Gases?", r: 2, hint: "Wodurch wird das Gas kälter?" },
   { f: "In welchem Takt muss der Kolben Arbeit am Gas verrichten?", r: 3, hint: "Wann muss von außen geschoben werden?" },
-  { f: "Nach welchem Takt hat das Gas sein kleinstes Volumen?", r: 3, hint: "Wodurch wird das Volumen kleiner?" },
-  { f: "Nach welchem Takt hat das Gas sein größtes Volumen?", r: 1, hint: "Wodurch wird das Volumen größer?" },
+  { f: "In welchem Takt wird das Volumen des Gases kleiner?", r: 3, hint: "In welchem Takt bekommt das Gas weniger Platz?" },
+  { f: "In welchem Takt wird das Volumen des Gases größer?", r: 1, hint: "In welchem Takt bekommt das Gas mehr Platz?" },
   { f: "In welchem Takt steigt der Druck, während das Volumen fast gleich bleibt?", r: 0, hint: "Wodurch steigt der Druck eines eingeschlossenen Gases bei festem Volumen?" },
   { f: "In welchem Takt sinkt der Druck, während das Volumen fast gleich bleibt?", r: 2, hint: "Wodurch sinkt der Druck eines eingeschlossenen Gases bei festem Volumen?" },
 ];
@@ -1675,7 +1675,7 @@ const flaecheStirlingS3: Werk = (rng) => {
   const v2 = pick(rng, [3, 3.5, 4]);
   const kw = pick(rng, [400, 450, 500]), kk = pick(rng, [150, 200, 250]);
   const E = r3((kw - kk) * Math.log(v2));
-  const graph: Content = { t: "coord", xMin: 0, xMax: 5, xStep: 0.5, xLabelEvery: 1, yMin: 0, yMax: 550, yStep: 50, yLabelEvery: 100, xLabel: "V in L", yLabel: "p in kPa", grid: true,
+  const graph: Content = { t: "coord", xMin: 0, xMax: 5, xStep: 0.5, xLabelEvery: 1, yMin: 0, yMax: 550, yStep: 50, yLabelEvery: 100, xLabel: "$V$ in L", yLabel: "$p$ in kPa", grid: true,
     graphs: [{ fn: `${kw}/x`, domain: [1, v2], color: "accent" }, { fn: `${kk}/x`, domain: [1, v2], color: "accent" }],
     areas: [{ fn: `${kw}/x`, g: `${kk}/x`, from: 1, to: v2 }],
     lines: [{ points: [[v2, kw / v2], [v2, kk / v2]] }, { points: [[1, kk], [1, kw]] }] };
@@ -1731,17 +1731,22 @@ const stirlingBilanzS3: Werk = (rng) => {
   }, 3, rng);
 };
 
-const MASCHINEN = [
+/** gruppe: Maschinen mit verwechselbaren Wärmesenken, je Aufgabe höchstens eine davon */
+const MASCHINEN: { m: string; quelle: string; senke: string; gruppe?: string }[] = [
   { m: "kleiner Stirlingmotor auf dem Frühstückstisch", quelle: "der heiße Tee in der Tasse darunter", senke: "die Zimmerluft an der oberen Platte" },
   { m: "Pkw auf der Landstraße", quelle: "das verbrennende Gemisch im Zylinder", senke: "Abgas und Kühlwasser" },
-  { m: "Dampfkraftwerk neben einem Tagebau", quelle: "das Kohlefeuer unter dem Kessel", senke: "die Luft im Kühlturm" },
-  { m: "Kraftwerk mit Uran-Brennstäben", quelle: "die Kernspaltung im Reaktor", senke: "das Wasser des Flusses" },
-  { m: "Stirlingmotor in einer Anlage in der Wüste", quelle: "das mit einem Spiegel gebündelte Sonnenlicht", senke: "die Kühlrippen im Wind" },
-  { m: "Geothermiekraftwerk", quelle: "das heiße Gestein in der Tiefe", senke: "die Luftkühler neben der Anlage" },
+  { m: "Dampfkraftwerk neben einem Tagebau", quelle: "das Kohlefeuer unter dem Kessel", senke: "die Luft im Kühlturm", gruppe: "kraftwerk" },
+  { m: "Kraftwerk mit Uran-Brennstäben", quelle: "die Kernspaltung im Reaktor", senke: "das Wasser des Flusses", gruppe: "kraftwerk" },
+  { m: "Stirlingmotor in einer Anlage in der Wüste", quelle: "das mit einem Spiegel gebündelte Sonnenlicht", senke: "die Kühlrippen im Wind", gruppe: "luftkuehlung" },
+  { m: "Geothermiekraftwerk", quelle: "das heiße Gestein in der Tiefe", senke: "die Luftkühler neben der Anlage", gruppe: "luftkuehlung" },
+  { m: "Stirlinggenerator für eine Raumsonde", quelle: "der Zerfall eines radioaktiven Stoffs", senke: "die Abstrahlflächen zum Weltraum" },
   { m: "alter Dampfer auf hoher See", quelle: "das Holzfeuer im Feuerraum", senke: "das Meerwasser im Kondensator" },
 ];
 const maschinenPaare = (rng: Rng, was: "quelle" | "senke"): Werk => () => {
-  const paare = sample(rng, MASCHINEN, 4);
+  const paare: typeof MASCHINEN = [];
+  for (const m of sample(rng, MASCHINEN, MASCHINEN.length)) {
+    if (paare.length < 4 && !paare.some((p) => m.gruppe && p.gruppe === m.gruppe)) paare.push(m);
+  }
   const name = was === "quelle" ? "Wärmequelle" : "Wärmesenke";
   return {
     intro: [T(`Ordne jeder Maschine ihre ${name} zu.`)],

@@ -1,6 +1,7 @@
 // Atomhülle, Paket B: Potenzialtopf, Orbitale, charakteristisches Röntgenspektrum und Fluoreszenz.
 // Alle Aufgaben nutzen vorhandene Formate (choice, select, match, sort, number, groesse, table, coord mit Punkten und Sinuskurve, sketch, herleitung).
-import type { BlockDef, Content, SketchItem, Step } from "../types";
+import { sortMatches } from "../check";
+import type { BlockDef, Content, Rng, SketchItem, Step } from "../types";
 import { intro, ordnen, rund, selectGap, step, tabelle, wahl, zahlGap, zahlText, zg, zuordnen } from "../physik/formatkit";
 import { topfEnergie, HC_EV_NM, KONST } from "../physik/kernformate";
 import { block, herleitungStufen, pick, pickN, sg, shuffled, type Frage, type Gen } from "./jg12-kit";
@@ -16,13 +17,22 @@ const daneben = (answer: number, rel: number, fehler: { value: number; message: 
 const einE = "$E_{1} = \\frac{h^{2}}{8\\cdot m\\cdot L^{2}}$";
 const KONSTANTEN = "$h = 6{,}63\\cdot 10^{-34}\\,\\mathsf{J\\cdot s}$, $m = 9{,}11\\cdot 10^{-31}\\,\\mathsf{kg}$";
 
+/** Liegen die Karten schon beim Start richtig? Vertauschbare Karten zählen dabei mit. */
+const schonRichtig = (c: Content) => c.t === "sort" && sortMatches(c, c.items.map((_, i) => i));
+/** wie ordnen, mischt aber neu, solange die Startreihenfolge schon als richtig gilt */
+function gemischt(rng: Rng, karten: string[], richtung: string, gruppen?: number[][]): Content {
+  let s = ordnen(rng, karten, richtung, gruppen);
+  while (schonRichtig(s)) s = ordnen(rng, karten, richtung, gruppen);
+  return s;
+}
+
 // ---------------------------------------------------------------------------
 // Zustände im Potenzialtopf
 
 /** Bild der Wellenfunktion (oder ihres Betragsquadrats) im Topf, Wände bei 0 und L */
-function topfBild(fn: string, quadrat = false, yMin = quadrat ? -0.2 : -1.3): Content {
+function topfBild(fn: string, quadrat = false, negativ = !quadrat): Content {
   return {
-    t: "coord", xMax: 1.125, yMin, yMax: 1.3, xStep: 0.125, yStep: quadrat && yMin > -1 ? 0.25 : 0.5, yNumbers: false, grid: false,
+    t: "coord", xMax: 1.125, yMin: negativ ? -1.5 : -0.25, yMax: 1.5, xStep: 0.125, yStep: negativ ? 0.5 : 0.25, yNumbers: false, grid: false,
     xLabel: "$x$", yLabel: quadrat ? "|ψ|²" : "ψ", xTicks: [{ at: 0, label: "0" }, { at: 1, label: "L" }],
     graphs: [{ fn, domain: [0, 1] }], vlines: [{ x: 0, solid: true }, { x: 1, solid: true }],
   };
@@ -51,7 +61,7 @@ const zustand1: Gen = (rng) => {
   const nenner = [2, 1, 2 / 3, 1 / 2];
   const lamText = ["$2L$", "$L$", "$\\frac{2}{3}L$", "$\\frac{1}{2}L$"];
   return aufgabe(intro(`Ein ${teilchen} ist in einem eindimensionalen Potenzialtopf der Länge $L$ eingesperrt. Es befindet sich im Zustand $n = ${n}$.`), [
-    step(quadrat ? "Welches Bild zeigt die Nachweiswahrscheinlichkeit $|\\psi|^2$ dieses Zustands?" : "Welches Bild zeigt die Wellenfunktion $\\psi$ dieses Zustands?", [{ t: "choice", options: namen, cards: karten.map((k) => topfBild(k.fn, quadrat, -1.3)), cardNames: false, answer: [karten.findIndex((k) => k.ok)], mistakes: karten.flatMap((k, option) => (k.grund ? [{ option, message: k.grund }] : [])) }],
+    step(quadrat ? "Welches Bild zeigt die Nachweiswahrscheinlichkeit $|\\psi|^2$ dieses Zustands?" : "Welches Bild zeigt die Wellenfunktion $\\psi$ dieses Zustands?", [{ t: "choice", options: namen, cards: karten.map((k) => topfBild(k.fn, quadrat, true)), cardNames: false, answer: [karten.findIndex((k) => k.ok)], mistakes: karten.flatMap((k, option) => (k.grund ? [{ option, message: k.grund }] : [])) }],
       "Die Welle muss an beiden Wänden null sein. Wie viele halbe Wellenlängen passen bei dieser Quantenzahl in den Topf?", `${n === 1 ? "Zum Zustand $n = 1$ gehört ein Bauch" : `Zum Zustand $n = ${n}$ gehören ${n} Bäuche`}, an den Wänden ist $\\psi = 0$.`),
     step("Wie groß ist die Wellenlänge der Welle?", [wahl(rng, lamText[n - 1]!, lamText.filter((_, i) => i !== n - 1).slice(0, 3).map((t) => ({ text: t, grund: "Zähle, wie viele halbe Wellenlängen dieser Länge in den Topf passen. Passt das zur Quantenzahl?" })))],
       "In den Topf passen genau so viele halbe Wellenlängen, wie die Quantenzahl angibt.", `$${n}\\cdot\\frac{\\lambda}{2} = L$, also $\\lambda = \\frac{2L}{${n}}$${nenner[n - 1] === 1 ? " $= L$" : ""}.`),
@@ -193,15 +203,18 @@ const herleitung = (stufe: 1 | 2 | 3): Gen => (rng) => {
     { f: "Warum gibt es keinen Zustand mit $n = 0$?", r: "Die Welle wäre überall null", w: [{ text: "Die Energie wäre unendlich groß", grund: "Setze $n = 0$ in die Formel ein." }, { text: "Die Wände würden verschwinden", grund: "Die Wände bleiben, sie hängen nicht vom Zustand ab." }, { text: "Die Masse wäre dann null", grund: "Die Masse hängt nicht von $n$ ab." }], h: "Wie viele halbe Wellen passen dann in den Topf?", e: "Ohne halbe Welle gibt es keine Welle und damit kein Teilchen im Topf." },
     { f: "Wie verhalten sich die Abstände benachbarter Energien, wenn $n$ größer wird?", r: "Sie werden immer größer", w: [{ text: "Sie bleiben alle gleich", grund: "Vergleiche $E_2 - E_1$ mit $E_3 - E_2$." }, { text: "Sie werden immer kleiner", grund: "Rechne $n^2$ für $n = 1, 2, 3$ aus." }, { text: "Sie werden abwechselnd größer und kleiner", grund: "Die Quadratzahlen wachsen regelmäßig." }], h: "Rechne die ersten drei Werte von $n^2$ aus.", e: "Die Quadratzahlen 1, 4, 9 haben Abstände 3 und 5." },
     { f: "Welche Energie hat der Zustand $n = 4$, gemessen in $E_1$?", r: "$16\\,E_1$", w: [{ text: "$4\\,E_1$", grund: "Wie hängt die Energie von $n$ ab?" }, { text: "$8\\,E_1$", grund: "Quadrieren heißt nicht verdoppeln." }, { text: "$\\frac{1}{16}\\,E_1$", grund: "Höhere Zustände haben mehr Energie." }], h: "Wie steht $n$ in der Energieformel?", e: "$E_4 = 4^2\\cdot E_1$." },
-    { f: "Welche Aussage über das Potenzial im Inneren des Topfes passt?", r: "Dort hat das Teilchen nur Bewegungsenergie", w: [{ text: "Dort hat das Teilchen nur Lageenergie", grund: "Innen ist das Potenzial null." }, { text: "Dort wirkt eine Kraft zur Mitte", grund: "Innen ist das Potenzial überall gleich. Gibt es dann eine Kraft?" }, { text: "Dort wird das Teilchen abgebremst", grund: "Innen wirkt keine Kraft." }], h: "Was bedeutet Potenzial null im Inneren?", e: "Innen ist das Potenzial null, die Energie ist reine Bewegungsenergie." },
+    { f: "Welche Aussage über das Potenzial im Inneren des Topfes passt?", r: "Dort hat das Teilchen nur Bewegungsenergie", w: [{ text: "Dort hat das Teilchen keine Bewegungsenergie", grund: "Innen ist das Potenzial $0$. Wo steckt dann die Energie?" }, { text: "Dort wirkt eine Kraft zur Mitte", grund: "Innen ist das Potenzial überall gleich. Gibt es dann eine Kraft?" }, { text: "Dort wird das Teilchen abgebremst", grund: "Innen wirkt keine Kraft." }], h: "Was bedeutet Potenzial null im Inneren?", e: "Innen ist das Potenzial $0$, die Energie ist reine Bewegungsenergie." },
   ]).filter((x) => art !== "verhaeltnis" || !x.f.startsWith("Welche Energie hat der Zustand")).slice(0, 3);
-  return herleitungStufen(rng, {
+  const bauen = () => herleitungStufen(rng, {
     aufgabe: `Ein ${teilchen} ist in einem Potenzialtopf der Länge $${l}$ gefangen. Du leitest ${v.ziel} her.`,
     zeilen: v.zeilen,
     ...(v.gleich ? { gleichrangig: v.gleich } : {}),
     kurzOrdnen: v.kurz,
     luecken,
   }, stufe);
+  let roh = bauen();
+  while (roh.steps.some((s) => s.content.some(schonRichtig))) roh = bauen();
+  return roh;
 };
 
 // ---------------------------------------------------------------------------
@@ -428,7 +441,7 @@ function orbitalBild(f: Form, e: Ebene, marken: Marke[] = [], skala = 0.5): Cont
 
 /** Zweiter Schritt der Stufe 1: ordnen oder deuten */
 const ORBITAL_SCHRITTE: ((rng: Parameters<Gen>[0]) => Step)[] = [
-  (rng) => step("Ordne die drei Orbitale des Wasserstoffs nach ihrer Energie, das niedrigste zuerst.", [ordnen(rng, ["1s", "2s", "2p"], "von niedriger zu hoher Energie", [[1, 2]])],
+  (rng) => step("Ordne die drei Orbitale des Wasserstoffs nach ihrer Energie, das niedrigste zuerst.", [gemischt(rng, ["1s", "2s", "2p"], "von niedriger zu hoher Energie", [[1, 2]])],
     "Beim Wasserstoff hängt die Energie nur von der Zahl vor dem Buchstaben ab.", "Zuerst 1s, dann 2s und 2p mit gleicher Energie."),
   (rng) => step("Ordne die drei Orbitale nach ihrer Ausdehnung, das kleinste zuerst.", [ordnen(rng, ["1s", "2s", "3s"], "von klein nach groß")],
     "Was passiert mit dem Abstand zum Kern, wenn die Zahl vor dem Buchstaben wächst?", "Je größer die Zahl der Schale, desto weiter reicht die Wolke: 1s, 2s, 3s."),
@@ -482,7 +495,7 @@ interface Radial { fn: string; ymax: number; frage: string; antwort: number; hin
 const S1 = "4*x^2*exp(-2*x)", S2 = "x^2*(2-x)^2*exp(-x)/8", P2 = "x^4*exp(-x)/24";
 const RADIAL: Record<"1s" | "2s" | "2p", Radial[]> = {
   "1s": [
-    { fn: S1, ymax: 0.65, frage: "Bei welchem Abstand $r$ ist die Kurve am höchsten?", antwort: 1, hint: "Suche den höchsten Punkt der Kurve.", erkl: "Der höchste Punkt liegt bei $r = 1\\,a_0$." },
+    { fn: S1, ymax: 0.7, frage: "Bei welchem Abstand $r$ ist die Kurve am höchsten?", antwort: 1, hint: "Suche den höchsten Punkt der Kurve.", erkl: "Der höchste Punkt liegt bei $r = 1\\,a_0$." },
   ],
   "2s": [
     { fn: S2, ymax: 0.25, frage: "Bei welchem Abstand $r > 0$ ist die Kurve null?", antwort: 2, hint: "Suche die Stelle, an der die Kurve zwischen zwei Bergen die Achse berührt.", erkl: "Bei $r = 2\\,a_0$ liegt eine Kugelfläche ohne Nachweise." },
@@ -559,7 +572,7 @@ const GEMEINSAM: Frage[] = [
   { f: "Was haben der Würfel und das Wasserstoffatom gemeinsam?", r: "Stehende Wellen mit festen Energien", w: [{ text: "Die Energien folgen in beiden derselben Formel.", grund: "Im Atom wirkt der Kern, im Würfel nur die Wände." }, { text: "Beide haben Kugelflächen als Wände.", grund: "Der Würfel hat ebene Wände." }, { text: "Beide brauchen mehrere Elektronen.", grund: "Schon ein Elektron reicht." }], h: "Vergleiche Wellen, Knoten und Energien.", e: "In beiden entstehen stehende Wellen mit Knotenflächen und nur bestimmten Energien." },
   { f: "Welche Eigenschaft haben das 1s-Orbital und der Grundzustand im Würfel gemeinsam?", r: "Keine Knotenfläche", w: [{ text: "Genau eine ebene Knotenfläche", grund: "Sieh dir die Wolke des Grundzustands an." }, { text: "Eine exakt kugelförmige Wolke", grund: "Im Würfel ist die Verteilung an den Ecken anders." }, { text: "Größte Energie aller Zustände", grund: "Der Grundzustand hat die kleinste Energie." }], h: "Wo ist im Grundzustand die Wolke leer?", e: "Beide Grundzustände haben keine Knotenfläche im Inneren." },
   { f: "Warum haben die Zustände (2, 1, 1), (1, 2, 1) und (1, 1, 2) im Würfel dieselbe Energie?", r: "Die Knotenebene hat drei mögliche Lagen.", w: [{ text: "Jedes Elektron zählt dreimal.", grund: "Es ist von einem Zustand die Rede, nicht von Elektronen." }, { text: "Die Wände des Würfels sind unterschiedlich weich.", grund: "Alle Wände sind gleich." }, { text: "Die Energie hängt nicht von den Quantenzahlen ab.", grund: "Sie hängt von der Summe der Quadrate ab." }], h: "Was ändert sich an den Zahlen, wenn man sie nur vertauscht?", e: "Wie bei den drei p-Orbitalen: gleiche Energie, andere Richtung." },
-  { f: "Was entspricht im Würfel der Knotenfläche eines p-Orbitals?", r: "Eine Ebene ohne Nachweise", w: [{ text: "Eine der Seitenwände des Würfels", grund: "An den Wänden ist die Welle immer null, auch im Grundzustand." }, { text: "Eine Kugel um die Mitte", grund: "Welche Form hat die leere Stelle in den Bildern?" }, { text: "Ein leerer Würfel", grund: "Ein Zustand hat immer Nachweise." }], h: "Wo liegt in den Bildern die leere Stelle?", e: "Im Würfel liegt eine Ebene ohne Nachweise, beim p-Orbital eine Ebene durch den Kern." },
+  { f: "Was entspricht im Würfel der Knotenfläche eines p-Orbitals?", r: "Eine Ebene ohne Nachweise", w: [{ text: "Eine der Seitenwände des Würfels", grund: "An den Wänden ist die Welle immer $0$. Das gilt auch im Grundzustand." }, { text: "Eine Kugel um die Mitte", grund: "Welche Form hat die leere Stelle in den Bildern?" }, { text: "Ein leerer Würfel", grund: "Ein Zustand hat immer Nachweise." }], h: "Wo liegt in den Bildern die leere Stelle?", e: "Im Würfel liegt eine Ebene ohne Nachweise, beim p-Orbital eine Ebene durch den Kern." },
   { f: "Welcher Zustand im Würfel hat die kleinste Energie?", r: "der mit drei Einsen", w: [{ text: "der mit einer 2", grund: "Jede Quantenzahl geht im Quadrat in die Energie ein." }, { text: "der mit drei Nullen", grund: "Mit einer Null wäre die Welle überall null." }, { text: "alle gleich", grund: "Die Energie hängt von den Quantenzahlen ab." }], h: "Welche Quantenzahlen machen die Summe der Quadrate am kleinsten?", e: "(1, 1, 1) ergibt die kleinste Summe." },
   { f: "Was bestimmt die Energie eines Zustands im Würfel?", r: "die Quadrate der drei Zahlen", w: [{ text: "die Zahl der Punkte in der Wolke", grund: "Die Punkte zeigen nur, wo man das Elektron findet." }, { text: "nur die größte Zahl", grund: "Alle drei Richtungen zählen." }, { text: "die Lage der Ebene", grund: "Gleiche Zahlen in anderer Reihenfolge ergeben gleiche Energie." }], h: "Wie steht es in der Formel für $E$?", e: "$E$ ist proportional zu $n_x^2 + n_y^2 + n_z^2$." },
   { f: "Warum gibt es im Würfel und im Atom nur bestimmte Energien?", r: "Die Welle ist eingesperrt", w: [{ text: "Die Elektronen stoßen sich ab", grund: "Schon ein einzelnes Elektron hat nur bestimmte Energien." }, { text: "Die Messgeräte sind grob", grund: "Die Energien stehen unabhängig vom Messen fest." }, { text: "Das Elektron ist sehr klein", grund: "Die Größe allein erzeugt keine Stufen." }], h: "Was haben Würfel und Atom mit stehenden Wellen gemeinsam?", e: "In beiden ist die Elektronenwelle eingesperrt und bildet stehende Wellen." },
@@ -748,11 +761,11 @@ const SCHEMATA: Schema[] = [
 ];
 const NIVEAUHOEHEN: Record<number, number[]> = { 3: [0.6, 4.2, 6.0], 4: [0.6, 2.8, 4.8, 6.4] };
 /** Niveauschema mit nummerierten Pfeilen; Übergänge ohne Licht gestrichelt */
-function fluoBild(schema: Schema, nummer: number[]): Content {
+function fluoBild(schema: Schema, nummer: number[], platz: number[]): Content {
   const y = NIVEAUHOEHEN[schema.niveaus]!;
   const items: SketchItem[] = y.flatMap((v, i): SketchItem[] => [{ k: "line", from: [1.2, v], to: [8.6, v], thick: i === 0 }, { k: "text", at: [0.4, v], text: `E${"₀₁₂₃"[i]}` }]);
   schema.pfeile.forEach(([von, nach, art], i) => {
-    const x = 2.2 + 1.7 * i, a = y[von]!, b = y[nach]!;
+    const x = 2.2 + 1.7 * platz[i]!, a = y[von]!, b = y[nach]!;
     items.push({ k: "line", from: [x, a], to: [x, b], arrow: true, dashed: art === 1, color: "g1" }, { k: "text", at: [x + 0.4, (a + b) / 2], text: String(nummer[i]), bold: true });
   });
   return { t: "sketch", width: 9, height: 7, items, alt: `${schema.niveaus} Energieniveaus mit ${schema.pfeile.length} nummerierten Pfeilen.` };
@@ -762,12 +775,13 @@ const fluo1: Gen = (rng) => {
   const schema = pick(rng, SCHEMATA);
   const nummer = shuffled(rng, schema.pfeile.map((_, i) => i + 1));
   const stoff = pick(rng, schema.stoffe);
+  const platz = shuffled(rng, schema.pfeile.map((_, i) => i));
   const sortiert = schema.pfeile.map(([, , art], i) => ({ n: nummer[i]!, art })).sort((a, b) => a.n - b.n);
   const zeitlich = schema.pfeile.map((_, i) => `Pfeil ${nummer[i]}`);
   // ohne Verlust hat das ausgesendete Photon die Energie des aufgenommenen
   const resonanz = schema.pfeile.length === 2;
   const gleich = "gleich lang wie beim aufgenommenen Licht", laenger = "länger als beim aufgenommenen Licht";
-  return aufgabe([...intro(`Das Schema zeigt, wie ${stoff} leuchtet. Gestrichelte Pfeile stehen für Übergänge ohne Licht.`), fluoBild(schema, nummer)], [
+  return aufgabe([...intro(`Das Schema zeigt, wie ${stoff} leuchtet. Gestrichelte Pfeile stehen für Übergänge ohne Licht.`), fluoBild(schema, nummer, platz)], [
     step("Bringe die Pfeile in die zeitliche Reihenfolge.", [ordnen(rng, zeitlich, "vom ersten bis zum letzten Übergang")],
       "Zuerst muss das Elektron Energie aufnehmen. Jeder weitere Pfeil beginnt dort, wo der vorige endet.", zeitlich.join(", ")),
     step("Was passiert bei jedem Pfeil?", [{ t: "text", parts: sortiert.flatMap((s, k) => [`${k ? ", " : ""}Pfeil ${s.n}: `, selectGap(rng, ARTEN[s.art]!, ARTEN.filter((_, j) => j !== s.art).map((t) => ({ text: t, grund: "Schau auf die Richtung des Pfeils und darauf, ob er gestrichelt ist." })))]) }],

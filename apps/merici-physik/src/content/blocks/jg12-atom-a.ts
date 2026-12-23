@@ -44,11 +44,11 @@ function kennStrom(U: number, Ua: number, Uk: number, Umax: number): number {
   return env * v;
 }
 
-interface Roehre { name: string; /** Dativ für „mit …“ */ mit: string; Ua: number; Umax: number; xStep: number; xEvery: number; tol: number; /** Ableseabweichung der Anregungsspannung in V */ dTol: number }
+interface Roehre { name: string; /** Dativ für „mit …“ */ mit: string; Ua: number; Umax: number; xStep: number; xEvery: number; tol: number }
 // Umax ist so gewählt, dass bei jeder Kontaktspannung das letzte Maximum deutlich vor dem rechten Rand abfällt
-const HG: Roehre = { name: "Quecksilberdampf", mit: "Quecksilberdampf", Ua: 4.9, Umax: 30, xStep: 1, xEvery: 5, tol: 0.5, dTol: 0.35 };
-const NE: Roehre = { name: "Neon", mit: "Neon", Ua: 18.7, Umax: 90, xStep: 5, xEvery: 10, tol: 1.6, dTol: 1 };
-const gas = (Ua: number, Umax: number, xStep: number, xEvery: number): Roehre => ({ name: "ein unbekanntes Gas", mit: "einem unbekannten Gas", Ua, Umax, xStep, xEvery, tol: xStep / 2, dTol: 0.6 });
+const HG: Roehre = { name: "Quecksilberdampf", mit: "Quecksilberdampf", Ua: 4.9, Umax: 30, xStep: 1, xEvery: 5, tol: 0.5 };
+const NE: Roehre = { name: "Neon", mit: "Neon", Ua: 18.7, Umax: 66, xStep: 2, xEvery: 10, tol: 1 };
+const gas = (Ua: number, Umax: number, xStep: number, xEvery: number): Roehre => ({ name: "ein unbekanntes Gas", mit: "einem unbekannten Gas", Ua, Umax, xStep, xEvery, tol: xStep / 2 });
 const ROEHREN = [HG, NE, gas(11.6, 68, 2, 10), gas(8.4, 50, 2, 10), gas(6.7, 40, 1, 5)];
 /** Anzahl der Maxima bis Umax */
 const maxZahl = (r: Roehre, Uk: number) => Math.floor((r.Umax - Uk) / r.Ua);
@@ -71,6 +71,10 @@ function kennBild(r: Roehre, Uk: number, extra: { points?: { at: [number, number
 const gipfel = (r: Roehre, Uk: number, k: number): [number, number] => { const U = Uk + k * r.Ua; return [rund(U, 5), rund(kennStrom(U, r.Ua, Uk, r.Umax), 4)]; };
 const tal = (r: Roehre, Uk: number, k: number): [number, number] => { const U = Uk + (k + 0.3) * r.Ua; return [rund(U, 5), rund(kennStrom(U, r.Ua, Uk, r.Umax), 4)]; };
 const kontakt = (rng: Rng) => pick(rng, [1, 1.5, 2, 2.5, 3, 3.5]);
+/** Abweichung des Abstands zweier abgelesener Maxima: beide Ablesungen dürfen je um tol danebenliegen */
+const abstandTol = (r: Roehre) => 2 * r.tol;
+/** Kontaktspannung größer als diese Abweichung, damit die Lage des ersten Maximums nicht als Abstand durchgeht */
+const kontaktDeutlich = (rng: Rng, r: Roehre) => pick(rng, [1.5, 2, 2.5, 3, 3.5, 4, 4.5].filter((u) => u > abstandTol(r)));
 
 /** Spektrum als Intensitätskurve: Linien (Lage in nm, Höhe), Kontinuum mit Lücken möglich */
 interface Linie { nm: number; hoehe: number; name?: string }
@@ -187,7 +191,10 @@ const aufbau2: Gen = (rng) => {
   const roehre = pick(rng, ROEHREN), Uk = kontakt(rng);
   // Messbereich je Aufgabe: 3 bis 6 Maxima, hinter dem letzten fällt die Kurve noch sichtbar ab
   const max = between(rng, 3, 6);
-  const r: Roehre = { ...roehre, Umax: rund(Math.ceil((Uk + (max + 0.4) * roehre.Ua) / roehre.xStep) * roehre.xStep, 6) };
+  const ende = Uk + (max + 0.4) * roehre.Ua;
+  // gröberes Raster, sobald die Achse sonst mehr als 40 Kästchen hätte
+  const xStep = [roehre.xStep, 2, 5].find((s) => s >= roehre.xStep && Math.ceil(ende / s) <= 40)!;
+  const r: Roehre = { ...roehre, xStep, xEvery: xStep === 1 ? 5 : xStep === 2 ? 10 : 20, tol: Math.max(roehre.tol, xStep / 2), Umax: rund(Math.ceil(ende / xStep) * xStep, 6) };
   const [U1] = gipfel(r, Uk, 1);
   const [T1] = tal(r, Uk, 1);
   const abschnitt = (): Content => {
@@ -351,7 +358,7 @@ const jouleText = (E: number) => {
   return `${de(E / 10 ** exp, 3).replace(",", "{,}")} \\cdot 10^{${exp}}\\,\\mathsf{J}`;
 };
 const anr1: Gen = (rng) => {
-  const r = pick(rng, ROEHREN), Uk = kontakt(rng);
+  const r = pick(rng, ROEHREN), Uk = kontaktDeutlich(rng, r);
   const max = Math.min(3, maxZahl(r, Uk));
   const Us = Array.from({ length: max }, (_, i) => gipfel(r, Uk, i + 1)[0]);
   return {
@@ -361,7 +368,7 @@ const anr1: Gen = (rng) => {
         "Suche die höchsten Stellen der Kurve und lies den Wert an der waagerechten Achse ab.",
         `Die Maxima liegen bei ${Us.map((U) => zg(U, "V", undefined, 3)).join(", ")}.`,
         { hintRetry: `Ein Kästchen auf der waagerechten Achse sind ${zg(r.xStep, "V")}. Zähle von der nächsten Zahl aus bis unter die Spitze.` }),
-      step("Bestimme den mittleren Abstand $\\Delta U$ zweier benachbarter Maxima.", [zahlZeile("$\\Delta U =$ ", r.Ua, "V", r.dTol, "Welche zwei Spannungen aus dem ersten Schritt gehören zu benachbarten Maxima?", [{ wert: rund(Us[0]!, 3), frage: "Das ist die Lage eines einzelnen Maximums. Gesucht ist der Abstand zweier Maxima." }, { wert: rund(Us[max - 1]! - Us[0]!, 3), frage: "Zwischen dem ersten und dem letzten Maximum liegen mehrere Abstände. Wie viele?" }])],
+      step("Bestimme den mittleren Abstand $\\Delta U$ zweier benachbarter Maxima.", [zahlZeile("$\\Delta U =$ ", r.Ua, "V", abstandTol(r), "Welche zwei Spannungen aus dem ersten Schritt gehören zu benachbarten Maxima?", [{ wert: rund(Us[0]!, 3), frage: "Das ist die Lage eines einzelnen Maximums. Gesucht ist der Abstand zweier Maxima." }, { wert: rund(Us[max - 1]! - Us[0]!, 3), frage: "Zwischen dem ersten und dem letzten Maximum liegen mehrere Abstände. Wie viele?" }])],
         "Ziehe zwei benachbarte Werte voneinander ab. Mehrere Abstände kannst du mitteln.",
         `$\\Delta U \\approx ${de(r.Ua)}\\,\\mathsf{V}$`,
         { hintRetry: "Welche beiden Zahlen aus dem ersten Schritt stehen direkt nebeneinander? Was liefert ihre Differenz?" }),
@@ -369,17 +376,17 @@ const anr1: Gen = (rng) => {
   };
 };
 const anr2: Gen = (rng) => {
-  const r = pick(rng, ROEHREN), Uk = kontakt(rng);
+  const r = pick(rng, ROEHREN), Uk = kontaktDeutlich(rng, r);
   const E = r.Ua * 1.602e-19;
   return {
     intro: [...intro(`Die Kennlinie stammt aus einem Franck-Hertz-Versuch mit ${r.mit}.`), kennBild(r, Uk)],
     steps: [
-      step("Berechne die Anregungsenergie in Elektronenvolt.", [groesse(r.Ua, "eV", "$E_{\\mathrm{a}} =$", ["eV", "J", "V"], rund(r.dTol / r.Ua, 3))],
+      step("Berechne die Anregungsenergie in Elektronenvolt.", [groesse(r.Ua, "eV", "$E_{\\mathrm{a}} =$", ["eV", "J", "V"], rund(abstandTol(r) / r.Ua, 3))],
         "Lies den Abstand zweier benachbarter Maxima ab. Was bedeutet er für die Energie eines Elektrons?",
         `Der Abstand der Maxima ist etwa ${zg(r.Ua, "V")}, also $E_{\\mathrm{a}} = e \\cdot \\Delta U \\approx ${de(r.Ua)}\\,\\mathsf{eV}$.`,
         { hintRetry: "Lies zwei benachbarte Spitzen ab. Welche Energie gewinnt ein Elektron zwischen diesen beiden Spannungen?" }),
       // Folgerechnung aus dem Ablesewert: dieselbe Abweichung wie in Schritt 1, dazu 1 % für das Runden
-      step("Gib die Anregungsenergie in Joule an.", [jouleZeile(E, rund(r.dTol / r.Ua, 3) + 0.01)],
+      step("Gib die Anregungsenergie in Joule an.", [jouleZeile(E, rund(abstandTol(r) / r.Ua, 3) + 0.01)],
         "Ein Elektronenvolt ist die Energie, die ein Elektron beim Durchlaufen von einem Volt gewinnt. Wie viel Joule sind das?",
         `$1\\,\\mathsf{eV} = 1{,}602 \\cdot 10^{-19}\\,\\mathsf{J}$, also $E_{\\mathrm{a}} \\approx ${jouleText(E)}$.`,
         { hintRetry: "Multipliziere deinen Wert in eV mit $1{,}602 \\cdot 10^{-19}$. Welche Zehnerpotenz steht schon hinter dem Feld?" }),
@@ -392,7 +399,7 @@ const anr3: Gen = (rng) => {
   const ns = [1, 2, 3, 4];
   const U = ns.map((n) => rund(Uk + n * Ua, 4));
   const bild: Content = {
-    t: "coord", xMax: 5, yMax: Math.ceil(U[3]!) + 3, xStep: 1, yStep: 1, xLabelEvery: 1, yLabelEvery: 5, xLabel: "Nummer n", yLabel: achsenName("U", "V"),
+    t: "coord", xMax: 5, yMax: Math.min(40, Math.ceil(U[3]!) + 3), xStep: 1, yStep: 1, xLabelEvery: 1, yLabelEvery: 5, xLabel: "Nummer n", yLabel: achsenName("U", "V"),
     place: ns.map((n, i) => ({ gap: "gridpoint" as const, label: `Maximum ${n}`, answer: [n, U[i]!] as [number, number], tolerance: 0.55 })),
   };
   return {
@@ -1043,11 +1050,13 @@ const SERIE_KURZ = ["Lyman-Serie", "Balmer-Serie", "Paschen-Serie"];
 const wasserstoffNm = (m: number, n: number) => HC / (E_H * (1 / (m * m) - 1 / (n * n)));
 const zuord3: Gen = (rng) => {
   const m = pick(rng, [1, 2, 3]);
-  const n = m + between(rng, 1, 6);
+  const n = m + between(rng, 2, 6);
   const limit = HC / (E_H / (m * m));
   const lam = wasserstoffNm(m, n);
   // Linien dieser Serie (außer den eben berechneten, also auch nicht die längste) und Linien anderer Serien
-  const eigene = pickN(rng, [2, 3, 4, 5, 6, 7].map((d) => m + d).filter((k) => k !== n), between(rng, 1, 2)).map((k) => Math.round(wasserstoffNm(m, k)));
+  // gerundet verschieden (hohe Startniveaus liegen dicht beieinander), auch von der eben berechneten Linie
+  const gerundet = [...new Set([2, 3, 4, 5, 6, 7].map((d) => Math.round(wasserstoffNm(m, m + d))))].filter((x) => x !== Math.round(lam));
+  const eigene = pickN(rng, gerundet, between(rng, 1, 2));
   const fremde = pickN(rng, [1, 2, 3].filter((x) => x !== m).flatMap((x) => [1, 2, 3].map((d) => ({ x, nm: Math.round(wasserstoffNm(x, x + d)) }))), 4 - eigene.length);
   return {
     intro: intro(`Die Linien der Serie, die auf $n = ${m}$ endet, rücken mit wachsendem Startniveau immer enger zusammen. ${FORMEL_EN}`),

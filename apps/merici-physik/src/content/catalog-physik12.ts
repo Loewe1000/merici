@@ -726,7 +726,7 @@ export const physik12: Book = {
             {
               id: "ladtr-spez-ladung",
               title: "Spezifische Ladung des Elektrons",
-              description: "e : m aus Fadenstrahlrohr (gA: Prinzip beschreiben (nur eA, wie im Kerncurriculum), eA: Herleitung und Auswertung).",
+              description: "e : m aus Fadenstrahlrohr (gA: Prinzip beschreiben, eA: Herleitung und Auswertung).",
               coverage: "new",
               levels: {
                 1: "Prinzip zuordnen (Beschleunigung, Kreisbahn)",

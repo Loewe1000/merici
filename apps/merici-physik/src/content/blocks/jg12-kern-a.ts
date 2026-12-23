@@ -1080,7 +1080,7 @@ const braggL3: Gen = (rng) => {
         { value: R1, message: "Das ist die Reichweite zur ersten Energie. Gefragt ist die andere." },
         { value: R2 + 2, message: "Lies noch einmal genau: Ein Kästchen nach oben ist 1 cm." },
         { value: R2 - 2, message: "Lies noch einmal genau: Ein Kästchen nach oben ist 1 cm." },
-      ] })], "Gehe bei dieser Energie nach oben zur Kurve und dann nach links.", `Die Reichweite ist etwa ${sg(rund(R2, 2), "cm", undefined, 2)}.`),
+      ] })], "Gehe bei dieser Energie nach oben zur Kurve und dann nach links.", `Die Reichweite ist etwa ${sg(R2, "cm", undefined, 3)}.`),
       step(`Die gezeichnete Kurve gehört zu ${E1} MeV. Setze den Gipfel der Kurve für ${E2} MeV. Ihr Maximum ist wieder auf 100 % gesetzt.`, [dosisBild(xp1, { points: [{ at: [xp1, 100], label: `${E1} MeV`, place: "n" }], place: [punktGap("P", [ziel, 100], 1.05, [
         { at: [xp1, 100], message: `Dort liegt der Gipfel für ${E1} MeV. Gesucht ist der Gipfel für ${E2} MeV.` },
         ...[0, 20, 40, 60, 80, 120].map((y) => ({ at: [ziel, y] as Pt, message: "Die Tiefe passt. Auf welche Höhe ist das Maximum gesetzt?" })),

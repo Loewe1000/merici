@@ -211,7 +211,7 @@ function kraftKraftmesser(level: Level, rng: Rng): Gen {
     intro: [{ t: "text", parts: [`Die Nullmarke eines Kraftmessers ist verstellt: Ohne Wägestück zeigt er schon $${deutsch(z)}$ N an.`] }],
     steps: [
       schritt("Jetzt hängt ein Wägestück daran. Lies die Anzeige ab.", [skalaBild(voll), leseFeld(voll, ["N", "kg"])], "Wie viel ist ein Teil zwischen zwei Strichen wert? Zähle von der letzten Zahl vor der roten Marke Teil für Teil bis zur Marke.", `Die rote Marke steht bei $${deutsch(w)}$ N.`),
-      schritt("Wie groß ist die Kraft, die das Wägestück wirklich auf die Feder ausübt?", [groesseFeld(echt, "N", "$F =$", { abs: 0.101, units: ["N", "kg"], fehler: [{ wert: w, frage: "Das ist die Anzeige. Was zeigte das Gerät schon ohne Wägestück?", tag: "Nullfehler vergessen" }, { wert: Number((w + z).toFixed(1)), frage: "Zeigt das Gerät durch die verstellte Nullmarke zu viel oder zu wenig an?", tag: "Nullfehler addiert" }] })],
+      schritt("Wie groß ist die Kraft, die das Wägestück wirklich auf die Feder ausübt?", [groesseFeld(echt, "N", "$F =$", { abs: 0.05, units: ["N", "kg"], fehler: [{ wert: w, frage: "Das ist die Anzeige. Was zeigte das Gerät schon ohne Wägestück?", tag: "Nullfehler vergessen" }, { wert: Number((w + z).toFixed(1)), frage: "Zeigt das Gerät durch die verstellte Nullmarke zu viel oder zu wenig an?", tag: "Nullfehler addiert" }] })],
         "Gehört alles, was der Kraftmesser anzeigt, zum Wägestück?", `Anzeige $${deutsch(w)}$ N, Nullfehler $${deutsch(z)}$ N:\n$F = ${deutsch(w).replace(",", "{,}")}\\,\\mathsf{N} - ${deutsch(z).replace(",", "{,}")}\\,\\mathsf{N} = ${deutsch(echt).replace(",", "{,}")}\\,\\mathsf{N}$`),
     ],
     context: `kraft-kraftmesser 3 ${w} ${z}`,
@@ -305,13 +305,14 @@ function federDiagramm(level: Level, rng: Rng): Gen {
       xLabel: "$s$ in cm", yLabel: "$F$ in N",
       lines: [{ points: [[0, 0], [a.x, a.D * a.x]], label: "A" }, { points: [[0, 0], [b.x, b.D * b.x]], label: "B", color: "accent" }],
     } as unknown as Content;
-    const feld = (g: (typeof FEDER_GERADEN)[number], name: string) => groesseFeld(g.D, "N/cm", `$D_{\\text{${name}}} =$`, { rel: 0.03, units: ["N/cm", "N/m"], fehler: [{ wert: 1 / g.D, frage: "Du hast Dehnung durch Kraft gerechnet. Die Federhärte gibt an, wie viel Kraft man für 1 cm Dehnung braucht.", tag: "Kehrwert" }] });
+    const feld = (g: (typeof FEDER_GERADEN)[number], name: string) => groesseFeld(g.D, "N/cm", `$D_{\\text{${name}}} =$`, { rel: 0.03, units: ["N/cm", "N/m"], fehler: [{ wert: 1 / g.D, frage: "Du hast Dehnung durch Kraft gerechnet. Die Federhärte gibt an, wie viel Kraft man für 1 cm Dehnung braucht.", tag: "Kehrwert" }].filter((f) => f.wert !== g.D) });
     // Übertragung: dieselbe Kraft an beiden Federn (alle Quotienten haben höchstens eine Nachkommastelle)
     const zugKraft = pick(rng, [3, 6, 9, 12, 15]);
+    // bei D_A · D_B = 1 (0,5 und 2) ergeben Multiplizieren und Federn vertauschen dieselbe Zahl: dann zählt die vertauschte Feder
     const dehnFeld = (g: (typeof FEDER_GERADEN)[number], andere: (typeof FEDER_GERADEN)[number], name: string) => groesseFeld(zugKraft / g.D, "cm", `$s_{\\text{${name}}} =$`, { rel: 0.02, units: ["cm", "N"], fehler: [
-      { wert: zugKraft * g.D, frage: "Du hast Kraft und Federhärte multipliziert. Wie viele Newton gehören zu jedem Zentimeter?", tag: "multipliziert" },
+      ...(g.D * andere.D === 1 ? [] : [{ wert: zugKraft * g.D, frage: "Du hast Kraft und Federhärte multipliziert. Wie viele Newton gehören zu jedem Zentimeter?", tag: "multipliziert" }]),
       { wert: zugKraft / andere.D, frage: "Das ist die Dehnung der anderen Feder.", tag: "Federn vertauscht" },
-    ] });
+    ].filter((f) => f.wert !== zugKraft / g.D) });
     return {
       intro: [{ t: "text", parts: ["Zwei Federn A und B werden mit verschiedenen Kräften belastet. Das Diagramm zeigt für beide die Kraft über der Dehnung."] }, koord],
       steps: [
@@ -745,6 +746,8 @@ const SZENE = (breite: number, hoehe: number, pfeile: KraftSzene["pfeile"], koer
   szene: { breite, hoehe, masstab, ...(pfeile ? { pfeile } : {}), ...(koerper ? { koerper } : {}), ...(punkte ? { punkte } : {}) },
 });
 const ZEICHNE = (szene: KraftSzene, ziele: NonNullable<KraftGap["ziele"]>, masstab: string): Content => ({ t: "kraftpfeile", szene, draw: { gap: "kraftpfeile", modus: "zeichnen", ziele, masstab } });
+/** wie ZEICHNE, aber so eng, dass ein ganzes Kästchen daneben nicht als richtig gilt (ein halbes schon) */
+const ZEICHNE_GENAU = (szene: KraftSzene, ziele: NonNullable<KraftGap["ziele"]>, masstab: string): Content => ({ t: "kraftpfeile", szene, draw: { gap: "kraftpfeile", modus: "zeichnen", ziele, masstab, tolLaenge: 0.05, tolWinkel: 4 } });
 const WAEHLE = (szene: KraftSzene, art: "wechselwirkung" | "gleichgewicht", pfeile: { name: string; koerper: number; dx: number; dy: number }[], richtig: number[]): Content => ({
   t: "kraftpfeile",
   szene,
@@ -923,7 +926,7 @@ function kraftPfeilZeichnen(level: Level, rng: Rng): Gen {
       { text: "nach rechts", dx: laenge, dy: 0, x: 2, y: 2, falsch: ["senkrecht nach oben", "waagerecht nach links"] },
       { text: "nach oben", dx: 0, dy: laenge, x: 4, y: 1, falsch: ["waagerecht nach rechts", "senkrecht nach unten"] },
       { text: "nach links", dx: -laenge, dy: 0, x: 7, y: 2, falsch: ["waagerecht nach rechts", "senkrecht nach oben"] },
-      { text: "nach unten", dx: 0, dy: -laenge, x: 4, y: 5, falsch: ["senkrecht nach oben", "waagerecht nach links"] },
+      { text: "nach unten", dx: 0, dy: -laenge, x: 4, y: 6, falsch: ["senkrecht nach oben", "waagerecht nach links"] },
     ]);
     const szene: KraftSzene = { breite: 10, hoehe: 7, masstab: { je: 1, einheit: "N" }, koerper: [{ art: "kasten", x: richt.x, y: richt.y, b: 2, h: 1.5, name: "Klotz" }] };
     return {
@@ -945,7 +948,7 @@ function kraftPfeilZeichnen(level: Level, rng: Rng): Gen {
     const szene: KraftSzene = { breite: 12, hoehe: 9, masstab: { je, einheit: "N" }, koerper: [{ art: "kasten", x, y, b: 2, h: 1.5, name: "Klotz" }] };
     return {
       intro: [{ t: "text", parts: [`Ein Klotz wird schräg ${q.text} gezogen. Der Pfeil bildet mit der Waagerechten einen Winkel von 45°.`] }],
-      steps: [schritt(`Zeichne die Kraft $${deutsch(lang * je)}$ N.`, [ZEICHNE(szene, [{ name: "F", von: [x, y], dx: q.sx * teil, dy: q.sy * teil, fest: true }], `1 Kästchen entspricht ${deutsch(je)} N`)],
+      steps: [schritt(`Zeichne die Kraft $${deutsch(lang * je)}$ N.`, [ZEICHNE_GENAU(szene, [{ name: "F", von: [x, y], dx: q.sx * teil, dy: q.sy * teil, fest: true }], `1 Kästchen entspricht ${deutsch(je)} N`)],
         "Bei 45° gehst du gleich viele Kästchen zur Seite wie nach oben oder unten. Schräg durch ein Kästchen ist es etwa 1,4 Kästchen weit.",
         `$${deutsch(lang * je)}$ N sind $${lang}$ Kästchen Länge. Bei 45° sind das etwa ${deutsch(Math.round(teil * 2) / 2)} Kästchen zur Seite und ebenso viele ${q.sy > 0 ? "nach oben" : "nach unten"}.`)],
       context: `kraft-pfeil-zeichnen 2 ${lang}${je}${q.text}`,
@@ -967,7 +970,7 @@ function kraftPfeilZeichnen(level: Level, rng: Rng): Gen {
     steps: [
       schritt("Welchen Maßstab wählst du, damit der Pfeil gut ins Bild passt und deutlich zu sehen ist?", [wahl(rng, `1 Kästchen entspricht ${je} N`, falsch.map((m) => FALSCH(`1 Kästchen entspricht ${m} N`, "Rechne aus, wie viele Kästchen der Pfeil bei diesem Maßstab lang wäre. Passt das ins Raster und kann man es gut sehen?")))],
         "Teile die Kraft durch den Wert eines Kästchens. Das Ergebnis ist die Länge in Kästchen.", `$${deutsch(kraft)}$ N : $${je}$ N $= ${dx}$ Kästchen. Das passt gut.`),
-      schritt(`Zeichne die Kraft mit dem Maßstab 1 Kästchen entspricht $${je}$ N.`, [ZEICHNE(szene, [{ name: "F", von: [x, 2], dx: nachLinks ? -dx : dx, dy: 0, fest: true }], `1 Kästchen entspricht ${je} N`)],
+      schritt(`Zeichne die Kraft mit dem Maßstab 1 Kästchen entspricht $${je}$ N.`, [ZEICHNE_GENAU(szene, [{ name: "F", von: [x, 2], dx: nachLinks ? -dx : dx, dy: 0, fest: true }], `1 Kästchen entspricht ${je} N`)],
         "Wie viele Kästchen lang muss der Pfeil sein?", `Der Pfeil zeigt ${richtung} und ist $${dx}$ Kästchen lang.`),
     ],
     context: `kraft-pfeil-zeichnen 3 ${kraft}${je}${richtung}`,
@@ -1703,7 +1706,7 @@ function kombiGleicheRichtung(level: Level, rng: Rng): Gen {
   return {
     intro: [{ t: "text", parts: [`$F_1$ (${zahlN(F[0])}) und $F_2$ (${zahlN(F[1])}) ziehen nach ${rechtsName}, $F_3$ (${zahlN(F[2])}) zieht nach ${linksName}.`] }],
     steps: [
-      schritt("Zeichne die Ersatzkraft ein.", [ZEICHNE(verschoben, [{ name: "F_res", von, dx: summe, dy: 0, fest: true }], `1 Kästchen entspricht ${deutsch(je)} N`)],
+      schritt("Zeichne die Ersatzkraft ein.", [ZEICHNE_GENAU(verschoben, [{ name: "F_res", von, dx: summe, dy: 0, fest: true }], `1 Kästchen entspricht ${deutsch(je)} N`)],
         "Fasse zuerst die Kräfte zusammen, die in dieselbe Richtung zeigen. Wie viele Kästchen bleiben übrig, und auf welcher Seite?", `Nach ${rechtsName} ziehen ${a + b} Kästchen, nach ${linksName} ${c}. Es ${Math.abs(summe) === 1 ? "bleibt ein" : `bleiben ${Math.abs(summe)}`} Kästchen nach ${summe > 0 ? "rechts" : "links"}.`),
       schritt("Wie groß ist die Ersatzkraft?", [zahlFeld(Math.abs(summe) * je, "N", { label: "$F_{\\mathrm{res}} =$", fehler: [{ wert: F[0] + F[1] + F[2], frage: "Du hast alle drei Kräfte addiert. Zeigen alle in dieselbe Richtung?", tag: "alle addiert" }] })],
         "Rechne die Länge deines Pfeils mit dem Maßstab um.", `${Math.abs(summe)} Kästchen zu je ${deutsch(je)} N:\n$F_{\\mathrm{res}} = ${deutsch(Math.abs(summe) * je)}\\,\\mathsf{N}$`),
@@ -1749,7 +1752,7 @@ function kombiErsatzkraftZeichnen(level: Level, rng: Rng): Gen {
     return {
       intro: [{ t: "text", parts: [`Zwei Kräfte wirken im rechten Winkel auf einen Klotz: ${zahlN(a * je)} nach rechts und ${zahlN(b * je)} nach oben.`] }],
       steps: [
-        schritt("Zeichne die Ersatzkraft ein.", [ZEICHNE(szene, [{ name: "F_res", von, dx: a, dy: b, fest: true }], `1 Kästchen entspricht ${deutsch(je)} N`)],
+        schritt("Zeichne die Ersatzkraft ein.", [ZEICHNE_GENAU(szene, [{ name: "F_res", von, dx: a, dy: b, fest: true }], `1 Kästchen entspricht ${deutsch(je)} N`)],
           "Schiebe in Gedanken den Pfeil von F₂ an die Spitze von F₁. Wo endet er?", `Die Ersatzkraft ist die Diagonale des Rechtecks aus beiden Kräften: ${a} Kästchen nach rechts und ${b} nach oben.`),
         betragMessen(je, von, a, b, (a + b) * je, breite, hoehe),
       ],
@@ -1769,7 +1772,7 @@ function kombiErsatzkraftZeichnen(level: Level, rng: Rng): Gen {
     return {
       intro: [{ t: "text", parts: ["Zwei Seile ziehen verschieden stark an einer Kiste."] }],
       steps: [
-        schritt("Zeichne die Ersatzkraft ein.", [ZEICHNE(szene, [{ name: "F_res", von, dx: sx, dy: sy, fest: true }], `1 Kästchen entspricht ${deutsch(je)} N`)],
+        schritt("Zeichne die Ersatzkraft ein.", [ZEICHNE_GENAU(szene, [{ name: "F_res", von, dx: sx, dy: sy, fest: true }], `1 Kästchen entspricht ${deutsch(je)} N`)],
           "Ergänze in Gedanken beide Pfeile zu einem Parallelogramm. Wo liegt die Ecke gegenüber dem Angriffspunkt?", `Von der Spitze von F₁ geht man so weit wie F₂ reicht. Die Ersatzkraft geht ${sx === 0 ? "" : `${Math.abs(sx)} Kästchen nach ${sx > 0 ? "rechts" : "links"} und `}${sy} Kästchen nach oben.`),
         betragMessen(je, von, sx, sy, Math.round(Math.hypot(...p) + Math.hypot(...q)) * je, breite, hoehe),
       ],
@@ -1781,15 +1784,25 @@ function kombiErsatzkraftZeichnen(level: Level, rng: Rng): Gen {
   const je = pick(rng, [2, 5, 10, 20]);
   const von: [number, number] = [2, 2];
   const breite = f.a + 4, hoehe = f.b + 4;
-  const leer: KraftSzene = { breite, hoehe, masstab: { je, einheit: "N" }, koerper: [{ art: "kasten", x: 2, y: 2, b: 1.6, h: 1.6, name: "Klotz" }], punkte: [von] };
+  // je Bild nur ein Pfeil mit vorgegebenem Anfang: Mehrere Pfeile am selben Punkt würden sich beim Zeichnen gegenseitig verschieben
+  const bild = (gezeigt: number): KraftSzene => ({ breite, hoehe, masstab: { je, einheit: "N" }, koerper: [{ art: "kasten", x: 2, y: 2, b: 1.6, h: 1.6, name: "Klotz" }], pfeile: [
+    { name: "F_1", von, dx: f.a, dy: 0, farbe: 1 as const, koerper: 0 }, { name: "F_2", von, dx: 0, dy: f.b, farbe: 2 as const, koerper: 0 },
+  ].slice(0, gezeigt) });
+  const massstab = `1 Kästchen entspricht ${deutsch(je)} N`;
+  const einzeln = (nr: 1 | 2, k: number, wohin: string): Step => schritt(`Zeichne die Kraft $F_${nr}$ nach dem Maßstab ein.`,
+    [ZEICHNE_GENAU(bild(nr - 1), [{ name: `F_${nr}`, von, dx: nr === 1 ? k : 0, dy: nr === 2 ? k : 0, fest: true }], massstab)],
+    "Wie viel Newton gehören zu einem Kästchen? Wie oft steckt dieser Wert in der Kraft?",
+    `$${deutsch(k * je)}$ N : $${je}$ N $= ${k}$\nDer Pfeil zeigt ${wohin}. Er ist ${k === 1 ? "ein" : k} Kästchen lang.`);
   const winkelOptionen = [15, 30, 45, 60, 75];
   const i = winkelOptionen.indexOf(f.w);
   const nah = [i - 2, i - 1, i + 1, i + 2].filter((j) => j >= 0 && j < 5).sort((x, y) => Math.abs(x - i) - Math.abs(y - i)).slice(0, 2).map((j) => winkelOptionen[j]!);
   return {
     intro: [{ t: "text", parts: [`Auf einen Klotz wirken ${zahlN(f.a * je)} nach rechts und ${zahlN(f.b * je)} nach oben.`] }],
     steps: [
-      schritt("Zeichne beide Kräfte und die Ersatzkraft nach dem Maßstab ein.", [ZEICHNE(leer, [{ name: "F_1", von, dx: f.a, dy: 0 }, { name: "F_2", von, dx: 0, dy: f.b }, { name: "F_res", von, dx: f.a, dy: f.b }], `1 Kästchen entspricht ${deutsch(je)} N`)],
-        "Wie viele Kästchen gehören zu jeder Kraft? Alle drei Pfeile beginnen am selben Punkt.", `F₁ ist ${f.a} Kästchen nach rechts lang, F₂ ${f.b} Kästchen nach oben. Die Ersatzkraft ist die Diagonale.`),
+      einzeln(1, f.a, "nach rechts"),
+      einzeln(2, f.b, "nach oben"),
+      schritt("Zeichne die Ersatzkraft ein.", [ZEICHNE_GENAU(bild(2), [{ name: "F_res", von, dx: f.a, dy: f.b, fest: true }], massstab)],
+        "Ergänze in Gedanken beide Pfeile zu einem Rechteck. Welche Ecke liegt dem Angriffspunkt gegenüber?", `Die Ersatzkraft ist die Diagonale: ${f.a} Kästchen nach rechts und ${f.b} nach oben.`),
       betragMessen(je, von, f.a, f.b, (f.a + f.b) * je, breite, hoehe),
       schritt("Welchen Winkel schließt die Ersatzkraft etwa mit der Waagerechten ein?", [wahl(rng, `etwa ${f.w}°`, nah.map((w) => FALSCH(`etwa ${w}°`, "Vergleiche, wie weit die Ersatzkraft zur Seite und wie weit nach oben geht. Gleich weit hieße 45°.")))],
         "Gleich weit zur Seite wie nach oben wären 45°. Liegt dein Pfeil flacher oder steiler, und wie viel?", `Die Ersatzkraft geht ${f.a} Kästchen zur Seite und ${f.b} nach oben: etwa ${f.w}°.`),
@@ -1825,13 +1838,13 @@ function kombiErsatzkraftAblesen(level: Level, rng: Rng): Gen {
     };
   }
   // Stufe 3: Fehler in einer Konstruktion finden: welche Zeichnung zeigt die Ersatzkraft richtig?
-  const fall = pick(rng, [{ a: 3, b: 2 }, { a: 4, b: 2 }, { a: 5, b: 2 }, { a: 2, b: 3 }, { a: 4, b: 3 }, { a: 5, b: 3 }]);
+  const fall = pick(rng, [{ a: 3, b: 2 }, { a: 4, b: 2 }, { a: 5, b: 2 }, { a: 2, b: 3 }, { a: 4, b: 3 }, { a: 5, b: 3 }, { a: 2, b: 4 }, { a: 3, b: 4 }, { a: 5, b: 4 }, { a: 3, b: 5 }, { a: 4, b: 5 }, { a: 2, b: 5 }]);
   const links = rng() < 0.5;
   const breite = Math.max(fall.a, fall.b) + 3, hoehe = Math.max(2 * fall.b, fall.a) + 2;
   const x0 = links ? breite - 1 : 1, v = links ? -1 : 1;
   // Maßstab 0: die Karten zeigen keine eigene Maßstabszeile
   const bild = (res: { von: [number, number]; dx: number; dy: number }): Content => SZENE(breite, hoehe, [
-    { name: "F_1", von: [x0, 1], dx: v * fall.a, dy: 0, farbe: 1, koerper: 0 }, { name: "F_2", von: [x0, 1], dx: 0, dy: fall.b, farbe: 2, koerper: 0 }, { name: "F_res", von: res.von, dx: res.dx, dy: res.dy, farbe: 3, koerper: 0 },
+    { name: "F_1", von: [x0, 1], dx: v * fall.a, dy: 0, farbe: 1, koerper: 0 }, { name: "F_2", von: [x0, 1], dx: 0, dy: fall.b, farbe: 2, koerper: 0 }, { von: res.von, dx: res.dx, dy: res.dy, farbe: 3, koerper: 0 },
   ], [{ art: "kasten", x: x0, y: 1, b: 1.2, h: 1.2 }], undefined, { je: 0, einheit: "N" });
   const varianten = shuffled(rng, [
     { b: bild({ von: [x0, 1], dx: v * fall.a, dy: fall.b }), grund: "" },
@@ -1841,7 +1854,7 @@ function kombiErsatzkraftAblesen(level: Level, rng: Rng): Gen {
   ]);
   const choice = { t: "choice", options: varianten.map((_, i) => `Bild ${"ABCD"[i]}`), answer: [varianten.findIndex((v) => !v.grund)], cards: varianten.map((v) => v.b), mistakes: varianten.flatMap((v, option) => (v.grund ? [{ option, message: v.grund }] : [])) } as Content;
   return {
-    intro: [{ t: "text", parts: ["Vier Kinder haben die Ersatzkraft der Kräfte $F_1$ und $F_2$ eingezeichnet. Nur eine Zeichnung ist richtig."] }],
+    intro: [{ t: "text", parts: ["Vier Kinder haben die Ersatzkraft der Kräfte $F_1$ und $F_2$ als dritten Pfeil eingezeichnet. Nur eine Zeichnung ist richtig."] }],
     steps: [schritt("Welche Zeichnung zeigt die Ersatzkraft richtig?", [choice], "Die Ersatzkraft beginnt am Angriffspunkt und ist die Diagonale des Rechtecks aus beiden Kräften.", "Richtig ist die Diagonale vom Angriffspunkt zur gegenüberliegenden Ecke des Rechtecks.")],
     context: `kombi-ersatzkraft-ablesen 3 ${fall.a}${fall.b}${links}`,
   };

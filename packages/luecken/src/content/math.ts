@@ -37,8 +37,9 @@ let einheitenAlsBruch = false;
 export function setEinheitenAlsBruch(an: boolean): void { einheitenAlsBruch = an; }
 export const istEinheitenAlsBruch = () => einheitenAlsBruch;
 /** ein Einheitenzeichen: Buchstaben (auch µ, Ω, °), optional mit Hochzahl */
-const EINHEIT_TEX = String.raw`[A-Za-zµμΩ°]{1,4}(?:\^\{?[0-9]\}?|[²³])?`;
-const MATHSF_SLASH = new RegExp(String.raw`\\mathsf\{(${EINHEIT_TEX})\s*/\s*(${EINHEIT_TEX})\}`, "g");
+const EINHEIT_TEX = String.raw`(?:\\mu\s*[A-Za-z]{1,3}|\\Omega|[A-Za-zµμΩ°]{1,4})(?:\^\{?[0-9]\}?|[²³])?`;
+/** im Zähler auch die 1: 1/s, 1/min */
+const MATHSF_SLASH = new RegExp(String.raw`\\mathsf\{(1|${EINHEIT_TEX})\s*/\s*(${EINHEIT_TEX})\}`, "g");
 /** ein Faktor mit eigener Hülle, wie unitToLatex ihn setzt: \mathsf{s}^{-2} */
 const FAKTOR_TEX = String.raw`\\mathsf\{[A-Za-zµμΩ°]{1,4}\}(?:\^\{-?[0-9]\})?`;
 const FAKTOREN_NEG = new RegExp(String.raw`(?:${FAKTOR_TEX}\s*\\cdot\s*)*${FAKTOR_TEX}(?:\s*\\cdot\s*${FAKTOR_TEX})*`, "g");

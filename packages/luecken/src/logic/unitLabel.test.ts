@@ -63,3 +63,12 @@ test("Formel-Einheiten mit negativer Hochzahl werden Brüche", () => {
   assert.equal(einheitenBruchTex("10^{-3}\\,\\mathsf{m}"), "10^{-3}\\,\\mathsf{m}");
   assert.doesNotThrow(() => renderMath(b("m·s⁻²"), { throwOnError: true }));
 });
+
+test("Formel-Einheiten mit Querstrich: auch 1 im Zähler und µ werden Brüche", () => {
+  const cases: [string, string][] = [["1/s", "1}{s"], ["1/min", "1}{min"], ["\\mu Sv/h", "\\mu Sv}{h"], ["\\mathrm{a}/s", ""], ["m/s^{2}", "m}{s^{2}"]];
+  for (const [unit, want] of cases) {
+    const tex = `\\mathsf{${unit}}`;
+    assert.equal(einheitenBruchTex(tex), want ? `\\mathsf{\\tfrac{${want}}}` : tex, unit);
+    assert.doesNotThrow(() => renderMath(einheitenBruchTex(tex), { throwOnError: true }));
+  }
+});

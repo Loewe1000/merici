@@ -15,6 +15,12 @@ const L_ROEHRE = 0.135;
 
 const de = (n: number, stellen = 4) => String(rund(n, stellen)).replace(".", ",");
 const tx = (n: number, stellen = 4) => de(n, stellen).replace(",", "{,}");
+/** Startreihenfolge einer Sortierung neu mischen, solange sie schon der Lösung gleicht */
+function nieGeloest<T>(rng: Rng, items: readonly T[], loesung: (gemischt: T[]) => boolean): T[] {
+  let gemischt = shuffled(rng, items);
+  while (loesung(gemischt)) gemischt = shuffled(rng, items);
+  return gemischt;
+}
 const lambdaU = (U: number) => H / Math.sqrt(2 * ME * E * U);
 const WTR = { 1: "wtr", 2: "wtr", 3: "wtr" } as const;
 
@@ -281,7 +287,7 @@ const broglie3: Gen = (rng) => {
     objekte = wuerfeln();
   }
   const sortiert = nachProdukt(objekte);
-  const gemischt = shuffled(rng, sortiert.map((o) => o.name));
+  const gemischt = nieGeloest(rng, sortiert.map((o) => o.name), (g) => g.every((name, i) => name === sortiert[i]!.name));
   return {
     context: `${ziel.name} ${ve}`,
     intro: [
@@ -653,7 +659,7 @@ const herl2: Gen = (rng) => {
     intro: [...intro(`Bei ${sg(U / 1000, "kV", "U_A")} zeigt eine Elektronenbeugungsröhre mit ${sg(13.5, "cm", "L")} den abgebildeten Ring. ${KONSTANTEN}`), ringSchirm(r)],
     steps: [
       step("Lies den Radius des Rings am Lineal ab.",
-        [zeile("$r =$ ", zahl(r, [fw(2 * r, "Gemessen wird vom Mittelpunkt bis zum Ring, nicht über den ganzen Ring."), fw(10 * r, "Die großen Zahlen am Lineal sind Zentimeter, nicht Millimeter.")], { tolerance: 0.05 }), " cm")],
+        [zeile("$r =$ ", zahl(r, [fw(2 * r, "Gemessen wird vom Mittelpunkt bis zum Ring, nicht über den ganzen Ring."), fw(10 * r, "Die großen Zahlen am Lineal sind Zentimeter, nicht Millimeter.")], { tolerance: 0.02 }), " cm")],
         "Das Lineal beginnt im Mittelpunkt. Jeder kleine Strich steht für ein Zehntel.",
         `Der Ring schneidet das Lineal bei $${tx(r)}\\,\\mathsf{cm}$.`),
       lambdaSchritt(U, lam),
@@ -745,7 +751,7 @@ const BEOBACHTUNG = {
 const doppel1: Gen = (rng) => {
   const s = pick(rng, DOPPEL);
   const v = pick(rng, s.v);
-  const gemischt = shuffled(rng, s.aufbau.map((_, i) => i));
+  const gemischt = nieGeloest(rng, s.aufbau.map((_, i) => i), (g) => g.every((v, i) => v === i));
   const extra = pick(rng, [
     { f: "Warum baut man den Versuch in eine luftleere Kammer?", r: "Stöße mit Gasteilchen würden die Interferenz stören.", h: "Was passiert mit einem Teilchen, das unterwegs auf ein Luftmolekül trifft?", w: [{ text: "Luft würde die Teilchen nur wenig ablenken, sodass die Spalte breiter wirken.", grund: "Ein Stoß ändert nicht die Spaltbreite. Was erfährt die Umgebung dabei über das Teilchen?" }, { text: "In Luft hätten die Teilchen keine de-Broglie-Wellenlänge.", grund: "Jedem bewegten Teilchen lässt sich eine Wellenlänge zuordnen, auch in Luft." }, { text: "Luft würde das Licht schlucken, mit dem man die Streifen beobachtet.", grund: "Hier weist ein Detektor Teilchen nach, kein Lichtschirm." }] },
     { f: "Warum wählt man nur Teilchen mit fast gleicher Geschwindigkeit aus?", r: "Dann haben alle fast dieselbe Wellenlänge.", h: "Von welcher Größe hängt der Streifenabstand ab, und was hat die Geschwindigkeit damit zu tun?", w: [{ text: "Dann starten alle gleichzeitig und überlagern sich am Spalt.", grund: "Das Muster entsteht auch, wenn die Teilchen einzeln nacheinander fliegen." }, { text: "Dann treffen alle am selben Ort auf den Detektor.", grund: "Am Ende sind viele verschiedene Orte getroffen, sonst gäbe es keine Streifen." }, { text: "Dann können sich die Teilchen gegenseitig auslöschen.", grund: "Teilchen löschen sich nicht paarweise aus. Denke an die Lage der Streifen." }] },
@@ -872,7 +878,7 @@ const einzel1: Gen = (rng) => {
   const obj = pick(rng, OBJEKTE);
   const zahlen = pick(rng, [[10, 60, 500], [15, 90, 600], [20, 100, 500], [8, 50, 400]]);
   const abstand = pick(rng, [2, 2.4, 3]);
-  const gemischt = shuffled(rng, [0, 1, 2]);
+  const gemischt = nieGeloest(rng, [0, 1, 2], (g) => g.every((v, i) => v === i));
   const namen = ["Bild A", "Bild B", "Bild C"];
   const q = pick(rng, PUNKTFRAGEN);
   const karten = gemischt.map((i) => trefferBild(rng, zahlen[i]!, abstand));

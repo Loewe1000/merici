@@ -5,6 +5,7 @@ import type { BlockDef, Content, Level, Step } from "../types";
 import { step, intro, wahl, zg, zahlGap, zahlText, tabelle, type ZahlFehler } from "../physik/formatkit";
 import { gleichungMath } from "../physik/formelLatex";
 import { zeigerVektor } from "../physik/zeigercheck";
+import { sortMatches } from "@schule/luecken/src/content/check";
 import { block, between, herleitungStufen, pick, pickN, rund, shuffled, type Gen } from "./jg12-kit";
 
 const de = (v: number, stellen: number) => v.toFixed(stellen).replace(".", ",");
@@ -397,7 +398,10 @@ function herleitungGen(stufe: Level): Gen {
       a_k: `Mit $e$ malnehmen, dann durch $g$ teilen`, e: `Mit $e$ malnehmen, dann durch ${vf} und $\\lambda$ teilen`,
     };
     if (stufe < 3) {
-      const roh = herleitungStufen(rng, { aufgabe, zeilen: stufe === 2 ? [...zeilen.slice(0, 4), { tex: zeilen[4]!.tex, grund: umformen[ziel] }] : zeilen, gleichrangig: [[0, 1]], luecken: [], context }, stufe);
+      const bauen = () => herleitungStufen(rng, { aufgabe, zeilen: stufe === 2 ? [...zeilen.slice(0, 4), { tex: zeilen[4]!.tex, grund: umformen[ziel] }] : zeilen, gleichrangig: [[0, 1]], luecken: [], context }, stufe);
+      let roh = bauen();
+      // gleichrangige Zeilen dürfen tauschen: auch so dürfen die Karten nicht schon richtig liegen
+      for (let i = 0; i < 20 && roh.steps.some((s) => s.content.some((c) => c.t === "sort" && sortMatches(c, c.items.map((_, k) => k)))); i++) roh = bauen();
       return { ...roh, intro: [...roh.intro, SKIZZE] };
     }
     const faktor = min ? "(k - 0,5)" : "k";
@@ -621,10 +625,10 @@ const gitter1: Gen = (rng) => {
   };
 };
 
-/** [Striche je mm, Ordnung, λ in nm, Schirmabstand in cm]: das gesuchte Maximum liegt 10 bis 30 cm neben der Mitte */
+/** [Striche je mm, Ordnung, λ in nm, Schirmabstand in cm]: das gesuchte Maximum liegt 10 bis 17 cm neben der Mitte (Achse dann höchstens 40 Kästchen) */
 const SPEKTRUM_FAELLE: [number, number, number, number][] = ([[600, 1], [300, 1], [300, 2], [500, 1]] as [number, number][]).flatMap(([n, k]) =>
   [450, 480, 520, 550, 590, 610, 650].flatMap((lam) => [40, 50, 60, 80, 100].map((a): [number, number, number, number] => [n, k, lam, a])))
-  .filter(([n, k, lam, a]) => { const s = k * lam * n * 1e-6; const d = a * Math.tan(Math.asin(s)); return d >= 10 && d <= 30 && Math.abs(d - Math.round(d)) <= 0.2; });
+  .filter(([n, k, lam, a]) => { const s = k * lam * n * 1e-6; const d = a * Math.tan(Math.asin(s)); return d >= 10 && d <= 17 && Math.abs(d - Math.round(d)) <= 0.2; });
 
 /** Schirmbild des Gitters: scharfe Hauptmaxima in Zentimetern, ohne weitere Angaben */
 function gitterSchirm(d: number, k: number, lage: (j: number) => number): Content {
@@ -652,7 +656,7 @@ const gitter2: Gen = (rng) => {
     intro: intro(`Ein Laser X mit unbekannter Wellenlänge beleuchtet ein Gitter mit ${n} Strichen je Millimeter. Der Schirm ist ${zg(aCm, "cm", "a")} vom Gitter entfernt, das Bild zeigt die Helligkeit auf dem Schirm.`),
     steps: [
       step(`Lies den Abstand $${dk}$ des Maximums ${k}. Ordnung von der Mitte ab.`,
-        [gitterSchirm(d, k, (j) => aCm * Math.tan(Math.asin(j * lamNm * n * 1e-6))), zeile(`$${dk} =$ `, zahlGap(d, { unit: "cm", decimal: true, tolerance: 0.4, fehler: fz(d, 0.4, [
+        [gitterSchirm(d, k, (j) => aCm * Math.tan(Math.asin(j * lamNm * n * 1e-6))), zeile(`$${dk} =$ `, zahlGap(d, { unit: "cm", decimal: true, tolerance: 0.1, fehler: fz(d, 0.1, [
           [2 * d, "Gemessen wird von der Mitte aus, nicht von Maximum zu Maximum."],
           [d / k, "Zähle die Ordnungen von der Mitte aus. Bis zu welchem Maximum musst du messen?"],
           [d * 10, "In welcher Einheit ist die Achse beschriftet?"],
@@ -840,7 +844,7 @@ const verg3: Gen = (rng) => {
             [n, "So lang wäre er nur, wenn alle Zeiger in dieselbe Richtung zeigten. Wo endet die Kette?"],
             [lang * l, "Gefragt ist die Länge in Einzelzeigern, nicht in Kästchen."],
           ]) })),
-          zeile("$\\frac{I}{I_{max}} =$ ", zahlGap(anteil, { decimal: true, tolerance: 0.04, fehler: fz(anteil, 0.04, [
+          zeile("$\\frac{I}{I_{max}} =$ ", zahlGap(anteil, { decimal: true, tolerance: 0.05, fehler: fz(anteil, 0.05, [
             [laengeInZeigern / n, "Die Helligkeit ist zum Quadrat der Zeigerlänge proportional. Hast du quadriert?"],
             [laengeInZeigern ** 2, "Womit vergleichst du? Wie lang ist der Zeiger beim Hauptmaximum?"],
             [1 - anteil, "Ist die Kette hier lang oder kurz? Passt dein Anteil dazu?"],
@@ -905,7 +909,7 @@ const spektrumOrt = (linien: number, e: number, lam: number) => 2 * Math.round((
 /** [Striche je mm, Schirmabstand in m, λ violett, λ rot]: nur Fälle, in denen „Tangens statt Sinus“ um mehr als 2 % danebenliegt */
 const SPEKTRUM_WEISS: [number, number, number, number][] = [500, 600]
   .flatMap((n) => [1, 1.5].flatMap((e) => [400, 420, 450].flatMap((v) => [680, 700, 720, 750].map((r): [number, number, number, number] => [n, e, v, r]))))
-  .filter(([n, e, v]) => Math.hypot(1, spektrumOrt(n, e, v) / (e * 100)) - 1 > 0.021);
+  .filter(([n, e, v, r]) => Math.hypot(1, spektrumOrt(n, e, v) / (e * 100)) - 1 > 0.021 && spektrumOrt(n, e, r) <= 72);
 
 const weiss2: Gen = (rng) => {
   const [linien, e, lv, lr] = pick(rng, SPEKTRUM_WEISS);
@@ -924,7 +928,7 @@ const weiss2: Gen = (rng) => {
           polygons: [{ points: [[av, 0.3], [ar, 0.3], [ar, 1.3], [av, 1.3]], fill: true }],
           points: [{ at: [av, 1.3], label: "violett", place: "n" }, { at: [ar, 1.3], label: "rot", place: "n" }],
         } as Content,
-          zeile("innen: $a_{1} =$ ", zahlGap(av, { unit: "cm", decimal: true, tolerance: 0.5, fehler: fz(av, 0.5, [[ar, "Du hast das äußere Ende abgelesen. Gefragt ist zuerst das innere."], [2 * av, "Gemessen wird von der Mitte bei 0 aus."]]) }), ", außen: $a_{2} =$ ", zahlGap(ar, { unit: "cm", decimal: true, tolerance: 0.5, fehler: fz(ar, 0.5, [[av, "Du hast das innere Ende abgelesen. Gefragt ist hier das äußere."], [ar - av, "Das ist die Breite des Streifens. Gemessen wird von der Mitte aus."]]) }))],
+          zeile("innen: $a_{1} =$ ", zahlGap(av, { unit: "cm", decimal: true, tolerance: 0.1, fehler: fz(av, 0.1, [[ar, "Du hast das äußere Ende abgelesen. Gefragt ist zuerst das innere."], [2 * av, "Gemessen wird von der Mitte bei 0 aus."]]) }), ", außen: $a_{2} =$ ", zahlGap(ar, { unit: "cm", decimal: true, tolerance: 0.1, fehler: fz(ar, 0.1, [[av, "Du hast das innere Ende abgelesen. Gefragt ist hier das äußere."], [ar - av, "Das ist die Breite des Streifens. Gemessen wird von der Mitte aus."]]) }))],
         "Suche den linken und den rechten Rand des Bandes und lies darunter auf der Achse ab.",
         `Das Band beginnt bei ${av} cm und endet bei ${ar} cm.`),
       step("Berechne daraus die kürzeste und die längste Wellenlänge des weißen Lichtes.",
@@ -935,9 +939,9 @@ const weiss2: Gen = (rng) => {
   };
 };
 
-/** [kurze Grenze, lange Grenze] in 100 nm und die erste der beiden verglichenen Ordnungen; kein Fall mit Breite 0 */
+/** [kurze Grenze, lange Grenze] in 100 nm und die erste der beiden verglichenen Ordnungen; kein Fall mit Breite 0, Achse höchstens 40 Kästchen */
 const UEBERLAPP: [number, number, number][] = [4, 5].flatMap((b) => [6, 7, 8].flatMap((r) => [1, 2, 3, 4].map((m): [number, number, number] => [b, r, m])))
-  .filter(([b, r, m]) => m * r !== (m + 1) * b);
+  .filter(([b, r, m]) => m * r !== (m + 1) * b && (m + 1) * r + 2 <= 40);
 
 const weiss3: Gen = (rng) => {
   const [b, r, m] = pick(rng, UEBERLAPP);
@@ -1045,7 +1049,7 @@ const cd2: Gen = (rng) => {
           hlines: [{ y: 1, color: "muted" }], holes: [[0, 1]], points: [{ at: [a1, 1], label: "1", place: "n" }, { at: [-a1, 1], label: "1", place: "n" }],
           vlines: [{ x: 0, label: "Loch", color: "muted", top: 1.6 }],
         } as Content,
-          zeile("$a_{1} =$ ", zahlGap(a1, { unit: "cm", decimal: true, tolerance: 0.2, fehler: fz(a1, 0.2, [
+          zeile("$a_{1} =$ ", zahlGap(a1, { unit: "cm", decimal: true, tolerance: 0.1, fehler: fz(a1, 0.1, [
             [2 * a1, "Gemessen wird vom Loch aus, nicht von Punkt zu Punkt."],
             [a1 / 2, "Ein Kästchen ist nicht 1 cm breit. Prüfe die Beschriftung."],
           ]) }))],

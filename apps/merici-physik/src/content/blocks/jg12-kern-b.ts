@@ -239,7 +239,7 @@ const entstehung3: Gen = (rng) => {
       w: [
         { text: "Die γ-Quanten sind schneller als die Elektronen und streuen deshalb weniger.", grund: "Die Schärfe einer Linie hängt nicht an der Geschwindigkeit." },
         { text: "Beim β-Zerfall gibt es keine festen Niveaus, beim γ-Übergang schon.", grund: "Auch der β-Zerfall führt zwischen festen Kernniveaus. Wer nimmt noch Energie mit?" },
-        { text: "Die Elektronen verlieren auf dem Weg unterschiedlich viel Energie.", grund: "Auch ohne Verluste ist das Spektrum breit. Wer teilt sich die Energie beim Zerfall?" },
+        { text: "Die Elektronen geben auf dem Weg unterschiedlich viel Energie ab.", grund: "Das Spektrum ist auch dann breit, wenn unterwegs keine Energie abgegeben wird. Wer teilt sich die Energie beim Zerfall?" },
       ],
       e: "Zwischen festen Niveaus entstehen Photonen mit festen Energien. Beim β-Zerfall teilt sich die Energie auf Elektron und Antineutrino.",
       h: "Wie viele Teilchen teilen sich beim β-Zerfall die Energie, wie viele beim γ-Übergang?",
@@ -467,8 +467,9 @@ const auswerten2: Gen = (rng) => {
       { wert: gemessen[i]! - null100, frage: "Der Nulleffekt wurde über eine andere Messzeit gezählt als die Probe." },
     ] }) : String(netto[i])]]);
   const curve: CurveGap = {
-    gap: "curve", kind: "exp", answer: { a: N0, b: rund(0.5 ** (1 / T), 10), c: 0 }, bAt: 2 * dt, snapY: 10,
-    fitTo: { points: zeit.map((t, i) => [t, netto[i]!] as Pt), maxWorse: rund(0.045 * N0, 4) },
+    // bAt = zwei Halbwertszeiten: dort liegt die Musterkurve auf dem Raster
+    gap: "curve", kind: "exp", answer: { a: N0, b: rund(0.5 ** (1 / T), 12), c: 0 }, bAt: 2 * T, snapY: 10,
+    fitTo: { points: zeit.map((t, i) => [t, netto[i]!] as Pt), maxWorse: rund(0.015 * N0, 4) },
   };
   const bild: Content = {
     t: "coord", xMax: rund(zeit[5]! + dt, 4), yMax: Math.ceil((N0 * 1.1) / 80) * 80, xStep: rund(dt / 2, 4), yStep: 20, xLabelEvery: dt, yLabelEvery: 80,
@@ -555,7 +556,7 @@ const auswerten3: Gen = (rng) => {
     }];
     const tab = st.content.find((c) => c.t === "table");
     const bild = st.content.find((c) => c.t === "coord");
-    if (!tab && !bild) return [{ ...st, hint: "Welche Rechnung macht aus gleichen Faktoren gleiche Unterschiede?" }];
+    if (i === 1 && !tab && !bild) return [{ ...st, hint: "Welche Rechnung macht aus gleichen Faktoren gleiche Unterschiede?" }];
     if (!tab || !bild) return [st];
     return [
       step("Ergänze in der Tabelle drei Werte der neuen Spalte. Rechne mit $A$ in $\\mathsf{kBq}$ und runde auf Hundertstel.",
@@ -715,21 +716,22 @@ const ABKLING = [
 
 const abklingen3: Gen = (rng) => {
   const s = pick(rng, ABKLING);
-  // nicht ganzzahlig: kein Messpunkt liegt auf dem halben Anfangswert, man braucht die Kurve
-  const halbDx = pick(rng, [1.6, 2.4, 2.8]);
-  const h = rund(halbDx * s.dx, 6);
   const yStep = s.A0 / 16;
   const snapY = s.A0 / 32;
+  // Die Musterkurve geht durch einen Rasterpunkt bei vier Messabständen (m Rasterschritte hoch). Die Halbwertszeit ist
+  // dann etwa 1,66, 2,38 oder 2,83 Messabstände: kein Messpunkt liegt auf dem halben Anfangswert, man braucht die Kurve.
+  const m = pick(rng, [6, 10, 12]);
+  const bAt = rund(4 * s.dx, 6);
+  const b = rund((m / 32) ** (1 / bAt), 12);
+  const h = rund(Math.LN2 / -Math.log(b), 6);
   const punkte: Pt[] = [0, 1, 2, 3, 4, 5, 6].map((k) => {
-    const wahr = s.A0 * 0.5 ** (k / halbDx);
+    const wahr = s.A0 * b ** (k * s.dx);
     const mit = k === 0 ? wahr : wahr * (1 + (rng() - 0.5) * 0.06);
     return [rund(k * s.dx, 6), rund(Math.round(mit / snapY) * snapY, 6)] as Pt;
   });
-  const b = 0.5 ** (1 / h);
-  const bAt = rund(2 * s.dx, 6);
   const curve: CurveGap = {
-    gap: "curve", kind: "exp", answer: { a: s.A0, b: rund(b, 10), c: 0 }, bAt, snapY,
-    fitTo: { points: punkte, maxWorse: rund(0.045 * s.A0, 4) },
+    gap: "curve", kind: "exp", answer: { a: s.A0, b, c: 0 }, bAt, snapY,
+    fitTo: { points: punkte, maxWorse: rund(0.012 * s.A0, 4) },
   };
   const teil = pick(rng, [5, 6, 10, 12]);
   const grenze = rund(s.A0 / teil, 2);
@@ -749,14 +751,14 @@ const abklingen3: Gen = (rng) => {
         "Eine Abklingkurve beginnt beim ersten Messwert und nähert sich für große Werte der waagerechten Achse.",
         `Die Kurve beginnt bei ${zg(s.A0, s.unit)} und halbiert sich in gleichen Abständen.`),
       step(`Lies aus deiner Kurve ab: ${dicke ? "Ab welcher Bleidicke" : "Nach welcher Zeit"} ist ${s.die} nur noch halb so groß wie am Anfang?`,
-        [groesse(h, s.t, `$${sym}_{\\frac{1}{2}} =$`, [s.t, s.unit], 0.12, [
+        [groesse(h, s.t, `$${sym}_{\\frac{1}{2}} =$`, [s.t, s.unit], 0.15, [
           { value: 2 * h, message: "Dort ist nur noch ein Viertel übrig. Gesucht ist die Hälfte." },
           { value: h / 2, message: "Prüfe am Diagramm: Ist der Wert dort wirklich schon halb so groß?" },
         ])],
         "Halbiere den Anfangswert und lies an der Kurve ab, wo sie diesen Wert erreicht.",
-        `Von ${zg(s.A0, s.unit)} auf ${zg(s.A0 / 2, s.unit)} sind es etwa ${zg(h, s.t)}.`),
+        `Von ${zg(s.A0, s.unit)} auf ${zg(s.A0 / 2, s.unit)} sind es etwa ${zg(rund(h, 2), s.t)}.`),
       step(`${dicke ? "Ab welcher Bleidicke" : "Nach welcher Zeit"} ist ${s.die} auf ${de(grenze)} ${s.unit === "1/s" ? `$${u("1/s")}$` : `$${u(s.unit)}$`} gesunken? Rechne mit deinem abgelesenen Wert.`,
-        [groesse(weit, s.t, `$${s.t === "cm" ? "x" : "t"} =$`, [s.t, s.unit], 0.13, [
+        [groesse(weit, s.t, `$${s.t === "cm" ? "x" : "t"} =$`, [s.t, s.unit], 0.16, [
           { value: rund(h * (teil / 2), 4), message: "Die Größe sinkt nicht gleichmäßig. Wie oft muss halbiert werden?" },
           { value: rund(h * Math.log(teil), 4), message: dicke ? "Prüfe die Basis: Mit jeder Halbwertsdicke wird halbiert." : "Prüfe die Basis: In jeder Halbwertszeit wird halbiert." },
         ])],

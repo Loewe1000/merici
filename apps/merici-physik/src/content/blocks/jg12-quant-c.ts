@@ -73,10 +73,12 @@ const pruefen = (text: string): string => {
 };
 const led2: Gen = (rng) => {
   // eine Messstelle bei 0,95 PHz: die x-Achse reicht über 1, der Anfasser der Musterlösung liegt im Fenster
-  const xs = pickN(rng, F_LED, 5).sort((a, b) => a - b).concat(0.95);
+  // die erste Stelle liegt weit links: Dort zeigt sich ein Achsenabschnitt deutlich im Quotienten
+  const erste = pick(rng, F_LED.slice(0, 2));
+  const xs = [erste, ...pickN(rng, F_LED.filter((f) => f > erste), 4).sort((a, b) => a - b), 0.95];
   const versatz = rng() < 0.5 ? 0 : 0.4;
   const nachE = rng() < 0.5;
-  const r = messreihe({
+  const reihe = () => messreihe({
     // der Text nennt die Messvorschrift nicht: Ob proportional, entscheiden allein die Messwerte
     aufgabe: "An sechs Leuchtdioden wurde nach derselben Vorschrift je eine Spannung $U$ gemessen. Zu jeder ist die Frequenz $f$ ihrer Strahlung bekannt ($1\\,\\mathsf{PHz} = 10^{15}\\,\\mathsf{Hz}$).",
     stufe: 2,
@@ -104,6 +106,12 @@ const led2: Gen = (rng) => {
         ],
       },
   }, rng);
+  // der Tipp vergleicht U : f der ersten und letzten Zeile: proportional fast gleich, sonst klar verschieden
+  const unterschied = (p: Pt[]) => { const [a, b] = [p[0]!, p[p.length - 1]!]; return Math.abs((a[1] / a[0]) / (b[1] / b[0]) - 1); };
+  let r = reihe();
+  // außerdem liegt der zweite Anfasser der Ausgleichsgeraden (bei f = 1 PHz) noch im Diagramm
+  const ragtHinaus = (x: ReturnType<typeof reihe>) => x.steps.some((st) => st.content.some((c) => c.t === "coord" && !!c.draw?.length && x.gerade.m + x.gerade.b > c.yMax));
+  for (let i = 0; i < 100 && ((versatz ? unterschied(r.punkte) < 0.07 : unterschied(r.punkte) > 0.035) || ragtHinaus(r)); i++) r = reihe();
   const steps = r.steps.map((st) => ({
     ...st,
     content: st.content.map((c) => (c.t === "choice" && c.options.some((o) => o.includes("antiproportional"))
@@ -143,12 +151,12 @@ const led3: Gen = (rng) => {
     [...intro(`Fünf Leuchtdioden wurden vermessen, jede Einsatzspannung $U$ ist auf ${zg(u, "V")} genau. Die Ursprungsgeraden A und B sind die steilste und die flachste, die noch zu allen Fehlerbalken passen.`), koord],
     [
       step("Lies ab, welche Steigungen die beiden Geraden haben.", [
-        groesse(rund(mMax, 3), "V/PHz", "$m_{\\mathrm{A}} =$", ["V/PHz", "V", "PHz"], 0.035),
-        groesse(rund(mMin, 3), "V/PHz", "$m_{\\mathrm{B}} =$", ["V/PHz", "V", "PHz"], 0.035),
+        groesse(rund(mMax, 3), "V/PHz", "$m_{\\mathrm{A}} =$", ["V/PHz", "V", "PHz"], 0.02),
+        groesse(rund(mMin, 3), "V/PHz", "$m_{\\mathrm{B}} =$", ["V/PHz", "V", "PHz"], 0.02),
       ], "Beide Geraden beginnen im Ursprung. Suche auf jeder Geraden einen Punkt weit rechts und teile $U$ durch $f$.",
         `Gerade A: $m \\approx ${komma(mMax, 3)}\\,\\mathsf{\\frac{V}{PHz}}$. Gerade B: $m \\approx ${komma(mMin, 3)}\\,\\mathsf{\\frac{V}{PHz}}$.`),
       step("Bestimme aus den beiden Steigungen den Wert von $h$ und seine Messunsicherheit $\\Delta h$. Gib beide als Vielfaches von $10^{-34}\\,\\mathsf{J\\,s}$ an.", [
-        satz("$h =$ (", zahlGap(h, { decimal: true, relTolerance: 0.035 }), " ± ", zahlGap(d, { decimal: true, tolerance: 0.13 }), ") · $10^{-34}\\,\\mathsf{J\\,s}$"),
+        satz("$h =$ (", zahlGap(h, { decimal: true, relTolerance: 0.035 }), " ± ", zahlGap(d, { decimal: true, tolerance: 0.18 }), ") · $10^{-34}\\,\\mathsf{J\\,s}$"),
       ], "Jede Steigung liefert mit $h = e\\cdot m$ einen Wert. Nimm die Mitte der beiden Werte und den halben Abstand. Denke an $1\\,\\mathsf{PHz} = 10^{15}\\,\\mathsf{Hz}$.",
         `Aus A folgt $h \\approx ${komma(mMax * E_LADUNG * 1e19, 3)}\\cdot 10^{-34}\\,\\mathsf{J\\,s}$, aus B folgt $h \\approx ${komma(mMin * E_LADUNG * 1e19, 3)}\\cdot 10^{-34}\\,\\mathsf{J\\,s}$. Mitte und halber Abstand: $h = (${komma(h, 3)} \\pm ${komma(d, 2)})\\cdot 10^{-34}\\,\\mathsf{J\\,s}$.`),
       step("Passt dein Ergebnis zum Tabellenwert $h = 6{,}63\\cdot 10^{-34}\\,\\mathsf{J\\,s}$?", [wahl(rng, passt ? "Ja, der Tabellenwert liegt im Messbereich." : "Nein, er liegt außerhalb des Bereichs.", passt
@@ -181,7 +189,7 @@ const fe1: Gen = (rng) => {
   const koord: Content = {
     ...fAchsen(0, 5.5, 1.2),
     lines: [{ points: [[0, 0], [1.15, rund(m * 1.15, 5)]] }],
-    slopes: [{ at: [f1, rund(m * f1, 5)], dx: df, dy: rund(m * df, 5), dxLabel: { gap: "number", answer: df, decimal: true, tolerance: 0.01, unit: "PHz" }, dyLabel: { gap: "number", answer: rund(m * df, 3), decimal: true, tolerance: 0.1, unit: "eV" } }],
+    slopes: [{ at: [f1, rund(m * f1, 5)], dx: df, dy: rund(m * df, 5), dxLabel: { gap: "number", answer: df, decimal: true, tolerance: 0.01, unit: "PHz" }, dyLabel: { gap: "number", answer: rund(m * df, 3), decimal: true, tolerance: 0.07, unit: "eV" } }],
   };
   return aufgabe(intro("In einem Versuch wurde zu verschiedenen Frequenzen $f$ die Energie $E$ eines Photons gemessen. Das Diagramm zeigt die Ausgleichsgerade ($1\\,\\mathsf{PHz} = 10^{15}\\,\\mathsf{Hz}$)."), [
     step("Lies die beiden Seiten des Steigungsdreiecks ab.", [koord], "Gehe von den Ecken des Dreiecks senkrecht und waagerecht zu den Achsen.",
@@ -384,8 +392,8 @@ const foto1: Gen = (rng) => {
     step(`Miss in der Simulation die Grenzspannung bei ${nm} nm an der ${kathodenName(z.k)}. Berechne daraus die größte kinetische Energie der Elektronen.`, [
       { t: "sim", sim: "fotoeffekt", start: { versuch: 1, filter: z.f, kathode: z.k, I: 100, Uc: 0, ablesen: 1 }, gesperrt: ["versuch", "filter", "kathode", "I", "ablesefehler", "ablesen"], ansicht: "aufbau", tabelle: false, auswertung: false, caption: "Erhöhe die Gegenspannung, bis der Fotostrom gerade null wird. Die vergrößerte Skala des Spannungsmessers findest du unten in der Ansicht „Messgeräte“." },
       satz("$U_{\\mathrm{G}} =$ ", zahlGap(U, { unit: "V", decimal: true, tolerance: 0.035 })),
-      groesse(E, "J", "$E_{\\mathrm{kin,max}} =$", ["J", "eV", "V"], 0.05),
-    ], "Kurz vor null fließt noch ein kleiner Strom. Bei der Grenzspannung schaffen es auch die schnellsten Elektronen nicht mehr. Welche Energie verlieren sie im Gegenfeld?",
+      groesse(E, "J", "$E_{\\mathrm{kin,max}} =$", ["J", "eV", "V"], rund(Math.max(0.05, 0.04 / U), 3)),
+    ], "Kurz vor null fließt noch ein kleiner Strom. Bei der Grenzspannung schaffen es auch die schnellsten Elektronen nicht mehr. Wie viel Energie geben sie im Gegenfeld ab?",
       `$U_{\\mathrm{G}} \\approx ${komma(U)}\\,\\mathsf{V}$, also $E_{\\mathrm{kin,max}} = e\\cdot U_{\\mathrm{G}} \\approx ${komma(E / 1e-19, 3)}\\cdot 10^{-19}\\,\\mathsf{J}$.`),
   ], "quant-fotoeffekt");
 };
@@ -434,6 +442,12 @@ const foto3: Gen = (rng) => {
   const koord: Content = { ...fAchsen(-3, 2.5, 1.1), yLabel: E_KIN_ACHSE, dots: pts, draw: [gap] };
   const [fA, fB] = pick(rng, [[0.5, 0.8], [0.5, 0.9], [0.6, 0.9], [0.6, 1], [0.7, 1], [0.4, 0.9]] as const);
   const dE = rund(H_E * (fB - fA), 3);
+  // Ab Schritt 3 liegt die Ausgleichsgerade fest im Diagramm: Jede angenommene eigene Gerade führt so zu denselben Ablesewerten
+  const fG = W / H_E, fEnde = Math.min(1.1, (2.5 + W) / H_E);
+  const fest: Content = {
+    ...fAchsen(-3, 2.5, 1.1), yLabel: E_KIN_ACHSE, dots: pts,
+    lines: [{ points: [[0, -W], [rund(fG, 4), 0]], dashed: true }, { points: [[rund(fG, 4), 0], [rund(fEnde, 4), rund(H_E * fEnde - W, 4)]] }],
+  };
   return aufgabe(intro(`Eine Fotozelle mit einer ${kathodenName(t.k)} wird nacheinander mit drei Linien einer Quecksilberlampe beleuchtet. Du bestimmst daraus $h$ und ${nachW ? "die Austrittsarbeit" : "die Grenzfrequenz"}.`), [
     step("Miss die Grenzspannung $U_{\\mathrm{G}}$ für die drei Linien.", [
       { t: "sim", sim: "fotoeffekt", start: { versuch: 1, filter: t.linien[0]!, kathode: t.k, I: 100, Uc: 0, ablesen: 1 }, gesperrt: ["versuch", "kathode", "I", "ablesefehler", "ablesen"], ansicht: "aufbau", tabelle: false, auswertung: false, caption: "Wähle den Filter und erhöhe die Gegenspannung, bis der Fotostrom gerade null wird. Die vergrößerte Skala findest du unten in der Ansicht „Messgeräte“." },
@@ -443,17 +457,18 @@ const foto3: Gen = (rng) => {
     step("Hier ist $E_{\\mathrm{kin,max}} = e\\cdot U_{\\mathrm{G}}$ über der Frequenz aufgetragen. Zeichne die Ausgleichsgerade mit P und Q.", [koord],
       "Richte die Gerade nach den drei Punkten aus. Setze einen der Anfasser ruhig auf die senkrechte Achse.",
       `Eine gute Gerade geht etwa durch (0 | ${de(-W, 1)}) und (1 | ${de(H_E - W, 1)}).`),
-    step(`Lies auf deiner Geraden ab, um wie viel $E_{\\mathrm{kin,max}}$ von $f = ${komma(fA)}\\,\\mathsf{PHz}$ bis $f = ${komma(fB)}\\,\\mathsf{PHz}$ zunimmt. Bestimme daraus $h$.`, [
+    step(`Im Diagramm ist jetzt die Ausgleichsgerade eingezeichnet. Lies an ihr ab, um wie viel $E_{\\mathrm{kin,max}}$ von $f = ${komma(fA)}\\,\\mathsf{PHz}$ bis $f = ${komma(fB)}\\,\\mathsf{PHz}$ zunimmt. Bestimme daraus $h$.`, [
+      fest,
       satz("$\\Delta E_{\\mathrm{kin,max}} =$ ", zahlGap(dE, { unit: "eV", decimal: true, relTolerance: 0.08 })),
-      groesse(rund(H_PLANCK, 3), "J·s", "$h =$", EINHEIT_H, 0.08),
+      groesse(rund(H_PLANCK, 3), "J·s", "$h =$", EINHEIT_H, 0.09),
     ],
       `Teile den Energiezuwachs durch den Frequenzzuwachs. Rechne beides um: ${EV_IN_J} und $1\\,\\mathsf{PHz} = 10^{15}\\,\\mathsf{Hz}$.`,
       `Von $${komma(fA)}$ bis $${komma(fB)}\\,\\mathsf{PHz}$ nimmt die Energie um etwa $${komma(dE, 3)}\\,\\mathsf{eV}$ zu. Daraus folgt $h \\approx 6{,}6\\cdot 10^{-34}\\,\\mathsf{J\\,s}$.`),
     nachW
-      ? step("Lies aus deiner Geraden die Austrittsarbeit ab.", [groesse(W, "eV", "$W_{\\mathrm{A}} =$", ["eV", "J", "V"], 0.12)],
+      ? step("Lies an der eingezeichneten Ausgleichsgeraden die Austrittsarbeit ab.", [fest, groesse(W, "eV", "$W_{\\mathrm{A}} =$", ["eV", "J", "V"], 0.12)],
       "Vergleiche die Gerade mit $E = h\\cdot f - W_{\\mathrm{A}}$. Wo steht $W_{\\mathrm{A}}$ im Diagramm?",
       `Die Gerade schneidet die senkrechte Achse bei etwa $-${komma(W, 3)}\\,\\mathsf{eV}$. Also ist $W_{\\mathrm{A}} \\approx ${komma(W, 3)}\\,\\mathsf{eV}$.`)
-      : step("Lies aus deiner Geraden die Grenzfrequenz der Kathode ab.", [satz("$f_{\\mathrm{G}} =$ ", zahlGap(rund(W / H_E, 3), { unit: "PHz", decimal: true, relTolerance: 0.12 }))],
+      : step("Lies an der eingezeichneten Ausgleichsgeraden die Grenzfrequenz der Kathode ab.", [fest, satz("$f_{\\mathrm{G}} =$ ", zahlGap(rund(W / H_E, 3), { unit: "PHz", decimal: true, relTolerance: 0.12 }))],
         "Bei der Grenzfrequenz treten die Elektronen ohne Bewegungsenergie aus. Wo liegt diese Stelle im Diagramm?",
         `Die Gerade schneidet die waagerechte Achse etwa bei $f_{\\mathrm{G}} \\approx ${komma(W / H_E, 3)}\\,\\mathsf{PHz}$.`),
   ], "quant-fotoeffekt");
@@ -767,8 +782,8 @@ const br2: Gen = (rng) => {
       `Aus $e\\cdot U = \\frac{h\\cdot c}{\\lambda_{\\mathrm{min}}}$ folgt\n$\\lambda_{\\mathrm{min}} = \\frac{h\\cdot c}{e\\cdot U} \\approx ${komma(l1)}\\,\\mathsf{pm}$`),
     step("Das Diagramm zeigt das Spektrum einer zweiten Röhre. Lies $\\lambda_{\\mathrm{min}}$ ab und bestimme ihre Spannung.", [
       spektrum([U2], false),
-      satz("$\\lambda_{\\mathrm{min}} =$ ", zahlGap(l2, { unit: "pm", decimal: true, tolerance: 2.5 })),
-      groesse(U2, "kV", "$U =$", ["kV", "V", "MV"], 0.07),
+      satz("$\\lambda_{\\mathrm{min}} =$ ", zahlGap(l2, { unit: "pm", decimal: true, tolerance: 2 })),
+      groesse(U2, "kV", "$U =$", ["kV", "V", "MV"], rund(Math.max(0.07, 2 / (l2 - 2) + 0.005), 3)),
     ], "Die Grenze liegt dort, wo die Kurve bei kurzen Wellenlängen beginnt. Stelle dann die Beziehung aus dem ersten Schritt nach $U$ um.",
       `$\\lambda_{\\mathrm{min}} \\approx ${komma(l2)}\\,\\mathsf{pm}$, also $U = \\frac{h\\cdot c}{e\\cdot\\lambda_{\\mathrm{min}}} \\approx ${U2}\\,\\mathsf{kV}$.`),
   ], "quant-roentgen");
@@ -789,14 +804,26 @@ const br3: Gen = (rng) => {
   const namen = spannungen.map((u, i) => (i === x ? "X" : `${u} kV`));
   const bei = (i: number) => (i === x ? "Bei Kurve X" : `Bei ${spannungen[i]} kV`);
   const h = rund(H_PLANCK, 3);
+  // Toleranzen der Folgeschritte aus der Ablesetoleranz von 1,5 pm (ungünstigste bekannte Kurve: die mit der kleinsten Grenze)
+  const kleinste = Math.min(...lm.filter((_, i) => i !== x));
+  const U4 = pick(rng, [19, 21, 23, 27, 29, 31, 33, 34, 37, 39, 42, 45].filter((u) => spannungen.every((s) => Math.abs(s - u) >= 2)));
+  const l4 = rund(HC_KVPM / U4, 3);
+  const tol4 = rund((l4 * 1.5) / kleinste + 0.3, 2);
+  const bekannt = x === 0 ? 1 : 0;
+  const verkehrt = rund((lm[bekannt]! * U4) / spannungen[bekannt]!, 3);
+  const tolX = rund(Math.max(0.1, (1 + 1.5 / kleinste) / (1 - 1.5 / lm[x]!) - 1 + 0.005), 3);
   return aufgabe([...intro("Die Bremsspektren einer Röntgenröhre wurden bei drei Spannungen aufgenommen. Bei Kurve X fehlt die Angabe der Spannung."), spektrum(spannungen, namen)], [
-    step("Lies zu jeder Kurve die kurzwellige Grenze $\\lambda_{\\mathrm{min}}$ ab.", spannungen.map((_, i) => satz(`${bei(i)} ist $\\lambda_{\\mathrm{min}} =$ `, zahlGap(lm[i]!, { unit: "pm", decimal: true, tolerance: 2.5 }))),
+    step("Lies zu jeder Kurve die kurzwellige Grenze $\\lambda_{\\mathrm{min}}$ ab.", spannungen.map((_, i) => satz(`${bei(i)} ist $\\lambda_{\\mathrm{min}} =$ `, zahlGap(lm[i]!, { unit: "pm", decimal: true, tolerance: 1.5 }))),
       "Die Grenze ist die Stelle, an der die Kurve die waagerechte Achse verlässt.",
       spannungen.map((_, i) => `${bei(i)}: ${de(lm[i]!, 1)} pm.`).join(" ")),
+    step(`Die Röhre wird nun mit ${zg(U4, "kV", "U")} betrieben. Welche kurzwellige Grenze erwartest du? Nutze eine Kurve mit bekannter Spannung.`, [
+      satz("$\\lambda_{\\mathrm{min}} =$ ", zahlGap(l4, { unit: "pm", decimal: true, tolerance: tol4, ...(Math.abs(verkehrt - l4) > 2 * tol4 ? { fehler: [{ wert: verkehrt, frage: "Wird die Grenze bei höherer Spannung länger oder kürzer?" }] } : {}) })),
+    ], "Vergleiche zwei Kurven im Diagramm: Wie ändert sich die Grenze, wenn die Spannung wächst?",
+      `Das Produkt $U\\cdot\\lambda_{\\mathrm{min}}$ ist für alle Kurven gleich. Daraus folgt $\\lambda_{\\mathrm{min}} \\approx ${komma(l4)}\\,\\mathsf{pm}$.`),
     step("Bestimme aus den Kurven mit bekannter Spannung das plancksche Wirkungsquantum.", [groesse(h, "J·s", "$h =$", EINHEIT_H, 0.08)],
       "Für die Grenze gilt $e\\cdot U = \\frac{h\\cdot c}{\\lambda_{\\mathrm{min}}}$. Stelle nach $h$ um und rechne $\\mathsf{kV}$ in $\\mathsf{V}$ und $\\mathsf{pm}$ in $\\mathsf{m}$ um.",
       `$h = \\frac{e\\cdot U\\cdot\\lambda_{\\mathrm{min}}}{c} \\approx 6{,}6\\cdot 10^{-34}\\,\\mathsf{J\\,s}$`),
-    step("Bei welcher Spannung wurde Kurve X aufgenommen?", [groesse(spannungen[x]!, "kV", "$U_{\\mathrm{X}} =$", ["kV", "V", "MV"], 0.07)],
+    step("Bei welcher Spannung wurde Kurve X aufgenommen?", [groesse(spannungen[x]!, "kV", "$U_{\\mathrm{X}} =$", ["kV", "V", "MV"], tolX)],
       "Vergleiche mit einer bekannten Kurve: Was haben Spannung und kurzwellige Grenze gemeinsam?",
       `Das Produkt $U\\cdot\\lambda_{\\mathrm{min}}$ ist für alle Kurven gleich. Mit $\\lambda_{\\mathrm{min}} \\approx ${komma(lm[x]!)}\\,\\mathsf{pm}$ folgt $U_{\\mathrm{X}} \\approx ${spannungen[x]}\\,\\mathsf{kV}$.`),
   ], "quant-roentgen");

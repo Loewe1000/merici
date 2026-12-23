@@ -1,7 +1,7 @@
 // Generatoren Jahrgang 12, Wellen, Paket A: Entstehung (5.1), harmonische Wellen (5.2), Überlagerung (5.3). Block-ids wie im Katalog.
 // Phasenlage: Ein Zeiger dreht sich gegen den Uhrzeigersinn, weiter von der Quelle entfernte Stellen hinken hinterher.
 import type { BlockDef, Content, CurveGap, Inline, PfeilAnzeige, PfeilFehler, PfeilZiel, Rng, Step, ZeigerGap } from "../types";
-import { vektorMath } from "../physik/pfeile";
+import { TOL_ZEIGER, vektorMath, vergleichePfeil } from "../physik/pfeile";
 import { zeigerVektor } from "../physik/zeigercheck";
 import { intro, ordnen, selectGap, step, tabelle, wahl, zahlGap, zahlText, zg, type Falsch } from "../physik/formatkit";
 import { between, block, formelSchritt, frageSchritt, inSI, mehrfach, pick, pickN, rechnen, rund, shuffled, umrechnen, type Gen, type Rel } from "./jg12-kit";
@@ -127,12 +127,13 @@ const laengsBild = (lambda: number, phase: number, marken: { x: number; name: st
 };
 
 /** Vier Marken in der Längswelle (Verdichtung, Verdünnung, zwei Stellen mit Ruhedichte): Perioden gewürfelt und mit Mindestabstand,
- *  damit aus der Lage der Marken allein nichts folgt. xv0 = erste Verdichtung; die Ruhedichte wird bei xv ± 0,15 λ gezeichnet. */
+ *  damit aus der Lage der Marken allein nichts folgt. xv0 = erste Verdichtung. Die Ruhedichte liegt bei xv ± λ/4, also gleich weit von
+ *  Verdichtung und Verdünnung; je eine Marke von jeder Seite, damit die beiden Paare im Bild gleich aussehen. */
 const laengsStellen = (rng: Rng, lambda: number, xv0: number): { x: number; was: "v" | "d" | "n" }[] => {
   const an = (versatz: number) => [-1, 0, 1, 2, 3].map((k) => rund(xv0 + (k + versatz) * lambda, 6)).filter((x) => x >= 1 && x <= 19);
-  const v = an(0), d = an(0.5), n = [...an(0.15), ...an(-0.15)];
+  const v = an(0), d = an(0.5), n1 = an(0.25), n2 = an(-0.25);
   for (;;) {
-    const wahl4 = [{ x: pick(rng, v), was: "v" as const }, { x: pick(rng, d), was: "d" as const }, ...pickN(rng, n, 2).map((x) => ({ x, was: "n" as const }))]
+    const wahl4 = [{ x: pick(rng, v), was: "v" as const }, { x: pick(rng, d), was: "d" as const }, { x: pick(rng, n1), was: "n" as const }, { x: pick(rng, n2), was: "n" as const }]
       .sort((p, q) => p.x - q.x);
     if (wahl4.every((m, i) => i === 0 || m.x - wahl4[i - 1]!.x >= 1.1)) return wahl4;
   }
@@ -280,7 +281,7 @@ const entstehung2: Gen = (rng) => {
   const tau = pick(rng, [20, 25, 50, 100]);
   const T = n * tau;
   const dphi = 360 / n;
-  const k = between(rng, 3, 5);
+  const k = pick(rng, [3, 4, 5].filter((i) => (i - 1) % n !== 0));
   const phi0 = pick(rng, [0, 30, 60, 90, 180]);
   const phik = mod(phi0 - (k - 1) * dphi, 360);
   return {
@@ -697,10 +698,24 @@ const superposition1: Gen = (rng) => {
 };
 
 const ZEITVERZUG: [number, string][] = [[60, "\\frac{T}{6}"], [90, "\\frac{T}{4}"], [120, "\\frac{T}{3}"], [180, "\\frac{T}{2}"], [240, "\\frac{2T}{3}"], [270, "\\frac{3T}{4}"]];
+/** Welche Längen kann ein angenommener Zeiger auf dem Raster haben? Alle müssen zum selben Vergleich mit a und b führen. */
+const vergleichEindeutig = (res: [number, number], a: number, b: number, art: number) => {
+  const ziel: PfeilZiel = { name: "Z_res", von: [0, 0], dx: res[0], dy: res[1], fest: true };
+  const r = Math.ceil(a + b);
+  for (let x = -r; x <= r; x += 0.5) for (let y = -r; y <= r; y += 0.5) {
+    if (!vergleichePfeil([0, 0, x, y], ziel, TOL_ZEIGER).ok) continue;
+    const l = Math.hypot(x, y);
+    if ((l > Math.max(a, b) + 1e-3 ? 0 : l < Math.min(a, b) - 1e-3 ? 1 : 2) !== art) return false;
+  }
+  return true;
+};
+
 const superposition2: Gen = (rng) => {
+  // zuerst die gesuchte Antwort würfeln (größer, kleiner, dazwischen), damit jede etwa gleich oft stimmt
+  const gesucht = between(rng, 0, 2);
   for (;;) {
     const [delta, dt] = pick(rng, ZEITVERZUG);
-    const [a, b] = pick(rng, [[2, 3], [3, 2], [3, 3], [4, 2], [2, 4], [4, 3], [3, 4], [2, 2], [4, 4]] as const);
+    const [a, b] = pick(rng, [[2, 3], [3, 2], [3, 3], [4, 2], [2, 4], [4, 3], [3, 4], [2, 2], [4, 4], [3, 5], [5, 3], [4, 6], [6, 4]] as const);
     const phi = pick(rng, [0, 90, 180, 270]);
     const phi2 = mod(phi - delta, 360);
     const v1 = zeigerVektor(a, phi), v2 = zeigerVektor(b, phi2);
@@ -709,6 +724,7 @@ const superposition2: Gen = (rng) => {
     if (amp < 1.5) continue;
     const radius = Math.ceil(a + b);
     const art = amp > Math.max(a, b) + 1e-3 ? 0 : amp < Math.min(a, b) - 1e-3 ? 1 : 2;
+    if (art !== gesucht || !vergleichEindeutig(res, a, b, art)) continue;
     const vergleich = ["Sie ist größer als jede der beiden.", "Sie ist kleiner als jede der beiden.", "Sie ist so groß wie eine der beiden oder liegt dazwischen."];
     const gruende = [
       "Lies die Länge deines Zeigers ab. Ist er länger als beide einzelnen?",
@@ -805,7 +821,7 @@ const gang2: Gen = (rng) => {
     if (lambda > 4 || Math.abs(lambda * 1000 - Math.round(lambda * 1000)) > 1e-6) continue;
     const art = viertel % 4 === 0 ? 0 : viertel % 4 === 2 ? 1 : 2;
     const bild: Content = {
-      t: "coord", xMin: -1, xMax: a + 2, yMin: -1, yMax: b + 2, xStep: Math.ceil((a + 3) / 10), yStep: Math.ceil((b + 3) / 6), grid: false, yAxis: false, yNumbers: false, xTicks: [], xLabel: " ",
+      t: "coord", xMin: -1, xMax: a + 2, yMin: -1, yMax: b + 2, xStep: 1, yStep: 0.5, grid: false, yAxis: false, yNumbers: false, xTicks: [], xLabel: " ",
       lines: [{ points: [[0, 0], [a, 0]], color: "g1" }, { points: [[0, b], [a, 0]], color: "g2" }, { points: [[0, 0], [0, b]], color: "aux", dashed: true }],
       points: [{ at: [0, 0], label: "S₁", place: "s" }, { at: [0, b], label: "S₂", place: "n" }, { at: [a, 0], label: "P", place: "s" }],
     };
@@ -976,8 +992,8 @@ const intensitaet3: Gen = (rng) => {
     intro: intro(`${ZAHLWORT[n]} gleich starke Wellen treffen aufeinander, jeder Zeiger ist ${l} Kästchen lang. ${delta === 0 ? "Alle sind in Phase." : `Jede Welle ist um ${delta}° gegenüber der vorigen verschoben.`}`),
     steps: [
       erste,
-      step("Wievielmal so groß ist die Intensität der Summe wie die einer einzelnen Welle?",
-        [zeigerBild(radius, kette), { t: "text", parts: ["$\\frac{I_{res}}{I_1} =$ ", zahlGap(rund(verh, 3), { tolerance: 0.1, ...fehler })] }],
+      step(`${verh > 1e-6 ? `Der Summenzeiger ist genau ${zahlText(laenge, 2)} Kästchen lang. ` : ""}Wievielmal so groß ist die Intensität der Summe wie die einer einzelnen Welle?`,
+        [zeigerBild(radius, kette), { t: "text", parts: ["$\\frac{I_{res}}{I_1} =$ ", zahlGap(rund(verh, 3), { tolerance: 0.25, ...fehler })] }],
         "Vergleiche die Längen: Wie lang ist die Summe gegenüber einem einzelnen Zeiger?", `Die Länge der Summe ist ${zahlText(laenge, 3)} Kästchen.\n$\\frac{I_{res}}{I_1} = ${zahlText(verh, 3).replace(",", "{,}")}$`),
       step("Vergleiche dein Ergebnis mit der Anzahl der Wellen. Was folgt für die Energie?", [wahl(rng, richtig, falsche)],
         "Die Quellen geben immer gleich viel Energie ab. Ist der Phasenunterschied überall derselbe?",

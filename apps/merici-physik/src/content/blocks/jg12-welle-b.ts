@@ -349,7 +349,7 @@ const PHAEN_FRAGEN: { f: string; r: string; w: { text: string; grund: string }[]
       { text: "Die Richtung", grund: "Beim schrägen Übergang knickt die Welle ab." },
     ],
     h: "An der Grenze kommen je Sekunde genauso viele Wellenberge an, wie weiterlaufen.",
-    e: "An der Grenze entstehen keine Wellenberge und keine gehen verloren: Die Frequenz bleibt. Deshalb wird die Wellenlänge kleiner.",
+    e: "An der Grenze kommt kein Wellenberg hinzu und es fällt keiner weg: Die Frequenz bleibt. Deshalb wird die Wellenlänge kleiner.",
   },
   {
     f: "Eine Welle läuft in ein Medium, in dem sie schneller ist. Was geschieht mit ihrer Wellenlänge?",
@@ -859,10 +859,11 @@ const pol2: Gen = (rng) => {
     [{ t: "text", parts: ["$I =$ ", { gap: "number", answer: rund(Ix, 3), decimal: true, tolerance: rund(Ix * 0.02, 2), mistakes: [{ value: rund(I0 * Math.cos((phi * Math.PI) / 180), 3), message: "Hast du den Kosinus auch quadriert?" }, { value: rund(I0 * Math.sin((phi * Math.PI) / 180) ** 2, 3), message: "Hast du den Sinus statt des Kosinus genommen?" }] }] }],
     "Setze den Winkel in das Malus-Gesetz ein. Achte darauf, dass dein Rechner in Grad arbeitet.",
     `$I = I_0 \\cdot \\cos(\\varphi)^{2}$ mit $I_0 = ${I0}\\,\\mathsf{mW/m^{2}}$ ergibt etwa $${de(rund(Ix, 3)).replace(",", "{,}")}\\,\\mathsf{mW/m^{2}}$.`);
-  const teil = pick(rng, [{ t: "drei Viertel", w: 30, p: 0.75 }, { t: "die Hälfte", w: 45, p: 0.5 }, { t: "ein Viertel", w: 60, p: 0.25 }]);
+  const teil = pick(rng, [{ t: "drei Viertel", w: 30, p: 0.75 }, { t: "die Hälfte", w: 45, p: 0.5 }, { t: "ein Viertel", w: 60, p: 0.25 }]
+    .filter((x) => !phis.includes(x.w) && !phis.includes(180 - x.w)));
   const umkehr = step(`Bei welchem Winkel zwischen 0° und 90° kommt noch ${teil.t} von $I_0$ durch?`,
     [{ t: "text", parts: ["$\\varphi =$ ", { gap: "number", answer: teil.w, decimal: true, unit: "°", tolerance: 1, mistakes: [{ value: rund((Math.acos(teil.p) * 180) / Math.PI, 3), message: "Du hast den Arkuskosinus ohne Wurzel berechnet. Die Intensität ist das Quadrat des Kosinus." }].filter((m) => Math.abs(m.value - teil.w) > 1) }] }],
-    "Zuerst Wurzel ziehen, dann den Winkel zum Kosinuswert suchen. Du kannst auch im Diagramm ablesen.",
+    "Zuerst Wurzel ziehen, dann den Winkel zum Kosinuswert suchen.",
     `$\\cos(\\varphi)^{2} = ${de(teil.p).replace(",", "{,}")}$ liefert $\\varphi = ${teil.w}^{\\circ}$.`);
   return { context: `${I0}`, intro: intro(`Polarisiertes Licht trifft auf einen Analysator. Ohne Analysator ist die Intensität $I_0 = ${I0}\\,\\mathsf{mW/m^{2}}$, $\\varphi$ ist der Winkel zwischen Schwingungsrichtung und Durchlassrichtung.`), steps: [zeichnen, rechnen, umkehr] };
 };
@@ -894,10 +895,10 @@ const pol3: Gen = (rng) => {
     "Bei Filter 3 kommt nur noch an, was hinter Filter 2 übrig ist. Projiziere diesen Zeiger.",
     `$E_3 = E_2 \\cdot \\cos(${90 - th}^{\\circ})$, das sind ${de(rund(E3, 3))} Kästchen.`);
   const anteil = (E3 / E0) ** 2 * 100;
-  const rechnen = step("Welcher Anteil der Intensität $I_1$ hinter Filter 1 kommt hinter Filter 3 an?",
-    [{ t: "text", parts: ["$\\frac{I_3}{I_1} =$ ", { gap: "number", answer: rund(anteil, 3), decimal: true, unit: "%", tolerance: 0.6, mistakes: [{ value: rund((E3 / E0) * 100, 3), message: "Die Intensität ist das Quadrat der Amplitude, nicht die Amplitude selbst." }].filter((m) => Math.abs(m.value - anteil) > 1) }] }],
-    "Die Intensität ist proportional zum Quadrat der Zeigerlänge.",
-    `$\\frac{I_3}{I_1} = \\left(\\frac{E_3}{E_1}\\right)^{2} \\approx ${de(anteil).replace(",", "{,}")}\\,\\%$.`);
+  const rechnen = step("Welcher Anteil der Intensität $I_1$ hinter Filter 1 kommt hinter Filter 3 an? Rechne mit den Winkeln zwischen den Filtern.",
+    [{ t: "text", parts: ["$\\frac{I_3}{I_1} =$ ", { gap: "number", answer: rund(anteil, 3), decimal: true, unit: "%", tolerance: 2, mistakes: [{ value: rund((E3 / E0) * 100, 3), message: "Die Intensität ist das Quadrat der Amplitude, nicht die Amplitude selbst." }].filter((m) => Math.abs(m.value - anteil) > 3) }] }],
+    "Wie entsteht $E_3$ aus $E_1$ durch zwei Projektionen nacheinander? Die Intensität ist proportional zum Quadrat der Zeigerlänge.",
+    `$\\frac{E_3}{E_1} = \\cos(${th}^{\\circ}) \\cdot \\cos(${90 - th}^{\\circ})$\n$\\frac{I_3}{I_1} = \\left(\\frac{E_3}{E_1}\\right)^{2} \\approx ${de(anteil).replace(",", "{,}")}\\,\\%$.`);
   const art = pick(rng, th === 45 ? ["hell", "anteil"] as const : ["hell", "zweite", "anteil"] as const);
   const stellung = (answer: number, mistakes: { value: number; message: string }[]): Content => ({ t: "text", parts: ["Filter 2 steht auf ", { gap: "number", answer, unit: "°", tolerance: 1, mistakes: mistakes.filter((m, i) => Math.abs(m.value - answer) > 1 && mistakes.findIndex((n) => n.value === m.value) === i) }] });
   let weiter;

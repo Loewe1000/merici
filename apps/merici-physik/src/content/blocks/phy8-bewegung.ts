@@ -300,12 +300,16 @@ function groesseSchaetzen(level: Level, rng: Rng): Gen {
   const a = schaetzen({ stufe: level, frage: fall.frage, wert: fall.wert, einheit: fall.einheit, bezug: fall.bezug, vergleich: fall.antwort }, rng);
   for (const st of a.steps) for (const c of teile(st.content)) {
     if (level === 1 && c.t === "choice" && c.options) {
-      // Zehnerpotenzen aufsteigend
+      // vier Zehnerpotenzen aufsteigend; die Lage des Fensters ist gewürfelt, damit die richtige nicht immer an derselben Stelle steht
       const hoch = (o: string) => Number(/10\^\{(-?\d+)\}/.exec(o)![1]);
-      const folge = c.options.map((_, i) => i).sort((x, y) => hoch(c.options![x]!) - hoch(c.options![y]!));
-      c.options = folge.map((i) => c.options![i]!);
-      c.answer = c.answer!.map((i) => folge.indexOf(i));
-      c.mistakes = c.mistakes?.map((m) => ({ ...m, option: folge.indexOf(m.option) }));
+      const richtig = c.options[c.answer![0]!]!;
+      const k = hoch(richtig), stelle = Math.floor(rng() * 4);
+      const grund = (groesser: boolean) => c.mistakes!.find((m) => (hoch(c.options![m.option]!) > k) === groesser)!.message;
+      const zuKlein = grund(false), zuGross = grund(true);
+      const hochzahlen = [0, 1, 2, 3].map((i) => k - stelle + i);
+      c.options = hochzahlen.map((e) => richtig.replace(`10^{${k}}`, `10^{${e}}`));
+      c.answer = [stelle];
+      c.mistakes = hochzahlen.flatMap((e, option) => (e === k ? [] : [{ option, message: e > k ? zuGross : zuKlein }]));
     }
     if (level === 2 && c.t === "text") {
       // angezeigte und geprüfte Grenzen aus denselben gerundeten Werten
@@ -522,7 +526,6 @@ function gleichfoermigErkennen(level: Level, rng: Rng): Gen {
   }
   // Stufe 3 (Katalog): Alltagsbewegung einordnen und begründen; nur Bewegungen ohne Diagramme (die kommen in 2.4)
   const TEMPO = "Ändert sich das Tempo, oder bleibt es gleich?";
-  const GLEICH = "gleichförmig, denn das Tempo ändert sich nicht";
   return poolAufgabe([
     { frage: "Welche Bewegung ist ungefähr gleichförmig?", richtig: "Eine Rolltreppe, die dich nach oben trägt.", falsch: [
       { text: "Ein Zug, der aus dem Bahnhof losfährt.", grund: "Beim Anfahren wird der Zug schneller. Bleibt sein Tempo gleich?" },
@@ -534,35 +537,43 @@ function gleichfoermigErkennen(level: Level, rng: Rng): Gen {
       { text: "Ein Auto, das zum Überholen Gas gibt.", grund: "Beim Gasgeben wird das Auto schneller. Bleibt sein Tempo gleich?" },
       { text: "Eine Schaukel, die hin und her schwingt.", grund: "Die Schaukel wird schneller und wieder langsamer. Bleibt ihr Tempo gleich?" },
     ], hint: TEMPO, erklaerung: "Das Gepäckband läuft immer gleich schnell: Der Koffer legt in gleichen Zeiten gleiche Wege zurück." },
-    { frage: "Auf der Autobahn steht der Tacho eines Autos zehn Minuten lang auf 120 km/h. Die Straße ist gerade. Wie bewegt sich das Auto?", richtig: GLEICH, falsch: [
+    { frage: "Auf der Autobahn steht der Tacho eines Autos zehn Minuten lang auf 120 km/h. Die Straße ist gerade. Wie bewegt sich das Auto?", richtig: "gleichförmig, denn der Tacho zeigt immer dasselbe", falsch: [
+      { text: "gleichförmig, denn die Straße ist völlig gerade", grund: "Auch auf einer geraden Straße kann man schneller werden. Was zeigt der Tacho?" },
       { text: "beschleunigt, denn 120 km/h ist sehr schnell", grund: "Schnell fahren heißt nicht schneller werden. Ändert sich die Anzeige des Tachos?" },
       { text: "verzögert, denn der Fahrtwind bremst das Auto", grund: "Sieh auf den Tacho: Zeigt er mit der Zeit weniger an?" },
     ], hint: TEMPO, erklaerung: "Der Tacho zeigt die ganze Zeit denselben Wert: Die Bewegung ist gleichförmig." },
-    { frage: "Eine Seilbahngondel kommt auf ihrem Weg bergauf in jeder Sekunde 5 m weit. Wie bewegt sie sich?", richtig: GLEICH, falsch: [
-      { text: "beschleunigt, denn es geht steil bergauf", grund: "Bergauf heißt nicht schneller werden. Vergleiche die Wege in jeder Sekunde." },
-      { text: "beschleunigt, denn das Seil zieht die Gondel", grund: "Ein Zug am Seil allein sagt nichts über das Tempo. Vergleiche die Wege in jeder Sekunde." },
+    { frage: "Eine Seilbahngondel kommt auf ihrem Weg bergauf in jeder Sekunde 5 m weit. Wie bewegt sie sich?", richtig: "gleichförmig, denn jede Sekunde kommen 5 m dazu", falsch: [
+      { text: "gleichförmig, denn das Seil ist straff gespannt", grund: "Ein straffes Seil allein sagt nichts über das Tempo. Vergleiche die Wege in jeder Sekunde." },
+      { text: "beschleunigt, denn es geht die ganze Zeit bergauf", grund: "Bergauf heißt nicht schneller werden. Vergleiche die Wege in jeder Sekunde." },
+      { text: "verzögert, denn bergauf wird jede Fahrt langsamer", grund: "Lies noch einmal: Wie weit kommt die Gondel in jeder Sekunde?" },
     ], hint: "Vergleiche die Wege in jeder Sekunde.", erklaerung: "In jeder Sekunde kommt derselbe Weg dazu: Die Bewegung ist gleichförmig, auch wenn es bergauf geht." },
-    { frage: "Ein Läufer schafft in jeder Minute genau 200 m. Wie bewegt er sich?", richtig: GLEICH, falsch: [
+    { frage: "Ein Läufer schafft in jeder Minute genau 200 m. Wie bewegt er sich?", richtig: "gleichförmig, denn jede Minute kommen 200 m dazu", falsch: [
+      { text: "gleichförmig, denn er läuft ohne Pause immer weiter", grund: "Ohne Pause kann man auch schneller oder langsamer werden. Wie weit kommt er in jeder Minute?" },
       { text: "beschleunigt, denn er hat immer mehr Weg hinter sich", grund: "Der gesamte Weg wird länger, aber in jeder Minute um gleich viel. Ändert sich das Tempo?" },
       { text: "verzögert, denn er wird mit der Zeit müde", grund: "Davon steht nichts im Text. Wie weit kommt er in jeder Minute?" },
     ], hint: "Vergleiche die Wege in jeder Minute.", erklaerung: "Gleiche Wege in gleichen Zeiten: Die Bewegung ist gleichförmig." },
-    { frage: "Die Anzeige in einem Flugzeug meldet um 10 Uhr, um 11 Uhr und um 12 Uhr jedes Mal 850 km/h. Wie fliegt das Flugzeug in dieser Zeit vermutlich?", richtig: GLEICH, falsch: [
+    { frage: "Die Anzeige in einem Flugzeug meldet um 10 Uhr, um 11 Uhr und um 12 Uhr jedes Mal 850 km/h. Wie fliegt das Flugzeug in dieser Zeit vermutlich?", richtig: "gleichförmig, denn die Anzeige bleibt gleich", falsch: [
+      { text: "gleichförmig, denn es fliegt hoch über den Wolken", grund: "Auch hoch oben kann ein Flugzeug schneller werden. Vergleiche die drei Werte." },
       { text: "beschleunigt, denn es ist sehr schnell unterwegs", grund: "Schnell sein heißt nicht schneller werden. Vergleiche die drei Werte." },
       { text: "verzögert, denn die Luft bremst das Flugzeug", grund: "Vergleiche die drei Werte: Werden sie kleiner?" },
     ], hint: "Vergleiche die drei Werte.", erklaerung: "Dreimal derselbe Wert: Das Flugzeug fliegt vermutlich die ganze Zeit gleichförmig." },
     { frage: "Ein Bus fährt an der Haltestelle los. Wie bewegt er sich in den ersten Sekunden?", richtig: "beschleunigt, denn er wird schneller", falsch: [
+      { text: "beschleunigt, denn sein Motor ist laut", grund: "Die Art stimmt, die Begründung nicht: Ein lauter Motor sagt nichts über das Tempo." },
       { text: "gleichförmig, denn er fährt geradeaus", grund: "Geradeaus allein reicht nicht. Ändert sich das Tempo beim Losfahren?" },
-      { text: "gleichförmig, denn der Motor läuft ruhig", grund: "Entscheidend ist das Tempo des Busses. Bleibt es beim Losfahren gleich?" },
+      { text: "verzögert, denn er ist noch ziemlich langsam", grund: "Langsam sein heißt nicht langsamer werden. Wie ändert sich das Tempo beim Losfahren?" },
     ], hint: TEMPO, erklaerung: "Beim Losfahren nimmt die Geschwindigkeit zu: Die Bewegung ist beschleunigt, nicht gleichförmig." },
     { frage: "Ein Radfahrer rollt auf eine rote Ampel zu und bremst. Wie bewegt er sich?", richtig: "verzögert, denn er wird langsamer", falsch: [
+      { text: "verzögert, denn die Ampel zeigt Rot", grund: "Die Art stimmt, die Begründung nicht: Die Farbe der Ampel sagt nichts über das Tempo." },
       { text: "gleichförmig, denn die Straße ist gerade", grund: "Eine gerade Straße allein reicht nicht. Ändert sich das Tempo beim Bremsen?" },
-      { text: "gleichförmig, denn er zieht die Bremse ruhig", grund: "Gleichförmig heißt gleiches Tempo. Bleibt sein Tempo beim Bremsen gleich?" },
+      { text: "beschleunigt, denn er bremst sehr kräftig", grund: "Kräftig bremsen: Wird er dabei schneller oder langsamer?" },
     ], hint: TEMPO, erklaerung: "Beim Bremsen nimmt die Geschwindigkeit ab: Die Bewegung ist nicht gleichförmig." },
-    { frage: "Ein Fallschirmspringer mit offenem Schirm sinkt in jeder Sekunde 5 m tiefer. Wie bewegt er sich?", richtig: GLEICH, falsch: [
+    { frage: "Ein Fallschirmspringer mit offenem Schirm sinkt in jeder Sekunde 5 m tiefer. Wie bewegt er sich?", richtig: "gleichförmig, denn jede Sekunde sind es 5 m", falsch: [
+      { text: "gleichförmig, denn sein Schirm ist offen", grund: "Gleich nach dem Öffnen wird er erst langsamer. Was sagt der Text über jede Sekunde?" },
       { text: "beschleunigt, denn wer fällt, wird immer schneller", grund: "Lies noch einmal: Wie weit sinkt er in jeder Sekunde?" },
       { text: "verzögert, denn der Schirm bremst ihn", grund: "Vergleiche die Wege in jeder Sekunde: Werden sie kleiner?" },
     ], hint: "Vergleiche die Wege in jeder Sekunde.", erklaerung: "In jeder Sekunde derselbe Weg: Die Bewegung ist gleichförmig, auch wenn es nach unten geht." },
-    { frage: "Ein Fahrzeug fährt in 10 s 150 m, in 20 s 300 m und in 30 s 450 m. Wie bewegt es sich?", richtig: GLEICH, falsch: [
+    { frage: "Ein Fahrzeug fährt in 10 s 150 m, in 20 s 300 m und in 30 s 450 m. Wie bewegt es sich?", richtig: "gleichförmig, denn alle 10 s kommen 150 m dazu", falsch: [
+      { text: "gleichförmig, denn es fährt immer weiter weg", grund: "Immer weiter weg kommt man auch, wenn man schneller wird. Um wie viel wächst der Weg in jeweils 10 s?" },
       { text: "beschleunigt, denn die Wege werden immer länger", grund: "Vergleiche den Zuwachs: Um wie viel wächst der Weg in jeweils 10 s?" },
       { text: "verzögert, denn die Zeiten werden immer länger", grund: "Die Zeiten wachsen gleichmäßig. Um wie viel wächst der Weg in jeweils 10 s?" },
     ], hint: "Um wie viel wächst der Weg in jeweils 10 s?", erklaerung: "In jeweils 10 s kommen 150 m dazu: gleiche Wege in gleichen Zeiten, also gleichförmig mit $15\\,\\mathsf{m/s}$." },
@@ -797,10 +808,11 @@ function durchschnitt(level: Level, rng: Rng): Gen {
     }, 1, rng), [...vTerme(weg, zeit + pause), { term: bruchTerm(weg, zeit), message: "Das ist nur die Fahrzeit. Gehört die Pause nicht zur gesamten Zeit?" }]);
   }
   if (level === 2) {
-    // gleiche Teilstrecken, glatte Teilzeiten: Teilstrecke als gemeinsames Vielfaches beider Geschwindigkeiten; nur Autotempo
+    // gleiche Teilstrecken, Teilzeiten in ganzen oder halben Stunden, je Hälfte höchstens 3 h; unter 50 km/h nur kurze Strecken
     const paar = pick(rng, [[30, 60], [40, 120], [30, 90], [40, 60], [60, 90], [45, 90], [50, 100], [60, 120], [30, 45], [60, 100]] as const);
     const [va, vb] = rng() < 0.5 ? paar : [paar[1], paar[0]];
-    const teil = pick(rng, [30, 60, 90, 100, 120, 180, 200, 300].filter((x) => x % va === 0 && x % vb === 0));
+    const teil = pick(rng, [30, 45, 60, 75, 90, 100, 120, 150, 180].filter((x) =>
+      [va, vb].every((v) => Number.isInteger((2 * x) / v) && x / v <= 3) && (Math.min(va, vb) >= 50 || x <= 90)));
     const ta = teil / va, tb = teil / vb, vd = (2 * teil) / (ta + tb);
     const zeitFeld = (wert: number, symbol: string) => groesseFeld(wert, "h", `$${symbol} =$`, { units: ["h", "min"] });
     return {
@@ -914,19 +926,19 @@ function begegnung(level: Level, rng: Rng): Gen {
 // 2.3 Messreihe auswerten
 
 /** Zusammenhang wählen: drei kurze Möglichkeiten; Stufe 3 trägt die Punkte in einem eigenen Schritt ein */
-function kurzerZusammenhang(steps: Gen["steps"], level: Level): Gen["steps"] {
+function kurzerZusammenhang(steps: Gen["steps"], linear: boolean, rng: Rng): Gen["steps"] {
   const [erster, ...rest] = steps;
   type Koord = { t: string; dots?: Pt[]; place?: { answer: Pt }[] };
   const inhalt = erster!.content as unknown as (Koord & Teil)[];
   const tabelle = erster!.content[0]!;
   const koord = inhalt.find((c) => c.t === "coord")!;
-  const linear = level === 3;
   const texte = ["Gerade durch den Ursprung", "Gerade, die nicht durch den Ursprung geht", "Kurve, die immer steiler wird"];
   const gruende = linear
     ? ["Wie viel kommt von Sekunde zu Sekunde dazu? Wo läge s dann bei t = 0?", "", "Wie viel kommt von Sekunde zu Sekunde dazu? Wird das immer mehr?"]
     : ["", "Vergleiche s bei t = 2 s und bei t = 4 s: Was passiert beim Verdoppeln der Zeit?", "Wie viel kommt von Sekunde zu Sekunde dazu? Wird das immer mehr?"];
   const richtig = linear ? 1 : 0;
-  const auswahl: Content = { t: "choice", options: texte, answer: [richtig], mistakes: gruende.flatMap((g, option) => (g ? [{ option, message: g }] : [])) };
+  const folge = sample(rng, [0, 1, 2], 3);
+  const auswahl: Content = { t: "choice", options: folge.map((i) => texte[i]!), answer: [folge.indexOf(richtig)], mistakes: folge.flatMap((i, option) => (gruende[i] ? [{ option, message: gruende[i]! }] : [])) };
   const punkte = [...(koord.dots ?? []), ...(koord.place ?? []).map((p) => p.answer)];
   const { place: _weg, ...ohnePlace } = koord;
   const wahlSchritt = schritt("Wie liegen die Messpunkte?", [{ ...ohnePlace, dots: punkte } as unknown as Content, auswahl],
@@ -941,17 +953,19 @@ function kurzerZusammenhang(steps: Gen["steps"], level: Level): Gen["steps"] {
 
 function messreiheBewegung(level: Level, rng: Rng): Gen {
   const v = pick(rng, [0.5, 1, 1.5, 2, 2.5, 3, 4, 5]);
-  const s0 = v * pick(rng, [1, 2, 3]);
+  // Stufe 3 startet immer mit Vorsprung; in Stufe 1 und 2 manchmal (dort mit deutlichem Vorsprung, damit die Gerade klar neben dem Ursprung liegt)
+  const linear = level === 3 || rng() < 0.4;
+  const s0 = v * pick(rng, level === 3 ? [1, 2, 3] : [2, 3]);
   const aufgabe = messreihe({
-    aufgabe: level === 3
+    aufgabe: linear
       ? `Ein Wagen rollt auf einer geraden Bahn. Die Uhr wird erst gestartet, als er schon ${deutsch(s0)} m an der Startmarke vorbei ist.`
       : "Die Tabelle zeigt, wie weit ein Wagen auf gerader Bahn nach der Zeit $t$ gekommen ist.",
     stufe: level,
     x: { symbol: "t", name: "Zeit", einheit: "s" },
     y: { symbol: "s", name: "Weg", einheit: "m" },
     xs: [1, 2, 3, 4, 5, 6],
-    modell: level === 3 ? "linear" : "proportional",
-    params: level === 3 ? [v, s0] : [v],
+    modell: linear ? "linear" : "proportional",
+    params: linear ? [v, s0] : [v],
     rauschen: level === 2 ? 0.06 : 0.02,
     punkteSelbst: level === 3 ? 2 : 0,
     steigung: { einheit: "m/s", symbol: "v" },
@@ -964,7 +978,22 @@ function messreiheBewegung(level: Level, rng: Rng): Gen {
       ],
     },
   }, rng);
-  return { intro: aufgabe.intro, steps: kurzerZusammenhang(aufgabe.steps, level), context: `messreihe ${level}` };
+  return { intro: aufgabe.intro, steps: kurzerZusammenhang(aufgabe.steps, linear, rng), context: `messreihe ${level}` };
+}
+
+/** Lücken am Steigungsdreieck als Zeilen unter das Diagramm (das Feld für Δt läge sonst auf den Zahlen der Zeitachse);
+ *  gezeichnet wird nur das Dreieck des gefragten Abschnitts */
+function felderUntersBild(st: Gen["steps"][number]): Gen["steps"][number] {
+  type Dreieck = { dxLabel?: unknown; dyLabel?: unknown };
+  const content = st.content.flatMap((c): Content[] => {
+    const slopes = (c as unknown as { slopes?: Dreieck[] }).slopes;
+    const gefragt = slopes?.find((d) => typeof d.dxLabel === "object");
+    if (!gefragt) return [c];
+    const { dxLabel, dyLabel, ...dreieck } = gefragt;
+    const zeile = (zeichen: string, luecke: unknown) => ({ t: "text", parts: [`Δ$${zeichen}$ = `, luecke] }) as unknown as Content;
+    return [{ ...c, slopes: [dreieck] } as unknown as Content, zeile("t", dxLabel), zeile("s", dyLabel)];
+  });
+  return { ...st, content };
 }
 
 /** mess-steigung: Steigung einer Messgeraden mit dem Steigungsdreieck (Katalog 2.3). Stufe 3: zwei Abschnitte mit verschiedener Geschwindigkeit,
@@ -1002,7 +1031,7 @@ function messSteigung(stufe: Level, rng: Rng): Gen {
     [graph, wahl(rng, `im Abschnitt ${schneller}`, [{ text: `im Abschnitt ${3 - schneller}`, grund }, { text: "in beiden gleich schnell", grund }])],
     "Die Steigung ist die Geschwindigkeit. Welcher Teil des Graphen ist steiler?",
     `Im Abschnitt ${schneller} ist die Steigung größer, der Graph ist dort steiler: Der Wagen ist dort schneller.`);
-  return { intro: a.intro, steps: [...a.steps.slice(1), vergleich], context: `mess-steigung ${stufe}` };
+  return { intro: a.intro, steps: [...a.steps.slice(1).map(felderUntersBild), vergleich], context: `mess-steigung ${stufe}` };
 }
 
 // ---------------------------------------------------------------------------
@@ -1089,8 +1118,6 @@ function tsDiagramm(stufe: Level, rng: Rng): Gen {
 
 /** ts-tv-gleichfoermig (Katalog): Stufe 1 v ablesen; Stufe 2 Weg als Rechteckfläche; Stufe 3 zum t-v-Diagramm das t-s-Diagramm derselben Bewegung wählen.
  *  Nur gleichförmige Bewegungen (waagerechte Gerade im t-v-Diagramm), wie der Titel sagt. */
-/** Achsenname der Geschwindigkeit: SVG-Text kann keinen Bruch setzen, deshalb ein kleiner Bruch aus Hoch- und Tiefstellung */
-const V_ACHSE = "$v$ in ᵐ⁄ₛ";
 const RECHTECKE: Pt[][] = (() => { const out: Pt[][] = []; for (let x1 = 3; x1 <= 8; x1++) for (let h = 2; h <= 6; h++) out.push([[0, h], [x1, h]]); return out; })();
 
 function tvDiagramm(stufe: Level, rng: Rng): Gen {
@@ -1098,7 +1125,7 @@ function tvDiagramm(stufe: Level, rng: Rng): Gen {
   const tk = pick(rng, [2, 5, 10]); // s je Kästchen
   const tvKoord = (h: number, x1: number): Content => ({
     t: "coord", xMin: 0, xMax: (x1 + 2) * tk, xStep: tk, xLabelEvery: tk, yMin: 0, yMax: (h + 2) * vk, yStep: vk, yLabelEvery: vk,
-    xLabel: "$t$ in s", yLabel: V_ACHSE, lines: [{ points: [[0, h * vk], [x1 * tk, h * vk]] }],
+    xLabel: "$t$ in s", yLabel: "$v$ in m/s", lines: [{ points: [[0, h * vk], [x1 * tk, h * vk]] }],
   }) as unknown as Content;
   if (stufe === 1) {
     const h = between(rng, 2, 6), x1 = between(rng, 4, 8);
@@ -1126,8 +1153,6 @@ function tvDiagramm(stufe: Level, rng: Rng): Gen {
         ],
       },
     }, rng);
-    // Achse wie in den anderen Stufen (der gemeinsame Baustein schreibt hier eine negative Hochzahl)
-    for (const st of a.steps) for (const c of st.content as unknown as { t: string; yLabel?: string }[]) if (c.t === "coord") c.yLabel = V_ACHSE;
     for (const st of a.steps) st.instruction = st.instruction?.replace("Welche Größe bedeutet ein Kästchen unter dem Graphen?", "Welchen Weg bedeutet ein Kästchen unter dem Graphen?");
     return { intro: a.intro, steps: a.steps, context: `tv 2 ${vk} ${tk}` };
   }
@@ -1237,7 +1262,7 @@ function beschlErkennen(level: Level, rng: Rng): Gen {
     const v = roh.map((x) => x - tief + hebung);
     const koord = {
       t: "coord", xMin: 0, xMax: 10, xStep: 1, xLabelEvery: 3, yMin: 0, yMax: Math.max(...v) + 1, yStep: 1, yLabelEvery: 1,
-      xLabel: "$t$ in s", yLabel: V_ACHSE, lines: [{ points: v.map((y, i): Pt => [i * 3, y]) }], vlines: [{ x: 3 }, { x: 6 }, { x: 9 }],
+      xLabel: "$t$ in s", yLabel: "$v$ in m/s", lines: [{ points: v.map((y, i): Pt => [i * 3, y]) }], vlines: [{ x: 3 }, { x: 6 }, { x: 9 }],
     } as unknown as Content;
     const zelle = (a: BArt) => ({
       gap: "select" as const, options: arten.map((x) => B_KURZ[x]), answer: arten.indexOf(a),

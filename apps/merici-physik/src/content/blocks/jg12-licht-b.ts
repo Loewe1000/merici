@@ -3,6 +3,7 @@
 import type { BlockDef, Content, SketchItem, Step, ZeigerSzene } from "../types";
 import { intro, step, wahl, zahlGap, zg, zahlText, rund, zuordnen, tabelle, type Falsch } from "../physik/formatkit";
 import { kettenZiele, zeigerKette, zeigerVektor } from "../physik/zeigercheck";
+import { sortMatches } from "@schule/luecken/src/content/check";
 import { anzeigeLux, normalisiere as polNormal } from "../../sim/polarisation/physik";
 import { block, herleitungStufen, pick, pickN, shuffled, type Gen } from "./jg12-kit";
 
@@ -219,15 +220,20 @@ const lambdaBestimmen2: Gen = (rng) => {
   ]);
 };
 
-/** Wellenlänge und Schrittweite, bei denen der Spiegelweg je Schritt glatt auf halbe Mikrometer fällt */
-const MESSREIHEN = [[500, 8], [625, 8], [500, 10], [600, 5], [400, 10], [500, 6]] as const;
+/** Wellenlänge und Schrittweite: je Schritt wandert der Spiegel um 2,5 bis 3,25 µm */
+const MESSREIHEN = [[500, 10], [625, 8], [600, 10], [500, 12], [650, 10], [400, 15]] as const;
+/** größte Abweichung der Steigung, die beim Zeichnen angenommen wird; die Rechenschritte lassen etwas mehr zu */
+const STEIGUNG_SPIEL = 0.11;
+const STEIGUNG_TOL = 0.12;
 const lambdaBestimmen3: Gen = (rng) => {
   const [lambda, schritt] = pick(rng, MESSREIHEN);
   const dStufe = (schritt * lambda) / 2000;
-  const null0 = pick(rng, [1, 1.5, 2]);
-  const stoer = [0, pick(rng, [-0.5, 0, 0.5]), pick(rng, [-0.5, 0, 0.5]), 0];
+  const viertel = (v: number) => Math.round(v * 4) / 4;
+  // deutlich über null: eine Gerade durch den Ursprung liegt dann klar daneben
+  const null0 = viertel(dStufe * pick(rng, [1.5, 1.75, 2]));
+  const stoer = [0, pick(rng, [-0.25, 0, 0.25]), pick(rng, [-0.25, 0, 0.25]), 0];
   const Ns = [1, 2, 3, 4].map((k) => k * schritt);
-  const d = Ns.map((_, i) => rund(null0 + Math.round(((i + 1) * dStufe) / 0.5) * 0.5 + stoer[i]!, 6));
+  const d = Ns.map((_, i) => rund(null0 + viertel((i + 1) * dStufe) + stoer[i]!, 6));
   const punkte = Ns.map((N, i) => [N, d[i]!] as [number, number]);
   // Ausgleichsgerade nach kleinsten Quadraten
   const xq = Ns.reduce((a, b) => a + b, 0) / 4, yq = d.reduce((a, b) => a + b, 0) / 4;
@@ -236,15 +242,19 @@ const lambdaBestimmen3: Gen = (rng) => {
   const nm = rund(m * 1000, 4);
   const lam = rund(2 * m * 1000, 4);
   const xMax = Ns[3]! + schritt;
+  // Spielraum beim Zeichnen: jede angenommene Gerade hat eine Steigung, die höchstens um STEIGUNG_SPIEL abweicht
+  const rest = Math.sqrt(Ns.reduce((a, N, i) => a + (m * N + b - d[i]!) ** 2, 0) / 4);
+  const streuN = Math.sqrt(Ns.reduce((a, N) => a + (N - xq) ** 2, 0) / 4);
+  const maxWorse = rund(Math.hypot(rest, STEIGUNG_SPIEL * m * streuN) - rest, 4);
   const diagramm: Content = {
     t: "coord", xMax, yMax: Math.ceil(d[3]! + 1), xStep: schritt / 2, yStep: 1, xLabelEvery: schritt, xLabel: "$N$", yLabel: "$d$ in µm",
     dots: punkte,
-    draw: [{ gap: "curve", kind: "line", answer: { m, b }, snap: 1, snapY: 0.25, band: { at: [Ns[0]!, Ns[3]!], tol: 1e-6 }, fitTo: { points: punkte, maxWorse: rund(0.04 * (d[3]! - d[0]!), 4) } }],
+    draw: [{ gap: "curve", kind: "line", answer: { m, b }, snap: 1, snapY: 0.25, band: { at: [Ns[0]!, Ns[3]!], tol: 1e-6 }, fitTo: { points: punkte, maxWorse } }],
   };
   return aufgabe(intro("Du hast einen Spiegel verschoben und nach je gleich vielen Wechseln $N$ den Spiegelweg $d$ notiert."), [
     step("Zeichne die Ausgleichsgerade durch die Messpunkte.", [diagramm], "Etwa gleich viele Punkte sollen über und unter der Geraden liegen. Sie muss nicht durch den Ursprung gehen.", `Eine gute Gerade geht etwa durch $(${Ns[0]} | ${komma(rund(m * Ns[0]! + b, 2))})$ und $(${Ns[3]} | ${komma(rund(m * Ns[3]! + b, 2))})$.`),
-    step("Wie viel Spiegelweg gehört zu einem Wechsel? Bestimme dazu die Steigung deiner Geraden.", [groesse(nm, "nm", "$\\frac{\\Delta d}{\\Delta N} =$", ["nm", "µm", "mm", "m"], 0.06, [[(d[3]! / Ns[3]!) * 1000, "Die Gerade beginnt nicht unbedingt bei null. Lies zwei Punkte der Geraden ab und bilde die Unterschiede."], [(d[3]! - d[0]!) * 1000, "Die Änderung des Weges gehört zu mehreren Wechseln. Durch wie viele teilst du?"]])], "Lies zwei weit auseinander liegende Punkte deiner Geraden ab. Teile die Änderung des Spiegelwegs durch die Änderung der Wechselzahl.", `$\\frac{\\Delta d}{\\Delta N} \\approx ${komma(nm)}\\,\\mathsf{nm}$`),
-    step("Wie groß ist die Wellenlänge?", [groesse(lam, "nm", "$\\lambda =$", ["nm", "µm", "mm", "m"], 0.06, [[lam / 2, "Wie oft läuft das Licht die Strecke zum Spiegel?"], [lam / 4, "Der Gangunterschied ist größer als der Spiegelweg, nicht kleiner."]])], "Wie oft läuft das Licht die Strecke zum Spiegel? Daraus folgt der Zusammenhang zwischen Steigung und Wellenlänge.", `$\\lambda = 2\\cdot\\frac{\\Delta d}{\\Delta N} \\approx ${komma(lam)}\\,\\mathsf{nm}$`),
+    step("Wie viel Spiegelweg gehört zu einem Wechsel? Bestimme dazu die Steigung deiner Geraden.", [groesse(nm, "nm", "$\\frac{\\Delta d}{\\Delta N} =$", ["nm", "µm", "mm", "m"], STEIGUNG_TOL, [[(d[3]! / Ns[3]!) * 1000, "Die Gerade beginnt nicht unbedingt bei null. Lies zwei Punkte der Geraden ab und bilde die Unterschiede."], [(d[3]! - d[0]!) * 1000, "Die Änderung des Weges gehört zu mehreren Wechseln. Durch wie viele teilst du?"]])], "Lies zwei weit auseinander liegende Punkte deiner Geraden ab. Teile die Änderung des Spiegelwegs durch die Änderung der Wechselzahl.", `$\\frac{\\Delta d}{\\Delta N} \\approx ${komma(nm)}\\,\\mathsf{nm}$`),
+    step("Wie groß ist die Wellenlänge?", [groesse(lam, "nm", "$\\lambda =$", ["nm", "µm", "mm", "m"], STEIGUNG_TOL, [[lam / 2, "Wie oft läuft das Licht die Strecke zum Spiegel?"], [lam / 4, "Der Gangunterschied ist größer als der Spiegelweg, nicht kleiner."]])], "Wie oft läuft das Licht die Strecke zum Spiegel? Daraus folgt der Zusammenhang zwischen Steigung und Wellenlänge.", `$\\lambda = 2\\cdot\\frac{\\Delta d}{\\Delta N} \\approx ${komma(lam)}\\,\\mathsf{nm}$`),
   ]);
 };
 
@@ -316,16 +326,21 @@ const einzel3: Gen = (rng) => {
     const k = i + 1;
     const message = `Prüfe $\\vec{E}_{${k + 1}}$: Beginnt er genau an der Spitze des vorigen Zeigers? Ist er gegen diesen um denselben Winkel weitergedreht wie alle anderen?`;
     const vektoren: [number, number][] = [[z.dx, z.dy]];
-    for (const phase of [start, start - k * delta, start + k * rand * 360]) {
+    const neu = (v: [number, number]) => vektoren.every((w) => Math.hypot(w[0] - v[0], w[1] - v[1]) > 0.6);
+    for (const phase of [start, start + k * rand * 360]) {
       const v = zeigerVektor(laenge, phase);
-      if (vektoren.every((w) => Math.hypot(w[0] - v[0], w[1] - v[1]) > 0.6)) vektoren.push(v);
+      if (neu(v)) vektoren.push(v);
     }
-    return vektoren.map(([dx, dy]) => ({ pfeil: k, dx, dy, message, tag: "Kette" }));
+    const liste = vektoren.map(([dx, dy]) => ({ pfeil: k, dx, dy, message, tag: "Kette" }));
+    // spiegelbildliche Kette: gleich weit gedreht, aber in die falsche Richtung
+    const spiegel = zeigerVektor(laenge, start - k * delta);
+    if (neu(spiegel)) liste.unshift({ pfeil: k, dx: spiegel[0], dy: spiegel[1], message: `In welche Richtung hast du $\\vec{E}_{${k + 1}}$ weitergedreht? Lies im Auftrag den Drehsinn nach.`, tag: "Drehsinn" });
+    return liste;
   });
   const rl = kette.laenge;
   const voll = n * laenge;
   const art = rl < 0.05 ? "dunkel" : rl > 0.8 * voll ? "fast volle Helligkeit" : "nur teilweise hell";
-  return aufgabe(intro(`Der Spalt wird in ${n} gleich breite Streifen zerlegt. Zwischen den Rändern beträgt der Gangunterschied ${RAND_TEXT[rand]}, der erste Zeiger hat die Phase $${start}^{\\circ}$.`), [
+  return aufgabe(intro(`Der Spalt wird in ${n} gleich breite Streifen zerlegt. Zwischen den Rändern beträgt der Gangunterschied ${RAND_TEXT[rand]}, der erste Zeiger hat die Phase $${start}^{\\circ}$. Jeder weitere Zeiger ist gegenüber dem vorigen entgegen dem Uhrzeigersinn weitergedreht.`), [
     step("Um wie viel Grad ist jeder Zeiger gegen den vorigen gedreht?", [satz("$\\Delta\\varphi =$ ", zahlGap(delta, { unit: "°", fehler: nFehler(delta, 0, [[rand * 360, "Das ist der Unterschied von Rand zu Rand. Auf wie viele gleich breite Streifen verteilt er sich?"], [(rand * 360) / (n - 1), "Jeder Streifen bekommt den gleichen Anteil. Wie viele Streifen sind es?"]]) }))], "Eine Wellenlänge Gangunterschied bedeutet eine volle Drehung. Verteile die Drehung gleichmäßig auf die Streifen.", `$\\Delta\\varphi = \\frac{${komma(rand * 360)}^{\\circ}}{${n}} = ${komma(delta)}^{\\circ}$`),
     step(`Hänge ${n} Zeiger zu einer Kette aneinander. Jeder ist ${komma(laenge).replace("{,}", ",")} Kästchen lang.`, [{ t: "zeiger", szene, draw: { gap: "zeiger", ziele, fehler, tolWinkel: 12, tolLaenge: 0.2 } }], "Wo beginnt jeder neue Zeiger? Drehe jedes Mal um denselben Winkel weiter.", `Die Phasen sind ${zeiger.map((z) => `$${komma(z.phase)}^{\\circ}$`).join(", ")}. Jeder Zeiger beginnt an der Spitze des vorigen.`),
     step("Was bedeutet das Ende der Kette für diesen Punkt auf dem Schirm?", [wahl(rng, art, ["dunkel", "fast volle Helligkeit", "nur teilweise hell"].filter((t) => t !== art).map((text) => ({ text, grund: "Vergleiche den Abstand vom Anfang zur Spitze mit der gestreckten Kette. Wie lang ist der Gesamtzeiger?" })))], "Der Gesamtzeiger reicht vom Anfang der Kette zu ihrem Ende. Wie lang ist er?", `Der Gesamtzeiger hat die Länge ${komma(rund(rl, 2)).replace("{,}", ",")} Kästchen, gestreckt wären es ${komma(voll).replace("{,}", ",")}.`),
@@ -649,7 +664,9 @@ const braggH = (stufe: 1 | 2 | 3): Gen => (rng) => {
     h.zeilen = BRAGG_H.zeilen.slice(von, bis);
     h.gleichrangig = von === 0 ? [[0, 1]] : [];
   }
-  const roh = herleitungStufen(rng, h, stufe);
+  let roh = herleitungStufen(rng, h, stufe);
+  // gleichrangige Zeilen dürfen tauschen: auch so dürfen die Karten nicht schon richtig liegen
+  for (let i = 0; i < 20 && roh.steps.some((s) => s.content.some((c) => c.t === "sort" && sortMatches(c, c.items.map((_, k) => k)))); i++) roh = herleitungStufen(rng, h, stufe);
   const steps = [...roh.steps];
   if (stufe === 1) {
     const d = pick(rng, [201, 250, 282, 315, 330, 403]);

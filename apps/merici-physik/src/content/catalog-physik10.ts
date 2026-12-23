@@ -134,7 +134,7 @@ export const physik10: Book = {
             ["α-Zerfall mit Symbolen ergänzen", "β-Zerfall ergänzen und Zerfallsart erschließen", "Ausgangskern einer Zerfallskette bestimmen"], "Nuklidschreibweise, Zahl"),
           b("nuklidkarte-lesen", "Mit der Nuklidkarte arbeiten", "Stabilität, Zerfallsart und Halbwertszeit ablesen.",
             ["Nuklid finden, stabile und radioaktive zählen", "Ausgesandtes Teilchen und Zeit aus der Karte", "Tochternuklid aus der Karte"], "Nuklidkarte, Zahl, Auswahl"),
-          b("zerfallsreihe", "Zerfallsreihe verfolgen", "Uran-Radium-Reihe bis zum stabilen Blei.",
+          b("zerfallsreihe", "Zerfallsreihe verfolgen", "Natürliche Zerfallsreihen bis zum stabilen Blei.",
             ["Nächsten Schritt wählen", "Pfad bis zum stabilen Nuklid", "Anzahl der α- und β-Schritte zählen"], "Nuklidschreibweise, Zahl"),
           b("halbwertszeit-anteil", "Halbwertszeit und Anteil", "Nach n Halbwertszeiten ist (½)ⁿ übrig.",
             ["Nach 1, 2, 3 Halbwertszeiten", "Anzahl der Kerne oder Masse", "Zeit bis zu einem gegebenen Anteil"], "Zahl, Tabelle, Rechenschema"),

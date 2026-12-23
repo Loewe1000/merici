@@ -302,7 +302,7 @@ const nurEin = (a: number, b: number, c: number): Aufbau => ({
 });
 const offen = (text: string, r: string, e: string): Aufbau => ({
   text, muster: "buckel", r,
-  w: [gr("Die Möglichkeiten beider Spalte überlagern sich weiterhin.", "Gibt es noch zwei Möglichkeiten, die man nicht unterscheiden kann?"), gr("Die Photonen verlieren dort einen Teil ihrer Energie.", "Die Farbe des Lichts bleibt gleich. Was weiß man über den Weg?"), STOSS],
+  w: [gr("Die Möglichkeiten beider Spalte überlagern sich weiterhin.", "Gibt es noch zwei Möglichkeiten, die man nicht unterscheiden kann?"), gr("Die Photonen geben dort einen Teil ihrer Energie ab.", "Die Farbe des Lichts bleibt gleich. Was weiß man über den Weg?"), STOSS],
   e,
 });
 const WEG_AUFBAUTEN: Aufbau[] = [
@@ -412,7 +412,7 @@ const mzAufbau3: Gen = (rng) => {
   const szene: ZeigerSzene = { radius: 7, skala: 30, snap: 0.25, snapWinkel: 15, pfeile: [{ name: "Z_1", von: [0, 0], dx: L, dy: 0, farbe: 1 }, { name: "Z_2", von: [L, 0], dx: z2[0], dy: z2[1], farbe: 2 }] };
   return aufgabe(intro(`Ohne Phasenschieber kommen bei gleich langen Wegen alle Photonen in Detektor D₁ an. Der Phasenschieber dreht den Zeiger eines Weges um ${phi}°.`), [
     step("Zeichne für D₁ den resultierenden Zeiger. Die beiden Zeiger sind je 3 Kästchen lang und schon aneinandergehängt.", [{ t: "zeiger", szene, draw: { gap: "zeiger", ziele: [{ name: "R", von: [0, 0], dx: rund(kette.resultierend[0], 4), dy: rund(kette.resultierend[1], 4), fest: true }], tolWinkel: 8, tolLaenge: 0.1 } }], "Wo beginnt der erste Zeiger und wo endet die Spitze des zweiten?", "Der resultierende Zeiger führt vom Anfang des ersten zur Spitze des zweiten Zeigers."),
-    step(`Die Länge zum Quadrat, verglichen mit 6 Kästchen zum Quadrat, ist die Wahrscheinlichkeit für D₁. Von ${N} Photonen: Wie viele erwartest du je Detektor?`, [satz("$N_1 =$ ", zahlGap(n1, { tolerance: 0.02 * N, ...(Math.abs(N * Math.sqrt(p1) - n1) > 0.05 * N ? { fehler: [{ wert: Math.round(N * Math.sqrt(p1)), frage: "Du hast die Länge verglichen. Was muss mit der Länge noch passieren?" }] } : {}) })), satz("$N_2 =$ ", zahlGap(N - n1, { tolerance: 0.02 * N }))], "Zuerst die Länge des resultierenden Zeigers durch 6 teilen, dann quadrieren. Kein Photon geht verloren.", `$P_1 = \\cos^2\\left(\\frac{${phi}^{\\circ}}{2}\\right) = ${komma(p1)}$, also $N_1 = ${n1}$ und $N_2 = ${N - n1}$.`),
+    step(`Die Länge zum Quadrat, verglichen mit 6 Kästchen zum Quadrat, ist die Wahrscheinlichkeit für D₁. Von ${N} Photonen: Wie viele erwartest du je Detektor?`, [satz("$N_1 =$ ", zahlGap(n1, { tolerance: 0.02 * N, ...(Math.abs(N * Math.sqrt(p1) - n1) > 0.05 * N ? { fehler: [{ wert: Math.round(N * Math.sqrt(p1)), frage: "Du hast die Länge verglichen. Was muss mit der Länge noch passieren?" }] } : {}) })), satz("$N_2 =$ ", zahlGap(N - n1, { tolerance: 0.02 * N }))], "Zuerst die Länge des resultierenden Zeigers durch 6 teilen, dann quadrieren. Jedes Photon kommt in einem der beiden Detektoren an.", `$P_1 = \\cos^2\\left(\\frac{${phi}^{\\circ}}{2}\\right) = ${komma(p1)}$, also $N_1 = ${n1}$ und $N_2 = ${N - n1}$.`),
   ]);
 };
 
@@ -446,7 +446,7 @@ const mzDeutung1: Gen = (rng) => {
   while (new Set(faelle.map((f) => f.folge)).size < 2) faelle = pickN(rng, MZ_FAELLE, 3);
   const optionen = [ABHAENGIG, HAELFTE, VIERTEL, EINER];
   return aufgabe(intro("Du veränderst den Aufbau eines Mach-Zehnder-Interferometers auf verschiedene Weise. Wähle jeweils, was die Detektoren zählen."), faelle.map((f) =>
-    step(f.text, [satz("", selectGap(rng, f.folge, optionen.filter((o) => o !== f.folge).map((o) => gr(o, folgeGrund(o, f.folge)))))], "Überlege, ob der Weg eines Photons feststellbar ist und ob Photonen verloren gehen.", f.grund)));
+    step(f.text, [satz("", selectGap(rng, f.folge, optionen.filter((o) => o !== f.folge).map((o) => gr(o, folgeGrund(o, f.folge)))))], "Überlege, ob der Weg eines Photons feststellbar ist und ob alle Photonen an den Detektoren ankommen.", f.grund)));
 };
 
 const mzDeutung2: Gen = (rng) => {
@@ -460,7 +460,7 @@ const mzDeutung2: Gen = (rng) => {
       [["ohne zweiten Strahlteiler"], [zahlGap(N / 2, { tolerance: t })], [zahlGap(N / 2, { tolerance: t })]],
     ], true)], "Wie viele Zeiger erreichen jeden Detektor mit und ohne zweiten Strahlteiler?", `Mit: $N_1 = ${n1}$, $N_2 = ${N - n1}$. Ohne: je $${N / 2}$, unabhängig von der Phase.`),
     step("Warum ändert sich ohne den zweiten Strahlteiler nichts, wenn du die Phase verstellst?", [wahl(rng, "Zu jedem Detektor führt dann nur ein Weg.", [
-      gr("Die Photonen verlieren unterwegs ihre Phase.", "Die Phase bleibt, aber womit wird sie verglichen?"),
+      gr("Die Photonen haben unterwegs keine Phase mehr.", "Die Phase bleibt, aber womit wird sie verglichen?"),
       gr("Der Phasenschieber wirkt dann nicht mehr.", "Er dreht den Zeiger wie vorher. Womit wird dieser Zeiger dann noch addiert?"),
       gr("Ohne Strahlteiler gibt es keine Photonen mehr.", "Die Photonen kommen weiter an. Wie viele Wege führen zu einem Detektor?"),
     ])], "Womit wird der gedrehte Zeiger am Detektor noch verglichen?", "Zu jedem Detektor gehört nur ein Zeiger. Seine Länge ändert sich beim Drehen nicht."),
@@ -702,7 +702,7 @@ const unb2: Gen = (rng) => {
   const [lambda, D, b, x1] = pick(rng, SPALTE);
   const p = H / (lambda * 1e-9);
   const dp = rund((p * x1 * 1e-3) / D, 3);
-  const xMax = Math.ceil((1.5 * x1) / 5) * 5;
+  const xMax = Math.min(20, Math.ceil((1.5 * x1) / 5) * 5);
   const bild: Content = { t: "coord", xMin: -xMax, xMax, yMin: 0, yMax: 1.2, xStep: 1, xLabelEvery: 2, yStep: 0.1, yNumbers: false, xLabel: "Ort in mm", yLabel: "Anzahl", graphs: [{ fn: `(sin(pi*x/${x1}+0.00001)/(pi*x/${x1}+0.00001))^2`, domain: [-xMax, xMax] }] };
   // nur Faktoren, bei denen die neue Spaltbreite in ganzen Mikrometern aufgeht
   const faktor = pick(rng, [2, 3, 4, 5].filter((f) => Number.isInteger(Math.round(b * 1000) / f)));

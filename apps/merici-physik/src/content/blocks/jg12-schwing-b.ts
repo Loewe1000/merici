@@ -1,6 +1,7 @@
 // Jahrgang 12, Kapitel 4 „Schwingungen“, Abschnitte 4.3 bis 4.6: gedämpfte Schwingung und Schrittverfahren, Fadenpendel,
 // Resonanz und elektromagnetischer Schwingkreis (Block-IDs schwing-*, Katalog catalog-physik12-k4.ts).
 import type { BlockDef, Content, Rng, SketchItem, Step } from "../types";
+import { sortMatches } from "../check";
 import { achsenName } from "../physik/diagramm";
 import { messreihe } from "../physik/messreihe";
 import { intro, selectGap, step, tabelle, texZahl, wahl, zahlGap, zahlText, zuordnen, type Falsch } from "../physik/formatkit";
@@ -95,7 +96,7 @@ const EINSATZ: { text: string; fall: Fall; warum: string }[] = [
   { text: "Die Waage im Labor soll das Ergebnis sofort anzeigen und nicht hin und her schwingen.", fall: "grenz", warum: "Schnell und ohne Überschwingen: Das leistet der aperiodische Grenzfall." },
   { text: "Eine Stimmgabel soll nach dem Anschlagen noch lange hörbar klingen.", fall: "schwach", warum: "Nur bei schwacher Dämpfung schwingt sie sehr oft, bevor die Amplitude klein ist." },
   { text: "Eine Kirchenglocke soll nach dem Anschlag lange nachklingen.", fall: "schwach", warum: "Lange Nachklingzeit heißt viele Schwingungen mit langsam abnehmender Amplitude." },
-  { text: "Das Pendel einer Standuhr soll möglichst viele Schwingungen ausführen und nur wenig Antrieb brauchen.", fall: "schwach", warum: "Bei schwacher Dämpfung verliert das Pendel je Schwingung nur wenig Energie an die Umgebung." },
+  { text: "Das Pendel einer Standuhr soll möglichst viele Schwingungen ausführen und nur wenig Antrieb brauchen.", fall: "schwach", warum: "Bei schwacher Dämpfung gibt das Pendel je Schwingung nur wenig Energie an die Umgebung ab." },
   { text: "Eine Gitarrensaite soll nach dem Zupfen mehrere Sekunden lang klingen.", fall: "schwach", warum: "Nur eine schwach gedämpfte Saite schwingt lange genug." },
 ];
 
@@ -196,8 +197,8 @@ const daempfungL3: Gen = (rng) => {
     intro: [...intro("Ein gedämpftes Federpendel wird am Sensor aufgezeichnet. Die gestrichelte Hüllkurve folgt $A(t) = A_0 \\cdot e^{-\\delta \\cdot t}$."), bild],
     steps: [
       step(`Lies die Amplitude am Anfang und nach ${de(t1)} s ab.`, [
-        { t: "text", parts: ["$A(0) =$ ", zahlGap(A0, { tolerance: 0.4, unit: "cm" })] },
-        { t: "text", parts: [`$A(${t1}\\,\\mathsf{s}) =$ `, zahlGap(A1, { tolerance: 0.4, unit: "cm" })] },
+        { t: "text", parts: ["$A(0) =$ ", zahlGap(A0, { tolerance: 0.1, decimal: true, unit: "cm" })] },
+        { t: "text", parts: [`$A(${t1}\\,\\mathsf{s}) =$ `, zahlGap(A1, { tolerance: 0.1, decimal: true, unit: "cm" })] },
       ], "Die Hüllkurve gibt die Amplitude an. Lies die Höhe an den beiden Zeiten ab.",
         `$A(0) = ${A0}\\,\\mathsf{cm}$ und $A(${t1}\\,\\mathsf{s}) = ${A1}\\,\\mathsf{cm}$.`),
       step("Berechne die Abklingkonstante $\\delta$.", [groesse(d, "1/s", "$\\delta =$", ["1/s", "s", "cm/s"], [
@@ -210,9 +211,9 @@ const daempfungL3: Gen = (rng) => {
       step("Welches $t$-$v$-Diagramm gehört zu dieser Schwingung?", [bildwahl(rng, v(`-${f6(v0)}*exp(-${f6(d)}*x)*sin(${f6(w)}*x)`), [
         { karte: v(`-${f6(v0)}*sin(${f6(w)}*x)`), grund: "Hier bleibt die Geschwindigkeit gleich groß. Was passiert bei der gedämpften Schwingung mit den größten Geschwindigkeiten?" },
         { karte: v(`${f6(v0)}*exp(-${f6(d)}*x)*cos(${f6(w)}*x)`), grund: "Zur Zeit null ruht der Körper am Umkehrpunkt. Welchen Wert hat die Geschwindigkeit dort?" },
-        { karte: v(`-${f6(v0 / 2)}*(1+exp(-${f6(d)}*x))*sin(${f6(w)}*x)+0*x`), grund: "Die Geschwindigkeit nimmt mit demselben Faktor ab wie die Auslenkung. Geht sie hier gegen null?" },
+        { karte: v(`-${f6(v0 / 2)}*(1+exp(-${f6(d)}*x))*sin(${f6(w)}*x)+0*x`), grund: "Die Geschwindigkeit nimmt mit demselben Faktor ab wie die Auslenkung. Geht sie hier gegen 0?" },
       ])],
-        "Wo ist die Geschwindigkeit null, und was passiert mit ihren Höchstwerten?",
+        "Wo ist die Geschwindigkeit 0, und was passiert mit ihren Höchstwerten?",
         "Am Umkehrpunkt ist $v = 0$, und die Höchstwerte von $v$ nehmen mit derselben Abklingkonstanten ab wie die Amplitude."),
     ],
   };
@@ -551,7 +552,7 @@ const fadenL3: Gen = (rng) => {
       falsch: [
         { text: "Sie wird größer, weil die Gewichtskraft größer ist.", grund: "Auch die Trägheit wächst. Steht $m$ in der Formel für $T$?" },
         { text: "Sie wird kleiner, weil der Körper träger ist.", grund: "Auch die Rückstellkraft wächst. Steht $m$ in der Formel für $T$?" },
-        { text: "Sie wird null, weil der Körper kaum noch schwingt.", grund: "Ein schweres Pendel schwingt genauso. Welche Größen bestimmen $T$?" },
+        { text: "Sie fällt auf 0, weil der Körper kaum noch schwingt.", grund: "Ein schweres Pendel schwingt genauso. Welche Größen bestimmen $T$?" },
       ],
     },
   ][art]!;
@@ -673,7 +674,8 @@ const fadenFederL2: Gen = (rng) => {
   ];
   const sortierung = (() => {
     let c = ordne(rng, zeilen, [[0, 1]]);
-    for (let i = 0; i < 20 && c.answer.every((a, k) => a === k); i++) c = ordne(rng, zeilen, [[0, 1]]);
+    // auch vertauschte gleichrangige Zeilen dürfen nicht schon als Lösung daliegen
+    for (let i = 0; i < 20 && sortMatches(c, c.items.map((_, k) => k)); i++) c = ordne(rng, zeilen, [[0, 1]]);
     return c;
   })();
   const T = rund(tPendel(l), 3);
@@ -811,7 +813,7 @@ const resoL1: Gen = (rng) => {
         q: `Der Motor läuft nun mit ${sg(fern, "Hz", "f")}. Was passiert?`, r: "Die Amplitude ist sehr groß, der Takt passt zur Eigenfrequenz.",
         w: [
           ["Die Amplitude ist klein, der Takt passt nicht.", "Lies in der Kurve den Wert bei dieser Frequenz ab. Liegt er hoch oder tief?"],
-          ["Die Amplitude ist null, weil Motor und System sich aufheben.", "Die Kurve liegt nirgends bei null. Lies den Wert bei dieser Frequenz ab."],
+          ["Die Amplitude ist 0, weil Motor und System sich aufheben.", "Die Kurve liegt nirgends bei 0. Lies den Wert bei dieser Frequenz ab."],
           ["Die Amplitude ist so groß wie bei jeder anderen Frequenz.", "Die Kurve ist nicht waagerecht. Lies den Wert bei dieser Frequenz ab."],
         ],
         hint: "Lies in der Kurve den Wert bei dieser Frequenz ab und vergleiche mit der Spitze.",
@@ -820,7 +822,7 @@ const resoL1: Gen = (rng) => {
         q: `Der Motor läuft nun mit ${sg(fern, "Hz", "f")}. Was passiert?`, r: "Die Amplitude ist klein, der Takt passt nicht.",
         w: [
           [`Die Amplitude ist am größten, weil sich der Motor ${fern > f0 ? "schneller" : "langsamer"} dreht.`, "Schau auf die Kurve: Wo ist sie am höchsten?"],
-          ["Die Amplitude ist null, weil das System gar nicht mitschwingt.", "Die Kurve liegt auch abseits der Spitze über null."],
+          ["Die Amplitude ist 0, weil das System gar nicht mitschwingt.", "Die Kurve liegt auch abseits der Spitze über 0."],
           ["Die Amplitude bleibt gleich groß, weil derselbe Motor anregt.", "Die Kurve ist nicht waagerecht. Lies den Wert bei dieser Frequenz ab."],
         ],
         hint: "Lies in der Kurve den Wert bei dieser Frequenz ab und vergleiche mit der Spitze.",
@@ -881,8 +883,8 @@ const resoL2: Gen = (rng) => {
           q: "Der Motor läuft mit der doppelten Eigenfrequenz. Wie stark wirkt sich die Dämpfung dort aus?", r: "Kaum, die drei Kurven liegen dort fast aufeinander.",
           w: [
             ["Sehr stark, die Kurven liegen dort weit auseinander.", "Vergleiche die drei Kurven am rechten Rand."],
-            ["Nur die stark gedämpfte Kurve geht dort auf null.", "Liegt eine Kurve am rechten Rand wirklich auf der Achse?"],
-            ["Die schwach gedämpfte Kurve ist dort am höchsten, wie in der Spitze.", "Lies den Abstand der Kurven am rechten Rand ab. Ist er so groß wie an der Spitze?"],
+            ["Nur die stark gedämpfte Kurve geht dort auf 0.", "Liegt eine Kurve am rechten Rand wirklich auf der Achse?"],
+            ["Die schwach gedämpfte Kurve steigt dort noch einmal so hoch wie in der Spitze.", "Lies am rechten Rand die Höhe dieser Kurve ab und vergleiche mit ihrer Spitze."],
           ],
           hint: "Sieh dir den rechten Rand des Diagramms an.", erkl: "Weit über der Eigenfrequenz hat die Dämpfung kaum noch Einfluss.",
         },
@@ -973,20 +975,65 @@ const anwL1: Gen = (rng) => {
   };
 };
 
+/** Eigenfrequenz je Beispiel (Reihenfolge wie BEISPIELE), Größenordnung passend zum Gegenstand */
+const EIGENFREQUENZ: [number[], string][] = [
+  [[2], "Hz"], [[600, 800], "Hz"], [[100, 200], "Hz"], [[0.4, 0.5], "Hz"], [[4, 5], "Hz"], [[90, 100], "MHz"], [[30, 40], "Hz"],
+  [[0.4, 0.5], "Hz"], [[2, 3], "Hz"], [[20, 30], "Hz"], [[440], "Hz"], [[64], "MHz"], [[30, 50], "Hz"],
+];
+
+/** Die Situation ohne Aussage darüber, wie stark etwas schwingt (Reihenfolge wie BEISPIELE) */
+const LAGE = [
+  "Eine Fußgängerbrücke unter vielen Schritten",
+  "Ein Weinglas neben einem lauten Ton",
+  "Ein Gitarrenkorpus unter den gezupften Saiten",
+  "Eine Schaukel mit einem Helfer, der regelmäßig drückt",
+  "Eine Waschmaschine beim Schleudern",
+  "Ein Schwingkreis im Radio bei der Welle des gewünschten Senders",
+  "Ein Rückspiegel am laufenden Motor",
+  "Ein Hochhaus bei einem Erdbeben",
+  "Ein Sprungbrett, auf dem eine Springerin wippt",
+  "Eine Fensterscheibe neben einem Dieselmotor",
+  "Ein Holzkasten unter einer Stimmgabel",
+  "Atomkerne im Tomografen unter Radiowellen",
+  "Ein Abdeckblech neben einem Elektromotor",
+];
+
+const TUN = {
+  lassen: "So lassen.",
+  angleichen: "Die Frequenzen angleichen.",
+  trennen: "Die Frequenzen auseinanderbringen.",
+} as const;
+type Tun = keyof typeof TUN;
+
 const anwL2: Gen = (rng) => {
   const jaListe = pickN(rng, BEISPIELE.filter((x) => x.ja), 2);
-  const neinListe = pickN(rng, BEISPIELE.filter((x) => !x.ja), 3);
-  const b = shuffled(rng, [...jaListe, ...neinListe]);
+  const neinListe = pickN(rng, BEISPIELE.filter((x) => !x.ja), 2);
+  // je Wunsch ein Beispiel mit passenden und eines mit weit auseinanderliegenden Frequenzen
+  const lagen = [...shuffled(rng, [true, false]), ...shuffled(rng, [true, false])];
+  const zeilen = shuffled(rng, [...jaListe, ...neinListe].map((x, i) => {
+    const [werte, einheit] = EIGENFREQUENZ[BEISPIELE.indexOf(x)]!;
+    const f0 = pick(rng, werte), nah = lagen[i]!;
+    const f = rund(nah ? f0 : f0 * pick(rng, [0.4, 2.5]), 3);
+    const tun: Tun = x.ja === nah ? "lassen" : x.ja ? "angleichen" : "trennen";
+    return { x, f, f0, einheit, nah, tun };
+  }));
+  const grundTun = (z: (typeof zeilen)[number]) => (w: Tun) => ({
+    text: TUN[w],
+    grund: w === "lassen" ? "Vergleiche die beiden Frequenzen. Ist der Ausschlag damit so, wie du ihn hier haben willst?"
+      : z.tun === "lassen" ? "Prüfe zuerst, ob hier überhaupt etwas stört oder fehlt. Vergleiche Wunsch und Frequenzen."
+        : "Willst du hier große oder kleine Ausschläge? Bei welcher Lage der Frequenzen bekommst du das?",
+  });
   return {
-    intro: intro("Resonanz ist manchmal erwünscht und manchmal eine Gefahr."),
+    intro: intro("Resonanz ist manchmal erwünscht und manchmal eine Gefahr. Die Anregung hat die Frequenz $f$, das angeregte System die Eigenfrequenz $f_0$."),
     steps: [
-      step("Entscheide bei jedem Beispiel, ob die Resonanz erwünscht ist und wie Erreger- und Eigenfrequenz dann liegen sollen.", [tabelle(["Beobachtung", "Die Resonanz ist …", "Die Frequenzen sollen …"], b.map((x) => [
-        [x.system],
-        [selectGap(rng, x.ja ? "erwünscht" : "unerwünscht", [{ text: x.ja ? "unerwünscht" : "erwünscht", grund: "Überlege, was die großen Ausschläge in diesem Fall bewirken: Nutzen oder Schaden?" }])],
-        [selectGap(rng, x.ja ? "nahe beieinander liegen" : "weit auseinander liegen", [{ text: x.ja ? "weit auseinander liegen" : "nahe beieinander liegen", grund: "Willst du hier große oder kleine Ausschläge? Wann liefert die Resonanzkurve das?" }])],
+      step("Entscheide bei jedem Beispiel, ob die Resonanz erwünscht ist und was zu tun ist.", [tabelle(["Situation", "Frequenzen", "Die Resonanz ist …", "Was ist zu tun?"], zeilen.map((z) => [
+        [LAGE[BEISPIELE.indexOf(z.x)]!],
+        [`${sg(z.f, z.einheit, "f")}, ${sg(z.f0, z.einheit, "f_0")}`],
+        [selectGap(rng, z.x.ja ? "erwünscht" : "unerwünscht", [{ text: z.x.ja ? "unerwünscht" : "erwünscht", grund: "Überlege, was die großen Ausschläge in diesem Fall bewirken: Nutzen oder Schaden?" }])],
+        [selectGap(rng, TUN[z.tun], (Object.keys(TUN) as Tun[]).filter((w) => w !== z.tun).map(grundTun(z)))],
       ]), true)],
-        "Frage bei jedem Beispiel zuerst: Nutzen oder Schaden? Überlege dann, bei welchem Abstand der Frequenzen die Amplitude groß ist.",
-        b.map((x) => `${x.system} ${x.ja ? "Erwünscht, die Frequenzen sollen nahe beieinander liegen" : "Unerwünscht, die Frequenzen sollen weit auseinander liegen"}: ${x.warum}`).join(" ")),
+        "Frage zuerst: Nutzen oder Schaden? Prüfe dann, ob $f$ nahe bei $f_0$ liegt. Nur dann wird der Ausschlag groß.",
+        zeilen.map((z) => `${LAGE[BEISPIELE.indexOf(z.x)]}: ${z.x.ja ? "erwünscht" : "unerwünscht"}, $f$ liegt ${z.nah ? "bei $f_0$" : "weit weg von $f_0$"}. ${TUN[z.tun]}`).join("\n")),
     ],
   };
 };
@@ -1016,7 +1063,7 @@ const HOEHER_HILFT: Vorrat[] = [
     w: [
       ["Gleich groß, weil sich die Anregung nicht geändert hat.", "Am System hat sich etwas geändert. Wo liegt die Spitze jetzt?"],
       ["Größer, weil ein steiferes System besser mitschwingt.", "Wo liegt nach der Versteifung die Spitze der Resonanzkurve?"],
-      ["Genau null, weil die Resonanz verschwunden ist.", "Auch abseits der Spitze liegt die Resonanzkurve über null."],
+      ["Genau 0, weil die Resonanz verschwunden ist.", "Auch abseits der Spitze liegt die Resonanzkurve über 0."],
     ],
     hint: "Zeichne dir die Resonanzkurve vor und nach der Versteifung.",
     erkl: "Die Spitze wandert zu höheren Frequenzen. Bei der alten Anregungsfrequenz ist die Amplitude deutlich kleiner.",
@@ -1041,7 +1088,7 @@ const MASSNAHMEN: Massnahme[] = [
       hint: "Wann wird eine Anregung nur schwach weitergegeben?", erkl: "Liegt die Eigenfrequenz der Lagerung weit unter der Anregung, gelangt nur wenig auf den Boden." } },
   { s: "Ein Stromkabel schwingt stark im Wind.", f: [2, 4, 5], takt: "zeit", mittel: "Dämpfer anbringen.", falsch: [["Das Kabel lockerer spannen und nichts weiter tun.", "Das verschiebt die Frequenz nur. Was nimmt die Energie auf?"], ["Das Kabel dünner machen.", "Ein dünnes Kabel wird leichter in Schwingung versetzt."]], grund: "Die Dämpfer nehmen Schwingungsenergie auf und senken die Spitze.",
     folge: { q: "Was geschieht im Dämpfer mit der Schwingungsenergie?", r: "Sie wird in innere Energie umgewandelt.",
-      w: [["Sie wird vernichtet.", "Energie geht nie verloren. In welche Form geht sie über?"], ["Sie wird gespeichert und später an das Kabel zurückgegeben.", "Dann würde das Kabel weiter schwingen. In welche Form geht die Energie über?"], ["Sie wird in Strom im Kabel umgewandelt.", "Der Dämpfer ist ein mechanisches Bauteil. Was wird dabei warm?"]],
+      w: [["Sie wird vernichtet.", "Energie wird nicht vernichtet. In welche Form wird sie umgewandelt?"], ["Sie wird gespeichert und später an das Kabel zurückgegeben.", "Dann würde das Kabel weiter schwingen. In welche Form geht die Energie über?"], ["Sie wird in Strom im Kabel umgewandelt.", "Der Dämpfer ist ein mechanisches Bauteil. Was wird dabei warm?"]],
       hint: "Denk an Reibung.", erkl: "Durch Reibung im Dämpfer wird die Schwingungsenergie zu innerer Energie." } },
   { s: "Ein Schornstein schwingt bei Wind.", f: [0.5, 0.8, 1], takt: "zeit", mittel: "Gedämpftes Gewicht anbringen.", falsch: [["Den Schornstein so hoch wie möglich bauen.", "Ein höherer Schornstein hat eine niedrigere Eigenfrequenz und wird leichter angeregt."], ["Ein starres Gewicht ohne Dämpfer anbringen.", "Ohne Dämpfung wird die Energie nicht entzogen."]], grund: "Das gedämpfte Gewicht entzieht der Schwingung Energie.",
     folge: { q: "Wie ändert sich die Resonanzkurve durch den Dämpfer?", r: "Die Spitze wird niedriger und breiter.",
@@ -1170,11 +1217,11 @@ const aufbauL2: Gen = (rng) => {
       step("Ordne die Zustände in der Reihenfolge einer Schwingung. Beginne mit dem Zustand zur Zeit $t = 0$.", [{ ...sort, direction: "in zeitlicher Reihenfolge" }],
         "Der volle Kondensator entlädt sich. Die Spule hält den Strom in Gang und lädt ihn umgekehrt.",
         folge.join("\n")),
-      step("Die Kurven zeigen die Energie im Kondensator und in der Spule. Welche Kurve ist die elektrische Energie?", [bild, wahl(rng, `Kurve ${nrEl}`, [{ text: `Kurve ${nrEl === "1" ? "2" : "1"}`, grund: "Wie viel Energie hat der Kondensator zur Zeit null, wenn du den Anfangszustand liest?" }, { text: "Das lässt sich nicht entscheiden.", grund: "Vergleiche die Werte beider Kurven zur Zeit null mit dem Anfangszustand." }])],
-        "Lies den Anfangszustand im Text und schau, welche Kurve zur Zeit null dazu passt.",
-        `Kurve ${nrEl} passt: Zur Zeit null ist der Kondensator ${geladenBeiNull ? "voll, also ist seine Energie am größten" : "leer, also ist seine Energie null"}.`),
+      step("Die Kurven zeigen die Energie im Kondensator und in der Spule. Welche Kurve ist die elektrische Energie?", [bild, wahl(rng, `Kurve ${nrEl}`, [{ text: `Kurve ${nrEl === "1" ? "2" : "1"}`, grund: "Wie viel Energie hat der Kondensator zur Zeit 0, wenn du den Anfangszustand liest?" }, { text: "Das lässt sich nicht entscheiden.", grund: "Vergleiche die Werte beider Kurven zur Zeit 0 mit dem Anfangszustand." }])],
+        "Lies den Anfangszustand im Text und schau, welche Kurve zur Zeit 0 dazu passt.",
+        `Kurve ${nrEl} passt: Zur Zeit 0 ist der Kondensator ${geladenBeiNull ? "voll, also ist seine Energie am größten" : "leer, also ist seine Energie 0"}.`),
       step("Wann nach $t = 0$ ist die gesamte Energie zum ersten Mal im Magnetfeld der Spule?", [{ t: "text", parts: ["$t =$ ", zahlGap(glatt(erst), { tolerance: T / 32, unit: "ms", decimal: true })] }],
-        "Gesucht ist der erste Zeitpunkt nach null, an dem die elektrische Energie null ist.",
+        "Gesucht ist der erste Zeitpunkt nach 0, an dem die elektrische Energie 0 ist.",
         `Die Energie im Magnetfeld ist zuerst bei ${de(erst)} ms am größten. Dort ist die elektrische Energie null.`),
     ],
   };
@@ -1435,7 +1482,7 @@ const messungL3: Gen = (rng) => {
       ], "Suche die Frequenz auf der waagerechten Achse und die Stromstärke auf der senkrechten.", setz.map((i, k) => `${"PQR"[k]} (${de(fs[i]!)} | ${de(Us[i]!)})`).join(", ")),
       step("Durch alle Messpunkte ist nun die Resonanzkurve gelegt. Bestimme die Resonanzfrequenz $f_0$.", [
         diagramm(achsen, { xMin: fs[0]! - schritt, graphs: [{ fn: `${peakU}/sqrt(1+(${Q}*(x/${f0}-${f0}/x))^2)` }], dots: fs.map((f, i) => [f, Us[i]!] as [number, number]) }),
-        { t: "text", parts: ["$f_0 =$ ", zahlGap(f0, { tolerance: schritt / 2, unit: "Hz" })] }],
+        { t: "text", parts: ["$f_0 =$ ", zahlGap(f0, { tolerance: f0 * 0.02, unit: "Hz" })] }],
         "Die Resonanzfrequenz liegt dort, wo die Kurve am höchsten ist.", `Das Maximum liegt bei ${de(f0)} Hz.`),
       step("Berechne die Induktivität $L$ der Spule.", [groesse(L, "mH", "$L =$", ["mH", "H", "µH", "nF"], [
         { value: L * 4 * Math.PI ** 2, message: "Der Faktor $4\\pi^{2}$ steht im Nenner." },
@@ -1533,8 +1580,7 @@ const resoKreisL1: Gen = (rng) => {
 };
 
 const resoKreisL2: Gen = (rng) => {
-  const f1 = pick(rng, [1000, 1200, 1500]);
-  const f2 = f1 === 1500 ? 2500 : f1 * 2;
+  const [f1, f2] = pick(rng, [[1000, 2000], [1500, 3000], [1000, 3000], [1000, 1500], [2000, 3000]] as const);
   const art = pick(rng, ["C", "R"] as const);
   const peak = pick(rng, [8, 10, 12]);
   const g1 = art === "R" ? f1 : f2;
@@ -1549,7 +1595,7 @@ const resoKreisL2: Gen = (rng) => {
   const kurveA = { f0: g1, Q: Q1, h: h1 }, kurveB = { f0: g2, Q: Q2, h: h2 };
   const [k1, k2] = tausch ? [kurveB, kurveA] : [kurveA, kurveB];
   const xMax = Math.ceil((Math.max(g1, g2) * 1.6) / 500) * 500;
-  const bild = kurven({ x: ["f", "Hz"], y: ["I", "mA"], xMax, xStep: xMax / 10 < 250 ? 250 : 500, xEvery: xMax > 3000 ? 1000 : 500, yMax: peak + 2, yStep: 1, yEvery: 2 },
+  const bild = kurven({ x: ["f", "Hz"], y: ["I", "mA"], xMax, xStep: 500, xEvery: xMax > 3000 ? 1000 : 500, yMax: peak + 2, yStep: 1, yEvery: 2 },
      [{ fn: fn(k1.f0, k1.Q, k1.h), color: "coral" }, { fn: fn(k2.f0, k2.Q, k2.h), color: "blue" }]);
   Object.assign(bild, { points: [k1, k2].map((k, i) => ({ at: [k.f0, k.h] as [number, number], label: String(i + 1), place: (k.f0 <= Math.min(k1.f0, k2.f0) && i === 0) || k.f0 < Math.max(k1.f0, k2.f0) ? "nw" as const : "ne" as const })) });
   const nr = between(rng, 1, 2);
@@ -1559,7 +1605,7 @@ const resoKreisL2: Gen = (rng) => {
   return {
     intro: [...intro(`Zwei Resonanzkurven der Stromamplitude $I$ wurden mit derselben Spule aufgenommen. Die Messreihen unterscheiden sich nur ${art === "R" ? "im Widerstand $R$ des Kreises" : "in der Kapazität $C$"}.`), bild],
     steps: [
-      step(`Lies die Resonanzfrequenz von Kurve ${nr} ab.`, [{ t: "text", parts: ["$f_0 =$ ", zahlGap(gefragt.f0, { tolerance: xMax / 20, unit: "Hz" })] }],
+      step(`Lies die Resonanzfrequenz von Kurve ${nr} ab.`, [{ t: "text", parts: ["$f_0 =$ ", zahlGap(gefragt.f0, { tolerance: 50, unit: "Hz" })] }],
         "Die Resonanzfrequenz liegt unter dem höchsten Punkt der Kurve.", `Kurve ${nr} hat ihr Maximum bei ${de(gefragt.f0)} Hz.`),
       frage(rng, art === "R" ? "Welche Kurve gehört zum größeren Widerstand?" : "Welche Kurve gehört zur größeren Kapazität?", `Kurve ${frageNr}`,
         [

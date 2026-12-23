@@ -754,7 +754,7 @@ function energieeinheitenPruefen(level: Level, rng: Rng): Gen {
 }
 
 const ENERGIE_SCHAETZEN_POOL = [
-  { frage: "Wie viel Energie steckt ungefähr in einem Schokoriegel?", wert: 2, einheit: "MJ", vergleich: "Ein Schokoriegel hat etwa 500 kcal, das sind etwa 2 MJ chemische Energie." },
+  { frage: "Wie viel Energie steckt ungefähr in einer Tafel Schokolade (100 g)?", wert: 2, einheit: "MJ", vergleich: "Eine Tafel Schokolade (100 g) hat etwa 500 kcal, das sind etwa 2 MJ chemische Energie." },
   { frage: "Wie viel Bewegungsenergie hat ein Auto bei 100 km/h ungefähr?", wert: 400, einheit: "kJ", vergleich: "Ein 1200-kg-Auto bei 100 km/h besitzt etwa 400 kJ Bewegungsenergie." },
   { frage: "Wie viel elektrische Energie bezieht ein Vier-Personen-Haushalt an einem Tag ungefähr?", wert: 10, einheit: "kWh", vergleich: "Ein durchschnittlicher Haushalt bezieht etwa 10 kWh elektrische Energie am Tag." },
   { frage: "Wie viel Höhenenergie hat ein Mensch (60 kg) auf einem 10-m-Sprungturm ungefähr?", wert: 6, einheit: "kJ", vergleich: "Ein 60-kg-Mensch auf 10 m hat etwa 6 kJ Höhenenergie." },
@@ -765,7 +765,7 @@ const ENERGIE_SCHAETZEN_POOL = [
   { frage: "Wie viel Bewegungsenergie hat ein gehender Mensch (70 kg, ca. 5 km/h)?", wert: 70, einheit: "J", vergleich: "Ein 70-kg-Fußgänger bei 1,4 m/s hat rund 70 J Bewegungsenergie." },
   { frage: "Wie viel Bewegungsenergie besitzt ein Radfahrer mit Rad (80 kg) bei 20 km/h?", wert: 1200, einheit: "J", vergleich: "Bei ca. 5,6 m/s besitzt das System etwa 1200 J Bewegungsenergie." },
   { frage: "Wie viel Energie wird benötigt, um eine 10-kg-Kiste auf ein 1 m hohes Podest zu heben?", wert: 100, einheit: "J", vergleich: "Hubenergie: 10 kg · 10 N/kg · 1 m = 100 J." },
-  { frage: "Wie viel Energie liefert das vollständige Abbrennen eines Teelichts ungefähr?", wert: 120, einheit: "kJ", vergleich: "Ein Teelicht aus ca. 15 g Wachs liefert rund 120 kJ thermische Energie." },
+  { frage: "Wie viel Energie liefert das vollständige Abbrennen eines Teelichts ungefähr?", wert: 600, einheit: "kJ", vergleich: "Ein Teelicht aus ca. 15 g Wachs liefert rund 600 kJ thermische Energie." },
   { frage: "Wie viel elektrische Energie benötigt eine Waschmaschine für einen 60-Grad-Waschgang?", wert: 1, einheit: "kWh", vergleich: "Ein moderner 60-Grad-Waschgang benötigt rund 1 kWh Energie." },
   { frage: "Wie viel Bewegungsenergie besitzt ein voll besetzter ICE (400 t) bei 250 km/h Reisegeschwindigkeit ungefähr?", wert: 1000, einheit: "MJ", vergleich: "Ein 400-Tonnen-Zug bei knapp 70 m/s besitzt etwa 1000 MJ (1 GJ) Bewegungsenergie." },
   { frage: "Wie viel Höhenenergie gewinnt ein 20-kg-Koffer, wenn man ihn in die 3. Etage (10 m) trägt?", wert: 2, einheit: "kJ", vergleich: "20 kg · 10 N/kg · 10 m = 2000 J = 2 kJ." },
@@ -816,11 +816,11 @@ function energieEinheitenWechseln(level: Level, rng: Rng): Gen {
 
 /** Wertepaare für Stufe 1: eine Größe wird verändert, die andere gemessen */
 const PROP_SZENEN = [
-  { art: "pro", x: "h", xKopf: "$h$ in m", y: "E", yKopf: "$E$ in J", text: "Eine Kiste wird verschieden hoch gehoben.", xs: [1, 2, 3, 4], f: (x: number, k: number) => k * x, ks: [20, 30, 50, 80, 120] },
-  { art: "pro", x: "s", xKopf: "$s$ in m", y: "E", yKopf: "$E$ in J", text: "Ein Schrank wird mit gleicher Kraft verschieden weit geschoben.", xs: [2, 4, 6, 10], f: (x: number, k: number) => k * x, ks: [40, 60, 90, 150] },
-  { art: "pro", x: "m", xKopf: "$m$ in kg", y: "F", yKopf: "$F$ in N", text: "An einem Kraftmesser hängen verschiedene Massen.", xs: [1, 2, 3, 5], f: (x: number, k: number) => k * x, ks: [9.8, 10] },
-  { art: "pro", x: "t", xKopf: "$t$ in s", y: "E", yKopf: "$E$ in J", text: "Ein Tauchsieder heizt verschieden lange.", xs: [10, 20, 30, 40], f: (x: number, k: number) => k * x, ks: [300, 500, 800] },
-  { art: "quad", x: "v", xKopf: "$v$ in $\\mathsf{\\frac{m}{s}}$", y: "E", yKopf: "$E$ in J", text: "Ein Wagen fährt verschieden schnell.", xs: [1, 2, 3, 4], f: (x: number, k: number) => k * x * x, ks: [1, 2, 3, 5] },
+  { art: "pro", x: "h", xKopf: "$h$ in m", y: "E", yKopf: "$E$ in $\\mathsf{J}$", text: "Eine Kiste wird verschieden hoch gehoben.", xs: [1, 2, 3, 4], f: (x: number, k: number) => k * x, ks: [20, 30, 50, 80, 120] },
+  { art: "pro", x: "s", xKopf: "$s$ in m", y: "E", yKopf: "$E$ in $\\mathsf{J}$", text: "Ein Schrank wird mit gleicher Kraft verschieden weit geschoben.", xs: [2, 4, 6, 10], f: (x: number, k: number) => k * x, ks: [40, 60, 90, 150] },
+  { art: "pro", x: "m", xKopf: "$m$ in kg", y: "F", yKopf: "$F$ in $\\mathsf{N}$", text: "An einem Kraftmesser hängen verschiedene Massen.", xs: [1, 2, 3, 5], f: (x: number, k: number) => k * x, ks: [9.8, 10] },
+  { art: "pro", x: "t", xKopf: "$t$ in s", y: "E", yKopf: "$E$ in $\\mathsf{J}$", text: "Ein Tauchsieder heizt verschieden lange.", xs: [10, 20, 30, 40], f: (x: number, k: number) => k * x, ks: [300, 500, 800] },
+  { art: "quad", x: "v", xKopf: "$v$ in $\\mathsf{\\frac{m}{s}}$", y: "E", yKopf: "$E$ in $\\mathsf{J}$", text: "Ein Wagen fährt verschieden schnell.", xs: [1, 2, 3, 4], f: (x: number, k: number) => k * x * x, ks: [1, 2, 3, 5] },
   { art: "offset", x: "m", xKopf: "$m$ in g", y: "l", yKopf: "Federlänge $l$ in cm", text: "An einer Feder hängen verschiedene Massen.", xs: [100, 200, 300, 400], f: (x: number, k: number) => 10 + (k * x) / 100, ks: [2, 3, 4, 5] },
   { art: "invers", x: "m", xKopf: "$m$ in kg", y: "h", yKopf: "$h$ in m", text: "Mit immer gleicher Energie werden verschieden schwere Kisten gehoben.", xs: [2, 4, 5, 10], f: (x: number, k: number) => rund(k / x, 2), ks: [20, 40, 60] },
 ] as const;
@@ -857,7 +857,7 @@ function proportionalDoppelt(level: Level, rng: Rng): Gen {
     // 2 und 2 nicht zusammen: dort wäre Summe = Produkt, die falsche Option also richtig
     const bx = pick(rng, [2, 3, 5].filter((x) => !(x === 2 && ax === 2)));
     const E = a * b * sz.g;
-    const tab = tabelle([`$${sz.a}$ in ${sz.ae}`, `$${sz.b}$ in ${sz.be}`, "$E$ in J"], [
+    const tab = tabelle([`$${sz.a}$ in ${sz.ae}`, `$${sz.b}$ in ${sz.be}`, "$E$ in $\\mathsf{J}$"], [
       [[zahl(a)], [zahl(b)], [zahl(E)]],
       [[zahl(a * ax)], [zahl(b)], [zahl(E * ax)]],
       [[zahl(a)], [zahl(b * bx)], [zahl(E * bx)]],
@@ -896,7 +896,7 @@ function proportionalAusTabelle(rng: Rng): Gen {
   const E0 = energie(a0, b0);
   const [ca, cb] = pick(rng, [2, 4, 5, 10].flatMap((x) => [2, 4, 5].map((y) => [x, y] as const)).filter(([x, y]) => x !== fa && y !== fb));
   const neu = energie(a0 * ca, b0 * cb);
-  const tab = tabelle([`$${g.a}$ in $${g.ae}$`, `$${g.b}$ in $${g.be}$`, "$E$ in J"], [
+  const tab = tabelle([`$${g.a}$ in $${g.ae}$`, `$${g.b}$ in $${g.be}$`, "$E$ in $\\mathsf{J}$"], [
     [[zahl(a0)], [zahl(b0)], [zahl(E0, 4)]],
     [[zahl(a0 * fa)], [zahl(b0)], [zahl(energie(a0 * fa, b0), 4)]],
     [[zahl(a0)], [zahl(b0 * fb)], [zahl(energie(a0, b0 * fb), 4)]],
@@ -940,7 +940,7 @@ function ekinDiagramm(level: Level, rng: Rng): Gen {
     }
     const { m, v, E, yStep, yMax } = pick(rng, faelle);
     const nachV = rng() < 0.5;
-    const graph: Content = { t: "coord", xMin: 0, xMax: 8, xStep: 1, yMin: 0, yMax, yStep, yLabelEvery: yStep * 2, xLabel: "v in m/s", yLabel: "E in J", grid: true, graphs: [{ fn: `${0.5 * m}*x^2` }] };
+    const graph: Content = { t: "coord", xMin: 0, xMax: 8, xStep: 1, yMin: 0, yMax, yStep, yLabelEvery: yStep * 2, xLabel: "v in m/s", yLabel: "$E$ in J", grid: true, graphs: [{ fn: `${0.5 * m}*x^2` }] };
     return {
       intro: [{ t: "text", parts: [`Das Diagramm zeigt die Bewegungsenergie eines Körpers mit ${zahl(m)} kg über der Geschwindigkeit.`] }],
       steps: [nachV
@@ -966,11 +966,11 @@ function ekinDiagramm(level: Level, rng: Rng): Gen {
     const niceSteps = [1, 2, 5, 10, 20, 25, 50, 100, 200];
     const yStep = niceSteps.find((s) => s >= rawStep) ?? 100;
     const yMax = Math.ceil(es[4]! / yStep) * yStep;
-    const graph: Content = { t: "coord", xMin: 0, xMax, xStep, yMin: 0, yMax, yStep, xLabel: "v in m/s", yLabel: "E in J", grid: true, dots: vs.map((v, i) => [v, es[i]!] as [number, number]) };
+    const graph: Content = { t: "coord", xMin: 0, xMax, xStep, yMin: 0, yMax, yStep, xLabel: "v in m/s", yLabel: "$E$ in J", grid: true, dots: vs.map((v, i) => [v, es[i]!] as [number, number]) };
     return {
       intro: [{ t: "text", parts: [`Die Bewegungsenergie eines Körpers (${zahl(m)} kg) hängt von der Geschwindigkeit ab.`, "Ergänze die fehlenden Werte und erkenne die Form des Graphen."] }],
       steps: [
-        schritt("Ergänze die fehlenden Werte in der Tabelle.", [tabelle(["v in m/s", "E in J"], rows, false)], "Setze die Geschwindigkeit in die Formel ein: E = 0,5 · m · v².", `Die fehlenden Werte sind ${zahl(es[missing[0]!]!)} J und ${zahl(es[missing[1]!]!)} J.`),
+        schritt("Ergänze die fehlenden Werte in der Tabelle.", [tabelle(["$v$ in $\\mathsf{\\frac{m}{s}}$", "$E$ in $\\mathsf{J}$"], rows, false)], "Setze die Geschwindigkeit in die Formel ein: E = 0,5 · m · v².", `Die fehlenden Werte sind ${zahl(es[missing[0]!]!)} J und ${zahl(es[missing[1]!]!)} J.`),
         schritt("Welche Form hat der Graph?", [graph, wahl(rng, "Eine Parabel.", [
           WG("Eine Ursprungsgerade.", "Wächst E bei jedem Schritt von v um gleich viel? Vergleiche die Abstände."),
           WG("Eine waagerechte Gerade.", "Bleibt die Energie gleich, wenn v größer wird?"),
@@ -1002,10 +1002,10 @@ function ekinLinear(rng: Rng): Gen {
   const xMax = ws[ws.length - 1]! + 2;
   const namen = ["P₁", "P₂", "P₃", "P₄", "P₅"];
   const diagramm = (extra: Record<string, unknown>): Content =>
-    ({ t: "coord", xMin: 0, xMax, xStep: 2, xLabelEvery: 4, yMin: 0, yMax, yStep, yLabelEvery: yStep * 2, xLabel: "w in m²/s²", yLabel: "E in J", grid: true, ...extra }) as Content;
+    ({ t: "coord", xMin: 0, xMax, xStep: 2, xLabelEvery: 4, yMin: 0, yMax, yStep, yLabelEvery: yStep * 2, xLabel: "w in m²/s²", yLabel: "$E$ in J", grid: true, ...extra }) as Content;
   const tab = tabelle(["Punkt", ...namen], [
     [["$w$ in $\\mathsf{\\frac{m^{2}}{s^{2}}}$"], ...ws.map((w) => [zahl(w)])],
-    [["$E$ in J"], ...es.map((e) => [zahl(e)])],
+    [["$E$ in $\\mathsf{J}$"], ...es.map((e) => [zahl(e)])],
   ], true);
   // ein Paar aus der Tabelle, bei dem sich w verdoppelt
   const i = ws.findIndex((w) => ws.includes(2 * w));
@@ -1269,7 +1269,7 @@ function aussageVergleich(rng: Rng): Gen {
           gesamt
             ? WG(pGrund, "Sagt die Leistung allein, wie viel Energie am Ende zusammenkommt? Was fehlt noch?")
             : WG(eGrund, "Geht es hier um die ganze Menge oder um das, was in jedem Augenblick fließt?"),
-          WG("Gerät B, weil es länger läuft.", gesamt ? "Reicht die Zeit allein, wenn die Geräte verschieden stark sind?" : "Ändert die Laufzeit, was in jedem Augenblick fließt?"),
+          WG("Gerät B, weil bei langer Laufzeit die Leistung steigt.", "Ändert sich die Leistung eines Geräts, nur weil es länger läuft?"),
         ])],
         q.tipp,
         gesamt ? `Hier zählt die ganze Energie:\nA: ${zahl(Ea)} kJ, B: ${zahl(Eb)} kJ` : `Hier zählt die Leistung:\nA: ${zahl(Pa)} W, B: ${zahl(Pb)} W`),
@@ -1818,7 +1818,7 @@ const SPANN_KARTEN: KorbKarte[] = [
   { text: "ein gespannter Bogen vor dem Schuss", korb: 0 },
   { text: "ein gedehntes Gummiband in der Hand", korb: 0 },
   { text: "eine zusammengedrückte Feder im Kugelschreiber", korb: 0 },
-  { text: "ein eingedrücktes Trampolintuch ohne Springer in Bewegung", korb: 0 },
+  { text: "ein eingedrücktes Trampolintuch im tiefsten Punkt eines Sprungs", korb: 0 },
   { text: "ein Stein oben auf einer Mauer", korb: 1 },
   { text: "Wasser in einem Stausee", korb: 1 },
   { text: "ein Buch auf einem Regal", korb: 1 },
@@ -1862,7 +1862,7 @@ function erhaltungSpannenergie(level: Level, rng: Rng): Gen {
       ], "E/(m*g)", "Am höchsten Punkt ist die ganze Spannenergie zu Höhenenergie geworden."),
       antwort: "Die Höhe beträgt {wert}.",
       zusammen: true,
-      tipp: `Welche Energieart hat die Kugel oben, und wie groß ist ihre Gewichtskraft bei ${zahl(m)} kg?`,
+      tipp: `Welche Energieart hat der Körper oben, und wie groß ist seine Gewichtskraft bei ${zahl(m)} kg?`,
     }, level, rng, [
       [E / m, "Der Ortsfaktor fehlt. Durch welche Kraft musst du teilen?"],
       [E / 9.81, "Die Masse fehlt. Durch welche Kraft musst du teilen?"],
@@ -1959,7 +1959,7 @@ function grenzenS2(rng: Rng): Gen {
   return {
     intro: [{ t: "text", parts: [`${b.wer} fährt aus der Ruhe ${b.wo} hinab, ${deutsch(h)} m Höhenunterschied. Unten misst man ${deutsch(vr)} m/s. Rechne mit $g = 10\\,\\mathsf{\\frac{N}{kg}}$.`] }],
     steps: [
-      schritt("Wie groß wäre die Geschwindigkeit unten ohne Reibung und Luftwiderstand?", [zahlFeld(vi, "m/s", { label: "$v_{ideal} =$", relTolerance: 0.02, fehler: [{ wert: rund(2 * 10 * h, 3), frage: "Das ist $v^{2}$. Was fehlt noch?" }, { wert: rund(10 * h, 3), frage: "Setze die Höhenenergie oben gleich der Bewegungsenergie unten. Wo bleibt der Faktor ½?" }] })],
+      schritt("Wie groß wäre die Geschwindigkeit unten ohne Reibung und Luftwiderstand?", [zahlFeld(vi, "m/s", { label: "$v_{\\mathsf{ideal}} =$", relTolerance: 0.02, fehler: [{ wert: rund(2 * 10 * h, 3), frage: "Das ist $v^{2}$. Was fehlt noch?" }, { wert: rund(10 * h, 3), frage: "Setze die Höhenenergie oben gleich der Bewegungsenergie unten. Wo bleibt der Faktor ½?" }] })],
         "Die Höhenenergie oben wird ohne Reibung ganz zu Bewegungsenergie. Was folgt aus $m \\cdot g \\cdot h = \\frac{1}{2} \\cdot m \\cdot v^{2}$ für $v$?",
         `$v = \\sqrt{2 \\cdot g \\cdot h} = \\sqrt{2 \\cdot 10\\,\\mathsf{\\frac{N}{kg}} \\cdot ${deutsch(h).replace(",", "{,}")}\\,\\mathsf{m}} \\approx ${deutsch(vi).replace(",", "{,}")}\\,\\mathsf{\\frac{m}{s}}$`),
       schritt(`Gemessen sind ${deutsch(vr)} m/s. Darf man hier Reibung und Luftwiderstand vernachlässigen?`, [wahl(rng,
@@ -1985,10 +1985,10 @@ function grenzenS3(rng: Rng): Gen {
   return {
     intro: [{ t: "text", parts: [`${b.wer} (${deutsch(m)} kg) fährt aus der Ruhe ${b.wo} hinab, ${deutsch(h)} m Höhenunterschied. Unten misst man ${deutsch(vr)} m/s. Rechne mit $g = 10\\,\\mathsf{\\frac{N}{kg}}$.`] }],
     steps: [
-      schritt(`Wie viel Höhenenergie hat ${b.der} oben gegenüber unten?`, [zahlFeld(EH, "J", { label: "$E_{H} =$", relTolerance: 0.01, fehler: [{ wert: rund(m * h, 4), frage: "Der Ortsfaktor fehlt. Mit welchem Wert musst du noch malnehmen?" }] })],
-        "Welche Größen brauchst du für die Höhenenergie?", `$E_{H} = m \\cdot g \\cdot h$\n${deutsch(m)} kg · $10\\,\\mathsf{\\frac{N}{kg}}$ · ${deutsch(h)} m = ${einheitJ(EH)}`),
-      schritt(`Wie viel Bewegungsenergie hat ${b.der} unten?`, [zahlFeld(EB, "J", { label: "$E_{B} =$", relTolerance: 0.01, fehler: [{ wert: rund(m * vr * vr, 4), frage: "Der Faktor ½ fehlt." }, { wert: rund(0.5 * m * vr, 4), frage: "Die Geschwindigkeit steht im Quadrat." }] })],
-        "Welche Größen brauchst du für die Bewegungsenergie, und wie steht $v$ darin?", `$E_{B} = \\frac{1}{2} \\cdot m \\cdot v^{2}$\n½ · ${deutsch(m)} kg · $(${deutsch(vr).replace(",", "{,}")}\\,\\mathsf{\\frac{m}{s}})^{2}$ ≈ ${einheitJ(EB)}`),
+      schritt(`Wie viel Höhenenergie hat ${b.der} oben gegenüber unten?`, [zahlFeld(EH, "J", { label: "$E_{\\mathsf{H}} =$", relTolerance: 0.01, fehler: [{ wert: rund(m * h, 4), frage: "Der Ortsfaktor fehlt. Mit welchem Wert musst du noch malnehmen?" }] })],
+        "Welche Größen brauchst du für die Höhenenergie?", `$E_{\\mathsf{H}} = m \\cdot g \\cdot h$\n${deutsch(m)} kg · $10\\,\\mathsf{\\frac{N}{kg}}$ · ${deutsch(h)} m = ${einheitJ(EH)}`),
+      schritt(`Wie viel Bewegungsenergie hat ${b.der} unten?`, [zahlFeld(EB, "J", { label: "$E_{\\mathsf{kin}} =$", relTolerance: 0.01, fehler: [{ wert: rund(m * vr * vr, 4), frage: "Der Faktor ½ fehlt." }, { wert: rund(0.5 * m * vr, 4), frage: "Die Geschwindigkeit steht im Quadrat." }] })],
+        "Welche Größen brauchst du für die Bewegungsenergie, und wie steht $v$ darin?", `$E_{\\mathsf{kin}} = \\frac{1}{2} \\cdot m \\cdot v^{2}$\n½ · ${deutsch(m)} kg · $(${deutsch(vr).replace(",", "{,}")}\\,\\mathsf{\\frac{m}{s}})^{2}$ ≈ ${einheitJ(EB)}`),
       schritt("Wie viel Prozent der Höhenenergie gingen an die Umgebung?", [zahlFeld(anteil, "%", { label: "Anteil =", relTolerance: 0.03, fehler: [{ wert: rund(100 - anteil, 3), frage: "Das ist der Anteil, der zu Bewegungsenergie wurde. Gefragt ist der Rest." }] })],
         "Welcher Teil der Höhenenergie ist unten nicht als Bewegungsenergie da?", `An die Umgebung:\n${deutsch(EH)} J − ${deutsch(EB)} J = ${deutsch(rund3(EH - EB))} J\nAnteil:\n${deutsch(rund3(EH - EB))} J : ${deutsch(EH)} J ≈ ${deutsch(anteil)} %`),
     ],
@@ -2019,7 +2019,7 @@ function bremsenS1(rng: Rng): Gen {
         WG(opt(k, "groß"), "Du hast nur mit dem Faktor der Geschwindigkeit gerechnet. Wie steht $v$ in der Formel für die Bewegungsenergie?"),
         WG(opt(1 / k, "groß"), schneller ? "Bei höherer Geschwindigkeit steckt mehr Energie im Fahrzeug. Kann sie dann kleiner werden?" : "Bei kleinerer Geschwindigkeit steckt weniger Energie im Fahrzeug. Kann sie dann größer werden?"),
         WG(opt(1, "groß"), "Die Geschwindigkeit ändert sich. Kann die Bewegungsenergie dann gleich bleiben?"),
-      ])], "Wie steht die Geschwindigkeit in der Formel für die Bewegungsenergie?", `$E_{B} = \\frac{1}{2} m v^{2}$. Die Geschwindigkeit wird ${fw(k)} groß, die Bewegungsenergie ${fw(k2)} groß.`),
+      ])], "Wie steht die Geschwindigkeit in der Formel für die Bewegungsenergie?", `$E_{\\mathsf{kin}} = \\frac{1}{2} m v^{2}$. Die Geschwindigkeit wird ${fw(k)} groß, die Bewegungsenergie ${fw(k2)} groß.`),
       schritt("Wie ändert sich der Bremsweg?", [wahl(rng, optB(k2), [
         WG(optB(k), "Die Bremse muss die ganze Bewegungsenergie umsetzen. Mit welchem Faktor hat sich die Energie geändert?"),
         WG(optB(1 / k2), schneller ? "Mehr Bewegungsenergie bei gleicher Bremskraft: Braucht das Fahrzeug dann einen kürzeren Weg?" : "Weniger Bewegungsenergie bei gleicher Bremskraft: Braucht das Fahrzeug dann einen längeren Weg?"),
@@ -2108,7 +2108,7 @@ function versuchAuswerten(rng: Rng): Gen {
   // Fehlerwerte, die zugleich eine andere richtige Antwort wären, entfallen
   const werte = reihe.flatMap((r) => [r.eH, r.eB]);
   const nur = (liste: { wert: number; frage: string }[]) => liste.filter((f) => werte.every((w) => Math.abs(f.wert - w) > 0.03 * w));
-  const tab = tabelle(["$h$ in cm", "$v$ in $\\mathsf{\\frac{m}{s}}$", "$E_{H}$ in J", "$E_{B}$ in J"], reihe.map((r) => [
+  const tab = tabelle(["$h$ in cm", "$v$ in $\\mathsf{\\frac{m}{s}}$", "$E_{\\mathsf{H}}$ in $\\mathsf{J}$", "$E_{\\mathsf{kin}}$ in $\\mathsf{J}$"], reihe.map((r) => [
     [zahl(r.h * 100)], [zahl(r.v)],
     [zahlGap(r.eH, { decimal: true, relTolerance: 0.02, fehler: nur([{ wert: rund3(m * 9.81 * r.h * 100), frage: "Du hast die Höhe in cm eingesetzt. Wie viele Meter sind das?" }]) })],
     [zahlGap(r.eB, { decimal: true, relTolerance: 0.02, fehler: nur([{ wert: rund3(m * r.v * r.v), frage: "Hast du den Faktor ½ berücksichtigt?" }, { wert: rund3(0.5 * m * r.v), frage: "Hast du die Geschwindigkeit quadriert?" }]) })],
@@ -2116,7 +2116,7 @@ function versuchAuswerten(rng: Rng): Gen {
   return {
     intro: [{ t: "text", parts: [`Ein Wagen mit ${zahl(m)} kg rollt aus verschiedenen Höhen eine Bahn hinab. Unten misst eine Lichtschranke die Geschwindigkeit. Rechne mit ${G_TEXT}.`] }],
     steps: [
-      schritt("Berechne für jede Messung die Höhenenergie am Start und die Bewegungsenergie unten.", [tab], "Höhenenergie mit der Höhe in Metern, Bewegungsenergie mit der gemessenen Geschwindigkeit.", reihe.map((r) => `$h$ = ${zahl(r.h * 100)} cm: $E_{H}$ = ${zahl(r.eH)} J, $E_{B}$ = ${zahl(r.eB)} J`).join("\n")),
+      schritt("Berechne für jede Messung die Höhenenergie am Start und die Bewegungsenergie unten.", [tab], "Höhenenergie mit der Höhe in Metern, Bewegungsenergie mit der gemessenen Geschwindigkeit.", reihe.map((r) => `$h$ = ${zahl(r.h * 100)} cm: $E_{\\mathsf{H}}$ = ${zahl(r.eH)} J, $E_{\\mathsf{kin}}$ = ${zahl(r.eB)} J`).join("\n")),
       schritt("Was zeigt die Messreihe?", [wahl(rng, "Ein kleiner Teil floss in die Umgebung.", [
         WG("Die Energie ist nicht erhalten.", "Energie bleibt immer erhalten. Wohin könnte der Unterschied geflossen sein?"),
         WG("Die Masse wurde falsch gemessen.", "Die Masse steht in beiden Energien. Kann eine falsche Masse diesen Unterschied erzeugen?"),
