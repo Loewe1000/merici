@@ -21,7 +21,6 @@ export type UniverseId =
   | "kueche"
   | "netz"
   | "ki"
-  | "kitz"
   | "treibgut";
 
 export interface UniverseParam {

@@ -3,7 +3,6 @@ import { automat } from "./automat.ts";
 import { haus } from "./haus.ts";
 import { ki } from "./ki.ts";
 import { kueche } from "./kueche.ts";
-import { kitz } from "./kitz.ts";
 import { treibgut } from "./treibgut.ts";
 import { netz } from "./netz.ts";
 import { kodier } from "./kodier.ts";
@@ -38,7 +37,6 @@ export const UNIVERSES: Universe[] = [
   netz,
   ki,
   kueche,
-  kitz,
   treibgut,
 ];
 

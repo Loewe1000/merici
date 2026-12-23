@@ -34,7 +34,6 @@ const META: Record<string, WorldMeta> = {
   netz: { title: "Netzwerkzentrale", tagline: "Pakete, Adressen und Router: Bring Nachrichten sicher durchs Netz.", image: "netz" },
   ki: { title: "KI-Labor", tagline: "Daten auswerten, Regeln finden und ein Perzeptron trainieren.", image: "ki" },
   kueche: { title: "Nutrottos Küche", tagline: "Während der Topf kocht, geht noch etwas anderes: Abläufe planen.", image: "kueche" },
-  kitz: { title: "Kitzrettung", tagline: "Finde mit der Wärmekamera die Rehkitze, bevor die Wiese gemäht wird.", image: "kitz" },
   treibgut: { title: "Treibgut", tagline: "Freies Spiel für Profis: Programme fischen Treibgut, daraus wächst eine Werft.", image: "treibgut" },
   fraktale: { title: "Fraktale", tagline: "Figuren, die aus sich selbst entstehen: Rekursion mit der Schildkröte.", image: "fraktale" },
   funk: { title: "Funk und Codes", tagline: "Funksprüche auswerten, Texte codieren und wieder decodieren.", image: "funk" },

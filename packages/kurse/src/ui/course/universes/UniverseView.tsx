@@ -37,7 +37,6 @@ const views: Partial<
   netz: lazy(() => import("./NetzView")),
   ki: lazy(() => import("./KiView")),
   kueche: lazy(() => import("./KuecheView")),
-  kitz: lazy(() => import("./KitzView")),
 };
 
 export function registerUniverseView(

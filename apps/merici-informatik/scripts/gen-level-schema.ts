@@ -32,7 +32,6 @@ const QUELLEN: Record<Exclude<Welt, "garten">, [string, string]> = {
   netz: ["src/course/universes/netz.ts", "NetzSetup"],
   ki: ["src/course/universes/ki.ts", "KiSetup"],
   kueche: ["src/course/universes/kueche.ts", "KuecheSetup"],
-  kitz: ["src/course/universes/kitz.ts", "KitzSetup"],
   treibgut: ["src/course/universes/treibgut.ts", "TreibgutSetup"],
 };
 
