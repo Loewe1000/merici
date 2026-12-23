@@ -132,10 +132,9 @@
 .tg-neu__kurz { font-size: var(--fs-lg); }
 .tg-auftrag-kasten { display: grid; gap: 2px; padding: var(--sp-3) var(--sp-4); border-radius: var(--radius-md); background: var(--hint-soft); border: 1px solid var(--hint-line); }
 .tg-neu__beispiel { display: grid; gap: var(--sp-2); margin-top: var(--sp-3); }
-.tg-blockbild { height: 270px; border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; }
-.tg-blockbild .block-preview { position: relative; height: 100%; }
-.tg-blockbild .block-preview-canvas { height: 100%; }
-.tg-code { margin: 0; max-height: 380px; overflow: auto; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-2); font: 15px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.tg-blockbild { min-height: 80px; border: 1px solid var(--line); border-radius: var(--radius-md); overflow: auto hidden; }
+.tg-blockbild .block-preview { position: relative; }
+.tg-code { margin: 0; overflow: auto hidden; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-2); font: 15px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .tg-tabelle { width: 100%; border-collapse: collapse; margin: var(--sp-3) 0; }
 .tg-tabelle th, .tg-tabelle td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 .tg-tabelle thead th { color: var(--muted); font-size: var(--fs-sm); font-weight: var(--fw-semi); }
@@ -146,14 +145,18 @@
 .tg-heft[aria-pressed="true"], .tg-logbuch button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .tg-heft__name { font-size: var(--fs-md); font-weight: var(--fw-bold); }
 .tg-heft__meta { color: var(--muted); }
-.tg-heft-blatt { display: grid; gap: var(--sp-3); min-width: 0; }
+.tg-heft-blatt { display: grid; gap: var(--sp-3); min-width: 0; container: blatt / inline-size; }
 .tg-heft-blatt form { flex-wrap: nowrap; width: 100%; }
 .tg-heft-blatt input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; }
 .tg-notiz { display: inline-flex; align-items: center; gap: 8px; justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; text-align: left; cursor: pointer; }
 .tg-heft-spalten { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: var(--sp-5); }
 .tg-heft-spalten section { display: grid; gap: var(--sp-2); align-content: start; min-width: 0; }
-.tg-heft-spalten .tg-blockbild { height: 380px; }
 .tg-logbuch { margin: 0; max-height: 440px; overflow: auto; }
+/* Wenig Breite: Logbuch als Reihe über dem Programm, damit das Programm die ganze Breite bekommt */
+@container blatt (max-width: 900px) {
+  .tg-heft-spalten { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+  .tg-logbuch { grid-auto-flow: column; grid-auto-columns: 200px; justify-content: start; padding: 2px 2px var(--sp-2); }
+}
 .tg-logbuch__nr { font-weight: var(--fw-bold); }
 .tg-logbuch__wert { display: block; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
 .tg-logbuch__wert i { display: block; height: 100%; background: var(--draw-1); }

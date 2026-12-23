@@ -127,7 +127,7 @@ const BAUEN = `def teil_bauen(teil):
 
 const M = {
   holz: { roboter: "steg", name: "Nur Holz", code: "while True:\n    greife()\n" },
-  uhr: { roboter: "steg", name: "Mit der Uhr", code: "while True:\n    if uhr() % 5 == 3:\n        kescher()\n    else:\n        greife()\n" },
+  uhr: { roboter: "steg", name: "Mit der Uhr", code: "while True:\n    if uhr() % 5 == 0:\n        kescher()\n    else:\n        greife()\n" },
   fernrohr: { roboter: "steg", name: "Mit dem Fernrohr", code: `${SCHAUEN(false)}while True:\n    arbeite()\n` },
   hinterher: { roboter: "steg", name: "Fässern hinterher", code: "while True:\n    if fass_spalte() >= 0 and bahn() < fass_bahn():\n        runter()\n    elif fass_spalte() >= 0 and bahn() > fass_bahn():\n        hoch()\n    else:\n        greife()\n" },
   meister: { roboter: "steg", name: "Alles auf einmal", code: MEISTER(9, false) },

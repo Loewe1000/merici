@@ -111,13 +111,13 @@ function kisteAuf(w: Pick<Werft, "ab">, b: number, a: number): boolean {
   const k = Math.floor(a / KISTE_TAKT);
   return a === k * KISTE_TAKT + 5 + ganz(k * 7 + 2, 7) && b === ganz(k * 7 + 5, BAHNEN);
 }
-/** Treibgut ohne Fässer: Bahn b, Ankunft a am unteren Steg. Bis zur Jolle nach Fahrplan, danach treibt es unregelmäßig (Flut). */
+/** Treibgut ohne Fässer: Bahn b, Ankunft a am unteren Steg. Bis zur Jolle nach Fahrplan mit glatten Takten (Mitte 100, 105, 110 …), danach treibt es unregelmäßig (Flut). */
 function treibt(w: Pick<Werft, "ab">, b: number, a: number): Ding | "" {
   if (kisteAuf(w, b, a)) return "Kiste";
   const flut = seit(w, "jolle", a);
   if (b === 2) {
     if (!seit(w, "kescher", a)) return "Holz";
-    return (flut ? wuerfel(a * 5 + 1) < 0.2 : mod(a, 5) === 3) ? "Flasche" : "Holz";
+    return (flut ? wuerfel(a * 5 + 1) < 0.2 : mod(a, 5) === 0) ? "Flasche" : "Holz";
   }
   if (!seit(w, "schienen", a)) return "";
   if (flut) {
@@ -125,8 +125,8 @@ function treibt(w: Pick<Werft, "ab">, b: number, a: number): Ding | "" {
     if (b === 0 || b === 4) return z < 0.14 ? "Flasche" : z > 0.88 ? "Holz" : "";
     return z < 0.4 ? "Holz" : z > 0.84 ? "Flasche" : "";
   }
-  if (b === 0) return mod(a, 8) === 6 ? "Flasche" : "";
-  if (b === 4) return mod(a, 8) === 2 ? "Flasche" : "";
+  if (b === 0) return mod(a, 8) === 0 ? "Flasche" : "";
+  if (b === 4) return mod(a, 8) === 4 ? "Flasche" : "";
   if (mod(a + b, 3) !== 0) return "";
   // Mit dem Fernrohr treiben neben der Mitte auch Flaschen, und zwar ohne Fahrplan: Hier zählt Hinsehen.
   return seit(w, "fernrohr", a) && wuerfel(a * 5 + b * 977 + 3) < 0.5 ? "Flasche" : "Holz";

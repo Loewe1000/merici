@@ -6,7 +6,7 @@ import { runProgram, type Program, type Value } from "../../src/course/engine.ts
 import { fuehreProgramm } from "../../src/treibgut/laufzeit.ts";
 import { ausbau, BAUM, bausteine, SCHIFFE, schaltetFrei, verbindung } from "../../src/treibgut/baum.ts";
 import { Betrieb, messe, pannenZahl, pruefungOffen, type Flotte, type Messung } from "../../src/treibgut/betrieb.ts";
-import { fass, fassOrt, flossZiel, kanalNetz, kisteZahl, netzVon, neueWerft, REZEPTE, zettelLang, zettelText } from "../../src/treibgut/welt.ts";
+import { fass, fassOrt, flossZiel, kanalNetz, kisteZahl, netzVon, neueWerft, REZEPTE, treibgutBei, zettelLang, zettelText } from "../../src/treibgut/welt.ts";
 import { aendere, besteFassung, legeAn, MAX_FASSUNGEN, MAX_PROGRAMME, passtHinein, trageEin, type Programm } from "../../src/treibgut/programme.ts";
 import { gleichesProgramm, uebersetze } from "../../src/treibgut/sprachen.ts";
 import { geschafft, neuerStand, pruefeStand } from "../../src/treibgut/stand.ts";
@@ -68,6 +68,13 @@ test("Baum: Vorgänger, Texte und Bausteine stimmen", () => {
   assert.equal(schaltetFrei("scoop")!.id, "kescher");
   assert.ok(!bausteine(mit("schleife"), "steg", true).includes("for") && bausteine(mit("schleife"), "steg").includes("for"));
   assert.ok(!bausteine(mit(...NACH_JOLLE), "werkbank").includes("grasp"));
+});
+
+test("Fluss: Flaschen kommen vor der Flut zu glatten Takten (Mitte 100, 105, 110)", () => {
+  const w = neueWerft(mit("schleife", "kescher", "schienen"));
+  const flaschen = (bahn: number) => Array.from({ length: 21 }, (_, i) => 100 + i).filter((a) => treibgutBei(w, bahn, a, 0)?.ding === "Flasche");
+  assert.deepEqual(flaschen(2), [100, 105, 110, 115, 120]);
+  assert.deepEqual([flaschen(0), flaschen(4)], [[104, 112, 120], [100, 108, 116]]);
 });
 
 test("Fluss: Fässer bleiben auf den Bahnen, Zettel und Schlösser sind lösbar", () => {
