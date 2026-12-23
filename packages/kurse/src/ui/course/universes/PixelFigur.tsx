@@ -78,6 +78,9 @@ export default function PixelFigur({
           </g>
         )}
         <ellipse cx="46" cy="56" rx="25" ry="23" fill={c.fur} stroke={OUTLINE} strokeWidth="1.6" />
+        {/* Baskenmütze wie in der 3D-Ansicht */}
+        <path d="M 47 27 L 49 20" stroke="#b8412c" strokeWidth="3" strokeLinecap="round" />
+        <path d="M 25 40 C 22 26 70 20 70 38 C 60 34 38 36 25 40 Z" fill="#e2573d" stroke={OUTLINE} strokeWidth="1.4" strokeLinejoin="round" />
         {/* breite helle Schnauze mit Nagezähnen und Schnurrhaaren */}
         <ellipse cx="46" cy="67" rx="15" ry="10" fill={c.muzzle} stroke={OUTLINE} strokeWidth="1.2" />
         <ellipse cx="46" cy="61" rx="4.4" ry="3.2" fill="#1d1a17" />

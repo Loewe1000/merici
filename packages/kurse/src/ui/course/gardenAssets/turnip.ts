@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { PALETTE, gradient, mesh, type Kit } from "./kit";
-import { ropePieces } from "./turnipRope";
+import { ropeMaterials, ropePieces } from "./turnipRope";
 import type { AssetDef } from "./types";
 
 /**
@@ -107,7 +107,7 @@ function root(kit: Kit, group: THREE.Group, radius: number) {
   });
   for (let i = 0; i < 5; i++) {
     const a = 0.9 + i * 1.25;
-    group.add(mesh(lump, kit.mat(i % 2 ? "#85694f" : PALETTE.soil, { roughness: 1 }), [Math.sin(a) * 0.15, 0.052, Math.cos(a) * 0.15], [0.032, 0.022, 0.032]));
+    group.add(mesh(lump, kit.mat(i % 2 ? "#9a6a42" : PALETTE.soil, { roughness: 1 }), [Math.sin(a) * 0.15, 0.052, Math.cos(a) * 0.15], [0.032, 0.022, 0.032]));
   }
 }
 
@@ -117,7 +117,7 @@ function bed(kit: Kit, group: THREE.Group, radius: number) {
   const lump = kit.geo("turnipLump", () => new THREE.SphereGeometry(1, 7, 5));
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2 + 0.3;
-    group.add(mesh(lump, kit.mat(i % 2 ? "#85694f" : PALETTE.soil, { roughness: 1 }), [Math.sin(a) * (radius - 0.03), 0.05, Math.cos(a) * (radius - 0.03)], [0.04, 0.025, 0.04]));
+    group.add(mesh(lump, kit.mat(i % 2 ? "#9a6a42" : PALETTE.soil, { roughness: 1 }), [Math.sin(a) * (radius - 0.03), 0.05, Math.cos(a) * (radius - 0.03)], [0.04, 0.025, 0.04]));
   }
 }
 
@@ -187,7 +187,7 @@ function turnip(kit: Kit, shape: Shape): TurnipRig {
     const radius = tie(0, start);
     start.x += radius;
     tether.add(ropePieces(kit, [start, new THREE.Vector3(start.x + 0.42, start.y + 1.2, 0)]));
-    const loop = mesh(kit.geo("tetherLoop", () => new THREE.TorusGeometry(1, 0.1, 6, 24)), kit.mat("#7aa863", { roughness: 0.9 }), [0, start.y, 0], [radius, radius, radius], [Math.PI / 2, 0, 0]);
+    const loop = mesh(kit.geo("tetherLoop", () => new THREE.TorusGeometry(1, 0.1, 6, 24)), ropeMaterials(kit)[0], [0, start.y, 0], [radius, radius, radius], [Math.PI / 2, 0, 0]);
     loop.castShadow = false;
     tether.add(loop);
   }
@@ -214,7 +214,7 @@ function turnip(kit: Kit, shape: Shape): TurnipRig {
   return rig;
 }
 
-const green = ["#4a8a55", "#3f7a4c", "#58975f"];
+const green = ["#4fa94e", "#3f9447", "#6cc25a"];
 const crownA = (count: number, length: number, width: number) =>
   Array.from({ length: count }, (_, i) => ({
     length: length * (0.85 + (i % 3) * 0.1),
@@ -229,8 +229,8 @@ function round(kit: Kit): TurnipRig {
   return turnip(kit, {
     key: "A",
     profile: [[0, 0], [0.05, 0.01], [0.12, 0.04], [0.18, 0.08], [0.21, 0.12], [0.205, 0.17], [0.18, 0.22], [0.145, 0.265], [0.105, 0.3], [0.065, 0.325], [0.035, 0.342], [0, 0.35]],
-    from: "#efdcc8",
-    to: "#8a1c5a",
+    from: "#fff0dc",
+    to: "#b3267a",
     crown: 0.33,
     groove: { y: 0.2, half: 0.034 },
     sink: 0.05,

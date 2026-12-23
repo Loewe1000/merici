@@ -8,17 +8,14 @@ import { deliveryAsset } from "./delivery";
 import { flagAsset } from "./flag";
 import { gateAsset } from "./gate";
 import { iceAsset } from "./ice";
-import { islandAsset } from "./island";
 import { lampAsset } from "./lamp";
 import { leverAsset } from "./lever";
 import { nestAsset } from "./nest";
-import { pathAsset } from "./path";
 import { pickupAsset } from "./pickup";
 import { reedBridgeAsset } from "./reedbridge";
 import { rockAsset } from "./rock";
 import { sparkleAsset } from "./sparkle";
 import { stoneGateAsset } from "./stonegate";
-import { treeAsset } from "./tree";
 import { turnipAsset } from "./turnip";
 import { waterAsset } from "./water";
 import { VARIANT_IDS, type AnyAsset, type AssetDef, type Variant, type VariantId } from "./types";
@@ -33,11 +30,8 @@ import { VARIANT_IDS, type AnyAsset, type AssetDef, type Variant, type VariantId
  *  3. die Voreinstellung `defaultVariant` des Gegenstands.
  */
 export const ASSETS = {
-  island: islandAsset,
-  path: pathAsset,
   water: waterAsset,
   rock: rockAsset,
-  tree: treeAsset,
   carrot: carrotAsset,
   sparkle: sparkleAsset,
   flag: flagAsset,

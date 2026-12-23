@@ -1,4 +1,14 @@
-/* Automatenwerkstatt: Editor (Graph und Tabelle) und Werkstattansicht. Weltfarbe #c06a2b. */
+/* Automatenwerkstatt: Editor (Graph, Tabelle, Definition, Grammatik) und das Blatt unter der 3D-Werkstatt.
+   Alle Farben kommen aus ../welt/welt.css (hell = Tag, dunkel = Abend). Leuchten = hier ist der Automat gerade. */
+.automat-editor,
+.automat-view {
+  --a-schrift: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --a-kreis: color-mix(in srgb, var(--w-tinte) 45%, var(--w-holz));
+  --a-glut: #e98a3a;
+  --a-glut-hell: #ffd98a;
+  --a-glut-tinte: #5b2c0c;
+  color: var(--w-tinte);
+}
 .automat-editor {
   display: flex;
   flex-direction: column;
@@ -9,8 +19,7 @@
   padding: 10px;
   box-sizing: border-box;
   overflow-y: auto;
-  background: #fafbfe;
-  color: var(--text, #24334d);
+  background: linear-gradient(var(--w-papier-2), var(--w-wand-2));
   font-size: 0.88rem;
 }
 .automat-editor > * {
@@ -23,19 +32,22 @@
   gap: 4px 12px;
 }
 .automat-head strong {
-  color: #27509b;
+  color: var(--w-rot);
+  font-size: 1rem;
 }
 .automat-alphabet {
-  color: var(--muted, #66758e);
+  color: var(--w-tinte-leise);
   font-size: 0.82rem;
 }
 .automat-lock {
   margin-left: auto;
-  padding: 1px 8px;
+  padding: 1px 10px;
   border-radius: 999px;
-  background: #e0e5ed;
+  background: var(--w-karton);
   font-size: var(--fs-xs);
 }
+
+/* ---------- Knöpfe ---------- */
 .automat-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -44,9 +56,10 @@
 }
 .automat-switch {
   display: inline-flex;
-  border: 1px solid #96b3df;
+  border: 1.5px solid var(--w-linie-stark);
   border-radius: 10px;
   overflow: hidden;
+  box-shadow: var(--w-schatten-klein);
 }
 .automat-switch button {
   all: unset;
@@ -55,12 +68,8 @@
   min-height: 34px;
   cursor: pointer;
   font-weight: 700;
-  color: #27509b;
-  background: #fff;
-}
-.automat-switch button.is-on {
-  background: #27509b;
-  color: #fff;
+  color: var(--w-tinte);
+  background: var(--w-papier);
 }
 .automat-btn {
   all: unset;
@@ -70,55 +79,73 @@
   justify-content: center;
   min-height: 34px;
   padding: 4px 11px;
-  border: 1px solid #96b3df;
+  border: 1.5px solid var(--w-linie-stark);
   border-radius: 10px;
-  background: #fff;
-  color: #27509b;
+  background: var(--w-papier);
+  color: var(--w-tinte);
   font-weight: 700;
   font-size: 0.85rem;
   cursor: pointer;
+  box-shadow: var(--w-schatten-klein);
+  transition: transform 0.14s var(--w-aus), background 0.14s;
 }
-@media (hover: hover) {
-  .automat-btn:hover:not(:disabled, .is-on, [aria-pressed="true"]) {
-    background: #e7edf8;
-  }
+.automat-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
 }
 .automat-btn.is-on,
-.automat-btn[aria-pressed="true"] {
-  background: #27509b;
-  color: #fff;
-  border-color: #27509b;
+.automat-btn.is-primary,
+.automat-btn[aria-pressed="true"],
+.automat-switch button.is-on,
+.automat-chip.is-on {
+  background: var(--w-petrol);
+  border-color: var(--w-petrol);
+  color: var(--w-papier);
 }
 .automat-btn.is-danger {
-  color: #a8352b;
-  border-color: #e3b4ae;
-}
-@media (hover: hover) {
-  .automat-btn.is-danger:hover:not(:disabled, .is-on, [aria-pressed="true"]) {
-    background: #fbeceb;
-  }
+  color: var(--w-rot);
+  border-color: color-mix(in srgb, var(--w-rot) 45%, var(--w-linie));
 }
 .automat-btn:disabled {
   opacity: 0.45;
   cursor: default;
+  box-shadow: none;
 }
-.automat-editor button:focus-visible,
-.automat-editor select:focus-visible,
-.automat-editor input:focus-visible {
-  outline: 3px solid #c06a2b;
+@media (hover: hover) {
+  .automat-btn:hover:not(:disabled, .is-on, .is-primary, [aria-pressed="true"]),
+  .automat-chip:hover:not(:disabled, .is-on, [aria-pressed="true"]) {
+    background: var(--w-gelb-flaeche);
+  }
+  .automat-btn.is-danger:hover:not(:disabled) {
+    background: var(--w-rot-flaeche);
+  }
+  .automat-btn.is-primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--w-petrol) 86%, var(--w-tinte));
+  }
+}
+.automat-editor :is(button, select, input, textarea):focus-visible,
+.automat-view :is(button, input):focus-visible {
+  outline: 3px solid var(--a-glut);
   outline-offset: 2px;
 }
+.automat-howto {
+  padding: 8px 12px;
+  border-left: 4px solid var(--w-messing);
+  border-radius: 4px 10px 10px 4px;
+  background: var(--w-gelb-flaeche);
+  font-size: var(--fs-sm);
+}
 
-/* Graph */
+/* ---------- Graph ---------- */
 .automat-editor > .automat-canvas-wrap {
   flex: 1 1 320px;
-  min-height: 260px;
+  min-height: 220px;
 }
 .automat-canvas-wrap {
   overflow: hidden;
-  border: 1px solid #d5deed;
-  border-radius: 12px;
-  background: #fff;
+  border: 6px solid var(--w-holz);
+  border-radius: 14px;
+  background: var(--w-papier);
+  box-shadow: var(--w-schatten), 0 0 0 1px var(--w-holz-dunkel) inset;
   display: flex;
 }
 .automat-canvas {
@@ -131,6 +158,15 @@
   user-select: none;
   -webkit-user-select: none;
 }
+.automat-dot {
+  fill: color-mix(in srgb, var(--w-holz) 38%, var(--w-papier));
+}
+.automat-tip {
+  fill: var(--w-tinte);
+}
+.automat-tip.is-sel {
+  fill: var(--w-orange);
+}
 .automat-state {
   cursor: grab;
   touch-action: none;
@@ -139,83 +175,126 @@
 .automat-state.is-connecting {
   cursor: pointer;
 }
-.automat-circle {
-  fill: #fff;
-  stroke: #27509b;
-  stroke-width: 3;
+.automat-shade {
+  fill: #5c3a1c;
+  opacity: 0.18;
 }
-.automat-circle.is-start {
-  fill: #e7edf8;
+.automat-ball-1 {
+  stop-color: color-mix(in srgb, var(--w-papier) 88%, white);
+}
+.automat-ball-2 {
+  stop-color: var(--w-karton);
+}
+.automat-glow-1 {
+  stop-color: #fff0b8;
+}
+.automat-glow-2 {
+  stop-color: #ffbe4a;
+}
+.automat-circle {
+  fill: url(#automat-ball);
+  stroke: var(--a-kreis);
+  stroke-width: 3.5;
 }
 .automat-ring {
   fill: none;
-  stroke: #27509b;
+  stroke: var(--a-kreis);
   stroke-width: 3;
 }
 .automat-name {
-  fill: #24334d;
-  font-weight: 700;
+  fill: var(--w-tinte);
+  font-weight: 800;
   pointer-events: none;
   font-family: inherit;
 }
 .automat-start {
-  stroke: #27509b;
-  stroke-width: 3;
+  stroke: var(--w-tinte);
+  stroke-width: 3.5;
+  stroke-linecap: round;
 }
-.automat-state.is-selected .automat-circle,
-.automat-state.is-selected .automat-ring,
-.automat-state:focus-visible .automat-circle {
-  stroke: #c06a2b;
+.automat-state:is(.is-selected, :focus-visible) :is(.automat-circle, .automat-ring) {
+  stroke: var(--w-orange);
 }
 .automat-state.is-selected .automat-circle {
   stroke-width: 5;
 }
 .automat-state.is-source .automat-circle {
-  fill: #f6e3d3;
+  fill: var(--w-gelb-flaeche);
 }
 .automat-state:focus-visible .automat-circle {
   stroke-dasharray: 7 4;
+}
+/* Der Fokus zeigt sich am Kreis und am Pfeil selbst, nicht als Kasten. */
+.automat-canvas g:is(.automat-state, .automat-edge):focus-visible {
+  outline: none;
+}
+.automat-halo {
+  fill: var(--a-glut);
+  opacity: 0.32;
+}
+.automat-state.is-active .automat-circle {
+  fill: url(#automat-glow);
+  stroke: #c4600f;
+  stroke-width: 5;
+}
+.automat-state.is-active .automat-ring {
+  stroke: #c4600f;
+}
+.automat-state.is-active .automat-name {
+  fill: var(--a-glut-tinte);
 }
 .automat-edge {
   cursor: pointer;
   outline: none;
 }
-.automat-state.is-active .automat-circle {
-  fill: #f6d2b3;
-  stroke: #c06a2b;
-  stroke-width: 5;
-}
-.automat-edge.is-active .automat-edge-line {
-  stroke: #c06a2b;
-  stroke-width: 4.5;
-}
 .automat-edge-line {
   fill: none;
-  stroke: #27509b;
-  stroke-width: 2.5;
+  stroke: var(--w-tinte);
+  stroke-width: 2.8;
+  stroke-linecap: round;
 }
 .automat-edge-hit {
   fill: none;
   stroke: transparent;
   stroke-width: 22;
 }
-.automat-edge.is-selected .automat-edge-line,
-.automat-edge:focus-visible .automat-edge-line {
-  stroke: #c06a2b;
-  stroke-width: 3.5;
+.automat-edge-glow {
+  fill: none;
+  stroke: var(--a-glut);
+  stroke-width: 13;
+  stroke-linecap: round;
+  opacity: 0.34;
+}
+.automat-edge.is-active .automat-edge-line {
+  stroke: var(--w-orange);
+  stroke-width: 4.5;
+  stroke-dasharray: 14 7;
+  animation: automat-fluss 0.5s linear infinite;
+}
+@keyframes automat-fluss {
+  to {
+    stroke-dashoffset: -21;
+  }
+}
+.automat-edge:is(.is-selected, :focus-visible) .automat-edge-line {
+  stroke: var(--w-orange);
+  stroke-width: 3.8;
 }
 .automat-edge.is-draft .automat-edge-line {
   stroke-dasharray: 8 6;
 }
 .automat-edge-label {
-  font-size: 21px;
-  font-weight: 700;
-  fill: #24334d;
+  font-size: 22px;
+  font-weight: 800;
+  fill: var(--w-blau);
   paint-order: stroke;
-  stroke: #fff;
-  stroke-width: 6px;
+  stroke: var(--w-papier);
+  stroke-width: 7px;
   stroke-linejoin: round;
   pointer-events: none;
+}
+.automat-edge:is(.is-active, .is-selected) .automat-edge-label {
+  fill: var(--w-orange);
 }
 .automat-handle {
   cursor: crosshair;
@@ -225,7 +304,9 @@
   fill: transparent;
 }
 .automat-handle-dot {
-  fill: #c06a2b;
+  fill: #c4600f;
+  stroke: #fffaf0;
+  stroke-width: 2;
 }
 .automat-handle-arrow {
   fill: none;
@@ -235,7 +316,7 @@
   stroke-linejoin: round;
 }
 .automat-preview {
-  stroke: #c06a2b;
+  stroke: var(--w-orange);
   stroke-width: 3;
   stroke-dasharray: 8 6;
   pointer-events: none;
@@ -247,41 +328,51 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
+  gap: 8px;
+}
+.automat-slot > .automat-howto {
+  flex: 1 0 auto;
 }
 .automat-editor[data-compact] > .automat-canvas-wrap {
   flex: 1 1 0;
   min-height: 110px;
 }
-/* Tablet hochkant: Unter Szene und Aufgabe bleibt wenig Platz. Eine niedrige Zeichenfläche
-   (mit der Anleitung darunter) zeigt den Graphen schon beim Öffnen über der Fußleiste. */
+/* Tablet hochkant: Unter Szene und Aufgabe bleibt wenig Platz. Eine niedrige Zeichenfläche zeigt den Graphen schon beim Öffnen über der Fußleiste. */
 @media (orientation: portrait) and (min-width: 600px) {
   .automat-editor:not([data-compact]) > .automat-canvas-wrap {
     flex: 0 0 230px;
     min-height: 0;
   }
-  .automat-editor:not([data-compact]) > .automat-howto {
-    order: 1;
-  }
+}
+/* Wenig Höhe neben der Frage: erst der Graph, darunter Anleitung oder Inspektor. */
+.automat-editor[data-low]:not([data-compact]) > .automat-canvas-wrap {
+  flex: 1 0 116px;
+  min-height: 0;
+}
+.automat-editor[data-low]:not([data-compact]) > .automat-slot {
+  order: 1;
 }
 .automat-editor[data-compact] .is-detail {
   display: none;
 }
 
-/* Inspector */
+/* ---------- Zettel: Inspektor, Grammatik, Tester, Definition ---------- */
+.automat-inspector,
+.automat-tester,
+.automat-definition,
+.automat-complete,
+.grammar-rules {
+  border: 1px solid var(--w-linie);
+  border-radius: 12px;
+  background: linear-gradient(var(--w-papier), var(--w-papier-2));
+  box-shadow: var(--w-schatten-klein);
+}
 .automat-inspector {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   padding: 8px 10px;
-  border: 1px solid #d5deed;
-  border-radius: 12px;
-  background: #fff;
-}
-.automat-inspector.is-hint {
-  color: var(--muted, #66758e);
-  background: transparent;
-  border-style: dashed;
 }
 .automat-inspector.is-edge {
   flex-direction: column;
@@ -295,7 +386,7 @@
 }
 .automat-edge-head strong {
   margin-right: auto;
-  color: #27509b;
+  color: var(--w-rot);
 }
 .automat-name-field {
   display: inline-flex;
@@ -304,17 +395,23 @@
 }
 .automat-name-field input,
 .automat-table-name,
-.automat-push {
+.automat-push,
+.automat-keller-row select,
+.automat-cell select {
   box-sizing: border-box;
   min-height: 34px;
-  width: 6.5em;
   padding: 3px 8px;
-  border: 1px solid #96b3df;
+  border: 1.5px solid var(--w-linie-stark);
   border-radius: 8px;
   font: inherit;
   font-weight: 700;
-  color: #24334d;
-  background: #fff;
+  color: var(--w-tinte);
+  background: var(--w-papier);
+}
+.automat-name-field input,
+.automat-table-name,
+.automat-push {
+  width: 6.5em;
 }
 .automat-rows {
   display: flex;
@@ -335,22 +432,24 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid #96b3df;
-  border-radius: 999px;
-  background: #fff;
-  color: #27509b;
+  border: 2px solid var(--w-linie-stark);
+  border-radius: 10px;
+  background: var(--w-papier);
+  color: var(--w-tinte);
+  font-family: var(--a-schrift);
   font-weight: 800;
   cursor: pointer;
+  box-shadow: var(--w-schatten-klein);
+}
+.automat-tester-history .automat-chip {
+  min-width: 0;
+  min-height: 28px;
+  padding: 1px 10px;
 }
 .automat-chip small {
   font-weight: 600;
   margin-left: 4px;
-  color: #66758e;
-}
-.automat-chip.is-on {
-  background: #27509b;
-  border-color: #27509b;
-  color: #fff;
+  color: var(--w-tinte-leise);
 }
 .automat-chip.is-other {
   border-style: dashed;
@@ -376,32 +475,26 @@
   gap: 6px 8px;
   padding: 6px;
   border-radius: 10px;
-  background: #f3f5f9;
+  background: color-mix(in srgb, var(--w-karton) 55%, transparent);
 }
 .automat-keller-row label {
   display: flex;
   flex-direction: column;
   gap: 2px;
   font-size: var(--fs-xs);
-  color: #66758e;
-}
-.automat-keller-row select,
-.automat-cell select {
-  min-height: 34px;
-  border: 1px solid #96b3df;
-  border-radius: 8px;
-  background: #fff;
-  color: #24334d;
-  font: inherit;
-  font-weight: 700;
-  padding: 2px 6px;
+  color: var(--w-tinte-leise);
 }
 .automat-keller-row .automat-push {
   width: 5.5em;
 }
 
-/* Tabelle */
+/* ---------- Tabelle ---------- */
+.automat-editor > .automat-table-wrap,
+.automat-editor > .automat-definition {
+  flex: 1 1 260px;
+}
 .automat-table-wrap {
+  position: relative; /* hält die unsichtbaren Beschriftungen der Felder im Rollbereich */
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -412,21 +505,23 @@
 .automat-table {
   border-collapse: separate;
   border-spacing: 0;
-  background: #fff;
-  border: 1px solid #d5deed;
+  background: var(--w-papier);
+  border: 1px solid var(--w-linie-stark);
   border-radius: 12px;
   overflow: hidden;
+  font-size: 1rem;
+  box-shadow: var(--w-schatten-klein);
 }
 .automat-table th,
 .automat-table td {
   padding: 5px 8px;
-  border-bottom: 1px solid #e0e5ed;
+  border-bottom: 1px solid var(--w-linie);
   text-align: center;
   vertical-align: middle;
 }
 .automat-table thead th {
-  background: #e7edf8;
-  color: #27509b;
+  background: var(--w-karton);
+  color: var(--w-tinte);
 }
 .automat-symbol {
   font-size: 1.05rem;
@@ -445,14 +540,17 @@
   min-width: 34px;
   min-height: 34px;
   font-weight: 800;
-  color: #27509b;
+  color: var(--w-rot);
+}
+.automat-editor :is(input[type="radio"], input[type="checkbox"]) {
+  accent-color: var(--w-petrol);
 }
 .automat-cell {
   white-space: nowrap;
 }
 .automat-cell .automat-out {
   margin-left: 4px;
-  color: #c06a2b;
+  color: var(--w-orange);
 }
 .automat-cell-check input {
   width: 22px;
@@ -466,18 +564,20 @@
 }
 .automat-keller-list h4 {
   margin: 4px 0 0;
-  color: #27509b;
 }
-.automat-empty {
+.automat-empty,
+.automat-hint {
   margin: 0;
-  color: #66758e;
+  color: var(--w-tinte-leise);
 }
-.automat-notice {
+.automat-notice,
+.automat-error {
   margin: 0;
   padding: 6px 10px;
   border-radius: 10px;
-  background: #fbeceb;
-  color: #8f2a21;
+  background: var(--w-rot-flaeche);
+  color: var(--w-rot);
+  font-weight: 600;
 }
 .automat-sr {
   position: absolute;
@@ -488,119 +588,81 @@
   white-space: nowrap;
   margin: 0;
 }
+.automat-complete {
+  padding: 8px 10px;
+  background: var(--w-gelb-flaeche);
+}
+.automat-complete p {
+  margin: 0 0 6px;
+}
+.automat-complete-actions {
+  display: flex;
+  gap: 6px;
+}
+.automat-definition {
+  padding: 10px 12px;
+  overflow: auto;
+}
+.automat-definition-tuple {
+  margin: 0 0 8px;
+  font-weight: 800;
+  color: var(--w-rot);
+  font-size: 1.05rem;
+}
+.automat-definition dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 14px;
+  margin: 0;
+}
+.automat-definition dt {
+  color: var(--w-tinte-leise);
+}
+.automat-definition dd {
+  margin: 0;
+  font-family: var(--a-schrift);
+}
+.automat-definition ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 @media (max-width: 480px) {
   .automat-editor {
     padding: 8px;
   }
 }
 
-/* Werkstattansicht */
-.automat-view {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  min-height: 0;
-  flex: 1 1 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  font-size: 0.85rem;
-  color: var(--text, #24334d);
-}
-.automat-strip-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.automat-strip-arrow {
-  color: #66758e;
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
-}
-.automat-strip-state {
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: #eef1f6;
-  color: #24334d;
-  font-weight: 600;
-}
-.automat-strip-state.is-now {
-  background: #f6d2b3;
-  border: 1px solid #c06a2b;
-  font-weight: 800;
-}
-.automat-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
-  margin: 0;
-  color: #66758e;
-}
-.automat-legend b {
-  color: #c06a2b;
-}
-.automat-error {
-  margin: 0;
-  padding: 6px 10px;
+/* ---------- Grammatik ---------- */
+.grammar-editor textarea,
+.grammar-editor input[type="text"],
+.automat-tester input {
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1.5px solid var(--w-linie-stark);
   border-radius: 10px;
-  background: #fbeceb;
-  color: #8f2a21;
-  font-weight: 600;
+  background: var(--w-papier);
+  color: inherit;
+  font: inherit;
+  font-family: var(--a-schrift);
 }
-.automat-trace {
-  margin: 0;
-  padding: 4px 10px;
-  border-radius: 10px;
-  background: #fff;
-  border: 1px solid #e0e5ed;
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
-}
-.automat-story {
-  margin: 0;
-  color: #66758e;
-  font-style: italic;
-}
-.automat-extra {
-  padding: 0 6px;
-  border-radius: 999px;
-  background: #e7edf8;
-  color: #27509b;
-  font-weight: 700;
-}
-.automat-note {
-  flex-basis: 100%;
-  color: #8f2a21;
-}
-
-/* Grammatik-Editor */
 .grammar-editor textarea,
 .grammar-editor input[type="text"] {
   width: 100%;
-  box-sizing: border-box;
-  padding: 8px 10px;
-  border: 1px solid #96b3df;
-  border-radius: 10px;
-  background: #fff;
-  color: inherit;
-  font: inherit;
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   font-size: 0.95rem;
   line-height: 1.5;
   resize: vertical;
-}
-.grammar-editor textarea:focus-visible,
-.grammar-editor input[type="text"]:focus-visible {
-  outline: 3px solid #c06a2b;
-  outline-offset: 2px;
 }
 .grammar-field {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
-.grammar-field > span:first-child {
+.grammar-field > span:first-child,
+.grammar-given h3,
+.grammar-words h3 {
   font-weight: 700;
-  color: #27509b;
+  color: var(--w-tinte);
 }
 .grammar-insert {
   display: flex;
@@ -609,31 +671,28 @@
   margin: 0;
   padding: 6px 10px;
   border-radius: 8px;
-  background: #eef2f9;
-  color: #24334d;
+  background: var(--w-blau-flaeche);
 }
 .grammar-status.is-ok {
-  background: #e6f4ea;
-  color: #1d5e32;
+  background: var(--w-gruen-flaeche);
+  color: var(--w-gruen);
 }
 .grammar-status.is-bad {
-  background: #fdf0e6;
-  color: #7a3a10;
+  background: var(--w-rot-flaeche);
+  color: var(--w-rot);
 }
 .grammar-given h3,
 .grammar-words h3 {
   margin: 0 0 4px;
   font-size: 0.9rem;
-  color: #27509b;
 }
 .grammar-rules {
   margin: 0;
-  padding: 8px 12px;
-  border: 1px solid #d5deed;
-  border-radius: 10px;
-  background: #fff;
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 1rem;
+  padding: 10px 14px;
+  border-left: 5px solid var(--w-messing);
+  font-family: var(--a-schrift);
+  font-size: 1.05rem;
+  font-weight: 600;
   line-height: 1.6;
   white-space: pre-wrap;
 }
@@ -654,187 +713,266 @@
 .grammar-word code {
   min-width: 7ch;
   font-size: 1rem;
+  font-weight: 700;
 }
 .grammar-word > span {
   display: inline-flex;
   gap: 6px;
 }
 
-/* Eigenes Wort testen, Fehlerzustand, Definition */
-.automat-editor > .automat-table-wrap,
-.automat-editor > .automat-definition {
-  flex: 1 1 260px;
+/* ---------- Werkstatt: randlose Bühne, darüber unten das Blatt ---------- */
+.automat-view {
+  min-width: 0;
+  min-height: 0;
+  font-size: 0.85rem;
 }
-.automat-editor .automat-table {
-  font-size: 1rem;
-}
-.automat-btn.is-primary {
-  background: #27509b;
-  border-color: #27509b;
-  color: #fff;
-}
-@media (hover: hover) {
-  .automat-btn.is-primary:hover:not(:disabled) {
-    background: #1d3f7d;
+@media (min-width: 1500px) {
+  .automat-view {
+    font-size: 1rem;
   }
 }
-.automat-tester {
+.automat-3d {
+  position: absolute;
+  inset: 0;
+}
+.automat-3d[hidden] {
+  display: none;
+}
+.automat-panel {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 8px;
+  /* Fehler und Schild sollen zugleich lesbar sein: Reiter, Summe und gut zwei Zeilen, der Rest rollt. */
+  max-height: min(41%, 12.6em);
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 8px 10px;
-  border: 1px solid #d5deed;
+  border: 1px solid var(--w-linie);
   border-radius: 12px;
-  background: #fff;
+  background: linear-gradient(var(--w-papier), var(--w-papier-2));
+  box-shadow: 0 3px 6px rgba(60, 34, 12, 0.24), 0 12px 28px rgba(60, 34, 12, 0.26);
+  overflow: hidden;
 }
-.automat-tester-row {
+.automat-view.is-low .automat-panel {
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  max-height: 72%;
+}
+/* Ohne WebGL steht nur das Blatt da und nutzt den ganzen Rahmen. */
+.automat-view.is-flat {
+  background: linear-gradient(var(--w-wand), var(--w-wand-2));
+}
+.automat-view.is-flat .automat-panel {
+  top: var(--w-oben, 58px);
+  max-height: none;
+}
+.automat-tabrow {
+  flex: none;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  padding: 4px 8px 0 6px;
+  background: color-mix(in srgb, var(--w-karton) 62%, transparent);
+  border-bottom: 1px solid var(--w-linie);
 }
-.automat-tester-label {
-  font-weight: 700;
-  color: #27509b;
-  flex-basis: 100%;
-}
-.automat-tester input {
-  flex: 1 1 140px;
-  min-width: 0;
-  min-height: 36px;
-  box-sizing: border-box;
-  padding: 4px 10px;
-  border: 1px solid #96b3df;
-  border-radius: 10px;
-  font: inherit;
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  letter-spacing: 0.06em;
-  background: #fff;
-  color: inherit;
-}
-.automat-tester input[aria-invalid="true"] {
-  border-color: #d0433a;
-}
-.automat-tester-help {
-  margin: 0;
-  color: #66758e;
-  font-size: 0.8rem;
-}
-.automat-tester-result {
+.automat-tabs {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 10px;
-  margin: 0;
-  padding: 5px 10px;
-  border-radius: 10px;
-  background: #e7edf8;
+  gap: 2px;
 }
-.automat-tester-result code,
-.automat-tester-result.is-ok {
-  background: #e3f4e8;
-}
-.automat-tester-result.is-wrong {
-  background: #fbeceb;
-}
-.automat-tester-result span {
-  color: #4b5a74;
-}
-.automat-tester-result small {
-  margin-left: auto;
-  color: #66758e;
-}
-.automat-tester-history {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  color: #66758e;
-  font-size: 0.8rem;
-}
-.automat-chip {
+.automat-tabs button {
   all: unset;
   box-sizing: border-box;
-  padding: 2px 10px;
-  min-height: 28px;
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid #96b3df;
-  border-radius: 999px;
-  background: #fff;
-  color: #27509b;
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-weight: 700;
+  padding: 6px 12px;
+  min-height: 36px;
   cursor: pointer;
+  border-radius: 9px 9px 0 0;
+  font-weight: 700;
+  color: var(--w-tinte-leise);
+  white-space: nowrap;
 }
-@media (hover: hover) {
-  .automat-chip:hover:not(:disabled, .is-on, [aria-pressed="true"]) {
-    background: #e7edf8;
-  }
+.automat-tabs button.is-on {
+  background: var(--w-papier);
+  color: var(--w-tinte);
+  box-shadow: inset 0 3px 0 var(--w-rot);
 }
-.automat-chip:focus-visible {
-  outline: 3px solid #c06a2b;
-  outline-offset: 2px;
+.automat-tabs button:focus-visible {
+  outline-offset: -3px;
 }
-.automat-complete {
-  padding: 8px 10px;
-  border: 1px solid #e8c9ad;
-  border-radius: 12px;
-  background: #fdf3e8;
+.automat-tapelabel {
+  margin-left: auto;
+  padding: 1px 10px;
+  border: 1.5px solid var(--w-messing);
+  border-radius: 999px;
+  background: var(--w-papier);
+  font-weight: 700;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.automat-complete p {
-  margin: 0 0 6px;
+.automat-view.is-low .automat-tabs button {
+  padding: 6px 8px;
 }
-.automat-complete-actions {
+.automat-view.is-low .automat-tapelabel {
+  padding: 1px 7px;
+}
+.automat-view.is-low .automat-tapeword {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.automat-tabpanel {
+  flex: 0 1 auto;
+  min-height: 46px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 8px 12px;
   display: flex;
+  flex-direction: column;
   gap: 6px;
 }
-.automat-definition {
-  padding: 10px 12px;
-  border: 1px solid #d5deed;
-  border-radius: 12px;
-  background: #fff;
+.automat-tabpanel[hidden],
+.automat-ownwrap[hidden] {
+  display: none;
+}
+.automat-tabpanel > * {
+  flex: none;
+}
+
+/* Ablauf */
+.automat-trace {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.automat-runhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.automat-runhead code,
+.automat-testtable code,
+.automat-config code {
+  font-family: var(--a-schrift);
+  font-weight: 700;
+}
+.automat-strip {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  padding: 0 4px;
+}
+.automat-strip-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.automat-strip-arrow {
+  color: var(--w-tinte-leise);
+  font-family: var(--a-schrift);
+}
+.automat-strip-state {
+  padding: 2px 10px;
+  border: 1.5px solid var(--w-linie-stark);
+  border-radius: 999px;
+  background: var(--w-papier);
+  font-weight: 600;
+}
+.automat-strip-state.is-now {
+  background: var(--a-glut-hell);
+  border-color: var(--a-glut);
+  color: var(--a-glut-tinte);
+  font-weight: 800;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--a-glut) 26%, transparent);
+}
+.automat-tablescroll {
   overflow: auto;
 }
-.automat-definition-tuple {
-  margin: 0 0 8px;
-  font-weight: 800;
-  color: #27509b;
-  font-size: 1.05rem;
+.automat-config,
+.automat-testtable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
 }
-.automat-definition dl {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 4px 14px;
-  margin: 0;
+.automat-config th,
+.automat-testtable th {
+  text-align: left;
+  color: var(--w-tinte-leise);
+  font-weight: 600;
+  padding: 2px 8px;
 }
-.automat-definition dt {
-  color: #66758e;
+.automat-config td,
+.automat-testtable td {
+  padding: 3px 8px;
+  border-top: 1px solid var(--w-linie);
 }
-.automat-definition dd {
-  margin: 0;
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
-}
-.automat-definition ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.automat-config tr.is-now td {
+  background: var(--w-gelb-flaeche);
+  font-weight: 700;
 }
 
-/* Wortzeile über der Szene */
-
-/* Ablauf (Konfigurationsfolge) */
-
-/* Testwörter als kompakte Tabelle */
+/* Testwörter */
+.automat-results {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+.automat-summary {
+  margin: 0;
+  min-height: 30px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+}
+.automat-summary b {
+  font-size: 1.02rem;
+}
+.automat-probe {
+  margin-left: 6px;
+  color: var(--w-rot);
+  font-weight: 700;
+}
+.automat-more {
+  all: unset;
+  box-sizing: border-box;
+  min-height: 30px;
+  padding: 4px 6px;
+  cursor: pointer;
+  color: var(--w-blau);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.automat-testtable tbody tr {
+  cursor: pointer;
+}
+.automat-testtable tr:is(.is-wrong, .is-stuck) td {
+  background: var(--w-rot-flaeche);
+}
+.automat-testtable tbody tr.is-picked td {
+  box-shadow: inset 0 2px 0 var(--a-glut), inset 0 -2px 0 var(--a-glut);
+}
+@media (hover: hover) {
+  .automat-testtable tbody tr:hover td {
+    background: var(--w-gelb-flaeche);
+  }
+}
 .automat-rowbtn {
   all: unset;
   cursor: pointer;
   padding: 1px 4px;
   border-radius: 6px;
 }
-.automat-rowbtn:focus-visible,
-.automat-more:focus-visible,
 .automat-status {
   width: 30px;
   text-align: center;
@@ -848,185 +986,97 @@
   color: #fff;
   font-size: 0.75rem;
   font-weight: 800;
-  background: #27509b;
+  background: #2b6299;
 }
-.automat-more {
-  all: unset;
-  box-sizing: border-box;
-  margin-top: 4px;
-  padding: 4px 6px;
-  cursor: pointer;
-  color: #27509b;
-  font-weight: 700;
-  text-decoration: underline;
+.automat-testtable tr.is-ok .automat-glyph {
+  background: #2f8f50;
+}
+.automat-testtable tr.is-wrong .automat-glyph {
+  background: #cf3f2a;
+}
+.automat-testtable tr.is-stuck .automat-glyph {
+  background: #b9590f;
 }
 .automat-extra {
   margin-left: 6px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--w-blau-flaeche);
+  color: var(--w-blau);
+  font-weight: 700;
 }
 .automat-note {
   display: block;
+  color: var(--w-rot);
 }
 
-/* Werkstatt: Szene füllt die Fläche, darunter ein Panel fester Höhe mit drei Reitern */
-.automat-view > .automat-stage {
-  position: relative;
-  flex: 1 1 0;
-  min-height: 220px;
-  display: flex;
-}
-.automat-3d {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-  border-radius: 14px;
-  overflow: hidden;
-}
-.automat-3d[hidden] {
-  display: none;
-}
-.automat-tapelabel {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid #d5deed;
-  color: #27509b;
-  font-weight: 700;
-  font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
-}
-.automat-panel {
-  flex: 0 0 clamp(112px, 40%, 208px);
+/* Eigenes Wort */
+.automat-tester {
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  background: #fff;
-  border: 1px solid #e0e5ed;
-  border-radius: 12px;
-  overflow: hidden;
+  gap: 5px;
 }
-.automat-tabs {
-  flex: none;
+.automat-ownwrap .automat-tester {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.automat-tester-row {
   display: flex;
-  gap: 2px;
-  padding: 4px 6px 0;
-  background: #f3f6fb;
-  border-bottom: 1px solid #e0e5ed;
-}
-.automat-tabs button {
-  all: unset;
-  box-sizing: border-box;
-  padding: 6px 12px;
-  min-height: 34px;
-  cursor: pointer;
-  border-radius: 8px 8px 0 0;
-  font-weight: 700;
-  color: #4b5a74;
-}
-.automat-tabs button.is-on {
-  background: #fff;
-  color: #27509b;
-  box-shadow: inset 0 -3px 0 #c06a2b;
-}
-.automat-tabs button:focus-visible {
-  outline: 3px solid #c06a2b;
-  outline-offset: -3px;
-}
-.automat-tabpanel {
-  flex: 1 1 0;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 8px 10px;
-  display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
 }
-.automat-tabpanel > * {
-  flex: none;
+.automat-tester input {
+  flex: 1 1 140px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 4px 10px;
+  letter-spacing: 0.06em;
 }
-.automat-hint {
+.automat-tester input[aria-invalid="true"] {
+  border-color: var(--w-rot);
+}
+.automat-tester-help,
+.automat-tester-history {
   margin: 0;
-  color: #66758e;
+  color: var(--w-tinte-leise);
+  font-size: 0.82rem;
 }
-.automat-summary {
+.automat-tester-help b {
+  color: var(--w-tinte);
+}
+.automat-tester-history {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.automat-tester-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
   margin: 0;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: var(--w-blau-flaeche);
 }
-.automat-probe {
-  margin-left: 10px;
-  color: #a33a2a;
-  font-weight: 700;
+.automat-tester-result.is-ok {
+  background: var(--w-gruen-flaeche);
 }
-.automat-runhead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+.automat-tester-result.is-wrong {
+  background: var(--w-rot-flaeche);
 }
-.automat-runhead code,
-.automat-testtable code,
-.automat-config code {
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-weight: 700;
+.automat-tester-result small {
+  margin-left: auto;
+  color: var(--w-tinte-leise);
 }
-.automat-strip {
-  height: 34px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  white-space: nowrap;
-  padding: 0 4px;
+@media (prefers-reduced-motion: reduce) {
+  .automat-btn {
+    transition: none;
+  }
+  .automat-edge.is-active .automat-edge-line {
+    animation: none;
+  }
 }
-.automat-tablescroll {
-  overflow: auto;
-}
-.automat-config,
-.automat-testtable {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.85rem;
-}
-.automat-config th,
-.automat-testtable th {
-  text-align: left;
-  color: #66758e;
-  font-weight: 600;
-  padding: 2px 8px;
-}
-.automat-config td,
-.automat-testtable td {
-  padding: 2px 8px;
-  border-top: 1px solid #eef1f6;
-}
-.automat-config tr.is-now td {
-  background: #fdf0e3;
-  font-weight: 700;
-}
-.automat-testtable tbody tr {
-  cursor: pointer;
-}
-.automat-testtable tbody tr:hover,
-.automat-testtable tbody tr.is-picked {
-  background: #e7edf8;
-}
-.automat-testtable tr.is-wrong td,
-.automat-testtable tr.is-stuck td {
-  background: #fdf0ee;
-}
-.automat-testtable tr.is-ok .automat-glyph {
-  background: #3aa35c;
-}
-.automat-testtable tr.is-wrong .automat-glyph {
-  background: #d0433a;
-}
-.automat-testtable tr.is-stuck .automat-glyph {
-  background: #c06a2b;
-}
-.automat-ownwrap[hidden] { display: none; }
-
-.automat-howto { padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line); background: var(--surface-2); font-size: var(--fs-sm); }
-

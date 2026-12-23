@@ -1,15 +1,37 @@
-/* Greifarm-Lager: Ergänzungen für die 2D-Ersatzansicht (Stapel, Band, Hilfsregal, Turm). */
+/* Greifarm-Lager: Farben und Ergänzungen für die 2D-Ersatzansicht (Stapel, Band, Hilfsregal, Suchbaum). */
 .lager-2d {
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
   gap: 8px;
   min-width: 0;
   min-height: 0;
   overflow: auto;
+  background: linear-gradient(var(--w-himmel) 30%, var(--w-wasser) 30% 62%, var(--w-boden) 62%);
+}
+.lager-2d::before {
+  content: "";
+  flex: 1;
 }
 .lager-2d .lager-fallback {
+  flex: none;
   flex-wrap: wrap;
+  align-self: center;
+  margin: 0 12px 12px;
+  border: 2px solid var(--w-linie-stark);
+  border-radius: 12px;
+  background: var(--w-papier-2);
+}
+.lager-2d .lager-slot {
+  border-bottom-color: var(--w-holz-dunkel);
+}
+.lager-2d .lager-slot.is-arm {
+  background: linear-gradient(var(--w-gelb-flaeche), transparent);
+}
+.lager-2d .lager-held {
+  color: var(--w-rot);
+}
+.lager-2d small {
+  color: var(--w-tinte);
 }
 .lager-pile {
   display: flex;
@@ -17,22 +39,32 @@
   align-items: center;
   gap: 2px;
 }
-.lager-pile.is-belt {
-  flex-direction: column;
-  max-height: 200px;
-  overflow: hidden;
+.lager-2d .lager-slot-belt {
+  width: auto;
 }
+/* Vorn ist rechts, wie in 3D */
 .lager-belt-queue {
   display: flex;
-  flex-direction: column;
+  flex-flow: row-reverse wrap;
   gap: 2px;
-  align-items: center;
+  align-items: flex-end;
   padding: 4px 3px;
   border-radius: 6px;
-  background: #4b5568;
+  background: var(--w-metall-dunkel);
 }
 .lager-crate {
   position: relative;
+}
+/* Zahlenschild wie auf den Kisten in 3D */
+.lager-crate b,
+.lager-node b {
+  min-width: 1.5em;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: #fffbee;
+  color: #33241a;
+  line-height: 1.35;
+  text-align: center;
 }
 .lager-tag {
   position: absolute;
@@ -53,18 +85,25 @@
 .lager-tag[data-tag="4"] { background: #6a4c93; }
 .lager-tag[data-tag="5"] { background: #3a86ff; }
 .lager-tag[data-tag="6"] { background: #f4a261; color: #24334d; }
+.lager-tag[data-tag="7"] { background: #8d99ae; }
+.lager-tag[data-tag="8"] { background: #06a77d; }
 .lager-row-name {
-  text-align: center;
-  color: var(--muted);
+  align-self: center;
+  padding: 2px 10px;
+  border-radius: 6px;
+  background: var(--w-papier);
 }
 .lager-tower {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
+  flex: none;
+  margin: 0 12px;
   padding: 8px;
+  border: 2px solid var(--w-linie-stark);
   border-radius: 12px;
-  background: #f1f3f7;
+  background: var(--w-papier);
 }
 .lager-tower-row {
   display: flex;
@@ -74,29 +113,28 @@
 .lager-node {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  border: 2px dashed #b4bdcc;
-  color: #fffaf0;
+  border: 2px dashed var(--w-linie-stark);
   font-size: 0.8rem;
   font-weight: 700;
 }
 .lager-node.is-full {
   border-style: solid;
-  border-color: #27509b;
+  border-color: var(--w-holz-dunkel);
 }
 .lager-node.is-arm {
-  box-shadow: 0 0 0 3px #f1c45f;
+  box-shadow: 0 0 0 3px var(--w-gelb);
 }
 /* Schon angesehene Plätze (Kamera). */
 .lager-2d .lager-slot.is-seen {
-  outline: 3px solid #d9700f;
+  outline: 3px solid var(--w-orange);
   outline-offset: -1px;
   border-radius: 6px;
 }
 .lager-node.is-seen {
-  outline: 3px solid #d9700f;
+  outline: 3px solid var(--w-orange);
   outline-offset: 2px;
 }
 /* Die Zähler brechen um, statt unter die Knöpfe oben rechts zu laufen. */
@@ -105,4 +143,14 @@
 }
 .st-stage--lager:has(.world-actions > * + *) .world-stats {
   max-width: calc(100% - 184px);
+}
+/* Schmal ist „Neue Welt“ nur ein rundes Zeichen: Die Leiste nutzt die Breite und lässt dem Lager mehr Höhe. */
+@media (max-width: 599px) {
+  .st-stage--lager:has(.world-actions > * + *) .world-stats {
+    max-width: calc(100% - 100px);
+  }
+  .st-stage--lager .world-stat {
+    gap: 5px;
+    padding: 0 8px;
+  }
 }

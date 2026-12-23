@@ -1,59 +1,27 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createState } from "../../../course/engine";
-import {
-  DEFAULT_PALETTE,
-  PIXEL_COLOUR_NAMES,
-  markedAt,
-  startColour,
-  numberAt,
-  targetOf,
-  type PixelSetup,
-  type PixelState,
-} from "../../../course/universes/pixel";
+import { DEFAULT_PALETTE, markedAt, startColour, numberAt, targetOf, type PixelSetup, type PixelState } from "../../../course/universes/pixel";
 import type { UniverseViewProps } from "./UniverseView";
 import PixelFigur, { FIGUR_2D } from "./PixelFigur";
-import { figurPlatz, frischesGedaechtnis, reaktionFuer, type Gedaechtnis, type Reaktion } from "./pixelReaktion";
+import PixelZettel from "./PixelZettel";
+import { helleZahl, LEER, MARKE, pixelFill } from "./pixelFarben";
+import { figurPlatz, frischesGedaechtnis, merkeFalsche, reaktionFuer, type Gedaechtnis, type Reaktion } from "./pixelReaktion";
 import "./pixel.css";
 
+/** Feldgröße der gezeichneten Leinwand, Breite der Rahmenleiste mit den Nummern (oben, links) und der schmalen Kante (rechts, unten) */
 const U = 40;
-const MARGIN = 0.7 * U;
-
-/** Paint colours, soft enough to read numbers and grid lines on top. */
-export const pixelFill: Record<string, string> = {
-  black: "#2b3140",
-  red: "#d9534f",
-  blue: "#3a74d6",
-  yellow: "#f2c53d",
-  green: "#3f9b62",
-};
-const dark = new Set(["black", "red", "blue", "green"]);
-
-const ruleNote = (setup: PixelSetup): string => {
-  switch (setup.rule) {
-    case "marked":
-      return "Schraffierte Felder werden gemalt.";
-    case "checker":
-      return "Felder mit gerader Summe aus Spalte und Zeile werden gemalt.";
-    case "towers":
-      return "Die Zahl ist die Höhe der Säule.";
-    case "squares":
-      return "Die Zahl ist die Seitenlänge des Quadrats.";
-    case "picture":
-      return setup.output
-        ? "Das Bild bleibt unverändert. Die gesuchten Werte gibst du mit „gib … aus“ aus."
-        : setup.inputs?.length
-          ? "Das Zielbild entsteht aus den Eingaben, die du mit „nächste Eingabe“ liest."
-          : "";
-    case "bars":
-      return "Die Eingaben bestimmen die Größe der Balken.";
-    default:
-      return "";
-  }
-};
+const MARGIN = 0.68 * U;
+const KANTE = 0.28 * U;
 
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
 type Shown = { from: PixelState | null; to: PixelState; t: number };
+/** Fahrtrichtung in Grad, 0 = nach unten (wie in der 3D-Ansicht zu Beginn) */
+const richtung = (dx: number, dy: number) => (Math.atan2(-dx, dy) * 180) / Math.PI;
+
+/** Vier Winkel in den Ecken eines Felds */
+const ecken = (x: number, y: number) =>
+  [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => { const [ex, ey] = [x + (i ? U - 5 : 5), y + (j ? U - 5 : 5)]; return `M ${ex + (i ? -5 : 5)} ${ey} H ${ex} V ${ey + (j ? -5 : 5)}`; }).join(" ");
 
 function Preview({ setup }: { setup: PixelSetup }) {
   const target = useMemo(() => targetOf(setup), [setup]);
@@ -66,7 +34,7 @@ function Preview({ setup }: { setup: PixelSetup }) {
       role="img"
       aria-label="Zielbild"
     >
-      <rect width={setup.width * size} height={setup.height * size} fill="#fff" />
+      <rect width={setup.width * size} height={setup.height * size} fill={LEER} />
       {target.map((line, row) =>
         line.map((colour, col) => (
           <rect
@@ -76,7 +44,7 @@ function Preview({ setup }: { setup: PixelSetup }) {
             width={size}
             height={size}
             fill={colour ? pixelFill[colour] : "none"}
-            stroke="#d5dbe6"
+            stroke="rgba(120,104,84,.5)"
             strokeWidth={0.6}
           />
         )),
@@ -94,6 +62,8 @@ export default function Pixel2D({ task, state, speed, onAnimationBusyChange, onR
   const last = useRef<PixelState | null>(null);
   const svg = useRef<SVGSVGElement>(null);
   const memory = useRef<Gedaechtnis>(frischesGedaechtnis());
+  const blick = useRef(0);
+  const falsche = useRef(new Set<number>());
   const [reaction, setReaction] = useState<Reaktion>(null);
   const [platz, setPlatz] = useState<ReturnType<typeof figurPlatz>>("rechts");
   const speedRef = useRef(speed);
@@ -109,6 +79,8 @@ export default function Pixel2D({ task, state, speed, onAnimationBusyChange, onR
   useEffect(() => {
     last.current = null;
     memory.current = frischesGedaechtnis();
+    falsche.current.clear();
+    blick.current = 0;
     setReaction(null);
   }, [task]);
 
@@ -129,7 +101,14 @@ export default function Pixel2D({ task, state, speed, onAnimationBusyChange, onR
     // Reaktion der Figur: Nicken/schiefer Kopf beim Malen, Applaus kurz nach dem fertigen Bild; ohne Bewegung bleibt sie stehen.
     const reduced0 = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const wanted = state.steps === 0 ? null : reaktionFuer(last.current, to, setup, memory.current);
-    if (state.steps === 0) memory.current = frischesGedaechtnis();
+    if (state.steps === 0) {
+      memory.current = frischesGedaechtnis();
+      falsche.current.clear();
+      blick.current = 0;
+    } else if (from) {
+      merkeFalsche(falsche.current, from, to, setup);
+      if (from.x !== to.x || from.y !== to.y) blick.current = richtung(to.x - from.x, to.y - from.y);
+    }
     let reactionTimer = 0;
     let clearTimer = 0;
     const react = (kind: Reaktion) => {
@@ -186,8 +165,8 @@ export default function Pixel2D({ task, state, speed, onAnimationBusyChange, onR
 
   const { from, to, t } = shown;
   const e = ease(t);
-  const boardW = to.cols * U + MARGIN;
-  const boardH = to.rows * U + MARGIN;
+  const boardW = to.cols * U + MARGIN + KANTE;
+  const boardH = to.rows * U + MARGIN + KANTE;
   // Rand für die Figur: rechts neben oder unter der Leinwand (nie darüber)
   const FS = 0.85;
   const width = boardW + (platz === "rechts" ? FIGUR_2D.width * FS : 0);
@@ -207,26 +186,13 @@ export default function Pixel2D({ task, state, speed, onAnimationBusyChange, onR
   };
 
   return (
-    <div className="pixel-view">
+    <div className="pixel-view w-voll">
       <div className="pixel-head">
         <figure className="pixel-goal">
-          <Preview setup={setup} />
           <figcaption>Zielbild</figcaption>
+          <Preview setup={setup} />
         </figure>
-        <div className="pixel-legend">
-          {setup.rule === "numbers" ? (
-            <ul aria-label="Legende">
-              {palette.slice(1).map((colour, i) => (
-                <li key={colour}>
-                  <span className="pixel-swatch" style={{ background: pixelFill[colour] }} />
-                  {i + 1} = {PIXEL_COLOUR_NAMES[colour]}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            ruleNote(setup) && <p>{ruleNote(setup)}</p>
-          )}
-        </div>
+        <PixelZettel setup={setup} />
       </div>
       <svg
         ref={svg}
@@ -237,18 +203,24 @@ export default function Pixel2D({ task, state, speed, onAnimationBusyChange, onR
       >
         <defs>
           <pattern id={`${uid}-hatch`} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <line x1="0" y1="0" x2="0" y2="8" stroke="#c2477a" strokeWidth="2.2" opacity="0.38" />
+            {/* heller Saum unter den Streifen, damit sie auch auf blauen Feldern zu sehen sind */}
+            <line x1="4" y1="0" x2="4" y2="8" stroke={LEER} strokeWidth="5" />
+            <line x1="4" y1="0" x2="4" y2="8" stroke={MARKE} strokeWidth="2.4" opacity="0.8" />
           </pattern>
         </defs>
+        <rect className="pixel-rahmen" x={1} y={1} width={boardW - 2} height={boardH - 2} rx="7" />
+        <rect className="pixel-kante" x={MARGIN - 2.5} y={MARGIN - 2.5} width={to.cols * U + 5} height={to.rows * U + 5} rx="2" />
+        <circle className="pixel-marke" cx={MARGIN + (to.x + 0.5) * U} cy={MARGIN / 2 - 1} r="10" />
+        <circle className="pixel-marke" cx={MARGIN / 2 - 1} cy={MARGIN + (to.y + 0.5) * U} r="10" />
         <g transform={`translate(${MARGIN} ${MARGIN})`}>
-          <rect width={to.cols * U} height={to.rows * U} rx="4" fill="#fff" />
+          <rect width={to.cols * U} height={to.rows * U} fill={LEER} />
           {Array.from({ length: to.cols }, (_, col) => (
-            <text key={`c${col}`} className="pixel-axis" x={col * U + U / 2} y={-8} textAnchor="middle">
+            <text key={`c${col}`} className={`pixel-axis ${col === to.x ? "ist-hier" : ""}`} x={col * U + U / 2} y={-MARGIN / 2 + 4} textAnchor="middle">
               {col}
             </text>
           ))}
           {Array.from({ length: to.rows }, (_, row) => (
-            <text key={`r${row}`} className="pixel-axis" x={-8} y={row * U + U / 2 + 4} textAnchor="end">
+            <text key={`r${row}`} className={`pixel-axis ${row === to.y ? "ist-hier" : ""}`} x={-MARGIN / 2 - 1} y={row * U + U / 2 + 5} textAnchor="middle">
               {row}
             </text>
           ))}
@@ -278,13 +250,13 @@ export default function Pixel2D({ task, state, speed, onAnimationBusyChange, onR
                       />
                     </>
                   )}
-                  {flowing && !next && <rect x={x} y={y} width={U} height={U} fill="#fff" opacity={e} />}
+                  {flowing && !next && <rect x={x} y={y} width={U} height={U} fill={LEER} opacity={e} />}
                   {marked &&
                     (shownColour === startColour(setup, col, row) ? (
-                      <rect x={x} y={y} width={U} height={U} fill={`url(#${uid}-hatch)`} />
+                      <rect x={x} y={y} width={U} height={U} fill={`url(#${uid}-hatch)`} stroke={MARKE} strokeWidth="1.6" />
                     ) : (
-                      // Schon bemalt: nur ein dünner Rand, damit die Farbe unverfälscht bleibt.
-                      <rect x={x + 2} y={y + 2} width={U - 4} height={U - 4} fill="none" stroke="#c2477a" strokeWidth="1.5" />
+                      // Schon bemalt: nur kleine Eckwinkel, damit die Farbe unverfälscht bleibt.
+                      <path className="pixel-ecken" d={ecken(x, y)} stroke={MARKE} />
                     ))}
                   {number > 0 && (
                     <text
@@ -292,7 +264,7 @@ export default function Pixel2D({ task, state, speed, onAnimationBusyChange, onR
                       x={x + U / 2}
                       y={y + U / 2 + 6}
                       textAnchor="middle"
-                      fill={shownColour && dark.has(shownColour) ? "#fff" : "#4a5670"}
+                      fill={helleZahl(shownColour) ? "#fff" : "#4a3421"}
                     >
                       {number}
                     </text>
@@ -307,22 +279,38 @@ export default function Pixel2D({ task, state, speed, onAnimationBusyChange, onR
           {Array.from({ length: to.rows + 1 }, (_, i) => (
             <line key={`hz${i}`} x1={0} y1={i * U} x2={to.cols * U} y2={i * U} className="pixel-grid" />
           ))}
+          {/* Falsch bemalte Felder bleiben markiert, bis sie richtig übermalt sind */}
+          {[...falsche.current].filter((f) => !(painting && f === to.y * to.cols + to.x)).map((f) => {
+            const [x, y] = [(f % to.cols) * U + 5, Math.floor(f / to.cols) * U + 5];
+            return (
+              <g key={`f${f}`} className="pixel-falsch">
+                <rect x={x} y={y} width={U - 10} height={U - 10} rx="3" />
+                <rect x={x} y={y} width={U - 10} height={U - 10} rx="3" />
+              </g>
+            );
+          })}
           <g
             className="pixel-robot"
             transform={`translate(${(robotX + 0.5) * U} ${(robotY + 0.5) * U})`}
             aria-hidden="true"
           >
-            <rect x={-U / 2 + 2} y={-U / 2 + 2} width={U - 4} height={U - 4} rx="5" className="pixel-aim" />
-            <g transform={`translate(0 ${painting ? Math.sin(e * Math.PI) * 3 : 0})`}>
-              <line x1={0} y1={-U * 0.74} x2={0} y2={-U * 0.62} stroke="#27509b" strokeWidth="2" />
-              <circle cx={0} cy={-U * 0.78} r="3" fill="#c2477a" />
-              <rect x={-U * 0.3} y={-U * 0.62} width={U * 0.6} height={U * 0.4} rx="7" fill="#27509b" />
-              <circle cx={-U * 0.11} cy={-U * 0.43} r="3.6" fill="#fff" />
-              <circle cx={U * 0.11} cy={-U * 0.43} r="3.6" fill="#fff" />
-              <circle cx={-U * 0.11} cy={-U * 0.43} r="1.5" fill="#27509b" />
-              <circle cx={U * 0.11} cy={-U * 0.43} r="1.5" fill="#27509b" />
-              <path d={`M ${U * 0.04} ${-U * 0.22} L 0 ${U * 0.04}`} stroke="#96b3df" strokeWidth="4" strokeLinecap="round" />
-              <circle cx={0} cy={U * 0.06} r="4.4" fill={brush ? pixelFill[brush] : "#fff"} stroke="#27509b" strokeWidth="1.6" />
+            <rect x={-U / 2 + 1.5} y={-U / 2 + 1.5} width={U - 3} height={U - 3} rx="4" className="pixel-aim" />
+            <g transform={`rotate(${blick.current}) translate(0 ${painting ? Math.sin(e * Math.PI) * 3 : 0}) scale(0.92)`}>
+              {/* von oben: Ketten, Blechkörper, Tank hinten, Augen und Walze vorn */}
+              {[-1, 1].map((s) => (
+                <rect key={s} x={s * 10.5 - 2.5} y={-11} width="5" height="20" rx="2.4" fill="#33363d" />
+              ))}
+              <path d="M -10 7 L -10 12 M 10 7 L 10 12" stroke="#a7b4bd" strokeWidth="1.6" />
+              <rect x={-8.5} y={-10} width="17" height="19" rx="4" fill="#74d3ca" stroke="#2d8f92" strokeWidth="1.2" />
+              <rect x={-8} y={-9} width="16" height="7" rx="2.6" fill={brush ? pixelFill[brush] : "#e4f1ee"} stroke="#e5ab35" strokeWidth="1.4" />
+              <rect x={-7} y={0} width="14" height="7.6" rx="3" fill="#fdf1d8" />
+              {[-1, 1].map((s) => (
+                <g key={s}>
+                  <circle cx={s * 3.4} cy={4.6} r="3" fill="#fff" stroke="#2d8f92" strokeWidth="0.8" />
+                  <circle cx={s * 3.4} cy={5.6} r="1.5" fill="#1d2330" />
+                </g>
+              ))}
+              <rect x={-10} y={11} width="20" height="5" rx="2.4" fill={brush ? pixelFill[brush] : "#e4f1ee"} stroke="#6c7a86" strokeWidth="0.9" />
             </g>
           </g>
         </g>
@@ -330,7 +318,7 @@ export default function Pixel2D({ task, state, speed, onAnimationBusyChange, onR
           <g transform={`translate(${figX} ${figY}) scale(${FS})`}>
             <PixelFigur
               reaction={reaction}
-              palette={palette.map((colour) => (colour ? pixelFill[colour] ?? "" : ""))}
+              palette={palette.map((colour) => (colour ? pixelFill[colour] : ""))}
               brush={brush ? pixelFill[brush] : "#ffffff"}
             />
           </g>

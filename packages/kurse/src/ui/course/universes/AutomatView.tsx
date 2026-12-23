@@ -4,13 +4,11 @@ import type {
   AutomatonRun,
 } from "../../../course/universes/automatTypes";
 import type { UniverseViewProps } from "./UniverseView";
-import { animate, createStage, type Stage } from "./stage3d";
+import { createStage, reducedMotion, type Stage } from "./stage3d";
 import {
   WORKSHOP_BOX,
-  WORKSHOP_BOX_COMPACT,
   WORKSHOP_VIEW,
   buildWorkshop,
-  machineKind,
   verdictOf,
   wordText,
   type Verdict,
@@ -18,27 +16,23 @@ import {
 } from "./automat3d";
 import { parseValue, readSetup } from "./automatonModel";
 import { latestDef, onDef, onPlay, sendTrace } from "./automatBus";
+import { gegenbeispiel } from "./automatGegenbeispiel";
 import AutomatTester from "./AutomatTester";
 import "./automat.css";
 
 /**
- * Automatenwerkstatt: 3D-Werkstatt (Maschine, Eingabeband, Zustandstafel, Ausgabe
- * bzw. Kellerröhre) plus HTML-Überlagerung mit der Wortliste und dem Urteil.
+ * Automatenwerkstatt: die 3D-Werkstatt (automat3d.ts) füllt den ganzen Rahmen, darüber liegt unten ein Blatt Papier mit
+ * Ablauf, Testwörtern und dem eigenen Wort. Die Kamera hält die Fläche des Blatts frei (`--w-unten`), die Szene bleibt also
+ * immer ganz zu sehen. In niedrigen Rahmen (Handy) sind nur die Reiter zu sehen; Antippen klappt das Blatt auf.
  *
- * Kamera: orthografisch mit "tilt". Band, Tafel und Maschine sind flache,
- * nebeneinander lesbare Elemente; ohne Perspektive bleiben Zellen gleich breit
- * und die Schrift auf dem Band unverzerrt. Die Szene dreht sich nie, damit das
- * Band immer von rechts nach links läuft.
- *
- * Der Weltzustand (`state.universe`) wird defensiv gelesen: `definition`,
- * `runs`, `error`. Die Abbildung Automat -> Szene steht in automat3d.ts.
+ * Der Weltzustand (`state.universe`) wird defensiv gelesen: `definition`, `runs`, `error`; ein Gegenbeispiel steht nur
+ * in der Rückmeldung (automatGegenbeispiel.ts).
  */
 
 interface AutomatWorld {
   definition?: AutomatonDef;
   runs?: AutomatonRun[];
   error?: unknown;
-  counterexample?: unknown;
   /** Program mode: tape, head position, accept()/reject() and emit() results. */
   tape?: string;
   head?: number;
@@ -57,9 +51,8 @@ const text = (value: unknown) =>
       : "";
 
 const GLYPH = { ok: "✓", wrong: "✗", stuck: "!", plain: "•" } as const;
-const VIEW = WORKSHOP_VIEW;
-/** Below this width the frame closes in on machine, gate and board (labels stay readable). */
-const COMPACT_WIDTH = 640;
+/** Niedriger oder schmaler: Das Blatt ist zugeklappt, damit die Werkstatt groß genug bleibt. */
+const LOW = { width: 440, height: 400 };
 
 export default function AutomatView({
   task,
@@ -69,8 +62,12 @@ export default function AutomatView({
   onReady,
 }: UniverseViewProps) {
   const host = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
   const world = useRef<{ stage: Stage; shop: Workshop } | null>(null);
   const shown = useRef<unknown>(null);
+  /** Runs that were played to the end (as JSON) */
+  const played = useRef("");
   const stop = useRef<() => void>(() => {});
   const speedRef = useRef(speed);
   speedRef.current = speed;
@@ -89,6 +86,8 @@ export default function AutomatView({
   const [showPassed, setShowPassed] = useState(false);
   const [tab, setTab] = useState<"run" | "tests" | "own">("tests");
   const [showTable, setShowTable] = useState(false);
+  const [low, setLow] = useState(false);
+  const [open, setOpen] = useState(false);
   const [announce, setAnnounce] = useState("");
   const [liveDef, setLiveDef] = useState<AutomatonDef | null>(latestDef());
   useEffect(() => {
@@ -105,9 +104,8 @@ export default function AutomatView({
   );
   const raw = isRecord(task.universeSetup) ? task.universeSetup : {};
   const machineInfo = isRecord(raw.machine) ? raw.machine : {};
-  const machine = machineKind(
-    typeof raw.machine === "string" ? raw.machine : machineInfo.name,
-  );
+  const machine =
+    typeof raw.machine === "string" ? raw.machine : machineInfo.name;
   const story =
     typeof machineInfo.context === "string" ? machineInfo.context : "";
   const program = raw.mode === "program";
@@ -150,15 +148,26 @@ export default function AutomatView({
   const error =
     text(universe?.error) ||
     (state.status === "error" ? text(state.error?.message) : "");
-  const counterexample = text(universe?.counterexample);
+  /** Das Wort aus der Rückmeldung, wenn die Aufgabe noch nicht gelöst ist (muss kein Testwort sein). */
+  const built = universe?.definition;
+  const counter = useMemo(
+    () =>
+      state.status === "error" && state.error?.code === "goal" && built
+        ? gegenbeispiel(task.universeSetup, built, state.error.message)
+        : undefined,
+    [state.status, state.error, built, task.universeSetup],
+  );
   const startName = useMemo(() => {
+    if (setup.grammar) return setup.grammar.start;
     const call = task.starter?.[0] as { args?: unknown[] } | undefined;
     const value = call?.args?.[0];
     const start = typeof value === "string" ? parseValue(value, setup).def : null;
     return start?.states.find((s) => s.id === start.start)?.name;
   }, [task, setup]);
-  const defRef = useRef(definition);
-  defRef.current = definition;
+  // Vor dem ersten Lauf zeigt die Tafel den Automaten, wie er gerade im Editor steht.
+  const boardDef = definition ?? (program || grammar ? undefined : (liveDef ?? undefined));
+  const defRef = useRef(boardDef);
+  defRef.current = boardDef;
   const runsRef = useRef(runs);
   runsRef.current = runs;
 
@@ -167,35 +176,35 @@ export default function AutomatView({
     const element = host.current;
     if (!element) return;
     const stage = createStage(element, {
-      background: "#e8eef8",
-      projection: "orthographic",
-      rotate: "tilt",
-      view: VIEW,
+      background: "#e9cfa4",
+      rotate: "limited",
+      randlos: true,
+      view: WORKSHOP_VIEW,
     });
     if (!stage) {
+      // Ohne WebGL bleibt das Blatt mit Ablauf und Tests: Starten geht trotzdem.
       setNoGl(true);
-      return;
+      onReady?.(true);
+      return () => onReady?.(false);
     }
     setNoGl(false);
-    const shop = buildWorkshop(stage, machine, kind, setup.startStack);
-    shop.reset(program ? undefined : defRef.current, startName);
-    let compact = element.clientWidth < COMPACT_WIDTH;
-    stage.fit(compact ? WORKSHOP_BOX_COMPACT : WORKSHOP_BOX, VIEW, 0.2);
-    // Re-frame only when the width crosses the threshold, so the learner's zoom and tilt survive resizing.
-    const watcher = new ResizeObserver(() => {
-      const narrow = element.clientWidth < COMPACT_WIDTH;
-      if (!element.clientWidth || narrow === compact) return;
-      compact = narrow;
-      stage.fit(compact ? WORKSHOP_BOX_COMPACT : WORKSHOP_BOX, VIEW, 0.2);
+    const shop = buildWorkshop(stage, {
+      machine,
+      kind,
+      alphabet: setup.alphabet,
+      outputs: setup.outputs,
+      stackAlphabet: setup.stackAlphabet,
+      startStack: setup.startStack,
+      labels: setup.labels,
     });
-    watcher.observe(element);
+    shop.reset(program ? undefined : defRef.current, startName);
+    stage.fit(WORKSHOP_BOX, WORKSHOP_VIEW, 0.12);
     world.current = { stage, shop };
     shown.current = null;
     onReady?.(true);
     return () => {
       stop.current();
       stop.current = () => {};
-      watcher.disconnect();
       onReady?.(false);
       world.current = null;
       shown.current = null;
@@ -205,8 +214,63 @@ export default function AutomatView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [task]);
 
+  // Das Blatt unten und die Kamera teilen sich den Platz: Die Bühne erfährt die Höhe des Blatts als `--w-unten`.
+  useEffect(() => {
+    const [element, sheet] = [root.current, panel.current];
+    if (!element || !sheet || typeof ResizeObserver === "undefined") return;
+    let before = "";
+    const measure = () => {
+      const { clientWidth, clientHeight } = element;
+      if (!clientHeight) return;
+      const flat = clientHeight < LOW.height || clientWidth < LOW.width;
+      setLow(flat);
+      const tabs = sheet.firstElementChild as HTMLElement | null;
+      const covered = `${(flat ? (tabs?.offsetHeight ?? 40) : sheet.offsetHeight) + 8}px`;
+      if (covered === before) return;
+      element.style.setProperty("--w-unten", (before = covered));
+      window.dispatchEvent(new Event("weltrand"));
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    observer.observe(sheet);
+    measure();
+    return () => observer.disconnect();
+  }, []);
+
   const lastStep = (run: AutomatonRun | undefined) =>
     run ? Math.max(0, run.steps.length - 1) : 0;
+
+  /** Words on the sign: what the machine said, below it what the task expected. */
+  const showVerdict = (run: AutomatonRun, ms: number, plain = false) => {
+    const { state, got, expected } = verdictOf(run, kind);
+    const mealy = kind === "mealy" && state !== "stuck";
+    const short = (word: string) =>
+      word.length > 22 ? `${word.slice(0, 21)}…` : word;
+    const big =
+      mealy && !plain && state !== "plain"
+        ? state === "ok"
+          ? "Ausgabe stimmt"
+          : "Ausgabe falsch"
+        : short(said(got));
+    const small =
+      plain || expected === "" || state === "plain"
+        ? run.extra
+          ? "Probewort"
+          : plain
+            ? "eigenes Wort"
+            : ""
+        : state === "ok"
+          ? mealy
+            ? ""
+            : "wie erwartet"
+          : `erwartet: ${short(said(expected))}`;
+    return world.current?.shop.verdict(
+      plain && state !== "stuck" ? "plain" : state,
+      big,
+      small,
+      ms,
+    );
+  };
 
   /** Shows the finished state of one word at once (no animation). */
   const showFinal = (index: number) => {
@@ -215,8 +279,8 @@ export default function AutomatView({
     if (!current || !run) return;
     const { shop, stage } = current;
     shop.loadWord(run, defRef.current);
-    for (let i = 1; i < run.steps.length; i++) shop.stepFrame(i)(1);
-    shop.verdict(verdictOf(run, kind).state)(1);
+    for (let i = 1; i < run.steps.length; i++) void shop.step(i, 0);
+    void showVerdict(run, 0);
     stage.render();
   };
 
@@ -237,6 +301,7 @@ export default function AutomatView({
   useEffect(() => {
     const current = world.current;
     if (!runs.length) {
+      played.current = "";
       setCursor(null);
       setSelected(0);
     }
@@ -249,6 +314,9 @@ export default function AutomatView({
     if (shown.current === universe) return;
     const firstTime = shown.current === null;
     shown.current = universe;
+    // The runner hands over an equal copy when it finishes: do not play the same words a second time.
+    if (runs.length && !firstTime && played.current === JSON.stringify(runs))
+      return;
     const { stage, shop } = current;
     stop.current();
     if (program) {
@@ -257,43 +325,35 @@ export default function AutomatView({
         shop.reset(undefined);
         shop.showTape(tapeText, head + 1);
         if (state.steps > 0)
-          shop.program(
+          void shop.program(
             tapeText,
             head,
             universe?.verdict,
             universe?.emitted ?? [],
-          )(1);
+            0,
+          );
         stage.render();
         return;
       }
-      let dead = false;
-      let cancel = () => {};
-      busyRef.current(true);
       let busy = true;
+      busyRef.current(true);
       const finish = () => {
         if (busy) {
           busy = false;
           busyRef.current(false);
         }
       };
-      stop.current = () => {
-        dead = true;
-        cancel();
-        finish();
-      };
-      cancel = animate(
-        stage,
-        320 / speedRef.current,
-        shop.program(
+      // Kein `halt`: Zettel und Maschine schwingen aus, auch wenn bei hohem Tempo schon der nächste Befehl kommt.
+      stop.current = finish;
+      void shop
+        .program(
           tapeText,
           head,
           universe?.verdict,
           universe?.emitted ?? [],
-        ),
-        () => {
-          if (!dead) finish();
-        },
-      );
+          320 / speedRef.current,
+        )
+        .then(finish);
       return () => stop.current();
     }
     if (!runs.length) {
@@ -311,7 +371,6 @@ export default function AutomatView({
       return;
     }
     let dead = false;
-    let cancel = () => {};
     let busy = true;
     busyRef.current(true);
     const finish = () => {
@@ -322,57 +381,84 @@ export default function AutomatView({
     };
     stop.current = () => {
       dead = true;
-      cancel();
+      shop.regie.halt();
       finish();
     };
-    const playWord = (index: number) => {
-      if (dead) return;
-      if (index >= runs.length) {
-        showFailure();
-        finish();
-        return;
-      }
-      const run = runs[index];
-      const fast = index >= 2;
-      const stepMs = (fast ? 150 : 380) / speedRef.current;
-      setSelected(index);
-      shop.loadWord(run, defRef.current);
-      setCursor({ word: index, step: 0 });
-      stage.render();
-      const next = (i: number) => {
-        if (dead) return;
-        if (i >= run.steps.length) {
-          const verdict = shop.verdict(verdictOf(run, kind).state);
-          cancel = animate(
-            stage,
-            (fast ? 180 : 420) / speedRef.current,
-            (t) => verdict(t),
-            () => {
-              if (dead) return;
-              cancel = animate(
-                stage,
-                (fast ? 220 : 650) / speedRef.current,
-                () => {},
-                () => playWord(index + 1),
-              );
-            },
-          );
-          return;
-        }
-        setCursor({ word: index, step: i });
-        cancel = animate(stage, stepMs, shop.stepFrame(i), () => {
+    const play = async () => {
+      // Reduzierte Bewegung: gleich das letzte Wort im Endstand
+      const last = runs.length - 1;
+      if (reducedMotion()) {
+        setSelected(last);
+        setCursor({ word: last, step: lastStep(runs[last]) });
+        showFinal(last);
+      } else for (const [index, run] of runs.entries()) {
+        const fast = index >= 2;
+        setSelected(index);
+        shop.loadWord(run, defRef.current);
+        setCursor({ word: index, step: 0 });
+        for (let i = 1; i < run.steps.length; i++) {
+          setCursor({ word: index, step: i });
+          await shop.step(i, (fast ? 150 : 380) / speedRef.current);
           if (dead) return;
-          next(i + 1);
-        });
-      };
-      next(1);
+        }
+        await showVerdict(run, (fast ? 180 : 420) / speedRef.current);
+        if (dead) return;
+        await shop.regie.fahre(
+          (fast ? 220 : 650) / speedRef.current,
+          () => {},
+          { name: "pause" },
+        );
+        if (dead) return;
+      }
+      showFailure();
+      played.current = JSON.stringify(runs);
+      finish();
+      settleRef.current();
     };
     setOwn(null);
     setTab((old) => (old === "own" ? old : "tests"));
-    playWord(0);
+    void play();
     return () => stop.current();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [task, universe, state.steps]);
+
+  /**
+   * Schlussbild, sobald der Lauf gespielt ist UND die Prüfung ihr Ergebnis hat: Gefeiert wird nur eine gelöste Aufgabe. Sonst
+   * steht das Wort aus der Rückmeldung auf dem Band, auch wenn alle Testwörter stimmen.
+   */
+  const settled = useRef("");
+  const settle = () => {
+    const key = runs.length ? JSON.stringify(runs) : "";
+    if (!key) settled.current = "";
+    if (program || !key || settled.current === key || (played.current !== key && !noGl)) return;
+    if (state.status === "success") {
+      settled.current = key;
+      world.current?.shop.celebrate();
+    } else if (counter && built) {
+      settled.current = key;
+      const index = runs.findIndex((run) => run.word === counter.word);
+      if (index < 0) {
+        setOwn({ run: counter, def: built });
+        replayRun(counter, built, -1);
+      } else {
+        setSelected(index);
+        setCursor({ word: index, step: lastStep(runs[index]) });
+        showFinal(index);
+      }
+    }
+  };
+  const settleRef = useRef(settle);
+  settleRef.current = settle;
+  useEffect(() => settleRef.current(), [state.status, counter, runs, noGl]);
+
+  useEffect(() => {
+    const current = world.current;
+    if (!current || definition || program || runs.length || selected === -1)
+      return;
+    current.shop.reset(boardDef, startName);
+    current.stage.render();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boardDef]);
 
   /** Plays one run on the machine (a click on a row, or an own word from the editor). */
   const replayRun = (
@@ -382,33 +468,24 @@ export default function AutomatView({
   ) => {
     const current = world.current;
     setSelected(word);
-    setCursor({ word, step: 0 });
+    setCursor({ word, step: current ? 0 : lastStep(run) });
     if (!current) return;
     stop.current();
     let dead = false;
-    let cancel = () => {};
+    const { shop } = current;
     stop.current = () => {
       dead = true;
-      cancel();
+      shop.regie.halt();
     };
-    const { shop, stage } = current;
     shop.loadWord(run, def);
-    stage.render();
-    const next = (i: number) => {
-      if (dead) return;
-      if (i >= run.steps.length) {
-        const state = word === -1 ? "plain" : verdictOf(run, kind).state;
-        const verdict = shop.verdict(state);
-        cancel = animate(stage, 420 / speedRef.current, (t) => verdict(t));
-        return;
-      }
-      setCursor({ word, step: i });
-      cancel = animate(stage, 380 / speedRef.current, shop.stepFrame(i), () => {
+    void (async () => {
+      for (let i = 1; i < run.steps.length; i++) {
+        setCursor({ word, step: i });
+        await shop.step(i, 380 / speedRef.current);
         if (dead) return;
-        next(i + 1);
-      });
-    };
-    next(1);
+      }
+      await showVerdict(run, 420 / speedRef.current, word === -1 && run.ok === undefined);
+    })();
   };
   const replay = (index: number) => {
     const run = runsRef.current[index];
@@ -461,11 +538,13 @@ export default function AutomatView({
     .sort((a, b) => Number(runs[a].ok !== false) - Number(runs[b].ok !== false));
   const wrongProbe = neutral.find((i) => runs[i].extra && runs[i].ok === false);
   const good = runs.map((_, i) => i).filter((i) => verdicts[i].state === "ok");
-  const listed = [...failing, ...neutral, ...(showPassed ? good : [])];
+  const listed = [...failing, ...neutral, ...(showPassed || noGl ? good : [])];
 
   // The graph in the editor highlights the state (and arrow) the machine is in.
   useEffect(() => {
-    if (!run || program) return;
+    if (program) return;
+    // Ohne Lauf (zurückgesetzt, neue Welt) erlischt auch der Graph.
+    if (!run) return sendTrace({ state: null });
     const step = run.steps[stepNow];
     sendTrace({
       state: step?.state ?? null,
@@ -620,42 +699,57 @@ export default function AutomatView({
   );
 
   return (
-    <div className="automat-view">
-      <div className="automat-stage">
-        <div
-          ref={host}
-          className="universe-canvas automat-3d"
-          role="img"
-          aria-label={label}
-          hidden={noGl}
-        />
-        {run && !program && (!grammar || run.steps.length > 1) && (
-          <span className="automat-tapelabel" aria-live="polite">
-            {grammar
-              ? `Schritt ${stepNow} von ${run.steps.length - 1}`
-              : `Zeichen ${read} von ${run.word.length}`}
-          </span>
-        )}
-      </div>
-      <section className="automat-panel" aria-label="Ablauf und Tests">
-        <div className="automat-tabs" role="tablist" aria-label="Ansicht">
-          {tabs.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              id={`automat-tab-${item.id}`}
-              aria-selected={activeTab === item.id}
-              aria-controls="automat-tabpanel"
-              className={activeTab === item.id ? "is-on" : ""}
-              onClick={() => setTab(item.id)}
-            >
-              {item.name}
-            </button>
-          ))}
+    <div
+      ref={root}
+      className={`automat-view w-voll ${noGl ? "is-flat" : ""} ${low ? "is-low" : ""}`}
+    >
+      <div
+        ref={host}
+        className="universe-canvas automat-3d"
+        role="img"
+        aria-label={label}
+        hidden={noGl}
+      />
+      <section
+        ref={panel}
+        className="automat-panel"
+        aria-label="Ablauf und Tests"
+      >
+        <div className="automat-tabrow">
+          <div className="automat-tabs" role="tablist" aria-label="Ansicht">
+            {tabs.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                id={`automat-tab-${item.id}`}
+                aria-selected={activeTab === item.id}
+                aria-controls="automat-tabpanel"
+                className={activeTab === item.id ? "is-on" : ""}
+                aria-expanded={low ? open && activeTab === item.id : undefined}
+                onClick={() => {
+                  setOpen(!(open && activeTab === item.id));
+                  setTab(item.id);
+                }}
+              >
+                {item.name}
+              </button>
+            ))}
+          </div>
+          {run && !program && (!grammar || run.steps.length > 1) && (
+            <span className="automat-tapelabel" aria-live="polite">
+              <span className="automat-tapeword">
+                {grammar ? "Schritt " : "Zeichen "}
+              </span>
+              {grammar
+                ? `${stepNow} von ${run.steps.length - 1}`
+                : `${read} von ${run.word.length}`}
+            </span>
+          )}
         </div>
         <div
           className="automat-tabpanel"
+          hidden={low && !open && !noGl}
           id="automat-tabpanel"
           role="tabpanel"
           aria-labelledby={`automat-tab-${activeTab}`}
@@ -691,7 +785,7 @@ export default function AutomatView({
               <>
                 <div className="automat-runhead">
                   <span>
-                    {selected === -1 ? "Eigenes Wort" : "Wort"}{" "}
+                    {selected !== -1 ? "Wort" : run.ok === false ? "Gegenbeispiel" : "Eigenes Wort"}{" "}
                     <code>{wordText(run.word)}</code>
                   </span>
                   <button
@@ -717,13 +811,11 @@ export default function AutomatView({
             ))}
           {activeTab === "tests" && (
             <>
-              {(runs.length === 0 ? error : "") || counterexample ? (
+              {runs.length === 0 && error && (
                 <p className="automat-error" role="alert">
-                  {runs.length === 0 ? error : ""}
-                  {counterexample &&
-                    ` Gegenbeispiel: ${wordText(counterexample)}`}
+                  {error}
                 </p>
-              ) : null}
+              )}
               {runs.length === 0 ? (
                 !error && (
                   <p className="automat-hint">
@@ -732,6 +824,7 @@ export default function AutomatView({
                 )
               ) : (
                 <>
+                  <div className="automat-results">
                   <p className="automat-summary">
                     {judged > 0 ? (
                       <>
@@ -750,6 +843,26 @@ export default function AutomatView({
                       </span>
                     )}
                   </p>
+                  {good.length > 0 && (
+                    <button
+                      type="button"
+                      className="automat-more"
+                      aria-expanded={showPassed}
+                      onClick={() => setShowPassed((on) => !on)}
+                    >
+                      {showPassed
+                        ? "Richtige ausblenden"
+                        : failing.length || neutral.length
+                          ? `${good.length} weitere richtig: zeigen`
+                          : `Alle ${good.length} zeigen`}
+                    </button>
+                  )}
+                  </div>
+                  {counter && !runs.some((item) => item.word === counter.word) && (
+                    <p className="automat-error">
+                      Gegenbeispiel: <code>{wordText(counter.word)}</code>
+                    </p>
+                  )}
                   {listed.length > 0 && (
                     <table className="automat-testtable">
                       <thead>
@@ -770,20 +883,6 @@ export default function AutomatView({
                       </thead>
                       <tbody>{listed.map(row)}</tbody>
                     </table>
-                  )}
-                  {good.length > 0 && (
-                    <button
-                      type="button"
-                      className="automat-more"
-                      aria-expanded={showPassed}
-                      onClick={() => setShowPassed((on) => !on)}
-                    >
-                      {showPassed
-                        ? "Richtige ausblenden"
-                        : failing.length || neutral.length
-                          ? `${good.length} weitere richtig: zeigen`
-                          : `Alle ${good.length} zeigen`}
-                    </button>
                   )}
                 </>
               )}

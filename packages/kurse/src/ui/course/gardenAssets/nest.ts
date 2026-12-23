@@ -77,20 +77,20 @@ function withGuests(group: THREE.Group, kit: Kit, extra: Omit<NestRig, "group" |
 function woven(kit: Kit): NestRig {
   const group = new THREE.Group();
   group.name = "nest";
-  floor(kit, group, "#c9a95a", "#e3cd8a");
+  floor(kit, group, "#dfae4c", "#f6d987");
   const rim = kit.geo("nestA-rim", () => new THREE.TorusGeometry(0.31, 0.06, 8, 24));
-  const upper = mesh(rim, kit.mat("#c9a95a"), [0, 0.06, 0], [1, 1, 0.8]);
+  const upper = mesh(rim, kit.mat("#e2b354"), [0, 0.06, 0], [1, 1, 0.8]);
   upper.rotation.x = Math.PI / 2;
   group.add(upper);
-  const braid = mesh(kit.geo("nestA-braid", () => new THREE.TorusGeometry(0.3, 0.042, 7, 24)), kit.mat("#a98a3f"), [0, 0.1, 0], [1, 1, 0.8]);
+  const braid = mesh(kit.geo("nestA-braid", () => new THREE.TorusGeometry(0.3, 0.042, 7, 24)), kit.mat("#c08f34"), [0, 0.1, 0], [1, 1, 0.8]);
   braid.rotation.x = Math.PI / 2 + 0.05;
   group.add(braid);
-  straw(kit, group, 14, "#e0c477", 0.12);
+  straw(kit, group, 14, "#f3cf74", 0.12);
   // Bänder: helle Schilfblätter quer über den Rand
   const band = kit.geo("nestA-band", () => new THREE.BoxGeometry(0.05, 0.016, 0.16));
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2;
-    const item = mesh(band, kit.mat(i % 2 ? "#e7d28f" : "#b99c4c"), [Math.sin(a) * 0.31, 0.083, Math.cos(a) * 0.31]);
+    const item = mesh(band, kit.mat(i % 2 ? "#f8df97" : "#cf9f42"), [Math.sin(a) * 0.31, 0.083, Math.cos(a) * 0.31]);
     item.rotation.y = a;
     item.castShadow = false;
     group.add(item);

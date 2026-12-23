@@ -1,165 +1,44 @@
-/* Raketenflug: Zeichenfläche füllt den Rahmen, die Ansicht skaliert selbst. */
-.rakete-view {
-  position: relative;
-  border-radius: 14px;
-  overflow: hidden;
-  background: #05041a;
-}
-.rakete-view canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
+/* Raketenflug und Funkraum: Die Zeichenfläche füllt den Rahmen (w-voll), Hinweise schweben als kleine Schilder darüber. */
+.rakete-view { background: #101a4e; }
+.rakete3d-canvas { position: absolute; inset: 0; }
+.rakete-view canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 
-/* 3D-Ansicht: Zeichenfläche füllt den Rahmen. */
-.rakete3d-canvas {
-  position: absolute;
-  inset: 0;
+/* Hinweiszeile unter der Leiste mit dem Stand */
+.rakete-zeile { top: calc(var(--w-oben, 58px) - 2px); display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; padding-bottom: 4px; font: 700 clamp(13px, .85vw, 16px)/1.25 "DM Sans Variable", system-ui, sans-serif; }
+.rakete-zeile.is-funk { flex-wrap: wrap; justify-content: center; }
+.rakete-schilder { display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+.rakete-schild, .rakete-schalter { padding: 4px 11px; border: 1.5px solid rgba(255, 244, 220, .5); border-radius: 999px; background: rgba(16, 26, 74, .84); color: #fff4dc; font: inherit; white-space: nowrap; }
+.rakete-schild.is-ziel { border-color: #ffd15c; color: #ffd970; }
+/* Handy: Ein Zielring ersetzt das Wort „Station“, damit das Schild neben die Station passt. */
+@media (max-width: 600px) {
+  .rakete-lang { display: none; }
+  .rakete-schilder .is-ziel::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-right: 6px; border: 3px double currentColor; border-radius: 50%; background: currentColor; background-clip: content-box; padding: 1px; vertical-align: -1px; }
 }
+.is-funk .rakete-schild { border-color: #c98f55; background: rgba(58, 36, 20, .88); }
+.is-funk .rakete-schild.is-ziel { border-color: #ffd15c; }
+.rakete-schalter { position: relative; flex: none; cursor: pointer; transition: transform .16s, border-color .16s; }
+/* Größere Trefffläche als das Schild */
+.rakete-schalter::after { content: ""; position: absolute; inset: -9px -8px; }
+.rakete-schalter:hover { border-color: #ffd15c; }
+.rakete-schalter:active { transform: scale(.95); }
+.rakete-schalter:focus-visible { outline: 3px solid #ffd15c; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .rakete-schalter { transition: none; } }
 
-/* Funkraum, Ersatzansicht ohne WebGL: Eingang und Ausgang als Leuchtschrift. */
-.rakete-funk2d {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  background: #0d0b24;
-  color: #f1f3f7;
-  overflow: auto;
-  font-family: "DM Sans Variable", system-ui, sans-serif;
-}
-.rakete-funk2d h4 {
-  margin: 0 0 6px;
-  font-size: var(--fs-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #96b3df;
-}
-.rakete-funk2d section {
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: #16213f;
-  border: 1px solid rgba(150, 179, 223, 0.3);
-}
-.rakete-funk2d p {
-  margin: 0 0 4px;
-  display: flex;
-  flex-direction: column;
-}
-.rakete-funk2d small {
-  font-size: var(--fs-xs);
-  color: #8fa3d6;
-}
-.rakete-funk2d span {
-  font: 800 clamp(18px, 5vw, 26px) / 1.25 "DM Sans Variable", system-ui, sans-serif;
-  letter-spacing: 0.12em;
-  overflow-wrap: anywhere;
-  color: #dbe7ff;
-}
-.rakete-funk2d .is-read span {
-  color: #ffcf4d;
-}
-.rakete-funk2d .is-sent span {
-  color: #ffd26a;
-  text-shadow: 0 0 8px rgba(255, 157, 61, 0.55);
-}
+/* Bahn ohne WebGL: die gemalte Fläche beginnt unter der Hinweiszeile */
+.rakete2d-canvas { position: absolute; inset: calc(var(--w-oben, 58px) + 32px) 0 0; }
 
-/* Funkraum in 3D: Hinweise als Leiste oben, darunter die Zeichenfläche (verdecken nichts). */
-.rakete-funk3d {
-  display: flex;
-  flex-direction: column;
-}
-.rakete-funk3d .rakete3d-canvas {
-  position: relative;
-  inset: auto;
-  flex: 1;
-  min-height: 0;
-}
-.rakete-funk-bar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 8px 6px;
-  font: 700 12px/1.2 "DM Sans Variable", system-ui, sans-serif;
-}
-.rakete-funk-bar span {
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(20, 18, 46, 0.78);
-  color: #f1f3f7;
-  border: 1px solid rgba(150, 179, 223, 0.35);
-}
-.rakete-funk-bar .is-goal {
-  color: #ffd66b;
-  border-color: rgba(255, 214, 107, 0.6);
-}
-
-/* Raketenflug in 3D: Leiste mit Hinweisen und Schalter über der Zeichenfläche (verdeckt nichts). */
-.rakete-flug3d {
-  display: flex;
-  flex-direction: column;
-}
-.rakete-flug3d .rakete3d-canvas {
-  position: relative;
-  inset: auto;
-  flex: 1;
-  min-height: 0;
-}
-.rakete2d-canvas {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-}
-.rakete-flug-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 6px 8px;
-  font: 700 12px/1.2 "DM Sans Variable", system-ui, sans-serif;
-}
-.rakete-flug-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.rakete-flug-chips span {
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(20, 18, 46, 0.78);
-  color: #f1f3f7;
-  border: 1px solid rgba(150, 179, 223, 0.35);
-}
-.rakete-flug-chips .is-goal {
-  color: #ffd66b;
-  border-color: rgba(255, 214, 107, 0.6);
-}
-.rakete3d-overview {
-  flex: none;
-  padding: 3px 11px;
-  border-radius: 999px;
-  border: 1px solid rgba(150, 179, 223, 0.5);
-  background: rgba(20, 18, 46, 0.82);
-  color: #f1f3f7;
-  font: inherit;
-  cursor: pointer;
-}
-.rakete3d-overview:hover {
-  border-color: #ffd66b;
-}
-.rakete3d-overview:focus-visible {
-  outline: 2px solid #ffd66b;
-  outline-offset: 2px;
-}
-.rakete3d-overview[aria-pressed="true"] {
-  color: #ffd66b;
-  border-color: rgba(255, 214, 107, 0.7);
-}
+/* Funkraum ohne WebGL: Papierstreifen und Röhrenanzeige als Text */
+.rakete-funk2d { display: flex; flex-direction: column; gap: 12px; padding: calc(var(--w-oben, 58px) + 6px) 14px 14px; overflow: auto; background: repeating-linear-gradient(90deg, #a56f42 0 62px, #98643b 62px 124px); font-family: "DM Sans Variable", system-ui, sans-serif; }
+.rakete-funk2d section { padding: 10px 14px 12px; border: 3px solid #e5ab35; border-radius: 12px; background: #2a6d6f; box-shadow: 0 6px 16px rgba(40, 20, 8, .4); }
+.rakete-funk2d section.is-aus { background: #5a3a26; }
+.rakete-funk2d h4 { display: inline-block; margin: 0 0 8px; padding: 2px 10px; border-radius: 6px; background: #e5ab35; color: #3a2408; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; }
+.rakete-funk2d p { display: flex; flex-direction: column; margin: 0 0 6px; padding: 6px 12px; border-radius: 6px; background: #fbecc6; }
+.rakete-funk2d small { color: #6b4a22; font-size: var(--fs-xs); }
+.rakete-funk2d span { color: #2f2115; font: 800 clamp(18px, 5vw, 26px) / 1.25 "DM Sans Variable", system-ui, sans-serif; letter-spacing: .12em; overflow-wrap: anywhere; }
+.rakete-funk2d .is-read { background: #ffd98a; }
+.rakete-funk2d .is-aus p { background: #1d1210; }
+.rakete-funk2d .is-aus small { color: #d9b98a; }
+.rakete-funk2d .is-sent span { color: #ffe3a0; text-shadow: 0 0 10px rgba(255, 138, 42, .8); }
 
 /* Aufgabentexte dieses Kurses: nummerierte Regeln stehen in eigenen Zeilen. */
-.st-task:has(.rakete-view) .task-main {
-  white-space: pre-line;
-}
+.st-task:has(.rakete-view) .task-main { white-space: pre-line; }

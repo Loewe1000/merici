@@ -24,7 +24,6 @@ import {
   zaehlung,
 } from "../../../course/universes/musik";
 import { Button } from "../ds";
-import { istDunkel } from "../blockDefinitions";
 import type { UniverseViewProps } from "./UniverseView";
 import {
   alleStoppen,
@@ -57,7 +56,6 @@ const MIN_ROWS = 4;
 type Seg = { from: number; to: number; start: number; end: number; note?: MusikNote; kind: "note" | "rest" };
 type Lit = { kind: "own" | "target"; index: number } | null;
 
-const ease = (n: number) => n;
 const reducedMotion = () =>
   typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -76,20 +74,6 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
   const [ton, setTon] = useState(istTonAn());
   const [pegel, setPegelState] = useState(getPegel());
   const figur = useFigur();
-  // Hell und Dunkel der Seite (für die 3D-Bühne)
-  const [dunkel, setDunkel] = useState(() => istDunkel());
-  useEffect(() => {
-    const el = document.documentElement;
-    const read = () => setDunkel(istDunkel());
-    const observer = new MutationObserver(read);
-    observer.observe(el, { attributes: true, attributeFilter: ["data-theme"] });
-    const query = window.matchMedia?.("(prefers-color-scheme: dark)");
-    query?.addEventListener?.("change", read);
-    return () => {
-      observer.disconnect();
-      query?.removeEventListener?.("change", read);
-    };
-  }, []);
   useEffect(
     () =>
       beiTonWechsel(() => {
@@ -107,26 +91,69 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
   const stage3dEl = useRef<HTMLDivElement>(null);
   const stageBox = useRef<HTMLDivElement>(null);
   const [ready3d, setReady3d] = useState(false);
+  /** Ohne WebGL gibt es keine Bühne: Die Notenrolle bekommt den Platz. */
+  const [ohne3d, setOhne3d] = useState(false);
   useEffect(() => {
     const element = stage3dEl.current;
     if (!element) return;
     let made: Maschine | null = null;
-    let off = () => {};
     // Erst nach dem ersten Bild anlegen: Die Aufgabe ist sofort bedienbar, die Bühne folgt.
     const timer = setTimeout(() => {
-      made = erzeugeMaschine(element, document.documentElement.dataset.theme === "dark");
-      if (!made) return;
+      made = erzeugeMaschine(element);
+      if (!made) return setOhne3d(true);
       machine.current = made;
       setReady3d(true);
-    }, 350);
+    }, 200);
     return () => {
       clearTimeout(timer);
-      off();
       made?.dispose();
       machine.current = null;
       setReady3d(false);
     };
   }, []);
+  // Die 3D-Fläche liegt hinter der ganzen Ansicht (die Welt reicht bis zum Rand). Der freie Platz zwischen den Karten ist das
+  // Fenster zur Maschine: Seine Lage bekommt die Kamera als Abstand oben und unten.
+  const viewEl = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const view = viewEl.current;
+    const flaeche = stage3dEl.current;
+    const fenster = stageBox.current;
+    if (!view || !flaeche || !fenster) return;
+    // Tablet quer: Das Schild der Melodie steht oben zwischen Zählern und Knöpfen der Bühne; ihre Breite ist je Aufgabe verschieden.
+    const kopf = [...(view.closest(".st-stage")?.querySelectorAll<HTMLElement>(".world-stats, .world-actions") ?? [])];
+    let vorher = "";
+    let breit = 0;
+    const ordne = () => {
+      const rand = view.getBoundingClientRect();
+      // Platz für zweistellige Zähler von Anfang an, damit das Schild mitten im Lauf nicht umbricht
+      const reserve = Number(view.dataset.ziffern ?? 0) * 9;
+      for (const el of kopf) {
+        const r = el.getBoundingClientRect();
+        const links = el.classList.contains("world-stats");
+        view.style.setProperty(links ? "--musik-kopf-links" : "--musik-kopf-rechts", `${Math.round(links ? r.right - rand.left + reserve : rand.right - r.left)}px`);
+      }
+      const unterkante = Math.max(...[...view.children].filter((el) => el !== flaeche).map((el) => (el as HTMLElement).offsetTop + (el as HTMLElement).offsetHeight));
+      const hoehe = Math.max(view.clientHeight, Math.ceil(unterkante) + 8);
+      const oben = fenster.offsetTop;
+      const unten = Math.max(0, hoehe - oben - fenster.offsetHeight);
+      view.style.setProperty("--musik-fuss", `${oben + fenster.offsetHeight}px`);
+      const stand = `${view.clientWidth}|${hoehe}|${oben}|${unten}`;
+      if (stand === vorher) return;
+      vorher = stand;
+      const gleichHoch = flaeche.style.height === `${hoehe}px` && flaeche.clientWidth === breit;
+      breit = flaeche.clientWidth;
+      flaeche.style.height = `${hoehe}px`;
+      flaeche.style.setProperty("--w-oben", `${oben}px`);
+      flaeche.style.setProperty("--w-unten", `${unten}px`);
+      // Ändert sich die Größe, richtet sich die Bühne von selbst neu ein (kein zweites Bild)
+      if (gleichHoch) window.dispatchEvent(new Event("weltrand"));
+      machine.current?.passe();
+    };
+    const observer = new ResizeObserver(ordne);
+    for (const el of [view, ...view.children, ...kopf]) if (el !== flaeche) observer.observe(el);
+    ordne();
+    return () => observer.disconnect();
+  }, [task, ready3d]);
   /** Der Murmelflug dauert FLUG_MS: Klang und Wiedergabe beginnen um diese Zeit später (ohne Murmelflug sofort). */
   const lead = ready3d && !reducedMotion() ? FLUG_MS : 0;
   const leadRef = useRef(lead);
@@ -196,7 +223,7 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
       const next = list.find((seg) => seg.start > now);
       if (active) {
         const t = (now - active.start) / (active.end - active.start);
-        setHead(reduced ? active.from : active.from + (active.to - active.from) * ease(t));
+        setHead(reduced ? active.from : active.from + (active.to - active.from) * t);
         const mine = replaying.current;
         const index = active.note
           ? mine === "target"
@@ -268,7 +295,7 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
     if (current.time > cursor + 1e-9) add({ from: cursor, to: current.time, kind: "rest" });
     const sound = istTonAn();
     if (sound) entsperren();
-    machine.current?.einsaetze(plan.filter((seg) => seg.note).map((seg) => ({ at: seg.start, key: keyOf(seg.note!), vel: seg.note!.vel })));
+    machine.current?.einsaetze(plan.filter((seg) => seg.note).map((seg) => ({ at: seg.start, key: keyOf(seg.note!), vel: seg.note!.vel, floete: seg.note!.inst === "floete" })));
     for (const seg of plan)
       if (seg.note)
         spielen(
@@ -328,7 +355,7 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
       at += length;
       cursor = note.start + note.dur;
     }
-    machine.current?.einsaetze(plan.filter((seg) => seg.note).map((seg) => ({ at: seg.start, key: keyOf(seg.note!), vel: seg.note!.vel })));
+    machine.current?.einsaetze(plan.filter((seg) => seg.note).map((seg) => ({ at: seg.start, key: keyOf(seg.note!), vel: seg.note!.vel, floete: seg.note!.inst === "floete" })));
     segs.current = plan;
     queueEnd.current = at;
     replaying.current = kind;
@@ -358,19 +385,31 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
     return () => observer.disconnect();
   }, []);
   const { width } = size;
-  const TOP = width < 460 ? 30 : 34;
+  const TOP = 34;
 
   // Handy: Die feste Leiste unten (Start/Pause, später „Geschafft“) darf die Schilder am Fuß der Bühne nie zudecken. Statt auf ein
   // Zeitfenster zu warten, richtet die Ansicht die Bühne immer wieder neu aus: beim Start, wenn die Erfolgsleiste erscheint und
   // wenn sich die Seite ändert. Auf dem Tablet (hochkant) rückt beim Start die ganze Welt (Bühne und Rolle) ins Bild, nicht der Editor.
   useEffect(() => {
     if (state.steps === 0) return;
-    const schmal = width < 560;
-    const mittel = width >= 560 && window.innerWidth < 1000;
-    if (!schmal && !mittel) return;
+    const schmal = window.innerWidth < 700;
+    const mittel = window.innerWidth >= 700 && window.innerWidth < 1000;
+    const quer = window.innerWidth >= 1000;
+    if (!schmal && !mittel && !quer) return;
     const box = stageBox.current;
     if (!box) return;
     const sichern = () => {
+      if (quer) {
+        // Passt die Bühne in niedrigen Fenstern nicht ganz unter die Aufgabe, rollt die linke Spalte beim Start zu ihr.
+        const spalte = box.closest<HTMLElement>(".st-task__left");
+        const stage = box.closest<HTMLElement>(".st-stage");
+        if (!spalte || !stage) return;
+        // Auch der Kasten darunter (Variablen, Eingabe) kommt mit ins Bild, solange die Bühne oben nicht angeschnitten wird.
+        const oben = stage.getBoundingClientRect().top - spalte.getBoundingClientRect().top;
+        const weg = Math.min(spalte.scrollHeight - spalte.clientHeight - spalte.scrollTop, oben);
+        if (Math.abs(weg) > 1) spalte.scrollBy({ top: weg, behavior: reducedMotion() ? "auto" : "smooth" });
+        return;
+      }
       if (mittel) {
         const view = box.closest<HTMLElement>(".musik-view");
         const vr = view?.getBoundingClientRect();
@@ -388,7 +427,17 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
     let timer: ReturnType<typeof setTimeout> | undefined;
     if (first) timer = setTimeout(sichern, 0);
     let sawDone = !!document.querySelector(".st-dock--done");
+    // Tablet quer: Kommt im Lauf ein Kasten unter der Bühne dazu, rückt die Spalte nach.
+    const spalte = quer ? box.closest<HTMLElement>(".st-task__left") : null;
+    let inhalt = spalte?.scrollHeight ?? 0;
+    let pruefung = 0;
     const observer = new MutationObserver(() => {
+      if (spalte && !pruefung)
+        pruefung = requestAnimationFrame(() => {
+          pruefung = 0;
+          if (spalte.scrollHeight > inhalt + 1) sichern();
+          inhalt = spalte.scrollHeight;
+        });
       const done = !!document.querySelector(".st-dock--done");
       if (done && !sawDone) sichern();
       sawDone = done;
@@ -396,16 +445,18 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
     return () => {
       if (timer) clearTimeout(timer);
+      cancelAnimationFrame(pruefung);
       observer.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.steps === 1, state.steps > 0, width < 560]);
-
+  }, [state.steps === 1, state.steps > 0]);
 
   const played = current.notes;
   const tones = [...target, ...played].filter((note) => note.lane === "ton");
   const hasTone = tones.length > 0;
   const hasDrum = [...target, ...played].some((note) => note.lane === "trommel");
+  /** Die Orgelpfeifen der Flöte stehen nur in Aufgaben auf der Bühne, in denen es die Flöte gibt. */
+  const mitFloete = !hasTone ? "keine" : target.some((note) => note.inst === "floete") ? "wichtig" : task.available.includes("setInstrument") ? "kulisse" : "keine";
   const volumeShown = !!setup.checkVolume && hasTone;
   const endBeat = Math.max(
     current.time,
@@ -423,23 +474,28 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
     if (hi - lo + 1 < MIN_ROWS && lo > 0) lo--;
   }
   const toneRows = hasTone ? hi - lo + 1 : 0;
-  const beatW = Math.max(26, Math.min(72, Math.floor((width - 2 * PAD) / beats)));
+  const beatW = Math.max(26, Math.min(130, Math.floor((width - 2 * PAD) / beats)));
   const rollW = beats * beatW + 2 * PAD;
   // Tablet quer: wenig Höhe. Bei Notenkarte oder vielen Zeilen rückt die Bühne unter die Rolle.
   const flach = typeof window !== "undefined" && !!window.matchMedia?.("(min-width: 1000px) and (max-height: 900px)").matches;
-  const eng = card.length > 0 || toneRows + (hasDrum ? 2 : 0) >= 7;
-  const minRow = volumeShown ? 22 : flach && toneRows > 10 ? 15 : 17;
+  const zeilen = toneRows + (hasDrum ? 2 : 0);
+  const eng = card.length > 0 || zeilen >= 7;
+  /** Sehr viele Zeilen (oder Notenkarte und Trommeln dazu) auf dem Tablet quer: flache Zeilen, keine Lochreihe; der Platz gehört der Maschine */
+  const dicht = flach && (toneRows > 10 || (card.length > 0 && zeilen >= 8));
+  const loch = dicht ? 4 : 14;
+  const minRow = volumeShown ? 26 : flach && toneRows > 10 ? 15 : 17;
   const gapDrum = hasTone && hasDrum ? 10 : 0;
-  const fixed = TOP + 8 + gapDrum;
-  const minHeight = fixed + toneRows * minRow + (hasDrum ? 2 * 22 : 0);
-  const pref = fixed + toneRows * 18 + (hasDrum ? 2 * 34 : 0);
+  const fixed = TOP + Math.min(8, loch) + gapDrum;
+  const minHeight = fixed + toneRows * minRow + (hasDrum ? 2 * 23 : 0);
+  // Bei wenigen Zeilen sind die Stifte hoch genug für ihren Namen
+  const pref = fixed + toneRows * (volumeShown ? 26 : dicht ? minRow : zeilen <= (card.length ? 5 : 7) ? 22 : 18) + (hasDrum ? 2 * (dicht ? 23 : 34) : 0);
   const unit = hasTone || hasDrum ? Math.floor((size.height - fixed) / Math.max(1, toneRows + (hasDrum ? 2.6 : 0))) : 22;
   const ROW_H = Math.max(minRow, Math.min(hasTone ? 30 : 46, unit));
-  const DRUM_H = Math.max(width < 460 ? 30 : 22, Math.min(52, Math.round(ROW_H * 1.3)));
+  const DRUM_H = Math.max(width < 460 && !dicht ? 30 : 23, Math.min(52, Math.round(ROW_H * 1.3)));
   const yTone = (pitch: number) => TOP + (hi - pitch) * ROW_H;
   const drumTop = TOP + toneRows * ROW_H + gapDrum;
   const drumRows = hasDrum ? 2 * DRUM_H : 0;
-  const height = drumTop + drumRows + 14;
+  const height = drumTop + drumRows + loch;
   const x = (beat: number) => PAD + beat * beatW;
   const gridW = beats * beatW;
 
@@ -472,52 +528,14 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
     return list;
   }, [hasTone, hasDrum, lo, hi]);
   useEffect(() => {
-    machine.current?.planen(spalten, beats);
+    machine.current?.planen(spalten, beats, perBar, mitFloete);
     machine.current?.stifte(pinsOf(replay === "target" ? target : played));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spalten, beats, ready3d]);
+  }, [spalten, beats, perBar, mitFloete, ready3d]);
   useEffect(() => {
     machine.current?.stifte(pinsOf(replay === "target" ? target : played));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [played, replay, target]);
-  // Warmlaufen: Der erste Stift und der erste Murmelflug übersetzen und zeichnen Neues (Shader, Puffer) und blockieren den
-  // Hauptthread bis zu einer Sekunde. Das geschieht vor dem ersten Start (der Lauf wartet sonst darauf), nicht zwischen zwei Tönen.
-  const [warmed, setWarmed] = useState(false);
-  useEffect(() => {
-    const m = machine.current;
-    if (!ready3d || !m || !spalten.length || warmed) return;
-    const key = spalten[0].key;
-    let timer: ReturnType<typeof setTimeout>;
-    let tries = 0;
-    let heavy = 0;
-    const finish = () => {
-      // Läuft schon etwas (Start während des Warmlaufens), gehört die Bühne dem Lauf: nichts wegräumen.
-      if (!currentRef.current.notes.length && !replaying.current) {
-        m.leeren();
-        m.stifte(pinsOf(currentRef.current.notes));
-      }
-      setWarmed(true);
-    };
-    const cycle = () => {
-      if (currentRef.current.notes.length || replaying.current || ++tries > 12) return finish();
-      const a = performance.now();
-      m.stifte([{ start: 0, key }]);
-      m.einsaetze([{ at: a + FLUG_MS, key, vel: 3 }]);
-      timer = setTimeout(() => {
-        // Nach einem Zyklus mit zwei zügigen Zeichnungen ist alles übersetzt; solange die Bühne noch unsichtbar ist, kostet es nichts.
-        const took = performance.now() - a - 250;
-        if (currentRef.current.notes.length || replaying.current) return finish();
-        m.leeren();
-        m.stifte([]);
-        if (took > 120) heavy++;
-        if (heavy >= 1 && took < 120) return finish();
-        timer = setTimeout(cycle, 150);
-      }, 250);
-    };
-    timer = setTimeout(cycle, 0);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready3d, spalten, warmed]);
   const leadBeats = beatMs > 0 ? lead / beatMs : 0;
   useEffect(() => {
     machine.current?.stellung(head + (playing ? leadBeats : 0));
@@ -528,7 +546,6 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
   useEffect(() => {
     machine.current?.leuchten(litKey);
   }, [litKey, ready3d]);
-  useEffect(() => machine.current?.dunkel(dunkel), [dunkel, ready3d]);
 
   const targetText = notesAsText(target, perBar, volumeShown);
   const playedText = notesAsText(
@@ -563,9 +580,12 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
       height: h,
       rx: Math.min(h / 2, 9),
     };
+    // Sehr kurze Töne: feine Striche in ganzer Zahl und kleine Rundung, damit das Kästchen ein Kästchen bleibt
+    const klein = box.width < 26;
+    if (klein) box.rx = Math.min(box.rx, 3);
     return (
       <g key={key}>
-        <rect {...box} className={`musik-ziel t${note.pitch % 7}${more}`} />
+        <rect {...box} pathLength={klein ? 40 : undefined} className={`musik-ziel t${note.pitch % 7}${klein ? " is-klein" : ""}${more}`} />
         {note.inst === "floete" && <rect {...box} fill={`url(#${uid}-floete)`} />}
       </g>
     );
@@ -573,15 +593,17 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
 
   // Figur an der Kurbel (3D, in der Maschine)
   const pose: MusikPose =
-    state.status === "success" && !replay ? "jubel" : playing || lit ? "schlag" : state.status === "error" && !replay ? "huch" : "ruhe";
+    playing || lit ? "schlag" : state.status === "success" && !replay ? "jubel" : state.status === "error" && !replay ? "huch" : "ruhe";
   useEffect(() => {
     machine.current?.figur(figur);
     machine.current?.pose(pose);
   }, [figur, pose, ready3d]);
 
-
+  const ziffern = zahl.total > 9 ? Number(zahl.right < 10) + Number(state.steps < 10) : 0;
   return (
-    <div className={`musik-view${eng ? " is-eng" : ""}${toneRows >= 12 ? " is-hoch" : ""}`} role="group" aria-label={`Nutrottos Spieluhr${setup.name ? `: ${setup.name}` : ""}`}>
+    <div ref={viewEl} data-ziffern={ziffern} className={`musik-view w-voll${eng ? " is-eng" : ""}${toneRows > 10 ? " is-viel" : ""}${volumeShown ? " is-laut" : ""}${card.length ? " is-karte" : ""}`} role="group" aria-label={`Nutrottos Spieluhr${setup.name ? `: ${setup.name}` : ""}`}>
+      {/* Hintergrund der ganzen Ansicht: die Murmel-Spieluhr auf ihrer Gartenbühne, Nutrotto kurbelt die Walze */}
+      <div className="musik-szene" ref={stage3dEl} aria-hidden="true" />
       <div className="musik-hud">
         <p className="musik-aufgabe">
           <strong>{task.title}</strong> {firstSentence(task.description)}{" "}
@@ -607,16 +629,11 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
               aria-valuenow={zahl.right}
               aria-valuetext={`${zahl.right} von ${zahl.total} richtig`}
             >
-              <span className="musik-balken" aria-hidden="true">
-                <i style={{ width: `${Math.min(1, zahl.right / zahl.total) * 100}%` }} />
-              </span>
-              <span className="musik-balken-text" aria-hidden="true">
-                richtig
-              </span>
+              <i style={{ width: `${Math.min(1, zahl.right / zahl.total) * 100}%` }} />
+              {/* ein Fach je Ton */}
+              <b style={{ backgroundSize: `${100 / zahl.total}% 100%` }} />
             </span>
-          ) : (
-            null
-          )}
+          ) : null}
         </div>
         <div className="musik-controls">
           <div className="musik-lautsprecher" role="group" aria-label="Lautsprecher">
@@ -629,7 +646,7 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
               title="Ton an oder stumm schalten. Die Notenrolle zeigt auch ohne Ton alles."
             >
               {ton ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}
-              <span>{ton ? "Ton an" : "Ton aus"}</span>
+              <span className="musik-ton-text">{ton ? "Ton an" : "Ton aus"}</span>
             </button>
             <label className="musik-pegel" title="Mein Lautsprecher: leiser oder lauter. Mit Kopfhörern erst leise einstellen.">
               <input
@@ -647,10 +664,8 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
         </div>
       </div>
 
-      {/* Bühne: die Murmel-Spieluhr in 3D, Nutrotto kurbelt die Walze */}
-      <div className={`musik-maschine${ready3d ? "" : " is-leer"}`} aria-hidden="true" ref={stageBox}>
-        <div className="musik-3d" ref={stage3dEl} />
-      </div>
+      {/* Fenster zur Maschine: hier bleibt die Szene frei */}
+      <div className={`musik-maschine${ohne3d ? " is-leer" : ""}`} aria-hidden="true" ref={stageBox} />
 
       {card.length > 0 && (
         <div className="musik-karte">
@@ -701,7 +716,8 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
                   const keyLit =
                     pressed === pitch ||
                     (litNote?.lane === "ton" && litNote.pitch === pitch);
-                  const tineW = KEY_W - 10 - (pitch / 14) * 8;
+                  // Tiefe Töne sind lange, hohe Töne kurze Stäbe, wie auf der Bühne
+                  const tineW = KEY_W - 9 - (pitch / 14) * 8;
                   return (
                     <g
                       key={pitch}
@@ -726,21 +742,22 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
                       }}
                       data-pitch={pitch}
                     >
-                      <rect x={7} y={yTone(pitch) + 2} width={tineW} height={ROW_H - 4} rx={Math.min(7, (ROW_H - 4) / 2)} className="musik-taste-flaeche" />
-                      <rect x={9} y={yTone(pitch) + 3.5} width={tineW - 4} height={Math.max(2, (ROW_H - 4) * 0.28)} rx="2" fill={`url(#${uid}-glanz)`} className="musik-glanz-flaeche" />
-                      <circle cx={7 + tineW - 8} cy={yTone(pitch) + ROW_H / 2} r={Math.min(5, (ROW_H - 8) / 2)} className="musik-taste-punkt" />
-                      <text x={14} y={yTone(pitch) + ROW_H / 2 + 4.5} className="musik-taste-text">
-                        <tspan className="musik-taste-zahl">{pitch}</tspan>
-                        <tspan dx="5">{toneName(pitch)}</tspan>
+                      <rect x={6} y={yTone(pitch) + 1.5} width={tineW} height={ROW_H - 3} rx={Math.min(6, (ROW_H - 3) / 2)} className="musik-taste-flaeche" />
+                      <rect x={8} y={yTone(pitch) + 2.5} width={tineW - 4} height={Math.max(2, (ROW_H - 3) * 0.32)} rx="3" fill={`url(#${uid}-glanz)`} className="musik-glanz-flaeche" />
+                      <rect x={10} y={yTone(pitch) + 3.5} width={24} height={ROW_H - 7} rx={Math.min(5, (ROW_H - 7) / 2)} className="musik-taste-schild" />
+                      <text x={22} y={yTone(pitch) + ROW_H / 2 + (dicht ? 4.5 : 5)} textAnchor="middle" className="musik-taste-text musik-taste-zahl">
+                        {pitch}
+                      </text>
+                      <text x={40} y={yTone(pitch) + ROW_H / 2 + (dicht ? 4.5 : 5)} className="musik-taste-text">
+                        {toneName(pitch)}
                       </text>
                     </g>
                   );
                 })}
-              <rect x="0" y={TOP} width="7" height={toneRows * ROW_H} className="musik-kamm-steg" />
               {hasDrum &&
                 [1, 0].map((pitch) => (
                   <g key={`t${pitch}`}>
-                    <rect x={7} y={drumTop + (pitch === 1 ? 0 : DRUM_H) + 2} width={KEY_W - 14} height={DRUM_H - 4} rx="7" className="musik-taste-flaeche is-trommel" />
+                    <rect x={7} y={drumTop + (pitch === 1 ? 0 : DRUM_H) + 2} width={KEY_W - 14} height={DRUM_H - 4} rx="7" className="musik-taste-flaeche" />
                     <g className="musik-trommel-symbol">
                       <rect x={19 - (pitch === 1 ? 7 : 4.5)} y={drumTop + (pitch === 1 ? 0 : DRUM_H) + DRUM_H / 2 - (pitch === 1 ? 3.5 : 2)} width={pitch === 1 ? 14 : 9} height={pitch === 1 ? 9 : 6} rx="1.5" />
                       <ellipse cx={19} cy={drumTop + (pitch === 1 ? 0 : DRUM_H) + DRUM_H / 2 - (pitch === 1 ? 3.5 : 2)} rx={pitch === 1 ? 7 : 4.5} ry={pitch === 1 ? 3.2 : 2.2} className="musik-trommel-fell" />
@@ -753,6 +770,7 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
             </g>
           </svg>
 
+          <i className="musik-holzrolle" aria-hidden="true" />
           <div
             className="musik-scroll"
             ref={scroller}
@@ -767,12 +785,15 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
                   <stop offset="1" stopColor="#fff" stopOpacity="0" />
                 </linearGradient>
                 <radialGradient id={`${uid}-stift`} cx="35%" cy="30%" r="75%">
-                  <stop offset="0" stopColor="#ffffff" />
-                  <stop offset="0.45" stopColor="#e9dcc0" />
-                  <stop offset="1" stopColor="#8f7d58" />
+                  <stop offset="0" stopColor="#fff6d2" />
+                  <stop offset="0.45" stopColor="#efbf52" />
+                  <stop offset="1" stopColor="#99691a" />
                 </radialGradient>
                 <pattern id={`${uid}-falsch`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                   <line x1="0" y1="0" x2="0" y2="6" className="musik-falsch-streifen" strokeWidth="2.2" />
+                </pattern>
+                <pattern id={`${uid}-loch`} width={beatW / 4} height="14" x={PAD} y={height - 14} patternUnits="userSpaceOnUse">
+                  <rect x={beatW / 8 - 2.5} y="5" width="5" height="4" rx="1.6" className="musik-loch" />
                 </pattern>
                 <pattern id={`${uid}-floete`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
                   <line x1="0" y1="0" x2="0" y2="6" className="musik-floete-streifen" strokeWidth="2" />
@@ -796,6 +817,8 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
                     );
                   })}
                 {hasDrum && <rect x={PAD} y={drumTop} width={gridW} height={drumRows} className="musik-zeile-b" />}
+                {/* Lochreihe am unteren Rand: hier greifen die Zähne der Rollen */}
+                {!dicht && <rect x={PAD} y={height - loch} width={gridW} height={loch} fill={`url(#${uid}-loch)`} />}
                 <rect x="0" y="0" width={rollW} height={TOP} className="musik-lineal" />
                 {playing && <rect x={x(beatLit)} y={TOP} width={beatW} height={height - TOP} className="musik-lauflicht" />}
                 {problem && (
@@ -812,7 +835,7 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
                   />
                 ))}
                 {Array.from({ length: Math.floor(beats / perBar) }, (_, bar) => (
-                  <text key={bar} x={x(bar * perBar) + 6} y={13} className="musik-takt-nr">
+                  <text key={bar} x={x(bar * perBar) + 6} y={14} className="musik-takt-nr">
                     {beatW * perBar >= 84 ? `Takt ${bar + 1}` : bar + 1}
                   </text>
                 ))}
@@ -868,7 +891,7 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
                   if (note.lane === "trommel") {
                     const cx = x(note.start) + Math.min(beatW * 0.35, 12);
                     const cy = drumTop + (note.pitch === 1 ? 0 : DRUM_H) + DRUM_H / 2;
-                    const r = note.pitch === 1 ? 6.5 : 4.2;
+                    const r = note.pitch === 1 ? 9.5 : 6.5;
                     return (
                       <g key={`g${i}`}>
                         <circle
@@ -878,12 +901,6 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
                           className={`musik-trommel${isLit ? " is-lit" : ""}${wrong ? " is-falsch" : ""}${note.fest ? " is-fest" : ""}`}
                         />
                         <ellipse cx={cx - r * 0.25} cy={cy - r * 0.35} rx={r * 0.45} ry={r * 0.25} fill={`url(#${uid}-glanz)`} className="musik-glanz-flaeche" />
-                        {wrong && <rect x={x(note.start) + 1} y={TOP - 15} width={beatW - 2} height={14} rx="7" className="musik-falsch-marke" />}
-                        {wrong && (
-                          <text x={x(note.start) + beatW / 2} y={TOP - 4.5} textAnchor="middle" className="musik-falsch-zeichen">
-                            {Math.abs((note.start % perBar) - Math.round(note.start % perBar)) < 1e-6 ? `${(note.start % perBar) + 1} !` : "!"}
-                          </text>
-                        )}
                       </g>
                     );
                   }
@@ -893,9 +910,12 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
                   const x0 = x(note.start) + inset;
                   const rx = Math.min(h / 2, 9);
                   const pin = w >= 36;
+                  // Der Name steht nur auf dem Stift, wenn er hineinpasst; sonst nennt ihn die Taste links in derselben Zeile.
+                  const benannt = h >= 13.5 && w >= (pin ? 40 : 25);
                   const pinR = Math.max(2.2, Math.min(3.8, h * 0.17));
                   return (
                     <g key={`g${i}`} className={`musik-stift t${note.pitch % 7}`}>
+                      <rect x={x0 + 1} y={y0 + 2.5} width={w} height={h} rx={rx} className="musik-stift-schatten" />
                       <rect
                         x={x0}
                         y={y0}
@@ -910,15 +930,9 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
                       {pin && (
                         <circle cx={x0 + rx * 0.9 + 3} cy={y0 + h / 2} r={pinR} fill={`url(#${uid}-stift)`} className="musik-metallstift" />
                       )}
-                      {w >= (pin ? 40 : 16) && (
-                        <text x={pin ? x0 + rx * 0.9 + 3 + pinR + 5 : x0 + w / 2} textAnchor={pin ? "start" : "middle"} y={yTone(note.pitch) + ROW_H / 2 + 4} className={`musik-note-text${wrong ? " is-falsch-text" : ""}`}>
+                      {benannt && (
+                        <text x={pin ? x0 + rx * 0.9 + 3 + pinR + 5 : x0 + w / 2} textAnchor={pin ? "start" : "middle"} y={y0 + h / 2 + 4.5} className={`musik-note-text${wrong ? " is-falsch-text" : ""}`}>
                           {toneName(note.pitch)}
-                        </text>
-                      )}
-                      {wrong && <rect x={x(note.start) + 1} y={TOP - 15} width={beatW - 2} height={14} rx="7" className="musik-falsch-marke" />}
-                      {wrong && (
-                        <text x={x(note.start) + beatW / 2} y={TOP - 4.5} textAnchor="middle" className="musik-falsch-zeichen">
-                          {Math.abs((note.start % perBar) - Math.round(note.start % perBar)) < 1e-6 ? `${Math.round(note.start % perBar) + 1} !` : "!"}
                         </text>
                       )}
                     </g>
@@ -930,12 +944,22 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
                     ? zielKasten(note, `u${i}`, " is-drueber")
                     : null,
                 )}
+                {/* Die Stelle, an der es nicht passt: Zahl des Schlags mit „!“ (auch wenn dort ein Ton fehlt) */}
+                {problem && (
+                  <g>
+                    <rect x={x(problemStart) + 1} y={TOP - 17} width={beatW - 2} height={16} rx="8" className="musik-falsch-marke" />
+                    <text x={x(problemStart) + beatW / 2} y={TOP - 4.5} textAnchor="middle" className="musik-falsch-zeichen">
+                      {Math.abs((problemStart % perBar) - Math.round(problemStart % perBar)) < 1e-6 ? `${Math.round(problemStart % perBar) + 1} !` : "!"}
+                    </text>
+                  </g>
+                )}
                 {/* Abspielstrich */}
                 <line x1={x(headShown)} x2={x(headShown)} y1={TOP - 2} y2={height} className="musik-strich" />
                 <path d={width < 460 ? `M ${x(headShown) - 4} ${TOP - 1} L ${x(headShown) + 4} ${TOP - 1} L ${x(headShown)} ${TOP + 5} Z` : `M ${x(headShown) - 6} ${TOP - 2} L ${x(headShown) + 6} ${TOP - 2} L ${x(headShown)} ${TOP + 7} Z`} className="musik-strich-kopf" />
               </g>
             </svg>
           </div>
+          <i className="musik-holzrolle" aria-hidden="true" />
         </div>
         {problem && state.error?.message && (
           <p className="musik-kurz">
@@ -964,7 +988,7 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
             >
               <span>
                 {replay === "target" ? "Anhalten" : "Ziel"}
-                {replay === "target" ? "" : <span> anhören</span>}
+                {replay === "target" ? "" : <span className="musik-hoeren"> anhören</span>}
               </span>
             </Button>
             <span
@@ -982,7 +1006,7 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
             >
               <span>
                 {replay === "own" ? "Anhalten" : "Mein Spiel"}
-                {replay === "own" ? "" : <span className="musik-mehr"> anhören</span>}
+                {replay === "own" ? "" : <span className="musik-mehr musik-hoeren"> anhören</span>}
               </span>
             </Button>
             </span>
@@ -1013,12 +1037,13 @@ export default function MusikView({ task, state, speed, onAnimationBusyChange, o
             <div className="musik-schild" aria-label="Stand der Spieluhr">
               {(task.available.includes("setInstrument") || current.instrument !== "spieluhr") && (
                 <span>
-                  Instrument <strong>{instrumentName(current.instrument)}</strong>
+                  <span className="musik-wort">Instrument </span>
+                  <strong>{instrumentName(current.instrument)}</strong>
                 </span>
               )}
               {(task.available.includes("setVolume") || current.volume !== 3) && (
                 <span>
-                  Lautstärke{" "}
+                  <span className="musik-wort">Lautstärke </span>
                   <strong aria-label={`${current.volume} von 5`}>
                     <span aria-hidden="true">{"●".repeat(current.volume)}</span>
                     <span aria-hidden="true" className="musik-dim">

@@ -7,10 +7,11 @@ import {
   type RaketeSetup,
   type RaketeState,
 } from "../../../course/universes/rakete";
+import { hash } from "./raketeBuehne";
 import type { UniverseViewProps } from "./UniverseView";
 import "./rakete.css";
 
-const LABEL = 20;
+const LABEL = 24;
 const MAX_CELL = 120;
 /** So viele Reihen sollen im mitfahrenden Ausschnitt mindestens zu sehen sein. */
 const AHEAD = 7;
@@ -24,16 +25,6 @@ interface Pose {
 
 const chars = (state: RaketeState, row: number, lane: number) =>
   state.field[state.field.length - 1 - row]?.[lane] ?? ".";
-
-/** Stabile Pseudozufallszahl pro Feld, damit Asteroiden nicht flimmern. */
-const hash = (a: number, b: number, c = 0) => {
-  let h =
-    Math.imul(a + 1, 374761393) ^
-    Math.imul(b + 7, 668265263) ^
-    Math.imul(c + 3, 2147483647);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-};
 
 function drawAsteroid(
   ctx: CanvasRenderingContext2D,
@@ -61,8 +52,8 @@ function drawAsteroid(
     y,
     size * 0.5,
   );
-  fill.addColorStop(0, "#b3a9c9");
-  fill.addColorStop(1, "#6d6488");
+  fill.addColorStop(0, "#c3b3c0");
+  fill.addColorStop(1, "#75698c");
   ctx.fillStyle = fill;
   ctx.fill();
   // Facetten: Dreiecke vom Rand zur leicht verschobenen Mitte, hell oben links, dunkel unten rechts.
@@ -116,61 +107,26 @@ function drawStar(
   ctx.save();
   ctx.translate(x, y);
   ctx.globalAlpha = alpha;
-  // Schein
   const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, size * 0.55);
-  glow.addColorStop(0, "rgba(255,214,107,.55)");
+  glow.addColorStop(0, "rgba(255,225,130,.6)");
   glow.addColorStop(1, "rgba(255,184,48,0)");
   ctx.fillStyle = glow;
   ctx.fillRect(-size, -size, size * 2, size * 2);
   ctx.rotate(spin);
-  // Kristall: Doppelspitz mit Facetten
-  const h = size * 0.34;
-  const wd = size * 0.17;
+  // Runder fünfzackiger Stern wie in der 3D-Ansicht
   ctx.beginPath();
-  ctx.moveTo(0, -h * 1.2);
-  ctx.lineTo(wd, -h * 0.25);
-  ctx.lineTo(wd, h * 0.3);
-  ctx.lineTo(0, h);
-  ctx.lineTo(-wd, h * 0.3);
-  ctx.lineTo(-wd, -h * 0.25);
+  for (let i = 0; i < 10; i++) {
+    const w = -Math.PI / 2 + (i / 10) * Math.PI * 2;
+    const r = size * (i % 2 ? 0.16 : 0.31);
+    ctx.lineTo(Math.cos(w) * r, Math.sin(w) * r);
+  }
   ctx.closePath();
-  ctx.fillStyle = "#ffd66b";
-  ctx.fill();
-  ctx.fillStyle = "rgba(255,255,255,.5)";
-  ctx.beginPath();
-  ctx.moveTo(0, -h * 1.2);
-  ctx.lineTo(-wd, -h * 0.25);
-  ctx.lineTo(-wd * 0.1, -h * 0.1);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = "rgba(190,110,10,.35)";
-  ctx.beginPath();
-  ctx.moveTo(0, h);
-  ctx.lineTo(wd, h * 0.3);
-  ctx.lineTo(wd * 0.1, -h * 0.1);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = "rgba(160,95,10,.5)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(-wd, -h * 0.25);
-  ctx.lineTo(wd, -h * 0.25);
-  ctx.moveTo(-wd, h * 0.3);
-  ctx.lineTo(wd, h * 0.3);
-  ctx.moveTo(0, -h * 1.2);
-  ctx.lineTo(0, h);
+  ctx.lineJoin = "round";
+  ctx.lineWidth = size * 0.09;
+  ctx.strokeStyle = "#f0a21e";
   ctx.stroke();
-  // Glanzpunkt
-  ctx.rotate(-spin);
-  ctx.strokeStyle = "rgba(255,255,255,.9)";
-  ctx.lineWidth = 1.4;
-  const g = size * 0.1;
-  ctx.beginPath();
-  ctx.moveTo(wd * 0.5 - g, -h * 0.6);
-  ctx.lineTo(wd * 0.5 + g, -h * 0.6);
-  ctx.moveTo(wd * 0.5, -h * 0.6 - g);
-  ctx.lineTo(wd * 0.5, -h * 0.6 + g);
-  ctx.stroke();
+  ctx.fillStyle = "#ffce4a";
+  ctx.fill();
   ctx.restore();
 }
 
@@ -199,7 +155,7 @@ function drawStation(
   const hubTop = wallTop - hubHeight * 0.78;
   const pulse = 0.5 + 0.5 * Math.sin(now / 380);
   // Deck der obersten Reihe
-  ctx.fillStyle = "rgba(91,79,196,.35)";
+  ctx.fillStyle = "#b97e47";
   ctx.fillRect(left, y - cell / 2, width, cell);
   // Solarflügel (hinter dem Wohnmodul)
   const panelH = cell * 1.25;
@@ -225,7 +181,7 @@ function drawStation(
       ctx.lineTo(x0 + panelW, top + (panelH * i) / 8);
     }
     ctx.stroke();
-    ctx.strokeStyle = "rgba(220,232,255,.75)";
+    ctx.strokeStyle = "#e5ab35";
     ctx.lineWidth = 2;
     ctx.strokeRect(x0 + 1, top + 1, panelW - 2, panelH - 2);
   }
@@ -233,20 +189,20 @@ function drawStation(
   const hubLeft = left - cell * 0.15;
   const hubWidth = width + cell * 0.3;
   const hubFill = ctx.createLinearGradient(0, hubTop, 0, hubTop + hubHeight);
-  hubFill.addColorStop(0, "#f1f3fb");
-  hubFill.addColorStop(0.55, "#cdd3ea");
-  hubFill.addColorStop(1, "#8f97c2");
+  hubFill.addColorStop(0, "#fff8ea");
+  hubFill.addColorStop(0.55, "#fdf1d8");
+  hubFill.addColorStop(1, "#d8bd90");
   ctx.beginPath();
   ctx.roundRect(hubLeft, hubTop, hubWidth, hubHeight, hubHeight * 0.42);
   ctx.fillStyle = hubFill;
   ctx.fill();
-  ctx.strokeStyle = "#6870a6";
+  ctx.strokeStyle = "#b8412c";
   ctx.lineWidth = 2;
   ctx.stroke();
-  ctx.fillStyle = "rgba(104,112,166,.55)";
+  ctx.fillStyle = "rgba(226,87,61,.75)";
   for (let l = 1; l < lanes; l++)
     ctx.fillRect(left + l * cell - 1.5, hubTop + 3, 3, hubHeight - 6);
-  ctx.fillStyle = "#ffd9a0";
+  ctx.fillStyle = "#ffc860";
   for (let l = 0; l < lanes; l++)
     for (const dx of [-0.2, 0.2]) {
       ctx.beginPath();
@@ -260,7 +216,7 @@ function drawStation(
       ctx.fill();
     }
   // Antenne mit blinkendem Licht
-  ctx.strokeStyle = "#6870a6";
+  ctx.strokeStyle = "#b8412c";
   ctx.lineWidth = 2;
   const mast = left + width * 0.7;
   ctx.beginPath();
@@ -273,11 +229,11 @@ function drawStation(
   ctx.fill();
   // Andockwand mit Luken
   const wallFill = ctx.createLinearGradient(0, wallTop, 0, wallBottom);
-  wallFill.addColorStop(0, "#d6dbef");
-  wallFill.addColorStop(1, "#9aa2cb");
+  wallFill.addColorStop(0, "#fdf1d8");
+  wallFill.addColorStop(1, "#e6c998");
   ctx.fillStyle = wallFill;
   ctx.fillRect(left, wallTop, width, wallHeight);
-  ctx.fillStyle = "#6870a6";
+  ctx.fillStyle = "#b8412c";
   ctx.fillRect(left, wallBottom - 3, width, 3);
   for (let l = 0; l < lanes; l++) {
     const cx = left + (l + 0.5) * cell;
@@ -293,10 +249,10 @@ function drawStation(
     }
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = open ? "#0c0a22" : "#8f97c2";
+    ctx.fillStyle = open ? "#7a4316" : "#d8bd90";
     ctx.fill();
     ctx.lineWidth = open ? Math.max(2.5, cell * 0.05) : 2;
-    ctx.strokeStyle = open ? "#ffd66b" : "#6870a6";
+    ctx.strokeStyle = open ? "#ffd66b" : "#b8412c";
     ctx.stroke();
     if (!open) {
       ctx.beginPath();
@@ -418,7 +374,7 @@ function drawRocket(
     ctx.fill();
   }
   // Flossen
-  ctx.fillStyle = "#5b4fc4";
+  ctx.fillStyle = "#e2573d";
   for (const side of [-1, 1]) {
     ctx.beginPath();
     ctx.moveTo(side * s * 0.22, s * 0.1);
@@ -434,9 +390,9 @@ function drawRocket(
   ctx.lineTo(-s * 0.22, s * 0.62);
   ctx.bezierCurveTo(-s * 0.34, s * 0.3, -s * 0.42, -s * 0.5, 0, -s * 0.95);
   ctx.closePath();
-  ctx.fillStyle = "#f1f3f7";
+  ctx.fillStyle = "#fdf1d8";
   ctx.fill();
-  ctx.strokeStyle = "#96b3df";
+  ctx.strokeStyle = "#c98f55";
   ctx.lineWidth = 1.5;
   ctx.stroke();
   // Spitze und Fenster
@@ -445,14 +401,14 @@ function drawRocket(
   ctx.bezierCurveTo(s * 0.2, -s * 0.72, s * 0.28, -s * 0.5, s * 0.3, -s * 0.38);
   ctx.lineTo(-s * 0.3, -s * 0.38);
   ctx.bezierCurveTo(-s * 0.28, -s * 0.5, -s * 0.2, -s * 0.72, 0, -s * 0.95);
-  ctx.fillStyle = "#5b4fc4";
+  ctx.fillStyle = "#e2573d";
   ctx.fill();
   ctx.beginPath();
   ctx.arc(0, -s * 0.08, s * 0.2, 0, Math.PI * 2);
-  ctx.fillStyle = "#1b2540";
+  ctx.fillStyle = "#1f6a70";
   ctx.fill();
   drawPilot(ctx, 0, -s * 0.08, s * 0.2, pilot);
-  ctx.strokeStyle = "#aab4cf";
+  ctx.strokeStyle = "#e5ab35";
   ctx.lineWidth = Math.max(1.5, s * 0.04);
   ctx.beginPath();
   ctx.arc(0, -s * 0.08, s * 0.2, 0, Math.PI * 2);
@@ -497,7 +453,7 @@ function Funk2D({ task, state, onReady }: UniverseViewProps) {
   };
   return (
     <div
-      className="rakete-view rakete-funk2d"
+      className="rakete-view w-voll rakete-funk2d"
       role="img"
       aria-label="Funkraum: Eingang und Ausgang"
     >
@@ -514,7 +470,7 @@ function Funk2D({ task, state, onReady }: UniverseViewProps) {
           </p>
         ))}
       </section>
-      <section>
+      <section className="is-aus">
         <h4>Ausgang</h4>
         {state.output.length ? (
           state.output.map((value, index) => (
@@ -596,7 +552,7 @@ function Flug2D({
       // Zellgröße: nach Breite, im Hochformat zusätzlich so, dass etwa AHEAD Reihen zu sehen sind. Passt das
       // ganze Feld samt Station auf diese Größe oder ist die Übersicht gewählt, zeigt der Rahmen das ganze Feld.
       const rows = top + 1 + STATION_ROWS;
-      const across = w / (lanes + 0.8);
+      const across = (w - 60) / lanes;
       const wholeCell = Math.min(MAX_CELL, across, availH / rows);
       const followCell = Math.max(30, Math.min(MAX_CELL, across, availH / AHEAD));
       const whole = overviewRef.current || wholeCell >= followCell * 0.7;
@@ -615,14 +571,15 @@ function Flug2D({
 
       // Weltraum und ferne Sterne (Parallaxe)
       const sky = ctx.createLinearGradient(0, 0, 0, h);
-      sky.addColorStop(0, "#14122e");
-      sky.addColorStop(1, "#2a2660");
+      sky.addColorStop(0, "#101a4e");
+      sky.addColorStop(0.5, "#1a2f74");
+      sky.addColorStop(1, "#105c74");
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, w, h);
       for (const [nx, ny, nr, rgba] of [
-        [0.15, 0.3, 0.55, "rgba(120,70,200,.22)"],
-        [0.85, 0.15, 0.5, "rgba(40,120,200,.16)"],
-        [0.6, 0.8, 0.45, "rgba(200,80,150,.1)"],
+        [0.15, 0.3, 0.55, "rgba(164,139,224,.34)"],
+        [0.85, 0.15, 0.5, "rgba(236,156,188,.2)"],
+        [0.6, 0.8, 0.45, "rgba(95,217,211,.2)"],
       ] as const) {
         const blob = ctx.createRadialGradient(nx * w, ny * h, 0, nx * w, ny * h, nr * Math.max(w, h) * 0.6);
         blob.addColorStop(0, rgba);
@@ -640,28 +597,26 @@ function Flug2D({
         ctx.fillRect(x, h - y, 1 + hash(i, 5) * 1.4, 1 + hash(i, 5) * 1.4);
       }
 
-      // Korridor
-      ctx.fillStyle = "rgba(150,179,223,.07)";
-      ctx.fillRect(left, 0, cell * lanes, bottom);
-      ctx.strokeStyle = "rgba(150,179,223,.22)";
-      ctx.lineWidth = 1;
-      ctx.setLineDash([5, 7]);
-      for (let l = 0; l <= lanes; l++) {
+      // Bahn: schwebende Felder wie in der 3D-Ansicht
+      const tile = (x: number, y: number, inset: number) => {
         ctx.beginPath();
-        ctx.moveTo(left + l * cell, 0);
-        ctx.lineTo(left + l * cell, bottom);
-        ctx.stroke();
-      }
-      ctx.setLineDash([]);
-      // Reihenmarken im Takt
-      ctx.strokeStyle = "rgba(150,179,223,.08)";
-      for (let r = Math.floor(cam); r <= cam + visible + 1; r++) {
-        const y = py(r) + cell / 2;
-        ctx.beginPath();
-        ctx.moveTo(left, y);
-        ctx.lineTo(left + cell * lanes, y);
-        ctx.stroke();
-      }
+        ctx.roundRect(x - cell / 2 + inset, y - cell / 2 + inset, cell - 2 * inset, cell - 2 * inset, cell * 0.13);
+      };
+      const thin = Math.max(1, cell * 0.02);
+      for (let r = Math.max(0, Math.floor(cam)); r <= Math.min(top - 1, cam + visible + 1); r++)
+        for (let l = 0; l < lanes; l++) {
+          const goal = setup.station === l;
+          tile(px(l), py(r), cell * 0.035);
+          ctx.fillStyle = l % 2 ? "rgba(58,104,190,.9)" : "rgba(42,78,158,.9)";
+          ctx.fill();
+          if (goal) {
+            ctx.fillStyle = "rgba(255,209,92,.25)";
+            ctx.fill();
+          }
+          ctx.strokeStyle = goal ? "rgba(255,209,92,.9)" : "rgba(159,233,236,.62)";
+          ctx.lineWidth = thin;
+          ctx.stroke();
+        }
 
       // Station in der obersten Reihe
       const stationY = py(top);
@@ -676,8 +631,12 @@ function Flug2D({
           const x = px(lane);
           if (chars(to, row, lane) === "#") {
             const hit = to.crash?.row === row && to.crash.lane === lane;
-            ctx.fillStyle = hit ? "rgba(255,77,109,.5)" : "rgba(154,58,106,.28)";
-            ctx.fillRect(x - cell / 2 + 1, y - cell / 2 + 1, cell - 2, cell - 2);
+            tile(x, y, cell * 0.045);
+            ctx.fillStyle = hit ? "#d8415a" : "#7a223a";
+            ctx.fill();
+            ctx.strokeStyle = hit ? "#ffe3e3" : "#ff8a5c";
+            ctx.lineWidth = Math.max(1.5, cell * 0.045);
+            ctx.stroke();
             drawAsteroid(ctx, x, y, cell, row, lane);
           }
           const star = chars(to, row, lane) === "*";
@@ -719,12 +678,23 @@ function Flug2D({
         },
       );
 
-      // Spurnummern
-      ctx.fillStyle = "#96b3df";
-      ctx.font = `600 12px DM Sans Variable, system-ui, sans-serif`;
+      // Nummern: Spuren unten, Reihen links (bei kleinen Feldern jede zweite)
+      ctx.font = "800 15px DM Sans Variable, system-ui, sans-serif";
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#0b1638";
+      const number = (value: number, x: number, y: number, goal: boolean) => {
+        ctx.strokeText(String(value), x, y);
+        ctx.fillStyle = goal ? "#ffd15c" : "#fff4dc";
+        ctx.fillText(String(value), x, y);
+      };
       ctx.textAlign = "center";
-      ctx.textBaseline = "alphabetic";
-      for (let l = 0; l < lanes; l++) ctx.fillText(String(l), px(l), h - 5);
+      for (let l = 0; l < lanes; l++) number(l, px(l), h - LABEL / 2, l === setup.station);
+      ctx.textAlign = "right";
+      const step = cell < 18 ? 2 : 1;
+      for (let r = 0; r <= top; r++)
+        if ((r === top || (r % step === 0 && top - r >= step)) && py(r) < availH) number(r, left - 7, py(r), r === top);
     };
     draw.current = render;
     redraw.current = () => {
@@ -817,30 +787,20 @@ function Flug2D({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current, task]);
 
-  const setup2 = setup;
   const starTotal = initial.field.join("").split("*").length - 1;
   const starNeed =
-    setup2.stars === undefined
+    setup.stars === undefined
       ? 0
-      : setup2.stars === "all"
+      : setup.stars === "all"
         ? starTotal
-        : setup2.stars;
+        : setup.stars;
   return (
-    <div className="rakete-view rakete-flug3d">
-      <div className="rakete-flug-bar">
-        <div className="rakete-flug-chips" aria-hidden="true">
-          {setup2.station !== undefined && (
-            <span className="is-goal">Station: Spur {setup2.station}</span>
-          )}
-          {starNeed > 0 && (
-            <span>
-              Sterne {current.stars} / {starNeed}
-            </span>
-          )}
-        </div>
+    <div className="rakete-view w-voll">
+      <div className="w-auf-buehne rakete-zeile">
+        <FlugHinweise station={setup.station} sterne={current.stars} soll={starNeed} />
         <button
           type="button"
-          className="rakete3d-overview"
+          className="rakete-schalter"
           aria-pressed={overview}
           onClick={() => setOverview((value) => !value)}
         >
@@ -855,6 +815,16 @@ function Flug2D({
       >
         <canvas ref={canvas} />
       </div>
+    </div>
+  );
+}
+
+/** Ziele der Aufgabe als kleine Schilder über der Bühne */
+export function FlugHinweise({ station, sterne, soll }: { station?: number; sterne: number; soll: number }) {
+  return (
+    <div className="rakete-schilder" aria-hidden="true">
+      {station !== undefined && <span className="rakete-schild is-ziel"><span className="rakete-lang">Station: </span>Spur {station}</span>}
+      {soll > 0 && <span className="rakete-schild">Sterne {sterne} / {soll}</span>}
     </div>
   );
 }

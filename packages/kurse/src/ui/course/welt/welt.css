@@ -1,0 +1,64 @@
+/* Gemeinsame Gestaltung aller Kurs-Welten: Farben für 2D-Szenen (--w-…, Gegenstück zu farben.ts), Materialien (Papier, Holz, Tafel),
+   Rückmeldung und der Rahmen um die Bühne. Hell = Tag, dunkel = Abend. Eigene Stile einer Welt stehen in ihrer eigenen Datei. */
+:root {
+  --w-himmel-oben: #8fcfe0; --w-himmel: #cfeaf0; --w-gras: #93c464; --w-gras-hell: #a9d274; --w-gras-dunkel: #7bb053; --w-wasser: #5fc4c8; --w-wasser-tief: #2b93a8;
+  --w-wand: #fbefd6; --w-wand-2: #f3dfbd; --w-boden: #cf965c;
+  --w-holz: #c98f55; --w-holz-hell: #e6b97e; --w-holz-dunkel: #97623a; --w-papier: #fffaf0; --w-papier-2: #fdf1d8; --w-karton: #ecd8a6;
+  --w-tinte: #3d2b1b; --w-tinte-leise: #7a5f45; --w-linie: #e2cda4; --w-linie-stark: #c98f55;
+  --w-rot: #c9432b; --w-rot-flaeche: #fbe0d6; --w-orange: #c96a1b; --w-gelb: #f7bc43; --w-gelb-flaeche: #fdeec2; --w-messing: #e5ab35; --w-blau: #2b6299; --w-blau-flaeche: #dceaf6; --w-petrol: #1f7378; --w-petrol-flaeche: #d6eeec; --w-gruen: #2e7d46; --w-gruen-flaeche: #dcf1d9;
+  --w-tafel: #2c4a47; --w-tafel-schrift: #f4fbf4; --w-metall: #8b98a3; --w-metall-hell: #c5ced4; --w-metall-dunkel: #4c5862; --w-licht: #ffd98a;
+  --w-schatten: 0 1px 0 rgba(255, 255, 255, .6) inset, 0 2px 4px rgba(92, 58, 28, .14), 0 8px 20px rgba(92, 58, 28, .14); --w-schatten-klein: 0 1px 2px rgba(92, 58, 28, .2), 0 3px 8px rgba(92, 58, 28, .12);
+  --w-feder: cubic-bezier(.34, 1.45, .5, 1); --w-aus: cubic-bezier(.2, .8, .25, 1);
+}
+:root[data-theme="dark"] {
+  --w-himmel-oben: #26375c; --w-himmel: #5f6388; --w-gras: #4a6b48; --w-gras-hell: #587c50; --w-gras-dunkel: #3a5640; --w-wasser: #37788a; --w-wasser-tief: #22566c;
+  --w-wand: #3d3440; --w-wand-2: #332c38; --w-boden: #5f4635;
+  --w-holz: #8a623d; --w-holz-hell: #a87c50; --w-holz-dunkel: #5c3f29; --w-papier: #2f2a33; --w-papier-2: #3a3239; --w-karton: #57463a;
+  --w-tinte: #fbeeda; --w-tinte-leise: #cdb79c; --w-linie: #594a47; --w-linie-stark: #a87c50;
+  --w-rot: #ff9a80; --w-rot-flaeche: #5a2e2a; --w-orange: #ffb070; --w-gelb: #f7c65c; --w-gelb-flaeche: #554423; --w-messing: #e0ad49; --w-blau: #9cc8f0; --w-blau-flaeche: #29415c; --w-petrol: #86d6d3; --w-petrol-flaeche: #21484c; --w-gruen: #92dba0; --w-gruen-flaeche: #274a34;
+  --w-tafel: #1c302f; --w-tafel-schrift: #eaf6ec; --w-metall: #77848f; --w-metall-hell: #9aa7b1; --w-metall-dunkel: #3a444d; --w-licht: #ffd98a;
+  --w-schatten: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 2px 4px rgba(0, 0, 0, .3), 0 8px 20px rgba(0, 0, 0, .3); --w-schatten-klein: 0 1px 2px rgba(0, 0, 0, .4), 0 3px 8px rgba(0, 0, 0, .25);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+  --w-himmel-oben: #26375c; --w-himmel: #5f6388; --w-gras: #4a6b48; --w-gras-hell: #587c50; --w-gras-dunkel: #3a5640; --w-wasser: #37788a; --w-wasser-tief: #22566c;
+  --w-wand: #3d3440; --w-wand-2: #332c38; --w-boden: #5f4635;
+  --w-holz: #8a623d; --w-holz-hell: #a87c50; --w-holz-dunkel: #5c3f29; --w-papier: #2f2a33; --w-papier-2: #3a3239; --w-karton: #57463a;
+  --w-tinte: #fbeeda; --w-tinte-leise: #cdb79c; --w-linie: #594a47; --w-linie-stark: #a87c50;
+  --w-rot: #ff9a80; --w-rot-flaeche: #5a2e2a; --w-orange: #ffb070; --w-gelb: #f7c65c; --w-gelb-flaeche: #554423; --w-messing: #e0ad49; --w-blau: #9cc8f0; --w-blau-flaeche: #29415c; --w-petrol: #86d6d3; --w-petrol-flaeche: #21484c; --w-gruen: #92dba0; --w-gruen-flaeche: #274a34;
+  --w-tafel: #1c302f; --w-tafel-schrift: #eaf6ec; --w-metall: #77848f; --w-metall-hell: #9aa7b1; --w-metall-dunkel: #3a444d; --w-licht: #ffd98a;
+  --w-schatten: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 2px 4px rgba(0, 0, 0, .3), 0 8px 20px rgba(0, 0, 0, .3); --w-schatten-klein: 0 1px 2px rgba(0, 0, 0, .4), 0 3px 8px rgba(0, 0, 0, .25);
+  }
+}
+
+/* ---------- Rahmen um die Bühne ---------- */
+.st-stage { border-color: transparent; box-shadow: 0 0 0 1px var(--line), 0 6px 22px rgba(30, 45, 80, .08); }
+.st-stage .world-stats, .st-stage .world-action { border-color: transparent; box-shadow: 0 1px 2px rgba(20, 30, 60, .14), 0 4px 14px rgba(20, 30, 60, .12); background: color-mix(in srgb, var(--surface) 94%, transparent); }
+.st-stage .world-stat strong { font-weight: var(--fw-bold); }
+.st-stage .world-action { transition: transform .16s var(--w-aus), background .16s; }
+.st-stage .world-action:not(:disabled):active { transform: scale(.92); }
+
+/* Randlose Bühne: die Welt füllt den Rahmen, die Leiste schwebt darüber. Klasse `w-voll` an das äußerste Element der Ansicht. */
+.universe-frame:has(> .w-voll) { padding: 0; }
+.w-voll { position: relative; overflow: hidden; }
+.w-voll canvas { border-radius: 0; }
+/* Inhalte (Hinweise, Karten), die auf einer randlosen Bühne liegen, beginnen unter der Leiste */
+.w-auf-buehne { position: absolute; left: 10px; right: 10px; top: var(--w-oben, 58px); pointer-events: none; }
+.w-auf-buehne > * { pointer-events: auto; }
+
+/* ---------- Materialien für 2D-Szenen ---------- */
+.w-tisch { color: var(--w-tinte); background: repeating-linear-gradient(90deg, transparent 0 calc(12.5% - 2px), color-mix(in srgb, var(--w-holz-dunkel) 34%, transparent) calc(12.5% - 2px) 12.5%), linear-gradient(color-mix(in srgb, var(--w-holz-hell) 88%, white 0%), var(--w-holz)); }
+.w-wand { color: var(--w-tinte); background: repeating-linear-gradient(90deg, transparent 0 46px, color-mix(in srgb, var(--w-holz) 22%, transparent) 46px 48px), linear-gradient(var(--w-wand), var(--w-wand-2)); }
+.w-karte { border: 1px solid var(--w-linie); border-radius: 12px; background: linear-gradient(var(--w-papier), var(--w-papier-2)); color: var(--w-tinte); box-shadow: var(--w-schatten); }
+.w-zettel { border-radius: 4px 4px 12px 4px; background: linear-gradient(170deg, var(--w-papier), var(--w-papier-2)); color: var(--w-tinte); box-shadow: var(--w-schatten-klein); }
+.w-tafel { border: 7px solid var(--w-holz); border-radius: 12px; background: radial-gradient(120% 90% at 30% 10%, color-mix(in srgb, var(--w-tafel) 86%, white), var(--w-tafel)); color: var(--w-tafel-schrift); box-shadow: var(--w-schatten), 0 2px 8px rgba(0, 0, 0, .3) inset; }
+.w-schildchen { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 1px 10px; border: 2px solid var(--w-linie-stark); border-radius: 9px; background: var(--w-papier); color: var(--w-tinte); font-size: var(--fs-sm); font-weight: var(--fw-bold); box-shadow: var(--w-schatten-klein); }
+
+/* ---------- Bewegung ---------- */
+@keyframes w-auf { from { opacity: 0; transform: translateY(8px) scale(.94); } }
+@keyframes w-stups { 40% { transform: scale(1.12); } }
+@keyframes w-nein { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+.w-auf { animation: w-auf .36s var(--w-feder) backwards; }
+.w-stups { animation: w-stups .34s var(--w-aus); }
+.w-nein { animation: w-nein .4s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .w-auf, .w-stups, .w-nein { animation: none; } .st-stage .world-action { transition: none; } }

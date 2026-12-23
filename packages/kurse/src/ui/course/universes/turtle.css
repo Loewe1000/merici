@@ -1,8 +1,7 @@
-/* Zeichenschildkröte: Papier mit Canvas */
+/* Zeichenschildkröte: Sandplatz am Fluss (3D: TurtleView, 2D-Rückfall: Turtle2D) */
 .turtle-stage {
   position: relative;
-  border-radius: 14px;
-  background: #fbfaf5;
+  background: var(--w-karton);
   overflow: hidden;
   min-width: 0;
 }

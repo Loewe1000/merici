@@ -7,9 +7,8 @@ import type { UniverseViewProps } from "./UniverseView";
 import "./lager.css";
 
 /**
- * Greifarm-Lager in 3D (Three.js, see lager3d.ts for the model). Without WebGL
- * the same state is shown as a plain 2D drawing: shelf row, stacks, belt,
- * auxiliary shelf and the sorting tower.
+ * Greifarm-Lager: Hafenlager in 3D (lager3d.ts), randlos im Rahmen der Welt. Ohne WebGL zeigt dieselbe Ansicht den Stand als einfache
+ * Zeichnung: Reihe, Stapel, Band, Hilfsregal und Suchbaum.
  */
 export default function LagerView({
   task,
@@ -31,13 +30,14 @@ export default function LagerView({
   );
   const current = (state.universe ?? initial) as LagerState;
 
-  // Build the scene once per task round.
+  // Szene einmal je Aufgabe und Welt aufbauen
   useEffect(() => {
     const element = host.current;
     if (!element) return;
     const stage = createStage(element, {
-      background: "#e9eef6",
+      background: "#cfeaf0",
       rotate: "limited",
+      randlos: true,
     });
     if (!stage) {
       setFallback(true);
@@ -49,7 +49,10 @@ export default function LagerView({
       stage,
       setup,
       initial,
-      task.available.includes("nodeAt"),
+      {
+        nummern: task.available.includes("nodeAt"),
+        tauschplatz: task.available.includes("swap"),
+      },
     );
     world.current = scene;
     shown.current = null;
@@ -62,7 +65,7 @@ export default function LagerView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [task]);
 
-  // Animate from the shown state to the new one.
+  // Vom gezeigten Stand zum neuen bewegen
   useEffect(() => {
     const scene = world.current;
     if (!scene) return;
@@ -75,7 +78,8 @@ export default function LagerView({
       from.row === to.row &&
       from.tower?.at === to.tower?.at;
     if (!from || state.steps === 0 || still || reducedMotion()) {
-      scene.show(to);
+      if (state.steps === 0) scene.zurueck(to);
+      else scene.show(to);
       shown.current = structuredClone(to);
       return;
     }
@@ -94,18 +98,24 @@ export default function LagerView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current, task]);
 
+  // Ende des Laufs: Die Figur in der Kabine jubelt oder legt den Kopf schief.
+  const { status } = state;
+  useEffect(() => {
+    if (status === "success" || status === "error") world.current?.ende(status === "success");
+  }, [status, task]);
+
   if (fallback) return <Lager2D state={current} setup={setup} />;
   return (
     <div
       ref={host}
-      className="universe-canvas"
+      className="universe-canvas w-voll"
       role="img"
       aria-label={label(current)}
     />
   );
 }
 
-/** Short spoken description of the scene. */
+/** Kurze Beschreibung für Vorleseprogramme */
 function label(state: LagerState) {
   const parts = ["Greifarm-Lager in 3D"];
   parts.push(`Regal mit ${state.slots.length} Plätzen`);
@@ -116,7 +126,7 @@ function label(state: LagerState) {
   return parts.join(", ");
 }
 
-// ------------------------------------------------------------------ 2D fallback
+// ------------------------------------------------------------------ Ersatzansicht ohne WebGL
 
 function Lager2D({ state, setup }: { state: LagerState; setup: LagerSetup }) {
   const layout = layoutFor(setup, state);
@@ -131,7 +141,7 @@ function Lager2D({ state, setup }: { state: LagerState; setup: LagerSetup }) {
         height: `${layout.uniform ? 26 : 28 + 36 * Math.min(1, value / max)}px`,
       }}
     >
-      {value}
+      <b>{value}</b>
       {tag ? (
         <i className="lager-tag" data-tag={tag}>
           {tag}
@@ -165,12 +175,8 @@ function Lager2D({ state, setup }: { state: LagerState; setup: LagerSetup }) {
           key={i}
           className={`lager-slot ${here ? "is-arm" : ""} ${state.belt?.slot === i ? "lager-slot-belt" : ""} ${seen.has(`${back ? "a" : "f"}${i}`) ? "is-seen" : ""}`}
         >
-          {here && <span className="lager-held">{state.held || "–"}</span>}
-          <div
-            className={`lager-pile ${state.belt?.slot === i ? "is-belt" : ""}`}
-          >
-            {content}
-          </div>
+          {here && <span className="lager-held">{state.held || "leer"}</span>}
+          <div className="lager-pile">{content}</div>
           <small>
             {state.belt?.slot === i
               ? "Band"
@@ -203,7 +209,7 @@ function Lager2D({ state, setup }: { state: LagerState; setup: LagerSetup }) {
                       : undefined
                   }
                 >
-                  {state.tower!.nodes[i] || ""}
+                  {state.tower!.nodes[i] ? <b>{state.tower!.nodes[i]}</b> : null}
                 </span>
               ))}
             </div>

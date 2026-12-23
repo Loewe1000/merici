@@ -36,14 +36,14 @@ function flat(kit: Kit, group: THREE.Group, geometry: THREE.BufferGeometry, colo
 
 /** Loch, Lippe und Paarring: alles flach (höchstens 7 mm), damit Nutrottos Füße darüber stehen. */
 function hole(kit: Kit, group: THREE.Group, pair: number, ringColor?: string) {
-  flat(kit, group, kit.geo("burrowRing", () => new THREE.RingGeometry(0.25, 0.31, 22)), "#7c6249", 0.003, HOLE_Z);
-  flat(kit, group, kit.geo("burrowHole", () => new THREE.CircleGeometry(0.255, 22)), "#2f251d", 0.004, HOLE_Z);
-  flat(kit, group, kit.geo("burrowDeep", () => new THREE.CircleGeometry(0.17, 20)), "#1a130e", 0.0055, HOLE_Z);
-  flat(kit, group, kit.geo("burrowPair", () => new THREE.RingGeometry(0.31, 0.352, 22)), ringColor ?? pairColor(pair), 0.0035, HOLE_Z);
+  flat(kit, group, kit.geo("burrowRing", () => new THREE.RingGeometry(0.25, 0.285, 28)), "#9a6a42", 0.003, HOLE_Z);
+  flat(kit, group, kit.geo("burrowHole", () => new THREE.CircleGeometry(0.255, 22)), "#4a3020", 0.004, HOLE_Z);
+  flat(kit, group, kit.geo("burrowDeep", () => new THREE.CircleGeometry(0.17, 20)), "#2a1a12", 0.0055, HOLE_Z);
+  flat(kit, group, kit.geo("burrowPair", () => new THREE.RingGeometry(0.283, 0.362, 28)), ringColor ?? pairColor(pair), 0.0035, HOLE_Z);
 }
 
 /** Die Rampe: festgetretene Erde, die sich zur Öffnung hin (−z) verbreitert und bis zum Feldrand führt. */
-function ramp(kit: Kit, group: THREE.Group, color = "#a98c68") {
+function ramp(kit: Kit, group: THREE.Group, color = "#c49a63") {
   const shape = new THREE.Shape();
   shape.moveTo(-0.17, 0.0);
   shape.lineTo(0.17, 0.0);
@@ -55,7 +55,7 @@ function ramp(kit: Kit, group: THREE.Group, color = "#a98c68") {
 }
 
 /** Pfotenspuren, die aus dem Loch hinausführen (Ballen und drei Zehen, nach −z gerichtet). */
-function prints(kit: Kit, group: THREE.Group, color = "#6b5238") {
+function prints(kit: Kit, group: THREE.Group, color = "#8a6038") {
   const pad = kit.geo("burrowPad", () => new THREE.CircleGeometry(0.03, 12));
   const toe = kit.geo("burrowToe", () => new THREE.CircleGeometry(0.014, 8));
   [[-0.07, -0.18], [0.07, -0.3], [-0.07, -0.42]].forEach(([x, z]) => {
@@ -68,7 +68,7 @@ function prints(kit: Kit, group: THREE.Group, color = "#6b5238") {
 function mound(kit: Kit, group: THREE.Group, scale = 1) {
   const dome = kit.geo("burrowDome", () => new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2));
   const soil = kit.mat(PALETTE.soil, { roughness: 1 });
-  const lighter = kit.mat("#8a6e53", { roughness: 1 });
+  const lighter = kit.mat("#a87a4c", { roughness: 1 });
   group.add(mesh(dome, soil, [0, 0, MOUND_Z], [0.21 * scale, 0.045 * scale, 0.05 * scale]));
   group.add(mesh(dome, lighter, [0.15, 0, MOUND_Z - 0.03], [0.1, 0.03, 0.04]));
   group.add(mesh(dome, lighter, [-0.14, 0, MOUND_Z - 0.03], [0.09, 0.028, 0.04]));
@@ -125,7 +125,7 @@ function rooty(kit: Kit, { pair }: BurrowParams): BurrowRig {
   // Wurzeln: flache gebogene Streifen, die vom Loch ausgehen (seitlich und hinten, nie in der Laufbahn mehr als 6 mm hoch).
   const root = kit.geo("burrowB-root", () => new THREE.BoxGeometry(0.07, 0.005, 0.2));
   for (const [x, z, t] of [[0.37, -0.12, 0.25], [-0.37, -0.12, -0.25], [0.41, -0.34, 0.12], [-0.41, -0.34, -0.12], [0.3, 0.3, 2.4], [-0.3, 0.3, -2.4]] as const) {
-    const item = mesh(root, kit.mat("#6b5238", { roughness: 1 }), [x, 0.0035, z]);
+    const item = mesh(root, kit.mat("#8a6038", { roughness: 1 }), [x, 0.0035, z]);
     item.rotation.y = t;
     item.castShadow = false;
     group.add(item);

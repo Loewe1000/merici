@@ -28,6 +28,9 @@ export const STRIP_HALF = 0.3;
 export const POST_PAD = 0.46;
 const modeOf = (kind: SideKind): SideMode => SIDE_MODE[kind];
 
+/** Rechteckiger Grasstreifen am Rand für schmale Teile (Mast, Seilpfosten): Mitte und Maße in Feldern, Ebene in Metern */
+export type Pad = { x: number; z: number; w: number; d: number; level: number };
+
 export type SideSpot = {
   kind: SideKind;
   /** Nummer bzw. Kennung des Dings (Station, Schalter, Rübe) oder `""` */
@@ -40,7 +43,7 @@ export type SideSpot = {
   /** weitere Felder, die als Gras zählen (Seilpfosten im Modus „feld“) */
   cells?: { x: number; z: number; height: number }[];
   /** Grasstreifen (Modus „streifen“): Mitte und Maße in Feldern, Ebene in Metern */
-  pad?: { x: number; z: number; w: number; d: number; level: number };
+  pad?: Pad;
 };
 
 export function sideLandTiles(task: Task): SideSpot[] {
@@ -148,7 +151,7 @@ export function sideLandCells(task: Task) {
   return [...cells.values()];
 }
 
-/** Die Grasstreifen (Modus „streifen“) für `buildTerrain`. */
+/** Die Grasstreifen (Modus „streifen“) (siehe gartenFeld.ts und gartenBoden.ts). */
 export const sideLandPads = (task: Task) => sideLandTiles(task).flatMap((spot) => (spot.pad ? [spot.pad] : []));
 
 /** Dinge am Rand der Welt: dort gibt es kein Nachbarfeld, nur den schmalen Rasenrand der Insel (die Levelprüfung warnt davor). */
