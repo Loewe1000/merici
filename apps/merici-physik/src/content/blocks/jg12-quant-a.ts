@@ -856,14 +856,16 @@ const doppel3: Gen = (rng) => {
 /** Nachweisorte nach der Verteilung cos² mal Hüllkurve, mit rng gezogen */
 function trefferBild(rng: Rng, n: number, abstand: number): Content {
   const items: SketchItem[] = [{ k: "rect", at: [0, 0], w: 10, h: 4 }];
+  const punkte: [number, number][] = [];
   let k = 0;
   while (k < n) {
     const x = rng() * 9.8 + 0.1;
     const p = Math.cos((Math.PI * (x - 5)) / abstand) ** 2 * Math.exp(-(((x - 5) / 3.5) ** 2));
     if (rng() > p) continue;
-    items.push({ k: "circle", center: [rund(x, 3), rund(0.15 + rng() * 3.7, 3)], r: 0.015, color: "accent" });
+    punkte.push([rund(x, 3), rund(0.15 + rng() * 3.7, 3)]);
     k++;
   }
+  items.push({ k: "dots", points: punkte, r: 0.015, color: "accent" });
   return { t: "sketch", width: 10, height: 4, items, alt: "Schirm mit einzelnen Nachweispunkten" };
 }
 

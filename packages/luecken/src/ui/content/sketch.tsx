@@ -207,6 +207,11 @@ export function SketchView({ node }: { node: SketchNode }) {
         break;
       }
       case "text": break; // steht bei den Beschriftungen
+      case "dots": {
+        const d = item.points.map((p) => { const [x, y] = P(p); return `M ${num(x)} ${num(y)} h 0`; }).join(" ");
+        front.push(<path key={key} className={cls("sk-line", item.color)} d={d} style={{ strokeWidth: 2 * (item.r ?? 0.05) * f.u + 2.6 }} />);
+        break;
+      }
       case "ladder": {
         const a = P(item.foot), b = P(item.top);
         const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, w = 5.5;

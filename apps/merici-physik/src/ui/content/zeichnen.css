@@ -46,7 +46,6 @@
 .pb-chip:disabled { opacity: .45; cursor: default; }
 .pb-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .pb-masstab { margin: 0; font-size: 1rem; color: var(--muted); text-align: center; }
-.pb-masstab .unit-math { color: var(--ink); }
 .pb-caption { margin: 0; font-size: 1rem; color: var(--muted); text-align: center; }
 .ct-kraft .gap-flag.corner, .ct-zeiger .gap-flag.corner, .ct-feld .gap-flag.corner, .ct-dreifinger .gap-flag.corner { position: static; flex: none; }
 .ct-kraft.is-ok .pb-flaeche, .ct-zeiger.is-ok .pb-flaeche { stroke: var(--good); stroke-width: 3; }
