@@ -2,18 +2,38 @@ import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { Plus, X } from "lucide-react";
 import { Button, Dialog, IconButton } from "./ds";
 import {
-  EXAMPLE_NAME,
   functionNameProblem,
-  functionSignature,
   MAX_PARAMETERS,
+  nameAus,
   parameterProblems,
+  teileVon,
+  type NamePart,
 } from "../../course/functions";
+import { cleanName } from "../../course/variables";
 import type { FunctionDialogRequest } from "./functionBlocks";
 
+/** Ein Baustein der Zeile: ein Stück Name oder eine Eingabe (Parameter). */
+type Piece = { param: boolean; value: string };
+
+const toParts = (pieces: readonly Piece[]): NamePart[] =>
+  pieces.map((piece) => (piece.param ? { param: piece.value } : { text: piece.value }));
+/** Wo Text und wo Eingaben stehen (ohne die Namen der Eingaben). */
+const shape = (pieces: readonly Piece[]) =>
+  pieces
+    .map((piece) => (piece.param ? "[]" : nameAus(toParts([piece]))))
+    .filter(Boolean)
+    .join(" ");
+
+function initialPieces(name: string, params: readonly string[]): Piece[] {
+  const pieces = teileVon(name, params).map((part) =>
+    "param" in part ? { param: true, value: part.param } : { param: false, value: part.text },
+  );
+  return pieces.length && !pieces[0].param ? pieces : [{ param: false, value: "" }, ...pieces];
+}
+
 /**
- * „Neue Funktion anlegen“ / „Funktion bearbeiten“: Name, optional Parameter (je ein Name), Vorschau der Blöcke.
- * Die Namen folgen denselben Regeln wie Variablen und dürfen nicht mit Befehlen, Variablen oder anderen Funktionen
- * zusammenstoßen.
+ * „Neuen Befehl anlegen“ / „Befehl bearbeiten“: eine Zeile aus Bausteinen (Text und Eingaben), die sich wie der
+ * fertige Block liest, darunter die Vorschau. Heraus kommen Bezeichner und Parameternamen.
  */
 export default function FunctionDialog({
   request,
@@ -23,14 +43,21 @@ export default function FunctionDialog({
   close: () => void;
 }) {
   const id = useId();
-  const [name, setName] = useState(request.initialName);
-  const [params, setParams] = useState(request.initialParams);
+  const [initial] = useState(() => initialPieces(request.initialName, request.initialParams));
+  const [pieces, setPieces] = useState(initial);
   // Meldungen erscheinen erst, wenn dieses Feld bearbeitet wurde oder „Anlegen“ versucht wurde.
   const [nameTouched, setNameTouched] = useState(false);
   const [paramsTouched, setParamsTouched] = useState(false);
-  const paramInputs = useRef<(HTMLInputElement | null)[]>([]);
+  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const params = pieces.filter((piece) => piece.param).map((piece) => cleanName(piece.value));
+  // Unverändert gebaute Befehle behalten ihren Bezeichner (auch ältere aus Python oder JavaScript).
+  const name =
+    request.initialName && shape(pieces) === shape(initial)
+      ? request.initialName
+      : nameAus(toParts(pieces));
+  const hasText = pieces.some((piece) => !piece.param && /[^\s_]/.test(piece.value));
   const nameProblem = functionNameProblem(
-    name,
+    hasText ? name : "",
     request.otherFunctions,
     request.variables.filter((variable) => !request.initialParams.includes(variable)),
     request.blockLabel,
@@ -40,6 +67,7 @@ export default function FunctionDialog({
   const invalid = !!(nameProblem ?? paramProblem);
   const shownName = nameTouched ? nameProblem : null;
   const shownParam = paramsTouched ? paramProblem : null;
+  const withParams = request.allowParams || request.initialParams.length > 0;
   const finish = (value: { name: string; params: string[] } | null) => {
     close();
     request.done(value);
@@ -47,19 +75,22 @@ export default function FunctionDialog({
   const submit = () => {
     setNameTouched(true);
     setParamsTouched(true);
-    if (!invalid)
-      finish({ name: name.trim(), params: params.map((param) => param.trim()) });
+    if (!invalid) finish({ name, params });
   };
-  const edit = request.mode === "edit";
-  const previewName = name.trim() && !nameProblem ? name.trim() : "name";
-  const shownParams = params.map((param, i) => param.trim() || `p${i + 1}`);
-  const nameHint = `${id}-name-hint`;
-  const paramHint = `${id}-param-hint`;
+  const focus = (index: number) =>
+    window.setTimeout(() => inputs.current[index]?.focus(), 0);
+  const add = (param: boolean) => {
+    setPieces([...pieces, { param, value: "" }]);
+    focus(pieces.length);
+  };
   const enter = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== "Enter") return;
     event.preventDefault();
     submit();
   };
+  const hint = `${id}-hint`;
+  const edit = request.mode === "edit";
+  let paramIndex = 0;
   return (
     <Dialog
       title={edit ? "Befehl bearbeiten" : "Neuen Befehl anlegen"}
@@ -69,12 +100,7 @@ export default function FunctionDialog({
           <Button variant="ghost" onClick={() => finish(null)}>
             Abbrechen
           </Button>
-          <Button
-            variant="primary"
-            type="submit"
-            form={`${id}-form`}
-            disabled={invalid}
-          >
+          <Button variant="primary" type="submit" form={`${id}-form`} disabled={invalid}>
             {edit ? "Speichern" : "Anlegen"}
           </Button>
         </>
@@ -88,146 +114,122 @@ export default function FunctionDialog({
           submit();
         }}
       >
-        <div className="function-dialog__group">
-          <label className="ui-field">
-            <span>Name des Befehls</span>
-            <input
-              data-autofocus=""
-              value={name}
-              maxLength={64}
-              placeholder={`zum Beispiel ${EXAMPLE_NAME}`}
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              aria-invalid={shownName ? true : undefined}
-              aria-describedby={nameHint}
-              onKeyDown={enter}
-              onChange={(event) => {
-                setName(event.target.value);
-                setNameTouched(true);
-              }}
-            />
-          </label>
-          <p
-            id={nameHint}
-            className={
-              shownName ? "ui-field__hint ui-field__error" : "ui-field__hint"
-            }
-            role={shownName ? "alert" : undefined}
-          >
-            {shownName ||
-              (nameTouched && !name.trim()
-                ? "Gib dem Befehl einen Namen."
-                : "Ein Wort ohne Leerzeichen, zum Beispiel ernte_schritt.")}
-          </p>
-        </div>
-        {request.allowParams && (
-          <fieldset className="function-dialog__params">
-            <legend>Parameter</legend>
-            <p className="ui-field__hint">
-              Ein Wort oder eine Zahl, die du beim Aufruf einsetzt. Zum
-              Beispiel n für die Zahl der Schritte.
-            </p>
-            {params.map((param, i) => (
-              <div className="function-dialog__param" key={i}>
+        <div className="function-dialog__row">
+          {pieces.map((piece, i) => {
+            const n = piece.param ? paramIndex++ : -1;
+            const label = piece.param ? `Eingabe ${n + 1}` : i ? "Weiterer Text" : "Name";
+            const wrong = piece.param ? paramsTouched && !!problems[n] : !!shownName;
+            return (
+              <div
+                className={
+                  "function-dialog__piece" + (piece.param ? " function-dialog__piece--param" : "")
+                }
+                key={i}
+              >
                 <label className="ui-field">
-                  <span className="function-dialog__sr">Parameter {i + 1}</span>
+                  <span>{label}</span>
                   <input
                     ref={(node) => {
-                      paramInputs.current[i] = node;
+                      inputs.current[i] = node;
                     }}
-                    value={param}
+                    data-autofocus={i ? undefined : ""}
+                    value={piece.value}
                     maxLength={64}
-                    placeholder={`Parameter ${i + 1}, zum Beispiel n`}
+                    placeholder={
+                      piece.param ? "zum Beispiel n" : i ? "" : "zum Beispiel laufe zum Baum"
+                    }
                     autoComplete="off"
                     autoCapitalize="none"
                     spellCheck={false}
-                    aria-invalid={paramsTouched && problems[i] ? true : undefined}
-                    aria-describedby={paramHint}
+                    aria-invalid={wrong ? true : undefined}
+                    aria-describedby={hint}
                     onKeyDown={enter}
                     onChange={(event) => {
-                      setParams(
-                        params.map((old, j) =>
-                          j === i ? event.target.value : old,
+                      setPieces(
+                        pieces.map((old, j) =>
+                          j === i ? { ...old, value: event.target.value } : old,
                         ),
                       );
-                      setParamsTouched(true);
+                      (piece.param ? setParamsTouched : setNameTouched)(true);
                     }}
                   />
                 </label>
-                <IconButton
-                  label={`Parameter ${i + 1} entfernen`}
-                  onClick={() => {
-                    setParams(params.filter((_, j) => j !== i));
-                    window.setTimeout(
-                      () =>
-                        (paramInputs.current[Math.max(0, i - 1)] ?? undefined)?.focus(),
-                      0,
-                    );
-                  }}
-                >
-                  <X size={18} aria-hidden="true" />
-                </IconButton>
+                {i > 0 && (
+                  <IconButton
+                    label={`${label} entfernen`}
+                    onClick={() => {
+                      setPieces(pieces.filter((_, j) => j !== i));
+                      focus(i - 1);
+                    }}
+                  >
+                    <X size={18} aria-hidden="true" />
+                  </IconButton>
+                )}
               </div>
-            ))}
-            <p
-              id={paramHint}
-              className={
-                shownParam ? "ui-field__hint ui-field__error" : "function-dialog__sr"
-              }
-              role={shownParam ? "alert" : undefined}
-            >
-              {shownParam}
-            </p>
+            );
+          })}
+        </div>
+        {withParams && (
+          <div className="function-dialog__add">
             {params.length < MAX_PARAMETERS && (
               <Button
                 variant="secondary"
                 icon={<Plus size={18} aria-hidden="true" />}
-                onClick={() => {
-                  setParams([...params, ""]);
-                  window.setTimeout(
-                    () => paramInputs.current[params.length]?.focus(),
-                    0,
-                  );
-                }}
+                onClick={() => add(true)}
               >
-                Parameter hinzufügen
+                Eingabe
               </Button>
             )}
-          </fieldset>
+            {params.length > 0 && (
+              <Button
+                variant="secondary"
+                icon={<Plus size={18} aria-hidden="true" />}
+                onClick={() => add(false)}
+              >
+                Text
+              </Button>
+            )}
+          </div>
         )}
-        <div
+        <p
+          id={hint}
           className={
-            "function-dialog__preview" +
-            (invalid ? " function-dialog__preview--off" : "")
+            shownName || shownParam ? "ui-field__hint ui-field__error" : "ui-field__hint"
           }
-          aria-label="Vorschau der Blöcke"
+          role={shownName || shownParam ? "alert" : undefined}
+        >
+          {shownName ||
+            shownParam ||
+            (withParams
+              ? "Eine Eingabe ist ein Parameter: Beim Aufruf setzt du dafür einen Wert ein."
+              : "Du darfst auch mehrere Wörter schreiben.")}
+        </p>
+        <div
+          className={"function-dialog__preview" + (invalid ? " function-dialog__preview--off" : "")}
+          aria-label="Vorschau des Blocks"
         >
           <span className="function-dialog__preview-title">
-            {invalid ? "Die Vorschau erscheint, sobald alles stimmt" : "So sehen die Blöcke aus"}
+            {invalid ? "Die Vorschau erscheint, sobald alles stimmt" : "So sieht der Block aus"}
           </span>
-          <span className="function-dialog__block function-dialog__block--define">
-            definiere <b>{previewName}</b>
-            {shownParams.length > 0 && " mit "}
-            {shownParams.map((param, i) => (
-              <span key={i}>
-                {i > 0 && " und "}
-                <span className="function-dialog__chip">{param}</span>
+          {!invalid && (
+            <>
+              <span className="function-dialog__block">
+                {teileVon(name, params).map((part, i) =>
+                  "text" in part ? (
+                    <span key={i}>{part.text}</span>
+                  ) : (
+                    <span key={i}>
+                      {part.marke && `${part.param}: `}
+                      <span className="function-dialog__slot">{part.param}</span>
+                    </span>
+                  ),
+                )}
               </span>
-            ))}
-          </span>
-          <span className="function-dialog__block">
-            rufe <b>{previewName}</b>
-            {shownParams.map((param, i) => (
-              <span key={i}>
-                {" "}
-                {param}: <span className="function-dialog__slot">1</span>
+              <span className="function-dialog__code">
+                In Python: <code>{`${name}(${params.join(", ")})`}</code>
               </span>
-            ))}
-          </span>
-          <span className="function-dialog__sr">
-            {functionSignature(previewName, shownParams)}
-          </span>
+            </>
+          )}
         </div>
         {edit && request.calls > 0 && (
           <p className="ui-field__hint">

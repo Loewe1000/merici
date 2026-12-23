@@ -1,16 +1,17 @@
 /** Treibgut: alle Fenster über der Welt. Ausbaubaum, Karte „Neu“, Bibliothek mit Logbuch, Testbecken, Wimpel, Klasse. */
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Check, CirclePlay, Copy, Lock, NotebookPen, Pencil, Trash2, Undo2 } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Check, ChevronRight, CirclePlay, Copy, Lock, NotebookPen, Pencil, Trash2, Undo2 } from "lucide-react";
 import { apiRequest } from "@app/src/api";
 import { fromCode, toCode } from "../../course/code";
 import type { TreibgutKind } from "../../shared/treibgut-types";
 import { FREIE_AUFGABE } from "../../treibgut/aufgabe";
-import { ausbau, ausbauStand, BAUM, GUT_NAME, ROBOTER_NAME, SCHIFFE, verbindung, type Ausbau } from "../../treibgut/baum";
+import { AUFTRAEGE, auftraegeVon } from "../../treibgut/auftraege";
+import { ANFANG, ausbau, BAUM, GUT_NAME, ROBOTER_NAME, SCHIFFE, verbindung, type Ausbau } from "../../treibgut/baum";
 import { pannenZahl, TEST_TAKTE } from "../../treibgut/betrieb";
 import { aktive, ART, ART_NAME, besteFassung, findeProgramm, MAX_NAME, fassungSprache, punkte, type Art, type Fassung, type Programm } from "../../treibgut/programme";
 import { WIMPEL } from "../../treibgut/wimpel";
 import { SPRACHEN, spracheName, textsprache, type Sprache, type Textsprache } from "../../treibgut/sprachen";
-import type { Gut, Lager } from "../../treibgut/welt";
+import type { Gut } from "../../treibgut/welt";
 import { Button, ConfirmDialog, Dialog, EmptyState, IconButton, Loading, Segmented } from "../course/ds";
 import { gueterText, REITER, roboterDa, type Spiel, type TestErgebnis } from "./spiel";
 import { AusbauBild, GutBild, Gueter, WimpelBild } from "./Zeichen";
@@ -30,12 +31,12 @@ export function Programmbild({ code, von = "python", als }: { code: string; von?
 // ------------------------------------------------------------------ Ausbaubaum
 
 /** Was als Nächstes dran ist: der erste erreichbare Ausbau mit einer neuen Idee; Komfort nur, wenn sonst nichts da ist */
-export function naechstesZiel(ab: Record<string, number>, lager: Lager): Ausbau | undefined {
-  const offen = BAUM.filter((a) => ["kaufbar", "zu-teuer"].includes(ausbauStand(a, ab, lager)));
+export function naechstesZiel(spiel: Spiel): Ausbau | undefined {
+  const offen = BAUM.filter((a) => ["kaufbar", "zu-teuer"].includes(spiel.ausbauStand(a.id)));
   return offen.find((a) => a.idee !== "Komfort") ?? offen[0];
 }
 
-const PLATZ = { b: 104, h: 106, knoten: 48 };
+const PLATZ = { b: 94, h: 106, knoten: 48 };
 /** Linienzug mit runden Ecken */
 function linie(p: [number, number][], r = 14): string {
   return p.map(([x, y], i) => {
@@ -46,31 +47,40 @@ function linie(p: [number, number][], r = 14): string {
     return `L${x - Math.sign(x - v[0]) * r} ${y - Math.sign(y - v[1]) * r}Q${x} ${y} ${x + Math.sign(n[0] - x) * r} ${y + Math.sign(n[1] - y) * r}`;
   }).join("");
 }
-export function BaumFenster({ spiel, start, onKauf, onClose }: { spiel: Spiel; start?: string; onKauf: (id: string) => void; onClose: () => void }) {
+export function BaumFenster({ spiel, start, onKauf, onAuftrag, onClose }: { spiel: Spiel; start?: string; onKauf: (id: string) => void; onAuftrag: (id: string) => void; onClose: () => void }) {
   const { ab, lager } = spiel.stand.werft;
-  const [wahl, setWahl] = useState(() => start ?? (naechstesZiel(ab, lager) ?? BAUM.at(-1)!).id);
+  const [wahl, setWahl] = useState(() => start ?? naechstesZiel(spiel)?.id ?? spiel.auftrag.ausbau);
   const a = ausbau(wahl)!;
-  const stand = ausbauStand(a, ab, lager);
-  const spalten = Math.max(...BAUM.map((x) => x.ort[0])) + 1;
-  const reihen = Math.max(...BAUM.map((x) => x.ort[1])) + 1;
-  const punkt = ([x, y]: readonly [number, number]): [number, number] => [x * PLATZ.b + PLATZ.b / 2, y * PLATZ.h + 8 + PLATZ.knoten / 2];
+  const stand = spiel.ausbauStand(wahl);
+  const auftraege = auftraegeVon(wahl);
+  const fertig = (id: string) => spiel.stand.geschafft.includes(id);
+  // Bis zur Jolle gibt es nur einen Weg: Mehr zu zeigen, würde nur verwirren.
+  const knoten = [ANFANG, ...(spiel.flussOffen ? BAUM : BAUM.slice(0, BAUM.findIndex((x) => x.id === "jolle") + 1))];
+  const oben = Math.min(...knoten.map((x) => x.ort[1]));
+  const rahmen = useRef<HTMLDivElement>(null);
+  useEffect(() => { rahmen.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: "center", block: "nearest" }); }, []);
+  const spalten = Math.max(...knoten.map((x) => x.ort[0])) + 1;
+  const reihen = Math.max(...knoten.map((x) => x.ort[1])) + 1 - oben;
+  const punkt = ([x, y]: readonly [number, number]): [number, number] => [x * PLATZ.b + PLATZ.b / 2, (y - oben) * PLATZ.h + 8 + PLATZ.knoten / 2];
   const mitte = (x: Ausbau) => punkt(x.ort);
   // Fertige Verbindungen zuletzt, damit sie auf gemeinsamen Stücken oben liegen
-  const wege = BAUM.flatMap((x) => x.von.map((v) => ({ id: v + x.id, d: linie(verbindung(ausbau(v)!, x).map(punkt)), da: ab[v] !== undefined }))).sort((p, q) => Number(p.da) - Number(q.da));
+  const wege = knoten.slice(1).flatMap((x) => (x.von.length ? x.von : ["start"]).map((v) => ({ id: v + x.id, d: linie(verbindung(ausbau(v)!, x).map(punkt)), da: v === "start" || ab[v] !== undefined }))).sort((p, q) => Number(p.da) - Number(q.da));
   return (
-    <Dialog title="Ausbau der Werft" subtitle="Jeder Ausbau bringt neue Bausteine für deine Programme." size="full" className="tg-fenster" onClose={onClose}>
-      <div className="tg-baum-rahmen">
+    <Dialog title="Ausbau der Werft" subtitle="Jeder Ausbau bringt neue Bausteine. Alle Aufträge kannst du jederzeit noch einmal spielen." size="full" className="tg-fenster" onClose={onClose}>
+      <div ref={rahmen} className="tg-baum-rahmen">
         <div className="tg-baum" style={{ width: spalten * PLATZ.b, height: reihen * PLATZ.h }}>
           <svg width={spalten * PLATZ.b} height={reihen * PLATZ.h} aria-hidden="true">
             {wege.map((w) => <path key={w.id} d={w.d} className={w.da ? "ist-da" : ""} />)}
           </svg>
-          {BAUM.map((x) => {
-            const s = ausbauStand(x, ab, lager);
+          {knoten.map((x) => {
+            const s = spiel.ausbauStand(x.id);
+            const liste = auftraegeVon(x.id);
+            const geschafft = liste.filter((y) => fertig(y.id)).length;
             const [mx, my] = mitte(x);
-            const text = { da: "gebaut", kaufbar: "kannst du bauen", "zu-teuer": "noch zu teuer", gesperrt: "noch gesperrt" }[s];
+            const text = { da: "gebaut", kaufbar: "kannst du bauen", "zu-teuer": "noch zu teuer", auftrag: "erst die Aufträge davor schaffen", gesperrt: "noch gesperrt" }[s];
             return (
-              <button key={x.id} type="button" className={`tg-knoten ist-${s} ast-${x.ast}`} aria-pressed={x.id === wahl} aria-label={`${x.name}, ${text}`} style={{ left: mx - PLATZ.b / 2, top: my - PLATZ.knoten / 2, width: PLATZ.b }} onClick={() => setWahl(x.id)}>
-                <span className="tg-knoten__bild"><AusbauBild id={x.id} />{s === "da" && <span className="tg-knoten__marke"><Check size={13} aria-hidden="true" /></span>}{s === "gesperrt" && <span className="tg-knoten__marke ist-zu"><Lock size={11} aria-hidden="true" /></span>}</span>
+              <button key={x.id} type="button" className={`tg-knoten ist-${s} ast-${x.ast}`} aria-pressed={x.id === wahl} aria-label={`${x.name}, ${text}${s === "da" && liste.length ? `, ${geschafft} von ${liste.length} Aufträgen geschafft` : ""}`} style={{ left: mx - PLATZ.b / 2, top: my - PLATZ.knoten / 2, width: PLATZ.b }} onClick={() => setWahl(x.id)}>
+                <span className="tg-knoten__bild"><AusbauBild id={x.id} />{s === "da" && (geschafft === liste.length ? <span className="tg-knoten__marke"><Check size={13} aria-hidden="true" /></span> : <span className="tg-knoten__marke ist-offen" aria-hidden="true">{geschafft}/{liste.length}</span>)}{(s === "gesperrt" || s === "auftrag") && <span className="tg-knoten__marke ist-zu"><Lock size={11} aria-hidden="true" /></span>}</span>
                 <span className="tg-knoten__name" lang="de">{x.name}</span>
               </button>
             );
@@ -81,16 +91,22 @@ export function BaumFenster({ spiel, start, onKauf, onClose }: { spiel: Spiel; s
         <div className="tg-ausbau__text">
           <h3>{a.name}</h3>
           <p>{a.kurz}</p>
-          <p className="muted">Neue Idee: {a.idee}</p>
+          {a.idee !== "Komfort" && <p className="muted">Neue Idee: {a.idee}</p>}
+          {stand === "da" && auftraege.length > 0 && (
+            <ul className="tg-auftragsliste">
+              {auftraege.map((x, i) => <li key={x.id}><button type="button" onClick={() => onAuftrag(x.id)}><span className={"tg-auftragsliste__nr" + (fertig(x.id) ? " ist-da" : "")}>{fertig(x.id) ? <Check size={16} aria-label="geschafft" /> : i + 1}</span><span>{x.titel}</span><ChevronRight size={18} aria-hidden="true" /></button></li>)}
+            </ul>
+          )}
           {a.pruefung && stand !== "da" && <p className="tg-ausbau__pruefung">Vor dem Stapellauf müssen deine Programme zusammen im Testbecken in {TEST_TAKTE} Takten schaffen: <strong>{gueterText(a.pruefung)}</strong>.</p>}
         </div>
         <div className="tg-ausbau__kauf">
-          {stand === "da" ? <span className="tg-gebaut"><Check size={20} aria-hidden="true" /> Gebaut</span> : (
+          {stand === "da" ? wahl !== "start" && <span className="tg-gebaut"><Check size={20} aria-hidden="true" /> Gebaut</span> : (
             <>
               <Gueter gut={lager} soll={a.preis} size={26} />
-              <Button variant="primary" size="big" disabled={stand !== "kaufbar"} onClick={() => onKauf(a.id)}>{a.pruefung ? "Prüfen und vom Stapel lassen" : "Bauen"}</Button>
+              <Button variant="primary" size="big" disabled={stand !== "kaufbar"} onClick={() => onKauf(a.id)}>{a.pruefung ? "Prüfen und vom Stapel lassen" : "Einbauen"}</Button>
               {stand === "gesperrt" && <span className="muted">Baue zuerst: {a.von.filter((v) => ab[v] === undefined).map((v) => ausbau(v)!.name).join(" und ")}</span>}
-              {stand === "zu-teuer" && <span className="muted">Dafür fehlt dir noch etwas im Lager.</span>}
+              {stand === "auftrag" && <span className="muted">Schaffe zuerst alle Aufträge bei: {(a.von.length ? a.von : ["start"]).filter((v) => auftraegeVon(v).some((x) => !fertig(x.id))).map((v) => ausbau(v)!.name).join(" und ")}</span>}
+              {stand === "zu-teuer" && <span className="muted">Dafür fehlt dir noch Material. Fang es im freien Fluss.</span>}
             </>
           )}
         </div>
@@ -99,18 +115,17 @@ export function BaumFenster({ spiel, start, onKauf, onClose }: { spiel: Spiel; s
   );
 }
 
-export function NeuFenster({ spiel, id, onClose, onBeispiel }: { spiel: Spiel; id: string; onClose: () => void; onBeispiel: (a: Ausbau) => void }) {
+export function NeuFenster({ spiel, id, onClose }: { spiel: Spiel; id: string; onClose: () => void }) {
   const a = ausbau(id)!;
   const [als, setAls] = useState<Sprache>(spiel.programm()?.sprache ?? "blocks");
   const schiff = (SCHIFFE as readonly string[]).includes(id);
   return (
-    <Dialog title={schiff ? `${a.name} schwimmt!` : a.name} subtitle={schiff ? undefined : `Neue Idee: ${a.idee}`} size="wide" className="tg-fenster" onClose={onClose}
-      actions={<>{a.beispiel && <Button variant="secondary" onClick={() => onBeispiel(a)}>Beispiel ausprobieren</Button>}<Button variant="primary" onClick={onClose} data-autofocus>Weiter</Button></>}>
+    <Dialog title={schiff ? `${a.name} schwimmt!` : a.name} subtitle={schiff || a.idee === "Komfort" ? undefined : `Neue Idee: ${a.idee}`} size="wide" className="tg-fenster" onClose={onClose}
+      actions={<Button variant="primary" onClick={onClose} data-autofocus>{auftraegeVon(id).length ? "Zum Auftrag" : "Weiter"}</Button>}>
       <div className="tg-neu">
         <span className={`tg-neu__bild ast-${a.ast}`}><AusbauBild id={id} size={42} /></span>
         <p className="tg-neu__kurz">{a.kurz}</p>
       </div>
-      <p className="tg-auftrag-kasten"><strong>Dein Auftrag</strong>{a.auftrag}</p>
       {a.beispiel && (
         <div className="tg-neu__beispiel">
           <div className="tg-zeile"><h3>So sieht es aus</h3><Segmented label="Darstellung" value={als} onChange={setAls} options={SPRACHEN} /></div>
@@ -127,7 +142,7 @@ export function TestFenster({ test, pruefung, name, onClose }: { test: TestErgeb
   const m = test.messung;
   const pannen = pannenZahl(m.pannen);
   const saetze = [
-    m.pannen.kaputt > 0 && `${m.pannen.kaputt} Flaschen zerbrochen`, m.pannen.netz > 0 && `${m.pannen.netz}-mal war das Netz zu schwach`, m.pannen.leer > 0 && `${m.pannen.leer}-mal ins Leere gegriffen`,
+    m.pannen.kaputt > 0 && `${m.pannen.kaputt} Flaschen zerbrochen`, m.pannen.netz > 0 && `${m.pannen.netz}-mal war das Netz zu schwach`, m.pannen.leer > 0 && `${m.pannen.leer}-mal ins Leere gegriffen`, m.pannen.ente > 0 && `${m.pannen.ente}-mal eine Ente erwischt`, m.pannen.welle > 0 && `${m.pannen.welle}-mal von der Welle erwischt`,
     m.pannen.klemmt > 0 && `${m.pannen.klemmt} Schlösser verklemmt`, m.pannen.falsch > 0 && `${m.pannen.falsch} Zettel falsch vorgelesen`, m.pannen.fehlt > 0 && `${m.pannen.fehlt}-mal fehlte beim Bauen etwas`, m.pannen.wand > 0 && `${m.pannen.wand}-mal gegen das Ufer gefahren`,
   ].filter(Boolean) as string[];
   return (
@@ -293,8 +308,8 @@ export function KlasseFenster({ onClose }: { onClose: () => void }) {
       {klasse && !kinder && !fehler && <Loading />}
       {kinder && (
         <table className="tg-tabelle">
-          <thead><tr><th scope="col">Name</th><th scope="col">Zuletzt gebaut</th><th scope="col">Ausbauten</th><th scope="col">Schiffe</th><th scope="col">Programme</th><th scope="col">Gespielt am</th></tr></thead>
-          <tbody>{kinder.map((k) => <tr key={k.id}><th scope="row">{k.name}</th><td>{k.ausbauten.length ? ausbau(k.ausbauten.at(-1)!)?.name : "–"}</td><td>{k.ausbauten.length} von {BAUM.length}</td><td>{k.schiffe}</td><td>{k.programme}</td><td>{k.zuletzt ? new Date(k.zuletzt).toLocaleDateString("de-DE") : "noch nicht"}</td></tr>)}</tbody>
+          <thead><tr><th scope="col">Name</th><th scope="col">Zuletzt gebaut</th><th scope="col">Aufträge</th><th scope="col">Ausbauten</th><th scope="col">Schiffe</th><th scope="col">Programme</th><th scope="col">Gespielt am</th></tr></thead>
+          <tbody>{kinder.map((k) => <tr key={k.id}><th scope="row">{k.name}</th><td>{k.ausbauten.length ? ausbau(k.ausbauten.at(-1)!)?.name : "–"}</td><td>{k.auftraege} von {AUFTRAEGE.length}</td><td>{k.ausbauten.length} von {BAUM.length}</td><td>{k.schiffe}</td><td>{k.programme}</td><td>{k.zuletzt ? new Date(k.zuletzt).toLocaleDateString("de-DE") : "noch nicht"}</td></tr>)}</tbody>
         </table>
       )}
     </Dialog>

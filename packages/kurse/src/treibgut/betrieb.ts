@@ -21,6 +21,8 @@ export class Betrieb {
 
   starte(roboter: RoboterId, program: Program): void {
     const w = this.werft;
+    // Im freien Fluss beginnt jeder Start in der Mitte, sonst greift ein richtiges Programm je nach Vorgänger daneben.
+    if (!w.strecke && (roboter === "steg" || roboter === "steg2")) w.bahn[roboter] = 2;
     const motor: Motor = {
       stand: "laeuft", frei: Math.max(w.uhr, this.motoren[roboter]?.frei ?? 0), ausgaben: [],
       generator: fuehreProgramm(program, {
@@ -81,7 +83,7 @@ const FENSTER = [40, 1077, 5043];
 /** Vorrat im Testbecken, damit die Werkstatt etwas zu verarbeiten hat */
 const VORRAT: Partial<Lager> = { holz: 60, messing: 12 };
 
-function fenster(flotte: Flotte, ab: Record<string, number>, start: number) {
+function fenster(flotte: Flotte, ab: Record<string, number>, start: number, vorlauf: number) {
   const ausbauten = Object.fromEntries(Object.keys(ab).map((id) => [id, -999]));
   // Mit Werkbank braucht der Betrieb Anlauf: Erst müssen Kisten und Zettel da sein.
   const anlauf = ausbauten.werkbank === undefined ? 0 : 40;
@@ -93,7 +95,7 @@ function fenster(flotte: Flotte, ab: Record<string, number>, start: number) {
   w.floss.karte = start % 83;
   const b = new Betrieb(w);
   for (const r of ROBOTER) if (flotte[r]) b.starte(r, flotte[r]!);
-  for (let i = 0; i < anlauf; i++) b.takt();
+  for (let i = 0; i < anlauf + vorlauf; i++) b.takt();
   const pannen = { ...w.pannen };
   const zuwachs = leeresLager();
   const von: Partial<Record<RoboterId, Lager>> = {};
@@ -104,8 +106,9 @@ function fenster(flotte: Flotte, ab: Record<string, number>, start: number) {
     }
   return { w, b, zuwachs, von, pannen: Object.fromEntries(Object.entries(w.pannen).map(([k, n]) => [k, n - pannen[k as keyof Pannen]])) as unknown as Pannen };
 }
-export function messe(flotte: Flotte, ab: Record<string, number>): Messung {
-  const laeufe = FENSTER.map((s) => fenster(flotte, ab, s));
+/** `vorlauf`: So viele Takte arbeitet das Programm schon, bevor gemessen wird. */
+export function messe(flotte: Flotte, ab: Record<string, number>, vorlauf = 0): Messung {
+  const laeufe = FENSTER.map((s) => fenster(flotte, ab, s, vorlauf));
   const mittel = (f: (l: (typeof laeufe)[number]) => number) => Math.round(laeufe.reduce((n, l) => n + f(l), 0) / laeufe.length);
   const gut = leeresLager();
   for (const g of GUETER) gut[g] = mittel((l) => l.zuwachs[g]);

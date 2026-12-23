@@ -2824,6 +2824,10 @@
                           ],
                           "description": "Welcher Roboter das Programm bekommt (Standard: der Greifer am unteren Steg) [Typ: RoboterId]"
                         },
+                        "strecke": {
+                          "type": "object",
+                          "description": "Fester Abschnitt statt des freien Flusses, z. B. { \"fluss\": { \"2\": \"HHH\" } } [Typ: Strecke]"
+                        },
                         "uhr": {
                           "type": "number",
                           "description": "Takt, bei dem es losgeht [Typ: number]"

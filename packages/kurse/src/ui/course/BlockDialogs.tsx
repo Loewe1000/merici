@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, ConfirmDialog, Dialog } from "./ds";
-import { variableNameProblem } from "../../course/variables";
+import { cleanName, variableNameProblem } from "../../course/variables";
 import FunctionDialog from "./FunctionDialog";
 import type { FunctionDialogRequest } from "./functionBlocks";
 
@@ -59,7 +59,7 @@ function NameDialog({
         onSubmit={(event) => {
           event.preventDefault();
           setTouched(true);
-          if (!problem) finish(name.trim());
+          if (!problem) finish(cleanName(name));
         }}
       >
         <label className="ui-field">

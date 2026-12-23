@@ -3,8 +3,10 @@
  * Kurs-Engine denselben Stand benutzen.
  *
  * Der Fluss fließt von links (Spalte 0) nach rechts, je Takt eine Spalte. Was auf welcher Bahn wann am Steg ankommt, ist
- * fest ausgerechnet (`treibt`, `fass`, `kiste`): Dasselbe Programm bringt zur selben Uhrzeit immer dasselbe. Mit jedem
- * Ausbau kommt etwas dazu, das ein altes Programm nicht mehr allein schafft.
+ * fest ausgerechnet (`treibt`, `fass`, `kiste`): Dasselbe Programm bringt zur selben Uhrzeit immer dasselbe.
+ *
+ * Zwei Orte: die Übungsbucht (`strecke`, ein fester Abschnitt je Auftrag, siehe auftraege.ts) und der freie Fluss nach dem
+ * ersten Schiff.
  */
 import type { Value } from "../course/engine.ts";
 
@@ -20,9 +22,11 @@ const KISTE_TAKT = 14;
 const MAX_KISTEN = 6;
 const MAX_POST = 8;
 /** So lange dauert eine Panne (Scherben fegen, Netz entwirren) */
+/** Jeder Fehlgriff kostet drei Takte, auch der ins Leere: Blindes Greifen lohnt sich nicht. */
 const PANNE = 3;
 
-export type Ding = "Holz" | "Flasche" | "Fass" | "Kiste";
+export type Ding = "Holz" | "Flasche" | "Ente" | "Fass" | "Kiste";
+export const DINGE: readonly Ding[] = ["Holz", "Flasche", "Ente", "Fass", "Kiste"];
 export type Gut = "holz" | "flasche" | "fass" | "messing" | "plan" | "baugruppe" | "bernstein";
 export const GUETER: readonly Gut[] = ["holz", "flasche", "fass", "messing", "plan", "baugruppe", "bernstein"];
 export type Lager = Record<Gut, number>;
@@ -30,11 +34,35 @@ export type RoboterId = "steg" | "steg2" | "werkbank" | "floss";
 /** Reihenfolge innerhalb eines Takts: Der obere Steg greift zuerst. */
 export const ROBOTER: readonly RoboterId[] = ["steg2", "steg", "werkbank", "floss"];
 
-export interface Pannen { kaputt: number; netz: number; leer: number; klemmt: number; falsch: number; fehlt: number; wand: number }
-export const keinePannen = (): Pannen => ({ kaputt: 0, netz: 0, leer: 0, klemmt: 0, falsch: 0, fehlt: 0, wand: 0 });
+export interface Pannen { kaputt: number; netz: number; ente: number; welle: number; leer: number; klemmt: number; falsch: number; fehlt: number; wand: number }
+export const keinePannen = (): Pannen => ({ kaputt: 0, netz: 0, ente: 0, welle: 0, leer: 0, klemmt: 0, falsch: 0, fehlt: 0, wand: 0 });
 export const leeresLager = (): Lager => ({ holz: 0, flasche: 0, fass: 0, messing: 0, plan: 0, baugruppe: 0, bernstein: 0 });
 
+/**
+ * Die Übungsbucht: ein fester, kurzer Abschnitt statt des endlosen Flusses. Alles, was sonst ausgewürfelt wird, steht hier.
+ * `fluss` hat je Bahn eine Zeile; das Zeichen an Stelle a kommt im Takt a (ab Start) beim Greifer an: H Holz, F Flasche, E Ente.
+ */
+export interface Strecke {
+  fluss?: Readonly<Record<number, string>>;
+  faesser?: readonly { an: number; start: number; richtung: 1 | -1 | 0 }[];
+  /** Startbahn (sonst 2) und Anfangsstand der Uhr */
+  bahn?: number;
+  uhr?: number;
+  /** Alle so viele Takte (nach der Uhr) schlägt die Bugwelle des Dampfers an den Greifer. */
+  welle?: number;
+  /** Nebel: Auge und Fernrohr sehen nichts. Es zählt nur der Plan auf der Flusskarte. */
+  nebel?: true;
+  lager?: Partial<Lager>;
+  schloesser?: readonly { max: number; zahl: number }[];
+  post?: readonly string[];
+  bestellungen?: readonly string[];
+  kanaele?: { breite: number; hoehe: number; wege: readonly (readonly [number, number])[]; start: number; ziele: readonly number[] };
+}
+export const ZEICHEN_DING: Record<string, Ding> = { H: "Holz", F: "Flasche", E: "Ente" };
+
 export interface Werft {
+  /** Gesetzt = Übungsbucht */
+  strecke?: Strecke;
   uhr: number;
   /** Ausbau → Takt, ab dem er wirkt */
   ab: Record<string, number>;
@@ -66,6 +94,18 @@ export function neueWerft(ab: Record<string, number> = {}, uhr = 0): Werft {
   };
 }
 
+/** Die Übungsbucht mit einer Strecke, bereit zum Start */
+export function neueBucht(strecke: Strecke, ab: Record<string, number>): Werft {
+  const w = neueWerft(ab, strecke.uhr ?? 0);
+  w.strecke = strecke;
+  w.bahn = { steg: strecke.bahn ?? 2, steg2: strecke.bahn ?? 2 };
+  Object.assign(w.lager, strecke.lager);
+  w.kisten = (strecke.schloesser ?? []).map((_, i) => i);
+  w.post = (strecke.post ?? []).map((_, i) => i);
+  w.floss.ort = strecke.kanaele?.start ?? 0;
+  return w;
+}
+
 export const hat = (w: Pick<Werft, "ab">, id: string): boolean => w.ab[id] !== undefined;
 const seit = (w: Pick<Werft, "ab">, id: string, takt: number) => w.ab[id] !== undefined && takt >= w.ab[id];
 
@@ -82,15 +122,16 @@ const ganz = (k: number, n: number) => Math.floor(wuerfel(k) * n);
 
 // ------------------------------------------------------------------ Fluss
 
-export interface FassBahn { an: number; start: number; richtung: 1 | -1 }
+export interface FassBahn { an: number; start: number; richtung: 1 | -1 | 0 }
 /** Fass Nummer k: Ankunft am unteren Steg, Startbahn, Richtung */
 export function fass(k: number): FassBahn {
   return { an: k * FASS_TAKT + 12 + ganz(k * 3, 4), start: ganz(k * 3 + 1, BAHNEN), richtung: wuerfel(k * 3 + 2) < 0.5 ? -1 : 1 };
 }
-/** Fässer wechseln je Spalte eine Bahn und prallen an den Ufern ab. */
-export function fassOrt(f: FassBahn, spalte: number): { bahn: number; richtung: 1 | -1 } {
+/** Fässer wechseln je Spalte eine Bahn und prallen an den Ufern ab. In der Bucht treiben manche geradeaus (Richtung 0). */
+export function fassOrt(f: FassBahn, spalte: number): { bahn: number; richtung: 1 | -1 | 0 } {
   let b = f.start;
   let r = f.richtung;
+  if (!r) return { bahn: b, richtung: 0 };
   if (b === 0) r = 1;
   if (b === BAHNEN - 1) r = -1;
   for (let i = 0; i < spalte; i++) {
@@ -100,7 +141,12 @@ export function fassOrt(f: FassBahn, spalte: number): { bahn: number; richtung: 
   }
   return { bahn: b, richtung: r };
 }
-function fassMitAnkunft(w: Pick<Werft, "ab">, a: number): FassBahn | null {
+export function fassMitAnkunft(w: Pick<Werft, "ab" | "strecke">, a: number): FassBahn | null {
+  if (w.strecke) {
+    const an = a - (w.strecke.uhr ?? 0);
+    const f = w.strecke.faesser?.find((x) => x.an === an);
+    return f ? { ...f, an: a } : null;
+  }
   if (!seit(w, "haken", a)) return null;
   const k = Math.floor((a - 12) / FASS_TAKT);
   const f = fass(k);
@@ -111,29 +157,21 @@ function kisteAuf(w: Pick<Werft, "ab">, b: number, a: number): boolean {
   const k = Math.floor(a / KISTE_TAKT);
   return a === k * KISTE_TAKT + 5 + ganz(k * 7 + 2, 7) && b === ganz(k * 7 + 5, BAHNEN);
 }
-/** Treibgut ohne Fässer: Bahn b, Ankunft a am unteren Steg. Bis zur Jolle nach Fahrplan, danach treibt es unregelmäßig (Flut). */
-function treibt(w: Pick<Werft, "ab">, b: number, a: number): Ding | "" {
+/** Anteile je Bahn im freien Fluss: wenig genug, dass sich jede Fahrt überlegen lässt. Holz treibt eher in der Mitte, Flaschen am Ufer. */
+const ANTEIL: readonly { holz: number; flasche: number; ente: number }[] = [
+  { holz: 0.03, flasche: 0.06, ente: 0.02 }, { holz: 0.08, flasche: 0.04, ente: 0.02 }, { holz: 0.12, flasche: 0.04, ente: 0.02 }, { holz: 0.08, flasche: 0.04, ente: 0.02 }, { holz: 0.03, flasche: 0.06, ente: 0.02 },
+];
+/** Treibgut ohne Fässer: Bahn b, Ankunft a am unteren Steg */
+function treibt(w: Pick<Werft, "ab" | "strecke">, b: number, a: number): Ding | "" {
+  if (w.strecke) return ZEICHEN_DING[w.strecke.fluss?.[b]?.[a - (w.strecke.uhr ?? 0)] ?? ""] ?? "";
   if (kisteAuf(w, b, a)) return "Kiste";
-  const flut = seit(w, "jolle", a);
-  if (b === 2) {
-    if (!seit(w, "kescher", a)) return "Holz";
-    return (flut ? wuerfel(a * 5 + 1) < 0.2 : mod(a, 5) === 3) ? "Flasche" : "Holz";
-  }
-  if (!seit(w, "schienen", a)) return "";
-  if (flut) {
-    const z = wuerfel(a * 5 + b * 977 + 2);
-    if (b === 0 || b === 4) return z < 0.14 ? "Flasche" : z > 0.88 ? "Holz" : "";
-    return z < 0.4 ? "Holz" : z > 0.84 ? "Flasche" : "";
-  }
-  if (b === 0) return mod(a, 8) === 6 ? "Flasche" : "";
-  if (b === 4) return mod(a, 8) === 2 ? "Flasche" : "";
-  if (mod(a + b, 3) !== 0) return "";
-  // Mit dem Fernrohr treiben neben der Mitte auch Flaschen, und zwar ohne Fahrplan: Hier zählt Hinsehen.
-  return seit(w, "fernrohr", a) && wuerfel(a * 5 + b * 977 + 3) < 0.5 ? "Flasche" : "Holz";
+  const z = wuerfel(a * 5 + b * 977 + 2);
+  const p = ANTEIL[b];
+  return z < p.holz ? "Holz" : z < p.holz + p.flasche ? "Flasche" : z > 1 - p.ente ? "Ente" : "";
 }
 
 /** Was auf Bahn b in einer Spalte treibt, wenn es bei Takt a am unteren Steg ankäme. */
-export function treibgutBei(w: Pick<Werft, "ab" | "weg">, b: number, a: number, spalte: number): { ding: Ding; key: string } | null {
+export function treibgutBei(w: Pick<Werft, "ab" | "weg" | "strecke">, b: number, a: number, spalte: number): { ding: Ding; key: string } | null {
   const f = fassMitAnkunft(w, a);
   if (f && fassOrt(f, spalte).bahn === b) {
     const key = `f${a}`;
@@ -147,7 +185,7 @@ export function treibgutBei(w: Pick<Werft, "ab" | "weg">, b: number, a: number, 
 
 export interface Stueck { key: string; ding: Ding; bahn: number; spalte: number; ankunft: number }
 /** Alles, was gerade auf dem Wasser ist (für die Anzeige), von `vor` Spalten vor dem Bild bis zum rechten Rand. */
-export function aufDemWasser(w: Pick<Werft, "ab" | "weg" | "uhr">, vor = 3, nach = 3): Stueck[] {
+export function aufDemWasser(w: Pick<Werft, "ab" | "weg" | "uhr" | "strecke">, vor = 3, nach = 3): Stueck[] {
   const list: Stueck[] = [];
   for (let spalte = -vor; spalte < SPALTEN + nach; spalte++) {
     const a = w.uhr + STEG_SPALTE.steg - spalte;
@@ -161,9 +199,9 @@ export function aufDemWasser(w: Pick<Werft, "ab" | "weg" | "uhr">, vor = 3, nach
 
 // ------------------------------------------------------------------ Kisten mit Zahlenschloss
 
-export const kisteMax = (w: Pick<Werft, "ab">, nr: number): number => (hat(w, "tresor") && nr % 2 === 1 ? 1000 : 100);
-export const kisteZahl = (w: Pick<Werft, "ab">, nr: number): number => 1 + ganz(nr * 13 + 4001, kisteMax(w, nr));
-export const kisteLohn = (w: Pick<Werft, "ab">, nr: number): number => (kisteMax(w, nr) === 1000 ? 8 : 3);
+export const kisteMax = (w: Pick<Werft, "ab" | "strecke">, nr: number): number => w.strecke?.schloesser?.[nr]?.max ?? (hat(w, "tresor") && nr % 2 === 1 ? 1023 : 63);
+export const kisteZahl = (w: Pick<Werft, "ab" | "strecke">, nr: number): number => w.strecke?.schloesser?.[nr]?.zahl ?? 1 + ganz(nr * 13 + 4001, kisteMax(w, nr));
+export const kisteLohn = (w: Pick<Werft, "ab" | "strecke">, nr: number): number => (w.strecke ? 1 : kisteMax(w, nr) > 63 ? 8 : 3);
 
 // ------------------------------------------------------------------ Flaschenpost in Kurzschrift: „3H2N“ heißt HHHNN
 
@@ -180,6 +218,8 @@ export function zettelText(nr: number): string {
   }
   return text;
 }
+/** Der Zettel Nummer nr in dieser Werft */
+export const zettelVon = (w: Pick<Werft, "strecke">, nr: number): string => w.strecke?.post?.[nr] ?? zettelText(nr);
 export const zettelLang = (kurz: string): string => kurz.replace(/(\d)([A-Z])/g, (_, n: string, z: string) => z.repeat(Number(n)));
 
 // ------------------------------------------------------------------ Werkstatt: Teile bestehen aus Teilen
@@ -205,7 +245,9 @@ export const REZEPTE: Record<string, readonly string[]> = {
 };
 const AUFTRAEGE = ["Mastkorb", "Kombüse", "Ankerwinde", "Ruderhaus", "Ladekran"];
 const GROSSE = ["Kapitänskajüte", "Lotsenturm"];
-export function auftragTeil(w: Pick<Werft, "ab">, nr: number): string {
+export function auftragTeil(w: Pick<Werft, "ab" | "strecke">, nr: number): string {
+  const fest = w.strecke?.bestellungen;
+  if (fest?.length) return fest[Math.min(nr, fest.length - 1)];
   if (hat(w, "kutter") && nr % 3 === 2) return GROSSE[ganz(nr * 23 + 9001, GROSSE.length)];
   return AUFTRAEGE[(nr + ganz(Math.floor(nr / 5) * 29 + 9101, AUFTRAEGE.length)) % AUFTRAEGE.length];
 }
@@ -250,8 +292,21 @@ export function kanalNetz(gross: boolean, nr: number): Netz {
 }
 /** So viele Funde, bis das Wasser steigt und die Karte wechselt */
 const FUNDE_JE_KARTE = 4;
-export const netzVon = (w: Pick<Werft, "ab" | "floss">): Netz => kanalNetz(hat(w, "seekarte"), w.floss.karte);
-export function flossZiel(w: Pick<Werft, "ab" | "floss">): number {
+const festeNetze = new WeakMap<object, Netz>();
+function festesNetz(k: NonNullable<Strecke["kanaele"]>): Netz {
+  let n = festeNetze.get(k);
+  if (!n) {
+    const nachbarn: number[][] = Array.from({ length: k.breite * k.hoehe }, () => []);
+    for (const [a, b] of k.wege) { nachbarn[a].push(b); nachbarn[b].push(a); }
+    nachbarn.forEach((l) => l.sort((x, y) => x - y));
+    festeNetze.set(k, (n = { breite: k.breite, hoehe: k.hoehe, nachbarn }));
+  }
+  return n;
+}
+export const netzVon = (w: Pick<Werft, "ab" | "floss" | "strecke">): Netz => w.strecke?.kanaele ? festesNetz(w.strecke.kanaele) : kanalNetz(hat(w, "seekarte"), w.floss.karte);
+export function flossZiel(w: Pick<Werft, "ab" | "floss" | "strecke">): number {
+  const fest = w.strecke?.kanaele?.ziele;
+  if (fest) return fest[Math.min(w.floss.fund, fest.length - 1)];
   const n = netzVon(w).nachbarn.length;
   const f = w.floss;
   let z = ganz(f.karte * 601 + f.fund * 37 + 70001, n);
@@ -293,6 +348,12 @@ const textArg = (v: Value | undefined, was: string): string => {
   if (typeof v !== "string") throw new WeltFehler(`${was} muss ein Text sein.`);
   return v;
 };
+const dingArg = (v: Value | undefined): Ding => {
+  const roh = textArg(v, "Das Treibgut").toLowerCase();
+  const ding = DINGE.find((d) => d.toLowerCase() === roh);
+  if (!ding) throw new WeltFehler(`„${String(v)}“ gibt es im Fluss nicht. Es gibt „${DINGE.slice(0, -1).join("“, „")}“ und „${DINGE.at(-1)}“.`);
+  return ding;
+};
 const tafelPlatz = (v: Value | undefined): number => {
   const p = zahlArg(v, "Der Tafelplatz");
   if (p < 0 || p >= TAFEL_PLAETZE) throw new WeltFehler(`Die Tafel hat die Plätze 0 bis ${TAFEL_PLAETZE - 1}.`);
@@ -307,8 +368,9 @@ const teilName = (v: Value | undefined): string => {
 /** Ankunftszahl (am unteren Steg) dessen, was gerade vor einem Greifer treibt */
 const ankunftVor = (w: Werft, r: "steg" | "steg2") => w.uhr + STEG_SPALTE.steg - STEG_SPALTE[r];
 
-/** Befehle ohne Zeit: die Tafel. Liefert true, wenn der Befehl erledigt ist. */
+/** Befehle ohne Zeit: die Tafel und „warte 0 Takte“. Liefert true, wenn der Befehl erledigt ist. */
 export function sofort(w: Werft, name: string, args: Value[]): boolean {
+  if (name === "holdStill") return zahlArg(args[0], "Die Zahl der Takte beim Warten") <= 0;
   if (name !== "notePut") return false;
   const platz = tafelPlatz(args[0]);
   if (Array.isArray(args[1])) throw new WeltFehler("Auf einen Tafelplatz passt eine Zahl oder ein Text, keine Liste.");
@@ -335,7 +397,7 @@ export function fuehreAus(w: Werft, roboter: RoboterId, name: string, args: Valu
     w.lager[gut] += n;
     tat.plus = { ...tat.plus, [gut]: (tat.plus?.[gut] ?? 0) + n };
   };
-  if (name === "holdStill") return tat;
+  if (name === "holdStill") return Object.assign(tat, { dauer: Math.min(200, zahlArg(args[0], "Die Zahl der Takte beim Warten")) });
 
   if (roboter === "steg" || roboter === "steg2") {
     const bahn = w.bahn[roboter];
@@ -347,10 +409,15 @@ export function fuehreAus(w: Werft, roboter: RoboterId, name: string, args: Valu
       tat.nach = nach;
       return tat;
     }
+    if (w.strecke?.welle && mod(w.uhr, w.strecke.welle) === 0) return panne("welle", "Platsch! Die Bugwelle hat den Greifer erwischt. Er muss erst wieder zur Ruhe kommen.", PANNE);
     const da = treibgutBei(w, bahn, ankunftVor(w, roboter), STEG_SPALTE[roboter]);
     if (da) { tat.ding = da.ding; tat.key = da.key; }
+    if (da?.ding === "Ente") {
+      merkeWeg(w, da.key);
+      return panne("ente", "Quak! Die Ente hat sich erschreckt und fliegt davon. Der Greifer muss sich erst beruhigen.", PANNE);
+    }
     if (name === "grasp") {
-      if (!da) return panne("leer", "Ins Wasser gegriffen.");
+      if (!da) return panne("leer", "Ins Leere gegriffen. Der Greifer muss sich erst wieder ausrichten.", PANNE);
       merkeWeg(w, da.key);
       if (da.ding === "Flasche") return panne("kaputt", "Klirr! Die Flasche ist zerbrochen. Erst einmal Scherben fegen.", PANNE);
       if (da.ding === "Holz") plus("holz", hat(w, "doppel") ? 2 : 1);
@@ -362,8 +429,8 @@ export function fuehreAus(w: Werft, roboter: RoboterId, name: string, args: Valu
       return tat;
     }
     if (name === "scoop") {
-      if (!da) return panne("leer", "Das Netz ist leer.");
-      if (da.ding !== "Flasche") return panne("netz", "Das Netz hat sich verheddert. Erst einmal entwirren.", PANNE);
+      if (!da) return panne("leer", "Das Netz ist leer. Der Kescher muss erst wieder in Stellung.", PANNE);
+      if (da.ding !== "Flasche") return panne("netz", "Das ist keine Flasche. Das Netz hat sich verheddert und muss erst entwirrt werden.", PANNE);
       merkeWeg(w, da.key);
       plus("flasche", 1);
       if (hat(w, "zettel") && w.flaschenNr++ % 2 === 0 && w.post.length < MAX_POST) w.post.push(w.postNr++);
@@ -400,7 +467,7 @@ export function fuehreAus(w: Werft, roboter: RoboterId, name: string, args: Valu
     if (name === "answerNote") {
       const text = textArg(args[0], "Was du vorliest,");
       if (!w.post.length) return panne("leer", "Es wartet kein Zettel.");
-      const kurz = zettelText(w.post.shift()!);
+      const kurz = zettelVon(w, w.post.shift()!);
       if (text !== zettelLang(kurz)) return panne("falsch", `Auf dem Zettel stand ${kurz}. Das heißt ausgeschrieben ${zettelLang(kurz)}. Der Zettel ist weg.`, PANNE);
       plus("plan", 1);
       return tat;
@@ -440,9 +507,9 @@ export function fuehreAus(w: Werft, roboter: RoboterId, name: string, args: Valu
     w.floss.ort = nach;
     tat.nach = nach;
     if (nach === ziel) {
-      plus("bernstein", hat(w, "seekarte") ? 2 : 1);
+      plus("bernstein", !w.strecke && hat(w, "seekarte") ? 2 : 1);
       w.floss.fund++;
-      if (w.floss.fund >= FUNDE_JE_KARTE) {
+      if (!w.strecke && w.floss.fund >= FUNDE_JE_KARTE) {
         w.floss.fund = 0;
         w.floss.karte++;
         tat.text = "Das Wasser steigt: Die Kanäle verlaufen jetzt anders.";
@@ -463,7 +530,7 @@ export function frage(w: Werft, roboter: RoboterId, name: string, args: Value[])
     case "wasOpen": return w.letzter === "offen";
     case "wasTooSmall": return w.letzter === "klein";
     case "noteCount": return w.post.length;
-    case "noteText": return w.post.length ? zettelText(w.post[0]) : "";
+    case "noteText": return w.post.length ? zettelVon(w, w.post[0]) : "";
     case "orderName": return auftragTeil(w, w.auftragNr);
     case "recipe": return [...(REZEPTE[teilName(args[0])] ?? [])];
     case "stockOf": return vorratVon(w, teilName(args[0]));
@@ -478,26 +545,27 @@ export function frage(w: Werft, roboter: RoboterId, name: string, args: Value[])
   }
   if (roboter === "steg" || roboter === "steg2") {
     if (name === "myLane") return w.bahn[roboter];
+    if (name === "atCrane") return treibgutBei(w, w.bahn[roboter], ankunftVor(w, roboter), STEG_SPALTE[roboter])?.ding === dingArg(args[0]) && !w.strecke?.nebel;
     if (name === "drifts") {
-      const roh = textArg(args[0], "Das Treibgut").toLowerCase();
-      const ding = (["Holz", "Flasche", "Fass", "Kiste"] as const).find((d) => d.toLowerCase() === roh);
-      if (!ding) throw new WeltFehler(`„${String(args[0])}“ gibt es im Fluss nicht. Es gibt "Holz", "Flasche", "Fass" und "Kiste".`);
+      const ding = dingArg(args[0]);
       const b = zahlArg(args[1], "Die Bahn");
       const t = zahlArg(args[2], "Die Zahl der Takte");
       if (b < 0 || b >= BAHNEN) throw new WeltFehler(`Eine Bahn ${b} gibt es nicht. Die Bahnen gehen von 0 (oben) bis ${BAHNEN - 1} (unten).`);
       if (t < 0 || t > FERNROHR_WEIT) throw new WeltFehler(`Das Fernrohr reicht von 0 bis ${FERNROHR_WEIT} Takte voraus.`);
-      return treibgutBei(w, b, ankunftVor(w, roboter) + t, STEG_SPALTE[roboter])?.ding === ding;
+      // Fässer springen zwischen den Bahnen: Wo eines ankommt, muss man ausrechnen, das Fernrohr verrät es nicht.
+      if (ding === "Fass" && t > 0) return false;
+      return treibgutBei(w, b, ankunftVor(w, roboter) + t, STEG_SPALTE[roboter])?.ding === ding && !w.strecke?.nebel;
     }
-    if (name === "barrelColumn" || name === "barrelLane" || name === "barrelDirection") {
+    if (name === "barrelTicks" || name === "barrelLane" || name === "barrelDirection") {
       const f = naechstesFass(w, roboter);
-      return name === "barrelColumn" ? (f?.spalte ?? -1) : name === "barrelLane" ? (f?.bahn ?? -1) : (f?.richtung ?? 0);
+      return name === "barrelTicks" ? (f ? STEG_SPALTE[roboter] - f.spalte : -1) : name === "barrelLane" ? (f?.bahn ?? -1) : (f?.richtung ?? 0);
     }
   }
   throw new WeltFehler("Diesen Sensor hat dieser Roboter nicht.");
 }
 
 /** Das nächste Fass im Bild, das noch nicht an diesem Steg vorbei ist */
-export function naechstesFass(w: Werft, r: "steg" | "steg2"): { spalte: number; bahn: number; richtung: 1 | -1 } | null {
+export function naechstesFass(w: Werft, r: "steg" | "steg2"): { spalte: number; bahn: number; richtung: 1 | -1 | 0 } | null {
   for (let spalte = STEG_SPALTE[r]; spalte >= 0; spalte--) {
     const a = w.uhr + STEG_SPALTE.steg - spalte;
     const f = fassMitAnkunft(w, a);

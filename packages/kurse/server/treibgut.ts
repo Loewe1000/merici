@@ -86,9 +86,9 @@ export function treibgutRoutes({ db, config }: { db: Db; config: Config }) {
     return c.json({
       kinder: kinder.map(({ id, name }): TreibgutKind => {
         const da = lies(db, id);
-        if (!da?.stand) return { id, name, ausbauten: [], schiffe: 0, programme: 0, zuletzt: null };
+        if (!da?.stand) return { id, name, ausbauten: [], auftraege: 0, schiffe: 0, programme: 0, zuletzt: null };
         const ab = da.stand.werft.ab;
-        return { id, name, ausbauten: Object.keys(ab).sort((a, b) => ab[a] - ab[b]), schiffe: schiffe(da.stand), programme: da.stand.programme.filter((p) => !p.weg).length, zuletzt: da.updatedAt.slice(0, 10) };
+        return { id, name, ausbauten: Object.keys(ab).sort((a, b) => ab[a] - ab[b]), auftraege: da.stand.geschafft.length, schiffe: schiffe(da.stand), programme: da.stand.programme.filter((p) => !p.weg).length, zuletzt: da.updatedAt.slice(0, 10) };
       }),
     });
   });

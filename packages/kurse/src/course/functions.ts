@@ -1,5 +1,5 @@
 import type { Instruction } from "./engine.ts";
-import { identifierProblem } from "./variables.ts";
+import { cleanName, identifierProblem } from "./variables.ts";
 
 /**
  * Eigene Funktionen des Blockeditors. Wie Variablen werden sie nie in ein Textfeld getippt: Sie entstehen im
@@ -24,7 +24,8 @@ export function functionNameProblem(
   /** Sichtbare Beschriftung des Blocks, der diesen Namen schon trägt (falls bekannt). */
   blockLabel?: (name: string) => string | undefined,
 ): string | null {
-  const name = raw.trim();
+  const name = cleanName(raw);
+  const shown = name.replace(/_+/g, " ");
   const problem = identifierProblem(raw, "dem Befehl");
   if (problem) {
     // Kurze, kindgerechte Fassung mit Ausweg statt „fester Name“.
@@ -35,14 +36,16 @@ export function functionNameProblem(
         : `Diesen Namen hat schon ein Block. Nimm zum Beispiel ${EXAMPLE_NAME}.`;
     }
     if (/festes Wort/.test(problem))
-      return `„${name}“ ist ein Wort der Programmiersprache. Nimm zum Beispiel ${EXAMPLE_NAME}.`;
+      return `„${shown}“ ist ein Wort der Programmiersprache. Nimm zum Beispiel ${EXAMPLE_NAME}.`;
+    if (/Erlaubt sind/.test(problem))
+      return "Erlaubt sind Buchstaben, Ziffern und Leerzeichen, zum Beispiel laufe zum Baum.";
     return problem;
   }
   for (const other of otherFunctions)
-    if (other === name) return `Einen Befehl „${name}“ gibt es schon. Nimm einen anderen Namen.`;
+    if (other === name) return `Einen Befehl „${shown}“ gibt es schon. Nimm einen anderen Namen.`;
   for (const other of variables)
     if (other === name)
-      return `„${name}“ ist schon der Name einer Variable. Nimm zum Beispiel ${EXAMPLE_NAME}.`;
+      return `„${shown}“ ist schon der Name einer Variable. Nimm zum Beispiel ${EXAMPLE_NAME}.`;
   return null;
 }
 
@@ -55,14 +58,14 @@ export function parameterProblems(
   functionName: string,
   otherFunctions: Iterable<string> = [],
 ): (string | null)[] {
-  const functions = new Set([functionName.trim(), ...otherFunctions]);
+  const functions = new Set([cleanName(functionName), ...otherFunctions]);
   return params.map((raw, i) => {
     const problem = identifierProblem(raw, `dem Parameter ${i + 1}`);
     if (problem) return problem;
-    const name = raw.trim();
+    const name = cleanName(raw);
     if (functions.has(name))
       return `„${name}“ ist der Name eines Befehls. Wähle für den Parameter einen anderen Namen, zum Beispiel n.`;
-    if (params.findIndex((other) => other.trim() === name) !== i)
+    if (params.findIndex((other) => cleanName(other) === name) !== i)
       return `Den Parameter „${name}“ gibt es in diesem Befehl schon.`;
     return null;
   });
@@ -106,6 +109,69 @@ export function taskAllowsParameters(task: {
   );
 }
 
-/** Beschriftung eines Aufrufs wie im Block: `name(n, m)`. */
-export const functionSignature = (name: string, params: readonly string[]) =>
-  `${name}(${params.join(", ")})`;
+/**
+ * Die Beschriftung eines Befehls wird aus seinem Bezeichner berechnet (gespeichert wird nur dieser):
+ * Unterstrich = Leerzeichen, ein Segment `X` = Platz eines Parameters; ein Parameter ganz am Ende braucht kein X.
+ * „fahre zu Bahn [b] und warte [n] Takte“ ↔ `fahre_zu_Bahn_X_und_warte_X_Takte(b, n)`.
+ * `marke`: Der Name passt nicht zu den Parametern, sie stehen am Ende mit „name:“ davor.
+ */
+export type NamePart = { text: string } | { param: string; marke?: boolean };
+
+export function teileVon(name: string, params: readonly string[]): NamePart[] {
+  const words = name.split("_").filter(Boolean);
+  const slots = words.filter((word) => word === "X").length;
+  // Passt die Zahl der X nicht, sind sie gewöhnlicher Text.
+  const fits = params.length > 0 && (slots === params.length || slots === params.length - 1);
+  const parts: NamePart[] = [];
+  let text: string[] = [];
+  let next = 0;
+  const flush = () => {
+    if (text.length) parts.push({ text: text.join(" ") });
+    text = [];
+  };
+  for (const word of words) {
+    if (fits && word === "X") {
+      flush();
+      parts.push({ param: params[next++] });
+    } else text.push(word);
+  }
+  flush();
+  const marke = !fits && params.length > 1;
+  for (const param of params.slice(next)) parts.push(marke ? { param, marke } : { param });
+  return parts;
+}
+
+/** Bezeichner zu den Teilen. Unterstriche und mehrfache Leerzeichen zählen als eines, ein getipptes „X“ wird klein. */
+export function nameAus(parts: readonly NamePart[]): string {
+  const segments: string[] = [];
+  for (const part of parts)
+    if ("param" in part) segments.push("X");
+    else
+      for (const word of part.text.normalize("NFC").split(/[\s_]+/))
+        if (word) segments.push(word === "X" ? "x" : word);
+  const last = [...parts].reverse().find((part) => "param" in part || /[^\s_]/.test(part.text));
+  if (last && "param" in last) segments.pop();
+  return segments.join("_");
+}
+
+/** Der Befehl, wie er im Block zu lesen ist: „fahre zu Bahn [b]“. */
+export const lesbarerName = (name: string, params: readonly string[] = []) =>
+  teileVon(name, params)
+    .map((part) =>
+      "text" in part ? part.text : `${part.marke ? `${part.param}: ` : ""}[${part.param}]`,
+    )
+    .join(" ");
+
+/** Texte eines Blocks mit `count` Steckplätzen: `before[i]` steht vor dem i-ten, `tail` hinter dem letzten. */
+export function blockTexte(name: string, params: readonly string[], count: number, marken = true) {
+  const names = Array.from({ length: count }, (_, i) => params[i] ?? String(i + 1));
+  const before: string[] = [];
+  let text = "";
+  for (const part of teileVon(name, names))
+    if ("text" in part) text = part.text;
+    else {
+      before.push(marken && part.marke ? `${text} ${part.param}:`.trim() : text);
+      text = "";
+    }
+  return { before, tail: text };
+}

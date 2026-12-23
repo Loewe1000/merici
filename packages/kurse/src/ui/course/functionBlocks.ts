@@ -1,5 +1,6 @@
 import Blockly from "../../course/blockly";
 import type * as BlocklyTypes from "blockly/core";
+import { blockTexte, lesbarerName } from "../../course/functions";
 import { variableId } from "../../course/variables";
 import { programFromWorkspace, workspaceForProgram, type BlockWorkspace } from "../../course/blockProgram";
 import type { Program } from "../../course/engine";
@@ -124,6 +125,66 @@ function blockLabelFor(name: string): string | undefined {
 const isCall = (block: Block) =>
   block.type === "nut_call" || block.type === "nut_callValue";
 
+/** Label ohne Ereignisse setzen; leere Texte verschwinden, damit keine Lücke bleibt. */
+function setText(block: Block, field: BlocklyTypes.Field | null | undefined, text: string) {
+  if (!field || (field.getValue() === text && field.isVisible() === !!text)) return;
+  quietly(() => {
+    field.setValue(text);
+    field.setVisible(!!text);
+    (block as Block & { queueRender?: () => void }).queueRender?.();
+  });
+}
+
+/** Ohne Ereignisse (Beschriftung ist kein Teil des Programms). `disable` zählt mit, darum immer paarweise. */
+function quietly(run: () => void) {
+  Blockly.Events.disable();
+  try {
+    run();
+  } finally {
+    Blockly.Events.enable();
+  }
+}
+
+/** Das Feld NAME hält den Bezeichner (gespeichert, unsichtbar); die Beschriftung steht in eigenen Label-Feldern. */
+export class NutNameField extends Blockly.FieldLabelSerializable {
+  constructor(value: string) {
+    super(value);
+    this.setVisible(false);
+  }
+  override getText() {
+    return "";
+  }
+  protected override doValueUpdate_(value: string) {
+    super.doValueUpdate_(value);
+    (this.getSourceBlock() as { relabel_?: () => void } | null)?.relabel_?.();
+  }
+}
+
+/** Beschriftet einen Aufruf: Text vor jedem Steckplatz und dahinter, passend zum Namen und zu den Parametern. */
+export function labelCall(block: Block, params: readonly string[]) {
+  const call = block as CallBlock;
+  const { before, tail } = blockTexte(String(block.getFieldValue("NAME") ?? ""), params, call.count_);
+  for (let i = 0; i < call.count_; i++)
+    setText(block, block.getInput(`ARG${i}`)?.fieldRow[0], before[i] ?? "");
+  const input = block.getInput("TAIL");
+  // Der Text hinter dem letzten Steckplatz braucht einen eigenen Eingang ganz am Ende.
+  if (input && tail && block.inputList.at(-1) === input) return setText(block, input.fieldRow[0], tail);
+  quietly(() => {
+    if (input) block.removeInput("TAIL");
+    if (tail) block.appendDummyInput("TAIL").appendField(new Blockly.FieldLabel(tail));
+    (block as Block & { queueRender?: () => void }).queueRender?.();
+  });
+}
+
+/** Beschriftet eine Definition: die Texte zwischen den Parameter-Marken (Felder T0 … Tn). */
+export function labelDefinition(block: Block) {
+  const count = (block as FunctionBlock).count_;
+  // Die Marken tragen ihren Namen selbst, „name:“ davor entfällt hier.
+  const { before, tail } = blockTexte(String(block.getFieldValue("NAME") ?? ""), [], count, false);
+  const texts = [...before, tail];
+  texts.forEach((text, i) => setText(block, block.getField(`T${i}`), text));
+}
+
 type FunctionBlock = Block & {
   count_: number;
   build_: (name: string, params: (string | null)[]) => void;
@@ -184,12 +245,16 @@ export function functionCalls(ws: Workspace, name: string): Block[] {
 
 type CallBlock = Block & {
   count_: number;
+  params_: string[];
   updateShape_: (count: number) => void;
 };
 
 /** Warnung zu einem Aufruf: Funktion fehlt oder die Zahl der Eingänge passt nicht (`null` = alles in Ordnung). */
 export function callWarning(block: Block, info: FunctionInfo | undefined): string | null {
-  const name = String(block.getFieldValue("NAME") ?? "");
+  const name = lesbarerName(
+    String(block.getFieldValue("NAME") ?? ""),
+    info?.params ?? (block as CallBlock).params_,
+  );
   if (!info)
     return `Den Befehl „${name}“ gibt es nicht. Lege ihn über „Neuer Befehl“ an.`;
   const count = (block as CallBlock).count_;
@@ -207,7 +272,6 @@ export function refreshFunctionCalls(ws: Workspace) {
   const definitions = new Map(
     functionDefinitions(ws).map((info) => [info.name, info]),
   );
-  const wasEnabled = Blockly.Events.isEnabled();
   Blockly.Events.disable();
   try {
     // Parameter, die im Körper nicht vorkommen, bekommen am Definitionsblock eine Warnung (Symbol mit Hinweis).
@@ -232,16 +296,13 @@ export function refreshFunctionCalls(ws: Workspace) {
       const call = block as CallBlock;
       const name = String(block.getFieldValue("NAME") ?? "");
       const info = definitions.get(name);
-      for (let i = 0; i < call.count_; i++) {
-        const field = block.getInput(`ARG${i}`)?.fieldRow[0];
-        const label = info?.params[i] ? `${info.params[i]}:` : `${i + 1}:`;
-        if (field && field.getValue() !== label) field.setValue(label);
-      }
+      call.params_ = info?.params ?? [];
+      labelCall(block, call.params_);
       const warning = callWarning(block, info);
       if (((block as any).getWarningText?.() ?? "") !== (warning ?? "")) block.setWarningText(warning);
     }
   } finally {
-    if (wasEnabled) Blockly.Events.enable();
+    Blockly.Events.enable();
   }
 }
 
@@ -406,6 +467,7 @@ export function openEditFunction(ws: Workspace, define: Block) {
 export function deleteFunction(define: Block) {
   const ws = define.workspace;
   const name = String(define.getFieldValue("NAME") ?? "");
+  const shown = lesbarerName(name, parameterNames(define));
   const calls = functionCalls(ws, name);
   const paramIds = new Set((define as FunctionBlock).paramIds_());
   // Lose Parameter-Blöcke (an nichts angeschlossen) gehören nur zu diesem Befehl.
@@ -421,7 +483,7 @@ export function deleteFunction(define: Block) {
       for (const block of loose) if (!block.isDeadOrDying()) block.dispose(false);
       define.dispose(true);
     });
-    notifier?.(`Befehl „${name}“ gelöscht.`, () => ws.undo(false));
+    notifier?.(`Befehl „${shown}“ gelöscht.`, () => ws.undo(false));
   };
   if (!calls.length) return remove();
   const count = calls.length === 1 ? "an einer Stelle" : `an ${calls.length} Stellen`;
@@ -431,7 +493,7 @@ export function deleteFunction(define: Block) {
     ? ` Auch ${loose.length === 1 ? "der lose Parameter-Block" : "die losen Parameter-Blöcke"} „${looseNames.join("“, „")}“ ${loose.length === 1 ? "verschwindet" : "verschwinden"}.`
     : "";
   Blockly.dialog.confirm(
-    `Den Befehl „${name}“ benutzt du ${count}. Wenn du ihn löschst, verschwindet er mit allem, was darin steht, und ${callsText}.${looseText} Danach kannst du das Löschen gleich rückgängig machen.`,
+    `Den Befehl „${shown}“ benutzt du ${count}. Wenn du ihn löschst, verschwindet er mit allem, was darin steht, und ${callsText}.${looseText} Danach kannst du das Löschen gleich rückgängig machen.`,
     (ok) => {
       if (ok) remove();
     },
@@ -538,7 +600,7 @@ export function functionFlyout(
     if (wantsCall) out.push(call("nut_call", info));
     if (wantsValue && info.returns) out.push(call("nut_callValue", info));
     if (info.paramIds.length) {
-      out.push({ kind: "label", text: `Parameter von ${info.name}` });
+      out.push({ kind: "label", text: `Parameter von „${lesbarerName(info.name, info.params)}“` });
       for (const id of info.paramIds)
         out.push({ kind: "block", type: "nut_var", fields: { NAME: { id } } });
     }
