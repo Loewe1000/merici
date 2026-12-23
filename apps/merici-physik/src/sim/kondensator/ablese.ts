@@ -38,8 +38,8 @@ export function geraet(z: KondZustand): Extract<SkalaGeraet, { art: "zeiger" }> 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Gradbogen an der Probeladung (ablesen = 3): Das Kind liest den Ausschlagwinkel α des Fadens in Grad ab und rechnet F = m · g · tan(α).
 
-/** Gradbogen: Teilung 1°, Zahlen alle 10°, Skala von 0° bis 90°, die Lupe zeigt 12° */
-export const GRADBOGEN = { teil: 1, zahlenJe: 10, von: 0, bis: 90, lupeBreite: 12 } as const;
+/** Gradbogen: Teilung 1°, Zahlen in der Lupe alle 5°, Skala von 0° bis 90°, die Lupe zeigt 12° */
+export const GRADBOGEN = { teil: 1, zahlenJe: 5, von: 0, bis: 90, lupeBreite: 12 } as const;
 
 /** Toleranz einer Winkelablesung in Grad: ein halbes Teil (Ablesen zwischen den Strichen) */
 export const TOLERANZ_ALPHA = tolFuer(GRADBOGEN.teil, "erhoeht");

@@ -173,11 +173,11 @@ function interferenzTest(fail: Fail, w: string) {
   if (!(h(1) > h(2) && h(2) > h(3) && Math.abs(h(1) - 0.875) > 0.02 === false && Math.abs(h(2) - 0.572) < 0.02 && Math.abs(h(3) - 0.255) < 0.02)) fail(w, `Hüllenwerte 0,88/0,57/0,26 bei 50 µm: ${h(1)} ${h(2)} ${h(3)}`);
   if (IS.b !== 50e-6) fail(w, "Standard-Spaltbreite nicht 50 µm");
   const gst = interferenzStatus(iNorm({ ...IS, blende: 2, N: 2, a: 2 }));
-  if (/^Doppelspalt/.test(gst) || !/^Gitter mit nur 2 /.test(gst) || !/Ordnung/.test(gst) || !/halb so breit/.test(gst) || /100/.test(gst)) fail(w, `Gitter mit N = 2 bekommt falschen Text: ${gst}`);
-  const g80 = iNorm({ ...IS, blende: 2, N: 100, a: 2 });
+  if (/^Doppelspalt/.test(gst) || !/^Gitter mit nur 2 /.test(gst) || !/Ordnung/.test(gst) || !/Viertel so breit/.test(gst) || /100/.test(gst)) fail(w, `Gitter mit N = 2 bekommt falschen Text: ${gst}`);
+  const g80 = iNorm({ ...IS, blende: 2, N: 100, a: 1 });
   const o80 = ordnungen(g80);
-  if (o80.marken.some((m) => m.k % 2 === 0) || o80.fehlend.length < 1 || o80.fehlend.some((k) => k % 2 !== 0)) fail(w, "Gitter: gerade Ordnungen müssen fehlen");
-  if (!/2\./.test(interferenzStatus(g80)) || !/halb so breit/.test(interferenzStatus(g80))) fail(w, `Gitter-Text erklärt fehlende Ordnungen nicht: ${interferenzStatus(g80)}`);
+  if (o80.marken.some((m) => m.k % 4 === 0) || !o80.marken.some((m) => m.k === 2) || o80.fehlend.length < 1 || o80.fehlend.some((k) => k % 4 !== 0)) fail(w, "Gitter: jede vierte Ordnung muss fehlen, die 2. sichtbar sein");
+  if (!/4\./.test(interferenzStatus(g80)) || !/Viertel so breit/.test(interferenzStatus(g80))) fail(w, `Gitter-Text erklärt fehlende Ordnungen nicht: ${interferenzStatus(g80)}`);
   const dop = ordnungen(iNorm({ ...IS, blende: 0, N: 2, a: 2 }));
   if (dop.fehlend[0] !== 5 || !/einzelspalt/i.test(interferenzStatus(iNorm({ ...IS, blende: 0, N: 2, a: 2 })))) fail(w, "Doppelspalt b = 50 µm: 5. Ordnung muss fehlen und erklärt sein");
   const r = INTERFERENZ_REGLER;

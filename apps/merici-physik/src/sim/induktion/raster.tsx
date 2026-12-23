@@ -16,7 +16,9 @@ export function Raster({ z, t }: { z: InduktionZustand; t: number }) {
   const pfad = useMemo(() => {
     const px = (s: number) => M + (s / (T * RASTER.kaestenX)) * BREITE;
     const py = (k: number) => MITTE_Y - k * DY;
-    return spur(z).map(([s, k], i) => `${i ? "L" : "M"}${px(s).toFixed(1)} ${py(k).toFixed(1)}`).join("");
+    // Streuung wie am echten Gerät (nur ohne Hilfslinie): leichte Welligkeit, weil die Schleife nicht ganz gleichmäßig läuft; der Mittelwert bleibt
+    const welle = (s: number) => (z.ablesen === 2 ? (0.25 / RASTER.teile) * (0.7 * Math.sin((2 * Math.PI * 23 * s) / D) + 0.3 * Math.sin((2 * Math.PI * 59 * s) / D)) : 0);
+    return spur(z).map(([s, k0]) => [s, k0 + welle(s)] as const).map(([s, k], i) => `${i ? "L" : "M"}${px(s).toFixed(1)} ${py(k).toFixed(1)}`).join("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [z.N, z.v, z.B, z.magnet]);
   const jetzt = M + (Math.min(t, D) / (T * RASTER.kaestenX)) * BREITE;

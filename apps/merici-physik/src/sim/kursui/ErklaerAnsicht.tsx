@@ -12,6 +12,7 @@ import type { KursEintrag } from "../kurse";
 import { aktualisiere, folgeLevel, type LevelStand } from "./fortschritt";
 import { fortschrittSpeicher } from "./speicher";
 import { Auswahl } from "./Auswahl";
+import { Kapitelschluss } from "./Kapitelschluss";
 import { erklaerAusEntwurf, erklaerEntwurf } from "./entwurf";
 import { leseEntwurf } from "./serverSpeicher";
 import { useEntwurf } from "./useEntwurf";
@@ -36,7 +37,7 @@ function Absaetze({ text }: { text: string }) {
   return <>{teile}</>;
 }
 
-function Block({ b }: { b: ErklaerBlock }) {
+export function Block({ b }: { b: ErklaerBlock }) {
   switch (b.typ) {
     case "text":
       return <div className="erkl-text"><Absaetze text={b.text} /></div>;
@@ -119,6 +120,7 @@ export function ErklaerAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fa
           <h1>{level.titel}</h1>
           {alt?.geschafft && <span className="kurs-schon-schild"><Check size={14} aria-hidden="true" /> schon geschafft</span>}
         </header>
+        {level.anknuepfung && <p className="kurs-anknuepfung"><RichText text={level.anknuepfung} /></p>}
         {level.bloecke.map((b, i) => <Block key={i} b={b} />)}
 
         <section className="erkl-pruefen" aria-labelledby="erkl-pruefen-h">
@@ -134,11 +136,13 @@ export function ErklaerAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fa
                 onWahl={(w) => setWahl((alt2) => alt2.map((x, j) => (j === i ? w : x)))}
               />
               {geschafft && f.erklaerung && <p className="erkl-erklaerung"><RichText text={f.erklaerung} /></p>}
+              {/* falsche Wahl: sagen, warum; die Erklärung verschwindet, sobald neu gewählt wird */}
+              {!geschafft && urteil(i) === "falsch" && f.erklaerung && <p className="erkl-erklaerung falsch" role="status"><RichText text={f.erklaerung} /></p>}
             </div>
           ))}
           <p ref={rueckEl} className={"kurs-rueck" + (geschafft ? " ok" : meldung === "nein" ? " nein" : "")} role="status" aria-live="polite">
             {geschafft && <><Check size={22} aria-hidden="true" /><span>Richtig. Du hast die Erklärung geschafft.</span></>}
-            {!geschafft && meldung === "nein" && <><X size={22} aria-hidden="true" /><span>Noch nicht ganz. Lies die Erklärung noch einmal und wähle neu.</span></>}
+            {!geschafft && meldung === "nein" && <><X size={22} aria-hidden="true" /><span>Noch nicht ganz. Lies, warum, und wähle dann neu.</span></>}
             {!geschafft && meldung === "leer" && <span>Beantworte zuerst alle Fragen.</span>}
           </p>
           {!geschafft && <div className="kurs-knoepfe"><button type="button" className="button primary big" onClick={pruefen}>Prüfen</button></div>}
@@ -146,6 +150,7 @@ export function ErklaerAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fa
 
         {geschafft && (
           <section ref={fertigEl} className="erkl-weiter" aria-label="Weiter">
+            <Kapitelschluss kurs={kurs} levelId={level.id} />
             <div className="kurs-knoepfe">
               {folge
                 ? <a className="button primary big" href={`#/kurs/${kurs.id}/${folge}`}>Nächstes Level <ArrowRight size={20} aria-hidden="true" /></a>

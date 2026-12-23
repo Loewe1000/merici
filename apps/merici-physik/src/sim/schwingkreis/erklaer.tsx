@@ -5,7 +5,8 @@ import { MathView } from "@schule/luecken/src/ui/content/MathView";
 import { RichText } from "../../ui/content/richText";
 import { TypstBild, useTypstStufe, type TypstStufen } from "@schule/kern/src/ui/TypstBild";
 import { ErklaerRegler } from "../erklaer/Regler";
-import { schwingung } from "../kern/schaltung";
+import { erzwungen, schwingung } from "../kern/schaltung";
+import { Kurvenbild } from "../ui/Kurvenbild";
 import { KAPAZITAETEN_UF, SPULEN_MH, VERGLEICH } from "./typst/thomson.stufen";
 import { C_F, L_H, R_KRIT, WIDERSTAENDE, rText } from "./typst/daempfung.stufen";
 import { de, tex } from "./zahlen";
@@ -109,7 +110,8 @@ export function ThomsonWidget() {
   const bild = useTypstStufe(THOMSON, `${li}-${C}`);
   const T0 = 2 * Math.PI * Math.sqrt(SPULEN_MH[VERGLEICH.l]! * 1e-3 * KAPAZITAETEN_UF[VERGLEICH.c]! * 1e-6) * 1000;
   const faktor = T / T0;
-  const namen = ["1000 Windungen", "2000 Windungen", "1000 Windungen mit Eisenkern"];
+  // Die Spule mit Eisenkern bleibt hier weg: Ihre Induktivität bestimmt das Kind später selbst
+  const namen = ["1000 Windungen", "2000 Windungen"];
   const rechnung = [
     `T = 2\\pi \\cdot \\sqrt{${tex(L, L % 1 ? 1 : 0)}\\cdot 10^{-3}\\,\\mathsf{H} \\cdot ${C} \\cdot 10^{-6}\\,\\mathsf{F}}`,
     `T = ${tex(T, 2)}\\,\\mathsf{ms}`,
@@ -123,7 +125,7 @@ export function ThomsonWidget() {
       />
       <div className="erkl-bedienung">
         <div className="sp-knoepfe" role="group" aria-label="Spule wählen">
-          {SPULEN_MH.map((l, n) => (
+          {SPULEN_MH.slice(0, namen.length).map((l, n) => (
             <button key={l} type="button" className={"sp-knopf" + (li === n ? " gewaehlt" : "")} aria-pressed={li === n} onClick={() => setLi(n)}>
               {de(l, l % 1 ? 1 : 0)} mH ({namen[n]})
             </button>
@@ -173,6 +175,43 @@ export function DaempfungWidget() {
           </div>
         )}
         <p className={"erkl-status erkl-status-fest" + (grenz ? " ja" : "")} role="status" aria-live="polite">{status}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Aufbau-Seite: eine Schwingung mit wählbarer Periodendauer und Amplitude über zehn Millisekunden */
+export function FrequenzWidget() {
+  const [zehntel, setZ] = useState(20);
+  const [u, setU] = useState(6);
+  const T = zehntel / 10;
+  const punkte: [number, number][] = [];
+  for (let k = 0; k <= 600; k++) { const t = (10 * k) / 600; punkte.push([t, u * Math.cos((2 * Math.PI * t) / T)]); }
+  return (
+    <div className="erkl-widget">
+      <Kurvenbild titel={`Spannung am Kondensator über der Zeit: Amplitude ${u} Volt, Periodendauer ${de(T, 1)} Millisekunden`} reihen={[{ name: "U", farbe: "#2563eb", punkte }]} x={{ min: 0, max: 10 }} y={{ min: -12, max: 12 }} xAchse={{ tex: "t", einheit: "ms" }} yAchse={{ tex: "U", einheit: "V" }} marken={[{ x: 0, y: u, farbe: "#d23b2f" }, { x: T, y: u, farbe: "#d23b2f" }]} />
+      <div className="erkl-bedienung">
+        <ErklaerRegler label="Periodendauer $T$ =" wert={zehntel} text={`${de(T, 1)} ms`} min={5} max={50} schritt={5} onChange={setZ} />
+        <ErklaerRegler label="Amplitude =" wert={u} text={`${u} V`} min={1} max={12} schritt={1} onChange={setU} />
+        <p className="erkl-status erkl-status-fest" role="status" aria-live="polite">{`Die beiden roten Punkte liegen eine Periodendauer auseinander. In einer Sekunde passen ${de(1000 / T, 0)} Schwingungen, die Frequenz ist ${de(1000 / T, 0)} Hz.`}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Resonanzkurve eines Kreises (7,5 mH, 2 µF) für wählbaren Widerstand */
+export function ResonanzWidget() {
+  const WERTE = [10, 20, 40, 80];
+  const [ri, setRi] = useState(1);
+  const R = WERTE[ri]!;
+  const punkte: [number, number][] = [];
+  for (let k = 0; k <= 300; k++) { const f = 100 + (2900 * k) / 300; punkte.push([f / 1000, erzwungen({ R, L: L_H, C: C_F }, 1, f).verhaeltnis]); }
+  return (
+    <div className="erkl-widget">
+      <Kurvenbild titel={`Resonanzkurve bei einem Widerstand von ${R} Ohm: Die Amplitude ist nahe 1,3 Kilohertz am größten`} reihen={[{ name: "Kurve", farbe: "#2563eb", punkte }]} x={{ min: 0, max: 3 }} y={{ min: 0, max: 7 }} xAchse={{ tex: "f", einheit: "kHz" }} yAchse={{ tex: "\\frac{\\hat{U}_{C}}{\\hat{U}_{G}}" }} />
+      <div className="erkl-bedienung">
+        <ErklaerRegler label="Widerstand $R$ =" wert={ri} text={`${R} Ω`} ariaText={`${R} Ohm`} min={0} max={WERTE.length - 1} schritt={1} onChange={setRi} />
+        <p className="erkl-status erkl-status-fest" role="status" aria-live="polite">{R <= 20 ? "Hoher, schmaler Gipfel: Der Kreis wählt seine Frequenz scharf aus." : "Niedriger, breiter Gipfel: Auch benachbarte Frequenzen regen den Kreis deutlich an."}</p>
       </div>
     </div>
   );

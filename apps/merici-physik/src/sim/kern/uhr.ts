@@ -5,6 +5,8 @@
 export class Uhr {
   t = 0;
   laeuft = true;
+  /** Vorhersage noch nicht festgelegt: Die Zeit steht bei 0, egal was Panels tun */
+  gesperrt = false;
   tempo = 1;
   ds = 1e-3;
   dauer = Infinity;
@@ -22,14 +24,14 @@ export class Uhr {
   maxSchritte = 4000;
 
   vor(vergangen: number): void {
-    if (!this.laeuft || this.fertig || !(vergangen > 0)) return;
+    if (this.gesperrt || !this.laeuft || this.fertig || !(vergangen > 0)) return;
     this.rest += Math.min(vergangen, 0.1) * this.tempo;
     this.lauf();
   }
 
   /** Einzelschritt: genau `sim` Simulationssekunden weiter (auch bei Pause) */
   weiter(sim: number): void {
-    if (this.fertig) return;
+    if (this.gesperrt || this.fertig) return;
     this.rest += sim;
     this.lauf();
     this.aendere();

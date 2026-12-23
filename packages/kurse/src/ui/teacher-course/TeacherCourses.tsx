@@ -1,7 +1,7 @@
 // Lehrkraft-Seite „Aufgaben › Kurse“: Welten (nach Bereich) → Kapitel → Level. Zeigt je Ebene, was die gewählte Klasse
 // schon sehen darf (Freigaben), und gibt frei / nimmt zurück – für den ganzen Kurs, ein Kapitel oder einzelne Level, für die
 // Klasse oder einzelne Kinder – oder stellt daraus eine Hausaufgabe. Ohne vorgewählte Klasse fragt der Dialog beim Freigeben.
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Check, ChevronDown, ChevronLeft, CircleDashed, ClipboardCheck, Info, Lock, LockOpen, Play, Undo2, X } from "lucide-react";
 import type { ClassInfo } from "@app/src/shared/api-types";
 import { releasedByRows, type ClassCourseReleases } from "../../shared/course-teacher";
@@ -350,9 +350,11 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
   } else {
     // Gruppen (Physik: Jahrgänge): die Stufe der gewählten Klasse zuerst und vorgewählt; „Alle Jahrgänge“ zeigt den Rest
     const classGrade = bookGradeOf(presetClass?.grade);
-    const ordered = [...catalog!.groups].sort((a, b) => Number(b.grade !== undefined && b.grade === classGrade) - Number(a.grade !== undefined && a.grade === classGrade));
+    // gibt es eine Gruppe genau für den Jahrgang der Klasse (Physik: 13 für sich), gilt sie, sonst die Stufe des Aufgaben-Katalogs
+    const ownGrade = catalog!.groups.some((group) => group.grade === presetClass?.grade) ? presetClass?.grade : classGrade;
+    const ordered = [...catalog!.groups].sort((a, b) => Number(b.grade !== undefined && b.grade === ownGrade) - Number(a.grade !== undefined && a.grade === ownGrade));
     const filterable = ordered.filter((group) => group.grade !== undefined && tree.some((item) => item.group === group.id)).length > 1;
-    const auto = ordered.find((group) => group.grade !== undefined && group.grade === classGrade)?.id ?? "all";
+    const auto = ordered.find((group) => group.grade !== undefined && group.grade === ownGrade)?.id ?? "all";
     const activeFilter = !filterable ? "all" : groupPick && (groupPick === "all" || ordered.some((group) => group.id === groupPick)) ? groupPick : auto;
     main = (
       <>
@@ -372,7 +374,12 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
           return (
             <section key={group.id} className="tc-area" aria-labelledby={heading ? `tc-area-${group.id}` : undefined} aria-label={heading ? undefined : "Kurse"}>
               {heading && <h2 className="group-title tc-area-title" id={`tc-area-${group.id}`}>{group.label} {group.kurz && <span className="muted tc-area-kurz">{group.kurz}</span>}</h2>}
-              <ul className="tc-worlds">{worlds.map(worldCard)}</ul>
+              {[...new Set(worlds.map((item) => item.bereich))].map((bereich) => (
+                <Fragment key={bereich ?? ""}>
+                  {bereich && <h3 className="tc-bereich">{bereich}</h3>}
+                  <ul className="tc-worlds">{worlds.filter((item) => item.bereich === bereich).map(worldCard)}</ul>
+                </Fragment>
+              ))}
             </section>
           );
         })}

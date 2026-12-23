@@ -7,4 +7,9 @@ export const INTERFERENZ_BILD_IDS = [
   "interferenz-schirm",
   "interferenz-zahlen",
   "interferenz-zeiger",
+  "interferenz-spektrum",
+  "interferenz-einzelspalt",
+  "interferenz-scheibe",
+  "interferenz-subjektiv",
+  "interferenz-weisslicht-aufbau",
 ] as const;

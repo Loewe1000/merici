@@ -1,0 +1,31 @@
+/* Ergänzungen nur für den Fotoeffekt-Versuch im Laborplatz */
+
+/* Teilchen-Ansicht: hoch genug, dass man die umkehrenden Elektronen sieht */
+.sim-labor[data-sim="fotoeffekt"] section[aria-labelledby="ft-teilchen"] svg.sp-svg { min-height: 170px; flex-shrink: 0; }
+
+/* iPad quer: Der Antwortbereich lässt den Einstellungen genug Höhe, damit der Spannungsregler ohne Schieben zu sehen ist (er selbst scrollt) */
+.sim-labor[data-sim="fotoeffekt"] .labor[data-form="quer"] .labor-antwort.nach-inhalt:not(:has(.kurs-fertig, .kurs-auswahl)) { max-height: 30%; }
+
+/* iPad hoch, Messauftrag mit Ergebnisfeld: Tabelle und Diagramm brauchen Platz (größer ziehen geht weiterhin) */
+.sim-labor[data-sim="fotoeffekt"] .labor[data-form="hoch"] .labor-seite:has(.kurs-ergebnis) { min-height: 52%; }
+
+/* Spannungsmesser-Lupe: nicht über die ganze Kartenbreite aufziehen, sonst wird sie so hoch, dass die Zahlen der Skala abgeschnitten sind.
+   iPad hoch: Strom und Lupe nebeneinander (in einer schmalen Karte brechen sie von selbst um), der Hinweis darunter */
+.sim-labor[data-sim="fotoeffekt"] section[aria-labelledby="ft-messer"] .sim-lupe { width: 100%; max-width: 360px; margin: 0 auto; }
+.sim-labor[data-sim="fotoeffekt"] .labor[data-form="hoch"] section[aria-labelledby="ft-messer"]:has(.sim-lupe) { display: flex; flex-direction: row; flex-wrap: wrap; align-content: flex-start; align-items: center; gap: 6px 12px; }
+.sim-labor[data-sim="fotoeffekt"] .labor[data-form="hoch"] section[aria-labelledby="ft-messer"]:has(.sim-lupe) > * { margin: 0; flex: 1 1 100%; }
+.sim-labor[data-sim="fotoeffekt"] .labor[data-form="hoch"] section[aria-labelledby="ft-messer"] > .sp-kasten:has(~ .sim-lupe) { flex: 1 1 210px; }
+.sim-labor[data-sim="fotoeffekt"] .labor[data-form="hoch"] section[aria-labelledby="ft-messer"] > .sim-lupe { flex: 1 1 280px; }
+.sim-labor[data-sim="fotoeffekt"] .labor[data-form="hoch"] section[aria-labelledby="ft-messer"] > .sim-lupe ~ .sp-hinweis, .sim-labor[data-sim="fotoeffekt"] .labor[data-form="hoch"] section[aria-labelledby="ft-messer"] > .sp-hinweis:has(~ .sim-lupe) { order: 1; }
+.sim-labor[data-sim="fotoeffekt"] section[aria-labelledby="ft-messer"] .sim-lupe .sl-unter { display: none; }
+
+/* iPad hoch: etwas schmaler, damit die Lupe samt Rahmen in die Karte passt */
+.sim-labor[data-sim="fotoeffekt"] .labor[data-form="hoch"] section[aria-labelledby="ft-messer"] > .sim-lupe { max-width: 295px; }
+
+/* Handy hoch: Die Anzeigefläche ist niedrig. Strom und Skala stehen nebeneinander, damit beides ohne Schieben zu sehen ist */
+@media (max-width: 500px) {
+  .sim-labor[data-sim="fotoeffekt"] .labor[data-form="hoch"] section[aria-labelledby="ft-messer"]:has(.sim-lupe) { flex-wrap: wrap; align-items: flex-start; gap: 4px 6px; padding: 4px 6px; }
+  .sim-labor[data-sim="fotoeffekt"] .labor[data-form="hoch"] section[aria-labelledby="ft-messer"] > .sp-kasten:has(~ .sim-lupe) { flex: 0 0 136px; padding: 2px 4px; font-size: 12px; line-height: 1.2; }
+  .sim-labor[data-sim="fotoeffekt"] .labor[data-form="hoch"] section[aria-labelledby="ft-messer"] > .sp-kasten:has(~ .sim-lupe) b { font-size: 11px; }
+  .sim-labor[data-sim="fotoeffekt"] .labor[data-form="hoch"] section[aria-labelledby="ft-messer"] > .sim-lupe { flex: 1 1 0; min-width: 0; max-width: 185px; }
+}

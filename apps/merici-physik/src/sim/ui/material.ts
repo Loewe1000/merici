@@ -1,4 +1,4 @@
-// Umgebung, Licht und gemeinsamer Materialsatz für die 3D-Szenen (Plan: docs/physik/plan/3D-REALISMUS.md, Baustein B0).
+// Umgebung, Licht und gemeinsamer Materialsatz für die 3D-Szenen, Baustein B0.
 // 1. Selbst gemalte Umgebungskarte (Canvas, PMREMGenerator), einmal je Renderer: Metall bekommt Glanzlichter und Kontur ohne zusätzliche Lichtquelle.
 // 2. Empfehlung für das Licht: HemisphereLight statt AmbientLight (Himmel hell, Boden dunkel), dazu die bisherige DirectionalLight, kein Schatten.
 // 3. Materialsatz je Bausatz (also je Bühne): jede Farbe nur einmal, alle Texturen zur Laufzeit auf Canvas gemalt (keine Dateien, keine CDNs).

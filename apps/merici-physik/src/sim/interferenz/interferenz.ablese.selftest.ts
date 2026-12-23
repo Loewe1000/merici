@@ -14,7 +14,7 @@ import { K, START, abstandAblesen, aufbau, ableseSoll, ableseToleranz, hauptmaxi
 type Fail = (where: string, message: string) => void;
 
 const NEU = "interferenz-13-ablesen-ueben";
-const MIT_ABLESEN = [NEU, "interferenz-8-laser-x", "interferenz-12-einzelspalt-lambda"];
+const MIT_ABLESEN = [NEU, "interferenz-8-laser-x", "interferenz-12-einzelspalt-lambda", "interferenz-14-scheibe"];
 const level = (id: string) => INTERFERENZ_LEVEL.find((l) => l.id === id)!;
 const zustandVon = (id: string, teil: Partial<SimZustand> = {}) => INTERFERENZ.normalisiere({ ...levelStart(INTERFERENZ, level(id)), ...teil });
 const rel = (a: number, b: number) => Math.abs(a - b) / Math.abs(b);
@@ -39,7 +39,7 @@ function spaltenTest(fail: Fail, w: string) {
     const z = zustandVon(id);
     if (sp(z, "k").modus !== "ablesen" || sp(z, "k").ablesart !== "zaehler") fail(w, `Level ${id}: k ist keine Zähl-Spalte`);
     if (sp(z, "d").modus !== "ablesen" || sp(z, "d").ablesart !== "laenge") fail(w, `Level ${id}: d ist keine Ablese-Spalte (Länge)`);
-    if (sp(z, "a").modus === "ablesen" || sp(z, "g").modus === "ablesen") fail(w, `Level ${id}: a oder g werden abgelesen`);
+    if (sp(z, "a").modus === "ablesen" || sp(z, "g")?.modus === "ablesen") fail(w, `Level ${id}: a oder g werden abgelesen`);
     if (!(level(id).setup.gesperrt ?? []).includes("ablesen")) fail(w, `Level ${id}: Regler „ablesen“ nicht gesperrt (das Kind könnte auf „werden eingetragen“ umstellen)`);
     if (level(id).setup.werkzeuge?.includes("fehlerquellen")) fail(w, `Level ${id}: Fehlerquellen-Schalter bei echtem Ablesen`);
   }

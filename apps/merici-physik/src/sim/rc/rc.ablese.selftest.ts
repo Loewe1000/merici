@@ -5,16 +5,17 @@
 import { levelStart, pruefeLevel, pruefeMessreihe } from "../kern/kurs";
 import { ablesungEintragen, auswerten, leereTabelle, offeneAblesungen, uebernehmen } from "../kern/messtabelle";
 import type { Messtabelle, SimZustand } from "../kern/typen";
+import { Uhr } from "../kern/uhr";
 import { KLEINSTER_BEREICH, ableseToleranzA, messbereich, skalaStriche, teilstrich } from "./ablese";
 import { RC_KREIS, statusText } from "./def";
 import { RC_LEVEL } from "./kurs";
-import { START, laufDauer, normalisiere, strom } from "./physik";
+import { HALB_TOL, K, START, einzelSchritt, laufDauer, normalisiere, strom, tau, uC, zeitRate } from "./physik";
 
 type Fail = (where: string, message: string) => void;
 
 const level = (id: string) => RC_LEVEL.find((l) => l.id === id)!;
 const zustandVon = (id: string, teil: Partial<SimZustand> = {}) => RC_KREIS.normalisiere({ ...levelStart(RC_KREIS, level(id)), ...teil });
-const ABLESE_LEVEL = ["rc-3-messreihe", "rc-5-tau-aus-ln", "rc-6-messgeraet-ablesen"];
+const ABLESE_LEVEL = ["rc-3-messreihe", "rc-5-tau-aus-ln", "rc-6-messgeraet-ablesen", "rc-8-kapazitaet", "rc-11-spannung", "rc-12-halbwert"];
 
 export function runRcAbleseSelftest(fail: Fail) {
   const w = "RC-Ablesen";
@@ -22,7 +23,11 @@ export function runRcAbleseSelftest(fail: Fail) {
   geraetTest(fail, w);
   uebernehmenTest(fail, w);
   worstCaseTest(fail, w);
+  unbekanntTest(fail, w);
   reihenTest(fail, w);
+  spannungTest(fail, w);
+  halbwertTest(fail, w);
+  zeitTest(fail, w);
   textTest(fail, w);
 }
 
@@ -31,7 +36,7 @@ function spaltenTest(fail: Fail, w: string) {
   if (sp(START as unknown as SimZustand).some((s) => s.modus === "ablesen")) fail(w, "Ohne Ablesen (Standard) ist schon eine Spalte eine Ablese-Spalte");
   if (normalisiere({}).ablesen !== 0) fail(w, "Standard von „ablesen“ ist nicht 0");
   if (RC_KREIS.spaltenFuer!(normalisiere({})) !== RC_KREIS.spalten) fail(w, "Ohne Ablesen liefert spaltenFuer nicht die ursprünglichen Spalten");
-  for (const id of ABLESE_LEVEL) {
+  for (const id of ABLESE_LEVEL.filter((x) => x !== "rc-11-spannung" && x !== "rc-12-halbwert")) {
     const z = zustandVon(id);
     const s = sp(z);
     if (s.filter((x) => x.modus === "ablesen").map((x) => x.id).join() !== "I") fail(w, `Level ${id}: Ablese-Spalten sind nicht genau I`);
@@ -129,7 +134,7 @@ function worstCaseTest(fail: Fail, w: string) {
   const soll = l.ziel.typ === "ergebnis" ? l.ziel.wert : 0;
   const a = RC_KREIS.auswertungen.find((x) => x.id === "lnI-t")!;
   const muster = (l.musterloesung.messreihe ?? []).map((x) => x.t as number);
-  const mengen: number[][] = [muster, [0, 1, 2, 3, 4, 5], [0, 0.9, 1.8, 2.7, 3.6, 4.5, 5.4], [0.5, 1.5, 2.5, 3.5, 4.5, 5.5], [0, 1.2, 2.4, 3.6, 4.8, 6], [0, 1, 2, 3, 4, 5, 6, 7, 8]];
+  const mengen: number[][] = [muster, [0, 1.4, 2.8, 4.2, 5.6, 7], [0.5, 2, 3.5, 5, 6.5, 8], [0, 2, 4, 6, 8, 10], [0, 1.4, 2.8, 4.2, 5.6, 7, 8.4]];
   let worst = 0;
   for (const ts of mengen) {
     // alle 2^n Kombinationen von +tol und −tol
@@ -146,7 +151,34 @@ function worstCaseTest(fail: Fail, w: string) {
   // sauberes Ablesen (Eingabe = wahrer Wert) löst das Level
   const lauf = auswerten(a, reihe(id, muster, () => 0));
   if ("fehler" in lauf.ergebnis) fail(w, `Ergebnis-Level mit sauberem Ablesen: ${lauf.ergebnis.fehler}`);
-  else if (!pruefeLevel(l, RC_KREIS, { ergebnis: lauf.ergebnis.wert }).ok) fail(w, "Ergebnis-Level mit sauberem Ablesen gilt nicht");
+  else if (!pruefeLevel(l, RC_KREIS, { ergebnis: lauf.ergebnis.wert, tabelle: reihe(id, muster, () => 0) }).ok) fail(w, "Ergebnis-Level mit sauberem Ablesen gilt nicht");
+}
+
+/** Messauftrag „unbekannter Kondensator“: nichts verrät C, die Auswertung trifft auch bei schlechtem Ablesen, ohne Messung zählt nichts */
+function unbekanntTest(fail: Fail, w: string) {
+  const id = "rc-8-kapazitaet", l = level(id);
+  if (l.ziel.typ !== "ergebnis") { fail(w, `${id}: Ergebnis-Ziel erwartet`); return; }
+  const teil = { R: 39e3 };
+  const z = zustandVon(id, teil);
+  if (z.C !== K.cX || zustandVon(id, { C: 1e-5 }).C !== K.cX) fail(w, "Unbekannter Kondensator: C ist verstellbar");
+  if (laufDauer(normalisiere(z)) !== K.laufX || RC_KREIS.zeit!.tempo(z) !== 1) fail(w, "Unbekannter Kondensator: Stoppuhr läuft nicht unabhängig von τ in Echtzeit");
+  if (/\d/.test(statusText(normalisiere(z)))) fail(w, "Unbekannter Kondensator: Statuszeile nennt Zahlen");
+  if (RC_KREIS.spaltenFuer!(z).map((s) => s.id).join() !== "t,R,I") fail(w, "Unbekannter Kondensator: Spalten sind nicht t, R, I");
+  const a = RC_KREIS.auswertungen.find((x) => x.id === "c-lnI")!;
+  if (!RC_KREIS.auswertungGilt!("c-lnI", z) || RC_KREIS.auswertungGilt!("lnI-t", z)) fail(w, "Unbekannter Kondensator: falsche Auswertung angeboten");
+  const muster = (l.musterloesung.messreihe ?? []).map((x) => x.t as number);
+  let wert = 0;
+  for (let m = 0; m < 1 << muster.length; m++) {
+    const lauf = auswerten(a, reihe(id, muster, (i) => ((m >> i) & 1 ? 1 : -1), teil));
+    if ("fehler" in lauf.ergebnis) { fail(w, `${id}: ${lauf.ergebnis.fehler}`); return; }
+    if (Math.abs(lauf.ergebnis.wert / K.cX - 1) > 0.045) { fail(w, `${id}: Worst-Case ${lauf.ergebnis.wert}`); return; }
+  }
+  const tab = reihe(id, muster, () => 0, teil);
+  const lauf = auswerten(a, tab);
+  if (!("fehler" in lauf.ergebnis)) wert = lauf.ergebnis.wert;
+  if (!pruefeLevel(l, RC_KREIS, { ergebnis: wert, tabelle: tab }).ok) fail(w, `${id}: saubere Messung gilt nicht`);
+  if (pruefeLevel(l, RC_KREIS, { ergebnis: K.cX, tabelle: leereTabelle() }).ok) fail(w, `${id}: Ergebnis ohne Messung gilt`);
+  if (pruefeLevel(l, RC_KREIS, { ergebnis: K.cX, tabelle: reihe(id, muster.slice(0, 4), () => 0, teil) }).ok) fail(w, `${id}: vier Werte genügen`);
 }
 
 function reihenTest(fail: Fail, w: string) {
@@ -163,12 +195,78 @@ function reihenTest(fail: Fail, w: string) {
       }
       return tab;
     };
-    const ts = [0, 1, 2, 3, 4, 5, 5.9].slice(0, n);
+    const ts = (id === "rc-3-messreihe" ? [0, 1, 2, 3, 4, 5, 5.9] : [0, 2, 4, 6]).slice(0, n);
     if (!pruefeMessreihe(l, lies(ts, true)).ok) fail(w, `${id}: abgelesene Reihe gilt nicht`);
     if (pruefeMessreihe(l, lies(ts, false)).ok) fail(w, `${id}: nicht abgelesene Zeilen zählen`);
     if (pruefeMessreihe(l, lies(ts.slice(0, n - 1), true)).ok) fail(w, `${id}: zu wenige Zeilen genügen`);
     if (pruefeLevel(l, RC_KREIS, { tabelle: lies(ts, true) }).ok !== true) fail(w, `${id}: pruefeLevel`);
   }
+}
+
+/** Spannung beim Laden und Entladen: τ auch bei schlechtem Ablesen innerhalb der Toleranz */
+function spannungTest(fail: Fail, w: string) {
+  const id = "rc-11-spannung", l = level(id);
+  if (l.ziel.typ !== "ergebnis") { fail(w, `${id}: Ergebnis-Ziel erwartet`); return; }
+  const a = RC_KREIS.auswertungen.find((x) => x.id === "lnU-t")!;
+  for (const entladen of [true, false]) {
+    const z = zustandVon(id, { entladen });
+    if (RC_KREIS.spaltenFuer!(z).map((s) => s.id).join() !== "t,U") fail(w, `${id}: Spalten sind nicht t, U`);
+    const ts = [0, 1.5, 3, 4.5, 6];
+    for (let m = 0; m < 1 << ts.length; m++) {
+      let tab = leereTabelle();
+      ts.forEach((t, i) => { const soll = RC_KREIS.messen(z, t); if (soll.ok) tab = uebernehmen(RC_KREIS, z, tab, 30, t, { U: soll.werte.U! + ((m >> i) & 1 ? 0.09 : -0.09) }).tabelle; });
+      const lauf = auswerten(a, tab);
+      if ("fehler" in lauf.ergebnis) { fail(w, `${id}: ${lauf.ergebnis.fehler}`); return; }
+      if (Math.abs(lauf.ergebnis.wert / l.ziel.wert - 1) > l.ziel.relTol) { fail(w, `${id}: Worst-Case τ = ${lauf.ergebnis.wert} (entladen ${entladen})`); return; }
+    }
+  }
+}
+
+/** Halbwertszeit: nur nahe der halben Spannung, je Aufbau einmal, vier Aufbauten ergeben ln(2) */
+function halbwertTest(fail: Fail, w: string) {
+  const id = "rc-12-halbwert", l = level(id);
+  const z = zustandVon(id);
+  if (RC_KREIS.messen(z, 0).ok || RC_KREIS.messen(z, 4).ok) fail(w, `${id}: Messung abseits der halben Spannung wird angenommen`);
+  let tab = leereTabelle();
+  for (const R of [1e4, 2e4, 3e4, 4e4]) {
+    const zr = zustandVon(id, { R });
+    const e = uebernehmen(RC_KREIS, zr, tab, 30, 0.7 * R * 1e-4);
+    if (e.fehler) fail(w, `${id}: ${e.fehler}`);
+    tab = e.tabelle;
+  }
+  if (!uebernehmen(RC_KREIS, zustandVon(id, { R: 1e4 }), tab, 30, 0.7).fehler) fail(w, `${id}: derselbe Aufbau zählt doppelt`);
+  const lauf = auswerten(RC_KREIS.auswertungen.find((x) => x.id === "t-halb")!, tab);
+  if ("fehler" in lauf.ergebnis) fail(w, `${id}: ${lauf.ergebnis.fehler}`);
+  else if (!pruefeLevel(l, RC_KREIS, { ergebnis: lauf.ergebnis.wert, tabelle: tab }).ok) fail(w, `${id}: saubere Messung gilt nicht`);
+}
+
+/** Messlevel laufen in Echtzeit, und bei der Halbwertsmessung überspringt kein Einzelschritt das erlaubte Fenster */
+function zeitTest(fail: Fail, w: string) {
+  for (const id of ABLESE_LEVEL) if (zeitRate(normalisiere(zustandVon(id))) !== 1) fail(w, `Level ${id}: Messen läuft nicht in Echtzeit`);
+  for (const R of [1e3, 1e4, 2e4, 3.35e4, 4e4, 1e5]) for (const C of [1e-5, 1e-4, 2.2e-4, 4.7e-4]) {
+    const z = normalisiere(zustandVon("rc-12-halbwert", { R, C }));
+    const fenster = tau(z) * Math.log((z.U0 / 2 + HALB_TOL) / (z.U0 / 2 - HALB_TOL));
+    const dt = einzelSchritt(z);
+    if (!(dt > 0 && dt < fenster)) fail(w, `Halbwert R=${R}, C=${C}: Einzelschritt ${dt} s ist nicht kleiner als das Fenster ${fenster} s`);
+    let treffer = false;
+    for (let i = 1; i * dt < laufDauer(z); i++) if (Math.abs(uC(z, i * dt) - z.U0 / 2) <= HALB_TOL) treffer = true;
+    if (!treffer) fail(w, `Halbwert R=${R}, C=${C}: kein Einzelschritt trifft die halbe Spannung`);
+  }
+  // Die angezeigte Uhrzeit: Nach Einzelschritten steht die Uhr der Simulation auf Vielfachen des Einzelschritts
+  for (const id of ABLESE_LEVEL) {
+    const z = zustandVon(id);
+    const uhr = new Uhr();
+    uhr.laeuft = false;
+    uhr.ds = RC_KREIS.zeit!.ds(z);
+    uhr.dauer = RC_KREIS.zeit!.dauer(z);
+    const dt = einzelSchritt(normalisiere(z));
+    for (let i = 1; i <= 30 && i * dt < uhr.dauer - dt; i++) {
+      uhr.weiter(dt);
+      if (Math.abs(uhr.t - i * dt) > 1e-9) { fail(w, `Level ${id}: nach ${i} Einzelschritten steht die Uhr bei ${uhr.t} s statt ${i * dt} s`); break; }
+    }
+  }
+  const s = einzelSchritt(normalisiere(zustandVon("rc-3-messreihe")));
+  if (Math.abs(1 / s - Math.round(1 / s)) > 1e-9) fail(w, `rc-3: Einzelschritt ${s} s trifft keine ganzen Sekunden`);
 }
 
 function textTest(fail: Fail, w: string) {

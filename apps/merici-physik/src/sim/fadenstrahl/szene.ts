@@ -19,7 +19,7 @@ import { K, bahn, feldlinie, normalisiere, type BahnErgebnis, type FadenZustand 
 
 /** Aufbau-Ansicht: Standard und für die Schraubenbahn (von der Seite, damit der Weg entlang der Feldlinien zu sehen ist) */
 const AUFBAU_STANDARD: Pose = { az: 26, el: 13, dist: 0.69, ziel: [0, -0.02, 0], schmal: 0.92, schmalQuer: 1.12, schmalAz: -5 };
-const AUFBAU_SCHRAUBE: Pose = { az: 82, el: 8, dist: 0.3, ziel: [0, -0.035, 0.022] };
+const AUFBAU_SCHRAUBE: Pose = { az: 90, el: 6, dist: 0.44, ziel: [0, -0.015, 0] };
 const POSEN: Record<string, Pose> = {
   aufbau: AUFBAU_STANDARD,
   messblick: { az: 0, el: 0, dist: 0.36, ziel: [0, 0, 0] },
@@ -85,7 +85,7 @@ function skalaTextur(hell: boolean): CanvasTexture {
   g.strokeStyle = g.fillStyle = tinte;
   g.textAlign = "right";
   g.textBaseline = "middle";
-  const SCHRIFT = "'STIX Two Text', 'Times New Roman', Georgia, serif";
+  const SCHRIFT = "-apple-system, BlinkMacSystemFont, system-ui, sans-serif";
   const mm = Math.floor(K.skala.laenge * 1000);
   for (let i = 0; i <= mm; i++) {
     const y = yVon(i / 10);
@@ -343,6 +343,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     const sp = beschriftung([{ text: t.text }], 0.0095);
     const pl = alsSchild(new Sprite(new SpriteMaterial({ color: 0x05080e, transparent: true, opacity: 0.8, depthTest: false, depthWrite: false })));
     pl.renderOrder = 9;
+    pl.userData.schild.zu = sp;
     sp.position.set(...t.pos);
     scene.add(pl, sp);
     teilePlatten.push(pl);
@@ -466,6 +467,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   vglText.visible = false;
   const vglPlatte = alsSchild(new Sprite(new SpriteMaterial({ color: 0x05080e, transparent: true, opacity: 0.8, depthTest: false, depthWrite: false })));
   vglPlatte.renderOrder = 9;
+  vglPlatte.userData.schild.zu = vglText;
   vglPlatte.visible = false;
   scene.add(vglPlatte, vglText);
   const vglMass = vglText.scale.clone();

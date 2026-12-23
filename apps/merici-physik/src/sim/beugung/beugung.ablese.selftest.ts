@@ -131,7 +131,7 @@ function geometrieTest(fail: Fail, w: string) {
     const f = a.fenster;
     if (!imFenster(a.mm, f) || !imFenster(a.mm + NONIUS.teil * NONIUS.teile, f) || !imFenster(a.ganz, f)) fail(w, `Öffnung ${mm} mm: Nonius oder Hauptstrich liegt nicht im Fenster ${f.von} bis ${f.bis}`);
     if (f.von < 0 || f.bis > NONIUS.skalaBis || Math.abs(f.bis - f.von - NONIUS.breite) > 1e-9) fail(w, `Öffnung ${mm} mm: Fenster ${f.von} bis ${f.bis} ungültig`);
-    if (!a.haupt.some((s) => s.art === "gross")) fail(w, `Öffnung ${mm} mm: keine Zentimeterzahl im Fenster (die Lage wäre nicht zu erkennen)`);
+    if (!a.haupt.some((s) => s.art === "gross" && s.wert <= a.mm + 1e-9)) fail(w, `Öffnung ${mm} mm: keine Zentimeterzahl links vom Nullstrich`);
     if (a.haupt.length < NONIUS.breite) fail(w, `Öffnung ${mm} mm: nur ${a.haupt.length} Hauptstriche im Fenster`);
     // Das Fenster verrät die Öffnung nicht in Zahlen: es liegt auf ganzen Millimetern
     if (Math.abs(f.von - Math.round(f.von)) > 1e-9) fail(w, `Öffnung ${mm} mm: Fenster beginnt nicht auf einem ganzen Millimeter`);

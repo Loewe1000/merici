@@ -14,10 +14,19 @@ export interface AufgabenKopfInhalt {
   inhalt: ReactNode;
 }
 
-export function AufgabenKopf({ kopf, startOffen, schliessenNr }: { kopf: AufgabenKopfInhalt; startOffen: boolean; /** neue Nummer = einmal zuklappen (nach dem ersten Bedienen) */ schliessenNr?: number }) {
+export function AufgabenKopf({ kopf, startOffen, schliessenNr, fest = false }: { kopf: AufgabenKopfInhalt; startOffen: boolean; /** neue Nummer = einmal zuklappen (nach dem ersten Bedienen) */ schliessenNr?: number; /** immer ganz offen, ohne Knopf und ohne Höhengrenze (der umgebende Bereich scrollt) */ fest?: boolean }) {
   const id = useId();
   const [offen, setOffen] = useState(startOffen);
   useEffect(() => { if (schliessenNr) setOffen(false); }, [schliessenNr]);
+  if (fest) {
+    return (
+      <section className="labor-kopf offen fest" aria-label="Aufgabe">
+        <h2 className="labor-kopf-titel">{kopf.titel}{kopf.plakette}</h2>
+        {kopf.frage && <div className="labor-kopf-frage">{kopf.frage}</div>}
+        <div className="labor-kopf-inhalt">{kopf.inhalt}</div>
+      </section>
+    );
+  }
   return (
     <section className={"labor-kopf" + (offen ? " offen" : "")} aria-label="Aufgabe">
       <h2 className="labor-kopf-titel">

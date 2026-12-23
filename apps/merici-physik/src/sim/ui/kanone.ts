@@ -1,4 +1,4 @@
-// Elektronenkanone für die 3D-Szenen (Plan: docs/physik/plan/3D-REALISMUS.md, Baustein B2).
+// Elektronenkanone für die 3D-Szenen, Baustein B2.
 // Aufbau von vorn nach hinten: Anode (Becher mit Lochscheibe, das Loch liegt am Strahlaustritt), Wehnelt-Becher mit Loch, Kathodenhülse,
 // Glühwendel. Drei dünne Zuleitungen (Anode, Wehnelt, Wendel) laufen nach unten zu einem Kugelgelenk, darunter steht der feste Stiel
 // (Draht) bis zum Quetschfuß im Hals. Die Kanone dreht sich mit dem Winkel zwischen v und B um die senkrechte Achse durch den Austritt,

@@ -1,4 +1,4 @@
-// Baukasten der Oberstufen-Simulationen (Plan: docs/physik/plan/SIMULATIONEN-OBERSTUFE.md, Teil A). Dieser Teil kennt keine Grafik und kein React:
+// Baukasten der Oberstufen-Simulationen, Teil A. Dieser Teil kennt keine Grafik und kein React:
 // Er beschreibt eine Simulation (Regler, Messspalten, Auswertungen, Ansichten) und läuft in Node (Selbsttest) wie im Browser.
 // Eine Simulation besteht aus drei Teilen:
 //   1. Physik-Kern (reine Rechnung, SI-Einheiten) und SimDef (diese Beschreibung)           → src/sim/<name>/physik.ts, def.ts
@@ -14,7 +14,7 @@ export type SimZustand = Record<string, Wert>;
 export interface ReglerDef {
   id: string;
   art: "regler" | "schalter" | "wahl";
-  /** Formelzeichen wie im Unterricht ("U_B", "I"), wird kursiv gesetzt */
+  /** Formelzeichen wie üblich ("U_B", "I"), wird kursiv gesetzt */
   symbol?: string;
   /** Name für Beschriftung und Bildschirmleser ("Anodenspannung") */
   name: string;
@@ -63,7 +63,8 @@ export interface SpaltenDef {
 
 /** Art einer Ablesung: bestimmt, welche Fehlerarten `pruefeAblesung` benennt */
 /** laenge: Lineal, Maßband; radius: Durchmesser ablesen, Radius eintragen; nonius: Messschieber; zaehler: Ordnungen zählen; perioden: am Oszilloskop über mehrere Perioden; instrument: Zeiger oder Raster (Strom, Spannung, Ladung) */
-export type AblesArt = "laenge" | "radius" | "nonius" | "zaehler" | "perioden" | "instrument" | "allgemein";
+/** digital: Ziffernanzeige (eine Ziffer daneben ist nie „weit daneben“) */
+export type AblesArt = "digital" | "laenge" | "radius" | "nonius" | "zaehler" | "perioden" | "instrument" | "allgemein";
 
 /** Sollwert einer Ablese-Spalte mit Toleranz (beide in SI wie `werte`); gehört zur Zeile, damit Prüfung und Rückmeldung ihn kennen. Der Sollwert wird dem Kind nie gezeigt. */
 export interface AbleseSoll { soll: number; tol: number }
@@ -112,16 +113,21 @@ export interface AuswertungDef {
   /** Erklärung in einem Satz, "$…$" für Formeln */
   hinweis: string;
   /** Achsen des Diagramms: Zeichen, Einheit, Umrechnung von SI zur Anzeige */
-  x: { symbol: string; /** gesetzte Form, wenn das Zeichen kein einfaches Formelzeichen ist (r^{2}, \\frac{1}{r}) */ tex?: string; einheit: string; faktor: number };
+  x: { symbol: string; /** Die Achse beginnt hier (Anzeigeeinheit) statt bei null */ min?: number; /** gesetzte Form, wenn das Zeichen kein einfaches Formelzeichen ist (r^{2}, \\frac{1}{r}) */ tex?: string; einheit: string; faktor: number };
   y: { symbol: string; tex?: string; einheit: string; faktor: number };
-  modell: "proportional" | "linear";
+  /** „proportional“ und „linear“: Ausgleichsgerade; „kurve“: Modellkurve aus `kurve` (kern/kurven.ts); „punkte“: nur die Messpunkte, ohne Gerade */
+  modell: "proportional" | "linear" | "kurve" | "punkte";
+  /** nur bei modell „kurve“: beste Kurve durch die Punkte (SI), z. B. exponentialKurve, cosQuadratKurve, resonanzKurve; null = passt nicht zu den Daten */
+  kurve?(punkte: readonly [number, number][], zeilen: readonly Zeile[]): Fit | null;
+  /** nur bei modell „kurve“: Satz unter dem Diagramm ($…$), z. B. die Gleichung der Kurve; entfällt bei `ergebnisVerbergen` */
+  kurvenText?(fit: Fit): string;
   /** Auswertungs-Wächter: Ids von Spalten oder Reglern, die in allen Zeilen der Tabelle gleich bleiben müssen (Nebengröße konstant). Wechseln sie, liefert `auswerten` eine Meldung statt eines Ergebnisses. Spalten lesen `werte`, Regler die `einstellung` der Zeile. */
   konstant?: string[];
   /** Einheit der Steigung, wenn sie sich nicht einfach aus y und x ergibt (z. B. „mm·√V“) */
   steigungEinheit?: string;
   punkte(zeilen: readonly Zeile[]): [number, number][];
-  /** Ergebnisgröße aus der Ausgleichsgeraden (Steigung in SI) oder ein Hinweis, warum die Reihe nicht reicht */
-  ergebnis(fit: Fit, zeilen: readonly Zeile[]): AuswertungErgebnis | { fehler: string };
+  /** Ergebnisgröße aus der Ausgleichsgeraden (Steigung in SI) oder der Kurve, sonst ein Hinweis, warum die Reihe nicht reicht. Entfällt nur bei modell „punkte“ */
+  ergebnis?(fit: Fit, zeilen: readonly Zeile[]): AuswertungErgebnis | { fehler: string };
 }
 
 /** Zeitverlauf einer Simulation mit Uhr (kern/uhr.ts): fester Schritt, Zeitdehnung, Dauer eines Durchlaufs */
@@ -146,6 +152,8 @@ export interface SimDef {
   regler: ReglerDef[];
   spalten: SpaltenDef[];
   ansichten: AnsichtDef[];
+  /** Eigene Kamera-Knöpfe je Versuch oder Zustand (ersetzen `ansichten`, das alle Ansichten des Startzustands nennt). Die Szene liefert die Lagen dazu über `Buehne.setzePosen` */
+  ansichtenFuer?(z: SimZustand): AnsichtDef[];
   /** Name einer Ansicht je Versuch, wenn er vom Standardnamen in `ansichten` abweicht (Induktion: „Seitenblick“ beim Thomson-Ring); undefined = Standardname */
   ansichtName?(z: SimZustand, id: string): string | undefined;
   /** false: In diesem Versuch gibt es keine Messtabelle; „Messwert übernehmen“ und Tabelle entfallen (Standard true) */

@@ -7,12 +7,41 @@
 import { bookGradeOf } from "@schule/kern/src/shared/grades";
 import { istErklaer, type KursDef, type KursKapitel, type KursLevel, type KursSchritt } from "./kern/kurs";
 import * as fadenstrahl from "./fadenstrahl/kurs";
+import * as ablenkroehre from "./ablenkroehre/kurs";
+import * as wienfilter from "./wienfilter/kurs";
 import * as interferenz from "./interferenz/kurs";
 import * as beugung from "./beugung/kurs";
 import * as schwingkreis from "./schwingkreis/kurs";
 import * as rc from "./rc/kurs";
 import * as kondensator from "./kondensator/kurs";
 import * as induktion from "./induktion/kurs";
+import * as fotoeffekt from "./fotoeffekt/kurs";
+import * as spektrometer from "./spektrometer/kurs";
+import * as potenzialtopf from "./potenzialtopf/kurs";
+import * as franckhertz from "./franckhertz/kurs";
+import * as einzelobjekte from "./einzelobjekte/kurs";
+import * as spulenfeld from "./spulenfeld/kurs";
+import * as stromwaage from "./stromwaage/kurs";
+
+import * as halleffekt from "./halleffekt/kurs";
+import * as stehendewellen from "./stehendewellen/kurs";
+
+import * as michelson from "./michelson/kurs";
+import * as roentgen from "./roentgen/kurs";
+
+import * as radioaktivitaet from "./radioaktivitaet/kurs";
+import * as pendel from "./pendel/kurs";
+import * as polarisation from "./polarisation/kurs";
+import * as coulomb from "./coulomb/kurs";
+
+import * as fahrbahn from "./fahrbahn/kurs";
+import * as kreis from "./kreis/kurs";
+
+import * as machzehnder from "./machzehnder/kurs";
+
+import * as fall from "./fall/kurs";
+
+import * as akustik from "./akustik/kurs";
 
 export interface KursEintrag {
   /** Adresse: #/kurs/<id> */
@@ -22,8 +51,13 @@ export interface KursEintrag {
   titel: string;
   beschreibung: string;
   kapitel: KursKapitel[];
-  /** Jahrgang (12 oder 13); 12 und 13 bilden im Aufgaben-Katalog ein Buch („Klasse 12/13“, bookGradeOf) */
+  /** Leitfrage des Kurses und ihre Antwort (aus KursDef) */
+  leitfrage?: string;
+  antwort?: string;
+  /** Jahrgang (11, 12 oder 13); 12 und 13 bilden im Aufgaben-Katalog ein Buch („Klasse 12/13“, bookGradeOf) */
   jahrgang: number;
+  /** Themengebiet: Zwischenüberschrift in den Kurslisten; Kurse eines Gebiets stehen im Register hintereinander */
+  gebiet: string;
   /** Thema: Kapitel-ID im Aufgaben-Katalog (z. B. „phy12-magfeld“); ohne: noch kein passendes Kapitel */
   thema?: string;
   /** true: noch kein `KURS` in der Datei (Level aus *_LEVEL oder gar keine) */
@@ -33,23 +67,50 @@ export interface KursEintrag {
 const istLevelListe = (v: unknown): v is KursLevel[] => Array.isArray(v) && v.length > 0 && v.every((l) => l && typeof l === "object" && "musterloesung" in l && "ziel" in l);
 
 /** Eintrag aus dem Modul <sim>/kurs.ts */
-function kurs(id: string, sim: string, titel: string, modul: object, ordnung: { jahrgang: number; thema?: string }): KursEintrag {
+function kurs(id: string, sim: string, titel: string, modul: object, ordnung: { jahrgang: number; gebiet: string; thema?: string }): KursEintrag {
   const m = modul as Record<string, unknown>;
   const def = m.KURS as KursDef | undefined;
-  if (def && Array.isArray(def.kapitel)) return { id, sim, titel, beschreibung: def.beschreibung ?? "", kapitel: def.kapitel, ...ordnung, platzhalter: false };
+  if (def && Array.isArray(def.kapitel)) return { id, sim, titel, beschreibung: def.beschreibung ?? "", kapitel: def.kapitel, ...(def.leitfrage ? { leitfrage: def.leitfrage } : {}), ...(def.antwort ? { antwort: def.antwort } : {}), ...ordnung, platzhalter: false };
   const level = Object.entries(m).filter(([n, v]) => n.endsWith("_LEVEL") && istLevelListe(v)).flatMap(([, v]) => v as KursLevel[]);
   const kapitel: KursKapitel[] = level.length ? [{ id: `${id}-erste-level`, titel: "Erste Level", lernziel: "Du probierst die Simulation aus und löst die ersten Aufgaben.", level }] : [];
   return { id, sim, titel, beschreibung: level.length ? "Die ersten Level. Der ganze Kurs folgt." : "", kapitel, ...ordnung, platzhalter: true };
 }
 
+// Reihenfolge = Reihenfolge im Unterricht und in den Kurslisten: nach Jahrgang, darin nach Themengebiet. Ids bleiben (Fortschritt, Freigaben).
+const BEWEGUNG = "Bewegung und Kraft", SCHALL = "Schall", EFELD = "Elektrisches Feld", MAGNET = "Magnetfeld und Induktion";
+const SCHWINGUNG = "Schwingungen", WELLE = "Wellen", QUANTEN = "Quantenobjekte", ATOM = "Atom und Kern";
+
 export const KURSE: KursEintrag[] = [
-  kurs("fadenstrahl", "fadenstrahlrohr", "Fadenstrahlrohr: Elektronen im Magnetfeld", fadenstrahl, { jahrgang: 12, thema: "phy12-magfeld" }),
-  kurs("interferenz", "interferenz", "Doppelspalt und Gitter: Licht als Welle", interferenz, { jahrgang: 12 }),
-  kurs("beugung", "elektronenbeugung", "Elektronenbeugung: Elektronen als Welle", beugung, { jahrgang: 13 }),
-  kurs("schwingkreis", "schwingkreis", "Schwingkreis: Strom und Spannung schwingen", schwingkreis, { jahrgang: 12 }),
-  kurs("rc", "rc-kreis", "Laden und Entladen eines Kondensators", rc, { jahrgang: 12, thema: "phy12-elfeld" }),
-  kurs("kondensator", "kondensator", "Plattenkondensator", kondensator, { jahrgang: 12, thema: "phy12-elfeld" }),
-  kurs("induktion", "induktion", "Induktion: Spannung durch Magnetfeld", induktion, { jahrgang: 12, thema: "phy12-induktion" }),
+  kurs("fahrbahn", "fahrbahn", "Fahrbahn: Bewegungen", fahrbahn, { jahrgang: 11, gebiet: BEWEGUNG, thema: "phy11-1" }),
+  kurs("fahrbahnkraft", "fahrbahn", "Fahrbahn: Kraft und Energie", { KURS: fahrbahn.KURS_KRAFT }, { jahrgang: 11, gebiet: BEWEGUNG, thema: "phy11-2" }),
+  kurs("fall", "fall", "Fall und Wurf", fall, { jahrgang: 11, gebiet: BEWEGUNG, thema: "phy11-1" }),
+  kurs("kreis", "kreis", "Kreisbewegung", kreis, { jahrgang: 11, gebiet: BEWEGUNG, thema: "phy11-1" }),
+  kurs("akustik", "akustik", "Schall messen", akustik, { jahrgang: 11, gebiet: SCHALL }),
+  kurs("coulomb", "coulomb", "Coulomb-Kraft", coulomb, { jahrgang: 12, gebiet: EFELD, thema: "phy12-elfeld" }),
+  kurs("kondensator", "kondensator", "Plattenkondensator", kondensator, { jahrgang: 12, gebiet: EFELD, thema: "phy12-elfeld" }),
+  kurs("rc", "rc-kreis", "Kondensator laden und entladen", rc, { jahrgang: 12, gebiet: EFELD, thema: "phy12-elfeld" }),
+  kurs("ablenkroehre", "ablenkroehre", "Elektronen im elektrischen Feld", ablenkroehre, { jahrgang: 12, gebiet: EFELD, thema: "phy12-elfeld" }),
+  kurs("stromwaage", "stromwaage", "Kraft auf Leiter im Magnetfeld", stromwaage, { jahrgang: 12, gebiet: MAGNET, thema: "phy12-magfeld" }),
+  kurs("spulenfeld", "spulenfeld", "Magnetfelder von Spulen", spulenfeld, { jahrgang: 12, gebiet: MAGNET, thema: "phy12-magfeld" }),
+  kurs("fadenstrahl", "fadenstrahlrohr", "Elektronen im Magnetfeld", fadenstrahl, { jahrgang: 12, gebiet: MAGNET, thema: "phy12-magfeld" }),
+  kurs("wienfilter", "wienfilter", "Wien-Filter und Massenspektrometer", wienfilter, { jahrgang: 12, gebiet: MAGNET, thema: "phy12-magfeld" }),
+  kurs("halleffekt", "halleffekt", "Hall-Effekt", halleffekt, { jahrgang: 12, gebiet: MAGNET, thema: "phy12-magfeld" }),
+  kurs("induktion", "induktion", "Induktion", induktion, { jahrgang: 12, gebiet: MAGNET, thema: "phy12-induktion" }),
+  kurs("pendel", "pendel", "Schwingungen und Resonanz", pendel, { jahrgang: 12, gebiet: SCHWINGUNG }),
+  kurs("schwingkreis", "schwingkreis", "Schwingkreis", schwingkreis, { jahrgang: 12, gebiet: SCHWINGUNG }),
+  kurs("stehendewellen", "stehendewellen", "Stehende Wellen", stehendewellen, { jahrgang: 12, gebiet: WELLE }),
+  kurs("interferenz", "interferenz", "Doppelspalt und Gitter", interferenz, { jahrgang: 12, gebiet: WELLE }),
+  kurs("michelson", "michelson", "Michelson-Interferometer", michelson, { jahrgang: 12, gebiet: WELLE }),
+  kurs("polarisation", "polarisation", "Polarisation", polarisation, { jahrgang: 12, gebiet: WELLE }),
+  kurs("fotoeffekt", "fotoeffekt", "Fotoeffekt", fotoeffekt, { jahrgang: 13, gebiet: QUANTEN }),
+  kurs("einzelobjekte", "einzelobjekte", "Einzelne Photonen und Elektronen", einzelobjekte, { jahrgang: 13, gebiet: QUANTEN }),
+  kurs("beugung", "elektronenbeugung", "Elektronenbeugung", beugung, { jahrgang: 13, gebiet: QUANTEN }),
+  kurs("machzehnder", "machzehnder", "Mach-Zehnder-Interferometer", machzehnder, { jahrgang: 13, gebiet: QUANTEN }),
+  kurs("spektrometer", "spektrometer", "Linienspektren", spektrometer, { jahrgang: 13, gebiet: ATOM }),
+  kurs("franckhertz", "franck-hertz", "Franck-Hertz-Versuch", franckhertz, { jahrgang: 13, gebiet: ATOM }),
+  kurs("potenzialtopf", "potenzialtopf", "Potenzialtopf", potenzialtopf, { jahrgang: 13, gebiet: ATOM }),
+  kurs("roentgen", "roentgen", "Röntgenstrahlung", roentgen, { jahrgang: 13, gebiet: ATOM }),
+  kurs("radioaktivitaet", "radioaktivitaet", "Radioaktivität", radioaktivitaet, { jahrgang: 13, gebiet: ATOM }),
 ];
 
 /** Kurse eines Jahrgangs des Katalogs (12 und 13 zusammen); ohne Angabe (null) alle */

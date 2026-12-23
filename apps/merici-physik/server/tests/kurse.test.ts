@@ -67,7 +67,7 @@ function world(cfg: Partial<typeof config> = {}) {
 interface Progress { taskId: string; version: number; completed: boolean; completedAt: string | null; attempts: number; bestSteps: number | null; hintLevelMax: number; conceptOk: boolean | null; conceptAnswer: number | null }
 interface Standing { progress: Progress[]; access: { mode: string; openBy?: string; releasedTaskIds: string[]; unlockedTaskIds: string[]; visibleCourseIds: string[]; visibleChapterIds: string[]; openLabCourseIds: string[]; locked: Record<string, string> } }
 
-test("Katalog: Kurs = Welt, alle Level Pflicht, Level- und Kapitel-IDs eindeutig, Verständnisfrage wird zur Prüffrage", () => {
+test("Katalog: Kurs = Welt, Zusatz-Level sind keine Pflicht, Level- und Kapitel-IDs eindeutig, Verständnisfrage wird zur Prüffrage", () => {
   assert.equal(new Set(kursKatalog.levels.map((l) => l.id)).size, kursKatalog.levels.length);
   assert.equal(new Set(kursKatalog.chapters.map((c) => c.id)).size, kursKatalog.chapters.length);
   assert.equal(kursKatalog.levels.length, KURSE.reduce((n, k) => n + k.kapitel.reduce((m, c) => m + c.level.length, 0), 0));
@@ -75,7 +75,8 @@ test("Katalog: Kurs = Welt, alle Level Pflicht, Level- und Kapitel-IDs eindeutig
   assert.equal(kursKatalog.courseOfChapter(chapter), kurs.id);
   assert.equal(kursKatalog.worldOfChapter(chapter), kurs.id);
   assert.equal(kursKatalog.worldTitle(kurs.id), kurs.titel);
-  assert.ok(kursKatalog.levels.every((l) => kursKatalog.isPflicht(l)));
+  const zusatz = new Set(KURSE.flatMap((k) => k.kapitel.flatMap((kap) => kap.level.filter((l) => l.zusatz && kap.level.some((x) => !x.zusatz)).map((l) => l.id))));
+  assert.ok(kursKatalog.levels.every((l) => kursKatalog.isPflicht(l) === !zusatz.has(l.id)));
   const mitFrage = kursKatalog.levels.find((l) => l.check)!;
   assert.equal(mitFrage.check!.options.some((o) => o.id === mitFrage.check!.correct), true);
 });
@@ -287,7 +288,7 @@ test("Lernstand der Lehrkraft über den Physik-Katalog: Matrix, Zelle gelöst/h�
   assert.equal(m.world, kurs.id);
   assert.equal(m.title, kurs.titel);
   assert.deepEqual(m.chapters.map((c) => c.id), kurs.kapitel.map((c) => c.id));
-  assert.ok(m.chapters[0]!.tasks.every((t) => t.pflicht));
+  assert.ok(m.chapters[0]!.tasks.every((t) => t.pflicht === kursKatalog.isPflicht(kursKatalog.levels.find((l) => l.id === t.id)!)));
   assert.ok(m.worlds.some((x) => x.id === kurs.id));
   const anna = m.students.find((x) => x.id === w.ids.s)!;
   assert.equal(anna.solved, 1);

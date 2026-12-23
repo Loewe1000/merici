@@ -48,6 +48,8 @@ export const K = {
   /** Entladegeschwindigkeit des Elektroskops bei voller Intensität (1/s) */
   entladeRate: 0.12,
   ablese: 0.02,
+  /** So weit über der Grenzspannung (V) wird eine Ablesung noch angenommen: Dass der Strom null ist, sieht man, wie weit man darüber ist, nicht */
+  ueberdreht: 0.08,
 } as const;
 
 export type FotoZustand = {
@@ -69,9 +71,11 @@ export type FotoZustand = {
   led: number;
   Ul: number;
   ablesefehler: boolean;
+  /** 0: Messwerte werden eingetragen; 1: Spannung am Messgerät ablesen (keine Zahlen an Reglern, keine Kennlinien) */
+  ablesen: number;
 };
 
-export const START: FotoZustand = { versuch: 1, negativ: true, glas: false, lampe: 2, I: 100, filter: 3, kathode: 0, Uc: 0, led: 0, Ul: 0, ablesefehler: false };
+export const START: FotoZustand = { versuch: 1, negativ: true, glas: false, lampe: 2, I: 100, filter: 3, kathode: 0, Uc: 0, led: 0, Ul: 0, ablesefehler: false, ablesen: 0 };
 
 const grenze = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const raster = (v: number, s: number) => Number((Math.round(v / s) * s).toFixed(6));
@@ -91,6 +95,7 @@ export function normalisiere(z: Partial<Record<string, number | boolean>>): Foto
     led: Math.round(grenze(zahl(z.led, START.led), 0, K.leds.length - 1)),
     Ul: raster(grenze(zahl(z.Ul, START.Ul), 0, 3.5), 0.01),
     ablesefehler: schalter(z.ablesefehler, START.ablesefehler),
+    ablesen: Math.round(grenze(zahl(z.ablesen, START.ablesen), 0, 1)),
   };
 }
 
@@ -143,6 +148,8 @@ export const ledSpannung = (z: FotoZustand): number => Math.min(z.Ul, ledBegrenz
 export const ledBegrenzt = (z: FotoZustand): boolean => z.versuch === 2 && z.Ul > ledBegrenzSpannung(z) + 1e-9;
 /** Die LED leuchtet sichtbar (Strom ab 0,1 mA) */
 export const ledLeuchtet = (z: FotoZustand): boolean => ledStrom(z) >= K.iLed * 0.9;
+/** Die LED leuchtet gerade eben: Strom nahe 0,1 mA (nur dann zählt eine Messung der Einsatzspannung) */
+export const ledGerade = (z: FotoZustand): boolean => ledStrom(z) >= K.iLed * 0.7 && ledStrom(z) <= K.iLed * 1.4;
 
 // ---------------------------------------------------------------------------
 // Hallwachs-Versuch
@@ -158,11 +165,16 @@ export const entladeRate = (z: FotoZustand): number => (entlaedt(z) ? (K.entlade
 export const stromNull = (z: FotoZustand): boolean => stromAblesen(fotostrom(z)) === 0;
 
 const streu = (x: number): number => { const t = Math.sin(x * 12.9898 + 78.233) * 43758.5453; return (t - Math.floor(t)) * 2 - 1; };
-/** abgelesene Spannung in V (auf 0,01 V; mit Ablesefehler bis ±0,02 V) */
+/** abgelesene Spannung in V (auf 0,01 V). Der Ablesefehler (bis ±0,02 V) hängt nur vom Aufbau ab (LED bzw. Filter und Kathode), nicht von der
+ *  eingestellten Spannung: So folgt die Anzeige dem Regler und läuft nie rückwärts, die Messpunkte streuen trotzdem. */
 export function spannungAblesen(z: FotoZustand): number {
-  const roh = z.versuch === 2 ? ledSpannung(z) : z.Uc;
-  const fehler = z.ablesefehler ? streu(roh * 31.7 + z.filter + z.led) * K.ablese : 0;
-  return Number(raster(roh + fehler, 0.01).toFixed(2));
+  const led = z.versuch === 2;
+  const roh = led ? ledSpannung(z) : z.Uc;
+  // bei ausgeschalteter Quelle zeigt die LED-Messung null
+  if (!z.ablesefehler || (led && roh === 0)) return Number(raster(roh, 0.01).toFixed(2));
+  const fehler = raster(streu(led ? 101 + z.led : 1 + z.filter + 10 * z.kathode) * K.ablese, 0.01);
+  const u = raster(raster(roh, 0.01) + fehler, 0.01);
+  return Number((led ? Math.max(0, u) : u).toFixed(2));
 }
 
 export function kennzahlen(z: FotoZustand): Record<string, number | string | boolean> {
@@ -180,6 +192,15 @@ export function kennzahlen(z: FotoZustand): Record<string, number | string | boo
     entlaedt: entlaedt(z),
     einsatz: z.versuch === 2 ? einsatzspannung(z) : 0,
     ledLeuchtet: z.versuch === 2 && ledLeuchtet(z),
+    led: z.led,
+    ledGerade: z.versuch === 2 && ledGerade(z),
+    /** deutlich über der Einsatzspannung: mindestens 5 mA */
+    ledHell: z.versuch === 2 && ledStrom(z) >= 5,
+    /** Fotozelle mit höchstens halber Helligkeit */
+    gedimmt: z.versuch === 1 && z.I <= 50,
+    filter: z.filter,
+    /** Hallwachs-Versuch mit höchstens 30 % Helligkeit */
+    schwach: z.versuch === 0 && z.I <= 30,
   };
 }
 

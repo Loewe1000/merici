@@ -1,4 +1,4 @@
-// Glas für die 3D-Szenen (Plan: docs/physik/plan/3D-REALISMUS.md, Baustein B1).
+// Glas für die 3D-Szenen, Baustein B1.
 // 1. Kolben, Hals und Pumpspitze als Drehkörper (Lathe) aus einem Profil: Das Profil ist ein Parameter, Fadenstrahlrohr, Elektronenbeugung
 //    und Franck-Hertz bauen daraus ihre Röhren.
 // 2. Material: MeshBasicMaterial mit Randaufhellung (Fresnel) über onBeforeCompile: Deckkraft = Grund + Rand · (1 − |n·v|)³.
