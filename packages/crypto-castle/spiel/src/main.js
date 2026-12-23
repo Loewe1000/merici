@@ -43,6 +43,7 @@ import { oeffneFeld } from './game/lehrkraftfeld.js';
 import { createWahl } from './game/wahl.js';
 import { RAD } from './raum/hof_regeln.js';
 import { createTippblick } from './game/tippblick.js';
+import * as messen from './game/messen.js';
 
 const $ = id => document.getElementById(id);
 const S = createSchirm({ pause: () => mode === 'menu' || mode === 'modal' });
@@ -87,7 +88,7 @@ await loadFonts();
 await loadModels(MODEL_LIST, (d, n) => progress('Steine werden herbeigeschafft …', 0.6 * d / n));
 
 let laeuft = false; // die Burg steht, ab jetzt darf gespeichert werden
-let renderer; try { renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); } catch (e) { meldeAusfall(); throw e; }
+messen.lausche(); let renderer; try { renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); } catch (e) { meldeAusfall(); throw e; }
 wacheKontext(renderer, { sichern: () => { if (!laeuft) return; if (mode !== 'menu') rememberPos(); save(); } });
 renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pr)); renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = Q.shadow > 0; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; // Schatten nur neu berechnen, wenn sich etwas bewegt
@@ -421,7 +422,7 @@ function loop() { if (kontext.weg) return; requestAnimationFrame(loop); const ra
 progress('Der Mond geht auf …', 0.95); await breath(); P.eyePos(camera.position, 0);
 if (Q.name === 'niedrig') scene.traverse(o => { const m = o.material; if (m && m.isShaderMaterial && m.toneMapped !== false && !m.fragmentShader.includes('colorspace_fragment')) { m.fragmentShader = m.fragmentShader.replace(/}\s*$/, '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'); m.needsUpdate = true; } }); // ohne Nachbearbeitung müssen eigene Shader selbst umrechnen
 E.update(0, 0); await post.warm(k => progress('Der Mond geht auf …', 0.95 + 0.05 * k)); // alle Räume einmal zeichnen, sonst ruckelt es beim ersten Betreten
-frame(0.016, 0, true); laeuft = true; if (state.flags.begun) save(); $('loading').remove(); if (R && R.hud && !R.hud.isConnected) $('zeile').append(R.hud); if (fertig() && !state.flags.ended) story.schluss(); loop();
+frame(0.016, 0, true); laeuft = true; if (state.flags.begun) save(); $('loading').remove(); messen.zeige({ renderer, stufe: Q.name, zone: () => strandAt(P.x, P.y, P.z) || zone }); if (R && R.hud && !R.hud.isConnected) $('zeile').append(R.hud); if (fertig() && !state.flags.ended) story.schluss(); loop();
 for (const id of nachgeholt) story.onSolve(id); // Kolks Satz dazu kommt nach dem Laden
 if (first) suggest(renderer).then(r => { keep('cryptocastle3d-quality', r.name); if (r.name !== Q.name) toast(r.text); });
 
