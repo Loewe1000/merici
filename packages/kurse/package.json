@@ -1,7 +1,7 @@
 {
   "name": "@schule/kurse",
   "private": true,
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "version": "0.1.0",
   "type": "module",
   "description": "Programmierkurse (Merici Informatik) als Aktivität der Schulplattform: Engine, Welten, Editoren, Kurs-API, Freigaben und Hausaufgaben, Kurs-Lernstand. Meldet sich über registerActivity im Kern an",

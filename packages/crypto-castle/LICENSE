@@ -1,0 +1,16 @@
+Crypto-Castle
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)
+https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.de
+
+Dieses Spiel ist eine Bearbeitung des Escape-Rooms „The Mystery of Crypto-Castle“ von Tobias Fuchs und Dr. Wolfgang Pfeffer
+(CC BY-NC-SA). Geschichte, Figuren und Rätselideen stammen von dort. Geändert: als begehbare 3D-Welt neu gebaut, Rätsel ergänzt und
+umgestellt, Texte neu geschrieben, Arbeitsblätter zu Fundstücken gemacht.
+
+Bearbeitung: Merici contributors. Der ganze Ordner packages/crypto-castle (Code, Texte, eigene Modelle, Fundstücke, Lösungen) steht
+unter CC BY-NC-SA 4.0. Die Lizenz von Merici (PolyForm Noncommercial) und die zusätzliche Erlaubnis für den Betrieb im Auftrag von
+Schulen gelten hier nicht, weil sie über Werke anderer Urheber nicht bestimmen können.
+
+Ausgenommen sind fremde Teile mit eigener Lizenz:
+- three.js (MIT), spiel/vendor/three/LICENSE
+- Schriften (SIL Open Font License 1.1) in spiel/vendor/schriften/ und werkstatt/fund/ttf/, Lizenztexte in spiel/vendor/schriften/lizenzen/
+- Modelle aus dem KayKit Dungeon Pack und dem Kenney Castle Kit (CC0 1.0), spiel/assets/*/LIZENZ.txt

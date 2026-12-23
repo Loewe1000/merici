@@ -325,12 +325,14 @@ test("Chat-Abbruch: Anbieteraufruf stoppt, Sperre sofort gelöst, nur die Eingab
   const w = await chatWorld();
   const seen = slowProvider();
   const controller = new AbortController();
-  const started = Date.now();
   const pending = workshopChat(w.db, "geheim", w.users.autor, { messages: [{ role: "user", content: "Mach eine Übung" }] }, controller.signal);
-  await delay(200);
+  // erst abbrechen, wenn die Anfrage beim Anbieter ist: Auf langsamen Rechnern dauert die Vorbereitung länger als jede feste Wartezeit
+  for (let i = 0; i < 200 && !seen.length; i++) await delay(25);
+  assert.equal(seen.length, 1, "Anfrage beim Anbieter angekommen");
+  const abgebrochen = Date.now();
   controller.abort();
   await assert.rejects(pending, (e) => e instanceof RequestAborted);
-  assert.ok(Date.now() - started < 3000, "kein Warten auf die Antwort des Anbieters");
+  assert.ok(Date.now() - abgebrochen < 3000, "kein Warten auf die Antwort des Anbieters");
   const booked = get<{ t: number }>(w.db, "SELECT SUM(tokens) AS t FROM ai_usage WHERE user_id = ?", w.users.autor.id)!.t;
   const est = (v: unknown) => Math.ceil(JSON.stringify(v).length / 4);
   assert.equal(booked, est(seen[0].messages) + est(seen[0].tools));

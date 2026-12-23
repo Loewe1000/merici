@@ -1,8 +1,8 @@
 // Lehrkraft-Seite „Aufgaben › Kurse“: Welten (nach Bereich) → Kapitel → Level. Zeigt je Ebene, was die gewählte Klasse
 // schon sehen darf (Freigaben), und gibt frei / nimmt zurück – für den ganzen Kurs, ein Kapitel oder einzelne Level, für die
 // Klasse oder einzelne Kinder – oder stellt daraus eine Hausaufgabe. Ohne vorgewählte Klasse fragt der Dialog beim Freigeben.
-import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Check, ChevronDown, ChevronLeft, CircleDashed, ClipboardCheck, Info, Lock, LockOpen, Play, Undo2, X } from "lucide-react";
+import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Check, ChevronDown, ChevronLeft, CircleDashed, ClipboardCheck, Info, ListChecks, Lock, LockOpen, Play, Undo2, X } from "lucide-react";
 import type { ClassInfo } from "@app/src/shared/api-types";
 import { releasedByRows, type ClassCourseReleases } from "../../shared/course-teacher";
 import { errorMessage } from "@app/src/api";
@@ -22,6 +22,8 @@ import { EntwurfBadge, EntwurfLeiste } from "@schule/kern/src/ui/EntwurfUi";
 import { CourseReleaseDialog, type ReleaseTarget } from "./CourseReleaseDialog";
 import { CourseHomeworkDialog, type HomeworkLevel, type HomeworkSource } from "./CourseHomeworkDialog";
 import "./teacher-course.css";
+
+const ThemenFenster = lazy(() => import("../burg/ThemenFenster"));
 
 const levelsText = (n: number) => `${n} Level`;
 /** „88 Pflicht · 33 Kür (freiwillig)“ */
@@ -113,6 +115,7 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [release, setRelease] = useState<ReleaseTarget | null>(null);
   const [homework, setHomework] = useState<HomeworkSource | null>(null);
+  const [burgThemen, setBurgThemen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
     if (!notice) return;
@@ -206,6 +209,7 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
   const afterDone = (cid: string, message: string) => {
     setRelease(null);
     setHomework(null);
+    setBurgThemen(false);
     setSelected(new Set());
     setNotice(message);
     if (cid !== classId) choosePreset(cid); else setTick((n) => n + 1);
@@ -323,7 +327,7 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
             {world.tagline && <p className="muted tc-desc">{world.tagline}</p>}
             <p className="tc-meta">{world.thema ? `${world.thema} · ` : ""}{chaptersText(world.chapters.length)} · {levelsText(world.taskIds.length)}{countsText(world.taskIds.length, world.pflicht)}</p>
             {standTags(world.taskIds, worldStand(world), world.playable, true)}
-            {actions(world.title, world.release, world.taskIds, () => ({ all: allOf(world.taskIds), suggestion: world.title, pflichtFirst: true }), "Kurs freigeben …", tryLink(world, "kopf"), true)}
+            {actions(world.title, world.release, world.taskIds, () => ({ all: allOf(world.taskIds), suggestion: world.title, pflichtFirst: true }), "Kurs freigeben …", <>{tryLink(world, "kopf")}{world.id === "burg" && <button type="button" className="button small secondary tc-act" onClick={() => setBurgThemen(true)}><ListChecks size={18} aria-hidden="true" /><span className="tc-act-text">Themen …</span></button>}</>, true)}
             {classId && rel?.labCourses?.includes(world.id) && (
               <p className="tc-labor"><LaborSchalter classId={classId} courseId={world.id} courseTitle={world.title} on={!!rel.labs?.includes(world.id)} openForAll={!!(rel.openByDefault || rel.demo)}
                 onChanged={(result, message) => { setRelData((old) => (old && old.classId === classId ? { classId, data: { ...old.data, labCourses: result.labCourses, labs: result.labs } } : old)); setNotice(message); }}
@@ -475,6 +479,7 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
 
       {release && <CourseReleaseDialog target={release} classes={assignable} classId={classId} students={rel ? rel.students.map((kid) => ({ id: kid.id, name: kid.name, hasLoggedIn: true })) : null} onClose={() => setRelease(null)} onDone={afterDone} />}
       {homework && <CourseHomeworkDialog source={homework} classes={assignable} classId={classId} onClose={() => setHomework(null)} onDone={afterDone} />}
+      {burgThemen && <Suspense fallback={null}><ThemenFenster classes={assignable} classId={classId} onClose={() => setBurgThemen(false)} onDone={afterDone} /></Suspense>}
     </main>
   );
 }

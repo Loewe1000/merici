@@ -1,0 +1,12 @@
+// node packages/crypto-castle/werkstatt/fund/pruefe.mjs : Rechnet die Ergebnisse der Fundstücke nach und prüft, ob der Fragesatz auf dem Pergament wortgleich in SCHRITTE_ steht.
+import { readFileSync } from 'node:fs';
+const hier = new URL('./', import.meta.url), lies = p => readFileSync(new URL(p, hier), 'utf8'), glatt = t => t.replace(/ \\ |~|\s+/g, ' ').trim(); let faul = 0; const soll = (n, ist, s) => { const ok = JSON.stringify(ist) === JSON.stringify(s); if (!ok) faul++; console.log(ok ? 'ok    ' : 'FEHLT ', n, ok ? '' : `ist ${JSON.stringify(ist)}, soll ${JSON.stringify(s)}`); };
+const bild = [...lies('F1.typ').match(/#let bild = \((.*?)\)/s)[1].matchAll(/"([.#]+)"/g)].map(m => m[1]), laeufe = z => { const r = []; let v = '.', n = 0; for (const c of z) c === v ? n++ : (r.push(n), v = c, n = 1); return [...r, n]; };
+soll('F1 Bit', bild.reduce((s, z) => s + Math.min(16, 5 * laeufe(z).length), 8), 112); soll('F1 Zeilen', bild.every(z => z.length === 16 && laeufe(z).reduce((a, b) => a + b) === 16), true);
+const z = [...'2315809149637'].map(Number), s = z.slice(0, 12).reduce((a, d, i) => a + d * (i % 2 ? 3 : 1), 0); soll('F2 Summe, Prüfziffer', [s, (10 - s % 10) % 10], [93, 7]);
+soll('F3 Versuche', [480 / 2, 25 * 2, (24 - 2 + 1) * 2, 120 * 2], [240, 50, 46, 240]); soll('F4', [(7 + 15) % 26, 8 * 7 * 6 * 5 * 4 * 3 * 2, Math.floor(40320 * 2 / 1440)], [22, 40320, 56]); soll('F5', [3, 4, 5, 12, 13].map(n => n * (n - 1) / 2), [3, 6, 10, 66, 78]);
+soll('F6 Summen', [...lies('saetze.typ').matchAll(/^ {2}\w+: (.*)$/gm)].map(m => [...m[1].matchAll(/\((\d), (?:"[^"]*", ){3}none\)/g)].reduce((a, b) => a + +b[1], 0)), [5, 6, 4]); soll('F6 101010', 0b101010, 42);
+const { FUND } = await import('../../spiel/src/inhalt/fund.js'); for (const f of Object.values(FUND)) { const t = lies(f.nr + '.typ'); soll(`${f.nr} Titel und Ort wie im Spiel`, [t.match(/titel: "(.*?)"/)[1], t.match(/ort: "(.*?)"/)[1]], [f.titel, f.ort]); }
+globalThis.location = { href: 'http://localhost/?k=c123456-s1234-a123-f2' }; const { SCHRITTE_RAUM } = await import('../../spiel/src/inhalt/index.js'), PULT = { F1: 'rolle', F2: 'strich', F4: 'gutachten', F5: 'gitter', F6: 'prahl' };
+for (const [nr, id] of Object.entries(PULT)) { const satz = glatt(lies(nr + '.typ').match(/#zurueck\(\[(.*?)\], ?grid/s)[1]), ist = f => glatt(`${f.text} ${f.format}`); soll(`${nr} Fragesatz auf der Karte`, ist(SCHRITTE_RAUM[id].frage), satz); }
+process.exit(faul ? 1 : 0);

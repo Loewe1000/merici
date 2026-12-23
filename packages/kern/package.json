@@ -1,7 +1,7 @@
 {
   "name": "@schule/kern",
   "private": true,
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "version": "0.1.0",
   "type": "module",
   "description": "Gemeinsamer Kern der Schul-Apps (Merici Mathe, Merici Physik, Merici Informatik): Plattform-Dateien, die in allen Apps gleich sind",

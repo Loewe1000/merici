@@ -1,7 +1,7 @@
 {
   "name": "@schule/noten",
   "private": true,
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "version": "0.0.1",
   "type": "module",
   "description": "Notensystem, Noteneingabe per Touch, Klaviatur und Klang für Merici Musik (Prototyp)",

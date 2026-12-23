@@ -27,6 +27,6 @@ export default defineConfig({
   resolve: { alias: { "@app": fileURLToPath(new URL(".", import.meta.url)).replace(/\/$/, "") } },
   server: {
     host: true, // im WLAN erreichbar, z. B. zum Testen auf dem iPad
-    proxy: { "/api": proxy, "/auth": proxy, "/sw.js": proxy }, // /sw.js: Hintergrunddienst aus dem Kern (Mitteilungen testen)
+    proxy: { "/api": proxy, "/auth": proxy, "/sw.js": proxy, "/burg": proxy }, // /burg: das Spiel Crypto-Castle (packages/kurse/server/burg-seite.ts); /sw.js: Hintergrunddienst aus dem Kern (Mitteilungen testen)
   },
 });

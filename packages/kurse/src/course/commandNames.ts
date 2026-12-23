@@ -77,7 +77,8 @@ export type NameWorld =
   | "netz"
   | "ki"
   | "kueche"
-  | "treibgut";
+  | "treibgut"
+  | "burg";
 
 /** [englischer camelCase-Name, deutscher camelCase-Name]; Python leitet beide mit snake_case ab. */
 const TABLE: Record<NameWorld, [string, string][]> = {
@@ -318,6 +319,7 @@ const TABLE: Record<NameWorld, [string, string][]> = {
     ["hobFree", "herdFrei"],
     ["durationOf", "dauer"],
   ],
+  burg: [["setDial", "stelleRad"]],
   treibgut: [
     ["grasp", "greife"],
     ["scoop", "fische"],

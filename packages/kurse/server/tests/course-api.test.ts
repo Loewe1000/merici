@@ -375,6 +375,7 @@ test("Alle Welten: die Musterlösung des ersten Levels jeder Welt besteht die Pr
   for (const universe of universes) {
     const task = TASKS.find((item) => item.universe === universe && (!item.languages || item.languages.includes("blocks")));
     if (!task) continue; // Archiv (SQL) und Automat haben keine Blöcke
+    if (universe === "burg") continue; // eigenes Spiel ohne Abgabe (course-burg-api.test.ts)
     const response = await json<any>(await solve("teacher", task));
     assert.equal(response.attempt.status, "success", `${universe}: ${task.id}`);
     solved++;

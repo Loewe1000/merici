@@ -528,6 +528,15 @@ const worldChapters: Omit<Chapter, "number">[] = [
       "Ein freies Spiel ohne Level: Deine Programme fischen Treibgut aus dem Fluss. Damit baust du die Werft aus, bekommst neue Befehle und lässt am Ende drei Schiffe vom Stapel.",
     concepts: ["Endlosschleife", "Planen", "Halbieren", "Rekursion", "Wegsuche", "Arbeitsteilung"],
   },
+  {
+    id: "welt-burg",
+    stufe: "EP",
+    universe: "burg",
+    title: "Das Geheimnis der Burg",
+    description:
+      "Du gehst selbst durch die Burg, findest Hinweise und öffnest Schlösser mit Codierung und Kryptologie. Turm, Burghof und Gruft lassen sich einzeln spielen, die Schatzhöhle ist der Abschluss.",
+    concepts: ["Binärcode", "Prüfziffer", "Transposition und Caesar", "Häufigkeitsanalyse", "Öffentliche und private Schlüssel", "Hashwert"],
+  },
 ];
 chapters.push(
   ...worldChapters.map((chapter, i) => ({

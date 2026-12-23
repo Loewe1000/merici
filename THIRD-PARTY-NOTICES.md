@@ -20,7 +20,19 @@ mitgelieferten Schriften und die wichtigsten Bibliotheken mit ihren Lizenzen. Di
 Die SIL Open Font License 1.1 erlaubt die freie Nutzung, Weitergabe und Einbettung der Schriften, solange die Schriften
 nicht für sich allein verkauft werden und die Lizenz mitgeliefert wird: <https://openfontlicense.org>.
 Die GUST Font License entspricht im Kern der LaTeX Project Public License: <https://www.gust.org.pl/projects/e-foundry/licenses>.
-Die Schriften stehen NICHT unter der MIT-Lizenz oder CC BY-SA 4.0 dieses Projekts.
+Die Schriften stehen NICHT unter den Lizenzen PolyForm Noncommercial oder CC BY-NC-SA 4.0 dieses Projekts.
+
+## Crypto-Castle
+
+Das Spiel in `packages/crypto-castle/` ist eine Bearbeitung von „The Mystery of Crypto-Castle“ (Tobias Fuchs und Dr. Wolfgang Pfeffer, CC BY-NC-SA) und steht
+unter CC BY-NC-SA 4.0. Es bringt mit:
+
+| Teil | Lizenz | Dateien |
+|---|---|---|
+| [KayKit Dungeon Pack](https://kaylousberg.com) von Kay Lousberg | CC0 1.0 | `spiel/assets/kaykit/` |
+| [Castle Kit](https://kenney.nl) von Kenney | CC0 1.0 | `spiel/assets/kenney/` |
+| [three.js](https://threejs.org) r160 | MIT | `spiel/vendor/three/` |
+| Caveat, Cinzel, Courier Prime, IM Fell English, UnifrakturMaguntia | SIL Open Font License 1.1 | `spiel/vendor/schriften/`, `werkstatt/fund/ttf/` |
 
 ## Programme
 

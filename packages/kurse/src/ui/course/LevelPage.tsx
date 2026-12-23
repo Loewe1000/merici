@@ -7,11 +7,14 @@ import { ToastProvider } from "./ds";
 import { applySubmit, useCourseData } from "./courseStore";
 import { cardIdOfTask, chapterLabel, worldMeta, isPflicht, nextLevelAfter, positionOf } from "./model";
 import { useCourseRunner } from "./useCourseRunner";
+import { istBurgBereich } from "../../burg/ids";
 import "./course.css";
 
 const TaskScreen = lazy(() => import("./TaskScreen"));
 /** Treibgut ist ein freies Spiel mit eigener Seite statt Aufgabe und Prüfung (docs/TREIBGUT.md). */
 const Treibgut = lazy(() => import("../treibgut/Treibgut"));
+/** Crypto-Castle läuft als eigene Seite; hier stehen Stand, Start und die Übersicht der Lehrkraft (packages/crypto-castle/README.md). */
+const Burg = lazy(() => import("../burg/Burg"));
 
 export default function LevelPage({ userId, taskId, lehrkraft = false }: { userId: string; taskId: string; lehrkraft?: boolean }) {
   // Stand nur beim ersten Öffnen holen; nach jeder Abgabe ergänzt ihn die Antwort des Servers.
@@ -22,6 +25,8 @@ export default function LevelPage({ userId, taskId, lehrkraft = false }: { userI
   if (!summary) return <Missing text="Dieses Level gibt es nicht." />;
   if (summary.universe === "treibgut")
     return <div className="ui-root"><ToastProvider><Suspense fallback={<Frame><Loading /></Frame>}><Treibgut lehrkraft={lehrkraft} onBack={() => navigate(href.kurse())} /></Suspense></ToastProvider></div>;
+  if (istBurgBereich(taskId))
+    return <div className="ui-root"><ToastProvider><Suspense fallback={<Frame><Loading /></Frame>}><Burg key={taskId} bereich={taskId} titel={summary.title} lehrkraft={lehrkraft} onBack={() => navigate(href.kurseKapitel("burg", "welt-burg"))} /></Suspense></ToastProvider></div>;
   return <LevelRunner key={taskId} userId={userId} taskId={taskId} />;
 }
 

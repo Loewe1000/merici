@@ -1,0 +1,6 @@
+#!/bin/zsh
+# baut alle Fundstücke: ../../spiel/fund/F1.pdf (iPad), ../../spiel/fund/F1-druck.pdf (hell), ../../spiel/fund/bild/F1.jpg und F1-druck.jpg (Zettel im Spiel und im Notizbuch) und ../../lehrkraft/loesungen.pdf.   bauen.sh [F2 F3 ...]
+set -e; cd "${0:A:h}"; [[ -f ttf/Caveat.ttf ]] || { echo "Die Schriften in ttf/ fehlen"; exit 1; }; O=(--font-path ttf --ignore-system-fonts); mkdir -p ../../spiel/fund/bild ../../lehrkraft; T=$(mktemp -d); N=($@); (( $#N )) || N=(F1 F2 F3 F4 F5 F6)
+for f in $N; do typst compile $O $f.typ ../../spiel/fund/$f.pdf; typst compile $O --input fassung=hell $f.typ ../../spiel/fund/$f-druck.pdf; pdftoppm -r 130 -jpeg -jpegopt quality=82 -singlefile ../../spiel/fund/$f.pdf ../../spiel/fund/bild/$f; pdftoppm -r 200 -jpeg -jpegopt quality=80 -singlefile ../../spiel/fund/$f-druck.pdf ../../spiel/fund/bild/$f-druck; done
+for f in F1 F2 F3 F4 F5 F6; do typst compile $O --input loesung=1 --input fassung=hell $f.typ $T/$f.pdf; [[ $(pdfinfo $T/$f.pdf | awk '/^Pages/{print $2}') == 1 && $(pdfinfo ../../spiel/fund/$f.pdf | awk '/^Pages/{print $2}') == 1 ]] || { echo "$f hat mehr als eine Seite"; exit 1; }; done
+pdfunite $T/F?.pdf ../../lehrkraft/loesungen.pdf; rm -r $T; ls -la ../../spiel/fund ../../spiel/fund/bild ../../lehrkraft

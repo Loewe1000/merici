@@ -23,6 +23,7 @@ export const WELTEN = [
   "ki",
   "kueche",
   "treibgut",
+  "burg",
 ] as const;
 export type Welt = (typeof WELTEN)[number];
 export const FREMDWELTEN = WELTEN.filter((welt) => welt !== "garten") as Exclude<
@@ -418,7 +419,7 @@ export const GartenLevelSchema = z.strictObject({
 export const WeltLevelSchema = z.strictObject({
   ...gemeinsam,
   welt: z
-    .enum(["lager", "rakete", "turtle", "pixel", "musik", "kodier", "archiv", "automat", "haus", "netz", "ki", "kueche", "treibgut"])
+    .enum(["lager", "rakete", "turtle", "pixel", "musik", "kodier", "archiv", "automat", "haus", "netz", "ki", "kueche", "treibgut", "burg"])
     .describe("Die Welt des Levels"),
   erwartet: ZielSchema.optional().describe(
     "Zusätzliche Siegbedingung über Variablen und Ausgaben (selten; die Welt hat ihre eigenen Ziele im `setup`)",

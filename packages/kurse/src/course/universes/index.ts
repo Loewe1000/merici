@@ -1,5 +1,6 @@
 import { archiv } from "./archiv.ts";
 import { automat } from "./automat.ts";
+import { burg } from "./burg.ts";
 import { haus } from "./haus.ts";
 import { ki } from "./ki.ts";
 import { kueche } from "./kueche.ts";
@@ -38,6 +39,7 @@ export const UNIVERSES: Universe[] = [
   ki,
   kueche,
   treibgut,
+  burg,
 ];
 
 export const getUniverse = (id: string | undefined): Universe | undefined =>

@@ -3,10 +3,10 @@
 // die Oberfläche braucht sie nur für Listen ohne Kurs-Anfrage (Challenge-Themen).
 // Stand 18.11.2026, noch nie live: die Kurse Smarthaus, Netzwerkzentrale, KI-Labor und im Raketenflug das Kapitel
 // „Sparsam und sicher funken“. Stand 22.12.2026, noch nie live: Nutrottos Küche.
-// Stand 23.12.2026, noch nie live: das freie Spiel Treibgut.
+// Stand 23.12.2026, noch nie live: das freie Spiel Treibgut und das Escape-Spiel Crypto-Castle.
 import type { CourseDraftFlags } from "@schule/kern/src/shared/entwurf";
 
 export const KURS_ENTWURF: CourseDraftFlags = {
-  courses: new Set(["haus", "netz", "ki", "kueche", "treibgut"]),
+  courses: new Set(["haus", "netz", "ki", "kueche", "treibgut", "burg"]),
   chapters: new Set(["welt-rakete-sicher"]),
 };

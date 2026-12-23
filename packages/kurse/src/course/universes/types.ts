@@ -22,7 +22,8 @@ export type UniverseId =
   | "kueche"
   | "netz"
   | "ki"
-  | "treibgut";
+  | "treibgut"
+  | "burg";
 
 export interface UniverseParam {
   /** Short German label shown in tooltips. */
