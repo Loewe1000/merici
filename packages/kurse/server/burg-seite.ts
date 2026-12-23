@@ -58,14 +58,14 @@ export function burgSeite({ isProduction }: { isProduction: boolean }) {
       if (endung !== "html" && endung !== "pdf") return c.text("Nicht gefunden.", 404, { "Cache-Control": "no-store" });
       return c.body(null, 302, { Location: `${"../".repeat(datei.split("/").length)}${neu}/${datei}${new URL(c.req.url).search}`, "Cache-Control": "no-store" });
     }
-    const roh = () => fs.promises.readFile(path.join(SPIEL, datei));
+    const leseDatei = () => fs.promises.readFile(path.join(SPIEL, datei));
     const kopf: Record<string, string> = { "Content-Type": typ, "Cache-Control": isProduction && endung !== "html" ? "public, max-age=31536000, immutable" : "no-cache" };
-    if (endung === "html") { const html = await roh(); return c.body(new Uint8Array(html), 200, { ...kopf, "Content-Security-Policy": burgCsp(html.toString("utf8")) }); }
-    if (!isProduction || !PACKBAR.has(endung)) return c.body(new Uint8Array(await roh()), 200, kopf);
+    if (endung === "html") { const html = await leseDatei(); return c.body(new Uint8Array(html), 200, { ...kopf, "Content-Security-Policy": burgCsp(html.toString("utf8")) }); }
+    if (!isProduction || !PACKBAR.has(endung)) return c.body(new Uint8Array(await leseDatei()), 200, kopf);
     kopf.Vary = "Accept-Encoding";
-    if (!acceptsGzip(c.req.header("Accept-Encoding"))) return c.body(new Uint8Array(await roh()), 200, kopf);
+    if (!acceptsGzip(c.req.header("Accept-Encoding"))) return c.body(new Uint8Array(await leseDatei()), 200, kopf);
     let p = gepackt.get(datei);
-    if (!p) { p = roh().then((b) => gzip(b, { level: 6 })); p.catch(() => gepackt.delete(datei)); gepackt.set(datei, p); }
+    if (!p) { p = leseDatei().then((b) => gzip(b, { level: 6 })); p.catch(() => gepackt.delete(datei)); gepackt.set(datei, p); }
     return c.body(new Uint8Array(await p), 200, { ...kopf, "Content-Encoding": "gzip" });
   });
   return app;
