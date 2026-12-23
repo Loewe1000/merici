@@ -244,26 +244,26 @@ const L_X: KursLevel = {
     {
       frage: "Woran erkennst du $\\alpha_{X}$ in deinen Werten?",
       optionen: [
-        "an der hellsten Stellung oder $90^{\\circ}$ neben der dunkelsten",
-        "an der Stellung, an der es am dunkelsten ist",
-        "an der Stellung, an der die Helligkeit halb so groß ist",
+        "an der Stelle $90^{\\circ}$ neben der dunkelsten",
+        "an der Stelle, an der es am dunkelsten ist",
+        "an der Stelle $90^{\\circ}$ neben der halben Helligkeit",
       ],
       richtig: 0,
-      erklaerung: "Am dunkelsten steht X quer zum Licht, und bei der halben Helligkeit steht es schräg dazu. Gesucht ist die Stellung, bei der am meisten durchkommt.",
+      erklaerung: "Am dunkelsten steht X quer zum Licht. Bei halber Helligkeit steht es schräg dazu, und $90^{\\circ}$ weiter wieder schräg. Gesucht ist die Stellung, bei der am meisten durchkommt, du darfst also auch direkt die hellste suchen.",
     },
   ],
   setup: { start: { versuch: 0, lampe: 0, f1: true, a1: 0, f2: false, f3: true, x: true, a3: 0, ablesen: 1 }, gesperrt: [...OHNE_MITTE, "f1", "f3", "a1"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["richtung"], ergebnisVerbergen: true },
   anzeigen: ["pol-lux"],
-  ziel: { typ: "ergebnis", groesse: "α_X", wert: 35, relTol: 0.08, einheit: "°", auswertung: "richtung", mindest: 6 },
+  ziel: { typ: "ergebnis", groesse: "α_X", wert: 35, relTol: 0.08, einheit: "°", auswertung: "richtung", mindest: 6, fehlwerte: [{ wert: 125, meldung: "Das ist die Stellung, bei der am wenigsten durchkommt. Gefragt ist die hellste Stellung." }] },
   tipps: [
     "Miss zuerst grob alle $30^{\\circ}$ und sieh, wo es hell und wo es dunkel ist. Miss dann um die dunkelste Stelle in Schritten von $5^{\\circ}$.",
-    "Am dunkelsten ist es, wenn X quer zum Licht steht. Die Stelle lässt sich genauer finden als die hellste. Die gesuchte Richtung liegt $90^{\\circ}$ davon entfernt.",
+    "Am dunkelsten ist es, wenn X quer zum Licht steht. Die gesuchte Richtung liegt $90^{\\circ}$ davon entfernt.",
     "Zwei Winkel mit gleicher Helligkeit links und rechts der Dunkelstelle: Ihre Mitte ist die Dunkelstelle. Rechne dann $90^{\\circ}$ dazu oder davon ab.",
   ],
-  fragen: { nachher: "Die Anzeige schwankt umso stärker, je heller es ist. Warum lässt sich dann die dunkelste Stellung genauer finden als die hellste?" },
+  fragen: { nachher: "Nahe der hellsten und der dunkelsten Stellung ändert sich die Anzeige beim Drehen kaum. Wie findest du die Dunkelstelle trotzdem genau? Vergleiche mit deinem Vorgehen." },
   verstaendnis: {
-    frage: "Du bestimmst die Richtung eines unbekannten Filters aus einer Messreihe. Die Lampe wird dabei etwas heller. Was verfälscht das?",
-    optionen: ["Die Messpunkte passen nicht mehr gut zu einer Geraden.", "Die Richtung von Filter X verschiebt sich um 90°.", "Gar nichts, Helligkeit spielt keine Rolle."],
+    frage: "Du bestimmst die Richtung eines unbekannten Filters aus einer Messreihe. Die Lampe wird während der Messreihe etwas heller. Was bewirkt das?",
+    optionen: ["Die Messpunkte passen nicht mehr gut zu einer Kurve.", "Die Richtung von Filter X verschiebt sich um 90°.", "Gar nichts, Helligkeit spielt keine Rolle."],
     richtig: 0,
     erklaerung: "Dann ist $I_{0}$ nicht bei allen Punkten gleich. Die Punkte streuen, und die bestimmte Richtung wird ungenauer.",
   },
@@ -303,7 +303,7 @@ const L_DREI: KursLevel = {
   lernziel: "Du erkennst, dass ein Filter zwischen gekreuzten Filtern wieder Licht durchkommen lässt (gA).",
   anknuepfung: "Gekreuzte Filter lassen nichts durch. Nun kommt ein drittes dazwischen. Ein Filter kann doch nur wegnehmen?",
   aufgabe: "Filter 1 steht bei $0^{\\circ}$, Filter 2 bei $90^{\\circ}$: Es ist fast dunkel. Du schiebst das Mittelfilter bei $45^{\\circ}$ dazwischen. Wie viel kommt dann an? Zum Vergleich: Hinter Filter 1 allein sind es etwa $322\\,\\mathsf{lx}$.",
-  setup: { start: { zeiger: true, versuch: 0, lampe: 0, f1: true, a1: 0, f2: false, a2: 0, f3: true, a3: 90 }, gesperrt: ["lampe", "f1", "f3", "a1", "a3"], schema: false, werkzeuge: [] },
+  setup: { start: { versuch: 0, lampe: 0, f1: true, a1: 0, f2: false, a2: 0, f3: true, a3: 90 }, gesperrt: ["lampe", "f1", "f3", "a1", "a3"], schema: false, werkzeuge: [] },
   anzeigen: ["pol-lux"],
   ziel: {
     typ: "vorhersage",
@@ -356,7 +356,9 @@ const E_DREI: ErklaerLevel = {
   bloecke: [
     { typ: "text", text: "Rechne von Filter zu Filter. Nur der Winkel zwischen der Richtung des Lichts und dem nächsten Filter zählt. Die Vorgeschichte ist vergessen." },
     { typ: "bild", bild: "polarisation-kette", unterschrift: "Drei Filter: Ideale Filter, Licht hinter Filter 1 ist $100\\,\\%$." },
-    { typ: "formel", tex: "I = I_{0} \\cdot (\\cos(45^{\\circ}))^{2} \\cdot (\\cos(45^{\\circ}))^{2} = \\frac{I_{0}}{4}", text: "Gekreuzte Filter mit Mittelfilter bei $45^{\\circ}$." },
+    { typ: "formel", tex: "I = I_{0} \\cdot (\\cos(45^{\\circ}))^{2} \\cdot (\\cos(45^{\\circ}))^{2} = \\frac{I_{0}}{4}", text: "Gekreuzte Filter mit Mittelfilter bei $45^{\\circ}$. $I_{0}$ ist die Helligkeit hinter dem ersten Filter, die Filter sind ideal." },
+    { typ: "text", text: "Echte Folien schlucken zusätzlich etwa ein Fünftel. Deshalb hast du statt $80\\,\\mathsf{lx}$ nur etwa $53\\,\\mathsf{lx}$ gemessen. Davon sind $2\\,\\mathsf{lx}$ Restlicht. Von den $320\\,\\mathsf{lx}$ hinter Filter 1 kommen an:" },
+    { typ: "text", text: "$320 \\cdot 0{,}8 \\cdot 0{,}5 \\cdot 0{,}8 \\cdot 0{,}5 \\approx 51$ (in Lux)" },
     { typ: "merke", text: "Hinter jedem Filter schwingt das Licht in dessen Richtung. Bei mehreren Filtern multiplizierst du für jedes Paar mit $(\\cos(\\alpha))^{2}$, wobei $\\alpha$ der Winkel zum vorherigen Licht ist. Darum lässt ein drittes Filter zwischen gekreuzten wieder Licht durch." },
   ],
   fragen: [
@@ -571,7 +573,7 @@ const L_P: KursLevel = {
   sim: "polarisation",
   lernziel: "Du zeigst mit Einzelphotonen, dass die Häufigkeit in Detektor 1 dem Quadrat des Kosinus folgt (eA).",
   anknuepfung: "Die Formel sagt Häufigkeiten voraus. Prüfe sie, Photon für Photon.",
-  aufgabe: "Filter 1 steht auf $0^{\\circ}$. Zähle jeweils $1000$ Photonen für mindestens fünf Analysatorwinkel zwischen $0^{\\circ}$ und $90^{\\circ}$ und übernimm jeden Wert. Die Tabelle rechnet den Anteil $h$ in Detektor 1 aus: die gemessene Häufigkeit, die $p_{1}$ vorhersagt.",
+  aufgabe: "Filter 1 steht auf $0^{\\circ}$. Zähle jeweils $1000$ Photonen für mindestens fünf Analysatorwinkel zwischen $0^{\\circ}$ und $90^{\\circ}$ und übernimm jeden Wert. Die Tabelle rechnet den Anteil $h$ in Detektor 1 aus. Vergleiche diese gemessene Häufigkeit mit der Wahrscheinlichkeit $p_{1}$.",
   setup: { start: { versuch: 2, quelle: 0, a1: 0, a3: 0, n: 1000 }, gesperrt: ["quelle", "a1", "n"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["p-cos2"], ergebnisVerbergen: true },
   anzeigen: ["pol-zaehler"],
   ziel: { typ: "kontrollreihe", spalte: "a", von: 0, bis: 90, n: 5, konstant: [], konstantEinstellung: ["a1"], beschreibung: "Fünf Zählungen bei verschiedenen Winkeln zwischen 0° und 90°" },
@@ -617,9 +619,9 @@ const L_SUPER: KursLevel = {
     begruendung: {
       frage: "Was folgt daraus für den 45°-Zustand?",
       optionen: [
-        "Er ist eine Superposition aus senkrecht und waagerecht, kein Gemisch.",
-        "Er ist ein Gemisch, nur mit etwas mehr senkrechten Photonen.",
-        "Er ist gar kein eigener Zustand, die Zähler sind zufällig verschieden.",
+        "Er ist ein eigener Zustand, zusammengesetzt aus senkrecht und waagerecht, kein Gemisch.",
+        "Er ist ein Gemisch aus senkrecht und waagerecht, nur mit mehr senkrechten Photonen.",
+        "Er ist gar kein eigener Zustand, die beiden Zähler weichen nur zufällig voneinander ab.",
       ],
       richtig: 0,
       rueckmeldungen: [
@@ -627,7 +629,7 @@ const L_SUPER: KursLevel = {
         "Dann müsste das Gemisch beim Analysator 45° ähnlich zählen wie die präparierten Photonen. Vergleiche beide Messungen.",
         "Starte die Messungen mehrmals: Das Muster bleibt. Was hat das Gemisch, was die 45°-Photonen nicht haben?",
       ],
-      erklaerung: "Ein Gemisch gibt bei jedem Winkel halb und halb. Die bei $45^{\\circ}$ präparierten Photonen geben bei $45^{\\circ}$ sicher Detektor 1. Sie sind nicht „halb senkrecht“, sondern in einem eigenen Zustand, der sich aus beiden zusammensetzt.",
+      erklaerung: "Ein Gemisch gibt bei jedem Winkel halb und halb. Die bei $45^{\\circ}$ präparierten Photonen geben bei $45^{\\circ}$ sicher Detektor 1. Sie sind nicht „halb senkrecht“, sondern in einem eigenen Zustand, der sich aus beiden zusammensetzt. Das nennt man Superposition.",
     },
   },
   tipps: [

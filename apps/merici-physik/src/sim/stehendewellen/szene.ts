@@ -10,7 +10,7 @@ import { baueBuehne, type Pose } from "../ui/buehne";
 import { hemisphaerenlicht, materialSatz, umgebung } from "../ui/material";
 import { digitalGeraet } from "../ui/messgeraete3d";
 import type { SzeneHandle, SzenenBauer } from "../ui/szenentyp";
-import { K, anzeigeMW, feldZeiger, normalisiere, seilAmplitude, seilY, zweiZeiger, type WellenZustand } from "./physik";
+import { K, anzeigeMW, feldZeiger, normalisiere, seilAmplitude, seilY, type WellenZustand } from "./physik";
 
 const POSEN: Record<number, Record<string, Pose>> = {
   0: { aufbau: { az: 8, el: 16, dist: 1.6, ziel: [0.01, 0.11, 0], schmal: 1.35 }, oben: { az: 0, el: 72, dist: 1.7, ziel: [0, 0.1, 0], schmal: 1.35 } },
@@ -173,7 +173,14 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       }
       tex.needsUpdate = true;
     };
-    return { mat, zeige };
+    /** Schirm ohne Kurve: Das Signal steht nur in der Anzeige, sonst fände man das Maximum durch Probieren statt durch Rechnen. */
+    const verweise = () => {
+      zeige([]);
+      g.fillStyle = "#cfe9dc"; g.font = "600 40px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText("siehe Anzeige", 160, 112);
+      tex.needsUpdate = true;
+    };
+    return { mat, zeige, verweise };
   };
   const oszilloskop = (gr: Group, x: number, zz: number) => {
     box(gr, 0.14, 0.09, 0.07, gehaeuse, x, 0.045, zz);
@@ -257,7 +264,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   walze(mikro2, 0.0025, 0.045, ms.alu, 0.008, -0.03, 0);
   box(mikro2, 0.036, 0.012, 0.018, dunkel, 0.008, -0.047, 0);
   g2.add(mikro2);
-  const oszi2 = oszilloskop(g2, -0.05, -0.19);
+  oszilloskop(g2, -0.05, -0.19).verweise();
 
   // ---- 3: Mikrowellen ----
   const g3 = gruppen[3];
@@ -297,11 +304,9 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     mikroName.position.x = z.s;
     wand1.visible = wandName1.visible = wand3.visible = wandName3.visible = z.wand;
     const [re, im] = feldZeiger(z, z.s);
-    oszi1.zeige([...(z.ref ? [{ re: 1.2, im: 0, farbe: "#57a6ff" }] : []), { re, im, farbe: "#ffd84a" }]);
+    oszi1.zeige([...(z.ref ? [{ re: K.USender, im: 0, farbe: "#57a6ff" }] : []), { re, im, farbe: "#ffd84a" }]);
     mikro2.position.set(0.31, H2, -z.y);
     quellen[1]!.visible = true;
-    const [r2, i2] = zweiZeiger(z);
-    oszi2.zeige([{ re: r2, im: i2, farbe: "#ffd84a" }]);
     empf.position.set(z.sm, H3, 0);
     empfName.position.x = z.sm;
     if (z.versuch === 3) mv.anzeige.zeige(`${Math.round(anzeigeMW(z) * 1000)}`, "mV");

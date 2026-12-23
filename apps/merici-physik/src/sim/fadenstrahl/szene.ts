@@ -85,7 +85,7 @@ function skalaTextur(hell: boolean): CanvasTexture {
   g.strokeStyle = g.fillStyle = tinte;
   g.textAlign = "right";
   g.textBaseline = "middle";
-  const SCHRIFT = "'STIX Two Text', 'Times New Roman', Georgia, serif";
+  const SCHRIFT = "-apple-system, BlinkMacSystemFont, system-ui, sans-serif";
   const mm = Math.floor(K.skala.laenge * 1000);
   for (let i = 0; i <= mm; i++) {
     const y = yVon(i / 10);

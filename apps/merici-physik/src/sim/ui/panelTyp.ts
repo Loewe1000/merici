@@ -14,6 +14,12 @@ export interface PanelProps {
 }
 
 export const PANELE: Record<string, LazyExoticComponent<ComponentType<PanelProps>>> = {
+  akustik: lazy(() => import("../akustik/panel")),
+  fall: lazy(() => import("../fall/panel")),
+  machzehnder: lazy(() => import("../machzehnder/panel")),
+  fahrbahn: lazy(() => import("../fahrbahn/panel")),
+  kreis: lazy(() => import("../kreis/panel")),
+  coulomb: lazy(() => import("../coulomb/panel")),
   polarisation: lazy(() => import("../polarisation/panel")),
   stehendewellen: lazy(() => import("../stehendewellen/panel")),
   pendel: lazy(() => import("../pendel/panel")),
@@ -35,4 +41,6 @@ export const PANELE: Record<string, LazyExoticComponent<ComponentType<PanelProps
   einzelobjekte: lazy(() => import("../einzelobjekte/panel")),
   stromwaage: lazy(() => import("../stromwaage/panel")),
   michelson: lazy(() => import("../michelson/panel")),
+  radioaktivitaet: lazy(() => import("../radioaktivitaet/panel")),
+  roentgen: lazy(() => import("../roentgen/panel")),
 };

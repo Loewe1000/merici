@@ -9,7 +9,6 @@ import { ZeitSteuerung } from "../ui/ZeitSteuerung";
 import { DigitalAnzeige } from "../ui/DigitalAnzeige";
 import { auslenkung, einschwingzeit, energien, normalisiere, omega0, type PendelZustand } from "./physik";
 import { Zeiger } from "./zeiger";
-import "./pendel.css";
 
 const de = (v: number, s: number) => v.toFixed(s).replace(".", ",").replace("-", "−");
 
@@ -20,6 +19,11 @@ export default function PendelPanel({ zustand, uhr, onAendern }: PanelProps) {
   // Vergleichskurve: die Einstellung beim Öffnen
   const anfang = useRef(z);
   if (anfang.current.versuch !== z.versuch) anfang.current = z;
+  // Aufgebaut hat sich die Schwingung erst nach der Einschwingzeit. Die Startfrequenz zählt nicht: So klappt die Aufgabe nicht von selbst zu
+  const eingeschwungen = z.versuch === 2 && z.fE !== anfang.current.fE && uhr.t >= einschwingzeit(z) ? z.fE : 0;
+  useEffect(() => {
+    if (z.eingeschwungen !== eingeschwungen) onAendern("eingeschwungen", eingeschwungen);
+  }, [z.eingeschwungen, eingeschwungen, onAendern]);
   return (
     <div className="sim-panel" aria-label="Anzeigen zum Pendel">
       {z.sensor === 0 ? <Stoppuhr z={z} uhr={uhr} onAendern={onAendern} /> : (
@@ -52,7 +56,7 @@ function Diagramm({ z, a, uhr, vorher }: { z: PendelZustand; a: PendelZustand; u
   const bereit = z.versuch === 2 && t >= einschwingzeit(z);
   return (
     <section className="sp-karte" aria-labelledby="pd-ty">
-      <h3 id="pd-ty">Bewegungssensor</h3>
+      <h3 id="pd-ty">{z.versuch === 0 && z.daempfer === 2 ? "Kraftsensor: Auslenkung" : "Bewegungssensor"}</h3>
       <Kurvenbild titel="Diagramm: Auslenkung gegen Zeit" reihen={reihen} x={{ min: t0, max: t0 + W }} y={{ min: -max, max }}
         marken={t > 0 ? [{ x: t, y: auslenkung(z, t) * 100, farbe: "#d23b2f" }] : []} xAchse={{ tex: "t", einheit: "s" }} yAchse={{ tex: "y", einheit: "cm" }} yFein />
       {z.energie === 1 && <Energie z={z} t={t} />}

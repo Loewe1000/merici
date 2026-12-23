@@ -188,7 +188,7 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 .sp-werte { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px 14px; margin: 6px 0 0; padding: 0; list-style: none; }
 .sp-werte li { padding: 4px 0; border-bottom: 1px solid var(--line); }
 .sp-svg { display: block; width: 100%; height: auto; background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: 10px; }
-.sp-svg text { font-family: "STIX Two Text", "Times New Roman", Georgia, serif; fill: var(--ink); font-size: max(15px, calc(12px * var(--sk, 1))); }
+.sp-svg text { font-family: inherit; fill: var(--ink); font-size: max(15px, calc(13px * var(--sk, 1))); }
 .sp-svg .kursiv { font-style: italic; }
 .sp-svg .sp-dick { stroke-width: 3; }
 .sp-hinweis { font-size: .9rem; color: var(--muted); }
@@ -229,7 +229,7 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 .sp-gitter2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
 .s4-skala { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; padding: 0; list-style: none; font-weight: 600; }
 .s4-analogie, .in-schritte { margin: 8px 0 0; padding-left: 1.2em; line-height: 1.5; }
-.sp-svg .s4-zahl { font-size: max(14px, calc(12px * var(--sk, 1))); font-variant-numeric: tabular-nums; }
+.sp-svg .s4-zahl { font-size: max(14px, calc(13px * var(--sk, 1))); font-variant-numeric: tabular-nums; }
 .sim-panel.zweispaltig { align-items: start; }
 .sp-kasten > div > :not(b) { display: block; }
 
@@ -242,7 +242,7 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 .pt-probe { flex: none; width: 56px; height: 56px; border-radius: 12px; border: 2px solid var(--line-strong); }
 .pt-stofftext { margin: 0; line-height: 1.5; }
 
-.sp-svg text.t11 { font-size: max(11px, calc(12px * var(--sk, 1))); } .sp-svg text.t12 { font-size: max(12px, calc(12px * var(--sk, 1))); } .sp-svg text.t13 { font-size: max(13px, calc(12px * var(--sk, 1))); } .sp-svg text.t14 { font-size: max(14px, calc(12px * var(--sk, 1))); } .sp-svg text.t17 { font-size: max(17px, calc(12px * var(--sk, 1))); } .sp-svg text.t19 { font-size: max(19px, calc(12px * var(--sk, 1))); } .sp-svg text.t20 { font-size: max(20px, calc(12px * var(--sk, 1))); }
+.sp-svg text.t11 { font-size: max(11px, calc(13px * var(--sk, 1))); } .sp-svg text.t12 { font-size: max(12px, calc(13px * var(--sk, 1))); } .sp-svg text.t13 { font-size: max(13px, calc(13px * var(--sk, 1))); } .sp-svg text.t14 { font-size: max(14px, calc(13px * var(--sk, 1))); } .sp-svg text.t17 { font-size: max(17px, calc(13px * var(--sk, 1))); } .sp-svg text.t19 { font-size: max(19px, calc(13px * var(--sk, 1))); } .sp-svg text.t20 { font-size: max(20px, calc(13px * var(--sk, 1))); }
 .sim-level-pruefung li.ok { color: var(--good-strong); }
 
 /* Bezeichnung über dem Wert (Beschriftung, dann Rechnung in eigener Zeile) */
@@ -923,3 +923,9 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 .sim-digital output b { font-size: 2.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .sim-digital output span { font-size: 1.1rem; }
 .sim-digital p { margin: 2px 0 0; font-size: .9rem; color: #b9d8c6; text-align: right; }
+
+/* Ton (ui/Ton.tsx): Knopf und Lautstärke */
+.sim-ton { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.sim-ton label { display: inline-flex; align-items: center; gap: 8px; font-size: .92rem; font-weight: 600; }
+.sim-ton input { height: 44px; width: 130px; accent-color: var(--accent); touch-action: pan-y; }
+.sim-labor .sim-diagramm { max-width: 520px; margin-inline: auto; }

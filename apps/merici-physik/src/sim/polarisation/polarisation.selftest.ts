@@ -4,7 +4,7 @@ import { auswerten } from "../kern/messtabelle";
 import type { Messtabelle } from "../kern/typen";
 import { POLARISATION } from "./def";
 import { POL_LEVEL } from "./kurs";
-import { K, abschnitte, amSensor, anzeigeLux, besteRichtung, einstellungsKennung, normalisiere, reflexion, zaehlung } from "./physik";
+import { K, abschnitte, amSensor, anzeigeLux, einstellungsKennung, normalisiere, reflexion, zaehlung } from "./physik";
 
 type Fail = (where: string, message: string) => void;
 
@@ -38,10 +38,6 @@ export function runPolarisationSelftest(fail: Fail) {
     nah(g.n1 / 1000, 0.5, 0.06, "Gemisch bei 45°");
     if (zaehlung(normalisiere({ versuch: 2, a1: 45, a3: 45, n: 1000, lauf })).n1 < 980) fail(w, "45° bei 45° zu selten in Detektor 1");
   }
-  // Richtungsbestimmung aus Punkten
-  const x = besteRichtung([0, 30, 60, 90, 120, 150].map((a) => [a, 200 * Math.cos(((a - 35) * Math.PI) / 180) ** 2 + 2] as const));
-  nah(x ?? NaN, 35, 0.01, "beste Richtung");
-
   // Messauftrag: auch mit 1 lx Ablesefehler und grober Winkelwahl passt die Richtung
   const level = POL_LEVEL.find((l) => l.id === "pol-5-x")!;
   const ziel = level.ziel;

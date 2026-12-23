@@ -40,13 +40,33 @@ import { HALL_LEVEL } from "./halleffekt/kurs";
 import { WELLEN } from "./stehendewellen/def";
 import { WELLEN_LEVEL } from "./stehendewellen/kurs";
 
+import { ROENTGEN } from "./roentgen/def";
+import { ROENTGEN_LEVEL } from "./roentgen/kurs";
 import { MICHELSON } from "./michelson/def";
 import { MICHELSON_LEVEL } from "./michelson/kurs";
 
+import { RADIOAKTIVITAET } from "./radioaktivitaet/def";
+import { RA_LEVEL } from "./radioaktivitaet/kurs";
 import { PENDEL } from "./pendel/def";
 import { PENDEL_LEVEL } from "./pendel/kurs";
 import { POLARISATION } from "./polarisation/def";
 import { POL_LEVEL } from "./polarisation/kurs";
+import { COULOMB_SIM } from "./coulomb/def";
+import { COULOMB_LEVEL } from "./coulomb/kurs";
+
+import { FAHRBAHN } from "./fahrbahn/def";
+import { FAHRBAHN_LEVEL } from "./fahrbahn/kurs";
+import { KREIS } from "./kreis/def";
+import { KREIS_LEVEL } from "./kreis/kurs";
+
+import { MACHZEHNDER } from "./machzehnder/def";
+import { MACHZEHNDER_LEVEL } from "./machzehnder/kurs";
+
+import { FALL } from "./fall/def";
+import { FALL_LEVEL } from "./fall/kurs";
+
+import { AKUSTIK } from "./akustik/def";
+import { AKUSTIK_LEVEL } from "./akustik/kurs";
 
 export interface SimEintrag {
   def: SimDef;
@@ -54,6 +74,12 @@ export interface SimEintrag {
 }
 
 export const SIMS: Record<string, SimEintrag> = {
+  akustik: { def: AKUSTIK, level: AKUSTIK_LEVEL },
+  fall: { def: FALL, level: FALL_LEVEL },
+  machzehnder: { def: MACHZEHNDER, level: MACHZEHNDER_LEVEL },
+  fahrbahn: { def: FAHRBAHN, level: FAHRBAHN_LEVEL },
+  kreis: { def: KREIS, level: KREIS_LEVEL },
+  coulomb: { def: COULOMB_SIM, level: COULOMB_LEVEL },
   polarisation: { def: POLARISATION, level: POL_LEVEL },
   stehendewellen: { def: WELLEN, level: WELLEN_LEVEL },
   pendel: { def: PENDEL, level: PENDEL_LEVEL },
@@ -75,6 +101,8 @@ export const SIMS: Record<string, SimEintrag> = {
   spulenfeld: { def: SPULENFELD, level: SPULENFELD_LEVEL },
   stromwaage: { def: STROMWAAGE, level: STROM_LEVEL },
   michelson: { def: MICHELSON, level: MICHELSON_LEVEL },
+  radioaktivitaet: { def: RADIOAKTIVITAET, level: RA_LEVEL },
+  roentgen: { def: ROENTGEN, level: ROENTGEN_LEVEL },
 };
 
 export const SIM_IDS = Object.keys(SIMS);

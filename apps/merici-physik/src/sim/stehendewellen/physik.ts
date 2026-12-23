@@ -18,7 +18,9 @@ export const K = {
   /** Ort, an dem Mikrofon- und Sendersignal deckungsgleich sind */
   sRef: 0.18,
   /** Spannung des Mikrofons: A / (Weg + s0), Reflexionsfaktor der Wand */
-  A: 0.345, s0: 0.03, R: 0.8,
+  A: 0.26, s0: 0.03, R: 0.8,
+  /** Amplitude der Sender-Kurve am Oszilloskop (V); deutlich größer als die des Mikrofons am Start, damit beide zu sehen sind */
+  USender: 1.6,
   /** Zwei Sender: Abstand zur Querschiene, Abstand der Sender, Fahrbereich (m) */
   a: 0.6, d: 0.05, yMax: 0.2, yStep: 0.001, A2: 0.5,
   /** Mikrowellen */

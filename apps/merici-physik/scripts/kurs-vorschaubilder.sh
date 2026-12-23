@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 mkdir -p public/kurse
 TMP="$(mktemp -d)"
 # Kurs-Id und Simulation (wie in src/sim/kurse.ts)
-for paar in fadenstrahl:fadenstrahlrohr interferenz:interferenz beugung:elektronenbeugung schwingkreis:schwingkreis rc:rc-kreis kondensator:kondensator induktion:induktion; do
+for paar in fadenstrahl:fadenstrahlrohr interferenz:interferenz beugung:elektronenbeugung schwingkreis:schwingkreis rc:rc-kreis kondensator:kondensator induktion:induktion polarisation:polarisation; do
   kurs="${paar%%:*}"; sim="${paar#*:}"
   # Versuche ohne 3D-Bühne (nur Anzeigen): kleineres Fenster, damit Schaltung und Diagramm im Bild groß genug sind
   # 3D-Versuche: mittleren Ausschnitt nehmen (70 %), damit der Aufbau im kleinen Bild groß genug ist

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { RichText } from "../../ui/content/richText";
 import { ErklaerRegler } from "../erklaer/Regler";
-import { K, langeSpule, nadel, spuleB } from "./physik";
+import { K, SPULE_WEIT, langeSpule, nadel, spuleB, spulenLinien } from "./physik";
 import { Kompass, TischBild } from "./tisch";
 
 const de = (v: number, stellen: number) => v.toFixed(stellen).replace(".", ",").replace("-", "−");
@@ -42,11 +42,13 @@ export function SpuleWidget() {
     <div className="erkl-widget">
       <Wahl name="Ansicht" optionen={["Feldlinien", "Stromrichtung"]} wert={sicht} onWert={setSicht} />
       {sicht === 0 ? (
-        <TischBild
-          {...q} mitLinien
-          label={`Spule von oben mit Feldlinien. Innen laufen sie parallel zum Nordende ${umgepolt ? "links" : "rechts"}, außen zurück.`}
-          kinder={orte.map(([x, z], i) => <Kompass key={i} x={x} z={z} r={10} richtung={nadel(q, x, z)} />)}
-        />
+        <div style={{ width: "100%", maxWidth: 520, margin: "0 auto" }}>
+          <TischBild
+            {...q} eigeneLinien={spulenLinien(q)} rand={SPULE_WEIT}
+            label={`Spule von oben mit Feldlinien. Innen laufen sie parallel zum Nordende ${umgepolt ? "links" : "rechts"}, außen zurück.`}
+            kinder={orte.map(([x, z], i) => <Kompass key={i} x={x} z={z} r={10} richtung={nadel(q, x, z)} />)}
+          />
+        </div>
       ) : (
         <svg viewBox="0 0 420 170" role="img" aria-label={`Spule von vorn. In den vorderen Windungsstücken fließt der Strom nach ${umgepolt ? "oben" : "unten"}, das Nordende ist ${umgepolt ? "links" : "rechts"}.`} style={{ display: "block", width: "100%", maxWidth: 480, margin: "0 auto" }}>
           <rect x={90} y={45} width={240} height={80} fill="none" stroke="currentColor" />

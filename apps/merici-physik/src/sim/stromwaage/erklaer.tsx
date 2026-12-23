@@ -82,9 +82,10 @@ export function ZweiMagnetWidget() {
         <button type="button" className={"sp-knopf" + (!schwach ? " gewaehlt" : "")} aria-pressed={!schwach} onClick={() => setSchwach(false)}>Magnet A</button>
         <button type="button" className={"sp-knopf" + (schwach ? " gewaehlt" : "")} aria-pressed={schwach} onClick={() => setSchwach(true)}>Magnet C</button>
       </div>
+      <p style={{ textAlign: "center" }}>Rechne die Länge vorher in Meter um: 4 cm sind 0,04 m.</p>
       <table style={{ borderCollapse: "collapse", margin: "0 auto" }}>
         <thead>
-          <tr>{["$I$ in A", "$l$ in cm", "$F$ in mN", "$\\frac{F}{I \\cdot l}$ in mT"].map((t) => <th key={t} style={zelle}><RichText text={t} /></th>)}</tr>
+          <tr>{["$I$ in A", "$l$ in cm", "$F$ in mN", "$\\frac{F}{I \\cdot l}$ in $\\frac{\\mathsf{mN}}{\\mathsf{A} \\cdot \\mathsf{m}}$"].map((t) => <th key={t} style={zelle}><RichText text={t} /></th>)}</tr>
         </thead>
         <tbody>
           {zeilen.map(([I, l, F]) => (

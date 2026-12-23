@@ -84,7 +84,7 @@ const AUSW_MASSE: AuswertungDef = {
   konstant: ["I"],
   punkte: AUSW_R2_U.punkte,
   ergebnis: (fit: Fit, zeilen) => {
-    const em = AUSW_R2_U.ergebnis(fit, zeilen);
+    const em = AUSW_R2_U.ergebnis!(fit, zeilen);
     if ("fehler" in em) return em;
     return { symbol: "m", name: "Masse des Elektrons", wert: K.e / em.wert, einheit: "kg" };
   },

@@ -88,9 +88,8 @@ export function spur(v: number, UK: number, I: number, blende: boolean): Spur {
   };
   let y: number | null = null;
   const dt = K.L / v / 250;
-  // Der Integrator setzt die Geschwindigkeit nur für das Magnetfeld um einen halben Schritt zurück: Den Anteil des E-Felds ziehen wir hier selbst ab
   const b = integriere({
-    ladung: -K.e, masse: K.m, ort: [0, 0, 0], v: [v, ((K.e * E) / K.m) * (dt / 2), 0], feld, dt, maxSchritte: 1500, jeder: 5,
+    ladung: -K.e, masse: K.m, ort: [0, 0, 0], v: [v, 0, 0], feld, dt, maxSchritte: 1500, jeder: 5,
     stopp: (x, yy, _z, xa, ya) => {
       const bei = (grenze: number) => (grenze - xa) / (x - xa);
       if (x <= K.L + 1e-9 && Math.abs(yy) > K.d / 2) return { grund: "platte", t: (Math.sign(yy) * K.d / 2 - ya) / (yy - ya) };

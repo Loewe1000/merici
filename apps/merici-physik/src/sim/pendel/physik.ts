@@ -50,9 +50,11 @@ export interface PendelZustand extends SimZustand {
   verdeckt: number;
   /** Gipfel im Diagramm ablesen: 0 aus, 1 ihre Zeit, 2 ihre Höhe */
   gipfel: number;
+  /** mit Erreger: Frequenz, bei der sich die Schwingung schon aufgebaut hat (0: noch nicht), setzt die Anzeige nach der Einschwingzeit */
+  eingeschwungen: number;
 }
 
-export const START: PendelZustand = { versuch: 0, feder: 2, m: 0.2, A: 0.04, l: 0.6, daempfer: 0, fE: 1, perioden: 10, stopp: 0, sensor: 1, kraft: 0, energie: 0, verdeckt: 0, gipfel: 0 };
+export const START: PendelZustand = { versuch: 0, feder: 2, m: 0.2, A: 0.04, l: 0.6, daempfer: 0, fE: 1, perioden: 10, stopp: 0, sensor: 1, kraft: 0, energie: 0, verdeckt: 0, gipfel: 0, eingeschwungen: 0 };
 
 const zahl = (v: unknown, lo: number, hi: number, schritt: number, ersatz: number): number => {
   const x = typeof v === "number" && Number.isFinite(v) ? v : ersatz;
@@ -78,6 +80,7 @@ export function normalisiere(z: Partial<SimZustand>): PendelZustand {
     energie: eins(z.energie, [0, 1], 0),
     verdeckt: eins(z.verdeckt, [0, 1], 0),
     gipfel: eins(z.gipfel, [0, 1, 2], 0),
+    eingeschwungen: zahl(z.eingeschwungen, 0, 3, 0.01, 0),
   };
 }
 
@@ -130,14 +133,17 @@ export function energien(z: PendelZustand, t: number): { spann: number; kin: num
 }
 
 export function kennzahlen(z: PendelZustand): Record<string, number | string> {
-  // Richtung beim Suchen der Resonanz: Ist die Amplitude noch zu klein, liegt der Takt unter oder über der Eigenfrequenz
-  const klein = resonanzAmplitude(z) < 0.056;
+  // Mit Erreger zählt erst, was man sehen konnte: Amplitude und Richtung beim Suchen der Resonanz gibt es nach dem Einschwingen
+  const fertig = z.versuch !== 2 || Math.abs(z.eingeschwungen - z.fE) < 0.005;
+  const a = resonanzAmplitude(z);
+  // −1: Takt zu langsam, +1: zu schnell, 0: passt
+  const takt = a >= 0.056 ? 0 : Math.sign(z.fE - eigenfrequenz(z));
   return {
-    zuLangsam: klein && z.fE < eigenfrequenz(z) ? "ja" : "nein",
-    zuSchnell: klein && z.fE > eigenfrequenz(z) ? "ja" : "nein",
+    eingeschwungen: fertig ? "ja" : "nein",
+    takt: fertig ? takt : "?",
     T: periode(z), f0: eigenfrequenz(z), A: z.A, m: z.m, l: z.l,
     D: federkonstante(z),
-    amplitude: z.versuch === 2 ? resonanzAmplitude(z) : z.A,
+    amplitude: z.versuch !== 2 ? z.A : fertig ? a : "?",
     daempfer: z.daempfer,
   };
 }

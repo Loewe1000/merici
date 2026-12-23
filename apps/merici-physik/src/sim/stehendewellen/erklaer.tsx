@@ -110,9 +110,10 @@ export function UeberlagerungWidget() {
     const g = Math.atan2(b[1] - a[1], b[0] - a[0]), l = Math.hypot(b[0] - a[0], b[1] - a[1]);
     return l < 1 ? null : <g><line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={farbe} strokeWidth={dick} /><path d="M 0 0 L -9 -5 L -9 5 Z" transform={`translate(${b[0]} ${b[1]}) rotate(${(g * 180) / Math.PI})`} fill={farbe} /></g>;
   };
-  const reihe = (y: number, titel: string, farbe: string, f: (u: number) => number, hoch: number) => (
+  const hoch = 20; // alle drei Reihen im selben senkrechten Maßstab, sonst lassen sich die Höhen nicht addieren
+  const reihe = (y: number, titel: string, farbe: string, f: (u: number) => number, weit = 1) => (
     <g>
-      <text x={8} y={y - (hoch > 20 ? 68 : 30)}>{titel}</text>
+      <text x={8} y={y - weit * hoch - 10}>{titel}</text>
       <line x1={20} x2={340} y1={y} y2={y} stroke="#8a93a0" />
       <polyline points={linie(f, 0, 2, px, (v) => y - hoch * v)} fill="none" stroke={farbe} strokeWidth={3} />
       <circle cx={px(xs)} cy={y - hoch * f(xs)} r={5} fill={farbe} />
@@ -120,15 +121,15 @@ export function UeberlagerungWidget() {
   );
   return (
     <div className="erkl-widget">
-      <svg className="sp-svg" viewBox="0 0 480 340" role="img" aria-label={`Oben eine Welle nach rechts, darunter eine nach links, unten ihre Summe. Rechts die zwei Zeiger an der markierten Stelle. Zeit ${de(tau, 2)} Perioden.`}>
-        {reihe(52, "Welle nach rechts", BLAU, y1, 20)}
-        {reihe(122, "Welle nach links", ORANGE, y2, 20)}
-        {reihe(272, "Summe beider Wellen", "#111827", (u) => y1(u) + y2(u), 30)}
-        <line x1={px(xs)} x2={px(xs)} y1={30} y2={332} stroke="#8a93a0" strokeDasharray="4 4" />
-        <text x={360} y={78}>Zeiger an der</text><text x={360} y={96}>Stelle</text>
+      <svg className="sp-svg" viewBox="0 0 480 280" role="img" aria-label={`Oben eine Welle nach rechts, darunter eine nach links, unten ihre Summe. Rechts die zwei Zeiger an der markierten Stelle. Zeit ${de(tau, 2)} Perioden.`}>
+        {reihe(52, "Welle nach rechts", BLAU, y1)}
+        {reihe(122, "Welle nach links", ORANGE, y2)}
+        {reihe(224, "Summe beider Wellen", "#111827", (u) => y1(u) + y2(u), 2)}
+        <line x1={px(xs)} x2={px(xs)} y1={30} y2={272} stroke="#8a93a0" strokeDasharray="4 4" />
+        <text x={350} y={78}>Zeiger an der</text><text x={350} y={96}>Stelle</text>
         <circle cx={zx} cy={zy} r={r} fill="none" stroke="#c4ccd8" />
         {zeiger([zx, zy], s1, BLAU)}{zeiger(s1, s2, ORANGE)}{zeiger([zx, zy], s2, "#111827", 4)}
-        <text x={360} y={246}>Höhe der</text><text x={360} y={264}>Spitze: Summe</text>
+        <text x={350} y={246}>Höhe der</text><text x={350} y={264}>Spitze: Summe</text>
       </svg>
       <ErklaerRegler label="Zeit" wert={Math.round(tau * 16) % 16} text={`${de(tau, 2)} Perioden`} min={0} max={15} schritt={1} onChange={(v) => { setAn(false); setT(v / 4); }} />
       <ErklaerRegler label="Stelle" wert={x} text={`${de(xs, 3)} λ`} min={0} max={16} schritt={1} onChange={setX} />
@@ -184,7 +185,7 @@ export function WandBild() {
   );
 }
 
-/** Zwei Quellen: Wege, Gangunterschied und Zeigersumme (schematisch, Wellenlänge vergrößert) */
+/** Zwei Sender: Wege, Gangunterschied und Zeigersumme (schematisch, Wellenlänge vergrößert) */
 export function GangWidget() {
   const [y, setY] = useState(8);
   const L = 300, d = 80, lambda = 25; // Zeichenmaß
@@ -197,13 +198,13 @@ export function GangWidget() {
   const e1 = [o[0] + r, o[1]] as const, e2 = [e1[0] + r * Math.cos(phi), e1[1] - r * Math.sin(phi)] as const;
   return (
     <div className="erkl-widget">
-      <svg className="sp-svg" viewBox="0 0 480 220" role="img" aria-label={`Zwei Quellen links, ein Punkt rechts. Gangunterschied ${de(Math.abs(ds), 2)} Wellenlängen, Amplitude ${de(sum, 1)} mal so groß wie bei einer Quelle.`}>
+      <svg className="sp-svg" viewBox="0 0 480 220" role="img" aria-label={`Zwei Sender links, ein Punkt rechts. Gangunterschied ${de(Math.abs(ds), 2)} Wellenlängen, Amplitude ${de(sum, 1)} mal so groß wie bei einem Sender.`}>
         <line x1={P[0]} x2={P[0]} y1={16} y2={204} stroke="#8a93a0" strokeWidth={2} />
         <line x1={q1[0]} y1={q1[1]} x2={P[0]} y2={P[1]} stroke={BLAU} strokeWidth={3} />
         <line x1={q2[0]} y1={q2[1]} x2={P[0]} y2={P[1]} stroke={ORANGE} strokeWidth={3} />
         <circle cx={q1[0]} cy={q1[1]} r={8} fill={BLAU} /><circle cx={q2[0]} cy={q2[1]} r={8} fill={ORANGE} />
         <circle cx={P[0]} cy={P[1]} r={7} fill={SCHWARZ} />
-        <text x={8} y={q1[1] - 10}>Quelle 1</text><text x={8} y={q2[1] + 24}>Quelle 2</text>
+        <text x={8} y={q1[1] - 10}>Sender 1</text><text x={8} y={q2[1] + 24}>Sender 2</text>
         <text x={400} y={46} textAnchor="middle">Zeiger</text>
         <line x1={o[0]} y1={o[1]} x2={e1[0]} y2={e1[1]} stroke={BLAU} strokeWidth={4} />
         <line x1={e1[0]} y1={e1[1]} x2={e2[0]} y2={e2[1]} stroke={ORANGE} strokeWidth={4} />
@@ -229,7 +230,7 @@ export function EmBild() {
       <polyline points={linie((u) => Math.sin(2 * Math.PI * u), 0, 2, px, (y) => 110 - 70 * y)} fill="none" stroke={ORANGE} strokeWidth={2} />
       <text x={px(0.25)} y={30} className="kursiv" style={{ fill: ORANGE, fontSize: 22 }}>E</text>
       <text x={px(0.25) - 52} y={158} className="kursiv" style={{ fill: BLAU, fontSize: 22 }}>B</text>
-      <text x={470} y={185} textAnchor="end">Ausbreitung →</text>
+      <text x={470} y={40} textAnchor="end">Ausbreitung →</text>
       <text x={50} y={208}>Kein Stoff nötig: Die Felder selbst schwingen.</text>
     </svg>
   );
@@ -309,7 +310,7 @@ export function FernfeldBild() {
   const xs = 390, py = m[1] - (xs - m[0]) * Math.tan(w);
   const bis = (q: readonly [number, number]) => ({ x1: q[0], y1: q[1], x2: q[0] + 190 * c, y2: q[1] - 190 * si });
   return (
-    <svg className="sp-svg" viewBox="0 0 480 220" role="img" aria-label="Zwei Sender im Abstand d. Ihre Wege zu einem weit entfernten Punkt laufen fast parallel unter dem Winkel alpha. Das Lot von Sender 1 auf den Weg von Sender 2 trennt den Gangunterschied ab. Der Punkt liegt im Abstand a und um y neben der Mitte.">
+    <svg className="sp-svg" viewBox="0 0 480 232" role="img" aria-label="Zwei Sender im Abstand d. Ihre Wege zu einem weit entfernten Punkt laufen fast parallel unter dem Winkel alpha. Das Lot von Sender 1 auf den Weg von Sender 2 trennt den Gangunterschied ab. Der Winkel alpha liegt bei Sender 1 zwischen d und dem Lot. Der Punkt liegt im Abstand a und um y neben der Mitte.">
       <line x1={m[0]} x2={xs} y1={m[1]} y2={m[1]} stroke="#8a93a0" strokeDasharray="6 4" />
       <line x1={xs} x2={xs} y1={8} y2={196} stroke="#8a93a0" strokeWidth={2} />
       <line x1={m[0]} y1={m[1]} x2={xs} y2={py} stroke={SCHWARZ} strokeDasharray="3 4" />
@@ -321,10 +322,12 @@ export function FernfeldBild() {
       <circle cx={q1[0]} cy={q1[1]} r={7} fill={BLAU} /><circle cx={q2[0]} cy={q2[1]} r={7} fill={ORANGE} /><circle cx={xs} cy={py} r={6} fill={SCHWARZ} />
       <text x={34} y={136} textAnchor="end" className="kursiv">d</text>
       <text x={fuss[0] - 2} y={fuss[1] + 28}>Δs</text>
-      <text x={54} y={124} className="kursiv">α</text>
+      <path d={`M ${q1[0]} ${q1[1] + 26} A 26 26 0 0 0 ${q1[0] + 26 * si} ${q1[1] + 26 * c}`} fill="none" stroke={SCHWARZ} strokeWidth={1.5} />
+      <text x={53} y={121} className="kursiv">α</text>
+      <text x={8} y={q1[1] - 14}>Sender 1</text><text x={8} y={q2[1] + 22}>Sender 2</text>
       <text x={124} y={124} className="kursiv">α</text>
-      <Mass x1={m[0]} y1={208} x2={xs} y2={208} />
-      <text x={230} y={202} textAnchor="middle" className="kursiv">a</text>
+      <Mass x1={m[0]} y1={220} x2={xs} y2={220} />
+      <text x={230} y={214} textAnchor="middle" className="kursiv">a</text>
       <Mass x1={xs + 24} y1={m[1]} x2={xs + 24} y2={py} farbe={BLAU} />
       <text x={xs + 36} y={(m[1] + py) / 2 + 5} className="kursiv">y</text>
     </svg>

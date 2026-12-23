@@ -71,7 +71,15 @@ function Lupe({ z }: { z: StromZustand }) {
   const dauer = v > 0 ? 0.3e-3 / v : 0;
   return (
     <>
-      <svg className="sp-svg" viewBox="0 0 320 130" role="img" aria-label="Leiterstück mit wandernden Elektronen" style={{ width: "100%", maxWidth: 420, height: 130, flex: "none", margin: "0 auto", display: "block" }}>
+      {/* Zahlen zuerst: Im Hochformat ist die Karte niedrig, Anzahl und Tempo müssen ohne Rollen sichtbar sein */}
+      <p className="sp-werte" style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "4px 20px", margin: 0 }}>
+        <span><RichText text={`Elektronen im Stück: $N = ${zahlTex(N, 2)}$`} /></span>
+        <span><RichText text={`Geschwindigkeit: $v = ${zahlTex(v * 1000, 2)}\\,\\mathsf{mm/s}$`} /></span>
+      </p>
+      {z.querschnitt === 2 && (
+        <p className="sp-hinweis"><RichText text={`Vorher bei $1\\,\\mathsf{mm}^{2}$: $N = ${zahlTex(elektronenzahl({ ...z, querschnitt: 1 }), 2)}$, $v = ${zahlTex(drift({ ...z, querschnitt: 1 }) * 1000, 2)}\\,\\mathsf{mm/s}$`} /></p>
+      )}
+      <svg className="sp-svg" viewBox="0 10 320 110" role="img" aria-label="Leiterstück mit wandernden Elektronen" style={{ width: "100%", maxWidth: 420, height: 110, flex: "none", margin: "0 auto", display: "block" }}>
         <clipPath id="sw-draht"><rect x={20} y={65 - hoch / 2} width={280} height={hoch} rx={12} /></clipPath>
         <rect x={20} y={65 - hoch / 2} width={280} height={hoch} rx={12} fill="currentColor" opacity={0.12} />
         <g clipPath="url(#sw-draht)">
@@ -81,13 +89,6 @@ function Lupe({ z }: { z: StromZustand }) {
           </g>
         </g>
       </svg>
-      <p className="sp-werte" style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 20 }}>
-        <span><RichText text={`Elektronen im Stück: $N = ${zahlTex(N, 2)}$`} /></span>
-        <span><RichText text={`Geschwindigkeit: $v = ${zahlTex(v * 1000, 2)}\\,\\mathsf{mm/s}$`} /></span>
-      </p>
-      {z.querschnitt === 2 && (
-        <p className="sp-hinweis"><RichText text={`Vorher bei $1\\,\\mathsf{mm}^{2}$: $N = ${zahlTex(elektronenzahl({ ...z, querschnitt: 1 }), 2)}$, $v = ${zahlTex(drift({ ...z, querschnitt: 1 }) * 1000, 2)}\\,\\mathsf{mm/s}$`} /></p>
-      )}
       <p className="sp-hinweis">Das Bild läuft stark gerafft. Jeder Punkt steht für sehr viele Elektronen.</p>
     </>
   );
@@ -104,11 +105,10 @@ export default function StromPanel({ zustand }: PanelProps) {
           <h3 id="sw-sensor">{z.lupe === 1 ? "Kraftsensor und Lupe in den Draht" : "Kraftsensor"}</h3>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
             <div style={{ flex: "1 1 220px" }}>
-              <DigitalAnzeige name="Kraft nach unten" wert={anzeigeText(F, K.sensor, 1000)} einheit="mN" zusatz="Bei I = 0 auf null gestellt. Minus: Kraft nach oben." />
+              <DigitalAnzeige name="Kraft nach unten" wert={anzeigeText(F, K.sensor, 1000)} einheit="mN" zusatz={z.lupe === 1 ? undefined : "Bei I = 0 auf null gestellt. Minus: Kraft nach oben."} />
             </div>
-            {z.lupe !== 1 && <div style={{ flex: "1 1 220px" }}><VonOben z={z} /></div>}
+            {z.lupe === 1 ? <div style={{ flex: "2 1 300px", minWidth: 0 }}><Lupe z={z} /></div> : <div style={{ flex: "1 1 220px" }}><VonOben z={z} /></div>}
           </div>
-          {z.lupe === 1 && <Lupe z={z} />}
         </section>
       ) : (
         <section className="sp-karte" aria-labelledby="sw-vorn">

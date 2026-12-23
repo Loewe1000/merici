@@ -181,3 +181,11 @@ span.labor-chip { cursor: default; }
 .labor[data-form="quer"] .labor-seite > .labor-kopf > .labor-kopf-inhalt[hidden] { display: none; }
 .labor[data-form="quer"] .labor-seite > .labor-kopf:not(.offen) { min-height: 0; }
 .labor[data-form="quer"] .labor-seite > .labor-abschnitte { min-height: 170px; }
+
+/* Handy hoch, Level braucht die Anzeige: Sie bekommt den größeren Teil, Bühne und Antwort geben etwas ab (sonst blieben nur etwa 140 px Diagramm) */
+@media (max-width: 600px) {
+  .labor[data-form="hoch"][data-braucht] .labor-buehne { min-height: 180px; }
+  .labor[data-form="hoch"][data-braucht] .labor-anzeige { padding: 6px 8px; }
+  .labor[data-form="hoch"][data-braucht] .labor-antwort.nach-inhalt { padding: 8px 12px; gap: 8px; }
+  .labor[data-form="hoch"][data-braucht] .labor-hinweis { display: none; }
+}

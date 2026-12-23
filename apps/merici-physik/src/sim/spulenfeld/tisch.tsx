@@ -21,15 +21,17 @@ export function Kompass({ x, z, richtung, r = 17 }: { x: number; z: number; rich
   );
 }
 
-export function TischBild({ quelle, strom, umgepolt, mitSpaenen = false, mitLinien = false, kinder, label, onOrt }: Quelle & {
-  mitSpaenen?: boolean; mitLinien?: boolean; kinder?: React.ReactNode; label: string; onOrt?: (x: number, z: number) => void;
+export function TischBild({ quelle, strom, umgepolt, mitSpaenen = false, mitLinien = false, eigeneLinien, rand, kinder, label, onOrt }: Quelle & {
+  mitSpaenen?: boolean; mitLinien?: boolean; eigeneLinien?: [number, number][][]; rand?: { x: number; z: number }; kinder?: React.ReactNode; label: string; onOrt?: (x: number, z: number) => void;
 }) {
   const streu = useMemo(() => (mitSpaenen ? spaene({ quelle, strom, umgepolt }) : []), [mitSpaenen, quelle, strom, umgepolt]);
-  const linien = useMemo(() => (mitLinien ? feldlinien({ quelle, strom, umgepolt }) : []), [mitLinien, quelle, strom, umgepolt]);
+  const tischLinien = useMemo(() => (mitLinien ? feldlinien({ quelle, strom, umgepolt }) : []), [mitLinien, quelle, strom, umgepolt]);
+  const linien = eigeneLinien ?? tischLinien;
+  const bild = rand ? { x: mm(rand.x), z: mm(rand.z) } : BILD;
   const s = K.tischspule;
   return (
     <svg
-      viewBox={`${-BILD.x} ${-BILD.z} ${2 * BILD.x} ${2 * BILD.z}`} role="img" aria-label={label}
+      viewBox={`${-bild.x} ${-bild.z} ${2 * bild.x} ${2 * bild.z}`} role="img" aria-label={label}
       style={{ display: "block", width: "100%", height: "auto", maxHeight: "100%", background: "#f3efe4", borderRadius: 10, touchAction: onOrt ? "none" : undefined, cursor: onOrt ? "crosshair" : undefined }}
       onPointerDown={onOrt ? (e) => {
         const svg = e.currentTarget, m = svg.getScreenCTM();
@@ -40,12 +42,16 @@ export function TischBild({ quelle, strom, umgepolt, mitSpaenen = false, mitLini
     >
       {streu.map((p, i) => <line key={i} x1={mm(p.x - p.rx * 0.0034)} y1={mm(p.z - p.rz * 0.0034)} x2={mm(p.x + p.rx * 0.0034)} y2={mm(p.z + p.rz * 0.0034)} stroke="#454b55" strokeWidth={1.1} />)}
       {linien.map((p, i) => {
-        const m = Math.floor(p.length / (quelle === 1 ? 8 : 2));
-        const a = p[m], b = p[m + 1];
+        const erste = p[0]!, letzte = p[p.length - 1]!;
+        // geschlossene Linie: zweiter Pfeil auf dem äußersten Stück (Rückweg)
+        const zu = quelle === 2 && p.length > 40 && Math.hypot(erste[0] - letzte[0], erste[1] - letzte[1]) < 0.004;
+        const aussen = zu ? p.reduce((k, q, j) => (Math.abs(q[1]) > Math.abs(p[k]![1]) ? j : k), 0) : -1;
+        const m = zu ? 0 : Math.floor(p.length / (quelle === 1 ? 8 : 2));
+        const pfeile = (zu ? [m, aussen] : [m]).flatMap((j) => (p[j] && p[j + 1] ? [[p[j]!, p[j + 1]!] as const] : []));
         return (
           <g key={i} stroke="#1765c4" fill="none" strokeWidth={1.3}>
             <path d={pfad(p)} />
-            {a && b && <path d="M-4,-3.5 L3,0 L-4,3.5" transform={`translate(${mm(a[0])} ${mm(a[1])}) rotate(${(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI})`} />}
+            {pfeile.map(([a, b], j) => <path key={j} d="M-4,-3.5 L3,0 L-4,3.5" transform={`translate(${mm(a[0])} ${mm(a[1])}) rotate(${(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI})`} />)}
           </g>
         );
       })}
@@ -74,7 +80,7 @@ export function TischBild({ quelle, strom, umgepolt, mitSpaenen = false, mitLini
         );
       })}
       {kinder}
-      <g transform={`translate(${-BILD.x + 30} ${-BILD.z + 28})`} fontSize={14} textAnchor="middle" fill="#3a4250">
+      <g transform={`translate(${-bild.x + 30} ${-bild.z + 28})`} fontSize={14} textAnchor="middle" fill="#3a4250">
         <rect x={-27} y={-21} width={54} height={29} fill="#f3efe4" />
         <path d="M0,-4 L4,6 L0,3 L-4,6 Z" />
         <text y={-8}>Norden</text>

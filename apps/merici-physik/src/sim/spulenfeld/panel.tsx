@@ -88,7 +88,7 @@ export default function SpulenfeldPanel({ zustand, gesperrt, onAendern }: PanelP
           )}
         </div>
         <Bank z={z} />
-        <p className="sp-hinweis">Roter Strich: Ort der Sonde. Spule von {de(-z.l * 50, 0)} bis {de(z.l * 50, 0)} cm.</p>
+        <p className="sp-hinweis">Roter Strich: Sonde. Spule: {de(-z.l * 50, 0)} bis {de(z.l * 50, 0)} cm.</p>
       </section>
     </div>
   );

@@ -1,10 +1,28 @@
 // Anzeigen zu Wien-Filter und Massenspektrometer: Schirmende der Ablenkröhre (mit Lupe um die Nulllinie) und Detektor des Spektrometers
 // (ganzes Spektrum und Lupe um den höchsten Peak). Die Lage eines Peaks steht nirgends als Zahl.
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { PanelProps } from "../ui/panelTyp";
 import { K, hauptPeak, normalisiere, peaks, signal, spuren, type WienZustand } from "./physik";
 
 export const FARBEN = ["#2563eb", "#138a5c", "#d23b2f"];
 const de = (v: number, n = 0) => v.toFixed(n).replace(".", ",").replace("-", "−");
+
+/** Schriftfaktor --sk auch nach der Höhe: In flachen Karten (Hochformat) verkleinert die Höhe das Bild, die Breite allein verrät das nicht. */
+function useSchrift(b: number, h: number) {
+  const ref = useRef<SVGSVGElement>(null);
+  const [sk, setSk] = useState(1);
+  useEffect(() => {
+    const svg = ref.current;
+    if (!svg) return;
+    const ro = new ResizeObserver(() => {
+      const r = svg.getBoundingClientRect();
+      if (r.width && r.height) setSk(Math.min(1.8, Math.max(1, b / r.width, h / r.height)));
+    });
+    ro.observe(svg);
+    return () => ro.disconnect();
+  }, [b, h]);
+  return { ref, stil: { "--sk": sk.toFixed(2) } as CSSProperties };
+}
 
 /** Senkrechte Skala in mm: von/bis, Höhe H, Zahlen alle `zahlen` mm */
 function Skala({ x, mm, H, oben, zahlen, striche }: { x: number; mm: number; H: number; oben: number; zahlen: number; striche: number }) {
@@ -27,6 +45,7 @@ function Skala({ x, mm, H, oben, zahlen, striche }: { x: number; mm: number; H: 
 }
 
 function Schirm({ z }: { z: WienZustand }) {
+  const { ref, stil } = useSchrift(360, 272);
   const s = spuren(z);
   const H = 220, oben = 34;
   const gross = 45, klein = 6;
@@ -39,14 +58,16 @@ function Schirm({ z }: { z: WienZustand }) {
   return (
     <section className="sp-karte" aria-labelledby="wf-schirm">
       <h3 id="wf-schirm">Ende des Leuchtschirms</h3>
-      <svg className="sp-svg" viewBox="0 0 360 272" role="img" aria-label="Ende des Leuchtschirms von vorn: links der ganze Schirm in Millimetern, rechts die Lupe um die Nulllinie.">
-        <text className="t17" x={90} y={18} textAnchor="middle">ganzer Schirm (mm)</text>
-        <text className="t17" x={270} y={18} textAnchor="middle">Lupe um die Null (mm)</text>
+      <svg ref={ref} className="sp-svg" viewBox="0 0 360 272" role="img" aria-label="Ende des Leuchtschirms von vorn: links der ganze Schirm in Millimetern, rechts die Lupe um die Nulllinie.">
+        <g style={stil}>
+        <text className="t17" x={90} y={18} textAnchor="middle">Schirm (mm)</text>
+        <text className="t17" x={270} y={18} textAnchor="middle">Lupe um 0 (mm)</text>
         <Skala x={62} mm={gross} H={H} oben={oben} zahlen={20} striche={5} />
         <Skala x={242} mm={klein} H={H} oben={oben} zahlen={2} striche={0.5} />
         <line x1={256} x2={336} y1={oben + H / 2} y2={oben + H / 2} stroke="var(--muted)" strokeDasharray="4 4" />
         {punkte.map((p, i) => fleck(112, gross, p, i))}
         {punkte.map((p, i) => fleck(296, klein, p, i))}
+        </g>
       </svg>
       {z.quelle === 1 && (
         <p className="sp-hinweis">
@@ -71,6 +92,7 @@ function pfad(z: WienZustand, a: number, b: number, x0: number, w: number, y0: n
 }
 
 function Detektor({ z }: { z: WienZustand }) {
+  const { ref, stil } = useSchrift(480, 300);
   const haupt = hauptPeak(z);
   const L = 20, B = 440;
   // Bei Neon reicht die Lupe über beide Isotope, bei der unbekannten Probe bleibt sie eng für das genaue Ablesen
@@ -82,8 +104,9 @@ function Detektor({ z }: { z: WienZustand }) {
   return (
     <section className="sp-karte" aria-labelledby="wf-detektor">
       <h3 id="wf-detektor">Detektor</h3>
-      <svg className="sp-svg" viewBox="0 0 480 300" role="img" aria-label="Signal des Detektors über dem Abstand x vom Spalt. Oben der ganze Detektor von 0 bis 40 cm, unten eine Lupe um den höchsten Peak.">
-        <text className="t17" x={L} y={16}>Signal über dem Abstand x vom Spalt (cm)</text>
+      <svg ref={ref} className="sp-svg" viewBox="0 0 480 300" role="img" aria-label="Signal des Detektors über dem Abstand x vom Spalt. Oben der ganze Detektor von 0 bis 40 cm, unten eine Lupe um den höchsten Peak.">
+        <g style={stil}>
+        <text className="t17" x={L} y={18}>Signal über dem Abstand x vom Spalt (cm)</text>
         <path d={pfad(z, 0, 0.4, L, B, 108, 80, 1600)} fill="none" stroke="var(--ink)" strokeWidth={1.5} />
         <line x1={L} x2={L + B} y1={110} y2={110} stroke="var(--ink)" />
         {Array.from({ length: 9 }, (_, i) => i * 5).map((c) => (
@@ -106,6 +129,7 @@ function Detektor({ z }: { z: WienZustand }) {
             })}
           </g>
         ) : <text className="t17" x={L} y={180}>Der höchste Peak trifft den Detektor nicht.</text>}
+        </g>
       </svg>
       <p className="sp-hinweis">Der Detektor reicht von 2 cm bis 40 cm. Die Höhe eines Peaks zeigt, wie viele Ionen dort ankommen.</p>
     </section>

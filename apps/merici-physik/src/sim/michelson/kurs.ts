@@ -119,7 +119,9 @@ const L_MIKROWELLE: KursLevel = {
   aufgabe: "Jetzt läuft eine Mikrowelle. Ein Maximum ist dort, wo der Empfänger am meisten anzeigt. Bestimme die Wellenlänge: Schiebe Platte 2 von Maximum zu Maximum, zähle mit und lies ihre Stelle am Maßband ab. Werte mindestens vier Maxima aus.",
   setup: { start: { versuch: 1, s: 0, ablesen: 1 }, gesperrt: ["versuch", "laser", "ablesen", "lauf"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["s-N"], ergebnisVerbergen: true },
   anzeigen: ["mi-empf"],
-  ziel: { typ: "ergebnis", groesse: "λ", wert: 0.032, relTol: 0.05, einheit: "m", anzeige: { einheit: "cm", faktor: 100 }, auswertung: "s-N", mindest: 4 },
+  ziel: { typ: "ergebnis", groesse: "λ", wert: 0.032, relTol: 0.05, einheit: "m", anzeige: { einheit: "cm", faktor: 100 }, auswertung: "s-N", mindest: 4, fehlwerte: [
+    { faktor: 0.5, meldung: "Das ist der Weg der Platte von einem Maximum zum nächsten. Überlege, wie sich die Strecke zum Spiegel und zurück auf den Wegunterschied auswirkt." },
+  ] },
   tipps: [
     "Ein Maximum ist die Stelle, an der der Strom am Empfänger am größten ist. Gehe ein Stück darüber hinaus und zurück.",
     "Zähle jedes Maximum mit dem Handzähler, übernimm den Messwert und lies die Stelle ab. Die Steigung ist der Plattenweg je Maximum.",
@@ -166,8 +168,8 @@ const L_ZEHN: KursLevel = {
   setup: { start: { versuch: 0, laser: 1, x: 0 }, gesperrt: [...FEST], schema: false, werkzeuge: [] },
   anzeigen: ["mi-schirm"],
   ziel: { typ: "zustand", bedingungen: [
-    { groesse: "maxima", mindest: 9.87, beschreibung: "Weit genug gedreht: mindestens zehn neue Maxima sind durch" },
-    { groesse: "maximaNegativ", mindest: -10.13, beschreibung: "Nicht zu weit: höchstens zehn neue Maxima, die Mitte ist hell" },
+    { groesse: "maxima", mindest: 9.87, beschreibung: "Mindestens zehn neue Maxima laufen durch die Mitte", zuWenig: "Dreh weiter vorwärts: Das zehnte neue Maximum ist noch nicht in der Mitte angekommen." },
+    { groesse: "maximaNegativ", mindest: -10.13, beschreibung: "Nicht mehr als zehn neue Maxima laufen durch die Mitte", zuWenig: "Du bist zu weit: Dreh die Schraube zurück, bis die Mitte beim zehnten neuen Maximum wieder hell ist." },
   ] },
   fragen: { vorher: "Wie weit muss der Spiegel für zehn Maxima wandern? Und wie weit dann die Schraube?" },
   tipps: [
@@ -215,7 +217,11 @@ const L_MESSEN: KursLevel = {
   ],
   setup: { start: { versuch: 0, laser: 2, x: 0, ablesen: 1 }, gesperrt: [...FEST], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["x-N"], ergebnisVerbergen: true },
   anzeigen: ["mi-schirm"],
-  ziel: { typ: "ergebnis", groesse: "λ", wert: 532e-9, relTol: 0.05, einheit: "m", anzeige: { einheit: "nm", faktor: 1e9 }, auswertung: "x-N", mindest: 4 },
+  ziel: { typ: "ergebnis", groesse: "λ", wert: 532e-9, relTol: 0.05, einheit: "m", anzeige: { einheit: "nm", faktor: 1e9 }, auswertung: "x-N", mindest: 4, fehlwerte: [
+    { faktor: 10, meldung: "Du hast mit dem Weg der Schraube gerechnet. Der Spiegel wandert wegen des Hebels 1 : 10 nur ein Zehntel so weit." },
+    { faktor: 0.5, meldung: "Das ist der Weg des Spiegels je Maximum. Das Licht läuft hin und zurück: Was folgt daraus für die Wellenlänge?" },
+    { faktor: 5, meldung: "Hier fehlen zwei Schritte: der Hebel 1 : 10 und der Hin- und Rückweg des Lichts." },
+  ] },
   tipps: [
     "Am Start ist die Mitte hell: Beginne dort mit einer Zeile. Zähle jedes Mal, wenn sie wieder hell wird, und halte nach etwa zehn Maxima bei heller Mitte an.",
     "Die Steigung ist der Weg der Schraube je Maximum. Für den Spiegel teilst du sie durch $10$, und $\\lambda$ ist das Doppelte davon.",

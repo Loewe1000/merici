@@ -28,6 +28,9 @@ export function runWellenSelftest(fail: Fail) {
     const d = (m[m.length - 1]! - m[0]!) / (m.length - 1);
     pruefe(nahe(d, lambda / 2, 0.01), `Versuch ${versuch}: Minimaabstand λ/2`);
   }
+  // Oszilloskop: 8 Kästchen zu 0,5 V, das Signal darf nirgends auf dem Fahrweg abgeschnitten werden
+  for (const wand of [false, true]) for (let s = K.sMin; s <= K.sMax; s += K.sStep) pruefe(feldAmplitude({ ...START, versuch: 1, wand }, s) < 1.95, `Signal läuft aus dem Schirm bei ${s.toFixed(4)} m`);
+  pruefe(K.USender < 1.95, "Sender-Kurve passt auf den Schirm");
   const min = minima(1)[5]!;
   const z = { ...START, versuch: 1 };
   pruefe(feldAmplitude(z, min) < 0.6 * feldAmplitude(z, min + lambdaUS / 4), "Ultraschall: deutliches Minimum");

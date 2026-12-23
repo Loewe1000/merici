@@ -229,7 +229,7 @@ export function spaene(z: Pick<SpulenfeldZustand, "quelle" | "strom" | "umgepolt
 }
 
 /** Feldlinie ab (x, z) in Feldrichtung (vorzeichen −1: rückwärts), bis sie den Rand, einen Pol oder ihren Anfang erreicht */
-export function feldlinie(z: Pick<SpulenfeldZustand, "quelle" | "strom" | "umgepolt">, x: number, y: number, vorzeichen = 1, schritt = 0.003, max = 400): [number, number][] {
+export function feldlinie(z: Pick<SpulenfeldZustand, "quelle" | "strom" | "umgepolt">, x: number, y: number, vorzeichen = 1, schritt = 0.003, max = 400, rand: { x: number; z: number } = K.tisch): [number, number][] {
   const pfad: [number, number][] = [[x, y]];
   const richtung = (px: number, py: number): [number, number] => { const [a, b] = quellenFeld(z, px, py); const n = Math.hypot(a, b) || 1; return [(vorzeichen * a) / n, (vorzeichen * b) / n]; };
   let px = x, py = y;
@@ -237,12 +237,20 @@ export function feldlinie(z: Pick<SpulenfeldZustand, "quelle" | "strom" | "umgep
     const [ax, ay] = richtung(px, py);
     const [bx, by] = richtung(px + (ax * schritt) / 2, py + (ay * schritt) / 2);
     px += bx * schritt; py += by * schritt;
-    if (Math.abs(px) > K.tisch.x || Math.abs(py) > K.tisch.z) break;
+    if (Math.abs(px) > rand.x || Math.abs(py) > rand.z) break;
     pfad.push([px, py]);
     if (z.quelle === 0 && Math.abs(px) < K.magnet.laenge / 2 && Math.abs(py) < K.magnet.breite / 2) break;
     if (i > 20 && Math.hypot(px - x, py - y) < schritt) { pfad.push([x, y]); break; }
   }
   return pfad;
+}
+
+/** Ausschnitt für das Spulenbild: so weit, dass sich die Linien außen herum schließen */
+export const SPULE_WEIT = { x: 0.15, z: 0.135 };
+/** Spulenfeld mit geschlossenen Linien: eine gerade durch die Mitte, je eine oben und unten außen herum zurück */
+export function spulenLinien(z: Pick<SpulenfeldZustand, "quelle" | "strom" | "umgepolt">): [number, number][][] {
+  const durch = (y: number) => [...feldlinie(z, 0, y, -1, 0.0015, 800, SPULE_WEIT).reverse(), ...feldlinie(z, 0, y, 1, 0.0015, 800, SPULE_WEIT).slice(1)];
+  return [durch(0), ...[-0.021, -0.012, 0.012, 0.021].map((y) => (Math.abs(y) > 0.02 ? feldlinie(z, 0, y, 1, 0.0015, 800, SPULE_WEIT) : durch(y)))];
 }
 
 /** Feldlinien für das Schema und die Erklär-Bilder */

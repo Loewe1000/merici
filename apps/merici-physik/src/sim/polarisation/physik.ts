@@ -166,28 +166,3 @@ export function zaehlung(z: PolZustand): Zaehlung {
 /** Eintrag ins Protokoll, wenn jetzt gezählt wird */
 export const protokollNach = (z: PolZustand): number =>
   z.protokoll | (z.quelle === 0 && z.a1 === 45 && z.a3 === 45 ? 1 : 0) | (z.quelle === 1 && z.a3 === 45 ? 2 : 0);
-
-// ---------------------------------------------------------------- Auswertung
-
-/**
- * Beste Richtung α_0 (Grad, 0 bis 180) für I = a + b · cos²(α − α_0): kleinste Quadrate über I = c0 + c1 · cos(2α) + c2 · sin(2α).
- * null: zu wenige verschiedene Winkel oder keine Abhängigkeit.
- */
-export function besteRichtung(punkte: readonly (readonly [number, number])[]): number | null {
-  const m = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
-  for (const [a, y] of punkte) {
-    const v = [1, Math.cos(2 * a * RAD), Math.sin(2 * a * RAD)];
-    for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) m[i]![j]! += v[i]! * v[j]!; m[i]![3]! += v[i]! * y; }
-  }
-  for (let s = 0; s < 3; s++) {
-    let p = s;
-    for (let r = s + 1; r < 3; r++) if (Math.abs(m[r]![s]!) > Math.abs(m[p]![s]!)) p = r;
-    if (Math.abs(m[p]![s]!) < 1e-6) return null;
-    [m[s], m[p]] = [m[p]!, m[s]!];
-    for (let r = 0; r < 3; r++) if (r !== s) { const f = m[r]![s]! / m[s]![s]!; for (let k = s; k < 4; k++) m[r]![k]! -= f * m[s]![k]!; }
-  }
-  const b = m[1]![3]! / m[1]![1]!, c = m[2]![3]! / m[2]![2]!;
-  if (Math.hypot(b, c) < 3) return null;
-  const grad = (0.5 * Math.atan2(c, b)) / RAD;
-  return (grad + 180) % 180;
-}

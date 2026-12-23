@@ -103,16 +103,16 @@ export default function InterferenzPanel({ zustand, gesperrt, onAendern }: Panel
         for (let i = 0; i < B; i++) { const y = untenY - k[i]! * hoehe; if (i === 0) g.moveTo(i, y); else g.lineTo(i, y); }
         g.strokeStyle = farben[j]!; g.lineWidth = 2.5; g.stroke();
       });
-      g.fillStyle = "#cfd8e3"; g.font = "italic 17px 'STIX Two Text', serif";
+      g.fillStyle = "#cfd8e3"; g.font = "italic 22px -apple-system, BlinkMacSystemFont, system-ui, sans-serif";
       g.fillText("I", 8, oben + 14);
-      g.font = "15px 'STIX Two Text', serif"; g.fillText("/", 17, oben + 14);
-      g.font = "italic 17px 'STIX Two Text', serif"; g.fillText("I", 26, oben + 14);
-      g.font = "11px 'STIX Two Text', serif"; g.fillText("0", 35, oben + 19);
+      g.font = "20px -apple-system, BlinkMacSystemFont, system-ui, sans-serif"; g.fillText("/", 17, oben + 14);
+      g.font = "italic 22px -apple-system, BlinkMacSystemFont, system-ui, sans-serif"; g.fillText("I", 26, oben + 14);
+      g.font = "17px -apple-system, BlinkMacSystemFont, system-ui, sans-serif"; g.fillText("0", 35, oben + 19);
     }
     // Skala in mm
     const breite = 2 * halb * 1000;
     const st = schritt(breite);
-    g.fillStyle = "#cfd8e3"; g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 1.5; g.font = "26px 'STIX Two Text', serif"; g.textAlign = "center";
+    g.fillStyle = "#cfd8e3"; g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 1.5; g.font = "26px -apple-system, BlinkMacSystemFont, system-ui, sans-serif"; g.textAlign = "center";
     for (let m = Math.ceil(-halb * 1000 / st) * st; m <= halb * 1000 + 1e-9; m += st) {
       const px = x(m / 1000);
       g.beginPath(); g.moveTo(px, untenY + 1); g.lineTo(px, untenY + 8); g.stroke();
@@ -121,7 +121,7 @@ export default function InterferenzPanel({ zustand, gesperrt, onAendern }: Panel
     g.textAlign = "left";
     // Marken der Ordnungen (nur bei Laser, wenn nicht zu viele)
     if (liste.length <= 14 && !A.weiss && !ab && !frei) {
-      g.fillStyle = "#9fb4ca"; g.font = "20px 'STIX Two Text', serif"; g.textAlign = "center";
+      g.fillStyle = "#9fb4ca"; g.font = "20px -apple-system, BlinkMacSystemFont, system-ui, sans-serif"; g.textAlign = "center";
       for (const e of liste) for (const sg of [1, -1]) {
         const px = x(sg * e.s);
         if (px < 4 || px > B - 4) continue;
@@ -135,7 +135,7 @@ export default function InterferenzPanel({ zustand, gesperrt, onAendern }: Panel
     g.strokeStyle = "#ffd23f"; g.lineWidth = 3;
     g.beginPath(); g.moveTo(px, 0); g.lineTo(px, untenY); g.stroke();
     g.fillStyle = "#ffd23f"; g.beginPath(); g.arc(px, 10, 8, 0, 2 * Math.PI); g.fill();
-    if (Math.abs(s) > halb) { g.fillStyle = "#ffd23f"; g.font = "16px 'STIX Two Text', serif"; g.fillText("außerhalb", px < B / 2 ? px + 10 : px - 80, 30); }
+    if (Math.abs(s) > halb) { g.fillStyle = "#ffd23f"; g.font = "22px -apple-system, BlinkMacSystemFont, system-ui, sans-serif"; g.fillText("außerhalb", px < B / 2 ? px + 10 : px - 80, 30); }
   }, [muster, s, halb, z.kurve, liste.length, A.weiss, A.lam1, A.struktur, z.a, ab, frei]);
 
   const setzeAusEreignis = (e: React.PointerEvent<HTMLCanvasElement>) => {

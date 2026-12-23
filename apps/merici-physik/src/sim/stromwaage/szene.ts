@@ -119,7 +119,8 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const traeger2 = new Mesh(zyl(0.004, L_STAB + 0.012), ms.kunststoffSchwarz);
   traeger2.rotation.x = Math.PI / 2;
   traeger2.position.set(0, Y_AUF, 0);
-  const traeger3 = new Mesh(zyl(0.004, L_STAB), ms.alu);
+  // isolierend, sonst wären die beiden Aufhängungen kurzgeschlossen
+  const traeger3 = new Mesh(zyl(0.004, L_STAB), ms.kunststoffSchwarz);
   traeger3.rotation.x = Math.PI / 2;
   traeger3.position.set(-0.15, Y_AUF, 0);
   const traeger4 = new Mesh(zyl(0.004, 0.15), ms.alu);
@@ -142,10 +143,20 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   iSchildS.position.set(0.02, -K.pendel + 0.018, L_STAB / 2 + 0.04);
   pendel.add(stab, iPfeilS, iSchildS);
   schaukel.add(pendel);
-  schaukel.add(
-    kabel(bs, new Vector3(0.16, Y_PLATTE + 0.02, 0.1), new Vector3(0, Y_AUF + 0.004, L_STAB / 2), "rot", { via: [new Vector3(0.14, Y_AUF + 0.03, 0.09)], durchhang: 0.01 }),
-    kabel(bs, new Vector3(0.21, Y_PLATTE + 0.02, 0.05), new Vector3(0, Y_AUF + 0.004, -L_STAB / 2), "blau", { via: [new Vector3(0.14, Y_AUF + 0.02, -0.09)], durchhang: 0.01 }),
-  );
+  // Zuleitungen: Rot steckt am Pluspol. Beim Umpolen (stromUm) sind die Enden vertauscht, sichtbar ist das passende Paar.
+  // Grundzustand: Rot hinten, der Strom fließt im Stab nach vorn (+z) wie der Pfeil I
+  const PLUS = new Vector3(0.16, Y_PLATTE + 0.02, 0.1), MINUS = new Vector3(0.21, Y_PLATTE + 0.02, 0.05);
+  const paareS = [-1, 1].map((plusSeite) => {
+    const paar = new Group();
+    const ende = (seite: number) => new Vector3(0, Y_AUF + 0.004, (seite * L_STAB) / 2);
+    const via = (seite: number, dy: number) => [new Vector3(0.14, Y_AUF + dy, seite * 0.09)];
+    paar.add(
+      kabel(bs, PLUS, ende(plusSeite), "rot", { via: via(plusSeite, 0.03), durchhang: 0.01 }),
+      kabel(bs, MINUS, ende(-plusSeite), "blau", { via: via(-plusSeite, 0.02), durchhang: 0.01 }),
+    );
+    schaukel.add(paar);
+    return paar;
+  });
 
   // ======== Stromwaage: Magnet auf Drehteller (U nach oben offen), Leiterrahmen am Kraftsensor
   const waage = new Group();
@@ -195,21 +206,23 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   rahmen.add(...schenkel, quer, oberQuer, halter, iPfeilW, iSchildW);
   // Zuleitungen an die oberen Enden der beiden Kupferschenkel: je Rahmenbreite ein Paar, sichtbar ist das passende
   const Y_RAHMEN = Y_SENSOR - 0.035;
-  const zuleitungen = K.breiten.map((l) => {
-    const paar = new Group();
-    paar.add(
-      kabel(bs, new Vector3(0.16, Y_PLATTE + 0.02, 0.1), new Vector3(0.003, Y_RAHMEN, l / 2), "rot", { via: [new Vector3(0.12, Y_RAHMEN - 0.02, 0.1)], durchhang: 0.015 }),
-      kabel(bs, new Vector3(0.21, Y_PLATTE + 0.02, 0.05), new Vector3(0.003, Y_RAHMEN, -l / 2), "blau", { via: [new Vector3(0.15, Y_RAHMEN - 0.01, -0.09)], durchhang: 0.015 }),
-    );
-    waage.add(paar);
-    return paar;
-  });
+  // Grundzustand: Rot vorn, der Strom fließt im unteren Leiter nach hinten (−z); beim Umpolen die Enden vertauscht
+  const zuleitungen = K.breiten.map((l) =>
+    [1, -1].map((plusSeite) => {
+      const paar = new Group();
+      paar.add(
+        kabel(bs, PLUS, new Vector3(0.003, Y_RAHMEN, (plusSeite * l) / 2), "rot", { via: [new Vector3(0.12, Y_RAHMEN - 0.02, plusSeite * 0.1)], durchhang: 0.015 }),
+        kabel(bs, MINUS, new Vector3(0.003, Y_RAHMEN, (-plusSeite * l) / 2), "blau", { via: [new Vector3(0.15, Y_RAHMEN - 0.01, -plusSeite * 0.09)], durchhang: 0.015 }),
+      );
+      waage.add(paar);
+      return paar;
+    }),
+  );
 
   let breite = -1;
   const rahmenBauen = (l: number) => {
     if (l === breite) return;
     breite = l;
-    zuleitungen.forEach((p, i) => { p.visible = K.breiten[i] === l; });
     const unterY = Y_LEITER, oberY = Y_RAHMEN, h = oberY - unterY;
     schenkel.forEach((s, i) => { s.scale.y = h; s.position.set(0, unterY + h / 2, (i ? 1 : -1) * (l / 2)); });
     quer.scale.y = l; quer.position.set(0, unterY, 0);
@@ -240,6 +253,8 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     suedW.position.set(mu * ARM, YA + 0.115, 0.04);
     for (const p of felderW) zeige(p, mu, 0, 0);
     rahmenBauen(z.l);
+    paareS.forEach((p, i) => { p.visible = i === (z.stromUm ? 1 : 0); });
+    zuleitungen.forEach((paare, i) => paare.forEach((p, j) => { p.visible = K.breiten[i] === z.l && j === (z.stromUm ? 1 : 0); }));
     iPfeilW.position.set(0, Y_LEITER - 0.017, 0);
     zeige(iPfeilW, 0, 0, -is);
     iSchildW.position.set(0.022, Y_LEITER - 0.024, 0);

@@ -1,6 +1,7 @@
 // Nur Entwicklung (#/dev/bausatz): Testseite für den Bausatz der 3D-Szenen. Alle Bauteile (Spulen, Buchsen, Kabel, Grundplatte, Stativ, Reiter) stehen
 // nebeneinander auf einer Platte, mit Leistungsanzeige und Kostentabelle je Teil. Der Knopf „Speichertest“ baut die Bühne zehnmal auf und ab:
 // Nach dem Entsorgen müssen Geometrien und Texturen bei 0 stehen. Keine Simulation, keine Aufgaben, keine Prüfung.
+import { TonKnopf } from "./Ton";
 import { useEffect, useRef, useState } from "react";
 import { DirectionalLight, Group, Matrix4, type Object3D, Vector3 } from "three";
 import { baueBuehne, type Buehne } from "./buehne";
@@ -180,6 +181,7 @@ export function BausatzTest() {
         <button type="button" className="button small secondary" aria-pressed={detail} onClick={() => setDetail(!detail)}>Detail {detail ? "an" : "aus"}</button>
         <button type="button" className="button small secondary" aria-pressed={schema} onClick={() => setSchema(!schema)}>{schema ? "Schema" : "Real"}</button>
         <button type="button" className="button small primary" onClick={() => void speichertest()}>Speichertest (10 mal)</button>
+        <TonKnopf frequenz={440} />
       </header>
       <div ref={host} style={{ position: "relative", minHeight: 0 }} />
       <footer style={{ padding: "8px 12px", fontSize: 12, maxHeight: "34vh", overflow: "auto" }}>

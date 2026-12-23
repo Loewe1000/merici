@@ -22,10 +22,23 @@ import { WELLEN_BILD_IDS } from "../stehendewellen/erklaer.ids";
 
 import { MICHELSON_BILD_IDS } from "../michelson/erklaer.ids";
 
+import { RADIOAKTIVITAET_BILD_IDS } from "../radioaktivitaet/erklaer.ids";
 import { PENDEL_BILD_IDS } from "../pendel/erklaer.ids";
 import { POL_BILD_IDS } from "../polarisation/erklaer.ids";
+import { COULOMB_BILD_IDS } from "../coulomb/erklaer.ids";
 
-export const ERKLAER_BILD_IDS = [...POL_BILD_IDS, ...WELLEN_BILD_IDS, ...PENDEL_BILD_IDS, ...MICHELSON_BILD_IDS, ...SPULENFELD_BILD_IDS, ...ABLENKROEHRE_BILD_IDS, ...HALL_BILD_IDS, ...POTENZIALTOPF_BILD_IDS, ...FRANCKHERTZ_BILD_IDS, ...FOTOEFFEKT_BILD_IDS, ...BEUGUNG_BILD_IDS, ...FADENSTRAHL_BILD_IDS, ...WIENFILTER_BILD_IDS, ...INTERFERENZ_BILD_IDS, ...SCHWINGKREIS_BILD_IDS, ...RC_BILD_IDS, ...KONDENSATOR_BILD_IDS, ...INDUKTION_BILD_IDS, ...EINZELOBJEKTE_BILD_IDS, ...SPEKTRO_BILD_IDS, ...STROMWAAGE_BILD_IDS] as const;
+import { FAHRBAHN_BILD_IDS } from "../fahrbahn/erklaer.ids";
+import { KREIS_BILD_IDS } from "../kreis/erklaer.ids";
+
+import { MACHZEHNDER_BILD_IDS } from "../machzehnder/erklaer.ids";
+
+import { ROENTGEN_BILD_IDS } from "../roentgen/erklaer.ids";
+
+import { FALL_BILD_IDS } from "../fall/erklaer.ids";
+
+import { AKUSTIK_BILD_IDS } from "../akustik/erklaer.ids";
+
+export const ERKLAER_BILD_IDS = [...AKUSTIK_BILD_IDS, ...KREIS_BILD_IDS, ...FALL_BILD_IDS, ...ROENTGEN_BILD_IDS, ...MACHZEHNDER_BILD_IDS, ...FAHRBAHN_BILD_IDS, ...COULOMB_BILD_IDS, ...POL_BILD_IDS, ...WELLEN_BILD_IDS, ...PENDEL_BILD_IDS, ...MICHELSON_BILD_IDS, ...SPULENFELD_BILD_IDS, ...ABLENKROEHRE_BILD_IDS, ...HALL_BILD_IDS, ...POTENZIALTOPF_BILD_IDS, ...FRANCKHERTZ_BILD_IDS, ...FOTOEFFEKT_BILD_IDS, ...BEUGUNG_BILD_IDS, ...FADENSTRAHL_BILD_IDS, ...WIENFILTER_BILD_IDS, ...INTERFERENZ_BILD_IDS, ...SCHWINGKREIS_BILD_IDS, ...RC_BILD_IDS, ...KONDENSATOR_BILD_IDS, ...INDUKTION_BILD_IDS, ...EINZELOBJEKTE_BILD_IDS, ...SPEKTRO_BILD_IDS, ...STROMWAAGE_BILD_IDS, ...RADIOAKTIVITAET_BILD_IDS] as const;
 
 export type ErklaerBildId = (typeof ERKLAER_BILD_IDS)[number];
 

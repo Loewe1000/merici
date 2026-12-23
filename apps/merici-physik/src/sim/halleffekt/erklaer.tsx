@@ -127,26 +127,43 @@ export function VorzeichenWidget() {
   );
 }
 
-/** Querkontakte versetzt: Die Spannung entlang des Plättchens wird mitgemessen */
+/** Abgleich: zwei obere Kontakte, dazwischen ein Potentiometer, sein Schleifer führt zum Spannungsmesser */
 export function FehlerWidget() {
-  const [x, setX] = useState(3);
-  const u = 0.03 * K.rFehl * (x / 3) * 1000;
-  const xo = 240 - x * 18;
+  const [s, setS] = useState(1);
+  // Stellung 3 liegt elektrisch genau über dem unteren Kontakt, jede Stufe davor oder danach verschiebt den Abgriff
+  const u = 0.03 * K.rFehl * ((3 - s) / 3) * 1000;
+  const links = 180, rechts = 300;
+  const x = links + s * 20;
+  const xr = 195 + s * 15; // Schleifer auf dem gezeichneten Widerstand
+  const draht = { fill: "none", stroke: "var(--ink)", strokeWidth: 2.5 } as const;
   return (
     <div className="erkl-widget">
-      <svg className="sp-svg" viewBox="0 0 480 250" role="img" aria-label={`Plättchen ohne Magnetfeld, der Strom fließt nach rechts. Der obere Querkontakt ist um ${x} Stufen nach links versetzt. Der Spannungsmesser zeigt ${de(u, 1)} Millivolt.`}>
-        <rect x={80} y={70} width={320} height={100} rx={6} fill="#dde8f7" stroke="var(--line-strong)" strokeWidth={2} />
-        <line x1={20} y1={120} x2={80} y2={120} stroke="var(--ink)" strokeWidth={4} /><line x1={400} y1={120} x2={460} y2={120} stroke="var(--ink)" strokeWidth={4} />
-        <text x={22} y={52} className="t17">höheres Potential</text>
-        {[120, 180, 240, 300, 360].map((s) => <line key={s} x1={s} y1={72} x2={s} y2={168} stroke="#8a93a0" strokeDasharray="4 5" strokeWidth={2} />)}
-        <circle cx={xo} cy={70} r={8} fill="#b8860b" /><circle cx={240} cy={170} r={8} fill="#b8860b" />
-        <path d={`M ${xo} 62 L ${xo} 34 L 430 34 L 430 214 L 240 214 L 240 178`} fill="none" stroke="var(--ink)" strokeWidth={2.5} />
-        <circle cx={430} cy={214} r={22} fill="var(--surface)" stroke="var(--ink)" strokeWidth={2.5} />
-        <text x={430} y={221} textAnchor="middle" className="t19">V</text>
-        <text x={240} y={242} textAnchor="middle" className="t17">gestrichelt: gleiches Potential</text>
+      <svg className="sp-svg" viewBox="0 0 480 320" role="img" aria-label={`Plättchen ohne Magnetfeld. Ein Netzgerät schickt den Strom I von links nach rechts hindurch. Oben sitzen zwei Kontakte, dazwischen ein Potentiometer. Sein Schleifer und der untere Kontakt führen zum Spannungsmesser, er zeigt ${de(u, 1)} Millivolt.`}>
+        <rect x={90} y={120} width={300} height={90} rx={6} fill="#dde8f7" stroke="var(--line-strong)" strokeWidth={2} />
+        {[links, 210, 240, 270, rechts].map((g) => <line key={g} x1={g} y1={122} x2={g} y2={208} stroke="#8a93a0" strokeDasharray="4 5" strokeWidth={2} />)}
+        <line x1={x} y1={122} x2={x} y2={208} stroke="#c2740a" strokeDasharray="7 4" strokeWidth={3.5} />
+        {/* Stromkreis mit Netzgerät */}
+        <path d="M 90 165 H 30 V 288 H 180 M 300 288 H 415 V 165 H 390" {...draht} />
+        <rect x={180} y={270} width={120} height={36} rx={5} fill="var(--surface)" stroke="var(--ink)" strokeWidth={2.5} />
+        <text x={194} y={295} textAnchor="middle" className="t19">+</text>
+        <text x={240} y={294} textAnchor="middle" className="t17">Netzgerät</text>
+        <text x={286} y={295} textAnchor="middle" className="t19">−</text>
+        <path d="M 78 165 l -15 -7 v 14 z" fill="var(--ink)" />
+        <text x={52} y={148} className="kursiv" style={{ fontSize: 24 }}>I</text>
+        {/* Potentiometer zwischen den oberen Kontakten */}
+        <path d={`M ${links} 120 V 72 H 195 M ${rechts} 120 V 72 H 285`} {...draht} />
+        <rect x={195} y={62} width={90} height={20} fill="var(--surface)" stroke="var(--ink)" strokeWidth={2.5} />
+        <path d={`M ${xr} 60 l -7 -14 h 14 z`} fill="var(--ink)" />
+        <text x={links - 12} y={78} textAnchor="end" className="t17">Potentiometer</text>
+        {/* Spannungsmesser zwischen Schleifer und unterem Kontakt */}
+        <path d={`M ${xr} 50 V 24 H 445 V 70 M 445 114 V 242 H 240 V 210`} {...draht} />
+        <circle cx={445} cy={92} r={22} fill="var(--surface)" stroke="var(--ink)" strokeWidth={2.5} />
+        <text x={445} y={99} textAnchor="middle" className="t19">V</text>
+        {[[links, 120], [rechts, 120], [240, 210]].map(([cx, cy]) => <circle key={cx} cx={cx} cy={cy} r={7} fill="#b8860b" />)}
+        <text x={240} y={263} textAnchor="middle" className="t17">gestrichelt: gleiches Potential</text>
       </svg>
-      <ErklaerRegler label="Versatz des oberen Kontakts" wert={x} text={x === 0 ? "keiner" : `${x}`} min={0} max={6} schritt={1} onChange={setX} />
-      <p className="erkl-zeile"><RichText text={x === 0 ? "Beide Kontakte liegen auf derselben gestrichelten Linie: Ohne Feld zeigt das Gerät $0\\,\\mathsf{mV}$." : `Die Kontakte liegen auf verschiedenen Linien. Ohne Feld zeigt das Gerät $${tex(u, 1)}\\,\\mathsf{mV}$.`} /></p>
+      <ErklaerRegler label="Stellung des Schleifers" wert={s} text={`${s}`} min={0} max={6} schritt={1} onChange={setS} />
+      <p className="erkl-zeile"><RichText text={s === 3 ? "Der Abgriff liegt auf derselben Linie wie der untere Kontakt: Ohne Feld zeigt das Gerät $0\\,\\mathsf{mV}$." : `Abgriff und unterer Kontakt liegen auf verschiedenen Linien. Ohne Feld zeigt das Gerät $${tex(u, 1)}\\,\\mathsf{mV}$.`} /></p>
     </div>
   );
 }

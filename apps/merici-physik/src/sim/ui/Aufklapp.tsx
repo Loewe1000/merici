@@ -15,7 +15,12 @@ export function Aufklapp({ klasse, titel, children }: { klasse: string; titel: R
   useEffect(() => {
     const d = wurzel.current;
     if (!d) return;
-    const beiToggle = () => { if (d.open) window.dispatchEvent(new CustomEvent("sim-aufklapp", { detail: d })); };
+    const beiToggle = () => {
+      if (!d.open) return;
+      window.dispatchEvent(new CustomEvent("sim-aufklapp", { detail: d }));
+      // den geöffneten Inhalt ins Bild holen (er liegt oft unter der Kante)
+      d.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    };
     const beiAnderer = (e: Event) => { if ((e as CustomEvent).detail !== d) d.open = false; };
     d.addEventListener("toggle", beiToggle);
     window.addEventListener("sim-aufklapp", beiAnderer);

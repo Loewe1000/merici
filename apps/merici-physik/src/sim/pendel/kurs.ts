@@ -263,14 +263,14 @@ export const PENDEL_LEVEL: KursLevel[] = [
     anknuepfung: "Jedes Pendel hat also seine eigene Periodendauer. Was passiert, wenn jemand immer wieder leicht daran schubst?",
     titel: "Einen Takt finden, der das Pendel aufschaukelt",
     sim: "pendel",
-    aufgabe: "Ein Motor bewegt den Aufhänger nur um $4\\,\\mathsf{mm}$ auf und ab. Finde eine Erregerfrequenz, bei der die Amplitude mindestens $5{,}6\\,\\mathsf{cm}$ wird. Nach jedem Verstellen baut sich die Schwingung neu auf.",
+    aufgabe: "Ein Motor bewegt den Aufhänger nur um $4\\,\\mathsf{mm}$ auf und ab. Finde eine Erregerfrequenz, bei der die Amplitude mindestens $5{,}6\\,\\mathsf{cm}$ wird. Warte nach jedem Verstellen etwa $10\\,\\mathsf{s}$.",
     setup: { start: { versuch: 2, feder: 2, m: 0.2, fE: 1, daempfer: 1, sensor: 1 }, gesperrt: ["versuch", "feder", "m", "daempfer", "sensor", "kraft", "energie", "verdeckt"], schema: false, werkzeuge: [], ohneErklaerung: true },
     anzeigen: ["pd-ty"],
     ziel: {
       typ: "zustand",
       bedingungen: [
-        { groesse: "zuLangsam", ist: "nein", beschreibung: "Der Takt ist nicht zu langsam (sonst Frequenz höher drehen)" },
-        { groesse: "zuSchnell", ist: "nein", beschreibung: "Der Takt ist nicht zu schnell (sonst Frequenz tiefer drehen)" },
+        { groesse: "eingeschwungen", ist: "ja", beschreibung: "Die Schwingung hat sich aufgebaut", offen: "Lass erst eine neue Frequenz wirken: Verstelle sie, lass die Zeit laufen und warte, bis die Ausschläge gleich bleiben" },
+        { groesse: "takt", wert: 0, tol: 0.5, beschreibung: "Der Takt passt zum Pendel", zuWenig: "Der Takt ist zu langsam. Drehe die Frequenz höher", zuViel: "Der Takt ist zu schnell. Drehe die Frequenz tiefer" },
         { groesse: "amplitude", mindest: 0.056, beschreibung: "Die Amplitude ist mindestens 5,6 cm" },
       ],
     },
@@ -291,7 +291,7 @@ export const PENDEL_LEVEL: KursLevel[] = [
       richtig: 0,
       erklaerung: "Ohne Motor schwingt das Pendel mit $T = 2\\pi \\cdot \\sqrt{\\frac{m}{D}} \\approx 0{,}63\\,\\mathsf{s}$, also etwa $1{,}6\\,\\mathsf{Hz}$. Der Motor schafft auch höhere Frequenzen, und die Feder bleibt gleich hart.",
     },
-    musterloesung: { zustand: { fE: 1.59 } },
+    musterloesung: { zustand: { fE: 1.59, eingeschwungen: 1.59 } },
   },
   {
     id: "pendel-10-kraft",
@@ -469,7 +469,7 @@ const ERKLAER: ErklaerLevel[] = [
   {
     art: "erklaeren",
     id: "pendel-e-groessen",
-    anknuepfung: "Du hast im Diagramm eine Welle gesehen, die oben und unten immer gleich weit ausschlägt. Diese Kurve hat einen Namen und eine Formel.",
+    anknuepfung: "Du hast im Diagramm eine Kurve gesehen, die nach oben und unten immer gleich weit ausschlägt. Sie hat einen Namen und eine Formel.",
     titel: "Größen der Schwingung und der Zeiger",
     lernziel: "Du benennst Amplitude, Periodendauer und Frequenz und beschreibst die Schwingung mit Sinus und Zeiger.",
     bloecke: [

@@ -193,7 +193,7 @@ const E_FLUSSDICHTE: ErklaerLevel = {
   bloecke: [
     { typ: "text", text: "Aus $F \\sim I$ und $F \\sim l$ folgt $F \\sim I \\cdot l$. Ist der Quotient $\\frac{F}{I \\cdot l}$ beim selben Magneten immer gleich? Rechne zwei Zeilen selbst nach." },
     { typ: "bild", bild: "stromwaage-zwei-magnete", unterschrift: "Messwerte mit Magnet A aus deinen Messreihen und mit einem schwächeren Magneten C. Kleine Abweichungen kommen vom Sensor." },
-    { typ: "merke", text: "Die **magnetische Flussdichte** $B = \\frac{F}{I \\cdot l}$ beschreibt, wie stark das Magnetfeld ist (Leiter quer zum Feld). Einheit: $1\\,\\mathsf{T} = 1\\,\\frac{\\mathsf{N}}{\\mathsf{A} \\cdot \\mathsf{m}}$ (Tesla). Dabei ist $F$ die Kraft, $I$ die Stromstärke und $l$ die Länge des Leiterstücks im Feld." },
+    { typ: "merke", text: "Die **magnetische Flussdichte** $B = \\frac{F}{I \\cdot l}$ beschreibt, wie stark das Magnetfeld ist (Leiter quer zum Feld). Einheit: $1\\,\\mathsf{T} = 1\\,\\frac{\\mathsf{N}}{\\mathsf{A} \\cdot \\mathsf{m}}$ (Tesla). Dabei ist $F$ die Kraft, $I$ die Stromstärke und $l$ die Länge des Leiterstücks im Feld. Es gilt $1\\,\\frac{\\mathsf{mN}}{\\mathsf{A} \\cdot \\mathsf{m}} = 1\\,\\mathsf{mT}$." },
     { typ: "text", text: "Beim elektrischen Feld gilt $E = \\frac{F}{q}$: Kraft je Probeladung. Beim Magnetfeld tastest du mit einem Leiterstück quer zum Feld. Beide Quotienten hängen nicht von der Probe ab, sie beschreiben nur das Feld." },
     { typ: "text", text: "Vergiss die Umrechnung nicht: $5\\,\\mathsf{cm}$ sind $0{,}05\\,\\mathsf{m}$, $12\\,\\mathsf{mN}$ sind $0{,}012\\,\\mathsf{N}$, $1\\,\\mathsf{T}$ sind $1000\\,\\mathsf{mT}$." },
   ],

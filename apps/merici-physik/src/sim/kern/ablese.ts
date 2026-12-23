@@ -58,7 +58,7 @@ export function pruefeAblesung(soll: number, tol: number, eingabe: number, art: 
   if (Math.abs(abw) <= t + reserve) {
     return Math.abs(abw) <= t / 3 + reserve
       ? { ok: true, genau: true, hinweis: "Genau abgelesen." }
-      : { ok: true, genau: false, hinweis: art === "instrument" || art === "perioden" ? "Das passt. Mit genauem Hinsehen geht es noch genauer." : "Das geht noch genauer: Schau senkrecht auf die Skala." };
+      : { ok: true, genau: false, hinweis: art === "instrument" || art === "perioden" || art === "digital" ? "Das passt. Mit genauem Hinsehen geht es noch genauer." : "Das geht noch genauer: Schau senkrecht auf die Skala." };
   }
   if (soll > 0 && eingabe < 0) return { ok: false, fehler: "vorzeichen", hinweis: art === "laenge" || art === "radius" || art === "nonius" ? "Hier liest du eine Länge ab, die Zahl ist positiv." : "Der Messwert ist hier positiv. Lass das Minuszeichen weg." };
   if (art === "zaehler") return { ok: false, fehler: "zaehler", hinweis: "Die Mitte ist die Ordnung 0. Zähle von dort nach außen bis zu der Stelle, an der du misst." };
@@ -71,17 +71,21 @@ export function pruefeAblesung(soll: number, tol: number, eingabe: number, art: 
     if (Math.abs(v * 2 - 1) <= spiel) return { ok: false, fehler: "halb", hinweis: art === "radius" ? "Dein Wert ist ungefähr halb so groß wie der Radius. Prüfe, ob du den Radius schon halbiert hast." : "Dein Wert ist ungefähr halb so groß wie die Stelle auf der Skala. Prüfe, wo du abgelesen hast." };
   }
   const gross = abw > 0;
+  // Ziffernanzeige: Die Toleranz ist kaum größer als eine Ziffer, „weit daneben“ erst ab 5 % Abweichung
+  const weitAb = art === "digital" ? Math.max(3 * t, 0.05 * Math.abs(soll)) : 3 * t;
   const genauer: Record<AblesArt, string> = {
     laenge: "Schau genau von vorn auf die Skala.", radius: "Schau genau von vorn auf die Skala.", allgemein: "Schau genau hin, wo du abliest.",
     nonius: "Welcher Strich des Nonius liegt genau in einer Linie mit einem Strich der Hauptskala?", zaehler: "Zähle noch einmal.",
     perioden: "Lies über mehrere Perioden ab und teile durch ihre Zahl.", instrument: "Zähle die Teilstriche genau und beachte den Messbereich.",
+    digital: "Lies alle Ziffern der Anzeige noch einmal, auch die letzte.",
   };
   const weit: Record<AblesArt, string> = {
     laenge: "Schau, wo die Marke die Skala trifft.", radius: "Schau, wo der Strahl die Skala trifft.", allgemein: "Schau, wo du abliest.",
     nonius: "Lies zuerst die ganzen Millimeter links vom Nullstrich des Nonius ab.", zaehler: "Zähle noch einmal von der Mitte aus.",
     perioden: "Zähle die Kästchen für eine Periode und beachte die Zeit je Kästchen.", instrument: "Beachte den Messbereich und den Wert eines Teilstrichs.",
+    digital: "Lies die Anzeige neu ab und beachte Komma und Einheit.",
   };
-  if (Math.abs(abw) <= 3 * t + reserve) return { ok: false, fehler: gross ? "etwas-gross" : "etwas-klein", hinweis: `Etwas zu ${gross ? "groß" : "klein"}. ${genauer[art]}` };
+  if (Math.abs(abw) <= weitAb + reserve) return { ok: false, fehler: gross ? "etwas-gross" : "etwas-klein", hinweis: `Etwas zu ${gross ? "groß" : "klein"}. ${genauer[art]}` };
   return { ok: false, fehler: gross ? "weit-gross" : "weit-klein", hinweis: `Das liegt weit daneben (zu ${gross ? "groß" : "klein"}). ${weit[art]}` };
 }
 

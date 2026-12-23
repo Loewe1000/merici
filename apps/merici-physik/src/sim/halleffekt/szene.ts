@@ -18,7 +18,9 @@ const POSEN: Record<string, Pose> = {
   nah: { az: 6, el: 6, dist: 0.24, ziel: [0, 0.12, 0], schmal: 1.1 },
 };
 const FARBE = [0x7d8aa0, 0x8d7f9a, 0xc87a42, 0x4b5563];
-const Y = 0.12, BREITE = 0.064, HOEHE = 0.034, DICKE = 0.004, N = 28, MAXQ = 12;
+const Y = 0.12, BREITE = 0.064, HOEHE = 0.034, DICKE = 0.004, MAXQ = 7;
+/** Ladungsträger: waagerechte Bahnen in der Mitte, mit Abstand zu den Randladungen */
+const BAHNEN = 3, JE_BAHN = 7, N = BAHNEN * JE_BAHN;
 
 export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   let z: HallZustand = normalisiere(opts.zustand);
@@ -85,6 +87,10 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   oben.position.set(0, Y + HOEHE / 2 + 0.004, 0);
   unten.position.set(0, Y - HOEHE / 2 - 0.004, 0);
   scene.add(oben, unten);
+  // Mit Abgleich sitzen oben zwei Kontakte, dazwischen liegt elektrisch ein Potentiometer
+  const oben2 = stift();
+  oben2.position.set(0.012, Y + HOEHE / 2 + 0.004, 0);
+  scene.add(oben2);
 
   // ---- Messgeräte auf dem Tisch; ihre Schilder stören in der Nahansicht
   const geraeteNamen: Sprite[] = [];
@@ -105,7 +111,29 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   // Kabel: Querkontakte zum Spannungsmesser, Stromkontakte zum Netzgerät (mit Strommesser)
   const draht = (a: Vector3, b: Vector3, farbe: "rot" | "schwarz", via: Vector3[] = []) => scene.add(kabel(bs, a, b, farbe, { via, stecker: false, durchhang: 0.008 }));
   const y0 = 0.028;
-  draht(new Vector3(0, Y + HOEHE / 2 + 0.009, 0), new Vector3(0.128, 0.015, 0.115), "rot", [new Vector3(0.03, Y + 0.045, 0.012), new Vector3(0.085, 0.09, 0.075)]);
+  const direkt = kabel(bs, new Vector3(0, Y + HOEHE / 2 + 0.009, 0), new Vector3(0.128, 0.015, 0.115), "rot", { via: [new Vector3(0.03, Y + 0.045, 0.012), new Vector3(0.085, 0.09, 0.075)], stecker: false, durchhang: 0.008 });
+  scene.add(direkt);
+  // Potentiometer: beide Enden an die oberen Kontakte, der Schleifer (Mitte) an den Spannungsmesser
+  const poti = new Group();
+  scene.add(poti);
+  const potiOrt = new Group();
+  potiOrt.position.set(0.075, 0, 0.09);
+  potiOrt.add(box(0.044, 0.02, 0.03, ms.kunststoffGrau, 0, 0.01, 0));
+  const knopf = new Mesh(bs.geometrie("hall-knopf", () => new CylinderGeometry(0.01, 0.01, 0.012, bs.seg(24, 14))), ms.messing);
+  knopf.position.set(0, 0.026, 0);
+  knopf.add(box(0.002, 0.002, 0.009, ms.kunststoffGrau, 0, 0.007, -0.004));
+  potiOrt.add(knopf);
+  const potiName = beschriftung([{ text: "Abgleich" }], 0.016);
+  potiName.position.set(0, 0.052, 0);
+  potiOrt.add(potiName);
+  geraeteNamen.push(potiName);
+  poti.add(potiOrt);
+  const potiDraht = (a: [number, number, number], b: [number, number, number], ...via: [number, number, number][]) =>
+    poti.add(kabel(bs, new Vector3(...a), new Vector3(...b), "rot", { via: via.map((v) => new Vector3(...v)), stecker: false, durchhang: 0.004 }));
+  const obenY = Y + HOEHE / 2 + 0.009;
+  potiDraht([-0.012, obenY, 0], [0.057, 0.014, 0.09], [-0.004, Y + 0.052, 0.012], [0.045, 0.075, 0.07]);
+  potiDraht([0.012, obenY, 0], [0.093, 0.014, 0.09], [0.028, Y + 0.042, 0.008], [0.085, 0.08, 0.06]);
+  potiDraht([0.075, 0.012, 0.105], [0.128, 0.015, 0.115], [0.1, 0.006, 0.125]);
   draht(new Vector3(0, Y - HOEHE / 2 - 0.009, 0), new Vector3(0.17, 0.015, 0.115), "schwarz", [new Vector3(0.035, y0 + 0.02, 0.05), new Vector3(0.09, y0, 0.14)]);
   draht(new Vector3(-BREITE / 2 - 0.007, Y, 0), new Vector3(0.245, 0.015, 0.03), "rot", [new Vector3(-0.09, 0.09, 0.0), new Vector3(-0.09, 0.006, 0.12), new Vector3(0.1, 0.006, 0.15), new Vector3(0.23, 0.006, 0.09)]);
   draht(new Vector3(BREITE / 2 + 0.007, Y, 0), new Vector3(0.29, 0.015, 0.03), "schwarz", [new Vector3(0.085, 0.1, -0.005), new Vector3(0.2, 0.055, 0.02)]);
@@ -173,15 +201,25 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const kugel = bs.geometrie("hall-q", () => new SphereGeometry(0.0022, 10, 8));
   const matPlus = new MeshBasicMaterial({ color: 0xff5a4a }), matMinus = new MeshBasicMaterial({ color: 0x4f8dff });
   const traeger = new InstancedMesh(kugel, matMinus, N);
-  const sammelOben = new InstancedMesh(kugel, matMinus, MAXQ), sammelUnten = new InstancedMesh(kugel, matPlus, MAXQ);
-  scene.add(traeger, sammelOben, sammelUnten);
+  // Angesammelte Ladung: helle Marken mit Vorzeichen, damit sie sich von den wandernden Trägern (Kugeln) abheben
+  const scheibe = bs.geometrie("hall-marke", () => new CylinderGeometry(0.0031, 0.0031, 0.0008, 16).rotateX(Math.PI / 2));
+  const quer = bs.geometrie("hall-strich-quer", () => fasenQuader(0.0044, 0.0012, 0.0006, 0.0001));
+  const hoch = bs.geometrie("hall-strich-hoch", () => fasenQuader(0.0012, 0.0044, 0.0006, 0.0001));
+  const marken = () => {
+    const grund = new InstancedMesh(scheibe, new MeshBasicMaterial({ color: 0xffffff }), MAXQ);
+    const waagerecht = new InstancedMesh(quer, matMinus, MAXQ), senkrecht = new InstancedMesh(hoch, matPlus, MAXQ);
+    scene.add(grund, waagerecht, senkrecht);
+    return { grund, waagerecht, senkrecht };
+  };
+  const sammelOben = marken(), sammelUnten = marken();
+  scene.add(traeger);
   const mat4 = new Matrix4();
   let phase = 0;
   const lagen = () => {
     for (let i = 0; i < N; i++) {
-      const u = (((i * 0.618 + phase) % 1) + 1) % 1;
-      const y = Y - HOEHE * 0.28 + ((i * 7) % 9) / 8 * HOEHE * 0.56;
-      mat4.makeTranslation(-BREITE / 2 + u * BREITE, y, DICKE / 2 + 0.0022);
+      const bahn = i % BAHNEN;
+      const u = (((Math.floor(i / BAHNEN) / JE_BAHN + bahn / (BAHNEN * JE_BAHN) + phase) % 1) + 1) % 1;
+      mat4.makeTranslation(-BREITE / 2 + u * BREITE, Y + (bahn - 1) * HOEHE * 0.19, DICKE / 2 + 0.0022);
       traeger.setMatrixAt(i, mat4);
     }
     traeger.instanceMatrix.needsUpdate = true;
@@ -197,47 +235,59 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       scene.remove(nameSprite);
       nameSprite.material.map?.dispose(); nameSprite.material.dispose();
       nameSprite = schild(m.name, 0.016, 0xffffff, 0, Y + HOEHE / 2 + 0.048);
-      nameSprite.visible = ansicht !== "nah";
     }
-    oben.position.x = z.fehl === 1 ? -0.007 : 0;
+    const abgleich = z.fehl === 1;
+    oben.position.x = abgleich ? -0.012 : 0;
+    oben2.visible = poti.visible = abgleich;
+    direkt.visible = !abgleich;
+    knopf.rotation.y = -z.abgleich * 0.22;
     const faktor = m.metall ? 1e6 : 1000;
     dU.zeige(anzeigeText(anzeigeU(z), aufloesungU(z), faktor), m.metall ? "µV" : "mV");
     dI.zeige(anzeigeText(i, m.metall ? 0.1 : 0.001, m.metall ? 1 : 1000), m.metall ? "A" : "mA");
     const bm = anzeigeB(z);
     dB.zeige(bm === null ? "–" : anzeigeText(bm, 0.001, 1000), bm === null ? "" : "mT");
     iPfeil.visible = iName.visible = i > 0;
-    felder.visible = bName.visible = b !== 0;
     // Pfeile: von vorn (N) nach hinten, beim Umpolen andersherum
     felder.children.forEach((p) => { p.rotation.x = b >= 0 ? -Math.PI / 2 : Math.PI / 2; p.position.z = b >= 0 ? 0.015 : -0.015; });
     nName.position.z = b >= 0 ? 0.05 : -0.05;
     sName.position.z = -nName.position.z;
-    nName.visible = sName.visible = b !== 0 && z.quelle === 0;
     // Der unbekannte Magnet ist ein Dauermagnet: ohne Spulen
-    xName.visible = z.quelle === 1;
     spuleH.gruppe.visible = spuleV.gruppe.visible = spulenKreis.visible = z.quelle === 0;
     dIm.zeige(anzeigeText(z.quelle === 0 ? z.im : 0, 0.01, 1), "A");
     hebel.rotation.z = z.umgepolt ? -0.5 : 0.5;
     const zeig = z.zeig === 1;
-    traeger.visible = sammelOben.visible = sammelUnten.visible = zeig && i > 0;
+    traeger.visible = zeig && i > 0;
     traeger.material = m.vz > 0 ? matPlus : matMinus;
     // Ablenkung: bei Feld nach hinten nach oben (beide Ladungsarten), sonst nach unten
-    const zahl = Math.round(MAXQ * Math.min(1, Math.abs(b) / 0.3));
+    const zahl = zeig && i > 0 ? Math.round(MAXQ * Math.min(1, Math.abs(b) / 0.3)) : 0;
     const nachOben = b >= 0;
-    const gleich = m.vz > 0 ? matPlus : matMinus, anders = m.vz > 0 ? matMinus : matPlus;
-    sammelOben.material = nachOben ? gleich : anders;
-    sammelUnten.material = nachOben ? anders : gleich;
-    for (const [mesh, y] of [[sammelOben, Y + HOEHE / 2 - 0.0028], [sammelUnten, Y - HOEHE / 2 + 0.0028]] as const) {
-      mesh.count = zahl;
+    for (const [satz, seite, vz] of [[sammelOben, 1, nachOben ? m.vz : -m.vz], [sammelUnten, -1, nachOben ? -m.vz : m.vz]] as const) {
+      satz.waagerecht.material = satz.senkrecht.material = vz > 0 ? matPlus : matMinus;
+      satz.grund.count = satz.waagerecht.count = zahl;
+      satz.senkrecht.count = vz > 0 ? zahl : 0;
       for (let k = 0; k < zahl; k++) {
-        mat4.makeTranslation(-BREITE * 0.4 + ((k * 5) % MAXQ) / (MAXQ - 1) * BREITE * 0.8, y, DICKE / 2 + 0.0022);
-        mesh.setMatrixAt(k, mat4);
+        const x = -BREITE * 0.4 + ((k * 3) % MAXQ) / (MAXQ - 1) * BREITE * 0.8, y = Y + seite * (HOEHE / 2 - 0.0034);
+        satz.grund.setMatrixAt(k, mat4.makeTranslation(x, y, DICKE / 2 + 0.0008));
+        mat4.makeTranslation(x, y, DICKE / 2 + 0.0016);
+        satz.waagerecht.setMatrixAt(k, mat4);
+        satz.senkrecht.setMatrixAt(k, mat4);
       }
-      mesh.instanceMatrix.needsUpdate = true;
+      for (const mesh of [satz.grund, satz.waagerecht, satz.senkrecht]) mesh.instanceMatrix.needsUpdate = true;
     }
     lagen();
+    sichtbar();
   };
 
-  const sichtbar = () => { vorn.visible = nameSprite.visible = ansicht !== "nah"; geraeteNamen.forEach((t) => { t.visible = ansicht !== "nah"; }); };
+  /** In der Nahansicht stören die vorderen Magnetteile und die Schilder der Geräte und Pole */
+  function sichtbar() {
+    const weit = ansicht !== "nah";
+    vorn.visible = nameSprite.visible = weit;
+    geraeteNamen.forEach((t) => { t.visible = weit; });
+    nName.visible = sName.visible = weit && feld(z) !== 0 && z.quelle === 0;
+    xName.visible = weit && z.quelle === 1;
+    // Das Feld zeigt in der Nahansicht fast auf die Kamera: Die Pfeile wären nur Striche zwischen den Ladungsträgern
+    felder.visible = bName.visible = weit && feld(z) !== 0;
+  }
   B.beiZeichnen((_a, dt) => {
     if (z.zeig !== 1 || strom(z) === 0) return;
     // Elektronen nach links, Löcher nach rechts; die Geschwindigkeit im Bild wächst mit dem Strom, ist aber stark verlangsamt und vergrößert
@@ -246,7 +296,6 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     lagen();
   });
   stelle();
-  sichtbar();
 
   return {
     setZustand(neu) { z = normalisiere(neu); stelle(); },

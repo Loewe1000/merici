@@ -402,8 +402,8 @@ const L_WOVON: KursLevel = {
       erklaerung: "Um die Wirkung einer Größe zu erkennen, änderst du nur sie und hältst alles andere fest. Änderst du $U_B$ und $I$ zugleich, weißt du nicht, welche der beiden Größen den Kreis verändert hat. Mit einem einzelnen Wert lässt sich keine Abhängigkeit erkennen.",
     },
     versuch: [
-        { groesse: "U", mindest: 220, beschreibung: "Stelle die Spannung auf mindestens 220 V" },
-        { groesse: "I", mindest: 2, beschreibung: "Stelle den Spulenstrom auf mindestens 2 A" },
+        { messung: { spalte: "U", n: 2, spanne: 50, konstant: ["I"] }, beschreibung: "Miss bei zwei Spannungen mit gleichem Spulenstrom (mindestens 50 V Unterschied)" },
+        { messung: { spalte: "I", n: 2, spanne: 0.4, konstant: ["U"] }, beschreibung: "Miss bei zwei Spulenströmen mit gleicher Spannung (mindestens 0,4 A Unterschied)" },
         { groesse: "geschlossen", ist: true, beschreibung: "Am Ende soll der Strahl auf einem geschlossenen Kreis laufen" },
       ],
     begruendung: {
@@ -430,8 +430,8 @@ const L_WOVON: KursLevel = {
     "Die Tabelle hält deine Einstellungen und die Radien fest. Vergleiche Zeilen, in denen sich nur eine Größe unterscheidet.",
   ],
   fragen: { vorher: "Welche Größen könnten den Radius des Kreises verändern? Nenne dir selbst zwei Vermutungen." },
-  kriterien: "Planungslevel (Stufe F4): Die Aufbauregler $U_B$, $I$, Polwender und Heizung sind frei, gesperrt sind nur Winkel und Fehlerquellen. Zuerst wählt das Kind den Plan (nur eine Größe ändern, die andere festhalten), dann untersucht es frei und begründet. Gewertet wird die Begründung. Geprüft werden nur die Endstellungen der Regler (beide oben), ob nacheinander geändert wurde, zeigt die Messtabelle. Musterlösung: $r \\sim \\frac{\\sqrt{U_B}}{I}$, beide Größen wirken, in verschiedene Richtungen.",
-  musterloesung: { zustand: { U: 220, I: 2 }, vorhersage: { wahl: 1, begruendung: 2 } },
+  kriterien: "Planungslevel (Stufe F4): Die Aufbauregler $U_B$, $I$, Polwender und Heizung sind frei, gesperrt sind nur Winkel und Fehlerquellen. Zuerst wählt das Kind den Plan (nur eine Größe ändern, die andere festhalten), dann untersucht es frei und begründet. Gewertet wird die Begründung. Geprüft wird die Messtabelle: je zwei Messwerte, bei denen sich nur eine Größe unterscheidet. Musterlösung: $r \\sim \\frac{\\sqrt{U_B}}{I}$, beide Größen wirken, in verschiedene Richtungen.",
+  musterloesung: { zustand: { U: 220, I: 2 }, messreihe: [{ U: 150, I: 1.5 }, { U: 220, I: 1.5 }, { U: 220, I: 2 }], vorhersage: { wahl: 1, begruendung: 2 } },
 };
 
 const L_MESSREIHE: KursLevel = {

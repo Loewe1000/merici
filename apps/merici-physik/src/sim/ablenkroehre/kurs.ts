@@ -186,7 +186,7 @@ const L_PARABEL: KursLevel = {
     "Die Lupe zeigt das Raster an deiner Messstelle. Ein kleiner Teilstrich ist $1\\,\\mathsf{mm} = 0{,}1\\,\\mathsf{cm}$.",
     "Nimm zum Beispiel $x = 4$, $6$, $8$ und $10\\,\\mathsf{cm}$, lies jedes Mal ab und trage den Wert ein.",
   ],
-  fragen: { nachher: "Lies an deiner Geraden $y$ bei $x^{2} = 50\\,\\mathsf{cm^{2}}$ ab. Zu welcher Messstelle $x$ gehört dieser Punkt ungefähr?" },
+  fragen: { nachher: "Lies an deiner Geraden $y$ bei $x^{2} = 49\\,\\mathsf{cm^{2}}$ ab. Damit sagst du die Spur bei $x = 7\\,\\mathsf{cm}$ voraus. Stelle diese Messstelle ein und vergleiche mit der Lupe: Wie gut passt deine Vorhersage?" },
   verstaendnis: {
     frage: "Warum trägst du $y$ gegen $x^{2}$ auf und nicht gegen $x$?",
     optionen: [
@@ -300,7 +300,7 @@ const E_FORMEL: ErklaerLevel = {
     { typ: "formel", tex: "y = \\frac{1}{2} a t^{2} = \\frac{1}{2} \\cdot \\frac{e U_y}{m d} \\cdot \\frac{x^{2}}{v^{2}}", text: "Zeit $t = \\frac{x}{v}$ eingesetzt. Aus der Energiebilanz kommt $v^{2} = \\frac{2 e U_B}{m}$. Damit kürzen sich $e$ und $m$, und aus $\\frac{1}{2} \\cdot \\frac{1}{2}$ wird $\\frac{1}{4}$." },
     { typ: "formel", tex: "y = \\frac{U_y \\cdot x^{2}}{4 \\cdot d \\cdot U_B}", text: "gültig zwischen den Platten, $d$ Plattenabstand" },
     { typ: "text", text: "Der Plattenabstand steckt im Feld $E = \\frac{U_y}{d}$: Je weiter die Platten auseinander, desto schwächer das Feld. Ladung und Masse des Elektrons heben sich heraus." },
-    { typ: "merke", text: "Zwischen den Platten gilt für die Ablenkung $y$ an der Stelle $x$: $y = \\frac{U_y \\cdot x^{2}}{4 \\cdot d \\cdot U_B}$. Dabei ist $U_y$ die Ablenkspannung, $U_B$ die Beschleunigungsspannung und $d$ der Plattenabstand. Die Ablenkung wächst mit $U_y$ und sinkt mit $U_B$. Sie hängt nicht von Masse und Ladung der Teilchen ab." },
+    { typ: "merke", text: "Zwischen den Platten gilt für die Ablenkung $y$ an der Stelle $x$: $y = \\frac{U_y \\cdot x^{2}}{4 \\cdot d \\cdot U_B}$. Dabei ist $U_y$ die Ablenkspannung, $U_B$ die Beschleunigungsspannung und $d$ der Plattenabstand. Die Ablenkung wächst mit $U_y$ und sinkt mit $U_B$. Werden die Teilchen mit derselben Spannung $U_B$ aus der Ruhe beschleunigt, ist die Ablenkung für jede Masse und jeden Ladungsbetrag gleich." },
   ],
   fragen: [
     {
@@ -374,9 +374,8 @@ const E_HERLEITUNG: ErklaerLevel = {
   bloecke: [
     { typ: "text", text: "Du kennst die beiden Teilbewegungen und die Energiebilanz. Am Plattenende setzt sich die Geschwindigkeit aus $v$ längs und $v_y$ quer zusammen." },
     { typ: "bild", bild: "ablenkroehre-schritte", unterschrift: "$l$ ist die Plattenlänge, $\\alpha$ der Winkel am Plattenende." },
-    { typ: "bild", bild: "ablenkroehre-herleitung", unterschrift: "Wähle Schritt für Schritt den richtigen Term. Unten steht das Ergebnis zum Vergleichen." },
-    { typ: "formel", tex: "y = \\frac{U_y}{4 \\cdot d \\cdot U_B} \\cdot x^{2} \\qquad \\tan(\\alpha) = \\frac{v_y}{v} = \\frac{U_y \\cdot l}{2 \\cdot d \\cdot U_B}", text: "mit $v_y = a \\cdot \\frac{l}{v}$ und $v^{2} = \\frac{2 e U_B}{m}$" },
-    { typ: "merke", text: "Bahngleichung zwischen den Platten (Ablenkspannung $U_y$, Beschleunigungsspannung $U_B$, Plattenabstand $d$, Plattenlänge $l$): $y = \\frac{U_y}{4 d U_B} x^{2}$. Am Plattenende ($x = l$) zeigt die Bahn unter dem Winkel $\\alpha$ mit $\\tan(\\alpha) = \\frac{U_y l}{2 d U_B}$." },
+    { typ: "bild", bild: "ablenkroehre-herleitung", unterschrift: "Wähle Schritt für Schritt den richtigen Term. Nach jeder richtigen Wahl geht es weiter." },
+    { typ: "merke", text: "So leitest du eine Bahngleichung her: Aus der Bewegung längs der Platten folgt die Zeit. Mit ihr berechnest du die Bewegung quer dazu. Die Energiebilanz ersetzt am Ende das unbekannte Tempo." },
   ],
   fragen: [{
     frage: "Wie groß ist $\\tan(\\alpha)$ im Vergleich zum Verhältnis $\\frac{y}{x}$ am Plattenende?",
@@ -451,7 +450,7 @@ const E_SCHIRM: ErklaerLevel = {
     { typ: "bild", bild: "ablenkroehre-schirm", unterschrift: "Verlängert man die Gerade zurück, trifft sie die Mittellinie in der Mitte der Platten." },
     { typ: "formel", tex: "y = \\tan(\\alpha) \\cdot \\left(x - \\frac{l}{2}\\right) = \\frac{U_y \\cdot l}{2 \\cdot d \\cdot U_B} \\cdot \\left(x - \\frac{l}{2}\\right)", text: "für $x > l$" },
     { typ: "text", text: "Bei festem $x$ ist $y$ proportional zu $U_y$. So arbeitet die Braunsche Röhre im Oszilloskop: Der Leuchtpunkt zeigt eine Spannung als Höhe an." },
-    { typ: "merke", text: "Hinter den Platten ($x > l$, mit Plattenlänge $l$ und Plattenabstand $d$) gilt $y = \\frac{U_y l}{2 d U_B}\\left(x - \\frac{l}{2}\\right)$. An einer festen Stelle ist die Ablenkung proportional zur Ablenkspannung." },
+    { typ: "merke", text: "Hinter den Platten ($x > l$, mit Plattenlänge $l$ und Plattenabstand $d$) gilt $y = \\frac{U_y l}{2 d U_B}\\left(x - \\frac{l}{2}\\right)$. An einer festen Stelle ist die Ablenkung proportional zur Ablenkspannung. Am Plattenende ($x = l$) zeigt die Bahn unter dem Winkel $\\alpha$ mit $\\tan(\\alpha) = \\frac{U_y l}{2 d U_B}$." },
   ],
   fragen: [{
     frage: "Bei einer anderen Röhre ist $l = 4\\,\\mathsf{cm}$, $d = 5\\,\\mathsf{cm}$, $U_y = 1\\,\\mathsf{kV}$, $U_B = 2\\,\\mathsf{kV}$. Wie groß ist $y$ bei $x = 12\\,\\mathsf{cm}$?",
@@ -492,7 +491,7 @@ const L_D_MESSEN: KursLevel = {
     "Die Steigung $s$ von $y$ gegen $U_y$ ist $s = \\frac{l \\cdot (x - \\frac{l}{2})}{2 \\cdot d \\cdot U_B}$.",
     "Löse nach $d$ auf und rechne in $\\mathsf{m}$: Bei $x = 10\\,\\mathsf{cm}$ ist $x - \\frac{l}{2} = 0{,}075\\,\\mathsf{m}$. Ein Beispiel für die Einheit: $1\\,\\mathsf{\\frac{cm}{kV}} = 10^{-5}\\,\\mathsf{\\frac{m}{V}}$.",
   ],
-  fragen: { nachher: "Welche Größe in der Formel kennst du nur ungenau, und wie stark verändert sie $d$?" },
+  fragen: { nachher: "Angenommen, die Plattenlänge $l$ ist nur auf $2\\,\\mathsf{mm}$ genau bekannt. Um wie viel Prozent ändert sich dann dein $d$?" },
   verstaendnis: {
     frage: "Bei einer echten Röhre reicht das Feld etwas über die Plattenenden hinaus, die Simulation lässt das weg. Was würde es beim echten Messen bewirken?",
     optionen: [

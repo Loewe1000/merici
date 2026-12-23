@@ -1,8 +1,9 @@
 // Beschreibung des Polarisationsversuchs: Regler, Messspalten, Auswertungen, Statuszeile und Kennzahlen für die Kurs-Ziele.
 import type { Fit } from "@schule/luecken/src/content/fit";
+import { cosQuadratKurve } from "../kern/kurven";
 import type { AuswertungDef, ReglerDef, SimDef, SpaltenDef, Zeile } from "../kern/typen";
 import {
-  START, achseZwei, angeschlossen, anzeigeLux, besteRichtung, cos2, einstellungsKennung, gezaehlt, normalisiere, zaehlung,
+  START, achseZwei, angeschlossen, anzeigeLux, cos2, einstellungsKennung, gezaehlt, normalisiere, zaehlung,
 } from "./physik";
 
 const BANK = { id: "versuch", in: [0] };
@@ -38,7 +39,7 @@ export const POL_REGLER: ReglerDef[] = [
 
 const WINKEL_SPALTE: SpaltenDef = { id: "a", symbol: "α", name: "Winkel von Filter 2", einheit: "°", faktor: 1, stellen: 0 };
 export const POL_SPALTEN: SpaltenDef[] = [WINKEL_SPALTE, { id: "I", symbol: "I", name: "Helligkeit (Luxmeter)", einheit: "lx", faktor: 1, stellen: 0 }];
-const ABLESE_SPALTEN: SpaltenDef[] = [WINKEL_SPALTE, { ...POL_SPALTEN[1]!, modus: "ablesen", ablesart: "allgemein", ableseHinweis: "Trag die Zahl am Luxmeter ein." }];
+const ABLESE_SPALTEN: SpaltenDef[] = [WINKEL_SPALTE, { ...POL_SPALTEN[1]!, modus: "ablesen", ablesart: "digital", ableseHinweis: "Trag die Zahl am Luxmeter ein." }];
 const X_SPALTEN: SpaltenDef[] = [{ ...WINKEL_SPALTE, name: "Stellung von Filter X" }, ABLESE_SPALTEN[1]!];
 const PHOTON_SPALTEN: SpaltenDef[] = [
   { ...WINKEL_SPALTE, name: "Winkel des Analysators" },
@@ -72,22 +73,16 @@ const AUSW_WINKEL: AuswertungDef = {
 const AUSW_COS = gerade("I-cos", "$I$ gegen $\\cos(\\alpha)$", "Liegen die Punkte auf der Geraden, oder biegen sie sich um sie herum?", "\\cos(\\alpha)", (z) => Math.cos((zwischen(z) * Math.PI) / 180));
 const AUSW_COS2 = gerade("I-cos2", "$I$ gegen $(\\cos(\\alpha))^{2}$", "Liegen die Punkte auf der Geraden, oder biegen sie sich um sie herum?", "(\\cos(\\alpha))^{2}", (z) => cos2(zwischen(z)));
 
-/** Unbekanntes Filter: Die Richtung α_X folgt aus allen Messpunkten; im Diagramm liegen sie dann auf einer Geraden */
+/** Unbekanntes Filter: Kurve der Form cos² durch alle Messpunkte, ihr Scheitel ist α_X */
 const AUSW_RICHTUNG: AuswertungDef = {
-  id: "richtung", titel: "Richtung von Filter X",
-  hinweis: "Das Diagramm trägt $I$ gegen $(\\cos(\\alpha - \\alpha_{X}))^{2}$ auf, mit der Richtung $\\alpha_{X}$, die am besten zu deinen Punkten passt. Liegen sie auf einer Geraden, gilt das Gesetz. Den Wert von $\\alpha_{X}$ liest du selbst aus deiner Tabelle: Suche die dunkelste Stelle, zum Beispiel als Mitte zweier Winkel mit gleicher Helligkeit. $\\alpha_{X}$ liegt $90^{\\circ}$ daneben.",
-  x: { symbol: "cos²", tex: "(\\cos(\\alpha - \\alpha_{X}))^{2}", einheit: "", faktor: 1 }, y: { symbol: "I", einheit: "lx", faktor: 1 },
-  modell: "linear", konstant: ["a1"], steigungEinheit: "lx",
-  punkte: (zs) => {
-    const a0 = besteRichtung(punkteWinkel(zs));
-    // Gleich helle Stellungen links und rechts von α_X sind zwei Messungen: eine winzige, im Bild unsichtbare Verschiebung hält ihre x-Werte auseinander
-    // (der Rahmen zählt Messwerte nach verschiedenen x-Werten)
-    const links = (a: number) => (((a - a0!) % 180) + 270) % 180 < 90;
-    return a0 === null ? punkteWinkel(zs).map(([a, i]) => [a / 1e4, i] as [number, number]) : zs.map((z) => [cos2(z.werte.a! - a0) - (links(z.werte.a!) ? 0.004 : 0), z.werte.I!] as [number, number]);
-  },
-  ergebnis: (_fit: Fit, zs: readonly Zeile[]) => {
-    const a0 = besteRichtung(punkteWinkel(zs));
-    return a0 === null ? { fehler: "Die Winkel liegen zu nah beieinander. Miss über einen größeren Bereich." } : { symbol: "α_X", name: "Richtung von Filter X", wert: a0, einheit: "°" };
+  id: "richtung", titel: "$I$ gegen Skalenstellung",
+  hinweis: "Die Kurve hat die Form des Gesetzes von Malus und ist an deine Punkte angepasst. Passen die Punkte zu ihr? Lies $\\alpha_{X}$ selbst ab.",
+  x: { symbol: "α", tex: "\\alpha", einheit: "°", faktor: 1 }, y: { symbol: "I", einheit: "lx", faktor: 1 },
+  modell: "kurve", kurve: cosQuadratKurve, konstant: ["a1"],
+  punkte: punkteWinkel,
+  ergebnis: (fit: Fit) => {
+    // Höhe der Kurve zu klein: Die Winkel reichen nicht, um eine Richtung zu erkennen
+    return fit.params[0]! < 3 ? { fehler: "Die Winkel liegen zu nah beieinander. Miss über einen größeren Bereich." } : { symbol: "α_X", name: "Richtung von Filter X", wert: fit.params[1]!, einheit: "°" };
   },
 };
 

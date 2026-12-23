@@ -47,7 +47,7 @@ function spalten(spule: number, ablesen: number): SpaltenDef[] {
   const k = `${spule}:${ablesen}`;
   let s = spaltenCache.get(k);
   if (!s) {
-    s = SPULENFELD_SPALTEN.filter((c) => spule === 0 || c.id !== "N").map((c) => (ablesen && c.id === "B" ? { ...c, modus: "ablesen" as const, ablesart: "allgemein" as const, ableseHinweis: "Trag die Zahl am Teslameter in mT ein, mit allen Ziffern." } : c));
+    s = SPULENFELD_SPALTEN.filter((c) => spule === 0 || c.id !== "N").map((c) => (ablesen && c.id === "B" ? { ...c, modus: "ablesen" as const, ablesart: "digital" as const, ableseHinweis: "Trag die Zahl am Teslameter in mT ein, mit allen Ziffern." } : c));
     spaltenCache.set(k, s);
   }
   return s;

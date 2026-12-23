@@ -9,11 +9,29 @@ import { auswerten } from "./messtabelle";
 import type { AuswertungDef, Messtabelle, SimDef, SimZustand } from "./typen";
 
 /** Bedingung auf eine Kennzahl der Simulation: Zahl mit Toleranz oder genauer Wert (Text, Schalter) */
-export type Bedingung =
+export type Bedingung = BedingungTexte & (
   | { groesse: string; wert: number; tol: number; beschreibung: string }
   | { groesse: string; ist: string | boolean; beschreibung: string }
   /** Zahl mindestens so groß (z. B. Treffer ≥ 1000) */
-  | { groesse: string; mindest: number; beschreibung: string };
+  | { groesse: string; mindest: number; beschreibung: string });
+
+/** Eigene Sätze für die Meldung, wenn die Bedingung nicht erfüllt ist (statt „Noch offen: <beschreibung>.“) */
+export interface BedingungTexte {
+  /** allgemein: was noch fehlt */
+  offen?: string;
+  /** nur bei Zahlen mit `wert` und `tol`: Zustand liegt darüber */
+  zuViel?: string;
+  /** bei `wert` und `tol` darunter, bei `mindest` nicht erreicht */
+  zuWenig?: string;
+}
+
+/** Bedingung auf die Messtabelle (nur `vorhersage.versuch`): mindestens `n` verschiedene Werte der Spalte `spalte`, bei denen die genannten Größen gleich bleiben
+ *  (wie beim Ziel „kontrollreihe“). `spanne`: größter und kleinster dieser Werte liegen mindestens so weit auseinander (SI) */
+export interface MessBedingung {
+  messung: { spalte: string; n: number; von?: number; bis?: number; spanne?: number; konstant?: string[]; konstantEinstellung?: string[]; gueltigBei?: Record<string, number>; tol?: number };
+  beschreibung: string;
+  offen?: string;
+}
 
 /** Frage mit Antworten zur Auswahl (Vorhersage, Begründung, Ursache, Verständnisfrage) */
 export interface Auswahl {
@@ -27,16 +45,20 @@ export interface Auswahl {
   rueckmeldungen?: (string | null)[];
 }
 
+/** Typischer falscher Wert eines Ergebnis-Ziels (Hebel vergessen, Faktor 2, Durchmesser statt Radius): entweder `wert` (SI, wie das Ziel) oder `faktor` (falscher Wert = richtiger × faktor).
+ *  `relTol` wie beim Ziel (Standard: dessen Toleranz). Die Meldung sagt, was schiefging, und nennt nie die richtige Zahl */
+export type Fehlwert = ({ wert: number; faktor?: never } | { faktor: number; wert?: never }) & { meldung: string; relTol?: number };
+
 export type Ziel =
   | { typ: "zustand"; bedingungen: Bedingung[] }
-  | { typ: "ergebnis"; groesse: string; wert: number; relTol: number; einheit: string; /** Eingabe in anderer Einheit als SI (λ in nm statt m): Anzeigeeinheit und Faktor (Anzeige = SI × faktor) */ anzeige?: { einheit: string; faktor: number }; /** Auswertung (id aus SimDef.auswertungen), aus der die Musterlösung rechnet */ auswertung: string; /** Mindestzahl der Messwerte, die die Aufgabe verlangt (Hinweis und Auswertung in der Tabelle) */ mindest?: number }
+  | { typ: "ergebnis"; groesse: string; wert: number; relTol: number; einheit: string; /** Eingabe in anderer Einheit als SI (λ in nm statt m): Anzeigeeinheit und Faktor (Anzeige = SI × faktor) */ anzeige?: { einheit: string; faktor: number }; /** Auswertung (id aus SimDef.auswertungen), aus der die Musterlösung rechnet */ auswertung: string; /** Mindestzahl der Messwerte, die die Aufgabe verlangt (Hinweis und Auswertung in der Tabelle) */ mindest?: number; /** typische falsche Zahlen mit eigener Rückmeldung */ fehlwerte?: Fehlwert[] }
   /** mindestens n verschiedene Messwerte der Spalte `spalte` (Wert in SI) zwischen von und bis in der Messtabelle */
   | { typ: "messreihe"; spalte: string; von: number; bis: number; n: number; beschreibung: string }
   /** wie „messreihe“ (Spalte `spalte` variiert, n verschiedene Werte zwischen von und bis), aber die Größen in `konstant` (Spalten-ids) und `konstantEinstellung` (Regler-ids, aus Zeile.einstellung)
    *  müssen in den gezählten Zeilen gleich bleiben (Toleranz `tol`, relativ, Standard 0,5 %). `gueltigBei`: Regler-id → Sollwert, den die Einstellung der Zeile haben muss (z. B. Widerstand 0). Gezählt wird die größte Gruppe gleicher Zeilen */
   | { typ: "kontrollreihe"; spalte: string; von: number; bis: number; n: number; beschreibung: string; konstant: string[]; konstantEinstellung?: string[]; gueltigBei?: Record<string, number>; tol?: number }
   /** Erst wählen (vorhersage), dann ausprobieren (optional `versuch` muss erreicht sein), dann begründen. Gewertet wird die Begründung; eine falsche Vorhersage ist erlaubt */
-  | { typ: "vorhersage"; vorhersage: Auswahl; begruendung: Auswahl; versuch?: Bedingung[] }
+  | { typ: "vorhersage"; vorhersage: Auswahl; begruendung: Auswahl; versuch?: (Bedingung | MessBedingung)[] }
   /** Der Aufbau (setup.start) ist falsch eingestellt: Zustand muss die Bedingungen erfüllen und die Ursache richtig benannt sein */
   | { typ: "fehlersuche"; bedingungen: Bedingung[]; ursache: Auswahl };
 
@@ -185,7 +207,7 @@ export interface Eingabe {
 export interface Pruefung {
   ok: boolean;
   meldung: string;
-  teile: { text: string; ok: boolean }[];
+  teile: { text: string; ok: boolean; /** eigener Satz für die Meldung (Bedingung.offen, zuViel, zuWenig) */ meldung?: string }[];
   /** nur eine Erinnerung (z. B. es fehlen Messwerte): zählt nicht als Versuch */
   zaehltNicht?: boolean;
 }
@@ -213,12 +235,27 @@ function bedingungen(def: SimDef, z: SimZustand, liste: Bedingung[]): Pruefung["
   return liste.map((b) => {
     const ist = kenn[b.groesse];
     const ok = "ist" in b ? ist === b.ist : "mindest" in b ? typeof ist === "number" && ist >= b.mindest : typeof ist === "number" && Math.abs(ist - b.wert) <= b.tol;
-    return { text: b.beschreibung, ok };
+    const eigen = ok ? undefined : typeof ist === "number" && "wert" in b ? (ist > b.wert ? b.zuViel : b.zuWenig) : "mindest" in b ? b.zuWenig : undefined;
+    const meldung = ok ? undefined : eigen ?? b.offen;
+    return { text: b.beschreibung, ok, ...(meldung ? { meldung } : {}) };
   });
 }
 
-/** „Noch offen: A; B.“ Nur was fehlt wird aufgezählt, nie zusammen mit dem, was schon passt */
-const offeneZiele = (teile: Pruefung["teile"]) => "Noch offen: " + teile.filter((t) => !t.ok).map((t) => t.text.replace(/\.$/, "")).join("; ") + ".";
+/** Stand einer Bedingung auf die Messtabelle */
+export function messBedingungErfuellt(b: MessBedingung, tabelle: Messtabelle): boolean {
+  const m = b.messung;
+  const { n, werte } = kontrollStand({ typ: "kontrollreihe", spalte: m.spalte, n: m.n, von: m.von ?? -Infinity, bis: m.bis ?? Infinity, beschreibung: b.beschreibung, konstant: m.konstant ?? [], konstantEinstellung: m.konstantEinstellung, gueltigBei: m.gueltigBei, tol: m.tol }, tabelle);
+  return n >= m.n && (m.spanne === undefined || Math.max(...werte) - Math.min(...werte) >= m.spanne * (1 - 1e-9));
+}
+
+const satz = (t: string) => (/[.!?]$/.test(t) ? t : t + ".");
+/** „Noch offen: A. B.“ Nur was fehlt wird aufgezählt, nie zusammen mit dem, was schon passt; Teile mit eigener Meldung stehen als eigene Sätze */
+const offeneZiele = (teile: Pruefung["teile"]) => {
+  const fehlt = teile.filter((t) => !t.ok);
+  const eigene = fehlt.flatMap((t) => (t.meldung ? [satz(t.meldung)] : []));
+  const rest = fehlt.filter((t) => !t.meldung).map((t) => satz(t.text));
+  return [...eigene, ...(rest.length ? ["Noch offen: " + rest.join(" ")] : [])].join(" ");
+};
 
 const fertig = (teile: Pruefung["teile"], gut = "Geschafft."): Pruefung => {
   const ok = teile.every((t) => t.ok);
@@ -239,11 +276,17 @@ export function pruefeErgebnis(level: KursLevel, wert: number): Pruefung {
   if (!Number.isFinite(wert)) return { ok: false, meldung: "Gib eine Zahl ein.", teile: [] };
   const abw = Math.abs(wert - z.wert) / Math.abs(z.wert);
   const ok = abw <= z.relTol;
+  // Typische Fehlwerte zuerst: ein vergessener Hebel 1 : 10 sähe sonst wie ein Einheitenfehler aus
+  const typisch = ok ? undefined : z.fehlwerte?.find((f) => {
+    const falsch = f.wert ?? z.wert * f.faktor!;
+    return Math.abs(wert - falsch) <= (f.relTol ?? z.relTol) * Math.abs(falsch);
+  });
+  if (typisch) return { ok, meldung: typisch.meldung, teile: [{ text: `${z.groesse} auf ${de(z.relTol * 100)} % genau`, ok }] };
   // Weicht der Wert etwa um eine Zehnerpotenz ab (mH statt H, nm statt m), ist es meist die Einheit: Das sagt der Hinweis, ohne die Lösung zu verraten
   const lg = Math.log10(Math.abs(wert / z.wert));
   const potenz = Math.round(lg);
   const einheitsFehler = !ok && Number.isFinite(lg) && wert * z.wert > 0 && Math.abs(potenz) >= 1 && Math.abs(lg - potenz) < 0.1;
-  const faktor = Math.abs(potenz) <= 3 ? String(10 ** Math.abs(potenz)) : `10^${Math.abs(potenz)}`;
+  const faktor = Math.abs(potenz) <= 3 ? String(10 ** Math.abs(potenz)) : `$10^{${Math.abs(potenz)}}$`;
   const einheitMeldung = einheitsFehler ? `Prüfe die Einheit: Dein Wert ist ungefähr um den Faktor ${faktor} ${potenz > 0 ? "zu groß" : "zu klein"}. Gefragt ist die Einheit am Eingabefeld${(z.anzeige?.einheit ?? z.einheit) ? ` (${z.anzeige?.einheit ?? z.einheit})` : ""}.` : null;
   return { ok, meldung: ok ? "Das passt innerhalb der Toleranz." : einheitMeldung ?? `Dein Ergebnis ist noch zu ${wert > z.wert ? "groß" : "klein"} (mehr als ${de(z.relTol * 100)} % daneben). Prüfe deine Messwerte und die Rechnung.`, teile: [{ text: `${z.groesse} auf ${de(z.relTol * 100)} % genau`, ok }] };
 }
@@ -283,8 +326,11 @@ export function pruefeErgebnisMitMessung(level: KursLevel, def: SimDef, wert: nu
   const p = pruefeErgebnis(level, wert);
   if (!p.ok) return p;
   const namen = Object.fromEntries(def.spalten.map((s) => [s.id, `$${s.tex ?? s.symbol}$`]));
-  const laeufe = staende.filter((s) => s.n >= mindest).map((s) => auswerten(s.aus, tabelle, mindest, namen).ergebnis);
+  const gerechnet = staende.filter((s) => s.n >= mindest).map((s) => auswerten(s.aus, tabelle, mindest, namen));
+  const laeufe = gerechnet.map((l) => l.ergebnis);
   const eigene = laeufe.flatMap((e) => ("fehler" in e ? [] : [e.wert]));
+  // „nur Punkte“: Das Ergebnis liest das Kind selbst ab, es gibt keine eigene Gerade zum Vergleichen
+  if (!eigene.length && gerechnet.some((l) => l.nurPunkte)) return p;
   if (!eigene.length) return offen(laeufe.flatMap((e) => ("fehler" in e ? [e.fehler] : []))[0]!);
   // „deutlich außerhalb“: mehr als die Toleranz des Levels (mindestens 5 %, so viel können Ablesen an der Geraden und Runden ausmachen)
   if (!eigene.some((eigen) => Math.abs(wert - eigen) <= Math.max(z.relTol, 0.05) * Math.abs(eigen))) {
@@ -318,6 +364,8 @@ export interface KontrollStand {
   ungueltig: number;
   /** Ids der konstant zu haltenden Größen, die in den Zeilen im Bereich nicht überall gleich waren */
   gewechselt: string[];
+  /** die verschiedenen Werte der variierten Spalte in der größten Gruppe */
+  werte: number[];
 }
 
 /** Größte Gruppe von Zeilen mit gleichen `konstant`-Größen; zählt dort die verschiedenen Werte der variierten Spalte */
@@ -340,7 +388,7 @@ export function kontrollStand(ziel: Extract<Ziel, { typ: "kontrollreihe" }>, tab
   }
   const ref = beste[0];
   const gewechselt = ref ? ids.filter((g) => gueltig.some((z) => { const v = lies(z, g); return v === undefined || !gleichWert(lies(ref, g)!, v, tol); })).map((g) => g.id) : [];
-  return { n: besteN, imBereich: gueltig.length, ungueltig: bereich.length - gueltig.length, gewechselt };
+  return { n: besteN, werte: beste.map((z) => z.werte[ziel.spalte]!), imBereich: gueltig.length, ungueltig: bereich.length - gueltig.length, gewechselt };
 }
 
 /** Anzahl der Messwerte, die für das Ziel zählen (messreihe: alle im Bereich, kontrollreihe: die größte Gruppe mit gleichen konstanten Größen) */
@@ -405,7 +453,11 @@ export function pruefeVorhersage(level: KursLevel, def: SimDef, e: Eingabe): Pru
   const verstellt = gesperrtVerstellt(level, def, zs);
   if (verstellt) return verstellt;
   const teile: Pruefung["teile"] = [{ text: "Vorhersage gewählt", ok: true }];
-  if (z.versuch) teile.push(...bedingungen(def, zs, z.versuch));
+  for (const b of z.versuch ?? []) {
+    if (!("messung" in b)) { teile.push(...bedingungen(def, zs, [b])); continue; }
+    const ok = messBedingungErfuellt(b, e.tabelle ?? { zeilen: [] });
+    teile.push({ text: b.beschreibung, ok, ...(!ok && b.offen ? { meldung: b.offen } : {}) });
+  }
   teile.push({ text: "Begründung stimmt", ok: gueltig(z.begruendung, e.begruendung) && e.begruendung === z.begruendung.richtig });
   const p = fertig(teile);
   if (!p.ok) {
@@ -456,7 +508,7 @@ function musterTabelle(level: KursLevel, def: SimDef): Messtabelle | { fehler: s
     if (!m.ok) return { fehler: `Messung nicht möglich: ${m.grund}` };
     // Kontrollreihe: wie in der Oberfläche den ganzen Zustand der Zeile mitspeichern
     const zeile: ZeileMitEinstellung = { werte: m.werte };
-    if (level.ziel.typ === "kontrollreihe") zeile.einstellung = { ...def.normalisiere({ ...levelStart(def, level), ...teil }) };
+    if (level.ziel.typ === "kontrollreihe" || level.ziel.typ === "vorhersage") zeile.einstellung = { ...def.normalisiere({ ...levelStart(def, level), ...teil }) };
     tab.zeilen.push(zeile);
   }
   return tab;
@@ -512,6 +564,20 @@ export function levelFehler(level: KursLevel, def: SimDef): string[] {
     level.messplan.forEach((a, i) => f.push(...auswahlFehler(a, `Messplan ${i + 1}`)));
   }
   if (z.typ === "vorhersage") f.push(...auswahlFehler(z.vorhersage, "Vorhersage"), ...auswahlFehler(z.begruendung, "Begründung"));
+  if (z.typ === "vorhersage") {
+    for (const b of z.versuch ?? []) {
+      if (!("messung" in b)) continue;
+      if (!level.setup.werkzeuge?.includes("tabelle")) f.push("Versuch mit Messbedingung braucht das Werkzeug „tabelle“");
+      for (const id of [b.messung.spalte, ...(b.messung.konstant ?? [])]) if (!def.spalten.some((s) => s.id === id)) f.push(`Versuch: Messspalte ${id} gibt es nicht`);
+      for (const id of b.messung.konstantEinstellung ?? []) if (!def.regler.some((r) => r.id === id)) f.push(`Versuch: Regler ${id} gibt es nicht`);
+    }
+  }
+  if (z.typ === "ergebnis") {
+    for (const x of z.fehlwerte ?? []) {
+      const falsch = x.wert ?? z.wert * x.faktor!;
+      if (Math.abs(falsch - z.wert) <= (z.relTol + (x.relTol ?? z.relTol)) * Math.abs(z.wert)) f.push(`Fehlwert ${falsch} liegt zu nah am Ergebnis`);
+    }
+  }
   if (z.typ === "fehlersuche") f.push(...auswahlFehler(z.ursache, "Ursache"));
   if (z.typ === "messreihe" || z.typ === "kontrollreihe") {
     if (!def.spalten.some((s) => s.id === z.spalte)) f.push(`Messspalte ${z.spalte} gibt es nicht`);
@@ -552,7 +618,9 @@ export function pruefeMusterloesung(level: KursLevel, def: SimDef): Pruefung {
     case "vorhersage": {
       if (!m.vorhersage) return { ok: false, meldung: "Musterlösung ohne Vorhersage und Begründung.", teile: [] };
       if (m.vorhersage.wahl !== z.vorhersage.richtig) return { ok: false, meldung: "Die Musterlösung wählt nicht die richtige Vorhersage.", teile: [] };
-      return pruefeVorhersage(level, def, { zustand: start, wahl: m.vorhersage.wahl, begruendung: m.vorhersage.begruendung });
+      const tab = musterTabelle(level, def);
+      if ("fehler" in tab) return { ok: false, meldung: tab.fehler, teile: [] };
+      return pruefeVorhersage(level, def, { zustand: start, wahl: m.vorhersage.wahl, begruendung: m.vorhersage.begruendung, tabelle: tab });
     }
     case "fehlersuche": {
       if (m.ursache === undefined) return { ok: false, meldung: "Musterlösung ohne Ursache.", teile: [] };

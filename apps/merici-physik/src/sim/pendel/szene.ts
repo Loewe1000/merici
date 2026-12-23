@@ -145,9 +145,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const leitung = new Mesh(new TubeGeometry(kabelweg, 32, 0.0022, 6, false), ms.kunststoffSchwarz);
   const kraftName = beschriftung([{ text: "Kraftsensor" }], 0.03);
   kraftName.position.set(0.11, -0.022, 0);
-  const wegName = beschriftung([{ text: "Sensor" }], 0.03);
-  wegName.position.set(0.09, -0.022, 0);
-  oberSensor.add(kasten, leitung, kraftName, wegName);
+  oberSensor.add(kasten, leitung, kraftName);
   kopf.add(oberSensor);
 
   // Schnur des Erregers: vom Exzenterzapfen über eine Rolle zur Feder
@@ -224,8 +222,6 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     sensor.visible = z.sensor === 1 && !faden1 && !amArm && !bad.visible;
     seite.visible = z.sensor === 1 && faden1;
     oberSensor.visible = amArm;
-    kraftName.visible = z.kraft === 1;
-    wegName.visible = z.kraft !== 1;
     if (faden1) {
       const r = 0.018 + 0.03 * (z.m - 0.1), top = 0.2 + z.l;
       const w = Math.asin(Math.max(-0.9, Math.min(0.9, y / z.l)));

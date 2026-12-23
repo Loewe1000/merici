@@ -70,7 +70,7 @@ export function LevelAnsicht({ kurs, kapitel, level, nummer: nr, vorschau = fals
   const pruefen = () => {
     const e: Eingabe = { zustand: z };
     if (ziel.typ === "ergebnis") { const v = parseZahl(text); e.ergebnis = anzeige ? v / anzeige.faktor : v; }
-    if (ziel.typ === "messreihe" || ziel.typ === "kontrollreihe" || ziel.typ === "ergebnis") e.tabelle = tab;
+    if (ziel.typ === "messreihe" || ziel.typ === "kontrollreihe" || ziel.typ === "ergebnis" || ziel.typ === "vorhersage") e.tabelle = tab;
     if (ziel.typ === "vorhersage") { e.wahl = wahl ?? undefined; e.begruendung = begruendung ?? undefined; }
     if (ziel.typ === "fehlersuche") e.ursache = ursache ?? undefined;
     // ohne Antwort auf die Auswahlfrage nur erinnern, das zählt nicht als Versuch

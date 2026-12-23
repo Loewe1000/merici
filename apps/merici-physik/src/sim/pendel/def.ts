@@ -18,6 +18,7 @@ export const PENDEL_REGLER: ReglerDef[] = [
   { id: "kraft", art: "wahl", name: "Kraftsensor", versteckt: true, optionen: [{ wert: 0, name: "ohne" }, { wert: 1, name: "mit" }] },
   { id: "verdeckt", art: "wahl", name: "Zahl verdeckt", versteckt: true, optionen: [{ wert: 0, name: "nein" }, { wert: 1, name: "ja" }] },
   { id: "gipfel", art: "wahl", name: "Gipfel ablesen", versteckt: true, optionen: [{ wert: 0, name: "aus" }, { wert: 1, name: "Zeit" }, { wert: 2, name: "Höhe" }] },
+  { id: "eingeschwungen", art: "regler", name: "eingeschwungen bei", versteckt: true, min: 0, max: 3, schritt: 0.01, stellen: 2 },
   { id: "energie", art: "wahl", name: "Energie", versteckt: true, optionen: [{ wert: 0, name: "aus" }, { wert: 1, name: "an" }] },
 ];
 
@@ -136,13 +137,12 @@ const auswertungen: AuswertungDef[] = [
   {
     id: "y-f",
     titel: "$\\hat{y}$ gegen $f_{E}$",
-    hinweis: "Jede Messung ist ein Punkt. Zusammen zeigen die Punkte deine Resonanzkurve.",
+    hinweis: "Jede Messung ist ein Punkt. Zusammen zeigen die Punkte deine Resonanzkurve. Lies daran ab: Bei welcher Frequenz liegt die Spitze, und wie breit ist sie?",
     x: { symbol: "f_E", einheit: "Hz", faktor: 1 },
     y: { symbol: "ŷ", tex: "\\hat{y}", einheit: "cm", faktor: 100 },
-    modell: "linear",
+    // bewusst keine Ausgleichsgerade: Spitze und Breite liest das Kind an den Punkten ab
+    modell: "punkte",
     punkte: pkt("fE", "A"),
-    // bewusst keine Ausgleichsgerade: nur die Punkte zeigen
-    ergebnis: () => ({ fehler: "Lies an deinen Punkten ab: Bei welcher Frequenz liegt die Spitze, und wie breit ist sie?" }),
   },
 ];
 
@@ -176,7 +176,7 @@ export const PENDEL: SimDef = {
     titel: "Gerätedaten anzeigen",
     absaetze: [
       "Stativ mit Schraubenfeder und Massestücken von $100\\,\\mathsf{g}$ bis $500\\,\\mathsf{g}$. Federn A, B und C tragen ihre Federkonstante, X und Y nicht.",
-      "Ein Bewegungssensor misst den Abstand zum Massestück und zeichnet die Auslenkung aus der Ruhelage auf, nach oben positiv. Beim Federpendel steht er darunter, beim Fadenpendel seitlich. Im Wasserbad misst stattdessen ein Sensor am Aufhänger.",
+      "Ein Bewegungssensor misst den Abstand zum Massestück und zeichnet die Auslenkung aus der Ruhelage auf, nach oben positiv. Beim Federpendel steht er darunter, beim Fadenpendel seitlich. Im Wasserbad misst stattdessen ein Kraftsensor am Aufhänger: Aus der Änderung der Federkraft berechnet der Rechner die Auslenkung.",
       "Die Handstoppuhr zeigt Hundertstelsekunden. Wann du drückst, entscheidet deine Reaktion.",
     ],
   },

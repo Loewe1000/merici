@@ -15,7 +15,7 @@ import { ReglerLeiste } from "./ReglerLeiste";
 import { schilderAn, setzeSchilderAn } from "./schilder";
 import { BuehnenPlatzKontext, type BuehnenPlaetze } from "./buehnenSlot";
 import { VorhersageKontext } from "./vorhersage";
-import { SZENEN, type Modus, type SzeneHandle } from "./szenentyp";
+import { NUR_EINE_DARSTELLUNG, SZENEN, type Modus, type SzeneHandle } from "./szenentyp";
 import { Laborplatz, VollbildKnopf } from "@schule/kern/src/ui/teilung/Laborplatz";
 import type { AkkordeonAbschnitt } from "@schule/kern/src/ui/teilung/Akkordeon";
 import type { AufgabenKopfInhalt } from "@schule/kern/src/ui/teilung/AufgabenKopf";
@@ -149,6 +149,8 @@ function SimPlayerInnen(props: SimPlayerProps) {
   const [z, setZ] = useState<SimZustand>(() => def.normalisiere({ ...def.start, ...props.start }));
   const [tab, setTab] = useState<Messtabelle>(() => props.startTabelle ?? leereTabelle());
   const [meldung, setMeldung] = useState("");
+  /** gewählte Auswertung: steht hier, weil Tabelle und Bedienspalte beim Drehen des Geräts neu aufgebaut werden */
+  const [auswertungWahl, setAuswertungWahl] = useState<string>();
   const meldungSeit = useRef(0);
   const [modus, setModus] = useState<Modus>(props.modus ?? "real");
   /** Darstellung, die das Kind gewählt hat (in der Ansicht „Draufsicht“ ist es immer das Schema, danach gilt wieder die Wahl) */
@@ -320,7 +322,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
   // Gibt es die gewählte Ansicht im neuen Zustand nicht mehr, gilt die erste
   useEffect(() => { if (!ansichten.some((a) => a.id === ansicht)) waehleAnsicht(ansichten[0]!.id); });
   /** Die Ansicht „schema“ gibt es nur als Schema: Dort entfällt der Schalter für die Darstellung */
-  const hatReal = ansicht !== "schema";
+  const hatReal = ansicht !== "schema" && !NUR_EINE_DARSTELLUNG.has(props.simId);
 
   const status = useMemo(() => def.status(z), [def, z]);
   const statusEl = useRef<HTMLParagraphElement>(null);
@@ -544,7 +546,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
   };
   // Namen für Meldungen der Auswertung (Wächter: „… muss N bei allen Messungen gleich sein“): Formelzeichen oder Name des Reglers
   const namen = useMemo(() => Object.fromEntries([...spalten.map((sp) => [sp.id, `$${sp.tex ?? sp.symbol}$`] as const), ...def.regler.map((r) => [r.id, r.name] as const)]), [def, spalten]);
-  const tabelleEl = <MessTabelle onAblesen={ablesen} namen={namen} spalten={spalten} tabelle={sichtbar} onLoeschen={loesche} onUebernehmen={messen} meldung={meldung} knopf={false} ausgeblendet={ausgeblendet} auswertungen={props.auswertung ? angebot : []} mindest={props.mindestMessungen} ergebnisVerbergen={props.ergebnisVerbergen} kennung={def.zeilenKennung} />;
+  const tabelleEl = <MessTabelle gewaehlt={auswertungWahl} onWaehlen={setAuswertungWahl} onAblesen={ablesen} namen={namen} spalten={spalten} tabelle={sichtbar} onLoeschen={loesche} onUebernehmen={messen} meldung={meldung} knopf={false} ausgeblendet={ausgeblendet} auswertungen={props.auswertung ? angebot : []} mindest={props.mindestMessungen} ergebnisVerbergen={props.ergebnisVerbergen} kennung={def.zeilenKennung} />;
   const zeigeDaten = props.spulendaten !== false && !!daten;
 
   if (props.labor) {
@@ -650,7 +652,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
         </Suspense>
       )}
       {zeigeTabelle && (
-        <MessTabelle spalten={spalten} tabelle={sichtbar} onLoeschen={loesche} onUebernehmen={messen} meldung={meldung} knopf={false} ausgeblendet={ausgeblendet} auswertungen={props.auswertung ? angebot : []} mindest={props.mindestMessungen} ergebnisVerbergen={props.ergebnisVerbergen} kennung={def.zeilenKennung} />
+        <MessTabelle gewaehlt={auswertungWahl} onWaehlen={setAuswertungWahl} spalten={spalten} tabelle={sichtbar} onLoeschen={loesche} onUebernehmen={messen} meldung={meldung} knopf={false} ausgeblendet={ausgeblendet} auswertungen={props.auswertung ? angebot : []} mindest={props.mindestMessungen} ergebnisVerbergen={props.ergebnisVerbergen} kennung={def.zeilenKennung} />
       )}
     </div>
   );

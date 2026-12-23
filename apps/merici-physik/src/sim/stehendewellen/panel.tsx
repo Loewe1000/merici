@@ -50,7 +50,7 @@ function Oszi({ z }: { z: WellenZustand }) {
   const sig = (t: number) => { const w = 2 * Math.PI * K.fUS * t; return re * Math.sin(w) + im * Math.cos(w); };
   const opt = { zeit: 5e-6, spannung: 0.5, rauschen: 0.012, lauf: 3 };
   const reihen = [{ name: "Mikrofon", farbe: "#ffd84a", punkte: oszillogramm(sig, opt) }];
-  if (z.versuch === 1 && z.ref) reihen.unshift({ name: "Sender", farbe: "#57a6ff", punkte: oszillogramm((t) => 1.2 * Math.sin(2 * Math.PI * (t / periode)), { ...opt, rauschen: 0 }) });
+  if (z.versuch === 1 && z.ref) reihen.unshift({ name: "Sender", farbe: "#57a6ff", punkte: oszillogramm((t) => K.USender * Math.sin(2 * Math.PI * (t / periode)), { ...opt, rauschen: 0 }) });
   return <Kurvenbild oszi titel={`Oszilloskop mit dem Signal des Mikrofons${z.ref && z.versuch === 1 ? " (gelb) und dem Signal des Senders (blau)" : ""}. Ausschlag ${de(Math.hypot(re, im) / 0.5, 1)} Kästchen.`} reihen={reihen} x={{ min: 0, max: 10 }} y={{ min: -4, max: 4 }} />;
 }
 

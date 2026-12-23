@@ -95,13 +95,13 @@ export function Laborplatz({ buehne, buehneVerborgen = false, anzeige, anzeigeNa
   // Hochformat mit Anzeige: Bühne etwa 30 %, Anzeige etwa 35 %, der Rest für Aufgabe, Regler und Prüfen (Handy: die Bühne mindestens 240 px)
   // ohne Bühne (die Anzeige ist die ganze Fläche): oben weniger, damit die Regler Platz haben
   // Tablet hoch: Regler, Tabelle und Aufgabe brauchen Platz, die Anzeige (Lupe) darf kleiner sein
-  const obenNormal = braucht ? (handy ? 0.58 : tablet ? 0.57 : 0.6) : handy ? (anzeigeKlein ? 0.42 : anzeige ? 0.5 : 0.52) : anzeige ? (tablet ? 0.54 : 0.62) : tablet ? 0.6 : 0.68;
+  const obenNormal = braucht ? (handy ? 0.6 : tablet ? 0.57 : 0.6) : handy ? (anzeigeKlein ? 0.42 : anzeige ? 0.5 : 0.52) : anzeige ? (tablet ? 0.54 : 0.62) : tablet ? 0.6 : 0.68;
   // Vorhersage und Messplan (einSpalte): Aufgabe und Antworten brauchen Höhe, darum weniger für den Hauptbereich
   const obenStandard = einSpalte ? Math.min(obenNormal, handy ? 0.42 : 0.46) : obenNormal;
   const [oben, setOben] = useTeilung(`${schluessel}.oben${anzeige ? ".anzeige" : ""}${braucht ? ".braucht" : ""}${braucht && !(buehne && !buehneVerborgen) ? ".allein" : ""}${einSpalte ? ".vorh" : ""}`, obenStandard);
   const [antwortAnteil, setAntwort, antwortGezogen] = useTeilung(`${schluessel}.antwort`, 0.42);
   // Bühne über der Anzeige: Braucht das Level die Anzeige und ist es ein Tablet, etwa 50/50
-  const buehnenStandard = braucht ? (hoch ? (handy ? 0.52 : 0.55) : tablet ? 0.5 : 0.56) : hoch ? 0.54 : 0.56;
+  const buehnenStandard = braucht ? (hoch ? (handy ? 0.42 : 0.55) : tablet ? 0.5 : 0.56) : hoch ? 0.54 : 0.56;
   const [buehnenAnteil, setBuehne, buehnenGezogen] = useTeilung(`${schluessel}.anzeige${hoch ? ".hoch2" : ""}${braucht ? ".braucht" : ""}`, buehnenStandard);
   const [seiteZu, setSeiteZu] = useMerker(`${schluessel}.seiteZu`, false);
   const [anzeigeZu, setAnzeigeZu] = useMerker(`${schluessel}.anzeigeZu`, anzeigeBraucht === false);
@@ -171,7 +171,7 @@ export function Laborplatz({ buehne, buehneVerborgen = false, anzeige, anzeigeNa
   );
 
   return (
-    <div className="labor" ref={wurzel} data-form={form} data-seite={zeigeSeite ? "offen" : "zu"} data-vorn={vorn ? "" : undefined}>
+    <div className="labor" ref={wurzel} data-form={form} data-seite={zeigeSeite ? "offen" : "zu"} data-vorn={vorn ? "" : undefined} data-braucht={braucht && !einSpalte ? "" : undefined}>
       <div className="labor-haupt" style={zeigeSeite && form !== "schublade" ? { flexGrow: anteil } : undefined}>
         {buehne && <div className="labor-buehne" hidden={buehneVerborgen} style={anzeige && !anzeigeZuWirksam && !anzeigeNachInhalt ? { flexGrow: buehnenAnteil } : undefined}>{buehne}</div>}
         {anzeigeTeil}

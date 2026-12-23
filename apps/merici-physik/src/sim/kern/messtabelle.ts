@@ -130,6 +130,8 @@ export interface AuswertungLauf {
   fit: Fit | null;
   /** weniger als drei Messpunkte: noch keine Auswertung (neutraler Hinweis, kein Fehler) */
   zuWenig?: boolean;
+  /** modell „punkte“: Das Ergebnis liest das Kind selbst ab, die Oberfläche zeigt weder Gerade noch Meldung dazu */
+  nurPunkte?: boolean;
   ergebnis: AuswertungErgebnis | { fehler: string };
 }
 
@@ -153,15 +155,19 @@ export function konstanzFehler(konstant: readonly string[], zeilen: readonly Zei
 export function auswerten(def: AuswertungDef, tab: Messtabelle, mindest = 3, namen?: Record<string, string>): AuswertungLauf {
   const zeilen = tab.zeilen.filter((z) => zeileGueltig(z));
   const punkte = def.punkte(zeilen).filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]));
+  if (def.modell === "punkte") {
+    const w = def.konstant ? konstanzFehler(def.konstant, zeilen, namen) : null;
+    return w ? { def, punkte, fit: null, ergebnis: { fehler: w } } : { def, punkte, fit: null, nurPunkte: true, ergebnis: { fehler: "" } };
+  }
   const noetig = Math.max(3, mindest);
   if (punkte.length < noetig) return { def, punkte, fit: null, zuWenig: true, ergebnis: { fehler: `Bisher ${punkte.length === 1 ? "1 Messung" : punkte.length + " Messungen"}. Für die Auswertung brauchst du ${ZAHLWORT[noetig] ?? noetig} oder mehr.` } };
   const wechsel = def.konstant ? konstanzFehler(def.konstant, zeilen, namen) : null;
   if (wechsel) return { def, punkte, fit: null, ergebnis: { fehler: wechsel } };
-  const fit = fitModel(def.modell, punkte);
+  const fit = def.modell === "kurve" ? def.kurve?.(punkte, zeilen) ?? null : fitModel(def.modell, punkte);
   if (!fit) return { def, punkte, fit: null, ergebnis: { fehler: "Die Messwerte lassen sich nicht auswerten." } };
-  const ergebnis = def.ergebnis(fit, zeilen);
+  const ergebnis = def.ergebnis?.(fit, zeilen) ?? { fehler: "" };
   // Ohne gültiges Ergebnis keine Gerade und keine Steigung (die Punkte bleiben sichtbar)
-  return { def, punkte, fit: "fehler" in ergebnis ? null : fit, ergebnis };
+  return { def, punkte, fit: "fehler" in ergebnis && ergebnis.fehler ? null : fit, ergebnis };
 }
 
 /** Zahl als „1,76 · 10¹¹“ in LaTeX: Mantisse mit Komma, Zehnerpotenz */

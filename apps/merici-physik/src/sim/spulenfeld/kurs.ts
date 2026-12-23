@@ -147,7 +147,7 @@ const E_FLUSSDICHTE: ErklaerLevel = {
     { typ: "bild", bild: "spulenfeld-spule", unterschrift: "Spule mit 16 Windungen: Feldlinien von oben, Stromrichtung von vorn." },
     { typ: "merke", text: "Feld einer Spule: Die Feldlinien sind geschlossen. Innen laufen sie parallel und dicht (das Feld ist gleichmäßig), außen wie beim Stabmagneten. Nordende mit der rechten Faust: Die gekrümmten Finger zeigen in die technische Stromrichtung der Windungen, dann zeigt der Daumen zum Nordende." },
     { typ: "text", text: "Die Stärke heißt magnetische Flussdichte $B$. Ihre Einheit ist das Tesla ($\\mathsf{T}$). Das Erdfeld hat etwa $0{,}05\\,\\mathsf{mT}$, ein kleiner Magnet am Pol etwa $100\\,\\mathsf{mT}$." },
-    { typ: "text", text: "$B$ hat die Richtung der Feldlinien. Festgelegt ist $B$ über die Kraft auf einen Strom, $B = \\frac{F}{I \\cdot l}$ (Versuch an der Stromwaage). Gemessen wird mit einer Hallsonde, einem flachen Plättchen. Sie spürt nur den Anteil des Feldes, der senkrecht durch die Fläche geht." },
+    { typ: "text", text: "$B$ hat die Richtung der Feldlinien. Festgelegt ist $B$ über die Kraft $F$ auf ein Leiterstück der Länge $s$ quer zum Feld, in dem der Strom $I$ fließt:\n$B = \\frac{F}{I \\cdot s}$\nDas untersuchst du im Kurs zur Stromwaage.\nGemessen wird mit einer Hallsonde, einem flachen Plättchen. Sie spürt nur den Anteil des Feldes, der senkrecht durch die Fläche geht." },
     { typ: "bild", bild: "spulenfeld-hall", unterschrift: "n ist die Senkrechte auf dem Plättchen." },
     { typ: "merke", text: "Flussdichte $B$: Stärke und Richtung eines Magnetfelds, Einheit $\\mathsf{T}$. Die Hallsonde zeigt den vollen Wert, wenn ihr Plättchen quer zu den Feldlinien steht. Schräg zeigt sie $B \\cdot \\cos(\\alpha)$, mit $\\alpha$ zwischen Feld und Senkrechter auf dem Plättchen. Vor dem Messen wird sie ohne Strom auf null gestellt (Nullabgleich)." },
   ],
@@ -344,8 +344,8 @@ const E_FORMEL: ErklaerLevel = {
     { typ: "text", text: "Du hast gesehen: $B$ ist proportional zu $I$. Und es kommt darauf an, wie dicht die Windungen liegen, also auf $\\frac{N}{l}$: Ein Drittel der Windungen gab ein Drittel des Felds." },
     { typ: "bild", bild: "spulenfeld-dichte", unterschrift: "Windungszahl und Länge bestimmen zusammen die Windungsdichte." },
     { typ: "formel", tex: "B = \\mu_{0} \\cdot \\frac{N \\cdot I}{l}", text: "Gilt in der Mitte einer langen, luftgefüllten Spule. $\\mu_{0} = 4\\pi \\cdot 10^{-7}\\,\\mathsf{\\frac{T \\cdot m}{A}}$ ist die magnetische Feldkonstante." },
-    { typ: "text", text: "Setze $l$ in Meter ein, dann kommt $B$ in Tesla heraus. Beispiel: $N = 500$, $l = 0{,}5\\,\\mathsf{m}$, $I = 2\\,\\mathsf{A}$. Nach $I$ umgestellt: $I = \\frac{B \\cdot l}{\\mu_{0} \\cdot N}$. Den Durchmesser haben wir nicht verändert, laut Theorie zählt er bei langen Spulen nicht." },
-    { typ: "formel", tex: "B = 0{,}0025\\,\\mathsf{T} = 2{,}5\\,\\mathsf{mT}", text: "Vor dem Einsetzen umrechnen: Millitesla durch $1000$ teilen, zum Beispiel $2\\,\\mathsf{mT} = 0{,}002\\,\\mathsf{T}$." },
+    { typ: "text", text: "Setze $l$ in Meter und $I$ in Ampere ein, dann kommt $B$ in Tesla heraus. Beispiel: $N = 500$, $l = 0{,}5\\,\\mathsf{m}$, $I = 2\\,\\mathsf{A}$.\n$B = \\mu_{0} \\cdot \\frac{500 \\cdot 2\\,\\mathsf{A}}{0{,}5\\,\\mathsf{m}} \\approx 0{,}0025\\,\\mathsf{T} = 2{,}5\\,\\mathsf{mT}$" },
+    { typ: "text", text: "Suchst du den Strom, stellst du nach $I$ um:\n$I = \\frac{B \\cdot l}{\\mu_{0} \\cdot N}$\nHier muss $B$ in Tesla stehen, zum Beispiel $2\\,\\mathsf{mT} = 0{,}002\\,\\mathsf{T}$. Den Durchmesser haben wir nicht verändert, laut Theorie zählt er bei langen Spulen nicht." },
     { typ: "merke", text: "In der Mitte einer langen Spule ist $B = \\mu_{0} \\cdot \\frac{N \\cdot I}{l}$: proportional zum Strom $I$ und zur Windungsdichte $\\frac{N}{l}$. Der Durchmesser spielt keine Rolle, solange die Spule viel länger als dick ist. Im Innern ist das Feld fast überall gleich, an den Enden nur etwa halb so groß." },
   ],
   fragen: [
@@ -394,7 +394,7 @@ const L_NACH_MASS: KursLevel = {
       erklaerung: "Stelle die Formel nach $I$ um: Feld mal Länge, geteilt durch $\\mu_{0}$ und $N$. Setze $B$ in Tesla und $l$ in Meter ein.",
     },
   ],
-  fragen: { vorher: "Geht es mit jeder Kombination aus $N$ und $l$, wenn das Netzgerät höchstens $5\\,\\mathsf{A}$ liefert?", nachher: "Vergleiche die Anzeige mit $3{,}00\\,\\mathsf{mT}$. Woran kann eine kleine Abweichung liegen? Denk an die Enden der Spule." },
+  fragen: { vorher: "Geht es mit jeder Kombination aus $N$ und $l$, wenn das Netzgerät höchstens $5\\,\\mathsf{A}$ liefert?", nachher: "Berechne mit der Formel, welches $B$ zu deinem Strom gehört, und vergleiche mit der Anzeige. Welcher Teil der Abweichung von $3{,}00\\,\\mathsf{mT}$ kommt vom Runden des Stroms, welcher von den Enden der Spule?" },
   verstaendnis: {
     frage: "Du brauchst morgen $2{,}4\\,\\mathsf{mT}$ statt $3\\,\\mathsf{mT}$. Was ist am einfachsten?",
     optionen: ["den Strom auf das $0{,}8$-fache stellen", "eine neue Spule mit anderer Länge wickeln", "die Sonde weiter ans Spulenende schieben"],
@@ -554,11 +554,11 @@ const L_MU0: KursLevel = {
   sim: "spulenfeld",
   lernziel: "Du bestimmst die magnetische Feldkonstante aus einer eigenen Messreihe über die Windungsdichte (eA).",
   anknuepfung: "Du hast $\\mu_{0}$ bisher aus der Formelsammlung genommen. Man kann sie selbst messen.",
-  aufgabe: "Bestimme $\\mu_{0}$ mit mindestens fünf Messungen an den Versuchsspulen. Halte den Strom fest und verändere die Windungsdichte. Prüfe zuerst, ob die Sonde richtig steht.",
+  aufgabe: "Bestimme $\\mu_{0}$ mit mindestens fünf eigenen Messungen an den Versuchsspulen. Prüfe zuerst, ob die Sonde richtig steht.",
   messauftrag: true,
   messplan: [
     {
-      frage: "Was hältst du bei allen Messungen gleich?",
+      frage: "Du willst die Windungsdichte verändern. Was musst du dabei auf jeden Fall gleich halten?",
       optionen: ["den Spulenstrom $I$", "die Windungszahl $N$", "die Länge $l$"],
       richtig: 0,
       erklaerung: "Du veränderst die Windungsdichte $\\frac{N}{l}$, dafür müssen sich $N$ oder $l$ ändern dürfen. Fest bleibt der Strom.",
@@ -576,7 +576,7 @@ const L_MU0: KursLevel = {
   tipps: [
     "Stelle die Sonde erst richtig ein. Nimm dann fünf verschiedene Kombinationen aus $N$ und $l$ bei gleichem Strom.",
     "Trage $B$ gegen $\\frac{N}{l}$ auf. Die Steigung der Geraden ist $s = \\mu_{0} \\cdot I$.",
-    "$\\mu_{0} = \\frac{s}{I}$ mit $s$ in $\\mathsf{T \\cdot m}$. Aus $3\\,\\mathsf{mT \\cdot m}$ wird zum Beispiel $0{,}003\\,\\mathsf{T \\cdot m}$.",
+    "$\\mu_{0} = \\frac{s}{I}$ mit $s$ in $\\mathsf{T \\cdot m}$. Aus $0{,}002\\,\\mathsf{mT \\cdot m}$ wird zum Beispiel $2 \\cdot 10^{-6}\\,\\mathsf{T \\cdot m}$.",
   ],
   fragen: { nachher: "Vergleiche deinen Wert mit $4\\pi \\cdot 10^{-7}\\,\\mathsf{\\frac{T \\cdot m}{A}}$. Um wie viel Prozent weicht er ab? Ist das mehr, als die letzte Stelle des Teslameters erklärt?" },
   verstaendnis: {

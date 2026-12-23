@@ -41,7 +41,7 @@ export function runWienfilterSelftest(fail: Fail) {
     return { werte: { U2, Bm: 300, x: trefferOrt(PROBEN[1]!.isotope[0]!.u, zz) + (i % 2 ? 0.002 : -0.0015) } };
   });
   const s = zeilen.reduce((q, r) => q + r.werte.U2 * r.werte.x, 0) / zeilen.reduce((q, r) => q + r.werte.U2 ** 2, 0);
-  const erg = aus.ergebnis({ params: [s] } as never, zeilen);
+  const erg = aus.ergebnis!({ params: [s] } as never, zeilen);
   if ("fehler" in erg || !nah(erg.wert, WIEN_M, 0.015)) fail(w, "Masse aus der Messreihe mit Ablesefehler");
   // verdeckte Geschwindigkeit: die Tabelle verrät sie nicht
   const m = WIENFILTER.messen(WIENFILTER.normalisiere({ geheim: 1, I: 0.4, UK: Math.round((WIEN_V * spulenB(0.4) * K.d) / 10) * 10 }));

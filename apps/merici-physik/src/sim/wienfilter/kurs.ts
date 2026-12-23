@@ -185,7 +185,7 @@ const L_SCHNELLER: KursLevel = {
       ],
       richtig: 0,
       rueckmeldungen: [null, "Welche der beiden Formeln enthält die Geschwindigkeit $v$?", "Sieh dir beide Kraftformeln an: In einer kommt $v$ gar nicht vor."],
-      erklaerung: "Nur eine der beiden Kräfte hängt von der Geschwindigkeit ab. Welche Seite gewinnt, zeigt dir die Richtung, in die der Fleck wandert.",
+      erklaerung: "Die Lorentzkraft $F_L = e \\cdot v \\cdot B$ ist mit dem Tempo gewachsen, die elektrische Kraft ist gleich geblieben. Deshalb gewinnt die Lorentzkraft, und der Strahl biegt nach oben.",
     },
   },
   tipps: [
@@ -276,7 +276,7 @@ const L_NEON: KursLevel = {
   sim: "wienfilter",
   lernziel: "Du erkennst am Massenspektrometer, dass schwerere Ionen weiter vom Spalt entfernt auftreffen (gA).",
   anknuepfung: "Du kannst Teilchen nach ihrem Tempo auswählen. Ein Gerät, das so beginnt, sortiert Atome.",
-  aufgabe: "Die Ionenquelle macht aus Neonatomen Ionen. Diese fliegen durch den Filter und im Bogen zum Detektor. Wo viele ankommen, zeigt er eine Spitze (Peak). Die meisten haben $20\\,\\mathsf{u}$, etwa jedes elfte $22\\,\\mathsf{u}$. Lege dich fest, stelle dann $U_K$ auf $900\\,\\mathsf{V}$.",
+  aufgabe: "Die Ionenquelle nimmt Neonatomen ein Elektron weg. So entstehen positiv geladene Ionen. Sie fliegen durch den Filter und im Bogen zum Detektor. Viele Treffer geben eine Spitze (Peak). Die meisten haben die Masse $20\\,\\mathsf{u}$ (u: Masseneinheit für Atome), etwa jedes elfte $22\\,\\mathsf{u}$. Lege dich fest, stelle dann $U_K$ auf $900\\,\\mathsf{V}$.",
   setup: { start: { versuch: 1, probe: 0, U2: 100, Bm: 500 }, gesperrt: [...SPEKTRO_FEST, "Bm"], werkzeuge: [] },
   anzeigen: ["wf-detektor"],
   ziel: {
@@ -296,7 +296,7 @@ const L_NEON: KursLevel = {
       ],
       richtig: 0,
       rueckmeldungen: [null, "Der Filter wählt nach $v = \\frac{E}{B}$ aus. Kommt darin die Masse vor?", "Beide Sorten sind Ionen mit derselben Ladung. Worin unterscheiden sie sich dann?"],
-      erklaerung: "Überlege, was die beiden Sorten hinter dem Filter gemeinsam haben und worin sie sich unterscheiden.",
+      erklaerung: "Hinter dem Filter sind alle Ionen gleich schnell und gleich geladen. Die schwereren lassen sich schwerer umlenken, fliegen einen größeren Bogen und landen weiter vom Spalt.",
     },
   },
   tipps: [
@@ -323,7 +323,7 @@ const E_SORTIEREN: ErklaerLevel = {
   id: "wien-9-sortieren",
   titel: "Vom Filter zur Masse",
   lernziel: "Du erklärst, warum man mit Filter und Magnetfeld Teilchen nach ihrer Masse trennen kann (gA).",
-  anknuepfung: "Die schwereren Ionen landen weiter vom Spalt entfernt. Wie kommt das, und wie hängt es mit der Masse zusammen?",
+  anknuepfung: "Die schwereren Ionen landen weiter vom Spalt entfernt. Wie hängt ihr Bogen genau mit der Masse zusammen?",
   bloecke: [
     { typ: "text", text: "Die Ionenquelle macht aus Atomen positive Ionen. Der Filter lässt nur die mit $v = \\frac{E}{B}$ durch. Danach sind alle gleich schnell, ob leicht oder schwer." },
     { typ: "text", text: "In der Kammer wirkt nur das Magnetfeld. Die Lorentzkraft steht immer quer zur Bewegung. Sie ist die Zentripetalkraft, die das Ion auf einen Kreis zwingt." },
@@ -527,14 +527,14 @@ export const KURS: KursDef = {
       titel: "Vom Filter zur Masse",
       lernziel: "Du misst Geschwindigkeiten und erklärst das Prinzip des Massenspektrometers.",
       frage: "Wie misst man eine Geschwindigkeit, und wie hilft das beim Wiegen?",
-      fazit: "Gekreuzte Felder messen Geschwindigkeiten, und gleich schnelle Ionen trennt ein Magnetfeld nach der Masse. Genauer gerechnet wird das im Massenspektrometer.",
+      fazit: "Gekreuzte Felder messen Geschwindigkeiten. Gleich schnelle, gleich geladene Ionen trennt ein Magnetfeld danach nach ihrer Masse.",
       level: [L_MESSEN, L_NEON, E_SORTIEREN],
     },
     {
       id: "wien-spektrometer",
       titel: "Das Massenspektrometer",
       lernziel: "Du bestimmst Massen und Anteile von Isotopen.",
-      frage: "Wie genau lässt sich die Masse eines Atoms bestimmen?",
+      frage: "Wie liest man aus dem Auftreffort die Masse eines Atoms und seine Isotope ab?",
       fazit: "Aus dem Auftreffort folgt die Masse, aus der Höhe eines Peaks der Anteil. So erkennt man Elemente und ihre Isotope.",
       niveau: "eA",
       level: [L_DOPPELT, E_HALBKREIS, L_TRENNEN, L_PROBE, E_SPEKTREN],

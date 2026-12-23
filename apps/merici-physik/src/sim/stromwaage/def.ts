@@ -25,7 +25,7 @@ export const STROM_SPALTEN: SpaltenDef[] = [
   { id: "winkel", symbol: "θ", name: "Winkel zum Feld", einheit: "°", faktor: 1, stellen: 0 },
   { id: "F", symbol: "F", name: "Kraft laut Sensor", einheit: "mN", faktor: 1000, stellen: 1 },
 ];
-const ABLESE_SPALTEN: SpaltenDef[] = STROM_SPALTEN.map((s) => (s.id === "F" ? { ...s, modus: "ablesen" as const, ablesart: "allgemein" as const, ableseHinweis: "Lies die Kraft am Kraftsensor ab und trag sie in mN ein, bevor du weiterstellst. Der Sensor zeigt immer die jetzige Einstellung." } : s));
+const ABLESE_SPALTEN: SpaltenDef[] = STROM_SPALTEN.map((s) => (s.id === "F" ? { ...s, modus: "ablesen" as const, ablesart: "digital" as const, ableseHinweis: "Lies die Kraft am Kraftsensor ab und trag sie in mN ein, bevor du weiterstellst. Der Sensor zeigt immer die jetzige Einstellung." } : s));
 
 const gleich = (zeilen: readonly Zeile[], id: string) => zeilen.every((z) => Math.abs(z.werte[id]! - zeilen[0]!.werte[id]!) <= 1e-9);
 const sinus = (grad: number) => Math.sin((grad * Math.PI) / 180);

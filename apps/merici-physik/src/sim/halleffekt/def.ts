@@ -23,7 +23,7 @@ const spaltenVon = (metall: boolean, ablesen: boolean, symbol = "U_H"): SpaltenD
   SP_B,
   {
     id: "U", symbol, name: "Spannung zwischen den Querkontakten", einheit: metall ? "µV" : "mV", faktor: metall ? 1e6 : 1000, stellen: 1,
-    ...(ablesen ? { modus: "ablesen" as const, ablesart: "instrument" as const, ableseHinweis: "Lies die Spannung am Spannungsmesser ab (mit Vorzeichen) und trag sie sofort ein, bevor du den nächsten Regler verstellst." } : {}),
+    ...(ablesen ? { modus: "ablesen" as const, ablesart: "digital" as const, ableseHinweis: "Lies die Spannung am Spannungsmesser ab (mit Vorzeichen) und trag sie sofort ein, bevor du den nächsten Regler verstellst." } : {}),
   },
 ];
 const SPALTEN = [spaltenVon(false, false), spaltenVon(false, true), spaltenVon(true, false), spaltenVon(true, true)] as const;
@@ -72,7 +72,7 @@ const dichte = (wert: number) => ({ symbol: "n", name: "Ladungsträgerdichte", w
 const AUSW_NI: AuswertungDef = {
   id: "n-I",
   titel: "$U_{H}$ gegen $I$",
-  hinweis: "Bei festem Feld $B$. Aus $U_H = \\frac{B}{n \\cdot e \\cdot d} \\cdot I$ ist die Steigung $s = \\frac{B}{n \\cdot e \\cdot d}$.",
+  hinweis: "Bei festem Feld $B$. Aus $|U_H| = \\frac{B}{n \\cdot e \\cdot d} \\cdot I$ ist der Betrag der Steigung $s = \\frac{B}{n \\cdot e \\cdot d}$.",
   x: { symbol: "I", einheit: "mA", faktor: 1000 },
   y: { symbol: "U_H", tex: "U_{H}", einheit: "mV", faktor: 1000 },
   modell: "linear",
@@ -90,7 +90,7 @@ const AUSW_NI: AuswertungDef = {
 const AUSW_NB: AuswertungDef = {
   id: "n-B",
   titel: "$U_{H}$ gegen $B$ (Dichte)",
-  hinweis: "Bei festem Strom $I$. Aus $U_H = \\frac{I}{n \\cdot e \\cdot d} \\cdot B$ ist die Steigung $s = \\frac{I}{n \\cdot e \\cdot d}$.",
+  hinweis: "Bei festem Strom $I$. Aus $|U_H| = \\frac{I}{n \\cdot e \\cdot d} \\cdot B$ ist der Betrag der Steigung $s = \\frac{I}{n \\cdot e \\cdot d}$.",
   x: AUSW_UB.x,
   y: AUSW_UB.y,
   modell: "linear",
@@ -152,6 +152,7 @@ export const HALLEFFEKT: SimDef = {
     absaetze: [
       "Ein dünnes Plättchen steckt zwischen den Polschuhen eines Elektromagneten. Der Strom $I$ fließt von links nach rechts hindurch.",
       "Oben und unten sitzt je ein Querkontakt. Der Spannungsmesser misst die Spannung $U_H$ zwischen ihnen.",
+      "Bei einem Aufbau mit Abgleich sitzen oben zwei Kontakte mit einem Potentiometer dazwischen.",
       "Das Teslameter zeigt die Flussdichte $B$, die Stärke des Magnetfelds in Tesla. Der Polwender kehrt die Richtung des Feldes um.",
     ],
   },

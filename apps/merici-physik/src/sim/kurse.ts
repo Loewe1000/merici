@@ -27,9 +27,21 @@ import * as halleffekt from "./halleffekt/kurs";
 import * as stehendewellen from "./stehendewellen/kurs";
 
 import * as michelson from "./michelson/kurs";
+import * as roentgen from "./roentgen/kurs";
 
+import * as radioaktivitaet from "./radioaktivitaet/kurs";
 import * as pendel from "./pendel/kurs";
 import * as polarisation from "./polarisation/kurs";
+import * as coulomb from "./coulomb/kurs";
+
+import * as fahrbahn from "./fahrbahn/kurs";
+import * as kreis from "./kreis/kurs";
+
+import * as machzehnder from "./machzehnder/kurs";
+
+import * as fall from "./fall/kurs";
+
+import * as akustik from "./akustik/kurs";
 
 export interface KursEintrag {
   /** Adresse: #/kurs/<id> */
@@ -63,6 +75,11 @@ function kurs(id: string, sim: string, titel: string, modul: object, ordnung: { 
 }
 
 export const KURSE: KursEintrag[] = [
+  kurs("akustik", "akustik", "Schall messen", akustik, { jahrgang: 11 }),
+  kurs("fall", "fall", "Freier Fall und Wurf", fall, { jahrgang: 11, thema: "phy11-1" }),
+  kurs("fahrbahn", "fahrbahn", "Bewegungen und Kräfte auf der Fahrbahn", fahrbahn, { jahrgang: 11, thema: "phy11-1" }),
+  kurs("kreis", "kreis", "Kreisbewegung: die Kraft zur Mitte", kreis, { jahrgang: 11, thema: "phy11-1" }),
+  kurs("coulomb", "coulomb", "Coulomb-Kraft zwischen Ladungen", coulomb, { jahrgang: 12, thema: "phy12-elfeld" }),
   kurs("spulenfeld", "spulenfeld", "Magnetfelder ausmessen", spulenfeld, { jahrgang: 12, thema: "phy12-magfeld" }),
   kurs("fadenstrahl", "fadenstrahlrohr", "Fadenstrahlrohr: Elektronen im Magnetfeld", fadenstrahl, { jahrgang: 12, thema: "phy12-magfeld" }),
   kurs("ablenkroehre", "ablenkroehre", "Ablenkröhre: Elektronen im elektrischen Feld", ablenkroehre, { jahrgang: 12, thema: "phy12-elfeld" }),
@@ -83,7 +100,10 @@ export const KURSE: KursEintrag[] = [
   kurs("spektrometer", "spektrometer", "Linienspektren: Fingerabdrücke des Lichts", spektrometer, { jahrgang: 13 }),
   kurs("franckhertz", "franck-hertz", "Franck-Hertz-Versuch: Energie in Portionen", franckhertz, { jahrgang: 13 }),
   kurs("einzelobjekte", "einzelobjekte", "Doppelspalt mit einzelnen Quantenobjekten", einzelobjekte, { jahrgang: 13 }),
+  kurs("machzehnder", "machzehnder", "Mach-Zehnder: Welchen Weg nimmt ein Photon?", machzehnder, { jahrgang: 13 }),
+  kurs("roentgen", "roentgen", "Röntgenstrahlung und Bragg-Reflexion", roentgen, { jahrgang: 13 }),
   kurs("potenzialtopf", "potenzialtopf", "Elektronen im Potenzialtopf", potenzialtopf, { jahrgang: 13 }),
+  kurs("radioaktivitaet", "radioaktivitaet", "Radioaktivität messen", radioaktivitaet, { jahrgang: 13 }),
 ];
 
 /** Kurse eines Jahrgangs des Katalogs (12 und 13 zusammen); ohne Angabe (null) alle */

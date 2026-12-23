@@ -503,7 +503,7 @@ const E_RECHNEN: ErklaerLevel = {
     { typ: "formel", tex: "y_{1} = \\hat{y} \\sin\\left(2\\pi\\left(\\frac{t}{T} - \\frac{x}{\\lambda}\\right)\\right) \\qquad y_{2} = \\hat{y} \\sin\\left(2\\pi\\left(\\frac{t}{T} + \\frac{x}{\\lambda}\\right)\\right)" },
     { typ: "formel", tex: "y = y_{1} + y_{2} = 2\\hat{y} \\cos\\left(\\frac{2\\pi x}{\\lambda}\\right) \\sin\\left(\\frac{2\\pi t}{T}\\right)", text: "Mit dem Additionssatz $\\sin(\\alpha - \\beta) + \\sin(\\alpha + \\beta) = 2 \\sin(\\alpha) \\cos(\\beta)$. Der Kosinus gibt jedem Ort seine Amplitude, der Sinus den gemeinsamen Takt." },
     { typ: "bild", bild: "wellen-knoten-bauch", unterschrift: "Die Amplitude dieser Gleichung über dem Ort: Bei $x = 0$ liegt ein Bauch." },
-    { typ: "text", text: "Liegt bei $x = 0$ ein festes Ende, kommt die reflektierte Welle mit Minuszeichen zurück. Dann steht beim Ort der Sinus statt des Kosinus, also $\\sin(\\frac{2\\pi x}{\\lambda})$, und bei $x = 0$ liegt ein Knoten." },
+    { typ: "text", text: "Liegt bei $x = 0$ ein festes Ende, kommt die reflektierte Welle mit Minuszeichen zurück. Dann tauschen Sinus und Kosinus die Plätze:\n$y = 2\\hat{y} \\sin(\\frac{2\\pi x}{\\lambda}) \\cos(\\frac{2\\pi t}{T})$\nBei $x = 0$ liegt ein Knoten." },
     { typ: "merke", text: "Die stehende Welle $y = 2\\hat{y} \\cos(\\frac{2\\pi x}{\\lambda}) \\sin(\\frac{2\\pi t}{T})$ hat Knoten, wo der Kosinus null ist, also bei $x = \\frac{\\lambda}{4} + n \\cdot \\frac{\\lambda}{2}$. Die Amplitude hängt vom Ort ab, der Takt ist zwischen zwei Knoten überall gleich." },
   ],
   fragen: [

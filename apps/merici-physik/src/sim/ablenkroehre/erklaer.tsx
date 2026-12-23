@@ -150,6 +150,12 @@ const SCHRITTE: { frage: string; optionen: string[]; richtig: number; warum: str
     richtig: 1,
     warum: "Bei gleichmäßiger Beschleunigung aus der Ruhe ist das Tempo die Beschleunigung mal die Zeit.",
   },
+  {
+    frage: "5. Für die Richtung am Plattenende gilt $\\tan(\\alpha) = \\frac{v_y}{v}$. Setze $v_y$, $a$ und $v^{2}$ ein. Was erhältst du?",
+    optionen: ["$\\tan(\\alpha) = \\frac{U_y l}{4 d U_B}$", "$\\tan(\\alpha) = \\frac{U_y l}{2 d U_B}$", "$\\tan(\\alpha) = \\frac{U_y l^{2}}{4 d U_B}$"],
+    richtig: 1,
+    warum: "Zusammen steht im Nenner $v^{2}$. Setze dafür die Energiebilanz ein und prüfe, welche Zahl nach dem Kürzen übrig bleibt.",
+  },
 ];
 
 export function HerleitungWidget() {
@@ -163,7 +169,7 @@ export function HerleitungWidget() {
           <p className="erkl-zeile"><RichText text={s.frage} /></p>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>
             {s.optionen.map((o, j) => (
-              <button key={j} type="button" className={"chip" + (wahl[i] === j ? " selected" : "")} aria-pressed={wahl[i] === j} style={{ minWidth: 140, minHeight: 60, fontSize: "1.15em" }}
+              <button key={j} type="button" className={"chip" + (wahl[i] === j ? " on" : "")} aria-pressed={wahl[i] === j} style={{ minWidth: 140, minHeight: 60, fontSize: "1.15em" }}
                 onClick={() => setWahl((w) => w.map((v, k) => (k === i ? j : v)))}>
                 <RichText text={o} />
               </button>
@@ -172,7 +178,7 @@ export function HerleitungWidget() {
           {wahl[i] !== null && <p className="erkl-zeile" role="status"><RichText text={wahl[i] === s.richtig ? "Richtig." : "Noch nicht. " + s.warum} /></p>}
         </div>
       ))}
-      {offen < 0 && <p className="erkl-zeile"><RichText text={"Teile $v_y$ durch $v$, dann hast du die Richtung am Plattenende."} /></p>}
+      {offen < 0 && <p className="erkl-zeile">Geschafft: Du hast die Bahngleichung und die Richtung am Plattenende hergeleitet.</p>}
     </div>
   );
 }
