@@ -1,151 +1,205 @@
 import * as THREE from "three";
-import { material, mesh } from "./stage3d";
+import { Bau, FARBE, Q, weltMaterial, type V3 } from "../welt";
+import { REIHE } from "./turtleLinien";
 import { WeltFigur, type WeltFigurOptions } from "./weltFigur";
 
 /**
- * Turtle model in low-poly style. Local axes: the head looks to -z (scene "north",
- * i.e. paper "up"), +y is up, the pen tip hangs at the origin (the drawing point).
+ * Modell der Schildkröte. Eigener Raum: Kopf nach -z (Szene "Norden", also Papier "oben"), y nach oben, Panzermitte im Ursprung.
+ * Gezeichnet wird mit einem langen Pinsel, den der Reiter wie eine Pinne führt: Die Spitze sitzt hinter dem Panzer (oder, wenn es vorn
+ * eng wird, neben oder vor ihr, siehe `schwenk` in turtlePlan.ts).
  */
 export interface TurtleModel {
   group: THREE.Group;
-  /** Holder for the pen; its y position lifts the pen. */
+  /** Pinsel; Ursprung = Spitze */
   pen: THREE.Group;
-  /** Material of the pen's coloured tip and ring. */
+  /** Farbe der Borsten */
   penColour: THREE.MeshStandardMaterial;
+  /** Panzer, Kopf und Beine: hüpft und wippt, ohne den Pinsel zu bewegen */
+  koerper: THREE.Group;
+  /** Beine bewegen: `takt` läuft mit dem Weg, `kraft` 0 bis 1, `drehen` -1 bis 1 lässt die Seiten gegeneinander paddeln */
+  paddle(takt: number, kraft: number, drehen?: number): void;
+  /** Vorderflossen anlegen (links, rechts: 0 bis 1), wenn es an der Seite eng ist */
+  anlegen(links: number, rechts: number): void;
+  /** Kopf drehen (links/rechts) und heben */
+  schaue(seite: number, hoch?: number): void;
 }
 
-/** Height of the pen tip above the paper: down / lifted. */
+/** Höhe der Pinselspitze über dem Sand: gesenkt und gehoben */
 export const PEN_DOWN = 0.8;
 export const PEN_UP = 6.2;
-/** Länge des weißen Stiftschafts über der Spitze */
-export const PEN_LENGTH = 10;
+/** Abstand der Spitze von der Panzermitte: hinter, neben und vor der Schildkröte */
+const SPITZE = { hinten: 10.4, neben: 11.6, vorn: 14.4 };
+/** Länge von der Spitze (hinten) bis zur Nase in Modellmaßen */
+export const MODELL_LAENGE = 23.4;
+/** Von der Panzermitte bis zur Spitze der ausgestreckten Vorderflosse */
+export const FLOSSE_WEIT = 13;
 
-export function buildTurtle(): TurtleModel {
+/** Ort der Pinselspitze am Boden im Raum der Schildkröte; `winkel` π = hinten, 0 = vorn, dazwischen rechts herum */
+export function spitze(winkel: number, out = new THREE.Vector3()): THREE.Vector3 {
+  const [s, c] = [Math.sin(winkel), Math.cos(winkel)];
+  const r = c < 0 ? SPITZE.neben + (SPITZE.hinten - SPITZE.neben) * c * c : SPITZE.neben + (SPITZE.vorn - SPITZE.neben) * c * c;
+  return out.set(s * r, 0, -c * r);
+}
+
+const HAUT = "#8ccb5e";
+const HAUT_DUNKEL = "#5fa747";
+
+/** Flosse in der xz-Ebene: wächst nach +x und schwingt nach hinten (+z) */
+function flosse(b: Bau, lang: number, breit: number): void {
+  const form = new THREE.Shape();
+  form.moveTo(-0.6, -breit * 0.42);
+  form.bezierCurveTo(lang * 0.35, -breit * 0.75, lang * 0.85, -breit * 0.35, lang, breit * 0.75);
+  form.bezierCurveTo(lang * 1.02, breit * 1.05, lang * 0.8, breit * 1.05, lang * 0.62, breit * 0.72);
+  form.bezierCurveTo(lang * 0.4, breit * 0.45, lang * 0.1, breit * 0.6, -0.6, breit * 0.5);
+  const g = new THREE.ExtrudeGeometry(form, { depth: 0.5, bevelEnabled: true, bevelThickness: 0.28, bevelSize: 0.28, bevelSegments: 2, curveSegments: 8 });
+  g.rotateX(Q);
+  b.teil(g, HAUT, { p: [0, 0.45, 0], glatt: true });
+  for (const [t, z, r] of [[0.3, 0, 0.62], [0.52, 0.16, 0.5], [0.7, 0.42, 0.4]] as const) b.kugel(r, HAUT_DUNKEL, { p: [lang * t, 0.62, breit * z], s: [1.2, 0.35, 0.9] }, 8);
+}
+
+export function buildTurtle(stoff: THREE.Material = weltMaterial()): TurtleModel {
   const group = new THREE.Group();
-  const teal = material("#13a3a3", { flatShading: true });
-  const plate = material("#0d7f7f", { flatShading: true });
-  const skin = material("#7cc9a0", { flatShading: true });
-  const belly = material("#e9dcae");
-  const dark = material("#16233a");
-
-  // Shell: half sphere (flattened) with six plates and a centre plate.
-  const R = 7.4,
-    RY = 4.4;
-  const shell = mesh(new THREE.SphereGeometry(R, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), teal, [0, 1.6, 0]);
-  shell.scale.y = RY / R;
-  group.add(shell);
-  const plateGeo = new THREE.CylinderGeometry(2.5, 2.9, 0.5, 6);
-  const place = (x: number, z: number) => {
-    const y = Math.sqrt(Math.max(0, 1 - (x * x + z * z) / (R * R))) * RY;
-    const normal = new THREE.Vector3(x / (R * R), y / (RY * RY), z / (R * R)).normalize();
-    const p = mesh(plateGeo, plate, [x, 1.6 + y + 0.05, z]);
-    p.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
-    group.add(p);
+  const koerper = new THREE.Group();
+  group.add(koerper);
+  const teil = (b: Bau, p: V3 = [0, 0, 0], eltern: THREE.Object3D = koerper) => {
+    const m = b.netz(stoff);
+    m.position.set(...p);
+    eltern.add(m);
+    return m;
   };
-  place(0, 0);
-  for (let i = 0; i < 6; i++) {
-    const a = (i * Math.PI) / 3;
-    place(Math.sin(a) * 4.6, -Math.cos(a) * 4.6);
-  }
-  // Underside, head, tail, legs.
-  group.add(mesh(new THREE.CylinderGeometry(6.8, 7, 1.4, 14), belly, [0, 1.1, 0]));
-  const head = mesh(new THREE.SphereGeometry(2.5, 10, 8), skin, [0, 3.2, -9.3]);
-  head.scale.set(1, 0.9, 1.15);
-  group.add(head);
-  const eyeGeo = new THREE.SphereGeometry(0.5, 6, 5);
-  for (const s of [-1, 1]) group.add(mesh(eyeGeo, dark, [s * 1.1, 4, -11]));
-  const tail = mesh(new THREE.ConeGeometry(1.2, 3, 6), skin, [0, 1.4, 8.7]);
-  tail.rotation.x = Math.PI / 2;
-  group.add(tail);
-  const legGeo = new THREE.SphereGeometry(2.1, 8, 6);
-  for (const sx of [-1, 1])
-    for (const sz of [-1, 1]) {
-      const leg = mesh(legGeo, skin, [sx * 6.3, 1.2, sz * 4.6]);
-      leg.scale.set(1, 0.65, 1.25);
-      group.add(leg);
-    }
 
-  // Pen: thin rod through the shell centre, coloured tip at the bottom.
+  // Panzer: Kuppel mit sieben Platten, jede mit hellem Rand und warmem Kern, dazu ein heller Rand aus Schilden
+  const [R, HOCH, Y] = [7.2, 4.4, 1.7];
+  const panzer = new Bau();
+  panzer.teil(new THREE.SphereGeometry(R, 26, 10, 0, Math.PI * 2, 0, Q), FARBE.petrolDunkel, { p: [0, Y, 0], s: [1, HOCH / R, 1], glatt: true });
+  const platte = (x: number, z: number, r: number, kern: string) => {
+    const y = Math.sqrt(Math.max(0, 1 - (x * x + z * z) / (R * R))) * HOCH;
+    const n = new THREE.Vector3(x / (R * R), y / (HOCH * HOCH), z / (R * R)).normalize();
+    const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n));
+    const lage = (hoch: number) => ({ p: [x + n.x * hoch, Y + y + n.y * hoch, z + n.z * hoch] as V3, r: [e.x, e.y, e.z] as V3 });
+    panzer.rohr(r * 0.86, r, 0.7, "#37a99a", { ...lage(0.02), glatt: false }, 6).rohr(r * 0.46, r * 0.62, 0.5, kern, { ...lage(0.4), glatt: false }, 6);
+  };
+  platte(0, 0, 2.6, FARBE.gelb);
+  for (let i = 0; i < 6; i++) platte(Math.sin((i * Math.PI) / 3) * 4.75, -Math.cos((i * Math.PI) / 3) * 4.75, 2.35, i % 2 ? FARBE.gelb : "#8fdcb4");
+  for (let i = 0; i < 18; i++) {
+    const w = (i / 18) * Math.PI * 2;
+    panzer.quader(2.35, 0.9, 1.5, i % 2 ? FARBE.holzHell : FARBE.creme, { p: [Math.sin(w) * 7.15, Y + 0.1, -Math.cos(w) * 7.15], r: [0, -w, 0] }, 0.35);
+  }
+  // Kissen des Reiters: hell unter der dunklen Figur
+  panzer.rohr(3.7, 4, 0.9, FARBE.rot, { p: [0, Y + HOCH - 0.35, 0] }, 20).rohr(3.2, 3.6, 0.5, FARBE.creme, { p: [0, Y + HOCH + 0.3, 0] }, 20);
+  panzer.rohr(6.7, 6.2, 1.5, FARBE.sandHell, { p: [0, 0.95, 0] }, 20).kegel(1.1, 2.9, HAUT, { p: [0, 1.3, 8.2], r: [Q, 0, 0], glatt: true }, 8);
+  teil(panzer);
+
+  // Kopf auf langem Hals, große Augen: Man sieht auch von weit oben, wohin sie schaut.
+  const kopf = new Bau();
+  kopf.schlauch([[0, -0.6, 2.4], [0, 0.2, 0.4], [0, 1, -1.6]], 1.55, HAUT)
+    .kugel(2.55, HAUT, { p: [0, 1.5, -3.2], s: [1, 0.86, 1.16] }, 18)
+    .kugel(1.7, HAUT, { p: [0, 0.98, -5.1], s: [1.02, 0.72, 0.9] }, 14)
+    .kugel(1.2, HAUT_DUNKEL, { p: [0, 3.25, -2.5], s: [1, 0.35, 1.1] }, 10);
+  for (const s of [-1, 1])
+    kopf.kugel(0.98, FARBE.weiss, { p: [s * 1.4, 2.55, -4], s: [0.9, 1, 1] }, 12).kugel(0.6, FARBE.dunkel, { p: [s * 1.62, 3, -4.5] }, 10).kugel(0.2, FARBE.weiss, { p: [s * 1.6, 3.5, -4.62] }, 6)
+      .kugel(0.16, FARBE.dunkel, { p: [s * 0.42, 1.75, -6.35] }, 6).kugel(0.5, FARBE.rosa, { p: [s * 1.75, 1.25, -4.75], s: [0.7, 0.6, 0.8] }, 8);
+  const kopfNetz = teil(kopf, [0, 2, -6.4]);
+  kopfNetz.renderOrder = REIHE.linien; // nach den durchscheinenden Linien: Das Gesicht bleibt frei
+
+  // Vier Flossen, jede dreht sich um ihr Gelenk am Panzerrand
+  const flossen = ([[-1, -1], [1, -1], [-1, 1], [1, 1]] as const).map(([seite, hinten]) => {
+    const vorn = hinten < 0;
+    const b = new Bau();
+    flosse(b, vorn ? 7.6 : 4.4, vorn ? 3 : 2.3);
+    const gelenk = new THREE.Group();
+    gelenk.position.set(seite * (vorn ? 5.1 : 4.2), 1.15, vorn ? -4.3 : 5);
+    gelenk.scale.x = seite;
+    koerper.add(gelenk);
+    return { netz: teil(b, [0, 0, 0], gelenk), seite, vorn, ruhe: vorn ? -0.12 : -0.85 };
+  });
+  const eng = [0, 0];
+  let stand: [number, number, number] = [0, 0, 0];
+  const paddle = (takt: number, kraft: number, drehen = 0) => {
+    stand = [takt, kraft, drehen];
+    for (const { netz, seite, vorn, ruhe } of flossen) {
+      const an = vorn ? eng[seite < 0 ? 0 : 1] : 0;
+      const richtung = drehen ? Math.sign(drehen) * seite : 1;
+      const w = takt * richtung + (vorn ? 0 : Math.PI * 0.6);
+      netz.rotation.y = ruhe - 1.2 * an + Math.sin(w) * kraft * (vorn ? 0.5 - 0.3 * an : 0.36);
+      netz.rotation.z = Math.max(0, Math.cos(w)) * kraft * 0.34;
+    }
+  };
+  paddle(0, 0);
+
+  // Pinsel: Borsten in der Stiftfarbe, Messingzwinge, langer Stiel mit rotem Knauf
   const pen = new THREE.Group();
-  const penColour = material("#1f2a44", { roughness: 0.5 });
-  const tip = mesh(new THREE.ConeGeometry(0.9, 2.4, 8), penColour, [0, 1.2, 0]);
-  tip.rotation.x = Math.PI;
-  tip.castShadow = false;
-  const rod = mesh(new THREE.CylinderGeometry(0.75, 0.75, PEN_LENGTH, 8), material("#e8483a", { roughness: 0.45 }), [0, 1.4 + PEN_LENGTH / 2, 0]);
-  const cap = mesh(new THREE.CylinderGeometry(0.85, 0.85, 3, 8), penColour, [0, 1.4 + PEN_LENGTH + 1.5, 0]);
-  pen.add(tip, rod, cap);
-  pen.position.y = PEN_DOWN - 0.4;
+  const penColour = new THREE.MeshStandardMaterial({ color: "#1f2a44", roughness: 0.45 });
+  const borsten = new THREE.Mesh(new THREE.LatheGeometry(([[0, 0], [0.42, 0.35], [0.98, 1.5], [1.12, 2.5], [0.95, 3.4], [0, 3.4]] as const).map(([x, y]) => new THREE.Vector2(x, y)), 14), penColour);
+  borsten.castShadow = true;
+  const stiel = new Bau().rohr(0.78, 1.02, 1.7, FARBE.messing, { p: [0, 4, 0] }).rohr(0.5, 0.66, 11.2, FARBE.segel, { p: [0, 10.2, 0] }, 10).rohr(0.6, 0.62, 1.3, FARBE.rot, { p: [0, 6.6, 0] }, 10).kugel(0.86, FARBE.rot, { p: [0, 16, 0], s: [1, 1.25, 1] }, 12);
+  pen.add(borsten, stiel.netz(stoff));
   group.add(pen);
-  return { group, pen, penColour };
+
+  return {
+    group, pen, penColour, koerper, paddle,
+    anlegen: (links, rechts) => {
+      if (links === eng[0] && rechts === eng[1]) return;
+      [eng[0], eng[1]] = [links, rechts];
+      paddle(...stand);
+    },
+    schaue: (seite, hoch = 0) => void kopfNetz.rotation.set(hoch, seite, 0),
+  };
 }
 
 /**
- * Reiter: Nutrotto/Nutrina sitzt hinten auf dem Panzer (hinter dem Stiftpunkt, im Umriss des Panzers) und hält den Stift
- * mit einer Pfote; die andere Pfote liegt vorn auf dem Panzerrand ("Zügel"). Die Figur dreht sich mit der Schildkröte.
+ * Der Reiter sitzt auf einem hellen Kissen mitten auf dem Panzer, zurückgelehnt und immer mit dem Gesicht zur Kamera, egal wohin die
+ * Schildkröte läuft (die Richtung zeigt ihr Kopf). Mit der rechten Pfote führt er den Pinsel. Punkte im Raum des Reiters: -z = vorn.
  */
-export const RIDER = {
-  /** Maßstab der Figur (Garten: Figur ~1,2 hoch) und Lage der Füße im Raum der Schildkröte (tief im Panzer versenkt) */
-  scale: 7.5,
-  x: -2,
-  z: 2,
-  y: 4,
-  /** Neigung des Körpers: leicht über den Stift gebeugt */
-  lean: -0.15,
-  /** Schaft des Stifts: Griffhöhe über der Spitze bei gesenktem und gehobenem Stift */
-  gripDown: 7.2,
-  gripUp: 3.2,
-  /** Lage der Pfote links (Zügel) im Raum der Schildkröte */
-  rein: new THREE.Vector3(-5.2, 5.6, 0.6),
-  elbow: 0.55,
+const RIDER = {
+  /** Maßstab der Figur (Garten: Figur etwa 1,2 hoch) und Lage der Füße im Raum der Schildkröte (im Panzer versenkt) */
+  scale: 8.6,
+  y: 3.4,
+  /** Füße nach vorn gerückt, weil er sich weit zurücklehnt */
+  vor: 3.4,
+  lean: 0.72,
+  blick: -0.5,
+  /** Griff am Stiel: gesenkt; gehoben um `hub` höher */
+  griff: new THREE.Vector3(3.6, 7.6, -2.6),
+  hub: 1.3,
+  ruhe: new THREE.Vector3(-3.6, 6.6, -2.4),
+  ellbogen: 0.55,
 };
 
 export interface Rider {
   figur: WeltFigur;
-  /** Stifthöhe (0 = unten, 1 = oben) an die Figur geben: sie hebt/senkt den Stift. Rückgabe: Abstand der Pfote zum Stift. */
-  holdPen(lift: number): number;
-  /** Drehen: nach innen lehnen (Anteil -1 … 1) und Blick zur Kamera hin (Blickrichtung in Grad). */
+  /** Pinsel führen: `lift` 0 = im Sand, 1 = gehoben; `winkel` siehe `spitze`. Rückgabe: Abstand der Pfote zum Stiel. */
+  holdPen(lift: number, winkel?: number): number;
+  /** Drehen: nach innen lehnen (Anteil -1 … 1), Gesicht zur Kamera (Blickrichtung der Schildkröte in Grad). */
   steer(lean: number, heading: number): void;
 }
 
-/** Sterne beim Jubel: steigen über dem Kopf auf, drehen sich und werden kleiner; bei reduzierter Bewegung stehen sie still. */
+/** Sterne beim Jubel (ein Zeichenaufruf): steigen auf, drehen sich und werden kleiner; bei reduzierter Bewegung stehen sie still. */
 function buildSparks() {
-  const group = new THREE.Group();
-  group.visible = false;
-  const gold = new THREE.MeshStandardMaterial({ color: "#ffd23f", emissive: "#e8a400", emissiveIntensity: 0.6, roughness: 0.4, flatShading: true });
-  // Fünfzackiger Stern, flach, mit der Fläche nach oben (zur Kamera)
-  const shape = new THREE.Shape();
-  for (let i = 0; i < 10; i++) {
-    const a = Math.PI / 2 + (i * Math.PI) / 5;
-    const rad = i % 2 ? 0.55 : 1.5;
-    if (i) shape.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
-    else shape.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
-  }
-  shape.closePath();
-  const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.35, bevelEnabled: false });
-  geometry.translate(0, 0, -0.17);
-  geometry.rotateX(-Math.PI / 2);
-  const stars = Array.from({ length: 7 }, (_, i) => {
-    const star = new THREE.Mesh(geometry, gold);
-    star.castShadow = false;
-    group.add(star);
-    return { star, angle: (i / 7) * Math.PI * 2 + 0.4 };
+  const punkte = Array.from({ length: 10 }, (_, i): [number, number] => {
+    const [w, r] = [Math.PI / 2 + (i * Math.PI) / 5, i % 2 ? 0.6 : 1.5];
+    return [Math.cos(w) * r, Math.sin(w) * r];
   });
+  const form = new Bau().platte(punkte, 0.35, FARBE.weiss, { r: [-Q, 0, 0] }).geometrie();
+  const ZAHL = 7;
+  const netz = new THREE.InstancedMesh(form, new THREE.MeshStandardMaterial({ color: FARBE.gelb, emissive: "#e8a400", emissiveIntensity: 0.6, roughness: 0.4 }), ZAHL);
+  netz.visible = netz.frustumCulled = false;
+  const [m, p, q, s, hoch] = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3(), new THREE.Vector3(0, 1, 0)];
   return {
-    group,
+    netz,
     show(t: number, held: boolean) {
-      group.visible = true;
+      netz.visible = true;
       const k = held ? 0.5 : Math.min(1, t / 2.2);
-      for (const { star, angle } of stars) {
-        const a = angle + (held ? 0 : t * 1.2);
-        const r = 5.2 + k * 3;
-        star.position.set(Math.cos(a) * r, 2 + k * 5 + Math.sin(angle * 3) * 0.8, Math.sin(a) * r);
-        star.rotation.y = a * 2;
-        star.scale.setScalar(held ? 1 : Math.max(0.15, Math.sin(Math.min(1, k * 1.15) * Math.PI) * 1.1));
+      for (let i = 0; i < ZAHL; i++) {
+        const grund = (i / ZAHL) * Math.PI * 2 + 0.4;
+        const w = grund + (held ? 0 : t * 1.2);
+        const r = 6.4 + k * 4.5;
+        p.set(Math.cos(w) * r, 2 + k * 5 + Math.sin(grund * 3) * 0.8, Math.sin(w) * r);
+        netz.setMatrixAt(i, m.compose(p, q.setFromAxisAngle(hoch, w * 2), s.setScalar(held ? 1 : Math.max(0.15, Math.sin(Math.min(1, k * 1.15) * Math.PI) * 1.2))));
       }
+      netz.instanceMatrix.needsUpdate = true;
     },
-    hide() {
-      group.visible = false;
-    },
+    hide: () => void (netz.visible = false),
   };
 }
 
@@ -155,54 +209,65 @@ export function buildRider(turtle: TurtleModel, options: WeltFigurOptions = {}):
     ...options,
     onGeste: (kind) => {
       options.onGeste?.(kind);
-      if (kind === null) sparks.hide();
+      if (kind !== "jubel") sparks.hide();
     },
     onTick: (kind, t, held) => {
       options.onTick?.(kind, t, held);
       if (kind === "jubel") sparks.show(t, held);
     },
   });
-  sparks.group.position.set(RIDER.x, RIDER.y + 9, RIDER.z);
-  turtle.group.add(sparks.group);
+  sparks.netz.position.set(0, RIDER.y + 9, 0);
   const { group } = figur;
   group.scale.setScalar(RIDER.scale);
-  group.position.set(RIDER.x, RIDER.y, RIDER.z);
-  turtle.group.add(group);
-  figur.setBase({ lean: RIDER.lean, headPitch: -0.1 });
-  let lastLift = NaN;
-  let lastMiss = 0;
-  let reined = false;
-  const grip = new THREE.Vector3();
+  group.position.set(0, RIDER.y, 0);
+  turtle.group.add(sparks.netz, group);
+  // Die Figur ist hier klein: Nur große Teile werfen Schatten (Krallen und Augen wären kleiner als ein Bildpunkt).
+  group.updateMatrixWorld(true);
+  group.traverse((o) => {
+    const netz = o as THREE.Mesh;
+    if (!netz.isMesh) return;
+    netz.geometry.computeBoundingSphere();
+    netz.castShadow = netz.geometry.boundingSphere!.radius * netz.getWorldScale(new THREE.Vector3()).x > 0.12 * RIDER.scale;
+  });
+  for (const teil of [group, turtle.pen]) teil.traverse((o) => void (o.renderOrder = REIHE.reiter));
+  figur.setBase({ lean: RIDER.lean, headPitch: RIDER.blick });
+  group.position.z = -RIDER.vor;
+  figur.reach(0, RIDER.ruhe, 0.5, turtle.group);
+
+  let stand = "";
+  let abstand = 0;
+  /** Drehung des Reiters gegen die Schildkröte */
+  let dreh = 0;
+  const [griff, fuss, achse] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   return {
     figur,
-    holdPen(lift) {
-      if (lift === lastLift) return lastMiss;
-      if (!reined) {
-        figur.reach(0, RIDER.rein, 0.5, turtle.group);
-        reined = true;
-      }
-      const penY = PEN_DOWN - 0.4 + lift * (PEN_UP - PEN_DOWN);
-      const handY = penY + RIDER.gripDown + (RIDER.gripUp - RIDER.gripDown) * lift;
-      grip.set(0, handY, 0);
-      const miss = figur.reach(1, grip, RIDER.elbow, turtle.group);
-      lastLift = lift;
-      lastMiss = miss;
-      return miss;
+    holdPen(lift, winkel = Math.PI) {
+      const neu = `${lift.toFixed(4)} ${winkel.toFixed(4)} ${dreh.toFixed(4)}`;
+      if (neu === stand) return abstand;
+      stand = neu;
+      spitze(winkel, fuss);
+      // Liegt die Spitze auf der linken Seite des Reiters, führt er den Stiel vor dem Bauch vorbei.
+      const links = Math.max(0, -Math.sin(winkel + dreh));
+      griff.copy(RIDER.griff);
+      griff.x -= 2.1 * links;
+      griff.z -= 1.6 * links;
+      griff.y += RIDER.hub * lift;
+      griff.applyAxisAngle(THREE.Object3D.DEFAULT_UP, dreh);
+      fuss.setY(PEN_DOWN - 0.5 + lift * (PEN_UP - PEN_DOWN));
+      turtle.pen.position.copy(fuss);
+      figur.reach(1, griff, RIDER.ellbogen, turtle.group);
+      // Der Stiel läuft genau durch die Pfote, wo immer der kurze Arm hinkommt.
+      figur.pawAt(1, turtle.group, griff);
+      turtle.pen.quaternion.setFromUnitVectors(achse.set(0, 1, 0), griff.clone().sub(fuss).normalize());
+      return (abstand = achse.applyQuaternion(turtle.pen.quaternion).cross(griff.sub(fuss)).length());
     },
     steer(lean, heading) {
-      // Der Reiter schaut zur Kamera (vorn unten im Bild), soweit Körper und Hals es erlauben: Kurs Süden = Gesicht zur Kamera,
-      // Osten/Westen = über die Schulter; genau nach Norden (Rücken zur Kamera) geradeaus, sanft übergeblendet.
-      const hd = ((((heading % 360) + 540) % 360) - 180) as number; // (-180, 180]
-      let w = Math.PI + (hd * Math.PI) / 180;
-      if (w > Math.PI) w -= 2 * Math.PI;
-      const g = Math.min(1, Math.abs(hd) / 25);
-      const psi = Math.max(-2, Math.min(2, w)) * g;
-      figur.setBase({
-        roll: -lean * 0.4,
-        headRoll: -lean * 0.3,
-        yaw: psi * 0.45 + 0.35 * (1 - g) - lean * 0.2,
-        headYaw: psi * 0.55 - lean * 0.35,
-      });
+      const kurs = (heading * Math.PI) / 180;
+      dreh = Math.PI + kurs - lean * 0.2;
+      group.rotation.y = dreh;
+      group.position.set(-Math.sin(dreh) * RIDER.vor, RIDER.y, -Math.cos(dreh) * RIDER.vor);
+      // Der Kopf dreht sich ein wenig dorthin, wohin es geht.
+      figur.setBase({ roll: -lean * 0.3, headRoll: -lean * 0.25, headYaw: Math.sin(kurs) * 0.3 });
     },
   };
 }
