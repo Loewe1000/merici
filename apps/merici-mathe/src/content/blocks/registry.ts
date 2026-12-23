@@ -14,7 +14,7 @@ import type { BlockDef, Content, Level, Rng, Task } from "../types";
 
 /** Unsichtbare Teile, die beim Vergleich „gleiche Aufgabe?“ keine Rolle spielen (Fehlerhinweise, Feldbreite). */
 // Rückmeldungen und Lösungswege gehören nicht zur sichtbaren Aufgabe – sonst ändern sich Fingerabdrücke beim Ergänzen von Erklärungen
-const INVISIBLE = new Set(["mistakes", "width", "worked", "why", "onCircles", "distinctFrom", "awayFrom", "bothSides", "rayFrom", "okRange", "radiusLow", "radiusHigh", "keyAs", "work", "cmd", "detour", "blankMistake", "ifEmpty",
+const INVISIBLE = new Set(["mistakes", "achsenAsymptote", "width", "worked", "why", "onCircles", "distinctFrom", "awayFrom", "bothSides", "rayFrom", "okRange", "radiusLow", "radiusHigh", "keyAs", "work", "cmd", "detour", "blankMistake", "ifEmpty",
   // Verfahrenswahl (methods.ts): Fassung, Eingabereihenfolge und Durchstreichen sind Darstellung – der Schlüssel bleibt
   "verfahren", "entry", "strike"]);
 

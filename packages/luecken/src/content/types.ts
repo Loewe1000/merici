@@ -1824,7 +1824,7 @@ export type CurveGap = {
    */
   | { kind: "parabola"; answer: { a: number; d: number; e: number }; zeros?: [number, number] }
   /** bAt = x-Stelle des Anfassers B (Standard 1), z. B. 2 für 100 · 1,05ˣ */
-  | { kind: "exp"; answer: { a: number; b: number; c: number }; bAt?: number }
+  | { kind: "exp"; answer: { a: number; b: number; c: number }; bAt?: number; /** Asymptote ist immer die x-Achse (Abklingen): kein Griff, kein Hinweis; nur Anzeige, nicht im Fingerabdruck. Setzen, wenn der Auftrag sie nie verlangt. */ achsenAsymptote?: true }
   | { kind: "sin"; answer: { a: number; b: number; d: number; e: number } }
   | {
       kind: "poly"; answer: { fn: string } | { coef: number[] } | { pts: Pt[] }; handles?: number; xs?: (number | null)[]; points?: Pt[];

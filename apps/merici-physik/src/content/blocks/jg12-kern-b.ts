@@ -327,7 +327,7 @@ const gesetz2: Gen = (rng) => {
   const f = pick(rng, [0.4, 0.6, 1.4, 1.6, 2.5, 3.5]);
   const t = rund(f * s.T, 4);
   const rest = rund(N0 * 0.5 ** f, 4);
-  const curve: CurveGap = { gap: "curve", kind: "exp", answer: { a: N0, b: rund(0.5 ** (1 / s.T), 10), c: 0 }, bAt: s.T, snapY: N0 / 16 };
+  const curve: CurveGap = { gap: "curve", kind: "exp", achsenAsymptote: true, answer: { a: N0, b: rund(0.5 ** (1 / s.T), 10), c: 0 }, bAt: s.T, snapY: N0 / 16 };
   const bild: Content = {
     t: "coord", xMax: rund(4 * s.T, 4), yMax: N0 + N0 / 8, xStep: rund(s.T / 2, 4), yStep: N0 / 16, xLabelEvery: s.T, yLabelEvery: N0 / 4,
     xLabel: achsenName("t", s.unit), yLabel: "N in Millionen", draw: [curve],
@@ -468,7 +468,7 @@ const auswerten2: Gen = (rng) => {
     ] }) : String(netto[i])]]);
   const curve: CurveGap = {
     // bAt = zwei Halbwertszeiten: dort liegt die Musterkurve auf dem Raster
-    gap: "curve", kind: "exp", answer: { a: N0, b: rund(0.5 ** (1 / T), 12), c: 0 }, bAt: 2 * T, snapY: 10,
+    gap: "curve", kind: "exp", achsenAsymptote: true, answer: { a: N0, b: rund(0.5 ** (1 / T), 12), c: 0 }, bAt: 2 * T, snapY: 10,
     fitTo: { points: zeit.map((t, i) => [t, netto[i]!] as Pt), maxWorse: rund(0.015 * N0, 4) },
   };
   const bild: Content = {
@@ -730,7 +730,7 @@ const abklingen3: Gen = (rng) => {
     return [rund(k * s.dx, 6), rund(Math.round(mit / snapY) * snapY, 6)] as Pt;
   });
   const curve: CurveGap = {
-    gap: "curve", kind: "exp", answer: { a: s.A0, b, c: 0 }, bAt, snapY,
+    gap: "curve", kind: "exp", achsenAsymptote: true, answer: { a: s.A0, b, c: 0 }, bAt, snapY,
     fitTo: { points: punkte, maxWorse: rund(0.012 * s.A0, 4) },
   };
   const teil = pick(rng, [5, 6, 10, 12]);

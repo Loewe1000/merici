@@ -163,7 +163,9 @@ export function PfeilBrett({ box, gitter = true, achsen = false, snap, snapWinke
       try { event.currentTarget.setPointerCapture?.(event.pointerId); } catch { /* weiter */ }
       svgRef.current?.focus({ preventScroll: true });
       onAktiv?.();
-      const hit = treffer(p);
+      const gefunden = treffer(p);
+      // Mehrere Pfeile am selben Punkt: Ist der gewählte noch nicht gezeichnet, beginnt er hier, statt den Anfang eines anderen zu verschieben
+      const hit = gefunden?.was === "anfang" && gefunden.i !== aktiv && aktiv < ziele.length && !pfeile[aktiv] ? null : gefunden;
       if (hit) {
         setAktiv(hit.i);
         const pf = pfeile[hit.i]!;
