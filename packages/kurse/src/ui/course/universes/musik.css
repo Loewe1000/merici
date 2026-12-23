@@ -1157,3 +1157,12 @@
     order: 2;
   }
 }
+
+/* Sehr niedrig (kleines iPad quer): Die ganze Rolle mit den Trommelzeilen soll ins erste Bild. Den Fortschritt nennt schon „Richtig … von …“. */
+@media (min-width: 1000px) and (max-height: 760px) {
+  .musik-view .musik-ziel-kicker,
+  .musik-view .musik-fortschritt,
+  .musik-view .musik-blatt-fuss .musik-legende {
+    display: none;
+  }
+}

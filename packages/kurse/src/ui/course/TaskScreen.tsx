@@ -1097,6 +1097,7 @@ export default function TaskScreen(props: TaskScreenProps) {
               task={props.worldTask}
               course={props.task}
               state={props.state}
+              mode={props.mode}
             />
             <TaskCard {...props} />
             {!wide && <Slot {...props} />}

@@ -55,6 +55,8 @@ export function ordneVorrat(ws: Ws, { oeffnen, klein }: { oeffnen: boolean; klei
   if (!oeffnen && !flyout.isVisible()) return;
   if (oeffnen) {
     flyout.autoClose = true;
+    // Blockly wählt eine schon gewählte Kategorie sonst wieder ab (nach „Programm neu beginnen“ wäre der Vorrat dann zu).
+    toolbox.clearSelection();
     toolbox.selectItemByPosition(0);
   }
   const innen = ws.getInjectionDiv().getBoundingClientRect();

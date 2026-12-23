@@ -20,14 +20,14 @@ const ADVICE_VERBS = [
 const ADVICE = new RegExp(`^(Zeile \\d+: )?(${ADVICE_VERBS.join("|")})(?![a-zäöüß])`);
 /** Satzgrenze (ein Satz darf mit einer Zahl beginnen), aber nicht nach „z. B.“, „d. h.“, „bzw.“ oder einer Ordnungszahl („Der 2. Wert“). */
 const SENTENCE =
-  /(?<=[.!?])(?<!\b[zd]\.)(?<!\b(?:z\. B|d\. h|bzw)\.)(?<!\b(?:[Dd]er|[Dd]ie|[Dd]as|[Dd]en|[Dd]em|[Dd]es|[Ii]m|[Aa]m) \d{1,3}\.)\s+(?=[A-ZÄÖÜ0-9„"(])/;
+  /(?<=[.!?])(?<!\b[zd]\.)(?<!\b(?:z\. B|d\. h|bzw)\.)(?<!\b(?:[Dd]er|[Dd]ie|[Dd]as|[Dd]en|[Dd]em|[Dd]es|[Ii]m|[Aa]m|[Bb]eim|[Vv]om|[Zz]um|[Zz]ur) \d{1,3}\.)\s+(?=[A-ZÄÖÜ0-9„"(])/;
 /** Eine bloße Zählung („3 von 4 Linien stimmen.“) nennt noch keine Ursache; die steht im Satz danach. */
 const TALLY = /^(?:Nur )?\d+ von \d+ \S+ (?:stimmt|stimmen|ist richtig|sind richtig)(?: nicht)?\.$/;
 /** Ein Satz, der mit einer Zahl beginnt und zum Befund davor gehört (eine weitere Zählung „5 von 13 …“ nicht). */
 const DETAIL = /^\d(?!\d* von \d)/;
 /**
- * Trennt in Sätze. Zusammen bleiben eine bloße Zählung mit der Ursache danach und ein Befund mit seiner Zahl
- * danach. Nach einer Aufforderung steht die Zahl für sich.
+ * Trennt in Sätze. Zusammen bleiben eine bloße Zählung mit der Ursache danach, „Ausgegeben: …“ mit „Erwartet …“ und ein Befund
+ * mit seiner Zahl danach. Nach einer Aufforderung steht die Zahl für sich.
  */
 function sentencesOf(text: string) {
   const sentences: string[] = [];
@@ -35,7 +35,8 @@ function sentencesOf(text: string) {
     const part = raw.trim();
     if (!part) continue;
     const last = sentences.at(-1);
-    if (last && !ADVICE.test(last) && (DETAIL.test(part) || (TALLY.test(last) && !ADVICE.test(part))))
+    const outputPair = last?.startsWith("Ausgegeben:") && part.startsWith("Erwartet");
+    if (last && !ADVICE.test(last) && (outputPair || DETAIL.test(part) || (TALLY.test(last) && !ADVICE.test(part))))
       sentences[sentences.length - 1] = `${last} ${part}`;
     else sentences.push(part);
   }

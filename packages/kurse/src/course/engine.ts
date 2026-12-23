@@ -424,7 +424,7 @@ export interface Evaluation {
 const featureLabels: Record<string, string> = {
   repeat: "die Wiederholung („wiederhole … mal“)",
   while: "die Solange-Schleife („solange …“)",
-  if: "die Bedingung („wenn … dann … sonst“)",
+  if: "die Bedingung („wenn … dann …“)",
   for: "die Zählschleife („für … von … bis vor …“)",
   set: "eine Variable („setze … auf …“)",
   change: "„ändere … um …“",
@@ -2735,6 +2735,8 @@ function* execution(
       } else if (node.type === "while") {
         let iteration = 0;
         while (true) {
+          // Ein Fehler in der Bedingung gehört zur Schleife, nicht zum letzten Befehl ihres Rumpfs.
+          state.activeId = node.id;
           const testProof = conditionProof(node.condition);
           const result = node.negate
             ? !condition(node.condition)
@@ -3463,7 +3465,9 @@ function hiddenFailure(results: Evaluation["results"], passed: number): string {
     failed.result.output.length > 0 &&
     JSON.stringify(failed.result.output) ===
       JSON.stringify(results[0].result.output);
-  return `${failed.result.message} ${
+  // Markiert wird nur in der sichtbaren Welt; hier gibt es keine Markierung, auf die der Satz zeigen könnte.
+  const cause = failed.result.message.replace("Der markierte Block hat eine", "Nutrotto hat eine");
+  return `${cause} ${
     fixedAnswer
       ? "Dein Programm gibt dort dasselbe aus wie in deiner Welt. Hast du ein Ergebnis fest eingetragen, statt es zu berechnen?"
       : "Prüfe auch Fälle, die in deiner Welt nicht vorkamen."

@@ -444,11 +444,28 @@ export function useCourseRunner({ taskId, version, userId, onResult }: RunnerArg
     }
   };
 
-  const advance = () => {
+  /**
+   * Rechnet das Programm lange, ohne dass in der Welt etwas passiert (Endlosschleife, große Suche), zeigt ein Lauf mehrere
+   * Schritte auf einmal. Sobald ein Befehl wirkt oder etwas ausgegeben wird, geht es wieder Schritt für Schritt.
+   */
+  const quiet = useRef({ steps: 0, output: 0, since: 0 });
+  const quietStride = (value: WorldState) => {
+    const seen = quiet.current;
+    if (value.steps !== seen.steps || value.output.length !== seen.output || value.ticks < seen.since)
+      quiet.current = { steps: value.steps, output: value.output.length, since: value.ticks };
+    const silent = value.ticks - quiet.current.since;
+    return silent < 80 ? 1 : silent < 240 ? 5 : 40;
+  };
+  const advanceRun = () => advance(state ? quietStride(state) : 1);
+  const advance = (stride = 1) => {
     if (!task || holdFinal.current) return;
     if (finished.current) resetRun(task);
     if (!execution.current && !prepare()) return;
-    const next = execution.current!.next();
+    let next = execution.current!.next();
+    for (let i = 1; i < stride && !next.done && next.value.status === "running"; i++) {
+      if (quietStride(next.value) === 1) break;
+      next = execution.current!.next();
+    }
     const commit = () => setState(next.value.status === "success"
       ? { ...next.value, status: gradeRef.current?.status ?? "ready", message: gradeRef.current?.message ?? "Deine Lösung wird geprüft." }
       : next.value);
@@ -488,7 +505,7 @@ export function useCourseRunner({ taskId, version, userId, onResult }: RunnerArg
   useEffect(() => {
     if (!running || animating || !task) return;
     const base = (task.universe && getUniverse(task.universe)?.stepMs?.()) || 250;
-    const timer = setTimeout(advance, base / (speed * SLOW_MOTION));
+    const timer = setTimeout(advanceRun, base / (speed * SLOW_MOTION));
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running, state, speed, animating]);
@@ -639,7 +656,7 @@ export function useCourseRunner({ taskId, version, userId, onResult }: RunnerArg
     onReloadDetails: () => void loadWorld(false),
     activeLine: lineOf(shown),
     onRun: run,
-    onStep: advance,
+    onStep: () => advance(),
     onResetWorld: () => resetRun(task),
     grade,
     checking,

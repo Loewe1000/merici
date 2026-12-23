@@ -2,7 +2,13 @@ import { useEffect, useRef } from "react";
 import type { Task, Value, WorldState } from "../../course/engine";
 import { blocksUsed } from "../../course/toolboxFocus";
 
-const show = (value: Value) => JSON.stringify(value);
+/** Wahrheitswerte heißen wie im Editor: „wahr“ bei Blöcken, True in Python, true in JavaScript. */
+const show = (value: Value, mode?: string) =>
+  typeof value === "boolean" && mode !== "javascript"
+    ? mode === "python"
+      ? value ? "True" : "False"
+      : value ? "wahr" : "falsch"
+    : JSON.stringify(value);
 
 /** Soll das Feld überhaupt erscheinen? Nur, was die Aufgabe nutzt. */
 export function ioPanelVisible(
@@ -60,12 +66,15 @@ export default function IoPanel({
   task,
   course = task,
   state,
+  mode,
 }: {
   /** Aufgabe samt gespielter Welt */
   task: Task;
   /** Aufgabe aus dem Kurs (mit ihren Anforderungen) */
   course?: Task;
   state: WorldState;
+  /** Ansicht des Editors: bestimmt, wie Wahrheitswerte heißen */
+  mode?: string;
 }) {
   const log = useRef<HTMLOListElement>(null);
   /** Variablen, die schon einmal angezeigt wurden: erst Änderungen leuchten auf, nicht das erste Erscheinen. */
@@ -113,7 +122,7 @@ export default function IoPanel({
                   <li
                     key={index}
                     className={`${cls} io-cell--list`}
-                    aria-label={`${index + 1}. Eingabe, eine Liste mit ${value.length} Werten: ${value.map(show).join(", ") || "leer"}${status ? `, ${status}` : ""}`}
+                    aria-label={`${index + 1}. Eingabe, eine Liste mit ${value.length} Werten: ${value.map((item) => show(item, mode)).join(", ") || "leer"}${status ? `, ${status}` : ""}`}
                   >
                     <ol className="io-items" aria-hidden="true">
                       {value.length === 0 ? (
@@ -121,7 +130,7 @@ export default function IoPanel({
                       ) : (
                         value.map((item, at) => (
                           <li key={at} className="io-item">
-                            {show(item)}
+                            {show(item, mode)}
                           </li>
                         ))
                       )}
@@ -133,9 +142,9 @@ export default function IoPanel({
                 <li
                   key={index}
                   className={cls}
-                  aria-label={`${index + 1}. Eingabe: ${show(value)}${status ? `, ${status}` : ""}`}
+                  aria-label={`${index + 1}. Eingabe: ${show(value, mode)}${status ? `, ${status}` : ""}`}
                 >
-                  <span className="io-cell__value">{show(value)}</span>
+                  <span className="io-cell__value">{show(value, mode)}</span>
                   {tag}
                 </li>
               );
@@ -168,7 +177,7 @@ export default function IoPanel({
                 <span className="io-lines__no" aria-hidden="true">
                   {index + 1}
                 </span>
-                <span className="io-lines__text">{show(value)}</span>
+                <span className="io-lines__text">{show(value, mode)}</span>
               </li>
             ))}
           </ol>
@@ -196,13 +205,13 @@ export default function IoPanel({
                       ) : (
                         value.map((item, at) => (
                           <li key={at} className="io-item">
-                            {show(item)}
+                            {show(item, mode)}
                           </li>
                         ))
                       )}
                     </ol>
                   ) : (
-                    show(value)
+                    show(value, mode)
                   )}
                 </dd>
               </div>

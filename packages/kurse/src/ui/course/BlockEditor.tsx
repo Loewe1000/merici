@@ -399,6 +399,7 @@ const BlockEditor = forwardRef<
       if (flyout) flyout.autoClose = true;
       if (current.open) {
         toolbox?.setVisible(true);
+        toolbox?.clearSelection();
         toolbox?.selectItemByPosition(0);
       } else {
         toolbox?.clearSelection();

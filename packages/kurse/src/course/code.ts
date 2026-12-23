@@ -1471,7 +1471,7 @@ function parsePython(source: string): Program {
         );
       if (/^for \w+ in (?!range\()/.test(line.text))
         throw new CodeError(
-          "Eine Schleife direkt über eine Liste gibt es hier nicht: Nutze for i in range(length(liste)) und liste[i].",
+          "Eine Schleife direkt über eine Liste gibt es hier nicht: Nutze for i in range(length(liste)) und liste[i], bei einem Text text_part(text, i, i + 1).",
           line.line,
         );
       if (match)

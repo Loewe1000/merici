@@ -2498,6 +2498,7 @@ const kapitel3Roh: WorldTaskSpec[] = [
       "Leeres Band",
     ],
     requirements: {
+      tragend: ["variable"],
       types: ["while", "if", "set"],
       extraRounds: 6,
       authoredCases: true,
@@ -2693,6 +2694,7 @@ const kapitel3Roh: WorldTaskSpec[] = [
     ],
     requirements: {
       types: ["while", "if", "set"],
+      tragend: ["variable"],
       extraRounds: 6,
       authoredCases: true,
     },
@@ -2817,6 +2819,7 @@ const kapitel3Roh: WorldTaskSpec[] = [
     ],
     requirements: {
       types: ["while", "if", "set"],
+      tragend: ["variable"],
       extraRounds: 6,
       authoredCases: true,
     },
