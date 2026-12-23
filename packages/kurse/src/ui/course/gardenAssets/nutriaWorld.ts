@@ -7,10 +7,11 @@ import { GROUND, type Kit } from "./kit";
 import { ASSETS } from "./registry";
 import { NEST_SEAT, nestSlot } from "./nest";
 import { MEADOW_DROP, VEC, freeSide, placeAtEdge, type Side } from "./placement";
+import { START_CAMERA, startQuarter } from "../../../course/worldFraming";
 import { sideLandTiles } from "./sideLand";
 import { connectTurnip } from "./turnipRope";
 import type { AssetDef } from "./types";
-import { BABY_SIZE, BABY_TURN, CAMERA_BACK_YAW, RIDER_TURN, babySpotDiscs, markerOffset, turnBackToCamera, type BabyRig } from "./baby";
+import { BABY_SIZE, BABY_TURN, RIDER_TURN, markerOffset, turnBackToCamera, type BabyRig } from "./baby";
 import type { NestRig } from "./nest";
 import { SINK_TOTAL, type ReedBridgeRig } from "./reedbridge";
 
@@ -101,23 +102,6 @@ export function vineTiles(task: Task, from: Point, to: Point): Point[] {
   return path;
 }
 
-/** Richtung zum Feldrand, an dem das Jungtier auf `tile` sitzt (dieselbe Wahl wie in `buildNutriaThings`). */
-function babyOut(task: Task, tile: Point) {
-  const side = freeSide(task.world, tile, new Set(), task.bridges ?? [], undefined, task.heights);
-  return side === undefined ? new THREE.Vector2(-0.7071, -0.7071) : new THREE.Vector2(VEC[side][0], VEC[side][1]);
-}
-
-/**
- * Von Jungtieren samt Steg und Wimpel belegte Kreise in Weltkoordinaten (Feldmitte von `world[0][0]` ist `x - offset.x`,
- * wie bei `buildNutriaThings`): Schmuck wie Schilf oder Steinchen auf Nachbarfeldern soll sie meiden.
- */
-export function babyKeepOut(task: Task, offset: { x: number; z: number }): { x: number; z: number; r: number }[] {
-  return (task.babies ?? []).flatMap((item) => {
-    const out = babyOut(task, item.position);
-    return babySpotDiscs(out).map((d) => ({ x: item.position.x - offset.x + d.dx, z: item.position.z - offset.z + d.dz, r: d.r }));
-  });
-}
-
 export function buildNutriaThings(
   kit: Kit,
   task: Task,
@@ -136,12 +120,12 @@ export function buildNutriaThings(
   const planned = (kind: "nest" | "turnip", id = "") => plan.find((spot) => spot.kind === kind && spot.id === id)?.side as Side;
 
   // ----------------------------------------------------------------------------------------------- Nest
-  let nest: { rig: NestRig; side: Side } | undefined;
+  let nest: { rig: NestRig; side: Side; centre: { x: number; z: number } } | undefined;
   if (task.nest) {
     const rig = build(ASSETS.nest)(kit, {});
     const side = planned("nest");
-    placeAtEdge(kit, group, rig, task.nest, offset, side, GROUND + lift(task.nest));
-    nest = { rig, side };
+    const { centre } = placeAtEdge(kit, group, rig, task.nest, offset, side, GROUND + lift(task.nest));
+    nest = { rig, side, centre: { x: task.nest.x + centre.x, z: task.nest.z + centre.z } };
   }
 
   // ----------------------------------------------------------------------------------------------- Bau
@@ -193,13 +177,16 @@ export function buildNutriaThings(
     tile: Point;
     side: Side | undefined;
   };
+  let [kameraX, kameraZ] = [START_CAMERA.x, START_CAMERA.z];
+  for (let k = startQuarter(task); k > 0; k--) [kameraX, kameraZ] = [-kameraZ, kameraX];
+  /** Seite eines Jungtiers (ohne freie Seite: schräg in die Ecke) */
+  const outOf = (number: number) => {
+    const side = plan.find((spot) => spot.kind === "baby" && spot.id === String(number))?.side;
+    return { side, out: side === undefined ? new THREE.Vector2(-0.7071, -0.7071) : new THREE.Vector2(VEC[side][0], VEC[side][1]) };
+  };
   const babies: Baby[] = (task.babies ?? []).map((item) => {
     const rig = build(ASSETS.baby)(kit, { number: item.number });
-    const side = plan.find((spot) => spot.kind === "baby" && spot.id === String(item.number))?.side;
-    const out =
-      side === undefined
-        ? new THREE.Vector2(-0.7071, -0.7071)
-        : new THREE.Vector2(VEC[side][0], VEC[side][1]);
+    const { side, out } = outOf(item.number);
     const center = at(item.position);
     const home = center.clone().add(new THREE.Vector3(out.x * BABY_HOME, 0, out.y * BABY_HOME));
     // Das Tier sitzt zur Feldmitte gewandt.
@@ -209,11 +196,24 @@ export function buildNutriaThings(
     rig.group.position.copy(home);
     rig.group.rotation.y = yaw;
     group.add(rig.group);
-    // Wimpel mit der Nummer auf dem Steg, bleibt am Platz (auch wenn das Jungtier abgeholt ist). Er steht seitlich vom
-    // Tier, auf der Bildschirm-rechten Seite (Spitze weg vom Tier), und blickt zur Hauptkamera.
-    const [markerX, markerZ] = markerOffset(out);
+    // Das Nummernschild bleibt am Platz (auch wenn das Jungtier abgeholt ist), nah am eigenen Tier.
+    const hier = item.position;
+    const fremd = (task.babies ?? [])
+      .filter((other) => other.number !== item.number)
+      .map((other) => {
+        const { out: dort } = outOf(other.number);
+        return { x: other.position.x + dort.x * BABY_HOME - hier.x, z: other.position.z + dort.y * BABY_HOME - hier.z };
+      });
+    const nestMitte = nest && { x: nest.centre.x - hier.x, z: nest.centre.z - hier.z };
+    const platz = (weit: number) => ({ x: out.x * weit, z: out.y * weit });
+    const [markerX, markerZ] = markerOffset(
+      { out, heim: platz(BABY_HOME), weg: platz(BABY_HOME + BABY_SCOOT), kamera: { x: kameraX, y: START_CAMERA.y, z: kameraZ }, fremd, nest: nestMitte },
+      (dx, dz) => {
+        const tile = { x: Math.round(hier.x + dx), z: Math.round(hier.z + dz) };
+        return same(tile, hier) ? 0.5 : isLand(task, tile.x, tile.z) || bridges.some((b) => same(b, tile)) ? 1 : 0;
+      },
+    );
     rig.marker.position.set(center.x + markerX, center.y - MEADOW_DROP, center.z + markerZ);
-    rig.marker.rotation.y = CAMERA_BACK_YAW;
     group.add(rig.marker);
     return { number: item.number, rig, home, out, yaw, faceCentre, tile: item.position, side };
   });
@@ -284,7 +284,7 @@ export function buildNutriaThings(
       const look = THREE.MathUtils.clamp(angleBetween(baby.yaw, baby.faceCentre) * (1 - watch) + angleBetween(baby.yaw, faceYaw) * watch, -0.9, 0.9);
       /** Drehung auf Nutrottos Rücken: so, dass der Rücken (mit Nummer) zur Kamera zeigt, soweit möglich */
       const riderYaw = () => turnBackToCamera(nutria.group.rotation.y, RIDER_TURN);
-      // Der Wimpel bleibt am Platz: matt und herabhängend, sobald das Jungtier abgeholt ist.
+      // Das Nummernschild bleibt am Platz: matt und schief, sobald das Jungtier abgeholt ist.
       rig.setMarker(onBack >= 0 || inNestAt >= 0 || (up >= 0 && m?.kind === "pickup" && m.progress > 0.2) ? 1 : 0, time);
       const groundSpot = (target: THREE.Vector3) => {
         const out = BABY_HOME + BABY_SCOOT * scoot;

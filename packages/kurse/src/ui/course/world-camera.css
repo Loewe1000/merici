@@ -72,7 +72,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 55%, transparent 70%, rgb(8 12 24 / 0.12) 100%);
+  background: radial-gradient(ellipse at 50% 60%, transparent 35%, rgb(18 24 62 / 0.12) 65%, rgb(18 24 62 / 0.42) 100%);
 }
 .world-sight__dock {
   position: absolute;
@@ -101,6 +101,13 @@
   line-height: var(--lh);
   pointer-events: none;
 }
+/* Schmale Bühne (Handy): kurzer, einzeiliger Hinweis, damit das nahe Feld frei bleibt */
+.world-sight__kurz { display: none; }
+@media (max-width: 600px) {
+  .world-sight__hint { white-space: nowrap; }
+  .world-sight__lang { display: none; }
+  .world-sight__kurz { display: inline; }
+}
 .world-sight__reveal {
   min-height: 40px;
   padding: 0 var(--sp-4);
@@ -115,3 +122,39 @@
 }
 .world-sight__reveal:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 @media (hover: hover) { .world-sight__reveal:hover { background: var(--accent-soft); } }
+
+/* 2D-Ansicht ohne WebGL: die Karte liegt in derselben Wiese, „Im Dunkeln“ in der Dämmerung. */
+.world-fallback--garten {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #93c464;
+  color: #2c2417;
+}
+.world-fallback--sicht { background: linear-gradient(#2f3f74, #7f8fbe); color: #ffffff; }
+.world-fallback__name { margin: 12px 0 0; font-size: 14px; font-weight: var(--fw-semi); text-align: center; }
+.garten-karte {
+  display: grid;
+  gap: 2px;
+  padding: 8px;
+  box-sizing: border-box;
+  border-radius: 18px;
+  background: #7bb053;
+  box-shadow: 0 0 0 5px #b5895c;
+}
+.garten-karte svg,
+.world-sight2d svg { display: block; width: 100%; height: auto; }
+.garten-karte__hier { border-radius: 9px; box-shadow: 0 0 0 3px #27509b; z-index: 1; }
+.world-sight2d { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; justify-content: center; }
+.world-sight2d__feld { display: grid; justify-items: center; gap: 8px; width: 150px; margin: 0; }
+.world-sight2d__feld svg { width: 120px; }
+.world-sight2d__feld figcaption { font-size: 15px; line-height: 1.35; text-align: center; }
+html[data-theme="dark"] .world-fallback--garten:not(.world-fallback--sicht) { background: #46693f; color: #ffffff; }
+html[data-theme="dark"] .garten-karte { background: #3c5f38; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .world-fallback--garten:not(.world-fallback--sicht) { background: #46693f; color: #ffffff; }
+  html:not([data-theme="light"]) .garten-karte { background: #3c5f38; }
+}

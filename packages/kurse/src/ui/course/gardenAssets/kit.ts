@@ -1,43 +1,40 @@
 import * as THREE from "three";
 import { schoolColors } from "../../../course/theme";
+import { FARBE } from "../welt/farben";
 
 /** Gemeinsame Palette der Gartenwelt (Nutrotto und alle Gegenstände). */
 export const PALETTE = {
-  sky: schoolColors.sky,
-  grass: "#c8c5bd",
-  earth: "#8c8a83",
-  path: "#d8c49e",
-  pathAlt: "#cdb98f",
-  pathEdge: "#c0b18e",
-  water: "#729dbc",
-  waterLight: "#d3e2ed",
-  waterEdge: "#89a7b7",
-  rock: "#7d8799",
-  rockTile: "#bac1cb",
-  rockEdge: "#a0aab6",
-  pine: "#3b7460",
-  leaf: "#639174",
-  wood: "#937058",
+  // Fell, Schnauze, Halstuch: Nutrottos eigene Farben
   fur: "#98765a",
   furDark: "#795a46",
   muzzle: "#dfc4a0",
   black: "#302f29",
-  carrot: "#e89642",
   accent: schoolColors.blue,
   gold: "#f1c45f",
-  // Ergänzungen für die Gegenstände: dieselbe warme, gedämpfte Familie.
-  woodLight: "#b99468",
   woodDark: "#6f5442",
-  cream: "#f5e6c8",
-  paper: "#fbf3e0",
-  stone: "#b9b4a8",
-  stoneDark: "#8f8b82",
-  moss: "#7d9c6c",
-  soil: "#6f5a46",
-  terracotta: "#c9794f",
-  tulip: "#d9708a",
-  lilac: "#ac7cb5",
-  lamp: "#b6bbc5",
+  // Gegenstände: die gemeinsame Palette aller Kurs-Welten
+  sky: FARBE.himmel,
+  earth: FARBE.erde,
+  path: FARBE.sand,
+  pathEdge: "#b98f57",
+  water: FARBE.wasserHell,
+  waterLight: "#a9e2e2",
+  waterEdge: FARBE.wasserTief,
+  rock: FARBE.stein,
+  rockEdge: FARBE.steinDunkel,
+  leaf: FARBE.laub,
+  wood: FARBE.holz,
+  woodLight: FARBE.holzHell,
+  cream: FARBE.creme,
+  paper: FARBE.papier,
+  stone: FARBE.steinHell,
+  stoneDark: FARBE.steinDunkel,
+  moss: FARBE.grasDunkel,
+  soil: "#7c5535",
+  terracotta: FARBE.ziegel,
+  tulip: "#ea6a8d",
+  lilac: FARBE.flieder,
+  lamp: "#c9ced4",
 } as const;
 
 /** Oberkante der Wegfelder: Gegenstände stehen mit ihrem Ursprung (y = 0) hierauf. */
@@ -92,7 +89,11 @@ export function createKit(): Kit {
       if (!value) mats.set(key, (value = standard(color, options)));
       return value;
     },
-    own: standard,
+    own(color, options) {
+      const value = standard(color, options);
+      value.userData.eigen = true;
+      return value;
+    },
     basic(color, options = {}) {
       const key = `${new THREE.Color(color).getHexString()}|${JSON.stringify(options)}`;
       let value = basics.get(key);

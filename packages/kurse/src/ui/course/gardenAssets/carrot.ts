@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { FARBE } from "../welt/farben";
 import { GROUND, PALETTE, gradient, mesh, type Kit } from "./kit";
 import type { AssetDef } from "./types";
 
@@ -19,7 +20,7 @@ export type CarrotRig = { group: THREE.Group; hole: THREE.Group };
 
 /** Länge der Wurzel; die Schulter schaut `SHOULDER` über den Boden. */
 const ROOT = 0.34;
-const SHOULDER = 0.03;
+const SHOULDER = 0.075;
 
 function lathe(kit: Kit, key: string, profile: [number, number][], from: string, to: string) {
   return kit.geo(key, () => {
@@ -34,9 +35,10 @@ function shadowDisc(kit: Kit, radius: number) {
   const shadow = mesh(
     kit.geo(`carrotShadow|${radius}`, () => new THREE.CircleGeometry(radius, 22)),
     // Aus Blickrichtungen, in denen der echte Schatten hinter der Möhre liegt, bleibt nur dieser Kontaktschatten sichtbar.
-    kit.basic(PALETTE.earth, { transparent: true, opacity: 0.4, toneMapped: true }),
+    kit.mat(PALETTE.earth, { transparent: true, opacity: 0.4, depthWrite: false }),
     [0, GROUND, 0],
   );
+  shadow.name = "carrot-shadow";
   shadow.rotation.x = -Math.PI / 2;
   shadow.castShadow = false;
   return shadow;
@@ -66,7 +68,7 @@ function puffOf(kit: Kit) {
 function holeOf(kit: Kit, radius: number) {
   const hole = new THREE.Group();
   hole.name = "carrot-hole";
-  const patch = mesh(kit.geo(`carrotHole|${radius}`, () => new THREE.CircleGeometry(radius, 18)), kit.mat("#5d4a3a", { roughness: 1 }), [0, GROUND + 0.003, 0]);
+  const patch = mesh(kit.geo(`carrotHole|${radius}`, () => new THREE.CircleGeometry(radius, 18)), kit.mat("#7c5535", { roughness: 1 }), [0, GROUND + 0.003, 0]);
   patch.rotation.x = -Math.PI / 2;
   patch.castShadow = false;
   hole.add(patch);
@@ -108,7 +110,7 @@ function leaf(kit: Kit, length: number, lean: number, turn: number, shade: strin
   root.add(tilt);
   const stalk = kit.geo(`carrotStalk|${length.toFixed(2)}`, () => new THREE.CylinderGeometry(0.006, 0.011, length, 5));
   const surface = kit.mat(shade);
-  tilt.add(mesh(stalk, kit.mat("#7da86a"), [0, length / 2, 0]));
+  tilt.add(mesh(stalk, kit.mat(FARBE.laubHell), [0, length / 2, 0]));
   const blade = kit.geo("carrotLeaflet", () => new THREE.SphereGeometry(1, 7, 5));
   for (let i = 0; i < pairs; i++) {
     const y = length * (0.38 + (i / pairs) * 0.5);
@@ -119,7 +121,7 @@ function leaf(kit: Kit, length: number, lean: number, turn: number, shade: strin
   tilt.add(mesh(blade, surface, [0, length + 0.015, 0], [0.028, 0.045, 0.01]));
   return root;
 }
-const shades = ["#3f8a4d", "#357a45", "#4f9a58", "#2f7040"];
+const shades = ["#4fa94e", "#3f9447", "#6cc25a", "#358442"];
 
 function crown(group: THREE.Group, kit: Kit, count: number, length: number, spread: number) {
   const base = new THREE.Group();
@@ -141,7 +143,7 @@ function finish(group: THREE.Group, hole: { hole: THREE.Group; crumbs: (amount: 
 function smooth(kit: Kit): CarrotRig {
   const group = new THREE.Group();
   group.add(mesh(
-    lathe(kit, "carrotA-root", [[0, 0], [0.014, 0.012], [0.04, 0.1], [0.07, 0.2], [0.092, 0.285], [0.092, 0.32], [0.055, 0.337], [0, 0.34]], "#dd8036", "#f2a95a"),
+    lathe(kit, "carrotA-root", [[0, 0], [0.014, 0.012], [0.04, 0.1], [0.07, 0.2], [0.108, 0.27], [0.112, 0.305], [0.08, 0.332], [0, 0.34]], "#d9651f", "#ff9a3c"),
     vertex(kit),
     [0, GROUND + SHOULDER - ROOT, 0],
   ));
@@ -154,7 +156,7 @@ function smooth(kit: Kit): CarrotRig {
 function ridged(kit: Kit): CarrotRig {
   const group = new THREE.Group();
   group.add(mesh(
-    lathe(kit, "carrotB-root", [[0, 0], [0.01, 0.01], [0.03, 0.1], [0.055, 0.2], [0.075, 0.29], [0.075, 0.325], [0.042, 0.343], [0, 0.35]], "#d9733a", "#ee9a52"),
+    lathe(kit, "carrotB-root", [[0, 0], [0.01, 0.01], [0.03, 0.1], [0.055, 0.2], [0.075, 0.29], [0.075, 0.325], [0.042, 0.343], [0, 0.35]], "#d9651f", "#fb9238"),
     vertex(kit),
     [0, GROUND + SHOULDER - ROOT - 0.01, 0],
   ));
@@ -174,7 +176,7 @@ function ridged(kit: Kit): CarrotRig {
 function bushy(kit: Kit): CarrotRig {
   const group = new THREE.Group();
   group.add(mesh(
-    lathe(kit, "carrotC-root", [[0, 0], [0.016, 0.014], [0.045, 0.1], [0.078, 0.2], [0.1, 0.29], [0.1, 0.33], [0.062, 0.348], [0, 0.352]], "#e08a3c", "#f4b35f"),
+    lathe(kit, "carrotC-root", [[0, 0], [0.016, 0.014], [0.045, 0.1], [0.078, 0.2], [0.1, 0.29], [0.1, 0.33], [0.062, 0.348], [0, 0.352]], "#dd6f22", "#ffa23f"),
     vertex(kit),
     [0, GROUND + SHOULDER - ROOT - 0.012, 0],
   ));

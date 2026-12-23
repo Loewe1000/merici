@@ -19,12 +19,12 @@ export type BabyRig = {
   arms: THREE.Group[];
   tail: THREE.Group;
   number: number;
-  /** Trikotfarbe (auch die des Wimpels) */
+  /** Trikotfarbe (auch die des Nummernschilds) */
   jersey: string;
   /**
-   * Wimpel am Platz des Jungtiers: kurzer Holzstab mit dreieckigem Wimpel, Nummer auf beiden Seiten. Er hängt in der
-   * Vergleichsansicht am Tier; die Welt (nutriaWorld.ts) setzt ihn an den Feldrand. `setMarker` stellt ihn auf
-   * „abgeholt“ (1: matt, hängt herab) oder „wartet“ (0: leuchtet, flattert ohne reduzierte Bewegung).
+   * Nummernschild am Platz des Jungtiers: kurzer Pfosten mit runder Scheibe, immer zur Kamera gewandt. In der
+   * Vergleichsansicht steht es am Tier; die Welt (nutriaWorld.ts) setzt es an den Feldrand. `setMarker` stellt es auf
+   * „abgeholt“ (1: matt, schief) oder „wartet“ (0: leuchtet, wiegt sich ohne reduzierte Bewegung).
    */
   marker: THREE.Group;
   setMarker: (done: number, time?: number) => void;
@@ -92,117 +92,115 @@ function numberSurface(kit: Kit, number: number, jersey: string) {
 }
 
 
+/** Nummernschild: Höhe der Scheibe über dem Boden und ihr Halbmesser */
+const MARKER_HEIGHT = 0.24;
+export const FLAG_W = 0.2;
+/** Abstand zur Bahn des Tiers (Platz bis Ausweichstelle), in dem die Scheibe es auch beim Ausweichen nie berührt */
+const MARKER_GAP = 0.385;
+/** Mitte des sitzenden Tiers über dem Boden, für Abstände auf dem Bild */
+const BABY_MIDDLE = 0.17;
+/** Zusätzlicher Abstand zur Mitte des Nests: es ist breiter als ein Tier */
+const NEST_WEIT = 0.15;
+
+type Stelle = { x: number; z: number };
+
 /**
- * Wimpelstab: an der Feldecke neben dem Jungtier (MARKER_OUT zum Rand hin, MARKER_SIDE seitlich), weit genug vom Tier
- * weg, dass der Wimpel (Länge FLAG_W) es aus keiner Blickrichtung berührt, auch wenn es beim Ausweichen nach außen rückt.
+ * Lage des Schilds relativ zur Feldmitte, gesucht auf dem Rasen hinter der Feldkante. `out`: Seite zum Rand (Länge 1),
+ * `heim`/`weg`: Platz und Ausweichstelle des Tiers, `kamera`: Lage der Startkamera zur Welt, `fremd`: andere Jungtiere,
+ * `nest`: Mitte des Nests (bleibt frei). Auf dem Startbild soll das Schild dem eigenen Tier klar näher sein als allem Fremden, sonst wird die Zahl dem
+ * falschen Tier zugeordnet. `last(x, z)` sagt, wie sehr eine Bodenstelle frei bleiben soll (Felder).
  */
-export const MARKER_OUT = 0.62;
-export const MARKER_SIDE = 0.42;
-const MARKER_HEIGHT = 0.46;
-export const FLAG_W = 0.22;
-const FLAG_H = 0.17;
-
-/** Dreieckiger Wimpel (Spitze zeigt nach +x, Stab links) als Fläche; `back` ist die Rückseite mit umgekehrter Windung. */
-function flagGeometry(kit: Kit, back: boolean) {
-  return kit.geo(`babyFlag|${back}`, () => {
-    const geometry = new THREE.BufferGeometry();
-    const position = new Float32Array([0, 0, 0, 0, -FLAG_H, 0, FLAG_W, -FLAG_H / 2, 0]);
-    geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
-    geometry.setAttribute("uv", new THREE.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0.5]), 2));
-    geometry.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(back ? [0, 0, -1, 0, 0, -1, 0, 0, -1] : [0, 0, 1, 0, 0, 1, 0, 0, 1]), 3));
-    geometry.setIndex(back ? [0, 2, 1] : [0, 1, 2]);
-    return geometry;
-  });
-}
-
-
-/** Lage des Wimpelstabs relativ zur Feldmitte: Seite zum Rand (`out`) plus seitlich, auf der Bildschirm-rechten Seite. */
-export function markerOffset(out: { x: number; y: number }): [number, number] {
-  let tx = -out.y,
-    tz = out.x;
-  if (tx * Math.cos(CAMERA_BACK_YAW) - tz * Math.sin(CAMERA_BACK_YAW) < 0) {
-    tx = -tx;
-    tz = -tz;
-  }
-  return [out.x * MARKER_OUT + tx * MARKER_SIDE, out.y * MARKER_OUT + tz * MARKER_SIDE];
-}
-/**
- * Belegte Flächen am Platz eines Jungtiers, relativ zur Feldmitte (`out` ist die Richtung zum Feldrand, Länge 1): das
- * Tier samt Ausweichweg, der Steg und der Wimpel. Schmuck (Schilf, Steinchen) auf Nachbarfeldern soll diese Kreise meiden.
- */
-export function babySpotDiscs(out: { x: number; y: number }): { dx: number; dz: number; r: number }[] {
-  const [mx, mz] = markerOffset(out);
-  return [
-    { dx: out.x * 0.55, dz: out.y * 0.55, r: 0.34 },
-    { dx: out.x * 0.69, dz: out.y * 0.69, r: 0.3 },
-    { dx: mx, dz: mz, r: FLAG_W + 0.05 },
-  ];
-}
-
-/** Wimpelfläche mit Nummer; die Rückseite ist gespiegelt gemalt, damit die Zahl auch von hinten richtig herum steht. */
-function flagSurface(kit: Kit, number: number, jersey: string, done: boolean, back: boolean) {
-  const text = String(number);
-  return kit.picture(`babyFlag|${text}|${jersey}|${done}|${back}`, 128, 96, (context) => {
-    context.clearRect(0, 0, 128, 96);
-    if (back) {
-      context.translate(128, 0);
-      context.scale(-1, 1);
+export function markerOffset(
+  { out, heim, weg, kamera, fremd, nest }: { out: { x: number; y: number }; heim: Stelle; weg: Stelle; kamera: { x: number; y: number; z: number }; fremd: Stelle[]; nest?: Stelle },
+  last: (x: number, z: number) => number,
+): [number, number] {
+  const flach = Math.hypot(kamera.x, kamera.z);
+  const weite = Math.hypot(flach, kamera.y);
+  const hin = { x: kamera.x / flach, z: kamera.z / flach };
+  /** Abstand auf dem Startbild (in Feldern) zwischen der Scheibe bei (x, z) und einem Tier */
+  const imBild = (x: number, z: number, tier: Stelle) => {
+    const dx = x - tier.x, dz = z - tier.z;
+    const hoch = (-(dx * hin.x + dz * hin.z) * kamera.y + (MARKER_HEIGHT - BABY_MIDDLE) * flach) / weite;
+    return Math.hypot(dx * hin.z - dz * hin.x, hoch);
+  };
+  const verdeckt = (abstand: number) => Math.max(0, FLAG_W + 0.15 - abstand);
+  let best: [number, number] = [0, 0];
+  let wenig = Infinity;
+  for (let i = 0; i <= 8; i++)
+    for (let k = -10; k <= 10; k++) {
+      const raus = 0.7 + i * 0.05, quer = k * 0.05;
+      const x = out.x * raus - out.y * quer, z = out.y * raus + out.x * quer;
+      const bahn = Math.max(0, Math.min(1, ((x - heim.x) * (weg.x - heim.x) + (z - heim.z) * (weg.z - heim.z)) / ((weg.x - heim.x) ** 2 + (weg.z - heim.z) ** 2)));
+      if (Math.hypot(x - heim.x - (weg.x - heim.x) * bahn, z - heim.z - (weg.z - heim.z) * bahn) < MARKER_GAP) continue;
+      const eigen = imBild(x, z, heim);
+      const andere = Math.min(...fremd.map((tier) => imBild(x, z, tier)), 3);
+      // Das Schild verdeckt den Boden hinter sich: auf ihm erscheint die Scheibe als langer Streifen.
+      let boden = 0;
+      for (let weit = 0; weit < 0.75; weit += 0.1)
+        for (const seit of [-0.15, 0, 0.15]) boden += last(x - hin.x * weit + hin.z * seit, z - hin.z * weit - hin.x * seit) / 24;
+      const summe = eigen + 8 * Math.max(0, eigen / andere - 0.55) + 12 * verdeckt(eigen) + 4 * verdeckt(imBild(x, z, weg)) + 12 * verdeckt(andere) + (nest ? 12 * verdeckt(imBild(x, z, nest) - NEST_WEIT) : 0) + 3 * boden;
+      if (summe < wenig - 1e-6) [wenig, best] = [summe, [x, z]];
     }
-    context.fillStyle = done ? "#bdb7a6" : jersey;
-    context.fillRect(0, 0, 128, 96);
-    const size = text.length > 1 ? 36 : 46;
-    context.font = `800 ${size}px "Arial Rounded MT Bold", "Nunito", "Varela Round", system-ui, sans-serif`;
+  return best;
+}
+
+/** Runde Scheibe in Trikotfarbe mit hellem Rand, die Zahl füllt sie fast; `done`: matt (Jungtier ist abgeholt). */
+function signSurface(kit: Kit, number: number, jersey: string, done: boolean) {
+  const text = String(number);
+  return kit.picture(`babySign|${text}|${jersey}|${done}`, 128, 128, (context) => {
+    context.clearRect(0, 0, 128, 128);
+    context.fillStyle = done ? "#8c8676" : PALETTE.black;
+    context.beginPath();
+    context.arc(64, 64, 63, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = done ? "#d9d3c2" : "#ffffff";
+    context.beginPath();
+    context.arc(64, 64, 59, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = done ? "#a39c8a" : jersey;
+    context.beginPath();
+    context.arc(64, 64, 52, 0, Math.PI * 2);
+    context.fill();
+    context.font = `800 ${text.length > 1 ? 74 : 104}px "Arial Rounded MT Bold", "Nunito", "Varela Round", system-ui, sans-serif`;
     context.textAlign = "center";
-    context.textBaseline = "middle";
-    context.lineJoin = "round";
-    context.lineWidth = 9;
-    context.strokeStyle = done ? "#8c8676" : PALETTE.black;
-    context.strokeText(text, 44, 50);
-    context.fillStyle = done ? "#efeadb" : "#ffffff";
-    context.fillText(text, 44, 50);
+    context.textBaseline = "alphabetic";
+    context.fillStyle = done ? "#f4efe2" : "#ffffff";
+    // nach der gemessenen Höhe mittig, unabhängig von der Schriftart
+    const mass = context.measureText(text);
+    context.fillText(text, 64, 64 + (mass.actualBoundingBoxAscent - mass.actualBoundingBoxDescent) / 2);
   });
 }
 
-const flagEuler = new THREE.Euler();
-const flagCamera = new THREE.Vector3();
-const flagPosition = new THREE.Vector3();
-function facing(group: THREE.Group, cloth: THREE.Group, piece: THREE.Mesh, camera: THREE.Camera) {
-  flagEuler.setFromRotationMatrix(group.matrixWorld, "YXZ");
-  camera.getWorldPosition(flagCamera);
-  flagPosition.setFromMatrixPosition(group.matrixWorld);
-  cloth.rotation.y = Math.atan2(flagCamera.x - flagPosition.x, flagCamera.z - flagPosition.z) - flagEuler.y + (cloth.userData.sway as number);
-  cloth.updateMatrix();
-  piece.matrixWorld.multiplyMatrices(group.matrixWorld, cloth.matrix);
-}
+const signTurn = new THREE.Quaternion();
+const signTilt = new THREE.Quaternion();
+const signScale = new THREE.Vector3();
+const signPosition = new THREE.Vector3();
+const signOffset = new THREE.Vector3();
+const FORWARD = new THREE.Vector3(0, 0, 1);
 
-/** Stab mit Nummernwimpel für den Platz eines Jungtiers (Wimpel steht in Kamerarichtung, Spitze nach Bildschirm-rechts). */
+/** Pfosten mit runder Nummernscheibe für den Platz eines Jungtiers. */
 function buildMarker(kit: Kit, number: number, jersey: string) {
   const group = new THREE.Group();
   group.name = `wimpel-${number}`;
-  group.add(mesh(post(kit, 0.008, MARKER_HEIGHT, 5), kit.mat(PALETTE.woodLight), [0, MARKER_HEIGHT / 2, 0]));
-  group.add(mesh(kit.geo("babyMarkerKnob", () => new THREE.SphereGeometry(0.014, 8, 6)), kit.mat(PALETTE.gold), [0, MARKER_HEIGHT + 0.004, 0]));
-  const cloth = new THREE.Group();
-  cloth.position.set(0.006, MARKER_HEIGHT - 0.012, 0);
-  cloth.userData.sway = 0;
-  group.add(cloth);
-  const faces: { live: THREE.Mesh; muted: THREE.Mesh }[] = [];
-  for (const back of [false, true]) {
-    const live = flagSurface(kit, number, jersey, false, back);
-    const muted = flagSurface(kit, number, jersey, true, back);
-    if (!live || !muted) continue;
-    for (const surface of [live, muted]) {
-      surface.side = THREE.FrontSide;
-      surface.alphaTest = 0.01;
-    }
-    const a = new THREE.Mesh(flagGeometry(kit, back), live);
-    const b = new THREE.Mesh(flagGeometry(kit, back), muted);
-    b.visible = false;
-    a.castShadow = b.castShadow = false;
-    // Der Wimpel dreht sich um die Hochachse zur gerade zeichnenden Kamera (Hauptkamera oder Nutrottos Sicht), damit die
-    // Zahl aus jeder Ansicht lesbar bleibt; die Spitze zeigt dabei zur rechten Bildseite.
-    for (const piece of [a, b]) piece.onBeforeRender = (_renderer, _scene, camera) => facing(group, cloth, piece, camera);
-    cloth.add(a, b);
-    faces.push({ live: a, muted: b });
+  // Der Pfosten reicht in den Boden: Am Ufer fällt er ab.
+  const lang = MARKER_HEIGHT + 0.16;
+  group.add(mesh(post(kit, 0.018, lang, 6), kit.mat(PALETTE.woodLight), [0, MARKER_HEIGHT - lang / 2, 0]));
+  const live = signSurface(kit, number, jersey, false);
+  const muted = signSurface(kit, number, jersey, true);
+  const disc = live && new THREE.Mesh(kit.geo("babySign", () => new THREE.PlaneGeometry(FLAG_W * 2, FLAG_W * 2)), live);
+  let tilt = 0;
+  if (disc) {
+    disc.position.y = MARKER_HEIGHT;
+    // Die Scheibe zeigt immer flach zur gerade zeichnenden Kamera (Hauptkamera oder Nutrottos Sicht).
+    disc.onBeforeRender = (_renderer, _scene, camera) => {
+      signPosition.set(0, MARKER_HEIGHT, 0).applyMatrix4(group.matrixWorld);
+      camera.getWorldQuaternion(signTurn);
+      // ein Stück vor den Pfosten, sonst sticht dessen Kopf durch die Zahl
+      signPosition.add(signOffset.set(0, 0, 0.05).applyQuaternion(signTurn));
+      signTurn.multiply(signTilt.setFromAxisAngle(FORWARD, tilt));
+      disc.matrixWorld.compose(signPosition, signTurn, signScale.copy(disc.scale));
+    };
+    group.add(disc);
   }
   const reduced = reducedMotion();
   let shown = 0;
@@ -212,14 +210,11 @@ function buildMarker(kit: Kit, number: number, jersey: string) {
       shown = reduced || time === undefined ? done : shown + (done - shown) * 0.14;
       if (Math.abs(done - shown) < 0.01) shown = done;
       const gone = shown > 0.5;
-      for (const face of faces) {
-        face.live.visible = !gone;
-        face.muted.visible = gone;
-      }
+      if (!disc || !muted) return;
+      disc.material = gone ? muted : live;
       const wave = !reduced && time !== undefined && !gone ? Math.sin(time * 2.6 + number * 1.3) : 0;
-      cloth.userData.sway = wave * 0.22;
-      cloth.rotation.z = -shown * 1.15 + wave * 0.05;
-      cloth.scale.setScalar(1 - shown * 0.2);
+      tilt = -shown * 0.35 + wave * 0.05;
+      disc.scale.setScalar(1 - shown * 0.2);
     },
   };
 }
@@ -311,7 +306,7 @@ function figure(kit: Kit, number: number, look: Look) {
   // Trikotnummer: Kugelausschnitte, 1,5 % größer als der Körper (Rücken: +z, Brust: −z).
   const shell = numberSurface(kit, number, look.jersey);
   if (shell) {
-    const back = kit.geo("babyBackPatch", () => new THREE.SphereGeometry(1, 16, 10, Math.PI / 2 - 0.85, 1.7, 0.4, 1.15));
+    const back = kit.geo("babyBackPatch", () => new THREE.SphereGeometry(1, 16, 10, Math.PI / 2 - 1, 2, 0.35, 1.3));
     const backPatch = new THREE.Mesh(back, shell);
     backPatch.name = "baby-number-back";
     backPatch.position.set(0, BODY.y, BODY.z);
@@ -325,7 +320,7 @@ function figure(kit: Kit, number: number, look: Look) {
     inner.add(chest);
   }
 
-  // Wimpel: hier nur in der Vergleichsansicht am Tier (in der Welt setzt ihn nutriaWorld.ts an den Feldrand).
+  // Nummernschild: hier nur in der Vergleichsansicht am Tier (in der Welt setzt es nutriaWorld.ts an den Feldrand).
   const flag = buildMarker(kit, number, look.jersey);
   const turn0 = turnBackToCamera(Math.PI / 2, BABY_TURN);
   flag.group.rotation.y = CAMERA_BACK_YAW - turn0;
@@ -390,7 +385,7 @@ export const babyAsset: AssetDef<BabyParams, BabyRig> = {
   id: "baby",
   label: "Jungtier (mit Nummer)",
   defaultVariant: "a",
-  reason: "Die Nummer steht wie auf einem Trikot auf dem oberen Rücken (von der Hauptkamera von oben lesbar, auch bei drei Jungtieren auf Nutrottos Rücken); eine kleine Brustnummer zeigt sie auch von vorn. Am Platz des Jungtiers steht ein kleiner Nummernwimpel (Dreieck in Trikotfarbe, Zahl auf beiden Seiten), der nach dem Aufsammeln matt herabhängt; die hohe Zielfahne ist deutlich größer.",
+  reason: "Die Nummer steht wie auf einem Trikot auf dem oberen Rücken (von der Hauptkamera von oben lesbar, auch bei drei Jungtieren auf Nutrottos Rücken); eine kleine Brustnummer zeigt sie auch von vorn. Am Platz des Jungtiers steht ein rundes Nummernschild in Trikotfarbe, das immer zur Kamera zeigt und nach dem Aufsammeln matt wird.",
   variants: [
     { id: "a", label: "Blaues Trikot", note: "Kleines Nutria-Jungtier mit großen Augen, blaues Trikot mit Nummer auf dem Rücken", build: plain },
     { id: "b", label: "Rotes Trikot, Schal", note: "Dunkleres Jungtier mit blauem Schal, rotes Trikot mit Nummer auf dem Rücken", build: scarfed },

@@ -1,11 +1,12 @@
 import * as THREE from "three";
+import { FARBE } from "../welt/farben";
 import { mesh, type Kit } from "./kit";
 
 /**
- * Das Seil der Riegelrübe: eine straffe Ranke aus geraden Stücken (kein Durchhängen) von der Platte über den Pfosten
+ * Das Seil der Riegelrübe: ein straffes Bastseil aus geraden Stücken (kein Durchhängen) von der Platte über den Pfosten
  * zur Rübe. Beim Reißen peitscht das freie Ende zurück und hängt kurz durch. Alle Punkte in einem Raum (dem der Welt).
  */
-export const ROPE_RADIUS = 0.016;
+export const ROPE_RADIUS = 0.022;
 /** Abstand der Gabelmulde (Ansatz der Zinken) unter der Seilmitte, für Torpfosten und Pfosten hinter der Rübe */
 const STEP = 0.07;
 
@@ -312,8 +313,9 @@ export function placeEye(post: THREE.Object3D, layout: EyeLayout) {
   (post.userData.eye as EyeHandle).set(layout.head, layout.off, layout.inner);
 }
 
-function ropeMaterials(kit: Kit) {
-  return [kit.mat("#7aa863", { roughness: 0.9 }), kit.mat("#55854f", { roughness: 0.9 })];
+/** Strohgelber Bast mit dunklem Drall: hebt sich von Wiese, Wasser und Platten ab (das Seil zeigt, welche Rübe welches Tor hält). */
+export function ropeMaterials(kit: Kit) {
+  return [kit.mat("#ffdf86", { roughness: 0.9 }), kit.mat("#8a5a22", { roughness: 0.9 })];
 }
 const segmentGeometry = (kit: Kit) => kit.geo("ropeSegment", () => new THREE.CylinderGeometry(ROPE_RADIUS, ROPE_RADIUS, 1, 6, 1));
 
@@ -515,7 +517,7 @@ export function connectTurnip(kit: Kit, group: THREE.Group, o: Connect) {
     fixed.push(stake);
     const pole = new THREE.Group();
     pole.name = "stake";
-    buildEyePost(kit, pole, { radius: 0.031, trunk: "#a98760" });
+    buildEyePost(kit, pole, { radius: 0.031, trunk: FARBE.holz });
     const layout = layoutEye(post, stake, end, origin.y, 0.031);
     placeEye(pole, layout);
     pole.position.y += o.ground;

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { PALETTE, mesh, rbox, type Kit } from "./kit";
 import { STEP_HEIGHT } from "../../../course/heights";
-import { buildEyePost, layoutEye, placeEye, ropePieces, type EyeHandle } from "./turnipRope";
+import { buildEyePost, layoutEye, placeEye, ropeMaterials, ropePieces, type EyeHandle } from "./turnipRope";
 import type { AssetDef } from "./types";
 
 /**
@@ -115,14 +115,14 @@ function parts(kit: Kit, style: Style, build: (slab: THREE.Group, face: THREE.Gr
   coil.name = "rope-coil";
   coil.visible = false;
   {
-    const green = kit.mat("#7aa863", { roughness: 0.9 });
+    const [light, dark] = ropeMaterials(kit);
     const loop = kit.geo("gateCoil", () => new THREE.TorusGeometry(1, 0.17, 6, 16));
     [0.032, 0.026].forEach((r, i) => {
-      const item = mesh(loop, green, [0.03 - i * 0.02, style.ropeY + 0.075 - i * 0.012, -0.05 - i * 0.012], [r, r, r], [0.2, 0.3 + i * 0.5, i]);
+      const item = mesh(loop, light, [0.03 - i * 0.02, style.ropeY + 0.075 - i * 0.012, -0.05 - i * 0.012], [r, r, r], [0.2, 0.3 + i * 0.5, i]);
       item.castShadow = false;
       coil.add(item);
     });
-    coil.add(mesh(kit.geo("gateCoilEnd", () => new THREE.SphereGeometry(1, 7, 5)), kit.mat("#55854f", { roughness: 0.9 }), [0.05, style.ropeY + 0.06, -0.06], [0.02, 0.02, 0.02]));
+    coil.add(mesh(kit.geo("gateCoilEnd", () => new THREE.SphereGeometry(1, 7, 5)), dark, [0.05, style.ropeY + 0.06, -0.06], [0.02, 0.02, 0.02]));
     slab.add(coil);
   }
   let postSide: 1 | -1 = 1;
@@ -202,7 +202,7 @@ function parts(kit: Kit, style: Style, build: (slab: THREE.Group, face: THREE.Gr
 
 /**
  * Efeu auf der Platte: zwei Ranken entlang jeder Längskante (Spuren nahe der Kante, die Mitte bleibt frei für die Füße), mit
- * Blättern, in den Farben der Ranke der Riegelrübe. Flach liegend ist die Spur höchstens 3 cm hoch; als Rampe sind die
+ * Blättern. Flach liegend ist die Spur höchstens 3 cm hoch; als Rampe sind die
  * Spuren der Halt für die Pfoten. Die Mittellinien stehen in `userData.tube` (Kollisionsprüfung).
  */
 function vines(kit: Kit, style: Style) {
@@ -210,8 +210,8 @@ function vines(kit: Kit, style: Style) {
   group.name = "gate-vines";
   const half = style.half ?? (() => GATE_WIDTH / 2);
   const top = style.vineTop ?? GATE_HEIGHT - 0.03;
-  const [light, dark] = [kit.mat("#7aa863", { roughness: 0.9 }), kit.mat("#55854f", { roughness: 0.9 })];
-  const leafLook = [kit.mat("#74a65f", { roughness: 0.9 }), kit.mat("#4b8650", { roughness: 0.9 })];
+  const [light, dark] = [kit.mat("#86c05a", { roughness: 0.9 }), kit.mat("#4f9a4a", { roughness: 0.9 })];
+  const leafLook = [kit.mat("#6cc25a", { roughness: 0.9 }), kit.mat("#3f9447", { roughness: 0.9 })];
   const leaf = kit.geo("gateVineLeaf", () => new THREE.SphereGeometry(1, 8, 5));
   const R = 0.011;
   let n = 0;
@@ -254,10 +254,10 @@ const flatDecal = (kit: Kit, group: THREE.Group, geometry: THREE.BufferGeometry,
 /** Rankenband, das die Platte unten umschlingt (verschwindet, wenn die Platte fällt). */
 function wrap(kit: Kit, collar: THREE.Group, y: number, width: number) {
   const band = kit.geo("gateWrap", () => rbox(1, 1, 1, 0.1));
-  collar.add(mesh(band, kit.mat("#4b8650", { roughness: 0.9 }), [0, y, GATE_THICK / 2], [width + 0.025, 0.05, GATE_THICK + 0.028]));
+  collar.add(mesh(band, kit.mat("#3f9447", { roughness: 0.9 }), [0, y, GATE_THICK / 2], [width + 0.025, 0.05, GATE_THICK + 0.028]));
   const blade = kit.geo("gateWrapLeaf", () => new THREE.SphereGeometry(1, 7, 5));
   for (const [x, dy, t] of [[-0.3, 0.08, 0.5], [0.12, 0.085, -0.4], [0.33, 0.07, 0.8], [-0.1, -0.075, -0.6]] as const)
-    collar.add(mesh(blade, kit.mat("#74a65f", { roughness: 0.9 }), [x, y + dy, -0.04], [0.065, 0.032, 0.012], [0, 0, t]));
+    collar.add(mesh(blade, kit.mat("#6cc25a", { roughness: 0.9 }), [x, y + dy, -0.04], [0.065, 0.032, 0.012], [0, 0, t]));
 }
 
 /** A: Findling-Platte mit Ring und drei Kerben, Moosschopf oben. */

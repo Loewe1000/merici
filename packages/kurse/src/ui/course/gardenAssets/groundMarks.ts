@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Point, Task } from "../../../course/engine";
 import { STEP_HEIGHT, heightAt } from "../../../course/heights";
 import { OHNE_FAHNE } from "../../../course/flag";
@@ -6,7 +7,7 @@ import { OHNE_FAHNE } from "../../../course/flag";
 /**
  * Zeichen im Boden: Auf jedem Feld, auf dem Nutrotto etwas tut (Jungtier, Nest, Riegelrübe, Schilfstelle, Start, Ziel),
  * ist mit einem Stock ein kleines Symbol in die Erde geritzt (unregelmäßige Rille, dunkler Kern, heller aufgeworfener Rand).
- * Je Symbol ein kleines, geteiltes Bild auf einer flachen Fläche knapp über dem Feld (1,3 mm, keine Kollision); sie bleiben
+ * Je Symbol eine flache Fläche knapp über dem Feld (1,3 mm, keine Kollision); sie bleiben
  * auch stehen, wenn der Gegenstand benutzt ist. Teilweise unter dem Gegenstand verdeckt zu sein ist gewollt.
  */
 export type MarkKind = "paw" | "nest" | "turnip" | "reeds" | "start" | "goal";
@@ -108,35 +109,34 @@ const DRAW: Record<MarkKind, (c: CanvasRenderingContext2D, r: () => number) => v
   },
 };
 
-const cache = new Map<MarkKind, THREE.MeshStandardMaterial | undefined>();
-function material(kind: MarkKind) {
-  if (cache.has(kind)) return cache.get(kind);
-  let value: THREE.MeshStandardMaterial | undefined;
-  if (typeof document !== "undefined") {
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = SIZE;
-    const context = canvas.getContext("2d");
-    if (context) {
-      DRAW[kind](context, rand(kind.length * 977 + kind.charCodeAt(0)));
-      const texture = new THREE.CanvasTexture(canvas);
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.generateMipmaps = true;
-      texture.minFilter = THREE.LinearMipmapLinearFilter;
-      texture.anisotropy = 8;
-      value = new THREE.MeshStandardMaterial({
-        map: texture,
-        transparent: true,
-        roughness: 1,
-        metalness: 0,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2,
-      });
-    }
-  }
-  cache.set(kind, value);
-  return value;
+const KINDS = Object.keys(DRAW) as MarkKind[];
+/** Alle Zeichen nebeneinander in einem Bild: Die Welt braucht dafür nur ein Netz. */
+function material() {
+  if (typeof document === "undefined") return undefined;
+  const canvas = document.createElement("canvas");
+  canvas.width = SIZE * KINDS.length;
+  canvas.height = SIZE;
+  const context = canvas.getContext("2d");
+  if (!context) return undefined;
+  KINDS.forEach((kind, i) => {
+    context.setTransform(1, 0, 0, 1, i * SIZE, 0);
+    DRAW[kind](context, rand(kind.length * 977 + kind.charCodeAt(0)));
+  });
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.anisotropy = 8;
+  return new THREE.MeshStandardMaterial({
+    map: texture,
+    transparent: true,
+    roughness: 1,
+    metalness: 0,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
 }
 
 /** Welche Zeichen die Welt braucht (Feldkoordinaten); nur auf Wegfeldern („.“). */
@@ -166,19 +166,21 @@ export function buildGroundMarks(task: Task, offset: Point) {
   const group = new THREE.Group();
   group.name = "ground-marks";
   // klein genug, dass es neben den Gegenständen am Feldrand bleibt (Jungtiere sitzen 0,4 von der Mitte entfernt)
-  const plane = new THREE.PlaneGeometry(0.46, 0.46).rotateX(-Math.PI / 2);
-  for (const mark of marksOf(task)) {
-    const surface = material(mark.kind);
-    if (!surface) continue;
-    const item = new THREE.Mesh(plane, surface);
-    item.position.set(mark.x - offset.x, TOP + 0.0013 + heightAt(task, mark) * STEP_HEIGHT, mark.z - offset.z);
+  const list = marksOf(task);
+  const surface = list.length ? material() : undefined;
+  if (!surface) return group;
+  const planes = list.map((mark) => {
+    const plane = new THREE.PlaneGeometry(0.46, 0.46).rotateX(-Math.PI / 2);
+    const uv = plane.getAttribute("uv");
+    for (let i = 0; i < uv.count; i++) uv.setX(i, (KINDS.indexOf(mark.kind) + uv.getX(i)) / KINDS.length);
     // je Feld leicht verdreht (von Hand gemalt)
     const jitter = ((Math.imul(mark.x + 7, 73856093) ^ Math.imul(mark.z + 3, 19349663)) % 100) / 100;
-    item.rotation.y = (jitter - 0.5) * 0.5;
-    item.receiveShadow = true;
-    item.castShadow = false;
-    item.renderOrder = 2;
-    group.add(item);
-  }
+    return plane.rotateY((jitter - 0.5) * 0.5).translate(mark.x - offset.x, TOP + 0.0013 + heightAt(task, mark) * STEP_HEIGHT, mark.z - offset.z);
+  });
+  const item = new THREE.Mesh(mergeGeometries(planes)!, surface);
+  planes.forEach((plane) => plane.dispose());
+  item.receiveShadow = true;
+  item.renderOrder = 2;
+  group.add(item);
   return group;
 }
