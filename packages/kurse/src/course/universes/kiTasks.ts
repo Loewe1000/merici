@@ -504,7 +504,7 @@ const r9 = round({
   labels: ["Genauigkeit auf den Trainingsdaten in Prozent", "Genauigkeit auf den Testdaten in Prozent"],
   random: { kind: "acc", n: [10, 10], nTest: 10 },
 });
-const r10 = round({ theme: "blumen", classify, random: { kind: "knn3", n: [8, 10], nTest: 4 } });
+const r10 = round({ theme: "blumen", classify, random: { kind: "knn3" } });
 const rOver = round({
   theme: "blumen",
   showTestClasses: true,
@@ -515,7 +515,7 @@ const rOver = round({
     "k = 3 auf den Trainingsdaten in Prozent",
     "k = 3 auf den Testdaten in Prozent",
   ],
-  random: { kind: "overfit", n: [8, 8], nTest: 8 },
+  random: { kind: "overfit", n: [8, 14], nTest: 8 },
 });
 const r11 = round({
   theme: "obst",
@@ -928,7 +928,7 @@ const regelTasks = kiTasksFor("welt-ki-regeln", [
     subtitle: "Überanpassung",
     role: "transfer",
     description:
-      "Zwei Trainingspunkte sind falsch beschriftet, und mit k = 1 gibt das Modell auch diese Fehler genau wieder. Passt sich ein Modell den Trainingsdaten samt ihrer Fehler an, heißt das Überanpassung. Miss mit vorhersage1 (k = 1) und vorhersage3 (k = 3) die Genauigkeit in Prozent und gib aus: k = 1 Training, k = 1 Test, k = 3 Training, k = 3 Test.",
+      "Einige Trainingspunkte sind falsch beschriftet, und mit k = 1 gibt das Modell auch diese Fehler genau wieder. Passt sich ein Modell den Trainingsdaten samt ihrer Fehler an, heißt das Überanpassung. Miss mit vorhersage1 (k = 1) und vorhersage3 (k = 3) die Genauigkeit in Prozent und gib aus: k = 1 Training, k = 1 Test, k = 3 Training, k = 3 Test.",
     concept: "Überanpassung",
     difficulty: 4,
     setups: [rOver],
@@ -942,7 +942,7 @@ const regelTasks = kiTasksFor("welt-ki-regeln", [
       "Merke dir die beiden Trainingswerte in Variablen. So kannst du am Ende in der verlangten Reihenfolge ausgeben.",
     ],
     check: {
-      prompt: "Mit k = 1 sind es im Training 100 Prozent, mit k = 3 nur 75. Was ist für neue Daten besser?",
+      prompt: "Mit k = 1 sind es im Training 100 Prozent, mit k = 3 weniger. Was ist für neue Daten besser?",
       answer: "Das zeigen erst Testdaten, nicht das Training.",
       distractors: ["k = 1, denn im Training macht es keinen Fehler.", "k = 3, denn mehr Nachbarn sind immer besser."],
       explanation:

@@ -679,6 +679,30 @@ const noTies = (c: KiSetup): boolean => {
 const nnAllRight = (c: KiSetup): boolean =>
   (c.test ?? []).every((x, i) => c.classes![nearest(c.rows, x).index] === c.testClasses![i]);
 
+/** Die drei nächsten Nachbarn jedes Punkts stehen ohne Gleichstand fest. */
+const threeNearestClear = (c: KiSetup, points: number[][]): boolean =>
+  points.every((x) => {
+    const d = c.rows.map((row) => dist2(row, x)).sort((a, b) => a - b);
+    return d[0] < d[1] && d[1] < d[2] && d[2] < d[3];
+  });
+
+/** Die Gerade läuft durch das Bild der Logik-Tabelle. */
+const crossesLogic = ([w1, w2, b]: number[]): boolean => {
+  const sides = [-0.4, 1.4].flatMap((x) => [-0.4, 1.4].map((y) => w1 * x + w2 * y + b));
+  return Math.min(...sides) < 0 && Math.max(...sides) > 0;
+};
+
+/** XOR-Start, bei dem das Training sichtbar etwas ändert: mindestens drei Geraden im Bild, Ende ungleich Start. */
+function xorMoves([epochs, ...start]: number[]): boolean {
+  let w = start;
+  const lines = new Set<string>();
+  for (let e = 0; e < epochs; e++) {
+    w = perceptronEpoch([[0, 0], [0, 1], [1, 0], [1, 1]], [0, 1, 1, 0], w, 1).w;
+    if (crossesLogic(w)) lines.add(w.join(","));
+  }
+  return lines.size >= 3 && w.join(",") !== start.join(",");
+}
+
 /** Dreier-Abstimmung der drei nächsten Nachbarn. */
 export function vote3(rows: number[][], classes: number[], x: number[]): number {
   const order = rows
@@ -970,7 +994,58 @@ function build(setup: KiSetup, r: Rng): KiSetup {
         },
       );
     case "knn3":
-    case "overfit":
+      return until(
+        setup,
+        () => {
+          // Eine Sorte liegt in zwei Gruppen beiderseits der anderen. Ihr Mittelpunkt sagt deshalb nichts aus.
+          const [ux, uy] = pick(r, [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [1, -1],
+          ]);
+          const sep = ux && uy ? 17 : 23;
+          const cx = 35 + int(r, -4, 4),
+            cy = 40 + int(r, -6, 6),
+            split = r() < 0.5 ? 1 : 0;
+          const groups: [number, number, number, number][] = [
+            [cx - ux * sep, cy - uy * sep, split, int(r, 3, 4)],
+            [cx, cy, 1 - split, int(r, 5, 6)],
+            [cx + ux * sep, cy + uy * sep, split, int(r, 3, 4)],
+          ];
+          const rows: number[][] = [],
+            classes: number[] = [];
+          for (const [x, y, c, size] of groups)
+            for (let i = 0; i < size; i++) {
+              rows.push([noisy(r, x, 7), noisy(r, y, 7)]);
+              classes.push(c);
+            }
+          // Zwei falsch beschriftete Trainingspunkte, je einer aus beiden Sorten (Rauschen).
+          for (const k of [0, 1])
+            classes[pick(r, classes.flatMap((c, i) => (c === k ? [i] : [])))] = 1 - k;
+          const points = [0, 1, 2, 1].map((g) => {
+            const [x, y, c] = groups[g];
+            return { row: [noisy(r, x, 7), noisy(r, y, 7)], c, at: r() };
+          });
+          points.sort((a, b) => a.at - b.at);
+          return { rows, classes, test: points.map((p) => p.row), testClasses: points.map((p) => p.c) };
+        },
+        (c) => {
+          if (!noTies(c) || !threeNearestClear(c, c.test!)) return false;
+          const centre = [0, 1].map((k) => {
+            const own = c.rows.filter((_, i) => c.classes![i] === k);
+            return [0, 1].map((f) => mean(own.map((row) => row[f])));
+          });
+          return (
+            c.test!.every((x, i) => vote3(c.rows, c.classes!, x) === c.testClasses![i]) &&
+            c.test!.some((x, i) => c.classes![nearest(c.rows, x).index] !== c.testClasses![i]) &&
+            c.test!.some((x, i) => nearest(centre, x).index !== c.testClasses![i])
+          );
+        },
+      );
+    case "overfit": {
+      // Wechselnde Größen, damit keine der Genauigkeiten aus einer anderen Runde abgeschrieben passt.
+      const wanted = pick(r, [75, 87.5, 100]);
       return until(
         setup,
         () => {
@@ -990,18 +1065,19 @@ function build(setup: KiSetup, r: Rng): KiSetup {
           ];
           const rows: number[][] = [],
             classes: number[] = [];
-          const size = Math.round(int(r, spec.n![0], spec.n![1]) / 2);
+          const size = int(r, spec.n![0] / 2, spec.n![1] / 2);
           for (const [x, y, c] of centres)
             for (let i = 0; i < size; i++) {
               rows.push([noisy(r, x, 11), noisy(r, y, 11)]);
               classes.push(c);
             }
-          // Zwei falsch beschriftete Trainingspunkte (Rauschen).
-          for (const spot of [int(r, 0, size - 1), int(r, size, 2 * size - 1)])
-            classes[spot] = 1 - classes[spot];
+          // Falsch beschriftete Trainingspunkte (Rauschen): einer je Sorte, manchmal ein dritter.
+          const spots = new Set([int(r, 0, size - 1), int(r, size, 2 * size - 1)]);
+          if (size > 4 && r() < 0.5) while (spots.size < 3) spots.add(int(r, 0, 2 * size - 1));
+          for (const spot of spots) classes[spot] = 1 - classes[spot];
           const test: number[][] = [],
             testClasses: number[] = [];
-          for (let i = 0; i < (spec.nTest ?? 4); i++) {
+          for (let i = 0; i < (spec.nTest ?? 8); i++) {
             const [x, y, c] = centres[i % 2];
             test.push([noisy(r, x, 11), noisy(r, y, 11)]);
             testClasses.push(c);
@@ -1009,22 +1085,12 @@ function build(setup: KiSetup, r: Rng): KiSetup {
           return { rows, classes, test, testClasses };
         },
         (c) => {
-          if (!noTies(c)) return false;
-          const distinct = [...c.test!, ...(spec.kind === "overfit" ? c.rows : [])].every((x) => {
-            const d = c.rows.map((row) => dist2(row, x)).sort((a, b) => a - b);
-            return d[0] < d[1] && d[1] < d[2] && d[2] < d[3];
-          });
-          if (!distinct) return false;
-          if (spec.kind === "overfit") {
-            const [train1, test1, train3, test3] = answerOf(c)!;
-            return train1 === 100 && train3 < 100 && train3 >= 60 && test3 >= 75 && test3 > test1;
-          }
-          return (
-            c.test!.every((x, i) => vote3(c.rows, c.classes!, x) === c.testClasses![i]) &&
-            c.test!.some((x, i) => c.classes![nearest(c.rows, x).index] !== c.testClasses![i])
-          );
+          if (!noTies(c) || !threeNearestClear(c, [...c.test!, ...c.rows])) return false;
+          const [train1, test1, train3, test3] = answerOf(c)!;
+          return train1 === 100 && train3 < 100 && train3 >= 60 && test3 === wanted && test3 > test1;
         },
       );
+    }
     case "bias":
       return until(
         setup,
@@ -1076,7 +1142,11 @@ function build(setup: KiSetup, r: Rng): KiSetup {
     case "lrStart":
       return pointsRound(setup, r, spec);
     case "xor":
-      return { ...setup, inputs: [int(r, 4, 12), int(r, -2, 2), int(r, -2, 2), int(r, -2, 2)] };
+      return until(
+        setup,
+        () => ({ inputs: [int(r, 4, 8), int(r, -3, 3), int(r, -3, 3), int(r, -3, 3)] }),
+        (c) => xorMoves(c.inputs as number[]),
+      );
   }
   return setup;
 }

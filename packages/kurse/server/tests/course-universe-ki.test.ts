@@ -195,6 +195,43 @@ test("ki: abgeschriebene Regeln scheitern an wechselnden Daten", () => {
     );
     assert.equal(passed.length, 0, id);
   }
+
+  // Ohne Nachbarn geht es nicht: Die Mittelpunkte der Sorten ordnen in jeder Runde falsch zu.
+  const centres = `for i in range(test_row_count()):
+    ax = 0
+    ay = 0
+    bx = 0
+    by = 0
+    a = 0
+    b = 0
+    for j in range(row_count()):
+        if class_of(j) == 0:
+            ax += feature(j, "kelch")
+            ay += feature(j, "blatt")
+            a += 1
+        else:
+            bx += feature(j, "kelch")
+            by += feature(j, "blatt")
+            b += 1
+    x = test_feature(i, "kelch")
+    y = test_feature(i, "blatt")
+    if (x - ax / a) * (x - ax / a) + (y - ay / a) * (y - ay / a) < (x - bx / b) * (x - bx / b) + (y - by / b) * (y - by / b):
+        assign_class(i, 0)
+    else:
+        assign_class(i, 1)
+`;
+  const parity = "for i in range(test_row_count()):\n    assign_class(i, i % 2)\n";
+  for (const source of [centres, parity])
+    for (let seed = 1; seed <= 30; seed++)
+      assert.notEqual(python(gradedRound(task("ki-regel-knn3"), seed * 7919), source).status, "success");
+});
+
+test("ki: XOR-Training ändert die Gewichte sichtbar", () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const setup = instantiateWorld(task("ki-perz-xor"), seed, { testRound: true }).universeSetup as KiSetup;
+    const [, ...end] = answerOf(setup)!;
+    assert.notDeepEqual(end, (setup.inputs as number[]).slice(1));
+  }
 });
 
 test("ki: XOR ist nicht trennbar, AND und OR sind lernbar", () => {
