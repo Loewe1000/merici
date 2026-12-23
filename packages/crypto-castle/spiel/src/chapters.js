@@ -6,7 +6,7 @@
 //          done     Schloss, das der Schritt öffnet ('frag:name' = Wappen genommen)
 //          nach     was vorher offen sein muss. Freie Schlösser dazwischen werden übersprungen, die Kette dahinter bleibt.
 //          art      'raum' Station im Raum | 'nah' Apparat mit Kamerafahrt | 'pult' Ergebnis eines Fundstücks einstellen (bei bl=aus frei)
-//          min      geschätzte Minuten im Modus „üben“;  lernt  Lernblätter der Station (+2 min je Blatt, +1 je Probe im Modus „neu“);  blatt  Nummer des Fundstücks (inhalt/fund.js)
+//          min      geschätzte Minuten im Modus „üben“;  lernt  Lernblätter der Station (+2 min je Blatt im Modus „neu“);  blatt  Nummer des Fundstücks (inhalt/fund.js)
 //   module.kann  [[Station, Satzteil], …] für „Das kannst du jetzt“: erscheint nur, wenn die Station gelöst ist. 'a|b' = eine davon genügt
 //          frei     freiwillig: zählt nicht für das Wappen;  koppel  abgewählt öffnet das Schloss erst nach seinen Vorgängern
 //
@@ -149,12 +149,12 @@ export const blattUrl = (L, nr) => { const p = fundZu(nr)?.pdf?.(L); return p ? 
 export const blattSatz = L => (L.blatt === 'aus' ? '' : L.blatt === 'druck' ? 'Fülle es auf Papier aus. Ein kariertes Blatt genügt.' : 'Scanne den Code mit dem iPad und schreib darauf. Oder rechne auf Papier.');
 
 // ---- Aus der Auswahl wird das Spiel. opt: blatt 'qr' | 'druck' | 'aus', schritte = Texte aus src/inhalt, n = Set der neuen Kapitel (Vorgabe: alle, wie im Link)
-const FELDER = ['ort', 'auftrag', 'ankunft', 'bereich', 'lern', 'leucht', 'teile', 'frage', 'tipps', 'danach', 'phasen'], MIT_PROBE = ['lern_dual', 'lern_hamming', 'lern_hash'];
+const FELDER = ['ort', 'auftrag', 'ankunft', 'bereich', 'lern', 'leucht', 'teile', 'frage', 'tipps', 'danach', 'phasen'];
 export function baue(w, { blatt = 'druck', schritte = {}, n: neue = new Set(FOLGE) } = {}) {
   const frei = new Set(), weg = new Set(), koppel = {}, plan = [], quests = {}, klammern = {}, bekannt = {};
   const vor = s => (Array.isArray(s.nach) ? s.nach : []);
-  // Minuten: „neu“ kostet je Lernblatt 2 und je Probe 1 mehr, minUeben gilt, wenn beim Üben Stufen entfallen. Welche Blätter eine Station hat, sagt schritte (lern, phasen[].lern), sonst lernt
-  const minuten = (s, n, k) => { const l = [n.lern, ...(n.phasen || []).map(p => p.lern)].filter(Boolean), b = l.length ? l : s.lernt || []; return (k && !neue.has(k) && n.minUeben || n.min || s.min) + (k && neue.has(k) && !w.g.includes(k) ? b.reduce((a, x) => a + 2 + MIT_PROBE.includes(x), 0) : 0); };
+  // Minuten: „neu“ kostet je Lernblatt 2 mehr, minUeben gilt, wenn beim Üben Stufen entfallen. Welche Blätter eine Station hat, sagt schritte (lern, phasen[].lern), sonst lernt
+  const minuten = (s, n, k) => { const l = [n.lern, ...(n.phasen || []).map(p => p.lern)].filter(Boolean), b = l.length ? l : s.lernt || []; return (k && !neue.has(k) && n.minUeben || n.min || s.min) + (k && neue.has(k) && !w.g.includes(k) ? b.length * 2 : 0); };
   const voll = (s, k = s.k) => { const n = schritte[s.done] || {}, auftrag = n.auftrag || n.phasen?.[0].auftrag, l = n.tipps || n.phasen?.[0].tipps || n.teile?.find(t => t.tipps)?.tipps;
     return { ...s, ...Object.fromEntries(FELDER.filter(f => n[f] !== undefined).map(f => [f, n[f]])), id: s.id, done: [s.done], name: n.name || s.done, min: minuten(s, n, k), auftrag, target: n.target, tipps: l, kapitel: k || 'finale' }; };
   const kette = (d, seen = new Set()) => { if (seen.has(d)) return []; seen.add(d); return frei.has(d) ? vor(bekannt[d] || {}).flatMap(x => kette(x, seen)) : [d]; }; // freie Schlösser überspringen

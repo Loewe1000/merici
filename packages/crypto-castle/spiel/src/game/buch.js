@@ -4,7 +4,6 @@
 //   N.hefte(id | null) der eine Zettel am Rand (state.rand)    N.rand() → id oder null     N.zeigeRand()     N.schnitt(id) → [x, y, b, h] Ausschnitt, der nie mitten im Absatz endet
 import { zeichnePlan } from './burgplan.js';
 import { fundAnsicht, ipadKnopf } from './ipad.js';
-import { PROBE } from '../inhalt/lernen.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export function createBuch(k) {
@@ -38,7 +37,7 @@ export function createBuch(k) {
   function lies(id, zurueck) {
     const d = DOCS[id]; fenster(b => {
       b.innerHTML = '<div class="lesen"></div><div class="row"><button id="l-zu">Schließen</button><button id="l-rand" class="ghost"></button></div>'; const l = b.firstElementChild, zeile = b.lastElementChild;
-      if (d.fund) fundAnsicht(l, id).replaceWith(zeile); else { l.innerHTML = `<figure class="held${d.chalk ? ' chalk' : ''}"><img alt="${esc(d.title)}" src="${url(id)}" draggable="false"></figure>`; lupe(l.firstElementChild); if (PROBE[id]) { l.classList.add('mit'); PROBE[id](l); } }
+      if (d.fund) fundAnsicht(l, id).replaceWith(zeile); else { l.innerHTML = `<figure class="held${d.chalk ? ' chalk' : ''}"><img alt="${esc(d.title)}" src="${url(id)}" draggable="false"></figure>`; lupe(l.firstElementChild); }
       const kn = b.querySelector('#l-rand'), zeig = () => { kn.textContent = hatRand() === id ? 'Vom Rand nehmen' : 'An den Rand heften'; }; zeig(); kn.onclick = () => { kn.blur(); if (hatRand() === id) { hefte(null); zeig(); } else { hefte(id); zu(); } }; b.querySelector('#l-zu').onclick = () => zu();
       if (F.schritt?.einweisung && hatRand() !== id) { kn.className = ''; b.querySelector('#l-zu').className = 'ghost'; } // die Einweisung verlangt gerade das Anheften
     }, 'doc'); if (zurueck) k.danachOffen(zurueck);
