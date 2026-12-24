@@ -6,6 +6,7 @@
 // Daten ohne Grafik: Das Register zieht weder three.js noch React nach, es läuft auch im Selbsttest (Node).
 import { bookGradeOf } from "@schule/kern/src/shared/grades";
 import { istVersuch, type KursDef, type KursKapitel, type KursLevel, type KursSchritt } from "./kern/kurs";
+import * as energiekonten from "./energiekonten/kurs";
 import * as fadenstrahl from "./fadenstrahl/kurs";
 import * as ablenkroehre from "./ablenkroehre/kurs";
 import * as wienfilter from "./wienfilter/kurs";
@@ -62,6 +63,8 @@ export interface KursEintrag {
   gebiet: string;
   /** Thema: Kapitel-ID im Aufgaben-Katalog (z. B. „phy12-magfeld“); ohne: noch kein passendes Kapitel */
   thema?: string;
+  /** Id des Kurses, der danach passt (Link am Kursende, nur wenn er für das Kind offen ist) */
+  danach?: string;
   /** true: noch kein `KURS` in der Datei (Level aus *_LEVEL oder gar keine) */
   platzhalter: boolean;
 }
@@ -69,7 +72,7 @@ export interface KursEintrag {
 const istLevelListe = (v: unknown): v is KursLevel[] => Array.isArray(v) && v.length > 0 && v.every((l) => l && typeof l === "object" && "musterloesung" in l && "ziel" in l);
 
 /** Eintrag aus dem Modul <sim>/kurs.ts */
-function kurs(id: string, sim: string | null, titel: string, modul: object, ordnung: { jahrgang: number; gebiet: string; thema?: string }): KursEintrag {
+function kurs(id: string, sim: string | null, titel: string, modul: object, ordnung: { jahrgang: number; gebiet: string; thema?: string; danach?: string }): KursEintrag {
   const m = modul as Record<string, unknown>;
   const def = m.KURS as KursDef | undefined;
   if (def && Array.isArray(def.kapitel)) return { id, sim, titel, beschreibung: def.beschreibung ?? "", kapitel: def.kapitel, ...(def.leitfrage ? { leitfrage: def.leitfrage } : {}), ...(def.antwort ? { antwort: def.antwort } : {}), ...ordnung, platzhalter: false };
@@ -83,8 +86,9 @@ const ENERGIE = "Energie", BEWEGUNG = "Bewegung und Kraft", SCHALL = "Schall", E
 const SCHWINGUNG = "Schwingungen", WELLE = "Wellen", QUANTEN = "Quantenobjekte", ATOM = "Atom und Kern";
 
 export const KURSE: KursEintrag[] = [
-  kurs("energieketten", null, "Energiemaschine: Ketten bauen", { KURS: energiemaschine.KURS_KETTEN }, { jahrgang: 7, gebiet: ENERGIE, thema: "phy7-energie" }),
-  kurs("energieumgebung", null, "Energiemaschine: mit Umgebung", { KURS: energiemaschine.KURS_UMGEBUNG }, { jahrgang: 7, gebiet: ENERGIE, thema: "phy7-energie" }),
+  kurs("energieketten", null, "Energiemaschine: Ketten bauen", { KURS: energiemaschine.KURS_KETTEN }, { jahrgang: 7, gebiet: ENERGIE, thema: "phy7-energie", danach: "energieumgebung" }),
+  kurs("energieumgebung", null, "Energiemaschine: mit Umgebung", { KURS: energiemaschine.KURS_UMGEBUNG }, { jahrgang: 7, gebiet: ENERGIE, thema: "phy7-energie", danach: "energiekonten" }),
+  kurs("energiekonten", "energiekonten", "Energiekonten", energiekonten, { jahrgang: 7, gebiet: ENERGIE, thema: "phy7-energie" }),
   kurs("fahrbahn", "fahrbahn", "Fahrbahn: Bewegungen", fahrbahn, { jahrgang: 11, gebiet: BEWEGUNG, thema: "phy11-1" }),
   kurs("fahrbahnkraft", "fahrbahn", "Fahrbahn: Kraft und Energie", { KURS: fahrbahn.KURS_KRAFT }, { jahrgang: 11, gebiet: BEWEGUNG, thema: "phy11-2" }),
   kurs("fall", "fall", "Fall und Wurf", fall, { jahrgang: 11, gebiet: BEWEGUNG, thema: "phy11-1" }),

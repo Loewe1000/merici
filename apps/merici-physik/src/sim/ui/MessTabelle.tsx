@@ -188,7 +188,7 @@ export function MessTabelle({ spalten, tabelle, onUebernehmen, onLoeschen, meldu
                         {/* offene Ablesung: in der Zelle nur ein Platzhalter, das Eingabefeld steht in der breiten Zeile darunter */}
                         {offen.includes(s.id)
                           ? <span className="mt-ablese-platz" aria-hidden="true">?</span>
-                          : de(z.werte[s.id]! * s.faktor, s.stellen)}
+                          : s.text?.(z.werte[s.id]!) ?? de(z.werte[s.id]! * s.faktor, s.stellen)}
                         {k === 0 && kennung?.(z) && <span className="mt-kennung"> {kennung(z)}</span>}
                       </td>
                     ))}

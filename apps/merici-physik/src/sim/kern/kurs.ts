@@ -201,6 +201,8 @@ export interface KursKapitel {
   fazit?: string;
   /** „eA“: Kapitel nur für erhöhtes Niveau (kleines Schild). Ohne Angabe oder „gA“: für alle */
   niveau?: "gA" | "eA";
+  /** Passender Abschnitt im Aufgaben-Katalog (Id, im Kapitel `thema` des Kurses): „Dazu üben“ am Kapitelende, und der Kurs steht bei diesem Abschnitt */
+  uebung?: string;
   level: KursSchritt[];
 }
 

@@ -40,7 +40,7 @@ export type Route =
   | { name: "studentHomework" }
   | { name: "studentToPractice" }
   | { name: "studentFreePractice" }
-  | { name: "chapter"; chapterId: string }
+  | { name: "chapter"; chapterId: string; /** „?abschnitt=“: dieser Abschnitt ist offen und im Blick */ section?: string }
   /** back: Rückweg in eine Klasse („?zurueck=…“, z. B. von den Fragen oder einer Hausaufgabe): Klassenreiter bleiben sichtbar */
   | { name: "block"; blockId: string; back?: string }
   /** level = Startstufe (optional; sonst erst die Stufe wählen); count = Anzahl (frei üben: 3 · 5 · 10, alte Adressen mit 6 laufen weiter);
@@ -164,7 +164,7 @@ export function parseHash(hash: string): Route {
   if (first === "hausaufgaben" && parts.length === 1) return { name: "studentHomework" };
   if (first === "zum-ueben" && parts.length === 1) return { name: "studentToPractice" };
   if (first === "frei-ueben" && parts.length === 1) return { name: "studentFreePractice" };
-  if (first === "kapitel" && second && parts.length === 2) return { name: "chapter", chapterId: second };
+  if (first === "kapitel" && second && parts.length === 2) return { name: "chapter", chapterId: second, ...(query.get("abschnitt") ? { section: query.get("abschnitt")! } : {}) };
   if (first === "block" && second && parts.length === 2) return { name: "block", blockId: second, ...withBack };
   if (first === "ueben" && second && parts.length === 2) return { name: "practice", blockId: second, level: null };
   if (first === "ueben" && second && isLevel(third) && parts.length === 3) return { name: "practice", blockId: second, level: Number(third) as Level };
@@ -334,7 +334,7 @@ export const href = {
   homework: () => "#/hausaufgaben",
   toPractice: () => "#/zum-ueben",
   freePractice: () => "#/frei-ueben",
-  chapter: (id: string) => `#/kapitel/${enc(id)}`,
+  chapter: (id: string, section?: string) => `#/kapitel/${enc(id)}${section ? `?abschnitt=${enc(section)}` : ""}`,
   /** back: Rückweg in die Klasse (Adresse der Seite, von der aus „Übung ansehen“ geöffnet wird) */
   block: (id: string, back?: string | null) => `#/block/${enc(id)}${backQuery(back)}`,
   practice: (blockId: string, level?: Level, count?: number) => (level ? `#/ueben/${enc(blockId)}/${level}${count ? "/" + count : ""}` : `#/ueben/${enc(blockId)}`),

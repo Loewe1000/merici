@@ -55,7 +55,7 @@ function registerTest(fail: Fail, w: string) {
     if (kursIds.has(k.id)) fail(w, `Kurs-id ${k.id} doppelt`);
     kursIds.add(k.id);
     if (!/^[a-z0-9-]+$/.test(k.id)) fail(w, `Kurs-id ${k.id} unzulässig`);
-    // Jahrgang Pflicht (7 oder Oberstufe); Thema optional, aber ein echtes Kapitel eines Buchs desselben Jahrgangs
+    // Jahrgang Pflicht (Klasse 7 oder Oberstufe 11 bis 13); Thema optional, aber ein echtes Kapitel eines Buchs desselben Jahrgangs
     if (!Number.isInteger(k.jahrgang) || ![7, 11, 12, 13].includes(k.jahrgang)) fail(w, `Kurs ${k.id}: jahrgang ${String(k.jahrgang)} fehlt oder ist ungültig`);
     if (k.thema !== undefined) {
       const buch = books.find((b) => b.chapters.some((c) => c.id === k.thema));
@@ -68,6 +68,14 @@ function registerTest(fail: Fail, w: string) {
       kapitelIds.add(kap.id);
       if (!/^[a-z0-9-]+$/.test(kap.id)) fail(w, `Kapitel-id ${kap.id} unzulässig`);
       if (!kap.lernziel.trim() || !kap.titel.trim() || kap.level.length === 0) fail(w, `Kurs ${k.id}, Kapitel ${kap.id}: Titel, Lernziel und Level nötig`);
+    }
+    // Verknüpfungen: Übungsabschnitt aus dem Kapitel des Kurses, Folgekurs aus demselben Jahrgang, keine Schleife
+    const abschnitte = books.flatMap((b) => b.chapters).find((c) => c.id === k.thema)?.sections.map((s) => s.id) ?? [];
+    for (const c of k.kapitel) if (c.uebung !== undefined && !abschnitte.includes(c.uebung)) fail(w, `Kurs ${k.id}: Abschnitt ${c.uebung} (Kapitel ${c.id}) gehört nicht zum Thema ${String(k.thema)}`);
+    for (let weg = [k.id], n = k.danach; n !== undefined;) {
+      const nach = KURSE.find((x) => x.id === n);
+      if (!nach || nach.jahrgang !== k.jahrgang || weg.includes(n)) { fail(w, `Kurs ${k.id}: Folgekurs ${n} fehlt, hat einen anderen Jahrgang oder führt im Kreis`); break; }
+      weg = [...weg, n]; n = nach.danach;
     }
     if (k.sim === null) {
       // Kurs aus Spiel-Leveln: geprüft in energiemaschine.selftest.ts

@@ -306,3 +306,8 @@ a.kurs-level-kachel:focus-visible { outline: 3px solid var(--focus); outline-off
 .kurs-spiel-schluss > div { width: min(100%, 620px); padding: 24px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
 .kurs-spiel-schluss h2 { margin-bottom: 12px; }
 .kurs-spiel-schluss .kurs-knoepfe { margin-top: 18px; }
+
+/* Verknüpfungen zwischen Kurs und Übungen (Verknuepfung.tsx, KapitelKurse.tsx) */
+.kurs-verknuepfung { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 10px 0 0; }
+.kurs-verknuepfung a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 600; }
+.section-item > .kapitel-kurse { margin: 4px 14px 14px; }

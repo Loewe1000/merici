@@ -7,6 +7,7 @@ import { RichText } from "../../ui/content/richText";
 import { istErklaer, istSpiel, istVersuch, pflichtLevel } from "../kern/kurs";
 import { kursEintrag, kurseDesJahrgangs, type KursEintrag } from "../kurse";
 import { useKursJahrgang } from "../../ui/jahrgang";
+import { DazuUeben, NaechsterKurs } from "./Verknuepfung";
 import { kapitelFortschritt, naechstesOffenes } from "./fortschritt";
 import { fortschrittSpeicher } from "./speicher";
 import { ersterMessauftrag, kapitelGeschafft, kursGeschafft, wiederholFragen } from "./rotfaden";
@@ -210,6 +211,7 @@ function Uebersicht({ kurs, zugang, lehrkraft }: { kurs: KursEintrag; zugang: Ku
           ? <p className="kurs-leitfrage"><RichText text={kurs.leitfrage} /></p>
           : kurs.beschreibung && <KursBeschreibung text={kurs.beschreibung} />}
         {beantwortet && kurs.antwort && <div className="kurs-antwort"><p><RichText text={kurs.antwort} /></p></div>}
+        {beantwortet && <NaechsterKurs kurs={kurs} />}
         {gesamt > 0 && (
           <div className="kurs-gesamt">
             <progress max={gesamt} value={geschafftGesamt} aria-label="Fortschritt im ganzen Kurs" />
@@ -271,6 +273,7 @@ function Uebersicht({ kurs, zugang, lehrkraft }: { kurs: KursEintrag; zugang: Ku
               })}
             </ol>
             {fertig && k.fazit && <p className="kurs-fazit"><RichText text={k.fazit} /></p>}
+            {(fertig || lehrkraft) && <DazuUeben kapitel={k} />}
           </section>
         );
       })}
