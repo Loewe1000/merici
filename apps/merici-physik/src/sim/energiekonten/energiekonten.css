@@ -1,0 +1,78 @@
+/* Energiekonten: Szene oben, Säulen darunter; beide teilen sich die Höhe der Anzeige (ohne feste Höhe: natürliche Größe) */
+.sim-panel.ek { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.ek-szene, .ek-konten { display: flex; flex-direction: column; }
+.ek-buehne { flex: 1 1 0; min-height: 230px; display: flex; align-items: center; justify-content: center; }
+.ek-bild { position: relative; }
+.ek-bild canvas { display: block; width: 100%; height: 100%; border-radius: 10px; background: #efece3; }
+.ek-stelle { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; touch-action: manipulation; }
+.ek-stelle:hover { box-shadow: 0 0 0 3px #ffd23f; }
+.ek-stelle:focus-visible { outline: 3px solid var(--focus); }
+.ek-leiste { flex: none; display: flex; justify-content: center; gap: 6px; margin-top: 6px; }
+.ek-knopf { flex: 1 1 auto; min-width: 0; max-width: 150px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 2px 4px; border-radius: 12px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-size: .85rem; font-weight: 650; line-height: 1.1; cursor: pointer; touch-action: manipulation; }
+.ek-knopf svg { flex: none; }
+.ek-knopf:hover { border-color: var(--accent); }
+.ek-knopf:focus-visible, .ek-rund:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ek-knopf.haupt { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.ek-knopf.an { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.ek-zeit { flex: none; display: flex; align-items: center; gap: 12px; }
+.ek-zeit input { flex: 1 1 0; min-width: 0; height: 40px; accent-color: var(--accent); }
+.ek-zeit span { flex: none; min-width: 11em; font-weight: 650; }
+.ek-hinweis { flex: none; margin: 0 !important; font-size: .9rem; }
+.ek-reihe { flex: 1 1 0; min-height: 190px; display: flex; justify-content: center; gap: 14px; }
+.ek-saeulen { flex: 1 1 0; min-width: 0; min-height: 0; margin: 0; display: flex; flex-direction: column; align-items: center; }
+.ek-saeulen figcaption { flex: none; font-weight: 700; font-size: .95rem; white-space: nowrap; }
+.ek-saeulen svg { flex: 1 1 0; min-height: 0; width: 100%; }
+.ek-saeulen.eigene { border: 2px dashed var(--line-strong); border-radius: 12px; padding: 2px 4px; }
+.ek-fuss { flex: none; white-space: nowrap; margin: 0 !important; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.ek-feld { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1.5; }
+.ek-linie { stroke: var(--ink); stroke-opacity: .28; stroke-width: 1; }
+.ek-saeule text { fill: var(--ink); text-anchor: middle; font-weight: 700; }
+.ek-zahl, .ek-buchstabe { font-size: 18px; }
+.ek-frage { font-size: 30px; }
+.ek-saeule.stellbar { cursor: ns-resize; touch-action: none; outline: none; }
+.ek-griff { fill: var(--ink); }
+.ek-saeule.gewaehlt .ek-feld, .ek-saeule:focus-visible .ek-feld { stroke: var(--focus); stroke-width: 4; }
+/* feste Höhe: sonst springt das Diagramm unter dem Finger, sobald der Text zwei Zeilen braucht */
+.ek-fein { flex: none; height: 52px; line-height: 1.25; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 4px; }
+.ek-fein span { min-width: 0; text-align: center; font-size: .95rem; }
+.ek-rund { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; touch-action: manipulation; }
+.ek-rund:disabled { opacity: .45; cursor: default; }
+.ek-legende { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; margin: 4px 0 0 !important; font-size: .9rem; }
+.ek-legende b { display: inline-block; min-width: 1.5em; text-align: center; border: 2px solid; border-radius: 5px; color: #14202b; line-height: 1.25; }
+.sim-labor[data-anzeige-braucht] .labor-anzeige > .sim-panel.ek { grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr); }
+.sim-labor[data-anzeige-braucht] .labor-anzeige > .sim-panel.ek.nur-szene { grid-template-rows: minmax(0, 1fr); }
+.sim-labor[data-anzeige-braucht] .ek-buehne { min-height: 0; }
+.sim-labor[data-anzeige-braucht] .ek-reihe { min-height: 0; }
+.sim-panel.ek > .sp-karte { max-width: none; width: auto; }
+/* Szene und Konten gehören zusammen: keine Knöpfe zum Ausblenden, der Platz gehört dem Bild */
+.sim-labor[data-sim="energiekonten"] .sim-karten-wahl { display: none; }
+/* iPad hochkant: Szene und Säulen nebeneinander; mit mehreren eigenen Diagrammen bekommen die Säulen mehr Breite, damit sie sich gut ziehen lassen */
+@media (max-aspect-ratio: 1/1) and (min-width: 700px) {
+  .sim-labor[data-anzeige-braucht] .labor-anzeige > .sim-panel.ek:not(.nur-szene) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .sim-labor[data-anzeige-braucht] .labor-anzeige > .sim-panel.ek.viele { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
+  .viele .ek-reihe { gap: 6px; }
+  .viele .ek-saeulen { padding: 2px 0; }
+  .viele .ek-saeulen figcaption { white-space: normal; text-align: center; }
+  .ek-zeit { flex-direction: column; align-items: stretch; gap: 0; }
+  .ek-zeit span { text-align: center; }
+  .ek-saeulen figcaption { font-size: .85rem; }
+  .ek-fein span { font-size: .9rem; }
+  .ek-knopf { flex-direction: column; gap: 1px; font-size: .75rem; letter-spacing: -.02em; min-width: 64px; min-height: 48px; padding: 2px 3px; }
+  .ek-leiste { gap: 4px; flex-wrap: wrap; }
+}
+/* Handy: Knöpfe nur mit Symbol, die Säulen bekommen die Höhe */
+@media (max-width: 699px) {
+  .sim-labor[data-sim="energiekonten"] .labor-anzeige.allein { padding: 58px 6px 6px; }
+  .sim-labor[data-anzeige-braucht] .labor-anzeige > .sim-panel.ek { gap: 6px; }
+  .sim-labor[data-anzeige-braucht] .labor-anzeige > .sim-panel.ek > .sp-karte { padding: 5px 6px; }
+  .sim-labor[data-anzeige-braucht] .ek-buehne { min-height: 116px; }
+  .sim-labor[data-anzeige-braucht] .ek-reihe { min-height: 160px; gap: 6px; }
+  .sim-labor[data-anzeige-braucht] .labor-anzeige > .sim-panel.ek:not(.nur-szene) { flex: 1 0 auto; grid-template-rows: auto auto; }
+  .ek-knopf span { display: none; }
+  .ek-leiste { gap: 4px; }
+  .ek-zeit { gap: 8px; }
+  .ek-zeit input { height: 34px; }
+  .ek-zeit span { min-width: 8.5em; font-size: .85rem; }
+  .ek-saeulen figcaption, .ek-fuss, .ek-fein span { font-size: .82rem; }
+  .ek-fein ~ .ek-legende { display: none; }
+}

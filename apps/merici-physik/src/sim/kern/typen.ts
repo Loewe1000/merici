@@ -53,6 +53,8 @@ export interface SpaltenDef {
   einheit: string;
   faktor: number;
   stellen: number;
+  /** Name statt Zahl in der Tabelle, wenn die Werte Dinge bezeichnen (Stelle A, B, C) */
+  text?: (wert: number) => string;
   /** „auto“ (Standard): „Messwert übernehmen“ trägt den Wert ein. „ablesen“: Die Zeile entsteht ohne diese Spalte, das Kind liest den Wert an der Skala ab und trägt ihn ein (kern/ablese.ts, `pruefeAblesung`) */
   modus?: "auto" | "ablesen";
   /** nur bei modus „ablesen“: Art der Größe für die Rückmeldung bei falscher Ablesung (Standard „laenge“): „radius“ erkennt den Durchmesser, „zaehler“ ein Zählergebnis (k) */

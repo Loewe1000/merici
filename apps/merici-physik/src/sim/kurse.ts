@@ -6,6 +6,7 @@
 // Daten ohne Grafik: Das Register zieht weder three.js noch React nach, es läuft auch im Selbsttest (Node).
 import { bookGradeOf } from "@schule/kern/src/shared/grades";
 import { istErklaer, type KursDef, type KursKapitel, type KursLevel, type KursSchritt } from "./kern/kurs";
+import * as energiekonten from "./energiekonten/kurs";
 import * as fadenstrahl from "./fadenstrahl/kurs";
 import * as ablenkroehre from "./ablenkroehre/kurs";
 import * as wienfilter from "./wienfilter/kurs";
@@ -77,10 +78,12 @@ function kurs(id: string, sim: string, titel: string, modul: object, ordnung: { 
 }
 
 // Reihenfolge = Reihenfolge im Unterricht und in den Kurslisten: nach Jahrgang, darin nach Themengebiet. Ids bleiben (Fortschritt, Freigaben).
+const ENERGIE = "Energie";
 const BEWEGUNG = "Bewegung und Kraft", SCHALL = "Schall", EFELD = "Elektrisches Feld", MAGNET = "Magnetfeld und Induktion";
 const SCHWINGUNG = "Schwingungen", WELLE = "Wellen", QUANTEN = "Quantenobjekte", ATOM = "Atom und Kern";
 
 export const KURSE: KursEintrag[] = [
+  kurs("energiekonten", "energiekonten", "Energiekonten", energiekonten, { jahrgang: 7, gebiet: ENERGIE, thema: "phy7-energie" }),
   kurs("fahrbahn", "fahrbahn", "Fahrbahn: Bewegungen", fahrbahn, { jahrgang: 11, gebiet: BEWEGUNG, thema: "phy11-1" }),
   kurs("fahrbahnkraft", "fahrbahn", "Fahrbahn: Kraft und Energie", { KURS: fahrbahn.KURS_KRAFT }, { jahrgang: 11, gebiet: BEWEGUNG, thema: "phy11-2" }),
   kurs("fall", "fall", "Fall und Wurf", fall, { jahrgang: 11, gebiet: BEWEGUNG, thema: "phy11-1" }),
