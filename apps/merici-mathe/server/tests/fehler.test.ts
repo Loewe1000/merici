@@ -85,7 +85,7 @@ test("Fehler-Auswertung: nur Admins (403 für Lehrkräfte und Kinder, 401 ohne A
   assert.equal((await w.req("s1", "GET", "/api/admin/errors")).status, 403);
   assert.equal((await w.req(null, "GET", "/api/admin/errors")).status, 401);
   assert.equal((await w.req("admin", "GET", "/api/admin/errors")).status, 200);
-  assert.equal(get<{ value: string }>(w.db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "49");
+  assert.equal(get<{ value: string }>(w.db, "SELECT value FROM meta WHERE key = 'schema_version'")!.value, "50");
 });
 
 test("Fehler-Auswertung: gruppiert gleiche Eingaben, erkennt „nicht abgefangen“, auch in alten Protokollen ohne codes", async () => {
@@ -198,13 +198,13 @@ test("MCP fehler_auswerten: nur für Admins, anonym", async () => {
   };
   const teacher = await connect(await tokenFor("teacher"));
   const teacherTools = (await teacher.listTools()).tools.map((t) => t.name);
-  assert.equal(teacherTools.length, 51); // + 9 challenge_*/duell_*, ferien_lesen, kapitel_im_blick_setzen, klasse_aktivitaet (7506a7d0); + 6 ordner_*/in_ordner_legen (910209f3)
+  assert.equal(teacherTools.length, 53); // + 9 challenge_*/duell_*, ferien_lesen, kapitel_im_blick_setzen, klasse_aktivitaet (7506a7d0); + 6 ordner_*/in_ordner_legen (910209f3)
   assert.ok(!teacherTools.includes("fehler_auswerten"));
   await teacher.close();
 
   const admin = await connect(await tokenFor("admin"));
   const tools = (await admin.listTools()).tools.map((t) => t.name);
-  assert.equal(tools.length, 82); // Lehrkraft (51) + 31 nur für Admins: fehler_auswerten; textkorrekturen_lesen, textkorrektur_setzen, textkorrektur_loeschen; 16 werkstatt_* (inkl. Bilder, KI-Verbrauch, Meldungen); rollen_auflisten, rolle_setzen; pruefrechte_auflisten, pruefrecht_setzen, pruefstatus, pruefung_setzen; rueckmeldungen_lesen, rueckmeldung_bearbeiten, rueckmeldung_anhang; entwuerfe_auflisten, veroeffentlichen
+  assert.equal(tools.length, 84); // Lehrkraft (53) + 31 nur für Admins: fehler_auswerten; textkorrekturen_lesen, textkorrektur_setzen, textkorrektur_loeschen; 16 werkstatt_* (inkl. Bilder, KI-Verbrauch, Meldungen); rollen_auflisten, rolle_setzen; pruefrechte_auflisten, pruefrecht_setzen, pruefstatus, pruefung_setzen; rueckmeldungen_lesen, rueckmeldung_bearbeiten, rueckmeldung_anhang; entwuerfe_auflisten, veroeffentlichen
   assert.ok(tools.includes("fehler_auswerten"));
   const result = await admin.callTool({ name: "fehler_auswerten", arguments: { nur_nicht_abgefangen: true } }) as { isError?: boolean; content: { text: string }[] };
   assert.ok(!result.isError);

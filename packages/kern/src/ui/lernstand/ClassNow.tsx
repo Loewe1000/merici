@@ -90,7 +90,7 @@ export function ClassNow({ ls, classId, data, questions, loading = false, preset
       entries={entries}
       loading={questions === null || loading}
       range={{ value: preset === "frei" ? "jahr" : preset, onChange: onPreset, yearFrom: ls.range.preset === "jahr" ? ls.range.from : undefined }}
-      info={<InfoTip title="Jetzt wichtig" text={["Was in dieser Klasse jetzt Aufmerksamkeit braucht.", `Häufige Fehler: gewählter Zeitraum.${courses ? " „Hängt“ im Kurs: nicht geschafft, viele Abgaben oder Tipp 3, letzte Abgabe höchstens 14 Tage her." : ""}`]} />}
+      info={<InfoTip title="Jetzt wichtig" text={["Was in dieser Klasse jetzt Aufmerksamkeit braucht.", `Häufige Fehler: gewählter Zeitraum.${courses ? " „Hängt“ im Kurs: nicht geschafft, viele Abgaben oder alle Tipps benutzt, letzte Abgabe höchstens 14 Tage her." : ""}`]} />}
       empty="Gerade nichts Dringendes: keine fällige Hausaufgabe, alle üben."
     />
   );

@@ -58,6 +58,9 @@ import { profil } from "@schule/kern/src/shared/profil";
 import { spielZuBlock } from "@schule/kern/src/spiele";
 import { SpielBereich } from "@schule/kern/src/ui/spiele/SpielBereich";
 import "../spiele/ui";
+import { KapitelKurse, KursStartKarte } from "@schule/kurse/src/ui/kinderkurs/Einstieg";
+import { openCourseHomework, StudentCourseHomework, useCourseHomework } from "@schule/kurse/src/ui/teacher-course/StudentCourseHomework";
+import { KURSE } from "../kurse/kurse";
 import { ChallengeMark } from "@schule/kern/src/ui/challenge/ChallengeMark";
 
 export type Role = "student" | "teacher";
@@ -314,7 +317,10 @@ export function StudentHome({ user, assignments, groups, progress, summary, shee
   // Karten (Tests, Challenges, Duelle), Wochenziel und Hausaufgaben erscheinen zusammen: bis alles da ist, graue Flächen an den Endplätzen
   // (kein Nachrücken von Karten); ein hängender Abruf hält die Seite höchstens 3 Sekunden auf
   const cardsSettled = useHomeCardsSettled(preview ? undefined : user.id, !preview);
-  const ready = useGate(!loading && settled && cardsSettled, 3000) || !!error;
+  /** Level-Hausaufgaben aus den Kursen hängen am angemeldeten Konto; in der Vorschau leer */
+  const courseList = useCourseHomework(!preview);
+  const courseOpen = (courseList ?? []).filter((item) => item.state !== "ontime" && item.state !== "late");
+  const ready = useGate(!loading && settled && cardsSettled && courseList !== null, 3000) || !!error;
   // Pläne, deren Übungen alle zurückgezogen wurden, blenden wir aus (sonst „Üben“ in eine Sackgasse) – solange der
   // frische Werkstatt-Stand aussteht, bleiben sie stehen
   const pendingWorkshop = useWorkshopPending();
@@ -385,6 +391,14 @@ export function StudentHome({ user, assignments, groups, progress, summary, shee
     const action = entry.overview ? "Ansehen" : entry.action ? ("resume" in entry.action ? "Weiter" : entry.action.label) : undefined;
     return target ? [{ key: entry.key, title: entry.title, sub: entry.sub, href: target, due: entry.due, dueText: entry.due ? dueLabel(entry.due) : undefined, progress: entry.progress, action, kind: entry.icon === BookOpen ? "chapter" as const : entry.icon === ListOrdered ? "series" as const : entry.icon === Repeat ? "started" as const : "plan" as const }] : [];
   });
+  const hwItems = [
+    ...tileItems(homeworkEntries),
+    ...courseOpen.map((item): OverviewTileItem => ({
+      key: "kurs-" + item.id, title: item.title, sub: `${item.solved} von ${item.total} Level geschafft`,
+      href: item.nextTaskId ? href.kursLevel(item.nextTaskId) : href.homework(), due: item.dueDate, dueText: item.dueDate ? dueLabel(item.dueDate) : undefined,
+      action: !item.nextTaskId ? "Ansehen" : item.solved ? "Weiter" : "Üben",
+    })),
+  ].sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999"));
   const freeItems: OverviewTileItem[] = started.length
     ? tileItems([startedEntry(started[0])])
     : [
@@ -397,7 +411,7 @@ export function StudentHome({ user, assignments, groups, progress, summary, shee
         error={fehler}
         due={due}
         tiles={[
-          { id: "hw", title: "Hausaufgaben", icon: <ClipboardCheck size={18} aria-hidden="true" />, tone: "coral", href: href.homework(), count: open.length, items: tileItems(homeworkEntries), empty: "Keine Hausaufgabe offen.", emptyHrefLabel: "Erledigte ansehen" },
+          { id: "hw", title: "Hausaufgaben", icon: <ClipboardCheck size={18} aria-hidden="true" />, tone: "coral", href: href.homework(), count: open.length + courseOpen.length, items: hwItems, empty: "Keine Hausaufgabe offen.", emptyHrefLabel: "Erledigte ansehen" },
           { id: "practice", title: "Von deiner Lehrkraft", icon: <ListChecks size={18} aria-hidden="true" />, tone: "green", href: href.toPractice(), count: practiceEntries.length, items: tileItems(practiceEntries), empty: "Gerade ist nichts freigegeben." },
           { id: "free", title: "Frei üben", icon: <BookOpen size={18} aria-hidden="true" />, tone: "green", href: href.freePractice(), items: freeItems },
           ...(preview ? [] : [probeTile(ownTests.tests, <FileCheck size={18} aria-hidden="true" />)]),
@@ -406,6 +420,8 @@ export function StudentHome({ user, assignments, groups, progress, summary, shee
         <ExamCards cards={preview?.cards.exams} readOnly={!!preview} />
         <KidTeamCards cards={preview?.cards.challenges} readOnly={!!preview} />
         <KidDuelCards cards={preview?.cards.duels} />
+        {/* Kurse hängen am angemeldeten Konto; in der Vorschau (Lehrkraft) bleiben sie weg */}
+        {!preview && <KursStartKarte kurse={KURSE} jahrgaenge={user.grades ?? []} />}
       </StudentTiles>
   );
 }
@@ -456,16 +472,18 @@ export function StudentHomeworkPage({ user, assignments, groups, progress, error
   const open = todos.filter((todo) => !todo.item.done).sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999"));
   const done = todos.filter((todo) => todo.item.done);
   const loading = (assignments === null || groups === null) && !error;
+  const courseOpen = openCourseHomework(useCourseHomework(!preview)).count;
   return (
     <StudentPage title="Hausaufgaben" backHref={href.home()}>
       {error && <ErrorBox message={error} onRetry={onRetry} />}
       {loading && <Loading />}
-      {!loading && open.length === 0 && <p className="kid-note muted">Keine Hausaufgabe offen.</p>}
+      {!loading && open.length === 0 && courseOpen === 0 && <p className="kid-note muted">Keine Hausaufgabe offen.</p>}
       <div className="assignment-list" style={{ display: "grid", gap: 12 }}>
         {open.map((todo) => todo.kind === "single"
           ? <AssignmentCard key={todo.item.id} assignment={todo.item} progress={progress} main={false} paused={paused.get("hw:" + todo.item.id)} />
           : <GroupCard key={todo.item.id} group={todo.item} progress={progress} main={false} paused={paused} />)}
       </div>
+      {!preview && <StudentCourseHomework />}
       {done.length > 0 && (
         <section className="section">
           <h2 className="kid-h2">Erledigt</h2>
@@ -982,6 +1000,7 @@ export function ChapterPage({ chapterId, role, progress, summary }: { chapterId:
         ))}
       </div>
       {hidden > 0 && role === "student" && <p className="muted small-print">Weitere Abschnitte kommen noch.</p>}
+      <KapitelKurse kurse={KURSE} kapitelId={chapter.id} freigeben={role === "teacher" ? href.teacherCourses() : undefined} />
       {role === "teacher" && (
         <div className="suggest-line">
           <SuggestButton className="link-button muted" label="Fehlt ein Aufgabentyp? Vorschlagen" preset={{ grade: books.find((book) => book.chapters.some((item) => item.id === chapter.id))?.grade ?? null, chapterId: chapter.id }} />

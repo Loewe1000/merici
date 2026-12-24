@@ -89,6 +89,8 @@ export const config = {
   demoMode: bool("DEMO_MODE", !isProduction && !ssoEnabled),
   /** DEMO_MODE ausdrücklich gesetzt (sonst schaltet ein Anbieter aus der Verwaltung die Demo-Anmeldung ab) */
   demoModeExplicit: str("DEMO_MODE") !== undefined,
+  /** Kurse: Kinder sehen nur, was ihre Lehrkraft freigegeben hat (course_releases). „An“ öffnet alles; überschreibbar in app_settings („courses_open_by_default“). */
+  coursesOpenByDefault: bool("COURSES_OPEN_BY_DEFAULT", false),
   sso: {
     enabled: ssoEnabled,
     iservUrl,
