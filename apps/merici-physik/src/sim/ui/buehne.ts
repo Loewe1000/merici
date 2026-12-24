@@ -340,7 +340,10 @@ export function baueBuehne(host: HTMLElement, opts: BuehneOpts): Buehne {
     const fk = Math.min(1, cur.dist / bezug);
     const an = schilderAn();
     const vorher = schilder.map((o) => ({ v: o.visible, x: o.scale.x, y: o.scale.y, z: o.scale.z, cy: (o as Sprite).center.y }));
+    const hell = scene.background === grund && 0.2126 * grund.r + 0.7152 * grund.g + 0.0722 * grund.b > 0.4 ? 1 : 0;
     for (const o of schilder) {
+      const i = o.userData.schild as SchildInfo;
+      if (i.hell) i.hell.value = hell;
       if (fk < 1) o.scale.set(o.scale.x * fk, o.scale.y * fk, o.scale.z);
       // „Beschriftung aus“ blendet alle Schilder aus, auch Messhilfen (cm-Marken): wer misst, schaltet sie wieder ein
       if (!an) o.visible = false;

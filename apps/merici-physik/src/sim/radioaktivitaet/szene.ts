@@ -17,7 +17,7 @@ const X_QUELLE = -0.17;
 const POSEN: Record<number, Record<string, Pose>> = {
   0: { aufbau: { az: 4, el: 24, dist: 0.8, ziel: [-0.01, 0.06, 0], schmal: 1.1, schmalQuer: 1.05 }, messblick: { az: 0, el: 34, dist: 0.5, ziel: [-0.09, 0.08, 0], schmal: 1.1 } },
   1: { aufbau: { az: 8, el: 46, dist: 0.68, ziel: [-0.02, 0.05, 0], schmal: 1.15, schmalQuer: 1.05 }, messblick: { az: 0, el: 82, dist: 0.5, ziel: [-0.02, 0.05, 0.01], schmal: 1.1 } },
-  2: { aufbau: { az: 14, el: 22, dist: 0.68, ziel: [0.02, 0.09, 0], schmal: 1.1 }, messblick: { az: 0, el: 12, dist: 0.45, ziel: [-0.03, 0.1, 0], schmal: 1.1 } },
+  2: { aufbau: { az: 14, el: 22, dist: 0.68, ziel: [0.02, 0.09, 0], schmal: 1.1 }, messblick: { az: 0, el: 16, dist: 0.54, ziel: [0.075, 0.08, 0], schmal: 1.1 } },
   3: { aufbau: { az: 10, el: 30, dist: 0.7, ziel: [0.02, 0.06, 0], schmal: 1.1 }, messblick: { az: 0, el: 62, dist: 0.42, ziel: [-0.08, 0.06, 0], schmal: 1.1 } },
 };
 

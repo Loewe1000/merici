@@ -27,6 +27,32 @@ export interface SchildInfo {
   wort?: boolean;
   /** Platte hinter einem Wort-Schild: Sie wächst und rückt mit diesem mit */
   zu?: Sprite;
+  /** 1 auf hellem Grund (Schema): Schrift dunkel mit hellem Saum. Setzt die Bühne je Bild */
+  hell?: { value: number };
+}
+
+/** Tönt die Leinwand (Schrift weiß, Saum schwarz) je nach Grund: dunkler Grund wie gemalt, heller Grund dunkle Schrift mit weißem Saum */
+function toeneNachGrund(mat: SpriteMaterial): { value: number } {
+  const hell = { value: 0 };
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uHell = hell;
+    sh.fragmentShader = `uniform float uHell;\n${sh.fragmentShader}`.replace("#include <map_fragment>", `
+      vec4 blatt = texture2D(map, vMapUv);
+      // helle Schriftfarben werden dunkel, farbige (Kräfte, Felder) behalten ihre Farbe
+      float blass = smoothstep(0.35, 0.6, min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)));
+      vec3 schrift = mix(diffuseColor.rgb, vec3(0.012, 0.02, 0.035), blass * uHell);
+      diffuseColor.rgb = mix(vec3(uHell), schrift, blatt.r);
+      float saum = blatt.a;
+      if (uHell > 0.5) {
+        // heller Saum breiter als der dunkle: vor dunklen Geräten bleibt die dunkle Schrift lesbar
+        vec2 px = 7.0 / vec2(textureSize(map, 0));
+        for (int i = 0; i < 12; i++) { float w = float(i) * 0.5236; saum = max(saum, texture2D(map, vMapUv + px * vec2(cos(w), sin(w))).a); }
+        saum = min(1.0, saum * 1.5);
+      }
+      diffuseColor.a *= saum;`);
+  };
+  mat.customProgramCacheKey = () => "schild-grund";
+  return hell;
 }
 
 /** Ein Sprite (Platte hinter einem Schild, Hinweiskasten) zum Schild machen, damit es mit dem Schalter ausgeblendet wird */
@@ -76,6 +102,7 @@ export function beschriftung(teile: readonly TextTeil[], hoehe: number, opt: { m
   s.scale.set((h * c.width) / c.height, h, 1);
   s.renderOrder = 10;
   alsSchild(s, !!opt.mess);
+  s.userData.schild.hell = toeneNachGrund(mat);
   // Messskalen (dicht gesetzte Zahlen) und einzelne Formelzeichen bleiben, wie die Szene sie setzt
   if (!opt.mess && teile.reduce((n, t) => n + t.text.length, 0) >= 3) s.userData.schild.wort = true;
   return s;

@@ -3,7 +3,7 @@
 // Schema (setModus): Feldsymbole, Feld- und Kraftpfeile.
 import {
   AdditiveBlending, BoxGeometry, CanvasTexture, ConeGeometry, CylinderGeometry, DoubleSide, Group, LinearFilter, Mesh, MeshBasicMaterial,
-  MeshStandardMaterial, Object3D, PlaneGeometry, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, Texture, Vector3,
+  MeshStandardMaterial, Object3D, PlaneGeometry, SphereGeometry, Sprite, SRGBColorSpace, Vector3,
 } from "three";
 import type { SimZustand } from "../kern/typen";
 import { baueBuehne, type Pose } from "../ui/buehne";
@@ -104,25 +104,9 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const quader = (b: number, h: number, t: number) => merke(new BoxGeometry(b, h, t));
   /** nur Realansicht */
   const deko: Object3D[] = [];
-  // Schilder: weiß mit dunklem Saum. Im hellen Schema der Röhre umgekehrt; das Spektrometer bleibt weiß (dunkle Kammerwand, userData.dunklerGrund)
-  const schilder: { mat: SpriteMaterial; real: Texture; schema: Texture }[] = [];
-  const umkehrbar = (s: Sprite) => {
-    const real = merke(s.material.map!);
-    const alt = real.image as HTMLCanvasElement;
-    const schema = merke(textur(alt.width, alt.height, (g) => {
-      g.drawImage(alt, 0, 0);
-      const bild = g.getImageData(0, 0, alt.width, alt.height), p = bild.data;
-      for (let i = 0; i < p.length; i += 4) {
-        p[i] = 255 - p[i]!; p[i + 1] = 255 - p[i + 1]!; p[i + 2] = 255 - p[i + 2]!;
-        p[i + 3] = Math.min(255, p[i + 3]! * 1.4);
-      }
-      g.putImageData(bild, 0, 0);
-    }));
-    schilder.push({ mat: s.material, real, schema });
-  };
   const schild = (text: string, hoehe: number, pos: [number, number, number], in_: Group): Sprite => {
     const s = beschriftung([{ text }], hoehe);
-    if (!in_.userData.dunklerGrund) umkehrbar(s);
+    if (in_.userData.dunklerGrund) delete s.userData.schild.hell; // Kammerwand bleibt auch im Schema dunkel
     s.position.set(...pos);
     in_.add(s);
     return s;
@@ -131,7 +115,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   /** Schild einer Kraft: F mit tiefgestelltem Index */
   const kraft = (index: string, hoehe: number, pos: [number, number, number], in_: Group): Sprite => {
     const s = beschriftung([{ text: "F", kursiv: true }, { text: index, tief: true }], hoehe);
-    if (!in_.userData.dunklerGrund) umkehrbar(s);
+    if (in_.userData.dunklerGrund) delete s.userData.schild.hell; // Kammerwand bleibt auch im Schema dunkel
     s.position.set(...pos);
     in_.add(s);
     return s;
@@ -390,7 +374,6 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     spek.visible = spektro;
     const schema = modus === "schema";
     B.hintergrund(GRUND[modus]);
-    for (const x of schilder) x.mat.map = schema ? x.schema : x.real;
     lab.setSchema(schema);
     lab.kulisse.position.y = TISCH[spektro ? 1 : 0]!;
     for (const d of deko) d.visible = !schema;
