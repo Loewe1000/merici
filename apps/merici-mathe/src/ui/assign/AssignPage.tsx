@@ -12,7 +12,7 @@ import { useEntwurfVersion } from "@schule/kern/src/ui/entwurf";
 import { SpielVorschau } from "@schule/kern/src/ui/spiele/SpielVorschau";
 import "../../spiele/ui";
 import { spielZuBlock } from "@schule/kern/src/spiele";
-import { Check, ChevronDown, ChevronRight, ClipboardCheck, FileText, Gamepad2, GraduationCap, ListChecks, ListOrdered, Minus, Search, Send, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, ClipboardCheck, FileText, Gamepad2, ListChecks, ListOrdered, Minus, Search, Send, X } from "lucide-react";
 import { EMPTY_BOOK, isWorkshopBlock, isGameBlock, getBlockDef, locateBlock, type Book, type Chapter, type Section, type Task } from "../../content";
 import type { ClassCatalogStatus, ClassInfo, OwnUsage } from "../../shared/api-types";
 import { ErrorBox, formatClassName, Loading } from "@schule/kern/src/ui/common";
@@ -22,7 +22,7 @@ import { useEntryState } from "@schule/kern/src/ui/returnTo";
 import { exampleTask, TaskSnippet, useSeen } from "../TaskSnippet";
 import { TryButton, TryoutDialog } from "../Tryout";
 import { openSeriesWith } from "../editor/SeriesEditor";
-import { Crumbs, FreeTag, HomeworkTag, PageHead, Pop, Tabs } from "@schule/kern/src/ui/layout";
+import { Crumbs, FreeTag, HomeworkTag, PageHead, Pop } from "@schule/kern/src/ui/layout";
 import { GradePicker } from "@schule/kern/src/ui/assign/GradePicker";
 import { OtherGrades } from "@schule/kern/src/ui/assign/OtherGrades";
 import { bookGradeOf, gradeLabel } from "@schule/kern/src/shared/grades";
@@ -39,6 +39,9 @@ import { assignService, shortDue } from "@schule/kern/src/ui/assign/service";
 import { assignableClasses, useDistribute } from "@schule/kern/src/ui/assign/useDistribute";
 import { RichText } from "../content/richText";
 import { PlanList, SeriesList, TestList } from "./OwnLists";
+import { AssignTabs } from "./AssignTabs";
+import { KapitelKurse } from "@schule/kurse/src/ui/kinderkurs/Einstieg";
+import { KURSE } from "../../kurse/kurse";
 import { useClassFocus } from "@schule/kern/src/ui/assign/useClassFocus";
 import { AddToPlanDialog } from "@schule/kern/src/ui/assign/AddToPlanDialog";
 import { profil } from "@schule/kern/src/shared/profil";
@@ -489,6 +492,7 @@ export function AssignPage({ tab, classes, classesError, routeClassId, onRetryCl
             <div className="bc-sections">
               {chapter.sections.map((section) => sectionBlock(section, readySectionIds(section), section.id, openSections.has(section.id), (open) => setOpen([section.id], open)))}
             </div>
+            <KapitelKurse kurse={KURSE} kapitelId={chapter.id} freigeben={href.teacherCourses(presetClass?.id)} />
           </div>
         </section>
       </>
@@ -564,16 +568,7 @@ export function AssignPage({ tab, classes, classesError, routeClassId, onRetryCl
         actions={presetControl || undefined}
         help={tab === "series" ? { id: "serie", label: "Tour: Aufgabenserie erstellen" } : tab === "plans" ? { id: "trainingsplan", label: "Tour: Trainingsplan erstellen" } : { id: "hausaufgaben", label: "Tour: Hausaufgabe verteilen" }}
         tabs={(
-          <Tabs
-            label="Was verteilen"
-            current={tab}
-            items={[
-              { id: "board", label: "Kapitel & Übungen", short: "Kapitel", icon: <GraduationCap size={18} aria-hidden="true" />, href: href.teacherAssign(preset) },
-              { id: "series", label: "Aufgabenserien", short: "Serien", icon: <ListOrdered size={18} aria-hidden="true" />, href: href.teacherWorksheets(preset) },
-              { id: "tests", label: "Tests", icon: <ClipboardCheck size={18} aria-hidden="true" />, href: href.teacherTests(preset) },
-              { id: "plans", label: "Trainingspläne", short: "Pläne", icon: <ListChecks size={18} aria-hidden="true" />, href: href.teacherSheets(preset) },
-            ]}
-          />
+          <AssignTabs current={tab} preset={preset} />
         )}
       />
       {statusError && <p className="muted small-print">{statusError} <button type="button" className="link-button small" onClick={() => void loadStatus()}>Nochmal</button></p>}

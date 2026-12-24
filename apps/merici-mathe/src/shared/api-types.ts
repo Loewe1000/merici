@@ -6,6 +6,7 @@ import type { BlockState, ItemResult, Outcome, RoundMistake } from "../content/p
 import type { GapInput, Level, Task } from "../content/types";
 import type { LsStatus } from "./lernstand";
 import type { RecentItem } from "@schule/kern/src/shared/goal";
+import type { CourseStuckKid } from "@schule/kurse/src/shared/course-teacher";
 import type { ExamSettings } from "./exam-types";
 import type { CheckLog, ExampleLog, StepLog } from "@schule/luecken/src/shared/logs";
 import type { CalcMethodPrefs, CalcOp } from "@schule/luecken/src/content/methods";
@@ -1246,13 +1247,16 @@ export interface DashboardActivity {
   studentName: string;
   classId: string;
   className: string;
-  kind: AssignmentKind;
+  /** `level` = Abgabe eines Kurs-Levels (taskId, levelStatus); score 100 = gelöst, 0 = nicht */
+  kind: AssignmentKind | "level";
   title: string;
   blockId: string | null;
   worksheetId: string | null;
   score: number;
   tasks: number;
   assignmentId: string | null;
+  taskId?: string;
+  levelStatus?: "success" | "fail" | "error";
 }
 
 /**
@@ -1364,6 +1368,9 @@ export interface TeacherDashboard {
   attention: DashboardAttention[];
   /** echte Zahl der Kinder, die Aufmerksamkeit brauchen (die Liste ist gekürzt) */
   attentionTotal: number;
+  /** Kinder, die in einem Kurs-Level hängen (Regel: packages/kurse/src/shared/course-stand.ts), jüngste zuerst; fehlt = keine */
+  courseStuck?: CourseStuckKid[];
+  courseStuckTotal?: number;
   /** offene Hausaufgaben, die zurückgezogen sind (die Kinder sehen sie nicht; stehen nicht in `assignments`/`groups`); fehlt = keine */
   withdrawnAssignments?: number;
   /** davon die ersten (höchstens 5) mit Titel und Klasse – für den Hinweis mit Link */
@@ -1371,7 +1378,7 @@ export interface TeacherDashboard {
 }
 
 /** Klassenseite (Reiter „Lernstand“): dieselben Hinweise wie auf der Startseite, nur für diese Klasse */
-export type ClassHighlights = Pick<TeacherDashboard, "mostActive" | "attention" | "attentionTotal">;
+export type ClassHighlights = Pick<TeacherDashboard, "mostActive" | "attention" | "attentionTotal" | "courseStuck">;
 
 /*
  * HTTP-API (alles JSON, Session per HttpOnly-Cookie):

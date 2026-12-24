@@ -47,6 +47,9 @@ import { AdminPage } from "./ui/TeacherReports";
 import { QuestionsRedirect } from "@schule/kern/src/ui/TeacherQuestions";
 import { classBackOf, Redirect } from "@schule/kern/src/ui/classBack";
 import { AssignPage } from "./ui/assign/AssignPage";
+import { TeacherCoursesPage } from "@schule/kurse/src/ui/teacher-course/TeacherCourses";
+import { KursNavLink } from "@schule/kurse/src/ui/kinderkurs/Einstieg";
+import { KURSE } from "./kurse/kurse";
 import { TalkSheetPage } from "@schule/kern/src/ui/lernstand/TalkSheet";
 import { syncPadLayoutFromUser } from "@schule/luecken/src/ui/padPrefs";
 import { syncMethodPrefsFromUser } from "@schule/luecken/src/ui/methodPrefs";
@@ -100,6 +103,7 @@ function applyUserNameGuard(user: User | null) {
 const WorkshopPage = lazy(() => import("@schule/luecken/src/ui/workshop/WorkshopPage").then((module) => ({ default: module.WorkshopPage })));
 const HandbuchPage = lazy(() => import("./ui/handbuch/HandbuchPage").then((module) => ({ default: module.HandbuchPage })));
 const TextFixesPage = lazy(() => import("@schule/luecken/src/ui/workshop/TextFixes").then((module) => ({ default: module.TextFixesPage })));
+const KurseMathe = lazy(() => import("./kurse/KurseMathe").then((module) => ({ default: module.KurseMathe })));
 const DevPreview = import.meta.env.DEV ? lazy(() => import("./ui/DevPreview").then((module) => ({ default: module.DevPreview }))) : null;
 
 const InputLab = import.meta.env.DEV ? lazy(() => import("@schule/luecken/src/ui/inputlab/InputLab").then((module) => ({ default: module.InputLab }))) : null;
@@ -187,6 +191,10 @@ export default function App() {
   }
   if (route.name === "dev" && DevPreview) {
     return <Suspense fallback={<Loading />}><DevPreview /></Suspense>;
+  }
+  // Kurse ohne Anmeldung (Gäste) für sich, der Fortschritt bleibt auf dem Gerät; angemeldet stehen sie in der App-Hülle mit Kopfleiste
+  if (route.name === "kurs" && user === null) {
+    return <Suspense fallback={<Loading />}><KurseMathe kurs={route.kurs} level={route.level} jahrgaenge={null} /></Suspense>;
   }
   // Öffentliche Übungsseite: ohne Anmeldung (und auch angemeldet wird dort nichts gespeichert)
   if (route.name === "sheet") {
@@ -516,15 +524,17 @@ function StudentApp({ user, route, onLogout }: { user: User; route: Route; onLog
   else if (route.name === "myProgress") content = <MyProgressPage user={user} view={route.view} dialog={route.dialog} exam={{ href: href.examPrep(), content: <ExamPrep user={user} choose={route.view === "arbeit" && !!route.choose} /> }} />;
   else if (route.name === "myFeedback") content = <MyFeedbackPage user={user} />;
   else if (route.name === "myKonto") content = <KontoSeite user={user} onLogout={onLogout} />;
+  else if (route.name === "kurs") content = <Suspense fallback={<Loading />}><KurseMathe kurs={route.kurs} level={route.level} jahrgaenge={user.grades ?? []} /></Suspense>;
   else content = <NotFound backHref={href.home()} />;
   return (
     <div className="shell student">
       <TopBar>
         {/* Start · Mein Fortschritt (KONZEPT 6) */}
         <nav className="kid-nav" aria-label="Bereiche">
-          <a className={"nav-link" + (route.name !== "myProgress" && route.name !== "myFeedback" && route.name !== "myKonto" && route.name !== "studentHomework" ? " active" : "")} href={href.home()} aria-current={route.name === "home" ? "page" : undefined}>Start</a>
+          <a className={"nav-link" + (route.name !== "myProgress" && route.name !== "myFeedback" && route.name !== "myKonto" && route.name !== "studentHomework" && route.name !== "kurs" ? " active" : "")} href={href.home()} aria-current={route.name === "home" ? "page" : undefined}>Start</a>
           <a className={"nav-link" + (route.name === "studentHomework" ? " active" : "")} href={href.homework()} aria-current={route.name === "studentHomework" ? "page" : undefined}>Hausaufgaben</a>
-          <a className={"nav-link" + (route.name === "myProgress" ? " active" : "")} href={href.myProgress()} aria-current={route.name === "myProgress" ? "page" : undefined}>Mein Fortschritt</a>
+          <a className={"nav-link" + (route.name === "myProgress" ? " active" : "")} href={href.myProgress()} aria-current={route.name === "myProgress" ? "page" : undefined}><span className="nav-long">Mein </span>Fortschritt</a>
+          <KursNavLink kurse={KURSE} jahrgaenge={user.grades ?? []} aktiv={route.name === "kurs"} />
         </nav>
         <KidMenu user={user} onLogout={onLogout} onTour={tour.start} />
       </TopBar>
@@ -652,7 +662,7 @@ function TeacherApp({ user, route, manualClasses, invitations, onLogout }: { use
       );
       break;
     case "teacherClass":
-      content = <ClassView key={route.classId} classId={route.classId} tab={route.tab} sub={route.sub} show={route.show} kapitel={route.kapitel} errorBlocks={route.blocks} chapterPage={route.chapter} toFocus={route.toFocus} lsOpen={route.open} kidFilter={route.studentId} classes={shownClasses} onClassChanged={updateClass} onClassRemoved={(id) => setClasses((classes ?? []).filter((entry) => entry.id !== id))} />;
+      content = <ClassView key={route.classId} classId={route.classId} tab={route.tab} sub={route.sub} world={route.world} show={route.show} kapitel={route.kapitel} errorBlocks={route.blocks} chapterPage={route.chapter} toFocus={route.toFocus} lsOpen={route.open} kidFilter={route.studentId} classes={shownClasses} onClassChanged={updateClass} onClassRemoved={(id) => setClasses((classes ?? []).filter((entry) => entry.id !== id))} />;
       break;
     case "teacherStudent":
       // Seite eines Kindes im Reiter Lernstand der Klasse (Unter-Reiter „Kinder“ bleibt sichtbar)
@@ -698,6 +708,12 @@ function TeacherApp({ user, route, manualClasses, invitations, onLogout }: { use
           onClassesChanged={() => void reload()}
         />
       );
+      break;
+    case "teacherCourses":
+      content = <TeacherCoursesPage classes={shownClasses} classesError={error} routeClassId={route.classId} onRetryClasses={() => void reload()} />;
+      break;
+    case "kurs":
+      content = <Suspense fallback={<Loading />}><KurseMathe kurs={route.kurs} level={route.level} lehrkraft /></Suspense>;
       break;
     case "teacherWorksheet":
       content = <SeriesEditor key={route.worksheetId} worksheetId={route.worksheetId} classes={shownClasses} back={route.back} />;

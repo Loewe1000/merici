@@ -1,0 +1,4 @@
+/* Das Spiel deckt die ganze Seite ab, auch Kopfleiste und Hinweise der App */
+.term-transporter { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 12px; background: var(--bg); overflow: hidden; overscroll-behavior: none; }
+.term-transporter-halle, .term-transporter-halle > div { position: absolute; inset: 0; }
+.term-transporter > :not(.term-transporter-halle) { z-index: 1; }

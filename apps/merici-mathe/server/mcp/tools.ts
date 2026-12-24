@@ -59,6 +59,7 @@ import { classDistributions, classStudentIds, distributionRuns, findDistribution
 import { profil } from "@schule/kern/src/shared/profil.ts";
 import { registerChallengeMcpTools } from "@schule/kern/server/challenge/challenge-mcp.ts";
 import { serverProfil } from "@schule/kern/server/profil.ts";
+import { registerCourseMcpTools } from "@schule/kurse/server/course-mcp.ts";
 
 export interface McpDeps {
   db: Db;
@@ -387,6 +388,9 @@ export function buildMcpServer(deps: McpDeps, auth: McpAuth): McpServer {
     const info = classInfoFor(db, classId, user);
     return { id: info.id, name: classNameShown(info.id, info.name) };
   };
+
+  // --- Kurse (Paket kurse): Stand und Freigaben, pseudonymisiert ---
+  registerCourseMcpTools({ tool, db, config: deps.config, user, classRef, pseudonyms: (classId, ids) => pseudonyms(deps.secret, classId, ids), levelArt: "Level der Kurse, je Kurs eine Welt", weltBeispiele: "term-transporter" });
 
   // --- Katalog ------------------------------------------------------------------------------------------------------
 

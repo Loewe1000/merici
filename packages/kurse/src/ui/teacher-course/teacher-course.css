@@ -327,3 +327,6 @@
 .tc-chapters-kopf .link-button { white-space: nowrap; flex: none; }
 
 .tc-labor { margin: var(--sp-2, .5rem) 0 0; }
+
+/* Rückmeldung nach dem Freigeben: Häkchen und Text beieinander */
+.notice.notice-ok[role="status"]:has(> svg) { justify-content: flex-start; }

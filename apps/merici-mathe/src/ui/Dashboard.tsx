@@ -3,7 +3,9 @@
 // „Nächste Termine“; rechts die Woche und „Zuletzt geübt“. Keine Ranglisten, keine Rundenpunkte, dieselben Wörter wie die Klassenseiten.
 import { BEGRIFF } from "@schule/kern/src/shared/begriffe";
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, Check, Flag, Users } from "lucide-react";
+import { CalendarDays, Check, CircleDot, Flag, Users } from "lucide-react";
+import { STUCK_RECENT_DAYS } from "@schule/kurse/src/shared/course-stand";
+import type { CourseStuckKid } from "@schule/kurse/src/shared/course-teacher";
 import type { ClassInfo, DashboardActivity, DashboardAssignment, DashboardGroup, LiveActivity, TeacherDashboard } from "../shared/api-types";
 import { problemWhy, type ProblemRef, type TeacherLernstandOverview } from "../shared/lernstand";
 import { InfoTip, PraiseButton, ProblemPopup } from "@schule/kern/src/ui/lernstand/LernstandTab";
@@ -30,7 +32,10 @@ import { useQuestionCounts } from "@schule/kern/src/ui/TeacherQuestions";
 import { lernstandApi } from "@schule/kern/src/ui/lernstand/api";
 import { KidBar } from "@schule/kern/src/ui/lernstand/Status";
 import { LiveDot, liveProgress, useLive } from "@schule/kern/src/ui/live";
+import { courseStuckEntry } from "@schule/kurse/src/ui/teacher-course/nowCourse";
+import { CourseCellDialog } from "@schule/kurse/src/ui/teacher-course/CourseCellDialog";
 import "@schule/kern/src/ui/dashboard-home.css";
+import "@schule/kurse/src/ui/teacher-course/class-course-panel.css";
 import { profil } from "@schule/kern/src/shared/profil";
 
 type HomeworkRow = { key: string; due: string | null; a: DashboardAssignment | null; g: DashboardGroup | null };
@@ -132,7 +137,7 @@ function groupRecent(list: readonly DashboardActivity[]): RecentRow[] {
   const rows: RecentRow[] = [];
   const open = new Map<string, RecentRow>(); // Person → ihre zuletzt (= neueste) begonnene Zeile
   for (const item of list) {
-    const key = item.studentId + ":" + (item.blockId ?? item.worksheetId ?? item.title);
+    const key = item.studentId + ":" + (item.kind === "level" ? "level:" + (item.taskId ?? item.title) : (item.blockId ?? item.worksheetId ?? item.title));
     const row = open.get(item.studentId);
     if (row && row.key === key && new Date(row.rounds[row.rounds.length - 1].at).getTime() - new Date(item.at).getTime() <= RECENT_GAP_MS) {
       row.rounds.push(item);
@@ -151,7 +156,8 @@ function groupRecent(list: readonly DashboardActivity[]): RecentRow[] {
 export function RecentPanel({ items, many, live, compact, kidFrom = { kind: "start" } }: { items: readonly DashboardActivity[]; many: boolean; /** „übt gerade“ (server/live.ts), oben */ live: LiveActivity | null; compact?: number;
   /** Herkunft für die Seite der Schüler:in: Start bzw. Klassen-Überblick */ kidFrom?: StudentFrom }) {
   const [shownState, setShown] = useEntryState("dash.recent", RECENT_FIRST);
-  const openRuns = (a: DashboardActivity) => setRuns({ classId: a.classId, studentId: a.studentId, name: a.studentName, title: a.title, blockId: a.blockId, worksheetId: a.worksheetId });
+  const [cell, setCell] = useState<DashboardActivity | null>(null);
+  const openRuns = (a: DashboardActivity) => a.kind === "level" && a.taskId ? setCell(a) : setRuns({ classId: a.classId, studentId: a.studentId, name: a.studentName, title: a.title, blockId: a.blockId, worksheetId: a.worksheetId });
   const [runs, setRuns] = useState<RunsTarget | null>(null);
   const rows = groupRecent(items);
   const running = (live?.students ?? []).filter((s) => s.state === "uebt").slice(0, compact ?? Infinity);
@@ -193,16 +199,20 @@ export function RecentPanel({ items, many, live, compact, kidFrom = { kind: "sta
                 {/* schmale rechte Spalte: Ring links, Name und Zeit in einer Zeile, Übung darunter (höchstens zwei Zeilen).
                     Name → Seite der Schüler:in, Übung (und Ring) → Protokoll dieser Runden */}
                 <div className="dash-row dash-rrow">
-                  <button type="button" className="dash-rbadge" aria-label={`Protokoll: ${last.studentName}, ${last.title}`} onClick={() => openRuns(last)}>
-                    <GradeBadge score={row.best} size={30} label={false} />
+                  <button type="button" className="dash-rbadge" aria-label={`${last.kind === "level" ? "Level ansehen" : "Protokoll"}: ${last.studentName}, ${last.title}`} onClick={() => openRuns(last)}>
+                    {last.kind === "level"
+                      ? <span className={"dash-lvl " + (row.rounds.some((r) => r.levelStatus === "success") ? "ok" : "")} aria-hidden="true">{row.rounds.some((r) => r.levelStatus === "success") ? <Check size={17} strokeWidth={3} /> : <CircleDot size={15} />}</span>
+                      : <GradeBadge score={row.best} size={30} label={false} />}
                   </button>
                   <span className="dash-rmain">
                     <span className="dash-rtop">
                       <a className="dash-rname" href={href.teacherStudent(last.classId, last.studentId, "kapitel", "alle", { from: kidFrom })}><strong>{shortOf(last)}</strong></a>
                       <span className="dash-rtime">{relative(last.at)}</span>
                     </span>
-                    <button type="button" className="dash-rtitle" onClick={() => openRuns(last)}>{last.title}</button>
-                    <span className="dash-rmeta">{many && <>{formatClassName(last.className)} · </>}{n > 1 ? `${n} Runden · ` : ""}{aufgaben(row.tasks)}</span>
+                    <button type="button" className="dash-rtitle" onClick={() => openRuns(last)}>{last.kind === "level" ? `Kurs · ${last.title}` : last.title}</button>
+                    <span className="dash-rmeta">{many && <>{formatClassName(last.className)} · </>}{last.kind === "level"
+                      ? `${row.rounds.some((r) => r.levelStatus === "success") ? "geschafft · " : ""}${n} ${n === 1 ? "Versuch" : "Versuche"}`
+                      : <>{n > 1 ? `${n} Runden · ` : ""}{aufgaben(row.tasks)}</>}</span>
                   </span>
                 </div>
               </li>
@@ -211,6 +221,7 @@ export function RecentPanel({ items, many, live, compact, kidFrom = { kind: "sta
         </ul>
       )}
       {runs && <RunsDialog runs={runs} onClose={() => setRuns(null)} />}
+      {cell?.taskId && <CourseCellDialog classId={cell.classId} studentId={cell.studentId} taskId={cell.taskId} onClose={() => setCell(null)} />}
     </Panel>
   );
 }
@@ -239,11 +250,12 @@ function lessonWords(day: string): string {
 /** „Jetzt wichtig“ über alle Klassen (Kern-Baustein): Fragen, fällige Hausaufgaben (±2 Tage, auch Pläne), häufige Fehler, Lange nicht geübt, Lob passt */
 function StartNow({ data, overview, questions, many, preset, onPreset }: { data: TeacherDashboard; overview: TeacherLernstandOverview | null; questions: ReturnType<typeof useQuestionCounts>; many: boolean; preset: RangePreset; onPreset: (value: RangePreset) => void }) {
   const [problem, setProblem] = useState<{ classId: string; ref: ProblemRef } | null>(null);
+  const [course, setCourse] = useState<CourseStuckKid | null>(null);
   // Kurznamen („Lea K.“) je Klasse eindeutig
   const short = useShortNamesFor((overview?.classes ?? []).flatMap((c) => [
     ...c.followUp.map((f) => ({ classId: c.classId, studentId: f.studentId, name: f.name })),
     ...c.praise.map((f) => ({ classId: c.classId, studentId: f.studentId, name: f.name })),
-  ]));
+  ]).concat((data.courseStuck ?? []).map((k) => ({ classId: k.classId, studentId: k.studentId, name: k.name }))));
   const entries: NowEntry[] = [];
   for (const row of homeworkRows(data)) {
     const item = (row.a ?? row.g)!;
@@ -265,6 +277,13 @@ function StartNow({ data, overview, questions, many, preset, onPreset }: { data:
       entries.push(praiseEntry({ classId: c.classId, className: c.name, names: c.praise, short: (n) => short({ classId: c.classId, studentId: n.studentId, name: n.name }), href: href.lernstandKids(c.classId, "loben"), button: <PraiseButton classId={c.classId} names={c.praise} icon={false} /> }));
     }
   }
+  // Schüler:innen, die in einem Kurs-Level hängen: eigene Zeilen (Art „Kurs“); bei Kappung des Servers ein Resthinweis
+  for (const k of data.courseStuck ?? []) {
+    const name = short({ classId: k.classId, studentId: k.studentId, name: k.name });
+    const open = () => setCourse(k);
+    entries.push(courseStuckEntry(k, { shortName: name, many: true, onOpen: open }));
+  }
+  const courseMore = Math.max(0, (data.courseStuckTotal ?? 0) - (data.courseStuck?.length ?? 0));
   return (
     <>
       <NowPanel
@@ -272,11 +291,13 @@ function StartNow({ data, overview, questions, many, preset, onPreset }: { data:
         many={many}
         loading={!overview}
         className="dash-now"
-        info={<InfoTip title="Jetzt wichtig" text={["Was jetzt Aufmerksamkeit braucht, klassenübergreifend.", "Häufige Fehler zählen im gewählten Zeitraum."]} />}
+        info={<InfoTip title="Jetzt wichtig" text={["Was jetzt Aufmerksamkeit braucht, klassenübergreifend.", `Häufige Fehler: gewählter Zeitraum. „Hängt“ im Kurs: nicht geschafft, viele Abgaben oder alle Tipps benutzt, letzte Abgabe höchstens ${STUCK_RECENT_DAYS} Tage her.`]} />}
         range={{ value: preset === "frei" ? "jahr" : preset, onChange: onPreset }}
         empty="Gerade nichts Dringendes: keine fällige Hausaufgabe, keine häufigen Fehler, alle üben."
       />
+      {courseMore > 0 && <p className="muted small-print">+ {courseMore} weitere {courseMore === 1 ? "Schüler:in hängt" : "Schüler:innen hängen"} in Kursen.</p>}
       {problem && <ProblemPopup classId={problem.classId} problem={problem.ref} classes={data.classes} preset={preset} onClose={() => setProblem(null)} />}
+      {course && <CourseCellDialog classId={course.classId} studentId={course.studentId} taskId={course.taskId} onClose={() => setCourse(null)} />}
     </>
   );
 }

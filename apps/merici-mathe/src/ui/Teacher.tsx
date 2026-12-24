@@ -54,6 +54,7 @@ import { guessLessonDays, lessonDaysLong, lessonDaysText, SCHOOL_WEEKDAYS, WEEKD
 import { hasNiveau } from "@schule/kern/src/shared/grades";
 import { Select } from "@schule/kern/src/ui/Select";
 import { CheckChips, Segment } from "@schule/kern/src/ui/controls";
+import { CourseHomeworkSection } from "@schule/kurse/src/ui/teacher-course/CourseHomeworkSection";
 import { ChallengePrefs } from "@schule/kern/src/ui/challenge/TeacherChallengePrefs";
 import { FreiUebenEinstellung, KnobelnEinstellung } from "@schule/kern/src/ui/FreiUebenEinstellung";
 import { DueDialog } from "@schule/kern/src/ui/DueDialog";
@@ -122,7 +123,7 @@ function areaOf(route: Route): TeacherArea {
     case "teacherClass": case "teacherClasses": case "teacherPlanOverview": case "teacherSeriesOverview": case "teacherHomework": case "teacherStudent": case "teacherTalkSheet": return "classes";
     case "teacherExam": case "teacherExamReview": return "classes";
     // „Aufgaben“ mit den Reitern Kapitel & Übungen, Aufgabenserien, Trainingspläne (samt Editoren); aus einer Klasse heraus bleibt „Klassen“ markiert
-    case "teacherAssign": case "teacherWorksheets": case "teacherTests": case "teacherSheets": return route.classId ? "classes" : "assign";
+    case "teacherAssign": case "teacherCourses": case "teacherWorksheets": case "teacherTests": case "teacherSheets": return route.classId ? "classes" : "assign";
     case "teacherWorksheet": case "teacherSheet": return route.back ? "classes" : "assign";
     // früher „Selbst ausprobieren“ (Buch wie bei Kindern); jetzt direkt an den Karten unter „Aufgaben“
     case "tryout": case "chapter": return "assign";
@@ -273,13 +274,15 @@ export function NewClassDialog({ onClose, onCreated }: { onClose: () => void; on
 /** Klassenseite: ohne Zugriff nur die Info (keine Daten), sonst Aufgaben, Lernstand und Einstellungen */
 export type ClassTask = { kind: "assignment" | "plan" | "series"; id: string };
 
-export function ClassView({ classId, tab, sub, show, kapitel, errorBlocks, chapterPage, toFocus, lsOpen, student, task, kidFilter, inner, innerWide, classes, onClassChanged, onClassRemoved }: {
+export function ClassView({ classId, tab, sub, world, show, kapitel, errorBlocks, chapterPage, toFocus, lsOpen, student, task, kidFilter, inner, innerWide, classes, onClassChanged, onClassRemoved }: {
   classId: string;
   tab: ClassTab;
   /** Seite unter einem Reiter, die nicht zur Klassenseite selbst gehört (Test, Nachkorrektur, Übung ansehen): Klassenkopf und Reiter bleiben */
   inner?: ReactNode;
   /** innere Seite braucht die volle Breite (Tabelle der Nachkorrektur) */
   innerWide?: boolean;
+  /** Lernstand › Kurse: gewählter Kurs */
+  world?: string;
   sub?: LernstandSub;
   /** Schülerliste im Lernstand: gesetzter Filter aus der Adresse */
   show?: KidListFilter;
@@ -307,17 +310,19 @@ export function ClassView({ classId, tab, sub, show, kapitel, errorBlocks, chapt
   if (!classes) return <ClassPageSkeleton wide={tab === "uebersicht" || tab === "aufgaben" || (tab === "lernstand" && !student)}>{tab === "uebersicht" && !inner ? <OverviewSkeleton /> : <Loading />}</ClassPageSkeleton>;
   const info = classes.find((item) => item.id === classId);
   if (info && info.access === "none" && !info.adminAccess) return <NoAccessPage item={info} onChanged={onClassChanged} />;
-  return <ClassDetail classId={classId} tab={tab} sub={sub} show={show} kapitel={kapitel} errorBlocks={errorBlocks} chapterPage={chapterPage} toFocus={toFocus} lsOpen={lsOpen} kidFilter={kidFilter} student={student} task={task} inner={inner} innerWide={innerWide} classes={classes} access={info?.adminAccess ? "admin" : info?.access ?? "owner"} onClassChanged={onClassChanged} onClassRemoved={onClassRemoved} />;
+  return <ClassDetail classId={classId} tab={tab} sub={sub} world={world} show={show} kapitel={kapitel} errorBlocks={errorBlocks} chapterPage={chapterPage} toFocus={toFocus} lsOpen={lsOpen} kidFilter={kidFilter} student={student} task={task} inner={inner} innerWide={innerWide} classes={classes} access={info?.adminAccess ? "admin" : info?.access ?? "owner"} onClassChanged={onClassChanged} onClassRemoved={onClassRemoved} />;
 }
 
 /** Klassendaten je Klasse, solange die Seite offen ist (nur für den ersten Moment nach einem Seitenwechsel; neu geladen wird immer) */
 const classProgressCache = new Map<string, ClassProgress>();
 
-function ClassDetail({ classId, tab, sub, show, kapitel, errorBlocks, chapterPage, toFocus, lsOpen, student, task, kidFilter, inner, innerWide, classes, access: accessProp, onClassChanged, onClassRemoved }: {
+function ClassDetail({ classId, tab, sub, world, show, kapitel, errorBlocks, chapterPage, toFocus, lsOpen, student, task, kidFilter, inner, innerWide, classes, access: accessProp, onClassChanged, onClassRemoved }: {
   classId: string;
   tab: ClassTab;
   inner?: ReactNode;
   innerWide?: boolean;
+  /** Lernstand › Kurse: gewählter Kurs */
+  world?: string;
   sub?: LernstandSub;
   show?: KidListFilter;
   /** Lernstand › Schüler:innen: Kapitelwahl aus der Adresse („alle“ oder ein Kapitelschlüssel) */
@@ -436,7 +441,7 @@ function ClassDetail({ classId, tab, sub, show, kapitel, errorBlocks, chapterPag
         <ClassTasks classId={classId} data={data} classInfo={classInfo} canEdit={canEdit} onReload={() => void load()} />
       )}
       {!inner && data && tab === "lernstand" && (
-        <LernstandTab classId={classId} classes={classes} sub={sub ?? "kapitel"} show={show} kapitel={kapitel} errorBlocks={errorBlocks} chapterPage={chapterPage} toFocus={toFocus} lsOpen={lsOpen} student={student} data={data} canEdit={canEdit} onImport={() => setDialog("roster")} onReload={() => void load()} />
+        <LernstandTab classId={classId} classes={classes} sub={sub ?? "kapitel"} world={world} show={show} kapitel={kapitel} errorBlocks={errorBlocks} chapterPage={chapterPage} toFocus={toFocus} lsOpen={lsOpen} student={student} data={data} canEdit={canEdit} onImport={() => setDialog("roster")} onReload={() => void load()} />
       )}
       {!inner && tab === "fragen" && <TeacherQuestionsPage classId={classId} classes={classes} studentId={kidFilter} />}
       {!inner && tab === "lob" && <PraiseOverview classId={classId} canEdit={canEdit} studentId={kidFilter} />}
@@ -863,6 +868,7 @@ function ClassTasks({ classId, data, classInfo, canEdit, onReload }: {
           <ul className="list">{openHomework.map(row)}</ul>
         </section>
       )}
+      <CourseHomeworkSection classId={classId} students={students} canEdit={canEdit} onChanged={onReload} />
       {exams.length > 0 && (
         <section className="task-group" aria-labelledby="hw-exams">
           <h2 className="group-title" id="hw-exams">Tests · {exams.length}</h2>

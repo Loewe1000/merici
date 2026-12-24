@@ -167,12 +167,13 @@ test("Kurs-Level und Spiele gehen nie in die Aufgabensumme; ihre Tage zählen al
     assert.equal(vorher.aktivitaet.tage, 0);
     const hatSpiele = kennzahlenQuellen().some((q) => q.id === "spiele");
     const hatKurse = kennzahlenQuellen().some((q) => q.id === "kurse");
-    assert.equal(hatSpiele !== hatKurse, true, "jede App trägt genau eine Art Zusatz ein (Spiele oder Kurse)");
+    assert.ok(hatSpiele || hatKurse, "jede App trägt mindestens eine Art Zusatz ein (Spiele, Kurse oder beides)");
     if (hatSpiele) {
       w.db.exec(`CREATE TABLE IF NOT EXISTS game_results (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, game TEXT NOT NULL, variant TEXT NOT NULL,
         mode TEXT NOT NULL CHECK (mode IN ('app', 'zwei')), level INTEGER, won INTEGER NOT NULL, created_at TEXT NOT NULL)`);
       for (let i = 0; i < 3; i++) run(w.db, "INSERT INTO game_results (id, user_id, game, variant, mode, level, won, created_at) VALUES (?, ?, 'x', 'v', 'app', NULL, 1, ?)", `g${i}`, w.ids.cleo, tageZurueck(i < 2 ? 1 : 2));
-    } else {
+    }
+    if (hatKurse) {
       const { TASK_BY_ID } = await import("@schule/kurse/server/course-teacher-catalog.ts");
       const [taskId, task] = [...TASK_BY_ID.entries()][0]!;
       run(w.db, "INSERT INTO course_progress (user_id, task_id, version, completed_at, attempts, hint_level_max) VALUES (?, ?, ?, ?, 2, 0)", w.ids.cleo, taskId, task.version ?? 1, tageZurueck(1));
@@ -185,8 +186,9 @@ test("Kurs-Level und Spiele gehen nie in die Aufgabensumme; ihre Tage zählen al
     assert.equal(nachher.aktiveTage, 0, "Übungstage bleiben wie in der Fach-Ansicht");
     assert.ok(nachher.aktivitaet.tage >= 1, "Spieltage oder Kurs-Abgaben zählen als aktive Tage");
     assert.ok(nachher.aktivitaet.letzterTag);
-    if (hatSpiele) { assert.deepEqual(nachher.spiele, { gespielt: 3, spieltage: 2 }); assert.equal(nachher.kurse, undefined); assert.equal(nachher.lerneinheiten.kursLevel, 0); }
-    else { assert.equal(nachher.lerneinheiten.kursLevel, 1, "Kurs-Level getrennt ausgewiesen"); assert.equal(nachher.kurse?.levelGeloest, 1); assert.equal(nachher.spiele, undefined); }
+    assert.deepEqual(nachher.spiele, hatSpiele ? { gespielt: 3, spieltage: 2 } : undefined);
+    assert.equal(nachher.lerneinheiten.kursLevel, hatKurse ? 1 : 0, "Kurs-Level getrennt ausgewiesen");
+    assert.equal(nachher.kurse?.levelGeloest, hatKurse ? 1 : undefined);
     // fremde Kinder bleiben unberührt
     const ben = berechneKlasse(classCtx(w.db, catalog, [], w.k.a), range, { fach: FACH }).kinder.find((k) => k.kindId === w.ids.ben)!.kennzahlen;
     assert.equal(ben.spiele, undefined);

@@ -16,6 +16,8 @@ mitgelieferten Schriften und die wichtigsten Bibliotheken mit ihren Lizenzen. Di
 | [Fira Math](https://github.com/firamath/firamath) | Formelsatz (Alternative) | SIL Open Font License 1.1 | `packages/luecken/src/assets/fonts/FiraMath-Regular.woff2` |
 | [Source Sans 3](https://github.com/adobe-fonts/source-sans) | PDF-Ausgabe (Typst) | SIL Open Font License 1.1 | `apps/*/server/typst/fonts/` und `packages/kern/typst/fonts/`: `SourceSans3-VariableFont_wght.ttf` |
 | [New Computer Modern Sans Math](https://ctan.org/pkg/newcomputermodern) | Formelsatz (Alternative) | GUST Font License (LPPL-nah) | `packages/luecken/src/assets/fonts/NewCMSansMath-Regular.woff2` |
+| [Jost](https://indestructibletype.com/Jost.html) | Kurs „Term-Transporter“ | SIL Open Font License 1.1 | `apps/merici-mathe/src/kurse/term-transporter/spiel/schriften/` (mit Lizenztext) |
+| [KaTeX-Schriften](https://github.com/KaTeX/katex-fonts) | Formeln im Kurs „Term-Transporter“ | MIT | `apps/merici-mathe/src/kurse/term-transporter/spiel/schriften/` (mit Lizenztext) |
 
 Die SIL Open Font License 1.1 erlaubt die freie Nutzung, Weitergabe und Einbettung der Schriften, solange die Schriften
 nicht für sich allein verkauft werden und die Lizenz mitgeliefert wird: <https://openfontlicense.org>.
