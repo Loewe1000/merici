@@ -57,8 +57,8 @@ function registerTest(fail: Fail, w: string) {
     const e = SIMS[k.sim];
     if (!e) { fail(w, `Kurs ${k.id}: Simulation ${k.sim} nicht im Verzeichnis`); continue; }
     if (!/^[a-z0-9-]+$/.test(k.id)) fail(w, `Kurs-id ${k.id} unzulässig`);
-    // Jahrgang Pflicht (Oberstufe 12 oder 13); Thema optional, aber ein echtes Kapitel eines Buchs desselben Jahrgangs
-    if (!Number.isInteger(k.jahrgang) || ![11, 12, 13].includes(k.jahrgang)) fail(w, `Kurs ${k.id}: jahrgang ${String(k.jahrgang)} fehlt oder ist ungültig`);
+    // Jahrgang Pflicht (Klasse 7 oder Oberstufe 11 bis 13); Thema optional, aber ein echtes Kapitel eines Buchs desselben Jahrgangs
+    if (!Number.isInteger(k.jahrgang) || ![7, 11, 12, 13].includes(k.jahrgang)) fail(w, `Kurs ${k.id}: jahrgang ${String(k.jahrgang)} fehlt oder ist ungültig`);
     if (k.thema !== undefined) {
       const buch = books.find((b) => b.chapters.some((c) => c.id === k.thema));
       if (!buch) fail(w, `Kurs ${k.id}: Thema ${k.thema} ist kein Kapitel des Katalogs`);

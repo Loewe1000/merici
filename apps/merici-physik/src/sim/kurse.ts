@@ -54,7 +54,7 @@ export interface KursEintrag {
   /** Leitfrage des Kurses und ihre Antwort (aus KursDef) */
   leitfrage?: string;
   antwort?: string;
-  /** Jahrgang (11, 12 oder 13); 12 und 13 bilden im Aufgaben-Katalog ein Buch („Klasse 12/13“, bookGradeOf) */
+  /** Jahrgang (7, 11, 12 oder 13); 12 und 13 bilden im Aufgaben-Katalog ein Buch („Klasse 12/13“, bookGradeOf) */
   jahrgang: number;
   /** Themengebiet: Zwischenüberschrift in den Kurslisten; Kurse eines Gebiets stehen im Register hintereinander */
   gebiet: string;
