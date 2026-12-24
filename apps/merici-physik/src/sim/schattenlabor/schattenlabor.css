@@ -74,3 +74,16 @@
 }
 @media (prefers-reduced-motion: reduce) { .schatten-pfeil, .schatten-karte { animation: none; } }
 .schatten-karte:focus { outline: none; }
+/* Fachwörter in der Farbe ihrer Zone, gleich wie ZONEN in aufbau.ts */
+.schatten-karte .zone, .schatten-heft .zone { padding: 1px 8px; border-radius: 8px; color: #221a05; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.zone.raum { background: #2dd4bf; }
+.zone.bild { background: #f472b6; }
+.zone.kern { background: #a78bfa; }
+.zone.halb { background: #fbbf24; }
+.schatten-schalter { display: flex; flex-wrap: wrap; gap: 8px; pointer-events: auto; }
+.schatten-fuss .schatten-schalter { margin-right: auto; }
+.schatten-karte .schatten-schalter { margin-top: 8px; }
+.schatten-karte .schatten-probier { margin-top: 8px; font-weight: 700; }
+.schatten-schalter button { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; min-width: 128px; padding: 0 14px; border: 2px solid rgb(255 255 255 / .35); border-radius: 14px; background: #17121f; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.schatten-schalter i { width: 20px; height: 20px; box-sizing: border-box; border: 3px solid; border-radius: 50%; }
+.schatten-tasten { bottom: 84px; }

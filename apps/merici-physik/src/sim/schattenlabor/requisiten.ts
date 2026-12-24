@@ -127,6 +127,27 @@ export function taschenlampe(s: Stoffe, hoehe: number, farbe = 0xfff3c4): Group 
   return ohneSchatten(g);
 }
 
+/** Glühlampe auf einem Fuß; Ursprung = Glühfaden, sie leuchtet zu allen Seiten */
+export function gluehlampe(s: Stoffe, hoehe: number, farbe = 0xfff3c4): Group {
+  const g = new Group();
+  const birne = new Mesh(new SphereGeometry(0.26, 32, 24), new MeshBasicMaterial({ color: farbe, toneMapped: false }));
+  birne.name = "birne";
+  g.add(
+    birne,
+    teil(new CylinderGeometry(0.15, 0.13, 0.24, 24), s.messing, 0, -0.34, 0),
+    teil(new CylinderGeometry(0.05, 0.05, hoehe - 0.4, 14), s.stahl, 0, -0.4 - (hoehe - 0.4) / 2, 0),
+    teil(new CylinderGeometry(0.42, 0.48, 0.12, 36), s.dunkel, 0, 0.06 - hoehe, 0),
+  );
+  const schein = new Sprite(new SpriteMaterial({
+    map: gemalt(128, 128, (c) => { const v = c.createRadialGradient(64, 64, 4, 64, 64, 62); v.addColorStop(0, "rgba(255,240,190,.95)"); v.addColorStop(0.3, "rgba(255,220,140,.32)"); v.addColorStop(1, "rgba(255,210,120,0)"); c.fillStyle = v; c.fillRect(0, 0, 128, 128); }),
+    color: farbe, transparent: true, depthWrite: false,
+  }));
+  schein.name = "schein";
+  schein.scale.setScalar(2.4);
+  g.add(schein);
+  return ohneSchatten(g);
+}
+
 /** Spielzeughaus aus Holz, Maße aus HAUS (die Wände bestimmen den Schatten, das Dach kommt dazu) */
 export function holzhaus(s: Stoffe): Group {
   const g = new Group();

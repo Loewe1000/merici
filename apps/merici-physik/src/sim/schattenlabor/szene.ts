@@ -1,7 +1,7 @@
 // Bühne des Schattenlabors (three.js): feste Kamera, Lampen mit echtem Schattenwurf, Griffe direkt mit dem Finger, Etappen und Erfolg. Wird erst beim
 // Öffnen geladen. Was auf der Bühne steht, bestimmt aufbau.ts; ob es passt, prüft level.ts mit der Geometrie aus physik.ts.
 import {
-  ACESFilmicToneMapping, AdditiveBlending, Color, CylinderGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Plane, Raycaster, Scene, SpotLight, Vector2, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping, AdditiveBlending, Color, CylinderGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Plane, PointLight, Raycaster, Scene, SpotLight, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { entsorgeBaum } from "../ui/buehne";
 import { umgebung } from "../ui/material";
@@ -18,6 +18,8 @@ export interface TheaterOpts {
   /** nächste Etappe des Levels */
   onEtappe: (nr: number) => void;
   onGeschafft: () => void;
+  /** welche Lampen gerade an sind (nur Level mit Schaltern) */
+  onLampen: (an: readonly boolean[]) => void;
   onVerloren: () => void;
 }
 export interface Theater {
@@ -25,6 +27,8 @@ export interface Theater {
   /** freies Labor; behält die Stellung, wo es die Griffe noch gibt */
   ladeLabor(wahl: LaborWahl): void;
   setze(key: string, wert: number): void;
+  /** Lampe an- oder ausschalten */
+  schalte(nr: number): void;
   dispose(): void;
 }
 
@@ -56,8 +60,8 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
   const strahlMat = new MeshBasicMaterial({ color: 0xffc94d, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, toneMapped: false });
   const strahlGeo = new CylinderGeometry(0.028, 0.028, 1, 8);
 
-  let welt = new Group(), A!: Aufbau, griffe: Griff[] = [], etappen: Etappe[] = [], w: Werte = {}, lichter: SpotLight[] = [], strahlen: Mesh[] = [];
-  let angefasst = false, fertig = false, fertigSeit = 0, passtSeit = 0, stufe = 0;
+  let welt = new Group(), A!: Aufbau, griffe: Griff[] = [], etappen: Etappe[] = [], w: Werte = {}, lichter: (SpotLight | PointLight)[] = [], strahlen: Mesh<CylinderGeometry, MeshBasicMaterial>[] = [];
+  let angefasst = false, fertig = false, schaltbar = false, an: boolean[] = [], fertigSeit = 0, passtSeit = 0, stufe = 0;
   const camera = new PerspectiveCamera(32, 1, 0.1, 120);
   const BLICK = new Vector3(0.1, 2.75, 1.4);
   let breite = 1, hoehe = 1;
@@ -102,6 +106,8 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
     return { id: g.id, art: g.art, ...a, winkel: (Math.atan2(b.y - c.y, b.x - c.x) * 180) / Math.PI };
   }));
 
+  const farbmat = new Map<number, MeshBasicMaterial>();
+  const farbig = (f: number) => { let m = farbmat.get(f); if (!m) { m = new MeshBasicMaterial({ color: f, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }); farbmat.set(f, m); } return m; };
   const zeigeStrahlen = () => {
     const liste = A.strahlenImmer || fertigSeit >= 0.6 ? A.strahlen(w) : [];
     while (strahlen.length < liste.length) { const m = new Mesh(strahlGeo, strahlMat); strahlen.push(m); scene.add(m); }
@@ -109,6 +115,7 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
       const s = liste[i];
       m.visible = !!s;
       if (!s) return;
+      m.material = s.farbe === undefined ? strahlMat : farbig(s.farbe);
       m.position.copy(s.von).lerp(s.nach, 0.5);
       m.scale.y = s.von.distanceTo(s.nach);
       m.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), s.nach.clone().sub(s.von).normalize());
@@ -117,13 +124,13 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
   const beleuchte = () => {
     const auf = erwacht(), raum = A.raum?.(auf) ?? 1;
     himmel.intensity = 0.42 * raum; vorn.intensity = 0.35 * raum; scene.environmentIntensity = 0.3 * Math.min(1, raum);
-    A.lampen?.(w, auf).forEach((l, i) => { const s = lichter[i]!; s.position.copy(v3(l.pos)); s.intensity = 260 * (l.staerke ?? 1); });
+    A.lampen?.(w, auf).forEach((l, i) => { const s = lichter[i]!; s.position.copy(v3(l.pos)); s.intensity = an[i] === false ? 0 : 260 * (l.staerke ?? 1); });
   };
   const wende = () => { A.stelle(w); beleuchte(); zeigeStrahlen(); renderer.shadowMap.needsUpdate = true; };
 
   const lade = (baue: (welt: Group) => Aufbau, neueGriffe: Griff[], neueEtappen: Etappe[], start: Werte, label: string) => {
     entsorgeBaum(welt); scene.remove(welt);
-    lichter.forEach((l) => { l.shadow.map?.dispose(); l.dispose(); scene.remove(l, l.target); });
+    lichter.forEach((l) => { l.shadow.map?.dispose(); l.dispose(); scene.remove(l); if (l instanceof SpotLight) scene.remove(l.target); });
     zug = null; griffe = neueGriffe; etappen = neueEtappen; w = start; fertig = false; fertigSeit = passtSeit = stufe = 0;
     canvas.setAttribute("aria-label", label);
     welt = new Group();
@@ -132,6 +139,15 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
     const lampen = A.lampen?.(w, 0) ?? [];
     const karte = lampen.length === 1 && renderer.capabilities.maxTextureSize >= 8192 ? 4096 : 2048;
     lichter = lampen.map((l) => {
+      if (A.rundum) {
+        const p = new PointLight(l.farbe ?? 0xffe2ab, 260, 0, 1.75);
+        p.castShadow = true;
+        p.shadow.mapSize.setScalar(lampen.length === 1 ? 2048 : 1024); // je Lampe sechs Seiten
+        p.shadow.camera.near = 0.4; p.shadow.camera.far = 17;
+        p.shadow.bias = -0.002; p.shadow.normalBias = 0.02; p.shadow.radius = 2;
+        scene.add(p);
+        return p;
+      }
       const s = new SpotLight(l.farbe ?? 0xffe2ab, 260, 0, (A.winkel * Math.PI) / 180, 0.25, 1.75);
       s.castShadow = true;
       s.shadow.mapSize.set(karte, karte);
@@ -141,10 +157,15 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
       scene.add(s, s.target);
       return s;
     });
+    an = lampen.map(() => true); A.schalte?.(an); opts.onLampen([...an]);
     wende(); passeAn(); opts.onWerte({ ...w });
   };
 
-  const melde = () => { if (!angefasst) { angefasst = true; opts.onGriffe(null); } wende(); opts.onWerte({ ...w }); };
+  const stelleLampen = (neu: boolean[]) => { an = neu; A.schalte?.(an); wende(); opts.onLampen([...an]); };
+  const schalte = (nr: number) => { if (schaltbar) stelleLampen(an.map((a, i) => (i === nr ? !a : a))); };
+  /** Gelöst wird immer mit allen Lampen: Wer die Figur bewegt, schaltet sie wieder an */
+  const alleAn = () => { if (!fertig && an.includes(false)) stelleLampen(an.map(() => true)); };
+  const melde = () => { alleAn(); if (!angefasst) { angefasst = true; opts.onGriffe(null); } wende(); opts.onWerte({ ...w }); };
   const setze = (key: string, wert: number) => {
     if (fertig) return;
     const g = griffe.find((x) => x.achsen.some((a) => a.key === key)), a = g?.achsen.find((x) => x.key === key);
@@ -166,8 +187,15 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
   const aufBoden = (x: number, y: number, h: number): Vector3 | null => { ebene.constant = -h; strahler.setFromCamera(auge.set((x / breite) * 2 - 1, 1 - (y / hoehe) * 2), camera); return strahler.ray.intersectPlane(ebene, new Vector3()); };
   const stelle = (e: PointerEvent) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   const ab = (e: PointerEvent) => {
-    if (zug || fertig || e.button !== 0) return;
+    if (zug || e.button !== 0) return;
     const q = stelle(e);
+    if (schaltbar) {
+      // Antippen schaltet die Lampe, wenn sie näher liegt als jeder Griff
+      const weit = (v: Vector3) => { const o = imBild(v); return Math.hypot(o.x - q.x, o.y - q.y); };
+      const nah = lichter.map((l, i) => ({ i, d: weit(l.position) })).sort((a, b) => a.d - b.d)[0];
+      if (nah && nah.d < 48 && griffe.every((g) => weit(A.griff(g.id, w)) > nah.d)) { schalte(nah.i); return; }
+    }
+    if (fertig) return;
     const { g, o } = griffe.map((g) => ({ g, o: imBild(A.griff(g.id, w)) })).sort((a, b) => Math.hypot(a.o.x - q.x, a.o.y - q.y) - Math.hypot(b.o.x - q.x, b.o.y - q.y))[0]!;
     zug = { zeiger: e.pointerId, id: g.id, dx: o.x - q.x, dy: o.y - q.y, x: q.x };
     canvas.setPointerCapture(e.pointerId);
@@ -229,7 +257,7 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
     zuletzt = jetzt;
     if (!ruhig) t += dt;
     const e = etappen[stufe];
-    if (e && !fertig) {
+    if (e && !fertig && !an.includes(false)) {
       // kurz warten, damit ein Darüberwischen nicht zählt
       passtSeit = passt(e, w) ? passtSeit + dt : 0;
       if (passtSeit > (zug ? 0.7 : 0.25)) {
@@ -245,6 +273,7 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
       if (vorher < 1.7 && fertigSeit >= 1.7) opts.onGeschafft();
     }
     strahlMat.opacity = A.strahlenImmer ? 0.5 : 0.5 * grenze((fertigSeit - 0.8) / 0.6, 0, 1);
+    farbmat.forEach((m) => { m.opacity = 1.8 * strahlMat.opacity; });
     if (A.leben({ passung: etappen[stufe]?.passung(w) ?? {}, auf: erwacht(), t, stufe, w })) renderer.shadowMap.needsUpdate = true;
     renderer.setViewport(0, 0, breite, hoehe);
     renderer.clear();
@@ -266,21 +295,23 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
   beobachter.observe(host);
   bild = requestAnimationFrame(male);
   return {
-    ladeLevel(level) { angefasst = false; lade(baueLevel(level), level.griffe, level.etappen, startWerte(level), `Bühne. ${level.etappen[0]!.auftrag}`); },
+    ladeLevel(level) { angefasst = false; schaltbar = !!level.schalter; lade(baueLevel(level), level.griffe, level.etappen, startWerte(level), `Bühne. ${level.etappen[0]!.auftrag}`); },
     ladeLabor(wahl) {
+      schaltbar = false;
       const g = laborGriffe(wahl.lampen), start = startWerte({ griffe: g });
       const alt = etappen.length ? {} : Object.fromEntries(Object.entries(w).filter(([k]) => k === "dreh" || achsen({ griffe: g }).some((a) => a.key === k)));
       if (etappen.length) angefasst = false;
       lade(baueLabor(wahl), g, [], { dreh: 0, ...start, ...alt }, "Freies Schattenlabor");
     },
     setze,
+    schalte,
     dispose() {
       cancelAnimationFrame(bild);
       beobachter.disconnect();
       canvas.removeEventListener("webglcontextlost", verloren);
       aufraeumen.forEach((f) => f());
       entsorgeBaum(scene);
-      strahlGeo.dispose(); strahlMat.dispose();
+      strahlGeo.dispose(); strahlMat.dispose(); farbmat.forEach((m) => m.dispose());
       lichter.forEach((l) => l.shadow.map?.dispose());
       renderer.dispose();
       renderer.forceContextLoss();

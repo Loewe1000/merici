@@ -1,5 +1,5 @@
 // Was auf der Bühne steht: je Level Lampen, Dinge, Griffe und Reaktionen. Die Bühne selbst (Kamera, Finger, Zeichnen) steht in szene.ts, der Himmel in himmel.ts.
-import { CanvasTexture, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SphereGeometry, Vector3, type Object3D, type PerspectiveCamera } from "three";
+import { BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, PlaneGeometry, ShapeUtils, SphereGeometry, Vector2, Vector3, type Object3D, type PerspectiveCamera } from "three";
 import { chamaeleon, eule, kater, maus, sonnenblume, vampir, type Figur } from "./figuren";
 import { baueHimmel } from "./himmel";
 import { BALLON_SCHIRM, DETEKTIV, LAMPEN_BUNT, LAMPEN_ZWEI, LAMPE_FAEDEN, LAMPE_VAMPIRE, MAUS_LAMPE, type Griff, type SchattenLevel, type Werte } from "./level";
@@ -7,17 +7,19 @@ import {
   BALLON_Z, FLEDERMAUS, HAUS, LAMPE_MITTE, LAMPE_Z, MAUER, MAUS_Z, SCHNEEMANN, TELLER_Z, kanten, kugelHoehe, kugelZiel, lampeHaus, lampeMaus, platzSuchen, raender, schattenPunkt, vergroesserungSchirm, type P3,
 } from "./physik";
 import {
-  SCHIRM, ballongesicht, dose, entengesicht, entenGeruempel, fledermaus, geruempel, heissluftballon, holzhaus, katzengesicht, kugel, mauer, monstergesicht, ohneSchatten, schiene, schlafzeichen, schneemanngesicht, stoffe, taschenlampe, teil, theater, type Gesicht, type Stoffe,
+  SCHIRM, ballongesicht, dose, entengesicht, entenGeruempel, fledermaus, geruempel, gluehlampe, heissluftballon, holzhaus, katzengesicht, kugel, mauer, monstergesicht, ohneSchatten, schiene, schlafzeichen, schneemanngesicht, stoffe, taschenlampe, teil, theater, type Gesicht, type Stoffe,
 } from "./requisiten";
 
 export interface Lampe { pos: P3; farbe?: number; staerke?: number }
-export interface Strahl { von: Vector3; nach: Vector3 }
+export interface Strahl { von: Vector3; nach: Vector3; farbe?: number }
 export interface Augenblick { passung: Record<string, number>; /** 0 bis 1 nach dem Erfolg */ auf: number; /** Zeit in s */ t: number; stufe: number; w: Werte }
 export interface Aufbau {
   /** Lampen mit Schattenwurf; ohne: der Aufbau bringt sein Licht selbst mit */
   lampen?: (w: Werte, auf: number) => Lampe[];
   /** halber Öffnungswinkel des Lichts in Grad */
   winkel: number;
+  /** Glühlampen statt Taschenlampen: Licht zu allen Seiten, dunkel ist es nur hinter etwas */
+  rundum?: boolean;
   /** Blickrichtung (vom Geschehen zur Kamera) und Mitte */
   richtung?: Vector3;
   blick?: Vector3;
@@ -28,6 +30,8 @@ export interface Aufbau {
   griff: (id: string, w: Werte) => Vector3;
   /** Griffe der Arten flaeche und bahn: neue Werte zu einem Punkt auf dem Boden */
   ziehe?: (id: string, x: number, z: number, w: Werte) => Werte;
+  /** welche Lampen an sind */
+  schalte?: (an: readonly boolean[]) => void;
   /** Punkte, die immer im Bild sein müssen */
   rahmen: Vector3[];
   strahlen: (w: Werte) => Strahl[];
@@ -90,11 +94,12 @@ function faerbe(m: Mesh<PlaneGeometry, MeshBasicMaterial>, p: number, auf: numbe
 }
 
 /** Taschenlampe, die mitwandert */
-function lampeStellen(s: Stoffe, welt: Group, l: P3, farbe?: number) {
-  const g = taschenlampe(s, l.y, farbe);
+function lampeStellen(s: Stoffe, welt: Group, l: P3, farbe?: number, bauart = taschenlampe) {
+  const g = bauart(s, l.y, farbe);
   g.position.copy(v3(l));
   welt.add(g);
-  return (p: P3, an = true) => { g.position.copy(v3(p)); g.getObjectByName("schein")!.visible = an; };
+  const birne = g.getObjectByName("birne") as Mesh<SphereGeometry, MeshBasicMaterial> | undefined, hell = birne?.material.color.clone();
+  return (p: P3, an = true) => { g.position.copy(v3(p)); g.getObjectByName("schein")!.visible = an; if (birne) birne.material.color.copy(hell!).multiplyScalar(an ? 1 : 0.12); };
 }
 const lampenPunkt = (l: P3) => v3(l).add(new Vector3(0, 0, 0.8));
 
@@ -268,23 +273,99 @@ function flederLevel(welt: Group, level: SchattenLevel, tiefen: number[]): Aufba
   };
 }
 
+/** Farben der Fachwörter, dieselben wie im Text (schattenlabor.css) */
+const ZONEN = { raum: 0x2dd4bf, bild: 0xf472b6, kern: 0xa78bfa, halb: 0xfbbf24 };
+type Ecke = readonly [x: number, z: number];
+/** gefärbte Zone über einem Vieleck auf dem Boden; mit `hoehe` ein durchsichtiger Körper, sonst eine Fläche */
+function zone(ecken: Ecke[], farbe: number, hoehe?: (z: number) => number) {
+  const p: number[] = [], drei = ShapeUtils.triangulateShape(ecken.map(([x, z]) => new Vector2(x, z)), []);
+  const punkt = ([x, z]: Ecke, oben: boolean) => p.push(x, oben ? hoehe!(z) : 0.025, z);
+  drei.forEach((d) => d.forEach((i) => punkt(ecken[i!]!, false)));
+  if (hoehe) {
+    drei.forEach((d) => d.forEach((i) => punkt(ecken[i!]!, true)));
+    ecken.forEach((a, i) => { const b = ecken[(i + 1) % ecken.length]!; punkt(a, false); punkt(b, false); punkt(b, true); punkt(a, false); punkt(b, true); punkt(a, true); });
+  }
+  const mat = new MeshBasicMaterial({ color: farbe, transparent: true, opacity: 0, depthWrite: false, side: DoubleSide, toneMapped: false });
+  const mesh = new Mesh(new BufferGeometry().setAttribute("position", new Float32BufferAttribute(p, 3)), mat);
+  return { mesh, zeige: (staerke: number) => { mat.opacity = staerke; mesh.visible = staerke > 0; } };
+}
+/** nach dem Erfolg: Schattenraum und Schattenbild einer Lampe oder Kern- und Halbschatten von zweien */
+function schattenZonen(welt: Group, lampen: P3[]) {
+  const { x0, x1, y1, z0, z1 } = MAUER, rand = lampen.map((l) => raender(kanten(MAUER), l));
+  if (lampen.length === 1) {
+    const l = lampen[0]!, [links, rechts] = rand[0]!, hoehe = (z: number) => l.y + ((y1 - l.y) * (l.z - z)) / (l.z - z1);
+    // die Ecke der Mauer, an der der Randstrahl vorbeiläuft, liegt auf der abgewandten Seite vorn
+    const raum = zone([...(l.x > x0 ? [[x0, z1] as const] : []), [x0, z0], [x1, z0], ...(l.x < x1 ? [[x1, z1] as const] : []), [rechts, 0.03], [links, 0.03]], ZONEN.raum, hoehe);
+    const bild = new MeshBasicMaterial({ color: ZONEN.bild, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }), flaeche = new Mesh(new PlaneGeometry(rechts - links, hoehe(0)), bild);
+    flaeche.position.set((links + rechts) / 2, hoehe(0) / 2, 0.02);
+    raum.mesh.renderOrder = 1; flaeche.renderOrder = 2; // das Bild liegt am Ende des Raums und behält seine eigene Farbe
+    welt.add(flaeche, raum.mesh);
+    return (auf: number) => { raum.zeige(0.26 * auf); bild.opacity = 0.9 * auf; flaeche.visible = auf > 0; };
+  }
+  // linke Lampe zuerst: Ihr Schatten reicht nach rechts, der der anderen nach links
+  const [a, b] = rand as [[number, number], [number, number]];
+  const kern = zone([[x0, z0], [x1, z0], [b[1], 0.03], [a[0], 0.03]], ZONEN.kern);
+  const halb = [zone([[x1, z0], [x1, z1], [a[1], 0.03], [b[1], 0.03]], ZONEN.halb), zone([[x0, z0], [x0, z1], [b[0], 0.03], [a[0], 0.03]], ZONEN.halb)];
+  welt.add(kern.mesh, ...halb.map((h) => h.mesh));
+  return (auf: number) => { kern.zeige(0.6 * auf); halb.forEach((h) => h.zeige(0.5 * auf)); };
+}
+
+/** Punkte auf der Leinwand über jedem Farbfeld: gefüllt = dieses Licht kommt an, leer und durchgestrichen = die Mauer hält es auf */
+function lichtTafel(lampen: P3[], farben: number[]) {
+  const c = document.createElement("canvas"), k = 160, hoch = 0.62;
+  c.width = SCHIRM.breite * k; c.height = hoch * k;
+  const g = c.getContext("2d")!, tex = new CanvasTexture(c);
+  tex.anisotropy = 4;
+  const mesh = new Mesh(new PlaneGeometry(SCHIRM.breite, hoch), new MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+  const rand = lampen.map((l) => raender(kanten(MAUER), l));
+  const y = Math.max(...lampen.map((l) => l.y + ((MAUER.y1 - l.y) * l.z) / (l.z - MAUER.z1)));
+  mesh.position.set(0, y + hoch / 2 + 0.06, 0.02);
+  const male = (an: readonly boolean[]) => {
+    g.clearRect(0, 0, c.width, c.height);
+    const da = lampen.map((_, i) => i).filter((i) => an[i]);
+    const grenzen = da.flatMap((i) => rand[i]!).sort((a, b) => a - b);
+    grenzen.slice(1).forEach((rechts, j) => {
+      const links = grenzen[j]!, mitte = (links + rechts) / 2;
+      const kommt = (i: number) => mitte < rand[i]![0] || mitte > rand[i]![1];
+      if (rechts - links < 0.5 || da.every(kommt)) return;
+      const r = 0.15 * k, schritt = 0.38 * k, x0 = (mitte + SCHIRM.breite / 2) * k - ((da.length - 1) * schritt) / 2, ym = c.height / 2;
+      g.fillStyle = "#17121f";
+      g.beginPath(); g.roundRect(x0 - 0.25 * k, ym - 0.25 * k, (da.length - 1) * schritt + 0.5 * k, 0.5 * k, 0.25 * k); g.fill();
+      da.forEach((i, n) => {
+        const x = x0 + n * schritt, farbe = `#${new Color(farben[i]!).getHexString()}`;
+        g.beginPath(); g.arc(x, ym, r, 0, 7);
+        g.fillStyle = g.strokeStyle = farbe; g.lineWidth = 0.035 * k;
+        if (kommt(i)) { g.fill(); return; }
+        g.stroke(); g.beginPath(); g.moveTo(x - r, ym + r); g.lineTo(x + r, ym - r); g.strokeStyle = "#fff"; g.stroke();
+      });
+    });
+    tex.needsUpdate = true;
+  };
+  male(lampen.map(() => true));
+  return { mesh, male };
+}
+
 /** Figuren auf dem Boden hinter der Mauer, Blick von oben */
 function bodenLevel(welt: Group, lampen: P3[], figuren: { id: string; f: Figur }[], farben?: number[]): Aufbau {
   const s = stoffe();
   welt.add(theater().gruppe, mauer());
-  lampen.forEach((l, i) => lampeStellen(s, welt, l, farben?.[i]));
+  const birnen = lampen.map((l, i) => lampeStellen(s, welt, l, farben?.[i], gluehlampe)), tafel = farben && lichtTafel(lampen, farben);
+  if (tafel) welt.add(tafel.mesh);
+  let an: readonly boolean[] = lampen.map(() => true);
   // etwas größer und leicht nach hinten geneigt, damit man von oben die Gesichter sieht
+  const zonen = farben ? () => {} : schattenZonen(welt, lampen);
   figuren.forEach(({ f }) => { f.gruppe.scale.setScalar(1.15); f.gruppe.rotation.x = -0.35; welt.add(f.gruppe); });
   const ort = (id: string, w: Werte) => ({ x: w[`${id}X`]!, z: w[`${id}Z`]! });
   return {
-    lampen: () => lampen.map((pos, i) => ({ pos, farbe: farben?.[i], staerke: farben ? [0.8, 0.42, 1.3][i] : lampen.length > 1 ? 0.6 : 1 })), winkel: 50, richtung: OBEN,
+    lampen: () => lampen.map((pos, i) => ({ pos, farbe: farben?.[i], staerke: farben ? [0.8, 0.42, 1.3][i] : lampen.length > 1 ? 0.6 : 1 })), winkel: 90, rundum: true, richtung: OBEN,
     ...(farben ? { raum: () => 0.35 } : {}),
     stelle: (w) => figuren.forEach(({ id, f }) => { const o = ort(id, w); f.gruppe.position.set(o.x, 0, o.z); }),
     griff: (id, w) => { const o = ort(id, w); return new Vector3(o.x, 0.4, o.z); },
     ziehe: (id, x, z, w) => { const p = platzSuchen(x, z, MAUER, figuren.filter((o) => o.id !== id).map((o) => ort(o.id, w))); return { [`${id}X`]: p.x, [`${id}Z`]: p.z }; },
     rahmen: [...eckenOben(), new Vector3(Math.min(...lampen.map((l) => l.x)) - 0.4, 0.5, lampen[0]!.z + 1.6), new Vector3(Math.max(...lampen.map((l) => l.x)) + 0.4, 0.5, lampen[0]!.z + 1.6)],
-    strahlen: () => (farben ? [] : lampen.flatMap((l) => strahlenZu(l, raender(kanten(MAUER), l).map((x) => ({ x, y: 1 }))))),
-    leben: ({ passung, t }) => { figuren.forEach(({ id, f }) => f.stelle(passung[id]!, t)); return true; },
+    schalte: (neu) => { an = neu; lampen.forEach((l, i) => birnen[i]!(l, an[i])); tafel?.male(an); },
+    strahlen: () => (lampen.length === 1 ? [] : lampen.flatMap((l, i) => (an[i] ? strahlenZu(l, raender(kanten(MAUER), l).map((x) => ({ x, y: 1 }))).map((r) => ({ ...r, farbe: farben?.[i] })) : []))),
+    leben: ({ passung, auf, t }) => { zonen(auf); if (tafel) { tafel.mesh.material.opacity = auf; tafel.mesh.visible = auf > 0; } figuren.forEach(({ id, f }) => f.stelle(passung[id]!, t)); return true; },
   };
 }
 

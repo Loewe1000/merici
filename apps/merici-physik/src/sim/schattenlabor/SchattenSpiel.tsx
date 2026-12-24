@@ -12,8 +12,8 @@ const adresse = (id?: string) => `#/dev/schattenlabor${id ? `/${id}` : ""}`;
 const SPEICHER = "schattenlabor.entwurf";
 const liesStand = (): string[] => { try { const v = JSON.parse(localStorage.getItem(SPEICHER) ?? "[]") as unknown; return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []; } catch { return []; } };
 
-/** **Fachwort** hervorheben */
-const Text = ({ children }: { children: string }) => <>{children.split("**").map((t, i) => (i % 2 ? <strong key={i}>{t}</strong> : <Fragment key={i}>{t}</Fragment>))}</>;
+/** **Fachwort** hervorheben, **Fachwort|raum** in der Farbe der Zone */
+const Text = ({ children }: { children: string }) => <>{children.split("**").map((t, i) => (i % 2 ? <strong key={i} className={t.includes("|") ? `zone ${t.split("|")[1]}` : undefined}>{t.split("|")[0]}</strong> : <Fragment key={i}>{t}</Fragment>))}</>;
 
 export function SchattenSpiel({ levelId }: { levelId?: string }) {
   const [fertig, setFertig] = useState<readonly string[]>(liesStand);
@@ -60,14 +60,14 @@ function Uebersicht({ fertig }: { fertig: readonly string[] }) {
 function useTheater(lade: (t: Theater) => void, rueckrufe: { onEtappe?: (n: number) => void; onGeschafft?: () => void } = {}) {
   const platz = useRef<HTMLDivElement>(null), theater = useRef<Theater | null>(null);
   const [bereit, setBereit] = useState(false), [fehler, setFehler] = useState(false), [anlauf, setAnlauf] = useState(0);
-  const [werte, setWerte] = useState<Werte>({}), [pfeile, setPfeile] = useState<Pfeil[] | null>(null);
+  const [werte, setWerte] = useState<Werte>({}), [pfeile, setPfeile] = useState<Pfeil[] | null>(null), [an, setAn] = useState<readonly boolean[]>([]);
   const ruf = useRef({ lade, ...rueckrufe });
   ruf.current = { lade, ...rueckrufe };
   useEffect(() => {
     let weg = false;
     import("./szene").then(({ baueTheater }) => {
       if (weg || !platz.current) return;
-      theater.current = baueTheater(platz.current, { onWerte: setWerte, onGriffe: setPfeile, onEtappe: (n) => ruf.current.onEtappe?.(n), onGeschafft: () => ruf.current.onGeschafft?.(), onVerloren: () => setFehler(true) });
+      theater.current = baueTheater(platz.current, { onWerte: setWerte, onLampen: setAn, onGriffe: setPfeile, onEtappe: (n) => ruf.current.onEtappe?.(n), onGeschafft: () => ruf.current.onGeschafft?.(), onVerloren: () => setFehler(true) });
       ruf.current.lade(theater.current);
       setBereit(true);
     }).catch((e: unknown) => { console.error(e); if (!weg) setFehler(true); });
@@ -81,7 +81,7 @@ function useTheater(lade: (t: Theater) => void, rueckrufe: { onEtappe?: (n: numb
       {pfeile?.map((g) => { const Zeichen = g.art === "flaeche" ? Move : MoveHorizontal; return <span key={g.id} className={"schatten-pfeil" + (g.art === "drehen" ? "" : " daneben")} aria-hidden="true" style={{ left: g.x, top: g.y }}><Zeichen size={36} strokeWidth={2.6} style={{ rotate: `${g.winkel}deg` }} /></span>; })}
     </>
   );
-  return { theater, bereit, werte, buehne };
+  return { theater, bereit, werte, an, buehne };
 }
 
 /** Dieselben Griffe für Tastatur und Bildschirmleser; sichtbar, sobald sie den Fokus haben */
@@ -93,10 +93,19 @@ function Tasten({ griffe, werte, theater }: { griffe: Pick<SchattenLevel, "griff
   );
 }
 
+/** Lampen einzeln schalten; auf der Bühne geht es auch durch Antippen der Lampe */
+function Schalter({ level, an, theater }: { level: SchattenLevel; an: readonly boolean[]; theater: { current: Theater | null } }) {
+  return (
+    <div className="schatten-schalter" role="group" aria-label="Lampen">
+      {level.schalter!.map((s, i) => <button key={s.name} type="button" aria-pressed={!!an[i]} onClick={() => theater.current?.schalte(i)}><i style={{ background: an[i] ? s.farbe : "transparent", borderColor: s.farbe }} />{s.name} {an[i] ? "an" : "aus"}</button>)}
+    </div>
+  );
+}
+
 function Spiel({ level, nr, onFertig }: { level: SchattenLevel; nr: number; onFertig: () => void }) {
   const [etappe, setEtappe] = useState(0), [tipps, setTipps] = useState(0), [geschafft, setGeschafft] = useState(false);
   const karte = useRef<HTMLElement>(null);
-  const { theater, bereit, werte, buehne } = useTheater((t) => t.ladeLevel(level), { onEtappe: setEtappe, onGeschafft: () => { setGeschafft(true); onFertig(); } });
+  const { theater, bereit, werte, an, buehne } = useTheater((t) => t.ladeLevel(level), { onEtappe: setEtappe, onGeschafft: () => { setGeschafft(true); onFertig(); } });
   useEffect(() => { if (geschafft) karte.current?.focus({ preventScroll: true }); }, [geschafft]);
   const neu = () => { setEtappe(0); setTipps(0); setGeschafft(false); theater.current?.ladeLevel(level); };
   const kapitel = KAPITEL.find((k) => k.level.includes(level))!, folge = SCHATTEN_LEVEL[nr + 1];
@@ -120,6 +129,7 @@ function Spiel({ level, nr, onFertig }: { level: SchattenLevel; nr: number; onFe
       {!geschafft && (
         <footer className="schatten-fuss">
           <Tasten griffe={level} werte={werte} theater={theater} />
+          {level.schalter && <Schalter level={level} an={an} theater={theater} />}
           <div className="schatten-hilfe">
             {tipps > 0 && <p role="status">{level.tipps[tipps - 1]}</p>}
             {tipps < level.tipps.length && <button type="button" className="schatten-knopf" onClick={() => setTipps(tipps + 1)}><Lightbulb size={22} aria-hidden="true" /> {tipps ? "Noch ein Tipp" : "Tipp"}</button>}
@@ -128,7 +138,7 @@ function Spiel({ level, nr, onFertig }: { level: SchattenLevel; nr: number; onFe
       )}
       {geschafft && (
         <section ref={karte} tabIndex={-1} className="schatten-karte" aria-labelledby="schatten-jubel">
-          <div><h2 id="schatten-jubel">{level.jubel}</h2><p><Text>{level.einsicht}</Text></p></div>
+          <div><h2 id="schatten-jubel">{level.jubel}</h2><p><Text>{level.einsicht}</Text></p>{level.schalter && <p className="schatten-probier">Schalte einzelne Lampen aus. Was ändert sich?</p>}{level.schalter && <Schalter level={level} an={an} theater={theater} />}</div>
           <div className="schatten-karte-knoepfe">
             <button type="button" className="schatten-knopf" onClick={neu}><RotateCw size={20} aria-hidden="true" /> Nochmal</button>
             <a className="schatten-knopf haupt" href={adresse(folge?.id)}>{folge ? "Weiter" : "Fertig"} <ArrowRight size={22} aria-hidden="true" /></a>
