@@ -5,7 +5,7 @@ import { all, type Db } from "@app/server/db.ts";
 import type { KennzahlenQuelle, KennzahlenZusatz } from "@schule/kern/server/kennzahlen/quelle.ts";
 import { TASK_BY_ID } from "./course-teacher-catalog.ts";
 import { courseStuck } from "./course-teacher-stand.ts";
-import { kidTaskStands } from "./course-teacher-homework.ts";
+import { hausaufgabenLevel, kidTaskStands } from "./course-teacher-homework.ts";
 
 const versionOf = (taskId: string): number => TASK_BY_ID.get(taskId)?.version ?? 1;
 const marks = (list: readonly unknown[]) => list.map(() => "?").join(", ");
@@ -31,14 +31,14 @@ export const kursKennzahlenQuelle: KennzahlenQuelle = {
 
     // offene Kurs-Hausaufgaben: Klassen-Hausaufgaben der Klassen des Kindes und an das Kind gerichtete, noch nicht ganz gelöst
     const offen = new Map<string, number>();
-    const aufgaben = all<{ user_id: string; id: string; task_ids_json: string }>(
+    const aufgaben = all<{ user_id: string; id: string; class_id: string; task_ids_json: string }>(
       db,
-      `SELECT m.user_id, h.id, h.task_ids_json FROM course_homework h JOIN memberships m ON m.class_id = h.class_id AND m.role = 'student'
+      `SELECT m.user_id, h.id, h.class_id, h.task_ids_json FROM course_homework h JOIN memberships m ON m.class_id = h.class_id AND m.role = 'student'
        WHERE m.user_id IN (${marks(ids)}) AND (h.audience = 'class' OR EXISTS (SELECT 1 FROM course_homework_recipients r WHERE r.homework_id = h.id AND r.user_id = m.user_id))`,
       ...ids,
     );
     for (const kind of ids) {
-      const taskIds = aufgaben.filter((a) => a.user_id === kind).map((a) => ({ id: a.id, tasks: JSON.parse(a.task_ids_json) as string[] }));
+      const taskIds = aufgaben.filter((a) => a.user_id === kind).map((a) => ({ id: a.id, tasks: hausaufgabenLevel(db, a) }));
       if (!taskIds.length) continue;
       const stand = kidTaskStands(db, [kind], taskIds.flatMap((a) => a.tasks)).get(kind);
       offen.set(kind, taskIds.filter((a) => !a.tasks.every((t) => stand?.get(t)?.solved)).length);

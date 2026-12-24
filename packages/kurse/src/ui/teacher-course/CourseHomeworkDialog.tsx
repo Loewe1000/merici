@@ -44,9 +44,10 @@ export function CourseHomeworkDialog({ source, classes, classId, onClose, onDone
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { kids, error: kidsError } = useClassKids(cid);
+  const { kids, abgewaehlt, error: kidsError } = useClassKids(cid);
 
-  const levels = useMemo(() => source.all.filter((level) => (!pflichtOnly || level.pflicht) && !removed.has(level.id)), [source, pflichtOnly, removed]);
+  const levels = useMemo(() => source.all.filter((level) => (!pflichtOnly || level.pflicht) && !removed.has(level.id) && !abgewaehlt.includes(level.id)), [source, pflichtOnly, removed, abgewaehlt]);
+  const ohne = source.all.filter((level) => abgewaehlt.includes(level.id));
   const info = cid ? saved[cid] ?? classes.find((item) => item.id === cid) : undefined;
   const dueDate = noDue ? null : info ? dueFor(due, info, today) : null;
   const needDue = !noDue && !dueDate;
@@ -108,6 +109,7 @@ export function CourseHomeworkDialog({ source, classes, classId, onClose, onDone
                 </li>
               ))}
             </ul>
+            {ohne.length > 0 && <p className="muted small-print">Für diese Klasse abgewählt: {ohne.map((level) => level.title).join(", ")}</p>}
             {removed.size > 0 && <button type="button" className="link-button small" onClick={() => setRemoved(new Set())}>Entfernte Level wieder aufnehmen</button>}
           </div>
         </div>

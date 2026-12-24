@@ -12,8 +12,8 @@ import type { Config } from "@app/server/config.ts";
 import { all, get, newId, nowIso, run, transaction, type Db, type UserRow } from "@app/server/db.ts";
 import { HttpError, readJson } from "@schule/kern/server/errors.ts";
 import { classAccess, mayChangeOwn, requireAssignAccess, requireClassAccess } from "@app/server/access.ts";
-import { courseAccess, TASK_IDS } from "./course-access.ts";
-import { CHAPTER_BY_ID, TASK_BY_ID, requireMemberKid, requireTeacher, requireUser, MAX_RELEASE_KIDS } from "./course-teacher-catalog.ts";
+import { abgewaehltInKlasse, courseAccess, TASK_IDS } from "./course-access.ts";
+import { CHAPTER_BY_ID, TASK_BY_ID, requireDabei, requireMemberKid, requireTeacher, requireUser, MAX_RELEASE_KIDS } from "./course-teacher-catalog.ts";
 import { ensureReleased } from "./course-teacher-release.ts";
 import { homeworkState, type HomeworkState } from "../src/shared/course-stand.ts";
 import type { CourseHomework, CourseHomeworkKid, CourseHomeworkResult, StudentCourseHomework } from "../src/shared/course-teacher.ts";
@@ -50,6 +50,11 @@ const taskIdsOf = (row: Pick<HomeworkRow, "task_ids_json">): string[] => {
     const list = JSON.parse(row.task_ids_json) as unknown;
     return Array.isArray(list) ? list.filter((id): id is string => typeof id === "string") : [];
   } catch { return []; }
+};
+/** Level der Hausaufgabe, die in der Klasse dabei sind. Leer: Inzwischen ist alles abgewählt, für die Kinder gibt es sie nicht mehr. */
+export const hausaufgabenLevel = (db: Db, row: Pick<HomeworkRow, "class_id" | "task_ids_json">): string[] => {
+  const aus = abgewaehltInKlasse(db, row.class_id);
+  return taskIdsOf(row).filter((id) => !aus.has(id));
 };
 
 /** Titel, wenn die Lehrkraft keinen vergibt: ein Level → sein Titel; mehrere → „Kapitel …: n Level“ bzw. „n Level“ */
@@ -104,12 +109,12 @@ export function homeworkRecipients(db: Db, row: Pick<HomeworkRow, "id" | "class_
 }
 
 function toView(db: Db, row: HomeworkRow, today: string, className?: string): CourseHomework {
-  const taskIds = taskIdsOf(row);
+  const dabei = hausaufgabenLevel(db, row), abgewaehlt = !dabei.length && taskIdsOf(row).length > 0, taskIds = abgewaehlt ? taskIdsOf(row) : dabei;
   const kidsList = homeworkRecipients(db, row);
   const stands = kidTaskStands(db, kidsList.map((kid) => kid.id), taskIds);
   const counts = Object.fromEntries(STATES.map((state) => [state, 0])) as Record<HomeworkState, number>;
   const kids: CourseHomeworkKid[] = kidsList.map((kid) => {
-    const result = kidState(stands.get(kid.id), taskIds, row.due_date, today);
+    const result = kidState(stands.get(kid.id), taskIds, abgewaehlt ? null : row.due_date, today); // abgewählt: niemand hat sie versäumt
     counts[result.state]++;
     return { id: kid.id, name: kid.name, ...result };
   });
@@ -121,7 +126,7 @@ function toView(db: Db, row: HomeworkRow, today: string, className?: string): Co
     }),
     dueDate: row.due_date, note: row.note, audience: row.audience, createdAt: row.created_at,
     studentCount: kidsList.length, ...(row.audience === "students" ? { recipients: kidsList.map((kid) => kid.id) } : {}),
-    kids, counts,
+    kids, counts, ...(abgewaehlt ? { abgewaehlt } : {}),
   };
 }
 
@@ -166,6 +171,7 @@ export function createCourseHomework(db: Db, user: UserRow, raw: Record<string, 
   let released = 0;
   transaction(db, () => {
     requireAssignAccess(db, classId, user);
+    requireDabei(db, classId, taskIds);
     const studentIds = kidIdsOf(db, classId, raw.studentIds);
     run(db, "INSERT INTO course_homework (id, class_id, title, task_ids_json, due_date, note, audience, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       id, classId, title, JSON.stringify(taskIds), dueDate, note, studentIds ? "students" : "class", user.id, nowIso());
@@ -236,8 +242,8 @@ export function studentCourseHomework(db: Db, config: Config, user: UserRow, tod
   cutoff.setUTCDate(cutoff.getUTCDate() - 30);
   const cutoffDay = cutoff.toISOString().slice(0, 10);
   for (const row of rows) {
-    const ids = taskIdsOf(row).filter((id) => TASK_BY_ID.has(id));
-    if (!ids.length) continue;
+    const ids = hausaufgabenLevel(db, row).filter((id) => TASK_BY_ID.has(id));
+    if (!ids.length) continue; // auch ganz abgewählt: für das Kind keine Hausaufgabe mehr
     const result = kidState(stands, ids, row.due_date, today);
     if ((result.state === "ontime" || result.state === "late") && result.doneAt && localDay(result.doneAt) < cutoffDay) continue;
     const next = ids.find((id) => !stands?.get(id)?.solved && open.has(id)) ?? ids.find((id) => !stands?.get(id)?.solved) ?? null;

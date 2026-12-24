@@ -17,6 +17,7 @@ const mastery: MasterySubject = {
   resolveTopic: (catalog, raw) => pick(raw ?? {}).resolveTopic(catalog, raw),
   items: (catalog, topic) => pick(topic).items(catalog, topic),
   sure: (db, catalog, topic, kidIds, now) => pick(topic).sure(db, catalog, topic, kidIds, now),
+  fehlen: (db, classId) => courseMastery.fehlen?.(db, classId) ?? new Set(),
 };
 
 export const challengeSubject: ChallengeSubject = {

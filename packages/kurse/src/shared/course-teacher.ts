@@ -19,6 +19,8 @@ export interface ClassCourseReleases {
   demo: boolean;
   releases: CourseReleaseRow[];
   students: { id: string; name: string }[];
+  /** Level, die für diese Klasse abgewählt sind (Bereiche von Crypto-Castle): Die Kinder sehen sie trotz Freigabe nicht. */
+  abgewaehlt?: string[];
   /** Kurse mit „Freiem Experimentieren“ (Labor); fehlt/leer: die App kennt keins (alter Server) */
   labCourses?: string[];
   /** davon für diese Klasse freigeschaltet */
@@ -164,6 +166,8 @@ export interface CourseHomework {
   recipients?: string[];
   kids: CourseHomeworkKid[];
   counts: Record<HomeworkState, number>;
+  /** Alle Level sind für die Klasse abgewählt: Die Kinder sehen die Hausaufgabe nicht. */
+  abgewaehlt?: boolean;
 }
 export interface CourseHomeworkResult { homework: CourseHomework; released: number }
 

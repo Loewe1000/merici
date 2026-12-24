@@ -3,7 +3,7 @@
  * Lehrkräfte bekommen dazu die Übersicht ihrer Klassen, die Fundstücke als PDF und die Lösungen.
  */
 import { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, FileText, KeyRound, Laptop, ListChecks, Play, Users } from "lucide-react";
+import { ChevronLeft, EyeOff, FileText, KeyRound, Laptop, ListChecks, Play, Users } from "lucide-react";
 import { apiRequest } from "@app/src/api";
 import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
 import { mitBasis } from "@schule/kern/src/basis";
@@ -71,18 +71,19 @@ export default function Burg({ bereich, titel, lehrkraft, onBack }: { bereich: B
       {lehrkraft && daten && plan && (
         <section className="ui-section burg-lehrkraft">
           <h2>Für Lehrkräfte</h2>
-          <p className="ui-meta">Im Spiel findest du unter „Spielstand“ das Lehrkraft-Werkzeug. Damit springst du zu jeder Station, gespeichert wird dabei nichts. Die Kinder füllen in der Burg Fundstücke aus, am iPad oder auf Papier. Welche Themen vorkommen, wählst du je Klasse. Du selbst spielst alle Themen deiner Klassen.</p>
+          {daten.abgewaehlt.includes(bereich) && <div className="ui-notice ui-notice--info"><EyeOff size={20} aria-hidden="true" /><span>Diesen Bereich hast du abgewählt. Deine Klassen sehen ihn nicht, du kannst ihn trotzdem ausprobieren.</span></div>}
+          <p className="ui-meta">Im Spiel findest du unter „Spielstand“ das Lehrkraft-Werkzeug. Damit springst du zu jeder Station, gespeichert wird dabei nichts. Die Kinder füllen in der Burg Fundstücke aus, am iPad oder auf Papier. Was dabei ist, wählst du je Klasse. Du selbst spielst alle Themen deiner Klassen.</p>
           <div className="burg-knoepfe">
-            <Button icon={<ListChecks size={18} aria-hidden="true" />} onClick={() => setFenster("themen")}>Themen wählen</Button>
+            <Button icon={<ListChecks size={18} aria-hidden="true" />} onClick={() => setFenster("themen")}>{bereich === "burg-hoehle" ? "Bereiche und Themen" : "Themen wählen"}</Button>
             <Button icon={<Users size={18} aria-hidden="true" />} onClick={() => setFenster("klasse")}>Stand der Klasse</Button>
-            {plan.fundstuecke.map((nr) => <ButtonLink key={nr} target="_blank" rel="noreferrer" icon={<FileText size={18} aria-hidden="true" />} href={mitBasis(`/${daten.ordner}fund/${nr}.pdf`)}>Fundstück {nr.slice(1)}</ButtonLink>)}
+            {plan.fundstuecke.map((nr) => <ButtonLink key={nr} target="_blank" rel="noreferrer" icon={<FileText size={18} aria-hidden="true" />} href={mitBasis(`/${daten.ordner}fund/${nr}.pdf`)}>Fundstück {nr[1]}</ButtonLink>)}
             <ButtonLink target="_blank" rel="noreferrer" icon={<KeyRound size={18} aria-hidden="true" />} href={mitBasis("/api/burg/loesungen.pdf")}>Lösungen</ButtonLink>
           </div>
         </section>
       )}
       <p className="ui-meta burg-quelle">Nach dem Escape-Room „The Mystery of Crypto-Castle“ von Tobias Fuchs und Dr. Wolfgang Pfeffer, Lizenz CC BY-NC-SA 4.0.</p>
       {fenster === "klasse" && <KlasseFenster bereich={bereich} titel={titel} onClose={() => setFenster(null)} />}
-      {fenster === "themen" && <ThemenFenster onClose={() => setFenster(null)} onDone={(_, text) => { setFenster(null); toast.show({ text }); laden(); }} />}
+      {fenster === "themen" && <ThemenFenster nur={bereich === "burg-hoehle" ? undefined : bereich} onClose={() => setFenster(null)} onDone={(_, text) => { setFenster(null); toast.show({ text }); laden(); }} />}
     </main>
   );
 }

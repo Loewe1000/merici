@@ -23,6 +23,7 @@ function rumpf() {
 const blatt = zeilen => { const c = document.createElement('canvas'); c.width = 420; c.height = 540; const x = c.getContext('2d'); x.fillStyle = '#e9dcb8'; x.fillRect(0, 0, 420, 540); for (let i = 0; i < 60; i++) { x.fillStyle = `rgba(${i % 2 ? '120,80,30' : '255,250,225'},.05)`; x.beginPath(); x.ellipse(i * 97 % 420, i * 61 % 540, 30 + i % 7 * 9, 16 + i % 5 * 8, i, 0, 7); x.fill(); } x.strokeStyle = 'rgba(90,55,20,.45)'; x.lineWidth = 6; x.strokeRect(5, 5, 410, 530); x.fillStyle = '#2a1607'; x.textAlign = 'center'; for (const [t, px, y, f] of zeilen) { x.font = `${px}px ${f || F.body}`; const m = x.measureText(t).width; if (m > 380) x.font = `${px * 380 / m}px ${f || F.body}`; x.fillText(t, 210, y); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 const PLATZ = 0.3, KH = 0.8, warte = ms => new Promise(r => setTimeout(r, ms)); // PLATZ: Mitte des Tischs, KH: seine Höhe
 export function kahn(ctx) {
+  if (ctx.api.unbenutzt && ctx.api.unbenutzt(ctx.id)) return { wo: null, testSolve: async () => {} }; // ohne die Gruft wartet am Ufer niemand auf Post
   const { E, api } = ctx, asy = api.B ? api.B.w.asy : [1, 2, 3], a3 = asy.includes(3), a2 = asy.includes(2), k = ctx.bau, gy = (x, z) => { const h = E.floorAt(OX - x, OZ - z, 1.2); return Number.isFinite(h) ? h : 0; };
   let phase = 0, siegel = false, fahrt = null; // phase 0: laden, 1: Berts Antwort liegt verschlossen im Kahn, 2: gelesen
   // ---- Tisch am Wasser (Kiste mit Bohlen), daneben der Steg

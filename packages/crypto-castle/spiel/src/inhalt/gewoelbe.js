@@ -1,5 +1,6 @@
-// Texte zu allen Stationen im Gewölbe: Schlüsselbund-Maschine (chest25), Geheimzeichen (chest2), Regale (regale), vier Burgen (burgen), Werkbank und Eulentafel (bench, owl), Gutachten, Eulen-Wappen, Vigenère (chest517)
+// Texte zu allen Stationen im Gewölbe: Schlüsselbund-Maschine (chest25), Geheimzeichen (chest2), Regale (regale), Belagerung (burgen), Werkbank und Eulentafel (bench, owl), Gutachten, Eulen-Wappen, Vigenère (chest517)
 import { F, parchment, wrap } from '../content.js';
+import { WAHL } from './finale.js';
 
 const TINTE = '#2e1a08', ROT = '#8a1c0c';
 function kopf(ctx, W, t, y = 120, s = 58) { ctx.fillStyle = '#3b220d'; ctx.textBaseline = 'alphabetic'; do ctx.font = `${s}px ${F.black}`; while (ctx.measureText(t).width > W * 0.84 && --s > 20); ctx.fillText(t, (W - ctx.measureText(t).width) / 2, y); ctx.strokeStyle = 'rgba(59,34,13,0.5)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(W * 0.22, y + 26); ctx.quadraticCurveTo(W * 0.5, y + 32, W * 0.78, y + 24); ctx.stroke(); }
@@ -33,9 +34,9 @@ export const RELATED_GEWOELBE = { chest25: [], chest2: ['pig_info'], regale: ['g
 export const SPRUECHE_GEWOELBE = {
   chest25: 'Alle Schlüssel probiert, das nennt man Brute Force. Bei 25 reicht dafür eine Kurbel. Das zweite Wort würde ich mir merken.',
   regale: 'Kein Buchstabe war ersetzt, alle standen nur am falschen Platz. Ohne Schlüsselwort hättest du 120 Reihenfolgen schieben müssen.',
-  burgen: 'Vier Burgen, eine Nacht. Drüben steht noch eine fünfte, die hat 26! Schlüssel. Mit Probieren wird Emil da nicht fertig.',
+  burgen: `Alle gefallen, in einer Nacht. Drüben steht noch eine Burg, die hat ${WAHL.sym.includes(2) ? '26!' : '26 · 25 · 24 · … · 1'} Schlüssel. Mit Probieren wird Emil da nicht fertig.`,
   bench: 'Platz 1 stimmt fast immer. Bei den Plätzen danach helfen in echten Texten eher die Wortbilder.',
-  owl: 'Und da fällt die fünfte Burg. Viele Schlüssel sind nötig. Genug sind sie nicht.',
+  owl: 'Und da fällt auch die letzte Burg. Viele Schlüssel sind nötig. Genug sind sie nicht.',
 };
 
 // ---------------------------------------------------------------- Zeichnungen der Leuchtschrift (512 x 320, oben 60 bis 205 frei, darunter steht der Text)
@@ -48,6 +49,8 @@ const PI = Math.PI;
 
 // Teilschritte, Fragen und Tipps. Die Meldungen (melde:…) kommen aus raum/gewoelbe.js, mech/cipher.js und mech/bench.js
 // Was die Führung vom Stand der Geräte wissen muss: Burg, die dran ist, und die laufende Frage der Vigenère-Maschine
+export const mitZeichen = WAHL.sym.includes(3); // Ohne die Freimaurer-Schrift gibt es die Burg der Geheimzeichen nicht
+export const mitZaehler = WAHL.sym.includes(2), VIELE = mitZaehler ? '26!' : '26 · 25 · 24 · … · 1'; // Ohne die Häufigkeitsanalyse steht kein Zählbrett auf dem Wagen, und das Ausrufezeichen hat noch niemand erklärt
 export const LAUF = { burg: 0, tafel: [0, 1, 2, 3].map(() => ({ ort: [0, 0, 0], ry: 0 })), vig: null };
 
 // Leuchtschrift der Roten Halle: an der leeren Tafel neben der Burg, die dran ist (Platz trägt raum/gewoelbe.js in LAUF.tafel ein)
@@ -60,7 +63,7 @@ const BURG = [ // je Burg eigene Tipps
   { text: ['Gibt es überhaupt\neinen Schlüssel?', 'Wer die Tabelle kennt,\nliest sofort'], bild: [(x, w, h, Z) => { Z.schloss(x, 214, 118, 54); Z.fragezeichen(x, 332, 112, 46); }, (x, w, h, Z) => { zelle(x, 170, 104, 34); Z.arrow(x, 224, 104, 296, 104, 20); Z.auge(x, 356, 104, 44); }],
     tipps: ['Gibt es hier überhaupt einen geheimen Schlüssel?', 'Die Tabelle ist für alle gleich. Wer muss nur das Verfahren kennen?', 'Ohne geheimen Schlüssel ist die Zahl 0. Dann genügt der Kenner.'] },
   { text: ['Erst 5 zur Wahl,\ndann noch 4', '5 · 4 · 3 · 2 · 1,\ndann mal 2 Minuten'], bild: [(x, w, h, Z) => { for (let i = 0; i < 5; i++) x.strokeRect(122 + i * 56, 56, 42, 96); Z.kreuz(x, 143, 104, 14); Z.fragezeichen(x, 199, 104, 26); }, malZwei],
-    tipps: ['Für die erste Stelle hast du 5 Spalten zur Wahl. Wie viele für die zweite?', 'Rechne 5 · 4 · 3 · 2 · 1, dann mal 2 Minuten.', '120 Schlüssel dauern 240 Minuten, die Nacht hat 480. Wer schafft das?'] }].map((b, i) => ({ tipps: b.tipps, leucht: { an: 'station', b: 1.3, unter: true, text: b.text, bild: b.bild, get ort() { return LAUF.tafel[i].ort; }, get ry() { return LAUF.tafel[i].ry; } } }));
+    tipps: ['Für die erste Stelle hast du 5 Spalten zur Wahl. Wie viele für die zweite?', 'Rechne 5 · 4 · 3 · 2 · 1, dann mal 2 Minuten.', '120 Schlüssel dauern 240 Minuten, die Nacht hat 480. Wer schafft das?'] }].filter((_, i) => i !== 2 || mitZeichen).map((b, i) => ({ tipps: b.tipps, leucht: { an: 'station', b: 1.3, unter: true, text: b.text, bild: b.bild, get ort() { return LAUF.tafel[i].ort; }, get ry() { return LAUF.tafel[i].ry; } } }));
 
 // Über zwei Zeilen Schrift bleibt weniger Platz: Zeichnung verkleinert nach oben
 const knapp = l => ({ ...l, bild: l.bild.map((f, i) => (l.text[i].includes('\n') ? (x, w, h, Z) => { x.save(); x.translate(w * 0.13, 8); x.scale(0.74, 0.74); f(x, w, h, Z); x.restore(); } : f)) });
@@ -94,7 +97,7 @@ export const SCHRITTE_GEWOELBE = {
 
   regale: { name: 'Fünf Regale', ort: 'Weinkeller', auftrag: 'Bring die fünf Regale im Weinkeller in die richtige Reihenfolge und lies, was dort steht.', target: [-38.9, 0, -19.4], bereich: { x: [-45.5, -35.5], z: [-25.5, -15.7] }, lern: 'gw_spalten',
     ankunft: 'Bert hat eine Nachricht auf fünf Regale verteilt, ein Regal je Spalte. Das Schlüsselwort heißt KAMIN.',
-    leucht: knapp({ an: 'station', ort: [-0.65, 3.71, 0.352], b: 1.24, text: ['Nur die Spalten\nsind vertauscht', 'Regal 1 unter die 1'], bild: [
+    leucht: knapp({ an: 'station', ort: [-0.65, 3.84, 0.352], b: 1.24, text: ['Nur die Spalten\nsind vertauscht', 'Regal 1 unter die 1'], bild: [
       (x, w, h, Z) => kreuzTausch(x, Z),
       (x, w, h, Z) => { Z.kacheln(x, 216, 88, 'A', 54); Z.handText(x, '1', 216, 134, 46, 50); Z.arrow(x, 330, 178, 262, 178, 20); x.strokeRect(184, 156, 64, 60); Z.handText(x, '1', 216, 188, 50, 50); x.strokeRect(350, 156, 50, 60); Z.handText(x, '1', 375, 188, 50, 50); }] }),
     teile: [
@@ -102,21 +105,21 @@ export const SCHRITTE_GEWOELBE = {
         leucht: { text: ['Wer steht im Alphabet\nam weitesten vorn?', 'A, B, C und so weiter\ndurchgehen'], bild: [
           (x, w, h, Z) => { Z.kacheln(x, 226, 112, 'KAMIN', 46); Z.fragezeichen(x, 392, 112, 34); },
           (x, w, h, Z) => { Z.handText(x, 'A  B  C  D  E', 256, 100, 54, 300); Z.arrow(x, 112, 146, 404, 146, 20); }] } },
-      { id: 'folge', text: 'Die Regale ordnen', wenn: 'melde:gestellt', ziel: 'ding:regal3', schimmer: ['ding:regal*'], frage: { text: 'Welches Regal gehört unter welche Nummer?', format: 'Klick zwei Regale an, um sie zu tauschen.' }, tipps: ['Kein Buchstabe wurde ersetzt, nur die Spalten stehen falsch.', 'Regal 1 gehört unter den Buchstaben mit der 1. Danach liest du quer.', 'Von links stehen die Regale 3, 1 und 4. Welche zwei fehlen?'] },
+      { id: 'folge', text: 'Die Regale ordnen', wenn: 'melde:gestellt', ziel: 'ding:regal3', schimmer: ['ding:regal*'], frage: { text: 'In welcher Reihenfolge standen die Regale?', format: 'Klick zwei Regale an, um sie zu tauschen.' }, tipps: ['Kein Buchstabe wurde ersetzt, nur die Spalten stehen falsch.', 'Regal 1 gehört unter den Buchstaben mit der 1. Danach liest du quer.', 'Von links stehen die Regale 3, 1 und 4. Welche zwei fehlen?'] },
       { id: 'kruege', text: 'Tun, was die Botschaft verlangt', wenn: 'geloest', ziel: 'ding:hahn2', schimmer: ['ding:hahn*'],
         frage: { text: 'Wie viel Maß gehört in welchen Krug?', format: 'Jeder Klick auf einen Hahn füllt ein Maß.' },
         tipps: ['Lies quer über alle fünf Regale. Was steht in der ersten Zeile?', 'Vor LINKS, MITTE und RECHTS steht jeweils ein Zahlwort. Das X am Ende füllt nur auf.', 'ZWEI LINKS, FUENF MITTE. Was steht vor RECHTS?'],
         leucht: knapp({ an: 'station', ort: [-3.32, 2.42, 7.32], ry: PI, b: 1.24, text: ['Zeile für Zeile lesen', 'Die Zahl steht\nvor dem Ort'], bild: [
           (x, w, h, Z) => { for (let i = 0; i < 5; i++) x.strokeRect(116 + i * 58, 72, 44, 134); Z.arrow(x, 96, 104, 428, 104, 22); Z.arrow(x, 96, 158, 428, 158, 22); },
           (x, w, h, Z) => { Z.handText(x, 'EINS', 128, 128, 66, 110); Z.arrow(x, 200, 130, 292, 130, 22); x.beginPath(); x.moveTo(336, 78); x.lineTo(396, 78); x.moveTo(346, 80); x.quadraticCurveTo(352, 104, 332, 122); x.quadraticCurveTo(316, 170, 344, 196); x.lineTo(388, 196); x.quadraticCurveTo(416, 170, 400, 122); x.quadraticCurveTo(380, 104, 386, 80); x.moveTo(406, 126); x.quadraticCurveTo(446, 132, 408, 172); x.stroke(); }] }) }],
-    frage: { text: 'Welche Nummer bekommt jeder Buchstabe von KAMIN?', format: 'Klick die fünf Tafeln der Reihe nach an, erst die mit Nummer 1.' },
-    tipps: ['Welcher Buchstabe aus KAMIN kommt im Alphabet zuerst?', 'Geh das Alphabet durch: A, B, C und so weiter. Klick jeden Buchstaben an, der in KAMIN steckt.', 'Erst A, dann I, dann K. Welche zwei bleiben?'] },
+    frage: { text: 'Welche Nummer bekommt jeder Buchstabe von KAMIN?', format: '⟦Klick auf eine Tafel oder tippe die Nummer, dann prüf sie.|Tipp auf eine Tafel, bis ihre Nummer stimmt. Dann prüf sie.⟧' },
+    tipps: ['Welcher Buchstabe aus KAMIN kommt im Alphabet zuerst?', 'Geh das Alphabet durch: A, B, C und so weiter. Welche Buchstaben davon stecken in KAMIN?', 'Erst A, dann I, dann K. Welche zwei bleiben?'] },
 
-  burgen: { name: 'Vier Burgen', ort: 'Rote Halle', auftrag: 'Finde heraus, womit Emil jedes der vier Verfahren in der roten Halle knackt.', target: [-29.5, 0, -21.6], bereich: { x: [-34.5, -24.5], z: [-25.5, -12.5] },
-    ankunft: 'Vier Burgen, vier Verfahren. Emil hat einen Angriffsplan, aber fertig ist er nicht.',
+  burgen: { name: 'Belagerte Burgen', ort: 'Rote Halle', auftrag: 'Finde heraus, womit Emil jede Burg in der Roten Halle knackt.', target: [-29.5, 0, -21.6], bereich: { x: [-34.5, -24.5], z: [-25.5, -12.5] },
+    ankunft: 'Jede Burg steht für ein Verfahren. Emil hat einen Angriffsplan, aber fertig ist er nicht.',
     teile: [
       { id: 'plan', text: 'Emils Angriffsplan finden', wenn: 'gelesen:fund3', ziel: 'zettel:fund3', schimmer: ['zettel:fund3'] },
-      { id: 'burgen', text: 'Die vier Burgen angreifen', wenn: 'melde:burgen', zaehler: 4, get nr() { return LAUF.burg; }, get leucht() { return BURG[LAUF.burg].leucht; }, get tipps() { return BURG[LAUF.burg].tipps; }, ziel: 'ding:burg', get wohin() { return LAUF.burg ? 'Nächste Burg' : 'Erste Burg'; }, schimmer: ['ding:burg', 'ding:bord'] }],
+      { id: 'burgen', text: 'Die Burgen angreifen', wenn: 'melde:burgen', zaehler: mitZeichen ? 4 : 3, get nr() { return LAUF.burg; }, get leucht() { return BURG[LAUF.burg].leucht; }, get tipps() { return BURG[LAUF.burg].tipps; }, ziel: 'ding:burg', get wohin() { return LAUF.burg ? 'Nächste Burg' : 'Erste Burg'; }, schimmer: ['ding:burg', 'ding:bord'] }],
     frage: { text: 'Wie viele Schlüssel gibt es, und womit kommt Emil zuerst hinein?', format: 'Stell eine Figur und einen Zahlenstein auf, dann greif an.' },
     tipps: ['Der Angriffsplan liegt auf dem Lesepult in der Roten Halle.', 'Folge der Lichtspur bis zum Pult.', 'Stell dich vor das Pult und klick den Plan an.'] },
 
@@ -160,7 +163,7 @@ export const SCHRITTE_GEWOELBE = {
     frage: { text: 'Welcher Grund spricht gegen Angebot A, B, C und D?', format: 'Stelle je eine Nummer von 1 bis 6 ein.' },
     tipps: ['Frage je Angebot: Was ist geheim, wie viele Schlüssel, hilft Zählen?', 'A bleibt eine Verschiebung. Bei D ist der Text sehr lang.', 'A 5: Zweimal schieben ist einmal schieben. B 2: Nur das Verfahren ist geheim. C 3: Zu wenige Schlüssel.'] },
 
-  'frag:eule': { name: 'Eulen-Wappen', ort: 'Wappenkammer', auftrag: 'Nimm das Eulen-Wappen aus der offenen Wandnische in der Wappenkammer.', target: [-16.2, 0, -23.2], bereich: { x: [-18.9, -14.5], z: [-25.5, -21] },
+  'frag:eule': { name: 'Eulen-Wappen', ort: 'Wappenkammer', auftrag: `Nimm das Eulen-Wappen aus der offenen Wandnische in der Wappenkammer.${mitZaehler ? '' : ' In den beiden Kammern davor ist heute nichts zu tun.'}`, target: [-16.2, 0, -23.2], bereich: { x: [-18.9, -14.5], z: [-25.5, -21] },
     tipps: ['Die Nische ist in der Ostwand der Wappenkammer.', 'Geh nah an die offene Nische heran.', 'Klick auf das Wappen in der Nische.'],
     ankunft: 'Das Gitter ist offen. Das Wappen gehört dir.',
     teile: [{ id: 'nehmen', text: 'Das Wappen aus der Nische nehmen', wenn: 'geloest', ziel: 'ding:wappen', schimmer: ['ding:wappen'] }] },
@@ -187,8 +190,8 @@ export const LOESUNGEN_GEWOELBE = {
   gutachten: '5236. A: Zweimal schieben ist wieder eine Verschiebung (7 + 15 = 22), Grund 5. B: Geheim ist nur das Verfahren, Grund 2. C: 8! = 40 320 Schlüssel sind für einen Computer wenig, Grund 3. D: 26! Schlüssel, aber Häufigkeiten verraten die Zuordnung, Grund 6. Die Gründe 1 und 4 sind falsch.',
   chest25: 'Schlüssel 11 macht aus DNSWFPDDPW VLXTY den Klartext SCHLUESSEL KAMIN, diese Zeile anklicken. Truhe: 25, denn von 26 Schlüsseln verändert der Schlüssel 0 nichts.',
   chest2: 'ZWEI. Jedes Zeichen am Schloss zeigt die Linien um einen Buchstaben in den vier Gittern an der Wand, ein Punkt gehört zum zweiten Gitter derselben Form.\nFachlich: Es gibt keinen Schlüssel. Wer die Zeichentafel kennt, liest alles mit.',
-  regale: 'KAMIN nach dem Alphabet nummeriert (A, I, K, M, N anklicken): K 3, A 1, M 4, I 2, N 5. Regale von links nach rechts 3 1 4 2 5. Zeilenweise gelesen: ZWEI LINKS FUENF MITTE DREI RECHTS X (X füllt auf). Krüge: links 2, Mitte 5, rechts 3 Maß, dann „Krüge prüfen“.',
-  burgen: 'Caesar: Schlüsselbund und 25 (50 min). Riemen: Schlüsselbund und 23 (Umfang 2 bis 24, 46 min). Geheimzeichen: Kenner und 0. Spaltentausch: Schlüsselbund und 5 · 4 · 3 · 2 · 1 = 120 (240 min, genau die halbe Nacht). In einer Nacht sind 8 · 60 : 2 = 240 Versuche möglich. Das Zählbrett bleibt übrig: Es bringt die fünfte Burg zu Fall, sobald die Eulentafel gelöst ist.',
+  regale: 'KAMIN nach dem Alphabet nummeriert: K 3, A 1, M 4, I 2, N 5. Regale von links nach rechts 3 1 4 2 5. Zeilenweise gelesen: ZWEI LINKS FUENF MITTE DREI RECHTS X (X füllt auf). Krüge: links 2, Mitte 5, rechts 3 Maß, dann „Krüge prüfen“.',
+  burgen: `Caesar: Schlüsselbund und 25 (50 min). Riemen: Schlüsselbund und 23 (Umfang 2 bis 24, 46 min). ${mitZeichen ? 'Geheimzeichen: Kenner und 0. ' : ''}Spaltentausch: Schlüsselbund und 5 · 4 · 3 · 2 · 1 = 120 (240 min, genau die halbe Nacht). In einer Nacht sind 8 · 60 : 2 = 240 Versuche möglich. ${mitZaehler ? 'Das Zählbrett bleibt übrig: Es bringt die letzte Burg zu Fall, sobald die Eulentafel gelöst ist.' : 'Die letzte Burg bleibt stehen.'}`,
   bench: 'I, D, U, Q, G stehen für E, N, I, S, R (76, 40, 35, 32, 22 von 386 Buchstaben). Die erste Vermutung darf falsch sein.',
   chest517: '517. Der Schlüsselzettel VFKOXHVVHO ZRUW EXUJ heißt mit Caesar und Schlüssel 3 SCHLUESSEL WORT BURG. An der Maschine BURG einstellen, dann je Buchstabe: Zeile des Schlüsselbuchstabens, darin den Geheimbuchstaben, oben ablesen. Der Text endet mit den drei Zahlwörtern FUENF EINS SIEBEN.',
   owl: '7141. Zu ergänzen sind N = D, A = O, M = T, F = C, C = B, V = V. Der Codesatz lautet: NOTIERE DIR DEN CODE SIEBEN-EINS-VIER-EINS.',

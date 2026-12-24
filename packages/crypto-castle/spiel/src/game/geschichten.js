@@ -5,3 +5,9 @@ export const WUSSTEST = {
   asy: ['Das Geheimnis, das schon jemand hatte', '1976 zeigten Whitfield Diffie und Martin Hellman, wie sich zwei Fremde über eine abgehörte Leitung auf einen gemeinsamen Schlüssel einigen. Was sie nicht wussten: Beim britischen Geheimdienst GCHQ hatten James Ellis, Clifford Cocks und Malcolm Williamson ähnliche Ideen schon einige Jahre früher. Sie durften nichts sagen. Öffentlich wurde es erst 1997.'],
   f: ['Drei Mathematiker vor Turing', 'Ende 1932 erschloss der Pole Marian Rejewski mit reiner Mathematik die Verdrahtung der Enigma-Walzen. Mit Henryk Zygalski und Jerzy Różycki las er jahrelang mit. Kurz vor dem Krieg gaben sie ihr Wissen an Briten und Franzosen weiter, in Bletchley Park bauten Alan Turing und Gordon Welchman darauf auf. Eine Schwäche half dabei: Die Enigma verschlüsselte einen Buchstaben nie als sich selbst.'],
 };
+// Zu Themen, die heute fehlen, eine andere Geschichte: ohne Huffman-Baum Leibniz, ohne Häufigkeitsanalyse ein Caesar von heute
+const STATT = {
+  cod: [4, ['Der Rechner mit den Kugeln', 'Schon 1679 beschrieb Gottfried Wilhelm Leibniz, wie man nur mit 0 und 1 rechnet. Er dachte sich dazu sogar eine Maschine aus: Kugeln fallen durch offene Löcher, geschlossene Löcher halten sie auf. Eine Kugel war eine Eins, keine Kugel eine Null. Gebaut hat er sie nie. Erst 1941 lief mit der Z3 von Konrad Zuse ein programmierbarer Rechner, der mit Dualzahlen arbeitete.']],
+  sym: [2, ['Caesar in Sizilien', '2006 nahm die Polizei auf Sizilien den Mafiaboss Bernardo Provenzano fest. Über 40 Jahre lang hatte er sich versteckt. Befehle verschickte er auf kleinen Zetteln, manche Namen standen darauf als Zahlen: 4 für A, 5 für B, 6 für C. Das ist Caesars Verfahren mit dem Schlüssel 3. Die Ermittler lasen mit.']],
+};
+export const wusstest = (k, w) => (STATT[k] && !w[k].includes(STATT[k][0]) ? STATT[k][1] : WUSSTEST[k]);

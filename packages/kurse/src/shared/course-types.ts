@@ -54,6 +54,8 @@ export interface CourseAccessView {
   locked: Record<string, "not_released" | "sequence">;
   /** nur für Admins: Level, die noch Entwurf sind (für alle anderen fehlen sie ganz) */
   draftTaskIds?: string[];
+  /** Level, die die Lehrkraft abgewählt hat (Bereiche von Crypto-Castle): Für Kinder fehlen sie, Lehrkräfte sehen sie mit Hinweis. */
+  abgewaehlt?: string[];
 }
 
 export interface CourseStanding {

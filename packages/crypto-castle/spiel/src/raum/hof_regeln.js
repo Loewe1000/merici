@@ -20,8 +20,9 @@ export const radius = n => n * FELD / (2 * Math.PI);
 export const amUmfang = (u, n, rho) => ({ a: rho + u / n * 2 * Math.PI, y: OBEN - u / n * GANG });
 
 const STELLE = ['erste', 'zweite', 'dritte'];
-export function pruefeTor(z) { // nennt die erste falsche Stelle, nie die Ziffer
-  const i = [...ZAHL].findIndex((c, j) => c !== z[j]);
+export function pruefeTor(z, gelesen = [true, true, true]) { // nennt die erste falsche Stelle, nie die Ziffer. Fehlt noch ein Riemen, sagt es das statt der Stelle
+  const falsch = [...ZAHL].map((c, j) => (c !== z[j] ? j : -1)).filter(j => j >= 0), i = falsch.find(j => gelesen[j]) ?? falsch[0] ?? -1, n = gelesen.filter(x => !x).length;
+  if (i >= 0 && !gelesen[i]) return { ok: false, sig: z, msg: `Was du schon gelesen hast, stimmt. ${n === 1 ? 'Ein Riemen fehlt' : 'Zwei Riemen fehlen'} dir noch.` };
   return i < 0 ? { ok: true, sig: z } : { ok: false, sig: z, msg: `Die ${STELLE[i]} Ziffer stimmt nicht. Lies noch einmal, was der Riemen dazu sagt.` };
 }
 

@@ -4,19 +4,21 @@
 // Ohne three.js und ohne DOM beim Laden: chapters.js liest FUND auch in node.
 import { F, parchment, wrap } from '../content.js';
 
-const stueck = (nr, titel, modul, schritt, ort) => { const pdf = `fund/${nr}.pdf`, druck = `fund/${nr}-druck.pdf`; return { nr, titel, modul, schritt, ort, pdf: L => (L && L.blatt === 'druck' ? druck : pdf), druck, bild: `fund/bild/${nr}.jpg` }; };
+const dateien = n => { const pdf = `fund/${n}.pdf`, druck = `fund/${n}-druck.pdf`; return { pdf: L => (L && L.blatt === 'druck' ? druck : pdf), druck, bild: `fund/bild/${n}.jpg` }; }, stueck = (nr, titel, modul, schritt, ort) => ({ nr, titel, modul, schritt, ort, ...dateien(nr) });
 export const FUND = {
   fund1: stueck('F1', 'Emils Nachtbild', 'c1', 'rolle', 'für das Schreibpult am Binärplatz'),
   fund2: stueck('F2', 'Der zerrissene Strichcode', 'c5', 'strich', 'für das Pult im Krämerladen'),
-  fund3: stueck('F3', 'Emils Angriffsplan', 's1', 'burgen', 'für die vier Burgen in der roten Halle'),
+  fund3: stueck('F3', 'Emils Angriffsplan', 's1', 'burgen', 'für die Burgen in der Roten Halle'),
   fund4: stueck('F4', 'Gutachten für Königin Anna', 's2', 'gutachten', 'für das Gutachterpult in der Wappenkammer'),
   fund5: stueck('F5', 'Zwölf Boten', 'a1', 'gitter', 'für das Pult im Mausoleum'),
   fund6: stueck('F6', 'Emils Prahlerei', '', 'prahl', 'für das Pult hinter dem letzten Portal'),
 };
 
-// Der Zettel zeigt das Bild der Datei. main.js wartet auf bereit, bevor die Burg gebaut wird
+// Andere Fassung desselben Fundstücks, je nach Auswahl (blattFuer in chapters.js, gesetzt in finale.js). Vor laden() aufrufen
+export const fassung = (id, datei) => Object.assign(FUND[id], dateien(datei));
+// Der Zettel zeigt das Bild der Datei. index.js lädt sie, main.js wartet darauf (bereit), bevor die Burg gebaut wird
 const BILD = {};
-export const bereit = typeof Image === 'undefined' ? Promise.resolve() : Promise.all(Object.entries(FUND).filter(([, f]) => f.bild).map(([id, f]) => new Promise(r => { const i = new Image(); i.onload = () => { BILD[id] = i; r(); }; let n = 0; const hol = () => { i.src = new URL('../../' + f.bild, import.meta.url).href + (n ? '?' + n : ''); }; i.onerror = () => (++n > 3 ? r() : setTimeout(hol, 400 * n)); hol(); })));
+export const laden = () => typeof Image === 'undefined' ? Promise.resolve() : Promise.all(Object.entries(FUND).filter(([, f]) => f.bild).map(([id, f]) => new Promise(r => { const i = new Image(); i.onload = () => { BILD[id] = i; r(); }; let n = 0; const hol = () => { i.src = new URL('../../' + f.bild, import.meta.url).href + (n ? '?' + n : ''); }; i.onerror = () => (++n > 3 ? r() : setTimeout(hol, 400 * n)); hol(); })));
 // Das Bild als Leinwand: außerhalb der Risskante durchsichtig (die Datei ist dort weiß), das Papier einen Ton dunkler wie die übrigen Zettel. Von den Rändern her gefüllt bis zur braunen Kante
 const FREI = {}; export function freigestellt(id) {
   if (FREI[id] || !BILD[id]) return FREI[id]; const c = document.createElement('canvas'), W = c.width = BILD[id].naturalWidth, H = c.height = BILD[id].naturalHeight, x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(BILD[id], 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = '#f0e2c0'; x.fillRect(0, 0, W, H);

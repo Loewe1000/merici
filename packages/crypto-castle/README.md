@@ -21,9 +21,15 @@ Der Ordner ist kein npm-Paket. Das Spiel ist eine fertige Seite aus ES-Modulen m
   über alle Dateien, darum darf der Browser sie dauerhaft behalten (`packages/kurse/server/burg-seite.ts`).
 - Auswahl, Spielstand und Rolle kommen vom Server (`packages/kurse/server/burg.ts`, im Spiel `spiel/src/game/konto.js`). Ein Level ist geschafft, wenn
   alle Aufgaben gelöst sind.
-- Die Lehrkraft wählt je Klasse die Themen von Turm, Burghof und Gruft und was davon in der Schatzhöhle vorkommt: „Themen“ im Kopf des Kurses unter
-  Aufgaben › Kurse oder „Themen wählen“ auf der Levelseite (`packages/kurse/server/burg-wahl.ts`, Tabelle `burg_auswahl`). Ohne Wahl gilt `STANDARD` in
-  `aufgaben.mjs`. Ändert sie die Themen später, zählt Gelöstes weiter und Neues ist offen.
+- Die Lehrkraft wählt je Klasse, welche Bereiche und Themen dabei sind: „Bereiche und Themen“ im Kopf des Kurses unter Aufgaben › Kurse oder
+  „Themen wählen“ auf der Levelseite (`packages/kurse/server/burg-wahl.ts`, Tabelle `burg_auswahl`). Ohne Wahl gilt `STANDARD` in `aufgaben.mjs`.
+  Ändert sie das später, zählt Gelöstes weiter und Neues ist offen.
+- Die Auswahl sagt, was zur Burg der Klasse gehört, die Freigabe, wann die Kinder es sehen. Ein abgewählter Bereich fehlt den Kindern also auch dann,
+  wenn der ganze Kurs freigegeben ist (`packages/kurse/server/course-access.ts`). Lehrkräfte können ihn weiter ausprobieren. Turm, Burghof oder Gruft
+  bleibt immer dabei, und die Schatzhöhle stellt Aufgaben zu allem, was dabei ist.
+- Was auf einem abgewählten Thema aufbaut, passt sich an: Ohne die Freimaurer-Schrift fehlt die Burg der Geheimzeichen, ohne die Häufigkeitsanalyse
+  das Zählbrett, dazu wechseln Texte und Werkzeuge. Die Auswahl steht im Spiel in `WAHL` (`spiel/src/inhalt/finale.js`). Fundstück 3 und 6 gibt es in
+  mehreren Fassungen, welche gilt, sagt `blattFuer` in `spiel/src/chapters.js`, gebaut werden sie mit `werkstatt/fund/bauen.sh`.
 - `aufgaben.mjs` rechnet für jede mögliche Auswahl aus, welche Aufgaben, Minuten und Fundstücke dazugehören. Nach jeder Änderung daran, an
   `spiel/src/chapters.js` oder an Namen und Minuten in `spiel/src/inhalt/`: `node packages/crypto-castle/aufgaben.mjs`. Ein Test vergleicht beides.
 

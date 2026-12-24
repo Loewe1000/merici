@@ -81,7 +81,7 @@ export function registerCourseMcpTools({ tool, db, config, user, classRef, pseud
 
   tool("kurse_freigaben", "lesen", {
     readOnly: true,
-    description: "Welche Kurse, Kapitel und Level für die Klasse freigegeben sind (Freigabe der Lehrkraft in der App, Seite Aufgaben › Kurse): je Welt, ob ganz, teilweise oder nicht freigegeben, dazu Freigaben nur für einzelne Kinder (nur Anzahl, ohne Namen) und ob alles für alle offen ist (offen_fuer_alle).",
+    description: "Welche Kurse, Kapitel und Level für die Klasse freigegeben sind (Freigabe der Lehrkraft in der App, Seite Aufgaben › Kurse): je Welt, ob ganz, teilweise oder nicht freigegeben, dazu Freigaben nur für einzelne Kinder (nur Anzahl, ohne Namen) und ob alles für alle offen ist (offen_fuer_alle). level_abgewaehlt: Level, die für die Klasse abgewählt sind; die Kinder sehen sie nicht, sie zählen nicht zu level_gesamt.",
   }, { klasse: idSchema }, ({ klasse }) => {
     const ref = classRef(klasse);
     requireClassAccess(db, klasse, user, "view");
@@ -89,8 +89,8 @@ export function registerCourseMcpTools({ tool, db, config, user, classRef, pseud
     const rows = info.releases;
     const { classWide } = releasedByRows(COURSE_TASKS.map((task) => ({ id: task.id, chapterId: task.chapterId, course: courseIdOf(task) })), rows);
     const worlds = liveWorlds(db).map((world) => {
-      const freed = world.taskIds.filter((id) => classWide.has(id)).length;
-      return { id: world.id, titel: world.title, ...meta(world.id), stand: info.openByDefault || freed === world.taskIds.length ? "ganz" : freed ? "teilweise" : "nicht", level_frei: info.openByDefault ? world.taskIds.length : freed, level_gesamt: world.taskIds.length };
+      const da = world.taskIds.filter((id) => !info.abgewaehlt?.includes(id)), freed = da.filter((id) => classWide.has(id)).length, weg = world.taskIds.length - da.length;
+      return { id: world.id, titel: world.title, ...meta(world.id), stand: info.openByDefault || freed === da.length ? "ganz" : freed ? "teilweise" : "nicht", level_frei: info.openByDefault ? da.length : freed, level_gesamt: da.length, ...(weg ? { level_abgewaehlt: weg } : {}) };
     });
     return {
       text: `${ref.name}: ${info.openByDefault ? "alle Kurse offen" : `${worlds.filter((w) => w.stand !== "nicht").length} von ${worlds.length} Welten ganz oder teilweise freigegeben`}.`,

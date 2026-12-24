@@ -2,7 +2,7 @@
 // Merici lädt den Code des Spiels nicht. Der Server braucht nur, welche Themen es gibt und welche Aufgaben, Minuten und Fundstücke zu einer Auswahl gehören.
 // Jede mögliche Auswahl steht darin, die Regeln dafür kennt nur das Spiel. Ändert sich die Auswahl einer Klasse, bleiben Spielstände gültig: Gelöstes zählt, Neues ist offen.
 import { readFileSync, writeFileSync } from 'node:fs';
-const { baue, leseWahl, wahlCode, FOLGE, KAPITEL } = await import('./spiel/src/chapters.js'), { SCHRITTE_RAUM } = await import('./spiel/src/inhalt/index.js');
+const { baue, blattFuer, leseWahl, wahlCode, FOLGE, KAPITEL } = await import('./spiel/src/chapters.js'), { SCHRITTE_RAUM } = await import('./spiel/src/inhalt/index.js');
 const STANDARD = 'c12345-s124-a123'; // Themen, solange die Lehrkraft nichts eingestellt hat
 const BEREICHE = { 'burg-turm': 'cod', 'burg-hof': 'sym', 'burg-gruft': 'asy', 'burg-hoehle': null }; // null: Finale mit den Themen der anderen
 const ZIEL = new URL('../kurse/src/burg/aufgaben.generated.ts', import.meta.url);
@@ -17,7 +17,7 @@ const daten = Object.fromEntries(Object.entries(BEREICHE).map(([id, k]) => {
   for (const wahl of k ? auswahlen(k) : mitHoehle()) {
     const w = leseWahl(k ? wahl : wahl + '-f2', k ? '' : wahl.replace(/[^csa]/g, '')), B = plan(w, alle);
     const liste = B.steps.filter(s => !s.frei).map(s => { let i = aufgaben.findIndex(a => a.id === s.id); if (i < 0) i = aufgaben.push({ id: s.id, name: s.name, loest: s.done, ...(k ? { thema: KAPITEL[k].kz + s.m } : {}) }) - 1; return i; });
-    const p = JSON.stringify({ neu: B.min, ueben: plan(w, new Set()).min, fundstuecke: B.blaetter, aufgaben: liste });
+    const p = JSON.stringify({ neu: B.min, ueben: plan(w, new Set()).min, fundstuecke: B.blaetter.map(nr => blattFuer(nr, w)), aufgaben: liste });
     plaene.set(p, [...(plaene.get(p) || []), wahl]);
   }
   const min = Object.fromEntries(k ? plan(leseWahl(KAPITEL[k].kz + Object.keys(KAPITEL[k].module).join('')), alle).steps.map(s => [s.id, s.min]) : []);

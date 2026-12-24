@@ -14,6 +14,7 @@ import { isAdmin } from "@schule/kern/server/sessions.ts";
 import { readPublished } from "@schule/kern/server/entwurf.ts";
 import { isDraftCourseLevel, type CourseDraftFlags } from "@schule/kern/src/shared/entwurf.ts";
 import type { CourseCatalog, CourseLevel, CourseProgressRow } from "./course-catalog.ts";
+import { abgewaehlt as burgAbgewaehlt, abgewaehltInKlasse as burgAbgewaehltInKlasse } from "./burg-wahl.ts";
 
 export type CourseTask = (typeof COURSE_TASKS)[number];
 export type ReleaseScope = "course" | "chapter" | "task";
@@ -59,6 +60,14 @@ export function seesCourseDrafts(config: object, user: Pick<UserRow, "id" | "rol
   return isAdmin(user as UserRow, { adminAccounts: options.adminAccounts ?? [], demoMode: options.demoMode === true });
 }
 
+// ---------------------------------------------------------------------------
+// Abgewählte Level: Bei Crypto-Castle wählt die Lehrkraft je Klasse, welche Bereiche dabei sind (burg-wahl.ts). Ein abgewählter Bereich
+// ist für die Kinder nicht da, auch nicht bei „alles offen“ oder im Demo-Modus. Lehrkräfte können ihn weiter ausprobieren.
+
+const hatBurg = TASK_IDS.has("burg-turm"); // nur Merici Informatik, sonst gibt es die Tabelle nicht
+export const abgewaehlteLevel = (db: Db, user: Pick<UserRow, "id" | "role">): Set<string> => new Set(hatBurg ? burgAbgewaehlt(db, user) : []);
+export const abgewaehltInKlasse = (db: Db, classId: string): Set<string> => new Set(hatBurg ? burgAbgewaehltInKlasse(db, classId) : []);
+
 export interface CourseAccess {
   /** `all`: Lehrkraft/Demo (alles offen, ohne Pflichtfolge); `released`: Freigaben + Pflichtfolge. */
   mode: "all" | "released";
@@ -78,6 +87,8 @@ export interface CourseAccess {
   locked: Record<string, "not_released" | "sequence">;
   /** Nur für Admins: Level, die noch Entwurf sind (sichtbar mit Abzeichen „Entwurf“; für alle anderen fehlen sie ganz). */
   draftTaskIds?: string[];
+  /** Level, die die Lehrkraft abgewählt hat: Für Kinder fehlen sie, Lehrkräfte sehen sie mit Hinweis. */
+  abgewaehlt?: string[];
 }
 
 export function coursesOpenByDefault(db: Db, config: Pick<Config, "coursesOpenByDefault">): boolean {
@@ -111,7 +122,8 @@ export function releasedTasks(db: Db, userId: string): CourseTask[] {
 export function releasedTaskIdsFor(db: Db, config: Pick<Config, "coursesOpenByDefault" | "demoMode">, user: Pick<UserRow, "id" | "role" | "origin">): Set<string> {
   const drafts = seesCourseDrafts(config, user) ? new Set<string>() : draftTaskIds(db);
   const tasks = user.role === "teacher" || config.demoMode || user.origin === "demo" || coursesOpenByDefault(db, config) ? COURSE_TASKS : releasedTasks(db, user.id);
-  return new Set(tasks.filter((task) => !drafts.has(task.id)).map((task) => task.id));
+  const aus = user.role === "teacher" ? new Set<string>() : abgewaehlteLevel(db, user);
+  return new Set(tasks.filter((task) => !drafts.has(task.id) && !aus.has(task.id)).map((task) => task.id));
 }
 
 /** Kurse mit freiem Labor, die dem Kind offen stehen: Freischaltung einer seiner Klassen (course_labs) und Kurs sichtbar. */
@@ -139,12 +151,15 @@ export function courseAccess(db: Db, config: Pick<Config, "coursesOpenByDefault"
   const seesDrafts = seesCourseDrafts(config, user);
   // Entwürfe: für Admins mit Abzeichen, für alle anderen gar nicht da
   const available = seesDrafts || allDrafts.size === 0 ? COURSE_TASKS : COURSE_TASKS.filter((task) => !allDrafts.has(task.id));
-  const draftInfo = seesDrafts && allDrafts.size > 0 ? { draftTaskIds: [...allDrafts] } : {};
+  const aus = abgewaehlteLevel(db, user);
+  const info = { ...(seesDrafts && allDrafts.size > 0 ? { draftTaskIds: [...allDrafts] } : {}), ...(aus.size > 0 ? { abgewaehlt: [...aus] } : {}) };
   if (everything) {
-    return { mode: "all", openBy: everything, releasedTaskIds: ids(available), unlockedTaskIds: ids(available), ...summary(available), openLabCourseIds: [...labCourseIds()], locked: {}, ...draftInfo };
+    const offen = user.role === "teacher" ? available : available.filter((task) => !aus.has(task.id));
+    const locked: CourseAccess["locked"] = Object.fromEntries(available.filter((task) => !offen.includes(task)).map((task) => [task.id, "not_released" as const]));
+    return { mode: "all", openBy: everything, releasedTaskIds: ids(offen), unlockedTaskIds: ids(offen), ...summary(offen), openLabCourseIds: [...labCourseIds()], locked, ...info };
   }
   const openByDefault = coursesOpenByDefault(db, config);
-  const released = (openByDefault ? [...COURSE_TASKS] : releasedTasks(db, user.id)).filter((task) => !allDrafts.has(task.id));
+  const released = (openByDefault ? [...COURSE_TASKS] : releasedTasks(db, user.id)).filter((task) => !allDrafts.has(task.id) && !aus.has(task.id));
   const progress = progressRows(db, user.id);
   const context = { studentId: user.id };
   const releasedIds = new Set(ids(released));
@@ -165,5 +180,6 @@ export function courseAccess(db: Db, config: Pick<Config, "coursesOpenByDefault"
     ...visible,
     openLabCourseIds: openByDefault ? [...labCourseIds()] : labCoursesOf(db, user.id, visible.visibleCourseIds),
     locked,
+    ...info,
   };
 }

@@ -99,12 +99,18 @@ export const TAFELN = [
   { id: 'riegel', k: 'asy', m: 1, passt: ['wachs'], text: 'Riegelschloss, sehr stark. Der zweite Schlüssel fuhr offen mit.' },
   { id: 'zeichen', k: 'sym', m: 3, passt: ['zeichentafel', 'zaehlbrett'], text: 'Alle Briefe der Loge benutzen dieselbe Zeichentafel. Einen Schlüssel gibt es nicht.' },
   { id: 'zera', k: 'asy', m: 2, passt: ['ausweis'], text: 'Zera siegelte für jeden, der freundlich fragte.' }];
-export const WERKZEUGE = { bund: 'Schlüsselbund mit 25 Schlüsseln', zaehlbrett: 'Zählbrett für Häufigkeiten', schild: 'zweites Namensschild und eigenes Schloss', muehle: 'Hash-Mühle', staebe: 'Bündel verschieden dicker Stäbe', wachs: 'Wachs für einen Abdruck', zeichentafel: 'abgeschriebene Zeichentafel', ausweis: 'falscher Ausweis' };
-// → { tafeln: höchstens vier, werkzeuge: je Tafel eins und ein Irrläufer } oder null, wenn weniger als drei Tafeln möglich sind
+export const WERKZEUGE = { bund: 'Schlüsselbund mit 25 Schlüsseln', zaehlbrett: 'Zählbrett für Häufigkeiten', schild: 'zweites Namensschild und eigenes Schloss', muehle: 'Hash-Mühle', staebe: 'Bündel verschieden dicker Stäbe', wachs: 'Wachs für einen Abdruck', zeichentafel: 'abgeschriebene Zeichentafel', ausweis: 'falscher Ausweis', brecheisen: 'Brecheisen' };
+// → { tafeln: höchstens vier, werkzeuge: je Tafel eins und ein Irrläufer aus den gewählten Themen, sonst das Brecheisen } oder null, wenn weniger als drei Tafeln möglich sind
 export function kettenFuer(w) {
   const tafeln = TAFELN.filter(t => w[t.k].includes(t.m)).slice(0, 4); if (tafeln.length < 3) return null;
-  const werkzeuge = tafeln.map(t => t.passt[0]), mehr = Object.keys(WERKZEUGE).filter(z => !werkzeuge.includes(z) && !tafeln.some(t => t.passt.includes(z))); return { tafeln, werkzeuge: [...werkzeuge, mehr[0]] };
+  const werkzeuge = tafeln.map(t => t.passt[0]), mehr = TAFELN.filter(t => w[t.k].includes(t.m)).flatMap(t => t.passt).filter(z => !werkzeuge.includes(z) && !tafeln.some(t => t.passt.includes(z))); return { tafeln, werkzeuge: [...werkzeuge, mehr[0] || 'brecheisen'] };
 }
+// Fassung eines Fundstücks, die zur Auswahl passt (werkstatt/fund/bauen.sh): F3 ohne Geheimzeichen (b), ohne Häufigkeitsanalyse (c), ohne beides (d). F6 nur mit den Wappen der gewählten Bereiche (F6c, F6cs …)
+export const blattFuer = (nr, w) => {
+  if (nr === 'F3') return nr + ['', 'b', 'c', 'd'][(w.sym.includes(3) ? 0 : 1) + (w.sym.includes(2) ? 0 : 2)];
+  if (nr === 'F6') { const da = ['cod', 'sym', 'asy'].filter(k => w[k].length); return da.length % 3 ? nr + da.map(k => KAPITEL[k].kz).join('') : nr; }
+  return nr;
+};
 export const VORLAGEN = [
   { id: 'beides', name: 'Codierung + Verschlüsselung', code: 'c1235-s12-a123-f2', text: 'Alle drei Kapitel und das Finale in der Höhle.' },
   { id: 'krypto', name: 'Nur Verschlüsselung', code: 's12-a123-f2', text: 'Symmetrisch und asymmetrisch, mit Finale.' },

@@ -12,7 +12,7 @@ import { all, get, type Db } from "@app/server/db.ts";
 import { HttpError } from "@schule/kern/server/errors.ts";
 import { hasProgressAnswerColumn } from "./course-schema.ts";
 import { requireClassAccess } from "@app/server/access.ts";
-import { COURSE_TASKS, courseIdOf, coursesOpenByDefault, releasedTaskIdsFor } from "./course-access.ts";
+import { abgewaehltInKlasse, COURSE_TASKS, courseIdOf, coursesOpenByDefault, releasedTaskIdsFor } from "./course-access.ts";
 import { catalog } from "@app/server/course-catalog.app.ts";
 import { CHAPTER_BY_ID, TASK_BY_ID, WORLDS, WORLD_BY_ID, WORLD_OF_TASK, liveWorlds, requireMemberKid, requireTeacher } from "./course-teacher-catalog.ts";
 import { listReleases } from "./course-teacher-release.ts";
@@ -139,12 +139,12 @@ export function courseMatrix(db: Db, config: Config, classId: string, wantedWorl
   // Entwürfe (Kurse, Kurskapitel vor dem Veröffentlichen) gibt es in der Übersicht noch nicht
   const live = liveWorlds(db);
   const world = live.find((item) => item.id === worldId) ?? live[0] ?? WORLD_BY_ID.get(worldId)!;
-  const stands = loadStands(db, kidIds);
+  const stands = loadStands(db, kidIds), aus = abgewaehltInKlasse(db, classId);
   const chapters: CourseMatrixChapter[] = world.chapterIds.map((chapterId, index) => {
     const chapter = CHAPTER_BY_ID.get(chapterId)!;
     return {
       id: chapter.id, title: chapter.title, number: index + 1,
-      tasks: world.taskIds.map((id) => TASK_BY_ID.get(id)!).filter((task) => task.chapterId === chapterId).map((task) => ({
+      tasks: world.taskIds.map((id) => TASK_BY_ID.get(id)!).filter((task) => task.chapterId === chapterId && !aus.has(task.id)).map((task) => ({
         id: task.id, title: task.title, pflicht: catalog.isPflicht(task), knobel: !!task.knobel, ...((task as { kind?: "erklaeren" }).kind ? { kind: "erklaeren" as const } : {}), version: task.version ?? 1, hasCheck: !!task.check,
       })),
     };
@@ -165,7 +165,7 @@ export function courseMatrix(db: Db, config: Config, classId: string, wantedWorl
   // Auswahl der Welten: gelöste und hängende Level der Klasse je Welt
   const totals = new Map<string, { solved: number; stuck: number }>();
   for (const kid of kids) {
-    for (const task of WORLDS.flatMap((w) => w.taskIds)) {
+    for (const task of WORLDS.flatMap((w) => w.taskIds).filter((id) => !aus.has(id))) {
       const progress = stands.progress.get(key(kid.id, task));
       if (!progress) continue;
       const state = cellOf(stands, kid.id, task).state;
@@ -294,13 +294,13 @@ export function solvedLevels(db: Db, scope: Scope, since: string): { userId: str
 export function classCourseOverview(db: Db, config: Config, classId: string, now = new Date()): ClassCourseOverview {
   const kids = classKids(db, classId);
   const kidIds = kids.map((kid) => kid.id);
-  const stands = loadStands(db, kidIds);
+  const stands = loadStands(db, kidIds), aus = abgewaehltInKlasse(db, classId);
   const active = activeChapter(db, kidIds, now);
   const chapter = active ? CHAPTER_BY_ID.get(active.chapterId) : undefined;
   let current: ClassCourseOverview["current"] = null;
   if (chapter && active) {
     const world = WORLD_BY_ID.get(active.worldId)!;
-    const tasks = world.taskIds.map((id) => TASK_BY_ID.get(id)!).filter((task) => task.chapterId === chapter.id);
+    const tasks = world.taskIds.map((id) => TASK_BY_ID.get(id)!).filter((task) => task.chapterId === chapter.id && !aus.has(task.id));
     const pflicht = tasks.filter((task) => catalog.isPflicht(task));
     const counts = { done: 0, started: 0, stuck: 0, none: 0, total: kids.length };
     for (const kid of kids) {
@@ -318,7 +318,7 @@ export function classCourseOverview(db: Db, config: Config, classId: string, now
   const { classWide, byStudent } = releasedByRows(COURSE_TASKS.map((task) => ({ id: task.id, chapterId: task.chapterId, course: courseIdOf(task) })), listReleases(db, classId));
   const released = new Set([...classWide, ...[...byStudent.values()].flatMap((set) => [...set])]);
   const open = coursesOpenByDefault(db, config);
-  const releasedWorlds = liveWorlds(db).filter((world) => open || world.taskIds.some((id) => released.has(id))).map((world) => ({ id: world.id, title: catalog.worldTitle(world.id) }));
+  const releasedWorlds = liveWorlds(db).filter((world) => open || world.taskIds.some((id) => released.has(id) && !aus.has(id))).map((world) => ({ id: world.id, title: catalog.worldTitle(world.id) }));
   return {
     current,
     stuck: courseStuck(db, scope, now).items,
