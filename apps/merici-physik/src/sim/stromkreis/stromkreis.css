@@ -22,3 +22,19 @@
   .sk-bild { width: 44px; }
   .sk-modelle button { padding: 0 9px; font-size: .85rem; }
 }
+/* Darstellungen mit festem Blick (Entwürfe 1 bis 4): keine Knöpfe zum Drehen, dafür Platz für Bauteile und Ansichten in einer Reihe */
+.sim-buehne[data-flach] ~ .sim-kamera, .sim-buehne[data-flach] ~ .sim-zurueck:not(.aktiv), .sim-buehne[data-flach] ~ .sim-labor-leiste .sim-seg { display: none; }
+.sim-labor .sim-buehne[data-flach] ~ .sim-buehne-unten { left: 8px; right: 8px; }
+.sk-flach { display: block; width: 100%; height: 100%; touch-action: none; }
+.sk-leiste.reihe { flex-flow: row wrap; justify-content: center; align-items: stretch; gap: 6px; }
+.sk-leiste.reihe .sk-hinweis:not(:empty) { flex: 0 0 auto; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.sk-leiste.reihe { position: relative; }
+.sk-leiste.reihe .sk-teil { min-width: 70px; padding: 2px 6px; }
+.sk-leiste.reihe .sk-modelle button { padding: 0 12px; }
+.sk-entwuerfe { display: flex; flex-wrap: wrap; gap: 6px; }
+.sk-entwuerfe button { min-height: 44px; padding: 0 14px; border: 2px solid var(--line-strong); border-radius: 22px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 650; cursor: pointer; }
+.sk-entwuerfe button.an { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.sk-entwuerfe button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sim-buehne[data-flach] ~ .sim-labor-leiste .sim-rund.an { box-shadow: 0 0 0 2px #5b6675; }
+/* Vor der Vorhersage ist die Anzeige ausgeblendet: Die helle Bühne füllt dann die ganze Höhe, sonst bliebe darunter eine schwarze Fläche */
+.sim-labor[data-vorhersage][data-anzeige-leer] .labor-buehne:has(.sim-buehne[data-flach]) { flex-grow: 1 !important; }

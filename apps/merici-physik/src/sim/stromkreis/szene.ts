@@ -9,10 +9,12 @@ import { baueBuehne, type Pose } from "../ui/buehne";
 import { beschriftung } from "../ui/beschriftung";
 import { bausatzVon, fasenQuader, grundplatte, kontaktschatten } from "../ui/bausatz";
 import { hemisphaerenlicht, materialSatz, umgebung } from "../ui/material";
-import type { SzeneHandle, SzenenBauer } from "../ui/szenentyp";
+import type { SzeneHandle, SzenenBauer, SzenenOpts } from "../ui/szenentyp";
 import { bruecke, type Ziel } from "./bruecke";
-import { FLUSS, N_STUETZ, dichte, ortVon, streu, summen } from "./gas";
-import { DRAHT, GAS, HOEHE, K, KNOTEN, LAMPE, LEER, PLAETZE, REAL, WIDERSTAND, helligkeit, loese, normalisiere, stufe, teilAuf, type Knoten, type PlatzNr, type StromZustand } from "./physik";
+import { baueFlach } from "./flach";
+import { ortVon, streu } from "./gas";
+import { STRECKEN as LEITERSTUECKE, baueLauf, type Strecke as Leiterstueck } from "./lauf";
+import { DRAHT, GAS, HOEHE, K, LAMPE, LEER, PLAETZE, REAL, WIDERSTAND, helligkeit, loese, normalisiere, teilAuf, type Knoten, type PlatzNr, type StromZustand } from "./physik";
 
 const POSEN: Record<string, Pose> = {
   aufbau: { az: -10, el: 50, dist: 0.66, ziel: [0.005, 0.042, 0.055], schmal: 0.95 },
@@ -27,23 +29,13 @@ const R_REAL = 0.0032, R_ROHR = 0.0085;
 /** Teilstücke eines Bauteils (Farbverlauf, Rampe) */
 const N_TEIL = 12;
 
-interface Strecke {
-  art: "leitung" | "platz" | "schalter" | "batterie";
-  platz?: PlatzNr;
-  /** erst das Ende, das im Kreis näher am Pluspol liegt */
-  von: Knoten; bis: Knoten;
-  a: readonly [number, number]; b: readonly [number, number];
-}
-const STRECKEN: readonly Strecke[] = [
-  { art: "batterie", von: "Q", bis: "M", a: [X.bat, -Z], b: [X.bat, Z] },
-  { art: "schalter", von: "P", bis: "A", a: [X.bat, -Z], b: [X.a, -Z] },
-  { art: "platz", platz: 1, von: "A", bis: "B", a: [X.a, -Z], b: [X.b, -Z] },
-  { art: "platz", platz: 2, von: "B", bis: "M", a: [X.b, -Z], b: [X.b, Z] },
-  { art: "platz", platz: 3, von: "B", bis: "C", a: [X.b, -Z], b: [X.c, -Z] },
-  { art: "platz", platz: 4, von: "C", bis: "M", a: [X.c, -Z], b: [X.c, Z] },
-  { art: "leitung", von: "M", bis: "M", a: [X.c, Z], b: [X.b, Z] },
-  { art: "leitung", von: "M", bis: "M", a: [X.b, Z], b: [X.bat, Z] },
+/** Lage der Leiterstücke aus lauf.ts auf dem Brett (gleiche Reihenfolge) */
+const LAGE: readonly { a: readonly [number, number]; b: readonly [number, number] }[] = [
+  { a: [X.bat, -Z], b: [X.bat, Z] }, { a: [X.bat, -Z], b: [X.a, -Z] }, { a: [X.a, -Z], b: [X.b, -Z] }, { a: [X.b, -Z], b: [X.b, Z] },
+  { a: [X.b, -Z], b: [X.c, -Z] }, { a: [X.c, -Z], b: [X.c, Z] }, { a: [X.c, Z], b: [X.b, Z] }, { a: [X.b, Z], b: [X.bat, Z] },
 ];
+type Strecke = Leiterstueck & (typeof LAGE)[number];
+const STRECKEN: readonly Strecke[] = LEITERSTUECKE.map((s, k) => ({ ...s, ...LAGE[k]! }));
 /** Ecken und Abzweige: Kugeln schließen die Röhren */
 const ECKEN: readonly { k: Knoten; p: readonly [number, number] }[] = [
   { k: "P", p: [X.bat, -Z] }, { k: "A", p: [X.a, -Z] }, { k: "B", p: [X.b, -Z] }, { k: "C", p: [X.c, -Z] }, { k: "M", p: [X.bat, Z] }, { k: "M", p: [X.b, Z] }, { k: "M", p: [X.c, Z] },
@@ -54,16 +46,47 @@ const BLAU = new Color(0x2f6bff), GRAU = new Color(0xd3d8e0), ROT = new Color(0x
 const farbeZu = (p: number, ziel: Color) => (p < 0.5 ? ziel.copy(BLAU).lerp(GRAU, p * 2) : ziel.copy(GRAU).lerp(ROT, p * 2 - 1));
 const komma = (v: number, n: number) => (Math.abs(v) < 0.5 * 10 ** -n ? 0 : v).toFixed(n).replace(".", ",");
 
+/** Bildwinkel der Darstellung ohne Perspektive: So schmal, dass gleich große Dinge überall gleich groß erscheinen (unter 2 % Unterschied) */
+const WINKEL_EBEN = 4, FERN = Math.tan((35 * Math.PI) / 360) / Math.tan((WINKEL_EBEN * Math.PI) / 360);
+/** Draufsicht: genau von oben. Höhe ist von oben nicht zu sehen, dort kippt der Blick */
+const festePose = (z: StromZustand): Pose => (z.modell === HOEHE
+  ? { az: -16, el: 52, dist: 0.66 * FERN, ziel: [0.005, 0.045, 0.01] }
+  : { az: 0, el: 89.9, dist: 0.6 * FERN, ziel: [0.01, 0, 0.006] });
+
+/** Bühne je Entwurf: 0 bisheriges Schrägbild, 1 Draufsicht ohne Perspektive, ab 2 flache Zeichnung. Beim Wechsel wird die Bühne neu gebaut */
 export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
+  let zustand = opts.zustand, design = normalisiere(zustand).design;
+  const baue = () => {
+    host.toggleAttribute("data-flach", design > 0);
+    const o = { ...opts, zustand, ansicht: POSEN[opts.ansicht] ? opts.ansicht : "aufbau" };
+    return design >= 2 ? baueFlach(host, o, design) : baue3d(host, o, design === 1);
+  };
+  let h = baue();
+  return {
+    setZustand(neu) {
+      zustand = neu;
+      const d = normalisiere(neu).design;
+      if (d === design) { h.setZustand(neu); return; }
+      design = d; h.dispose(); h = baue();
+    },
+    setModus() { /* nur eine Darstellung, die Ansichten wählt das Kind in der Bauleiste */ },
+    setAnsicht(id) { if (POSEN[id]) h.setAnsicht(id); },
+    zuruecksetzen() { h.zuruecksetzen(); },
+    dispose() { h.dispose(); host.removeAttribute("data-flach"); },
+  };
+};
+
+const baue3d = (host: HTMLElement, opts: SzenenOpts, senkrecht: boolean): SzeneHandle => {
   let z: StromZustand = normalisiere(opts.zustand);
   let e = loese(z);
   const zielMitte = new Vector3();
   const B = baueBuehne(host, {
-    label: opts.label, poses: POSEN, start: opts.ansicht, zoom: [0.3, 1.4], onBewegt: opts.onBewegt, onVerloren: opts.onVerloren,
+    label: opts.label, poses: senkrecht ? { fest: festePose(z) } : POSEN, start: senkrecht ? "fest" : opts.ansicht, zoom: senkrecht ? [0.3 * FERN, 1.4 * FERN] : [0.3, 1.4], onBewegt: opts.onBewegt, onVerloren: opts.onVerloren,
     onTippen: (x, y) => { const r = host.getBoundingClientRect(); const t = treffer(r.left + ((x + 1) / 2) * r.width, r.top + ((1 - y) / 2) * r.height); if (t) bruecke.onTippen?.(t); },
   });
   B.hintergrund(0x0d131c);
   const { scene, camera } = B;
+  if (senkrecht) { camera.fov = WINKEL_EBEN; camera.near = 1; camera.updateProjectionMatrix(); }
   const bs = bausatzVon(B), ms = materialSatz(bs);
   umgebung(B, { staerke: 1.0 });
   scene.add(hemisphaerenlicht({ staerke: 0.85 }));
@@ -223,47 +246,12 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   };
 
   // ======== Zustand der Anzeige: folgt den gerechneten Werten an allen Orten gleichzeitig und gleich schnell
-  const knoten = Object.keys(KNOTEN) as Knoten[];
-  const pSoll = {} as Record<Knoten, number>, pIst = {} as Record<Knoten, number>;
-  const fluss = STRECKEN.map(() => ({ soll: 0, ist: 0, phase: 0, n: 0, su: new Float32Array(N_STUETZ + 1) }));
+  const lauf = baueLauf(z, { loseUnten: true });
+  const { pIst, fluss, lies, technisch } = lauf;
   let hub = z.modell === HOEHE ? 1 : 0;
   let schmutzig = true;
-  const iVon = (s: Strecke, k: number) => (s.art === "platz" ? e.platz[s.platz!].i : k === 6 ? e.platz[4].i : e.iGesamt);
-  const technisch = () => z.modell === HOEHE && z.oben === 1;
-  const ziele = () => {
-    e = loese(z);
-    // Ein Leiter ohne Verbindung zur Batterie hat keinen festgelegten Wert: grau und in der Höhenansicht flach auf dem Brett
-    for (const k of knoten) pSoll[k] = e.v[k] === null && z.modell === HOEHE ? 0 : stufe(e.v[k], technisch() ? 1 : 0);
-    // Elektronen laufen außen vom Minus- zum Pluspol, in der Batterie umgekehrt; in der technischen Sicht alles andersherum
-    STRECKEN.forEach((s, k) => { fluss[k]!.soll = FLUSS * iVon(s, k) * (s.art === "batterie" ? 1 : -1) * (technisch() ? -1 : 1); });
-    schmutzig = true;
-  };
-  ziele();
-  for (const k of knoten) pIst[k] = pSoll[k];
-  fluss.forEach((f) => { f.ist = f.soll; });
-
-  /** Druck, Querschnitt und Lücke an der Stelle q (0 bis 1) einer Strecke */
-  const profil = { p: 0, flaeche: 1, da: true, lose: false };
-  const lies = (s: Strecke, q: number) => {
-    const a = pIst[s.von], b = pIst[s.bis];
-    profil.flaeche = 1; profil.da = true; profil.lose = e.v[q < 0.5 ? s.von : s.bis] === null;
-    if (s.art === "leitung") { profil.p = a; return profil; }
-    if (s.art === "batterie") {
-      // Anschluss der Plusklemme hinter der Sicherung, dann die Batterie als Pumpe
-      if (q < 0.12) { profil.p = pIst.P; if (e.kurzschluss && q > 0.05) profil.da = false; return profil; }
-      profil.p = a + (b - a) * Math.min(1, (q - 0.12) / 0.76);
-      return profil;
-    }
-    const teil = s.art === "schalter" ? (z.schalter ? DRAHT : LEER) : teilAuf(z, s.platz!);
-    const lo = teil === LEER ? 0.29 : 0.24, hi = 1 - lo;
-    if (q < lo) { profil.p = a; return profil; }
-    if (q > hi) { profil.p = b; return profil; }
-    if (teil === LEER) { profil.da = false; profil.p = 0.5; return profil; }
-    profil.p = a + (b - a) * ((q - lo) / (hi - lo));
-    if (teil !== DRAHT) profil.flaeche = teil === LAMPE ? 0.36 : 0.2;
-    return profil;
-  };
   const yVon = (p: number) => Y_ROHR + HUB * hub * p;
+  const hoeheBei = (s: Strecke, q: number, sonst: number) => { const w = lies(s, q); return yVon(w.da ? w.p : sonst); };
 
   const M = new Matrix4(), Q = new Quaternion(), V = new Vector3(), D = new Vector3(), S = new Vector3(), OBEN = new Vector3(0, 1, 0), C = new Color();
   const NICHTS = new Matrix4().makeScale(0, 0, 0);
@@ -279,7 +267,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
         const p = w.p, da = w.da, fl = w.flaeche, farbP = w.lose ? 0.5 : p;
         if (!da || (real && s.art === "schalter" && q0 >= 0.24 && q1 <= 0.76) || (real && s.art === "batterie" && q0 > 0.1 && q1 < 0.9)) { rohre.setMatrixAt(i, NICHTS); waende.setMatrixAt(i, NICHTS); continue; }
         // Rampe: Anfang und Ende des Stücks auf ihrer eigenen Höhe, auf ebenen Stücken gleich
-        const y0 = yVon(lies(s, q0 + 1e-4).da ? profil.p : p), y1 = yVon(lies(s, q1 - 1e-4).da ? profil.p : p);
+        const y0 = hoeheBei(s, q0 + 1e-4, p), y1 = hoeheBei(s, q1 - 1e-4, p);
         D.set(dx * (q1 - q0), y1 - y0, dz * (q1 - q0));
         const l = D.length();
         Q.setFromUnitVectors(OBEN, D.divideScalar(l));
@@ -298,12 +286,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       ecken.setColorAt(n, real ? leiterFarbe : farbeZu(e.v[k.k] === null ? 0.5 : pIst[k.k], C));
     });
     for (const m of [rohre, ecken, waende]) { m.instanceMatrix.needsUpdate = true; m.instanceColor!.needsUpdate = true; }
-    // Teilchenzahlen je Strecke
-    const gleich = technisch();
-    STRECKEN.forEach((s, k) => {
-      const f = fluss[k]!;
-      f.n = summen((q) => { const w = lies(s, q); return w.da ? (gleich || w.lose ? dichte(0.5) * w.flaeche : dichte(w.p) * w.flaeche) : 1e-6; }, laengeVon(s), f.su);
-    });
+    STRECKEN.forEach((s, k) => lauf.zaehle(k, laengeVon(s)));
     // Bauteile, die mit der Höhe wandern
     PLAETZE.forEach((p, n) => {
       const s = platzStrecke[p], t = teilAuf(z, p), l = lampen[n]!;
@@ -314,7 +297,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       l.birne.position.y = real ? Y0 + 0.026 : yMitte + 0.008;
       widerstaende[n]!.visible = t === WIDERSTAND && real;
       const w = werteSchilder.children.find((c) => c.userData.platz === p);
-      if (w) w.position.set(mitte(s)[0] + (winkel(s) ? 0.05 : 0), (real ? Y_ROHR + (t === LAMPE ? 0.03 : 0.024) : yMitte + (t === LAMPE ? 0.03 : 0.022)), mitte(s)[1] + (winkel(s) ? 0.02 : 0));
+      if (w) w.position.set(mitte(s)[0] + (winkel(s) ? 0.05 : 0), (real ? Y_ROHR + (t === LAMPE ? 0.03 : 0.024) : yMitte + (t === LAMPE ? 0.03 : 0.022)), mitte(s)[1] + (winkel(s) ? 0.02 : senkrecht && !(z.modell === HOEHE) ? 0.034 : 0));
     });
     const yp = yVon(pIst.Q), ym = yVon(pIst.M);
     plus.position.set(X.bat - 0.03, yp + 0.016, -Z);
@@ -383,12 +366,10 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   B.beiZeichnen((_alpha, dt) => {
     zeit += dt;
     const k = 1 - Math.exp(-dt * 9);
-    let rest = 0;
-    for (const n of knoten) { const d = pSoll[n] - pIst[n]; if (Math.abs(d) > 1e-3) { pIst[n] += d * k; rest = 1; } else pIst[n] = pSoll[n]; }
+    let rest = lauf.schritt(dt);
     const hubSoll = z.modell === HOEHE ? 1 : 0;
-    if (Math.abs(hubSoll - hub) > 1e-3) { hub += (hubSoll - hub) * k; rest = 1; } else if (hub !== hubSoll) { hub = hubSoll; rest = 1; }
-    if (rest || schmutzig) { schmutzig = rest === 1; zeichneLeiter(); }
-    for (const f of fluss) { f.ist += (f.soll - f.ist) * k; f.phase += f.ist * dt; }
+    if (Math.abs(hubSoll - hub) > 1e-3) { hub += (hubSoll - hub) * k; rest = true; } else if (hub !== hubSoll) { hub = hubSoll; rest = true; }
+    if (rest || schmutzig) { schmutzig = rest; zeichneLeiter(); }
     if (teilchen.visible) zeichneTeilchen(zeit);
     const w = z.schalter ? 0 : 0.7;
     hebelW += (w - hebelW) * Math.min(1, dt * 14);
@@ -404,9 +385,13 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   });
 
   return {
-    setZustand(neu) { z = normalisiere(neu); ziele(); ansichtSetzen(); setzeWerte(); schmutzig = true; },
+    setZustand(neu) {
+      z = normalisiere(neu); e = loese(z); lauf.setze(z);
+      if (senkrecht) B.setzePosen({ fest: festePose(z) }, "fest");
+      ansichtSetzen(); setzeWerte(); schmutzig = true;
+    },
     setModus() { /* nur eine Darstellung, die Ansichten wählt das Kind in der Bauleiste */ },
-    setAnsicht(id) { B.setAnsicht(id); },
+    setAnsicht(id) { if (!senkrecht) B.setAnsicht(id); },
     zuruecksetzen() { B.zuruecksetzen(); },
     dispose() {
       if (bruecke.treffer === treffer) { bruecke.treffer = null; bruecke.hebe = null; }
