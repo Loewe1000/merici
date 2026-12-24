@@ -1,13 +1,18 @@
 // 3D-Szene zum Pendel: Stativ, Schraubenfeder mit Massestück oder Fadenpendel, Bewegungssensor auf dem Tisch, Maßstab, Wasserbad oder Pappscheibe,
 // beim Erreger ein Motor, der den Aufhänger bewegt. Die Ruhelage liegt immer in gleicher Höhe (der Aufhänger wird dafür am Stativ verschoben),
-// die Auslenkung ist maßstäblich.
-import { BoxGeometry, CatmullRomCurve3, CylinderGeometry, DirectionalLight, Group, Mesh, MeshStandardMaterial, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
-import { bausatzVon, fasenQuader, grundplatte, kontaktschatten, muffe, stativstange } from "../ui/bausatz";
+// die Auslenkung ist maßstäblich. Die Bauteile stehen in teile.ts.
+import { BoxGeometry, type BufferGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, SphereGeometry, TorusGeometry, Vector3 } from "three";
+import { bausatzVon, drehkoerper, muffe, rundQuader, verbinde } from "../ui/bausatz";
 import { beschriftung } from "../ui/beschriftung";
 import { baueBuehne, type Pose } from "../ui/buehne";
-import { hemisphaerenlicht, materialSatz, umgebung } from "../ui/material";
+import { labor, standschatten } from "../ui/labor";
+import { materialSatz } from "../ui/material";
 import type { SzeneHandle, SzenenBauer } from "../ui/szenentyp";
 import { G, auslenkung, erreger, federkonstante, normalisiere, type PendelZustand } from "./physik";
+import {
+  aufhaenger, erregerMotor, haken, kraftsensor, laborboy, leitung, massestueck, massstabKoerper, oese, pappscheibe, sensorLiegend, sensorSeitlich,
+  stativfuss, tischgeraet, wasserbecher, wendel,
+} from "./teile";
 
 const POSEN: Record<string, Pose> = {
   aufbau: { az: 14, el: 10, dist: 1.5, ziel: [-0.04, 0.43, 0], schmal: 1.15 },
@@ -31,166 +36,186 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   B.hintergrund(0x1c2433);
   const bs = bausatzVon(B);
   const ms = materialSatz(bs);
-  umgebung(B, { staerke: 1.3 });
-  scene.add(hemisphaerenlicht({ staerke: 1.15 }));
-  const sonne = new DirectionalLight(0xffffff, 1.4);
-  sonne.position.set(0.6, 1.2, 0.9);
-  scene.add(sonne);
+  labor(B, { licht: "hell", tisch: { art: "holz", breite: 1.3, tiefe: 0.6, x: -0.04, z: -0.02 }, radius: 0.5, mitte: [-0.04, 0.32, 0], sonne: [-0.3, 1.5, 0.32] });
 
-  const gp = grundplatte(bs, 0.6, 0.34);
-  gp.gruppe.position.set(-0.05, -gp.oberseite, 0);
-  const schatten = kontaktschatten(bs, 0.6, 0.34, 0.8);
-  schatten.position.set(-0.05, -gp.oberseite + 0.0005, 0);
-  scene.add(gp.gruppe, schatten);
-
-  // Stativ mit Querarm
-  const stativ = stativstange(bs, { hoehe: 1.18, radius: 0.007 });
-  stativ.position.set(-0.19, 0, -0.02);
-  scene.add(stativ);
+  // Stativ: Dreifuß, verchromte Stange, Muffe mit Querarm
+  const fuss = stativfuss(bs);
+  fuss.position.set(-0.19, 0, -0.02);
+  const stange = new Mesh(bs.geometrie("pendel-stange", () => drehkoerper([[0.0068, 0.045], [0.0068, 1.19], [0.005, 1.194], [0, 1.194]], bs.seg(20, 12))), ms.chrom);
+  stange.position.set(-0.19, 0, -0.02);
+  const fussSchatten = standschatten(bs, 0.17, 0.14);
+  fussSchatten.position.x = -0.19;
+  scene.add(fuss, stange, fussSchatten);
   const kopf = new Group();
   scene.add(kopf);
   const klemme = muffe(bs);
   klemme.position.set(-0.19, 0, -0.02);
-  const arm = new Mesh(bs.geometrie("pendel-arm", () => new CylinderGeometry(0.005, 0.005, 0.21, 10).rotateZ(Math.PI / 2)), ms.alu);
-  arm.position.set(-0.09, 0, -0.01);
-  kopf.add(klemme, arm);
+  const arm = new Mesh(bs.geometrie("pendel-arm", () => new CylinderGeometry(0.005, 0.005, 0.22, 14).rotateZ(Math.PI / 2)), ms.chrom);
+  arm.position.set(-0.095, 0, -0.01);
+  const haengung = aufhaenger(bs);
+  kopf.add(klemme, arm, haengung);
 
   // Motor des Erregers mit Exzenterscheibe
   const motor = new Group();
-  const gehaeuse = new Mesh(bs.geometrie("pendel-motor", () => fasenQuader(0.075, 0.045, 0.05, 0.004)), ms.blech(0x3b4252));
-  gehaeuse.position.set(-0.04, 0.033, -0.012);
-  const scheibe = new Mesh(bs.geometrie("pendel-exz", () => new CylinderGeometry(0.018, 0.018, 0.008, 24).rotateX(Math.PI / 2)), ms.messing);
+  const scheibe = new Mesh(bs.geometrie("pendel-exz", () => verbinde([
+    new CylinderGeometry(0.018, 0.018, 0.006, 32).rotateX(Math.PI / 2),
+    new TorusGeometry(0.0165, 0.0015, 6, 32).translate(0, 0, 0.003),
+    new CylinderGeometry(0.006, 0.006, 0.009, 16).rotateX(Math.PI / 2),
+  ])), ms.messing);
   scheibe.position.set(0, 0.022, 0.018);
-  const zapfen = new Mesh(bs.geometrie("pendel-zapfen", () => new CylinderGeometry(0.003, 0.003, 0.014, 10).rotateX(Math.PI / 2)), ms.kunststoffSchwarz);
+  const zapfen = new Mesh(bs.geometrie("pendel-zapfen", () => new CylinderGeometry(0.003, 0.003, 0.014, 10).rotateX(Math.PI / 2)), ms.chrom);
   const motorName = beschriftung([{ text: "Erreger" }], 0.03);
   motorName.position.set(0.075, 0.04, 0);
-  motor.add(gehaeuse, scheibe, zapfen, motorName);
+  motor.add(erregerMotor(bs), scheibe, zapfen, motorName);
   kopf.add(motor);
 
-  // Feder: Schraube mit Höhe 1, wird in y gestreckt; Ösen als kurze Drähte
-  const WINDUNGEN = 24;
-  const punkte = Array.from({ length: WINDUNGEN * 12 + 1 }, (_, i) => {
-    const u = i / (WINDUNGEN * 12), w = u * WINDUNGEN * 2 * Math.PI;
-    return new Vector3(0.015 * Math.cos(w), -u, 0.015 * Math.sin(w));
-  });
-  const feder = new Mesh(new TubeGeometry(new CatmullRomCurve3(punkte), WINDUNGEN * (B.leicht ? 8 : 12), 0.0016, 6, false), new MeshStandardMaterial({ color: 0xc9d1dc, metalness: 0.85, roughness: 0.3 }));
+  // Feder: Wendel aus Stahldraht (runder Querschnitt in jeder Länge) mit Ösen, oben und unten in kurze Haken eingehängt
+  const WINDUNGEN = 24, R = 0.015, DRAHT = 0.0014;
+  const stahl = bs.material("pendel-federstahl", () => new MeshStandardMaterial({ color: 0xc4ccd6, metalness: 0.9, roughness: 0.26 }));
+  const federWendel = wendel(WINDUNGEN, R, DRAHT, bs.seg(16, 10), bs.seg(7, 5), stahl);
+  B.beiEntsorgen(() => federWendel.geometrie.dispose());
+  const oeseOben = oese(bs, R, DRAHT, 1, stahl), oeseUnten = oese(bs, R, DRAHT, -1, stahl);
+  const feder = new Group();
+  feder.add(federWendel.mesh, oeseOben, oeseUnten);
   scene.add(feder);
   const draht = () => new Mesh(bs.geometrie("pendel-draht", () => new CylinderGeometry(0.0013, 0.0013, 1, 6).translate(0, -0.5, 0)), ms.alu);
-  const oben = draht(), unten = draht();
-  scene.add(oben, unten);
+  // oben Stift mit Haken in der Öse, unten ein Haken zwischen Öse und Gewichtsteller
+  const oben = draht(), hakenOben = haken(bs, 0.0013, stahl), unten = haken(bs, 0.0013, stahl);
+  scene.add(oben, hakenOben, unten);
 
   // Massestück: Gewichtsteller mit Schlitzgewichten zu je 50 g
-  const stueck = new Group();
-  const teller = new Mesh(bs.geometrie("pendel-teller", () => new CylinderGeometry(0.031, 0.031, 0.006, 28)), ms.alu);
-  const stab = new Mesh(bs.geometrie("pendel-stab", () => new CylinderGeometry(0.003, 0.003, 1, 10).translate(0, 0.5, 0)), ms.alu);
-  const scheiben = Array.from({ length: 10 }, () => new Mesh(bs.geometrie("pendel-scheibe", () => new CylinderGeometry(0.029, 0.029, 0.0058, 28)), ms.messing));
-  const haken = new Mesh(bs.geometrie("pendel-haken", () => new CylinderGeometry(0.002, 0.002, 0.018, 8).translate(0, 0.009, 0)), ms.alu);
-  stueck.add(teller, stab, haken, ...scheiben);
-  const pappe = new Mesh(bs.geometrie("pendel-pappe", () => new CylinderGeometry(0.052, 0.052, 0.003, 32)), new MeshStandardMaterial({ color: 0xb08b58, roughness: 0.9 }));
+  const masse = massestueck(bs);
+  const stueck = masse.gruppe;
+  B.beiEntsorgen(() => masse.scheiben.dispose());
+  const pappe = pappscheibe(bs);
   stueck.add(pappe);
   scene.add(stueck);
-  const kugel = new Mesh(bs.geometrie("pendel-kugel", () => new SphereGeometry(1, 24, 16)), ms.messing);
-  const faden = new Mesh(bs.geometrie("pendel-faden", () => new CylinderGeometry(0.0009, 0.0009, 1, 6).translate(0, -0.5, 0)), ms.kunststoffGrau);
-  scene.add(kugel, faden);
+  // Fadenpendel: Messingkugel mit Öse am Faden
+  const kugel = new Mesh(bs.geometrie("pendel-kugel", () => new SphereGeometry(1, bs.seg(32, 20), bs.seg(22, 14))), ms.messing);
+  const kugelOese = new Mesh(bs.geometrie("pendel-kugeloese", () => verbinde([
+    new CylinderGeometry(0.0032, 0.0042, 0.004, 14).translate(0, 0.0012, 0),
+    new TorusGeometry(0.0028, 0.0008, 6, 16).translate(0, 0.0055, 0),
+  ])), ms.chrom);
+  const faden = new Mesh(bs.geometrie("pendel-faden", () => new CylinderGeometry(0.0009, 0.0009, 1, 6).translate(0, -0.5, 0)), ms.isolierung(0xe8e0c8));
+  scene.add(kugel, kugelOese, faden);
 
   // Wasserbad: Becherglas auf einem Laborboy, die Wasseroberfläche liegt über dem höchsten Punkt des Massestücks
   const bad = new Group();
-  const platte = () => new Mesh(bs.geometrie("pendel-boyplatte", () => fasenQuader(0.15, 0.012, 0.15, 0.002)), ms.alu);
-  const boyOben = platte(), boyUnten = platte();
-  boyOben.position.y = 0.154;
-  boyUnten.position.y = 0.006;
-  bad.add(boyOben, boyUnten);
-  for (const s of [-1, 1]) {
-    const schere = new Mesh(bs.geometrie("pendel-schere", () => new BoxGeometry(0.008, 0.19, 0.008)), ms.blech(0x3b4252));
-    schere.position.set(0, 0.08, 0.05);
-    schere.rotation.z = s * 0.82;
-    bad.add(schere);
-  }
-  const glas = new Mesh(new CylinderGeometry(0.07, 0.07, 0.27, 32, 1, true), new MeshStandardMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.2, depthWrite: false, side: 2 }));
-  glas.position.y = 0.295;
-  const wasser = new Mesh(new CylinderGeometry(0.067, 0.067, 0.24, 32), new MeshStandardMaterial({ color: 0x3b82d6, transparent: true, opacity: 0.28, depthWrite: false }));
-  wasser.position.y = 0.28;
-  bad.add(glas, wasser);
+  bad.add(laborboy(bs), wasserbecher(bs), standschatten(bs, 0.17, 0.16));
   scene.add(bad);
 
   // Bewegungssensor: beim Federpendel unter dem Stück, beim Fadenpendel seitlich in Höhe der Kugel
   const sensor = new Group();
-  const dose = new Mesh(bs.geometrie("pendel-sensor", () => fasenQuader(0.07, 0.028, 0.06, 0.006)), ms.blech(0x2f5d8a));
-  dose.position.y = 0.014;
-  const gitter = new Mesh(bs.geometrie("pendel-gitter", () => new CylinderGeometry(0.02, 0.02, 0.004, 24)), ms.kunststoffSchwarz);
-  gitter.position.y = 0.03;
   const sensorName = beschriftung([{ text: "Sensor" }], 0.03);
   sensorName.position.set(0.085, 0.02, 0);
-  sensor.add(dose, gitter, sensorName);
+  sensor.add(sensorLiegend(bs), standschatten(bs, 0.08, 0.07), sensorName);
   scene.add(sensor);
   const seite = new Group();
-  const pfosten = new Mesh(bs.geometrie("pendel-pfosten", () => new CylinderGeometry(0.006, 0.006, 0.2, 10)), ms.alu);
-  pfosten.position.set(0.21, 0.1, 0);
-  const fuss = new Mesh(bs.geometrie("pendel-pfostenfuss", () => new CylinderGeometry(0.04, 0.044, 0.01, 24)), ms.blech(0x2a2d34));
-  fuss.position.set(0.21, 0.005, 0);
-  const dose2 = new Mesh(bs.geometrie("pendel-sensor-seite", () => fasenQuader(0.03, 0.07, 0.06, 0.006)), ms.blech(0x2f5d8a));
-  dose2.position.set(0.2, 0.2, 0);
-  const gitter2 = new Mesh(bs.geometrie("pendel-gitter-seite", () => new CylinderGeometry(0.02, 0.02, 0.004, 24).rotateZ(Math.PI / 2)), ms.kunststoffSchwarz);
-  gitter2.position.set(0.183, 0.2, 0);
   const seitenName = beschriftung([{ text: "Sensor" }], 0.03);
   seitenName.position.set(0.21, 0.26, 0);
-  seite.add(pfosten, fuss, dose2, gitter2, seitenName);
+  const seitenSchatten = standschatten(bs, 0.09, 0.09);
+  seitenSchatten.position.x = 0.21;
+  seite.add(sensorSeitlich(bs), seitenSchatten, seitenName);
   scene.add(seite);
+
+  // Messinterface und Frequenzgenerator hinten auf dem Tisch, dorthin laufen alle Kabel
+  const interfaceGeraet = tischgeraet(bs, "interface", ["schwarz", "gelb"]);
+  interfaceGeraet.gruppe.position.set(0.14, 0, -0.17);
+  const generator = tischgeraet(bs, "generator", ["rot", "schwarz"]);
+  generator.gruppe.position.set(-0.06, 0, -0.2);
+  scene.add(interfaceGeraet.gruppe, generator.gruppe);
+  const muendung = (g: typeof generator, i: 0 | 1) => g.buchsen[i].clone().add(g.gruppe.position);
+  const v = (x: number, y: number, zz: number) => new Vector3(x, y, zz);
+  const vorStecker = (m: Vector3) => [m.clone().add(v(0, -0.004, 0.045)), m.clone().add(v(0, 0, 0.022)), m];
+  const sensorKabel = leitung(bs, "schwarz", 0.0023, true);
+  const seitenKabel = leitung(bs, "schwarz", 0.0023, true);
+  const kraftKabel = leitung(bs, "gelb", 0.0023, true);
+  const motorRot = leitung(bs, "rot", 0.0023, true), motorSchwarz = leitung(bs, "schwarz", 0.0023, true);
+  const leitungen = [sensorKabel, seitenKabel, kraftKabel, motorRot, motorSchwarz];
+  for (const l of leitungen) scene.add(l.gruppe);
+  B.beiEntsorgen(() => { for (const l of leitungen) l.dispose(); });
+  const mSensor = muendung(interfaceGeraet, 0), mKraft = muendung(interfaceGeraet, 1);
+  sensorKabel.setze([v(0, 0.013, -0.036), v(0.002, 0.004, -0.07), v(0.05, 0.003, -0.085), ...vorStecker(mSensor)]);
+  seitenKabel.setze([v(0.205, 0.175, -0.036), v(0.222, 0.1, -0.045), v(0.23, 0.006, -0.06), v(0.2, 0.003, -0.085), ...vorStecker(mSensor)]);
 
   // Sensor am Aufhänger (Kraftmessung und Wasserbad): sitzt unter dem Arm, die Feder hängt daran
   const oberSensor = new Group();
-  const kasten = new Mesh(bs.geometrie("pendel-kraftsensor", () => fasenQuader(0.05, 0.03, 0.035, 0.004)), ms.blech(0x2f5d8a));
-  kasten.position.y = -0.022;
-  const kabelweg = new CatmullRomCurve3([new Vector3(-0.025, -0.022, 0), new Vector3(-0.08, -0.04, 0.01), new Vector3(-0.17, -0.03, 0), new Vector3(-0.19, -0.14, -0.012)]);
-  const leitung = new Mesh(new TubeGeometry(kabelweg, 32, 0.0022, 6, false), ms.kunststoffSchwarz);
   const kraftName = beschriftung([{ text: "Kraftsensor" }], 0.03);
   kraftName.position.set(0.11, -0.022, 0);
-  oberSensor.add(kasten, leitung, kraftName);
+  oberSensor.add(kraftsensor(bs), kraftName);
   kopf.add(oberSensor);
+  const kraftWeg = (h: number) => kraftKabel.setze([
+    v(-0.032, h - 0.022, 0), v(-0.11, h - 0.038, -0.006), v(-0.185, h - 0.075, -0.03), v(-0.205, 0.09, -0.05),
+    v(-0.17, 0.004, -0.085), v(-0.02, 0.003, -0.11), v(0.11, 0.003, -0.09), ...vorStecker(mKraft).slice(1),
+  ]);
+  const motorWeg = (h: number) => [motorRot, motorSchwarz].forEach((l, i) => {
+    const d = i * 0.007, m = muendung(generator, i as 0 | 1);
+    l.setze([v(-0.083, h + 0.033 - d, -0.02), v(-0.13, h + 0.035 - d, -0.035), v(-0.21 - d, h - 0.03, -0.04), v(-0.215 - d, 0.12, -0.05),
+      v(-0.18, 0.004, -0.11 - d), v(-0.11, 0.003, -0.1 - d), ...vorStecker(m)]);
+  });
+
+  // Höhe, für die die Kabel am Arm zuletzt verlegt wurden
+  let kraftHoehe = NaN, motorHoehe = NaN;
 
   // Schnur des Erregers: vom Exzenterzapfen über eine Rolle zur Feder
-  const rolle = new Mesh(bs.geometrie("pendel-rolle", () => new TorusGeometry(0.008, 0.0025, 8, 20)), ms.alu);
+  const rolle = new Mesh(bs.geometrie("pendel-rolle", () => verbinde([
+    new TorusGeometry(0.008, 0.0016, 8, 24),
+    new CylinderGeometry(0.0072, 0.0072, 0.002, 24).rotateX(Math.PI / 2),
+    new CylinderGeometry(0.0028, 0.0028, 0.006, 12).rotateX(Math.PI / 2),
+  ])), ms.messing);
   rolle.position.set(0, 0.012, 0.004);
   const schnur1 = draht(), schnur2 = draht();
   kopf.add(rolle, schnur1, schnur2);
+  const d = new Vector3(), runter = new Vector3(0, -1, 0), ueberRolle = new Vector3(0.002, 0.018, 0.012), zumHaken = new Vector3();
   const spanne = (m: Mesh, von: Vector3, nach: Vector3) => {
-    const d = nach.clone().sub(von);
+    d.subVectors(nach, von);
     m.position.copy(von);
     m.scale.y = d.length();
-    m.quaternion.setFromUnitVectors(new Vector3(0, -1, 0), d.normalize());
+    m.quaternion.setFromUnitVectors(runter, d.normalize());
   };
 
   // Marke in Höhe der Ruhelage
   const marke = new Group();
-  const zeiger = new Mesh(bs.geometrie("pendel-marke", () => new BoxGeometry(0.13, 0.0035, 0.002)), new MeshStandardMaterial({ color: 0xe0362c, roughness: 0.6, emissive: 0x5a0d08 }));
-  zeiger.position.set(0.008, 0, 0);
+  const rot = bs.material("pendel-markenrot", () => new MeshStandardMaterial({ color: 0xe0362c, roughness: 0.5, emissive: 0x5a0d08 }));
+  const zeigerGerade = bs.geometrie("pendel-marke", () => new BoxGeometry(0.13, 0.0035, 0.002).translate(0.008, 0, 0));
+  // Mit Pappscheibe läuft der Zeiger hinter ihr vorbei, an der Skala bleibt er, wo er ist
+  const zeigerGekroepft = bs.geometrie("pendel-marke-kroepf", () => verbinde([
+    new BoxGeometry(0.029, 0.0035, 0.002).translate(-0.0425, 0, 0),
+    new BoxGeometry(0.101, 0.0035, 0.002).translate(0.0225, 0, -0.016),
+    new BoxGeometry(0.002, 0.0035, 0.018).translate(-0.028, 0, -0.008),
+  ]));
+  const zeiger = new Mesh<BufferGeometry>(zeigerGerade, rot);
+  const schieber = new Mesh(bs.geometrie("pendel-schieber", () => new BoxGeometry(0.007, 0.011, 0.007)), rot);
+  schieber.position.set(-0.047, 0, -0.003);
   const markeName = beschriftung([{ text: "Mitte" }], 0.03);
   markeName.position.set(0.1, 0, 0);
-  marke.add(zeiger, markeName);
+  marke.add(zeiger, schieber, markeName);
   marke.position.set(-0.01, RUHE, -0.04);
   scene.add(marke);
   // Halter des Maßstabs: Querstab mit Muffe am Stativ
-  const halterStab = new Mesh(bs.geometrie("pendel-halterstab", () => new CylinderGeometry(0.004, 0.004, 0.12, 10).rotateZ(Math.PI / 2)), ms.alu);
-  halterStab.position.set(-0.13, RUHE - 0.07, -0.045);
+  const halterStab = new Mesh(bs.geometrie("pendel-halterstab", () => new CylinderGeometry(0.004, 0.004, 0.125, 12).rotateZ(Math.PI / 2)), ms.chrom);
+  halterStab.position.set(-0.13, RUHE - 0.07, -0.053);
   const halterMuffe = muffe(bs);
-  halterMuffe.position.set(-0.19, RUHE - 0.07, -0.025);
+  halterMuffe.position.set(-0.19, RUHE - 0.07, -0.02);
+  const halterSteg = new Mesh(bs.geometrie("pendel-haltersteg", () => rundQuader(0.016, 0.016, 0.03, 0.003, 1)), ms.guss);
+  halterSteg.position.set(-0.19, RUHE - 0.07, -0.043);
   const halter0 = new Group();
-  halter0.add(halterStab, halterMuffe);
+  halter0.add(halterStab, halterMuffe, halterSteg);
   scene.add(halter0);
 
   // Maßstab hinter dem Stück: Striche alle 1 cm um die Ruhelage
   const massstab = new Group();
-  massstab.add(new Mesh(bs.geometrie("pendel-lineal", () => new BoxGeometry(0.028, 0.17, 0.003)), new MeshStandardMaterial({ color: 0xf4f0df, roughness: 0.7 })));
-  const strich = new MeshStandardMaterial({ color: 0x1b2230, roughness: 0.8 });
-  for (let k = -8; k <= 8; k++) {
-    const s = new Mesh(bs.geometrie(`pendel-strich:${k % 5 === 0}`, () => new BoxGeometry(k % 5 === 0 ? 0.018 : 0.01, 0.0012, 0.001)), strich);
-    s.position.set(-0.005, k * 0.01, 0.0022);
-    massstab.add(s);
-    if (k % 5 === 0) {
-      const t = beschriftung([{ text: String(k) }], 0.028, { mess: true });
-      t.position.set(-0.032, k * 0.01, 0.003);
-      massstab.add(t);
-    }
+  massstab.add(massstabKoerper(bs));
+  const striche = new Mesh(bs.geometrie("pendel-striche", () => verbinde(Array.from({ length: 17 }, (_, i) => {
+    const k = i - 8;
+    return new BoxGeometry(k % 5 === 0 ? 0.018 : 0.01, 0.0012, 0.001).translate(-0.005, k * 0.01, 0.0022);
+  }))), bs.material("pendel-strich", () => new MeshStandardMaterial({ color: 0x1b2230, roughness: 0.8 })));
+  striche.userData.ohneSchatten = true;
+  massstab.add(striche);
+  for (let k = -5; k <= 5; k += 5) {
+    const t = beschriftung([{ text: String(k) }], 0.028, { mess: true });
+    t.position.set(-0.032, k * 0.01, 0.003);
+    massstab.add(t);
   }
   massstab.position.set(-0.07, RUHE, -0.045);
   scene.add(massstab);
@@ -212,16 +237,24 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     const faden1 = z.versuch === 1;
     const nass = !faden1 && z.daempfer === 2 && z.versuch === 0;
     const amArm = !faden1 && (z.kraft === 1 || nass);
-    feder.visible = oben.visible = unten.visible = stueck.visible = !faden1;
+    feder.visible = oben.visible = hakenOben.visible = unten.visible = stueck.visible = !faden1;
     kugel.visible = faden.visible = faden1;
     bad.visible = !faden1 && z.daempfer === 2;
     pappe.visible = !faden1 && z.daempfer === 1;
+    zeiger.geometry = pappe.visible ? zeigerGekroepft : zeigerGerade;
+    generator.gruppe.visible = motorRot.gruppe.visible = motorSchwarz.gruppe.visible = z.versuch === 2;
     motor.visible = rolle.visible = schnur1.visible = schnur2.visible = z.versuch === 2;
     massstab.visible = halter0.visible = !faden1;
     marke.visible = !faden1 && z.daempfer !== 2;
     sensor.visible = z.sensor === 1 && !faden1 && !amArm && !bad.visible;
     seite.visible = z.sensor === 1 && faden1;
-    oberSensor.visible = amArm;
+    oberSensor.visible = kraftKabel.gruppe.visible = amArm;
+    sensorKabel.gruppe.visible = sensor.visible;
+    seitenKabel.gruppe.visible = seite.visible;
+    interfaceGeraet.gruppe.visible = sensor.visible || seite.visible || amArm;
+    // in der Ebene der Feder wird geklemmt, wenn direkt am Arm aufgehängt wird
+    haengung.visible = !amArm && z.versuch !== 2;
+    kugelOese.visible = faden1;
     if (faden1) {
       const r = 0.018 + 0.03 * (z.m - 0.1), top = 0.2 + z.l;
       const w = Math.asin(Math.max(-0.9, Math.min(0.9, y / z.l)));
@@ -231,35 +264,36 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       faden.rotation.z = w;
       kugel.scale.setScalar(r);
       kugel.position.set(z.l * Math.sin(w), top - z.l * Math.cos(w), 0);
+      kugelOese.rotation.z = w;
+      kugelOese.position.set((z.l - r) * Math.sin(w), top - (z.l - r) * Math.cos(w), 0);
       return;
     }
     const h = massHoehe(), n = scheibenZahl();
     const dehnung = (z.m * G) / federkonstante(z);
     // Aufhänger so hoch, dass die Ruhelage in Höhe RUHE liegt
-    const halter = RUHE + h / 2 + 0.03 + FEDER_LAENGE + dehnung;
+    const halter = RUHE + h / 2 + 0.03 + FEDER_LAENGE + dehnung + 0.007;
     const haltePunkt = halter + s - (amArm ? SENSOR_HOEHE : 0);
     const mitte = RUHE + y;
     const oberkante = mitte + h / 2;
     kopf.position.y = halter;
     zapfen.position.set(0.012 * Math.sin(2 * Math.PI * z.fE * t), 0.022 + 0.012 * Math.cos(2 * Math.PI * z.fE * t), 0.026);
     if (z.versuch === 2) {
-      const r = new Vector3(0.002, 0.018, 0.012);
-      spanne(schnur1, zapfen.position, r);
-      spanne(schnur2, r, new Vector3(0, s, 0));
+      spanne(schnur1, zapfen.position, ueberRolle);
+      spanne(schnur2, ueberRolle, zumHaken.set(0, s, 0));
     }
     oben.position.set(0, haltePunkt, 0);
-    oben.scale.y = 0.015;
-    const federOben = haltePunkt - 0.015, federUnten = oberkante + 0.03;
+    oben.scale.y = 0.0083;
+    const federOben = haltePunkt - 0.022, federUnten = oberkante + 0.03;
     feder.position.set(0, federOben, 0);
-    feder.scale.y = Math.max(0.03, federOben - federUnten);
-    unten.position.set(0, federUnten, 0);
-    unten.scale.y = 0.014;
-    teller.position.y = -h / 2 + 0.003;
-    scheiben.forEach((m, k) => { m.visible = k < n; m.position.y = -h / 2 + 0.0092 + 0.0062 * k; });
-    stab.position.y = -h / 2;
-    stab.scale.y = h + 0.006;
-    haken.position.y = h / 2;
+    const laenge = Math.max(0.03, federOben - federUnten);
+    federWendel.setze(laenge);
+    oeseUnten.position.y = -laenge;
+    hakenOben.position.set(0, federOben + 0.0107, 0);
+    unten.position.set(0, oberkante + 0.0192, 0);
+    masse.setze(n, h);
     pappe.position.y = -h / 2 - 0.002;
+    if (amArm && halter !== kraftHoehe) kraftWeg((kraftHoehe = halter));
+    if (z.versuch === 2 && halter !== motorHoehe) motorWeg((motorHoehe = halter));
     stueck.position.set(0, mitte, 0);
   };
   B.beiZeichnen(() => zeichne());
