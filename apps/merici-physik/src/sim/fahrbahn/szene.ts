@@ -15,7 +15,7 @@ import {
 } from "./teile";
 
 const POSEN: Record<string, Pose> = {
-  aufbau: { az: 4, el: 16, dist: 1.5, ziel: [0.02, 0.08, 0], schmal: 1.3, schmalQuer: 1.05 },
+  aufbau: { az: 4, el: 16, dist: 1.72, ziel: [0.06, 0.06, 0], schmal: 1.3, schmalQuer: 1.05 },
   nah: { az: 16, el: 16, dist: 0.8, ziel: [-0.45, 0.14, 0], schmal: 1.1 },
 };
 /** x des Startpunkts (s = 0: Vorderkante der Fahne) und Höhe der Fahrfläche */

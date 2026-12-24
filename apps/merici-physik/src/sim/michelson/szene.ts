@@ -96,8 +96,8 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const MITTE = new Vector3(0, Y, 0);
   strahl(QUELLE.clone().setZ(0.13), MITTE, 0.0018);
   strahl(MITTE, M1, 0.0018);
-  strahl(MITTE, M2, 0.0018);
-  strahl(MITTE, new Vector3(-0.08, Y, 0), 0.0024);
+  const zuM2 = strahl(MITTE, M2, 0.0018);
+  const zumSchirm = strahl(MITTE, new Vector3(-0.08, Y, 0), 0.0024);
   // hinter der Linse weitet sich das Licht
   const kegel = new Mesh(bs.geometrie("mi-kegel", () => new ConeGeometry(0.045, 0.15, 24, 1, true)), bs.material("mi-kegelmat", () => new MeshBasicMaterial({ color: 0xff3030, transparent: true, opacity: 0.14, side: DoubleSide, depthWrite: false })));
   kegel.rotation.z = -Math.PI / 2;
@@ -438,8 +438,9 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const p2 = platte(M2.x, 0, true);
   schild(mw, "Platte 1", 0.085, Y + 0.035, -0.175);
   const p2Schild = schild(mw, "Platte 2", M2.x, Y + 0.085, 0);
-  const band = massband(bs, 0.16);
-  band.position.set(M2.x - 0.04, Y0 + 0.002, 0.075);
+  // Ausschnitt 18 bis 32 cm: Die Mitte der Platte steht über dem Wert, den die Ableseskala im Panel zeigt (250 mm bei s = 50 mm)
+  const band = massband(bs, 0.14, 18);
+  band.position.set(M2.x - 0.07, Y0 + 0.002, 0.075);
   mw.add(band);
   const strom = digitalGeraet(bs, "ampere", 0.11);
   strom.gruppe.position.set(-0.19, Y0, 0.14);
@@ -532,6 +533,10 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     trommel.rotation.x = (z.x / 500) * 2 * Math.PI * 4;
     p2.position.x = M2.x + (z.s - 50) / 1000;
     p2Schild.position.x = p2.position.x;
+    // Mikrowellen: Strahl endet an der verschobenen Platte und läuft bis in das Horn des Empfängers
+    const l2 = welle ? p2.position.x : M2.x, lS = welle ? 0.145 : 0.08;
+    zuM2.scale.y = l2; zuM2.position.x = l2 / 2;
+    zumSchirm.scale.y = lS; zumSchirm.position.x = -lS / 2;
     mano.anzeige.zeige(String(z.p), "hPa");
     strom.anzeige.zeige(String(empfang(z)), "µA");
     const schluessel = `${z.laser}:${helligkeit(z).toFixed(3)}:${helligkeit(z, 0.5).toFixed(3)}`;

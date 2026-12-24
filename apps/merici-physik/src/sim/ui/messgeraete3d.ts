@@ -150,18 +150,19 @@ export function waagenGeraet(bs: Bausatz, name = "waage"): { gruppe: Group; anze
   return { gruppe, anzeige, teller: 0.046 };
 }
 
-/** Maßband oder Lineal, liegt flach entlang +x ab dem Ursprung (Nullpunkt), Teilung 1 cm, Zahlen alle 10 cm */
-export function massband(bs: Bausatz, laenge: number): Group {
+/** Maßband oder Lineal, liegt flach entlang +x ab dem Ursprung, Teilung 1 cm, Zahlen alle 10 cm. abCm: Wert am Ursprung (Ausschnitt eines längeren Bands) */
+export function massband(bs: Bausatz, laenge: number, abCm = 0): Group {
   const cm = Math.max(1, Math.round(laenge * 100)), px = Math.min(4096, Math.max(512, cm * 16));
-  const band = bildFlaeche(bs, `massband:${cm}`, laenge, 0.024, px, 96, (g) => {
+  const band = bildFlaeche(bs, `massband:${cm}:${abCm}`, laenge, 0.024, px, 96, (g) => {
     g.fillStyle = "#f2d34a"; g.fillRect(0, 0, px, 96);
     g.strokeStyle = g.fillStyle = "#141414"; g.font = `700 34px ${SCHRIFT}`; g.textBaseline = "bottom";
     const schritt = cm > 300 ? 5 : 1;
     for (let i = 0; i <= cm; i += schritt) {
       const x = (i / cm) * (px - 4) + 2;
-      g.lineWidth = i % 10 === 0 ? 4 : 2;
-      g.beginPath(); g.moveTo(x, 0); g.lineTo(x, i % 10 === 0 ? 48 : i % 5 === 0 ? 36 : 22); g.stroke();
-      if (i % 10 === 0) { g.textAlign = i === 0 ? "left" : i === cm ? "right" : "center"; g.fillText(String(i), x, 92); }
+      const n = i + abCm;
+      g.lineWidth = n % 10 === 0 ? 4 : 2;
+      g.beginPath(); g.moveTo(x, 0); g.lineTo(x, n % 10 === 0 ? 48 : n % 5 === 0 ? 36 : 22); g.stroke();
+      if (n % 10 === 0) { g.textAlign = i === 0 ? "left" : i === cm ? "right" : "center"; g.fillText(String(n), x, 92); }
     }
   });
   band.mesh.rotation.x = -Math.PI / 2;
