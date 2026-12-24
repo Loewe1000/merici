@@ -46,7 +46,7 @@ export function raender(punkte: readonly P3[], l: P3): [number, number] {
 export const kanten = (q: Quader, y = 1): P3[] => [q.x0, q.x1].flatMap((x) => [q.z0, q.z1].map((z) => ({ x, y, z })));
 
 /** Anteil der Punkte, die das Licht der Lampe trifft (0 = ganz im Schatten, 1 = ganz im Licht) */
-export const lichtanteil = (punkte: readonly P3[], l: P3, q: Quader): number => punkte.filter((p) => !trifftQuader(l, p, q)).length / punkte.length;
+export const lichtanteil = (punkte: readonly P3[], l: P3, ...qs: Quader[]): number => punkte.filter((p) => !qs.some((q) => trifftQuader(l, p, q))).length / punkte.length;
 
 const raster = (x: number, y0: number, y1: number, z: number, breite: number): P3[] =>
   [-0.5, -0.25, 0, 0.25, 0.5].flatMap((a) => [0, 0.25, 0.5, 0.75, 1].map((b) => ({ x: x + a * breite, y: y0 + b * (y1 - y0), z })));
@@ -62,6 +62,8 @@ export const fledermausPunkte = raster(FLEDERMAUS.x, FLEDERMAUS.y - FLEDERMAUS.h
 export const MAUER: Quader = { x0: -0.95, x1: 0.95, y0: 0, y1: 1.25, z0: 3, z1: 4 };
 export const FIGUR = { breite: 0.5, hoehe: 0.95, abstand: 0.72 };
 export const figurPunkte = (x: number, z: number) => raster(x, 0.05, FIGUR.hoehe, z, FIGUR.breite);
+/** eine Figur als Hindernis: Auch sie wirft Schatten auf andere */
+export const figurKoerper = (x: number, z: number): Quader => ({ x0: x - 0.2, x1: x + 0.2, y0: 0, y1: FIGUR.hoehe, z0: z - 0.12, z1: z + 0.12 });
 /** Aus der Mauer und aus anderen Figuren herausschieben */
 export function platzSuchen(x: number, z: number, q: Quader | null, andere: readonly { x: number; z: number }[]): { x: number; z: number } {
   const r = FIGUR.abstand / 2;

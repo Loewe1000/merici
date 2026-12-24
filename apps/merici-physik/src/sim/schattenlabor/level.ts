@@ -1,7 +1,7 @@
 // Der Kurs „Schattenlabor“ als Daten: sechs Kapitel, je Level die Griffe (was man anfassen kann), Etappen mit Ziel und kurze Texte.
 // Entwurf ohne Eintrag in kurse.ts, darum für Kinder nicht sichtbar. Zum Ausprobieren im Entwicklungsmodus: #/dev/schattenlabor.
 import {
-  BALLON_Z, HAUS, LAMPE_MITTE, LAMPE_Z, MAUER, MAUS_Z, SCHNEEMANN, fledermausPunkte, figurPunkte, kanten, kugelSchatten, kugelZiel, lampeHaus, lichtanteil, raender, vergroesserung, vergroesserungSchirm, winkelDiff,
+  BALLON_Z, HAUS, LAMPE_MITTE, LAMPE_Z, MAUER, MAUS_Z, SCHNEEMANN, fledermausPunkte, figurKoerper, figurPunkte, kanten, kugelSchatten, kugelZiel, lampeHaus, lichtanteil, raender, vergroesserung, vergroesserungSchirm, winkelDiff,
   type Kugel, type P3,
 } from "./physik";
 
@@ -27,10 +27,12 @@ export interface SchattenLevel {
   id: Szene;
   titel: string;
   freiwillig?: boolean;
+  /** Lampen, die man einzeln an- und ausschalten kann */
+  schalter?: { name: string; farbe: string }[];
   griffe: Griff[];
   etappen: Etappe[];
   tipps: string[];
-  /** Überschrift und Einsicht, wenn es geschafft ist; **Fachwort** wird hervorgehoben */
+  /** Überschrift und Einsicht, wenn es geschafft ist; **Fachwort** wird hervorgehoben, **Fachwort|raum** in der Farbe der Zone auf der Bühne */
   jubel: string;
   einsicht: string;
 }
@@ -43,7 +45,7 @@ const quer = (id: string, name: string, min: number, max: number, start: number,
 const tief = (id: string, name: string, min: number, max: number, start: number): Griff => ({ id, art: "tief", achsen: [achse(id, name, min, max, start)], einrasten: true });
 const teller = (start: number): Griff => ({ id: "teller", art: "drehen", achsen: [achse("teller", "Teller drehen", -180, 180, start, 3)], einrasten: true });
 /** Figur, die überall auf dem Boden stehen darf */
-const figur = (id: string, name: string, x: number, z: number): Griff => ({ id, art: "flaeche", achsen: [achse(`${id}X`, `${name}: links und rechts`, -4.5, 4.5, x), achse(`${id}Z`, `${name}: vor und zurück`, 0.5, 7, z)] });
+const figur = (id: string, name: string, x: number, z: number): Griff => ({ id, art: "flaeche", achsen: [achse(`${id}X`, `${name}: links und rechts`, -4.2, 4.2, x), achse(`${id}Z`, `${name}: vor und zurück`, 0.5, 6, z)] });
 const bahn = (start: number): Griff => ({ id: "mond", art: "bahn", achsen: [achse("mond", "Mond auf seiner Bahn", -180, 180, start, 2)], einrasten: true });
 
 const passtKugel = (id: Kugel, z: number) => naehe(kugelSchatten(z) / SCHNEEMANN[id].r - 1, 0.07);
@@ -51,8 +53,11 @@ const passtWinkel = (soll: number, tol: number, periode = 360) => (w: Werte) => 
   const d = Math.min(...[-1, 0, 1].map((k) => Math.abs(winkelDiff(w.teller! - soll + k * periode))));
   return { teller: naehe(d, tol) };
 };
-/** Licht jeder Lampe an der Figur */
-const lichtAn = (w: Werte, id: string, lampen: readonly P3[]) => lampen.map((l) => lichtanteil(figurPunkte(w[`${id}X`]!, w[`${id}Z`]!), l, MAUER));
+/** Licht jeder Lampe an der Figur; die Mauer und die anderen Figuren halten es auf */
+const lichtAn = (w: Werte, id: string, lampen: readonly P3[], andere: readonly string[] = []) => {
+  const koerper = andere.filter((a) => a !== id).map((a) => figurKoerper(w[`${a}X`]!, w[`${a}Z`]!));
+  return lampen.map((l) => lichtanteil(figurPunkte(w[`${id}X`]!, w[`${id}Z`]!), l, MAUER, ...koerper));
+};
 
 export const VAMPIRE = ["a", "b", "c"] as const;
 export const LAMPE_VAMPIRE = lampeHaus(1.6);
@@ -83,10 +88,10 @@ export const KAPITEL: SchattenKapitel[] = [
       {
         id: "vampire", titel: "Drei kleine Vampire",
         griffe: [figur("a", "Erster Vampir", -3.4, 5.4), figur("b", "Zweiter Vampir", 3.2, 2.2), figur("c", "Dritter Vampir", 0.4, 5.6)],
-        etappen: [{ auftrag: "Vampire vertragen kein Licht. Schiebe alle drei dorthin, wo es dunkel ist.", loesung: { aX: -0.9, aZ: 2.2, bX: -1.7, bZ: 1.2, cX: -0.8, cZ: 1.2 }, passung: (w) => Object.fromEntries(VAMPIRE.map((v) => [v, 1 - lichtAn(w, v, [LAMPE_VAMPIRE])[0]!])) }],
+        etappen: [{ auftrag: "Vampire vertragen kein Licht. Schiebe alle drei dorthin, wo es dunkel ist.", loesung: { aX: -0.9, aZ: 2.2, bX: -1.7, bZ: 1.2, cX: -0.8, cZ: 1.2 }, passung: (w) => Object.fromEntries(VAMPIRE.map((v) => [v, 1 - lichtAn(w, v, [LAMPE_VAMPIRE], VAMPIRE)[0]!])) }],
         tipps: ["Schau auf den Boden hinter der Mauer. Wo ist er dunkel?", "Der dunkle Streifen reicht von der Mauer bis zur Leinwand. Darin ist Platz für alle drei."],
         jubel: "Alle in Sicherheit!",
-        einsicht: "Schatten ist nicht nur ein Fleck an der Wand. Der ganze dunkle Raum hinter der Mauer heißt **Schattenraum**. Der dunkle Fleck auf der Leinwand heißt **Schattenbild**.",
+        einsicht: "Schatten ist nicht nur ein Fleck an der Wand. Der ganze dunkle Raum hinter der Mauer heißt **Schattenraum|raum**. Der dunkle Fleck auf der Leinwand heißt **Schattenbild|bild**.",
       },
     ],
   },
@@ -190,25 +195,26 @@ export const KAPITEL: SchattenKapitel[] = [
           auftrag: "Der Vampir will gar kein Licht. Die Eule mag das Licht von genau einer Lampe. Die Sonnenblume braucht beide.",
           loesung: { vampirX: 0, vampirZ: 2.3, euleX: 1.6, euleZ: 1.4, blumeX: -3.4, blumeZ: 4 },
           passung: (w) => {
-            const [v, e, b] = ["vampir", "eule", "blume"].map((id) => lichtAn(w, id, LAMPEN_ZWEI)) as [number[], number[], number[]];
+            const [v, e, b] = ["vampir", "eule", "blume"].map((id, _, alle) => lichtAn(w, id, LAMPEN_ZWEI, alle)) as [number[], number[], number[]];
             return { vampir: 1 - (v[0]! + v[1]!) / 2, eule: Math.abs(e[0]! - e[1]!), blume: (b[0]! + b[1]!) / 2 };
           },
         }],
         tipps: ["Auf dem Boden siehst du drei Helligkeiten: hell, halbdunkel und ganz dunkel.", "Ganz dunkel ist es direkt hinter der Mauer. Daneben liegt links und rechts je ein halbdunkler Streifen für die Eule."],
         jubel: "Alle sind zufrieden!",
-        einsicht: "Kommt von keiner Lampe Licht an, bist du im **Kernschatten**. Kommt nur von einer Lampe Licht an, bist du im **Halbschatten**.",
+        einsicht: "Kommt von keiner Lampe Licht an, bist du im **Kernschatten|kern**. Kommt nur von einer Lampe Licht an, bist du im **Halbschatten|halb**.",
       },
       {
         id: "chamaeleon", titel: "Bunte Schatten", freiwillig: true,
+        schalter: [{ name: "Rot", farbe: "#ff3b30" }, { name: "Grün", farbe: "#1fe038" }, { name: "Blau", farbe: "#3f63ff" }],
         griffe: [figur("tier", "Chamäleon", 0, 5.8)],
         etappen: [
           { auftrag: "Rote, grüne und blaue Lampen ergeben zusammen weißes Licht. Das weiße Chamäleon will rot werden. Wohin muss es?", loesung: { tierX: -1, tierZ: 1.2 }, passung: nurFarben([1, 0, 0]) },
           { auftrag: "Jetzt will es blau werden.", loesung: { tierX: 1, tierZ: 1.2 }, passung: nurFarben([0, 0, 1]) },
           { auftrag: "Und nun gelb! Dafür braucht es das Licht von zwei Lampen: rot und grün.", loesung: { tierX: -2.1, tierZ: 1.4 }, passung: nurFarben([1, 1, 0]) },
         ],
-        tipps: ["Für Rot muss die Mauer das grüne und das blaue Licht aufhalten.", "Probiere die Stellen dicht hinter der Mauer aus: etwas links, etwas rechts und weiter außen."],
+        tipps: ["Schalte erst nur eine Lampe an. Wo ist ihr Schatten? Für Rot muss die Mauer das grüne und das blaue Licht aufhalten.", "Probiere die Stellen dicht hinter der Mauer aus: etwas links, etwas rechts und weiter außen."],
         jubel: "Kunterbunt!",
-        einsicht: "Bei bunten Lampen sind auch die Schatten bunt: Wo eine Farbe fehlt, siehst du die anderen, die noch ankommen.",
+        einsicht: "Jede Lampe macht ihren eigenen Schatten. Im gelben Feld hält die Mauer nur das blaue Licht auf: Rot und Grün kommen an und ergeben zusammen Gelb.",
       },
     ],
   },
