@@ -42,7 +42,7 @@ export interface Labor {
 }
 
 const LICHT: Record<Raumlicht, { umgebung: number; himmel: number; sonne: number; raum: number }> = {
-  hell: { umgebung: 0.62, himmel: 0.55, sonne: 2.1, raum: 0.62 },
+  hell: { umgebung: 0.62, himmel: 0.55, sonne: 2.1, raum: 0.85 },
   gedimmt: { umgebung: 0.42, himmel: 0.32, sonne: 1.25, raum: 0.2 },
   dunkel: { umgebung: 0.3, himmel: 0.22, sonne: 0.8, raum: 0.07 },
 };
@@ -172,7 +172,7 @@ export function labor(B: Buehne, opt: LaborOpt = {}): Labor {
         teile.push(rundQuader(0.02, 0.05, t.tiefe - 0.09, 0.002, 1).translate(s * (t.breite / 2 - 0.035), 0, 0) as BufferGeometry);
       }
       return verbinde(teile);
-    }), materialSatz(bs).blech(0x4b525c));
+    }), materialSatz(bs).blech(0x8a8f96));
     zarge.position.set(t.x ?? 0, (t.y ?? 0) - dicke - 0.025, t.z ?? 0);
     kulisse.add(zarge);
   }
