@@ -196,7 +196,7 @@ function Uebersicht({ kurs, zugang, lehrkraft }: { kurs: KursEintrag; zugang: Ku
   const gesamt = alleLevel.length;
   const geschafftGesamt = alleLevel.filter((l) => stand[l.id]?.geschafft).length;
   const messen = ersterMessauftrag(offeneKapitel(zugang, kurs));
-  const wiederholen = (kurs.sim !== null && kurs.kapitel.some((k) => k.fazit)) || wiederholFragen(kapitelListe).length > 0;
+  const wiederholen = kurs.kapitel.some((k) => k.fazit) || wiederholFragen(kapitelListe).length > 0;
   const beantwortet = kursGeschafft(kurs.kapitel, stand);
   const frei = kurs.sim !== null && (laborOffen(zugang, kurs.id) || lehrkraft);
   return (
