@@ -1,14 +1,15 @@
 // 3D-Szene „Radioaktivität messen“: Labortisch mit vier Aufbauten (Messschiene, Magnet, Generator, Vakuumkammer mit Halbleiterdetektor).
 // Nur Darstellung; Zahlen kommen aus physik.ts, die Zeit aus der Uhr. Strahlung selbst ist unsichtbar, darum werden keine Strahlen gezeichnet.
 // Koordinaten in m: Tischplatte bei y = 0, Strahlachse entlang +x in Höhe H, Blick von +z (in Flugrichtung liegt rechts bei +z).
-import { BoxGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Group, Mesh, MeshStandardMaterial, TorusGeometry } from "three";
+import { BoxGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, TorusGeometry, Vector3 } from "three";
 import type { SimZustand } from "../kern/typen";
 import { baueBuehne, type Pose } from "../ui/buehne";
 import { beschriftung } from "../ui/beschriftung";
-import { bausatzVon, grundplatte, kontaktschatten, reiter } from "../ui/bausatz";
-import { hemisphaerenlicht, materialSatz, umgebung } from "../ui/material";
-import { digitalGeraet, massband, sonde } from "../ui/messgeraete3d";
+import { bausatzVon } from "../ui/bausatz";
+import { labor, standschatten } from "../ui/labor";
+import { massband } from "../ui/messgeraete3d";
 import type { SzeneHandle, SzenenBauer } from "../ui/szenentyp";
+import * as T from "./teile";
 import { fenster, fensterZahl, normalisiere, zaehlung, type RaZustand } from "./physik";
 
 const H = 0.1;
@@ -28,186 +29,168 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   let ansicht = opts.ansicht;
   const B = baueBuehne(host, { label: opts.label, poses: POSEN[z.versuch]!, start: ansicht, zoom: [0.2, 1.4], onBewegt: opts.onBewegt, onVerloren: opts.onVerloren });
   const bs = bausatzVon(B);
-  const ms = materialSatz(bs);
-  umgebung(B, { staerke: 0.9 });
-  B.scene.add(hemisphaerenlicht({ staerke: 0.6 }));
-  const sonne = new DirectionalLight(0xffffff, 1.1);
-  sonne.position.set(0.5, 1, 0.9);
-  B.scene.add(sonne);
-  B.hintergrund(0x1b2029);
+  const w = T.werkstoffe(bs), ms = w.ms;
+  labor(B, { licht: "hell", tisch: { art: "holz", breite: 0.9, tiefe: 0.54, y: 0, z: -0.01 }, radius: 0.31, mitte: [0, 0.04, -0.01] });
 
-  const farbe = (name: string, c: number, extra: { metalness?: number; roughness?: number; transparent?: boolean; opacity?: number } = {}) =>
-    bs.material(`ra-${name}`, () => new MeshStandardMaterial({ color: c, roughness: 0.5, ...extra }));
-  const quader = (name: string, b: number, h: number, t: number) => bs.geometrie(`ra-q-${name}-${b}-${h}-${t}`, () => new BoxGeometry(b, h, t));
-  const walze = (r: number, h: number, offen = false) => bs.geometrie(`ra-w-${r}-${h}-${offen}`, () => new CylinderGeometry(r, r, h, bs.seg(32, 18), 1, offen));
-  const teil = (ziel: Group, m: Mesh, x: number, y: number, zz = 0) => { m.position.set(x, y, zz); ziel.add(m); return m; };
   const schild = (ziel: Group, text: string, x: number, y: number, zz = 0) => {
     const s = beschriftung([{ text }], 0.016);
     s.position.set(x, y, zz);
     ziel.add(s);
     return s;
   };
-
-  // Tisch
-  const tisch = grundplatte(bs, 0.56, 0.3, { fuesse: false, material: farbe("tisch", 0x6b5a46, { roughness: 0.75 }) });
-  tisch.gruppe.position.y = -tisch.oberseite;
-  B.scene.add(tisch.gruppe);
-  const schatten = kontaktschatten(bs, 0.56, 0.3, 0.6);
-  schatten.position.y = -tisch.oberseite;
-  B.scene.add(schatten);
+  const stelle = <O extends Group | Mesh>(ziel: Group, o: O, x: number, y = 0, zz = 0): O => { o.position.set(x, y, zz); ziel.add(o); return o; };
+  const schatten = (ziel: Group, x: number, zz: number, b: number, t: number) => { const m = standschatten(bs, b, t, 0); m.position.x = x; m.position.z = zz; ziel.add(m); };
+  const v = (x: number, y: number, zz: number) => new Vector3(x, y, zz);
+  const leitung = (ziel: Group, mat: MeshStandardMaterial, r = 0.0026) => { const l = T.zug(mat, r, (f) => B.beiEntsorgen(f)); ziel.add(l.mesh); return l; };
 
   // ---------------------------------------------------------------- Bausteine
 
   /** Präparatstift in Bleihülse auf Stiel; Farbring = Kennfarbe des Präparats. Spitze bei (0, H, 0), Öffnung nach +x */
-  const praeparat = () => {
+  const praeparat = (aufSchiene: boolean) => {
     const g = new Group();
-    const huelse = new Mesh(walze(0.016, 0.04), farbe("blei", 0x55595f, { metalness: 0.6, roughness: 0.55 }));
-    huelse.rotation.z = Math.PI / 2;
-    teil(g, huelse, -0.02, H);
-    const ringMat = new MeshStandardMaterial({ roughness: 0.4 });
-    const ring = new Mesh(bs.geometrie("ra-ring", () => new TorusGeometry(0.0165, 0.003, 8, 28).rotateY(Math.PI / 2)), ringMat);
-    teil(g, ring, -0.008, H);
-    teil(g, new Mesh(walze(0.004, H - 0.016), ms.alu), -0.02, (H - 0.016) / 2);
-    teil(g, new Mesh(walze(0.022, 0.008), ms.kunststoffSchwarz), -0.02, 0.004);
+    g.add(T.praeparatTeile(bs, w, H, aufSchiene));
+    const ringMat = bs.material(`ra-ring-${aufSchiene}`, () => new MeshStandardMaterial({ roughness: 0.35 }));
+    const ring = new Mesh(bs.geometrie("ra-ring", () => new TorusGeometry(0.0164, 0.0026, 10, 36).rotateY(Math.PI / 2)), ringMat);
+    ring.position.set(-0.008, H, 0);
+    g.add(ring);
     const schilder = PRAEP_NAME.map((n) => { const s = n ? schild(g, n, -0.02, H + 0.04) : null; if (s) s.visible = false; return s; });
     return {
       gruppe: g,
       setze(p: number) {
-        ring.visible = p !== 0;
         ringMat.color.setHex(PRAEP_FARBE[p]!);
         g.visible = p !== 0;
         schilder.forEach((s, i) => { if (s) s.visible = i === p; });
       },
     };
   };
-  /** Zählgerät mit Digitalanzeige und Kabel zum Zählrohr */
-  const zaehlgeraet = (name: string, x: number, zz: number) => {
-    const d = digitalGeraet(bs, name, 0.13);
-    d.gruppe.position.set(x, 0, zz);
+  const zange = (ziel: Group, x: number, zz: number) => {
+    const g = stelle(ziel, T.zange(bs, w), x, 0, zz);
+    schild(g, "Zange", 0, 0.03);
+  };
+  const behaelter = (ziel: Group, x: number, zz: number) => {
+    const g = stelle(ziel, T.behaelter(bs, w), x, 0, zz);
+    schild(g, "Bleibehälter", 0, 0.09);
+    schatten(ziel, x, zz, 0.07, 0.07);
+  };
+  const zaehlgeraet = (ziel: Group, name: string, art: "zaehler" | "uhr" | "mca", x: number, zz: number) => {
+    const d = T.geraet(bs, w, name, art);
+    stelle(ziel, d.gruppe, x, 0, zz);
+    schatten(ziel, x, zz, 0.14, 0.075);
     return d;
   };
-  /** Zange neben dem Präparat (Abstand halten) */
-  const zange = (x: number, zz: number) => {
-    const g = new Group();
-    for (const s of [-1, 1]) {
-      const arm = new Mesh(quader("zange", 0.16, 0.005, 0.005), ms.alu);
-      arm.rotation.y = s * 0.055;
-      teil(g, arm, 0, 0.004, s * 0.006);
-      teil(g, new Mesh(quader("griff", 0.055, 0.008, 0.009), farbe("griff", 0xb91c1c)), -0.052, 0.004, s * 0.0095);
-    }
-    g.position.set(x, 0, zz);
-    schild(g, "Zange", 0, 0.03);
-    return g;
-  };
-  /** Bleibehälter für die Präparate */
-  const behaelter = (x: number, zz: number) => {
-    const g = new Group();
-    teil(g, new Mesh(walze(0.03, 0.055), farbe("blei", 0x55595f, { metalness: 0.6, roughness: 0.55 })), 0, 0.0275);
-    teil(g, new Mesh(walze(0.032, 0.008), ms.messing), 0, 0.059);
-    g.position.set(x, 0, zz);
-    schild(g, "Bleibehälter", 0, 0.09);
-    return g;
-  };
+  /** Mündung des Koaxsteckers hinten am Gerät (Weltlage) */
+  const eingang = (d: T.Geraet) => T.EINGANG.clone().add(d.gruppe.position);
 
   const gruppen = [new Group(), new Group(), new Group(), new Group()];
   gruppen.forEach((g) => B.scene.add(g));
 
   // ---------------------------------------------------------------- 0 Messschiene
   const s0 = gruppen[0]!;
-  teil(s0, new Mesh(quader("schiene", 0.42, 0.012, 0.028), ms.alu), 0.01, 0.006);
+  s0.add(T.schiene(bs, w));
   const band = massband(bs, 0.31);
   band.position.set(X_QUELLE, 0.0125, 0.026);
   s0.add(band);
-  const quelle0 = praeparat();
+  schatten(s0, 0.01, 0.005, 0.43, 0.07);
+  const quelle0 = praeparat(true);
   quelle0.gruppe.position.x = X_QUELLE;
   s0.add(quelle0.gruppe);
-  const rohr0 = sonde(bs, "zaehlrohr", H);
+  const rohr0 = new Group();
+  rohr0.add(T.zaehlrohr(bs, w, H), T.rohrStiel(bs, w, H, 0.026, "schiene", (s) => T.reiterFuss(s, w, 0.075)));
   s0.add(rohr0);
+  // Absorberhalter: Reiter, Stiel und Klemmbacke, deren Breite der Plattendicke folgt
   const halter = new Group();
   s0.add(halter);
-  const stiel = reiter(bs, { laenge: 0.024, breite: 0.04, stiel: H - 0.05 });
-  stiel.position.y = 0.012;
-  halter.add(stiel);
-  const platteMat = new MeshStandardMaterial({ roughness: 0.6, side: DoubleSide });
-  const platte = new Mesh(new BoxGeometry(1, 0.07, 0.06), platteMat);
-  halter.add(platte);
-  platte.position.y = H;
+  halter.add(T.baugruppe(bs, "halter", (s) => {
+    T.reiterFuss(s, w, 0, 0.022);
+    s.teil(ms.chrom, new CylinderGeometry(0.0046, 0.0046, H - 0.062, 16), [0, (H - 0.038 + 0.024) / 2, 0]);
+    s.teil(ms.alu, new CylinderGeometry(0.008, 0.008, 0.005, 20), [0, H - 0.0425, 0]);
+  }));
+  const einheit = bs.geometrie("ra-einheit", () => new BoxGeometry(1, 1, 1));
+  const backe = stelle(halter, new Mesh(einheit, ms.kunststoffSchwarz), 0, H - 0.035, 0);
+  const stoffe = [
+    bs.material("ra-papier", () => new MeshStandardMaterial({ color: 0xf5f3ea, emissive: 0xf5f3ea, emissiveIntensity: 0.25, roughness: 0.85, side: DoubleSide })),
+    bs.material("ra-alublech", () => new MeshStandardMaterial({ color: 0xc7ccd4, metalness: 0.65, roughness: 0.4 })),
+    w.blei,
+  ];
+  const platte = stelle(halter, new Mesh(einheit, stoffe[0]!), 0, H, 0);
   const stoffSchild = ["", "Papier", "Alu", "Blei"].map((n) => { const s = n ? schild(halter, n, 0, H + 0.055) : null; return s; });
-  const zg0 = zaehlgeraet("ra-zg0", 0.14, -0.095);
-  s0.add(zg0.gruppe, zange(-0.12, 0.09), behaelter(-0.235, -0.11));
-  schild(s0, "Zählrohr", 0.0, H + 0.05, 0).name = "rohrSchild";
-  const rohrSchild = s0.getObjectByName("rohrSchild")!;
+  const zg0 = zaehlgeraet(s0, "ra-zg0", "zaehler", 0.1, -0.08);
+  zange(s0, -0.12, 0.09);
+  behaelter(s0, -0.29, -0.1);
+  const kabel0 = leitung(s0, ms.gummi);
+  const rohrSchild = schild(s0, "Zählrohr", 0.0, H + 0.05, 0);
 
   // ---------------------------------------------------------------- 1 Magnet
   const s1 = gruppen[1]!;
   const PX = -0.05;
-  const quelle1 = praeparat();
+  const quelle1 = praeparat(false);
   quelle1.gruppe.position.x = PX - 0.07;
   s1.add(quelle1.gruppe);
-  for (const y of [H - 0.032, H + 0.032]) teil(s1, new Mesh(walze(0.034, 0.014), ms.blech(0x9a2a22)), PX, y);
-  for (const y of [H - 0.02, H + 0.02]) teil(s1, new Mesh(walze(0.02, 0.01), ms.alu), PX, y);
-  teil(s1, new Mesh(quader("joch", 0.03, 0.094, 0.018), ms.blech(0x9a2a22)), PX, H, -0.052);
-  for (const y of [H - 0.04, H + 0.04]) teil(s1, new Mesh(quader("jocharm", 0.03, 0.014, 0.05), ms.blech(0x9a2a22)), PX, y, -0.028);
-  teil(s1, new Mesh(walze(0.006, H - 0.04), ms.alu), PX, (H - 0.04) / 2, -0.052);
+  stelle(s1, T.elektromagnet(bs, w, H), PX);
+  schatten(s1, PX, -0.056, 0.08, 0.05);
   const feldSchild = ["B nach unten", "kein Feld", "B nach oben"].map((n) => schild(s1, n, PX, H + 0.075, -0.03));
   const arm = new Group();
   arm.position.x = PX;
   s1.add(arm);
-  const rohr1 = sonde(bs, "zaehlrohr", H);
+  const rohr1 = new Group();
+  rohr1.add(T.zaehlrohr(bs, w, H), T.rohrStiel(bs, w, H, 0.024, "arm", () => {}));
   rohr1.position.x = 0.09;
-  arm.add(rohr1);
-  teil(arm, new Mesh(quader("arm", 0.17, 0.008, 0.014), ms.alu), 0.085, 0.012);
-  teil(s1, new Mesh(walze(0.012, 0.02), ms.messing), PX, 0.01);
-  for (const w of [-60, -30, 0, 30, 60]) schild(s1, `${w}°`, PX + 0.165 * Math.cos((w * Math.PI) / 180), 0.012, 0.165 * Math.sin((w * Math.PI) / 180));
-  const zg1 = zaehlgeraet("ra-zg1", 0.04, -0.115);
-  s1.add(zg1.gruppe, behaelter(-0.22, -0.07), zange(-0.14, 0.1));
+  arm.add(rohr1, T.schwenkArm(bs, w));
+  stelle(s1, T.drehLager(bs, w), PX);
+  stelle(s1, T.winkelSkala(bs, w), PX);
+  for (const g of [-60, -30, 0, 30, 60]) schild(s1, `${g}°`, PX + 0.165 * Math.cos((g * Math.PI) / 180), 0.012, 0.165 * Math.sin((g * Math.PI) / 180));
+  // hinten rechts: Stiel und Arm gehen bei jedem Winkel daran vorbei, das Zählrohr schwenkt darüber hinweg; die Ziffern rechts bleiben frei
+  const zg1 = zaehlgeraet(s1, "ra-zg1", "zaehler", 0.15, -0.135);
+  behaelter(s1, -0.222, 0.015);
+  zange(s1, -0.14, 0.1);
+  const netz = stelle(s1, T.netzteil(bs, w), -0.145, 0, -0.18);
+  schatten(s1, netz.position.x, netz.position.z, 0.09, 0.06);
+  for (const [q, mat] of [[-1, ms.isolierung(0xc4271f)], [1, ms.isolierung(0x1f4fb4)]] as const) {
+    const x = netz.position.x + q * 0.018, zz = netz.position.z, pol = PX + q * 0.012;
+    leitung(s1, mat, 0.0022).setze("fest", () => [
+      v(x, 0.018, zz + 0.044), v(x, 0.018, zz + 0.058), v(x + 0.03, 0.004, -0.108), v(pol - 0.012, 0.004, -0.115), v(pol, 0.03, -0.108), v(pol, 0.03, -0.09),
+    ]);
+  }
+  const kabel1 = leitung(s1, ms.gummi);
 
   // ---------------------------------------------------------------- 2 Generator
   const s2 = gruppen[2]!;
-  const flasche = new Group();
-  flasche.position.x = -0.08;
-  s2.add(flasche);
-  teil(flasche, new Mesh(walze(0.028, 0.035), farbe("wasser", 0x3b82f6, { transparent: true, opacity: 0.5 })), 0, 0.0185);
-  teil(flasche, new Mesh(walze(0.028, 0.035), farbe("organisch", 0xe8c96a, { transparent: true, opacity: 0.65 })), 0, 0.0535);
-  teil(flasche, new Mesh(walze(0.03, 0.09, true), farbe("glas", 0xdbeafe, { transparent: true, opacity: 0.22, roughness: 0.08 })), 0, 0.046);
-  teil(flasche, new Mesh(walze(0.018, 0.016), ms.kunststoffSchwarz), 0, 0.099);
-  schild(flasche, "Generator", 0, 0.026, 0.05);
+  const gen = stelle(s2, T.flasche(bs, w), -0.08);
+  schild(gen, "Generator", 0, 0.026, 0.05);
+  schatten(s2, -0.08, 0, 0.065, 0.065);
   // Zählrohr senkrecht von oben
-  const rohr2 = sonde(bs, "zaehlrohr", 0);
+  const rohr2 = stelle(s2, T.zaehlrohr(bs, w, 0), -0.08, 0.112, 0);
   rohr2.rotation.z = Math.PI / 2;
-  rohr2.position.set(-0.08, 0.112, 0);
-  rohr2.children.slice(-2).forEach((c) => { c.visible = false; });
-  s2.add(rohr2);
-  teil(s2, new Mesh(walze(0.005, 0.25), ms.alu), -0.14, 0.125);
-  teil(s2, new Mesh(walze(0.04, 0.008), ms.kunststoffSchwarz), -0.14, 0.004);
-  teil(s2, new Mesh(quader("halter2", 0.065, 0.01, 0.012), ms.alu), -0.11, 0.2);
-  const zg2 = zaehlgeraet("ra-zg2", 0.06, -0.05);
-  const uhr2 = zaehlgeraet("ra-uhr2", 0.21, 0.05);
-  s2.add(zg2.gruppe, uhr2.gruppe, zange(-0.02, 0.11));
+  stelle(s2, T.stativ(bs, w, 0.08, 0.18), -0.16);
+  schatten(s2, -0.16, 0, 0.09, 0.09);
+  const zg2 = zaehlgeraet(s2, "ra-zg2", "zaehler", 0.06, -0.05);
+  const uhr2 = zaehlgeraet(s2, "ra-uhr2", "uhr", 0.21, 0.05);
+  uhr2.gruppe.add(T.uhrTaster(bs, w));
+  zange(s2, -0.02, 0.11);
   schild(s2, "Impulse", 0.06, 0.1, -0.05);
   schild(s2, "Stoppuhr", 0.21, 0.1, 0.05);
+  const ein2 = eingang(zg2);
+  leitung(s2, ms.gummi).setze("fest", () => [
+    v(-0.08, 0.248, 0), v(-0.08, 0.285, 0), v(-0.035, 0.27, -0.035), v(-0.035, 0.004, -0.135),
+    v(ein2.x, 0.004, ein2.z - 0.045), v(ein2.x, ein2.y, ein2.z - 0.018), ein2,
+  ]);
 
   // ---------------------------------------------------------------- 3 Vakuumkammer
   const s3 = gruppen[3]!;
-  const kammer = new Group();
-  kammer.position.x = -0.09;
-  s3.add(kammer);
-  teil(kammer, new Mesh(walze(0.075, 0.012), ms.alu), 0, 0.006);
-  teil(kammer, new Mesh(walze(0.07, 0.05, true), bs.material("ra-kammer", () => new MeshStandardMaterial({ color: 0x9aa3b0, metalness: 0.7, roughness: 0.35, side: DoubleSide }))), 0, 0.037);
-  teil(kammer, new Mesh(walze(0.073, 0.005), farbe("deckel", 0xdbeafe, { transparent: true, opacity: 0.18, roughness: 0.05 })), 0, 0.065);
-  teil(kammer, new Mesh(walze(0.014, 0.016), farbe("blei", 0x55595f, { metalness: 0.6, roughness: 0.55 })), -0.035, 0.02);
-  teil(kammer, new Mesh(walze(0.011, 0.003), ms.messing), -0.035, 0.029);
-  teil(kammer, new Mesh(quader("detektor", 0.018, 0.03, 0.03), ms.kunststoffSchwarz), 0.035, 0.027);
-  teil(kammer, new Mesh(quader("diode", 0.002, 0.022, 0.022), farbe("silizium", 0x8b93a7, { metalness: 0.9, roughness: 0.2 })), 0.0255, 0.027);
+  const kammer = stelle(s3, T.vakuumKammer(bs, w), -0.09);
+  schatten(s3, -0.09, 0, 0.15, 0.15);
   schild(kammer, "Präparat", -0.035, 0.075, 0.03);
   schild(kammer, "Detektor", 0.035, 0.092, -0.02);
-  const vak = new Mesh(walze(0.008, 0.12), ms.gummi);
-  vak.rotation.z = Math.PI / 2;
-  teil(s3, vak, -0.21, 0.03, -0.02);
+  s3.add(T.schlauch(bs, w));
   schild(s3, "zur Pumpe", -0.23, 0.06, -0.02);
-  const mca = zaehlgeraet("ra-mca", 0.1, -0.02);
-  s3.add(mca.gruppe, behaelter(0.2, 0.07), zange(-0.05, 0.11));
-  schild(s3, "Vielkanalanalysator", 0.1, 0.11, -0.02);
+  const mca = zaehlgeraet(s3, "ra-mca", "mca", 0.065, -0.02);
+  behaelter(s3, 0.2, 0.07);
+  zange(s3, -0.05, 0.11);
+  schild(s3, "Vielkanalanalysator", 0.075, 0.11, -0.02);
+  const ein3 = eingang(mca);
+  leitung(s3, ms.gummi).setze("fest", () => [
+    v(-0.055, 0.031, -0.088), v(-0.055, 0.031, -0.108), v(-0.025, 0.004, -0.13), v(ein3.x, 0.004, ein3.z - 0.05), v(ein3.x, ein3.y, ein3.z - 0.018), ein3,
+  ]);
 
   // ---------------------------------------------------------------- Zustand
   const zeigeAnzeigen = () => {
@@ -230,12 +213,34 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     rohrSchild.position.x = X_QUELLE + z.d + 0.05;
     const dicke = z.s === 1 ? 0.0006 : Math.max(0.0012, z.x);
     halter.visible = z.s !== 0;
-    platte.scale.x = dicke;
-    platteMat.color.setHex(z.s === 1 ? 0xf5f3ea : z.s === 2 ? 0xc7ccd4 : 0x565b64);
-    platteMat.metalness = z.s === 1 ? 0 : 0.6;
+    platte.scale.set(dicke, 0.07, 0.06);
+    backe.scale.set(dicke + 0.007, 0.009, 0.03);
+    if (z.s !== 0) platte.material = stoffe[z.s - 1]!;
     halter.position.x = X_QUELLE + z.d / 2;
     stoffSchild.forEach((s, i) => { if (s) s.visible = i === z.s; });
     arm.rotation.y = (-z.theta * Math.PI) / 180;
+    // Koaxleitungen: folgen dem Zählrohr auf der Schiene und am Schwenkarm
+    const e0 = eingang(zg0), e1 = eingang(zg1);
+    kabel0.setze(String(z.d), () => {
+      const x = X_QUELLE + z.d + 0.137;
+      // Liegt das Rohrende vor dem Zählgerät, läuft die Leitung oben darüber hinweg und erst dahinter auf den Tisch: nie vor der Anzeige
+      const darueber = x > -0.025;
+      // sonst links am Gerät vorbei in flachem Bogen nach hinten
+      return [
+        v(x, H, 0), v(x + 0.022, H, -0.002),
+        ...(darueber ? [v(x + 0.034, H - 0.008, -0.06), v(x + 0.02, H - 0.012, -0.15), v(x - 0.005, 0.004, -0.21)] : [v(x + 0.035, 0.055, -0.07), v(x + 0.05, 0.004, -0.17)]),
+        v(e0.x, 0.004, e0.z - 0.055), v(e0.x, e0.y, e0.z - 0.02), e0,
+      ];
+    });
+    kabel1.setze(String(z.theta), () => {
+      const bei = (grad: number, r: number, y: number) => v(PX + r * Math.cos((grad * Math.PI) / 180), y, r * Math.sin((grad * Math.PI) / 180));
+      // gerade aus dem Stecker, rechts außen auf den Tisch und von hinten in die Buchse
+      const z0 = bei(z.theta, 0.272, 0).z;
+      return [
+        bei(z.theta, 0.227, H), bei(z.theta, 0.25, H), v(0.278, 0.004, Math.max(-0.215, Math.min(0.16, z0))),
+        v(0.262, 0.004, -0.245), v(e1.x, 0.004, -0.245), v(e1.x, e1.y, e1.z - 0.02), e1,
+      ];
+    });
     feldSchild.forEach((s, i) => { s.visible = i === 1 - z.feld; });
     zeigeAnzeigen();
   };
