@@ -1,0 +1,235 @@
+// Katalog Physik Jahrgang 12, Kapitel 5: Wellen. Blöcke ohne Generator (blocks/index.ts) bleiben „noch nicht umgesetzt“.
+import type { Chapter } from "./types";
+
+export const physik12K5: Chapter = {
+  id: "phy12-wellen",
+  number: "5",
+  title: "Wellen",
+  entwurf: true,
+  sections: [
+    {
+      id: "phy12-5-1",
+      number: "5.1",
+      title: "Entstehung von Wellen",
+      blocks: [
+        {
+          id: "welle-arten",
+          title: "Longitudinal- und Transversalwellen unterscheiden",
+          description: "Schwingungsrichtung zu Ausbreitungsrichtung.",
+          coverage: "new",
+          levels: {
+            1: "Beispiele zuordnen (Schall, Seil, Licht)",
+            2: "Teilchenbewegung in Bild beschreiben",
+            3: "Polarisierbarkeit als Unterscheidungsmerkmal",
+          },
+          typeHint: "zuordnen, auswahl",
+          digital: "gut",
+        },
+        {
+          id: "welle-entstehung",
+          title: "Entstehung von Wellen aus gekoppelten Oszillatoren",
+          description: "Ausbreitung der Phase.",
+          coverage: "new",
+          levels: {
+            1: "Kette im Bild: wer schwingt wann",
+            2: "Phasenverschiebung benachbarter Oszillatoren",
+            3: "Ausbreitungsgeschwindigkeit aus Phasenlaufzeit",
+          },
+          typeHint: "modell-deuten, zeiger",
+          digital: "gut",
+        },
+      ],
+    },
+    {
+      id: "phy12-5-2",
+      number: "5.2",
+      title: "Harmonische Wellen",
+      blocks: [
+        {
+          id: "welle-groessen",
+          title: "Größen harmonischer Wellen",
+          description: "λ, T, f, c, Amplitude, Phase.",
+          coverage: "new",
+          levels: {
+            1: "λ und A aus Momentbild",
+            2: "T und f aus Zeitverlauf an einem Ort",
+            3: "Ortsbild und Zeitbild verbinden",
+          },
+          typeHint: "diagramm-lesen, diagramm-umwandeln",
+          digital: "gut",
+        },
+        {
+          id: "welle-gleichung",
+          title: "Zusammenhang c = λ·f",
+          description: "Anwenden, begründen. gA: anwenden, eA: begründen mit Zeigerdarstellung oder Sinusfunktion.",
+          coverage: "new",
+          levels: {
+            1: "c, λ oder f berechnen",
+            2: "Einheiten, Ultraschall und Licht",
+            3: "Begründung über Zeigerumlauf",
+          },
+          typeHint: "formel, formel-umstellen, groesse-einheit",
+          digital: "gut",
+        },
+        {
+          id: "welle-zeigerkette",
+          title: "Wellen in Zeigerdarstellung",
+          description: "Phasenlage entlang der Ausbreitung.",
+          coverage: "new",
+          levels: {
+            1: "Phasenwinkel bei Weg x = λ/4",
+            2: "Zeiger für zwei Orte",
+            3: "Gangunterschied in Phasenverschiebung umrechnen",
+          },
+          typeHint: "zeiger",
+          digital: "gut",
+        },
+      ],
+    },
+    {
+      id: "phy12-5-3",
+      number: "5.3",
+      title: "Überlagerung von Wellen",
+      blocks: [
+        {
+          id: "welle-superposition",
+          title: "Superposition zweier Wellen",
+          description: "Verstärkung, Auslöschung.",
+          coverage: "new",
+          levels: {
+            1: "Überlagerung zeichnen (gleiche Phase, Gegenphase)",
+            2: "Zeigeraddition mit Phasenverschiebung",
+            3: "Amplitude der Summe",
+          },
+          typeHint: "zeiger",
+          digital: "gut",
+        },
+        {
+          id: "welle-gangunterschied",
+          title: "Gangunterschied und Interferenzbedingung",
+          description: "Δs = k·λ (Maximum), Δs = (k+½)·λ (Minimum).",
+          coverage: "new",
+          levels: {
+            1: "Maximum oder Minimum bei gegebenem Δs",
+            2: "Δs aus geometrischer Lage",
+            3: "k bestimmen, Ordnungszahl",
+          },
+          typeHint: "interferenz-ordnungen, zahl",
+          digital: "gut",
+        },
+        {
+          id: "welle-intensitaet",
+          title: "Intensität als Quadrat der Amplitude",
+          description: "Zeigerlänge zum Quadrat.",
+          coverage: "new",
+          levels: {
+            1: "je größer Amplitude, desto größer Intensität",
+            2: "Verhältnis I/I₀ berechnen",
+            3: "bei Überlagerung gleicher Zeiger vierfache Intensität",
+          },
+          typeHint: "formel, zeiger",
+          digital: "gut",
+        },
+      ],
+    },
+    {
+      id: "phy12-5-4",
+      number: "5.4",
+      title: "Stehende Wellen und Ultraschall",
+      blocks: [
+        {
+          id: "welle-stehend",
+          title: "Stehende Wellen deuten",
+          description: "Knoten, Bäuche, Überlagerung hin- und rücklaufender Welle.",
+          coverage: "new",
+          levels: {
+            1: "Knoten und Bäuche setzen",
+            2: "Knotenabstand = λ/2",
+            3: "feste und lose Enden (Phasensprung)",
+          },
+          typeHint: "stehende-welle",
+          digital: "gut",
+        },
+        {
+          id: "welle-ultraschall-lambda",
+          title: "Wellenlänge von Ultraschall bei Reflexion bestimmen",
+          description: "Versuch beschreiben und auswerten. gA: beschreiben, angeleitet auswerten, eA: auswerten.",
+          coverage: "new",
+          levels: {
+            1: "Aufbau zuordnen",
+            2: "λ aus Knotenabstand",
+            3: "c aus f und gemessenem λ",
+          },
+          typeHint: "sim-messen, ggfra",
+          digital: "gut",
+        },
+      ],
+    },
+    {
+      id: "phy12-5-5",
+      number: "5.5",
+      title: "Reflexion, Brechung, Beugung und Huygens’sches Prinzip",
+      blocks: [
+        {
+          id: "welle-phaenomene",
+          title: "Reflexion, Brechung, Beugung bei Wellen",
+          description: "Phänomene beschreiben.",
+          coverage: "new",
+          levels: {
+            1: "Phänomen zuordnen",
+            2: "Reflexions- und Brechungsgesetz anwenden",
+            3: "Beugung am Spalt, Abhängigkeit von λ und Spaltbreite",
+          },
+          typeHint: "zuordnen, strahlengang",
+          digital: "gut",
+        },
+        {
+          id: "welle-huygens",
+          title: "Huygens’sches Prinzip anwenden",
+          description: "Elementarwellen zeichnen.",
+          coverage: "new",
+          levels: {
+            1: "Wellenfront am Spalt wählen",
+            2: "Ausbreitung nach Hindernis",
+            3: "Brechung als Geschwindigkeitsänderung",
+          },
+          typeHint: "strahlengang, auswahl",
+          digital: "gut",
+        },
+      ],
+    },
+    {
+      id: "phy12-5-6",
+      number: "5.6",
+      title: "Elektromagnetische Wellen, Polarisierbarkeit",
+      blocks: [
+        {
+          id: "welle-em-spektrum",
+          title: "Frequenzbereich des sichtbaren Lichts im Spektrum einordnen",
+          description: "Frequenzbereich des sichtbaren Lichts im Spektrum einordnen.",
+          coverage: "new",
+          levels: {
+            1: "Strahlungsarten nach Frequenz sortieren",
+            2: "Wellenlänge Bereich zuordnen",
+            3: "Beispiel der Anwendung je Bereich",
+          },
+          typeHint: "sortieren, zuordnen, zehnerpotenz-vorsatz",
+          digital: "gut",
+        },
+        {
+          id: "welle-polarisation",
+          title: "Polarisierbarkeit als Merkmal transversaler Wellen",
+          description: "Polarisatoren, Analysator. gA: Experiment überprüfen, eA: Winkelabhängigkeit untersuchen.",
+          coverage: "new",
+          levels: {
+            1: "Durchlass bei 0° und 90°",
+            2: "Malus: I = I₀·cos²(φ)",
+            3: "drei Filter, Quadrat der Amplitude als Intensität",
+          },
+          typeHint: "formel, zeiger, sim-messen",
+          digital: "gut",
+        },
+      ],
+    },
+  ],
+};

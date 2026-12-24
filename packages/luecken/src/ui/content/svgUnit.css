@@ -1,0 +1,4 @@
+/* Bruchstrich in SVG-Beschriftungen (svgUnit.tsx): Farbe wie der Text daneben */
+rect.unit-bar { fill: var(--ink); }
+.ct-svg rect.unit-bar { fill: var(--ink); stroke-width: 2px; }
+.ct-svg rect.unit-bar.svg-muted { fill: var(--muted); }

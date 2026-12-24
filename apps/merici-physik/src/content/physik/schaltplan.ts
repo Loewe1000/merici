@@ -224,6 +224,8 @@ export const nameMath = (name: string) => `$${symbolLatex(name)}$`;
 /** „die Lampe $L_1$“ bzw. nur „die Lampe“ */
 const mitName = (t: SchaltTeil, akk = false) => `${(akk ? ARTNAME_AKK : ARTNAME)[t.art]}${t.name ? ` ${nameMath(t.name)}` : ""}`;
 const kurzName = (t: SchaltTeil) => (t.name ? nameMath(t.name) : ARTNAME[t.art]);
+/** nach „durch“ */
+const kurzAkk = (t: SchaltTeil) => (t.name ? nameMath(t.name) : ARTNAME_AKK[t.art]);
 /** Denkanstoß statt Ursache: nennt nie, wo der Stromkreis unterbrochen oder geschlossen ist (die Ursache zeigt erst der Lösungsweg) */
 const KURZ_FRAGE = "Wo müsste er stattdessen hindurch?";
 const kurzWeg = (text?: string) => `${text ? `Wenn ${text}, hat der` : "Der"} Strom ${text ? "" : "hat "}einen Weg ganz ohne Gerät zurück zur Batterie.`;
@@ -322,10 +324,10 @@ function pruefeMessgeraete(m: Modell): GapVerdict | null {
     const andere = m.teile.map((p, j) => ({ p, j })).filter(({ p, j }) => j !== i && p.gesetzt && (p.art === "lampe" || p.art === "widerstand" || p.art === "motor" || p.art === "led" || p.art === "diode" || p.art === "quelle"));
     if (t.art === "strommesser") {
       const par = andere.find(({ j, p }) => p.art !== "quelle" && liegenParallel(m, i, j));
-      if (par) return { status: "error", message: `${mitName(t)} liegt parallel zu ${mitName(par.p, true)}. Ein Strommesser wird in Reihe geschaltet, der Strom soll durch ihn hindurch fließen. Parallel ist er eine Abkürzung ohne Widerstand (Kurzschluss für das Gerät).`, code: "schalt.strommesser-parallel", tag: "Strommesser parallel" };
+      if (par) return { status: "error", message: `Welcher Strom soll durch ${kurzAkk(t)} fließen? Fließt bei dir derselbe Strom durch ${kurzAkk(par.p)} und durch ${kurzAkk(t)}?`, code: "schalt.strommesser-parallel", tag: "Strommesser parallel" };
     } else {
       const reihe = andere.find(({ j, p }) => p.art !== "quelle" && liegenInReihe(m, i, j));
-      if (reihe && !andere.some(({ j }) => liegenParallel(m, i, j))) return { status: "error", message: `${mitName(t)} liegt in Reihe mit ${mitName(reihe.p, true)}. Ein Spannungsmesser wird parallel geschaltet: Seine zwei Anschlüsse kommen an die zwei Seiten des Geräts, dessen Spannung du messen willst.`, code: "schalt.spannungsmesser-reihe", tag: "Spannungsmesser in Reihe" };
+      if (reihe && !andere.some(({ j }) => liegenParallel(m, i, j))) return { status: "error", message: `Zwischen welchen beiden Punkten soll ${kurzName(t)} messen? Wo liegen die zwei Anschlüsse jetzt?`, code: "schalt.spannungsmesser-reihe", tag: "Spannungsmesser in Reihe" };
     }
   }
   return null;
@@ -374,11 +376,11 @@ function pruefeStruktur(m: Modell, gap: SchaltGap): GapVerdict | null {
     const istText = ist === "reihe" ? "in Reihe" : ist === "parallel" ? "parallel" : "weder in Reihe noch parallel";
     if (strom && s.art === "reihe") {
       const ziel = strom === ta ? tb : ta;
-      return { status: "error", message: `${mitName(strom)} soll den Strom durch ${mitName(ziel, true)} messen. Dazu muss er mit ${kurzName(ziel)} in Reihe liegen, bei dir liegt er ${istText}.`, code: "schalt.strommesser", tag: "Strommesser falsch" };
+      return { status: "error", message: `${mitName(strom)} soll den Strom durch ${mitName(ziel, true)} messen. Welcher Strom soll also durch ${kurzAkk(strom)} fließen? Fließt bei dir derselbe Strom durch ${kurzAkk(ziel)} und durch ${kurzAkk(strom)}?`, code: "schalt.strommesser", tag: "Strommesser falsch" };
     }
     if (spann && s.art === "parallel") {
       const ziel = spann === ta ? tb : ta;
-      return { status: "error", message: `${mitName(spann)} soll die Spannung an ${mitName(ziel, true)} messen. Dazu muss er parallel zu ${kurzName(ziel)} liegen, bei dir liegt er ${istText}.`, code: "schalt.spannungsmesser", tag: "Spannungsmesser falsch" };
+      return { status: "error", message: `${mitName(spann)} soll die Spannung an ${mitName(ziel, true)} messen. Zwischen welchen beiden Punkten soll er also messen? Wo liegen seine Anschlüsse jetzt?`, code: "schalt.spannungsmesser", tag: "Spannungsmesser falsch" };
     }
     return {
       status: "error",

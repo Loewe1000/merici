@@ -22,7 +22,7 @@ export const profil: AppProfil = {
   unterrichtstage: "Unterrichtstage",
   claim: "Ich unterrichte hier Deutsch",
   uebungen: "Übungen",
-  mailFarben: { kraeftig: "#27509b", hell: "#e7edf8" },
+  mailFarben: { kraeftig: "#6b0431", hell: "#fbe1ec" },
   loginLead: "Deutsch üben in deinem Tempo.",
   beispiele: {
     suche: "Wortarten, Zeitformen, Satzglieder",

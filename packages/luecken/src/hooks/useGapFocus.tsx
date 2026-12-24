@@ -6,6 +6,7 @@ import { chainEmpty } from "../content/eqchain";
 import { useRoundState } from "./useRoundState";
 import { inputEmpty } from "../logic/inputEmpty";
 import { leadingEmpty } from "../logic/tafel";
+import { lueckenNodes } from "../registry";
 
 
 export function useGapFocus(s: ReturnType<typeof useRoundState>) {
@@ -73,7 +74,21 @@ export function useGapFocus(s: ReturnType<typeof useRoundState>) {
   const fillOn = () => {
     // erst die leeren Tastatur-Felder, sonst das erste leere Feld ohne Tastatur (Auswahl, Wortspeicher, Kette): nie ein Prüfen, das nichts tut
     const first = padGaps.find((index) => countsAsField(index) && isEmptyInput(index)) ?? answerFields.find((index) => !padGaps.includes(index) && inputEmpty(run.inputs[index]) === true);
+    // Rückfall: nichts ist ganz leer, aber ein Feld ist unvollständig (z. B. Zahl ohne Einheit): dorthin, samt Fokus
+    const halb = first !== undefined ? undefined : answerFields.find((index) => !!lueckenNodes().incomplete?.(gaps[index], run.inputs[index]));
     updateRun((item) => ({ ...item, feedback: null }));
+    if (halb !== undefined) {
+      window.setTimeout(() => {
+        const field = document.querySelector<HTMLElement>(`.step-box.current [data-gap="${halb}"]`);
+        if (!field) return;
+        // Zahlfeld der Einheitenauswahl (öffnet die Einheiten) oder Schreibfeld (öffnet die Tastatur)
+        const eingabe = field.querySelector<HTMLElement>("input.ew-zahl, math-field");
+        if (eingabe) eingabe.focus();
+        else field.scrollIntoView({ block: "nearest" });
+        field.classList.add("nudge");
+        window.setTimeout(() => field.classList.remove("nudge"), 1300);
+      }, 60);
+    }
     if (first !== undefined) {
       revealActive.current = true; setActive(first); setPadHidden(false);
       window.setTimeout(() => {

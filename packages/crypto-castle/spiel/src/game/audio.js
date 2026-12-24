@@ -202,17 +202,18 @@ export class Klangwerk {
   }
 }
 
-export function createAudio() {
+// stumm: ohne eigene Wahl bleibt der Ton aus (Tablets im Unterricht). Wer ihn einschaltet, behält ihn beim nächsten Start
+export function createAudio({ stumm = false } = {}) {
   const load = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } }, keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* kein Speicher */ } };
   let volume = clamp(parseFloat(load('cryptocastle3d-vol', '0.7')) || 0, 0, 1), K = null, ctx = null;
   const level = () => { if (K) K.master.gain.setTargetAtTime(A.muted ? 0 : 1.25 * volume ** 1.6, ctx.currentTime, 0.08); };
   const A = {
-    muted: load('cryptocastle3d-mute', '0') === '1', get volume() { return volume; }, get ready() { return !!K; }, get werk() { return K; },
+    muted: load('cryptocastle3d-mute', stumm ? '1' : '0') === '1', get volume() { return volume; }, get ready() { return !!K; }, get werk() { return K; },
     // Browser erlauben Ton erst nach einem Klick oder Tastendruck
-    unlock() { if (ctx) { if (ctx.state === 'suspended' && !document.hidden) ctx.resume().catch(() => {}); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { ctx = new AC({ latencyHint: 'interactive' }); K = new Klangwerk(ctx); level(); ctx.resume().catch(() => {}); document.addEventListener('visibilitychange', () => (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {})); } catch (e) { console.warn('Kein Ton:', e.message); ctx = K = null; } },
+    unlock() { if (ctx) { if (ctx.state !== 'running' && ctx.state !== 'closed' && !document.hidden) ctx.resume().catch(() => {}); return; } if (A.muted) return; /* stumm braucht kein Klangwerk */ const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { ctx = new AC({ latencyHint: 'interactive' }); K = new Klangwerk(ctx); level(); ctx.resume().catch(() => {}); document.addEventListener('visibilitychange', () => (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {})); } catch (e) { console.warn('Kein Ton:', e.message); ctx = K = null; } },
     play(name, o) { if (!K) return; if (A.muted) return; K.play(name, o); },
-    setVolume(v) { volume = clamp(+v || 0, 0, 1); keep('cryptocastle3d-vol', volume); if (volume > 0 && A.muted) { A.muted = false; keep('cryptocastle3d-mute', '0'); } level(); },
-    toggleMute() { A.muted = !A.muted; keep('cryptocastle3d-mute', A.muted ? '1' : '0'); level(); return A.muted; },
+    setVolume(v) { volume = clamp(+v || 0, 0, 1); keep('cryptocastle3d-vol', volume); if (volume > 0) { A.muted = false; keep('cryptocastle3d-mute', '0'); } level(); },
+    toggleMute() { A.muted = !A.muted; keep('cryptocastle3d-mute', A.muted ? '1' : '0'); if (!A.muted) { if (!volume) A.setVolume(0.7); A.unlock(); } level(); return A.muted; },
     mood(name) { if (K) K.forced = name || null; },
     update(dt, t, info) { if (K && ctx.state === 'running') K.update(dt, info); },
   };

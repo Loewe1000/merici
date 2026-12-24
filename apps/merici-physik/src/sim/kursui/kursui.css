@@ -203,7 +203,7 @@ p.kurs-rueck { display: block; }
 /* Rollout Runde 2: Messfortschritt („0 von 3“) gut sichtbar */
 .kurs-messstand { gap: 4px; }
 .kurs-messzaehler { font-size: 1.05rem; font-weight: 650; }
-.kurs-messzahl { font-size: 1.4rem; font-weight: 800; color: var(--daten-2); font-variant-numeric: tabular-nums; }
+.kurs-messzahl { font-size: 1.4rem; font-weight: 800; color: var(--accent-2); font-variant-numeric: tabular-nums; }
 .labor-antwort .kurs-messstand progress { height: 14px; border-radius: 7px; }
 
 .labor-antwort .kurs-messstand progress { appearance: none; -webkit-appearance: none; border: 0; background: var(--line, #d8dde6); overflow: hidden; }

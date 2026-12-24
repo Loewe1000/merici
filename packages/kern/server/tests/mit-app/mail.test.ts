@@ -11,6 +11,7 @@ import { config, DEFAULT_CLASS_GROUP_PATTERN, normalizeName } from "@app/server/
 import { all, get, openDatabase, run, type Db } from "@app/server/db.ts";
 import { provisionUser, type ProvisioningOptions } from "@app/server/provisioning.ts";
 import { SESSION_COOKIE } from "@app/server/sessions.ts";
+import { registerActivity } from "../../activity-registry.ts";
 import { berlinDay } from "../../weekgoal.ts";
 import { MAX_ATTEMPTS, enqueueMail, processQueue } from "../../mail/queue.ts";
 import { addressOf, mailEnabled, mailHour, mailRhythm, recipientsWith, rememberAddress, setMailAdmins, setMailHour, setMailPref, setMailRhythm } from "../../mail/prefs.ts";
@@ -278,6 +279,33 @@ test("Hausaufgaben-Erinnerung: nur mit Opt-in, am Abend vorher, nur wenn noch of
   assert.equal(w.queue().at(-1)!.user_id, w.ids.kid2);
   homeworkReminders(w.ctx, new Date("2026-11-04T18:30:00.000Z"));
   assert.equal(annas(), 2, "19:30 Uhr: jetzt Anna");
+});
+
+test("Hausaufgaben-Erinnerung: weitere Arten zu üben (Aktivitäten-Registry) in derselben Nachricht, auch ohne normale Hausaufgabe", () => {
+  const w = world();
+  const due = "2026-11-04";
+  run(w.db, "INSERT INTO assignments (id, class_id, kind, block_id, level, count, due_date, created_by, created_at) VALUES ('h1', ?, 'block', 'a', 1, 6, ?, ?, ?)", w.k.a, due, w.ids.t, "2026-11-02T09:00:00.000Z");
+  for (const id of [w.ids.kid, w.ids.kid6]) {
+    setMailPref(w.db, { id, role: "student" }, "hausaufgaben", true);
+    rememberAddress(w.db, { id, role: "student" }, `${id}@schule.example`);
+  }
+  // kid hat beides, kid6 (andere Klasse) nur die weitere Art
+  registerActivity({ id: "test-erinnerung", offeneHausaufgabenTitel: (_db, kind, tag) => (tag === due && (kind === w.ids.kid || kind === w.ids.kid6) ? ["Kurs Schleifen"] : []) });
+  try {
+    const evening = new Date("2026-11-03T16:30:00.000Z");
+    assert.equal(homeworkReminders(w.ctx, evening), 2);
+    const q = w.queue().filter((m) => m.kind === "hausaufgaben");
+    const anna = q.filter((m) => m.user_id === w.ids.kid);
+    assert.equal(anna.length, 1, "eine Nachricht für beide Arten");
+    assert.match(anna[0]!.body_text, /Übung a/);
+    assert.match(anna[0]!.body_text, /Kurs Schleifen/);
+    const cem = q.filter((m) => m.user_id === w.ids.kid6);
+    assert.equal(cem.length, 1, "auch ohne normale Hausaufgabe");
+    assert.match(cem[0]!.body_text, /Kurs Schleifen/);
+    assert.equal(homeworkReminders(w.ctx, evening), 0, "nicht doppelt");
+  } finally {
+    registerActivity({ id: "test-erinnerung" });
+  }
 });
 
 test("Duelle: Einladung, Erinnerung nach 2 Tagen, Zusage, Start und Ergebnis; Antworten auf Rückmeldungen", () => {

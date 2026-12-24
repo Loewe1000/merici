@@ -1,0 +1,7 @@
+{
+  "name": "crypto-castle-pruefen",
+  "private": true,
+  "type": "module",
+  "description": "Prüfwerkzeug für das Spiel, nur für die Entwicklung. Kein Arbeitsbereich des Repos: npm install hier im Ordner ausführen.",
+  "devDependencies": { "playwright": "1.64.1" }
+}

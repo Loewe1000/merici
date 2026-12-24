@@ -1,15 +1,19 @@
-// Grafikstufen. 'hoch' | 'mittel' | 'niedrig' (im Menü wählbar, wirkt nach dem Neuladen)
+// Grafikstufen. 'hoch' | 'mittel' | 'tablet' | 'niedrig' (im Menü wählbar, wirkt nach dem Neuladen)
 //  pr: höchste Pixeldichte · msaa: Kantenglättung im eigenen Bildziel (post.js) · bloom, ao: Nachbearbeitung · shadow: Kantenlänge der Schattenkarte
 //  pool: gleichzeitig leuchtende Feuer · dust: Staubkörner · grass: Anteil Gras · detail: 2 = Farb- und Normalentexturen, 1 = nur Farbe, 0 = kleine Farbtextur · fire: Anteil Funken, Rauch und Effektteilchen
 //  schrift: Kantenlänge der Zettel-, Schild- und Beschriftungstexturen in der Welt gegenüber „hoch“ (siehe speicher.js). Die Leseansicht bleibt immer scharf
+//  station: Pixeldichte an einer Station, dort steht das Bild fast still · min: kleinste Pixeldichte beim Laufen · knapp: Formen und Zettel sparsam auf der Grafikkarte (knapp.js)
 const KEY = 'cryptocastle3d-quality';
-let name = 'mittel'; try { name = localStorage.getItem(KEY) || 'mittel'; } catch (e) { /* kein Speicher */ }
+// Tablet: Finger als Haupteingabe. Das iPad meldet sich als Mac, darum zählt nicht der Name des Geräts. Der Rechner mit Berührungsbildschirm hat eine Maus als Haupteingabe
+export const TABLET = navigator.maxTouchPoints > 1 && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+const START = TABLET ? 'tablet' : 'mittel'; let name = START; try { name = localStorage.getItem(KEY) || START; } catch (e) { /* kein Speicher */ }
 const L = {
   hoch: { pr: 1.5, msaa: 4, bloom: true, ao: true, shadow: 4096, pool: 6, dust: 700, grass: 1, detail: 2, fire: 1, schrift: 1 },
   mittel: { pr: 1, msaa: 2, bloom: true, ao: false, shadow: 2048, pool: 5, dust: 350, grass: 0.45, detail: 1, fire: 0.6, schrift: 0.72 },
-  niedrig: { pr: 0.8, msaa: 0, bloom: false, ao: false, shadow: 0, pool: 3, dust: 0, grass: 0.12, detail: 0, fire: 0.35, schrift: 0.5 },
+  tablet: { pr: 1, station: 1.25, min: 0.8, msaa: 2, bloom: false, ao: false, shadow: 1024, pool: 4, dust: 0, grass: 0.12, detail: 0, fire: 0.45, schrift: 0.62, knapp: true },
+  niedrig: { pr: 0.8, msaa: 0, bloom: false, ao: false, shadow: 0, pool: 3, dust: 0, grass: 0.12, detail: 0, fire: 0.35, schrift: 0.5, knapp: TABLET },
 };
-if (!L[name]) name = 'mittel';
+if (!L[name]) name = START;
 export const Q = { name, ...L[name] };
 // true, solange noch niemand eine Stufe gewählt hat (dann lohnt sich suggest)
 export const firstRun = () => { try { return !localStorage.getItem(KEY); } catch (e) { return false; } };
@@ -17,14 +21,16 @@ export const firstRun = () => { try { return !localStorage.getItem(KEY); } catch
 // Schlägt eine Stufe vor: rechnet rund 200 ms lang ein kleines Testbild und vergleicht mit dem Entwicklungsrechner.
 //  suggest(renderer) -> Promise<{ name, factor (wie viel langsamer als der Entwicklungsrechner), gpu, text }>. Stellt nichts um.
 const REF = 0.78, COST = { hoch: 2.5, mittel: 1.5 }; // ms je Testbild und ms je Spielbild bei 1920 × 1080 auf dem Entwicklungsrechner
-const RANK = ['niedrig', 'mittel', 'hoch'], LABEL = { hoch: 'Hoch', mittel: 'Mittel', niedrig: 'Niedrig' };
+const RANK = ['niedrig', 'tablet', 'mittel', 'hoch'], LABEL = { hoch: 'Hoch', mittel: 'Mittel', tablet: 'Tablet', niedrig: 'Niedrig' };
+const GERAET = TABLET ? 'diesem Gerät' : 'diesem Rechner';
 export async function suggest(renderer) {
   const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), gpu = String((dbg && gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) || '');
-  const out = (n, factor) => ({ name: n, factor: +factor.toFixed(2), gpu, text: n === Q.name ? `Die Stufe „${LABEL[n]}“ passt zu diesem Rechner.` : `Auf diesem Rechner läuft das Spiel mit der Stufe „${LABEL[n]}“ ${RANK.indexOf(n) < RANK.indexOf(Q.name) ? 'flüssiger' : 'schöner und trotzdem flüssig'}.` });
+  const out = (n, factor) => ({ name: n, factor: +factor.toFixed(2), gpu, text: n === Q.name ? `Die Stufe „${LABEL[n]}“ passt zu ${GERAET}.` : `Auf ${GERAET} läuft das Spiel mit der Stufe „${LABEL[n]}“ ${RANK.indexOf(n) < RANK.indexOf(Q.name) ? 'flüssiger' : 'schöner und trotzdem flüssig'}.` });
   if (/swiftshader|llvmpipe|software|basic render/i.test(gpu)) return out('niedrig', 99); // reine Rechenkerne, keine Grafikkarte
   let ms = Infinity;
   try { ms = await bench(gl); } catch (e) { return out('mittel', 1); } finally { renderer.resetState(); }
   const px = innerWidth * innerHeight / (1920 * 1080), pr = k => Math.min(devicePixelRatio || 1, L[k].pr) ** 2, f = ms / REF;
+  if (TABLET) return out(f < 3 ? 'mittel' : 'tablet', f); // „mittel“ braucht doppelt so viel Grafikspeicher. Den haben nur Tablets, deren Grafikchip auch schnell ist. Zu langsam für „tablet“ merkt main.js beim Spielen
   for (const k of ['hoch', 'mittel']) if (f * COST[k] * (0.4 + 0.6 * px * pr(k)) < (k === 'hoch' ? 10.5 : 15)) return out(k, f); // „mittel“ darf knapper sein, dort hilft die automatische Pixeldichte
   return out('niedrig', f);
 }
@@ -67,6 +73,6 @@ export function meldeAusfall({ sichern = () => {}, warte = 0 } = {}) {
   }
   try { const v = localStorage.getItem(VOR); if (v && L[v]) localStorage.setItem(KEY, v); localStorage.removeItem(VOR); sessionStorage.removeItem(MAL); } catch (e) { /* kein Speicher */ }
   const wer = SAFARI ? 'Safari' : 'den Browser'; h.textContent = SAFARI ? 'Safari braucht einen Neustart' : 'Der Browser braucht einen Neustart';
-  p.textContent = `Der Grafikspeicher ${SAFARI ? 'von Safari' : 'des Browsers'} ist erschöpft. Das passiert vor allem, wenn ${SAFARI ? 'Safari' : 'er'} schon tagelang läuft. Beende ${wer} ganz${MAC ? ' (Befehlstaste + Q)' : ''} und öffne das Spiel dann neu. Ein Fenster zu schließen reicht nicht. Dein Spielstand bleibt erhalten.`;
+  p.textContent = `Der Grafikspeicher ${SAFARI ? 'von Safari' : 'des Browsers'} ist erschöpft. Das passiert vor allem, wenn ${SAFARI ? 'Safari' : 'er'} schon tagelang läuft. Beende ${wer} ganz${TABLET ? ' (streich vom unteren Rand nach oben, halt kurz an und schieb das Bild von Safari nach oben weg)' : MAC ? ' (Befehlstaste + Q)' : ''} und öffne das Spiel dann neu. Ein Fenster zu schließen reicht nicht. Dein Spielstand bleibt erhalten.`;
   b.textContent = 'Trotzdem noch einmal versuchen'; b.onclick = neu;
 }

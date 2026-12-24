@@ -30,7 +30,7 @@ button.isp-karte { cursor: pointer; }
 .isp-karte { max-width: 17rem; }
 .isp-karte.gesperrt { max-width: 14rem; }
 .isp-kbd { font: inherit; font-size: .72rem; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; }
-.isp-haken { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: .8rem; font-weight: 800; }
+.isp-haken { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: .8rem; font-weight: 800; }
 .isp-federn { display: inline-flex; gap: 2px; color: var(--hint-line, #b07a00); letter-spacing: 1px; }
 .isp-federn .an { color: #b07a00; }
 .isp-papier { padding: 6px 8px; max-width: 100%; box-sizing: border-box; }

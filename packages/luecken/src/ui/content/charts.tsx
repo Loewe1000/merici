@@ -8,6 +8,8 @@ import { ScrollX } from "./ScrollX";
 import { MapSceneLayer, hashText } from "./mapScene";
 import { ErrorFlag, okFlag, NumberField, numberOf, useGap } from "./gaps";
 import { SvgFlag, flagOf } from "./svgFlag";
+import { SvgUnitText } from "./svgUnit";
+import { hasUnitFraction } from "../../content/unitLabel";
 
 // ---------------------------------------------------------------------------
 // Strichliste – echte Fünferbündel. Ist die Anzahl eine Lücke, legt das Kind die Striche selbst (+/−).
@@ -241,7 +243,7 @@ function VerticalBars(props: BarsProps) {
   const left = Math.max(44, textWidth(fmt(axisMax)) + 18);
   const right = 12;
   const titleH = node.title ? 30 : 0;
-  const unitH = node.unit ? 26 : 8;
+  const unitH = node.unit ? (hasUnitFraction(node.unit) ? 44 : 26) : 8;
   const top = titleH + unitH + 24;
   const plotH = W < 480 ? 240 : 280;
   const n = slots.length;
@@ -258,7 +260,7 @@ function VerticalBars(props: BarsProps) {
   return (
     <svg className={"ct-svg" + (editable ? " is-editable vertical" : "")} viewBox={`0 0 ${W} ${H}`} width={W} height={H} role={editable ? "group" : "img"} aria-label={node.title ?? "Säulendiagramm"}>
       {node.title && <ChartTitle title={node.title} W={W} />}
-      {node.unit && <text className="svg-muted" x={left - 8} y={titleH + 18}>{node.unit}</text>}
+      {node.unit && <SvgUnitText className="svg-muted" size={15} x={left - 8} y={titleH + (hasUnitFraction(node.unit) ? 26 : 18)} text={node.unit} />}
       {Array.from({ length: lines + 1 }, (_, i) => {
         const v = Number((i * node.axisStep).toPrecision(12));
         return (
@@ -316,7 +318,7 @@ function HorizontalBars(props: BarsProps) {
   const rowH = 54;
   const plotH = rowH * slots.length;
   const top = titleH + 6;
-  const H = top + plotH + (node.unit ? 56 : 36);
+  const H = top + plotH + (node.unit ? (hasUnitFraction(node.unit) ? 70 : 56) : 36);
   const x = (v: number) => left + (v / axisMax) * plotW;
   const toValue = (event: PointerEvent<SVGElement>) => ((svgPoint(event, W, H).x - left) / plotW) * axisMax;
   const editable = anyEditable(slots);
@@ -334,7 +336,7 @@ function HorizontalBars(props: BarsProps) {
         );
       })}
       <line className="svg-axis" x1={left} x2={W - right + 6} y1={top + plotH} y2={top + plotH} />
-      {node.unit && <text className="svg-muted" x={W - right} y={top + plotH + 46} textAnchor="end">{node.unit}</text>}
+      {node.unit && <SvgUnitText className="svg-muted" size={15} x={W - right} y={top + plotH + (hasUnitFraction(node.unit) ? 52 : 46)} textAnchor="end" text={node.unit} />}
       {slots.map((slot, i) => {
         const cy = top + rowH * (i + 0.5);
         const own = slot.gap ? slot.view.input.value : slot.fixed;
@@ -516,7 +518,7 @@ function SecondScale({ node, geometry, y, W }: { node: LineNode; geometry: LineG
           </g>
         );
       })}
-      {s2.unit && <text className="svg-muted nl-unit" x={W + 4} y={y} dominantBaseline="central">{s2.unit}</text>}
+      {s2.unit && <SvgUnitText className="svg-muted nl-unit" size={15} x={W + 4} y={y} dominantBaseline="central" text={s2.unit} />}
     </g>
   );
 }
@@ -604,7 +606,7 @@ function LineDecor({ node, geometry, y, W }: { node: LineNode; geometry: LineGeo
   return (
     <>
       {node.arrows?.length ? <LineArrows node={node} geometry={geometry} y={y} /> : null}
-      {node.unit && <text className="svg-muted nl-unit" x={W + 4} y={y} dominantBaseline="central">{node.unit}</text>}
+      {node.unit && <SvgUnitText className="svg-muted nl-unit" size={15} x={W + 4} y={y} dominantBaseline="central" text={node.unit} />}
       {node.scale2 && <SecondScale node={node} geometry={geometry} y={y + 64} W={W} />}
       {(node.dashed ?? []).map((value) => {
         // mit Reihen: Hilfslinie bis durch die letzte Reihe (gemeinsame Stelle, z. B. kgV); die Achsenzahl bleibt frei

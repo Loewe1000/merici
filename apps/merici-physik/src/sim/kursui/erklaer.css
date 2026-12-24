@@ -54,7 +54,7 @@ span.erkl-chip { cursor: default; }
 .erkl-status-nonius { min-height: calc(3 * 1.45em + 16px); display: flex; flex-direction: column; gap: 2px; }
 
 /* Formel */
-.erkl-formel { display: flex; flex-direction: column; gap: 2px; padding: 6px 14px 8px; border-left: 4px solid var(--daten-2); border-radius: 4px 12px 12px 4px; background: var(--daten-2-soft); }
+.erkl-formel { display: flex; flex-direction: column; gap: 2px; padding: 6px 14px 8px; border-left: 4px solid var(--accent-2); border-radius: 4px 12px 12px 4px; background: var(--accent-2-soft); }
 .erkl-formel-tex { overflow-x: auto; font-size: 1.1em; padding: 0; }
 .erkl-formel p { margin: 0; font-size: .96rem; line-height: 1.45; }
 

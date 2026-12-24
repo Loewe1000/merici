@@ -790,6 +790,7 @@ export const GAP_KEYS: Record<string, readonly string[]> = {
   ],
   "curve": [
     "abschnitte",
+    "achsenAsymptote",
     "answer",
     "bAt",
     "band",
@@ -1795,6 +1796,7 @@ export const FIELD_SHAPES: Record<string, Record<string, "array" | "string" | "n
   },
   "gap:curve": {
     "abschnitte": "array",
+    "achsenAsymptote": "boolean",
     "answer": "object",
     "band": "object",
     "bAt": "number",

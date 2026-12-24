@@ -11,12 +11,13 @@ import { RichText } from "../content/richText";
 import { StepSolution } from "../StepReview";
 import type { MyMistakeExample } from "@schule/kern/src/shared/my-rounds";
 import { GapProvider } from "../content/gaps";
+import { AufgabeBlockContext } from "../content/aufgabeKontext";
 
 export function MistakeExample({ example }: { example: MyMistakeExample }) {
-  const { step, log } = useMemo(() => {
+  const { blockId, step, log } = useMemo(() => {
     const entry = example.entry as { task: unknown; steps?: StepLog[]; log?: { steps?: StepLog[] } };
     const task = (isCoreLuecken(entry.task) ? fromCore(entry.task) : entry.task) as Partial<Task> | undefined;
-    return { step: task?.steps?.[example.step], log: (entry.steps ?? entry.log?.steps)?.[example.step] };
+    return { blockId: task?.blockId ?? null, step: task?.steps?.[example.step], log: (entry.steps ?? entry.log?.steps)?.[example.step] };
   }, [example]);
   const check = log?.checks[example.check];
   const [solution, setSolution] = useState(false);
@@ -28,18 +29,20 @@ export function MistakeExample({ example }: { example: MyMistakeExample }) {
   }, [step, check, example.gap]);
   if (!step || !check) return null;
   return (
-    <div className="mr-example">
-      <p className="mr-example-task"><RichText text={step.instruction} formulas /></p>
-      <p className="muted">Das hast du geantwortet:</p>
-      <div className="review-content">
-        <GapProvider value={{ indexOf, inputs: check.inputs, set: () => {}, active: null, activate: () => {}, marks: [], mode: "done", review: check.status }}>
-          <ContentView content={step.content} />
-        </GapProvider>
+    <AufgabeBlockContext.Provider value={blockId}>
+      <div className="mr-example">
+        <p className="mr-example-task"><RichText text={step.instruction} formulas /></p>
+        <p className="muted">Das hast du geantwortet:</p>
+        <div className="review-content">
+          <GapProvider value={{ indexOf, inputs: check.inputs, set: () => {}, active: null, activate: () => {}, marks: [], mode: "done", review: check.status }}>
+            <ContentView content={step.content} />
+          </GapProvider>
+        </div>
+        {verdict && (verdict.why || verdict.message) && <p className="mr-example-why"><b>Woran lag es?</b> <RichText text={verdict.why || verdict.message || ""} /></p>}
+        {solution
+          ? <div className="mr-example-solution"><h4>So ist es richtig</h4><StepSolution step={step} log={log} /></div>
+          : <button type="button" className="button secondary small" onClick={() => setSolution(true)}><Eye size={18} aria-hidden="true" /> Richtige Lösung zeigen</button>}
       </div>
-      {verdict && (verdict.why || verdict.message) && <p className="mr-example-why"><b>Woran lag es?</b> <RichText text={verdict.why || verdict.message || ""} /></p>}
-      {solution
-        ? <div className="mr-example-solution"><h4>So ist es richtig</h4><StepSolution step={step} log={log} /></div>
-        : <button type="button" className="button secondary small" onClick={() => setSolution(true)}><Eye size={18} aria-hidden="true" /> Richtige Lösung zeigen</button>}
-    </div>
+    </AufgabeBlockContext.Provider>
   );
 }

@@ -5,6 +5,8 @@ import type { DistContent, DistSeries } from "../../content/types";
 import { distPmf } from "../../content/dist";
 import { clamp, fmt, textWidth, useWidth } from "./geometry";
 import { svgName } from "./mathName";
+import { SvgUnitText } from "./svgUnit";
+import { hasUnitFraction } from "../../content/unitLabel";
 
 /** Standardbereich: wo die Wahrscheinlichkeit nennenswert ist (bei Verteilungen mit Werten alle) */
 function defaultRange(series: DistSeries): [number, number] {
@@ -57,11 +59,12 @@ export function DistView({ node }: { node: DistContent }) {
   const edgeX = (v: number) => L + (v - from + 0.5) * u; // Stelle v auf der x-Achse
   const panelH = series.length > 1 ? 130 : 190;
   const gapH = 38;
-  const T = 26;
+  const T = 26 + (hasUnitFraction(node.yLabel) ? 14 : 0);
   const labelOf = (s: DistSeries) => s.label ?? (s.binom ? `n = ${fmt(s.binom.n)}, p = ${fmt(s.binom.p)}` : "");
   const hasLabel = series.some((s) => labelOf(s));
   const panelTop = (si: number) => T + si * (panelH + gapH) + (hasLabel ? 14 : 0);
-  const B = 34 + (node.xLabel ? 22 : 0);
+  const fracX = hasUnitFraction(node.xLabel);
+  const B = 34 + (node.xLabel ? 22 : 0) + (fracX ? 10 : 0);
   const H = panelTop(series.length - 1) + panelH + B;
   const hi = (k: number) => (node.highlight ?? []).some(([a, b]) => k >= a && k <= b);
   const edgeSet = new Set(node.edges ?? []);
@@ -144,8 +147,8 @@ export function DistView({ node }: { node: DistContent }) {
             </g>
           );
         })}
-        {node.yLabel && <text className="coord-axis-name long" x={4} y={14} textAnchor="start">{node.yLabel}</text>}
-        {node.xLabel && <text className="coord-axis-name long" x={W - R} y={H - 6} textAnchor="end">{svgName(node.xLabel)}</text>}
+        {node.yLabel && <SvgUnitText className="coord-axis-name long" size={15} x={4} y={hasUnitFraction(node.yLabel) ? 22 : 14} textAnchor="start" text={node.yLabel} />}
+        {node.xLabel && <SvgUnitText className="coord-axis-name long" size={15} x={W - R} y={H - (fracX ? 12 : 6)} textAnchor="end" text={node.xLabel} />}
       </svg>
     </div>
   );

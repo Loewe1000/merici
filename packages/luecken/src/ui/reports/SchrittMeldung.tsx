@@ -13,6 +13,7 @@ import type { CompareResult } from "@schule/kern/src/ui/reports/compareTypes";
 import { ChangedArea, diffWords, DiffText, sameText, type Run } from "@schule/kern/src/ui/reports/diff";
 import { ContentView } from "../content/ContentView";
 import { GapProvider } from "../content/gaps";
+import { AufgabeBlockContext } from "../content/aufgabeKontext";
 import { RichText } from "../content/richText";
 import { CheckFeedback, hasCheckFeedback, StepHint, StepReview, StepSolution } from "../StepReview";
 
@@ -57,11 +58,11 @@ export function ReportFocus({ report, marks }: { report: Report; marks?: FocusMa
   const indices = focusIndices(report);
   if (report.category === "hint" && indices.length === 0) return <p className="report-focus-note muted">Der Tipp war beim Melden noch nicht geöffnet.</p>;
   return (
-    <>
+    <AufgabeBlockContext.Provider value={task.blockId}>
       {indices.map((index) => (
         <FocusStep key={index} report={report} task={task} index={index} log={context?.steps?.[index] ?? undefined} marks={marks?.[index]} />
       ))}
-    </>
+    </AufgabeBlockContext.Provider>
   );
 }
 
@@ -153,18 +154,20 @@ export function ReportTaskView({ report }: { report: Report }) {
   const task = context?.task;
   if (!task) return null;
   return (
-    <ErrorBoundary where="rueckmeldung" fallback={() => <p className="notice notice-error">Diese Aufgabe lässt sich nicht anzeigen (siehe Rohdaten unten).</p>}>
-      {task.intro && task.intro.length > 0 && <div className="review-intro"><ContentView content={task.intro} /></div>}
-      {task.steps.map((step, index) => (
-        <div key={index} className={"report-step" + (index === report.stepIndex ? " reported" : "")}>
-          {index === report.stepIndex && task.steps.length > 1 && <p className="report-step-flag"><Flag size={14} aria-hidden="true" /> Hier gemeldet</p>}
-          <StepReview step={step} log={context?.steps?.[index] ?? undefined} number={task.steps.length > 1 ? index + 1 : null} total={task.steps.length} initialView={report.category === "solution" && (report.stepIndex === null || index === report.stepIndex) ? "solution" : undefined} />
-          {index === report.stepIndex && context?.inputs && context.state !== "solution" && context.state !== "done"
-            && JSON.stringify(context.inputs) !== JSON.stringify(context.steps?.[index]?.checks.at(-1)?.inputs)
-            && <InputsAtReport step={step} inputs={context.inputs} />}
-        </div>
-      ))}
-    </ErrorBoundary>
+    <AufgabeBlockContext.Provider value={task.blockId}>
+      <ErrorBoundary where="rueckmeldung" fallback={() => <p className="notice notice-error">Diese Aufgabe lässt sich nicht anzeigen (siehe Rohdaten unten).</p>}>
+        {task.intro && task.intro.length > 0 && <div className="review-intro"><ContentView content={task.intro} /></div>}
+        {task.steps.map((step, index) => (
+          <div key={index} className={"report-step" + (index === report.stepIndex ? " reported" : "")}>
+            {index === report.stepIndex && task.steps.length > 1 && <p className="report-step-flag"><Flag size={14} aria-hidden="true" /> Hier gemeldet</p>}
+            <StepReview step={step} log={context?.steps?.[index] ?? undefined} number={task.steps.length > 1 ? index + 1 : null} total={task.steps.length} initialView={report.category === "solution" && (report.stepIndex === null || index === report.stepIndex) ? "solution" : undefined} />
+            {index === report.stepIndex && context?.inputs && context.state !== "solution" && context.state !== "done"
+              && JSON.stringify(context.inputs) !== JSON.stringify(context.steps?.[index]?.checks.at(-1)?.inputs)
+              && <InputsAtReport step={step} inputs={context.inputs} />}
+          </div>
+        ))}
+      </ErrorBoundary>
+    </AufgabeBlockContext.Provider>
   );
 }
 

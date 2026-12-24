@@ -4,6 +4,7 @@ import { useState } from "react";
 import { RichText } from "../../ui/content/richText";
 import { ErklaerRegler } from "../erklaer/Regler";
 import { KOERPER, wegNach } from "./physik";
+import { SvgUnitText } from "@schule/luecken/src/ui/content/svgUnit";
 
 const de = (v: number, s: number) => v.toFixed(s).replace(".", ",");
 const text = { fill: "currentColor", fontSize: 15 } as const;
@@ -54,7 +55,7 @@ export function StroboWidget() {
             </g>
           );
         })}
-        <text x={X(0.2)} y={18} textAnchor="middle" style={text}>v in m/s über t in s</text>
+        <SvgUnitText x={X(0.2)} y={22} textAnchor="middle" style={text} text="$v$ in m/s über $t$ in s" />
         {[1, 2, 3, 4].map((v) => (
           <g key={v}>
             <line x1={X(0)} x2={X(0.4)} y1={V(v)} y2={V(v)} stroke="currentColor" opacity={0.15} />
@@ -120,7 +121,7 @@ export function WurfTempoWidget() {
   const X = (t: number) => 34 + t * 360, Y = (v: number) => 190 - v * 30;
   const bild = (wohin: string, index: string, von: number, bis: number, farbe: string) => (
     <svg className="sp-svg" viewBox="0 0 220 220" role="img" style={{ width: "100%", maxWidth: 260 }} aria-label={`Geschwindigkeit ${wohin} über der Zeit`}>
-      <text x={110} y={18} textAnchor="middle" style={text}>{wohin}: <tspan fontStyle="italic">v</tspan><tspan dy={3} fontSize={11} fontStyle="italic">{index}</tspan><tspan dy={-3}> in m/s</tspan></text>
+      <SvgUnitText x={110} y={21} textAnchor="middle" style={text} text={`${wohin}: $v_{${index}}$ in m/s`} />
       <path d={`M ${X(0)} ${Y(5)} V ${Y(0)} H ${X(0.48)}`} fill="none" stroke="currentColor" />
       {[1, 2, 3, 4, 5].map((v) => <text key={v} x={X(0) - 6} y={Y(v) + 5} textAnchor="end" style={text}>{v}</text>)}
       {[0.2, 0.4].map((t) => <text key={t} x={X(t)} y={Y(0) + 20} textAnchor="middle" style={text}>{`${de(t, 1)} s`}</text>)}

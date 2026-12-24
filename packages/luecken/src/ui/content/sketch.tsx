@@ -2,7 +2,6 @@
 // Lage und Beschriftungen berechnet sketchLayout.ts; Piktogramme stehen in sketchIcons.ts. Farben aus den Variablen der App
 // (hell/dunkel); Skalierung: für die gemessene Breite angelegt (Schrift bleibt lesbar), in Bildkarten für die Kartenbreite.
 import { useId, useLayoutEffect, useState, type ReactNode } from "react";
-import { svgName } from "./mathName";
 import type { Pt, SketchContent, SketchFill } from "../../content/types";
 import { SCALE_PIC_NAMES, isScalePic, scalePicSrc } from "../../content/scalePics";
 import { curvePoints, describeSketch, vesselOutline } from "../../content/sketch";
@@ -12,6 +11,7 @@ import { wedgePath } from "./tools";
 import "./sketch.css";
 import { ICONS, type IconShape, type IconTone } from "./sketchIcons";
 import { SK_FONT, SK_MIN_FONT, angleArcGeometry, arcPx, dimGeometry, housePoints, hatchedAreas, insidePoly, labelRects, sketchAvail, sketchFrame, sketchLabels, sketchParts, type SketchFrame } from "./sketchLayout";
+import { SvgUnitText } from "./svgUnit";
 
 type SketchNode = SketchContent;
 
@@ -207,6 +207,11 @@ export function SketchView({ node }: { node: SketchNode }) {
         break;
       }
       case "text": break; // steht bei den Beschriftungen
+      case "dots": {
+        const d = item.points.map((p) => { const [x, y] = P(p); return `M ${num(x)} ${num(y)} h 0`; }).join(" ");
+        front.push(<path key={key} className={cls("sk-line", item.color)} d={d} style={{ strokeWidth: 2 * (item.r ?? 0.05) * f.u + 2.6 }} />);
+        break;
+      }
       case "ladder": {
         const a = P(item.foot), b = P(item.top);
         const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, w = 5.5;
@@ -328,7 +333,7 @@ export function SketchView({ node }: { node: SketchNode }) {
         <g className="sk-front">{front}</g>
         <g className="sk-labels">
           {labelBg.map((r, i) => <rect key={"bg" + i} className="sk-label-bg" x={r.x0 - 6} y={r.y0 - 1} width={r.x1 - r.x0 + 12} height={r.y1 - r.y0 + 2} rx={4} />)}
-          {labels.map((l) => <text key={l.key} className={cls(l.cls, !l.cls.includes("bold") && /^[A-Za-zα-ωΑ-Ω][0-9₀-₉]?$/.test(l.text) && "var")} x={l.x} y={l.y} textAnchor={l.anchor} dominantBaseline="central">{svgName(l.text)}</text>)}
+          {labels.map((l) => <SvgUnitText key={l.key} className={cls(l.cls, !l.cls.includes("bold") && /^[A-Za-zα-ωΑ-Ω][0-9₀-₉]?$/.test(l.text) && "var")} x={l.x} y={l.y} textAnchor={l.anchor} dominantBaseline="central" text={l.text} />)}
         </g>
       </svg>
     </div>

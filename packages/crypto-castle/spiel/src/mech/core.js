@@ -16,6 +16,9 @@
 //   testSolve()   stellt die Lösung über dieselben Wege wie die Spielenden ein (für automatische Tests); darf ein Promise liefern
 import * as THREE from 'three';
 import { ECKEN, richtung, umriss, weiter, istTaste, nummeriere } from '../game/wahl.js';
+import { I, istFinger, sag } from '../game/eingabe.js';
+
+const ZITTER = 12, FANG = 22; // Finger: so weit darf ein Tipp wackeln, so weit daneben darf er liegen (Pixel)
 
 const V = () => new THREE.Vector3();
 const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches; // kein Wackeln, kurze Kamerafahrten
@@ -29,7 +32,7 @@ export class MechManager {
     this.lamp = new THREE.PointLight(0xffe2b8, 0, 6, 1.2); host.scene.add(this.lamp); // eigenes Licht für die Nahansicht (immer in der Szene, damit Shader nicht neu übersetzt werden)
     this.ray = new THREE.Raycaster(); this.ndc = new THREE.Vector2(9, 9); this.plane = new THREE.Plane(); this.tmp = V();
     const d = host.dom;
-    d.addEventListener('pointermove', e => this._move(e)); d.addEventListener('pointerdown', e => this._down(e)); addEventListener('pointerup', e => this._up(e)); d.addEventListener('pointerleave', () => { if (!this.drag) this.hover = null; }); // auf einem Knopf ist kein Teil mehr gemeint
+    d.addEventListener('pointermove', e => (istFinger(e) ? this._fhin(e) : this._move(e))); d.addEventListener('pointerdown', e => (istFinger(e) ? this._fan(e) : this._down(e))); addEventListener('pointerup', e => (istFinger(e) ? this._fab(e) : this._up(e))); addEventListener('pointercancel', e => (istFinger(e) ? this._fweg(e) : this._release())); d.addEventListener('pointerleave', e => { if (!this.drag && !istFinger(e)) this.hover = null; }); // auf einem Knopf ist kein Teil mehr gemeint
     d.addEventListener('wheel', e => { if (!this.active) return; e.preventDefault(); this._wheel(e); }, { passive: false });
     d.addEventListener('contextmenu', e => { if (this.active) { e.preventDefault(); this.blur(); } });
   }
@@ -60,7 +63,7 @@ export class MechManager {
   usable(id) { const it = this.items.get(id); return !!it && !it.wartet && (!it.solved || it.place.free); }
   setWartet(lock, an, still = false) { for (const it of this.items.values()) if (it.lock === lock && !it.solved && !!it.wartet !== an) { it.wartet = an; it.mech.setWartet && it.mech.setWartet(an, still); } }
   // Knöpfe der Nahansicht: eigene oder „Prüfen“ für den einen Hebel
-  knoepfe() { const it = this.active; if (!it || this.leaving) return []; const m = it.mech; if (m.knoepfe) return nummeriere((m.knoepfe() || []).slice(0, 3), !m.onChar); const h = (m.parts || []).filter(p => p.hebel); return h.length === 1 && !it.solved ? [{ text: 'Prüfen', haupt: true, aus: h[0].enabled && !h[0].enabled() ? 'Das geht hier noch nicht.' : false, tu: () => this._live() && h[0].onClick({ part: h[0], key: true }) }] : []; }
+  knoepfe() { const it = this.active; if (!it || this.leaving) return []; const m = it.mech; if (m.knoepfe) return nummeriere((m.knoepfe() || []).slice(0, 3), !m.onChar); const h = (m.parts || []).filter(p => p.hebel), k = I.finger && (m.parts || []).find(p => p.halten && this._an(p)); return h.length === 1 && !it.solved ? [...(k ? [[-1, 'Kurbel zurück'], [1, 'Kurbel drehen']].map(([d, text]) => ({ text, halten: true, tu: () => this._live() && k.step(d) })) : []), { text: 'Prüfen', haupt: true, aus: h[0].enabled && !h[0].enabled() ? 'Das geht hier noch nicht.' : false, tu: () => this._live() && h[0].onClick({ part: h[0], key: true }) }] : []; }
   markSolved(lock, instant) { for (const it of this.items.values()) if (it.lock === lock && (!it.solved || !it.shown)) { it.solved = it.shown = true; it.mech.setSolved && it.mech.setSolved(instant); if (it.place.gone) { it.hidden = true; if (instant) it.mech.group.visible = false; else it.fade = 1; } } }
 
   focus(id) {
@@ -93,6 +96,7 @@ export class MechManager {
 
   // ---- Zeiger ----
   _setNdc(e) { this.ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); } // der Seitenversatz steckt schon in der Projektionsmatrix
+  los() { this._release(); }
   _live() { return this.active && !this.leaving && this.tween >= 1 && !this.locked; }
   _pick() {
     const ps = this.active.mech.parts || []; this.ray.setFromCamera(this.ndc, this.host.camera); this.ray.near = 0; this.ray.far = 20; let best = null, bd = 1e9;
@@ -110,7 +114,26 @@ export class MechManager {
   }
   _down(e) { if (!this._live() || e.button !== 0) return; this._setNdc(e); const h = this._pick(); if (!h) return; this.host.leise?.(); this.sel = h.i; this.drag = { part: h.part, point: h.point, start: this._local(h.part, h.point), x: e.clientX, y: e.clientY, moved: 0 }; if (h.part.onDrag) this.host.dom.style.cursor = 'grabbing'; }
   _up(e) { const d = this.drag; if (!d) return; this.drag = null; this.host.dom.style.cursor = 'default'; if (!this.active) return; const ev = { local: this._local(d.part, d.point), start: d.start, dx: 0, dy: 0, part: d.part, button: e.button }; if (d.dragging) d.part.onRelease && d.part.onRelease(ev); else if (d.moved <= 4 || !d.part.onDrag) d.part.onClick && d.part.onClick(ev); }
-  _release() { if (this.drag) { const d = this.drag; this.drag = null; if (d.dragging && d.part.onRelease) d.part.onRelease({ local: this._local(d.part, d.point), start: d.start, dx: 0, dy: 0, part: d.part }); } this.host.dom.style.cursor = 'default'; this.hover = null; }
+  // ---- Finger ---- Wo nichts zu ziehen ist (kein onDrag, oder gleitet: true), sucht der Finger: Er darf über die Teile gleiten, das Teil unter ihm leuchtet, Loslassen klickt es an. Daneben loslassen tut nichts. Gezogen wird erst nach ZITTER Pixeln.
+  // part.gleitet: true = am Finger suchen statt ziehen · part.wo(local): Name der Stelle unter dem Finger, wenn das Teil viele Stellen hat (Zeile, Spalte)
+  _nah() { // trifft der Finger nichts, gilt das nächste Teil im Umkreis von FANG Pixeln
+    const h = this._pick(); if (h) return h; const x = (this.ndc.x + 1) / 2 * innerWidth, y = (1 - this.ndc.y) / 2 * innerHeight, L = []; (this.active.mech.parts || []).forEach((p, i) => { if (!this._an(p)) return; const r = this._flaeche(p); if (!r) return; const d = Math.hypot(Math.max(r[0] - x, 0, x - r[2]), Math.max(r[1] - y, 0, y - r[3])); if (d <= FANG) L.push([d, i, r]); });
+    for (const [, i, r] of L.sort((a, b) => a[0] - b[0]).slice(0, 4)) { const alt = this.ndc.clone(), m = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2], k = [Math.max(r[0], Math.min(r[2], x)), Math.max(r[1], Math.min(r[3], y))]; for (const f of [0.15, 0.5, 1]) { this.ndc.set((k[0] + (m[0] - k[0]) * f) / innerWidth * 2 - 1, 1 - (k[1] + (m[1] - k[1]) * f) / innerHeight * 2); const g = this._pick(); if (g && g.i === i) { this.ndc.copy(alt); return g; } } this.ndc.copy(alt); } return null;
+  }
+  _ffolge(h) { this.hover = h ? h.part : null; if (h) this.sel = h.i; this.tast = false; }
+  _fan(e) { if (this.f || !this._live()) return; this._setNdc(e); try { this.host.dom.setPointerCapture(e.pointerId); } catch (x) { /* Finger schon weg */ } const h = this._nah(); this.host.leise?.(); this._ffolge(h); this.f = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, seit: performance.now(), h, gleitet: false }; if (h && ((h.part.onDrag && !h.part.gleitet) || h.part.halten)) this.drag = { part: h.part, point: h.point, start: this._local(h.part, h.point), x: e.clientX, y: e.clientY, moved: 0 }; }
+  _fhin(e) {
+    const f = this.f; if (!f || f.id !== e.pointerId) return; f.x = e.clientX; f.y = e.clientY; if (!f.gleitet && Math.hypot(f.x - f.x0, f.y - f.y0) < ZITTER) return; f.gleitet = true; if (!this._live()) return; this._setNdc(e); const d = this.drag;
+    if (d) { d.moved = 99; if (!d.part.onDrag) return; const ev = { local: this._local(d.part, d.point), start: d.start, dx: e.clientX - d.x, dy: e.clientY - d.y, part: d.part }; d.x = e.clientX; d.y = e.clientY; if (ev.local) { d.dragging = true; d.part.onDrag(ev); } return; }
+    f.h = this._nah(); this._ffolge(f.h);
+  }
+  _fab(e) {
+    const f = this.f, d = this.drag; if (!f || f.id !== e.pointerId) return; this.f = null; this.drag = null; if (!this.active) return; this._setNdc(e); if (!this._live() && !d?.dragging) return; const p = d ? d.part : f.h && f.h.part; if (!p) return; const ev = { local: this._local(p, d ? d.point : f.h.point), start: null, dx: 0, dy: 0, part: p, button: 0 }; ev.start = d ? d.start : ev.local;
+    if (d?.dragging) p.onRelease && p.onRelease(ev); else if (!(d && d.moved) && this._an(p)) p.onClick && p.onClick(ev);
+  }
+  _fweg(e) { if (this.f && this.f.id === e.pointerId) this._release(); }
+  finger() { const f = this.f, p = f && (this.drag?.part || f.h?.part); if (!p || !this._an(p) || !this.active || (this.drag?.dragging && !p.wo)) return null; const l = p.wo && this._local(p, this.drag?.point || f.h?.point); return { x: f.x, y: f.y, seit: f.seit, gleitet: f.gleitet, r: this._flaeche(p), name: (l && p.wo(l)) || p.label || '', klein: !!p.wo }; } // für lupe.js
+  _release() { this.f = null; if (this.drag) { const d = this.drag; this.drag = null; if (d.dragging && d.part.onRelease) d.part.onRelease({ local: this._local(d.part, d.point), start: d.start, dx: 0, dy: 0, part: d.part }); } this.host.dom.style.cursor = 'default'; this.hover = null; }
   _wheel(e) { if (!this._live()) return; const now = performance.now(); if (now - (this._wt || 0) < 70) return; this._wt = now; this._setNdc(e); const h = this._pick(); if (h && h.part.step) this.host.leise?.(), h.part.step(e.deltaY < 0 ? 1 : -1); }
   // ---- Tastatur ---- A und D wählen ein Teil, W und S verstellen es, E bestätigt (oder klickt ein Teil an, das man nicht verstellen kann), Eingabetaste prüft immer, Q geht weg. Ziffern darf man tippen.
   // part.tasten: false = nur mit der Maus · part.stelle: Objekt für den Rahmen, wenn das Teil aus mehreren besteht · part.unten: Rahmen nach unten verlängern (Anzeige unter dem Teil) · part.schnell: Schritt, wenn W oder S gehalten wird · mech.folge: true = A und D gehen in der Reihenfolge von parts
@@ -158,7 +181,7 @@ export class MechManager {
 // Beschriftung als Textur (weiße/goldene Schrift auf Grund); liefert { tex, set(text) }
 export function textPlate(text, { w = 256, h = 128, font = '700 84px "Cinzel", Georgia, serif', fg = '#f3dfae', bg = null, glow = null, align = 'center', pad = 10 } = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const p = { tex, canvas: c, ctx: x, text: null, set(s, o = {}) { const key = s + '|' + (o.fg || '') + '|' + (o.bg || ''); if (key === p.text) return; p.text = key; x.clearRect(0, 0, w, h); if (o.bg || bg) { x.fillStyle = o.bg || bg; x.fillRect(0, 0, w, h); }
+  const p = { tex, canvas: c, ctx: x, text: null, set(s, o = {}) { s = sag(s); const key = s + '|' + (o.fg || '') + '|' + (o.bg || ''); if (key === p.text) return; p.text = key; x.clearRect(0, 0, w, h); if (o.bg || bg) { x.fillStyle = o.bg || bg; x.fillRect(0, 0, w, h); }
     let f = font; x.font = f; const mw = Math.max(...String(s).split('\n').map(l => x.measureText(l).width)); if (mw > w - pad * 2) { f = font.replace(/(\d+(?:\.\d+)?)px/, (_, n) => `${Math.floor(n * (w - pad * 2) / mw)}px`); x.font = f; }
     const size = +f.match(/(\d+(?:\.\d+)?)px/)[1], L = String(s).split('\n'); x.textAlign = align; x.textBaseline = 'middle'; const tx = align === 'center' ? w / 2 : align === 'left' ? pad : w - pad; if (glow || o.glow) { x.shadowColor = o.glow || glow; x.shadowBlur = size * 0.35; }
     x.fillStyle = o.fg || fg; L.forEach((l, i) => x.fillText(l, tx, h / 2 + (i - (L.length - 1) / 2) * size * 1.12 + size * 0.04)); x.shadowBlur = 0; tex.needsUpdate = true; } };

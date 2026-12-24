@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { Lightbulb } from "lucide-react";
 import type { ExerciseViewProps } from "@schule/kern/src/ui/player/types";
 import { type GapInput, type Task } from "../content/types";
+import { AufgabeBlockContext } from "./content/aufgabeKontext";
 import { ContentView } from "./content/ContentView";
 import { MathMarks } from "./content/MathView";
 import { ExampleSheet } from "./ExampleSheet";
@@ -26,8 +27,11 @@ import { type LueckenResultLog, type LueckenViewState, withVerfahren } from "./s
 import "@app/src/ui/luecken.app";
 
 export function LueckenExerciseView(props: ExerciseViewProps) {
-  if (props.mode === "play" && props.host) return <EmbeddedLuecken {...props} host={props.host} />;
-  return <ReadOnlyLuecken {...props} />;
+  return (
+    <AufgabeBlockContext.Provider value={(props.task as { blockId?: string }).blockId ?? null}>
+      {props.mode === "play" && props.host ? <EmbeddedLuecken {...props} host={props.host} /> : <ReadOnlyLuecken {...props} />}
+    </AufgabeBlockContext.Provider>
+  );
 }
 
 function EmbeddedLuecken({ task: core, host, viewState, draft, onDraft, onResult, onViewState, autoHint }: ExerciseViewProps & { host: NonNullable<ExerciseViewProps["host"]> }) {

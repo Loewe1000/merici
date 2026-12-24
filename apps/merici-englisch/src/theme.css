@@ -1,5 +1,5 @@
-/* Farbthema von Merici Englisch: das gemeinsame Thema aus dem Kern, hier nur die Fachfarbe (branding/faecher.mjs, nur Wegweiser). */
+/* Farbthema von Merici Englisch: das gemeinsame Thema aus dem Kern, hier nur die Farben des Fachs (branding/faecher.mjs) für Zeichen, Kopfzeile und Bedienung. */
 @import "@schule/kern/src/ui/thema.css";
-:root { --fach: #0084a8; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --fach: #6cb4d2; } }
-:root[data-theme="dark"] { color-scheme: dark; --fach: #6cb4d2; }
+:root { --fach: #0084a8; --brand: #007696; --accent: #007696; --accent-strong: #00576f; --accent-soft: #e1f5fb; --on-accent: #ffffff; --focus: #00576f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --fach: #6cb4d2; --brand: #6cb4d2; --accent: #6cb4d2; --accent-strong: #a4d1e3; --accent-soft: #18333f; --on-accent: #0e171b; --focus: #a4d1e3; } }
+:root[data-theme="dark"] { color-scheme: dark; --fach: #6cb4d2; --brand: #6cb4d2; --accent: #6cb4d2; --accent-strong: #a4d1e3; --accent-soft: #18333f; --on-accent: #0e171b; --focus: #a4d1e3; }

@@ -57,7 +57,7 @@
 }
 .sb-knopf:hover { background: var(--accent-soft); }
 .sb-knopf.gross { min-width: 170px; min-height: 56px; font-size: 1.05rem; }
-.sb-knopf.an { background: var(--accent); color: #fff; }
+.sb-knopf.an { background: var(--accent); color: var(--on-accent); }
 .sb-knopf:disabled { opacity: .5; cursor: default; }
 
 /* Modell: Straße, Rohr, Sperre */
@@ -138,7 +138,7 @@
   font: inherit; font-weight: 800; cursor: pointer; touch-action: manipulation;
 }
 .sb-pille:hover { border-color: var(--accent); }
-.sb-pille.an { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sb-pille.an { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .sb-pille:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .sb-punkt { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; border: 1.5px solid var(--ink); }
 .sb-sperre:focus-visible rect { stroke: var(--focus); stroke-width: 3; }

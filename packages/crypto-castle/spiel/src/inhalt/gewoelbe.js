@@ -112,7 +112,7 @@ export const SCHRITTE_GEWOELBE = {
         leucht: knapp({ an: 'station', ort: [-3.32, 2.42, 7.32], ry: PI, b: 1.24, text: ['Zeile für Zeile lesen', 'Die Zahl steht\nvor dem Ort'], bild: [
           (x, w, h, Z) => { for (let i = 0; i < 5; i++) x.strokeRect(116 + i * 58, 72, 44, 134); Z.arrow(x, 96, 104, 428, 104, 22); Z.arrow(x, 96, 158, 428, 158, 22); },
           (x, w, h, Z) => { Z.handText(x, 'EINS', 128, 128, 66, 110); Z.arrow(x, 200, 130, 292, 130, 22); x.beginPath(); x.moveTo(336, 78); x.lineTo(396, 78); x.moveTo(346, 80); x.quadraticCurveTo(352, 104, 332, 122); x.quadraticCurveTo(316, 170, 344, 196); x.lineTo(388, 196); x.quadraticCurveTo(416, 170, 400, 122); x.quadraticCurveTo(380, 104, 386, 80); x.moveTo(406, 126); x.quadraticCurveTo(446, 132, 408, 172); x.stroke(); }] }) }],
-    frage: { text: 'Welche Nummer bekommt jeder Buchstabe von KAMIN?', format: 'Klick auf eine Tafel oder tippe die Nummer, dann prüf sie.' },
+    frage: { text: 'Welche Nummer bekommt jeder Buchstabe von KAMIN?', format: '⟦Klick auf eine Tafel oder tippe die Nummer, dann prüf sie.|Tipp auf eine Tafel, bis ihre Nummer stimmt. Dann prüf sie.⟧' },
     tipps: ['Welcher Buchstabe aus KAMIN kommt im Alphabet zuerst?', 'Geh das Alphabet durch: A, B, C und so weiter. Welche Buchstaben davon stecken in KAMIN?', 'Erst A, dann I, dann K. Welche zwei bleiben?'] },
 
   burgen: { name: 'Belagerte Burgen', ort: 'Rote Halle', auftrag: 'Finde heraus, womit Emil jede Burg in der Roten Halle knackt.', target: [-29.5, 0, -21.6], bereich: { x: [-34.5, -24.5], z: [-25.5, -12.5] },

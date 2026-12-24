@@ -1,5 +1,5 @@
-/* Farbthema von Merici Musik: das gemeinsame Thema aus dem Kern, hier nur die Fachfarbe (branding/faecher.mjs, nur Wegweiser). */
+/* Farbthema von Merici Musik: das gemeinsame Thema aus dem Kern, hier nur die Farben des Fachs (branding/faecher.mjs) für Zeichen, Kopfzeile und Bedienung. */
 @import "@schule/kern/src/ui/thema.css";
-:root { --fach: #6a3fa6; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --fach: #908acc; } }
-:root[data-theme="dark"] { color-scheme: dark; --fach: #908acc; }
+:root { --fach: #6a3fa6; --brand: #6a3fa6; --accent: #6a3fa6; --accent-strong: #4e2f7b; --accent-soft: #ece6f5; --on-accent: #ffffff; --focus: #4e2f7b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --fach: #908acc; --brand: #b494e8; --accent: #b494e8; --accent-strong: #d1bdf1; --accent-soft: #27183f; --on-accent: #17131e; --focus: #d1bdf1; } }
+:root[data-theme="dark"] { color-scheme: dark; --fach: #908acc; --brand: #b494e8; --accent: #b494e8; --accent-strong: #d1bdf1; --accent-soft: #27183f; --on-accent: #17131e; --focus: #d1bdf1; }

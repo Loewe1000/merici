@@ -14,6 +14,9 @@
 .coord-overlay { position: absolute; display: inline-flex; align-items: center; gap: 4px; z-index: 1; pointer-events: auto; }
 .coord-overlay.center { transform: translate(-50%, -50%); }
 .coord-overlay.below { transform: translate(-50%, 0); }
+/* Feld im Steigungsdreieck, an der unteren rechten bzw. linken Ecke (coord.tsx) */
+.coord-overlay.inside-left { transform: translate(-100%, -100%); }
+.coord-overlay.inside-right { transform: translate(0, -100%); }
 .coord-overlay.right { transform: translate(0, -50%); }
 .coord-overlay.left { transform: translate(-100%, -50%); }
 .coord-overlay .gap-number { background: var(--surface); min-height: 44px; min-width: 44px; font-size: 1.1rem; }

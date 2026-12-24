@@ -6,6 +6,7 @@
 // Ausgeblendet wird nur, während three.js die Zeichenliste sammelt (onBeforeRender bis zum letzten Kind der Szene). Schattenkarte, Strahlen und Spiellogik sehen immer die vollständige Welt.
 import * as THREE from 'three';
 import { verkleinere, leereFlaechen } from './speicher.js';
+import { spaeter } from './knapp.js';
 
 const B = (x0, y0, z0, x1, y1, z1) => new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
 // innen: lichter Raum; tor: Öffnung (tuer = Kennung in E.doors oder fester Quader); block: von außen undurchsichtiger Kern
@@ -159,13 +160,13 @@ export function createSicht(E, scene) {
   // ------------------------------------------------------------ Vorwärmen: alles einmal auf die Grafikkarte bringen, solange der Ladebildschirm steht
   function* schritte(renderer, zeichne) {
     const T = new Set(), merke = v => { if (v && v.isTexture && !v.isRenderTargetTexture && v.version > 0) T.add(v); else if (Array.isArray(v)) v.forEach(merke); }; merke(scene.environment);
-    const alleTexturen = o => { if (o.userData.nie) return; for (const c of o.children) alleTexturen(c); for (const m of [].concat(o.material || [])) { for (const k in m) merke(m[k]); if (m.uniforms) for (const k in m.uniforms) merke(m.uniforms[k].value); } }; alleTexturen(scene); for (const t of T) { verkleinere(t); renderer.initTexture(t); yield 0.3; }
+    const alleTexturen = o => { if (o.userData.nie) return; for (const c of o.children) alleTexturen(c); for (const m of [].concat(o.material || [])) { for (const k in m) merke(m[k]); if (m.uniforms) for (const k in m.uniforms) merke(m.uniforms[k].value); } }; alleTexturen(scene); for (const t of T) { verkleinere(t); if (!spaeter(t)) renderer.initTexture(t); yield 0.3; }
     for (const u of S.einheiten) { const b = u.bild; if (!b || b.teile || b.root.userData.aktiv) continue; const v = b.root.visible; b.root.visible = true; b.root.updateMatrixWorld(true); baue(b); b.root.visible = v; yield 0.5; }
     const alle = scene.children.filter(o => !o.isLight && !o.isCamera && !o.isLOD), haufen = [[]]; let n = 0; for (const o of alle) { let k = 0; o.traverse(m => { if (m.isMesh || m.isPoints || m.isSprite) k++; }); if (!k) continue; if (n + k > 60 && n) { haufen.push([]); n = 0; } haufen[haufen.length - 1].push(o); n += k; }
     const an = S.an, sm = renderer.shadowMap, sn = sm.needsUpdate; S.an = false; S.warm = 'laeuft';
     for (const [i, h] of haufen.entries()) { const zur = [], da = new Set(h); sm.needsUpdate = false; for (const o of alle) if (!da.has(o) && o.visible) { zur.push([o, 'visible', true]); o.visible = false; }
       for (const o of h) o.traverse(m => { if (m.isLight || m.userData.nie) return; if (!m.visible) { zur.push([m, 'visible', false]); m.visible = true; } if (m.frustumCulled) { zur.push([m, 'frustumCulled', true]); m.frustumCulled = false; } if (m.isInstancedMesh && !m.count) { zur.push([m, 'count', 0]); m.count = 1; } });
-      try { zeichne(); } finally { for (let k = zur.length - 1; k >= 0; k--) zur[k][0][zur[k][1]] = zur[k][2]; } yield 0.5 + 0.5 * (i + 1) / haufen.length; }
+      try { zeichne(); } finally { for (const t of T) if (spaeter(t)) t.dispose(); /* kommt in der Nähe wieder */ for (let k = zur.length - 1; k >= 0; k--) zur[k][0][zur[k][1]] = zur[k][2]; } yield 0.5 + 0.5 * (i + 1) / haufen.length; }
     S.an = an; sm.needsUpdate = sn;
   }
   S.sofort = (renderer, zeichne) => { if (S.warm || !S.bereit) return; S.warm = 'laeuft'; for (const _ of schritte(renderer, zeichne)); S.warm = true; };

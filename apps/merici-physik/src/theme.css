@@ -1,18 +1,10 @@
-/* Farbthema von Merici Physik: das gemeinsame Thema aus dem Kern, hier die Fachfarbe (branding/faecher.mjs, nur Wegweiser) und die
-   Datenfarben der Zeichnungen und Diagramme (Orange und Blaugrau). */
+/* Farbthema von Merici Physik: das gemeinsame Thema aus dem Kern, hier die Farben des Fachs (branding/faecher.mjs). */
 @import "@schule/kern/src/ui/thema.css";
-:root { --fach: #b8541a; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --fach: #f09042; } }
-:root[data-theme="dark"] { color-scheme: dark; --fach: #f09042; }
+:root { --fach: #b8541a; --brand: #ac4e19; --accent: #ac4e19; --accent-strong: #7f3a13; --accent-soft: #fbeae1; --on-accent: #ffffff; --focus: #7f3a13; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --fach: #f09042; --brand: #f0904f; --accent: #f0904f; --accent-strong: #f6ba92; --accent-soft: #3f2818; --on-accent: #1f130a; --focus: #f6ba92; } }
+:root[data-theme="dark"] { color-scheme: dark; --fach: #f09042; --brand: #f0904f; --accent: #f0904f; --accent-strong: #f6ba92; --accent-soft: #3f2818; --on-accent: #1f130a; --focus: #f6ba92; }
 
-:root { --daten: #b8541a; --daten-strong: #8f3f12; --daten-soft: #fbe9e1; --daten-2: #4a6680; --daten-2-strong: #344b60; --daten-2-soft: #e6ecf2; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --daten: #f0904f; --daten-strong: #f7b88c; --daten-soft: #3d2414; --daten-2: #9db8d4; --daten-2-strong: #c8d9ea; --daten-2-soft: #1f2a35; } }
-:root[data-theme="dark"] { --daten: #f0904f; --daten-strong: #f7b88c; --daten-soft: #3d2414; --daten-2: #9db8d4; --daten-2-strong: #c8d9ea; --daten-2-soft: #1f2a35; }
-
-/* In Zeichnungen (auch den Typst-Abbildungen, die var(--accent) und var(--accent-2) tragen) meinen die Akzentvariablen die Datenfarben,
-   nicht die Bedienfarbe. Auswahl und Fokus innerhalb einer Zeichnung nehmen --brand oder --focus. Zeichnungen der Oberfläche
-   (Wochenbalken, Übersichts-Diagramme, Symbole) sind ausgenommen: Fortschritt steht nie in Fach- oder Datenfarbe. */
-svg:not(.lucide, .week-chart, .ue-vier, .ue-spanne, .ue-diagramm, .padset-preview, .result-ring, .ls-icon, .pk-svg, .nutrotto) {
-  --accent: var(--daten); --accent-strong: var(--daten-strong); --accent-soft: var(--daten-soft);
-  --accent-2: var(--daten-2); --accent-2-strong: var(--daten-2-strong); --accent-2-soft: var(--daten-2-soft);
-}
+/* Zweite Farbe der Physik ist Blaugrau (nicht Koralle wie sonst, das läge zu nah am Orange): Zeichnungen, Diagramme, leichte Stufe */
+:root { --accent-2: #4a6680; --accent-2-strong: #344b60; --accent-2-soft: #e6ecf2; --lv1: var(--accent-2); --lv1-strong: var(--accent-2-strong); --lv1-soft: var(--accent-2-soft); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent-2: #9db8d4; --accent-2-strong: #c8d9ea; --accent-2-soft: #1f2a35; } }
+:root[data-theme="dark"] { --accent-2: #9db8d4; --accent-2-strong: #c8d9ea; --accent-2-soft: #1f2a35; }

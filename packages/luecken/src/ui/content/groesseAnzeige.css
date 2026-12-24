@@ -1,0 +1,6 @@
+.ga { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.ga-label { font-weight: 600; font-size: 1.1rem; white-space: nowrap; }
+.ga-kasten { box-sizing: border-box; display: inline-flex; align-items: center; gap: .35em; min-height: 48px; min-width: 6em; padding: 4px 14px; font-size: 1.15rem; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--surface); border: 2px solid var(--line-strong); border-radius: 12px; }
+.ct-groesse.is-ok .ga-kasten { border-color: var(--good); background: var(--good-soft); }
+.ct-groesse.is-error .ga-kasten { border-color: var(--bad); background: var(--bad-soft); }
+.ct-groesse.is-solution .ga-kasten { border-style: dashed; border-color: var(--good); }

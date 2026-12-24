@@ -1,8 +1,10 @@
 // Simulation der Oberstufe in einer Aufgabe (t: "sim"): Startzustand und gesperrte Regler kommen aus dem Knoten.
+// Die Anordnung in der Aufgabe (gesperrte Regler nur als Textzeile, Bild und Anzeige dicht zusammen) steht in simAufgabe.css.
 // Die Simulation (mit three.js) wird erst geladen, wenn die Aufgabe sie zeigt; die Antworten stehen in den Feldern der Aufgabe.
 import { lazy, Suspense } from "react";
 import type { SimContent } from "../../content";
 import "../../sim/ui/sim.css";
+import "./simAufgabe.css";
 
 const SimPlayer = lazy(() => import("../../sim/ui/SimPlayer").then((module) => ({ default: module.SimPlayer })));
 

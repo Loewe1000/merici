@@ -26,7 +26,7 @@ export const profil: AppProfil = {
   unterrichtstage: "Unterrichtstage",
   claim: "Ich unterrichte hier Informatik",
   uebungen: "Übungen",
-  mailFarben: { kraeftig: "#27509b", hell: "#e7edf8" },
+  mailFarben: { kraeftig: "#1d3d78", hell: "#e7edf8" },
   loginLead: "Programmieren lernen in deinem Tempo.",
   beispiele: {
     suche: "Schleife, Morse, Binär",

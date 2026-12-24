@@ -37,7 +37,7 @@ button.mg-stab.klein { min-height: 44px; }
 button.mg-stab.klein .mg-pol { height: 40px; }
 @keyframes mg-dreh { from { transform: rotateY(90deg); } to { transform: none; } }
 
-.mg-wirkung { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; color: var(--daten-2-strong); }
+.mg-wirkung { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; color: var(--accent-2-strong); }
 .mg-wirkung .mg-pfeile { font-size: 1.4rem; font-weight: 800; letter-spacing: .08em; line-height: 1; }
 .mg-wirkung small { font-size: .72rem; line-height: 1.1; text-align: center; color: var(--muted); }
 .mg-wirkung.ab { color: var(--bad); }

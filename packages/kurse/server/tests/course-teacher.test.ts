@@ -13,7 +13,8 @@ import { buildCatalog } from "@app/server/blocks.ts";
 import { config, DEFAULT_CLASS_GROUP_PATTERN, normalizeName } from "@app/server/config.ts";
 import { get, openDatabase, run, all, nowIso, type Db } from "@app/server/db.ts";
 import { provisionUser, type ProvisioningOptions } from "@app/server/provisioning.ts";
-import { courseAccess, COURSE_TASKS } from "../course-access.ts";
+import { courseAccess, courseDraftFlags, draftTaskIds, COURSE_TASKS } from "../course-access.ts";
+import { setPublishedState } from "@schule/kern/server/entwurf.ts";
 import { isPrerequisite } from "../../src/course/access.ts";
 import { homeworkState, isStuck, levelState } from "../../src/shared/course-stand.ts";
 import type { ClassCourseOverview, ClassCourseReleases, CourseHomework, CourseHomeworkResult, CourseMatrix, CourseStudentTaskDetail, ReleaseResult, StudentCourseHomework } from "../../src/shared/course-teacher.ts";
@@ -289,6 +290,11 @@ test("Hausaufgabe: Level + Termin, gibt die Level frei, Stand je Kind (offen · 
   const offen = (who: "s1" | "s2" | "s3", heute = dayOf(0)) => activities().find((a) => a.id === "kurse")!.offeneHausaufgaben!(w.db, w.ids[who], heute);
   assert.deepEqual([offen("s1"), offen("s2"), offen("s3")], [0, 1, 1]);
   assert.equal(offen("s2", dayOf(4)), 0, "Termin vorbei: zählt nicht mehr");
+  // Titel für die Erinnerung am Tag davor (mail/jobs.ts): nur genau dieser Termin, nur noch offene, nur Empfänger
+  const titel = (who: "s1" | "s2" | "s6", tag: string) => activities().find((a) => a.id === "kurse")!.offeneHausaufgabenTitel!(w.db, w.ids[who], tag);
+  const termin = list[0].dueDate!;
+  assert.deepEqual([titel("s1", termin), titel("s2", termin), titel("s6", termin)], [[], [list[0].title], []]);
+  assert.deepEqual(titel("s2", dayOf(-1)), []);
 
   // Termin vorbei: s2/s3 versäumt; s1 hat vorher gelöst → pünktlich; s2 löst nachträglich → verspätet
   await w.json("t", "PUT", `/api/course/homework/${created.homework.id}`, { dueDate: dayOf(-2) });
@@ -307,6 +313,39 @@ test("Hausaufgabe: Level + Termin, gibt die Level frei, Stand je Kind (offen · 
   run(w.db, "UPDATE course_progress SET version = version + 1 WHERE user_id = ? AND task_id = ?", w.ids.s3, tasks[0]);
   list = await w.json<CourseHomework[]>("t", "GET", `/api/classes/${w.k5a}/course/homework`);
   assert.equal(kidState(list[0], w.ids.s3).state, "missed");
+});
+
+test("Erinnerung an Kurs-Hausaufgaben: verschwundene Level und Entwürfe (auch zurückgezogen) zählen nicht", async (t) => {
+  const w = world();
+  const flags = courseDraftFlags();
+  const setDrafts = (published: boolean) => {
+    for (const id of flags?.courses ?? []) setPublishedState(w.db, "course", id, published, null);
+    for (const id of flags?.chapters ?? []) setPublishedState(w.db, "courseChapter", id, published, null);
+  };
+  setDrafts(false);
+  const drafts = draftTaskIds(w.db);
+  setDrafts(true);
+  const normal = pflicht("kapitel-1").find((task) => !drafts.has(task.id))!.id;
+  const due = dayOf(1);
+  const { homework } = await w.json<CourseHomeworkResult>("t", "POST", "/api/course/homework", { classId: w.k5a, taskIds: [normal], dueDate: due });
+  const kurse = activities().find((a) => a.id === "kurse")!;
+  const offen = () => [kurse.offeneHausaufgaben!(w.db, w.ids.s1, dayOf(0)), kurse.offeneHausaufgabenTitel!(w.db, w.ids.s1, due).length];
+  const setTasks = (ids: string[]) => run(w.db, "UPDATE course_homework SET task_ids_json = ? WHERE id = ?", JSON.stringify(ids), homework.id);
+
+  setTasks([normal, "gibt-es-nicht"]);
+  assert.deepEqual(offen(), [1, 1]);
+  setTasks(["gibt-es-nicht"]);
+  assert.deepEqual(offen(), [0, 0], "kein Level mehr da");
+  setTasks([normal, "gibt-es-nicht"]);
+  w.progress("s1", normal, { done: iso(0) });
+  assert.deepEqual(offen(), [0, 0], "alle vorhandenen Level gelöst");
+
+  const entwurf = [...drafts][0];
+  if (!entwurf) return t.diagnostic("App ohne Kurs-Entwürfe");
+  setTasks([normal, entwurf]);
+  assert.deepEqual(offen(), [1, 1], "veröffentlicht: das zweite Level ist offen");
+  setDrafts(false);
+  assert.deepEqual(offen(), [0, 0], "zurückgezogen: das Level zählt nicht");
 });
 
 test("Hausaufgabe an einzelne Kinder: nur diese sehen sie und bekommen die Level frei; Kinder ändern, löschen", async () => {

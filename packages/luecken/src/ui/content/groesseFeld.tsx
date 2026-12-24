@@ -6,7 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import type { MathfieldElement } from "mathlive";
 import { useMathLive } from "./mathLive";
 import { EinheitenTastatur } from "./einheitenTastatur";
-import { bruchEinfuegen, fuegeGroesseEin, gleicheGroesse, groesseFromLatex, groesseToLatex, type GroesseText } from "./einheitenFeld";
+import { tastenfeld, useEinheitenfeldMelden, useTastenfeldZu } from "../../logic/tastenfeldWahl";
+import { BELEGUNG_SCHMAL } from "./einheitenBelegung";
+import { abstandVorEinheit, bruchEinfuegen, fuegeGroesseEin, gleicheGroesse, groesseFromLatex, groesseToLatex, type GroesseText } from "./einheitenFeld";
 import "./unitMath.css";
 import "./einheitenTastatur.css";
 
@@ -31,6 +33,8 @@ export function GroesseField({ value, unit, readOnly, label, onChange, onEnter }
   latest.current = { onChange, onEnter };
   const [focus, setFocus] = useState(false);
   const [zu, setZu] = useState(false);
+  const hardware = useTastenfeldZu();
+  useEinheitenfeldMelden(focus && !readOnly);
 
   useEffect(() => {
     if (!ml || !host.current) return;
@@ -56,6 +60,9 @@ export function GroesseField({ value, unit, readOnly, label, onChange, onEnter }
     const onInput = () => latest.current.onChange(lesen());
     // Enter prüft, „/“ setzt immer einen Bruch (die Einheit davor in den Zähler, siehe bruchEinfuegen), „*“ ist der Malpunkt: vor MathLive abfangen
     const onKeyCapture = (event: KeyboardEvent) => {
+      const zeichen = event.key.length === 1 && !event.ctrlKey && !event.metaKey;
+      // „e“ bleibt ohne Abstand („6,6e-34“)
+      if (zeichen && /^[A-DF-Za-df-zΩµμ°%]$/.test(event.key) && !mf.readOnly) abstandVorEinheit(mf);
       if (event.key !== "Enter" && event.key !== "/" && event.key !== "*") return;
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -108,7 +115,7 @@ export function GroesseField({ value, unit, readOnly, label, onChange, onEnter }
 
   const zeigen = !!ml && focus && !zu && !readOnly;
   return (
-    <span className="unit-field gf-field" ref={box}>
+    <span className={"unit-field gf-field" + (ml && hardware && !readOnly ? " gf-mit-knopf" : "")} ref={box}>
       {!ml && <span className="unit-plain">{[value, unit].filter(Boolean).join(" ")}</span>}
       {/* Tippen auf den Rand des Kastens setzt den Cursor ins Feld und holt die Tastatur zurück */}
       <span
@@ -121,13 +128,23 @@ export function GroesseField({ value, unit, readOnly, label, onChange, onEnter }
           if (event.target === host.current) { event.preventDefault(); field.current?.focus(); }
         }}
       />
-      {zeigen && (
+      {!!ml && hardware && !readOnly && (
+        // pointerdown verhindern: der Fokus bleibt im Feld
+        <button type="button" className="gf-einblenden" aria-label="Tastenfeld einblenden" title="Tastenfeld einblenden"
+          onPointerDown={(event) => event.preventDefault()} onMouseDown={(event) => event.preventDefault()}
+          onClick={() => { tastenfeld.oeffnen(); setZu(false); field.current?.focus(); }}>
+          Tastenfeld
+        </button>
+      )}
+      {zeigen && !hardware && (
         <EinheitenTastatur
           field={field}
+          // auf dem Handy die schmale Belegung (QWERTZ mit zehn Tasten je Reihe wie auf dem Handy)
+          belegung={window.matchMedia("(max-width: 520px)").matches ? BELEGUNG_SCHMAL : undefined}
           anchor={box}
           onChange={() => { const mf = field.current; if (mf) latest.current.onChange(groesseFromLatex(mf.getValue("latex"))); }}
           onEnter={() => latest.current.onEnter?.()}
-          onClose={() => { setZu(true); field.current?.blur(); }}
+          onClose={() => { tastenfeld.schliessen(); setZu(true); field.current?.blur(); }}
         />
       )}
     </span>
