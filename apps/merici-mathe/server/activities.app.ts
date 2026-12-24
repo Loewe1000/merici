@@ -6,6 +6,7 @@ import { courseClientRoutes } from "@schule/kurse/server/course-client-progress.
 import type { Config } from "./config.ts";
 import { get, type Db } from "./db.ts";
 import "../src/spiele/index.ts";
+import "../src/kurse/term-transporter/zu-zweit.ts";
 
 registerActivity({
   id: "spiele",

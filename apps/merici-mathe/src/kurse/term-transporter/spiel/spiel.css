@@ -147,6 +147,38 @@ button:disabled { cursor: default; }
   #tafel .seite + .seite { border-left: 2px solid var(--linie); }
 }
 
+/* --- Zu zweit ------------------------------------------------------------------------- */
+
+#punkte { margin-left: auto; min-height: 3rem; padding: 0 1rem; display: flex; align-items: center; gap: 0.5rem; background: #fff; border-radius: var(--rund); box-shadow: var(--schatten); white-space: nowrap; font-variant-numeric: tabular-nums; }
+#punkte b { font-size: 1.35rem; }
+#punkte span { max-width: 8em; overflow: hidden; text-overflow: ellipsis; }
+#leiste.sendet { pointer-events: none; }
+.warten { font-size: 1.2rem; text-align: center; }
+.zahlenwahl { flex: 1 1 100%; display: flex; align-items: center; justify-content: center; gap: 0.375rem; }
+.zahlenwahl span { margin-right: 0.5rem; }
+.zahlenwahl .taste { flex: 0 1 3rem; min-width: 0; padding: 0; }
+.taste:disabled { opacity: 0.35; box-shadow: none; }
+.zahlenfeld.terme .ok { grid-row: 2 / 4; grid-column: 6; height: auto; }
+.zahlenfeld.terme .x { font-size: 1.5em; }
+.schreiben .vorhersage { min-width: 13rem; }
+.schreiben .vorhersage b { display: block; min-height: 1.9em; padding: 0.15em 0.6em; font-weight: 400; }
+#tafel .nur { padding-bottom: 0; }
+#tafel .nur .kopfzeile { margin-bottom: 0; }
+#tafel .gegen td { background: #ffe1da; }
+#tafel .post td, #tafel .post th { text-align: left; font-size: 1.1rem; }
+#tafel .post td .gut, #tafel .post td .schlecht { font-weight: 700; }
+.reiter { display: grid; gap: 0.375rem; padding: 0.625rem; }
+.reiter button { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1.25rem; min-height: 3rem; padding: 0.375rem 0.875rem; border-radius: 0.625rem; background: var(--hell); text-align: left; }
+.reiter button .term { font-size: 1.35rem; }
+.reiter button[aria-pressed="true"] { background: var(--tinte); color: #fff; }
+.reiter button[aria-pressed="true"] .x { color: #d8bff7; }
+.fazit.kurz { flex: 0 1 auto; }
+.urteil { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+.ruft { color: var(--x); font-weight: 700; }
+.tuch { display: grid; place-content: center; justify-items: center; border-radius: var(--rund); background: var(--x); color: #fff; font-size: 1.2rem; font-weight: 700; rotate: var(--r, 0deg); box-shadow: 0 0.375rem 0 #4b2378; transition: opacity 0.2s; }
+.tuch b { font-size: 4.5rem; line-height: 1; }
+.tuch.auf { opacity: 0; }
+
 /* Handy hochkant: Das Feld soll in jeder Phase so breit sein wie der Schirm. Darum steht der
    Name zwischen den Knöpfen, die Meldung nimmt den Platz des Aufgabentexts, die Tabelle liegt
    quer, und unten ist von Anfang an Platz für das Zahlenfeld. */
@@ -160,6 +192,18 @@ button:disabled { cursor: default; }
   #hinaus { grid-area: hinaus; }
   #tippKnopf { grid-area: tipp; margin: 0; padding: 0 0.875rem; }
   #tonKnopf { grid-area: ton; }
+  #punkte { grid-area: tipp; margin: 0; padding: 0 0.75rem; }
+  #punkte span { display: none; }
+  .warten { font-size: 1.1rem; }
+  .zahlenwahl { flex: 1 0 100%; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .zahlenwahl span { margin: 0; font-size: 0.95rem; line-height: 1.1; }
+  .zahlenwahl .taste { width: auto; }
+  #leiste .zahlenwahl + .steuer { width: 100%; }
+  #leiste .zahlenwahl + .steuer .rund { flex: none; padding: 0; }
+  .schreiben .vorhersage { flex: 1 0 100%; }
+  .reiter { grid-column: 1 / -1; padding: 0.375rem; }
+  .reiter button { align-items: center; min-height: 2.5rem; padding: 0.125rem 0.75rem; }
+  .reiter button .term { font-size: 1.2rem; }
   #name { grid-area: name; display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
   #auftrag .nr { flex: none; width: 2.25rem; height: 2.25rem; font-size: 1.2rem; }
   #auftrag .titel { align-self: center; font-size: 1.1rem; line-height: 1.1; }
@@ -186,6 +230,12 @@ button:disabled { cursor: default; }
   #tafel td.ist { font-size: 1rem; letter-spacing: -0.01em; }
   #tafel td.ist span { font-size: 0.8em; margin-left: -0.15em; }
   #tafel .jetzt td:first-child, #tafel .jetzt td:last-child { box-shadow: none; }
+  #tafel .seite.post { display: block; grid-column: 1 / -1; }
+  #tafel .post table { display: table; width: 100%; }
+  #tafel .post thead { display: table-header-group; }
+  #tafel .post tbody { display: table-row-group; }
+  #tafel .post tr { display: table-row; }
+  #tafel .post :is(th, td) { display: table-cell; font-size: 0.95rem; text-align: left; }
 
   #leiste { align-self: end; justify-self: stretch; gap: 0.5rem 0.625rem; }
   .start { min-width: 8rem; }
@@ -246,4 +296,18 @@ button:disabled { cursor: default; }
   .fazit .ergebnis { font-size: 1.25rem; }
   .marke, .marke.rechnung { font-size: 0.85rem; padding: 1px 7px; }
   .spurname { font-size: 0.8rem; }
+  .zahlenwahl { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .zahlenwahl span { margin: 0; font-size: 0.9rem; line-height: 1.1; }
+  .zahlenwahl .taste { width: auto; height: 2.4rem; }
+  .reiter { padding: 0.375rem; }
+  .reiter button { min-height: 2.5rem; padding: 0.125rem 0.75rem; }
+  .urteil { font-size: 1.3rem; }
+  #tafel thead th { position: sticky; top: 0; background: var(--karte); }
+}
+/* Stille Post auf dem Handy: Die Tabelle sagt schon alles, die Reiter wechseln nur die Halle. */
+@media (max-width: 560px) and (max-aspect-ratio: 1/1), (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  #tafel .post .kopfzeile, .post + .reiter .term, #leiste.post .satz { display: none; }
+  .post + .reiter { grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .post + .reiter button { justify-content: center; }
+  #tafel .post :is(td, th) { padding-top: 0; padding-bottom: 0; }
 }

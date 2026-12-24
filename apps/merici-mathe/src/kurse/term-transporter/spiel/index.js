@@ -8,8 +8,9 @@ import { Flaeche } from "./flaeche.js";
 import { Klang } from "./klang.js";
 import { schriften, stil } from "./plakat.js";
 import { Hallenspiel } from "./spiel.js";
+import { Zweierspiel } from "./zuzweit.js";
 
-export { KAPITEL, LEVEL } from "./level.js";
+export { KAPITEL, LEVEL, neueZahlen } from "./level.js";
 
 const strich = (pfade) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pfade}</svg>`;
 const tonbild = (stumm) => strich(`<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="${stumm ? "M17 9.5l5 5M22 9.5l-5 5" : "M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"}"/>`);
@@ -35,7 +36,16 @@ const GERUEST = `
  * `hinaus`: Knopf links oben, { zeichen, text, tu }. `ton(stumm)` meldet den Lautsprecher.
  * `melde`: siehe Hallenspiel.
  */
-export async function starteSpiel(element, { hinaus, stumm = false, ton, melde = {} }) {
+export async function starteSpiel(element, { melde = {}, ...rahmen }) {
+  return richteEin(element, rahmen, (...teile) => new Hallenspiel(...teile, melde), (spiel) => ({ starte: (level) => spiel.starte(level) }));
+}
+
+/** Dasselbe für zwei Geräte: { zeige(stand, sitz, name), beende() }. `senden` siehe Zweierspiel. */
+export async function starteZuZweit(element, { senden, ...rahmen }) {
+  return richteEin(element, rahmen, (...teile) => new Zweierspiel(...teile, senden), (spiel) => ({ zeige: (...a) => spiel.zeige(...a) }));
+}
+
+async function richteEin(element, { hinaus, stumm = false, ton }, mache, griffe) {
   // Auf der Leinwand wird nichts nachgezeichnet, wenn eine Schrift später kommt.
   await Promise.all(schriften.map((s) => document.fonts.load(s, "x0Ä").catch(() => {})));
 
@@ -58,10 +68,10 @@ export async function starteSpiel(element, { hinaus, stumm = false, ton, melde =
   $("hinaus").title = hinaus.text;
   $("hinaus").addEventListener("click", () => hinaus.tu());
 
-  const spiel = new Hallenspiel($("blatt"), new Flaeche($("szene"), $("schilder"), stil), klang, melde);
+  const spiel = mache($("blatt"), new Flaeche($("szene"), $("schilder"), stil), klang);
   return {
     spiel,
-    starte: (level) => spiel.starte(level),
+    ...griffe(spiel),
     beende() { spiel.beende(); klang.beende(); wurzel.innerHTML = ""; },
   };
 }

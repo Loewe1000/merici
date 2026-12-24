@@ -3,12 +3,13 @@
 import { zahlText, wertBei, ladung } from "./band.js";
 import { baue, mathe } from "./html.js";
 import { konfettiRegen } from "./konfetti.js";
+import { neueZahlen } from "./level.js";
 import { LEER, amTor, anfassen, benutzt, fahrplan, gebaut, lege, loslassen, luecke, nimmWeg, teilBei, teile, ziehe } from "./netz.js";
 
 const gerade = (t) => t;
 const TEMPO = 200; // Millisekunden je Feld: langsam genug, um jede Rechnung mitzulesen
 const SCHNELL = 3;
-const ZURUECK = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5 4 9l4 4"/><path d="M4 9h10a5 5 0 0 1 0 10h-4"/></svg>';
+export const ZURUECK = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5 4 9l4 4"/><path d="M4 9h10a5 5 0 0 1 0 10h-4"/></svg>';
 const VOR = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 5.5v13l8.5-6.5zM12.5 5.5v13L21 12z"/></svg>';
 const gleich = (p, q) => p && q && p[0] === q[0] && p[1] === q[1];
 
@@ -70,7 +71,6 @@ export class Hallenspiel {
     this.szene.hefte(this.hand, () => this.szene.ueber([level.tor[0] + (level.dach ? 0.4 : 0), level.tor[1]], 0.4));
     this.$("name").innerHTML = `<span class="nr">${level.id}</span> <span class="titel">${level.name}</span>`;
     this.$("text").innerHTML = mathe(level.text);
-    this.$("tippKnopf").hidden = false;
     this.sage("");
     this.setze("bau");
     this.zeichneTafel();
@@ -486,7 +486,7 @@ export class Hallenspiel {
       const f = baue("div", "fazit", `<p class="ergebnis">${kopf}</p><p class="satz">${mathe(satz)}</p>`);
       this.sage(satz, "satz"); // nur am Handy hochkant zu sehen, dort fehlt er unten
       const k = baue("div", "steuer");
-      k.append(knopf("zweit", nochEiner ? "Anderen Weg suchen" : "Noch mal", () => this.starte(this.level)), knopf("start", "Weiter", () => this.melde.weiter?.(this.level)));
+      k.append(knopf("zweit", nochEiner ? "Anderen Weg suchen" : "Neue Zahlen", () => this.starte(nochEiner ? l : neueZahlen(l))), knopf("start", "Weiter", () => this.melde.weiter?.(this.level)));
       leiste.replaceChildren(f, k);
       leiste.classList.add("geschafft");
     }
