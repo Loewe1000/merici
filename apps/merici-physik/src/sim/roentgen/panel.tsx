@@ -104,7 +104,7 @@ export default function RoentgenPanel({ zustand, gesperrt, onAendern }: PanelPro
   return (
     <div className="sim-panel">
       <section className="sp-karte" aria-labelledby="rx-spektrum" style={{ overflowY: "auto" }} onPointerDown={(e) => tippen(e, false)} onPointerMove={(e) => tippen(e, true)}>
-        <h3 id="rx-spektrum">Spektrum: Impulse gegen Winkel</h3>
+        <h3 id="rx-spektrum" data-kurz="Spektrum">Spektrum: Impulse gegen Winkel</h3>
         <Kurvenbild
           titel={hat || alt ? "Diagramm der gezählten Impulse über dem Kristallwinkel" : "Leeres Diagramm: Noch ist kein Spektrum aufgenommen"}
           x={{ min: von, max: bis }} y={{ min: 0, max: yMax }} xAchse={{ tex: "\\theta", einheit: "°" }} yAchse={{ tex: "N" }}

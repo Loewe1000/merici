@@ -9,6 +9,7 @@ import { K, START, bahn, feldB, feldlinie, geschwindigkeit, helmholtzB, normalis
 import { FADEN_REGLER, FADEN_SPALTEN, FADENSTRAHL, statusText } from "./fadenstrahl/def";
 import { FADEN_E_MIT_M, FADEN_LEVEL } from "./fadenstrahl/kurs";
 import { SIMS } from "./registry";
+import { runAblaufSelftest } from "./ablauf.selftest";
 import { runWelleSelftest } from "./welle.selftest";
 import { runSchaltungSelftest } from "./schaltung.selftest";
 import { runKurseSelftest } from "./kurse.selftest";
@@ -38,6 +39,7 @@ export function runSimSelftest(fail: Fail) {
   tabelleTest(fail, w);
   zeitTest(fail, w);
   kursTest(fail, w);
+  runAblaufSelftest(fail);
   textTest(fail, w);
   runWelleSelftest(fail);
   runSchaltungSelftest(fail);

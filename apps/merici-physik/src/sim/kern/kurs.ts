@@ -83,6 +83,24 @@ export interface LevelSetup {
   ansicht?: string;
 }
 
+/** Ein Schritt der Arbeit am Versuch (KursLevel.ablauf): möglichst ein Regler, ein kurzer Satz */
+export interface TunSchritt {
+  /** ein bis zwei Wörter für die Schrittleiste („Detektor an“) */
+  titel: string;
+  /** Was ist zu tun? Höchstens zwei kurze Sätze (Du-Form); ohne Angabe steht der ganze Aufgabentext */
+  text?: string;
+  /** Regler dieses Schritts (Ids); ohne Angabe alle freien. Freie Regler, die kein Schritt nennt, stehen unter „Mehr“ (ablauf.selftest.ts: die Musterlösung darf sie nicht brauchen) */
+  regler?: string[];
+  /** Bild, das der Schritt zuerst zeigt: „buehne“, „auswertung“ oder die Id einer Karte (z. B. „eo-bild“) */
+  bild?: string;
+  /** zweite Karte, die unter `bild` mit zu sehen ist, wenn man beide zugleich braucht (Schirmbild und Zeiger) */
+  dazu?: string;
+  /** Kameraansicht des Schritts (Id aus SimDef.ansichten) */
+  ansicht?: string;
+  /** Erst wenn das erfüllt ist, geht es weiter */
+  bis?: (Bedingung | MessBedingung)[];
+}
+
 export interface KursLevel {
   /** Freiwilliges Level: steht am gewohnten Platz mit dem Wort „freiwillig“, „Weiter“ und „Nächstes Level“ überspringen es, und es zählt für Kinder nicht als Pflicht */
   zusatz?: boolean;
@@ -99,6 +117,14 @@ export interface KursLevel {
   messplan?: Auswahl[];
   setup: LevelSetup;
   ziel: Ziel;
+  /** Kurze Sätze und Schritte für die Oberfläche (kern/ablauf.ts). `aufgabe` bleibt die vollständige Fassung und ist in jedem Schritt aufklappbar */
+  ablauf?: {
+    /** Situation vor der Vorhersage, ein bis zwei Sätze */
+    vermuten?: string;
+    tun?: TunSchritt[];
+    /** Auftrag beim Auswerten: was wird woraus bestimmt? */
+    auswerten?: string;
+  };
   /** drei Tipps, vom Allgemeinen zum Konkreten */
   tipps: [string, string, string];
   /** Lernziel in einem Satz (Du-Form: „Du erkennst, dass …“) */
@@ -232,7 +258,7 @@ function gesperrtVerstellt(level: KursLevel, def: SimDef, z: SimZustand): Pruefu
   return null;
 }
 
-function bedingungen(def: SimDef, z: SimZustand, liste: Bedingung[]): Pruefung["teile"] {
+export function bedingungsTeile(def: SimDef, z: SimZustand, liste: Bedingung[]): Pruefung["teile"] {
   const kenn = def.kennzahlen(z);
   return liste.map((b) => {
     const ist = kenn[b.groesse];
@@ -268,7 +294,7 @@ const fertig = (teile: Pruefung["teile"], gut = "Geschafft."): Pruefung => {
 export function pruefeZustand(level: KursLevel, def: SimDef, zustand: Partial<SimZustand>): Pruefung {
   if (level.ziel.typ !== "zustand") return { ok: false, meldung: "Dieses Level verlangt ein Ergebnis, keinen Zustand.", teile: [] };
   const z = def.normalisiere(zustand);
-  return gesperrtVerstellt(level, def, z) ?? fertig(bedingungen(def, z, level.ziel.bedingungen));
+  return gesperrtVerstellt(level, def, z) ?? fertig(bedingungsTeile(def, z, level.ziel.bedingungen));
 }
 
 /** Eingegebene Zahl (in der Einheit des Ziels) gegen das Ergebnis des Levels prüfen */
@@ -456,7 +482,7 @@ export function pruefeVorhersage(level: KursLevel, def: SimDef, e: Eingabe): Pru
   if (verstellt) return verstellt;
   const teile: Pruefung["teile"] = [{ text: "Vorhersage gewählt", ok: true }];
   for (const b of z.versuch ?? []) {
-    if (!("messung" in b)) { teile.push(...bedingungen(def, zs, [b])); continue; }
+    if (!("messung" in b)) { teile.push(...bedingungsTeile(def, zs, [b])); continue; }
     const ok = messBedingungErfuellt(b, e.tabelle ?? { zeilen: [] });
     teile.push({ text: b.beschreibung, ok, ...(!ok && b.offen ? { meldung: b.offen } : {}) });
   }
@@ -478,7 +504,7 @@ export function pruefeFehlersuche(level: KursLevel, def: SimDef, e: Eingabe): Pr
   const zs = def.normalisiere(e.zustand ?? {});
   const verstellt = gesperrtVerstellt(level, def, zs);
   if (verstellt) return verstellt;
-  const teile = bedingungen(def, zs, z.bedingungen);
+  const teile = bedingungsTeile(def, zs, z.bedingungen);
   const benannt = gueltig(z.ursache, e.ursache) && e.ursache === z.ursache.richtig;
   const aufbau = teile.every((t) => t.ok);
   teile.push({ text: "Ursache richtig benannt", ok: benannt });
@@ -502,7 +528,7 @@ export function pruefeLevel(level: KursLevel, def: SimDef, eingabe: Eingabe): Pr
 }
 
 /** Tabelle aus den Zuständen der Musterlösung (Messreihe) */
-function musterTabelle(level: KursLevel, def: SimDef): Messtabelle | { fehler: string } {
+export function musterTabelle(level: KursLevel, def: SimDef): Messtabelle | { fehler: string } {
   const tab: Messtabelle = { zeilen: [] };
   for (const teil of level.musterloesung.messreihe ?? []) {
     // Simulationen mit Uhr lesen den Zeitpunkt der Messung aus teil.t

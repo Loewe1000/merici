@@ -377,51 +377,19 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 .sim-labor .sim-buehne-rahmen, .sim-labor .sim-buehne-rahmen[hidden] { padding: 0; gap: 0; position: relative; }
 .sim-labor .sim-buehne-rahmen > .sim-buehne { position: absolute; inset: 0; order: 0; min-height: 0; border-radius: 0; aspect-ratio: auto; max-height: none; height: auto; }
 .sim-labor .sim-buehne-rahmen > .sim-lade { position: absolute; inset: 0; }
-.sim-labor .sim-labor-leiste { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 3; display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; pointer-events: none; }
-.sim-labor .sim-labor-leiste > * { pointer-events: auto; }
-.sim-labor .sim-labor-luecke { flex: 1 1 0; min-width: 0; pointer-events: none; }
-.sim-labor .sim-labor-leiste .sim-ansichten, .sim-labor .sim-labor-leiste .sim-modus { position: static; max-width: none; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .sim-labor .sim-buehne-rahmen > .sim-zurueck { position: absolute; left: 8px; bottom: 8px; width: 44px; padding: 0; order: 0; }
 .sim-labor .sim-buehne-rahmen > .sim-zurueck .sim-zurueck-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .sim-labor .sim-buehne-rahmen > .sim-kamera { position: absolute; right: 8px; bottom: 8px; }
-/* auf hellem Schema bleiben die Knöpfe dunkel, so wie auf der dunklen Bühne */
-.sim-labor .sim-buehne[data-modus="schema"] ~ .sim-labor-leiste .sim-chip:not(.selected) { background: rgba(14, 20, 30, .78); color: #f2f6fb; border-color: rgba(255, 255, 255, .55); }
-.sim-labor .sim-buehne[data-modus="schema"] ~ .sim-labor-leiste .sim-chip.selected { background: #1c2733; color: #fff; border-color: #1c2733; }
 /* kleine Bühne: Drehen und Zoomen gehen mit den Fingern, die Kameraknöpfe entfallen */
 @container buehne (max-height: 330px) { .sim-labor .sim-buehne-rahmen > .sim-kamera { display: none; } }
-@container buehne (max-width: 420px) { .sim-labor .sim-labor-leiste .sim-chip { padding: 0 10px; font-size: .88rem; } }
-
-/* Laborplatz: Anzeigen (Karten) einzeln ein- und ausblenden */
-.sim-karten-wahl { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 52px 12px 0; }
-/* Chip einer Karte: an = Haken, Umriss und Füllung; aus = Auge-zu, gestrichelter Umriss, Wort „aus“ (nie durchgestrichen) */
-.sim-karten-chip {
-  min-height: 44px; padding: 0 12px 0 14px; border-radius: 22px; border: 2px dashed var(--line-strong); background: transparent; color: var(--muted);
-  font: inherit; font-weight: 700; font-size: .92rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; touch-action: manipulation;
-}
-.sim-karten-chip.an { color: var(--ink); border-style: solid; border-color: var(--accent); background: var(--accent-soft); }
-.sim-karten-zustand { margin-left: 2px; padding: 1px 8px; border-radius: 999px; font-size: .78rem; font-weight: 700; background: var(--surface-2); color: var(--muted); }
-.sim-karten-chip.an .sim-karten-zustand { background: var(--accent); color: var(--on-accent); }
-.sim-karten-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.sim-karten-leer { margin: 0; padding: 14px; border-radius: 12px; background: var(--surface-2); color: var(--muted); font-weight: 600; }
-.sim-labor .sim-chip-menue::after { content: "\25BE"; margin-left: 2px; }
-.sim-labor .sim-chip-menue.offen::after { content: "\25B4"; }
-.sim-labor .sim-labor-menue { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; padding: 6px; border-radius: 16px; background: rgba(5, 8, 14, .82); }
 
 /* Vorschaubild (#/dev/sim/<id>/bild): nur Bühne oder Anzeige, ohne Knöpfe und Bedienspalte */
-.sim-bild .labor-seite, .sim-bild .labor-trenner, .sim-bild .teiler, .sim-bild .labor-rand, .sim-bild .sim-labor-leiste, .sim-bild .labor-nav, .sim-bild .sim-zurueck, .sim-bild .sim-kamera,
-.sim-bild .sim-karten-wahl, .sim-bild .labor-anzeige-weg, .sim-bild .labor-anzeige-zu, .sim-bild .labor-schublade-auf { display: none !important; }
+.sim-bild .teiler, .sim-bild .sim-zurueck, .sim-bild .sim-kamera { display: none !important; }
 .sim-bild .labor-buehne:not([hidden]) ~ .labor-anzeige { display: none; }
 .sim-bild .labor-buehne { flex-grow: 1 !important; }
 .sim-bild .labor-anzeige.allein { padding-top: 12px; }
-.sim-bild .labor-haupt { flex-grow: 1 !important; }
 .sim-bild .sim-panel > .sp-karte:nth-of-type(n+3) { display: none; }
 /* Messknopf auf der Bühne: unten mittig, zwischen „Zurück zur Ansicht“ (links) und den Kameraknöpfen (rechts) */
-.sim-labor .sim-labor-messen { position: absolute; left: 60px; right: 108px; bottom: 8px; z-index: 3; display: flex; justify-content: center; pointer-events: none; }
-.sim-labor .sim-labor-messen .sim-messen { pointer-events: auto; display: flex; flex-direction: column-reverse; align-items: center; gap: 6px; }
-.sim-labor .sim-labor-messen .mt-uebernehmen { min-height: 48px; box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
-.sim-labor .sim-labor-messen .mt-meldung { margin: 0; min-height: 0 !important; padding: 0 10px; border-radius: 10px; background: rgba(5, 8, 14, .85); color: #f2f6fb; font-weight: 600; font-size: .9rem; text-align: center; }
-.sim-labor .sim-labor-messen .mt-meldung:empty { display: none; }
-@container buehne (max-height: 330px) { .sim-labor .sim-labor-messen { right: 8px; } }
 /* Messtabelle in der schmalen Bedienspalte: Köpfe dürfen umbrechen (Einheit in die zweite Zeile), engere Zellen */
 .sim-labor .sim-tabelle { padding: 8px 10px 10px; }
 .sim-labor .sim-tabelle th { white-space: normal; }
@@ -429,69 +397,9 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 .sim-labor .sim-tabelle .mt-loeschspalte { width: 3.6rem; }
 .sim-labor .sim-tabelle table.mt-gleich { min-width: 0 !important; }
 .sim-labor .sim-tabelle .mt-loeschspalte { width: 3.2rem; font-size: .8rem; }
-.sim-labor .sim-labor-messen .mt-uebernehmen { white-space: nowrap; }
 /* Hochformat: der Knopf zum Einklappen sitzt auf der Trennlinie unten links, der Messknopf steht etwas höher */
-.labor[data-form="hoch"] .sim-labor-messen { bottom: 26px; }
 .sim-bild .labor-anzeige.allein .sim-panel > .sp-karte:nth-of-type(n+2) { display: none; }
 .sim-bild .labor-anzeige.allein .sim-panel { grid-template-columns: 1fr; }
-
-/* ---------- Laborplatz: Knopfleiste der Bühne (Runde Aufräumen) ----------
-   Links die Navigation als eine Leiste (Kurs, Level, Vollbild), rechts Umschalter für Ansicht und Darstellung und der Symbolknopf
-   Beschriftung. Rechts oben bleibt Platz für den Knopf der Bedienspalte (Laborplatz). Alle Ziele 44 px. */
-.sim-labor .sim-labor-leiste { right: 60px; align-items: center; }
-.sim-leiste-nav { display: inline-flex; align-items: center; min-height: 44px; padding: 2px; border-radius: 22px; background: rgba(10, 15, 24, .86); border: 1px solid rgba(255, 255, 255, .22); }
-.sim-leiste-nav .labor-chip { min-height: 40px; border: 0; background: transparent; padding: 0 12px; }
-.sim-leiste-nav .labor-chip + .labor-chip { box-shadow: -1px 0 0 rgba(255, 255, 255, .22); border-radius: 0 20px 20px 0; }
-.sim-leiste-nav a.labor-chip:hover, .sim-leiste-nav button.labor-chip:hover { background: rgba(255, 255, 255, .12); }
-.sim-leiste-nav span.labor-chip { color: #b9c4d2; font-weight: 600; }
-.sim-leiste-nav .labor-vollbild { width: 44px; padding: 0; }
-.sim-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 22px; background: rgba(10, 15, 24, .86); border: 1px solid rgba(255, 255, 255, .22); }
-.sim-seg-knopf {
-  min-height: 38px; padding: 0 12px; border-radius: 19px; border: 0; background: transparent; color: #dfe6ee; font: inherit; font-weight: 650; font-size: .92rem;
-  cursor: pointer; white-space: nowrap; touch-action: manipulation;
-}
-.sim-seg-knopf:hover:not(.an) { background: rgba(255, 255, 255, .12); }
-.sim-seg-knopf.an { background: #f2f6fb; color: #0d1420; }
-.sim-seg-knopf:focus-visible, .sim-rund:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.sim-rund {
-  width: 44px; height: 44px; flex: none; display: inline-grid; place-items: center; padding: 0; border-radius: 50%; cursor: pointer; touch-action: manipulation;
-  border: 1px solid rgba(255, 255, 255, .22); background: rgba(10, 15, 24, .86); color: #dfe6ee;
-}
-.sim-rund.an { background: #f2f6fb; color: #0d1420; border-color: #f2f6fb; }
-.sim-labor .sim-labor-menue { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-.sim-labor .sim-labor-leiste { justify-content: space-between; align-items: flex-start; }
-.sim-leiste-rechts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; min-width: 0; flex: 1 1 0; }
-.sim-leiste-rechts > * { pointer-events: auto; }
-/* kleine Bühne (Handy): Ansicht und Darstellung als Klappliste unter dem Knopf, rechtsbündig untereinander, Umschalter dürfen umbrechen */
-.sim-leiste-rechts { position: relative; }
-.sim-labor .sim-labor-menue {
-  position: absolute; top: calc(100% + 6px); right: 0; z-index: 6; flex-direction: column; align-items: flex-end; gap: 6px;
-  width: max-content; max-width: min(320px, calc(100vw - 32px)); padding: 6px; border-radius: 18px; background: rgba(5, 8, 14, .9);
-}
-.sim-labor .sim-labor-menue .sim-seg { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
-/* Handy: Ansicht und Darstellung als helle Klappkarte mit beschrifteter Liste (wie andere Menüs der App), nicht als dunkler Kasten */
-.sim-labor .sim-labor-menue {
-  position: absolute; top: calc(100% + 8px); right: 0; z-index: 6; display: flex; flex-direction: column; align-items: stretch; gap: 0;
-  width: min(240px, calc(100vw - 32px)); max-width: none; padding: 6px; border-radius: 14px; background: var(--surface); color: var(--ink);
-  border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
-}
-.sim-menue-titel { margin: 6px 10px 2px; font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-.sim-menue-zeile {
-  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: var(--ink);
-  font: inherit; font-weight: 600; text-align: left; cursor: pointer; touch-action: manipulation;
-}
-.sim-menue-zeile:hover { background: var(--surface-2); }
-.sim-menue-zeile:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
-.sim-menue-punkt { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line-strong); }
-.sim-menue-zeile.an .sim-menue-punkt { border-color: var(--accent); box-shadow: inset 0 0 0 4px var(--surface), inset 0 0 0 9px var(--accent); }
-.sim-menue-schalter { margin-top: 6px; border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; }
-.sim-menue-switch { margin-left: auto; width: 40px; height: 24px; border-radius: 12px; background: var(--line-strong); position: relative; flex: none; }
-.sim-menue-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); transition: left .15s; }
-.sim-menue-switch.an { background: var(--accent); }
-.sim-menue-switch.an::after { left: 19px; }
-.sim-labor .sim-labor-menue { max-height: calc(100cqh - 68px); overflow-y: auto; overscroll-behavior: contain; }
-.sim-labor .sim-labor-menue .sim-menue-zeile { min-height: 42px; }
-.sim-labor .sim-labor-menue .sim-menue-titel { margin-top: 4px; }
 
 /* Sonnet-Runde 1: gesperrte Regler kompakt unter „Fest eingestellt“, feste Breite der Wertfelder, Messknopf ohne Breitensprung */
 .rg-fest-gruppe { display: flex; flex-direction: column; gap: 6px; }
@@ -501,7 +409,6 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 .sim-labor .rg-fest-gruppe .rg-zeile.gesperrt .rg-knopf, .sim-labor .rg-fest-gruppe .rg-zeile.gesperrt .rg-schieber { display: none; }
 .sim-labor .rg-fest-gruppe .rg-zeile.gesperrt .rg-wert { min-width: 0; border-color: transparent; background: transparent; padding: 0; }
 .sim-labor .rg-wert { min-width: 6.5rem; }
-.sim-labor .sim-labor-messen .mt-uebernehmen { width: auto; }
 .sim-labor .sim-tabelle .mt-loeschspalte { width: 4rem; }
 .sim-labor .rg-fest-gruppe .rg-zeile.gesperrt .rg-wert { flex-wrap: nowrap; white-space: nowrap; }
 /* Sonnet-Runde 2: „Fest eingestellt“ wirklich kompakt: Wert ganz lesbar, bei Auswahlgruppen nur die gewählte Option */
@@ -511,8 +418,6 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 .sim-labor .rg-fest-gruppe .rg-zeile.gesperrt.wahl .rg-option:not(.gewaehlt) { display: none; }
 .sim-labor .rg-fest-gruppe .rg-zeile.gesperrt.wahl .rg-option.gewaehlt { min-height: 32px; padding: 0 10px; }
 .sim-labor .rg-fest-gruppe .rg-zeile.gesperrt .rg-kopf { min-height: 0; }
-.sim-labor .sim-labor-menue { flex-wrap: nowrap; }
-.sim-leiste-nav .labor-vorschau, .labor-nav .labor-vorschau { color: #ffd23f; }
 
 /* Ablesen statt Übernehmen: Eingabefeld in der Tabellenzeile, Rückmeldung an der Zeile */
 .mt-ablese { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -550,8 +455,6 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 
 /* ---------- Laborplatz auf dem iPad: Bühnenknöpfe, kompakte Regler ---------- */
 /* Unten auf der Bühne wie bei einem Videoplayer: Messknopf (falls es einen gibt) über der Zeitsteuerung, zwischen „Zurück zur Ansicht“ (links) und den Kameraknöpfen (rechts) */
-.sim-labor .sim-buehne-unten { position: absolute; left: 60px; right: 108px; bottom: 8px; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
-.sim-labor .sim-buehne-unten .sim-labor-messen { position: static; left: auto; right: auto; bottom: auto; width: 100%; }
 .sim-slot-steuerung { display: flex; justify-content: center; max-width: 100%; pointer-events: none; }
 .sim-slot-steuerung:empty, .sim-slot-werte:empty { display: none; }
 .sim-slot-steuerung > * { pointer-events: auto; }
@@ -570,11 +473,9 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
   .sim-slot-steuerung .zs-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .sim-slot-steuerung .sp-knopf { padding: 0; width: 44px; }
 }
-@container buehne (max-height: 330px) { .sim-labor .sim-buehne-unten { right: 8px; } }
 /* Touch-Geräte: Drehen und Zoomen gehen mit den Fingern, die Pfeil- und Zoomknöpfe entfallen („Zurück zur Ansicht“ bleibt) */
 @media (pointer: coarse), (hover: none) {
   .sim-labor .sim-buehne-rahmen > .sim-kamera { display: none; }
-  .sim-labor .sim-buehne-unten { right: 60px; }
 }
 
 /* Regler kompakt: eine Zeile je Regler (Name, Minus, Schieber, Plus, Wert), etwa 48 px hoch, Ziele mindestens 40 px; in schmaler Spalte steht der Name darüber (unten) */
@@ -605,8 +506,6 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 .sim-labor .rg-fest-gruppe .rg-zeile.gesperrt .rg-wert { color: var(--ink); min-height: 0; }
 .sim-labor .rg-fest-gruppe .rg-zeile.gesperrt.wahl .rg-option.gewaehlt { background: transparent; border: 0; color: var(--ink); min-height: 0; padding: 0; }
 /* Hochformat: Die Einstellungen sind das untere Band und immer offen (keine Kopfzeile), der Erklärtext darunter */
-.labor[data-form="hoch"] .akk-vorn > .akk-kopf { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.labor[data-form="hoch"] .akk-vorn .akk-inhalt { padding-top: 10px; }
 .labor[data-vorn] .sim-regler { order: 1; }
 .labor[data-vorn] .sim-status { order: 2; }
 /* Braucht das Level die Anzeige (Diagramm ablesen), passt das Diagramm in die Höhe der Anzeige statt über sie hinauszuwachsen */
@@ -645,25 +544,16 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 
 /* Steuerung der Zeit auf der Bühne: auf Tablet-Breiten nur Symbole (44 × 44) in einer kleinen Gruppe unten rechts, damit sie die Beschriftungen der Bühne nicht überdeckt */
 @container buehne (max-width: 880px) {
-  .sim-labor .sim-buehne-unten { left: auto; right: 108px; align-items: flex-end; }
-  .sim-labor .sim-buehne-unten .sim-labor-messen { width: auto; }
   .sim-slot-steuerung .zs-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .sim-slot-steuerung .sp-knopf { padding: 0; width: 44px; min-width: 44px; justify-content: center; }
 }
-@media (pointer: coarse), (hover: none) {
-  @container buehne (max-width: 880px) { .sim-labor .sim-buehne-unten { right: 8px; } }
-}
-@container buehne (max-height: 330px) { .sim-labor .sim-buehne-unten { right: 8px; } }
 
 /* Anzeige, die das Level braucht: Das Diagramm füllt die Karte in Breite und Höhe (kein festes Seitenverhältnis). Erklärende Texte unter dem Diagramm entfallen, damit Platz bleibt. */
 .sim-labor[data-anzeige-braucht] .labor-anzeige { display: flex; flex-direction: column; }
-.sim-labor[data-anzeige-braucht] .labor-anzeige > .sim-karten-wahl { flex: none; }
 .sim-labor[data-anzeige-braucht] .labor-anzeige > .sim-panel { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: 10px; }
 .sim-labor[data-anzeige-braucht] .sim-panel > .sp-karte { display: flex; flex-direction: column; min-height: 0; padding: 8px 10px 8px; overflow: hidden; }
 /* Der Name der Karte steht schon im Chip darüber: die Überschrift bleibt nur für Bildschirmleser */
 .sim-labor[data-anzeige-braucht] .sp-karte > h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.sim-labor[data-anzeige-braucht] .labor-anzeige > .labor-anzeige-weg { position: absolute; top: 6px; right: 8px; float: none; margin: 0; }
-.sim-labor[data-anzeige-braucht] .sim-karten-wahl { margin-bottom: 6px; }
 .sim-labor[data-anzeige-braucht] .labor-anzeige { padding: 6px 12px 8px; }
 .sim-labor[data-anzeige-braucht] .sp-karte > .kv { flex: 1 1 0; min-height: 0; }
 .sim-labor[data-anzeige-braucht] .sp-karte > .kv ~ .sp-hinweis { display: none; }
@@ -678,14 +568,6 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 .sim-labor .sp-karte[aria-labelledby] > p { margin: 4px 0; }
 /* Live-Werte, die sonst auf der Bühne stehen (BuehnenPlatz), bleiben im Panel verborgen, wenn die Bühne sie nicht aufnimmt: Das Diagramm braucht die Höhe */
 .sim-labor[data-anzeige-braucht] .sp-karte .sp-kasten[data-werte] { display: none; }
-/* schmale Anzeige (Handy): beide Chips in einer Zeile, damit dem Diagramm die Höhe bleibt; die Bühne lässt sich über die Trennlinie vergrößern */
-@container anzeige (max-width: 560px) {
-  .sim-karten-chip { min-height: 36px; padding: 0 8px; font-size: .76rem; gap: 4px; white-space: nowrap; flex: none; }
-  .sim-karten-zustand { display: none; }
-  .sim-labor[data-anzeige-braucht] .sim-karten-wahl { margin-right: 0; gap: 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .sim-labor[data-anzeige-braucht] .labor-anzeige > .labor-anzeige-weg { display: none; }
-}
-.sim-labor[data-anzeige-braucht] .labor-anzeige-weg { width: 40px; height: 40px; }
 
 /* ---------- Laborplatz iPad Runde 2: Anzeige für alle Kurse ---------- */
 /* ohne Bühne (Anzeige allein) bleibt oben Platz für „‹ Kurs · Level“ */
@@ -752,9 +634,7 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 .sim-labor[data-vorhersage] .sp-karte .sp-hinweis:not([role="status"]),
 .sim-labor[data-vorhersage] .sp-karte .sp-zusatz { display: none !important; }
 /* ohne Karten für die Vorhersage (anzeigen leer) bleibt die Anzeige ganz zu */
-.sim-labor[data-vorhersage][data-anzeige-leer] .labor-anzeige,
-.sim-labor[data-vorhersage][data-anzeige-leer] .labor-anzeige-zu,
-.sim-labor[data-vorhersage][data-anzeige-leer] .labor-haupt > .teiler { display: none; }
+.sim-labor[data-vorhersage][data-anzeige-leer] .labor-anzeige { display: none; }
 /* „Fest eingestellt“ und „Weitere Einstellungen“ kompakt: kleine Chips in einer Reihe (umbrechen erst, wenn nötig), eine Zeile für die weiteren Einstellungen */
 .sim-labor .rg-fest-gruppe { gap: 3px 6px; padding: 4px 8px; font-size: .8rem; align-items: center; border: 0; background: var(--surface-2); border-radius: 10px; }
 .sim-labor .rg-fest-gruppe .rg-fest-titel { font-size: .78rem; margin-right: 2px; flex: none; }
@@ -770,10 +650,6 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 .sim-labor .rg-fehler > summary::before { display: inline-block; margin-right: 6px; }
 .sim-labor .rg-weitere-namen { font-weight: 500; color: var(--muted); }
 /* Messwert übernehmen ohne Bühne: schwebender Knopf unten rechts in der Anzeige (wie auf der Bühne), die Meldung darüber */
-.labor-schwebend .sim-messen { display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 6px; }
-.labor-schwebend .mt-uebernehmen { width: auto; min-height: 52px; padding: 0 22px; white-space: nowrap; font-size: 1.05rem; box-shadow: 0 3px 12px rgba(0, 0, 0, .35); }
-.labor-schwebend .mt-meldung { margin: 0; min-height: 0 !important; padding: 4px 12px; max-width: min(320px, 100%); border-radius: 10px; background: rgba(5, 8, 14, .88); color: #f2f6fb; font-weight: 600; font-size: .9rem; text-align: right; }
-.labor-schwebend .mt-meldung:empty { display: none; }
 .sim-labor[data-anzeige-braucht] .labor-anzeige.allein, .sim-labor .labor-anzeige.allein { padding-bottom: 80px; }
 
 /* ---------- Ablese-Instrumente groß (Zeigerinstrument, Schaltbild): breite Karten legen das Bild links und den Text rechts, schmale untereinander ---------- */
@@ -817,11 +693,11 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 .sim-labor[data-anzeige-braucht] .sim-panel > .sp-karte:has(> canvas.sp-leinwand) > ul.sp-werte { grid-template-columns: minmax(0, 1fr); }
 /* breite Karte: links Schirmbild und Lupe, rechts Knöpfe, Werte und Hinweis */
 @container karte (min-aspect-ratio: 3/2) and (min-width: 560px) {
-  .sim-labor[data-anzeige-braucht] .sim-panel > .sp-karte > canvas.sp-leinwand { grid-area: 1 / 1; margin: 0 0 8px; }
-  .sim-labor[data-anzeige-braucht] .sim-panel > .sp-karte:has(> canvas.sp-leinwand) > figure.sim-lupe { grid-area: 2 / 1 / 4 / 2; width: 100%; }
-  .sim-labor[data-anzeige-braucht] .sim-panel > .sp-karte > canvas.sp-leinwand ~ .sp-knoepfe { grid-area: 1 / 2; margin: 0; }
-  .sim-labor[data-anzeige-braucht] .sim-panel > .sp-karte > canvas.sp-leinwand ~ .sp-werte { grid-area: 2 / 2; margin: 0; }
-  .sim-labor[data-anzeige-braucht] .sim-panel > .sp-karte > canvas.sp-leinwand ~ p { grid-area: 3 / 2; margin: 4px 0 0; }
+  .sim-labor[data-anzeige-braucht] .sim-panel:not(.ifz) > .sp-karte > canvas.sp-leinwand { grid-area: 1 / 1; margin: 0 0 8px; }
+  .sim-labor[data-anzeige-braucht] .sim-panel:not(.ifz) > .sp-karte:has(> canvas.sp-leinwand) > figure.sim-lupe { grid-area: 2 / 1 / 4 / 2; width: 100%; }
+  .sim-labor[data-anzeige-braucht] .sim-panel:not(.ifz) > .sp-karte > canvas.sp-leinwand ~ .sp-knoepfe { grid-area: 1 / 2; margin: 0; }
+  .sim-labor[data-anzeige-braucht] .sim-panel:not(.ifz) > .sp-karte > canvas.sp-leinwand ~ .sp-werte { grid-area: 2 / 2; margin: 0; }
+  .sim-labor[data-anzeige-braucht] .sim-panel:not(.ifz) > .sp-karte > canvas.sp-leinwand ~ p { grid-area: 3 / 2; margin: 4px 0 0; }
 }
 
 /* Handy: Karten mit Instrumenten (Zeigerinstrument, Schirmbild mit Lupe, Schaltbild) haben ihre natürliche Höhe, die Anzeige scrollt; Gerät zuerst, Text darunter, nichts liegt übereinander */
@@ -835,8 +711,6 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
   .sim-labor[data-anzeige-braucht] .sim-panel > .sp-karte > figure.sim-lupe { display: block; width: 100%; margin: 0 0 8px; }
   .sim-labor[data-anzeige-braucht] .sim-panel.s5rc > .sp-karte:has(> svg.sp-svg) { container-type: normal; display: block; overflow: visible; }
   .sim-labor[data-anzeige-braucht] .sim-panel.s5rc > .sp-karte > svg.sp-svg { display: block; width: 100%; height: auto; max-height: 220px; }
-  /* mit Zeigerinstrument: Das Schaltbild entfällt auf dem Handy (der Schalter steht fest), die Zeitknöpfe stehen in einer Reihe, das Gerät kommt sofort ins Bild */
-  .sim-labor[data-anzeige-braucht] .sim-panel.s5rc:has(figure.ct-skala) > .sp-karte > svg.sp-svg { display: none; }
   .sim-labor[data-anzeige-braucht] .sim-panel:has(figure.ct-skala) .zeit-steuerung { flex-wrap: nowrap; }
   .sim-labor[data-anzeige-braucht] .sim-panel:has(figure.ct-skala) .zeit-steuerung .sp-knopf:not(:first-child) { padding: 0; width: 44px; min-width: 44px; justify-content: center; }
   .sim-labor[data-anzeige-braucht] .sim-panel:has(figure.ct-skala) .zeit-steuerung .sp-knopf:not(:first-child) .zs-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -855,15 +729,6 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
   .sim-labor .sim-regler .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-bedienung .rg-wert, .sim-labor .sim-regler .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-bedienung .rg-eingabe { min-width: 4.2rem; grid-column: auto; justify-self: auto; }
 }
 /* Tablet hoch: größere Regler und Tabelle (mit dem Finger am ganzen Gerät) */
-@media (min-width: 700px) {
-  .sim-labor .labor[data-form="hoch"] .sim-regler .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) { min-height: 58px; }
-  .sim-labor .labor[data-form="hoch"] .sim-regler .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-bedienung { grid-template-columns: 48px minmax(0, 1fr) 48px auto; }
-  .sim-labor .labor[data-form="hoch"] .sim-regler .rg-zeile:not(.schalter):not(.wahl):not(.gesperrt) .rg-knopf { width: 48px; height: 48px; }
-  .sim-labor .labor[data-form="hoch"] .sim-regler .rg-zeile .rg-schieber { height: 48px; }
-  .sim-labor .labor[data-form="hoch"] .sim-regler .rg-zahl { font-size: 1.15rem; }
-  .sim-labor .labor[data-form="hoch"] .sim-tabelle { font-size: 1.1rem; }
-  .sim-labor .labor[data-form="hoch"] .sim-tabelle th, .sim-labor .labor[data-form="hoch"] .sim-tabelle td { padding: 9px 8px; }
-}
 
 /* ---------- Anzeige im Hochformat: eine Spalte mit eigenem Scrollen ---------- */
 /* Der Spaltenumbruch (Bild links, Text rechts) passt nur in breite Karten. Hochkant schnitte er eine zweite Spalte ab. */
@@ -873,38 +738,14 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 }
 /* Tablet hoch: Kurven, Zeigerinstrument und Raster behalten eine lesbare Höhe; die Anzeige bekommt mehr Platz, die Bühne gibt ihn ab */
 @media (orientation: portrait) and (min-width: 700px) and (min-height: 900px) {
-  /* cqh: nie höher, als der Hauptbereich neben der Bühne hergibt (sonst liegt die Anzeige unter der Bedienspalte) */
-  .sim-labor .labor[data-form="hoch"] .labor-haupt { container: haupt / size; }
-  .sim-labor[data-anzeige-braucht] .labor[data-form="hoch"] .labor-anzeige:not(.allein):has(.kv.fuellt, figure.ct-skala, figure.in-raster) { min-height: min(440px, 37vh, 60cqh); }
   /* vor dem Festlegen nehmen die Fragen mehr Höhe */
-  .sim-labor[data-vorhersage][data-anzeige-braucht] .labor[data-form="hoch"] .labor-anzeige:not(.allein):has(.kv.fuellt, figure.ct-skala, figure.in-raster) { min-height: min(340px, 28vh, 55cqh); }
   .sim-labor[data-anzeige-braucht] .sim-panel > .sp-karte:has(> .kv.fuellt) { overflow-y: auto; }
   .sim-labor[data-anzeige-braucht] .sp-karte > .kv.fuellt { flex: 1 0 190px; }
   .sim-labor[data-anzeige-braucht] .sp-karte > figure.ct-skala { flex: 1 0 190px; }
 }
-/* ohne schwebenden Knopf braucht die Anzeige allein unten keinen freien Streifen */
-.sim-labor .labor-haupt:not(:has(.labor-schwebend)) > .labor-anzeige.allein.allein { padding-bottom: 8px; }
 
 /* ---------- Antworten in der Bedienspalte: alle erreichbar ---------- */
-/* Auswahlfragen (Vorhersage, Ursache, Begründung) bekommen mehr Höhe als andere Antwortbereiche, solange die Trennlinie nicht gezogen ist */
-.sim-labor .labor[data-form="quer"] .labor-antwort.nach-inhalt:has(.kurs-auswahl) { max-height: 64%; }
-.sim-labor .labor[data-form="hoch"] .labor-antwort.nach-inhalt:has(.kurs-auswahl) { max-height: 52%; }
-.sim-labor .labor[data-form="quer"] .labor-seite:has(.labor-antwort .kurs-auswahl) > .labor-abschnitte { min-height: 150px; }
 /* Hochformat: Aufgabe, Einstellungen und Antwort teilen sich die Höhe. Keiner wird auf 0 gedrückt, lange Teile scrollen innen */
-.sim-labor .labor[data-form="hoch"] .labor-seite > .labor-abschnitte { min-height: min(160px, 34%); }
-@media (max-width: 599px) { .sim-labor .labor[data-form="hoch"] .labor-seite > .labor-abschnitte { min-height: min(130px, 30%); } }
-/* zugeklappt: Titel und Vorhersage stehen immer ganz da; aufgeklappt darf der Aufgabentext innen scrollen */
-.sim-labor .labor[data-form="hoch"] .labor-seite > .labor-kopf { flex: none; display: flex; flex-direction: column; overflow: hidden; }
-.sim-labor .labor[data-form="hoch"] .labor-seite > .labor-kopf.offen { flex: 0 1 auto; min-height: 120px; }
-/* Auswahlfragen unten: die Bedienung bekommt wenigstens die halbe Höhe (Regler und zwei bis drei Antworten zugleich) */
-.sim-labor .labor[data-form="hoch"] .labor-seite:has(> .labor-antwort .kurs-auswahl) { min-height: 52%; }
-.sim-labor .labor[data-form="hoch"] .labor-seite > .labor-kopf > * { flex: none; }
-.sim-labor .labor[data-form="hoch"] .labor-seite > .labor-kopf > .labor-kopf-inhalt { flex: 0 1 auto; min-height: 0; }
-.sim-labor .labor[data-form="hoch"] .labor-seite > .labor-kopf > .labor-kopf-inhalt[hidden] { display: none; }
-.sim-labor .labor[data-form="hoch"] .labor-seite > .labor-antwort { min-height: min(150px, 30%); }
-.sim-labor .labor[data-form="quer"] .labor-seite:has(.labor-antwort .kurs-auswahl) > .labor-kopf:not(.offen) { min-height: 0; }
-.sim-labor .labor-antwort .kurs-auswahl { gap: 6px; }
-.sim-labor .labor-antwort .kurs-auswahl .kurs-option { min-height: 44px; padding-top: 4px; padding-bottom: 4px; font-size: .95rem; line-height: 1.3; }
 /* Vor dem Festlegen steht die Versuchsuhr: ohne Zeitknöpfe */
 .sim-labor[data-vorhersage] .zeit-steuerung { display: none !important; }
 /* Handy: Karten mit Kurven oder Schaltbild haben ihre natürliche Höhe, die Anzeige scrollt (sonst werden die Kurven zu Streifen und Karten liegen übereinander) */
@@ -914,8 +755,6 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
   .sim-labor[data-anzeige-braucht] .sim-panel:not(.s4) > .sp-karte:has(> .kv.fuellt) { display: block; overflow: visible; }
   .sim-labor[data-anzeige-braucht] .sim-panel:not(.s4) > .sp-karte > .kv.fuellt { height: 230px; }
 }
-/* Menü auf der kleinen Bühne: von oben füllen, sonst sind die ersten Einträge beim Scrollen nicht erreichbar */
-.sim-labor .sim-labor-menue.sim-labor-menue { justify-content: flex-start; }
 
 /* Digitalanzeige (ui/DigitalAnzeige.tsx) */
 .sim-digital { margin: 0; padding: 10px 14px; border-radius: 12px; background: #0c1a14; color: #7dffb0; min-width: 0; }
@@ -930,10 +769,3 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 .sim-ton label { display: inline-flex; align-items: center; gap: 8px; font-size: .92rem; font-weight: 600; }
 .sim-ton input { height: 44px; width: 130px; accent-color: var(--accent); touch-action: pan-y; }
 .sim-labor .sim-diagramm { max-width: 520px; margin-inline: auto; }
-
-/* Messtabelle in der Anzeige (quer, die Anzeige zeigt nur Zahlen): Die Zahlenkarten bleiben oben stehen (man liest ja daran ab), Tabelle und Diagramm rollen darunter */
-.sim-labor .labor-anzeige:has(> .sim-anzeige-tabelle) { overflow: auto; }
-.sim-labor .labor-anzeige:has(> .sim-anzeige-tabelle) > .sim-panel.sim-panel { flex: none; grid-template-rows: none; }
-/* nur flache Zahlenkarten bleiben stehen; hohe (mit Knöpfen) rollen mit, sonst bliebe für das Diagramm kein Platz */
-.sim-labor .labor-anzeige:has(> .sim-anzeige-tabelle) > .sim-panel.sim-panel:not(:has(button)) { position: sticky; top: -8px; z-index: 3; background: var(--surface); padding-block: 2px; }
-.sim-anzeige-tabelle { flex: none; margin-top: 8px; }

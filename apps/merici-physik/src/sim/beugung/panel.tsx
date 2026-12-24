@@ -33,7 +33,7 @@ export default function BeugungPanel({ zustand, gesperrt, onAendern }: PanelProp
     <div className="sim-panel" aria-label={abliest ? "Messschieber mit Nonius und Formeln" : "Zahlen zur Beugung"}>
       {abliest && (
         <section className="sp-karte sp-breit nonius-karte" aria-labelledby="sp-nonius">
-          <h3 id="sp-nonius" style={{ margin: "0 0 2px", fontSize: "1rem" }}>Messschieber mit Nonius</h3>
+          <h3 id="sp-nonius" data-kurz="Messschieber" style={{ margin: "0 0 2px", fontSize: "1rem" }}>Messschieber mit Nonius</h3>
           <div className="nonius-block">
             <div className="nonius-lupe">
               <p className="sp-hinweis">Schiebe die Backen auf die Mitte des inneren Rings (grün, wenn sie passen). Lies die Öffnung ab: ganze Millimeter links vom Nullstrich, Zehntel am fluchtenden Nonius-Strich.</p>
@@ -49,7 +49,7 @@ export default function BeugungPanel({ zustand, gesperrt, onAendern }: PanelProp
         <section className="sp-karte" aria-labelledby="sp-zahlen">
           {zeige ? (
             <>
-              <h3 id="sp-zahlen">Zahlen zur Beugung ({ring === 1 ? "innerer" : "äußerer"} Ring)</h3>
+              <h3 id="sp-zahlen" data-kurz="Zahlen">Zahlen zur Beugung ({ring === 1 ? "innerer" : "äußerer"} Ring)</h3>
               <div className="sp-knoepfe" role="group" aria-label="Ring wählen">
                 <button type="button" className={"sp-knopf" + (ring === 1 ? " gewaehlt" : "")} aria-pressed={ring === 1} onClick={() => setRing(1)}>innerer Ring</button>
                 <button type="button" className={"sp-knopf" + (ring === 2 ? " gewaehlt" : "")} aria-pressed={ring === 2} onClick={() => setRing(2)}>äußerer Ring</button>
@@ -64,7 +64,7 @@ export default function BeugungPanel({ zustand, gesperrt, onAendern }: PanelProp
             </>
           ) : (
             <>
-              <h3 id="sp-zahlen">Formeln zur Beugung</h3>
+              <h3 id="sp-zahlen" data-kurz="Zahlen">Formeln zur Beugung</h3>
               <ul className="sp-werte sp-werte-formeln">
                 <li>Wellenlänge:<br /><RichText text={"$\\lambda = \\frac{h}{\\sqrt{2 \\cdot m \\cdot e \\cdot U_{A}}}$"} /></li>
                 <li>Ringdurchmesser bei kleinen Winkeln:<br /><RichText text={"$D \\approx \\frac{2 \\cdot L \\cdot \\lambda}{d}$"} /></li>

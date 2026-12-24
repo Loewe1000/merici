@@ -18,9 +18,9 @@ export const INDUKTION_REGLER: ReglerDef[] = [
   { id: "f", art: "regler", symbol: "f", name: "Drehfrequenz der Spule", kurz: "Drehfrequenz", einheit: "Hz", min: K.fMin, max: K.fMax, schritt: 0.5, stellen: 1, wenn: v(2), gruppe: "haupt" },
   { id: "Ng", art: "wahl", symbol: "N", name: "Windungen der Spule", kurz: "Windungen", optionen: K.windungenGenerator.map((n) => ({ wert: n, name: String(n) })), wenn: v(2), gruppe: "haupt" },
   { id: "an", art: "schalter", name: "Spule", an: "eingeschaltet", aus: "ausgeschaltet", wenn: v(3, 4), gruppe: "haupt" },
-  { id: "ring", art: "wahl", name: "Ring auf dem Eisenkern", optionen: [{ wert: 0, name: "geschlossen" }, { wert: 1, name: "aufgeschnitten" }], wenn: v(3), gruppe: "haupt" },
+  { id: "ring", art: "wahl", name: "Ring auf dem Eisenkern", kurz: "Ring", optionen: [{ wert: 0, name: "geschlossen" }, { wert: 1, name: "aufgeschnitten" }], wenn: v(3), gruppe: "haupt" },
   { id: "n", art: "wahl", symbol: "n", name: "Windungen der Spule", kurz: "Windungen", optionen: K.windungenSpule.map((n) => ({ wert: n, name: String(n) })), wenn: v(4), gruppe: "haupt" },
-  { id: "kern", art: "schalter", name: "Eisenkern in der Spule", an: "drin", aus: "draußen", wenn: v(4), gruppe: "haupt" },
+  { id: "kern", art: "schalter", name: "Eisenkern in der Spule", kurz: "Eisenkern", an: "drin", aus: "draußen", wenn: v(4), gruppe: "haupt" },
   { id: "Rv", art: "regler", symbol: "R", name: "Widerstand im Kreis", kurz: "Widerstand", einheit: "Ω", min: K.rMin, max: K.rMax, schritt: 5, stellen: 0, wenn: v(4), gruppe: "haupt" },
   { id: "U0", art: "regler", symbol: "U_0", name: "Spannung der Quelle", kurz: "Quellenspannung", einheit: "V", min: K.uMin, max: K.uMax, schritt: 1, stellen: 0, wenn: v(3, 4), gruppe: "haupt" },
   // Wie |U_ind| in die Tabelle kommt: Das Level legt es fest und sperrt es. Der Regler erscheint nur dort, wo das Kind abliest (Wert 1 oder 2).

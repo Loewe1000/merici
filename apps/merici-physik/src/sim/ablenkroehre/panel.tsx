@@ -106,7 +106,7 @@ export default function AblenkPanel({ zustand }: PanelProps) {
       </section>
       {z.ablesen > 0 && (
         <section className="sp-karte" aria-labelledby="abl-lupe">
-          <h3 id="abl-lupe">Lupe an der Messstelle x = {de(z.xm)} cm</h3>
+          <h3 id="abl-lupe" data-kurz="Lupe">Lupe an der Messstelle x = {de(z.xm)} cm</h3>
           {m.ok ? <Lupe yCm={m.y * 100} hilfslinie={z.ablesen === 1} /> : <p className="sp-hinweis" role="status">{m.grund}</p>}
           {m.ok && <p className="sp-hinweis">Skala in cm, kleine Teilstriche im Abstand 1 mm</p>}
         </section>

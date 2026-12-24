@@ -71,7 +71,7 @@ function SimBild({ simId, levelId }: { simId: string; levelId?: string }) {
   const schema = new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("modus") === "schema" || !!level?.setup.schema;
   return (
     <main className="sim-seite-dev sim-bild">
-      <SimPlayer simId={simId} start={start} modus={schema ? "schema" : "real"} tabelle={false} labor={{}} />
+      <SimPlayer simId={simId} start={start} modus={schema ? "schema" : "real"} tabelle={false} labor={{ titel: "" }} />
     </main>
   );
 }
@@ -117,9 +117,11 @@ function SimSeiteInnen({ simId }: { simId: string }) {
         onTabelle={(t) => { zeilen.current = t.zeilen.length; }}
         onZustand={(zz) => { if (basis.current === null) basis.current = JSON.stringify(zz); setZ(zz); }}
         labor={{
-          navigation: <><a className="labor-chip" href="#/dev">‹ Entwickler</a><span className="labor-chip">{def.titel}</span></>,
-          aufgabe: { titel: `Aufgaben (${eintrag.level.length})`, inhalt: <><h1 className="sim-dev-titel">{def.titel}</h1>{aufgaben}</> },
-          weitere: [{ id: "entwickler", titel: "Entwickler", inhalt: <>{eintrag.level.map((l) => <EntwicklerDaten key={l.id} level={l} simId={simId} />)}</> }],
+          frei: true,
+          titel: def.titel,
+          zurueck: { href: "#/dev", text: "Entwickler" },
+          fuss: (a) => a.tabelle && <button type="button" className="kr-haupt mt-uebernehmen" onClick={a.messen}>Messwert übernehmen</button>,
+          inhalt: () => <><h2>Aufgaben ({eintrag.level.length})</h2>{aufgaben}<details><summary>Entwickler</summary>{eintrag.level.map((l) => <EntwicklerDaten key={l.id} level={l} simId={simId} />)}</details></>,
         }}
       />
     </main>

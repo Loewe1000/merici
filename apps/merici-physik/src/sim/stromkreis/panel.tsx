@@ -1,12 +1,11 @@
-// Bauleiste auf der Bühne (Bauteile, Schalter der Ansichten) und Schaltplan darunter. Bauteil einsetzen: auf den Platz ziehen oder erst das Bauteil,
+// Bauleiste unter dem Bild und Schaltplan. Bauteil einsetzen: auf den Platz ziehen oder erst das Bauteil,
 // dann den Platz antippen. Der Schaltplan zeigt immer dieselbe Schaltung, in den Modellansichten mit den Farben des Modells.
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { Schaltzeichen } from "../../ui/content/schaltzeichen";
 import { BuehnenPlatz } from "../ui/buehnenSlot";
 import type { PanelProps } from "../ui/panelTyp";
 import { bruecke, type Ziel } from "./bruecke";
-import { MODELLE } from "./def";
-import { DRAHT, GAS, HOEHE, LAMPE, LEER, PLAETZE, REAL, WIDERSTAND, helligkeit, loese, modellErlaubt, normalisiere, stufe, teilAuf, type Knoten, type PlatzNr, type StromZustand, type Teil } from "./physik";
+import { DRAHT, GAS, HOEHE, LAMPE, LEER, PLAETZE, REAL, WIDERSTAND, helligkeit, loese, normalisiere, stufe, teilAuf, type Knoten, type PlatzNr, type StromZustand, type Teil } from "./physik";
 import "./stromkreis.css";
 
 const LEISTE: { teil: Teil; name: string }[] = [{ teil: LAMPE, name: "Lampe" }, { teil: WIDERSTAND, name: "Widerstand" }, { teil: DRAHT, name: "Draht" }, { teil: LEER, name: "Leeren" }];
@@ -23,7 +22,8 @@ export default function StromkreisPanel({ zustand, gesperrt, onAendern }: PanelP
   const [hinweis, setHinweis] = useState("");
   const start = useRef<{ x: number; y: number; teil: Teil; zieht: boolean } | null>(null);
   const frei = (p: PlatzNr) => !gesperrt.includes(`platz${p}`);
-  const kannBauen = PLAETZE.some(frei);
+  /** Einen einzelnen freien Platz belegt der normale Regler; die Bauleiste lohnt sich erst bei mehreren */
+  const kannBauen = PLAETZE.filter(frei).length > 1;
   const uhr = useRef(0);
   const sage = (t: string) => { window.clearTimeout(uhr.current); setHinweis(t); uhr.current = window.setTimeout(() => setHinweis(""), 3500); };
   useEffect(() => () => window.clearTimeout(uhr.current), []);
@@ -68,13 +68,11 @@ export default function StromkreisPanel({ zustand, gesperrt, onAendern }: PanelP
   };
   const gezogen = useRef(false);
 
-  const modelle = MODELLE.filter((m) => modellErlaubt(z, m.wert));
   return (
     <div className="sim-panel">
       <BuehnenPlatz ort="steuerung">
-        <div className="sk-leiste">
+        {kannBauen && <div className="sk-leiste">
           <p className="sk-hinweis" role="status">{hinweis || (wahl !== null ? (wahl === LEER ? "Tippe auf den Platz, den du leeren willst." : "Tippe jetzt auf einen Platz.") : "")}</p>
-          {kannBauen && (
             <div className="sk-teile" role="group" aria-label="Bauteile">
               {LEISTE.map(({ teil, name }) => (
                 <button key={teil} type="button" className={"sk-teil" + (wahl === teil ? " an" : "")} aria-pressed={wahl === teil}
@@ -84,13 +82,7 @@ export default function StromkreisPanel({ zustand, gesperrt, onAendern }: PanelP
                 </button>
               ))}
             </div>
-          )}
-          {modelle.length > 1 && (
-            <div className="sk-modelle" role="group" aria-label="Ansicht des Stromkreises">
-              {modelle.map((m) => <button key={m.wert} type="button" disabled={gesperrt.includes("modell")} className={z.modell === m.wert ? "an" : ""} aria-pressed={z.modell === m.wert} onClick={() => onAendern("modell", m.wert)}>{m.name}</button>)}
-            </div>
-          )}
-        </div>
+        </div>}
       </BuehnenPlatz>
       {zug && <div className="sk-zug" style={{ left: zug.x, top: zug.y }}><TeilBild teil={zug.teil} /></div>}
       <section className="sp-karte" aria-labelledby="sk-plan">

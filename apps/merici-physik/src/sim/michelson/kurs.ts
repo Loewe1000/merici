@@ -11,6 +11,12 @@ const L_VERSCHIEBEN: KursLevel = {
   lernziel: "Du beobachtest, dass die Mitte abwechselnd hell und dunkel wird, wenn ein Spiegel verschoben wird (gA).",
   anknuepfung: "Ein Tausendstel Millimeter siehst du mit keinem Lineal. Vielleicht kann Licht so kleine Schritte sichtbar machen.",
   aufgabe: "Ein Laserstrahl wird geteilt, läuft zu zwei Spiegeln und trifft sich auf dem Schirm wieder. Dort siehst du Ringe. Sag voraus, was in der Mitte passiert, wenn Spiegel 2 langsam wandert. Lass dann den Motor die Schraube drehen und begründe.",
+  ablauf: {
+    vermuten: "Ein Laserstrahl wird geteilt, läuft zu zwei Spiegeln und trifft sich auf dem Schirm wieder. Dort siehst du Ringe. Spiegel 2 wandert gleich langsam.",
+    tun: [
+      { titel: "Drehen", text: "Tippe „Schraube langsam drehen“ und lass sie mindestens $10\\,\\mathsf{µm}$ laufen. Beobachte die Mitte des Schirms.", regler: ["x"], bild: "mi-schirm" },
+    ],
+  },
   setup: { start: { versuch: 0, laser: 1, x: 0 }, gesperrt: [...FEST], schema: false, werkzeuge: [] },
   anzeigen: ["mi-schirm"],
   ziel: {
@@ -117,6 +123,12 @@ const L_MIKROWELLE: KursLevel = {
   lernziel: "Du bestimmst die Wellenlänge von Mikrowellen aus den Stellen mehrerer Maxima (gA).",
   anknuepfung: "Zwischen zwei Maxima liegt eine halbe Wellenlänge Spiegelweg. Bei Mikrowellen sind das Zentimeter, die kannst du sehen.",
   aufgabe: "Jetzt läuft eine Mikrowelle. Ein Maximum ist dort, wo der Empfänger am meisten anzeigt. Bestimme die Wellenlänge: Schiebe Platte 2 von Maximum zu Maximum, zähle mit und lies ihre Stelle am Maßband ab. Werte mindestens vier Maxima aus.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Schiebe Platte 2 von Maximum zu Maximum (Empfänger zeigt am meisten). Je „Zählen: +1“, „Messwert übernehmen“, Stelle ablesen. Mindestens vier.", regler: ["s"], bild: "mi-empf" },
+    ],
+    auswerten: "Bestimme aus deinen Werten im Diagramm die Wellenlänge der Mikrowelle. Gib sie in $\\mathsf{cm}$ ein.",
+  },
   setup: { start: { versuch: 1, s: 0, ablesen: 1 }, gesperrt: ["versuch", "laser", "ablesen", "lauf"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["s-N"], ergebnisVerbergen: true },
   anzeigen: ["mi-empf"],
   ziel: { typ: "ergebnis", groesse: "λ", wert: 0.032, relTol: 0.05, einheit: "m", anzeige: { einheit: "cm", faktor: 100 }, auswertung: "s-N", mindest: 4, fehlwerte: [
@@ -165,6 +177,11 @@ const L_ZEHN: KursLevel = {
   lernziel: "Du berechnest, wie weit die Schraube gedreht werden muss, damit zehn Maxima durchlaufen (gA).",
   anknuepfung: "Jetzt kannst du rechnen, was der Versuch zeigen muss, bevor du drehst.",
   aufgabe: "Der rote Laser hat $\\lambda = 633\\,\\mathsf{nm}$. Die Mitte ist am Start hell. Stelle die Schraube so, dass genau zehn neue Maxima durchgelaufen sind und die Mitte wieder hell ist. Rechne zuerst, dann dreh.",
+  ablauf: {
+    tun: [
+      { titel: "Drehen", text: "Die Mitte ist hell, $\\lambda = 633\\,\\mathsf{nm}$. Rechne zuerst. Stelle die Schraube so, dass genau zehn neue Maxima durchlaufen und die Mitte wieder hell ist.", regler: ["x"], bild: "mi-schirm" },
+    ],
+  },
   setup: { start: { versuch: 0, laser: 1, x: 0 }, gesperrt: [...FEST], schema: false, werkzeuge: [] },
   anzeigen: ["mi-schirm"],
   ziel: { typ: "zustand", bedingungen: [
@@ -195,6 +212,12 @@ const L_MESSEN: KursLevel = {
   lernziel: "Du bestimmst die Wellenlänge eines Lasers durch Zählen der Maxima an der Mikrometerschraube (eA).",
   anknuepfung: "Bei Mikrowellen hast du $\\lambda$ am Maßband bestimmt. Bei Licht geht das mit gezählten Maxima und der Schraube.",
   aufgabe: "Im Aufbau steckt ein grüner **Laser X**. Bestimme seine Wellenlänge aus mindestens vier Messwerten: Zähle die Maxima und lies die Schraube ab. Denke an den Hebel 1 : 10.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "„Schraube langsam drehen“, mit „Zählen: +1“ zählen. Bei heller Mitte anhalten, „Messwert übernehmen“, Schraube in $\\mathsf{mm}$ ablesen. Mindestens vier.", regler: ["x"], bild: "mi-schirm" },
+    ],
+    auswerten: "Bestimme die Wellenlänge von Laser X in $\\mathsf{nm}$. Der Hebel an der Schraube hat die Übersetzung 1 : 10.",
+  },
   messplan: [
     {
       frage: "Wann hältst du den Motor an und liest ab?",
@@ -246,6 +269,12 @@ const L_STAB: KursLevel = {
   lernziel: "Du misst mit selbst gezählten Maxima eine unbekannte Längenänderung (gA).",
   anknuepfung: "Du hast aus der Zahl der Maxima den Spiegelweg berechnet. Jetzt misst du so eine Länge, die niemand kennt: Die Wellenlänge ist der Maßstab.",
   aufgabe: "Spiegel 2 sitzt am Ende eines Metallstabs. Um wie viel wird der Stab bis zur Endtemperatur länger? Sie liegt $3{,}00\\,\\mathsf{K}$ über dem Start. Zähle die Maxima des roten Lasers mit $\\lambda = 633\\,\\mathsf{nm}$, miss bei mindestens vier Temperaturen, werte aus und gib die Längenänderung an.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "„Heizung an“, Maxima mit „Zählen: +1“ zählen. Bei heller Mitte „Heizung aus“, „Messwert übernehmen“, Erwärmung ablesen. Mindestens vier Temperaturen.", regler: [], bild: "mi-schirm" },
+    ],
+    auswerten: "Um wie viele $\\mathsf{µm}$ wird der Stab bis $3{,}00\\,\\mathsf{K}$ über dem Start länger? Der rote Laser hat $\\lambda = 633\\,\\mathsf{nm}$.",
+  },
   messplan: [
     {
       frage: "Wann schaltest du die Heizung aus und liest ab?",
@@ -342,6 +371,12 @@ const L_LUFT: KursLevel = {
   lernziel: "Du bestimmst aus Maxima und Druck die Brechzahl von Luft (eA).",
   anknuepfung: "Die Brechzahl von Luft ist kaum größer als 1. Ob das Interferometer den Unterschied merkt?",
   aufgabe: "In Arm 1 steht eine $5{,}0\\,\\mathsf{cm}$ lange Küvette, der Laser hat $633\\,\\mathsf{nm}$. Pumpe die Luft ab, zähle die Maxima und miss bei mindestens vier Drücken. Wie groß ist $n - 1$ bei $1013\\,\\mathsf{hPa}$?",
+  ablauf: {
+    tun: [
+      { titel: "Abpumpen", text: "Tippe „Langsam abpumpen“ und zähle mit „Zählen: +1“. Miss bei mindestens vier Drücken: „Messwert übernehmen“, $\\Delta p$ ablesen.", regler: ["p"], bild: "mi-schirm" },
+    ],
+    auswerten: "Bestimme $n - 1$ der Luft bei $1013\\,\\mathsf{hPa}$. Die Küvette ist $5{,}0\\,\\mathsf{cm}$ lang, der Laser hat $633\\,\\mathsf{nm}$.",
+  },
   setup: { start: { versuch: 2, laser: 1, p: 1013 }, gesperrt: [...FEST], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["N-p"], ergebnisVerbergen: true },
   anzeigen: ["mi-schirm"],
   ziel: { typ: "ergebnis", groesse: "n − 1", wert: 2.72e-4, relTol: 0.06, einheit: "", auswertung: "N-p", mindest: 4 },

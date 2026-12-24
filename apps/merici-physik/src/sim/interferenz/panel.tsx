@@ -236,7 +236,7 @@ export default function InterferenzPanel({ zustand, gesperrt, onAendern }: Panel
 
       <div className="sp-spalte">
         <section className="sp-karte" aria-labelledby="sp-zeiger">
-          <h3 id="sp-zeiger">Zeigerkette am Messpunkt</h3>
+          <h3 id="sp-zeiger" data-kurz="Zeigerkette">Zeigerkette am Messpunkt</h3>
           <ZeigerBild N={A.struktur.N} kette={kette} einzel={einzel} />
           <p className="sp-zusatz"><RichText text={`Jeder Pfeil ist die Teilwelle ${einzel ? "eines schmalen Streifens im Spalt" : "eines Spalts"}. Die Summe ist rot und darunter gezeichnet. Das Quadrat ihrer Länge ist $\\frac{I}{I_{0}} = ${de(kette.betrag2, 3).replace(",", "{,}")}$.`} /></p>
           {einzel && <p className="sp-zusatz"><RichText text={intensitaetAm(z) < 0.003 ? "Hier ist die Kette zu einem geschlossenen Ring gebogen: Die Summe ist null, es ist dunkel." : "Je weiter du dich von der Mitte entfernst, desto stärker biegt sich die Kette zu einem Kreisbogen. Im Minimum schließt sie sich zu einem Ring."} /></p>}
@@ -244,7 +244,7 @@ export default function InterferenzPanel({ zustand, gesperrt, onAendern }: Panel
         </section>
 
         {z.scheibe !== 1 && <section className="sp-karte" aria-labelledby="sp-drauf">
-          <h3 id="sp-drauf">Draufsicht: Gangunterschied</h3>
+          <h3 id="sp-drauf" data-kurz="Draufsicht">Draufsicht: Gangunterschied</h3>
           <DraufsichtBild alphaGrad={alphaGrad} einzel={einzel} />
           {!einzel && (
             <p className="sp-zusatz"><RichText text={lamBekannt && !A.weiss && !ab

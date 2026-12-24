@@ -1,4 +1,2 @@
-/* Auswertungs-Diagramm unter den Zahlenkarten (quer): breit genug, um Werte an der Kurve abzulesen (sonst schrumpft es auf seinen Inhalt), und ganz sichtbar */
-.sim-labor[data-sim="radioaktivitaet"] .sim-anzeige-tabelle .sim-diagramm { width: 100%; max-width: 460px; }
 /* Spektrum und Zerfallsreihe nebeneinander: untereinander bliebe dem Diagramm keine Höhe */
 .sim-panel.s20.reihe { grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); }

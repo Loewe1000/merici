@@ -24,7 +24,10 @@ const L_GETRENNT: KursLevel = {
   sim: "kondensator",
   anknuepfung: "Bisher hing die Quelle immer an den Platten. Was passiert, wenn du sie abklemmst und dann an den Platten ziehst?",
   lernziel: "Du erkennst, dass bei getrennter Quelle die Ladung gleich bleibt und die Spannung mit dem Plattenabstand wächst (gA).",
-  aufgabe: "Die Platten wurden mit $100\\,\\mathsf{V}$ geladen und dann von der Quelle getrennt. Bringe die Spannung auf $200\\,\\mathsf{V}$. Rechne zuerst aus, welchen Abstand du brauchst, und stelle ihn dann ein. Beobachte im Schema die Ladungen und Feldlinien.",
+  aufgabe: "Die Platten wurden mit $100\\,\\mathsf{V}$ geladen und dann von der Quelle getrennt. Bringe die Spannung auf $200\\,\\mathsf{V}$. Rechne zuerst aus, welchen Abstand du brauchst, und stelle ihn dann ein. Beobachte am Versuch die Ladungen und Feldlinien.",
+  ablauf: {
+    tun: [{ titel: "Einstellen", text: "Die Platten wurden mit $100\\,\\mathsf{V}$ geladen und getrennt. Rechne aus, bei welchem Abstand $200\\,\\mathsf{V}$ anliegen, und stelle ihn ein.", regler: ["d"], bild: "buehne" }],
+  },
   setup: { start: { ...GETRENNT, d: 4e-3, energie: false }, gesperrt: ["Uq", "A", "eps", "einschub", "getrennt"], schema: true, ansicht: "messblick", werkzeuge: ["schema"] },
   anzeigen: ["kd-zahlen"],
   ziel: {
@@ -65,6 +68,10 @@ const L_EPSR: KursLevel = {
   anknuepfung: "Ein Dielektrikum vergrößert die Kapazität um den Faktor $\\varepsilon_{r}$. Damit kannst du einen unbekannten Stoff untersuchen.",
   lernziel: "Du bestimmst die Dielektrizitätszahl eines unbekannten Materials aus der Steigung der Geraden $C$ gegen $\\frac{1}{d}$ (eA).",
   aufgabe: "Zwischen den Platten liegt ein Stapel dünner Folien aus dem unbekannten Material X. Mit dem Abstand änderst du auch die Zahl der Folien. Bestimme die Dielektrizitätszahl $\\varepsilon_{r}$ mit dem Messverstärker für die Ladung. Nimm mindestens fünf Messwerte nach deinem Messplan.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Zwischen den Platten liegt Material X. Miss mindestens fünf Werte nach deinem Messplan. Lies $Q$ am Messverstärker ab und trag es in nC ein.", regler: ["Uq", "d", "A"], bild: "kd-geraet" }],
+    auswerten: "Bestimme aus der Geraden $C$ gegen $\\frac{1}{d}$ die Dielektrizitätszahl $\\varepsilon_{r}$ von Material X. Sie hat keine Einheit.",
+  },
   setup: { start: { ...BASIS, eps: MATERIAL_X, ablesen: 2 }, gesperrt: ["eps", "einschub", "getrennt", "probe", "ablesen"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["C-1/d"] },
   anzeigen: ["kd-geraet"],
   ziel: { typ: "ergebnis", groesse: "ε_r", wert: MATERIAL_X, relTol: 0.05, einheit: "", auswertung: "C-1/d", mindest: 5 },
@@ -104,6 +111,10 @@ const L_FELDKONSTANTE: KursLevel = {
   messauftrag: true,
   lernziel: "Du planst eine Messreihe zur Kapazität und bestimmst aus der Steigung von $C$ gegen $\\frac{1}{d}$ die elektrische Feldkonstante (gA).",
   aufgabe: "Du hast gesehen: $C$ wächst mit $A$ und sinkt mit $d$. Zusammen gilt $C = \\varepsilon_{0} \\cdot \\frac{A}{d}$. $\\varepsilon_{0}$ heißt elektrische Feldkonstante. Bestimme sie aus deinen Messwerten in $\\mathsf{\\frac{pF}{m}}$. Nimm mindestens fünf Messwerte nach deinem Messplan.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Miss mindestens fünf Werte nach deinem Messplan. Lies $Q$ am Messverstärker ab und trag es in nC ein.", regler: ["Uq", "d", "A"], bild: "kd-geraet" }],
+    auswerten: "Es gilt $C = \\varepsilon_{0} \\cdot \\frac{A}{d}$. Bestimme $\\varepsilon_{0}$ aus der Steigung von $C$ gegen $\\frac{1}{d}$ und gib den Wert in $\\mathsf{\\frac{pF}{m}}$ an.",
+  },
   setup: { start: { ...BASIS, ablesen: 2 }, gesperrt: ["eps", "einschub", "getrennt", "probe", "ablesen"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["C-1/d-luft"], ergebnisVerbergen: true },
   anzeigen: ["kd-geraet"],
   ziel: { typ: "ergebnis", groesse: "ε_0", wert: EPS0, relTol: 0.05, einheit: "F/m", anzeige: { einheit: "pF/m", faktor: 1e12 }, auswertung: "C-1/d-luft", mindest: 5 },
@@ -135,6 +146,10 @@ const L_VORHERSAGE_ABSTAND: KursLevel = {
   anknuepfung: "Die Spannung ändert die Kapazität nicht. Dann muss es am Aufbau der Platten liegen.",
   lernziel: "Du sagst voraus, wie die Kapazität vom Plattenabstand abhängt, und prüfst es am Versuch (gA).",
   aufgabe: "Die Platten stehen $5{,}0\\,\\mathsf{mm}$ auseinander, die Quelle bleibt angeschlossen. Du halbierst den Abstand. Entscheide zuerst, was mit der Kapazität $C$ geschieht. Probiere es dann aus und begründe.",
+  ablauf: {
+    vermuten: "Die Platten stehen $5{,}0\\,\\mathsf{mm}$ auseinander, die Quelle bleibt angeschlossen. Du halbierst gleich den Abstand.",
+    tun: [{ titel: "Zusammenschieben", text: "Stelle den Plattenabstand auf $2{,}5\\,\\mathsf{mm}$. Beobachte, was sich ändert.", regler: ["d"], bild: "buehne" }],
+  },
   setup: { start: { ...BASIS }, gesperrt: ["Uq", "A", "eps", "einschub", "getrennt", "probe"], schema: false, werkzeuge: [] },
   anzeigen: ["kd-zahlen"],
   ziel: {
@@ -183,6 +198,10 @@ const L_VORHERSAGE_DIELEKTRIKUM: KursLevel = {
   anknuepfung: "Bisher war Luft zwischen den Platten. Was ändert ein Stoff, der keinen Strom leitet?",
   lernziel: "Du sagst voraus, wie ein Dielektrikum bei angeschlossener Quelle die Kapazität und die Ladung verändert (eA).",
   aufgabe: "Die Quelle bleibt angeschlossen und hält $200\\,\\mathsf{V}$. Du schiebst eine Glasplatte ($\\varepsilon_{r} = 6{,}0$) ganz zwischen die Platten. Entscheide zuerst, was mit der Ladung $Q$ auf den Platten geschieht. Probiere es dann aus und begründe.",
+  ablauf: {
+    vermuten: "Die Quelle bleibt angeschlossen und hält $200\\,\\mathsf{V}$. Du schiebst gleich eine Glasplatte ($\\varepsilon_{r} = 6{,}0$) ganz zwischen die Platten.",
+    tun: [{ titel: "Glas einschieben", text: "Wähle als Dielektrikum Glas und schiebe es ganz ein ($100\\,\\%$). Beobachte die Ladung $Q$.", regler: ["eps", "einschub"], bild: "buehne" }],
+  },
   setup: { start: { ...BASIS }, gesperrt: ["Uq", "A", "d", "getrennt", "probe"], schema: false, werkzeuge: [] },
   anzeigen: ["kd-zahlen"],
   ziel: {
@@ -235,6 +254,12 @@ const L_FLAECHE: KursLevel = {
   anknuepfung: "Der Abstand wirkt auf die Kapazität. Außer ihm kannst du auch die Fläche der Platten ändern.",
   lernziel: "Du erkennst, dass $C$ proportional zur Plattenfläche $A$ ist, und stellst die Kapazität damit gezielt ein (gA).",
   aufgabe: "Die Platten haben $250\\,\\mathsf{cm}^{2}$, der Abstand bleibt $5{,}0\\,\\mathsf{mm}$. Stelle zuerst $500\\,\\mathsf{cm}^{2}$ ein und vergleiche $C$ mit dem Startwert. Bringe dann $C$ auf etwa $63\\,\\mathsf{pF}$. Rechne die nötige Fläche vorher aus.",
+  ablauf: {
+    tun: [
+      { titel: "Vergleichen", text: "Merke dir $C$ bei $250\\,\\mathsf{cm}^{2}$. Stelle dann $500\\,\\mathsf{cm}^{2}$ ein und vergleiche.", regler: ["A"], bild: "buehne" },
+      { titel: "Einstellen", text: "Rechne aus, welche Fläche $C = 63\\,\\mathsf{pF}$ ergibt, und stelle sie ein.", regler: ["A"], bild: "buehne" },
+    ],
+  },
   setup: { start: { ...BASIS }, gesperrt: ["Uq", "d", "eps", "einschub", "getrennt", "probe"], schema: false, werkzeuge: [] },
   anzeigen: ["kd-zahlen"],
   ziel: {
@@ -268,6 +293,10 @@ const L_VORHERSAGE_GETRENNT: KursLevel = {
   anknuepfung: "Bei angeschlossener Quelle floss durch das Glas mehr Ladung auf die Platten. Und wenn keine nachfließen kann?",
   lernziel: "Du sagst voraus, wie ein Dielektrikum die Spannung bei getrennter Quelle verändert, und begründest es mit gleichbleibender Ladung (eA).",
   aufgabe: "Die Platten wurden mit $100\\,\\mathsf{V}$ geladen und dann von der Quelle getrennt. Du schiebst eine Glasplatte ($\\varepsilon_{r} = 6{,}0$) ganz zwischen die Platten. Entscheide zuerst, was mit der Spannung $U$ zwischen den Platten geschieht. Probiere es dann aus und begründe.",
+  ablauf: {
+    vermuten: "Die Platten wurden mit $100\\,\\mathsf{V}$ geladen und von der Quelle getrennt. Du schiebst gleich eine Glasplatte ($\\varepsilon_{r} = 6{,}0$) ganz dazwischen.",
+    tun: [{ titel: "Glas einschieben", text: "Wähle als Dielektrikum Glas und schiebe es ganz ein ($100\\,\\%$). Beobachte die Spannung $U$.", regler: ["eps", "einschub"], bild: "buehne" }],
+  },
   setup: { start: { ...GETRENNT }, gesperrt: ["Uq", "A", "d", "getrennt", "probe"], schema: false, werkzeuge: [] },
   anzeigen: ["kd-zahlen"],
   ziel: {
@@ -317,6 +346,9 @@ const L_PROBELADUNG: KursLevel = {
   anknuepfung: "Du weißt jetzt: Die Feldstärke ist Spannung durch Abstand. Damit kannst du einen Ausschlag gezielt herstellen.",
   lernziel: "Du stellst den Ausschlag der Probeladung über die Feldstärke $E = \\frac{U}{d}$ gezielt ein (gA).",
   aufgabe: "Die Probeladung ($q = 5\\,\\mathsf{nC}$, $m = 0{,}20\\,\\mathsf{g}$) hängt zwischen den Platten. Stelle Spannung und Plattenabstand so ein, dass der Faden um $12^{\\circ}$ ausschlägt. Rechne die Spannung vorher aus und prüfe den Winkel am Gradbogen.",
+  ablauf: {
+    tun: [{ titel: "Auslenken", text: "Der Faden soll um $12^{\\circ}$ ausschlagen ($q = 5\\,\\mathsf{nC}$, $m = 0{,}20\\,\\mathsf{g}$). Rechne die Spannung aus, stelle Spannung und Abstand ein und prüfe.", regler: ["Uq", "d"], bild: "kd-gradbogen" }],
+  },
   setup: { start: { ...BASIS, d: 6e-2, Uq: 2000, probe: true, ablesen: 3 }, gesperrt: ["A", "eps", "einschub", "getrennt", "probe", "ablesen"], schema: false, werkzeuge: [] },
   anzeigen: ["kd-gradbogen"],
   ziel: {
@@ -348,7 +380,11 @@ const L_KRAFT: KursLevel = {
   sim: "kondensator",
   anknuepfung: "Auf den Platten sitzt Ladung. Was spürt eine andere kleine Ladung, die zwischen den Platten hängt?",
   lernziel: "Du bestimmst aus Ausschlagwinkeln die Kraft auf eine Probeladung mit $F = m \\cdot g \\cdot \\tan(\\alpha)$ und erkennst, wie sie mit der Spannung wächst (gA).",
-  aufgabe: "Die Platten stehen jetzt $6{,}0\\,\\mathsf{cm}$ auseinander. Lies den Ausschlag $\\alpha$ bei fünf Spannungen von $2$ bis $6\\,\\mathsf{kV}$ am Gradbogen ab (Ansicht „Gradbogen“). Wie groß ist die Kraft $F$ auf die $0{,}20\\,\\mathsf{g}$ schwere Kugel bei $6\\,\\mathsf{kV}$ in mN?",
+  aufgabe: "Die Platten stehen jetzt $6{,}0\\,\\mathsf{cm}$ auseinander. Lies den Ausschlag $\\alpha$ bei fünf Spannungen von $2$ bis $6\\,\\mathsf{kV}$ am Gradbogen ab (Reiter „Lupe zum Gradbogen“). Wie groß ist die Kraft $F$ auf die $0{,}20\\,\\mathsf{g}$ schwere Kugel bei $6\\,\\mathsf{kV}$ in mN?",
+  ablauf: {
+    tun: [{ titel: "Ablesen", text: "Lies den Ausschlag $\\alpha$ bei fünf Spannungen von $2$ bis $6\\,\\mathsf{kV}$ am Gradbogen ab und trag ihn in die Tabelle ein.", regler: ["Uq"], bild: "kd-gradbogen" }],
+    auswerten: "Wie groß ist die Kraft $F$ bei $6\\,\\mathsf{kV}$? Es gilt $F = m \\cdot g \\cdot \\tan(\\alpha)$, $m = 0{,}20\\,\\mathsf{g}$, $g = 9{,}81\\,\\mathsf{\\frac{N}{kg}}$. Antworte in mN.",
+  },
   setup: { start: { ...BASIS, Uq: 2000, d: 6e-2, probe: true, ablesen: 3 }, gesperrt: ["d", "A", "eps", "einschub", "getrennt", "probe", "ablesen"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["F-alpha"], ergebnisVerbergen: true },
   anzeigen: ["kd-gradbogen"],
   ziel: { typ: "ergebnis", groesse: "F", wert: F_PROBE, relTol: 0.08, einheit: "N", anzeige: { einheit: "mN", faktor: 1000 }, auswertung: "F-alpha", mindest: 5 },
@@ -382,6 +418,10 @@ const L_ENERGIE: KursLevel = {
   anknuepfung: "Beim Auseinanderziehen steigt die Spannung, obwohl keine Ladung dazukommt. Die Platten ziehen sich aber an.",
   lernziel: "Du erklärst, dass die Energie im Feld bei getrennter Quelle wächst, wenn du die Platten auseinanderziehst (gA).",
   aufgabe: "Im Feld zwischen den Platten steckt Energie $W$. Die Platten sind mit $100\\,\\mathsf{V}$ geladen und von der Quelle getrennt. Du ziehst sie von $4{,}0\\,\\mathsf{mm}$ auf $8{,}0\\,\\mathsf{mm}$ auseinander. Sage voraus, was mit $W$ geschieht, probiere es aus und begründe.",
+  ablauf: {
+    vermuten: "Die Platten sind mit $100\\,\\mathsf{V}$ geladen und von der Quelle getrennt. Du ziehst sie gleich von $4{,}0\\,\\mathsf{mm}$ auf $8{,}0\\,\\mathsf{mm}$ auseinander.",
+    tun: [{ titel: "Auseinander", text: "Stelle den Abstand auf $8{,}0\\,\\mathsf{mm}$. Beobachte die Energie $W$ im Feld.", regler: ["d"], bild: "buehne" }],
+  },
   setup: { start: { ...GETRENNT, d: 4e-3 }, gesperrt: ["Uq", "A", "eps", "einschub", "getrennt", "probe"], schema: false, werkzeuge: [] },
   anzeigen: ["kd-zahlen"],
   ziel: {
@@ -434,6 +474,9 @@ const L_WOVON: KursLevel = {
   anknuepfung: "Wie viel Ladung passt auf die Platten? Zuerst liegt ein Verdacht nahe: Es hängt an der Spannung der Quelle.",
   lernziel: "Du erkennst, dass die Ladung proportional zur Spannung ist und die Kapazität $C = \\frac{Q}{U}$ nicht von der Spannung abhängt (gA).",
   aufgabe: "Ändert sich die Kapazität $C = \\frac{Q}{U}$ mit der Spannung? Miss die Ladung $Q$ bei mindestens fünf Spannungen von $50$ bis $450\\,\\mathsf{V}$. Abstand und Fläche bleiben gleich. $Q$ steht in nC (Nanocoulomb, ein Milliardstel Coulomb), und $1\\,\\mathsf{\\frac{nC}{V}} = 1000\\,\\mathsf{pF}$ (Picofarad). Rechne für zwei Zeilen $C$ in pF aus.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Miss $Q$ bei mindestens fünf Spannungen von $50$ bis $450\\,\\mathsf{V}$, Abstand und Fläche bleiben gleich. Rechne für zwei Zeilen $C$ in pF aus ($1\\,\\mathsf{\\frac{nC}{V}} = 1000\\,\\mathsf{pF}$).", regler: ["Uq", "d", "A"], bild: "kd-geraet" }],
+  },
   setup: { start: { ...BASIS, ablesen: 2 }, gesperrt: ["eps", "einschub", "getrennt", "probe", "ablesen"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["Q-U"] },
   anzeigen: ["kd-geraet"],
   ziel: {
@@ -476,6 +519,9 @@ const L_ABLESEN: KursLevel = {
   anknuepfung: "Um zu wissen, wie viel Ladung auf die Platten passt, musst du Ladung messen können. Dafür gibt es den Messverstärker.",
   lernziel: "Du liest die Ladung auf den Platten an einem Zeigerinstrument ab: Du bestimmst den Wert eines kleinen Teilstrichs und trägst die Ladung in nC ein (gA).",
   aufgabe: "Der Messverstärker zeigt die Ladung $Q$ auf den Platten mit einem Zeiger an. Lies $Q$ bei drei verschiedenen Spannungen ab und trage die Werte in nC in die Tabelle ein. Zähle zuerst, wie viel ein kleiner Teilstrich wert ist.",
+  ablauf: {
+    tun: [{ titel: "Ablesen", text: "Zähle, wie viel ein Teilstrich wert ist. Tippe bei drei Spannungen auf „Messwert übernehmen“ und trag $Q$ in nC ein.", regler: ["Uq"], bild: "kd-geraet" }],
+  },
   setup: { start: { ...BASIS, ablesen: 1 }, gesperrt: ["d", "A", "eps", "einschub", "getrennt", "probe", "ablesen"], schema: false, werkzeuge: ["tabelle"] },
   anzeigen: ["kd-geraet"],
   ziel: { typ: "messreihe", spalte: "U", von: 50, bis: 450, n: 3, beschreibung: "Drei abgelesene Ladungen bei verschiedenen Spannungen" },

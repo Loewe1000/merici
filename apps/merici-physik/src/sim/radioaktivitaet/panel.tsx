@@ -6,6 +6,7 @@ import { Kurvenbild, type Punkte } from "../ui/Kurvenbild";
 import type { PanelProps } from "../ui/panelTyp";
 import { useUhr } from "../ui/useUhr";
 import { useVorhersage } from "../ui/vorhersage";
+import { BuehnenPlatz } from "../ui/buehnenSlot";
 import { ZeitSteuerung } from "../ui/ZeitSteuerung";
 import { K, fenster, fensterZahl, normalisiere, nullmessung, spektrum, zaehlung, type RaZustand } from "./physik";
 import "./radioaktivitaet.css";
@@ -44,7 +45,7 @@ export default function RadioaktivitaetPanel({ zustand, gesperrt, uhr, onAendern
       {z.versuch === 2 && <Zerfall z={z} t={uhr.t} vorher={vorher} neu={neu} nullmessen={nullmessen} starten={gesperrt.includes("warten") ? null : starten} />}
       {z.versuch === 3 && !(z.quelle === 2 && vorher) && <Spektrum z={z} gesperrt={gesperrt} onAendern={onAendern} />}
       {z.versuch === 3 && z.quelle === 2 && !vorher && <Reihe z={z} onAendern={onAendern} />}
-      {z.versuch === 2 && !warten && <ZeitSteuerung uhr={uhr} schritt={K.gatter} />}
+      {z.versuch === 2 && !warten && <BuehnenPlatz ort="steuerung"><ZeitSteuerung uhr={uhr} schritt={K.gatter} /></BuehnenPlatz>}
     </div>
   );
 }
@@ -92,7 +93,7 @@ function Spektrum({ z, gesperrt, onAendern }: { z: RaZustand; gesperrt: readonly
   const schritt = (d: number) => onAendern("kanal", Math.max(0, Math.min(K.kanaele, z.kanal + d)));
   return (
     <section className="sp-karte" aria-labelledby="ra-sp">
-      <h3 id="ra-sp">Impulshöhenspektrum {["Dreinuklid-Präparat", "Präparat X", "Radium-Präparat"][z.quelle]}</h3>
+      <h3 id="ra-sp" data-kurz="Spektrum">Impulshöhenspektrum {["Dreinuklid-Präparat", "Präparat X", "Radium-Präparat"][z.quelle]}</h3>
       <Kurvenbild titel="Diagramm: Anzahl der Impulse in jedem Kanal" reihen={[{ name: "N", farbe: "#d97706", punkte, art: "flaeche" }]}
         x={{ min: 450, max: 900 }} y={{ min: 0, max: 300 }} marken={[{ x: z.kanal, farbe: "#d23b2f" }]} xAchse={{ tex: "K" }} yAchse={{ tex: "N" }} />
       <p className="sp-werte" aria-label="Markierung"><span>Markierung bei Kanal {z.kanal}: {h[z.kanal]} Impulse</span></p>
@@ -129,7 +130,7 @@ function Reihe({ z, onAendern }: { z: RaZustand; onAendern: PanelProps["onAender
   };
   return (
     <section className="sp-karte" aria-labelledby="ra-reihe">
-      <h3 id="ra-reihe">Zerfallsreihe zusammensetzen</h3>
+      <h3 id="ra-reihe" data-kurz="Zerfallsreihe">Zerfallsreihe zusammensetzen</h3>
       {kette.length > 0 && <p>{kette.join(" → ")} → {stufe ? stufe.kern : "Pb-210"}</p>}
       {stufe ? (
         <>

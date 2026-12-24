@@ -23,21 +23,21 @@ export default function SpektrometerPanel({ zustand }: PanelProps) {
 
   return (
     <div className={"sim-panel s17" + (lampe.niveaus.length > 0 ? " s17-mit-term" : "") + (gross ? ` s17-gross s17-gross-${gross}` : "")}>
-      <section className="sp-karte" aria-labelledby="sp-fernrohr">
-        <h3 id="sp-fernrohr">Blick durch das Fernrohr</h3>
+      <section className="sp-karte" data-flach="" aria-labelledby="sp-fernrohr">
+        <h3 id="sp-fernrohr" data-kurz="Fernrohr">Blick durch das Fernrohr</h3>
         <Fernrohr z={z} />
         <p className="sp-hinweis" role="status">{teilkreisHinweis(z) || <RichText text={`$g = ${tex(1e3 / z.gitter, 3)}\\,\\mathsf{\\mu m}$${ablesen ? "" : `, $\\alpha = ${tex(winkelAblesen(z), 2)}^{\\circ}$`}`} />}</p>
       </section>
 
       <section className="sp-karte s17-nonius" aria-labelledby="sp-nonius">
-        <h3 id="sp-nonius">Nonius am Teilkreis</h3>
+        <h3 id="sp-nonius" data-kurz="Nonius">Nonius am Teilkreis</h3>
         <Nonius winkel={ablesen ? noniusWinkel(z) : winkelAblesen(z)} />
         {lupe("nonius", "Nonius")}
       </section>
 
       {lampe.niveaus.length > 0 && (
         <section className="sp-karte s17-term" aria-labelledby="sp-term">
-          <h3 id="sp-term">Termschema {lampe.name}</h3>
+          <h3 id="sp-term" data-kurz="Termschema">Termschema {lampe.name}</h3>
           <div className="s17-termfeld">
           <Termschema lampe={lampe} gewaehlt={gewaehlt} onWahl={setGewaehlt} zeigen={z.lambdaZeigen} />
           <div className="sp-knoepfe" role="group" aria-label="Übergang wählen">
@@ -57,7 +57,7 @@ export default function SpektrometerPanel({ zustand }: PanelProps) {
         </section>
       )}
       <section className="sp-karte s17-flach" aria-labelledby="sp-uebersicht">
-        <h3 id="sp-uebersicht">Spektrum auf einen Blick</h3>
+        <h3 id="sp-uebersicht" data-kurz="Spektrum">Spektrum auf einen Blick</h3>
         <Ueberblick z={z} />
       </section>
 

@@ -18,6 +18,12 @@ export const FALL_LEVEL: KursLevel[] = [
     titel: "Schwer gegen leicht",
     sim: "fall",
     aufgabe: "Eine Holzkugel und eine zehnmal so schwere Stahlkugel sind gleich groß. Beide fallen aus $150\\,\\mathsf{cm}$. Sage vorher, wie sich die Fallzeiten unterscheiden. Lass dann nacheinander beide fallen und begründe.",
+    ablauf: {
+      vermuten: "Eine Holzkugel und eine zehnmal so schwere Stahlkugel sind gleich groß. Beide fallen aus $150\\,\\mathsf{cm}$.",
+      tun: [
+        { titel: "Fallen lassen", text: "Lass nacheinander die Holzkugel und die Stahlkugel fallen. Wähle sie bei „Körper“ und drücke „Loslassen“.", regler: ["koerper", "zl"], bild: "fa-zaehler" },
+      ],
+    },
     setup: { start: { versuch: 0, s: 1.5, koerper: 1 }, gesperrt: [...FEST, "s", "luft"], werkzeuge: [], ohneErklaerung: true },
     anzeigen: ["fa-zaehler"],
     ziel: {
@@ -62,6 +68,12 @@ export const FALL_LEVEL: KursLevel[] = [
     titel: "Das Blatt Papier",
     sim: "fall",
     aufgabe: "Ziel: Das flache Blatt Papier soll aus $150\\,\\mathsf{cm}$ so schnell fallen wie die Stahlkugel. Probiere vorher aus, was beim geknüllten Blatt passiert. Am Ende hängt das flache Blatt im Auslöser und ist gefallen.",
+    ablauf: {
+      tun: [
+        { titel: "Probieren", text: "Wähle bei „Körper“ das geknüllte Blatt und drücke „Loslassen“. Vergleiche mit der Stahlkugel, sie braucht etwa $0{,}55\\,\\mathsf{s}$.", regler: ["koerper", "zl"], bild: "fa-zaehler" },
+        { titel: "Angleichen", text: "Sorge dafür, dass das flache Blatt so schnell fällt wie die Stahlkugel. Wähle am Ende das flache Blatt und drücke „Loslassen“.", regler: ["koerper", "luft", "zl"], bild: "fa-zaehler" },
+      ],
+    },
     setup: { start: { versuch: 0, s: 1.5, koerper: 3 }, gesperrt: [...FEST, "s"], werkzeuge: [], ohneErklaerung: true },
     anzeigen: ["fa-zaehler"],
     fragen: { vorher: "Die Stahlkugel braucht etwa $0{,}55\\,\\mathsf{s}$. Was bremst das Blatt, und wie könntest du das abstellen?" },
@@ -97,6 +109,12 @@ export const FALL_LEVEL: KursLevel[] = [
     titel: "Viermal so hoch",
     sim: "fall",
     aufgabe: "Du lässt die Stahlkugel erst aus $40\\,\\mathsf{cm}$, dann aus $160\\,\\mathsf{cm}$ fallen. Sage vorher, wie sich die Fallzeit ändert. Probiere beide Höhen aus und begründe.",
+    ablauf: {
+      vermuten: "Du lässt die Stahlkugel erst aus $40\\,\\mathsf{cm}$, dann aus $160\\,\\mathsf{cm}$ fallen.",
+      tun: [
+        { titel: "Fallen lassen", text: "Lass die Kugel erst aus $40\\,\\mathsf{cm}$, dann aus $160\\,\\mathsf{cm}$ fallen. Stelle die Fallhöhe ein und drücke „Loslassen“.", regler: ["s", "zl"], bild: "fa-zaehler" },
+      ],
+    },
     setup: { start: { versuch: 0, s: 0.4, koerper: 0 }, gesperrt: [...FEST, "koerper", "luft"], werkzeuge: [], ohneErklaerung: true },
     anzeigen: ["fa-zaehler"],
     ziel: {
@@ -139,7 +157,17 @@ export const FALL_LEVEL: KursLevel[] = [
     anknuepfung: "Vierfache Höhe, doppelte Zeit. Ist das Zufall oder eine Regel? Dafür brauchst du mehr als zwei Messwerte.",
     titel: "Eine Messreihe zur Fallstrecke",
     sim: "fall",
-    aufgabe: "Sage zuerst vorher. Miss dann die Fallzeit bei fünf Höhen zwischen $20$ und $200\\,\\mathsf{cm}$, über den ganzen Bereich verteilt, und übernimm jeden Wert. Vergleiche in der Auswertung $s$ gegen $t$ mit $s$ gegen $t^{2}$ und begründe.",
+    aufgabe: "Sage zuerst vorher. Miss dann die Fallzeit bei fünf Höhen zwischen $20$ und $200\\,\\mathsf{cm}$, über den ganzen Bereich verteilt, und übernimm jeden Wert. Vergleiche im Diagramm $s$ gegen $t$ mit $s$ gegen $t^{2}$ und begründe.",
+    ablauf: {
+      vermuten: "Du misst gleich die Fallzeit der Stahlkugel bei fünf Höhen zwischen $20$ und $200\\,\\mathsf{cm}$.",
+      tun: [
+        { titel: "Messen", text: "Miss bei fünf Höhen, über $20$ bis $200\\,\\mathsf{cm}$ verteilt. Drücke je Höhe „Loslassen“, warte und drücke „Messwert übernehmen“.", regler: ["s", "zl"], bild: "fa-zaehler", bis: [
+          { messung: { spalte: "s", von: 0.2, bis: 2, n: 5 }, beschreibung: "Fünf verschiedene Fallhöhen", offen: "Miss bei fünf verschiedenen Höhen und übernimm jeden Wert" },
+          { messung: { spalte: "s", von: 0.2, bis: 2, n: 2, spanne: 1 }, beschreibung: "Höhen über mindestens 1 m verteilt", offen: "Deine Höhen liegen zu dicht beieinander: Zwischen der kleinsten und der größten soll mindestens $1\\,\\mathsf{m}$ liegen" },
+        ] },
+        { titel: "Vergleichen", text: "Vergleiche die Diagramme $s$ gegen $t$ und $s$ gegen $t^{2}$. Wo liegen die Punkte auf einer Geraden durch den Ursprung?", regler: [], bild: "auswertung" },
+      ],
+    },
     setup: { start: { versuch: 0, s: 0.4, koerper: 0 }, gesperrt: [...FEST, "koerper", "luft"], werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["s-t", "s-t2"], ergebnisVerbergen: true, steigungVerbergen: true, ohneErklaerung: true },
     anzeigen: ["fa-zaehler"],
     ziel: {
@@ -171,7 +199,7 @@ export const FALL_LEVEL: KursLevel[] = [
     tipps: [
       "Verteile die Höhen über den ganzen Bereich, zum Beispiel unten, in der Mitte und oben.",
       "Für jede Höhe: einstellen, loslassen, warten, „Messwert übernehmen“.",
-      "In der Auswertung wählst du oben das Diagramm. Liegen die Punkte auf einer Geraden durch den Ursprung oder auf einer Kurve?",
+      "Im Reiter „Diagramm“ wählst du aus, was du aufträgst. Liegen die Punkte auf einer Geraden durch den Ursprung oder auf einer Kurve?",
     ],
     lernziel: "Du findest aus einer Messreihe, dass die Fallstrecke proportional zum Quadrat der Fallzeit ist.",
     fragen: { nachher: "Warum lässt sich mit fünf fast gleichen Höhen nicht entscheiden, welches Diagramm eine Gerade ergibt?" },
@@ -190,6 +218,12 @@ export const FALL_LEVEL: KursLevel[] = [
     sim: "fall",
     messauftrag: true,
     aufgabe: "Bestimme die Fallbeschleunigung $g$ mit dem Fallapparat. Miss bei mindestens fünf Höhen. Die Höhe liest du an der Skala ab: Trag sie gleich ein, bevor du sie änderst. Gib dann $g$ an.",
+    ablauf: {
+      tun: [
+        { titel: "Messen", text: "Miss bei mindestens fünf Höhen. „Loslassen“, „Messwert übernehmen“, dann die Höhe an der Skala ablesen und in $\\mathsf{cm}$ eintragen, bevor du sie änderst.", regler: ["s", "zl"], bild: "fa-zaehler" },
+      ],
+      auswerten: "Bestimme aus der Geraden $s$ gegen $t^{2}$ die Fallbeschleunigung $g$. Gib sie in $\\mathsf{\\frac{m}{s^{2}}}$ ein.",
+    },
     messplan: [
       {
         frage: "Was veränderst du von Messung zu Messung?",
@@ -236,6 +270,12 @@ export const FALL_LEVEL: KursLevel[] = [
     titel: "Wo bist du gelandet?",
     sim: "fall",
     aufgabe: "Der Apparat steht auf dem Himmelskörper X, die Röhre ist leer gepumpt. Bestimme dort die Fallbeschleunigung aus mindestens drei Höhen.",
+    ablauf: {
+      tun: [
+        { titel: "Messen", text: "Miss bei mindestens drei Höhen. „Loslassen“, „Messwert übernehmen“, dann die Höhe an der Skala ablesen und in $\\mathsf{cm}$ eintragen.", regler: ["s", "zl"], bild: "fa-zaehler" },
+      ],
+      auswerten: "Bestimme aus der Geraden die Fallbeschleunigung $g$ auf dem Himmelskörper X. Gib sie in $\\mathsf{\\frac{m}{s^{2}}}$ ein.",
+    },
     setup: { start: { versuch: 0, s: 0.4, koerper: 0, luft: 0, ort: 1, ablesen: 1 }, gesperrt: [...FEST, "koerper", "luft"], werkzeuge: ["tabelle", "auswertung"], auswertungen: ["s-t2"], ergebnisVerbergen: true, ohneErklaerung: true },
     anzeigen: ["fa-zaehler"],
     ziel: {
@@ -262,6 +302,12 @@ export const FALL_LEVEL: KursLevel[] = [
     titel: "Geworfen gegen losgelassen",
     sim: "fall",
     aufgabe: "Das Gerät schießt eine Kugel waagerecht ab. Im selben Augenblick fällt aus gleicher Höhe eine zweite. Welche ist zuerst unten? Sage vorher, schieße dann und begründe.",
+    ablauf: {
+      vermuten: "Das Gerät schießt eine Kugel waagerecht ab. Im selben Augenblick fällt aus gleicher Höhe eine zweite.",
+      tun: [
+        { titel: "Schießen", text: "Drücke „Abschießen“ und beobachte, welche Kugel zuerst unten ist.", regler: ["stufe", "zl"], bild: "fa-zaehler" },
+      ],
+    },
     setup: { start: { versuch: 1, h: 0.8, stufe: 2, partner: 1 }, gesperrt: [...FEST, "partner", "h"], werkzeuge: [], ohneErklaerung: true },
     anzeigen: ["fa-zaehler"],
     ziel: {
@@ -303,6 +349,12 @@ export const FALL_LEVEL: KursLevel[] = [
     titel: "Videoanalyse: nach rechts",
     sim: "fall",
     aufgabe: "Eine Kamera hat den Wurf gefilmt. Alle $0{,}05\\,\\mathsf{s}$ entsteht ein Bild. Übernimm mindestens fünf Bilder, lies an der Lupe den Weg $x$ nach rechts ab und trag ihn ein. Bestimme dann die Geschwindigkeit $v_{0}$ nach rechts.",
+    ablauf: {
+      tun: [
+        { titel: "Messen", text: "Nimm mindestens fünf Bilder. Wähle ein „Einzelbild“, drücke „Messwert übernehmen“, lies an der Lupe $x$ ab und trag den Wert in $\\mathsf{cm}$ ein.", regler: ["bild"], bild: "fa-bild" },
+      ],
+      auswerten: "Bestimme aus $x$ gegen $t$ die Geschwindigkeit $v_{0}$ nach rechts. Gib sie in $\\mathsf{\\frac{m}{s}}$ ein.",
+    },
     setup: { start: { versuch: 1, h: 1, stufe: 1, video: 1, bild: 1 }, gesperrt: [...FEST, "h", "stufe", "partner"], werkzeuge: ["tabelle", "auswertung"], auswertungen: ["x-t"], ergebnisVerbergen: true, ohneErklaerung: true },
     anzeigen: ["fa-bild"],
     ziel: { typ: "ergebnis", groesse: "v_0", wert: STUFEN[1]!, relTol: 0.03, einheit: "m/s", auswertung: "x-t", mindest: 5 },
@@ -326,6 +378,12 @@ export const FALL_LEVEL: KursLevel[] = [
     titel: "Videoanalyse: nach unten",
     sim: "fall",
     aufgabe: "Werte denselben Wurf nach unten aus: Übernimm mindestens fünf Bilder, lies an der Lupe die gefallene Strecke $y$ ab und trag sie ein. Bestimme aus $y$ gegen $t^{2}$ die Beschleunigung nach unten.",
+    ablauf: {
+      tun: [
+        { titel: "Messen", text: "Nimm mindestens fünf Bilder. Wähle ein „Einzelbild“, drücke „Messwert übernehmen“, lies an der Lupe $y$ ab und trag den Wert in $\\mathsf{cm}$ ein.", regler: ["bild"], bild: "fa-bild" },
+      ],
+      auswerten: "Bestimme aus $y$ gegen $t^{2}$ die Beschleunigung nach unten. Gib sie in $\\mathsf{\\frac{m}{s^{2}}}$ ein.",
+    },
     setup: { start: { versuch: 1, h: 1, stufe: 1, video: 2, bild: 1 }, gesperrt: [...FEST, "h", "stufe", "partner"], werkzeuge: ["tabelle", "auswertung"], auswertungen: ["y-t2"], ergebnisVerbergen: true, ohneErklaerung: true },
     anzeigen: ["fa-bild"],
     ziel: {
@@ -353,6 +411,12 @@ export const FALL_LEVEL: KursLevel[] = [
     sim: "fall",
     messauftrag: true,
     aufgabe: "Bestimme die Abwurfgeschwindigkeit $v_{0}$ auf Stufe 3. Du hast Maßband und Kohlepapier. Miss bei mindestens vier Abwurfhöhen und trag jede Weite gleich ein. Die Flugzeit misst niemand: Rechne.",
+    ablauf: {
+      tun: [
+        { titel: "Schießen", text: "Miss bei mindestens vier Abwurfhöhen. „Abschießen“, „Messwert übernehmen“, dann die Weite am Maßband ablesen und in $\\mathsf{cm}$ eintragen.", regler: ["h", "zl"], bild: "fa-zaehler" },
+      ],
+      auswerten: "Bestimme aus dem Diagramm die Abwurfgeschwindigkeit $v_{0}$ in $\\mathsf{\\frac{m}{s}}$. Die Flugzeit rechnest du, mit $g = 9{,}81\\,\\mathsf{\\frac{m}{s^{2}}}$.",
+    },
     messplan: [
       {
         frage: "Was veränderst du von Schuss zu Schuss?",
@@ -397,6 +461,11 @@ export const FALL_LEVEL: KursLevel[] = [
     titel: "Wo steht der Becher?",
     sim: "fall",
     aufgabe: "Stufe 2 schießt mit $v_{0} = 2{,}4\\,\\mathsf{\\frac{m}{s}}$. Das Gerät steht $60\\,\\mathsf{cm}$ über dem Tisch. Stelle den flachen Becher dorthin, wo die Kugel landen wird. Geschossen wird nicht.",
+    ablauf: {
+      tun: [
+        { titel: "Rechnen", text: "Rechne, wo die Kugel landet, und stelle den Becher dorthin. $v_{0} = 2{,}4\\,\\mathsf{\\frac{m}{s}}$, Höhe über dem Tisch $60\\,\\mathsf{cm}$.", regler: ["becher"], bild: "fa-zaehler" },
+      ],
+    },
     setup: { start: { versuch: 1, h: 0.6, stufe: 2, sperre: 1 }, gesperrt: [...FEST, "h", "stufe", "partner", "zl"], werkzeuge: [], ohneErklaerung: true },
     anzeigen: ["fa-zaehler"],
     fragen: { vorher: "Rechne zuerst. Stelle den Becher erst hin, wenn du eine Zahl hast." },

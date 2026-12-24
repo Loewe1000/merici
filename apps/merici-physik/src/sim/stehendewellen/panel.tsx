@@ -65,7 +65,7 @@ export default function WellenPanel({ zustand, uhr }: PanelProps) {
   if (z.versuch === 0) {
     return (
       <div className="sim-panel" aria-label="Seil von der Seite">
-        <section className="sp-karte" aria-labelledby="sw-seil">
+        <section className="sp-karte" data-flach="" aria-labelledby="sw-seil">
           <h3 id="sw-seil">Seil von der Seite</h3>
           <SeilBild z={z} t={uhr.t} />
           <p className="sp-hinweis">Senkrecht vergrößert. {z.zeitlupe === 1 ? "Zeitlupe 1:50." : "So sieht es das Auge: Die Bewegung ist zu schnell."} Erreger {de(z.f, 1)} Hz, Gewicht {de(z.m * 1000, 0)} g.</p>

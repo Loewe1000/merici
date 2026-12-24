@@ -98,7 +98,7 @@ function Topf({ z, onAendern, gesperrt }: { z: TopfZustand; onAendern: PanelProp
   return (
     <>
       <section className="sp-karte sp-breit" aria-labelledby="pt-topf">
-        <h3 id="pt-topf">Topf mit Niveaus und Wellen</h3>
+        <h3 id="pt-topf" data-kurz="Topf">Topf mit Niveaus und Wellen</h3>
         <TopfBild z={bild} L={L} nZahl={nZahl} darstellung={mitDichte ? darstellung : "psi"} achse={achse} erster={erster} onTippen={tippen} />
         {mitDichte && (
           <div className="sp-knoepfe" role="group" aria-label="Darstellung der Wellenfunktion">
@@ -117,7 +117,7 @@ function Topf({ z, onAendern, gesperrt }: { z: TopfZustand; onAendern: PanelProp
 
       {mitDichte && z.nachweis === 0 && (
         <section className="sp-karte" aria-labelledby="pt-dichte">
-          <h3 id="pt-dichte">Aufenthaltswahrscheinlichkeit im Zustand {z.n}</h3>
+          <h3 id="pt-dichte" data-kurz="Aufenthalt">Aufenthaltswahrscheinlichkeit im Zustand {z.n}</h3>
           <Dichte z={z} L={L} />
           <p className="sp-hinweis"><RichText text={`Der Zustand $n = ${z.n}$ hat ${z.n - 1 === 0 ? "keinen Knoten" : z.n - 1 === 1 ? "einen Knoten" : `${z.n - 1} Knoten`}: Dort ist die Wahrscheinlichkeit, das Elektron zu finden, null.`} /></p>
         </section>
@@ -186,7 +186,7 @@ function Nachweise({ z, onAendern }: { z: TopfZustand; onAendern: PanelProps["on
   const punkte = Array.from({ length: Math.min(z.treffer, 1500) }, (_, i) => [x0 + nachweisOrt(z.n, i) * (x1 - x0), 138 + zufall(i, 400) * 46] as const);
   return (
     <section className="sp-karte sp-breit" aria-labelledby="pt-nachweis">
-      <h3 id="pt-nachweis">Nachweise im Topf, Zustand {z.n}</h3>
+      <h3 id="pt-nachweis" data-kurz="Nachweise">Nachweise im Topf, Zustand {z.n}</h3>
       <svg className="sp-svg" viewBox={`0 0 ${B} ${H}`} role="img" aria-label={`${z.treffer} Nachweise, verteilt über die Breite des Topfes: oben die einzelnen Orte, unten die Häufigkeit je Abschnitt.`}>
         <line x1={x0} y1={60} x2={x1} y2={60} stroke="var(--muted)" strokeDasharray="6 5" />
         <path d={welle} fill="none" stroke="var(--accent)" strokeWidth={3.5} />
@@ -214,7 +214,7 @@ function Unbestimmtheit({ z, L }: { z: TopfZustand; L: number }) {
   const B = 640, x0 = 20, skalaX = 560 / 0.4e-9, skalaP = 560 / (5 * 6.626e-34 / (2 * 0.2e-9) / 2);
   return (
     <section className="sp-karte sp-breit" aria-labelledby="pt-unbest">
-      <h3 id="pt-unbest">Unbestimmtheit von Ort und Impuls</h3>
+      <h3 id="pt-unbest" data-kurz="Ort und Impuls">Unbestimmtheit von Ort und Impuls</h3>
       <svg className="sp-svg" viewBox={`0 0 ${B} 280`} role="img" aria-label={`Unbestimmtheit des Ortes ${de(dx * 1e9, 3)} Nanometer, Unbestimmtheit des Impulses ${de(dp * 1e25, 1)} mal zehn hoch minus 25 Kilogramm Meter je Sekunde.`}>
         <line x1={x0} y1={10} x2={x0} y2={120} stroke="var(--ink)" strokeWidth={6} /><line x1={x0 + 600 * L / 0.8e-9} y1={10} x2={x0 + 600 * L / 0.8e-9} y2={120} stroke="var(--ink)" strokeWidth={6} />
         <path d={Array.from({ length: 81 }, (_, i) => `${i ? "L" : "M"}${(x0 + (600 * L / 0.8e-9) * (i / 80)).toFixed(1)} ${(110 - Math.sin(Math.PI * i / 80) * 80).toFixed(1)}`).join("")} fill="none" stroke="var(--accent)" strokeWidth={3.5} />
@@ -342,7 +342,7 @@ function Atom({ z, onAendern }: { z: TopfZustand; onAendern: PanelProps["onAende
         <Treffer z={z} onAendern={onAendern} schritte={[20, 200, 1000]} />
       </section>
       <section className="sp-karte" aria-labelledby="pt-radial">
-        <h3 id="pt-radial">Nachweise je Abstand vom Kern</h3>
+        <h3 id="pt-radial" data-kurz="Abstand vom Kern">Nachweise je Abstand vom Kern</h3>
         <Radial orbital={z.orbital} treffer={z.treffer} />
       </section>
     </>
@@ -381,7 +381,7 @@ function Wuerfel({ z, onAendern }: { z: TopfZustand; onAendern: PanelProps["onAe
         <Treffer z={z} onAendern={onAendern} schritte={[20, 200, 1000]} />
       </section>
       <section className="sp-karte" aria-labelledby="pt-stufen">
-        <h3 id="pt-stufen">Energien im Würfel (Breite {de(L * 1e9, 2)} nm)</h3>
+        <h3 id="pt-stufen" data-kurz="Energien">Energien im Würfel (Breite {de(L * 1e9, 2)} nm)</h3>
         <WuerfelStufen z={z} L={L} summen={summen} q={q} />
         <ul className="sp-werte"><li><RichText text={`$E = \\frac{h^{2}}{8 \\cdot m \\cdot L^{2}} \\cdot (${z.nx}^{2} + ${z.ny}^{2} + ${z.nz}^{2}) = ${tex(energieWuerfel(z, L), 2)}\\,\\mathsf{eV}$`} /></li></ul>
         {!summen.includes(q) && <p className="sp-hinweis">Dieser Zustand liegt höher als die gezeigten Energien.</p>}

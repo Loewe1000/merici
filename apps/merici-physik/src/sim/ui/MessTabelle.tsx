@@ -90,7 +90,7 @@ function Diagramm({ def, punkte, steigung, achsenabschnitt = 0, kurve }: { def: 
   );
 }
 
-export function MessTabelle({ spalten, tabelle, onUebernehmen, onLoeschen, meldung, auswertungen, ausgeblendet = 0, knopf = true, mindest = 3, ergebnisVerbergen = false, steigungVerbergen = false, kennung, onAblesen, namen, gewaehlt, onWaehlen }: {
+export function MessTabelle({ spalten, tabelle, onUebernehmen, onLoeschen, meldung, auswertungen, ausgeblendet = 0, knopf = true, mindest = 3, ergebnisVerbergen = false, steigungVerbergen = false, kennung, onAblesen, namen, gewaehlt, onWaehlen, teil, leer = 0 }: {
   spalten: readonly SpaltenDef[];
   tabelle: Messtabelle;
   onUebernehmen: () => void;
@@ -119,6 +119,10 @@ export function MessTabelle({ spalten, tabelle, onUebernehmen, onLoeschen, meldu
   /** Id der gewählten Auswertung: Wer die Tabelle einbettet, merkt sie sich (beim Drehen des Geräts wird die Tabelle neu aufgebaut) */
   gewaehlt?: string;
   onWaehlen?: (id: string) => void;
+  /** nur die Tabelle oder nur die Auswertung zeigen (Kurs-Level: Tabelle neben, Diagramm im Bild); ohne Angabe beides */
+  teil?: "tabelle" | "auswertung";
+  /** Platzhalter für Messwerte, die das Level noch verlangt */
+  leer?: number;
 }) {
   const [eigeneWahl, setEigeneWahl] = useState<string>();
   const wahl = Math.max(0, auswertungen.findIndex((a) => a.id === (gewaehlt ?? eigeneWahl)));
@@ -159,7 +163,8 @@ export function MessTabelle({ spalten, tabelle, onUebernehmen, onLoeschen, meldu
   const steigungSI = gerade ? ohneRauschen(lauf!.fit!.params[0]!, xMass ? yMass / xMass : 0) : 0;
   const abschnittSI = gerade && lauf!.def.modell === "linear" ? ohneRauschen(lauf!.fit!.params[1]!, yMass) : 0;
   return (
-    <section className="sim-tabelle" aria-label="Messtabelle">
+    <section className="sim-tabelle" aria-label={teil === "auswertung" ? "Auswertung" : "Messtabelle"}>
+      {teil !== "auswertung" && <>
       <div className="mt-kopf">
         <h3>Messtabelle</h3>
         {knopf && <button type="button" className="button primary mt-uebernehmen" onClick={onUebernehmen}><Plus size={18} aria-hidden="true" /> Messwert übernehmen</button>}
@@ -176,7 +181,7 @@ export function MessTabelle({ spalten, tabelle, onUebernehmen, onLoeschen, meldu
             </tr>
           </thead>
           <tbody>
-            {!tabelle.zeilen.some(sichtbarZeile) && <tr><td colSpan={spalten.length + 1} className="mt-leer">Noch keine Messwerte. Stelle den Versuch ein und tippe auf „Messwert übernehmen“.</td></tr>}
+            {!leer && !tabelle.zeilen.some(sichtbarZeile) && <tr><td colSpan={spalten.length + 1} className="mt-leer">Noch keine Messwerte. Stelle den Versuch ein und tippe auf „Messwert übernehmen“.</td></tr>}
             {tabelle.zeilen.map((z, i) => {
               if (!sichtbarZeile(z)) return null;
               const offen = offeneAblesungen(z);
@@ -212,10 +217,12 @@ export function MessTabelle({ spalten, tabelle, onUebernehmen, onLoeschen, meldu
                 </Fragment>
               );
             })}
+            {Array.from({ length: leer }, (_, i) => <tr key={`leer${i}`} className="mt-platz" aria-hidden="true">{spalten.map((s) => <td key={s.id}>?</td>)}<td /></tr>)}
           </tbody>
         </table>
       </div>
-      {auswertungen.length > 0 && (
+      </>}
+      {teil !== "tabelle" && auswertungen.length > 0 && (
         <div className="mt-auswertung">
           <h3>Auswertung</h3>
           {auswertungen.length > 1 && (
@@ -225,6 +232,7 @@ export function MessTabelle({ spalten, tabelle, onUebernehmen, onLoeschen, meldu
           )}
           {lauf && <p className="mt-hinweis"><RichText text={lauf.def.hinweis} /></p>}
           {lauf && lauf.punkte.length >= (lauf.def.modell === "punkte" ? 1 : 2) && <Diagramm def={lauf.def} punkte={lauf.punkte} steigung={gerade ? steigungSI : null} achsenabschnitt={abschnittSI} kurve={lauf.def.modell === "kurve" ? lauf.fit?.f : undefined} />}
+          {teil === "auswertung" && (!lauf || !lauf.punkte.length) && <p className="mt-hinweis">Das Diagramm entsteht, sobald du Messwerte übernimmst.</p>}
           {lauf?.fit && lauf.def.kurvenText && !ergebnisVerbergen && <p className="mt-steigung"><RichText text={lauf.def.kurvenText(lauf.fit)} /></p>}
           {gerade && !steigungVerbergen && lauf?.fit && (
             <p className="mt-steigung">Steigung der {lauf.def.modell === "linear" ? "Ausgleichsgeraden" : "Ursprungsgeraden"}: <strong>{zahlText((steigungSI * lauf.def.y.faktor) / lauf.def.x.faktor, 3)}</strong> {(lauf.def.steigungEinheit ?? (lauf.def.y.einheit || lauf.def.x.einheit ? `${lauf.def.y.einheit || "1"}/${lauf.def.x.einheit || "1"}` : "")) && <UnitMath unit={lauf.def.steigungEinheit ?? `${lauf.def.y.einheit || "1"}/${lauf.def.x.einheit || "1"}`} />}</p>

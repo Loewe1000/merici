@@ -12,6 +12,12 @@ const L_ZWEI: KursLevel = {
   lernziel: "Du beobachtest, dass sich das Licht je nach Länge eines Wegs zwischen zwei Ausgängen verschiebt (eA).",
   anknuepfung: "Um nach dem Weg eines Photons zu fragen, brauchst du einen Aufbau mit zwei Wegen. Teste ihn zuerst mit hellem Laserlicht.",
   aufgabe: "Ein Strahlteiler schickt den Laserstrahl auf zwei Arme, ein zweiter führt sie zusammen. Dahinter stehen zwei Detektoren. Sag voraus, was sie anzeigen, wenn Arm 1 langsam länger wird. Verlängere ihn dann um mindestens 600 nm und begründe.",
+  ablauf: {
+    vermuten: "Ein Strahlteiler schickt den Laserstrahl auf zwei Arme, ein zweiter führt sie zusammen. Dahinter stehen die Detektoren D1 und D2.",
+    tun: [
+      { titel: "Verlängern", text: "Verlängere Arm 1 langsam um mindestens $600\\,\\mathsf{nm}$ und beobachte D1 und D2.", regler: ["d"], bild: "mz-det" },
+    ],
+  },
   setup: { start: { q: 0, modus: 1, geraet: 0, zg: 0, bs2: 1, d: 0 }, gesperrt: [...FEST, "bs2"], schema: false, werkzeuge: [] },
   anzeigen: ["mz-det"],
   ziel: {
@@ -91,6 +97,12 @@ const L_EINZELN: KursLevel = {
   lernziel: "Du beobachtest, dass auch einzelne Photonen nur an einem Ausgang ankommen können (eA).",
   anknuepfung: "Mit dem Laser ging bei $\\Delta = 0$ alles zu D1. Was passiert, wenn das Licht so schwach ist, dass immer nur ein Photon unterwegs ist?",
   aufgabe: "Die Quelle sendet jetzt einzelne Photonen. Beide Arme sind gleich lang. Sag voraus, wo sie klicken. Schicke dann mindestens 100 Photonen und begründe.",
+  ablauf: {
+    vermuten: "Die Quelle sendet jetzt einzelne Photonen. Beide Arme sind gleich lang.",
+    tun: [
+      { titel: "Senden", text: "Sende mit „+1“, „+10“ oder „+100“ Photonen, bis mindestens 100 Klicks gezählt sind. Beobachte D1 und D2.", regler: [], bild: "mz-det" },
+    ],
+  },
   setup: { start: { q: 1, modus: 1, geraet: 0, zg: 1, bs2: 1, d: 0, n: 0 }, gesperrt: [...FEST, "bs2", "d"], schema: false, werkzeuge: [] },
   anzeigen: ["mz-det", "mz-zeiger"],
   ziel: {
@@ -143,6 +155,12 @@ const L_ZUFALL: KursLevel = {
   lernziel: "Du unterscheidest die Wahrscheinlichkeit eines Klicks von dem, was beim einzelnen Photon passiert (eA).",
   anknuepfung: "Bei $\\Delta = 0$ war jeder Klick sicher. Was tun einzelne Photonen bei einer Armlänge, bei der der Laser nur ein Viertel an D1 schickt?",
   aufgabe: "Arm 1 ist um $210\\,\\mathsf{nm}$ länger. Beim Laser käme ein Viertel an D1 an. Sag voraus, wie die einzelnen Klicks aussehen. Schicke dann erst einzeln, später viele Photonen.",
+  ablauf: {
+    vermuten: "Arm 1 ist um $210\\,\\mathsf{nm}$ länger. Beim Laser käme ein Viertel an D1 an. Jetzt kommen die Photonen einzeln.",
+    tun: [
+      { titel: "Senden", text: "Sende erst einzelne Photonen, dann viele, bis mindestens 100 Klicks gezählt sind. Beobachte, wo sie klicken.", regler: [], bild: "mz-det" },
+    ],
+  },
   setup: { start: { q: 1, modus: 1, geraet: 0, zg: 1, bs2: 1, d: 210, n: 0 }, gesperrt: [...FEST, "bs2", "d"], schema: false, werkzeuge: [] },
   anzeigen: ["mz-det", "mz-zeiger"],
   ziel: {
@@ -223,6 +241,12 @@ const L_MESSEN: KursLevel = {
   lernziel: "Du bestimmst aus Zählraten bei verschiedenen Weglängen die Wellenlänge einzelner Photonen (eA).",
   anknuepfung: "Wenn die Wahrscheinlichkeit von $\\frac{\\Delta}{\\lambda}$ abhängt, verrät die Zählrate die Wellenlänge.",
   aufgabe: "Quelle B sendet Photonen mit unbekannter Wellenlänge, die du nicht sehen kannst. Bestimme sie: Miss die Klicks an D1 bei mindestens acht Verlängerungen über den ganzen Regler und werte das Diagramm aus. „Neu zählen“ wiederholt eine Messung, „Quelle zu“ zeigt den Untergrund.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Miss die Klicks an D1 bei mindestens acht Verlängerungen über den ganzen Regler, je „Messwert übernehmen“. „Quelle zu“ zeigt den Untergrund.", regler: ["d", "tor"], bild: "mz-det" },
+    ],
+    auswerten: "Bestimme aus dem Diagramm die Wellenlänge von Quelle B. Gib sie in $\\mathsf{nm}$ ein.",
+  },
   messplan: [
     { frage: "Was veränderst du von Messung zu Messung?", optionen: ["die Verlängerung von Arm 1", "die Messzeit der Zähler", "die Stellung des Strahlteilers"], richtig: 0, erklaerung: "Die Wellenlänge steckt darin, wie sich die Zählrate mit dem Weg ändert." },
     { frage: "Was hältst du dabei fest?", optionen: ["die Messzeit und den Aufbau", "die Zahl der Klicks an D1", "die Verlängerung von Arm 1"], richtig: 0, erklaerung: "Nur bei gleicher Messzeit lassen sich die Zählerstände vergleichen." },
@@ -257,6 +281,12 @@ const L_SPERRE: KursLevel = {
   lernziel: "Du erklärst, warum ein versperrter Arm Klicks an einem Ausgang ermöglicht, an dem vorher fast keine waren (eA).",
   anknuepfung: "Offenbar gehören zu jedem Photon beide Wege. Was passiert, wenn du einen davon sperrst?",
   aufgabe: "Beide Arme sind gleich lang: Alle Photonen klicken an D1, D2 bleibt still. Du stellst ein Sperrblech in einen Arm. Sag voraus, was die Zähler zeigen. Probiere es mit mindestens 100 Klicks und begründe.",
+  ablauf: {
+    vermuten: "Beide Arme sind gleich lang. Alle Photonen klicken an D1, D2 bleibt still. Du stellst ein Sperrblech in einen Arm.",
+    tun: [
+      { titel: "Sperren", text: "Stelle das Sperrblech in einen Arm. Sende dann Photonen, bis mindestens 100 Klicks gezählt sind, und beobachte D1 und D2.", regler: ["sperre"], bild: "mz-det" },
+    ],
+  },
   setup: { start: { q: 1, modus: 1, geraet: 1, zg: 1, bs2: 1, d: 0, n: 0, sperre: 0 }, gesperrt: [...FEST, "bs2", "d"], schema: false, werkzeuge: [] },
   anzeigen: ["mz-det", "mz-zeiger"],
   ziel: {
@@ -313,6 +343,13 @@ const L_MARKEN: KursLevel = {
   lernziel: "Du beobachtest, dass Weginformation die Interferenz aufhebt (eA).",
   anknuepfung: "Jetzt markierst du die Wege. Licht schwingt quer zu seiner Richtung, und ein Polarisationsfilter lässt nur eine Schwingungsrichtung durch.",
   aufgabe: "Die Quelle schwingt schräg unter $45^{\\circ}$. Das Filter in Arm 1 lässt nur waagerechtes Licht durch, das in Arm 2 nur senkrechtes. Sag voraus, was die Zähler beim Verlängern von Arm 1 zeigen. Schalte die Filter ein, prüfe bis mindestens 600 nm und begründe.",
+  ablauf: {
+    vermuten: "Die Quelle schwingt unter $45^{\\circ}$. Das Filter in Arm 1 lässt nur waagerechtes Licht durch, das in Arm 2 nur senkrechtes. Dann wird Arm 1 länger.",
+    tun: [
+      { titel: "Filter an", text: "Schalte die Polarisationsfilter in den Armen ein.", regler: ["pf"], bild: "mz-det", bis: [{ groesse: "pf", ist: true, beschreibung: "Schalte die Filter in den Armen ein" }] },
+      { titel: "Verlängern", text: "Verlängere Arm 1 um mindestens $600\\,\\mathsf{nm}$ und vergleiche die Klicks an D1 und D2.", regler: ["d", "tor"], bild: "mz-det" },
+    ],
+  },
   setup: { start: { q: 1, modus: 0, geraet: 2, zg: 0, bs2: 1, d: 0, pf: false, theta: 90, tor: 1 }, gesperrt: [...FEST, "bs2", "theta"], schema: false, werkzeuge: [] },
   anzeigen: ["mz-det"],
   ziel: {
@@ -395,6 +432,13 @@ const L_RADIERER: KursLevel = {
   lernziel: "Du beobachtest, dass ein weiteres Filter die Weginformation aufheben kann (eA).",
   anknuepfung: "Die Marke steckt in der Polarisation. Vielleicht kann man sie vor dem Detektor wieder unkenntlich machen.",
   aufgabe: "Die Armfilter stehen senkrecht zueinander: kein Muster. Du stellst vor beide Detektoren ein Filter bei $45^{\\circ}$. Sag voraus, was passiert. Prüfe es bis mindestens 600 nm und begründe.",
+  ablauf: {
+    vermuten: "Die Armfilter stehen senkrecht zueinander, es gibt kein Muster. Du stellst vor beide Detektoren ein Filter bei $45^{\\circ}$.",
+    tun: [
+      { titel: "Filter wählen", text: "Stelle die Filter vor den Detektoren auf $45^{\\circ}$.", regler: ["rad"], bild: "mz-det" },
+      { titel: "Verlängern", text: "Verlängere Arm 1 um mindestens $600\\,\\mathsf{nm}$ und beobachte die Klicks an D1 und D2.", regler: ["d", "tor"], bild: "mz-det" },
+    ],
+  },
   setup: { start: { q: 1, modus: 0, geraet: 3, zg: 0, bs2: 1, d: 0, pf: true, theta: 90, rad: 0, tor: 10 }, gesperrt: [...FEST, "bs2", "theta", "pf"], schema: false, werkzeuge: [] },
   anzeigen: ["mz-det"],
   ziel: {
@@ -471,6 +515,13 @@ const L_SPAET: KursLevel = {
   lernziel: "Du beobachtest das Ergebnis, wenn erst nach dem ersten Strahlteiler über den zweiten entschieden wird (eA).",
   anknuepfung: "Muss sich ein Photon am ersten Strahlteiler festlegen, ob es „beide Wege“ oder „einen Weg“ nimmt?",
   aufgabe: "Stelle den zweiten Strahlteiler auf „Zufall, spät“: Ein Generator entscheidet, wenn das Photon schon hinter dem ersten ist. Sag voraus, wie die Klicks in beiden Gruppen aussehen. Sammle mindestens 200 Klicks. Verlängere danach auch Arm 1.",
+  ablauf: {
+    vermuten: "Ein Generator entscheidet über den zweiten Strahlteiler erst, wenn das Photon schon hinter dem ersten ist. Beide Arme sind gleich lang.",
+    tun: [
+      { titel: "Zufall", text: "Stelle den zweiten Strahlteiler auf „Zufall, spät“. Sende Photonen, bis mindestens 200 Klicks gezählt sind, und lies beide Tafeln.", regler: ["bs2"], bild: "mz-det" },
+      { titel: "Arm 1", text: "Verlängere jetzt auch Arm 1 und beobachte beide Tafeln.", regler: ["d"], bild: "mz-det" },
+    ],
+  },
   setup: { start: { q: 1, modus: 1, geraet: 4, zg: 0, bs2: 1, d: 0, n: 0 }, gesperrt: [...FEST], schema: false, werkzeuge: [] },
   anzeigen: ["mz-det"],
   ziel: {
@@ -553,6 +604,12 @@ const L_HALB: KursLevel = {
   lernziel: "Du bestimmst die Sichtbarkeit eines Musters aus Zählraten (eA).",
   anknuepfung: "Bisher waren die Filter parallel oder senkrecht. Was macht ein Winkel dazwischen?",
   aufgabe: "Die Armfilter stehen unter $60^{\\circ}$. Wie jeder echte Aufbau ist dieser nicht ganz genau justiert. Bestimme die Sichtbarkeit $V = \\frac{N_{max} - N_{min}}{N_{max} + N_{min}}$ an D1: Miss mindestens acht Stellungen über den ganzen Regler und lies Hoch- und Tiefpunkt an der Kurve ab.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Die Armfilter stehen unter $60^{\\circ}$. Miss an D1 mindestens acht Stellungen über den ganzen Regler, je „Messwert übernehmen“.", regler: ["d", "tor"], bild: "mz-det" },
+    ],
+    auswerten: "Lies an der Kurve Hochpunkt und Tiefpunkt ab. Gib $V = \\frac{N_{max} - N_{min}}{N_{max} + N_{min}}$ ein, eine Zahl ohne Einheit.",
+  },
   messplan: [
     { frage: "Was veränderst du?", optionen: ["die Verlängerung von Arm 1", "den Winkel der Armfilter", "die Messzeit der Zähler"], richtig: 0, erklaerung: "Die Sichtbarkeit beschreibt, wie stark die Zählrate mit dem Weg schwankt." },
     { frage: "Welche Zählerstände brauchst du für V?", optionen: ["den größten und den kleinsten von D1", "die beiden von D1 und D2 bei $\\Delta = 0$", "den Mittelwert über alle Stellungen"], richtig: 0, erklaerung: "V vergleicht Hochpunkt und Tiefpunkt desselben Detektors." },
@@ -588,6 +645,13 @@ const L_WINKEL: KursLevel = {
   lernziel: "Du beobachtest, wie die Sichtbarkeit vom Winkel der Markierung abhängt (eA).",
   anknuepfung: "Ein Winkel gibt nur einen Wert. Wie ändert sich das Muster, wenn die Filter mehr oder weniger über den Weg verraten?",
   aufgabe: "Sag voraus, was bei $30^{\\circ}$ und bei $80^{\\circ}$ passiert. Vergleiche dann für jeden Winkel die Klicks an D1 bei $\\Delta = 0$ und bei $320\\,\\mathsf{nm}$. Prüfe zuletzt $80^{\\circ}$ und begründe.",
+  ablauf: {
+    vermuten: "Die Armfilter stehen unter $60^{\\circ}$. Du änderst den Winkel auf $30^{\\circ}$ und $80^{\\circ}$ und vergleichst die Klicks an D1.",
+    tun: [
+      { titel: "Winkel 30°", text: "Stelle den Winkel der Armfilter auf $30^{\\circ}$. Vergleiche die Klicks an D1 bei $\\Delta = 0$ und bei $320\\,\\mathsf{nm}$.", regler: ["theta", "d", "tor"], bild: "mz-det" },
+      { titel: "Winkel 80°", text: "Stelle zum Schluss $80^{\\circ}$ ein und vergleiche wieder $0$ mit $320\\,\\mathsf{nm}$. Lass Arm 1 auf $320\\,\\mathsf{nm}$.", regler: ["theta", "d", "tor"], bild: "mz-det" },
+    ],
+  },
   setup: { start: { q: 1, modus: 0, geraet: 6, zg: 0, bs2: 1, d: 0, pf: true, theta: 60, tor: 10, just: 1 }, gesperrt: [...FEST, "bs2", "pf"], schema: false, werkzeuge: [] },
   anzeigen: ["mz-det"],
   ziel: {

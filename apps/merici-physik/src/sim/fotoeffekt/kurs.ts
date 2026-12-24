@@ -26,6 +26,13 @@ const L_FARBEN: KursLevel = {
   anknuepfung: "Eine Leuchtdiode wandelt elektrische Energie direkt in Licht um. An ihr kannst du prüfen, ob die Farbe des Lichts etwas mit Energie zu tun hat.",
   lernziel: "Du erkennst, dass eine LED erst ab einer bestimmten Spannung leuchtet und dass diese von ihrer Farbe abhängt.",
   aufgabe: "Drehe bei der roten LED die Spannung langsam hoch, bis sie gerade eben leuchtet (Strom etwa $0{,}10\\,\\mathsf{mA}$). Wähle dann die blaue LED und mach dasselbe.",
+  ablauf: {
+    vermuten: "Du hast eine rote und eine blaue Leuchtdiode. Jede soll gerade eben leuchten.",
+    tun: [
+      { titel: "Rote LED", text: "Drehe bei der roten LED die Spannung langsam hoch, bis sie gerade eben leuchtet (Strom etwa $0{,}10\\,\\mathsf{mA}$).", regler: ["Ul"], bild: "ft-messer" },
+      { titel: "Blaue LED", text: "Wähle die blaue LED. Stelle die Spannung wieder so ein, dass sie gerade eben leuchtet (Strom etwa $0{,}10\\,\\mathsf{mA}$).", regler: ["led", "Ul"], bild: "ft-messer" },
+    ],
+  },
   setup: { start: { versuch: 2, led: 0, Ul: 0, ablesefehler: false, ablesen: 0 }, gesperrt: LED_GESPERRT, schema: false, werkzeuge: [] },
   anzeigen: ["ft-messer", "ft-aufbau"],
   ziel: {
@@ -96,6 +103,12 @@ const L_HELLER: KursLevel = {
   anknuepfung: "Ein Photon je Elektron, so die Vermutung. Was passiert dann, wenn du viel mehr Elektronen durch die LED schickst?",
   lernziel: "Du unterscheidest die Zahl der Photonen (Helligkeit) von der Energie eines Photons (Farbe).",
   aufgabe: "Die rote LED leuchtet gerade eben. Erhöhe die Spannung, bis mindestens $5\\,\\mathsf{mA}$ fließen. Beobachte Helligkeit und Farbe.",
+  ablauf: {
+    vermuten: "Die rote LED leuchtet gerade eben.",
+    tun: [
+      { titel: "Hochdrehen", text: "Erhöhe die Spannung, bis mindestens $5\\,\\mathsf{mA}$ fließen. Beobachte Helligkeit und Farbe. Den Strom findest du im Reiter „Messgeräte“.", regler: ["Ul"] },
+    ],
+  },
   setup: { start: { versuch: 2, led: 0, Ul: uLed(0), ablesefehler: false, ablesen: 0 }, gesperrt: [...LED_GESPERRT, "led"], schema: false, werkzeuge: [] },
   anzeigen: ["ft-messer"],
   ziel: {
@@ -142,6 +155,12 @@ const L_H_LED: KursLevel = {
   anknuepfung: "Blaues Licht hat die höhere Frequenz und die höhere Einsatzspannung. Ist die Energie eines Photons sogar proportional zur Frequenz?",
   lernziel: "Du misst die Einsatzspannungen verschiedener LEDs, trägst sie gegen die Frequenz auf und bestimmst aus der Steigung die Konstante h.",
   aufgabe: "Vermutung: Doppelte Frequenz heißt doppelte Energie, also $E = h \\cdot f$. Die Zahl $h$ kennst du noch nicht. Plane eine Messung mit den LEDs, miss mindestens vier und bestimme $h$ in $\\mathsf{J \\cdot s}$. Zehnerpotenzen tippst du mit „e“. Aus $4 \\cdot 10^{-7}$ wird 4e-7.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Stelle bei mindestens vier LEDs die Spannung so ein, dass sie gerade eben leuchten, immer beim selben Strom. Übernimm jeweils den Messwert und trag die Spannung ein.", regler: ["led", "Ul"], bild: "ft-messer" },
+    ],
+    auswerten: "Bestimme aus der Auswertung $h$ in $\\mathsf{J \\cdot s}$. Zehnerpotenzen tippst du mit „e“. Aus $4 \\cdot 10^{-7}$ wird 4e-7.",
+  },
   setup: { start: { versuch: 2, led: 0, Ul: 0, ablesefehler: true, ablesen: 1 }, gesperrt: LED_GESPERRT, schema: false, werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["UE-f-h"], ergebnisVerbergen: true },
   anzeigen: ["ft-messer"],
   messplan: [
@@ -224,6 +243,13 @@ const L_LAMPEN: KursLevel = {
   anknuepfung: "Eine LED gibt Photonen ab. Kann Licht umgekehrt auch Elektronen aus einem Metall herausholen?",
   lernziel: "Du beobachtest, dass nur ultraviolettes Licht die negativ geladene Zinkplatte entlädt, auch wenn anderes Licht heller ist.",
   aufgabe: "Die frisch geschmirgelte Zinkplatte ist negativ geladen. Prüfe zuerst die Glühlampe bei $100\\,\\%$ Helligkeit, dann die Quecksilberlampe bei $20\\,\\%$. Lass jede ein paar Sekunden leuchten und beobachte den Zeiger.",
+  ablauf: {
+    vermuten: "Die Zinkplatte ist negativ geladen. Du prüfst eine Glühlampe bei $100\\,\\%$ Helligkeit und eine Quecksilberlampe bei $20\\,\\%$.",
+    tun: [
+      { titel: "Glühlampe", text: "Wähle die Glühlampe bei $100\\,\\%$ Helligkeit. Lass sie ein paar Sekunden leuchten und beobachte den Zeiger.", regler: ["lampe", "I"] },
+      { titel: "Hg-Lampe", text: "Wähle die Quecksilberlampe bei $20\\,\\%$ Helligkeit. Lass sie ein paar Sekunden leuchten und beobachte den Zeiger.", regler: ["lampe", "I"] },
+    ],
+  },
   setup: { start: { versuch: 0, negativ: true, glas: false, lampe: 0, I: 100 }, gesperrt: ["versuch", "glas"], schema: false, werkzeuge: [] },
   anzeigen: ["ft-aufbau"],
   ziel: {
@@ -255,7 +281,7 @@ const L_LAMPEN: KursLevel = {
   },
   tipps: [
     "Beobachte den Zeiger bei jeder Lampe einige Sekunden lang.",
-    "Beide Lampen senden verschiedene Arten von Licht aus. „Info zum Versuch“ sagt, welche. Was zählt, die Helligkeit oder die Art des Lichts?",
+    "Beide Lampen senden verschiedene Arten von Licht aus. Die Quecksilberlampe sendet auch ultraviolettes Licht aus, die Glühlampe fast keines. Was zählt, die Helligkeit oder die Art des Lichts?",
     "Stelle die Quecksilberlampe auf $20\\,\\%$ und warte, bis der Zeiger sichtbar gesunken ist.",
   ],
   fragen: { vorher: "Eine helle Lampe bringt viel Energie. Reicht das immer, um Elektronen herauszuschlagen?", nachher: "Lade die Platte jetzt positiv und leuchte mit der Quecksilberlampe. Was macht der Zeiger?" },
@@ -271,6 +297,11 @@ const L_SCHEIBE: KursLevel = {
   anknuepfung: "Mit ultraviolettem Licht entlädt sich die Platte. Jemand hat den Versuch aufgebaut, aber der Zeiger rührt sich nicht.",
   lernziel: "Du findest durch gezieltes Verändern heraus, welche Ursache die Entladung verhindert.",
   aufgabe: "Die Quecksilberlampe leuchtet, die Platte ist negativ geladen. Trotzdem passiert nichts. Behebe den Fehler und nenne die Ursache. Ändere immer nur eine Sache.",
+  ablauf: {
+    tun: [
+      { titel: "Fehler beheben", text: "Die Quecksilberlampe leuchtet, die Platte ist negativ geladen, trotzdem passiert nichts. Behebe den Fehler. Ändere immer nur eine Sache." },
+    ],
+  },
   setup: { start: { versuch: 0, negativ: true, glas: true, lampe: 2, I: 100 }, gesperrt: ["versuch"], schema: false, werkzeuge: [] },
   anzeigen: ["ft-aufbau"],
   ziel: {
@@ -336,6 +367,11 @@ const L_GRENZ: KursLevel = {
   anknuepfung: "Jetzt willst du wissen, wie viel Energie die herausgeschlagenen Elektronen mitbringen. In der Vakuum-Fotozelle bremst eine Gegenspannung sie auf dem Weg zur Anode.",
   lernziel: "Du bestimmst die Gegenspannung, die auch die schnellsten Elektronen gerade noch aufhält.",
   aufgabe: "Grünes Licht löst aus der Cäsium-Platte (Kathode) Elektronen. Erreichen sie die zweite Elektrode (Anode), misst du den Fotostrom. Erhöhe die Gegenspannung, bis der Strom gerade null wird, nicht weiter. Diese Spannung heißt Grenzspannung.",
+  ablauf: {
+    tun: [
+      { titel: "Grenze suchen", text: "Erhöhe die Gegenspannung, bis der Fotostrom gerade null wird, nicht weiter.", regler: ["Uc"], bild: "ft-messer" },
+    ],
+  },
   setup: { start: { versuch: 1, filter: 3, kathode: 0, I: 100, Uc: 0, ablesefehler: false, ablesen: 1 }, gesperrt: [...ZELLE_GESPERRT, "filter", "I"], schema: false, werkzeuge: ["strommesser", "teilchen"] },
   anzeigen: ["ft-messer", "ft-teilchen"],
   ziel: {
@@ -368,6 +404,13 @@ const L_DIMMEN: KursLevel = {
   anknuepfung: "Du kennst jetzt die nötige Gegenspannung für die grüne Linie. Was ändert sich, wenn die Lampe schwächer leuchtet?",
   lernziel: "Du überprüfst, dass die größte Energie der Elektronen nicht von der Helligkeit abhängt.",
   aufgabe: "Stelle die Helligkeit auf höchstens $50\\,\\%$. Suche dann erneut die Gegenspannung, bei der der Strom gerade null wird, und vergleiche mit vorher.",
+  ablauf: {
+    vermuten: "Grünes Licht löst Elektronen aus der Kathode. Die Lampe leuchtet mit $100\\,\\%$ Helligkeit.",
+    tun: [
+      { titel: "Dimmen", text: "Stelle die Helligkeit auf höchstens $50\\,\\%$.", regler: ["I"], bild: "ft-messer" },
+      { titel: "Grenze suchen", text: "Erhöhe die Gegenspannung, bis der Strom gerade null wird, nicht weiter. Vergleiche mit der Grenzspannung von vorher.", regler: ["Uc"], bild: "ft-messer" },
+    ],
+  },
   setup: { start: { versuch: 1, filter: 3, kathode: 0, I: 100, Uc: 0, ablesefehler: false, ablesen: 1 }, gesperrt: [...ZELLE_GESPERRT, "filter"], schema: false, werkzeuge: ["strommesser", "teilchen"] },
   anzeigen: ["ft-messer", "ft-teilchen"],
   ziel: {
@@ -415,6 +458,13 @@ const L_FARBE: KursLevel = {
   anknuepfung: "Die Helligkeit ändert die Grenzspannung nicht. Und die Farbe des Lichts?",
   lernziel: "Du beobachtest, dass die Grenzspannung bei Licht größerer Frequenz größer ist.",
   aufgabe: "Die Gegenspannung für grünes Licht kennst du. Wähle jetzt den Filter für violettes Licht ($404{,}7\\,\\mathsf{nm}$) und suche wieder die Grenzspannung.",
+  ablauf: {
+    vermuten: "Die Grenzspannung für grünes Licht kennst du schon.",
+    tun: [
+      { titel: "Filter", text: "Wähle den Filter für violettes Licht ($404{,}7\\,\\mathsf{nm}$).", regler: ["filter"], bild: "ft-messer" },
+      { titel: "Grenze suchen", text: "Erhöhe die Gegenspannung, bis der Strom gerade null wird, nicht weiter. Vergleiche mit grünem Licht.", regler: ["Uc"], bild: "ft-messer" },
+    ],
+  },
   setup: { start: { versuch: 1, filter: 3, kathode: 0, I: 100, Uc: 0, ablesefehler: false, ablesen: 1 }, gesperrt: [...ZELLE_GESPERRT, "I"], schema: false, werkzeuge: ["strommesser", "teilchen"] },
   anzeigen: ["ft-messer", "ft-teilchen"],
   ziel: {
@@ -487,6 +537,12 @@ const L_GERADE: KursLevel = {
   anknuepfung: "Einsteins Gleichung sagt eine Gerade voraus. Ob die Elektronen sich wirklich daran halten, kann nur die Messung zeigen.",
   lernziel: "Du misst die Grenzspannung für mehrere Linien und bestimmst aus der Steigung das plancksche Wirkungsquantum.",
   aufgabe: "Prüfe Einsteins Gerade an der Cäsium-Zelle und bestimme $h$ in $\\mathsf{J \\cdot s}$. Plane die Messung und miss für mindestens vier Linien die Grenzspannung, also die Gegenspannung, bei der der Strom gerade null wird. Zehnerpotenzen tippst du mit „e“.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Suche für mindestens vier Filter die Gegenspannung, bei der der Strom gerade null wird. Übernimm jeweils den Messwert und trag die abgelesene Spannung ein.", regler: ["filter", "Uc"], bild: "ft-messer" },
+    ],
+    auswerten: "Bestimme aus der Auswertung $h$ in $\\mathsf{J \\cdot s}$. Zehnerpotenzen tippst du mit „e“.",
+  },
   setup: { start: { versuch: 1, filter: 0, kathode: 0, I: 100, Uc: 0, ablesefehler: true, ablesen: 1 }, gesperrt: [...ZELLE_GESPERRT, "I"], schema: false, werkzeuge: ["strommesser", "tabelle", "auswertung", "geraetedaten"], auswertungen: ["UG-f-h"], ergebnisVerbergen: true },
   anzeigen: ["ft-messer"],
   messplan: [
@@ -537,6 +593,12 @@ const L_MATERIAL: KursLevel = {
   anknuepfung: "Steigung und Konstante h gehören zum Licht. Der Achsenabschnitt verrät etwas über das Metall.",
   lernziel: "Du bestimmst die Austrittsarbeit eines unbekannten Kathodenmaterials aus dem Achsenabschnitt der Einstein-Geraden.",
   aufgabe: "Die Kathode besteht aus dem unbekannten Material X. Miss für mindestens vier Linien die Grenzspannung, also die Gegenspannung, bei der der Strom gerade null wird. Bestimme daraus die Austrittsarbeit $W_{\\mathrm{A}}$ in Elektronenvolt.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Suche für mindestens vier Filter die Gegenspannung, bei der der Strom gerade null wird. Übernimm jeweils den Messwert und trag die abgelesene Spannung ein.", regler: ["filter", "Uc"], bild: "ft-messer" },
+    ],
+    auswerten: "Bestimme aus der Auswertung die Austrittsarbeit $W_{\\mathrm{A}}$ von Material X in $\\mathsf{eV}$.",
+  },
   setup: { start: { versuch: 1, filter: 0, kathode: 3, I: 100, Uc: 0, ablesefehler: true, ablesen: 1 }, gesperrt: [...ZELLE_GESPERRT, "I"], schema: false, werkzeuge: ["strommesser", "tabelle", "auswertung", "geraetedaten"], auswertungen: ["UG-f-W"], ergebnisVerbergen: true },
   anzeigen: ["ft-messer"],
   ziel: { typ: "ergebnis", groesse: "W_A", wert: K.kathoden[3]!.W * K.e, relTol: 0.08, einheit: "J", anzeige: { einheit: "eV", faktor: 1 / K.e }, auswertung: "UG-f-W", mindest: 4 },

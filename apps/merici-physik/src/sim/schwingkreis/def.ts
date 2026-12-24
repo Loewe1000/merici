@@ -7,17 +7,17 @@ const zeitbasisName = (s: number) => (s < 1e-3 ? `${String(Number((s * 1e6).toPr
 
 export const SCHWING_REGLER: ReglerDef[] = [
   { id: "schwingen", art: "schalter", name: "Umschalter", an: "Schwingen", aus: "Laden", wenn: { id: "betrieb", in: [0] }, gruppe: "haupt" },
-  { id: "fBand", art: "wahl", name: "Frequenzbereich des Generators", optionen: K.fBaender.map((b, k) => ({ wert: k, name: b.name })), wenn: { id: "betrieb", in: [1] }, gruppe: "haupt" },
+  { id: "fBand", art: "wahl", name: "Frequenzbereich des Generators", kurz: "Frequenzbereich", optionen: K.fBaender.map((b, k) => ({ wert: k, name: b.name })), wenn: { id: "betrieb", in: [1] }, gruppe: "haupt" },
   ...K.fBaender.map((b, k): ReglerDef => ({ id: "fG", art: "regler", symbol: "f", name: `Frequenz des Generators (Schrittweite ${b.schritt} Hz)`, kurz: "Frequenz", einheit: "Hz", min: b.min, max: b.max, schritt: b.schritt, stellen: 0, wenn: [{ id: "betrieb", in: [1] }, { id: "fBand", in: [k] }], gruppe: "haupt" })),
   { id: "C", art: "regler", symbol: "C", name: "Kapazität des Kondensators", kurz: "Kapazität", einheit: "µF", faktor: 1e6, min: K.cMin, max: K.cMax, schritt: K.cSchritt, stellen: 1, gruppe: "haupt" },
   { id: "n", art: "wahl", symbol: "n", name: "Windungen der Spule", optionen: K.windungen.map((w) => ({ wert: w, name: String(w) })), gruppe: "haupt" },
-  { id: "kern", art: "schalter", name: "Eisenkern in der Spule", an: "drin", aus: "draußen", gruppe: "haupt" },
+  { id: "kern", art: "schalter", name: "Eisenkern in der Spule", kurz: "Eisenkern", an: "drin", aus: "draußen", gruppe: "haupt" },
   { id: "R", art: "regler", symbol: "R", name: "Widerstand im Kreis", kurz: "Widerstand", einheit: "Ω", min: 0, max: K.rMax, schritt: 5, stellen: 0, wenn: { id: "betrieb", in: [0] }, gruppe: "haupt" },
   // Mit Generator hat der Kreis mindestens den Widerstand der Spule: eigener Regler, damit die Untergrenze stimmt
   { id: "R", art: "regler", symbol: "R", name: "Widerstand im Kreis (mindestens der Spulenwiderstand)", kurz: "Widerstand", einheit: "Ω", min: K.rMinErzwungen, max: K.rMax, schritt: 5, stellen: 0, wenn: { id: "betrieb", in: [1] }, gruppe: "haupt" },
   { id: "U0", art: "regler", symbol: "U_0", name: "Spannung des Netzgeräts", kurz: "Spannung", einheit: "V", min: K.uMin, max: K.uMax, schritt: 0.5, stellen: 1, wenn: { id: "betrieb", in: [0] }, gruppe: "haupt" },
-  { id: "zeitbasis", art: "wahl", name: "Zeitbasis des Oszilloskops pro Kästchen", optionen: K.zeitbasen.map((s) => ({ wert: s, name: zeitbasisName(s) })), gruppe: "haupt" },
-  { id: "dehnung", art: "wahl", name: "Zeitdehnung (Zeitlupe)", optionen: K.dehnungen.map((d) => ({ wert: d, name: `1 : ${d}` })), wenn: { id: "schlicht", in: [0] }, gruppe: "haupt" },
+  { id: "zeitbasis", art: "wahl", name: "Zeitbasis des Oszilloskops pro Kästchen", kurz: "Zeit pro Kästchen", optionen: K.zeitbasen.map((s) => ({ wert: s, name: zeitbasisName(s) })), gruppe: "haupt" },
+  { id: "dehnung", art: "wahl", name: "Zeitdehnung (Zeitlupe)", kurz: "Zeitlupe", optionen: K.dehnungen.map((d) => ({ wert: d, name: `1 : ${d}` })), wenn: { id: "schlicht", in: [0] }, gruppe: "haupt" },
   { id: "einzel", art: "schalter", name: "Einzelschuss", an: "an", aus: "aus", wenn: { id: "schlicht", in: [0] }, gruppe: "haupt" },
   { id: "betrieb", art: "wahl", name: "Betrieb", optionen: [{ wert: 0, name: "freie Schwingung" }, { wert: 1, name: "erzwungen (Generator)" }], gruppe: "haupt" },
   { id: "UG", art: "regler", symbol: "U_G", name: "Amplitude des Generators", kurz: "Amplitude", einheit: "V", min: K.uMin, max: K.uMax, schritt: 0.5, stellen: 1, wenn: { id: "betrieb", in: [1] }, gruppe: "haupt" },

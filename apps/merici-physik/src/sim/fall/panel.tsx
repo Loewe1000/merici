@@ -8,6 +8,7 @@ import { DigitalAnzeige } from "../ui/DigitalAnzeige";
 import type { PanelProps } from "../ui/panelTyp";
 import { useUhr } from "../ui/useUhr";
 import { useVorhersage } from "../ui/vorhersage";
+import { BuehnenPlatz } from "../ui/buehnenSlot";
 import { ZeitSteuerung } from "../ui/ZeitSteuerung";
 import { KOERPER, bildOrt, dauer, fallhoehe, gemessen, merker, normalisiere, wurfweite, type FallZustand } from "./physik";
 
@@ -63,7 +64,7 @@ export default function FallPanel({ zustand, uhr, gesperrt, onAendern }: PanelPr
           </p>
         )}
         {!vorher && z.sperre === 0 && z.zl !== 1 && <p className="sp-hinweis">Zeitlupe: 10-mal langsamer.{wurf ? "" : " Die Anzeige zählt trotzdem echte Sekunden."}</p>}
-        {!vorher && z.sperre === 0 && z.ablesen === 0 && (!wurf || z.partner === 1) && <ZeitSteuerung uhr={uhr} schritt={0.02} />}
+        {!vorher && z.sperre === 0 && z.ablesen === 0 && (!wurf || z.partner === 1) && <BuehnenPlatz ort="steuerung"><ZeitSteuerung uhr={uhr} schritt={0.02} /></BuehnenPlatz>}
         {z.sperre === 1 && <p className="sp-hinweis">Erst rechnen: Hier wird noch nicht geschossen.</p>}
         {!wurf && z.ablesen === 1 && (
           <div style={schmal}>
@@ -90,7 +91,7 @@ function Video({ z }: { z: FallZustand }) {
   const zahl = { fill: "#e2e8f0", fontSize: 17 } as const;
   return (
     <section className="sp-karte" aria-labelledby="fa-bild" style={{ overflowY: "auto" }}>
-      <h3 id="fa-bild">Videoaufnahme: Bild {z.bild}</h3>
+      <h3 id="fa-bild" data-kurz="Videobild">Videoaufnahme: Bild {z.bild}</h3>
       <div style={{ ...reihe, flexWrap: "wrap" }}>
         <div style={{ flex: "2 1 260px", maxWidth: 420 }}>
           <AbleseLupe fenster={lupenFenster(wert, 6, 0, 120, 1)} teil={0.1} zahlenJe={10} skalaVon={0} marke={wert} einheit="cm" markenName={rechts ? "x" : "y"} beschreibung={`Vergrößerter Ausschnitt des Maßstabs ${rechts ? "nach rechts" : "nach unten"} an der gelben Kugel`} />

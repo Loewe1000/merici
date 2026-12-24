@@ -14,6 +14,10 @@ const L_FELDKRAFT: KursLevel = {
   lernziel: "Du bestimmst aus Kraftmessungen, wie viel Kraft an einem Ort auf jede Ladungseinheit wirkt (gA).",
   anknuepfung: "Ladungen ziehen sich an oder stoßen sich ab, ohne sich zu berühren. Wie stark wirkt Kugel 2 an einem festen Ort?",
   aufgabe: "Kugel 2 ist mit $15\\,\\mathsf{kV}$ geladen. Wie viel Kraft wirkt $12\\,\\mathsf{cm}$ von ihr entfernt auf jede Ladungseinheit? Miss mit Kugel 1 mindestens vier Werte und trag jede abgelesene Kraft sofort ein. Antworte in $\\mathsf{\\frac{kN}{C}}$, dabei gilt $1\\,\\mathsf{\\frac{mN}{nC}} = 1000\\,\\mathsf{\\frac{kN}{C}}$.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Gefragt ist die Stelle $12\\,\\mathsf{cm}$ neben Kugel 2 ($15\\,\\mathsf{kV}$). Miss mindestens vier Werte nach deinem Plan und trag jede Kraft sofort ein.", regler: ["r", "U1", "U2"], bild: "co-sensor" }],
+    auswerten: "Wie viel Kraft wirkt dort auf jede Ladungseinheit? Antworte in $\\mathsf{\\frac{kN}{C}}$, dabei gilt $1\\,\\mathsf{\\frac{mN}{nC}} = 1000\\,\\mathsf{\\frac{kN}{C}}$.",
+  },
   messplan: [
     {
       frage: "Was veränderst du von Messung zu Messung?",
@@ -55,7 +59,14 @@ const L_ABSTAND: KursLevel = {
   sim: "coulomb",
   lernziel: "Du misst, wie die Kraft zwischen zwei Ladungen vom Abstand abhängt, und erkennst $F \\sim \\frac{1}{r^{2}}$ (eA).",
   anknuepfung: "Nach außen wird das Feld schwächer. Wie schnell lässt die Kraft nach, wenn zwei geladene Kugeln weiter auseinander sind?",
-  aufgabe: "Zwei Kugeln sind gleich geladen, der Sensor zeigt die Kraft bei $r = 20\\,\\mathsf{cm}$. Sag die Kraft bei $10\\,\\mathsf{cm}$ voraus. Miss dann mindestens vier Abstände von $10\\,\\mathsf{cm}$ bis $20\\,\\mathsf{cm}$, sieh dir unter „Auswertung“ beide Diagramme an und begründe.",
+  aufgabe: "Zwei Kugeln sind gleich geladen, der Sensor zeigt die Kraft bei $r = 20\\,\\mathsf{cm}$. Sag die Kraft bei $10\\,\\mathsf{cm}$ voraus. Miss dann mindestens vier Abstände von $10\\,\\mathsf{cm}$ bis $20\\,\\mathsf{cm}$, sieh dir im Reiter „Diagramm“ beide Auftragungen an und begründe.",
+  ablauf: {
+    vermuten: "Zwei Kugeln sind gleich geladen. Der Sensor zeigt die Kraft bei $r = 20\\,\\mathsf{cm}$.",
+    tun: [
+      { titel: "Messen", text: "Miss mindestens vier Abstände von $10\\,\\mathsf{cm}$ bis $20\\,\\mathsf{cm}$, beide Enden dabei. Tippe jeweils auf „Messwert übernehmen“.", regler: ["r"], bild: "co-sensor", bis: [{ messung: { spalte: "r", n: 4, von: 0.099, bis: 0.201, spanne: 0.099, konstant: ["Q1", "Q2"] }, beschreibung: "Miss vier Abstände, darunter 10 cm und 20 cm", offen: "Miss noch mehr Abstände, darunter 10 cm und 20 cm" }] },
+      { titel: "Vergleichen", text: "Sieh dir im Reiter „Diagramm“ beide Auftragungen an und vergleiche sie.", regler: [], bild: "auswertung" },
+    ],
+  },
   setup: { start: { r: 0.2 }, gesperrt: [...FEST, "U1", "U2", "minus"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["F-r", "F-r2"], ergebnisVerbergen: true },
   anzeigen: ["co-sensor"],
   ziel: {
@@ -84,7 +95,7 @@ const L_ABSTAND: KursLevel = {
   },
   tipps: [
     "Stelle $20\\,\\mathsf{cm}$ ein und übernimm den Messwert, dann $10\\,\\mathsf{cm}$. Vergleiche die beiden Kräfte.",
-    "Wähle in der Auswertung nacheinander $F$ gegen $r$ und $F$ gegen $\\frac{1}{r^{2}}$. In welchem Diagramm liegen die Punkte auf einer Ursprungsgeraden?",
+    "Wähle im Reiter „Diagramm“ nacheinander $F$ gegen $r$ und $F$ gegen $\\frac{1}{r^{2}}$. In welchem Diagramm liegen die Punkte auf einer Ursprungsgeraden?",
     "Teile die Kraft bei $10\\,\\mathsf{cm}$ durch die Kraft bei $20\\,\\mathsf{cm}$. Ein Quotient von $2$ hieße $\\frac{1}{r}$, ein Quotient von $4$ hieße $\\frac{1}{r^{2}}$.",
   ],
   verstaendnis: {
@@ -105,6 +116,13 @@ const L_LADUNG: KursLevel = {
   lernziel: "Du prüfst, wie die Kraft von der Ladung der zweiten Kugel abhängt (eA).",
   anknuepfung: "Für die Ladung der Kugel 1 weißt du: Die Kraft wächst proportional mit. Gilt das auch für Kugel 2?",
   aufgabe: "Die Ladespannung legt die Ladung $Q_{2}$ fest. Sag voraus, was beim Verdoppeln von $Q_{2}$ passiert. Miss dann die Kraft bei mindestens vier verschiedenen Ladungen $Q_{2}$ und begründe mit dem Diagramm.",
+  ablauf: {
+    vermuten: "Die Ladespannung legt die Ladung $Q_{2}$ der Kugel 2 fest. Kugel 1 und der Abstand bleiben gleich.",
+    tun: [
+      { titel: "Messen", text: "Miss die Kraft bei mindestens vier verschiedenen Spannungen für Kugel 2. Tippe jeweils auf „Messwert übernehmen“.", regler: ["U2"], bild: "co-sensor", bis: [{ messung: { spalte: "Q2", n: 4, von: 1e-09, bis: 6e-08, konstant: ["Q1", "r"] }, beschreibung: "Miss vier verschiedene Ladungen auf Kugel 2", offen: "Miss die Kraft bei noch mehr verschiedenen Ladungen auf Kugel 2" }] },
+      { titel: "Vergleichen", text: "Sieh dir im Diagramm an, wie die Kraft $F$ von der Ladung $Q_{2}$ abhängt.", regler: [], bild: "auswertung" },
+    ],
+  },
   setup: { start: { r: 0.1, U2: 5000 }, gesperrt: [...FEST, "U1", "r", "minus"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["F-Q"], ergebnisVerbergen: true },
   anzeigen: ["co-sensor"],
   ziel: {
@@ -180,6 +198,10 @@ const L_INFLUENZ: KursLevel = {
   lernziel: "Du erkennst, dass das Gesetz für Punktladungen bei kleinem Abstand nicht mehr genau passt, und erklärst das mit Influenz (eA).",
   anknuepfung: "Das Gesetz spricht von Punktladungen. Deine Ladungen sitzen aber auf Kugeln mit $4\\,\\mathsf{cm}$ Durchmesser.",
   aufgabe: "Bei $10\\,\\mathsf{cm}$ hat der Sensor etwa $1\\,\\mathsf{mN}$ angezeigt. Die Regel aus deinen Messungen sagt für $5\\,\\mathsf{cm}$ die vierfache Kraft. Gilt das auch so nah? Sag vorher, stelle $5\\,\\mathsf{cm}$ ein und begründe.",
+  ablauf: {
+    vermuten: "Bei $10\\,\\mathsf{cm}$ zeigt der Sensor etwa $1\\,\\mathsf{mN}$. Die Regel aus deinen Messungen sagt für $5\\,\\mathsf{cm}$ die vierfache Kraft.",
+    tun: [{ titel: "Annähern", text: "Stelle den Abstand auf $5\\,\\mathsf{cm}$. Vergleiche die Kraft mit dem Wert bei $10\\,\\mathsf{cm}$.", regler: ["r"], bild: "co-sensor" }],
+  },
   setup: { start: { r: 0.1 }, gesperrt: [...FEST, "U1", "U2", "minus"], schema: false, werkzeuge: [] },
   anzeigen: ["co-sensor"],
   ziel: {
@@ -254,6 +276,10 @@ const L_VERLUST: KursLevel = {
   lernziel: "Du berechnest, wie sich Ladungsverlust auf die Kraft auswirkt (eA).",
   anknuepfung: "Ladung fließt langsam ab, und zwar von beiden Kugeln. Was heißt das für die Kraft?",
   aufgabe: "Du lädst beide Kugeln auf und wartest $10\\,\\mathsf{min}$. Jede Ladung sinkt dabei auf etwa $70\\,\\%$. Sag die Kraft voraus, probiere es mit dem Regler für die Wartezeit und begründe.",
+  ablauf: {
+    vermuten: "Du lädst beide Kugeln auf und wartest $10\\,\\mathsf{min}$. Jede Ladung sinkt dabei auf etwa $70\\,\\%$.",
+    tun: [{ titel: "Warten", text: "Lies die Kraft ab. Stelle dann die Wartezeit auf $10\\,\\mathsf{min}$ und lies wieder ab.", regler: ["t"], bild: "co-sensor" }],
+  },
   setup: { start: { r: 0.1, warten: 1 }, gesperrt: [...VERSTECKT, "U1", "U2", "minus", "r"], schema: false, werkzeuge: [] },
   anzeigen: ["co-sensor"],
   ziel: {
@@ -296,6 +322,10 @@ const L_MESSEN: KursLevel = {
   lernziel: "Du bestimmst die elektrische Feldkonstante $\\varepsilon_{0}$ aus einer eigenen Messreihe (eA).",
   anknuepfung: "Du kennst die Grenzen des Versuchs. Eine Zahl fehlt noch: Wie groß ist $\\varepsilon_{0}$?",
   aufgabe: "Es gilt $F = \\frac{1}{4 \\pi \\cdot \\varepsilon_{0}} \\cdot \\frac{Q_{1} \\cdot Q_{2}}{r^{2}}$. Bestimme $\\varepsilon_{0}$. Du wählst Ladespannungen und Abstände. Lies die Kraft ab und trag jeden Wert sofort ein. Rechne aus der Steigung von mindestens fünf Abständen.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Miss mindestens fünf Werte nach deinem Messplan. Lies die Kraft ab und trag jeden Wert sofort ein.", regler: ["r", "U1", "U2"], bild: "co-sensor" }],
+    auswerten: "Es gilt $F = \\frac{1}{4 \\pi \\cdot \\varepsilon_{0}} \\cdot \\frac{Q_{1} \\cdot Q_{2}}{r^{2}}$. Bestimme $\\varepsilon_{0}$ aus der Steigung und gib den Wert in $10^{-12}\\,\\mathsf{\\frac{As}{Vm}}$ an.",
+  },
   messplan: [
     {
       frage: "Welche Messreihe führt über eine Ursprungsgerade zu $\\varepsilon_{0}$?",
@@ -349,6 +379,9 @@ const L_RECHNEN: KursLevel = {
   lernziel: "Du berechnest mit dem Coulomb’schen Gesetz einen Abstand in SI-Einheiten (eA).",
   anknuepfung: "Du kennst jetzt $\\varepsilon_{0}$. Damit sagst du Kräfte voraus, ohne zu messen.",
   aufgabe: "Beide Kugeln sind mit $20\\,\\mathsf{kV}$ geladen, der Kraftsensor ist abgedeckt. Die Kraft soll $0{,}80\\,\\mathsf{mN}$ betragen. Berechne den Abstand mit $\\varepsilon_{0} = 8{,}85 \\cdot 10^{-12}\\,\\frac{\\mathsf{As}}{\\mathsf{Vm}}$ und stelle ihn ein.",
+  ablauf: {
+    tun: [{ titel: "Einstellen", text: "Beide Kugeln haben $20\\,\\mathsf{kV}$. Berechne mit $\\varepsilon_{0} = 8{,}85 \\cdot 10^{-12}\\,\\mathsf{\\frac{As}{Vm}}$ den Abstand für $F = 0{,}80\\,\\mathsf{mN}$ und stelle ihn ein.", regler: ["r"], bild: "co-sensor" }],
+  },
   setup: { start: { r: 0.2, U1: 20000, U2: 20000, blind: 1 }, gesperrt: [...FEST, "U1", "U2", "minus"], schema: false, werkzeuge: [] },
   anzeigen: ["co-sensor"],
   ziel: {
@@ -404,6 +437,9 @@ const L_NULL: KursLevel = {
   lernziel: "Du berechnest mit der Superposition, wo sich die Felder zweier Ladungen aufheben (eA).",
   anknuepfung: "Bei zwei gleichen Ladungen heben sich die Felder in der Mitte auf. Bei verschiedenen Ladungen liegt dieser Punkt woanders.",
   aufgabe: "Die Mitten haben $12\\,\\mathsf{cm}$ Abstand. Kugel 1 ist mit $5\\,\\mathsf{kV}$ geladen. Der feldfreie Punkt zwischen den Kugeln soll $4\\,\\mathsf{cm}$ von Kugel 1 entfernt liegen. Rechne zuerst, dann stelle Kugel 2 ein.",
+  ablauf: {
+    tun: [{ titel: "Einstellen", text: "Kugel 1: $5\\,\\mathsf{kV}$, Abstand $12\\,\\mathsf{cm}$. Zwischen den Kugeln soll es $4\\,\\mathsf{cm}$ von Kugel 1 feldfrei sein. Rechne zuerst, dann stelle Kugel 2 ein.", regler: ["U2", "minus"], bild: "co-feld" }],
+  },
   setup: { start: { r: 0.12, U1: 5000, U2: 5000, minus: true }, gesperrt: [...FEST, "U1", "r"], schema: false, werkzeuge: [] },
   anzeigen: ["co-feld"],
   ziel: {

@@ -175,7 +175,7 @@ function Ring({ z, t, uhr, erklaeren }: { z: InduktionZustand; t: number; uhr: P
         <p className="sp-hinweis" role="status" aria-live="polite">{z.an ? (z.ring === 0 ? `Der geschlossene Ring springt etwa ${de(hMax, 0)} cm hoch und fällt zurück (Zeitlupe).` : "Der Ring bleibt liegen.") : "Schalte die Spule ein."}</p>
       </section>
       {erklaeren && <section className="sp-karte" aria-labelledby="in-lenz">
-        <h3 id="in-lenz">Warum springt der Ring?</h3>
+        <h3 id="in-lenz" data-kurz="Ring">Warum springt der Ring?</h3>
         <ol className="in-schritte">
           <li><RichText text="Du schaltest ein: Der Strom in der Spule und das Magnetfeld im Eisenkern wachsen. Der Fluss $\Phi$ durch den Ring nimmt zu." /></li>
           <li><RichText text="Der Fluss ändert sich, also wird im Ring eine Spannung induziert: $U_{\mathrm{ind}} = -N \cdot \frac{\Delta \Phi}{\Delta t}$. Im geschlossenen Ring fließt dadurch ein Strom." /></li>
@@ -237,7 +237,7 @@ function Spule({ z, t, uhr, tauMarke, setTauMarke }: { z: InduktionZustand; t: n
   return (
     <div className="sim-panel zweispaltig" aria-label="Selbstinduktion">
       <section className="sp-karte" aria-labelledby="sl-i">
-        <h3 id="sl-i">Schaltung und Strom in der Spule</h3>
+        <h3 id="sl-i" data-kurz="Schaltung und Strom">Schaltung und Strom in der Spule</h3>
         <Schaltbild z={z} />
         {legende}
         <Kurvenbild
@@ -249,7 +249,7 @@ function Spule({ z, t, uhr, tauMarke, setTauMarke }: { z: InduktionZustand; t: n
         <BuehnenPlatz ort="steuerung"><ZeitSteuerung uhr={uhr} schritt={W / 60} /></BuehnenPlatz>
       </section>
       <section className="sp-karte" aria-labelledby="sl-u">
-        <h3 id="sl-u">Induktionsspannung der Spule</h3>
+        <h3 id="sl-u" data-kurz="Induktionsspannung">Induktionsspannung der Spule</h3>
         <Kurvenbild
           titel="Diagramm: Induktionsspannung der Spule gegen die Zeit"
           reihen={[...(ohne ? vorher(kurve((x) => spannungInd(ohne, x), W, 1)) : []), { name: "U", farbe: FARBE.phi, punkte: skal(uPkt) }]} x={{ min: 0, max: W * tf }} y={{ min: -z.U0 * 1.15, max: z.U0 * 1.15 }}

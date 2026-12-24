@@ -34,6 +34,12 @@ const L_PERIODE: KursLevel = {
   lernziel: "Du stellst die Periodendauer mit der Thomsonschen Gleichung gezielt ein (eA).",
   anknuepfung: "Du kennst jetzt die Regel für die Periodendauer. Ein Sender soll genau 1000 Mal in der Sekunde schwingen. Schaffst du das?",
   aufgabe: "Der Kreis schwingt schon. Stelle ihn so ein, dass eine Schwingung $1{,}0\\,\\mathsf{ms}$ dauert. Kondensator, Windungen und Eisenkern sind frei. Rechne zuerst, dann prüfe am Oszilloskop.",
+  ablauf: {
+    tun: [
+      { titel: "Einstellen", text: "Stelle Kapazität, Windungen und Eisenkern so ein, dass eine Schwingung $1{,}0\\,\\mathsf{ms}$ dauert. Rechne zuerst.", regler: ["C", "n", "kern"], bild: "s4-oszi" },
+      { titel: "Prüfen", text: "Prüfe am Oszilloskop, ob eine Schwingung $1{,}0\\,\\mathsf{ms}$ dauert. Passe sonst die Kapazität an.", regler: ["C", "zeitbasis"], bild: "s4-oszi" },
+    ],
+  },
   messplan: [{
     frage: "Rechne vor dem Drehen: Du nimmst 1000 Windungen ohne Kern, also $L = 7{,}5\\,\\mathsf{mH}$. Welche Kapazität gibt $T = 1{,}0\\,\\mathsf{ms}$?",
     optionen: ["Etwa $2{,}6\\,\\mathsf{\\mu F}$.", "Etwa $3{,}4\\,\\mathsf{\\mu F}$.", "Etwa $21\\,\\mathsf{\\mu F}$."],
@@ -80,6 +86,10 @@ const L_INDUKTIVITAET: KursLevel = {
   lernziel: "Du bestimmst die Induktivität einer Spule mit Eisenkern aus der Steigung der Geraden $T^{2}$ gegen $C$ und prüfst damit die Thomsonsche Gleichung (eA).",
   anknuepfung: "Du kannst aus L und C die Periodendauer berechnen. Geht es auch umgekehrt: Verrät dir die Periodendauer, wie groß eine unbekannte Induktivität ist?",
   aufgabe: "In der Spule steckt ein anderer, unbekannter Eisenkern. Wie groß ihre Induktivität $L$ damit ist, steht nirgends. Bestimme $L$ aus eigenen Messungen: mindestens fünf Kapazitäten, $T$ am Standbild ablesen (in ms), dann auswerten.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Stelle mindestens fünf Kapazitäten ein. Tippe jeweils auf „Messwert übernehmen“, lies $T$ am Standbild ab und trage es in $\\mathsf{ms}$ ein.", regler: ["C", "R", "zeitbasis"], bild: "s4-stand" }],
+    auswerten: "Bestimme die Induktivität $L$ aus der Steigung der Geraden. Es gilt $T = 2\\pi \\cdot \\sqrt{L \\cdot C}$. Gib $L$ in $\\mathsf{mH}$ ein.",
+  },
   messauftrag: true,
   messplan: [
     {
@@ -128,6 +138,13 @@ const L_AUSLOESEN: KursLevel = {
   lernziel: "Du erkennst, dass ein geladener Kondensator über eine Spule hin und her schwingt, und liest die Periodendauer am Oszilloskop ab (gA).",
   anknuepfung: "Ein Sender braucht etwas, das von selbst tausende Male in der Sekunde hin und her geht. Ein Kondensator und eine Spule können das vielleicht.",
   aufgabe: "Stelle das Netzgerät auf $9{,}0\\,\\mathsf{V}$ und lege den Umschalter von „Laden“ auf „Schwingen“. Wähle die Zeitbasis des Oszilloskops so, dass du zwei bis drei Schwingungen siehst. Schätze dann am Schirm, wie lange eine Schwingung dauert, von Berg zu Berg. Unter dem Schirm steht $\\mathsf{ms}$: $1\\,\\mathsf{ms} = 1000\\,\\mathsf{\\mu s}$.",
+  ablauf: {
+    tun: [
+      { titel: "Spannung", text: "Stelle das Netzgerät auf $9{,}0\\,\\mathsf{V}$.", regler: ["U0"], bild: "s4-schaltung" },
+      { titel: "Umschalten", text: "Lege den Umschalter von „Laden“ auf „Schwingen“.", regler: ["schwingen"], bild: "s4-schaltung" },
+      { titel: "Ablesen", text: "Wähle die Zeit pro Kästchen so, dass du zwei bis drei Schwingungen siehst. Schätze, wie viele $\\mathsf{ms}$ es von Berg zu Berg sind ($1\\,\\mathsf{ms} = 1000\\,\\mathsf{\\mu s}$).", regler: ["zeitbasis"], bild: "s4-oszi" },
+    ],
+  },
   setup: { start: { ...BASIS, schwingen: false, zeitbasis: 2e-5 }, gesperrt: ["n", "kern", "R", "C", "betrieb"], schema: false, werkzeuge: ["oszilloskop"] },
   anzeigen: ["s4-schaltung", "s4-oszi"],
   ziel: {
@@ -161,6 +178,13 @@ const L_VORHERSAGE_C: KursLevel = {
   lernziel: "Du sagst voraus, wie die Periodendauer von der Kapazität abhängt, und prüfst es am Versuch (gA).",
   anknuepfung: "Du kannst die Periodendauer ablesen. Bei anderen Kapazitäten kam ein anderer Wert heraus. Aber welche Regel steckt dahinter?",
   aufgabe: "Der Kreis schwingt mit $C = 2{,}0\\,\\mathsf{\\mu F}$. Du wechselst auf $8{,}0\\,\\mathsf{\\mu F}$, also auf die vierfache Kapazität. Entscheide zuerst, was mit der Periodendauer $T$ geschieht. Zähle dann, wie viele Kästchen eine Schwingung bei $2{,}0\\,\\mathsf{\\mu F}$ dauert. Wechsle erst danach und begründe.",
+  ablauf: {
+    vermuten: "Der Kreis schwingt mit $C = 2{,}0\\,\\mathsf{\\mu F}$. Gleich wechselst du auf $8{,}0\\,\\mathsf{\\mu F}$, also auf die vierfache Kapazität.",
+    tun: [
+      { titel: "Zählen", text: "Zähle, wie viele Kästchen eine Schwingung bei $2{,}0\\,\\mathsf{\\mu F}$ dauert.", regler: ["zeitbasis"], bild: "s4-oszi" },
+      { titel: "Wechseln", text: "Stelle $8{,}0\\,\\mathsf{\\mu F}$ ein, der Eisenkern bleibt draußen. Zähle wieder die Kästchen.", regler: ["C", "kern"], bild: "s4-oszi" },
+    ],
+  },
   setup: { start: { ...BASIS, zeitbasis: 5e-4 }, gesperrt: ["n", "R", "U0", "schwingen", "betrieb"], schema: false, werkzeuge: ["oszilloskop"] },
   anzeigen: ["s4-oszi"],
   ziel: {
@@ -210,6 +234,10 @@ const L_ENERGIE: KursLevel = {
   lernziel: "Du erkennst, dass die Energie im Schwingkreis zwischen dem elektrischen Feld des Kondensators und dem Magnetfeld der Spule pendelt (eA).",
   anknuepfung: "Du kannst den Sender einstellen. Aber was geht da eigentlich hin und her, wenn die Spannung zwischendurch ganz verschwindet?",
   aufgabe: "Der Kondensator ist geladen, der Umschalter steht auf „Laden“. Legst du ihn um, ist die Spannung nach einer Viertelperiode null. Wo steckt dann die Energie? Entscheide, probiere aus und begründe.",
+  ablauf: {
+    vermuten: "Der Kondensator ist geladen, der Umschalter steht auf „Laden“. Nach dem Umlegen ist die Spannung nach einer Viertelperiode null.",
+    tun: [{ titel: "Umschalten", text: "Lege den Umschalter auf „Schwingen“. Beobachte die Energiebalken, besonders wenn die Spannung am Kondensator null ist.", regler: ["schwingen", "zeitbasis"], bild: "s4-energie" }],
+  },
   setup: { start: { ...BASIS, schwingen: false }, gesperrt: ["n", "kern", "R", "U0", "C", "betrieb"], schema: false, werkzeuge: ["oszilloskop"] },
   anzeigen: ["s4-energie"],
   ziel: {
@@ -262,6 +290,10 @@ const L_ANALOGIE: KursLevel = {
   lernziel: "Du überträgst das Federpendel auf den Schwingkreis und ordnest Auslenkung, Geschwindigkeit, Masse und Federhärte den Größen des Kreises zu (eA).",
   anknuepfung: "Die Energie wechselt hin und her wie beim Federpendel, einem Klotz an einer Feder. Wie weit trägt dieser Vergleich?",
   aufgabe: "Im Federpendel macht eine größere Masse die Schwingung langsamer. Im Kreis spielt $L$ die Rolle der Masse. Mit dem Eisenkern wird $L$ achtmal so groß. Sage voraus, was mit $T$ geschieht, probiere es aus und begründe.",
+  ablauf: {
+    vermuten: "Der Kreis schwingt ohne Eisenkern. Mit dem Eisenkern wird seine Induktivität $L$ achtmal so groß.",
+    tun: [{ titel: "Eisenkern", text: "Sieh am Oszilloskop, wie lange eine Schwingung dauert. Schiebe dann den Eisenkern in die Spule und vergleiche.", regler: ["kern", "zeitbasis"], bild: "s4-oszi" }],
+  },
   setup: { start: { ...BASIS, pendel: true, zeitbasis: 5e-4 }, gesperrt: ["n", "R", "U0", "C", "schwingen", "betrieb"], schema: false, werkzeuge: ["oszilloskop", "spulendaten"] },
   anzeigen: ["s4-oszi", "s4-pendel"],
   ziel: {
@@ -311,6 +343,12 @@ const L_MESSREIHE: KursLevel = {
   lernziel: "Du prüfst, wie die Periodendauer von der Kapazität abhängt, und hältst dafür alle anderen Größen fest, die $T$ ändern könnten (eA).",
   anknuepfung: "Die Gleichung steht da. Aber hält sie auch einer Messreihe stand?",
   aufgabe: "Prüfe, wie $T$ von $C$ abhängt: mindestens sechs Kapazitäten zwischen $0{,}5\\,\\mathsf{\\mu F}$ und $10\\,\\mathsf{\\mu F}$, $T$ am Standbild ablesen (in ms). Die Kurve klingt ab, weil im Kreis noch ein Widerstand steckt. Spule und Widerstand lassen sich verstellen. Stelle alles so ein, dass die Reihe nur etwas über $C$ aussagt.",
+  ablauf: {
+    tun: [
+      { titel: "Aufbau", text: "Stelle Spule und Widerstand so ein, dass deine Messreihe nur etwas über $C$ aussagt.", regler: ["n", "kern", "R"], bild: "s4-stand" },
+      { titel: "Messen", text: "Nimm mindestens sechs Kapazitäten von $0{,}5$ bis $10\\,\\mathsf{\\mu F}$. Tippe je auf „Messwert übernehmen“, lies $T$ am Standbild ab und trage es in $\\mathsf{ms}$ ein.", regler: ["C", "zeitbasis"], bild: "s4-stand" },
+    ],
+  },
   setup: { start: { ...BASIS, R: 20, zeitbasis: 5e-4, ablesen: 2 }, gesperrt: ["U0", "schwingen", "betrieb", "ablesen"], schema: false, werkzeuge: ["oszilloskop", "tabelle"] },
   anzeigen: ["s4-stand"],
   ziel: {
@@ -354,6 +392,9 @@ const L_ABLESEN: KursLevel = {
   lernziel: "Du liest die Periodendauer am Standbild eines Oszilloskops ab: Du zählst die Kästchen zwischen zwei Maxima und rechnest mit der Zeit pro Kästchen (gA).",
   anknuepfung: "Die Ladung pendelt hin und her. Um einen Sender einzustellen, musst du ihre Periodendauer am Schirm ablesen können, ohne dass das Gerät sie dir nennt.",
   aufgabe: "Das Oszilloskop zeigt ein Standbild der Schwingung. Stelle nacheinander drei verschiedene Kapazitäten zwischen $0{,}5\\,\\mathsf{\\mu F}$ und $5\\,\\mathsf{\\mu F}$ ein. Übernimm jede Einstellung in die Tabelle. Zähle am Standbild die Kästchen von einem Maximum der blauen Kurve bis zum nächsten und rechne mit der Zeit pro Kästchen. Trage $T$ in ms ein. Die weißen Linien zeigen die Maxima.",
+  ablauf: {
+    tun: [{ titel: "Ablesen", text: "Nimm drei Kapazitäten von $0{,}5$ bis $5\\,\\mathsf{\\mu F}$. Tippe je auf „Messwert übernehmen“, lies $T$ am Standbild von Maximum zu Maximum ab und trage es in $\\mathsf{ms}$ ein.", regler: ["C"], bild: "s4-stand" }],
+  },
   setup: { start: { ...BASIS, C: 1e-6, zeitbasis: 2e-4, ablesen: 1 }, gesperrt: ["n", "kern", "R", "U0", "schwingen", "betrieb", "zeitbasis", "ablesen"], schema: false, werkzeuge: ["oszilloskop", "tabelle"] },
   anzeigen: ["s4-stand"],
   ziel: { typ: "messreihe", spalte: "T", von: 3e-4, bis: 1.4e-3, n: 3, beschreibung: "Drei abgelesene Periodendauern bei drei verschiedenen Kapazitäten" },
@@ -380,6 +421,10 @@ const L_FREQUENZ: KursLevel = {
   lernziel: "Du bestimmst die Frequenz eines unbekannten Schwingkreises aus eigenen Ablesungen am Oszilloskop (gA).",
   anknuepfung: "Kondensator und Spule legen fest, wie lange eine Schwingung dauert. Bei einer unbekannten Spule hilft nur Messen: Welche Frequenz hat dieser Kreis?",
   aufgabe: "In der Spule steckt ein unbekannter Kern. Wie groß ist die Frequenz $f$ dieses Kreises? Stelle eine Zahl $N$ von Schwingungen ein und lies am Standbild ab, wie lange sie dauern. Nimm mindestens vier verschiedene $N$, werte aus und gib $f$ an.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Nimm mindestens vier verschiedene $N$. Tippe je auf „Messwert übernehmen“, lies am Standbild ab, wie lange $N$ Schwingungen dauern, und trage $t$ in $\\mathsf{ms}$ ein.", regler: ["anzahl", "zeitbasis"], bild: "s4-stand" }],
+    auswerten: "Bestimme aus deiner Auswertung die Frequenz $f$ des Kreises und gib sie in $\\mathsf{Hz}$ ein.",
+  },
   messauftrag: true,
   messplan: [
     {
@@ -428,6 +473,9 @@ const L_DAEMPFUNG: KursLevel = {
   lernziel: "Du erkennst, dass ein Widerstand die Schwingung dämpft und der Kreis ab dem Grenzwiderstand $R = 2 \\cdot \\sqrt{\\frac{L}{C}}$ nicht mehr schwingt (eA).",
   anknuepfung: "Bisher ging keine Energie verloren. Ein echter Aufbau hat aber Widerstand.",
   aufgabe: "Mit Widerstand klingt die Schwingung ab. Erhöhe ihn, bis die Spannung ohne jedes Hin und Her auf null sinkt. Der Widerstand soll dabei nur wenig größer sein als nötig.",
+  ablauf: {
+    tun: [{ titel: "Widerstand", text: "Erhöhe den Widerstand, bis die Spannung ohne Hin und Her auf null sinkt. Er soll nur wenig größer sein als nötig.", regler: ["R", "zeitbasis"], bild: "s4-oszi" }],
+  },
   setup: { start: { ...BASIS, pendel: true, R: 20, zeitbasis: 5e-4 }, gesperrt: ["n", "kern", "C", "U0", "schwingen", "betrieb"], schema: false, werkzeuge: ["oszilloskop", "spulendaten"] },
   anzeigen: ["s4-oszi"],
   ziel: {
@@ -461,6 +509,9 @@ const L_FEHLERSUCHE: KursLevel = {
   lernziel: "Du erkennst an der abklingenden Kurve, dass ein Widerstand im Kreis die Periodendauer verlängert, und behebst den Fehler (eA).",
   anknuepfung: "Ein Widerstand dämpft die Schwingung. Er kann auch dafür sorgen, dass dein Sender die falsche Frequenz hat.",
   aufgabe: "Geplant sind $C = 2{,}0\\,\\mathsf{\\mu F}$ und die Spule mit 1000 Windungen ohne Kern, also $T = 0{,}77\\,\\mathsf{ms}$. Ein Zeitmessgerät hat an deinem Aufbau aber etwa $1{,}0\\,\\mathsf{ms}$ für eine Schwingung gemessen. Finde die Abweichung, stelle den Plan her und nenne den Fehler.",
+  ablauf: {
+    tun: [{ titel: "Fehler suchen", text: "Geplant sind $2{,}0\\,\\mathsf{\\mu F}$, 1000 Windungen ohne Kern und $T = 0{,}77\\,\\mathsf{ms}$. Gemessen: etwa $1{,}0\\,\\mathsf{ms}$. Finde die Abweichung und stelle den Plan her.", bild: "s4-oszi" }],
+  },
   setup: { start: { ...BASIS, pendel: true, R: 80, zeitbasis: 5e-4 }, gesperrt: [], schema: false, werkzeuge: ["oszilloskop", "spulendaten"] },
   anzeigen: ["s4-oszi"],
   ziel: {
@@ -509,6 +560,12 @@ const L_RESONANZ: KursLevel = {
   lernziel: "Du findest die Resonanzfrequenz eines angeregten Kreises und beschreibst die Phase zwischen Generator und Kondensatorspannung (eA).",
   anknuepfung: "Ein Sender strahlt auf seiner Frequenz. Jetzt drehen wir die Sache um: Was tut ein Kreis, wenn er von außen mit irgendeiner Frequenz angeregt wird?",
   aufgabe: "Ein Generator regt den Kreis an. Fahre mit seiner Frequenz $f$ durch den Bereich und stelle die Stelle ein, an der der Kreis am stärksten mitschwingt. Beobachte am Oszilloskop, wie die blaue Kurve gegen die grüne verschoben ist. Beide haben verschiedene Skalen: Vergleiche Höhen mit den Volt pro Kästchen.",
+  ablauf: {
+    tun: [
+      { titel: "Resonanz", text: "Stelle die Frequenz des Generators so ein, dass der Kreis am stärksten mitschwingt.", regler: ["fG"], bild: "s4-res" },
+      { titel: "Vergleichen", text: "Beobachte, wie die blaue Kurve gegen die grüne verschoben ist. Jede hat ihre eigene Skala, achte auf die Volt pro Kästchen.", regler: ["fG", "zeitbasis"], bild: "s4-oszi" },
+    ],
+  },
   setup: { start: { ...BASIS, pendel: true, betrieb: 1, R: 10, fG: 600, UG: 4, zeitbasis: 2e-4, ablesen: 1 }, gesperrt: ["n", "kern", "C", "R", "UG", "betrieb", "fBand", "ablesen"], schema: false, werkzeuge: ["oszilloskop", "spulendaten"] },
   anzeigen: ["s4-res", "s4-oszi"],
   ziel: {
@@ -547,6 +604,13 @@ const L_EIGENFREQUENZ: KursLevel = {
   lernziel: "Du ermittelst mit einem Resonanzversuch, wie die Eigenfrequenz von der Kapazität abhängt, und bestimmst daraus die Induktivität der Spule (eA).",
   anknuepfung: "Am stärksten schwingt der Kreis bei seiner Eigenfrequenz. Damit kannst du sie messen, ganz ohne Oszilloskop-Kästchen.",
   aufgabe: "Wie hängt die Eigenfrequenz $f_{0}$ von der Kapazität ab? Untersuche es an dieser Spule mit unbekanntem Kern und bestimme ihre Induktivität $L$. Du hast den Generator, verschiedene Kondensatoren, die Messtabelle und die Auswertung. Am Oszilloskop hat jede Kurve ihre eigene Skala.",
+  ablauf: {
+    tun: [
+      { titel: "Aufbau", text: "Stelle Widerstand, Amplitude und Zeit pro Kästchen so ein, wie du sie zum Messen brauchst.", regler: ["R", "UG", "zeitbasis"], bild: "s4-res" },
+      { titel: "Messen", text: "Suche für mindestens fünf Kapazitäten die Frequenz mit der größten Amplitude am Kondensator. Tippe dort jeweils auf „Messwert übernehmen“.", regler: ["fBand", "fG", "C"], bild: "s4-res" },
+    ],
+    auswerten: "Bestimme die Induktivität $L$ aus der Steigung der Geraden. Es gilt $T = 2\\pi \\cdot \\sqrt{L \\cdot C}$ und $f_{0} = \\frac{1}{T}$. Gib $L$ in $\\mathsf{mH}$ ein.",
+  },
   messauftrag: true,
   messplan: [
     {

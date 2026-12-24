@@ -53,7 +53,7 @@ function Zaehlkarte({ z, lauf }: { z: EinzelZustand; lauf: ((n: number) => void)
   return (
     <div className="sim-panel s15">
       <section className="sp-karte eo-zaehlkarte" aria-labelledby="eo-zaehler">
-        <h3 id="eo-zaehler">Zähler, Messzeit {z.tor} s</h3>
+        <h3 id="eo-zaehler" data-kurz="Zähler">Zähler, Messzeit {z.tor} s</h3>
         <div className="sp-knoepfe">
           <button type="button" className="sp-knopf" disabled={anteil > 0 && !fertig} onClick={messen}>{fertig ? "Neu messen" : "Messung starten"}</button>
           <span role="status">{anteil === 0 ? "Noch nicht gemessen." : fertig ? `Fertig nach ${z.tor} s.` : "Die Zähler laufen (zeitgerafft)."}</span>
@@ -117,7 +117,7 @@ function Bildkarten({ zustand, uhr, onAendern, gesperrt }: PanelProps) {
   return (
     <div className="sim-panel s15">
       <section className="sp-karte eo-bild" aria-labelledby="eo-bild">
-        <h3 id="eo-bild">Kamerabild und Histogramm</h3>
+        <h3 id="eo-bild" data-kurz="Kamerabild">Kamerabild und Histogramm</h3>
         <div className="eo-schirm"><Schirm z={z} L={L} n={n} mitte={zoomAn} /></div>
         <Histogramm z={z} L={L} erw={erw} spitze={spitze} mitte={zoomAn} hell={hell} punkt={sFreigabe} onS={(s) => { if (sFreigabe) onAendern("s", s); }} />
         <div className="sp-knoepfe" role="group" aria-label="Treffer und Darstellung">
@@ -135,7 +135,7 @@ function Bildkarten({ zustand, uhr, onAendern, gesperrt }: PanelProps) {
       </section>
 
       {!einSpalt(z) && <section className="sp-karte eo-zeiger" aria-labelledby="eo-zeiger">
-        <h3 id="eo-zeiger">Zeiger am Beobachtungspunkt</h3>
+        <h3 id="eo-zeiger" data-kurz="Zeiger">Zeiger am Beobachtungspunkt</h3>
         <div className="sp-knoepfe eo-punkt" role="group" aria-label="Beobachtungspunkt verschieben">
           {sFreigabe && <button type="button" className="sp-knopf" aria-label="Punkt nach links" onClick={() => onAendern("s", Math.max(-1, Number((z.s - 0.01).toFixed(2))))}>← Punkt</button>}
           {sFreigabe && <button type="button" className="sp-knopf" aria-label="Punkt nach rechts" onClick={() => onAendern("s", Math.min(1, Number((z.s + 0.01).toFixed(2))))}>Punkt →</button>}

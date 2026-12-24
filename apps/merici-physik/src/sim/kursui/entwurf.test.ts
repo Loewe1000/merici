@@ -34,6 +34,7 @@ const { createRoot } = await import("react-dom/client");
 const { KURSE } = await import("../kurse.ts");
 const { SIMS } = await import("../registry.ts");
 const { istErklaer, levelStart } = await import("../kern/kurs.ts");
+const { schritteVon } = await import("../kern/ablauf.ts");
 const { uebernehmen, leereTabelle } = await import("../kern/messtabelle.ts");
 const { levelEntwurf, levelAusEntwurf, erklaerAusEntwurf, erklaerEntwurf } = await import("./entwurf.ts");
 const { LevelAnsicht } = await import("./LevelAnsicht.tsx");
@@ -121,20 +122,21 @@ const schreibe = (text: string) => act(async () => {
   Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, "value")!.set!.call(feld(), text);
   feld().dispatchEvent(new w.Event("input", { bubbles: true }));
 });
+const messen = () => tippe(document.querySelector<HTMLElement>(".mt-uebernehmen, [aria-label='Noch einen Messwert übernehmen']")!);
 const messzeilen = () => document.querySelectorAll(".mt-loeschen").length;
-/** Level mit eingetippter Antwort, dessen Versuch sich am Anfang messen lässt */
-const mitAntwort = simLevel.find(({ level }) => { const def = SIMS[level.sim]!.def; return level.ziel.typ === "ergebnis" && !level.messplan && uebernehmen(def, levelStart(def, level), leereTabelle(), 30, 0).tabelle.zeilen.length === 1; })!;
+/** Level mit eingetippter Antwort ohne vorherige Messreihe (ein einziger Schritt) */
+const mitAntwort = simLevel.find(({ level }) => level.ziel.typ === "ergebnis" && !level.messplan && !level.ziel.mindest)!;
+/** Level, dessen Versuch sich am Anfang messen lässt */
+const mitMessung = simLevel.find(({ level }) => { const def = SIMS[level.sim]!.def; return level.ziel.typ === "ergebnis" && !level.messplan && schritteVon(level).length === 2 && uebernehmen(def, levelStart(def, level), leereTabelle(), 30, 0).tabelle.zeilen.length === 1; })!;
 
-test("Ablauf mitten im Level: Antwort, Messwerte und Tipps liegen im Konto, sind nach der Anmeldung wieder da, nie bei einer anderen Person", async () => {
+test("Ablauf mitten im Level: Antwort und Tipps liegen im Konto, sind nach der Anmeldung wieder da, nie bei einer anderen Person", async () => {
   const id = mitAntwort.level.id;
   await melde("anna");
   await oeffne(mitAntwort);
   await act(async () => { await sichere(w); });
   assert.deepEqual(server.gesendet, [], "nichts begonnen, nichts gesendet");
   await schreibe("1,76");
-  await tippe(knopf("Messwert übernehmen"));
-  await tippe(document.querySelector(".kurs-tipp-knopf") as HTMLButtonElement);
-  assert.equal(messzeilen(), 1);
+  await tippe(knopf("Tipp"));
   assert.equal(offeneTexte().length, 1, "bis zum Sichern gilt es als offen");
   await act(async () => { await sichere(w); });
   await act(async () => { await sichere(w); });
@@ -150,23 +152,45 @@ test("Ablauf mitten im Level: Antwort, Messwerte und Tipps liegen im Konto, sind
   await melde("ben");
   await oeffne(mitAntwort);
   assert.equal(feld().value, "");
-  assert.equal(messzeilen(), 0);
   await schliesse();
 
   await melde("anna");
   await oeffne(mitAntwort);
   assert.equal(feld().value, "1,76");
-  assert.equal(messzeilen(), 1);
   assert.equal(document.querySelectorAll(".kurs-tipps li").length, 1);
   // „Von vorn“ beginnt wirklich von vorn; ohne Tipps wäre der Entwurf weg, so bleibt nur der Tipp
+  if (!knopf("Von vorn")) await tippe(knopf("Mehr"));
   await tippe(knopf("Von vorn"));
   await warte();
   assert.equal(feld().value, "");
+  await schliesse();
+  await warte();
+  const rest = server.entwuerfe.get("anna")!.get(id) as { text: string; tipps: number };
+  assert.deepEqual([rest.text, rest.tipps], ["", 1], "beim Verlassen gesichert");
+});
+
+test("Messwerte kommen zurück, „Von vorn“ leert sie", async () => {
+  await melde("gina");
+  await oeffne(mitMessung);
+  await messen();
+  assert.equal(messzeilen(), 1);
+  await act(async () => { await sichere(w); });
+  await melde(null);
+  await schliesse();
+  await melde("ben");
+  await oeffne(mitMessung);
+  assert.equal(messzeilen(), 0);
+  await schliesse();
+  await melde("gina");
+  await oeffne(mitMessung);
+  assert.equal(messzeilen(), 1);
+  if (!knopf("Von vorn")) await tippe(knopf("Mehr"));
+  await tippe(knopf("Von vorn"));
+  await warte();
   assert.equal(messzeilen(), 0);
   await schliesse();
   await warte();
-  const rest = server.entwuerfe.get("anna")!.get(id) as { text: string; tabelle: { zeilen: unknown[] }; tipps: number };
-  assert.deepEqual([rest.text, rest.tabelle.zeilen.length, rest.tipps], ["", 0, 1], "beim Verlassen gesichert");
+  assert.equal(server.entwuerfe.get("gina")?.get(mitMessung.level.id), undefined, "ohne Arbeit kein Entwurf");
 });
 
 test("Vorhersage: Wahl und verstellter Versuch kommen zurück", async () => {
@@ -175,14 +199,14 @@ test("Vorhersage: Wahl und verstellter Versuch kommen zurück", async () => {
   await oeffne(s);
   const wahl = () => [...document.querySelectorAll<HTMLElement>("[role=radio], input[type=radio]")];
   await tippe(wahl()[1]!);
-  await tippe(knopf("Festlegen und ausprobieren"));
-  const fest = document.querySelector(".kurs-vorhersage-fest")!.textContent;
+  await tippe(knopf("Festlegen"));
+  const fest = document.querySelector(".kurs-vermutung")!.textContent;
   await act(async () => { await sichere(w); });
   await melde(null);
   await schliesse();
   await melde("cem");
   await oeffne(s);
-  assert.equal(document.querySelector(".kurs-vorhersage-fest")?.textContent, fest);
+  assert.equal(document.querySelector(".kurs-vermutung")?.textContent, fest);
   await schliesse();
 });
 

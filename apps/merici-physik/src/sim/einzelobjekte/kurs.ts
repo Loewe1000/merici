@@ -17,6 +17,12 @@ const L_DIMMEN: KursLevel = {
   anknuepfung: "Am Doppelspalt macht Licht helle und dunkle Streifen. Was bleibt davon, wenn du das Licht fast ganz wegnimmst?",
   lernziel: "Du beobachtest, dass stark gedämpftes Licht in einzelnen Treffern ankommt, die erst zusammen ein Streifenbild ergeben.",
   aufgabe: "Grüner Laser, Doppelspalt, Kamera: Ohne Graufilter siehst du Streifen. Entscheide zuerst, wie das Bild bei sehr schwachem Licht aussieht. Stelle dann den Graufilter auf höchstens 100 Treffer je Sekunde und lass das Bild wachsen.",
+  ablauf: {
+    vermuten: "Grüner Laser, Doppelspalt, Kamera. Ohne Graufilter siehst du Streifen.",
+    tun: [
+      { titel: "Dimmen", text: "Stelle „Treffer je Sekunde“ auf höchstens 100. Lass das Bild auf mindestens 1000 Treffer wachsen, zum Beispiel mit „+1000“.", regler: ["rate"], bild: "eo-bild" },
+    ],
+  },
   setup: { start: { versuch: 0, quelle: 0, farbe: 1, rate: K.hell, detektor: false, guete: 1, s: 0.3, lauf: 1 }, gesperrt: ["s", "versuch", "quelle", "farbe", "guete", "spalt", "detektor", "lauf"], schema: false, werkzeuge: [] },
   anzeigen: ["eo-bild"],
   ziel: {
@@ -49,7 +55,7 @@ const L_DIMMEN: KursLevel = {
   tipps: [
     "Schau nach dem Wechsel des Graufilters zuerst auf die allerersten Treffer und warte dann ab.",
     "Mit den Tasten „+100“ und „+1000“ kommen viele Treffer auf einmal. Vergleiche die Bilder bei 10, 100 und 1000 Treffern.",
-    "Stelle den Regler „Graufilter“ auf 20 Treffer je Sekunde, starte und warte etwas. Dann ergänze mit „+1000“.",
+    "Stelle „Treffer je Sekunde“ auf 20, starte und warte etwas. Dann ergänze mit „+1000“.",
   ],
   fragen: { vorher: "Wenn Licht eine Welle ist: Was müsste mit den Streifen passieren, wenn die Welle sehr schwach wird?" },
   kriterien: "Fehlvorstellung „schwaches Licht gibt ein gleichmäßig blasses Muster“: Es kommt in einzelnen Nachweisen an.",
@@ -63,6 +69,13 @@ const L_ZUFALL: KursLevel = {
   anknuepfung: "Die Treffer scheinen zufällig zu landen, und trotzdem entstehen Streifen. Ist der Zufall echt?",
   lernziel: "Du erkennst, dass der Ort eines einzelnen Treffers nicht vorhersagbar ist, die Verteilung vieler Treffer aber schon.",
   aufgabe: "Entscheide zuerst, was sich bei einem zweiten Durchlauf wiederholt. Merke dir dann, wo die ersten Treffer landen, und ergänze mit „+1000“. Drücke danach „Neuer Durchlauf“: Alles andere bleibt gleich.",
+  ablauf: {
+    vermuten: "Gleich läuft derselbe Versuch zweimal. Die Photonen kommen einzeln an.",
+    tun: [
+      { titel: "Durchlauf 1", text: "Merke dir, wo die ersten Treffer landen. Ergänze dann mit „+1000“.", regler: ["rate"], bild: "eo-bild" },
+      { titel: "Durchlauf 2", text: "Drücke „Neuer Durchlauf“, alles andere bleibt gleich. Sammle wieder mindestens 500 Treffer und vergleiche.", regler: ["rate"], bild: "eo-bild" },
+    ],
+  },
   setup: { start: { versuch: 0, quelle: 0, farbe: 1, rate: 5, detektor: false, guete: 1, s: 0.3, lauf: 1 }, gesperrt: ["s", "versuch", "quelle", "farbe", "guete", "spalt", "detektor"], schema: false, werkzeuge: [] },
   anzeigen: ["eo-bild"],
   ziel: {
@@ -144,6 +157,11 @@ const L_ZEIGER: KursLevel = {
   anknuepfung: "Vorhersagen lässt sich nur die Wahrscheinlichkeit. Wie rechnet man sie aus zwei Spalten aus?",
   lernziel: "Du bestimmst mit Zeigern, an welchem Ort die Nachweiswahrscheinlichkeit null ist.",
   aufgabe: "Zeiger sind Pfeile: Blau und Grün gehören zu je einem Spalt, Rot ist ihre Summe. Je länger Rot, desto mehr Photonen kommen dort an. Schiebe den Beobachtungspunkt von der Mitte nach rechts auf die erste Stelle, an der praktisch nie ein Photon ankommt.",
+  ablauf: {
+    tun: [
+      { titel: "Verschieben", text: "Schiebe den Beobachtungspunkt von der Mitte nach rechts bis zur ersten Stelle, an der praktisch nie ein Photon ankommt. Rot ist die Summe der Zeiger.", regler: ["s", "rate"], bild: "eo-zeiger" },
+    ],
+  },
   setup: { start: { versuch: 0, quelle: 0, farbe: 1, rate: 100, detektor: false, guete: 1, s: 0, lauf: 1 }, gesperrt: ["versuch", "quelle", "farbe", "guete", "spalt", "detektor", "lauf"], schema: false, werkzeuge: [] },
   anzeigen: ["eo-bild", "eo-zeiger"],
   ziel: {
@@ -200,6 +218,13 @@ const L_DETEKTOR: KursLevel = {
   anknuepfung: "Die Rechnung braucht beide Spalte zugleich. Aber durch welchen Spalt ist das Photon denn nun geflogen?",
   lernziel: "Du erkennst, dass Information über den Weg die Interferenz zerstört.",
   aufgabe: "Lass 1000 Treffer entstehen. Schalte dann den Welcher-Weg-Detektor ein. Seine Güte sagt, wie sicher er den Spalt erkennt: Beobachte bei 50 % die Streifen. Stell dann die Güte so ein, dass sie ganz verschwinden, und sammle wieder 1000 Treffer.",
+  ablauf: {
+    tun: [
+      { titel: "Sammeln", text: "Lass 1000 Treffer entstehen, zum Beispiel mit „+1000“.", regler: ["rate"], bild: "eo-bild" },
+      { titel: "Detektor an", text: "Schalte den Welcher-Weg-Detektor ein. Beobachte bei einer Güte von $50\\,\\%$ die Streifen.", regler: ["detektor", "guete"], bild: "eo-bild" },
+      { titel: "Güte", text: "Stelle die Güte so ein, dass die Streifen ganz verschwinden. Sammle dann wieder 1000 Treffer.", regler: ["guete", "rate"], bild: "eo-bild" },
+    ],
+  },
   setup: { start: { versuch: 0, quelle: 0, farbe: 1, rate: 100, detektor: false, guete: 0.5, s: 0.3, lauf: 1 }, gesperrt: ["versuch", "quelle", "farbe", "spalt", "lauf"], schema: false, werkzeuge: [] },
   anzeigen: ["eo-bild", "eo-zeiger"],
   ziel: {
@@ -254,6 +279,13 @@ const L_ELEKTRON: KursLevel = {
   anknuepfung: "Bisher waren es Photonen ohne Ruhemasse. Elektronen sind Teilchen mit Masse.",
   lernziel: "Du beobachtest, dass auch einzelne Elektronen ein Streifenmuster aufbauen.",
   aufgabe: "Entscheide zuerst, wie das Bild mit einzelnen Elektronen aussieht. Wechsle dann zur Elektronenquelle, sammle bei 50 V 1000 Treffer und merke dir den Abstand der Streifen. Stelle danach 100 V ein und sammle wieder 1000 Treffer.",
+  ablauf: {
+    vermuten: "Die Lichtquelle wird gleich durch eine Elektronenquelle ersetzt. Die Elektronen kommen einzeln am Doppelspalt an.",
+    tun: [
+      { titel: "Elektronen", text: "Wähle die Quelle „Elektronen“ und sammle bei $50\\,\\mathsf{V}$ 1000 Treffer. Merke dir den Abstand der Streifen.", regler: ["quelle", "farbe", "rate"], bild: "eo-bild", bis: [{ groesse: "quelle", ist: "elektron", beschreibung: "Die Quelle liefert Elektronen" }, { groesse: "treffer", mindest: 1000, beschreibung: "Bei 50 V sind mindestens 1000 Elektronen angekommen" }] },
+      { titel: "Spannung", text: "Stelle $100\\,\\mathsf{V}$ ein und sammle wieder 1000 Treffer. Vergleiche den Abstand der Streifen.", regler: ["U"], bild: "eo-bild" },
+    ],
+  },
   setup: { start: { versuch: 0, quelle: 0, farbe: 1, rate: 100, detektor: false, guete: 1, U: 50, s: 0.3, lauf: 1 }, gesperrt: ["s", "versuch", "detektor", "guete", "spalt", "lauf"], schema: false, werkzeuge: [] },
   anzeigen: ["eo-bild"],
   ziel: {
@@ -338,6 +370,12 @@ const L_MASSE: KursLevel = {
   anknuepfung: "Die Wellenlänge hängt von Masse und Geschwindigkeit ab. Dann kann das Trefferbild ein Molekül wiegen.",
   lernziel: "Du bestimmst aus Streifenabstand und Geschwindigkeit die Masse eines Moleküls und gibst die Unsicherheit an.",
   aufgabe: "Aus einem Ofen kommt eine unbekannte Molekülsorte X. Ein Filter lässt nur eine Geschwindigkeit durch. Bestimme die Masse eines Moleküls in $\\mathsf{u}$ (atomare Masseneinheit, $1\\,\\mathsf{u} = 1{,}661 \\cdot 10^{-27}\\,\\mathsf{kg}$). Miss mindestens vier Einstellungen und lies den Abstand selbst am Histogramm ab.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Miss bei mindestens vier Geschwindigkeiten. Sammle viele Treffer, übernimm den Messwert und trag den am Histogramm abgelesenen Streifenabstand ein.", regler: ["v", "rate"], bild: "eo-bild" },
+    ],
+    auswerten: "Bestimme aus der Auswertung die Masse eines Moleküls in $\\mathsf{u}$ ($1\\,\\mathsf{u} = 1{,}661 \\cdot 10^{-27}\\,\\mathsf{kg}$).",
+  },
   setup: { start: { versuch: 0, quelle: 4, v: 150, rate: 100, detektor: false, guete: 1, s: 0, lauf: 1, ablesen: 1 }, gesperrt: ["s", "versuch", "quelle", "detektor", "guete", "spalt", "ablesen", "lauf"], schema: false, werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["d-v"], ergebnisVerbergen: true },
   anzeigen: ["eo-bild"],
   messplan: [
@@ -388,6 +426,12 @@ const L_H: KursLevel = {
   zusatz: true,
   anknuepfung: "Der Streifenabstand verrät die Wellenlänge. Mit Elektronen verrät er auch die Konstante h.",
   aufgabe: "Einzelne Elektronen laufen auf einen Doppelspalt mit $g = 0{,}8\\,\\mathsf{\\mu m}$. Der Schirm ist $a = 40\\,\\mathsf{cm}$ entfernt. Lass das Muster entstehen und miss den Abstand benachbarter Maxima bei mindestens fünf Beschleunigungsspannungen. Bestimme aus der Auswertung das plancksche Wirkungsquantum.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Miss bei mindestens fünf Spannungen. Lass jeweils das Muster entstehen, zum Beispiel mit „+10 000“, und übernimm den Messwert.", regler: ["U", "rate"], bild: "eo-bild" },
+    ],
+    auswerten: "Bestimme aus der Auswertung $h$ in $\\mathsf{J \\cdot s}$. Es sind $g = 0{,}8\\,\\mathsf{\\mu m}$ und $a = 40\\,\\mathsf{cm}$.",
+  },
   setup: { start: { versuch: 0, quelle: 1, U: 50, rate: 100, detektor: false, guete: 1, s: 0.3, lauf: 1 }, gesperrt: ["s", "versuch", "quelle", "detektor", "guete", "spalt", "lauf"], schema: false, werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["d-U"] },
   anzeigen: ["eo-bild"],
   ziel: { typ: "ergebnis", groesse: "h", wert: H_PLANCK, relTol: 0.03, einheit: "J·s", auswertung: "d-U", mindest: 5 },
@@ -410,6 +454,13 @@ const L_KOINZ: KursLevel = {
   anknuepfung: "Bisher hast du „einzelne Photonen“ nur aus der Schwäche des Lichts geschlossen. Gibt es einen Beweis, dass ein Photon sich nicht teilt?",
   lernziel: "Du erklärst, wie man mit der Koinzidenzmethode einzelne Photonen nachweist.",
   aufgabe: "Hinter einem Strahlteiler (halb durchlässiger Spiegel) zählen Detektor A und B. Entscheide vorher, was bei einzelnen Photonen passiert. Miss dann mit dem Laser und mit den Photonenpaaren je 100 s lang und vergleiche die gleichzeitigen Treffer.",
+  ablauf: {
+    vermuten: "Hinter einem Strahlteiler (halb durchlässiger Spiegel) zählen die Detektoren A und B.",
+    tun: [
+      { titel: "Laser", text: "Wähle den gedämpften Laser und $100\\,\\mathsf{s}$ Messzeit. Drücke „Messung starten“ und merke dir die gleichzeitigen Treffer.", regler: ["kq", "tor", "tau"] },
+      { titel: "Paare", text: "Wähle „Photonenpaare“ und miss wieder $100\\,\\mathsf{s}$ lang. Vergleiche die gleichzeitigen Treffer.", regler: ["kq", "tor"] },
+    ],
+  },
   setup: { start: { versuch: 1, kq: 0, tor: 10, tau: 10, lauf: 1 }, gesperrt: ["versuch", "quelle"], schema: false, werkzeuge: ["geraetedaten"] },
   anzeigen: ["eo-zaehler"],
   ziel: {
@@ -490,6 +541,12 @@ const L_UNBEST: KursLevel = {
   anknuepfung: "Jetzt ist nur noch ein Spalt offen. Du legst damit fest, wo das Photon quer zur Flugrichtung war.",
   lernziel: "Du misst, dass ein schmalerer Spalt ein breiteres Beugungsbild gibt, und deutest das mit der Unbestimmtheit.",
   aufgabe: "Ein Spalt der Breite $b$ lässt Photonen durch. Miss die Breite $B$ des mittleren Maximums (von Minimum zu Minimum) bei mindestens vier Spaltbreiten und lies sie selbst ab. Sage dann aus deiner Ausgleichsgeraden voraus: Wie breit wäre es bei $b = 40\\,\\mathsf{\\mu m}$? So schmal lässt sich der Spalt nicht stellen.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Miss bei mindestens vier Spaltbreiten. Sammle Treffer, übernimm den Messwert und trag die abgelesene Breite $B$ des mittleren Maximums (Minimum zu Minimum) ein.", regler: ["bE", "rate"], bild: "eo-bild" },
+    ],
+    auswerten: "Sage aus deiner Ausgleichsgeraden voraus, wie breit das mittlere Maximum bei $b = 40\\,\\mathsf{\\mu m}$ wäre. Gib $B$ in $\\mathsf{mm}$ ein.",
+  },
   setup: { start: { versuch: 0, quelle: 0, farbe: 1, spalt: 1, bE: 100e-6, rate: 100, detektor: false, guete: 1, s: 0, lauf: 1, ablesen: 1 }, gesperrt: ["s", "versuch", "quelle", "farbe", "spalt", "detektor", "guete", "ablesen", "lauf"], schema: false, werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["B-b"], ergebnisVerbergen: true },
   anzeigen: ["eo-bild"],
   ziel: { typ: "ergebnis", groesse: "B", wert: 2 * K.photon.a * Math.tan(Math.asin(532e-9 / 40e-6)), relTol: 0.08, einheit: "m", anzeige: { einheit: "mm", faktor: 1e3 }, auswertung: "B-b", mindest: 4 },

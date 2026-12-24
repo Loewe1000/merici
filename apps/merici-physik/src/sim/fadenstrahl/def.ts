@@ -4,14 +4,14 @@ import type { AuswertungDef, ReglerDef, SimDef, SimZustand, SpaltenDef, Zeile } 
 import { K, ableseToleranz, bahn, feldB, normalisiere, radiusAblesen, radiusExakt, radiusTheorie, START, type BahnErgebnis, type FadenZustand } from "./physik";
 
 export const FADEN_REGLER: ReglerDef[] = [
-  { id: "heizung", art: "schalter", name: "Heizung der Glühkathode", an: "an", aus: "aus", gruppe: "haupt" },
+  { id: "heizung", art: "schalter", name: "Heizung der Glühkathode", kurz: "Heizung", an: "an", aus: "aus", gruppe: "haupt" },
   { id: "U", art: "regler", symbol: "U_B", name: "Beschleunigungsspannung (Anodenspannung)", kurz: "Beschleunigung", einheit: "V", min: 0, max: K.uMax, schritt: 1, stellen: 0, gruppe: "haupt" },
   { id: "I", art: "regler", symbol: "I", name: "Spulenstrom", einheit: "A", min: 0, max: K.iMax, schritt: 0.01, stellen: 2, gruppe: "haupt" },
   { id: "umgepolt", art: "schalter", name: "Polwender der Spulen", an: "umgepolt", aus: "normal", gruppe: "haupt" },
   { id: "winkel", art: "regler", symbol: "α", name: "Winkel zwischen Geschwindigkeit und Magnetfeld", kurz: "Winkel", einheit: "°", min: 0, max: 90, schritt: 1, stellen: 0, gruppe: "haupt" },
-  { id: "erdfeld", art: "schalter", name: "Erdmagnetfeld wirkt mit", an: "an", aus: "aus", gruppe: "fehler" },
-  { id: "restgas", art: "schalter", name: "Restgas bremst die Elektronen (stark übertrieben dargestellt)", an: "an", aus: "aus", gruppe: "fehler" },
-  { id: "ablesefehler", art: "schalter", name: "Ablesefehler von 1 mm", an: "an", aus: "aus", gruppe: "fehler" },
+  { id: "erdfeld", art: "schalter", name: "Erdmagnetfeld wirkt mit", kurz: "Erdmagnetfeld", an: "an", aus: "aus", gruppe: "fehler" },
+  { id: "restgas", art: "schalter", name: "Restgas bremst die Elektronen (stark übertrieben dargestellt)", kurz: "Restgas bremst", an: "an", aus: "aus", gruppe: "fehler" },
+  { id: "ablesefehler", art: "schalter", name: "Ablesefehler von 1 mm", kurz: "Ablesefehler", an: "an", aus: "aus", gruppe: "fehler" },
   // Wie der Radius in die Tabelle kommt: Das Level legt es fest und sperrt es. Der Regler erscheint nur dort, wo das Kind abliest (Wert 1 oder 2).
   {
     id: "ablesen", art: "wahl", name: "Messwert", gruppe: "zusatz", versteckt: true, wenn: { id: "ablesen", in: [1, 2] },

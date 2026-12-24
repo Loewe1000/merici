@@ -8,16 +8,16 @@ const nm = (v: number) => String(v).replace(".", ",");
 
 export const FOTO_REGLER: ReglerDef[] = [
   { id: "versuch", art: "wahl", name: "Versuch", optionen: [{ wert: 0, name: "Hallwachs-Versuch" }, { wert: 1, name: "Fotozelle" }, { wert: 2, name: "LED" }], gruppe: "haupt" },
-  { id: "negativ", art: "schalter", name: "Ladung der Zinkplatte", an: "negativ", aus: "positiv", wenn: { id: "versuch", in: [0] }, gruppe: "haupt" },
+  { id: "negativ", art: "schalter", name: "Ladung der Zinkplatte", kurz: "Ladung der Platte", an: "negativ", aus: "positiv", wenn: { id: "versuch", in: [0] }, gruppe: "haupt" },
   { id: "lampe", art: "wahl", name: "Lampe", optionen: [{ wert: 0, name: "aus" }, { wert: 1, name: "Glühlampe" }, { wert: 2, name: "Quecksilberlampe" }], wenn: { id: "versuch", in: [0] }, gruppe: "haupt" },
-  { id: "glas", art: "schalter", name: "Glasscheibe vor der Lampe", an: "drin", aus: "weg", wenn: { id: "versuch", in: [0] }, gruppe: "haupt" },
-  { id: "filter", art: "wahl", name: "Filter (Linie der Quecksilberlampe)", optionen: K.linien.map((l, i) => ({ wert: i, name: `${nm(l.nm)} nm` })), wenn: { id: "versuch", in: [1] }, gruppe: "haupt" },
-  { id: "kathode", art: "wahl", name: "Kathode der Fotozelle", optionen: K.kathoden.map((k, i) => ({ wert: i, name: k.name })), wenn: { id: "versuch", in: [1] }, gruppe: "haupt" },
+  { id: "glas", art: "schalter", name: "Glasscheibe vor der Lampe", kurz: "Glasscheibe", an: "drin", aus: "weg", wenn: { id: "versuch", in: [0] }, gruppe: "haupt" },
+  { id: "filter", art: "wahl", name: "Filter (Linie der Quecksilberlampe)", kurz: "Filter", optionen: K.linien.map((l, i) => ({ wert: i, name: `${nm(l.nm)} nm` })), wenn: { id: "versuch", in: [1] }, gruppe: "haupt" },
+  { id: "kathode", art: "wahl", name: "Kathode der Fotozelle", kurz: "Kathode", optionen: K.kathoden.map((k, i) => ({ wert: i, name: k.name })), wenn: { id: "versuch", in: [1] }, gruppe: "haupt" },
   { id: "Uc", art: "regler", symbol: "U_G", name: "Gegenspannung", einheit: "V", min: K.ucMin, max: K.ucMax, schritt: 0.01, stellen: 2, wenn: { id: "versuch", in: [1] }, gruppe: "haupt", zahlVerbergen: (z) => z.ablesen === 1 },
-  { id: "I", art: "regler", symbol: "I", name: "Helligkeit der Lampe in Prozent", einheit: "%", min: 10, max: 100, schritt: 10, stellen: 0, wenn: { id: "versuch", in: [0, 1] }, gruppe: "haupt" },
+  { id: "I", art: "regler", symbol: "I", name: "Helligkeit der Lampe in Prozent", kurz: "Helligkeit", einheit: "%", min: 10, max: 100, schritt: 10, stellen: 0, wenn: { id: "versuch", in: [0, 1] }, gruppe: "haupt" },
   { id: "Ul", art: "regler", symbol: "U", name: "Spannung an der LED", einheit: "V", min: 0, max: 3.5, schritt: 0.01, stellen: 2, wenn: { id: "versuch", in: [2] }, gruppe: "haupt", zahlVerbergen: (z) => z.ablesen === 1 },
   { id: "led", art: "wahl", name: "Farbe der LED", optionen: K.leds.map((l, i) => ({ wert: i, name: l.name })), wenn: { id: "versuch", in: [2] }, gruppe: "haupt" },
-  { id: "ablesefehler", art: "schalter", name: "Ablesefehler von 0,02 V", an: "an", aus: "aus", gruppe: "fehler" },
+  { id: "ablesefehler", art: "schalter", name: "Ablesefehler von 0,02 V", kurz: "Ablesefehler", an: "an", aus: "aus", gruppe: "fehler" },
   // Wie die Spannung in die Tabelle kommt: Das Level legt es fest und sperrt es. Der Regler erscheint nur dort, wo das Kind abliest.
   { id: "ablesen", art: "wahl", name: "Messwerte", gruppe: "zusatz", versteckt: true, wenn: { id: "ablesen", in: [1] }, optionen: [{ wert: 0, name: "werden eingetragen" }, { wert: 1, name: "am Gerät ablesen" }] },
 ];

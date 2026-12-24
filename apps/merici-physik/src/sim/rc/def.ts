@@ -10,7 +10,7 @@ export const RC_REGLER: ReglerDef[] = [
   { id: "R", art: "regler", symbol: "R", name: "Widerstand", einheit: "kΩ", faktor: 1e-3, min: K.rMin, max: K.rMax, schritt: 500, stellen: 1, gruppe: "haupt", zahlVerbergen: (z) => z.ablesen !== 0 && !z.unbekannt && z.volt !== 2 },
   { id: "C", art: "regler", symbol: "C", name: "Kapazität des Kondensators", kurz: "Kapazität", einheit: "µF", faktor: 1e6, min: K.cMin, max: K.cMax, schritt: 1e-5, stellen: 0, gruppe: "haupt", zahlVerbergen: (z) => z.ablesen !== 0 && z.volt !== 2, wenn: { id: "unbekannt", in: [0] } },
   { id: "U0", art: "regler", symbol: "U_0", name: "Spannung der Quelle", kurz: "Spannung", einheit: "V", min: K.uMin, max: K.uMax, schritt: 1, stellen: 0, gruppe: "haupt" },
-  { id: "tempo", art: "wahl", name: "Ablauf", optionen: K.tempi.map((t) => ({ wert: t, name: t === 1 ? "normal" : `${t}-mal schneller` })), gruppe: "haupt" },
+  { id: "tempo", art: "wahl", name: "Ablauf", kurz: "Tempo", optionen: K.tempi.map((t) => ({ wert: t, name: t === 1 ? "normal" : `${t}-mal schneller` })), gruppe: "haupt" },
   // Wie I in die Tabelle kommt: Das Level legt es fest und sperrt es. Der Regler erscheint nur dort, wo das Kind abliest (Wert 1 oder 2).
   {
     id: "ablesen", art: "wahl", name: "Messwert", gruppe: "zusatz", versteckt: true, wenn: { id: "ablesen", in: [1, 2] },

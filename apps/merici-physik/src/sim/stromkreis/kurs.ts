@@ -10,6 +10,10 @@ export const STROMKREIS_LEVEL: KursLevel[] = [
     sim: "stromkreis",
     lernziel: "Du erkennst, dass die Batterie den Druckunterschied hält und nicht den Strom.",
     aufgabe: "Auf Platz 2 leuchtet eine Lampe. Gleich setzt du auf Platz 4 eine zweite, gleiche Lampe ein. Lege zuerst fest, was du erwartest. Baue dann um und sieh dir den Kreis auch als Elektronengas an.",
+    ablauf: {
+      vermuten: "Auf Platz 2 leuchtet eine Lampe. Gleich setzt du auf Platz 4 eine zweite, gleiche Lampe ein.",
+      tun: [{ titel: "Umbauen", text: "Setze auf Platz 4 eine Lampe ein und achte auf Platz 2. Sieh dir den Kreis auch im Reiter „Elektronengas“ an.", regler: ["schalter", "platz4"], bild: "buehne" }],
+    },
     setup: {
       start: { schalter: true, platz1: DRAHT, platz2: LAMPE, platz3: DRAHT, platz4: LEER, modell: REAL, modelle: 3, werte: false },
       gesperrt: ["platz1", "platz2", "platz3", "werte", "oben"],
@@ -61,7 +65,13 @@ export const STROMKREIS_LEVEL: KursLevel[] = [
     sim: "stromkreis",
     lernziel: "Du planst eine Reihenschaltung, in der sich die Spannung passend aufteilt.",
     anknuepfung: "Zwei Wege nebeneinander haben beide die volle Spannung. Aber was ist, wenn alles auf einem einzigen Weg liegt?",
-    aufgabe: "Die Batterie hat 6 V. Eine kleine Lampe verträgt hier nur 2 V. Baue einen Kreis, in dem an einer Lampe genau 2 V liegen. In der Höhenansicht ist jede Linie 1 V. Es gibt mehrere Lösungen.",
+    aufgabe: "Die Batterie hat 6 V. Eine kleine Lampe verträgt hier nur 2 V. Baue einen Kreis, in dem an einer Lampe genau 2 V liegen. Im Reiter „Höhe“ ist jede Linie 1 V. Es gibt mehrere Lösungen.",
+    ablauf: {
+      tun: [
+        { titel: "Bauen", text: "Die Batterie hat $6\\,\\mathsf{V}$. Baue einen Kreis, in dem an einer Lampe genau $2\\,\\mathsf{V}$ liegen. Es gibt mehrere Lösungen.", regler: ["platz1", "platz3", "platz4"], bild: "buehne" },
+        { titel: "Prüfen", text: "Schließe den Schalter. Zähle im Reiter „Höhe“ die Linien an der Lampe, jede Linie ist $1\\,\\mathsf{V}$. Ändere den Kreis, bis es passt.", regler: ["schalter", "platz2"], bild: "buehne" },
+      ],
+    },
     setup: {
       start: { schalter: true, platz1: DRAHT, platz2: LAMPE, platz3: LEER, platz4: LEER, modell: HOEHE, modelle: 7, werte: false },
       gesperrt: ["werte", "oben"],

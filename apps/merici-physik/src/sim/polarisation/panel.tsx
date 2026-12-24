@@ -105,7 +105,7 @@ export default function PolarisationPanel({ zustand, gesperrt, onAendern }: Pane
   const zeiger = z.zeiger && !vorab && z.versuch === 0;
   return (
     <div className="sim-panel" aria-label="Luxmeter und Filter">
-      <section className="sp-karte" aria-labelledby="pol-lux">
+      <section className="sp-karte" data-flach="" aria-labelledby="pol-lux">
         <h3 id="pol-lux">Luxmeter und Filter</h3>
         {/* nebeneinander, sobald Platz ist: Im Hochformat blieben die Filterringe unter der Anzeige sonst winzig */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", flex: "1 1 0", minHeight: 0 }}>

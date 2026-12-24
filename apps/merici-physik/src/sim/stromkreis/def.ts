@@ -1,7 +1,7 @@
 // Beschreibung des Stromkreis-Labors für den Baukasten: Schalter, vier Plätze, Ansicht, Werte. Gebaut wird auf der Bühne (panel.tsx, szene.ts);
 // die Regler hier sind derselbe Zustand für Tastatur und Bildschirmleser.
 import type { ReglerDef, SimDef } from "../kern/typen";
-import { GAS, HOEHE, K, PLAETZE, REAL, START, helligkeit, kennzahlen, lampen, loese, normalisiere, type StromZustand } from "./physik";
+import { GAS, HOEHE, K, PLAETZE, REAL, START, helligkeit, kennzahlen, lampen, loese, modellErlaubt, normalisiere, type StromZustand } from "./physik";
 
 export const MODELLE = [{ wert: REAL, name: "Wirklichkeit" }, { wert: GAS, name: "Elektronengas" }, { wert: HOEHE, name: "Höhe" }];
 const TEILE = [{ wert: 0, name: "leer" }, { wert: 1, name: "Draht" }, { wert: 2, name: "Lampe" }, { wert: 3, name: "Widerstand" }];
@@ -32,6 +32,7 @@ export const STROMKREIS: SimDef = {
   kuerzel: "S31",
   regler: STROM_REGLER,
   spalten: [],
+  bildRegler: { id: "modell", erlaubt: (z, wert) => modellErlaubt(normalisiere(z), wert) },
   ansichten: [{ id: "fest", name: "Fest" }],
   messbar: () => false,
   auswertungen: [],

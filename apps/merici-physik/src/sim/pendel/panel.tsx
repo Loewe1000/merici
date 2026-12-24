@@ -5,6 +5,7 @@ import { Kurvenbild, type Punkte, type Reihe } from "../ui/Kurvenbild";
 import type { PanelProps } from "../ui/panelTyp";
 import { useUhr } from "../ui/useUhr";
 import { useVorhersage } from "../ui/vorhersage";
+import { BuehnenPlatz } from "../ui/buehnenSlot";
 import { ZeitSteuerung } from "../ui/ZeitSteuerung";
 import { DigitalAnzeige } from "../ui/DigitalAnzeige";
 import { auslenkung, einschwingzeit, energien, normalisiere, omega0, type PendelZustand } from "./physik";
@@ -60,7 +61,7 @@ function Diagramm({ z, a, uhr, vorher }: { z: PendelZustand; a: PendelZustand; u
       <Kurvenbild titel="Diagramm: Auslenkung gegen Zeit" reihen={reihen} x={{ min: t0, max: t0 + W }} y={{ min: -max, max }}
         marken={t > 0 ? [{ x: t, y: auslenkung(z, t) * 100, farbe: "#d23b2f" }] : []} xAchse={{ tex: "t", einheit: "s" }} yAchse={{ tex: "y", einheit: "cm" }} yFein />
       {z.energie === 1 && <Energie z={z} t={t} />}
-      {!vorher && <ZeitSteuerung uhr={uhr} schritt={0.02} />}
+      {!vorher && <BuehnenPlatz ort="steuerung"><ZeitSteuerung uhr={uhr} schritt={0.02} /></BuehnenPlatz>}
       {z.versuch === 2 && <p className="sp-hinweis" role="status">{bereit ? "Die Ausschläge bleiben jetzt gleich." : "Die Schwingung baut sich noch auf."}</p>}
       {anders && z.versuch !== 2 && !z.verdeckt && <p className="sp-hinweis">Gestrichelt: die Einstellung vom Anfang.</p>}
     </section>

@@ -12,6 +12,10 @@ const L_ANZIEHEN: KursLevel = {
   lernziel: "Du erkennst, dass die Kraft auf einen stromdurchflossenen Leiter quer zum Strom und quer zum Magnetfeld wirkt und nicht zu einem Pol hin (gA).",
   anknuepfung: "Magnetstärke lässt sich nicht sehen. Vielleicht verrät sie ein Draht, den du in den Magneten hängst.",
   aufgabe: "Ein Kupferstab hängt zwischen den Polen eines Hufeisenmagneten. Ohne Strom passiert nichts. Sag zuerst voraus, was mit Strom geschieht. Stelle dann mindestens $3\\,\\mathsf{A}$ ein und begründe.",
+  ablauf: {
+    vermuten: "Ein Kupferstab hängt zwischen den Polen eines Hufeisenmagneten. Ohne Strom passiert nichts.",
+    tun: [{ titel: "Strom an", text: "Stelle mindestens $3\\,\\mathsf{A}$ ein und beobachte den Stab.", regler: ["I"] }],
+  },
   setup: { start: { versuch: 0, I: 0 }, gesperrt: [...FEST_SCHAUKEL, "stromUm", "magnetUm"], schema: false, werkzeuge: [] },
   anzeigen: [],
   ziel: {
@@ -90,6 +94,10 @@ const L_UMPOLEN: KursLevel = {
   lernziel: "Du sagst die Richtung der Kraft vorher, wenn Strom und Feld umgekehrt werden (gA).",
   anknuepfung: "Mit der Regel kennst du die Richtung für einen Aufbau. Was ändert sich beim Umpolen?",
   aufgabe: "Der Stab ist aus dem Magneten herausgeschwungen. Du polst nun beides um: den Strom und den Magneten. Sag vorher, was der Stab dann tut. Probiere es aus und begründe.",
+  ablauf: {
+    vermuten: "Durch den Stab fließt Strom, und er ist aus dem Magneten herausgeschwungen.",
+    tun: [{ titel: "Umpolen", text: "Pole beides um, den Strom und den Magneten. Beobachte den Stab.", regler: ["stromUm", "magnetUm"] }],
+  },
   setup: { start: { versuch: 0, I: 3 }, gesperrt: [...FEST_SCHAUKEL, "I"], schema: false, werkzeuge: [] },
   anzeigen: [],
   ziel: {
@@ -141,6 +149,9 @@ const L_STROM: KursLevel = {
   lernziel: "Du untersuchst, wie die Kraft von der Stromstärke abhängt, und hältst die anderen Größen fest (gA).",
   anknuepfung: "Die Richtung kennst du. Aber wie groß ist die Kraft? Dafür brauchst du ein Messgerät.",
   aufgabe: "Die **Stromwaage**: Ein Leiterrahmen hängt am Kraftsensor, seine untere Seite liegt quer im Magnetfeld. Miss die Kraft bei mindestens vier Stromstärken, ohne sonst etwas zu ändern. Sieh dir die Punkte im Diagramm an.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Miss die Kraft bei mindestens vier Stromstärken mit „Messwert übernehmen“. Ändere sonst nichts. Sieh dir dann die Punkte im Diagramm an.", regler: ["I"], bild: "sw-sensor" }],
+  },
   setup: { start: { versuch: 1, I: 1, l: 0.04, winkel: 90 }, gesperrt: [...FEST_WAAGE, "l", "winkel"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["F-I"], ergebnisVerbergen: true },
   anzeigen: ["sw-sensor"],
   ziel: { typ: "kontrollreihe", spalte: "I", von: 0.45, bis: 5.05, n: 4, konstant: ["l", "winkel"], beschreibung: "Vier verschiedene Stromstärken messen" },
@@ -166,6 +177,9 @@ const L_LAENGE: KursLevel = {
   lernziel: "Du untersuchst, wie die Kraft von der Länge des Leiters im Feld abhängt (gA).",
   anknuepfung: "Doppelter Strom, doppelte Kraft. Kommt es auch darauf an, wie viel Draht im Feld liegt?",
   aufgabe: "Vier Leiterrahmen stehen bereit, verschieden breit. Halte den Strom fest und miss die Kraft mit allen vier Rahmen.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Halte den Strom fest. Miss die Kraft mit allen vier Rahmen und tippe jedes Mal auf „Messwert übernehmen“.", regler: ["l", "I"], bild: "sw-sensor" }],
+  },
   setup: { start: { versuch: 1, I: 3, l: 0.02, winkel: 90 }, gesperrt: [...FEST_WAAGE, "winkel"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["F-l"], ergebnisVerbergen: true },
   anzeigen: ["sw-sensor"],
   ziel: { typ: "kontrollreihe", spalte: "l", von: 0.015, bis: 0.085, n: 4, konstant: ["I", "winkel"], beschreibung: "Alle vier Rahmenbreiten bei gleichem Strom messen" },
@@ -217,6 +231,10 @@ const L_WINKEL: KursLevel = {
   lernziel: "Du erkennst, dass nur der Anteil des Feldes quer zum Leiter wirkt (gA).",
   anknuepfung: "Bisher stand der Leiter quer zum Feld. Jetzt drehst du den Magneten.",
   aufgabe: "Der Sensor zeigt die Kraft bei $\\theta = 90^{\\circ}$. Du drehst den Magneten, sodass der Winkel zwischen Leiter und Feld nur noch $30^{\\circ}$ ist. Sag die Kraft voraus, probiere es und begründe.",
+  ablauf: {
+    vermuten: "Der Sensor zeigt die Kraft bei $\\theta = 90^{\\circ}$ zwischen Leiter und Feld. Gleich drehst du den Magneten auf $30^{\\circ}$.",
+    tun: [{ titel: "Drehen", text: "Drehe den Magneten auf $\\theta = 30^{\\circ}$ und lies die Kraft am Sensor ab.", regler: ["winkel"], bild: "sw-sensor" }],
+  },
   setup: { start: { versuch: 1, I: 4, l: 0.08, winkel: 90 }, gesperrt: [...FEST_WAAGE, "I", "l"], schema: false, werkzeuge: [] },
   anzeigen: ["sw-sensor"],
   ziel: {
@@ -291,6 +309,10 @@ const L_MESSEN: KursLevel = {
   lernziel: "Du bestimmst die Flussdichte eines unbekannten Magneten aus einer Messreihe (gA).",
   anknuepfung: "Jetzt hast du alles, was man braucht. Die Frage vom Anfang: Wie stark ist dieser Magnet?",
   aufgabe: "Unter dem Rahmen steht jetzt **Magnet X**. Bestimme seine Flussdichte $B$. Du entscheidest, was du veränderst. Lies die Kraft selbst am Sensor ab und trag jeden Wert sofort ein, bevor du weiterstellst. Werte mindestens vier Messwerte aus.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Tippe auf „Messwert übernehmen“, lies die Kraft am Sensor ab und trag sie ein, bevor du weiterstellst. Nimm mindestens vier Messwerte.", regler: ["I", "l", "winkel"], bild: "sw-sensor" }],
+    auswerten: "Bestimme aus deiner Messung die Flussdichte $B$ von Magnet X. Gib sie in $\\mathsf{mT}$ ein.",
+  },
   messplan: [
     {
       frage: "Du willst $B$ aus einer Messreihe bestimmen. Welcher Plan taugt?",
@@ -366,6 +388,9 @@ const L_FEHLER: KursLevel = {
   lernziel: "Du findest, warum trotz Strom keine Kraft wirkt (gA).",
   anknuepfung: "Am echten Versuch zeigt der Sensor manchmal null. Woran liegt das?",
   aufgabe: "Es fließen $4\\,\\mathsf{A}$, doch der Sensor zeigt fast nichts. Finde den Fehler, behebe ihn und nenne ihn. Am Ende sollen mindestens $20\\,\\mathsf{mN}$ angezeigt werden.",
+  ablauf: {
+    tun: [{ titel: "Fehler finden", text: "Es fließen $4\\,\\mathsf{A}$, doch der Sensor zeigt fast nichts. Finde den Fehler und behebe ihn. Am Ende sollen mindestens $20\\,\\mathsf{mN}$ angezeigt werden.", bild: "sw-sensor" }],
+  },
   setup: { start: { versuch: 1, I: 4, l: 0.08, winkel: 0 }, gesperrt: [...FEST_WAAGE], schema: false, werkzeuge: [] },
   anzeigen: ["sw-sensor"],
   ziel: {
@@ -385,7 +410,7 @@ const L_FEHLER: KursLevel = {
   tipps: [
     "Ändere die Regler nacheinander und beobachte den Sensor.",
     "Strom und Rahmenbreite ändern nichts. Was bleibt?",
-    "Sieh dir in der Anzeige den Blick von oben an: Wie liegt das Feld zum Leiter?",
+    "Sieh dir beim Kraftsensor den Blick von oben an: Wie liegt das Feld zum Leiter?",
   ],
   musterloesung: { zustand: { winkel: 90 }, ursache: 0 },
 };
@@ -426,6 +451,10 @@ const L_DICK: KursLevel = {
   lernziel: "Du erklärst, warum die Kraft bei gleichem Strom nicht vom Querschnitt abhängt (eA).",
   anknuepfung: "Jedes Elektron spürt $e \\cdot v \\cdot B$. Ein dickerer Draht hat mehr Elektronen.",
   aufgabe: "Bei $I = 4\\,\\mathsf{A}$ hat der Draht $1\\,\\mathsf{mm}^{2}$ Querschnitt. Du nimmst einen mit $2\\,\\mathsf{mm}^{2}$, der Strom bleibt gleich. Sag die Kraft voraus, probiere es und begründe.",
+  ablauf: {
+    vermuten: "Bei $I = 4\\,\\mathsf{A}$ hat der Draht $1\\,\\mathsf{mm}^{2}$ Querschnitt. Du nimmst einen mit $2\\,\\mathsf{mm}^{2}$, der Strom bleibt gleich.",
+    tun: [{ titel: "Tauschen", text: "Lies die Kraft ab. Nimm dann den Draht mit $2\\,\\mathsf{mm}^{2}$ und lies wieder ab.", regler: ["querschnitt"], bild: "sw-sensor" }],
+  },
   setup: { start: { versuch: 1, I: 4, l: 0.08, winkel: 90, lupe: 1 }, gesperrt: [...FEST_WAAGE, "I", "l", "winkel"], schema: false, werkzeuge: [] },
   anzeigen: ["sw-sensor"],
   ziel: {

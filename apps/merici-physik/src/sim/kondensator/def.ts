@@ -12,7 +12,7 @@ export const KOND_REGLER: ReglerDef[] = [
   { id: "d", art: "regler", symbol: "d", name: "Plattenabstand", einheit: "mm", faktor: 1000, min: K.dMin, max: K.dMax, schritt: 5e-4, stellen: 1, gruppe: "haupt", wenn: { id: "probe", in: [0] } },
   { id: "d", art: "regler", symbol: "d", name: "Plattenabstand", einheit: "cm", faktor: 100, min: K.dMinFeld, max: K.dMaxFeld, schritt: 5e-3, stellen: 1, gruppe: "haupt", wenn: { id: "probe", in: [1] } },
   { id: "A", art: "regler", symbol: "A", name: "Plattenfläche", einheit: "cm²", faktor: 1e4, min: K.aMin, max: K.aMax, schritt: 1e-3, stellen: 0, gruppe: "haupt" },
-  { id: "eps", art: "wahl", name: "Dielektrikum zwischen den Platten", optionen: K.eps.map((e, i) => ({ wert: e, name: K.epsNamen[i]! })), gruppe: "haupt" },
+  { id: "eps", art: "wahl", name: "Dielektrikum zwischen den Platten", kurz: "Dielektrikum", optionen: K.eps.map((e, i) => ({ wert: e, name: K.epsNamen[i]! })), gruppe: "haupt" },
   { id: "einschub", art: "regler", name: "Dielektrikum eingeschoben", kurz: "Einschub", einheit: "%", faktor: 100, min: 0, max: 1, schritt: 0.05, stellen: 0, gruppe: "haupt", wenn: { id: "eps", in: [2.3, 3.4, 6] } },
   { id: "probe", art: "schalter", name: "Probeladung am Faden", an: "an", aus: "aus", gruppe: "zusatz" },
   // Wie Q in die Tabelle kommt: Das Level legt es fest und sperrt es. Der Regler erscheint nur dort, wo das Kind abliest (Wert 1, 2 oder 3; 3 = Ausschlagwinkel der Probeladung am Gradbogen).

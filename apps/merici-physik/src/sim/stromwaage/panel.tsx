@@ -101,7 +101,7 @@ export default function StromPanel({ zustand }: PanelProps) {
     <div className="sim-panel">
       {z.versuch === 1 ? (
         // eine Karte: Mehrere Karten werden im Hochformat zusammengedrückt
-        <section className="sp-karte" aria-labelledby="sw-sensor">
+        <section className="sp-karte" data-flach="" aria-labelledby="sw-sensor">
           <h3 id="sw-sensor">{z.lupe === 1 ? "Kraftsensor und Lupe in den Draht" : "Kraftsensor"}</h3>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
             <div style={{ flex: "1 1 220px" }}>

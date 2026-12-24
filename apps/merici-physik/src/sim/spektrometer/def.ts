@@ -6,10 +6,10 @@ import { K, LAMPEN, R_H, START, balmerN, imFadenkreuz, kennzahlen, lampeVon, nor
 export const SPEKTRO_REGLER: ReglerDef[] = [
   { id: "lampe", art: "wahl", name: "Lampe", optionen: LAMPEN.map((l) => ({ wert: l.id, name: l.symbol ? `${l.name} (${l.symbol})` : l.name })), gruppe: "haupt" },
   { id: "gitter", art: "wahl", name: "Strichgitter", optionen: K.gitter.map((g) => ({ wert: g, name: `${g} Linien je mm` })), gruppe: "haupt" },
-  { id: "dampf", art: "schalter", name: "Natriumdampf im Strahlengang", an: "drin", aus: "weg", gruppe: "haupt" },
-  { id: "winkel", art: "regler", symbol: "α", name: "Fernrohr, grobe Einstellung", einheit: "°", min: 0, max: K.winkelMax, schritt: 0.5, stellen: 1, gruppe: "haupt", zahlVerbergen: (z) => z.ablesen === 1 },
-  { id: "fein", art: "regler", symbol: "α", name: "Fernrohr, Feintrieb (wird addiert, Teilkreis 0 bis 60°)", einheit: "°", min: -1, max: 1, schritt: 0.01, stellen: 2, gruppe: "haupt", zahlVerbergen: (z) => z.ablesen === 1 },
-  { id: "ablesefehler", art: "schalter", name: "Ablesefehler von 0,02°", an: "an", aus: "aus", gruppe: "fehler" },
+  { id: "dampf", art: "schalter", name: "Natriumdampf im Strahlengang", kurz: "Natriumdampf", an: "drin", aus: "weg", gruppe: "haupt" },
+  { id: "winkel", art: "regler", symbol: "α", name: "Fernrohr, grobe Einstellung", kurz: "Fernrohr grob", einheit: "°", min: 0, max: K.winkelMax, schritt: 0.5, stellen: 1, gruppe: "haupt", zahlVerbergen: (z) => z.ablesen === 1 },
+  { id: "fein", art: "regler", symbol: "α", name: "Fernrohr, Feintrieb (wird addiert, Teilkreis 0 bis 60°)", kurz: "Fernrohr fein", einheit: "°", min: -1, max: 1, schritt: 0.01, stellen: 2, gruppe: "haupt", zahlVerbergen: (z) => z.ablesen === 1 },
+  { id: "ablesefehler", art: "schalter", name: "Ablesefehler von 0,02°", kurz: "Ablesefehler", an: "an", aus: "aus", gruppe: "fehler" },
   // Steuergrößen der Level: Ablesen am Nonius, Wellenlängen verbergen
   { id: "ablesen", art: "wahl", name: "Winkel", optionen: [{ wert: 0, name: "Zahl" }, { wert: 1, name: "am Nonius ablesen" }], versteckt: true, gruppe: "zusatz" },
   { id: "lambdaZeigen", art: "schalter", name: "Wellenlängen anzeigen", an: "an", aus: "aus", versteckt: true, gruppe: "zusatz" },

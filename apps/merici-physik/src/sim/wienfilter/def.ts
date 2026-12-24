@@ -11,11 +11,11 @@ const REGLER: ReglerDef[] = [
   { id: "I", art: "regler", symbol: "I", name: "Spulenstrom", einheit: "A", min: 0, max: 1, schritt: 0.01, stellen: 2, gruppe: "haupt", wenn: ROEHRE },
   { id: "UB", art: "regler", symbol: "U_B", name: "Beschleunigungsspannung der Elektronen", kurz: "Beschleunigung", einheit: "V", min: 1000, max: 4000, schritt: 50, stellen: 0, gruppe: "haupt", wenn: [ROEHRE, { id: "quelle", in: [0] }], zahlVerbergen: (z) => z.geheim === 1 },
   { id: "quelle", art: "wahl", name: "Elektronenquelle", gruppe: "zusatz", wenn: ROEHRE, optionen: [{ wert: 0, name: "Glühkathode" }, { wert: 1, name: "drei Geschwindigkeiten" }] },
-  { id: "blende", art: "schalter", name: "Lochblende hinter den Feldern", an: "eingesetzt", aus: "entfernt", gruppe: "zusatz", wenn: ROEHRE },
+  { id: "blende", art: "schalter", name: "Lochblende hinter den Feldern", kurz: "Lochblende", an: "eingesetzt", aus: "entfernt", gruppe: "zusatz", wenn: ROEHRE },
   { id: "geheim", art: "wahl", name: "Beschriftung der Spannungsquelle", gruppe: "zusatz", versteckt: true, optionen: [{ wert: 0, name: "lesbar" }, { wert: 1, name: "verdeckt" }] },
   { id: "U2", art: "regler", symbol: "U_K", name: "Spannung am Filterkondensator", kurz: "Kondensator", einheit: "V", min: 100, max: 1000, schritt: 10, stellen: 0, gruppe: "haupt", wenn: SPEKTRO },
   { id: "Bm", art: "regler", symbol: "B", name: "Magnetfeld (Filter und Kammer)", kurz: "Magnetfeld", einheit: "mT", min: 200, max: 500, schritt: 5, stellen: 0, gruppe: "haupt", wenn: SPEKTRO },
-  { id: "probe", art: "wahl", name: "Probe in der Ionenquelle", gruppe: "zusatz", wenn: SPEKTRO, optionen: [{ wert: 0, name: "Neon" }, { wert: 1, name: "unbekannte Probe" }] },
+  { id: "probe", art: "wahl", name: "Probe in der Ionenquelle", kurz: "Probe", gruppe: "zusatz", wenn: SPEKTRO, optionen: [{ wert: 0, name: "Neon" }, { wert: 1, name: "unbekannte Probe" }] },
 ];
 
 const SPALTEN_ROEHRE: SpaltenDef[] = [

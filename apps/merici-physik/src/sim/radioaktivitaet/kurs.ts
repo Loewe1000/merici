@@ -23,6 +23,12 @@ const L_NULL: KursLevel = {
   anknuepfung: "Strahlung kannst du nicht sehen, hören oder riechen. Dafür gibt es ein Zählrohr: Es liefert bei jedem Treffer einen elektrischen Impuls.",
   lernziel: "Du stellst fest, dass ein Zählrohr auch ohne Präparat zählt und dass die Zahl schwankt (gA).",
   aufgabe: "Auf dem Tisch steht nur das Zählrohr, kein Präparat liegt in der Nähe. Sage zuerst voraus, was das Zählgerät nach $10\\,\\mathsf{s}$ anzeigt. Zähle dann viermal („Neu zählen“, „Messwert übernehmen“).",
+  ablauf: {
+    vermuten: "Auf dem Tisch steht nur das Zählrohr, kein Präparat liegt in der Nähe. Das Zählgerät zählt $10\\,\\mathsf{s}$ lang.",
+    tun: [
+      { titel: "Zählen", text: "Drücke „Neu zählen“, warte auf „fertig“ und drücke „Messwert übernehmen“. Mache das viermal.", regler: [], bild: "ra-zg" },
+    ],
+  },
   setup: { start: auf({ praep: 0 }), gesperrt: [...FEST, "praep", "d", "s", "tor"], werkzeuge: ["tabelle"] },
   anzeigen: ["ra-zg"],
   ziel: {
@@ -90,6 +96,12 @@ const L_PAPIER: KursLevel = {
   anknuepfung: "Mit dem Zählrohr kannst du Strahlung zählen. Jetzt liegt ein Präparat auf der Schiene. Was hält seine Strahlung auf?",
   lernziel: "Du findest heraus, dass schon Papier eine Strahlungsart vollständig aufhalten kann (gA).",
   aufgabe: "Das Präparat A steht $2\\,\\mathsf{cm}$ vor dem Zählrohr. Sage voraus, was mit der Zählrate passiert, wenn du ein Blatt Papier dazwischen stellst. Probiere es dann aus.",
+  ablauf: {
+    vermuten: "Das Präparat A steht $2\\,\\mathsf{cm}$ vor dem Zählrohr. Gleich kommt ein Blatt Papier dazwischen.",
+    tun: [
+      { titel: "Papier davor", text: "Wähle beim Absorber „Papier“ und warte, bis das Zählgerät „fertig“ anzeigt.", regler: ["s"], bild: "ra-zg" },
+    ],
+  },
   setup: { start: auf({ praep: 1, d: 0.02 }), gesperrt: [...FEST, "praep", "d", "tor"] },
   anzeigen: ["ra-zg"],
   ziel: {
@@ -121,6 +133,14 @@ const L_MAGNET: KursLevel = {
   anknuepfung: "Manche Strahlung bleibt im Papier stecken. Ob sie aus geladenen Teilchen besteht, zeigt ein Magnet.",
   lernziel: "Du weist nach, dass die Strahlung von B aus negativ geladenen Teilchen besteht (gA).",
   aufgabe: "Präparat B schickt ein Bündel durch ein Magnetfeld. Sage voraus, wohin es wandert. Schalte dann das Feld „nach unten“ ein und zähle bei mindestens vier Winkeln, links und rechts von $0^{\\circ}$ (positiv heißt rechts). Stelle das Zählrohr zum Schluss auf die größte Zählrate.",
+  ablauf: {
+    vermuten: "Präparat B schickt ein Bündel durch ein Magnetfeld. Linke Hand bei negativen Teilchen: Daumen in Flugrichtung, Zeigefinger ins Feld, Mittelfinger zeigt die Kraft.",
+    tun: [
+      { titel: "Feld an", text: "Schalte das Magnetfeld auf „nach unten“.", regler: ["feld"], bild: "ra-zg", bis: [{ groesse: "feld", wert: 1, tol: 0, beschreibung: "Das Feld ist eingeschaltet und zeigt nach unten" }] },
+      { titel: "Messen", text: "Zähle bei vier weit verteilten Winkeln, links und rechts von $0^{\\circ}$ (plus ist rechts). Drücke jedes Mal „Messwert übernehmen“.", regler: ["theta"], bild: "ra-zg", bis: [{ messung: { spalte: "th", n: 4, spanne: 40, gueltigBei: { feld: 1 } }, beschreibung: "Du hast bei vier Winkeln gezählt", offen: "Zähle mit dem Feld „nach unten“ bei mindestens vier Winkeln, die weit auseinanderliegen, und übernimm jeden Wert." }, { messung: { spalte: "th", n: 1, bis: -2, gueltigBei: { feld: 1 } }, beschreibung: "Du hast auch links von 0° gezählt", offen: "Zähle auch mindestens einmal links von $0^{\\circ}$, also bei einem negativen Winkel." }] },
+      { titel: "Maximum", text: "Stelle das Zählrohr dorthin, wo die Zählrate am größten ist.", regler: ["theta"], bild: "ra-zg" },
+    ],
+  },
   setup: { start: auf({ versuch: 1, praep: 2, tor: 10 }), gesperrt: [...FEST, "praep", "tor"], werkzeuge: ["tabelle"] },
   anzeigen: ["ra-zg"],
   ziel: {
@@ -181,6 +201,12 @@ const L_X: KursLevel = {
   anknuepfung: "Was Aluminium und Blei bewirken, hast du noch nicht selbst gesehen. Prüfe es und bestimme damit ein unbekanntes Präparat.",
   lernziel: "Du bestimmst mit Absorbern die Strahlungsarten eines unbekannten Präparats (gA).",
   aufgabe: "Präparat X liegt $2\\,\\mathsf{cm}$ vor dem Zählrohr. Vermute zuerst, was es aussendet. Zähle dann ohne Absorber und mit Papier, Aluminium und Blei. Abstand und Torzeit lässt du gleich.",
+  ablauf: {
+    vermuten: "Präparat X liegt $2\\,\\mathsf{cm}$ vor dem Zählrohr. Du kannst gleich Papier, Aluminium und Blei dazwischenstellen.",
+    tun: [
+      { titel: "Absorber testen", text: "Zähle ohne Absorber und mit Papier, Aluminium und Blei. Übernimm jeden Wert, wenn „fertig“ dasteht. Abstand und Torzeit bleiben gleich.", regler: ["s"], bild: "ra-zg" },
+    ],
+  },
   setup: { start: auf({ praep: 4, d: 0.02, x: 0.005 }), gesperrt: [...FEST, "praep", "d", "tor"], werkzeuge: ["tabelle"] },
   anzeigen: ["ra-zg"],
   ziel: {
@@ -214,6 +240,12 @@ const L_ZERFALL: KursLevel = {
   anknuepfung: "Die Art der Strahlung kennst du jetzt. Aber bei manchen Präparaten ändert sich die Zählrate, obwohl du nichts anfasst.",
   lernziel: "Du siehst, dass die Zählrate eines Präparats in gleichen Zeiten um den gleichen Anteil sinkt (gA).",
   aufgabe: "Der Protactinium-Generator wird geschüttelt, die Uhr startet. Etwa nach $70\\,\\mathsf{s}$ ist die Zählrate auf die Hälfte gesunken. Sage voraus, wie groß sie nach $140\\,\\mathsf{s}$ ist. Miss dann fünf Werte bis mindestens $150\\,\\mathsf{s}$.",
+  ablauf: {
+    vermuten: "Der Protactinium-Generator wird geschüttelt, die Uhr startet. Etwa nach $70\\,\\mathsf{s}$ ist die Zählrate auf die Hälfte gesunken.",
+    tun: [
+      { titel: "Messen", text: "Übernimm fünf Zählfenster, weit verteilt. Das erste früh, das letzte nach $150\\,\\mathsf{s}$ oder später.", regler: ["tempo"], bild: "ra-zf" },
+    ],
+  },
   setup: { start: auf({ versuch: 2 }), gesperrt: [...FEST, "nuk"], werkzeuge: ["tabelle", "auswertung"], auswertungen: ["n-t-roh"], ergebnisVerbergen: true },
   anzeigen: ["ra-zf"],
   ziel: {
@@ -276,6 +308,13 @@ const L_HALBWERT: KursLevel = {
   anknuepfung: "Du kennst das Gesetz. Jetzt bestimmst du die Halbwertszeit eines unbekannten Präparats so genau wie im Praktikum.",
   lernziel: "Du bestimmst eine Halbwertszeit aus einer Messreihe mit abgezogener Nullrate (gA).",
   aufgabe: "Bestimme die Halbwertszeit von Präparat Y so genau wie möglich. Du hast Zählrohr, Stoppuhr und eine Zählung ohne Präparat. Y zerfällt erst vor deinen Augen, wenn du „Abfüllen und Uhr starten“ drückst. Bereite vorher alles vor.",
+  ablauf: {
+    tun: [
+      { titel: "Nullrate", text: "Drücke „100 s ohne Präparat zählen“. Stelle die Nullrate je Sekunde ein.", regler: ["abzug"], bild: "ra-zf" },
+      { titel: "Messen", text: "Drücke „Abfüllen und Uhr starten“. Übernimm mindestens sechs Zählfenster, über die Zeit verteilt.", regler: ["tempo"], bild: "ra-zf" },
+    ],
+    auswerten: "Bestimme aus der Kurve $N_{n}$ gegen $t$ die Halbwertszeit $T$ von Präparat Y in Sekunden.",
+  },
   messauftrag: true,
   messplan: [
     {
@@ -353,6 +392,13 @@ const L_ALPHA: KursLevel = {
   anknuepfung: "Der Detektor liefert zu jedem Treffer einen Kanal. Aber welche Energie gehört dazu?",
   lernziel: "Du kalibrierst einen Halbleiterdetektor und bestimmst die Energie einer unbekannten α-Linie (gA).",
   aufgabe: "Ein Halbleiterdetektor misst, wie stark jeder Treffer ist, und sortiert ihn in Kanäle. Jeder Berg ist eine Energie. Für drei Berge kennst du die Energie in MeV, einer kleinen Energieeinheit für Teilchen (Datenblatt). Bestimme damit die Energie der Linie von X.",
+  ablauf: {
+    tun: [
+      { titel: "Bekannte Linien", text: "Stelle die Markierung auf die Spitze jeder der drei Linien und drücke jedes Mal „Messwert übernehmen“.", regler: ["kanal"], bild: "ra-sp" },
+      { titel: "Präparat X", text: "Wähle das Präparat „X (unbekannt)“. Stelle die Markierung auf die Spitze seiner Linie und übernimm sie.", regler: ["quelle", "kanal"], bild: "ra-sp" },
+    ],
+    auswerten: "Bestimme aus der Eichgeraden die Energie der Linie von X in MeV.",
+  },
   messplan: [{
     frage: "Das Dreinuklid-Präparat zeigt drei Linien. Welche gehört zu Pu-239?",
     optionen: ["die beim kleinsten Kanal", "die beim mittleren Kanal", "die beim größten Kanal"],
@@ -363,7 +409,7 @@ const L_ALPHA: KursLevel = {
   anzeigen: ["ra-sp"],
   ziel: { typ: "ergebnis", groesse: "E_{X}", wert: UNBEKANNT_E * 1e6 * E_LADUNG, relTol: 0.025, einheit: "J", anzeige: { einheit: "MeV", faktor: 1 / (1e6 * E_LADUNG) }, auswertung: "eich", mindest: 3 },
   tipps: [
-    "Stelle die Markierung auf die Spitze jeder Linie und übernimm sie (kalibrieren heißt: Kanälen Energien zuordnen). Für X wechselst du oben das Präparat.",
+    "Stelle die Markierung auf die Spitze jeder Linie und übernimm sie (kalibrieren heißt: Kanälen Energien zuordnen). Für X wechselst du beim Regler „Präparat“.",
     "Die drei bekannten Punkte liegen auf einer Geraden $E = m \\cdot K$. Du brauchst nur ihre Steigung $m$.",
     "Ist zum Beispiel $m = 0{,}0100\\,\\mathsf{MeV}$ je Kanal und X liegt bei Kanal $650$, dann ist $E = 6{,}50\\,\\mathsf{MeV}$. Setze deine eigenen Werte ein.",
   ],
@@ -385,6 +431,13 @@ const L_REIHE: KursLevel = {
   anknuepfung: "Ein altes Radiumpräparat enthält auch die Folgekerne seiner Zerfallsreihe. Was zeigt dann sein α-Spektrum?",
   lernziel: "Du deutest ein α-Spektrum mit der zugehörigen Zerfallsreihe (gA).",
   aufgabe: "Im Detektor liegt ein Radium-226-Präparat, viele Jahre alt. Sage voraus, wie sein Spektrum aussieht. Übernimm dann jede Linie in die Tabelle, berechne ihre Energie (Datenblatt) und setze die Zerfallsreihe zusammen.",
+  ablauf: {
+    vermuten: "Im Detektor liegt ein Radium-226-Präparat, viele Jahre alt. Gleich siehst du sein α-Spektrum.",
+    tun: [
+      { titel: "Linien messen", text: "Stelle die Markierung auf die Spitze jeder Linie und übernimm sie. Berechne jede Energie mit dem Datenblatt (Menü „Mehr“).", regler: ["kanal"], bild: "ra-sp", bis: [{ messung: { spalte: "K", n: 4 }, beschreibung: "Du hast alle Linien übernommen", offen: "Übernimm jede Linie des Spektrums in die Tabelle." }] },
+      { titel: "Zerfallsreihe", text: "Setze im Reiter „Zerfallsreihe“ die Reihe bis zum Ende zusammen.", regler: [], bild: "ra-reihe" },
+    ],
+  },
   setup: { start: auf({ versuch: 3, quelle: 2, kanal: 500 }), gesperrt: [...FEST, "quelle"], werkzeuge: ["tabelle", "geraetedaten"] },
   anzeigen: ["ra-sp", "ra-reihe"],
   ziel: {
@@ -567,6 +620,12 @@ const L_ABSTAND: KursLevel = {
   anknuepfung: "α endet schon nach kurzer Strecke, γ fliegt weit. Wie viel bringt Abstand, wenn die Strahlung in alle Richtungen fliegt?",
   lernziel: "Du prüfst, dass die Zählrate mit dem Quadrat des Abstands abnimmt (eA).",
   aufgabe: "Präparat C (γ) strahlt in alle Richtungen. Sage voraus, was mit der Rate passiert, wenn du den Abstand verdoppelst. Miss dann bei mindestens drei Abständen zwischen $5$ und $20\\,\\mathsf{cm}$ mit $60\\,\\mathsf{s}$ Torzeit.",
+  ablauf: {
+    vermuten: "Präparat C (γ) strahlt in alle Richtungen. Gleich änderst du den Abstand zum Zählrohr.",
+    tun: [
+      { titel: "Messen", text: "Miss bei drei Abständen zwischen $5$ und $20\\,\\mathsf{cm}$, weit verteilt, mit $60\\,\\mathsf{s}$ Torzeit. Übernimm jeden Wert, wenn „fertig“ dasteht.", regler: ["d"], bild: "ra-zg" },
+    ],
+  },
   setup: { start: auf({ praep: 3, tor: 60, netto: 1, abzug: 0.4 }), gesperrt: [...FEST, "praep", "s", "tor", "abzug"], werkzeuge: ["tabelle"] },
   anzeigen: ["ra-zg"],
   ziel: {
@@ -598,6 +657,13 @@ const L_DICKE: KursLevel = {
   anknuepfung: "Dieselbe Funktion soll auch Blei im Weg von γ-Strahlung beschreiben. Wie dick muss die Wand sein, damit nur die Hälfte durchkommt?",
   lernziel: "Du bestimmst die Halbwertsdicke von Blei aus einem exponentiellen Verlauf (eA).",
   aufgabe: "Die Halbwertsdicke ist die Dicke, die nur die Hälfte durchlässt. Bestimme sie für Blei und die γ-Strahlung von C so genau wie möglich. Du hast Zählrohr, Bleiplatten und eine Zählung ohne Präparat. Das Präparat steht fest vor dem Rohr.",
+  ablauf: {
+    tun: [
+      { titel: "Nullrate", text: "Drücke „100 s ohne Präparat zählen“. Stelle die Nullrate je Sekunde ein.", regler: ["abzug"], bild: "ra-zg" },
+      { titel: "Messen", text: "Stelle die Torzeit ein. Miss bei mindestens fünf Bleidicken und drücke jedes Mal „Messwert übernehmen“.", regler: ["tor", "x"], bild: "ra-zg" },
+    ],
+    auswerten: "Bestimme aus der Geraden die Halbwertsdicke $d_{1/2}$ von Blei in mm.",
+  },
   messauftrag: true,
   messplan: [
     {

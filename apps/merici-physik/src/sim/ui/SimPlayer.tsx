@@ -2,40 +2,55 @@
 // Der Zustand ist ein serialisierbares Objekt (SimZustand); wer den Player einbindet, kann ihn über onZustand lesen (Level, Prüfung).
 // Diese Datei wird mit three.js zusammen erst bei Bedarf geladen (lazy in ui/content/sim.tsx und SimSeite).
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Eye, EyeOff, Info, Minus, Plus, RotateCcw, Tag } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Eye, Minus, Plus, RotateCcw } from "lucide-react";
 import { RichText } from "../../ui/content/richText";
 import { simDef } from "../registry";
+import { reglerDa } from "../kern/ablauf";
 import { ablesungEintragen, leereTabelle, nurAufbau, uebernehmen } from "../kern/messtabelle";
 import { Uhr } from "../kern/uhr";
 import type { Messtabelle, SimZustand, Zeile } from "../kern/typen";
 import { MessTabelle } from "./MessTabelle";
 import { PANELE } from "./panelTyp";
 import { Aufklapp } from "./Aufklapp";
-import { ReglerLeiste } from "./ReglerLeiste";
+import { FestListe, ReglerLeiste } from "./ReglerLeiste";
+import { KursRahmen, type RahmenBild, type RahmenSchritt } from "./KursRahmen";
 import { schilderAn, setzeSchilderAn } from "./schilder";
 import { BuehnenPlatzKontext, type BuehnenPlaetze } from "./buehnenSlot";
 import { VorhersageKontext } from "./vorhersage";
 import { NUR_EINE_DARSTELLUNG, SZENEN, type Modus, type SzeneHandle } from "./szenentyp";
-import { Laborplatz, VollbildKnopf } from "@schule/kern/src/ui/teilung/Laborplatz";
-import type { AkkordeonAbschnitt } from "@schule/kern/src/ui/teilung/Akkordeon";
-import type { AufgabenKopfInhalt } from "@schule/kern/src/ui/teilung/AufgabenKopf";
 import { KurvenFuellt } from "./Kurvenbild";
 import "./sim.css";
 
-/** Laborplatz (Vollbild): was der Einbettende beisteuert. Ohne `labor` zeigt der Player den alten Aufbau (Übungen). */
+/** Was der Player dem Text und den Knöpfen des Rahmens bereitstellt */
+export interface LaborApi {
+  /** Messwert übernehmen */
+  messen: () => void;
+  /** Messtabelle; null, wenn das Level oder der Versuch keine hat */
+  tabelle: ReactNode;
+  /** Gerätedaten zum Aufklappen, falls vorhanden */
+  daten: ReactNode;
+  /** feste Einstellungen als Liste, falls es welche gibt */
+  fest: ReactNode;
+}
+
+/** Kurs-Rahmen (KursRahmen.tsx): was der Einbettende beisteuert. Ohne `labor` zeigt der Player den Aufbau der Übungen. */
 export interface SimLabor {
-  /** schwebt oben links über der Bühne („‹ Kurs“, „Level 3 von 8“) */
-  navigation?: ReactNode;
-  /** Aufgaben-Kopf der Bedienspalte: kompakt und immer sichtbar (Titel einzeilig, die Frage zum Nachdenken), der volle Text klappt auf */
-  aufgabe?: AufgabenKopfInhalt;
-  /** Antwortbereich unten in der Bedienspalte */
-  antwort?: ReactNode;
-  /** weitere Abschnitte am Ende (Entwicklerseite) */
-  weitere?: AkkordeonAbschnitt[];
-  /** Vor dem Versuch (Vorhersage, Messplan): Aufgabe und Fragen in einer scrollenden Spalte */
-  einSpalte?: boolean;
-  /** feste Zeile darunter (Knopf) */
-  antwortFuss?: ReactNode;
+  titel: string;
+  zurueck?: { href: string; text: string };
+  vorschau?: string;
+  schritte?: RahmenSchritt[];
+  onSchritt?: (i: number) => void;
+  /** aktueller Schritt: welche Regler er zeigt (ohne Angabe alle freien), womit das Bild beginnt */
+  schritt?: { nr: number; regler?: readonly string[]; /** Regler, die irgendein Schritt nennt; die übrigen freien stehen unter „Mehr“ */ genannt?: readonly string[]; bild?: string; dazu?: string; ansicht?: string };
+  inhalt?: (a: LaborApi) => ReactNode;
+  fuss?: (a: LaborApi) => ReactNode;
+  /** Rückmeldung über dem Hauptknopf (geht Meldungen des Players vor) */
+  meldung?: ReactNode;
+  onVonVorn?: () => void;
+  /** ohne Schritte: alle Regler neben dem Bild, alle Karten als Reiter (freies Experimentieren, Entwicklerseite) */
+  frei?: boolean;
+  /** Platzhalterzeilen der Messtabelle bis zu dieser Zahl */
+  messziel?: number;
 }
 
 export interface SimPlayerProps {
@@ -73,31 +88,12 @@ export interface SimPlayerProps {
   onTabelle?: (t: Messtabelle, alle: Messtabelle) => void;
   /** Fehlersuche: Statuszeile und Messmeldungen nennen die Ursache nicht (das Kind soll sie finden) */
   fehlersuche?: boolean;
-  /** Vorhersage bzw. Messplan ist festgelegt, jetzt wird bedient: Aufgabentext zuklappen und das freie Bedienelement ins Bild holen */
-  freigegeben?: boolean;
-  /** als Laborplatz über den ganzen Bildschirm (Kurs-Level, Entwicklerseite) */
+  /** im Kurs-Rahmen über den ganzen Bildschirm (Kurs-Level, Entwicklerseite) */
   labor?: SimLabor;
-  /** Laborplatz: Ids der Karten der Anzeige, die beim Start an sind (die übrigen starten aus, bleiben per Chip einschaltbar). Gesetzt = das Level braucht die Anzeige; leer = braucht keine (die Anzeige startet eingeklappt). */
+  /** Kurs-Rahmen: Ids der Karten, die das Level braucht. Karten mit Bild stehen als Reiter über dem Bild, reine Zahlenkarten darunter. Weitere Karten lassen sich unter „Mehr“ zuschalten. */
   anzeigen?: readonly string[];
-  /** Laborplatz: Kennung des Levels; bei `anzeigen` merkt sich das Gerät die Wahl der Karten je Level, nicht je Simulation */
-  levelId?: string;
-  /** Laborplatz: Die Vorhersage ist noch nicht festgelegt. Einstellungen sind zugeklappt, die Anzeige zeigt nur die Karten aus `anzeigen` und nichts, was die Antwort verrät (siehe vorhersage.tsx). */
+  /** Kurs-Rahmen: Vorhersage oder Messplan ist noch nicht festgelegt. Zu sehen sind nur die Karten aus `anzeigen` und nichts, was die Antwort verrät (siehe vorhersage.tsx). */
   vorhersage?: boolean;
-}
-
-/** Laborplatz quer (Bühne links, Bedienspalte rechts): Gegenstück zu den Abfragen „hoch“ und „schublade“ im Laborplatz */
-const ABFRAGE_QUER = "(min-aspect-ratio: 1001/1000) and (min-width: 761px) and (min-height: 521px)";
-
-function useQuerformat(): boolean {
-  const [quer, setQuer] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.(ABFRAGE_QUER).matches);
-  useEffect(() => {
-    const m = window.matchMedia?.(ABFRAGE_QUER);
-    if (!m) return;
-    const neu = () => setQuer(m.matches);
-    m.addEventListener("change", neu);
-    return () => m.removeEventListener("change", neu);
-  }, []);
-  return quer;
 }
 
 /** Sichtbare Knöpfe zum Drehen und Zoomen (Touch): geben der Bühne dieselben Tasten wie die Tastatur, gedrückt halten wiederholt */
@@ -145,14 +141,6 @@ function useNurWachsen(ref: RefObject<HTMLElement | null>, text: string) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [ref]);
-}
-
-/** Ist gerade ein Finger oder die Maus auf dem Bildschirm? (für das Zuklappen der Aufgabe nach dem ersten Bedienen) */
-let zeigerUnten = false;
-if (typeof window !== "undefined") {
-  window.addEventListener("pointerdown", () => { zeigerUnten = true; }, true);
-  window.addEventListener("pointerup", () => { zeigerUnten = false; }, true);
-  window.addEventListener("pointercancel", () => { zeigerUnten = false; }, true);
 }
 
 /** Pro Simulation ein eigener Player: Wechselt simId (z. B. über die Adresse), beginnt alles neu. Sonst bliebe der Zustand der vorigen Simulation stehen (NaN in Reglern und Tabelle). */
@@ -290,42 +278,13 @@ function SimPlayerInnen(props: SimPlayerProps) {
   }, [def, uhr]);
   useEffect(() => { szene.current?.setModus(modus); }, [modus, lade]);
 
-  /** Laborplatz: Nach dem ersten Bedienen klappt die Aufgabe zu (erst nach dem Loslassen, damit nichts unter dem Finger springt) */
-  const [aufgabeZu, setAufgabeZu] = useState(0);
-  /** Laborplatz: wartet eine Ablesung, wird „Messen“ gezeigt (im Hochformat steht das Eingabefeld dort im Reiter); nach dem Festlegen der Vorhersage werden die Einstellungen geöffnet */
-  const [zeigen, setZeigen] = useState<{ id: string; nr: number }>({ id: "messen", nr: 0 });
   const vorhersageAn = !!props.vorhersage;
   // schon beim Zeichnen setzen: Die Effekte der Panels laufen vor denen des Players
   uhr.gesperrt = vorhersageAn;
   useEffect(() => { if (vorhersageAn) uhr.zuruecksetzen(); }, [vorhersageAn, uhr]);
-  const vorhersageVorher = useRef(vorhersageAn);
-  useEffect(() => {
-    if (vorhersageVorher.current && !vorhersageAn) setZeigen((alt) => ({ id: "einstellen", nr: alt.nr + 1 }));
-    vorhersageVorher.current = vorhersageAn;
-  }, [vorhersageAn]);
-  const freigegeben = !!props.freigegeben && !!props.labor;
-  useEffect(() => {
-    if (!freigegeben) return;
-    setAufgabeZu((n) => n + 1);
-    // erst nach dem Aufklappen der Einstellungen rollen; nur die Spalte selbst, nie die ganze Seite
-    const t = window.setTimeout(() => {
-      const spalte = wurzel.current?.querySelector<HTMLElement>(".labor-abschnitte");
-      const frei = spalte?.querySelector<HTMLElement>(".rg-zeile:not(.gesperrt)");
-      if (spalte && frei) spalte.scrollTop += frei.getBoundingClientRect().top - spalte.getBoundingClientRect().top - 8;
-    }, 400);
-    return () => window.clearTimeout(t);
-  }, [freigegeben]);
-  const aufgabeZuGetan = useRef(false);
   const aendern = useCallback((id: string, wert: number | boolean) => {
     setZ((alt) => def.normalisiere({ ...alt, [id]: wert }));
     setMeldung("");
-    if (!aufgabeZuGetan.current) {
-      aufgabeZuGetan.current = true;
-      const zu = () => { window.removeEventListener("pointerup", zu); window.removeEventListener("keyup", zu); setAufgabeZu((n) => n + 1); };
-      // Ziehen am Regler: erst beim Loslassen; Tippen (+, Schalter) kommt nach dem Loslassen an: dann gleich zuklappen
-      if (zeigerUnten) { window.addEventListener("pointerup", zu); window.addEventListener("keyup", zu); }
-      else window.setTimeout(zu, 0);
-    }
   }, [def]);
 
   aenderRef.current = (id, wert) => { if (!gesperrt.includes(id)) aendern(id, wert); };
@@ -363,18 +322,15 @@ function SimPlayerInnen(props: SimPlayerProps) {
   const loesche = (zeile: Zeile) => setTab((alt) => ({ zeilen: alt.zeilen.filter((x) => x !== zeile) }));
   const messen = () => {
     const e = uebernehmen(def, z, tab, 30, uhr.t, undefined, true);
-    // auch Messen ist Bedienen: Die Aufgabe klappt zu, damit die Tabelle Platz hat
-    if (!aufgabeZuGetan.current) { aufgabeZuGetan.current = true; setAufgabeZu((n) => n + 1); }
     setTab(e.tabelle);
     meldungSeit.current = Date.now();
     // Ablesen: Die Zeit hält an, damit das Bild beim Ablesen stehen bleibt (weiter geht es mit dem Startknopf der Zeitsteuerung)
     if (e.offen?.length && def.zeit && uhr.laeuft) uhr.setLaeuft(false);
-    if (e.offen?.length) setZeigen((alt) => ({ id: "messen", nr: alt.nr + 1 }));
     // die wartende Zeile bekommt wieder den Cursor (eine neue holt ihn sich selbst)
     if (e.wartet) window.setTimeout(() => wurzel.current?.querySelector<HTMLInputElement>(".mt-ablese-feld")?.focus(), 0);
-    setMeldung(e.fehler ? (props.fehlersuche ? "Gerade lässt sich nichts messen. Finde heraus, woran das liegt." : e.fehler) : e.wartet ? "Diese Messung wartet noch auf deinen Wert. Trag ihn zuerst in die Tabelle ein." : e.ersetzt && e.offen?.length ? "Die offene Zeile zeigt jetzt die neue Messung. Lies ab und trag den Wert ein." : e.offen?.length ? "Lies jetzt ab und trag den Wert in die Tabelle ein." : "Die Messwerte stehen in der Tabelle.");
-    // Laborplatz: Die Meldung auf der Bühne ist ein kurzer Hinweis (die Spalte bleibt, wo das Kind gerade einstellt; Zähler stehen in „Messen“ und im Ziel)
-    if (props.labor) { const seit = meldungSeit.current; window.setTimeout(() => { if (meldungSeit.current === seit) setMeldung(""); }, 3500); }
+    setMeldung(e.fehler ? (props.fehlersuche ? "Gerade lässt sich nichts messen. Finde heraus, woran das liegt." : e.fehler) : e.wartet ? "Diese Messung wartet noch auf deinen Wert. Trag ihn zuerst in die Tabelle ein." : e.ersetzt && e.offen?.length ? "Die offene Zeile zeigt jetzt die neue Messung. Lies ab und trag den Wert ein." : e.offen?.length ? "Lies jetzt ab und trag den Wert in die Tabelle ein." : props.labor ? "" : "Die Messwerte stehen in der Tabelle.");
+    // Die neue Zeile ins Bild holen (die Tabelle steht neben dem Bild und rollt mit dem Text)
+    if (props.labor && !e.fehler) window.setTimeout(() => { const zeilen = wurzel.current?.querySelectorAll(".kr-inhalt .sim-tabelle tbody tr:not(.mt-platz)"); zeilen?.[zeilen.length - 1]?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, 60);
   };
 
   // Mindestschrift in SVG-Panels: je Bild der Verkleinerungsfaktor (Breite der viewBox : Breite auf dem Bildschirm) als --sk; sim.css hebt die Schrift auf ~12 px
@@ -406,28 +362,11 @@ function SimPlayerInnen(props: SimPlayerProps) {
     return () => { ro.disconnect(); mo.disconnect(); if (rahmen) cancelAnimationFrame(rahmen); };
   }, []);
 
-  /** Karten der Anzeige (Oszilloskop, Energie, Vergleich …) zum Ein- und Ausblenden im Laborplatz; die Wahl merkt sich das Gerät je Simulation */
-  const [karten, setKarten] = useState<{ id: string; titel: string }[]>([]);
-  /** Die Anzeige besteht nur aus Text (kein Diagramm, keine Zeichnung): Sie bekommt nur ihre Höhe. Einmal beim ersten Lesen entschieden (kein Springen später). */
-  const [anzeigeKlein, setAnzeigeKlein] = useState(false);
-  const kleinGeprueft = useRef(false);
-  /** Querformat, und die Anzeige zeigt nur Zahlen: Unter der Bühne ist Platz, dort stehen Messtabelle und Diagramm statt im kleinen Fenster der Bedienspalte */
-  const [nurZahlen, setNurZahlen] = useState(false);
-  const quer = useQuerformat();
-  const kartenSchluessel = props.anzeigen ? `angelektron.sim.karten.${props.simId}.${props.levelId ?? "level"}` : `angelektron.sim.karten.${props.simId}`; // Speicher-Schlüssel: alter Name aus Kompatibilität
-  /** Wahl des Kindes (Ids der ausgeblendeten Karten); null = noch nicht gewählt: Dann gilt das Standard des Levels (`anzeigen`), sonst alle an */
-  const [kartenWahl, setKartenWahl] = useState<string[] | null>(() => {
-    try {
-      const roh = localStorage.getItem(kartenSchluessel);
-      if (roh === null) return props.anzeigen ? null : [];
-      const v = JSON.parse(roh);
-      return Array.isArray(v) ? v.filter((x) => typeof x === "string") : props.anzeigen ? null : [];
-    } catch { return props.anzeigen ? null : []; }
-  });
-  // Standard des Levels: nur die genannten Karten an. Leere Liste (braucht keine Anzeige): Die Anzeige startet eingeklappt, öffnet das Kind sie, sind alle Karten an.
-  const kartenAus = kartenWahl ?? (props.anzeigen?.length ? karten.map((k) => k.id).filter((id) => !props.anzeigen!.includes(id)) : []);
-  const setzeKartenAus = (v: string[]) => { setKartenWahl(v); try { localStorage.setItem(kartenSchluessel, JSON.stringify(v)); } catch { /* privates Fenster */ } };
   const istLabor = !!props.labor;
+  /** Karten des Panels: Karten mit Bild sind Reiter, reine Zahlenkarten (Zeitmessgerät, Zähler) stehen immer unter dem Bild */
+  const [karten, setKarten] = useState<{ id: string; titel: string; zahlen: boolean; /** verrät die Antwort: erst nach dem Festlegen */ danach: boolean }[]>([]);
+  /** unter „Mehr“ zugeschaltete Karten */
+  const [dazu, setDazu] = useState<string[]>([]);
   useEffect(() => {
     const el = wurzel.current;
     if (!istLabor || !el || typeof MutationObserver === "undefined") return;
@@ -436,46 +375,61 @@ function SimPlayerInnen(props: SimPlayerProps) {
       rahmen = 0;
       const neu = [...el.querySelectorAll<HTMLElement>(".sp-karte[aria-labelledby]")].map((k) => {
         const id = k.getAttribute("aria-labelledby")!;
-        return { id, titel: (document.getElementById(id)?.textContent ?? id).trim() };
+        const h = document.getElementById(id);
+        return { id, titel: (h?.dataset.kurz ?? h?.textContent ?? id).trim(), zahlen: !k.querySelector("svg:not(.lucide), canvas, img, table, figure:not(.sim-digital)"), danach: k.classList.contains("nach-vorhersage") };
       });
       setKarten((alt) => (JSON.stringify(alt) === JSON.stringify(neu) ? alt : neu));
-      // sichtbare Karten der Anzeige: ausgeblendete und eine eingeklappte Anzeige zählen nicht
-      const sichtbare = [...el.querySelectorAll<HTMLElement>(".labor-anzeige .sim-panel .sp-karte")].filter((k) => k.getClientRects().length > 0);
-      setNurZahlen(sichtbare.length > 0 && !sichtbare.some((k) => k.querySelector("svg:not(.lucide), canvas, img, table, figure:not(.sim-digital)")));
-      if (!kleinGeprueft.current && neu.length > 0) {
-        kleinGeprueft.current = true;
-        setAnzeigeKlein(!el.querySelector(".labor-anzeige svg:not(.lucide), .labor-anzeige canvas, .labor-anzeige table, .labor-anzeige img"));
-      }
     };
     const mo = new MutationObserver(() => { if (!rahmen) rahmen = requestAnimationFrame(lies); });
     mo.observe(el, { childList: true, subtree: true });
     lies();
     return () => { mo.disconnect(); if (rahmen) cancelAnimationFrame(rahmen); };
   }, [istLabor]);
-  /** kleine Bühne im Laborplatz (Handy): Ansicht und Darstellung hinter einem Knopf, damit die Knöpfe den Versuch nicht zudecken */
-  const [kompakt, setKompakt] = useState(false);
-  const [menueAuf, setMenueAuf] = useState(false);
+  const schritt = props.labor?.schritt;
+  /** gewähltes Bild: „buehne“, „auswertung“ oder die Id einer Karte */
+  const [bildWahl, setBildWahl] = useState(schritt?.bild ?? "buehne");
+  /** Karten, die nur einen flachen Teil der Fläche füllen (Skala, Spektrum, Zähler mit Knopf): über ihnen bleibt der Versuch zu sehen */
+  const [flach, setFlach] = useState<{ id: string; mass: string; hoehe: string } | null>(null);
+  const waehleBild = (id: string) => {
+    const [art, wert] = id.split(":");
+    if (art === "buehne" && wert !== undefined && def.bildRegler) aendern(def.bildRegler.id, Number(wert));
+    setBildWahl(wert !== undefined ? art! : id);
+  };
+  const schrittNr = schritt?.nr;
   useEffect(() => {
-    if (!menueAuf) return;
-    const aussen = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest?.(".sim-leiste-rechts")) setMenueAuf(false); };
-    const taste = (e: KeyboardEvent) => { if (e.key === "Escape") setMenueAuf(false); };
-    document.addEventListener("pointerdown", aussen);
-    document.addEventListener("keydown", taste);
-    return () => { document.removeEventListener("pointerdown", aussen); document.removeEventListener("keydown", taste); };
-  }, [menueAuf]);
+    if (schrittNr === undefined) return;
+    if (schritt?.bild) waehleBild(schritt.bild);
+    else setBildWahl((alt) => (alt === "auswertung" ? "buehne" : alt));
+    if (schritt?.ansicht) waehleAnsicht(schritt.ansicht);
+  }, [schrittNr]);
+  // Nach dem Aufbau der Karte messen: Wie viel der Fläche nutzt sie? (Diagramme und Lupen dehnen sich und füllen sie, flache Karten nicht)
   useEffect(() => {
-    const el = host.current;
-    if (!istLabor || !el || typeof ResizeObserver === "undefined") return;
-    const pruefe = () => { const r = el.getBoundingClientRect(); if (r.width > 0) setKompakt(r.width < (def.ansichten.length > 1 ? 700 : 560) || r.height < 300); };
-    const ro = new ResizeObserver(pruefe);
-    ro.observe(el);
-    pruefe();
-    return () => ro.disconnect();
-  }, [istLabor, lade, zeigeBuehne, def]);
-  /** Bühnen-Platz (ui/buehnenSlot.tsx): Zeitsteuerung unten, Live-Werte in der Ecke; nur mit sichtbarer Bühne im Laborplatz (die Werte nur, wenn die Bühne nicht winzig ist: sonst bleiben sie im Panel) */
+    const flaeche = wurzel.current?.querySelector<HTMLElement>(".kr-bild");
+    if (!istLabor || !flaeche || !hatSzene || typeof ResizeObserver === "undefined") return;
+    let rahmen = 0;
+    const messen = () => {
+      rahmen = 0;
+      const karte = document.getElementById(bildWahl)?.closest<HTMLElement>(".sp-karte");
+      const mass = `${flaeche.clientWidth}x${Math.round(flaeche.clientHeight / 40)}`;
+      const gross = karte?.closest(".labor-anzeige.gross:not(.flach)");
+      if (!karte || !gross || !karte.offsetHeight) return;
+      // Karten mit dehnbarem Bild, neben dem man den Versuch sehen soll (data-flach): gut zwei Fünftel der Höhe
+      if (karte.dataset.flach !== undefined) { setFlach(flaeche.clientHeight > 460 ? { id: bildWahl, mass, hoehe: `${Math.round(0.4 * flaeche.clientHeight)}px` } : null); return; }
+      const oben = karte.getBoundingClientRect().top;
+      const unten = Math.max(oben, ...[...karte.children].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 1).map((r) => r.bottom));
+      const frei = flaeche.clientHeight - (unten - oben) - 60;
+      setFlach(frei > 200 && frei > 0.45 * flaeche.clientHeight ? { id: bildWahl, mass, hoehe: `${Math.ceil(unten - oben) + 8}px` } : null);
+    };
+    const plane = () => { if (!rahmen) rahmen = requestAnimationFrame(messen); };
+    const ro = new ResizeObserver(() => { setFlach((alt) => (alt && alt.mass !== `${flaeche.clientWidth}x${Math.round(flaeche.clientHeight / 40)}` ? null : alt)); plane(); });
+    ro.observe(flaeche);
+    plane();
+    return () => { ro.disconnect(); if (rahmen) cancelAnimationFrame(rahmen); };
+  }, [istLabor, bildWahl, karten, hatSzene, schrittNr]);
+  /** Plätze unter dem Bild (ui/buehnenSlot.tsx): Zeitsteuerung und Live-Werte sind dort zu sehen, welches Bild auch gewählt ist */
   const [slotSteuerung, setSlotSteuerung] = useState<HTMLElement | null>(null);
   const [slotWerte, setSlotWerte] = useState<HTMLElement | null>(null);
-  const bueplaetze = useMemo<BuehnenPlaetze | null>(() => (istLabor && hatSzene && zeigeBuehne ? { steuerung: slotSteuerung, werte: kompakt ? null : slotWerte } : null), [istLabor, hatSzene, zeigeBuehne, slotSteuerung, slotWerte, kompakt]);
+  const bueplaetze = useMemo<BuehnenPlaetze | null>(() => (istLabor ? { steuerung: slotSteuerung, werte: slotWerte } : null), [istLabor, slotSteuerung, slotWerte]);
   const chipsAnsicht = (
     <div className="sim-ansichten" role="group" aria-label="Ansicht">
             <span className="sim-gruppe" aria-hidden="true">Ansicht</span>
@@ -490,27 +444,6 @@ function SimPlayerInnen(props: SimPlayerProps) {
               <button type="button" className={"sim-chip" + (modus === "schema" ? " selected" : "")} aria-pressed={modus === "schema"} onClick={() => waehleModus("schema")}>Schema</button>
             </div>
   );
-  // Laborplatz: Ansicht und Darstellung als Umschalter (gewählt = hell gefüllt, ohne Häkchen: die Breite bleibt gleich), Beschriftung als runder Symbolknopf
-  const segAnsicht = (
-    <div className="sim-seg" role="group" aria-label="Ansicht">
-      {ansichten.map((a) => <button key={a.id} type="button" className={"sim-seg-knopf" + (a.id === ansicht ? " an" : "")} aria-pressed={a.id === ansicht} onClick={() => waehleAnsicht(a.id)}>{def.ansichtName?.(z, a.id) ?? a.name}</button>)}
-    </div>
-  );
-  const segModus = hatReal && (
-    <div className="sim-seg" role="group" aria-label="Darstellung">
-      <button type="button" className={"sim-seg-knopf" + (modus === "real" ? " an" : "")} aria-pressed={modus === "real"} onClick={() => waehleModus("real")}>Realansicht</button>
-      <button type="button" className={"sim-seg-knopf" + (modus === "schema" ? " an" : "")} aria-pressed={modus === "schema"} onClick={() => waehleModus("schema")}>Schema</button>
-    </div>
-  );
-  const schildKnopf = (
-    <button type="button" className={"sim-rund" + (schilder ? " an" : "")} aria-pressed={schilder} aria-label="Beschriftung" title={schilder ? "Beschriftung ausblenden" : "Beschriftung zeigen"} onClick={() => { setzeSchilderAn(!schilder); setSchilder(!schilder); }}><Tag size={18} aria-hidden="true" /></button>
-  );
-  const messKnopf = (
-    <div className="sim-messen">
-      <button type="button" className="button primary mt-uebernehmen" onClick={messen}><Plus size={18} aria-hidden="true" /> Messwert übernehmen</button>
-      <p className="mt-meldung" ref={meldungEl} role="status" aria-live="polite"><RichText text={meldung} /></p>
-    </div>
-  );
   const buehnenRahmen = (
         <div className="sim-buehne-rahmen" hidden={!zeigeBuehne}>
           <div className="sim-buehne" ref={host} data-modus={modus} />
@@ -521,41 +454,9 @@ function SimPlayerInnen(props: SimPlayerProps) {
               {lade === "verloren" && <button type="button" className="button primary" onClick={() => { autoVersucht.current = false; setAufbau((n) => n + 1); }}><RotateCcw size={18} aria-hidden="true" /> 3D-Ansicht neu starten</button>}
             </div>
           )}
-          {props.labor
-            ? (
-              <div className="sim-labor-leiste">
-                <div className="sim-leiste-nav">{props.labor.navigation}<VollbildKnopf /></div>
-                <div className="sim-leiste-rechts">
-                {kompakt
-                  ? <>
-                    <button type="button" className={"sim-rund sim-menue-knopf" + (menueAuf ? " an" : "")} aria-expanded={menueAuf} aria-label="Ansicht und Darstellung" title="Ansicht und Darstellung" onClick={() => setMenueAuf(!menueAuf)}><Eye size={18} aria-hidden="true" /></button>
-                    {menueAuf && (
-                      <div className="sim-labor-menue" role="group" aria-label="Ansicht und Darstellung">
-                        <p className="sim-menue-titel">Ansicht</p>
-                        {ansichten.map((a) => <button key={a.id} type="button" className={"sim-menue-zeile" + (a.id === ansicht ? " an" : "")} aria-pressed={a.id === ansicht} onClick={() => { waehleAnsicht(a.id); setMenueAuf(false); }}><span className="sim-menue-punkt" aria-hidden="true" />{def.ansichtName?.(z, a.id) ?? a.name}</button>)}
-                        {hatReal && <>
-                          <p className="sim-menue-titel">Darstellung</p>
-                          <button type="button" className={"sim-menue-zeile" + (modus === "real" ? " an" : "")} aria-pressed={modus === "real"} onClick={() => { waehleModus("real"); setMenueAuf(false); }}><span className="sim-menue-punkt" aria-hidden="true" />Realansicht</button>
-                          <button type="button" className={"sim-menue-zeile" + (modus === "schema" ? " an" : "")} aria-pressed={modus === "schema"} onClick={() => { waehleModus("schema"); setMenueAuf(false); }}><span className="sim-menue-punkt" aria-hidden="true" />Schema</button>
-                        </>}
-                        <button type="button" className="sim-menue-zeile sim-menue-schalter" role="switch" aria-checked={schilder} onClick={() => { setzeSchilderAn(!schilder); setSchilder(!schilder); }}><Tag size={18} aria-hidden="true" />Beschriftung<span className={"sim-menue-switch" + (schilder ? " an" : "")} aria-hidden="true" /></button>
-                      </div>
-                    )}
-                  </>
-                  : <>{segAnsicht}{segModus}{schildKnopf}</>}
-                </div>
-              </div>
-            )
-            : <>{chipsAnsicht}{chipsModus}</>}
+          {!istLabor && <>{chipsAnsicht}{chipsModus}</>}
           <button type="button" className={"sim-zurueck" + (bewegt ? " aktiv" : "")} aria-label="Zurück zur Ansicht" title="Zurück zur Ansicht" onClick={() => { szene.current?.zuruecksetzen(); setBewegt(false); }}><RotateCcw size={18} aria-hidden="true" /><span className="sim-zurueck-text">Zurück zur Ansicht</span></button>
-          {zeigeBuehne && lade === "bereit" && <KameraKnoepfe host={host} />}
-          {props.labor && <div className="sim-slot-werte" ref={setSlotWerte} />}
-          {props.labor && (
-            <div className="sim-buehne-unten">
-              {zeigeBuehne && zeigeTabelle && <div className="sim-labor-messen">{messKnopf}</div>}
-              <div className="sim-slot-steuerung" ref={setSlotSteuerung} />
-            </div>
-          )}
+          {!istLabor && zeigeBuehne && lade === "bereit" && <KameraKnoepfe host={host} />}
         </div>
   );
   const panelEl = Panel && props.panel !== false && (
@@ -563,11 +464,6 @@ function SimPlayerInnen(props: SimPlayerProps) {
       <Panel def={def} zustand={z} uhr={uhr} gesperrt={gesperrt} onAendern={(id, wert) => { if (!gesperrt.includes(id)) aendern(id, wert); }} />
     </Suspense>
   );
-  // Langer Erklärtext (z. B. „Die Spule dreht sich …“) steht zugeklappt als Info, kurze Hinweise („Die Heizung ist aus“) bleiben sichtbar
-  const statusZeile = props.fehlersuche ? null : status.length > 80
-    ? <details className="sim-info"><summary><Info size={16} aria-hidden="true" /> Info zum Versuch</summary><p className="sim-status" ref={statusEl} role="status" aria-live="polite">{status}</p></details>
-    : <p className="sim-status" ref={statusEl} role="status" aria-live="polite">{status}</p>;
-  const regler = <ReglerLeiste regler={def.regler} zustand={z} gesperrt={gesperrt} fehlerquellen={props.fehlerquellen ?? false} onAendern={aendern} />;
   const ablesen = (zeile: Zeile, spalte: string, eingabe: number) => {
     const x = ablesungEintragen(def, tab, zeile, spalte, eingabe);
     setTab(x.tabelle);
@@ -575,68 +471,89 @@ function SimPlayerInnen(props: SimPlayerProps) {
   };
   // Namen für Meldungen der Auswertung (Wächter: „… muss N bei allen Messungen gleich sein“): Formelzeichen oder Name des Reglers
   const namen = useMemo(() => Object.fromEntries([...spalten.map((sp) => [sp.id, `$${sp.tex ?? sp.symbol}$`] as const), ...def.regler.map((r) => [r.id, r.name] as const)]), [def, spalten]);
-  const tabelleEl = <MessTabelle gewaehlt={auswertungWahl} onWaehlen={setAuswertungWahl} onAblesen={ablesen} namen={namen} spalten={spalten} tabelle={sichtbar} onLoeschen={loesche} onUebernehmen={messen} meldung={meldung} knopf={false} ausgeblendet={ausgeblendet} auswertungen={props.auswertung ? angebot : []} mindest={props.mindestMessungen} ergebnisVerbergen={props.ergebnisVerbergen} steigungVerbergen={props.steigungVerbergen} kennung={def.zeilenKennung} />;
+  const tabelleEl = (teil: "tabelle" | "auswertung") => <MessTabelle teil={teil} leer={teil === "tabelle" ? Math.max(0, (props.labor?.messziel ?? 0) - sichtbar.zeilen.length) : 0} gewaehlt={auswertungWahl} onWaehlen={setAuswertungWahl} onAblesen={ablesen} namen={namen} spalten={spalten} tabelle={sichtbar} onLoeschen={loesche} onUebernehmen={messen} meldung={meldung} knopf={false} ausgeblendet={ausgeblendet} auswertungen={props.auswertung ? angebot : []} mindest={props.mindestMessungen} ergebnisVerbergen={props.ergebnisVerbergen} steigungVerbergen={props.steigungVerbergen} kennung={def.zeilenKennung} />;
   const zeigeDaten = props.spulendaten !== false && !!daten;
 
   if (props.labor) {
     const l = props.labor;
-    // Vorhersage: nur die Karten aus `anzeigen` (ohne Chips zum Zuschalten); ohne `anzeigen` bleibt die Anzeige ganz verborgen (die Panels bleiben eingehängt: Zeitsteuerung und Live-Werte der Bühne)
-    const verengt = vorhersageAn && !!props.anzeigen?.length;
-    const anzeigeLeer = vorhersageAn && !props.anzeigen?.length;
-    const sichtbareKarten = verengt ? karten.filter((k) => props.anzeigen!.includes(k.id)).length : karten.length - kartenAus.length;
-    const tabelleUnten = quer && nurZahlen && zeigeTabelle;
-    const anzeigeMitWahl = panelEl && (
+    const vorab = vorhersageAn;
+    // vor dem Festlegen nur, was das Level nennt (nichts verrät die Antwort); ohne Schritte alles
+    const erlaubt = karten.filter((k) => !(vorab && k.danach) && (l.frei || props.anzeigen?.includes(k.id) || (!vorab && (dazu.includes(k.id) || k.id === schritt?.bild))));
+    const wahlBilder = def.bildRegler && !gesperrt.includes(def.bildRegler.id) ? def.regler.find((r) => r.id === def.bildRegler!.id)!.optionen!.filter((o) => def.bildRegler!.erlaubt(z, o.wert)) : [];
+    const mitAuswertung = zeigeTabelle && !vorab && !!props.auswertung && angebot.length > 0;
+    const bilder: RahmenBild[] = [
+      ...(!zeigeBuehne ? [] : wahlBilder.length > 1 ? wahlBilder.map((o) => ({ id: `buehne:${o.wert}`, name: o.name })) : [{ id: "buehne", name: "Versuch" }]),
+      ...erlaubt.filter((k) => !k.zahlen).map((k) => ({ id: k.id, name: k.titel })),
+      ...(mitAuswertung ? [{ id: "auswertung", name: "Diagramm" }] : []),
+    ];
+    const gewaehlt = bildWahl === "buehne" && wahlBilder.length > 1 ? `buehne:${z[def.bildRegler!.id]}` : bildWahl;
+    const bild = bilder.some((b) => b.id === gewaehlt) ? gewaehlt : bilder[0]?.id ?? "";
+    const aufBuehne = bild.startsWith("buehne"), alsKarte = !!bild && !aufBuehne && bild !== "auswertung";
+    const zahlen = bild === "auswertung" ? [] : erlaubt.filter((k) => k.zahlen).map((k) => k.id);
+    const zuSehen = [...(alsKarte ? [bild] : []), ...(alsKarte && bild === schritt?.bild && schritt.dazu ? [schritt.dazu] : []), ...zahlen];
+    /** ohne Bühne und ohne Bildkarte füllen die Zahlenkarten die Fläche */
+    const gross = alsKarte || bild === "";
+    /** flache Karte: der Versuch steht darüber */
+    const mitBuehne = alsKarte && !(bild === schritt?.bild && schritt.dazu) && flach?.id === bild && bilder.some((b) => b.id.startsWith("buehne"));
+    const kannDazu = l.frei || vorab ? [] : karten.filter((k) => !props.anzeigen?.includes(k.id) && k.id !== schritt?.bild);
+    const da = def.regler.filter((r) => reglerDa(r, z) && r.id !== def.bildRegler?.id);
+    const frei = da.filter((r) => !gesperrt.includes(r.id));
+    const imSchritt = l.frei ? [] : frei.filter((r) => (schritt?.regler ? schritt.regler.includes(r.id) : (r.gruppe ?? "haupt") === "haupt" || (r.gruppe === "fehler" && !!props.fehlerquellen)));
+    const weitere = l.frei || vorab ? [] : frei.filter((r) => (r.gruppe === "zusatz" || (!!schritt?.genannt && (r.gruppe ?? "haupt") === "haupt" && !schritt.genannt.includes(r.id))) && !imSchritt.includes(r));
+    const fest = da.filter((r) => gesperrt.includes(r.id) && (r.gruppe ?? "haupt") === "haupt" && !r.zahlVerbergen?.(z));
+    const text = (a: string[]) => a.map((t, i) => <p key={i} className="sim-absatz"><RichText text={t} /></p>);
+    const api: LaborApi = {
+      messen,
+      tabelle: zeigeTabelle ? tabelleEl("tabelle") : null,
+      daten: zeigeDaten ? <details className="sim-info"><summary>{daten!.titel}</summary>{text(daten!.absaetze)}</details> : null,
+      fest: fest.length && !props.fehlersuche ? <FestListe regler={fest} zustand={z} /> : null,
+    };
+    const schalter = (name: string, an: boolean, tun: () => void) => <button key={name} type="button" role="switch" aria-checked={an} className="kr-mehr-zeile" onClick={tun}>{name}<b>{an ? "an" : "aus"}</b></button>;
+    const kannVoll = !!document.fullscreenEnabled;
+    const mehr = (zu: () => void) => (
       <>
-        {karten.length > 1 && !vorhersageAn && (
-          <div className="sim-karten-wahl" role="group" aria-label="Anzeigen ein- und ausblenden">
-            {karten.map((k) => {
-              const an = !kartenAus.includes(k.id);
-              return <button key={k.id} type="button" className={"sim-karten-chip" + (an ? " an" : "")} aria-pressed={an} onClick={() => setzeKartenAus(an ? [...kartenAus, k.id] : kartenAus.filter((x) => x !== k.id))}>{an ? <Check size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}{k.titel}<span className="sim-karten-zustand">{an ? "an" : "aus"}</span></button>;
-            })}
+        {zeigeBuehne && schalter("Beschriftungen im Bild", schilder, () => { setzeSchilderAn(!schilder); setSchilder(!schilder); })}
+        {zeigeBuehne && hatReal && schalter("Schemabild", modus === "schema", () => waehleModus(modus === "schema" ? "real" : "schema"))}
+        {kannDazu.map((k) => schalter(k.titel, dazu.includes(k.id), () => { const an = dazu.includes(k.id); setDazu(an ? dazu.filter((x) => x !== k.id) : [...dazu, k.id]); setBildWahl(an || k.zahlen ? "buehne" : k.id); if (!an) zu(); }))}
+        {kannVoll && schalter("Vollbild", !!document.fullscreenElement, () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); zu(); })}
+        {l.onVonVorn && <button type="button" className="kr-mehr-zeile" onClick={() => { zu(); l.onVonVorn!(); }}>Von vorn beginnen</button>}
+        {zeigeBuehne && ansichten.length > 1 && (
+          <div role="group" aria-label="Blick auf den Versuch"><h2>Blick auf den Versuch</h2>
+            {ansichten.map((a) => <button key={a.id} type="button" className="kr-mehr-zeile" aria-pressed={a.id === ansicht} onClick={() => { waehleAnsicht(a.id); setBildWahl("buehne"); zu(); }}>{def.ansichtName?.(z, a.id) ?? a.name}{a.id === ansicht && <b>gewählt</b>}</button>)}
           </div>
         )}
-        {/* Standard des Levels gilt schon vor dem ersten Lesen der Karten (kein Aufblitzen); ist nur eine Karte übrig, bekommt sie die ganze Breite */}
-        <style>{
-          (verengt || (kartenWahl === null && props.anzeigen?.length) ? `.sim-labor .sp-karte[aria-labelledby]${props.anzeigen!.map((id) => `:not([aria-labelledby="${CSS.escape(id)}"])`).join("")}{display:none!important}` : "")
-          + (verengt ? "" : kartenAus.map((id) => `.sim-labor .sp-karte[aria-labelledby="${CSS.escape(id)}"]{display:none!important}`).join(""))
-          + (karten.length > 0 && sichtbareKarten === 1 ? ".sim-labor .sim-panel[class]{grid-template-columns:minmax(0,1fr)}" : "")
-        }</style>
-        {!vorhersageAn && karten.length > 0 && karten.every((k) => kartenAus.includes(k.id)) && <p className="sim-karten-leer">Alle Anzeigen sind ausgeblendet. Tippe oben auf eine, um sie zu zeigen.</p>}
-        {panelEl}
-        {tabelleUnten && <div className="sim-anzeige-tabelle">{tabelleEl}</div>}
+        {weitere.length > 0 && <details><summary>Weitere Einstellungen</summary><div><ReglerLeiste nur regler={weitere} zustand={z} gesperrt={gesperrt} fehlerquellen onAendern={aendern} /></div></details>}
+        {api.fest && <details><summary>Fest eingestellt</summary><div>{api.fest}</div></details>}
+        {erklaerung && !vorab && <details><summary>{erklaerung.titel}</summary><div>{text(erklaerung.absaetze)}</div></details>}
+        {zeigeDaten && <details><summary>{daten!.titel}</summary><div>{text(daten!.absaetze)}</div></details>}
       </>
     );
-    const abschnitte: AkkordeonAbschnitt[] = [];
-    abschnitte.push({ id: "einstellen", titel: "Einstellungen", kurz: "Einstellen", inhalt: status.length > 80 ? <>{regler}{statusZeile}</> : <>{statusZeile}{regler}</>, offen: !vorhersageAn, hochVorn: true });
-    // Auf der Bühne liegt der Messknopf unten mittig (immer erreichbar, wie am Gerät); ohne Bühne schwebt er unten rechts über der Anzeige
-    if (zeigeTabelle && !tabelleUnten) abschnitte.push({ id: "messen", titel: "Messen", zusatz: sichtbar.zeilen.length ? `${sichtbar.zeilen.length} ${sichtbar.zeilen.length === 1 ? "Messwert" : "Messwerte"}` : undefined, inhalt: <>{tabelleEl}</>, offen: true });
-    if (erklaerung) abschnitte.push({ id: "erklaerung", titel: erklaerung.titel, kurz: "Erklärung", inhalt: erklaerung.absaetze.map((t, i) => <p key={i} className="sim-absatz"><RichText text={t} /></p>) });
-    if (zeigeDaten) abschnitte.push({ id: "daten", titel: daten!.titel, kurz: "Gerätedaten", inhalt: daten!.absaetze.map((t, i) => <p key={i} className="sim-absatz"><RichText text={t} /></p>) });
-    abschnitte.push(...(l.weitere ?? []));
     return (
       <BuehnenPlatzKontext.Provider value={bueplaetze}>
       <VorhersageKontext.Provider value={vorhersageAn}>
-      <KurvenFuellt.Provider value={!!props.anzeigen?.length}>
-      <div className="sim sim-labor" data-sim={props.simId} data-anzeige-braucht={props.anzeigen?.length ? "" : undefined} data-vorhersage={vorhersageAn ? "" : undefined} data-anzeige-leer={anzeigeLeer ? "" : undefined} ref={wurzel}>
-        <Laborplatz
-          buehne={hatSzene ? buehnenRahmen : undefined}
-          buehneVerborgen={!zeigeBuehne}
-          anzeige={anzeigeMitWahl || undefined}
-          anzeigeName="Anzeige"
-          anzeigeBraucht={props.anzeigen ? props.anzeigen.length > 0 : undefined}
-          anzeigeKlein={anzeigeKlein && !tabelleUnten}
-          kopf={l.aufgabe}
-          navigation={zeigeBuehne ? undefined : l.navigation}
-          navigationAufBuehne={zeigeBuehne}
-          abschnitte={abschnitte}
-          schliessen={l.aufgabe ? { id: "aufgabe", nr: aufgabeZu } : undefined}
-          zeigen={zeigen}
-          antwort={l.antwort}
-          einSpalte={l.einSpalte}
-          antwortFuss={l.antwortFuss}
-          schwebend={zeigeTabelle && !zeigeBuehne ? messKnopf : undefined}
-          handyHinweis="Am besten geht das auf dem iPad oder am Computer."
-          seitenName="Bedienung"
+      <KurvenFuellt.Provider value={true}>
+      <div className="sim sim-labor" data-sim={props.simId} data-anzeige-braucht={alsKarte ? "" : undefined} data-vorhersage={vorab ? "" : undefined} ref={wurzel}>
+        <p className="visually-hidden" role="status" aria-live="polite">{props.fehlersuche ? "" : status}</p>
+        <style>{`.sim-labor .sp-karte[aria-labelledby]${zuSehen.map((id) => `:not([aria-labelledby="${CSS.escape(id)}"])`).join("")}{display:none!important}` + (alsKarte ? `.sim-labor .sp-karte[aria-labelledby="${CSS.escape(bild)}"]{order:-1;flex:${mitBuehne ? `0 0 ${flach!.hoehe}` : "1 0 auto"}!important;min-height:${mitBuehne ? flach!.hoehe : "min(100%,240px)"}!important}` : "") + (alsKarte && bild === schritt?.bild && schritt.dazu ? `.sim-labor .sp-karte[aria-labelledby="${CSS.escape(bild)}"]{flex:none!important;min-height:0!important}.sim-labor .sp-karte[aria-labelledby="${CSS.escape(schritt.dazu)}"]{flex:1 1 0!important;min-height:200px!important;display:flex;flex-direction:column}.sim-labor .sp-karte[aria-labelledby="${CSS.escape(schritt.dazu)}"]>svg{flex:1 1 0;min-height:0;height:auto}` : "")}</style>
+        <KursRahmen
+          titel={l.titel} zurueck={l.zurueck} vorschau={l.vorschau} mehr={mehr}
+          bilder={bilder} bild={bild} onBild={waehleBild}
+          flaeche={<>
+            {hatSzene && <div className="labor-buehne" hidden={!aufBuehne && !mitBuehne}>{buehnenRahmen}</div>}
+            {panelEl && <div className={"labor-anzeige" + (gross ? " gross" : " streifen") + (mitBuehne ? " flach" : "")} hidden={!zuSehen.length}>{panelEl}</div>}
+            {bild === "auswertung" && <div className="kr-diagramm">{tabelleEl("auswertung")}</div>}
+          </>}
+          leiste={<>
+            <div className="kr-zeile"><span className="kr-zeile-name">Messgeräte</span><div className="sim-slot-werte" ref={setSlotWerte} /></div>
+            <div className="kr-zeile"><span className="kr-zeile-name">Ablauf</span><div className="sim-slot-steuerung" ref={setSlotSteuerung} /></div>
+            {!vorab && imSchritt.length > 0 && <ReglerLeiste nur regler={imSchritt} zustand={z} gesperrt={gesperrt} fehlerquellen onAendern={aendern} />}
+          </>}
+          schritte={l.schritte} schrittNr={schrittNr} onSchritt={l.onSchritt}
+          inhalt={l.frei
+            ? <><ReglerLeiste regler={def.regler.filter((r) => r.id !== def.bildRegler?.id)} zustand={z} gesperrt={gesperrt} fehlerquellen={props.fehlerquellen ?? false} onAendern={aendern} />{api.tabelle}{l.inhalt?.(api)}</>
+            : l.inhalt?.(api)}
+          meldung={l.meldung ?? (meldung ? <p><RichText text={meldung} /></p> : null)}
+          fuss={l.fuss?.(api)}
         />
       </div>
       </KurvenFuellt.Provider>

@@ -36,6 +36,12 @@ const L_SPEKTREN: KursLevel = {
   lernziel: "Du unterscheidest ein kontinuierliches Spektrum von einem Linienspektrum (gA).",
   anknuepfung: "Von einem Stern kommt nur Licht zu uns. Was kann in Licht stecken? Zerlege es zuerst in seine Farben.",
   aufgabe: "Du siehst die Glühlampe durch ein Gitter: ein durchgehendes Farbband. Jetzt kommt eine Röhre mit Wasserstoffgas an die Reihe. Entscheide zuerst, was du erwartest. Wähle dann die Lampe „Wasserstoff“ und begründe.",
+  ablauf: {
+    vermuten: "Die Glühlampe zeigt durch das Gitter ein durchgehendes Farbband. Jetzt kommt eine Röhre mit Wasserstoffgas an die Reihe.",
+    tun: [
+      { titel: "Lampe wechseln", text: "Wähle die Lampe „Wasserstoff“ und sieh dir ihr Spektrum an.", regler: ["lampe"], bild: "sp-uebersicht" },
+    ],
+  },
   setup: { start: { lampe: 5, gitter: 600, winkel: 0, fein: 0, dampf: false, ablesefehler: false, lambdaZeigen: false }, gesperrt: ["gitter", "winkel", "fein", "dampf", ...FEST], schema: false, werkzeuge: [] },
   anzeigen: ["sp-uebersicht"],
   ziel: {
@@ -80,6 +86,12 @@ const L_ROT: KursLevel = {
   lernziel: "Du stellst eine Linie mit grobem Trieb und Feintrieb ans Fadenkreuz (gA).",
   anknuepfung: "Jede Linie sitzt bei einem bestimmten Winkel. Wie bekommst du ihn genau?",
   aufgabe: "Die Wasserstoffröhre leuchtet, das Gitter hat 600 Linien je mm, das Fernrohr dreht sich darum. Von der Mitte (0°) nach außen kommt jede Farbe mehrmals: Beim ersten Mal heißt das 1. Ordnung. Stelle die rote Linie der 1. Ordnung aufs Fadenkreuz, erst grob, dann mit dem Feintrieb.",
+  ablauf: {
+    tun: [
+      { titel: "Grob stellen", text: "Drehe das Fernrohr von $0^{\\circ}$ nach außen, bis die erste rote Linie (1. Ordnung) zu sehen ist.", regler: ["winkel"], bild: "sp-fernrohr" },
+      { titel: "Fein stellen", text: "Stelle die rote Linie mit dem Feintrieb genau aufs Fadenkreuz.", regler: ["fein"], bild: "sp-fernrohr" },
+    ],
+  },
   setup: { start: { lampe: 0, gitter: 600, winkel: 0, fein: 0, dampf: false, ablesefehler: false, lambdaZeigen: false }, gesperrt: ["lampe", "gitter", "dampf", ...FEST], schema: false, werkzeuge: [] },
   anzeigen: ["sp-fernrohr"],
   ziel: {
@@ -107,6 +119,12 @@ const L_HG: KursLevel = {
   lernziel: "Du misst eine Wellenlänge mit mehreren Ordnungen und wertest $\\sin(\\alpha)$ gegen $k$ aus (gA).",
   anknuepfung: "Aus dem Winkel folgt die Wellenlänge. Miss jetzt selbst so genau wie möglich.",
   aufgabe: "Die Quecksilberlampe leuchtet, das Gitter hat 300 Linien je mm. Wie groß ist die Wellenlänge der hellsten grünen Linie? Plane deine Messreihe so, dass du eine Gerade auswerten kannst, und gib $\\lambda$ in nm an. Weiter außen findest du die Linie ein zweites und drittes Mal.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Stelle die hellste grüne Linie in mehreren Ordnungen aufs Fadenkreuz. Lies jedes Mal am Nonius ab und drücke „Messwert übernehmen“.", regler: ["winkel", "fein"], bild: "sp-fernrohr" },
+    ],
+    auswerten: "Bestimme aus der Geraden $\\sin(\\alpha)$ gegen $k$ die Wellenlänge $\\lambda$ der grünen Linie in nm. Das Gitter hat 300 Linien je mm.",
+  },
   messauftrag: true,
   messplan: [
     {
@@ -150,6 +168,13 @@ const L_NA: KursLevel = {
   lernziel: "Du berechnest aus einem Energieniveauschema die Wellenlänge und findest die Linie im Spektrum (gA).",
   anknuepfung: "Ein Sprung liefert ein Photon mit genau einer Energie. Dann kannst du Linien voraussagen.",
   aufgabe: "Die Natriumlampe leuchtet, das Gitter hat 600 Linien je mm. Lies im Termschema die Energien von 4d und 3p ab. Die Kürzel wie 3p sind nur Namen der Niveaus. Berechne die Wellenlänge des Sprungs 4d nach 3p und stelle das Fernrohr in der 1. Ordnung auf diese Linie.",
+  ablauf: {
+    tun: [
+      { titel: "Rechnen", text: "Lies im Termschema die Energien von 4d und 3p ab. Berechne die Wellenlänge des Sprungs 4d nach 3p.", regler: [], bild: "sp-term" },
+      { titel: "Grob stellen", text: "Berechne den Winkel in der 1. Ordnung (600 Linien je mm). Drehe das Fernrohr grob dorthin.", regler: ["winkel"], bild: "sp-fernrohr" },
+      { titel: "Fein stellen", text: "Stelle die Linie mit dem Feintrieb genau aufs Fadenkreuz.", regler: ["fein"], bild: "sp-fernrohr" },
+    ],
+  },
   setup: { start: { lampe: 2, gitter: 600, winkel: 0, fein: 0, dampf: false, ablesefehler: false, lambdaZeigen: false }, gesperrt: ["lampe", "gitter", "dampf", ...FEST], schema: false, werkzeuge: ["geraetedaten"] },
   anzeigen: ["sp-term", "sp-fernrohr"],
   ziel: {
@@ -182,6 +207,12 @@ const L_BALMER: KursLevel = {
   lernziel: "Du bestimmst aus der Balmer-Serie die Rydberg-Konstante (gA).",
   anknuepfung: "Beim Natrium hast du eine Linie vorhergesagt. Wasserstoff ist das einfachste Atom: Steckt hinter seinen Linien eine Regel?",
   aufgabe: "Die Niveaus des Wasserstoffs sind nummeriert: $n = 1, 2, 3, \\ldots$ Seine vier sichtbaren Linien sind Sprünge von $n = 6, 5, 4, 3$ nach 2, die Balmer-Serie. Vermutung: Mit einer festen Zahl $R$, der Rydberg-Konstante, gilt $\\frac{1}{\\lambda} = R \\cdot \\left(\\frac{1}{4} - \\frac{1}{n^{2}}\\right)$. Prüfe das und bestimme $R$ in $\\mathsf{\\frac{1}{m}}$.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Stelle jede der vier sichtbaren Linien (1. Ordnung) aufs Fadenkreuz. Lies am Nonius ab und drücke „Messwert übernehmen“.", regler: ["winkel", "fein"], bild: "sp-fernrohr" },
+    ],
+    auswerten: "Bestimme aus der Geraden die Rydberg-Konstante $R$ in $\\mathsf{\\frac{1}{m}}$. Vermutet ist $\\frac{1}{\\lambda} = R \\cdot \\left(\\frac{1}{4} - \\frac{1}{n^{2}}\\right)$.",
+  },
   messauftrag: true,
   messplan: [
     {
@@ -225,6 +256,12 @@ const L_LEUCHT: KursLevel = {
   lernziel: "Du erkennst, dass eine Leuchtstoffröhre Gaslinien und breite Leuchtstoffbanden zeigt (gA).",
   anknuepfung: "Gase zeigen Linien. In einer Leuchtstoffröhre ist Quecksilbergas, aber sie leuchtet weiß. Wie passt das zusammen?",
   aufgabe: "In der Leuchtstoffröhre leuchtet Quecksilbergas. Die Glaswand ist innen mit einem weißen Pulver beschichtet. Entscheide zuerst, was du im Spektrum siehst. Wähle dann die Lampe „Leuchtstoffröhre“ und begründe.",
+  ablauf: {
+    vermuten: "In der Leuchtstoffröhre leuchtet Quecksilbergas. Die Glaswand ist innen mit einem weißen Pulver beschichtet.",
+    tun: [
+      { titel: "Lampe wechseln", text: "Wähle die Lampe „Leuchtstoffröhre“ und sieh dir ihr Spektrum an.", regler: ["lampe"], bild: "sp-uebersicht" },
+    ],
+  },
   setup: { start: { lampe: 3, gitter: 600, winkel: 0, fein: 0, dampf: false, ablesefehler: false, lambdaZeigen: false }, gesperrt: ["gitter", "winkel", "fein", "dampf", ...FEST], schema: false, werkzeuge: [] },
   anzeigen: ["sp-uebersicht"],
   ziel: {
@@ -269,6 +306,12 @@ const L_LED: KursLevel = {
   lernziel: "Du erkennst bei einer weißen LED den blauen Anteil des Chips und das breite Licht des Leuchtstoffs (gA).",
   anknuepfung: "Fluoreszenz macht aus Licht kurzer Wellenlänge Licht längerer Wellenlänge. Eine weiße LED nutzt das auch.",
   aufgabe: "Die weiße LED hat einen Chip, der bei $\\lambda = 450\\,\\mathsf{nm}$ leuchtet. Darüber liegt ein gelber Leuchtstoff. Berechne, bei welchem Winkel das Chip-Licht in der 1. Ordnung ankommt (600 Linien je mm), und stelle das Fadenkreuz dorthin.",
+  ablauf: {
+    tun: [
+      { titel: "Rechnen", text: "Berechne, bei welchem Winkel Licht mit $\\lambda = 450\\,\\mathsf{nm}$ in der 1. Ordnung ankommt (600 Linien je mm). Drehe grob dorthin.", regler: ["winkel"], bild: "sp-fernrohr" },
+      { titel: "Fein stellen", text: "Stelle das Fadenkreuz mit dem Feintrieb genau auf deinen berechneten Winkel.", regler: ["fein"], bild: "sp-fernrohr" },
+    ],
+  },
   setup: { start: { lampe: 7, gitter: 600, winkel: 0, fein: 0, dampf: false, ablesefehler: false, lambdaZeigen: false }, gesperrt: ["lampe", "gitter", "dampf", ...FEST], schema: false, werkzeuge: [] },
   anzeigen: ["sp-fernrohr", "sp-uebersicht"],
   ziel: {
@@ -305,6 +348,12 @@ const L_GASX: KursLevel = {
   lernziel: "Du bestimmst ein unbekanntes Gas an der Lage seiner Linien (gA).",
   anknuepfung: "Jedes Gas hat eigene Linien. Jetzt steht eine Röhre ohne Aufschrift vor dir.",
   aufgabe: "In Röhre X leuchtet ein unbekanntes Gas (300 Linien je mm). Bestimme die Wellenlänge der hellsten gelben Linie in nm aus mehreren Ordnungen. Sieh dir dann mindestens zwei weitere Farben an und finde in den Gerätedaten, welches Gas passt.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Miss die hellste gelbe Linie in mehreren Ordnungen am Nonius. Sieh dir noch zwei weitere Farben an, ohne sie zu übernehmen.", regler: ["winkel", "fein"], bild: "sp-fernrohr" },
+    ],
+    auswerten: "Bestimme aus der Geraden die Wellenlänge $\\lambda$ der gelben Linie in nm (300 Linien je mm). Vergleichslinien stehen unter „Mehr“ bei den Gerätedaten.",
+  },
   messauftrag: true,
   messplan: [
     {
@@ -338,7 +387,15 @@ const L_FLAMME: KursLevel = {
   sim: "spektrometer",
   lernziel: "Du beobachtest die Resonanzabsorption: Natriumdampf schluckt genau seine eigene Linie aus weißem Licht (gA).",
   anknuepfung: "Natrium sendet gelbes Licht aus. Was macht Natrium mit Licht, das hindurchgeht?",
-  aufgabe: "Weißes Licht der Glühlampe läuft zum Gitter. Du kannst eine Flamme mit Natriumdampf in den Strahl bringen. Entscheide zuerst, was im Spektrum geschieht. Schalte dann unter „Einstellungen“ den Natriumdampf ein, führe das Fadenkreuz auf die Stelle und begründe.",
+  aufgabe: "Weißes Licht der Glühlampe läuft zum Gitter. Du kannst eine Flamme mit Natriumdampf in den Strahl bringen. Entscheide zuerst, was im Spektrum geschieht. Schalte dann den Natriumdampf ein, führe das Fadenkreuz auf die Stelle und begründe.",
+  ablauf: {
+    vermuten: "Weißes Licht der Glühlampe läuft zum Gitter. Du kannst eine Flamme mit Natriumdampf in den Strahl bringen.",
+    tun: [
+      { titel: "Dampf an", text: "Bringe den Natriumdampf in den Strahl und schau, was sich im Spektrum ändert.", regler: ["dampf"], bild: "sp-uebersicht" },
+      { titel: "Grob stellen", text: "Drehe das Fernrohr zu der auffälligen Stelle.", regler: ["winkel"], bild: "sp-fernrohr" },
+      { titel: "Fein stellen", text: "Stelle das Fadenkreuz mit dem Feintrieb genau auf die Stelle.", regler: ["fein"], bild: "sp-fernrohr" },
+    ],
+  },
   setup: { start: { lampe: 5, gitter: 600, winkel: 20, fein: 0, dampf: false, ablesefehler: false, lambdaZeigen: false }, gesperrt: ["lampe", "gitter", ...FEST], schema: false, werkzeuge: [] },
   anzeigen: ["sp-fernrohr", "sp-uebersicht"],
   ziel: {
@@ -387,6 +444,11 @@ const L_STERN: KursLevel = {
   lernziel: "Du misst dunkle Linien im Sternlicht und erkennst an ihnen Elemente (gA).",
   anknuepfung: "Dunkle Linien entstehen, wenn Atome auf dem Weg Licht schlucken. Sternlicht hat solche Linien.",
   aufgabe: "Du leitest Sternlicht in das Spektrometer. Miss alle dunklen Linien der 1. Ordnung am Nonius. Berechne aus jedem Winkel mit $g = 1667\\,\\mathsf{nm}$ die Wellenlänge und trag sie in die Tabelle ein. Welche Elemente stecken dahinter?",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Miss alle dunklen Linien der 1. Ordnung am Nonius. Berechne jeweils $\\lambda$ mit $g = 1667\\,\\mathsf{nm}$ und trag es in die Tabelle ein.", regler: ["winkel", "fein"], bild: "sp-fernrohr" },
+    ],
+  },
   setup: { start: { lampe: 9, gitter: 600, winkel: 0, fein: 0, dampf: false, ablesefehler: true, ablesen: 1, lambdaZeigen: false }, gesperrt: ["lampe", "gitter", "dampf", ...FEST], schema: false, werkzeuge: ["tabelle", "geraetedaten"] },
   anzeigen: ["sp-fernrohr", "sp-nonius", "sp-uebersicht"],
   ziel: { typ: "messreihe", spalte: "alpha", von: 13 * RAD, bis: 24.5 * RAD, n: 5, beschreibung: "Miss alle dunklen Linien der 1. Ordnung" },
@@ -414,6 +476,12 @@ const L_HEPLUS: KursLevel = {
   lernziel: "Du bestimmst aus den Linien eines wasserstoffähnlichen Ions das Quadrat der Kernladungszahl (eA).",
   anknuepfung: "Die Formel sagt für He⁺ mit zwei Protonen viermal so große Energien voraus. Eine Vorhersage muss man prüfen.",
   aufgabe: "Die Entladung enthält He⁺-Ionen: ein Elektron um einen Kern. Miss die Linien mit $n = 6$ bis 9 der Sprünge nach $n = 4$ (1. Ordnung, 600 Linien je mm). Bestimme $Z^{2}$ mit $R = 1{,}097 \\cdot 10^{7}\\,\\mathsf{\\frac{1}{m}}$.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Miss in der 1. Ordnung die Linien der Sprünge von $n = 6, 7, 8, 9$ nach $n = 4$. Lies am Nonius ab und drücke „Messwert übernehmen“.", regler: ["winkel", "fein"], bild: "sp-fernrohr" },
+    ],
+    auswerten: "Bestimme aus der Geraden $Z^{2}$ (ohne Einheit). Es gilt $R = 1{,}097 \\cdot 10^{7}\\,\\mathsf{\\frac{1}{m}}$.",
+  },
   messauftrag: true,
   messplan: [
     {

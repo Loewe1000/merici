@@ -9,6 +9,7 @@ import { Kurvenbild, Legende, type Marke, type Punkte, type Reihe } from "../ui/
 import type { PanelProps } from "../ui/panelTyp";
 import { Draht, Knoten, KondensatorSenkrecht, QuelleSenkrecht, SpuleWaagerecht, WiderstandSenkrecht, Zeichen } from "../ui/schaltsymbole";
 import { useUhr } from "../ui/useUhr";
+import { BuehnenPlatz } from "../ui/buehnenSlot";
 import { ZeitSteuerung } from "../ui/ZeitSteuerung";
 import "./schwingkreis.css";
 import { K, ampereProKasten, eigenschaften, erzwungenAmplitude, bandVon, fBereich, fenster, kreis, maximaInKaesten, normalisiere, periodeThomson, resonanzfrequenz, standbildKurve, voltProKasten, type SchwingZustand } from "./physik";
@@ -144,7 +145,7 @@ export default function SchwingkreisPanel({ zustand, uhr }: PanelProps) {
         {liest && <p className="sp-hinweis">Das Standbild unten genügt zum Ablesen. Dieses Oszilloskop steht still, bis du „Start“ drückst.</p>}
         {!nurResonanz && <p className="sp-hinweis">Die Skalen für Spannung und Strom passen sich deinen Einstellungen an: Die Kurve soll höchstens drei Kästchen hoch ausschlagen. Lies darum nach jeder Änderung die Werte „pro Kästchen“ neu ab.</p>}
         {z.betrieb === 0 && e.art === "schwach" && <Legende eintraege={[{ farbe: FARBE.huell, tex: z.schlicht ? "\\text{Grenze der Ausschläge}" : "\\pm U_{0} \\cdot \\mathrm{e}^{-\\delta \\cdot t}", gestrichelt: true }]} />}
-        <ZeitSteuerung uhr={uhr} schritt={W / 50} />
+        <BuehnenPlatz ort="steuerung"><ZeitSteuerung uhr={uhr} schritt={W / 50} /></BuehnenPlatz>
         <p className="sp-hinweis" role="status" aria-live="polite">
           {fertig && aktiv ? "Einzelschuss fertig: Die Kurve bleibt stehen. Mit „Neustart“ beginnt sie von vorn. " : ""}
           <RichText text={`Zeitdehnung 1 : ${z.dehnung}: Der Vorgang läuft ${z.dehnung}-mal langsamer ab. Die Achse zeigt die Zeit der Schaltung, jetzt $t = ${de(t * 1000, 3).replace(",", "{,}")}\\,\\mathsf{ms}$. Du wartest also ${z.dehnung}-mal so lang: Eine Millisekunde der Schaltung dauert für dich ${dehnungText}.`} />
@@ -172,7 +173,7 @@ export default function SchwingkreisPanel({ zustand, uhr }: PanelProps) {
       </section>}
 
       {z.pendel && !nurResonanz && <section className="sp-karte" aria-labelledby="s4-pendel">
-        <h3 id="s4-pendel">Vergleich mit dem Feder-Masse-Pendel</h3>
+        <h3 id="s4-pendel" data-kurz="Federpendel">Vergleich mit dem Feder-Masse-Pendel</h3>
         <Pendel x={uCJetzt / (z.betrieb === 1 ? Math.max(erzwungenAmplitude(z).uCAmp, z.UG) : z.U0)} v={iJetzt / Math.max(1e-9, z.betrieb === 1 ? erzwungenAmplitude(z).iAmp : z.U0 * Math.sqrt(z.C / kreis(z).L))} reibung={z.R > 0} />
         <ul className="s4-analogie nach-vorhersage">
           <li><RichText text="$U_{C}$ (und die Ladung $Q$) entspricht der Auslenkung $x$" /></li>
@@ -371,7 +372,7 @@ function Resonanz({ z, mitTabelle }: { z: SchwingZustand; mitTabelle: boolean })
   const passend = bandVon(f0);
   return (
     <section className="sp-karte s4-resonanz" aria-labelledby="s4-res">
-      <h3 id="s4-res">Resonanzkurve und Phase</h3>
+      <h3 id="s4-res" data-kurz="Resonanzkurve">Resonanzkurve und Phase</h3>
       <div className="sp-gitter2">
         <Kurvenbild
           titel="Resonanzkurve: Verhältnis der Amplituden von Kondensatorspannung und Generatorspannung über der Frequenz"

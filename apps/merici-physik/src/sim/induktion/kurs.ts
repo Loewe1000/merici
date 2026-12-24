@@ -25,6 +25,9 @@ const L_GENERATOR: KursLevel = {
   anknuepfung: "Ein gleichmäßig wachsender Fluss gibt eine gleichbleibende Spannung. Was liefert eine Spule, die sich im Feld dreht?",
   lernziel: "Du erkennst, dass ein Generator eine Wechselspannung liefert, deren Spitzenwert mit der Drehfrequenz wächst (eA).",
   aufgabe: "Eine Spule mit 200 Windungen dreht sich im Feld von $500\\,\\mathsf{mT}$. Bringe den Höchstwert der Spannung auf $3{,}0\\,\\mathsf{V}$. Überlege zuerst, welche Einstellungen ihn vergrößern. Lies ihn im Diagramm ab.",
+  ablauf: {
+    tun: [{ titel: "Einstellen", text: "Bringe den Höchstwert der Spannung auf $3{,}0\\,\\mathsf{V}$. Lies ihn im Bild „Induktionsspannung“ ab.", regler: ["f", "B", "Ng"], bild: "in-u" }],
+  },
   setup: { start: { versuch: 2, magnet: 0, B: 0.5, Ng: 200, f: 1 }, gesperrt: ["versuch", "magnet"], schema: false, werkzeuge: ["diagramme"] },
   anzeigen: ["in-u"],
   ziel: {
@@ -82,6 +85,10 @@ const L_FLUSSDICHTE: KursLevel = {
   ],
   lernziel: "Du bestimmst die Flussdichte eines unbekannten Magneten aus der Steigung der Geraden $\\left|U_{\\mathrm{ind}}\\right|$ gegen $v$.",
   aufgabe: "Wie groß ist die Flussdichte $B$ des Magneten X? Dir stehen eine Leiterschleife (Breite $b = 4{,}0\\,\\mathsf{cm}$) und ein Oszilloskop zur Verfügung. Plane selbst. Du brauchst mindestens fünf Messwerte.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Übernimm mindestens fünf Messwerte, wie du es geplant hast. Lies jeweils die Höhe des flachen Stücks ab und trage den Betrag in $\\mathsf{mV}$ ein.", regler: ["v", "N"], bild: "in-u" }],
+    auswerten: "Bestimme aus der Steigung der Geraden die Flussdichte $B$ des Magneten X in $\\mathsf{T}$. Die Schleife ist $b = 4{,}0\\,\\mathsf{cm}$ breit.",
+  },
   setup: { start: { versuch: 0, magnet: 1, N: 4, v: 0.05, ablesen: 2 }, gesperrt: ["versuch", "magnet", "ablesen"], schema: false, werkzeuge: ["diagramme", "tabelle", "auswertung"], ergebnisVerbergen: true },
   anzeigen: ["in-u"],
   ziel: { typ: "ergebnis", groesse: "B", wert: MAGNET_X, relTol: 0.06, einheit: "T", auswertung: "U-v", mindest: 5 },
@@ -111,6 +118,10 @@ const L_PHI: KursLevel = {
   anknuepfung: "Der Zeiger schlug nur aus, während die Schleife hinein- oder herausfuhr. Wie sieht das im Verlauf über die Zeit aus?",
   lernziel: "Du sagst aus dem Verlauf des Flusses voraus, wann eine Spannung entsteht und welches Vorzeichen sie hat.",
   aufgabe: "Eine Schleife wird gleichmäßig durch ein Magnetfeld gezogen. Der magnetische Fluss $\\Phi$ sagt, wie viel Feld durch die Schleife tritt. Er steigt, bleibt gleich und sinkt. Sage voraus, wie die Induktionsspannung $U_{\\mathrm{ind}}$ verläuft, die Spannung in der Schleife. Prüfe dann im Versuch.",
+  ablauf: {
+    vermuten: "Eine Schleife wird gleichmäßig durch ein Magnetfeld gezogen. Der Fluss $\\Phi$ sagt, wie viel Feld durch sie tritt. Er steigt, bleibt gleich und sinkt.",
+    tun: [{ titel: "Ablaufen", text: "Lass die Schleife durch das Feld fahren. Vergleiche den Fluss $\\Phi$ mit der Spannung $U_{\\mathrm{ind}}$.", bild: "in-u" }],
+  },
   setup: { start: { ...SCHLEIFE }, gesperrt: ["versuch", "magnet", "B", "N", "v"], schema: false, werkzeuge: ["diagramme"] },
   anzeigen: ["in-phi", "in-u"],
   ziel: {
@@ -166,6 +177,10 @@ const L_WINDUNGEN: KursLevel = {
   anknuepfung: "Auch ohne Bewegung entstand in der Feldspule eine Spannung. Zurück zur Schleife: Lässt sich ihre Spannung durch mehr Draht vergrößern?",
   lernziel: "Du sagst voraus, wie die Induktionsspannung von der Windungszahl abhängt (gA).",
   aufgabe: "Die Schleife mit 4 Windungen fährt ins Feld. Du tauschst sie gegen eine gleich große mit 8 Windungen. Sage voraus, was mit der Spannung geschieht. Probiere es aus und begründe.",
+  ablauf: {
+    vermuten: "Die Schleife mit 4 Windungen fährt ins Feld. Du tauschst sie gegen eine gleich große mit 8 Windungen.",
+    tun: [{ titel: "Tauschen", text: "Wähle bei den Windungen der Schleife die 8 und beobachte die Spannung.", regler: ["N"], bild: "in-u" }],
+  },
   setup: { start: { ...SCHLEIFE, fest: 1 }, gesperrt: ["versuch", "magnet", "B", "v"], schema: false, werkzeuge: ["diagramme"] },
   anzeigen: ["in-phi", "in-u"],
   ziel: {
@@ -215,6 +230,9 @@ const L_GESCHWINDIGKEIT: KursLevel = {
   zusatz: true,
   lernziel: "Du stellst eine gewünschte Induktionsspannung über Geschwindigkeit, Windungszahl oder Flussdichte ein.",
   aufgabe: "Die Schleife mit 4 Windungen fährt in ein Feld von $500\\,\\mathsf{mT}$. Bringe die Spannung auf $12\\,\\mathsf{mV}$. Rechne zuerst, um welchen Faktor sie wachsen muss. Du darfst $v$, $N$ und $B$ verändern.",
+  ablauf: {
+    tun: [{ titel: "Einstellen", text: "Bringe die Spannung auf $12\\,\\mathsf{mV}$. Rechne zuerst, um welchen Faktor sie wachsen muss. Du darfst $v$, $N$ und $B$ verändern.", regler: ["v", "N", "B"], bild: "in-u" }],
+  },
   setup: { start: { ...SCHLEIFE }, gesperrt: ["versuch", "magnet"], schema: false, werkzeuge: ["diagramme"] },
   anzeigen: ["in-u"],
   ziel: {
@@ -251,6 +269,10 @@ const L_LENZ: KursLevel = {
   anknuepfung: "Die Spannung hat mal das eine, mal das andere Vorzeichen. Wohin treibt sie den Strom, und was bewirkt dieser Strom?",
   lernziel: "Du erklärst mit der Lenzschen Regel, warum der geschlossene Ring beim Einschalten der Spule wegspringt (eA).",
   aufgabe: "Ein geschlossener Metallring liegt auf dem Eisenkern einer Spule. Sage voraus, was beim Einschalten mit dem Ring geschieht. Probiere es aus und begründe.",
+  ablauf: {
+    vermuten: "Ein geschlossener Metallring liegt auf dem Eisenkern einer Spule. Gleich wird die Spule eingeschaltet.",
+    tun: [{ titel: "Einschalten", text: "Schalte die Spule ein und beobachte den Ring.", regler: ["an"], bild: "buehne" }],
+  },
   setup: { start: { ...RING }, gesperrt: ["versuch", "ring", "U0"], schema: false, werkzeuge: ["diagramme"] },
   anzeigen: [],
   ziel: {
@@ -304,6 +326,9 @@ const L_RING_FEHLER: KursLevel = {
   zusatz: true,
   lernziel: "Du erkennst, dass die Kraft auf den Ring einen geschlossenen Stromkreis braucht (eA).",
   aufgabe: "Du schaltest die Spule ein, aber der Ring auf dem Eisenkern springt nicht weg. Eine Einstellung ist falsch. Finde sie, korrigiere sie, schalte erneut ein und nenne den Fehler.",
+  ablauf: {
+    tun: [{ titel: "Fehler finden", text: "Der Ring springt nicht. Eine Einstellung ist falsch. Korrigiere sie und schalte die Spule erneut ein, sodass der Ring springt.", bild: "buehne" }],
+  },
   setup: { start: { ...RING, ring: 1, an: true, U0: 2 }, gesperrt: ["versuch"], schema: false, werkzeuge: ["diagramme"] },
   anzeigen: [],
   ziel: {
@@ -343,6 +368,10 @@ const L_SELBST_KERN: KursLevel = {
   anknuepfung: "Der wachsende Strom einer Spule ändert auch den Fluss durch die Spule selbst. Was bedeutet das beim Einschalten?",
   lernziel: "Du erkennst, dass eine größere Induktivität den Anstieg des Stroms verlangsamt (eA).",
   aufgabe: "Beim Einschalten steigt der Strom dieser Spule erst nach und nach. Ein Eisenkern macht ihre Induktivität $L$, eine Eigenschaft der Spule, achtmal so groß. Sage voraus, was sich am Verlauf des Stroms ändert. Prüfe und begründe.",
+  ablauf: {
+    vermuten: "Beim Einschalten steigt der Strom der Spule erst nach und nach. Ein Eisenkern macht ihre Induktivität $L$, eine Eigenschaft der Spule, achtmal so groß.",
+    tun: [{ titel: "Kern rein", text: "Schiebe den Eisenkern in die Spule und vergleiche den Verlauf des Stroms.", regler: ["kern"], bild: "sl-i" }],
+  },
   setup: { start: { ...SELBST, kern: false, fest: 1, ohneTau: 1 }, gesperrt: ["versuch", "n", "Rv", "U0", "an"], schema: false, werkzeuge: ["diagramme"] },
   anzeigen: ["sl-i"],
   ziel: {
@@ -392,6 +421,9 @@ const L_SELBST_TAU: KursLevel = {
   zusatz: true,
   lernziel: "Du stellst die Zeitkonstante $\\tau = \\frac{L}{R}$ über den Widerstand oder über die Spule ein und liest sie am Verlauf des Stroms ab (eA).",
   aufgabe: "Die Spule mit 2000 Windungen und Eisenkern wird eingeschaltet. Bringe die Zeitkonstante $\\tau$ auf $6\\,\\mathsf{ms}$. Nach der Zeit $\\tau$ sind 63 % des Endwerts erreicht, so liest du sie am Stromdiagramm ab. Rechne zuerst, um welchen Faktor sie kleiner werden muss.",
+  ablauf: {
+    tun: [{ titel: "Einstellen", text: "Bringe die Zeitkonstante $\\tau$ auf $6\\,\\mathsf{ms}$. Nach der Zeit $\\tau$ sind 63 % des Endwerts erreicht. Rechne zuerst, um welchen Faktor sie kleiner wird.", regler: ["Rv", "n", "kern"], bild: "sl-i" }],
+  },
   setup: { start: { ...SELBST, ohneTau: 1 }, gesperrt: ["versuch", "U0", "an"], schema: false, werkzeuge: ["diagramme"] },
   anzeigen: ["sl-i", "sl-u"],
   ziel: {
@@ -425,6 +457,9 @@ const L_KONTROLLE: KursLevel = {
   anknuepfung: "Nach dem Gesetz gehört zur doppelten Geschwindigkeit die doppelte Spannung. Stimmt das auch, wenn du selbst nachmisst?",
   lernziel: "Du prüfst das Induktionsgesetz mit einer Messreihe, bei der sich nur die Geschwindigkeit ändert.",
   aufgabe: "Prüfe: Ist die Spannung proportional zur Geschwindigkeit? Miss bei mindestens fünf Geschwindigkeiten von $2$ bis $14\\,\\mathsf{\\frac{cm}{s}}$. Lies jede Höhe im Oszilloskopbild ab und halte alles andere gleich.",
+  ablauf: {
+    tun: [{ titel: "Messreihe", text: "Miss bei mindestens fünf Geschwindigkeiten von $2$ bis $14\\,\\mathsf{\\frac{cm}{s}}$. Halte alles andere gleich. Lies die Höhe des flachen Stücks ab und trage sie in $\\mathsf{mV}$ ein.", regler: ["v", "N", "B"], bild: "in-u" }],
+  },
   setup: { start: { ...SCHLEIFE, ablesen: 2 }, gesperrt: ["versuch", "magnet", "ablesen"], schema: false, werkzeuge: ["diagramme", "tabelle", "auswertung"], auswertungen: ["U-v"] },
   anzeigen: ["in-u"],
   ziel: {
@@ -467,12 +502,15 @@ const L_ABLESEN: KursLevel = {
   anknuepfung: "Jetzt prüfst du das Gesetz mit eigenen Messwerten. Im Labor zeigt ein Oszilloskop die Spannung nur als Kurve.",
   lernziel: "Du liest eine Spannung im Oszilloskopbild mit Raster ab: Kästchen zählen und mit „mV je Kästchen“ umrechnen.",
   aufgabe: "Stelle drei verschiedene Geschwindigkeiten ein und übernimm jede in die Tabelle. Lies die Höhe des flachen Stücks beim Eintauchen ab. Kleine Striche sind Fünftel eines Kästchens. Trage den Betrag in $\\mathsf{mV}$ ein.",
+  ablauf: {
+    tun: [{ titel: "Ablesen", text: "Übernimm drei verschiedene Geschwindigkeiten. Trage je die Höhe des flachen Stücks als Betrag in $\\mathsf{mV}$ ein. Kleine Striche sind Fünftel eines Kästchens.", regler: ["v"], bild: "in-u" }],
+  },
   setup: { start: { ...SCHLEIFE, ablesen: 1 }, gesperrt: ["versuch", "magnet", "B", "N", "ablesen"], schema: false, werkzeuge: ["diagramme", "tabelle"] },
   anzeigen: ["in-u"],
   ziel: { typ: "messreihe", spalte: "v", von: 0.01, bis: 0.2, n: 3, beschreibung: "Drei abgelesene Spannungen bei verschiedenen Geschwindigkeiten" },
   tipps: [
     "Das flache Stück der Kurve beim Eintauchen zeigt die Spannung. Die gelbe Hilfslinie führt von der Kurve zum linken Rand, wo die kleinen Striche stehen.",
-    "Zähle die Kästchen von der Mittellinie bis zur Hilfslinie und ergänze die kleinen Fünftel. Multipliziere die Zahl der Kästchen mit der Angabe „mV je Kästchen“ über dem Bild.",
+    "Zähle die Kästchen von der Mittellinie bis zur Hilfslinie und ergänze die kleinen Fünftel. Multipliziere die Zahl der Kästchen mit der Angabe „mV je Kästchen“ unter dem Bild.",
     "Die Kurve liegt unter der Mittellinie, die Spannung ist beim Eintauchen negativ. Du trägst den Betrag ein, also ohne Vorzeichen, zum Beispiel 3,2.",
   ],
   fragen: { vorher: "Was erwartest du für die Spannung in mV, wenn die Schleife doppelt so schnell fährt? Achtung: Das Gerät stellt „mV je Kästchen“ selbst um." },
@@ -493,6 +531,10 @@ const L_FELDSPULE: KursLevel = {
   anknuepfung: "Der Fluss änderte sich bisher, weil sich die Fläche im Feld änderte. Geht es auch, wenn sich gar nichts bewegt?",
   lernziel: "Du erkennst, dass auch ein sich änderndes Feld eine Spannung induziert, umso größer, je schneller es sich ändert.",
   aufgabe: "Eine kleine Spule ruht in einer großen Feldspule. Deren Strom steigt $2\\,\\mathsf{s}$ lang gleichmäßig und bleibt dann gleich. Sage voraus, wann die kleine Spule eine Spannung zeigt. Lass ihn danach doppelt so schnell steigen ($2\\,\\mathsf{\\frac{A}{s}}$).",
+  ablauf: {
+    vermuten: "Eine kleine Spule ruht in einer großen Feldspule. Deren Strom steigt $2\\,\\mathsf{s}$ lang gleichmäßig und bleibt dann gleich.",
+    tun: [{ titel: "Schneller", text: "Stelle den Stromanstieg auf $2\\,\\mathsf{\\frac{A}{s}}$ und beobachte die Spannung der kleinen Spule.", regler: ["Idot"], bild: "in-u" }],
+  },
   setup: { start: { versuch: 1, Idot: 1, Ni: 500, fest: 1 }, gesperrt: ["versuch", "Ni"], schema: false, werkzeuge: ["diagramme"] },
   anzeigen: ["in-phi", "in-u"],
   ziel: {
@@ -541,6 +583,10 @@ const L_SELBST_AUS: KursLevel = {
   anknuepfung: "Beim Einschalten bremst die Spule den Strom. Und wenn du die Quelle wegnimmst?",
   lernziel: "Du erkennst, dass die Spule beim Ausschalten den Strom noch weitertreibt und damit Energie abgibt (eA).",
   aufgabe: "Der Strom fließt durch Spule und Widerstand. Beim Ausschalten wird die Quelle durch eine Brücke ersetzt. Sage voraus, was der Strom dann tut. Schalte aus und begründe.",
+  ablauf: {
+    vermuten: "Der Strom fließt durch Spule und Widerstand. Beim Ausschalten wird die Quelle durch eine Brücke ersetzt.",
+    tun: [{ titel: "Ausschalten", text: "Schalte die Spule aus und beobachte den Strom.", regler: ["an"], bild: "sl-i" }],
+  },
   setup: { start: { ...SELBST, ohneTau: 1 }, gesperrt: ["versuch", "n", "kern", "Rv", "U0"], schema: false, werkzeuge: ["diagramme"] },
   anzeigen: ["sl-i"],
   ziel: {

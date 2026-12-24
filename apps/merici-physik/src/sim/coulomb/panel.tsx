@@ -30,8 +30,8 @@ export default function CoulombPanel({ zustand }: PanelProps) {
   const nc = (v: number) => anzeigeText(v, K.ladung, 1e9);
   return (
     <div className="sim-panel">
-      <section className="sp-karte" aria-labelledby="co-sensor">
-        <h3 id="co-sensor">Kraftsensor und Messverstärker</h3>
+      <section className="sp-karte" data-flach="" aria-labelledby="co-sensor">
+        <h3 id="co-sensor" data-kurz="Kraftsensor">Kraftsensor und Messverstärker</h3>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "stretch", justifyContent: "center" }}>
           <div style={{ flex: "1 1 190px" }}>
             <DigitalAnzeige name="Kraft auf Kugel 1" wert={z.blind ? "- - -" : anzeigeText(Math.abs(F), K.sensor, 1000)} einheit="mN" zusatz={z.blind ? "abgedeckt" : F === 0 ? "keine Kraft" : F > 0 ? "Abstoßung" : "Anziehung"} />

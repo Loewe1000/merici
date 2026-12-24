@@ -17,6 +17,12 @@ export const RC_LEVEL: KursLevel[] = [
     titel: "Die Zeitkonstante auf 2,0 s bringen",
     sim: "rc-kreis",
     aufgabe: "Der Kondensator wird über den Widerstand geladen. Stelle den Aufbau so ein, dass die Zeitkonstante $\\tau = 2{,}0\\,\\mathsf{s}$ beträgt. Der Widerstand und der Kondensator sind frei, es gibt mehrere Wege. Prüfe es an der Kurve: Nach $\\tau$ ist der Strom auf etwa $37\\,\\%$ gesunken.",
+    ablauf: {
+      tun: [
+        { titel: "Einstellen", text: "Stelle $R$ und $C$ so ein, dass $\\tau = 2{,}0\\,\\mathsf{s}$ ist. Rechne vorher, es gibt mehrere Wege.", regler: ["R", "C"], bild: "rc-schaltung" },
+        { titel: "Prüfen", text: "Starte den Ablauf. Ist der Strom nach $2{,}0\\,\\mathsf{s}$ auf etwa $37\\,\\%$ gesunken?", regler: ["tempo"], bild: "rc-i" },
+      ],
+    },
     setup: { start: { R: 1e4, C: 1e-4, U0: 6, entladen: false, tempo: 1, fenster: 10, neutral: 1 }, gesperrt: ["U0", "entladen"], schema: false, werkzeuge: ["kurven"] },
     anzeigen: ["rc-schaltung", "rc-i"],
     ziel: {
@@ -53,6 +59,10 @@ export const RC_LEVEL: KursLevel[] = [
     titel: "Die Zeitkonstante aus der Entladekurve bestimmen",
     sim: "rc-kreis",
     aufgabe: "Miss eine Entladung mit neuem Widerstand: mindestens sechs Zeiten, etwa alle $1{,}5\\,\\mathsf{s}$. Halte an, tippe auf „Messwert übernehmen“ und trage $I$ in µA ein. Bestimme aus der Geraden $\\ln(I)$ gegen $t$ die Zeitkonstante $\\tau$.",
+    ablauf: {
+      tun: [{ titel: "Messen", text: "Miss mindestens sechs Zeiten, etwa alle $1{,}5\\,\\mathsf{s}$. Halte an, tippe auf „Messwert übernehmen“ und trag $I$ in µA ein.", regler: ["tempo"], bild: "rc-messer" }],
+      auswerten: "Bestimme aus der Geraden $\\ln(I)$ gegen $t$ die Zeitkonstante $\\tau$ und gib sie in s an.",
+    },
     setup: { start: { R: 33e3, C: 1e-4, U0: 6, entladen: true, tempo: 1, ablesen: 2 }, gesperrt: ["R", "C", "U0", "entladen", "ablesen"], schema: false, werkzeuge: ["kurven", "tabelle", "auswertung", "geraetedaten"], auswertungen: ["lnI-t"], ergebnisVerbergen: true },
     anzeigen: ["rc-schaltung", "rc-messer"],
     ziel: { typ: "ergebnis", groesse: "τ", wert: RC_TAU_ENTLADEN, relTol: 0.05, einheit: "s", auswertung: "lnI-t", mindest: 6 },
@@ -82,6 +92,10 @@ export const RC_LEVEL: KursLevel[] = [
     titel: "Vorhersage: Doppelter Widerstand",
     sim: "rc-kreis",
     aufgabe: "Ein Kondensator mit $100\\,\\mathsf{\\mu F}$ wird über einen Widerstand von $10\\,\\mathsf{k\\Omega}$ geladen. Du verdoppelst den Widerstand. Entscheide zuerst, was passiert. Probiere es dann in der Simulation aus und begründe.",
+    ablauf: {
+      vermuten: "Ein Kondensator mit $100\\,\\mathsf{\\mu F}$ wird über $10\\,\\mathsf{k\\Omega}$ geladen. Du verdoppelst gleich den Widerstand.",
+      tun: [{ titel: "Ausprobieren", text: "Stelle den Widerstand auf $20\\,\\mathsf{k\\Omega}$ und starte. Vergleiche die Kurve mit der gestrichelten vom Anfang.", regler: ["R", "tempo"], bild: "rc-u" }],
+    },
     setup: { start: { R: 1e4, C: 1e-4, U0: 6, entladen: false, tempo: 1, fenster: 10, neutral: 1 }, gesperrt: ["C", "U0", "entladen"], schema: false, werkzeuge: ["kurven"] },
     anzeigen: ["rc-schaltung", "rc-u"],
     ziel: {
@@ -133,6 +147,9 @@ export const RC_LEVEL: KursLevel[] = [
     titel: "Eine Messreihe beim Entladen aufnehmen",
     sim: "rc-kreis",
     aufgabe: "Miss die Entladung möglichst bei $0$, $1$, $2$, $3$, $4$ und $5\\,\\mathsf{s}$: Die Uhr steht am Anfang, mit „Einzelschritt“ rückst du sie weiter. Tippe jeweils auf „Messwert übernehmen“, lies $I$ ab und trage den Wert in µA ein.",
+    ablauf: {
+      tun: [{ titel: "Messen", text: "Miss bei $0$, $1$, $2$, $3$, $4$ und $5\\,\\mathsf{s}$. „Einzelschritt“ rückt die Uhr weiter. Tippe jeweils auf „Messwert übernehmen“ und trag $I$ in µA ein.", regler: ["tempo"], bild: "rc-messer" }],
+    },
     setup: { start: { R: 22e3, C: 1e-4, U0: 6, entladen: true, tempo: 1, ablesen: 1 }, gesperrt: ["R", "C", "U0", "entladen", "ablesen"], schema: false, werkzeuge: ["kurven", "tabelle", "auswertung", "geraetedaten"], auswertungen: ["i-t", "I-t-exp"], ergebnisVerbergen: true },
     anzeigen: ["rc-schaltung", "rc-messer"],
     ziel: { typ: "messreihe", spalte: "t", von: 0, bis: 6, n: 6, beschreibung: "Mindestens sechs verschiedene Zeiten zwischen 0 s und 6 s" },
@@ -142,7 +159,7 @@ export const RC_LEVEL: KursLevel[] = [
       "Zum Beispiel bei $0\\,\\mathsf{s}$, $1\\,\\mathsf{s}$, $2\\,\\mathsf{s}$, $3\\,\\mathsf{s}$, $4\\,\\mathsf{s}$ und $5\\,\\mathsf{s}$.",
     ],
     lernziel: "Du nimmst eine Messreihe auf, die die ganze Kurve abdeckt.",
-    fragen: { nachher: "Wähle in der Auswertung nacheinander beide Kurven: Welche passt besser zu deinen Punkten, und woran siehst du das? Teile dann den Wert bei $2\\,\\mathsf{s}$ durch den bei $0\\,\\mathsf{s}$ und den bei $4\\,\\mathsf{s}$ durch den bei $2\\,\\mathsf{s}$. Was fällt auf?" },
+    fragen: { nachher: "Wähle im Reiter „Diagramm“ nacheinander beide Kurven: Welche passt besser zu deinen Punkten, und woran siehst du das? Teile dann den Wert bei $2\\,\\mathsf{s}$ durch den bei $0\\,\\mathsf{s}$ und den bei $4\\,\\mathsf{s}$ durch den bei $2\\,\\mathsf{s}$. Was fällt auf?" },
     verstaendnis: {
       frage: "Du misst nur bei $0\\,\\mathsf{s}$, $0{,}1\\,\\mathsf{s}$ und $0{,}2\\,\\mathsf{s}$. Warum reicht das nicht, um $\\tau$ sicher zu bestimmen?",
       optionen: [
@@ -163,6 +180,9 @@ export const RC_LEVEL: KursLevel[] = [
     titel: "Fehlersuche: Das Laden dauert zu lange",
     sim: "rc-kreis",
     aufgabe: "Der Kondensator soll in etwa einer Sekunde laden. Geplant ist ein Aufbau mit dem Widerstand $10\\,\\mathsf{k\\Omega}$ und der Zeitkonstante $\\tau = 1{,}0\\,\\mathsf{s}$. Im Aufbau lädt er aber viel zu langsam. Der Aufbau weicht irgendwo vom Plan ab. Alle Regler sind frei. Finde die Abweichung, stelle den Plan her und nenne den Fehler.",
+    ablauf: {
+      tun: [{ titel: "Fehler finden", text: "Geplant sind $R = 10\\,\\mathsf{k\\Omega}$ und $\\tau = 1{,}0\\,\\mathsf{s}$, doch das Laden dauert zu lange. Finde die Abweichung und stelle den Plan her.", bild: "rc-u" }],
+    },
     setup: { start: { R: 1e4, C: 4.7e-4, U0: 6, entladen: false, tempo: 1, fenster: 6, neutral: 1 }, gesperrt: [], schema: false, werkzeuge: ["kurven"] },
     anzeigen: ["rc-schaltung", "rc-u"],
     ziel: {
@@ -210,6 +230,12 @@ export const RC_LEVEL: KursLevel[] = [
     titel: "Am Messgerät: den Ladestrom ablesen",
     sim: "rc-kreis",
     aufgabe: "Der Kondensator wird geladen. Miss den Strom zu drei Zeiten zwischen $0\\,\\mathsf{s}$ und $6\\,\\mathsf{s}$: Halte an, tippe auf „Messwert übernehmen“, lies $I$ ab und trage ihn in µA ein, mit mindestens $1{,}9\\,\\mathsf{s}$ Abstand. Sieh dir danach die Kurve durch deine Punkte an: Nach welcher Zeit ist der Strom laut Auswertung auf $37\\,\\%$ gesunken?",
+    ablauf: {
+      tun: [
+        { titel: "Messen", text: "Miss $I$ zu drei Zeiten von $0$ bis $6\\,\\mathsf{s}$, mindestens $1{,}9\\,\\mathsf{s}$ auseinander. Halte an, tippe auf „Messwert übernehmen“ und trag $I$ in µA ein.", regler: ["tempo"], bild: "rc-messer", bis: [{ messung: { spalte: "t", n: 3, von: 0, bis: 6 }, beschreibung: "Drei abgelesene Stromstärken zu verschiedenen Zeiten", offen: "Miss den Strom zu drei verschiedenen Zeiten zwischen 0 s und 6 s" }] },
+        { titel: "Kurve ansehen", text: "Sieh dir die Kurve durch deine Punkte an. Nach welcher Zeit ist der Strom auf $37\\,\\%$ gesunken?", regler: [], bild: "auswertung" },
+      ],
+    },
     setup: { start: { R: 47e3, C: 1e-4, U0: 6, entladen: false, tempo: 1, ablesen: 1 }, gesperrt: ["R", "C", "U0", "entladen", "ablesen"], schema: false, werkzeuge: ["kurven", "tabelle", "auswertung"], auswertungen: ["I-t-exp"] },
     anzeigen: ["rc-schaltung", "rc-messer"],
     ziel: { typ: "messreihe", spalte: "t", von: 0, bis: 6, n: 3, beschreibung: "Drei abgelesene Stromstärken zu verschiedenen Zeiten zwischen 0 s und 6 s" },
@@ -235,6 +261,10 @@ export const RC_LEVEL: KursLevel[] = [
     sim: "rc-kreis",
     anknuepfung: "Beim Laden fehlte am Ende immer weniger. Nun läuft es rückwärts: Wird der Kondensator beim Entladen irgendwann ganz leer?",
     aufgabe: "Ein geladener Kondensator entlädt sich über einen Widerstand. Sage zuerst voraus. Starte dann den Ablauf oder gehe mit „Einzelschritt“ bis $1{,}4\\,\\mathsf{s}$ und $2{,}8\\,\\mathsf{s}$ und vergleiche jeweils die Stromstärke $I$.",
+    ablauf: {
+      vermuten: "Ein geladener Kondensator entlädt sich über einen Widerstand. Gleich vergleichst du die Stromstärke $I$ zu verschiedenen Zeiten.",
+      tun: [{ titel: "Ausprobieren", text: "Starte den Ablauf oder gehe mit „Einzelschritt“ bis $1{,}4\\,\\mathsf{s}$ und $2{,}8\\,\\mathsf{s}$. Vergleiche jeweils die Stromstärke $I$.", regler: ["tempo"], bild: "rc-schaltung" }],
+    },
     setup: { start: { R: 2e4, C: 1e-4, U0: 6, entladen: true, tempo: 1, neutral: 1 }, gesperrt: ["R", "C", "U0", "entladen"], schema: false, werkzeuge: ["kurven"] },
     anzeigen: ["rc-schaltung", "rc-i"],
     ziel: {
@@ -282,6 +312,12 @@ export const RC_LEVEL: KursLevel[] = [
     sim: "rc-kreis",
     anknuepfung: "Die Fläche unter $I(t)$ ist die Ladung, und es gilt $Q = C \\cdot U_{0}$. Jetzt planst du selbst einen Speicher.",
     aufgabe: "Ein Speicher für ein Blinklicht soll beim Entladen $2{,}4\\,\\mathsf{mC}$ durch den Widerstand schicken, anfangs mit $0{,}20\\,\\mathsf{mA}$. Rechne zuerst, welche Werte du brauchst, und stelle sie dann ein.",
+    ablauf: {
+      tun: [
+        { titel: "Einstellen", text: "Beim Entladen sollen $2{,}4\\,\\mathsf{mC}$ fließen, anfangs mit $0{,}20\\,\\mathsf{mA}$. Rechne zuerst, dann stelle $R$, $C$ und die Spannung ein.", regler: ["R", "C", "U0"], bild: "rc-schaltung" },
+        { titel: "Prüfen", text: "Starte die Entladung. Prüfe den Strom am Anfang und am Ende die geflossene Ladung $Q$.", regler: ["tempo"], bild: "rc-schaltung" },
+      ],
+    },
     setup: { start: { R: 1e4, C: 1e-4, U0: 6, entladen: true, tempo: 1, neutral: 1 }, gesperrt: ["entladen"], schema: false, werkzeuge: ["kurven"] },
     anzeigen: ["rc-schaltung", "rc-i"],
     ziel: {
@@ -316,6 +352,13 @@ export const RC_LEVEL: KursLevel[] = [
     sim: "rc-kreis",
     anknuepfung: "Bei bekannten Bauteilen kannst du alles vorhersagen. Nun ist der Aufdruck eines Kondensators nicht mehr lesbar. Seine Entladung verrät ihn.",
     aufgabe: "Wie groß ist die Kapazität $C$ dieses Kondensators? Du hast ein Netzgerät, Widerstände nach Wahl, einen Strommesser mit Zeiger und eine Stoppuhr. Miss eine eigene Entladung, werte sie aus und gib $C$ in µF an.",
+    ablauf: {
+      tun: [
+        { titel: "Aufbauen", text: "Stelle Widerstand und Spannung nach deinem Messplan ein.", regler: ["R", "U0"], bild: "rc-schaltung" },
+        { titel: "Messen", text: "Miss eine Entladung mit mindestens fünf Werten ab $1\\,\\mathsf{\\mu A}$. Halte an, tippe auf „Messwert übernehmen“ und trag $I$ in µA ein.", regler: ["entladen", "tempo"], bild: "rc-messer" },
+      ],
+      auswerten: "Bestimme aus deiner Messreihe die Kapazität $C$ und gib sie in µF an. Es gilt $\\tau = R \\cdot C$.",
+    },
     messauftrag: true,
     messplan: [
       {
@@ -367,6 +410,12 @@ export const RC_LEVEL: KursLevel[] = [
     sim: "rc-kreis",
     anknuepfung: "Die Halbwertszeit ist $T_{\\frac{1}{2}} = \\tau \\cdot \\ln(2)$. Nun stellst du einen Aufbau nach einer Vorgabe ein.",
     aufgabe: "Beim Entladen soll die Spannung am Kondensator nach genau $3{,}0\\,\\mathsf{s}$ auf ein Viertel gefallen sein. Rechne zuerst, welche Zeitkonstante du brauchst, und stelle dann $R$ und $C$ ein. Prüfe mit der Kurve.",
+    ablauf: {
+      tun: [
+        { titel: "Einstellen", text: "Beim Entladen soll $U_{C}$ nach $3{,}0\\,\\mathsf{s}$ auf ein Viertel gefallen sein. Rechne zuerst die Zeitkonstante, dann stelle $R$ und $C$ ein.", regler: ["R", "C"], bild: "rc-u" },
+        { titel: "Prüfen", text: "Starte die Entladung. Ist $U_{C}$ nach $3{,}0\\,\\mathsf{s}$ auf ein Viertel gefallen?", regler: ["tempo"], bild: "rc-u" },
+      ],
+    },
     setup: { start: { R: 1e4, C: 1e-4, U0: 8, entladen: true, tempo: 1, fenster: 8, neutral: 1 }, gesperrt: ["U0", "entladen"], schema: false, werkzeuge: ["kurven"] },
     anzeigen: ["rc-schaltung", "rc-u"],
     ziel: { typ: "zustand", bedingungen: [{ groesse: "halbwert", wert: 1.5, tol: 0.03, beschreibung: "Die Spannung ist nach 3,0 s auf ein Viertel gefallen" }] },
@@ -391,6 +440,10 @@ export const RC_LEVEL: KursLevel[] = [
     sim: "rc-kreis",
     anknuepfung: "Beim Entladestrom ergibt der Logarithmus eine Gerade. Gilt das auch für die Spannung am Kondensator, sogar beim Laden?",
     aufgabe: "Bestimme die Zeitkonstante $\\tau$ allein aus der Spannung $U_{C}$. Ob du beim Laden oder beim Entladen misst, entscheidest du. Lies zu mindestens vier Zeiten am Spannungsmesser ab, werte aus und gib $\\tau$ in s an.",
+    ablauf: {
+      tun: [{ titel: "Messen", text: "Wähle Laden oder Entladen. Lies $U_{C}$ zu mindestens vier Zeiten ab: Halte an, tippe auf „Messwert übernehmen“ und trag den Wert ein.", regler: ["entladen", "tempo"], bild: "rc-messer" }],
+      auswerten: "Bestimme allein aus deinen Spannungswerten die Zeitkonstante $\\tau$ und gib sie in s an.",
+    },
     messauftrag: true,
     messplan: [
       {
@@ -433,6 +486,10 @@ export const RC_LEVEL: KursLevel[] = [
     sim: "rc-kreis",
     anknuepfung: "$\\tau$ kannst du jetzt messen. Anschaulicher ist die Zeit, in der sich die Spannung halbiert: Wie hängt sie mit $R$ und $C$ zusammen?",
     aufgabe: "Prüfe am Entladen, wie die Halbwertszeit von $R \\cdot C$ abhängt. Halte an, wenn der Spannungsmesser die halbe Startspannung zeigt, und übernimm den Wert. Miss vier verschiedene Aufbauten und gib die Steigung an.",
+    ablauf: {
+      tun: [{ titel: "Messen", text: "Miss vier verschiedene Aufbauten: Halte beim Entladen an, wenn der Zeiger die Hälfte von $6\\,\\mathsf{V}$ zeigt, und tippe auf „Messwert übernehmen“.", regler: ["R", "C", "tempo"], bild: "rc-messer" }],
+      auswerten: "Gib die Steigung der Geraden $T_{\\frac{1}{2}}$ gegen $R \\cdot C$ an. Sie hat keine Einheit.",
+    },
     messauftrag: true,
     messplan: [
       {

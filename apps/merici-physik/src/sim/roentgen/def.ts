@@ -12,7 +12,7 @@ export const RX_REGLER: ReglerDef[] = [
   { id: "anode", art: "wahl", name: "Anode der Röhre", gruppe: "haupt", optionen: [{ wert: 0, name: "Molybdän" }, { wert: 1, name: "Kupfer" }] },
   { id: "kristall", art: "wahl", name: "Kristall", gruppe: "haupt", optionen: [{ wert: 0, name: "LiF" }, { wert: 1, name: "NaCl" }, { wert: 2, name: "Kristall X" }] },
   { id: "tor", art: "wahl", name: "Torzeit je Winkel", gruppe: "haupt", optionen: [{ wert: 1, name: "1 s" }, { wert: 3, name: "3 s" }, { wert: 10, name: "10 s" }] },
-  { id: "linie", art: "wahl", name: "Welche Spitze misst du?", gruppe: "haupt", wenn: { id: "protokoll", in: [2] }, optionen: [{ wert: 0, name: "große" }, { wert: 1, name: "kleine" }] },
+  { id: "linie", art: "wahl", name: "Welche Spitze misst du?", kurz: "Spitze", gruppe: "haupt", wenn: { id: "protokoll", in: [2] }, optionen: [{ wert: 0, name: "große" }, { wert: 1, name: "kleine" }] },
   { id: "ordnung", art: "wahl", name: "Ordnung n der Spitze", gruppe: "haupt", wenn: { id: "protokoll", in: [1, 2] }, optionen: [{ wert: 1, name: "1" }, { wert: 2, name: "2" }, { wert: 3, name: "3" }] },
   versteckt("protokoll", "Art der Messtabelle"),
   versteckt("marke", "Ablesemarke", TH_MIN, TH_MAX, 0.05),

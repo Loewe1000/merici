@@ -156,6 +156,8 @@ export interface SimDef {
   ansichtenFuer?(z: SimZustand): AnsichtDef[];
   /** Name einer Ansicht je Versuch, wenn er vom Standardnamen in `ansichten` abweicht (Induktion: „Seitenblick“ beim Thomson-Ring); undefined = Standardname */
   ansichtName?(z: SimZustand, id: string): string | undefined;
+  /** Auswahlregler, der zwischen Bildern desselben Versuchs umschaltet (Stromkreis: Wirklichkeit, Elektronengas, Höhe): Seine Stellungen stehen als Reiter über dem Bild statt bei den Reglern */
+  bildRegler?: { id: string; erlaubt(z: SimZustand, wert: number): boolean };
   /** false: In diesem Versuch gibt es keine Messtabelle; „Messwert übernehmen“ und Tabelle entfallen (Standard true) */
   messbar?(z: SimZustand): boolean;
   auswertungen: AuswertungDef[];
