@@ -2,6 +2,7 @@
 # Vorschaubilder der Simulations-Kurse neu aufnehmen: je Kurs ein Bild der Bühne (#/dev/sim/<sim>/bild) mit Chrome ohne Fenster.
 # Voraussetzung: der Entwicklungsserver läuft (npm run dev), Adresse als erstes Argument (Standard http://127.0.0.1:5173).
 # Ergebnis: public/kurse/<kurs>.webp, 800 × 500 Pixel (cwebp nötig: brew install webp).
+# Ausnahme: energieketten und energieumgebung (Spiel ohne #/dev/sim) sind Ausschnitte einer laufenden Maschine aus dem Kurs.
 set -e
 URL="${1:-http://127.0.0.1:5173}"
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"

@@ -4,14 +4,14 @@ import { useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { useUngespeichert } from "@schule/kern/src/ui/ungespeichert";
 import { RichText } from "../../ui/content/richText";
-import { istErklaer } from "../kern/kurs";
+import { istVersuch } from "../kern/kurs";
 import type { KursEintrag } from "../kurse";
 import { SimPlayer } from "../ui/SimPlayer";
 import "./kursui.css";
 
 /** Fragen zum Nachdenken aus den Leveln des Kurses als Anregung (höchstens vier, ohne Doppelte) */
 function anregungen(kurs: KursEintrag): string[] {
-  const alle = kurs.kapitel.flatMap((k) => k.level).map((l) => (!istErklaer(l) ? l.fragen?.vorher : undefined)).filter((t): t is string => !!t);
+  const alle = kurs.kapitel.flatMap((k) => k.level).map((l) => (istVersuch(l) ? l.fragen?.vorher : undefined)).filter((t): t is string => !!t);
   return [...new Set(alle)].slice(0, 4);
 }
 
@@ -29,7 +29,7 @@ export function KursLabor({ kurs, vorschau = false }: { kurs: KursEintrag; /** L
   return (
     <main className="kurs-level kurs-labor-frei">
       <SimPlayer
-        simId={kurs.sim}
+        simId={kurs.sim!}
         tabelle
         auswertung
         spulendaten

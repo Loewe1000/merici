@@ -1,5 +1,5 @@
 // Selbsttest der Erweiterungen des Potenzialtopfs: Fotometer mit Bindungslänge, Nachweise (Topf, Atom, Würfel), Unbestimmtheit, Level.
-import { pruefeMusterloesung, pruefeVorhersage, istErklaer } from "../kern/kurs";
+import { pruefeMusterloesung, pruefeVorhersage, istVersuch } from "../kern/kurs";
 import { H_PLANCK } from "../kern/welle";
 import { POTENZIALTOPF } from "./def";
 import { KURS, TOPF_LEVEL } from "./kurs";
@@ -48,5 +48,5 @@ export function runPotenzialtopfSelftest(fail: Fail) {
     }
   }
   // alle Level des Kurses stehen in TOPF_LEVEL
-  for (const k of KURS.kapitel) for (const l of k.level) if (!istErklaer(l) && !TOPF_LEVEL.includes(l)) fail(w, `${l.id} fehlt in der Level-Liste`);
+  for (const k of KURS.kapitel) for (const l of k.level) if (istVersuch(l) && !TOPF_LEVEL.includes(l)) fail(w, `${l.id} fehlt in der Level-Liste`);
 }

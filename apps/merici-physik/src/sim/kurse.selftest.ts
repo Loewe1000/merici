@@ -1,6 +1,6 @@
 // Selbsttest der Simulations-Kurse (Teil der Einheit „simulation“): alle Level aller registrierten Kurse sind mit ihrer Musterlösung lösbar,
 // Zieltypen messreihe, vorhersage und fehlersuche prüfen richtig und falsch, Fortschritt (lokal, auch ohne Speicher), Zahleingabe, Texte ohne Gedankenstriche.
-import { anderePfade, auswahlFehler, auswahlHinweise, istErklaer, levelFehler, levelHinweise, levelStart, pruefeFehlersuche, pruefeKontrollreihe, sollEindeutigSein, pruefeLevel, pruefeMessreihe, pruefeMusterloesung, pruefeVorhersage, ergebnisMesswerte, angeboteneAuswertungen, falscheBegruendung, pflichtLevel, type Auswahl, type ErklaerLevel, type KursLevel } from "./kern/kurs";
+import { anderePfade, auswahlFehler, auswahlHinweise, istErklaer, istSpiel, istVersuch, levelFehler, levelHinweise, levelStart, pruefeFehlersuche, pruefeKontrollreihe, sollEindeutigSein, pruefeLevel, pruefeMessreihe, pruefeMusterloesung, pruefeVorhersage, ergebnisMesswerte, angeboteneAuswertungen, falscheBegruendung, pflichtLevel, type Auswahl, type ErklaerLevel, type KursLevel } from "./kern/kurs";
 import { SIMS } from "./registry";
 import { KURSE, alleKursLevel, alleKursSchritte } from "./kurse";
 import { ERKLAER_BILD_IDS, hatErklaerBild } from "./erklaer/bildIds";
@@ -54,11 +54,9 @@ function registerTest(fail: Fail, w: string) {
   for (const k of KURSE) {
     if (kursIds.has(k.id)) fail(w, `Kurs-id ${k.id} doppelt`);
     kursIds.add(k.id);
-    const e = SIMS[k.sim];
-    if (!e) { fail(w, `Kurs ${k.id}: Simulation ${k.sim} nicht im Verzeichnis`); continue; }
     if (!/^[a-z0-9-]+$/.test(k.id)) fail(w, `Kurs-id ${k.id} unzulässig`);
-    // Jahrgang Pflicht (Oberstufe 12 oder 13); Thema optional, aber ein echtes Kapitel eines Buchs desselben Jahrgangs
-    if (!Number.isInteger(k.jahrgang) || ![11, 12, 13].includes(k.jahrgang)) fail(w, `Kurs ${k.id}: jahrgang ${String(k.jahrgang)} fehlt oder ist ungültig`);
+    // Jahrgang Pflicht (7 oder Oberstufe); Thema optional, aber ein echtes Kapitel eines Buchs desselben Jahrgangs
+    if (!Number.isInteger(k.jahrgang) || ![7, 11, 12, 13].includes(k.jahrgang)) fail(w, `Kurs ${k.id}: jahrgang ${String(k.jahrgang)} fehlt oder ist ungültig`);
     if (k.thema !== undefined) {
       const buch = books.find((b) => b.chapters.some((c) => c.id === k.thema));
       if (!buch) fail(w, `Kurs ${k.id}: Thema ${k.thema} ist kein Kapitel des Katalogs`);
@@ -71,6 +69,13 @@ function registerTest(fail: Fail, w: string) {
       if (!/^[a-z0-9-]+$/.test(kap.id)) fail(w, `Kapitel-id ${kap.id} unzulässig`);
       if (!kap.lernziel.trim() || !kap.titel.trim() || kap.level.length === 0) fail(w, `Kurs ${k.id}, Kapitel ${kap.id}: Titel, Lernziel und Level nötig`);
     }
+    if (k.sim === null) {
+      // Kurs aus Spiel-Leveln: geprüft in energiemaschine.selftest.ts
+      for (const l of alleKursSchritte(k)) if (istVersuch(l)) fail(w, `Kurs ${k.id}: Level ${l.id} braucht eine Simulation, der Kurs hat keine`);
+      continue;
+    }
+    const e = SIMS[k.sim];
+    if (!e) { fail(w, `Kurs ${k.id}: Simulation ${k.sim} nicht im Verzeichnis`); continue; }
     for (const level of alleKursLevel(k)) {
       if (levelIds.has(level.id)) fail(w, `Level-id ${level.id} in mehreren Kursen`);
       levelIds.add(level.id);
@@ -294,7 +299,7 @@ function textTest(fail: Fail, w: string) {
     texte.push(k.titel, k.beschreibung);
     texte.push(k.leitfrage ?? "", k.antwort ?? "");
     for (const kap of k.kapitel) texte.push(kap.titel, kap.lernziel, kap.frage ?? "", kap.fazit ?? "");
-    for (const l of alleKursSchritte(k)) texte.push(l.anknuepfung ?? "");
+    for (const l of alleKursSchritte(k)) texte.push(l.anknuepfung ?? "", ...(istSpiel(l) ? [l.titel, l.lernziel ?? "", l.kriterien ?? ""] : []));
     for (const l of alleKursLevel(k)) for (const a of l.messplan ?? []) auswahl(a);
     for (const l of alleKursSchritte(k)) if (istErklaer(l)) texte.push(...erklaerTexte(l));
     for (const l of alleKursLevel(k)) {
@@ -366,7 +371,7 @@ function erklaerTest(fail: Fail, w: string) {
       const kap = k.kapitel.find((c) => c.level.includes(l))!;
       for (const anderes of kap.level) {
         if (anderes === l) continue;
-        const fragen = istErklaer(anderes) ? anderes.fragen.map((f) => f.frage) : anderes.verstaendnis ? [anderes.verstaendnis.frage] : [];
+        const fragen = istErklaer(anderes) ? anderes.fragen.map((f) => f.frage) : istVersuch(anderes) && anderes.verstaendnis ? [anderes.verstaendnis.frage] : [];
         for (const f of l.fragen) if (fragen.includes(f.frage)) fail(w, `${n}: Frage steht auch in „${anderes.titel}“: ${f.frage.slice(0, 60)}`);
       }
     }
@@ -451,7 +456,7 @@ export function roterFadenFehler(k: Pick<KursEintrag, "leitfrage" | "antwort" | 
       else if (l.anknuepfung.length > 220) f.push(`Level ${l.id}: anknuepfung hat ${l.anknuepfung.length} Zeichen (höchstens 220)`);
     }
   }
-  if (!k.kapitel.some((kap) => kap.level.some((l) => !istErklaer(l) && l.messauftrag && l.messplan?.length))) f.push("kein Messauftrag mit messplan");
+  if (!k.kapitel.some((kap) => kap.level.some((l) => istVersuch(l) && l.messauftrag && l.messplan?.length))) f.push("kein Messauftrag mit messplan");
   return f;
 }
 
@@ -466,6 +471,7 @@ function roterFadenTest(fail: Fail, w: string) {
       else if (erhoeht) hinweis(`Kapitel ${kap.id}: steht hinter einem eA-Kapitel`);
     }
     for (const l of alleKursSchritte(k)) {
+      if (istSpiel(l)) continue;
       const n = istErklaer(l) ? woerter(l.bloecke.map((b) => (b.typ === "text" ? b.text : "")).join(" ")) : woerter(l.aufgabe);
       if (istErklaer(l) && n > 220) hinweis(`Erklär-Level ${l.id}: ${n} Wörter Fließtext (höchstens etwa 180)`);
       if (!istErklaer(l) && n > 80) hinweis(`Level ${l.id}: Aufgabentext mit ${n} Wörtern (höchstens etwa 60)`);

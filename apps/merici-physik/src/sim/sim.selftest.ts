@@ -21,6 +21,7 @@ import { runSchwingAbleseSelftest } from "./schwingkreis/schwingkreis.ablese.sel
 import { runRcAbleseSelftest } from "./rc/rc.ablese.selftest";
 import { runKondensatorAbleseSelftest } from "./kondensator/kondensator.ablese.selftest";
 import { runInduktionAbleseSelftest } from "./induktion/induktion.ablese.selftest";
+import { runEnergiemaschineSelftest } from "./energiemaschine/energiemaschine.selftest";
 
 type Fail = (where: string, message: string) => void;
 const rel = (a: number, b: number) => Math.abs(a - b) / Math.abs(b);
@@ -50,6 +51,7 @@ export function runSimSelftest(fail: Fail) {
   runRcAbleseSelftest(fail);
   runKondensatorAbleseSelftest(fail);
   runInduktionAbleseSelftest(fail);
+  runEnergiemaschineSelftest(fail);
 }
 
 function konstanten(fail: Fail, w: string) {

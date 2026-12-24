@@ -5,7 +5,7 @@
 //   • Hat sie nichts davon, steht der Kurs mit „Kommt bald“ in der Liste.
 // Daten ohne Grafik: Das Register zieht weder three.js noch React nach, es läuft auch im Selbsttest (Node).
 import { bookGradeOf } from "@schule/kern/src/shared/grades";
-import { istErklaer, type KursDef, type KursKapitel, type KursLevel, type KursSchritt } from "./kern/kurs";
+import { istVersuch, type KursDef, type KursKapitel, type KursLevel, type KursSchritt } from "./kern/kurs";
 import * as fadenstrahl from "./fadenstrahl/kurs";
 import * as ablenkroehre from "./ablenkroehre/kurs";
 import * as wienfilter from "./wienfilter/kurs";
@@ -43,18 +43,20 @@ import * as fall from "./fall/kurs";
 
 import * as akustik from "./akustik/kurs";
 
+import * as energiemaschine from "./energiemaschine/kurs";
+
 export interface KursEintrag {
   /** Adresse: #/kurs/<id> */
   id: string;
-  /** Simulation (Schlüssel in registry.ts SIMS), auf der alle Level des Kurses laufen */
-  sim: string;
+  /** Simulation (Schlüssel in registry.ts SIMS), auf der alle Level des Kurses laufen; null: Kurs aus Spiel-Leveln (ohne freies Experimentieren) */
+  sim: string | null;
   titel: string;
   beschreibung: string;
   kapitel: KursKapitel[];
   /** Leitfrage des Kurses und ihre Antwort (aus KursDef) */
   leitfrage?: string;
   antwort?: string;
-  /** Jahrgang (11, 12 oder 13); 12 und 13 bilden im Aufgaben-Katalog ein Buch („Klasse 12/13“, bookGradeOf) */
+  /** Jahrgang (7, 11, 12 oder 13); 12 und 13 bilden im Aufgaben-Katalog ein Buch („Klasse 12/13“, bookGradeOf) */
   jahrgang: number;
   /** Themengebiet: Zwischenüberschrift in den Kurslisten; Kurse eines Gebiets stehen im Register hintereinander */
   gebiet: string;
@@ -67,7 +69,7 @@ export interface KursEintrag {
 const istLevelListe = (v: unknown): v is KursLevel[] => Array.isArray(v) && v.length > 0 && v.every((l) => l && typeof l === "object" && "musterloesung" in l && "ziel" in l);
 
 /** Eintrag aus dem Modul <sim>/kurs.ts */
-function kurs(id: string, sim: string, titel: string, modul: object, ordnung: { jahrgang: number; gebiet: string; thema?: string }): KursEintrag {
+function kurs(id: string, sim: string | null, titel: string, modul: object, ordnung: { jahrgang: number; gebiet: string; thema?: string }): KursEintrag {
   const m = modul as Record<string, unknown>;
   const def = m.KURS as KursDef | undefined;
   if (def && Array.isArray(def.kapitel)) return { id, sim, titel, beschreibung: def.beschreibung ?? "", kapitel: def.kapitel, ...(def.leitfrage ? { leitfrage: def.leitfrage } : {}), ...(def.antwort ? { antwort: def.antwort } : {}), ...ordnung, platzhalter: false };
@@ -77,10 +79,12 @@ function kurs(id: string, sim: string, titel: string, modul: object, ordnung: { 
 }
 
 // Reihenfolge = Reihenfolge im Unterricht und in den Kurslisten: nach Jahrgang, darin nach Themengebiet. Ids bleiben (Fortschritt, Freigaben).
-const BEWEGUNG = "Bewegung und Kraft", SCHALL = "Schall", EFELD = "Elektrisches Feld", MAGNET = "Magnetfeld und Induktion";
+const ENERGIE = "Energie", BEWEGUNG = "Bewegung und Kraft", SCHALL = "Schall", EFELD = "Elektrisches Feld", MAGNET = "Magnetfeld und Induktion";
 const SCHWINGUNG = "Schwingungen", WELLE = "Wellen", QUANTEN = "Quantenobjekte", ATOM = "Atom und Kern";
 
 export const KURSE: KursEintrag[] = [
+  kurs("energieketten", null, "Energiemaschine: Ketten bauen", { KURS: energiemaschine.KURS_KETTEN }, { jahrgang: 7, gebiet: ENERGIE, thema: "phy7-energie" }),
+  kurs("energieumgebung", null, "Energiemaschine: mit Umgebung", { KURS: energiemaschine.KURS_UMGEBUNG }, { jahrgang: 7, gebiet: ENERGIE, thema: "phy7-energie" }),
   kurs("fahrbahn", "fahrbahn", "Fahrbahn: Bewegungen", fahrbahn, { jahrgang: 11, gebiet: BEWEGUNG, thema: "phy11-1" }),
   kurs("fahrbahnkraft", "fahrbahn", "Fahrbahn: Kraft und Energie", { KURS: fahrbahn.KURS_KRAFT }, { jahrgang: 11, gebiet: BEWEGUNG, thema: "phy11-2" }),
   kurs("fall", "fall", "Fall und Wurf", fall, { jahrgang: 11, gebiet: BEWEGUNG, thema: "phy11-1" }),
@@ -119,7 +123,7 @@ export const kurseDesJahrgangs = (buchJahrgang: number | null): KursEintrag[] =>
 export const kurseZumKapitel = (kapitelId: string): KursEintrag[] => KURSE.filter((k) => k.thema === kapitelId);
 
 export const kursEintrag = (id: string): KursEintrag | null => KURSE.find((k) => k.id === id) ?? null;
-/** Alle Simulations-Level eines Kurses (ohne Erklär-Level) */
-export const alleKursLevel = (k: KursEintrag): KursLevel[] => k.kapitel.flatMap((c) => c.level).filter((l): l is KursLevel => !istErklaer(l));
-/** Alle Schritte eines Kurses in Reihenfolge: Simulations-Level und Erklär-Level */
+/** Alle Simulations-Level eines Kurses (ohne Erklär- und Spiel-Level) */
+export const alleKursLevel = (k: KursEintrag): KursLevel[] => k.kapitel.flatMap((c) => c.level).filter(istVersuch);
+/** Alle Schritte eines Kurses in Reihenfolge: Simulations-, Erklär- und Spiel-Level */
 export const alleKursSchritte = (k: KursEintrag): KursSchritt[] => k.kapitel.flatMap((c) => c.level);

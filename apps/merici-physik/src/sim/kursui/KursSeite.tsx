@@ -4,7 +4,7 @@ import { ArrowRight, BookOpen, Check, FlaskConical, History, Lock, Ruler } from 
 import { Loading } from "@schule/kern/src/ui/common";
 import { leaveToPlan } from "@schule/kern/src/ui/returnTo";
 import { RichText } from "../../ui/content/richText";
-import { istErklaer, pflichtLevel } from "../kern/kurs";
+import { istErklaer, istSpiel, istVersuch, pflichtLevel } from "../kern/kurs";
 import { kursEintrag, kurseDesJahrgangs, type KursEintrag } from "../kurse";
 import { useKursJahrgang } from "../../ui/jahrgang";
 import { kapitelFortschritt, naechstesOffenes } from "./fortschritt";
@@ -21,6 +21,7 @@ export const levelNummern = (kurs: KursEintrag): Map<string, number> => new Map(
 
 const LevelAnsicht = lazy(() => import("./LevelAnsicht").then((m) => ({ default: m.LevelAnsicht })));
 const ErklaerAnsicht = lazy(() => import("./ErklaerAnsicht").then((m) => ({ default: m.ErklaerAnsicht })));
+const SpielAnsicht = lazy(() => import("./SpielAnsicht").then((m) => ({ default: m.SpielAnsicht })));
 const KursLabor = lazy(() => import("./KursLabor").then((m) => ({ default: m.KursLabor })));
 const Wiederholen = lazy(() => import("./Wiederholen").then((m) => ({ default: m.Wiederholen })));
 
@@ -74,7 +75,7 @@ export function KursSeite({ kurs, level, grades = null, lehrkraft = false }: { k
     );
   }
   if (!level) return <Uebersicht kurs={eintrag} zugang={zugang} lehrkraft={lehrkraft} />;
-  if (level === "labor") {
+  if (level === "labor" && eintrag.sim) {
     if (!laborOffen(zugang, eintrag.id) && !lehrkraft) {
       return (
         <main className="page narrow">
@@ -110,6 +111,8 @@ export function KursSeite({ kurs, level, grades = null, lehrkraft = false }: { k
   // „Nächstes Level“ nur unter den Leveln, die jetzt offen sind
   const fuerLevel: KursEintrag = { ...eintrag, kapitel: offeneKapitel(zugang, eintrag) };
   if (istErklaer(lev)) return <Suspense fallback={<Loading />}><ErklaerAnsicht key={lev.id} kurs={fuerLevel} kapitel={kapitel} level={lev} nummer={levelNummern(eintrag).get(lev.id)} vorschau={lehrkraft} /></Suspense>;
+  // ohne key: Beim nächsten Level bleibt das Spiel geladen und tauscht nur seinen Inhalt
+  if (istSpiel(lev)) return <Suspense fallback={<Loading />}><SpielAnsicht kurs={fuerLevel} level={lev} nummer={levelNummern(eintrag).get(lev.id) ?? 1} /></Suspense>;
   return <Suspense fallback={<Loading />}><LevelAnsicht key={lev.id} kurs={fuerLevel} kapitel={kapitel} level={lev} nummer={levelNummern(eintrag).get(lev.id)} vorschau={lehrkraft} /></Suspense>;
 }
 
@@ -193,9 +196,9 @@ function Uebersicht({ kurs, zugang, lehrkraft }: { kurs: KursEintrag; zugang: Ku
   const gesamt = alleLevel.length;
   const geschafftGesamt = alleLevel.filter((l) => stand[l.id]?.geschafft).length;
   const messen = ersterMessauftrag(offeneKapitel(zugang, kurs));
-  const wiederholen = kurs.kapitel.some((k) => k.fazit) || wiederholFragen(kapitelListe).length > 0;
+  const wiederholen = (kurs.sim !== null && kurs.kapitel.some((k) => k.fazit)) || wiederholFragen(kapitelListe).length > 0;
   const beantwortet = kursGeschafft(kurs.kapitel, stand);
-  const frei = laborOffen(zugang, kurs.id) || lehrkraft;
+  const frei = kurs.sim !== null && (laborOffen(zugang, kurs.id) || lehrkraft);
   return (
     <main className="page kurs-seite">
       <nav className="breadcrumb" aria-label="Pfad"><KurseLink lehrkraft={lehrkraft} /><span className="crumb-sep" aria-hidden="true">›</span><span aria-current="page">{kurs.titel}</span></nav>
@@ -219,7 +222,7 @@ function Uebersicht({ kurs, zugang, lehrkraft }: { kurs: KursEintrag; zugang: Ku
             {messen && <a className="button secondary" href={`#/kurs/${kurs.id}/${messen}`}><Ruler size={18} aria-hidden="true" /> Selbst messen</a>}
             {wiederholen && <a className={"button " + (weiter ? "secondary" : "primary")} href={`#/kurs/${kurs.id}/wiederholen`}><History size={18} aria-hidden="true" /> Wiederholen</a>}
             {frei && <a className="button ghost" href={`#/kurs/${kurs.id}/labor`}><FlaskConical size={18} aria-hidden="true" /> Frei experimentieren</a>}
-            {lehrkraft && <span className="kurs-aktionen-hinweis">Freies Experimentieren für Kinder: erst nach Freischaltung</span>}
+            {lehrkraft && kurs.sim !== null && <span className="kurs-aktionen-hinweis">Freies Experimentieren für Kinder: erst nach Freischaltung</span>}
           </div>
         )}
         {!weiter && kapitelListe.length > 0 && <p className="kurs-schon"><Check size={18} aria-hidden="true" /> {alleLevel.every((l) => stand[l.id]?.geschafft) ? "Du hast den ganzen Kurs geschafft." : "Mach weiter, sobald die nächsten Level offen sind."}</p>}
@@ -259,7 +262,7 @@ function Uebersicht({ kurs, zugang, lehrkraft }: { kurs: KursEintrag; zugang: Ku
                     <a className={"kurs-level-kachel" + (istErklaer(l) ? " erklaeren" : "") + (s?.geschafft ? " fertig" : "") + (naechstes ? " naechstes" : "")} href={`#/kurs/${kurs.id}/${l.id}`}>
                       <span className="kurs-level-nr" aria-hidden="true">{s?.geschafft ? <Check size={20} /> : nummern.get(l.id) ?? i + 1}</span>
                       <span className="kurs-level-text">
-                        <span className="kurs-level-titel">{l.titel}{l.zusatz && <span className="kurs-freiwillig">freiwillig</span>}{s?.geschafft && <span className="visually-hidden"> (geschafft)</span>}{istErklaer(l) && <><BookOpen size={16} aria-hidden="true" className="kurs-art-icon" /><span className="visually-hidden"> (Erklär-Level)</span></>}{!istErklaer(l) && l.messauftrag && <><Ruler size={16} aria-hidden="true" className="kurs-art-icon" /><span className="visually-hidden"> (Messauftrag)</span></>}</span>
+                        <span className="kurs-level-titel">{l.titel}{l.zusatz && <span className="kurs-freiwillig">freiwillig</span>}{s?.geschafft && <span className="visually-hidden"> (geschafft)</span>}{istErklaer(l) && <><BookOpen size={16} aria-hidden="true" className="kurs-art-icon" /><span className="visually-hidden"> (Erklär-Level)</span></>}{istVersuch(l) && l.messauftrag && <><Ruler size={16} aria-hidden="true" className="kurs-art-icon" /><span className="visually-hidden"> (Messauftrag)</span></>}</span>
                       </span>
                       {naechstes && <span className="kurs-weiter" aria-hidden="true">Weiter <ArrowRight size={16} /></span>}
                     </a>

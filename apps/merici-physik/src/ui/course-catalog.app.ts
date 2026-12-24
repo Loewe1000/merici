@@ -1,6 +1,6 @@
 // Weiche des Kurs-Pakets (packages/kurse/src/ui/teacher-course): Katalog der Lehrkraft-Seite und Blockansicht.
 // Physik: die Simulations-Kurse aus src/sim/kurse.ts (dieselbe Quelle wie der Server-Katalog, server/course-catalog.app.ts).
-// Gruppe = Jahrgang des Kurses (11, 12, 13), darin Zwischenüberschrift je Themengebiet (bereich); Reihenfolge wie im Register.
+// Gruppe = Jahrgang des Kurses (7, 11, 12, 13), darin Zwischenüberschrift je Themengebiet (bereich); Reihenfolge wie im Register.
 // Thema = Name des Kapitels im Aufgaben-Katalog.
 // Kurs = Welt; Beschreibung und Lernziele fehlen mit Absicht (sie sind für Kinder geschrieben, mit Formeln). Bild: Aufnahme der Simulation (public/kurse, scripts/kurs-vorschaubilder.sh); alle Level spielbar (Zusatz-Level zählen nicht als Pflicht), keine Programme.
 import type { ComponentType } from "react";

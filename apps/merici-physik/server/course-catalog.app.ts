@@ -5,12 +5,12 @@
 // Läuft auf dem Server: src/sim/kurse.ts enthält nur Daten (kein three.js, kein React).
 import type { CourseCatalog, CourseChapter, CourseLevel } from "@schule/kurse/server/course-catalog.ts";
 import { KURSE, alleKursSchritte } from "../src/sim/kurse.ts";
-import { istErklaer, pflichtLevel } from "../src/sim/kern/kurs.ts";
+import { istErklaer, istSpiel, istVersuch, pflichtLevel } from "../src/sim/kern/kurs.ts";
 import { physik7 } from "../src/content/catalog-physik7.ts";
 import { physik11 } from "../src/content/catalog-physik11.ts";
 import { physik12 } from "../src/content/catalog-physik12.ts";
 
-type SimLevel = CourseLevel & { concept: string; chapterId: string; universe: string; version: number; tips: readonly unknown[]; sim: string; pflicht: boolean };
+type SimLevel = CourseLevel & { concept: string; chapterId: string; universe: string; version: number; tips: readonly unknown[]; sim: string | null; pflicht: boolean };
 type SimChapter = CourseChapter & { universe: string };
 
 const levels: SimLevel[] = [];
@@ -29,7 +29,7 @@ for (const kurs of KURSE) {
       seenLevels.add(level.id);
       const erklaer = istErklaer(level);
       // Erklär-Level: Lese-Seite mit Abschlussfrage; für den Server zählt die erste Frage als Verständnisfrage, Tipps gibt es nicht
-      const frage = erklaer ? level.fragen[0] : level.verstaendnis;
+      const frage = istSpiel(level) ? undefined : erklaer ? level.fragen[0] : level.verstaendnis;
       levels.push({
         id: level.id,
         title: level.titel,
@@ -39,7 +39,7 @@ for (const kurs of KURSE) {
         sim: kurs.sim,
         pflicht: pflicht.has(level),
         concept: level.lernziel ?? "",
-        tips: erklaer ? [] : level.tipps,
+        tips: istVersuch(level) ? level.tipps : [],
         ...(erklaer ? { kind: "erklaeren" as const } : {}),
         ...(frage ? {
           check: {
@@ -64,8 +64,8 @@ export const catalog: CourseCatalog<SimLevel, SimChapter> = {
   levels,
   chapters,
   hiddenCourses: new Set<string>(),
-  // freies Experimentieren (Labor) gibt es in allen Kursen; die Lehrkraft schaltet es je Klasse frei
-  labCourses: new Set(KURSE.map((kurs) => kurs.id)),
+  // freies Experimentieren (Labor) gibt es in allen Kursen mit Simulation; die Lehrkraft schaltet es je Klasse frei
+  labCourses: new Set(KURSE.filter((kurs) => kurs.sim !== null).map((kurs) => kurs.id)),
   courseOfChapter: (chapter) => chapter.universe,
   worldOfChapter: (chapter) => chapter.universe,
   worldTitle: (worldId) => TITLE_OF_COURSE.get(worldId) ?? worldId,

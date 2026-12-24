@@ -24,11 +24,12 @@ const book = { grade: 5, chapters: [{ number: "1", title: "Zahlen", sections: [{
 const catalog = buildCatalog(book, () => ({ levels: [1, 2, 3] as Level[] }));
 const SECRET = "geheimes-sitzungsgeheimnis";
 
-const kurs = KURSE[0]!;
+const mitSim = KURSE.filter((k) => k.sim !== null);
+const kurs = mitSim[0]!;
 const kapitel = kurs.kapitel[0]!;
 const L1 = kapitel.level[0]!.id;
 const L2 = kapitel.level[1]!.id;
-const andererKurs = KURSE[1]!;
+const andererKurs = mitSim[1]!;
 const FREMD = andererKurs.kapitel[0]!.level[0]!.id;
 
 function sessionFor(db: Db, userId: string): string {
@@ -319,7 +320,7 @@ test("Freies Experimentieren: Lehrkraft schaltet je Kurs für die Klasse frei, K
   const w = world();
   const url = `/api/classes/${w.k5a}/course/labs`;
   const start = await w.json<{ labCourses: string[]; labs: string[] }>("t", "GET", `/api/classes/${w.k5a}/course/releases`);
-  assert.deepEqual(start.labCourses.sort(), KURSE.map((k) => k.id).sort());
+  assert.deepEqual(start.labCourses.sort(), mitSim.map((k) => k.id).sort()); // Spiel-Kurse haben kein freies Experimentieren
   assert.deepEqual(start.labs, []);
   // Lehrkraft und Demo: alle Labor-Kurse offen; Voreinstellung „offen“ ebenso
   assert.deepEqual((await w.json<Standing>("t", "GET", "/api/simkurs/progress")).access.openLabCourseIds.sort(), start.labCourses.sort());
