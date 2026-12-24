@@ -3,7 +3,7 @@
 // Rechnung und Bewegung kommen aus physik.ts und lauf.ts, hier wird nur gezeichnet. Maße in Zeichenpunkten, eingepasst in die freie Fläche der Bühne.
 import { schilderAn } from "../ui/schilder";
 import type { SzeneHandle, SzenenBauer } from "../ui/szenentyp";
-import { bruecke, type Ziel } from "./bruecke";
+import { ZIELE, bruecke, type Ziel } from "./bruecke";
 import { ortVon, streu } from "./gas";
 import { STRECKEN, bauteilAb, baueLauf } from "./lauf";
 import { DRAHT, GAS, HOEHE, K, LAMPE, LEER, PLAETZE, REAL, WIDERSTAND, helligkeit, normalisiere, teilAuf, type Knoten, type PlatzNr, type StromZustand } from "./physik";
@@ -26,7 +26,7 @@ const palette = (dunkel: boolean) => {
   const papier: RGB = dunkel ? [18, 24, 33] : [245, 247, 250];
   return {
     INK: dunkel ? "#e8edf4" : "#1c2430", GRAU: dunkel ? "#a9b4c2" : "#5b6675", PAPIER: css(papier), PLUS: dunkel ? "#ff8f84" : "#b3261e", MINUS: dunkel ? "#8db4ff" : "#1d4ed8",
-    GITTER: dunkel ? "#2e3947" : "#ccd4de", GITTER_RAND: dunkel ? "#55637a" : "#a4aebb", ANGEBOT: dunkel ? "#7ea6ff" : "#2563eb",
+    GITTER: dunkel ? "#2e3947" : "#ccd4de", GITTER_RAND: dunkel ? "#55637a" : "#a4aebb",
     TON: Array.from({ length: 65 }, (_, i) => {
       const c = druckFarbe(i / 64);
       return dunkel ? { voll: css(mix(c, WEISS, 0.5)), hell: css(mix(c, papier, 0.58)), rand: css(mix(c, WEISS, 0.2)) } : { voll: css(c), hell: css(mix(c, WEISS, 0.68)), rand: css(mix(c, DUNKEL, 0.25)) };
@@ -46,7 +46,7 @@ const ECKEN: readonly (readonly [Knoten, number, number])[] = [["P", X.bat, OBEN
 
 export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   let z: StromZustand = normalisiere(opts.zustand);
-  let { INK, GRAU, PAPIER, PLUS, MINUS, GITTER, GITTER_RAND, ANGEBOT, TON } = palette(istDunkel());
+  let { INK, GRAU, PAPIER, PLUS, MINUS, GITTER, GITTER_RAND, TON } = palette(istDunkel());
   const ton = (p: number) => TON[Math.round(Math.min(1, Math.max(0, p)) * 64)]!;
   const schrift = getComputedStyle(host).fontFamily;
   const lauf = baueLauf(z);
@@ -55,8 +55,16 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const canvas = document.createElement("canvas");
   canvas.className = "sim-canvas sk-flach";
   canvas.setAttribute("role", "img");
-  canvas.setAttribute("aria-label", "Stromkreis als flache Zeichnung. Bauteile setzt du mit der Leiste unten oder mit den Einstellungen ein.");
+  canvas.setAttribute("aria-label", "Stromkreis als flache Zeichnung. Bauteile setzt du mit den Tasten auf den Plätzen ein.");
   host.appendChild(canvas);
+  // Tasten über den Plätzen und dem Schalter: für Finger, Maus, Tastatur und Bildschirmleser
+  const tasten = new Map<Ziel, HTMLButtonElement>();
+  for (const ziel of ZIELE) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "sk-ziel"; b.disabled = true;
+    b.addEventListener("click", () => bruecke.onTippen?.(ziel, b));
+    host.appendChild(b); tasten.set(ziel, b);
+  }
   const g = canvas.getContext("2d")!;
   const ruhig = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -65,7 +73,6 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   let hebelW = z.schalter ? 0 : 1;
   const hell: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
   let mass = 1, dx0 = 0, dy0 = 0, neu = true;
-  let gehoben: Ziel | null = null, bieteAn = false;
 
   // ---- Lage
   const yStufe = (p: number) => H0 + (H1 - H0) * p;
@@ -128,16 +135,25 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   };
   const weich = (h: number) => (h <= 0 ? 0 : 0.25 + 0.75 * h);
 
-  // ---- Felder der Plätze: leere Plätze gestrichelt, beim Bauen hervorgehoben
+  // ---- Felder der leeren Plätze: gestrichelt
   const felder = () => {
     for (const p of PLAETZE) {
-      const k = kVon(p), [x, y] = mitte(k), t = teilAuf(z, p), an = gehoben === p;
-      if (t !== LEER && !an && !bieteAn) continue;
-      gedreht(x, y, steht(k), () => {
-        g.setLineDash(an ? [] : [6, 5]);
-        kasten(0, 0, 74, 48, 10, an ? "rgba(255,210,63,.55)" : bieteAn ? "rgba(37,99,235,.10)" : null, an ? "#b07a00" : bieteAn ? ANGEBOT : GITTER_RAND, an || bieteAn ? 3 : 2);
-        g.setLineDash([]);
-      });
+      const k = kVon(p), [x, y] = mitte(k);
+      // ein freier Platz trägt schon den Rahmen seiner Taste
+      if (teilAuf(z, p) !== LEER || !tasten.get(p)!.disabled) continue;
+      gedreht(x, y, steht(k), () => { g.setLineDash([6, 5]); kasten(0, 0, 74, 48, 10, null, GITTER_RAND, 2); g.setLineDash([]); });
+    }
+  };
+  /** Tasten über ihre Bauteile legen */
+  const legeTasten = () => {
+    for (const [ziel, b] of tasten) {
+      const k = ziel === "schalter" ? 1 : kVon(ziel), [x, y] = mitte(k), s = steht(k), lang = Math.max(48, 84 * mass), kurz = Math.max(44, 58 * mass);
+      const w = (s ? kurz : lang) + (ziel === "schalter" && !s ? 36 * mass : 0), h = s ? lang : kurz;
+      const lage = `translate(${(dx0 + x * mass - w / 2).toFixed(1)}px,${(dy0 + y * mass - h / 2).toFixed(1)}px)`;
+      if (b.style.transform !== lage) b.style.transform = lage;
+      const mw = `${w.toFixed(1)}px`, mh = `${h.toFixed(1)}px`;
+      if (b.style.width !== mw) b.style.width = mw;
+      if (b.style.height !== mh) b.style.height = mh;
     }
   };
 
@@ -305,6 +321,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     g.fillStyle = PAPIER; g.fillRect(0, 0, canvas.width, canvas.height);
     g.setTransform(pr * mass, 0, 0, pr * mass, pr * dx0, pr * dy0);
     legeWege();
+    legeTasten();
     const real = z.modell === REAL;
     if (!real) STRECKEN.forEach((_, k) => lauf.zaehle(k, (q) => dehnung(k, q) * JE_PUNKT));
     if (stufig > 0.01) stufenGitter();
@@ -314,30 +331,27 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     if (schilderAn()) schilder();
   };
 
-  // ---- Größe: oben liegt die Kopfzeile, unten die Bauleiste über der Zeichenfläche
+  // ---- Größe: oben liegt die Kopfzeile, unten etwas Luft
   const groesse = () => {
     const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight), pr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(w * pr); canvas.height = Math.round(h * pr);
-    const oben = 64, unten = w < 700 && h > 330 ? 128 : 74, frei = Math.max(120, h - oben - unten);
+    const oben = 24, unten = 24, frei = Math.max(120, h - oben - unten);
     mass = Math.min((w - 16) / BILD.b, frei / BILD.h);
     dx0 = (w - BILD.b * mass) / 2 - BILD.x * mass; dy0 = oben + (frei - BILD.h * mass) / 2 - BILD.y * mass;
     neu = true; zeichne();
   };
 
   // ---- Bedienung
-  const treffer = (x: number, y: number): Ziel | null => {
-    const r = canvas.getBoundingClientRect(), px = (x - r.left - dx0) / mass, py = (y - r.top - dy0) / mass;
-    let best: Ziel | null = null, d = Math.max(56, 30 / mass);
-    for (const t of [...PLAETZE, "schalter"] as Ziel[]) { const [mx, my] = mitte(t === "schalter" ? 1 : kVon(t)), ab = Math.hypot(mx - px, my - py); if (ab < d) { d = ab; best = t; } }
-    return best;
+  const beschrifte: NonNullable<typeof bruecke.tasten> = (frei, name, offen) => {
+    for (const [ziel, b] of tasten) {
+      b.disabled = !frei(ziel);
+      b.setAttribute("aria-label", name(ziel));
+      if (ziel === "schalter") b.setAttribute("aria-pressed", String(z.schalter));
+      else { b.setAttribute("aria-haspopup", "dialog"); b.setAttribute("aria-expanded", String(offen === ziel)); }
+    }
+    neu = true;
   };
-  const hebe = (ziel: Ziel | null, alle: boolean) => { gehoben = ziel; bieteAn = alle; neu = true; };
-  bruecke.treffer = treffer; bruecke.hebe = hebe;
-  let start: { x: number; y: number } | null = null;
-  const ab = (e: PointerEvent) => { start = { x: e.clientX, y: e.clientY }; };
-  const auf = (e: PointerEvent) => { if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 12) { const t = treffer(e.clientX, e.clientY); if (t) bruecke.onTippen?.(t); } start = null; };
-  const zeiger = (e: PointerEvent) => { canvas.style.cursor = treffer(e.clientX, e.clientY) ? "pointer" : "default"; };
-  canvas.addEventListener("pointerdown", ab); canvas.addEventListener("pointerup", auf); canvas.addEventListener("pointermove", zeiger);
+  bruecke.tasten = beschrifte;
 
   let raf = 0, letzte = 0, schilderVorher = schilderAn();
   const bild = (jetzt: number) => {
@@ -355,7 +369,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     if (rest || neu || z.modell === GAS || z.modell === HOEHE) { neu = false; zeichne(); }
   };
   // Heller und dunkler Modus der App
-  const faerbe = () => { ({ INK, GRAU, PAPIER, PLUS, MINUS, GITTER, GITTER_RAND, ANGEBOT, TON } = palette(istDunkel())); neu = true; };
+  const faerbe = () => { ({ INK, GRAU, PAPIER, PLUS, MINUS, GITTER, GITTER_RAND, TON } = palette(istDunkel())); neu = true; };
   const system = window.matchMedia?.("(prefers-color-scheme: dark)"), wurzel = new MutationObserver(faerbe);
   system?.addEventListener("change", faerbe);
   wurzel.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -370,8 +384,8 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     setAnsicht() { /* fester Blick */ },
     zuruecksetzen() { /* fester Blick */ },
     dispose() {
-      cancelAnimationFrame(raf); beobachter.disconnect(); wurzel.disconnect(); system?.removeEventListener("change", faerbe); canvas.remove(); host.removeAttribute("data-flach");
-      if (bruecke.treffer === treffer) { bruecke.treffer = null; bruecke.hebe = null; }
+      cancelAnimationFrame(raf); beobachter.disconnect(); wurzel.disconnect(); system?.removeEventListener("change", faerbe); canvas.remove(); tasten.forEach((b) => b.remove()); host.removeAttribute("data-flach");
+      if (bruecke.tasten === beschrifte) bruecke.tasten = null;
     },
   };
 };

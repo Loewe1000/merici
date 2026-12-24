@@ -46,7 +46,7 @@ export const STROMKREIS_LEVEL: KursLevel[] = [
       },
     },
     tipps: [
-      "Tippe unten auf „Lampe“ und dann auf Platz 4. Achte dabei auf die Lampe auf Platz 2.",
+      "Tippe im Bild auf Platz 4 und wähle „Lampe“. Achte dabei auf die Lampe auf Platz 2.",
       "Schalte auf „Elektronengas“ um. Vergleiche die Farbe vor und hinter jeder Lampe.",
       "Nimm die zweite Lampe heraus und setze sie wieder ein. Achte darauf, wie schnell die Elektronen in der Leitung an der Batterie laufen.",
     ],

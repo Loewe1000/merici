@@ -30,7 +30,7 @@ html.kr-offen, html.kr-offen body { overflow: hidden; overscroll-behavior: none;
 
 /* Leiste unter dem Bild: links der Name, rechts die Bedienung, alles an derselben Kante */
 .kr-leiste { grid-area: leiste; min-width: 0; background: var(--surface-2); border-top: 1px solid var(--line); padding: 8px 16px; display: flex; flex-direction: column; gap: 4px; max-height: 46vh; overflow-y: auto; }
-.kr-leiste:not(:has(.rg-zeile, .sim-slot-steuerung > *, .sim-slot-werte > *)) { display: none; }
+.kr-leiste:not(:has(.rg-zeile, .kr-hinweis, .sim-slot-steuerung > *, .sim-slot-werte > *)) { display: none; }
 .sim-labor[data-vorhersage] .kr-leiste:not(:has(.rg-zeile, .sim-slot-werte > *, .sim-slot-steuerung > :not(.zeit-steuerung))) { display: none; }
 .kr-leiste > * { width: 100%; max-width: 680px; margin-inline: auto; }
 
@@ -97,6 +97,7 @@ html.kr-offen, html.kr-offen body { overflow: hidden; overscroll-behavior: none;
 .sim-labor .kr-leiste .rg-option { min-height: 44px; border-radius: 22px; }
 .sim-labor .kr-leiste .rg-schalter { justify-self: start; }
 .kr-zeile-name { font-weight: 600; }
+.kr-hinweis { margin: 0; padding: 8px 16px; text-align: center; }
 .sim-labor[data-vorhersage] .kr-zeile:has(> .sim-slot-steuerung > .zeit-steuerung:only-child), .kr-zeile:has(> .sim-slot-steuerung:empty), .kr-zeile:has(> .sim-slot-werte:empty) { display: none; }
 .kr-zeile .sim-slot-steuerung { justify-content: flex-start; pointer-events: auto; }
 .sim-labor .kr-zeile .sim-slot-steuerung .zeit-steuerung { margin: 0; padding: 0; gap: 6px; flex-wrap: wrap; background: transparent; border: 0; }

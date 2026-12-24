@@ -497,7 +497,8 @@ function SimPlayerInnen(props: SimPlayerProps) {
     const mitBuehne = alsKarte && !(bild === schritt?.bild && schritt.dazu) && flach?.id === bild && bilder.some((b) => b.id.startsWith("buehne"));
     const kannDazu = l.frei || vorab ? [] : karten.filter((k) => !props.anzeigen?.includes(k.id) && k.id !== schritt?.bild);
     const da = def.regler.filter((r) => reglerDa(r, z) && r.id !== def.bildRegler?.id);
-    const frei = da.filter((r) => !gesperrt.includes(r.id));
+    const frei = da.filter((r) => !gesperrt.includes(r.id) && !r.imBild);
+    const imBild = !vorab && !!def.hinweisImBild && da.some((r) => r.imBild && !gesperrt.includes(r.id) && (l.frei || !schritt?.regler || schritt.regler.includes(r.id)));
     const imSchritt = l.frei ? [] : frei.filter((r) => (schritt?.regler ? schritt.regler.includes(r.id) : (r.gruppe ?? "haupt") === "haupt" || (r.gruppe === "fehler" && !!props.fehlerquellen)));
     const weitere = l.frei || vorab ? [] : frei.filter((r) => (r.gruppe === "zusatz" || (!!schritt?.genannt && (r.gruppe ?? "haupt") === "haupt" && !schritt.genannt.includes(r.id))) && !imSchritt.includes(r));
     const fest = da.filter((r) => gesperrt.includes(r.id) && (r.gruppe ?? "haupt") === "haupt" && !r.zahlVerbergen?.(z));
@@ -544,13 +545,14 @@ function SimPlayerInnen(props: SimPlayerProps) {
             {bild === "auswertung" && <div className="kr-diagramm">{tabelleEl("auswertung")}</div>}
           </>}
           leiste={<>
+            {imBild && <p className="kr-hinweis"><RichText text={def.hinweisImBild!} /></p>}
             <div className="kr-zeile"><span className="kr-zeile-name">Messgeräte</span><div className="sim-slot-werte" ref={setSlotWerte} /></div>
             <div className="kr-zeile"><span className="kr-zeile-name">Ablauf</span><div className="sim-slot-steuerung" ref={setSlotSteuerung} /></div>
             {!vorab && imSchritt.length > 0 && <ReglerLeiste nur regler={imSchritt} zustand={z} gesperrt={gesperrt} fehlerquellen onAendern={aendern} />}
           </>}
           schritte={l.schritte} schrittNr={schrittNr} onSchritt={l.onSchritt}
           inhalt={l.frei
-            ? <><ReglerLeiste regler={def.regler.filter((r) => r.id !== def.bildRegler?.id)} zustand={z} gesperrt={gesperrt} fehlerquellen={props.fehlerquellen ?? false} onAendern={aendern} />{api.tabelle}{l.inhalt?.(api)}</>
+            ? <><ReglerLeiste regler={def.regler.filter((r) => r.id !== def.bildRegler?.id && !r.imBild)} zustand={z} gesperrt={gesperrt} fehlerquellen={props.fehlerquellen ?? false} onAendern={aendern} />{api.tabelle}{l.inhalt?.(api)}</>
             : l.inhalt?.(api)}
           meldung={l.meldung ?? (meldung ? <p><RichText text={meldung} /></p> : null)}
           fuss={l.fuss?.(api)}

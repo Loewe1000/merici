@@ -1,5 +1,5 @@
-// Beschreibung des Stromkreis-Labors für den Baukasten: Schalter, vier Plätze, Ansicht, Werte. Gebaut wird auf der Bühne (panel.tsx, szene.ts);
-// die Regler hier sind derselbe Zustand für Tastatur und Bildschirmleser.
+// Beschreibung des Stromkreis-Labors für den Baukasten: Schalter, vier Plätze, Ansicht, Werte. Gebaut wird im Bild (panel.tsx, szene.ts),
+// auch mit Tastatur und Bildschirmleser. Schalter und Plätze stehen deshalb nicht noch einmal als Regler daneben (imBild).
 import type { ReglerDef, SimDef } from "../kern/typen";
 import { GAS, HOEHE, K, PLAETZE, REAL, START, helligkeit, kennzahlen, lampen, loese, modellErlaubt, normalisiere, type StromZustand } from "./physik";
 
@@ -7,10 +7,10 @@ export const MODELLE = [{ wert: REAL, name: "Wirklichkeit" }, { wert: GAS, name:
 const TEILE = [{ wert: 0, name: "leer" }, { wert: 1, name: "Draht" }, { wert: 2, name: "Lampe" }, { wert: 3, name: "Widerstand" }];
 
 export const STROM_REGLER: ReglerDef[] = [
-  { id: "schalter", art: "schalter", name: "Schalter", an: "geschlossen", aus: "offen", gruppe: "haupt" },
-  ...PLAETZE.map((p): ReglerDef => ({ id: `platz${p}`, art: "wahl", name: `Platz ${p}`, optionen: TEILE, gruppe: "haupt" })),
+  { id: "schalter", art: "schalter", name: "Schalter", an: "geschlossen", aus: "offen", gruppe: "haupt", imBild: true },
+  ...PLAETZE.map((p): ReglerDef => ({ id: `platz${p}`, art: "wahl", name: `Platz ${p}`, optionen: TEILE, gruppe: "haupt", imBild: true })),
   { id: "modell", art: "wahl", name: "Ansicht des Stromkreises", kurz: "Ansicht", optionen: MODELLE, gruppe: "zusatz" },
-  { id: "werte", art: "schalter", name: "Zahlenwerte", an: "an", aus: "aus", gruppe: "zusatz" },
+  { id: "werte", art: "schalter", name: "Zahlenwerte", an: "an", aus: "aus", gruppe: "haupt" },
   { id: "oben", art: "wahl", name: "Oben liegt in der Höhenansicht", kurz: "Oben liegt", optionen: [{ wert: 0, name: "Minuspol (Druck der Elektronen)" }, { wert: 1, name: "Pluspol (Potenzial)" }], gruppe: "zusatz", wenn: { id: "modell", in: [HOEHE] } },
   { id: "modelle", art: "regler", name: "Erlaubte Ansichten", min: 1, max: 7, schritt: 1, versteckt: true },
 ];
@@ -31,6 +31,7 @@ export const STROMKREIS: SimDef = {
   titel: "Stromkreis-Labor",
   kuerzel: "S31",
   regler: STROM_REGLER,
+  hinweisImBild: "Tippe im Bild auf einen umrandeten Platz und wähle ein Bauteil. Tippe auf den Schalter, um ihn umzulegen.",
   spalten: [],
   bildRegler: { id: "modell", erlaubt: (z, wert) => modellErlaubt(normalisiere(z), wert) },
   ansichten: [{ id: "fest", name: "Fest" }],

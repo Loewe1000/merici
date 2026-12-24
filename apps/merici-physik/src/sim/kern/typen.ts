@@ -27,6 +27,8 @@ export interface ReglerDef {
   schritt?: number;
   /** nie in der Bedienung zeigen (Steuergröße des Levels, z. B. Ablesen an oder aus) */
   versteckt?: boolean;
+  /** wird direkt im Bild bedient (Panel oder Bühne): Der Kurs-Rahmen zeigt dafür keinen Regler, sondern SimDef.hinweisImBild */
+  imBild?: boolean;
   /** Zahl des Reglers ausblenden (Schieber bleibt bedienbar), z. B. im Ablese-Modus, wenn die Zahl den Messwert verriete */
   zahlVerbergen?: (z: SimZustand) => boolean;
   stellen?: number;
@@ -190,6 +192,8 @@ export interface SimDef {
   sortiereNach?: string;
   /** Erklärung zum Aufklappen (Fehlvorstellungen, Hand-Regel); "$…$" für Formeln */
   erklaerung?: { titel: string; absaetze: string[] };
+  /** Anleitung unter dem Bild, solange ein Regler mit `imBild` frei ist */
+  hinweisImBild?: string;
   /** Satz zur aktuellen Lage für die Statuszeile (Bildschirmleser) */
   status(z: SimZustand): string;
 }
