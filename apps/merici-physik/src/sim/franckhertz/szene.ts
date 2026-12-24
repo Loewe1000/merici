@@ -1,25 +1,28 @@
-// 3D-Szene des Franck-Hertz-Versuchs (three.js): Glasröhre mit Glühkathode, Netzgitter und Auffänger; bei Neon sitzt die Röhre in einem Kunststoffgehäuse und die
+// 3D-Szene des Franck-Hertz-Versuchs (three.js): Glasröhre mit Glühkathode, Netzgitter und Auffänger; bei Neon sitzt die Röhre in Haltern auf einem Anschlusssockel und die
 // orangen Schichten leuchten, bei Quecksilber steht sie in einem Röhrenofen aus gebürstetem Metall mit Sichtfenster, Heizband und Temperaturfühler (das UV-Licht
-// ist unsichtbar). Das Leuchten kommt aus dem Physik-Kern (physik.ts: leuchtProfil). Schema: Schichten in Falschfarbe, Beschriftung, ohne Gehäuse und Kabel.
+// ist unsichtbar). Daneben das Betriebsgerät mit zwei Zeigerinstrumenten, alles auf dem Labortisch (Geräteteile: teile.ts). Das Leuchten kommt aus dem Physik-Kern (physik.ts: leuchtProfil). Schema: Schichten in Falschfarbe, Beschriftung, ohne Gehäuse und Kabel.
 // Koordinaten in m: Röhrenachse = x-Achse, Kathode links, Auffänger rechts; Blick von +z. Nur Darstellung, die Maße der Elektroden bleiben wie im Physik-Kern.
 import {
-  AdditiveBlending, BoxGeometry, BufferGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial,
-  NormalBlending, SphereGeometry, TorusGeometry, ExtrudeGeometry, Shape, PlaneGeometry, Vector3, CircleGeometry, type Sprite,
+  AdditiveBlending, BoxGeometry, BufferGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  NormalBlending, SphereGeometry, TorusGeometry, ExtrudeGeometry, Shape, PlaneGeometry, Vector3, CircleGeometry, Path, type Sprite,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { SimZustand } from "../kern/typen";
 import { baueBuehne, type Pose } from "../ui/buehne";
 import { beschriftung, type TextTeil } from "../ui/beschriftung";
-import { bausatzVon, buchse, drehkoerper, fasenQuader, grundplatte, kabel, kontaktschatten, stecker, verschmelzeFarbig, type Bausatz } from "../ui/bausatz";
+import { bausatzVon, buchse, drehkoerper, fasenQuader, kabel, rundQuader, verschmelzeFarbig, type Bausatz } from "../ui/bausatz";
 import { glasMaterial, glasStil, glasteil, rohrProfil } from "../ui/glas";
 import { kathode as baueKathode } from "../ui/kanone";
-import { hemisphaerenlicht, materialSatz, umgebung, type IsolierFarbe } from "../ui/material";
+import { labor, standschatten } from "../ui/labor";
+import { kordelschraube, schrauben } from "../ui/laborteile";
+import { materialSatz, type IsolierFarbe } from "../ui/material";
 import type { Modus, SzeneHandle, SzenenBauer } from "../ui/szenentyp";
 import { strommesser, voltmeter } from "./ablese";
+import { BETRIEB, betriebsgeraet, glanz, keramikPerlen, klemmHuelsen, sockel, thermometer } from "./teile";
 import { leuchtProfil, normalisiere, u1, u2, type FhZustand } from "./physik";
 
 const POSEN: Record<string, Pose> = {
-  aufbau: { az: 20, el: 14, dist: 0.54, ziel: [0.05, 0.004, 0], schmal: 0.98, schmalQuer: 1.08, schmalAz: -6 },
+  aufbau: { az: 20, el: 14, dist: 0.6, ziel: [0.06, 0.004, 0], schmal: 0.98, schmalQuer: 1.08, schmalAz: -6 },
   messblick: { az: 0, el: 2, dist: 0.34, ziel: [0.01, 0.01, 0], schmal: 1.18, schmalQuer: 1.1 },
   schema: { az: 0, el: 5, dist: 0.5, ziel: [0, 0.01, 0], schmal: 1.02, schmalQuer: 1.02 },
 };
@@ -28,11 +31,9 @@ const X_K = -0.085, X_G = 0.065, X_A = 0.08;
 const SCHICHTEN = 48;
 /** Röhre: Radius, halbe Länge des geraden Teils, Tiefe der Wölbung */
 const R_ROHR = 0.035, H_ROHR = 0.088, K_ROHR = 0.012;
-/** Oberkante der Grundplatte; Unterkante von Gehäuse und Ofen; Oberkante des Gehäusefußes (hier treten die Zuleitungen ein) */
-const Y_PLATTE = -0.06, Y_FUSS = -0.046;
-/** Tischfläche unter der Grundplatte (Unterkante der Füße): hierhin fallen die Kabel */
-const TISCH = Y_PLATTE - 0.018;
-/** halbe Länge des Fußes: Neon-Gehäuse, Ofen */
+/** Oberkante des Anschlusssockels (hier treten die Zuleitungen ein) und Tischfläche unter seinen Füßen */
+const Y_FUSS = -0.046, TISCH = -0.078;
+/** halbe Länge des Sockels: Neon-Halter, Ofen */
 const X_NEON = 0.1, X_OFEN = 0.119;
 
 /** Zusammenführen starrer Teile (alles nicht indiziert) */
@@ -70,20 +71,15 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const { scene } = B;
   let z: FhZustand = normalisiere(opts.zustand);
   let modus: Modus = opts.modus;
-  // ---- Licht: Hemisphärenlicht und Sonne, dazu die gemalte Umgebung (Metall bekommt Glanzlichter). Keine Echtzeitschatten.
+  // ---- Labortisch bei zugezogenen Jalousien (Leuchtschichten und Glühkathode sollen wirken), Schatten kommen von selbst
   const bs = bausatzVon(B);
   const ms = materialSatz(bs);
-  const umg = umgebung(B, { staerke: 0.9 });
-  scene.add(hemisphaerenlicht({ staerke: 0.55 }));
-  const sonne = new DirectionalLight(0xffffff, 1.0);
-  sonne.position.set(0.6, 1, 1.2);
-  scene.add(sonne);
-
+  const lab = labor(B, { licht: "gedimmt", tisch: { art: "holz", breite: 1.1, tiefe: 0.62, y: TISCH, x: 0.04 }, radius: 0.24, mitte: [0.05, -0.02, -0.01], sonne: [-0.45, 1.1, 0.75], helligkeit: 1.25 });
   const stahl = bs.material("stahl", () => new MeshStandardMaterial({ color: 0xe2e6ec, metalness: 0.85, roughness: 0.3 }));
   const gehaeuse = bs.material("kunststoff-gehaeuse", () => { const m = ms.kunststoffSchwarz.clone(); m.color.setHex(0x2d3036); return m; });
   const geraet = new Group();
   scene.add(geraet);
-  // Reine Dekoration (Gehäuse, Ofen, Platte, Buchsen, Kabel): nur in der Realansicht, im Schema stören sie das Lehrbild
+  // Reine Dekoration (Sockel, Ofen, Betriebsgerät, Buchsen, Kabel): nur in der Realansicht, im Schema stören sie das Lehrbild
   const traeger = new Group();
   scene.add(traeger);
 
@@ -115,6 +111,13 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     [X_K, 0.0035], [X_K, -0.0035], [X_G, 0], [X_A, 0],
   ].map(([x, zz]) => new SphereGeometry(0.0026, 8, 6).scale(1, 1.4, 1).translate(x!, -R_ROHR + 0.0012, zz!))));
   geraet.add(new Mesh(perlen, ms.glas));
+
+  // Keramikperlen und Klemmhülsen auf den Haltestäben (nur Realansicht)
+  const details = new Group();
+  geraet.add(details);
+  const stabOrte = [{ x: X_K, z: 0.0035, oben: -0.0085 }, { x: X_K, z: -0.0035, oben: -0.0085 }, { x: X_G, z: 0, oben: -0.0272 }, { x: X_A, z: 0, oben: -0.025 }];
+  details.add(new Mesh(bs.geometrie("fh-keramik", () => keramikPerlen(stabOrte, -R_ROHR + 0.001)), bs.material("fh-keramik", () => new MeshStandardMaterial({ color: 0xe8e2d4, roughness: 0.6 }))));
+  details.add(new Mesh(bs.geometrie("fh-huelsen", () => klemmHuelsen(stabOrte)), ms.messing));
 
   // ---- Leuchtschichten: dünne Scheiben mit additivem Licht. In der Realansicht sind nur sichtbare Schichten im Bild (spart bei Quecksilber alle 48 Aufrufe).
   const farbeNeon = 0xff7a1f, farbeUV = 0x8b5cf6;
@@ -162,130 +165,122 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   });
 
   // ---- Betriebsgerät neben der Röhre mit zwei Zeigerinstrumenten (U1 und Auffängerstrom); die Zahlen liest man am Gerät im Bedienfeld ab, hier zeigt sich nur der Ausschlag
-  const betrieb = new Group();
-  betrieb.position.set(0.232, TISCH, -0.02);
-  betrieb.rotation.y = -0.22;
-  traeger.add(betrieb);
-  const BB = 0.092, BH = 0.15, BT = 0.06;
-  betrieb.add(new Mesh(bs.geometrie("fh-betrieb", () => kasten(BB, BH, BT, 0, BH / 2, 0, 0.003)), gehaeuse));
-  const zifferblatt = (schrift: string) => bs.textur("fh-blatt-" + schrift, () => {
-    const c = document.createElement("canvas");
-    c.width = 256; c.height = 176;
-    const g = c.getContext("2d")!;
-    g.fillStyle = "#f3f0e6"; g.fillRect(0, 0, 256, 176);
-    g.strokeStyle = "#222"; g.lineWidth = 2;
-    for (let i = 0; i <= 20; i++) {
-      const a = ((-50 + 5 * i) * Math.PI) / 180, r = 118, l = i % 5 === 0 ? 20 : 11;
-      g.beginPath(); g.moveTo(128 + r * Math.sin(a), 136 - r * Math.cos(a)); g.lineTo(128 + (r - l) * Math.sin(a), 136 - (r - l) * Math.cos(a)); g.stroke();
-    }
-    g.fillStyle = "#222"; g.font = "bold 40px sans-serif"; g.textAlign = "center"; g.fillText(schrift, 128, 170);
-    return materialSatz(bs).canvasTextur(c, { farbe: true });
-  });
-  const instrument = (schrift: string, y: number) => {
-    const blatt = new Mesh(bs.geometrie("fh-blatt", () => new PlaneGeometry(0.072, 0.0495)), bs.material("fh-blatt-" + schrift, () => new MeshBasicMaterial({ map: zifferblatt(schrift) })));
-    blatt.position.set(0, y, BT / 2 + 0.0006);
-    const zeiger = new Group();
-    zeiger.position.set(0, y - 0.0135, BT / 2 + 0.0016);
-    const nadel = new Mesh(bs.geometrie("fh-nadel", () => new BoxGeometry(0.0011, 0.03, 0.0004).translate(0, 0.015, 0)), bs.material("fh-nadel", () => new MeshBasicMaterial({ color: 0xc0261c })));
-    zeiger.add(nadel);
-    betrieb.add(blatt, zeiger);
-    return (anteil: number) => { zeiger.rotation.z = (50 - 100 * Math.min(1, Math.max(0, anteil))) * (Math.PI / 180); };
-  };
-  const zeigeU = instrument("U₁ in V", 0.112);
-  const zeigeI = instrument("I in nA", 0.053);
+  const BX = 0.232, BZ = -0.02, BDREH = -0.22;
+  const betrieb = betriebsgeraet(bs);
+  betrieb.gruppe.position.set(BX, TISCH, BZ);
+  betrieb.gruppe.rotation.y = BDREH;
+  traeger.add(betrieb.gruppe);
+  const sb = standschatten(bs, BETRIEB.breite * 1.25, BETRIEB.tiefe * 1.4, TISCH);
+  sb.position.x = BX;
+  sb.position.z = BZ;
+  sb.rotation.y = BDREH;
+  traeger.add(sb);
+  /** Punkt im System des Betriebsgeräts als Punkt der Szene */
+  const amGeraet = (x: number, y: number, zz: number) => new Vector3(x, y, zz).applyAxisAngle(new Vector3(0, 1, 0), BDREH).add(new Vector3(BX, TISCH, BZ));
 
-  // ---- Boden: Grundplatte mit Fase und Gummifüßen, Kontaktschatten statt Echtzeitschatten
-  const gp = grundplatte(bs, 0.32, 0.19);
-  gp.gruppe.position.y = Y_PLATTE - gp.oberseite;
-  traeger.add(gp.gruppe);
-  const schatten = kontaktschatten(bs, 0.32, 0.19, 0.75);
-  schatten.position.y = gp.gruppe.position.y + 0.0004;
-  traeger.add(schatten);
-
-  // ---- Anschlüsse: vier Buchsen am Fuß (rechts Gitter und Auffänger an der Stirnseite, links Heizung vorn an der Ecke, damit man sie von der Seite sieht).
-  // Die Kabel liegen nach kurzem Weg auf der Platte, fallen über die Kante auf den Tisch und biegen dort ruhig nach hinten ab (keine langen Geraden aus dem Bild).
-  const anschluesse = (xEnde: number, zFront: number, schluessel: string): Mesh | null => {
-    if (bs.leicht) return null;
+  // ---- Anschlüsse: Buchsen am Sockel (rechts Gitter und Auffänger an der Stirnseite, links Heizung vorn an der Ecke, damit man sie von der Seite sieht).
+  // Alle Kabel enden in Buchsen des Betriebsgeräts: rot und blau vorn unten, die beiden schwarzen der Heizung hinter der Röhre herum in die linke Seitenwand.
+  const anschluesse = (xEnde: number, zFront: number, schluessel: string): Group => {
     const gr = new Group();
-    const BY = (Y_PLATTE + Y_FUSS) / 2;
-    const AUF = Y_PLATTE + 0.0016; // Kabelmitte auf der Platte
-    const TI = TISCH + 0.0014; // Kabelmitte auf dem Tisch
-    const fertig = (bu: Group, von: Vector3, nach: Vector3, farbe: IsolierFarbe, via: Vector3[], ende: Vector3) => {
-      gr.add(bu);
-      const k = kabel(bs, von, ende, farbe, { via, durchhang: 0.0006, stecker: false, radius: 0.0014 });
-      const st = stecker(bs, farbe);
-      st.position.copy(von);
-      st.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), nach.clone().negate());
-      k.add(st);
-      gr.add(k);
+    const BY = -0.0586;
+    const TI = TISCH + 0.0016; // Kabelmitte auf dem Tisch
+    const bu = (farbe: IsolierFarbe, ort: Vector3, drehY: number) => {
+      const b = buchse(bs, farbe);
+      b.position.copy(ort);
+      b.rotation.y = drehY;
+      gr.add(b);
     };
-    // rechts: aus der Stirnseite, auf der Platte nach hinten, über die Hinterkante, auf dem Tisch weiter nach hinten und seitlich weg
-    const rechts = (zz: number, farbe: IsolierFarbe, cx: number) => {
-      const bu = buchse(bs, farbe);
-      bu.position.set(xEnde, BY, zz);
-      bu.rotation.y = Math.PI / 2;
-      fertig(bu, new Vector3(xEnde + 0.019, BY, zz), new Vector3(1, 0, 0), farbe, [
-        new Vector3(cx - 0.004, BY - 0.002, zz - 0.003), new Vector3(cx, AUF, zz - 0.02), new Vector3(cx, AUF, -0.06), new Vector3(cx, Y_PLATTE - 0.0006, -0.092),
-        new Vector3(cx + 0.002, TISCH + 0.011, -0.104), new Vector3(cx + 0.008, TI, -0.125), new Vector3(cx + 0.03, TI, -0.17),
-      ], new Vector3(cx + 0.08, TI, -0.21));
+    const leiten = (von: Vector3, nach: Vector3, farbe: IsolierFarbe, via: Vector3[]) => {
+      if (!bs.leicht) gr.add(kabel(bs, von, nach, farbe, { via, glatt: true, boden: TISCH, radius: 0.0016 }));
     };
-    rechts(0.009, "rot", Math.min(xEnde + 0.034, 0.146));
-    rechts(0.025, "blau", Math.min(xEnde + 0.034, 0.146) + 0.011);
-    // links: an der Vorderseite des Fußes (von der Seite sichtbar), auf der Platte nach links, über die linke Kante, auf dem Tisch nach hinten
-    const links = (x: number, zL: number, farbe: IsolierFarbe, tisch: number) => {
-      const bu = buchse(bs, farbe);
-      bu.position.set(x, BY, zFront);
-      fertig(bu, new Vector3(x, BY, zFront + 0.019), new Vector3(0, 0, 1), farbe, [
-        new Vector3(x, BY - 0.002, zFront + 0.03), new Vector3(x - 0.012, AUF, zL), new Vector3(-0.13, AUF, zL), new Vector3(-0.152, Y_PLATTE - 0.0006, zL),
-        new Vector3(tisch + 0.004, TISCH + 0.011, zL - 0.004), new Vector3(tisch, TI, zL - 0.014), new Vector3(tisch - 0.012, TI, zL - 0.05),
-      ], new Vector3(tisch - 0.035, TI, zL - 0.1));
+    const rechts = (zz: number, farbe: IsolierFarbe, lx: number, weit: number) => {
+      bu(farbe, new Vector3(xEnde, BY, zz), Math.PI / 2);
+      bu(farbe, amGeraet(lx, 0.0145, betrieb.vorn), BDREH);
+      leiten(new Vector3(xEnde + 0.019, BY, zz), amGeraet(lx, 0.0145, betrieb.vorn + 0.019), farbe, [
+        new Vector3(xEnde + 0.027, BY, zz), new Vector3(xEnde + 0.036 + weit * 0.3, TI, zz + 0.022 + weit), new Vector3(xEnde + 0.05 + weit * 0.5, TI, zz + 0.05 + weit),
+        amGeraet(lx - 0.008, 0.002, betrieb.vorn + 0.052 + weit * 0.4), amGeraet(lx, 0.0145, betrieb.vorn + 0.027),
+      ]);
     };
-    links(-xEnde + 0.02, zFront + 0.026, "schwarz", -0.172);
-    links(-xEnde + 0.044, zFront + 0.042, "schwarz", -0.186);
-    // zwei freie Buchsen (ohne Stecker) zeigen, dass noch mehr dran passt: Auffänger-Gegenpol und Masse
-    const frei = buchse(bs, "gruen");
-    frei.position.set(xEnde, BY, -0.025);
-    frei.rotation.y = Math.PI / 2;
-    gr.add(frei);
+    rechts(0.009, "rot", -0.028, 0);
+    rechts(0.025, "blau", -0.006, 0.016);
+    const links = (x: number, weit: number, lz: number) => {
+      bu("schwarz", new Vector3(x, BY, zFront), 0);
+      const seite = -BETRIEB.breite / 2;
+      bu("schwarz", amGeraet(seite, 0.018, lz), BDREH - Math.PI / 2);
+      leiten(new Vector3(x, BY, zFront + 0.019), amGeraet(seite - 0.019, 0.018, lz), "schwarz", [
+        new Vector3(x, BY, zFront + 0.027), new Vector3(x - 0.016, TI, zFront + 0.034 + weit * 0.5), new Vector3(-xEnde - 0.014 - weit, TI, zFront + 0.014),
+        new Vector3(-xEnde - 0.022 - weit, TI, -0.035), new Vector3(-xEnde + 0.012, TI, -0.076 - weit), new Vector3(0.05, TI, -0.082 - weit), new Vector3(0.137, TI, -0.07 - weit),
+        amGeraet(seite - 0.04, 0.013, lz), amGeraet(seite - 0.027, 0.018, lz),
+      ]);
+    };
+    links(-xEnde + 0.022, 0.012, -0.017);
+    links(-xEnde + 0.046, 0, 0.004);
+    // freie Buchse (Masse)
+    bu("gruen", new Vector3(xEnde, BY, -0.025), Math.PI / 2);
     traeger.add(gr);
     gr.updateWorldMatrix(true, true);
     const m = verschmelzeFarbig(bs, gr, schluessel);
     traeger.remove(gr);
-    return m;
+    const g = new Group();
+    g.add(m);
+    return g;
   };
 
-  // ---- Gehäuse der Neonröhre: Kunststofffuß mit zwei Halteringen und halbe Rückschale (die Vorderseite bleibt offen, die Schichten bleiben sichtbar)
+  // ---- Gehäuse der Neonröhre: Kunststofffuß mit zwei vorn offenen Haltebügeln und halbe Rückschale (die Vorderseite bleibt offen, die Schichten bleiben sichtbar)
   const neonTeile = new Group();
   traeger.add(neonTeile);
-  const fussNeon = bs.geometrie("fh-neon-gehaeuse", () => {
-    const ring = (x: number) => achsig([[0.0352, -0.0028], [0.0402, -0.0028], [0.0402, 0.0028], [0.0352, 0.0028], [0.0352, -0.0028]], bs.seg(32, 20), x);
+  const fussNeon = bs.geometrie("fh-neon-halter", () => {
+    // vorn offen (von 80 Grad über die Rückseite bis unten vorn), 0 Grad zeigt nach +z: so verdeckt kein Bügel eine Elektrode
+    const ring = (x: number) => {
+      const f = new Shape(), a0 = (80 * Math.PI) / 180, a1 = (320 * Math.PI) / 180;
+      f.absarc(0, 0, 0.0401, a0, a1, false);
+      f.absarc(0, 0, 0.0356, a1, a0, true);
+      f.closePath();
+      return new ExtrudeGeometry(f, { depth: 0.0048, bevelThickness: 0.0004, bevelSize: 0.0004, bevelSegments: 1, curveSegments: bs.seg(36, 22) })
+        .translate(0, 0, -0.0024).rotateY(-Math.PI / 2).translate(x, 0, 0);
+    };
     return verbinde([
-      kasten(X_NEON * 2, Y_FUSS - Y_PLATTE, 0.072, 0, (Y_FUSS + Y_PLATTE) / 2, 0, 0.0012),
       ring(-0.0905), ring(0.0905),
-      kasten(0.006, 0.012, 0.03, -0.0905, Y_FUSS + 0.005, 0), kasten(0.006, 0.012, 0.03, 0.0905, Y_FUSS + 0.005, 0),
+      ...[-0.0905, 0.0905].flatMap((x) => [kasten(0.0056, 0.012, 0.028, x, Y_FUSS + 0.005, 0), kasten(0.012, 0.0022, 0.044, x, Y_FUSS + 0.0011, 0)]),
     ]);
   });
   neonTeile.add(new Mesh(fussNeon, gehaeuse));
+  neonTeile.add(sockel(bs, X_NEON, 0.036, Y_FUSS, TISCH, "neon"));
+  neonTeile.add(schrauben(bs, "fh-neon-fuesse", [-0.0905, 0.0905].flatMap((x) => [-0.018, 0.018].map((zz) => [x, Y_FUSS + 0.0022, zz] as const)), 0.0022, "y"));
+  // Klemmschrauben oben auf den Haltern
+  for (const x of [-0.0905, 0.0905]) {
+    const k = kordelschraube(bs, 0.0046, 0.004);
+    k.rotation.x = -Math.PI / 2;
+    k.position.set(x, 0.0398, 0);
+    neonTeile.add(k);
+  }
   // Rückschale: Zylinderfläche von oben über die Rückseite bis unten, doppelseitig
   const schaleGeo = bs.geometrie("fh-neon-schale", () => {
-    const g = new CylinderGeometry(0.0404, 0.0404, 0.176, bs.seg(36, 24), 1, true, 0.42 * Math.PI, 1.16 * Math.PI);
+    const g = new CylinderGeometry(0.0398, 0.0398, 0.176, bs.seg(36, 24), 1, true, 0.42 * Math.PI, 1.16 * Math.PI);
     return g.rotateZ(Math.PI / 2);
   });
   const schaleMat = bs.material("fh-schale", () => { const m = gehaeuse.clone(); m.side = DoubleSide; return m; });
   neonTeile.add(new Mesh(schaleGeo, schaleMat));
-  const neonKabel = anschluesse(X_NEON, 0.036, "fh-neon-anschluss");
-  if (neonKabel) neonTeile.add(neonKabel);
+  neonTeile.add(anschluesse(X_NEON, 0.0368, "fh-neon-anschluss"));
 
-  // ---- Röhrenofen (nur Quecksilber): Gehäuse aus gebürstetem Metall mit großem Sichtfenster vorn, dunkle Auskleidung mit Heizband, Lüftungsschlitze, Temperaturfühler
+  // ---- Röhrenofen (nur Quecksilber): Gehäuse aus gebürstetem Metall mit großem gerahmtem Sichtfenster vorn, dunkle Auskleidung mit Heizband, Lüftungsschlitze, Thermometer
   const ofen = new Group();
   traeger.add(ofen);
+  // Öffnung des Sichtfensters
+  const F_X = X_OFEN - 0.016, F_OBEN = 0.04, F_Y = (Y_FUSS + F_OBEN) / 2, F_H = F_OBEN - Y_FUSS;
+  /** Vorderwand aus einem Stück (ohne Stoßfugen): unten offene Blende um das Fenster */
+  const front = () => {
+    const f = new Shape(), e = 0.0006;
+    f.moveTo(-X_OFEN, Y_FUSS);
+    for (const [x, y] of [[-F_X, Y_FUSS], [-F_X, F_OBEN], [F_X, F_OBEN], [F_X, Y_FUSS], [X_OFEN, Y_FUSS], [X_OFEN, 0.056], [-X_OFEN, 0.056]] as const) f.lineTo(x, y);
+    f.closePath();
+    return new ExtrudeGeometry(f, { depth: 0.004 - 2 * e, bevelThickness: e, bevelSize: e, bevelOffset: -e, bevelSegments: 1 }).translate(0, 0, 0.042 + e);
+  };
   const ofenGeo = bs.geometrie("fh-ofen", () => verbinde([
-    kasten(2 * X_OFEN, Y_FUSS - Y_PLATTE, 0.092, 0, (Y_FUSS + Y_PLATTE) / 2, 0, 0.0012), // Unterbau
     kasten(2 * X_OFEN, 0.106, 0.004, 0, 0.007, -0.044), // Rückwand
     kasten(2 * X_OFEN, 0.004, 0.092, 0, 0.058, 0), // Deckel
     kasten(0.004, 0.102, 0.092, -(X_OFEN - 0.002), 0.005, 0), kasten(0.004, 0.102, 0.092, X_OFEN - 0.002, 0.005, 0), // Stirnwände
-    kasten(2 * X_OFEN, 0.016, 0.004, 0, 0.048, 0.044), // Fensterrahmen oben
-    kasten(0.016, 0.086, 0.004, -(X_OFEN - 0.008), -0.003, 0.044), kasten(0.016, 0.086, 0.004, X_OFEN - 0.008, -0.003, 0.044), // Pfosten
+    front(), // Blende mit Fensterausschnitt
   ]));
   ofen.add(new Mesh(ofenGeo, ms.alu));
   // Auskleidung innen (dunkel) und Lüftungsschlitze (Deckel und Unterbau vorn)
@@ -296,61 +291,65 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   ]));
   const innenMat = bs.material("fh-innen", () => new MeshStandardMaterial({ color: 0x24272d, metalness: 0.35, roughness: 0.5, emissive: 0x000000 }));
   ofen.add(new Mesh(innenGeo, innenMat));
+  // Lüftungsschlitze: Reihen im Deckel, in beiden Seitenwänden und vorn im Sockel
   const schlitzGeo = bs.geometrie("fh-ofen-schlitze", () => {
     const t: BufferGeometry[] = [];
-    for (let i = -4; i <= 4; i++) t.push(new BoxGeometry(0.009, 0.0003, 0.0012).translate(i * 0.0135 - 0.0, 0.0602, -0.03), new BoxGeometry(0.009, 0.0003, 0.0012).translate(i * 0.0135, 0.0602, -0.024));
-    for (let i = 0; i < 4; i++) t.push(new BoxGeometry(0.1, 0.0016, 0.0003).translate(0.05, -0.0545 + i * 0.0036, 0.0463));
+    for (let i = -4; i <= 4; i++) for (const zz of [-0.03, -0.021, 0.012, 0.021]) t.push(rundQuader(0.009, 0.0007, 0.0024, 0.0003, 1).translate(i * 0.0135, 0.0601, zz));
+    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) t.push(rundQuader(0.0007, 0.032, 0.0036, 0.0003, 1).translate(s * (X_OFEN + 0.0001), 0.012, -0.03 + i * 0.01));
+    for (let i = 0; i < 4; i++) t.push(rundQuader(0.085, 0.0019, 0.0006, 0.0003, 1).translate(0.05, -0.0645 + i * 0.0041, 0.0468));
     return verbinde(t);
   });
   ofen.add(new Mesh(schlitzGeo, ms.blech(0x0d0e11)));
+  // Sichtfenster: dunkler Rahmen um die Öffnung, Glasscheibe mit schwachem Reflex, Schrauben in der Front
+  ofen.add(new Mesh(bs.geometrie("fh-ofen-rahmen", () => {
+    const a = F_X + 0.0045, o = F_OBEN + 0.0045, u = Y_FUSS - 0.0019, e = 0.0009;
+    const f = new Shape(), loch = new Path();
+    f.moveTo(-a, u); f.lineTo(a, u); f.lineTo(a, o); f.lineTo(-a, o); f.closePath();
+    loch.moveTo(-F_X, Y_FUSS + 0.0026); loch.lineTo(-F_X, F_OBEN); loch.lineTo(F_X, F_OBEN); loch.lineTo(F_X, Y_FUSS + 0.0026); loch.closePath();
+    f.holes.push(loch);
+    return new ExtrudeGeometry(f, { depth: 0.0032 - 2 * e, bevelThickness: e, bevelSize: e, bevelOffset: -e, bevelSegments: 2 }).translate(0, 0, 0.0452 + e);
+  }), ms.kunststoffSchwarz));
+  const fenster = new Mesh(bs.geometrie("fh-ofen-glas", () => new PlaneGeometry(2 * F_X, F_H).translate(0, F_Y, 0.0455)), glanz(bs, 0.035));
+  fenster.renderOrder = 6;
+  ofen.add(fenster);
+  ofen.add(schrauben(bs, "fh-ofen-front", [-1, 1].flatMap((s) => [-0.039, 0.05].map((y) => [s * (X_OFEN - 0.006), y, 0.046] as const)), 0.0022));
+  ofen.add(schrauben(bs, "fh-ofen-deckel", [-1, 1].flatMap((s) => [-0.037, 0.037].map((zz) => [s * (X_OFEN - 0.008), 0.06, zz] as const)), 0.0022, "y"));
+  ofen.add(sockel(bs, X_OFEN, 0.046, Y_FUSS, TISCH, "ofen"));
   // Heizband: zwei Bänder um das Glas, sie glühen je nach Temperatur dunkelrot bis orange (senkrecht zur Röhrenachse, nie mit einem Strahl zu verwechseln)
   const heizMat = new MeshBasicMaterial({ color: 0xff6a20 });
   // Torus statt flachem Band: aus jeder Richtung gleich dick, beide Ringe sehen gleich aus
   const heizGeo = bs.geometrie("fh-heizband", () => verbinde([-0.045, 0.02].map((x) => new TorusGeometry(0.0364, 0.0022, 7, bs.seg(40, 24)).rotateY(Math.PI / 2).translate(x, 0, 0))));
   ofen.add(new Mesh(heizGeo, heizMat));
-  // Zwei Halter (Keramikklötze mit runder Mulde) tragen die Röhre auf dem Ofenboden, zwischen Heizbändern, Tropfen und Elektrodenzuleitungen
+  // Zwei Keramiksättel tragen die Röhre auf dem Ofenboden (verschraubte Fußplatte, eingezogener Steg, runde Auflage), zwischen Heizbändern, Tropfen und Zuleitungen
+  const SATTEL_X = [-0.0655, 0.0405] as const, SATTEL_BODEN = Y_FUSS + 0.0012;
   const halterGeo = bs.geometrie("fh-halter", () => {
-    const r = 0.0358, hw = 0.019, boden = Y_FUSS + 0.0012;
+    const r = 0.0358, hw = 0.019, fuss = SATTEL_BODEN + 0.0022, fase = 0.0006;
     const f = new Shape();
-    f.moveTo(-hw, boden);
-    f.lineTo(hw, boden);
+    f.moveTo(-0.025, SATTEL_BODEN);
+    f.lineTo(0.025, SATTEL_BODEN);
+    f.lineTo(0.025, fuss);
+    f.lineTo(0.0095, fuss);
+    f.quadraticCurveTo(0.008, -0.0385, hw, -0.0362);
     for (let i = 0; i <= 16; i++) { const zz = hw - (2 * hw * i) / 16; f.lineTo(zz, -Math.sqrt(r * r - zz * zz) - 0.0006); }
+    f.lineTo(-hw, -0.0362);
+    f.quadraticCurveTo(-0.008, -0.0385, -0.0095, fuss);
+    f.lineTo(-0.025, fuss);
     f.closePath();
-    const g = new ExtrudeGeometry(f, { depth: 0.011, bevelEnabled: false });
-    g.rotateY(-Math.PI / 2); // Querschnitt in die z-y-Ebene, Dicke entlang x
-    return verbinde([g.clone().translate(-0.0655 + 0.0055, 0, 0), g.translate(0.0405 + 0.0055, 0, 0)]);
+    const g = new ExtrudeGeometry(f, { depth: 0.011 - 2 * fase, bevelThickness: fase, bevelSize: fase, bevelOffset: -fase, bevelSegments: 2 });
+    g.translate(0, 0, fase).rotateY(-Math.PI / 2); // Querschnitt in die z-y-Ebene, Dicke entlang x (von -0.011 bis 0)
+    return verbinde(SATTEL_X.map((x) => g.clone().translate(x + 0.0055, 0, 0)));
   });
-  ofen.add(new Mesh(halterGeo, bs.material("fh-halter", () => new MeshStandardMaterial({ color: 0xb4aea3, metalness: 0.05, roughness: 0.85 }))));
-  // Temperaturfühler: Edelstahlstab durch den Deckel, Kunststoffkragen oben, Kabel nach hinten
-  const fuehlerGeo = bs.geometrie("fh-fuehler", () => verbinde([
-    new CylinderGeometry(0.0022, 0.0022, 0.03, 10, 1).translate(0.048, 0.044, -0.02),
-    new CylinderGeometry(0.0021, 0.0021, 0.012, 10, 1).translate(0.048, 0.0645, -0.02),
-  ]));
-  ofen.add(new Mesh(fuehlerGeo, stahl));
-  const kragenGeo = bs.geometrie("fh-fuehler-kragen", () => verbinde([
-    new CylinderGeometry(0.0055, 0.0055, 0.006, 12, 1).translate(0.048, 0.0632, -0.02),
-    new CylinderGeometry(0.0038, 0.0045, 0.012, 12, 1).translate(0.048, 0.0712, -0.02),
-  ]));
-  ofen.add(new Mesh(kragenGeo, gehaeuse));
-  const ofenKabel = (() => {
-    if (bs.leicht) return null;
-    const gr = new Group();
-    const TI = TISCH + 0.0014;
-    const k = kabel(bs, new Vector3(0.048, 0.077, -0.02), new Vector3(0.13, TI, -0.22), "schwarz", {
-      via: [new Vector3(0.048, 0.092, -0.03), new Vector3(0.05, 0.088, -0.064), new Vector3(0.058, 0.05, -0.082), new Vector3(0.065, 0.0, -0.106),
-        new Vector3(0.07, TISCH + 0.02, -0.116), new Vector3(0.078, TI, -0.14), new Vector3(0.095, TI, -0.18)],
-      durchhang: 0.003, stecker: false, radius: 0.0016,
-    });
-    gr.add(k);
-    traeger.add(gr);
-    gr.updateWorldMatrix(true, true);
-    const m = verschmelzeFarbig(bs, gr, "fh-ofen-fuehlerkabel");
-    traeger.remove(gr);
-    return m;
-  })();
-  if (ofenKabel) ofen.add(ofenKabel);
-  const ofenAnschluss = anschluesse(X_OFEN, 0.046, "fh-ofen-anschluss");
-  if (ofenAnschluss) ofen.add(ofenAnschluss);
+  ofen.add(new Mesh(halterGeo, bs.material("fh-halter", () => new MeshStandardMaterial({ color: 0xd9d3c4, metalness: 0, roughness: 0.45 }))));
+  ofen.add(schrauben(bs, "fh-halter", SATTEL_X.flatMap((x) => [-0.022, 0.022].map((zz) => [x, SATTEL_BODEN + 0.0022, zz] as const)), 0.0018, "y"));
+  // Stabthermometer im Stopfen durch den Deckel, sein unteres Ende ragt in den Ofenraum
+  const thermo = thermometer(bs);
+  thermo.gruppe.position.set(0.048, 0.06, -0.02);
+  ofen.add(thermo.gruppe);
+  ofen.add(new Mesh(bs.geometrie("fh-fuehler", () => verbinde([
+    new CylinderGeometry(0.0022, 0.0022, 0.026, 10, 1).translate(0.048, 0.047, -0.02),
+    new SphereGeometry(0.0028, 10, 8).scale(1, 1.6, 1).translate(0.048, 0.034, -0.02),
+  ])), stahl));
+  ofen.add(anschluesse(X_OFEN, 0.0468, "fh-ofen-anschluss"));
   // Quecksilbertropfen am Röhrenboden
   const tropfen = new Mesh(bs.geometrie("fh-tropfen", () => new SphereGeometry(0.004, 12, 8)), new MeshStandardMaterial({ color: 0xd9dee5, metalness: 0.9, roughness: 0.15 }));
   tropfen.position.set(-0.03, -R_ROHR + 0.0041, 0.01);
@@ -358,7 +357,11 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
 
   // ---- Beschriftung der Realansicht bei Quecksilber: Ofen, Tropfen und der Hinweis, dass das Leuchten unsichtbar ist
   const real = new Group();
-  scene.add(real);
+  // Die Schilder haben keinen Tiefentest: hinter der Frontebene (von der Seite oder von hinten) bleiben sie weg, statt durch die Wände zu scheinen
+  const vonVorn = new Group();
+  vonVorn.add(real);
+  scene.add(vonVorn);
+  scene.onBeforeRender = (_r, _s, kamera) => { vonVorn.visible = kamera.position.z > 0.05; };
   const realHg = new Group();
   const realX = new Group();
   real.add(realHg, realX);
@@ -376,7 +379,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   textZiel = real;
   textReal([{ text: "Leuchten im UV: unsichtbar" }], -0.02, 0.084, 0.0075);
   textZiel = realX;
-  textReal([{ text: "Gas X" }], -0.06, -0.053, 0.0105);
+  textReal([{ text: "Gas X" }], -0.018, -0.0565, 0.0105);
 
   // ---- Schema: Beschriftung
   const schema = new Group();
@@ -423,9 +426,11 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       km.blending = mat.blending;
       km.needsUpdate = true;
     }
-    const um = voltmeter(z), am = strommesser(z);
-    zeigeU(um.wert / um.bereiche[0]!.max);
-    zeigeI(am.wert / am.bereiche[0]!.max);
+    const um = voltmeter(z), strom = strommesser(z);
+    betrieb.zeigeU(um.wert / um.bereiche[0]!.max);
+    betrieb.zeigeI(strom.wert / strom.bereiche[0]!.max);
+    thermo.setAnteil(z.T / 250);
+    details.visible = !schemaAn;
     traeger.visible = !schemaAn;
     neonTeile.visible = !hg;
     ofen.visible = hg;
@@ -442,7 +447,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     glasStil(glasMat, modus === "real" ? { deckkraft: 0.04, rand: 0.4, farbe: 0xaed8ff } : { deckkraft: 0.16, rand: 0.12, farbe: 0x7a8da6 });
     netzMat.color.setHex(schemaAn ? 0x4b5563 : 0xaab4c0);
     schema.visible = schemaAn;
-    umg.setSchema(schemaAn);
+    lab.setSchema(schemaAn);
   };
   zeichnen();
 
