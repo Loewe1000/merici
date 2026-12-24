@@ -2,19 +2,21 @@
 // Ausschlag, tan α = q·E/(m·g)). Schema: Ladungen auf den Platten, Feldlinien von Plus nach Minus, Kraftpfeil, Abstand d. In der Realansicht stehen Netzgerät, Trennschalter, Messverstärker und ein Maßstab am Plattenabstand.
 // Die Zeichnung ist nicht maßstäblich: Der sichtbare Abstand wächst aber deutlich mit d (ohne Probeladung 10 mm Szene je 1 mm, im Feldversuch 4 mm je 1 mm).
 // Koordinaten in Szeneneinheiten (≈ m): Plattennormale ist x (linke Platte positiv), y nach oben, Blick der Ansicht „Seitenblick“ von +z.
-// Aussehen nach dem Plan 3D-REALISMUS (Bausatz): polierte Aluplatten mit abgerundeter Kante auf Isolierfüßen aus Acrylglas, Messingbuchsen mit Kabeln nach hinten,
-// Dielektrikum als Plexiglasplatte mit Kantenglanz und Isoliergriff, Probekugel metallisiert an dünnem Seidenfaden, Stativ mit Muffen und Isolierstab, Grundplatte
-// mit Kontaktschatten. Dekoration hängt in der Gruppe `detail` (nur Realansicht); Gradbogen, Faden, Schema (Ladungen, Feldlinien, Potenzialflächen) bleiben wie sie waren.
+// Realansicht auf dem Labortisch (ui/labor, teile.ts): gebürstete Aluplatten mit Klemmbuchsen auf Isolierstützen in Reitern auf einer Schiene, Maßstab auf zwei Füßen,
+// Netzgerät, Messerschalter, Messverstärker, Stativ auf Gussfüßen. Dekoration hängt in der Gruppe `detail` (nur Realansicht); Gradbogen, Faden und Schema bleiben schlicht.
 import {
-  BoxGeometry, BufferGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute, EdgesGeometry, Group, InstancedMesh,
-  LineBasicMaterial, LineSegments, RingGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, Vector3, CatmullRomCurve3, TubeGeometry, type Sprite,
+  BoxGeometry, BufferGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, EdgesGeometry, Group, InstancedMesh,
+  LineBasicMaterial, LineSegments, RingGeometry, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, Vector3, type Sprite,
 } from "three";
 import { baueBuehne, type Pose } from "../ui/buehne";
 import { beschriftung, type TextTeil } from "../ui/beschriftung";
 import type { Modus, SzeneHandle, SzenenBauer } from "../ui/szenentyp";
-import { bausatzVon, buchse, fasenQuader, grundplatte, kontaktschatten, muffe, stecker } from "../ui/bausatz";
+import { bausatzVon, fasenQuader, muffe, rundQuader, verbinde } from "../ui/bausatz";
 import { glasMaterial, glasStil } from "../ui/glas";
-import { hemisphaerenlicht, isolierfarbe, materialSatz, umgebung } from "../ui/material";
+import { labor, standschatten } from "../ui/labor";
+import { kordelschraube } from "../ui/laborteile";
+import { materialSatz } from "../ui/material";
+import { buendle, geraet, klemmbuchse, leitung, messerschalter, reiterStuetze, schiene, SCHIENE_HALB, stativFuss, steckerIn } from "./teile";
 import { K, kraftProbe, normalisiere, type KondZustand } from "./physik";
 
 const POSEN: Record<string, Pose> = {
@@ -95,20 +97,17 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   B.hintergrund(FARBEN[modus].bg);
   const bs = bausatzVon(B);
   const ms = materialSatz(bs);
-  const umg = umgebung(B, { staerke: 1.05, schemaStaerke: 0.7 });
-  scene.add(hemisphaerenlicht({ staerke: 0.7 }));
-  const sonne = new DirectionalLight(0xffffff, 1.0);
-  sonne.position.set(0.6, 1, 0.9);
-  scene.add(sonne);
-
+  // Tischfläche bei y = 0 der Kulisse; `aufbau` schiebt sie unter die Geräte (die Höhe hängt von der Plattengröße ab)
+  const lab = labor(B, { licht: "hell", tisch: { art: "holz", breite: 0.96, tiefe: 0.62 }, radius: 0.42, mitte: [0, -0.08, 0] });
   const einheit = new BoxGeometry(1, 1, 1);
   // Reine Dekoration (Füße, Grundplatte, Stativ, Buchsen, Kabel, Griff): nur in der Realansicht
   const detail = new Group();
   scene.add(detail);
 
   // ---- Platten: poliertes Aluminium mit abgerundeter Kante (Geometrie je Seitenlänge neu), Kantenlinien nur im Schema
-  const platteMat = bs.material("kond-platte", () => new MeshStandardMaterial({ color: 0xffffff, metalness: 0.7, roughness: 0.26 }));
-  const platteL = new Mesh(new BufferGeometry(), platteMat), platteR = new Mesh(new BufferGeometry(), platteMat);
+  const platteSchema = bs.material("kond-platte-schema", () => new MeshStandardMaterial({ color: 0xffffff, metalness: 0.7, roughness: 0.26 }));
+  const platteReal = bs.material("kond-platte", () => { const m = ms.alu.clone(); m.color.setHex(0xf2f4f6); m.metalness = 0.72; m.roughness = 0.36; return m; });
+  const platteL = new Mesh(new BufferGeometry(), platteReal), platteR = new Mesh(new BufferGeometry(), platteReal);
   scene.add(platteL, platteR);
   const kantenGeo = new EdgesGeometry(einheit);
   const kantenMat = new LineBasicMaterial({ color: 0xe8eef6 });
@@ -118,95 +117,98 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   let plattenGeo: BufferGeometry | null = null;
   let plattenS = -1;
 
-  // ---- Isolierfüße (Acrylglas), Manschette, Stift und Messingbuchse je Platte, Grundplatte, Stativ, Isolierstab
-  // Höhen von unten: Flansch (auf der Grundplatte), Acrylstab, Klemmblock; die Plattenunterkante liegt genau auf der Oberkante des Klemmblocks (= Oberkante des Fußes)
-  const FUSS_H = 0.05, FLANSCH_H = 0.008, DICK = 0.008, KLEMME_H = 0.014, BACKE_H = 0.012;
-  const acryl = bs.material("kond-acryl", () => new MeshStandardMaterial({ color: 0xdde6f0, metalness: 0, roughness: 0.18, transparent: true, opacity: 0.55, depthWrite: false }));
-  const stab = ms.kunststoffGrau;
-  const fussGeo = bs.geometrie("kond-fuss", () => new CylinderGeometry(0.012, 0.012, FUSS_H - KLEMME_H, bs.seg(18, 10)));
-  const klemmeGeo = bs.geometrie("kond-klemme", () => fasenQuader(0.02, KLEMME_H, 1, 0.0015));
+  // ---- Schiene mit zwei Reitern, Isolierstützen (Acrylglas), Klemmleiste mit Nut und Klemmbuchse je Platte
+  // Von unten: Tisch, Schiene, Reiter, Acrylstütze, Klemmleiste; die Plattenunterkante liegt genau auf der Oberkante der Klemmleiste
+  const STAND = 0.082, DICK = 0.008, KLEMME_H = 0.014, BACKE_H = 0.012, STIFT_H = 0.012;
+  /** Länge der Klemmleiste als Anteil der Plattenseite */
+  const KLEMME_L = 0.46;
+  const acryl = bs.material("kond-acryl", () => new MeshStandardMaterial({ color: 0xdde8f2, metalness: 0, roughness: 0.08, transparent: true, opacity: 0.5, depthWrite: false }));
+  const klemmeGeo = bs.geometrie("kond-klemme", () => fasenQuader(0.018, KLEMME_H, 1, 0.0015));
   const backeGeo = bs.geometrie("kond-backe", () => fasenQuader(0.003, BACKE_H, 1, 0.0007));
-  const knaufGeo = bs.geometrie("kond-klemmknauf", () => new CylinderGeometry(0.0048, 0.0048, 0.007, 12).rotateZ(Math.PI / 2));
-  const flanschGeo = bs.geometrie("kond-flansch", () => new CylinderGeometry(0.03, 0.032, FLANSCH_H, bs.seg(22, 12)));
-  const stiftGeo = bs.geometrie("kond-stift", () => new CylinderGeometry(0.0045, 0.0045, 0.012, 10));
   const plattenTeil = (farbe: "rot" | "blau") => {
-    const gr = new Group();
-    // zwei Isolierfüße je Platte (vorn und hinten, symmetrisch zur Plattenmitte), darüber eine Klemmleiste über die ganze Plattenbreite
-    const fuss = new Mesh(fussGeo, acryl), fuss2 = new Mesh(fussGeo, acryl), klemme = new Mesh(klemmeGeo, ms.alu), flansch = new Mesh(flanschGeo, ms.kunststoffSchwarz), flansch2 = new Mesh(flanschGeo, ms.kunststoffSchwarz), stift = new Mesh(stiftGeo, ms.alu);
-    // Nut der Klemme: zwei Backen links und rechts der Platte, Rändelknauf außen
-    const backeA = new Mesh(backeGeo, ms.alu), backeB = new Mesh(backeGeo, ms.alu), knauf = new Mesh(knaufGeo, ms.kunststoffSchwarz);
-    backeA.position.x = -(DICK / 2 + 0.002); backeB.position.x = DICK / 2 + 0.002;
-    knauf.position.x = (farbe === "rot" ? -1 : 1) * 0.0135;
-    const bu = buchse(bs, farbe);
-    bu.rotation.x = -Math.PI / 2; // Mündung nach oben
-    fuss.renderOrder = 2;
-    gr.add(fuss, fuss2, klemme, backeA, backeB, knauf, flansch, flansch2, stift, bu);
-    return { gr, fuss, fuss2, klemme, backeA, backeB, knauf, flansch, flansch2, stift, bu };
+    const gr = new Group(), aussen = farbe === "rot" ? -1 : 1;
+    const stuetze = reiterStuetze(bs, aussen, STAND - KLEMME_H, acryl);
+    const klemme = new Mesh(klemmeGeo, ms.alu);
+    // Nut der Klemme: zwei Backen links und rechts der Platte
+    const backeA = new Mesh(backeGeo, ms.alu), backeB = new Mesh(backeGeo, ms.alu);
+    backeA.position.x = -(DICK / 2 + 0.0015); backeB.position.x = DICK / 2 + 0.0015;
+    const bu = klemmbuchse(bs, farbe, STIFT_H);
+    // Klemmschraube außen: drückt die Platte in die Nut
+    const schraube = kordelschraube(bs, 0.0052, 0.007);
+    schraube.rotation.y = aussen * (Math.PI / 2);
+    schraube.position.x = aussen * (DICK / 2 + 0.003);
+    gr.add(stuetze, klemme, backeA, backeB, bu, schraube);
+    return { gr, stuetze, klemme, backeA, backeB, bu, schraube };
   };
   const teilL = plattenTeil("rot"), teilR = plattenTeil("blau");
-  detail.add(teilL.gr, teilR.gr);
-  const BODEN = { b: 0.76, t: 0.22 };
+  const bank = schiene(bs);
+  const bankSchatten = standschatten(bs, 2 * SCHIENE_HALB + 0.06, 0.1);
+  bank.add(bankSchatten);
+  detail.add(teilL.gr, teilR.gr, bank);
   /** die Geräte stehen vor der Ebene der Platten, damit sie das Stativ nicht durchdringen */
-  const ZG = 0.055;
-  const gp = grundplatte(bs, BODEN.b, BODEN.t, { material: ms.blech(0x3a4049) });
-  const schatten = kontaktschatten(bs, BODEN.b, BODEN.t, 0.8);
-  detail.add(gp.gruppe, schatten);
-  // Stativ links neben den Platten: Stange auf rundem Fuß, Muffe, Querstab, zweite Muffe über der Mitte, daran der Isolierstab
-  const stangeGeo = bs.geometrie("kond-stange", () => new CylinderGeometry(0.0045, 0.0045, 1, bs.seg(12, 8)).translate(0, 0.5, 0));
-  const armGeo = bs.geometrie("kond-arm", () => new CylinderGeometry(0.0035, 0.0035, 1, bs.seg(10, 8)).rotateZ(-Math.PI / 2).translate(0.5, 0, 0));
+  const ZG = 0.07;
+  /** der Schalter steht noch weiter vorn, damit seine Leitungen frei von der Schiene bleiben */
+  const SCHALTER_Z = 0.05;
+  // Stativ außerhalb der Schiene: je eine Stange auf Gussfuß, Muffe, Querstab, Muffe über der Mitte, daran der Isolierstab
+  const XS = SCHIENE_HALB + 0.042;
+  const stangeGeo = bs.geometrie("kond-stange", () => new CylinderGeometry(0.005, 0.005, 1, bs.seg(16, 10)).translate(0, 0.5, 0));
+  const armGeo = bs.geometrie("kond-arm", () => new CylinderGeometry(0.004, 0.004, 1, bs.seg(14, 8)).rotateZ(-Math.PI / 2).translate(0.5, 0, 0));
   const stabGeo = bs.geometrie("kond-isolierstab", () => new CylinderGeometry(0.0032, 0.0032, 1, 10).translate(0, 0.5, 0));
-  const stativFussGeo = bs.geometrie("kond-stativfuss", () => new CylinderGeometry(0.03, 0.033, 0.012, bs.seg(22, 12)).translate(0, 0.006, 0));
-  const stativFuss = new Mesh(stativFussGeo, ms.kunststoffSchwarz), stativFuss2 = new Mesh(stativFussGeo, ms.kunststoffSchwarz);
-  const stange = new Mesh(stangeGeo, ms.alu), stange2 = new Mesh(stangeGeo, ms.alu), arm = new Mesh(armGeo, ms.alu), isolierstab = new Mesh(stabGeo, stab);
+  const fussL = stativFuss(bs), fussR = stativFuss(bs);
+  const stange = new Mesh(stangeGeo, ms.chrom), stange2 = new Mesh(stangeGeo, ms.chrom), arm = new Mesh(armGeo, ms.chrom), isolierstab = new Mesh(stabGeo, ms.kunststoffGrau);
   const muffeA = muffe(bs), muffeB = muffe(bs), muffeC = muffe(bs);
   muffeC.rotation.y = Math.PI; // Klemmschraube der rechten Stange zeigt nach hinten
-  // Isoliergriff am Dielektrikum: Stiel mit Knauf, sitzt auf der oberen Kante vorn
-  const griffStielGeo = bs.geometrie("kond-griffstiel", () => new CylinderGeometry(0.0038, 0.0038, 0.045, 10).translate(0, 0.0225, 0));
-  const griffKnaufGeo = bs.geometrie("kond-griffknauf", () => new SphereGeometry(0.0085, 14, 10).translate(0, 0.053, 0));
+  // Isoliergriff am Dielektrikum: T-Stück aus grauem Kunststoff (keine Kugel, sonst wirkt er wie eine Probeladung), sitzt auf der oberen Kante vorn
+  const griffGeo = bs.geometrie("kond-griff", () => verbinde([
+    rundQuader(0.005, 0.03, 0.007, 0.001, 1).translate(0, 0.015, 0),
+    rundQuader(0.007, 0.007, 0.032, 0.0022, 2).translate(0, 0.0325, 0),
+  ]));
   const griff = new Group();
-  griff.add(new Mesh(griffStielGeo, stab), new Mesh(griffKnaufGeo, stab));
+  griff.add(new Mesh(griffGeo, ms.kunststoffGrau));
+  // Zwei Auflagestäbe aus Acrylglas von Klemme zu Klemme: darauf gleitet das Dielektrikum
+  const auflageGeo = bs.geometrie("kond-auflage", () => new CylinderGeometry(0.0032, 0.0032, 1, 12).rotateZ(Math.PI / 2));
+  const auflage1 = new Mesh(auflageGeo, acryl), auflage2 = new Mesh(auflageGeo, acryl);
   const kabelGruppe = new Group();
   let kabelKey = "";
-  detail.add(stativFuss, stativFuss2, stange, stange2, arm, isolierstab, muffeA, muffeB, muffeC, griff, kabelGruppe);
+  detail.add(fussL, fussR, stange, stange2, arm, isolierstab, muffeA, muffeB, muffeC, griff, auflage1, auflage2, kabelGruppe);
 
-  // ---- Netzgerät, Trennschalter, Messverstärker: feste Plätze links und rechts auf der Grundplatte
-  const gehaeuseGeo = bs.geometrie("kond-gehaeuse", () => fasenQuader(0.12, 0.07, 0.06, 0.004));
-  const frontGeo = bs.geometrie("kond-front", () => new PlaneGeometry(0.1, 0.036));
-  const frontMat = bs.material("kond-front-mat", () => new MeshBasicMaterial({ color: 0x0d1a14 }));
-  const netzgeraet = new Group(), verstaerker = new Group(), schalter = new Group();
-  const geraetTeile = (gr: Group, farbe: "rot" | "blau") => {
-    const kasten = new Mesh(gehaeuseGeo, ms.kunststoffGrau);
-    kasten.position.y = 0.035;
-    const front = new Mesh(frontGeo, frontMat);
-    front.position.set(0, 0.043, 0.0305);
-    const bu = buchse(bs, farbe);
-    bu.rotation.x = -Math.PI / 2;
-    bu.position.set(0, 0.07, -0.012);
-    gr.add(kasten, front, bu);
-  };
-  geraetTeile(netzgeraet, "rot");
-  geraetTeile(verstaerker, "blau");
+  // ---- Netzgerät, Messerschalter, Messverstärker: feste Plätze links und rechts auf dem Tisch
+  const frontMat = bs.material("kond-front-mat", () => new MeshStandardMaterial({ color: 0x0d1a14, roughness: 0.15 }));
+  const netzgeraet = geraet(bs, "rot", frontMat), verstaerker = geraet(bs, "blau", frontMat);
+  netzgeraet.add(standschatten(bs, 0.15, 0.09));
+  verstaerker.add(standschatten(bs, 0.15, 0.09));
   let netzText: Sprite | null = null, netzWert = "";
   const schild = (text: string, h: number) => beschr([{ text }], h, 0xffffff, true);
   const netzName = schild("Netzgerät", 0.022), verstName = schild("Messverstärker", 0.022);
-  netzName.position.set(0, 0.09, 0.02); verstName.position.set(0, 0.09, 0.02);
+  // vor der Gehäusevorderkante, damit Buchse und Stecker oben frei bleiben
+  netzName.position.set(0, 0.076, 0.042); verstName.position.set(0, 0.076, 0.042);
   netzgeraet.add(netzName);
   verstaerker.add(verstName);
-  const sockelGeo = bs.geometrie("kond-schaltersockel", () => fasenQuader(0.07, 0.012, 0.03, 0.002));
-  const pfostenGeo = bs.geometrie("kond-schalterpfosten", () => new CylinderGeometry(0.004, 0.004, 0.022, 10).translate(0, 0.011, 0));
-  const hebelGeo = bs.geometrie("kond-schalterhebel", () => new BoxGeometry(0.05, 0.005, 0.008).translate(0.025, 0, 0));
-  const sockel = new Mesh(sockelGeo, ms.kunststoffSchwarz), pfosten1 = new Mesh(pfostenGeo, ms.messing), pfosten2 = new Mesh(pfostenGeo, ms.messing), hebel = new Mesh(hebelGeo, ms.messing);
-  sockel.position.y = 0.006; pfosten1.position.set(-0.022, 0.012, 0); pfosten2.position.set(0.022, 0.012, 0); hebel.position.set(-0.022, 0.034, 0);
+  const { gruppe: schalter, messer: hebel } = messerschalter(bs);
   const schalterName = schild("Schalter", 0.02);
-  schalterName.position.set(0, 0.058, 0);
-  schalter.add(sockel, pfosten1, pfosten2, hebel, schalterName);
+  // vorn unter dem Sockel: So bleiben Messer und Griff auch beim offenen Schalter frei
+  schalterName.position.set(0, 0.012, 0.066);
+  schalter.add(schalterName, standschatten(bs, 0.09, 0.05));
   detail.add(netzgeraet, verstaerker, schalter);
+  // Feste Teile je Werkstoff zusammenfassen
+  const eigene = [netzgeraet, verstaerker, schalter, bank, teilL.stuetze, teilR.stuetze, teilL.bu, teilR.bu, teilL.schraube, teilR.schraube, fussL, fussR, griff].flatMap((gr) =>
+    buendle(gr, gr === schalter ? [hebel] : []));
+  eigene.push(...buendle(hebel));
   // Maßstab unter dem Spalt: Null an der linken Platte, Zeiger an der rechten
   const massMat = new LineBasicMaterial({ color: 0xe8eef6 });
   const massGeo = new BufferGeometry();
   const massStriche = new LineSegments(massGeo, massMat);
   const massZeiger = new Mesh(new ConeGeometry(0.006, 0.016, 8), new MeshBasicMaterial({ color: 0xffc83d }));
-  const massBrett = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ color: 0x24303c }));
+  const massBrett = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ color: 0x24303c, transparent: true, opacity: 0.66, depthWrite: false }));
+  // Alurahmen oben und unten und zwei Füße: Der Maßstab steht auf dem Tisch
+  const leisteGeo = bs.geometrie("kond-massleiste", () => rundQuader(1, 0.0036, 0.007, 0.0008, 1));
+  const massOben = new Mesh(leisteGeo, ms.alu), massUnten = new Mesh(leisteGeo, ms.alu);
+  const massFussGeo = bs.geometrie("kond-massfuss", () => verbinde([
+    rundQuader(0.008, STAND - 0.04, 0.007, 0.001, 1).translate(0, (STAND - 0.04) / 2, -0.005),
+    rundQuader(0.022, 0.006, 0.034, 0.002, 1).translate(0, 0.003, -0.005),
+  ]));
+  const massFuss1 = new Mesh(massFussGeo, ms.kunststoffSchwarz), massFuss2 = new Mesh(massFussGeo, ms.kunststoffSchwarz);
+  detail.add(massOben, massUnten, massFuss1, massFuss2);
   let massTexte: Sprite[] = [];
   let massKey = "";
   detail.add(massBrett, massStriche, massZeiger);
@@ -228,8 +230,12 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     v.push(xVon(0), y, zz, xVon(bis), y, zz);
     massGeo.setAttribute("position", new Float32BufferAttribute(v, 3));
     massGeo.computeBoundingSphere();
-    massBrett.scale.set(xVon(bis) - x0 + 0.04, 0.05, 1);
-    massBrett.position.set((x0 + xVon(bis)) / 2, y - 0.02, zz - 0.001);
+    massBrett.scale.set(xVon(bis) - x0 + 0.032, 0.042, 1);
+    massBrett.position.set((x0 + xVon(bis)) / 2, y - 0.016, zz - 0.001);
+    const mb = massBrett.scale.x, mx = massBrett.position.x;
+    for (const [leiste, ly] of [[massOben, y + 0.0062], [massUnten, y - 0.0386]] as const) { leiste.scale.x = mb + 0.004; leiste.position.set(mx, ly, zz - 0.003); }
+    massFuss1.position.set(mx - mb / 2 + 0.014, y - STAND, zz);
+    massFuss2.position.set(mx + mb / 2 - 0.014, y - STAND, zz);
     massTexte = [];
     for (let mm = 0; mm <= bis; mm += zahl) {
       const t = beschr([{ text: mm === bis ? (z.probe ? `${mm / 10} cm` : `${mm} mm`) : String(z.probe ? mm / 10 : mm) }], 0.018, 0xffffff, true);
@@ -262,6 +268,8 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const aufMatSchema = new MeshStandardMaterial({ color: 0xf4f6f9, roughness: 0.4 });
   const aufhaenger = new Mesh(new SphereGeometry(0.006, 12, 10), aufMatSchema);
   scene.add(kugel, faden, aufhaenger);
+  // Ohne Schatten: Nichts darf auf Gradbogen, Faden oder Kugel das Ablesen stören
+  for (const m of [kugel, faden, aufhaenger]) m.userData.ohneSchatten = true;
   // Gradbogen: Platte (Viertelkreis, hinter dem Faden), Teilung und Ziffern als eine Linien-Geometrie, kleiner Halter zum Gestell
   const gradPlatteMat = new MeshStandardMaterial({ color: 0xb9c6d4, roughness: 0.55, metalness: 0.05, side: DoubleSide });
   const gradLinienMat = new LineBasicMaterial({ color: 0x14202c });
@@ -287,6 +295,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const grad = new Group();
   grad.add(gradPlatte, gradLinien, gradLeit, lang0, lang90, gradHalter);
   grad.position.set(0, FADEN, GRAD.z);
+  gradPlatte.userData.ohneSchatten = true;
   scene.add(grad);
   // Winkel α: senkrechte Bezugslinie, Bogen vom Lot zum Faden, Beschriftung
   const WB_R = 0.0335; // Radius des Winkelbogens α (innerhalb der Teilstriche)
@@ -356,7 +365,9 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   /** Plexiglas: Farbe nach ε_r, in der Realansicht klar mit hellem Rand, im Schema kräftiger getönt */
   const glasFarbe = () => {
     const farbe = z.eps === 2.3 ? 0xe8d27a : z.eps === 3.4 ? 0xc79be0 : 0x9fd8e8;
-    glasStil(glasMat, modus === "real" ? { deckkraft: 0.2, rand: 0.55, farbe } : { deckkraft: 0.32, rand: 0.2, farbe });
+    // Realansicht: Kunststoff etwas milchiger, Glas (ε_r = 6) klarer mit kräftigem Rand
+    const real = z.eps === 6 ? { deckkraft: 0.17, rand: 0.7, farbe } : { deckkraft: 0.27, rand: 0.45, farbe };
+    glasStil(glasMat, modus === "real" ? real : { deckkraft: 0.32, rand: 0.2, farbe });
   };
   let fadenDicke = 1;
 
@@ -365,51 +376,63 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     const durch = z.probe || modus === "schema";
     // im Schema so durchsichtig, dass Ladungen und Feldlinien nicht hinter den Platten verschwinden
     const dichte = durch ? (modus === "schema" ? 0.35 : 0.85) : 1;
-    if (platteMat.transparent !== durch) { platteMat.transparent = durch; platteMat.needsUpdate = true; }
-    platteMat.opacity = dichte;
-    platteMat.depthWrite = modus !== "schema";
+    const mat = modus === "schema" ? platteSchema : platteReal;
+    platteL.material = platteR.material = mat;
+    if (mat.transparent !== durch) { mat.transparent = durch; mat.needsUpdate = true; }
+    mat.opacity = dichte;
+    mat.depthWrite = modus !== "schema";
   };
 
-  /** Höhe der Tischfläche unter dem Gerät (Oberseite der Grundplatte) bei Plattenseite s */
-  const bodenHoehe = (s: number) => -s / 2 - FUSS_H - FLANSCH_H;
-  /** Tiefe (z) der Grundplatte bei Plattenseite s: mindestens 0,2, sonst Platte plus Rand für die Kabel hinten */
-  const grundTiefe = (s: number) => Math.max(BODEN.t, s + 0.14);
+  /** Höhe der Tischfläche bei Plattenseite s */
+  const bodenHoehe = (s: number) => -s / 2 - STAND;
   /** Lage der Buchsen auf der Plattenoberkante: hinten (z negativ), von vorn gut zu sehen, Kabel gehen nach hinten ab */
   const zBu = (s: number) => -s * 0.32;
-  const STIFT_H = 0.012;
 
+  const kabelWeg = () => {
+    for (const k of [...kabelGruppe.children]) {
+      kabelGruppe.remove(k);
+      if ((k as Mesh).isMesh) (k as Mesh).geometry.dispose();
+    }
+  };
   /** Kabel: Netzgerät über den Schalter zur linken Platte, rechte Platte zum Messverstärker, Rückleitung hinten herum; nur neu, wenn sich Plattenseite oder Abstand ändern */
-  const kabelNeu = (s: number, g: number, xL: number, xR: number, xGeraet: number) => {
-    const key = `${s.toFixed(4)}:${g.toFixed(4)}:${xGeraet.toFixed(4)}:${bs.leicht}`;
+  const kabelNeu = (s: number, g: number, xL: number, xR: number, xGeraet: number, xVerst: number, xSchalter: number) => {
+    const key = `${s.toFixed(4)}:${g.toFixed(4)}:${xVerst.toFixed(4)}:${bs.leicht}`;
     if (key === kabelKey) return;
     kabelKey = key;
-    for (const k of [...kabelGruppe.children]) { kabelGruppe.remove(k); for (const m of (k as Group).children) if ((m as Mesh).geometry?.type === "TubeGeometry") (m as Mesh).geometry.dispose(); }
+    kabelWeg();
     if (bs.leicht) return;
-    const zb = zBu(s), zh = -(s / 2 + 0.035), boden = bodenHoehe(s), yb = boden + 0.002;
-    const leitung = (pkt: Vector3[], farbe: "rot" | "blau") => {
-      const gr = new Group();
-      gr.add(new Mesh(new TubeGeometry(new CatmullRomCurve3(pkt, false, "centripetal"), 96, 0.0017, 6, false), ms.isolierung(isolierfarbe(farbe))));
-      kabelGruppe.add(gr);
-      return gr;
-    };
+    const zb = zBu(s), zh = -(s / 2 + 0.035), boden = bodenHoehe(s), yb = boden + 0.0023;
+    const v = (x: number, y: number, zz: number) => new Vector3(x, y, zz);
+    const unten = v(0, -1, 0), vorwaerts = v(0, 0, 1);
     const oben = s / 2;
+    // Kabelende je Stecker: Mündung der Buchse plus Hülsenlänge (0,019), so steckt nur der Stift in der Buchse
+    const yG = boden + 0.0951, zG = ZG - 0.014, xN = -xGeraet - 0.046, xM = xVerst + 0.046;
+    const zS = ZG + SCHALTER_Z - 0.0416, yS = boden + 0.0095;
+    const links = v(xSchalter - 0.022, yS, zS), rechts = v(xSchalter + 0.022, yS, zS);
     for (const [x, farbe, aussen] of [[xL, "rot", -1], [xR, "blau", 1]] as const) {
-      const von = new Vector3(x, oben + STIFT_H + 0.0066 + 0.0289, zb);
+      const von = v(x, oben + STIFT_H + 0.0241, zb);
       // aus dem Stecker im Bogen nach außen und hinten, zum Schalter (links) oder Messverstärker (rechts)
-      const ziel = aussen < 0 ? new Vector3(-xGeraet + 0.127, boden + 0.034, ZG + 0.015) : new Vector3(xGeraet, boden + 0.078, ZG - 0.012);
-      const gr = leitung([
-        von, new Vector3(x, oben + 0.06, zb), new Vector3(x + aussen * 0.03, oben + 0.07, zb - 0.02), new Vector3(x + aussen * 0.08, oben * 0.6, zh),
-        new Vector3((x + ziel.x) / 2 + aussen * 0.03, ziel.y + 0.06, (zh + ziel.z) / 2), new Vector3(ziel.x, ziel.y + 0.025, ziel.z), ziel,
-      ], farbe);
-      const st = stecker(bs, farbe);
-      st.position.copy(von);
-      st.rotation.x = Math.PI / 2;
-      gr.add(st);
+      const weg = [von, v(x, oben + 0.056, zb), v(x + aussen * 0.03, oben + 0.064, zb - 0.02), v(x + aussen * 0.08, oben * 0.55, zh)];
+      // zum Schalter hoch über die Schiene hinweg (sie reicht bis |x| 0,24, |z| 0,025)
+      if (aussen < 0) weg.push(v(rechts.x - 0.004, boden + 0.072, -0.048), v(rechts.x, boden + 0.056, 0.022), v(rechts.x, boden + 0.014, zS - 0.028), v(rechts.x, yS, zS - 0.012), rechts);
+      else weg.push(v(xM - 0.03, boden + 0.15, zh * 0.5), v(xM, yG + 0.035, zG - 0.004), v(xM, yG, zG));
+      kabelGruppe.add(leitung(bs, weg, farbe, yb), steckerIn(bs, farbe, von, unten));
     }
-    // Schalter zum Netzgerät
-    leitung([new Vector3(-xGeraet + 0.083, boden + 0.034, ZG + 0.015), new Vector3(-xGeraet + 0.05, boden + 0.075, ZG + 0.004), new Vector3(-xGeraet, boden + 0.078, ZG - 0.012)], "rot");
-    // Rückleitung Netzgerät zum Messverstärker, auf der Grundplatte hinter den Platten
-    leitung([new Vector3(-xGeraet, boden + 0.05, ZG - 0.03), new Vector3(-xGeraet + 0.05, yb, -0.05), new Vector3(0, yb, zh - 0.02), new Vector3(xGeraet - 0.05, yb, -0.05), new Vector3(xGeraet, boden + 0.05, ZG - 0.03)], "blau");
+    // Netzgerät zum Schalter
+    kabelGruppe.add(
+      leitung(bs, [v(xN, yG, zG), v(xN, yG + 0.022, zG - 0.006), v(xN + 0.05, yG - 0.005, zG - 0.04), v(links.x - 0.008, boden + 0.052, 0.024), v(links.x, boden + 0.014, zS - 0.028), v(links.x, yS, zS - 0.012), links], "rot", yb),
+      steckerIn(bs, "rot", v(xN, yG, zG), unten), steckerIn(bs, "rot", links, vorwaerts),
+      steckerIn(bs, "rot", rechts, vorwaerts), steckerIn(bs, "blau", v(xM, yG, zG), unten),
+    );
+    // Rückleitung Netzgerät zum Messverstärker, auf dem Tisch hinter den Platten
+    const h1 = v(-xGeraet, boden + 0.03, ZG - 0.0556), h2 = v(xVerst, boden + 0.03, ZG - 0.0556);
+    kabelGruppe.add(
+      leitung(bs, [h1, v(-xGeraet, boden + 0.022, ZG - 0.09), v(-xGeraet + 0.06, yb, zh * 0.7), v(0, yb, zh - 0.02), v(xVerst - 0.06, yb, zh * 0.7), v(xVerst, boden + 0.022, ZG - 0.09), h2], "blau", yb),
+      steckerIn(bs, "blau", h1, vorwaerts), steckerIn(bs, "blau", h2, vorwaerts),
+    );
+    const roh = kabelGruppe.children.flatMap((k) => ((k as Mesh).isMesh ? [(k as Mesh).geometry] : []));
+    buendle(kabelGruppe);
+    for (const g of roh) g.dispose();
   };
 
   const aufbau = () => {
@@ -424,32 +447,24 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     }
     platteL.position.set(xL, 0, 0); platteR.position.set(xR, 0, 0);
     kantenL.scale.set(dick, s, s); kantenR.scale.set(dick, s, s);
-    // Zwei Isolierfüße je Platte (z = ±0,27·s, symmetrisch zur Plattenmitte): Flansch auf der Grundplatte, Acrylstab, darüber die Klemmleiste mit Nut. Die Plattenunterkante (-s/2) liegt genau auf der Klemmleiste;
-    // Stift und Buchse sitzen oben hinten (Kabel laufen nach hinten)
+    // Reiter mit Isolierstütze, darüber die Klemmleiste mit Nut. Die Plattenunterkante (-s/2) liegt genau auf der Klemmleiste; die Klemmbuchse sitzt oben hinten (Kabel laufen nach hinten)
+    const boden = bodenHoehe(s);
     for (const [t, x] of [[teilL, xL], [teilR, xR]] as const) {
       t.gr.position.set(x, 0, 0);
-      const zf = s * 0.27;
-      t.flansch.position.set(0, -s / 2 - FUSS_H - FLANSCH_H / 2, zf); t.flansch2.position.set(0, -s / 2 - FUSS_H - FLANSCH_H / 2, -zf);
-      t.fuss.position.set(0, -s / 2 - KLEMME_H - (FUSS_H - KLEMME_H) / 2, zf); t.fuss2.position.set(0, -s / 2 - KLEMME_H - (FUSS_H - KLEMME_H) / 2, -zf);
-      t.klemme.position.y = -s / 2 - KLEMME_H / 2; t.klemme.scale.z = s * 0.98;
-      t.backeA.position.y = t.backeB.position.y = -s / 2 + BACKE_H / 2; t.backeA.scale.z = t.backeB.scale.z = s * 0.98;
-      t.knauf.position.set(t.knauf.position.x, -s / 2 - KLEMME_H / 2, zf);
-      t.stift.position.set(0, s / 2 + STIFT_H / 2 - 0.001, zBu(s));
-      t.bu.position.set(0, s / 2 + STIFT_H, zBu(s));
+      t.stuetze.position.y = boden;
+      t.klemme.position.y = -s / 2 - KLEMME_H / 2; t.klemme.scale.z = s * KLEMME_L;
+      t.backeA.position.y = t.backeB.position.y = -s / 2 + BACKE_H / 2; t.backeA.scale.z = t.backeB.scale.z = s * KLEMME_L;
+      t.schraube.position.y = -s / 2 + 0.005;
+      t.bu.position.set(0, s / 2 - 0.0005, zBu(s));
     }
-    const boden = bodenHoehe(s);
-    // Die Grundplatte ist tiefer als die Platten (Kabel laufen hinten herunter); bei großen Platten wächst sie mit
-    const tz = grundTiefe(s);
-    gp.gruppe.scale.z = tz / BODEN.t;
-    schatten.scale.z = tz * 1.3;
-    gp.gruppe.position.y = boden - gp.oberseite;
-    schatten.position.y = gp.gruppe.position.y + 0.0004;
-    // Stativ: je eine Stange auf rundem Fuß links und rechts außen, dazwischen der Querstab über dem oberen Rand; in der Mitte der Isolierstab mit dem Aufhängepunkt unten
+    bank.position.y = boden;
+    lab.kulisse.position.y = boden;
+    // Stativ: je eine Stange auf Gussfuß links und rechts außen, dazwischen der Querstab über dem oberen Rand; in der Mitte der Isolierstab mit dem Aufhängepunkt unten
     const y0 = FADEN;
-    const xS = xL - 0.1, yA = s / 2 + 0.105;
-    for (const [fuss, st, x] of [[stativFuss, stange, xS], [stativFuss2, stange2, -xS]] as const) {
+    const xS = -XS, yA = s / 2 + 0.105;
+    for (const [fuss, st, x] of [[fussL, stange, xS], [fussR, stange2, -xS]] as const) {
       fuss.position.set(x, boden, 0);
-      st.position.set(x, boden + 0.01, 0); st.scale.y = yA + 0.014 - (boden + 0.01);
+      st.position.set(x, boden + 0.02, 0); st.scale.y = yA + 0.018 - (boden + 0.02);
     }
     muffeA.position.set(xS, yA, 0);
     muffeB.position.set(0, yA, 0);
@@ -480,13 +495,21 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     slabKanten.scale.set(sb, s, st);
     slab.position.set(0, 0, s / 2 - breite / 2);
     griff.visible = slab.visible;
-    griff.position.set(0, s / 2, s / 2 - 0.02);
+    griff.position.set(0, s / 2, s / 2 - 0.018);
+    for (const [a, f] of [[auflage1, 0.18], [auflage2, -0.18]] as const) {
+      a.visible = slab.visible;
+      a.scale.x = g;
+      a.position.set(0, -s / 2 - 0.0032, s * f);
+    }
     glasFarbe();
-    // Geräte fest am Rand; im Feldversuch rückt nichts, weil die Grundplatte breit genug ist
-    const xG = 0.3;
+    // Geräte außen, neben dem Ende des Maßstabs. Bei kleinem Abstand im Feldversuch ist der Maßstab rechts länger: Dann rückt der Messverstärker nach außen
+    const xG = 0.36;
+    const massEnde = z.probe ? -g / 2 + (80 / (z.d * 1000)) * g : -g / 2 + 20 * VIS;
+    const xV = Math.min(0.41, Math.max(xG, massEnde + 0.092));
     netzgeraet.position.set(-xG, boden, ZG);
-    verstaerker.position.set(xG, boden, ZG);
-    schalter.position.set(-xG + 0.105, boden, ZG + 0.015);
+    verstaerker.position.set(xV, boden, ZG);
+    const xSch = -xG + 0.117;
+    schalter.position.set(xSch, boden, ZG + SCHALTER_Z);
     // Schalter offen, wenn die Quelle getrennt ist
     hebel.rotation.z = z.getrennt ? 0.75 : 0;
     const wert = z.probe ? `${(z.Uq / 1000).toFixed(1).replace(".", ",")} kV` : `${Math.round(z.Uq)} V`;
@@ -497,10 +520,10 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       netzText.position.set(0, 0.044, 0.034);
       netzgeraet.add(netzText);
     }
-    kabelNeu(s, g, xL, xR, xG);
+    kabelNeu(s, g, xL, xR, xG, xV, xSch);
     massNeu(s, g);
     kugel.visible = faden.visible = aufhaenger.visible = grad.visible = z.probe;
-    for (const m of [stativFuss, stativFuss2, stange, stange2, arm, isolierstab, muffeA, muffeB, muffeC]) m.visible = z.probe;
+    for (const m of [fussL, fussR, stange, stange2, arm, isolierstab, muffeA, muffeB, muffeC]) m.visible = z.probe;
     aufhaenger.position.set(0, y0, 0);
     // Schema
     const n = Math.max(6, Math.min(MAX_LADUNG, Math.round(6 + 12 * Math.log10(1 + z.Q * 1e9))));
@@ -542,7 +565,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     const vorn = modus === "schema";
     detail.visible = !vorn;
     plattenStil();
-    umg.setSchema(vorn);
+    lab.setSchema(vorn);
     kantenL.visible = kantenR.visible = vorn;
     slabKanten.visible = vorn;
     // Kugel: Schema rot, Realansicht metallisiert (Graphit); Faden im Schema kräftig, in der Realansicht dünner; Aufhängung: Messingöse statt weißer Kugel
@@ -630,6 +653,6 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     setModus(m) { modus = m; B.hintergrund(FARBEN[m].bg); hell(); },
     setAnsicht(id) { ansicht = id; B.setAnsicht(id); },
     zuruecksetzen() { B.zuruecksetzen(); },
-    dispose() { massGeo.dispose(); massMat.dispose(); massZeiger.geometry.dispose(); (massZeiger.material as MeshBasicMaterial).dispose(); massBrett.geometry.dispose(); (massBrett.material as MeshBasicMaterial).dispose(); for (const t of [...massTexte, netzName, verstName, schalterName, ...(netzText ? [netzText] : []), ...plusMinus, dBeschr, kraftBeschr, alphaBeschr]) { t.material.map?.dispose(); t.material.dispose(); } fadenMat.dispose(); gestellMat.dispose(); gradPlatteMat.dispose(); gradLinienMat.dispose(); gradLinienGeo.dispose(); gradLeitMat.dispose(); gradLeitGeo.dispose(); langGeo.dispose(); langMat.dispose(); gradPlatte.geometry.dispose(); gradHalter.geometry.dispose(); lotMat.dispose(); bogenMat.dispose(); bogen.geometry.dispose(); kantenGeo.dispose(); kantenMat.dispose(); slabKantenMat.dispose(); schichtMat.dispose(); schichten.geometry.dispose(); plattenGeo?.dispose(); slabGeo?.dispose(); for (const k of kabelGruppe.children) ((k as Group).children[0] as Mesh).geometry.dispose(); kugelMat.dispose(); aufMatSchema.dispose(); B.dispose(); },
+    dispose() { massGeo.dispose(); massMat.dispose(); massZeiger.geometry.dispose(); (massZeiger.material as MeshBasicMaterial).dispose(); massBrett.geometry.dispose(); (massBrett.material as MeshBasicMaterial).dispose(); for (const t of [...massTexte, netzName, verstName, schalterName, ...(netzText ? [netzText] : []), ...plusMinus, dBeschr, kraftBeschr, alphaBeschr]) { t.material.map?.dispose(); t.material.dispose(); } fadenMat.dispose(); gestellMat.dispose(); gradPlatteMat.dispose(); gradLinienMat.dispose(); gradLinienGeo.dispose(); gradLeitMat.dispose(); gradLeitGeo.dispose(); langGeo.dispose(); langMat.dispose(); gradPlatte.geometry.dispose(); gradHalter.geometry.dispose(); lotMat.dispose(); bogenMat.dispose(); bogen.geometry.dispose(); kantenGeo.dispose(); kantenMat.dispose(); slabKantenMat.dispose(); schichtMat.dispose(); schichten.geometry.dispose(); plattenGeo?.dispose(); slabGeo?.dispose(); kabelWeg(); for (const g of eigene) g.dispose(); kugelMat.dispose(); aufMatSchema.dispose(); B.dispose(); },
   };
 };
