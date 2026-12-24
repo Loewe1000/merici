@@ -1,23 +1,24 @@
-// 3D-Szene der Elektronenbeugungsröhre (three.js): Kugelröhre mit langem Hals, kleine Kanone, Graphitfolie im Haltering, Leuchtschirm, Sockel mit Stiften,
-// Röhrenhalter (Klammer am Stativ), Magnet an der Röhre, Messschieber am Schirm. Der Realismus betrifft nur die Darstellung.
+// 3D-Szene der Elektronenbeugungsröhre (three.js): Kugelröhre mit langem Hals, kleine Kanone, Graphitfolie in ihrer Fassung, Leuchtschirm, Sockel,
+// Röhrenhalter auf Grundschiene, Hochspannungsnetzgerät, Magnet mit Griff, Messschieber am Schirm (Gerätebau in teile.ts). Der Realismus betrifft nur die Darstellung.
 // Das Schirmbild ist eine Textur aus dem Physik-Kern (physik.ts: zwei unscharfe Ringe, Mittelpunkt, Verschiebung durch den Magneten).
 // Schema: Elektronenstrahl, Kegel von der Folie zu den Ringen, Beschriftung L und D.
 // Koordinaten in m: Folie im Ursprung, Röhrenachse +x (zum Schirm bei x = L), Blick von vorn auf den Schirm von +x aus (rechts im Bild ist −z).
 import {
-  BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Group, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RingGeometry, SRGBColorSpace, Sprite, SpriteMaterial, TorusGeometry, Vector3,
+  BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, CylinderGeometry, DoubleSide, Group, Mesh,
+  MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RingGeometry, SRGBColorSpace, Sprite, SpriteMaterial,
 } from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { SimZustand } from "../kern/typen";
-import { bausatzVon, drehkoerper, fasenQuader, kabel, kontaktschatten, muffe, stativstange } from "../ui/bausatz";
+import { bausatzVon, fasenQuader, rundQuader, verbinde } from "../ui/bausatz";
 import { baueBuehne, type Pose } from "../ui/buehne";
 import { beschriftung, type TextTeil } from "../ui/beschriftung";
 import { glasMaterial, glasStil, glasteil, halsProfil, quetschfuss } from "../ui/glas";
 import { kanone as baueKanone } from "../ui/kanone";
-import { hemisphaerenlicht, materialSatz, umgebung } from "../ui/material";
+import { labor, standschatten } from "../ui/labor";
+import { koernung } from "../ui/material";
 import { Roehre } from "../ui/roehre";
 import type { Modus, SzeneHandle, SzenenBauer } from "../ui/szenentyp";
 import { K, bahnVersatz, ebenen, normalisiere, ringDurchmesser, schieberAmRing, schirmHelligkeit, verschiebung, type BeugungZustand } from "./physik";
+import { folienBild, folienFassung, innenteile, magnetGriff, magnetTeile, netzKabel, netzgeraet, roehrenhalter, sockel } from "./teile";
 
 const POSEN: Record<string, Pose> = {
   aufbau: { az: 58, el: 16, dist: 0.5, ziel: [0.0, 0, 0], schmal: 1.08, schmalQuer: 1 },
@@ -35,7 +36,7 @@ const HALS_R = 0.016, HALS_UNTEN = -0.178, FUSS_X = -0.15;
 const KUGEL = { c: 0.1036, R: 0.062 };
 const KANONE_X = -0.115; // Strahlaustritt (Anodenloch), der Strahl im Schema beginnt hier
 const BODEN_Y = -0.14;
-const STAENDER_X = -0.05;
+const STAENDER_X = -0.07;
 /** Profil der Röhre als (Radius, Höhe entlang der Achse), von hinten (Sockelende des Halses) bis zur Kuppe der Kugel */
 function roehrenProfil(): [number, number][] {
   const hals = halsProfil({ halsRadius: HALS_R, oben: 0.034, unten: HALS_UNTEN });
@@ -58,15 +59,12 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   let modus: Modus = opts.modus;
   B.hintergrund(FARBEN[modus].bg);
 
-  // ---- Licht: Hemisphärenlicht und Sonne, dazu die gemalte Umgebung (Metall bekommt Glanzlichter). Keine Echtzeitschatten.
+  // ---- Labor: gedimmtes Licht, Holztisch, gemalter Raum (im Schema verschwindet alles davon)
   const bs = bausatzVon(B);
-  const ms = materialSatz(bs);
-  const umg = umgebung(B);
-  scene.add(hemisphaerenlicht({ staerke: 0.5 }));
-  const sonne = new DirectionalLight(0xffffff, 1.1);
-  sonne.position.set(0.6, 1, 1.2);
-  scene.add(sonne);
-  const verbinde = (teile: BufferGeometry[]) => mergeGeometries(teile.map((g) => (g.index ? g.toNonIndexed() : g)))!;
+  const lab = labor(B, {
+    licht: "gedimmt", helligkeit: 1.2, tisch: { art: "holz", breite: 0.82, tiefe: 0.56, y: BODEN_Y, x: -0.05 },
+    radius: 0.27, mitte: [-0.04, -0.07, 0.02], sonne: [0.15, 1.15, 0.75],
+  });
 
   // ---- Röhre: Glaskörper mit Fresnel-Rand (ein Drehkörper um die x-Achse, lokales y = Röhrenachse)
   const geraet = new Group();
@@ -81,35 +79,17 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   achseT.rotation.z = -Math.PI / 2;
   traeger.add(achseT);
   const glasMat = glasMaterial(bs);
-  achse.add(glasteil(bs, roehrenProfil(), { schluessel: "beugung-roehre" }));
+  achse.add(glasteil(bs, roehrenProfil(), { schluessel: "beugung-roehre", segmente: bs.seg(56, 36) }));
   achseT.add(quetschfuss(bs, { halsRadius: HALS_R, unten: FUSS_X, seiten: 0.0125 }));
-  // Sockel aus schwarzem Kunststoff mit Kragen um den Hals, fünf Stifte nach hinten
-  const sockelGeo = bs.geometrie("beugung-sockel", () => drehkoerper([
-    [0, -0.2085], [0.0225, -0.2085], [0.0245, -0.2055], [0.0245, -0.19], [0.0215, -0.184], [0.0205, -0.18], [0.0205, -0.166], [0.0172, -0.166], [0.0172, -0.176],
-  ], bs.seg(32, 22)));
-  achseT.add(new Mesh(sockelGeo, ms.kunststoffSchwarz));
-  const stifteGeo = bs.geometrie("beugung-stifte", () => verbinde([0, 1, 2, 3, 4].map((i) => {
-    const w = (i / 5) * Math.PI * 2 + 0.3;
-    return new CylinderGeometry(0.0009, 0.0009, 0.02, 8, 1).translate(0.0145 * Math.cos(w), -0.2085 - 0.01, 0.0145 * Math.sin(w));
-  })));
-  achseT.add(new Mesh(stifteGeo, ms.messing));
+  traeger.add(sockel(bs));
 
-  // ---- Hochspannungsnetzgerät mit Anzeige für U_A, hinter der Röhre auf dem Tisch; zwei Heizleitungen und das Hochspannungskabel zu den Sockelstiften
-  const NETZ = { x: -0.19, z: 0.075, b: 0.11, h: 0.072, t: 0.06 };
-  const netz = new Mesh(bs.geometrie("beugung-netz", () => fasenQuader(NETZ.b, NETZ.h, NETZ.t, 0.002)), ms.blech(0x3a414d));
-  // zum Betrachter der Ansicht „Aufbau“ gedreht, damit die Anzeige lesbar ist
-  const netzGr = new Group();
-  netzGr.position.set(NETZ.x, BODEN_Y, NETZ.z);
-  netzGr.rotation.y = 0.9;
-  netz.position.y = NETZ.h / 2;
-  netzGr.add(netz);
-  traeger.add(netzGr);
+  // ---- Hochspannungsnetzgerät mit Anzeige für U_A auf dem Tisch, zum Betrachter der Ansicht „Aufbau“ gedreht; drei Leitungen zur Röhrenfassung
+  const NETZ = { x: -0.15, z: 0.105, dreh: 0.9, boden: BODEN_Y, b: 0.1, h: 0.072, t: 0.052 };
   const anzeigeCv = Object.assign(document.createElement("canvas"), { width: 256, height: 96 });
   const anzeigeTex = new CanvasTexture(anzeigeCv);
   anzeigeTex.colorSpace = SRGBColorSpace;
   const anzeige = new Mesh(new PlaneGeometry(0.08, 0.03), new MeshBasicMaterial({ map: anzeigeTex }));
-  anzeige.position.set(0, NETZ.h - 0.022, NETZ.t / 2 + 0.0006);
-  netzGr.add(anzeige);
+  traeger.add(netzgeraet(bs, NETZ, anzeige), netzKabel(bs, NETZ));
   const anzeigeZeichnen = () => {
     const g = anzeigeCv.getContext("2d")!;
     g.fillStyle = "#06140c";
@@ -121,14 +101,6 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     g.fillText(`${(z.U / 1000).toFixed(1).replace(".", ",")} kV`, 128, 50);
     anzeigeTex.needsUpdate = true;
   };
-  (["rot", "schwarz", "schwarz"] as const).forEach((farbe, i) => {
-    const von = new Vector3(NETZ.x - 0.03 + i * 0.03, BODEN_Y + 0.016, NETZ.z - NETZ.t / 2);
-    const nach = new Vector3(-0.222, 0.012 - i * 0.012, i === 1 ? -0.006 : 0.006);
-    traeger.add(kabel(bs, von, nach, farbe, { stecker: false, via: [new Vector3(-0.245 + i * 0.012, -0.09, 0.012)] }));
-  });
-  const netzSchatten = kontaktschatten(bs, 0.17, 0.1, 0.6);
-  netzSchatten.position.set(NETZ.x, BODEN_Y + 0.0004, NETZ.z);
-  traeger.add(netzSchatten);
 
   // ---- Kanone: klein (Maßstab 0,6), ohne Wehnelt-Becher, Anode am Strahlaustritt; die Mitteldurchführung des Quetschfußes trägt sie von hinten
   const kn = baueKanone(bs, { massstab: 0.6, wehnelt: false, stiel: 0 });
@@ -138,52 +110,23 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const stahl = bs.material("stahl", () => new MeshStandardMaterial({ color: 0xe2e6ec, metalness: 0.85, roughness: 0.3 }));
   // Halter der Folie: Draht vom Haltering unten nach hinten zur seitlichen Durchführung des Quetschfußes, ein Steg trägt das Kugelgelenk der Kanone
   const drahtGeo = bs.geometrie("beugung-draht", () => verbinde([
-    new CylinderGeometry(0.0007, 0.0007, -FUSS_X + 0.0165 - 0.001, 6, 1).rotateZ(Math.PI / 2).translate((FUSS_X + 0.0165) / 2, -0.0125, 0),
+    new CylinderGeometry(0.0007, 0.0007, -FUSS_X + 0.0005, 6, 1).rotateZ(Math.PI / 2).translate((FUSS_X + 0.0015) / 2, -0.0125, 0),
     new CylinderGeometry(0.0007, 0.0007, 0.0042, 6, 1).translate(KANONE_X, -0.0125 + 0.0021, 0),
   ]));
   geraet.add(new Mesh(drahtGeo, stahl));
 
-  // Folie im Ring (Haltering aus Stahl)
-  const folienHalter = new Mesh(bs.geometrie("beugung-haltering", () => new TorusGeometry(0.0125, 0.0018, 8, 28)), stahl);
-  folienHalter.rotation.y = Math.PI / 2;
-  geraet.add(folienHalter);
-  const folie = new Mesh(new CircleGeometry(0.0125, 24), bs.material("beugung-folie", () => new MeshBasicMaterial({ color: 0x7e8794, transparent: true, opacity: 0.35, side: DoubleSide, depthWrite: false })));
+  // Folie in ihrer Fassung (Ring aus Stahl)
+  geraet.add(new Mesh(folienFassung(bs), stahl));
+  const folienTex = folienBild();
+  const folie = new Mesh(new CircleGeometry(0.012, 32), bs.material("beugung-folie", () => new MeshBasicMaterial({ color: 0x7e8794, map: folienTex, transparent: true, opacity: 0.55, side: DoubleSide, depthWrite: false })));
   folie.rotation.y = Math.PI / 2;
   geraet.add(folie);
 
-  // ---- Röhrenhalter: Stativfuß mit Stange, Muffe, Arm und Klammer (geteilter Ring mit Rändelschraube) um den Hals, Kontaktschatten
-  const stange = stativstange(bs, { hoehe: 0.09 });
-  stange.position.set(STAENDER_X, BODEN_Y, 0);
-  traeger.add(stange);
-  const mu = muffe(bs);
-  mu.position.set(STAENDER_X, -0.0485, 0);
-  traeger.add(mu);
-  const klammerGeo = bs.geometrie("beugung-klammer", () => verbinde([
-    new TorusGeometry(HALS_R + 0.0025, 0.0022, 8, 24).rotateY(Math.PI / 2),
-    new CylinderGeometry(0.0035, 0.0035, 0.0172, 8, 1).translate(0, -0.0292, 0),
-    fasenQuader(0.014, 0.006, 0.012, 0.001).translate(0, HALS_R + 0.0025 + 0.0045, 0),
-  ]).translate(STAENDER_X, 0, 0));
-  traeger.add(new Mesh(klammerGeo, ms.alu));
-  const schraubeGeo = bs.geometrie("beugung-klammerschraube", () => verbinde([
-    new CylinderGeometry(0.0022, 0.0022, 0.008, 8, 1).translate(0, HALS_R + 0.0025 + 0.0085, 0),
-    new CylinderGeometry(0.0062, 0.0062, 0.004, 12, 1).translate(0, HALS_R + 0.0025 + 0.0145, 0),
-  ]).translate(STAENDER_X, 0, 0));
-  traeger.add(new Mesh(schraubeGeo, ms.kunststoffSchwarz));
-  const schatten = kontaktschatten(bs, 0.13, 0.13, 0.7);
-  schatten.position.set(STAENDER_X, BODEN_Y + 0.0004, 0);
-  traeger.add(schatten);
-  // Auflage unter dem Kolben: zweites Stativ mit Korkring, auf dem die Kugel ruht (Pole des Magneten bleiben frei, Ring endet bei x = 0,09 m)
-  const AUFL_X = 0.112, ringY = -0.063;
-  const stange2 = stativstange(bs, { hoehe: ringY - 0.0035 - BODEN_Y - 0.014 });
-  stange2.position.set(AUFL_X, BODEN_Y, 0);
-  traeger.add(stange2);
-  const korkMat = bs.material("beugung-kork", () => new MeshStandardMaterial({ color: 0xb98a55, metalness: 0, roughness: 0.92 }));
-  const kork = new Mesh(bs.geometrie("beugung-korkring", () => new TorusGeometry(0.019, 0.0035, 8, 32).rotateX(Math.PI / 2)), korkMat);
-  kork.position.set(AUFL_X, ringY, 0);
-  traeger.add(kork);
-  const schatten2 = kontaktschatten(bs, 0.13, 0.13, 0.7);
-  schatten2.position.set(AUFL_X, BODEN_Y + 0.0004, 0);
-  traeger.add(schatten2);
+  // ---- nur Realansicht: Innenteile der Röhre und Röhrenhalter (Grundschiene, Fassung für den Sockel, Klemme am Hals, Auflage unter dem Kolben)
+  traeger.add(innenteile(bs, KANONE_X, FUSS_X + 0.019));
+  // Die Pole des Magneten bleiben frei: Die Auflage beginnt erst bei x = 0,09 m
+  traeger.add(roehrenhalter(bs, { boden: BODEN_Y, halsR: HALS_R, klemmeX: STAENDER_X, auflageX: 0.112, ringY: -0.0621, neigung: 0.136 }));
+  traeger.add(standschatten(bs, 0.39, 0.075, BODEN_Y).translateX(-0.052));
 
   // ---- Schirm mit Bild
   const cv = Object.assign(document.createElement("canvas"), { width: TEX, height: TEX });
@@ -200,6 +143,11 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   rand.rotation.y = Math.PI / 2;
   rand.position.x = K.L;
   geraet.add(rand);
+  // Rückseite des Schirms (nur Realansicht): sonst sähe man von hinten durch ihn hindurch und die Messbacken schwebten im Glas
+  const rueck = new Mesh(bs.geometrie("beugung-schirmrueck", () => new CircleGeometry(K.schirmR, 64)), bs.material("beugung-schirmrueck", () => new MeshBasicMaterial({ color: 0x1d2b24 })));
+  rueck.rotation.y = -Math.PI / 2;
+  rueck.position.x = K.L - 0.0002;
+  traeger.add(rueck);
 
   /** Maßstab auf dem Schirm (Level mit dem Magneten): feste Mitte bei 0, Striche alle 5 mm, damit sich die Verschiebung ablesen lässt */
   const massstab = (g: CanvasRenderingContext2D) => {
@@ -257,20 +205,24 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   // Materialien durchsichtig schaltbar (Schema): so bleiben Schirm, Strahl und Schilder hinter dem Magneten sichtbar
   const polMat = (name: string, farbe: number) => bs.material(name, () => new MeshStandardMaterial({ color: farbe, metalness: 0.25, roughness: 0.38, transparent: true, opacity: 1, depthWrite: false }));
   const nordMat = polMat("beugung-nord", 0xc8382c), suedMat = polMat("beugung-sued", 0x2563eb);
-  const jochMat = bs.material("beugung-joch", () => new MeshStandardMaterial({ color: 0x8b929c, metalness: 0.75, roughness: 0.4, transparent: true, opacity: 1, depthWrite: false }));
+  // Joch aus mattem, gekörntem Stahlguss
+  const jochMat = bs.material("beugung-joch", () => koernung(new MeshStandardMaterial({ color: 0x7d848d, metalness: 0.65, roughness: 0.52, transparent: true, opacity: 1, depthWrite: false }), { groesse: 0.003, rau: 0.2, ton: 0.1 }));
   const poleGeo = bs.geometrie("beugung-pol", () => fasenQuader(0.04, 0.016, 0.04, 0.0014));
   const nord = new Mesh(poleGeo, nordMat);
   const sued = new Mesh(poleGeo, suedMat);
   // Joch hinter der Röhre (−z, vom Blick abgewandt), liegt an den Rückseiten der Pole an
-  const joch = new Mesh(bs.geometrie("beugung-joch", () => fasenQuader(0.04, 0.145, 0.012, 0.0014)), jochMat);
+  const joch = new Mesh(bs.geometrie("beugung-joch", () => rundQuader(0.04, 0.145, 0.012, 0.0035, 3)), jochMat);
   joch.position.z = -0.026;
   magnet.add(nord, sued, joch);
+  // Griff mit Stativ: nur Realansicht, fährt mit dem Magneten mit
+  const griff = magnetGriff(bs, BODEN_Y);
+  magnet.add(griff);
+  const poleY = 0.0605; // Polflächen 3 mm von der Kugelwand (dort Radius etwa 4,9 cm)
+  griff.add(magnetTeile(bs, poleY));
   // renderOrder je Teil (nicht an der Gruppe: die Gruppenordnung ginge vor den Schildern)
   [nord, sued, joch].forEach((m) => { m.renderOrder = 6; });
   magnet.position.x = K.magnet.ab + K.magnet.laenge / 2;
   scene.add(magnet);
-  // Polflächen 3 mm von der Kugelwand (dort Radius etwa 4,9 cm)
-  const poleY = 0.0605;
   const tMagnet = beschriftungNeu([{ text: "Magnet" }], 0.011, 0xffffff);
   const tN = beschriftungNeu([{ text: "N" }], 0.012, 0xffffff);
   const tS = beschriftungNeu([{ text: "S" }], 0.012, 0xffffff);
@@ -414,7 +366,10 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const farben = () => {
     B.hintergrund(FARBEN[modus].bg);
     glasStil(glasMat, modus === "real" ? { deckkraft: 0.05, rand: 0.4, farbe: 0xaed8ff } : { deckkraft: 0.16, rand: 0.12, farbe: 0x7a8da6 });
-    umg.setSchema(modus === "schema");
+    lab.setSchema(modus === "schema");
+    griff.visible = modus === "real";
+    // real deckend (mit Schatten), im Schema durchscheinend, damit Schirm, Strahl und Schilder sichtbar bleiben
+    for (const m of [nordMat, suedMat, jochMat]) { m.transparent = modus === "schema"; m.depthWrite = modus === "real"; m.needsUpdate = true; }
     schema.visible = modus === "schema";
     backenZeichnen();
     traeger.visible = modus === "real";
@@ -472,6 +427,6 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     setModus(m) { if (m === modus) return; modus = m; farben(); },
     setAnsicht(id) { B.setAnsicht(id); ansichtId = id; backenZeichnen(); sichtbar(); },
     zuruecksetzen() { B.zuruecksetzen(); },
-    dispose() { tex.dispose(); anzeigeTex.dispose(); B.dispose(); },
+    dispose() { tex.dispose(); anzeigeTex.dispose(); folienTex.dispose(); B.dispose(); },
   };
 };
