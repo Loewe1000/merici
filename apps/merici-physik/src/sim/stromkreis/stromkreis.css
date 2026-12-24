@@ -1,0 +1,24 @@
+/* Stromkreis-Labor: Bauleiste auf der Bühne, gezogenes Bauteil, Schaltplan */
+.sk-leiste { display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 100%; pointer-events: none; }
+.sk-leiste > div { pointer-events: auto; }
+.sk-hinweis { margin: 0; padding: 5px 14px; border-radius: 16px; background: #ffd23f; color: #20170a; font-weight: 700; font-size: .95rem; }
+.sk-hinweis:empty { display: none; }
+.sk-teile, .sk-modelle { display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: rgba(10, 15, 24, .88); border: 1px solid rgba(255, 255, 255, .22); }
+.sk-teil { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 86px; min-height: 46px; padding: 2px 8px; border: 2px solid transparent; border-radius: 12px; background: rgba(255, 255, 255, .1); color: #f2f6fb; font: inherit; font-size: .82rem; line-height: 1.15; font-weight: 650; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.sk-teil.an { border-color: #ffd23f; background: rgba(255, 210, 63, .2); }
+.sk-bild { width: 46px; height: 21px; --ink: #f2f6fb; --surface: transparent; pointer-events: none; }
+.sk-kreuz { stroke: currentColor; stroke-width: 6; stroke-linecap: round; }
+.sk-modelle button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: transparent; color: #f2f6fb; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.sk-modelle button.an { background: #f2f6fb; color: #0d1420; }
+.sk-modelle button:disabled { cursor: default; opacity: .75; }
+.sk-teil:focus-visible, .sk-modelle button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sk-zug { position: fixed; z-index: 60; transform: translate(-50%, -120%); padding: 8px 12px; border-radius: 12px; background: rgba(10, 15, 24, .92); color: #f2f6fb; border: 2px solid #ffd23f; pointer-events: none; }
+.sk-plan { max-width: 620px; margin: 0 auto; display: block; touch-action: auto; }
+.sk-plan .sk-nr { fill: var(--muted); font-size: 17px; }
+.sk-plan .sk-wert { fill: var(--ink); font-size: 18px; font-weight: 700; }
+.sk-plan .sk-kurz { fill: var(--bad); font-size: 17px; font-weight: 700; }
+@container buehne (max-width: 520px) {
+  .sk-teil { min-width: 0; padding: 4px 6px; font-size: .75rem; }
+  .sk-bild { width: 44px; }
+  .sk-modelle button { padding: 0 9px; font-size: .85rem; }
+}

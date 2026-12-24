@@ -65,6 +65,9 @@ import { MACHZEHNDER_LEVEL } from "./machzehnder/kurs";
 import { FALL } from "./fall/def";
 import { FALL_LEVEL } from "./fall/kurs";
 
+import { STROMKREIS } from "./stromkreis/def";
+import { STROMKREIS_LEVEL } from "./stromkreis/kurs";
+
 import { AKUSTIK } from "./akustik/def";
 import { AKUSTIK_LEVEL } from "./akustik/kurs";
 
@@ -74,6 +77,8 @@ export interface SimEintrag {
 }
 
 export const SIMS: Record<string, SimEintrag> = {
+  /** Entwurf: kein Eintrag in kurse.ts, darum für Kinder nicht sichtbar */
+  stromkreis: { def: STROMKREIS, level: STROMKREIS_LEVEL },
   akustik: { def: AKUSTIK, level: AKUSTIK_LEVEL },
   fall: { def: FALL, level: FALL_LEVEL },
   machzehnder: { def: MACHZEHNDER, level: MACHZEHNDER_LEVEL },

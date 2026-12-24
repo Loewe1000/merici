@@ -6,6 +6,7 @@ import { SIMS, SIM_IDS } from "../registry";
 import { KURSE } from "../kurse";
 import { istErklaer, levelStart, pruefeZustand, type KursLevel } from "../kern/kurs";
 import type { SimZustand } from "../kern/typen";
+import { LevelAnsicht } from "../kursui/LevelAnsicht";
 import { SimPlayer } from "./SimPlayer";
 import "./sim.css";
 
@@ -41,10 +42,20 @@ function EntwicklerDaten({ level, simId }: { level: KursLevel; simId: string }) 
   );
 }
 
-export function SimSeite({ simId, bild = false, level }: { simId: string; /** nur die Bühne (Vorschaubild eines Kurses) */ bild?: boolean; /** Startzustand dieses Levels */ level?: string }) {
+export function SimSeite({ simId, bild = false, probe = false, level }: { simId: string; /** das Level in der echten Level-Ansicht (Entwurf, der in keinem Kurs steht) */ probe?: boolean; /** nur die Bühne (Vorschaubild eines Kurses) */ bild?: boolean; /** Startzustand dieses Levels */ level?: string }) {
   // pro Simulation neu aufbauen: sonst bliebe der Zustand der vorigen Simulation stehen, wenn nur die Adresse wechselt
   if (bild) return <SimBild key={`${simId}:${level ?? ""}`} simId={simId} levelId={level} />;
+  if (probe) return <LevelProbe key={`${simId}:${level ?? ""}`} simId={simId} levelId={level} />;
   return <SimSeiteInnen key={simId} simId={simId} />;
+}
+
+/** Ein Level aus registry.ts so, wie Kinder es sähen; der Kurs darum herum ist nur ein Platzhalter und steht in keiner Liste */
+function LevelProbe({ simId, levelId }: { simId: string; levelId?: string }) {
+  const eintrag = SIMS[simId];
+  const nummer = eintrag?.level.findIndex((l) => l.id === levelId) ?? -1;
+  if (!eintrag || nummer < 0) return <main className="page"><h1>Level nicht gefunden</h1></main>;
+  const kapitel = { id: `${simId}-probe`, titel: eintrag.def.titel, lernziel: "", level: eintrag.level };
+  return <LevelAnsicht kurs={{ id: `${simId}-probe`, sim: simId, titel: eintrag.def.titel, beschreibung: "", kapitel: [kapitel], jahrgang: 0, gebiet: "", platzhalter: true }} kapitel={kapitel} level={eintrag.level[nummer]!} nummer={nummer + 1} />;
 }
 
 /** Nur die Bühne über den ganzen Bildschirm, ohne Knöpfe: Vorlage für die Vorschaubilder der Kurse (scripts/kurs-vorschaubilder.sh) */

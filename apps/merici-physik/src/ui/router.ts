@@ -117,7 +117,7 @@ export type Route =
   /** Verwaltung (Avatar-Menü): Startseite mit den Bereichen Rückmeldungen, Aufgabenqualität und Zugänge (TeacherReports.tsx) */
   /** review: Prüfansicht einer Übung × Stufe (Reiter „Prüfung“; Admins und Lehrkräfte mit dem Recht „Aufgaben prüfen“) */
   | { name: "teacherAdmin"; tab: AdminTab; review?: { blockId: string; level: Level } }
-  | { name: "dev"; page?: "eingabe" | "galerie" | "sim" | "bausatz"; sim?: string; /** nur die Bühne, für Vorschaubilder der Kurse (#/dev/sim/<id>/bild/<level>) */ bild?: boolean; level?: string }
+  | { name: "dev"; page?: "eingabe" | "galerie" | "sim" | "bausatz"; sim?: string; /** nur die Bühne, für Vorschaubilder der Kurse (#/dev/sim/<id>/bild/<level>) */ bild?: boolean; /** Level in der echten Level-Ansicht (#/dev/sim/<id>/level/<level>), auch für Entwürfe */ probe?: boolean; level?: string }
   /** Simulations-Kurse: ohne kurs die Liste, mit kurs die Übersicht, mit level das Level (src/sim/kursui) */
   | { name: "kurs"; kurs?: string; level?: string }
   /** Lehrkraft: Aufgaben-Werkstatt (Übersicht; mit blockId der Editor einer Übung) */
@@ -233,6 +233,7 @@ export function parseHash(hash: string): Route {
   if (first === "dev" && second === "galerie" && parts.length === 2) return { name: "dev", page: "galerie" };
   if (first === "dev" && second === "sim" && parts.length === 3) return { name: "dev", page: "sim", sim: third };
   if (first === "dev" && second === "sim" && (parts.length === 4 || parts.length === 5) && parts[3] === "bild") return { name: "dev", page: "sim", sim: third, bild: true, level: parts[4] };
+  if (first === "dev" && second === "sim" && parts.length === 5 && parts[3] === "level") return { name: "dev", page: "sim", sim: third, probe: true, level: parts[4] };
   if (isPublicPlan(first) && second && parts.length === 2) return { name: "sheet", slug: second, blockId: null, level: null };
   if (isPublicPlan(first) && second && third && parts.length === 4 && isLevel(parts[3])) return { name: "sheet", slug: second, blockId: third, level: Number(parts[3]) as Level };
   if (first === "lehrkraft" && second === "uebungsseiten" && parts.length === 2) return { name: "teacherSheets", ...classQuery };

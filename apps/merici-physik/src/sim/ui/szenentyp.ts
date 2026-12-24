@@ -35,10 +35,11 @@ export type SzenenBauer = (host: HTMLElement, opts: SzenenOpts) => SzeneHandle;
 export interface SzenenModul { baueSzene: SzenenBauer }
 
 /** Szenen, deren `setModus` nichts tut: Dort gibt es keinen Umschalter Realansicht/Schema */
-export const NUR_EINE_DARSTELLUNG: ReadonlySet<string> = new Set(["akustik", "kreis", "fall", "fahrbahn", "radioaktivitaet", "halleffekt", "pendel", "stehendewellen"]);
+export const NUR_EINE_DARSTELLUNG: ReadonlySet<string> = new Set(["stromkreis", "akustik", "kreis", "fall", "fahrbahn", "radioaktivitaet", "halleffekt", "pendel", "stehendewellen"]);
 
 /** Szenen-Lader je Simulation: der Import steht in der Funktion, damit three.js nicht in den Hauptteil der App gelangt */
 export const SZENEN: Record<string, () => Promise<SzenenModul>> = {
+  stromkreis: () => import("../stromkreis/szene"),
   akustik: () => import("../akustik/szene"),
   fall: () => import("../fall/szene"),
   machzehnder: () => import("../machzehnder/szene"),
