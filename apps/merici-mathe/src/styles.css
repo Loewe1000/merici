@@ -984,7 +984,7 @@ button.cell:active { transform: scale(.94); }
 .user-menu .pop-button { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; }
 .avatar {
   position: relative; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%;
-  background: var(--accent-soft); color: var(--accent-strong); font-weight: 750; font-size: .9rem; letter-spacing: .02em;
+  background: var(--accent); color: var(--on-accent); font-weight: 750; font-size: .9rem; letter-spacing: .02em;
 }
 .avatar.active, .user-menu .pop-button[aria-expanded="true"] .avatar { box-shadow: 0 0 0 2px var(--accent); }
 .nav-dot { position: absolute; top: 0; right: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--accent-2); border: 2px solid var(--bg); }
