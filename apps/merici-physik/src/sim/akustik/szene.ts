@@ -1,17 +1,18 @@
 // 3D-Szene zum Schall: Schallquelle, Mikrofon und Oszilloskop auf dem Labortisch; für die Laufzeit zwei Mikrofone auf einem Maßband
 // mit Startklappe und Kurzzeitmesser (Luft, Wasserrinne oder Aluminiumstange).
-import {
-  BoxGeometry, CanvasTexture, CylinderGeometry, DirectionalLight, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial,
-  PlaneGeometry, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector3,
-} from "three";
-import { bausatzVon, fasenQuader, grundplatte, kabel, kontaktschatten } from "../ui/bausatz";
+import { CanvasTexture, CylinderGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, Vector3 } from "three";
+import { bausatzVon, kabel } from "../ui/bausatz";
 import { beschriftung } from "../ui/beschriftung";
 import { baueBuehne, type Pose } from "../ui/buehne";
-import { hemisphaerenlicht, materialSatz, umgebung } from "../ui/material";
-import { digitalGeraet, massband, sonde } from "../ui/messgeraete3d";
+import { labor, standschatten } from "../ui/labor";
+import { materialSatz } from "../ui/material";
+import { digitalGeraet, massband } from "../ui/messgeraete3d";
 import type { SzeneHandle, SzenenBauer } from "../ui/szenentyp";
 import { anzeigeText } from "../kern/geraete";
 import { QUELLEN, ZAEHLER, grundfrequenz, kennung, laufzeit, normalisiere, schirm, type AkustikZustand } from "./physik";
+import {
+  bandrolle, bncStecker, floete, geige, haende, hammer, lautsprecher, mikrofon, oszilloskop, papier, stabHalter, stangenlager, startklappe, stimmgabel, thermometer, wasserrinne,
+} from "./teile";
 
 const POSEN_SCHIRM: Record<string, Pose> = {
   aufbau: { az: 4, el: 18, dist: 1.25, ziel: [0.02, 0.1, 0], schmal: 1.25 },
@@ -28,92 +29,64 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   let z: AkustikZustand = normalisiere(opts.zustand);
   const B = baueBuehne(host, { label: opts.label, poses: POSEN_SCHIRM, start: opts.ansicht, zoom: [0.3, 3], onBewegt: opts.onBewegt, onVerloren: opts.onVerloren });
   const { scene } = B;
-  B.hintergrund(0x1c2433);
   const bs = bausatzVon(B);
-  const ms = materialSatz(bs);
-  umgebung(B, { staerke: 1.3 });
-  scene.add(hemisphaerenlicht({ staerke: 1.15 }));
-  const sonne = new DirectionalLight(0xffffff, 1.4);
-  sonne.position.set(0.6, 1.2, 0.9);
-  scene.add(sonne);
+  const lab = labor(B, { licht: "hell", tisch: { art: "holz", breite: 3.4, tiefe: 0.62, x: 0.3, z: 0.01 }, radius: 0.55, sonne: [-0.4, 1.3, 0.7] });
+  /** Schattenbereich an den Versuch anpassen: eng für das Schwingungsbild, breit für die lange Messstrecke */
+  const schattenBereich = (r: number) => {
+    const s = lab.sonne, k = s.shadow.camera, l = Math.hypot(-0.4, 1.3, 0.7);
+    s.position.set((-0.4 / l) * r * 3, (1.3 / l) * r * 3, (0.7 / l) * r * 3);
+    k.left = k.bottom = -r * 1.25; k.right = k.top = r * 1.25; k.near = r * 0.5; k.far = r * 6;
+    k.updateProjectionMatrix();
+    s.shadow.normalBias = r * 0.0022;
+  };
 
-  const holz = bs.material("ak:holz", () => new MeshStandardMaterial({ color: 0xb98a52, roughness: 0.65 }));
-  const quader = (b: number, h: number, t: number, mat = holz) => new Mesh(bs.geometrie(`ak:q:${b}:${h}:${t}`, () => fasenQuader(b, h, t, Math.min(0.003, h / 4))), mat);
-  const walze = (r: number, l: number, mat = ms.alu) => new Mesh(bs.geometrie(`ak:w:${r}:${l}`, () => new CylinderGeometry(r, r, l, 20)), mat);
   const setze = <T extends Mesh | Group>(o: T, x: number, y: number, zz = 0): T => { o.position.set(x, y, zz); return o; };
   const schild = (text: string, x: number, y: number, zz = 0) => { const s = beschriftung([{ text }], 0.03); s.position.set(x, y, zz); return s; };
 
   // ------------------------------------------------ Schwingungsbild
   const bild = new Group();
-  const platte = grundplatte(bs, 0.9, 0.36);
-  platte.gruppe.position.y = -platte.oberseite;
-  const schatten = kontaktschatten(bs, 0.9, 0.36, 0.8);
-  schatten.position.y = -platte.oberseite + 0.0005;
-  bild.add(platte.gruppe, schatten);
-
-  const mikro = sonde(bs, "mikrofon", H);
+  const mikro = mikrofon(bs, H);
   mikro.position.x = -0.05;
-  bild.add(mikro, schild("Mikrofon", -0.02, H + 0.07));
+  bild.add(mikro, setze(standschatten(bs, 0.06, 0.06), 0.025, 0.0005), schild("Mikrofon", -0.02, H + 0.07));
 
-  // Oszilloskop: Gehäuse mit Schirmbild und Drehknöpfen
-  const oszi = new Group();
-  const gehaeuse = quader(0.26, 0.17, 0.12, ms.blech(0x3b4252));
-  gehaeuse.position.y = 0.085;
+  // Oszilloskop mit Schirmbild
   const leinwand = document.createElement("canvas");
   leinwand.width = 512; leinwand.height = 384;
   const g = leinwand.getContext("2d")!;
   const tex = bs.textur("ak:schirm", () => { const t = new CanvasTexture(leinwand); t.colorSpace = SRGBColorSpace; return t; });
-  const schirmMesh = setze(new Mesh(bs.geometrie("ak:schirmflaeche", () => new PlaneGeometry(0.17, 0.128)), bs.material("ak:schirmmat", () => new MeshBasicMaterial({ map: tex }))), -0.033, 0.09, 0.0612);
-  oszi.add(gehaeuse, schirmMesh);
-  for (const y of [0.13, 0.09, 0.05]) {
-    const knopf = walze(0.012, 0.012, ms.kunststoffSchwarz);
-    knopf.rotation.x = Math.PI / 2;
-    oszi.add(setze(knopf, 0.092, y, 0.064));
-  }
-  oszi.position.set(0.25, 0, -0.02);
-  bild.add(oszi, schild("Oszilloskop", 0.25, 0.215));
-  bild.add(kabel(bs, new Vector3(0.07, 0.01, 0.01), new Vector3(0.13, 0.04, 0.045), "schwarz"));
+  const schirmMesh = new Mesh(bs.geometrie("ak:schirmflaeche", () => new PlaneGeometry(0.17, 0.128)), bs.material("ak:schirmmat", () => new MeshBasicMaterial({ map: tex, toneMapped: false })));
+  const oszi = oszilloskop(bs, schirmMesh);
+  oszi.gruppe.position.set(0.25, 0, -0.02);
+  bild.add(oszi.gruppe, setze(standschatten(bs, 0.27, 0.13), 0.25, 0.0005, -0.02), schild("Oszilloskop", 0.25, 0.232));
+  // Messleitung vom Mikrofon zur linken Buchse des Oszilloskops
+  const mund = oszi.buchse.clone().add(oszi.gruppe.position);
+  const bnc = bncStecker(bs);
+  bnc.position.copy(mund);
+  bild.add(bnc, kabel(bs, new Vector3(0.062, H, 0), new Vector3(mund.x, mund.y, mund.z + 0.028), "schwarz", {
+    via: [new Vector3(0.088, H - 0.012, 0.002), new Vector3(0.102, 0.03, 0.02), new Vector3(0.125, 0.004, 0.075), new Vector3(0.2, 0.004, 0.125), new Vector3(0.29, 0.004, 0.128), new Vector3(mund.x, mund.y - 0.008, mund.z + 0.062)],
+    glatt: true, boden: 0, radius: 0.0028, stecker: false,
+  }));
 
   // Schallquellen, jeweils links vom Mikrofon
   const quellen = QUELLEN.map(() => new Group());
   // 0 Stimmgabel auf Resonanzkasten
-  const zinke = (dx: number) => setze(quader(0.009, 0.13, 0.012, ms.alu), dx, 0.155);
-  quellen[0]!.add(setze(quader(0.16, 0.055, 0.07), 0, 0.028), setze(walze(0.006, 0.04), 0, 0.072), setze(quader(0.035, 0.012, 0.012, ms.alu), 0, 0.093), zinke(-0.013), zinke(0.013));
+  quellen[0]!.add(stimmgabel(bs), standschatten(bs, 0.17, 0.075));
   // 1 Lautsprecher mit Tongenerator
-  const box = setze(quader(0.09, 0.13, 0.08, ms.kunststoffSchwarz), 0.04, 0.065, 0);
-  const membran = walze(0.034, 0.008, ms.kunststoffGrau);
-  membran.rotation.z = Math.PI / 2;
-  const kalotte = new Mesh(bs.geometrie("ak:kalotte", () => new SphereGeometry(0.013, 16, 10)), ms.alu);
+  const box = lautsprecher(bs);
   const generator = digitalGeraet(bs, "generator", 0.13);
   generator.gruppe.position.set(-0.11, 0, 0.02);
-  quellen[1]!.add(box, setze(membran, 0.087, 0.075), setze(kalotte, 0.091, 0.075), generator.gruppe);
-  for (const [farbe, dz] of [["rot", 0.012], ["schwarz", -0.012]] as const) quellen[1]!.add(kabel(bs, new Vector3(-0.045, 0.03, 0.02 + dz), new Vector3(-0.005, 0.03, dz), farbe));
-  // 2 Blockflöte
-  const floete = new Group();
-  const rohr = walze(0.013, 0.24, bs.material("ak:floete", () => new MeshStandardMaterial({ color: 0x8a4b22, roughness: 0.45 })));
-  rohr.rotation.z = Math.PI / 2;
-  floete.add(rohr);
-  for (let i = 0; i < 6; i++) floete.add(setze(walze(0.004, 0.002, ms.kunststoffSchwarz), -0.07 + i * 0.027, 0.0128));
-  floete.position.set(-0.02, H, 0);
-  floete.rotation.x = 0.5;
-  quellen[2]!.add(floete, setze(walze(0.004, H), -0.07, H / 2), setze(walze(0.03, 0.008, ms.kunststoffSchwarz), -0.07, 0.004));
-  // 3 Geige
-  const lack = bs.material("ak:geige", () => new MeshStandardMaterial({ color: 0x9a3f16, roughness: 0.35 }));
-  const bauch = (r: number, y: number) => { const m = walze(r, 0.03, lack); m.rotation.x = Math.PI / 2; return setze(m, 0, y); };
-  quellen[3]!.add(bauch(0.058, 0.064), bauch(0.045, 0.155), setze(quader(0.055, 0.04, 0.029, lack), 0, 0.11), setze(quader(0.02, 0.17, 0.012, ms.kunststoffSchwarz), 0, 0.2, 0.022), setze(walze(0.012, 0.025, lack), 0, 0.29, 0.015));
-  for (let i = 0; i < 4; i++) quellen[3]!.add(setze(walze(0.0006, 0.25), -0.006 + 0.004 * i, 0.16, 0.031));
-  // 4 Papier
-  const papier = new Mesh(bs.geometrie("ak:papier", () => new IcosahedronGeometry(0.05, 1)), bs.material("ak:papiermat", () => new MeshStandardMaterial({ color: 0xf1efe6, roughness: 0.95, flatShading: true })));
-  quellen[4]!.add(setze(papier, 0, 0.05));
-  // 5 zwei Hände als flache Klötze
-  const haut = bs.material("ak:haut", () => new MeshStandardMaterial({ color: 0xd9a47f, roughness: 0.8 }));
-  for (const s of [-1, 1]) {
-    const hand = new Group();
-    hand.add(setze(quader(0.022, 0.1, 0.07, haut), 0, 0.05), setze(quader(0.02, 0.05, 0.02, haut), 0, 0.025, 0.045));
-    hand.position.set(s * 0.02, 0.06, 0);
-    hand.rotation.z = s * 0.25;
-    quellen[5]!.add(hand);
+  quellen[1]!.add(box.gruppe, generator.gruppe);
+  for (const [farbe, vorn] of [["rot", 0.145], ["schwarz", 0.112]] as const) {
+    const von = generator.buchsen[farbe].clone().add(generator.gruppe.position), nach = box.buchsen[farbe];
+    von.z += 0.019;
+    const b = nach.clone().setZ(nach.z + 0.019);
+    quellen[1]!.add(kabel(bs, von, b, farbe, { via: [new Vector3(von.x, von.y - 0.004, von.z + 0.025), new Vector3(von.x + 0.035, 0.004, vorn), new Vector3(b.x - 0.02, 0.004, vorn - 0.008), new Vector3(b.x, b.y - 0.006, b.z + 0.03)], glatt: true, boden: 0, radius: 0.0022 }));
   }
+  // 2 Blockflöte, 3 Geige, 4 Papier, 5 zwei Hände
+  quellen[2]!.add(floete(bs, H));
+  quellen[3]!.add(geige(bs));
+  quellen[4]!.add(papier(bs));
+  quellen[5]!.add(haende(bs));
   quellen.forEach((q) => { q.position.x = -0.26; bild.add(q); });
   const quellenSchilder = QUELLEN.map((name, i) => schild(name, -0.26, i === 3 ? 0.34 : 0.26));
   bild.add(...quellenSchilder);
@@ -121,70 +94,70 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
 
   // ------------------------------------------------ Laufzeit
   const lauf = new Group();
-  const tisch = grundplatte(bs, 2.7, 0.44);
-  tisch.gruppe.position.y = -tisch.oberseite;
-  lauf.add(tisch.gruppe);
   const band = massband(bs, 2.0);
   band.position.z = 0.07;
+  const rolle = bandrolle(bs);
+  rolle.position.set(2.028, 0, 0);
+  band.add(rolle);
   lauf.add(band);
-  const m1 = sonde(bs, "mikrofon", H), m2 = sonde(bs, "mikrofon", H);
+  // je Mikrofon zwei Stative: normal und von hinten (Rinne und Stange stehen im Weg)
+  const paar = () => { const gr = new Group(), vorn = mikrofon(bs, H), hinten = mikrofon(bs, H, true); gr.add(vorn, hinten); return { gr, vorn, hinten }; };
+  const p1 = paar(), p2 = paar(), m1 = p1.gr, m2 = p2.gr;
   const n1 = schild("Mikrofon 1", 0, H + 0.08), n2 = schild("Mikrofon 2", 0, H + 0.08);
   lauf.add(m1, m2, n1, n2);
   // Startklappe: zwei Bretter mit Scharnier
-  const klappe = new Group();
-  const deckel = quader(0.16, 0.014, 0.06);
-  deckel.position.set(-0.012, 0.045, 0);
-  deckel.rotation.z = -0.42;
-  klappe.add(setze(quader(0.17, 0.016, 0.06), 0, 0.008), deckel, setze(walze(0.006, 0.062), 0.076, 0.015));
-  klappe.children[2]!.rotation.x = Math.PI / 2;
+  const klappe = startklappe(bs);
   const klappeName = schild("Klappe", 0, 0.14);
   lauf.add(klappe, klappeName);
   const zaehler = digitalGeraet(bs, "kurzzeit", 0.2);
   zaehler.gruppe.position.set(0, 0, 0.17);
-  lauf.add(zaehler.gruppe, schild("Kurzzeitmesser", 0, 0.15, 0.17), schild("Start", -0.19, 0.035, 0.22), schild("Stopp", 0.19, 0.035, 0.22));
+  const zaehlerName = schild("Kurzzeitmesser", 0, 0.15, 0.17);
+  lauf.add(zaehler.gruppe, setze(standschatten(bs, 0.21, 0.11), 0, 0.0005, 0.17), zaehlerName, schild("Start", -0.19, 0.035, 0.22), schild("Stopp", 0.19, 0.035, 0.22));
   // Leitungen: Mikrofon 1 an die Start-Buchse (links), Mikrofon 2 an die Stopp-Buchse (rechts); bei neuem Abstand neu verlegt
   const leitungen = new Group();
   lauf.add(leitungen);
-  let leitungsAbstand = -1;
+  let leitungsStand = "";
   const loeseLeitungen = () => {
     for (const k of leitungen.children) (k.children[0] as Mesh).geometry.dispose();
     leitungen.clear();
   };
-  const verlege = (s: number) => {
-    if (s === leitungsAbstand) return;
-    leitungsAbstand = s;
+  const verlege = (s: number, medium: number) => {
+    if (`${s}|${medium}` === leitungsStand) return;
+    leitungsStand = `${s}|${medium}`;
     loeseLeitungen();
     for (const [seite, farbe] of [[-1, "rot"], [1, "schwarz"]] as const) {
-      const x = (seite * s) / 2 + 0.1;
-      leitungen.add(kabel(bs, new Vector3(x, H, 0), new Vector3(seite * 0.1, 0.035, 0.17), farbe, { via: [new Vector3(x + 0.015, 0.012, 0.05), new Vector3(seite * 0.16, 0.012, 0.15)], durchhang: 0, radius: 0.003 }));
+      const x = (seite * s) / 2;
+      const buchse = zaehler.buchsen[farbe].clone().add(zaehler.gruppe.position);
+      // Luft: gleich hinunter. Wasser: noch in der Rinne hoch, hinten über den Rand und neben der Auflage vorbei.
+      // Aluminium: erst waagerecht hinter die Stange, dann hinunter.
+      const hinab = medium === 1
+        ? [new Vector3(x + 0.128, H + 0.002, -0.001), new Vector3(x + 0.132, H + 0.058, -0.016), new Vector3(x + 0.132, H + 0.07, -0.062), new Vector3(x + 0.132, 0.05, -0.086),
+          new Vector3(x + 0.128, 0.012, -0.088), new Vector3(x + 0.11, 0.004, -0.088), ...(seite > 0 ? [new Vector3(x + 0.06, 0.004, -0.086)] : [])]
+        : medium === 2
+          ? [new Vector3(x + 0.128, H, -0.002), new Vector3(x + 0.137, H - 0.008, -0.028), new Vector3(x + 0.141, H - 0.05, -0.042), new Vector3(x + 0.143, 0.016, -0.047), new Vector3(x + 0.15, 0.004, -0.052), new Vector3(x + 0.15 - seite * 0.03, 0.004, -0.052)]
+          : [new Vector3(x + 0.128, H, -0.001), new Vector3(x + 0.142, H - 0.03, -0.012), new Vector3(x + 0.145, 0.02, -0.03), new Vector3(x + 0.14, 0.004, -0.048)];
+      leitungen.add(kabel(bs, new Vector3(x + 0.112, H, 0), new Vector3(buchse.x, buchse.y, buchse.z + 0.019), farbe, {
+        via: [...hinab, new Vector3((x + (medium === 1 && seite > 0 ? 0.06 : 0.14) + seite * 0.17) / 2, 0.004, -0.052), new Vector3(seite * 0.17, 0.004, -0.04), new Vector3(seite * 0.168, 0.004, 0.14), new Vector3(seite * 0.15, 0.004, 0.265), new Vector3(seite * 0.085, 0.004, 0.296), new Vector3(buchse.x, buchse.y - 0.006, buchse.z + 0.048)],
+        glatt: true, boden: 0, radius: 0.003,
+      }));
     }
   };
   // Anreger für Wasser und Aluminium: Hammer, im Wasser auf einen eingetauchten Metallstab, sonst auf das Ende der Stange
-  const stab = setze(walze(0.007, 0.17), 0, 0.14);
-  const hammer = new Group();
-  const stiel = walze(0.005, 0.09, holz);
-  stiel.rotation.z = Math.PI / 2 - 0.5;
-  hammer.add(setze(stiel, -0.045, 0.02), setze(quader(0.028, 0.045, 0.028, ms.kunststoffSchwarz), 0, 0));
+  const stab = stabHalter(bs);
+  const schlag = hammer(bs);
   const stabName = schild("Hammer und Stab", 0, 0.3);
-  lauf.add(stab, hammer, stabName);
+  lauf.add(stab, schlag, stabName);
   // Wasserrinne und Aluminiumstange reichen von der Klappe bis hinter das zweite Mikrofon (Länge 1, wird gestreckt)
-  const rinne = new Group();
-  const wasser = new Mesh(bs.geometrie("ak:wasser", () => new BoxGeometry(1, 0.08, 0.09)), bs.material("ak:wassermat", () => new MeshStandardMaterial({ color: 0x3b82d6, transparent: true, opacity: 0.35, depthWrite: false })));
-  wasser.position.y = 0.09;
-  const glas = new Mesh(bs.geometrie("ak:glas", () => new BoxGeometry(1.01, 0.13, 0.1)), bs.material("ak:glasmat", () => new MeshStandardMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.14, depthWrite: false })));
-  glas.position.y = 0.11;
-  rinne.add(wasser, glas);
-  const stange = new Mesh(bs.geometrie("ak:stange", () => new CylinderGeometry(0.014, 0.014, 1, 20).rotateZ(Math.PI / 2)), ms.alu);
-  stange.position.set(0, H - 0.028, 0);
-  lauf.add(rinne, stange);
+  const rinne = wasserrinne(bs);
+  const stange = new Group();
+  const rund = new Mesh(bs.geometrie("ak:stange", () => new CylinderGeometry(0.014, 0.014, 1, 24).rotateZ(Math.PI / 2)), materialSatz(bs).alu);
+  rund.position.y = H - 0.028;
+  const lager = [stangenlager(bs, H - 0.028, 0.014), stangenlager(bs, H - 0.028, 0.014)];
+  stange.add(rund, ...lager);
+  lauf.add(rinne.gruppe, stange);
   const stoffName = schild("Wasser", 0, H + 0.14);
   const stangenName = schild("Aluminium", 0, H + 0.1);
-  const thermo = new Group();
-  const saeule = new Mesh(bs.geometrie("ak:saeule", () => new CylinderGeometry(0.004, 0.004, 1, 10).translate(0, 0.5, 0)), bs.material("ak:rot", () => new MeshStandardMaterial({ color: 0xd62d20 })));
-  saeule.position.y = 0.035;
-  const kugel = new Mesh(bs.geometrie("ak:kugel", () => new SphereGeometry(0.01, 14, 10)), saeule.material);
-  const ring = new Mesh(bs.geometrie("ak:ring", () => new TorusGeometry(0.008, 0.0015, 8, 20)), ms.alu);
-  thermo.add(setze(quader(0.035, 0.19, 0.008, ms.kunststoffGrau), 0, 0.1, -0.008), saeule, setze(kugel, 0, 0.03), setze(ring, 0, 0.2));
+  const { gruppe: thermo, saeule } = thermometer(bs);
   const thermoName = schild("Thermometer", 0, 0.26, 0.14);
   lauf.add(stoffName, stangenName, thermo, thermoName);
   scene.add(lauf);
@@ -207,6 +180,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     const schluessel = z.versuch === 1 ? `l${z.s}` : "bild";
     if (schluessel !== poseSchluessel && !(poseSchluessel === "start" && z.versuch === 0)) B.setzePosen(z.versuch === 1 ? posenLauf(z.s) : POSEN_SCHIRM, "aufbau");
     poseSchluessel = schluessel;
+    schattenBereich(z.versuch === 1 ? Math.max(0.6, z.s / 2 + 0.4) : 0.55);
     if (z.versuch === 0) {
       quellen.forEach((q, i) => { q.visible = i === z.quelle; quellenSchilder[i]!.visible = i === z.quelle; });
       const f = grundfrequenz(z);
@@ -216,25 +190,38 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     }
     const x1 = -z.s / 2, x2 = z.s / 2;
     m1.position.x = x1; m2.position.x = x2;
-    n1.position.x = x1; n2.position.x = x2;
     band.position.x = x1;
     klappe.position.x = x1 - 0.17;
     klappeName.position.x = x1 - 0.17;
     klappe.visible = klappeName.visible = z.medium === 0;
-    verlege(z.s);
+    verlege(z.s, z.medium);
+    for (const p of [p1, p2]) { p.vorn.visible = z.medium === 0; p.hinten.visible = z.medium !== 0; }
     stab.visible = z.medium === 1;
-    hammer.visible = stabName.visible = z.medium !== 0;
+    schlag.visible = stabName.visible = z.medium !== 0;
     const anschlag = x1 - (z.medium === 1 ? 0.045 : 0.085);
     stab.position.x = anschlag;
-    hammer.position.set(z.medium === 1 ? anschlag : anschlag + 0.005, z.medium === 1 ? 0.26 : H + 0.01, 0);
-    stabName.position.x = anschlag - 0.06;
+    // Schlagmoment: im Wasser von oben auf den Stab, sonst waagerecht gegen die Stirnfläche der Stange
+    if (z.medium === 2) { schlag.position.set(-(z.s / 2 + 0.0925), H - 0.028, 0); schlag.rotation.set(0, Math.PI, -Math.PI / 2); }
+    else { schlag.position.set(anschlag, 0.248, 0); schlag.rotation.set(0, 0, 0); }
+    stabName.position.set(anschlag - 0.06, 0.34, 0);
+    // Rinne und Stange: die Schilder rücken von den Stativen und vom Aufbau weg
+    const beiseite = z.medium === 0 ? 0 : 0.055;
+    n1.position.x = x1 - beiseite; n2.position.x = x2 - beiseite;
+    zaehlerName.position.set(0, z.medium === 0 ? 0.15 : 0.122, z.medium === 0 ? 0.17 : 0.205);
+    // bei kleinem Abstand steht das Stativ von Mikrofon 1 hinter dem Stoffnamen: dann darüber
+    stoffName.position.y = z.s < 0.35 ? H + 0.175 : H + 0.14;
+    stangenName.position.y = z.s < 0.35 ? H + 0.175 : H + 0.1;
     const laenge = z.s + 0.14;
-    rinne.visible = stoffName.visible = z.medium === 1;
+    rinne.gruppe.visible = stoffName.visible = z.medium === 1;
     stange.visible = stangenName.visible = z.medium === 2;
-    rinne.scale.x = stange.scale.x = laenge;
+    // rechts länger, damit Mikrofon 2 samt Griff in der Rinne liegt
+    rinne.setEnden(-laenge / 2, z.s / 2 + 0.14);
+    rund.scale.x = laenge;
+    lager[0]!.position.x = -(z.s / 2 + 0.035);
+    lager[1]!.position.x = z.s / 2 + 0.035;
     thermo.visible = thermoName.visible = z.medium === 0;
     thermo.position.set(Math.max(0.3, x2 + 0.24), 0, 0.14);
-    thermoName.position.x = thermo.position.x;
+    thermoName.position.x = thermo.position.x - 0.1;
     saeule.scale.y = 0.03 + (z.temp / 40) * 0.12;
     zaehler.anzeige.zeige(z.gemessen === kennung(z) ? anzeigeText(laufzeit(z), ZAEHLER.aufloesung, 1000) : "– – –", "ms");
   };
