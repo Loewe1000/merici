@@ -6,7 +6,10 @@ import { konfettiRegen } from "./konfetti.js";
 import { LEER, amTor, anfassen, benutzt, fahrplan, gebaut, lege, loslassen, luecke, nimmWeg, teilBei, teile, ziehe } from "./netz.js";
 
 const gerade = (t) => t;
+const TEMPO = 200; // Millisekunden je Feld: langsam genug, um jede Rechnung mitzulesen
+const SCHNELL = 3;
 const ZURUECK = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5 4 9l4 4"/><path d="M4 9h10a5 5 0 0 1 0 10h-4"/></svg>';
+const VOR = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 5.5v13l8.5-6.5zM12.5 5.5v13L21 12z"/></svg>';
 const gleich = (p, q) => p && q && p[0] === q[0] && p[1] === q[1];
 
 export class Hallenspiel {
@@ -45,6 +48,8 @@ export class Hallenspiel {
   starte(level) {
     this.lauf++;
     this.unterwegs = false;
+    this.schnell = false;
+    this.frageAn = level.frage ?? level.ausgaenge[0].name;
     this.blatt.classList.remove("unterwegs");
     this.level = level;
     this.netz = LEER;
@@ -204,7 +209,7 @@ export class Hallenspiel {
   }
 
   /** Lässt die Zeit eines Fahrplans von 0 bis zum Ende laufen. false = abgebrochen. */
-  async fahrt(plan, { ms, schritt = false, still = false, beschrifte = null }) {
+  async fahrt(plan, { schritt = false, still = false, beschrifte = null }) {
     const lauf = this.lauf;
     this.unterwegs = true;
     this.blatt.classList.add("unterwegs");
@@ -221,7 +226,7 @@ export class Hallenspiel {
     const halte = schritt ? plan.halte.filter((h) => h.art !== "kopierer").map((h) => h.t0) : [];
     for (const bis of [...new Set(halte), plan.ende + 0.01]) {
       const ab = t;
-      const ok = await this.szene.bewege((bis - ab) * ms, (p) => { t = ab + (bis - ab) * p; stelle(t); }, gerade);
+      const ok = await this.szene.bewege((bis - ab) * TEMPO, (p) => { t = ab + (bis - ab) * p; stelle(t); }, gerade, () => (this.schnell && !schritt ? SCHNELL : 1));
       if (!ok || lauf !== this.lauf) return false;
       if (bis > plan.ende) break;
       frage = plan.halte.find((h) => h.t0 === bis);
@@ -236,6 +241,12 @@ export class Hallenspiel {
   warteAufWeiter() {
     this.setze("schritt");
     return new Promise((fertig) => { this.weiterGehts = () => { this.weiterGehts = null; this.setze("fahrt"); fertig(); }; });
+  }
+
+  /** Gilt sofort, auch mitten in der Fahrt, und bleibt bis zum nächsten Level. */
+  schalteTempo() {
+    this.schnell = !this.schnell;
+    this.zeichneLeiste();
   }
 
   halteAn() {
@@ -258,6 +269,7 @@ export class Hallenspiel {
       return;
     }
     const lauf = ++this.lauf;
+    this.schrittweise = schritt;
     this.sage("");
     this.ergebnisse = {};
     this.zeichneTafel();
@@ -273,7 +285,7 @@ export class Hallenspiel {
       const plan = fahrplan(l, this.netz, x);
       const falsch = plan.ankunft.filter((a) => zahlText(a.wert) !== this.soll(a.ausgang, x));
       for (const a of falsch) a.fahrt.vor = 0.8; // bleibt vor dem Ausgang stehen
-      if (!(await this.fahrt(plan, { ms: i && !schritt ? 82 : 140, schritt })) || lauf !== this.lauf) return;
+      if (!(await this.fahrt(plan, { schritt })) || lauf !== this.lauf) return;
       for (const a of plan.ankunft) this.ergebnisse[`${a.ausgang}:${x}`] = { wert: zahlText(a.wert), gut: !falsch.includes(a) };
       this.zeichneTafel();
       if (falsch.length) return this.daneben(plan, falsch[0], x);
@@ -281,6 +293,8 @@ export class Hallenspiel {
       if (!(await this.szene.bewege(260, () => {})) || lauf !== this.lauf) return;
     }
     this.jetzt = null;
+    this.schrittweise = false;
+    this.setze("fahrt");
     this.letztesPaket();
   }
 
@@ -309,7 +323,6 @@ export class Hallenspiel {
     const l = this.level;
     const lauf = this.lauf;
     const x = l.letztes;
-    this.frageAn = l.frage ?? l.ausgaenge[0].name;
     this.eingabe = "";
     const heraus = this.heraus(x);
     this.torzahl.innerHTML = mathe(l.dach ? "x = ?" : `x = ${x}`);
@@ -317,11 +330,11 @@ export class Hallenspiel {
     this.zeigeMarken([]);
     this.ergebnisse[`${this.frageAn}:${x}`] = { wert: "?", gut: null };
     this.zeichneTafel();
-    this.sage(l.dach ? `Alles passt! Jetzt kommt ${heraus} aus der Fabrik. Welche Zahl fuhr hinein?` : `Alles passt! Ein letztes Paket: Aus ${x} wird …?`);
+    this.sage(l.dach ? `Alles passt! Jetzt kommt ${heraus} aus der Fabrik. Welche Zahl fuhr hinein?` : `Alles passt! Ein letztes Paket: Was kommt${l.ausgaenge.length > 1 ? ` bei ${this.frageAn}` : ""} heraus?`);
     const plan = fahrplan(l, this.netz, x);
     for (const a of plan.ankunft) a.fahrt.vor = 0.8;
     const bekannt = this.unveraendert();
-    if (!(await this.fahrt(plan, { ms: 85, still: true, beschrifte: (f) => (bekannt.has(f.strang) ? heraus : "?") })) || lauf !== this.lauf) return;
+    if (!(await this.fahrt(plan, { still: true, beschrifte: (f) => (bekannt.has(f.strang) ? heraus : "?") })) || lauf !== this.lauf) return;
     this.setze("frage");
   }
 
@@ -350,6 +363,9 @@ export class Hallenspiel {
     if (this.zustand === "frage") {
       const z = /^\d$/.test(e.key) ? e.key : { Backspace: "weg", Enter: "ok", ...(this.level.dach ? { "-": "−", ",": "," } : {}) }[e.key];
       if (z) { e.preventDefault(); this.tippe(z); }
+    } else if (e.key === " " && this.zustand === "fahrt" && !this.schrittweise && !e.repeat && !e.composedPath().some((el) => el.localName === "button")) {
+      e.preventDefault();
+      this.schalteTempo();
     } else if ((e.metaKey || e.ctrlKey) && e.key === "z" && this.zustand === "bau") { e.preventDefault(); this.zurueck(); }
   }
 
@@ -369,7 +385,7 @@ export class Hallenspiel {
       this.melde.versuch?.(l);
       this.klang.spiele("wrong_placement");
       this.sage(`Du sagst ${this.eingabe}. Schau zu, was die Maschinen rechnen.`);
-      if (!(await this.fahrt(plan, { ms: 140 })) || lauf !== this.lauf) return;
+      if (!(await this.fahrt(plan, {})) || lauf !== this.lauf) return;
       this.zeigeMarken(plan.halte.filter((h) => h.art !== "kopierer"));
     }
     this.ergebnisse[`${this.frageAn}:${x}`] = { wert: soll, gut: true };
@@ -395,7 +411,7 @@ export class Hallenspiel {
     });
     const ende = plaene.at(-1).ab + plaene.at(-1).plan.ende + 0.5;
     const lauf = this.lauf;
-    await this.szene.bewege(ende * 115, (p) => { if (lauf === this.lauf) this.szene.stelleZeit(plaene, p * ende); }, gerade);
+    await this.szene.bewege(ende * TEMPO, (p) => { if (lauf === this.lauf) this.szene.stelleZeit(plaene, p * ende); }, gerade);
   }
 
   // --- Tafel und Leiste --------------------------------------------------------------------------
@@ -413,8 +429,8 @@ export class Hallenspiel {
         const hinein = letztes && l.dach && e.gut === null ? "?" : zahlText(x);
         return `<tr class="${this.jetzt === x ? "jetzt" : ""}"><td>${hinein}</td>${l.dach ? `<td>${this.heraus(x)}</td>` : ""}${zahlen ? `<td>${soll}</td>` : ""}<td class="ist">${ist}</td></tr>`;
       }).join("");
-      return `<div class="seite"><div class="kopfzeile"><h2>${viele ? `Ausgang ${a.name}` : "Ausgang"}</h2>
-        ${a.zeige === "term" || a.zeige === "beides" ? `<p class="term auftragsterm">${mathe(a.schild)}</p>` : ""}</div>
+      return `<div class="seite${a.name === this.frageAn ? " gefragt" : ""}"><div class="kopfzeile"><h2>${viele ? `Ausgang ${a.name}` : "Ausgang"}</h2>
+        ${a.zeige === "term" || a.zeige === "beides" ? `<p class="term auftragsterm${a.schild.length > 14 ? " lang" : ""}">${mathe(a.schild)}</p>` : ""}</div>
         <table><thead><tr><th>${mathe("x")}</th>${l.dach ? "<th>Fabrik</th>" : ""}${zahlen ? "<th>soll</th>" : ""}<th>kommt an</th></tr></thead><tbody>${reihen}</tbody></table></div>`;
     }).join("");
   }
@@ -438,7 +454,10 @@ export class Hallenspiel {
     } else if (z === "schritt") {
       leiste.replaceChildren(knopf("zweit", "Anhalten", () => this.halteAn()), knopf("start", "Weiter", () => this.weiterGehts?.()));
     } else if (z === "fahrt") {
-      leiste.replaceChildren(knopf("zweit", "Anhalten", () => this.halteAn()));
+      // Im Schrittbetrieb bleibt „Weiter“ blass stehen: Wer zweimal tippt, trifft sonst „Schneller“.
+      leiste.replaceChildren(knopf("zweit", "Anhalten", () => this.halteAn()), this.schrittweise
+        ? knopf("start blass", "Weiter", () => {}, { disabled: true })
+        : knopf(`zweit schneller${this.schnell ? " an" : ""}`, `${VOR} Schneller`, () => this.schalteTempo(), { "aria-pressed": String(this.schnell), title: "Schneller fahren (Leertaste)" }));
     } else if (z === "frage") {
       const { dach } = this.level; // Auf dem Rückweg kann alles herauskommen, auch −5
       const feld = baue("div", `zahlenfeld${dach ? " breit" : ""}`);
@@ -464,7 +483,8 @@ export class Hallenspiel {
         kopf = gleichung.map(mathe).join('<span class="klein"> und </span>');
         satz = nochEiner ? "Das hast du gebaut. Es geht auch ganz anders, mit anderen Maschinen. Findest du es?" : l.heft;
       }
-      const f = baue("div", "fazit", `<p class="ergebnis">${kopf}</p><p>${mathe(satz)}</p>`);
+      const f = baue("div", "fazit", `<p class="ergebnis">${kopf}</p><p class="satz">${mathe(satz)}</p>`);
+      this.sage(satz, "satz"); // nur am Handy hochkant zu sehen, dort fehlt er unten
       const k = baue("div", "steuer");
       k.append(knopf("zweit", nochEiner ? "Anderen Weg suchen" : "Noch mal", () => this.starte(this.level)), knopf("start", "Weiter", () => this.melde.weiter?.(this.level)));
       leiste.replaceChildren(f, k);

@@ -31,9 +31,10 @@ export class Flaeche {
 
   // --- Zeit -----------------------------------------------------------------------
 
-  bewege(ms, tu, kurve = weich) {
+  /** `tempo()` wird in jedem Bild gefragt: 3 läuft dreimal so schnell. */
+  bewege(ms, tu, kurve = weich, tempo = () => 1) {
     if (this.ruhig) ms = Math.min(ms, 60);
-    return new Promise((fertig) => this.bewegungen.push({ ms, t: 0, tu, kurve, fertig }));
+    return new Promise((fertig) => this.bewegungen.push({ ms, t: 0, tu, kurve, tempo, fertig }));
   }
 
   brichAb() {
@@ -44,7 +45,7 @@ export class Flaeche {
   tick(dt) {
     for (const b of [...this.bewegungen]) {
       this.neu = true;
-      b.t = Math.min(1, b.t + dt / Math.max(1, b.ms));
+      b.t = Math.min(1, b.t + (dt * b.tempo()) / Math.max(1, b.ms));
       b.tu(b.kurve(b.t));
       if (b.t < 1) continue;
       const i = this.bewegungen.indexOf(b);

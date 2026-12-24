@@ -13,6 +13,6 @@ export function baue(tag, klasse, inhalt, eigenschaften = {}) {
 /** Text mit x: Die Variable ist überall kursiv und violett, wie auf der Kiste. */
 export function mathe(text) {
   const sicher = String(text).replace(/[&<>]/g, (z) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[z]);
-  // „(x + 3)“ bricht nie mitten in der Klammer um.
-  return sicher.replace(/\([^()]*\)/g, (k) => (/x/.test(k) ? k.replace(/ /g, "\u00a0") : k)).replace(/(^|[^\p{L}])x(?![\p{L}])/gu, '$1<i class="x">x</i>');
+  // „(x + 3)“ bricht nie mitten in der Klammer um, „2 · x + 4“ auch nicht vor dem Rechenzeichen.
+  return sicher.replace(/(?<=[\dx)]) ([+−·:]) (?=[\dx(])/g, "\u00a0$1\u00a0").replace(/\([^()]*\)/g, (k) => (/x/.test(k) ? k.replace(/ /g, "\u00a0") : k)).replace(/(^|[^\p{L}])x(?![\p{L}])/gu, '$1<i class="x">x</i>');
 }
