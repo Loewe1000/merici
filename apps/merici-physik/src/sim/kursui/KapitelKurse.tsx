@@ -1,9 +1,13 @@
-// Zeile „Kurs: <Titel>“ im Aufgaben-Katalog (Kurse mit Thema = dieses Kapitel, src/sim/kurse.ts): bei dem Abschnitt, zu dem ein Kapitel des Kurses gehört
+// Kachel mit Bild, Titel und Stand eines Kurses im Aufgaben-Katalog (Kurse mit Thema = dieses Kapitel, src/sim/kurse.ts): bei dem Abschnitt, zu dem ein Kapitel des Kurses gehört
 // (KursKapitel.uebung), sonst am Ende des Kapitels.
-// Kinder sehen nur freigegebene Kurse; Lehrkräfte alle (mit „Ausprobieren“). Wird nachgeladen (lazy), weil die Kursdaten groß sind.
-import { Play } from "lucide-react";
-import { kurseZumKapitel } from "../kurse";
+// Kinder sehen nur freigegebene Kurse; Lehrkräfte alle. Wird nachgeladen (lazy), weil die Kursdaten groß sind.
+import { ChevronRight } from "lucide-react";
+import { pflichtLevel } from "../kern/kurs";
+import { kurseZumKapitel, type KursEintrag } from "../kurse";
+import type { KursZugang } from "./api";
 import { kursSichtbar, sichtbareKapitel } from "./freigabe";
+import { KursBild } from "./KursBild";
+import { fortschrittSpeicher } from "./speicher";
 import { useKurse } from "./useKurse";
 import "./kursui.css";
 
@@ -21,12 +25,24 @@ export function KapitelKurse({ kapitelId, abschnittId, ohne = [], role }: { kapi
     <ul className="kapitel-kurse" aria-label={abschnittId ? "Kurse zu diesem Abschnitt" : "Kurse zu diesem Kapitel"}>
       {kurse.map((k) => (
         <li key={k.id}>
-          <span className="kapitel-kurse-label">Kurs:</span>{" "}
-          {role === "teacher"
-            ? <>{k.titel} <a className="button ghost small" href={`#/kurs/${k.id}`}><Play size={16} aria-hidden="true" /> Ausprobieren</a></>
-            : <a href={`#/kurs/${k.id}`}>{k.titel}</a>}
+          <a className="kapitel-kurs" href={`#/kurs/${k.id}`}>
+            <span className="kapitel-kurs-bild"><KursBild id={k.id} /></span>
+            <span className="kapitel-kurs-text">
+              <span className="kapitel-kurs-titel">{k.titel}</span>
+              <span className="kapitel-kurs-art">{role === "teacher" ? "Kurs ausprobieren" : standText(k, zugang)}</span>
+            </span>
+            <ChevronRight size={20} aria-hidden="true" />
+          </a>
         </li>
       ))}
     </ul>
   );
+}
+
+/** „Kurs“, sobald etwas geschafft ist mit Stand */
+function standText(kurs: KursEintrag, zugang: KursZugang | null): string {
+  const stand = fortschrittSpeicher().lesen(kurs.id);
+  const level = sichtbareKapitel(zugang, kurs).flatMap((k) => pflichtLevel(k.level));
+  const fertig = level.filter((l) => stand[l.id]?.geschafft).length;
+  return fertig === 0 ? "Kurs" : fertig === level.length ? "Kurs · geschafft" : `Kurs · ${fertig} von ${level.length} Level`;
 }

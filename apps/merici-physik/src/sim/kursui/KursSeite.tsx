@@ -7,7 +7,7 @@ import { RichText } from "../../ui/content/richText";
 import { istErklaer, istSpiel, istVersuch, pflichtLevel } from "../kern/kurs";
 import { kursEintrag, kurseDesJahrgangs, type KursEintrag } from "../kurse";
 import { useKursJahrgang } from "../../ui/jahrgang";
-import { DazuUeben, NaechsterKurs } from "./Verknuepfung";
+import { DazuUeben, useNaechsterKurs } from "./Verknuepfung";
 import { kapitelFortschritt, naechstesOffenes } from "./fortschritt";
 import { fortschrittSpeicher } from "./speicher";
 import { ersterMessauftrag, kapitelGeschafft, kursGeschafft, wiederholFragen } from "./rotfaden";
@@ -199,6 +199,9 @@ function Uebersicht({ kurs, zugang, lehrkraft }: { kurs: KursEintrag; zugang: Ku
   const messen = ersterMessauftrag(offeneKapitel(zugang, kurs));
   const wiederholen = kurs.kapitel.some((k) => k.fazit) || wiederholFragen(kapitelListe).length > 0;
   const beantwortet = kursGeschafft(kurs.kapitel, stand);
+  const folgekurs = useNaechsterKurs(kurs);
+  const danach = beantwortet ? folgekurs : null;
+  const alleFertig = gesamt > 0 && geschafftGesamt === gesamt;
   const frei = kurs.sim !== null && (laborOffen(zugang, kurs.id) || lehrkraft);
   return (
     <main className="page kurs-seite">
@@ -209,38 +212,42 @@ function Uebersicht({ kurs, zugang, lehrkraft }: { kurs: KursEintrag; zugang: Ku
         <h1>{kurs.titel}</h1>
         {kurs.leitfrage
           ? <p className="kurs-leitfrage"><RichText text={kurs.leitfrage} /></p>
-          : kurs.beschreibung && <KursBeschreibung text={kurs.beschreibung} />}
-        {beantwortet && kurs.antwort && <div className="kurs-antwort"><p><RichText text={kurs.antwort} /></p></div>}
-        {beantwortet && <NaechsterKurs kurs={kurs} />}
-        {gesamt > 0 && (
+          : kurs.beschreibung && !beantwortet && <KursBeschreibung text={kurs.beschreibung} />}
+        {/* Fazite und die Antwort auf die Leitfrage stehen am Kapitelende im Level und unter „Wiederholen“, nicht noch einmal hier */}
+        {alleFertig && <p className="kurs-schon"><Check size={18} aria-hidden="true" /> Kurs geschafft</p>}
+        {gesamt > 0 && !alleFertig && (
           <div className="kurs-gesamt">
             <progress max={gesamt} value={geschafftGesamt} aria-label="Fortschritt im ganzen Kurs" />
             <span>{geschafftGesamt} von {gesamt} Level geschafft</span>
           </div>
         )}
-        {(weiter || messen || wiederholen || frei) && (
+        {(weiter || danach || messen || wiederholen || frei) && (
           <div className="kurs-aktionen">
             {weiter && <a className="button primary" href={`#/kurs/${kurs.id}/${weiter.levelId}`}>{Object.keys(stand).length ? "Weiter" : "Los geht’s"} <ArrowRight size={20} aria-hidden="true" /></a>}
+            {danach && <a className={"button " + (weiter ? "secondary" : "primary")} href={`#/kurs/${danach.id}`} aria-label={`Nächster Kurs: ${danach.titel}`}>Nächster Kurs <ArrowRight size={20} aria-hidden="true" /></a>}
             {messen && <a className="button secondary" href={`#/kurs/${kurs.id}/${messen}`}><Ruler size={18} aria-hidden="true" /> Selbst messen</a>}
-            {wiederholen && <a className={"button " + (weiter ? "secondary" : "primary")} href={`#/kurs/${kurs.id}/wiederholen`}><History size={18} aria-hidden="true" /> Wiederholen</a>}
+            {wiederholen && <a className={"button " + (weiter || danach ? "secondary" : "primary")} href={`#/kurs/${kurs.id}/wiederholen`}><History size={18} aria-hidden="true" /> Wiederholen</a>}
             {frei && <a className="button ghost" href={`#/kurs/${kurs.id}/labor`}><FlaskConical size={18} aria-hidden="true" /> Frei experimentieren</a>}
             {lehrkraft && kurs.sim !== null && <span className="kurs-aktionen-hinweis">Freies Experimentieren für Kinder: erst nach Freischaltung</span>}
           </div>
         )}
-        {!weiter && kapitelListe.length > 0 && <p className="kurs-schon"><Check size={18} aria-hidden="true" /> {alleLevel.every((l) => stand[l.id]?.geschafft) ? "Du hast den ganzen Kurs geschafft." : "Mach weiter, sobald die nächsten Level offen sind."}</p>}
+        {!weiter && !alleFertig && kapitelListe.length > 0 && <p className="kurs-schon"><Check size={18} aria-hidden="true" /> Mach weiter, sobald die nächsten Level offen sind.</p>}
       </header>
       {kapitelListe.length === 0 && <p className="kurs-leer">Dieser Kurs kommt bald.</p>}
       {kapitelListe.map((k) => {
         const f = kapitelFortschritt(k, stand);
-        // Fazit erst, wenn das ganze Kapitel geschafft ist (auch Level, die gerade nicht freigegeben sind)
+        // geschafft ist ein Kapitel erst mit allen Leveln (auch denen, die gerade nicht freigegeben sind)
         const fertig = kapitelGeschafft(kurs.kapitel.find((c) => c.id === k.id)!, stand);
         return (
           <section key={k.id} className="kurs-kapitel" aria-labelledby={`kap-${k.id}`}>
             <div className="kurs-kapitel-kopf">
               <h2 id={`kap-${k.id}`}>{k.titel}</h2>
-              {k.niveau === "eA" && <span className="kurs-ea">erhöhtes Niveau</span>}
-              <span className="kurs-zaehler">{f.geschafft} von {f.gesamt}</span>
-              {k.frage && <p className="kurs-kapitelfrage"><RichText text={k.frage} /></p>}
+              <span className="kurs-kapitel-rechts">
+                {k.niveau === "eA" && <span className="kurs-ea">erhöhtes Niveau</span>}
+                {(fertig || lehrkraft) && <DazuUeben kapitel={k} kurz />}
+                <span className="kurs-zaehler">{f.geschafft} von {f.gesamt}</span>
+              </span>
+              {k.frage && !fertig && <p className="kurs-kapitelfrage"><RichText text={k.frage} /></p>}
             </div>
             <ol className="kurs-levels">
               {k.level.map((l, i) => {
@@ -272,8 +279,6 @@ function Uebersicht({ kurs, zugang, lehrkraft }: { kurs: KursEintrag; zugang: Ku
                 );
               })}
             </ol>
-            {fertig && k.fazit && <p className="kurs-fazit"><RichText text={k.fazit} /></p>}
-            {(fertig || lehrkraft) && <DazuUeben kapitel={k} />}
           </section>
         );
       })}
