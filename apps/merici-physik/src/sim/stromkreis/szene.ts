@@ -1,401 +1,377 @@
-// 3D-Szene des Stromkreis-Labors. Ein Steckbrett, drei Ansichten derselben Schaltung an denselben Orten: Wirklichkeit (Bauteile und Leiter),
-// Elektronengas (Röhren, Farbe und Dichte zeigen den Druck) und Höhe (die Röhren liegen auf der Höhe des Drucks bzw. Potenzials).
-// Alle Werte kommen aus physik.ts. Koordinaten in m: y nach oben, Pluspol hinten links, Minuspol vorn links.
-import {
-  AdditiveBlending, BoxGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, Quaternion, SphereGeometry, Sprite, SpriteMaterial, Vector3, type Object3D,
-} from "three";
-import { baueBuehne, type Pose } from "../ui/buehne";
-import { beschriftung } from "../ui/beschriftung";
-import { bausatzVon, fasenQuader, grundplatte, kontaktschatten } from "../ui/bausatz";
-import { hemisphaerenlicht, materialSatz, umgebung } from "../ui/material";
-import type { SzeneHandle, SzenenBauer, SzenenOpts } from "../ui/szenentyp";
+// Bühne des Stromkreis-Labors: flache Zeichnung (Canvas 2D, ohne three.js) in drei Ansichten. Wirklichkeit: Bauteile von oben. Elektronengas:
+// Röhrenbild, Farbe und Dichte zeigen den Druck. Höhe: Stufenbild, dieselben Rohre liegen auf der Höhe ihres Drucks bzw. Potenzials.
+// Rechnung und Bewegung kommen aus physik.ts und lauf.ts, hier wird nur gezeichnet. Maße in Zeichenpunkten, eingepasst in die freie Fläche der Bühne.
+import { schilderAn } from "../ui/schilder";
+import type { SzeneHandle, SzenenBauer } from "../ui/szenentyp";
 import { bruecke, type Ziel } from "./bruecke";
-import { baueFlach } from "./flach";
 import { ortVon, streu } from "./gas";
-import { STRECKEN as LEITERSTUECKE, baueLauf, type Strecke as Leiterstueck } from "./lauf";
-import { DRAHT, GAS, HOEHE, K, LAMPE, LEER, PLAETZE, REAL, WIDERSTAND, helligkeit, loese, normalisiere, teilAuf, type Knoten, type PlatzNr, type StromZustand } from "./physik";
+import { STRECKEN, bauteilAb, baueLauf } from "./lauf";
+import { DRAHT, GAS, HOEHE, K, LAMPE, LEER, PLAETZE, REAL, WIDERSTAND, helligkeit, normalisiere, teilAuf, type Knoten, type PlatzNr, type StromZustand } from "./physik";
 
-const POSEN: Record<string, Pose> = {
-  aufbau: { az: -10, el: 50, dist: 0.66, ziel: [0.005, 0.042, 0.055], schmal: 0.95 },
-  seite: { az: -6, el: 14, dist: 0.68, ziel: [0, 0.035, 0.03], schmal: 1.0 },
-  oben: { az: 0, el: 84, dist: 0.7, ziel: [0, 0, 0.055], schmal: 1.0 },
+const X = { bat: 96, a: 246, b: 410, c: 574 }, OBEN = 62, UNTEN = 252;
+/** Bildausschnitt, der immer ganz zu sehen ist */
+const BILD = { x: 8, y: 14, b: 674, h: 280 };
+/** Meter auf dem Brett je Zeichenpunkt (die Teilchenzahl in gas.ts gilt je Meter) */
+const JE_PUNKT = 0.13 / (X.b - X.a);
+/** Stufenbild: Lage von Höhe 1 und 0, Abstand der Rückleitung zu ihrer Höhe */
+const H1 = 58, H0 = 246, BECKEN = 30;
+
+type RGB = readonly [number, number, number];
+const BLAU: RGB = [37, 99, 235], MITTE: RGB = [139, 148, 163], ROT: RGB = [217, 45, 32], WEISS: RGB = [255, 255, 255], DUNKEL: RGB = [20, 26, 36];
+const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const css = (c: RGB) => `rgb(${c.map(Math.round).join()})`;
+const druckFarbe = (p: number): RGB => (p < 0.5 ? mix(BLAU, MITTE, p * 2) : mix(MITTE, ROT, p * 2 - 1));
+/** Farben hell und dunkel. TON auf Vorrat (65 Druckstufen): voll für Teilchen, hell für die Füllung der Rohre, rand für ihren Rand */
+const palette = (dunkel: boolean) => {
+  const papier: RGB = dunkel ? [18, 24, 33] : [245, 247, 250];
+  return {
+    INK: dunkel ? "#e8edf4" : "#1c2430", GRAU: dunkel ? "#a9b4c2" : "#5b6675", PAPIER: css(papier), PLUS: dunkel ? "#ff8f84" : "#b3261e", MINUS: dunkel ? "#8db4ff" : "#1d4ed8",
+    GITTER: dunkel ? "#2e3947" : "#ccd4de", GITTER_RAND: dunkel ? "#55637a" : "#a4aebb", ANGEBOT: dunkel ? "#7ea6ff" : "#2563eb",
+    TON: Array.from({ length: 65 }, (_, i) => {
+      const c = druckFarbe(i / 64);
+      return dunkel ? { voll: css(mix(c, WEISS, 0.5)), hell: css(mix(c, papier, 0.58)), rand: css(mix(c, WEISS, 0.2)) } : { voll: css(c), hell: css(mix(c, WEISS, 0.68)), rand: css(mix(c, DUNKEL, 0.25)) };
+    }),
+  };
 };
-const X = { bat: -0.2, a: -0.07, b: 0.06, c: 0.19 }, Z = 0.085, Y0 = 0.018;
-const Y_ROHR = Y0 + 0.014;
-/** Höhe des ganzen Druckunterschieds (6 V) */
-const HUB = 0.1;
-const R_REAL = 0.0032, R_ROHR = 0.0085;
-/** Teilstücke eines Bauteils (Farbverlauf, Rampe) */
-const N_TEIL = 12;
-
-/** Lage der Leiterstücke aus lauf.ts auf dem Brett (gleiche Reihenfolge) */
-const LAGE: readonly { a: readonly [number, number]; b: readonly [number, number] }[] = [
-  { a: [X.bat, -Z], b: [X.bat, Z] }, { a: [X.bat, -Z], b: [X.a, -Z] }, { a: [X.a, -Z], b: [X.b, -Z] }, { a: [X.b, -Z], b: [X.b, Z] },
-  { a: [X.b, -Z], b: [X.c, -Z] }, { a: [X.c, -Z], b: [X.c, Z] }, { a: [X.c, Z], b: [X.b, Z] }, { a: [X.b, Z], b: [X.bat, Z] },
-];
-type Strecke = Leiterstueck & (typeof LAGE)[number];
-const STRECKEN: readonly Strecke[] = LEITERSTUECKE.map((s, k) => ({ ...s, ...LAGE[k]! }));
-/** Ecken und Abzweige: Kugeln schließen die Röhren */
-const ECKEN: readonly { k: Knoten; p: readonly [number, number] }[] = [
-  { k: "P", p: [X.bat, -Z] }, { k: "A", p: [X.a, -Z] }, { k: "B", p: [X.b, -Z] }, { k: "C", p: [X.c, -Z] }, { k: "M", p: [X.bat, Z] }, { k: "M", p: [X.b, Z] }, { k: "M", p: [X.c, Z] },
-];
-const laengeVon = (s: Strecke) => Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]);
-
-const BLAU = new Color(0x2f6bff), GRAU = new Color(0xd3d8e0), ROT = new Color(0xff3d2e);
-const farbeZu = (p: number, ziel: Color) => (p < 0.5 ? ziel.copy(BLAU).lerp(GRAU, p * 2) : ziel.copy(GRAU).lerp(ROT, p * 2 - 1));
+const istDunkel = () => getComputedStyle(document.documentElement).colorScheme.trim() === "dark";
 const komma = (v: number, n: number) => (Math.abs(v) < 0.5 * 10 ** -n ? 0 : v).toFixed(n).replace(".", ",");
 
-/** Bildwinkel der Darstellung ohne Perspektive: So schmal, dass gleich große Dinge überall gleich groß erscheinen (unter 2 % Unterschied) */
-const WINKEL_EBEN = 4, FERN = Math.tan((35 * Math.PI) / 360) / Math.tan((WINKEL_EBEN * Math.PI) / 360);
-/** Draufsicht: genau von oben. Höhe ist von oben nicht zu sehen, dort kippt der Blick */
-const festePose = (z: StromZustand): Pose => (z.modell === HOEHE
-  ? { az: -16, el: 52, dist: 0.66 * FERN, ziel: [0.005, 0.045, 0.01] }
-  : { az: 0, el: 89.9, dist: 0.6 * FERN, ziel: [0.01, 0, 0.006] });
+/** Weg einer Strecke: Stützpunkte mit ihrer Stelle q */
+type Weg = [q: number, x: number, y: number][];
+const PLAN: readonly (readonly [number, number, number, number])[] = [
+  [X.bat, OBEN, X.bat, UNTEN], [X.bat, OBEN, X.a, OBEN], [X.a, OBEN, X.b, OBEN], [X.b, OBEN, X.b, UNTEN],
+  [X.b, OBEN, X.c, OBEN], [X.c, OBEN, X.c, UNTEN], [X.c, UNTEN, X.b, UNTEN], [X.b, UNTEN, X.bat, UNTEN],
+];
+const ECKEN: readonly (readonly [Knoten, number, number])[] = [["P", X.bat, OBEN], ["A", X.a, OBEN], ["B", X.b, OBEN], ["C", X.c, OBEN], ["M", X.bat, UNTEN], ["M", X.b, UNTEN], ["M", X.c, UNTEN]];
 
-/** Bühne je Entwurf: 0 bisheriges Schrägbild, 1 Draufsicht ohne Perspektive, ab 2 flache Zeichnung. Beim Wechsel wird die Bühne neu gebaut */
 export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
-  let zustand = opts.zustand, design = normalisiere(zustand).design;
-  const baue = () => {
-    host.toggleAttribute("data-flach", design > 0);
-    const o = { ...opts, zustand, ansicht: POSEN[opts.ansicht] ? opts.ansicht : "aufbau" };
-    return design >= 2 ? baueFlach(host, o, design) : baue3d(host, o, design === 1);
-  };
-  let h = baue();
-  return {
-    setZustand(neu) {
-      zustand = neu;
-      const d = normalisiere(neu).design;
-      if (d === design) { h.setZustand(neu); return; }
-      design = d; h.dispose(); h = baue();
-    },
-    setModus() { /* nur eine Darstellung, die Ansichten wählt das Kind in der Bauleiste */ },
-    setAnsicht(id) { if (POSEN[id]) h.setAnsicht(id); },
-    zuruecksetzen() { h.zuruecksetzen(); },
-    dispose() { h.dispose(); host.removeAttribute("data-flach"); },
-  };
-};
-
-const baue3d = (host: HTMLElement, opts: SzenenOpts, senkrecht: boolean): SzeneHandle => {
   let z: StromZustand = normalisiere(opts.zustand);
-  let e = loese(z);
-  const zielMitte = new Vector3();
-  const B = baueBuehne(host, {
-    label: opts.label, poses: senkrecht ? { fest: festePose(z) } : POSEN, start: senkrecht ? "fest" : opts.ansicht, zoom: senkrecht ? [0.3 * FERN, 1.4 * FERN] : [0.3, 1.4], onBewegt: opts.onBewegt, onVerloren: opts.onVerloren,
-    onTippen: (x, y) => { const r = host.getBoundingClientRect(); const t = treffer(r.left + ((x + 1) / 2) * r.width, r.top + ((1 - y) / 2) * r.height); if (t) bruecke.onTippen?.(t); },
-  });
-  B.hintergrund(0x0d131c);
-  const { scene, camera } = B;
-  if (senkrecht) { camera.fov = WINKEL_EBEN; camera.near = 1; camera.updateProjectionMatrix(); }
-  const bs = bausatzVon(B), ms = materialSatz(bs);
-  umgebung(B, { staerke: 1.0 });
-  scene.add(hemisphaerenlicht({ staerke: 0.85 }));
-  const sonne = new DirectionalLight(0xffffff, 1.2);
-  sonne.position.set(-0.4, 1, 0.7);
-  scene.add(sonne);
+  let { INK, GRAU, PAPIER, PLUS, MINUS, GITTER, GITTER_RAND, ANGEBOT, TON } = palette(istDunkel());
+  const ton = (p: number) => TON[Math.round(Math.min(1, Math.max(0, p)) * 64)]!;
+  const schrift = getComputedStyle(host).fontFamily;
+  const lauf = baueLauf(z);
+  const { pIst, fluss, lies } = lauf;
+  host.toggleAttribute("data-flach", true);
+  const canvas = document.createElement("canvas");
+  canvas.className = "sim-canvas sk-flach";
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", "Stromkreis als flache Zeichnung. Bauteile setzt du mit der Leiste unten oder mit den Einstellungen ein.");
+  host.appendChild(canvas);
+  const g = canvas.getContext("2d")!;
   const ruhig = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-  const block = (b: number, h: number, t: number) => bs.geometrie(`sk-block:${b}:${h}:${t}`, () => fasenQuader(b, h, t, Math.min(b, h, t) * 0.18));
-  const zyl = (r: number, l: number, seg = 18) => bs.geometrie(`sk-zyl:${r}:${l}`, () => new CylinderGeometry(r, r, l, bs.seg(seg, 10)));
-  const netz = (geo: Mesh["geometry"], mat: Mesh["material"], x: number, y: number, zz: number, ziel: Object3D): Mesh => { const m = new Mesh(geo, mat); m.position.set(x, y, zz); ziel.add(m); return m; };
-  const wort = (text: string, h = 0.014, farbe = 0xffffff) => { const s = beschriftung([{ text }], h); s.material.color.setHex(farbe); return s; };
+  /** 0: Lage wie auf dem Brett, 1: Stufenbild */
+  let stufig = z.modell === HOEHE ? 1 : 0;
+  let hebelW = z.schalter ? 0 : 1;
+  const hell: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  let mass = 1, dx0 = 0, dy0 = 0, neu = true;
+  let gehoben: Ziel | null = null, bieteAn = false;
 
-  // ---- Brett mit Feldern für die Plätze
-  const gp = grundplatte(bs, 0.52, 0.27, { material: ms.blech(0x4a5566) });
-  scene.add(gp.gruppe, kontaktschatten(bs, 0.52, 0.27, 0.8));
-  const mitte = (s: Strecke): [number, number] => [(s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2];
-  const platzStrecke = Object.fromEntries(STRECKEN.filter((s) => s.platz).map((s) => [s.platz, s])) as Record<PlatzNr, Strecke>;
-  const winkel = (s: Strecke) => (s.a[0] === s.b[0] ? Math.PI / 2 : 0);
-  const nummern: Sprite[] = [];
-  const felder = PLAETZE.map((p) => {
-    const s = platzStrecke[p], [x, zz] = mitte(s);
-    const m = netz(block(0.086, 0.002, 0.044), bs.material(`sk-feld:${p}`, () => new MeshStandardMaterial({ color: 0x55606f, roughness: 0.7 })), x, Y0 + 0.001, zz, scene);
-    m.rotation.y = winkel(s);
-    const nr = beschriftung([{ text: String(p) }], 0.02);
-    nr.position.set(x + (winkel(s) ? 0.034 : 0), Y0 + 0.006, zz - (winkel(s) ? 0 : 0.032));
-    scene.add(nr);
-    nummern.push(nr);
-    return m;
-  });
-
-  // ---- Batteriekasten mit vier Zellen (nur Wirklichkeit)
-  const wirklich = new Group();
-  scene.add(wirklich);
-  netz(block(0.066, 0.012, 0.128), ms.kunststoffSchwarz, X.bat, Y0 + 0.006, 0, wirklich);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const c = netz(zyl(0.0135, 0.05), ms.isolierung(0x2a6f4e), X.bat + sx * 0.0155, Y0 + 0.021, sz * 0.03, wirklich);
-    const d = netz(zyl(0.0137, 0.013), ms.messing, X.bat + sx * 0.0155, Y0 + 0.021, sz * 0.03 + (sx < 0 ? -0.019 : 0.019), wirklich);
-    const n = netz(zyl(0.004, 0.056), ms.alu, X.bat + sx * 0.0155, Y0 + 0.021, sz * 0.03, wirklich);
-    for (const m of [c, d, n]) m.rotation.x = Math.PI / 2;
-  }
-  // ---- Hebelschalter
-  const [sx, sz] = mitte(STRECKEN[1]!);
-  netz(block(0.074, 0.008, 0.026), ms.kunststoffSchwarz, sx, Y0 + 0.004, sz, wirklich);
-  for (const d of [-0.026, 0.026]) netz(block(0.006, 0.018, 0.014), ms.messing, sx + d, Y0 + 0.014, sz, wirklich);
-  const hebel = new Group();
-  hebel.position.set(sx - 0.026, Y0 + 0.021, sz);
-  netz(block(0.056, 0.003, 0.008), ms.messing, 0.026, 0, 0, hebel);
-  const griff = netz(zyl(0.005, 0.024), ms.isolierung(0xc4271f), 0.064, 0, 0, hebel);
-  griff.rotation.z = Math.PI / 2;
-  wirklich.add(hebel);
-  let hebelW = z.schalter ? 0 : 0.7;
-
-  // ---- Lampen und Widerstände: je Platz ein Satz, sichtbar ist, was eingebaut ist
-  const scheinTex = bs.textur("sk-schein", () => {
-    const c = document.createElement("canvas"); c.width = c.height = 64;
-    const g = c.getContext("2d")!, v = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    v.addColorStop(0, "rgba(255,240,190,1)"); v.addColorStop(0.25, "rgba(255,210,110,.55)"); v.addColorStop(1, "rgba(255,170,40,0)");
-    g.fillStyle = v; g.fillRect(0, 0, 64, 64);
-    return ms.canvasTextur(c, { farbe: true, mipmaps: false }) as CanvasTexture;
-  });
-  const kolbenMat = bs.material("sk-kolben", () => new MeshStandardMaterial({ color: 0xf2f7ff, roughness: 0.08, transparent: true, opacity: 0.28, depthWrite: false }));
-  const lampen = PLAETZE.map((p) => {
-    const [x, zz] = mitte(platzStrecke[p]);
-    const g = new Group();
-    g.position.set(x, 0, zz);
-    const sockel = new Group();
-    netz(block(0.036, 0.01, 0.036), ms.kunststoffGrau, 0, Y0 + 0.006, 0, sockel);
-    netz(zyl(0.0085, 0.014), ms.messing, 0, Y0 + 0.017, 0, sockel);
-    const birne = new Group();
-    const faden = netz(zyl(0.0011, 0.011, 8), bs.material(`sk-faden:${p}`, () => new MeshBasicMaterial({ color: 0x5a4a3a })), 0, 0.012, 0, birne);
-    faden.rotation.z = Math.PI / 2;
-    const kolben = netz(bs.geometrie("sk-birne", () => new SphereGeometry(0.0145, bs.seg(20, 12), bs.seg(14, 9))), kolbenMat, 0, 0.012, 0, birne);
-    kolben.renderOrder = 6;
-    const schein = new Sprite(new SpriteMaterial({ map: scheinTex, transparent: true, blending: AdditiveBlending, depthWrite: false, opacity: 0 }));
-    schein.position.y = 0.012;
-    schein.renderOrder = 7;
-    birne.add(schein);
-    g.add(sockel, birne);
-    scene.add(g);
-    return { g, sockel, birne, faden: faden.material as MeshBasicMaterial, schein, hell: 0 };
-  });
-  const widerstaende = PLAETZE.map((p) => {
-    const s = platzStrecke[p], [x, zz] = mitte(s);
-    const g = new Group();
-    g.position.set(x, Y_ROHR, zz);
-    g.rotation.y = winkel(s);
-    const k = netz(zyl(0.0095, 0.046), ms.isolierung(0xd9c9a3), 0, 0, 0, g);
-    k.rotation.z = Math.PI / 2;
-    // Farbringe für 40 Ω gibt es nicht als Normwert, darum nur zwei schmale Ringe zur Erkennung
-    for (const d of [-0.012, 0.012]) netz(zyl(0.0097, 0.004), ms.isolierung(0x7a4a22), d, 0, 0, g).rotation.z = Math.PI / 2;
-    scene.add(g);
-    return g;
-  });
-
-  // ---- Leiter: ein Satz Zylinder für alle Ansichten (je Bild ein Zeichenaufruf)
-  const STUECKE = STRECKEN.length * N_TEIL;
-  const rohrGeo = bs.geometrie("sk-rohr", () => new CylinderGeometry(1, 1, 1, bs.seg(14, 9), 1, true));
-  const kugelGeo = bs.geometrie("sk-ecke", () => new SphereGeometry(1, bs.seg(14, 9), bs.seg(10, 7)));
-  const metallMat = bs.material("sk-metall", () => new MeshStandardMaterial({ color: 0xffffff, metalness: 0.55, roughness: 0.4 }));
-  const rohrMat = bs.material("sk-rohrmat", () => new MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, transparent: true, opacity: 0.5, depthWrite: false }));
-  const instanzen = (geo: Mesh["geometry"], mat: MeshStandardMaterial | MeshBasicMaterial, n: number, ordnung = 0) => {
-    const m = new InstancedMesh(geo, mat, n);
-    m.instanceMatrix.setUsage(DynamicDrawUsage);
-    for (let i = 0; i < n; i++) m.setColorAt(i, GRAU);
-    m.frustumCulled = false; m.renderOrder = ordnung;
-    scene.add(m);
-    return m;
+  // ---- Lage
+  const yStufe = (p: number) => H0 + (H1 - H0) * p;
+  /** Die Rückleitung liegt etwas außerhalb ihrer Höhe, sonst deckte sie Leitungen auf derselben Höhe zu */
+  const yRueck = () => (lauf.technisch() ? H0 + BECKEN : H1 - BECKEN);
+  /** Im Stufenbild rücken die Plätze auseinander: Dort stehen alle Bauteile senkrecht nebeneinander, mit ihren Werten dazwischen */
+  const breit = (x: number) => (x === X.a ? 200 : x === X.b ? 392 : x === X.c ? 598 : x);
+  /** Hat die Sicherung getrennt, beginnt die Leitung im Stufenbild neben der Batterie statt mitten auf ihr */
+  const getrennt = () => (lauf.e.kurzschluss ? 36 : 0);
+  const wege: Weg[] = STRECKEN.map(() => []);
+  const legeWege = () => {
+    STRECKEN.forEach((s, k) => {
+      const [u1, y1, u2, y2] = PLAN[k]!, x1 = u1 + (breit(u1) - u1) * stufig, x2 = u2 + (breit(u2) - u2) * stufig, a = pIst[s.von], b = pIst[s.bis], leer = lauf.teil(s) === LEER;
+      const ab = s.art === "batterie" ? 0.12 : bauteilAb(leer), bis = s.art === "batterie" ? 0.88 : 1 - ab;
+      const ya = yStufe(a), yb = yStufe(b), xm = (x1 + x2) / 2, r = yRueck();
+      let ziel: [number, number][];
+      if (s.art === "leitung") ziel = [[x1, r], [x1 + (x2 - x1) * ab, r], [x1 + (x2 - x1) * bis, r], [x2, r]];
+      else if (x1 === x2) {
+        // senkrecht: an einer Lücke ein kurzer Stummel, sonst fällt der ganze Unterschied am Bauteil ab
+        const st = leer ? Math.sign(yb - ya || 1) * Math.min(14, Math.abs(yb - ya) / 4) : 0;
+        ziel = [[x1, ya], [x1, ya + st], [x1, yb - st], [x1, r]];
+      } else ziel = leer ? [[x1, ya], [xm - 26, ya], [xm + 26, yb], [x2, yb]] : [[x1, ya], [xm, ya], [xm, yb], [x2, yb]];
+      if (s.art === "schalter") ziel[0]![0] += getrennt();
+      wege[k] = [0, ab, bis, 1].map((q, i) => [q, x1 + (x2 - x1) * q + (ziel[i]![0] - x1 - (x2 - x1) * q) * stufig, y1 + (y2 - y1) * q + (ziel[i]![1] - y1 - (y2 - y1) * q) * stufig]);
+    });
   };
-  const rohre = instanzen(rohrGeo, metallMat, STUECKE, 3), ecken = instanzen(kugelGeo, metallMat, ECKEN.length, 3);
-  // Wände unter den Leitern in der Höhenansicht, mit einer Linie je Volt
-  const wandMat = bs.material("sk-wand", () => {
-    const m = new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, depthWrite: false });
-    m.onBeforeCompile = (s) => {
-      s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying float vHoehe;").replace("#include <project_vertex>", "#include <project_vertex>\nvHoehe = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).y;");
-      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vHoehe;").replace("#include <dithering_fragment>",
-        `#include <dithering_fragment>\nfloat volt = (vHoehe - ${Y_ROHR.toFixed(4)}) / ${(HUB / K.U).toFixed(4)};\nfloat ab = abs(volt - floor(volt + 0.5));\nfloat strich = 1.0 - smoothstep(0.03, 0.03 + fwidth(volt), ab);\ngl_FragColor = mix(gl_FragColor, vec4(1.0, 1.0, 1.0, 0.5), strich);`);
-    };
-    return m;
-  });
-  const waende = instanzen(bs.geometrie("sk-wandgeo", () => new BoxGeometry(1, 1, 1)), wandMat, STUECKE, 2);
+  const ort = { x: 0, y: 0, nx: 0, ny: 1 };
+  const bei = (k: number, q: number) => {
+    const w = wege[k]!;
+    let i = 1;
+    while (i < 3 && q > w[i]![0]) i++;
+    const [q0, x0, y0] = w[i - 1]!, [q1, x1, y1] = w[i]!, t = (q - q0) / (q1 - q0), l = Math.hypot(x1 - x0, y1 - y0);
+    ort.x = x0 + (x1 - x0) * t; ort.y = y0 + (y1 - y0) * t;
+    if (l > 0.01) { ort.nx = -(y1 - y0) / l; ort.ny = (x1 - x0) / l; }
+    return ort;
+  };
+  const laenge = (k: number) => { const w = wege[k]!; let l = 0; for (let i = 1; i < 4; i++) l += Math.hypot(w[i]![1] - w[i - 1]![1], w[i]![2] - w[i - 1]![2]); return l; };
+  /** Zeichenpunkte je Einheit von q an der Stelle q: Im Stufenbild sind die Abschnitte verschieden lang */
+  const dehnung = (k: number, q: number) => { const w = wege[k]!; let i = 1; while (i < 3 && q > w[i]![0]) i++; return Math.hypot(w[i]![1] - w[i - 1]![1], w[i]![2] - w[i - 1]![2]) / (w[i]![0] - w[i - 1]![0]); };
+  const kVon = (p: PlatzNr) => p + 1;
+  const mitte = (k: number): [number, number] => { bei(k, 0.5); return [ort.x, ort.y]; };
+  /** Das Bauteil steht senkrecht im Bild */
+  const steht = (k: number) => PLAN[k]![0] === PLAN[k]![2] || stufig > 0.5;
 
-  // ---- Teilchen
-  const MAX_TEILCHEN = 900;
-  const teilchenMat = bs.material("sk-teilchen", () => new MeshBasicMaterial({ color: 0xffffff }));
-  const teilchen = instanzen(bs.geometrie("sk-teilchengeo", () => new IcosahedronGeometry(0.0021, 1)), teilchenMat, MAX_TEILCHEN, 1);
-  teilchen.instanceColor = null;
+  // ---- Zeichenhilfen
+  const linie = (x1: number, y1: number, x2: number, y2: number, b: number, farbe: string | CanvasGradient, kappe: CanvasLineCap = "round") => { g.lineWidth = b; g.strokeStyle = farbe; g.lineCap = kappe; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+  const kreis = (x: number, y: number, r: number, fuell: string | null, rand?: string, b = 2.5) => { g.beginPath(); g.arc(x, y, r, 0, 6.2832); if (fuell) { g.fillStyle = fuell; g.fill(); } if (rand) { g.lineWidth = b; g.strokeStyle = rand; g.stroke(); } };
+  const kasten = (x: number, y: number, b: number, h: number, r: number, fuell: string | null, rand?: string, s = 2.5) => { g.beginPath(); g.roundRect(x - b / 2, y - h / 2, b, h, r); if (fuell) { g.fillStyle = fuell; g.fill(); } if (rand) { g.lineWidth = s; g.strokeStyle = rand; g.stroke(); } };
+  const text = (t: string, x: number, y: number, gr: number, farbe: string = INK, lage: CanvasTextAlign = "center", saum = true) => {
+    g.font = `650 ${gr}px ${schrift}`; g.textAlign = lage; g.textBaseline = "middle"; g.lineJoin = "round";
+    if (saum) { g.lineWidth = 4; g.strokeStyle = PAPIER; g.strokeText(t, x, y); }
+    g.fillStyle = farbe; g.fillText(t, x, y);
+  };
+  const gedreht = (x: number, y: number, senkrecht: boolean, f: () => void) => { g.save(); g.translate(x, y); if (senkrecht) g.rotate(Math.PI / 2); f(); g.restore(); };
+  const schein = (x: number, y: number, h: number, r: number) => {
+    if (h < 0.01) return;
+    const v = g.createRadialGradient(x, y, 0, x, y, r);
+    v.addColorStop(0, `rgba(255,200,30,${0.95 * h})`); v.addColorStop(0.45, `rgba(255,205,50,${0.5 * h})`); v.addColorStop(1, "rgba(255,215,80,0)");
+    g.fillStyle = v; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill();
+  };
+  const weich = (h: number) => (h <= 0 ? 0 : 0.25 + 0.75 * h);
 
-  // ---- Maßstab der Höhenansicht an der Batterie
-  const massstab = new Group();
-  netz(zyl(0.0016, HUB), ms.alu, X.bat - 0.032, Y_ROHR + HUB / 2, Z, massstab);
-  for (let v = 0; v <= K.U; v++) {
-    netz(block(0.012, 0.0012, 0.0012), ms.alu, X.bat - 0.027, Y_ROHR + (HUB * v) / K.U, Z, massstab);
-    if (v % 2 === 0) { const s = beschriftung([{ text: `${v} V` }], 0.014, { mess: true }); s.position.set(X.bat - 0.05, Y_ROHR + (HUB * v) / K.U, Z); massstab.add(s); }
-  }
-  scene.add(massstab);
+  // ---- Felder der Plätze: leere Plätze gestrichelt, beim Bauen hervorgehoben
+  const felder = () => {
+    for (const p of PLAETZE) {
+      const k = kVon(p), [x, y] = mitte(k), t = teilAuf(z, p), an = gehoben === p;
+      if (t !== LEER && !an && !bieteAn) continue;
+      gedreht(x, y, steht(k), () => {
+        g.setLineDash(an ? [] : [6, 5]);
+        kasten(0, 0, 74, 48, 10, an ? "rgba(255,210,63,.55)" : bieteAn ? "rgba(37,99,235,.10)" : null, an ? "#b07a00" : bieteAn ? ANGEBOT : GITTER_RAND, an || bieteAn ? 3 : 2);
+        g.setLineDash([]);
+      });
+    }
+  };
+
+  // ---- Wirklichkeit von oben, flach gezeichnet
+  const wirklich = () => {
+    STRECKEN.forEach((s, k) => {
+      const t = lauf.teil(s), [x1, y1, x2, y2] = PLAN[k]!;
+      const stueck = (a: number, b: number, breite: number, f: string) => linie(x1 + (x2 - x1) * a, y1 + (y2 - y1) * a, x1 + (x2 - x1) * b, y1 + (y2 - y1) * b, breite, f);
+      const doppelt = (a: number, b: number) => { stueck(a, b, 8, "#3b4656"); stueck(a, b, 4, "#8b97a8"); };
+      if (s.art === "leitung") { doppelt(0, 1); return; }
+      const ab = s.art === "batterie" ? 0.2 : t === LEER ? 0.29 : t === DRAHT ? 0.24 : 0.4;
+      doppelt(0, ab); doppelt(1 - ab, 1);
+      if (s.platz && t === DRAHT) { stueck(ab, 1 - ab, 10, "#7a3d12"); stueck(ab, 1 - ab, 6, "#e08a3c"); }
+    });
+    for (const [, x, y] of ECKEN) kreis(x, y, 7, "#d5a845", "#6d531a", 2);
+    // Batteriekasten mit vier Zellen
+    const by = (OBEN + UNTEN) / 2;
+    kasten(X.bat, by, 62, 128, 9, "#2b3442", INK, 2);
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      const x = X.bat + sx * 14, y = by + sy * 30, o = sx < 0 ? -1 : 1;
+      kasten(x, y, 23, 50, 4, "#2f7d57"); kasten(x, y + o * 18, 23, 14, 4, "#d5a845"); kasten(x, y + o * 27, 9, 5, 2, "#c9d0da");
+    }
+    // Hebelschalter
+    const [hx, hy] = [(X.bat + X.a) / 2, OBEN];
+    kasten(hx, hy, 96, 30, 7, "#dfe4eb", GRAU, 2);
+    for (const d of [-32, 32]) kasten(hx + d, hy, 12, 20, 3, "#d5a845", "#6d531a", 1.5);
+    g.save(); g.translate(hx - 32, hy); g.rotate(-0.62 * hebelW);
+    linie(0, 0, 60, 0, 7, "#8a6a1f"); linie(0, 0, 60, 0, 4, "#e6c266"); linie(62, 0, 80, 0, 12, "#c4271f"); g.restore();
+    kreis(hx - 32, hy, 4, INK);
+    for (const p of PLAETZE) {
+      const k = kVon(p), [x, y] = mitte(k), t = teilAuf(z, p);
+      if (t === LAMPE) {
+        schein(x, y, weich(hell[p]!), 74);
+        kasten(x, y, 50, 50, 9, "#cfd6df", GRAU, 2); kreis(x, y, 20, hell[p]! > 0 ? css(mix([238, 243, 250], [255, 214, 64], weich(hell[p]!))) : "#eef3fa", INK);
+        gedreht(x, y, steht(k), () => { g.beginPath(); g.moveTo(-13, 0); g.lineTo(-8, 0); for (let i = 0; i < 4; i++) g.lineTo(-6 + i * 4, i % 2 ? 6 : -6); g.lineTo(8, 0); g.lineTo(13, 0); g.lineWidth = 2.5; g.strokeStyle = hell[p]! > 0 ? "#a34a00" : "#6b5a48"; g.stroke(); });
+      }
+      if (t === WIDERSTAND) gedreht(x, y, steht(k), () => { kasten(0, 0, 66, 24, 10, "#e3cfa2", "#6d5a30", 2); g.fillStyle = "#7a4a22"; g.fillRect(-18, -11, 6, 22); g.fillRect(12, -11, 6, 22); });
+    }
+  };
+
+  // ---- Rohre (Röhrenbild und Stufenbild): erst alle Ränder, dann alle Füllungen, so wachsen die Rohre an den Abzweigen zusammen
+  /** Abschnitte einer Strecke mit einheitlichem Querschnitt: Zuleitung, Bauteil, Ableitung */
+  const zonen = (k: number, f: (p0: number, p1: number, flaeche: number, x0: number, y0: number, x1: number, y1: number) => void) => {
+    const s = STRECKEN[k]!, w = wege[k]!;
+    // Gleichartige Abschnitte in einer Linie werden zusammen gezeichnet, sonst sind die Nähte zu sehen
+    let alt: { p: number; fl: number; x0: number; y0: number; x1: number; y1: number } | null = null;
+    const fertig = () => { if (alt) f(alt.p, alt.p, alt.fl, alt.x0, alt.y0, alt.x1, alt.y1); alt = null; };
+    for (let i = 1; i < 4; i++) {
+      const [q0, x0, y0] = w[i - 1]!, [q1, x1, y1] = w[i]!;
+      const m = lies(s, (q0 + q1) / 2);
+      if (!m.da || Math.hypot(x1 - x0, y1 - y0) < 0.05) { if (!m.da) fertig(); continue; }
+      const fl = m.flaeche, lose = m.lose, p0 = lose ? 0.5 : lies(s, q0 + 1e-4).p, p1 = lose ? 0.5 : lies(s, q1 - 1e-4).p;
+      if (Math.abs(p1 - p0) >= 0.01) { fertig(); f(p0, p1, fl, x0, y0, x1, y1); continue; }
+      if (alt && alt.fl === fl && Math.abs(alt.p - p0) < 0.01 && Math.abs((alt.x1 - alt.x0) * (y1 - y0) - (alt.y1 - alt.y0) * (x1 - x0)) < 0.01) { alt.x1 = x1; alt.y1 = y1; } else { fertig(); alt = { p: p0, fl, x0, y0, x1, y1 }; }
+    }
+    fertig();
+  };
+  /** Farbe eines Abschnitts: einheitlich oder als Verlauf */
+  const verlauf = (art: "voll" | "hell" | "rand", p0: number, p1: number, x0: number, y0: number, x1: number, y1: number): string | CanvasGradient => {
+    if (Math.abs(p1 - p0) < 0.01) return ton(p0)[art];
+    const v = g.createLinearGradient(x0, y0, x1, y1);
+    for (let i = 0; i <= 8; i++) v.addColorStop(i / 8, ton(p0 + ((p1 - p0) * i) / 8)[art]);
+    return v;
+  };
+  const rohrBreite = () => (stufig > 0 ? 28 - 8 * stufig : 28);
+  const rohre = () => {
+    const W = rohrBreite();
+    for (const gang of [0, 1]) {
+      STRECKEN.forEach((s, k) => {
+        zonen(k, (p0, p1, fl, x0, y0, x1, y1) => {
+          const m = (gang ? 0.4 : 2.6) / Math.hypot(x1 - x0, y1 - y0), ex = (x1 - x0) * m, ey = (y1 - y0) * m;
+          linie(x0 - ex, y0 - ey, x1 + ex, y1 + ey, W * Math.sqrt(fl) + (gang ? 0 : 5), verlauf(gang ? "hell" : "rand", p0, p1, x0, y0, x1, y1), "butt");
+        });
+        // Knicke im Stufenbild runden
+        if (stufig > 0.02) for (const i of [1, 2]) { const [q, x, y] = wege[k]![i]!, w = lies(s, q + (i === 1 ? -0.01 : 0.01)); if (w.da) kreis(x, y, W / 2 + (gang ? 0 : 2.5), gang ? ton(w.lose ? 0.5 : w.p).hell : ton(w.lose ? 0.5 : w.p).rand); }
+      });
+      for (const [kn, x, y] of eckenLage()) { const p = lauf.e.v[kn] === null ? 0.5 : pIst[kn]; kreis(x, y, W / 2 + (gang ? 0 : 2.5), gang ? ton(p).hell : ton(p).rand); }
+    }
+  };
+  const eckenLage = (): [Knoten, number, number][] => ECKEN.map(([k, x, y]) => [k, x + (breit(x) - x) * stufig + (k === "P" ? getrennt() * stufig : 0), y + ((k === "M" ? yRueck() : yStufe(pIst[k])) - y) * stufig]);
+  const teilchen = () => {
+    const W = rohrBreite(), r0 = 2.7;
+    STRECKEN.forEach((s, k) => {
+      const f = fluss[k]!, ganz = Math.floor(f.phase), rest = f.phase - ganz;
+      if (laenge(k) < 6) return;
+      for (let i = 0; i < f.n; i++) {
+        const q = ortVon(i + rest, f.su), nr = i - ganz, w = lies(s, q);
+        if (!w.da) continue;
+        const platz = Math.max(0, (W * Math.sqrt(w.flaeche)) / 2 - r0 - 1.5);
+        const quer = platz * (2 * streu(nr, k + 1) - 1 + (ruhig ? 0 : 0.12 * Math.sin(phase * 3 + nr)));
+        bei(k, q);
+        kreis(ort.x + ort.nx * quer, ort.y + ort.ny * quer, r0, ton(w.lose ? 0.5 : w.p).voll);
+      }
+    });
+  };
+  // ---- Bauteile im Modell
+  const bauteile = () => {
+    const by = mitte(0)[1], ladung = lauf.technisch() ? 1 : -1;
+    // Batterie als Pumpe: Der Pfeil zeigt, wohin sie die Teilchen schiebt
+    const x = X.bat - 38;
+    kasten(X.bat, by, 46, 74, 10, null, INK, 3);
+    if (z.modell === GAS) { linie(x, by - 16, x, by + 16, 3.5, INK); for (const d of [-6, 6]) linie(x, by - 17 * ladung, x + d, by - 9 * ladung, 3.5, INK); }
+    const sy = mitte(1)[1], links = bei(1, z.schalter ? 0.3 : 0.29).x, ly = ort.y;
+    if (!steht(1)) {
+      if (hebelW > 0.02) { g.save(); g.translate(links, sy); g.rotate(-0.55 * hebelW); linie(0, 0, 64, 0, 6, INK); g.restore(); }
+    } else if (!z.schalter) { linie(links, ly, links + 26, ly - 20, 6, INK); kreis(links, ly, 4, INK); }
+    for (const p of PLAETZE) {
+      const k = kVon(p), [x, y] = mitte(k), t = teilAuf(z, p);
+      if (t === LAMPE) kreis(x, y, 25, null, INK, 3);
+      if (t === WIDERSTAND) gedreht(x, y, steht(k), () => kasten(0, 0, 66, 30, 6, null, INK, 3));
+    }
+  };
+  /** Lichtschein liegt unter Rohren und Zeichen */
+  const licht = () => { for (const p of PLAETZE) if (teilAuf(z, p) === LAMPE) { const [x, y] = mitte(kVon(p)); schein(x, y, weich(hell[p]!), 66); } };
+  /** Stufenbild: Linien je Volt, links beschriftet */
+  const stufenGitter = () => {
+    g.save(); g.globalAlpha *= stufig;
+    for (let v = 0; v <= K.U; v++) {
+      const y = yStufe(v / K.U);
+      linie(66, y, 640, y, v % K.U ? 1.2 : 2, v % K.U ? GITTER : GITTER_RAND, "butt");
+      text(`${v} V`, 60, y, 14, GRAU, "right", false);
+    }
+    text(lauf.technisch() ? "Potenzial" : "Druck", 74, yStufe(1) - 22, 14, GRAU, "right", false);
+    g.restore();
+  };
 
   // ---- Schilder
-  const plus = wort("+", 0.026, 0xff9a90), minus = wort("−", 0.026, 0x9cc0ff);
-  const sBat = wort("Batterie"), sSchalter = wort("Schalter"), sKurz = wort("Kurzschluss: Sicherung aus", 0.016, 0xffd23f);
-  scene.add(plus, minus, sBat, sSchalter, sKurz);
-  const werteSchilder = new Group();
-  scene.add(werteSchilder);
-  let werteText = "";
-  const setzeWerte = () => {
-    const teile = !z.werte ? [] : PLAETZE.flatMap((p) => {
-      const t = e.platz[p];
-      if (t.teil !== LAMPE && t.teil !== WIDERSTAND) return [];
-      const u = `${komma(t.u, 1)} V`, i = `${komma(t.i, 2)} A`;
-      return [{ p, text: z.modell === GAS ? i : z.modell === HOEHE ? u : `${u}, ${i}` }];
-    });
-    const neu = JSON.stringify([teile, z.modell]);
-    if (neu === werteText) return;
-    werteText = neu;
-    for (const s of [...werteSchilder.children] as Sprite[]) { s.material.map?.dispose(); s.material.dispose(); s.removeFromParent(); }
-    for (const t of teile) { const s = wort(t.text, 0.013, 0xffe9a8); s.userData.platz = t.p; werteSchilder.add(s); }
+  const schilder = () => {
+    const real = z.modell === REAL, e = lauf.e, stufen = stufig > 0.5;
+    for (const p of PLAETZE) {
+      const k = kVon(p), [x, y] = mitte(k), s = steht(k), t = teilAuf(z, p);
+      const w = e.platz[p], u = `${komma(w.u, 1)} V`, i = `${komma(w.i, 2)} A`;
+      // Stufenbild ohne Höhenunterschied: Alles liegt auf einer Linie, Nummer und Wert stehen darunter oder darüber
+      if (stufen && Math.abs(yStufe(pIst[STRECKEN[k]!.von]) - yStufe(pIst[STRECKEN[k]!.bis])) < 26) {
+        const r = y < (H0 + H1) / 2 ? 1 : -1, bauteil = t === LAMPE || t === WIDERSTAND;
+        text(String(p), x, y + r * (bauteil ? 40 : 26), 16, GRAU);
+        if (z.werte && bauteil) text(u, x, y + r * 60, 17);
+        continue;
+      }
+      if (stufen && t !== LEER) {
+        text(String(p), x + 31, z.werte ? y - 11 : y, 16, GRAU, "left");
+        if (z.werte) text(u, x + 31, y + 9, 17, INK, "left");
+        continue;
+      }
+      if (t === LEER) text(String(p), x, y, 20, GRAU);
+      else if (s) text(String(p), x - 36, y, 16, GRAU);
+      else text(String(p), x, y - 38, 16, GRAU);
+      if (!z.werte || (t !== LAMPE && t !== WIDERSTAND)) continue;
+      const zeilen = real ? [u, i] : [i];
+      if (s) zeilen.forEach((q, n) => text(q, x + 32, y + (n - (zeilen.length - 1) / 2) * 20, 17, INK, "left"));
+      else text(zeilen.join(", "), x, y + 40, 17);
+    }
+    const [sx, sy] = mitte(1);
+    if (!stufen) text("Schalter", sx, sy - (z.schalter ? 34 : 46), 15, GRAU);
+    const [bx, by] = mitte(0), po = real || !stufen ? -1 : lauf.technisch() ? -1 : 1, ab = 50, zx = bx + (real ? 44 : 32);
+    text("+", zx, by + po * ab, 24, PLUS); text("−", zx, by - po * ab, 24, MINUS);
+    if (z.werte) text(z.modell === GAS ? `${komma(e.iGesamt, 2)} A` : `${komma(K.U, 1)} V`, bx + 40, by, 17, INK, "left");
+    if (e.kurzschluss) { kasten(X.b - 80, stufen ? 150 : (OBEN + UNTEN) / 2, 236, 34, 17, "#ffd23f"); text("Kurzschluss: Sicherung aus", X.b - 80, stufen ? 150 : (OBEN + UNTEN) / 2, 16, "#20170a", "center", false); }
   };
 
-  // ======== Zustand der Anzeige: folgt den gerechneten Werten an allen Orten gleichzeitig und gleich schnell
-  const lauf = baueLauf(z, { loseUnten: true });
-  const { pIst, fluss, lies, technisch } = lauf;
-  let hub = z.modell === HOEHE ? 1 : 0;
-  let schmutzig = true;
-  const yVon = (p: number) => Y_ROHR + HUB * hub * p;
-  const hoeheBei = (s: Strecke, q: number, sonst: number) => { const w = lies(s, q); return yVon(w.da ? w.p : sonst); };
-
-  const M = new Matrix4(), Q = new Quaternion(), V = new Vector3(), D = new Vector3(), S = new Vector3(), OBEN = new Vector3(0, 1, 0), C = new Color();
-  const NICHTS = new Matrix4().makeScale(0, 0, 0);
-  const leiterFarbe = new Color(0xc9ced6), brueckeFarbe = new Color(0xf0a030);
-
-  const zeichneLeiter = () => {
+  let phase = 0;
+  const zeichne = () => {
+    const pr = canvas.width / Math.max(1, host.clientWidth);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = PAPIER; g.fillRect(0, 0, canvas.width, canvas.height);
+    g.setTransform(pr * mass, 0, 0, pr * mass, pr * dx0, pr * dy0);
+    legeWege();
     const real = z.modell === REAL;
-    let i = 0;
-    for (const s of STRECKEN) {
-      const L = laengeVon(s), dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1];
-      for (let k = 0; k < N_TEIL; k++, i++) {
-        const q0 = k / N_TEIL, q1 = (k + 1) / N_TEIL, w = lies(s, (q0 + q1) / 2);
-        const p = w.p, da = w.da, fl = w.flaeche, farbP = w.lose ? 0.5 : p;
-        if (!da || (real && s.art === "schalter" && q0 >= 0.24 && q1 <= 0.76) || (real && s.art === "batterie" && q0 > 0.1 && q1 < 0.9)) { rohre.setMatrixAt(i, NICHTS); waende.setMatrixAt(i, NICHTS); continue; }
-        // Rampe: Anfang und Ende des Stücks auf ihrer eigenen Höhe, auf ebenen Stücken gleich
-        const y0 = hoeheBei(s, q0 + 1e-4, p), y1 = hoeheBei(s, q1 - 1e-4, p);
-        D.set(dx * (q1 - q0), y1 - y0, dz * (q1 - q0));
-        const l = D.length();
-        Q.setFromUnitVectors(OBEN, D.divideScalar(l));
-        const r = real ? (s.platz && teilAuf(z, s.platz) === DRAHT ? R_REAL * 1.35 : R_REAL) : R_ROHR * Math.sqrt(fl);
-        V.set(s.a[0] + (dx * (q0 + q1)) / 2, (y0 + y1) / 2, s.a[1] + (dz * (q0 + q1)) / 2);
-        rohre.setMatrixAt(i, M.compose(V, Q, S.set(r, l * 1.002, r)));
-        rohre.setColorAt(i, real ? (s.platz && teilAuf(z, s.platz) === DRAHT && q0 >= 0.16 && q1 <= 0.84 ? brueckeFarbe : leiterFarbe) : farbeZu(farbP, C));
-        const h = Math.max(1e-4, yVon(p) - Y0);
-        waende.setMatrixAt(i, M.compose(V.set(V.x, Y0 + h / 2, V.z), Q.identity(), S.set(Math.abs(dx) ? L / N_TEIL : 0.0025, h, Math.abs(dz) ? L / N_TEIL : 0.0025)));
-        waende.setColorAt(i, farbeZu(farbP, C));
-      }
-    }
-    ECKEN.forEach((k, n) => {
-      const r = real ? R_REAL * 1.7 : R_ROHR * 1.02;
-      ecken.setMatrixAt(n, M.compose(V.set(k.p[0], yVon(pIst[k.k]), k.p[1]), Q.identity(), S.set(r, r, r)));
-      ecken.setColorAt(n, real ? leiterFarbe : farbeZu(e.v[k.k] === null ? 0.5 : pIst[k.k], C));
-    });
-    for (const m of [rohre, ecken, waende]) { m.instanceMatrix.needsUpdate = true; m.instanceColor!.needsUpdate = true; }
-    STRECKEN.forEach((s, k) => lauf.zaehle(k, laengeVon(s)));
-    // Bauteile, die mit der Höhe wandern
-    PLAETZE.forEach((p, n) => {
-      const s = platzStrecke[p], t = teilAuf(z, p), l = lampen[n]!;
-      const yMitte = yVon(t === LEER ? Math.min(pIst[s.von], pIst[s.bis]) : (pIst[s.von] + pIst[s.bis]) / 2);
-      nummern[n]!.position.y = real ? Y0 + 0.006 : yMitte;
-      l.g.visible = t === LAMPE;
-      l.sockel.visible = real;
-      l.birne.position.y = real ? Y0 + 0.026 : yMitte + 0.008;
-      widerstaende[n]!.visible = t === WIDERSTAND && real;
-      const w = werteSchilder.children.find((c) => c.userData.platz === p);
-      if (w) w.position.set(mitte(s)[0] + (winkel(s) ? 0.05 : 0), (real ? Y_ROHR + (t === LAMPE ? 0.03 : 0.024) : yMitte + (t === LAMPE ? 0.03 : 0.022)), mitte(s)[1] + (winkel(s) ? 0.02 : senkrecht && !(z.modell === HOEHE) ? 0.034 : 0));
-    });
-    const yp = yVon(pIst.Q), ym = yVon(pIst.M);
-    plus.position.set(X.bat - 0.03, yp + 0.016, -Z);
-    minus.position.set(X.bat + 0.026, ym + 0.016, Z + 0.012);
-    sBat.position.set(X.bat - (real ? 0 : 0.045), (real ? Y0 + 0.045 : (yp + ym) / 2 + 0.01), 0);
-    sSchalter.position.set(sx, (real ? Y0 + 0.02 : yVon(Math.max(pIst.P, pIst.A)) + 0.02), sz - 0.03);
-    sKurz.position.set(0, Y0 + 0.07 + HUB * hub * 0.6, 0);
+    if (!real) STRECKEN.forEach((_, k) => lauf.zaehle(k, (q) => dehnung(k, q) * JE_PUNKT));
+    if (stufig > 0.01) stufenGitter();
+    felder();
+    if (real) wirklich();
+    else { licht(); rohre(); teilchen(); bauteile(); }
+    if (schilderAn()) schilder();
   };
 
-  const zeichneTeilchen = (zeit: number) => {
-    let n = 0;
-    STRECKEN.forEach((s, k) => {
-      const f = fluss[k]!, dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1], L = laengeVon(s);
-      const ganz = Math.floor(f.phase), rest = f.phase - ganz;
-      for (let i = 0; i < f.n && n < MAX_TEILCHEN; i++) {
-        const q = ortVon(i + rest, f.su), nr = i - ganz;
-        const w = lies(s, q);
-        if (!w.da) continue;
-        const r = R_ROHR * Math.sqrt(w.flaeche) * 0.68 * Math.sqrt(streu(nr, k + 1)), a = 6.2832 * streu(nr, k + 21) + (ruhig ? 0 : 0.5 * Math.sin(zeit * (2 + 3 * streu(nr, 5)) + nr));
-        const quer = r * Math.cos(a), hoch = r * Math.sin(a);
-        M.makeTranslation(s.a[0] + dx * q - (dz / L) * quer, yVon(w.p) + hoch, s.a[1] + dz * q + (dx / L) * quer);
-        teilchen.setMatrixAt(n++, M);
-      }
-    });
-    teilchen.count = n;
-    teilchen.instanceMatrix.needsUpdate = true;
+  // ---- Größe: oben liegt die Kopfzeile, unten die Bauleiste über der Zeichenfläche
+  const groesse = () => {
+    const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight), pr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(w * pr); canvas.height = Math.round(h * pr);
+    const oben = 64, unten = w < 700 && h > 330 ? 128 : 74, frei = Math.max(120, h - oben - unten);
+    mass = Math.min((w - 16) / BILD.b, frei / BILD.h);
+    dx0 = (w - BILD.b * mass) / 2 - BILD.x * mass; dy0 = oben + (frei - BILD.h * mass) / 2 - BILD.y * mass;
+    neu = true; zeichne();
   };
 
-  const ansichtSetzen = () => {
-    const real = z.modell === REAL, hoehe = z.modell === HOEHE;
-    rohre.material = ecken.material = real ? metallMat : rohrMat;
-    wirklich.visible = real;
-    teilchen.visible = !real;
-    teilchenMat.color.setHex(technisch() ? 0xffd23f : 0xf4f8ff);
-    waende.visible = massstab.visible = hoehe;
-    sKurz.visible = e.kurzschluss;
-  };
-  ansichtSetzen(); setzeWerte();
-
-  // ======== Plätze finden und hervorheben
-  const ortVonZiel = (t: Ziel, aus: Vector3) => {
-    const s = t === "schalter" ? STRECKEN[1]! : platzStrecke[t], [x, zz] = mitte(s);
-    return aus.set(x, yVon((pIst[s.von] + pIst[s.bis]) / 2), zz);
-  };
+  // ---- Bedienung
   const treffer = (x: number, y: number): Ziel | null => {
-    const r = host.getBoundingClientRect();
-    let best: Ziel | null = null, d = Math.max(48, r.width * 0.075);
-    for (const t of [...PLAETZE, "schalter"] as Ziel[]) {
-      // Feld auf dem Brett und Bauteil in der Höhe zählen beide
-      for (const hoch of [true, false]) {
-        ortVonZiel(t, zielMitte);
-        if (!hoch) zielMitte.y = Y0;
-        zielMitte.project(camera);
-        const ab = Math.hypot(r.left + ((zielMitte.x + 1) / 2) * r.width - x, r.top + ((1 - zielMitte.y) / 2) * r.height - y);
-        if (ab < d) { d = ab; best = t; }
-      }
-    }
+    const r = canvas.getBoundingClientRect(), px = (x - r.left - dx0) / mass, py = (y - r.top - dy0) / mass;
+    let best: Ziel | null = null, d = Math.max(56, 30 / mass);
+    for (const t of [...PLAETZE, "schalter"] as Ziel[]) { const [mx, my] = mitte(t === "schalter" ? 1 : kVon(t)), ab = Math.hypot(mx - px, my - py); if (ab < d) { d = ab; best = t; } }
     return best;
   };
-  const hebe = (ziel: Ziel | null, alle: boolean) => {
-    felder.forEach((f, i) => { const m = f.material as MeshStandardMaterial; const an = ziel === PLAETZE[i]; m.color.setHex(an ? 0xffd23f : alle ? 0x7d93b2 : 0x55606f); m.emissive.setHex(an ? 0x5a4500 : alle ? 0x1d3350 : 0); });
-  };
+  const hebe = (ziel: Ziel | null, alle: boolean) => { gehoben = ziel; bieteAn = alle; neu = true; };
   bruecke.treffer = treffer; bruecke.hebe = hebe;
+  let start: { x: number; y: number } | null = null;
+  const ab = (e: PointerEvent) => { start = { x: e.clientX, y: e.clientY }; };
+  const auf = (e: PointerEvent) => { if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 12) { const t = treffer(e.clientX, e.clientY); if (t) bruecke.onTippen?.(t); } start = null; };
+  const zeiger = (e: PointerEvent) => { canvas.style.cursor = treffer(e.clientX, e.clientY) ? "pointer" : "default"; };
+  canvas.addEventListener("pointerdown", ab); canvas.addEventListener("pointerup", auf); canvas.addEventListener("pointermove", zeiger);
 
-  let zeit = 0;
-  B.beiZeichnen((_alpha, dt) => {
-    zeit += dt;
+  let raf = 0, letzte = 0, schilderVorher = schilderAn();
+  const bild = (jetzt: number) => {
+    raf = requestAnimationFrame(bild);
+    const dt = letzte ? Math.min(0.1, (jetzt - letzte) / 1000) : 0;
+    letzte = jetzt; phase += dt;
     const k = 1 - Math.exp(-dt * 9);
     let rest = lauf.schritt(dt);
-    const hubSoll = z.modell === HOEHE ? 1 : 0;
-    if (Math.abs(hubSoll - hub) > 1e-3) { hub += (hubSoll - hub) * k; rest = true; } else if (hub !== hubSoll) { hub = hubSoll; rest = true; }
-    if (rest || schmutzig) { schmutzig = rest; zeichneLeiter(); }
-    if (teilchen.visible) zeichneTeilchen(zeit);
-    const w = z.schalter ? 0 : 0.7;
-    hebelW += (w - hebelW) * Math.min(1, dt * 14);
-    hebel.rotation.z = hebelW;
-    lampen.forEach((l, i) => {
-      if (!l.g.visible) { l.hell = 0; return; }
-      l.hell += (helligkeit(e.platz[PLAETZE[i]!].p) - l.hell) * k;
-      l.faden.color.setRGB(0.35 + 0.65 * l.hell, 0.29 + 0.62 * l.hell, 0.23 + 0.35 * l.hell);
-      l.schein.material.opacity = Math.min(1, 1.15 * l.hell);
-      const g = 0.03 + 0.075 * l.hell;
-      l.schein.scale.set(g, g, 1);
-    });
-  });
+    const folge = (ist: number, soll: number) => { if (Math.abs(soll - ist) < 2e-3) return soll; rest = true; return ist + (soll - ist) * k; };
+    stufig = folge(stufig, z.modell === HOEHE ? 1 : 0);
+    hebelW = folge(hebelW, z.schalter ? 0 : 1);
+    for (const p of PLAETZE) hell[p] = folge(hell[p]!, teilAuf(z, p) === LAMPE ? helligkeit(lauf.e.platz[p].p) : 0);
+    if (schilderAn() !== schilderVorher) { schilderVorher = schilderAn(); rest = true; }
+    // Ohne Bewegung im Bild wird nicht neu gezeichnet
+    if (rest || neu || z.modell === GAS || z.modell === HOEHE) { neu = false; zeichne(); }
+  };
+  // Heller und dunkler Modus der App
+  const faerbe = () => { ({ INK, GRAU, PAPIER, PLUS, MINUS, GITTER, GITTER_RAND, ANGEBOT, TON } = palette(istDunkel())); neu = true; };
+  const system = window.matchMedia?.("(prefers-color-scheme: dark)"), wurzel = new MutationObserver(faerbe);
+  system?.addEventListener("change", faerbe);
+  wurzel.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  const beobachter = new ResizeObserver(groesse);
+  beobachter.observe(host);
+  groesse();
+  raf = requestAnimationFrame(bild);
 
   return {
-    setZustand(neu) {
-      z = normalisiere(neu); e = loese(z); lauf.setze(z);
-      if (senkrecht) B.setzePosen({ fest: festePose(z) }, "fest");
-      ansichtSetzen(); setzeWerte(); schmutzig = true;
-    },
-    setModus() { /* nur eine Darstellung, die Ansichten wählt das Kind in der Bauleiste */ },
-    setAnsicht(id) { if (!senkrecht) B.setAnsicht(id); },
-    zuruecksetzen() { B.zuruecksetzen(); },
+    setZustand(roh) { z = normalisiere(roh); lauf.setze(z); neu = true; },
+    setModus() { /* nur eine Darstellung */ },
+    setAnsicht() { /* fester Blick */ },
+    zuruecksetzen() { /* fester Blick */ },
     dispose() {
+      cancelAnimationFrame(raf); beobachter.disconnect(); wurzel.disconnect(); system?.removeEventListener("change", faerbe); canvas.remove(); host.removeAttribute("data-flach");
       if (bruecke.treffer === treffer) { bruecke.treffer = null; bruecke.hebe = null; }
-      B.dispose();
     },
   };
 };

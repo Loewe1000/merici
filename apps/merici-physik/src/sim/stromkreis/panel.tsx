@@ -5,7 +5,7 @@ import { Schaltzeichen } from "../../ui/content/schaltzeichen";
 import { BuehnenPlatz } from "../ui/buehnenSlot";
 import type { PanelProps } from "../ui/panelTyp";
 import { bruecke, type Ziel } from "./bruecke";
-import { DESIGNS, MODELLE } from "./def";
+import { MODELLE } from "./def";
 import { DRAHT, GAS, HOEHE, LAMPE, LEER, PLAETZE, REAL, WIDERSTAND, helligkeit, loese, modellErlaubt, normalisiere, stufe, teilAuf, type Knoten, type PlatzNr, type StromZustand, type Teil } from "./physik";
 import "./stromkreis.css";
 
@@ -72,7 +72,7 @@ export default function StromkreisPanel({ zustand, gesperrt, onAendern }: PanelP
   return (
     <div className="sim-panel">
       <BuehnenPlatz ort="steuerung">
-        <div className={"sk-leiste" + (z.design ? " reihe" : "")}>
+        <div className="sk-leiste">
           <p className="sk-hinweis" role="status">{hinweis || (wahl !== null ? (wahl === LEER ? "Tippe auf den Platz, den du leeren willst." : "Tippe jetzt auf einen Platz.") : "")}</p>
           {kannBauen && (
             <div className="sk-teile" role="group" aria-label="Bauteile">
@@ -93,20 +93,10 @@ export default function StromkreisPanel({ zustand, gesperrt, onAendern }: PanelP
         </div>
       </BuehnenPlatz>
       {zug && <div className="sk-zug" style={{ left: zug.x, top: zug.y }}><TeilBild teil={zug.teil} /></div>}
-      {/* Nur im Entwurf: Wahl der Darstellung. Fällt weg, sobald eine feststeht */}
-      <section className="sp-karte sk-entwurf" aria-labelledby="sk-entwurf">
-        <h3 id="sk-entwurf">Entwurf der Darstellung</h3>
-        <div className="sk-entwuerfe" role="group" aria-labelledby="sk-entwurf">
-          {DESIGNS.map((d) => <button key={d.wert} type="button" className={z.design === d.wert ? "an" : ""} aria-pressed={z.design === d.wert} onClick={() => onAendern("design", d.wert)}>{d.wert ? `${d.wert} ${d.name}` : d.name}</button>)}
-        </div>
-        <p>{DESIGNS.find((d) => d.wert === z.design)?.text}</p>
+      <section className="sp-karte" aria-labelledby="sk-plan">
+        <h3 id="sk-plan">Schaltplan</h3>
+        <Schaltplan z={z} />
       </section>
-      {z.design !== 3 && (
-        <section className="sp-karte" aria-labelledby="sk-plan">
-          <h3 id="sk-plan">Schaltplan</h3>
-          <Schaltplan z={z} />
-        </section>
-      )}
     </div>
   );
 }

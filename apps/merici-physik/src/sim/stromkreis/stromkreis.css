@@ -1,14 +1,14 @@
 /* Stromkreis-Labor: Bauleiste auf der Bühne, gezogenes Bauteil, Schaltplan */
-.sk-leiste { display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 100%; pointer-events: none; }
+.sk-leiste { position: relative; display: flex; flex-flow: row wrap; justify-content: center; align-items: stretch; gap: 6px; max-width: 100%; pointer-events: none; }
 .sk-leiste > div { pointer-events: auto; }
-.sk-hinweis { margin: 0; padding: 5px 14px; border-radius: 16px; background: #ffd23f; color: #20170a; font-weight: 700; font-size: .95rem; }
+.sk-hinweis { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; margin: 0; padding: 5px 14px; border-radius: 16px; background: #ffd23f; color: #20170a; font-weight: 700; font-size: .95rem; }
 .sk-hinweis:empty { display: none; }
 .sk-teile, .sk-modelle { display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: rgba(10, 15, 24, .88); border: 1px solid rgba(255, 255, 255, .22); }
-.sk-teil { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 86px; min-height: 46px; padding: 2px 8px; border: 2px solid transparent; border-radius: 12px; background: rgba(255, 255, 255, .1); color: #f2f6fb; font: inherit; font-size: .82rem; line-height: 1.15; font-weight: 650; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.sk-teil { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 70px; min-height: 46px; padding: 2px 6px; border: 2px solid transparent; border-radius: 12px; background: rgba(255, 255, 255, .1); color: #f2f6fb; font: inherit; font-size: .82rem; line-height: 1.15; font-weight: 650; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .sk-teil.an { border-color: #ffd23f; background: rgba(255, 210, 63, .2); }
 .sk-bild { width: 46px; height: 21px; --ink: #f2f6fb; --surface: transparent; pointer-events: none; }
 .sk-kreuz { stroke: currentColor; stroke-width: 6; stroke-linecap: round; }
-.sk-modelle button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: transparent; color: #f2f6fb; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.sk-modelle button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: #f2f6fb; font: inherit; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .sk-modelle button.an { background: #f2f6fb; color: #0d1420; }
 .sk-modelle button:disabled { cursor: default; opacity: .75; }
 .sk-teil:focus-visible, .sk-modelle button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -22,19 +22,12 @@
   .sk-bild { width: 44px; }
   .sk-modelle button { padding: 0 9px; font-size: .85rem; }
 }
-/* Darstellungen mit festem Blick (Entwürfe 1 bis 4): keine Knöpfe zum Drehen, dafür Platz für Bauteile und Ansichten in einer Reihe */
+/* Fester Blick: keine Knöpfe zum Drehen, dafür Platz für Bauteile und Ansichten in einer Reihe */
 .sim-buehne[data-flach] ~ .sim-kamera, .sim-buehne[data-flach] ~ .sim-zurueck:not(.aktiv), .sim-buehne[data-flach] ~ .sim-labor-leiste .sim-seg { display: none; }
 .sim-labor .sim-buehne[data-flach] ~ .sim-buehne-unten { left: 8px; right: 8px; }
 .sk-flach { display: block; width: 100%; height: 100%; touch-action: none; }
-.sk-leiste.reihe { flex-flow: row wrap; justify-content: center; align-items: stretch; gap: 6px; }
-.sk-leiste.reihe .sk-hinweis:not(:empty) { flex: 0 0 auto; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; }
-.sk-leiste.reihe { position: relative; }
-.sk-leiste.reihe .sk-teil { min-width: 70px; padding: 2px 6px; }
-.sk-leiste.reihe .sk-modelle button { padding: 0 12px; }
-.sk-entwuerfe { display: flex; flex-wrap: wrap; gap: 6px; }
-.sk-entwuerfe button { min-height: 44px; padding: 0 14px; border: 2px solid var(--line-strong); border-radius: 22px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 650; cursor: pointer; }
-.sk-entwuerfe button.an { background: var(--ink); border-color: var(--ink); color: var(--surface); }
-.sk-entwuerfe button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .sim-buehne[data-flach] ~ .sim-labor-leiste .sim-rund.an { box-shadow: 0 0 0 2px #5b6675; }
 /* Vor der Vorhersage ist die Anzeige ausgeblendet: Die helle Bühne füllt dann die ganze Höhe, sonst bliebe darunter eine schwarze Fläche */
 .sim-labor[data-vorhersage][data-anzeige-leer] .labor-buehne:has(.sim-buehne[data-flach]) { flex-grow: 1 !important; }
+/* Handy: Die Bauteile stehen in den Einstellungen darunter, hier verdeckten sie das Bild */
+@container buehne (max-width: 699px) and (max-height: 330px) { .sk-teile { display: none; } }

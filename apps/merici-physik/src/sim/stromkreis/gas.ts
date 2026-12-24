@@ -5,9 +5,9 @@
 /** Stützstellen je Leiterstück */
 export const N_STUETZ = 32;
 /** Teilchen je Meter Leiter bei Normaldruck */
-export const DICHTE = 300;
+export const DICHTE = 240;
 /** Teilchen je Sekunde und Ampere */
-export const FLUSS = 45;
+export const FLUSS = 36;
 
 /** Teilchendichte zum Druck p (0 bis 1): Unterdruck die Hälfte, Überdruck das Anderthalbfache des Normalen. Stark übertrieben, damit man es sieht */
 export const dichte = (p: number): number => DICHTE * (0.5 + p);

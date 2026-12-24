@@ -25,9 +25,7 @@ export const bauteilAb = (leer: boolean) => (leer ? 0.29 : 0.24);
 
 export interface Profil { /** Druck oder Höhe von 0 bis 1 */ p: number; /** Querschnitt im Verhältnis zur Leitung */ flaeche: number; /** false: Lücke */ da: boolean; /** Leiterstück ohne Verbindung zur Batterie */ lose: boolean }
 
-/** loseUnten: Leiterstücke ohne Verbindung liegen in der Höhenansicht flach unten statt auf mittlerer Höhe; anteil: Teilchenzahl im Verhältnis zu gas.ts */
-export function baueLauf(anfang: StromZustand, opt: { loseUnten: boolean; anteil?: number }) {
-  const anteil = opt.anteil ?? 1;
+export function baueLauf(anfang: StromZustand) {
   const knoten = Object.keys(KNOTEN) as Knoten[];
   const pSoll = {} as Record<Knoten, number>, pIst = {} as Record<Knoten, number>;
   const fluss = STRECKEN.map(() => ({ soll: 0, ist: 0, phase: 0, n: 0, su: new Float32Array(N_STUETZ + 1) }));
@@ -40,11 +38,11 @@ export function baueLauf(anfang: StromZustand, opt: { loseUnten: boolean; anteil
 
   const setze = (neu: StromZustand) => {
     z = neu; e = loese(z);
-    for (const k of knoten) pSoll[k] = e.v[k] === null && opt.loseUnten && z.modell === HOEHE ? 0 : stufe(e.v[k], technisch() ? 1 : 0);
+    for (const k of knoten) pSoll[k] = stufe(e.v[k], technisch() ? 1 : 0);
     // Elektronen laufen außen vom Minus- zum Pluspol, in der Batterie umgekehrt; in der technischen Sicht alles andersherum
     STRECKEN.forEach((s, k) => {
       const i = s.platz ? e.platz[s.platz].i : k === 6 ? e.platz[4].i : e.iGesamt;
-      fluss[k]!.soll = anteil * FLUSS * i * (s.art === "batterie" ? 1 : -1) * (technisch() ? -1 : 1);
+      fluss[k]!.soll = FLUSS * i * (s.art === "batterie" ? 1 : -1) * (technisch() ? -1 : 1);
     });
   };
   setze(anfang);
@@ -82,10 +80,10 @@ export function baueLauf(anfang: StromZustand, opt: { loseUnten: boolean; anteil
       for (const f of fluss) { f.ist += (f.soll - f.ist) * k; f.phase += f.ist * dt; }
       return rest;
     },
-    /** Teilchenzahl einer Strecke; laenge in m, auf ungleich gezeichneten Strecken an jeder Stelle die Länge je Einheit von q */
-    zaehle(k: number, laenge: number | ((q: number) => number)) {
+    /** Teilchenzahl einer Strecke. laenge: Meter je Einheit von q an der Stelle q (im Stufenbild sind die Abschnitte verschieden lang) */
+    zaehle(k: number, laenge: (q: number) => number) {
       const s = STRECKEN[k]!, f = fluss[k]!, gleich = technisch();
-      f.n = summen((q) => { const w = lies(s, q); return w.da ? (typeof laenge === "number" ? laenge : laenge(q)) * anteil * w.flaeche * dichte(gleich || w.lose ? 0.5 : w.p) : 1e-6; }, 1, f.su);
+      f.n = summen((q) => { const w = lies(s, q); return w.da ? laenge(q) * w.flaeche * dichte(gleich || w.lose ? 0.5 : w.p) : 1e-6; }, 1, f.su);
     },
   };
 }

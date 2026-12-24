@@ -39,11 +39,9 @@ export type StromZustand = SimZustand & {
   werte: boolean;
   /** erlaubte Ansichten als Summe aus 1 (Wirklichkeit), 2 (Elektronengas), 4 (Höhe); legt das Level fest */
   modelle: number;
-  /** Entwurf der Darstellung: 0 bisheriges Schrägbild, 1 Draufsicht, 2 Röhrenbild, 3 lebender Schaltplan, 4 Stufenbild */
-  design: number;
 };
 
-export const START: StromZustand = { schalter: false, platz1: DRAHT, platz2: LAMPE, platz3: LEER, platz4: LEER, modell: REAL, oben: 0, werte: true, modelle: 7, design: 2 };
+export const START: StromZustand = { schalter: false, platz1: DRAHT, platz2: LAMPE, platz3: LEER, platz4: LEER, modell: REAL, oben: 0, werte: true, modelle: 7 };
 
 export const teilAuf = (z: StromZustand, p: PlatzNr): Teil => z[`platz${p}`] as Teil;
 export const modellErlaubt = (z: Pick<StromZustand, "modelle">, m: number): boolean => ((z.modelle >> m) & 1) === 1;
@@ -59,7 +57,7 @@ export function normalisiere(roh: Partial<SimZustand>): StromZustand {
   if (!modellErlaubt({ modelle }, modell)) modell = [REAL, GAS, HOEHE].find((m) => modellErlaubt({ modelle }, m))!;
   return {
     schalter: schalter("schalter"), platz1: ganz("platz1", 3), platz2: ganz("platz2", 3), platz3: ganz("platz3", 3), platz4: ganz("platz4", 3),
-    modell, oben: ganz("oben", 1), werte: schalter("werte"), modelle, design: ganz("design", 4),
+    modell, oben: ganz("oben", 1), werte: schalter("werte"), modelle,
   };
 }
 

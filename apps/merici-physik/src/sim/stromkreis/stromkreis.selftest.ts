@@ -76,12 +76,11 @@ function teilchen(fail: Fail, w: string) {
   }
   // Zahl der Teilchen, die in fester Zeit eine Stelle überqueren: vorn wie hinten
   const kreuzt = (ort: number) => { let z = 0; for (let i = -40; i < n; i++) { const vor = i >= 0 && ortVon(i + 0.5, su) >= ort, nach = i + 20 + 0.5 >= 0 && (i + 20.5 >= n || ortVon(i + 20.5, su) >= ort); if (!vor && nach) z++; } return z; };
-  // Lauf: Vor und hinter jedem Bauteil gleich viel Zufluss wie Abfluss, in jeder Schaltung (alle Darstellungen lesen denselben Lauf)
+  // Lauf: Vor und hinter jedem Bauteil gleich viel Zufluss wie Abfluss, in jeder Schaltung (Elektronengas und Höhe lesen denselben Lauf)
   for (const z of alle()) {
-    const f = baueLauf(z, { loseUnten: false }).fluss.map((x) => x.soll);
+    const f = baueLauf(z).fluss.map((x) => x.soll);
     if (!nah(f[0]!, -f[1]!, 1e-6) || !nah(f[1]!, f[2]!, 1e-6) || !nah(f[2]!, f[3]! + f[4]!, 1e-6) || !nah(f[4]!, f[5]!, 1e-6) || !nah(f[7]!, f[0]! * -1, 1e-6) || !nah(f[6]!, f[5]!, 1e-6)) { fail(w, `Fluss der Teilchen passt nicht zusammen: ${f.join()}`); break; }
   }
-  if (normalisiere({ design: 9 }).design !== 4 || normalisiere({}).design !== START.design) fail(w, "Entwurf der Darstellung");
   if (kreuzt(0.1) !== kreuzt(0.5) || kreuzt(0.1) !== kreuzt(0.9)) fail(w, `Fluss vor, in und hinter der Lampe: ${kreuzt(0.1)}, ${kreuzt(0.5)}, ${kreuzt(0.9)}`);
 }
 
