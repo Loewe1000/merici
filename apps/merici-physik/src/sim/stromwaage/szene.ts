@@ -1,13 +1,14 @@
 // 3D-Szene „Kraft auf Ströme“: Leiterschaukel im liegenden Hufeisenmagneten und Stromwaage (Leiterrahmen am Kraftsensor, Magnet auf Drehteller).
 // Koordinaten in m: y nach oben, Leiter längs z (zum Betrachter). Pfeile zeigen Stromrichtung I und Feldrichtung B, nie die Kraft.
 // Nordpol rot, Südpol grün. Rechnung in physik.ts.
-import { ConeGeometry, CylinderGeometry, DirectionalLight, Group, Mesh, MeshBasicMaterial, Vector3, type Sprite } from "three";
+import { ConeGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, Vector3, type Sprite } from "three";
 import { anzeigeText } from "../kern/geraete";
 import type { SimZustand } from "../kern/typen";
 import { baueBuehne, type Pose } from "../ui/buehne";
 import { beschriftung } from "../ui/beschriftung";
 import { bausatzVon, fasenQuader, grundplatte, kabel, kontaktschatten, stativstange } from "../ui/bausatz";
-import { hemisphaerenlicht, materialSatz, umgebung } from "../ui/material";
+import { labor } from "../ui/labor";
+import { materialSatz } from "../ui/material";
 import { digitalGeraet } from "../ui/messgeraete3d";
 import type { Modus, SzeneHandle, SzenenBauer } from "../ui/szenentyp";
 import { K, ausschlag, normalisiere, sensorKraft, type StromZustand } from "./physik";
@@ -37,11 +38,8 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const { scene } = B;
   const bs = bausatzVon(B);
   const ms = materialSatz(bs);
-  umgebung(B, { staerke: 1.0 });
-  scene.add(hemisphaerenlicht({ staerke: 0.75 }));
-  const sonne = new DirectionalLight(0xffffff, 1.0);
-  sonne.position.set(0.5, 1, 0.8);
-  scene.add(sonne);
+  const Y_TISCH = 0;
+  const lab = labor(B, { licht: "hell", tisch: { art: "holz", breite: 0.9, tiefe: 0.56, y: Y_TISCH }, radius: 0.36, mitte: [0, 0.1, 0] });
 
   const block = (b: number, h: number, t: number) => bs.geometrie(`sw-block:${b}:${h}:${t}`, () => fasenQuader(b, h, t, 0.002));
   const zyl = (r: number, l: number) => bs.geometrie(`sw-zyl:${r}:${l}`, () => new CylinderGeometry(r, r, l, bs.seg(14, 8)));
@@ -261,6 +259,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     iPfeilW.visible = iSchildW.visible = z.I > 0;
     sensor.anzeige.zeige(anzeigeText(sensorKraft(z), K.sensor, 1000), "mN");
     B.hintergrund(FARBEN[modus]);
+    lab.setSchema(modus === "schema");
   };
 
   // gedämpftes Schwingen zum neuen Ausschlag

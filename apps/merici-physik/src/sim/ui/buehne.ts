@@ -1,7 +1,7 @@
 // Bühne für alle 3D-Simulationen (three.js): Zeichenfläche, Kamera mit festen Ansichten, Drehen mit einem Finger, Zoomen mit zwei Fingern
 // (oder Mausrad), Pfeiltasten, fester Physik-Zeitschritt getrennt vom Zeichnen, Pause im Hintergrund, Anpassung bei schwachem Gerät.
 // Wird nur von den Szenen geladen (Chunk mit three.js).
-import { Color, type Material, type Object3D, PerspectiveCamera, Scene, type Sprite, type Texture, Vector3, WebGLRenderer } from "three";
+import { Color, type Material, type Mesh, NeutralToneMapping, NoToneMapping, type Object3D, PCFShadowMap, PerspectiveCamera, Scene, type Sprite, type Texture, Vector3, WebGLRenderer } from "three";
 import { FestZeit } from "../kern/zeit";
 import { schilderAn } from "./schilder";
 import { SCHILD_MAX_PX, SCHILD_MIN_PX, SCHILD_ZEILE, type SchildInfo } from "./beschriftung";
@@ -52,6 +52,10 @@ export interface Buehne {
   /** Zeichnen: alpha = Bruchteil bis zum nächsten Physikschritt, dt = echte Zeit seit dem letzten Bild */
   beiZeichnen(fn: (alpha: number, dt: number) => void): void;
   hintergrund(farbe: number): void;
+  /** unscharfes Rundumbild statt der Hintergrundfarbe (null = wieder die Farbe); siehe labor.ts */
+  setRaum(bild: Texture | null, helligkeit?: number): void;
+  /** geworfene Schatten (labor.ts): alle undurchsichtigen Standard-Materialien werfen und empfangen, außer userData.ohneSchatten */
+  setSchatten(an: boolean): void;
   /** Aufräumer anmelden: läuft beim Entsorgen der Bühne (z. B. Umgebungskarte, Bausatz), vor dem Freigeben des Renderers */
   beiEntsorgen(fn: () => void): void;
   /** Messwerte der Leistungsanzeige (nur mit perf, sonst null) */
@@ -136,7 +140,9 @@ export function baueBuehne(host: HTMLElement, opts: BuehneOpts): Buehne {
   renderer.setPixelRatio(pixelRatio);
 
   const scene = new Scene();
-  scene.background = new Color(0x000000);
+  const grund = new Color(0x000000);
+  scene.background = grund;
+  let schatten = false;
   const camera = new PerspectiveCamera(35, 1, 0.01, 12);
 
   const zeit = new FestZeit(1 / 120, 6);
@@ -145,7 +151,14 @@ export function baueBuehne(host: HTMLElement, opts: BuehneOpts): Buehne {
   const zeichner: ((alpha: number, dt: number) => void)[] = [];
   /** Schilder (Sprites mit userData.schild), je Bild neu gesammelt: Szenen bauen und entsorgen sie zur Laufzeit */
   const schilder: Object3D[] = [];
-  const sammle = (o: Object3D) => { if (o.userData.schild) schilder.push(o); };
+  const sammle = (o: Object3D) => {
+    if (o.userData.schild) schilder.push(o);
+    if (!schatten || !(o as Mesh).isMesh) return;
+    // je Bild geprüft, weil Szenen Teile und Materialien zur Laufzeit wechseln
+    const m = (o as Mesh).material as Material & { isMeshStandardMaterial?: boolean };
+    const fest = !Array.isArray(m) && m.isMeshStandardMaterial === true && !m.transparent && !o.userData.ohneSchatten;
+    o.castShadow = o.receiveShadow = fest;
+  };
 
   // ---- Kamera: aktuelle Lage folgt der Solllage (weich), beim Ziehen sofort
   const pose0 = opts.poses[opts.start]!;
@@ -437,7 +450,14 @@ export function baueBuehne(host: HTMLElement, opts: BuehneOpts): Buehne {
     zuruecksetzen() { zuPose(ansicht); setBewegt(false); },
     beiSchritt(fn) { schritte.push(fn); },
     beiZeichnen(fn) { zeichner.push(fn); },
-    hintergrund(farbe) { (scene.background as Color).setHex(farbe); },
+    hintergrund(farbe) { grund.setHex(farbe); },
+    setRaum(bild, helligkeit = 1) { scene.background = bild ?? grund; scene.backgroundIntensity = bild ? helligkeit : 1; },
+    setSchatten(an) {
+      schatten = an;
+      renderer.shadowMap.enabled = an;
+      renderer.shadowMap.type = PCFShadowMap;
+      renderer.toneMapping = an ? NeutralToneMapping : NoToneMapping;
+    },
     beiEntsorgen(fn) { aufraeumer.push(fn); },
     perfStand() { return perfAn ? letzterStand : null; },
     dispose() {

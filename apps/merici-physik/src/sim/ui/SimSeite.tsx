@@ -68,10 +68,12 @@ function SimBild({ simId, levelId }: { simId: string; levelId?: string }) {
   const level = levelId ? alle.find((l) => l.id === levelId) : mitZustand[Math.floor(mitZustand.length / 2)];
   const start = level ? { ...levelStart(eintrag.def, level), ...level.musterloesung.zustand } : undefined;
   // ?modus=schema hinter der Adresse (#/dev/sim/<id>/bild?modus=schema) erzwingt das Schema (Vorher-Nachher-Bilder der 3D-Szenen)
-  const schema = new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("modus") === "schema" || !!level?.setup.schema;
+  // ?ansicht=<id> wählt die Kameraansicht
+  const abfrage = new URLSearchParams(window.location.hash.split("?")[1] ?? "");
+  const schema = abfrage.get("modus") === "schema" || !!level?.setup.schema;
   return (
     <main className="sim-seite-dev sim-bild">
-      <SimPlayer simId={simId} start={start} modus={schema ? "schema" : "real"} tabelle={false} labor={{ titel: "" }} />
+      <SimPlayer simId={simId} start={start} modus={schema ? "schema" : "real"} ansicht={abfrage.get("ansicht") ?? undefined} tabelle={false} labor={{ titel: "" }} />
     </main>
   );
 }
