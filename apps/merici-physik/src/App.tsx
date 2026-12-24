@@ -98,6 +98,7 @@ const InputLab = import.meta.env.DEV ? lazy(() => import("@schule/luecken/src/ui
 const KursNavLink = lazy(() => import("./sim/kursui/StartKarte").then((module) => ({ default: module.KursNavLink })));
 const KursSeite = lazy(() => import("./sim/kursui/KursSeite").then((module) => ({ default: module.KursSeite })));
 const DevSim = import.meta.env.DEV ? lazy(() => import("./sim/ui/SimSeite").then((module) => ({ default: module.SimSeite }))) : null;
+const DevSchatten = import.meta.env.DEV ? lazy(() => import("./sim/schattenlabor/SchattenSpiel").then((module) => ({ default: module.SchattenSpiel }))) : null;
 const DevBausatz = import.meta.env.DEV ? lazy(() => import("./sim/ui/BausatzTest").then((module) => ({ default: module.BausatzTest }))) : null;
 const DevGallery = import.meta.env.DEV ? lazy(() => import("./ui/DevGallery").then((module) => ({ default: module.DevGallery }))) : null;
 
@@ -184,6 +185,9 @@ export default function App() {
   // Kurse ohne Anmeldung (Gäste) für sich; angemeldet stehen Kursliste und Übersicht in der App-Hülle mit Kopfleiste (das Level ist ohnehin Vollbild)
   if (route.name === "kurs" && user === null) {
     return <Suspense fallback={<Loading />}><KursSeite kurs={route.kurs} level={route.level} grades={null} /></Suspense>;
+  }
+  if (route.name === "dev" && route.page === "schattenlabor" && DevSchatten) {
+    return <Suspense fallback={<Loading />}><DevSchatten levelId={route.level} /></Suspense>;
   }
   if (route.name === "dev" && route.page === "bausatz" && DevBausatz) {
     return <Suspense fallback={<Loading />}><DevBausatz /></Suspense>;

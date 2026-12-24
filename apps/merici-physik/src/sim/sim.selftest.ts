@@ -20,6 +20,7 @@ import { runInterferenzAbleseSelftest } from "./interferenz/interferenz.ablese.s
 import { runSchwingAbleseSelftest } from "./schwingkreis/schwingkreis.ablese.selftest";
 import { runRcAbleseSelftest } from "./rc/rc.ablese.selftest";
 import { runKondensatorAbleseSelftest } from "./kondensator/kondensator.ablese.selftest";
+import { runSchattenlaborSelftest } from "./schattenlabor/schattenlabor.selftest";
 import { runInduktionAbleseSelftest } from "./induktion/induktion.ablese.selftest";
 
 type Fail = (where: string, message: string) => void;
@@ -50,6 +51,7 @@ export function runSimSelftest(fail: Fail) {
   runRcAbleseSelftest(fail);
   runKondensatorAbleseSelftest(fail);
   runInduktionAbleseSelftest(fail);
+  runSchattenlaborSelftest(fail);
 }
 
 function konstanten(fail: Fail, w: string) {

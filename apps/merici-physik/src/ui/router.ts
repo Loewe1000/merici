@@ -117,7 +117,7 @@ export type Route =
   /** Verwaltung (Avatar-Menü): Startseite mit den Bereichen Rückmeldungen, Aufgabenqualität und Zugänge (TeacherReports.tsx) */
   /** review: Prüfansicht einer Übung × Stufe (Reiter „Prüfung“; Admins und Lehrkräfte mit dem Recht „Aufgaben prüfen“) */
   | { name: "teacherAdmin"; tab: AdminTab; review?: { blockId: string; level: Level } }
-  | { name: "dev"; page?: "eingabe" | "galerie" | "sim" | "bausatz"; sim?: string; /** nur die Bühne, für Vorschaubilder der Kurse (#/dev/sim/<id>/bild/<level>) */ bild?: boolean; level?: string }
+  | { name: "dev"; page?: "eingabe" | "galerie" | "sim" | "bausatz" | "schattenlabor"; sim?: string; /** nur die Bühne, für Vorschaubilder der Kurse (#/dev/sim/<id>/bild/<level>) */ bild?: boolean; level?: string }
   /** Simulations-Kurse: ohne kurs die Liste, mit kurs die Übersicht, mit level das Level (src/sim/kursui) */
   | { name: "kurs"; kurs?: string; level?: string }
   /** Lehrkraft: Aufgaben-Werkstatt (Übersicht; mit blockId der Editor einer Übung) */
@@ -230,6 +230,8 @@ export function parseHash(hash: string): Route {
   if (first === "dev" && parts.length === 1) return { name: "dev" };
   if (first === "dev" && second === "eingabe" && parts.length === 2) return { name: "dev", page: "eingabe" };
   if (first === "dev" && second === "bausatz" && parts.length === 2) return { name: "dev", page: "bausatz" };
+  // Entwurf des Kurses „Schattenlabor“ (src/sim/schattenlabor), noch nicht in kurse.ts
+  if (first === "dev" && second === "schattenlabor" && parts.length <= 3) return { name: "dev", page: "schattenlabor", level: third };
   if (first === "dev" && second === "galerie" && parts.length === 2) return { name: "dev", page: "galerie" };
   if (first === "dev" && second === "sim" && parts.length === 3) return { name: "dev", page: "sim", sim: third };
   if (first === "dev" && second === "sim" && (parts.length === 4 || parts.length === 5) && parts[3] === "bild") return { name: "dev", page: "sim", sim: third, bild: true, level: parts[4] };
