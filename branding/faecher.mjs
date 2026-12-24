@@ -18,11 +18,12 @@ export const FAECHER = [
   // Biologie #7e9c60 / #789c66 (feld #5e7a44), Chemie #4e6ce4 / #ccc0fc (feld #4a66dc), Erdkunde #18544e / #96ded8, Geschichte #786c4e / #c0b484
 ];
 
-/** Farben der Bedienelemente je Fach: accent (Fläche, Link), strong (Text auf soft), soft (helle Fläche), on (Schrift auf accent) */
+/** Farben der Bedienelemente je Fach: accent (Fläche, Link), strong (Text auf soft), soft (helle Fläche), on (Schrift auf accent).
+    Informatik: Blau statt des Graus von Zeichen und Kopfzeile, Grau wirkt bei Knöpfen wie abgeschaltet. */
 export const BEDIENUNG = {
   mathe: { hell: { accent: "#257c66", strong: "#1b5c4b", soft: "#e4f7f2", on: "#ffffff" }, dunkel: { accent: "#45c09c", strong: "#8cd8c2", soft: "#183f33", on: "#091914" } },
   physik: { hell: { accent: "#ac4e19", strong: "#7f3a13", soft: "#fbeae1", on: "#ffffff" }, dunkel: { accent: "#f0904f", strong: "#f6ba92", soft: "#3f2818", on: "#1f130a" } },
-  informatik: { hell: { accent: "#606c6c", strong: "#475050", soft: "#ecefef", on: "#ffffff" }, dunkel: { accent: "#b0bcbc", strong: "#ced5d5", soft: "#282e2e", on: "#171818" } },
+  informatik: { hell: { accent: "#27509b", strong: "#1d3d78", soft: "#e7edf8", on: "#ffffff" }, dunkel: { accent: "#8fb0f0", strong: "#b7cbf6", soft: "#22304d", on: "#0d1a33" } },
   musik: { hell: { accent: "#6a3fa6", strong: "#4e2f7b", soft: "#ece6f5", on: "#ffffff" }, dunkel: { accent: "#b494e8", strong: "#d1bdf1", soft: "#27183f", on: "#17131e" } },
   deutsch: { hell: { accent: "#900642", strong: "#6b0431", soft: "#fbe1ec", on: "#ffffff" }, dunkel: { accent: "#fcaec6", strong: "#fdcddc", soft: "#3f1824", on: "#21171a" } },
   englisch: { hell: { accent: "#007696", strong: "#00576f", soft: "#e1f5fb", on: "#ffffff" }, dunkel: { accent: "#6cb4d2", strong: "#a4d1e3", soft: "#18333f", on: "#0e171b" } },
