@@ -182,7 +182,9 @@ async function bereite(): Promise<{ ordner: string; datei: string }> {
 
 /** Nur Zahlen und Namen aus der Ausgabe eines Werkzeugs: keine Zeichenketten der Testdaten */
 const GEHEIM = ["U1", "U2", "U3", "U8", "U9", "U10", "U11", "SX", "S4", "sm1", "sp1", "Anna", "Müller", "Mueller", "Meier", "anna.mueller", "Carla", "Schmidt", "Fischer", "Gerd", "gerd.hand", "Lena", "Nachhilfe", "Klasse 7a", "gk-7a"];
-const ohneGeheimnisse = (text: string, was: string) => { for (const g of GEHEIM) assert.ok(!text.includes(g), `${was} enthält „${g}“`); };
+/** Der Testordner endet zufällig (mkdtemp) und enthielt schon einmal „U9“: vor dem Suchen herausnehmen */
+const ohneZufallsordner = (text: string) => text.replace(/merici-verknuepfen-[A-Za-z0-9]{6}/g, "merici-verknuepfen");
+const ohneGeheimnisse = (text: string, was: string) => { const t = ohneZufallsordner(text); for (const g of GEHEIM) assert.ok(!t.includes(g), `${was} enthält „${g}“`); };
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Dateiformat
