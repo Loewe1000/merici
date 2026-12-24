@@ -14,6 +14,7 @@ import { all, get, run, type Db } from "@app/server/db.ts";
 import type { BlockCatalog } from "@app/server/blocks.ts";
 import { berlinDay, practiceDays, weekGoal } from "../weekgoal.ts";
 import { isSchoolDay } from "../../src/shared/schoolcalendar.ts";
+import { activities } from "../activity-registry.ts";
 import { visibleSql } from "../audience.ts";
 import { assignmentTitle, partDone, partWithdrawn, parseOptions } from "../domain.ts";
 import { duelStanding, settleDuels } from "../challenge/duels.ts";
@@ -174,6 +175,7 @@ interface HomeworkRow {
 /**
  * Am Tag vor der Abgabe: offene Hausaufgaben mit Termin morgen, zur selbst gewählten Uhrzeit (Vorgabe 15 Uhr). Kommt danach
  * am selben Tag noch eine Hausaufgabe für morgen dazu, erinnert ein späterer Lauf daran (bis 21 Uhr), höchstens eine Mail je Tag.
+ * Hausaufgaben weiterer Arten zu üben (Aktivitäten-Registry, z. B. Kurs-Hausaufgaben) stehen in derselben Liste.
  */
 export function homeworkReminders(ctx: MailContext, now = new Date()): number {
   const { db } = ctx;
@@ -198,9 +200,10 @@ export function homeworkReminders(ctx: MailContext, now = new Date()): number {
        ORDER BY a.created_at`,
       kid.id, tomorrow, kid.id,
     ).filter((row) => row.kind !== "block" || !partWithdrawn(withdrawn, row.block_id, row.options_json));
-    if (!rows.length) continue;
+    const extra = activities().flatMap((a) => a.offeneHausaufgabenTitel?.(db, kid.id, tomorrow) ?? []);
+    if (!rows.length && !extra.length) continue;
     const stats = new Map<string, { rounds: number; tasks: number }>();
-    for (const s of all<{ assignment_id: string; rounds: number; tasks: number }>(
+    if (rows.length) for (const s of all<{ assignment_id: string; rounds: number; tasks: number }>(
       db,
       `SELECT assignment_id, COUNT(*) AS rounds, SUM(total) AS tasks FROM results WHERE user_id = ? AND assignment_id IN (${rows.map(() => "?").join(",")}) GROUP BY assignment_id`,
       kid.id, ...rows.map((r) => r.id),
@@ -214,7 +217,7 @@ export function homeworkReminders(ctx: MailContext, now = new Date()): number {
       if (!partDone({ ...parseOptions(row.options_json), count: row.count }, s?.rounds ?? 0, s?.tasks ?? 0)) unit.open = true;
       units.set(key, unit);
     }
-    const open = [...units.values()].filter((u) => u.open).map((u) => u.title);
+    const open = [...[...units.values()].filter((u) => u.open).map((u) => u.title), ...extra];
     if (!open.length) continue;
     if (send(ctx, { ...kid, role: "student" }, "hausaufgaben", open.length === 1 ? "Erinnerung: Hausaufgabe bis morgen" : "Erinnerung: Hausaufgaben bis morgen", {
       icon: "clipboard-list", headline: open.length === 1 ? "Hausaufgabe bis morgen" : "Hausaufgaben bis morgen",
