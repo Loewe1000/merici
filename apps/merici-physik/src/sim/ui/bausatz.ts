@@ -403,6 +403,10 @@ export interface KabelOpt {
   via?: readonly Vector3[];
   /** Radius des Kabels in m (Standard 0,0016) */
   radius?: number;
+  /** Höhe der Tischplatte: Das Kabel liegt darauf auf und taucht nie darunter */
+  boden?: number;
+  /** weiche Kurve nur durch Enden und `via` (ohne die eingeschobenen Durchhangpunkte, die bei vielen Zwischenpunkten Knicke geben) */
+  glatt?: boolean;
   /** Stecker an den Enden (Standard true) */
   stecker?: boolean;
 }
@@ -422,13 +426,14 @@ export function kabel(bs: Bausatz, von: Vector3, nach: Vector3, farbe: IsolierFa
   for (let i = 0; i < punkte.length - 1; i++) {
     const a = punkte[i]!, c = punkte[i + 1]!;
     dicht.push(a);
-    for (const f of [0.33, 0.66]) {
+    if (!opt.glatt) for (const f of [0.33, 0.66]) {
       const p = a.clone().lerp(c, f);
       p.y -= dh * 4 * f * (1 - f) * (a.distanceTo(c) / Math.max(laenge, 1e-6));
       dicht.push(p);
     }
   }
   dicht.push(punkte[punkte.length - 1]!);
+  if (opt.boden !== undefined) for (const p of dicht.slice(1, -1)) p.y = Math.max(p.y, opt.boden + (opt.radius ?? 0.0016));
   const kurve = new CatmullRomCurve3(dicht, false, "centripetal");
   const gr = new Group();
   const geo = new TubeGeometry(kurve, bs.seg(48, 24), opt.radius ?? 0.0016, 8, false);

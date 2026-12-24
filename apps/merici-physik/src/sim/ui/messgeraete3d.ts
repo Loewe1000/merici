@@ -1,7 +1,7 @@
 // 3D-Messgeräte für mehrere Versuche, gebaut mit dem Bausatz. Alle stehen mit der Unterseite im Ursprung, Vorderseite zur Kamera (+z), Maße in Metern.
 // Werte rechnet kern/geraete.ts; die Geräte zeigen sie nur. Anzeigen sind Leinwand-Texturen und werden nur neu gezeichnet, wenn sich der Text ändert.
 import {
-  BoxGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, type CanvasTexture,
+  BoxGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, Vector3, type CanvasTexture,
 } from "three";
 import { buchse, fasenQuader, type Bausatz } from "./bausatz";
 import { anzeigeRahmen, drehknopf, gehaeuse } from "./laborteile";
@@ -52,7 +52,7 @@ export function ziffernfeld(bs: Bausatz, name: string, breite: number, hoehe: nu
 }
 
 /** Gehäuse mit Digitalanzeige: Zählgerät, Zähler des Zählrohrs, Teslameter, elektronische Stoppuhr */
-export function digitalGeraet(bs: Bausatz, name: string, breite = 0.14): { gruppe: Group; anzeige: Ziffernfeld } {
+export function digitalGeraet(bs: Bausatz, name: string, breite = 0.14, opt: { buchsen?: boolean } = {}): { gruppe: Group; anzeige: Ziffernfeld; /** Mündungen der Buchsen im System des Geräts (Stecker und Kabel dorthin, Richtung +z) */ buchsen: { rot: Vector3; schwarz: Vector3 } } {
   const gruppe = new Group();
   const h = breite * 0.55, t = breite * 0.5;
   const { gruppe: kasten, vorn } = gehaeuse(bs, { breite, hoehe: h, tiefe: t });
@@ -62,7 +62,7 @@ export function digitalGeraet(bs: Bausatz, name: string, breite = 0.14): { grupp
   rahmen.position.set(0, h * 0.67, vorn - 0.0002);
   gruppe.add(kasten, rahmen, anzeige.mesh);
   const mass = breite / 0.14;
-  for (const [i, farbe] of ["rot", "schwarz"].entries()) {
+  if (opt.buchsen !== false) for (const [i, farbe] of ["rot", "schwarz"].entries()) {
     const b = buchse(bs, farbe as "rot" | "schwarz");
     b.scale.setScalar(mass * 0.95);
     b.position.set((i ? 0.2 : -0.2) * breite, h * 0.22, vorn);
@@ -74,7 +74,8 @@ export function digitalGeraet(bs: Bausatz, name: string, breite = 0.14): { grupp
   const led = new Mesh(bs.geometrie(`geraet:led:${breite}`, () => new SphereGeometry(breite * 0.014, 12, 8)), bs.material("geraet:led", () => new MeshBasicMaterial({ color: 0x5dff9a })));
   led.position.set(-0.38 * breite, h * 0.23, vorn);
   gruppe.add(knopf, led);
-  return { gruppe, anzeige };
+  const muendung = (x: number) => new Vector3(x * breite, h * 0.22, vorn + 0.0063 * mass);
+  return { gruppe, anzeige, buchsen: { rot: muendung(-0.2), schwarz: muendung(0.2) } };
 }
 
 /** Gabel-Lichtschranke auf Stiel: Die Bahn läuft in x durch die Gabel, der Strahl liegt in z bei `strahlHoehe` */
