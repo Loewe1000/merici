@@ -1,21 +1,24 @@
 // 3D-Szene der Ablenkröhre (three.js). Die Bahn kommt aus physik.ts, hier wird sie nur gezeichnet.
-// Aufbau: Glaskolben mit Elektronenkanone im Hals, zwei Ablenkplatten, dazwischen der Leuchtschirm mit Zentimeterraster; davor auf dem Tisch
-// das Hochspannungsnetzgerät (Heizung, U_B) und das Netzgerät für die Ablenkspannung. Koordinaten: x längs des Strahls, x = 0 am Plattenanfang.
+// Aufbau: Glaskolben mit Elektronenkanone im Hals, zwei Ablenkplatten, dazwischen der Leuchtschirm mit Zentimeterraster, gehalten von einem
+// Röhrenständer mit Fassung (Bauteile in teile.ts); davor auf dem Tisch das Hochspannungsnetzgerät (Heizung, U_B) und das Netzgerät für die
+// Ablenkspannung. Koordinaten: x längs des Strahls, x = 0 am Plattenanfang.
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Group,
+  AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, ConeGeometry, CylinderGeometry, DoubleSide, Group,
   LinearFilter, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Points, PointsMaterial, SphereGeometry, SRGBColorSpace, Vector3,
 } from "three";
 import type { SimZustand } from "../kern/typen";
 import { baueBuehne, type Pose } from "../ui/buehne";
 import { beschriftung } from "../ui/beschriftung";
-import { bausatzVon, drehkoerper, grundplatte, kabel, kontaktschatten, verschmelzeFarbig } from "../ui/bausatz";
-import { glasMaterial, glasStil, glasteil, halsProfil, kolbenProfil } from "../ui/glas";
+import { bausatzVon, rundQuader } from "../ui/bausatz";
+import { glasMaterial, glasStil, glasteil, halsProfil, kolbenProfil, quetschfuss } from "../ui/glas";
 import { kanone as baueKanone } from "../ui/kanone";
-import { hemisphaerenlicht, materialSatz, umgebung, type IsolierFarbe } from "../ui/material";
-import { digitalGeraet } from "../ui/messgeraete3d";
+import { labor, standschatten } from "../ui/labor";
+import { stab } from "../ui/laborteile";
+import { materialSatz } from "../ui/material";
 import { Roehre } from "../ui/roehre";
 import type { Modus, SzeneHandle, SzenenBauer } from "../ui/szenentyp";
 import { K, bahn, normalisiere, type AblenkZustand } from "./physik";
+import { buendle, durchfuehrung, glimmer, messleitung, netzgeraet, netzkabel, staender, warnschild } from "./teile";
 
 const POSEN: Record<string, Pose> = {
   aufbau: { az: 16, el: 12, dist: 0.54, ziel: [0.02, -0.03, 0], schmal: 0.95, schmalQuer: 1.05 },
@@ -89,79 +92,86 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const { scene } = B;
   const bs = bausatzVon(B);
   const ms = materialSatz(bs);
-  const umg = umgebung(B);
-  scene.add(hemisphaerenlicht({ staerke: 0.55 }));
-  const sonne = new DirectionalLight(0xffffff, 1.0);
-  sonne.position.set(0.5, 1, 1.2);
-  scene.add(sonne);
-  const heizlicht = new PointLight(0xff8a3c, 0, 0.12, 1.5);
+  const lab = labor(B, {
+    licht: "gedimmt", helligkeit: 1.15, radius: 0.27, mitte: [0.01, TISCH + 0.05, 0.02],
+    tisch: { art: "stein", breite: 0.68, tiefe: 0.42, x: 0.01, z: 0.01, y: TISCH },
+  });
+  const heizlicht = new PointLight(0xff8a3c, 0, 0.045, 1.5);
   heizlicht.position.set(-0.03, 0, 0.005);
   scene.add(heizlicht);
 
   // ---- Glaskolben mit Hals nach links (Profile sind stehend, um 90° gekippt)
   const RK = 0.085, RH = 0.023, MX = 0.047;
   const glasMat = glasMaterial(bs);
-  const kolben = glasteil(bs, kolbenProfil({ radius: RK, halsRadius: RH, punkte: bs.leicht ? 12 : 18 }), { schluessel: "ablenk-kolben" });
+  const kolben = glasteil(bs, kolbenProfil({ radius: RK, halsRadius: RH, punkte: bs.leicht ? 24 : 36 }), { schluessel: "ablenk-kolben", segmente: bs.seg(64, 44) });
   const hals = glasteil(bs, halsProfil({ halsRadius: RH, oben: -RK * Math.cos(Math.asin(RH / RK)), unten: -0.165 }), { schluessel: "ablenk-hals" });
   for (const t of [kolben, hals]) { t.rotation.z = -Math.PI / 2; t.position.x = MX; scene.add(t); }
 
-  // ---- Tisch, Stütze, Sockel: nur in der Realansicht
+  // ---- Ständer, Geräte, Leitungen: nur in der Realansicht
   const traeger = new Group();
   scene.add(traeger);
-  const gp = grundplatte(bs, 0.46, 0.26);
-  gp.gruppe.position.set(0.02, TISCH - gp.oberseite, 0.02);
-  traeger.add(gp.gruppe);
-  const schatten = kontaktschatten(bs, 0.46, 0.26, 0.6);
-  schatten.position.set(0.02, TISCH + 0.0006, 0.02);
-  traeger.add(schatten);
-  const sockelGeo = bs.geometrie("ablenk-sockel", () => drehkoerper([[0, 0], [0.027, 0], [0.027, 0.028], [0.022, 0.03], [0, 0.03]], bs.seg(28, 18)));
-  const sockel = new Mesh(sockelGeo, ms.kunststoffSchwarz);
-  sockel.rotation.z = Math.PI / 2;
-  sockel.position.set(MX - 0.152, 0, 0);
-  traeger.add(sockel);
-  const stange = (x: number, oben: number) => {
-    const m = new Mesh(new CylinderGeometry(0.006, 0.006, oben - TISCH, 12), ms.blech(0x8c949e));
-    m.position.set(x, (oben + TISCH) / 2, -0.004);
-    const fuss = new Mesh(new CylinderGeometry(0.022, 0.026, 0.008, 20), ms.kunststoffSchwarz);
-    fuss.position.set(x, TISCH + 0.004, -0.004);
-    traeger.add(m, fuss);
-  };
-  stange(MX - 0.167, -0.02);
-  stange(MX + 0.01, -RK - 0.001);
-  const teller = new Mesh(new CylinderGeometry(0.02, 0.012, 0.007, 20), ms.kunststoffSchwarz);
-  teller.position.set(MX + 0.01, -RK - 0.002, -0.004);
-  traeger.add(teller);
 
-  // ---- Elektronenkanone im Hals, ihr Träger läuft zum Sockel
+  // ---- Elektronenkanone im Hals
   const kn = baueKanone(bs, { stiel: 0, massstab: 1.15 });
   kn.gruppe.position.set(-K.vorlauf, 0, 0);
   scene.add(kn.gruppe);
-  const halter = new Mesh(new CylinderGeometry(0.0012, 0.0012, 0.075, 8), ms.blech(0xc8ced6));
-  halter.rotation.z = Math.PI / 2;
-  halter.position.set(-0.076, -0.0175, 0);
-  scene.add(halter);
 
-  // ---- Netzgeräte auf dem Tisch mit Leitungen
-  const hv = digitalGeraet(bs, "ablenk-ub", 0.11);
-  hv.gruppe.position.set(-0.115, TISCH, 0.09);
-  const abl = digitalGeraet(bs, "ablenk-ua", 0.11);
-  abl.gruppe.position.set(0.15, TISCH, 0.09);
-  scene.add(hv.gruppe, abl.gruppe);
-  const leitungen = new Group();
-  traeger.add(leitungen);
-  const leitung = (von: Vector3, nach: Vector3, farbe: IsolierFarbe, via: Vector3[]) =>
-    leitungen.add(kabel(bs, von, nach, farbe, { via, durchhang: 0.004, stecker: false, radius: 0.0013 }));
-  // Hochspannungsgerät → Sockel: Heizung (zweimal gelb), Kathode (schwarz), Anode (rot)
-  (["gelb", "gelb", "schwarz", "rot"] as const).forEach((f, i) => {
-    const xa = -0.15 + 0.022 * i;
-    leitung(new Vector3(xa, TISCH + 0.014, 0.148), new Vector3(MX - 0.166, -0.012 + 0.008 * i, 0.012), f, [new Vector3(xa - 0.035, TISCH + 0.004, 0.14), new Vector3(MX - 0.19 - 0.006 * i, -0.07, 0.04)]);
+  const starr = new Group(), anzeigen = new Group();
+  // Quetschfuß am Halsende, Haltestab und Zuleitungen zur Kanone
+  const fussX = MX - 0.143;
+  const fuss = quetschfuss(bs, { halsRadius: RH, unten: 0 });
+  fuss.rotation.z = -Math.PI / 2;
+  fuss.position.set(fussX, 0, 0);
+  starr.add(fuss);
+  const draht = (von: [number, number, number], nach: [number, number, number], r = 0.0006) =>
+    starr.add(stab(bs, new Vector3(...von), new Vector3(...nach), r, ms.chrom, 8));
+  draht([fussX + 0.008, -0.0175, 0], [-K.vorlauf - 0.002, -0.0175, 0], 0.0012);
+  // die Zuleitungen setzen an den oberen Stummeln der Durchführungen im Quetschfuß an
+  const stift = RH * 0.92 * 0.55;
+  draht([fussX + 0.016, stift, 0], [-0.0345, 0.0025, 0.0024]);
+  draht([fussX + 0.016, -stift, 0], [-0.0345, -0.0025, -0.0024]);
+
+  const st = staender(bs, starr, MX - 0.165, MX + RK + 0.0106, TISCH);
+  const hv = netzgeraet(bs, starr, anzeigen, "ablenk-ub", new Vector3(-0.115, TISCH, 0.076), 0.11,
+    [[-0.29, "gelb"], [-0.15, "gelb"], [0.02, "schwarz"], [0.16, "rot"]]);
+  const abl = netzgeraet(bs, starr, anzeigen, "ablenk-ua", new Vector3(0.15, TISCH, 0.076), 0.11, [[-0.2, "rot"], [0.1, "blau"]]);
+  const schild = warnschild(bs);
+  schild.position.set(-0.115 + 0.0552, TISCH + 0.033, 0.076);
+  starr.add(schild);
+
+  // Hochspannungsgerät → Anschlussfeld: Heizung (zweimal gelb), Kathode (schwarz), Anode (rot)
+  [st.heizung[0], st.heizung[1], st.kathode, st.anode].forEach((ziel, i) => {
+    const von = hv.anschluesse[i]!, x = von.ende.x;
+    messleitung(bs, starr, von, ziel, [
+      new Vector3(x - 0.022, TISCH + 0.004, 0.15 - 0.004 * i),
+      new Vector3(-0.2 + 0.009 * i, TISCH + 0.004, 0.103),
+      new Vector3(-0.19 + 0.01 * i, TISCH + 0.014, 0.054),
+      new Vector3(ziel.ende.x - 0.012, -0.088 + 0.002 * i, 0.052),
+    ], TISCH);
   });
-  // Ablenkgerät → Platten (Durchführungen hinten im Kolben): rot oben, blau unten
-  leitung(new Vector3(0.128, TISCH + 0.014, 0.148), new Vector3(0.05, K.d / 2, -0.03), "rot", [new Vector3(0.12, TISCH + 0.004, 0.12), new Vector3(0.175, -0.05, -0.02), new Vector3(0.12, 0.095, -0.05), new Vector3(0.06, 0.09, -0.04)]);
-  leitung(new Vector3(0.172, TISCH + 0.014, 0.148), new Vector3(0.05, -K.d / 2, -0.03), "blau", [new Vector3(0.2, TISCH + 0.004, 0.1), new Vector3(0.15, -0.08, -0.05), new Vector3(0.07, -0.05, -0.05)]);
-  const bund = verschmelzeFarbig(bs, leitungen, "ablenk-leitungen");
-  traeger.remove(leitungen);
-  traeger.add(bund);
+  // Ablenkgerät → Durchführungen hinten am Kolben: rot oben, blau unten
+  const mitte = new Vector3(MX, 0, 0);
+  const stutzenGlas = new Group();
+  const oben = durchfuehrung(bs, starr, stutzenGlas, mitte, RK, new Vector3(0, 0.55, -0.835), "rot", new Vector3(MX - 0.006, K.d / 2 + 0.0006, -0.0016));
+  const unten = durchfuehrung(bs, starr, stutzenGlas, mitte, RK, new Vector3(0, -0.6, -0.8), "blau", new Vector3(MX - 0.006, -K.d / 2 - 0.0006, -0.0016));
+  // rot: hinter der Röhre flach nach unten auf den Tisch, hinter und rechts am Ablenkgerät vorbei nach vorn
+  messleitung(bs, starr, abl.anschluesse[0]!, oben, [
+    new Vector3(0.14, TISCH + 0.004, 0.142), new Vector3(0.218, TISCH + 0.004, 0.112), new Vector3(0.222, TISCH + 0.004, 0.0),
+    new Vector3(0.19, TISCH + 0.004, -0.11), new Vector3(0.155, -0.06, -0.14), new Vector3(0.095, 0.045, -0.135),
+  ], TISCH);
+  messleitung(bs, starr, abl.anschluesse[1]!, unten, [
+    new Vector3(0.19, TISCH + 0.004, 0.138), new Vector3(0.24, TISCH + 0.004, 0.08), new Vector3(0.21, TISCH + 0.004, -0.08),
+    new Vector3(0.09, TISCH + 0.01, -0.13),
+  ], TISCH);
+  netzkabel(bs, starr, [new Vector3(-0.145, TISCH + 0.018, 0.045), new Vector3(-0.152, TISCH + 0.01, 0.028), new Vector3(-0.205, TISCH + 0.0025, 0.0), new Vector3(-0.27, TISCH + 0.0025, -0.09), new Vector3(-0.27, TISCH + 0.0025, -0.198), new Vector3(-0.27, TISCH - 0.006, -0.209), new Vector3(-0.27, TISCH - 0.055, -0.214)]);
+  netzkabel(bs, starr, [new Vector3(0.18, TISCH + 0.018, 0.045), new Vector3(0.188, TISCH + 0.01, 0.028), new Vector3(0.25, TISCH + 0.0025, 0.0), new Vector3(0.29, TISCH + 0.0025, -0.09), new Vector3(0.29, TISCH + 0.0025, -0.198), new Vector3(0.29, TISCH - 0.006, -0.209), new Vector3(0.29, TISCH - 0.055, -0.214)]);
+  const glimmerPlatte = glimmer(bs, starr, BILD, MX + RK - 0.002);
+  traeger.add(buendle(bs, "ablenk:starr", starr), anzeigen, glimmerPlatte, stutzenGlas);
+  for (const [x, z2, bx, tz] of [[-0.115, 0.076, 0.11, 0.055], [0.15, 0.076, 0.11, 0.055], [0.011, -0.004, 0.31, 0.062]] as const) {
+    const s = standschatten(bs, bx, tz, TISCH, 0.45);
+    s.position.x = x; s.position.z = z2;
+    traeger.add(s);
+  }
 
   // ---- Schirm mit Raster
   const dunkel = rasterTextur(false), hell = rasterTextur(true);
@@ -173,9 +183,10 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   scene.add(schirm);
 
   // ---- Platten (lang oder kurz), mit Zeichen für das Vorzeichen
-  const plattenMat = ms.blech(0xb9c0ca);
+  const schemaBlech = ms.blech(0xb9c0ca);
+  const plattenGeo = (l: number) => bs.geometrie(`ablenk:platte:${l}`, () => rundQuader(l, 0.0012, 0.012, 0.0004, 1));
   const platten = [1, -1].map((s) => {
-    const m = new Mesh(new CylinderGeometry(1, 1, 1, 4), plattenMat);
+    const m = new Mesh(plattenGeo(K.lLang), ms.alu);
     scene.add(m);
     return { m, s };
   });
@@ -185,10 +196,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     const l = z.platten === 1 ? K.lKurz : K.lLang;
     const d = z.unbekannt === 2 ? K.dUnbekannt : K.d;
     platten.forEach(({ m, s }) => {
-      // flacher Quader: Zylinder mit 4 Segmenten, um 45° gedreht, dann gestaucht
-      m.scale.set(1, 1, 1);
-      m.geometry.dispose();
-      m.geometry = new CylinderGeometry(Math.SQRT1_2, Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4).scale(l, 0.0012, 0.012);
+      m.geometry = plattenGeo(l);
       m.position.set(l / 2, s * (d / 2 + 0.0006), 0.0045);
     });
     for (const { m } of platten) m.visible = z.unbekannt !== 2;
@@ -323,16 +331,16 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const farben = () => {
     const real = modus === "real";
     B.hintergrund(real ? 0x0a0f18 : 0xf1f4f8);
-    glasStil(glasMat, real ? { deckkraft: 0.03, rand: 0.35, farbe: 0xaed8ff } : { deckkraft: 0.07, rand: 0.12, farbe: 0x7a8da6 });
+    glasStil(glasMat, real ? { deckkraft: 0.035, rand: 0.5, farbe: 0xaed8ff } : { deckkraft: 0.07, rand: 0.12, farbe: 0x7a8da6 });
     kern.stil(real ? 0xbfffd8 : 0x0f8a4c, 0.95, real);
     hof.stil(real ? 0x35e08a : 0x35b070, real ? 0.25 : 0.2, real);
     (treffer.material as MeshBasicMaterial).color.setHex(real ? 0xbfffd8 : 0x0f8a4c);
     refMat.color.setHex(real ? 0xffd24a : 0x9a6b00);
     schirmMat.map = real ? dunkel : hell;
     schirmMat.needsUpdate = true;
-    umg.setSchema(!real);
+    lab.setSchema(!real);
     traeger.visible = real;
-    hv.gruppe.visible = abl.gruppe.visible = halter.visible = real;
+    for (const { m } of platten) m.material = real ? ms.alu : schemaBlech;
     schema.visible = !real;
     punkte.visible = real;
     for (const [p, n] of zeichen) for (const sp of [p, n]) sp.material.color.setHex(real ? 0xffffff : 0x1c2733);
