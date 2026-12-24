@@ -11,6 +11,9 @@
 .kikurs-karte { display: flex; flex-direction: column; gap: 10px; height: 100%; box-sizing: border-box; padding: 14px; border-radius: 16px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); text-decoration: none; }
 .kikurs-karte:hover { border-color: var(--accent); }
 .kikurs-karte strong { font-size: 1.15rem; line-height: 1.25; }
+.kikurs-extra { flex-direction: row; align-items: center; justify-content: space-between; height: auto; line-height: 1.4; }
+.kikurs-extra strong { display: block; }
+.kikurs-extra svg { flex: none; }
 
 .kikurs-vorschau { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 4px 14px; border-radius: 10px; background: var(--accent-soft); font-size: .94rem; }
 .kikurs-vorschau a, .kikurs-seite .breadcrumb a { display: inline-flex; align-items: center; min-height: 44px; }

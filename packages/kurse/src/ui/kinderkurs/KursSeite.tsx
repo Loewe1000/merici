@@ -22,6 +22,10 @@ export interface LevelAnsichtProps {
 }
 export type LevelAnsichten = Readonly<Record<string, ComponentType<LevelAnsichtProps>>>;
 
+export interface KursExtraProps { kurs: KinderKurs; /** Adresse der Kursübersicht */ zurueck: string }
+/** Zusatz neben den Leveln, je Kurs höchstens einer: Karte in der Übersicht und eigene Seite unter #/kurs/<kurs>/<id> */
+export interface KursExtra { id: string; titel: string; text: string; Ansicht: ComponentType<KursExtraProps> }
+
 const adresse = (kurs: string, level?: string) => `#/kurs/${encodeURIComponent(kurs)}${level ? "/" + encodeURIComponent(level) : ""}`;
 
 /** Lehrkraft kam über „Ausprobieren“ von ihrer Kursseite (teacher-course/TeacherCourses, KURS_HERKUNFT): Dorthin geht es zurück */
@@ -31,9 +35,10 @@ function herkunft(): string {
 }
 const zurHerkunft = (e: { preventDefault(): void }) => { e.preventDefault(); leaveToPlan(herkunft()); };
 
-export function KursSeite({ kurse, ansichten, kurs: kursId, level, jahrgaenge = null, lehrkraft = false }: {
+export function KursSeite({ kurse, ansichten, extras = {}, kurs: kursId, level, jahrgaenge = null, lehrkraft = false }: {
   kurse: readonly KinderKurs[];
   ansichten: LevelAnsichten;
+  extras?: Readonly<Record<string, KursExtra>>;
   kurs?: string;
   level?: string;
   /** Klassenstufen des Kindes; null (Lehrkraft, Gast): alle Kurse */
@@ -47,7 +52,9 @@ export function KursSeite({ kurse, ansichten, kurs: kursId, level, jahrgaenge = 
   if (laedt) return <main className="page kikurs-seite">{kurs && !level && <h1>{kurs.titel}</h1>}<Loading /></main>;
   if (!kurs) return <Kursliste kurse={sichtbareKurse(zugang, kurse, jahrgaenge)} zugang={zugang} stand={stand} />;
   if (sichtbareKapitel(zugang, kurs).length === 0) return <Hinweis titel={kurs.titel} text={GESPERRT_TEXT} zurueck="#/kurs" />;
-  if (!level) return <Uebersicht kurs={kurs} zugang={zugang} stand={stand} lehrkraft={lehrkraft} />;
+  const extra = extras[kurs.id];
+  if (!level) return <Uebersicht kurs={kurs} zugang={zugang} stand={stand} lehrkraft={lehrkraft} extra={extra} />;
+  if (extra?.id === level) return <Suspense fallback={<Loading />}><extra.Ansicht kurs={kurs} zurueck={adresse(kurs.id)} /></Suspense>;
 
   const gemeint = kurs.kapitel.flatMap((k) => k.level).find((l) => l.id === level);
   const Ansicht = ansichten[kurs.id];
@@ -106,7 +113,7 @@ function Kursliste({ kurse, zugang, stand }: { kurse: KinderKurs[]; zugang: Kurs
   );
 }
 
-function Uebersicht({ kurs, zugang, stand, lehrkraft }: { kurs: KinderKurs; zugang: KursZugang | null; stand: KursStand; lehrkraft: boolean }) {
+function Uebersicht({ kurs, zugang, stand, lehrkraft, extra }: { kurs: KinderKurs; zugang: KursZugang | null; stand: KursStand; lehrkraft: boolean; extra?: KursExtra }) {
   const kapitel = sichtbareKapitel(zugang, kurs);
   const weiter = naechstesOffenes(offeneKapitel(zugang, kurs), stand);
   const gesamt = fortschritt(kapitel, stand);
@@ -136,6 +143,12 @@ function Uebersicht({ kurs, zugang, stand, lehrkraft }: { kurs: KinderKurs; zuga
         </div>
         <KursBild kurs={kurs} />
       </header>
+      {extra && (
+        <a className="kikurs-karte kikurs-extra" href={adresse(kurs.id, extra.id)}>
+          <span><strong>{extra.titel}</strong>{extra.text}</span>
+          <ArrowRight size={22} aria-hidden="true" />
+        </a>
+      )}
       {kapitel.map((k) => (
         <section key={k.id} aria-labelledby={`kapitel-${k.id}`}>
           <h2 id={`kapitel-${k.id}`}>{k.titel}</h2>
