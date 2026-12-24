@@ -12,6 +12,7 @@ import { config, DEFAULT_CLASS_GROUP_PATTERN, normalizeName } from "../config.ts
 import { all, get, openDatabase, run, type Db } from "../db.ts";
 import { provisionUser, type ProvisioningOptions } from "../provisioning.ts";
 import { catalog as kursKatalog } from "../course-catalog.app.ts";
+import { istErklaer } from "../../src/sim/kern/kurs.ts";
 import { KURSE } from "../../src/sim/kurse.ts";
 import { MAX_ATTEMPTS, MAX_DRAFT_CHARS } from "@schule/kurse/server/course-client-progress.ts";
 import type { Level } from "../../src/content/types.ts";
@@ -298,7 +299,11 @@ test("Lernstand der Lehrkraft über den Physik-Katalog: Matrix, Zelle gelöst/h�
   const detail = await w.json<{ task: { id: string; course: string; pflicht: boolean; tipCount: number } }>("t", "GET", `/api/classes/${w.k5a}/course/student/${w.ids.s}/task/${L1}`);
   assert.equal(detail.task.id, L1);
   assert.equal(detail.task.course, kurs.id);
-  assert.equal(detail.task.tipCount, 3);
+  // Tipps: Simulations-Level haben drei, Erklär-Level keine (der erste Kurs beginnt mit einem Erklär-Level, L2 ist ein Simulations-Level)
+  assert.equal(detail.task.tipCount, istErklaer(kapitel.level[0]!) ? 0 : 3);
+  const zweites = await w.json<{ task: { tipCount: number } }>("t", "GET", `/api/classes/${w.k5a}/course/student/${w.ids.s}/task/${L2}`);
+  assert.ok(!istErklaer(kapitel.level[1]!));
+  assert.equal(zweites.task.tipCount, 3);
   const overview = await w.json<unknown>("t", "GET", `/api/classes/${w.k5a}/course/overview`);
   assert.ok(overview);
   // fremde Lehrkraft sieht die Klasse nicht

@@ -3,6 +3,7 @@
 // Eine Komponente hat eigenen Zustand und eigene kleine Regler, bekommt keine Props und zieht kein three.js nach (die Erklär-Seite ist reines Lesen).
 import type { ComponentType, LazyExoticComponent } from "react";
 import type { ErklaerBildId } from "./bildIds";
+import { ENERGIEKONTEN_BILDER } from "../energiekonten/erklaer.register";
 import { ABLENKROEHRE_BILDER } from "../ablenkroehre/erklaer.register";
 import { BEUGUNG_BILDER } from "../beugung/erklaer.register";
 import { FRANCKHERTZ_BILDER } from "../franckhertz/erklaer.register";
@@ -44,4 +45,4 @@ import { AKUSTIK_BILDER } from "../akustik/erklaer.register";
 export type ErklaerBild = LazyExoticComponent<ComponentType>;
 
 /** Zu jeder id aus bildIds.ts gehört genau eine Komponente (der Typ prüft das) */
-export const ERKLAER_BILDER: Record<ErklaerBildId, ErklaerBild> = { ...AKUSTIK_BILDER, ...KREIS_BILDER, ...FALL_BILDER, ...ROENTGEN_BILDER, ...MACHZEHNDER_BILDER, ...FAHRBAHN_BILDER, ...COULOMB_BILDER, ...POL_BILDER, ...WELLEN_BILDER, ...PENDEL_BILDER, ...MICHELSON_BILDER, ...SPULENFELD_BILDER, ...ABLENKROEHRE_BILDER, ...HALL_BILDER, ...POTENZIALTOPF_BILDER, ...FRANCKHERTZ_BILDER, ...FOTOEFFEKT_BILDER, ...BEUGUNG_BILDER, ...FADENSTRAHL_BILDER, ...WIENFILTER_BILDER, ...INTERFERENZ_BILDER, ...SCHWINGKREIS_BILDER, ...RC_BILDER, ...KONDENSATOR_BILDER, ...INDUKTION_BILDER, ...EINZELOBJEKTE_BILDER, ...SPEKTRO_BILDER, ...STROMWAAGE_BILDER, ...RADIOAKTIVITAET_BILDER };
+export const ERKLAER_BILDER: Record<ErklaerBildId, ErklaerBild> = { ...ENERGIEKONTEN_BILDER, ...AKUSTIK_BILDER, ...KREIS_BILDER, ...FALL_BILDER, ...ROENTGEN_BILDER, ...MACHZEHNDER_BILDER, ...FAHRBAHN_BILDER, ...COULOMB_BILDER, ...POL_BILDER, ...WELLEN_BILDER, ...PENDEL_BILDER, ...MICHELSON_BILDER, ...SPULENFELD_BILDER, ...ABLENKROEHRE_BILDER, ...HALL_BILDER, ...POTENZIALTOPF_BILDER, ...FRANCKHERTZ_BILDER, ...FOTOEFFEKT_BILDER, ...BEUGUNG_BILDER, ...FADENSTRAHL_BILDER, ...WIENFILTER_BILDER, ...INTERFERENZ_BILDER, ...SCHWINGKREIS_BILDER, ...RC_BILDER, ...KONDENSATOR_BILDER, ...INDUKTION_BILDER, ...EINZELOBJEKTE_BILDER, ...SPEKTRO_BILDER, ...STROMWAAGE_BILDER, ...RADIOAKTIVITAET_BILDER };

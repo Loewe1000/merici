@@ -76,3 +76,7 @@
   .ek-saeulen figcaption, .ek-fuss, .ek-fein span { font-size: .82rem; }
   .ek-fein ~ .ek-legende { display: none; }
 }
+/* Erklär-Level: Szene und Säulen nebeneinander, auf dem Handy untereinander */
+.ek-erklaer-bild { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 12px; height: 250px; }
+.ek-erklaer-bild > * { min-height: 0; }
+@media (max-width: 599px) { .ek-erklaer-bild { grid-template-columns: minmax(0, 1fr); grid-template-rows: 180px 220px; height: auto; } }

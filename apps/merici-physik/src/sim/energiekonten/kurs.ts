@@ -1,6 +1,6 @@
 // Kurs „Energiekonten“ (Jahrgang 7): erst ohne Umgebung (Höhen- und Bewegungsenergie, dann Spannenergie; die Summe bleibt gleich), dann mit Umgebung
 // (thermische Energie als eigenes Konto) und zum Schluss das Rätsel der Murmelbahn. Alle Prüfungen vergleichen mit der Simulation (physik.ts).
-import type { Bedingung, KursDef, KursLevel } from "../kern/kurs";
+import type { Bedingung, ErklaerLevel, KursDef, KursLevel } from "../kern/kurs";
 import type { SimZustand } from "../kern/typen";
 import type { KontoId } from "../../content/physik/konten";
 import { ALLE_VERDECKT, S, SAEULEN_IDS, fahrt, normalisiere, platzCode, saeulenId, tickAnStelle, tickBei, verdeckt, type Platz } from "./physik";
@@ -30,7 +30,7 @@ export const ENERGIEKONTEN_LEVEL: KursLevel[] = [
     id: "ek-1-konten-lesen",
     titel: "Zwei Konten lesen",
     sim: "energiekonten",
-    anknuepfung: "Oben hat die Skaterin Höhenenergie. Wenn sie rollt, hat sie Bewegungsenergie. Zwei Säulen zeigen, wie viel in jedem Konto ist.",
+    anknuepfung: "Du weißt jetzt, was die beiden Säulen zeigen. Hier rollt die Skaterin wirklich, und du liest mit.",
     aufgabe: "Lass die Skaterin rollen und beobachte die Säulen. Halte sie dann an einer Stelle an, an der sie genau 6 Kästchen Bewegungsenergie hat.",
     setup: { start: SKATE, gesperrt: festAlles(), werkzeuge: [], ohneErklaerung: true },
     anzeigen: ["ek-szene", "ek-konten"],
@@ -363,6 +363,35 @@ export const ENERGIEKONTEN_LEVEL: KursLevel[] = [
   },
 ];
 
+/** Einstieg vor dem ersten Level: Was zeigen die Säulen? */
+const KONTO_LESEN: ErklaerLevel = {
+  art: "erklaeren",
+  id: "ek-e-konto-lesen",
+  titel: "So liest du ein Energiekonto",
+  anknuepfung: "Eine Skaterin steht oben in der Halfpipe und rollt los. Mit Energiekonten kannst du verfolgen, was dabei mit ihrer Energie passiert.",
+  lernziel: "Du liest an den Säulen ab, wie viel Energie in jedem Konto ist.",
+  bloecke: [
+    { typ: "text", text: "Jede Säule ist ein Energiekonto. Ihre Höhe zeigt, wie viel Energie gerade darin ist. Gezählt wird in Kästchen.\nAm Anfang gibt es zwei Konten:\n1. H ist die Höhenenergie. Je höher die Skaterin ist, desto voller ist das Konto. Ist sie 1 Kästchen hoch, hat sie 1 Kästchen Höhenenergie.\n2. B ist die Bewegungsenergie. Je schneller die Skaterin ist, desto voller ist das Konto. Steht sie still, ist es leer." },
+    { typ: "bild", bild: "energiekonten-lesen", unterschrift: "Was die eine Säule verliert, bekommt die andere dazu." },
+    { typ: "text", text: "Die Umgebung gehört hier noch nicht dazu: Es gibt keine Reibung und keine Luft. Deshalb wechselt die Energie nur zwischen den beiden Konten." },
+    { typ: "merke", text: "Eine Säule zeigt, wie viele Kästchen Energie in einem Konto sind. Ohne Umgebung wechseln die Kästchen nur das Konto. Zusammen bleiben es immer gleich viele." },
+  ],
+  fragen: [
+    {
+      frage: "Die Skaterin hat zusammen 8 Kästchen. Im Konto H sind gerade 5. Wie viele sind im Konto B?",
+      optionen: ["3 Kästchen", "5 Kästchen", "8 Kästchen"],
+      richtig: 0,
+      erklaerung: "Beide Konten zusammen haben immer 8 Kästchen. Was nicht im Konto H ist, ist im Konto B.",
+    },
+    {
+      frage: "Die Skaterin rollt hinunter, und die Säule H wird um 2 Kästchen kleiner. Was passiert mit diesen 2 Kästchen?",
+      optionen: ["Sie sind verbraucht und weg.", "Sie wechseln in das Konto B.", "Sie bleiben oben in der Halfpipe."],
+      richtig: 1,
+      erklaerung: "Ohne Umgebung geht kein Kästchen weg. Die Skaterin wird tiefer und schneller: Die Säule H sinkt, die Säule B wächst.",
+    },
+  ],
+};
+
 const L = (...ids: string[]) => ids.map((id) => ENERGIEKONTEN_LEVEL.find((l) => l.id === id)!);
 
 export const KURS: KursDef = {
@@ -374,7 +403,7 @@ export const KURS: KursDef = {
       id: "ek-hoehe-bewegung", titel: "Ohne Umgebung: Höhe und Bewegung", lernziel: "Du beschreibst Bewegungen mit Höhenenergie und Bewegungsenergie.",
       frage: "Was passiert mit der Höhenenergie, wenn etwas hinunterrollt?",
       fazit: "Höhenenergie wird zu Bewegungsenergie und wieder zurück. Zusammen bleiben es gleich viele Kästchen. Offen ist, was beim Zusammendrücken passiert.",
-      level: L("ek-1-konten-lesen", "ek-2-saeulen-bauen", "ek-3-andere-seite", "ek-4-starthoehe"),
+      level: [KONTO_LESEN, ...L("ek-1-konten-lesen", "ek-2-saeulen-bauen", "ek-3-andere-seite", "ek-4-starthoehe")],
     },
     {
       id: "ek-spannenergie", titel: "Ohne Umgebung: Spannenergie", lernziel: "Du nimmst die Spannenergie als drittes Konto dazu und prüfst mit der Summe.",
