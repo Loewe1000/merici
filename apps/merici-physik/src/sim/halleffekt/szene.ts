@@ -2,16 +2,22 @@
 // Blick von +z; das Feld zeigt von vorn nach hinten (−z), der Strom nach rechts (+x). Die vorderen Teile sind durchscheinend, in der Ansicht „Plättchen“ ausgeblendet.
 // Ladungsträger und angesammelte Ladungen erscheinen erst, wenn der Zustand `zeig` gesetzt ist (nach der Erklärung). Nicht maßstäblich.
 import {
-  ConeGeometry, CylinderGeometry, DirectionalLight, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, type Material, type Sprite, Vector3,
+  ConeGeometry, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, TubeGeometry, CatmullRomCurve3,
+  type Material, type Sprite, Vector3,
 } from "three";
 import { anzeigeText } from "../kern/geraete";
-import { bausatzVon, fasenQuader, grundplatte, kabel, kontaktschatten, spule } from "../ui/bausatz";
+import { bausatzVon, fasenQuader, kabel, spule, stecker } from "../ui/bausatz";
 import { beschriftung } from "../ui/beschriftung";
 import { baueBuehne, type Pose } from "../ui/buehne";
-import { hemisphaerenlicht, materialSatz, umgebung } from "../ui/material";
+import { labor, standschatten } from "../ui/labor";
+import { drehteilZ, kordelschraube, raendel } from "../ui/laborteile";
+import { isolierfarbe, materialSatz } from "../ui/material";
 import { digitalGeraet } from "../ui/messgeraete3d";
 import type { SzeneHandle, SzenenBauer } from "../ui/szenentyp";
 import { anzeigeB, anzeigeU, aufloesungU, feld, material, normalisiere, strom, type HallZustand } from "./physik";
+import {
+  blechung, eisenBlock, fasseZusammen, hallSonde, leiterplatte, loethuelse, potiKasten, potiKnopf, pressbolzen, setzeBuchse, sondenStecker, wenderHebel, wenderSockel,
+} from "./teile";
 
 const POSEN: Record<string, Pose> = {
   aufbau: { az: 24, el: 22, dist: 0.68, ziel: [0.035, 0.08, 0], schmal: 1.3 },
@@ -27,20 +33,14 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   let ansicht = opts.ansicht;
   const B = baueBuehne(host, { label: opts.label, poses: POSEN, start: ansicht, zoom: [0.12, 1.6], onBewegt: opts.onBewegt, onVerloren: opts.onVerloren });
   const { scene } = B;
-  B.hintergrund(0x1c2433);
   const bs = bausatzVon(B);
   const ms = materialSatz(bs);
-  umgebung(B, { staerke: 1.35 });
-  scene.add(hemisphaerenlicht({ staerke: 1.15 }));
-  const sonne = new DirectionalLight(0xffffff, 1.5);
-  sonne.position.set(0.5, 1, 0.8);
-  scene.add(sonne);
-
-  const gp = grundplatte(bs, 0.56, 0.32);
-  gp.gruppe.position.set(0.07, -gp.oberseite, 0);
-  const schatten = kontaktschatten(bs, 0.56, 0.32, 0.8);
-  schatten.position.set(0.07, -gp.oberseite + 0.0005, 0);
-  scene.add(gp.gruppe, schatten);
+  const lab = labor(B, { licht: "hell", tisch: { art: "holz", breite: 0.92, tiefe: 0.56, x: 0.04 }, radius: 0.34, mitte: [0.04, 0.05, 0], sonne: [-0.35, 1.25, 0.6] });
+  const schatten = (b: number, t: number, x: number, zz: number, dreh = 0) => {
+    const m = standschatten(bs, b, t);
+    m.position.x = x; m.position.z = zz; m.rotation.y = dreh;
+    lab.kulisse.add(m);
+  };
 
   const box = (b: number, h: number, t: number, m: Material, x = 0, y = 0, zz = 0) => {
     const mesh = new Mesh(bs.geometrie(`hall-block:${b}:${h}:${t}`, () => fasenQuader(b, h, t, Math.min(0.002, t / 4))), m);
@@ -48,117 +48,221 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     return mesh;
   };
 
-  // ---- Elektromagnet: Eisenjoch (U-Kern), zwei Polschuhe mit Spulen
-  const eisen = ms.blech(0x3d434d);
-  scene.add(box(0.07, 0.03, 0.22, eisen, 0, 0.015, 0));
-  const hinten = new Group(), vorn = new Group();
-  scene.add(hinten, vorn);
+  // ---- Elektromagnet: geblätterter U-Kern, zwei Polschuhe mit Spulen
+  const eisen = blechung(bs);
+  const joch = new Group(), hinten = new Group(), vorn = new Group();
+  scene.add(joch, hinten, vorn);
+  joch.add(new Mesh(eisenBlock(bs, 0.07, 0.03, 0.22), eisen), pressbolzen(bs, 0.035, [[0.015, -0.094], [0.015, 0.094], [0.015, 0]], ms.chrom));
+  joch.children[0]!.position.y = 0.015;
+  schatten(0.075, 0.225, 0, 0);
   const glasEisen = new MeshStandardMaterial({ color: 0x8b95a5, metalness: 0.4, roughness: 0.5, transparent: true, opacity: 0.12, depthWrite: false });
-  const polGeo = bs.geometrie("hall-pol", () => new CylinderGeometry(0.024, 0.024, 0.062, bs.seg(28, 16)).rotateX(Math.PI / 2));
-  const spitzeGeo = bs.geometrie("hall-polspitze", () => new CylinderGeometry(0.03, 0.03, 0.012, bs.seg(28, 16)).rotateX(Math.PI / 2));
+  const stahl = bs.material("hall-stahl", () => new MeshStandardMaterial({ color: 0x565c66, metalness: 0.75, roughness: 0.48 }));
+  // Kern (in der Spule) und Polschuh mit Fase; die Stirnfläche des Polschuhs liegt bei |z| = 0,014
+  const polGeo = drehteilZ(bs, "hall-pol", [[0.022, -0.031], [0.022, 0.031]], 28);
+  const spitzeGeo = drehteilZ(bs, "hall-polschuh", [[0, -0.006], [0.0275, -0.006], [0.03, -0.0035], [0.03, 0.0035], [0.0275, 0.006], [0, 0.006]], 32);
   for (const [gr, s, mat] of [[hinten, -1, eisen], [vorn, 1, glasEisen]] as const) {
-    gr.add(box(0.07, 0.14, 0.03, mat, 0, 0.1, s * 0.095));
-    const pol = new Mesh(polGeo, mat); pol.position.set(0, Y, s * 0.052);
-    const spitze = new Mesh(spitzeGeo, mat); spitze.position.set(0, Y, s * 0.02);
-    gr.add(pol, spitze);
+    const schenkel = new Mesh(eisenBlock(bs, 0.07, 0.14, 0.03), mat);
+    schenkel.position.set(0, 0.1, s * 0.095);
+    const pol = new Mesh(polGeo, mat === eisen ? stahl : mat); pol.position.set(0, Y, s * 0.052);
+    const spitze = new Mesh(spitzeGeo, mat === eisen ? stahl : mat); spitze.position.set(0, Y, s * 0.02);
+    gr.add(schenkel, pol, spitze, pressbolzen(bs, 0.035, [[0.052, s * 0.095], [0.152, s * 0.095]], mat === eisen ? ms.chrom : mat));
   }
-  const spuleH = spule(bs, { radius: 0.033, breite: 0.032, tiefe: 0.016, anschluss: false });
+  // Feststellschraube für den Polschuh, außen am hinteren Schenkel
+  const spann = kordelschraube(bs, 0.012, 0.012);
+  spann.position.set(0, Y, -0.11);
+  spann.rotation.y = Math.PI;
+  hinten.add(spann);
+  // Spulen mit seitlichen Buchsen (links): [untere, obere]
+  const spuleH = spule(bs, { radius: 0.033, breite: 0.032, tiefe: 0.016, anschlussWinkel: 180, buchsen: ["rot", "schwarz"] });
   spuleH.gruppe.position.set(0, Y, -0.056);
   hinten.add(spuleH.gruppe);
-  const spuleV = spule(bs, { radius: 0.033, breite: 0.032, tiefe: 0.016, anschluss: false });
+  const spuleV = spule(bs, { radius: 0.033, breite: 0.032, tiefe: 0.016, anschlussWinkel: 215, buchsen: ["schwarz", "rot"], band: false });
   spuleV.gruppe.position.set(0, Y, 0.056);
   vorn.add(spuleV.gruppe);
-  spuleV.gruppe.traverse((o) => { const m = o as Mesh; if (m.isMesh) { const k = (m.material as Material).clone(); k.transparent = true; k.opacity = 0.1; k.depthWrite = false; m.material = k; } });
+  // Die vordere Spule ist durchscheinend; Anschlussblock und Buchsen bleiben deckend, damit die Stecker sichtbar darin stecken.
+  // Der Block sitzt schräg unten, damit er den Strompfeil nicht verdeckt.
+  // Der Spulenkörper etwas deutlicher als die Wicklung, damit der Anschlussblock erkennbar an der Spule sitzt
+  for (const [teil, deck] of [[spuleV.koerper, 0.24], [spuleV.wicklung, 0.1]] as const) {
+    const alt = teil.material as Material;
+    teil.material = bs.material(`hall-durch:${deck}:${alt.uuid}`, () => { const k = alt.clone(); k.transparent = true; k.opacity = deck; k.depthWrite = false; return k; });
+  }
+  spuleV.detail.traverse((o) => { o.userData.ohneSchatten = true; });
 
   // ---- Plättchen mit Halter und Kontakten
   const platteMat = new MeshStandardMaterial({ color: FARBE[0]!, metalness: 0.55, roughness: 0.35 });
   const platte = new Mesh(bs.geometrie("hall-platte", () => fasenQuader(BREITE, HOEHE, DICKE, 0.0006)), platteMat);
   platte.position.set(0, Y, 0);
   scene.add(platte);
-  // Anschlussplatine hinter dem Plättchen (mit Lötflächen an den vier Anschlüssen), Halter und Stiel
-  const platine = new MeshStandardMaterial({ color: 0x1f6b4a, metalness: 0.1, roughness: 0.6 });
-  scene.add(box(0.09, 0.062, 0.002, platine, 0, Y, -0.0045));
-  for (const [x, y] of [[0, 0.026], [0, -0.026], [-0.041, 0], [0.041, 0]] as const) scene.add(box(0.007, 0.007, 0.002, ms.messing, x, Y + y, -0.0028));
-  scene.add(box(0.078, 0.014, 0.006, ms.kunststoffGrau, 0, Y - HOEHE / 2 - 0.022, -0.003), box(0.008, Y - HOEHE / 2 - 0.05, 0.006, ms.kunststoffGrau, 0, (Y - HOEHE / 2 - 0.02) / 2 + 0.015, -0.003));
-  const klemmen = [-1, 1].map((s) => box(0.008, HOEHE + 0.004, 0.008, ms.messing, s * (BREITE / 2 + 0.003), Y, 0));
-  scene.add(...klemmen);
-  const stift = () => box(0.005, 0.01, 0.006, ms.messing);
-  const oben = stift(), unten = stift();
+  // Leiterplatte hinter dem Plättchen (mit Lötflächen an den vier Anschlüssen), Halter und Stiel
+  const platine = leiterplatte(bs);
+  platine.position.set(0, Y, -0.0045);
+  const halter = new Group();
+  halter.add(platine);
+  for (const [x, y] of [[0, 0.026], [0, -0.026], [-0.041, 0], [0.041, 0]] as const) halter.add(box(0.007, 0.007, 0.002, ms.messing, x, Y + y, -0.0028));
+  halter.add(box(0.078, 0.014, 0.008, ms.kunststoffSchwarz, 0, Y - HOEHE / 2 - 0.022, -0.0035));
+  const kopf = bs.geometrie("hall-halter-schraube", () => new CylinderGeometry(0.0026, 0.0028, 0.0016, 12).rotateX(Math.PI / 2));
+  for (const x of [-0.03, 0.03]) { const m = new Mesh(kopf, ms.chrom); m.position.set(x, Y - HOEHE / 2 - 0.022, 0.0012); halter.add(m); }
+  const stielHoehe = Y - HOEHE / 2 - 0.029 - 0.03;
+  const stiel = new Mesh(bs.geometrie("hall-stiel", () => new CylinderGeometry(0.0038, 0.0038, stielHoehe, 14)), ms.chrom);
+  stiel.position.set(0, 0.03 + stielHoehe / 2, -0.0035);
+  const stielFuss = new Mesh(bs.geometrie("hall-stielfuss", () => new CylinderGeometry(0.009, 0.014, 0.009, 24)), ms.guss);
+  stielFuss.position.set(0, 0.0345, -0.0035);
+  halter.add(stiel, stielFuss);
+  // Stromklemmen aus Messing mit Klemmschraube
+  const klemmKopf = drehteilZ(bs, "hall-klemmkopf", [[0.0028, 0], [0.0028, 0.0018], [0.0022, 0.0024], [0, 0.0024]], 14);
+  for (const s of [-1, 1]) {
+    halter.add(box(0.008, HOEHE + 0.004, 0.008, ms.messing, s * (BREITE / 2 + 0.003), Y, 0));
+    for (const dy of [-0.011, 0.011]) { const m = new Mesh(klemmKopf, ms.chrom); m.position.set(s * (BREITE / 2 + 0.0034), Y + dy, 0.004); halter.add(m); }
+    const h = loethuelse(bs, isolierfarbe(s < 0 ? "rot" : "schwarz"));
+    h.position.set(s * (BREITE / 2 + 0.006), Y, 0);
+    h.rotation.z = -s * Math.PI / 2;
+    halter.add(h);
+  }
+  scene.add(fasseZusammen(bs, "halter", halter, true));
+  const stift = (s: number, farbe: "rot" | "schwarz") => {
+    const m = box(0.005, 0.01, 0.006, ms.messing);
+    const h = loethuelse(bs, isolierfarbe(farbe));
+    h.position.y = s * 0.003;
+    if (s < 0) h.rotation.z = Math.PI;
+    m.add(h);
+    return m;
+  };
+  const oben = stift(1, "rot"), unten = stift(-1, "schwarz");
   oben.position.set(0, Y + HOEHE / 2 + 0.004, 0);
   unten.position.set(0, Y - HOEHE / 2 - 0.004, 0);
   scene.add(oben, unten);
   // Mit Abgleich sitzen oben zwei Kontakte, dazwischen liegt elektrisch ein Potentiometer
-  const oben2 = stift();
+  const oben2 = stift(1, "rot");
   oben2.position.set(0.012, Y + HOEHE / 2 + 0.004, 0);
   scene.add(oben2);
 
   // ---- Messgeräte auf dem Tisch; ihre Schilder stören in der Nahansicht
   const geraeteNamen: Sprite[] = [];
-  const geraet = (name: string, x: number, zz: number, titel: string) => {
-    const g = digitalGeraet(bs, name, 0.105);
+  const kaesten = new Group();
+  scene.add(kaesten);
+  const geraet = (name: string, x: number, zz: number, titel: string, buchsen = true, schildY = 0.092, schildVor = 0) => {
+    const g = digitalGeraet(bs, name, 0.105, { buchsen });
     g.gruppe.position.set(x, 0, zz);
     g.gruppe.rotation.y = -0.15;
     const t = beschriftung([{ text: titel }], 0.018);
-    t.position.set(x, 0.092, zz);
-    scene.add(g.gruppe, t);
+    t.position.set(x, schildY, zz + schildVor);
+    kaesten.add(g.gruppe);
+    scene.add(t);
     geraeteNamen.push(t);
-    return g.anzeige;
+    schatten(0.11, 0.058, x, zz, -0.15);
+    g.gruppe.updateMatrixWorld(true);
+    const n = new Vector3(0, 0, 1).applyQuaternion(g.gruppe.quaternion);
+    const ende = (p: Vector3) => ({ p: g.gruppe.localToWorld(p.clone()), n });
+    return { anzeige: g.anzeige, gruppe: g.gruppe, rot: ende(g.buchsen.rot), schwarz: ende(g.buchsen.schwarz) };
   };
-  const dU = geraet("hall-u", 0.15, 0.085, "Spannung");
-  const dI = geraet("hall-i", 0.27, 0.0, "Netzgerät I");
-  const dIm = geraet("hall-im", -0.19, -0.01, "Netzgerät Spulen");
-  const dB = geraet("hall-b", 0.165, -0.095, "Teslameter");
+  const gU = geraet("hall-u", 0.15, 0.085, "Spannung", true, 0.08, 0.02);
+  const gI = geraet("hall-i", 0.27, 0.0, "Netzgerät I");
+  const gIm = geraet("hall-im", -0.19, -0.01, "Netzgerät Spulen");
+  const gB = geraet("hall-b", 0.165, -0.095, "Teslameter", false);
+  const dU = gU.anzeige, dI = gI.anzeige, dIm = gIm.anzeige, dB = gB.anzeige;
+  // Teslameter mit Sonde: Der flache Stab sitzt hinter der Leiterplatte im Feld
+  const sondenTeile = new Group();
+  sondenTeile.add(hallSonde(bs, new Vector3(0.079, Y + 0.014, -0.009)));
+  schatten(0.04, 0.04, 0.079, -0.009);
+  const din = sondenStecker(bs);
+  din.position.copy(gB.gruppe.localToWorld(new Vector3(-0.021, 0.0128, 0.0271)));
+  din.quaternion.copy(gB.gruppe.quaternion);
+  sondenTeile.add(din);
+  const dinEnde = din.localToWorld(new Vector3(0, 0, 0.0195));
+  const sondenKurve = new CatmullRomCurve3([
+    new Vector3(0.099, Y + 0.014, -0.009), new Vector3(0.117, Y + 0.008, -0.016), new Vector3(0.122, 0.06, -0.035), new Vector3(0.118, 0.008, -0.04),
+    new Vector3(0.132, 0.004, -0.04), dinEnde.clone().add(new Vector3(-0.002, 0, 0.012)), dinEnde,
+  ], false, "centripetal");
+  sondenTeile.add(new Mesh(new TubeGeometry(sondenKurve, bs.seg(48, 24), 0.0021, 8, false), ms.gummi));
+  scene.add(fasseZusammen(bs, "sonde", sondenTeile, true));
+
+  type Ende = { p: Vector3; n: Vector3 };
+  type Drei = [number, number, number];
+  /** Kabel mit Steckern in zwei Buchsen (p: Mündung, n: Richtung aus der Buchse) */
+  const stecke = (ziel: Group, a: Ende, b: Ende, farbe: "rot" | "schwarz", via: Drei[] = []) => {
+    const an = (e: Ende, l: number) => e.p.clone().addScaledVector(e.n, l);
+    ziel.add(kabel(bs, an(a, 0.019), an(b, 0.019), farbe, { via: [an(a, 0.031), ...via.map((v) => new Vector3(...v)), an(b, 0.031)], glatt: true, boden: 0 }));
+  };
+  /** Leitung vom Kontakt am Plättchen (ohne Stecker) in eine Buchse */
+  const vomKontakt = (ziel: Group, kontakt: Drei, b: Ende, farbe: "rot" | "schwarz", via: Drei[]) => {
+    const an = (l: number) => b.p.clone().addScaledVector(b.n, l);
+    ziel.add(kabel(bs, new Vector3(...kontakt), an(0.019), farbe, { via: [...via.map((v) => new Vector3(...v)), an(0.031)], glatt: true, boden: 0, stecker: false }));
+    const s = stecker(bs, farbe);
+    s.position.copy(an(0.019));
+    s.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), b.n.clone().negate());
+    ziel.add(s);
+  };
+  const obenY = Y + HOEHE / 2 + 0.0125, untenY = Y - HOEHE / 2 - 0.0125, seite = BREITE / 2 + 0.0135;
+
   // Kabel: Querkontakte zum Spannungsmesser, Stromkontakte zum Netzgerät (mit Strommesser)
-  const draht = (a: Vector3, b: Vector3, farbe: "rot" | "schwarz", via: Vector3[] = []) => scene.add(kabel(bs, a, b, farbe, { via, stecker: false, durchhang: 0.008 }));
-  const y0 = 0.028;
-  const direkt = kabel(bs, new Vector3(0, Y + HOEHE / 2 + 0.009, 0), new Vector3(0.128, 0.015, 0.115), "rot", { via: [new Vector3(0.03, Y + 0.045, 0.012), new Vector3(0.085, 0.09, 0.075)], stecker: false, durchhang: 0.008 });
-  scene.add(direkt);
+  const direkt = new Group(), messLeitungen = new Group();
+  vomKontakt(direkt, [0, obenY, 0], gU.rot, "rot", [[0.006, 0.156, 0.004], [0.03, 0.166, 0.016], [0.062, 0.14, 0.035], [0.09, 0.07, 0.085], [0.103, 0.012, 0.128]]);
+  vomKontakt(messLeitungen, [0, untenY, 0], gU.schwarz, "schwarz", [[0.003, 0.085, 0.012], [0.022, 0.066, 0.045], [0.05, 0.045, 0.082], [0.085, 0.008, 0.11], [0.102, 0.003, 0.15], [0.14, 0.003, 0.168]]);
+  vomKontakt(messLeitungen, [-seite, Y, 0], gI.rot, "rot", [[-0.052, 0.112, 0.006], [-0.062, 0.07, 0.03], [-0.072, 0.01, 0.085], [-0.05, 0.003, 0.145], [0.07, 0.003, 0.185], [0.2, 0.003, 0.14]]);
+  vomKontakt(messLeitungen, [seite, Y, 0], gI.schwarz, "schwarz", [[0.053, 0.112, 0.004], [0.066, 0.065, 0.018], [0.09, 0.008, 0.034], [0.15, 0.003, 0.04], [0.205, 0.003, 0.038], [0.225, 0.003, 0.065]]);
+  scene.add(fasseZusammen(bs, "direkt", direkt), fasseZusammen(bs, "mess", messLeitungen));
+
   // Potentiometer: beide Enden an die oberen Kontakte, der Schleifer (Mitte) an den Spannungsmesser
   const poti = new Group();
   scene.add(poti);
   const potiOrt = new Group();
-  potiOrt.position.set(0.075, 0, 0.09);
-  potiOrt.add(box(0.044, 0.02, 0.03, ms.kunststoffGrau, 0, 0.01, 0));
-  const knopf = new Mesh(bs.geometrie("hall-knopf", () => new CylinderGeometry(0.01, 0.01, 0.012, bs.seg(24, 14))), ms.messing);
+  potiOrt.position.set(0.055, 0, 0.125);
+  const potiTeile = potiKasten(bs);
+  potiTeile.position.set(0.055, 0, 0.125);
+  const pL = setzeBuchse(bs, poti, "rot", new Vector3(0.044, 0.01, 0.11), new Vector3(0, 0, -1));
+  const pR = setzeBuchse(bs, poti, "rot", new Vector3(0.066, 0.01, 0.11), new Vector3(0, 0, -1));
+  const pM = setzeBuchse(bs, poti, "rot", new Vector3(0.055, 0.01, 0.14), new Vector3(0, 0, 1));
+  const knopf = potiKnopf(bs, bs.geometrie("hall-knopf", () => raendel(0.009, 0.012, 16).translate(0, -0.006, 0)));
   knopf.position.set(0, 0.026, 0);
-  knopf.add(box(0.002, 0.002, 0.009, ms.kunststoffGrau, 0, 0.007, -0.004));
   potiOrt.add(knopf);
   const potiName = beschriftung([{ text: "Abgleich" }], 0.016);
   potiName.position.set(0, 0.052, 0);
   potiOrt.add(potiName);
   geraeteNamen.push(potiName);
+  vomKontakt(poti, [-0.012, obenY, 0], pL, "rot", [[-0.01, 0.158, 0.004], [0.022, 0.164, 0.01], [0.042, 0.11, 0.025], [0.044, 0.035, 0.06]]);
+  vomKontakt(poti, [0.012, obenY, 0], pR, "rot", [[0.018, 0.154, 0.002], [0.048, 0.14, 0.008], [0.068, 0.075, 0.035], [0.069, 0.022, 0.07]]);
+  stecke(poti, pM, gU.rot, "rot", [[0.068, 0.003, 0.17], [0.1, 0.003, 0.165]]);
+  poti.add(potiTeile);
+  fasseZusammen(bs, "poti", poti, true);
   poti.add(potiOrt);
-  const potiDraht = (a: [number, number, number], b: [number, number, number], ...via: [number, number, number][]) =>
-    poti.add(kabel(bs, new Vector3(...a), new Vector3(...b), "rot", { via: via.map((v) => new Vector3(...v)), stecker: false, durchhang: 0.004 }));
-  const obenY = Y + HOEHE / 2 + 0.009;
-  potiDraht([-0.012, obenY, 0], [0.057, 0.014, 0.09], [-0.004, Y + 0.052, 0.012], [0.045, 0.075, 0.07]);
-  potiDraht([0.012, obenY, 0], [0.093, 0.014, 0.09], [0.028, Y + 0.042, 0.008], [0.085, 0.08, 0.06]);
-  potiDraht([0.075, 0.012, 0.105], [0.128, 0.015, 0.115], [0.1, 0.006, 0.125]);
-  draht(new Vector3(0, Y - HOEHE / 2 - 0.009, 0), new Vector3(0.17, 0.015, 0.115), "schwarz", [new Vector3(0.035, y0 + 0.02, 0.05), new Vector3(0.09, y0, 0.14)]);
-  draht(new Vector3(-BREITE / 2 - 0.007, Y, 0), new Vector3(0.245, 0.015, 0.03), "rot", [new Vector3(-0.09, 0.09, 0.0), new Vector3(-0.09, 0.006, 0.12), new Vector3(0.1, 0.006, 0.15), new Vector3(0.23, 0.006, 0.09)]);
-  draht(new Vector3(BREITE / 2 + 0.007, Y, 0), new Vector3(0.29, 0.015, 0.03), "schwarz", [new Vector3(0.085, 0.1, -0.005), new Vector3(0.2, 0.055, 0.02)]);
 
   // ---- Spulenkreis: Netzgerät, Polwender, beide Spulen in Reihe
   const wender = new Group();
-  wender.position.set(-0.125, 0, 0.085);
-  wender.add(box(0.05, 0.022, 0.038, ms.kunststoffGrau, 0, 0.011, 0));
-  const hebel = box(0.008, 0.03, 0.008, ms.messing, 0, 0.033, 0);
+  wender.position.set(-0.125, 0, 0.11);
+  const sockel = wenderSockel(bs);
+  const wx = -0.125, wz = 0.11;
+  const hintenL = setzeBuchse(bs, sockel, "rot", new Vector3(-0.012, 0.012, -0.019), new Vector3(0, 0, -1));
+  const hintenR = setzeBuchse(bs, sockel, "schwarz", new Vector3(0.012, 0.012, -0.019), new Vector3(0, 0, -1));
+  const rechtsV = setzeBuchse(bs, sockel, "rot", new Vector3(0.025, 0.012, 0.01), new Vector3(1, 0, 0));
+  const rechtsH = setzeBuchse(bs, sockel, "schwarz", new Vector3(0.025, 0.012, -0.01), new Vector3(1, 0, 0));
+  for (const e of [hintenL, hintenR, rechtsV, rechtsH]) e.p.add(wender.position);
+  wender.add(fasseZusammen(bs, "wender", sockel));
+  schatten(0.056, 0.044, wx, wz);
+  const hebel = wenderHebel(bs);
+  hebel.position.set(0, 0.033, 0);
   wender.add(hebel);
   const wenderName = beschriftung([{ text: "Polwender" }], 0.016);
-  wenderName.position.set(0, 0.062, 0);
+  wenderName.position.set(-0.05, 0.028, 0.02);
   wender.add(wenderName);
   geraeteNamen.push(wenderName);
-  const spulenKreis = new Group();
+  const spulenKreis = new Group(), spulenKreisVorn = new Group();
   scene.add(wender, spulenKreis);
-  const leitung = (a: [number, number, number], b: [number, number, number], farbe: "rot" | "schwarz", ...via: [number, number, number][]) =>
-    spulenKreis.add(kabel(bs, new Vector3(...a), new Vector3(...b), farbe, { via: via.map((v) => new Vector3(...v)), stecker: false, durchhang: 0.004 }));
-  const unterSpule = Y - 0.047;
+  vorn.add(spulenKreisVorn);
+  /** Buchse der Spule in Szenenkoordinaten; oben: die obere der beiden */
+  const spulenBuchse = (s: typeof spuleH, oben: boolean): Ende => ({ p: s.buchsenPunkte[oben ? 1 : 0]!.clone().add(s.gruppe.position), n: new Vector3(-1, 0, 0) });
   // Netzgerät zum Polwender (zwei Leitungen), Polwender zu je einer Spule, Verbindung der Spulen
-  leitung([-0.21, 0.014, 0.017], [-0.14, 0.018, 0.067], "rot", [-0.205, 0.006, 0.065]);
-  leitung([-0.17, 0.014, 0.017], [-0.11, 0.018, 0.067], "schwarz", [-0.15, 0.006, 0.042]);
-  leitung([-0.11, 0.018, 0.099], [-0.012, unterSpule, 0.062], "rot", [-0.07, 0.03, 0.11]);
-  leitung([-0.14, 0.018, 0.099], [-0.012, unterSpule, -0.062], "schwarz", [-0.12, 0.006, 0.135], [-0.055, 0.008, 0.02], [-0.045, 0.04, -0.06]);
-  leitung([0.012, unterSpule, -0.058], [0.012, unterSpule, 0.058], "schwarz", [0.045, unterSpule - 0.012, 0]);
+  // Vor den hinteren Buchsen läuft jede Leitung ein Stück gerade aus dem Stecker, sonst verschwindet der Bogen hinter ihm
+  stecke(spulenKreis, gIm.rot, hintenL, "rot", [[-0.19, 0.003, 0.074], [-0.162, 0.004, 0.048], [-0.139, 0.01, 0.043]]);
+  stecke(spulenKreis, gIm.schwarz, hintenR, "schwarz", [[-0.145, 0.003, 0.046], [-0.114, 0.01, 0.041]]);
+  stecke(spulenKreisVorn, rechtsV, spulenBuchse(spuleV, true), "rot", [[-0.064, 0.008, 0.115], [-0.09, 0.03, 0.09]]);
+  stecke(spulenKreis, rechtsH, spulenBuchse(spuleH, true), "schwarz", [[-0.072, 0.003, 0.085], [-0.1, 0.004, 0.03], [-0.108, 0.07, -0.025]]);
+  stecke(spulenKreisVorn, spulenBuchse(spuleH, false), spulenBuchse(spuleV, false), "schwarz", [[-0.118, 0.085, -0.04], [-0.12, 0.05, 0.005], [-0.09, 0.05, 0.05]]);
+  fasseZusammen(bs, "spulenkreis", spulenKreis, true);
+  fasseZusammen(bs, "spulenkreis-vorn", spulenKreisVorn);
+  fasseZusammen(bs, "geraete", kaesten);
+  fasseZusammen(bs, "joch", joch);
+  // Die Muttern werfen keinen sichtbaren Schatten: spart den zweiten Durchgang
+  joch.children.forEach((o) => { if ((o as Mesh).material === ms.chrom) o.userData.ohneSchatten = true; });
 
   const schild = (text: string, h: number, farbe: number, x: number, y: number, zz = 0): Sprite => {
     const s = beschriftung([{ text }], h);
@@ -252,7 +356,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     nName.position.z = b >= 0 ? 0.05 : -0.05;
     sName.position.z = -nName.position.z;
     // Der unbekannte Magnet ist ein Dauermagnet: ohne Spulen
-    spuleH.gruppe.visible = spuleV.gruppe.visible = spulenKreis.visible = z.quelle === 0;
+    spuleH.gruppe.visible = spuleV.gruppe.visible = spulenKreisVorn.visible = z.quelle === 0;
     dIm.zeige(anzeigeText(z.quelle === 0 ? z.im : 0, 0.01, 1), "A");
     hebel.rotation.z = z.umgepolt ? -0.5 : 0.5;
     const zeig = z.zeig === 1;
@@ -278,10 +382,13 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     sichtbar();
   };
 
-  /** In der Nahansicht stören die vorderen Magnetteile und die Schilder der Geräte und Pole */
+  /** In der Nahansicht stören die vorderen Magnetteile, die Spulenleitungen und die Schilder der Geräte und Pole */
   function sichtbar() {
     const weit = ansicht !== "nah";
     vorn.visible = nameSprite.visible = weit;
+    spulenKreis.visible = weit && z.quelle === 0;
+    // Vom hinteren Anschlussblock blieben nur Stecker hinter dem Plättchen: Er sähe wie ein weiterer Anschluss aus (erstes Kind ist das Band)
+    spuleH.detail.children.forEach((o, i) => { if (i > 0) o.visible = weit; });
     geraeteNamen.forEach((t) => { t.visible = weit; });
     nName.visible = sName.visible = weit && feld(z) !== 0 && z.quelle === 0;
     xName.visible = weit && z.quelle === 1;
