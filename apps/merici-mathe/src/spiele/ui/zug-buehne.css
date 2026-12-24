@@ -2,7 +2,7 @@
 .zb-flug { position: fixed; z-index: 1000; display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 6px; border-radius: 99px; font-weight: 800; font-size: 1rem; pointer-events: none; box-shadow: 0 4px 10px rgb(0 0 0 / .3); font-variant-numeric: tabular-nums; }
 .zb-flug.gold { background: radial-gradient(circle at 35% 30%, #fff1b0, #f0b429 60%, #b7791f); color: #4a2f00; }
 .zb-flug.ich { background: var(--spiel); color: var(--on-accent); }
-.zb-flug.andere { background: var(--accent-2); color: #fff; }
+.zb-flug.andere { background: var(--accent-2); color: var(--on-accent-2); }
 
 .zb-tasten { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 250px; }
 .zb-anzeige { width: 100%; box-sizing: border-box; min-height: 52px; font-size: 1.6rem; font-weight: 700; text-align: center; padding: 4px 10px; border: 2px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); font-variant-numeric: tabular-nums; }

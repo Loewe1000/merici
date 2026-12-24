@@ -22,7 +22,7 @@ export const profil: AppProfil = {
   unterrichtstage: "Musik-Unterrichtstage",
   claim: "Ich unterrichte hier Musik",
   uebungen: "Übungen",
-  mailFarben: { kraeftig: "#27509b", hell: "#e7edf8" },
+  mailFarben: { kraeftig: "#4e2f7b", hell: "#ece6f5" },
   loginLead: "Musik üben in deinem Tempo.",
   beispiele: {
     suche: "Notennamen, Notenwerte, Taktarten",

@@ -1,5 +1,5 @@
-/* Farbthema von Merici Latein: das gemeinsame Thema aus dem Kern, hier nur die Fachfarbe (branding/faecher.mjs, nur Wegweiser). */
+/* Farbthema von Merici Latein: das gemeinsame Thema aus dem Kern, hier nur die Farben des Fachs (branding/faecher.mjs) für Zeichen, Kopfzeile und Bedienung. */
 @import "@schule/kern/src/ui/thema.css";
-:root { --fach: #364e00; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --fach: #b4de84; } }
-:root[data-theme="dark"] { color-scheme: dark; --fach: #b4de84; }
+:root { --fach: #364e00; --brand: #364e00; --accent: #364e00; --accent-strong: #283a00; --accent-soft: #f3fbe1; --on-accent: #ffffff; --focus: #283a00; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --fach: #b4de84; --brand: #b4de84; --accent: #b4de84; --accent-strong: #d1ebb3; --accent-soft: #2d3f18; --on-accent: #171d11; --focus: #d1ebb3; } }
+:root[data-theme="dark"] { color-scheme: dark; --fach: #b4de84; --brand: #b4de84; --accent: #b4de84; --accent-strong: #d1ebb3; --accent-soft: #2d3f18; --on-accent: #171d11; --focus: #d1ebb3; }

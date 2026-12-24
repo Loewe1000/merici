@@ -9,7 +9,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 // @ts-expect-error reines JavaScript ohne Typen
-import { BEDIENUNG, FAECHER } from "../../../../branding/faecher.mjs";
+import { BEDIENUNG, FAECHER, MERICI_BLAU } from "../../../../branding/faecher.mjs";
 // @ts-expect-error reines JavaScript ohne Typen
 import { M_PFAD, M_STRICH, PUNKT, SICHER, faviconSvg, iconSvg, pngDateien, publicOrdner } from "../../../../branding/icons-bauen.mjs";
 // @ts-expect-error reines JavaScript ohne Typen
@@ -82,13 +82,13 @@ test("gemeinsames Thema: Text mit 4,5:1, Zeichen auf der Fachfarbe mit 3:1, hell
   assert.equal(bloecke.length, 3);
   const [hell, system, manuell] = bloecke;
   assert.deepEqual(system, manuell, "beide Dunkelblöcke gleich");
-  assert.equal(hell.accent, BEDIENUNG.hell);
-  assert.equal(manuell.accent, BEDIENUNG.dunkel);
+  assert.equal(hell.accent, MERICI_BLAU.hell);
+  assert.equal(manuell.accent, MERICI_BLAU.dunkel);
   const paare: [string, string[]][] = [
     ["ink", ["bg", "surface", "surface-2", "accent-soft"]], ["muted", ["bg", "surface", "surface-2"]],
     ["accent", ["bg", "surface", "accent-soft"]], ["accent-strong", ["surface", "accent-soft"]], ["on-accent", ["accent"]],
     ["good", ["surface"]], ["good-strong", ["good-soft", "surface"]], ["bad", ["surface", "bad-soft"]], ["on-bad", ["bad"]],
-    ["hint", ["surface", "hint-soft"]], ["accent-2-strong", ["accent-2-soft"]],
+    ["hint", ["surface", "hint-soft"]], ["accent-2-strong", ["accent-2-soft"]], ["ink", ["lv2-soft", "lv3-soft"]], ["lv2-strong", ["lv2-soft"]], ["lv3-strong", ["lv3-soft"]],
   ];
   for (const [modus, t] of [["hell", hell], ["dunkel", { ...hell, ...manuell }]] as const) {
     for (const [vorn, gruende] of paare) for (const grund of gruende) {
@@ -99,8 +99,29 @@ test("gemeinsames Thema: Text mit 4,5:1, Zeichen auf der Fachfarbe mit 3:1, hell
     for (const f of faecher) {
       const fach = rgb(modus === "hell" ? f.hell : f.dunkel);
       const kopf = rgb(t.surface).map((c, i) => c * (1 - anteil) + fach[i] * anteil);
-      for (const text of ["ink", "accent-strong"]) assert.ok(kontrast(rgb(t[text]), kopf) >= 4.5, `${modus}: --${text} auf der Kopfzeile ${f.key}`);
+      const strong = BEDIENUNG[f.key][modus].strong;
+      for (const [text, farbe] of [["ink", t.ink], ["accent-strong", strong]]) assert.ok(kontrast(rgb(farbe), kopf) >= 4.5, `${modus}: --${text} auf der Kopfzeile ${f.key}`);
       assert.ok(kontrast(rgb(t["on-fach"]), fach) >= 3, `${modus}: Zeichen auf ${f.key}`);
+    }
+  }
+});
+
+test("Bedienung in der Fachfarbe: theme.css und Mails wie in der Liste, Schrift mit 4,5:1, hell und dunkel", () => {
+  const grund = { hell: ["#ffffff", "#f6f5f2"], dunkel: ["#222523", "#171917", "#2c302d"] };
+  for (const f of faecher) {
+    const b = BEDIENUNG[f.key];
+    const css = lies("apps", `merici-${f.key}`, "src/theme.css");
+    const wert = (name: string) => [...css.matchAll(new RegExp(`--${name}: (#[0-9a-f]{6});`, "g"))].map((m) => m[1]);
+    for (const [name, feld] of [["brand", "accent"], ["accent", "accent"], ["accent-strong", "strong"], ["accent-soft", "soft"], ["on-accent", "on"], ["focus", "strong"]] as const) {
+      assert.deepEqual(wert(name), [b.hell[feld], b.dunkel[feld], b.dunkel[feld]], `${f.key}: --${name}`);
+    }
+    assert.ok(lies("apps", `merici-${f.key}`, "src/profil.app.ts").includes(`mailFarben: { kraeftig: "${b.hell.strong}", hell: "${b.hell.soft}" }`), `${f.key}: Farben der Mails`);
+    for (const modus of ["hell", "dunkel"] as const) {
+      const v = b[modus];
+      for (const [vorn, hinten] of [[v.on, v.accent], [v.on, v.strong], [v.accent, v.soft], [v.strong, v.soft], ...grund[modus].map((g) => [v.accent, g])]) {
+        const k = kontrast(rgb(vorn), rgb(hinten));
+        assert.ok(k >= 4.5, `${f.key} ${modus}: ${vorn} auf ${hinten} nur ${k.toFixed(2)}`);
+      }
     }
   }
 });

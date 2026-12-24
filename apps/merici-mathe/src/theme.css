@@ -1,20 +1,20 @@
 /* Merici Mathe: gemeinsames Thema aller Fächer, hier nur die Fachfarbe und die Datenfarbe der Lernspiele. Eingebunden von styles.css. */
 @import "@schule/kern/src/ui/thema.css";
 :root {
-  --fach: #2b8c72;   /* Fachfarbe (branding/faecher.mjs): nur Wegweiser */
+  --fach: #2b8c72; --brand: #257c66; --accent: #257c66; --accent-strong: #1b5c4b; --accent-soft: #e4f7f2; --on-accent: #ffffff; --focus: #1b5c4b;   /* Farben des Fachs: branding/faecher.mjs */
   /* Lernspiele: eigene Figur, Kurven und Formen in den Welten (Gegenseite --accent-2). Datenfarbe, unabhängig von der Bedienfarbe */
   --spiel: #2b8c72; --spiel-stark: #1f6f5a; --spiel-soft: #e2f3ed;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --fach: #2aba9c;
+    --fach: #2aba9c; --brand: #45c09c; --accent: #45c09c; --accent-strong: #8cd8c2; --accent-soft: #183f33; --on-accent: #091914; --focus: #8cd8c2;
     --spiel: #45c09c; --spiel-stark: #75d8b9; --spiel-soft: #173a30;
   }
 }
 /* manueller Dunkelmodus (data-theme an <html>): dieselben Werte wie oben */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --fach: #2aba9c;
+  --fach: #2aba9c; --brand: #45c09c; --accent: #45c09c; --accent-strong: #8cd8c2; --accent-soft: #183f33; --on-accent: #091914; --focus: #8cd8c2;
   --spiel: #45c09c; --spiel-stark: #75d8b9; --spiel-soft: #173a30;
 }

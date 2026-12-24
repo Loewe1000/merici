@@ -1,5 +1,9 @@
-/* Farbthema von Merici Spanisch: das gemeinsame Thema aus dem Kern, hier nur die Fachfarbe (branding/faecher.mjs, nur Wegweiser). */
+/* Farbthema von Merici Spanisch: das gemeinsame Thema aus dem Kern, hier nur die Farben des Fachs (branding/faecher.mjs) für Zeichen, Kopfzeile und Bedienung. */
 @import "@schule/kern/src/ui/thema.css";
-:root { --fach: #c08a00; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --fach: #fccc24; } }
-:root[data-theme="dark"] { color-scheme: dark; --fach: #fccc24; }
+:root { --fach: #c08a00; --brand: #916700; --accent: #916700; --accent-strong: #6b4c00; --accent-soft: #fbf3e1; --on-accent: #ffffff; --focus: #6b4c00; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --fach: #fccc24; --brand: #fccc24; --accent: #fccc24; --accent-strong: #fddf77; --accent-soft: #3f3618; --on-accent: #211b05; --focus: #fddf77; } }
+:root[data-theme="dark"] { color-scheme: dark; --fach: #fccc24; --brand: #fccc24; --accent: #fccc24; --accent-strong: #fddf77; --accent-soft: #3f3618; --on-accent: #211b05; --focus: #fddf77; }
+/* leichte Stufe in Blaugrau: Bernstein läge zu nah am Gold der mittleren Stufe */
+:root { --lv1: #4a6680; --lv1-strong: #344b60; --lv1-soft: #e6ecf2; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --lv1: #9db8d4; --lv1-strong: #c8d9ea; --lv1-soft: #1f2a35; } }
+:root[data-theme="dark"] { --lv1: #9db8d4; --lv1-strong: #c8d9ea; --lv1-soft: #1f2a35; }

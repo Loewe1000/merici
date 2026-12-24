@@ -1,19 +1,20 @@
-/* Gemeinsames Thema aller Fächer: neutrale Flächen, Bedienung in Merici-Blau, Rückmeldefarben. Eine App bindet es oben in ihrer
-   src/theme.css ein und setzt dort nur noch --fach (hell und dunkel, Werte aus branding/faecher.mjs) und echte Besonderheiten:
+/* Gemeinsames Thema aller Fächer: neutrale Flächen und Rückmeldefarben. Eine App bindet es oben in ihrer src/theme.css ein und setzt dort die
+   Farben ihres Fachs, hell und dunkel, mit den Werten aus branding/faecher.mjs:
      @import "@schule/kern/src/ui/thema.css";
-     :root { --fach: #2b8c72; }
-     @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fach: #2aba9c; } }
-     :root[data-theme="dark"] { --fach: #2aba9c; }
-   Die Fachfarbe ist nur Wegweiser: Zeichen, getönte Kopfzeile (--fach-kopf) mit Zeichen und Fachname auf den normalen Seiten, Kachel
-   der Startseite. Beim Üben (.player-top) stehen weder Fachname noch Zeichen, höchstens eine feine Linie in --fach am oberen Rand.
-   Knöpfe, Links, Auswahl, Fokus und Fortschritt nehmen nie --fach. Kontraste prüft packages/kern/server/tests/fach-zeichen.test.ts.
+     :root { --fach: …; --brand: …; --accent: …; --accent-strong: …; --accent-soft: …; --on-accent: …; --focus: …; }
+     @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { … } }
+     :root[data-theme="dark"] { … }
+   --fach ist die Farbe des Zeichens und der getönten Kopfzeile (--fach-kopf), --accent dieselbe Farbe für die Bedienung (Knöpfe, Links, Auswahl,
+   Fokus, Fortschritt), wo nötig etwas dunkler oder heller, damit Schrift lesbar bleibt. Beim Üben (.player-top) stehen weder Fachname noch Zeichen.
+   Kontraste prüft packages/kern/server/tests/fach-zeichen.test.ts.
    Die Verwaltung bleibt schiefergrau (verwaltung/verwaltung.css steht mit höherem Rang darüber). */
 :root {
   --bg: #f6f5f2; --surface: #ffffff; --surface-2: #eeece7;
   --ink: #1f2421; --muted: #555a57; --line: #e3e1dc; --line-strong: #c9c6bf;
-  /* Bedienung (Knöpfe, Links, Auswahl, Fokus): in allen Fächern Merici-Blau */
+  /* Bedienung: Standard Merici-Blau, jede App setzt hier ihre Fachfarbe */
   --brand: #27509b; --accent: #27509b; --accent-strong: #1d3d78; --accent-soft: #e7edf8; --on-accent: #ffffff; --focus: #1d3d78;
   --lv1: var(--accent); --lv1-strong: var(--accent-strong); --lv1-soft: var(--accent-soft);
+  --lv2: #b08a3e; --lv2-strong: #725312; --lv2-soft: #f6ecd6; --lv3: #c4552f; --lv3-strong: #94391b; --lv3-soft: #fbe6de;
   /* Zeichen und Schrift auf der Fachfarbe */
   --on-fach: #ffffff;
   --fach-anteil: 11%;
@@ -24,7 +25,7 @@
   --bad: #c62828; --bad-soft: #fdeceb; --on-bad: #ffffff;
   --hint: #8a5a00; --hint-soft: #fff6dc; --hint-line: #efd48a;
   /* zweite Akzentfarbe Koralle (sparsam: Nummern, mittel und schwer) */
-  --accent-2: #d85a30; --accent-2-strong: #993c1d; --accent-2-soft: #faece7;
+  --accent-2: #d85a30; --accent-2-strong: #993c1d; --accent-2-soft: #faece7; --on-accent-2: #ffffff;
   --star: #f0b400; --chart: #6a8fb5;
   --shadow-rgb: 31, 36, 33;
   /* Tönung der Kopfzeile: etwas Fachfarbe in der Fläche, Text darauf bleibt --ink */
@@ -44,7 +45,8 @@
     --good: #52cc8f; --good-soft: #143424; --good-strong: #7fe0b0;
     --bad: #ff8a80; --bad-soft: #3d1614; --on-bad: #2a0d0b;
     --hint: #f2cb63; --hint-soft: #30280f; --hint-line: #6b5518;
-    --accent-2: #f0997b; --accent-2-strong: #f5c4b3; --accent-2-soft: #3a241b;
+    --accent-2: #f0997b; --accent-2-strong: #f5c4b3; --accent-2-soft: #3a241b; --on-accent-2: #1c1511;
+    --lv2: #c9a04e; --lv2-strong: #f2cb63; --lv2-soft: #30280f; --lv3: #e5805c; --lv3-strong: #f5c4b3; --lv3-soft: #3a241b;
     --star: #f5c400; --chart: #7fa3cc;
     --shadow: none;
   }
@@ -61,7 +63,8 @@
   --good: #52cc8f; --good-soft: #143424; --good-strong: #7fe0b0;
   --bad: #ff8a80; --bad-soft: #3d1614; --on-bad: #2a0d0b;
   --hint: #f2cb63; --hint-soft: #30280f; --hint-line: #6b5518;
-  --accent-2: #f0997b; --accent-2-strong: #f5c4b3; --accent-2-soft: #3a241b;
+  --accent-2: #f0997b; --accent-2-strong: #f5c4b3; --accent-2-soft: #3a241b; --on-accent-2: #1c1511;
+    --lv2: #c9a04e; --lv2-strong: #f2cb63; --lv2-soft: #30280f; --lv3: #e5805c; --lv3-strong: #f5c4b3; --lv3-soft: #3a241b;
   --star: #f5c400; --chart: #7fa3cc;
   --shadow: none;
 }

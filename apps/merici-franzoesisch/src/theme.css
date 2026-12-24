@@ -1,5 +1,5 @@
-/* Farbthema von Merici Französisch: das gemeinsame Thema aus dem Kern, hier nur die Fachfarbe (branding/faecher.mjs, nur Wegweiser). */
+/* Farbthema von Merici Französisch: das gemeinsame Thema aus dem Kern, hier nur die Farben des Fachs (branding/faecher.mjs) für Zeichen, Kopfzeile und Bedienung. */
 @import "@schule/kern/src/ui/thema.css";
-:root { --fach: #8a6084; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --fach: #b484a8; } }
-:root[data-theme="dark"] { color-scheme: dark; --fach: #b484a8; }
+:root { --fach: #8a6084; --brand: #845c7e; --accent: #845c7e; --accent-strong: #62445d; --accent-soft: #f5e6f3; --on-accent: #ffffff; --focus: #62445d; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --fach: #b484a8; --brand: #b688ab; --accent: #b688ab; --accent-strong: #d2b5cb; --accent-soft: #362131; --on-accent: #181216; --focus: #d2b5cb; } }
+:root[data-theme="dark"] { color-scheme: dark; --fach: #b484a8; --brand: #b688ab; --accent: #b688ab; --accent-strong: #d2b5cb; --accent-soft: #362131; --on-accent: #181216; --focus: #d2b5cb; }

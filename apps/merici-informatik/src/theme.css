@@ -1,9 +1,9 @@
-/* Farbthema von Merici Informatik: das gemeinsame Thema aus dem Kern, hier die Fachfarbe (branding/faecher.mjs, nur Wegweiser) und die
+/* Farbthema von Merici Informatik: das gemeinsame Thema aus dem Kern, hier die Fachfarbe (branding/faecher.mjs) für Zeichen, Kopfzeile und Bedienung und die
    eigenen Farben der Welten und Kurse. */
 @import "@schule/kern/src/ui/thema.css";
-:root { --fach: #606c6c; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --fach: #b0bcbc; } }
-:root[data-theme="dark"] { color-scheme: dark; --fach: #b0bcbc; }
+:root { --fach: #606c6c; --brand: #606c6c; --accent: #606c6c; --accent-strong: #475050; --accent-soft: #ecefef; --on-accent: #ffffff; --focus: #475050; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --fach: #b0bcbc; --brand: #b0bcbc; --accent: #b0bcbc; --accent-strong: #ced5d5; --accent-soft: #282e2e; --on-accent: #171818; --focus: #ced5d5; } }
+:root[data-theme="dark"] { color-scheme: dark; --fach: #b0bcbc; --brand: #b0bcbc; --accent: #b0bcbc; --accent-strong: #ced5d5; --accent-soft: #282e2e; --on-accent: #171818; --focus: #ced5d5; }
 
 /* --brand-light nur Dekor, nie Text · --scene hinter der 3D-Welt · --kuer: freiwillige Kür */
 :root {

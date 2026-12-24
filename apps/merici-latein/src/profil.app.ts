@@ -22,7 +22,7 @@ export const profil: AppProfil = {
   unterrichtstage: "Unterrichtstage",
   claim: "Ich unterrichte hier Latein",
   uebungen: "Übungen",
-  mailFarben: { kraeftig: "#27509b", hell: "#e7edf8" },
+  mailFarben: { kraeftig: "#283a00", hell: "#f3fbe1" },
   loginLead: "Latein üben in deinem Tempo.",
   beispiele: {
     suche: "Substantive, Verbformen, Satzglieder",

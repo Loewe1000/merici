@@ -17,7 +17,7 @@ export const profil: AppProfil = {
   unterrichtstage: "Physik-Unterrichtstage",
   claim: "Ich unterrichte hier Physik",
   uebungen: "Physik-Übungen",
-  mailFarben: { kraeftig: "#27509b", hell: "#e7edf8" },
+  mailFarben: { kraeftig: "#7f3a13", hell: "#fbeae1" },
   loginLead: "Physik üben in deinem Tempo.",
   beispiele: {
     suche: "Energiekonten, Wandler, Pfeile",

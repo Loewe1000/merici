@@ -1,5 +1,5 @@
-/* Farbthema von Merici Deutsch: das gemeinsame Thema aus dem Kern, hier nur die Fachfarbe (branding/faecher.mjs, nur Wegweiser). */
+/* Farbthema von Merici Deutsch: das gemeinsame Thema aus dem Kern, hier nur die Farben des Fachs (branding/faecher.mjs) für Zeichen, Kopfzeile und Bedienung. */
 @import "@schule/kern/src/ui/thema.css";
-:root { --fach: #900642; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --fach: #fcaec6; } }
-:root[data-theme="dark"] { color-scheme: dark; --fach: #fcaec6; }
+:root { --fach: #900642; --brand: #900642; --accent: #900642; --accent-strong: #6b0431; --accent-soft: #fbe1ec; --on-accent: #ffffff; --focus: #6b0431; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --fach: #fcaec6; --brand: #fcaec6; --accent: #fcaec6; --accent-strong: #fdcddc; --accent-soft: #3f1824; --on-accent: #21171a; --focus: #fdcddc; } }
+:root[data-theme="dark"] { color-scheme: dark; --fach: #fcaec6; --brand: #fcaec6; --accent: #fcaec6; --accent-strong: #fdcddc; --accent-soft: #3f1824; --on-accent: #21171a; --focus: #fdcddc; }

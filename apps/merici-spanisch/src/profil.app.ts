@@ -22,7 +22,7 @@ export const profil: AppProfil = {
   unterrichtstage: "Unterrichtstage",
   claim: "Ich unterrichte hier Spanisch",
   uebungen: "Übungen",
-  mailFarben: { kraeftig: "#27509b", hell: "#e7edf8" },
+  mailFarben: { kraeftig: "#6b4c00", hell: "#fbf3e1" },
   loginLead: "Spanisch üben in deinem Tempo.",
   beispiele: {
     suche: "Artikel, ser, Verben auf -ar",
