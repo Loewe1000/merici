@@ -5,7 +5,7 @@
 // - Zwei Fenster erkennt die Revision: Wer auf einem alten Stand speichert, bekommt 409 und den neuen Stand.
 // - Der erste gelöste Schritt trägt das Level als angefangen ein, der letzte als geschafft (course_progress) wie bei allen Kursen.
 // - Das Spiel nennt beim Speichern sein Konto: Ein offen gebliebener Tab schreibt so nicht in das Konto, das inzwischen angemeldet ist.
-// - Welche Themen dran sind, wählt die Lehrkraft je Klasse (burg-wahl.ts). Ändert sie das später, zählt Gelöstes weiter und Neues ist offen.
+// - Welche Bereiche und Themen dran sind, wählt die Lehrkraft je Klasse (burg-wahl.ts). Ändert sie das später, zählt Gelöstes weiter und Neues ist offen.
 // - Die Lehrkraft sieht je Kind, wie weit es ist, alphabetisch und ohne Rangliste. Die Notizen des Kindes bekommt sie nicht.
 import fs from "node:fs";
 import { Hono, type Context } from "hono";
@@ -16,7 +16,7 @@ import { all, get, nowIso, run, transaction, type Db, type UserRow } from "@app/
 import { HttpError, readJson } from "@schule/kern/server/errors.ts";
 import { COURSE_TASKS, courseAccess } from "./course-access.ts";
 import { burgFassung, LOESUNGEN } from "./burg-seite.ts";
-import { klassenWahl, setzeKlassenWahl, wahlFuer } from "./burg-wahl.ts";
+import { abgewaehlt, klassenWahl, setzeKlassenWahl, wahlFuer } from "./burg-wahl.ts";
 import { BURG_IDS, BURG_TEILE, burgFest, burgGeschafft, burgPlan, burgThemen, istBurgBereich, naechsteAufgabe, pruefeBurgStand, pruefeBurgWahl, STANDARD_WAHL, ueberspringe, zaehleBurg, type BurgBereichId, type BurgPlan, type BurgStand } from "../src/burg/stand.ts";
 import type { BurgBereichStand, BurgKind, BurgThemenwahl, BurgUebersicht } from "../src/shared/burg-types.ts";
 
@@ -84,7 +84,7 @@ export function burgRoutes({ db, config }: { db: Db; config: Config }) {
 
   app.get("/", async (c) => {
     const user = angemeldet(c), ids = offene(user);
-    const ordner = `burg/${ids.length ? await burgFassung(config.isProduction) : "-"}/`, antwort: BurgUebersicht = { ordner, staende: {}, plaene: {} };
+    const ordner = `burg/${ids.length ? await burgFassung(config.isProduction) : "-"}/`, antwort: BurgUebersicht = { ordner, staende: {}, plaene: {}, abgewaehlt: user.role === "teacher" ? abgewaehlt(db, user) : [] };
     for (const id of ids) {
       const plan = planFuer(user, id), { neu, ueben, fundstuecke, themen } = plan;
       antwort.staende[id] = kurz(plan, lies(db, user.id, id));
@@ -117,10 +117,11 @@ export function burgRoutes({ db, config }: { db: Db; config: Config }) {
     return c.json({ kinder });
   });
 
-  // Themen: welche Stationen die Klasse in der Burg hat
+  // Bereiche und Themen: welche Stationen die Klasse in der Burg hat
   const themenwahl = (classId: string): BurgThemenwahl => ({
     bereiche: Object.values(BURG_TEILE).map((id) => ({ id, titel: COURSE_TASKS.find((task) => task.id === id)?.title ?? id, fest: burgFest(id), themen: burgThemen(id) })),
     wahl: klassenWahl(db, classId) ?? STANDARD_WAHL,
+    vorgabe: STANDARD_WAHL,
   });
   const mitKurs = (c: Context<AppEnv>): UserRow => { const user = lehrkraft(c); if (!offene(user).length) throw new HttpError(403, "Diesen Kurs gibt es noch nicht."); return user; };
   app.get("/klasse/:id/themen", (c) => {
@@ -130,7 +131,7 @@ export function burgRoutes({ db, config }: { db: Db; config: Config }) {
   });
   app.put("/klasse/:id/themen", async (c) => {
     const user = mitKurs(c), classId = c.req.param("id"), { wahl } = await readJson(c), { themen, hoehle } = (wahl ?? {}) as Record<string, unknown>, neu = pruefeBurgWahl(themen, hoehle);
-    if (!neu) throw new HttpError(400, "Diese Auswahl geht nicht. Jeder Bereich braucht sein erstes Thema, die Schatzhöhle mindestens einen Bereich.");
+    if (!neu) throw new HttpError(400, "Diese Auswahl geht nicht. Turm, Burghof oder Gruft muss dabei sein und braucht sein erstes Thema.");
     transaction(db, () => {
       requireAssignAccess(db, classId, user);
       setzeKlassenWahl(db, classId, user.id, neu);

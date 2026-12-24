@@ -551,7 +551,8 @@ function masteryValues(db: Db, catalog: BlockCatalog, row: DuelRow, now: Date, p
     const kids = classKids(db, row, dc).map((k) => k.id);
     if (!mastery || !subject || !kids.length || row.state === "invited" || row.state === "declined") { values[dc.class_id] = 0; continue; }
     const topics = topicsOf(mastery);
-    const items = itemsOfTopics(catalog, topics);
+    const fehlen = subject.fehlen?.(db, dc.class_id);
+    const items = itemsOfTopics(catalog, topics).filter((item) => !fehlen?.has(item));
     if (!items.length) { values[dc.class_id] = 0; continue; }
     const sure = sureOfTopics(db, catalog, topics, kids, now);
     const base = baselineOf(dc);

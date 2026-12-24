@@ -10,6 +10,7 @@ import { MAT } from '../engine.js';
 import { Sammel } from './sammel.js';
 import { quader } from '../game/wahl.js';
 import * as H from './halle_regeln.js';
+import { WAHL } from '../inhalt/finale.js';
 
 const SACKTUCH = surf('stoff', 0xa08455), FLICKEN = surf('stoff', 0x8c7447), SEIL = surf('stoff', 0x9c8455), PI = Math.PI;
 const MASS = { E: [0.3, 1.4], N: [0.262, 1.2], A: [0.232, 1.06], R: [0.21, 0.96], B: [0.172, 0.82] }, LUFT = 0.14, UNTEN = 0.27; // Halbmesser und Höhe wachsen mit der Anzahl
@@ -171,7 +172,7 @@ export function mobile(ctx) {
 
   // ---- Tafel und Band
   function zeigTafel() {
-    band.tafel(stufe >= 3 ? [H.LOSUNG, '14 Bit, in ASCII wären es 48'] : stufe === 2 ? [[...wort.padEnd(6, '_')].join(' ')] : gemessen ? [`dein Band: ${gemessen} Bit`, 'es geht mit 62 Bit'] : ['28 Buchstaben, kürzestes Band?', 'jeder Buchstabe mit 3 Bit: 84 Bit']);
+    band.tafel(stufe >= 3 ? [H.LOSUNG, WAHL.cod.includes(2) ? '14 Bit, in ASCII wären es 48' : '14 Bit, mit 8 je Buchstabe 48'] : stufe === 2 ? [[...wort.padEnd(6, '_')].join(' ')] : gemessen ? [`dein Band: ${gemessen} Bit`, 'es geht mit 62 Bit'] : ['28 Buchstaben, kürzestes Band?', 'jeder Buchstabe mit 3 Bit: 84 Bit']);
     const Q = L.flatMap(H.balken).sort((a, b) => folge.indexOf(a.q) - folge.indexOf(b.q) || H.gewicht(a) - H.gewicht(b)); if (rechnung) { for (let i = 0; i < 4; i++) rechnung(i + 1, Q[i] ? `${H.gewicht(Q[i].l)} + ${H.gewicht(Q[i].r)} = ${H.gewicht(Q[i])}` : ' '); rechnung(5, Q.length < 4 ? ' ' : gemessen || stufe > 1 ? `Band: ${H.laenge(L[0])} Bit` : ' '); }
     ctx.melde('verbunden', 5 - L.length); ctx.melde('band', stufe >= 2);
   }

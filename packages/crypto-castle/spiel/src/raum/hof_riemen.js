@@ -1,6 +1,6 @@
 // Riemen und Pfähle (gate894): Skytale, Transposition. Drei Riemen liegen ausgerollt im Hof, jeder nennt eine Ziffer und passt nur an einen der vier Pfähle. Der passende steht nie nebenan.
 // Ein Klick hebt einen Riemen auf, ein Klick auf einen Pfahl wickelt ihn dort auf. Am Pfahl (Sitz „pfahl0“ … „pfahl3“) dreht man Spalte für Spalte nach vorn und liest selbst: Die Anzeige verrät keinen Text.
-// Sind alle drei Riemen am richtigen Pfahl gelesen, klappt am Eisentor der Deckel des Walzenkastens hoch (Sitz „tor“): drei Ziffern, Knopf „Prüfen“.
+// Ist ein Riemen am richtigen Pfahl gelesen, klappt am Eisentor der Deckel des Walzenkastens hoch (Sitz „tor“): drei Ziffern, Knopf „Prüfen“.
 // Je Riemen ein Netz. Wo er gerade ist, sagt allein sein Ding „riemen_rot“ … (Platz boden_…, nagel0 … nagel3 oder Hand). Hängt am Pfahl schon einer, wandert der alte zurück an seinen Platz im Hof.
 import * as THREE from 'three';
 import { Kit, surf } from '../gfx/materials.js';
@@ -75,7 +75,7 @@ export function riemen(ctx) {
     if (o === 'boden') r.offen = vor === null ? 1 : 0; if (typeof o !== 'number') r.W = 0; else if (!r.lauf) fertig(r, pf[o], true);
   }
   function fertig(r, q, sofort) { r.W = r.N; r.sp = 0; r.gesehen = new Set([0]); r.lauf = false; q.ziel = q.rho + wrap(vorn(q, 0) - q.rho); if (sofort) { q.rho = q.ziel; drehe(q); } r.gezeigt = ''; q.anker.removeFromParent(); ctx.merke(); }
-  const pruefeAlle = () => { if (lesbar || !L3.every(r => r.gelesen)) return; lesbar = true; klappe(true); };
+  const pruefeAlle = () => { if (lesbar || !L3.some(r => r.gelesen)) return; lesbar = true; klappe(true); };
 
   // ------------------------------------------------------------ Aufwickeln, drehen, abnehmen, zurücklegen
   const heim = r => { r.rolle.setze(r.boden, true); uebernimm(r); ctx.merke(); };
@@ -87,11 +87,11 @@ export function riemen(ctx) {
   function dreheUm(q, d) {
     const r = ruht(q); if (!r) return; r.sp = rest(r.sp + d, q.n); q.ziel -= d * TAU / q.n; r.gesehen.add(r.sp); ctx.klang('wood', [q.x, 1.4, q.z], { vol: 0.5, rate: 1.1 }); const passt = q.i === r.pfahl;
     if (!passt && r.gesehen.size > 2 && !gesagt.includes(r.id + q.i)) { gesagt.push(r.id + q.i); ctx.merke(); ctx.say('Kolk', 'Findest du Wörter? Wenn nicht, liegt es am Pfahl.', 0, { vor: true }); }
-    if (passt && r.gesehen.size === q.n && !r.gelesen) { r.gelesen = true; pruefeAlle(); melde(); ctx.merke(); const rest_ = L3.filter(x => !x.gelesen).length; ctx.say('Kolk', lesbar ? 'Das war der letzte Riemen. Stell die drei Ziffern am Eisentor ein.' : `Merk dir diese Ziffer. ${rest_ === 2 ? 'Zwei Riemen fehlen' : 'Ein Riemen fehlt'} noch.`, 0, { vor: true, statt: true }); }
+    if (passt && r.gesehen.size === q.n && !r.gelesen) { r.gelesen = true; pruefeAlle(); melde(); ctx.merke(); const rest_ = L3.filter(x => !x.gelesen).length; ctx.say('Kolk', !rest_ ? 'Das war der letzte Riemen. Stell die drei Ziffern am Eisentor ein.' : `Merk dir diese Ziffer oder stell sie gleich am Eisentor ein. ${rest_ === 2 ? 'Zwei Riemen fehlen' : 'Ein Riemen fehlt'} noch.`, 0, { vor: true, statt: true }); }
   }
   function abnehmen(q) { const r = ruht(q); if (!r) return; sitze[q.i].zu(); if (TR.nimm(r.rolle)) ctx.klang('wood', [q.x, 1.6, q.z], { vol: 0.6, rate: 1.5 }); uebernimm(r); }
   const stelleHin = q => [q.x, q.z + q.r];
-  const sitze = pf.map(q => ctx.sitz({ name: 'pfahl' + q.i, titel: `Pfahl ${q.i + 1}`, kamera: [q.x, 1.68, stelleHin(q)[1] + 2.35], blick: [q.x, 1.6, q.z], huelle: [[2.2, 1.75, 0.6], [q.x, 1.6, q.z]], fov: 46, tasten: { ad: n => dreheUm(q, n) },
+  const sitze = pf.map(q => ctx.sitz({ name: 'pfahl' + q.i, titel: `Pfahl ${q.i + 1}`, kamera: [q.x + (q.i === 1 ? 0.55 : 0) /* links davor steht ein Balken */, 1.68, stelleHin(q)[1] + 2.35], blick: [q.x, 1.6, q.z], huelle: [[2.2, 1.75, 0.6], [q.x, 1.6, q.z]], fov: 46, tasten: { ad: n => dreheUm(q, n) },
     frage: () => { const r = am(q); return !r || r.lauf ? { text: 'Der Riemen wickelt sich auf …', format: '' } : r.gelesen && r.pfahl === q.i ? { text: 'Welche Ziffer nennt dieser Riemen? Merk sie dir für das Eisentor.', format: 'A und D drehen den Pfahl.' } : { text: 'Passt der Riemen an diesen Pfahl? Was steht im goldenen Rahmen?', format: 'A und D drehen den Pfahl.' }; },
     knoepfe: () => (!ruht(q) ? [] : [{ text: 'Spalte davor', taste: 'A', tu: () => dreheUm(q, -1), halten: true }, { text: 'Riemen abnehmen', haupt: true, tu: () => abnehmen(q) }, { text: 'nächste Spalte', taste: 'D', tu: () => dreheUm(q, 1), halten: true }]) }));
   for (const q of pf) {
@@ -137,19 +137,19 @@ export function riemen(ctx) {
   const KN = new Kit(); KN.at(0, 0, 0, Math.PI / 2).lathe([[0.085, 0], [0.085, 0.03], [0.07, 0.045], [0.001, 0.05]], 20, MAT.gold); const knopf = ctx.netz(KN, { an: K, x: -0.3, y: -0.51, z: 0.09 }); let druck = 0; ctx.nenne('pruefen', knopf);
   k.at(kx, ky - 0.51, kz, 0, Math.PI).box(1.0, 0.24, 0.05, D, { z: 0.025, seed: 3 }); k.at(kx + 0.3, ky - 0.51, kz - 0.05, -Math.PI / 2).lathe([[0.1, 0], [0.1, 0.03], [0.001, 0.035]], 20, I, { tint: 1.3 }); k.at();
   { const m = ctx.schilder([{ text: 'Prüfen', w: 0.56, h: 0.18, x: 0.12, y: -0.51, z: 0.054, fg: '#fff0c8', fein: 1.4 }]).netz; K.add(m); }
-  const pruefe = () => { if (druck > 0 || !auf || still()) return; druck = 1; ctx.klang('click', [kx, 1, kz]); if (ctx.pruefung(pruefeTor(ziffern()))) schiebe(false); };
+  const pruefe = () => { if (druck > 0 || !auf || still()) return; druck = 1; ctx.klang('click', [kx, 1, kz]); if (ctx.pruefung(pruefeTor(ziffern(), L3.map(r => r.gelesen)))) schiebe(false); };
   ctx.kasten([1.0, 0.24, 0.16], [0, -0.51, 0.12], { im: 'tor', label: () => (auf ? 'Prüfen' : null), umriss: () => [knopf], use: pruefe }, { an: K });
-  // Deckel: zu, bis alle drei Riemen gelesen sind. Aufgeklappt steht innen die Frage
+  // Deckel: zu, bis der erste Riemen gelesen ist. Aufgeklappt steht innen die Frage
   const L = new THREE.Group(), LK = new Kit(); let auf = false; L.position.set(0, 0.37, DZ); K.add(L); LK.box(1.24, 0.72, 0.03, D, { y: -0.36, seed: 6 }); for (const x of [-0.5, 0.5]) LK.box(0.07, 0.74, 0.04, I, { x, y: -0.36, tint: 1.3 }); LK.at(0, 0, 0, 0, 0, Math.PI / 2).lathe([[0.024, -0.62], [0.024, 0.62]], 8, I, { ring: true, tint: 1.4 }); ctx.netz(LK, { an: L });
-  L.add(ctx.schilder([{ text: 'Lies zuerst\nalle drei Riemen', w: 0.9, h: 0.34, x: 0, y: -0.36, z: 0.017, fg: '#fff0c8', fein: 1.4 }, { text: 'Welche Ziffer nennt\nwelcher Riemen?', w: 0.9, h: 0.4, x: 0, y: -0.36, z: -0.017, rx: Math.PI, fg: '#fff0c8', fein: 1.4 }]).netz);
+  L.add(ctx.schilder([{ text: 'Lies zuerst\neinen Riemen', w: 0.9, h: 0.34, x: 0, y: -0.36, z: 0.017, fg: '#fff0c8', fein: 1.4 }, { text: 'Welche Ziffer nennt\nwelcher Riemen?', w: 0.9, h: 0.4, x: 0, y: -0.36, z: -0.017, rx: Math.PI, fg: '#fff0c8', fein: 1.4 }]).netz);
   const kipp = f => { L.rotation.x = -3.3 * f; }; function klappe(langsam) { if (auf) return; if (!langsam) { auf = true; kipp(1); return; } ctx.klang('ratchet', [kx, ky, kz], { vol: 0.8 }); ctx.fahre(1.1, x => kipp(weich(x)), () => { auf = true; ctx.klang('wood', [kx, 2, kz], { vol: 0.8 }); }); }
-  const tor = ctx.sitz({ name: 'tor', titel: 'Walzenkasten am Eisentor', klick: [[1.4, 1.3, 0.6], [kx, 1.6, kz - 0.25]], teil: 'tor', label: 'Drei Ziffern einstellen', kamera: w(-38.15, 1.74, 10.9), blick: w(-38.15, 1.7, 13.4), huelle: () => (auf ? [[1.4, 1.85, 0.5], [kx, 1.88, kz - 0.25]] : [[1.4, 1.1, 0.5], [kx, 1.5, kz - 0.25]]), fov: 46, frage: () => (still() ? { text: 'Das Eisentor ist offen.', format: '' } : { text: 'Welche Ziffer nennt welcher Riemen? Stelle die erste Ziffer links ein.', format: '' }), knoepfe: () => [{ text: 'Prüfen', haupt: true, tu: pruefe }] });
+  const tor = ctx.sitz({ name: 'tor', titel: 'Walzenkasten am Eisentor', klick: [[1.4, 1.3, 0.6], [kx, 1.6, kz - 0.25]], teil: 'wickeln', label: () => (lesbar || still() ? 'Ziffern einstellen' : null), kamera: w(-38.15, 1.74, 10.9), blick: w(-38.15, 1.7, 13.4), huelle: () => (auf ? [[1.4, 1.85, 0.5], [kx, 1.88, kz - 0.25]] : [[1.4, 1.1, 0.5], [kx, 1.5, kz - 0.25]]), fov: 46, frage: () => (still() ? { text: 'Das Eisentor ist offen.', format: '' } : { text: 'Welche Ziffer nennt welcher Riemen? Stelle die erste Ziffer links ein.', format: '' }), knoepfe: () => [{ text: 'Prüfen', haupt: true, tu: pruefe }] });
 
   // ------------------------------------------------------------ Sperrbalken in der Leibung vor dem Gitter. Er gleitet nach Westen in die Mauer
   const BK = new Kit(), WEG = -3.4; BK.box(3.42, 0.22, 0.15, D, { seed: 4 }); for (const x of [-1.5, -0.5, 0.5, 1.5]) BK.box(0.08, 0.24, 0.17, I, { x, tint: 1.3 }); const [bx, , bz] = w(-36, 0, 13.72), balken = ctx.netz(BK, { x: bx, y: 1.25, z: bz, schatten: true });
   for (const [x, s] of [[-37.6, 1], [-34.4, -1]]) { k.at(x - X0 + s * 0.012, 1.25, bz); for (const q of [-1, 1]) k.box(0.024, 0.07, 0.34, I, { y: q * 0.16, tint: 1.3 }).box(0.024, 0.26, 0.07, I, { z: q * 0.135, tint: 1.3 }); } k.at(); // Eisenkragen: Westen Loch, Osten Lager
   const zu = ctx.collider(-37.6 - X0, 13.62 - Z0, -34.4 - X0, 13.82 - Z0, 0, 3.8); zu.noTop = true;
-  ctx.kasten([3.2, 2.6, 0.1], [bx, 1.5, bz - 0.2], { laufen: true, umriss: () => [balken], label: () => (lesbar ? 'Drei Ziffern einstellen' : 'Eisentor'), use: () => (lesbar ? tor.oeffne() : ctx.toast('Das Eisentor ist verriegelt. Die drei Ziffern stehen auf den drei Lederriemen im Hof.')) });
+  ctx.kasten([3.2, 2.6, 0.1], [bx, 1.5, bz - 0.2], { laufen: true, umriss: () => [balken], label: () => (lesbar ? 'Ziffern einstellen' : 'Eisentor'), use: () => (lesbar ? tor.oeffne() : ctx.toast('Das Eisentor ist verriegelt. Die drei Ziffern stehen auf den drei Lederriemen im Hof.')) });
   let fort = false; function schiebe(sofort) { zu.on = false; if (fort && !sofort) return; fort = true; if (sofort) { balken.position.x = bx + WEG; balken.visible = false; return; } const o = [bx, 1.25, bz]; ctx.klang('metal', o, { vol: 0.8, rate: 0.7 }); ctx.klang('wood', o, { vol: 0.8, rate: 0.6 }); ctx.fahre(ctx.ruhig ? 0.3 : 1.2, x => { balken.position.x = bx + WEG * weich(x); }, () => { balken.visible = false; ctx.klang('metal', [bx - 2, 1.25, bz], { vol: 1, rate: 0.5 }); E.shadowDirty = 3; }); }
 
   // ------------------------------------------------------------ Zettel: Brief in der Höhlung der Eiche, Blatt zur Skytale auf einer Tafel bei Pfahl 1
@@ -159,7 +159,7 @@ export function riemen(ctx) {
   const stelle = () => { [...ZAHL].forEach((c, i) => { soll[i] += rest(+c - soll[i] + 5, 10) - 5; }); }, zeigeWalzen = () => walze.forEach((m, i) => { ist[i] = soll[i]; m.rotation.x = ist[i] / 10 * TAU; });
   return {
     v: 7, wo: 'Rechts vom Eisentor hängt ein Kasten mit drei Walzen. Die drei Ziffern stehen auf den drei Lederriemen im Hof.', solveDelay: ctx.ruhig ? 0.4 : 1.3, update,
-    save: () => ({ genommen, gelesen: L3.filter(r => r.gelesen).map(r => r.id), gesagt, soll }), load(d) { if (!d) return; genommen = !!d.genommen; for (const r of L3) { r.gelesen = (d.gelesen || []).includes(r.id); r.ort = null; } gesagt = d.gesagt || []; (d.soll || []).forEach((v, i) => (soll[i] = v)); zeigeWalzen(); lesbar = L3.every(r => r.gelesen); if (lesbar) klappe(false); melde(); },
+    save: () => ({ genommen, gelesen: L3.filter(r => r.gelesen).map(r => r.id), gesagt, soll }), load(d) { if (!d) return; genommen = !!d.genommen; for (const r of L3) { r.gelesen = (d.gelesen || []).includes(r.id); r.ort = null; } gesagt = d.gesagt || []; (d.soll || []).forEach((v, i) => (soll[i] = v)); zeigeWalzen(); lesbar = L3.some(r => r.gelesen); if (lesbar) klappe(false); melde(); },
     setSolved(s) { klappe(!s); stelle(); if (s) zeigeWalzen(); schiebe(s); for (const r of L3) { uebernimm(r); r.offen = 1; r.gezeigt = ''; zeichne(r); } E.shadowDirty = 3; },
     setUnbenutzt() { schiebe(true); walze.forEach(m => (m.visible = false)); for (const r of L3) { r.B.visible = false; uebernimm(r); zeichne(r); } },
     async testSolve() { for (const r of L3) { r.rolle.setze(nagel[r.pfahl], true); uebernimm(r); r.gelesen = true; r.gezeigt = ''; zeichne(r); } pruefeAlle(); melde(); stelle(); await new Promise(r => setTimeout(r, 900)); auf = true; pruefe(); await new Promise(r => setTimeout(r, ctx.ruhig ? 1200 : 2600)); },

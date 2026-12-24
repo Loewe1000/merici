@@ -133,6 +133,7 @@ export function CourseHomeworkSection({ classId, students, canEdit, onChanged }:
               <span className="tc-hw-title">{hw.title}</span>
               <span className="row-meta">{hw.tasks.length} Level · {hw.dueDate ? `bis ${shortDue(hw.dueDate)}` : "ohne Termin"}{hw.note ? ` · „${hw.note}“` : ""}</span>
               <span className="tc-tags">
+                {hw.abgewaehlt && <span className="tag neutral">Abgewählt, Schüler:innen sehen sie nicht</span>}
                 {STATES.filter((state) => hw.counts[state] > 0).map((state) => <StateTag key={state} state={state} count={hw.counts[state]} />)}
                 {hw.audience === "students" && hw.recipients && <KidsBadge ids={hw.recipients} students={students} />}
               </span>

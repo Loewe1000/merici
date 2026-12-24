@@ -25,10 +25,16 @@ export function createSitze(R) {
   const rand = () => ({ oben: 0, rechts: 0, unten: 0, ...(K.rand ? K.rand() : {}) });
   // Kleinster Abstand, aus dem alle Ecken der Hülle in die freie Fläche passen, seitlich und in der Höhe mittig. L: Ecken von blick aus nach rechts, oben und vorn, t: Tangens des halben Blickwinkels
   function passe(L, t, a) { const achse = (i, T) => { const A = Math.max(...L.map(p => p[i] - T * p[2])), B = Math.max(...L.map(p => -p[i] - T * p[2])); return [(A - B) / 2, -(A + B) / 2 / T]; }, x = achse(0, t * a * FUELL), y = achse(1, t * FUELL); return [x[0], y[0], Math.min(x[1], y[1], Math.min(...L.map(p => p[2])) - NAH)]; }
+  // Wie weit darf die Kamera von p aus rückwärts, ohne dass etwas zwischen sie und das Gerät gerät? Mauern (E.solids) und alles, woran man sich stößt (E.colliders), auch wenn es nur in die untere Bildhälfte ragt. Je schmaler die freie Fläche, desto weiter will sie zurück
+  function zurueck(p, v, r, u, w) {
+    const hin = v.clone().negate(), o = new THREE.Vector3(), im = (c, x) => c.on && c.y0 < x.y + 0.1 && c.y1 > x.y - 0.7 && x.x > c.x0 - 0.2 && x.x < c.x1 + 0.2 && x.z > c.z0 - 0.2 && x.z < c.z1 + 0.2, da = host.E.colliders.filter(c => !im(c, p)); let bis = w;
+    ray.far = w + 0.4; for (const [a, b] of [[0, 0], [-0.3, 0], [0.3, 0], [0, -0.25], [0, 0.25]]) { ray.set(o.copy(p).addScaledVector(r, a).addScaledVector(u, b), hin); const h = ray.intersectObjects(host.E.solids, false).find(h => sichtbar(h.object)); if (h) bis = Math.min(bis, Math.max(0, h.distance - 0.4)); } ray.far = 60;
+    for (let d = 0.1; d < bis; d += 0.1) { o.copy(p).addScaledVector(hin, d); if (da.some(c => im(c, o))) return d - 0.1; } return bis;
+  }
   function rechne(s, m, zp, zb, t, a) {
     const o = typeof s.o.huelle === 'function' ? s.o.huelle() : s.o.huelle ?? s.o.klick; if (!o) return { p: zp, t: t * Math.max(1, SEITEN / a), w: zp.distanceTo(zb) }; const r = V([1, 0, 0]).applyQuaternion(q0), u = V([0, 1, 0]).applyQuaternion(q0), v = zb.clone().sub(zp).normalize(), ry = s.o.ry || 0;
     const L = (Array.isArray(o[0][0]) ? o : [o]).flatMap(([g, c]) => ECKEN.map(k => { const x = k[0] * g[0], z = k[2] * g[2]; p0.set(c[0] + x * Math.cos(ry) + z * Math.sin(ry), c[1] + k[1] * g[1], c[2] - x * Math.sin(ry) + z * Math.cos(ry)).applyMatrix4(m).sub(zb); return [p0.dot(r), p0.dot(u), p0.dot(v)]; })), ort = q => zb.clone().addScaledVector(r, q[0]).addScaledVector(u, q[1]).addScaledVector(v, q[2]);
-    let q = passe(L, t, a); const frei = zp.distanceTo(zb), w = -q[2] - frei; if (w > 0.05) { ray.set(zp, v.clone().negate()); ray.far = w + 0.4; const h = ray.intersectObjects(host.E.solids, false).find(h => sichtbar(h.object)); ray.far = 60; if (h) { const bis = -(frei + Math.max(0, h.distance - 0.4)); let lo = t, hi = t * 3; for (let i = 0; i < 14; i++) { const x = (lo + hi) / 2; if (passe(L, x, a)[2] < bis) lo = x; else hi = x; } t = hi; q = passe(L, t, a); } } // eine Wand im Rücken: näher heran, dafür ein weiterer Blick
+    let q = passe(L, t, a); const frei = zp.distanceTo(zb), w = -q[2] - frei; if (w > 0.05) { const h = zurueck(zp.clone().addScaledVector(r, q[0]).addScaledVector(u, q[1]), v, r, u, w); if (h < w) { const bis = -(frei + h); let lo = t, hi = t * 3; for (let i = 0; i < 14; i++) { const x = (lo + hi) / 2; if (passe(L, x, a)[2] < bis) lo = x; else hi = x; } t = hi; q = passe(L, t, a); } } // eine Wand oder ein Möbel im Rücken: näher heran, dafür ein weiterer Blick
     return { p: ort(q), t, w: -q[2] };
   }
   function stelle(e, dt = 0) { // e = 0 Gehblick … 1 Sitzblick

@@ -10,11 +10,15 @@ export interface BurgUebersicht {
   staende: Partial<Record<BurgBereichId, BurgBereichStand>>;
   /** dieselben Bereiche: Minuten, Fundstücke und Themen mit der Auswahl, die für das Konto gilt */
   plaene: Partial<Record<BurgBereichId, Pick<BurgPlan, "neu" | "ueben" | "fundstuecke" | "themen">>>;
+  /** nur Lehrkraft: Bereiche, die in keiner ihrer Klassen dabei sind */
+  abgewaehlt: BurgBereichId[];
 }
 /** Klasse (GET /api/burg/klasse/:id): ein Kind; Bereiche ohne Spielstand fehlen */
 export interface BurgKind { id: string; name: string; bereiche: Partial<Record<BurgBereichId, BurgBereichStand>> }
-/** Themen einer Klasse (GET und PUT /api/burg/klasse/:id/themen); PUT schickt nur wahl */
+/** Bereiche und Themen einer Klasse (GET und PUT /api/burg/klasse/:id/themen); PUT schickt nur wahl */
 export interface BurgThemenwahl {
   bereiche: { id: BurgBereichId; titel: string; /** Minuten für die Wege */ fest: number; themen: BurgThema[] }[];
   wahl: BurgWahl;
+  /** Vorgabe: Themen, mit denen ein abgewählter Bereich wieder dazukommt */
+  vorgabe: BurgWahl;
 }

@@ -1,5 +1,6 @@
 // Welcher Apparat steht wo? Wird aus main.js aufgerufen, nachdem die Welt gebaut ist.
 // Jeder Eintrag: [id, Modul-Fabrik, { x, y, z, ry, s, lock, gone, free }]. ry: Blickrichtung der Vorderseite (0 = +z/Süden, π = Norden, π/2 = Osten, −π/2 = Westen)
+import { RELATED } from '../content.js';
 import * as THREE from 'three';
 import * as bits from './bits.js';
 import { ORTE, PULTE } from '../raum/index.js'; // Apparate und Pulte der Gebiete (Aufbau der Pulte: blattpult.js)
@@ -30,5 +31,5 @@ export function placeMechs({ mm, E, api, B, raum = {}, pult }) {
   }
 }
 // Fundstücke (DOCS-Kennungen), die am Apparat rechts angeheftet werden
-export const RELATED = {}; // die Einträge kommen aus src/inhalt (RELATED_…), main.js trägt sie ein
+export { RELATED }; // die Einträge kommen aus src/inhalt (RELATED_…), main.js trägt sie ein
 for (const [id, [cfg]] of Object.entries(PULTE)) RELATED[id] ||= [cfg.fund]; // das Pergament hängt am Pult rechts auf dem Brett

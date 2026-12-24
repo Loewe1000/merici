@@ -141,7 +141,7 @@ test("Standard: ohne Freigabe sehen Kinder nichts; Kapitel, Level und einzelne K
   assert.equal(config.coursesOpenByDefault, false, "Voreinstellung: zu");
   assert.deepEqual(w.access("s1").releasedTaskIds, []);
   const before = await w.json<ClassCourseReleases>("t", "GET", `/api/classes/${w.k5a}/course/releases`);
-  assert.deepEqual(before, { openByDefault: false, demo: false, releases: [], students: before.students });
+  assert.deepEqual(before, { openByDefault: false, demo: false, abgewaehlt: [], releases: [], students: before.students });
   assert.equal(before.students.length, 3);
 
   // Kapitel 1 für die Klasse

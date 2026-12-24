@@ -115,6 +115,8 @@ export interface LevelTile {
   number: number;
   pflicht: boolean;
   state: LevelState;
+  /** nur Lehrkraft: In keiner ihrer Klassen dabei, die Kinder sehen es nicht */
+  abgewaehlt?: boolean;
 }
 
 export interface ChapterRow {
@@ -169,9 +171,10 @@ export function worldCards(catalog: CourseCatalog, standing: Standing): WorldCar
   const done = completedIds(catalog.tasks, standing.progress);
   const released = new Set(standing.access.releasedTaskIds);
   const unlocked = new Set(standing.access.unlockedTaskIds);
+  const aus = new Set(standing.access.abgewaehlt), lehrkraft = standing.access.openBy === "teacher";
   const byChapter = new Map<string, CourseTaskSummary[]>();
   for (const task of catalog.tasks) {
-    if (!task.chapterId) continue;
+    if (!task.chapterId || (!lehrkraft && aus.has(task.id))) continue;
     const list = byChapter.get(task.chapterId) ?? [];
     list.push(task);
     byChapter.set(task.chapterId, list);
@@ -188,7 +191,7 @@ export function worldCards(catalog: CourseCatalog, standing: Standing): WorldCar
     const list = grouped.get(id)!;
     const chapters: ChapterRow[] = list.map((chapter, index) => {
       const tasks = byChapter.get(chapter.id)!;
-      const tiles: LevelTile[] = tasks.map((task, i) => ({ task, number: i + 1, pflicht: isPflicht(task), state: levelState(task, done, standing.access) }));
+      const tiles: LevelTile[] = tasks.map((task, i) => ({ task, number: i + 1, pflicht: isPflicht(task), state: levelState(task, done, standing.access), ...(aus.has(task.id) ? { abgewaehlt: true } : {}) }));
       const pflicht = tasks.filter(isPflicht);
       return {
         chapter,

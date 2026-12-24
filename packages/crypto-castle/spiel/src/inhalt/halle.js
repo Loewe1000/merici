@@ -1,5 +1,6 @@
 // Texte zum Turm: ASCII-Orgel (orgel), Buchstaben-Mobile (mobile), Aufzug (tz), Riegelwerk (delta), Farbmischer (rgb), Tribar-Wappen. Dazu die Flaschenpost in der Höhle (chestB). Exporte DOCS_…, RELATED_…, SPRUECHE_…, SCHRITTE_…, LOESUNGEN_… (siehe index.js)
 import { F, parchment, wrap } from '../content.js';
+import { WAHL } from './finale.js';
 
 const TINTE = '#2e1a08', ROT = '#7a1a0a', PI2 = Math.PI * 2;
 const kopf = (x, W, t, y = 96, px = 50) => { x.fillStyle = '#3b220d'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = `600 ${px}px ${F.title}`; const m = x.measureText(t).width; if (m > W * 0.86) x.font = `600 ${px * W * 0.86 / m}px ${F.title}`; x.fillText(t, W / 2, y); x.textAlign = 'left'; };
@@ -45,7 +46,7 @@ export const SCHRITTE_HALLE = {
       (x, w, h, Z) => { Z.handText(x, 'A', 110, 138, 130, 120); Z.arrow(x, 176, 140, 262, 140); x.strokeRect(290, 70, 140, 146); for (let i = 1; i < 4; i++) strecke(x, [290, 70 + i * 36], [430, 70 + i * 36]); strecke(x, [360, 70], [360, 216]); },
       (x, w, h, Z) => { [64, 32, 16, 8, 4, 2, 1].forEach((v, i) => { const X = 76 + i * 60, an = v === 64 || v === 1; Z.handText(x, String(v), X, 90, 38, 54); x[an ? 'fillRect' : 'strokeRect'](X - 20, an ? 142 : 122, 40, 82 - (an ? 6 : 0)); }); }] } },
   mobile: { name: 'Buchstaben-Mobile', ort: 'Turmhalle', min: 12, target: [-3.3, 0, -39], bereich: HALLE, lern: 'anna_huffman', auftrag: 'Baue links in der Turmhalle aus den fünf Säcken den kürzesten Code.',
-    ankunft: 'Auf jedem Sack steht, wie oft der Buchstabe vorkommt. Je geschickter du sie aufhängst, desto kürzer wird Annas Band.', danach: '62 Bit statt 84 bei drei Bit je Buchstabe. In ASCII wären es 224.',
+    ankunft: 'Auf jedem Sack steht, wie oft der Buchstabe vorkommt. Je geschickter du sie aufhängst, desto kürzer wird Annas Band.', danach: `62 Bit statt 84 bei drei Bit je Buchstabe. ${WAHL.cod.includes(2) ? 'In ASCII' : 'Mit acht Bit je Buchstabe'} wären es 224.`,
     teile: [
       { id: 'haken', text: 'Alle Säcke an einen Haken bringen', wenn: 'melde:verbunden', zaehler: 4, ziel: 'ding:mobile', schimmer: ['ding:last*'] }, { id: 'band', text: 'Band messen: Es soll 62 Bit lang sein', wenn: 'melde:band', ziel: 'ding:mobile', schimmer: ['ding:mobile'], frage: { text: 'Alle Säcke hängen. Ist dein Band schon 62 Bit kurz?', format: 'Miss es. Ist es länger, löse Verbindungen und bau das Mobile anders.' } },
       { id: 'wort', text: 'Das Wort auf dem Band lesen', wenn: 'geloest', ziel: 'ding:mobile', schimmer: ['ding:band'], frage: { text: 'Welches Wort mit sechs Buchstaben steht auf dem Band?', format: 'Geh vom Haken los: 0 nach links, 1 nach rechts. Klicke den Sack an, bei dem du ankommst.' },
@@ -81,8 +82,8 @@ export const SCHRITTE_HALLE = {
     leucht: { an: 'welt', ort: [9.12, 11.68, -40.93], ry: -PI / 2, b: 1.2, unter: true, text: ['Zwei Ziffern je Farbe', 'erste Ziffer mal 16'], bild: [
       (x, w, h, Z) => { Z.handText(x, '#', 96, 92, 70, 60); ['BB', 'BB', '11'].forEach((t, i) => { const X = 180 + i * 110; Z.handText(x, t, X, 92, 74, 100); Z.klammer(x, X - 42, X + 42, 128, 16, true); tropfen(x, X, 188, 22); }); },
       (x, w, h, Z) => { Z.handText(x, 'BB', 98, 140, 96, 110); Z.arrow(x, 164, 142, 218, 142); Z.handText(x, '11 · 16 + 11', 350, 140, 64, 230); }] } },
-  'frag:tribar': { name: 'Tribar-Wappen', ort: 'Turmzimmer 2', min: 1, target: [7.2, 9, -42.5], bereich: { x: [0.3, 9.4], z: [-52, -33], y: OBEN }, auftrag: 'Nimm das Tribar-Wappen aus der offenen Truhe.', ankunft: 'Das gehört jetzt dir.',
-    tipps: ['Die Schatztruhe steht unter dem Farbmischer.', 'Geh nah an die offene Truhe heran.', 'Klick auf das Wappen in der Truhe.'],
+  'frag:tribar': { name: 'Tribar-Wappen', ort: 'Turmzimmer 2', min: 1, target: [7.2, 9, -42.5], bereich: { x: [0.3, 9.4], z: [-52, -33], y: OBEN }, auftrag: WAHL.cod.some(m => m === 2 || m === 3) ? 'Nimm das Tribar-Wappen aus der offenen Truhe.' : 'Steig ganz nach oben und nimm das Tribar-Wappen aus der offenen Truhe. In den Zimmern davor ist heute nichts zu tun.', ankunft: 'Das gehört jetzt dir.',
+    tipps: [WAHL.cod.includes(3) ? 'Die Schatztruhe steht unter dem Farbmischer.' : 'Die Schatztruhe steht ganz oben, im letzten Turmzimmer.', 'Geh nah an die offene Truhe heran.', 'Klick auf das Wappen in der Truhe.'],
     teile: [{ id: 'nimm', text: 'Wappen nehmen', wenn: 'geloest', ziel: [7.2, 9, -42.5], schimmer: ['ding:wappen'] }] },
 };
 export const LOESUNGEN_HALLE = {
