@@ -41,4 +41,26 @@ node packages/crypto-castle/pruefen/spielstand_test.mjs
 node packages/crypto-castle/pruefen/notiz_test.mjs
 ```
 
-Gesteuert wird mit Maus und Tastatur. Auf dem iPad laufen die Fundstücke (PDF) und das Notizbuch, nicht die Burg.
+Alle Stationen im Browser lösen, nur mit Fingertipps auf die echten Teile (braucht Playwright, `npx playwright install chromium webkit`):
+
+```bash
+node packages/crypto-castle/pruefen/cc.mjs packages/crypto-castle/pruefen/touch_test.mjs --finger --q tablet
+```
+
+- Ohne `--finger` löst derselbe Durchlauf alles mit der Maus. `--browser webkit` nimmt die Safari-Engine, `--groesse 1024x700` ein kleines iPad.
+- Die Auswahl `alles` enthält nicht jede Station. `--wahl zweit` und `--wahl dritt` holen den Rest.
+- `TEIL=1/6` teilt den Lauf auf, `NUR=well,owl` nimmt einzelne Stationen.
+- Gemeldet werden auch zu kleine Flächen, Mauswörter am Finger und Teile, die nach einem Abbruch hängen bleiben.
+- `?messen` an der Adresse zeigt im Spiel Bildrate, Zeichenaufrufe und Grafikspeicher.
+
+Am echten iPad mit Demo-Konto und Spielstand ausprobieren (Rechner und iPad im selben WLAN, aus `apps/merici-informatik`):
+
+```bash
+PORT=8940 DEMO_MODE=true DATABASE_PATH="$HOME/burg-ipad-test.sqlite" npx concurrently -k "tsx server/index.ts" "vite --port 5940 --strictPort"
+```
+
+- Am iPad `http://<IP-Adresse des Rechners>:5940` öffnen und als Lehrkraft anmelden. Ein Rechnername statt der IP-Adresse geht nicht.
+- Messen in Safari: `/burg/dev/index.html?konto=alles&messen`. Die App vom Startbildschirm hat einen eigenen Speicher und zeigt die Werte nicht.
+- Auf Tablets startet das Spiel stumm. Wer den Ton einschaltet, behält ihn.
+
+Gesteuert wird mit Maus und Tastatur oder mit den Fingern. Auf einem echten iPad ist die Burg noch nicht ganz durchgespielt. Bis dahin nennt die Levelseite nur den Computer.

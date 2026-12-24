@@ -51,6 +51,7 @@ export function createPlayer({ E, camera, spawn, audio }) {
   P.push = (dx, dz, v = 7) => { const l = Math.hypot(dx, dz) || 1; P.vx = dx / l * v; P.vz = dz / l * v; P.stun = 0.35; };
   P.moveKeys = keys => { let mx = 0, mz = 0; camera.getWorldDirection(fwd); fwd.y = 0; if (fwd.lengthSq() < 1e-6) return [0, 0]; fwd.normalize(); right.crossVectors(fwd, UP);
     if (keys.KeyW || keys.ArrowUp) { mx += fwd.x; mz += fwd.z; } if (keys.KeyS || keys.ArrowDown) { mx -= fwd.x; mz -= fwd.z; } if (keys.KeyD || keys.ArrowRight) { mx += right.x; mz += right.z; } if (keys.KeyA || keys.ArrowLeft) { mx -= right.x; mz -= right.z; }
+    if (keys.lauf) { mx += fwd.x * keys.lauf.y + right.x * keys.lauf.x; mz += fwd.z * keys.lauf.y + right.z * keys.lauf.x; const l = Math.hypot(mx, mz); return l > 1 ? [mx / l, mz / l] : [mx, mz]; } // Laufkreuz: halb gedrückt geht halb so schnell
     const l = Math.hypot(mx, mz); return l ? [mx / l, mz / l] : [0, 0]; };
   // ---- Kein Boden: letzter sicherer Platz ----
   const spur = [{ x: spawn.x, y: spawn.y || 0, z: spawn.z }]; let spurT = 0;

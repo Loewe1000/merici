@@ -11,7 +11,8 @@ import { buildWorld, SPAWN, zoneAt, MODEL_LIST, ANBAU } from './world.js';
 import { FOLGE, KAPITEL, baue, leseLink, nachziehen, strandAt, wahlLink } from './chapters.js';
 import { heute, modus, nurNeu, plan } from './startseite.js';
 import { konto } from './game/konto.js';
-import { Q, firstRun, suggest, wacheKontext, meldeAusfall, kontext } from './gfx/quality.js';
+import { packe, createNachschub } from './gfx/knapp.js';
+import { Q, firstRun, suggest, wacheKontext, meldeAusfall, kontext, TABLET } from './gfx/quality.js';
 const first = firstRun(); // vor dem ersten Speichern der Stufe auswerten
 import { initMaterials } from './gfx/materials.js';
 import { createSky } from './gfx/sky.js';
@@ -43,6 +44,9 @@ import { oeffneFeld } from './game/lehrkraftfeld.js';
 import { createWahl } from './game/wahl.js';
 import { RAD } from './raum/hof_regeln.js';
 import { createTippblick } from './game/tippblick.js';
+import * as messen from './game/messen.js';
+import { I, sag, wandle } from './game/eingabe.js';
+import { createLupe } from './game/lupe.js';
 
 const $ = id => document.getElementById(id);
 const S = createSchirm({ pause: () => mode === 'menu' || mode === 'modal' });
@@ -87,7 +91,7 @@ await loadFonts();
 await loadModels(MODEL_LIST, (d, n) => progress('Steine werden herbeigeschafft …', 0.6 * d / n));
 
 let laeuft = false; // die Burg steht, ab jetzt darf gespeichert werden
-let renderer; try { renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); } catch (e) { meldeAusfall(); throw e; }
+messen.lausche(); let renderer; try { renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); } catch (e) { meldeAusfall(); throw e; }
 wacheKontext(renderer, { sichern: () => { if (!laeuft) return; if (mode !== 'menu') rememberPos(); save(); } });
 renderer.setPixelRatio(Math.min(devicePixelRatio, Q.pr)); renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = Q.shadow > 0; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; // Schatten nur neu berechnen, wenn sich etwas bewegt
@@ -95,7 +99,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.06, 700); camera.rotation.order = 'YXZ'; scene.add(camera);
-const audio = createAudio();
+const audio = createAudio({ stumm: TABLET });
 progress('Mauern werden gemörtelt …', 0.65); await breath();
 await initMaterials(renderer, Q); setupMechEnv(renderer);
 const sky = createSky(scene, renderer, Q); sky.onThunder = () => setTimeout(() => audio.play('thunder', { vol: 0.5 }), 1800);
@@ -105,7 +109,7 @@ let bright = Math.min(2.4, Math.max(0.6, parseFloat(store('cryptocastle3d-bright
 function setBright(v, st = true) { bright = v; renderer.toneMappingExposure = 1.1 * Math.pow(v, 1.25); $('bright').value = v; $('brightv').textContent = Math.round(v * 100) + ' %'; if (st) keep('cryptocastle3d-bright', v); }
 $('bright').addEventListener('input', e => setBright(parseFloat(e.target.value))); setBright(bright, false);
 $('quality').value = Q.name; $('quality').addEventListener('change', e => { keep('cryptocastle3d-quality', e.target.value); save(); location.reload(); });
-$('vol').value = audio.volume; const showVol = () => ($('volv').textContent = Math.round(audio.volume * 100) + ' %'); showVol(); $('vol').addEventListener('input', e => { audio.setVolume(parseFloat(e.target.value)); showVol(); });
+const showVol = () => { const v = audio.muted ? 0 : audio.volume; $('vol').value = v; $('volv').textContent = Math.round(v * 100) + ' %'; $('s-ton').textContent = v ? 'Ton ausschalten' : 'Ton einschalten'; }; $('s-ton').hidden = !TABLET; showVol(); $('vol').addEventListener('input', e => { audio.setVolume(parseFloat(e.target.value)); showVol(); }); $('s-ton').onclick = e => { e.currentTarget.blur(); if (audio.muted || audio.volume) audio.toggleMute(); else audio.setVolume(0.7); showVol(); };
 let sens = parseFloat(store('cryptocastle3d-sens', '1')) || 1;
 const showSens = () => ($('sensv').textContent = Math.round(sens * 100) + ' %'); $('sens').value = sens; showSens(); $('sens').addEventListener('input', e => { sens = parseFloat(e.target.value); keep('cryptocastle3d-sens', sens); showSens(); });
 let spooks = store('cryptocastle3d-spooks', '1') === '1'; $('spooks').checked = spooks; $('spooks').addEventListener('change', e => { spooks = e.target.checked; keep('cryptocastle3d-spooks', spooks ? '1' : '0'); shadows.setEnabled(spooks); }); $('spooks').closest('label').hidden = !L.l;
@@ -124,7 +128,7 @@ mm.host.fx = { burst: (...a) => fx.burst(...a) }; // Funken und Staub an den Ein
 api.sieg = mm.host.sieg = id => { sieg(id); lichtAn(false); S.entwarne(); if (mode === 'focus') S.sayStop(); }; // gewonnen: Fehlermeldung, Kolks letzter Rat und die Hilfe gelten nicht mehr
 placeMechs({ mm, E, api, B, raum: RAUM, pult: pultJs.blattpult });
 const keys = {}, R = raumJs.createRaum && raumIdx.RAUM ? raumJs.createRaum({ scene, camera, E, api, audio, fx: { burst: (...a) => fx.burst(...a) }, state, save, player: P, toast, say, tasten: keys, B,
-  sitz: { hinein: s => stationAn(s.id, s), hinaus: () => { stationAus(); ntX = 1e9; lockPointer(); }, rand: () => S.rand(), punkt: () => Z.punkt(), liest: () => mode === 'modal', darf: () => mode === 'play' && !cine.shots },
+  sitz: { hinein: s => stationAn(s.id, s), hinaus: () => { stationAus(); ntX = 1e9; lockPointer(); }, rand: () => S.rand(), punkt: () => Z.punkt(), liegt: () => Z.liegt, liest: () => mode === 'modal', darf: () => mode === 'play' && !cine.shots },
   griff: g => { if (g) Z.frei(); else if (mode === 'play') lockPointer(); }, ruck: () => { P.kick = Math.max(P.kick, 0.5); } }) : null; // Zeiger frei, solange etwas angepackt ist
 if (R) for (const [id, [make, platz]] of Object.entries(RAUM)) { try { R.add(id, make, platz); if (state.solved.includes(id)) R.setSolved(id, true); else if (B.frei.has(id) || B.weg.has(id)) R.setUnbenutzt && R.setUnbenutzt(id); } catch (e) { console.error('Raumrätsel', id, e); } }
 // Zettel, die heute nicht dazugehören, verschwinden (auch aus Truhen, die sich später öffnen)
@@ -178,14 +182,19 @@ const N = createBuch({ B, F, S, DOCS, RELATED, LEARNED, orte, wege, P, state, sa
 W = createEinweisung({ state, save, P, camera, raven, say, F, E, kennt, rand: N.rand }); if (state.solved.length || state.flags.introDone && !state.flags.einw) state.flags.tutDone = true; // wer schon spielt, braucht keine Einweisung
 const controls = new PointerLockControls(camera, document.body); controls.pointerSpeed = sens; controls.minPolarAngle = 0.12; controls.maxPolarAngle = Math.PI - 0.12;
 let mode = 'menu', testPlay = false, am = null; // mode: menu | play | focus (an einer Station) | modal · am: die offene Station { id, sitz? }
-const greift = () => !!(R && R.griffe.aktiv), locked = () => controls.isLocked || testPlay || Z.art === 'frei' || greift(), playing = () => mode === 'play' && locked() && !cine.shots;
+const greift = () => !!(R && R.griffe.aktiv), hochkant = () => I.finger && innerHeight > innerWidth /* das Bild sagt dann „Dreh dein iPad quer“ */, locked = () => controls.isLocked || testPlay || I.finger || Z.art === 'frei' || greift(), playing = () => mode === 'play' && locked() && !cine.shots && !hochkant();
 const Z = createZeiger({ dom: renderer.domElement, controls, camera, tempo: () => sens, lage: () => (mode === 'play' ? (greift() ? 'griff' : 'laufen') : am && am.sitz && mode === 'focus' ? 'station' : '') });
 function lockPointer() { mode = 'play'; $('start').hidden = true; $('hud').hidden = false; $('veil').hidden = true; if (!testPlay && !greift()) Z.fange(); }
 controls.pointerSpeed = sens; $('sens').addEventListener('input', () => (controls.pointerSpeed = sens));
 controls.addEventListener('lock', () => { $('veil').hidden = true; if (mode !== 'play' || greift()) Z.frei(); });
-Z.on('weg', e => { if (mode !== 'play' || greift()) return; if (e.art === 'verloren') showPause(); else if (e.art === 'gewollt') Z.fange(); else $('veil').hidden = false; }); // gewollt: Das Spiel hat die Maus selbst freigegeben und braucht sie schon wieder
+Z.on('weg', e => { if (mode !== 'play' || greift() || I.finger) return; if (e.art === 'verloren') showPause(); else if (e.art === 'gewollt') Z.fange(); else $('veil').hidden = false; }); // gewollt: Das Spiel hat die Maus selbst freigegeben und braucht sie schon wieder
 Z.on('art', () => { $('veil').hidden = true; document.body.classList.add('mausfrei'); say('Kolk', 'Dein Browser hält die Maus nicht fest. Halte die linke Taste und zieh, dann schaust du dich um. Ein kurzer Klick tut etwas.', 0, { vor: true }); });
 $('veil').addEventListener('click', () => lockPointer());
+// Wechsel zwischen Finger und Maus mitten im Spiel: Die Maus muss erst wieder gefangen werden, der Finger braucht sie nicht
+I.bei(finger => { Z.los(); lupe.weg(); if (finger) { $('veil').hidden = true; Z.frei(); } else if (mode === 'play' && !locked()) $('veil').hidden = false; });
+for (const id of ['modal', 'pins', 'start']) wandle($(id)); for (const n of ['gesturestart', 'gesturechange']) addEventListener(n, e => e.preventDefault(), { passive: false }); // zwei Finger vergrößern sonst die ganze Seite
+{ const w = document.documentElement, geht = w.requestFullscreen || w.webkitRequestFullscreen, voll = () => document.fullscreenElement || document.webkitFullscreenElement, b = $('s-voll'), zeig = () => { b.textContent = voll() ? 'Vollbild beenden' : 'Vollbild'; document.body.classList.toggle('voll', !!voll()); }; b.hidden = !geht || mqS(); zeig(); b.onclick = () => { b.blur(); if (voll()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const p = geht.call(w); p?.catch?.(() => { b.hidden = true; }); } }; for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, zeig); }
+function mqS() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } // vom Startbildschirm geöffnet: ist schon Vollbild
 function showPause() {
   const b = !!state.flags.begun; mode = 'menu'; $('start').hidden = false; $('play').textContent = b ? 'Weiterspielen' : 'Spiel starten'; for (const i of ['fest', 's-buch', 's-stand']) $(i).hidden = !b; $('s-einw').hidden = !!state.flags.tutDone; $('heute').hidden = imSpiel; $('s-titel').hidden = $('s-pause').hidden = !imSpiel; if (imSpiel) $('play').textContent = 'Weiter'; feld('');
   $('modus').hidden = b || !B.spiel.length; if (!$('modus').hidden) modus($('modus'), nurNeu(L.n, B.spiel), v => location.replace(wahlLink(L.w, { ...L, t: L.t || '', n: new Set(v ? B.spiel : []) })), Object.fromEntries([true, false].map(v => [v, plan(L.w, { blatt: L.bl, n: new Set(v ? B.spiel : []) }).min])));
@@ -198,7 +207,7 @@ async function heim() { if (!probe.an && !noSave && state.flags.begun) { remembe
 $('s-merici').onclick = heim;
 $('s-einw').onclick = () => { W.beenden(); los(); }; $('quest').addEventListener('click', e => { if (e.target.className === 'ueber') W.beenden(); });
 { const f = $('feld-stand'), p = document.createElement('p'), z = document.createElement('div'), knopf = (t, tu) => { const b = document.createElement('button'); b.className = 'ghost'; b.textContent = t; b.onclick = () => { b.blur(); tu(); }; z.append(b); }; z.className = 'row'; f.append(p, z);
-  p.textContent = 'Dein Spielstand liegt in deinem Merici-Konto. Du kannst an jedem Computer weiterspielen.';
+  p.textContent = sag('Dein Spielstand liegt in deinem Merici-Konto. Du kannst an jedem ⟦Computer|Gerät⟧ weiterspielen.');
   knopf('Neu beginnen', async () => { if (probe.an) { melde('Beende zuerst das Lehrkraft-Werkzeug.', true); return; } if (await frage('Soll dein Spielstand in diesem Bereich gelöscht werden? Das lässt sich nicht rückgängig machen. Was du in Merici geschafft hast, bleibt.', ['Abbrechen', 'Löschen und neu beginnen'], 0) < 1) return; if (await K.neu()) { noSave = true; location.reload(); } else melde('Das hat nicht geklappt. Merici ist gerade nicht erreichbar.', true); });
   if (K.lehrkraft) knopf('Lehrkraft-Werkzeug', lehrkraft); }
 showPause(); if (Z.art === 'frei') document.body.classList.add('mausfrei');
@@ -221,13 +230,14 @@ Z.on('taste', e => {
   if (e.code === 'KeyE') useTarget(); if (e.code === 'KeyN' || e.code === 'Tab') N.oeffne(); if (e.code === 'KeyH' || e.code === 'KeyF') hilfe(); return mit;
 });
 addEventListener('keyup', e => { keys[e.code] = false; S.taste(e.code, false); });
-Z.on('klick', () => { if (cine.shots) cine.skip(); else if (am?.sitz) { S.fehler(null); R.sitz.klick(); } else if (playing() && !greift()) { hover = currentTarget(); if (!hover && currentTarget(9)) toast('Geh näher heran, dann klick noch einmal.'); useTarget(); } });
+Z.on('klick', () => { if (cine.shots) cine.skip(); else if (am?.sitz) { S.fehler(null); R.sitz.klick(); } else if (playing() && !greift()) { hover = currentTarget(); const fern = !hover && currentTarget(9); if (fern) toast(I.finger ? `${fern.label.replace(/<[^>]+>/g, '')}: Geh näher heran.` : 'Geh näher heran, dann klick noch einmal.'); useTarget(); } });
 Z.on('zug', e => (am?.sitz ? R.sitz.zug(e) : e.phase === 'zieht' && Z.schau(e.dx, e.dy)));
 Z.on('rad', e => { if (e.ziel !== renderer.domElement && e.ziel !== document.body && e.ziel !== document.documentElement) return; if (am?.sitz) R.sitz.rad(e.dy); else if (R && playing()) R.wheel(e.dy, e.modus); });
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('blur', () => Object.keys(keys).forEach(k => (keys[k] = false)));
-addEventListener('resize', () => { if (!R || !R.sitz.offen) { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); } renderer.setSize(innerWidth, innerHeight); post.setSize(); });
-addEventListener('visibilitychange', () => { if (document.hidden) K.fertig(); });
+for (const n of ['orientationchange', 'resize']) addEventListener(n, () => { if (I.finger) { Z.los(); mm.los(); clearTimeout(drehT); drehT = setTimeout(() => dispatchEvent(new Event('groesse')), 350); } }); let drehT = 0; // Safari nennt beim Drehen erst die alten Maße
+for (const n of ['resize', 'groesse']) addEventListener(n, () => { if (!R || !R.sitz.offen) { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); } renderer.setSize(innerWidth, innerHeight); post.setSize(); });
+addEventListener('visibilitychange', () => { if (document.hidden) { mm.los(); K.fertig(); } }); addEventListener('pointerup', () => { if (imSpiel) audio.unlock(); }, true); // nach Anruf oder App-Wechsel gibt Safari den Ton erst beim nächsten Tipp wieder frei
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); // mit „Zurück“ aus dem Speicher des Browsers geholt: Diese Seite speichert nicht mehr
 addEventListener('pagehide', () => { if (!noSave && !probe.an && state.flags.begun) { rememberPos(); save(); K.schluss(); } });
 
@@ -262,7 +272,7 @@ const spaeter = id => { const t = F.schritt?.target; if (state.flags['z_' + id] 
 function openLock(id) { if (mode !== 'play') return; const l = vorher(id); if (l.length && B.locks.includes(id)) { audio.play('jam'); toast(`${id === 'treasure' ? 'An der Kiste hängt noch ein Riegel.' : 'Hier geht es noch nicht weiter.'} Es fehlt: ${l.join(', ')}.`, { dur: 5200 }); return; } const w = /^p[123]$/.test(id) && B.locks.includes(id) && KAPITEL[TOR[id]].wappen; if (w && !state.frags.includes(w)) { toast(`Dieses Portal wartet auf dein ${KAPITEL[TOR[id]].wname}-Wappen.`); return; } if (F.zustand(id) === 'wartet') { toast(`Hier geht es später weiter.${F.schritt ? ` Zuerst ist das dran: ${F.schritt.name}.` : ''}`); return; } if (!mm.usable(id)) { if (!mm.has(id) && !istFrei(id)) toast(warumZu(id), { dur: 5200 }); return; } mode = 'focus'; if (!mm.focus(id)) mode = 'play'; }
 let pinned = null;
 // An einer Station: Zeiger frei, die Auftragskarte wird zur Frageleiste oben, rechts das Zettelbrett, unten „Zurück“, die Knöpfe, Notizbuch und Hilfe
-function stationAn(id, sitz = null) { mode = 'focus'; am = { id, sitz }; Z.frei(); hover = null; Object.keys(keys).forEach(k => (keys[k] = false)); F.station(id); S.anStation(F.schrittZu(id)?.id); if (N.rand() === W.brief) N.hefte(null); $('focus').hidden = false; document.body.classList.add('focus'); document.body.classList.toggle('sitz', !!sitz); pinned = null; stationZeigen(); brett(id); setzeRand(); if (!state.flags.s_station) { state.flags.s_station = true; say('Kolk', 'Klick mit der Maus oder nimm die Tasten: <kbd>A</kbd> <kbd>D</kbd> wählen, <kbd>W</kbd> <kbd>S</kbd> verstellen, <kbd>E</kbd> bestätigt, <kbd>Q</kbd> bringt dich weg.'); } }
+function stationAn(id, sitz = null) { mode = 'focus'; am = { id, sitz }; Z.frei(); hover = null; Object.keys(keys).forEach(k => (keys[k] = false)); F.station(id); S.anStation(F.schrittZu(id)?.id); if (N.rand() === W.brief) N.hefte(null); $('focus').hidden = false; document.body.classList.add('focus'); document.body.classList.toggle('sitz', !!sitz); pinned = null; stationZeigen(); brett(id); setzeRand(); if (!state.flags.s_station) { state.flags.s_station = true; say('Kolk', '⟦Klick mit der Maus oder nimm die Tasten: <kbd>A</kbd> <kbd>D</kbd> wählen, <kbd>W</kbd> <kbd>S</kbd> verstellen, <kbd>E</kbd> bestätigt, <kbd>Q</kbd> bringt dich weg.|Tipp an, was du bewegen willst. Ist es klein, leg den Finger auf, schieb ihn hin und lass dann los. „Zurück“ bringt dich weg.⟧'); } }
 function mechFocus(id, m) { for (const d of m.zeigt || []) if (dran(d) && !state.read.includes(d)) { state.read.push(d); save(); } /* steht auf dem Apparat selbst */ stationAn(id); }
 function stationAus() { am = null; erst = null; tippblick.weg(); S.neuerSchritt(F.schritt?.id); F.station(null); S.station(null); $('focus').hidden = true; document.body.classList.remove('focus'); wandzettel([]); setzeRand(); S.entwarne(); }
 let erst = null; // vor dem Rätsel ist ein Zettel zu lesen: Das tut dann auch E
@@ -280,14 +290,15 @@ function wegZum() { verlasse(); lichtAn(true); marken.neu(); }
 let randSig = ''; function setzeRand() { const r = S.rand(), s = [r.oben, r.rechts, r.unten].join(); if (s !== randSig) { randSig = s; mm.setRand(r); } }
 function wandzettel(ids) { for (const g of abgehaengt) g.visible = true; abgehaengt.clear(); for (const id of ids) for (const g of E.docMeshes[id] || []) if (g.visible) { g.visible = false; abgehaengt.add(g); } raeumeAuf(); } // Was rechts angeheftet ist, hängt nicht noch einmal an der Wand
 function mechBlur() { ntX = 1e9; lockPointer(); }
-$('f-back').onclick = e => { e.currentTarget.blur(); verlasse(); }; $('t-hilfe').onclick = e => { e.currentTarget.blur(); hilfe(); }; $('t-buch').onclick = e => { e.currentTarget.blur(); N.oeffne(); };
+$('f-back').onclick = e => { e.currentTarget.blur(); verlasse(); }; $('t-hilfe').onclick = e => { e.currentTarget.blur(); hilfe(); }; $('t-buch').onclick = e => { e.currentTarget.blur(); N.oeffne(); }; $('t-pause').onclick = e => { e.currentTarget.blur(); if (greift()) R.lass(); if (mode === 'play') showPause(); }; $('t-tat').onclick = e => { e.currentTarget.blur(); if (cine.shots) return cine.skip(); if (playing() && !greift()) { hover = currentTarget(); useTarget(); } };
+{ const b = $('brettzu'); b.onclick = () => { b.blur(); const zu = document.body.classList.toggle('brettzu'); b.textContent = zu ? 'Zettel zeigen' : 'Zettel einklappen'; audio.play('paper'); setzeRand(); }; }
 const myTools = () => TOOLS.filter(t => offen(t.needs) && B.kap.some(k => KAPITEL[k].steps.some(s => s.done === t.needs))), werkzeug = (t, el = $('tool')) => t.open(el, t.st, { hex: B.w.cod.includes(2) && offen('tz') });
 function brett(id) { // Zettelbrett: Fundstücke und Werkzeuge zur Station, dazu der Zettel vom Rand. Was hier hängt, muss niemand erst abholen: Ein Klick auf den Reiter liest es. Ungelesenes wartet, bis die Erklärung gelesen ist, sonst gälte sie als erledigt
   if (am?.sitz?.o.brett === false && !N.rand()) { wandzettel([]); $('pinwrap').hidden = true; return setzeRand(); } // das große Rad braucht das ganze Bild. Was man selbst an den Rand geheftet hat, bleibt
   const jetzt = /^gelesen:(.+)/.exec(F.teil?.wenn)?.[1], rel = [...new Set([...(am?.sitz?.o.zettel || []), ...(RELATED[id] || [])])].filter(dran), wartet = d => d === jetzt || F.teil?.id === 'lern' && !kennt(d), own = rel.filter(d => kennt(d) || !wartet(d) && inReichweite(d)), fehlt = rel.filter(d => !own.includes(d) && !wartet(d) && haengt(d) && !F.phase?.teile.some(T => T.still && T.wenn === 'gelesen:' + d) && (!DOCS[d].lern || F.schrittZu(id)?.lern === d)), have = [...new Set([...own, N.rand()])].filter(Boolean), tools = myTools().filter(t => t.for.includes(id)), dazu = own.find(d => kennt(d) && !DOCS[d].lern) /* neben dem Werkzeug bleibt das Fundstück zu sehen */, box = $('pins'); wandzettel(have); $('pinwrap').hidden = !tools.length && !have.length && !fehlt.length; if ($('pinwrap').hidden) return setzeRand();
   if (pinned === null) pinned = own.find(d => d === F.teil?.blatt) || own.find(d => N.rand() === d && !DOCS[d].lern) || own.find(d => !DOCS[d].lern) /* der Auftrag liegt oben, die Erklärung ist einen Klick weiter */ || own.find(kennt) || have[0] || (tools[0] ? '#' + tools[0].id : ''); if (DOCS[pinned] && !state.read.includes(pinned) && !nurNachschlagen(pinned, B)) { state.read.push(pinned); save(); } const tool = tools.find(t => '#' + t.id === pinned);
   const name = d => { const t = DOCS[d].title, g = have.filter(x => DOCS[x].title === t); return g.length > 1 ? `${t} ${g.indexOf(d) + 1}` : t; }; // vier Kreidezeichnungen heißen gleich
-  box.innerHTML = `<div class="tabs">${have.map(d => `<button data-d="${d}" class="${d === pinned ? 'on' : ''}">${name(d)}</button>`).join('')}${tools.map(t => `<button data-d="#${t.id}" class="tl ${'#' + t.id === pinned ? 'on' : ''}">${t.title}</button>`).join('')}</div>` + fehlt.map(d => `<p class="miss">„${titel(d)}“ fehlt dir noch.${licht.an ? ` Ort: ${DOCS[d].wo || orte.name(...F.finde('zettel:' + d).p) || 'in der Nähe'}.` : ''}</p>`).join('') + (tool ? '<div id="tool"></div>' + (dazu ? `<img class="dazu" alt="${S.roh(DOCS[dazu].title)}" src="${E.docUrl(dazu)}">` : '') : pinned ? `<img alt="${S.roh(DOCS[pinned].title)}" src="${E.docUrl(pinned)}"><p class="klick">Ein Klick macht den Zettel groß.</p>` : '');
+  box.innerHTML = `<div class="tabs">${have.map(d => `<button data-d="${d}" class="${d === pinned ? 'on' : ''}">${name(d)}</button>`).join('')}${tools.map(t => `<button data-d="#${t.id}" class="tl ${'#' + t.id === pinned ? 'on' : ''}">${t.title}</button>`).join('')}</div>` + fehlt.map(d => `<p class="miss">„${titel(d)}“ fehlt dir noch.${licht.an ? ` Ort: ${DOCS[d].wo || orte.name(...F.finde('zettel:' + d).p) || 'in der Nähe'}.` : ''}</p>`).join('') + (tool ? '<div id="tool"></div>' + (dazu ? `<img class="dazu" alt="${S.roh(DOCS[dazu].title)}" src="${E.docUrl(dazu)}">` : '') : pinned ? `<img alt="${S.roh(DOCS[pinned].title)}" src="${E.docUrl(pinned)}"><p class="klick">⟦Ein Klick macht den Zettel groß.|Tipp auf den Zettel, dann wird er groß.⟧</p>` : '');
   if (tool) werkzeug(tool); const bild = box.querySelector(':scope > img'); if (bild) { bild.onload = setzeRand; bild.onclick = () => { audio.play('paper'); N.lies(tool ? dazu : pinned); }; }
   box.querySelectorAll('.tabs button').forEach(b => (b.onclick = () => { b.blur(); pinned = b.dataset.d; audio.play('paper'); brett(id); })); setzeRand();
 }
@@ -297,7 +308,7 @@ let modalAfter = null, festZu = false; // festZu: Fenster ohne Ausweg (zweites F
 function openModal(build, cls = '') { festZu = false; mode = 'modal'; Object.keys(keys).forEach(k => (keys[k] = false)); if (document.pointerLockElement) document.exitPointerLock(); $('start').hidden = true; const body = $('m-body'); body.innerHTML = ''; $('modal').className = cls; $('modal').hidden = false; build(body); }
 function closeModal() { $('modal').hidden = true; audio.play('paper', { rate: 0.8 }); const f = modalAfter; modalAfter = null; if (f) f(); else weiter(); } // an der Station geht es dort weiter
 const weiter = () => { if (am) { mode = 'focus'; brett(am.id); } else if (imSpiel || testPlay) lockPointer(); else showPause(); };
-$('m-close').onclick = closeModal; $('modal').addEventListener('mousedown', e => { if (e.target.id === 'modal' && !festZu || e.target.classList.contains('lesen') || $('modal').classList.contains('doc') && e.target.classList.contains('card')) closeModal(); });
+$('m-close').onclick = closeModal; for (const typ of ['mousedown', 'click']) $('modal').addEventListener(typ, e => { if (I.finger !== (typ === 'click')) return; /* am Finger erst der fertige Tipp */ if (e.target.id === 'modal' && !festZu || e.target.classList.contains('lesen') || $('modal').classList.contains('doc') && e.target.classList.contains('card')) closeModal(); });
 function showDoc(id, zurueck) { if (!DOCS[id] || !dran(id)) return; if (!state.read.includes(id) && !nurNachschlagen(id, B)) { state.read.push(id); save(); } audio.play('paper'); N.lies(id, zurueck); }
 // Karte mit Überschrift, Text und Knöpfen: openCard({ title, html, cls, knoepfe: [[Text, 'zu' | 'merici' | Funktion] …], fest }, danach). Der erste Knopf ist der wichtige
 function openCard({ title, html, cls = '', knoepfe = [], fest = false }, after) {
@@ -343,7 +354,7 @@ const licht = { an: false, rest: 0 }, TUT = { hilfe: 'Hilfe', tipps: 'Tipps anse
 const lichtAn = v => { if (!v && !licht.an) return; licht.an = v; licht.rest = 90; ghost.an(v); }, lichtUhr = dt => { if (licht.an && !am && mode === 'play' && !cine.shots && (licht.rest -= dt) <= 0) lichtAn(false); };
 const tippblick = createTippblick({ E, scene, camera, rand: () => S.rand(true), kurz: an => S.kurz(an), zurueck: () => { lichtAn(false); if (am) stationZeigen(); }, ruhig: matchMedia('(prefers-reduced-motion: reduce)').matches });
 RAD.zeig = () => { if (am) tippblick.flaeche({ ...RAD.flaeche(), zurueck: () => am && stationZeigen() }); }; // Emils Tresor: das große Rad im Hof von oben ansehen
-const wahl = createWahl(), punkt = s => (/[.!?]$/.test(s) ? s : s + '.');
+const lupe = createLupe(renderer.domElement), wahl = createWahl(), punkt = s => (/[.!?]$/.test(s) ? s : s + '.');
 function hilfe() {
   if (tippblick.an) return tippblick.zu(); const tut = hTut(), h = F.hilfe(); if (W.beiH()) { lichtAn(true); marken.neu(); return; } S.sayStop(); if (am && geloest(am.id) && !am.sitz?.o.dient?.()) { say('Kolk', 'Das hier ist schon gelöst. Mit <kbd>Q</kbd> gehst du zurück und zum nächsten Auftrag.', 0, { vor: true }); return; } if (tut === 'aus') { raven.dismiss(); lichtAn(false); return; } lichtAn(true); if (!h) { say('Kolk', 'Hier ist alles erledigt. Schau dich in Ruhe um.', 0, { vor: true }); return; }
   const id = h.schritt.done[0], sagt = (s, dur = 0) => { S.karte(F.karte()); if (am) stationZeigen(); say('Kolk', s, dur, { vor: true, fuer: hierher() }); if (!am && h.ziel && !h.schritt.einweisung) raven.hintTo(h.ziel); }; // in der Einweisung sitzt der Rabe schon da, wo er hingehört
@@ -384,14 +395,14 @@ function lehrkraft() {
 // ------------------------------------------------------------ Schleife
 const FLOOR = z => (z === 'out' && P.x < -82 && P.x > -110 && P.z > 62 ? 'sand' : Math.abs(P.x) < 2.2 && P.z > 15.6 && P.z < 19.6 ? 'wood' : Math.abs(P.x) < 2.3 && P.z >= 12 && P.z < 27.1 ? 'stone' : z === 'cave' ? (P.x < -87 && P.z > 62 ? 'sand' : 'rock') : z === 'dark' ? 'stone' : z === 'indoor' ? (P.y > 8 ? 'wood' : 'stone') : (P.x > -46 && P.x < 28 && P.z > -32 && P.z < 14 && !(P.x > 12 && P.z > -10)) ? 'stone' : 'grass');
 let zone = 'out'; P.onStep = v => audio.play('step_' + FLOOR(zone), { vol: v });
-const HAND = { out: 2.2, indoor: 2.6, cave: 3.0, dark: 3.2 }; let lampOut = 0, yawPrev = 0, dawn = nightProgress(), adapt = { n: 0, sum: 0, pr: renderer.getPixelRatio(), cool: 2 };
-const laufTasten = () => { if (Z.art !== 'frei' || greift()) return keys; const d = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0); return d ? { ...keys, ArrowLeft: false, ArrowRight: false } : keys; }; // im Zeigerbetrieb drehen Pfeil links und rechts
+const HAND = { out: 2.2, indoor: 2.6, cave: 3.0, dark: 3.2 }; let lampOut = 0, yawPrev = 0, dawn = nightProgress(), adapt = { n: 0, sum: 0, pr: renderer.getPixelRatio(), cool: 2, zaeh: 0, starr: false };
+const laufTasten = () => { if (Z.lauf && !greift()) return { lauf: Z.lauf }; if (Z.art !== 'frei' || greift()) return keys; const d = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0); return d ? { ...keys, ArrowLeft: false, ArrowRight: false } : keys; }; // im Zeigerbetrieb drehen Pfeil links und rechts
 function frame(dt, t, instant = false) {
-  const act = playing(); if (act && Z.art === 'frei' && !greift() && (keys.ArrowLeft || keys.ArrowRight)) Z.schau(((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * dt * 900 / sens, 0);
+  const act = playing(); Z.kreuz.zeige(I.finger && act); if (Z.lauf?.w > 0.5 && greift()) R.lass(); /* weglaufen lässt los */ if (act && Z.art === 'frei' && !greift() && (keys.ArrowLeft || keys.ArrowRight)) Z.schau(((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * dt * 900 / sens, 0);
   if (mode !== 'menu' && !cine.shots) state.time += dt;
   if (mode === 'play' && !cine.shots) { P.update(dt, laufTasten(), act && !(R && R.haelt)); P.eyePos(camera.position, t); } else if (cine.shots) cine.update(dt);
   zone = zoneAt(P.x, P.y, P.z); mm.update(dt, t); if (R) R.update(dt, t); tippblick.update(dt); mm.lamp.intensity *= 1 - 0.85 * tippblick.grad; // vor der Leuchtschrift ist es dunkel, sonst ist sie auf heller Wand blass
-  if (++shadowI >= 3 || instant) if (E.shadowDirty > 0 || E.anims.some(a => a.shadow)) { shadowI = 0; renderer.shadowMap.needsUpdate = true; E.shadowDirty = Math.max(0, E.shadowDirty - 2); } // höchstens jedes dritte Bild; was dazwischen gemeldet wird, bleibt stehen und wird nachgeholt
+  if ((++shadowI >= 3 && !adapt.starr) || instant) if (E.shadowDirty > 0 || E.anims.some(a => a.shadow)) { shadowI = 0; renderer.shadowMap.needsUpdate = true; E.shadowDirty = Math.max(0, E.shadowDirty - 2); } // höchstens jedes dritte Bild; was dazwischen gemeldet wird, bleibt stehen und wird nachgeholt
   E.update(dt, t); for (const g of E.ghosts || []) g.position.y = g.userData.baseY + Math.sin(t * 1.6) * 0.15;
   dawn += (nightProgress() - dawn) * Math.min(1, dt * 0.35);
   sky.update(dt, t, { camPos: camera.position, zone: cine.shots ? zoneAt(camera.position.x, camera.position.y - 1.6, camera.position.z) : zone, dawn, bright, instant }); lights.update(camera.position, dt);
@@ -404,24 +415,26 @@ function frame(dt, t, instant = false) {
   audio.update(dt, t, { camera, zone, area: areaNow, dawn, danger: shadows.nearest < 9 ? 1 - shadows.nearest / 9 : 0, fireDist: fire, player: P, mode });
   marken.update(dt, t, { geht: mode === 'play' && !cine.shots, an: licht.an, blau: ghost.level });
   if (!act || (R && R.haelt)) hover = null; else if ((frameNo++ & 1) === 0) hover = currentTarget();
-  wahl.zeige(mode !== 'focus' || tippblick.grad > 0 ? null : mm.active ? mm.rahmen() : R && R.sitz.offen ? R.sitz.rahmen() : null); const zeigt = R && R.sitz.offen ? R.sitz.zeigt : hover; post.outline(mm.active ? mm.highlight() : zeigt && zeigt.it.raum && R && R.umriss ? R.umriss(zeigt) : outlineTarget(zeigt && zeigt.obj)); post.set({ ghost: ghost.level * (am ? 0.4 : 1), hurt, dawn, focus: mode === 'focus' ? 1 : 0, danger: shadows.nearest < 5 ? 1 - shadows.nearest / 5 : 0, zone });
+  wahl.zeige(mode !== 'focus' || tippblick.grad > 0 ? null : mm.active ? mm.rahmen() : R && R.sitz.offen ? R.sitz.rahmen() : null); const zeigt = R && R.sitz.offen ? R.sitz.zeigt : hover; const leuchtet = R ? R.sitz.leuchtet : []; post.outline(leuchtet.length ? leuchtet : mm.active ? mm.highlight() : zeigt && zeigt.it.raum && R && R.umriss ? R.umriss(zeigt) : outlineTarget(zeigt && zeigt.obj)); post.set({ ghost: ghost.level * (am ? 0.4 : 1), hurt, dawn, focus: mode === 'focus' ? 1 : 0, danger: shadows.nearest < 5 ? 1 - shadows.nearest / 5 : 0, zone });
   S.tat(hover ? hover.label : ''); if (R && R.sitz.offen) renderer.domElement.style.cursor = R.sitz.hover ? (R.sitz.hover.it.zieh ? 'grab' : 'pointer') : 'default';
-  post.render(dt, t);
+  post.render(dt, t); lupe.zeige(!I.finger || mode !== 'focus' || tippblick.an ? null : mm.active ? mm.finger() : R && R.sitz.offen ? R.sitz.finger() : null);
 }
 let shadowI = 0;
 function rememberPos() { if (cine.shots) return; state.pos = { x: +P.x.toFixed(2), y: +P.y.toFixed(2), z: +P.z.toFixed(2), yaw: +camera.rotation.y.toFixed(3) }; const heim = mm.active ? mm.home.q : R && R.sitz.offen ? R.sitz.heim.q : null; if (heim) { const e = new THREE.Euler().setFromQuaternion(heim, 'YXZ'); state.pos.yaw = +e.y.toFixed(3); } }
 // Automatische Auflösung: wird es zu langsam, sinkt die Pixeldichte in Stufen (und steigt später wieder). An der Station steht das Bild still und alles muss lesbar sein: Dort gilt mindestens ein Bildpunkt je Pixel
 function dichte(p) { adapt.pr = p; renderer.setPixelRatio(p); post.composer.setPixelRatio(p); adapt.cool = 2; }
-function autoRes(raw) { if (am && adapt.pr < Math.min(1, devicePixelRatio, Q.pr)) { adapt.lauf = adapt.pr; dichte(Math.min(1, devicePixelRatio, Q.pr)); } else if (!am && adapt.lauf) { dichte(adapt.lauf); adapt.lauf = 0; } if (raw > 0.2 || document.hidden) return; adapt.n++; adapt.sum += raw; if (adapt.sum < 1.2) return; const ms = 1000 * adapt.sum / adapt.n; adapt.n = 0; adapt.sum = 0; if (adapt.cool > 0) { adapt.cool--; return; }
-  const max = Math.min(devicePixelRatio, Q.pr), min = Math.min(max, am ? 1 : 0.6); let p = adapt.pr; if (ms > 21) p = Math.max(min, p * 0.86); else if (ms < 17.4 && p < max && (adapt.good = (adapt.good || 0) + 1) > 6) { p = Math.min(max, p * 1.08); adapt.good = 0; }
+function autoRes(raw) { const steh = Math.min(devicePixelRatio, Q.station || Math.min(1, Q.pr)); if (am && !adapt.lauf && adapt.pr < steh) { adapt.lauf = adapt.pr; dichte(steh); } else if (!am && adapt.lauf) { dichte(adapt.lauf); adapt.lauf = 0; } if (raw > 0.2 || document.hidden) return; adapt.n++; adapt.sum += raw; if (adapt.sum < 1.2) return; const ms = 1000 * adapt.sum / adapt.n; adapt.n = 0; adapt.sum = 0; if (adapt.cool > 0) { adapt.cool--; return; }
+  const max = Math.min(devicePixelRatio, am && Q.station || Q.pr), min = Math.min(max, am ? 1 : Q.min || 0.6); let p = adapt.pr; if (ms > 21) p = Math.max(min, p * 0.86); else if (ms < 17.4 && p < max && (adapt.good = (adapt.good || 0) + 1) > 6) { p = Math.min(max, p * 1.08); adapt.good = 0; }
+  if (Q.name === 'tablet' && !am && ms > 40 && adapt.pr <= min + 0.01) { if (++adapt.zaeh === 4) adapt.starr = true; /* Schatten bleiben stehen */ else if (adapt.zaeh === 12) { keep('cryptocastle3d-quality', 'niedrig'); toast('Beim nächsten Start läuft das Spiel mit der Grafikstufe „Niedrig“ flüssiger.'); } } else if (ms < 34) adapt.zaeh = Math.min(adapt.zaeh, 0);
   if (Math.abs(p - adapt.pr) > 0.01) dichte(p); }
 const lauscherAb = () => (state.frags.length ? [...state.solved, ...state.frags] : state.solved); // Lauscher erscheinen nach gelösten Schlössern, nie bloß weil etwas frei ist. Wer etwas angepackt hat, wird nicht angegriffen
 const clock = new THREE.Clock(); let saveT = 0, manual = false;
-function loop() { if (kontext.weg) return; requestAnimationFrame(loop); const raw = clock.getDelta(); if (manual) return; const dt = Math.min(raw, 0.05); autoRes(raw); /* vor dem Zeichnen: Eine neue Größe leert die Leinwand, sonst blitzt ein leeres Bild auf */ frame(dt, clock.elapsedTime); saveT += dt; if (saveT > 2 && mode !== 'menu') { saveT = 0; rememberPos(); save(); } }
+function loop() { if (kontext.weg) return; requestAnimationFrame(loop); const raw = clock.getDelta(); if (manual) return; const dt = Math.min(raw, 0.05); autoRes(raw); /* vor dem Zeichnen: Eine neue Größe leert die Leinwand, sonst blitzt ein leeres Bild auf */ frame(dt, clock.elapsedTime); nachschub.takt(camera.position, dt); saveT += dt; if (saveT > 2 && mode !== 'menu') { saveT = 0; rememberPos(); save(); } }
 progress('Der Mond geht auf …', 0.95); await breath(); P.eyePos(camera.position, 0);
 if (Q.name === 'niedrig') scene.traverse(o => { const m = o.material; if (m && m.isShaderMaterial && m.toneMapped !== false && !m.fragmentShader.includes('colorspace_fragment')) { m.fragmentShader = m.fragmentShader.replace(/}\s*$/, '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'); m.needsUpdate = true; } }); // ohne Nachbearbeitung müssen eigene Shader selbst umrechnen
-E.update(0, 0); await post.warm(k => progress('Der Mond geht auf …', 0.95 + 0.05 * k)); // alle Räume einmal zeichnen, sonst ruckelt es beim ersten Betreten
-frame(0.016, 0, true); laeuft = true; if (state.flags.begun) save(); $('loading').remove(); if (R && R.hud && !R.hud.isConnected) $('zeile').append(R.hud); if (fertig() && !state.flags.ended) story.schluss(); loop();
+E.update(0, 0); const gepackt = packe(scene); await post.warm(k => progress('Der Mond geht auf …', 0.95 + 0.05 * k)); // alle Räume einmal zeichnen, sonst ruckelt es beim ersten Betreten
+const nachschub = createNachschub(scene, renderer);
+frame(0.016, 0, true); laeuft = true; if (state.flags.begun) save(); $('loading').remove(); messen.zeige({ renderer, stufe: Q.name, zone: () => strandAt(P.x, P.y, P.z) || zone }); if (R && R.hud && !R.hud.isConnected) $('zeile').append(R.hud); if (fertig() && !state.flags.ended) story.schluss(); loop();
 for (const id of nachgeholt) story.onSolve(id); // Kolks Satz dazu kommt nach dem Laden
 if (first) suggest(renderer).then(r => { keep('cryptocastle3d-quality', r.name); if (r.name !== Q.name) toast(r.text); });
 
@@ -448,7 +461,7 @@ function leuchtMass(id) {
     for (const [x, y] of [[0, 0], [-0.42, 0.4], [0.42, 0.4], [-0.42, -0.4], [0.42, -0.4], [0, -0.35]]) { const p = auf(x, y), d = p.distanceTo(camera.position); ray.set(camera.position, p.sub(camera.position).normalize()); ray.far = d - 0.05; for (const t of ray.intersectObjects(scene.children, true)) { const o = t.object, mt = Array.isArray(o.material) ? o.material[0] : o.material; if (!mt || mt.visible === false || mt.isShaderMaterial || o.isSprite || o.isPoints || !visibleChain(o)) continue; let n = o; while (n && !n.name) n = n.parent; davor.add(n?.name || o.type); break; } }
     return { stufe: i.stufe, px: +(Math.hypot(a[0] - b[0], a[1] - b[1]) * 56 / 320 * 0.62).toFixed(1), imBild: ecken.every(q => q[2] < 1 && q[0] >= 0 && q[0] <= innerWidth && q[1] >= 0 && q[1] <= innerHeight), davor: [...davor] }; }) };
 }
-const cc = { tippblick, wege, umgesetzt, geh, leucht, leuchtMass, F, S, Z, N, W, B, R, L, dran, plan: () => B.steps.map(s => ({ id: s.id, done: s.done, target: s.target, name: s.name })), player: P, camera, E, state, api, solve, scene, renderer, mm, ghost, shadows, raven, story, cine, audio, post, fx, nature, THREE, lights, sky, view,
+const cc = { gepackt, nachschub, tippblick, wege, umgesetzt, geh, leucht, leuchtMass, F, S, Z, N, W, B, R, L, dran, plan: () => B.steps.map(s => ({ id: s.id, done: s.done, target: s.target, name: s.name })), player: P, camera, E, state, api, solve, scene, renderer, mm, ghost, shadows, raven, story, cine, audio, post, fx, nature, THREE, lights, sky, view,
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, pr: renderer.getPixelRatio() }),
   goto: (x, y, z, yaw = 0, pitch = 0) => { P.x = x; P.y = y; P.z = z; P.vx = P.vz = P.vy = 0; P.resetNear(); P.settle(0, true); camera.rotation.set(pitch, yaw, 0); P.eyePos(camera.position, 0); E.update(5, testT); testT += 0.37; for (let i = 0; i < 12; i++) lights.update(camera.position, 0.4); ntX = 1e9; frameNo = 0; E.shadowDirty = 1; frame(0.016, testT, true); hover = currentTarget(); },
   target: () => currentTarget()?.label ?? null, use: () => { hover = currentTarget(); useTarget(); return mode; }, mode: () => mode, focus: id => openLock(id), blur: () => verlasse(), autoFocus: id => mm.items.get(id),

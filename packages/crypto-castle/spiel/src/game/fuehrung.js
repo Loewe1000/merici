@@ -112,7 +112,7 @@ export function createFuehrung({ B, state, save = () => {}, offen, geloest, gele
     // Alles für die Auftragskarte
     karte() {
       if (fertig) return { ort: fertig.ort, nr: fertig.nr, von: fertig.von, satz: 'Geschafft.', geschafft: true, teile: [] };
-      if (!jetzt) return { ort: 'Crypto-Castle', satz: B.alles(offen) && B.w.f ? 'Alles gelöst. Schau dich in Ruhe um.' : 'Dieser Bereich ist geschafft. In der Pause (Esc) geht es zurück zu Merici.', teile: [] };
+      if (!jetzt) return { ort: 'Crypto-Castle', satz: B.alles(offen) && B.w.f ? 'Alles gelöst. Schau dich in Ruhe um.' : 'Dieser Bereich ist geschafft. In der Pause⟦ (Esc)|⟧ geht es zurück zu Merici.', teile: [] };
       const { q } = zu(jetzt), p = q.steps.filter(s => !s.frei), T = L.phase.teile, vor = plan(jetzt)[0].id === 'weg' ? 1 : 0, ohne = x => !gelesen(x.wenn.slice(8));
       if (jetzt.einweisung) return { ort: jetzt.ort, einweisung: true, nr: L.jetzt + 1, von: T.length, haken: L.stand, satz: L.teil.text, bild: L.teil.bild, teile: [] };
       return { ort: jetzt.ort || q.title.split(' – ')[0], nr: jetzt.frei ? 0 : p.indexOf(jetzt) + 1, von: p.length, frei: !!jetzt.frei, satz: L.phase.auftrag, stufe: L.phase.id !== 'weg' && L.von - vor > 1 ? [L.nr + 1 - vor, L.von - vor] : null, tipps: F.tipps().tipps.slice(0, L.z.gesagt[liste().key] || 0),

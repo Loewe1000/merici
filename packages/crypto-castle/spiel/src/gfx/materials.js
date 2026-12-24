@@ -42,9 +42,10 @@ const VERT_MAIN = `
     sP = instanceMatrix * sP;
   #endif
   vec4 sW = modelMatrix * sP; vec3 sN = inverseTransformDirection( transformedNormal, viewMatrix ); vUp = sN.y;
-  if ( aS.x > 0.5 ) {
-    vSuv = vec3( aU.xy / ( aS.yz * 0.1 ), aS.x - 1.0 ); vTint = vec4( aC.rgb * aC.rgb, aC.a );
-    float mo = mod( aS.w, 16.0 ); vSl = vec4( aU.w, aU.w, ( aS.w - mo ) / 16.0 * 0.12, mo / 15.0 ); vW = vec4( sW.xyz, sW.y - aU.z );
+  float sKn = step( 127.5, aS.x ), sLa = aS.x - 128.0 * sKn; vec4 sU = aU * mix( 1.0, 1.0 / 256.0, sKn ); // gepackte Netze, siehe knapp.js
+  if ( sLa > 0.5 ) {
+    vSuv = vec3( sU.xy / ( aS.yz * 0.1 ), sLa - 1.0 ); vTint = vec4( aC.rgb * aC.rgb, aC.a );
+    float mo = mod( aS.w, 16.0 ); vSl = vec4( sU.w, sU.w, ( aS.w - mo ) / 16.0 * 0.12, mo / 15.0 ); vW = vec4( sW.xyz, sW.y - sU.z );
   } else {
     vec3 sc = vec3( length( modelMatrix[0].xyz ), length( modelMatrix[1].xyz ), length( modelMatrix[2].xyz ) );
     #ifdef USE_INSTANCING

@@ -35,7 +35,7 @@ export function drum({ chars = DIGITS, r = 0.16, w = 0.17, start = 0, style = 'b
     step(d) { want += d; audio && audio.play('drum'); onChange && onChange(D); },
     update(dt) { cur = damp(cur, want, 16, dt); if (Math.abs(cur - want) < 0.002) cur = want; const b = Math.round(cur); if (b !== drawn) fill(b); rot.rotation.x = (cur * 2 * Math.PI) / F; } };
   // Fläche k liegt vorne, wenn rot.x = k·30°; beim Weiterzählen dreht die Walze nach unten
-  D.part = { obj: g, label, walze: true, enabled: () => D.enabled, step: d => D.step(d), onClick: e => { if (e.key) D.step(1); else { const o = g.parent.worldToLocal(g.getWorldPosition(new THREE.Vector3())); const root = rootOf(g); const c = root.worldToLocal(g.getWorldPosition(new THREE.Vector3())); D.step(e.local && e.local.y < c.y ? -1 : 1); } },
+  D.part = { obj: g, label, walze: true, zeigt: () => D.char, enabled: () => D.enabled, step: d => D.step(d), onClick: e => { if (e.key) D.step(1); else { const o = g.parent.worldToLocal(g.getWorldPosition(new THREE.Vector3())); const root = rootOf(g); const c = root.worldToLocal(g.getWorldPosition(new THREE.Vector3())); D.step(e.local && e.local.y < c.y ? -1 : 1); } },
     onDrag: e => { acc += e.dy; while (acc > 26) { acc -= 26; D.step(1); } while (acc < -26) { acc += 26; D.step(-1); } }, onRelease: () => { acc = 0; } };
   fill(start); rot.rotation.x = (cur * 2 * Math.PI) / F; return D;
 }

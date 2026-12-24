@@ -139,6 +139,8 @@ function stuecke(g, n) {
   teile(Uint32Array.from({ length: z }, (_, t) => t)); return L;
 }
 
+// Safari kann kein WebP schreiben und liefert PNG, je Zettel bis zu 3 MB Text. Dann liegt das Bild als Datei im Speicher des Browsers statt im Dokument
+const bildUrl = c => { const u = c.toDataURL('image/webp', 0.94); if (u.startsWith('data:image/webp')) return u; const b = atob(u.slice(u.indexOf(',') + 1)), n = b.length, a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = b.charCodeAt(i); return URL.createObjectURL(new Blob([a], { type: 'image/png' })); };
 export class Engine {
   constructor(scene) {
     this.scene = scene; this.colliders = []; this.solids = []; this.interactables = []; this.anims = [];
@@ -542,7 +544,7 @@ export class Engine {
   // Pergament / Schild als lesbare Fläche
   docCanvas(id, texte = null) { const d = DOCS[id], W = d.W || 1024, H = Math.round(W * d.aspect), c = document.createElement('canvas'); c.width = W; c.height = H; const cx = c.getContext('2d'); if (texte) { const alt = cx.fillText; cx.fillText = function (s, x, y, ...r) { const m = cx.getTransform(), g = parseFloat(cx.font.match(/([\d.]+)px/)?.[1] || 0) * Math.abs(m.d); if (String(s).trim()) texte.push({ text: String(s), x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f, g }); return alt.call(cx, s, x, y, ...r); }; } d.draw(cx, W, H); finishDoc(cx, W, H, d, id); return c; }
   // Bild zum Lesen (volle Auflösung, erst bei Bedarf erzeugt)
-  docUrl(id) { const d = DOCS[id]; return (d._url ||= this.docCanvas(id).toDataURL('image/webp', 0.94)); } // WebP: ein Zehntel von PNG, sonst liegen nach einem Blick ins Notizbuch 60 MB Text im Speicher
+  docUrl(id) { const d = DOCS[id]; return (d._url ||= bildUrl(this.docCanvas(id))); } // WebP: ein Zehntel von PNG, sonst liegen nach einem Blick ins Notizbuch 60 MB Text im Speicher
   docTexture(id) { // Textur in der Welt: verkleinert und erst gemalt, wenn der Zettel zum ersten Mal zu sehen ist
     const d = DOCS[id], W = d.W || 1024, H = Math.round(W * d.aspect); return (d._tex ||= malTextur(W, H, x => { d.draw(x, W, H); finishDoc(x, W, H, d, id); }, { k: Q.schrift * Math.min(1, (d.W ? 760 : 560) / W), aniso: 8 }));
   }
