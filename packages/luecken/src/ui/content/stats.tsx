@@ -6,6 +6,8 @@ import { BOX_NAMES, boxSnap, boxStart, histFixed, histSnap, histWrong } from "..
 import { ErrorFlag, okFlag, markClass, useGap } from "./gaps";
 import { NumberField } from "./gaps";
 import { clamp, fmt, snapTo, textWidth, useWidth } from "./geometry";
+import { SvgUnitText } from "./svgUnit";
+import { hasUnitFraction } from "../../content/unitLabel";
 
 type HistNode = Extract<Content, { t: "hist" }>;
 type BoxNode = Extract<Content, { t: "boxplot" }>;
@@ -97,8 +99,8 @@ export function HistView({ node }: { node: HistNode }) {
   const yTicks = Array.from({ length: ny + 1 }, (_, j) => Number((j * node.yStep).toPrecision(12)));
   const yTickW = Math.max(...yTicks.map((v) => textWidth(fmt(v), 15)));
   const W = Math.max(280, Math.min(measured, FIG_MAX_W));
-  const L = Math.max(44, yTickW + 24), R = 22, T = 44;
-  const B = 34 + (node.xLabel ? 24 : 0);
+  const L = Math.max(44, yTickW + 24), R = 22, T = hasUnitFraction(yName) ? 58 : 44;
+  const B = 34 + (node.xLabel ? 24 : 0) + (hasUnitFraction(node.xLabel) ? 10 : 0);
   const pw = W - L - R;
   const ph = Math.round(clamp(pw * 0.6, 190, 320));
   const H = T + ph + B;
@@ -221,8 +223,8 @@ export function HistView({ node }: { node: HistNode }) {
               {showEdge[i] && <text className="coord-num" x={x} y={T + ph + 23} textAnchor="middle">{edgeLabels[i]}</text>}
             </g>
           ))}
-          <text className="coord-axis-name long" x={Math.max(4, L - 8)} y={16} textAnchor="start">{yName}</text>
-          {node.xLabel && <text className="coord-axis-name long" x={L + pw + 4} y={H - 6} textAnchor="end">{node.xLabel}</text>}
+          <SvgUnitText className="coord-axis-name long" size={15} x={Math.max(4, L - 8)} y={hasUnitFraction(yName) ? 22 : 16} textAnchor="start" text={yName} />
+          {node.xLabel && <SvgUnitText className="coord-axis-name long" size={15} x={L + pw + 4} y={H - (hasUnitFraction(node.xLabel) ? 12 : 6)} textAnchor="end" text={node.xLabel} />}
         </svg>
         {(node.gaps ?? []).map((item) => {
           const h = shown[item.cls];
@@ -282,7 +284,7 @@ export function BoxplotView({ node }: { node: BoxNode }) {
   const handleRows = editable ? 70 : 0;
   const rowTop = (i: number) => T + i * ROW;
   const axisY = T + rows.length * ROW + handleRows + (editable && rows.length === 0 ? 0 : 0) + 6;
-  const H = axisY + 34 + (axis.label ? 22 : 0);
+  const H = axisY + 34 + (axis.label ? 22 : 0) + (hasUnitFraction(axis.label) ? 10 : 0);
   const ticks: number[] = [];
   for (let v = axis.min; v <= axis.max + 1e-9; v = Number((v + axis.step).toPrecision(12))) ticks.push(v);
   const tickXs = ticks.map(X);
@@ -400,7 +402,7 @@ export function BoxplotView({ node }: { node: BoxNode }) {
               {showTick[i] && <text className="coord-num" x={x} y={axisY + 23} textAnchor="middle">{tickLabels[i]}</text>}
             </g>
           ))}
-          {axis.label && <text className="coord-axis-name long" x={L + pw + 4} y={H - 6} textAnchor="end">{axis.label}</text>}
+          {axis.label && <SvgUnitText className="coord-axis-name long" size={15} x={L + pw + 4} y={H - (hasUnitFraction(axis.label) ? 12 : 6)} textAnchor="end" text={axis.label} />}
         </svg>
         {drawing && <ErrorFlag show={view.mark === "error" && view.mode === "edit"} ok={okFlag(view)} className="corner" />}
       </div>

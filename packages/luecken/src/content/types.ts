@@ -981,6 +981,8 @@ export type SketchItem =
   | { k: "rect"; at: Pt; w: number; h: number; fill?: SketchFill; hatch?: SketchFill; color?: DrawColor; dashed?: boolean; label?: string; sideLabels?: (string | null)[] }
   /** Kreis um center mit Radius r; label in der Mitte; radius = Radiusstrecke (Winkel in Grad, Standard 0°) mit Beschriftung; dot = Mittelpunkt markieren */
   | { k: "circle"; center: Pt; r: number; fill?: SketchFill; hatch?: SketchFill; color?: DrawColor; dashed?: boolean; label?: string; radius?: { angle?: number; label?: string }; dot?: boolean }
+  /** Punktwolke: viele kleine gefüllte Punkte mit Radius r als EIN Zeichenelement (statt hunderter Kreise), höchstens 1500 */
+  | { k: "dots"; points: Pt[]; r?: number; color?: DrawColor }
   /** Kreisausschnitt (Tortenstück) von Winkel from bis to (Grad, gegen den Uhrzeigersinn); label innen */
   | { k: "sector"; center: Pt; r: number; from: number; to: number; fill?: SketchFill; hatch?: SketchFill; color?: DrawColor; dashed?: boolean; label?: string }
   /** Kreisbogen von Winkel from bis to (Grad, gegen den Uhrzeigersinn); arrow = Pfeilspitze am Ende (bei to), "start" = am Anfang (bei from, Drehung im Uhrzeigersinn); label außen in der Mitte des Bogens */
@@ -1824,7 +1826,7 @@ export type CurveGap = {
    */
   | { kind: "parabola"; answer: { a: number; d: number; e: number }; zeros?: [number, number] }
   /** bAt = x-Stelle des Anfassers B (Standard 1), z. B. 2 für 100 · 1,05ˣ */
-  | { kind: "exp"; answer: { a: number; b: number; c: number }; bAt?: number }
+  | { kind: "exp"; answer: { a: number; b: number; c: number }; bAt?: number; /** Asymptote ist immer die x-Achse (Abklingen): kein Griff, kein Hinweis; nur Anzeige, nicht im Fingerabdruck. Setzen, wenn der Auftrag sie nie verlangt. */ achsenAsymptote?: true }
   | { kind: "sin"; answer: { a: number; b: number; d: number; e: number } }
   | {
       kind: "poly"; answer: { fn: string } | { coef: number[] } | { pts: Pt[] }; handles?: number; xs?: (number | null)[]; points?: Pt[];

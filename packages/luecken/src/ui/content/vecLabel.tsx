@@ -1,9 +1,10 @@
 // Beschriftung in SVG-Figuren: Vektoren als Buchstabe mit Pfeil darüber (kleines Polygon), alles andere als gewöhnlicher Text.
 import type { SVGProps } from "react";
 import { parseVecLabel } from "./vecLabelParse";
-import { nameGlyphs, svgName } from "./mathName";
+import { nameGlyphs } from "./mathName";
+import { SvgUnitText } from "./svgUnit";
 
-interface Props extends Omit<SVGProps<SVGTextElement>, "children" | "x" | "y"> {
+interface Props extends Omit<SVGProps<SVGTextElement>, "children" | "x" | "y" | "ref"> {
   text: string;
   x: number;
   y: number;
@@ -20,7 +21,7 @@ function arrowPoly(cx: number, cy: number, w: number, size: number): string {
 
 export function SvgLabel({ text, x, y, size = 16, textAnchor = "middle", dominantBaseline = "central", className, ...rest }: Props) {
   const v = parseVecLabel(text);
-  if (!v) return <text className={className} x={x} y={y} textAnchor={textAnchor} dominantBaseline={dominantBaseline} {...rest}>{svgName(text)}</text>;
+  if (!v) return <SvgUnitText className={className} x={x} y={y} size={size} textAnchor={textAnchor} dominantBaseline={dominantBaseline} {...rest} text={text} />;
   const wBase = v.base.length * size * 0.62, wSub = v.sub ? size * 0.5 : 0, wAll = wBase + wSub;
   const left = textAnchor === "start" ? x : textAnchor === "end" ? x - wAll : x - wAll / 2;
   return (

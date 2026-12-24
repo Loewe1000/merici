@@ -1,8 +1,14 @@
-// Katalog Physik Jahrgang 12 (Qualifikationsphase), Kapitel 1 bis 3: Elektrisches Feld, Magnetisches Feld, Induktion.
+// Katalog Physik Jahrgang 12 (Qualifikationsphase), Kapitel 1 bis 3 (Elektrisches Feld, Magnetisches Feld, Induktion) hier, Kapitel 4 bis 9 in catalog-physik12-k4.ts bis -k9.ts.
 // Quelle: docs/physik/plan/KATALOG-JG12-13.md (Block-IDs, Stufen und Formate wie dort). Niveau: ein Block ohne `level` gilt für gA und eA,
 // `level: "eA"` heißt: nur erhöhtes Niveau (für gA-Kurse nicht freigegeben); Abschnitte und Kapitel vererben. Wo gA und eA verschieden tief üben,
 // steht das in der Beschreibung („gA: …, eA: …“). Blöcke ohne Generator (blocks/index.ts) bleiben „noch nicht umgesetzt“.
 import type { Book } from "./types";
+import { physik12K4 } from "./catalog-physik12-k4";
+import { physik12K5 } from "./catalog-physik12-k5";
+import { physik12K6 } from "./catalog-physik12-k6";
+import { physik12K7 } from "./catalog-physik12-k7";
+import { physik12K8 } from "./catalog-physik12-k8";
+import { physik12K9 } from "./catalog-physik12-k9";
 
 export const physik12: Book = {
   id: "physik-12",
@@ -720,7 +726,7 @@ export const physik12: Book = {
             {
               id: "ladtr-spez-ladung",
               title: "Spezifische Ladung des Elektrons",
-              description: "e : m aus Fadenstrahlrohr (gA: Prinzip beschreiben (nur eA, wie im Kerncurriculum), eA: Herleitung und Auswertung).",
+              description: "e : m aus Fadenstrahlrohr (gA: Prinzip beschreiben, eA: Herleitung und Auswertung).",
               coverage: "new",
               levels: {
                 1: "Prinzip zuordnen (Beschleunigung, Kreisbahn)",
@@ -971,5 +977,11 @@ export const physik12: Book = {
         },
       ],
     },
+    physik12K4,
+    physik12K5,
+    physik12K6,
+    physik12K7,
+    physik12K8,
+    physik12K9,
   ],
 };

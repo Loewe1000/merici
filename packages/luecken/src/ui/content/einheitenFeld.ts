@@ -78,12 +78,28 @@ export function trenneVorBruch(latex: string): string | null {
   return m ? `${m[1]}\\,${m[2]}` : null;
 }
 
+/** nur eine Maßzahl (auch mit „·10^…“), ohne Einheit und ohne Abstand dahinter */
+const NUR_ZAHL = /^-?\d+(?:(?:\{,\}|[.,])\d*)?(?:\\cdot\s*10\^(?:\{-?\d+\}|-?\d))?$/;
+export const istNurZahl = (latex: string) => NUR_ZAHL.test(latex.trim());
+
+/** Vor dem ersten Einheitenzeichen hinter der Zahl ein schmales Leerzeichen setzen, damit im Feld „30 C“ steht und nicht „30C“ */
+export function abstandVorEinheit(mf: MathfieldElement) {
+  if (istNurZahl(mf.getValue(0, mf.position, "latex"))) mf.insert("\\,", { format: "latex" });
+}
+
 /** Bruch einfügen (Taste „/“ und Hardware-Tastatur): Die Einheit vor dem Cursor kommt in den Zähler, die Zahl bleibt davor. „18km“ wird dafür
-    erst zu „18 km“ getrennt, so ergibt „18km/h“ direkt 18 km/h mit Bruch, wie in den Mathe-Feldern. */
+    erst zu „18 km“ getrennt, so ergibt „18km/h“ direkt 18 km/h mit Bruch, wie in den Mathe-Feldern.
+    Steht davor nur die Zahl, kommt ein leerer Bruch HINTER sie (die Zahl wandert nie in den Zähler). */
 export function bruchEinfuegen(mf: MathfieldElement) {
   if (mf.position === mf.lastOffset) {
     const getrennt = trenneVorBruch(mf.getValue("latex"));
     if (getrennt) { mf.value = getrennt; mf.position = mf.lastOffset; }
+  }
+  const davor = mf.getValue(0, mf.position, "latex").replace(/\\,\s*$/, "");
+  if (istNurZahl(davor)) {
+    abstandVorEinheit(mf);
+    mf.executeCommand(["insert", "\\frac{#?}{#?}", { format: "latex", selectionMode: "placeholder" }]);
+    return;
   }
   mf.executeCommand(["insert", "\\frac{#@}{#?}", { format: "latex", selectionMode: "placeholder" }]);
 }

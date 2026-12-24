@@ -4,7 +4,7 @@
 // dort steht der Block unten angedockt (siehe useFloatingPad).
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, GripHorizontal, Keyboard } from "lucide-react";
+import { ChevronDown, GripHorizontal } from "lucide-react";
 import { useMediaQuery } from "./autoFit";
 
 /** Schweben lohnt erst ab Tablet-Größe (in beiden Richtungen); darunter fällt die Wahl auf den unten angedockten Block zurück. */
@@ -14,19 +14,17 @@ export const useFloatingPad = () => useMediaQuery(FLOAT_QUERY);
 const GAP = 10;
 const EDGE = 8;
 
-let openMemory = true;
-
-export function FloatingPad({ anchor, anchorKey, settings, children }: {
+export function FloatingPad({ anchor, anchorKey, settings, onHide, children }: {
   /** die aktive Lücke (DOM-Element); null, solange sie nicht da ist */
   anchor: () => Element | null;
   /** ändert sich mit der aktiven Lücke: Verschiebung zurücksetzen */
   anchorKey: string | number;
   /** kleiner Knopf „Tastenfeld ändern“ in der Kopfzeile der Karte */
   settings?: ReactNode;
+  /** Pfeil in der Kopfzeile: ganz ausblenden, unten bleiben „Tastenfeld“ und „Prüfen“ */
+  onHide: () => void;
   children: ReactNode;
 }) {
-  const [open, setOpenState] = useState(openMemory);
-  const setOpen = (value: boolean) => { openMemory = value; setOpenState(value); };
   const [drag, setDrag] = useState({ x: 0, y: 0 });
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -99,18 +97,14 @@ export function FloatingPad({ anchor, anchorKey, settings, children }: {
 
   const style = pos ? { left: pos.left, top: pos.top } : { left: EDGE, top: -9999 };
   return createPortal(
-    open ? (
-      <div ref={cardRef} className="pad-float" style={{ ...style, width: "min(440px, calc(100vw - 16px))" }} role="group" aria-label="Tastenfeld am Feld">
-        <div className="pad-float-bar">
-          <span className="pad-float-grip" onPointerDown={down} onPointerMove={move} onPointerUp={() => { start.current = null; }} onPointerCancel={() => { start.current = null; }} aria-label="Tastenfeld verschieben" role="img"><GripHorizontal size={22} aria-hidden="true" /></span>
-          {settings}
-          <button type="button" className="pad-float-mini" onClick={() => setOpen(false)} aria-label="Tastenfeld einklappen" data-keep-enter><ChevronDown size={22} aria-hidden="true" /></button>
-        </div>
-        {children}
+    <div ref={cardRef} className="pad-float" style={{ ...style, width: "min(440px, calc(100vw - 16px))" }} role="group" aria-label="Tastenfeld am Feld">
+      <div className="pad-float-bar">
+        <span className="pad-float-grip" onPointerDown={down} onPointerMove={move} onPointerUp={() => { start.current = null; }} onPointerCancel={() => { start.current = null; }} aria-label="Tastenfeld verschieben" role="img"><GripHorizontal size={22} aria-hidden="true" /></span>
+        {settings}
+        <button type="button" className="pad-float-mini" onClick={onHide} aria-label="Tastenfeld ausblenden" data-keep-enter><ChevronDown size={22} aria-hidden="true" /></button>
       </div>
-    ) : (
-      <button ref={cardRef as never} type="button" className="pad-float-pill" style={style} onClick={() => setOpen(true)} data-keep-enter><Keyboard size={18} aria-hidden="true" /> Tastenfeld</button>
-    ),
+      {children}
+    </div>,
     document.body,
   );
 }

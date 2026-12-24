@@ -295,7 +295,7 @@ export interface FreitextGap {
  * (packages/luecken/src/content/si.ts): 72 km/h und 20 m/s sind gleich, eine Energie statt einer Leistung gibt eine eigene Rückmeldung.
  * answer + unit = Lösung (unit z. B. "m/s", "kWh", "J/(kg·K)"); unitMode "exact" verlangt genau diese Einheit (Aufgabe „in kWh“),
  * sonst zählt jede Einheit derselben Größe. relTolerance = erlaubte relative Abweichung (Standard 0,01 = 1 %).
- * units = Einheitenleiste zum Antippen (passende und typische falsche Einheiten); ohne units wird nur getippt.
+ * units = passende und typische falsche Einheiten: bis Jahrgang 8 zur Auswahl, darüber wird geschrieben (ui/einheitenEingabe.ts); ohne units immer schreiben.
  * label = Text vor dem Feld (z. B. "v =", "E ="); symbol nur für Bildschirmleser.
  */
 export interface GroesseGap {

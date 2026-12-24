@@ -3,6 +3,7 @@
 // Koordinaten der Elemente: Skizzen-Einheiten, y nach oben; Bildschirm-Koordinaten (px) haben y nach unten.
 import type { Pt, SketchContent, SketchItem } from "../../content/types";
 import { curvePoints, itemExtent, sketchProblems, vesselOutline } from "../../content/sketch";
+import { hasUnitFraction, unitLabelWidth } from "../../content/unitLabel";
 import { ICONS } from "./sketchIcons";
 
 type Item<K extends SketchItem["k"]> = Extract<SketchItem, { k: K }>;
@@ -20,7 +21,9 @@ const PAD = 20;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const finite = (p: readonly number[]) => p.every(Number.isFinite);
-export const sketchTextWidth = (text: string) => text.length * SK_FONT * 0.6;
+export const sketchTextWidth = (text: string) => (hasUnitFraction(text) ? unitLabelWidth(text, SK_FONT) : text.length * SK_FONT * 0.6);
+/** Höhe einer Beschriftung: ein Einheitenbruch braucht fast zwei Zeilen (Zähler, Strich, Nenner) */
+export const sketchTextHeight = (text: string) => (hasUnitFraction(text) ? SK_FONT * 1.9 : SK_FONT);
 
 type Seg = [[number, number], [number, number]];
 type Anchor = "start" | "middle" | "end";
@@ -264,7 +267,7 @@ function pendingLabels(node: SketchContent, f: SketchFrame): Pending[] {
   /** Orte neben einer Strecke a–b (px): Mitte und ±, beide Seiten, zwei Abstände; n = bevorzugte Seite */
   const beside = (a: [number, number], b: [number, number], n: [number, number], text: string, off = 13): Cand[] => {
     const dx = b[0] - a[0], dy = b[1] - a[1];
-    const wide = off + sketchTextWidth(text) * Math.abs(n[0]) * 0.5;
+    const wide = off + sketchTextWidth(text) * Math.abs(n[0]) * 0.5 + ((sketchTextHeight(text) - SK_FONT) / 2) * Math.abs(n[1]);
     const at = (t: number, side: number, o: number): Cand => [a[0] + dx * t + n[0] * o * side, a[1] + dy * t + n[1] * o * side + (n[1] * side > 0.3 ? 2 : 0), "middle"];
     const ts = [0.5, 0.35, 0.65, 0.25, 0.75];
     return [...ts.map((t) => at(t, 1, wide)), ...ts.map((t) => at(t, -1, wide)), ...ts.map((t) => at(t, 1, wide + 12)), ...ts.map((t) => at(t, -1, wide + 12))];
@@ -479,7 +482,7 @@ export function insidePoly(p: [number, number], poly: readonly [number, number][
 export interface LabelRect { text: string; cls: string; x0: number; x1: number; y0: number; y1: number }
 export function labelRects(labels: readonly SketchLabel[]): LabelRect[] {
   return labels.filter((label) => label.text.trim()).map((label) => {
-    const w = sketchTextWidth(label.text), h = SK_FONT;
+    const w = sketchTextWidth(label.text), h = sketchTextHeight(label.text);
     const left = label.anchor === "start" ? label.x : label.anchor === "end" ? label.x - w : label.x - w / 2;
     return { text: label.text, cls: label.cls, x0: left, x1: left + w, y0: label.y - h / 2, y1: label.y + h / 2 };
   });

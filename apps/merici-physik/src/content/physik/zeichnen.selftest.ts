@@ -53,8 +53,8 @@ function pfeileTest(fail: Fail) {
   const a = (25 * Math.PI) / 180;
   const rechts = v([5, 3, 5 + 4 * Math.sin(a), 3 - 4 * Math.cos(a)]) as { message?: string };
   const links = v([5, 3, 5 - 4 * Math.sin(a), 3 - 4 * Math.cos(a)]) as { message?: string };
-  // Zeigt der Pfeil nach unten-rechts, liegt das Ziel (unten) im Uhrzeigersinn davon entfernt: mit dem Uhrzeigersinn drehen
-  if (!/mit den Uhrzeigersinn/.test(rechts.message ?? "") || /gegen den Uhrzeigersinn/.test(rechts.message ?? "")) fail(w, `Drehsinn rechts: „${rechts.message}“`);
+  // Zeigt der Pfeil nach unten-rechts, liegt das Ziel (unten) im Uhrzeigersinn davon entfernt: im Uhrzeigersinn drehen
+  if (!/im Uhrzeigersinn/.test(rechts.message ?? "") || /gegen den Uhrzeigersinn/.test(rechts.message ?? "")) fail(w, `Drehsinn rechts: „${rechts.message}“`);
   if (!/gegen den Uhrzeigersinn/.test(links.message ?? "")) fail(w, `Drehsinn links: „${links.message}“`);
   // Meldung nennt den Pfeil als Vektor und den Maßstab bei der Länge
   const kurz = v([5, 3, 5, 1]) as { message?: string };
@@ -71,6 +71,13 @@ function pfeileTest(fail: Fail) {
   if (z([5, 3, 5, -1], [5, 3, 5, -1]) !== "error:pfeil.gegen") fail(w, "zweiter Pfeil verkehrt wird nicht gemeldet");
   // Länge kreis (Zeiger drehen) wird nicht geprüft
   if (!vergleichePfeil([0, 0, 0, 1], { name: "Z", von: [0, 0], dx: 0, dy: 3, fest: true, kreis: true }, TOL_KRAFT).ok) fail(w, "kreis: Länge darf nicht geprüft werden");
+  // ausdrücklich enge Längentoleranz gilt auch unter einem halben Kästchen
+  const eng = { ...TOL_KRAFT, tolLaenge: 0.05 };
+  const vier: PfeilZiel = { name: "F", von: [0, 0], dx: 4, dy: 0, fest: true };
+  if (!vergleichePfeil([0, 0, 4, 0], vier, eng).ok || vergleichePfeil([0, 0, 4.5, 0], vier, eng).ok || vergleichePfeil([0, 0, 3.5, 0], vier, eng).ok) fail(w, "enge Längentoleranz wirkt nicht");
+  // Lösung zwischen den Rasterpunkten: der sauber gesetzte Pfeil zählt trotzdem
+  const schraeg: PfeilZiel = { name: "Z", von: [0, 0], dx: 2.3, dy: 1.3, fest: true };
+  if (!vergleichePfeil([0, 0, 2.5, 1.5], schraeg, eng).ok) fail(w, "gerasterter Pfeil fällt bei enger Toleranz durch");
   if (!near(winkelAbstand(350, 10), 20) || !near(winkelAbstand(0, 180), 180)) fail(w, "winkelAbstand falsch");
 }
 
@@ -146,6 +153,10 @@ function zeigerTest(fail: Fail) {
   const tab: [number, string][] = [[120, "ok"], [128, "ok"], [135, "error:pfeil.richtung"], [105, "error:pfeil.richtung"], [300, "error:pfeil.gegen"], [30, "error:pfeil.senkrecht"]];
   for (const [g, want] of tab) { const got = code(run(g)); if (got !== want) fail(w, `Phase ${g}°: ${got}, erwartet ${want}`); }
   if (!/Phase/.test(run(135).message ?? "")) fail(w, "Zeiger-Rückmeldung spricht nicht von Phase");
+  if (/senkrecht/.test(run(30).message ?? "")) fail(w, "Zeiger-Rückmeldung verrät die Lage zur Lösung");
+  const frei: ZeigerGap = { gap: "zeiger", ziele: [{ name: "Z_1", von: [0, 0], dx: 3, dy: 0 }] };
+  const daneben = checkZeigerGap(frei, { kind: "zeiger", pfeile: [[2, 2, 5, 2]] }) as { message?: string };
+  if (!daneben.message || /Kraft|Körper/.test(daneben.message)) fail(w, `Anfang eines Zeigers: „${daneben.message}“`);
   // Länge wird beim Drehen nicht verlangt
   if (!checkZeigerGap(gap, { kind: "zeiger", pfeile: [[0, 0, vek[0] / 3, vek[1] / 3]] }).status.startsWith("ok")) fail(w, "Länge darf beim Drehen nicht geprüft werden");
   // resultierender Zeiger, Länge geprüft

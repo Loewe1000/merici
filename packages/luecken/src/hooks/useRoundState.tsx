@@ -1,4 +1,5 @@
 // Zustand, Refs und Ableitungen einer Runde (Grundlage der übrigen Runden-Hooks).
+import { tastenfeld, useTastenfeldZu } from "../logic/tastenfeldWahl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ClipboardPaste } from "lucide-react";
 import { useWorkshopHold, useWorkshopVersion } from "../ui/workshopStore";
@@ -92,7 +93,9 @@ export function useRoundState({ source, autoHint = false, examples = false, embe
   const praiseRef = embed.host.praise;
   /** Handy: Ziffernfeld nach einem Fehler eingeklappt, damit die Karte ganz sichtbar ist */
   const narrow = useMediaQuery("(max-width: 599px)");
-  const padHidden = !!run.padFolded;
+  /** echte Tastatur: Tastenfelder bleiben zu, bis „Tastenfeld“ sie zurückholt */
+  const tastenZu = useTastenfeldZu();
+  const padHidden = !!run.padFolded || tastenZu;
   const setPadHidden = (value: boolean) => { if (value !== !!run.padFolded) updateRun((item) => ({ ...item, padFolded: value })); };
   /** Zeitpunkt des Einklappens: das Ins-Bild-Holen des Felds (Fokus) klappt nicht gleich wieder auf */
   const foldAt = useRef(0);
@@ -109,6 +112,10 @@ export function useRoundState({ source, autoHint = false, examples = false, embe
     if (focused instanceof HTMLElement && playerRef.current?.contains(focused) && focused !== document.body) focused.blur();
   };
   const unfold = () => { if (Date.now() - foldAt.current > 500) setPadHidden(false); };
+  /** Knopf „Tastenfeld“ */
+  const openPad = () => { tastenfeld.oeffnen(); setDim(false); setPadHidden(false); };
+  /** selbst ausblenden (Knopf, Esc); mit echter Tastatur bleibt der Cursor im Feld sichtbar */
+  const hidePad = () => { tastenfeld.schliessen(); if (!tastenfeld.lies().echt) closePad(); };
   /** Protokoll der laufenden Aufgabe (je Schritt); Ref statt State, damit nichts doppelt gezählt wird */
   const logRef = useRef<{ key: string; steps: StepLog[]; example?: ExampleLog }>(resumed?.log ?? { key: "", steps: [] });
   const taskKey = current.index + ":" + task.key;
@@ -269,5 +276,5 @@ export function useRoundState({ source, autoHint = false, examples = false, embe
   const chainsDone = padGaps.every((index) => { const gap = gaps[index] as Content, input = run.inputs[index]; return gap.t === "eqchain" && input?.kind === "eqchain" && chainFinished(gap, input); });
   const hasPad = padGaps.length > 0 && !chainsDone;
   const showPad = editing && hasPad && !askOp;
-  return { embed, source, autoHint, examples, resumed, current, setCurrent, task, stepIdx, setStepIdx, runs, setRuns, step, run, gaps, stepIsBroken, gapIndex, plan, rowTrims, hiddenGaps, padGaps, active, setActive, hintLevel, setHintLevel, barSel, setBarSel, recordedRef, stepRefs, wayRef, whyRef, cardRef, revealCard, revealWay, switchAt, switchTime, revealActive, mainRef, primaryRef, praiseRef, narrow, padHidden, setPadHidden, foldAt, dim, setDim, playerRef, closePad, unfold, logRef, taskKey, exampleOpen, setExampleOpen, exampleTick, setExampleTick, exampleStore, resumeNoteKey, stepLog, noteExample, editing, requestQuit, variants, methodPrefs, methodAsk, methodOps, blankInputs, taskFresh, askOp, conditionInputs, nextShown, isLastStep, checkedAny, canExample, closeExample, isLastTask, activeField, activeGap, activeWork, activeTerm, activeInterval, activeChain, chainInput, caretStep, caretState, setCaretState, fieldText, activeSub, activeText, clampSel, activeSel, setCaret, writeField, moveCaret, updateRun, updateRunAt, setInput, pasteRef, pasteEnabledRef, pasteHere, canPaste, pasteKey, chainsDone, hasPad, showPad } as const;
+  return { embed, source, autoHint, examples, resumed, current, setCurrent, task, stepIdx, setStepIdx, runs, setRuns, step, run, gaps, stepIsBroken, gapIndex, plan, rowTrims, hiddenGaps, padGaps, active, setActive, hintLevel, setHintLevel, barSel, setBarSel, recordedRef, stepRefs, wayRef, whyRef, cardRef, revealCard, revealWay, switchAt, switchTime, revealActive, mainRef, primaryRef, praiseRef, narrow, padHidden, tastenZu, setPadHidden, openPad, hidePad, foldAt, dim, setDim, playerRef, closePad, unfold, logRef, taskKey, exampleOpen, setExampleOpen, exampleTick, setExampleTick, exampleStore, resumeNoteKey, stepLog, noteExample, editing, requestQuit, variants, methodPrefs, methodAsk, methodOps, blankInputs, taskFresh, askOp, conditionInputs, nextShown, isLastStep, checkedAny, canExample, closeExample, isLastTask, activeField, activeGap, activeWork, activeTerm, activeInterval, activeChain, chainInput, caretStep, caretState, setCaretState, fieldText, activeSub, activeText, clampSel, activeSel, setCaret, writeField, moveCaret, updateRun, updateRunAt, setInput, pasteRef, pasteEnabledRef, pasteHere, canPaste, pasteKey, chainsDone, hasPad, showPad } as const;
 }

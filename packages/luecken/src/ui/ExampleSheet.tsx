@@ -15,6 +15,7 @@ import type { ExampleLog } from "../shared/logs";
 import { Dialog } from "@schule/kern/src/ui/common";
 import { ContentView } from "./content/ContentView";
 import { GapProvider } from "./content/gaps";
+import { AufgabeBlockContext } from "./content/aufgabeKontext";
 import { RichText } from "./content/richText";
 import { WorkedWay } from "./worked";
 import { useMethodPrefs } from "./methodPrefs";
@@ -197,6 +198,7 @@ export function ExampleSheet({ blockId, level, own, avoid = [], store, onClose }
 
   const multi = steps.length > 1;
   return (
+    <AufgabeBlockContext.Provider value={blockId}>
     <Dialog
       title="So geht’s: ein Beispiel"
       subtitle={<span role="status" aria-live="polite">{atEnd ? (total === 1 ? "Alles gezeigt" : `Alle ${total} Zeilen gezeigt`) : `Zeile ${k} von ${total}`}{count > 1 ? " · zweites Beispiel" : ""}</span>}
@@ -236,6 +238,7 @@ export function ExampleSheet({ blockId, level, own, avoid = [], store, onClose }
         })}
       </div>
     </Dialog>
+    </AufgabeBlockContext.Provider>
   );
 }
 

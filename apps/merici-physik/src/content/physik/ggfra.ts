@@ -497,7 +497,7 @@ export function ggfra(spec: GgfraSpec, rng: Rng): GgfraAufgabe {
       return quadrat ? `Quadriere zuerst ${symbolMath(quadrat)}, dann rechne aus.` : "Quadriere zuerst den Wert mit der Hochzahl, dann rechne aus.";
     }
     if (um.length) return "Setze die umgerechneten Werte ein und rechne aus.";
-    return "Rechne den Term aus und nimm die Einheit aus der Leiste.";
+    return "Rechne den Term aus und gib die Einheit mit an.";
   })();
 
   if (!zusammen) {

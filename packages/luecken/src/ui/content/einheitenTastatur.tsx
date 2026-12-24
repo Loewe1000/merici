@@ -6,8 +6,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { MathfieldElement } from "mathlive";
-import { bruchEinfuegen, fuegeGroesseEin } from "./einheitenFeld";
-import { BELEGUNG, type Aktion, type Belegung, type Ebene, type Taste } from "./einheitenBelegung";
+import { abstandVorEinheit, bruchEinfuegen, fuegeGroesseEin } from "./einheitenFeld";
+import { BELEGUNG, BELEGUNG_SCHMAL, type Aktion, type Belegung, type Ebene, type Taste } from "./einheitenBelegung";
 import "./einheitenTastatur.css";
 
 const LANG_MS = 400;
@@ -29,6 +29,9 @@ interface Props {
 }
 
 type Umschalt = "aus" | "einmal" | "fest";
+
+/** letzter Fingertipp auf IRGENDEINE Taste: wechselt eine Taste die Ebene, trifft der nachfolgende Klick schon eine andere Taste */
+let letzterZeiger = 0;
 
 export function EinheitenTastatur({ field, anchor, onChange, onEnter, onClose, belegung = BELEGUNG }: Props) {
   const [griechisch, setGriechisch] = useState(false);
@@ -141,15 +144,19 @@ export function EinheitenTastatur({ field, anchor, onChange, onEnter, onClose, b
         break;
       case "text":
         if (!/^[0-9-]$/.test(aktion.text)) verlasseHoch(mf);
+        if (!/^[0-9-]$/.test(aktion.text)) abstandVorEinheit(mf);
         mf.executeCommand(["typedText", aktion.text]);
         break;
       case "latex":
         if (aktion.latex !== "{,}") verlasseHoch(mf);
+        if (/^\\(mu|Omega|degree|%)/.test(aktion.latex)) abstandVorEinheit(mf);
         mf.insert(aktion.latex, aktion.platz ? { format: "latex", selectionMode: "placeholder" } : { format: "latex" });
         break;
     }
     // Umschalt einmal = ein Großbuchstabe
     if (umschalt === "einmal") setUmschalt("aus");
+    // Handy: nach einem Zeichen der zweiten Seite („µ“) geht es mit den Buchstaben weiter
+    if (griechisch && belegung === BELEGUNG_SCHMAL && (aktion.a === "text" || aktion.a === "latex")) setGriechisch(false);
     latest.current.onChange();
     requestAnimationFrame(() => sichtbarRef.current());
   };
@@ -195,7 +202,6 @@ function Knopf({ taste, umschalt, onTun, onLang }: { taste: Taste; umschalt?: Um
   const timer = useRef(0);
   const gedrueckt = useRef(false);
   const langGeoeffnet = useRef(false);
-  const letzterZeiger = useRef(0);
   const ruhe = () => window.clearTimeout(timer.current);
   useEffect(() => ruhe, []);
 
@@ -215,13 +221,13 @@ function Knopf({ taste, umschalt, onTun, onLang }: { taste: Taste; umschalt?: Um
     ruhe();
     if (event.button !== 0 || !gedrueckt.current) return;
     gedrueckt.current = false;
-    letzterZeiger.current = Date.now();
+    letzterZeiger = Date.now();
     if (langGeoeffnet.current) { langGeoeffnet.current = false; return; }
     onTun(taste.tun);
   };
   const ab = () => { ruhe(); gedrueckt.current = false; };
   // Tastatur und Vorlesen lösen nur click aus; nach einem Fingertipp (pointerup) nicht doppelt
-  const klick = () => { if (Date.now() - letzterZeiger.current > 700) onTun(taste.tun); };
+  const klick = () => { if (Date.now() - letzterZeiger > 700) onTun(taste.tun); };
 
   const aktiv = umschalt === "einmal" || umschalt === "fest";
   const label = taste.tun.a === "umschalt" && umschalt === "fest" ? "⇪" : taste.label;
@@ -239,7 +245,8 @@ function Knopf({ taste, umschalt, onTun, onLang }: { taste: Taste; umschalt?: Um
       onPointerLeave={ab}
       onClick={klick}
     >
-      {label}
+      {/* Bruch als Bruch, nie als Schrägstrich */}
+      {taste.tun.a === "bruch" ? <span className="ek-bruch" aria-hidden="true"><i /><i /></span> : label}
     </button>
   );
 }

@@ -7,6 +7,11 @@ import { ABBR, LABEL_BEFORE, ROMAN, UNIT_LETTERS } from "./nameRegeln";
 
 export interface LabelPart { text: string; name: boolean }
 
+/** Einheitenzeichen, die sonst auch Namen sind: aufrecht nur in „Größe in Einheit“ */
+const SI_LETTERS = new Set(["J", "N", "W", "V", "A"]);
+/** davor steht eine Größe: Formelzeichen („E in “, „U₁ in “) oder ihr Name („Zugkraft in “). „Steigung in A“ bleibt ein Punkt. */
+const QUANTITY_IN = /(?:(?:^|[\s(])Δ?[A-Za-zα-ωϕϑ][′'″]*[₀-₉]*|[Kk]raft|[Ee]nergie|[Ss]pannung|[Ss]tärke|[Ll]eistung|[Aa]rbeit|[Ww]ärme|[Ss]trom|Last)\s+in\s+$/u;
+
 /** Buchstabengruppe mit Strichen und Indizes: „A′B′C′“, „P₁“, „x₀“, „f′“, „Hafen“ */
 const TOKEN = /(?:[A-Za-zÄÖÜäöüßα-ωϕϑ][′'″]*[₀-₉]*)+/gu;
 
@@ -14,6 +19,7 @@ function isName(tok: string, before: string, after: string): boolean {
   const letters = tok.replace(/[′'″₀-₉]/g, "");
   if (/[ÄÖÜäöüß]/.test(letters)) return false;
   if (/^[A-Za-z]$/.test(letters) || /^[α-ωϕϑ]$/u.test(letters)) {
+    if (SI_LETTERS.has(letters) && tok === letters && QUANTITY_IN.test(before) && /^(?:$|[\s)\],;/·²³⁻])/.test(after)) return false; // „E in J“, „F in N“
     if (/[\d][\s  ]*$/.test(before) && UNIT_LETTERS.has(letters) && /[\s  ]$/.test(before)) return false; // „5 m“
     if (UNIT_LETTERS.has(letters) && /(?:^|[^\p{L}])(?:in|Einheit|pro|je)\s+$|(?:mm|cm|dm|km|m|kg|g|ml|l|t|€|ct)\/$/u.test(before)) return false; // „t in s“, „km/h“
     if (/^[CF]$/.test(letters) && /°$/.test(before)) return false; // „0 °C“

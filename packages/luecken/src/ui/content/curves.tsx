@@ -24,6 +24,8 @@ export interface CurveGeometry {
 }
 
 const HIT_PX = 30;
+/** Exponentialkurve mit verschiebbarer Asymptote (beim Abklingen liegt sie fest auf der x-Achse) */
+const mitAsymptote = (gap: CurveGap) => gap.kind === "exp" && !gap.achsenAsymptote;
 /** wie viele Anfasser eine Kurve hat (ohne die Asymptote) */
 const capacityOf = (g: CurveGap) => (isPolyGap(g) ? polyHandleCount(g) : isOriginLine(g) ? 1 : 2);
 const namesOf = (g: CurveGap): string[] => (isPolyGap(g) ? polyNames(g) : isOriginLine(g) ? [CURVE_HANDLES.line[0]] : CURVE_HANDLES[g.kind]);
@@ -113,9 +115,9 @@ export function useCurves(draw: readonly CurveGap[], geo: CurveGeometry) {
       const input = current.input;
       const dist = (p: Pt) => { const q = geo.toPx(p); return Math.hypot(q[0] - xy[0], q[1] - xy[1]); };
       const near = input.points.map((p, i) => ({ i, d: dist(p) })).filter((item) => item.d < HIT_PX).sort((a, b) => a.d - b.d)[0];
-      const asymptoteNear = gap.kind === "exp" && input.points.length === 2 && Math.abs(geo.toPx([0, input.level ?? 0])[1] - xy[1]) < 22;
+      const asymptoteNear = mitAsymptote(gap) && input.points.length === 2 && Math.abs(geo.toPx([0, input.level ?? 0])[1] - xy[1]) < 22;
       // Anfasser getroffen → ziehen; sonst der gewählte (bzw. der nächste noch offene) Anfasser springt dorthin
-      const h = near ? near.i : asymptoteNear || (gap.kind === "exp" && handle === 2) ? 2 : Math.min(handle, input.points.length, capacityOf(gap) - 1);
+      const h = near ? near.i : asymptoteNear || (mitAsymptote(gap) && handle === 2) ? 2 : Math.min(handle, input.points.length, capacityOf(gap) - 1);
       setHandle(h);
       drag.current = h;
       try { event.currentTarget.setPointerCapture?.(event.pointerId); } catch { /* ohne Capture weiter */ }
@@ -213,7 +215,7 @@ export function CurvesLayer({ draw, state, geo, clipId }: { draw: readonly Curve
         const ly = geo.toPx([0, level])[1];
         return (
           <g key={index} className={"cv-curve-group" + stateOf(view) + (active ? " active" : "")}>
-            {g.kind === "exp" && (view.editable || (own && !showSolution)) && (
+            {mitAsymptote(g) && (view.editable || (own && !showSolution)) && (
               <g className={"cv-asymptote" + (active && handle === 2 ? " selected" : "")}>
                 <line x1={left} x2={right} y1={ly} y2={ly} />
                 {view.editable && (
@@ -271,7 +273,7 @@ export function CurveChips({ draw, state }: { draw: readonly CurveGap[]; state: 
   if (!g || !view) return null;
   const input = inputOf(selected);
   const capacity = capacityOf(g);
-  const names = [...namesOf(g), ...(g.kind === "exp" ? ["Asymptote"] : [])];
+  const names = [...namesOf(g), ...(mitAsymptote(g) ? ["Asymptote"] : [])];
   return (
     <div className="coord-chips cv-chips">
       {draw.length > 1 && (
@@ -314,7 +316,7 @@ export function CurveNote({ draw, state }: { draw: readonly CurveGap[]; state: C
   const g = draw[selected];
   if (!editable || !current || !g) return null;
   const input = inputOf(selected);
-  if (input.points.length < capacityOf(g)) return <p className="ct-note coord-note">{isPolyGap(g) && g.linear ? "Setz die Punkte nacheinander. Jeder Punkt hat seine feste Stelle auf der waagerechten Achse, du bestimmst nur die Höhe. Die Strecken zeichnen sich selbst." : isOriginLine(g) ? "Setz den Punkt P. Die Gerade geht durch P und durch den Ursprung (0\u00A0|\u00A00)." : HOW[g.kind]}</p>;
+  if (input.points.length < capacityOf(g)) return <p className="ct-note coord-note">{isPolyGap(g) && g.linear ? "Setz die Punkte nacheinander. Jeder Punkt hat seine feste Stelle auf der waagerechten Achse, du bestimmst nur die Höhe. Die Strecken zeichnen sich selbst." : isOriginLine(g) ? "Setz den Punkt P. Die Gerade geht durch P und durch den Ursprung (0\u00A0|\u00A00)." : g.kind === "exp" && !mitAsymptote(g) ? "Setz zuerst A auf der y-Achse, dann B." : HOW[g.kind]}</p>;
   if (isPolyGap(g) && g.linear) return null;
   if (isPolyGap(g)) return interpolate(input.points.slice(0, polyHandleCount(g))) ? null : <p className="ct-note coord-note cv-invalid">Zwei Punkte liegen senkrecht übereinander. Verschieb einen Punkt.</p>;
   const vertical = g.kind === "line" && !isOriginLine(g) && input.points[0][0] === input.points[1][0] && input.points[0][1] !== input.points[1][1];

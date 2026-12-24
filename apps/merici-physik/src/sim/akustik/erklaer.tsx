@@ -5,6 +5,7 @@ import { ErklaerRegler } from "../erklaer/Regler";
 import { TonKnopf } from "../ui/Ton";
 import { normalisiere, schallgeschwindigkeit, schirm, spektrum } from "./physik";
 import { Schirm, SpektrumBild } from "./schirm";
+import { SvgUnitText } from "@schule/luecken/src/ui/content/svgUnit";
 
 const de = (v: number, s: number) => v.toFixed(s).replace(".", ",").replace("-", "−");
 /** Schirm (420 × 270) höchstens 38 % der Fensterhöhe, damit Regler und Balken darunter sichtbar bleiben */
@@ -128,7 +129,7 @@ export function MedienWidget() {
           <g key={name}>
             <text x={0} y={25 + i * 40} fontSize={16} fill="currentColor">{name}</text>
             <rect x={92} y={10 + i * 40} width={(c / 5100) * 280} height={20} rx={3} fill="#2563eb" />
-            <text x={100 + (c / 5100) * 280} y={25 + i * 40} fontSize={16} fill="currentColor">{Math.round(c)} m/s</text>
+            <SvgUnitText x={100 + (c / 5100) * 280} y={25 + i * 40} fontSize={16} fill="currentColor" text={`${Math.round(c)} m/s`} />
           </g>
         ))}
       </svg>

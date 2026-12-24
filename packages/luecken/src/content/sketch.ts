@@ -154,6 +154,7 @@ export function itemExtent(item: SketchItem, canvasWidth: number): Pt[] {
     case "angle": return [item.at];
     case "axes": { const at = item.at ?? [0, 0]; return [at, [at[0] + (item.x ?? 0), at[1] + (item.y ?? 0)]]; }
     case "mark": case "text": return [item.at];
+    case "dots": return Array.isArray(item.points) ? item.points : [];
     case "ladder": return [item.foot, item.top];
     case "spring": return [item.from, item.to];
     case "house": return [[item.at[0] - item.w / 2, item.at[1]], [item.at[0] + item.w / 2, item.at[1] + item.h + (item.roof ?? 0)]];
@@ -202,6 +203,11 @@ export function sketchProblems(node: SketchContent): string[] {
       case "axes": if (item.at) pt("at", item.at); break;
       case "mark": pt("at", item.at); break;
       case "text": pt("at", item.at); if (typeof item.text !== "string" || !item.text.trim()) out.push(`${who}: „text“ fehlt`); break;
+      case "dots":
+        if (!Array.isArray(item.points) || !item.points.length || item.points.length > 1500) out.push(`${who}: braucht 1 bis 1500 Punkte`);
+        else item.points.forEach((p, n) => pt(`points[${n + 1}]`, p));
+        if (item.r !== undefined) pos("r", item.r);
+        break;
       case "ladder": pt("foot", item.foot); pt("top", item.top); break;
       case "spring": pt("from", item.from); pt("to", item.to); break;
       case "house": pt("at", item.at); pos("w", item.w); pos("h", item.h); if (item.floors !== undefined && !(Number.isInteger(item.floors) && item.floors >= 1 && item.floors <= 12)) out.push(`${who}: floors = ganze Zahl von 1 bis 12`); break;
@@ -250,6 +256,7 @@ export function describeSketch(node: SketchContent): string {
       case "axes": parts.push("Achsenkreuz" + (item.xLabel || item.yLabel ? ` ${quote(item.xLabel ?? "")}/${quote(item.yLabel ?? "")}` : "")); break;
       case "mark": parts.push("Punkt" + labels(item.label)); break;
       case "text": parts.push("Text" + labels(item.text)); break;
+      case "dots": parts.push(`Punktwolke aus ${item.points?.length ?? 0} Punkten`); break;
       case "ladder": parts.push("Leiter"); break;
       case "spring": parts.push("Feder"); break;
       case "house": parts.push((item.roof ? "Haus mit Satteldach" : "Haus") + (item.floors ? ` mit ${item.floors} Stockwerken` : "") + labels(item.label)); break;
@@ -288,6 +295,7 @@ export function sketchText(node: SketchContent): string {
       case "axes": parts.push(`Achsenkreuz bei ${at(item.at ?? [0, 0])} (ohne Zahlen)${item.xLabel || item.yLabel ? ` ${nameOf(item.xLabel, "–")}/${nameOf(item.yLabel, "–")}` : ""}`); break;
       case "mark": parts.push(`Punkt ${at(item.at)}${item.hollow ? " offen" : ""} ${nameOf(item.label, "ohne Name")}`); break;
       case "text": parts.push(`Text ${at(item.at)} ${nameOf(item.text)}`); break;
+      case "dots": parts.push(`Punktwolke (${item.points?.length ?? 0} Punkte)`); break;
       case "ladder": parts.push(`Leiter ${at(item.foot)}–${at(item.top)}`); break;
       case "spring": parts.push(`Feder ${at(item.from)}–${at(item.to)}`); break;
       case "house": parts.push(`Haus ${at(item.at)} ${r1(item.w)}×${r1(item.h)}${item.roof ? ` mit Dach (${r1(item.roof)} hoch)` : ""}${item.floors ? `, ${item.floors} Stockwerke` : ""}${item.label ? ` ${nameOf(item.label)}` : ""}`); break;
