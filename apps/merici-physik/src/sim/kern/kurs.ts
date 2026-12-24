@@ -159,9 +159,30 @@ export interface ErklaerLevel {
   kriterien?: string;
 }
 
-/** Ein Schritt im Kapitel: Simulations-Level oder Erklär-Level */
-export type KursSchritt = KursLevel | ErklaerLevel;
+/** Spiel-Level: ein Level eines Lernspiels, das Aufgabe und Prüfung selbst mitbringt (Oberfläche: kursui/SpielAnsicht.tsx). Zählt wie jedes Level (Haken, Lehrkraft-Stand) */
+export interface SpielLevel {
+  art: "spiel";
+  /** wie KursLevel.zusatz */
+  zusatz?: boolean;
+  id: string;
+  titel: string;
+  lernziel?: string;
+  /** wie KursLevel.anknuepfung; das Spiel zeigt sie nicht */
+  anknuepfung?: string;
+  /** Id des Levels im Spiel */
+  spielLevel: string;
+  /** Gehört die Umgebung dazu (Energie, die unterwegs abgegeben wird)? */
+  umgebung: boolean;
+  /** Hinweis für die Lehrkraft */
+  kriterien?: string;
+}
+
+/** Ein Schritt im Kapitel: Simulations-Level, Erklär-Level oder Spiel-Level */
+export type KursSchritt = KursLevel | ErklaerLevel | SpielLevel;
 export const istErklaer = (l: KursSchritt): l is ErklaerLevel => (l as ErklaerLevel).art === "erklaeren";
+export const istSpiel = (l: KursSchritt): l is SpielLevel => (l as SpielLevel).art === "spiel";
+/** Level mit Simulation und Aufgabe */
+export const istVersuch = (l: KursSchritt): l is KursLevel => !istErklaer(l) && !istSpiel(l);
 
 /** Die Level, die zählen (ohne freiwillige); besteht eine Liste nur aus freiwilligen, alle */
 export const pflichtLevel = <T extends KursSchritt>(level: T[]): T[] => {
@@ -180,6 +201,8 @@ export interface KursKapitel {
   fazit?: string;
   /** „eA“: Kapitel nur für erhöhtes Niveau (kleines Schild). Ohne Angabe oder „gA“: für alle */
   niveau?: "gA" | "eA";
+  /** Passender Abschnitt im Aufgaben-Katalog (Id, im Kapitel `thema` des Kurses): „Dazu üben“ am Kapitelende, und der Kurs steht bei diesem Abschnitt */
+  uebung?: string;
   level: KursSchritt[];
 }
 

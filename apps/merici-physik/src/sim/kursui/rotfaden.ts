@@ -1,6 +1,6 @@
 // Reine Logik (ohne React) für den roten Faden eines Kurses: Was ist geschafft, was steht am Ende eines Kapitels, wohin führt „Selbst messen“
 // und welche Fragen kommen beim Wiederholen. Getestet in ../kurse.selftest.ts.
-import { istErklaer, pflichtLevel, type Auswahl, type KursKapitel } from "../kern/kurs";
+import { istErklaer, istVersuch, pflichtLevel, type Auswahl, type KursKapitel } from "../kern/kurs";
 import type { KursStand } from "./fortschritt";
 
 export const kapitelGeschafft = (kapitel: KursKapitel, stand: KursStand): boolean => kapitel.level.length > 0 && pflichtLevel(kapitel.level).every((l) => stand[l.id]?.geschafft);
@@ -35,7 +35,7 @@ export function kapitelSchluss(kapitel: KursKapitel[], levelId: string): Kapitel
 }
 
 /** Erstes Level mit Messauftrag */
-export const ersterMessauftrag = (kapitel: KursKapitel[]): string | null => kapitel.flatMap((k) => k.level).find((l) => !istErklaer(l) && l.messauftrag)?.id ?? null;
+export const ersterMessauftrag = (kapitel: KursKapitel[]): string | null => kapitel.flatMap((k) => k.level).find((l) => istVersuch(l) && l.messauftrag)?.id ?? null;
 
 export interface WiederholFrage {
   /** eindeutig je Kurs */
@@ -48,7 +48,7 @@ export interface WiederholFrage {
 
 /** Alle Fragen zum Selbsttest: Abschlussfragen der Erklär-Level und Verständnisfragen der Versuchs-Level */
 export function wiederholFragen(kapitel: KursKapitel[]): WiederholFrage[] {
-  return kapitel.flatMap((k) => k.level.flatMap((l) => (istErklaer(l) ? l.fragen : l.verstaendnis ? [l.verstaendnis] : [])
+  return kapitel.flatMap((k) => k.level.flatMap((l) => (istErklaer(l) ? l.fragen : istVersuch(l) && l.verstaendnis ? [l.verstaendnis] : [])
     .map((frage, i) => ({ key: `${l.id}:${i}`, kapitelId: k.id, levelId: l.id, levelTitel: l.titel, frage }))));
 }
 

@@ -2,6 +2,8 @@
 // geladen (dynamischer Import, eigener Chunk). Eine neue Simulation trägt sich hier mit SimDef, Level und Szenen-Loader ein.
 import type { KursLevel } from "./kern/kurs";
 import type { SimDef } from "./kern/typen";
+import { ENERGIEKONTEN } from "./energiekonten/def";
+import { ENERGIEKONTEN_LEVEL } from "./energiekonten/kurs";
 import { ABLENKROEHRE } from "./ablenkroehre/def";
 import { ABLENK_LEVEL } from "./ablenkroehre/kurs";
 import { FADENSTRAHL } from "./fadenstrahl/def";
@@ -74,6 +76,7 @@ export interface SimEintrag {
 }
 
 export const SIMS: Record<string, SimEintrag> = {
+  energiekonten: { def: ENERGIEKONTEN, level: ENERGIEKONTEN_LEVEL },
   akustik: { def: AKUSTIK, level: AKUSTIK_LEVEL },
   fall: { def: FALL, level: FALL_LEVEL },
   machzehnder: { def: MACHZEHNDER, level: MACHZEHNDER_LEVEL },

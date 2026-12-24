@@ -11,6 +11,7 @@ import { FADEN_E_MIT_M, FADEN_LEVEL } from "./fadenstrahl/kurs";
 import { SIMS } from "./registry";
 import { runWelleSelftest } from "./welle.selftest";
 import { runSchaltungSelftest } from "./schaltung.selftest";
+import { runEnergiekontenSelftest } from "./energiekonten/energiekonten.selftest";
 import { runKurseSelftest } from "./kurse.selftest";
 import { runQuantenSelftest } from "./quanten.selftest";
 import { runAbleseSelftest } from "./ablese.selftest";
@@ -21,6 +22,7 @@ import { runSchwingAbleseSelftest } from "./schwingkreis/schwingkreis.ablese.sel
 import { runRcAbleseSelftest } from "./rc/rc.ablese.selftest";
 import { runKondensatorAbleseSelftest } from "./kondensator/kondensator.ablese.selftest";
 import { runInduktionAbleseSelftest } from "./induktion/induktion.ablese.selftest";
+import { runEnergiemaschineSelftest } from "./energiemaschine/energiemaschine.selftest";
 
 type Fail = (where: string, message: string) => void;
 const rel = (a: number, b: number) => Math.abs(a - b) / Math.abs(b);
@@ -41,6 +43,7 @@ export function runSimSelftest(fail: Fail) {
   runWelleSelftest(fail);
   runSchaltungSelftest(fail);
   runKurseSelftest(fail);
+  runEnergiekontenSelftest(fail);
   runQuantenSelftest(fail);
   runAbleseSelftest(fail);
   runFadenSelftest(fail);
@@ -50,6 +53,7 @@ export function runSimSelftest(fail: Fail) {
   runRcAbleseSelftest(fail);
   runKondensatorAbleseSelftest(fail);
   runInduktionAbleseSelftest(fail);
+  runEnergiemaschineSelftest(fail);
 }
 
 function konstanten(fail: Fail, w: string) {

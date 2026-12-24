@@ -33,7 +33,7 @@ const { act } = React;
 const { createRoot } = await import("react-dom/client");
 const { KURSE } = await import("../kurse.ts");
 const { SIMS } = await import("../registry.ts");
-const { istErklaer, levelStart } = await import("../kern/kurs.ts");
+const { istErklaer, istVersuch, levelStart } = await import("../kern/kurs.ts");
 const { uebernehmen, leereTabelle } = await import("../kern/messtabelle.ts");
 const { levelEntwurf, levelAusEntwurf, erklaerAusEntwurf, erklaerEntwurf } = await import("./entwurf.ts");
 const { LevelAnsicht } = await import("./LevelAnsicht.tsx");
@@ -47,7 +47,7 @@ after(() => { setTimeout(() => process.exit(), 200).unref(); });
 type KursLevel = import("../kern/kurs.ts").KursLevel;
 type ErklaerLevel = import("../kern/kurs.ts").ErklaerLevel;
 const schritte = KURSE.flatMap((kurs) => kurs.kapitel.flatMap((kapitel) => kapitel.level.map((level) => ({ kurs, kapitel, level }))));
-const simLevel = schritte.filter((s): s is (typeof schritte)[number] & { level: KursLevel } => !istErklaer(s.level));
+const simLevel = schritte.filter((s): s is (typeof schritte)[number] & { level: KursLevel } => istVersuch(s.level));
 const leer = { text: "", wahl: null, wahlFest: false, begruendung: null, ursache: null, tipps: 0 };
 const kopie = (v: unknown) => JSON.parse(JSON.stringify(v)) as unknown;
 
@@ -110,7 +110,7 @@ const warte = (ms = 30) => act(async () => { await new Promise((r) => setTimeout
 async function melde(person: string | null) { setLocalUser(person); setRequestUser(person); bumpSessionEpoch(); if (person) await ladeKurse(); }
 async function oeffne({ kurs, kapitel, level }: (typeof schritte)[number]) {
   wurzel = createRoot(document.getElementById("root")!);
-  await act(async () => { wurzel!.render(istErklaer(level) ? React.createElement(ErklaerAnsicht, { kurs, kapitel, level }) : React.createElement(LevelAnsicht, { kurs, kapitel, level })); });
+  await act(async () => { if (!istErklaer(level) && !istVersuch(level)) throw new Error("Spiel-Level brauchen eine Grafikkarte"); wurzel!.render(istErklaer(level) ? React.createElement(ErklaerAnsicht, { kurs, kapitel, level }) : React.createElement(LevelAnsicht, { kurs, kapitel, level })); });
   await warte();
 }
 const schliesse = () => act(async () => { wurzel!.unmount(); });
