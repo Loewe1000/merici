@@ -17,6 +17,7 @@ import { useWorkshopPending, useWorkshopRefresh } from "@schule/luecken/src/ui/w
 
 /** Teil zu einer Zeile: über die gespeicherte Stelle im Plan, sonst (ältere Hausaufgaben) über Übung bzw. Serie */
 function partFor(group: StudentGroup, s: number, i: number, item: SheetItem, blockId: string | null): StudentGroupPart | undefined {
+  if (item.kurs) return undefined; // Kurs: nur ein Link, zählt nicht zur Hausaufgabe
   if (item.worksheetId) return group.parts.find((part) => part.worksheetId === item.worksheetId);
   const id = blockId ?? item.blockIds[0];
   const atEntry = group.parts.filter((part) => part.entry?.[0] === s && part.entry?.[1] === i);

@@ -1,4 +1,5 @@
-// Kursseiten der Kinder: #/kurs (Liste), #/kurs/<id> (Kapitel und Level), #/kurs/<id>/<level> (Level).
+// Kursseiten der Kinder: #/kurs (Liste), #/kurs/<id> (Kapitel und Level), #/kurs/<id>/<level> (Level),
+// #/kurs/<id>/<kapitel> (Übersicht an der Stelle des Kapitels).
 // Die App gibt ihre Kurse und je Kurs die Ansicht des Levels mit; Freigaben, Fortschritt und Wege macht diese Seite.
 import { Suspense, type ComponentType, type ReactNode } from "react";
 import { ArrowRight, Check, Lock } from "lucide-react";
@@ -7,6 +8,7 @@ import { leaveToPlan } from "@schule/kern/src/ui/returnTo";
 import { folgeLevel, fortschritt, GESPERRT_TEXT, levelFreigegeben, levelOffen, naechstesOffenes, offeneKapitel, sichtbareKapitel, sichtbareKurse, sperrText, type KinderKurs, type KursStand, type KursZugang, type LevelStand } from "./kurs";
 import { schreibeStand } from "./speicher";
 import { useKurse } from "./useKurse";
+import { PlanWeg, useKapitelStelle } from "../planWeg";
 import { KursBild } from "./KursBild";
 import "./kinderkurs.css";
 
@@ -53,7 +55,7 @@ export function KursSeite({ kurse, ansichten, extras = {}, kurs: kursId, level, 
   if (!kurs) return <Kursliste kurse={sichtbareKurse(zugang, kurse, jahrgaenge)} zugang={zugang} stand={stand} />;
   if (sichtbareKapitel(zugang, kurs).length === 0) return <Hinweis titel={kurs.titel} text={GESPERRT_TEXT} zurueck="#/kurs" />;
   const extra = extras[kurs.id];
-  if (!level) return <Uebersicht kurs={kurs} zugang={zugang} stand={stand} lehrkraft={lehrkraft} extra={extra} />;
+  if (!level || kurs.kapitel.some((k) => k.id === level)) return <Uebersicht kurs={kurs} stelle={level} zugang={zugang} stand={stand} lehrkraft={lehrkraft} extra={extra} />;
   if (extra?.id === level) return <Suspense fallback={<Loading />}><extra.Ansicht kurs={kurs} zurueck={adresse(kurs.id)} /></Suspense>;
 
   const gemeint = kurs.kapitel.flatMap((k) => k.level).find((l) => l.id === level);
@@ -113,7 +115,8 @@ function Kursliste({ kurse, zugang, stand }: { kurse: KinderKurs[]; zugang: Kurs
   );
 }
 
-function Uebersicht({ kurs, zugang, stand, lehrkraft, extra }: { kurs: KinderKurs; zugang: KursZugang | null; stand: KursStand; lehrkraft: boolean; extra?: KursExtra }) {
+function Uebersicht({ kurs, stelle, zugang, stand, lehrkraft, extra }: { kurs: KinderKurs; /** Kapitel, zu dem die Seite springt */ stelle?: string; zugang: KursZugang | null; stand: KursStand; lehrkraft: boolean; extra?: KursExtra }) {
+  useKapitelStelle(stelle ? `kapitel-${stelle}` : null);
   const kapitel = sichtbareKapitel(zugang, kurs);
   const weiter = naechstesOffenes(offeneKapitel(zugang, kurs), stand);
   const gesamt = fortschritt(kapitel, stand);
@@ -122,6 +125,7 @@ function Uebersicht({ kurs, zugang, stand, lehrkraft, extra }: { kurs: KinderKur
   const nummern = new Map(kurs.kapitel.flatMap((k) => k.level).map((l, i) => [l.id, i + 1]));
   return (
     <main className="page kikurs-seite">
+      <PlanWeg kursId={kurs.id} />
       <nav className="breadcrumb" aria-label="Pfad">
         {lehrkraft ? <a href={herkunft()} onClick={zurHerkunft}>Kurse</a> : <a href="#/kurs">Kurse</a>}
         <span className="crumb-sep" aria-hidden="true">›</span><span aria-current="page">{kurs.titel}</span>

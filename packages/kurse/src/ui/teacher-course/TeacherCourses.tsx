@@ -2,7 +2,7 @@
 // schon sehen darf (Freigaben), und gibt frei / nimmt zurück – für den ganzen Kurs, ein Kapitel oder einzelne Level, für die
 // Klasse oder einzelne Kinder – oder stellt daraus eine Hausaufgabe. Ohne vorgewählte Klasse fragt der Dialog beim Freigeben.
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Check, ChevronDown, ChevronLeft, CircleDashed, ClipboardCheck, EyeOff, Info, ListChecks, Lock, LockOpen, Play, Undo2, X } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, CircleDashed, ClipboardCheck, EyeOff, Info, Link2, ListChecks, Lock, LockOpen, Play, Undo2, X } from "lucide-react";
 import type { ClassInfo } from "@app/src/shared/api-types";
 import { releasedByRows, type ClassCourseReleases } from "../../shared/course-teacher";
 import { errorMessage } from "@app/src/api";
@@ -11,11 +11,12 @@ import { href, navigate } from "@app/src/ui/router";
 import { setCodec, useEntryState } from "@schule/kern/src/ui/returnTo";
 import { bookGradeOf } from "@schule/kern/src/shared/grades";
 import { PageHead, Pop } from "@schule/kern/src/ui/layout";
+import { QrDialog } from "@schule/kern/src/ui/TeacherSheets";
 import { AssignTabs } from "@app/src/ui/assign/AssignTabs";
 import { kidsText } from "@schule/kern/src/ui/assign/KidPicker";
 import { assignableClasses } from "@schule/kern/src/ui/assign/useDistribute";
 import { courseTeacherApi } from "./api";
-import { COURSE_SEQUENCE, teacherCatalog } from "@app/src/ui/course-catalog.app";
+import { COURSE_GUESTS, COURSE_SEQUENCE, teacherCatalog } from "@app/src/ui/course-catalog.app";
 import { coverage, courseTree, type Coverage, type TeacherCatalog, type TreeChapter, type TreeWorld } from "./tree";
 import { LaborSchalter } from "./LaborSchalter";
 import { EntwurfBadge, EntwurfLeiste } from "@schule/kern/src/ui/EntwurfUi";
@@ -119,6 +120,7 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [release, setRelease] = useState<ReleaseTarget | null>(null);
   const [homework, setHomework] = useState<HomeworkSource | null>(null);
+  const [linkOffen, setLinkOffen] = useState(false);
   const [burgThemen, setBurgThemen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
@@ -333,7 +335,7 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
             {world.tagline && <p className="muted tc-desc">{world.tagline}</p>}
             <p className="tc-meta">{world.thema ? `${world.thema} · ` : ""}{chaptersText(world.chapters.length)} · {levelsText(world.taskIds.length)}{countsText(world.taskIds.length, world.pflicht)}</p>
             {standTags(world.taskIds, worldStand(world), world.playable, true)}
-            {actions(world.title, world.release, world.taskIds, () => ({ all: allOf(world.taskIds), suggestion: world.title, pflichtFirst: true }), "Kurs freigeben …", <>{tryLink(world, "kopf")}{world.id === "burg" && <button type="button" className="button small secondary tc-act tc-burg" onClick={() => setBurgThemen(true)}><ListChecks size={18} aria-hidden="true" /><span className="tc-act-text">Bereiche und Themen …</span></button>}</>, true)}
+            {actions(world.title, world.release, world.taskIds, () => ({ all: allOf(world.taskIds), suggestion: world.title, pflichtFirst: true }), "Kurs freigeben …", <>{tryLink(world, "kopf")}{!world.draft && <button type="button" className="button small secondary tc-act" aria-label={`${world.title}: Link und QR-Code`} onClick={() => setLinkOffen(true)}><Link2 size={18} aria-hidden="true" /><span className="tc-act-text">Link</span></button>}{world.id === "burg" && <button type="button" className="button small secondary tc-act tc-burg" onClick={() => setBurgThemen(true)}><ListChecks size={18} aria-hidden="true" /><span className="tc-act-text">Bereiche und Themen …</span></button>}</>, true)}
             {classId && rel?.labCourses?.includes(world.id) && (
               <p className="tc-labor"><LaborSchalter classId={classId} courseId={world.id} courseTitle={world.title} on={!!rel.labs?.includes(world.id)} openForAll={!!(rel.openByDefault || rel.demo)}
                 onChanged={(result, message) => { setRelData((old) => (old && old.classId === classId ? { classId, data: { ...old.data, labCourses: result.labCourses, labs: result.labs } } : old)); setNotice(message); }}
@@ -355,6 +357,17 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
           })()}
         </div>
         <ul className="tc-chapters">{world.chapters.map((chapter) => chapterRow(world, chapter))}</ul>
+        {linkOffen && (
+          <QrDialog
+            title="Link zum Kurs"
+            sheet={{ slug: world.id, title: world.title }}
+            url={`${window.location.origin}${window.location.pathname}${href.kurseWelt(world.id)}`}
+            hinweis={COURSE_GUESTS
+              ? "Geht auch ohne Anmeldung, der Stand bleibt dann auf dem Gerät. Angemeldete Schüler:innen sehen nur, was für sie freigegeben ist."
+              : "Die Schüler:innen melden sich dafür an und sehen nur, was für sie freigegeben ist."}
+            onClose={() => setLinkOffen(false)}
+          />
+        )}
       </>
     );
   } else {

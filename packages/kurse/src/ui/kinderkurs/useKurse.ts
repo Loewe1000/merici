@@ -9,9 +9,10 @@ export interface KurseZustand {
   stand: KursStand;
 }
 
-export function useKurse(): KurseZustand {
+/** `aktiv` aus: nichts laden (Seiten, die den Stand nur manchmal brauchen) */
+export function useKurse(aktiv = true): KurseZustand {
   useSyncExternalStore(abonniereKurse, kursVersion, kursVersion);
   const status = kursStatus();
-  useEffect(() => { if (status === "neu") void ladeKurse(); }, [status]);
+  useEffect(() => { if (aktiv && status === "neu") void ladeKurse(); }, [aktiv, status]);
   return { laedt: status === "neu" || status === "laedt", zugang: kursZugang(), stand: kursStand() };
 }

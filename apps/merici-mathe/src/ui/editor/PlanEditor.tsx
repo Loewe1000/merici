@@ -5,10 +5,11 @@
 // Katalog kommen hinter die zuletzt angetippte Zeile (oder dorthin, wo sie hingezogen werden), „+ Überschrift/+ Hinweis“
 // ans Listenende. Gespeichert wird automatisch (autosave.ts).
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, BookOpen, Copy, Gauge, Hash, Heading, Info, Layers, Link2, ListChecks, ListPlus, MoreHorizontal, PencilLine, Shuffle, Split, Target, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpen, Copy, FlaskConical, Gauge, Hash, Heading, Info, Layers, Link2, ListChecks, ListPlus, MoreHorizontal, PencilLine, Shuffle, Split, Target, Trash2, TriangleAlert } from "lucide-react";
 import { LEVEL_LABELS, type Level } from "../../content";
 import type { ClassInfo, OwnUsage, EntryRules, NewPracticeSheet, PracticeSheet, SheetItem, SheetSection, Worksheet } from "../../shared/api-types";
-import { LEGACY_PLAN_RULES, PLAN_DEFAULTS } from "../../shared/api-types";
+import { LEGACY_PLAN_RULES, PLAN_DEFAULTS, planEntryKey } from "../../shared/api-types";
+import type { PlanKursPick } from "@schule/kurse/src/ui/teacher-course/PlanKursKatalog";
 import { api, errorMessage } from "../../api";
 import { ConfirmDialog, ErrorBox } from "@schule/kern/src/ui/common";
 import { href, navigate } from "../router";
@@ -25,7 +26,7 @@ import { EditorFrame, UsageStatus, type EditorTab, EditorSkeleton } from "@schul
 import { assignService } from "@schule/kern/src/ui/assign/service";
 import { MenuItem, Pop } from "@schule/kern/src/ui/layout";
 import { LinkDialog, slugOk } from "@schule/kern/src/ui/editor/LinkDialog";
-import { autoPlanTitle, emptyPlan, entryGone, entryMeta, entryPartlyGone, fromSections, fromSheet, LIMITS, rulesOf, toSheet, type PlanDraft, type PlanRow } from "@schule/kern/src/ui/editor/planModel";
+import { autoPlanTitle, emptyPlan, entryGone, entryMeta, entryPartlyGone, fromSections, fromSheet, kursGone, LIMITS, rulesOf, toSheet, type PlanDraft, type PlanRow } from "@schule/kern/src/ui/editor/planModel";
 import { CountBadge, countLine, CountOptions, countPlainText } from "@schule/kern/src/ui/editor/count";
 import { AutoText, DragGrip, ForAll, IntroField, LevelDots, LevelOptions, levelRuleText, ListEnd, moveItem, rowKey, useDragSort, useEditorToast, useNarrow } from "@schule/kern/src/ui/editor/ui";
 import { Empty, PageHead } from "@schule/kern/src/ui/layout";
@@ -208,7 +209,7 @@ export function PlanEditor({ sheetId, classes, onBuiltin, back }: {
 
   const drag = useDragSort<CatalogDrop>(listRef, (from, to) => { if (draft) commit({ rows: moveItem(draft.rows, from, to) }); }, {
     zone: composeRef,
-    onDrop: (payload, slot) => { if ("pick" in payload) pick(payload.pick, slot); else pickSeries(payload.sheet, slot); },
+    onDrop: (payload, slot) => { if ("pick" in payload) pick(payload.pick, slot); else if ("kurs" in payload) pickKurs(payload.kurs, slot); else pickSeries(payload.sheet, slot); },
   });
 
   if (builtin) return <>{onBuiltin(builtin)}</>;
@@ -252,6 +253,12 @@ export function PlanEditor({ sheetId, classes, onBuiltin, back }: {
   const pickSeries = (sheet: Worksheet, at?: number) => {
     if (usedSeries.has(sheet.id)) { toast.show({ text: `„${sheet.title}“ steht schon im Plan.` }); return; }
     insert([{ key: rowKey(), kind: "entry", item: { text: sheet.title, blockIds: [], worksheetId: sheet.id, worksheetTitle: sheet.title, worksheetCount: sheet.items.length } }], `Aufgabenserie „${sheet.title}“ dazugenommen.`, at);
+  };
+
+  const usedKurse = new Set(entries.flatMap((row) => (row.kind === "entry" && row.item.kurs ? [planEntryKey(row.item, null)] : [])));
+  const pickKurs = (item: PlanKursPick, at?: number) => {
+    if (usedKurse.has(planEntryKey(item, null))) { toast.show({ text: `„${item.text}“ steht schon im Plan.` }); return; }
+    insert([{ key: rowKey(), kind: "entry", item }], `„${item.text}“ dazugenommen.`, at);
   };
 
   /** Überschrift/Hinweis einfügen: am Listenende bzw. unter einer Zeile (⋯ → „darunter“) */
@@ -347,7 +354,7 @@ export function PlanEditor({ sheetId, classes, onBuiltin, back }: {
     <Pop label="Eintrag: mehr" button={<MoreHorizontal size={20} />} className="ed-row-more">
       {(close) => (
         <>
-          {row.kind === "entry" && !row.item.worksheetId && (
+          {row.kind === "entry" && !row.item.worksheetId && !row.item.kurs && (
             <>
               <MenuItem icon={<Hash size={18} />} label="Anzahl für diesen Eintrag …" onClick={() => { close(); setChipOpen({ key: row.key, which: "count" }); }} />
               <MenuItem icon={<Gauge size={18} />} label="Stufe für diesen Eintrag …" onClick={() => { close(); setChipOpen({ key: row.key, which: "level" }); }} />
@@ -411,8 +418,8 @@ export function PlanEditor({ sheetId, classes, onBuiltin, back }: {
     }
     const item = row.item;
     const rules = rulesOf(draft, item);
-    const isSeries = !!item.worksheetId;
-    const Icon = isSeries ? Layers : item.mix ? BookOpen : Target;
+    const isSeries = !!item.worksheetId || !!item.kurs; // ohne eigene Anzahl und Stufe
+    const Icon = item.kurs ? FlaskConical : isSeries ? Layers : item.mix ? BookOpen : Target;
     const countOff = !isSeries && (item.countBy !== undefined || item.count !== undefined);
     const levelOff = !isSeries && (item.levelBy !== undefined || item.startLevel !== undefined);
     // Regeln an der Zeile nur, wenn sie von „Für alle“ abweichen (oder gerade über ⋯ gewählt werden)
@@ -431,11 +438,13 @@ export function PlanEditor({ sheetId, classes, onBuiltin, back }: {
           {entryGone(item)
             ? <span className="ed-row-sub ed-row-warn"><TriangleAlert size={15} aria-hidden="true" /> Übung zurückgezogen. Sie wird wieder angezeigt, sobald sie freigegeben ist. Du kannst den Eintrag entfernen oder ersetzen.</span>
             : <>
-              <span className="ed-row-sub">{entryMeta(item)}</span>
+              {kursGone(item)
+                ? <span className="ed-row-sub ed-row-warn"><TriangleAlert size={15} aria-hidden="true" /> Diesen Kursteil gibt es gerade nicht. Die Schüler:innen sehen hier „Gerade nicht verfügbar“.</span>
+                : <span className="ed-row-sub">{entryMeta(item)}</span>}
               {entryPartlyGone(item) && <span className="ed-row-sub ed-row-warn"><TriangleAlert size={15} aria-hidden="true" /> Eine Übung zurückgezogen. Die Schüler:innen üben mit dem Rest.</span>}
             </>}
         </span>
-        {isSeries ? (
+        {item.kurs ? null : isSeries ? (
           <span className="ed-fixed-count">{plural(item.worksheetCount ?? 0, "Aufgabe", "Aufgaben")}</span>
         ) : (
           <>
@@ -545,6 +554,8 @@ export function PlanEditor({ sheetId, classes, onBuiltin, back }: {
             series={series}
             usedSeries={usedSeries}
             onPickSeries={(sheet) => pickSeries(sheet)}
+            onPickKurs={(item) => pickKurs(item)}
+            usedKurse={usedKurse}
           />
         )}
         compose={compose}

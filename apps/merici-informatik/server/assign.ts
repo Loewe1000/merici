@@ -534,7 +534,8 @@ export function distribute({ db, catalog, builtinSheets = [] }: AssignDeps, user
       view.sections.forEach((section, si) => {
         section.items.forEach((item, ii) => {
           // gelöschte Serie bzw. Eintrag ohne verfügbare Übung (bleibt im Plan an seiner Stelle): kein Teil
-          if (item.kind === "note" || item.unavailable) return;
+          // Kurs-Eintrag: steht als Link im Plan, zählt aber nicht zum Erledigen (Kurs-Hausaufgaben gibt es auf der Kursseite)
+          if (item.kind === "note" || item.unavailable || item.kurs) return;
           if (item.worksheetId) {
             if (!parts.has("ws:" + item.worksheetId)) parts.set("ws:" + item.worksheetId, { kind: "worksheet", worksheetId: item.worksheetId, level: 1, count: item.worksheetCount ?? 0, entry: [si, ii] });
             return;
@@ -561,7 +562,11 @@ export function distribute({ db, catalog, builtinSheets = [] }: AssignDeps, user
           }
         });
       });
-      if (parts.size === 0) throw new HttpError(400, "In diesem Trainingsplan steht nichts, was die Schüler:innen üben können.");
+      if (parts.size === 0) {
+        throw new HttpError(400, view.sections.some((section) => section.items.some((item) => item.kurs))
+          ? "In diesem Trainingsplan stehen nur Kurse. Als Hausaufgabe gibst du sie unter Aufgaben, Kurse."
+          : "In diesem Trainingsplan steht nichts, was die Schüler:innen üben können.");
+      }
       if (parts.size > MAX_GROUP_PARTS) throw new HttpError(400, `Ein Trainingsplan als Hausaufgabe hat höchstens ${MAX_GROUP_PARTS} Übungen und Aufgabenserien.`);
       const content: NewGroup["content"] = { sections: view.sections };
       if (view.subtitle) content.subtitle = view.subtitle;

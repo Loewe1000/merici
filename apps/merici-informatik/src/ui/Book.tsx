@@ -648,9 +648,10 @@ function planState(sheet: ClassSheet["sheet"], progress: readonly BlockProgress[
   for (const row of rows) {
     const stat = sheet.entryProgress?.[row.key];
     const rules = entryRules(sheet, row.item);
-    const finished = !!stat && (row.item.worksheetId ? stat.rounds > 0 : entryDone(rules, stat.rounds, stat.tasks));
+    const finished = !!stat && (row.item.worksheetId || row.item.kurs ? stat.rounds > 0 : entryDone(rules, stat.rounds, stat.tasks));
     if (finished) { done++; continue; }
     if (next) continue;
+    if (row.item.kurs) { next = { title: row.item.text, href: row.item.kursInfo?.adresse ?? href.classSheet(sheet.id) }; continue; }
     if (row.item.worksheetId) { next = { title: row.item.worksheetTitle ?? row.item.text, href: href.series(row.item.worksheetId, sheet.id) }; continue; }
     const ids = row.item.blockIds.filter(isReady);
     const single = row.blockId ?? (ids.length === 1 ? ids[0] : null);

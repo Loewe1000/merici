@@ -1,4 +1,5 @@
-// Seiten der Simulations-Kurse für Kinder: #/kurs (Liste), #/kurs/<id> (Übersicht mit Kapiteln und Leveln), #/kurs/<id>/<level> (Level).
+// Seiten der Simulations-Kurse für Kinder: #/kurs (Liste), #/kurs/<id> (Übersicht mit Kapiteln und Leveln), #/kurs/<id>/<level> (Level),
+// #/kurs/<id>/<kapitel> (Übersicht an der Stelle des Kapitels).
 import { Fragment, lazy, Suspense, useState } from "react";
 import { ArrowRight, BookOpen, Check, FlaskConical, History, Lock, Ruler } from "lucide-react";
 import { Loading } from "@schule/kern/src/ui/common";
@@ -14,6 +15,7 @@ import { ersterMessauftrag, kapitelGeschafft, kursGeschafft, wiederholFragen } f
 import type { KursZugang } from "./api";
 import { filterJahrgang, laborOffen, LABOR_GESPERRT_TEXT, kursSichtbar, levelFreigegeben, levelOffen, offeneKapitel, sichtbareKapitel, sperrText, GESPERRT_TEXT } from "./freigabe";
 import { useKurse } from "./useKurse";
+import { PlanWeg, useKapitelStelle } from "@schule/kurse/src/ui/planWeg";
 import { KursBild } from "./KursBild";
 import "./kursui.css";
 
@@ -75,7 +77,7 @@ export function KursSeite({ kurs, level, grades = null, lehrkraft = false }: { k
       </main>
     );
   }
-  if (!level) return <Uebersicht kurs={eintrag} zugang={zugang} lehrkraft={lehrkraft} />;
+  if (!level || eintrag.kapitel.some((k) => k.id === level)) return <Uebersicht kurs={eintrag} kapitel={level} zugang={zugang} lehrkraft={lehrkraft} />;
   if (level === "labor" && eintrag.sim) {
     if (!laborOffen(zugang, eintrag.id) && !lehrkraft) {
       return (
@@ -188,7 +190,8 @@ function KursBeschreibung({ text }: { text: string }) {
   );
 }
 
-function Uebersicht({ kurs, zugang, lehrkraft }: { kurs: KursEintrag; zugang: KursZugang | null; lehrkraft: boolean }) {
+function Uebersicht({ kurs, kapitel, zugang, lehrkraft }: { kurs: KursEintrag; /** dorthin springen */ kapitel?: string; zugang: KursZugang | null; lehrkraft: boolean }) {
+  useKapitelStelle(kapitel ? `kap-${kapitel}` : null);
   const stand = fortschrittSpeicher().lesen(kurs.id);
   const kapitelListe = sichtbareKapitel(zugang, kurs);
   const weiter = naechstesOffenes(offeneKapitel(zugang, kurs), stand);
@@ -205,6 +208,7 @@ function Uebersicht({ kurs, zugang, lehrkraft }: { kurs: KursEintrag; zugang: Ku
   const frei = kurs.sim !== null && (laborOffen(zugang, kurs.id) || lehrkraft);
   return (
     <main className="page kurs-seite">
+      <PlanWeg kursId={kurs.id} />
       <nav className="breadcrumb" aria-label="Pfad"><KurseLink lehrkraft={lehrkraft} /><span className="crumb-sep" aria-hidden="true">›</span><span aria-current="page">{kurs.titel}</span></nav>
       {lehrkraft && <VorschauHinweis />}
       <header className="kurs-kopf kurs-kopf-bild">

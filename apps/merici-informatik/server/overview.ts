@@ -19,6 +19,7 @@ import { readyBlock, type BlockCatalog } from "./blocks.ts";
 import { all, get, type AssignmentRow, type Db, type ResultRow, type UserRow } from "./db.ts";
 import { DELETED_WORKSHEET_TITLE, isLevel, parseOptions } from "@schule/kern/server/domain.ts";
 import { entryCounts, findSheet, publicView, withSeries } from "@schule/kern/server/sheets.ts";
+import { kursStaende } from "@schule/kern/server/plan-kurse.ts";
 import { worksheetFromRow, type WorksheetRow } from "./worksheets.ts";
 import { loadRecipients } from "@schule/kern/server/audience.ts";
 
@@ -122,7 +123,8 @@ export function studentEntryProgress(db: Db, catalog: BlockCatalog, studentId: s
     const key = releaseRunKey(run, rows);
     if (key) addRun(map, key, run);
   }
-  return Object.fromEntries(map);
+  // Kurs-Zeilen: Stand aus dem Kursfortschritt
+  return { ...Object.fromEntries(map), ...kursStaende(db, rows, [studentId]).get(studentId) };
 }
 
 /** Passt der Schlüssel zu einer Zeile des Plans und zur Runde? (sonst wird er nicht gespeichert) */
@@ -130,6 +132,7 @@ export function entryKeyFits(sheet: Pick<PracticeSheet, "sections">, catalog: Bl
   if (typeof key !== "string" || !key || key.length > 4000) return false;
   const row = viewRows(sheet.sections, catalog).find((entry) => entry.key === key);
   if (!row) return false;
+  if (row.item.kurs) return false; // Kurs-Zeilen haben keine Runden
   if (row.item.worksheetId) return run.kind === "worksheet" && run.worksheetId === row.item.worksheetId;
   if (run.kind !== "block") return false;
   if (row.item.mix && !row.blockId && row.item.blockIds.length > 1) return run.mix && run.blockId !== null && row.item.blockIds.includes(run.blockId);
@@ -308,6 +311,9 @@ export function planOverview(db: Db, catalog: BlockCatalog, builtinSheets: reado
   const blockTitle = (id: string) => catalog.get(id)?.title ?? id;
   const columns: OverviewColumn[] = ctx.rows.map((row) => {
     const section = ctx.sheet.sections[row.s]?.title ?? "";
+    if (row.item.kurs) {
+      return { key: row.key, section, title: row.item.text, kind: "kurs", blockIds: [], count: row.item.kursInfo?.levelIds.length ?? 0 };
+    }
     if (row.item.worksheetId) {
       return { key: row.key, section, title: row.item.worksheetTitle ?? row.item.text, kind: "series", blockIds: [], worksheetId: row.item.worksheetId, count: row.item.worksheetCount ?? 0 };
     }
@@ -337,8 +343,12 @@ export function planOverview(db: Db, catalog: BlockCatalog, builtinSheets: reado
       return [key, { ...tally, done: column.rules ? entryDone(column.rules, tally.rounds, tally.tasks) : tally.rounds > 0 }];
     }));
   }
+  const students = studentsOf(db, classId);
+  for (const [studentId, stand] of kursStaende(db, ctx.rows, students.map((student) => student.id))) {
+    cells[studentId] = { ...cells[studentId], ...Object.fromEntries(Object.entries(stand).map(([key, tally]) => [key, { ...tally, done: tally.rounds > 0 }])) };
+  }
   return {
-    kind: "plan", id: sheetId, title: ctx.title, classInfo: classInfoFor(db, classId, user), students: studentsOf(db, classId),
+    kind: "plan", id: sheetId, title: ctx.title, classInfo: classInfoFor(db, classId, user), students,
     columns, cells, released: ctx.released, homework: ctx.homework, ...(ctx.homeworkKids ? { homeworkKids: ctx.homeworkKids } : {}),
     ...(ctx.withdrawnEntries ? { withdrawnEntries: ctx.withdrawnEntries } : {}),
   };

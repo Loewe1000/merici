@@ -42,6 +42,7 @@ function StandMark({ stand }: { stand: StandOf | undefined }) {
 /** Anzahl in Klartext: „Kind wählt 3, 5 oder 10“, „6 Aufgaben“, „mindestens 8 Aufgaben“, „gemischt: …“, „Serie: 8 Aufgaben“ */
 function columnMeta(column: OverviewColumn): string {
   if (column.kind === "series") return `Serie: ${aufgaben(column.count ?? 0)}`;
+  if (column.kind === "kurs") return `Kurs: ${column.count ?? 0} Level`;
   if (column.kind === "task") return column.level ? LEVEL_LABELS[column.level] : "";
   const rules = column.rules;
   const count = !rules ? "" : countLine(rules);
@@ -63,6 +64,7 @@ function cellWords(column: OverviewColumn, cell: OverviewCell | undefined): stri
     const outcome = cell.outcome === "first" ? "im 1. Versuch richtig" : cell.outcome === "second" ? "im 2. Versuch richtig" : "nicht gelöst";
     return `${outcome}, Stufe ${LEVEL_LABELS[cell.level]}`;
   }
+  if (column.kind === "kurs") return `${cell.done ? "erledigt" : "angefangen"}, ${cell.tasks} von ${column.count ?? cell.tasks} Level geschafft, zuletzt am ${dayText(cell.last)}`;
   const tasks = column.rules?.countBy === "min" ? `${cell.tasks} von mindestens ${aufgaben(column.rules.count)}` : aufgaben(cell.tasks);
   return `${cell.done ? "erledigt" : "angefangen"}, ${tasks}, ${cell.rounds === 1 ? "1 Runde" : `${cell.rounds} Runden`}, zuletzt Stufe ${LEVEL_LABELS[cell.level]} am ${dayText(cell.last)}`;
 }
@@ -205,6 +207,7 @@ export function ItemOverviewPage({ classId, kind, id, classes }: { classId: stri
 
 /** Zahl unter den Stufenpunkten: bearbeitete Aufgaben im Plan – erledigt „11“ (umrahmt), angefangen „3/8“ bzw. „3“ */
 function planNumber(column: OverviewColumn, cell: OverviewCell): string {
+  if (column.kind === "kurs") return cell.done ? String(cell.tasks) : `${cell.tasks}/${column.count}`;
   if (!cell.done && column.rules && column.rules.countBy !== "child") return `${cell.tasks}/${column.rules.count}`;
   return String(cell.tasks);
 }
@@ -255,8 +258,8 @@ function PlanGrid({ classId, data, students, without, onCell }: {
   const entryCell = (student: StudentInfo, column: OverviewColumn, first: boolean): ReactNode => {
     const cell = cellOf(student.id, column.key);
     const stand = standFor(student.id, column.key);
-    // Serien-Zeilen haben keinen Lernstand – dort nur die Zahl
-    const hasStand = column.kind !== "series";
+    // Serien- und Kurs-Zeilen haben keinen Lernstand – dort nur die Zahl; Kurse auch keine Runden zum Aufklappen
+    const hasStand = column.kind !== "series" && column.kind !== "kurs";
     const status = statusOf(student.id, column.key);
     // mehrere Übungen in einem Eintrag: je Stufe „mittel: in 2 von 3 Übungen sicher“
     const counts = stand?.count ? stand.levels.map((level) => { const c = stand.count![level]; return c && c[1] ? `${LEVEL_NAME[level]}: in ${c[0]} von ${c[1]} geübten Übungen sicher` : ""; }).filter(Boolean).join(" · ") : "";
@@ -270,7 +273,7 @@ function PlanGrid({ classId, data, students, without, onCell }: {
     );
     return (
       <td key={column.key} className={"ls-g-cell" + (first ? " first" : "")}>
-        {cell
+        {cell && column.kind !== "kurs"
           ? <button type="button" className={"ls-g-cellbtn " + (hasStand ? status : "")} aria-label={label} title={label} onClick={() => onCell(student.id, column.key)}>{inner}</button>
           : <span className={"ls-g-cellbtn ov-g-static " + (hasStand ? status : "")} role="img" aria-label={label} title={label}>{inner}</span>}
       </td>

@@ -324,7 +324,8 @@ export function planDto(plan: PracticeSheet, catalog: BlockCatalog, seriesBlocks
         const playable = ids ? ids.length - goneTasks : item.worksheetCount;
         return compact({
         text: planEntryText(item, catalog),
-        uebungen: item.worksheetId ? undefined : item.blockIds.map((id) => ({ id, titel: showBlock(catalog.get(id))?.title ?? id })),
+        kurs: item.kurs ? { ...item.kurs, titel: item.kursInfo?.titel } : undefined,
+        uebungen: item.worksheetId || item.kurs ? undefined : item.blockIds.map((id) => ({ id, titel: showBlock(catalog.get(id))?.title ?? id })),
         gemischt: item.mix ? true : undefined,
         serie: item.worksheetId ? compact({
           id: item.worksheetId, titel: item.worksheetTitle, aufgaben: playable,
