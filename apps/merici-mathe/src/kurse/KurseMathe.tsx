@@ -2,9 +2,12 @@
 import { lazy } from "react";
 import { KursSeite, type KursExtra, type LevelAnsichten } from "@schule/kurse/src/ui/kinderkurs/KursSeite";
 import { KURSE } from "./kurse";
+import { SPIELE } from "./spielwerk/spiele";
 
 const Murmelbahn = lazy(() => import("./murmelbahn/Murmelbahn").then((m) => ({ default: m.Murmelbahn })));
+const Lernspiel = lazy(() => import("./spielwerk/Lernspiel").then((m) => ({ default: m.Lernspiel })));
 const ansichten: LevelAnsichten = {
+  ...Object.fromEntries(SPIELE.map((k) => [k.id, Lernspiel])),
   ...Object.fromEntries(KURSE.filter((k) => k.id.startsWith("murmelbahn-")).map((k) => [k.id, Murmelbahn])),
   "term-transporter": lazy(() => import("./term-transporter/TermTransporter").then((m) => ({ default: m.TermTransporter }))),
 };

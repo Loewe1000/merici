@@ -1,0 +1,72 @@
+/* Zirkusfähre: Papier wie ein Frachtbrief, Marineblau für den Hauptknopf */
+:host { --papier: #fff7e6; --kante: #dcc6a0; --text: #2f2a33; --leise: #675a4d; --druck: #f2e2c3; --haupt: #2c4f74; --haupt-tief: #203b58; }
+#pult { gap: 0.35rem; }
+header { z-index: 6; } /* das Menü hinter dem Fragezeichen liegt vor der Erklärkarte */
+#satz { min-height: 3.35em; display: grid; place-content: center; }
+.rechnung { display: inline-flex; flex-wrap: wrap; justify-content: center; column-gap: 0.4em;
+  font-size: 1.22em; line-height: 1.22; color: var(--text); }
+/* Der alte Unterschied: Farbe des Zeigers, beim ersten Mal mit dem Wort darüber */
+.rechnung .alt { color: #2a5a8c; position: relative; }
+.rechnung .wort::before { content: "vorher"; position: absolute; left: 50%; bottom: 82%; transform: translateX(-50%);
+  font: 500 0.66em/1 Jost, system-ui, sans-serif; }
+.fest { display: block; font-weight: 700; }
+/* Frachtzettel als HTML */
+.zettel { position: absolute; left: 0; top: 0; display: grid; justify-items: center; padding: 0.12em 0.4em 0.16em; white-space: nowrap;
+  background: #fffaf0; border: 1.5px solid #c9b48c; border-radius: 0.3em; color: #2b2430; line-height: 1.1; }
+.zettel b { font-weight: 700; }
+.zettel small { font-size: max(12.5px, 0.72em); font-weight: 500; color: #6b5b45; }
+#feld { align-items: stretch; gap: 1.2rem; }
+#waage { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#erlaubt { text-align: center; font-size: 1.05rem; line-height: 1.25; margin-bottom: 0.2rem; }
+#skala { position: relative; height: 5.4rem; }
+#skala svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#skala .grund { fill: #e9b9a4; }
+#skala .gut { fill: #9cc58f; }
+#skala .nochEben { fill: #e3d68d; }
+#skala .kante { stroke: #4c4552; stroke-width: 2.5; }
+#skala .strich { stroke: #4c4552; stroke-width: 1.8; }
+#skala text { font-family: Jost, system-ui, sans-serif; fill: var(--text); text-anchor: middle; }
+#skala .z { font-weight: 500; }
+#skala .wert { font-weight: 700; transition: transform 0.7s cubic-bezier(0.3, 1.3, 0.5, 1); }
+#skala .zeiger { transition: transform 0.7s cubic-bezier(0.3, 1.3, 0.5, 1); }
+#skala .zeiger path { fill: var(--haupt); stroke: var(--papier); stroke-width: 2; stroke-linejoin: round; }
+#skala .sofort * { transition: none !important; }
+#skala .drueber .zeiger path { fill: #a8321f; }
+#tasten { display: flex; flex-direction: column; justify-content: center; gap: 0.5rem; }
+#tasten button { width: 11.5rem; min-width: 0; height: 3.15rem; font-size: 1.25rem; }
+#tasten svg { width: 1.5rem; height: 1.5rem; fill: currentColor; }
+#zaehler .lang { white-space: pre; margin-left: -0.4rem; }
+#ende p + p { margin-top: 0.3rem; }
+#ende .rechnung { justify-content: flex-start; }
+.rechnung:has(.wort) { padding-top: 0.4em; }
+
+@media (orientation: portrait) and (max-width: 560px) {
+  #feld { flex-direction: column; gap: 0.4rem; }
+  #skala { height: 4.9rem; }
+  #satz { min-height: 4.4em; line-height: 1.28; }
+  .rechnung { font-size: 1.15em; }
+  #ende .rechnung { font-size: 1.05em; }
+  #erlaubt { font-size: 0.96rem; white-space: nowrap; }
+  #tasten { flex-direction: row; }
+  #tasten button { flex: 1; width: auto; height: 48px; font-size: 1.15rem; padding: 0 0.5rem; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #satz { min-height: 6.6em; }
+  .rechnung { font-size: 1.1em; }
+  #feld { gap: 0.3rem; }
+  #waage { flex: none; justify-content: center; }
+  #ende .rechnung { font-size: 1.05em; }
+  #erlaubt { font-size: 0.9rem; white-space: nowrap; }
+  #skala { height: 5rem; }
+  #tasten { flex: 1; justify-content: flex-end; }
+  #tasten button { width: 100%; height: 46px; font-size: 1.1rem; }
+}
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) { #zaehler .lang { display: none; } }
+@media (orientation: portrait) and (max-width: 560px) {
+  .karte-unten #satz, .karte-unten #waage { visibility: hidden; }
+  .karte-unten #karte { inset: auto 0.5rem calc(0.5rem + 48px + 0.9rem) 0.5rem !important; width: auto !important; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .karte-unten #satz, .karte-unten #waage { visibility: hidden; }
+  .karte-unten #karte { inset: 0.4rem 0.4rem auto auto !important; width: var(--seite) !important; }
+}

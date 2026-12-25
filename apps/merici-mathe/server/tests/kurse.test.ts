@@ -61,10 +61,18 @@ test("Katalog: ids stehen fest, jedes Level hat Text und Tipp, das Kapitel im Bu
     ["term-kapitel-3", ["term-8", "term-9", "term-10"]],
     ["term-kapitel-4", ["term-11", "term-12", "term-13"]],
   ]);
+  // Lernspiele: je Kürzel die Zahl der Level in den drei Kapiteln, das Zufallslevel steht immer am Ende
+  const lernspiele = { insel: [3, 3, 4], faehre: [3, 3, 3], aufzug: [3, 3, 4], schachtel: [3, 3, 4], netze: [4, 3, 3], schaefer: [3, 3, 3], flut: [3, 3, 4], monster: [4, 3, 3], blasen: [3, 3, 4] };
+  for (const [kuerzel, zahlen] of Object.entries(lernspiele)) {
+    const spiel = KURSE.find((k) => k.kapitel[0]!.id === `${kuerzel}-kapitel-1`)!;
+    const nummern = zahlen.map((n, i) => Array.from({ length: n }, (_, j) => zahlen.slice(0, i).reduce((x, y) => x + y, 0) + j + 1));
+    const letzte = zahlen.reduce((x, y) => x + y, 0);
+    assert.deepEqual(spiel.kapitel.map((k) => [k.id, k.level.map((l) => l.id)]), nummern.map((ns, i) => [`${kuerzel}-kapitel-${i + 1}`, ns.map((n) => (n === letzte ? `${kuerzel}-zufall` : `${kuerzel}-${n}`))]));
+  }
   assert.equal(kursKatalog.levels.length, KURSE.flatMap((k) => k.kapitel.flatMap((x) => x.level)).length);
   for (const level of kursKatalog.levels) {
     assert.deepEqual([level.concept, level.tips], [levelText(level.id).text, [levelText(level.id).tipp]], level.id);
-    // freiwillig sind nur die Zufallsbahnen
+    // freiwillig sind nur die Zufallslevel
     assert.equal(kursKatalog.isPflicht(level), !level.id.endsWith("-zufall"), level.id);
   }
   for (const l of kurs.kapitel.flatMap((k) => k.level)) assert.equal(spielLevel(l.id).name, l.titel);

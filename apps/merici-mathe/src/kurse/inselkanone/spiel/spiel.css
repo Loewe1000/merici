@@ -1,0 +1,119 @@
+/* Inselkanone. Blau gehört immer dem Kind, Rot der Piratin, Gold dem Schiff (gleich in modelle.js). */
+:host {
+  --papier: #fdf6e6;
+  --kante: #d9c79f;
+  --text: #16384a;
+  --leise: #4b6472;
+  --druck: #f0e2bf;
+  --haupt: #14695f;
+  --haupt-tief: #0e4f48;
+  --wir: #2a6fc7;
+  --sie: #c93c2d;
+  --gold: #f5b52e;
+}
+#blatt { background: #2b93b0; }
+.wir { color: var(--wir); }
+.sie { color: var(--sie); }
+
+/* Schilder auf der Bühne */
+#schilder > div { position: absolute; left: 0; top: 0; white-space: nowrap; line-height: 1.15; will-change: transform; }
+.boje { color: #f6fbff; font-weight: 500; font-size: 1.22rem; }
+.ziel { background: var(--gold); color: var(--text); font-weight: 700; font-size: 1.6rem; padding: 0.05rem 0.6rem; border-radius: 0.5rem; }
+.bereich { color: #fff; font-weight: 500; font-size: 1.12rem; }
+.bereich.neben { background: #04304ccc; border-radius: 0.4rem; padding: 0 0.4rem; }
+.einschlag { color: #fff; font-weight: 700; font-size: 1.2rem; padding: 0.05rem 0.5rem; border-radius: 0.4rem; background: var(--wir); }
+.einschlag.rot { background: var(--sie); }
+.bord { background: var(--papier); border-radius: 0.4rem; padding: 0.05rem 0.5rem; font-size: 1.05rem; }
+
+.flaeche { position: absolute; left: 0; top: 0; pointer-events: auto; border-radius: 0.8rem; }
+.flaeche:disabled { opacity: 1; pointer-events: none; }
+.flaeche:focus-visible { outline-color: #fff; }
+
+/* Bedienfeld: links der Vorrat oder die Rechnung, rechts der Knopf */
+#feld { gap: 1.6rem; }
+#links { display: grid; align-items: center; justify-items: center; min-width: 0; }
+#links > div { grid-area: 1 / 1; }
+.weg { visibility: hidden; }
+#vorrat { display: flex; align-items: center; gap: 0.9rem; }
+#vorrat small { font-size: 1.1rem; color: var(--leise); }
+#vorrat div { display: flex; gap: 0.15rem; }
+#vorrat i { font-style: normal; font-weight: 700; font-size: 1.45rem; width: 1.75rem; height: 2.1rem; line-height: 2.1rem;
+  text-align: center; position: relative; }
+#vorrat .da { font-weight: 500; color: #a99b7d; }
+#vorrat .da::after { content: ""; position: absolute; left: 18%; right: 18%; top: 50%; height: 2px;
+  background: #a99b7d; transform: rotate(-24deg); }
+.rechnung { display: flex; flex-wrap: wrap; gap: 0 2.2rem; font-size: 1.45rem; line-height: 1.3; justify-content: center; }
+.rechnung p { display: flex; align-items: baseline; gap: 0.7rem; min-width: 0; }
+.rechnung b { font-size: 1.15rem; }
+.eng + .eng .op { margin-left: 0; }
+#tat { display: flex; align-items: center; gap: 0.6rem; }
+#tat > div { display: grid; align-items: center; min-width: 13rem; flex: 1; }
+#tat > div > button { grid-area: 1 / 1; width: 100%; }
+#ende .rechnung { justify-content: flex-start; margin-bottom: 0.2rem; }
+#zaehler { gap: 0.35rem; }
+
+@media (orientation: landscape) and (min-height: 501px) {
+  /* Text und Vorrat links untereinander, der Knopf rechts daneben */
+  #pult { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 1.6rem; padding: 0.6rem 1.2rem; align-items: center; align-content: center; min-height: 6.15rem; }
+  #satz { text-align: left; }
+  #satz.meldung { font-size: 1.05rem; line-height: 1.2; text-wrap: pretty; }
+  #feld { display: contents; }
+  #links { justify-items: start; }
+  #tat { grid-area: 1 / 2 / 3 / 3; }
+  #ende { grid-column: 1 / -1; }
+  .fertig #links, .fertig #tat { display: none; }
+}
+@media (orientation: portrait) {
+  #satz { text-align: left; min-height: 3.15rem; }
+  #links { min-height: 3.8rem; }
+  #feld { gap: 0.8rem; justify-content: space-between; }
+  #vorrat { flex-direction: column; align-items: flex-start; gap: 0; }
+  #links { justify-items: start; }
+  .rechnung { flex-direction: column; justify-content: flex-start; }
+  #tat > div { min-width: 9.5rem; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #satz { min-height: 4.8rem; display: grid; place-items: center; text-align: center; font-size: 1rem; }
+  #satz.meldung { font-size: 0.95rem; line-height: 1.25; }
+  #feld { flex-direction: column; align-items: stretch; gap: 0.3rem; }
+  .sie .lang { display: none; }
+  #links, #vorrat { justify-items: center; align-items: center; }
+  .boje { font-size: 0.88rem; }
+  .bereich, .einschlag { font-size: 1rem; }
+  .ziel { font-size: 1.25rem; }
+  #vorrat small { font-size: 1rem; line-height: 1.1; }
+  .rechnung { font-size: 1.3rem; }
+  .rechnung b { min-width: 3.6rem; }
+  #zeig { flex: 1; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :host { --seite: 15.5rem; }
+  #feld { justify-content: space-between; }
+  #vorrat { flex-direction: column; gap: 0.1rem; }
+  #vorrat div { display: grid; grid-template-columns: repeat(5, 2.2rem); }
+  #vorrat small { font-size: 1rem; }
+  .rechnung { flex-direction: column; font-size: 1.1rem; gap: 0.15rem; }
+  .rechnung p { gap: 0.4rem; line-height: 1.2; }
+  .rechnung b { font-size: 1rem; min-width: 3.3rem; }
+  .boje { font-size: 0.88rem; }
+  .bereich, .einschlag { font-size: 0.95rem; }
+  .ziel { font-size: 1.15rem; }
+  #tat { width: 100%; flex-direction: column; align-items: stretch; gap: 0.3rem; }
+  #karte { left: auto !important; right: 0.8rem; top: 0.8rem !important; width: var(--seite) !important; padding: 0.7rem 0.8rem 0.3rem; }
+}
+/* Quer steht die Erklärung unten links auf der Wiese: dort verdeckt sie weder Kisten noch die Piratin */
+@media (orientation: landscape) and (min-height: 501px) {
+  #karte { left: 0.8rem !important; top: auto !important; bottom: calc(var(--pult) + 1.4rem); width: min(31rem, 42%) !important; }
+}
+/* Hochkant und am Handy liegt die Erklärung im Bedienfeld, auf der Bühne würde sie Kisten oder Zahlenstrahl verdecken */
+@media (orientation: portrait), (max-height: 500px) {
+  #karte { box-sizing: border-box; border-color: transparent; background: none; box-shadow: none; }
+  #karte .schritte { display: none; }
+  #blatt:has(#karte:not([hidden])) :is(#satz, #links) { visibility: hidden; }
+}
+@media (orientation: portrait) {
+  #karte { left: 0.9rem !important; top: auto !important; bottom: 0.35rem; width: calc(100% - 14rem) !important; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #karte { left: 0.6rem !important; bottom: calc(1.4rem + 48px); width: calc(100% - 1.2rem) !important; }
+}

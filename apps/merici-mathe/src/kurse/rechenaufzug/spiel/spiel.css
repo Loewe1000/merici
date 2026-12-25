@@ -1,0 +1,660 @@
+/* Rechenaufzug: Nachtblau, Messing, Weinrot. Runde Knöpfe wie im Aufzug. */
+:host {
+  --papier: #fbf4e4;
+  --kante: #d3bf97;
+  --text: #232649;
+  --leise: #5b5a78;
+  --druck: #efe0bf;
+  --haupt: #9c2f45;
+  --haupt-tief: #7d2135;
+  --nacht: #2a2d5c;
+  --gold: #f2bd4a;
+  --knopf: 3.4rem;
+  --seite: 24rem;
+  --rund: 1.7rem;
+}
+#blatt {
+  background: #1c2450;
+}
+.leiste,
+#auswahl {
+  --rund: 1rem;
+}
+button:focus-visible {
+  outline-color: #4a78d6;
+}
+#satz {
+  min-height: 2.7em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#feld {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.7rem;
+}
+
+header {
+  z-index: 6; /* das Hilfe-Menü liegt über der Erklärkarte */
+}
+#auswahl {
+  width: max-content;
+}
+#auswahl button {
+  white-space: nowrap;
+}
+.mitzuvor #leeren {
+  display: none;
+}
+
+/* zwei Lagen am selben Platz: Term legen und Rechnung. So bleibt das Feld gleich hoch */
+#stapel {
+  display: grid;
+  min-width: 0;
+}
+#bauen,
+#fahrt {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-width: 0;
+}
+#feld:not([data-phase="bauen"]) #bauen,
+#feld[data-phase="bauen"] #fahrt {
+  visibility: hidden;
+}
+.reihe {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+}
+#unten,
+#danach {
+  gap: 0.6rem;
+}
+#unten .haupt,
+#danach .haupt {
+  flex: 1;
+  max-width: 20rem;
+}
+#danach {
+  margin-top: auto;
+}
+#feld[data-phase="fahrt"] #danach,
+#feld[data-phase="ende"] #danach,
+#feld[data-phase="probeende"] #danach {
+  visibility: hidden;
+}
+
+#term {
+  position: relative;
+  height: 4rem;
+  border-radius: 1rem;
+  background: #fff;
+  border: 1.5px solid var(--kante);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+  cursor: text;
+}
+#term .satz {
+  font:
+    400 2.3rem/1 "Mathe",
+    "Latin Modern Math",
+    serif;
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  flex: none;
+}
+#term .satz > span {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  cursor: grab;
+}
+.op {
+  margin: 0;
+  padding: 0 0.22em;
+}
+#term .leer {
+  font-size: 1.05rem;
+  color: var(--leise);
+  margin-left: 0.4rem;
+}
+.marke {
+  width: 0;
+  height: 1.1em;
+  margin: 0 0.05em;
+  position: relative;
+}
+.marke::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -1.5px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--haupt);
+  animation: blinken 1.1s steps(1) infinite;
+}
+.marke.fehlt {
+  width: 0.75em;
+  margin: 0 0.1em;
+}
+.marke.fehlt::after {
+  inset: 0;
+  width: auto;
+  border: 2px dashed var(--haupt);
+  background: none;
+  border-radius: 0.25em;
+  animation: none;
+}
+@keyframes blinken {
+  60% {
+    opacity: 0;
+  }
+}
+
+#tasten {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.knopf {
+  width: var(--knopf);
+  height: var(--knopf);
+  flex: none;
+  border-radius: 50%;
+  font:
+    400 1.75rem/1 "Mathe",
+    "Latin Modern Math",
+    serif;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--kante);
+  touch-action: none;
+}
+.karte {
+  background: var(--nacht);
+  color: #fff;
+  border-color: #c9a65a;
+}
+.rz {
+  background: #fff;
+}
+.rz[data-t="·"] {
+  font-size: 2.6rem;
+}
+.rz[data-t=":"] {
+  font-size: 2.1rem;
+}
+.karte:active {
+  background: #1d2045;
+}
+.rz:active {
+  background: var(--druck);
+}
+.karte:disabled {
+  opacity: 1;
+  background: transparent;
+  color: #a29a8c;
+  border: 2px dashed var(--kante);
+}
+#zieh {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 9;
+  pointer-events: none;
+  box-shadow: 0 0.4rem 0.9rem #0004;
+}
+.taste svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.taste {
+  height: max(48px, 3.1rem);
+}
+#unten .haupt,
+#danach .haupt {
+  height: max(48px, 3.1rem);
+}
+.taste.rund {
+  width: max(48px, 3.1rem);
+  padding: 0;
+  flex: none;
+  border-radius: 50%;
+}
+
+#rechnung {
+  font-size: 1.9rem;
+  line-height: 1.32;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+#rechnung div {
+  display: flex;
+  white-space: nowrap;
+}
+#rechnung .gl {
+  width: 1.15em;
+  flex: none;
+}
+#rechnung .t {
+  flex: none;
+}
+#rechnung u {
+  text-decoration: none;
+  border-bottom: 0.08em solid var(--haupt);
+}
+#rechnung .erg {
+  font-weight: 400;
+  background: #ffe3a3;
+  border-radius: 0.2em;
+  padding: 0 0.12em;
+  margin: 0 -0.12em;
+}
+
+/* Fahrtenbuch */
+#buch {
+  display: none;
+}
+#buch,
+.buch {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#buch li,
+.buch li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  height: 2.7rem;
+  border-bottom: 1.5px solid var(--kante);
+}
+#buch b,
+.buch b {
+  color: var(--leise);
+  width: 1em;
+  flex: none;
+}
+#buch .mathe,
+.buch .mathe {
+  font-size: 1.25rem;
+}
+#buch em,
+.buch em {
+  font-style: normal;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.buch li {
+  flex-wrap: wrap;
+}
+.buch small {
+  display: none;
+}
+#buch button {
+  flex: 1;
+  height: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  text-align: left;
+}
+#buch button svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  flex: none;
+  fill: none;
+  stroke: var(--leise);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#buch button:active {
+  background: var(--druck);
+}
+#buch .jetzt {
+  border-bottom-color: var(--haupt);
+}
+#buch .jetzt b {
+  color: var(--haupt);
+}
+
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  .wort {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  h1 {
+    font-size: 0.92rem;
+  }
+}
+
+/* Schilder am Haus */
+#schilder > div {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  will-change: transform;
+}
+.etage {
+  font-weight: 700;
+  font-size: 1.35rem;
+  line-height: 1;
+  padding: 0.22em 0.4em 0.26em;
+  min-width: 2em;
+  text-align: center;
+  border-radius: 0.5em;
+  background: #fbf4e4;
+  color: #232649;
+}
+.etage.spuk {
+  background: #3f6f78;
+  color: #eafffb;
+}
+.etage.leer {
+  opacity: 0.4;
+}
+.kabine {
+  font-weight: 700;
+  font-size: 1.6rem;
+  line-height: 1;
+  padding: 0.16em 0.45em 0.2em;
+  border-radius: 0.5em;
+  background: #9c2f45;
+  color: #fff;
+}
+.spur {
+  --ax: 0%;
+  font-size: 1.15rem;
+  line-height: 1;
+  padding: 0.16em 0.4em 0.18em;
+  border-radius: 0.4em;
+  background: #fff0c9;
+  color: #232649;
+}
+.finger {
+  --ax: calc(-100% - 1.4rem);
+  font-weight: 700;
+  font-size: 2.2rem;
+  line-height: 1;
+  padding: 0.2em 0.45em 0.25em;
+  border-radius: 0.5em;
+  background: var(--gold);
+  color: #232649;
+  z-index: 3;
+}
+.eng .etage {
+  font-size: 0.95rem;
+  padding: 0.1em 0.3em 0.14em;
+}
+.eng .kabine {
+  font-size: 1.05rem;
+}
+.eng .spur {
+  display: none;
+}
+.eng .finger {
+  font-size: 1.6rem;
+}
+
+/* Kür am Handy: Knöpfe wie im Aufzug */
+#tafel {
+  position: absolute;
+  z-index: 4;
+  transform: translate(-50%, -50%);
+  background: var(--papier);
+  border: 1.5px solid var(--kante);
+  border-radius: 1rem;
+  padding: 0.5rem 0.6rem 0.6rem;
+  display: grid;
+  gap: 0.4rem;
+  justify-items: center;
+  box-shadow: 0 0.4rem 1.2rem #0004;
+}
+#tafel p {
+  font-weight: 700;
+}
+#tafel .zahlen {
+  display: grid;
+  grid-template-columns: repeat(6, 46px);
+  gap: 5px;
+}
+#tafel .zahlen button {
+  height: 44px;
+  border-radius: 0.7rem;
+  background: var(--nacht);
+  color: #fff;
+  font-weight: 700;
+}
+#tafel .zahlen [aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--text);
+}
+#tafel .haupt {
+  height: 46px;
+}
+
+#ende .worte p + *,
+#ende .worte ol + p {
+  margin-top: 0.6rem;
+}
+#ende .worte .buch {
+  max-width: 30rem;
+}
+
+@media (orientation: landscape) and (min-height: 501px) {
+  .seite #zaehler {
+    display: none;
+  }
+  .seite #pult {
+    padding: 1.1rem 1.1rem;
+    gap: 0.8rem;
+  }
+  .seite #buch {
+    display: block;
+    flex: none;
+  }
+  .seite #buch li {
+    height: 3.3rem;
+  }
+  .seite #zuvor {
+    display: none;
+  }
+  .seite #unten #leeren {
+    display: inline-flex;
+  }
+  .seite .buch li {
+    height: auto;
+    padding: 0.7rem 0 0.6rem;
+    row-gap: 0.25rem;
+  }
+  .seite .buch .mathe {
+    font-size: 1.45rem;
+  }
+  .seite .buch small {
+    display: block;
+    flex: 0 0 100%;
+    padding-left: 1.7em;
+    font-size: 1.05rem;
+    color: var(--leise);
+  }
+  .seite #feld {
+    justify-content: space-between;
+  }
+  .seite #stapel {
+    flex: 1;
+    align-items: end;
+    max-height: 27rem;
+  }
+  .seite #bauen,
+  .seite #fahrt {
+    gap: 1rem;
+  }
+  .seite #fahrt {
+    height: 100%;
+  }
+  .seite #tasten {
+    gap: 0.9rem;
+  }
+  .seite #term {
+    height: 5rem;
+  }
+  .seite #rechnung {
+    font-size: 2.15rem;
+    line-height: 1.5;
+  }
+  .seite .karten .knopf {
+    --knopf: 3.75rem;
+  }
+  .seite .zeichen {
+    gap: 0.4rem;
+  }
+  .seite .zeichen .knopf {
+    --knopf: 3.2rem;
+  }
+  .seite #ende {
+    justify-content: flex-start;
+    padding-top: 0.6rem;
+  }
+}
+/* hochkant auf dem Tablet: Karten und Zeichen in einer Reihe */
+@media (orientation: portrait) and (min-width: 700px) {
+  :host {
+    --knopf: 3.1rem;
+  }
+  #ende {
+    align-content: center;
+  }
+  #tasten {
+    flex-direction: row;
+    justify-content: center;
+    gap: 1.6rem;
+  }
+  #term {
+    height: 4.2rem;
+  }
+  #fahrt {
+    flex-direction: row;
+    align-items: center;
+  }
+  #danach {
+    margin: 0;
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  #danach .haupt {
+    flex: none;
+  }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  :host {
+    --knopf: 48px;
+  }
+  #feld,
+  #bauen,
+  #fahrt,
+  #tasten {
+    gap: 0.5rem;
+  }
+  #term {
+    height: 3.1rem;
+  }
+  #term .satz {
+    font-size: 1.9rem;
+  }
+  .zeichen {
+    gap: 0.4rem;
+  }
+  .buch li {
+    height: 2.2rem;
+  }
+  #rechnung {
+    font-size: 1.6rem;
+    line-height: 1.22;
+  }
+  #satz.lang {
+    font-size: 0.92rem;
+    min-height: 3.08em;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :host {
+    --knopf: 44px;
+  }
+  #pult {
+    gap: 0.35rem !important;
+  }
+  #satz {
+    min-height: 2.5em;
+  }
+  #feld {
+    justify-content: flex-start;
+    align-items: stretch;
+  }
+  #stapel {
+    flex: 1;
+  }
+  #feld,
+  #bauen,
+  #fahrt,
+  #tasten {
+    gap: 0.4rem !important;
+  }
+  #bauen {
+    justify-content: space-between;
+  }
+  #term {
+    height: 46px;
+  }
+  #term .satz {
+    font-size: 1.75rem;
+  }
+  .knopf {
+    font-size: 1.5rem;
+  }
+  .zeichen {
+    gap: 0.3rem;
+  }
+  .buch li {
+    height: 2.1rem;
+  }
+  #unten .haupt,
+  #danach .haupt,
+  .taste {
+    height: 46px;
+  }
+  .taste.rund {
+    width: 46px;
+  }
+  #rechnung {
+    font-size: 1.5rem;
+    line-height: 1.22;
+  }
+  #satz.lang {
+    font-size: 0.9rem;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #tafel .zahlen {
+    grid-template-columns: repeat(7, 44px);
+    gap: 4px;
+  }
+}

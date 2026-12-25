@@ -1,0 +1,68 @@
+// Level der Lernspiele: Aufgabe, Prüfung und Rückmeldung bringt das Spiel selbst mit; hier werden Level und Stand verbunden.
+import { useEffect, useRef, useState } from "react";
+import { profil } from "@schule/kern/src/shared/profil";
+import type { LevelAnsichtProps } from "@schule/kurse/src/ui/kinderkurs/KursSeite";
+import { kursStand } from "@schule/kurse/src/ui/kinderkurs/speicher";
+import { Halle } from "../term-transporter/Halle";
+import { lernspielLevel } from "./spiele";
+import type { Optionen, Spiel } from "./typen";
+
+type Modul = { starteSpiel(element: HTMLElement, optionen: Optionen): Promise<Spiel> };
+const LADE: Readonly<Record<string, () => Promise<Modul>>> = {
+  inselkanone: () => import("../inselkanone/spiel/index.js"),
+  zirkusfaehre: () => import("../zirkusfaehre/spiel/index.js"),
+  rechenaufzug: () => import("../rechenaufzug/spiel/index.js"),
+  schachtelfabrik: () => import("../schachtelfabrik/spiel/index.js"),
+  "fuenf-netze": () => import("../fuenf-netze/spiel/index.js"),
+  schaeferjahr: () => import("../schaeferjahr/spiel/index.js"),
+  containerflut: () => import("../containerflut/spiel/index.js"),
+  monsterkueche: () => import("../monsterkueche/spiel/index.js"),
+  blasenhoehle: () => import("../blasenhoehle/spiel/index.js"),
+};
+/** Sammelhefte und Rekorde bleiben auf dem Gerät */
+const speicher = (spiel: string): NonNullable<Optionen["speicher"]> => {
+  const ort = `${profil.storage.dot}.${spiel}.heft`;
+  return {
+    lies: () => { try { return JSON.parse(localStorage.getItem(ort) ?? "{}") as Record<string, unknown>; } catch { return {}; } },
+    schreib: (daten) => { try { localStorage.setItem(ort, JSON.stringify(daten)); } catch { /* gilt dann nur bis zum Schließen */ } },
+  };
+};
+
+export function Lernspiel(props: LevelAnsichtProps) {
+  const [spiel, setSpiel] = useState<Spiel | null>(null);
+  // Das Spiel überlebt den Levelwechsel; seine Meldungen meinen immer das Level, das gerade offen ist
+  const jetzt = useRef(props);
+  jetzt.current = props;
+  const id = props.kurs.id;
+
+  useEffect(() => {
+    const { kurs, levelId, folge } = jetzt.current;
+    const alle = kurs.kapitel.flatMap((k) => k.level);
+    const stand = kursStand();
+    spiel?.starte(lernspielLevel(levelId)!, {
+      nummer: alle.findIndex((l) => l.id === levelId) + 1,
+      letztes: folge === null,
+      erklaeren: !alle.some((l) => { const s = stand.get(l.id); return s && (s.geschafft || s.versuche > 0); }),
+    });
+  }, [spiel, props.levelId]);
+
+  return (
+    <Halle<Spiel>
+      key={id}
+      name={id}
+      zurueckText="Zurück zum Kurs"
+      zurueck={() => props.oeffne()}
+      onSpiel={setSpiel}
+      starte={async (element, rahmen) => (await LADE[id]!()).starteSpiel(element, {
+        ...rahmen,
+        speicher: speicher(id),
+        melde: {
+          tipp: () => jetzt.current.aendere(() => ({ tipps: 1 })),
+          versuch: () => jetzt.current.aendere((alt) => ({ versuche: alt.versuche + 1 })),
+          geschafft: () => jetzt.current.aendere((alt) => ({ geschafft: true, versuche: alt.versuche + 1 })),
+          weiter: () => jetzt.current.oeffne(jetzt.current.folge ?? undefined),
+        },
+      })}
+    />
+  );
+}

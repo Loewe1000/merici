@@ -3,6 +3,7 @@
 // Kapitel- und Level-ids stehen in gespeicherten Freigaben und im Fortschritt: nie ändern, nur ergänzen.
 import type { KinderKurs } from "@schule/kurse/src/ui/kinderkurs/kurs.ts";
 import { KAPITEL, type SpielLevel } from "./term-transporter/spiel/level.js";
+import { SPIELE, lernspielLevel } from "./spielwerk/spiele.ts";
 import { BAHNEN, KAPITEL as BAHN_KAPITEL, type Bahn } from "./murmelbahn/spiel/level.js";
 
 const TERM = "term-";
@@ -46,6 +47,7 @@ export const KURSE: readonly KinderKurs[] = [
     titel: "Murmelbahn: Tangenten", beschreibung: "Bau an eine Kurve eine Rampe an, die ohne Knick weiterführt. Dafür brauchst du die Ableitung.",
     jahrgang: 11, gebiet: "Funktionen", thema: "k11-kapitel-4",
   }),
+  ...SPIELE,
 ];
 export const kursVonLevel = (levelId: string): KinderKurs | undefined => KURSE.find((k) => k.kapitel.some((c) => c.level.some((l) => l.id === levelId)));
 
@@ -53,7 +55,7 @@ export const kursVonLevel = (levelId: string): KinderKurs | undefined => KURSE.f
 export const bahnVon = (levelId: string): Bahn => BAHNEN.find((b) => b.id === levelId)!;
 /** Aufgabe und Tipp eines Levels als reiner Text (Server-Katalog). Bahnen setzen Variablen in Sternchen: *x*, *x0* */
 export function levelText(levelId: string): { text: string; tipp: string } {
-  const { text, tipp } = levelId.startsWith(TERM) ? spielLevel(levelId) : bahnVon(levelId);
+  const { text, tipp } = lernspielLevel(levelId) ?? (levelId.startsWith(TERM) ? spielLevel(levelId) : bahnVon(levelId));
   const schlicht = (s: string) => s.replace(/\*(\w)(0?)\*/g, (_, b: string, i: string) => b + (i && "₀"));
   return { text: schlicht(text), tipp: schlicht(tipp) };
 }

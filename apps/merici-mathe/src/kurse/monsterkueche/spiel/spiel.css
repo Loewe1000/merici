@@ -1,0 +1,161 @@
+:host {
+  --papier: #fdf5e4;
+  --kante: #d8c4a0;
+  --text: #33261d;
+  --leise: #67543f;
+  --druck: #efe0c0;
+  --haupt: #1f6a67;
+  --haupt-tief: #164f4d;
+  --keks: #e8b765;
+  --keks-kante: #b97f35;
+  --ja: #2c7348;
+  --nein: #96405b;
+  --k: max(48px, 3.4rem);
+}
+#blatt { background: #3f6a6b; }
+#satz { min-height: 1.35em; }
+@media (orientation: landscape) and (min-width: 1101px) { #satz .lang { font-size: 0.86em; } }
+#feld { display: grid; grid-template: "legen zettel regeln" auto / auto minmax(0, 1fr) auto; gap: 0.6rem 1.6rem; align-items: stretch; }
+
+/* Ziffernkekse */
+#legen { grid-area: legen; display: flex; flex-direction: column; justify-content: space-between; gap: 0.55rem; }
+.reihe { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+#ablage { display: flex; gap: 0.3rem; touch-action: none; }
+#ablage.voll { cursor: grab; }
+.keks { width: var(--k); height: calc(var(--k) * 1.08); border-radius: 0.55rem; background: var(--keks); border: 2px solid var(--keks-kante); font-size: 1.9rem; font-weight: 700; line-height: 1; color: #4a2413; display: grid; place-items: center; touch-action: none; }
+.keks:active { background: #dda84f; }
+.keks.neu { animation: back 0.3s ease-out; }
+@keyframes back { from { transform: scale(0.4); opacity: 0; } }
+.platz { width: var(--k); height: calc(var(--k) * 1.08); border-radius: 0.55rem; border: 2px dashed var(--kante); }
+#hand .platz { border-color: transparent; }
+#geist { position: absolute; left: 0; top: 0; z-index: 6; display: flex; gap: 0.3rem; pointer-events: none; }
+.gezogen { opacity: 0.25; }
+
+/* Notizen */
+#zettel { grid-area: zettel; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; min-width: 0; padding: 0 0 0 1.6rem; border-left: 1.5px solid var(--kante); column-gap: 1rem; }
+#zettel h3 { margin: 0; font: 700 1.1rem/1.4 Jost, system-ui, sans-serif; }
+#zettel .ja { color: var(--ja); }
+#zettel .nein { color: var(--nein); }
+#zettel p { font-size: 1.55rem; line-height: 1.2; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0 0.85rem; min-width: 0; }
+#zettel p.viel { font-size: 1.05rem; line-height: 1.25; gap: 0 0.4rem; }
+#zettel .frisch { animation: rein 0.45s ease-out; }
+@keyframes rein { from { transform: translateY(-0.6rem); opacity: 0; } }
+
+/* Regeln */
+#regeln { grid-area: regeln; display: flex; flex-direction: column; justify-content: space-between; gap: 0.5rem; padding-left: 1.6rem; border-left: 1.5px solid var(--kante); width: calc(4 * 6.2rem + 1.5rem + 1.6rem); }
+#regeln .reihe { min-height: var(--t); }
+#frage { font-weight: 700; font-size: 1.1rem; line-height: 1.2; }
+#frage.neu { color: var(--nein); }
+#unten { display: grid; }
+#unten > * { grid-area: 1 / 1; min-width: 0; }
+#wahl.weg { visibility: hidden; }
+#wahl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+.regel { height: max(46px, 2.9rem); border-radius: var(--rund); border: 1.5px solid #b59d74; background: #fff; display: grid; place-items: center; white-space: nowrap; position: relative; font-size: 1.12rem; }
+.regel .mathe { font-size: 1.55rem; }
+.regel.lang .mathe { font-size: 1.22rem; }
+.regel.weg { background: transparent; border-color: var(--kante); color: #8d7a62; }
+.regel.weg::after { content: ""; position: absolute; inset: 0 14%; margin: auto; height: 2.5px; background: var(--nein); transform: rotate(-14deg); border-radius: 2px; }
+#belege { display: grid; align-content: center; gap: 0.35rem; font-size: 1.05rem; line-height: 1.3; }
+#belege b { font-weight: 700; }
+#belege .ja b { color: var(--ja); }
+#belege .nein b { color: var(--nein); }
+#nennen.haupt, #werfen.haupt { height: var(--t); min-width: 0; font-size: 1.15rem; padding: 0 1.1rem; }
+#nennen { font-size: 1.05rem; padding: 0 0.9rem; }
+#werfen { min-width: 6.6rem !important; font-size: 1.15rem; }
+
+/* Schilder an der Tischkante */
+.schild { position: absolute; left: 0; top: 0; padding: 0.2rem 0.85rem; border-radius: 0.5rem; background: #f3e4c4; color: #4b3726; border: 1.5px solid #c9a874; font-size: 1.12rem; line-height: 1.3; white-space: nowrap; text-align: center; }
+.schild.hinten span { display: block; line-height: 1.15; max-width: 5.2rem; margin: 0 auto; white-space: normal; text-wrap: balance; }
+.schild.an { background: var(--haupt); border-color: #0f403e; color: #fff; }
+.schild.satt { background: #fffaf0; color: #33261d; border-color: #c9a874; }
+.schild.satt.an { border-color: var(--haupt); box-shadow: 0 0 0 1.5px var(--haupt); }
+
+#zaehler svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+#zaehler.knapp { color: var(--nein); }
+#ende .worte p + p { margin-top: 0.25rem; }
+
+/* Album */
+#album { position: absolute; inset: 0; z-index: 8; background: #24353399; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: 0.8rem; }
+.buch { background: var(--papier); border: 1.5px solid var(--kante); border-radius: 1rem; padding: 0.9rem 1.1rem 1.1rem; display: grid; grid-template: "t k" auto "l l" minmax(0, 1fr) / 1fr auto; gap: 0.7rem; width: min(100%, 60rem); max-height: 100%; }
+.buch h2 { margin: 0; font: 700 1.45rem/1.2 Jost, system-ui, sans-serif; align-self: center; }
+.buch h2 span { font-weight: 500; font-size: 1.1rem; color: var(--leise); margin-left: 0.5rem; }
+.buch ul { grid-area: l; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; overflow: auto; touch-action: pan-y; }
+.buch li { background: #dfe8dd; border-radius: 0.8rem; padding: 0.3rem 0.4rem 0.5rem; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; text-align: center; line-height: 1.25; }
+.buch li b { font-size: 1.1rem; }
+.buch li span { font-size: 0.98rem; color: #4c4335; }
+.buch li i { font-style: normal; display: inline-block; background: #fffaf0; border-radius: 0.35rem; padding: 0 0.4rem; margin: 0 0.1rem; white-space: nowrap; }
+.buch img, .buch em { width: min(100%, 9rem, 17vh); aspect-ratio: 1; }
+.buch em { display: grid; place-items: center; font: 700 2.6rem Jost, sans-serif; color: #a08d70; }
+.buch .fehlt { background: #f1e6cd; color: #7b6a52; }
+
+@media (orientation: landscape) and (max-width: 1100px) { #satz { min-height: 2.7em; } #feld { column-gap: 1rem; } #zettel, #regeln { padding-left: 1rem; } }
+@media (orientation: landscape) and (min-width: 1500px) { #zettel p.viel { font-size: 1.35rem; gap: 0 0.6rem; } }
+@media (orientation: portrait) {
+  #satz { min-height: 2.7em; display: grid; align-content: center; }
+  #feld { grid-template: "zettel zettel" auto "regeln regeln" auto "legen legen" auto / 1fr 1fr; gap: 0.7rem; }
+  #zettel { border: 0; padding: 0; }
+  #zettel p, #zettel p.viel { font-size: 1.5rem; line-height: 1.25; min-height: 2.5em; }
+  #regeln { width: auto; border: 0; padding: 0.6rem 0 0; border-top: 1.5px solid var(--kante); }
+  #legen { flex-direction: row; align-items: center; padding-top: 0.7rem; border-top: 1.5px solid var(--kante); }
+  #legen .reihe { flex: none; }
+  #ende { grid-template-columns: 1fr; }
+  .buch ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (orientation: portrait) and (max-width: 700px) {
+  :host { --k: 3.1rem; }
+  #satz { font-size: 0.98rem; line-height: 1.25; min-height: 3.75em; }
+  #feld { gap: 0.45rem; }
+  #legen { flex-direction: column-reverse; align-items: stretch; gap: 0.4rem; padding-top: 0.45rem; }
+  #hand { justify-content: space-between; }
+  #regeln { padding-top: 0.45rem; gap: 0.35rem; }
+  #wahl { gap: 0.4rem; }
+  .regel { height: 44px; }
+  .regel.lang .mathe { font-size: 1.08rem; }
+  #belege { font-size: 0.9rem; line-height: 1.2; gap: 0.25rem; }
+  .schild { font-size: 0.95rem; padding: 0.1rem 0.5rem; }
+  .schild span { display: block; line-height: 1.15; }
+  .buch { padding: 0.7rem; }
+  .buch h2 { font-size: 1.2rem; }
+  .buch h2 span { font-size: 1rem; white-space: nowrap; margin-left: 0.2rem; }
+  .buch li b { font-size: 1rem; }
+  .buch li span { font-size: 0.9rem; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :host { --seite: 23rem; --k: 44px; }
+  #pult { gap: 0.1rem; padding: 0.3rem 0.6rem 0.4rem; }
+  #satz { min-height: 3.5em; display: grid; align-content: center; font-size: 0.9rem; line-height: 1.17; }
+  #feld { grid-template: "zettel" auto "regeln" auto "legen" auto / 1fr; gap: 0.2rem; align-content: space-between; align-items: stretch; justify-items: stretch; }
+  .keks, .platz { height: 44px; }
+  .keks { font-size: 1.5rem; }
+  #regeln { width: auto; border: 0; padding: 0; gap: 0.25rem; }
+  #wahl { gap: 0.3rem; }
+  .regel { height: 44px; }
+  .regel .mathe { font-size: 1.3rem; }
+  .regel.lang .mathe { font-size: 1.05rem; }
+  #frage { font-size: 1rem; }
+  #belege { font-size: 0.92rem; line-height: 1.2; }
+  #legen { flex-direction: column-reverse; gap: 0.3rem; }
+  .schild { font-size: 0.9rem; padding: 0.05rem 0.5rem; }
+  .schild span { display: block; line-height: 1.1; }
+  .buch { padding: 0.5rem 0.7rem; gap: 0.4rem; }
+  .buch ul { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.4rem; }
+  .buch li { padding: 0.1rem 0.2rem 0.2rem; }
+  .buch li span { font-size: 0.85rem; }
+}
+/* Kleine Bildschirme: Notizen als zwei Zeilen mit fester Höhe, damit die Bühne nie springt */
+@media (orientation: portrait) and (max-width: 700px), (orientation: landscape) and (max-height: 500px) {
+  #zettel { --z: 3.4rem; border: 0; padding: 0; height: var(--z); grid-template: "a b" auto "c d" auto / auto minmax(0, 1fr); column-gap: 0.7rem; align-items: center; align-content: space-evenly; }
+  #zettel h3.ja { grid-area: a; }
+  #zettel h3.nein { grid-area: c; }
+  #ja { grid-area: b; }
+  #nein { grid-area: d; }
+  #zettel h3 { font-size: 0.95rem; line-height: 1.2; }
+  #zettel p { font-size: 1.25rem; line-height: 1.2; gap: 0 0.55rem; min-height: 1.2em; align-content: center; }
+  #zettel p.viel { font-size: 0.92rem; line-height: 1; gap: 0 0.4rem; min-height: 0; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #zettel { --z: 2.7rem; }
+  #zettel h3 { font-size: 0.9rem; line-height: 1.1; }
+  #zettel p { font-size: 1.12rem; line-height: 1.1; min-height: 1.1em; }
+  #zettel p.viel { font-size: 0.88rem; line-height: 0.95; }
+}

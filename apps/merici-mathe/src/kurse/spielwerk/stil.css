@@ -1,0 +1,120 @@
+/* Grundstil der Lernspiele: heller Grund, schmale Kante, ein farbiger Hauptknopf. Jedes Spiel setzt eigene Farben (:host).
+   Steckt in einem Shadow DOM; „rem“ meint hier die Einheit --rem (rahmen.js). */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+:host {
+  --rem: clamp(16px, 1.05vw, 26px);
+  color-scheme: light;
+  --papier: #fff8e9;
+  --kante: #dcc9a3;
+  --text: #3a2e22;
+  --leise: #6d5c47;
+  --druck: #f1e3c4;
+  --haupt: #1b7a48;
+  --haupt-tief: #14603a;
+  --t: max(44px, 2.75rem);
+  --rund: 0.7rem;
+  --seite: 23rem;
+}
+#blatt { position: absolute; inset: 0; overflow: hidden; background: #cfe3e2; font: 500 1.1rem/1.3 Jost, system-ui, sans-serif; color: var(--text); touch-action: none; user-select: none; -webkit-user-select: none; }
+[hidden] { display: none !important; }
+#bild { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#schilder { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid #1d5fb4; outline-offset: 2px; }
+button:disabled { opacity: 0.35; cursor: default; }
+svg { display: block; }
+p { margin: 0; }
+
+header { position: absolute; inset: 0.6rem 0.8rem auto; display: flex; justify-content: space-between; gap: 0.6rem; pointer-events: none; z-index: 3; }
+header:has(#auswahl:not([hidden])) { z-index: 6; } /* offenes Hilfemenü liegt über der Erklärkarte */
+.leiste { pointer-events: auto; display: flex; align-items: center; background: var(--papier); border: 1.5px solid var(--kante); border-radius: var(--rund); }
+#kopf { min-width: 0; }
+#rechtsoben { flex: none; position: relative; }
+.leiste button { flex: none; min-width: var(--t); height: var(--t); display: grid; place-items: center; font-weight: 700; font-size: 1.25rem; }
+.leiste button:active { background: var(--druck); }
+.leiste button svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+h1 { font: 700 1.25rem/1.25 Jost, system-ui, sans-serif; margin: 0 0.9rem 0 0.3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#zaehler { display: flex; align-items: center; gap: 0.4rem; font-weight: 700; white-space: nowrap; }
+#zaehler:not(:empty) { padding: 0 0.5rem 0 0.9rem; }
+#auswahl { position: absolute; top: calc(100% + 0.4rem); right: 0; display: grid; background: var(--papier); border: 1.5px solid var(--kante); border-radius: var(--rund); z-index: 6; }
+#auswahl button { width: 100%; padding: 0 1.2rem; font-size: 1.1rem; font-weight: 500; place-items: center start; }
+#auswahl button + button { border-top: 1.5px solid var(--kante); }
+
+#pult { position: absolute; inset: auto 0.8rem 0.8rem; padding: 0.7rem 1rem; background: var(--papier); border: 1.5px solid var(--kante); border-radius: 1rem; display: flex; flex-direction: column; gap: 0.5rem; z-index: 2; }
+#satz { font-size: 1.15rem; line-height: 1.35; text-align: center; color: var(--leise); text-wrap: balance; }
+#satz:empty { display: none; }
+#satz.meldung { color: var(--text); font-weight: 700; }
+#feld { flex: 1; display: flex; align-items: center; justify-content: center; gap: 1rem; min-width: 0; min-height: 0; }
+.fertig #satz, .fertig #feld { display: none; }
+#ende { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem 1.2rem; align-items: center; flex: 1; }
+#ende h2 { margin: 0; font: 700 1.45rem/1.2 Jost, system-ui, sans-serif; grid-column: 1 / -1; }
+#ende .worte { font-size: 1.15rem; line-height: 1.4; min-width: 0; }
+.knoepfe { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; justify-content: flex-end; }
+
+/* Knöpfe: .haupt = der eine klare nächste Schritt, .taste = alles andere */
+.haupt { min-width: 9rem; height: max(52px, 3.4rem); padding: 0 1.3rem; border-radius: var(--rund); background: var(--haupt); color: #fff; font-size: 1.3rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; white-space: nowrap; }
+.haupt:active { background: var(--haupt-tief); }
+.haupt svg { width: 1.3rem; height: 1.3rem; fill: currentColor; }
+.taste { min-width: var(--t); height: var(--t); padding: 0 1rem; border-radius: var(--rund); border: 1.5px solid var(--kante); background: color-mix(in srgb, var(--papier) 40%, #fff); display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; white-space: nowrap; }
+.taste:active, .taste.an { background: var(--druck); }
+.taste.an { border-color: var(--text); }
+
+/* Mathematik */
+.mathe { font-family: "Mathe", "Latin Modern Math", "Times New Roman", serif; font-weight: 400; }
+.v { font-family: "Mathe", "Latin Modern Math", "Times New Roman", serif; font-style: italic; font-weight: 400; padding-right: 0.03em; }
+.op { margin: 0 0.22em; }
+.eng { white-space: nowrap; }
+sup, sub { font-size: 0.68em; line-height: 0; vertical-align: baseline; position: relative; }
+sup { top: -0.55em; margin-left: 0.05em; }
+sub { top: 0.25em; }
+.br { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: 0.72em; line-height: 1.02; margin: 0 0.08em; font-family: "Mathe", serif; font-weight: 400; }
+.br span:first-child { border-bottom: 0.07em solid; padding: 0 0.14em 0.04em; }
+.br span:last-child { padding: 0.06em 0.14em 0; }
+
+/* Erklärkarte und Ring */
+#karte { position: absolute; background: var(--papier); border: 1.5px solid var(--kante); border-radius: 1rem; padding: 0.9rem 1.1rem 0.6rem; z-index: 5; box-shadow: 0 0.4rem 1.2rem #0002; }
+#karte p { margin: 0 0 0.4rem; font-size: 1.15rem; line-height: 1.4; }
+#karte footer { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; min-height: var(--t); }
+#skip { height: var(--t); color: var(--leise); text-decoration: underline; text-underline-offset: 0.2em; }
+.schritte { display: flex; gap: 0.35rem; }
+.schritte i { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--kante); }
+.schritte .da { background: var(--leise); }
+#karte .haupt { flex: none; height: var(--t); min-width: 0; font-size: 1.1rem; margin-left: auto; }
+#ring { position: absolute; border: 3px solid var(--haupt); border-radius: 0.95rem; pointer-events: none; z-index: 4; animation: hin 0.9s ease-in-out 2; }
+@keyframes hin { 50% { transform: scale(1.06); } }
+
+@media (orientation: portrait) { :host { --rem: clamp(16px, 2.15vw, 26px); } }
+/* Bedienfeld rechts neben der Bühne: quer immer, wenn das Spiel #blatt die Klasse „seite“ gibt, sonst nur am Handy quer */
+@media (orientation: landscape) {
+  .seite #pult { inset: 0.8rem 0.8rem 0.8rem auto; width: var(--seite); }
+  .seite header { right: calc(var(--seite) + 1.4rem); }
+  .seite #feld { flex-direction: column; }
+  .seite #ende { display: flex; flex-direction: column; align-items: stretch; }
+  .seite #ende .worte { flex: 1; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :host { --seite: 20rem; }
+  #pult { inset: 0.4rem 0.4rem 0.4rem auto !important; width: var(--seite); padding: 0.5rem 0.6rem; }
+  header { inset: 0.4rem calc(var(--seite) + 0.9rem) auto 0.5rem !important; gap: 0.4rem; }
+  #feld { flex-direction: column; gap: 0.5rem; }
+  #ende { display: flex; flex-direction: column; align-items: stretch; }
+  #ende .worte { flex: 1; font-size: 1rem; line-height: 1.3; }
+  #satz { font-size: 1rem; line-height: 1.25; }
+  #karte p { font-size: 1rem; line-height: 1.3; }
+  .haupt { height: 48px; font-size: 1.15rem; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  header { inset: 0.5rem 0.5rem auto; gap: 0.4rem; }
+  #pult { inset: auto 0.5rem 0.5rem; padding: 0.6rem; }
+  #satz { font-size: 1.05rem; }
+  .haupt { min-width: 6.6rem; padding: 0 0.9rem; font-size: 1.15rem; }
+  #ende { grid-template-columns: 1fr; }
+}
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  h1 { font-size: 1.1rem; margin: 0 0.6rem 0 0; }
+  .leiste button { min-width: 2.5rem; width: 44px; }
+  #auswahl button { width: 100%; }
+  #zaehler { font-size: 0.95rem; }
+  #zaehler:not(:empty) { padding: 0 0.2rem 0 0.6rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
