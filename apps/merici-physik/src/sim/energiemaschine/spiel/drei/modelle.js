@@ -16,14 +16,24 @@ const scheibenrad=(r,stoff,dicke=9)=>{
  // Riemenscheibe aus Aluminium mit Rille und drei Durchbrüchen: Die Drehung ist auch bei runden Rädern sichtbar.
  const b=new Bau(),d=dicke/2;b.reif(0,0,r-3.6,r-1.6,-d+1,d-1,F.stahlDunkel,'metall').reif(0,0,r-3.6,r+1.6,-d,-d+2.2,F.stahl,'metall').reif(0,0,r-3.6,r+1.6,d-2.2,d,F.stahl,'metall');
  b.scheibe(0,0,r-3,-d+1.5,-d+3,F.dunkel,'guss').speichen(0,0,2,r-3,-d+2,d-.8,3,r*.42,F.stahl,'metall',-H).scheibe(0,0,r*.36,-d,d+2.4,F.stahl,'metall').scheibe(0,0,r*.2,d+2,d+3.4,F.messing,'metall',6);
- b.kugel(0,-r*.62,d-.6,1.3,F.koralle,'lack',[1,1,.6],10);return b.netz(stoff);
+ b.kugel(0,-r*.62,d-.6,1.3,F.koralle,'lack',[1,1,.6],10);
+ // Die Welle dreht mit. An der Passfeder erkennt man es auch hinter der Scheibe.
+ b.scheibe(0,0,3.4,18-RIEMEN_Z,0,F.stahl,'glanz',16).kasten(-1.1,-4.6,2.2,2.4,21-RIEMEN_Z,-d,F.dunkel,.3,'metall');return b.netz(stoff);
 };
-const welle=(b,x,y,z0)=>b.scheibe(x,y,3.4,z0,RIEMEN_Z+2,F.stahl,'glanz',16);
 // Montageplatte aus Stahl, mit zwei Schrauben in der Lochwand.
 const wandhalter=(b,x,y,w=26,h=26,z=-24)=>{b.kasten(x-w/2,y-h/2,w,h,WAND_Z+3,z,F.dunkel,3,'guss').kasten(x-w/2-5,y-h/2-4,w+10,h+8,WAND_Z,WAND_Z+4,F.stahlDunkel,1.5,'metall');};
 const fuss=(b,x,y,breite,tiefe=22)=>{b.kasten(x-breite/2,y,breite,8,-tiefe-6,tiefe-4,F.dunkel,2.4,'guss');};
 // Schwenkt einen Kopf (lokale Achse +z) in eine Richtung der Wandebene. Ein Rest zeigt zum Betrachter, damit man die Fläche sieht.
 const schwenk=(kopf,seitlich)=>{kopf.rotation.order='YXZ';return (x,y)=>{const l=Math.max(1,Math.hypot(x,y)),nx=x/l*seitlich,ny=y/l*seitlich,nz=Math.sqrt(1-nx*nx-ny*ny);kopf.rotation.set(-Math.asin(ny),Math.atan2(nx,nz),0);};};
+// Rotorblatt aus Holz: außen flach, innen steil angestellt wie bei einem Propeller. Es zeigt nach oben, der Wind kommt von +z.
+const blattform=[[8,7,.95],[13,11.5,.82],[20,14.6,.68],[28,15,.55],[35,13.4,.46],[41,10.6,.4],[45,7,.36],[47,3,.34]];
+const rotorblatt=(von,bis)=>{
+ const N=20,R=14,pos=[],uv=[],idx=[],wert=(r,k)=>{let i=1;while(i<blattform.length-1&&blattform[i][0]<r)i++;const a=blattform[i-1],b=blattform[i];return a[k]+(b[k]-a[k])*(r-a[0])/(b[0]-a[0]);};
+ for(let i=0;i<=R;i++){const r=von+(bis-von)*i/R,c=wert(r,1)/2,w=wert(r,2),d=1.7-.8*(r-8)/39;for(let k=0;k<=N;k++){const a=Math.PI+k/N*TAU,x=Math.cos(a)*c,z=Math.sin(a)*d;pos.push(x*Math.cos(w)-z*Math.sin(w),-r,x*Math.sin(w)+z*Math.cos(w));uv.push(r,x);}}
+ for(let i=0;i<R;i++)for(let k=0;k<N;k++){const a=i*(N+1)+k,b=a+N+1;idx.push(a,a+1,b,a+1,b+1,b);}
+ for(const [o,um]of [[0,0],[R*(N+1),1]])for(let k=1;k<N-1;k++)idx.push(...(um?[o,o+k,o+k+1]:[o,o+k+1,o+k]));
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();g.userData.einheiten=true;return g;
+};
 const leuchtstoff=(farbe,deck=1)=>new THREE.MeshBasicMaterial({color:farbe,transparent:deck<1,opacity:deck,depthWrite:deck>=1,toneMapped:false});
 // Kleine Drehfläche (Knauf, Isolator …) mit der Achse nach vorn.
 const vorn=(b,profil,farbe,stoff,x,y,z,ecken=36)=>b.teil(new THREE.LatheGeometry(profil.map(([r,t])=>new THREE.Vector2(r,t)),ecken),farbe,{p:[x,y,z],r:[H,0,0],stoff});
@@ -67,7 +77,7 @@ export const MODELLE={
   b.kasten(8,-25,33,50,-30,15,F.koralleDunkel,8,'guss').kasten(-24,-33,24,11,-18,8,F.dunkel,2,'guss').kasten(-22,-34.5,20,3,-16,6,F.stahlDunkel,1,'metall').kasten(-40,24,78,9,-28,18,F.dunkel,2,'guss');
   b.reif(24,0,7,17,13,17.5,F.stahlDunkel,'metall').reif(24,0,3.4,7.5,14,20,F.stahl,'glanz');for(let i=0;i<4;i++)b.schraube(24+Math.cos(i*H+.78)*20,Math.sin(i*H+.78)*20,14.6,1.8);
   b.kasten(-23,-7,21,14,18.4,20.6,F.messing,.6,'metall');for(const x of [-33,31])b.schraube(x,28.5,17.6,2);
-  welle(b,24,0,18);const s=scheibenrad(12,stoff);s.position.set(24,0,RIEMEN_Z);return {fest:b,knoten:[s],lebe:g=>{s.rotation.z=g.winkel||0;}};
+  const s=scheibenrad(12,stoff);s.position.set(24,0,RIEMEN_Z);return {fest:b,knoten:[s],lebe:g=>{s.rotation.z=g.winkel||0;}};
  },
  generator({stoff}){
   const b=new Bau();wandhalter(b,0,0,50,36);b.kasten(-41,27,82,8,-28,20,F.dunkel,2,'guss').kasten(-41,-29,38,57,-28,11,F.teal,8,'guss').kasten(-6,-27,47,8,-26,12,F.stahlDunkel,1.5,'metall').kasten(-6,20,47,8,-26,12,F.stahlDunkel,1.5,'metall').kasten(33,-22,8,44,-26,12,F.stahlDunkel,1.5,'metall');
@@ -77,7 +87,7 @@ export const MODELLE={
   for(let lage=0;lage<2;lage++)for(let i=0;i<11-lage;i++)b.teil(new THREE.TorusGeometry(12.2+lage*2.3,1.45,10,36),i%4?F.kupfer:'#b9552d',{p:[1+i*2.75+lage*1.4,0,-3],r:[0,H,0],stoff:'glanz'});
   for(const x of [-2,31])b.teil(new THREE.CylinderGeometry(18,18,2,36),F.creme,{p:[x,0,-3],r:[0,0,H],stoff:'matt'});
   b.reif(-22,0,8,17.5,10,15.5,F.tealDunkel,'guss').reif(-22,0,3.4,8.5,12,20,F.stahl,'glanz');for(let i=0;i<4;i++){const a=i*H+.78;b.schraube(-22+Math.cos(a)*14,Math.sin(a)*21,11,1.9);}for(const x of [-34,34])b.schraube(x,31,19.6,2);
-  welle(b,-22,0,18);const s=scheibenrad(14,stoff);s.position.set(-22,0,RIEMEN_Z);return {fest:b,knoten:[s],lebe:g=>{s.rotation.z=g.winkel||0;}};
+  const s=scheibenrad(14,stoff);s.position.set(-22,0,RIEMEN_Z);return {fest:b,knoten:[s],lebe:g=>{s.rotation.z=g.winkel||0;}};
  },
  lampe({stoff}){
   const [px,py]=LAMPEN_GELENK,b=new Bau();b.saeule(0,-30,46,3.6,F.stahl,'metall').drehkoerper([[0,38],[5,38],[6,41],[22,44.5],[25,47],[25,53],[24,54],[0,54]],F.dunkel,'guss').saeule(0,34,40,5.6,F.messing,'metall').scheibe(0,py,7.5,-7,7,F.dunkel,'guss').schraube(0,py,7,3);
@@ -107,7 +117,7 @@ export const MODELLE={
  },
  feder({stoff}){
   const b=new Bau();b.kasten(-64,17,150,8,-20,20,F.holz,2.5,'holz').kasten(-64,-20,19,38,-20,20,F.teal,4,'guss').kasten(-30,16,8,2,-14,14,F.stahl,0,'metall');wandhalter(b,-20,21,60,10,-18);
-  b.saeule(59,3,18,3.2,F.stahlDunkel,'metall').kasten(54,3,32,3.4,-14,14,F.stahl,1,'metall').kasten(54,0,32,4,-17,-14,F.stahl,1,'metall').kasten(54,0,32,4,14,17,F.stahl,1,'metall');welle(b,-50,0,18);b.reif(-50,0,3.4,9,19,24,F.messing,'metall');for(const y of [-14,12])b.schraube(-60,y,20,1.8);
+  b.saeule(59,3,18,3.2,F.stahlDunkel,'metall').kasten(54,3,32,3.4,-14,14,F.stahl,1,'metall').kasten(54,0,32,4,-17,-14,F.stahl,1,'metall').kasten(54,0,32,4,14,17,F.stahl,1,'metall');b.reif(-50,0,3.4,9,19,24,F.messing,'metall');for(const y of [-14,12])b.schraube(-60,y,20,1.8);
   const s=scheibenrad(12,stoff);s.position.set(-50,0,RIEMEN_Z);
   const schieber=new Bau().kasten(0,-18,8,35,-15,15,F.koralle,2.5).netz(stoff);
   // Die Windungen ändern ihren Abstand, nicht ihre Drahtstärke.
@@ -135,7 +145,7 @@ export const MODELLE={
   b.teil(new THREE.TorusGeometry(23,9,18,56),F.teal,{p:[0,4,2],stoff:'guss'}).reif(0,4,8,24,9,14,F.tealDunkel,'guss').scheibe(0,4,19,7,12,F.stahlDunkel,'metall').reif(0,4,3.4,9,11,20,F.stahl,'metall');
   for(let i=0;i<6;i++){const a=i*TAU/6+.52;b.schraube(Math.cos(a)*20.6,4+Math.sin(a)*20.6,13.8,1.9);}
   b.saeule(0,-46,-18,10,F.teal,'guss').saeule(0,-53,-46,14,F.stahlDunkel,'metall',0,36);for(let i=0;i<6;i++)b.saeule(Math.cos(i*TAU/6)*11.4,-55,-53,1.8,F.stahl,'metall',Math.sin(i*TAU/6)*11.4,6);for(const x of [-30,30])b.schraube(x,44,17.6,2);
-  welle(b,0,4,18);const s=scheibenrad(12,stoff);s.position.set(0,4,RIEMEN_Z);return {fest:b,knoten:[s],lebe:g=>{s.rotation.z=g.winkel||0;}};
+  const s=scheibenrad(12,stoff);s.position.set(0,4,RIEMEN_Z);return {fest:b,knoten:[s],lebe:g=>{s.rotation.z=g.winkel||0;}};
  },
  wasserrad({stoff}){
   const b=new Bau();for(const x of [-1,1])b.stab([x*34,50,-29],[0,0,-29],3.6,F.stahl,'metall',16);b.stab([-20,30,-29],[20,30,-29],2.4,F.stahl,'metall',12).kasten(-39,49,78,7,WAND_Z,22,F.dunkel,2,'guss').scheibe(0,0,9,WAND_Z,-22,F.stahlDunkel,'metall').scheibe(0,0,3.4,-24,RIEMEN_Z,F.stahl,'glanz',16);for(const x of [-32,32])b.saeule(x,47.5,49,3,F.stahlDunkel,'metall',12,6);
@@ -148,12 +158,20 @@ export const MODELLE={
  },
  windrad({stoff}){
   // Die Riemenscheibe zeigt zum Betrachter. Ein Winkelgetriebe lenkt auf die Rotorachse um; sie liegt immer in Windrichtung.
-  const b=new Bau();wandhalter(b,0,-12,34,34,-26);b.scheibe(0,-12,13,-27,16,F.teal,'guss',40).reif(0,-12,3.4,10,15,20,F.stahl,'metall').scheibe(0,-12,4,14,RIEMEN_Z,F.stahlDunkel,'metall',12);for(let i=0;i<4;i++)b.schraube(Math.cos(i*H+.78)*10.4,-12+Math.sin(i*H+.78)*10.4,15.8,1.3);
+  const b=new Bau();wandhalter(b,0,-12,34,34,-26);b.scheibe(0,-12,13,-27,16,F.teal,'guss',40).reif(0,-12,3.4,10,15,20,F.stahl,'metall');for(let i=0;i<4;i++)b.schraube(Math.cos(i*H+.78)*10.4,-12+Math.sin(i*H+.78)*10.4,15.8,1.3);
   const u=new Bau();fuss(u,0,53,46);u.saeule(0,-4,54,4.5,F.stahl,'metall',-8);const staender=u.netz(stoff);
-  const r=new Bau(),blatt=new THREE.Shape();blatt.moveTo(-3,-4);blatt.lineTo(-12,-37);blatt.quadraticCurveTo(-12,-47,-4,-41);blatt.lineTo(13,-16);blatt.lineTo(5,-1);
-  for(let i=0;i<4;i++){const geo=new THREE.ExtrudeGeometry(blatt,{depth:2.4,bevelEnabled:true,bevelThickness:.8,bevelSize:.8,bevelOffset:-.8,bevelSegments:1,curveSegments:6});geo.rotateY(-.5);geo.rotateZ(i*H);r.teil(geo,F.holzHell,{p:[0,0,2],stoff:'holz'});}
-  r.scheibe(0,0,9,-5,13,F.messing,'metall').kugel(0,0,13,8.6,F.messing,'metall',[1,1,.7]).scheibe(0,0,4,-24,-4,F.stahl,'glanz',16);for(let i=0;i<4;i++)r.schraube(Math.cos(i*H-1.35)*13,Math.sin(i*H-1.35)*13,6,1.3);
-  const rad=r.netz(stoff),s=scheibenrad(12,stoff),kopf=gruppe(rad);rad.position.z=27;kopf.position.set(0,-12,0);s.position.set(0,-12,RIEMEN_Z);
+  // Das Lager dreht sich nur mit der Windrichtung, der Rotor mit seiner Welle läuft darin.
+  const lager=new Bau().scheibe(0,0,9.5,2,13.5,F.teal,'guss',40).reif(0,0,4.3,10.6,12,16,F.stahlDunkel,'metall');
+  const r=new Bau();for(let i=0;i<4;i++){
+   const a=i*H,c=Math.cos(a),q=Math.sin(a);
+   for(const [von,bis,farbe,st]of i?[[8,47,F.holzHell,'holz']]:[[8,40,F.holzHell,'holz'],[40,47,F.koralle,'lack']]){const g=rotorblatt(von,bis);g.rotateZ(a);r.teil(g,farbe,{p:[0,0,2],stoff:st});}
+   r.stab([q*5,-c*5,2],[q*12.5,-c*12.5,2],3.9,F.stahlDunkel,'metall',20).stab([q*11,-c*11,2],[q*12.8,-c*12.8,2],4.7,F.messing,'metall',20);
+  }
+  // Nabe mit Mutter, Stellring und einer roten Schraube: An ihnen sieht man, dass Achse und Welle mitlaufen.
+  r.scheibe(0,0,8.4,-5,9,F.messing,'metall').kugel(0,0,9,8.2,F.messing,'metall',[1,1,.62]).scheibe(0,0,4,12.6,16.8,F.stahl,'metall',6).scheibe(0,0,2,16,18.6,F.stahlDunkel,'metall',16);
+  r.scheibe(0,0,4,-24,-4,F.stahl,'glanz',16).reif(0,0,3.8,7.2,-10.4,-6,F.stahl,'metall').stab([0,6,-8.2],[0,9.4,-8.2],1.7,F.koralle,'lack',6);
+  for(let i=0;i<4;i++)r.schraube(Math.cos((i+.5)*H)*6.1,Math.sin((i+.5)*H)*6.1,11.6,1.1);
+  const rad=r.netz(stoff),s=scheibenrad(12,stoff),kopf=gruppe(rad,lager.netz(stoff));rad.position.z=27;kopf.position.set(0,-12,0);s.position.set(0,-12,RIEMEN_Z);
   const pf=new Bau().stab([47,0,0],[60,0,0],1.7,'#236759','matt').teil(new THREE.ConeGeometry(5,9,14),'#236759',{p:[63,0,0],r:[0,0,-H],stoff:'matt'}).netz(stoff),pfeil=gruppe(pf);pfeil.position.set(0,-12,0);
   const drehe=schwenk(kopf,.9);
   // Über einer Kerze weicht der Ständer: Das Rad hängt dann nur am Wandhalter und die warme Luft strömt frei hindurch.
@@ -220,7 +238,7 @@ export const MODELLE={
   // Obere Auflage bis unter den Auslauf (Murmelmitte 38/-130, Radius 12), rechts offen.
   b.platte([[-6,-126],[17,-126],[38,-118],[38,-113],[17,-120],[-6,-121]],-16,16,F.stahl,'metall',.8).kasten(5,-116,5,14,-26,-10,F.stahlDunkel,1,'metall');
   // Feste Ablage unten: Hier wartet die Murmel auf die nächste Gabel.
-  b.kasten(-6,140,56,4,-16,16,F.stahl,1,'metall').kasten(-7,129,4,14,-16,16,F.stahl,1,'metall').kasten(46,129,4,14,-16,16,F.stahl,1,'metall');welle(b,-18.5,111.5,-26);b.scheibe(-18.5,-119.5,4,-30,10,F.stahlDunkel,'metall',12);
+  b.kasten(-6,140,56,4,-16,16,F.stahl,1,'metall').kasten(-7,129,4,14,-16,16,F.stahl,1,'metall').kasten(46,129,4,14,-16,16,F.stahl,1,'metall');b.scheibe(-18.5,111.5,3.4,-26,20,F.stahl,'glanz',16);b.scheibe(-18.5,-119.5,4,-30,10,F.stahlDunkel,'metall',12);
   const rollen=[-119.5,111.5].map(y=>{const r=new Bau();r.reif(0,0,7.4,10.5,-11,9,F.stahlDunkel,'metall').scheibe(0,0,8,-10,3,F.tinte,'guss').speichen(0,0,2,8.4,-6,8,4,3.6,F.teal,'lack').scheibe(0,0,4,2,11,F.stahl,'metall').schraube(0,0,10.6,1.9);const n=r.netz(stoff);n.position.set(-18.5,y,0);return n;}),s=scheibenrad(12.5,stoff);s.position.set(-18.5,111.5,RIEMEN_Z);
   const oval=[];for(let i=0;i<=16;i++){const a=Math.PI+i/16*Math.PI;oval.push([-18.5+12.5*Math.cos(a),-119.5+12.5*Math.sin(a)]);}for(let i=0;i<=16;i++){const a=i/16*Math.PI;oval.push([-18.5+12.5*Math.cos(a),111.5+12.5*Math.sin(a)]);}oval.push(oval[0]);
   const band=new THREE.Mesh(ueberziehe(bahn(oval,[[-1.6,-9],[1.6,-9],[1.6,8],[-1.6,8]],{glatt:false,kappen:false}),F.gummi,'gummi'),stoff);band.castShadow=band.receiveShadow=true;
