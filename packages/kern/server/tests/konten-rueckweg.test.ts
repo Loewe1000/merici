@@ -182,7 +182,8 @@ async function bereite(): Promise<{ ordner: string; datei: string }> {
 
 /** Nur Zahlen und Namen aus der Ausgabe eines Werkzeugs: keine Zeichenketten der Testdaten */
 const GEHEIM = ["U1", "U2", "U3", "U8", "U9", "U10", "U11", "SX", "S4", "sm1", "sp1", "Anna", "Müller", "Mueller", "Meier", "anna.mueller", "Carla", "Schmidt", "Fischer", "Gerd", "gerd.hand", "Lena", "Nachhilfe", "Klasse 7a", "gk-7a"];
-const ohneGeheimnisse = (text: string, was: string) => { for (const g of GEHEIM) assert.ok(!text.includes(g), `${was} enthält „${g}“`); };
+/** Der Pfad des Temp-Ordners zählt nicht mit: Sein zufälliger Name kann selbst „U9“ oder „S4“ enthalten (er steht z. B. im Importbericht unter „sicherung“) */
+const ohneGeheimnisse = (text: string, was: string, ordner: string) => { const t = text.replaceAll(ordner, ""); for (const g of GEHEIM) assert.ok(!t.includes(g), `${was} enthält „${g}“`); };
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // Dateiformat
@@ -253,7 +254,7 @@ test("Export: Datei mit Rechten 600, ohne Klartext und Konto-IDs, mit Schlüssel
   assert.throws(() => kontenExport(ordner, { passphrase: PW, datei: "anderer-name.enc" }), /Dateiname/);
   assert.deepEqual(exportDateien(ordner), ["konten-export-test.enc"], "keine Reste");
   assert.deepEqual(fs.readdirSync(ordner).filter((n) => n.endsWith(".entsteht")), []);
-  ohneGeheimnisse(JSON.stringify(b), "Exportbericht");
+  ohneGeheimnisse(JSON.stringify(b), "Exportbericht", ordner);
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -333,8 +334,8 @@ test("Kreis: zurueck (Trockenlauf, Echtlauf, veralteter Export), dann Import: Sp
   assert.equal(zahl(datei, "SELECT count(*) AS n FROM konto__audit WHERE art LIKE 'fach-person-geloescht'"), 0, "Audit wird nicht zurückgespielt");
   const pr = (() => { const db = offen(datei); try { return pruefeKonten(db, { ordner }); } finally { db.close(); } })();
   assert.equal(pr.ok, true, JSON.stringify(pr.fehler));
-  ohneGeheimnisse(JSON.stringify(im), "Importbericht");
-  ohneGeheimnisse(JSON.stringify(z), "Zurueck-Bericht");
+  ohneGeheimnisse(JSON.stringify(im), "Importbericht", ordner);
+  ohneGeheimnisse(JSON.stringify(z), "Zurueck-Bericht", ordner);
 });
 
 test("Rückweg ohne vorhandenen Export: schreibt ihn im selben Lauf, liest ihn zurück; Import nach konten-verknuepfen führt Gerd zusammen und ersetzt das Salz", async () => {
@@ -464,7 +465,7 @@ test("Import: Widerspruch zur Sperrliste bricht ab (nichts geändert), mit --wid
   assert.equal(ok.salz, "ersetzt");
   assert.equal(ok.vorschlaege.sperrmarkenVerloren, 1);
   assert.equal(zahl(datei, "SELECT count(*) AS n FROM konto__verknuepfung_vorschlag WHERE id = 'x1'"), 0, "die Marke ohne Klartext ist weg");
-  ohneGeheimnisse(JSON.stringify(ok), "Importbericht");
+  ohneGeheimnisse(JSON.stringify(ok), "Importbericht", ordner);
 });
 
 test("Import: Dateien nur im Datenordner, falsche Datei, Schema-Version aus der Zukunft", async () => {
@@ -507,7 +508,7 @@ test("Import: ein Konflikt (fremdes Einzelkind-Recht) hält die Datei fest und w
   assert.equal(b.dateiGeloescht, false);
   assert.ok(b.behaltenGruende.some((g) => /1 Konflikt\(e\).*kinderrechte: 1/.test(g)), b.behaltenGruende.join(" | "));
   assert.deepEqual(exportDateien(ordner), [name], "die Datei bleibt liegen");
-  ohneGeheimnisse(JSON.stringify(b), "Importbericht");
+  ohneGeheimnisse(JSON.stringify(b), "Importbericht", ordner);
 
   // zweiter Versuch nach der Korrektur (das fremde Recht entfernt): alles zurückgespielt, die Datei geht
   { const db = offen(datei); db.prepare("DELETE FROM konto__klassenlehrkraft_kind WHERE id = 'neu-kk'").run(); db.close(); }
@@ -545,7 +546,7 @@ test("Import: Rechte, die aus der Datei stammen, hindern das Zusammenführen nic
     assert.ok(b.behaltenGruende.some((g) => /nicht übernommen/.test(g)), b.behaltenGruende.join(" | "));
     assert.ok(b.behaltenGruende.some((g) => /Stand weicht von der Datei ab/.test(g)));
     assert.deepEqual(exportDateien(ordner), [z.export.datei]);
-    ohneGeheimnisse(JSON.stringify(b), "Importbericht");
+    ohneGeheimnisse(JSON.stringify(b), "Importbericht", ordner);
   }
   // --behalten ohne Rest: Datei bleibt, keine Gründe
   {
@@ -579,7 +580,7 @@ test("Wiederanwenden: nach der Wiederherstellung wird erneut gelöscht und gespe
   { const d2 = offen(datei); d2.exec("PRAGMA wal_checkpoint(TRUNCATE)"); d2.close(); }
   const protokoll = liesProtokoll(ordner)!;
   assert.equal(protokoll.eintraege.length >= 3, true);
-  ohneGeheimnisse(fs.readFileSync(path.join(ordner, ".konten-loeschprotokoll"), "utf8"), "Löschprotokoll");
+  ohneGeheimnisse(fs.readFileSync(path.join(ordner, ".konten-loeschprotokoll"), "utf8"), "Löschprotokoll", ordner);
 
   // Wiederherstellung: Datei zurück; m3 hat sich inzwischen mit neuer users.id angemeldet (gleiche iserv_uuid)
   fs.rmSync(`${datei}-wal`, { force: true }); fs.rmSync(`${datei}-shm`, { force: true });
@@ -716,7 +717,7 @@ test("CLI: konten-export, -zurueck, -import mit --passphrase-stdin; ohne Passphr
   const e = cli(ordner, ["konten-export", "--passphrase-stdin", "--datei", "konten-export-cli.enc"], `${PW}\n`);
   assert.equal(e.status, 0, e.stderr);
   assert.match(e.stdout, /Export geschrieben: konten-export-cli.enc/);
-  ohneGeheimnisse(e.stdout + e.stderr, "Ausgabe von konten-export");
+  ohneGeheimnisse(e.stdout + e.stderr, "Ausgabe von konten-export", ordner);
   assert.ok(!(e.stdout + e.stderr).includes(PW));
 
   const t = cli(ordner, ["konten-zurueck", "--export", "konten-export-cli.enc", "--passphrase-stdin"], `${PW}\n`);
@@ -729,7 +730,7 @@ test("CLI: konten-export, -zurueck, -import mit --passphrase-stdin; ohne Passphr
   assert.equal(z.status, 0, z.stderr);
   assert.match(z.stdout, /Konto-Schema entfernt/);
   assert.equal(hatKonto(datei), false);
-  ohneGeheimnisse(z.stdout + z.stderr, "Ausgabe von konten-zurueck");
+  ohneGeheimnisse(z.stdout + z.stderr, "Ausgabe von konten-zurueck", ordner);
 
   const tr = cli(ordner, ["konten-import", "--datei", "konten-export-cli.enc", "--trocken", "--passphrase-stdin"], `${PW}\n`);
   assert.equal(tr.status, 0, tr.stderr);
@@ -737,13 +738,13 @@ test("CLI: konten-export, -zurueck, -import mit --passphrase-stdin; ohne Passphr
   assert.equal(i.status, 0, i.stderr);
   assert.match(i.stdout, /Exportdatei gelöscht/);
   assert.deepEqual(exportDateien(ordner), []);
-  ohneGeheimnisse(i.stdout + i.stderr, "Ausgabe von konten-import");
+  ohneGeheimnisse(i.stdout + i.stderr, "Ausgabe von konten-import", ordner);
   const f = cli(ordner, ["konten-import", "--passphrase-stdin"], `${PW}\n`);
   assert.notEqual(f.status, 0);
   const w = cli(ordner, ["konten-wiederanwenden"]);
   assert.equal(w.status, 0, w.stderr);
   assert.match(w.stdout, /Trockenlauf/);
-  ohneGeheimnisse(w.stdout + w.stderr, "Ausgabe von konten-wiederanwenden");
+  ohneGeheimnisse(w.stdout + w.stderr, "Ausgabe von konten-wiederanwenden", ordner);
 });
 
 test("Schuleinstellungen (Paket 17.3): im Export mit Schlüssel statt Konto-ID, Rückweg lässt Schulname und Ferien der Fächer stehen, Import bringt sie zurück", async () => {
