@@ -73,7 +73,7 @@ function SimBild({ simId, levelId }: { simId: string; levelId?: string }) {
   const schema = abfrage.get("modus") === "schema" || !!level?.setup.schema;
   return (
     <main className="sim-seite-dev sim-bild">
-      <SimPlayer simId={simId} start={start} modus={schema ? "schema" : "real"} ansicht={abfrage.get("ansicht") ?? undefined} tabelle={false} labor={{ titel: "" }} />
+      <SimPlayer simId={simId} start={start} modus={schema ? "schema" : "real"} ansicht={abfrage.get("ansicht") ?? undefined} tabelle={false} labor={{ titel: "", frei: true }} />
     </main>
   );
 }

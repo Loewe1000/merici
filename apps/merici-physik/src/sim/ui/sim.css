@@ -388,7 +388,6 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 .sim-bild .labor-buehne:not([hidden]) ~ .labor-anzeige { display: none; }
 .sim-bild .labor-buehne { flex-grow: 1 !important; }
 .sim-bild .labor-anzeige.allein { padding-top: 12px; }
-.sim-bild .sim-panel > .sp-karte:nth-of-type(n+3) { display: none; }
 /* Messknopf auf der Bühne: unten mittig, zwischen „Zurück zur Ansicht“ (links) und den Kameraknöpfen (rechts) */
 /* Messtabelle in der schmalen Bedienspalte: Köpfe dürfen umbrechen (Einheit in die zweite Zeile), engere Zellen */
 .sim-labor .sim-tabelle { padding: 8px 10px 10px; }
@@ -398,7 +397,6 @@ body .page.page.sim-seite-dev { max-width: 1600px; }
 .sim-labor .sim-tabelle table.mt-gleich { min-width: 0 !important; }
 .sim-labor .sim-tabelle .mt-loeschspalte { width: 3.2rem; font-size: .8rem; }
 /* Hochformat: der Knopf zum Einklappen sitzt auf der Trennlinie unten links, der Messknopf steht etwas höher */
-.sim-bild .labor-anzeige.allein .sim-panel > .sp-karte:nth-of-type(n+2) { display: none; }
 .sim-bild .labor-anzeige.allein .sim-panel { grid-template-columns: 1fr; }
 
 /* Sonnet-Runde 1: gesperrte Regler kompakt unter „Fest eingestellt“, feste Breite der Wertfelder, Messknopf ohne Breitensprung */

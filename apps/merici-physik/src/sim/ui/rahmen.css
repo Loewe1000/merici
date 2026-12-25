@@ -203,3 +203,5 @@ html.kr-offen, html.kr-offen body { overflow: hidden; overscroll-behavior: none;
   .kr-reiter { padding: 0 8px; } .kr-schritte { padding: 6px 12px 0; } .kr-inhalt { padding: 8px 12px; } .kr-fuss { padding: 6px 12px; } .kr-haupt, .kr-neben { min-height: 46px; }
   .kr-leiste { padding: 2px 12px; max-height: 40vh; }
 }
+.sim-bild .labor-anzeige :is(.sp-knoepfe, .sp-hinweis, button), .sim-bild .sp-karte:not(:has(svg:not(.lucide), canvas)) { display: none !important; }
+.sim-bild .labor-anzeige .sp-karte > :not(:has(svg:not(.lucide), canvas)):not(svg:not(.lucide), canvas) { display: none !important; }
