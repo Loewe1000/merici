@@ -41,7 +41,7 @@
     "@schule/luecken": "*",
     "acorn": "^8.19.0",
     "blockly": "^12.5.1",
-    "hono": "^4.13.8",
+    "hono": "^5.0.4",
     "lucide-react": "^0.468.0",
     "openid-client": "^6.8.8",
     "qrcode-generator": "^1.5.2",
