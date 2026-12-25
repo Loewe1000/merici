@@ -1,5 +1,5 @@
 // Selbsttest des Schattenlabors: Geometrie gegen Strahlensatz, jede Etappe lösbar und nicht schon erledigt, Ziele breit genug, Texte ohne Gedankenstriche.
-import { FIGUR, FLEDERMAUS, HAUS, KUGEL_R, LAMPE_MITTE, MAUER, SCHNEEMANN, fledermausPunkte, kugelHoehe, kugelSchatten, kugelZiel, lampeHaus, lichtanteil, mondLicht, mondOrt, platzSuchen, schattenPunkt, trifftQuader, vergroesserung, vergroesserungSchirm, vorDemSchirm, winkelDiff } from "./physik";
+import { FIGUR, FLEDERMAUS, HAUS, KETTE, KUGEL_R, LAMPE_MITTE, MAUER, SCHNEEMANN, fledermausPunkte, figurKoerper, figurPunkte, kettenLampen, kettenZahl, uebergang, kugelHoehe, kugelSchatten, kugelZiel, lampeHaus, lichtanteil, mondLicht, mondOrt, platzSuchen, schattenPunkt, trifftQuader, vergroesserung, vergroesserungSchirm, vorDemSchirm, winkelDiff } from "./physik";
 import { KAPITEL, SCHATTEN_LEVEL, achsen, passt, startWerte } from "./level";
 
 type Fail = (where: string, message: string) => void;
@@ -28,6 +28,18 @@ export function runSchattenlaborSelftest(fail: Fail) {
   const frei = platzSuchen(0.1, 3.5, MAUER, []);
   if (frei.x > MAUER.x0 && frei.x < MAUER.x1 && frei.z > MAUER.z0 && frei.z < MAUER.z1) fail(w, "Figur bleibt in der Mauer stecken");
 
+  // Eine Figur steht auch im Schatten einer anderen dunkel, nicht nur hinter der Mauer
+  const hinter = (abstand: number) => { const l = lampeHaus(-1.8), z = 5.2 - abstand, x = l.x + ((2.6 - l.x) * (l.z - z)) / (l.z - 5.2); return lichtanteil(figurPunkte("vampir", x, z), l, ...figurKoerper("blume", 2.6, 5.2)); };
+  if (hinter(2) > 0.1) fail(w, `Der Vampir steht im Schatten der Blume und bekommt trotzdem Licht (${hinter(2).toFixed(2)})`);
+  if (lichtanteil(figurPunkte("vampir", 0, 4), lampeHaus(-1.8), ...figurKoerper("blume", 2.6, 5.2)) !== 1) fail(w, "Die Blume verdunkelt eine Figur, die nicht hinter ihr steht");
+
+  // Lichterkette: 1 bis 32 Lampen, gleichmäßig auf derselben Breite; der Übergang wird zur Leinwand hin schmaler
+  if ([0, 1, 5].map(kettenZahl).join() !== "1,2,32") fail(w, "Zahl der Lampen an der Kette");
+  const reihe = kettenLampen(32, { x: 0, z: KETTE.z });
+  nah(reihe[31]!.x - reihe[0]!.x, KETTE.breite, "Breite der Kette");
+  nah(schattenPunkt({ x: 0, y: 1, z: 3 }, reihe[0]!).x - schattenPunkt({ x: 0, y: 1, z: 3 }, reihe[31]!).x, uebergang(3), "Breite des Übergangs");
+  if (uebergang(0.8) > 0.2 * uebergang(3.6)) fail(w, "Nah an der Leinwand muss der Übergang viel schmaler sein");
+
   const ids = new Set<string>();
   for (const l of SCHATTEN_LEVEL) {
     if (ids.has(l.id)) fail(w, `${l.id}: doppelt`);
@@ -53,6 +65,8 @@ export function runSchattenlaborSelftest(fail: Fail) {
         if (Math.hypot(q.x - f.x, q.z - f.z) > 0.02) fail(w, `${n}: Figur ${k + 1} steht in der Lösung zu dicht (Abstand mindestens ${FIGUR.abstand})`);
       });
     });
+    // Nach dem Erfolg rasten diese Griffe in der letzten Lösung ein, sie muss sie also nennen
+    for (const g of l.griffe) if (g.einrasten) for (const a of g.achsen) if (l.etappen.at(-1)!.loesung[a.key] === undefined) fail(w, `${l.id}: ${a.key} rastet ein, fehlt aber in der letzten Lösung`);
     if (l.tipps.length !== 2) fail(w, `${l.id}: zwei Tipps nötig`);
     for (const t of [l.titel, l.jubel, l.einsicht, ...l.tipps, ...l.etappen.map((e) => e.auftrag), ...achsen(l).map((a) => a.name)]) if (/[—–"]/.test(t)) fail(w, `${l.id}: Gedankenstrich oder gerades Anführungszeichen in „${t}“`);
     for (const e of l.etappen) if (e.auftrag.length > 135) fail(w, `${l.id}: Auftrag zu lang (${e.auftrag.length} Zeichen)`);

@@ -1,10 +1,10 @@
 // Schattenlabor als Spiel: Übersicht mit Kapiteln, Level über den ganzen Bildschirm (oben der Auftrag, sonst nur der Tipp-Knopf) und freies Labor.
 // Entwurf, nur im Entwicklungsmodus erreichbar (#/dev/schattenlabor, /<Level-id>, /labor). Freigabe und Stand auf dem Server folgen mit dem Eintrag in kurse.ts.
 import { Fragment, useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronLeft, FlaskConical, Lamp, Lightbulb, Move, MoveHorizontal, RotateCw } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, FlaskConical, Lamp, Lightbulb, Move, MoveHorizontal, MoveVertical, RotateCw, Box, Eye, Undo2 } from "lucide-react";
 import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
-import type { Ding, LaborWahl } from "./aufbau";
-import { KAPITEL, SCHATTEN_LEVEL, achsen, type SchattenLevel, type Werte } from "./level";
+import type { LaborWahl } from "./aufbau";
+import { KAPITEL, SCHATTEN_LEVEL, achsen, laborGriffe, type Ding, type SchattenLevel, type Werte } from "./level";
 import type { Pfeil, Theater } from "./szene";
 import "./schattenlabor.css";
 
@@ -60,14 +60,14 @@ function Uebersicht({ fertig }: { fertig: readonly string[] }) {
 function useTheater(lade: (t: Theater) => void, rueckrufe: { onEtappe?: (n: number) => void; onGeschafft?: () => void } = {}) {
   const platz = useRef<HTMLDivElement>(null), theater = useRef<Theater | null>(null);
   const [bereit, setBereit] = useState(false), [fehler, setFehler] = useState(false), [anlauf, setAnlauf] = useState(0);
-  const [werte, setWerte] = useState<Werte>({}), [pfeile, setPfeile] = useState<Pfeil[] | null>(null), [an, setAn] = useState<readonly boolean[]>([]), [probe, setProbe] = useState(false);
+  const [werte, setWerte] = useState<Werte>({}), [pfeile, setPfeile] = useState<Pfeil[] | null>(null), [an, setAn] = useState<readonly boolean[]>([]), [probe, setProbe] = useState(false), [verstellt, setVerstellt] = useState(false);
   const ruf = useRef({ lade, ...rueckrufe });
   ruf.current = { lade, ...rueckrufe };
   useEffect(() => {
     let weg = false;
     import("./szene").then(({ baueTheater }) => {
       if (weg || !platz.current) return;
-      theater.current = baueTheater(platz.current, { onWerte: setWerte, onLampen: setAn, onProbe: setProbe, onGriffe: setPfeile, onEtappe: (n) => ruf.current.onEtappe?.(n), onGeschafft: () => ruf.current.onGeschafft?.(), onVerloren: () => setFehler(true) });
+      theater.current = baueTheater(platz.current, { onWerte: setWerte, onLampen: setAn, onProbe: setProbe, onKamera: setVerstellt, onGriffe: setPfeile, onEtappe: (n) => ruf.current.onEtappe?.(n), onGeschafft: () => ruf.current.onGeschafft?.(), onVerloren: () => setFehler(true) });
       ruf.current.lade(theater.current);
       setBereit(true);
     }).catch((e: unknown) => { console.error(e); if (!weg) setFehler(true); });
@@ -78,7 +78,8 @@ function useTheater(lade: (t: Theater) => void, rueckrufe: { onEtappe?: (n: numb
       <div ref={platz} className="schatten-buehne" />
       {!bereit && !fehler && <div className="schatten-mitte"><Loading /></div>}
       {fehler && <div className="schatten-mitte"><ErrorBox message="Die Bühne konnte nicht geladen werden." onRetry={() => { setFehler(false); setBereit(false); setAnlauf((n) => n + 1); }} /></div>}
-      {pfeile?.map((g) => { const Zeichen = g.art === "flaeche" ? Move : MoveHorizontal; return <span key={g.id} className={"schatten-pfeil" + (g.art === "drehen" ? "" : " daneben")} aria-hidden="true" style={{ left: g.x, top: g.y }}><Zeichen size={36} strokeWidth={2.6} style={{ rotate: `${g.winkel}deg` }} /></span>; })}
+      {pfeile?.map((g) => { const klein = g.art === "ring" || g.art === "kippen", Zeichen = g.art === "ring" ? RotateCw : g.art === "kippen" ? MoveVertical : g.art === "flaeche" || g.art === "frei" ? Move : MoveHorizontal; return <span key={g.id} className={"schatten-pfeil" + (g.art === "drehen" || g.art === "frei" ? "" : klein ? " klein" : " daneben")} aria-hidden="true" style={{ left: g.x, top: g.y }}><Zeichen size={klein ? 24 : 36} strokeWidth={2.6} style={{ rotate: `${g.winkel}deg` }} /></span>; })}
+      {verstellt && <button type="button" className="schatten-knopf schatten-zurueckblick" onClick={() => theater.current?.schaue()}><Undo2 size={20} aria-hidden="true" /> Kamera zurück</button>}
     </>
   );
   return { theater, bereit, werte, an, probe, buehne };
@@ -139,7 +140,7 @@ function Spiel({ level, nr, onFertig }: { level: SchattenLevel; nr: number; onFe
       )}
       {geschafft && (
         <section ref={karte} tabIndex={-1} className="schatten-karte" aria-labelledby="schatten-jubel">
-          <div><h2 id="schatten-jubel">{level.jubel}</h2><p><Text>{level.einsicht}</Text></p>{level.schalter && <p className="schatten-probier">Schalte einzelne Lampen aus. Was ändert sich?</p>}{level.schalter && <Schalter level={level} an={an} theater={theater} />}</div>
+          <div><h2 id="schatten-jubel">{level.jubel}</h2><p><Text>{level.einsicht}</Text></p>{level.schalter && <p className="schatten-probier">Schalte einzelne Lampen aus. Was ändert sich?</p>}{level.probier && <p className="schatten-probier">{level.probier}</p>}{level.schalter && <Schalter level={level} an={an} theater={theater} />}</div>
           <div className="schatten-karte-knoepfe">
             <button type="button" className="schatten-knopf" onClick={neu}><RotateCw size={20} aria-hidden="true" /> Nochmal</button>
             <a className="schatten-knopf haupt" href={adresse(folge?.id)}>{folge ? "Weiter" : "Fertig"} <ArrowRight size={22} aria-hidden="true" /></a>
@@ -150,27 +151,31 @@ function Spiel({ level, nr, onFertig }: { level: SchattenLevel; nr: number; onFe
   );
 }
 
-const DINGE: { id: Ding; name: string }[] = [{ id: "haus", name: "Haus" }, { id: "kugel", name: "Kugel" }, { id: "dose", name: "Dose" }, { id: "maus", name: "Maus" }, { id: "ballon", name: "Ballon" }, { id: "katze", name: "Gerümpel 1" }, { id: "ente", name: "Gerümpel 2" }];
+const DINGE: { id: Ding; name: string }[] = [{ id: "koerper", name: "Klotz" }, { id: "haus", name: "Haus" }, { id: "kugel", name: "Kugel" }, { id: "dose", name: "Dose" }, { id: "maus", name: "Maus" }, { id: "ballon", name: "Ballon" }, { id: "katze", name: "Gerümpel 1" }, { id: "ente", name: "Gerümpel 2" }];
+const BLICKE: { name: string; richtung?: readonly [number, number] }[] = [{ name: "Schräg" }, { name: "Von vorn", richtung: [0, 10] }, { name: "Von links", richtung: [-62, 14] }, { name: "Von rechts", richtung: [62, 14] }, { name: "Von oben", richtung: [0, 78] }];
 
 function Labor() {
-  const [wahl, setWahl] = useState<LaborWahl>({ ding: "haus", lampen: 1, bunt: false, strahlen: false, oben: false });
+  const [wahl, setWahl] = useState<LaborWahl>({ ding: "koerper", lampen: 1, bunt: false, strahlen: false }), [offen, setOffen] = useState<"ding" | "licht" | "blick" | null>(null);
   const { theater, werte, buehne } = useTheater((t) => t.ladeLabor(wahl));
   const aendere = (teil: Partial<LaborWahl>) => { const neu = { ...wahl, ...teil }; setWahl(neu); theater.current?.ladeLabor(neu); };
-  const schalter = (name: string, an: boolean, klick: () => void) => <button type="button" aria-pressed={an} className={an ? "an" : ""} onClick={klick}>{name}</button>;
+  const wahlknopf = (name: string, an: boolean | undefined, klick: () => void) => <button key={name} type="button" aria-pressed={an} className={an ? "an" : ""} onClick={klick}>{name}</button>;
+  const reiter = (id: "ding" | "licht" | "blick", Zeichen: typeof Box, name: string) => <button type="button" className="schatten-knopf" aria-expanded={offen === id} onClick={() => setOffen(offen === id ? null : id)}><Zeichen size={22} aria-hidden="true" /> {name}</button>;
   return (
-    <main className="schatten labor">
-      {buehne}
+    <main className="schatten labor" onKeyDown={(e) => { if (e.key === "Escape") setOffen(null); }}>
+      <div onPointerDownCapture={(e) => { if (e.target instanceof HTMLCanvasElement) setOffen(null); }}>{buehne}</div>
       <header className="schatten-kopf">
         <nav className="schatten-punkte" aria-label="Kurs"><a className="zurueck" href={adresse()} aria-label="Zur Übersicht"><span><ChevronLeft size={24} aria-hidden="true" /></span></a><h1 className="schatten-stand">Freies Labor</h1></nav>
       </header>
       <footer className="schatten-leiste">
-        <div role="group" aria-label="Gegenstand">{DINGE.map((d) => <Fragment key={d.id}>{schalter(d.name, wahl.ding === d.id, () => aendere({ ding: d.id }))}</Fragment>)}</div>
-        <div role="group" aria-label="Lampen">{([1, 2, 3] as const).map((n) => <Fragment key={n}>{schalter(n === 1 ? "1 Lampe" : `${n} Lampen`, wahl.lampen === n, () => aendere({ lampen: n }))}</Fragment>)}{schalter("Bunt", wahl.bunt, () => aendere({ bunt: !wahl.bunt }))}</div>
-        <div role="group" aria-label="Ansicht">
-          <button type="button" onClick={() => theater.current?.setze("dreh", ((werte.dreh ?? 0) + 15) % 360)}><RotateCw size={18} aria-hidden="true" /> Drehen</button>
-          {schalter("Randstrahlen", wahl.strahlen, () => aendere({ strahlen: !wahl.strahlen }))}
-          {schalter("Von oben", wahl.oben, () => aendere({ oben: !wahl.oben }))}
-        </div>
+        <Tasten griffe={{ griffe: laborGriffe(wahl.lampen, wahl.ding) }} werte={werte} theater={theater} />
+        {offen && (
+          <div className="schatten-fach">
+            {offen === "ding" && DINGE.map((d) => wahlknopf(d.name, wahl.ding === d.id, () => aendere({ ding: d.id })))}
+            {offen === "licht" && <>{([1, 2, 3] as const).map((n) => wahlknopf(n === 1 ? "1 Lampe" : `${n} Lampen`, wahl.lampen === n, () => aendere({ lampen: n })))}{wahlknopf("Lichterkette", wahl.lampen === 32, () => aendere({ lampen: 32 }))}{wahl.lampen !== 32 && wahlknopf("Bunt", wahl.bunt, () => aendere({ bunt: !wahl.bunt }))}{wahlknopf("Randstrahlen", wahl.strahlen, () => aendere({ strahlen: !wahl.strahlen }))}</>}
+            {offen === "blick" && BLICKE.map((b) => wahlknopf(b.name, undefined, () => theater.current?.schaue(b.richtung)))}
+          </div>
+        )}
+        <div className="schatten-reiter">{reiter("ding", Box, DINGE.find((d) => d.id === wahl.ding)!.name)}{reiter("licht", Lamp, "Licht")}{reiter("blick", Eye, "Blick")}</div>
       </footer>
     </main>
   );
