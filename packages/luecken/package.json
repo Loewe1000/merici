@@ -11,7 +11,7 @@
   "dependencies": {
     "@schule/kern": "*",
     "hono": "^4.13.8",
-    "lucide-react": "^0.468.0",
+    "lucide-react": "^1.94.0",
     "mathlive": "0.111.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
