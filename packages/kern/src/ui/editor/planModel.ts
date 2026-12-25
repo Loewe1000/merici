@@ -54,7 +54,7 @@ export function toSections(rows: readonly PlanRow[]): SheetSection[] {
       if (row.text.trim()) current.items.push({ kind: "note", text: row.text.trim(), blockIds: [] });
       continue;
     }
-    const { worksheetTitle: _t, worksheetCount: _c, worksheetBlocks: _b, ...item } = row.item;
+    const { worksheetTitle: _t, worksheetCount: _c, worksheetBlocks: _b, kursInfo: _k, ...item } = row.item;
     const out: SheetItem = { ...item, text: item.text.trim() || (row.item.worksheetTitle ?? "Eintrag") };
     if (out.worksheetId) out.blockIds = [];
     if (!out.note?.trim()) delete out.note;
@@ -97,13 +97,24 @@ export const emptyPlan = (slug: string): PlanDraft => ({
 export const rulesOf = (draft: Pick<PlanDraft, "rules">, item: SheetItem) => entryRules({ rules: draft.rules }, item);
 
 /** Eintrag, dessen Übungen es gerade nicht gibt (zurückgezogene Werkstatt-Übung) */
-export const entryGone = (item: SheetItem): boolean => !item.worksheetId && item.blockIds.length > 0 && !item.blockIds.some(isReady);
+export const entryGone = (item: SheetItem): boolean => !item.worksheetId && !item.kurs && item.blockIds.length > 0 && !item.blockIds.some(isReady);
 
 /** Gemischter Eintrag, bei dem nur ein Teil der Übungen fehlt (zurückgezogen): die Schüler:innen üben mit dem Rest */
 export const entryPartlyGone = (item: SheetItem): boolean => !item.worksheetId && item.blockIds.some(isReady) && item.blockIds.some((id) => !isReady(id));
 
+/** Kurs-Eintrag, dessen Ziel es nicht (mehr) gibt */
+export const kursGone = (item: SheetItem): boolean => !!item.kurs && !item.kursInfo;
+
+/** „ganzer Kurs · 14 Level“, „Kapitel aus dem Kurs Fahrbahn · 5 Level“, „Level aus dem Kurs Fahrbahn“ */
+export function kursMeta({ kurs, kursInfo }: Pick<SheetItem, "kurs" | "kursInfo">): string {
+  if (!kurs || !kursInfo) return "Kurs gerade nicht verfügbar";
+  if (kurs.art === "level") return `Level aus dem Kurs ${kursInfo.kursTitel}`;
+  return `${kurs.art === "kurs" ? "ganzer Kurs" : `Kapitel aus dem Kurs ${kursInfo.kursTitel}`} · ${kursInfo.levelIds.length} Level`;
+}
+
 /** Unterzeile eines Eintrags: „Abschnitt 1.3 · Runden“, „ganzer Abschnitt, gemischt · 6 Übungen“, „Aufgabenserie · 6 Aufgaben“ */
 export function entryMeta(item: SheetItem): string {
+  if (item.kurs) return kursMeta(item);
   if (item.worksheetId) return `Aufgabenserie · ${plural(item.worksheetCount ?? 0, "Aufgabe", "Aufgaben")}`;
   const ids = item.blockIds.filter(isReady);
   if (item.mix && ids.length > 1) {

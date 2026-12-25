@@ -134,6 +134,8 @@ export function ClassPreviewPage({ teacher, classId, page = "start", item, count
       else navigate(href.teacherClassPreviewItem(classId, "plan", route.sheetId, undefined));
       return;
     }
+    // Kurs aus einem Plan: Die Kursseite ist für Lehrkräfte selbst eine Vorschau
+    if (route.name === "courseWorld" || route.name === "courseChapter" || route.name === "courseLevel") return;
     if (route.name === "assignment") {
       event.preventDefault();
       navigate(href.teacherClassPreviewHomework(classId, route.assignmentId, route.count, "level" in route ? route.level ?? null : null, undefined));

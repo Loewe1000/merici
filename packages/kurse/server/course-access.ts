@@ -13,6 +13,8 @@ import { ensureCourseLabsTable } from "./course-schema.ts";
 import { isAdmin } from "@schule/kern/server/sessions.ts";
 import { readPublished } from "@schule/kern/server/entwurf.ts";
 import { isDraftCourseLevel, type CourseDraftFlags } from "@schule/kern/src/shared/entwurf.ts";
+import type { SheetKurs, SheetSection } from "@app/src/shared/api-types.ts";
+import { groupVisibleSql } from "@schule/kern/server/audience.ts";
 import type { CourseCatalog, CourseLevel, CourseProgressRow } from "./course-catalog.ts";
 import { abgewaehlt as burgAbgewaehlt, abgewaehltInKlasse as burgAbgewaehltInKlasse } from "./burg-wahl.ts";
 
@@ -33,6 +35,13 @@ export const courseIdOf = (task: Pick<CourseLevel, "chapterId" | "universe">): s
 /** Alle Level der Kurse (ohne die Codierwerkstatt). */
 export const COURSE_TASKS = catalog.levels.filter((task) => !HIDDEN_COURSES.has(courseIdOf(task)));
 export const TASK_IDS: ReadonlySet<string> = new Set(COURSE_TASKS.map((task) => task.id));
+
+/** Level hinter dem Kurs-Eintrag eines Trainingsplans: ein Level, die eines Kapitels oder die eines ganzen Kurses (Welt der Lehrkraft-Seite). */
+export function zielLevel(kurs: SheetKurs): string[] {
+  if (kurs.art === "level") return TASK_IDS.has(kurs.id) ? [kurs.id] : [];
+  const kapitel = new Set(kurs.art === "kapitel" ? [kurs.id] : catalog.chapters.filter((chapter) => catalog.worldOfChapter(chapter) === kurs.id).map((chapter) => chapter.id));
+  return COURSE_TASKS.filter((task) => task.chapterId !== undefined && kapitel.has(task.chapterId)).map((task) => task.id);
+}
 
 /** Kurse mit freiem Labor laut Katalog der App (leer, wenn der Katalog keine meldet, z. B. Merici Informatik). */
 export const labCourseIds = (): ReadonlySet<string> => (catalog as Partial<Pick<CourseCatalog, "labCourses">>).labCourses ?? new Set<string>();
@@ -103,7 +112,33 @@ export function progressRows(db: Db, userId: string): CourseProgressRow[] {
   ).map((row) => ({ taskId: row.task_id, completed: row.completed_at !== null, version: row.version }));
 }
 
-/** Freigegebene Level eines Kindes aus den Freigaben seiner Klassen (Klassen-weit oder nur für das Kind). */
+/**
+ * Level, die ein Trainingsplan mit Kurs-Einträgen öffnet: Pläne, die einer Klasse des Kindes freigegeben sind, und Pläne, die es als
+ * Hausaufgabe hat (Momentaufnahme). Wer einen Plan verteilt, muss den Kurs nicht noch einmal freigeben; mit dem Plan endet die Freigabe.
+ */
+function planLevel(db: Db, userId: string): Set<string> {
+  const rows = all<{ data_json: string }>(
+    db,
+    `SELECT p.data_json FROM sheet_classes sc
+       JOIN memberships m ON m.class_id = sc.class_id AND m.user_id = ? AND m.role = 'student'
+       JOIN practice_sheets p ON p.id = sc.sheet_id
+      WHERE p.data_json LIKE '%"kurs":%'
+     UNION ALL
+     SELECT g.data_json FROM assignment_groups g
+       JOIN memberships m ON m.class_id = g.class_id AND m.user_id = ? AND m.role = 'student'
+      WHERE g.kind = 'plan' AND g.data_json LIKE '%"kurs":%' AND ${groupVisibleSql("g", "m.user_id")}`,
+    userId, userId,
+  );
+  const ids = new Set<string>();
+  for (const row of rows) {
+    let sections: SheetSection[] = [];
+    try { sections = (JSON.parse(row.data_json) as { sections?: SheetSection[] }).sections ?? []; } catch { /* kaputter Plan: öffnet nichts */ }
+    for (const section of sections) for (const item of section.items) if (item.kurs) for (const id of zielLevel(item.kurs)) ids.add(id);
+  }
+  return ids;
+}
+
+/** Freigegebene Level eines Kindes aus den Freigaben seiner Klassen (Klassen-weit oder nur für das Kind) und aus seinen Trainingsplänen. */
 export function releasedTasks(db: Db, userId: string): CourseTask[] {
   const rows = all<{ scope: ReleaseScope; target_id: string }>(
     db,
@@ -115,6 +150,7 @@ export function releasedTasks(db: Db, userId: string): CourseTask[] {
   const courses = new Set(rows.filter((row) => row.scope === "course").map((row) => row.target_id));
   const chapterIds = new Set(rows.filter((row) => row.scope === "chapter").map((row) => row.target_id));
   const taskIds = new Set(rows.filter((row) => row.scope === "task").map((row) => row.target_id));
+  for (const id of planLevel(db, userId)) taskIds.add(id);
   return COURSE_TASKS.filter((task) => taskIds.has(task.id) || (task.chapterId !== undefined && chapterIds.has(task.chapterId)) || courses.has(courseIdOf(task)));
 }
 

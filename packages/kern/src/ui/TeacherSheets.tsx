@@ -90,15 +90,16 @@ export function QrImage({ text, size = 320 }: { text: string; size?: number }) {
   );
 }
 
-export function QrDialog({ sheet, url: fixedUrl, onClose }: { sheet: Pick<PracticeSheet, "slug" | "title">; url?: string; onClose: () => void }) {
+export function QrDialog({ sheet, url: fixedUrl, title = "QR-Code zum Projizieren", hinweis, onClose }: { sheet: Pick<PracticeSheet, "slug" | "title">; url?: string; title?: string; /** ein Satz unter dem Link */ hinweis?: string; onClose: () => void }) {
   const url = fixedUrl ?? publicUrl(sheet.slug);
   return (
-    <Dialog title="QR-Code zum Projizieren" onClose={onClose} wide>
+    <Dialog title={title} onClose={onClose} wide>
       <div className="qr-box">
         <QrImage text={url} size={Math.min(440, window.innerWidth - 120, window.innerHeight - 260)} />
         <p className="qr-title">{sheet.title}</p>
         <p className="qr-url">{url}</p>
         <CopyLinkButton slug={sheet.slug} url={url} />
+        {hinweis && <p className="muted small-print">{hinweis}</p>}
       </div>
     </Dialog>
   );

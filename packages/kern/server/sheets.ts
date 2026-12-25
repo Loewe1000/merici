@@ -1,6 +1,7 @@
 // Trainingspläne (intern „Übungsseiten“): Zusammenstellungen von Übungen und Aufgabenserien, die Kinder auch OHNE Konto
 // üben können (dann wird nichts gespeichert). Eingebaute Pläne stehen in src/content/sheets.ts, eigene legen Lehrkräfte
-// an (Tabelle practice_sheets). Ein Eintrag verweist auf 1–6 Übungen ODER auf eine eigene Aufgabenserie.
+// an (Tabelle practice_sheets). Ein Eintrag verweist auf 1–6 Übungen ODER auf eine eigene Aufgabenserie ODER auf einen Kurs,
+// ein Kapitel oder ein Level (plan-kurse.ts).
 
 import { Hono, type Context } from "hono";
 import { SHEET_MIX_BLOCKS, type ClassSheet, type EntryRules, type LevelBy, type NewPracticeSheet, type PracticeSheet, type SheetCountBy, type SheetItem, type SheetSection } from "@app/src/shared/api-types.ts";
@@ -12,6 +13,7 @@ import { all, get, newId, nowIso, run, transaction, type Db, type UserRow } from
 import { ACCESSIBLE_CLASSES_SQL, requireAssignAccess } from "@app/server/access.ts";
 import { parseReleaseSheetId, releaseSheetsForClass, releaseSheetForStudent, releaseSheetsForStudent } from "@app/server/releases.ts";
 import { studentEntryProgress } from "@app/server/overview.ts";
+import { kursDa, mitKursen, pruefeKurs } from "./plan-kurse.ts";
 
 export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const MAX_SHEET_BYTES = 100_000;
@@ -116,7 +118,10 @@ export function validateSheet(raw: unknown, catalog: BlockCatalog, seriesOk?: (w
       const itemText = text(item.text, `${itemWhere}, Text`, 1, 200);
       const note = optionalText(item.note, `${itemWhere}, Hinweis`, 200);
       let out: SheetItem;
-      if (item.worksheetId !== undefined && item.worksheetId !== null) {
+      if (item.kurs !== undefined && item.kurs !== null) {
+        if (item.worksheetId || (Array.isArray(item.blockIds) && item.blockIds.length > 0)) throw new HttpError(400, `${itemWhere}: entweder Übungen, eine Aufgabenserie oder ein Kurs.`);
+        out = { text: itemText, blockIds: [], kurs: pruefeKurs(item.kurs, itemWhere) };
+      } else if (item.worksheetId !== undefined && item.worksheetId !== null) {
         // Eintrag mit Aufgabenserie (kein Trainingsplan im Trainingsplan)
         if (typeof item.worksheetId !== "string" || !seriesOk?.(item.worksheetId)) {
           throw new HttpError(400, `${itemWhere}: Diese Aufgabenserie gibt es nicht (oder sie gehört dir nicht).`);
@@ -160,7 +165,7 @@ export function validateSheet(raw: unknown, catalog: BlockCatalog, seriesOk?: (w
   if (unknown.size) {
     throw new HttpError(400, `Diese Blöcke gibt es nicht oder sie haben noch keine Aufgaben: ${[...unknown].slice(0, 10).join(", ")}`);
   }
-  if (entries === 0) throw new HttpError(400, "Ein Trainingsplan braucht mindestens einen Eintrag mit Übungen oder einer Aufgabenserie.");
+  if (entries === 0) throw new HttpError(400, "Ein Trainingsplan braucht mindestens einen Eintrag (Übungen, Aufgabenserie oder Kurs).");
 
   const sheet: NewPracticeSheet = { slug, title, sections, published };
   if (subtitle) sheet.subtitle = subtitle;
@@ -180,7 +185,7 @@ export function validateSheet(raw: unknown, catalog: BlockCatalog, seriesOk?: (w
 const placeholder = (): SheetItem => ({ text: "", blockIds: [], unavailable: true });
 
 export function publicView(sheet: PracticeSheet, catalog: BlockCatalog, keepSeries = false, compact = false): PracticeSheet {
-  const usable = (item: SheetItem) => (item.kind === "note" ? true : item.worksheetId ? keepSeries : item.blockIds.length > 0);
+  const usable = (item: SheetItem) => (item.kind === "note" || item.kurs ? true : item.worksheetId ? keepSeries : item.blockIds.length > 0);
   let sections = sheet.sections.map((section) => {
     const items = section.items.map((item) => {
       const blockIds = item.blockIds.filter((id) => readyBlock(catalog, id));
@@ -216,8 +221,9 @@ function fromRow(row: SheetRow, viewerId: string | null): PracticeSheet {
   return sheet;
 }
 
-/** Titel und Anzahl der Aufgabenserien ergänzen; student: gelöschte Serien weglassen, sonst als „gelöscht“ zeigen */
-export function withSeries(db: Db, sheet: PracticeSheet, forStudent: boolean, catalog?: BlockCatalog): PracticeSheet {
+/** Titel und Anzahl der Aufgabenserien und die Ziele der Kurs-Einträge ergänzen; student: gelöschte Serien weglassen, sonst als „gelöscht“ zeigen */
+export function withSeries(db: Db, plan: PracticeSheet, forStudent: boolean, catalog?: BlockCatalog): PracticeSheet {
+  const sheet = mitKursen(db, plan, forStudent ? "kind" : "lehrkraft");
   if (!sheet.sections.some((section) => section.items.some((item) => item.worksheetId))) return sheet;
   const sections = sheet.sections.map((section) => ({
     ...section,
@@ -239,7 +245,7 @@ export function withSeries(db: Db, sheet: PracticeSheet, forStudent: boolean, ca
 }
 
 /** Nur gespeicherte Felder (keine Anzeige-Ergänzungen) */
-const storedItem = ({ worksheetTitle: _t, worksheetCount: _c, worksheetBlocks: _b, ...item }: SheetItem): SheetItem => item;
+const storedItem = ({ worksheetTitle: _t, worksheetCount: _c, worksheetBlocks: _b, kursInfo: _k, ...item }: SheetItem): SheetItem => item;
 
 function toData(sheet: NewPracticeSheet): string {
   const data: SheetData = { title: sheet.title, sections: sheet.sections.map((section) => ({ ...section, items: section.items.map(storedItem) })) };
@@ -379,6 +385,7 @@ export function entryCounts(db: Db, sheet: PracticeSheet, catalog: BlockCatalog)
       if (item.kind === "note") continue;
       total++;
       const series = item.worksheetId ? get<{ data_json: string }>(db, "SELECT data_json FROM worksheets WHERE id = ?", item.worksheetId) : undefined;
+      if (item.kurs) { if (!kursDa(db, item.kurs)) gone++; continue; }
       // gelöschte Serie: Kinder sehen dort nur „gerade nicht verfügbar“ – zählt wie zurückgezogen
       if (item.worksheetId && !series) { gone++; continue; }
       const ids = item.worksheetId ? seriesBlockIds(series?.data_json) : item.blockIds;
@@ -483,7 +490,7 @@ export function sheetRoutes({ db, catalog, builtinSheets }: SheetDeps) {
     }
     if (!sheet) throw new HttpError(404, NOT_FOUND);
     c.header("Cache-Control", "public, max-age=60");
-    return c.json(publicView(sheet, catalog));
+    return c.json(mitKursen(db, publicView(sheet, catalog), "gast"));
   });
 
   app.get("/", (c) => c.json(listPlans(db, builtinSheets, requireTeacher(c), catalog)));

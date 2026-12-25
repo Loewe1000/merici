@@ -40,3 +40,6 @@ export const BlockPreview: ComponentType<{ workspace?: unknown; program?: unknow
 
 /** Pflicht-Level öffnen sich der Reihe nach (src/course/access.ts isTaskUnlocked) */
 export const COURSE_SEQUENCE = true;
+
+/** Kurse laufen auch ohne Anmeldung (Hinweis am Kurs-Link); dasselbe steht für Trainingspläne in server/plan-kurse.app.ts */
+export const COURSE_GUESTS = false as boolean;

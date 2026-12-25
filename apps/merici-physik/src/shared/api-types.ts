@@ -539,6 +539,23 @@ export const CHILD_COUNTS = [3, 5, 10] as const;
 /** Wer bestimmt die Stufe beim Üben? child = das Kind wählt (Startstufe vorausgewählt), fixed = fest auf der Startstufe */
 export type LevelBy = "child" | "fixed";
 
+/** Ziel eines Kurs-Eintrags im Trainingsplan: ganzer Kurs, ein Kapitel oder ein einzelnes Level */
+export interface SheetKurs { art: "kurs" | "kapitel" | "level"; id: string }
+/** nur Anzeige zu einem Kurs-Eintrag, vom Server ergänzt (packages/kern/server/plan-kurse.ts) */
+export interface SheetKursInfo {
+  /** Titel des Ziels, z. B. des Levels */
+  titel: string;
+  /** Kurs, zu dem es gehört */
+  kursId: string;
+  kursTitel: string;
+  /** Adresse in der App, z. B. „#/kurs/fahrbahn/fb-1“ */
+  adresse: string;
+  /** Level, die für „geschafft“ zählen */
+  levelIds: string[];
+  /** öffentlicher Plan eines Fachs, dessen Kurse eine Anmeldung brauchen: Zeile ist nur ein Link und zählt nicht */
+  nurAngemeldet?: true;
+}
+
 export interface SheetItem {
   /** "note" = Hinweis-Zeile (nur text, z. B. „Erst Buch S. 36 Nr. 1–3“); fehlt = Eintrag */
   kind?: "note";
@@ -550,6 +567,10 @@ export interface SheetItem {
   note?: string;
   /** Verweis auf eine eigene Aufgabenserie (Worksheet) statt Übungen – kein Trainingsplan im Trainingsplan */
   worksheetId?: string;
+  /** Verweis auf einen Kurs, ein Kapitel oder ein Level statt Übungen (blockIds ist dann leer) */
+  kurs?: SheetKurs;
+  /** nur Anzeige, vom Server ergänzt; fehlt im Editor, wenn es das Ziel nicht (mehr) gibt */
+  kursInfo?: SheetKursInfo;
   /** nur Anzeige, vom Server ergänzt: Titel und Anzahl Aufgaben der Aufgabenserie */
   worksheetTitle?: string;
   worksheetCount?: number;
@@ -581,8 +602,8 @@ export const SHEET_MIX_BLOCKS = 80;
  * älteren Einträgen mit mehreren (nicht gemischten) Übungen je Übung (blockId). Hängt am Inhalt, nicht an der Stelle,
  * damit Umsortieren im Plan nichts durcheinanderbringt.
  */
-export const planEntryKey = (item: Pick<SheetItem, "worksheetId" | "blockIds" | "mix" | "keyBlockIds">, blockId: string | null): string =>
-  item.worksheetId ? "serie:" + item.worksheetId : (blockId ?? (item.mix ? item.keyBlockIds ?? item.blockIds : item.blockIds).join(","));
+export const planEntryKey = (item: Pick<SheetItem, "worksheetId" | "blockIds" | "mix" | "keyBlockIds" | "kurs">, blockId: string | null): string =>
+  item.kurs ? `kurs:${item.kurs.art}:${item.kurs.id}` : item.worksheetId ? "serie:" + item.worksheetId : (blockId ?? (item.mix ? item.keyBlockIds ?? item.blockIds : item.blockIds).join(","));
 
 export interface PlanRowRef {
   /** Abschnitt und Zeile im Plan */
@@ -602,7 +623,7 @@ export function planRows(sections: readonly SheetSection[], ready: (blockId: str
   const rows: PlanRowRef[] = [];
   sections.forEach((section, s) => section.items.forEach((item, i) => {
     if (item.kind === "note" || item.unavailable) return;
-    if (item.worksheetId) { rows.push({ s, i, item, blockId: null, key: planEntryKey(item, null) }); return; }
+    if (item.worksheetId || item.kurs) { rows.push({ s, i, item, blockId: null, key: planEntryKey(item, null) }); return; }
     const ids = item.blockIds.filter(ready);
     if (!ids.length) return;
     // gemischter Eintrag: Schlüssel immer aus der vollen Liste – bleibt bei zurückgezogenen Übungen stabil und fällt nie mit
@@ -1132,7 +1153,7 @@ export interface OverviewColumn {
   title: string;
   /** Zeile eines älteren Eintrags mit mehreren Übungen: dessen Text (z. B. „Ich kann runden“) */
   entry?: string;
-  kind: "block" | "mix" | "series" | "task";
+  kind: "block" | "mix" | "series" | "task" | "kurs";
   blockIds: string[];
   worksheetId?: string;
   /** Plan: Anzahl/Stufe dieser Zeile (bei Serien-Zeilen fehlt es; count = Aufgaben der Serie) */

@@ -3,6 +3,7 @@
 // über dieselben Service-Funktionen wie die App (worksheets.ts, sheets.ts, assign.ts; Rechte aus access.ts).
 // Ausgaben entstehen ausschließlich in anon.ts. Keine Werkzeuge für Namen oder Kinderverwaltung. Rückmeldungen an die Admins nur zum Senden (feedback_senden); lesen darf die Lehrkraft nur die Fragen der Kinder aus den eigenen Klassen (meldungen_lesen, pseudonymisiert) und ihnen antworten (meldung_bearbeiten: antwort/kind_stand). Admins (ADMIN_ACCOUNTS) haben in jeder Klasse die Rechte einer Lehrkraft und lesen/beantworten ALLE Rückmeldungen (rueckmeldungen_lesen/rueckmeldung_bearbeiten, Dateien an Vorschlägen über rueckmeldung_anhang: Aufgaben-Meldungen auch von Lehrkräften, App-Feedback, Vorschläge; keine Namen).
 
+import { planKurse } from "../plan-kurse.app.ts";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
@@ -325,10 +326,12 @@ export function buildMcpServer(deps: McpDeps, auth: McpAuth): McpServer {
         if (entry.hinweis) item.note = entry.hinweis;
         return item;
       };
-      const kinds = [entry.uebungen, entry.kapitel, entry.abschnitt, entry.serie, entry.hinweiszeile].filter((v) => v !== undefined).length;
-      if (kinds !== 1) throw new HttpError(400, `Abschnitt „${section.ueberschrift || "ohne Überschrift"}“: jeder Eintrag braucht genau eins von uebungen, kapitel, abschnitt, serie oder hinweiszeile.`);
+      const kinds = [entry.uebungen, entry.kapitel, entry.abschnitt, entry.serie, entry.kurs, entry.hinweiszeile].filter((v) => v !== undefined).length;
+      if (kinds !== 1) throw new HttpError(400, `Abschnitt „${section.ueberschrift || "ohne Überschrift"}“: jeder Eintrag braucht genau eins von uebungen, kapitel, abschnitt, serie, kurs oder hinweiszeile.`);
       if (entry.hinweiszeile !== undefined) {
         items.push({ kind: "note", text: entry.hinweiszeile, blockIds: [] });
+      } else if (entry.kurs) {
+        items.push({ text: entry.text ?? planKurse?.ziel(db, entry.kurs)?.titel ?? entry.kurs.id, blockIds: [], kurs: entry.kurs, ...(entry.hinweis ? { note: entry.hinweis } : {}) });
       } else if (entry.serie) {
         const series = getOwnSeries(db, user, entry.serie);
         items.push(extras({ text: entry.text ?? series.title, blockIds: [], worksheetId: series.id }));
@@ -710,6 +713,7 @@ export function buildMcpServer(deps: McpDeps, auth: McpAuth): McpServer {
     kapitel: z.looseObject({ jahrgang: z.number().int(), kapitel: z.string() }).optional().describe("ganzes Kapitel: je Übung ein Eintrag, mit gemischt EIN Eintrag"),
     abschnitt: z.looseObject({ jahrgang: z.number().int(), abschnitt: z.string().describe("z. B. \"1.3\"") }).optional().describe("ganzer Abschnitt: je Übung ein Eintrag, mit gemischt EIN Eintrag"),
     serie: idSchema.optional().describe("eigene Aufgabenserie (Anzahl und Stufe legt die Serie fest)"),
+    kurs: z.object({ art: z.enum(["kurs", "kapitel", "level"]), id: idSchema }).optional().describe("Kurs, Kurskapitel oder einzelnes Level statt Übungen; IDs wie in plan_lesen und kurse_freigaben. Öffnet den Kursteil für Klassen mit diesem Plan"),
     hinweiszeile: z.string().min(1).max(300).optional().describe("eigene Hinweis-Zeile statt eines Eintrags, z. B. „Erst Buch S. 36 Nr. 1–3“"),
     gemischt: z.boolean().optional().describe("Aufgaben aus allen Übungen gemischt in EINEM Eintrag"),
     anzahl: z.number().int().min(3).max(20).optional().describe("Aufgaben (bei lehrkraft/mindestens)"),
@@ -751,7 +755,7 @@ export function buildMcpServer(deps: McpDeps, auth: McpAuth): McpServer {
   });
 
   tool("plan_erstellen", "bearbeiten", {
-    description: `Neuer Trainingsplan (nicht öffentlich, nicht verteilt). Abschnitte mit Überschrift und Einträgen; ein Eintrag ist genau eins von: uebungen (1–${SHEET_LIMITS.blocks}, mit gemischt bis ${SHEET_LIMITS.mixBlocks}), kapitel, abschnitt (je Übung ein Eintrag oder mit gemischt EIN Eintrag), serie (eigene Aufgabenserie) oder hinweiszeile. vorgabe: Anzahl und Stufe für alle Einträge (Standard: Kind wählt 3 · 5 · 10, Kind wählt die Stufe, Start mittel); je Eintrag abweichend mit anzahl_waehlt/anzahl/stufe_waehlt/startstufe.`,
+    description: `Neuer Trainingsplan (nicht öffentlich, nicht verteilt). Abschnitte mit Überschrift und Einträgen; ein Eintrag ist genau eins von: uebungen (1–${SHEET_LIMITS.blocks}, mit gemischt bis ${SHEET_LIMITS.mixBlocks}), kapitel, abschnitt (je Übung ein Eintrag oder mit gemischt EIN Eintrag), serie (eigene Aufgabenserie), kurs (Kurs, Kapitel oder Level) oder hinweiszeile. vorgabe: Anzahl und Stufe für alle Einträge (Standard: Kind wählt 3 · 5 · 10, Kind wählt die Stufe, Start mittel); je Eintrag abweichend mit anzahl_waehlt/anzahl/stufe_waehlt/startstufe.`,
   }, {
     titel: z.string().min(1).max(120),
     untertitel: z.string().max(200).optional(),

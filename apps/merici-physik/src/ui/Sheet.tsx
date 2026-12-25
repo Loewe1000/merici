@@ -12,6 +12,7 @@ import { api, ApiError, errorMessage } from "../api";
 import { ErrorBox, Loading, Logo } from "@schule/kern/src/ui/common";
 import { sureTopOf, type LsItem } from "../shared/sure";
 import { LevelStart, lockLevel, PracticeRound, readRecent, RoundEnd, sessionLsItems, summarize, writeRecent, type RoundRecord } from "@schule/kern/src/ui/player/Player";
+import { usePlanKursStand } from "./planKursStand";
 import { href, type EntryRef } from "./router";
 import { blockPlace, progressFor } from "./Book";
 import { EntryPractice, PlanEntries, PlanProgress, rememberDone, useDoneEntries } from "./PlanView";
@@ -76,7 +77,7 @@ export function PublicSheet({ slug, blockId, level, entry, config, user }: {
     if (item?.unavailable) {
       return <main className="page narrow"><a className="back-link" href={href.sheet(slug)}><ArrowLeft size={22} aria-hidden="true" /> Zur Übersicht</a><p className="calm-note">Dieser Eintrag ist gerade nicht verfügbar.</p></main>;
     }
-    if (item && item.kind !== "note" && !item.worksheetId) {
+    if (item && item.kind !== "note" && !item.worksheetId && !item.kurs) {
       const rules = entryRules(sheet, item);
       const remember = (tasks: number) => rememberDone(publicKey(slug), planEntryKey(item, entry.blockId), tasks, user);
       return (
@@ -136,6 +137,8 @@ function SheetOverview({ sheet, target, user }: { sheet: PracticeSheet; target: 
   const key0 = targetKey(target);
   // öffentlich: Aufgaben je Zeile (angemeldete Kinder auf dem Server, sonst auf diesem Gerät); Klasse: vom Server
   const local = useDoneEntries(key0, target.kind === "public" ? user : null);
+  // öffentlich: Stand der Kurs-Zeilen vom Gerät bzw. aus dem Kurs-Speicher des Kindes
+  const kursStand = usePlanKursStand(target.kind === "public" && planRows(sheet.sections).some((row) => row.item.kurs));
   // Plan der Klasse: pausierte Runden je Zeile („Weiter bei 4 von 6“)
   const paused = usePausedList(target.kind === "class" ? { role: "student" } : null);
   const pausedOf = (_s: number, _i: number, item: SheetItem, blockId: string | null) => target.kind !== "class" ? undefined
@@ -158,9 +161,14 @@ function SheetOverview({ sheet, target, user }: { sheet: PracticeSheet; target: 
 
   const remember = () => { overviewScroll = { slug: key0, y: window.scrollY }; };
   const stateOf = (_s: number, _i: number, item: SheetItem, blockId: string | null) => {
+    if (item.kurs && target.kind === "public") {
+      if (item.kursInfo?.nurAngemeldet) return null;
+      const solved = kursStand(item.kursInfo);
+      return { solved, done: solved > 0 && solved >= (item.kursInfo?.levelIds.length ?? 0) };
+    }
     const stat = tally(planEntryKey(item, blockId));
     if (!stat) return { solved: null, done: false };
-    if (item.worksheetId) return { solved: stat.tasks, done: stat.rounds > 0 };
+    if (item.worksheetId || item.kurs) return { solved: stat.tasks, done: stat.rounds > 0 };
     return { solved: stat.tasks, done: entryDone(entryRules(sheet, item), stat.rounds, stat.tasks) };
   };
   const hrefOf = (s: number, i: number, item: SheetItem, blockId: string | null) => {
@@ -173,7 +181,7 @@ function SheetOverview({ sheet, target, user }: { sheet: PracticeSheet; target: 
   // Fortschritt: Zeilen, wie die Kinder sie sehen (bei älteren Plänen mit mehreren Übungen je Übung)
   const rows = planRows(sheet.sections, isReady)
     .filter((row) => !row.item.worksheetId || target.kind === "class")
-    .map((row) => stateOf(row.s, row.i, row.item, row.blockId));
+    .flatMap((row) => stateOf(row.s, row.i, row.item, row.blockId) ?? []);
   const finished = rows.filter((row) => row.done).length;
   const goneEntries = sheet.sections.reduce((sum, section) => sum + section.items.filter((item) => item.unavailable).length, 0);
 
@@ -188,7 +196,7 @@ function SheetOverview({ sheet, target, user }: { sheet: PracticeSheet; target: 
         {(rows.length > 1 || (rows.length > 0 && goneEntries > 0) || (rows.length === 1 && planRows(sheet.sections).length > 1)) && <PlanProgress done={finished} total={rows.length} gone={goneEntries} />}
       </header>
       {sheet.sections.length === 0 && <p className="calm-note">In diesem Plan gibt es noch keine Übungen.</p>}
-      {sheet.sections.length > 0 && rows.length === 0 && (
+      {sheet.sections.length > 0 && rows.length === 0 && !sheet.sections.some((section) => section.items.some((item) => item.kursInfo)) && (
         sheet.sections.some((section) => section.items.some((item) => item.kind !== "note"))
           ? <p className="calm-note">Die Übungen in diesem Plan sind gerade nicht verfügbar.</p>
           : <p className="calm-note">In diesem Plan gibt es noch keine Übungen.</p>
@@ -350,7 +358,7 @@ export function ClassSheetEntry({ sheetId, entry, user, progress, onSaved }: {
   const item = state.status === "ok" ? state.sheet.sections[entry.s]?.items[entry.i] : undefined;
   if (state.status === "missing") return <main className="page narrow">{back}<p className="calm-note">Das ist für deine Klasse gerade nicht freigegeben.</p></main>;
   if (item?.unavailable) return <main className="page narrow">{back}<p className="calm-note">Dieser Eintrag ist gerade nicht verfügbar.</p></main>;
-  if (!item || item.kind === "note" || item.worksheetId) {
+  if (!item || item.kind === "note" || item.worksheetId || item.kurs) {
     return <main className="page narrow">{back}<p className="calm-note">Diesen Eintrag gibt es nicht mehr.</p></main>;
   }
   const sheet = (state as { sheet: PracticeSheet }).sheet;

@@ -20,6 +20,8 @@ import { TryButton, TryoutDialog } from "../Tryout";
 import { usePress, type StartExternalDrag } from "@schule/kern/src/ui/editor/ui";
 import { RichText } from "../content/richText";
 import { profil } from "@schule/kern/src/shared/profil";
+import { kursMeta } from "@schule/kern/src/ui/editor/planModel";
+import { PlanKursKatalog, type PlanKursPick } from "@schule/kurse/src/ui/teacher-course/PlanKursKatalog";
 
 /** Was dazugenommen wird: ein ganzes Kapitel, ein Abschnitt oder eine Übung (IDs in Buchreihenfolge) */
 export interface CatalogPick {
@@ -39,7 +41,7 @@ export interface AddInfo {
 }
 
 /** Was aus dem Katalog in die Liste gezogen wird */
-export type CatalogDrop = { pick: CatalogPick } | { sheet: Worksheet };
+export type CatalogDrop = { pick: CatalogPick } | { sheet: Worksheet } | { kurs: PlanKursPick };
 
 export const chapterLabel = (chapter: Chapter) => `Kapitel ${chapter.number}: ${chapter.title}`;
 
@@ -49,7 +51,7 @@ const FOLDERS_KEY = `${profil.storage.dash}.catalog.folders.open`;
 const HOVER_OPEN_MS = 90;
 const HOVER_CLOSE_MS = 220;
 
-export function Catalog({ used, usedLabel, addInfo, onPick, series, usedSeries, onPickSeries, dragTo }: {
+export function Catalog({ used, usedLabel, addInfo, onPick, series, usedSeries, onPickSeries, onPickKurs, usedKurse, dragTo }: {
   /** wie oft eine Übung schon vorkommt (Serie: Anzahl Aufgaben, Plan: Einträge) */
   used: ReadonlyMap<string, number>;
   usedLabel: (count: number) => string;
@@ -60,6 +62,9 @@ export function Catalog({ used, usedLabel, addInfo, onPick, series, usedSeries, 
   series?: Worksheet[] | null;
   usedSeries?: ReadonlySet<string>;
   onPickSeries?: (sheet: Worksheet) => void;
+  /** nur Trainingsplan: Kurse, Kapitel und Level */
+  onPickKurs?: (pick: PlanKursPick) => void;
+  usedKurse?: ReadonlySet<string>;
   /** Ziehen in die Liste rechts (nur breit, nicht bei Reitern) */
   dragTo?: StartExternalDrag<CatalogDrop>;
 }) {
@@ -265,6 +270,11 @@ export function Catalog({ used, usedLabel, addInfo, onPick, series, usedSeries, 
           {seriesOpen && <div className="ed-cat-folder-body">{renderContainer(null)}</div>}
           {seriesOpen && searching && seriesShownCount === 0 && seriesCount > 0 && <p className="muted small-print">Keine Serie gefunden.</p>}
         </div>
+      )}
+
+      {onPickKurs && (
+        <PlanKursKatalog query={query} used={usedKurse} onPick={onPickKurs}
+          ziehen={(pick) => press({ drag: dragFor({ kurs: pick }, { title: pick.text, sub: kursMeta(pick), badge: "+" }) })} />
       )}
 
       {result ? (

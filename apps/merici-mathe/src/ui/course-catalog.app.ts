@@ -23,3 +23,6 @@ export const BlockPreview: ComponentType<{ workspace?: unknown; program?: unknow
 
 /** Keine Pflichtfolge: Die Oberfläche nennt weder „Pflicht“ noch die Reihenfolge */
 export const COURSE_SEQUENCE = false;
+
+/** Kurse laufen auch ohne Anmeldung (Hinweis am Kurs-Link); dasselbe steht für Trainingspläne in server/plan-kurse.app.ts */
+export const COURSE_GUESTS = true as boolean;

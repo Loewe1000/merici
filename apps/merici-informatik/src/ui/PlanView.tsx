@@ -4,7 +4,9 @@
 // (wenn das Kind wählt, Startstufe vorausgewählt), gemischte Runde über mehrere Übungen, Ende mit Speichern.
 import type { MixPart } from "@schule/kern/src/shared/mixParts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Check, ChevronDown, ChevronRight, CircleCheck, Info, Layers } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ChevronRight, CircleCheck, FlaskConical, Info, Layers } from "lucide-react";
+import { kursMeta } from "@schule/kern/src/ui/editor/planModel";
+import { merkePlanWeg } from "@schule/kurse/src/ui/planWeg";
 import { getBlockDef, isReady, LEVEL_LABELS, type Level } from "../content";
 import {
   CHILD_COUNTS, entryRules, type BlockProgress, type EntryRules, type PracticeSheet, type SheetItem, type SheetSection, type TaskLog, type User,
@@ -138,7 +140,7 @@ export function PlanEntries({ sheet, sections, progress, stateOf, hrefOf, rulesF
 }) {
   const [chosen, setChosen] = useState<Record<string, Level>>({});
   // Eintrag ohne verfügbare Übung (vom Server als Platzhalter markiert oder hier erkannt, z. B. Hausaufgabe): bleibt als ausgegraute Zeile
-  const goneItem = (item: SheetItem) => !!item.unavailable || (!item.worksheetId && item.kind !== "note" && item.blockIds.length > 0 && !item.blockIds.some(isReady));
+  const goneItem = (item: SheetItem) => !!item.unavailable || (!item.kurs && !item.worksheetId && item.kind !== "note" && item.blockIds.length > 0 && !item.blockIds.some(isReady));
   // Übung sicher (Lernstand-Regel, vom Server); Zeile sicher, wenn alle ihre Übungen sicher sind
   const sureBlock = (blockId: string) => !!progress?.find((entry) => entry.blockId === blockId)?.sure;
   const rowSure = (ids: readonly string[]) => showSure && ids.length > 0 && ids.every(sureBlock);
@@ -147,6 +149,7 @@ export function PlanEntries({ sheet, sections, progress, stateOf, hrefOf, rulesF
   let nextSureKey: string | null = null;
   for (const [s, section] of sections.entries()) for (const [i, item] of section.items.entries()) {
     if (nextKey || item.kind === "note" || goneItem(item)) continue;
+    if (item.kurs) { const state = stateOf(s, i, item, null); if (state && !state.done) nextKey = `${s}-${i}-`; continue; }
     if (item.worksheetId) { const state = stateOf(s, i, item, null); if (state && !state.done && hrefOf(s, i, item, null)) nextKey = `${s}-${i}-`; continue; }
     const ids = item.blockIds.filter(isReady);
     const rows: (string | null)[] = item.mix || ids.length <= 1 ? [null] : ids;
@@ -160,7 +163,7 @@ export function PlanEntries({ sheet, sections, progress, stateOf, hrefOf, rulesF
   }
   nextKey ??= nextSureKey;
   // Übersicht oben: verschiedene Übungen des Plans, davon sicher
-  const planBlocks = [...new Set(sections.flatMap((section) => section.items.filter((item) => item.kind !== "note" && !item.worksheetId && !goneItem(item)).flatMap((item) => item.blockIds.filter(isReady))))];
+  const planBlocks = [...new Set(sections.flatMap((section) => section.items.filter((item) => item.kind !== "note" && !item.worksheetId && !item.kurs && !goneItem(item)).flatMap((item) => item.blockIds.filter(isReady))))];
   const sureCount = showSure ? planBlocks.filter(sureBlock).length : 0;
   /** Abschnitt, dessen Karten alle fehlen (z. B. zurückgezogene Übungen), zeigt auch seine Überschrift nicht */
   const emptySection = (s: number, section: SheetSection) => {
@@ -170,6 +173,7 @@ export function PlanEntries({ sheet, sections, progress, stateOf, hrefOf, rulesF
     const cards = section.items.filter((item) => item.kind !== "note" && !goneItem(item));
     return !cards.some((item) => {
       const index = section.items.indexOf(item);
+      if (item.kurs) return true;
       if (item.worksheetId) return !!stateOf(s, index, item, null) && !!hrefOf(s, index, item, null);
       const ids = item.blockIds.filter(isReady);
       const rows: (string | null)[] = item.mix || ids.length === 1 ? [null] : ids;
@@ -204,6 +208,7 @@ export function PlanEntries({ sheet, sections, progress, stateOf, hrefOf, rulesF
                   </li>
                 );
               }
+              if (item.kurs) return <KursRow key={i} item={item} state={stateOf(s, i, item, null)} next={nextKey === `${s}-${i}-`} />;
               const rules = rulesFor?.(s, i, item, null) ?? entryRules(sheet, item);
               if (item.worksheetId) {
                 const state = stateOf(s, i, item, null);
@@ -272,6 +277,32 @@ export function PlanEntries({ sheet, sections, progress, stateOf, hrefOf, rulesF
         </section>
       ))}
     </>
+  );
+}
+
+/** Kurs, Kapitel oder Level im Plan: öffnet die Kursseite; ohne Stand (Hausaufgabe) nur ein freiwilliger Link */
+function KursRow({ item, state, next }: { item: SheetItem; state: EntryState | null; next: boolean }) {
+  const info = item.kursInfo;
+  if (!info) return null;
+  const geschafft = state?.solved ?? 0;
+  const gesamt = info.levelIds.length;
+  const oeffnen = { href: info.adresse, onClick: () => merkePlanWeg(info.kursId) };
+  return (
+    <li className={"pe-row" + (state?.done ? " done" : "") + (next ? " next" : "")}>
+      <span className="pe-text">
+        {next && <span className="pe-next">Als Nächstes</span>}
+        <span className="pe-title"><FlaskConical size={18} aria-hidden="true" className="pe-icon" /> <TeacherText text={item.text} /></span>
+        <span className="pe-meta">{kursMeta(item)}{info.nurAngemeldet ? " · mit Anmeldung" : !state && " · freiwillig"}{item.note ? <> · <TeacherText text={item.note} /></> : ""}</span>
+      </span>
+      <span className="pe-act">
+        {state?.done
+          ? <><span className="pe-done"><CircleCheck size={18} aria-hidden="true" /> Geschafft</span><a className="link-button" {...oeffnen}>Nochmal ›</a></>
+          : <>
+            {geschafft > 0 && <span className="pe-count">{geschafft} von {gesamt} Level geschafft</span>}
+            <a className={"button pe-go " + (next ? "primary" : "secondary")} {...oeffnen}>{geschafft > 0 ? "Weiter" : "Los"} <ChevronRight size={18} aria-hidden="true" /></a>
+          </>}
+      </span>
+    </li>
   );
 }
 

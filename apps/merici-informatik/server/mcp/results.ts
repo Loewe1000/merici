@@ -56,7 +56,7 @@ export interface PlanEntry {
 /** Zeilen eines freigegebenen Plans (Titel der Übungen aus dem Katalog; Texte stammen von der Lehrkraft) */
 export function planEntries(db: Db, catalog: BlockCatalog, sheet: PracticeSheet): PlanEntry[] {
   const view = withSeries(db, publicView(sheet, catalog, true), false);
-  return viewRows(view.sections, catalog).map((row, index) => ({
+  return viewRows(view.sections, catalog).filter((row) => !row.item.kurs).map((row, index) => ({
     ref: `E${index + 1}`,
     row,
     text: row.blockId ? catalog.get(row.blockId)?.title ?? row.blockId : row.item.worksheetTitle ?? row.item.text,
