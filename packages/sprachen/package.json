@@ -18,7 +18,7 @@
     "@schule/kern": "*",
     "@schule/luecken": "*",
     "hono": "^4.13.8",
-    "lucide-react": "^0.468.0",
+    "lucide-react": "^1.94.0",
     "openid-client": "^6.8.8",
     "qrcode-generator": "^1.5.2",
     "react": "^19.3.0",
