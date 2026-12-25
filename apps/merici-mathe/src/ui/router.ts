@@ -2,14 +2,15 @@
 import { teilAusPfad, uebersichtHref } from "@schule/kern/src/ui/uebersicht/adressen";
 import { useEffect, useState } from "react";
 import type { Level } from "../content";
+import { kursVonLevel } from "../kurse/kurse";
 
 /** Eintrag eines Trainingsplans zum Üben: Abschnitt, Zeile, Anzahl Aufgaben; blockId bei Einträgen mit mehreren
  * (nicht gemischten) Übungen */
 export interface EntryRef { s: number; i: number; n: number; blockId: string | null; /** Stufe gewählt → Runde startet sofort */ level?: Level | null }
 
 export type ClassTab = "uebersicht" | "aufgaben" | "lernstand" | "fragen" | "lob" | "einstellungen";
-/** Unter-Reiter des Lernstands: Kapitel (Standard, mit der Kapitelseite …/lernstand/kapitel/:cid) · Schüler:innen · Häufige Fehler */
-export type LernstandSub = "kapitel" | "kinder" | "fehler";
+/** Unter-Reiter des Lernstands: Kapitel (Standard, mit der Kapitelseite …/lernstand/kapitel/:cid) · Schüler:innen · Häufige Fehler · Kurse */
+export type LernstandSub = "kapitel" | "kinder" | "fehler" | "kurse";
 /** Filter der Kapitelseite (Adresse „…/lernstand/kapitel/:cid?zeigen=schwierig“): alle · nur Schüler:innen mit „noch schwierig“ · nur Übungen mit offener Hausaufgabe */
 export type ChapterFilter = "alle" | "schwierig" | "ha";
 const CHAPTER_FILTERS: readonly string[] = ["schwierig", "ha"];
@@ -57,7 +58,7 @@ export type Route =
   /** Klassenseite mit Reitern Übersicht (Standard, auch die Adresse ohne Reiter) · Aufgaben · Lernstand · Fragen · Lob · Einstellungen – je eigene Adresse */
   /** Lehrkraft: Vorschau „So sieht es ein Kind“ (neutrales Beispielkind dieser Klasse, nur lesen); page: Startseite oder „Mein Fortschritt“ */
   | { name: "teacherClassPreview"; classId: string; page?: "fortschritt" | "hausaufgaben" | "zum-ueben" | "frei-ueben" | "plan" | "serie" | "hausaufgabe" | "gruppe"; /** Plan, Serie, Hausaufgabe bzw. Hausaufgabe aus mehreren Teilen */ item?: string; /** Hausaufgabe: gewählte Anzahl und Stufe (wie #/zuweisung/…) */ count?: number; level?: Level; niveau?: "gA" | "eA" }
-  | { name: "teacherClass"; classId: string; tab: ClassTab; sub?: LernstandSub; /** Reiter Fragen/Lob: nur dieses Kind */ studentId?: string; /** Schülerliste im Lernstand: gesetzter Filter */ show?: KidListFilter; /** Schülerliste: Kapitelwahl („?kapitel=alle“ oder ein Kapitelschlüssel; sonst das Kapitel im Blick) */ kapitel?: string; /** Häufige Fehler: nur diese Übungen (Warnzahl auf der Startseite) */ blocks?: string[];
+  | { name: "teacherClass"; classId: string; tab: ClassTab; sub?: LernstandSub; /** Lernstand › Kurse: gewählter Kurs */ world?: string; /** Reiter Fragen/Lob: nur dieses Kind */ studentId?: string; /** Schülerliste im Lernstand: gesetzter Filter */ show?: KidListFilter; /** Schülerliste: Kapitelwahl („?kapitel=alle“ oder ein Kapitelschlüssel; sonst das Kapitel im Blick) */ kapitel?: string; /** Häufige Fehler: nur diese Übungen (Warnzahl auf der Startseite) */ blocks?: string[];
       /** Kapitelseite (Tabelle Schüler:innen × Übungen): Kapitel, Filter, offenes Verlauf-Fenster; block = Übungs-Ebene darunter */ chapter?: { key: string; filter: ChapterFilter; history?: HistoryRef; block?: string };
       /** alte Adresse „…/lernstand/raster“ bzw. „…/tabelle“: weiter zur Kapitelseite des Kapitels im Blick */ toFocus?: true;
       /** Kapitelliste: offenes Fenster „Häufiger Fehler“ dieser Übung („?fehler=<blockId>“); Häufige Fehler: offener Eintrag („?offen=<id>“) */ open?: { problem?: string; error?: string } }
@@ -123,6 +124,10 @@ export type Route =
   /** review: Prüfansicht einer Übung × Stufe (Reiter „Prüfung“; Admins und Lehrkräfte mit dem Recht „Aufgaben prüfen“) */
   | { name: "teacherAdmin"; tab: AdminTab; review?: { blockId: string; level: Level } }
   | { name: "dev"; page?: "eingabe" | "galerie" }
+  /** Kurse: ohne kurs die Liste, mit kurs die Übersicht, mit level das Level */
+  | { name: "kurs"; kurs?: string; level?: string }
+  /** Lehrkraft: Kurse freigeben (Reiter der Seite „Aufgaben“); classId = vorgewählte Klasse */
+  | { name: "teacherCourses"; classId: string | null }
   /** Lehrkraft: Aufgaben-Werkstatt (Übersicht; mit blockId der Editor einer Übung) */
   | { name: "teacherWorkshop"; blockId: string | null }
   | { name: "teacherTextFixes"; blockId: string | null }
@@ -171,6 +176,7 @@ export function parseHash(hash: string): Route {
   if (first === "hausaufgaben" && parts.length === 1) return { name: "studentHomework" };
   if (first === "zum-ueben" && parts.length === 1) return { name: "studentToPractice" };
   if (first === "frei-ueben" && parts.length === 1) return { name: "studentFreePractice" };
+  if (first === "kurs" && parts.length <= 3) return { name: "kurs", ...(second ? { kurs: second } : {}), ...(third ? { level: third } : {}) };
   if (first === "probe" && parts.length === 1) return { name: "probe" };
   if (first === "probe" && second === "neu" && parts.length === 2) return { name: "probeNew", ...(query.get("plan") ? { plan: query.get("plan")! } : {}) };
   if (first === "probe" && second && parts.length === 2) return { name: "probeRun", testId: second };
@@ -201,6 +207,7 @@ export function parseHash(hash: string): Route {
   }
   if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "kindersicht" && (parts[4] === "plan" || parts[4] === "serie") && parts[5] && parts.length === 6) return { name: "teacherClassPreview", classId: third, page: parts[4], item: parts[5], ...(previewNiveau ? { niveau: previewNiveau } : {}) };
   if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "kindersicht" && parts.length === 4) return { name: "teacherClassPreview", classId: third, ...(previewNiveau ? { niveau: previewNiveau } : {}) };
+  if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "lernstand" && parts[4] === "kurse" && (parts.length === 5 || parts.length === 6)) return { name: "teacherClass", classId: third, tab: "lernstand", sub: "kurse", ...(parts[5] ? { world: parts[5] } : {}) };
   if (first === "lehrkraft" && second === "klasse" && third && parts[3] === "lernstand" && parts.length === 4 && query.get("fehler")) return { name: "teacherClass", classId: third, tab: "lernstand", sub: "kapitel", open: { problem: query.get("fehler")! } };
   if (first === "lehrkraft" && second === "klasse" && third && CLASS_TABS.includes(parts[3] ?? "") && parts.length === 4) return { name: "teacherClass", classId: third, tab: parts[3] as ClassTab };
   if (first === "lehrkraft" && second === "klasse" && third && (parts[3] === "fragen" || parts[3] === "lob") && parts[4] === "kind" && parts[5] && parts.length === 6) return { name: "teacherClass", classId: third, tab: parts[3] as ClassTab, studentId: parts[5] };
@@ -271,6 +278,7 @@ export function parseHash(hash: string): Route {
   if (first === "lehrkraft" && second === "aufgaben" && parts.length === 2) return { name: "teacherAssign", classId: null };
   if (first === "lehrkraft" && second === "aufgaben" && third && parts.length === 3) return { name: "teacherAssign", classId: third };
   if (first === "lehrkraft" && second === "blaetter" && parts.length === 2) return { name: "teacherWorksheets", ...classQuery };
+  if (first === "lehrkraft" && second === "kurse" && parts.length <= 3) return { name: "teacherCourses", classId: third ?? null };
   if (first === "lehrkraft" && second === "tests" && parts.length === 2) return { name: "teacherTests", ...classQuery };
   if (first === "lehrkraft" && second === "blaetter" && third && parts.length === 3) return { name: "teacherWorksheet", worksheetId: third, ...withBack };
   if (first === "lehrkraft" && second === "uebungsseiten" && third && parts.length === 3) return { name: "teacherSheet", sheetId: third, ...withBack };
@@ -344,6 +352,10 @@ export const href = {
   homework: () => "#/hausaufgaben",
   toPractice: () => "#/zum-ueben",
   freePractice: () => "#/frei-ueben",
+  kurs: (kurs?: string, level?: string) => "#/kurs" + [kurs, level].filter((teil) => !!teil).map((teil) => "/" + enc(teil!)).join(""),
+  /** Kurs-Paket (Weiche): Übersicht eines Kurses bzw. ein Level (die Adresse braucht den Kurs dazu) */
+  kurseWelt: (kurs: string): string => href.kurs(kurs),
+  kursLevel: (levelId: string): string => { const kurs = kursVonLevel(levelId); return kurs ? href.kurs(kurs.id, levelId) : href.kurs(); },
   /** Probearbeit: Liste, neu (optional mit Plan), Bearbeiten, Auswertung, „Falsche Aufgaben üben“ (optional nur ein Unterkapitel) */
   probe: () => "#/probe",
   probeNew: (planId?: string | null) => "#/probe/neu" + queryOf([["plan", planId]]),
@@ -376,7 +388,7 @@ export const href = {
   teacherClassPreviewHomework: (id: string, assignmentId: string, count?: number | null, level?: Level | null, niveau?: "gA" | "eA") =>
     `#/lehrkraft/klasse/${enc(id)}/kindersicht/hausaufgabe/${enc(assignmentId)}${count ? "/" + count + (level ? "/" + level : "") : ""}${queryOf([["niveau", niveau]])}`,
   teacherClass: (id: string, tab: ClassTab = "uebersicht", studentId?: string) => `#/lehrkraft/klasse/${enc(id)}/${tab}${studentId && (tab === "fragen" || tab === "lob") ? "/kind/" + enc(studentId) : ""}`,
-  lernstand: (id: string, sub: LernstandSub = "kapitel") => `#/lehrkraft/klasse/${enc(id)}/lernstand${sub === "kapitel" ? "" : "/" + sub}`,
+  lernstand: (id: string, sub: LernstandSub = "kapitel", world?: string) => `#/lehrkraft/klasse/${enc(id)}/lernstand${sub === "kapitel" ? "" : "/" + sub}${sub === "kurse" && world ? "/" + enc(world) : ""}`,
   /** Kapitelliste mit offenem Fenster „Häufiger Fehler“ einer Übung (eigene Adresse: Browser-Zurück schließt es) */
   lernstandProblem: (id: string, blockId: string) => `#/lehrkraft/klasse/${enc(id)}/lernstand?fehler=${enc(blockId)}`,
   /** Kapitelseite: Tabelle Schüler:innen × Übungen eines Kapitels; mit history das Verlauf-Fenster einer Zelle */
@@ -426,6 +438,7 @@ export const href = {
   teacherReview: (blockId: string, level: Level) => `#/lehrkraft/verwaltung/pruefung/${enc(blockId)}/${level}`,
   teacherAssign: (classId?: string | null) => (classId ? `#/lehrkraft/aufgaben/${enc(classId)}` : "#/lehrkraft/aufgaben"),
   teacherWorksheets: (classId?: string | null) => "#/lehrkraft/blaetter" + classQueryOf(classId),
+  teacherCourses: (classId?: string | null) => "#/lehrkraft/kurse" + (classId ? "/" + enc(classId) : ""),
   teacherTests: (classId?: string | null) => "#/lehrkraft/tests" + classQueryOf(classId),
   /** Editor für einen neuen Test (gleiche Seite wie der Serien-Editor, Kennung „neu-test“) */
   teacherNewTest: (back?: string | null) => `#/lehrkraft/blaetter/neu-test${backQuery(back)}`,

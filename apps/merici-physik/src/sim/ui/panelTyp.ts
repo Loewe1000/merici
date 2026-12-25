@@ -15,6 +15,7 @@ export interface PanelProps {
 
 export const PANELE: Record<string, LazyExoticComponent<ComponentType<PanelProps>>> = {
   stromkreis: lazy(() => import("../stromkreis/panel")),
+  energiekonten: lazy(() => import("../energiekonten/panel")),
   akustik: lazy(() => import("../akustik/panel")),
   fall: lazy(() => import("../fall/panel")),
   machzehnder: lazy(() => import("../machzehnder/panel")),

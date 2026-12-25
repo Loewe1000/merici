@@ -1,0 +1,19 @@
+/* Das Spiel deckt die ganze Seite ab, auch Kopfleiste und Hinweise der App */
+.term-transporter { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 12px; background: var(--bg); overflow: hidden; overscroll-behavior: none; }
+.term-transporter-halle, .term-transporter-halle > div { position: absolute; inset: 0; }
+.term-transporter > :not(.term-transporter-halle) { z-index: 1; }
+.term-ende { display: grid; justify-items: center; gap: 14px; margin: 16px; padding: 24px 28px; border-radius: 16px; background: var(--surface); box-shadow: 0 0 0 200vmax rgb(16 50 58 / .55); font-size: 1.2rem; }
+.term-ende p, .term-stoerung { margin: 0; }
+.term-stoerung { position: absolute; top: 8px; left: 50%; translate: -50%; padding: 8px 16px; border-radius: 10px; background: var(--surface); border: 2px solid var(--line-strong); font-weight: 600; }
+
+/* Zu zweit: Auswahl vor dem Spiel */
+.term-zu-zweit { max-width: 1000px; display: flex; flex-direction: column; gap: 18px; }
+.term-zu-zweit :is(h1, h2, p) { margin: 0; }
+.term-zu-zweit h2 { font-size: 1.25rem; }
+.term-zu-zweit .breadcrumb a { display: inline-flex; align-items: center; min-height: 44px; }
+.term-beitreten { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 12px 16px; border-radius: 16px; background: var(--accent-soft); }
+.term-spiele { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+.term-spiele button { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 16px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; line-height: 1.4; text-align: left; cursor: pointer; }
+.term-spiele button:hover { border-color: var(--accent); }
+.term-spiele button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.term-spiele strong { font-size: 1.15rem; }

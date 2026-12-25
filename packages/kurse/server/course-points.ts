@@ -15,6 +15,7 @@ import { HttpError } from "@schule/kern/server/errors.ts";
 import type { DuelTopic } from "@schule/kern/src/shared/duel-types.ts";
 import type { MasterySubject, PointRound, PointSource } from "@schule/kern/server/challenge/subject.ts";
 import { COURSE_LEVEL_POINTS, COURSE_LEVEL_TASKS, COURSE_TOPIC_BOOK } from "../src/shared/course-points.ts";
+import { abgewaehltInKlasse } from "./course-access.ts";
 import { CHAPTER_BY_ID, TASKS_OF_CHAPTER, TASK_BY_ID } from "./course-teacher-catalog.ts";
 
 
@@ -56,6 +57,7 @@ export const courseMastery: MasterySubject = {
   },
   /** Pflicht-Level des Kapitels (hat es keine, alle); sie bestimmen „sicher“ und, bei einem Thema, auch was für Punkte zählt */
   items: (_catalog, topic) => countedLevels(topic.chapter).map((id) => KEY + id),
+  fehlen: (db, classId) => new Set([...abgewaehltInKlasse(db, classId)].map((id) => KEY + id)),
   sure(db, _catalog, topic, kidIds) {
     const levels = countedLevels(topic.chapter).map((id) => KEY + id);
     const out = new Map<string, Set<string>>();

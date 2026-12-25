@@ -29,7 +29,7 @@ export const burgTasks: Task[] = worldTasks("burg", "welt-burg", [
   bereich("burg-turm", {
     title: "Der Turm",
     subtitle: "Codierung",
-    concept: "Zahlen, Zeichen und Bilder als Bits darstellen und mit Prüfziffern Fehler erkennen.",
+    concept: "Zahlen und Bilder als Bits darstellen und geschickt verkürzen.",
     difficulty: 2,
     code: [5],
     check: {
@@ -43,7 +43,7 @@ export const burgTasks: Task[] = worldTasks("burg", "welt-burg", [
   bereich("burg-hof", {
     title: "Der Burghof",
     subtitle: "Geheimschriften",
-    concept: "Mit Transposition und Caesar verschlüsseln und Geheimtexte mit Häufigkeitsanalyse knacken.",
+    concept: "Mit Transposition und Caesar verschlüsseln und ausrechnen, wie schnell man das knackt.",
     difficulty: 3,
     code: [3, 1],
     check: {
@@ -56,8 +56,8 @@ export const burgTasks: Task[] = worldTasks("burg", "welt-burg", [
   }),
   bereich("burg-gruft", {
     title: "Die Gruft",
-    subtitle: "Schlüsselpaare und Hashwerte",
-    concept: "Mit öffentlichem und privatem Schlüssel verschlüsseln, signieren und mit Hashwerten Änderungen erkennen.",
+    subtitle: "Schlüsselpaare",
+    concept: "Mit öffentlichem und privatem Schlüssel verschlüsseln und große Nachrichten schnell und sicher verschicken.",
     difficulty: 4,
     code: [7, 2],
     check: {

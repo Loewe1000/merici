@@ -25,6 +25,8 @@ export default defineConfig({
   define: { __BUILD_INFO__: JSON.stringify(readBuildInfo(fileURLToPath(new URL(".", import.meta.url)))) },
   // @app = Ordner der App: der gemeinsame Kern (packages/kern) greift darüber auf App-Eigenes zu (src/profil.app, server/profil.app)
   resolve: { alias: { "@app": fileURLToPath(new URL(".", import.meta.url)).replace(/\/$/, "") } },
+  // Klänge nie als data:-Adresse einbetten: Die Kurse laden sie mit fetch, und connect-src des Servers erlaubt nur die eigene Adresse
+  build: { assetsInlineLimit: (datei) => (datei.endsWith(".mp3") ? false : undefined) },
   server: {
     host: true, // im WLAN erreichbar, z. B. zum Testen auf dem iPad
     proxy: { "/api": proxy, "/auth": proxy, "/sw.js": proxy }, // /sw.js: Hintergrunddienst aus dem Kern (Mitteilungen testen)

@@ -17,6 +17,8 @@ test("Lernstand: gefilterte Schülerliste hin und zurück", () => {
 });
 
 test("Lernstand: Kapitelwahl der Schülerliste steht in der Adresse (alle oder ein Kapitel), mit und ohne Filter", () => {
+  assert.deepEqual(parseHash(href.chapter("phy7-energie")), { name: "chapter", chapterId: "phy7-energie" });
+  assert.deepEqual(parseHash(href.chapter("phy7-energie", "phy7-energie-ketten")), { name: "chapter", chapterId: "phy7-energie", section: "phy7-energie-ketten" });
   assert.equal(href.lernstandKids("k1", "alle", "alle"), "#/lehrkraft/klasse/k1/lernstand/kinder?kapitel=alle");
   assert.equal(href.lernstandKids("k1", "lange", "alle"), "#/lehrkraft/klasse/k1/lernstand/kinder?zeigen=lange&kapitel=alle");
   assert.equal(href.lernstandKids("k1", "alle", null), "#/lehrkraft/klasse/k1/lernstand/kinder");

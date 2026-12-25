@@ -866,7 +866,7 @@ function BookChapters({ book, role, progress }: { book: Book; role: Role; progre
 
 const OPEN_KEY = (chapterId: string) => `${profil.storage.dot}.kapitel.${chapterId}`;
 
-export function ChapterPage({ chapterId, role, progress, summary }: { chapterId: string; role: Role; progress: BlockProgress[] | null; summary?: ProgressSummary | null }) {
+export function ChapterPage({ chapterId, sectionId, role, progress, summary }: { chapterId: string; /** Abschnitt aus der Adresse: offen und im Blick */ sectionId?: string; role: Role; progress: BlockProgress[] | null; summary?: ProgressSummary | null }) {
   const niveau = useVisibleNiveau(role);
   const frei = useFrei(role);
   // Entwurfs-Kapitel gibt es für Kinder und Lehrkräfte ohne Recht nicht (wie ein unbekanntes Kapitel)
@@ -878,9 +878,16 @@ export function ChapterPage({ chapterId, role, progress, summary }: { chapterId:
   const sections = !chapter ? [] : role === "teacher" ? chapter.sections : chapter.sections.filter((section) => readyBlocks(section).length > 0);
   const [open, setOpen] = useState<string[] | null>(() => {
     if (!chapter || role === "teacher") return null;
+    if (sectionId && chapter.sections.some((section) => section.id === sectionId)) return [sectionId];
     try { const stored = JSON.parse(localStorage.getItem(OPEN_KEY(chapter.id)) ?? "null"); if (Array.isArray(stored)) return stored.filter((item): item is string => typeof item === "string"); } catch { /* ohne Speicher */ }
     return null;
   });
+  useEffect(() => {
+    if (!sectionId) return;
+    // nach dem Sprung an den Seitenanfang, den die App beim Seitenwechsel macht
+    const timer = window.setTimeout(() => document.getElementById(`abschnitt-${sectionId}`)?.scrollIntoView({ block: "start" }), 60);
+    return () => window.clearTimeout(timer);
+  }, [sectionId]);
   // „Frei üben“ je Klasse: Kapitel, die die Lehrkraft nicht freigegeben hat
   const chapterBook = source ? books.find((item) => item.chapters.some((entry) => entry.id === source.id)) : undefined;
   if (role === "student" && source && !frei.kapitel(chapterBook?.grade, source.number)) return <main className="page narrow"><Breadcrumb items={[{ label: profil.fach, href: href.home() }]} /><p className="calm-note">{FREI_KAPITEL_GESPERRT_TEXT}</p><p><a className="button primary" href={href.home()}>Zur Startseite</a></p></main>;
@@ -927,7 +934,7 @@ export function ChapterPage({ chapterId, role, progress, summary }: { chapterId:
         ))}
       </div>
       {hidden > 0 && role === "student" && <p className="muted small-print">Weitere Abschnitte kommen noch.</p>}
-      <Suspense fallback={null}><KapitelKurse kapitelId={chapter.id} role={role} /></Suspense>
+      <Suspense fallback={null}><KapitelKurse kapitelId={chapter.id} role={role} ohne={sections.map((section) => section.id)} /></Suspense>
       {role === "teacher" && (
         <div className="suggest-line">
           <SuggestButton className="link-button muted" label="Fehlt ein Aufgabentyp? Vorschlagen" preset={{ grade: books.find((book) => book.chapters.some((item) => item.id === chapter.id))?.grade ?? null, chapterId: chapter.id }} />
@@ -942,7 +949,7 @@ function SectionItem({ chapter, section, role, progress, summary, open, onToggle
   const ready = readyBlocks(section, role).length;
   const sum = role === "student" ? tally(section.blocks, progress) : null;
   return (
-    <details className="section-item" open={open || blocks.some((block) => paused?.has("block:" + block.id)) || undefined} onToggle={(event) => onToggle?.((event.currentTarget as HTMLDetailsElement).open)}>
+    <details id={`abschnitt-${section.id}`} className="section-item" open={open || blocks.some((block) => paused?.has("block:" + block.id)) || undefined} onToggle={(event) => onToggle?.((event.currentTarget as HTMLDetailsElement).open)}>
       <summary>
         <span className="section-number">{section.number || <Compass size={20} aria-label="Extra" />}</span>
         <span className="section-title">
@@ -957,6 +964,7 @@ function SectionItem({ chapter, section, role, progress, summary, open, onToggle
       <ul className="block-list">
         {blocks.map((block) => <BlockRow key={block.id} block={block} ea={block.level === "eA" && !eaSection(chapter, section)} role={role} progress={progressFor(progress, block.id)} last={summary?.last.find((item) => item.blockId === block.id) ?? null} paused={paused?.get("block:" + block.id)} />)}
       </ul>
+      <Suspense fallback={null}><KapitelKurse kapitelId={chapter.id} abschnittId={section.id} role={role} /></Suspense>
     </details>
   );
 }

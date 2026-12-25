@@ -1,0 +1,51 @@
+/* Kursseiten der Kinder. iPad und Beamer zuerst: alle Ziele mindestens 44 px, bei 375 px kein seitliches Scrollen. */
+.kikurs-seite { max-width: 1000px; display: flex; flex-direction: column; gap: 22px; }
+.kikurs-seite h1, .kikurs-seite h2, .kikurs-seite p { margin: 0; }
+.kikurs-seite h1 { overflow-wrap: anywhere; }
+.kikurs-bild { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 12px; border: 1px solid var(--line-strong); }
+
+.kikurs-balken { display: flex; align-items: center; gap: 12px; width: min(100%, 400px); color: var(--muted); font-size: .94rem; }
+.kikurs-balken progress { flex: 1; min-width: 60px; height: 10px; accent-color: var(--good); }
+
+.kikurs-liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+.kikurs-karte { display: flex; flex-direction: column; gap: 10px; height: 100%; box-sizing: border-box; padding: 14px; border-radius: 16px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--ink); text-decoration: none; }
+.kikurs-karte:hover { border-color: var(--accent); }
+.kikurs-karte strong { font-size: 1.15rem; line-height: 1.25; }
+.kikurs-extra { flex-direction: row; align-items: center; justify-content: space-between; height: auto; line-height: 1.4; }
+.kikurs-extra strong { display: block; }
+.kikurs-extra svg { flex: none; }
+
+.kikurs-vorschau { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 4px 14px; border-radius: 10px; background: var(--accent-soft); font-size: .94rem; }
+.kikurs-vorschau a, .kikurs-seite .breadcrumb a { display: inline-flex; align-items: center; min-height: 44px; }
+
+.kikurs-kopf { display: grid; gap: 20px; align-items: center; }
+.kikurs-kopf > div { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; line-height: 1.5; }
+.kikurs-kopf .button { min-height: 48px; }
+.kikurs-fertig { display: flex; align-items: center; gap: 8px; color: var(--good-strong); font-weight: 650; }
+@media (min-width: 700px) { .kikurs-kopf { grid-template-columns: minmax(0, 1fr) minmax(220px, 340px); } }
+@media (max-width: 699px) { .kikurs-kopf .kikurs-bild { display: none; } }
+
+.kikurs-seite h2 { font-size: 1.25rem; }
+.kikurs-frage { color: var(--muted); }
+.kikurs-level { list-style: none; margin: 8px 0 0; padding: 0; display: grid; column-gap: 24px; }
+@media (min-width: 700px) { .kikurs-level { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kikurs-level li { border-bottom: 1px solid var(--line); }
+.kikurs-level li > * { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 4px 8px; border-radius: 10px; color: var(--ink); font-weight: 600; line-height: 1.3; text-decoration: none; }
+.kikurs-level a:hover { background: var(--surface-2); }
+.kikurs-level a.dran { background: var(--accent-soft); color: var(--accent-strong); }
+.kikurs-level .zu { color: var(--muted); font-weight: 500; }
+.kikurs-level small { display: block; color: var(--muted); font-weight: 500; }
+.kikurs-nr { flex: none; width: 28px; display: grid; place-items: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fertig .kikurs-nr { color: var(--good-strong); }
+.dran .kikurs-nr { color: inherit; }
+
+.kikurs-karte:focus-visible, .kikurs-level a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.kikurs-start { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 16px; border-radius: 16px; border: 2px solid var(--line-strong); background: var(--surface); }
+.kikurs-start .kikurs-bild { flex: none; width: 128px; }
+.kikurs-start strong { flex: 1 1 140px; font-size: 1.1rem; line-height: 1.25; }
+.kikurs-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.kikurs-kapitel { list-style: none; margin: 18px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.kikurs-kapitel a { font-weight: 600; }
+.kikurs-kapitel span { color: var(--muted); font-weight: 600; }

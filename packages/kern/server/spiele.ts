@@ -49,7 +49,8 @@ const RAUM_MAX_MS = 2 * 60 * 60 * 1000;
 const WARTEN_MAX_MS = 20 * 1000;
 const OFFEN_MAX_MS = 15 * 60 * 1000;
 
-const vorname = (name: string) => name.split(/\s+/)[0] ?? name;
+/** Vorname; „Frau Muster“ bleibt ganz */
+const vorname = (name: string) => (/^(Frau|Herr)\s/.test(name) ? name : name.split(/\s+/)[0] ?? name);
 
 export function spieleRouten(deps: { db: Db }): { path: string; app: Hono<Env> }[] {
   const { db } = deps;
@@ -162,11 +163,12 @@ export function spieleRouten(deps: { db: Db }): { path: string; app: Hono<Env> }
     const sitz: Sitz = raum.gastgeber.id === user.id ? 0 : 1;
     const neu = def.zug(raum.stand, sitz, body.zug);
     if (typeof neu === "string") throw new HttpError(400, neu);
-    raum.stand = neu;
     const sieger = def.sieger(neu);
-    if (sieger !== null) {
+    const gewonnen = def.ergebnis ? (def.ergebnis(raum.stand) ? null : def.ergebnis(neu)) : sieger === null ? null : [sieger === 0, sieger === 1];
+    raum.stand = neu;
+    if (gewonnen) {
       for (const [s, p] of [[0, raum.gastgeber], [1, raum.gast]] as const) {
-        run(db, "INSERT INTO game_results (id, user_id, game, variant, mode, level, won, created_at) VALUES (?, ?, ?, ?, 'zwei', NULL, ?, ?)", newId(), p.id, raum.spiel, raum.variante, sieger === s ? 1 : 0, nowIso());
+        run(db, "INSERT INTO game_results (id, user_id, game, variant, mode, level, won, created_at) VALUES (?, ?, ?, ?, 'zwei', NULL, ?, ?)", newId(), p.id, raum.spiel, raum.variante, gewonnen[s] ? 1 : 0, nowIso());
       }
     }
     melden(raum);

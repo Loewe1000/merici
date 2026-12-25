@@ -55,6 +55,8 @@ export interface SpaltenDef {
   einheit: string;
   faktor: number;
   stellen: number;
+  /** Name statt Zahl in der Tabelle, wenn die Werte Dinge bezeichnen (Stelle A, B, C) */
+  text?: (wert: number) => string;
   /** „auto“ (Standard): „Messwert übernehmen“ trägt den Wert ein. „ablesen“: Die Zeile entsteht ohne diese Spalte, das Kind liest den Wert an der Skala ab und trägt ihn ein (kern/ablese.ts, `pruefeAblesung`) */
   modus?: "auto" | "ablesen";
   /** nur bei modus „ablesen“: Art der Größe für die Rückmeldung bei falscher Ablesung (Standard „laenge“): „radius“ erkennt den Durchmesser, „zaehler“ ein Zählergebnis (k) */
@@ -160,6 +162,8 @@ export interface SimDef {
   ansichtName?(z: SimZustand, id: string): string | undefined;
   /** Auswahlregler, der zwischen Bildern desselben Versuchs umschaltet (Stromkreis: Wirklichkeit, Elektronengas, Höhe): Seine Stellungen stehen als Reiter über dem Bild statt bei den Reglern */
   bildRegler?: { id: string; erlaubt(z: SimZustand, wert: number): boolean };
+  /** Karten des Panels gehören zusammen (Energiekonten: Szene und Säulen): immer alle zeigen statt einzeln als Reiter; die Aufteilung macht das CSS der Simulation */
+  kartenZusammen?: boolean;
   /** false: In diesem Versuch gibt es keine Messtabelle; „Messwert übernehmen“ und Tabelle entfallen (Standard true) */
   messbar?(z: SimZustand): boolean;
   auswertungen: AuswertungDef[];

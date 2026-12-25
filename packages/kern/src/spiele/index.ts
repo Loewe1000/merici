@@ -30,14 +30,17 @@ export interface SpielAnmeldung {
   solo?: SoloSpielInfo;
 }
 
-/** Spiele einer App anmelden (mehrfacher Aufruf mit denselben Spielen ist unschädlich) */
-export function registriereSpiele(liste: readonly SpielAnmeldung[]): void {
+/**
+ * Spiele einer App anmelden (mehrfacher Aufruf mit denselben Spielen ist unschädlich). Ohne `block` steht das Spiel nicht im
+ * Katalog, sondern die App öffnet es an anderer Stelle (z. B. in einem Kurs).
+ */
+export function registriereSpiele(liste: readonly (Omit<SpielAnmeldung, "block"> & { block?: string })[]): void {
   for (const a of liste) {
     const id = a.zug?.id ?? a.solo?.id;
     if (!id) continue;
     if (a.zug) SPIELE[id] = a.zug;
     if (a.solo) SOLO_SPIELE[id] = a.solo;
-    SPIEL_BLOECKE[a.block] = id;
+    if (a.block) SPIEL_BLOECKE[a.block] = id;
   }
 }
 

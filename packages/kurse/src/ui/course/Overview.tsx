@@ -1,6 +1,6 @@
 // Kurse für Kinder: Welten nach Bereich → Kapitel → Level-Kacheln (Merici-Oberfläche, nicht Nutrottos eigene).
 import { TREIBGUT_TASK } from "../../course/universes/treibgutTasks";
-import { Check, ChevronRight, Lock, Sparkles } from "lucide-react";
+import { Check, ChevronRight, Lock, Sparkles, EyeOff } from "lucide-react";
 import { Crumbs } from "@schule/kern/src/ui/layout";
 import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
 import { bereichInfo, BEREICHE } from "../../course/areas";
@@ -159,6 +159,7 @@ function LevelTileView({ tile }: { tile: LevelTile }) {
         <span className="level-sub">{figurText(task.concept, figur)}</span>
         {state.kind === "locked" && <span className="level-reason"><Lock size={13} strokeWidth={2.6} aria-hidden="true" /> {state.text}</span>}
         {state.kind === "soon" && <span className="level-reason">Kommt bald</span>}
+        {tile.abgewaehlt && <span className="level-reason"><EyeOff size={13} strokeWidth={2.6} aria-hidden="true" /> Abgewählt, die Kinder sehen es nicht</span>}
       </span>
       <span className="level-marks">
         {state.kind === "done"
@@ -167,7 +168,7 @@ function LevelTileView({ tile }: { tile: LevelTile }) {
       </span>
     </>
   );
-  const label = `${task.title}, ${mark}${state.kind === "done" ? ", geschafft" : state.kind === "locked" ? ", gesperrt: " + state.text : state.kind === "soon" ? ", kommt bald" : ""}`;
+  const label = `${task.title}, ${mark}${state.kind === "done" ? ", geschafft" : state.kind === "locked" ? ", gesperrt: " + state.text : state.kind === "soon" ? ", kommt bald" : ""}${tile.abgewaehlt ? ", abgewählt" : ""}`;
   return state.kind === "open" || state.kind === "done"
     ? <a className={`level-tile ${state.kind}`} href={href.kursLevel(task.id)} aria-label={label}>{content}</a>
     : <div className={`level-tile ${state.kind}`} aria-label={label} aria-disabled="true">{content}</div>;

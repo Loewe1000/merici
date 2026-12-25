@@ -98,6 +98,7 @@ const InputLab = import.meta.env.DEV ? lazy(() => import("@schule/luecken/src/ui
 const KursNavLink = lazy(() => import("./sim/kursui/StartKarte").then((module) => ({ default: module.KursNavLink })));
 const KursSeite = lazy(() => import("./sim/kursui/KursSeite").then((module) => ({ default: module.KursSeite })));
 const DevSim = import.meta.env.DEV ? lazy(() => import("./sim/ui/SimSeite").then((module) => ({ default: module.SimSeite }))) : null;
+const DevSchatten = import.meta.env.DEV ? lazy(() => import("./sim/schattenlabor/SchattenSpiel").then((module) => ({ default: module.SchattenSpiel }))) : null;
 const DevBausatz = import.meta.env.DEV ? lazy(() => import("./sim/ui/BausatzTest").then((module) => ({ default: module.BausatzTest }))) : null;
 const DevGallery = import.meta.env.DEV ? lazy(() => import("./ui/DevGallery").then((module) => ({ default: module.DevGallery }))) : null;
 
@@ -184,6 +185,9 @@ export default function App() {
   // Kurse ohne Anmeldung (Gäste) für sich; angemeldet stehen Kursliste und Übersicht in der App-Hülle mit Kopfleiste (das Level ist ohnehin Vollbild)
   if (route.name === "kurs" && user === null) {
     return <Suspense fallback={<Loading />}><KursSeite kurs={route.kurs} level={route.level} grades={null} /></Suspense>;
+  }
+  if (route.name === "dev" && route.page === "schattenlabor" && DevSchatten) {
+    return <Suspense fallback={<Loading />}><DevSchatten levelId={route.level} /></Suspense>;
   }
   if (route.name === "dev" && route.page === "bausatz" && DevBausatz) {
     return <Suspense fallback={<Loading />}><DevBausatz /></Suspense>;
@@ -523,7 +527,7 @@ function StudentApp({ user, route, onLogout }: { user: User; route: Route; onLog
   else if (route.name === "studentFreePractice") content = <StudentFreePracticePage user={user} progress={progress} />;
   else if (route.name === "group") content = <GroupPage key={route.groupId} groupId={route.groupId} group={groups?.find((item) => item.id === route.groupId) ?? null} progress={progress} />;
   else if (route.name === "classSheet") content = <ClassSheetPage key={route.sheetId} sheetId={route.sheetId} progress={progress} />;
-  else if (route.name === "chapter") content = <ChapterPage chapterId={route.chapterId} role="student" progress={progress} summary={summary} />;
+  else if (route.name === "chapter") content = <ChapterPage key={`${route.chapterId}:${route.section ?? ""}`} chapterId={route.chapterId} sectionId={route.section} role="student" progress={progress} summary={summary} />;
   else if (route.name === "block") content = <BlockPage key={route.blockId} blockId={route.blockId} role="student" progress={progress} />;
   else if (route.name === "myProgress") content = <MyProgressPage user={user} view={route.view} dialog={route.dialog} />;
   else if (route.name === "myFeedback") content = <MyFeedbackPage user={user} />;
@@ -703,7 +707,7 @@ function TeacherApp({ user, route, manualClasses, invitations, onLogout }: { use
       content = <Loading />;
       break;
     case "chapter":
-      content = <ChapterPage chapterId={route.chapterId} role="teacher" progress={null} />;
+      content = <ChapterPage key={`${route.chapterId}:${route.section ?? ""}`} chapterId={route.chapterId} sectionId={route.section} role="teacher" progress={null} />;
       break;
     case "block":
       {

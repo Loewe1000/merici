@@ -23,4 +23,5 @@ export function sammle(pakete, anfang) {
   const out = {}; for (const p of pakete) for (const [n, w] of Object.entries(p)) if (n === anfang || n.startsWith(anfang + '_')) for (const [k, v] of Object.entries(w)) { if (k in out) console.warn(`${anfang}: „${k}“ ist doppelt vergeben`); out[k] = v; }
   return out;
 }
+export const bereit = fund.laden(); // Bilder der Pergamente
 export const DOCS_RAUM = sammle(PAKETE, 'DOCS'), RELATED_RAUM = sammle(PAKETE, 'RELATED'), SPRUECHE_RAUM = sammle(PAKETE, 'SPRUECHE'), SCHRITTE_RAUM = sammle(PAKETE, 'SCHRITTE'), LOESUNGEN_RAUM = sammle(PAKETE, 'LOESUNGEN');

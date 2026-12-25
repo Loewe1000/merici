@@ -9,7 +9,7 @@ import { courseTeacherRoutes } from "./course-teacher.ts";
 import { TASK_BY_ID } from "./course-teacher-catalog.ts";
 import { draftTaskIds } from "./course-access.ts";
 import { courseAttempts, courseStuck, solvedLevels } from "./course-teacher-stand.ts";
-import { kidTaskStands } from "./course-teacher-homework.ts";
+import { hausaufgabenLevel, kidTaskStands } from "./course-teacher-homework.ts";
 
 export interface CourseActivityOptions {
   /** Routen der Kinder (Pfad + Hono-App), vor den Routen der Lehrkraft eingehängt */
@@ -24,14 +24,14 @@ export interface CourseActivityOptions {
  * (auch zurückgezogen). Bleibt keins übrig, fällt die Hausaufgabe weg.
  */
 function offeneKursHausaufgaben(db: Db, studentId: string, vergleich: "=" | ">=", tag: string): string[] {
-  const aufgaben = all<{ title: string; task_ids_json: string }>(
+  const aufgaben = all<{ title: string; class_id: string; task_ids_json: string }>(
     db,
-    `SELECT h.title, h.task_ids_json FROM course_homework h JOIN memberships m ON m.class_id = h.class_id AND m.user_id = ? AND m.role = 'student'
+    `SELECT h.title, h.class_id, h.task_ids_json FROM course_homework h JOIN memberships m ON m.class_id = h.class_id AND m.user_id = ? AND m.role = 'student'
      WHERE h.due_date IS NOT NULL AND h.due_date ${vergleich} ?
        AND (h.audience = 'class' OR EXISTS (SELECT 1 FROM course_homework_recipients r WHERE r.homework_id = h.id AND r.user_id = m.user_id))
      ORDER BY h.created_at`,
     studentId, tag,
-  ).map((a) => ({ title: a.title, tasks: (() => { try { return (JSON.parse(a.task_ids_json) as unknown[]).filter((t): t is string => typeof t === "string"); } catch { return []; } })() }));
+  ).map((a) => ({ title: a.title, tasks: hausaufgabenLevel(db, a) }));
   if (!aufgaben.length) return [];
   const drafts = draftTaskIds(db);
   const offen = aufgaben.map((a) => ({ title: a.title, tasks: a.tasks.filter((t) => TASK_BY_ID.has(t) && !drafts.has(t)) }));

@@ -12,6 +12,7 @@ import { config, DEFAULT_CLASS_GROUP_PATTERN, normalizeName } from "../config.ts
 import { all, get, openDatabase, run, type Db } from "../db.ts";
 import { provisionUser, type ProvisioningOptions } from "../provisioning.ts";
 import { catalog as kursKatalog } from "../course-catalog.app.ts";
+import { istErklaer } from "../../src/sim/kern/kurs.ts";
 import { KURSE } from "../../src/sim/kurse.ts";
 import { MAX_ATTEMPTS, MAX_DRAFT_CHARS } from "@schule/kurse/server/course-client-progress.ts";
 import type { Level } from "../../src/content/types.ts";
@@ -24,11 +25,12 @@ const book = { grade: 5, chapters: [{ number: "1", title: "Zahlen", sections: [{
 const catalog = buildCatalog(book, () => ({ levels: [1, 2, 3] as Level[] }));
 const SECRET = "geheimes-sitzungsgeheimnis";
 
-const kurs = KURSE[0]!;
+const mitSim = KURSE.filter((k) => k.sim !== null);
+const kurs = mitSim[0]!;
 const kapitel = kurs.kapitel[0]!;
 const L1 = kapitel.level[0]!.id;
 const L2 = kapitel.level[1]!.id;
-const andererKurs = KURSE[1]!;
+const andererKurs = mitSim[1]!;
 const FREMD = andererKurs.kapitel[0]!.level[0]!.id;
 
 function sessionFor(db: Db, userId: string): string {
@@ -298,7 +300,11 @@ test("Lernstand der Lehrkraft über den Physik-Katalog: Matrix, Zelle gelöst/h�
   const detail = await w.json<{ task: { id: string; course: string; pflicht: boolean; tipCount: number } }>("t", "GET", `/api/classes/${w.k5a}/course/student/${w.ids.s}/task/${L1}`);
   assert.equal(detail.task.id, L1);
   assert.equal(detail.task.course, kurs.id);
-  assert.equal(detail.task.tipCount, 3);
+  // Tipps: Simulations-Level haben drei, Erklär-Level keine (der erste Kurs beginnt mit einem Erklär-Level, L2 ist ein Simulations-Level)
+  assert.equal(detail.task.tipCount, istErklaer(kapitel.level[0]!) ? 0 : 3);
+  const zweites = await w.json<{ task: { tipCount: number } }>("t", "GET", `/api/classes/${w.k5a}/course/student/${w.ids.s}/task/${L2}`);
+  assert.ok(!istErklaer(kapitel.level[1]!));
+  assert.equal(zweites.task.tipCount, 3);
   const overview = await w.json<unknown>("t", "GET", `/api/classes/${w.k5a}/course/overview`);
   assert.ok(overview);
   // fremde Lehrkraft sieht die Klasse nicht
@@ -319,7 +325,7 @@ test("Freies Experimentieren: Lehrkraft schaltet je Kurs für die Klasse frei, K
   const w = world();
   const url = `/api/classes/${w.k5a}/course/labs`;
   const start = await w.json<{ labCourses: string[]; labs: string[] }>("t", "GET", `/api/classes/${w.k5a}/course/releases`);
-  assert.deepEqual(start.labCourses.sort(), KURSE.map((k) => k.id).sort());
+  assert.deepEqual(start.labCourses.sort(), mitSim.map((k) => k.id).sort()); // Spiel-Kurse haben kein freies Experimentieren
   assert.deepEqual(start.labs, []);
   // Lehrkraft und Demo: alle Labor-Kurse offen; Voreinstellung „offen“ ebenso
   assert.deepEqual((await w.json<Standing>("t", "GET", "/api/simkurs/progress")).access.openLabCourseIds.sort(), start.labCourses.sort());

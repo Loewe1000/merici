@@ -8,6 +8,7 @@ import { Hono } from "hono";
 import { openDatabase, run, type UserRow } from "@app/server/db.ts";
 import { nim, verlustFelder } from "../../../src/spiele/nim.ts";
 import { flotteFehler, schiffe, zufallsFlotte, type SchiffeStand } from "../../../src/spiele/schiffe.ts";
+import { registriereSpiele } from "../../../src/spiele/index.ts";
 import { spieleRouten } from "../../spiele.ts";
 import { HttpError } from "../../errors.ts";
 
@@ -100,4 +101,25 @@ test("Ergebnis gegen die App: Sterne = höchste gewonnene Stufe je Variante", as
   await call("a", "POST", "/api/spiele/ergebnis", { spiel: "nim-zahlenstrahl", variante: "minus15", stufe: 3, gewonnen: false });
   const best = await call("a", "GET", "/api/spiele/bestwerte?spiel=nim-zahlenstrahl");
   assert.deepEqual(best.data.sterne, { minus15: 2 });
+});
+
+test("Spiel über mehrere Runden: Jede Runde zählt einmal, und zwar für jeden, der sie geschafft hat", async () => {
+  // Zähler: gerade Stände sind eine beendete Runde, die beide geschafft haben, bei 4 nur Sitz 1
+  type S = { n: number };
+  registriereSpiele([{ zug: {
+    id: "test-runden", titel: "Runden", varianten: [{ id: "x", titel: "X", kurz: "" }],
+    start: (): S => ({ n: 1 }), zug: (s: S, _sitz, z: { plus: number }) => ({ n: s.n + z.plus }), amZug: () => null, sieger: () => null,
+    ergebnis: (s: S) => (s.n % 2 ? null : [s.n !== 4, true]), sicht: (s: S) => s, appZug: () => ({ plus: 0 }),
+  } }]);
+  const { call } = testApp();
+  const raum = await call("a", "POST", "/api/spiele/raeume", { spiel: "test-runden", variante: "x" });
+  await call("b", "POST", "/api/spiele/raeume/beitreten", { code: raum.data.code });
+  const zug = (wer: string, plus: number) => call(wer, "POST", `/api/spiele/raeume/${raum.data.id as string}/zug`, { zug: { plus } });
+  const siege = async (wer: string) => ((await call(wer, "GET", "/api/spiele/bestwerte?spiel=test-runden")).data.siegeZuZweit as Record<string, number>).x ?? 0;
+  await zug("a", 1);
+  await zug("b", 0); // Runde bleibt beendet: kein zweites Ergebnis
+  assert.deepEqual([await siege("a"), await siege("b")], [1, 1]);
+  await zug("a", 1);
+  await zug("b", 1);
+  assert.deepEqual([await siege("a"), await siege("b")], [1, 2]);
 });

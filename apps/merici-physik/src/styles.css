@@ -310,6 +310,12 @@ a.chapter-tile:active { transform: scale(.98); border-color: var(--accent); }
 .section-number { font-weight: 800; color: var(--accent-2); min-width: 2.2em; display: inline-flex; align-items: center; }
 .section-title { font-weight: 700; font-size: 1.08rem; overflow-wrap: anywhere; }
 .section-count { color: var(--muted); font-size: .88rem; white-space: nowrap; }
+/* Handy: Anzahl unter dem Titel, sonst überdeckt sie lange Wörter */
+@media (max-width: 480px) {
+  .section-item > summary { row-gap: 2px; }
+  .section-item > summary > .section-count { grid-column: 2; grid-row: 2; }
+  .section-item > summary::after { grid-column: 3; grid-row: 1 / span 2; }
+}
 .block-list { list-style: none; margin: 0; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
 .block-row { display: flex; align-items: center; gap: 10px; border-radius: 12px; }
 .block-row-main {

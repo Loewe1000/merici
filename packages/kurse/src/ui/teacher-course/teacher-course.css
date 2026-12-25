@@ -52,6 +52,7 @@
 
 .tc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .tc-chapter > .tc-actions { padding: 0 12px; }
+.tc-draft-note { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 
 .tc-chapters { display: flex; flex-direction: column; gap: 12px; }
 .tc-chapter { padding: 14px 0 6px; overflow: visible; }
@@ -68,6 +69,7 @@
 .tc-level { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 2px 12px 2px 4px; border-top: 1px solid var(--line); }
 .tc-level:first-child { border-top: 0; }
 .tc-level.on { background: var(--accent-soft); }
+.tc-level.aus .tc-level-label { cursor: default; color: var(--muted); }
 .tc-level-label { display: flex; align-items: center; gap: 10px; min-height: 44px; min-width: 0; cursor: pointer; }
 .tc-check { width: 22px; height: 22px; margin: 0 0 0 10px; flex: none; accent-color: var(--accent); }
 .tc-check:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -310,6 +312,7 @@
   .tc-world-head .tc-act:not(.primary) .tc-act-text { display: inline; }
   .tc-world-head .tc-act:not(.primary) { width: auto; min-width: 0; padding: 0 12px; }
   .tc-world-head .tc-act:not(.tc-undo):not(.tc-try) > svg { display: none; }
+  .tc-world-head .tc-actions .tc-burg { order: 2; grid-column: 1 / -1; }
   .tc-world-head .tc-actions .tc-try { order: 3; grid-column: 1 / -1; }
   .tc-world-head .tc-actions .tc-undo { order: 4; grid-column: 1 / -1; }
   /* Level: Ausprobieren bleibt Symbol (mit Hinweistext) */
@@ -327,3 +330,6 @@
 .tc-chapters-kopf .link-button { white-space: nowrap; flex: none; }
 
 .tc-labor { margin: var(--sp-2, .5rem) 0 0; }
+
+/* Rückmeldung nach dem Freigeben: Häkchen und Text beieinander */
+.notice.notice-ok[role="status"]:has(> svg) { justify-content: flex-start; }

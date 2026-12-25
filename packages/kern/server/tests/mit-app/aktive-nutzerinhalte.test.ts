@@ -102,6 +102,7 @@ const CLIENT_SENKEN: Record<string, string> = {
   "apps/merici-mathe/src/ui/handbuch/HandbuchPage.tsx": "Handbuchtexte aus dem Repo, kein Nutzerinhalt",
   "packages/luecken/src/ui/content/ContentView.tsx": "SVG-Markup aus den Inhaltsdateien im Repo",
   "apps/merici-physik/src/ui/content/flow.tsx": "SVG-Markup aus den Inhaltsdateien im Repo",
+  "apps/merici-physik/src/sim/kursui/SpielAnsicht.tsx": "festes Seitengerüst des Lernspiels im Repo (energiemaschine/spiel); das Spiel fügt selbst nur feste Texte ein, gespeicherte Aufbauten dienen nur als Schlüssel zum Nachschlagen",
 };
 
 test("Inventar: Client-Senken (innerHTML und Verwandte) nur in der Allowlist", () => {

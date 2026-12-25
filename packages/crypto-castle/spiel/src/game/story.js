@@ -3,7 +3,7 @@
 // Jede Zeile fällt höchstens einmal (gemerkt in state.flags). Kolk ist trocken, aber nie herablassend.
 import * as THREE from 'three';
 import { KAPITEL } from '../chapters.js';
-import { WUSSTEST } from './geschichten.js';
+import { wusstest } from './geschichten.js';
 
 // Was man am Schloss gerade gelernt hat, je ein bis zwei Sätze
 export const LEARNED = {
@@ -49,10 +49,10 @@ export function createStory({ say, cine, api, raven, audio, state, save, player:
   const und = l => (l.length > 1 ? l.slice(0, -1).join(', ') + ' und ' + l.at(-1) : l[0]), kann = o => o.split('|').some(d => state.solved.includes(d));
   const gelernt = () => { const l = B.spiel.flatMap(k => B.w[k].map(m => KAPITEL[k].module[m].kann.filter(([o]) => kann(o)).map(([, s]) => s))).filter(t => t.length).map(t => (t.some(s => / und |, /.test(s)) ? t.join('; ') : und(t)) + '.'); return !l.length ? '' : `<h3>Das kannst du jetzt</h3><ul class="kann${l.length > 8 ? ' drei' : l.length > 4 ? ' zwei' : ''}">${l.map(x => `<li>${x}</li>`).join('')}</ul>`; };
   const clock = s => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h} Std. ${m} Min.` : `${m} Min.`; };
-  function card() { const kannst = gelernt(), O = offenes(), g = !kannst.includes('drei') && WUSSTEST[F0 ? B.kap.find(k => KAPITEL[k].wappen === state.frags.at(-1)) : 'f'];
+  function card() { const kannst = gelernt(), O = offenes(), g = !kannst.includes('drei') && wusstest(F0 ? B.kap.find(k => KAPITEL[k].wappen === state.frags.at(-1)) : 'f', B.w);
     openCard({ title: F0 ? (W === 1 ? `Geschafft: ${KAPITEL[B.kap[0]].name}` : 'Geschafft: alle Wappen') : 'Die Nacht ist vorbei', cls: 'finale' + (kannst.includes('drei') ? ' breit' : ''), html: `<p>${F0 ? '' : 'Der Schatz ist gefunden: '}${F0 ? WAPPEN : ZAHL + ' Wappen'}, ${state.solved.length === 1 ? 'ein geöffnetes Schloss und das Wissen, warum es aufgegangen ist' : `${state.solved.length} geöffnete Schlösser und das Wissen, warum sie aufgegangen sind`}. ${F.mitCode ? 'Spielzeit seit dem Laden' : 'Spielzeit'}: ${clock(state.time)}</p>${kannst}${g ? `<h3>Wusstest du? ${g[0]}</h3><p>${g[1]}</p>` : ''}${O.length ? `<p class="nochoffen"><b>Noch offen:</b> ${und(O.map(s => s.name))}. Du kannst gleich weiterspielen.</p>` : ''}`, knoepfe: O.length ? [['Weiterspielen', 'zu'], ['Zurück zu Merici', 'merici']] : [['Zurück zu Merici', 'merici'], ['Umsehen', 'zu']] }, () => { F.ended = true; F.wach = O.length > 0; save(); kolk(O.length ? `Es ist hell, aber eins ist noch offen: ${und(O.map(s => s.name))}. Mit <kbd>H</kbd> zeige ich dir den Weg.` : 'Es ist hell. Ich gehe schlafen. Du solltest das auch tun.'); }); }
   // Nach jedem Wappen: eine wahre Geschichte
-  function kapitelkarte(f) { const k = B.kap.find(k => KAPITEL[k].wappen === f), g = WUSSTEST[k]; openCard({ title: `Kapitel geschafft: ${KAPITEL[k].name}`, cls: 'kapitelkarte', html: `${g ? `<h3>Wusstest du? ${g[0]}</h3><p>${g[1]}</p>` : ''}`, knoepfe: [['Weiter', 'zu']] }, () => { busy = false; }); }
+  function kapitelkarte(f) { const k = B.kap.find(k => KAPITEL[k].wappen === f), g = wusstest(k, B.w); openCard({ title: `Kapitel geschafft: ${KAPITEL[k].name}`, cls: 'kapitelkarte', html: `${g ? `<h3>Wusstest du? ${g[0]}</h3><p>${g[1]}</p>` : ''}`, knoepfe: [['Weiter', 'zu']] }, () => { busy = false; }); }
   function ending() { if (busy) return; busy = true; audio.mood && audio.mood('morgen'); const s = (from, to, look, lookTo, dur, who, text) => ({ from, to: calm ? from : to, look, lookTo: calm ? look : lookTo, dur, who, text });
     cine.play([...(F0 ? [] : [s([-95.2, 2.0, 60], [-95.4, 2.2, 66.5], [-92, 3, 90], [-84, 6, 100], 4, '', 'Draußen wird es hell.')]), s([-34, 13, 84], [-22, 17, 76], [-6, 9, 0], [0, 10, -12], 4, 'Kolk', F0 ? (W === 1 ? 'Dein Wappen brennt in der Vorburg, und draußen wird es hell.' : 'Alle Feuer brennen, und draußen wird es hell.') : `${WAPPEN}, ein Schatz und niemand, der mitgelesen hat.`), s([44, 9, 58], [30, 21, 74], [2, 9, -10], [0, 17, -34], 4, 'Kolk', 'Gut gemacht. Das sage ich nicht oft, es ist ja meistens keiner da.')], () => { busy = false; card(); }); }
 

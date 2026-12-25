@@ -318,3 +318,14 @@ test("„Stärken und Fehler“: Reiter und Fenster haben eigene Adressen", () =
   const fehler = { blockId: "runden-stelle", code: "nur die & ziffer" };
   assert.deepEqual(parseHash(href.myRounds(fehler)), { name: "myProgress", view: "runden", dialog: fehler });
 });
+
+test("Kurse: Liste, Kurs, Level, Lehrkraftseite und Lernstand hin und zurück", () => {
+  assert.deepEqual(parseHash(href.kurs()), { name: "kurs" });
+  assert.deepEqual(parseHash(href.kurseWelt("term-transporter")), { name: "kurs", kurs: "term-transporter" });
+  assert.equal(href.kursLevel("term-3"), "#/kurs/term-transporter/term-3");
+  assert.equal(href.kursLevel("gibt-es-nicht"), "#/kurs");
+  assert.deepEqual(parseHash(href.kursLevel("term-3")), { name: "kurs", kurs: "term-transporter", level: "term-3" });
+  assert.deepEqual(parseHash(href.teacherCourses()), { name: "teacherCourses", classId: null });
+  assert.deepEqual(parseHash(href.teacherCourses("k1")), { name: "teacherCourses", classId: "k1" });
+  assert.deepEqual(parseHash(href.lernstand("k1", "kurse", "term-transporter")), { name: "teacherClass", classId: "k1", tab: "lernstand", sub: "kurse", world: "term-transporter" });
+});

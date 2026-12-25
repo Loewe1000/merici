@@ -1,0 +1,89 @@
+/* Schattenlabor: dunkler Theaterraum über den ganzen Bildschirm, in hellem und dunklem Modus gleich */
+.schatten { position: fixed; inset: 0; z-index: 40; overflow: hidden; background: #12142a; color: #fff; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.schatten-buehne, .schatten-buehne canvas { position: absolute; inset: 0; display: block; }
+.schatten-mitte { position: absolute; inset: 0; display: grid; place-items: center; }
+.schatten-kopf { position: absolute; inset: 0 0 auto; display: flex; align-items: flex-start; gap: 16px; padding: calc(14px + env(safe-area-inset-top)) 18px 0; pointer-events: none; }
+.schatten-punkte { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+.schatten-punkte .zurueck { display: grid; place-items: center; width: 52px; height: 52px; color: #fff; }
+.schatten-punkte .zurueck span { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: rgb(12 14 34 / .8); border: 2px solid rgb(255 255 255 / .35); }
+.schatten-stand { max-width: 170px; margin: 0; font-size: .95rem; line-height: 1.25; font-weight: 700; color: #dfe4ff; text-shadow: 0 1px 4px #000; }
+.schatten-stand small { display: block; font-size: .85rem; font-weight: 500; }
+.schatten-auftrag { flex: 0 1 720px; margin: 0 auto; padding: 10px 20px 12px; border-radius: 18px; background: rgb(12 14 34 / .82); text-align: center; }
+.schatten-auftrag h1 { margin: 0; font-size: 1.05rem; line-height: 1.3; color: #ffd166; }
+.schatten-auftrag p { margin: 2px 0 0; font-size: 1.2rem; line-height: 1.35; text-wrap: balance; }
+.schatten-auftrag p { animation: schatten-neu .5s; }
+@keyframes schatten-neu { from { opacity: 0; transform: translateY(8px); } }
+.schatten-etappen { display: inline-flex; gap: 6px; margin-left: 10px; vertical-align: -3px; }
+.schatten-etappen i { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgb(255 255 255 / .5); color: #06240f; }
+.schatten-etappen .jetzt { border-color: #ffd166; background: #ffd166; }
+.schatten-etappen .fertig { border-color: #4ade80; background: #4ade80; }
+/* Lage wie nebenbildLage() in szene.ts */
+.schatten-nebenbild { position: absolute; left: 18px; top: 84px; width: min(230px, 24vw, 30vh); aspect-ratio: 1; box-sizing: border-box; border: 3px solid #ffd166; pointer-events: none; }
+.schatten-nebenbild span { position: absolute; left: -3px; right: -3px; top: 100%; padding: 4px 0 6px; text-align: center; font-size: .95rem; font-weight: 700; background: #ffd166; color: #221a05; }
+.schatten-pfeil { position: absolute; display: grid; place-items: center; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; background: rgb(255 209 102 / .92); color: #221a05; pointer-events: none; animation: schatten-puls 1.5s ease-in-out infinite; box-shadow: 0 4px 18px rgb(0 0 0 / .4); }
+/* unter dem Gegenstand, damit er zu sehen bleibt */
+.schatten-pfeil.daneben { margin-top: 26px; }
+@keyframes schatten-puls { 50% { transform: scale(1.14); } }
+.schatten-fuss { position: absolute; inset: auto 0 0; display: flex; align-items: flex-end; justify-content: flex-end; gap: 16px; padding: 0 18px calc(16px + env(safe-area-inset-bottom)); pointer-events: none; }
+.schatten-hilfe { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.schatten-hilfe p { margin: 0; max-width: 460px; padding: 12px 18px; border-radius: 16px; background: #fff7df; color: #221a05; font-size: 1.1rem; line-height: 1.35; }
+.schatten-knopf { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 0 22px; border: 2px solid rgb(255 255 255 / .4); border-radius: 18px; background: rgb(12 14 34 / .82); color: #fff; font: inherit; font-size: 1.1rem; font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer; pointer-events: auto; }
+.schatten-knopf:active { transform: scale(.97); }
+.schatten-knopf.haupt { background: #ffd166; border-color: #ffd166; color: #221a05; }
+.schatten :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.schatten-tasten { position: absolute; left: 18px; bottom: 16px; display: grid; gap: 8px; max-height: 60vh; padding: 12px 16px; border-radius: 16px; background: rgb(12 14 34 / .9); opacity: 0; }
+.schatten-tasten:focus-within { opacity: 1; pointer-events: auto; }
+.schatten-tasten label { display: grid; gap: 4px; }
+.schatten-tasten input { width: 260px; }
+.schatten-karte { position: absolute; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); translate: -50% 0; display: flex; align-items: center; gap: 24px; width: min(900px, calc(100% - 32px)); padding: 18px 22px; border-radius: 24px; background: #fff7df; color: #221a05; box-shadow: 0 12px 40px rgb(0 0 0 / .5); animation: schatten-karte .45s cubic-bezier(.2, .9, .3, 1.15); }
+.schatten-karte > div:first-child { flex: 1; }
+.schatten-karte h2 { margin: 0 0 4px; font-size: 1.45rem; }
+.schatten-karte p { margin: 0; font-size: 1.12rem; line-height: 1.4; }
+.schatten-karte-knoepfe { display: flex; gap: 10px; }
+.schatten-karte .schatten-knopf:not(.haupt) { background: transparent; border-color: rgb(34 26 5 / .35); color: #221a05; }
+.schatten-karte :focus-visible { outline-color: #221a05; }
+@keyframes schatten-karte { from { transform: translateY(120%); } }
+.schatten-leiste { position: absolute; inset: auto 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); pointer-events: none; }
+.schatten-leiste > div { display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 16px; background: rgb(12 14 34 / .85); pointer-events: auto; }
+.schatten-leiste button { display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 14px; border: 0; border-radius: 12px; background: transparent; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.schatten-leiste button.an { background: #ffd166; color: #221a05; }
+.schatten-start { min-height: 100dvh; box-sizing: border-box; padding: 32px max(24px, calc(50vw - 520px)) 60px; background: radial-gradient(900px 480px at 78% -8%, rgb(255 209 102 / .28), transparent 70%), #12142a; color: #fff; }
+.schatten-start h1 { margin: 0; font-size: 2.6rem; line-height: 1.1; }
+.schatten-start header p { margin: 8px 0 20px; font-size: 1.2rem; color: #d5daf5; }
+.schatten-start-knoepfe { display: flex; flex-wrap: wrap; gap: 12px; }
+.schatten-start section { margin-top: 32px; }
+.schatten-start h2 { margin: 0 0 12px; font-size: 1.3rem; color: #ffd166; }
+.schatten-start ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.schatten-start li a { display: flex; align-items: center; gap: 14px; min-height: 72px; box-sizing: border-box; padding: 10px 16px; border-radius: 18px; background: #20244a; border: 2px solid transparent; color: #fff; text-decoration: none; font-size: 1.12rem; font-weight: 700; }
+.schatten-start li a.jetzt { border-color: #ffd166; }
+.schatten-start .nr { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #343a70; }
+.schatten-start .fertig .nr { background: #15803d; }
+.schatten-start small { display: block; font-size: .88rem; font-weight: 500; color: #b9c1ea; }
+.schatten-start :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.schatten-heft { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.schatten-heft li { padding: 14px 18px; border-radius: 16px; background: #fff7df; color: #221a05; }
+.schatten-heft h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.schatten-heft p { margin: 0; line-height: 1.4; }
+@media (max-width: 860px) {
+  .schatten-nebenbild { top: 214px; }
+  .schatten-stand { max-width: none; }
+  .schatten-kopf { flex-direction: column; align-items: center; gap: 8px; }
+  .schatten-auftrag { flex: none; max-width: 100%; }
+  .schatten-karte { flex-direction: column; align-items: stretch; gap: 14px; }
+  .schatten-karte-knoepfe > * { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .schatten-pfeil, .schatten-karte { animation: none; } }
+.schatten-karte:focus { outline: none; }
+/* Fachwörter in der Farbe ihrer Zone, gleich wie ZONEN in aufbau.ts */
+.schatten-karte .zone, .schatten-heft .zone { padding: 1px 8px; border-radius: 8px; color: #221a05; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.zone.raum { background: #2dd4bf; }
+.zone.bild { background: #f472b6; }
+.zone.kern { background: #a78bfa; }
+.zone.halb { background: #fbbf24; }
+.schatten-schalter { display: flex; flex-wrap: wrap; gap: 8px; pointer-events: auto; }
+.schatten-fuss .schatten-schalter { margin-right: auto; }
+.schatten-karte .schatten-schalter { margin-top: 8px; }
+.schatten-karte .schatten-probier { margin-top: 8px; font-weight: 700; }
+.schatten-schalter button { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; min-width: 128px; padding: 0 14px; border: 2px solid rgb(255 255 255 / .35); border-radius: 14px; background: #17121f; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.schatten-schalter i { width: 20px; height: 20px; box-sizing: border-box; border: 3px solid; border-radius: 50%; }
+.schatten-tasten { bottom: 84px; }

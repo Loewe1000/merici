@@ -12,13 +12,16 @@
 .burg-tabelle thead th { font-size: var(--fs-sm); color: var(--muted); font-weight: var(--fw-semi); }
 .burg-tabelle tbody th { font-weight: var(--fw-semi); }
 
-/* Themen wählen (Levelseite und Aufgaben › Kurse) */
-.burg-themen { display: flex; flex-direction: column; min-width: 0; }
-.burg-themen h3 { margin: 6px 0 2px; font-size: 1.05rem; }
-.burg-themen h3 .muted { font-weight: 500; font-size: .9rem; margin-left: 6px; }
-.burg-themen p { margin: 0 0 4px; }
-.burg-thema { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 44px; padding: 8px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
-.burg-thema:has(:disabled) { cursor: default; }
-.burg-thema input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+.burg-lehrkraft .ui-notice > svg { flex: none; }
+
+/* Bereiche und Themen wählen (Levelseite und Aufgaben › Kurse) */
+.burg-bereich { display: flex; flex-direction: column; min-width: 0; }
+.burg-wahl { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 44px; padding: 8px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.burg-wahl:not(.burg-wahl-bereich) { margin-left: 36px; }
+.burg-wahl:has(:disabled) { cursor: default; }
+.burg-wahl input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+.burg-wahl h3 { margin: 0; font-size: 1.05rem; }
 .burg-minuten { font-variant-numeric: tabular-nums; }
+.burg-hinweis { margin: 6px 0 0 36px; }
+.burg-alle { align-self: flex-start; }
 .burg-fehler { flex: 1 1 100%; }

@@ -24,6 +24,11 @@ import { ProblemPopup } from "@schule/kern/src/ui/lernstand/LernstandTab";
 import { FocusCard } from "@schule/kern/src/ui/lernstand/ChapterFocus";
 import { href } from "./router";
 import { useLive } from "@schule/kern/src/ui/live";
+import { ClassCoursePanel, useClassCourseOverview } from "@schule/kurse/src/ui/teacher-course/ClassCoursePanel";
+import { CourseCellDialog } from "@schule/kurse/src/ui/teacher-course/CourseCellDialog";
+import { courseStuckEntry } from "@schule/kurse/src/ui/teacher-course/nowCourse";
+import type { CourseStuckKid } from "@schule/kurse/src/shared/course-teacher";
+import { shortNames } from "@schule/kern/src/shared/names";
 import { ClassWeekPanel, useClassWeek } from "@schule/kern/src/ui/WeekPanel";
 import { Reveal, Sk, SkPanel, useGate } from "@schule/kern/src/ui/Skeleton";
 import "@schule/kern/src/ui/lernstand/lernstand.css";
@@ -94,10 +99,13 @@ export function ClassOverview({ classId, classes, data, canEdit, onImport }: { c
   // „Ansehen …“ am häufigen Fehler: dasselbe Fenster wie auf der Startseite (Fehler und Betroffene, dort „Als Hausaufgabe wiederholen …“)
   const [problem, setProblem] = useState<ProblemRef | null>(null);
   const questions = useClassQuestions(classId);
+  // Kurs-Level, in denen jemand hängt: Zeilen „Kurs“ in „Jetzt wichtig“ wie auf der Startseite (der Block „Kurse“ zeigt sie dann nicht noch einmal)
+  const course = useClassCourseOverview(classId);
+  const [stuckKid, setStuckKid] = useState<CourseStuckKid | null>(null);
 
   // Erst alles zusammen zeigen: bis Kennzahlen, „Jetzt wichtig“, Woche und „Zuletzt geübt“ da sind, stehen graue Flächen an den
   // Endplätzen (nichts rutscht nach); ein hängender Abruf hält die Seite höchstens 3 Sekunden auf
-  const ready = useGate((ls !== null || error !== null) && questions !== null && yearSettled && recentSettled && week.settled && live !== null, 3000, classId);
+  const ready = useGate((ls !== null || error !== null) && questions !== null && course.settled && yearSettled && recentSettled && week.settled && live !== null, 3000, classId);
 
   if (data.students.length === 0) {
     return (
@@ -111,6 +119,8 @@ export function ClassOverview({ classId, classes, data, canEdit, onImport }: { c
   const dates = nextDates(classId, data);
   const chapter = ls?.chapters.find((c) => c.key === ls.currentChapter) ?? null;
   const today = new Date().toLocaleDateString("sv-SE");
+  const short = shortNames(data.students);
+  const courseRows = (course.data?.stuck ?? []).map((k) => courseStuckEntry(k, { shortName: short.get(k.studentId) ?? k.name, onOpen: () => setStuckKid(k) }));
   return (
     <Reveal className="co">
       {error && <ErrorBox message={error} onRetry={() => void load()} />}
@@ -118,8 +128,9 @@ export function ClassOverview({ classId, classes, data, canEdit, onImport }: { c
       {year && <YearStrip stats={year} />}
       <div className="co-grid">
         <div className="co-main">
-          {ls ? <ClassNow ls={ls} classId={classId} data={data} questions={questions} loading={lsFor !== classId + "|" + preset} preset={preset} onPreset={setPreset} onRepeat={setProblem} /> : !error && <SkNowPanel />}
+          {ls ? <ClassNow ls={ls} classId={classId} data={data} questions={questions} loading={lsFor !== classId + "|" + preset} preset={preset} onPreset={setPreset} onRepeat={setProblem} extra={courseRows} /> : !error && <SkNowPanel />}
           <ClassChallengeCard classId={classId} />
+          <ClassCoursePanel classId={classId} students={data.students} canEdit={canEdit} data={course.data} showStuck={false} />
         </div>
         <div className="co-side">
           <ClassWeekPanel classId={classId} today={today} week={week.week} hidePracticed />
@@ -149,6 +160,7 @@ export function ClassOverview({ classId, classes, data, canEdit, onImport }: { c
         </div>
         <NextDates rows={dates} foot={<a className="ls-tile-link" href={href.teacherClass(classId, "aufgaben")}>Alles Verteilte ›</a>} />
       </div>
+      {stuckKid && <CourseCellDialog classId={classId} studentId={stuckKid.studentId} taskId={stuckKid.taskId} onClose={() => setStuckKid(null)} />}
       {problem && <ProblemPopup classId={classId} problem={problem} classes={classes} preset={preset} onClose={() => setProblem(null)} />}
     </Reveal>
   );

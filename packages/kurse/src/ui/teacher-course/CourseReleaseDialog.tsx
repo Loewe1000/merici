@@ -11,19 +11,21 @@ import { KidPicker, kidsText } from "@schule/kern/src/ui/assign/KidPicker";
 import { courseTeacherApi } from "./api";
 
 /** Kinder einer Klasse (aus den Freigaben der Klasse) – null, solange sie laden oder keine Klasse gewählt ist */
-export function useClassKids(classId: string | null): { kids: StudentInfo[] | null; error: string | null } {
-  const [state, setState] = useState<{ classId: string; kids: StudentInfo[] } | null>(null);
+const KEINE: readonly string[] = [];
+export function useClassKids(classId: string | null): { kids: StudentInfo[] | null; /** Level, die für die Klasse abgewählt sind */ abgewaehlt: readonly string[]; error: string | null } {
+  const [state, setState] = useState<{ classId: string; kids: StudentInfo[]; abgewaehlt: readonly string[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     if (!classId) return;
     let alive = true;
     setError(null);
     courseTeacherApi.releases(classId)
-      .then((data: ClassCourseReleases) => { if (alive) setState({ classId, kids: data.students.map((kid) => ({ id: kid.id, name: kid.name, hasLoggedIn: true })) }); })
+      .then((data: ClassCourseReleases) => { if (alive) setState({ classId, kids: data.students.map((kid) => ({ id: kid.id, name: kid.name, hasLoggedIn: true })), abgewaehlt: data.abgewaehlt ?? [] }); })
       .catch((err) => { if (alive) setError(errorMessage(err)); });
     return () => { alive = false; };
   }, [classId]);
-  return { kids: classId && state?.classId === classId ? state.kids : null, error };
+  const da = classId && state?.classId === classId ? state : null;
+  return { kids: da?.kids ?? null, abgewaehlt: da?.abgewaehlt ?? KEINE, error };
 }
 
 /** Klassenwahl im Dialog (nur wenn keine Klasse vorgewählt ist und es mehrere gibt) */

@@ -389,6 +389,7 @@ export const ZETTEL = {
   dez_info: 'c1', deep_book: 'c1', d2b_info: 'c1', b2d_info: 'c1', hex_info: 'c2', d2h_info: 'c2', bh_info: 'c2', delta_val: 'c6', nabla_val: 'c6', rgb_info: 'c3', tribar_frag: '%tribar',
   gruft_story: 'a1', keys_info: 'a1', cert_info: 'a2', sig_info: 'a3', hash_info: 'a3', moon_frag: '%mond',
   binary_board: '@chestA', bottle: '@chestB', ascii_table: 'c2 @chestB', ean_info: 'c5 @treasure', isbn_info: 'c5 @treasure', treasure_msg: '@h1' };
+export const RELATED = {}; // Zettel je Rätsel, die Einträge trägt main.js aus src/inhalt ein
 // → true, wenn der Zettel heute dazugehört. B: Spielplan aus chapters.js
 export function zettelDran(id, B) {
   if (DOCS[id]?.nur && !B.locks.includes(DOCS[id].nur)) return false;

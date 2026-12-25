@@ -1,0 +1,27 @@
+// Typen für index.js: der Einstieg in das Spiel.
+import type { SpielLevel } from "./level.js";
+import type { ZuZweitStand } from "./zuzweit-regeln.js";
+export { KAPITEL, LEVEL, neueZahlen } from "./level.js";
+export interface Spiel { starte(level: SpielLevel): void; beende(): void }
+export interface Rahmen {
+  hinaus: { zeichen: "karte" | "zurueck"; text: string; tu(): void };
+  stumm?: boolean;
+  ton?(stumm: boolean): void;
+}
+export function starteSpiel(element: HTMLElement, optionen: Rahmen & {
+  melde?: {
+    tipp?(level: SpielLevel): void;
+    /** ein Lauf oder eine Vorhersage ging daneben */
+    versuch?(level: SpielLevel): void;
+    geschafft?(level: SpielLevel, ergebnis: { vorhersage: boolean }): void;
+    weiter?(level: SpielLevel): void;
+  };
+}): Promise<Spiel>;
+
+export interface SpielZuZweit {
+  /** neuer Stand aus eigener Sicht; `name` heißt das Gegenüber */
+  zeige(stand: ZuZweitStand, sitz: 0 | 1, name: string): void;
+  beende(): void;
+}
+/** `senden` schickt einen Zug: null oder ein Satz, warum er nicht geht. Danach muss zeige() den neuen Stand bringen. */
+export function starteZuZweit(element: HTMLElement, optionen: Rahmen & { senden(zug: unknown): Promise<string | null> }): Promise<SpielZuZweit>;

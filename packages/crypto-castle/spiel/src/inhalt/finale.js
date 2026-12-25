@@ -1,9 +1,11 @@
 // Texte zu allen Schritten des Finales: Portale (p1 bis p3), Emils Prahlerei (prahl), Ufer (chestA, chestB, kahn), Schatzkiste (ketten oder treasure). Muss auch in node ladbar sein: Die Auswahl steht im Link, ohne Link gilt „alles gewählt“.
 import { F, parchment, wrap, drawShield } from '../content.js';
-import { leseLink, kettenFuer } from '../chapters.js';
+import { leseLink, kettenFuer, blattFuer } from '../chapters.js';
+import { fassung } from './fund.js';
 import { LETZTER, prahlFrage, prahlTeile } from '../raum/finale_regeln.js';
 
 export const WAHL = (() => { let l = null; try { l = leseLink(location.href).w; } catch (e) { /* node */ } return l || { sym: [1, 2, 3], cod: [1, 2, 3, 4, 5], asy: [1, 2, 3], f: 2, g: [] }; })();
+for (const [id, nr] of [['fund3', 'F3'], ['fund6', 'F6']]) fassung(id, blattFuer(nr, WAHL)); // Fundstücke zeigen nur, was zur Auswahl gehört
 const w = WAHL, siegel = w.asy.includes(3), kassette = w.asy.length > 0 && !siegel;
 const kopf = (x, W, t, y, px) => { x.fillStyle = '#3b220d'; x.textBaseline = 'alphabetic'; x.font = `${px * 1.18}px ${F.black}`; const m = x.measureText(t).width; if (m > W * 0.84) x.font = `${px * 1.18 * W * 0.84 / m}px ${F.black}`; x.textAlign = 'center'; x.fillText(t, W / 2, y); x.textAlign = 'left'; x.strokeStyle = 'rgba(59,34,13,.5)'; x.lineWidth = 2; x.beginPath(); x.moveTo(W * 0.22, y + 24); x.quadraticCurveTo(W * 0.5, y + 30, W * 0.78, y + 22); x.stroke(); };
 
@@ -62,7 +64,7 @@ export const SCHRITTE_FINALE = {
     leucht: { ...TAFEL, text: ['Welcher Wert\npasst zuerst?', 'Abziehen, dann der\nnächstkleinere'], bild: [
       (x, W, h, Z) => { for (let i = 0; i < 11; i++) x.strokeRect(66 + i * 36, 94, 24, 46); Z.kreis(x, 78, 117, 42); },
       (x, W, h, Z) => { Z.handText(x, '1529 – 1024', W / 2, 82, 56, 300); streich(x, 130, 112, 382, 112); Z.handText(x, '505', 300, 146, 56, 120); Z.arrow(x, 344, 146, 402, 146, 18); }] } },
-  p3: { ...GANG(-67.6), name: 'Portal des Mondes', target: [-71, 0, 40], auftrag: 'Weck das Mond-Portal mit der Zahl, die wirklich von Bert kommt.',
+  p3: { ...GANG(-67.6), name: 'Portal des Mondes', target: [-71, 0, 40], auftrag: kassette ? 'Weck das Mond-Portal mit der Zahl aus deiner eigenen Kassette.' : 'Weck das Mond-Portal mit der Zahl, die wirklich von Bert kommt.',
     ankunft: kassette ? 'Drei Kassetten. Eine gehört dir.' : 'Drei Zahlen, drei Siegel. Nur eins ist von Bert.',
     teile: [{ id: 'zahl', text: kassette ? 'Eigene Kassette öffnen, Zahl einstellen' : 'Berts Zahl finden und das Portal wecken', wenn: 'geloest', ziel: 'ding:siegel2', schimmer: ['ding:siegel*', 'ding:schluessel*'] }],
     frage: kassette ? { text: 'Welche Kassette öffnet dein Schlüssel 207?', format: 'Stelle ihre vier Ziffern ein.' } : { text: 'Welche Zahl hat Bert gesiegelt?', format: 'Klick einen öffentlichen Schlüssel an, dann ein Siegel. Stelle die vier Ziffern ein.' },

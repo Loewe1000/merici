@@ -11,8 +11,13 @@ import { config, DEFAULT_CLASS_GROUP_PATTERN, normalizeName } from "@app/server/
 import { get, openDatabase, run } from "@app/server/db.ts";
 import { provisionUser, type ProvisioningOptions } from "@app/server/provisioning.ts";
 import { BURG_BEREICHE } from "../../src/burg/aufgaben.generated.ts";
-import { BURG_IDS, burgPlan, STANDARD_WAHL, type BurgBereichId, type BurgTeil } from "../../src/burg/stand.ts";
+import { schalteBereich, schalteHoehle } from "../../src/burg/schalten.ts";
+import { BURG_IDS, burgPlan, leseBurgWahl, STANDARD_WAHL, type BurgBereichId, type BurgTeil } from "../../src/burg/stand.ts";
 import { tasks } from "../../src/course/tasks.ts";
+import { activities } from "@schule/kern/server/activity-registry.ts";
+import { courseIdOf } from "../course-access.ts";
+import { kursKennzahlenQuelle } from "../course-kennzahlen.ts";
+import { courseMastery } from "../course-points.ts";
 import { kidTaskStands } from "../course-teacher-homework.ts";
 
 const options: ProvisioningOptions = { teacherRoles: ["Lehrer"].map(normalizeName), teacherGroups: [], classPattern: new RegExp(DEFAULT_CLASS_GROUP_PATTERN, "i"), classAllowlist: [], secret: "s" };
@@ -170,7 +175,7 @@ test("Themen: Vigenère gehört zur Vorgabe und ist eine Aufgabe wie jede andere
 test("Themen wählen: gilt für Spiel, Levelseite und Übersicht der Klasse, nur in dieser Klasse", async () => {
   const w = welt(), klasse = w.klasse(), pfad = `/klasse/${klasse}/themen`;
   const vorher = (await w.req("lehrer", "GET", pfad)).body;
-  assert.deepEqual(vorher.wahl, STANDARD_WAHL);
+  assert.deepEqual([vorher.wahl, vorher.vorgabe], [STANDARD_WAHL, STANDARD_WAHL]);
   assert.deepEqual(vorher.bereiche.map((b: { id: string; titel: string }) => [b.id, b.titel]), [["burg-turm", "Der Turm"], ["burg-hof", "Der Burghof"], ["burg-gruft", "Die Gruft"]]);
   const antwort = await w.req("lehrer", "PUT", pfad, { wahl: wahl("s1 c2 c1 a1", ["s", "c"]) });
   assert.deepEqual([antwort.status, antwort.body.wahl], [200, { themen: ["c1", "c2", "s1", "a1"], hoehle: ["c", "s"] }]);
@@ -180,7 +185,7 @@ test("Themen wählen: gilt für Spiel, Levelseite und Übersicht der Klasse, nur
   assert.deepEqual((await w.req("lehrer", "GET", "/burg-hof")).body.wahl, { k: "s1", g: "" }); // die Lehrkraft spielt, was ihre Klasse spielt
   assert.deepEqual((await w.req("c", "GET", "/burg-hof")).body.wahl, { k: "s124", g: "" });
   const { plaene, staende } = (await w.req("a", "GET", "")).body;
-  assert.deepEqual([plaene["burg-hof"].themen, plaene["burg-hof"].fundstuecke, staende["burg-hof"].von], [["Transposition, Caesar, Schlüsselraum"], ["F3"], 7]);
+  assert.deepEqual([plaene["burg-hof"].themen, plaene["burg-hof"].fundstuecke, staende["burg-hof"].von], [["Transposition, Caesar, Schlüsselraum"], ["F3d"], 7]);
   await w.req("a", "PUT", "/burg-hof", { stand: stand("burg-hof", 2), revision: 0 });
   assert.equal((await w.req("lehrer", "GET", `/klasse/${klasse}`)).body.kinder[1].bereiche["burg-hof"].von, 7);
 });
@@ -191,7 +196,7 @@ test("Themen wählen: nur Lehrkräfte der Klasse, nur gültige Auswahlen, nicht 
   assert.equal((await w.req("a", "PUT", pfad, { wahl: NUR_GRUND })).status, 403);
   assert.equal((await w.req("fremd", "GET", pfad)).status, 404);
   assert.equal((await w.req("fremd", "PUT", pfad, { wahl: NUR_GRUND })).status, 404);
-  const falsch: unknown[] = [undefined, null, "c1", { themen: ["c1"] }, wahl("c1 s1"), wahl("c1 s1 s4 a1"), wahl("c1 s1 a1 x9"), wahl("c1 s1 a1", []), { themen: ["c1", "s1", "a1"], hoehle: ["x"] }, { themen: ["c1", "s1", "a1", 5], hoehle: ["c"] }];
+  const falsch: unknown[] = [undefined, null, "c1", { themen: ["c1"] }, { themen: [], hoehle: [] }, wahl("c1 s1"), wahl("c1 s2 a1"), wahl("c1 s1 s4 a1"), wahl("c1 s1 a1 x9"), { themen: ["c1", "s1", "a1"], hoehle: ["x"] }, { themen: ["c1", "s1", "a1", 5], hoehle: ["c"] }];
   for (const x of falsch) assert.equal((await w.req("lehrer", "PUT", pfad, { wahl: x })).status, 400, JSON.stringify(x));
   assert.deepEqual((await w.req("lehrer", "GET", pfad)).body.wahl, STANDARD_WAHL);
   const entwurf = welt({ veroeffentlicht: false }), p2 = `/klasse/${entwurf.klasse()}/themen`;
@@ -261,6 +266,136 @@ test("Kind in zwei Klassen: Es zählen die Klassen, die den Bereich freigegeben 
   assert.equal(await k(), "s124"); // ohne Wahl gilt dort die Vorgabe
 });
 
+const OHNE_TURM = wahl("s1 s2 s4 a1", ["s", "a"]), OHNE_HOEHLE = wahl("c1 s1 a1", []);
+const kapitelFrei = (w: ReturnType<typeof welt>, klasse: string, scope = "course", ziel = "burg") =>
+  run(w.db, "INSERT INTO course_releases (class_id, scope, target_id, student_id, created_by, created_at) VALUES (?, ?, ?, NULL, NULL, '2026-01-01')", klasse, scope, ziel);
+const json = async (r: Response | Promise<Response>) => (await (await r).json()) as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+test("Abgewählter Bereich: für die Kinder nicht da, auch wenn der ganze Kurs frei oder alles offen ist; Gelöstes bleibt", async () => {
+  for (const frei of [false, true]) {
+    const w = welt({ frei }), klasse = w.klasse();
+    if (!frei) kapitelFrei(w, klasse);
+    await w.req("a", "PUT", "/burg-turm", { stand: stand("burg-turm", 2), revision: 0 });
+    assert.equal((await w.req("lehrer", "PUT", `/klasse/${klasse}/themen`, { wahl: OHNE_TURM })).status, 200);
+    const turm = await w.req("a", "GET", "/burg-turm");
+    assert.deepEqual([turm.status, turm.body.code], [403, "locked"]);
+    assert.equal((await w.req("a", "PUT", "/burg-turm", { stand: stand("burg-turm", 3), revision: 1 })).status, 403);
+    assert.deepEqual((await w.req("a", "GET", "/burg-hoehle")).body.wahl.g, "sa");
+    const uebersicht = (await w.req("a", "GET", "")).body;
+    assert.deepEqual([Object.keys(uebersicht.plaene), uebersicht.abgewaehlt], [["burg-hof", "burg-gruft", "burg-hoehle"], []]);
+    const { access } = await json(w.roh("a", "GET", "/api/course/progress"));
+    assert.ok(!access.unlockedTaskIds.includes("burg-turm") && !access.releasedTaskIds.includes("burg-turm") && access.unlockedTaskIds.includes("burg-hof"));
+    assert.deepEqual(access.abgewaehlt, ["burg-turm"]);
+    if (frei) assert.equal((await w.req("c", "GET", "/burg-turm")).status, 200); // andere Klasse
+    await w.req("lehrer", "PUT", `/klasse/${klasse}/themen`, { wahl: STANDARD_WAHL });
+    assert.equal((await w.req("a", "GET", "/burg-turm")).body.stand.solved.length, stand("burg-turm", 2).solved.length);
+  }
+});
+
+test("Abgewählter Bereich: Die Lehrkraft kann ihn ausprobieren und sieht, dass er abgewählt ist", async () => {
+  const w = welt(), klasse = w.klasse();
+  await w.req("lehrer", "PUT", `/klasse/${klasse}/themen`, { wahl: OHNE_TURM });
+  assert.deepEqual((await w.req("lehrer", "GET", "/burg-turm")).body.wahl.k, burgPlan("burg-turm", STANDARD_WAHL).k);
+  const { body } = await w.req("lehrer", "GET", "");
+  assert.deepEqual([body.abgewaehlt, Object.keys(body.plaene).length], [["burg-turm"], 4]);
+  const { access } = await json(w.roh("lehrer", "GET", "/api/course/progress"));
+  assert.deepEqual([access.abgewaehlt, access.unlockedTaskIds.includes("burg-turm")], [["burg-turm"], true]);
+});
+
+test("Schatzhöhle abgewählt: Sie fehlt den Kindern, die anderen Bereiche bleiben", async () => {
+  const w = welt({ frei: false }), klasse = w.klasse();
+  kapitelFrei(w, klasse, "chapter", "welt-burg");
+  assert.deepEqual((await w.req("lehrer", "PUT", `/klasse/${klasse}/themen`, { wahl: OHNE_HOEHLE })).body.wahl, OHNE_HOEHLE);
+  assert.deepEqual((await w.req("lehrer", "GET", `/klasse/${klasse}/themen`)).body.wahl, OHNE_HOEHLE);
+  assert.deepEqual([(await w.req("a", "GET", "/burg-hoehle")).status, (await w.req("a", "GET", "/burg-gruft")).status], [403, 200]);
+});
+
+test("Kind in zwei Klassen: Ein Bereich ist da, wenn eine Klasse ihn freigegeben hat und er dort dabei ist", async () => {
+  const w = welt({ frei: false }), erste = w.klasse(), zweite = get<{ class_id: string }>(w.db, "SELECT class_id FROM memberships WHERE user_id = ?", w.wer.c.id)!.class_id;
+  run(w.db, "INSERT INTO memberships (class_id, user_id, role, source, created_at) VALUES (?, ?, 'student', 'manual', '2026-01-01')", zweite, w.wer.a.id);
+  kapitelFrei(w, erste);
+  await w.req("lehrer", "PUT", `/klasse/${erste}/themen`, { wahl: OHNE_TURM });
+  const turm = async () => (await w.req("a", "GET", "/burg-turm")).status;
+  assert.equal(await turm(), 403); // die zweite Klasse hat nichts freigegeben
+  kapitelFrei(w, zweite, "task", "burg-turm");
+  assert.equal(await turm(), 200);
+});
+
+test("Freigeben und Aufgeben: abgewählte Level gehen einzeln nicht, der ganze Kurs schon", async () => {
+  const w = welt({ frei: false }), klasse = w.klasse();
+  await w.req("lehrer", "PUT", `/klasse/${klasse}/themen`, { wahl: OHNE_TURM });
+  const freigeben = (scope: string, targetIds: string[]) => w.roh("lehrer", "POST", `/api/classes/${klasse}/course/releases`, { scope, targetIds });
+  const nein = await freigeben("task", ["burg-hof", "burg-turm"]), text = await json(nein);
+  assert.deepEqual([nein.status, text.code], [409, "abgewaehlt"]);
+  assert.match(JSON.stringify(text), /„Der Turm“|Turm/);
+  assert.ok((await freigeben("task", ["burg-hof"])).ok && (await freigeben("course", ["burg"])).ok);
+  assert.deepEqual((await json(w.roh("lehrer", "GET", `/api/classes/${klasse}/course/releases`))).abgewaehlt, ["burg-turm"]);
+  const aufgeben = (taskIds: string[]) => w.roh("lehrer", "POST", "/api/course/homework", { classId: klasse, taskIds, dueDate: "2999-01-01" });
+  assert.equal((await aufgeben(["burg-turm"])).status, 409);
+});
+
+test("Hausaufgabe: Was abgewählt wird, zählt nicht mehr mit; ganz abgewählt sieht das Kind sie nicht mehr", async () => {
+  const w = welt(), klasse = w.klasse(), pfad = `/klasse/${klasse}/themen`;
+  const neu = await w.roh("lehrer", "POST", "/api/course/homework", { classId: klasse, taskIds: ["burg-turm", "burg-hof"], dueDate: "2999-01-01" });
+  assert.equal(neu.status, 201, await neu.clone().text());
+  await w.roh("lehrer", "POST", "/api/course/homework", { classId: klasse, taskIds: ["burg-turm"], dueDate: "2999-01-02" });
+  const kind = async () => JSON.stringify(await json(w.roh("a", "GET", "/api/me/course-homework")));
+  assert.equal((await kind()).split("burg-turm").length - 1 >= 2, true, await kind());
+  await w.req("lehrer", "PUT", pfad, { wahl: OHNE_TURM });
+  const danach = await kind();
+  assert.ok(!danach.includes("burg-turm") && danach.includes("burg-hof") && !danach.includes("2999-01-02"), danach);
+});
+
+test("Lehrkraft mit zwei Klassen: abgewählt ist nur, was in keiner Klasse dabei ist", async () => {
+  const w = welt(), klasse = w.klasse(), zweite = get<{ class_id: string }>(w.db, "SELECT class_id FROM memberships WHERE user_id = ?", w.wer.c.id)!.class_id;
+  await w.req("lehrer", "PUT", `/klasse/${klasse}/themen`, { wahl: OHNE_TURM });
+  const aus = async () => (await w.req("lehrer", "GET", "")).body.abgewaehlt;
+  assert.deepEqual(await aus(), ["burg-turm"]);
+  run(w.db, "UPDATE classes SET owner_id = ? WHERE id = ?", w.wer.lehrer.id, zweite);
+  assert.deepEqual(await aus(), []); // dort gilt die Vorgabe mit Turm
+});
+
+test("Abgewählter Bereich zählt nirgends mit: Lernstand, Überblick, offene Hausaufgaben, Kennzahlen, Duell", async () => {
+  const w = welt({ frei: false }), klasse = w.klasse(), heute = new Date().toLocaleDateString("sv-SE");
+  kapitelFrei(w, klasse, "task", "burg-turm");
+  const stellen = async (taskIds: string[], dueDate: string) => assert.equal((await w.roh("lehrer", "POST", "/api/course/homework", { classId: klasse, taskIds, dueDate })).status, 201);
+  await stellen(["burg-turm"], "2999-01-01");
+  await w.req("a", "PUT", "/burg-turm", { stand: stand("burg-turm", alle("burg-turm")), revision: 0 });
+  const offen = (kind: string) => activities().find((a) => a.id === "kurse")!.offeneHausaufgaben!(w.db, kind, heute);
+  const zusatz = () => kursKennzahlenQuelle.zusatz(w.db, [w.wer.b.id], { from: heute, to: heute } as never, new Date()).get(w.wer.b.id)?.kurse?.offeneKursHA ?? 0;
+  const welten = async () => (await json(w.roh("lehrer", "GET", `/api/classes/${klasse}/course/overview`))).releasedWorlds.length;
+  const spalten = async () => (await json(w.roh("lehrer", "GET", `/api/classes/${klasse}/course/progress?world=burg`))).chapters[0].tasks.map((t: { id: string }) => t.id);
+  assert.deepEqual([offen(w.wer.b.id), zusatz(), await welten(), await spalten(), [...courseMastery.fehlen!(w.db, klasse)]], [1, 1, 1, [...BURG_IDS], []]);
+  await w.req("lehrer", "PUT", `/klasse/${klasse}/themen`, { wahl: OHNE_TURM });
+  assert.deepEqual([offen(w.wer.b.id), zusatz(), await welten(), await spalten(), [...courseMastery.fehlen!(w.db, klasse)]], [0, 0, 0, BURG_IDS.filter((id) => id !== "burg-turm"), ["kurs:burg-turm"]]);
+  const matrix = await json(w.roh("lehrer", "GET", `/api/classes/${klasse}/course/progress?world=burg`));
+  assert.deepEqual([matrix.students.find((s: { id: string }) => s.id === w.wer.a.id).solved, matrix.worlds.find((x: { id: string }) => x.id === "burg").solved], [0, 0]);
+});
+
+test("Hausaufgabe ganz abgewählt: Die Lehrkraft sieht den Hinweis, niemand hat sie versäumt", async () => {
+  const w = welt(), klasse = w.klasse();
+  await w.roh("lehrer", "POST", "/api/course/homework", { classId: klasse, taskIds: ["burg-turm"], dueDate: "2999-01-01" });
+  const liste = async () => (await json(w.roh("lehrer", "GET", `/api/classes/${klasse}/course/homework?today=2999-02-01`)))[0];
+  assert.deepEqual([(await liste()).counts.missed, (await liste()).abgewaehlt], [2, undefined]);
+  await w.req("lehrer", "PUT", `/klasse/${klasse}/themen`, { wahl: OHNE_TURM });
+  assert.deepEqual([(await liste()).counts.missed, (await liste()).counts.open, (await liste()).abgewaehlt], [0, 2, true]);
+});
+
+test("Fundstücke gibt es passend zur Auswahl", () => {
+  const blaetter = (themen: string, hoehle: string, id: "burg-hof" | "burg-hoehle") => burgPlan(id, leseBurgWahl(themen, hoehle)!).fundstuecke;
+  assert.deepEqual(["s1", "s13", "s12", "s123"].map((s) => blaetter(s, "", "burg-hof").find((nr) => nr.startsWith("F3"))), ["F3d", "F3c", "F3b", "F3"]);
+  assert.deepEqual([["c1-s1-a1", "csa"], ["c1-s1-a1", "sa"], ["s1", "s"]].map(([k, g]) => blaetter(k, g, "burg-hoehle")), [["F6"], ["F6sa"], ["F6s"]]);
+});
+
+test("Bereiche umschalten: Themen kommen zurück, die Schatzhöhle folgt den Bereichen", () => {
+  const ohne = schalteBereich(STANDARD_WAHL, "c", false, []);
+  assert.deepEqual([ohne.themen.some((id) => id.startsWith("c")), ohne.hoehle], [false, ["s", "a"]]);
+  const wieder = schalteBereich(ohne, "c", true, STANDARD_WAHL.themen);
+  assert.deepEqual([[...wieder.themen].sort(), wieder.hoehle], [[...STANDARD_WAHL.themen].sort(), ["c", "s", "a"]]);
+  const zu = schalteHoehle(wieder, false);
+  assert.deepEqual([zu.hoehle, schalteBereich(zu, "c", false, []).hoehle, schalteHoehle(zu, true).hoehle], [[], [], ["c", "s", "a"]]);
+});
+
 test("Jede Auswahl hat in jedem Bereich einen Plan", () => {
   const teile = (["c", "s", "a"] as const).map((teil, i) => BURG_BEREICHE[(["burg-turm", "burg-hof", "burg-gruft"] as const)[i]].plaene.flatMap((p) => p.wahlen.split(" ")).map((x) => [...x.slice(1)].map((n) => teil + n)));
   let n = 0;
@@ -304,7 +439,8 @@ test("Das Spiel: Fassung in der Adresse, lange haltbar, eigener Schutzkopf, alte
 test("Die Aufgabenliste passt zum Spiel, jeder Bereich ist ein Level", () => {
   execFileSync(process.execPath, [fileURLToPath(new URL("../../../crypto-castle/aufgaben.mjs", import.meta.url)), "--pruefe"], { stdio: "pipe" });
   for (const id of BURG_IDS) {
-    assert.equal(tasks.find((task) => task.id === id)?.chapterId, "welt-burg");
+    const task = tasks.find((x) => x.id === id);
+    assert.deepEqual([task?.chapterId, task && courseIdOf(task)], ["welt-burg", "burg"]); // so steht es fest in burg-wahl.ts
     assert.equal(new Set(BURG_BEREICHE[id].aufgaben.map((a) => a.name)).size, BURG_BEREICHE[id].aufgaben.length);
   }
 });

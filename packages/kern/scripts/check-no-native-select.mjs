@@ -10,7 +10,9 @@ const kernRoot = fileURLToPath(new URL("..", import.meta.url));
 const pattern = /<select[\s>/]|createElement\(\s*["']select["']/;
 const hits = [];
 const walk = (dir) => {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+  const eintraege = readdirSync(dir, { withFileTypes: true });
+  if (eintraege.some((e) => e.name === "KOPIE.md")) return; // übernommenes Programm mit eigener Oberfläche, wird nicht hier gepflegt
+  for (const entry of eintraege) {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) { if (entry.name !== "node_modules") walk(path); continue; }
     if (!/\.(tsx?|jsx?|mts|html)$/.test(entry.name)) continue;

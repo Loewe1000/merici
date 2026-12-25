@@ -483,14 +483,14 @@ function SimPlayerInnen(props: SimPlayerProps) {
     const mitAuswertung = zeigeTabelle && !vorab && !!props.auswertung && angebot.length > 0;
     const bilder: RahmenBild[] = [
       ...(!zeigeBuehne ? [] : wahlBilder.length > 1 ? wahlBilder.map((o) => ({ id: `buehne:${o.wert}`, name: o.name })) : [{ id: "buehne", name: "Versuch" }]),
-      ...erlaubt.filter((k) => !k.zahlen).map((k) => ({ id: k.id, name: k.titel })),
+      ...erlaubt.filter((k, i) => !k.zahlen && (!def.kartenZusammen || i === 0)).map((k) => ({ id: k.id, name: def.kartenZusammen ? "Versuch" : k.titel })),
       ...(mitAuswertung ? [{ id: "auswertung", name: "Diagramm" }] : []),
     ];
     const gewaehlt = bildWahl === "buehne" && wahlBilder.length > 1 ? `buehne:${z[def.bildRegler!.id]}` : bildWahl;
     const bild = bilder.some((b) => b.id === gewaehlt) ? gewaehlt : bilder[0]?.id ?? "";
     const aufBuehne = bild.startsWith("buehne"), alsKarte = !!bild && !aufBuehne && bild !== "auswertung";
     const zahlen = bild === "auswertung" ? [] : erlaubt.filter((k) => k.zahlen).map((k) => k.id);
-    const zuSehen = [...(alsKarte ? [bild] : []), ...(alsKarte && bild === schritt?.bild && schritt.dazu ? [schritt.dazu] : []), ...zahlen];
+    const zuSehen = def.kartenZusammen && alsKarte ? erlaubt.map((k) => k.id) : [...(alsKarte ? [bild] : []), ...(alsKarte && bild === schritt?.bild && schritt.dazu ? [schritt.dazu] : []), ...zahlen];
     /** ohne Bühne und ohne Bildkarte füllen die Zahlenkarten die Fläche */
     const gross = alsKarte || bild === "";
     /** flache Karte: der Versuch steht darüber */
@@ -535,7 +535,7 @@ function SimPlayerInnen(props: SimPlayerProps) {
       <KurvenFuellt.Provider value={true}>
       <div className="sim sim-labor" data-sim={props.simId} data-anzeige-braucht={alsKarte ? "" : undefined} data-vorhersage={vorab ? "" : undefined} ref={wurzel}>
         <p className="visually-hidden" role="status" aria-live="polite">{props.fehlersuche ? "" : status}</p>
-        <style>{`.sim-labor .sp-karte[aria-labelledby]${zuSehen.map((id) => `:not([aria-labelledby="${CSS.escape(id)}"])`).join("")}{display:none!important}` + (alsKarte ? `.sim-labor .sp-karte[aria-labelledby="${CSS.escape(bild)}"]{order:-1;flex:${mitBuehne ? `0 0 ${flach!.hoehe}` : "1 0 auto"}!important;min-height:${mitBuehne ? flach!.hoehe : "min(100%,240px)"}!important}` : "") + (alsKarte && bild === schritt?.bild && schritt.dazu ? `.sim-labor .sp-karte[aria-labelledby="${CSS.escape(bild)}"]{flex:none!important;min-height:0!important}.sim-labor .sp-karte[aria-labelledby="${CSS.escape(schritt.dazu)}"]{flex:1 1 0!important;min-height:200px!important;display:flex;flex-direction:column}.sim-labor .sp-karte[aria-labelledby="${CSS.escape(schritt.dazu)}"]>svg{flex:1 1 0;min-height:0;height:auto}` : "")}</style>
+        <style>{`.sim-labor .sp-karte[aria-labelledby]${zuSehen.map((id) => `:not([aria-labelledby="${CSS.escape(id)}"])`).join("")}{display:none!important}` + (alsKarte && !def.kartenZusammen ? `.sim-labor .sp-karte[aria-labelledby="${CSS.escape(bild)}"]{order:-1;flex:${mitBuehne ? `0 0 ${flach!.hoehe}` : "1 0 auto"}!important;min-height:${mitBuehne ? flach!.hoehe : "min(100%,240px)"}!important}` : "") + (alsKarte && bild === schritt?.bild && schritt.dazu ? `.sim-labor .sp-karte[aria-labelledby="${CSS.escape(bild)}"]{flex:none!important;min-height:0!important}.sim-labor .sp-karte[aria-labelledby="${CSS.escape(schritt.dazu)}"]{flex:1 1 0!important;min-height:200px!important;display:flex;flex-direction:column}.sim-labor .sp-karte[aria-labelledby="${CSS.escape(schritt.dazu)}"]>svg{flex:1 1 0;min-height:0;height:auto}` : "")}</style>
         <KursRahmen
           titel={l.titel} zurueck={l.zurueck} vorschau={l.vorschau} mehr={mehr}
           bilder={bilder} bild={bild} onBild={waehleBild}

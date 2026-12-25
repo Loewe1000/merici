@@ -37,6 +37,8 @@ export interface MasterySubject {
   items(catalog: BlockCatalog, topic: DuelTopic): string[];
   /** Je Kind die Übungen des Themas, die jetzt sicher sind */
   sure(db: Db, catalog: BlockCatalog, topic: DuelTopic, kidIds: readonly string[], now: Date): Map<string, Set<string>>;
+  /** Übungen, die es in dieser Klasse nicht gibt (z. B. abgewählt): Sie zählen für „sicher“ nicht mit */
+  fehlen?(db: Db, classId: string): ReadonlySet<string>;
   /** Passt das Thema zum Jahrgang einer Klasse? (Apps mit Jahrgängen; ohne diese Funktion passt alles) */
   fitsGrade?(topic: DuelTopic, grade: number): boolean;
 }

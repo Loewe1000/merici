@@ -30,6 +30,8 @@ export interface SpielDef<S, Z> {
   amZug(stand: S): Sitz | null;
   /** Sieger oder null */
   sieger(stand: S): Sitz | null;
+  /** Nur bei Spielen über mehrere Runden (sieger bleibt dort null): wer die Runde geschafft hat, null, solange sie läuft */
+  ergebnis?(stand: S): [boolean, boolean] | null;
   /** Stand aus Sicht eines Sitzes (verdeckt, was der andere nicht sehen darf) */
   sicht(stand: S, sitz: Sitz): S;
   /** ein Satz unter „Diesmal hat die App gewonnen.“ (Hinweis auf die Strategie, ohne sie zu verraten) */

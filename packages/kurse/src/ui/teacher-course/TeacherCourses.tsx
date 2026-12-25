@@ -2,7 +2,7 @@
 // schon sehen darf (Freigaben), und gibt frei / nimmt zurück – für den ganzen Kurs, ein Kapitel oder einzelne Level, für die
 // Klasse oder einzelne Kinder – oder stellt daraus eine Hausaufgabe. Ohne vorgewählte Klasse fragt der Dialog beim Freigeben.
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { Check, ChevronDown, ChevronLeft, CircleDashed, ClipboardCheck, Info, ListChecks, Lock, LockOpen, Play, Undo2, X } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, CircleDashed, ClipboardCheck, EyeOff, Info, ListChecks, Lock, LockOpen, Play, Undo2, X } from "lucide-react";
 import type { ClassInfo } from "@app/src/shared/api-types";
 import { releasedByRows, type ClassCourseReleases } from "../../shared/course-teacher";
 import { errorMessage } from "@app/src/api";
@@ -108,6 +108,10 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
   const rel = classId && relData?.classId === classId ? relData.data : null;
   const state: ReleaseState | null = useMemo(() => (rel && catalog ? releasedByRows(catalog.tasks, rel.releases) : null), [rel, catalog]);
 
+  /** Für die gewählte Klasse abgewählt (Bereiche von Crypto-Castle): zählt beim Stand nicht mit und lässt sich nicht freigeben oder aufgeben */
+  const aus = useMemo(() => new Set(rel?.abgewaehlt), [rel]);
+  const dabei = (ids: readonly string[]) => (aus.size ? ids.filter((id) => !aus.has(id)) : ids);
+
   const [worldId, setWorldId] = useEntryState<string | null>("tcourses.world", () => herkunftsWelt());
   const [groupPick, setGroupPick] = useState<string | null>(null);
   // aufgeklappte Kapitel bleiben beim Zurückkehren (Vorschau, Browser-Zurück) erhalten
@@ -154,10 +158,10 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
   const kidsFor = (ids: readonly string[]): number => {
     if (!state) return 0;
     let n = 0;
-    for (const set of state.byStudent.values()) if (ids.some((id) => set.has(id) && !state.classWide.has(id))) n++;
+    for (const set of state.byStudent.values()) if (dabei(ids).some((id) => set.has(id) && !state.classWide.has(id))) n++;
     return n;
   };
-  const covOf = (ids: readonly string[]): Coverage => (state ? coverage(ids, state.classWide) : "none");
+  const covOf = (ids: readonly string[]): Coverage => (state ? coverage(dabei(ids), state.classWide) : "none");
   const anyFree = (ids: readonly string[]) => !!state && (covOf(ids) !== "none" || kidsFor(ids) > 0);
 
   const worldStand = (item: TreeWorld) => {
@@ -169,14 +173,14 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
   };
   const chapterStand = (item: TreeChapter) => {
     const cov = covOf(item.taskIds);
-    const n = item.taskIds.filter((id) => state?.classWide.has(id)).length;
-    return { cov, text: cov === "all" ? "frei" : cov === "none" ? "nicht freigegeben" : `teilweise frei: ${n} von ${levelsText(item.taskIds.length)}` };
+    const ids = dabei(item.taskIds), n = ids.filter((id) => state?.classWide.has(id)).length;
+    return { cov, text: cov === "all" ? "frei" : cov === "none" ? "nicht freigegeben" : `teilweise frei: ${n} von ${levelsText(ids.length)}` };
   };
 
   /** keineZeigen: auch „noch nicht frei“ anzeigen (Kurskarte und Kurskopf, damit der Stand der Klasse immer zu sehen ist) */
   const standTags = (ids: readonly string[], main: { cov: Coverage; text: string }, playable = true, keineZeigen = false) => (
     <span className="tc-tags">
-      {state && (main.cov !== "none" || keineZeigen) && <Stand cov={main.cov} text={main.cov === "none" && presetClass ? `für ${formatClassName(presetClass.name)} noch nicht frei (0 von ${levelsText(ids.length)})` : main.text} />}
+      {state && (main.cov !== "none" || keineZeigen) && <Stand cov={main.cov} text={main.cov === "none" && presetClass ? `für ${formatClassName(presetClass.name)} noch nicht frei (0 von ${levelsText(dabei(ids).length)})` : main.text} />}
       {state && kidsFor(ids) > 0 && <span className="kids-badge">für {kidsText(kidsFor(ids))} einzeln freigegeben</span>}
       {!playable && <span className="tag draft">bald spielbar</span>}
     </span>
@@ -184,7 +188,7 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
 
   // --- Aktionen ----------------------------------------------------------------
 
-  const allOf = (ids: readonly string[]) => ids.map((id) => levelInfo.get(id)).filter((level): level is HomeworkLevel => !!level);
+  const allOf = (ids: readonly string[]) => dabei(ids).map((id) => levelInfo.get(id)).filter((level): level is HomeworkLevel => !!level);
   /** Freigeben, Hausaufgabe und (nur wenn etwas frei ist) Zurücknehmen: alle sichtbar, kein Menü. Gleich gebaute Knöpfe; Zurücknehmen auf Karte und Kapitelzeile nur als Symbol mit Hinweistext, im Kurskopf und unter dem aufgeklappten Kapitel mit Text */
   const actions = (label: string, req: ReleaseTarget["request"], ids: readonly string[], source: () => HomeworkSource, releaseText = "Freigeben …", lead?: ReactNode, primary = false) => {
     // Entwurf (nur Admins sehen ihn): Freigeben geht erst nach dem Veröffentlichen
@@ -192,7 +196,7 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
     const kannFreigeben = !state || covOf(ids) !== "all";
     const zurueck = anyFree(ids);
     /** Im Dialog steht der Umfang dabei: „Kapitel 1: Strahl und Kreisbahn (4 Level)“ */
-    const umfang = `${label} (${levelsText(ids.length)})`;
+    const umfang = `${label} (${levelsText(dabei(ids).length)})`;
     const rest = !!state && covOf(ids) === "some";
     return (
       <span className="tc-actions">
@@ -227,16 +231,18 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
     const nummer = COURSE_SEQUENCE ? level.number : (world?.chapters.slice(0, world.chapters.indexOf(chapter)).reduce((n, c) => n + c.levels.length, 0) ?? 0) + index + 1;
     const free = !!state?.classWide.has(id);
     const kids = free ? 0 : kidsFor([id]);
+    const fehlt = aus.has(id);
     return (
-      <li key={id} className={"tc-level" + (selected.has(id) ? " on" : "")}>
+      <li key={id} className={"tc-level" + (selected.has(id) && !fehlt ? " on" : "") + (fehlt ? " aus" : "")}>
         <label className="tc-level-label">
-          <input type="checkbox" className="tc-check" aria-label={`Level ${nummer}: ${level.task.title} auswählen`} checked={selected.has(id)} onChange={(event) => toggleSel([id], event.target.checked)} />
+          <input type="checkbox" className="tc-check" aria-label={`Level ${nummer}: ${level.task.title} auswählen`} checked={selected.has(id) && !fehlt} disabled={fehlt} onChange={(event) => toggleSel([id], event.target.checked)} />
           <span className="tc-level-num" aria-hidden="true">{nummer}</span>
           <span className="tc-level-title">{level.task.title}</span>
         </label>
         <span className="tc-tags">
           {(COURSE_SEQUENCE || !level.pflicht) && <span className={"tag " + (level.pflicht ? "hw" : "kuer")}>{level.pflicht ? "Pflicht" : "Kür"}</span>}
-          {state && free && <Stand cov="all" text="frei" />}
+          {fehlt && <span className="tc-stand none"><EyeOff size={14} strokeWidth={3} aria-hidden="true" />abgewählt</span>}
+          {state && free && !fehlt && <Stand cov="all" text="frei" />}
           {kids > 0 && <span className="kids-badge">Freigegeben für {kidsText(kids)}</span>}
         </span>
         {level.task.playable && <a className="button secondary small tc-try tc-act tc-level-go" href={href.kursLevel(id)} aria-label={`${level.task.title}: ausprobieren`} title="Ausprobieren" onClick={() => merkeHerkunft(worldId, classId)}><Play size={18} aria-hidden="true" /><span className="tc-act-text">Ausprobieren</span></a>}
@@ -247,7 +253,7 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
   const chapterRow = (item: TreeWorld, chapter: TreeChapter) => {
     const open = openChapters.has(chapter.chapter.id);
     const label = `Kapitel ${chapter.number}: ${chapter.chapter.title}`;
-    const chosen = chapter.taskIds.filter((id) => selected.has(id)).length;
+    const waehlbar = dabei(chapter.taskIds), chosen = waehlbar.filter((id) => selected.has(id)).length;
     const listId = `tc-lv-${chapter.chapter.id}`;
     const chapterActions = () => actions(label, { scope: "chapter", targetIds: [chapter.chapter.id] }, chapter.taskIds, () => ({
       all: allOf(chapter.taskIds), suggestion: `${item.title}: ${chapter.chapter.title}`, pflichtFirst: true,
@@ -272,8 +278,8 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
             {/* Handy: die Kapitelaktionen stehen mit Text über den Leveln (in der Zeile oben ist kein Platz) */}
             <div className="tc-ch-act-phone">{chapterActions()}</div>
             <div className="tc-levels-tools">
-              <button type="button" className="link-button small" onClick={() => toggleSel(chapter.taskIds, chosen < chapter.taskIds.length)}>
-                {chosen < chapter.taskIds.length ? "Alle Level wählen" : "Auswahl aufheben"}
+              <button type="button" className="link-button small" onClick={() => toggleSel(waehlbar, chosen < waehlbar.length)}>
+                {chosen < waehlbar.length ? "Alle Level wählen" : "Auswahl aufheben"}
               </button>
             </div>
             <ul className="list tc-level-list" aria-label={`Level von ${label}`}>{chapter.levels.map((_, i) => levelRow(chapter, i))}</ul>
@@ -327,7 +333,7 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
             {world.tagline && <p className="muted tc-desc">{world.tagline}</p>}
             <p className="tc-meta">{world.thema ? `${world.thema} · ` : ""}{chaptersText(world.chapters.length)} · {levelsText(world.taskIds.length)}{countsText(world.taskIds.length, world.pflicht)}</p>
             {standTags(world.taskIds, worldStand(world), world.playable, true)}
-            {actions(world.title, world.release, world.taskIds, () => ({ all: allOf(world.taskIds), suggestion: world.title, pflichtFirst: true }), "Kurs freigeben …", <>{tryLink(world, "kopf")}{world.id === "burg" && <button type="button" className="button small secondary tc-act" onClick={() => setBurgThemen(true)}><ListChecks size={18} aria-hidden="true" /><span className="tc-act-text">Themen …</span></button>}</>, true)}
+            {actions(world.title, world.release, world.taskIds, () => ({ all: allOf(world.taskIds), suggestion: world.title, pflichtFirst: true }), "Kurs freigeben …", <>{tryLink(world, "kopf")}{world.id === "burg" && <button type="button" className="button small secondary tc-act tc-burg" onClick={() => setBurgThemen(true)}><ListChecks size={18} aria-hidden="true" /><span className="tc-act-text">Bereiche und Themen …</span></button>}</>, true)}
             {classId && rel?.labCourses?.includes(world.id) && (
               <p className="tc-labor"><LaborSchalter classId={classId} courseId={world.id} courseTitle={world.title} on={!!rel.labs?.includes(world.id)} openForAll={!!(rel.openByDefault || rel.demo)}
                 onChanged={(result, message) => { setRelData((old) => (old && old.classId === classId ? { classId, data: { ...old.data, labCourses: result.labCourses, labs: result.labs } } : old)); setNotice(message); }}
@@ -391,7 +397,7 @@ export function TeacherCoursesPage({ classes, classesError, routeClassId, onRetr
     );
   }
 
-  const selectedIds = [...levelInfo.keys()].filter((id) => selected.has(id));
+  const selectedIds = [...levelInfo.keys()].filter((id) => selected.has(id) && !aus.has(id));
   const firstTitle = selectedIds.length ? levelInfo.get(selectedIds[0])!.title : "";
   const selLabel = selectedIds.length === 1 ? `„${firstTitle}“` : levelsText(selectedIds.length);
   /** Aus welchen Kapiteln die Auswahl stammt (auch zugeklappte): „aus Kapitel 1, 3“ */

@@ -40,7 +40,7 @@ export type Route =
   | { name: "studentHomework" }
   | { name: "studentToPractice" }
   | { name: "studentFreePractice" }
-  | { name: "chapter"; chapterId: string }
+  | { name: "chapter"; chapterId: string; /** „?abschnitt=“: dieser Abschnitt ist offen und im Blick */ section?: string }
   /** back: Rückweg in eine Klasse („?zurueck=…“, z. B. von den Fragen oder einer Hausaufgabe): Klassenreiter bleiben sichtbar */
   | { name: "block"; blockId: string; back?: string }
   /** level = Startstufe (optional; sonst erst die Stufe wählen); count = Anzahl (frei üben: 3 · 5 · 10, alte Adressen mit 6 laufen weiter);
@@ -117,7 +117,7 @@ export type Route =
   /** Verwaltung (Avatar-Menü): Startseite mit den Bereichen Rückmeldungen, Aufgabenqualität und Zugänge (TeacherReports.tsx) */
   /** review: Prüfansicht einer Übung × Stufe (Reiter „Prüfung“; Admins und Lehrkräfte mit dem Recht „Aufgaben prüfen“) */
   | { name: "teacherAdmin"; tab: AdminTab; review?: { blockId: string; level: Level } }
-  | { name: "dev"; page?: "eingabe" | "galerie" | "sim" | "bausatz"; sim?: string; /** nur die Bühne, für Vorschaubilder der Kurse (#/dev/sim/<id>/bild/<level>) */ bild?: boolean; /** Level in der echten Level-Ansicht (#/dev/sim/<id>/level/<level>), auch für Entwürfe */ probe?: boolean; level?: string }
+  | { name: "dev"; page?: "eingabe" | "galerie" | "sim" | "bausatz" | "schattenlabor"; sim?: string; /** nur die Bühne, für Vorschaubilder der Kurse (#/dev/sim/<id>/bild/<level>) */ bild?: boolean; /** Level in der echten Level-Ansicht (#/dev/sim/<id>/level/<level>), auch für Entwürfe */ probe?: boolean; level?: string }
   /** Simulations-Kurse: ohne kurs die Liste, mit kurs die Übersicht, mit level das Level (src/sim/kursui) */
   | { name: "kurs"; kurs?: string; level?: string }
   /** Lehrkraft: Aufgaben-Werkstatt (Übersicht; mit blockId der Editor einer Übung) */
@@ -164,7 +164,7 @@ export function parseHash(hash: string): Route {
   if (first === "hausaufgaben" && parts.length === 1) return { name: "studentHomework" };
   if (first === "zum-ueben" && parts.length === 1) return { name: "studentToPractice" };
   if (first === "frei-ueben" && parts.length === 1) return { name: "studentFreePractice" };
-  if (first === "kapitel" && second && parts.length === 2) return { name: "chapter", chapterId: second };
+  if (first === "kapitel" && second && parts.length === 2) return { name: "chapter", chapterId: second, ...(query.get("abschnitt") ? { section: query.get("abschnitt")! } : {}) };
   if (first === "block" && second && parts.length === 2) return { name: "block", blockId: second, ...withBack };
   if (first === "ueben" && second && parts.length === 2) return { name: "practice", blockId: second, level: null };
   if (first === "ueben" && second && isLevel(third) && parts.length === 3) return { name: "practice", blockId: second, level: Number(third) as Level };
@@ -230,6 +230,8 @@ export function parseHash(hash: string): Route {
   if (first === "dev" && parts.length === 1) return { name: "dev" };
   if (first === "dev" && second === "eingabe" && parts.length === 2) return { name: "dev", page: "eingabe" };
   if (first === "dev" && second === "bausatz" && parts.length === 2) return { name: "dev", page: "bausatz" };
+  // Entwurf des Kurses „Schattenlabor“ (src/sim/schattenlabor), noch nicht in kurse.ts
+  if (first === "dev" && second === "schattenlabor" && parts.length <= 3) return { name: "dev", page: "schattenlabor", level: third };
   if (first === "dev" && second === "galerie" && parts.length === 2) return { name: "dev", page: "galerie" };
   if (first === "dev" && second === "sim" && parts.length === 3) return { name: "dev", page: "sim", sim: third };
   if (first === "dev" && second === "sim" && (parts.length === 4 || parts.length === 5) && parts[3] === "bild") return { name: "dev", page: "sim", sim: third, bild: true, level: parts[4] };
@@ -335,7 +337,7 @@ export const href = {
   homework: () => "#/hausaufgaben",
   toPractice: () => "#/zum-ueben",
   freePractice: () => "#/frei-ueben",
-  chapter: (id: string) => `#/kapitel/${enc(id)}`,
+  chapter: (id: string, section?: string) => `#/kapitel/${enc(id)}${section ? `?abschnitt=${enc(section)}` : ""}`,
   /** back: Rückweg in die Klasse (Adresse der Seite, von der aus „Übung ansehen“ geöffnet wird) */
   block: (id: string, back?: string | null) => `#/block/${enc(id)}${backQuery(back)}`,
   practice: (blockId: string, level?: Level, count?: number) => (level ? `#/ueben/${enc(blockId)}/${level}${count ? "/" + count : ""}` : `#/ueben/${enc(blockId)}`),

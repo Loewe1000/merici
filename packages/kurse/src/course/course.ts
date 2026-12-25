@@ -534,7 +534,7 @@ const worldChapters: Omit<Chapter, "number">[] = [
     universe: "burg",
     title: "Das Geheimnis der Burg",
     description:
-      "Du gehst selbst durch die Burg, findest Hinweise und öffnest Schlösser mit Codierung und Kryptologie. Turm, Burghof und Gruft lassen sich einzeln spielen, die Schatzhöhle ist der Abschluss.",
+      "Du gehst selbst durch die Burg, findest Hinweise und öffnest Schlösser mit Codierung und Kryptologie. Die Bereiche lassen sich einzeln spielen.",
     concepts: ["Binärcode", "Prüfziffer", "Transposition und Caesar", "Häufigkeitsanalyse", "Öffentliche und private Schlüssel", "Hashwert"],
   },
 ];

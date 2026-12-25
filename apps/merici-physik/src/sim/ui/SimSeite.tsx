@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { RichText } from "../../ui/content/richText";
 import { SIMS, SIM_IDS } from "../registry";
 import { KURSE } from "../kurse";
-import { istErklaer, levelStart, pruefeZustand, type KursLevel } from "../kern/kurs";
+import { istVersuch, levelStart, pruefeZustand, type KursLevel } from "../kern/kurs";
 import type { SimZustand } from "../kern/typen";
 import { LevelAnsicht } from "../kursui/LevelAnsicht";
 import { SimPlayer } from "./SimPlayer";
@@ -62,7 +62,7 @@ function LevelProbe({ simId, levelId }: { simId: string; levelId?: string }) {
 function SimBild({ simId, levelId }: { simId: string; levelId?: string }) {
   const eintrag = SIMS[simId];
   if (!eintrag) return <main className="page"><h1>Simulation nicht gefunden</h1></main>;
-  const alle = [...KURSE.filter((k) => k.sim === simId).flatMap((k) => k.kapitel.flatMap((c) => c.level).filter((l): l is KursLevel => !istErklaer(l))), ...eintrag.level];
+  const alle = [...KURSE.filter((k) => k.sim === simId).flatMap((k) => k.kapitel.flatMap((c) => c.level).filter((l): l is KursLevel => istVersuch(l))), ...eintrag.level];
   // ohne Angabe: ein Level aus der Mitte des Kurses, das einen eingestellten Versuch zeigt (Musterlösung mit Zustand)
   const mitZustand = alle.filter((l) => l.musterloesung.zustand);
   const level = levelId ? alle.find((l) => l.id === levelId) : mitZustand[Math.floor(mitZustand.length / 2)];

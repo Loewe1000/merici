@@ -1,7 +1,7 @@
 // Selbsttest der Schritte (KursLevel.ablauf): Regler und Bilder gibt es, zusammen kommen alle freien Regler vor, Bedingungen erfüllt die Musterlösung,
 // jeder Schritt hat einen kurzen Text ohne Gedankenstrich.
 import { freieRegler, schritteVon } from "./kern/ablauf";
-import { bedingungsTeile, istErklaer, levelStart, messBedingungErfuellt, musterTabelle, type KursLevel } from "./kern/kurs";
+import { bedingungsTeile, istVersuch, levelStart, messBedingungErfuellt, musterTabelle, type KursLevel } from "./kern/kurs";
 import { KURSE } from "./kurse";
 import { SIMS } from "./registry";
 import type { SimDef } from "./kern/typen";
@@ -57,6 +57,6 @@ export function ablaufFehler(level: KursLevel, def: SimDef): string[] {
 export function runAblaufSelftest(fail: (where: string, message: string) => void): void {
   const fertig = new Set<string>();
   const pruefe = (l: KursLevel) => { if (fertig.has(l.id)) return; fertig.add(l.id); for (const m of ablaufFehler(l, SIMS[l.sim]!.def)) fail(`Ablauf ${l.id}`, m); };
-  for (const k of KURSE) for (const l of k.kapitel.flatMap((c) => c.level)) if (!istErklaer(l)) pruefe(l);
+  for (const k of KURSE) for (const l of k.kapitel.flatMap((c) => c.level)) if (istVersuch(l)) pruefe(l);
   for (const s of Object.values(SIMS)) for (const l of s.level) pruefe(l);
 }

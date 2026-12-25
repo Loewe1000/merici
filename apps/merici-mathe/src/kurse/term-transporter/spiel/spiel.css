@@ -1,0 +1,313 @@
+/* Bedienung zum Plakat: weiße Bögen auf hellem Türkis. Drei Farbregeln, mehr nicht:
+     Violett gehört dem x, im Term, in der Tabelle, auf dem Schild.
+     Vier Farben gehören den vier Rechenarten (plakat.js).
+     Tinte ist alles andere, auch der Startknopf.
+   Das Blatt steckt in einem Shadow-DOM; „rem“ meint hier die Einheit --rem (index.js). */
+
+:host {
+  --tinte: #12343d; --leise: #48666e; --grund: #a6dcd2; --karte: #ffffff; --linie: #c4ddd8; --x: #6a35a3;
+  --gut: #2f6f16; --schlecht: #b02f1c; --hell: #dff1ec; --rund: 0.875rem; --schatten: 0 0.25rem 0 #7fc3b7;
+  /* Am Beamer wächst alles mit, auf Tablet und Handy bleibt es bei 16 px. */
+  --rem: clamp(16px, min(1.35vw, 2.1vh), 32px);
+  display: block; color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+#blatt {
+  position: relative; width: 100%; height: 100%; overflow: hidden;
+  background: var(--grund); color: var(--tinte); text-align: left;
+  font: 500 1.125rem/1.45 "Jost", "Futura", "Century Gothic", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+[hidden] { display: none !important; }
+h1, h2, p { margin: 0; font-weight: inherit; }
+
+.x { font-family: "Mathe", Georgia, serif; font-style: italic; font-size: 1.22em; line-height: 1; color: var(--x); }
+.term { font-family: "Mathe", Georgia, serif; white-space: nowrap; }
+.klein { color: var(--leise); font-size: 0.88rem; }
+.konfetti { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+
+/* --- Aufteilung ----------------------------------------------------------------
+   Nichts liegt über der Strecke: #frei ist der Platz, der übrig bleibt, und das
+   Bild richtet sich danach. */
+
+#szene, #schilder { position: absolute; inset: 0; overflow: hidden; }
+#szene { touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#szene canvas { display: block; }
+#schilder { pointer-events: none; user-select: none; -webkit-user-select: none; }
+
+#spiel {
+  position: absolute; inset: 0; pointer-events: none;
+  display: grid; gap: 0.625rem;
+  grid-template: "kopf kopf" auto "frei tafel" minmax(0, 1fr) "meldung meldung" auto "leiste leiste" auto / minmax(0, 1fr) auto;
+  padding: max(0.75rem, env(safe-area-inset-top)) max(0.875rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(0.875rem, env(safe-area-inset-left));
+}
+#frei { grid-area: frei; }
+#kopf > *, #tafel, #leiste { pointer-events: auto; }
+
+/* --- Knöpfe: mit Kante, die beim Drücken verschwindet --------------------------- */
+
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; border: 0; background: none; margin: 0; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid var(--x); outline-offset: 2px; }
+
+.start, .zweit, #tippKnopf, .rund, .taste { font-weight: 700; border-radius: var(--rund); transition: transform 0.08s, box-shadow 0.08s; }
+.start, .zweit, #tippKnopf { min-height: 3rem; padding: 0 1.375rem; font-size: 1.15rem; }
+.zweit, .taste, .rund { background: var(--hell); box-shadow: 0 0.25rem 0 #a9d0c8; }
+.zweit:hover:not(:disabled), .taste:hover { background: #cfe9e2; }
+.start { background: var(--tinte); color: #fff; min-width: 11rem; min-height: 3.25rem; font-size: 1.35rem; box-shadow: 0 0.25rem 0 #061c22; }
+.start:hover:not(:disabled) { background: #1d4c58; }
+.start.blass { background: #8fb3b3; box-shadow: 0 0.25rem 0 #6f9797; }
+.schneller { display: inline-flex; align-items: center; gap: 0.5rem; }
+.schneller.an, .schneller.an:hover:not(:disabled) { background: var(--tinte); color: #fff; box-shadow: 0 0.25rem 0 #061c22; }
+.rund { width: 3rem; height: 3rem; flex: none; padding: 0; font-size: 1.25rem; line-height: 1; display: grid; place-items: center; }
+.zweit:disabled, .rund:disabled { opacity: 0.4; }
+#tippKnopf, #kopf .rund { background: #fff; box-shadow: var(--schatten); }
+:is(.start, .zweit, .taste, .rund, #tippKnopf):active:not(:disabled) { transform: translateY(0.1875rem); box-shadow: 0 0.0625rem 0 #7fa9a1; }
+
+/* --- Kopf: die Nummer groß im Kreis, wie eine Plakatnummer ----------------------- */
+
+#kopf { grid-area: kopf; display: flex; align-items: flex-start; gap: 0.625rem; }
+#tippKnopf { margin-left: auto; }
+#auftrag { min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.875rem; align-items: center; padding: 0.5rem 1.375rem 0.625rem 0.625rem; background: var(--karte); border-radius: var(--rund); box-shadow: var(--schatten); }
+#name { display: contents; }
+#auftrag .nr { grid-row: 1 / 3; width: 3.25rem; height: 3.25rem; border-radius: 50%; background: var(--tinte); color: #fff; display: grid; place-items: center; font-size: 1.6rem; font-weight: 700; }
+#auftrag .titel { align-self: end; font-size: 1.4rem; font-weight: 700; line-height: 1.15; }
+#text { grid-column: 2; max-width: 46em; line-height: 1.35; }
+
+/* --- Tafel ----------------------------------------------------------------------- */
+
+#tafel { grid-area: tafel; align-self: start; max-height: 100%; min-width: 13rem; overflow: auto; background: var(--karte); border-radius: var(--rund); box-shadow: var(--schatten); }
+#tafel .seite { padding: 0 1.125rem 0.625rem; }
+#tafel .kopfzeile { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.75rem; margin: 0 -1.125rem 0.375rem; padding: 0.25rem 1.125rem; background: var(--tinte); color: #fff; }
+#tafel h2 { font-size: 1.05rem; font-weight: 700; }
+#tafel .auftragsterm { font-size: 1.6rem; line-height: 1.1; }
+#tafel .auftragsterm .x { color: #d8bff7; }
+#tafel table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+#tafel th { font-size: 0.95rem; font-weight: 500; color: var(--leise); text-align: right; padding: 0 0 4px 1.125rem; }
+#tafel td { font-size: 1.3rem; text-align: right; padding: 0.1875rem 0 0.1875rem 1.125rem; border-top: 1px solid var(--linie); white-space: nowrap; }
+#tafel :is(th, td):first-child { text-align: left; padding-left: 0; }
+#tafel tbody tr:first-child td { border-top: 2px solid var(--tinte); }
+#tafel td.ist { min-width: 4.4em; font-weight: 700; }
+#tafel .gut { color: var(--gut); }
+#tafel .schlecht { color: var(--schlecht); }
+#tafel .jetzt td { background: var(--hell); }
+#tafel .jetzt td:first-child { box-shadow: -1.125rem 0 0 var(--hell); font-weight: 700; }
+#tafel .jetzt td:last-child { box-shadow: 1.125rem 0 0 var(--hell); }
+
+/* --- Meldung und Leiste ------------------------------------------------------------ */
+
+#meldung { grid-area: meldung; justify-self: center; max-width: 46em; min-height: 2.875rem; padding: 0.625rem 1.125rem; border-radius: var(--rund); background: var(--karte); box-shadow: var(--schatten); font-size: 1.2rem; text-align: center; }
+#meldung:empty { visibility: hidden; }
+/* Der Satz zum Schluss steht in der Leiste, nur am Handy hochkant hier. */
+#meldung.satz { visibility: hidden; height: 2.875rem; overflow: hidden; }
+#meldung.tipp { background: #ede2fa; box-shadow: 0 0.25rem 0 #b99ddd; }
+#meldung.anders { background: #ffe1da; box-shadow: 0 0.25rem 0 #e79b8b; }
+
+#leiste { grid-area: leiste; justify-self: center; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.75rem 1.625rem; min-height: 5.25rem; padding: 0.625rem 1.125rem 0.875rem; background: var(--karte); border-radius: 1.125rem; box-shadow: var(--schatten); }
+#leiste.geschafft { justify-content: space-between; padding: 0.875rem 1.25rem; }
+#leiste.geschafft .start { min-width: 8rem; }
+.steuer { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.625rem; }
+.fazit { flex: 1 1 15em; }
+.fazit p { max-width: 44em; }
+.fazit .ergebnis { font: 1.65rem/1.35 "Mathe", Georgia, serif; margin-bottom: 3px; }
+.rechenweg { display: flex; flex-wrap: wrap; gap: 0 2.25rem; }
+.rechenweg .schritt { margin-left: 0.6em; color: var(--leise); }
+
+.vorhersage { font-size: 1.5rem; min-width: 11em; text-align: right; }
+.vorhersage b { display: inline-block; min-width: 2.6em; text-align: center; padding: 0.15em 0.3em; border: 3px solid var(--x); border-radius: 0.5rem; }
+.zahlenfeld { display: grid; grid-template-columns: repeat(6, 3.25rem); gap: 0.375rem; }
+.zahlenfeld.breit { grid-template-columns: repeat(7, 3.25rem); }
+.taste { height: 3rem; padding: 0; border-radius: 0.75rem; font-size: 1.3rem; }
+.taste.ok { background: var(--tinte); color: #fff; box-shadow: 0 0.25rem 0 #061c22; }
+
+/* --- Schilder über der Strecke ------------------------------------------------------- */
+
+#schilder > * { position: absolute; left: 0; top: 0; will-change: transform; }
+.marke { z-index: 2; background: var(--x); color: #fff; border-radius: 0.5rem; padding: 2px 0.625rem; font-weight: 700; font-size: 1.1rem; white-space: nowrap; }
+.marke .x { color: #fff; }
+.marke.rechnung { background: var(--tinte); font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.spurname { font-weight: 700; font-size: 0.95rem; white-space: nowrap; }
+.unterwegs .spurname { visibility: hidden; } /* sonst läge der Name auf dem Paket */
+.weg { pointer-events: auto; width: 3rem; height: 3rem; padding: 0; border-radius: 50%; background: var(--schlecht); color: #fff; font-size: 1.3rem; font-weight: 700; box-shadow: 0 0 0 0.25rem #fff; z-index: 3; }
+.zieh span { display: block; color: var(--x); font-size: 2.2rem; line-height: 1; text-shadow: 0 0 0 #fff, 0 0 6px #fff; animation: zieh 1.8s ease-in-out infinite; }
+@keyframes zieh { 0% { transform: translateX(0); opacity: 0; } 20% { opacity: 1; } 75% { transform: translateX(6.5rem); opacity: 1; } 100% { transform: translateX(6.5rem); opacity: 0; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bereit { animation: bereit 1.5s ease-in-out infinite; }
+}
+@keyframes bereit { 50% { background: #2d7580; } }
+
+/* --- Hochkant und klein ----------------------------------------------------------------- */
+
+@media (max-width: 760px) and (min-height: 561px), (max-aspect-ratio: 1/1) {
+  #spiel { grid-template: "kopf" auto "tafel" auto "frei" minmax(0, 1fr) "meldung" auto "leiste" auto / minmax(0, 1fr); }
+  #tafel { display: flex; justify-self: center; max-width: 100%; max-height: 34vh; }
+  #tafel .seite + .seite { border-left: 2px solid var(--linie); }
+}
+
+/* --- Zu zweit ------------------------------------------------------------------------- */
+
+#punkte { margin-left: auto; min-height: 3rem; padding: 0 1rem; display: flex; align-items: center; gap: 0.5rem; background: #fff; border-radius: var(--rund); box-shadow: var(--schatten); white-space: nowrap; font-variant-numeric: tabular-nums; }
+#punkte b { font-size: 1.35rem; }
+#punkte span { max-width: 8em; overflow: hidden; text-overflow: ellipsis; }
+#leiste.sendet { pointer-events: none; }
+.warten { font-size: 1.2rem; text-align: center; }
+.zahlenwahl { flex: 1 1 100%; display: flex; align-items: center; justify-content: center; gap: 0.375rem; }
+.zahlenwahl span { margin-right: 0.5rem; }
+.zahlenwahl .taste { flex: 0 1 3rem; min-width: 0; padding: 0; }
+.taste:disabled { opacity: 0.35; box-shadow: none; }
+.zahlenfeld.terme .ok { grid-row: 2 / 4; grid-column: 6; height: auto; }
+.zahlenfeld.terme .x { font-size: 1.5em; }
+.schreiben .vorhersage { min-width: 13rem; }
+.schreiben .vorhersage b { display: block; min-height: 1.9em; padding: 0.15em 0.6em; font-weight: 400; }
+#tafel .nur { padding-bottom: 0; }
+#tafel .nur .kopfzeile { margin-bottom: 0; }
+#tafel .gegen td { background: #ffe1da; }
+#tafel .post td, #tafel .post th { text-align: left; font-size: 1.1rem; }
+#tafel .post td .gut, #tafel .post td .schlecht { font-weight: 700; }
+.reiter { display: grid; gap: 0.375rem; padding: 0.625rem; }
+.reiter button { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1.25rem; min-height: 3rem; padding: 0.375rem 0.875rem; border-radius: 0.625rem; background: var(--hell); text-align: left; }
+.reiter button .term { font-size: 1.35rem; }
+.reiter button[aria-pressed="true"] { background: var(--tinte); color: #fff; }
+.reiter button[aria-pressed="true"] .x { color: #d8bff7; }
+.fazit.kurz { flex: 0 1 auto; }
+.urteil { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+.ruft { color: var(--x); font-weight: 700; }
+.tuch { display: grid; place-content: center; justify-items: center; border-radius: var(--rund); background: var(--x); color: #fff; font-size: 1.2rem; font-weight: 700; rotate: var(--r, 0deg); box-shadow: 0 0.375rem 0 #4b2378; transition: opacity 0.2s; }
+.tuch b { font-size: 4.5rem; line-height: 1; }
+.tuch.auf { opacity: 0; }
+
+/* Handy hochkant: Das Feld soll in jeder Phase so breit sein wie der Schirm. Darum steht der
+   Name zwischen den Knöpfen, die Meldung nimmt den Platz des Aufgabentexts, die Tabelle liegt
+   quer, und unten ist von Anfang an Platz für das Zahlenfeld. */
+@media (max-width: 560px) and (max-aspect-ratio: 1/1) {
+  #spiel {
+    gap: 0.5rem; padding-left: 0.625rem; padding-right: 0.625rem;
+    grid-template: "hinaus name tipp ton" auto "text text text text" auto "tafel tafel tafel tafel" auto "frei frei frei frei" minmax(0, 1fr) "leiste leiste leiste leiste" auto / auto minmax(0, 1fr) auto auto;
+  }
+  #kopf, #auftrag { display: contents; }
+  #hinaus, #name, #tippKnopf, #tonKnopf { align-self: center; }
+  #hinaus { grid-area: hinaus; }
+  #tippKnopf { grid-area: tipp; margin: 0; padding: 0 0.875rem; }
+  #tonKnopf { grid-area: ton; }
+  #punkte { grid-area: tipp; margin: 0; padding: 0 0.75rem; }
+  #punkte span { display: none; }
+  .warten { font-size: 1.1rem; }
+  .zahlenwahl { flex: 1 0 100%; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .zahlenwahl span { margin: 0; font-size: 0.95rem; line-height: 1.1; }
+  .zahlenwahl .taste { width: auto; }
+  #leiste .zahlenwahl + .steuer { width: 100%; }
+  #leiste .zahlenwahl + .steuer .rund { flex: none; padding: 0; }
+  .schreiben .vorhersage { flex: 1 0 100%; }
+  .reiter { grid-column: 1 / -1; padding: 0.375rem; }
+  .reiter button { align-items: center; min-height: 2.5rem; padding: 0.125rem 0.75rem; }
+  .reiter button .term { font-size: 1.2rem; }
+  #name { grid-area: name; display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+  #auftrag .nr { flex: none; width: 2.25rem; height: 2.25rem; font-size: 1.2rem; }
+  #auftrag .titel { align-self: center; font-size: 1.1rem; line-height: 1.1; }
+  #text, #meldung { grid-area: text; display: block; align-content: center; min-height: 4.875rem; padding: 0.375rem 0.75rem; border-radius: var(--rund); background: var(--karte); box-shadow: var(--schatten); font-size: 1.05rem; line-height: 1.3; }
+  #meldung.satz { visibility: visible; height: auto; font-weight: 500; }
+  .fazit .satz { display: none; }
+  #meldung { z-index: 1; justify-self: stretch; max-width: none; text-align: left; font-weight: 700; }
+
+  #tafel { display: grid; grid-template-columns: auto minmax(0, 1fr); justify-self: stretch; min-width: 0; max-height: none; }
+  #tafel .seite { display: contents; }
+  #tafel .kopfzeile { flex-direction: column; justify-content: center; align-items: flex-start; gap: 0; min-height: 0; margin: 0; padding: 0.125rem 0.625rem; }
+  #tafel .seite + .seite > * { border-top: 2px solid var(--linie); }
+  #tafel h2 { font-size: 0.95rem; white-space: nowrap; }
+  #tafel .auftragsterm { font-size: 1.15rem; }
+  #tafel .auftragsterm.lang { font-size: 0.92rem; }
+  #tafel table { display: flex; padding: 0.125rem 0.375rem 0.125rem 0.625rem; }
+  #tafel tr { display: flex; flex-direction: column; min-width: 0; }
+  #tafel tbody { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #tafel :is(th, td), #tafel td.ist { display: block; min-width: 0; height: 1.625rem; line-height: 1.625rem; padding: 0; border: 0; white-space: nowrap; }
+  #tafel th { font-size: 0.85rem; text-align: left; }
+  #tafel td, #tafel td:first-child { font-size: 1.05rem; text-align: center; }
+  #tafel tbody tr:first-child td:first-child { border: 0; }
+  #tafel :is(th, td) + :is(th, td), #tafel tbody tr td + td, #tafel tbody tr:first-child td + td { border-top: 1px solid var(--linie); }
+  #tafel td.ist { font-size: 1rem; letter-spacing: -0.01em; }
+  #tafel td.ist span { font-size: 0.8em; margin-left: -0.15em; }
+  #tafel .jetzt td:first-child, #tafel .jetzt td:last-child { box-shadow: none; }
+  #tafel .seite.post { display: block; grid-column: 1 / -1; }
+  #tafel .post table { display: table; width: 100%; }
+  #tafel .post thead { display: table-header-group; }
+  #tafel .post tbody { display: table-row-group; }
+  #tafel .post tr { display: table-row; }
+  #tafel .post :is(th, td) { display: table-cell; font-size: 0.95rem; text-align: left; }
+
+  #leiste { align-self: end; justify-self: stretch; gap: 0.5rem 0.625rem; }
+  .start { min-width: 8rem; }
+  #leiste.geschafft { flex-direction: column; align-items: stretch; }
+  .fazit { flex: none; }
+  .steuer { flex-wrap: nowrap; }
+  #leiste .steuer button { flex: 1 1 auto; min-width: 0; padding: 0 0.75rem; font-size: 1.1rem; }
+  .vorhersage { min-width: 0; text-align: center; }
+  .zahlenfeld { flex: 1 0 100%; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .zahlenfeld.breit { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.25rem; }
+  .fazit .ergebnis { font-size: 1.35rem; }
+  .marke { font-size: 0.8rem; padding: 1px 7px; }
+  .marke.rechnung { font-size: 0.75rem; }
+}
+/* Kleines Handy: alles etwas knapper */
+@media (max-width: 560px) and (max-aspect-ratio: 1/1) and (max-height: 679px) {
+  #spiel { gap: 0.375rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }
+  #auftrag .titel { font-size: 1rem; }
+  #tippKnopf { padding: 0 0.625rem; }
+  #text, #meldung { min-height: 4rem; padding: 0.25rem 0.625rem; font-size: 0.95rem; }
+  #tafel :is(th, td), #tafel td.ist { height: 1.4rem; line-height: 1.4rem; }
+  #leiste { min-height: 0; padding: 0.375rem 0.625rem 0.625rem; }
+  #leiste.geschafft { padding: 0.5rem 0.75rem 0.75rem; }
+  .vorhersage { font-size: 1.2rem; }
+  .taste { height: 2.5rem; }
+  .fazit .ergebnis { font-size: 1.2rem; }
+}
+@media (max-width: 560px) and (max-aspect-ratio: 1/1) and (min-height: 640px) {
+  #spiel { grid-template-rows: auto auto auto minmax(0, 1fr) minmax(9.375rem, auto); }
+}
+@media (max-width: 560px) and (max-aspect-ratio: 1/1) and (min-height: 680px) {
+  #spiel { grid-template-rows: auto auto auto minmax(0, 1fr) minmax(11.25rem, auto); }
+}
+/* Ganz kleines Handy: bei der letzten Frage nur noch die Tabelle, um die es geht */
+@media (max-width: 560px) and (max-aspect-ratio: 1/1) and (max-height: 639px) {
+  #blatt:is([data-zustand="frage"], [data-zustand="fertig"]) .seite:not(.gefragt) { display: none; }
+}
+
+/* Quer auf dem Handy: Höhe ist knapp, Tafel und Leiste stehen rechts neben der Halle. */
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  #spiel { gap: 0.5rem; grid-template: "kopf kopf" auto "frei tafel" minmax(0, 1fr) "frei leiste" auto / minmax(0, 1fr) minmax(13rem, auto); padding-top: 0.5rem; padding-bottom: 0.625rem; }
+  #auftrag { padding: 0.25rem 1rem 0.375rem 0.375rem; column-gap: 0.625rem; }
+  #auftrag .nr { width: 2.5rem; height: 2.5rem; font-size: 1.25rem; }
+  #auftrag .titel { font-size: 1.15rem; }
+  #text { font-size: 1rem; line-height: 1.25; }
+  #tafel { justify-self: end; }
+  #tafel .kopfzeile { min-height: 2rem; }
+  #tafel .auftragsterm { font-size: 1.3rem; }
+  #tafel td { font-size: 1.05rem; padding-top: 1px; padding-bottom: 1px; }
+  #meldung { grid-area: frei; align-self: end; min-height: 0; padding: 6px 0.875rem; z-index: 2; font-size: 1.05rem; line-height: 1.3; }
+  #leiste, #leiste.geschafft { justify-self: end; min-height: 0; max-width: 23rem; gap: 0.5rem; padding: 0.5rem 0.75rem 0.75rem; }
+  #leiste .start { min-width: 6.5rem; }
+  .zweit { padding: 0 1rem; }
+  .vorhersage { min-width: 0; font-size: 1.25rem; }
+  .zahlenfeld { grid-template-columns: repeat(6, 2.9rem); }
+  .zahlenfeld.breit { grid-template-columns: repeat(7, 2.75rem); }
+  .taste { height: 2.75rem; }
+  .fazit .ergebnis { font-size: 1.25rem; }
+  .marke, .marke.rechnung { font-size: 0.85rem; padding: 1px 7px; }
+  .spurname { font-size: 0.8rem; }
+  .zahlenwahl { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .zahlenwahl span { margin: 0; font-size: 0.9rem; line-height: 1.1; }
+  .zahlenwahl .taste { width: auto; height: 2.4rem; }
+  .reiter { padding: 0.375rem; }
+  .reiter button { min-height: 2.5rem; padding: 0.125rem 0.75rem; }
+  .urteil { font-size: 1.3rem; }
+  #tafel thead th { position: sticky; top: 0; background: var(--karte); }
+}
+/* Stille Post auf dem Handy: Die Tabelle sagt schon alles, die Reiter wechseln nur die Halle. */
+@media (max-width: 560px) and (max-aspect-ratio: 1/1), (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  #tafel .post .kopfzeile, .post + .reiter .term, #leiste.post .satz { display: none; }
+  .post + .reiter { grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .post + .reiter button { justify-content: center; }
+  #tafel .post :is(td, th) { padding-top: 0; padding-bottom: 0; }
+}

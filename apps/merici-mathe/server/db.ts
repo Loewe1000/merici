@@ -22,11 +22,12 @@ import { ensureSsoSchema } from "@schule/kern/server/sso-schema.ts";
 import { ensureKontoSchema } from "@schule/kern/server/konto/schema.ts";
 import { invitationSchemaSql } from "@schule/kern/server/invitations-schema.ts";
 import { ensureClassFreePracticeColumn } from "@schule/kern/server/class-free-practice-schema.ts";
+import { courseSchemaSql, ensureCourseProgressAnswerColumn } from "@schule/kurse/server/course-schema.ts";
 import { migrateLegacyMistakeCodes } from "@schule/luecken/server/legacy-codes.ts";
 
 export type Db = DatabaseSync;
 
-const SCHEMA_VERSION = 49;
+const SCHEMA_VERSION = 50;
 
 /** `targetVersion` nur für Tests (z. B. eine Datenbank im Stand von Schema 5 erzeugen). */
 export function openDatabase(file: string, options: { targetVersion?: number } = {}): Db {
@@ -87,6 +88,7 @@ function repairSchema21(db: Db) {
  */
 function addMissingColumns(db: Db) {
   migrateRoundKey(db);
+  ensureCourseProgressAnswerColumn(db);
   // Formelschrift je Person (Fira Math / New Computer Modern Sans Math): Spalte unabhängig von der Schema-Version
   // nachrüsten (rein additiv, idempotent).
   {
@@ -1273,6 +1275,9 @@ function migrate(db: Db, target: number) {
 
   // Version 49: Einladungen (packages/kern/server/invitations.ts; Tabelle: invitationSchemaSql im Kern). Rein additiv.
   if (current < 49 && target >= 49) db.exec(invitationSchemaSql);
+
+  // Version 50: Kurse (packages/kurse/server/course-schema.ts): Fortschritt, Freigaben und Hausaufgaben je Level. Rein additiv.
+  if (current < 50 && target >= 50) db.exec(courseSchemaSql);
 
   setMeta(db, "schema_version", String(Math.min(target, SCHEMA_VERSION)));
 }

@@ -3,7 +3,7 @@ import type { Context } from "hono";
 import type { AppEnv } from "@app/server/api.ts";
 import { get, type Db, type UserRow } from "@app/server/db.ts";
 import { HttpError } from "@schule/kern/server/errors.ts";
-import { COURSE_CHAPTERS, COURSE_TASKS, TASK_IDS, courseIdOf, draftTaskIds, type ReleaseScope } from "./course-access.ts";
+import { abgewaehltInKlasse, COURSE_CHAPTERS, COURSE_TASKS, TASK_IDS, courseIdOf, draftTaskIds, type ReleaseScope } from "./course-access.ts";
 import { catalog } from "@app/server/course-catalog.app.ts";
 
 export const MAX_RELEASE_TARGETS = 60;
@@ -81,3 +81,9 @@ export function requireMemberKid(db: Db, classId: string, studentId: string) {
   if (!get(db, "SELECT 1 FROM memberships WHERE class_id = ? AND user_id = ? AND role = 'student'", classId, studentId)) throw new HttpError(404, "Dieses Kind ist nicht in der Klasse.");
 }
 
+
+/** Einzelne Level freigeben oder aufgeben geht nur, wenn sie in der Klasse dabei sind (abgewählte Bereiche von Crypto-Castle) */
+export function requireDabei(db: Db, classId: string, taskIds: readonly string[]): void {
+  const aus = abgewaehltInKlasse(db, classId), namen = taskIds.filter((id) => aus.has(id)).map((id) => `„${TASK_BY_ID.get(id)?.title ?? id}“`);
+  if (namen.length) throw new HttpError(409, `${namen.join(" und ")} ${namen.length === 1 ? "ist" : "sind"} für diese Klasse abgewählt. Wähle ${namen.length === 1 ? "den Bereich" : "die Bereiche"} zuerst im Kurs unter „Bereiche und Themen“ aus.`, { code: "abgewaehlt" });
+}

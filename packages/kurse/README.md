@@ -33,6 +33,11 @@ Katalog aus `src/sim/kurse.ts` (eine Gruppe ohne Überschrift, keine Bilder). Di
 Reiter „Kurse“ unter Aufgaben, Lernstand-Unterreiter, `ClassCoursePanel`, Hausaufgaben-Abschnitt und die hängenden Kinder im Dashboard.
 MCP: `server/course-mcp.ts` (`registerCourseMcpTools`: `kurse_stand`, `kurse_freigaben`) wird von beiden Apps in ihrem MCP-Server aufgerufen.
 
+## Kursseiten für Kinder
+
+`src/ui/kinderkurs`: Kursliste, Übersicht und Fortschritt für Kurse, die im Browser prüfen (Server: `registerCourseActivity` mit `/api/simkurs`). Die App gibt ihre Kurse
+(`KinderKurs`) und je Kurs die Ansicht eines Levels mit, zuerst Merici Mathe (`apps/merici-mathe/src/kurse`). Merici Physik und Informatik haben eigene Seiten.
+
 ## Tests und Prüfungen
 
 In `apps/merici-informatik`: `npm run test:kurse` (alle `server/tests/course-*.test.ts` dieses Pakets, laufen mit den Hubs der App), `npm run audit:content` (Level-Inhaltsaudit),

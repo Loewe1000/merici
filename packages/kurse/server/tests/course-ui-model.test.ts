@@ -55,6 +55,17 @@ function world(open = true) {
 
 const garden = TASKS.filter((task) => !task.universe && task.chapterId?.startsWith("kapitel-"));
 
+test("Abgewählte Level: für Kinder nicht in der Welt, Lehrkräfte sehen sie mit Hinweis", async () => {
+  const { load } = world(), weg = garden[0].id;
+  const zaehle = async (who: "kid" | "teacher") => {
+    const { catalog, standing } = await load(who);
+    const tiles = (abgewaehlt?: string[]) => worldCards(catalog, { ...standing, access: { ...standing.access, abgewaehlt } }).flatMap((card) => card.chapters.flatMap((chapter) => chapter.tiles));
+    const mit = tiles([weg]);
+    return [tiles().length - mit.length, mit.filter((tile) => tile.abgewaehlt).length];
+  };
+  assert.deepEqual([await zaehle("kid"), await zaehle("teacher")], [[1, 0], [0, 1]]);
+});
+
 test("Welten nach Bereich: Garten, vier Anwenden-Welten, Vertiefen-Themen – ohne die Codierwerkstatt", async () => {
   const { load } = world();
   const { catalog, standing } = await load();
