@@ -12,14 +12,14 @@
     "@schule/kern": "*",
     "hono": "^4.13.8",
     "lucide-react": "^0.468.0",
-    "mathlive": "0.111.1",
+    "mathlive": "0.111.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
-    "temml": "^0.13.5",
+    "temml": "^0.14.1",
     "tex2typst": "^0.6.2",
-    "three": "0.186.1"
+    "three": "0.188.0"
   },
   "devDependencies": {
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.16"
   }
 }
