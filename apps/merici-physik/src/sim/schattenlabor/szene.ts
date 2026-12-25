@@ -20,6 +20,8 @@ export interface TheaterOpts {
   onGeschafft: () => void;
   /** welche Lampen gerade an sind (nur Level mit Schaltern) */
   onLampen: (an: readonly boolean[]) => void;
+  /** Probe mit falscher Vorhersage: Das Licht ist an, bis das Kind weiterzieht */
+  onProbe: (an: boolean) => void;
   onVerloren: () => void;
 }
 export interface Theater {
@@ -29,6 +31,8 @@ export interface Theater {
   setze(key: string, wert: number): void;
   /** Lampe an- oder ausschalten */
   schalte(nr: number): void;
+  /** Vorhersage prüfen: Licht an */
+  pruefe(): void;
   dispose(): void;
 }
 
@@ -61,12 +65,16 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
   const strahlGeo = new CylinderGeometry(0.028, 0.028, 1, 8);
 
   let welt = new Group(), A!: Aufbau, griffe: Griff[] = [], etappen: Etappe[] = [], w: Werte = {}, lichter: (SpotLight | PointLight)[] = [], strahlen: Mesh<CylinderGeometry, MeshBasicMaterial>[] = [];
-  let angefasst = false, fertig = false, schaltbar = false, an: boolean[] = [], fertigSeit = 0, passtSeit = 0, stufe = 0;
+  let angefasst = false, fertig = false, schaltbar = false, vorhersage = false, probe = false, probeSeit = 0, an: boolean[] = [], fertigSeit = 0, passtSeit = 0, stufe = 0;
   const camera = new PerspectiveCamera(32, 1, 0.1, 120);
   const BLICK = new Vector3(0.1, 2.75, 1.4);
   let breite = 1, hoehe = 1;
   const p = new Vector3();
   const erwacht = () => (etappen.length ? grenze((fertigSeit - 0.6) / 0.7, 0, 1) : 0);
+  /** wie weit das Licht an ist: nach dem Erfolg oder bei der Probe */
+  const licht = () => (probe ? grenze(probeSeit / 0.5, 0, 1) : erwacht());
+  const stelleProbe = (neu: boolean) => { if (neu !== probe) { probe = neu; probeSeit = 0; opts.onProbe(neu); } };
+  const pruefe = () => { if (!vorhersage || fertig) return; if (passt(etappen[stufe]!, w)) { stelleProbe(false); fertig = true; zug = null; canvas.style.cursor = "default"; } else stelleProbe(true); };
 
   const passeAn = () => {
     breite = Math.max(1, host.clientWidth); hoehe = Math.max(1, host.clientHeight);
@@ -122,7 +130,7 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
     });
   };
   const beleuchte = () => {
-    const auf = erwacht(), raum = A.raum?.(auf) ?? 1;
+    const auf = licht(), raum = A.raum?.(auf) ?? 1;
     himmel.intensity = 0.42 * raum; vorn.intensity = 0.35 * raum; scene.environmentIntensity = 0.3 * Math.min(1, raum);
     A.lampen?.(w, auf).forEach((l, i) => { const s = lichter[i]!; s.position.copy(v3(l.pos)); s.intensity = an[i] === false ? 0 : 260 * (l.staerke ?? 1); });
   };
@@ -157,6 +165,7 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
       scene.add(s, s.target);
       return s;
     });
+    stelleProbe(false);
     an = lampen.map(() => true); A.schalte?.(an); opts.onLampen([...an]);
     wende(); passeAn(); opts.onWerte({ ...w });
   };
@@ -165,7 +174,7 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
   const schalte = (nr: number) => { if (schaltbar) stelleLampen(an.map((a, i) => (i === nr ? !a : a))); };
   /** Gelöst wird immer mit allen Lampen: Wer die Figur bewegt, schaltet sie wieder an */
   const alleAn = () => { if (!fertig && an.includes(false)) stelleLampen(an.map(() => true)); };
-  const melde = () => { alleAn(); if (!angefasst) { angefasst = true; opts.onGriffe(null); } wende(); opts.onWerte({ ...w }); };
+  const melde = () => { stelleProbe(false); alleAn(); if (!angefasst) { angefasst = true; opts.onGriffe(null); } wende(); opts.onWerte({ ...w }); };
   const setze = (key: string, wert: number) => {
     if (fertig) return;
     const g = griffe.find((x) => x.achsen.some((a) => a.key === key)), a = g?.achsen.find((x) => x.key === key);
@@ -257,7 +266,8 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
     zuletzt = jetzt;
     if (!ruhig) t += dt;
     const e = etappen[stufe];
-    if (e && !fertig && !an.includes(false)) {
+    if (probe) { if (probeSeit < 0.5) { probeSeit += dt; beleuchte(); } }
+    else if (e && !fertig && !vorhersage && !an.includes(false)) {
       // kurz warten, damit ein Darüberwischen nicht zählt
       passtSeit = passt(e, w) ? passtSeit + dt : 0;
       if (passtSeit > (zug ? 0.7 : 0.25)) {
@@ -274,7 +284,7 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
     }
     strahlMat.opacity = A.strahlenImmer ? 0.5 : 0.5 * grenze((fertigSeit - 0.8) / 0.6, 0, 1);
     farbmat.forEach((m) => { m.opacity = 1.8 * strahlMat.opacity; });
-    if (A.leben({ passung: etappen[stufe]?.passung(w) ?? {}, auf: erwacht(), t, stufe, w })) renderer.shadowMap.needsUpdate = true;
+    if (A.leben({ passung: etappen[stufe]?.passung(w) ?? {}, auf: licht(), t, stufe, w })) renderer.shadowMap.needsUpdate = true;
     renderer.setViewport(0, 0, breite, hoehe);
     renderer.clear();
     renderer.render(scene, camera);
@@ -295,9 +305,9 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
   beobachter.observe(host);
   bild = requestAnimationFrame(male);
   return {
-    ladeLevel(level) { angefasst = false; schaltbar = !!level.schalter; lade(baueLevel(level), level.griffe, level.etappen, startWerte(level), `Bühne. ${level.etappen[0]!.auftrag}`); },
+    ladeLevel(level) { angefasst = false; schaltbar = !!level.schalter; vorhersage = !!level.probe; lade(baueLevel(level), level.griffe, level.etappen, startWerte(level), `Bühne. ${level.etappen[0]!.auftrag}`); },
     ladeLabor(wahl) {
-      schaltbar = false;
+      schaltbar = vorhersage = false;
       const g = laborGriffe(wahl.lampen), start = startWerte({ griffe: g });
       const alt = etappen.length ? {} : Object.fromEntries(Object.entries(w).filter(([k]) => k === "dreh" || achsen({ griffe: g }).some((a) => a.key === k)));
       if (etappen.length) angefasst = false;
@@ -305,6 +315,7 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
     },
     setze,
     schalte,
+    pruefe,
     dispose() {
       cancelAnimationFrame(bild);
       beobachter.disconnect();
