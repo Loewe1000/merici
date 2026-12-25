@@ -62,7 +62,10 @@ test("Katalog: ids stehen fest, jedes Level hat Text und Tipp, das Kapitel im Bu
     ["term-kapitel-4", ["term-11", "term-12", "term-13"]],
   ]);
   // Lernspiele: je Kürzel die Zahl der Level in den drei Kapiteln, das Zufallslevel steht immer am Ende
-  const lernspiele = { insel: [3, 3, 4], faehre: [3, 3, 3], aufzug: [3, 3, 4], schachtel: [3, 3, 4], netze: [4, 3, 3], schaefer: [3, 3, 3], flut: [3, 3, 4], monster: [4, 3, 3], blasen: [3, 3, 4] };
+  const lernspiele = {
+    insel: [3, 3, 4], faehre: [3, 3, 3], aufzug: [3, 3, 4], schachtel: [3, 3, 4], netze: [4, 3, 3], schaefer: [3, 3, 3], flut: [3, 3, 4], monster: [4, 3, 3], blasen: [3, 3, 4],
+    floh: [3, 4, 3], krug: [3, 3, 4], fleder: [3, 3, 4], regen: [3, 3, 4], riese: [3, 3, 4], falz: [3, 3, 4], voll: [3, 3, 4], schleuse: [3, 3, 4],
+  };
   for (const [kuerzel, zahlen] of Object.entries(lernspiele)) {
     const spiel = KURSE.find((k) => k.kapitel[0]!.id === `${kuerzel}-kapitel-1`)!;
     const nummern = zahlen.map((n, i) => Array.from({ length: n }, (_, j) => zahlen.slice(0, i).reduce((x, y) => x + y, 0) + j + 1));

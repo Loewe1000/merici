@@ -1,0 +1,135 @@
+/* Gartenregen: Sommerrasen, Kalkstein, Messing. α, β, γ haben in Garten und Formel dieselbe Farbe. */
+:host {
+  --papier: #fdfaf0; --kante: #d5cdb2; --text: #2c3326; --leise: #5b6350; --druck: #ece6cf; --haupt: #1f6f9c; --haupt-tief: #17587d;
+  --s0: #b83315; --s1: #6a35a8; --s2: #0b5f86; --rot: #b3261e; --seite: 22rem;
+}
+#blatt { background: #6aa341; }
+.s0 { --f: var(--s0); } .s1 { --f: var(--s1); } .s2 { --f: var(--s2); }
+
+#zaehler .kurz { display: none; }
+
+/* im Garten */
+.mass, .name { position: absolute; transform: translate(-50%, -50%); font: 400 1.4rem/1 "Mathe", "Latin Modern Math", serif; color: var(--f);
+  background: #fdfaf0ee; border-radius: 0.4rem; padding: 0.1em 0.28em 0.14em; }
+.mass.alt { opacity: 0.72; }
+.name { border-radius: 50%; width: 1.55em; height: 1.55em; padding: 0 0 0.12em; display: grid; place-items: center; }
+.name.an { background: var(--f); color: #fff; }
+
+/* Zählt mit, was heute nass wurde. Die Blumen bis zum Ziel sind voll gezeichnet */
+.heute { display: none; }
+.heute span { color: var(--leise); font-size: 1.05rem; }
+.heute p { display: flex; flex-wrap: wrap; gap: 0.25rem 0.2rem; margin-top: 0.35rem; }
+.heute i { width: 2.05rem; height: 2.05rem; }
+.heute svg { width: 100%; height: 100%; fill: #dcd6c0; }
+.heute .kern { fill: #fdfaf0; }
+.heute .extra svg { opacity: 0.5; }
+.heute .katze svg { fill: #cfc9b6; }
+.heute b { display: flex; gap: 0.2rem; margin-left: auto; }
+.heute .katze .kern { fill: none; stroke: #fdfaf0; stroke-width: 1.5; stroke-linecap: round; }
+.heute .an svg { opacity: 1; fill: #e2608f; }
+.heute .an .kern { fill: #ffc83a; }
+.heute .katze.an svg { fill: var(--rot); }
+.heute .katze.an .kern { fill: none; stroke: #fff; }
+
+/* Einstellen */
+#feld { flex-direction: column; align-items: stretch; gap: 1rem; width: 100%; max-width: 46rem; margin: 0 auto; }
+.stell { display: grid; gap: 0.9rem; }
+.formel { display: flex; align-items: flex-end; justify-content: center; font-size: 1.75rem; line-height: 1.1; min-height: var(--t);
+  white-space: nowrap; }
+.formel > .op { padding-bottom: 0.32rem; margin: 0 0.16em; }
+.teil { display: grid; justify-items: center; min-width: 4.4rem; min-height: var(--t); padding: 0.25rem 0.45rem 0.32rem;
+  border-radius: var(--rund); border: 1.5px solid transparent; font: inherit; color: var(--text); }
+.teil:disabled { opacity: 1; grid-auto-flow: column; align-items: center; justify-content: center; }
+.teil:disabled .wer { font-size: inherit; }
+.teil:disabled .wer::after { content: "="; color: var(--text); margin: 0 0.25em; }
+.teil:not(:disabled) { border-color: var(--kante); background: color-mix(in srgb, var(--papier) 40%, #fff); }
+.teil.an { border-color: var(--f); box-shadow: inset 0 0 0 1px var(--f); }
+.wer { color: var(--f); font-size: 1.25rem; line-height: 1; }
+.summe { display: grid; justify-items: start; padding: 0.25rem 0 0.35rem; }
+.summe .grenze { font: 500 0.88rem/1.2 Jost, system-ui, sans-serif; color: var(--leise); }
+.zuviel .wert, .zuviel .grenze { color: var(--rot); }
+.n3 { font-size: 1.5rem; }
+.n3 .teil { min-width: 3.9rem; padding-inline: 0.1rem; }
+.n3 > .op { margin: 0 0.1em; }
+.radius .formel { min-height: 2.2rem; align-items: center; }
+.zeile { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.4rem; }
+.rund { flex: none; width: var(--t); padding: 0; }
+.rund svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.rad {
+  flex: 1; min-width: 0; position: relative; height: max(52px, 3.3rem); overflow: hidden; border-radius: var(--rund);
+  border: 1.5px solid var(--kante);
+  background: linear-gradient(90deg, #e3dcc3, #fffdf6 28% 72%, #e3dcc3); cursor: grab; touch-action: none; font-size: 1.1rem;
+}
+.rad:focus-visible { outline: 3px solid #1d5fb4; outline-offset: 2px; }
+.rad canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+[data-aktiv="0"] .rad { color: var(--s0); } [data-aktiv="1"] .rad { color: var(--s1); } [data-aktiv="2"] .rad { color: var(--s2); }
+.tun { display: flex; gap: 0.6rem; }
+.tun .haupt { flex: 1; min-width: 0; }
+.tun .taste { height: max(52px, 3.4rem); }
+.tun svg { width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.haupt.zu { background: #83908f; }
+.still .stell { opacity: 0.45; pointer-events: none; }
+.rechnung { display: flex; flex-wrap: wrap; gap: 0.1rem 0; font-size: 1.6rem; line-height: 1.3; }
+.rechnung [class*="s"] { color: var(--f, inherit); }
+#ende { align-content: center; }
+#ende .worte { display: grid; gap: 0.5rem; align-content: start; }
+
+@media (orientation: landscape) and (min-height: 501px) {
+  .satz { display: block; text-wrap: pretty; }
+  #satz { text-align: left; font-size: 1.25rem; min-height: 5.4em; }
+  #feld { justify-content: flex-start; }
+  .heute { display: block; }
+  .stell { margin-top: auto; }
+  #karte { box-shadow: none; border-color: var(--haupt); }
+  .tun { flex-direction: column; }
+  .tun .haupt { flex: none; }
+  #ende .knoepfe { flex-direction: column-reverse; align-items: stretch; }
+  #ende .knoepfe button { height: max(52px, 3.4rem); }
+}
+/* Hier liegt die Karte auf dem Bedienfeld */
+@media (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
+  #blatt:not(.weicht):has(#karte:not([hidden])) #feld { visibility: hidden; }
+  #blatt:not(.weicht) #karte { box-shadow: none; }
+  /* Am Abend gibt es nichts einzustellen: Der Bericht bekommt den Platz */
+  #feld.abend { flex: none; }
+  #feld.abend .stell { display: none; }
+  #pult:has(.abend) #satz { flex: 1; align-content: center; }
+}
+@media (orientation: portrait) {
+  #satz { min-height: 2.7em; display: grid; align-items: center; }
+  .stell:has(.radius .rad) { grid-template-columns: 1fr 1fr; gap: 1.4rem; align-items: end; }
+  #ende { max-width: 46rem; width: 100%; margin: 0 auto; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #zaehler .lang { display: none; }
+  #zaehler .kurz { display: inline; }
+  #feld { gap: 0.5rem; }
+  .stell, .stell:has(.radius .rad) { grid-template-columns: 1fr; gap: 0.35rem; }
+  .radius:has(.rad) { display: grid; grid-template-columns: 6.2rem 1fr; align-items: center; }
+  .radius .zeile { margin: 0; }
+  .formel { font-size: 1.45rem; }
+  .teil { min-width: 3.9rem; }
+  .rad { height: 46px; }
+  .mass { font-size: 1.05rem; }
+  .name { font-size: 1.05rem; }
+  .tun .haupt { padding: 0 0.5rem; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #zaehler .lang { display: none; }
+  #zaehler .kurz { display: inline; }
+  #satz { min-height: 2.5em; display: grid; align-items: center; }
+  #feld { gap: 0.3rem; justify-content: flex-end; }
+  .stell { gap: 0.15rem; }
+  .formel { font-size: 1.3rem; min-height: 44px; }
+  .teil { min-width: 3.5rem; padding: 0.1rem 0.3rem 0.15rem; }
+  .wer { font-size: 1rem; }
+  .summe .grenze { font-size: 0.8rem; }
+  .radius:has(.rad) { display: grid; grid-template-columns: 5.4rem 1fr; align-items: center; }
+  .zeile { margin-top: 0.15rem; gap: 0.3rem; }
+  .rad { height: 44px; }
+  .rad { font-size: 1rem; }
+  .tun .taste, .tun .haupt { height: 46px; }
+  .tun .taste { padding: 0 0.6rem; font-size: 1rem; }
+  .mass, .name { font-size: 1.05rem; }
+  .rechnung { font-size: 1.25rem; }
+}

@@ -3,6 +3,7 @@
 import type { CourseCatalog, CourseChapter, CourseLevel } from "@schule/kurse/server/course-catalog.ts";
 import { KURSE, levelText } from "../src/kurse/kurse.ts";
 import { klasse5 } from "../src/content/catalog.ts";
+import { klasse6 } from "../src/content/catalog6.ts";
 import { klasse7 } from "../src/content/catalog7.ts";
 import { klasse8 } from "../src/content/catalog8.ts";
 import { klasse9 } from "../src/content/catalog9.ts";
@@ -19,7 +20,7 @@ const levels: Level[] = KURSE.flatMap((kurs) => kurs.kapitel.flatMap((k) => k.le
 })));
 for (const liste of [chapters, levels]) if (new Set(liste.map((e) => e.id)).size !== liste.length) throw new Error("Kapitel- und Level-ids müssen über alle Kurse eindeutig sein");
 
-const themen = [klasse5, klasse7, klasse8, klasse9, klasse10, klasse11].flatMap((buch) => buch.chapters);
+const themen = [klasse5, klasse6, klasse7, klasse8, klasse9, klasse10, klasse11].flatMap((buch) => buch.chapters);
 const kursVon = (id: string) => KURSE.find((kurs) => kurs.id === id);
 const freiwillig = new Set(KURSE.flatMap((kurs) => kurs.kapitel.flatMap((k) => k.level.filter((l) => l.zusatz).map((l) => l.id))));
 

@@ -18,6 +18,14 @@ const LADE: Readonly<Record<string, () => Promise<Modul>>> = {
   containerflut: () => import("../containerflut/spiel/index.js"),
   monsterkueche: () => import("../monsterkueche/spiel/index.js"),
   blasenhoehle: () => import("../blasenhoehle/spiel/index.js"),
+  flohsprung: () => import("../flohsprung/spiel/index.js"),
+  randvoll: () => import("../randvoll/spiel/index.js"),
+  fledermausnacht: () => import("../fledermausnacht/spiel/index.js"),
+  gartenregen: () => import("../gartenregen/spiel/index.js"),
+  "riese-zwerg": () => import("../riese-zwerg/spiel/index.js"),
+  "klecks-und-falz": () => import("../klecks-und-falz/spiel/index.js"),
+  "voller-kreis": () => import("../voller-kreis/spiel/index.js"),
+  schleusenmeister: () => import("../schleusenmeister/spiel/index.js"),
 };
 /** Sammelhefte und Rekorde bleiben auf dem Gerät */
 const speicher = (spiel: string): NonNullable<Optionen["speicher"]> => {

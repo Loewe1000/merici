@@ -1,0 +1,139 @@
+/* Fledermausnacht: nachtblaue Bedienung, Bernstein für Kraft und geflogene Wege, Beerenrot für neue Kraft. */
+:host {
+  color-scheme: dark;
+  --papier: #1d2757; --kante: #46538f; --text: #fbf3e1; --leise: #c3c9ee; --druck: #323f7c; --haupt: #f4b740; --haupt-tief: #dd9c22;
+  --tinte: #1b2147; --schild: #fbf6ea; --kraft: #ffc75c; --beere: #c3213b;
+}
+#blatt { background: #142048; }
+.haupt { color: var(--tinte); }
+.taste { background: #2a3670; }
+#skip { color: var(--leise); }
+#ring { border-color: #ffe9ad; }
+.falter { width: 1.35rem; height: 1.35rem; fill: var(--kraft); flex: none; }
+
+/* auf der Landkarte */
+.schild {
+  position: absolute; left: 0; top: 0; background: var(--schild);
+  color: var(--tinte); font-size: 1.32rem; line-height: 1; white-space: nowrap;
+  padding: 0.2em 0.36em 0.24em; border-radius: 0.4em; opacity: 0.94;
+}
+.schild.nah { pointer-events: auto; cursor: pointer; opacity: 1; box-shadow: 0 0 0 2.5px var(--kraft); }
+.schild.geflogen { background: var(--kraft); }
+.schild.beere { background: var(--beere); color: #fff; opacity: 1; }
+.schild.beere.weg { visibility: hidden; }
+.anzahl {
+  position: absolute; left: 0; top: 0; min-width: 1.35em; padding: 0.12em 0.2em 0.16em; border-radius: 1em; text-align: center;
+  background: #142048; color: #ffe2a0; font: 700 1.02rem/1 Jost, system-ui, sans-serif;
+}
+.anzahl:empty { display: none; }
+.ort { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: auto; cursor: pointer; }
+button:focus-visible { outline-color: #ffe9ad; }
+.schnarch { position: absolute; left: 0; top: 0; font: 700 1.5rem/1 Jost, system-ui, sans-serif; color: #fbf3e1; }
+
+/* Kraft */
+#feld { width: 100%; }
+#kraft { flex: 1; max-width: 60rem; min-width: 0; }
+.kopfzeile { display: flex; justify-content: center; align-items: baseline; gap: 0.6rem; color: var(--leise); font-size: 1.1rem; }
+.kopfzeile b { color: var(--text); font-size: 1.5rem; line-height: 1.2; }
+.leiste-km { display: flex; height: 2.3rem; margin-top: 0.3rem; border-radius: 0.55rem; overflow: hidden; background: #111943; }
+.leiste-km > * { flex: 0 1 0; min-width: 0; overflow: hidden; }
+.leiste-km b { background: var(--kraft); }
+.leiste-km i {
+  font: 400 1.25rem/2.3rem "Mathe", serif; text-align: center; color: var(--leise); background: #2a3670; border-left: 2px solid #111943;
+  white-space: nowrap;
+}
+/* Rechnung aus einzelnen Stücken: Umbruch nur dazwischen */
+.rechnung > span, #notiz > span { white-space: nowrap; display: inline-block; }
+.rechnung i, [data-anzeige="rechnung"] #notiz i { font-style: normal; margin-right: 0.24em; }
+.rechnung { font-size: 1.5rem; line-height: 1.3; }
+#ende .worte { text-wrap: pretty; }
+.rechnung .plus { color: #ff9aa8; }
+.rechnung small { font: 500 1.1rem/1 Jost, system-ui, sans-serif; color: var(--leise); margin-left: 0.35em; }
+#ende .worte p + p { margin-top: 0.1rem; }
+.gut { display: flex; align-items: center; gap: 0.4rem; color: var(--kraft); }
+.hakenbild {
+  flex: none; width: 1.4rem; height: 1.4rem;
+  fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Merkzettel */
+#kraft:has(#zettel) { display: flex; align-items: center; justify-content: center; gap: 1.4rem; }
+#zettel { flex: 1; min-width: 0; }
+#zettel .kopfzeile { justify-content: flex-start; }
+#papier { display: flex; margin-top: 0.3rem; min-height: 3.1rem; background: var(--schild); border-radius: 0.55rem; }
+#notiz {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.35rem; padding: 0 0.6rem;
+  color: var(--tinte); font-size: 1.55rem; line-height: 1; overflow-x: auto; scrollbar-width: none;
+}
+[data-anzeige="rechnung"] #papier { min-height: 4.6rem; }
+[data-anzeige="rechnung"] #notiz { display: block; align-self: center; line-height: 1.32; overflow: visible; }
+[data-anzeige="rechnung"] #notiz .plus { color: var(--beere); }
+#notiz em { font-style: normal; color: #9a9dba; }
+#pruefe { flex: none; width: max(44px, 3.1rem); min-height: 44px; display: grid; place-items: center; margin: 0.25rem; border-radius: 0.4rem;
+  background: var(--haupt); color: var(--tinte); }
+#pruefe:active { background: var(--haupt-tief); }
+#pruefe:disabled { visibility: hidden; }
+[data-anzeige="zettel"] #notiz span { flex: none; color: #6a6f92; }
+[data-anzeige="zettel"] #notiz span + span::before {
+  content: "→"; font-family: Jost, sans-serif; font-size: 0.75em; margin-right: 0.35rem; color: #9a9dba; }
+[data-anzeige="zettel"] #notiz span:last-child { color: var(--tinte); }
+[data-anzeige="zettel"] #notiz .offen { display: inline-flex; align-items: center; }
+#notiz .offen::after {
+  content: ""; display: inline-block; vertical-align: -0.2em; width: 2px; height: 1.1em; background: var(--tinte); margin-left: 0.1em;
+  animation: strich 1.1s steps(1) infinite; }
+@keyframes strich { 50% { opacity: 0; } }
+#tasten { flex: none; display: grid; grid-template-columns: repeat(6, 3.4rem); gap: 0.35rem; }
+#tasten .taste { padding: 0; min-width: 0; font-size: 1.3rem; font-weight: 500; }
+#tasten svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* so hoch wie das Ergebnis, dann springt die Landkarte nicht */
+@media (min-height: 501px) and (min-width: 561px) { #pult { min-height: 9.2rem; } }
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  .schild { font-size: 0.92rem; padding: 0.14em 0.26em 0.18em; }
+  .lang { display: none; }
+  .falter { width: 1.1rem; height: 1.1rem; }
+  #blatt:not(.gemischt) .schild { font-size: 1.12rem; }
+  #blatt:not(.gemischt) .schild .km { display: none; }
+  .rechnung { font-size: 1.25rem; }
+  .rechnung small { font-size: 1rem; }
+  #ende h2 { font-size: 1.2rem; }
+  #ende .worte { font-size: 1rem; line-height: 1.3; }
+}
+@media (orientation: portrait) {
+  #kraft:has(#zettel) { flex-direction: column; align-items: stretch; gap: 0.5rem; }
+  #tasten { grid-template-columns: repeat(6, 1fr); }
+  #satz { min-height: 2.7em; }
+  #zettel { display: flex; align-items: center; gap: 0.7rem; }
+  #papier { flex: 1; margin: 0; min-width: 0; }
+}
+@media (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
+  /* Karte im Bedienfeld statt darüber */
+  #blatt:not([data-anzeige="rest"]):has(#karte:not([hidden])) #pult > * { visibility: hidden; }
+  #blatt:not([data-anzeige="rest"]) #karte { border-color: transparent; background: none; box-shadow: none; }
+}
+@media (orientation: portrait) {
+  /* Erklärung unten im Bedienfeld: Die Kraft bleibt darüber zu sehen, die Landkarte frei */
+  #blatt[data-anzeige="rest"]:has(#karte:not([hidden])) #satz { display: none; }
+  #blatt[data-anzeige="rest"]:has(#karte:not([hidden])) #pult { padding-bottom: 9.8rem; min-height: 0; }
+  #blatt:has(#karte:not([hidden])) #karte { box-shadow: none; border-top-left-radius: 0; border-top-right-radius: 0; }
+}
+@media (orientation: portrait) and (min-width: 561px) {
+  #pult { min-height: 12.6rem; }
+  #blatt[data-anzeige="rest"]:has(#karte:not([hidden])) #pult { padding-bottom: 8.4rem; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #pult { min-height: 15.8rem; }
+  #notiz { font-size: 1.35rem; }
+  [data-anzeige="rechnung"] #zettel { display: block; }
+  [data-anzeige="rechnung"] #zettel .kopfzeile { font-size: 1rem; line-height: 1.2; }
+  [data-anzeige="rechnung"] #papier { margin-top: 0.15rem; }
+  #papier { min-height: 2.75rem; }
+  [data-anzeige="rechnung"] #papier { min-height: 3.6rem; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #kraft { flex: none; width: 100%; }
+  #kraft:has(#zettel) { flex-direction: column; align-items: stretch; gap: 0.5rem; }
+  #tasten { grid-template-columns: repeat(4, 1fr); }
+  #tasten [data-z="weg"] { order: 1; }
+  #notiz { font-size: 1.3rem; }
+  #papier { min-height: 2.75rem; }
+}

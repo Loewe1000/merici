@@ -1,0 +1,47 @@
+:host {
+  --papier: #fff7e8;
+  --kante: #dcc49d;
+  --text: #33261d;
+  --leise: #66523f;
+  --druck: #f3e2c2;
+  --haupt: #96294a;
+  --haupt-tief: #7a1f3b;
+}
+#blatt { background: #7d6f8c; }
+#pult { min-height: 5.6rem; justify-content: center; }
+#satz { font-size: 1.3rem; line-height: 1.5; }
+#satz.meldung { font-weight: 500; }
+#satz .mathe { font-size: 1.2em; }
+.paar { display: inline-flex; align-items: center; gap: 0.25rem; }
+.paar + .paar { margin-left: 0.5rem; }
+#zaehler svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#zaehler.knapp .paar:last-child { color: #a8264a; }
+#auswahl button { white-space: nowrap; }
+#ende .worte .mathe, #karte .mathe { font-size: 1.12em; }
+@media (max-width: 560px), (orientation: landscape) and (max-height: 500px) { .dann { display: block; } }
+/* Solange gegossen wird, tritt die Einführung zurück: Rechnung und Krug sind zu sehen */
+.giesst #karte, .giesst #ring { visibility: hidden; }
+/* Hier liegt die Erklärkarte auf dem Bedienfeld */
+@media (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
+  #blatt:not(.giesst):has(#karte:not([hidden])) #satz { visibility: hidden; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #pult { min-height: 6.2rem; }
+  #satz { font-size: 1.1rem; line-height: 1.45; }
+  /* Der Stand rückt auf das Vordach, damit der Name des Levels ganz zu lesen ist */
+  #zaehler:not(:empty) { position: absolute; top: calc(100% + 0.3rem); right: 0; padding: 0.15rem 0.6rem; font-size: 1rem;
+    background: var(--papier); border: 1.5px solid var(--kante); border-radius: var(--rund); }
+  #zaehler svg { width: 1.2rem; height: 1.2rem; }
+  .paar { gap: 0.2rem; }
+  #auswahl { top: calc(100% + 0.3rem); width: max-content; } /* sonst nur so breit wie „?“ und Ton */
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :host { --seite: 13rem; }
+  #pult { min-height: 0; }
+  #satz { font-size: 1.05rem; line-height: 1.45; }
+  #karte { padding: 0.8rem 0.9rem 0.6rem; }
+  #karte .schritte { display: none; }
+  #karte footer { flex-wrap: wrap; gap: 0.2rem 0.6rem; } /* „Weiter“ passt nicht neben „Überspringen“ */
+  .paar { gap: 0.1rem; }
+  .paar + .paar { margin-left: 0.2rem; }
+}

@@ -1,0 +1,116 @@
+/* Flohsprung: Abendgarten. Rot und Blau gehören nur den beiden Flöhen, Moosgrün ist der nächste Schritt */
+:host {
+  --papier: #fff7e8; --kante: #dfc4a0; --text: #3a2733; --leise: #6e5560; --druck: #f3e2c8;
+  --haupt: #456b34; --haupt-tief: #355427; --rot: #b8301f; --blau: #1f5aa6; --netz: #4d335f;
+  --zahl: 1.55rem;
+}
+#blatt { background: #e9b7a2; }
+
+#zaehler { gap: 1.1rem; }
+.stand { display: inline-flex; align-items: center; gap: 0.28rem; font-variant-numeric: tabular-nums; }
+.stand svg { width: 1.5rem; height: 1.5rem; margin-right: 0.15rem; fill: var(--leise); }
+.stand svg .f { fill: #a9959b; }
+.stand svg .s { fill: none; stroke: var(--leise); stroke-width: 2.4; stroke-linecap: round; }
+.stand small { font-size: 0.86em; font-weight: 500; color: var(--leise); }
+.stand small::before { content: "von"; }
+.zuviel { color: var(--rot); }
+
+#satz { min-height: 2.9em; line-height: 1.45; display: grid; place-items: center; text-align: center; text-wrap: balance; }
+#satz .br, #karte .br { font-size: 0.8em; }
+#satz .br { margin-block: -0.35em; }
+#karte p { text-wrap: pretty; line-height: 1.5; }
+.rot { color: var(--rot); }
+.blau { color: var(--blau); }
+
+/* Sprungweiten: der Bruch selbst ist das Bedienelement */
+#feld { gap: 2.4rem; }
+.weite { display: flex; align-items: center; gap: 0.8rem; color: var(--farbe); }
+.weite.rot { --farbe: var(--rot); }
+.weite.blau { --farbe: var(--blau); }
+.wer { font-weight: 700; font-size: 1.2rem; min-width: 2.4em; text-align: right; }
+.eins .wer { display: none; }
+.bruch { display: grid; }
+.zeile { display: grid; grid-template-columns: var(--dreh) 3.2rem var(--dreh); align-items: center; }
+.zeile.z { padding-bottom: 0.18rem; position: relative; }
+.zeile.z::after { content: ""; position: absolute; left: 50%; bottom: -1.5px; width: 3.4rem; height: 3px; margin-left: -1.7rem;
+  background: currentColor; border-radius: 2px; }
+.zeile.n { padding-top: 0.22rem; }
+.zeile output { font: 400 2.35rem/1 "Mathe", "Latin Modern Math", "Times New Roman", serif; text-align: center; cursor: ew-resize;
+  touch-action: none; padding: 0.15rem 0; }
+:host { --dreh: max(46px, 3rem); }
+.dreh { width: var(--dreh); height: max(44px, 2.8rem); display: grid; place-items: center; border-radius: var(--rund);
+  border: 1.5px solid var(--kante); background: color-mix(in srgb, var(--papier) 40%, #fff); color: var(--text); }
+.dreh:active { background: var(--druck); }
+.dreh svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+#los { min-width: 8rem; margin-left: 0.6rem; }
+.laeuft .dreh { opacity: 0.35; pointer-events: none; }
+
+/* Schilder an der Leine */
+#faeden { position: absolute; inset: 0; width: 100%; height: 100%; }
+#faeden path { fill: none; stroke-linejoin: round; }
+.faden { stroke: #6b3b2a; stroke-width: 1.6; }
+.faden.spinne { stroke: var(--netz); }
+.stiel { stroke-width: 1.5; stroke-dasharray: 2 3; }
+.stiel.rot { stroke: var(--rot); }
+.stiel.blau { stroke: var(--blau); }
+.zahl, .lande, .marke { position: absolute; left: 0; top: 0; white-space: nowrap; }
+.zahl { font: 400 var(--zahl)/1.15 "Mathe", "Latin Modern Math", serif; background: #fff9ec; color: var(--text); border: 1.5px solid #c9a981;
+  border-radius: 0.45rem; padding: 0.12rem 0.42rem; display: grid; grid-auto-flow: column; align-items: center;
+  min-height: calc(var(--zahl) * 1.95); box-shadow: 0 2px 5px #4a2a3030; transition: background 0.25s, color 0.25s, border-color 0.25s; }
+.fliegt .zahl { transition: transform 0.6s ease-in-out; }
+.zahl .br { font-size: 0.86em; }
+.zahl.spinne { background: var(--netz); border-color: #35213f; color: #fff4ff; }
+.zahl.rot { background: var(--rot); border-color: #8d2114; color: #fff; }
+.zahl.blau { background: var(--blau); border-color: #163f77; color: #fff; }
+.zahl.fehlt { border-color: var(--text); border-width: 2.5px; padding: calc(0.12rem - 1px) calc(0.42rem - 1px); }
+.zahl.getroffen { outline: 3px solid #f3c54b; }
+.periode { border-top: 0.06em solid; line-height: 0.9; padding-top: 0.02em; }
+.marke { font: 700 1.05rem/1.2 Jost, sans-serif; color: var(--text); background: #f6dcb4e0; border-radius: 0.5rem; padding: 0 0.42rem; }
+.lande { font: 400 calc(var(--zahl) * 0.94)/1 "Mathe", "Latin Modern Math", serif; padding: 0.08rem 0.1rem; border-radius: 0.3rem;
+  background: #fff8eedd; transition: opacity 0.3s; }
+.lande .br { font-size: 0.82em; margin: 0; }
+.lande.wichtig { outline: 2px solid; background: #fff; z-index: 1; }
+.blass .lande { opacity: 0.8; }
+.blass .stiel { opacity: 0.5; }
+
+#ende .worte p + p { margin-top: 0.15rem; }
+#ende .rot, #ende .blau { font-weight: 700; }
+
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  :host { --zahl: 1.3rem; --dreh: 44px; }
+  .zahl { padding: 0.06rem 0.26rem; border-radius: 0.36rem; }
+  .marke { font-size: 0.95rem; padding: 0 0.32rem; }
+  .stand small::before { content: "/"; }
+  .stand { gap: 0.1rem; }
+  .stand svg { width: 1.15rem; height: 1.15rem; margin-right: 0.08rem; }
+  .stand small { margin: 0 -0.02rem; }
+  #zaehler { font-size: 0.92rem; }
+  #zaehler:not(:empty) { padding: 0 0 0 0.5rem; }
+  h1 { font-size: 0.95rem; margin-right: 0.6rem; }
+  .zeile output { font-size: 2rem; }
+  .wer { min-width: 0; font-size: 1.05rem; }
+  .dreh { height: 44px; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #satz { min-height: 4.2em; font-size: 1rem; line-height: 1.4; }
+  #feld { flex-wrap: wrap; gap: 0.5rem 0.7rem; justify-content: space-between; }
+  .weite { flex-direction: column; gap: 0.1rem; flex: 1; }
+  .zeile { grid-template-columns: var(--dreh) 2.5rem var(--dreh); }
+  #los { width: 100%; margin: 0; }
+  #zaehler { gap: 0.3rem; font-size: 0.88rem; letter-spacing: -0.02em; }
+  #zaehler:not(:empty) { padding-left: 0.15rem; }
+  .stand svg { width: 1rem; height: 1rem; margin-right: 0.04rem; }
+  .stand { gap: 0.04rem; }
+  h1 { margin-right: clamp(0px, 10vw - 34px, 0.5rem); letter-spacing: -0.01em; }
+  .eins .weite { min-height: 0; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :host { --seite: 18.4rem; }
+  #satz { min-height: 6.4em; line-height: 1.55; }
+  #feld { flex-flow: row wrap; gap: 0.4rem 0.5rem; justify-content: center; align-content: center; }
+  .weite { flex-direction: column; gap: 0; }
+  .zeile { grid-template-columns: var(--dreh) 2.1rem var(--dreh); }
+  #los { width: 100%; margin: 0; }
+  #zaehler { gap: 0.5rem; }
+}
+@media (max-width: 370px) { h1 { font-size: 0.86rem; } }

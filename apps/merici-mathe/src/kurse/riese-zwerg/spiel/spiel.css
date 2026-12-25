@@ -1,0 +1,361 @@
+/* Riese, Zwerg, Riese: Morgengarten. Violett gehört den Zauberbögen, Himbeerrot der Größe des Wichtels */
+:host {
+  --papier: #fffaf0;
+  --kante: #dccdb0;
+  --text: #33283a;
+  --leise: #6a5c62;
+  --druck: #f1e6d3;
+  --haupt: #6b479f;
+  --haupt-tief: #553681;
+  --bogen: #efe6fb;
+  --bogen-kante: #a88bd3;
+  --groesse: #a82b42;
+}
+#pult {
+  gap: 0.4rem;
+}
+#satz {
+  min-height: 1.4em;
+}
+#feld {
+  align-items: stretch;
+  gap: 1rem;
+}
+#flaeche {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+#flaeche > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.weg {
+  visibility: hidden;
+}
+#vorrat {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.7rem;
+}
+.bogen {
+  flex: 1;
+  max-width: 8.6rem;
+  min-width: 0;
+  height: 4.2rem;
+  font-size: 1.7rem;
+  background: var(--bogen);
+  border: 1.5px solid var(--bogen-kante);
+  border-radius: 1.6rem 1.6rem 0.5rem 0.5rem;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+}
+.bz {
+  display: inline-flex;
+  align-items: center;
+}
+#vorrat .op,
+.wirkung .op,
+.geist .op {
+  font-size: 1.25em;
+  line-height: 0.8;
+  margin: 0 0.18em 0 0;
+}
+.bogen:active {
+  background: #dfd0f5;
+}
+.bogen:disabled {
+  opacity: 1;
+}
+.bogen.fort {
+  background: none;
+  border-style: dashed;
+  color: #a498ab;
+}
+#los {
+  align-self: center;
+  min-width: 11.4rem;
+  flex: none;
+}
+#kette {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: center;
+}
+.glied {
+  text-align: center;
+  font-size: 1.35rem;
+  line-height: 1.5;
+  padding: 0 0.4rem;
+}
+.glied + .glied {
+  border-left: 1.5px solid var(--kante);
+}
+.glied b,
+.rechnung b {
+  font-weight: 400;
+  color: var(--groesse);
+}
+.zeile + .zeile b {
+  color: #40539e;
+}
+.glied.halt {
+  border-left-color: transparent;
+  margin: 0 0.2rem;
+  background: #f8e3df;
+  border-radius: 0.6rem;
+}
+.zeile {
+  display: block;
+  white-space: nowrap;
+}
+
+#schleier {
+  position: absolute;
+  inset: 0;
+  background: #fbe3cf;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s;
+}
+#schleier.an {
+  opacity: 1;
+}
+.schild {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.schild.grenze,
+.schild.groesse {
+  z-index: 1; /* Grenzen und Größen liegen immer obenauf */
+}
+.schild.grenze {
+  padding: 0.18rem 0.6rem;
+  font-size: 1.3rem;
+  font-weight: 500;
+  background: var(--papier);
+  border: 1.5px solid #bda981;
+  border-radius: 0.5rem;
+}
+.schild.groesse {
+  padding: 0.1rem 0.55rem;
+  font-size: 1.35rem;
+  background: var(--groesse);
+  color: #fff;
+  border-radius: 1rem;
+}
+.schild.groesse.zweiter {
+  background: #40539e;
+}
+.schild.wirkung {
+  font-size: 1.7rem;
+  color: #3d2468;
+}
+.schild.wirkung.gross {
+  font-size: 2.1rem;
+}
+.schild.rechnung {
+  padding: 0.12rem 0.6rem;
+  font-size: 1.2rem;
+  line-height: 1.35;
+  background: #fffaf0e8;
+  border-radius: 0.5rem;
+  text-align: center;
+}
+.schild.rechnung.halt {
+  background: #f8dfdaf0;
+}
+.geist {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  pointer-events: none;
+  font-size: 1.8rem;
+  padding: 0.6rem 1rem;
+  background: var(--bogen);
+  border: 1.5px solid var(--bogen-kante);
+  border-radius: 1.6rem 1.6rem 0.5rem 0.5rem;
+}
+#ende p + p {
+  margin-top: 0.2rem;
+}
+
+#zaehler {
+  gap: 0;
+}
+#zaehler .lang {
+  margin: 0 0.3em;
+}
+#zaehler .kurz {
+  display: none;
+}
+
+@media (orientation: portrait) {
+  #vorrat {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  #vorrat[data-n="4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .bogen {
+    max-width: none;
+    height: max(50px, 3.4rem);
+    border-radius: 1.2rem 1.2rem 0.4rem 0.4rem;
+  }
+  #kette {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr 1fr;
+    row-gap: 0.3rem;
+  }
+  .glied:nth-child(odd) {
+    border-left: 0;
+  }
+  #satz {
+    min-height: 2.7em;
+    display: grid;
+    place-content: center;
+  }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #feld {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  #satz {
+    min-height: 4.05em;
+  }
+  h1 {
+    font-size: 1rem;
+  }
+  #los {
+    align-self: stretch;
+  }
+  .bogen {
+    font-size: 1.45rem;
+    height: 50px;
+  }
+  .glied {
+    font-size: 1.08rem;
+    padding: 0 0.1rem;
+  }
+  .schild.grenze {
+    font-size: 1.02rem;
+    padding: 0.1rem 0.4rem;
+  }
+  .schild.groesse {
+    font-size: 1.05rem;
+    padding: 0.05rem 0.4rem;
+  }
+  .schild.wirkung {
+    font-size: 1.1rem;
+    padding: 0.1rem 0.3rem;
+    background: #efe6fbd9;
+    border-radius: 0.4rem;
+  }
+  .schild.wirkung.gross {
+    font-size: 1.5rem;
+  }
+  .schild.rechnung {
+    font-size: 0.98rem;
+    padding: 0.05rem 0.35rem;
+  }
+  .schild.rechnung.zwei .zeile > .mathe:first-child {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #satz {
+    min-height: 3.8em;
+    display: grid;
+    place-content: center;
+  }
+  #flaeche {
+    width: 100%;
+  }
+  #vorrat {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+    align-content: end;
+  }
+  #vorrat[data-n="4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bogen {
+    max-width: none;
+    font-size: 1.35rem;
+    height: 48px;
+    border-radius: 1.1rem 1.1rem 0.4rem 0.4rem;
+  }
+  #los {
+    align-self: stretch;
+  }
+  #kette {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr;
+    align-content: end;
+    padding-bottom: 0.3rem;
+  }
+  .glied {
+    font-size: 1.1rem;
+    line-height: 1.4;
+  }
+  .glied + .glied {
+    border-left: 0;
+  }
+  .schild.rechnung .zeile > .mathe:first-child {
+    display: none;
+  }
+  .schild.rechnung.zwei .zeile {
+    display: inline;
+    margin: 0 0.15rem;
+  }
+  .schild.rechnung.zwei .op {
+    display: none;
+  }
+  .zeile + .zeile {
+    margin-top: -0.15rem;
+  }
+  #kette[data-zwei] .glied {
+    font-size: 0.98rem;
+    line-height: 1.3;
+  }
+  .schild.grenze {
+    font-size: 1rem;
+    padding: 0.08rem 0.4rem;
+  }
+  .schild.groesse {
+    font-size: 1rem;
+    padding: 0.05rem 0.4rem;
+  }
+  .schild.wirkung {
+    font-size: 1.1rem;
+    padding: 0.1rem 0.3rem;
+    background: #efe6fbd9;
+    border-radius: 0.4rem;
+  }
+  .schild.wirkung.gross {
+    font-size: 1.4rem;
+  }
+  .schild.rechnung {
+    font-size: 0.95rem;
+    padding: 0.05rem 0.35rem;
+  }
+}
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  #zaehler .lang {
+    display: none;
+  }
+  #zaehler .kurz {
+    display: inline;
+  }
+}

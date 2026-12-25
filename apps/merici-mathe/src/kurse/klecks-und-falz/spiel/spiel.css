@@ -1,0 +1,94 @@
+/* Klecks und Falz: Papierton, Tintenblau und Lackrot. g und h wie in zeichnung.js */
+:host {
+  --papier: #fdf7e9;
+  --kante: #d8c4a0;
+  --text: #2c2738;
+  --leise: #5f5462;
+  --druck: #f0e2c6;
+  --haupt: #b93a26;
+  --haupt-tief: #95291a;
+}
+#blatt { background: #b98a5a; }
+#zaehler { gap: 0.3rem; }
+#zaehler .wort { font-weight: 500; margin-right: 0.15rem; }
+.punkt { width: 0.95rem; height: 0.95rem; border-radius: 50%; background: var(--haupt); border: 2px solid var(--haupt); }
+.punkt.weg { background: none; border-color: #b9a384; }
+
+#satz, #satz:empty { min-height: 1.35em; display: block; }
+#satz.meldung { font-weight: 500; }
+#feld { justify-content: space-between; }
+#werkzeug, #falze, #spitzes, #tasten { display: flex; align-items: center; gap: 0.5rem; }
+#werkzeug { gap: 1.1rem; }
+#falze .wort { color: var(--leise); min-width: 6.4rem; }
+.geraet { width: 3.3rem; height: 3.3rem; min-width: 44px; min-height: 44px; border-radius: var(--rund); border: 1.5px solid var(--kante); background: #fffdf6; display: grid; place-items: center; }
+.geraet svg { width: 2.1rem; height: 2.1rem; fill: none; stroke: var(--text); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.geraet .falz { stroke-width: 2.4; stroke-dasharray: 3.4 3.4; stroke: var(--haupt); }
+.geraet .voll { fill: var(--text); }
+.geraet.an { background: var(--text); border-color: var(--text); }
+.geraet.an svg { stroke: #fff; }
+.geraet.an .falz { stroke: #ffb3a3; }
+.geraet.an .voll { fill: #fff; }
+.taste svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#rueck { min-width: 7rem; }
+#auf { min-width: 7.8rem; }
+#los { min-width: 10rem; }
+.haupt:disabled { opacity: 1; background: #dccbb0; color: #85745c; }
+.fertig #satz, .fertig #satz:empty { display: none; }
+
+/* Erklärkarte im Bedienfeld an der Stelle der Zeile */
+.im-pult #satz { visibility: hidden; }
+.im-pult #karte { box-shadow: none; background: var(--druck); }
+
+@media (orientation: portrait) {
+  #satz, #satz:empty { min-height: 2.7em; display: grid; place-content: center; }
+  #feld { flex-direction: column; align-items: stretch; gap: 0.7rem; }
+  #werkzeug { justify-content: space-between; }
+  #tasten { justify-content: space-between; }
+  #los { flex: 1; max-width: 18rem; }
+  #ende { grid-template-columns: 1fr; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #satz, #satz:empty { min-height: 4.05em; font-size: 1rem; }
+  #zaehler .wort { display: none; }
+  .punkt { width: 0.8rem; height: 0.8rem; }
+  #zaehler { gap: 0.2rem; }
+  h1 { font-size: 1.1rem; }
+  #werkzeug { gap: 0.4rem; }
+  #falze, #spitzes { gap: 0.3rem; }
+  #falze .wort { min-width: 0; font-size: 0.9rem; line-height: 1.1; max-width: 3.4rem; }
+  .geraet { width: 46px; height: 46px; }
+  .geraet svg { width: 1.9rem; height: 1.9rem; }
+  #tasten { gap: 0.4rem; }
+  .taste { padding: 0 0.6rem; font-size: 1rem; }
+  #rueck { min-width: 5.6rem; }
+  #auf { min-width: 6.4rem; }
+  #los { min-width: 0; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  header { inset: 0.4rem 0.4rem auto auto !important; width: var(--seite); }
+  #kopf { flex: 1; }
+  h1 { font-size: 1rem; }
+  #zaehler .wort { display: none; }
+  /* Der Stand sitzt oben im Bedienfeld, sonst bleibt für den Namen kein Platz */
+  #rechtsoben { position: static; }
+  #zaehler:not(:empty) { position: absolute; top: calc(100% + 0.9rem); right: 0.7rem; padding: 0; }
+  #auswahl { right: 0; }
+  .punkt { width: 0.85rem; height: 0.85rem; }
+  .im-pult #zaehler { visibility: hidden; }
+  #pult { top: calc(0.8rem + 47px) !important; }
+  #satz, #satz:empty { min-height: 5.6em; padding-top: 1.3rem; display: grid; place-content: center; }
+  #feld { align-items: stretch; justify-content: flex-end; }
+  #werkzeug { justify-content: space-between; gap: 0.4rem; }
+  #falze, #spitzes { gap: 0.25rem; }
+  /* Restliche Falze und Drucke stehen in einer Zeile oben im Bedienfeld */
+  #falze .wort { position: absolute; top: 0.75rem; left: 0.9rem; min-width: 0; font-size: 0.9rem; line-height: 1.1; }
+  .im-pult #falze .wort { visibility: hidden; }
+  .geraet { width: 44px; height: 44px; }
+  .geraet svg { width: 1.8rem; height: 1.8rem; }
+  #tasten { flex-wrap: wrap; gap: 0.4rem; }
+  #tasten .taste { flex: 1; padding: 0 0.5rem; }
+  #ende h2 { padding-right: 5rem; font-size: 1.25rem; }
+  #los { flex: 1 0 100%; }
+  .im-pult #karte { padding: 0.5rem 0.7rem 0.1rem; }
+  #karte p { font-size: 0.95rem; line-height: 1.25; margin-bottom: 0.1rem; }
+}

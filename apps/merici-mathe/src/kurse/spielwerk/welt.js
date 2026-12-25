@@ -14,7 +14,7 @@ export const KURVE = {
 };
 
 /**
- * r: Rahmen. o: { himmel (Farbe), umgebung (0 bis 1, weiches Raumlicht), sonne: { farbe, staerke, ort }, licht: { oben, unten, staerke }, schatten (halbe Breite des Schattenfelds), oeffnung (Grad), nebel: { farbe, von, bis } }
+ * r: Rahmen. o: { himmel (Farbe), umgebung (0 bis 1, weiches Raumlicht), sonne: { farbe, staerke, ort }, licht: { oben, unten, staerke }, schatten (halbe Breite des Schattenfelds), oeffnung (Grad), nebel: { farbe, von, bis, relativ (von und bis als Vielfache des Kameraabstands) } }
  */
 export function baueWelt(r, o = {}) {
   const canvas = r.$("bild"),
@@ -70,11 +70,15 @@ export function baueWelt(r, o = {}) {
       return () => jeBild.delete(tu);
     },
     /** tu(k) mit k von 0 bis 1 über `dauer` Sekunden. Versprechen am Ende. */
-    lauf: (dauer, tu, kurve = sanft, nach = 0) =>
+    lauf: (dauer, tu, kurve = sanft, nach = 0, bleibt = false) =>
       new Promise((fertig) => {
         if (dauer + nach <= 0) return tu(1), fertig();
-        laeufe.add({ t: -nach, dauer, tu, kurve, fertig });
+        laeufe.add({ t: -nach, dauer, tu, kurve, fertig, bleibt });
       }),
+    /** Bricht alle laufenden Bewegungen ab (Levelwechsel). Ihre Versprechen enden nie, wartende Abläufe laufen also nicht weiter */
+    stopp() {
+      for (const l of [...laeufe]) if (!l.bleibt) laeufe.delete(l);
+    },
     warte: (s) => w.lauf(s, () => {}),
     /** Objekt hinbewegen: { ort: [x,y,z], dreh: [x,y,z], gross: Zahl oder [x,y,z], bogen: Höhe des Sprungs } */
     fahre(ding, ziel, dauer = 0.5, kurve = sanft, nach = 0) {
@@ -173,6 +177,8 @@ export function baueWelt(r, o = {}) {
             netz.instanceMatrix.needsUpdate = true;
           },
           KURVE.gerade,
+          0,
+          true,
         )
         .then(() => entsorge(netz));
     },
@@ -244,6 +250,7 @@ export function baueWelt(r, o = {}) {
       else nah = d;
     }
     const m = messe(fern) ?? { x0: 0, x1: B, y0: 0, y1: H };
+    if (o.nebel?.relativ) Object.assign(szene.fog, { near: fern * o.nebel.von, far: fern * o.nebel.bis });
     kamera.setViewOffset(B, H, (m.x0 + m.x1) / 2 - (F.x + F.b / 2), (m.y0 + m.y1) / 2 - (F.y + F.h / 2), B, H);
     kamera.updateMatrixWorld();
   }

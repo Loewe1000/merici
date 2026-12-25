@@ -45,7 +45,10 @@ export async function baueRahmen(element, optionen, css = "") {
     schritte = null,
     nr = 0,
     tippText = null,
-    erklaere = null;
+    erklaere = null,
+    fest = false, // Höhe des Bedienfelds gehalten
+    ort = null, // eigener Platz der Erklärkarte
+    danach = null; // wartet auf das Schließen einer einzelnen Karte
 
   const r = {
     wurzel,
@@ -75,7 +78,7 @@ export async function baueRahmen(element, optionen, css = "") {
     },
     /** Name des Levels, davor seine Nummer. Ein offener Tipp aus dem Level davor geht dabei zu */
     titel(name, nummer) {
-      if (!schritte && !$("karte").hidden) karteWeg();
+      if (!schritte && !$("karte").hidden) r.karteZu();
       $("name").textContent = (nummer ? nummer + ". " : "") + name;
     },
     /** kurzer Stand oben rechts, zum Beispiel „Fahrt 2“ */
@@ -88,13 +91,22 @@ export async function baueRahmen(element, optionen, css = "") {
       $("satz").classList.toggle("meldung", meldung);
       gemessen();
     },
-    /** Hinter dem Fragezeichen: Tipp (HTML) und Einführung (Funktion). Ohne beides verschwindet der Knopf */
-    hilfe({ tipp = null, erklaerung = null }) {
+    /** Hinter dem Fragezeichen: Tipp (HTML), Einführung (Funktion) und eigene Einträge mehr: [{ text, tu }]. Ohne alles verschwindet der Knopf */
+    hilfe({ tipp = null, erklaerung = null, mehr = [] }) {
       tippText = tipp;
       erklaere = erklaerung;
       $("tipp").hidden = !tipp;
       $("erklaerung").hidden = !erklaerung;
-      $("hilfe").hidden = !tipp && !erklaerung;
+      $("hilfe").hidden = !tipp && !erklaerung && !mehr.length;
+      for (const b of $("auswahl").querySelectorAll(".mehr")) b.remove();
+      for (const m of mehr) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "mehr";
+        b.textContent = m.text;
+        b.addEventListener("click", () => (klappe(false), m.tu()));
+        $("auswahl").append(b);
+      }
     },
     /**
      * Geführter Anfang. Schritt: { text (HTML), ziel: () => Element, Rechteck {x, y, b, h} oder null (bekommt einen Ring),
@@ -116,16 +128,30 @@ export async function baueRahmen(element, optionen, css = "") {
       });
     },
     fuehrt: () => !!schritte,
+    /** Einzelne Karte mit einem Knopf, zum Beispiel für eine Neuerung im Level. Das Versprechen endet beim Schließen */
+    karte(html, { knopf = "Weiter" } = {}) {
+      r.karteZu();
+      zeigeKarte(html, { knopf });
+      return new Promise((fertig) => (danach = fertig));
+    },
+    /** Offene Einführung, Tipp oder Karte von außen schließen (Levelwechsel) */
+    karteZu: () => (schritte ? schritte.ende(false) : karteWeg()),
+    /** Eigener Platz der Erklärkarte: tu(breite, höhe) → { x, y, b (Breite, wenn anders) } in Pixeln der Bühne oder null (dann sucht der Rahmen eine freie Ecke) */
+    karteOrt(tu) {
+      ort = tu;
+    },
     /**
      * Ergebnis statt des Bedienfelds: { titel, text (HTML), knoepfe: [{ text, tu, haupt }] }, null räumt es weg.
-     * Der Hauptknopf steht rechts und bekommt den Fokus.
+     * Der Hauptknopf steht rechts und bekommt den Fokus. fest: true hält das Bedienfeld so hoch wie eben, dann springt die Bühne nicht.
      */
     ende(e) {
+      if (e?.fest || fest) $("pult").style.minHeight = e?.fest ? $("pult").offsetHeight + "px" : "";
+      fest = !!e?.fest;
       $("blatt").classList.toggle("fertig", !!e);
       $("ende").hidden = !e;
       if (e) {
         $("ende").innerHTML = `<h2>${e.titel}</h2><div class="worte">${e.text ?? ""}</div><div class="knoepfe"></div>`;
-        let zuletzt = -1e9; // ein Doppeltipp auf „Weiter“ soll kein Level überspringen
+        let zuletzt = performance.now() - 150; // Doppeltipp: kein Level überspringen, nichts treffen, was gerade erst erschienen ist
         for (const k of e.knoepfe ?? []) {
           const b = document.createElement("button");
           b.type = "button";
@@ -187,6 +213,8 @@ export async function baueRahmen(element, optionen, css = "") {
   function karteWeg() {
     schritte = null;
     $("karte").hidden = $("ring").hidden = true;
+    danach?.();
+    danach = null;
   }
   /** Karte in die Ecke der freien Bühne, in der sie das Ziel nicht verdeckt */
   let platz = "";
@@ -198,6 +226,8 @@ export async function baueRahmen(element, optionen, css = "") {
       q = z?.getBoundingClientRect ? ((t) => ({ x: t.left - o.left, y: t.top - o.top, b: t.width, h: t.height }))(z.getBoundingClientRect()) : z;
     const breit = Math.min(f.b - 20, 24 * parseFloat(getComputedStyle($("blatt")).fontSize));
     k.style.width = breit + "px";
+    const wunsch = ort?.(breit, k.offsetHeight);
+    if (wunsch?.b) k.style.width = wunsch.b + "px";
     const h = k.offsetHeight,
       R = 10;
     const orte = [
@@ -213,7 +243,7 @@ export async function baueRahmen(element, optionen, css = "") {
     });
     const best = orte.reduce((a, b) => (b.w < a.w ? b : a));
     platz = best.n;
-    Object.assign(k.style, { left: best.x + "px", top: Math.max(f.y + 4, best.y) + "px" });
+    Object.assign(k.style, wunsch ? { left: wunsch.x + "px", top: wunsch.y + "px" } : { left: best.x + "px", top: Math.max(f.y + 4, best.y) + "px" });
     const ring = $("ring");
     ring.hidden = !(q && q.b);
     if (!ring.hidden) Object.assign(ring.style, { left: q.x - 5 + "px", top: q.y - 5 + "px", width: q.b + 10 + "px", height: q.h + 10 + "px" });

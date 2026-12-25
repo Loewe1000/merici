@@ -10,6 +10,14 @@ import { KAPITEL as schaefer } from "../schaeferjahr/spiel/level.js";
 import { KAPITEL as flut } from "../containerflut/spiel/level.js";
 import { KAPITEL as monster } from "../monsterkueche/spiel/level.js";
 import { KAPITEL as blasen } from "../blasenhoehle/spiel/level.js";
+import { KAPITEL as floh } from "../flohsprung/spiel/level.js";
+import { KAPITEL as krug } from "../randvoll/spiel/level.js";
+import { KAPITEL as fleder } from "../fledermausnacht/spiel/level.js";
+import { KAPITEL as regen } from "../gartenregen/spiel/level.js";
+import { KAPITEL as riese } from "../riese-zwerg/spiel/level.js";
+import { KAPITEL as falz } from "../klecks-und-falz/spiel/level.js";
+import { KAPITEL as voll } from "../voller-kreis/spiel/level.js";
+import { KAPITEL as schleuse } from "../schleusenmeister/spiel/level.js";
 
 const spiel = (id: string, kapitel: readonly Kapitel[], kurs: Pick<KinderKurs, "titel" | "beschreibung" | "jahrgang" | "gebiet" | "thema">): KinderKurs => ({
   id,
@@ -59,7 +67,42 @@ export const SPIELE: readonly KinderKurs[] = [
     titel: "Blasenhöhle", beschreibung: "Erweitere und kürze, ziele und lass gleich große Zahlen platzen.",
     jahrgang: 5, gebiet: "Zahlen und Größen", thema: "kapitel-7",
   }),
+  spiel("flohsprung", floh, {
+    titel: "Flohsprung", beschreibung: "Zwei Flöhe springen immer gleich weit. Wähl ihre Sprungweiten so, dass sie auf allen Fliegen landen.",
+    jahrgang: 6, gebiet: "Zahlen und Größen", thema: "f6-kapitel-1",
+  }),
+  spiel("randvoll", krug, {
+    titel: "Randvoll", beschreibung: "Brüche in Krüge gießen, bis genau 1 Liter darin ist. Ein Tropfen zu viel, und der Krug platzt.",
+    jahrgang: 6, gebiet: "Zahlen und Größen", thema: "f6-kapitel-2",
+  }),
+  spiel("fledermausnacht", fleder, {
+    titel: "Fledermausnacht", beschreibung: "Flieg mit Frieda durch die Nacht und fang Falter. Reicht die Kraft noch für den Heimweg?",
+    jahrgang: 6, gebiet: "Zahlen und Größen", thema: "f6-kapitel-2",
+  }),
+  spiel("gartenregen", regen, {
+    titel: "Gartenregen", beschreibung: "Stell Winkel und Radius der Rasensprenger ein. Alle Blumen sollen nass werden, die Katzen nicht.",
+    jahrgang: 6, gebiet: "Geometrie", thema: "f6-kapitel-3",
+  }),
+  spiel("riese-zwerg", riese, {
+    titel: "Riese, Zwerg, Riese", beschreibung: "Zauberbögen machen den Wichtel größer oder kleiner. Bring ihn durch alle Hindernisse.",
+    jahrgang: 6, gebiet: "Zahlen und Größen", thema: "f6-kapitel-4",
+  }),
+  spiel("klecks-und-falz", falz, {
+    titel: "Klecks und Falz", beschreibung: "Falte das Papier und loch die Kleckse weg. Jeder Druck geht durch alle Lagen.",
+    jahrgang: 6, gebiet: "Geometrie", thema: "f6-kapitel-5",
+  }),
+  spiel("voller-kreis", voll, {
+    titel: "Voller Kreis", beschreibung: "Leg Ecken aneinander, bis 360° voll sind. Der Rabe Rudi hat es auf dieselben Blüten abgesehen.",
+    jahrgang: 6, gebiet: "Geometrie", thema: "f6-kapitel-6",
+  }),
+  spiel("schleusenmeister", schleuse, {
+    titel: "Schleusenmeister", beschreibung: "Öffne die Tore in der richtigen Reihenfolge. Das Wasser gleicht sich immer auf den Mittelwert aus.",
+    jahrgang: 6, gebiet: "Daten und Zufall", thema: "f6-kapitel-7",
+  }),
 ];
-const LEVEL = new Map<string, Level>([insel, faehre, aufzug, schachtel, netze, schaefer, flut, monster, blasen].flat().flatMap((k) => k.level.map((l) => [l.id, l] as const)));
+const LEVEL = new Map<string, Level>([
+  insel, faehre, aufzug, schachtel, netze, schaefer, flut, monster, blasen,
+  floh, krug, fleder, regen, riese, falz, voll, schleuse,
+].flat().flatMap((k) => k.level.map((l) => [l.id, l] as const)));
 /** Level eines Lernspiels zur id im Kurs */
 export const lernspielLevel = (levelId: string): Level | undefined => LEVEL.get(levelId);

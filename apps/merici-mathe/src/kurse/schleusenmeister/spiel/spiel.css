@@ -1,0 +1,84 @@
+:host {
+  --papier: #f8f4ea; --kante: #cfc6b2; --text: #23323c; --leise: #54626b; --druck: #e7dfcc;
+  --haupt: #1d6480; --haupt-tief: #154b61; --gruen: #1f7a43; --holz: #8a4f28;
+}
+#blatt { background: #bcdcdc; }
+#feld { gap: 1.4rem; }
+#folge { display: flex; gap: 0.5rem; }
+.platz { position: relative; width: 3.6rem; height: 3.6rem; min-width: 44px; min-height: 44px; border-radius: 0.6rem; border: 1.5px solid var(--holz); background: #f3dfc2; color: #5c3216; font-size: 1.7rem; font-weight: 700; display: grid; place-items: center; padding-top: 0.5rem; opacity: 1 !important; }
+.platz small { position: absolute; left: 0.35rem; top: 0.15rem; font-size: 0.95rem; line-height: 1.2; font-weight: 500; color: var(--leise); }
+.platz.leer { border-style: dashed; border-color: #a99d86; background: none; }
+.platz.dran { background: #24506e; color: #fff; border-color: #24506e; }
+.platz.dran small { color: #dcebf2; }
+.platz:not(.leer) { touch-action: none; }
+.platz.gezogen { z-index: 3; box-shadow: 0 4px 10px rgba(40, 30, 15, 0.28); }
+.platz.ablage { border-color: var(--haupt); background: #dcebf0; }
+#tasten { display: flex; gap: 0.6rem; align-items: center; }
+#tasten .taste { height: 3.4rem; }
+#tasten .haupt:disabled { opacity: 1; background: #a9b4b6; }
+.kurz-text { display: none; }
+.vorrat { display: inline-flex; align-items: center; margin-left: 0.5rem; }
+.tropfen { width: 1.15rem; height: 1.15rem; margin-right: 0.15rem; fill: #2b86a6; }
+
+#schilder { font-size: 1.5rem; }
+#schilder.weg { visibility: hidden; }
+.schild { position: absolute; left: 0; top: 0; white-space: nowrap; }
+.hoehe { font: 700 1.5rem/1 Jost, system-ui, sans-serif; color: #fff; transition: opacity 0.12s; }
+.hoehe.still { opacity: 0; }
+.alt.schild { font: 500 1.1rem/1.05 Jost, system-ui, sans-serif; color: #4a3210; background: #fff1c4; border-radius: 0.3rem; padding: 0 0.28rem; }
+.ziel { background: var(--gruen); color: #fff; border-radius: 0.4rem; padding: 0.15rem 0.45rem 0.2rem; text-align: center; line-height: 1.05; }
+.ziel::after { content: ""; position: absolute; left: calc(100% - 1px); top: 50%; margin-top: -6px; border: 6px solid transparent; border-left-color: var(--gruen); border-right: 0; }
+.ziel small { display: block; font-size: 0.9rem; font-weight: 500; }
+.ziel b { font-size: 1.4rem; }
+.torknopf { pointer-events: auto; width: max(48px, 3.1rem); height: max(48px, 3.1rem); border-radius: 50%; background: #fff6e2; border: 3px solid var(--holz); color: #5c3216; font: 700 1.5rem/1 Jost, system-ui, sans-serif; display: grid; place-items: center; }
+.torknopf:active { background: #f3dfc2; }
+.torknopf:disabled { opacity: 1; cursor: default; }
+.laeuft .torknopf { visibility: hidden; }
+.formel { background: var(--papier); border: 1.5px solid var(--kante); border-radius: 0.6rem; padding: 0.35rem 0.7rem; font-size: 1.7rem; line-height: 1.1; display: flex; align-items: center; z-index: 2; }
+
+@media (orientation: portrait) {
+  #feld { flex-direction: column; gap: 0.9rem; }
+  .platz { width: 4.2rem; height: 4rem; }
+  #tasten { width: 100%; justify-content: center; }
+  #satz { min-height: 2.7em; align-content: center; }
+  #tasten .haupt { min-width: 16rem; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #feld { gap: 0.6rem; }
+  #tasten .haupt { min-width: 0; flex: 1; }
+  .platz { width: 3.6rem; height: 3.3rem; }
+  .hoehe { font-size: 1.25rem; } #schilder { font-size: 1.25rem; }
+  .alt.schild { font-size: 0.9rem; padding: 0 0.15rem; }
+  .ziel { padding: 0.1rem 0.25rem; } .ziel small { font-size: 0.75rem; } .ziel b { font-size: 1.15rem; }
+  .formel { font-size: 1.35rem; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #satz { min-height: 5em; align-content: center; }
+  #feld { justify-content: space-evenly; }
+  .hoehe { font-size: 1.05rem; } #schilder { font-size: 1.05rem; }
+  .alt.schild { font-size: 0.875rem; padding: 0 0.15rem; }
+  .ziel { padding: 0.05rem 0.25rem; line-height: 1; } .ziel small { font-size: 0.75rem; } .ziel b { font-size: 1.05rem; }
+  .torknopf { width: 44px; height: 44px; font-size: 1.25rem; border-width: 2px; }
+  .formel { font-size: 1.2rem; padding: 0.2rem 0.5rem; }
+  .platz { width: 3.4rem; height: 3.4rem; }
+}
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  .lang-text { display: none; }
+  .kurz-text { display: inline; }
+}
+.formel .wert { visibility: hidden; }
+.formel.da .wert { visibility: visible; }
+.doppelt { font: 500 1.05rem/1 Jost, system-ui, sans-serif; color: #4a3f33; background: #e6dfd1; border-radius: 0.3rem; padding: 0.15rem 0.35rem 0.2rem; text-align: center; }
+#karte .mathe { font-size: 1.4em; }
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) { .doppelt { font-size: 0.875rem; } }
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  .ziel small { display: none; } /* steht im Satz, die Richtung zeigt der grüne Bereich */
+  .hoehe.eng { font-size: 0.875rem; }
+  .doppelt { padding: 0.05rem 0.2rem 0.1rem; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  h1 { font-size: 0.95rem; margin-right: 0.5rem; }
+  header { gap: 0.25rem; }
+  .vorrat { margin-left: 0.1rem; }
+  #zaehler:not(:empty) { padding-left: 0.45rem; }
+}
