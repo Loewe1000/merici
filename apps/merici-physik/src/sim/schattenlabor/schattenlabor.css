@@ -23,6 +23,7 @@
 .schatten-pfeil { position: absolute; display: grid; place-items: center; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; background: rgb(255 209 102 / .92); color: #221a05; pointer-events: none; animation: schatten-puls 1.5s ease-in-out infinite; box-shadow: 0 4px 18px rgb(0 0 0 / .4); }
 /* unter dem Gegenstand, damit er zu sehen bleibt */
 .schatten-pfeil.daneben { margin-top: 26px; }
+.schatten-pfeil.klein { width: 42px; height: 42px; margin: -21px 0 0 -21px; }
 @keyframes schatten-puls { 50% { transform: scale(1.14); } }
 .schatten-fuss { position: absolute; inset: auto 0 0; display: flex; align-items: flex-end; justify-content: flex-end; gap: 16px; padding: 0 18px calc(16px + env(safe-area-inset-bottom)); pointer-events: none; }
 .schatten-hilfe { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
@@ -44,10 +45,14 @@
 .schatten-karte .schatten-knopf:not(.haupt) { background: transparent; border-color: rgb(34 26 5 / .35); color: #221a05; }
 .schatten-karte :focus-visible { outline-color: #221a05; }
 @keyframes schatten-karte { from { transform: translateY(120%); } }
-.schatten-leiste { position: absolute; inset: auto 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); pointer-events: none; }
-.schatten-leiste > div { display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 16px; background: rgb(12 14 34 / .85); pointer-events: auto; }
-.schatten-leiste button { display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 14px; border: 0; border-radius: 12px; background: transparent; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
-.schatten-leiste button.an { background: #ffd166; color: #221a05; }
+.schatten-leiste { position: absolute; inset: auto 0 0; display: grid; justify-items: center; gap: 10px; padding: 0 14px calc(16px + env(safe-area-inset-bottom)); pointer-events: none; }
+.schatten-reiter { display: flex; gap: 10px; }
+.schatten-reiter [aria-expanded="true"] { background: #ffd166; border-color: #ffd166; color: #221a05; }
+.schatten-fach { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 8px; border-radius: 20px; background: rgb(12 14 34 / .92); pointer-events: auto; }
+.schatten-fach button { min-height: 52px; padding: 0 18px; border: 0; border-radius: 14px; background: transparent; color: #fff; font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer; }
+.schatten-fach button.an { background: #ffd166; color: #221a05; }
+.schatten-zurueckblick { position: absolute; right: 18px; top: 140px; min-height: 48px; z-index: 1; }
+.labor .schatten-zurueckblick { top: 16px; }
 .schatten-start { min-height: 100dvh; box-sizing: border-box; padding: 32px max(24px, calc(50vw - 520px)) 60px; background: radial-gradient(900px 480px at 78% -8%, rgb(255 209 102 / .28), transparent 70%), #12142a; color: #fff; }
 .schatten-start h1 { margin: 0; font-size: 2.6rem; line-height: 1.1; }
 .schatten-start header p { margin: 8px 0 20px; font-size: 1.2rem; color: #d5daf5; }

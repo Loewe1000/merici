@@ -1,5 +1,5 @@
 // Selbsttest des Schattenlabors: Geometrie gegen Strahlensatz, jede Etappe lösbar und nicht schon erledigt, Ziele breit genug, Texte ohne Gedankenstriche.
-import { FIGUR, FLEDERMAUS, HAUS, KUGEL_R, LAMPE_MITTE, MAUER, SCHNEEMANN, fledermausPunkte, kugelHoehe, kugelSchatten, kugelZiel, lampeHaus, lichtanteil, mondLicht, mondOrt, platzSuchen, schattenPunkt, trifftQuader, vergroesserung, vergroesserungSchirm, vorDemSchirm, winkelDiff } from "./physik";
+import { FIGUR, FLEDERMAUS, HAUS, KUGEL_R, LAMPE_MITTE, MAUER, SCHNEEMANN, fledermausPunkte, figurKoerper, figurPunkte, kugelHoehe, kugelSchatten, kugelZiel, lampeHaus, lichtanteil, mondLicht, mondOrt, platzSuchen, schattenPunkt, trifftQuader, vergroesserung, vergroesserungSchirm, vorDemSchirm, winkelDiff } from "./physik";
 import { KAPITEL, SCHATTEN_LEVEL, achsen, passt, startWerte } from "./level";
 
 type Fail = (where: string, message: string) => void;
@@ -27,6 +27,11 @@ export function runSchattenlaborSelftest(fail: Fail) {
   if (mondOrt(0, 1).x >= 0 || mondOrt(180, 1).x <= 0) fail(w, "Bei Neumond steht der Mond auf der Sonnenseite, bei Vollmond gegenüber");
   const frei = platzSuchen(0.1, 3.5, MAUER, []);
   if (frei.x > MAUER.x0 && frei.x < MAUER.x1 && frei.z > MAUER.z0 && frei.z < MAUER.z1) fail(w, "Figur bleibt in der Mauer stecken");
+
+  // Eine Figur steht auch im Schatten einer anderen dunkel, nicht nur hinter der Mauer
+  const hinter = (abstand: number) => { const l = lampeHaus(-1.8), z = 5.2 - abstand, x = l.x + ((2.6 - l.x) * (l.z - z)) / (l.z - 5.2); return lichtanteil(figurPunkte("vampir", x, z), l, ...figurKoerper("blume", 2.6, 5.2)); };
+  if (hinter(2) > 0.1) fail(w, `Der Vampir steht im Schatten der Blume und bekommt trotzdem Licht (${hinter(2).toFixed(2)})`);
+  if (lichtanteil(figurPunkte("vampir", 0, 4), lampeHaus(-1.8), ...figurKoerper("blume", 2.6, 5.2)) !== 1) fail(w, "Die Blume verdunkelt eine Figur, die nicht hinter ihr steht");
 
   const ids = new Set<string>();
   for (const l of SCHATTEN_LEVEL) {

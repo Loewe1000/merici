@@ -1,8 +1,7 @@
 // Requisiten des Schattentheaters: Bühne (Leinwand, Vorhang, Dielen), Taschenlampe, Holzhaus, Kugeln, Gerümpel, Fledermaus und Gesichter.
 // Alles aus Grundkörpern gebaut, Texturen gemalt, keine Bilddateien.
 import {
-  BoxGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial,
-  MeshStandardMaterial, type Object3D, PlaneGeometry, RepeatWrapping, Shape, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, TorusGeometry, TubeGeometry, Vector3, type BufferGeometry, type Material,
+  BufferGeometry, BoxGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Object3D, PlaneGeometry, RepeatWrapping, Shape, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, TorusGeometry, TubeGeometry, Vector3, type Material, Float32BufferAttribute,
 } from "three";
 import { HAUS, KUGEL_R, MAUER, LAMPE_MITTE, TELLER_Z, vergroesserung, vorDemSchirm } from "./physik";
 
@@ -255,6 +254,21 @@ function drehteller(s: Stoffe) {
   const ort = (x: number, y: number, z: number) => { const p = vorDemSchirm(x, y, z, LAMPE_MITTE); return { x: p.x, y: p.y, z: z - TELLER_Z, k: 1 / vergroesserung(z, LAMPE_MITTE.z) }; };
   const stab = (x: number, z: number, bis: number, r = 0.022) => gruppe.add(teil(new CylinderGeometry(r, r, bis - 0.2, 10), s.stahl, x, 0.2 + (bis - 0.2) / 2, z));
   return { gruppe, ort, stab };
+}
+
+/** Klotz mit drei Umrissen: von vorn ein Quadrat, von der Seite ein Dreieck, von oben ein Kreis. Runder Boden, oben eine gerade Kante; Mitte im Nullpunkt */
+export function dreiformen(r: number): Mesh {
+  const n = 128, m = 32, pos: number[] = [], idx: number[] = [];
+  for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2; pos.push(r * Math.cos(a), -r + (2 * r * j) / m, r * Math.sin(a) * (1 - j / m)); }
+  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  // Boden mit eigenen Ecken, damit seine Kante scharf bleibt
+  const mitte = pos.length / 3;
+  pos.push(0, -r, 0);
+  for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2; pos.push(r * Math.cos(a), -r, r * Math.sin(a)); }
+  for (let i = 0; i < n; i++) idx.push(mitte, mitte + 1 + i, mitte + 2 + i);
+  const geo = new BufferGeometry().setAttribute("position", new Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx); geo.computeVertexNormals();
+  return teil(geo, Object.assign(matt(0xc4541c, 0.75), { side: DoubleSide }));
 }
 
 /** Konservendose, liegend auf einer Gabel */
