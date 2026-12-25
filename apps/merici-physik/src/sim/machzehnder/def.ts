@@ -13,7 +13,7 @@ export const MZ_REGLER: ReglerDef[] = [
   { id: "sperre", art: "wahl", name: "Sperrblech", gruppe: "haupt", wenn: stufe(1, 5), optionen: [{ wert: 0, name: "keines" }, { wert: 1, name: "in Arm 1" }, { wert: 2, name: "in Arm 2" }] },
   { id: "pf", art: "schalter", name: "Polarisationsfilter in den Armen", kurz: "Armfilter", an: "drin", aus: "draußen", gruppe: "haupt", wenn: stufe(2, 3, 5, 6) },
   { id: "theta", art: "regler", symbol: "θ", name: "Winkel zwischen den Armfiltern", kurz: "Winkel", einheit: "°", min: 0, max: 90, schritt: 5, stellen: 0, gruppe: "haupt", wenn: stufe(5, 6) },
-  { id: "rad", art: "wahl", name: "Filter vor den Detektoren", gruppe: "haupt", wenn: stufe(3, 5), optionen: [{ wert: 0, name: "keines" }, { wert: 1, name: "0°" }, { wert: 2, name: "45°" }, { wert: 3, name: "90°" }, { wert: 4, name: "−45°" }] },
+  { id: "rad", art: "wahl", name: "Filter vor den Detektoren", kurz: "Filter", gruppe: "haupt", wenn: stufe(3, 5), optionen: [{ wert: 0, name: "keines" }, { wert: 1, name: "0°" }, { wert: 2, name: "45°" }, { wert: 3, name: "90°" }, { wert: 4, name: "−45°" }] },
   { id: "tor", art: "wahl", name: "Messzeit", gruppe: "haupt", wenn: { id: "modus", in: [0] }, optionen: [{ wert: 1, name: "1 s" }, { wert: 10, name: "10 s" }] },
   { id: "n", art: "regler", name: "ausgesendete Photonen", min: 0, max: K.nMax, schritt: 1, versteckt: true },
   { id: "lauf", art: "regler", name: "Messlauf", min: 0, max: 9999, schritt: 1, versteckt: true },

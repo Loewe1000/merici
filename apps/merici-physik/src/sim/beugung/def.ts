@@ -10,8 +10,8 @@ export const BEUGUNG_REGLER: ReglerDef[] = [
   { id: "D2", art: "regler", symbol: "D_2", name: "Messschieber am äußeren Ring", kurz: "Messschieber außen", einheit: "mm", faktor: 1000, min: 0, max: K.schieberMax, schritt: K.ablese, stellen: 1, gruppe: "haupt", wenn: [{ id: "ablesen", in: [0] }, { id: "backen", in: [2] }] },
   { id: "Bm", art: "regler", symbol: "B", name: "Magnet an der Röhre", kurz: "Magnet", einheit: "mT", faktor: 1000, min: -K.bMax, max: K.bMax, schritt: 0.0001, stellen: 1, gruppe: "haupt" },
   { id: "folie", art: "wahl", name: "Folie in der Röhre", gruppe: "zusatz", optionen: [{ wert: 0, name: "Graphit" }, { wert: 1, name: "Folie X" }] },
-  { id: "rel", art: "schalter", name: "Relativistische Korrektur im Modell", an: "an", aus: "aus", gruppe: "zusatz" },
-  { id: "ablesefehler", art: "schalter", name: "Ablesefehler von 0,5 mm", an: "an", aus: "aus", gruppe: "fehler" },
+  { id: "rel", art: "schalter", name: "Relativistische Korrektur im Modell", kurz: "Relativistisch", an: "an", aus: "aus", gruppe: "zusatz" },
+  { id: "ablesefehler", art: "schalter", name: "Ablesefehler von 0,5 mm", kurz: "Ablesefehler", an: "an", aus: "aus", gruppe: "fehler" },
   // Wie die Öffnung des Messschiebers in die Tabelle kommt: Das Level legt es fest und sperrt es. Beim Ablesen (Wert 1 oder 2) stellt das Kind die Backen in der Lupe des Panels
   // und liest die Öffnung am Nonius ab; die Regler D_1 und D_2 mit ihrer Zahl entfallen dann (sie würden den Messwert verraten).
   {

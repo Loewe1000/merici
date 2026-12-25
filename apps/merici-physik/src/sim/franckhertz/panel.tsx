@@ -145,7 +145,7 @@ export default function FranckHertzPanel({ zustand, uhr, gesperrt, onAendern }: 
         </section>
       )}
       <section className="sp-karte" aria-labelledby="fh-kennlinie">
-        <h3 id="fh-kennlinie">{ueberU2 ? "Strom über der Gegenspannung" : "Kennlinie des Auffängerstroms"}</h3>
+        <h3 id="fh-kennlinie" data-kurz="Kennlinie">{ueberU2 ? "Strom über der Gegenspannung" : "Kennlinie des Auffängerstroms"}</h3>
         {ueberU2 ? <Kurvenbild
           titel={`Diagramm: Auffängerstrom gegen Gegenspannung, gezeichnet bis ${de(Math.max(erreicht2, u2(z)), 1)} V.`}
           reihen={[{ name: "I_A", farbe: FARBE.strom, punkte: stromUeberU2(z, Math.max(erreicht2, u2(z))) }]}

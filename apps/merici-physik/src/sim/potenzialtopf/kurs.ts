@@ -54,6 +54,11 @@ const L_KNOTEN: KursLevel = {
   anknuepfung: "Nur ganze halbe Wellenlängen passen. Jetzt findest du selbst, welcher Zustand zu einer Wellenlänge gehört.",
   lernziel: "Du ordnest der Quantenzahl n die Wellenlänge des Elektrons und die Zahl der Knoten zu.",
   aufgabe: "Der Topf ist $0{,}80\\,\\mathsf{nm}$ breit. Stelle den Zustand ein, bei dem die Elektronenwelle die Wellenlänge $0{,}40\\,\\mathsf{nm}$ hat.",
+  ablauf: {
+    tun: [
+      { titel: "Zustand wählen", text: "Der Topf ist $0{,}80\\,\\mathsf{nm}$ breit. Wähle den Zustand, bei dem die Elektronenwelle $0{,}40\\,\\mathsf{nm}$ lang ist.", regler: ["n"], bild: "pt-topf" },
+    ],
+  },
   setup: { start: topfStart({}), gesperrt: ["versuch", "L"], schema: false, werkzeuge: [] },
   anzeigen: ["pt-topf"],
   ziel: {
@@ -88,6 +93,12 @@ const L_ENERGIE_N: KursLevel = {
   anknuepfung: "Jede Welle im Topf hat ihre Wellenlänge. Wie viel Energie hat das Elektron dann in jedem Zustand?",
   lernziel: "Du erkennst, dass die Energie mit dem Quadrat der Quantenzahl wächst.",
   aufgabe: "Für die Bewegungsenergie gilt $E = \\frac{m \\cdot v^{2}}{2} = \\frac{p^{2}}{2 \\cdot m}$. Im Zustand $n = 1$ ist $E_{1} = 0{,}59\\,\\mathsf{eV}$. Die Einheit Elektronvolt ist eine kleine Energie: $1\\,\\mathsf{eV} = 1{,}6 \\cdot 10^{-19}\\,\\mathsf{J}$. Sage $E_{2}$ voraus und prüfe mit $n = 2$.",
+  ablauf: {
+    vermuten: "Im Zustand $n = 1$ hat das Elektron die Energie $E_{1} = 0{,}59\\,\\mathsf{eV}$. Für die Bewegungsenergie gilt $E = \\frac{p^{2}}{2 \\cdot m}$.",
+    tun: [
+      { titel: "Zustand 2", text: "Wähle den Zustand $n = 2$ und lies die Energie $E_{2}$ ab.", regler: ["n"], bild: "pt-topf" },
+    ],
+  },
   setup: { start: topfStart({ zeig: 1 }), gesperrt: ["versuch", "L"], schema: false, werkzeuge: [] },
   anzeigen: ["pt-topf"],
   ziel: {
@@ -127,6 +138,12 @@ const L_ENERGIE_L: KursLevel = {
   anknuepfung: "Die Energie wächst mit der Zahl der Bögen. Und was passiert, wenn der Topf schmaler wird?",
   lernziel: "Du erkennst, dass die Energie umgekehrt proportional zum Quadrat der Breite ist.",
   aufgabe: "Das Elektron bleibt im Zustand $n = 1$. Halbiere die Breite des Topfes von $0{,}80\\,\\mathsf{nm}$ auf $0{,}40\\,\\mathsf{nm}$. Sage vorher, was mit $E_{1}$ passiert.",
+  ablauf: {
+    vermuten: "Das Elektron bleibt im Zustand $n = 1$. Der Topf ist $0{,}80\\,\\mathsf{nm}$ breit und wird auf $0{,}40\\,\\mathsf{nm}$ halbiert.",
+    tun: [
+      { titel: "Topf verengen", text: "Stelle die Breite auf $0{,}40\\,\\mathsf{nm}$ und lies die Energie $E_{1}$ ab.", regler: ["L"], bild: "pt-topf" },
+    ],
+  },
   setup: { start: topfStart({ zeig: 1 }), gesperrt: ["versuch", "n"], schema: false, werkzeuge: [] },
   anzeigen: ["pt-topf"],
   ziel: {
@@ -196,6 +213,11 @@ const L_ORANGE: KursLevel = {
   sim: "potenzialtopf",
   anknuepfung: "Jeder Sprung sendet ein Photon mit dem Unterschied der Energien aus. Kannst du die Farbe selbst bestimmen?",
   aufgabe: "Ein Elektron im Potenzialtopf springt vom Niveau 2 auf das Niveau 1 und sendet dabei ein Photon aus. Stelle die Breite des Topfes so ein, dass das Licht orange ist, also eine Wellenlänge von etwa $600\\,\\mathsf{nm}$ hat.",
+  ablauf: {
+    tun: [
+      { titel: "Breite stellen", text: "Stelle die Breite so ein, dass das Photon beim Sprung von 2 nach 1 orange ist, also etwa $600\\,\\mathsf{nm}$ hat.", regler: ["L"], bild: "pt-topf" },
+    ],
+  },
   setup: { start: topfStart({ n: 2, zeig: 2 }), gesperrt: ["versuch", "von", "nach"], schema: false, werkzeuge: [] },
   anzeigen: ["pt-topf"],
   ziel: {
@@ -259,6 +281,12 @@ const L_BINDUNG: KursLevel = {
   anknuepfung: "Ein Molekül ist viel zu klein zum Messen mit dem Lineal. Sein Licht verrät aber etwas über seine Länge.",
   lernziel: "Du bestimmst aus gemessenen Absorptionswellenlängen die Länge einer Bindung im Molekül.",
   aufgabe: "Vier Farbstoffe haben Ketten, die $b = 6$, $8$, $10$ und $12$ Bindungen lang sind. Suche am Fotometer für jeden die Wellenlänge mit der größten Extinktion, also die, bei der die Lösung am meisten Licht schluckt. Bestimme aus den vier Werten die Länge $d$ einer Bindung.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Suche für jeden der vier Farbstoffe die Wellenlänge mit der größten Extinktion. Drücke jedes Mal „Messwert übernehmen“.", regler: ["farbstoff", "lamP"], bild: "pt-foto" },
+    ],
+    auswerten: "Bestimme aus der Geraden die Länge $d$ einer Bindung in nm. Konstanten stehen unter „Mehr“ bei den Gerätedaten.",
+  },
   setup: { start: { versuch: 2, farbstoff: 3, lamP: 500 }, gesperrt: ["versuch"], schema: false, werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["lam-b"], ergebnisVerbergen: true },
   messplan: [
     {
@@ -305,6 +333,12 @@ const L_H: KursLevel = {
   zusatz: true,
   anknuepfung: "Aus der Wellenlänge kam eine Länge. Umgekehrt steckt in den Übergängen auch $h$. Die Werte hier rechnet das Modell, du übst die Auswertung.",
   aufgabe: "Miss die Wellenlänge des Photons beim Übergang von Niveau 2 nach Niveau 1 bei mindestens fünf verschiedenen Breiten des Topfes und übernimm die Werte in die Tabelle. Die Auswertung trägt $\\lambda$ gegen $\\frac{L^{2}}{n_{\\mathrm{i}}^{2} - n_{\\mathrm{f}}^{2}}$ auf. Bestimme daraus das plancksche Wirkungsquantum $h$ mit der Elektronenmasse $m = 9{,}109 \\cdot 10^{-31}\\,\\mathsf{kg}$.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Stelle mindestens fünf verschiedene Breiten ein. Drücke jedes Mal „Messwert übernehmen“ für den Sprung von 2 nach 1.", regler: ["L"], bild: "pt-topf" },
+    ],
+    auswerten: "Bestimme aus der Geraden $h$ in $\\mathsf{J \\cdot s}$. Die Elektronenmasse ist $m = 9{,}109 \\cdot 10^{-31}\\,\\mathsf{kg}$.",
+  },
   setup: { start: topfStart({ L: 0.5e-9, n: 2, zeig: 2 }), gesperrt: ["versuch", "von", "nach"], schema: false, werkzeuge: ["niveaus", "uebergang", "tabelle", "auswertung", "geraetedaten"], auswertungen: ["lam-L2"], ergebnisVerbergen: true },
   anzeigen: ["pt-topf"],
   ziel: { typ: "ergebnis", groesse: "h", wert: H_PLANCK, relTol: 0.03, einheit: "J·s", auswertung: "lam-L2", mindest: 5 },
@@ -327,6 +361,12 @@ const L_NACHWEIS: KursLevel = {
   anknuepfung: "Die Welle hat Energien. Aber wo im Topf ist das Elektron dabei eigentlich?",
   lernziel: "Du deutest das Quadrat der Welle als Nachweiswahrscheinlichkeit.",
   aufgabe: "Das Elektron ist im Zustand $n = 2$. Ein Detektor weist es an einem Ort nach, danach wird derselbe Zustand neu hergestellt. Sage vorher, wo die Nachweise liegen. Sammle dann mindestens 200.",
+  ablauf: {
+    vermuten: "Das Elektron ist im Zustand $n = 2$. Ein Detektor weist es an einem Ort nach. Danach wird derselbe Zustand neu hergestellt.",
+    tun: [
+      { titel: "Nachweisen", text: "Drücke „+20“ oder „+200“, bis du mindestens 200 Elektronen nachgewiesen hast.", regler: [], bild: "pt-nachweis" },
+    ],
+  },
   setup: { start: topfStart({ n: 2, zeig: 0, nachweis: 1 }), gesperrt: ["versuch", "L", "n"], schema: false, werkzeuge: [] },
   anzeigen: ["pt-nachweis"],
   ziel: {
@@ -372,6 +412,13 @@ const L_ORBITAL: KursLevel = {
   anknuepfung: "Im Topf gibt es Stellen ohne Nachweise. Im Atom sind die Elektronenwellen dreidimensional. Was passiert dort?",
   lernziel: "Du beschreibst die Orbitale des Wasserstoffatoms bis n = 2 als Bereiche hoher Nachweiswahrscheinlichkeit.",
   aufgabe: "Im Wasserstoffatom gibt es zu $n = 2$ die Zustände 2s und 2p. Sage vorher, wie die 2s-Wolke aussieht. Stelle dann 2s ein, sammle mindestens 1000 Nachweise und sieh dir auch den Schnitt durch den Kern an.",
+  ablauf: {
+    vermuten: "Im Wasserstoffatom sind die Elektronenwellen dreidimensional. Zu $n = 2$ gibt es die Zustände 2s und 2p.",
+    tun: [
+      { titel: "Nachweisen", text: "Wähle den Zustand „2s“. Drücke „+1000“, bis du mindestens 1000 Nachweise hast.", regler: ["orbital"], bild: "pt-orbital" },
+      { titel: "Schnitt ansehen", text: "Stelle „Schnitt durch den Kern“ ein. Sieh dir auch den Reiter „Abstand vom Kern“ an.", regler: ["schnitt"], bild: "pt-orbital" },
+    ],
+  },
   setup: { start: { versuch: 3, orbital: 0, schnitt: 0, treffer: 0 }, gesperrt: ["versuch"], schema: false, werkzeuge: [] },
   anzeigen: ["pt-orbital", "pt-radial"],
   ziel: {
@@ -452,6 +499,12 @@ const L_UNBESTIMMT: KursLevel = {
   anknuepfung: "Die niedrigste Energie im Topf ist nie null. Das Elektron kann also nicht einfach ruhen. Warum?",
   lernziel: "Du erläuterst die Unbestimmtheit von Ort und Impuls am Potenzialtopf.",
   aufgabe: "Das Elektron ist im Zustand $n = 1$. $\\Delta x$ und $\\Delta p$ geben an, wie weit Ort und Impuls bei vielen Messungen streuen. Halbiere die Breite auf $0{,}40\\,\\mathsf{nm}$. Sage vorher, was mit $\\Delta p$ passiert.",
+  ablauf: {
+    vermuten: "Elektron im Zustand $n = 1$. $\\Delta x$ und $\\Delta p$ geben an, wie weit Ort und Impuls streuen. Die Breite wird von $0{,}80\\,\\mathsf{nm}$ auf $0{,}40\\,\\mathsf{nm}$ halbiert.",
+    tun: [
+      { titel: "Topf verengen", text: "Stelle die Breite auf $0{,}40\\,\\mathsf{nm}$ und vergleiche, wie sich $\\Delta x$ und $\\Delta p$ ändern.", regler: ["L"], bild: "pt-unbest" },
+    ],
+  },
   setup: { start: topfStart({ zeig: 1, unbest: 1 }), gesperrt: ["versuch", "n"], schema: false, werkzeuge: [] },
   anzeigen: ["pt-unbest"],
   ziel: {
@@ -520,6 +573,13 @@ const L_WUERFEL: KursLevel = {
   anknuepfung: "Ein Atom hat drei Richtungen. Was ändert sich, wenn der Topf ein Würfel ist?",
   lernziel: "Du findest Zustände gleicher Energie im dreidimensionalen Topf und vergleichst sie mit den p-Orbitalen.",
   aufgabe: "Im Würfel gehört zu jeder Richtung eine Quantenzahl. Der Zustand (211) ist eingestellt. Sage vorher, wie viele Zustände diese Energie haben. Stelle dann (112) ein und sammle mindestens 200 Nachweise.",
+  ablauf: {
+    vermuten: "Im Würfel gehört zu jeder Richtung eine Quantenzahl. Der Zustand (211) ist eingestellt.",
+    tun: [
+      { titel: "Zustand (112)", text: "Stelle den Zustand (112) ein, also $n_{x} = 1$, $n_{y} = 1$ und $n_{z} = 2$.", regler: ["nx", "ny", "nz"], bild: "pt-wuerfel" },
+      { titel: "Nachweisen", text: "Drücke „+200“, um mindestens 200 Elektronen nachzuweisen.", regler: [], bild: "pt-wuerfel" },
+    ],
+  },
   setup: { start: { versuch: 4, L: 0.8e-9, nx: 2, ny: 1, nz: 1, treffer: 0 }, gesperrt: ["versuch", "L"], schema: false, werkzeuge: [] },
   anzeigen: ["pt-wuerfel", "pt-stufen"],
   ziel: {

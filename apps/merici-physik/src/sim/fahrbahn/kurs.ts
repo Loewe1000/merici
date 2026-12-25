@@ -18,6 +18,12 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     sim: "fahrbahn",
     anknuepfung: "Ein Wagen soll vorhersagbar ankommen. Fang am einfachsten Fall an: Nichts zieht, und fast nichts bremst.",
     aufgabe: "Der Gleiter wird angestoßen. Lichtschranke 1 steht bei $40\\,\\mathsf{cm}$. Lichtschranke 2 soll bei $80\\,\\mathsf{cm}$ stehen. Sage vorher, wann er dort ankommt. Stelle sie dann mit dem Regler „Schranke“ auf und prüfe.",
+    ablauf: {
+      vermuten: "Der Gleiter wird angestoßen. Lichtschranke 1 steht bei $40\\,\\mathsf{cm}$, Lichtschranke 2 soll bei $80\\,\\mathsf{cm}$ stehen.",
+      tun: [
+        { titel: "Prüfen", text: "Stelle die Schranke 2 auf $80\\,\\mathsf{cm}$. Lass den Gleiter fahren und lies beide Zeiten ab.", regler: ["s2"], bild: "fb-zeit" },
+      ],
+    },
     setup: { start: { versuch: 0, zwei: 1, s1: 0.4, s2: 0.5, v0: 0.4, diagramm: 1 }, gesperrt: [...VERSTECKT, "s1", "v0"], werkzeuge: ["geraetedaten"] },
     anzeigen: ["fb-zeit", "fb-diagramm"],
     ziel: {
@@ -56,6 +62,12 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     sim: "fahrbahn",
     anknuepfung: "Der Gleiter bleibt gleich schnell. Wie schnell ist er bei einem anderen Anstoß?",
     aufgabe: "Miss die Zeit bis zur Schranke an mindestens vier Orten. Übernimm jeden Wert, lies die Steigung der Geraden ab und gib die Geschwindigkeit $v$ an.",
+    ablauf: {
+      tun: [
+        { titel: "Messen", text: "Stelle die Schranke an mindestens vier Orte. Lass jedes Mal fahren und drücke „Messwert übernehmen“.", regler: ["s2"], bild: "fb-zeit" },
+      ],
+      auswerten: "Lies die Steigung der Geraden ab und gib die Geschwindigkeit $v$ in $\\mathsf{\\frac{m}{s}}$ ein.",
+    },
     setup: { start: { versuch: 0, s2: 0.3, v0: 0.35, v0weg: 1, blatt: 0 }, gesperrt: [...VERSTECKT, "v0"], werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["s-t"], ergebnisVerbergen: true },
     anzeigen: ["fb-zeit"],
     ziel: { typ: "ergebnis", groesse: "v", wert: 0.35, relTol: 0.03, einheit: "m/s", auswertung: "s-t", mindest: 4 },
@@ -74,6 +86,11 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     sim: "fahrbahn",
     anknuepfung: "Ohne Antrieb soll der Gleiter gleich schnell bleiben. Hier tut er das nicht.",
     aufgabe: "Nichts zieht, trotzdem braucht der Gleiter für den zweiten Abschnitt weniger Zeit als erwartet. Finde die Ursache und behebe sie.",
+    ablauf: {
+      tun: [
+        { titel: "Fehler beheben", text: "Nichts zieht, trotzdem braucht der Gleiter für den zweiten Abschnitt weniger Zeit als erwartet. Finde die Ursache und behebe sie.", bild: "fb-zeit" },
+      ],
+    },
     setup: { start: { versuch: 0, zwei: 1, kippen: 1, s1: 0.4, s2: 0.8, v0: 0.3, neigung: 0.6 }, gesperrt: [...VERSTECKT, "s1", "s2"], werkzeuge: ["geraetedaten"] },
     anzeigen: ["fb-zeit"],
     ziel: {
@@ -100,6 +117,12 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     sim: "fahrbahn",
     anknuepfung: "Jetzt zieht ständig etwas: Ein Faden läuft über eine Rolle zu einem hängenden Massestück.",
     aufgabe: "Der Gleiter startet aus der Ruhe. Schranke 1 steht bei $20\\,\\mathsf{cm}$, Schranke 2 soll bei $80\\,\\mathsf{cm}$ stehen. Sage vorher, wie groß die zweite Zeit ist, und prüfe.",
+    ablauf: {
+      vermuten: "Der Gleiter startet aus der Ruhe, ein Faden mit Massestück zieht. Schranke 1 steht bei $20\\,\\mathsf{cm}$, Schranke 2 soll bei $80\\,\\mathsf{cm}$ stehen.",
+      tun: [
+        { titel: "Prüfen", text: "Stelle die Schranke 2 auf $80\\,\\mathsf{cm}$. Lass den Gleiter fahren und lies beide Zeiten ab.", regler: ["s2"], bild: "fb-zeit" },
+      ],
+    },
     setup: { start: { versuch: 1, zwei: 1, s1: 0.2, s2: 0.4, mz: 0.02, zu: 0.03, diagramm: 1 }, gesperrt: [...VERSTECKT, "s1", "mz", "zu"], werkzeuge: ["geraetedaten"] },
     anzeigen: ["fb-zeit", "fb-diagramm"],
     ziel: {
@@ -137,6 +160,12 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     sim: "fahrbahn",
     anknuepfung: "Vierfacher Weg, doppelte Zeit: Der Gleiter wird immer schneller. Aber wie wächst seine Geschwindigkeit?",
     aufgabe: "Aus der Verdunkelungszeit berechnet die Tabelle $v = \\frac{b}{\\Delta t}$ mit $b = 2\\,\\mathsf{cm}$. Miss an vier Orten. Die Steigung in $v$ gegen $t$ heißt **Beschleunigung** $a$: So viel wächst $v$ in jeder Sekunde. Bestimme $a$.",
+    ablauf: {
+      tun: [
+        { titel: "Messen", text: "Stelle die Schranke an vier Orte. Lass jedes Mal fahren und drücke „Messwert übernehmen“. Die Tabelle berechnet $v$.", regler: ["s2"], bild: "fb-zeit" },
+      ],
+      auswerten: "Bestimme aus der Geraden $v$ gegen $t$ die Beschleunigung $a$. Gib sie in $\\mathsf{\\frac{m}{s^2}}$ ein.",
+    },
     setup: { start: { versuch: 1, s2: 0.2, mz: 0.03, zu: 0.02, blatt: 2 }, gesperrt: [...VERSTECKT, "mz", "zu"], werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["v-t"], ergebnisVerbergen: true },
     anzeigen: ["fb-zeit"],
     ziel: { typ: "ergebnis", groesse: "a", wert: A30, relTol: 0.05, einheit: "m/s²", auswertung: "v-t", mindest: 4 },
@@ -155,6 +184,12 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     messauftrag: true,
     anknuepfung: "Aus der Fläche folgt $s = \\frac{1}{2} a t^{2}$. Prüfe jetzt am Versuch, ob der Weg wirklich so mit der Zeit wächst.",
     aufgabe: "Wie groß ist die Beschleunigung $a$ bei diesem Aufbau? Prüfe mit eigenen Messungen, ob $s = \\frac{1}{2} a t^{2}$ passt, und bestimme daraus $a$. Die Zeit liest du selbst am Gerät ab.",
+    ablauf: {
+      tun: [
+        { titel: "Messen", text: "Stelle die Schranke an mindestens vier Orte. Lass fahren, drücke „Messwert übernehmen“ und trag die am Gerät abgelesene Zeit ein.", regler: ["s2"], bild: "fb-zeit" },
+      ],
+      auswerten: "Prüfe, ob $s = \\frac{1}{2} a t^{2}$ passt, und bestimme aus der Geraden $a$. Gib $a$ in $\\mathsf{\\frac{m}{s^2}}$ ein.",
+    },
     messplan: [
       {
         frage: "Was veränderst du bei deinen Messungen?",
@@ -193,6 +228,12 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     sim: "fahrbahn",
     anknuepfung: "Bisher wurde der Gleiter schneller. Im Verkehr zählt oft das Gegenteil: Wie weit kommt etwas noch, wenn es gleichmäßig langsamer wird?",
     aufgabe: "Jetzt geht es bergauf: Der Hang bremst gleichmäßig. Mit dem Anstoß $0{,}30\\,\\mathsf{\\frac{m}{s}}$ kehrt der Gleiter nach etwa $26\\,\\mathsf{cm}$ um. Sage vorher, wo er bei $0{,}60\\,\\mathsf{\\frac{m}{s}}$ umkehrt. Stelle den Anstoß ein und prüfe im Diagramm.",
+    ablauf: {
+      vermuten: "Der Hang bremst gleichmäßig. Mit dem Anstoß $0{,}30\\,\\mathsf{\\frac{m}{s}}$ kehrt der Gleiter nach etwa $26\\,\\mathsf{cm}$ um. Gleich sind es $0{,}60\\,\\mathsf{\\frac{m}{s}}$.",
+      tun: [
+        { titel: "Prüfen", text: "Stelle den Anstoß auf $0{,}60\\,\\mathsf{\\frac{m}{s}}$. Lass fahren und suche im Diagramm, wo der Gleiter umkehrt.", regler: ["v0"], bild: "fb-diagramm" },
+      ],
+    },
     setup: { start: { versuch: 0, kippen: 1, neigung: -1, v0: 0.3, s2: 0.2, diagramm: 1 }, gesperrt: [...VERSTECKT, "neigung", "s2"], werkzeuge: ["geraetedaten"] },
     anzeigen: ["fb-zeit", "fb-diagramm"],
     ziel: {
@@ -230,6 +271,12 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     sim: "fahrbahn",
     anknuepfung: "Ein Faden mit Massestück macht den Gleiter gleichmäßig schneller. Seine Beschleunigung $a$ folgt aus Ort und Zeit. Wovon hängt $a$ ab? Ändere zuerst nur die Kraft.",
     aufgabe: "Die antreibende Kraft ist die Gewichtskraft des Zugstücks, $F = m_{Z} \\cdot g$. Sage vorher, wie $a$ von ihr abhängt. Miss dann vier Zugstücke. Die Gesamtmasse (Gleiter, Zusatz, Zugstück) soll gleich bleiben: Lege vom Gleiter weg, was du anhängst.",
+    ablauf: {
+      vermuten: "Am Gleiter zieht das Zugstück mit $F = m_{Z} \\cdot g$. Gleich änderst du das Zugstück, die Gesamtmasse (Gleiter, Zusatz, Zugstück) bleibt gleich.",
+      tun: [
+        { titel: "Messen", text: "Miss vier Zugstücke. Die Gesamtmasse bleibt gleich, lege vom Zusatz weg, was du anhängst. Lass jedes Mal fahren und übernimm den Wert.", regler: ["mz", "zu"], bild: "fb-zeit" },
+      ],
+    },
     setup: { start: { versuch: 1, s2: 0.8, mz: 0.01, zu: 0.04, blatt: 3, sensor: 1 }, gesperrt: [...VERSTECKT, "s2"], werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["a-F"], ergebnisVerbergen: true },
     anzeigen: ["fb-zeit", "fb-kraft"],
     ziel: {
@@ -277,6 +324,12 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     sim: "fahrbahn",
     anknuepfung: "Bei gleicher Masse ist $a$ proportional zur antreibenden Kraft. Und was passiert, wenn bei gleicher Kraft mehr Masse bewegt wird?",
     aufgabe: "Am Faden bleiben $20\\,\\mathsf{g}$, die bewegte Gesamtmasse ist jetzt $250\\,\\mathsf{g}$. Sage vorher, was bei $500\\,\\mathsf{g}$ passiert. Miss dann $a$ bei vier Gesamtmassen, darunter $500\\,\\mathsf{g}$. Schranke bei $80\\,\\mathsf{cm}$.",
+    ablauf: {
+      vermuten: "Am Faden bleiben $20\\,\\mathsf{g}$, die bewegte Gesamtmasse ist jetzt $250\\,\\mathsf{g}$. Gleich sind es $500\\,\\mathsf{g}$.",
+      tun: [
+        { titel: "Messen", text: "Miss vier Gesamtmassen, darunter $500\\,\\mathsf{g}$. Gleiter ($200\\,\\mathsf{g}$), Zusatz und $20\\,\\mathsf{g}$ am Faden zählen mit. Lass fahren, übernimm jeden Wert.", regler: ["zu"], bild: "fb-zeit" },
+      ],
+    },
     setup: { start: { versuch: 1, s2: 0.8, mz: 0.02, zu: 0.03, blatt: 3 }, gesperrt: [...VERSTECKT, "s2", "mz"], werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["a-m"], ergebnisVerbergen: true },
     anzeigen: ["fb-zeit"],
     ziel: {
@@ -318,6 +371,12 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     messauftrag: true,
     anknuepfung: "Kraft und Beschleunigung verraten die Masse. So kann man etwas wiegen, ohne eine Waage zu benutzen.",
     aufgabe: "Auf dem Gleiter liegt ein Klotz unbekannter Masse. Der leere Gleiter wiegt $200\\,\\mathsf{g}$. Bestimme die Klotzmasse aus der Bewegung. Lies die Zeiten am Gerät ab und gib die Masse in Gramm an.",
+    ablauf: {
+      tun: [
+        { titel: "Messen", text: "Miss viermal oder öfter. Entscheide, was du änderst. Lass fahren, drücke „Messwert übernehmen“ und trag die am Gerät abgelesene Zeit ein.", regler: ["s2", "mz"], bild: "fb-zeit" },
+      ],
+      auswerten: "Bestimme aus dem Diagramm die Klotzmasse. Der leere Gleiter wiegt $200\\,\\mathsf{g}$. Gib die Masse in $\\mathsf{g}$ ein.",
+    },
     messplan: [
       {
         frage: "Was veränderst du bei deinen Messungen?",
@@ -364,6 +423,12 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     sim: "fahrbahn",
     anknuepfung: "Kraft und Masse bestimmen die Bewegung. Lässt sie sich auch über die Energie verstehen? Das Zugstück sinkt und verliert Lageenergie.",
     aufgabe: "Das Zugstück wiegt $50\\,\\mathsf{g}$, der Gleiter $200\\,\\mathsf{g}$. Das Zugstück sinkt um $60\\,\\mathsf{cm}$. Sage vorher, wie viel Bewegungsenergie der Gleiter bekommt, stelle die Schranke auf $60\\,\\mathsf{cm}$ und prüfe.",
+    ablauf: {
+      vermuten: "Das Zugstück wiegt $50\\,\\mathsf{g}$, der Gleiter $200\\,\\mathsf{g}$. Das Zugstück sinkt um $60\\,\\mathsf{cm}$.",
+      tun: [
+        { titel: "Prüfen", text: "Stelle die Schranke auf $60\\,\\mathsf{cm}$. Lass den Gleiter fahren und vergleiche die Energiebalken.", regler: ["s2"], bild: "fb-energie" },
+      ],
+    },
     setup: { start: { versuch: 1, s2: 0.2, mz: 0.05, zu: 0, energie: 1 }, gesperrt: [...VERSTECKT, "mz", "zu"], werkzeuge: ["geraetedaten"] },
     anzeigen: ["fb-zeit", "fb-energie"],
     ziel: {
@@ -402,6 +467,12 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     messauftrag: true,
     anknuepfung: "Bisher hast du die Energie nur an einer Stelle verglichen. Ein Gesetz muss für jede Fallhöhe stimmen.",
     aufgabe: "Am Faden hängen $40\\,\\mathsf{g}$, der Gleiter wiegt mit Zusatz $220\\,\\mathsf{g}$. Miss $v$ nach mindestens vier Fallhöhen $h$ (die Schranke steht bei $s = h$). Trage $v^{2}$ gegen $h$ auf und gib die Steigung der Geraden an.",
+    ablauf: {
+      tun: [
+        { titel: "Messen", text: "Die Schranke steht bei $s = h$. Miss bei mindestens vier Fallhöhen $h$. Lass jedes Mal fahren und drücke „Messwert übernehmen“.", regler: ["s2"], bild: "fb-zeit" },
+      ],
+      auswerten: "Trage $v^{2}$ gegen $h$ auf und gib die Steigung der Geraden in $\\mathsf{\\frac{m}{s^2}}$ ein.",
+    },
     messplan: [
       {
         frage: "Was veränderst du, und was hältst du fest?",
@@ -445,6 +516,12 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     sim: "fahrbahn",
     anknuepfung: "Mit der Energie bekommst du $v$ ohne jede Zeit. Ob das stimmt, muss der Versuch zeigen.",
     aufgabe: "Zugstück $40\\,\\mathsf{g}$, Gleiter mit Zusatz $220\\,\\mathsf{g}$, Start aus der Ruhe. Berechne aus der Energie, wie schnell beide nach $50\\,\\mathsf{cm}$ sind, und wähle. Stelle dann die Schranke auf $50\\,\\mathsf{cm}$, lass fahren und übernimm den Wert.",
+    ablauf: {
+      vermuten: "Zugstück $40\\,\\mathsf{g}$, Gleiter mit Zusatz $220\\,\\mathsf{g}$, Start aus der Ruhe. Berechne aus der Energie das Tempo nach $50\\,\\mathsf{cm}$ und wähle.",
+      tun: [
+        { titel: "Prüfen", text: "Stelle die Schranke auf $50\\,\\mathsf{cm}$. Lass den Gleiter fahren und drücke „Messwert übernehmen“.", regler: ["s2"], bild: "fb-zeit" },
+      ],
+    },
     setup: { start: { versuch: 1, s2: 0.2, mz: 0.04, zu: 0.02, blatt: 2 }, gesperrt: [...VERSTECKT, "mz", "zu"], werkzeuge: ["tabelle", "geraetedaten"] },
     anzeigen: ["fb-zeit"],
     ziel: {
@@ -485,6 +562,11 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     sim: "fahrbahn",
     anknuepfung: "Die Formeln sagen, wie weit ein Fahrzeug noch kommt. Jetzt zurück zur ersten Frage: Wann ist der Wagen da?",
     aufgabe: "Am Faden hängen $20\\,\\mathsf{g}$, auf dem Gleiter liegen $80\\,\\mathsf{g}$. Er startet aus der Ruhe. Eine Messung ergab: Bis $50\\,\\mathsf{cm}$ braucht er $1{,}235\\,\\mathsf{s}$. Nach welcher Zeit $t$ erreicht er die Marke $1{,}20\\,\\mathsf{m}$? Rechne und gib $t$ in Sekunden an.",
+    ablauf: {
+      tun: [
+        { titel: "Rechnen", text: "$20\\,\\mathsf{g}$ am Faden, $80\\,\\mathsf{g}$ Zusatz, Start aus der Ruhe. Bis $50\\,\\mathsf{cm}$ braucht er $1{,}235\\,\\mathsf{s}$. Berechne $t$ bis $1{,}20\\,\\mathsf{m}$ in $\\mathsf{s}$.", bild: "fb-zeit" },
+      ],
+    },
     setup: { start: { versuch: 1, s2: 1.2, mz: 0.02, zu: 0.08, halt: 1 }, gesperrt: [...VERSTECKT, "s2", "mz", "zu"], werkzeuge: ["geraetedaten"], auswertungen: ["ankunft"] },
     anzeigen: ["fb-zeit"],
     ziel: {
@@ -520,6 +602,12 @@ export const FAHRBAHN_LEVEL: KursLevel[] = [
     sim: "fahrbahn",
     anknuepfung: "Du hast eine Ankunftszeit berechnet. Jetzt zeigt der Versuch, wie gut sie war.",
     aufgabe: "Schreib zuerst deine berechnete Zeit auf (falls weg: aus $1{,}235\\,\\mathsf{s}$ bis $50\\,\\mathsf{cm}$ neu rechnen). Gleicher Aufbau: $20\\,\\mathsf{g}$ am Faden, $80\\,\\mathsf{g}$ Zusatz. Sage vorher, wann der Gleiter ankommt. Stelle die Schranke auf $120\\,\\mathsf{cm}$, lass fahren und übernimm den Wert.",
+    ablauf: {
+      vermuten: "Gleicher Aufbau, $20\\,\\mathsf{g}$ am Faden, $80\\,\\mathsf{g}$ Zusatz. Schreib deine berechnete Zeit bis $1{,}20\\,\\mathsf{m}$ auf (aus $1{,}235\\,\\mathsf{s}$ bis $50\\,\\mathsf{cm}$).",
+      tun: [
+        { titel: "Prüfen", text: "Stelle die Schranke auf $120\\,\\mathsf{cm}$. Lass den Gleiter fahren und drücke „Messwert übernehmen“.", regler: ["s2"], bild: "fb-zeit" },
+      ],
+    },
     setup: { start: { versuch: 1, s2: 0.4, mz: 0.02, zu: 0.08, blatt: 0 }, gesperrt: [...VERSTECKT, "mz", "zu"], werkzeuge: ["tabelle", "geraetedaten"] },
     anzeigen: ["fb-zeit"],
     ziel: {

@@ -8,7 +8,7 @@ export const HALL_REGLER: ReglerDef[] = [
   { id: "is", art: "regler", symbol: "I", name: "Strom durch das Plättchen", kurz: "Plättchenstrom", einheit: "mA", faktor: 1000, min: 0, max: K.isMax, schritt: 0.001, stellen: 0, gruppe: "haupt", wenn: { id: "material", in: [0, 1, 3] } },
   { id: "ic", art: "regler", symbol: "I", name: "Strom durch die Kupferfolie", kurz: "Folienstrom", einheit: "A", min: 0, max: K.icMax, schritt: 0.5, stellen: 1, gruppe: "haupt", wenn: { id: "material", in: [2] } },
   { id: "im", art: "regler", symbol: "I_M", name: "Spulenstrom des Elektromagneten", kurz: "Spulenstrom", einheit: "A", min: 0, max: K.spuleMax, schritt: 0.05, stellen: 2, gruppe: "haupt", wenn: { id: "quelle", in: [0] } },
-  { id: "umgepolt", art: "schalter", name: "Polwender des Magneten", an: "umgepolt", aus: "normal", gruppe: "haupt", wenn: { id: "quelle", in: [0] } },
+  { id: "umgepolt", art: "schalter", name: "Polwender des Magneten", kurz: "Polwender", an: "umgepolt", aus: "normal", gruppe: "haupt", wenn: { id: "quelle", in: [0] } },
   { id: "abgleich", art: "regler", name: "Abgleich-Potentiometer an den Querkontakten (Teilstriche)", kurz: "Abgleich", min: -10, max: 10, schritt: 0.1, stellen: 1, gruppe: "haupt", wenn: { id: "fehl", in: [1] } },
   { id: "quelle", art: "wahl", name: "Magnet am Plättchen", optionen: [{ wert: 0, name: "Elektromagnet" }, { wert: 1, name: "unbekannter Magnet" }], gruppe: "haupt", wenn: { id: "fehl", in: [1] } },
   // Steuergrößen der Level

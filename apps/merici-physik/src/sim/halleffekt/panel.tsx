@@ -1,20 +1,9 @@
 // Anzeigen zum Hall-Versuch: die Messgeräte groß zum Ablesen und (erst nach der Erklärung) das Plättchen von vorn mit den Ladungen.
-import { useSyncExternalStore } from "react";
 import { anzeigeText } from "../kern/geraete";
 import { DigitalAnzeige } from "../ui/DigitalAnzeige";
 import type { PanelProps } from "../ui/panelTyp";
 import { PlattenBild } from "./bild";
 import { anzeigeB, anzeigeU, aufloesungU, feld, material, normalisiere, strom } from "./physik";
-
-/** Tablet hochkant: Die Anzeige ist breit und niedrig. Dort stehen die Karten nebeneinander, sonst bleibt für das Plättchen kaum Höhe. */
-const HOCHKANT = "(orientation: portrait) and (min-width: 600px)";
-const beobachte = (neu: () => void) => {
-  const m = window.matchMedia(HOCHKANT);
-  m.addEventListener("change", neu);
-  return () => m.removeEventListener("change", neu);
-};
-const nebeneinander = { gridTemplateColumns: "repeat(auto-fit, minmax(330px, 1fr))", gridTemplateRows: "minmax(0, 1fr)" };
-const untereinander = { gridTemplateRows: "auto minmax(0, 1fr)" };
 
 export default function HallPanel({ zustand }: PanelProps) {
   const z = normalisiere(zustand);
@@ -22,10 +11,8 @@ export default function HallPanel({ zustand }: PanelProps) {
   const faktor = m.metall ? 1e6 : 1000;
   const B = anzeigeB(z);
   const b = feld(z);
-  const hochkant = useSyncExternalStore(beobachte, () => window.matchMedia(HOCHKANT).matches, () => false);
-  // Mit beiden Karten behalten die Messgeräte ihre volle Höhe, das Plättchenbild nimmt den Rest
   return (
-    <div className="sim-panel" aria-label="Messgeräte zum Hall-Versuch" style={z.zeig !== 1 ? undefined : hochkant ? nebeneinander : untereinander}>
+    <div className="sim-panel" aria-label="Messgeräte zum Hall-Versuch">
       <section className="sp-karte" aria-labelledby="ha-anzeige">
         <h3 id="ha-anzeige">Messgeräte</h3>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8 }}>

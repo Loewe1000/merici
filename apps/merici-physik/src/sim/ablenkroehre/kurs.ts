@@ -19,6 +19,9 @@ const L_STRAHL: KursLevel = {
   lernziel: "Du erkennst, dass eine Glühkathode Elektronen freisetzt und erst eine große Beschleunigungsspannung sie schnell genug für eine sichtbare Spur macht (gA).",
   anknuepfung: "Du willst einen Strahl aus Elektronen nur mit Spannung steuern. Dafür brauchst du zuerst einen Strahl.",
   aufgabe: "Vor dir steht die Ablenkröhre mit Elektronenkanone, zwei Platten und Leuchtschirm. Noch ist nichts zu sehen. Stelle den Versuch so ein, dass auf dem Schirm eine Spur leuchtet.",
+  ablauf: {
+    tun: [{ titel: "Einschalten", text: "Stelle den Versuch so ein, dass auf dem Schirm eine Spur leuchtet.", regler: ["heizung", "UB"] }],
+  },
   setup: { start: { heizung: false, UB: 0, UA: 0 }, gesperrt: ["UA"], werkzeuge: [] },
   anzeigen: SCHIRM,
   ziel: { typ: "zustand", bedingungen: [{ groesse: "sichtbar", ist: true, beschreibung: "Auf dem Schirm soll eine Spur leuchten" }] },
@@ -49,6 +52,9 @@ const L_UNTEN: KursLevel = {
   lernziel: "Du findest heraus, dass eine Spannung an den Platten den Strahl ablenkt und ihr Vorzeichen die Richtung bestimmt (gA).",
   anknuepfung: "Der Strahl läuft geradeaus. Zwischen den beiden Platten kannst du jetzt eine Spannung anlegen.",
   aufgabe: "Lenke den Strahl mit der Ablenkspannung $U_y$ nach unten: Am rechten Rand ($x = 10\\,\\mathsf{cm}$) soll die Spur zwischen $1\\,\\mathsf{cm}$ und $2\\,\\mathsf{cm}$ unter der Mitte liegen.",
+  ablauf: {
+    tun: [{ titel: "Lenken", text: "Lenke den Strahl mit $U_y$ nach unten. Bei $x = 10\\,\\mathsf{cm}$ soll die Spur zwischen $1\\,\\mathsf{cm}$ und $2\\,\\mathsf{cm}$ unter der Mitte liegen.", regler: ["UA"], bild: "abl-schirm" }],
+  },
   setup: { start: { heizung: true, UB: 2500, UA: 0 }, gesperrt: ["heizung", "UB"], werkzeuge: [] },
   anzeigen: SCHIRM,
   ziel: { typ: "zustand", bedingungen: [
@@ -107,6 +113,10 @@ const L_VOR_X: KursLevel = {
   lernziel: "Du erkennst, dass die Ablenkung nicht mit dem Weg proportional wächst, sondern mit seinem Quadrat (gA).",
   anknuepfung: "Du kennst das Tempo der Elektronen. Aber wie sieht ihre Bahn zwischen den Platten genau aus?",
   aufgabe: "Legst du $U_y = 1{,}1\\,\\mathsf{kV}$ an, liegt die Spur bei $x = 5\\,\\mathsf{cm}$ um etwa $0{,}5\\,\\mathsf{cm}$ über der Mitte. Entscheide, wie weit sie bei $x = 10\\,\\mathsf{cm}$ abgelenkt ist. Stelle dann $U_y$ ein, prüfe und begründe.",
+  ablauf: {
+    vermuten: "Bei $U_y = 1{,}1\\,\\mathsf{kV}$ liegt die Spur bei $x = 5\\,\\mathsf{cm}$ um etwa $0{,}5\\,\\mathsf{cm}$ über der Mitte.",
+    tun: [{ titel: "Prüfen", text: "Stelle $U_y = 1{,}1\\,\\mathsf{kV}$ ein. Lies am Schirm ab, wie weit die Spur bei $x = 10\\,\\mathsf{cm}$ über der Mitte liegt.", regler: ["UA"], bild: "abl-schirm" }],
+  },
   setup: { start: { heizung: true, UB: 2500, UA: 0 }, gesperrt: ["heizung", "UB"], werkzeuge: [] },
   anzeigen: SCHIRM,
   ziel: {
@@ -178,6 +188,9 @@ const L_PARABEL: KursLevel = {
   lernziel: "Du prüfst mit eigenen Ablesungen, ob die Ablenkung proportional zum Quadrat des Weges ist (gA).",
   anknuepfung: "Du erwartest eine Parabel. Jetzt prüfst du das mit Messwerten.",
   aufgabe: "Lies an mindestens vier Messstellen $x$ die Auslenkung $y$ ab (Regler „Messstelle“, dann „Messwert übernehmen“). Prüfe dann im Diagramm, ob die Punkte bei $y$ gegen $x^{2}$ auf einer Ursprungsgeraden liegen.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Wähle $x$, tippe auf „Messwert übernehmen“ und trage $y$ aus der Lupe ein. Miss mindestens vier Stellen. Prüfe im Diagramm $y$ gegen $x^{2}$.", regler: ["xm"], bild: "abl-lupe" }],
+  },
   setup: { start: { heizung: true, UB: 3000, UA: 1500, ablesen: 1, xm: 4 }, gesperrt: ["heizung", "UB", "UA", "platten", "ablesen"], werkzeuge: ["tabelle", "auswertung"], auswertungen: ["y-x2"], ergebnisVerbergen: true },
   anzeigen: MESSEN,
   ziel: { typ: "messreihe", spalte: "x", von: 0.02, bis: 0.1, n: 4, beschreibung: "Miss y an vier verschiedenen Messstellen von 2 bis 10 cm" },
@@ -209,6 +222,10 @@ const L_VOR_UB: KursLevel = {
   lernziel: "Du erkennst, dass schnellere Elektronen weniger abgelenkt werden, weil sie kürzer im Feld sind (gA).",
   anknuepfung: "Die Form der Bahn kennst du. Jetzt drehst du an der Beschleunigungsspannung: Was macht sie mit der Ablenkung?",
   aufgabe: "Die Spur liegt bei $x = 10\\,\\mathsf{cm}$ um etwa $2{,}3\\,\\mathsf{cm}$ über der Mitte. Du verdoppelst $U_B$ auf $4\\,\\mathsf{kV}$, $U_y$ bleibt. Entscheide zuerst, probiere dann aus und begründe.",
+  ablauf: {
+    vermuten: "Die Spur liegt bei $x = 10\\,\\mathsf{cm}$ um etwa $2{,}3\\,\\mathsf{cm}$ über der Mitte. Gleich verdoppelst du $U_B$ auf $4\\,\\mathsf{kV}$, $U_y$ bleibt.",
+    tun: [{ titel: "Prüfen", text: "Stelle $U_B = 4\\,\\mathsf{kV}$ ein. Lies am Schirm $y$ bei $x = 10\\,\\mathsf{cm}$ ab.", regler: ["UB"], bild: "abl-schirm" }],
+  },
   setup: { start: { heizung: true, UB: 2000, UA: 1000, refA: 1000, refB: 2000 }, gesperrt: ["heizung", "UA"], werkzeuge: [] },
   anzeigen: SCHIRM,
   ziel: {
@@ -257,6 +274,9 @@ const L_ZIEL: KursLevel = {
   lernziel: "Du nutzt, dass die Ablenkung an jeder Stelle proportional zur Ablenkspannung ist, und steuerst den Strahl gezielt (gA).",
   anknuepfung: "Schnellere Elektronen werden weniger abgelenkt. Und die Ablenkspannung: Wie genau steuerst du damit?",
   aufgabe: "Das rote Kreuz liegt bei $x = 8\\,\\mathsf{cm}$ und $y = 1{,}5\\,\\mathsf{cm}$. Gestrichelt siehst du die Spur bei $U_y = 1{,}0\\,\\mathsf{kV}$. Lies sie ab, berechne die nötige Spannung und triff dann das Kreuz.",
+  ablauf: {
+    tun: [{ titel: "Treffen", text: "Das Kreuz liegt bei $x = 8\\,\\mathsf{cm}$, $y = 1{,}5\\,\\mathsf{cm}$. Gestrichelt ist die Spur bei $U_y = 1{,}0\\,\\mathsf{kV}$. Lies sie ab, rechne und triff das Kreuz.", regler: ["UA"], bild: "abl-schirm" }],
+  },
   messplan: [{
     frage: "Welche Ablenkspannung bringt die Spur durch das Kreuz?",
     optionen: ["etwa $1{,}2\\,\\mathsf{kV}$", "etwa $1{,}5\\,\\mathsf{kV}$", "etwa $2{,}3\\,\\mathsf{kV}$"],
@@ -325,7 +345,11 @@ const L_UB_MESSEN: KursLevel = {
   sim: SIM,
   lernziel: "Du planst eine Messreihe, liest die Ablenkung ab und bestimmst daraus eine unbekannte Beschleunigungsspannung (gA).",
   anknuepfung: "Die Formel verbindet Ablenkung und Spannungen. Du kannst sie nutzen, um eine Größe zu messen, die dir niemand sagt.",
-  aufgabe: "Am Netzgerät ist die Anzeige für $U_B$ ausgefallen. Wie groß ist die Beschleunigungsspannung? Bestimme sie aus mindestens fünf eigenen Messungen und gib $U_B$ in $\\mathsf{kV}$ an. Den Plattenabstand $d$ findest du unter „Gerätedaten anzeigen“.",
+  aufgabe: "Am Netzgerät ist die Anzeige für $U_B$ ausgefallen. Wie groß ist die Beschleunigungsspannung? Bestimme sie aus mindestens fünf eigenen Messungen und gib $U_B$ in $\\mathsf{kV}$ an. Den Plattenabstand $d$ findest du unter „Mehr“ bei „Gerätedaten anzeigen“.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Miss mindestens fünfmal nach deinem Messplan. Tippe jedes Mal auf „Messwert übernehmen“ und trage $y$ aus der Lupe ein.", regler: ["UA", "xm"], bild: "abl-lupe" }],
+    auswerten: "Bestimme aus deiner Messung $U_B$ in $\\mathsf{kV}$. Den Plattenabstand $d$ findest du unter „Mehr“ bei „Gerätedaten anzeigen“.",
+  },
   messauftrag: true,
   messplan: [
     {
@@ -393,6 +417,10 @@ const L_VOR_GERADE: KursLevel = {
   lernziel: "Du erkennst, dass das Elektron hinter den Platten gerade weiterfliegt, weil dort keine Kraft mehr wirkt (eA).",
   anknuepfung: "Du kennst die Richtung am Plattenende. Jetzt werden die Platten kürzer: Was passiert danach?",
   aufgabe: "Diese Platten enden bei $x = 5\\,\\mathsf{cm}$, der Schirm reicht bis $10\\,\\mathsf{cm}$. Entscheide zuerst, wie die Spur dahinter verläuft. Stelle dann $U_y = 1{,}5\\,\\mathsf{kV}$ ein und begründe.",
+  ablauf: {
+    vermuten: "Diese Platten enden bei $x = 5\\,\\mathsf{cm}$, der Schirm reicht bis $10\\,\\mathsf{cm}$. Gleich legst du $U_y = 1{,}5\\,\\mathsf{kV}$ an.",
+    tun: [{ titel: "Prüfen", text: "Stelle $U_y = 1{,}5\\,\\mathsf{kV}$ ein. Sieh dir an, wie die Spur hinter den Platten verläuft.", regler: ["UA"], bild: "abl-schirm" }],
+  },
   setup: { start: { heizung: true, UB: 3000, UA: 0, platten: 1 }, gesperrt: ["heizung", "UB", "platten"], werkzeuge: [] },
   anzeigen: SCHIRM,
   ziel: {
@@ -468,6 +496,10 @@ const L_D_MESSEN: KursLevel = {
   lernziel: "Du bestimmst den Plattenabstand einer Röhre aus Messungen auf der geraden Strecke hinter den Platten (eA).",
   anknuepfung: "Du kannst die Lage des Strahls hinter den Platten berechnen. Daraus lässt sich sogar eine Länge bestimmen, die du nicht sehen kannst.",
   aufgabe: "Diese Röhre hat verdeckte Platten der Länge $l = 5\\,\\mathsf{cm}$. Wie groß ist ihr Abstand $d$? Bestimme ihn aus mindestens fünf eigenen Messungen und gib $d$ in $\\mathsf{cm}$ an.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Miss mindestens fünfmal nach deinem Messplan. Tippe jedes Mal auf „Messwert übernehmen“ und trage $y$ aus der Lupe ein.", regler: ["UB", "UA", "xm"], bild: "abl-lupe" }],
+    auswerten: "Bestimme aus deiner Messung den Plattenabstand $d$ in $\\mathsf{cm}$. Die Platten sind $l = 5\\,\\mathsf{cm}$ lang.",
+  },
   messauftrag: true,
   messplan: [
     {

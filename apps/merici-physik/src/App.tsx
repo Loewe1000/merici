@@ -180,7 +180,7 @@ export default function App() {
     return <Suspense fallback={<Loading />}><InputLab /></Suspense>;
   }
   if (route.name === "dev" && route.page === "sim" && DevSim) {
-    return <Suspense fallback={<Loading />}><DevSim simId={route.sim ?? ""} bild={route.bild} level={route.level} /></Suspense>;
+    return <Suspense fallback={<Loading />}><DevSim simId={route.sim ?? ""} bild={route.bild} probe={route.probe} level={route.level} /></Suspense>;
   }
   // Kurse ohne Anmeldung (Gäste) für sich; angemeldet stehen Kursliste und Übersicht in der App-Hülle mit Kopfleiste (das Level ist ohnehin Vollbild)
   if (route.name === "kurs" && user === null) {

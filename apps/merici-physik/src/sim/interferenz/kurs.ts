@@ -36,6 +36,12 @@ const ALLE_LEVEL: KursLevel[] = [
     titel: "Das Doppelspaltmuster erzeugen",
     sim: "interferenz",
     aufgabe: "Auf dem Blendenrad sitzt ein Gitter mit 600 Linien je Millimeter und alle 100 Spalte sind beleuchtet. Stelle stattdessen einen Doppelspalt mit dem Spaltabstand $g = 0{,}25\\,\\mathsf{mm}$ ein. Setze dann den Messpunkt $s$ auf den ersten hellen Streifen neben der Mitte. Die hellen Streifen zählt man von der Mitte aus: 0, 1, 2. Diese Zahl heißt Ordnung.",
+    ablauf: {
+      tun: [
+        { titel: "Blende", text: "Stelle mit „Blendenrad“ und „Zahl der Spalte“ einen Doppelspalt mit $g = 0{,}25\\,\\mathsf{mm}$ ein.", regler: ["blende", "N"] },
+        { titel: "Messpunkt", text: "Setze im Schirmbild den Messpunkt $s$ auf den ersten hellen Streifen neben der Mitte. Die Mitte ist Ordnung 0, dieser Streifen Ordnung 1.", regler: [], bild: "sp-schirm" },
+      ],
+    },
     setup: { start: { licht: 0, blende: 4, N: 100, b: 50e-6, a: 2, s: 0, kurve: false }, gesperrt: ["licht", "b", "a"], schema: false, werkzeuge: ["schirmbild"] },
     anzeigen: ["sp-schirm"],
     ziel: {
@@ -68,6 +74,12 @@ const ALLE_LEVEL: KursLevel[] = [
     titel: "Vorhersage: Der Spaltabstand wird kleiner",
     sim: "interferenz",
     aufgabe: "Rotes Licht fällt auf einen Doppelspalt mit dem Spaltabstand $g = 0{,}50\\,\\mathsf{mm}$. Du wechselst zum Doppelspalt mit $g = 0{,}25\\,\\mathsf{mm}$. Entscheide zuerst, was mit den Maxima passiert. Probiere es dann aus und begründe.",
+    ablauf: {
+      vermuten: "Rotes Licht fällt auf einen Doppelspalt mit dem Spaltabstand $g = 0{,}50\\,\\mathsf{mm}$. Du wechselst zum Doppelspalt mit $g = 0{,}25\\,\\mathsf{mm}$.",
+      tun: [
+        { titel: "Blende", text: "Wechsle am Blendenrad zum Spalt mit $0{,}25\\,\\mathsf{mm}$. Vergleiche die hellen Stellen im Schirmbild mit vorher.", regler: ["blende"], bild: "sp-schirm" },
+      ],
+    },
     setup: { start: { licht: 0, blende: 1, N: 2, b: 50e-6, a: 2, s: 0, kurve: false, halb: 0.035 }, gesperrt: ["licht", "N", "b", "a", "halb"], schema: false, werkzeuge: ["schirmbild"] },
     anzeigen: ["sp-schirm"],
     ziel: {
@@ -110,6 +122,12 @@ const ALLE_LEVEL: KursLevel[] = [
     titel: "Vorhersage: Blau statt Rot",
     sim: "interferenz",
     aufgabe: "Rotes Laserlicht fällt auf einen Doppelspalt. Du tauschst den Laser gegen einen blauen. Der Doppelspalt und der Schirmabstand bleiben gleich. Entscheide zuerst, was mit den Maxima passiert. Probiere es dann aus und begründe.",
+    ablauf: {
+      vermuten: "Rotes Laserlicht fällt auf einen Doppelspalt. Du tauschst den Laser gegen einen blauen. Doppelspalt und Schirmabstand bleiben gleich.",
+      tun: [
+        { titel: "Farbe", text: "Stelle die Lichtquelle auf „Blau“. Vergleiche die hellen Stellen im Schirmbild mit vorher.", regler: ["licht"], bild: "sp-schirm" },
+      ],
+    },
     setup: { start: { licht: 0, blende: 0, N: 2, b: 50e-6, a: 2, s: 0, kurve: false, halb: 0.035 }, gesperrt: ["blende", "N", "b", "a", "halb"], schema: false, werkzeuge: ["schirmbild"] },
     anzeigen: ["sp-schirm"],
     ziel: {
@@ -152,6 +170,12 @@ const ALLE_LEVEL: KursLevel[] = [
     titel: "Vorhersage: Vom Doppelspalt zum Gitter",
     sim: "interferenz",
     aufgabe: "Rotes Licht fällt auf einen Mehrfachspalt mit dem Spaltabstand $g = 0{,}25\\,\\mathsf{mm}$. Bisher sind zwei Spalte beleuchtet. Du beleuchtest alle 100 Spalte. Entscheide zuerst, was mit den Maxima passiert. Probiere es dann aus und begründe.",
+    ablauf: {
+      vermuten: "Rotes Licht fällt auf einen Mehrfachspalt mit $g = 0{,}25\\,\\mathsf{mm}$. Bisher sind 2 Spalte beleuchtet, gleich alle 100.",
+      tun: [
+        { titel: "Spalte", text: "Stelle die „Zahl der Spalte“ auf 100. Vergleiche die hellen Stellen im Schirmbild mit vorher.", regler: ["N"], bild: "sp-schirm" },
+      ],
+    },
     setup: { start: { licht: 0, blende: 0, N: 2, b: 50e-6, a: 2, s: 0, kurve: false }, gesperrt: ["licht", "blende", "b", "a"], schema: false, werkzeuge: ["schirmbild"] },
     anzeigen: ["sp-schirm"],
     ziel: {
@@ -195,6 +219,11 @@ const ALLE_LEVEL: KursLevel[] = [
     sim: "interferenz",
     zusatz: true,
     aufgabe: "Rotes Licht fällt auf ein Gitter mit 80 Linien je Millimeter, der Schirm steht $1{,}0\\,\\mathsf{m}$ entfernt. Das Maximum 1. Ordnung soll 20 cm neben der Mitte liegen. Überlege zuerst, was du dafür ändern kannst, und stelle es dann ein: Lichtquelle, Blendenrad oder Schirmabstand.",
+    ablauf: {
+      tun: [
+        { titel: "Einstellen", text: "Bringe das Maximum 1. Ordnung auf $20\\,\\mathsf{cm}$ neben die Mitte. Überlege zuerst, was du änderst: Lichtquelle, Blendenrad oder Schirmabstand.", bild: "sp-schirm" },
+      ],
+    },
     setup: { start: { licht: 0, blende: 2, N: 100, b: 100e-6, a: 1, s: 0, halb: 0.4 }, gesperrt: ["N", "b"], schema: false, werkzeuge: ["tabelle", "schirmbild"] },
     anzeigen: ["sp-schirm"],
     ziel: {
@@ -225,6 +254,11 @@ const ALLE_LEVEL: KursLevel[] = [
     titel: "Zeiger am Maximum",
     sim: "interferenz",
     aufgabe: "Die Zeigerkette zeigt für den Messpunkt, wie die Wellen beider Spalte stehen. Ziehe den Messpunkt im Schirmbild von der Mitte nach rechts, bis beide Zeiger zum ersten Mal wieder in dieselbe Richtung zeigen: Das ist das Maximum 1. Ordnung.",
+    ablauf: {
+      tun: [
+        { titel: "Messpunkt", text: "Ziehe den Messpunkt im Schirmbild von der Mitte nach rechts, bis beide Zeiger zum ersten Mal wieder in dieselbe Richtung zeigen.", regler: [], bild: "sp-schirm", dazu: "sp-zeiger" },
+      ],
+    },
     setup: { start: { licht: 0, blende: 0, N: 2, b: 50e-6, a: 2, s: 0, kurve: false, freihand: 1 }, gesperrt: ["licht", "blende", "N", "b", "a", "kurve", "freihand"], schema: false, werkzeuge: ["schirmbild"] },
     anzeigen: ["sp-schirm", "sp-zeiger"],
     ziel: {
@@ -257,6 +291,11 @@ const ALLE_LEVEL: KursLevel[] = [
     sim: "interferenz",
     zusatz: true,
     aufgabe: "Beim Doppelspalt gibt es zwischen den hellen Maxima dunkle Stellen. Finde mit der Zeigerkette eine dunkle Stelle zwischen der Mitte und dem Maximum 1. Ordnung. Die Intensität soll dort fast null sein. Sieh dir an, wie die beiden Zeiger dort stehen: Danach kommt eine Frage zum Gangunterschied.",
+    ablauf: {
+      tun: [
+        { titel: "Dunkle Stelle", text: "Setze den Messpunkt auf eine dunkle Stelle zwischen Mitte und Maximum 1. Ordnung, die Intensität fast null. Sieh dir die beiden Zeiger an.", regler: [], bild: "sp-schirm", dazu: "sp-zeiger" },
+      ],
+    },
     setup: { start: { licht: 0, blende: 0, N: 2, b: 50e-6, a: 2, s: 0, kurve: false, freihand: 1 }, gesperrt: ["licht", "blende", "N", "b", "a", "kurve", "freihand"], schema: false, werkzeuge: ["schirmbild"] },
     anzeigen: ["sp-schirm", "sp-zeiger"],
     ziel: {
@@ -299,6 +338,13 @@ const ALLE_LEVEL: KursLevel[] = [
       },
     ],
     aufgabe: "Bestimme die Wellenlänge von Laser X so genau wie möglich. Blende und Schirmabstand wählst du. Setze den Messpunkt auf ein Maximum, tippe „Messwert übernehmen“ und lies Ordnung $k$ und Abstand $d_{k}$ an der Lupe ab. Nimm mindestens drei Maxima und rechne aus der Steigung.",
+    ablauf: {
+      tun: [
+        { titel: "Aufbau", text: "Wähle selbst Blende, Spaltzahl und Spaltbreite für deine Messung.", regler: ["blende", "N", "b"], bild: "sp-schirm" },
+        { titel: "Messen", text: "Wähle den Schirmabstand. Je Maximum Messpunkt setzen, „Messwert übernehmen“, $k$ und $d_{k}$ an der Lupe ablesen. Mindestens drei Maxima.", regler: ["a"], bild: "sp-schirm" },
+      ],
+      auswerten: "Bestimme die Wellenlänge von Laser X aus der Steigung im Diagramm und dem Spaltabstand $g$. Gib sie in $\\mathsf{nm}$ ein.",
+    },
     setup: { start: SETUP_X, gesperrt: ["licht", "kurve", "ablesefehler", "ablesen"], schema: false, werkzeuge: ["tabelle", "schirmbild", "auswertung"], ergebnisVerbergen: true },
     anzeigen: ["sp-schirm"],
     ziel: { typ: "ergebnis", groesse: "\\lambda", wert: LASER_X, relTol: 0.05, einheit: "m", anzeige: { einheit: "nm", faktor: 1e9 }, auswertung: "sin-k", mindest: 3 },
@@ -328,6 +374,11 @@ const ALLE_LEVEL: KursLevel[] = [
     zusatz: true,
     sim: "interferenz",
     aufgabe: "Du hast ein Gitter mit 300 Linien je Millimeter eingesetzt. Es soll scharfe Hauptmaxima liefern. Auf dem Schirm siehst du aber breite, verwaschene Maxima und keine scharfen Linien. Irgendwo im Aufbau steckt ein Fehler. Alle Einstellungen darfst du ändern. Finde den Fehler, behebe ihn und nenne die Ursache.",
+    ablauf: {
+      tun: [
+        { titel: "Fehler suchen", text: "Das Gitter mit 300 Linien je Millimeter liefert breite statt scharfer Maxima. Finde den Fehler und behebe ihn. Du darfst alles ändern.", bild: "sp-schirm" },
+      ],
+    },
     setup: { start: { licht: 0, blende: 3, N: 2, b: 50e-6, a: 1, s: 0, kurve: false, halb: 0.5 }, gesperrt: ["scheibe"], schema: false, werkzeuge: ["schirmbild"] },
     anzeigen: ["sp-schirm"],
     ziel: {
@@ -366,6 +417,12 @@ const ALLE_LEVEL: KursLevel[] = [
     titel: "Weißlicht am Gitter: Spektren und Überlappung",
     sim: "interferenz",
     aufgabe: "Auf ein Gitter mit 300 Linien je Millimeter fällt bisher rotes Laserlicht. Du tauschst es gegen Weißlicht. Entscheide zuerst, wie das Maximum 1. Ordnung neben der Mitte aussieht. Probiere es dann aus, schau dir auch die höheren Ordnungen an und begründe.",
+    ablauf: {
+      vermuten: "Auf ein Gitter mit 300 Linien je Millimeter fällt rotes Laserlicht. Du tauschst es gegen Weißlicht.",
+      tun: [
+        { titel: "Weißlicht", text: "Stelle die Lichtquelle auf „Weißlicht“. Sieh dir im Schirmbild die 1. Ordnung und auch die höheren Ordnungen an.", regler: ["licht"], bild: "sp-schirm" },
+      ],
+    },
     setup: { start: { licht: 0, blende: 3, N: 100, b: 50e-6, a: 1, s: 0, kurve: false }, gesperrt: ["blende", "N", "b", "a"], schema: false, werkzeuge: ["schirmbild"] },
     anzeigen: ["sp-schirm"],
     ziel: {
@@ -411,6 +468,12 @@ const ALLE_LEVEL: KursLevel[] = [
     titel: "eA: Die Spaltbreite am Einzelspalt wählen",
     sim: "interferenz",
     aufgabe: "Rotes Laserlicht fällt auf einen $50\\,\\mathsf{\\mu m}$ breiten Einzelspalt, der Schirm steht $2{,}0\\,\\mathsf{m}$ entfernt. Ändere Spaltbreite $b$ und Schirmabstand $a$ und beobachte das helle Band in der Mitte. Bringe das erste dunkle Minimum auf etwa $13\\,\\mathsf{mm}$ von der Mitte.",
+    ablauf: {
+      tun: [
+        { titel: "Spaltbreite", text: "Der Schirm steht $2{,}0\\,\\mathsf{m}$ entfernt. Ändere die Spaltbreite $b$ und beobachte das helle Band in der Mitte.", regler: ["b"], bild: "sp-schirm" },
+        { titel: "Einstellen", text: "Bringe das erste dunkle Minimum auf etwa $13\\,\\mathsf{mm}$ von der Mitte. Du darfst $b$ und den Schirmabstand $a$ ändern.", regler: ["b", "a"], bild: "sp-schirm" },
+      ],
+    },
     setup: { start: { licht: 0, blende: 5, N: 2, b: 50e-6, a: 2, s: 0, kurve: false, halb: 0.08 }, gesperrt: ["licht", "blende", "N", "halb"], schema: false, werkzeuge: ["schirmbild"] },
     anzeigen: ["sp-schirm"],
     ziel: {
@@ -441,6 +504,12 @@ const ALLE_LEVEL: KursLevel[] = [
     titel: "eA: Laser X am Einzelspalt",
     sim: "interferenz",
     aufgabe: "Ein anderer Laser X beleuchtet einen Einzelspalt der Breite $b = 100\\,\\mathsf{\\mu m}$. Bestimme seine Wellenlänge aus mindestens drei dunklen Minima. Das erste Minimum neben dem breiten hellen Streifen hat $k = 1$. Den Schirmabstand wählst du.",
+    ablauf: {
+      tun: [
+        { titel: "Messen", text: "Wähle $a$. Miss drei oder mehr dunkle Minima: Messpunkt setzen, „Messwert übernehmen“, $k$ und $d_{k}$ ablesen. Das erste Minimum hat $k = 1$.", regler: ["a"], bild: "sp-schirm" },
+      ],
+      auswerten: "Bestimme aus der Steigung und der Spaltbreite $b = 100\\,\\mathsf{\\mu m}$ die Wellenlänge von Laser X in $\\mathsf{nm}$.",
+    },
     setup: { start: SETUP_E, gesperrt: ["licht", "blende", "N", "b", "kurve", "ablesefehler", "ablesen"], schema: false, werkzeuge: ["tabelle", "schirmbild", "auswertung"], ergebnisVerbergen: true },
     anzeigen: ["sp-schirm"],
     ziel: { typ: "ergebnis", groesse: "\\lambda", wert: LASER_X2, relTol: 0.05, einheit: "m", anzeige: { einheit: "nm", faktor: 1e9 }, auswertung: "sin-k", mindest: 3 },
@@ -465,6 +534,11 @@ const ALLE_LEVEL: KursLevel[] = [
     titel: "Am Schirm ablesen",
     sim: "interferenz",
     aufgabe: "Am Schirmbild zeigt eine Lupe den Schirm mit Maßband in Millimetern. Miss an drei Maxima neben der Mitte: Setze den Messpunkt darauf, übernimm ihn, zähle die Ordnung $k$ von der Mitte ($k = 0$) aus und trag den Abstand $d_{k}$ ein.",
+    ablauf: {
+      tun: [
+        { titel: "Ablesen", text: "Setze den Messpunkt auf drei Maxima neben der Mitte, je „Messwert übernehmen“. Zähle $k$ ab der Mitte ($k = 0$) und trag $d_{k}$ in $\\mathsf{mm}$ ein.", regler: [], bild: "sp-schirm" },
+      ],
+    },
     setup: { start: { licht: 0, blende: 0, N: 2, b: 50e-6, a: 2, s: 0, kurve: false, ablesefehler: false, ablesen: 1 }, gesperrt: ["licht", "blende", "N", "b", "a", "ablesefehler", "ablesen"], schema: false, werkzeuge: ["tabelle", "schirmbild"] },
     anzeigen: ["sp-schirm"],
     ziel: { typ: "messreihe", spalte: "d", von: 0.002, bis: 0.5, n: 3, beschreibung: "Drei abgelesene Abstände verschiedener Maxima" },
@@ -504,6 +578,12 @@ const ALLE_LEVEL: KursLevel[] = [
       },
     ],
     aufgabe: "Grünes Laserlicht ($\\lambda = 532\\,\\mathsf{nm}$) trifft durch ein Loch im Schirm auf eine silberne Scheibe mit feinen Rillen. Bestimme den Rillenabstand $g$: Miss dreimal oder öfter: die beiden Ordnungen, die auf den Schirm passen, und eine davon noch bei einem anderen Abstand. Eine CD hat etwa $1{,}6\\,\\mathsf{\\mu m}$, eine DVD etwa $0{,}74\\,\\mathsf{\\mu m}$: Was liegt hier?",
+    ablauf: {
+      tun: [
+        { titel: "Messen", text: "Miss dreimal oder öfter (Messpunkt, „Messwert übernehmen“, $k$ und $d_{k}$): beide Ordnungen auf dem Schirm, eine davon auch bei anderem Abstand $a$.", regler: ["a"], bild: "sp-schirm" },
+      ],
+      auswerten: "Bestimme den Rillenabstand $g$ der Scheibe in $\\mathsf{\\mu m}$. Das grüne Licht hat $\\lambda = 532\\,\\mathsf{nm}$.",
+    },
     setup: { start: SETUP_S, gesperrt: ["licht", "scheibe", "kurve", "ablesefehler", "ablesen"], schema: false, werkzeuge: ["tabelle", "schirmbild", "auswertung"], auswertungen: ["scheibe-g"], ergebnisVerbergen: true },
     anzeigen: ["sp-schirm"],
     ziel: { typ: "ergebnis", groesse: "g", wert: SCHEIBE.g, relTol: 0.05, einheit: "m", anzeige: { einheit: "µm", faktor: 1e6 }, auswertung: "scheibe-g", mindest: 2 },

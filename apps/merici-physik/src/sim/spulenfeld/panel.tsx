@@ -54,7 +54,7 @@ export default function SpulenfeldPanel({ zustand, gesperrt, onAendern }: PanelP
     return (
       <div className="sim-panel" aria-label="Draufsicht auf den Tisch">
         <section className="sp-karte" aria-labelledby="sf-tisch">
-          <h3 id="sf-tisch">Draufsicht auf den Tisch</h3>
+          <h3 id="sf-tisch" data-kurz="Draufsicht">Draufsicht auf den Tisch</h3>
           <TischBild
             quelle={z.quelle} strom={z.strom} umgepolt={z.umgepolt} mitSpaenen={z.spaene}
             label={`Draufsicht. Die rote Spitze der Kompassnadel zeigt nach ${richtungsName(r)}.`}
@@ -70,8 +70,8 @@ export default function SpulenfeldPanel({ zustand, gesperrt, onAendern }: PanelP
   const fest = gesperrt.includes("tara");
   return (
     <div className="sim-panel" aria-label="Teslameter und Schiene">
-      <section className="sp-karte" aria-labelledby="sf-tesla">
-        <h3 id="sf-tesla">Teslameter und Lage der Sonde</h3>
+      <section className="sp-karte" data-flach="" aria-labelledby="sf-tesla">
+        <h3 id="sf-tesla" data-kurz="Teslameter">Teslameter und Lage der Sonde</h3>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
           <div style={{ flex: "1 1 240px", minWidth: 0 }}>
             <DigitalAnzeige

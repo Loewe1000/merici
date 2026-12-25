@@ -1,15 +1,17 @@
 // 3D-Szene des Schul-Röntgengeräts: aufrechtes Gehäuse mit Bedienpult links, abgeschirmter Röhrenkammer und Experimentierkammer mit Bleiglastür
 // (Kollimator, Goniometer mit Kristall und Zählrohrarm). Maße in m, y nach oben.
 // Die Strahlung läuft von links (Röhre) zum Kristall in der Mitte des Goniometers; das Zählrohr schwenkt beim doppelten Winkel nach hinten.
-import { BoxGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Group, Mesh, MeshBasicMaterial, type Sprite } from "three";
+import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, type Sprite } from "three";
 import type { SimZustand } from "../kern/typen";
 import { baueBuehne, type Pose } from "../ui/buehne";
 import { beschriftung } from "../ui/beschriftung";
-import { bausatzVon, fasenQuader, grundplatte, kontaktschatten } from "../ui/bausatz";
-import { hemisphaerenlicht, materialSatz, umgebung } from "../ui/material";
-import { digitalGeraet, sonde, teilkreis } from "../ui/messgeraete3d";
+import { bausatzVon } from "../ui/bausatz";
+import { labor, standschatten } from "../ui/labor";
+import { materialSatz } from "../ui/material";
+import { digitalGeraet, teilkreis } from "../ui/messgeraete3d";
 import type { Modus, SzeneHandle, SzenenBauer } from "../ui/szenentyp";
 import { aktuell, normalisiere, rate, zaehlung, type RxZustand } from "./physik";
+import { ARM, GX, H, Y, Y0, bedienpult, goniometer, kammern, kollimator, kristallMaterial, kristallhalter, netzleitung, ohneSchatten, roehre, roehrenfuss, sockel, zaehlrohrarm } from "./teile";
 
 const POSEN: Record<string, Pose> = {
   aufbau: { az: 6, el: 30, dist: 1.22, ziel: [-0.08, 0.09, -0.02], schmal: 1.0 },
@@ -17,13 +19,6 @@ const POSEN: Record<string, Pose> = {
   gonio: { az: 15, el: 58, dist: 0.5, ziel: [0.07, 0.05, -0.05], schmal: 1.0 },
 };
 const FARBEN = { real: 0x0b1018, schema: 0xf1f4f8 };
-const Y0 = 0.018;
-/** Höhe des Strahls */
-const Y = 0.085;
-/** Mitte des Goniometers */
-const GX = 0.07;
-const ARM = 0.15;
-
 export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   let z: RxZustand = normalisiere(opts.zustand);
   let modus: Modus = opts.modus;
@@ -31,13 +26,8 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const { scene } = B;
   const bs = bausatzVon(B);
   const ms = materialSatz(bs);
-  umgebung(B, { staerke: 1.0 });
-  scene.add(hemisphaerenlicht({ staerke: 0.75 }));
-  const sonne = new DirectionalLight(0xffffff, 1.0);
-  sonne.position.set(0.4, 1, 0.7);
-  scene.add(sonne);
+  const lab = labor(B, { licht: "gedimmt", helligkeit: 1.45, tisch: { art: "holz", breite: 1.3, tiefe: 0.78, x: -0.08, z: -0.03 }, radius: 0.5, mitte: [-0.08, 0.06, -0.02], sonne: [-0.35, 1.2, 0.75] });
 
-  const block = (b: number, h: number, t: number) => bs.geometrie(`rx-block:${b}:${h}:${t}`, () => fasenQuader(b, h, t, 0.002));
   const zyl = (r: number, l: number) => bs.geometrie(`rx-zyl:${r}:${l}`, () => new CylinderGeometry(r, r, l, bs.seg(24, 12)));
   const schilder: Sprite[] = [];
   const schild = (g: Group | typeof scene, text: string, x: number, y: number, zz: number, h = 0.022) => {
@@ -47,130 +37,76 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     g.add(s);
     return s;
   };
-  const quader = (g: Group | typeof scene, m: MeshBasicMaterial | ReturnType<typeof ms.blech>, b: number, h: number, t: number, x: number, y: number, zz: number) => {
-    const mesh = new Mesh(block(b, h, t), m);
-    mesh.position.set(x, y, zz);
-    g.add(mesh);
-    return mesh;
-  };
+  // Schmuckteile je Elternteil, im Schema unsichtbar
+  const zierden: Group[] = [];
+  const gruppe = (eltern: Group | typeof scene) => { const g = new Group(); eltern.add(g); return g; };
+  const zier = (eltern: Group | typeof scene) => { const g = gruppe(eltern); zierden.push(g); return g; };
+  const fest = gruppe(scene), festZier = zier(scene);
 
-  const gp = grundplatte(bs, 0.82, 0.38, { material: ms.blech(0x39414c) });
-  gp.gruppe.position.set(-0.08, 0, -0.03);
-  const schatten = kontaktschatten(bs, 0.82, 0.38, 0.8);
+  sockel(bs, fest, festZier);
+  const schatten = standschatten(bs, 0.82, 0.38, 0, 0.55);
   schatten.position.x = -0.08;
-  scene.add(gp.gruppe, schatten);
+  schatten.position.z = -0.03;
+  lab.kulisse.add(schatten, netzleitung(bs));
 
-  // ======== Gehäuse: hohe Rückwand, Seiten, Dachholme und Bleiglastür vorn mit Griff und Sicherheitsschalter
-  const H = 0.23;
-  const gehaeuse = new Group();
-  scene.add(gehaeuse);
-  const wand = ms.blech(0xb9c0c9), rahmen = ms.blech(0x6b7280);
-  quader(gehaeuse, wand, 0.66, H, 0.012, 0, Y0 + H / 2, -0.214);
-  for (const x of [-0.324, 0.324]) quader(gehaeuse, wand, 0.012, H, 0.07, x, Y0 + H / 2, -0.175);
-  for (const x of [-0.324, 0.324]) quader(gehaeuse, wand, 0.012, 0.05, 0.3, x, Y0 + 0.025, -0.005);
-  for (const x of [-0.318, -0.155, 0.318]) quader(gehaeuse, rahmen, 0.014, H, 0.014, x, Y0 + H / 2, 0.145);
-  for (const x of [-0.318, -0.155, 0.318]) quader(gehaeuse, rahmen, 0.012, 0.012, 0.36, x, Y0 + H, -0.03);
-  quader(gehaeuse, rahmen, 0.648, 0.016, 0.016, 0, Y0 + H, 0.145);
-  quader(gehaeuse, rahmen, 0.648, 0.014, 0.014, 0, Y0 + 0.007, 0.145);
-  // Trennwand zur Röhrenkammer mit Öffnung für den Kollimator
-  quader(gehaeuse, wand, 0.01, Y - Y0 - 0.02, 0.35, -0.155, (Y - 0.02 + Y0) / 2, -0.035);
-  for (const [t, zz] of [[0.19, -0.115], [0.11, 0.085]] as const) quader(gehaeuse, wand, 0.01, 0.04, t, -0.155, Y, zz);
-  quader(gehaeuse, wand, 0.01, H - (Y - Y0) - 0.02, 0.35, -0.155, (Y + 0.02 + Y0 + H) / 2, -0.035);
-  const bleiglas = bs.material("rx-bleiglas", () => new MeshBasicMaterial({ color: 0xd8c25a, transparent: true, opacity: 0.08, side: DoubleSide, depthWrite: false }));
-  quader(gehaeuse, bleiglas, 0.62, H - 0.02, 0.004, 0, Y0 + H / 2, 0.145);
-  quader(gehaeuse, ms.kunststoffSchwarz, 0.012, 0.07, 0.016, 0.285, Y0 + 0.11, 0.158);
-  quader(gehaeuse, ms.blech(0xc0392b), 0.026, 0.014, 0.02, 0.27, Y0 + H + 0.012, 0.145);
+  // ======== Gehäuse der Strahlenkammern mit Bleiglas-Schiebetür und Sicherheitsschalter
+  const gehaeuse = gruppe(scene);
+  kammern(bs, gehaeuse);
   schild(gehaeuse, "Bleiglastür", 0.21, Y0 + 0.022, 0.16, 0.018);
-  schild(gehaeuse, "Sicherheitsschalter", 0.23, Y0 + H + 0.035, 0.145, 0.018);
+  schild(gehaeuse, "Sicherheitsschalter", 0.19, Y0 + H + 0.04, 0.145, 0.018);
 
   // ======== Bedienpult links, außerhalb des Strahlenraums: Anzeige des Zählrohrs und Drehknöpfe für U und I
-  const pult = new Group();
+  const pult = gruppe(scene);
   pult.position.set(-0.408, Y0, 0.02);
-  scene.add(pult);
-  quader(pult, ms.blech(0x4b5563), 0.15, H, 0.25, 0, H / 2, 0);
-  for (const [x, name] of [[-0.035, "U"], [0.035, "I"]] as const) {
-    const knopf = new Mesh(zyl(0.017, 0.016), ms.kunststoffSchwarz);
-    knopf.rotation.x = Math.PI / 2;
-    knopf.position.set(x, 0.055, 0.133);
-    pult.add(knopf);
-    schild(pult, name, x, 0.092, 0.14, 0.018);
-  }
+  bedienpult(bs, pult, zier(pult));
+  for (const [x, name] of [[-0.035, "U"], [0.035, "I"]] as const) schild(pult, name, x, 0.092, 0.14, 0.018);
   schild(pult, "Bedienpult", 0, H + 0.025, 0.06, 0.019);
 
-  // ======== Röhre links: Glaskolben, Glühdraht, schräge Anode
-  const rohr = new Group();
+  // ======== Röhre links: Glaskolben, Glühdraht, schräge Anode, Kühlkörper
+  const rohr = gruppe(scene);
   rohr.position.set(-0.23, Y, 0);
-  scene.add(rohr);
-  const glas = bs.material("rx-glas", () => new MeshBasicMaterial({ color: 0x9fd4ff, transparent: true, opacity: 0.18, side: DoubleSide, depthWrite: false }));
-  const kolben = new Mesh(zyl(0.042, 0.11), glas);
-  kolben.rotation.x = Math.PI / 2;
-  rohr.add(kolben);
-  for (const dz of [-0.062, 0.062]) {
-    const kappe = new Mesh(zyl(0.022, 0.018), ms.blech(0x4b5563));
-    kappe.rotation.x = Math.PI / 2;
-    kappe.position.z = dz;
-    rohr.add(kappe);
-  }
   const anodeMo = ms.blech(0x9aa3ad), anodeCu = ms.blech(0xb06a3b);
-  const anode = new Mesh(zyl(0.016, 0.045), anodeMo);
-  anode.rotation.x = Math.PI / 2;
-  anode.position.z = -0.022;
-  const schraeg = new Mesh(block(0.022, 0.03, 0.012), anodeMo);
-  schraeg.rotation.y = -Math.PI / 4;
-  rohr.add(anode, schraeg);
   const gluehMat = bs.material("rx-glueh", () => new MeshBasicMaterial({ color: 0xff8a20 }));
-  const draht = new Mesh(zyl(0.0035, 0.018), gluehMat);
-  draht.position.z = 0.04;
-  rohr.add(draht);
-  quader(scene, ms.kunststoffSchwarz, 0.07, Y - Y0 - 0.042, 0.14, -0.23, (Y - 0.042 + Y0) / 2, 0);
+  const rohrZier = zier(rohr);
+  const anodeGruppe = gruppe(rohr);
+  const draht = roehre(bs, anodeGruppe, rohrZier, anodeMo, gluehMat);
+  const anodenTeile = anodeGruppe.children.filter((c): c is Mesh => c instanceof Mesh && c.material === anodeMo);
+  roehrenfuss(bs, fest, festZier);
   schild(scene, "Röhre", -0.23, Y + 0.075, 0, 0.022);
 
-  // ======== Kollimator: Messingrohr zwischen Röhre und Kristall
-  const koll = new Mesh(zyl(0.012, 0.1), ms.messing);
-  koll.rotation.z = Math.PI / 2;
-  koll.position.set(-0.1, Y, 0);
-  scene.add(koll);
-  for (const x of [-0.15, -0.05]) {
-    const ring = new Mesh(zyl(0.016, 0.008), ms.kunststoffSchwarz);
-    ring.rotation.z = Math.PI / 2;
-    ring.position.set(x, Y, 0);
-    scene.add(ring);
-  }
-  quader(scene, ms.kunststoffSchwarz, 0.04, Y - Y0 - 0.012, 0.03, -0.1, (Y - 0.012 + Y0) / 2, 0);
+  // ======== Kollimator zwischen Röhre und Kristall
+  kollimator(bs, fest, festZier);
   schild(scene, "Kollimator", -0.1, Y + 0.035, 0.02, 0.018);
 
   // ======== Goniometer: Teilkreis, Kristallhalter, Zählrohrarm
+  goniometer(bs, fest, festZier);
   const kreis = teilkreis(bs, 0.1);
   kreis.gruppe.position.set(GX, Y0, 0);
   scene.add(kreis.gruppe);
-  const halter = new Group();
+  const halter = gruppe(scene);
   halter.position.set(GX, 0, 0);
-  scene.add(halter);
-  const kristallMat = [0xbfe9ff, 0xf2ead2, 0xd9c8f5].map((f, i) => bs.material(`rx-kristall-${i}`, () => new MeshBasicMaterial({ color: f, transparent: true, opacity: 0.92 })));
-  const kristall = new Mesh(block(0.044, 0.044, 0.01), kristallMat[0]!);
+  const kristallMat = [0xbfe9ff, 0xf2ead2, 0xd9c8f5].map((f, i) => kristallMaterial(bs, i, f));
+  const kristall = new Mesh(bs.geometrie("rx-kristall", () => new BoxGeometry(0.044, 0.044, 0.01)), kristallMat[0]!);
   kristall.position.set(0, Y, 0.005);
+  kristall.userData.ohneSchatten = true;
   halter.add(kristall);
-  quader(halter, ms.alu, 0.05, 0.012, 0.018, 0, Y - 0.028, 0.006);
-  const stiel = new Mesh(zyl(0.006, Y - Y0 - 0.02), ms.alu);
-  stiel.position.set(0, (Y + Y0) / 2 - 0.018, 0.008);
-  halter.add(stiel);
+  kristallhalter(bs, halter, zier(halter));
   const kristallSchild = schild(scene, "Kristall", GX, Y + 0.05, 0.02, 0.02);
 
-  const arm = new Group();
+  const arm = gruppe(scene);
   arm.position.set(GX, 0, 0);
-  scene.add(arm);
-  quader(arm, ms.blech(0x6b7280), ARM + 0.04, 0.008, 0.022, (ARM + 0.04) / 2, Y0 + 0.012, 0);
-  const zr = sonde(bs, "zaehlrohr", Y - Y0);
-  zr.position.set(ARM, Y0, 0);
-  zr.scale.setScalar(1);
-  arm.add(zr);
+  zaehlrohrarm(bs, arm, zier(arm));
   const zrSchild = schild(scene, "Zählrohr", 0, Y + 0.05, 0, 0.022);
 
-  const zaehler = digitalGeraet(bs, "zaehler", 0.12);
+  const zaehler = digitalGeraet(bs, "zaehler", 0.12, { buchsen: false });
   // im Bedienpult eingebaut: nur die Vorderseite schaut heraus
   zaehler.gruppe.position.set(0, 0.12, 0.096);
   pult.add(zaehler.gruppe);
   schild(pult, "Zählrate", 0, 0.203, 0.14, 0.018);
+
+  // Kleinteile, Beschläge und Glas werfen keinen eigenen Schatten (spart Zeichenaufrufe)
+  for (const g of zierden) ohneSchatten(g);
+  ohneSchatten(zaehler.gruppe);
 
   // ======== Strahlen
   const strahlMat = bs.material("rx-strahl", () => new MeshBasicMaterial({ color: 0x8b5cf6, transparent: true, opacity: 0.8 }));
@@ -194,7 +130,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     kreis.setWinkel(2 * z.theta);
     zrSchild.position.set(GX + (ARM + 0.03) * Math.cos(2 * t), Y + 0.055, -(ARM + 0.03) * Math.sin(2 * t));
     kristall.material = kristallMat[z.kristall]!;
-    anode.material = schraeg.material = z.anode === 0 ? anodeMo : anodeCu;
+    for (const m of anodenTeile) m.material = z.anode === 0 ? anodeMo : anodeCu;
     const an = z.I > 0;
     draht.visible = an;
     ein.visible = durch.visible = aus.visible = an;
@@ -204,6 +140,8 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     zaehler.anzeige.zeige(String(zaehlung(aktuell(z), z.theta, z.zl)), "Imp.");
     gehaeuse.visible = modus === "real";
     kristallSchild.visible = true;
+    for (const g of zierden) g.visible = modus === "real";
+    lab.setSchema(modus === "schema");
     B.hintergrund(FARBEN[modus]);
   };
 

@@ -1,0 +1,22 @@
+/* Stromkreis-Labor: Tasten auf den Plätzen, Auswahl der Bauteile daneben, Schaltplan */
+.sk-flach { display: block; width: 100%; height: 100%; }
+.sk-ziel { position: absolute; left: 0; top: 0; margin: 0; padding: 0; border: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--accent) 5%, transparent); cursor: pointer; touch-action: manipulation; }
+.sk-ziel:disabled { display: none; }
+.sk-ziel:hover, .sk-ziel:active { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.sk-ziel[aria-expanded="true"] { border: 3px solid var(--accent); }
+.sk-ziel:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sk-auswahl { position: fixed; z-index: 60; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; padding: 8px; border: 2px solid var(--line-strong); border-radius: 16px; background: var(--surface); box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+.sk-teil { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 104px; min-height: 68px; padding: 6px 8px; border: 2px solid transparent; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-size: 1rem; line-height: 1.2; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+.sk-teil:hover { background: var(--accent-soft); }
+.sk-teil[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.sk-teil:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sk-bild { width: 72px; height: 33px; pointer-events: none; }
+.sk-luecke { fill: none; stroke: currentColor; stroke-width: 3; stroke-dasharray: 7 6; opacity: .6; }
+.sk-plan { max-width: 620px; margin: 0 auto; display: block; touch-action: auto; }
+.sk-plan .sk-nr { fill: var(--muted); font-size: 17px; }
+.sk-plan .sk-wert { fill: var(--ink); font-size: 18px; font-weight: 700; }
+.sk-plan .sk-kurz { fill: var(--bad); font-size: 17px; font-weight: 700; }
+.sk-taste { fill: color-mix(in srgb, var(--accent) 5%, transparent); stroke: color-mix(in srgb, var(--accent) 45%, transparent); stroke-width: 2; cursor: pointer; }
+.sk-taste:hover { fill: color-mix(in srgb, var(--accent) 12%, transparent); }
+.sk-taste[aria-expanded="true"] { stroke: var(--accent); stroke-width: 3; }
+.sk-taste:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

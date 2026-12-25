@@ -1,16 +1,17 @@
-// 3D-Szene zum Coulomb-Versuch: Kugel 1 auf dem Kraftsensor, Kugel 2 auf dem Schlitten einer Schiene mit Maßband; Netzgerät mit Ladestab
+// 3D-Szene zum Coulomb-Versuch: Kugel 1 auf dem Kraftsensor, Kugel 2 auf dem Schlitten einer Schiene mit Maßband; Netzgerät mit Berührstab
 // und Messverstärker. Koordinaten in m: y nach oben, Schiene längs x, Nullpunkt des Maßbands unter Kugel 1. Schema: Kraftpfeile und Feldlinien.
-import { BufferGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, Group, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry, Vector3, type Sprite } from "three";
+import { BufferGeometry, ConeGeometry, CylinderGeometry, Group, Line, LineBasicMaterial, Mesh, MeshBasicMaterial, Vector3, type Object3D, type Sprite } from "three";
 import { anzeigeText } from "../kern/geraete";
 import type { SimZustand } from "../kern/typen";
 import { baueBuehne, type Pose } from "../ui/buehne";
 import { beschriftung } from "../ui/beschriftung";
-import { bausatzVon, fasenQuader, grundplatte, kabel, kontaktschatten, reiter } from "../ui/bausatz";
-import { hemisphaerenlicht, materialSatz, umgebung } from "../ui/material";
+import { bausatzVon, kabel, rundQuader, stecker } from "../ui/bausatz";
+import { labor, standschatten } from "../ui/labor";
 import { digitalGeraet, massband } from "../ui/messgeraete3d";
 import type { Modus, SzeneHandle, SzenenBauer } from "../ui/szenentyp";
 import { Q_VOLL } from "./feldbild";
 import { K, feldlinien, normalisiere, q1, q2, sensorKraft, verstaerker, type CoulombZustand } from "./physik";
+import { beruehrstab, DEKO, hochspannungsFront, isolierstiel, kugel as metallKugel, messloeffel, profilAlu, schiene, schlittenReiter, sensorKopf } from "./teile";
 
 const POSEN: Record<string, Pose> = {
   aufbau: { az: 18, el: 20, dist: 0.74, ziel: [0.01, 0.09, 0], schmal: 1.05 },
@@ -26,22 +27,15 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const B = baueBuehne(host, { label: opts.label, poses: POSEN, start: opts.ansicht, zoom: [0.25, 1.5], onBewegt: opts.onBewegt, onVerloren: opts.onVerloren });
   const { scene } = B;
   const bs = bausatzVon(B);
-  const ms = materialSatz(bs);
-  umgebung(B, { staerke: 1.0 });
-  scene.add(hemisphaerenlicht({ staerke: 0.75 }));
-  const sonne = new DirectionalLight(0xffffff, 1.0);
-  sonne.position.set(0.4, 1, 0.8);
-  scene.add(sonne);
+  // Labortisch: Seine Oberseite liegt auf der Höhe, auf der Geräte, Schiene und Maßband stehen
+  const lab = labor(B, { licht: "hell", helligkeit: 0.9, tisch: { art: "holz", breite: 0.9, tiefe: 0.54, y: Y_PLATTE }, radius: 0.33, mitte: [0, 0.05, 0], sonne: [-0.45, 1.3, 0.6] });
 
-  const zyl = (r: number, l: number) => bs.geometrie(`co-zyl:${r}:${l}`, () => new CylinderGeometry(r, r, l, bs.seg(16, 10)));
-  const block = (b: number, h: number, t: number) => bs.geometrie(`co-block:${b}:${h}:${t}`, () => fasenQuader(b, h, t, 0.002));
-  const stab = (laenge: number, x: number, y: number, ziel: Group) => {
-    // Isolierstab aus Acrylglas: hell und durchscheinend, deutlich anders als die Metallkugel
-    const acryl = bs.material("co-acryl", () => new MeshStandardMaterial({ color: 0xe8f6ff, roughness: 0.15, transparent: true, opacity: 0.55 }));
-    const m = new Mesh(zyl(0.004, laenge), acryl);
-    m.position.set(x, y + laenge / 2, 0);
-    ziel.add(m);
+  const schatten = (b: number, t: number, y = 0) => {
+    const m = standschatten(bs, b, t, y);
+    m.name = DEKO;
+    return m;
   };
+  const zyl = (r: number, l: number) => bs.geometrie(`co-zyl:${r}:${l}`, () => new CylinderGeometry(r, r, l, bs.seg(16, 10)));
   const schilder: Sprite[] = [];
   const schild = (text: string, h: number, farbe = 0xffffff) => {
     const s = beschriftung([{ text }], h);
@@ -50,15 +44,16 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     return s;
   };
 
-  const gp = grundplatte(bs, 0.56, 0.32, { material: ms.blech(0x3a4049) });
-  scene.add(gp.gruppe, kontaktschatten(bs, 0.56, 0.32, 0.8));
-
   // ---- Schiene mit Maßband (Nullpunkt unter der Mitte von Kugel 1)
-  const schiene = new Mesh(block(0.27, 0.012, 0.035), ms.alu);
-  schiene.position.set(X0 + 0.155, Y_PLATTE + 0.006, 0);
+  // links so weit gekürzt, dass die Endkappe frei neben dem Kraftsensor steht
+  const bahn = schiene(bs, 0.263);
+  bahn.position.set(X0 + 0.1585, Y_PLATTE, 0);
+  // Träger des Maßbands: flache Aluleiste, reicht bis an die Schiene
+  const traeger = new Mesh(bs.geometrie("co-traeger", () => rundQuader(0.262, 0.001, 0.0345, 0.0004, 1)), profilAlu(bs));
+  traeger.position.set(X0 + 0.125, Y_PLATTE + 0.0005, 0.03475);
   const band = massband(bs, 0.25);
   band.position.set(X0, Y_PLATTE + 0.001, 0.038);
-  scene.add(schiene, band);
+  scene.add(bahn, traeger, band);
   const cm = [0, 5, 10, 15, 20, 25].map((i) => {
     const s = beschriftung([{ text: String(i) }], 0.015, { mess: true });
     schilder.push(s);
@@ -67,16 +62,17 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   });
   scene.add(...cm);
 
-  const kugelGeo = bs.geometrie("co-kugel", () => new SphereGeometry(K.R, bs.seg(32, 18), bs.seg(22, 12)));
-  const metall = ms.blech(0xb9c0cc);
-  // ---- Kraftsensor mit Kugel 1 auf Isolierstab
-  const sensor = digitalGeraet(bs, "sensor", 0.072);
+  // ---- Kraftsensor mit Kugel 1 auf Isolierstiel
+  const sensor = digitalGeraet(bs, "sensor", 0.072, { buchsen: false });
   sensor.gruppe.position.set(X0 - 0.018, Y_PLATTE, 0);
-  scene.add(sensor.gruppe);
+  scene.add(sensor.gruppe, schatten(0.074, 0.038, Y_PLATTE).translateX(X0 - 0.018));
   const fest = new Group();
   const yOben = Y_PLATTE + 0.072 * 0.55;
-  stab(Y - K.R - yOben, X0, yOben, fest);
-  const k1 = new Mesh(kugelGeo, metall);
+  const kopf = sensorKopf(bs);
+  kopf.position.set(X0, yOben, 0);
+  fest.add(kopf);
+  isolierstiel(bs, fest, X0, yOben + 0.0115, Y - K.R);
+  const k1 = metallKugel(bs, K.R);
   k1.position.set(X0, Y, 0);
   fest.add(k1);
   const n1 = schild("1", 0.022);
@@ -84,30 +80,29 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   fest.add(n1);
   scene.add(fest);
   const sName = schild("Kraftsensor", 0.014);
-  sName.position.set(X0 - 0.085, Y_PLATTE + 0.02, 0.05);
+  // tief und weit vor dem Sensor: So gehört es auch in der Vorderansicht sichtbar zu ihm, nicht zum Messlöffel
+  sName.position.set(X0 - 0.03, Y_PLATTE + 0.008, 0.115);
   scene.add(sName);
 
   // ---- Schlitten mit Kugel 2
   const schlitten = new Group();
-  const fuss = reiter(bs, { laenge: 0.032, breite: 0.042, stiel: 0.02 });
+  const fuss = schlittenReiter(bs, 0.034);
   fuss.position.y = Y_PLATTE + 0.012;
   schlitten.add(fuss);
   const yStiel = Y_PLATTE + 0.012 + 0.034;
-  stab(Y - K.R - yStiel, 0, yStiel, schlitten);
-  const k2 = new Mesh(kugelGeo, metall);
+  isolierstiel(bs, schlitten, 0, yStiel, Y - K.R);
+  const k2 = metallKugel(bs, K.R);
   k2.position.y = Y;
   const n2 = schild("2", 0.022);
   n2.position.set(0, Y + K.R + 0.018, 0);
-  const marke = new Mesh(zyl(0.0012, 0.026), ms.blech(0xc62828));
-  marke.rotation.x = Math.PI / 2;
-  marke.position.set(0, Y_PLATTE + 0.016, 0.03);
-  schlitten.add(k2, n2, marke);
+  schlitten.add(k2, n2);
   scene.add(schlitten);
 
-  // ---- Netzgerät mit Ladestab und Messverstärker
-  const netz = digitalGeraet(bs, "netz", 0.1);
+  // ---- Hochspannungsnetzgerät mit Berührstab und Messverstärker
+  const netz = digitalGeraet(bs, "netz", 0.1, { buchsen: false });
   netz.gruppe.position.set(0.215, Y_PLATTE, -0.09);
   netz.gruppe.rotation.y = -0.25;
+  netz.gruppe.add(hochspannungsFront(bs, -0.021, 0.0125, 0.0254), schatten(0.102, 0.052));
   // Netzgerät und Messverstärker zeigen die zuletzt veränderte Kugel, das Schild nennt sie
   const geraeteName = (name: string, y: number, ziel: Group, vor = 0, seit = 0) => ([1, 2] as const).map((k) => {
     const s = schild(`${name} (Kugel ${k})`, 0.014);
@@ -120,20 +115,48 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   // links hinter dem Kraftsensor: So steht kein Geräteschild im Verschiebebereich von Kugel 2
   amp.gruppe.position.set(-0.232, Y_PLATTE, -0.09);
   amp.gruppe.rotation.y = 0.25;
-  const ampName = geraeteName("Verstärker", 0.072, amp.gruppe, 0, -0.044); // nach außen versetzt: frei von Kugel 1
+  const ampName = geraeteName("Verstärker", 0.072, amp.gruppe, 0, -0.022); // nach außen versetzt: frei von Kugel 1, von oben noch ganz im Bild
   let kugel: 1 | 2 = 1;
   scene.add(netz.gruppe, amp.gruppe);
-  // Messkabel mit Löffel am Eingang des Verstärkers
-  const loeffel = new Mesh(zyl(0.011, 0.003), ms.alu);
-  loeffel.position.set(-0.13, Y_PLATTE + 0.003, -0.065);
-  scene.add(loeffel, kabel(bs, new Vector3(-0.202, Y_PLATTE + 0.015, -0.068), new Vector3(-0.13, Y_PLATTE + 0.005, -0.065), "schwarz", { via: [new Vector3(-0.17, Y_PLATTE + 0.01, -0.045)], durchhang: 0.004 }));
-  const griff = new Mesh(zyl(0.007, 0.07), ms.kunststoffSchwarz);
-  griff.rotation.z = Math.PI / 2;
-  griff.position.set(0.2, Y_PLATTE + 0.007, 0.08);
-  const spitze = new Mesh(zyl(0.0025, 0.035), ms.alu);
-  spitze.rotation.z = Math.PI / 2;
-  spitze.position.set(0.148, Y_PLATTE + 0.007, 0.08);
-  scene.add(griff, spitze, kabel(bs, new Vector3(0.215, Y_PLATTE + 0.02, -0.06), new Vector3(0.235, Y_PLATTE + 0.007, 0.08), "rot", { via: [new Vector3(0.25, Y_PLATTE + 0.02, 0)], durchhang: 0.008 }));
+  amp.gruppe.add(schatten(0.092, 0.047));
+
+  // Messkabel vom Eingang des Verstärkers zum Messlöffel
+  const loeffel = messloeffel(bs);
+  // links vor dem Verstärker, frei neben Kraftsensor und dessen Schild; Anschluss nach rechts
+  loeffel.gruppe.position.set(-0.265, Y_PLATTE, -0.03);
+  loeffel.gruppe.rotation.y = Math.PI;
+  scene.add(loeffel.gruppe);
+  amp.gruppe.updateMatrixWorld(true);
+  netz.gruppe.updateMatrixWorld(true);
+  const vornAmp = new Vector3(0, 0, 1).applyQuaternion(amp.gruppe.quaternion);
+  const muendung = amp.gruppe.localToWorld(amp.buchsen.schwarz.clone());
+  const ampStecker = stecker(bs, "schwarz");
+  ampStecker.scale.setScalar(0.75);
+  ampStecker.position.copy(muendung).addScaledVector(vornAmp, 0.0135);
+  ampStecker.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), vornAmp.clone().negate());
+  const loeffelBuchse = loeffel.gruppe.localToWorld(loeffel.anschluss.clone());
+  scene.add(ampStecker, kabel(bs, ampStecker.position.clone(), loeffelBuchse, "schwarz", {
+    via: [
+      ampStecker.position.clone().addScaledVector(vornAmp, 0.012), new Vector3(-0.213, Y_PLATTE + 0.002, -0.038), new Vector3(-0.228, Y_PLATTE + 0.002, -0.029),
+      loeffelBuchse.clone().add(new Vector3(0.008, 0, 0)),
+    ],
+    glatt: true, boden: Y_PLATTE, stecker: false,
+  }));
+
+  // Berührstab liegt auf dem Tisch, das Hochspannungskabel kommt vom Netzgerät
+  const stab = beruehrstab(bs);
+  stab.position.set(0.268, Y_PLATTE + 0.0098, 0.1);
+  const hvAus = netz.gruppe.localToWorld(new Vector3(-0.021, 0.0125, 0.0254 + 0.032));
+  const vornNetz = new Vector3(0, 0, 1).applyQuaternion(netz.gruppe.quaternion);
+  scene.add(stab, schatten(0.1, 0.018, Y_PLATTE).translateX(0.217).translateZ(0.1), kabel(bs, hvAus, new Vector3(0.271, Y_PLATTE + 0.0098, 0.1), "rot", {
+    // rechts an der Endkappe der Schiene vorbei
+    via: [
+      hvAus.clone().addScaledVector(vornNetz, 0.005).setY(Y_PLATTE + 0.008), new Vector3(0.195, Y_PLATTE + 0.003, -0.031), new Vector3(0.215, Y_PLATTE + 0.003, -0.029),
+      new Vector3(0.232, Y_PLATTE + 0.003, -0.006),
+      new Vector3(0.268, Y_PLATTE + 0.003, 0.028), new Vector3(0.306, Y_PLATTE + 0.003, 0.064), new Vector3(0.295, Y_PLATTE + 0.007, 0.097),
+    ],
+    radius: 0.0026, glatt: true, boden: Y_PLATTE, stecker: false,
+  }));
 
   // ======== Schema: Kraftpfeile und Feldlinien
   const kraftMat = bs.material("co-kraft", () => new MeshBasicMaterial({ color: 0xef4444 }));
@@ -166,6 +189,10 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     }
   };
 
+  // reine Dekoration (Standschatten, Schrauben, Warnzeichen): im Schema ausgeblendet
+  const deko: Object3D[] = [];
+  scene.traverse((o) => { if (o.name === DEKO) deko.push(o); });
+
   const komma = (v: number, n: number) => v.toFixed(n).replace(".", ",").replace("-", "−");
   const anwenden = () => {
     schlitten.position.x = X0 + z.r;
@@ -183,7 +210,9 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       p.setze(modus === "schema" && !z.blind ? laenge : 0);
     }
     baueLinien();
+    for (const o of deko) o.visible = modus !== "schema";
     B.hintergrund(FARBEN[modus]);
+    lab.setSchema(modus === "schema");
   };
 
   anwenden();

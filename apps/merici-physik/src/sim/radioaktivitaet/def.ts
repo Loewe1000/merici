@@ -18,7 +18,7 @@ export const RA_REGLER: ReglerDef[] = [
   { id: "theta", art: "regler", symbol: "\\theta", name: "Winkel des Zählrohrs (positiv: in Flugrichtung rechts)", kurz: "Winkel (+ rechts)", einheit: "°", min: -K.thetaMax, max: K.thetaMax, schritt: 2, stellen: 0, gruppe: "haupt", wenn: v(1) },
   { id: "tor", art: "wahl", name: "Torzeit", optionen: [10, 30, 60, 100].map((t) => ({ wert: t, name: `${t} s` })), gruppe: "haupt", wenn: v(0, 1) },
   { id: "nuk", art: "wahl", name: "Präparat", optionen: [{ wert: 0, name: "Protactinium" }, { wert: 1, name: "Y (unbekannt)" }], gruppe: "haupt", wenn: v(2) },
-  { id: "tempo", art: "wahl", name: "Ablauf", optionen: [{ wert: 1, name: "echt" }, { wert: 5, name: "5-mal schneller" }, { wert: 10, name: "10-mal schneller" }], gruppe: "haupt", wenn: v(2) },
+  { id: "tempo", art: "wahl", name: "Ablauf", kurz: "Tempo", optionen: [{ wert: 1, name: "echt" }, { wert: 5, name: "5-mal schneller" }, { wert: 10, name: "10-mal schneller" }], gruppe: "haupt", wenn: v(2) },
   { id: "abzug", art: "regler", symbol: "R_0", name: "Nullrate, die abgezogen wird (je Sekunde)", kurz: "Nullrate", einheit: "1/s", min: 0, max: 1, schritt: 0.01, stellen: 2, gruppe: "haupt", wenn: [v(0, 2), { id: "netto", in: [1] }] },
   { id: "quelle", art: "wahl", name: "Präparat", optionen: [{ wert: 0, name: "Dreinuklid" }, { wert: 1, name: "X (unbekannt)" }], gruppe: "haupt", wenn: [v(3), { id: "quelle", in: [0, 1] }] },
   { id: "kanal", art: "regler", symbol: "K", name: "Markierung im Spektrum (Kanal)", kurz: "Kanal", einheit: "", min: 0, max: K.kanaele, schritt: 1, stellen: 0, gruppe: "haupt", wenn: v(3) },

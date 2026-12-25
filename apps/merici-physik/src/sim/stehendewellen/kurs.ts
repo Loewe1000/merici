@@ -16,6 +16,10 @@ const L_FREQUENZ: KursLevel = {
   lernziel: "Du erkennst, dass bei gleichem Seil eine höhere Frequenz eine kürzere Welle erzeugt.",
   anknuepfung: "Bevor eine Welle stehen kann, muss sie erst einmal laufen. Schau dir an, was ein Motor mit einem Seil macht.",
   aufgabe: "Links rüttelt ein Motor das Seil mit $20\\,\\mathsf{Hz}$, rechts schluckt ein Dämpfer die Welle. Unten liegt ein Maßstab. Was passiert mit dem Abstand zweier Wellenberge, wenn du auf $40\\,\\mathsf{Hz}$ verdoppelst? Lege dich fest, probiere es aus und begründe.",
+  ablauf: {
+    vermuten: "Ein Motor rüttelt das Seil mit $20\\,\\mathsf{Hz}$, rechts schluckt ein Dämpfer die Welle. Gleich verdoppelst du auf $40\\,\\mathsf{Hz}$.",
+    tun: [{ titel: "Verdoppeln", text: "Merke dir am Maßstab den Abstand zweier Wellenberge. Stelle dann $40\\,\\mathsf{Hz}$ ein und vergleiche.", regler: ["f"], bild: "sw-seil" }],
+  },
   setup: { start: { versuch: 0, f: 20, m: 0.05, ende: 1, zeitlupe: 1 }, gesperrt: ["versuch", "m", "ende", "zeitlupe"], werkzeuge: [] },
   anzeigen: ["sw-seil"],
   ziel: {
@@ -96,6 +100,12 @@ const L_LAMBDA: KursLevel = {
   lernziel: "Du bestimmst die Ausbreitungsgeschwindigkeit am Seil und berechnest daraus die passende Frequenz.",
   anknuepfung: "Mit $c = \\lambda \\cdot f$ kannst du planen, statt nur zu probieren.",
   aufgabe: "Die Welle auf dem Seil soll genau $\\lambda = 50\\,\\mathsf{cm}$ lang sein. Miss zuerst bei einer Frequenz deiner Wahl, wie lang die Welle ist, berechne daraus $c$ und dann die passende Frequenz. Stelle sie ein.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Wähle eine Frequenz, halte die Zeit an und miss, wie lang eine Welle ist.", regler: ["f", "zeitlupe"], bild: "sw-seil" },
+      { titel: "Einstellen", text: "Berechne aus deiner Messung $c$ und dann die Frequenz für $\\lambda = 50\\,\\mathsf{cm}$. Stelle sie ein.", regler: ["f"], bild: "sw-seil" },
+    ],
+  },
   setup: { start: { versuch: 0, f: 20, m: 0.2, ende: 1, zeitlupe: 1 }, gesperrt: ["versuch", "m", "ende"], werkzeuge: [] },
   anzeigen: ["sw-seil"],
   ziel: { typ: "zustand", bedingungen: [
@@ -147,6 +157,10 @@ const L_FEST: KursLevel = {
   lernziel: "Du beschreibst, was aus der Überlagerung von hinlaufender und reflektierter Welle entsteht.",
   anknuepfung: "Bisher hat der Dämpfer die Welle geschluckt. Ein festes Ende schickt sie dagegen zurück.",
   aufgabe: "Die Frequenz ist $30\\,\\mathsf{Hz}$. Du ersetzt den Dämpfer durch eine feste Rolle. Wie bewegt sich das Seil dann? Lege dich fest, stelle das Ende um und begründe.",
+  ablauf: {
+    vermuten: "Das Seil wird mit $30\\,\\mathsf{Hz}$ gerüttelt, rechts schluckt ein Dämpfer die Welle. Gleich ersetzt du ihn durch eine feste Rolle.",
+    tun: [{ titel: "Festbinden", text: "Stelle das rechte Ende auf „fest“. Beobachte, wie sich das Seil bewegt.", regler: ["ende", "zeitlupe"], bild: "sw-seil" }],
+  },
   setup: { start: { versuch: 0, f: 30, m: 0.2, ende: 1, zeitlupe: 1 }, gesperrt: ["versuch", "m", "f"], werkzeuge: [] },
   anzeigen: ["sw-seil"],
   ziel: {
@@ -229,6 +243,9 @@ const L_BAEUCHE: KursLevel = {
   lernziel: "Du berechnest die Frequenz, bei der auf einem Seil fester Länge eine bestimmte stehende Welle entsteht.",
   anknuepfung: "Knoten liegen im Abstand $\\frac{\\lambda}{2}$. Aber nicht jede Frequenz passt zur Länge des Seils.",
   aufgabe: "Jetzt hängen $100\\,\\mathsf{g}$ am Seil. Stelle eine Frequenz ein, bei der das fest eingespannte Seil mit genau vier Bäuchen kräftig schwingt. Die Länge des Seils beträgt $1{,}20\\,\\mathsf{m}$.",
+  ablauf: {
+    tun: [{ titel: "Einstellen", text: "Stelle eine Frequenz ein, bei der das fest eingespannte, $1{,}20\\,\\mathsf{m}$ lange Seil mit genau vier Bäuchen kräftig schwingt.", regler: ["f", "ende", "zeitlupe"], bild: "sw-seil" }],
+  },
   messplan: [{
     frage: "Vier Bäuche passen auf $1{,}20\\,\\mathsf{m}$. Wie lang ist dann eine ganze Welle?",
     optionen: ["$60\\,\\mathsf{cm}$", "$30\\,\\mathsf{cm}$", "$120\\,\\mathsf{cm}$"],
@@ -324,6 +341,9 @@ const L_LAUF: KursLevel = {
   lernziel: "Du liest am Oszilloskop eine laufende Schallwelle und verschiebst das Mikrofon um eine bekannte Zahl von Wellenlängen.",
   anknuepfung: "Auch Schall wird an Wänden zurückgeworfen. Seine Welle siehst du aber nicht, ein Mikrofon und ein Oszilloskop helfen.",
   aufgabe: "Ein Sender strahlt Ultraschall ab (zu hoch zum Hören). Das Oszilloskop zeigt die Signale über der Zeit, nicht über dem Ort: gelb das Mikrofon, blau den Sender. Jetzt sind sie im Gleichtakt (gleiche Phase): Berge liegen über Bergen, die Höhe darf verschieden sein. Schiebe das Mikrofon weg bis zum zweiten neuen Gleichtakt.",
+  ablauf: {
+    tun: [{ titel: "Schieben", text: "Jetzt sind Mikrofon (gelb) und Sender (blau) im Gleichtakt. Schiebe das Mikrofon weg bis zum zweiten neuen Gleichtakt. Die Höhe darf anders sein.", regler: ["s"], bild: "sw-oszi" }],
+  },
   setup: { start: { versuch: 1, s: 0.18, wand: false, ref: true }, gesperrt: ["versuch", "wand", "ref", "nr"], werkzeuge: [] },
   anzeigen: ["sw-oszi", "sw-skala"],
   ziel: { typ: "zustand", bedingungen: [{ groesse: "s", wert: K.sRef + 2 * lambdaUS, tol: 0.0006, beschreibung: "Die Kurven sollen zum zweiten Mal wieder im Gleichtakt sein" }] },
@@ -350,6 +370,10 @@ const L_WAND: KursLevel = {
   lernziel: "Du erkennst, dass auch bei Schall eine stehende Welle entsteht, deren Minima eine halbe Wellenlänge auseinanderliegen.",
   anknuepfung: "Ohne Hindernis verschiebt sich die Kurve nur. Jetzt kommt ein Reflektor hinter das Mikrofon, eine harte Platte, die den Schall zurückwirft.",
   aufgabe: "Was passiert mit der Höhe der gelben Kurve, wenn du das Mikrofon mit aufgestelltem Reflektor verschiebst? Lege dich fest, stelle ihn auf, schiebe und begründe.",
+  ablauf: {
+    vermuten: "Das Mikrofon empfängt den Ultraschall des Senders. Gleich stellst du einen Reflektor dahinter, eine harte Platte, und verschiebst das Mikrofon.",
+    tun: [{ titel: "Reflektor", text: "Stelle den Reflektor auf. Verschiebe das Mikrofon und beobachte die Höhe der gelben Kurve.", regler: ["wand", "s"], bild: "sw-oszi" }],
+  },
   setup: { start: { versuch: 1, s: 0.2, wand: false, ref: false }, gesperrt: ["versuch", "ref", "nr"], werkzeuge: [] },
   anzeigen: ["sw-oszi", "sw-skala"],
   ziel: {
@@ -437,6 +461,13 @@ const L_SCHALL: KursLevel = {
   lernziel: "Du bestimmst die Schallgeschwindigkeit aus einer eigenen Messreihe an der stehenden Ultraschallwelle.",
   anknuepfung: "Jetzt hast du das Verfahren. Du misst, wie schnell Schall in diesem Raum läuft.",
   aufgabe: "Wie schnell läuft Ultraschall durch die Luft? Sender $40{,}0\\,\\mathsf{kHz}$, Mikrofon, Reflektor, Maßstab und Zählwerk stehen bereit. Am Zählwerk stellst du selbst die Nummer jedes Minimums ein: 0, 1, 2 und so weiter. Nimm eine Messreihe auf, werte sie aus und gib $c$ an.",
+  ablauf: {
+    tun: [
+      { titel: "Aufbau", text: "Stelle Reflektor und Sendersignal so ein, wie du sie zum Messen brauchst.", regler: ["wand", "ref"], bild: "sw-oszi" },
+      { titel: "Messen", text: "Suche mindestens sechs Minima nacheinander. Stelle je die Nummer (0, 1, 2 …) ein, tippe „Messwert übernehmen“ und lies den Ort am Maßstab in $\\mathsf{mm}$ ab.", regler: ["s", "nr"], bild: "sw-oszi" },
+    ],
+    auswerten: "Bestimme die Schallgeschwindigkeit $c$ mit der Steigung der Geraden. Der Sender arbeitet bei $40{,}0\\,\\mathsf{kHz}$. Gib $c$ in $\\mathsf{m/s}$ ein.",
+  },
   messauftrag: true,
   messplan: [
     {
@@ -506,6 +537,9 @@ const L_ZWEI: KursLevel = {
   lernziel: "Du berechnest die Lage des ersten Nebenmaximums und findest es am Versuch.",
   anknuepfung: "Du kannst jetzt voraussagen, wo es laut ist. Prüfe es am Aufbau.",
   aufgabe: "Zwei Ultraschallsender ($\\lambda = 8{,}6\\,\\mathsf{mm}$) stehen $d = 5{,}0\\,\\mathsf{cm}$ auseinander, das Mikrofon fährt quer im Abstand $a = 60\\,\\mathsf{cm}$. Berechne, bei welchem $y$ das erste Maximum neben der Mitte liegt, und stelle das Mikrofon dorthin (positive $y$). Rechne zuerst. Danach kannst du das Oszilloskop zur Kontrolle einschalten.",
+  ablauf: {
+    tun: [{ titel: "Hinschieben", text: "Berechne das $y$ des ersten Maximums neben der Mitte ($\\lambda = 8{,}6\\,\\mathsf{mm}$, $d = 5{,}0\\,\\mathsf{cm}$, $a = 60\\,\\mathsf{cm}$). Stelle das Mikrofon dorthin, bei positivem $y$.", regler: ["y"] }],
+  },
   setup: { start: { versuch: 2, y: 0, s2: true }, gesperrt: ["versuch", "s2"], werkzeuge: [] },
   anzeigen: ["sw-skala"],
   ziel: { typ: "zustand", bedingungen: [{ groesse: "y", wert: Y1, tol: 0.005, beschreibung: "Stelle das Mikrofon auf das erste Maximum bei positivem y" }] },
@@ -562,6 +596,10 @@ const L_MIKRO: KursLevel = {
   lernziel: "Du bestimmst die Ausbreitungsgeschwindigkeit von Mikrowellen aus einer stehenden Welle vor einer Metallplatte.",
   anknuepfung: "Das Verfahren braucht nur Sender, Reflektor und Empfänger. Es passt also auch zu einer ganz anderen Welle.",
   aufgabe: "Wie schnell laufen Mikrowellen? Der Sender arbeitet bei $9{,}40\\,\\mathsf{GHz}$, eine Metallplatte wirft die Welle zurück, der Empfänger zeigt eine Spannung. Nimm eine Messreihe auf und gib $c$ an.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Suche mindestens fünf Minima nacheinander. Stelle je die Nummer (0, 1, 2 …) ein, tippe „Messwert übernehmen“ und lies den Ort am Maßstab in $\\mathsf{mm}$ ab.", regler: ["sm", "wand", "nr"], bild: "sw-skala" }],
+    auswerten: "Bestimme die Geschwindigkeit $c$ der Mikrowellen mit der Steigung der Geraden. Der Sender arbeitet bei $9{,}40\\,\\mathsf{GHz}$. Gib $c$ in $\\mathsf{m/s}$ ein.",
+  },
   messauftrag: true,
   messplan: [
     {

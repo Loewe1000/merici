@@ -10,14 +10,14 @@ const ablesenAn = (z: SimZustand) => z.ablesen === 1;
 
 export const FH_REGLER: ReglerDef[] = [
   { id: "gas", art: "wahl", name: "Füllung der Röhre", optionen: [{ wert: 0, name: "Neon" }, { wert: 1, name: "Quecksilber" }, { wert: 2, name: "Gas X" }], gruppe: "haupt" },
-  { id: "U1", art: "regler", symbol: "U_1", name: "Beschleunigungsspannung", einheit: "V", min: 0, max: GASE[0]!.u1Max, schritt: 0.1, stellen: 1, zahlVerbergen: ablesenAn, wenn: { id: "gas", in: [0] }, gruppe: "haupt" },
-  { id: "U1h", art: "regler", symbol: "U_1", name: "Beschleunigungsspannung", einheit: "V", min: 0, max: GASE[1]!.u1Max, schritt: 0.1, stellen: 1, zahlVerbergen: ablesenAn, wenn: { id: "gas", in: [1] }, gruppe: "haupt" },
-  { id: "U1x", art: "regler", symbol: "U_1", name: "Beschleunigungsspannung", einheit: "V", min: 0, max: GASE[2]!.u1Max, schritt: 0.1, stellen: 1, zahlVerbergen: ablesenAn, wenn: { id: "gas", in: [2] }, gruppe: "haupt" },
+  { id: "U1", art: "regler", symbol: "U_1", name: "Beschleunigungsspannung", kurz: "Beschleunigung", einheit: "V", min: 0, max: GASE[0]!.u1Max, schritt: 0.1, stellen: 1, zahlVerbergen: ablesenAn, wenn: { id: "gas", in: [0] }, gruppe: "haupt" },
+  { id: "U1h", art: "regler", symbol: "U_1", name: "Beschleunigungsspannung", kurz: "Beschleunigung", einheit: "V", min: 0, max: GASE[1]!.u1Max, schritt: 0.1, stellen: 1, zahlVerbergen: ablesenAn, wenn: { id: "gas", in: [1] }, gruppe: "haupt" },
+  { id: "U1x", art: "regler", symbol: "U_1", name: "Beschleunigungsspannung", kurz: "Beschleunigung", einheit: "V", min: 0, max: GASE[2]!.u1Max, schritt: 0.1, stellen: 1, zahlVerbergen: ablesenAn, wenn: { id: "gas", in: [2] }, gruppe: "haupt" },
   { id: "U2x", art: "regler", symbol: "U_2", name: "Gegenspannung", einheit: "V", min: 0, max: K.u2Max, schritt: 0.1, stellen: 1, wenn: { id: "gas", in: [2] }, gruppe: "haupt" },
   { id: "U2", art: "regler", symbol: "U_2", name: "Gegenspannung", einheit: "V", min: 0, max: K.u2Max, schritt: 0.1, stellen: 1, wenn: { id: "gas", in: [0] }, gruppe: "haupt" },
   { id: "U2h", art: "regler", symbol: "U_2", name: "Gegenspannung", einheit: "V", min: 0, max: K.u2Max, schritt: 0.1, stellen: 1, wenn: { id: "gas", in: [1] }, gruppe: "haupt" },
   { id: "T", art: "regler", symbol: "T", name: "Temperatur des Ofens", einheit: "°C", min: K.tMin, max: K.tMax, schritt: 5, stellen: 0, wenn: { id: "gas", in: [1] }, gruppe: "haupt" },
-  { id: "ablesefehler", art: "schalter", name: "Ablesefehler von 0,15 V", an: "an", aus: "aus", gruppe: "fehler" },
+  { id: "ablesefehler", art: "schalter", name: "Ablesefehler von 0,15 V", kurz: "Ablesefehler", an: "an", aus: "aus", gruppe: "fehler" },
   // Steuergrößen der Level (nie in der Bedienung)
   { id: "ablesen", art: "regler", name: "Ablesen am Voltmeter", min: 0, max: 1, schritt: 1, versteckt: true },
   { id: "innen", art: "regler", name: "Elektronen-Ansicht", min: 0, max: 2, schritt: 1, versteckt: true },

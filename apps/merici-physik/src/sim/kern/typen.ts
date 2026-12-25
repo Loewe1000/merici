@@ -27,6 +27,8 @@ export interface ReglerDef {
   schritt?: number;
   /** nie in der Bedienung zeigen (Steuergröße des Levels, z. B. Ablesen an oder aus) */
   versteckt?: boolean;
+  /** wird direkt im Bild bedient (Panel oder Bühne): Der Kurs-Rahmen zeigt dafür keinen Regler, sondern SimDef.hinweisImBild */
+  imBild?: boolean;
   /** Zahl des Reglers ausblenden (Schieber bleibt bedienbar), z. B. im Ablese-Modus, wenn die Zahl den Messwert verriete */
   zahlVerbergen?: (z: SimZustand) => boolean;
   stellen?: number;
@@ -158,6 +160,10 @@ export interface SimDef {
   ansichtenFuer?(z: SimZustand): AnsichtDef[];
   /** Name einer Ansicht je Versuch, wenn er vom Standardnamen in `ansichten` abweicht (Induktion: „Seitenblick“ beim Thomson-Ring); undefined = Standardname */
   ansichtName?(z: SimZustand, id: string): string | undefined;
+  /** Auswahlregler, der zwischen Bildern desselben Versuchs umschaltet (Stromkreis: Wirklichkeit, Elektronengas, Höhe): Seine Stellungen stehen als Reiter über dem Bild statt bei den Reglern */
+  bildRegler?: { id: string; erlaubt(z: SimZustand, wert: number): boolean };
+  /** Karten des Panels gehören zusammen (Energiekonten: Szene und Säulen): immer alle zeigen statt einzeln als Reiter; die Aufteilung macht das CSS der Simulation */
+  kartenZusammen?: boolean;
   /** false: In diesem Versuch gibt es keine Messtabelle; „Messwert übernehmen“ und Tabelle entfallen (Standard true) */
   messbar?(z: SimZustand): boolean;
   auswertungen: AuswertungDef[];
@@ -190,6 +196,8 @@ export interface SimDef {
   sortiereNach?: string;
   /** Erklärung zum Aufklappen (Fehlvorstellungen, Hand-Regel); "$…$" für Formeln */
   erklaerung?: { titel: string; absaetze: string[] };
+  /** Anleitung unter dem Bild, solange ein Regler mit `imBild` frei ist */
+  hinweisImBild?: string;
   /** Satz zur aktuellen Lage für die Statuszeile (Bildschirmleser) */
   status(z: SimZustand): string;
 }

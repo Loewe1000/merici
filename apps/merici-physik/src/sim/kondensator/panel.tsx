@@ -105,7 +105,7 @@ export default function KondensatorPanel({ zustand }: PanelProps) {
         </section>
       ) : lesen ? (
         <section className="sp-karte" aria-labelledby="kd-geraet">
-          <h3 id="kd-geraet">Messverstärker für die Ladung</h3>
+          <h3 id="kd-geraet" data-kurz="Messverstärker">Messverstärker für die Ladung</h3>
           <div style={{ maxWidth: 290 }}>
           <p style={{ margin: 0, fontWeight: 700, fontSize: "1.15em" }}><RichText text={`Messbereich $0$ bis $${deB(bereich.max).replace(",", "{,}")}\\,\\mathsf{nC}$`} /></p>
           {merk.neu && <p className="sp-hinweis" role="status"><b>Neuer Messbereich: Zähle die Teilstriche neu.</b></p>}
@@ -117,7 +117,7 @@ export default function KondensatorPanel({ zustand }: PanelProps) {
         </section>
       ) : (
       <section className="sp-karte" aria-labelledby="kd-bild">
-        <h3 id="kd-bild">{z.getrennt ? "Spannung über dem Plattenabstand" : "Kapazität über dem Plattenabstand"}</h3>
+        <h3 id="kd-bild" data-kurz={z.getrennt ? "Spannung" : "Kapazität"}>{z.getrennt ? "Spannung über dem Plattenabstand" : "Kapazität über dem Plattenabstand"}</h3>
         {vorher ? <p className="sp-hinweis">Das Diagramm erscheint, sobald du deine Vorhersage festgelegt hast.</p> : <>
         <Kurvenbild
           titel={z.getrennt ? "Diagramm: Spannung gegen Plattenabstand bei getrennter Quelle, eine Gerade durch den Ursprung" : "Diagramm: Kapazität gegen Plattenabstand, fallende Kurve"}

@@ -2,12 +2,13 @@
 // Zwei Teile: 1. Der Bausatz je Bühne teilt Geometrien, Materialien und Texturen über Schlüssel und räumt alles beim Entsorgen der Bühne auf.
 // 2. Wiederverwendbare Bauteile (Spule mit Spulenkörper und Kupferwicklung, Bananenbuchse, Kabel, Grundplatte mit Fase und Füßen,
 // Kontaktschatten, Stativstange, Reiter). Alle Maße in Metern, Szenenkoordinaten wie in den Szenen (y nach oben).
-// Regeln: Detail kommt aus Textur (Bump) und aus Zusammenführen, nicht aus Dreiecken; keine Echtzeitschatten; keine Texturen aus dem Netz.
+// Regeln: Detail kommt aus Textur (Bump) und aus Zusammenführen, nicht aus Dreiecken; geworfene Schatten nur über labor.ts; keine Texturen aus dem Netz.
 // Reine Dekoration hängt in einer Gruppe `detail`: Im Schema (heller Grund, klares Lehrbild) wird `detail.visible = false` gesetzt.
 import {
-  BoxGeometry, BufferGeometry, CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, Group, InstancedMesh, Material, Matrix4, Mesh,
-  MeshStandardMaterial, PlaneGeometry, Shape, Texture, TubeGeometry, Vector3, type Object3D,
+  BoxGeometry, BufferGeometry, CatmullRomCurve3, CylinderGeometry, Float32BufferAttribute, Group, InstancedMesh, Material, Matrix4, Mesh,
+  MeshStandardMaterial, PlaneGeometry, Texture, TubeGeometry, Vector3, type Object3D,
 } from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Buehne } from "./buehne";
 import { isolierfarbe, materialSatz, type IsolierFarbe } from "./material";
@@ -174,21 +175,32 @@ export function drehkoerper(profil: Profil, segmente: number, opt: DrehOpt = {})
 }
 
 /** Zusammenführen starrer Teile: ExtrudeGeometry ist nicht indiziert, Zylinder sind es, mergeGeometries verlangt gleiche Art, daher alles nicht indiziert */
-function verbinde(teile: BufferGeometry[]): BufferGeometry {
+export function verbinde(teile: BufferGeometry[]): BufferGeometry {
   return mergeGeometries(teile.map((g) => (g.index ? g.toNonIndexed() : g)))!;
 }
 
-/** Quader mit abgeschrägter Kante (Fase), Mitte im Ursprung. Dreiecke etwa 12 + 8 je Fasenkante */
-export function fasenQuader(b: number, h: number, t: number, fase: number): BufferGeometry {
-  const f = Math.min(fase, b / 2 - 1e-4, t / 2 - 1e-4, h / 2 - 1e-4);
-  const s = new Shape();
-  s.moveTo(-b / 2 + f, -t / 2 + f); s.lineTo(b / 2 - f, -t / 2 + f); s.lineTo(b / 2 - f, t / 2 - f); s.lineTo(-b / 2 + f, t / 2 - f); s.closePath();
-  const g = new ExtrudeGeometry(s, { depth: h - 2 * f, bevelEnabled: true, bevelThickness: f, bevelSize: f, bevelSegments: 1, curveSegments: 1 });
-  g.rotateX(-Math.PI / 2); // Dicke in y, Tiefe t in z
-  g.computeBoundingBox();
-  const c = new Vector3(); g.boundingBox!.getCenter(c);
-  g.translate(-c.x, -c.y, -c.z);
+/** Quader mit gerundeten Kanten und weichem Glanz darauf, Mitte im Ursprung, UV in Metern. `stufen` 1 (Kleinteile) bis 3 (große, nahe Teile) */
+export function rundQuader(b: number, h: number, t: number, radius: number, stufen = 2): BufferGeometry {
+  const r = Math.max(1e-5, Math.min(radius, b / 2 - 1e-4, h / 2 - 1e-4, t / 2 - 1e-4));
+  const g: BufferGeometry = new RoundedBoxGeometry(b, h, t, stufen, r);
+  const p = g.getAttribute("position")!, n = p.count, uv = new Float32Array(n * 2), a = new Vector3(), v = new Vector3(), c = new Vector3();
+  for (let i = 0; i < n; i += 3) {
+    a.fromBufferAttribute(p, i); v.fromBufferAttribute(p, i + 1).sub(a); c.fromBufferAttribute(p, i + 2).sub(a); v.cross(c);
+    const x = Math.abs(v.x), y = Math.abs(v.y), z = Math.abs(v.z);
+    for (let k = i; k < i + 3; k++) {
+      const px = p.getX(k), py = p.getY(k), pz = p.getZ(k);
+      uv[k * 2] = y >= x && y >= z ? px : x >= z ? pz : px;
+      uv[k * 2 + 1] = y >= x && y >= z ? pz : py;
+    }
+  }
+  g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+  g.clearGroups();
   return g;
+}
+
+/** Quader mit weicher Kante (Name aus der Zeit der Fase), Mitte im Ursprung. 300 Dreiecke, Kleinteile 108 */
+export function fasenQuader(b: number, h: number, t: number, fase: number): BufferGeometry {
+  return rundQuader(b, h, t, fase, Math.max(b, h, t) < 0.02 ? 1 : 2);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
@@ -335,7 +347,7 @@ export function spule(bs: Bausatz, opt: SpulenOpt): SpulenTeile {
  */
 export function buchse(bs: Bausatz, farbe: IsolierFarbe): Group {
   const ms = materialSatz(bs);
-  const seg = bs.seg(12, 8);
+  const seg = bs.seg(20, 12);
   const kragen = bs.geometrie(`buchse-kragen:${seg}`, () => {
     const g = drehkoerper([[0, 0], [0.0075, 0], [0.0075, 0.0042], [0.0066, 0.0052], [0.0049, 0.0052]], seg);
     g.rotateX(Math.PI / 2); // y → z
@@ -368,9 +380,9 @@ export function buchsenSatz(bs: Bausatz, farbe: IsolierFarbe, matrizen: readonly
 /** Bananenstecker (Hülse mit Stift), Ursprung am Kabelende, Stift zeigt nach +z. Etwa 90 Dreiecke, 2 Draw Calls */
 export function stecker(bs: Bausatz, farbe: IsolierFarbe): Group {
   const ms = materialSatz(bs);
-  const seg = bs.seg(10, 7);
+  const seg = bs.seg(16, 10);
   const huelse = bs.geometrie(`stecker-huelse:${seg}`, () => {
-    const g = drehkoerper([[0, 0], [0.0055, 0], [0.0055, 0.016], [0.0042, 0.019], [0, 0.019]], seg);
+    const g = drehkoerper([[0, -0.006], [0.0021, -0.006], [0.0026, -0.001], [0.0044, 0.0005], [0.0052, 0.002], [0.0052, 0.006], [0.0047, 0.0068], [0.0047, 0.0078], [0.0054, 0.0086], [0.0054, 0.0165], [0.0042, 0.019], [0, 0.019]], seg);
     g.rotateX(Math.PI / 2);
     return g;
   });
@@ -389,8 +401,12 @@ export interface KabelOpt {
   durchhang?: number;
   /** Zwischenpunkte, durch die das Kabel läuft (z. B. um Geräte herum nach hinten) */
   via?: readonly Vector3[];
-  /** Radius des Kabels in m (Standard 0,0012) */
+  /** Radius des Kabels in m (Standard 0,0016) */
   radius?: number;
+  /** Höhe der Tischplatte: Das Kabel liegt darauf auf und taucht nie darunter */
+  boden?: number;
+  /** weiche Kurve nur durch Enden und `via` (ohne die eingeschobenen Durchhangpunkte, die bei vielen Zwischenpunkten Knicke geben) */
+  glatt?: boolean;
   /** Stecker an den Enden (Standard true) */
   stecker?: boolean;
 }
@@ -410,16 +426,17 @@ export function kabel(bs: Bausatz, von: Vector3, nach: Vector3, farbe: IsolierFa
   for (let i = 0; i < punkte.length - 1; i++) {
     const a = punkte[i]!, c = punkte[i + 1]!;
     dicht.push(a);
-    for (const f of [0.33, 0.66]) {
+    if (!opt.glatt) for (const f of [0.33, 0.66]) {
       const p = a.clone().lerp(c, f);
       p.y -= dh * 4 * f * (1 - f) * (a.distanceTo(c) / Math.max(laenge, 1e-6));
       dicht.push(p);
     }
   }
   dicht.push(punkte[punkte.length - 1]!);
+  if (opt.boden !== undefined) for (const p of dicht.slice(1, -1)) p.y = Math.max(p.y, opt.boden + (opt.radius ?? 0.0016));
   const kurve = new CatmullRomCurve3(dicht, false, "centripetal");
   const gr = new Group();
-  const geo = new TubeGeometry(kurve, bs.seg(24, 14), opt.radius ?? 0.0012, 6, false);
+  const geo = new TubeGeometry(kurve, bs.seg(48, 24), opt.radius ?? 0.0016, 8, false);
   gr.add(new Mesh(geo, ms.isolierung(isolierfarbe(farbe))));
   if (opt.stecker !== false) {
     const z = new Vector3(0, 0, 1);
@@ -525,29 +542,35 @@ export function stativstange(bs: Bausatz, opt: StativOpt): Group {
   const ms = materialSatz(bs);
   const r = opt.radius ?? 0.005;
   const gr = new Group();
-  const stange = bs.geometrie(`stange:${opt.hoehe}:${r}`, () => { const g = new CylinderGeometry(r, r, opt.hoehe, bs.seg(12, 8), 1); g.translate(0, opt.hoehe / 2 + (opt.fuss === false ? 0 : 0.014), 0); return g; });
-  gr.add(new Mesh(stange, ms.alu));
+  const stange = bs.geometrie(`stange:${opt.hoehe}:${r}`, () => { const y0 = opt.fuss === false ? 0 : 0.014; return drehkoerper([[r, y0], [r, y0 + opt.hoehe - r * 0.4], [r * 0.6, y0 + opt.hoehe], [0, y0 + opt.hoehe]], bs.seg(20, 12)); });
+  gr.add(new Mesh(stange, ms.chrom));
   if (opt.fuss !== false) {
-    const platte = bs.geometrie("stativfuss", () => new CylinderGeometry(0.055, 0.06, 0.008, bs.seg(24, 14), 1).translate(0, 0.01, 0));
+    const platte = bs.geometrie("stativfuss", () => drehkoerper([[0.058, 0.004], [0.06, 0.006], [0.06, 0.011], [0.057, 0.0145], [0.03, 0.018], [0.013, 0.022], [0.0115, 0.032], [0.0095, 0.034], [0, 0.034]], bs.seg(40, 24)));
     const gummi = bs.geometrie("stativfuss-gummi", () => new CylinderGeometry(0.052, 0.05, 0.006, bs.seg(24, 14), 1).translate(0, 0.003, 0));
-    gr.add(new Mesh(platte, ms.blech(0x2a2d34)), new Mesh(gummi, ms.gummi));
+    gr.add(new Mesh(platte, ms.guss), new Mesh(gummi, ms.gummi));
   }
   return gr;
 }
 
+/** Griff einer Klemmschraube: Nabe mit zwei runden Flügeln, Achse z */
+const fluegel = (z: number): BufferGeometry => verbinde([
+  new CylinderGeometry(0.0045, 0.005, 0.008, 16, 1).rotateX(Math.PI / 2).translate(0, 0, z),
+  rundQuader(0.021, 0.0065, 0.0042, 0.002, 2).translate(0, 0, z + 0.001),
+]);
+
 /** Muffe: Klemmblock mit Rändelschraube, die auf einer Stativstange sitzt (Stange entlang y, Querstab entlang +x). Etwa 100 Dreiecke, 2 Draw Calls */
 export function muffe(bs: Bausatz): Group {
   const ms = materialSatz(bs);
-  const block = bs.geometrie("muffe-block", () => fasenQuader(0.03, 0.022, 0.024, 0.002));
+  const block = bs.geometrie("muffe-block", () => verbinde([rundQuader(0.03, 0.022, 0.024, 0.004, 3), new CylinderGeometry(0.0065, 0.0065, 0.004, 18).rotateX(Math.PI / 2).translate(0, 0, 0.0128)]));
   const schraube = bs.geometrie("muffe-schraube", () => {
     const teile = [
       new CylinderGeometry(0.0028, 0.0028, 0.016, 8, 1).rotateX(Math.PI / 2).translate(0, 0, 0.018),
-      new CylinderGeometry(0.0085, 0.0085, 0.007, 12, 1).rotateX(Math.PI / 2).translate(0, 0, 0.0265),
+      fluegel(0.0265),
     ];
     return verbinde(teile);
   });
   const gr = new Group();
-  gr.add(new Mesh(block, ms.alu), new Mesh(schraube, ms.kunststoffSchwarz));
+  gr.add(new Mesh(block, ms.guss), new Mesh(schraube, ms.kunststoffSchwarz));
   return gr;
 }
 
@@ -569,14 +592,14 @@ export function reiter(bs: Bausatz, opt: ReiterOpt = {}): Group {
   const ms = materialSatz(bs);
   const L = opt.laenge ?? 0.06, B = opt.breite ?? 0.05, S = opt.stiel ?? 0.06;
   const alu = bs.geometrie(`reiter-alu:${L}:${B}:${S}`, () => {
-    const fuss = fasenQuader(L, 0.014, B, 0.002).translate(0, 0.007, 0);
-    const stiel = new CylinderGeometry(0.0065, 0.0065, S, bs.seg(14, 9), 1).translate(0, 0.014 + S / 2, 0);
+    const fuss = rundQuader(L, 0.014, B, 0.0028, 3).translate(0, 0.007, 0);
+    const stiel = drehkoerper([[0.0105, 0.0138], [0.0105, 0.021], [0.0095, 0.0225], [0.0065, 0.0225], [0.0065, 0.014 + S], [0, 0.014 + S]], bs.seg(22, 12));
     return verbinde([fuss, stiel]);
   });
   const schraube = bs.geometrie(`reiter-schraube:${B}`, () => {
     const teile = [
       new CylinderGeometry(0.0035, 0.0035, 0.018, 8, 1).rotateX(Math.PI / 2).translate(0, 0.008, B / 2 + 0.006),
-      new CylinderGeometry(0.0085, 0.0085, 0.007, 12, 1).rotateX(Math.PI / 2).translate(0, 0.008, B / 2 + 0.018),
+      fluegel(B / 2 + 0.018).translate(0, 0.008, 0),
     ];
     return verbinde(teile);
   });

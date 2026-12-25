@@ -76,6 +76,20 @@
   .ek-saeulen figcaption, .ek-fuss, .ek-fein span { font-size: .82rem; }
   .ek-fein ~ .ek-legende { display: none; }
 }
+/* Im Kurs-Rahmen: Szene und Säulen immer zusammen, bei breiter Fläche nebeneinander, sonst untereinander (kartenZusammen in def.ts) */
+.sim-labor .kr-bild .labor-anzeige.gross.gross.gross.gross > .sim-panel.sim-panel.sim-panel.ek { display: grid !important; flex: 1 0 auto; min-height: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.1fr) minmax(0, 1fr); gap: 8px; }
+.sim-labor .kr-bild .labor-anzeige.gross.gross.gross.gross > .sim-panel.sim-panel.sim-panel.ek.nur-szene { grid-template-rows: minmax(0, 1fr); }
+@container anzeige (min-aspect-ratio: 5/4) and (min-width: 640px) {
+  .sim-labor .kr-bild .labor-anzeige.gross.gross.gross.gross > .sim-panel.sim-panel.sim-panel.ek:not(.nur-szene) { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+}
+/* Handy hochkant: mehr Höhe für das Bild, damit Szene und Säulen ohne Rollen zu sehen sind; die Aufgabe darunter rollt */
+@media (max-width: 600px) and (max-aspect-ratio: 1/1) {
+  .sim-labor[data-sim="energiekonten"] .kursrahmen:has(.ek-konten) { grid-template-rows: 48px minmax(200px, 56vh) auto minmax(0, 1fr); }
+  .sim-labor .kr-bild .labor-anzeige.gross.gross.gross.gross > .sim-panel.sim-panel.sim-panel.ek:not(.nur-szene) { grid-template-rows: auto minmax(0, 1fr); gap: 0; }
+  .sim-labor .kr-bild .labor-anzeige.gross.gross.gross .ek > .sp-karte.sp-karte { padding: 2px 0; }
+  .sim-labor .kr-bild .ek:not(.nur-szene) .ek-buehne { flex: none; height: 124px; }
+  .sim-labor .kr-bild .ek-fein { height: 46px; margin-top: 0; }
+}
 /* Erklär-Level: Szene und Säulen nebeneinander, auf dem Handy untereinander */
 .ek-erklaer-bild { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 12px; height: 250px; }
 .ek-erklaer-bild > * { min-height: 0; }

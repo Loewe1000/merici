@@ -1,19 +1,16 @@
 /* Kamerabild und Histogramm stehen untereinander in voller Breite (gleiche Ortsachse), nie in zwei Spalten; bei wenig Platz scrollt die Karte. */
 .eo-schirm { width: 100%; max-width: 460px; align-self: center; }
+.kr-bild .eo-schirm { max-width: 640px; }
 .sim-panel.s15 .eo-schirm > canvas.sp-leinwand { display: block; width: 100%; height: auto; }
 .sim-labor[data-anzeige-braucht] .sim-panel.s15 > .sp-karte.eo-bild { flex-wrap: nowrap; overflow: auto; }
 .sim-labor[data-anzeige-braucht] .sim-panel.s15 > .sp-karte.eo-bild > * { flex-shrink: 0; }
-.sim-labor[data-anzeige-braucht] .sim-panel.s15 > .sp-karte.eo-bild > svg.sp-svg { flex: none; width: 100%; max-width: 460px; height: auto; min-height: 0; margin-inline: auto; align-self: center; }
+.sim-labor[data-anzeige-braucht] .sim-panel.s15 > .sp-karte.eo-bild > svg.sp-svg { flex: none; width: 100%; max-width: 640px; height: auto; min-height: 0; margin-inline: auto; align-self: center; }
 .eo-zaehler > div > span { font-size: 1.6rem; }
 .eo-punkt { align-items: center; }
 .eo-punkt > strong { font-variant-numeric: tabular-nums; }
 .sim-labor[data-anzeige-braucht] .sim-panel.s15 > .sp-karte { overflow: auto; }
-.sim-labor[data-anzeige-braucht] .sim-panel.s15 .eo-zeiger svg.sp-svg { display: block; width: 100%; height: 150px; min-height: 0; margin: 0 auto; }
+.sim-labor[data-anzeige-braucht] .sim-panel.s15 .eo-zeiger svg.sp-svg { display: block; width: 100%; height: 190px; min-height: 0; margin: 0 auto; }
 .eo-zaehlkarte .sp-knoepfe { align-items: center; }
 .eo-formel { margin: 8px 0 0; line-height: 1.6; }
 .eo-mehr { flex: none; margin: 6px 0 0; font-size: .9rem; }
 .eo-mehr > summary { cursor: pointer; min-height: 36px; display: list-item; align-content: center; }
-/* iPad hoch: Bild und Histogramm etwas schmaler, damit die Treffer-Knöpfe darunter ohne Scrollen zu sehen sind */
-@media (orientation: portrait) and (min-width: 700px) {
-  .eo-schirm, .sim-labor[data-anzeige-braucht] .sim-panel.s15 > .sp-karte.eo-bild > svg.sp-svg { max-width: 350px; }
-}

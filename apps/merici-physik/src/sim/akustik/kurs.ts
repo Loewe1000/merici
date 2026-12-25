@@ -15,6 +15,11 @@ export const AKUSTIK_LEVEL: KursLevel[] = [
     titel: "Einen Ton sichtbar machen",
     sim: "akustik",
     aufgabe: "Die Stimmgabel klingt, aber auf dem Schirm ist kaum etwas zu erkennen. Stell das Oszilloskop so ein, dass du etwa zwei bis vier Schwingungen siehst. Die Kurve soll nach oben zwei bis vier Kästchen hoch sein.",
+    ablauf: {
+      tun: [
+        { titel: "Einstellen", text: "Stelle das Oszilloskop so ein, dass du zwei bis vier Schwingungen siehst. Die Kurve soll nach oben zwei bis vier Kästchen hoch sein.", regler: ["anschlag", "tb", "vd"], bild: "ak-schirm" },
+      ],
+    },
     setup: { start: { versuch: 0, quelle: 0, gabel: 0, anschlag: 0, tb: 10, vd: 1 }, gesperrt: [...FEST_BILD, "quelle", "gabel"], werkzeuge: ["geraetedaten"], ohneErklaerung: true },
     anzeigen: ["ak-schirm"],
     ziel: {
@@ -44,6 +49,11 @@ export const AKUSTIK_LEVEL: KursLevel[] = [
     titel: "Leiser und höher",
     sim: "akustik",
     aufgabe: "Ein Lautsprecher spielt den Ton des Tongenerators. Stell Frequenz und Ausgang so ein, dass deine Kurve genau auf der gestrichelten Vorlage liegt. Schalte den Ton ein und höre den Unterschied.",
+    ablauf: {
+      tun: [
+        { titel: "Anpassen", text: "Stelle Frequenz und Ausgang so ein, dass deine Kurve genau auf der gestrichelten Vorlage liegt. Schalte den Ton ein und höre den Unterschied.", regler: ["f", "u"], bild: "ak-schirm" },
+      ],
+    },
     fragen: { vorher: "Die Vorlage ist flacher und hat mehr Schwingungen. Wird der Ton lauter oder leiser, höher oder tiefer?" },
     setup: { start: { versuch: 0, quelle: 1, f: 250, u: 80, tb: 1, vd: 0.2, ziel: 1 }, gesperrt: [...FEST_BILD, "quelle", "tb", "vd"], werkzeuge: [], ohneErklaerung: true },
     anzeigen: ["ak-schirm"],
@@ -76,6 +86,13 @@ export const AKUSTIK_LEVEL: KursLevel[] = [
     sim: "akustik",
     messauftrag: true,
     aufgabe: "Gabel X trägt keine Zahl. Bestimme ihre Frequenz $f$. Zieh zuerst das Bild weit auseinander. Miss dreimal: Wähle die Zahl $n$ der Schwingungen, übernimm den Wert und lies ihre Breite $k$ in Kästchen ab. In der Tabelle ist $Z$ die Zeit je Kästchen.",
+    ablauf: {
+      tun: [
+        { titel: "Bild groß", text: "Zieh das Bild weit auseinander. Stelle Anschlag, Zeit und Volt je Kästchen so ein, dass du gut ablesen kannst.", regler: ["anschlag", "tb", "vd"], bild: "ak-schirm" },
+        { titel: "Messen", text: "Miss dreimal mit verschiedener Zahl $n$. Drücke „Messwert übernehmen“, zähle, wie viele Kästchen $n$ Schwingungen breit sind, und trag $k$ ein.", regler: ["n"], bild: "ak-schirm" },
+      ],
+      auswerten: "Bestimme aus der Geraden die Periodendauer $T$ und daraus $f = \\frac{1}{T}$. Gib $f$ in $\\mathsf{Hz}$ ein.",
+    },
     messplan: [
       {
         frage: "Was veränderst du von Messung zu Messung?",
@@ -114,6 +131,12 @@ export const AKUSTIK_LEVEL: KursLevel[] = [
     titel: "Vorhersage: Flöte und Geige",
     sim: "akustik",
     aufgabe: "Auf dem Schirm siehst du die Blockflöte mit dem Ton a′. Sage vorher, wie das Bild der Geige mit demselben Ton aussieht. Wähle dann die Geige, höre hin und begründe.",
+    ablauf: {
+      vermuten: "Auf dem Schirm siehst du die Blockflöte mit dem Ton a′. Gleich spielt die Geige denselben Ton.",
+      tun: [
+        { titel: "Geige", text: "Wähle bei „Quelle“ die Geige, höre hin und vergleiche ihr Bild mit dem der Flöte.", regler: ["quelle"], bild: "ak-schirm" },
+      ],
+    },
     fragen: { nachher: "Bei welchen Frequenzen stehen in der „Frequenzanalyse“ die Balken? Vergleiche mit $440\\,\\mathsf{Hz}$. Sieh dir auch „Rascheln“ und „Klatschen“ an: Wiederholt sich dort etwas?" },
     setup: { start: { versuch: 0, quelle: 2, tb: 1, vd: 0.2, spektrum: 1 }, gesperrt: [...FEST_BILD, "tb", "vd"], werkzeuge: [], ohneErklaerung: true },
     anzeigen: ["ak-schirm"],
@@ -155,6 +178,12 @@ export const AKUSTIK_LEVEL: KursLevel[] = [
     titel: "Vorhersage: dreifacher Abstand",
     sim: "akustik",
     aufgabe: "Die Klappe knallt. Beim ersten Mikrofon startet der Kurzzeitmesser, beim zweiten stoppt er. Du hast $0{,}60\\,\\mathsf{m}$ Abstand. Sage vorher, was bei $1{,}80\\,\\mathsf{m}$ passiert. Miss dann beide Abstände.",
+    ablauf: {
+      vermuten: "Die Klappe knallt. Beim ersten Mikrofon startet der Kurzzeitmesser, beim zweiten stoppt er. Die Mikrofone stehen $0{,}60\\,\\mathsf{m}$ auseinander.",
+      tun: [
+        { titel: "Messen", text: "Schlage bei $0{,}60\\,\\mathsf{m}$ die Klappe. Stelle dann den Abstand auf $1{,}80\\,\\mathsf{m}$ und schlage sie noch einmal.", regler: ["s"], bild: "ak-zaehler" },
+      ],
+    },
     setup: { start: { versuch: 1, s: 0.6 }, gesperrt: [...FEST_LAUF, "medium", "temp"], werkzeuge: [], ohneErklaerung: true },
     anzeigen: ["ak-zaehler"],
     ziel: {
@@ -199,6 +228,12 @@ export const AKUSTIK_LEVEL: KursLevel[] = [
     sim: "akustik",
     messauftrag: true,
     aufgabe: "Bestimme die Schallgeschwindigkeit $c$ in Luft. Miss bei mindestens vier verschiedenen Abständen und trage auf, was du brauchst. Gib $c$ in Meter je Sekunde an.",
+    ablauf: {
+      tun: [
+        { titel: "Messen", text: "Miss bei mindestens vier verschiedenen Abständen. Schlage jedes Mal die Klappe und drücke „Messwert übernehmen“.", regler: ["s", "temp"], bild: "ak-zaehler" },
+      ],
+      auswerten: "Bestimme aus der Geraden die Schallgeschwindigkeit $c$ in Luft. Gib sie in $\\mathsf{\\frac{m}{s}}$ ein.",
+    },
     messplan: [
       {
         frage: "Was veränderst du von Messung zu Messung?",
@@ -237,6 +272,12 @@ export const AKUSTIK_LEVEL: KursLevel[] = [
     titel: "Vorhersage: Schall im Wasser",
     sim: "akustik",
     aufgabe: "Die Mikrofone stehen $1{,}50\\,\\mathsf{m}$ auseinander. Sage vorher, wie sich die Laufzeit mit Wasser statt Luft ändert. Miss in Luft mit der Klappe, dann in Wasser: Dort sind es Unterwassermikrofone, und ein Hammer schlägt auf einen eingetauchten Metallstab.",
+    ablauf: {
+      vermuten: "Die Mikrofone stehen $1{,}50\\,\\mathsf{m}$ auseinander. Du misst die Laufzeit erst in Luft, dann in Wasser.",
+      tun: [
+        { titel: "Messen", text: "Schlage in Luft die Klappe. Wähle dann beim Stoff „Wasser“ und schlage den Stab an.", regler: ["medium"], bild: "ak-zaehler" },
+      ],
+    },
     setup: { start: { versuch: 1, s: 1.5 }, gesperrt: [...FEST_LAUF, "s", "temp"], werkzeuge: [], ohneErklaerung: true },
     anzeigen: ["ak-zaehler"],
     ziel: {
@@ -287,6 +328,12 @@ export const AKUSTIK_LEVEL: KursLevel[] = [
     titel: "Kalte und warme Luft",
     sim: "akustik",
     aufgabe: "Die Mikrofone stehen $2{,}00\\,\\mathsf{m}$ auseinander, die Luft hat $0\\,°\\mathsf{C}$. Sage vorher, was bei $40\\,°\\mathsf{C}$ passiert, und miss beide Zeiten.",
+    ablauf: {
+      vermuten: "Die Mikrofone stehen $2{,}00\\,\\mathsf{m}$ auseinander. Die Luft hat $0\\,°\\mathsf{C}$, gleich sind es $40\\,°\\mathsf{C}$.",
+      tun: [
+        { titel: "Messen", text: "Schlage bei $0\\,°\\mathsf{C}$ die Klappe. Stelle dann $40\\,°\\mathsf{C}$ ein und schlage sie noch einmal.", regler: ["temp"], bild: "ak-zaehler" },
+      ],
+    },
     setup: { start: { versuch: 1, s: 2, temp: 0 }, gesperrt: [...FEST_LAUF, "s", "medium"], werkzeuge: [], ohneErklaerung: true },
     anzeigen: ["ak-zaehler"],
     ziel: {
@@ -322,6 +369,12 @@ export const AKUSTIK_LEVEL: KursLevel[] = [
     titel: "Vorhersage: doppelt so hoch",
     sim: "akustik",
     aufgabe: "Der Lautsprecher spielt mit dem Ausgang $40\\,\\%$, der Schallpegelmesser zeigt den Wert dazu. Sage vorher, was er bei $80\\,\\%$ zeigt, also bei doppelt so hoher Kurve. Stell dann um und prüfe.",
+    ablauf: {
+      vermuten: "Der Lautsprecher spielt mit dem Ausgang $40\\,\\%$. Gleich sind es $80\\,\\%$, also eine doppelt so hohe Kurve.",
+      tun: [
+        { titel: "Prüfen", text: "Merke dir den Schallpegel bei $40\\,\\%$. Stelle den Ausgang auf $80\\,\\%$ und lies den neuen Wert ab.", regler: ["u"], bild: "ak-schirm" },
+      ],
+    },
     setup: { start: { versuch: 0, quelle: 1, f: 440, u: 40, tb: 0.5, vd: 0.2, pegel: 1 }, gesperrt: [...FEST_BILD, "quelle", "f", "tb", "vd"], werkzeuge: [], ohneErklaerung: true },
     anzeigen: ["ak-schirm"],
     ziel: {
@@ -365,6 +418,11 @@ export const AKUSTIK_LEVEL: KursLevel[] = [
     titel: "Zwei Töne, die zusammenpassen",
     sim: "akustik",
     aufgabe: "Gestrichelt siehst du den Grundton mit $440\\,\\mathsf{Hz}$. Dein Ton ist noch derselbe. Erhöhe seine Frequenz, bis auf zwei Schwingungen des Grundtons genau drei von deinen kommen. Schalte beide Töne ein und höre sie zusammen.",
+    ablauf: {
+      tun: [
+        { titel: "Einstellen", text: "Erhöhe die Frequenz, bis auf zwei Schwingungen des Grundtons ($440\\,\\mathsf{Hz}$) genau drei von deinen kommen. Höre beide Töne zusammen.", regler: ["f"], bild: "ak-schirm" },
+      ],
+    },
     fragen: { vorher: "Muss dein Ton dafür doppelt so hoch sein wie der Grundton, oder reicht weniger?" },
     setup: { start: { versuch: 0, quelle: 1, f: 440, u: 40, tb: 0.5, vd: 0.2, ziel: 2 }, gesperrt: [...FEST_BILD, "quelle", "u", "tb", "vd"], werkzeuge: [], ohneErklaerung: true },
     anzeigen: ["ak-schirm"],

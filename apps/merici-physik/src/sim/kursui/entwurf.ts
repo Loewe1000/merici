@@ -1,6 +1,7 @@
 // Entwurf eines begonnenen Levels: was das Kind eingestellt, gemessen, gewählt und getippt hat, bevor es fertig ist. Reine Logik ohne React.
 // Gelesen wird streng: Der Entwurf kann aus einer älteren Fassung stammen, Unbrauchbares fällt weg, gesperrte Regler stehen immer auf dem Startwert.
 import { levelStart, messplanStimmt, type Auswahl, type ErklaerLevel, type KursLevel } from "../kern/kurs";
+import { schritteVon } from "../kern/ablauf";
 import { tabelleAusJson } from "../kern/messtabelle";
 import type { Messtabelle, SimDef, SimZustand } from "../kern/typen";
 
@@ -18,6 +19,8 @@ export interface LevelEntwurf {
   /** Messplan: Wahl je Frage und ob er stimmt (nur, wenn schon etwas gewählt ist) */
   plan?: (number | null)[];
   planFest?: boolean;
+  /** Schritt, in dem das Kind war (kern/ablauf.ts) */
+  schritt?: number;
 }
 
 /** Entwurf zum Sichern oder null, wenn noch nichts begonnen ist */
@@ -56,6 +59,7 @@ export function levelAusEntwurf(def: SimDef, level: KursLevel, roh: unknown): Le
     wahlFest: wahl !== null && e.wahlFest === true,
     begruendung: option(e.begruendung, ziel.typ === "vorhersage" ? ziel.begruendung : undefined),
     ursache: option(e.ursache, ziel.typ === "fehlersuche" ? ziel.ursache : undefined),
+    ...(typeof e.schritt === "number" && e.schritt > 0 ? { schritt: Math.min(schritteVon(level).length - 1, Math.floor(e.schritt)) } : {}),
     tipps: typeof e.tipps === "number" ? Math.max(0, Math.min(level.tipps.length, Math.floor(e.tipps))) : 0,
   });
 }

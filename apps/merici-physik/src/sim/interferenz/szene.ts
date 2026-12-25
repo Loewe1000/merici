@@ -2,24 +2,27 @@
 // Textur aus der Wellenrechnung (kern/welle.ts); die Maxima laufen als Strahlen von der Blende zum Schirm. Die Schiene ist in Längs- und Querrichtung
 // gleich verkleinert gezeichnet (Maßstab SC), die Winkel stimmen also. Tippen auf den Schirm setzt den Messpunkt.
 // Koordinaten: Bank entlang +x (Quelle bei x = 0), Strahlhöhe AXH, Schirm quer entlang z (rechts im Blick vom Laser aus).
-// Aussehen nach dem Plan 3D-REALISMUS (Bausatz): Profilschiene mit T-Nut und Maßband (Strichabstand folgt dem Maßstab der Bank, ohne Zahlen),
-// Reiter mit Klemmschraube und Stiel, Laser als schwarz eloxiertes Rohr mit Schelle und Kabel, Lampe mit Lüftungsschlitzen und Kondensorlinse,
-// Blendenrad mit Rändelrand und Gabelhalter, Schirm mit gefastem Rahmen am Reiter, Kontaktschatten. Dekoration hängt in `detail` (nur Realansicht).
+// Aussehen (Geräte in teile.ts): dunkles Labor mit Steintisch, Profilschiene auf zwei Querfüßen mit Maßband (Strichabstand folgt dem Maßstab der Bank,
+// ohne Zahlen), Reiter mit Säule, Laser im Ringhalter, Experimentierleuchte, Blendenrad mit sechs gefassten Öffnungen, gerahmter Schirm. Dekoration hängt in `detail`
+// (nur Realansicht), Kleinteile der Sammler fehlen im Schema.
 import {
-  BoxGeometry, BufferGeometry, CanvasTexture, CatmullRomCurve3, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, ExtrudeGeometry, Group, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, Path, PlaneGeometry, Raycaster, RingGeometry, Shape, SRGBColorSpace, TubeGeometry, Vector2, Vector3, type Sprite,
+  BoxGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Mesh,
+  MeshBasicMaterial, MeshStandardMaterial, Path, PlaneGeometry, Raycaster, Shape, SRGBColorSpace, Vector2, Vector3, type Sprite,
 } from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { SimZustand } from "../kern/typen";
 import { schirmLage, spektralRgb } from "../kern/welle";
 import { musterFarben } from "./weiss";
 import { baueBuehne, type Pose } from "../ui/buehne";
 import { beschriftung, type TextTeil } from "../ui/beschriftung";
-import { bausatzVon, drehkoerper, fasenQuader, kontaktschatten, reiter } from "../ui/bausatz";
-import { hemisphaerenlicht, isolierfarbe, materialSatz, umgebung } from "../ui/material";
+import { bausatzVon, verbinde } from "../ui/bausatz";
+import { labor, standschatten } from "../ui/labor";
+import { raendel } from "../ui/laborteile";
+import { isolierfarbe, materialSatz } from "../ui/material";
+import { leitung, ring, sammler, walze, type Kleinteil } from "../ui/optikteile";
 import { Roehre } from "../ui/roehre";
 import type { Modus, SzeneHandle, SzenenBauer } from "../ui/szenentyp";
 import { BLENDEN, K, aufbau, ausschnittHalb, hauptmaximumLage, normalisiere, type InterferenzZustand } from "./physik";
+import { bankReiter, lampenTeile, laserTeile, radLager, schienenFuss, schienenProfil, schirmBacken, schirmTeile, spaltTeile, type BankStoffe } from "./teile";
 
 const SC = 0.25;
 const AXH = 0.085;
@@ -32,16 +35,15 @@ const HOEHE = 0.12;
 const TEX_B = 1024, TEX_H = 64;
 /** Oberkante der Schiene und der Reiterfüße */
 const SCHIENE_OBEN = 0.012;
-const FUSS_OBEN = SCHIENE_OBEN + 0.014;
+/** Unterkante der Schiene und Oberseite des Tisches */
+const SCHIENE_UNTEN = -0.018;
+const TISCH_Y = -0.031;
 /** Vorderkante des Lasers oder der Lampe in x (Anfang des Strahls) */
 const X_QUELLE_VORNE = X_LASER - 0.05 + 0.0575;
 const FARBEN = {
-  real: { bg: 0x070a10, alu: 0xb7bcc4, strahlA: 0.55 },
+  real: { bg: 0x070a10, alu: 0xb7bcc4, strahlA: 0.72 },
   schema: { bg: 0xf1f4f8, alu: 0xa6aeb9, strahlA: 0.9 },
 };
-
-/** Zusammenführen starrer Teile gleicher Art (alle nicht indiziert) */
-const verb = (teile: BufferGeometry[]): BufferGeometry => mergeGeometries(teile.map((g) => (g.index ? g.toNonIndexed() : g)))!;
 
 export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   // Realansicht: bei großem Abstand wird die Bank gestaucht gezeichnet (der Schirm bleibt im Bild); das Schema ist maßstäblich
@@ -89,12 +91,12 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const { scene, camera } = B;
   B.hintergrund(FARBEN[modus].bg);
 
-  // ---- Licht: Hemisphärenlicht und Sonne, dazu die gemalte Umgebung (Metall bekommt Glanzlichter). Keine Echtzeitschatten.
-  const umg = umgebung(B, { schemaStaerke: 0.45 });
-  scene.add(hemisphaerenlicht());
-  const sonne = new DirectionalLight(0xffffff, 1.0);
-  sonne.position.set(-0.4, 1, 0.8);
-  scene.add(sonne);
+  // ---- Dunkles Optiklabor mit Steintisch; weiche Schatten
+  const lab = labor(B, { licht: "dunkel", helligkeit: 1.7, tisch: { art: "stein", breite: 1.5, tiefe: 0.7, dicke: 0.035, y: TISCH_Y, x: 0.34 }, radius: 0.55, mitte: [0.38, 0, 0], sonne: [-0.45, 1.1, 0.75] });
+  // Tischplatte matter: sonst glänzt der Stein unter dem flachen Blick fleckig hell und lenkt vom Schirm ab
+  lab.kulisse.traverse((o) => {
+    if (o instanceof Mesh && o.material instanceof MeshStandardMaterial && o.material.map) { o.material.roughness = 0.8; o.material.envMapIntensity = 0.5; }
+  });
   const bs = bausatzVon(B);
   const ms = materialSatz(bs);
   /** Dekoration nur in der Realansicht (im Schema ruhiges Lehrbild) */
@@ -102,27 +104,39 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   scene.add(detail);
 
   // ---- Materialien
-  /** schwarz eloxiertes Aluminium (Laser, Blendenrad) */
-  const eloxal = bs.material("alu:schwarz", () => new MeshStandardMaterial({ color: 0x1a1c21, metalness: 0.75, roughness: 0.42 }));
+  /** schwarz eloxiertes Aluminium (Blendenrad, Halter) */
+  const eloxal = bs.material("alu:schwarz", () => new MeshStandardMaterial({ color: 0x23262c, metalness: 0.7, roughness: 0.4, envMapIntensity: 1.8 }));
+  /** Reiter und Füße: lackierter Guss, hell genug, um sich vom Tisch abzuheben */
+  const koerper = bs.material("ifz:koerper", () => new MeshStandardMaterial({ color: 0x6e7784, metalness: 0.55, roughness: 0.45, envMapIntensity: 2 }));
+  const laserLack = bs.material("ifz:laserlack", () => new MeshStandardMaterial({ color: 0x2c4a7c, metalness: 0.45, roughness: 0.35, envMapIntensity: 1.6 }));
   const lampeMat = ms.blech(0x434a55);
-  const rahmenMat = bs.material("schirm:rahmen", () => new MeshStandardMaterial({ color: 0xcfd4da, metalness: 0.1, roughness: 0.7 }));
+  const rahmenMat = bs.material("schirm:rahmen", () => new MeshStandardMaterial({ color: 0x9aa2ad, metalness: 0.55, roughness: 0.42, envMapIntensity: 1.6 }));
+  const diaMat = bs.material("ifz:dia", () => new MeshStandardMaterial({ color: 0xbfc3c6, metalness: 0.05, roughness: 0.6 }));
   const kabelMat = ms.isolierung(isolierfarbe("schwarz"));
   const alu = ms.alu;
+  const w: BankStoffe = { koerper, schwarz: eloxal, chrom: ms.chrom, alu, messing: ms.messing, gummi: ms.gummi, weiss: diaMat };
+  /** Netze mit Kleinteilen, die im Schema fehlen */
+  const kleinteile: Kleinteil[] = [];
+  const sammeln = (name: string) => sammler(bs, `ifz:${name}`, kleinteile);
+  const reiterGruppe = (name: string, oben: number, laenge?: number): Group => {
+    const s = sammeln(`reiter-${name}`);
+    bankReiter(s, w, 0, SCHIENE_OBEN, { oben, laenge });
+    return s.fertig(new Group());
+  };
 
-  // ---- Profilschiene: Querschnitt mit T-Nut, entlang x gezogen (Länge 1, die Szene skaliert sie), darauf ein Maßband
-  const schiene = new Mesh(bs.geometrie("ifz:schiene", () => {
-    const p: [number, number][] = [
-      [-0.025, 0], [0.025, 0], [0.025, 0.0105], [0.0235, 0.012], [0.006, 0.012], [0.006, 0.0095], [0.01, 0.0095], [0.01, 0.005],
-      [-0.01, 0.005], [-0.01, 0.0095], [-0.006, 0.0095], [-0.006, 0.012], [-0.0235, 0.012], [-0.025, 0.0105],
-    ];
-    const s = new Shape();
-    p.forEach(([a, b], i) => (i === 0 ? s.moveTo(a, b) : s.lineTo(a, b)));
-    s.closePath();
-    const g = new ExtrudeGeometry(s, { depth: 1, bevelEnabled: false });
-    g.rotateY(Math.PI / 2); // Querschnitt in die z-y-Ebene, Länge entlang +x
-    return g;
-  }), alu);
+  // ---- Profilschiene (Länge 1, die Szene skaliert sie) mit Querfüßen an beiden Enden, darauf ein Maßband
+  const schiene = new Mesh(bs.geometrie("ifz:schiene", () => schienenProfil(SCHIENE_OBEN, SCHIENE_UNTEN)), alu);
   scene.add(schiene);
+  const fuesse = [-1, 1].map((ende) => {
+    const s = sammeln(`fuss${ende}`);
+    schienenFuss(s, w, ende, SCHIENE_OBEN, SCHIENE_UNTEN, TISCH_Y);
+    const g = s.fertig(new Group());
+    scene.add(g);
+    const schattenFuss = standschatten(bs, 0.06, 0.16, TISCH_Y, 0.6);
+    schattenFuss.name = "schatten";
+    g.add(schattenFuss);
+    return g;
+  });
   // Maßband: Zentimeterteilung (kurze Striche), Halbdezimeter mittel, Dezimeter lang; ohne Zahlen. Strichabstand folgt dem Maßstab der Bank, Null an der Blende.
   const bandTex = bs.textur("ifz:band", () => {
     const c = document.createElement("canvas"); c.width = 1024; c.height = 64;
@@ -144,61 +158,52 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   band.position.set(0, SCHIENE_OBEN + 0.0001, 0.0148);
   scene.add(band);
 
-  // ---- Boden (weicher Lichtfleck unter der Bank) und Kontaktschatten, nur Realansicht
-  const bodenTex = bs.textur("ifz:boden", () => {
-    const c = document.createElement("canvas"); c.width = 128; c.height = 128;
-    const g = c.getContext("2d")!;
-    const v = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    v.addColorStop(0, "rgba(40,50,66,0.95)"); v.addColorStop(0.55, "rgba(30,38,52,0.55)"); v.addColorStop(1, "rgba(20,26,36,0)");
-    g.fillStyle = v; g.fillRect(0, 0, 128, 128);
-    return ms.canvasTextur(c, { farbe: true, mipmaps: false });
-  });
-  const boden = new Mesh(
-    bs.geometrie("ifz:boden", () => new PlaneGeometry(1, 1).rotateX(-Math.PI / 2)),
-    bs.material("ifz:boden", () => new MeshBasicMaterial({ map: bodenTex, transparent: true, depthWrite: false })),
-  );
-  boden.renderOrder = -20;
-  boden.position.y = -0.0006;
-  detail.add(boden);
-  const schatten = kontaktschatten(bs, 1, 0.05, 0.8);
+  const schatten = standschatten(bs, 1, 0.05, TISCH_Y, 0.55);
   detail.add(schatten);
 
-  // ---- Lichtquelle auf einem Reiter: Laser (schwarz eloxiertes Rohr mit Schelle, Kabel hinten) oder Lampe (Gehäuse mit Lüftungsschlitzen, Kondensorlinse)
+  // ---- Lichtquelle auf einem Reiter: Laser im Ringhalter oder Experimentierleuchte, Kabel hinten über die Tischkante
   const quelle = new Group();
   quelle.position.set(X_LASER - 0.05, AXH, 0);
   scene.add(quelle);
-  const rQuelle = reiter(bs, { stiel: AXH - 0.0165 - FUSS_OBEN });
-  rQuelle.position.set(X_LASER - 0.055, SCHIENE_OBEN, 0);
+  const rQuelle = reiterGruppe("quelle", AXH - 0.027);
+  rQuelle.position.x = X_LASER - 0.05;
   scene.add(rQuelle);
-  const laser = new Group();
-  quelle.add(laser);
   const seg = bs.seg(28, 18);
-  const alsX = (g: BufferGeometry) => g.rotateZ(-Math.PI / 2); // Drehkörper um y → um x (+y wird +x)
-  const rohr = new Mesh(bs.geometrie(`ifz:laser-rohr:${seg}`, () => alsX(drehkoerper([
-    [0, -0.05], [0.0118, -0.05], [0.0135, -0.0482], [0.0135, 0.0505], [0.0123, 0.0525], [0.0123, 0.0575], [0.0098, 0.0575], [0.0098, 0.056], [0, 0.056],
-  ], seg))), eloxal);
-  laser.add(rohr);
-  const ringe = new Mesh(bs.geometrie(`ifz:laser-ringe:${seg}`, () => verb([[-0.031, -0.026], [0.0325, 0.0365]].map(([y0, y1]) => alsX(drehkoerper([
-    [0.0139, y0!], [0.0139, y1!], [0.0131, y1!], [0.0131, y0!], [0.0139, y0!],
-  ], seg))))), alu);
-  laser.add(ringe);
-  const zug = new Mesh(bs.geometrie(`ifz:laser-zug:${seg}`, () => alsX(drehkoerper([[0, -0.0625], [0.0042, -0.0625], [0.0056, -0.05], [0, -0.05]], bs.seg(14, 9)))), ms.gummi);
-  laser.add(zug);
-  // Schelle um das Rohr mit Klemmschraube (Rändelkopf)
-  const schelle = new Mesh(bs.geometrie(`ifz:laser-schelle:${seg}`, () => verb([
-    alsX(drehkoerper([[0.0166, -0.0065], [0.0166, 0.0065], [0.0136, 0.0065], [0.0136, -0.0065], [0.0166, -0.0065]], seg)).translate(-0.005, 0, 0),
-    new CylinderGeometry(0.0035, 0.0035, 0.012, 8, 1).translate(-0.005, 0.0225, 0),
-    new CylinderGeometry(0.0072, 0.0072, 0.006, 12, 1).translate(-0.005, 0.03, 0),
-  ])), alu);
-  laser.add(schelle);
+  const alsX = <T extends CylinderGeometry>(g: T) => g.rotateZ(-Math.PI / 2); // Achse y → x
+  const sLaser = sammeln("laser");
+  laserTeile(sLaser, w, laserLack);
+  sLaser.teil(ms.gummi, alsX(new CylinderGeometry(0.0038, 0.0062, 0.014, seg)).rotateZ(Math.PI), [-0.0565, 0, 0]);
+  const laser = sLaser.fertig(new Group());
+  quelle.add(laser);
   // Austrittsfenster: leuchtet in der Farbe des Lasers
-  const kappeMat = new MeshBasicMaterial({ color: 0xff3b2a });
+  const kappeMat = new MeshBasicMaterial({ color: 0xff3b2a, toneMapped: false });
   const fenster = new Mesh(bs.geometrie("ifz:laser-fenster", () => new CircleGeometry(0.0092, 20).rotateY(Math.PI / 2).translate(0.0562, 0, 0)), kappeMat);
   laser.add(fenster);
+  // Warnzeichen (gelbes Dreieck mit Strahlenstern) auf dem Rohr, zum Betrachter hin
+  const warnTex = bs.textur("ifz:warnung", () => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const g = c.getContext("2d")!;
+    g.fillStyle = "#f2c81d"; g.fillRect(0, 0, 128, 128);
+    g.translate(64, 64); g.rotate(-Math.PI / 2); g.translate(-64, -64);
+    g.strokeStyle = g.fillStyle = "#14140f"; g.lineWidth = 9; g.lineJoin = "round";
+    g.beginPath(); g.moveTo(64, 18); g.lineTo(112, 104); g.lineTo(16, 104); g.closePath(); g.stroke();
+    g.beginPath(); g.arc(64, 76, 8, 0, 7); g.fill();
+    g.lineWidth = 3;
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * 2 * Math.PI; g.beginPath(); g.moveTo(64, 76); g.lineTo(64 + 21 * Math.cos(a), 76 + 21 * Math.sin(a)); g.stroke(); }
+    return ms.canvasTextur(c, { farbe: true });
+  });
+  const warnung = new Mesh(
+    bs.geometrie("ifz:warnflaeche", () => alsX(new CylinderGeometry(0.0174, 0.0174, 0.022, 14, 1, true, -1.55, 1.25)).translate(0.002, 0, 0)),
+    bs.material("ifz:warnung", () => new MeshStandardMaterial({ map: warnTex, roughness: 0.5 })),
+  );
+  laser.add(warnung);
 
-  const lampe = new Group();
+  const sLampe = sammeln("lampe");
+  lampenTeile(sLampe, w, lampeMat);
+  sLampe.teil(ms.gummi, alsX(new CylinderGeometry(0.0038, 0.0062, 0.014, seg)).rotateZ(Math.PI), [-0.0565, 0, 0]);
+  const lampe = sLampe.fertig(new Group());
   quelle.add(lampe);
-  lampe.add(new Mesh(bs.geometrie("ifz:lampe-gehaeuse", () => fasenQuader(0.1, 0.05, 0.05, 0.003)), lampeMat));
   const schlitzTex = bs.textur("ifz:schlitze", () => {
     const c = document.createElement("canvas"); c.width = 128; c.height = 64;
     const g = c.getContext("2d")!;
@@ -215,46 +220,39 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     if (sg < 0) sl.rotation.y = Math.PI;
     lampe.add(sl);
   }
-  lampe.add(new Mesh(bs.geometrie(`ifz:lampe-tubus:${seg}`, () => alsX(drehkoerper([
-    [0.0195, 0.05], [0.0195, 0.0575], [0.0165, 0.0575], [0.0165, 0.05], [0.0195, 0.05],
-  ], seg))), alu));
   const linse = new Mesh(bs.geometrie("ifz:lampe-linse", () => new CircleGeometry(0.0165, 24).rotateY(Math.PI / 2).translate(0.0568, 0, 0)), new MeshBasicMaterial({ color: 0xffffff }));
   lampe.add(linse);
 
-  // Kabel der Quelle: nach hinten und seitlich aus dem Bild (nur Realansicht)
-  const kabelAus = (key: string, punkte: Vector3[], radius = 0.0018): Mesh => new Mesh(
-    bs.geometrie(`ifz:kabel:${key}`, () => new TubeGeometry(new CatmullRomCurve3(punkte, false, "centripetal"), bs.seg(40, 24), radius, 6, false)), kabelMat);
-  const kabelLaser = kabelAus("laser", [
-    new Vector3(X_LASER - 0.1125, AXH, 0), new Vector3(X_LASER - 0.135, AXH - 0.006, -0.002), new Vector3(X_LASER - 0.15, AXH - 0.03, -0.012),
-    new Vector3(X_LASER - 0.18, 0.006, -0.04), new Vector3(X_LASER - 0.23, 0.0025, -0.1), new Vector3(X_LASER - 0.3, 0.0025, -0.2),
-  ]);
-  const kabelLampe = kabelAus("lampe", [
-    new Vector3(X_LASER - 0.1, AXH - 0.01, 0), new Vector3(X_LASER - 0.125, AXH - 0.02, -0.004), new Vector3(X_LASER - 0.145, AXH - 0.04, -0.014),
-    new Vector3(X_LASER - 0.175, 0.006, -0.04), new Vector3(X_LASER - 0.225, 0.0025, -0.1), new Vector3(X_LASER - 0.3, 0.0025, -0.2),
-  ]);
-  detail.add(kabelLaser, kabelLampe);
+  // Kabel der Quelle: von der Zugentlastung auf den Tisch, nach hinten über die Kante (nur Realansicht)
+  detail.add(leitung(bs, "ifz-netz", [
+    new Vector3(X_LASER - 0.11, AXH, 0), new Vector3(X_LASER - 0.135, AXH - 0.01, -0.004), new Vector3(X_LASER - 0.145, 0.035, -0.03),
+    new Vector3(X_LASER - 0.145, TISCH_Y + 0.005, -0.07), new Vector3(X_LASER - 0.16, TISCH_Y + 0.003, -0.13), new Vector3(X_LASER - 0.19, TISCH_Y + 0.003, -0.24),
+    new Vector3(X_LASER - 0.23, TISCH_Y + 0.003, -0.352), new Vector3(X_LASER - 0.235, TISCH_Y - 0.11, -0.365),
+  ], kabelMat, 0.0028));
 
   // ---- Nur bei Weißlicht: beleuchteter Spalt und Abbildungslinse zwischen Lampe und Gitter (ohne sie gäbe es keine scharfen Spektren)
   const optik = new Group();
   scene.add(optik);
-  const stab = (x: number) => new CylinderGeometry(0.003, 0.003, AXH - 0.02 - SCHIENE_OBEN, 10).translate(x, (AXH - 0.02 + SCHIENE_OBEN) / 2, 0);
-  const fuss = (x: number) => fasenQuader(0.012, 0.006, 0.03, 0.001).translate(x, SCHIENE_OBEN + 0.003, 0);
   const X_SPALT = 0.178, X_LINSE = 0.208;
-  optik.add(new Mesh(bs.geometrie("ifz:optik-halter", () => verb([stab(X_SPALT), fuss(X_SPALT), stab(X_LINSE), fuss(X_LINSE)])), alu));
-  optik.add(new Mesh(bs.geometrie("ifz:spalt", () => verb([1, -1].map((sg) => new BoxGeometry(0.003, 0.042, 0.018).translate(X_SPALT, AXH, sg * 0.0102)))), eloxal));
-  optik.add(new Mesh(bs.geometrie("ifz:linsenfassung", () => new RingGeometry(0.018, 0.022, 28).rotateY(-Math.PI / 2).translate(X_LINSE, AXH, 0)),
-    bs.material("ifz:linsenfassung", () => new MeshStandardMaterial({ color: 0xb9c3cf, metalness: 0.7, roughness: 0.4, side: DoubleSide }))));
+  const sOptik = sammeln("weissoptik");
+  bankReiter(sOptik, w, X_SPALT, SCHIENE_OBEN, { oben: AXH - 0.022, laenge: 0.02 });
+  bankReiter(sOptik, w, X_LINSE, SCHIENE_OBEN, { oben: AXH - 0.022, laenge: 0.02 });
+  spaltTeile(sOptik, w, X_SPALT, AXH);
+  sOptik.teil(alu, ring(0.018, 0.0225, 0.007, 36), [X_LINSE, AXH, 0], [0, 0, Math.PI / 2]);
+  sOptik.fertig(optik);
   optik.add(new Mesh(bs.geometrie("ifz:linse", () => new CircleGeometry(0.018, 28).rotateY(-Math.PI / 2).translate(X_LINSE, AXH, 0)),
     bs.material("ifz:linse", () => new MeshBasicMaterial({ color: 0x9fd0ff, transparent: true, opacity: 0.35, side: DoubleSide, depthWrite: false }))));
 
-  // ---- Blendenrad: Scheibe mit Rändelrand und sechs Löchern, das aktive Loch steht in der Strahlhöhe; Gabelhalter (Konsole) auf einem Reiter
+  // ---- Blendenrad: Scheibe mit Rändelrand und sechs Dias, das aktive Loch steht in der Strahlhöhe; Lager hinter dem Rad auf einem Reiter
   const RING = 0.026;
   const ACHSE_Y = AXH - RING;
-  const rBlende = reiter(bs, { laenge: 0.044, stiel: ACHSE_Y - 0.006 - FUSS_OBEN });
-  rBlende.position.set(X_BLENDE + 0.0265, SCHIENE_OBEN, 0);
+  const rBlende = reiterGruppe("blende", ACHSE_Y - 0.006, 0.044);
+  rBlende.position.x = X_BLENDE + 0.0265;
   scene.add(rBlende);
-  const konsole = new Mesh(bs.geometrie("ifz:konsole", () => fasenQuader(0.0295, 0.012, 0.014, 0.001).translate(0.01925, ACHSE_Y, 0)), alu);
-  konsole.position.x = X_BLENDE;
+  const sLager = sammeln("radlager");
+  radLager(sLager, w);
+  const konsole = sLager.fertig(new Group());
+  konsole.position.set(X_BLENDE, ACHSE_Y, 0);
   scene.add(konsole);
   const rad = new Group();
   rad.position.set(X_BLENDE, ACHSE_Y, 0);
@@ -263,7 +261,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     // Rändelrand: 96 Ecken, abwechselnd außen und etwas innen; Löcher als echte Aussparungen (Scheibenebene: Form-x = −z, Form-y = y der Szene)
     const s = new Shape();
     for (let i = 0; i < 96; i++) {
-      const w = (i * 2 * Math.PI) / 96, r = i % 2 === 0 ? 0.034 : 0.0328;
+      const w = (i * 2 * Math.PI) / 96, r = i % 2 === 0 ? 0.037 : 0.0358;
       if (i === 0) s.moveTo(r * Math.cos(w), r * Math.sin(w)); else s.lineTo(r * Math.cos(w), r * Math.sin(w));
     }
     s.closePath();
@@ -279,17 +277,20 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     return g;
   }), eloxal);
   rad.add(scheibe);
-  // helle Fassungen an den Löchern (auf der Vorderseite), damit man die Löcher auf dem dunklen Rad findet
-  const fassungen = new Mesh(bs.geometrie("ifz:fassungen", () => verb(BLENDEN.map((_, i) => {
-    const phi = (i * 2 * Math.PI) / BLENDEN.length;
-    return new RingGeometry(0.0042, 0.0057, 14).rotateY(-Math.PI / 2).translate(-0.00355, RING * Math.cos(phi), RING * Math.sin(phi));
-  }))), new MeshStandardMaterial({ color: 0xb9c3cf, metalness: 0.8, roughness: 0.35, side: DoubleSide }));
+  // Flache runde Fassung in mattem Grau mit Chromring um jede der sechs Öffnungen, in der Mitte der Drehknopf; alles dreht sich mit dem Rad
+  const dias = new Mesh(bs.geometrie("ifz:dias", () => verbinde(BLENDEN.map((_, i) =>
+    ring(0.0042, 0.0071, 0.0012, 24).rotateZ(Math.PI / 2).translate(-0.0041, RING, 0).rotateX((i * 2 * Math.PI) / BLENDEN.length)))), bs.material("ifz:diafassung", () => new MeshStandardMaterial({ color: 0x6f767e, metalness: 0.2, roughness: 0.7 })));
+  rad.add(dias);
+  const fassungen = new Mesh(bs.geometrie("ifz:fassungen", () => verbinde(BLENDEN.map((_, i) =>
+    ring(0.0042, 0.0053, 0.0008, 20).rotateZ(Math.PI / 2).translate(-0.005, RING, 0).rotateX((i * 2 * Math.PI) / BLENDEN.length)))), ms.chrom);
   rad.add(fassungen);
-  const nabe = new Mesh(bs.geometrie("ifz:nabe", () => verb([
-    new CylinderGeometry(0.008, 0.008, 0.009, 18, 1).rotateZ(Math.PI / 2).translate(0, 0, 0),
-    new CylinderGeometry(0.0075, 0.0075, 0.004, 20, 1).rotateZ(Math.PI / 2).translate(-0.0065, 0, 0),
+  const nabe = new Mesh(bs.geometrie("ifz:nabe", () => verbinde([
+    walze(0.0125, 0.0025, 28).rotateZ(Math.PI / 2).translate(-0.0046, 0, 0),
+    raendel(0.0095, 0.008, 24).rotateZ(Math.PI / 2).translate(-0.0058, 0, 0),
   ])), alu);
   rad.add(nabe);
+  const schraube = new Mesh(bs.geometrie("ifz:nabenschraube", () => walze(0.0032, 0.002, 6).rotateZ(Math.PI / 2).translate(-0.0146, 0, 0)), eloxal);
+  rad.add(schraube);
   let radSoll = 0, radIst = 0;
   const radZiel = (idx: number) => -(idx * 2 * Math.PI) / BLENDEN.length;
   radSoll = radIst = radZiel(z.blende);
@@ -317,46 +318,56 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   );
   disc.position.set(0, AXH, 0.036);
   scheibeGruppe.add(disc);
-  const rScheibe = reiter(bs, { stiel: Math.max(0.002, AXH - DISC - FUSS_OBEN + 0.008) });
-  rScheibe.position.set(0.006, SCHIENE_OBEN, 0);
+  // Chromrand, Halter unten: Sattel hinter der Scheibe (+x), Querarm zur Scheibenmitte, zwei Backen fassen den unteren Rand
+  const rand = new Mesh(bs.geometrie("ifz:scheibenrand", () => ring(DISC - 0.0008, DISC + 0.0012, 0.0024, 64).rotateZ(Math.PI / 2).translate(0, AXH, 0.036)), ms.chrom);
+  scheibeGruppe.add(rand);
+  const sScheibe = sammeln("scheibenhalter");
+  bankReiter(sScheibe, w, 0.019, SCHIENE_OBEN, { oben: SCHIENE_OBEN + 0.014, laenge: 0.028, ohneSaeule: true });
+  sScheibe.teil(w.koerper, new BoxGeometry(0.012, 0.006, 0.048), [0.011, 0.0285, 0.022]);
+  sScheibe.teil(eloxal, new BoxGeometry(0.0105, 0.0055, 0.024), [0.0005, 0.021, 0.036]);
+  for (const x of [-0.003, 0.003]) sScheibe.teil(eloxal, new BoxGeometry(0.0034, 0.015, 0.022), [x, 0.031, 0.036]);
+  sScheibe.klein(ms.messing, raendel(0.0042, 0.004, 14).rotateZ(-Math.PI / 2), [0.0066, 0.036, 0.036]);
+  const rScheibe = sScheibe.fertig(new Group());
   scheibeGruppe.add(rScheibe);
   /** Im Schirm-Blick steht die Scheibe vor dem Schirm: dort wird sie durchsichtig */
   const scheibeBlick = () => {
     const m = disc.material;
     const durch = ansichtId === "messblick";
     m.transparent = durch; m.opacity = durch ? 0.22 : 1; m.depthWrite = !durch; m.needsUpdate = true;
-    rScheibe.visible = !durch;
+    rScheibe.visible = rand.visible = !durch;
   };
 
   // ---- Schirm: gefaster Rahmen, Bildfläche; getragen von einem Arm auf einem Reiter hinter dem Schirm (der Arm wird nicht mit dem Schirm gestreckt)
   const schirmGruppe = new Group();
   scene.add(schirmGruppe);
-  const rahmen = new Mesh(bs.geometrie("ifz:rahmen", () => fasenQuader(0.007, HOEHE + 0.016, BREITE + 0.016, 0.0015)), rahmenMat);
-  rahmen.position.set(0.0045, AXH, 0);
-  schirmGruppe.add(rahmen);
+  const sRahmen = sammeln("schirm");
+  schirmTeile(sRahmen, w, rahmenMat, BREITE, HOEHE, AXH);
+  sRahmen.fertig(schirmGruppe);
   const schirmTraeger = new Group();
   scene.add(schirmTraeger);
-  const rSchirm = reiter(bs, { stiel: 0.045 - FUSS_OBEN });
-  rSchirm.position.set(0.0395, SCHIENE_OBEN, 0);
+  const rSchirm = reiterGruppe("schirm", 0.052);
+  rSchirm.position.x = 0.0395;
   schirmTraeger.add(rSchirm);
-  const arm = new Mesh(bs.geometrie("ifz:schirmarm", () => verb([fasenQuader(0.0405, 0.011, 0.016, 0.001).translate(0.02775, 0.0505, 0), fasenQuader(0.014, 0.0055, 0.05, 0.001).translate(0.0045, 0.0145, 0)])), alu);
-  // Standfuß unter dem Rahmen: breite Platte auf der Schiene mit zwei seitlichen Klemmbacken, so steht der Schirm sichtbar auf der Bank
-  const fussPlatte = new Mesh(bs.geometrie("ifz:schirmfuss", () => verb([
-    fasenQuader(0.034, 0.0052, 0.13, 0.001).translate(0.0045, 0.0146, 0),
-    fasenQuader(0.03, 0.0152, 0.005, 0.0008).translate(0.0045, 0.0096, 0.0275), fasenQuader(0.03, 0.0152, 0.005, 0.0008).translate(0.0045, 0.0096, -0.0275),
-  ])), alu);
-  schirmTraeger.add(fussPlatte);
-  schirmTraeger.add(arm);
+  // Arm von der Säule zur Rückwand, breite Auflage unter dem Rahmen
+  const sArm = sammeln("schirmarm");
+  sArm.teil(koerper, new BoxGeometry(0.043, 0.011, 0.016), [0.0275, 0.0505, 0]);
+  sArm.teil(eloxal, walze(0.0085, 0.014, 20), [0.0395, 0.0505, 0]);
+  sArm.klein(ms.messing, raendel(0.0055, 0.006, 16).rotateX(Math.PI / 2), [0.0395, 0.0505, 0.0085]);
+  sArm.teil(koerper, new BoxGeometry(0.018, 0.005, 0.13), [0.0045, 0.0145, 0]);
+  for (const k of [-1, 1]) sArm.teil(koerper, new BoxGeometry(0.016, 0.014, 0.005), [0.0045, 0.0085, k * 0.0285]);
+  schirmBacken(sArm, w, BREITE, HOEHE, AXH);
+  sArm.fertig(schirmTraeger);
+  // Schirmbild und Marke ohne Tonwertkorrektur: sie drückt dunkle Werte fast auf Schwarz, schwache Maxima gingen verloren
   const tex = new CanvasTexture(Object.assign(document.createElement("canvas"), { width: TEX_B, height: TEX_H }));
   tex.colorSpace = SRGBColorSpace;
-  const bildFlaeche = new Mesh(new PlaneGeometry(BREITE, HOEHE), new MeshBasicMaterial({ map: tex }));
+  const bildFlaeche = new Mesh(new PlaneGeometry(BREITE, HOEHE), new MeshBasicMaterial({ map: tex, toneMapped: false }));
   bildFlaeche.rotation.y = -Math.PI / 2;
   bildFlaeche.position.set(0, AXH, 0);
   schirmGruppe.add(bildFlaeche);
-  const marke = new Mesh(new BoxGeometry(0.0012, HOEHE, 0.0016), new MeshBasicMaterial({ color: 0xffd23f }));
+  const marke = new Mesh(new BoxGeometry(0.0012, HOEHE, 0.0016), new MeshBasicMaterial({ color: 0xffd23f, toneMapped: false }));
   marke.position.set(-0.002, AXH, 0);
   schirmGruppe.add(marke);
-  const markenKopf = new Mesh(new CircleGeometry(0.0045, 16), new MeshBasicMaterial({ color: 0xffd23f }));
+  const markenKopf = new Mesh(new CircleGeometry(0.0045, 16), new MeshBasicMaterial({ color: 0xffd23f, toneMapped: false }));
   markenKopf.rotation.y = -Math.PI / 2;
   markenKopf.position.set(-0.0025, AXH + HOEHE / 2 + 0.004, 0);
   schirmGruppe.add(markenKopf);
@@ -387,10 +398,17 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const strahl = new Roehre(2, 0xffffff, 0.9);
   strahl.mesh.renderOrder = 2;
   scene.add(strahl.mesh);
+  /** Lichtschein um den Strahl (Streuung an Staub), nur Realansicht */
+  const schein = new Roehre(2, 0xffffff, 0.16);
+  schein.mesh.renderOrder = 1;
+  scene.add(schein.mesh);
   const POOL = 24;
   const faecher: Roehre[] = Array.from({ length: POOL }, () => { const r = new Roehre(2, 0xffffff, 0.4); scene.add(r.mesh); return r; });
   const schemaAchse = new Roehre(2, 0x6b7686, 1);
   const schemaZeiger = new Roehre(2, 0xd23b2f, 1);
+  // nur im Schema (heller Grund): normal gemischt, additiv wären sie fast weiß
+  schemaAchse.stil(0x6b7686, 1, false);
+  schemaZeiger.stil(0xd23b2f, 1, false);
   scene.add(schemaAchse.mesh, schemaZeiger.mesh);
   const flaeche: Sprite[] = [];
   const mk = (teile: TextTeil[], h: number, farbe: number) => { const s = beschriftung(teile, h); s.material.color.setHex(farbe); s.visible = false; scene.add(s); flaeche.push(s); return s; };
@@ -482,16 +500,18 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     kappeMat.color.setHex(A.weiss ? 0xffffff : hexLaser);
     laser.visible = !A.weiss; lampe.visible = A.weiss;
     optik.visible = A.weiss && z.scheibe !== 1;
-    kabelLaser.visible = !A.weiss; kabelLampe.visible = A.weiss;
     // Weißlicht: breiterer, heller Lichtweg, sonst bliebe er als dünner grauer Strich unsichtbar
     strahl.setze([X_QUELLE_VORNE + 0.0005, AXH, 0, G - (r1 > 0 ? 0.004 : 0.001), AXH, 0], () => (A.weiss ? 0.0026 : 0.0012) * dick);
     strahl.stil(modus === "schema" && A.weiss ? 0x8e96a2 : hexLaser, A.weiss && modus === "real" ? 1 : f.strahlA + 0.1, modus === "real");
+    schein.setze([X_QUELLE_VORNE + 0.0005, AXH, 0, G - (r1 > 0 ? 0.004 : 0.001), AXH, 0], () => (A.weiss ? 0.0062 : 0.0034));
+    schein.stil(hexLaser, A.weiss ? 0.14 : 0.18, true);
+    schein.mesh.visible = modus === "real";
     // Hauptstrahlen zu den Maxima (Einzelspalt: zu den Minima)
     let n = 0;
     const setze = (zS: number, farbe: number, a: number) => {
       if (n >= POOL) return;
       const r = faecher[n++]!;
-      r.setze([G + r1 * 0.004, AXH, 0, X + r1 * -0.0012, AXH, bildZ(zS)], () => 0.0005 * dick);
+      r.setze([G + r1 * 0.004, AXH, 0, X + r1 * -0.0012, AXH, bildZ(zS)], () => 0.0006 * dick);
       r.stil(farbe, a, modus === "real");
     };
     const einzel = A.blende.art === "einzel";
@@ -519,9 +539,12 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     schemaAchse.setze([G, AXH + 0.0005, 0, X, AXH + 0.0005, 0], () => 0.0007 * dick);
     schemaZeiger.setze([G, AXH + 0.001, 0, X, AXH + 0.001, SC * sx], () => 0.0013 * dick);
     const schema = modus === "schema";
+    // Silberscheibe mit Messpunkt in der Mitte: der rote Messstrahl liegt auf dem Laserstrahl, der Laser bleibt darüber in seiner Farbe sichtbar
+    strahl.mesh.renderOrder = schema && z.scheibe === 1 && Math.abs(sx) <= 0.002 ? 3 : 2;
     schemaAchse.mesh.visible = schemaZeiger.mesh.visible = schema;
     for (const t of flaeche) t.visible = schema;
-    tA.position.set((G + X) / 2, AXH + 0.02, -0.05);
+    // Weißlicht (kurzer Abstand): a näher am Schirm, sonst liegt es in der schrägen Ansicht auf dem Schild der Blende
+    tA.position.set(G + (X - G) * (A.weiss && ansichtId !== "schema" ? 0.8 : 0.5), AXH + 0.02, -0.05);
     tS.position.set(X - r1 * 0.02, AXH + 0.02, (SC * sx) / 2 + (sx >= 0 ? 0.012 : -0.012));
     tAlpha.position.set(G + r1 * 0.075, AXH + 0.02, Math.sign(sx || 1) * 0.011);
     // Draufsicht von oben: Platz neben den Dingen statt darüber (die Höhe sieht man von oben nicht)
@@ -552,11 +575,11 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     band.position.x = (bandVon + bandBis) / 2;
     bandTex.repeat.x = (bandBis - bandVon) / periode;
     bandTex.offset.x = -(X_BLENDE - bandVon) / periode;
-    // Kontaktschatten und Bodenfleck folgen der Länge der Schiene
-    schatten.scale.set((lang + 0.1) * 1.08, 1, 0.075);
+    // Querfüße an den Enden, der Kontaktschatten folgt der Länge der Schiene
+    fuesse[0]!.position.x = -0.082;
+    fuesse[1]!.position.x = lang - 0.018;
+    schatten.scale.set((lang + 0.1) * 1.08, 1, 0.085);
     schatten.position.x = (lang - 0.1) / 2;
-    boden.scale.set(lang + 0.7, 1, 0.55);
-    boden.position.x = (lang - 0.1) / 2;
     schirmTraeger.position.x = S;
     schirmGruppe.position.x = S;
     schirmGruppe.scale.set(1, 1, ks());
@@ -574,7 +597,14 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     alu.color.setHex(f.alu);
     alu.metalness = modus === "schema" ? 0.3 : 0.9;
     alu.roughness = modus === "schema" ? 0.55 : 0.38;
-    umg.setSchema(modus === "schema");
+    // Halter und Rahmen im Schema heller und matter
+    koerper.color.setHex(modus === "schema" ? 0x9aa3af : 0x6e7784);
+    rahmenMat.color.setHex(modus === "schema" ? 0xcfd4da : 0x9aa2ad);
+    rahmenMat.metalness = modus === "schema" ? 0.1 : 0.55;
+    lab.setSchema(modus === "schema");
+    for (const k of kleinteile) k.geo.setDrawRange(0, modus === "schema" ? k.ohne : Infinity);
+    warnung.visible = modus === "real";
+    for (const g of fuesse) g.getObjectByName("schatten")!.visible = modus === "real";
     detail.visible = modus === "real";
     blendeTextKey = "";
     blendeBeschriften();

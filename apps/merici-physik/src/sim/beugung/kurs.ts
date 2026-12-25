@@ -29,6 +29,11 @@ const ALLE_LEVEL: KursLevel[] = [
     sim: "elektronenbeugung",
     anknuepfung: "Elektronen kennst du als Teilchen mit Ladung und Masse. Was zeigt der Schirm, wenn du sie durch eine hauchdünne Graphitfolie schießt?",
     aufgabe: "In der Röhre fliegen Elektronen durch eine Graphitfolie auf einen Leuchtschirm. Mit $U_{A}$ werden sie beschleunigt. Die Folie besteht aus vielen winzigen Kristallen, die kreuz und quer liegen. Stelle $U_{A}$ so ein, dass der innere Ring $30\\,\\mathsf{mm}$ Durchmesser hat. Den Ring änderst du nur mit $U_{A}$, der Messschieber misst ihn.",
+    ablauf: {
+      tun: [
+        { titel: "Ring einstellen", text: "Ändere $U_{A}$, bis der innere Ring $30\\,\\mathsf{mm}$ Durchmesser hat. Prüfe das mit dem Messschieber.", regler: ["U", "D1"] },
+      ],
+    },
     setup: { start: { U: 5000, Bm: 0, D1: 0.022, D2: 0.0383, rel: false, zahlen: false, backen: 1 }, gesperrt: ["Bm", "rel", "folie"], schema: false, werkzeuge: ["schirm", "messschieber"] },
     anzeigen: [],
     ziel: {
@@ -65,6 +70,12 @@ const ALLE_LEVEL: KursLevel[] = [
     anknuepfung: "Du kennst jetzt de Broglies Gleichung. Sagt sie richtig voraus, was eine doppelt so große Spannung bewirkt?",
     zusatz: true,
     aufgabe: "Die Elektronen werden mit $U_{A} = 5\\,\\mathsf{kV}$ beschleunigt. Du verdoppelst die Spannung auf $10\\,\\mathsf{kV}$. Entscheide zuerst, was mit den Ringen passiert. Probiere es dann aus und begründe.",
+    ablauf: {
+      vermuten: "Die Elektronen werden mit $U_{A} = 5\\,\\mathsf{kV}$ beschleunigt. Du verdoppelst die Spannung auf $10\\,\\mathsf{kV}$.",
+      tun: [
+        { titel: "Verdoppeln", text: "Stelle $U_{A}$ auf $10\\,\\mathsf{kV}$ und vergleiche die Ringe mit vorher. Der Messschieber hilft dir.", regler: ["U", "D1"] },
+      ],
+    },
     setup: { start: { U: 5000, Bm: 0, D1: 0.022, D2: 0.0383, rel: false, zahlen: false, backen: 1 }, gesperrt: ["Bm", "rel"], schema: false, werkzeuge: ["schirm"] },
     anzeigen: [],
     ziel: {
@@ -113,6 +124,11 @@ const ALLE_LEVEL: KursLevel[] = [
     sim: "elektronenbeugung",
     anknuepfung: "Auf dem Schirm sind Ringe statt eines einzigen Flecks. Fliegen da überhaupt noch geladene Teilchen?",
     aufgabe: "Neben der Röhre liegt ein Magnet. Verschiebe damit das ganze Ringmuster um etwa $15\\,\\mathsf{mm}$ nach links. Der Maßstab auf dem Schirm hilft dir.",
+    ablauf: {
+      tun: [
+        { titel: "Verschieben", text: "Verschiebe mit dem Magneten das ganze Ringmuster um etwa $15\\,\\mathsf{mm}$ nach links. Der Maßstab auf dem Schirm hilft dir.", regler: ["Bm", "U"] },
+      ],
+    },
     setup: { start: { U: 5000, Bm: 0, D1: 0.022, D2: 0.0383, rel: false, zahlen: false, backen: 0, magnetDa: true }, gesperrt: ["rel"], schema: false, werkzeuge: ["schirm"] },
     anzeigen: [],
     ziel: {
@@ -148,6 +164,11 @@ const ALLE_LEVEL: KursLevel[] = [
     sim: "elektronenbeugung",
     anknuepfung: "Du weißt: Zu jeder Spannung gehört eine Wellenlänge. Jetzt drehst du die Rechnung um.",
     aufgabe: "Die Elektronen sollen die Wellenlänge $\\lambda = 20\\,\\mathsf{pm}$ haben ($1\\,\\mathsf{pm} = 10^{-12}\\,\\mathsf{m}$). Berechne die nötige Beschleunigungsspannung $U_{A}$ aus $\\lambda = \\frac{h}{\\sqrt{2 \\cdot m \\cdot e \\cdot U_{A}}}$ und stelle sie ein. Die Röhrendaten nennen die Konstanten.",
+    ablauf: {
+      tun: [
+        { titel: "Einstellen", text: "Berechne $U_{A}$ für $\\lambda = 20\\,\\mathsf{pm}$ aus $\\lambda = \\frac{h}{\\sqrt{2 \\cdot m \\cdot e \\cdot U_{A}}}$ und stelle sie ein. Die Konstanten stehen im Menü „Mehr“ bei den Röhrendaten.", regler: ["U"] },
+      ],
+    },
     setup: { start: { U: 8000, Bm: 0, D1: 0.02, D2: 0.035, rel: false, zahlen: false, backen: 0 }, gesperrt: ["Bm", "rel"], schema: false, werkzeuge: ["schirm", "geraetedaten"] },
     anzeigen: [],
     ziel: {
@@ -198,6 +219,12 @@ const ALLE_LEVEL: KursLevel[] = [
     ],
     anknuepfung: "Jetzt kannst du aus jedem Ring $\\lambda$ bestimmen. Ist $\\lambda$ wirklich antiproportional zur Geschwindigkeit $v$, wie de Broglie sagt?",
     aufgabe: "Ist $\\lambda$ antiproportional zu $v$? Miss den inneren Ring bei mindestens fünf Spannungen: Backen anlegen, übernehmen, $D_{1}$ am Nonius ablesen. Die Auswertung trägt $\\lambda$ aus dem Ring gegen $\\frac{1}{v}$ auf. Gib aus der Geraden den Wert von $\\lambda \\cdot v$ an.",
+    ablauf: {
+      tun: [
+        { titel: "Messen", text: "Miss bei mindestens fünf Spannungen. Schiebe die Backen auf den inneren Ring, übernimm den Messwert, lies $D_{1}$ am Nonius ab und trag ihn in $\\mathsf{mm}$ ein.", regler: ["U"], bild: "sp-nonius" },
+      ],
+      auswerten: "Bestimme aus der Geraden den Wert von $\\lambda \\cdot v$ und gib ihn in $\\mathsf{\\frac{m^{2}}{s}}$ ein.",
+    },
     setup: { start: { U: 3000, Bm: 0, D1: 0.0267, rel: false, zahlen: false, ablesen: 1 }, gesperrt: ["Bm", "rel", "folie", ...ABLESEN_GESPERRT], schema: false, werkzeuge: ["tabelle", "messschieber", "auswertung", "geraetedaten"], auswertungen: ["lambda-v"], ergebnisVerbergen: true },
     anzeigen: ["sp-nonius"],
     ziel: { typ: "ergebnis", groesse: "\\lambda \\cdot v", wert: H_PLANCK / M_ELEKTRON, relTol: 0.05, einheit: "m²/s", auswertung: "lambda-v", mindest: 5 },
@@ -242,6 +269,12 @@ const ALLE_LEVEL: KursLevel[] = [
     ],
     anknuepfung: "Aus dem Ringdurchmesser folgt $\\lambda$, aus der Spannung der Impuls. Dann muss sich die Naturkonstante $h$ messen lassen.",
     aufgabe: "Wie groß ist das plancksche Wirkungsquantum $h$? Der innere Ring gehört zu $d_{1} = 213\\,\\mathsf{pm}$, die Röhre hat $L = 13{,}5\\,\\mathsf{cm}$. Miss mindestens fünfmal am Nonius, werte die Messreihe aus und gib $h$ an.",
+    ablauf: {
+      tun: [
+        { titel: "Messen", text: "Miss bei mindestens fünf Spannungen. Schiebe die Backen auf den inneren Ring, übernimm den Messwert, lies $D_{1}$ am Nonius ab und trag ihn in $\\mathsf{mm}$ ein.", regler: ["U"], bild: "sp-nonius" },
+      ],
+      auswerten: "Bestimme aus der Auswertung $h$ in $\\mathsf{J \\cdot s}$. Es sind $d_{1} = 213\\,\\mathsf{pm}$ und $L = 13{,}5\\,\\mathsf{cm}$.",
+    },
     setup: { start: { U: 3000, Bm: 0, D1: 0.0267, rel: false, zahlen: false, ablesen: 1, ohneH: true }, gesperrt: ["Bm", "rel", ...ABLESEN_GESPERRT], schema: false, werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["D1-U"], ergebnisVerbergen: true },
     anzeigen: ["sp-nonius"],
     ziel: { typ: "ergebnis", groesse: "h", wert: H_PLANCK, relTol: 0.05, einheit: "J·s", auswertung: "D1-U", mindest: 5 },
@@ -286,11 +319,17 @@ const ALLE_LEVEL: KursLevel[] = [
     ],
     anknuepfung: "Mit bekanntem $d$ hast du $h$ gemessen. Jetzt ist es umgekehrt: Was verraten die Ringe über einen unbekannten Kristall?",
     aufgabe: "In der Röhre sitzt eine unbekannte Folie X. Wie groß ist der Netzebenenabstand $d_{1}$ ihres inneren Rings? $h$ kennst du. Miss mindestens fünfmal am Nonius (ohne Hilfslinie), werte aus und gib $d_{1}$ an.",
+    ablauf: {
+      tun: [
+        { titel: "Messen", text: "Miss bei mindestens fünf Spannungen. Schiebe die Backen auf den inneren Ring, übernimm den Messwert, lies $D_{1}$ am Nonius ab und trag ihn in $\\mathsf{mm}$ ein.", regler: ["U"], bild: "sp-nonius" },
+      ],
+      auswerten: "Bestimme aus der Auswertung den Netzebenenabstand $d_{1}$ der Folie X in $\\mathsf{pm}$. Du kennst $h$, und es ist $L = 13{,}5\\,\\mathsf{cm}$.",
+    },
     setup: { start: { U: 3000, Bm: 0, D1: 0.0319, rel: false, folie: 1, zahlen: false, ablesen: 2 }, gesperrt: ["Bm", "rel", "folie", ...ABLESEN_GESPERRT], schema: false, werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["D1-U"], ergebnisVerbergen: true },
     anzeigen: ["sp-nonius"],
     ziel: { typ: "ergebnis", groesse: "d_{1}", wert: FOLIE_X_D1, relTol: 0.05, einheit: "m", anzeige: { einheit: "pm", faktor: 1e12 }, auswertung: "D1-U", mindest: 5 },
     tipps: [
-      "Gehe vor wie beim Bestimmen von $h$: Spannung ändern, Backen an den inneren Ring stellen, Einstellung übernehmen und $D_{1}$ am Nonius ablesen. Die Auswertung unter der Tabelle zeigt dir die Steigung.",
+      "Gehe vor wie beim Bestimmen von $h$: Spannung ändern, Backen an den inneren Ring stellen, Einstellung übernehmen und $D_{1}$ am Nonius ablesen. Die Auswertung im Reiter „Diagramm“ zeigt dir die Steigung.",
       "Die Steigung der Ursprungsgeraden ist $a = \\frac{2 \\cdot L \\cdot h}{d_{1} \\cdot \\sqrt{2 \\cdot m \\cdot e}}$. Jetzt ist $h$ bekannt und $d_{1}$ gesucht.",
       "Löse nach $d_{1}$ auf. Es gilt $d_{1} = \\frac{2 \\cdot L \\cdot h}{a \\cdot \\sqrt{2 \\cdot m \\cdot e}}$ mit $L = 13{,}5\\,\\mathsf{cm}$.",
     ],
@@ -312,6 +351,12 @@ const ALLE_LEVEL: KursLevel[] = [
     anknuepfung: "Du hast mit der klassischen Formel für $p$ gerechnet. War das bei diesen Geschwindigkeiten erlaubt?",
     zusatz: true,
     aufgabe: "Bei $10\\,\\mathsf{kV}$ sind die Elektronen schon recht schnell. Das Modell kann die relativistische Korrektur zuschalten. Entscheide zuerst, um wie viel sich die Wellenlänge $\\lambda$ dadurch ändert. Schalte die Korrektur dann ein, lies die Wellenlänge ab und begründe.",
+    ablauf: {
+      vermuten: "Bei $U_{A} = 10\\,\\mathsf{kV}$ sind die Elektronen schon recht schnell. Das Modell kann die relativistische Korrektur zuschalten.",
+      tun: [
+        { titel: "Korrektur an", text: "Schalte „Relativistisch“ ein und lies die Wellenlänge $\\lambda$ bei den Zahlen zur Beugung ab.", regler: ["rel"], bild: "sp-zahlen" },
+      ],
+    },
     setup: { start: { U: 10000, Bm: 0, D1: 0.022, D2: 0.0383, rel: false, backen: 1 }, gesperrt: ["U", "Bm", "folie"], schema: false, werkzeuge: ["schirm", "messschieber", "geraetedaten"] },
     anzeigen: ["sp-zahlen"],
     ziel: {
@@ -339,7 +384,7 @@ const ALLE_LEVEL: KursLevel[] = [
       },
     },
     tipps: [
-      "Schalte unter den weiteren Einstellungen die relativistische Korrektur ein und vergleiche die Wellenlänge in den Zahlen zur Beugung.",
+      "Schalte die relativistische Korrektur ein und vergleiche die Wellenlänge in den Zahlen zur Beugung.",
       "Vergleiche die kinetische Energie $e \\cdot U_{A}$ mit der Ruheenergie $m \\cdot c^{2}$ des Elektrons von etwa $511\\,\\mathsf{keV}$.",
       "Der Korrekturfaktor ist $1 + \\frac{e \\cdot U_{A}}{2 \\cdot m \\cdot c^{2}}$. Setze $U_{A} = 10\\,\\mathsf{kV}$ ein und vergleiche $e \\cdot U_{A}$ mit $2 \\cdot m \\cdot c^{2}$.",
     ],
@@ -359,7 +404,12 @@ const ALLE_LEVEL: KursLevel[] = [
     titel: "Zwei Folien vergleichen",
     sim: "elektronenbeugung",
     anknuepfung: "Laut Bragg hängt der Winkel auch von $d$ ab. Zeigt die Röhre das, wenn nur die Folie wechselt?",
-    aufgabe: "Wie ändert sich der innere Ring, wenn du statt Graphit die Folie X einsetzt (weitere Einstellungen)? Am echten Gerät wäre das eine zweite Röhre. Entscheide, was gleich bleiben muss. Miss $D_{1}$ für beide Folien: Backen anlegen, übernehmen, am Nonius ablesen.",
+    aufgabe: "Wie ändert sich der innere Ring, wenn du statt Graphit die Folie X einsetzt? Am echten Gerät wäre das eine zweite Röhre. Entscheide, was gleich bleiben muss. Miss $D_{1}$ für beide Folien: Backen anlegen, übernehmen, am Nonius ablesen.",
+    ablauf: {
+      tun: [
+        { titel: "Vergleichen", text: "Miss $D_{1}$ mit Graphit und mit der Folie X: Backen anlegen, übernehmen, am Nonius ablesen. Entscheide selbst, was gleich bleiben muss.", regler: ["folie", "U"], bild: "sp-nonius" },
+      ],
+    },
     setup: { start: { U: 5000, Bm: 0, D1: 0.0233, rel: false, folie: 0, zahlen: false, ablesen: 1 }, gesperrt: ["Bm", "rel", ...ABLESEN_GESPERRT], schema: false, werkzeuge: ["tabelle", "messschieber"] },
     anzeigen: ["sp-nonius"],
     ziel: {
@@ -398,6 +448,11 @@ const ALLE_LEVEL: KursLevel[] = [
     anknuepfung: "Bevor du misst, kannst du das Ablesen am echten Gerät üben.",
     zusatz: true,
     aufgabe: "Miss den inneren Ring bei drei Spannungen: Backen an den Ring schieben, Einstellung übernehmen, $D_{1}$ in der Lupe ablesen und in mm eintragen.",
+    ablauf: {
+      tun: [
+        { titel: "Messen", text: "Miss bei drei Spannungen. Schiebe die Backen auf den inneren Ring, übernimm den Messwert, lies $D_{1}$ am Nonius ab und trag ihn in $\\mathsf{mm}$ ein.", regler: ["U"], bild: "sp-nonius" },
+      ],
+    },
     setup: { start: { U: 5000, Bm: 0, D1: 0.0233, D2: 0.0383, rel: false, zahlen: false, ablesen: 1 }, gesperrt: ["Bm", "rel", "folie", ...ABLESEN_GESPERRT], schema: false, werkzeuge: ["tabelle", "messschieber"] },
     anzeigen: ["sp-nonius"],
     ziel: { typ: "messreihe", spalte: "D1", von: 0.005, bis: 0.06, n: 3, beschreibung: "Drei abgelesene Durchmesser des inneren Rings bei verschiedenen Spannungen" },

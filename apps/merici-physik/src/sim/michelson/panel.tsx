@@ -130,7 +130,7 @@ export default function MichelsonPanel({ zustand, gesperrt, onAendern }: PanelPr
     return (
       <div className="sim-panel">
         <section className="sp-karte" aria-labelledby="mi-empf" style={{ overflowY: "auto" }}>
-          <h3 id="mi-empf">Empfänger, Zähler und Maßband</h3>
+          <h3 id="mi-empf" data-kurz="Messgeräte">Empfänger, Zähler und Maßband</h3>
           <div style={reihe}>
             <div style={{ flex: "1 1 190px", minWidth: 0 }}>
               <p style={{ margin: "0 0 4px" }}>Empfänger: <output aria-label={`Strom am Empfänger: ${empfang(z)} µA`} style={zahl}>{empfang(z)}</output> µA</p>
@@ -151,7 +151,7 @@ export default function MichelsonPanel({ zustand, gesperrt, onAendern }: PanelPr
   return (
     <div className="sim-panel">
       <section className="sp-karte" aria-labelledby="mi-schirm" style={{ overflowY: "auto" }}>
-        <h3 id="mi-schirm">{z.versuch === 0 ? "Schirm, Zähler und Schraube" : z.versuch === 3 ? "Schirm, Zähler und Thermometer" : "Schirm, Zähler und Manometer"}</h3>
+        <h3 id="mi-schirm" data-kurz="Schirm">{z.versuch === 0 ? "Schirm, Zähler und Schraube" : z.versuch === 3 ? "Schirm, Zähler und Thermometer" : "Schirm, Zähler und Manometer"}</h3>
         <div style={reihe}>
           <Schirm z={z} />
           {zaehler}

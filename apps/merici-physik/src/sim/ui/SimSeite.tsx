@@ -4,8 +4,9 @@ import { useRef, useState } from "react";
 import { RichText } from "../../ui/content/richText";
 import { SIMS, SIM_IDS } from "../registry";
 import { KURSE } from "../kurse";
-import { istErklaer, levelStart, pruefeZustand, type KursLevel } from "../kern/kurs";
+import { istVersuch, levelStart, pruefeZustand, type KursLevel } from "../kern/kurs";
 import type { SimZustand } from "../kern/typen";
+import { LevelAnsicht } from "../kursui/LevelAnsicht";
 import { SimPlayer } from "./SimPlayer";
 import "./sim.css";
 
@@ -41,26 +42,38 @@ function EntwicklerDaten({ level, simId }: { level: KursLevel; simId: string }) 
   );
 }
 
-export function SimSeite({ simId, bild = false, level }: { simId: string; /** nur die Bühne (Vorschaubild eines Kurses) */ bild?: boolean; /** Startzustand dieses Levels */ level?: string }) {
+export function SimSeite({ simId, bild = false, probe = false, level }: { simId: string; /** das Level in der echten Level-Ansicht (Entwurf, der in keinem Kurs steht) */ probe?: boolean; /** nur die Bühne (Vorschaubild eines Kurses) */ bild?: boolean; /** Startzustand dieses Levels */ level?: string }) {
   // pro Simulation neu aufbauen: sonst bliebe der Zustand der vorigen Simulation stehen, wenn nur die Adresse wechselt
   if (bild) return <SimBild key={`${simId}:${level ?? ""}`} simId={simId} levelId={level} />;
+  if (probe) return <LevelProbe key={`${simId}:${level ?? ""}`} simId={simId} levelId={level} />;
   return <SimSeiteInnen key={simId} simId={simId} />;
+}
+
+/** Ein Level aus registry.ts so, wie Kinder es sähen; der Kurs darum herum ist nur ein Platzhalter und steht in keiner Liste */
+function LevelProbe({ simId, levelId }: { simId: string; levelId?: string }) {
+  const eintrag = SIMS[simId];
+  const nummer = eintrag?.level.findIndex((l) => l.id === levelId) ?? -1;
+  if (!eintrag || nummer < 0) return <main className="page"><h1>Level nicht gefunden</h1></main>;
+  const kapitel = { id: `${simId}-probe`, titel: eintrag.def.titel, lernziel: "", level: eintrag.level };
+  return <LevelAnsicht kurs={{ id: `${simId}-probe`, sim: simId, titel: eintrag.def.titel, beschreibung: "", kapitel: [kapitel], jahrgang: 0, gebiet: "", platzhalter: true }} kapitel={kapitel} level={eintrag.level[nummer]!} nummer={nummer + 1} />;
 }
 
 /** Nur die Bühne über den ganzen Bildschirm, ohne Knöpfe: Vorlage für die Vorschaubilder der Kurse (scripts/kurs-vorschaubilder.sh) */
 function SimBild({ simId, levelId }: { simId: string; levelId?: string }) {
   const eintrag = SIMS[simId];
   if (!eintrag) return <main className="page"><h1>Simulation nicht gefunden</h1></main>;
-  const alle = [...KURSE.filter((k) => k.sim === simId).flatMap((k) => k.kapitel.flatMap((c) => c.level).filter((l): l is KursLevel => !istErklaer(l))), ...eintrag.level];
+  const alle = [...KURSE.filter((k) => k.sim === simId).flatMap((k) => k.kapitel.flatMap((c) => c.level).filter((l): l is KursLevel => istVersuch(l))), ...eintrag.level];
   // ohne Angabe: ein Level aus der Mitte des Kurses, das einen eingestellten Versuch zeigt (Musterlösung mit Zustand)
   const mitZustand = alle.filter((l) => l.musterloesung.zustand);
   const level = levelId ? alle.find((l) => l.id === levelId) : mitZustand[Math.floor(mitZustand.length / 2)];
   const start = level ? { ...levelStart(eintrag.def, level), ...level.musterloesung.zustand } : undefined;
   // ?modus=schema hinter der Adresse (#/dev/sim/<id>/bild?modus=schema) erzwingt das Schema (Vorher-Nachher-Bilder der 3D-Szenen)
-  const schema = new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("modus") === "schema" || !!level?.setup.schema;
+  // ?ansicht=<id> wählt die Kameraansicht
+  const abfrage = new URLSearchParams(window.location.hash.split("?")[1] ?? "");
+  const schema = abfrage.get("modus") === "schema" || !!level?.setup.schema;
   return (
     <main className="sim-seite-dev sim-bild">
-      <SimPlayer simId={simId} start={start} modus={schema ? "schema" : "real"} tabelle={false} labor={{}} />
+      <SimPlayer simId={simId} start={start} modus={schema ? "schema" : "real"} ansicht={abfrage.get("ansicht") ?? undefined} tabelle={false} labor={{ titel: "", frei: true }} />
     </main>
   );
 }
@@ -106,9 +119,11 @@ function SimSeiteInnen({ simId }: { simId: string }) {
         onTabelle={(t) => { zeilen.current = t.zeilen.length; }}
         onZustand={(zz) => { if (basis.current === null) basis.current = JSON.stringify(zz); setZ(zz); }}
         labor={{
-          navigation: <><a className="labor-chip" href="#/dev">‹ Entwickler</a><span className="labor-chip">{def.titel}</span></>,
-          aufgabe: { titel: `Aufgaben (${eintrag.level.length})`, inhalt: <><h1 className="sim-dev-titel">{def.titel}</h1>{aufgaben}</> },
-          weitere: [{ id: "entwickler", titel: "Entwickler", inhalt: <>{eintrag.level.map((l) => <EntwicklerDaten key={l.id} level={l} simId={simId} />)}</> }],
+          frei: true,
+          titel: def.titel,
+          zurueck: { href: "#/dev", text: "Entwickler" },
+          fuss: (a) => a.tabelle && <button type="button" className="kr-haupt mt-uebernehmen" onClick={a.messen}>Messwert übernehmen</button>,
+          inhalt: () => <><h2>Aufgaben ({eintrag.level.length})</h2>{aufgaben}<details><summary>Entwickler</summary>{eintrag.level.map((l) => <EntwicklerDaten key={l.id} level={l} simId={simId} />)}</details></>,
         }}
       />
     </main>

@@ -12,7 +12,10 @@ const L_SEHEN: KursLevel = {
   sim: "halleffekt",
   lernziel: "Du findest heraus, dass eine Spannung quer zum Strom nur entsteht, wenn Strom fließt und ein Magnetfeld wirkt.",
   anknuepfung: "Handys und Autos messen Magnetfelder mit einem winzigen Plättchen. Du holst es unter die Lupe und suchst, was es überhaupt anzeigt.",
-  aufgabe: "Zwischen den Polschuhen eines Elektromagneten steckt ein Plättchen aus Germanium. Oben und unten sitzt je ein Querkontakt, ein Anschluss am Rand. Bringe den Spannungsmesser auf mehr als $20\\,\\mathsf{mV}$ (Vorzeichen egal). Über „Plättchen“ oben siehst du es aus der Nähe.",
+  aufgabe: "Zwischen den Polschuhen eines Elektromagneten steckt ein Plättchen aus Germanium. Oben und unten sitzt je ein Querkontakt, ein Anschluss am Rand. Bringe den Spannungsmesser auf mehr als $20\\,\\mathsf{mV}$ (Vorzeichen egal). Im Menü „Mehr“ zeigt dir die Ansicht „Plättchen“ es aus der Nähe.",
+  ablauf: {
+    tun: [{ titel: "Probieren", text: "Bringe den Spannungsmesser auf mehr als $20\\,\\mathsf{mV}$, das Vorzeichen ist egal. Probiere die Regler aus.", regler: ["is", "im"], bild: "ha-anzeige" }],
+  },
   setup: { start: { material: 0, is: 0, im: 0 }, gesperrt: ["material", "umgepolt"], werkzeuge: [] },
   anzeigen: ["ha-anzeige"],
   ziel: { typ: "zustand", bedingungen: [{ groesse: "uAbs", mindest: 0.02, beschreibung: "Die Querspannung soll größer als 20 mV sein" }] },
@@ -43,6 +46,10 @@ const L_UMPOLEN: KursLevel = {
   lernziel: "Du sagst vorher, wie sich die Querspannung beim Umpolen des Feldes ändert, und begründest es mit der Kraftrichtung.",
   anknuepfung: "Strom und Feld zusammen erzeugen eine Spannung. Was verrät ihr Vorzeichen?",
   aufgabe: "Bei $30\\,\\mathsf{mA}$ und $2\\,\\mathsf{A}$ Spulenstrom zeigt der Spannungsmesser eine negative Spannung. Du kehrst mit dem Polwender die Richtung des Feldes um. Lege dich erst fest, probiere es dann aus und begründe.",
+  ablauf: {
+    vermuten: "Strom durch das Plättchen $30\\,\\mathsf{mA}$, Spulenstrom $2\\,\\mathsf{A}$, die Spannung ist negativ. Du kehrst mit dem Polwender die Richtung des Feldes um.",
+    tun: [{ titel: "Umpolen", text: "Lege den Polwender um und lies den Spannungsmesser ab.", regler: ["umgepolt"], bild: "ha-anzeige" }],
+  },
   setup: { start: { material: 0, is: 0.03, im: 2 }, gesperrt: ["material", "is", "im"], werkzeuge: [] },
   anzeigen: ["ha-anzeige"],
   ziel: {
@@ -122,6 +129,9 @@ const L_UB: KursLevel = {
   lernziel: "Du zeigst mit einer Messreihe, dass die Hallspannung bei festem Strom zur Flussdichte proportional ist.",
   anknuepfung: "$|U_H| = B \\cdot v \\cdot b$ sagt: Mehr Feld, mehr Spannung. Stimmt das wirklich?",
   aufgabe: "Nimm eine Messreihe von $|U_H|$ bei verschiedenen Flussdichten $B$ auf, mindestens fünf Werte. Die Flussdichte ist die Stärke des Magnetfelds: Du stellst sie über den Spulenstrom ein, das Teslameter zeigt sie an. Der Strom durch das Plättchen bleibt gleich.",
+  ablauf: {
+    tun: [{ titel: "Messreihe", text: "Miss $|U_H|$ bei mindestens fünf Flussdichten $B$ mit „Messwert übernehmen“. Ändere $B$ über den Spulenstrom. Der Strom durch das Plättchen bleibt gleich.", regler: ["im", "is"], bild: "ha-anzeige" }],
+  },
   setup: { start: { material: 0, is: 0.03, im: 0.5, zeig: 1 }, gesperrt: ["material", "umgepolt"], werkzeuge: ["tabelle", "auswertung"], auswertungen: ["U-B"], ergebnisVerbergen: true },
   anzeigen: ["ha-anzeige", "ha-platte"],
   ziel: { typ: "kontrollreihe", spalte: "B", von: 0.02, bis: 0.31, n: 5, konstant: ["I"], beschreibung: "Fünf verschiedene Flussdichten bei gleichem Strom" },
@@ -148,6 +158,10 @@ const L_STROM: KursLevel = {
   lernziel: "Du erkennst, dass mit dem Strom die Driftgeschwindigkeit und damit die Hallspannung wächst.",
   anknuepfung: "Die Spannung wächst mit dem Feld. In $|U_H| = B \\cdot v \\cdot b$ steht aber auch $v$, und das stellst du nicht direkt ein.",
   aufgabe: "Der Strom durch das Plättchen ist $20\\,\\mathsf{mA}$, die Anzeige etwa $-20\\,\\mathsf{mV}$. Du verdoppelst den Strom. Lege dich fest, probiere es aus und begründe.",
+  ablauf: {
+    vermuten: "Der Strom durch das Plättchen ist $20\\,\\mathsf{mA}$, die Anzeige etwa $-20\\,\\mathsf{mV}$. Du verdoppelst den Strom.",
+    tun: [{ titel: "Verdoppeln", text: "Stelle den Strom durch das Plättchen auf $40\\,\\mathsf{mA}$ und lies den Spannungsmesser ab.", regler: ["is"], bild: "ha-anzeige" }],
+  },
   setup: { start: { material: 0, is: 0.02, im: 2, zeig: 1 }, gesperrt: ["material", "umgepolt", "im"], werkzeuge: [] },
   anzeigen: ["ha-anzeige", "ha-platte"],
   ziel: {
@@ -228,6 +242,10 @@ const L_KUPFER: KursLevel = {
   lernziel: "Du erklärst, warum Sensoren aus Halbleitern bestehen und nicht aus Metall.",
   anknuepfung: "Nach $|U_H| = \\frac{B \\cdot I}{n \\cdot e \\cdot d}$ zählt auch das Material. Was passiert mit einem Metall?",
   aufgabe: "Germanium ($n = 1{,}25 \\cdot 10^{21}\\,\\mathsf{\\frac{1}{m^{3}}}$, $30\\,\\mathsf{mA}$) zeigt bei $0{,}2\\,\\mathsf{T}$ etwa $-30\\,\\mathsf{mV}$. Jetzt steckst du eine Kupferfolie ein, die $10\\,\\mathsf{A}$ führt. Lege dich fest, wähle Kupfer und begründe.",
+  ablauf: {
+    vermuten: "Germanium ($n = 1{,}25 \\cdot 10^{21}\\,\\mathsf{\\frac{1}{m^{3}}}$, $30\\,\\mathsf{mA}$) zeigt bei $0{,}2\\,\\mathsf{T}$ etwa $-30\\,\\mathsf{mV}$. Jetzt kommt eine Kupferfolie mit $10\\,\\mathsf{A}$.",
+    tun: [{ titel: "Tauschen", text: "Wähle beim Plättchen die Kupferfolie und lies den Spannungsmesser ab.", regler: ["material"], bild: "ha-anzeige" }],
+  },
   setup: { start: { material: 0, is: 0.03, ic: 10, im: 2, zeig: 1 }, gesperrt: ["umgepolt", "is", "ic", "im"], werkzeuge: [] },
   anzeigen: ["ha-anzeige"],
   ziel: {
@@ -276,6 +294,10 @@ const L_P: KursLevel = {
   lernziel: "Du bestimmst aus dem Vorzeichen der Hallspannung die Art der Ladungsträger.",
   anknuepfung: "Bisher trugen Elektronen den Strom. Es gibt aber Halbleiter, in denen das anders ist.",
   aufgabe: "p-dotiertes Germanium enthält Fremdatome, denen Elektronen fehlen. Diese Lücken (Löcher) wandern wie positive Ladungen und tragen den Strom. Strom und Feld bleiben wie jetzt, die Anzeige ist etwa $-30\\,\\mathsf{mV}$. Lege dich fest, stecke dann das p-Plättchen ein und begründe.",
+  ablauf: {
+    vermuten: "In p-Germanium tragen Löcher den Strom. Sie wandern wie positive Ladungen. Strom und Feld bleiben, die Anzeige ist jetzt etwa $-30\\,\\mathsf{mV}$.",
+    tun: [{ titel: "Tauschen", text: "Wähle beim Plättchen Germanium (p) und lies den Spannungsmesser ab.", regler: ["material"], bild: "ha-anzeige" }],
+  },
   setup: { start: { material: 0, is: 0.03, im: 2, zeig: 1 }, gesperrt: ["umgepolt", "is", "im"], werkzeuge: [] },
   anzeigen: ["ha-anzeige"],
   ziel: {
@@ -352,6 +374,10 @@ const L_PROBE: KursLevel = {
   lernziel: "Du bestimmst die Ladungsträgerdichte eines unbekannten Materials aus einer eigenen Messreihe.",
   anknuepfung: "Aus dem Betrag von $U_H$ folgt die Dichte. Jetzt wendest du das auf ein Material an, das niemand benannt hat.",
   aufgabe: "Im Magneten steckt die Probe X, Dicke $d = 0{,}50\\,\\mathsf{mm}$. Wie groß ist ihre Ladungsträgerdichte $n$? Miss mindestens fünfmal, werte aus und gib $n$ an.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Stelle ein, wie du es geplant hast, und drücke „Messwert übernehmen“. Sammle mindestens fünf Messwerte mit der Probe X.", regler: ["is", "im"], bild: "ha-anzeige" }],
+    auswerten: "Bestimme aus der Steigung die Ladungsträgerdichte $n$ und gib sie in $10^{21}\\,\\mathsf{\\frac{1}{m^{3}}}$ ein. Die Probe ist $d = 0{,}50\\,\\mathsf{mm}$ dick.",
+  },
   messauftrag: true,
   messplan: [
     {
@@ -375,7 +401,7 @@ const L_PROBE: KursLevel = {
   anzeigen: ["ha-anzeige"],
   ziel: { typ: "ergebnis", groesse: "n", wert: PX.n, relTol: 0.07, einheit: "1/m³", anzeige: { einheit: "10²¹/m³", faktor: 1e-21 }, auswertung: "n-I", mindest: 5 },
   tipps: [
-    "Halte $B$ fest und ändere den Strom, oder halte den Strom fest und ändere $B$. Trag jeden Wert sofort ein, bevor du weiterdrehst. Die Maße stehen unter „Maße der Plättchen anzeigen“.",
+    "Halte $B$ fest und ändere den Strom, oder halte den Strom fest und ändere $B$. Trag jeden Wert sofort ein, bevor du weiterdrehst. Die Maße stehen im Menü „Mehr“ unter „Maße der Plättchen anzeigen“.",
     "Bei $U_H$ gegen $I$ mit dem Betrag $s$ der Steigung gilt $n = \\frac{B}{s \\cdot e \\cdot d}$. Bei $U_H$ gegen $B$ gilt $n = \\frac{I}{s \\cdot e \\cdot d}$.",
     "Rechne in Grundeinheiten: $\\mathsf{mV}$ in $\\mathsf{V}$, $\\mathsf{mA}$ in $\\mathsf{A}$, $\\mathsf{mm}$ in $\\mathsf{m}$. Beispiel: $1\\,\\mathsf{\\frac{mV}{mA}} = 1\\,\\mathsf{\\frac{V}{A}}$, aber $1\\,\\mathsf{\\frac{mV}{mT}} = 1\\,\\mathsf{\\frac{V}{T}}$.",
   ],
@@ -397,6 +423,9 @@ const L_ABGLEICH: KursLevel = {
   lernziel: "Du erkennst die Fehlspannung durch versetzte Querkontakte und gleichst sie ab.",
   anknuepfung: "Für ein Messgerät soll das Plättchen ohne Feld $0$ zeigen. Probier es an diesem Aufbau.",
   aufgabe: "Der Elektromagnet ist aus, trotzdem zeigt der Spannungsmesser eine Spannung. Oben sitzen jetzt zwei Kontakte mit einem Potentiometer dazwischen. Finde die Ursache, bringe die Anzeige bei $B = 0$ und mindestens $25\\,\\mathsf{mA}$ auf null und nenne die Ursache.",
+  ablauf: {
+    tun: [{ titel: "Fehler finden", text: "Der Magnet ist aus, trotzdem gibt es eine Spannung. Bringe sie auf null, bei $B = 0$ und mindestens $25\\,\\mathsf{mA}$ durch das Plättchen.", bild: "ha-anzeige" }],
+  },
   setup: { start: { material: 0, is: 0.03, im: 0, fehl: 1, zeig: 1 }, gesperrt: ["material", "umgepolt", "quelle"], werkzeuge: [] },
   anzeigen: ["ha-anzeige"],
   ziel: {
@@ -472,6 +501,14 @@ const L_EICHEN: KursLevel = {
   lernziel: "Du kalibrierst eine Hall-Sonde und bestimmst damit die Flussdichte eines unbekannten Magneten.",
   anknuepfung: "Jetzt hast du alle Teile. Aus dem Plättchen wird ein Messgerät.",
   aufgabe: "Wie groß ist die Flussdichte $B_x$ des unbekannten Magneten? Gleiche zuerst bei $0\\,\\mathsf{mT}$ auf null ab und nimm dann eine Eichreihe auf. Schalte danach unter „Magnet am Plättchen“ um, lies $U$ ab und berechne $B_x$. Beide Felder zeigen in dieselbe Richtung.",
+  ablauf: {
+    tun: [
+      { titel: "Abgleichen", text: "Der Elektromagnet ist aus ($B = 0\\,\\mathsf{mT}$). Stelle den Abgleich so ein, dass der Spannungsmesser null zeigt.", regler: ["abgleich", "is"], bild: "ha-anzeige" },
+      { titel: "Eichreihe", text: "Übernimm mindestens fünf Messwerte bei verschiedenen Spulenströmen. Strom durch das Plättchen und Abgleich bleiben gleich.", regler: ["im"], bild: "ha-anzeige", bis: [{ messung: { spalte: "B", n: 5 }, beschreibung: "Fünf Messwerte der Eichreihe" }] },
+      { titel: "Magnet X", text: "Schalte bei „Magnet am Plättchen“ auf den unbekannten Magneten. Lies die Spannung $U$ ab und merke sie dir.", regler: ["quelle"], bild: "ha-anzeige" },
+    ],
+    auswerten: "Bestimme mit deiner Eichgeraden, welche Flussdichte $B_x$ zur Spannung beim unbekannten Magneten gehört. Gib $B_x$ in $\\mathsf{mT}$ ein.",
+  },
   messauftrag: true,
   messplan: [
     {

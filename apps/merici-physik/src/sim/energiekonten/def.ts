@@ -74,6 +74,7 @@ export const ENERGIEKONTEN: SimDef = {
     konstant: ["ort", "start"],
     punkte: (zeilen) => zeilen.map((z) => [z.werte.n!, z.werte.T!] as [number, number]),
   }],
+  kartenZusammen: true,
   start: START,
   normalisiere,
   messen: (z) => messen(z as EkZustand),

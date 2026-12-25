@@ -17,6 +17,14 @@ const L_DRAHT: KursLevel = {
   lernziel: "Du erkennst, dass ein stromdurchflossener Draht von einem Magnetfeld umgeben ist, das um ihn herumläuft (gA).",
   anknuepfung: "Ein Stabmagnet ist so stark, wie er nun einmal ist. Strom kann man dagegen einstellen. Macht auch Strom ein Magnetfeld?",
   aufgabe: "Ein Draht führt senkrecht durch den Tisch, daneben liegt eine Kompassnadel. Noch fließt kein Strom: Sie zeigt nach Norden. Was tut die Nadel, wenn du das Netzgerät einschaltest?",
+  ablauf: {
+    vermuten: "Ein Draht führt senkrecht durch den Tisch, daneben liegt eine Kompassnadel. Noch fließt kein Strom, sie zeigt nach Norden.",
+    tun: [
+      { titel: "Strom an", text: "Schalte das Netzgerät ein und beobachte die Nadel.", regler: ["strom"], bild: "sf-tisch", bis: [{ groesse: "strom", ist: true, beschreibung: "Schalte das Netzgerät ein" }] },
+      { titel: "Nadel setzen", text: "Setze die Nadel an verschiedene Stellen rund um den Draht.", regler: ["kx", "kz"], bild: "sf-tisch" },
+      { titel: "Probieren", text: "Pole die Anschlüsse um oder streue Feilspäne, wenn du magst. Beobachte, was sich ändert.", regler: ["umgepolt", "spaene"], bild: "sf-tisch" },
+    ],
+  },
   setup: { start: { versuch: 0, quelle: 1, strom: false, umgepolt: false, kx: 0, kz: 0.04, spaene: false }, gesperrt: TISCHSPERRE, schema: false, werkzeuge: [] },
   anzeigen: ["sf-tisch"],
   ziel: {
@@ -93,6 +101,13 @@ const L_SPULE: KursLevel = {
   lernziel: "Du erkennst, dass eine Spule außen wie ein Stabmagnet wirkt und dass die Feldlinien im Innern zurück zum Nordende laufen (gA).",
   anknuepfung: "Ein Draht gibt ein schwaches Feld im Kreis. Wickelst du ihn viele Male auf, addieren sich die Felder der Windungen.",
   aufgabe: "Eine Spule liegt halb im Tisch, die Nadel kommt auch hinein. Mit Strom wirkt die Spule außen wie ein Stabmagnet mit Nordende rechts. Wohin zeigt die rote Spitze innen?",
+  ablauf: {
+    vermuten: "Eine Spule liegt halb im Tisch. Mit Strom wirkt sie außen wie ein Stabmagnet mit Nordende rechts.",
+    tun: [
+      { titel: "Strom an", text: "Schalte das Netzgerät ein und beobachte die Nadel.", regler: ["strom"], bild: "sf-tisch", bis: [{ groesse: "strom", ist: true, beschreibung: "Schalte das Netzgerät ein" }] },
+      { titel: "Nadel hinein", text: "Setze die Nadel mitten in die Spule. Schau, wohin die rote Spitze zeigt.", regler: ["kx", "kz"], bild: "sf-tisch" },
+    ],
+  },
   setup: { start: { versuch: 0, quelle: 2, strom: false, umgepolt: false, kx: 0, kz: 0.07, spaene: false }, schema: false, werkzeuge: [] },
   anzeigen: ["sf-tisch"],
   ziel: {
@@ -179,6 +194,9 @@ const L_SONDE: KursLevel = {
   lernziel: "Du stellst eine Hallsonde richtig ein: Nullabgleich ohne Strom, Ort und Ausrichtung des Plättchens (gA).",
   anknuepfung: "Jetzt hast du das Teslameter vor dir. So wie es hier steht, würde es dich belügen.",
   aufgabe: "Lange Spule, Sonde auf der Schiene: Richte alles her, sodass das Teslameter die Flussdichte in der Spulenmitte bei $2\\,\\mathsf{A}$ richtig anzeigt. Schau zuerst, was es ohne Strom anzeigt.",
+  ablauf: {
+    tun: [{ titel: "Einrichten", text: "Richte alles so ein, dass das Teslameter die Flussdichte in der Spulenmitte bei $2\\,\\mathsf{A}$ richtig anzeigt. Schau zuerst, was es ohne Strom zeigt.", regler: ["I", "x", "winkel"], bild: "sf-tesla" }],
+  },
   setup: { start: { versuch: 1, spule: 0, N: 300, l: 0.4, I: 0, x: 0.1, winkel: 60, tara: 0 }, gesperrt: ["N", "l", "kern"], schema: false, werkzeuge: [] },
   anzeigen: ["sf-tesla"],
   ziel: {
@@ -217,6 +235,10 @@ const L_ACHSE: KursLevel = {
   lernziel: "Du erkennst, dass das Feld im Innern einer langen Spule fast überall gleich ist und zu den Enden auf etwa die Hälfte sinkt (gA).",
   anknuepfung: "In der Mitte zeigt das Teslameter jetzt richtig. Aber ist das Feld überall in der Spule so?",
   aufgabe: "Die Spule reicht von $-20\\,\\mathsf{cm}$ bis $20\\,\\mathsf{cm}$, die Sonde sitzt bei $x = 0$. Du schiebst sie bis genau ans Spulenende. Schätze zuerst, miss dann.",
+  ablauf: {
+    vermuten: "Die Spule reicht von $-20\\,\\mathsf{cm}$ bis $20\\,\\mathsf{cm}$, die Sonde sitzt in der Mitte bei $x = 0$.",
+    tun: [{ titel: "Schieben", text: "Lies den Wert in der Mitte ab. Schiebe die Sonde dann auf $x = 20\\,\\mathsf{cm}$, genau ans Spulenende.", regler: ["x"], bild: "sf-tesla" }],
+  },
   setup: { start: { versuch: 1, spule: 0, N: 300, l: 0.4, I: 3, x: 0, winkel: 0, tara: TARA0 }, gesperrt: ["N", "l", "I", "winkel", "kern", "tara"], schema: false, werkzeuge: [] },
   anzeigen: ["sf-tesla"],
   ziel: {
@@ -266,6 +288,10 @@ const L_STROM: KursLevel = {
   lernziel: "Du zeigst mit einer eigenen Messreihe, dass die Flussdichte in der Spule proportional zum Strom ist, und bestimmst, wie viel jedes Ampere bringt (gA).",
   anknuepfung: "In der Mitte ist das Feld gleichmäßig. Wie ändert es sich, wenn du am Netzgerät drehst?",
   aufgabe: "Wie hängt $B$ in der Spulenmitte vom Strom ab? Netzgerät und abgeglichene Hallsonde stehen bereit. Nimm mindestens vier Messwerte nach deinem Messplan. Gib dann an, wie viel Millitesla jedes Ampere bringt.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Miss mindestens viermal nach deinem Messplan. Tippe jedes Mal auf „Messwert übernehmen“ und trage die Zahl vom Teslameter ein.", regler: ["N", "l", "I"], bild: "sf-tesla" }],
+    auswerten: "Lies an deiner Messung ab, wie viel Millitesla jedes Ampere bringt. Gib den Wert in $\\mathsf{\\frac{mT}{A}}$ ein.",
+  },
   setup: { start: { versuch: 1, spule: 0, N: 300, l: 0.4, I: 0, x: 0, winkel: 0, tara: TARA0, ablesen: 1 }, gesperrt: ["x", "winkel", "kern", "tara"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["B-I-s"], ergebnisVerbergen: true, steigungVerbergen: true },
   anzeigen: ["sf-tesla"],
   // Steigung der langen Spule bei 300 Windungen auf 40 cm, in T/A
@@ -298,6 +324,9 @@ const L_EINSTELLEN: KursLevel = {
   lernziel: "Du liest aus deiner Messung ab, welcher Strom ein gewünschtes Feld erzeugt, stellst ihn ein und prüfst nach (gA).",
   anknuepfung: "Du weißt jetzt, wie viel Feld jedes Ampere bringt. Damit kannst du auch rückwärts gehen: vom gewünschten Feld zum Strom.",
   aufgabe: "Du brauchst in der Spulenmitte $2{,}5\\,\\mathsf{mT}$, mit derselben Spule wie eben. Bestimme aus deiner Messung den nötigen Strom und stelle ihn ein. Das Teslameter ist noch nicht angeschlossen. Prüfe zum Schluss mit „Nachmessen“.",
+  ablauf: {
+    tun: [{ titel: "Einstellen", text: "Du brauchst $2{,}5\\,\\mathsf{mT}$ in der Spulenmitte. Bestimme aus deiner Messung den Strom, stelle ihn ein und tippe auf „Nachmessen“.", regler: ["I"], bild: "sf-tesla" }],
+  },
   setup: { start: { versuch: 1, spule: 0, N: 300, l: 0.4, I: 0, x: 0, winkel: 0, tara: TARA0, tesla: false }, gesperrt: ["N", "l", "x", "winkel", "kern", "tara"], schema: false, werkzeuge: [] },
   anzeigen: ["sf-tesla"],
   ziel: {
@@ -329,6 +358,13 @@ const L_LAENGE: KursLevel = {
   lernziel: "Du erkennst, dass es auf die Windungen je Länge ankommt, nicht auf die Windungszahl allein (gA).",
   anknuepfung: "Der Strom bestimmt das Feld. Aber auch die Spule selbst lässt sich verändern.",
   aufgabe: "Die Spule hat $300$ Windungen auf $20\\,\\mathsf{cm}$, der Strom ist fest. Du ziehst sie auf $40\\,\\mathsf{cm}$ auseinander: gleiche Windungen, gleicher Strom. Was macht die Flussdichte in der Mitte?",
+  ablauf: {
+    vermuten: "Die Spule hat $300$ Windungen auf $20\\,\\mathsf{cm}$, der Strom ist fest. Gleich ziehst du sie auf $40\\,\\mathsf{cm}$ auseinander.",
+    tun: [
+      { titel: "Auseinander", text: "Lies den Wert bei $20\\,\\mathsf{cm}$ Länge ab. Ziehe die Spule dann auf $40\\,\\mathsf{cm}$ und lies wieder ab.", regler: ["l"], bild: "sf-tesla", bis: [{ groesse: "l", wert: 0.4, tol: 0.001, beschreibung: "Ziehe die Spule auf 40 cm" }] },
+      { titel: "Windungen", text: "Lass $40\\,\\mathsf{cm}$ Länge und stelle $100$ statt $300$ Windungen ein. Lies wieder ab.", regler: ["N"], bild: "sf-tesla" },
+    ],
+  },
   setup: { start: { versuch: 1, spule: 0, N: 300, l: 0.2, I: 2, x: 0, winkel: 0, tara: TARA0 }, gesperrt: ["I", "x", "winkel", "kern", "tara"], schema: false, werkzeuge: [] },
   anzeigen: ["sf-tesla"],
   ziel: {
@@ -360,7 +396,7 @@ const L_LAENGE: KursLevel = {
   },
   tipps: [
     "Stelle die Länge auf $40\\,\\mathsf{cm}$ und vergleiche die Anzeige mit dem Wert bei $20\\,\\mathsf{cm}$.",
-    "Zähle in der Seitenansicht, wie dicht die Windungen vorher und nachher liegen.",
+    "Zähle in der Zeichnung beim Teslameter, wie dicht die Windungen vorher und nachher liegen.",
     "Rechne Windungen je Zentimeter aus: $\\frac{300}{20}$ und $\\frac{300}{40}$. Vergleiche das mit dem Verhältnis der beiden Messwerte.",
   ],
   verstaendnis: {
@@ -410,6 +446,12 @@ const L_NACH_MASS: KursLevel = {
   lernziel: "Du stellst eine gewünschte Flussdichte her, indem du zuerst rechnest und dann Spule und Strom einstellst (eA).",
   anknuepfung: "Mit der Formel kannst du die Frage umdrehen: Welche Einstellung liefert das Feld, das du willst?",
   aufgabe: "Ein Sensor soll in der Spulenmitte bei $3{,}00\\,\\mathsf{mT}$ geprüft werden. Wähle $N$ und $l$, berechne den Strom und stelle ihn ein. Das Teslameter ist noch nicht angeschlossen. Prüfe deine Rechnung zum Schluss mit „Nachmessen“.",
+  ablauf: {
+    tun: [
+      { titel: "Spule wählen", text: "Du brauchst $3{,}00\\,\\mathsf{mT}$ in der Spulenmitte. Wähle die Windungszahl $N$ und die Länge $l$.", regler: ["N", "l"], bild: "sf-tesla" },
+      { titel: "Strom", text: "Berechne den Strom für $3{,}00\\,\\mathsf{mT}$ und stelle ihn ein. Prüfe mit „Nachmessen“.", regler: ["I"], bild: "sf-tesla" },
+    ],
+  },
   setup: { start: { versuch: 1, spule: 0, N: 100, l: 0.6, I: 1, x: 0, winkel: 0, tara: TARA0, tesla: false }, gesperrt: ["x", "winkel", "kern", "tara"], schema: false, werkzeuge: [] },
   anzeigen: ["sf-tesla"],
   ziel: {
@@ -451,6 +493,10 @@ const L_KERN: KursLevel = {
   lernziel: "Du erkennst, dass ein Eisenkern die Flussdichte vervielfacht, weil das Eisen selbst magnetisch wird (gA).",
   anknuepfung: "Mehr als 5 A gibt das Netzgerät nicht her. Lässt sich die Spule auch anders verändern, ohne sie neu zu wickeln?",
   aufgabe: "Die Sonde sitzt knapp vor dem Spulenende, $3\\,\\mathsf{A}$ fließen. Jetzt kommt ein Eisenstab in die Spule. Was zeigt das Teslameter?",
+  ablauf: {
+    vermuten: "Die Sonde sitzt knapp vor dem Spulenende, $3\\,\\mathsf{A}$ fließen. Gleich kommt ein Eisenstab in die Spule.",
+    tun: [{ titel: "Eisenkern", text: "Lies den Wert am Teslameter ab. Schiebe dann den Eisenkern in die Spule und lies wieder ab.", regler: ["kern"], bild: "sf-tesla" }],
+  },
   setup: { start: { versuch: 1, spule: 0, N: 300, l: 0.4, I: 3, x: 0.21, winkel: 0, tara: TARA0 }, gesperrt: ["N", "l", "I", "x", "winkel", "tara"], schema: false, werkzeuge: [] },
   anzeigen: ["sf-tesla"],
   ziel: {
@@ -525,6 +571,10 @@ const L_WINDUNGEN: KursLevel = {
   lernziel: "Du bestimmst mit einer eigenen Messreihe und der Spulenformel eine unbekannte Windungszahl (eA).",
   anknuepfung: "Ohne Kern kannst du aus Windungen und Strom das Feld berechnen. Umgekehrt verrät das Feld, wie viele Windungen in der Spule stecken.",
   aufgabe: "Spule X ist $40\\,\\mathsf{cm}$ lang, ihre Windungszahl steht nirgends. Bestimme $N$ mit mindestens fünf eigenen Messungen und gib die Zahl an. Prüfe zuerst, ob die Sonde richtig steht.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Prüfe zuerst, ob die Sonde richtig steht. Miss dann mindestens fünfmal. Tippe auf „Messwert übernehmen“ und trage die Zahl vom Teslameter ein.", regler: ["I", "x", "winkel"], bild: "sf-tesla" }],
+    auswerten: "Bestimme aus deiner Messung die Windungszahl $N$ von Spule X. Sie ist $40\\,\\mathsf{cm}$ lang.",
+  },
   messauftrag: true,
   messplan: [
     {
@@ -594,6 +644,13 @@ const L_MU0: KursLevel = {
   lernziel: "Du bestimmst die magnetische Feldkonstante aus einer eigenen Messreihe über die Windungsdichte (eA).",
   anknuepfung: "Du hast $\\mu_{0}$ bisher aus der Formelsammlung genommen. Man kann sie selbst messen.",
   aufgabe: "Bestimme $\\mu_{0}$ mit mindestens fünf eigenen Messungen an den Versuchsspulen. Prüfe zuerst, ob die Sonde richtig steht.",
+  ablauf: {
+    tun: [
+      { titel: "Sonde prüfen", text: "Prüfe zuerst, ob die Sonde richtig steht.", regler: ["x", "winkel", "I"], bild: "sf-tesla" },
+      { titel: "Messen", text: "Miss mindestens fünfmal nach deinem Messplan. Tippe jedes Mal auf „Messwert übernehmen“ und trage die Zahl vom Teslameter ein.", regler: ["N", "l", "I"], bild: "sf-tesla" },
+    ],
+    auswerten: "Bestimme aus deiner Messung die Feldkonstante $\\mu_{0}$. Gib sie in $\\mathsf{\\frac{T \\cdot m}{A}}$ ein.",
+  },
   messauftrag: true,
   messplan: [
     {

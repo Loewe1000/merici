@@ -16,6 +16,12 @@ const L_ZWEI: KursLevel = {
   lernziel: "Du beobachtest, dass zwei durchsichtige Filter je nach Stellung zueinander viel oder fast kein Licht durchlassen (gA).",
   anknuepfung: "Ein Filter sieht aus wie getöntes Glas. Was passiert, wenn zwei hintereinander stehen und du eines drehst?",
   aufgabe: "Vor der Lampe stehen Filter 1 und Filter 2, beide bei $0^{\\circ}$. Das Luxmeter zeigt die Helligkeit. Was geschieht, wenn du Filter 2 um $90^{\\circ}$ drehst?",
+  ablauf: {
+    vermuten: "Vor der Lampe stehen Filter 1 und Filter 2, beide bei $0^{\\circ}$. Das Luxmeter zeigt die Helligkeit. Du drehst gleich Filter 2.",
+    tun: [
+      { titel: "Drehen", text: "Drehe Filter 2 auf $90^{\\circ}$ und beobachte das Luxmeter.", regler: ["a3"], bild: "pol-lux" },
+    ],
+  },
   setup: { start: { versuch: 0, lampe: 0, f1: true, a1: 0, f2: false, f3: true, a3: 0 }, gesperrt: [...OHNE_MITTE, "f1", "f3", "a1"], schema: false, werkzeuge: [] },
   anzeigen: ["pol-lux"],
   ziel: {
@@ -64,6 +70,12 @@ const L_EINS: KursLevel = {
   lernziel: "Du erkennst, dass Lampenlicht keine bevorzugte Richtung hat: Ein einzelnes Filter darin ändert beim Drehen nichts (gA).",
   anknuepfung: "Zwei Filter hängen voneinander ab. Vielleicht kommt es auf Filter 2 allein gar nicht an?",
   aufgabe: "Filter 1 ist jetzt aus dem Strahl genommen, vor der Lampe steht nur Filter 2. Du drehst es von $0^{\\circ}$ bis $90^{\\circ}$. Was tut die Anzeige? Nach der Vorhersage kannst du Filter 2 zum Vergleich auch herausnehmen.",
+  ablauf: {
+    vermuten: "Filter 1 ist aus dem Strahl genommen, vor der Lampe steht nur Filter 2. Du drehst gleich daran.",
+    tun: [
+      { titel: "Drehen", text: "Drehe Filter 2 langsam von $0^{\\circ}$ bis $90^{\\circ}$ und beobachte das Luxmeter.", regler: ["a3"], bild: "pol-lux" },
+    ],
+  },
   setup: { start: { versuch: 0, lampe: 0, f1: false, f2: false, f3: true, a3: 0 }, gesperrt: [...OHNE_MITTE, "f1"], schema: false, werkzeuge: [] },
   anzeigen: ["pol-lux"],
   ziel: {
@@ -145,13 +157,18 @@ const L_REIHE: KursLevel = {
   lernziel: "Du misst, wie die Helligkeit vom Winkel zwischen zwei Filtern abhängt, und findest eine Auftragung, die eine Gerade gibt (eA).",
   anknuepfung: "Parallel kommt viel Licht durch, gekreuzt fast keines. Und dazwischen?",
   aufgabe: "Miss die Helligkeit für mindestens sieben Winkel von Filter 2 zwischen $0^{\\circ}$ und $90^{\\circ}$: übernehmen, am Luxmeter ablesen und sofort eintragen, bevor du weiterdrehst. Finde dann die Auftragung, bei der die Punkte auf einer Geraden liegen.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Miss sieben oder mehr Winkel von $0^{\\circ}$ bis $90^{\\circ}$: „Messwert übernehmen“, Lux ablesen, eintragen. Finde im „Diagramm“ die Auftragung, die eine Gerade gibt.", regler: ["a3"], bild: "pol-lux" },
+    ],
+  },
   setup: { start: { versuch: 0, lampe: 0, f1: true, a1: 0, f2: false, f3: true, a3: 0, ablesen: 1 }, gesperrt: [...OHNE_MITTE, "f1", "f3", "a1"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["I-a", "I-cos", "I-cos2"], ergebnisVerbergen: true },
   anzeigen: ["pol-lux"],
   ziel: { typ: "kontrollreihe", spalte: "a", von: 0, bis: 90, n: 7, konstant: [], konstantEinstellung: ["a1"], beschreibung: "Sieben abgelesene Werte bei verschiedenen Winkeln zwischen 0° und 90°" },
   tipps: [
     "Stelle den Winkel ein, übernimm den Messwert und lies dann die Zahl am Luxmeter ab.",
     "Verteile die Winkel über den ganzen Bereich, zum Beispiel in Schritten von $15^{\\circ}$.",
-    "Sieh dir unter „Auswertung“ die drei Auftragungen an. Bei welcher liegen die Punkte ohne Bogen auf der Geraden?",
+    "Sieh dir im „Diagramm“ die drei Auftragungen an. Bei welcher liegen die Punkte ohne Bogen auf der Geraden?",
   ],
   fragen: { nachher: "Die Gerade geht nicht ganz durch den Ursprung. Was misst das Luxmeter, wenn die Filter gekreuzt sind?" },
   verstaendnis: {
@@ -200,6 +217,11 @@ const L_VIERTEL: KursLevel = {
   lernziel: "Du berechnest mit dem Gesetz von Malus den Winkel für eine gewünschte Helligkeit (eA).",
   anknuepfung: "Mit dem Gesetz kannst du die Frage umdrehen: Welcher Winkel liefert die Helligkeit, die du willst?",
   aufgabe: "Durch Filter 2 soll genau ein Zehntel der größten Helligkeit kommen, die es hinter beiden Filtern gibt. Rechne den Winkel aus und stelle ihn ein. Das Luxmeter ist abgeklemmt, „Nachmessen“ schließt es an.",
+  ablauf: {
+    tun: [
+      { titel: "Einstellen", text: "Rechne den Winkel aus, bei dem ein Zehntel der größten Helligkeit durchkommt. Stelle Filter 2 darauf und tippe „Nachmessen“.", regler: ["a3"], bild: "pol-lux" },
+    ],
+  },
   setup: { start: { versuch: 0, lampe: 0, f1: true, a1: 0, f2: false, f3: true, a3: 0, messer: false }, gesperrt: [...OHNE_MITTE, "f1", "f3", "a1"], schema: false, werkzeuge: [] },
   anzeigen: ["pol-lux"],
   ziel: {
@@ -233,6 +255,12 @@ const L_X: KursLevel = {
   lernziel: "Du bestimmst mit einer eigenen Messreihe die unbekannte Durchlassrichtung eines Filters (gA).",
   anknuepfung: "Am dunkelsten ist es, wenn die Durchlassrichtungen quer stehen. Damit kannst du die Richtung eines unbekannten Filters finden.",
   aufgabe: "Statt Filter 2 steht ein unbekanntes Filter X im Strahl: Seine Skala passt nicht zur Durchlassrichtung. Filter 1 lässt senkrechtes Licht durch. Bei welcher Skalenstellung $\\alpha_{X}$ lässt X dieses Licht am besten durch? Miss mindestens sechs Werte. Gefragt ist die hellste Stellung, nicht die dunkelste.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Miss mindestens sechs Stellungen von Filter X. Je „Messwert übernehmen“, Helligkeit am Luxmeter ablesen und eintragen.", regler: ["a3"], bild: "pol-lux" },
+    ],
+    auswerten: "Bei welcher Skalenstellung $\\alpha_{X}$ lässt X das senkrechte Licht am besten durch (hellste Stellung)? Gib den Winkel in Grad ein.",
+  },
   messauftrag: true,
   messplan: [
     {
@@ -279,6 +307,11 @@ const L_LASER: KursLevel = {
   lernziel: "Du prüfst mit einem einzelnen Filter, ob eine Lichtquelle polarisiert ist (gA).",
   anknuepfung: "Beim Lampenlicht half ein Filter allein nichts. Wie ist es beim Laser?",
   aufgabe: "Statt der Lampe steht ein Laser auf der Bank. Prüfe mit Filter 2, ob sein Licht eine Richtung hat. Stelle das Filter so, dass es am dunkelsten ist.",
+  ablauf: {
+    tun: [
+      { titel: "Dunkel stellen", text: "Statt der Lampe steht ein Laser auf der Bank. Drehe Filter 2, beobachte das Luxmeter und stelle es so, dass es am dunkelsten ist.", regler: ["a3"], bild: "pol-lux" },
+    ],
+  },
   setup: { start: { versuch: 0, lampe: 1, f1: false, f2: false, f3: true, a3: 0 }, gesperrt: ["lampe", "f1", "f2", "f3"], schema: false, werkzeuge: [] },
   anzeigen: ["pol-lux"],
   ziel: { typ: "zustand", bedingungen: [{ groesse: "dunkel", ist: true, beschreibung: "Filter 2 soll quer zur Schwingung stehen (auf wenige Grad)" }] },
@@ -303,6 +336,13 @@ const L_DREI: KursLevel = {
   lernziel: "Du erkennst, dass ein Filter zwischen gekreuzten Filtern wieder Licht durchkommen lässt (gA).",
   anknuepfung: "Gekreuzte Filter lassen nichts durch. Nun kommt ein drittes dazwischen. Ein Filter kann doch nur wegnehmen?",
   aufgabe: "Filter 1 steht bei $0^{\\circ}$, Filter 2 bei $90^{\\circ}$: Es ist fast dunkel. Du schiebst das Mittelfilter bei $45^{\\circ}$ dazwischen. Wie viel kommt dann an? Zum Vergleich: Hinter Filter 1 allein sind es etwa $322\\,\\mathsf{lx}$.",
+  ablauf: {
+    vermuten: "Filter 1 steht bei $0^{\\circ}$, Filter 2 bei $90^{\\circ}$, es ist fast dunkel. Du schiebst ein Mittelfilter bei $45^{\\circ}$ dazwischen. Filter 1 allein gäbe etwa $322\\,\\mathsf{lx}$.",
+    tun: [
+      { titel: "Einschieben", text: "Schiebe das Mittelfilter in den Strahl.", regler: ["f2"], bild: "pol-lux", bis: [{ groesse: "f2", ist: true, beschreibung: "Schiebe das Mittelfilter in den Strahl" }] },
+      { titel: "Drehen", text: "Stelle das Mittelfilter auf $45^{\\circ}$ und lies das Luxmeter ab.", regler: ["a2"], bild: "pol-lux" },
+    ],
+  },
   setup: { start: { versuch: 0, lampe: 0, f1: true, a1: 0, f2: false, a2: 0, f3: true, a3: 90 }, gesperrt: ["lampe", "f1", "f3", "a1", "a3"], schema: false, werkzeuge: [] },
   anzeigen: ["pol-lux"],
   ziel: {
@@ -400,6 +440,12 @@ const L_MITTE: KursLevel = {
   lernziel: "Du berechnest, wie die Helligkeit hinter drei Filtern vom Mittelfilter abhängt (eA).",
   anknuepfung: "Bei $45^{\\circ}$ kommt Licht durch die gekreuzten Filter. Geht noch mehr, oder geht genau die Hälfte?",
   aufgabe: "Filter 1 und 2 bleiben gekreuzt. Miss zuerst beim Mittelfilter auf $45^{\\circ}$ („Nachmessen“ schließt das Luxmeter an) und halbiere den Wert. Finde dann eine Stellung des Mittelfilters mit halb so viel Licht und miss dort nach. Probieren ist erlaubt, prüfe deinen Winkel mit dem Gesetz von Malus.",
+  ablauf: {
+    tun: [
+      { titel: "Vergleichswert", text: "Das Mittelfilter steht auf $45^{\\circ}$. Tippe „Nachmessen“ und halbiere den angezeigten Wert.", regler: [], bild: "pol-lux" },
+      { titel: "Halbieren", text: "Stelle das Mittelfilter so, dass halb so viel Licht ankommt wie bei $45^{\\circ}$, und tippe „Nachmessen“. Prüfe den Winkel mit dem Gesetz von Malus.", regler: ["a2"], bild: "pol-lux" },
+    ],
+  },
   setup: { start: { zeiger: true, versuch: 0, lampe: 0, f1: true, a1: 0, f2: true, a2: 45, f3: true, a3: 90, messer: false }, gesperrt: ["lampe", "f1", "f2", "f3", "a1", "a3"], schema: false, werkzeuge: [] },
   anzeigen: ["pol-lux"],
   ziel: {
@@ -433,6 +479,12 @@ const L_GLAS: KursLevel = {
   lernziel: "Du erkennst, dass spiegelndes Licht an Glas teilweise polarisiert ist und ein Filter die Spiegelung schwächen kann (gA).",
   anknuepfung: "Bisher hat erst ein Filter dem Licht eine Richtung gegeben. Ändert auch eine Spiegelung an Glas etwas am Licht?",
   aufgabe: "Lampenlicht fällt unter $56^{\\circ}$ auf eine waagerechte Glasplatte. Im gespiegelten Licht steht Filter 2 auf $90^{\\circ}$ (waagerecht). Du drehst es auf $0^{\\circ}$. Was passiert mit der Helligkeit?",
+  ablauf: {
+    vermuten: "Lampenlicht fällt unter $56^{\\circ}$ auf eine waagerechte Glasplatte. Im gespiegelten Licht steht Filter 2 auf $90^{\\circ}$ (waagerecht).",
+    tun: [
+      { titel: "Drehen", text: "Drehe Filter 2 auf $0^{\\circ}$ und beobachte das Luxmeter.", regler: ["a3"], bild: "pol-lux" },
+    ],
+  },
   setup: { start: { versuch: 1, theta: 56, f3: true, a3: 90 }, gesperrt: ["f3"], schema: false, werkzeuge: [] },
   anzeigen: ["pol-lux"],
   ziel: {
@@ -515,6 +567,12 @@ const L_EINZELN: KursLevel = {
   lernziel: "Du erkennst, dass jedes einzelne Photon entweder in Detektor 1 oder in Detektor 2 registriert wird (eA).",
   anknuepfung: "Bisher war Licht eine Welle. Es kommt aber auch in kleinsten Portionen an, den Photonen: Ein Detektor klickt bei jedem. Was macht ein einzelnes?",
   aufgabe: "Jedes Photon ist durch Filter 1 bei $45^{\\circ}$ gegangen. Der Analysator steht bei $0^{\\circ}$: Durchgelassen geht es zu Detektor 1, sonst zu Detektor 2. Was zählen die Detektoren?",
+  ablauf: {
+    vermuten: "Jedes Photon ist durch Filter 1 bei $45^{\\circ}$ gegangen. Der Analysator steht bei $0^{\\circ}$. Durchgelassen geht es zu Detektor 1, sonst zu Detektor 2.",
+    tun: [
+      { titel: "Zählen", text: "Lass den Analysator auf $0^{\\circ}$ und wähle 100 Photonen. Tippe „Messung starten“ und lies beide Zähler ab.", regler: ["a3", "n"], bild: "pol-zaehler" },
+    ],
+  },
   setup: { start: { versuch: 2, quelle: 0, a1: 45, a3: 0, n: 100 }, gesperrt: ["quelle", "a1"], schema: false, werkzeuge: [] },
   anzeigen: ["pol-zaehler"],
   ziel: {
@@ -596,6 +654,11 @@ const L_P: KursLevel = {
   lernziel: "Du zeigst mit Einzelphotonen, dass die Häufigkeit in Detektor 1 dem Quadrat des Kosinus folgt (eA).",
   anknuepfung: "Die Formel sagt Häufigkeiten voraus. Prüfe sie, Photon für Photon.",
   aufgabe: "Filter 1 steht auf $0^{\\circ}$. Zähle jeweils $1000$ Photonen für mindestens fünf Analysatorwinkel zwischen $0^{\\circ}$ und $90^{\\circ}$ und übernimm jeden Wert. Die Tabelle rechnet den Anteil $h$ in Detektor 1 aus. Vergleiche diese gemessene Häufigkeit mit der Wahrscheinlichkeit $p_{1}$.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Stelle fünf oder mehr Winkel von $0^{\\circ}$ bis $90^{\\circ}$ ein. Je „Messung starten“, dann „Messwert übernehmen“. Vergleiche den Anteil $h$ mit $p_{1}$.", regler: ["a3"], bild: "pol-zaehler" },
+    ],
+  },
   setup: { start: { versuch: 2, quelle: 0, a1: 0, a3: 0, n: 1000 }, gesperrt: ["quelle", "a1", "n"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["p-cos2"], ergebnisVerbergen: true },
   anzeigen: ["pol-zaehler"],
   ziel: { typ: "kontrollreihe", spalte: "a", von: 0, bis: 90, n: 5, konstant: [], konstantEinstellung: ["a1"], beschreibung: "Fünf Zählungen bei verschiedenen Winkeln zwischen 0° und 90°" },
@@ -621,6 +684,13 @@ const L_SUPER: KursLevel = {
   lernziel: "Du unterscheidest einen 45°-Zustand von einem Gemisch aus senkrechten und waagerechten Photonen (eA).",
   anknuepfung: "Am Analysator bei $0^{\\circ}$ gehen $45^{\\circ}$-Photonen halb und halb. Sind sie also halb senkrecht und halb waagerecht?",
   aufgabe: "Stelle den Analysator auf $45^{\\circ}$. Zähle zuerst Photonen, die Filter 1 bei $45^{\\circ}$ präpariert hat, dann das Gemisch, in dem jedes Photon schon vorher senkrecht oder waagerecht ist.",
+  ablauf: {
+    vermuten: "Filter 1 präpariert Photonen bei $45^{\\circ}$. Im Gemisch ist jedes Photon schon vorher senkrecht oder waagerecht. Beides zählst du am Analysator bei $45^{\\circ}$.",
+    tun: [
+      { titel: "Präpariert", text: "Stelle den Analysator auf $45^{\\circ}$, Photonen „durch Filter 1“. Tippe „Messung starten“.", regler: ["a3"], bild: "pol-zaehler", bis: [{ groesse: "sup45", ist: true, beschreibung: "Zähle die bei 45° präparierten Photonen am Analysator 45°" }] },
+      { titel: "Gemisch", text: "Stelle die Photonen auf „Gemisch 0° und 90°“. Der Analysator bleibt auf $45^{\\circ}$. Tippe wieder „Messung starten“.", regler: ["quelle"], bild: "pol-zaehler" },
+    ],
+  },
   setup: { start: { versuch: 2, quelle: 0, a1: 45, a3: 0, n: 1000 }, gesperrt: ["a1", "n"], schema: false, werkzeuge: [] },
   anzeigen: ["pol-zaehler"],
   ziel: {

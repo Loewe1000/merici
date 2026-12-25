@@ -1,6 +1,6 @@
 // Regler-Leiste: Schieberegler mit Feineinstellung (− und +), Wert antippen öffnet ein Zahlfeld; Schalter als große Tasten.
 // Alles mindestens 44 px hoch; jeder Regler hat Beschriftung und Wert für Bildschirmleser. Gesperrte Regler zeigen ein Schloss.
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Lock, Minus, Plus } from "lucide-react";
 import { UnitMath } from "@schule/luecken/src/ui/content/unitMath";
 import { SymbolMath } from "../../ui/content/symbolMath";
@@ -152,13 +152,26 @@ function Wahl({ r, wert, onWert, gesperrt }: { r: ReglerDef; wert: number; onWer
   );
 }
 
-export function ReglerLeiste({ regler, zustand, gesperrt, fehlerquellen, onAendern }: {
+/** Fest eingestellte Größen als Liste (Menü „Mehr“, beim Auswerten); verborgene Zahlen bleiben verborgen */
+export function FestListe({ regler, zustand }: { regler: readonly ReglerDef[]; zustand: SimZustand }) {
+  const text = (r: ReglerDef) => {
+    const w = zustand[r.id];
+    if (r.art === "schalter") return w ? r.an ?? "an" : r.aus ?? "aus";
+    if (r.art === "wahl") return r.optionen?.find((o) => o.wert === w)?.name ?? "";
+    return <>{de((typeof w === "number" ? w : r.min ?? 0) * (r.faktor ?? 1), r.stellen ?? 0)}{r.einheit === "°" ? "°" : r.einheit && <> <UnitMath unit={r.einheit} /></>}</>;
+  };
+  return <dl className="kr-fest">{regler.filter((r) => !r.zahlVerbergen?.(zustand)).map((r) => <Fragment key={r.id}><dt>{r.symbol && <><SymbolMath symbol={r.symbol} /> </>}{r.name}</dt><dd>{text(r)}</dd></Fragment>)}</dl>;
+}
+
+export function ReglerLeiste({ regler, zustand, gesperrt, fehlerquellen, onAendern, nur = false }: {
   regler: readonly ReglerDef[];
   zustand: SimZustand;
   gesperrt: readonly string[];
   /** Gruppe „Fehlerquellen“ anzeigen */
   fehlerquellen: boolean;
   onAendern: (id: string, wert: number | boolean) => void;
+  /** nur die übergebenen Regler als schlichte Liste, ohne Gruppen (Leiste unter dem Bild) */
+  nur?: boolean;
 }) {
   const zeile = (r: ReglerDef) => {
     const g = gesperrt.includes(r.id);
@@ -173,6 +186,7 @@ export function ReglerLeiste({ regler, zustand, gesperrt, fehlerquellen, onAende
   // Schalter als Bedingung zählen als 0 (aus) und 1 (an)
   const zahlVon = (id: string) => { const v = zustand[id]; return typeof v === "boolean" ? (v ? 1 : 0) : (v as number); };
   regler = regler.filter((r) => !r.versteckt).filter((r) => !r.wenn || [r.wenn].flat().every((w) => w.in.includes(zahlVon(w.id))));
+  if (nur) return <div className="sim-regler">{regler.map(zeile)}</div>;
   const haupt = regler.filter((r) => (r.gruppe ?? "haupt") === "haupt");
   const fehler = regler.filter((r) => r.gruppe === "fehler");
   const zusatz = regler.filter((r) => r.gruppe === "zusatz");

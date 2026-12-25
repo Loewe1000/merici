@@ -4,7 +4,7 @@ import type { AuswertungDef, ReglerDef, SimDef, SimZustand, SpaltenDef, Zeile } 
 import { ABLESE_TOL, K, START, auslenkung, bahn, feldVon, kFaktor, messwert, normalisiere, type AblenkZustand } from "./physik";
 
 export const ABLENK_REGLER: ReglerDef[] = [
-  { id: "heizung", art: "schalter", name: "Heizung der Glühkathode", an: "an", aus: "aus", gruppe: "haupt" },
+  { id: "heizung", art: "schalter", name: "Heizung der Glühkathode", kurz: "Heizung", an: "an", aus: "aus", gruppe: "haupt" },
   { id: "UB", art: "regler", symbol: "U_B", name: "Beschleunigungsspannung", kurz: "Beschleunigung", einheit: "kV", faktor: 0.001, min: 0, max: K.uBMax, schritt: 100, stellen: 1, gruppe: "haupt", zahlVerbergen: (z) => z.unbekannt === 1 },
   { id: "UA", art: "regler", symbol: "U_y", name: "Ablenkspannung an den Platten", kurz: "Ablenkung", einheit: "kV", faktor: 0.001, min: -K.uAMax, max: K.uAMax, schritt: 100, stellen: 1, gruppe: "haupt" },
   { id: "xm", art: "regler", symbol: "x", name: "Messstelle auf dem Raster", kurz: "Messstelle", einheit: "cm", min: 1, max: 10, schritt: 1, stellen: 0, gruppe: "haupt", wenn: { id: "ablesen", in: [1, 2] } },

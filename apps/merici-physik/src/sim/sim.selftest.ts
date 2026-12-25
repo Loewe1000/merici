@@ -9,6 +9,7 @@ import { K, START, bahn, feldB, feldlinie, geschwindigkeit, helmholtzB, normalis
 import { FADEN_REGLER, FADEN_SPALTEN, FADENSTRAHL, statusText } from "./fadenstrahl/def";
 import { FADEN_E_MIT_M, FADEN_LEVEL } from "./fadenstrahl/kurs";
 import { SIMS } from "./registry";
+import { runAblaufSelftest } from "./ablauf.selftest";
 import { runWelleSelftest } from "./welle.selftest";
 import { runSchaltungSelftest } from "./schaltung.selftest";
 import { runEnergiekontenSelftest } from "./energiekonten/energiekonten.selftest";
@@ -21,6 +22,7 @@ import { runInterferenzAbleseSelftest } from "./interferenz/interferenz.ablese.s
 import { runSchwingAbleseSelftest } from "./schwingkreis/schwingkreis.ablese.selftest";
 import { runRcAbleseSelftest } from "./rc/rc.ablese.selftest";
 import { runKondensatorAbleseSelftest } from "./kondensator/kondensator.ablese.selftest";
+import { runStromkreisSelftest } from "./stromkreis/stromkreis.selftest";
 import { runSchattenlaborSelftest } from "./schattenlabor/schattenlabor.selftest";
 import { runInduktionAbleseSelftest } from "./induktion/induktion.ablese.selftest";
 import { runEnergiemaschineSelftest } from "./energiemaschine/energiemaschine.selftest";
@@ -40,6 +42,7 @@ export function runSimSelftest(fail: Fail) {
   tabelleTest(fail, w);
   zeitTest(fail, w);
   kursTest(fail, w);
+  runAblaufSelftest(fail);
   textTest(fail, w);
   runWelleSelftest(fail);
   runSchaltungSelftest(fail);
@@ -54,6 +57,7 @@ export function runSimSelftest(fail: Fail) {
   runRcAbleseSelftest(fail);
   runKondensatorAbleseSelftest(fail);
   runInduktionAbleseSelftest(fail);
+  runStromkreisSelftest(fail);
   runEnergiemaschineSelftest(fail);
   runSchattenlaborSelftest(fail);
 }

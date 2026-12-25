@@ -1,28 +1,5 @@
-/* Laborplatz: Draufsicht groß und quadratisch (nur so stimmt die Mindestschrift), Messgeräte schmal daneben. Reicht die Höhe nicht, wird gerollt. */
-.sim-labor[data-anzeige-braucht] .labor-anzeige > .sim-panel.kr { overflow-y: auto; }
-.sim-labor[data-anzeige-braucht] .sim-panel.kr > .sp-karte.kr-oben { align-items: center; }
+/* Draufsicht quadratisch: nur so stimmt die Mindestschrift */
 .sim-panel.kr > .kr-oben > svg.sp-svg { width: 100%; max-width: 340px; aspect-ratio: 1; height: auto; margin: 0 auto; }
+.sim-labor[data-anzeige-braucht] .sim-panel.kr > .sp-karte.kr-oben { align-items: center; }
 .sim-labor[data-anzeige-braucht] .sim-panel.kr > .kr-oben > svg.sp-svg { flex: 1 1 0; min-height: 176px; width: auto; max-width: 100%; }
 .kr-anzeigen { display: flex; flex-wrap: wrap; gap: 8px; }
-@container anzeige (min-width: 560px) {
-  .sim-labor[data-anzeige-braucht] .labor-anzeige > .sim-panel.kr { display: flex; align-items: stretch; }
-  .sim-labor[data-anzeige-braucht] .sim-panel.kr > .kr-oben { flex: 99 1 0; }
-  .sim-labor[data-anzeige-braucht] .sim-panel.kr > .kr-werte { flex: 1 0 auto; justify-content: center; align-items: center; }
-  /* ohne Kartenwahl liegt der Ausblenden-Knopf oben rechts über dieser Karte */
-  .sim-labor[data-anzeige-braucht] .labor-anzeige:not(:has(.sim-karten-wahl)) > .sim-panel.kr > .kr-werte { padding-right: 46px; }
-  .sim-labor[data-anzeige-braucht] .sim-panel.kr .kr-anzeigen { flex-direction: column; flex-wrap: nowrap; min-width: 232px; }
-}
-/* niedrige Anzeige (Hochformat): das Bild bekommt die ganze Höhe */
-@container anzeige (max-height: 280px) {
-  .sim-labor[data-anzeige-braucht] .sim-panel.kr .sp-karte { padding-top: 4px; padding-bottom: 4px; }
-  .sim-labor[data-anzeige-braucht] .sim-panel.kr > .kr-oben > .sp-hinweis { display: none; }
-  .sim-panel.kr .kr-anzeigen { gap: 4px; }
-  .sim-panel.kr .sim-digital { padding: 2px 12px; }
-  .sim-panel.kr .sim-digital output b { font-size: 1.7rem; }
-}
-/* Handy: Karten in voller Höhe untereinander, die Anzeige rollt */
-@container anzeige (max-width: 559px) {
-  .sim-labor[data-anzeige-braucht] .labor-anzeige > .sim-panel.kr { grid-template-rows: none; grid-auto-rows: max-content; align-content: start; }
-  .sim-labor[data-anzeige-braucht] .sim-panel.kr > .kr-oben > svg.sp-svg { flex: none; width: 100%; max-width: 280px; height: auto; }
-  .sim-panel.kr > .kr-werte { order: -1; }
-}

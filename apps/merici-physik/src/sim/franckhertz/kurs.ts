@@ -59,6 +59,12 @@ const L_GEGEN: KursLevel = {
   anknuepfung: "Du kennst die Teile. Prüfe zuerst, was die Gegenspannung mit dem Strom macht.",
   lernziel: "Du sagst voraus, wie die Gegenspannung den Auffängerstrom ändert, und prüfst es (gA).",
   aufgabe: "Die Röhre ist mit Neon gefüllt, $U_{1} = 6\\,\\mathsf{V}$. Du drehst die Gegenspannung $U_{2}$ von $0$ auf mindestens $7\\,\\mathsf{V}$. Sage zuerst voraus, was mit dem Auffängerstrom $I_{A}$ geschieht. Probiere es dann aus.",
+  ablauf: {
+    vermuten: "Die Röhre ist mit Neon gefüllt, $U_{1} = 6\\,\\mathsf{V}$. Du drehst die Gegenspannung $U_{2}$ von $0$ auf mindestens $7\\,\\mathsf{V}$.",
+    tun: [
+      { titel: "Bremsen", text: "Drehe $U_{2}$ langsam von $0$ auf mindestens $7\\,\\mathsf{V}$ und beobachte den Auffängerstrom $I_{A}$.", regler: ["U2"], bild: "fh-kennlinie" },
+    ],
+  },
   setup: { start: { ...NE, U1: 6, U2: 0, innen: 0, kurve: 1 }, gesperrt: [...NE_FEST, "U1"], schema: false, werkzeuge: ["kennlinie"] },
   anzeigen: ["fh-kennlinie"],
   ziel: {
@@ -98,6 +104,12 @@ const L_STROM: KursLevel = {
   anknuepfung: "Mit der Gegenspannung prüfst du, wie viel Energie die Elektronen noch haben. Jetzt beschleunigst du stärker.",
   lernziel: "Du entdeckst, dass der Auffängerstrom trotz wachsender Spannung einbricht (gA).",
   aufgabe: "Neon, $U_{2} = 6\\,\\mathsf{V}$. Du erhöhst $U_{1}$ langsam von $10$ auf mindestens $30\\,\\mathsf{V}$. Sage zuerst voraus, wie sich der Auffängerstrom verhält. Fahre dann die Kennlinie ab, am besten mit „Kennlinie aufnehmen“.",
+  ablauf: {
+    vermuten: "Neon, $U_{2} = 6\\,\\mathsf{V}$. Du erhöhst $U_{1}$ langsam von $10$ auf mindestens $30\\,\\mathsf{V}$.",
+    tun: [
+      { titel: "Aufnehmen", text: "Fahre die Kennlinie bis mindestens $U_{1} = 30\\,\\mathsf{V}$ ab, am besten mit „Kennlinie aufnehmen“.", regler: ["U1"], bild: "fh-kennlinie" },
+    ],
+  },
   setup: { start: { ...NE, U1: 10, innen: 0 }, gesperrt: [...NE_FEST, "U2"], schema: false, werkzeuge: ["kennlinie"] },
   anzeigen: ["fh-kennlinie"],
   ziel: {
@@ -141,6 +153,12 @@ const L_LEUCHTEN: KursLevel = {
   anknuepfung: "Der Strom bricht kurz hinter 20 V ein. Schau jetzt nicht auf die Kurve, sondern in die Röhre.",
   lernziel: "Du beobachtest, dass in Neon eine leuchtende Schicht entsteht und bei größerer Spannung zur Kathode wandert (gA).",
   aufgabe: "Sage zuerst voraus, wo das Neon zu leuchten beginnt. Drehe dann selbst am Regler von $15$ auf mindestens $30\\,\\mathsf{V}$ und verfolge die erste Schicht.",
+  ablauf: {
+    vermuten: "In der Röhre ist Neon. Du erhöhst $U_{1}$ von $15$ auf mindestens $30\\,\\mathsf{V}$.",
+    tun: [
+      { titel: "Verfolgen", text: "Drehe $U_{1}$ von $15$ auf mindestens $30\\,\\mathsf{V}$ und verfolge die erste leuchtende Schicht in der Röhre.", regler: ["U1"] },
+    ],
+  },
   setup: { start: { ...NE, U1: 15, innen: 0, kurve: 2 }, gesperrt: [...NE_FEST, "U2"], schema: false, werkzeuge: ["kennlinie"] },
   anzeigen: ["fh-kennlinie"],
   ziel: {
@@ -203,6 +221,11 @@ const L_FEHLER: KursLevel = {
   anknuepfung: "Nach einem Stoß bleibt dem Elektron wenig Energie. Ob das auffällt, hängt vom Aufbau ab.",
   lernziel: "Du erklärst, warum ohne Gegenspannung kein Stromeinbruch zu sehen ist (gA).",
   aufgabe: "Jemand hat den Versuch mit Neon aufgebaut, doch die Kennlinie zeigt nur einen stetigen Anstieg, keinen Einbruch. Nimm die Kennlinie auf, finde die Ursache und behebe sie.",
+  ablauf: {
+    tun: [
+      { titel: "Fehler beheben", text: "Die Kennlinie zeigt nur einen Anstieg, keinen Einbruch. Nimm sie auf, finde die Ursache und behebe sie.", bild: "fh-kennlinie" },
+    ],
+  },
   setup: { start: { ...NE, U2: 0, innen: 1 }, gesperrt: NE_FEST, schema: false, werkzeuge: ["kennlinie"] },
   anzeigen: ["fh-kennlinie"],
   ziel: {
@@ -241,6 +264,11 @@ const L_MITTE: KursLevel = {
   anknuepfung: "Du weißt jetzt, wo eine Schicht entsteht: dort, wo die Portion beisammen ist. Kannst du sie an eine Stelle deiner Wahl holen?",
   lernziel: "Du berechnest aus der Deutung, bei welcher Spannung die Leuchtschicht in der Rohrmitte liegt (gA).",
   aufgabe: "Hole die erste orange Schicht etwa in die Mitte zwischen Kathode und Gitter. Überlege zuerst: Welche Spannung brauchst du dafür? Stelle sie dann ein.",
+  ablauf: {
+    tun: [
+      { titel: "Schicht holen", text: "Überlege zuerst, welche Spannung du brauchst. Stelle $U_{1}$ so ein, dass die erste orange Schicht etwa in der Mitte zwischen Kathode und Gitter liegt.", regler: ["U1"], bild: "fh-elektronen" },
+    ],
+  },
   setup: { start: { ...NE, U1: 25, innen: 1 }, gesperrt: [...NE_FEST, "U2"], schema: false, werkzeuge: ["kennlinie"] },
   anzeigen: ["fh-elektronen"],
   ziel: { typ: "zustand", bedingungen: [
@@ -321,6 +349,13 @@ const L_MAXIMUM: KursLevel = {
   anknuepfung: "Der Abstand der Maxima gehört zum Gas. Jetzt kommt Quecksilber in die Röhre: Bei Zimmertemperatur ist es flüssig.",
   lernziel: "Du findest ein Maximum der Kennlinie bei Quecksilber (eA).",
   aufgabe: "Ein Ofen verdampft das Quecksilber. Nimm die Kennlinie bei $140\\,°\\mathsf{C}$ auf, dann bei $190\\,°\\mathsf{C}$. Die erste Kurve bleibt blass stehen: Vergleiche. Stelle danach bei mindestens $170\\,°\\mathsf{C}$ die Spannung $U_{1}$ auf das zweite Maximum.",
+  ablauf: {
+    tun: [
+      { titel: "Kurve 1", text: "Stelle den Ofen auf $140\\,°\\mathsf{C}$ und drücke „Kennlinie aufnehmen“.", regler: ["T", "U1h"], bild: "fh-kennlinie" },
+      { titel: "Kurve 2", text: "Stelle den Ofen auf $190\\,°\\mathsf{C}$ und nimm die Kennlinie neu auf. Vergleiche mit der blassen ersten Kurve.", regler: ["T", "U1h"], bild: "fh-kennlinie" },
+      { titel: "Maximum", text: "Lass den Ofen bei mindestens $170\\,°\\mathsf{C}$. Stelle $U_{1}$ auf das zweite Maximum der Kennlinie.", regler: ["U1h", "T"], bild: "fh-kennlinie" },
+    ],
+  },
   setup: { start: { gas: 1, U1h: 0, U2h: 1.5, T: 140, ablesefehler: false, innen: 1, kurve: 3 }, gesperrt: ["gas", "U2h", "ablesefehler", "innen", "kurve"], schema: false, werkzeuge: ["kennlinie"] },
   anzeigen: ["fh-kennlinie"],
   ziel: {
@@ -359,6 +394,12 @@ const L_GASX: KursLevel = {
   anknuepfung: "Aus dem Abstand der Maxima folgt die Anregungsenergie. Damit kannst du ein unbekanntes Gas untersuchen.",
   lernziel: "Du planst eine Messung und bestimmst die Anregungsenergie eines unbekannten Gases (eA).",
   aufgabe: "Die Röhre enthält ein unbekanntes Edelgas. Bestimme seine Anregungsenergie $E_{\\mathrm{a}}$ in $\\mathsf{eV}$. Fahre $U_{1}$ langsam hoch, die Kurve zeichnet sich mit. Miss an mindestens vier Spitzen: Nummer zählen, Voltmeter ablesen.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Fahre $U_{1}$ langsam hoch. Miss an mindestens vier Spitzen. Übernimm jeweils und trag Nummer und Spannung ein. $U_{1}$ liest du im Reiter „Messgeräte“ ab.", regler: ["U1x", "U2x"], bild: "fh-kennlinie" },
+    ],
+    auswerten: "Bestimme aus der Auswertung die Anregungsenergie $E_{\\mathrm{a}}$ des Gases in $\\mathsf{eV}$.",
+  },
   setup: { start: { gas: 2, U1x: 0, U2x: 3, ablesen: 1, ablesefehler: false, innen: 0 }, gesperrt: ["gas", "ablesefehler", "ablesen", "innen", "kurve"], schema: false, werkzeuge: ["kennlinie", "tabelle", "auswertung", "geraetedaten"], auswertungen: ["Ea"], ergebnisVerbergen: true },
   anzeigen: ["fh-geraete", "fh-kennlinie"],
   messplan: [
@@ -391,6 +432,12 @@ const L_WELLENLAENGE: KursLevel = {
   anknuepfung: "Angeregte Atome geben die Portion als Licht ab, als Photon mit der Energie $E = \\frac{h \\cdot c}{\\lambda}$. Welche Wellenlänge hat es bei Quecksilber?",
   lernziel: "Du bestimmst die Wellenlänge des Quecksilberlichts aus dem Abstand der Maxima (eA).",
   aufgabe: "Quecksilber bei $180\\,°\\mathsf{C}$: Miss mindestens vier Maxima und berechne die Wellenlänge $\\lambda$ beim Rückfall in den Grundzustand. $h = 6{,}63 \\cdot 10^{-34}\\,\\mathsf{Js}$, $c = 3{,}00 \\cdot 10^{8}\\,\\mathsf{\\frac{m}{s}}$, $1\\,\\mathsf{eV} = 1{,}60 \\cdot 10^{-19}\\,\\mathsf{J}$.",
+  ablauf: {
+    tun: [
+      { titel: "Messen", text: "Stelle $U_{1}$ auf mindestens vier Maxima und übernimm jedes Mal den Messwert. „Kennlinie aufnehmen“ zeigt dir, wo sie liegen.", regler: ["U1h"], bild: "fh-kennlinie" },
+    ],
+    auswerten: "Berechne $\\lambda$ beim Rückfall in den Grundzustand in $\\mathsf{nm}$. $h = 6{,}63 \\cdot 10^{-34}\\,\\mathsf{Js}$, $c = 3{,}00 \\cdot 10^{8}\\,\\mathsf{\\frac{m}{s}}$, $1\\,\\mathsf{eV} = 1{,}60 \\cdot 10^{-19}\\,\\mathsf{J}$.",
+  },
   setup: { start: { gas: 1, U1h: 0, U2h: 1.5, T: 180, ablesefehler: false, innen: 1, kurve: 3 }, gesperrt: ["gas", "U2h", "T", "ablesefehler", "innen", "kurve"], schema: false, werkzeuge: ["kennlinie", "tabelle", "auswertung", "geraetedaten"], auswertungen: ["lambda"], ergebnisVerbergen: true },
   anzeigen: ["fh-kennlinie"],
   ziel: { typ: "ergebnis", groesse: "λ", wert: FH_LAMBDA_HG, relTol: 0.05, einheit: "m", anzeige: { einheit: "nm", faktor: 1e9 }, auswertung: "lambda", mindest: 4 },

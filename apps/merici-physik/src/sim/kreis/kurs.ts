@@ -13,6 +13,11 @@ export const KREIS_LEVEL: KursLevel[] = [
     sim: "kreis",
     anknuepfung: "Ein Karussell dreht sich, und niemand fliegt davon. Bevor du fragst, was da hält, musst du die Drehung beschreiben können.",
     aufgabe: "Der Motor dreht die Schiene mit dem Wagen. Die Lichtschranke misst bei jedem Umlauf die Umlaufdauer $T$. Stelle die Motorspannung so ein, dass der Wagen genau 5 Umläufe in $4\\,\\mathsf{s}$ schafft.",
+    ablauf: {
+      tun: [
+        { titel: "Einstellen", text: "Stelle den Motor so ein, dass der Wagen genau 5 Umläufe in $4\\,\\mathsf{s}$ schafft. Die Lichtschranke zeigt die Zeit $T$ für einen Umlauf.", regler: ["U"], bild: "kr-werte" },
+      ],
+    },
     setup: { start: { U: 3, r: 0.25, m: 0.1 }, gesperrt: [...VERSTECKT, "r", "m"], werkzeuge: ["geraetedaten"], ohneErklaerung: true },
     anzeigen: ["kr-werte"],
     ziel: {
@@ -35,6 +40,11 @@ export const KREIS_LEVEL: KursLevel[] = [
     sim: "kreis",
     anknuepfung: "Du kennst jetzt $T$, $f$ und $v$. Die Geschwindigkeit hängt vom Radius und von der Drehfrequenz ab.",
     aufgabe: "Stelle Radius und Motorspannung so ein, dass der Wagen mit $v = 2{,}0\\,\\mathsf{\\frac{m}{s}}$ um die Achse läuft. Es gibt mehrere Lösungen. Rechne, bevor du drehst.",
+    ablauf: {
+      tun: [
+        { titel: "Einstellen", text: "Stelle Radius und Motor so ein, dass der Wagen mit $v = 2{,}0\\,\\mathsf{\\frac{m}{s}}$ läuft. Es gibt mehrere Lösungen. Rechne, bevor du drehst.", regler: ["r", "U"], bild: "kr-werte" },
+      ],
+    },
     setup: { start: { U: 3, r: 0.2, m: 0.1 }, gesperrt: [...VERSTECKT, "m"], werkzeuge: ["geraetedaten"] },
     anzeigen: ["kr-werte"],
     ziel: { typ: "zustand", bedingungen: [{ groesse: "v", wert: 2, tol: 0.04, beschreibung: "Die Bahngeschwindigkeit ist richtig", zuViel: "Der Wagen ist noch zu schnell.", zuWenig: "Der Wagen ist noch zu langsam." }] },
@@ -52,6 +62,12 @@ export const KREIS_LEVEL: KursLevel[] = [
     sim: "kreis",
     anknuepfung: "Am Karussell hält etwas jeden Sitz fest. Was passiert, wenn das plötzlich fehlt?",
     aufgabe: "Eine Scheibe gleitet fast ohne Reibung im Kreis, ein Faden hält sie. Er wird durchtrennt, wenn die Scheibe in der Draufsicht ganz oben ist. Sage vorher, wie sie weiterläuft. Dann trenne den Faden.",
+    ablauf: {
+      vermuten: "Ein Faden hält die gleitende Scheibe auf dem Kreis. Er wird durchtrennt, wenn die Scheibe in der Draufsicht ganz oben ist.",
+      tun: [
+        { titel: "Trennen", text: "Schalte „Faden durchtrennen“ ein und beobachte die Spur der Scheibe.", regler: ["schnitt"], bild: "kr-oben" },
+      ],
+    },
     setup: { start: { versuch: 1, schere: 1 }, gesperrt: [...VERSTECKT, "r", "m", "U"], ohneErklaerung: true },
     anzeigen: ["kr-oben"],
     ziel: {
@@ -89,6 +105,11 @@ export const KREIS_LEVEL: KursLevel[] = [
     sim: "kreis",
     anknuepfung: "Der Faden muss ständig zur Mitte ziehen. Wie stark, das misst der Kraftsensor in der Achse.",
     aufgabe: "Wovon hängt die Kraft $F$ im Faden ab? Untersuche zuerst die Masse. Miss $F$ für vier verschiedene Massen. Radius und Motorspannung bleiben dabei gleich.",
+    ablauf: {
+      tun: [
+        { titel: "Messen", text: "Miss $F$ für vier verschiedene Massen. Radius und Motor bleiben dabei gleich. Drücke jedes Mal „Messwert übernehmen“.", regler: ["r", "m", "U"], bild: "kr-werte" },
+      ],
+    },
     setup: { start: { m: 0.05, r: 0.25, U: 6, pfeile: 1 }, gesperrt: [...VERSTECKT], werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["F-m"], ergebnisVerbergen: true },
     anzeigen: ["kr-oben", "kr-werte"],
     ziel: { typ: "kontrollreihe", spalte: "m", von: 0, bis: 1, n: 4, konstant: [], konstantEinstellung: ["r", "U"], beschreibung: "Vier Massen bei gleichem Radius und gleicher Drehfrequenz" },
@@ -107,6 +128,12 @@ export const KREIS_LEVEL: KursLevel[] = [
     sim: "kreis",
     anknuepfung: "Doppelte Masse, doppelte Kraft. Jetzt rückt der Wagen weiter nach außen, der Motor dreht gleich schnell.",
     aufgabe: "Der Wagen mit $200\\,\\mathsf{g}$ steht bei $r = 15\\,\\mathsf{cm}$, die Drehfrequenz bleibt gleich. Sage vorher, was der Kraftsensor bei $r = 30\\,\\mathsf{cm}$ zeigt. Prüfe dann mit vier Radien, auch $15$ und $30\\,\\mathsf{cm}$.",
+    ablauf: {
+      vermuten: "Der Wagen mit $200\\,\\mathsf{g}$ steht bei $r = 15\\,\\mathsf{cm}$. Gleich rückt er auf $r = 30\\,\\mathsf{cm}$, die Drehfrequenz bleibt gleich.",
+      tun: [
+        { titel: "Messen", text: "Miss $F$ bei vier Radien, auch bei $15\\,\\mathsf{cm}$ und $30\\,\\mathsf{cm}$. Drücke jedes Mal „Messwert übernehmen“.", regler: ["r"], bild: "kr-werte" },
+      ],
+    },
     setup: { start: { m: 0.2, r: 0.15, U: 5, pfeile: 1 }, gesperrt: [...VERSTECKT, "m", "U"], werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["F-r"], ergebnisVerbergen: true },
     anzeigen: ["kr-oben", "kr-werte"],
     ziel: {
@@ -143,6 +170,11 @@ export const KREIS_LEVEL: KursLevel[] = [
     sim: "kreis",
     anknuepfung: "Masse und Radius kennst du. Bleibt die Drehfrequenz $f$. Sie ist die Zahl der Umläufe je Sekunde.",
     aufgabe: "Miss $F$ bei vier verschiedenen Motorspannungen. Masse und Radius bleiben gleich. Finde mit dem Diagramm heraus, wie $F$ von der Drehfrequenz $f$ abhängt.",
+    ablauf: {
+      tun: [
+        { titel: "Messen", text: "Miss $F$ bei vier verschiedenen Motorspannungen. Masse und Radius bleiben gleich. Drücke jedes Mal „Messwert übernehmen“.", regler: ["r", "m", "U"], bild: "kr-werte" },
+      ],
+    },
     setup: { start: { m: 0.2, r: 0.25, U: 3, pfeile: 1 }, gesperrt: [...VERSTECKT], werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["F-f", "F-f2"], ergebnisVerbergen: true },
     anzeigen: ["kr-oben", "kr-werte"],
     ziel: { typ: "kontrollreihe", spalte: "f", von: 0, bis: 5, n: 4, konstant: [], konstantEinstellung: ["m", "r"], beschreibung: "Vier Drehfrequenzen bei gleicher Masse und gleichem Radius" },
@@ -167,6 +199,11 @@ export const KREIS_LEVEL: KursLevel[] = [
     sim: "kreis",
     anknuepfung: "Mit der Formel kannst du die Kraft berechnen, ohne sie zu messen.",
     aufgabe: "Der Kraftsensor ist abgedeckt. Der Wagen wiegt $200\\,\\mathsf{g}$ bei $r = 25\\,\\mathsf{cm}$. Stelle die Motorspannung so ein, dass der Faden mit $F = 3{,}0\\,\\mathsf{N}$ zieht.",
+    ablauf: {
+      tun: [
+        { titel: "Rechnen", text: "Wagen $200\\,\\mathsf{g}$, $r = 25\\,\\mathsf{cm}$. Rechne und stelle den Motor so ein, dass der Faden mit $F = 3{,}0\\,\\mathsf{N}$ zieht. Der Kraftsensor ist abgedeckt.", regler: ["U"], bild: "kr-werte" },
+      ],
+    },
     setup: { start: { m: 0.2, r: 0.25, U: 3, verdeckt: 1, pfeile: 1 }, gesperrt: [...VERSTECKT, "m", "r"], werkzeuge: ["geraetedaten"] },
     anzeigen: ["kr-oben", "kr-werte"],
     ziel: { typ: "zustand", bedingungen: [{ groesse: "F", wert: 3, tol: 0.05, beschreibung: "Der Faden zieht mit der verlangten Kraft", zuViel: "Der Faden zieht stärker als verlangt: Der Wagen läuft zu schnell.", zuWenig: "Der Faden zieht schwächer als verlangt: Der Wagen läuft zu langsam." }] },
@@ -196,6 +233,12 @@ export const KREIS_LEVEL: KursLevel[] = [
     messauftrag: true,
     anknuepfung: "Du kennst den Zusammenhang von $F$, $m$, $r$ und $v$. Damit kannst du einen Körper wiegen, ohne eine Waage zu benutzen.",
     aufgabe: "Auf dem Wagen sitzt ein Körper unbekannter Masse. Bestimme die Masse von Wagen und Körper aus mindestens vier Messungen. Lies $T$ und $F$ selbst ab und gib $m$ in Gramm an.",
+    ablauf: {
+      tun: [
+        { titel: "Messen", text: "Miss viermal oder öfter. Entscheide, was du änderst. Drücke „Messwert übernehmen“, lies dann $T$ und $F$ ab und trag beides ein.", regler: ["r", "U"], bild: "kr-werte" },
+      ],
+      auswerten: "Bestimme aus der Geraden die Masse von Wagen und Körper. Gib sie in $\\mathsf{g}$ ein.",
+    },
     messplan: [
       {
         frage: "Was machst du bei deinen Messungen?",
@@ -329,7 +372,7 @@ const E_KURVE: ErklaerLevel = {
   anknuepfung: "Du kennst die Kraft zur Mitte. Wie stark ein Körper dabei beschleunigt wird, entscheidet, ob ein Auto die Kurve schafft.",
   lernziel: "Du berechnest die Beschleunigung zur Mitte und die höchste Kurvengeschwindigkeit.",
   bloecke: [
-    { typ: "text", text: "Nach dem Grundgleichung der Mechanik gilt $F = m \\cdot a$. Vergleichst du das mit $F = \\frac{m v^{2}}{r}$, kürzt sich die Masse." },
+    { typ: "text", text: "Nach der Grundgleichung der Mechanik gilt $F = m \\cdot a$. Vergleichst du das mit $F = \\frac{m v^{2}}{r}$, kürzt sich die Masse." },
     { typ: "formel", tex: "a = \\frac{v^{2}}{r} = 4 \\pi^{2} r f^{2}", text: "$a$ ist die **Zentripetalbeschleunigung** in $\\mathsf{\\frac{m}{s^{2}}}$. Sie zeigt zur Mitte und hängt nicht von der Masse ab." },
     { typ: "text", text: "In der Kurve liefert die Haftreibung zwischen Reifen und Straße die Kraft. Sie hat eine Grenze: Trocken reicht sie etwa für $a = 8\\,\\mathsf{\\frac{m}{s^{2}}}$, bei Nässe für weniger." },
     { typ: "formel", tex: "v_{\\mathsf{max}} = \\sqrt{a_{\\mathsf{max}} \\cdot r}", text: "Aus $\\frac{v^{2}}{r} = a_{\\mathsf{max}}$ umgestellt. Schneller geht es nicht: Die Reibung reicht dann nicht mehr für diese enge Kurve. Das Auto rutscht auf einem weiteren Bogen nach außen aus der Kurve." },

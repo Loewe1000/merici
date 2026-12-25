@@ -9,6 +9,7 @@ import type { PanelProps } from "../ui/panelTyp";
 import { AbleseLupe } from "../ui/AbleseLupe";
 import { lupenFenster } from "../kern/ablese";
 import { useUhr } from "../ui/useUhr";
+import { BuehnenPlatz } from "../ui/buehnenSlot";
 import { ZeitSteuerung } from "../ui/ZeitSteuerung";
 import {
   K, ausgeloest, eMaxEv, ereignis, fotostrom, grenzspannung, kathode, ledBegrenzt, ledSpannung, ledStrom, ledVon, lichtFrequenz, linie, normalisiere, photonEv, spannungAblesen, stromAblesen,
@@ -33,7 +34,7 @@ export default function FotoPanel({ zustand, uhr }: PanelProps) {
   return (
     <div className="sim-panel s6">
       {z.versuch !== 0 && (
-        <section className="sp-karte" aria-labelledby="ft-messer">
+        <section className="sp-karte" data-flach="" aria-labelledby="ft-messer">
           <h3 id="ft-messer">Messgeräte</h3>
           <Messgeraete z={z} />
         </section>
@@ -44,7 +45,7 @@ export default function FotoPanel({ zustand, uhr }: PanelProps) {
         {z.versuch === 0 && <HallwachsBild z={z} q={q} t={t} />}
         {z.versuch === 1 && <FotozelleBild z={z} />}
         {z.versuch === 2 && <LedBild z={z} />}
-        {z.versuch === 0 && <ZeitSteuerung uhr={uhr} schritt={0.2} extra={null} />}
+        {z.versuch === 0 && <BuehnenPlatz ort="steuerung"><ZeitSteuerung uhr={uhr} schritt={0.2} extra={null} /></BuehnenPlatz>}
         {z.versuch === 0 && (
           <p className="sp-hinweis" role="status" aria-live="polite">
             {q < 0.02 ? "Das Elektroskop ist entladen. Mit „Neustart“ lädst du es neu auf." : q < 0.98 ? "Der Zeiger sinkt: Das Elektroskop verliert Ladung." : "Der Zeiger ist weit ausgeschlagen: Das Elektroskop ist geladen."}
@@ -56,14 +57,14 @@ export default function FotoPanel({ zustand, uhr }: PanelProps) {
         <section className="sp-karte" aria-labelledby="ft-teilchen">
           <h3 id="ft-teilchen">Teilchen-Ansicht</h3>
           <TeilchenBild z={z} t={t} />
-          <ZeitSteuerung uhr={uhr} schritt={0.2} />
+          <BuehnenPlatz ort="steuerung"><ZeitSteuerung uhr={uhr} schritt={0.2} /></BuehnenPlatz>
           <p className="sp-hinweis"><RichText text="Die Kugeln zeigen, wo eine Portion Licht ankommt. Löst sie ein Elektron aus, fliegt es mit mehr oder weniger Energie los, ein grauer Ring heißt: nichts passiert." /></p>
         </section>
       )}
 
       {z.versuch === 1 && !liest && (
         <section className="sp-karte" aria-labelledby="ft-kennlinie">
-          <h3 id="ft-kennlinie">Strom über der Gegenspannung</h3>
+          <h3 id="ft-kennlinie" data-kurz="Kennlinie">Strom über der Gegenspannung</h3>
           <Kennlinie z={z} vergleich={vergleich} />
           <div className="sp-knoepfe nach-vorhersage" role="group" aria-label="Darstellung">
             <button type="button" className={"sp-knopf" + (vergleich ? " gewaehlt" : "")} aria-pressed={vergleich} onClick={() => setVergleich(!vergleich)}>Vergleich mit halber Helligkeit</button>

@@ -18,8 +18,8 @@ export const INTERFERENZ_REGLER: ReglerDef[] = [
   { id: "s", art: "regler", symbol: "s", name: "Messpunkt auf dem Schirm", kurz: "Messpunkt", einheit: "mm", faktor: 1000, min: -K.schirmHalb, max: K.schirmHalb, schritt: 0.0005, stellen: 1, gruppe: "haupt", versteckt: true },
   // Ausschnitt des Schirmbilds: Das Level legt ihn fest, der Knopf „Ausschnitt anpassen“ ändert ihn
   { id: "halb", art: "regler", name: "Halbe Breite des Ausschnitts", einheit: "mm", faktor: 1000, min: 0, max: K.schirmHalb, schritt: 0.001, stellen: 0, gruppe: "zusatz", versteckt: true },
-  { id: "kurve", art: "schalter", name: "Intensitätskurve im Schirmbild", an: "an", aus: "aus", gruppe: "zusatz" },
-  { id: "ablesefehler", art: "schalter", name: "Ablesefehler von 1 mm", an: "an", aus: "aus", gruppe: "fehler" },
+  { id: "kurve", art: "schalter", name: "Intensitätskurve im Schirmbild", kurz: "Intensitätskurve", an: "an", aus: "aus", gruppe: "zusatz" },
+  { id: "ablesefehler", art: "schalter", name: "Ablesefehler von 1 mm", kurz: "Ablesefehler", an: "an", aus: "aus", gruppe: "fehler" },
   // Wie k und d_k in die Tabelle kommen: Das Level legt es fest und sperrt es. Der Regler erscheint nur dort, wo das Kind abliest (Wert 1 oder 2).
   {
     id: "ablesen", art: "wahl", name: "Messwerte", gruppe: "zusatz", versteckt: true, wenn: { id: "ablesen", in: [1, 2] },

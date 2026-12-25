@@ -10,6 +10,7 @@ import type { PanelProps } from "../ui/panelTyp";
 import { Draht, KondensatorSenkrecht, WiderstandWaagerecht, Zeichen } from "../ui/schaltsymbole";
 import { useUhr } from "../ui/useUhr";
 import { useVorhersage } from "../ui/vorhersage";
+import { BuehnenPlatz } from "../ui/buehnenSlot";
 import { ZeitSteuerung } from "../ui/ZeitSteuerung";
 import { messbereich } from "./ablese";
 import { K, halbwert, laufDauer, normalisiere, strom, strom0, tau, uC, type RcZustand, einzelSchritt, zeitRate } from "./physik";
@@ -104,7 +105,7 @@ export default function RcPanel({ zustand, uhr }: PanelProps) {
       <section className="sp-karte" aria-labelledby="rc-schaltung">
         <h3 id="rc-schaltung">{z.unbekannt ? "Schaltung und Stoppuhr" : "Schaltung"}</h3>
         <Schaltbild z={z} uC={uJetzt} i={iJetzt} />
-        {!vorher && <ZeitSteuerung uhr={uhr} schritt={einzelSchritt(z)} />}
+        {!vorher && <BuehnenPlatz ort="steuerung"><ZeitSteuerung uhr={uhr} schritt={einzelSchritt(z)} /></BuehnenPlatz>}
         <div className="sp-kasten" aria-label="Momentanwerte">
           <div><b>{z.unbekannt ? "Stoppuhr" : "Zeit"}</b><RichText text={`$t = ${tex(t, 2)}\\,\\mathsf{s}$`} /></div>
           {!liest && <div><b>Stromstärke</b><RichText text={`$I = ${tex(iJetzt * 1000, 3)}\\,\\mathsf{mA}$`} /></div>}
@@ -131,7 +132,7 @@ export default function RcPanel({ zustand, uhr }: PanelProps) {
       </section>}
 
       {!liest && <section className="sp-karte" aria-labelledby="rc-u">
-        <h3 id="rc-u">Spannung am Kondensator</h3>
+        <h3 id="rc-u" data-kurz="Spannung">Spannung am Kondensator</h3>
         <Kurvenbild
           titel="Diagramm: Spannung am Kondensator gegen Zeit"
           reihen={[...(vergleich ? [{ name: "vorher", farbe: "#6b7280", art: "gestrichelt" as const, punkte: alt((s) => uC(a0, s)) }] : []), { name: "U_C", farbe: FARBE.u, punkte: uPkt }]}
@@ -149,7 +150,7 @@ export default function RcPanel({ zustand, uhr }: PanelProps) {
       </section>}
 
       {!liest && !neutral && <section className="sp-karte" aria-labelledby="rc-ln">
-        <h3 id="rc-ln">Der Logarithmus des Stroms</h3>
+        <h3 id="rc-ln" data-kurz="Logarithmus">Der Logarithmus des Stroms</h3>
         <Kurvenbild
           titel="Diagramm: Logarithmus der Stromstärke gegen Zeit, eine fallende Gerade"
           reihen={[{ name: "ln I", farbe: FARBE.ln, punkte: lnPkt }]}

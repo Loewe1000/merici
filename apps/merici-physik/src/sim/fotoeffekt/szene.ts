@@ -1,22 +1,28 @@
-// 3D-Szene des Fotoeffekts (three.js), drei Aufbauten auf einer Grundplatte, je nach Versuch:
+// 3D-Szene des Fotoeffekts (three.js), drei Aufbauten auf dem Labortisch, je nach Versuch (Geräte in teile.ts):
 //  0  Hallwachs: Elektroskop mit Zinkplatte, Glühlampe oder Quecksilberlampe am Stativ, Glasscheibe im Halter
-//  1  Fotozelle: Quecksilberlampe im Gehäuse, Filterrad, Vakuum-Fotozelle (Gehäuse vorn offen), Netzgerät für die Gegenspannung, Spannungsmesser (Zeiger),
+//  1  Fotozelle: auf der optischen Bank Quecksilberlampe, Filterrad und Vakuum-Fotozelle (Gehäuse vorn offen); Netzgerät, Spannungsmesser parallel dazu,
 //     Messverstärker mit Strommesser (Zeiger)
 //  2  LED: Netzgerät, Leuchtdiode mit Vorwiderstand auf der Steckplatte, zwei Vielfachmessgeräte
 // Die Anzeigen der Geräte sind gemalte Flächen und zeigen genau das, was auch in die Messtabelle gehört. Die Physik rechnet physik.ts.
 // Koordinaten in m, y nach oben, Blick von +z. Licht in der Fotozelle läuft von links nach rechts.
 import {
-  AdditiveBlending, BufferGeometry, CanvasTexture, CircleGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Group, Mesh, MeshBasicMaterial,
+  AdditiveBlending, BufferGeometry, CanvasTexture, CircleGeometry, CylinderGeometry, DoubleSide, Group, HemisphereLight, Mesh, MeshBasicMaterial,
   MeshStandardMaterial, NormalBlending, PlaneGeometry, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, TorusGeometry, Vector3,
 } from "three";
 import type { SimZustand } from "../kern/typen";
 import { spektralRgb } from "../kern/welle";
 import { baueBuehne, type Pose } from "../ui/buehne";
 import { beschriftung } from "../ui/beschriftung";
-import { bausatzVon, buchse, fasenQuader, grundplatte, kabel, kontaktschatten, stativstange } from "../ui/bausatz";
-import { hemisphaerenlicht, umgebung, type IsolierFarbe } from "../ui/material";
+import { bausatzVon, drehkoerper, muffe, stativstange } from "../ui/bausatz";
+import { labor, standschatten } from "../ui/labor";
+import { raendel, stab } from "../ui/laborteile";
+import type { Kleinteil } from "../ui/optikteile";
 import type { Modus, SzeneHandle, SzenenBauer } from "../ui/szenentyp";
 import { elektroskopLadung } from "./elektroskop";
+import {
+  buchsenAn, buendle, draehtchen, kasten, laborKabel, netzgeraet, netzleitung, ring, sammler, schiene, steckplatte, vielfachGeraet, walze, werkstoffe,
+  widerstandsKoerper, zeigerGehaeuse, type Ende, type Ort,
+} from "./teile";
 import { K, ereignis, fotostrom, grenzspannung, ledSpannung, ledStrom, ledVon, linie, normalisiere, spannungAblesen, stromAblesen, uvAmPlatte, type FotoZustand } from "./physik";
 
 /** Ansichten je Versuch (Hallwachs, Fotozelle, LED): Der Aufbau ist je Versuch verschieden groß */
@@ -26,7 +32,7 @@ const POSEN_JE_VERSUCH: readonly Record<string, Pose>[] = [
   { aufbau: { az: 6, el: 22, dist: 0.68, ziel: [-0.025, 0.08, 0], schmal: 0.95, schmalQuer: 1.02 }, messblick: { az: 0, el: 10, dist: 0.38, ziel: [0.125, 0.11, 0.06], schmal: 1.15, schmalQuer: 1.05 } },
 ];
 const FARBEN = { real: 0x10141b, schema: 0xf1f4f8 } as const;
-/** Höhe der Oberseite der Grundplatte */
+/** Höhe der Tischplatte */
 const P = 0.018;
 
 const de = (v: number, stellen: number) => v.toFixed(stellen).replace(".", ",").replace("-", "−");
@@ -64,10 +70,10 @@ function zeigerBild(g: CanvasRenderingContext2D, w: number, h: number, o: { min:
 function ziffernBild(g: CanvasRenderingContext2D, w: number, h: number, text: string, einheit: string) {
   g.fillStyle = "#b9c7ae"; g.fillRect(0, 0, w, h);
   g.fillStyle = "#16200f"; g.textBaseline = "alphabetic";
-  g.font = `bold ${Math.round(h * 0.62)}px ui-monospace, Menlo, monospace`; g.textAlign = "right";
-  g.fillText(text, w * 0.76, h * 0.74);
-  g.font = `bold ${Math.round(h * 0.34)}px Arial, sans-serif`; g.textAlign = "left";
-  g.fillText(einheit, w * 0.79, h * 0.74);
+  g.font = `bold ${Math.round(h * 0.58)}px ui-monospace, Menlo, monospace`; g.textAlign = "right";
+  g.fillText(text, w * 0.72, h * 0.74);
+  g.font = `bold ${Math.round(h * 0.31)}px Arial, sans-serif`; g.textAlign = "left";
+  g.fillText(einheit, w * 0.735, h * 0.74);
 }
 
 export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
@@ -77,17 +83,14 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   let z: FotoZustand = normalisiere(opts.zustand);
   let modus: Modus = opts.modus;
   const bs = bausatzVon(B);
-  const umg = umgebung(B, { staerke: 0.8 });
-  scene.add(hemisphaerenlicht({ staerke: 0.75 }));
-  const sonne = new DirectionalLight(0xffffff, 1.1);
-  sonne.position.set(0.5, 1, 1.1);
-  scene.add(sonne);
+  const lab = labor(B, { licht: "gedimmt", helligkeit: 1.35, radius: 0.4, mitte: [0, 0.1, 0], tisch: { art: "holz", breite: 1.1, tiefe: 0.6, y: P } });
+  const himmel = scene.children.find((o): o is HemisphereLight => o instanceof HemisphereLight)!;
+  const w = werkstoffe(bs);
+  const merker: Kleinteil[] = [];
+  const Q = Math.PI / 2;
 
-  const std = (key: string, color: number, metalness: number, roughness: number) => bs.material(key, () => new MeshStandardMaterial({ color, metalness, roughness }));
-  const gehaeuse = std("fo-gehaeuse", 0x2a2e36, 0.25, 0.55);
-  const geraetGrau = std("fo-geraet", 0x9aa1ab, 0.35, 0.5);
-  const stahl = std("fo-stahl", 0xd5dae2, 0.85, 0.3);
-  const zink = std("fo-zink", 0x9fabb6, 0.7, 0.5);
+  const stahl = w.chrom;
+  const zink = w.std("zink", 0x9aa7b3, 0.75, 0.55);
   const kathodenMetall = bs.material("fo-kathode", () => new MeshStandardMaterial({ color: 0xc9b37a, metalness: 0.75, roughness: 0.4, side: DoubleSide }));
   const glas = bs.material("fo-glas", () => new MeshStandardMaterial({ color: 0xbfe0ff, metalness: 0.1, roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false, side: DoubleSide }));
 
@@ -97,8 +100,6 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     wo.add(m);
     return m;
   };
-  const quader = (wo: Group, b: number, h: number, t: number, mat: MeshStandardMaterial | MeshBasicMaterial, x: number, y: number, zz: number, fase = 0.002) =>
-    mesh(wo, bs.geometrie(`q:${b}:${h}:${t}:${fase}`, () => fasenQuader(b, h, t, fase)), mat, x, y, zz);
   const zylinder = (wo: Group, r: number, l: number, mat: MeshStandardMaterial | MeshBasicMaterial, x: number, y: number, zz: number, achse: "x" | "y" | "z" = "y", seg = 24) => {
     const geo = bs.geometrie(`z:${r}:${l}:${achse}:${seg}`, () => {
       const g = new CylinderGeometry(r, r, l, bs.seg(seg), 1);
@@ -160,47 +161,32 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     return s;
   };
 
-  const deko = new Group();
-  scene.add(deko);
-  const leitung = (wo: Group, von: [number, number, number], nach: [number, number, number], farbe: IsolierFarbe, via: [number, number, number][] = []) => {
-    const k = kabel(bs, new Vector3(...von), new Vector3(...nach), farbe, { via: via.map((v) => new Vector3(...v)), durchhang: 0.004, stecker: false, radius: 0.0022 });
-    wo.add(k);
-  };
-  const buchsen = (wo: Group, x: number, y: number, zz: number) => {
-    for (const [dx, f] of [[-0.014, "rot"], [0.014, "schwarz"]] as const) {
-      const b = buchse(bs, f);
-      b.position.set(x + dx, y, zz);
-      wo.add(b);
-    }
-  };
+  /** Kontaktschatten, Netzleitungen: nur in der Realansicht */
+  const deko: Group[] = [];
+  const dekoIn = (wo: Group) => { const g = new Group(); wo.add(g); deko.push(g); return g; };
+  const schatten = (wo: Group, b: number, t: number, x: number, zz: number) => { const m = standschatten(bs, b, t, P, 0.4); m.position.x = x; m.position.z = zz; wo.add(m); };
+  const stelle = <T extends Group>(wo: Group, g: T, x: number, y: number, zz: number): T => { g.position.set(x, y, zz); wo.add(g); return g; };
 
-  // ---- Grundplatte und Kontaktschatten
-  const gp = grundplatte(bs, 0.7, 0.33, { material: std("fo-platte", 0x3b414c, 0.2, 0.7) });
-  scene.add(gp.gruppe);
-  deko.add(kontaktschatten(bs, 0.7, 0.33, 0.6));
-
-  // =================================================================================================
-  // Netzgerät (Versuch 1 und 2): Drehknopf, Kontrollleuchte, Buchsen. Die Spannung liest man am Messgerät, nicht am Netzgerät.
-  const netzgeraet = (wo: Group, x: number, zz: number, titel: string) => {
-    quader(wo, 0.13, 0.085, 0.09, geraetGrau, x, P + 0.0425, zz);
-    quader(wo, 0.122, 0.076, 0.002, gehaeuse, x, P + 0.0425, zz + 0.0455, 0.0006);
-    const knopf = new Group();
-    knopf.position.set(x - 0.028, P + 0.05, zz + 0.05);
-    wo.add(knopf);
-    zylinder(knopf, 0.017, 0.012, gehaeuse, 0, 0, 0.002, "z");
-    quader(knopf, 0.003, 0.015, 0.002, stahl, 0, 0.008, 0.0095, 0.0004);
-    zylinder(wo, 0.0035, 0.004, bs.material("fo-lampe-an", () => new MeshBasicMaterial({ color: 0x4ade80 })), x + 0.04, P + 0.066, zz + 0.047, "z", 10);
-    buchsen(wo, x + 0.028, P + 0.024, zz + 0.047);
-    schild(wo, titel, x, P + 0.105, zz + 0.03);
-    return knopf;
+  /** Netzgerät (Versuch 1 und 2). Die Spannung liest man am Messgerät, nicht am Netzgerät */
+  const netz = (wo: Group, name: string, x: number, zz: number) => {
+    const n = netzgeraet(bs, w, name, merker);
+    stelle(wo, n.gruppe, x, P, zz);
+    const d = dekoIn(wo);
+    schatten(d, 0.15, 0.11, x, zz);
+    netzleitung(bs, d, w, [[x - 0.03, P + 0.03, zz - 0.045], [x - 0.031, P + 0.022, zz - 0.085], [x - 0.04, P + 0.004, zz - 0.13], [x - 0.065, P + 0.003, -0.29], [x - 0.07, P - 0.07, -0.325]]);
+    schild(wo, "Netzgerät", x, P + 0.105, zz + 0.03);
+    return n.knopf;
   };
 
   /** Zeigerinstrument im Gehäuse; gibt die Zeigerfläche zurück */
+  // Randschilder stehen etwas nach innen, damit sie am Handy im Bild bleiben
   const messgeraet = (wo: Group, key: string, titel: string, x: number, zz: number): Tafel => {
-    quader(wo, 0.132, 0.11, 0.05, gehaeuse, x, P + 0.055, zz);
-    const t = tafel(wo, key, 0.12, 0.08, 768, 512, x, P + 0.064, zz + 0.0262);
-    buchsen(wo, x, P + 0.013, zz + 0.026);
-    schild(wo, titel, x, P + 0.125, zz, 0.014);
+    stelle(wo, zeigerGehaeuse(bs, w, key, key === "i", merker), x, P, zz);
+    schatten(dekoIn(wo), 0.16, 0.08, x, zz);
+    // Das Blatt ist etwas breiter als die Skala, damit „−1,0“ ganz darauf steht
+    const t = tafel(wo, key, 0.124, 0.08, 794, 512, x, P + 0.064, zz + 0.0262);
+    schild(wo, titel, key === "i" ? x - 0.048 : x, key === "i" ? P + 0.137 : P + 0.125, zz, 0.014);
+    if (key === "i") netzleitung(bs, dekoIn(wo), w, [[x + 0.035, P + 0.03, zz - 0.025], [x + 0.036, P + 0.022, zz - 0.045], [x + 0.038, P + 0.013, zz - 0.068], [x + 0.045, P + 0.003, zz - 0.13], [x + 0.055, P + 0.003, -0.29], [x + 0.057, P - 0.07, -0.325]]);
     return t;
   };
 
@@ -209,44 +195,98 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const zelle = new Group();
   scene.add(zelle);
   const yS = P + 0.13; // Höhe des Lichtwegs
-  // Quecksilberlampe im Gehäuse mit Lüftungsschlitzen und Austrittsrohr
-  quader(zelle, 0.085, 0.11, 0.08, gehaeuse, -0.295, yS - 0.008, 0);
-  for (let i = 0; i < 5; i++) quader(zelle, 0.05, 0.002, 0.006, std("fo-schlitz", 0x07080a, 0.2, 0.8), -0.295, yS + 0.0475, -0.024 + i * 0.012, 0.0004);
-  zylinder(zelle, 0.008, yS - 0.063 - P, stahl, -0.295, (yS - 0.063 + P) / 2, 0);
-  quader(zelle, 0.075, 0.01, 0.075, gehaeuse, -0.295, P + 0.005, 0);
-  zylinder(zelle, 0.017, 0.028, gehaeuse, -0.24, yS, 0, "x");
+  const xZ = -0.055;
+  stelle(zelle, schiene(bs, w, -0.345, 0.008, merker), 0, P, 0);
+  schatten(dekoIn(zelle), 0.4, 0.075, -0.17, 0);
+  const bank = sammler(bs, "zelle", merker);
+  const yR = P + 0.012; // Oberseite der Schiene
+  /** Reiter auf der Schiene mit Klemmschraube vorn */
+  const reiterAuf = (x: number, b: number) => {
+    bank.teil(w.schwarz, kasten(b, 0.012, 0.056, 0.0025), [x, yR + 0.006, 0]);
+    bank.teil(w.chrom, walze(0.0025, 0.008, 8), [x, yR + 0.006, 0.031], [Q, 0, 0]);
+    bank.teil(w.schwarz, raendel(0.0065, 0.005, 16).rotateX(Q), [x, yR + 0.006, 0.034]);
+  };
+  /** Säule auf dem Reiter mit Halter */
+  const stiel = (x: number, oben: number) => {
+    bank.teil(w.schwarz, walze(0.0105, 0.018, 20), [x, yR + 0.021, 0]);
+    bank.teil(w.chrom, walze(0.0062, oben - yR - 0.012, 16), [x, (oben + yR + 0.012) / 2, 0]);
+  };
+
+  // Quecksilberlampe: Blechgehäuse mit Lüftungsschlitzen, Lüftungshaube und Lichtrohr mit Blendenringen
+  reiterAuf(-0.295, 0.05);
+  stiel(-0.295, yS - 0.06);
+  bank.teil(w.lack, kasten(0.085, 0.11, 0.08, 0.007), [-0.295, yS - 0.008, 0]);
+  bank.teil(w.schwarz, kasten(0.06, 0.008, 0.056, 0.003), [-0.295, yS + 0.05, 0]);
+  bank.teil(w.lack, kasten(0.068, 0.006, 0.064, 0.0028), [-0.295, yS + 0.06, 0]);
+  for (let i = 0; i < 6; i++) bank.teil(w.schwarz, kasten(0.052, 0.0033, 0.0014, 0.0006), [-0.298, yS - 0.04 + i * 0.0085, 0.0403]);
+  for (const y of [yS + 0.035, yS - 0.052]) for (const x of [-0.33, -0.26]) bank.teil(w.chrom, walze(0.0024, 0.0016, 10), [x, y, 0.0404], [Q, 0, 0]);
+  bank.teil(w.alu, ring(0.012, 0.022, 0.006, 28), [-0.2497, yS, 0], [0, 0, Q]);
+  bank.teil(w.schwarz, walze(0.0158, 0.022, 28), [-0.237, yS, 0], [0, 0, Q]);
+  bank.teil(w.schwarz, ring(0.0112, 0.0175, 0.005, 28), [-0.2285, yS, 0], [0, 0, Q]);
   const hgKern = zylinder(zelle, 0.011, 0.002, bs.material("fo-hg", () => new MeshBasicMaterial({ color: 0xbfa8ff })), -0.2255, yS, 0, "x");
   const hgFleck = fleck(zelle, 0.05, -0.222, yS, 0);
   hgFleck.material.color.setHex(0x8f7bff);
-  schild(zelle, "Quecksilberlampe", -0.29, yS + 0.085, 0, 0.0155);
-  // Filterrad: fünf Gläser, das gewählte steht oben im Lichtweg. Die Scheibe steht quer zum Lichtweg, ihre Achse liegt darunter
+  netzleitung(bs, dekoIn(zelle), w, [[-0.31, yS - 0.045, -0.04], [-0.315, yS - 0.06, -0.075], [-0.33, P + 0.02, -0.12], [-0.34, P + 0.004, -0.2], [-0.348, P + 0.003, -0.29], [-0.352, P - 0.07, -0.325]]);
+  schild(zelle, "Quecksilberlampe", -0.24, yS + 0.085, 0, 0.0155);
+
+  // Filterrad: fünf Gläser in Fassungen, das gewählte steht oben im Lichtweg. Die Scheibe steht quer zum Lichtweg, gelagert an einem Arm dahinter
   const rad = new Group();
   rad.position.set(-0.17, yS - 0.036, 0);
   zelle.add(rad);
-  zylinder(rad, 0.056, 0.007, gehaeuse, 0, 0, 0, "x", 40);
-  zylinder(rad, 0.007, 0.022, stahl, 0, 0, 0, "x", 12);
+  const rs = sammler(bs, "rad", merker);
+  rs.teil(w.lack, walze(0.054, 0.006, 48), [0, 0, 0], [0, 0, Q]);
+  rs.teil(w.alu, ring(0.0535, 0.0565, 0.0075, 48), [0, 0, 0], [0, 0, Q]);
+  rs.teil(w.chrom, walze(0.011, 0.01, 24), [0, 0, 0], [0, 0, Q]);
+  rs.teil(w.schwarz, raendel(0.0075, 0.008, 18).rotateZ(Q), [-0.005, 0, 0]);
   K.linien.forEach((l, i) => {
-    const a = (i / K.linien.length) * Math.PI * 2;
+    const a = (i / K.linien.length) * Math.PI * 2, y = Math.cos(a) * 0.036, zz = Math.sin(a) * 0.036;
     const m = bs.material(`fo-filter:${i}`, () => new MeshBasicMaterial({ color: lichtFarbe(l.nm), side: DoubleSide }));
-    zylinder(rad, 0.013, 0.009, m, 0, Math.cos(a) * 0.036, Math.sin(a) * 0.036, "x", 20);
+    zylinder(rad, 0.0115, 0.0072, m, 0, y, zz, "x", 20);
+    rs.teil(w.alu, ring(0.0115, 0.015, 0.0085, 24), [0, y, zz], [0, 0, Q]);
+    const b = a + Math.PI / K.linien.length;
+    rs.teil(w.schwarz, walze(0.0028, 0.008, 10), [0, Math.cos(b) * 0.05, Math.sin(b) * 0.05], [0, 0, Q]);
   });
-  zylinder(zelle, 0.006, yS - 0.04 - P, stahl, -0.17, (yS - 0.036 + P) / 2 - 0.002, 0);
-  quader(zelle, 0.05, 0.01, 0.07, gehaeuse, -0.17, P + 0.005, 0);
+  rs.fertig(rad);
+  reiterAuf(-0.157, 0.028);
+  bank.teil(w.schwarz, walze(0.009, 0.016, 18), [-0.157, yR + 0.02, 0]);
+  bank.teil(w.chrom, walze(0.005, yS - 0.036 - yR - 0.012, 16), [-0.157, (yS - 0.036 + yR + 0.012) / 2, 0]);
+  bank.teil(w.schwarz, kasten(0.012, 0.018, 0.018, 0.004), [-0.157, yS - 0.036, 0]);
+  bank.teil(w.chrom, walze(0.0035, 0.02, 12), [-0.165, yS - 0.036, 0], [0, 0, Q]);
   schild(zelle, "Filterrad", -0.165, yS + 0.048, 0, 0.0155);
-  // Fotozelle: Gehäuse vorn offen, darin der Glaskolben mit großer Kathode (Halbzylinder) und Anodenstab
-  const xZ = -0.055;
-  quader(zelle, 0.11, 0.006, 0.09, gehaeuse, xZ, yS - 0.062, 0);
-  quader(zelle, 0.11, 0.006, 0.09, gehaeuse, xZ, yS + 0.062, 0);
-  quader(zelle, 0.11, 0.12, 0.006, gehaeuse, xZ, yS, -0.042);
-  quader(zelle, 0.006, 0.12, 0.09, gehaeuse, xZ + 0.052, yS, 0);
-  quader(zelle, 0.006, 0.038, 0.09, gehaeuse, xZ - 0.052, yS + 0.04, 0);
-  quader(zelle, 0.006, 0.038, 0.09, gehaeuse, xZ - 0.052, yS - 0.04, 0);
-  zylinder(zelle, 0.01, yS - 0.065 - P, stahl, xZ, (yS - 0.065 + P) / 2, 0);
-  quader(zelle, 0.08, 0.01, 0.08, gehaeuse, xZ, P + 0.005, 0);
-  zylinder(zelle, 0.036, 0.086, glas, xZ, yS, 0, "y", 32);
-  mesh(zelle, bs.geometrie("fo-kuppel", () => new SphereGeometry(0.036, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2)), glas, xZ, yS + 0.043, 0);
+
+  // Fotozelle: Schutzgehäuse vorn offen mit Lichtfenster links, darin der Glaskolben auf seinem Sockel
+  reiterAuf(xZ, 0.06);
+  // Anschlusskasten mit den beiden Buchsen (vorn Anode, hinten Kathode)
+  bank.teil(w.lack, kasten(0.066, 0.02, 0.068, 0.004), [xZ, yR + 0.021, 0]);
+  buchsenAn(bs, zelle, [[xZ - 0.018, yR + 0.021, 0.034, "blau"]]);
+  const hinten = new Group();
+  hinten.position.set(xZ + 0.018, yR + 0.021, -0.034);
+  hinten.rotation.y = Math.PI;
+  zelle.add(hinten);
+  buchsenAn(bs, hinten, [[0, 0, 0, "rot"]]);
+  bank.teil(w.chrom, walze(0.0085, yS - 0.065 - yR - 0.03, 18), [xZ, (yS - 0.065 + yR + 0.03) / 2, 0]);
+  bank.teil(w.lack, kasten(0.11, 0.007, 0.09, 0.0028), [xZ, yS - 0.0615, 0]);
+  bank.teil(w.lack, kasten(0.11, 0.007, 0.09, 0.0028), [xZ, yS + 0.0615, 0]);
+  bank.teil(w.lack, kasten(0.11, 0.12, 0.006, 0.0022), [xZ, yS, -0.042]);
+  bank.teil(w.lack, kasten(0.007, 0.12, 0.09, 0.0028), [xZ + 0.052, yS, 0]);
+  for (const s of [-1, 1]) bank.teil(w.lack, kasten(0.007, 0.038, 0.09, 0.0028), [xZ - 0.052, yS + s * 0.04, 0]);
+  // Fensterrahmen am Lichteintritt und Schrauben
+  for (const s of [-1, 1]) {
+    bank.teil(w.alu, kasten(0.004, 0.005, 0.064, 0.0012), [xZ - 0.0565, yS + s * 0.0235, 0]);
+    bank.teil(w.alu, kasten(0.004, 0.042, 0.005, 0.0012), [xZ - 0.0565, yS, s * 0.0295]);
+    for (const t of [-1, 1]) bank.teil(w.chrom, walze(0.0022, 0.0015, 10), [xZ + s * 0.047, yS + t * 0.0615, 0.0455], [Q, 0, 0]);
+  }
+  // Sockel des Kolbens aus Isolierstoff, Zuleitungen zu Kathode und Anode
+  bank.teil(w.schwarz, walze(0.031, 0.013, 32), [xZ, yS - 0.0515, 0]);
+  bank.teil(w.messing, ring(0.0305, 0.0335, 0.004, 32), [xZ, yS - 0.046, 0]);
+  for (const g of draehtchen([[xZ + 0.028, yS - 0.031, 0], [xZ + 0.022, yS - 0.046, 0]], 0.0009)) bank.teil(w.chrom, g);
+  bank.fertig(zelle);
+  mesh(zelle, bs.geometrie("fo-kolben", () => new CylinderGeometry(0.034, 0.034, 0.077, 32, 1, true)), glas, xZ, yS - 0.0075, 0);
+  mesh(zelle, bs.geometrie("fo-kuppel", () => new SphereGeometry(0.034, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1)), glas, xZ, yS + 0.031, 0);
+  zylinder(zelle, 0.004, 0.008, glas, xZ, yS + 0.052, 0);
   mesh(zelle, bs.geometrie("fo-kathode", () => new CylinderGeometry(0.028, 0.028, 0.064, 24, 1, true, Math.PI * 0.12, Math.PI * 0.76)), kathodenMetall, xZ, yS, 0);
-  zylinder(zelle, 0.0022, 0.07, stahl, xZ - 0.012, yS, 0, "y", 10);
+  zylinder(zelle, 0.0022, 0.082, stahl, xZ - 0.012, yS - 0.006, 0, "y", 10);
+  mesh(zelle, bs.geometrie("fo-anodenkopf", () => new TorusGeometry(0.004, 0.0012, 8, 18)), stahl, xZ - 0.012, yS + 0.038, 0);
   schild(zelle, "Fotozelle", xZ, yS + 0.1, 0);
   schild(zelle, "Kathode", xZ + 0.075, yS + 0.02, 0.03, 0.0135);
   schild(zelle, "Anode", xZ - 0.026, yS - 0.05, 0.045, 0.0135);
@@ -259,80 +299,130 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const elGeo = bs.geometrie("fo-elektron", () => new SphereGeometry(0.0028, 8, 6));
   const elektronen = Array.from({ length: 14 }, () => { const m = mesh(zelle, elGeo, elMat); m.visible = false; return m; });
   // Geräte rechts
-  const knopfZelle = netzgeraet(zelle, 0.12, -0.11, "Netzgerät");
+  const knopfZelle = netz(zelle, "a", 0.12, -0.11);
   const voltmeter = messgeraet(zelle, "u", "Spannung", 0.07, 0.075);
   const amperemeter = messgeraet(zelle, "i", "Messverstärker", 0.225, 0.045);
-  const kabelZelle = new Group();
-  zelle.add(kabelZelle);
-  leitung(kabelZelle, [xZ + 0.02, P + 0.01, -0.035], [0.143, P + 0.024, -0.047], "rot", [[0.03, P + 0.006, -0.04], [0.09, P + 0.006, -0.035]]);
-  leitung(kabelZelle, [xZ - 0.02, P + 0.01, 0.035], [0.056, P + 0.013, 0.103], "blau", [[-0.035, P + 0.005, 0.11], [0.02, P + 0.005, 0.13]]);
-  leitung(kabelZelle, [0.084, P + 0.013, 0.103], [0.211, P + 0.013, 0.073], "schwarz", [[0.11, P + 0.005, 0.13], [0.17, P + 0.005, 0.12]]);
-  leitung(kabelZelle, [0.239, P + 0.013, 0.073], [0.115, P + 0.024, -0.047], "schwarz", [[0.3, P + 0.005, 0.04], [0.26, P + 0.005, -0.04]]);
+  // Verdrahtung: Netzgerät, Fotozelle und Messverstärker in Reihe, der Spannungsmesser parallel zum Netzgerät
+  const vorn: Ort = [0, 0, 1];
+  const yN = P + 0.024, zN = -0.11 + 0.0524, yM = P + 0.013;
+  const netzRot: Ende = { muendung: [0.134, yN, zN], raus: vorn }, netzSchwarz: Ende = { muendung: [0.162, yN, zN], raus: vorn };
+  const boden = P + 0.001;
+  const draehte = new Group();
+  draehte.add(
+    laborKabel(bs, "rot", { muendung: [xZ + 0.018, yR + 0.021, -0.0406], raus: [0, 0, -1] }, netzRot, [[0.0, P + 0.005, -0.085], [0.045, P + 0.003, -0.045], [0.1, P + 0.003, -0.012]], boden),
+    laborKabel(bs, "blau", { muendung: [xZ - 0.018, yR + 0.021, 0.0406], raus: vorn }, { muendung: [0.211, yM, 0.0766], raus: vorn },
+      [[-0.06, P + 0.003, 0.11], [0.0, P + 0.003, 0.15], [0.1, P + 0.003, 0.16], [0.18, P + 0.003, 0.14]], boden),
+    laborKabel(bs, "schwarz", { muendung: [0.239, yM, 0.0766], raus: vorn }, netzSchwarz,
+      [[0.29, P + 0.003, 0.11], [0.32, P + 0.003, 0.03], [0.29, P + 0.003, -0.025], [0.22, P + 0.003, -0.02]], boden),
+    laborKabel(bs, "rot", { muendung: [0.056, yM, 0.1066], raus: vorn }, { ...netzRot, stapel: true },
+      [[0.022, P + 0.003, 0.128], [-0.012, P + 0.003, 0.1], [-0.012, P + 0.003, 0.062], [0.01, P + 0.003, 0.037], [0.03, P + 0.003, 0.01], [0.07, P + 0.004, -0.02]], boden),
+    laborKabel(bs, "schwarz", { muendung: [0.084, yM, 0.1066], raus: vorn }, { ...netzSchwarz, stapel: true },
+      [[0.125, P + 0.003, 0.13], [0.148, P + 0.003, 0.085], [0.149, P + 0.003, 0.02]], boden),
+  );
+  zelle.add(draehte);
+  buendle(bs, "draht-zelle", [draehte], zelle, merker);
 
   // =================================================================================================
   // Versuch 2: LED
   const ledTeil = new Group();
   scene.add(ledTeil);
-  const knopfLed = netzgeraet(ledTeil, -0.23, -0.04, "Netzgerät");
+  const knopfLed = netz(ledTeil, "b", -0.23, -0.04);
   // Steckplatte mit Vorwiderstand und Leuchtdiode
-  quader(ledTeil, 0.13, 0.016, 0.085, std("fo-steck", 0xe7e3d6, 0.1, 0.7), -0.06, P + 0.008, 0.02);
-  for (let i = -5; i <= 5; i++) for (const zz of [-0.012, 0.012]) quader(ledTeil, 0.003, 0.001, 0.003, std("fo-loch", 0x555a63, 0.3, 0.6), -0.06 + i * 0.01, P + 0.0165, 0.02 + zz, 0.0002);
-  zylinder(ledTeil, 0.0055, 0.026, std("fo-widerstand", 0xd8b684, 0.1, 0.6), -0.09, P + 0.027, 0.02, "x", 12);
-  for (const [i, f] of [0x8b4513, 0x111111, 0xd97706].entries()) zylinder(ledTeil, 0.0058, 0.0028, std(`fo-ring:${f}`, f, 0.1, 0.5), -0.097 + i * 0.006, P + 0.027, 0.02, "x", 12);
-  zylinder(ledTeil, 0.0007, 0.02, stahl, -0.109, P + 0.021, 0.02, "y", 6);
-  const xLed = -0.035, yLed = P + 0.072;
-  for (const dx of [-0.004, 0.004]) zylinder(ledTeil, 0.0008, 0.05, stahl, xLed + dx, P + 0.04, 0.02, "y", 6);
-  const ledMat = new MeshStandardMaterial({ color: 0xff0000, emissive: 0x000000, roughness: 0.2, metalness: 0, transparent: true, opacity: 0.85 });
-  zylinder(ledTeil, 0.011, 0.018, ledMat, xLed, yLed, 0.02);
-  mesh(ledTeil, bs.geometrie("fo-led-kuppe", () => new SphereGeometry(0.011, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2)), ledMat, xLed, yLed + 0.009, 0.02);
+  stelle(ledTeil, steckplatte(bs, w), -0.06, P, 0.02);
+  schatten(dekoIn(ledTeil), 0.15, 0.1, -0.06, 0.02);
+  const xLed = -0.035, yLed = P + 0.072, yB = P + 0.016;
+  const st = sammler(bs, "steck", merker);
+  st.teil(w.std("widerstand", 0xd8b684, 0.05, 0.5), widerstandsKoerper(bs).clone(), [-0.09, P + 0.027, 0.02]);
+  for (const [i, f] of [0x8b4513, 0x111111, 0xd97706, 0xc9a227].entries()) st.teil(w.std(`ring:${f}`, f, i === 3 ? 0.8 : 0.1, 0.4), walze(0.0053, 0.0022, 16), [-0.0945 + i * 0.0035 + (i === 3 ? 0.003 : 0), P + 0.027, 0.02], [0, 0, Q]);
+  for (const g of [
+    ...draehtchen([[-0.102, P + 0.027, 0.02], [-0.11, P + 0.027, 0.02], [-0.11, yB, 0.02]]),
+    ...draehtchen([[-0.078, P + 0.027, 0.02], [-0.071, P + 0.027, 0.02], [-0.071, yB, 0.02]]),
+    ...draehtchen([[-0.071, yB + 0.002, 0.02], [-0.055, yB + 0.004, 0.02], [xLed - 0.008, yB + 0.002, 0.02]]),
+    ...draehtchen([[xLed - 0.008, yB, 0.02], [xLed - 0.008, yB + 0.014, 0.02], [xLed - 0.004, yB + 0.022, 0.02], [xLed - 0.004, yLed - 0.009, 0.02]]),
+    ...draehtchen([[xLed + 0.008, yB, 0.02], [xLed + 0.008, yB + 0.014, 0.02], [xLed + 0.004, yB + 0.022, 0.02], [xLed + 0.004, yLed - 0.009, 0.02]]),
+  ]) st.teil(w.alu, g);
+  /** Stecker einer Steckbrücke im Loch; das Kabel setzt oben an */
+  const stift = (x: number, zz: number, farbe: "rot" | "blau"): Ende => {
+    st.teil(w.ms.isolierung(farbe === "rot" ? 0xc4271f : 0x1f4fb4), kasten(0.0052, 0.011, 0.0052, 0.0014), [x, yB + 0.0055, zz]);
+    return { muendung: [x, yB + 0.009, zz], raus: [0, 1, 0], stift: true };
+  };
+  const inPlus = stift(-0.11, 0.0265, "rot"), anodeU = stift(xLed - 0.008, 0.028, "rot"), katodeI = stift(xLed + 0.008, 0.027, "blau"), katodeU = stift(xLed + 0.008, 0.0135, "blau");
+  st.fertig(ledTeil);
+  const ledMat = new MeshStandardMaterial({ color: 0xff0000, emissive: 0x000000, roughness: 0.15, metalness: 0, transparent: true, opacity: 0.85 });
+  mesh(ledTeil, bs.geometrie("fo-led", () => drehkoerper([[0, -0.009], [0.0132, -0.009], [0.0132, -0.006], [0.0108, -0.006], [0.0108, 0.008], [0.0101, 0.0122], [0.0081, 0.0158], [0.0049, 0.0185], [0, 0.0196]], bs.seg(28, 18), { hart: false })), ledMat, xLed, yLed, 0.02);
+  // Kelch mit Kristall im Innern
+  mesh(ledTeil, bs.geometrie("fo-led-kelch", () => drehkoerper([[0, -0.009], [0.0012, -0.009], [0.0012, 0.001], [0.0042, 0.005], [0.003, 0.005], [0, 0.003]], 12)), stahl, xLed, yLed, 0.02);
   const ledFleck = fleck(ledTeil, 0.13, xLed, yLed + 0.004, 0.035);
   const ledSchild = new Group();
   ledTeil.add(ledSchild);
   schild(ledSchild, "Leuchtdiode", xLed, yLed + 0.055, 0.02);
   // Vielfachmessgeräte mit gelbem Schutzrahmen
-  const vielfach = (x: number, titel: string): Tafel => {
-    quader(ledTeil, 0.098, 0.15, 0.036, std("fo-holster", 0xd6a91e, 0.15, 0.55), x, P + 0.075, 0.055, 0.006);
-    quader(ledTeil, 0.086, 0.138, 0.004, gehaeuse, x, P + 0.075, 0.0745, 0.001);
-    const t = tafel(ledTeil, `dmm:${titel}`, 0.078, 0.038, 512, 250, x, P + 0.117, 0.0772);
-    zylinder(ledTeil, 0.02, 0.008, std("fo-drehknopf", 0x444a55, 0.3, 0.5), x, P + 0.064, 0.0785, "z", 24);
-    quader(ledTeil, 0.004, 0.018, 0.002, stahl, x, P + 0.074, 0.083, 0.0005);
-    buchsen(ledTeil, x, P + 0.021, 0.077);
-    schild(ledTeil, titel, x, P + 0.17, 0.055, 0.0155);
+  const vielfach = (x: number, art: "U" | "I", titel: string): Tafel => {
+    stelle(ledTeil, vielfachGeraet(bs, w, art, merker), x, P, 0.055);
+    schatten(dekoIn(ledTeil), 0.125, 0.07, x, 0.055);
+    const t = tafel(ledTeil, `dmm:${titel}`, 0.078, 0.038, 512, 250, x, P + 0.117, 0.0779);
+    // Das rechte Schild rückt etwas nach innen: am Handy bliebe es sonst nicht ganz im Bild
+    schild(ledTeil, titel, art === "I" ? x - 0.022 : x, P + 0.17, 0.055, 0.0155);
     return t;
   };
-  const dmmU = vielfach(0.065, "Spannung");
-  const dmmI = vielfach(0.185, "Stromstärke");
-  const kabelLed = new Group();
-  ledTeil.add(kabelLed);
-  leitung(kabelLed, [-0.216, P + 0.024, 0.008], [-0.11, P + 0.016, 0.02], "rot", [[-0.17, P + 0.005, 0.06]]);
-  leitung(kabelLed, [xLed + 0.006, P + 0.018, 0.02], [0.171, P + 0.021, 0.077], "blau", [[0.02, P + 0.005, 0.1], [0.12, P + 0.005, 0.14]]);
-  leitung(kabelLed, [0.199, P + 0.021, 0.077], [-0.188, P + 0.024, 0.008], "schwarz", [[0.2, P + 0.005, 0.15], [-0.05, P + 0.005, 0.155], [-0.16, P + 0.005, 0.09]]);
-  leitung(kabelLed, [xLed - 0.005, P + 0.018, 0.028], [0.051, P + 0.021, 0.077], "rot", [[0.0, P + 0.005, 0.075]]);
+  const dmmU = vielfach(0.065, "U", "Spannung");
+  const dmmI = vielfach(0.185, "I", "Stromstärke");
+  const dose = (x: number): Ende => ({ muendung: [x, P + 0.021, 0.0818], raus: vorn });
+  const zL = -0.04 + 0.0524;
+  const draehteLed = new Group();
+  draehteLed.add(
+    laborKabel(bs, "rot", { muendung: [-0.216, P + 0.024, zL], raus: vorn }, inPlus, [[-0.195, P + 0.004, 0.07], [-0.15, P + 0.004, 0.06], [-0.13, P + 0.027, 0.042]], boden),
+    laborKabel(bs, "blau", katodeI, dose(0.171), [[-0.012, P + 0.031, 0.058], [0.0, P + 0.012, 0.084], [0.012, P + 0.003, 0.115], [0.055, P + 0.003, 0.14], [0.12, P + 0.003, 0.145]], boden),
+    laborKabel(bs, "schwarz", dose(0.199), { muendung: [-0.188, P + 0.024, zL], raus: vorn },
+      [[0.215, P + 0.003, 0.14], [0.14, P + 0.003, 0.185], [-0.05, P + 0.003, 0.175], [-0.165, P + 0.003, 0.085]], boden),
+    laborKabel(bs, "rot", anodeU, dose(0.051), [[-0.035, P + 0.031, 0.058], [-0.016, P + 0.008, 0.088], [0.0, P + 0.003, 0.11], [0.04, P + 0.003, 0.125]], boden),
+    laborKabel(bs, "schwarz", dose(0.079), katodeU, [[0.108, P + 0.003, 0.118], [0.127, P + 0.003, 0.085], [0.124, P + 0.003, 0.025], [0.08, P + 0.003, -0.008], [0.025, P + 0.004, -0.02], [0.01, P + 0.027, -0.002]], boden),
+  );
+  ledTeil.add(draehteLed);
+  buendle(bs, "draht-led", [draehteLed], ledTeil, merker);
 
   // =================================================================================================
   // Versuch 0: Hallwachs
   const hw = new Group();
   scene.add(hw);
   const xE = 0.04, yE = P + 0.105;
-  quader(hw, 0.11, 0.012, 0.08, gehaeuse, xE, P + 0.006, 0);
-  zylinder(hw, 0.008, 0.028, stahl, xE, P + 0.026, 0);
-  // Gehäuse: Ring mit Rückwand, vorn Glas
-  mesh(hw, bs.geometrie("fo-esk-ring", () => new TorusGeometry(0.068, 0.006, 10, 48)), stahl, xE, yE, 0.012);
-  mesh(hw, bs.geometrie("fo-esk-ring", () => new TorusGeometry(0.068, 0.006, 10, 48)), stahl, xE, yE, -0.012);
-  mesh(hw, bs.geometrie("fo-esk-wand", () => new CylinderGeometry(0.068, 0.068, 0.024, 48, 1, true).rotateX(Math.PI / 2)), bs.material("fo-esk-wand", () => new MeshStandardMaterial({ color: 0x8b93a1, metalness: 0.6, roughness: 0.45, side: DoubleSide })), xE, yE, 0);
+  const es = sammler(bs, "esk-fest", merker);
+  // Gussfuß mit Säule
+  es.teil(w.guss, drehkoerper([[0, 0], [0.056, 0], [0.058, 0.003], [0.056, 0.008], [0.042, 0.012], [0.018, 0.016], [0.013, 0.02], [0.011, 0.03], [0, 0.03]], bs.seg(40, 24)), [xE, P, 0]);
+  es.teil(stahl, walze(0.0075, 0.012, 20), [xE, P + 0.033, 0]);
+  es.teil(w.schwarz, walze(0.0105, 0.007, 20), [xE, yE - 0.0745, 0]);
+  // Gehäuse: lackierte Trommel, vorn und hinten ein verchromter Ring mit Schrauben, Erdbuchse an der Seite
+  es.teil(stahl, new TorusGeometry(0.068, 0.0055, 12, bs.seg(64, 40)), [xE, yE, 0.0125]);
+  es.teil(stahl, new TorusGeometry(0.068, 0.0055, 12, bs.seg(64, 40)), [xE, yE, -0.0125]);
+  for (const a of [0.79, 2.36, 3.93, 5.5]) es.teil(w.schwarz, walze(0.0024, 0.002, 10), [xE + Math.cos(a) * 0.068, yE + Math.sin(a) * 0.068, 0.018], [Q, 0, 0]);
+  es.teil(w.messing, walze(0.006, 0.008, 16), [xE + 0.073, yE - 0.012, 0], [0, 0, Q]);
+  es.teil(w.schwarz, raendel(0.0065, 0.006, 16).rotateZ(-Q), [xE + 0.077, yE - 0.012, 0]);
+  // Isolator oben (Bernstein) mit Flansch, Stab, Klemmschraube unter der Platte
+  es.teil(w.schwarz, walze(0.013, 0.006, 24), [xE, yE + 0.0685, 0]);
+  es.teil(w.std("bernstein", 0xb7791f, 0.1, 0.3), drehkoerper([[0, 0], [0.0095, 0], [0.0095, 0.004], [0.0078, 0.006], [0.0095, 0.008], [0.0095, 0.012], [0.0078, 0.014], [0.0095, 0.016], [0.0095, 0.019], [0, 0.019]], 24), [xE, yE + 0.0715, 0]);
+  es.teil(stahl, walze(0.0035, 0.038, 12), [xE, yE + 0.09, 0]);
+  es.teil(w.messing, walze(0.0068, 0.009, 18), [xE, yE + 0.105, 0]);
+  es.teil(stahl, walze(0.0018, 0.008, 8), [xE, yE + 0.105, 0.009], [Q, 0, 0]);
+  es.teil(w.schwarz, raendel(0.0046, 0.005, 14).rotateX(Q), [xE, yE + 0.105, 0.012]);
+  // Stab im Innern, an dem der Zeiger gelagert ist
+  es.teil(stahl, kasten(0.005, 0.085, 0.003, 0.0008), [xE, yE + 0.008, -0.004]);
+  es.fertig(hw);
+  mesh(hw, bs.geometrie("fo-esk-wand", () => new CylinderGeometry(0.068, 0.068, 0.025, 56, 1, true).rotateX(Math.PI / 2)), bs.material("fo-esk-wand", () => new MeshStandardMaterial({ color: 0x59616e, metalness: 0.55, roughness: 0.42, side: DoubleSide })), xE, yE, 0);
   const skalaE = tafel(hw, "esk", 0.128, 0.128, 512, 512, xE, yE, -0.01);
   skalaE.mesh.geometry = bs.geometrie("fo-esk-blatt", () => new CircleGeometry(0.064, 48));
   mesh(hw, bs.geometrie("fo-esk-glas", () => new CircleGeometry(0.066, 48)), glas, xE, yE, 0.014).renderOrder = 4;
-  quader(hw, 0.005, 0.085, 0.003, stahl, xE, yE + 0.008, -0.004, 0.0005);
   const zeiger = new Group();
   zeiger.position.set(xE, yE + 0.012, 0.001);
   hw.add(zeiger);
-  quader(zeiger, 0.0032, 0.058, 0.002, std("fo-zeiger", 0x11151c, 0.4, 0.4), 0, -0.026, 0, 0.0004);
+  const zs = sammler(bs, "esk-zeiger", merker);
+  const nadel = w.std("zeiger", 0x11151c, 0.4, 0.4);
+  zs.teil(nadel, new CylinderGeometry(0.0021, 0.0009, 0.058, 8), [0, -0.026, 0]);
+  zs.teil(nadel, walze(0.0028, 0.011, 8), [0, 0.0075, 0]);
+  zs.fertig(zeiger);
   zylinder(hw, 0.005, 0.008, stahl, xE, yE + 0.012, 0.002, "z", 14);
-  zylinder(hw, 0.01, 0.02, std("fo-bernstein", 0xb7791f, 0.1, 0.35), xE, yE + 0.075, 0);
-  zylinder(hw, 0.0035, 0.05, stahl, xE, yE + 0.085, 0, "y", 10);
   const yPlatte = yE + 0.112;
-  zylinder(hw, 0.055, 0.005, zink, xE, yPlatte, 0, "y", 48);
+  mesh(hw, bs.geometrie("fo-zinkplatte", () => drehkoerper([[0, -0.0025], [0.0535, -0.0025], [0.055, -0.001], [0.055, 0.001], [0.0535, 0.0025], [0, 0.0025]], bs.seg(56, 32))), zink, xE, yPlatte, 0);
+  schatten(dekoIn(hw), 0.14, 0.1, xE, 0);
   schild(hw, "Zinkplatte", xE - 0.095, yPlatte + 0.002, 0);
   schild(hw, "Elektroskop", xE - 0.115, yE, 0);
   const ladungNeg: Sprite[] = [], ladungPos: Sprite[] = [];
@@ -348,19 +438,39 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   // Lampe am Stativ rechts oben, auf die Platte gerichtet
   const xL = 0.225, yL = yPlatte + 0.05;
   const stange = stativstange(bs, { hoehe: yL - P - 0.02 });
-  stange.position.set(xL + 0.02, P, -0.02);
+  stange.position.set(xL + 0.02, P, -0.045);
   hw.add(stange);
+  // Muffe an der Stange, Querstab bis zur Lampe
+  const mu = muffe(bs);
+  mu.position.set(xL + 0.02, yL, -0.045);
+  mu.rotation.y = Math.PI;
+  hw.add(mu);
+  hw.add(stab(bs, new Vector3(xL + 0.02, yL, -0.045), new Vector3(xL + 0.02, yL, -0.012), 0.0045, stahl));
+  schatten(dekoIn(hw), 0.14, 0.14, xL + 0.02, -0.045);
   const kopf = new Group();
   kopf.position.set(xL, yL, 0);
   kopf.rotation.z = Math.atan2(yL - yPlatte, xL - xE);
   hw.add(kopf);
   const hgKopf = new Group(), gluehKopf = new Group();
   kopf.add(hgKopf, gluehKopf);
-  quader(hgKopf, 0.075, 0.052, 0.06, gehaeuse, 0.012, 0, 0);
-  const hwKern = zylinder(hgKopf, 0.018, 0.003, bs.material("fo-hw-kern", () => new MeshBasicMaterial({ color: 0x4b4568 })), -0.027, 0, 0, "x", 20);
-  zylinder(gluehKopf, 0.02, 0.03, gehaeuse, 0.02, 0, 0, "x", 20);
+  // Quecksilberlampe: Gehäuse mit Kühlrippen, Blendrohr vorn
+  const hs = sammler(bs, "hgkopf", merker);
+  hs.teil(w.lack, kasten(0.072, 0.052, 0.058, 0.008), [0.014, 0, 0]);
+  for (let i = 0; i < 6; i++) hs.teil(w.schwarz, kasten(0.0045, 0.058, 0.052, 0.0018), [-0.006 + i * 0.0095, 0, 0]);
+  hs.teil(w.schwarz, ring(0.0185, 0.0235, 0.009, 32), [-0.026, 0, 0], [0, 0, Q]);
+  hs.teil(w.alu, ring(0.018, 0.0205, 0.002, 32), [-0.031, 0, 0], [0, 0, Q]);
+  hs.fertig(hgKopf);
+  const hwKern = zylinder(hgKopf, 0.018, 0.003, bs.material("fo-hw-kern", () => new MeshBasicMaterial({ color: 0x4b4568 })), -0.0282, 0, 0, "x", 20);
+  // Glühlampe: Fassung mit Gewindering und birnenförmigem Kolben
+  const gs = sammler(bs, "gluehkopf", merker);
+  gs.teil(w.schwarz, walze(0.02, 0.028, 28), [0.024, 0, 0], [0, 0, Q]);
+  gs.teil(w.schwarz, ring(0.012, 0.022, 0.006, 28), [0.008, 0, 0], [0, 0, Q]);
+  gs.teil(w.messing, walze(0.0135, 0.012, 24), [0.0035, 0, 0], [0, 0, Q]);
+  for (let i = 0; i < 3; i++) gs.teil(w.messing, ring(0.012, 0.0148, 0.0018, 24), [-0.001 + i * 0.0038, 0, 0], [0, 0, Q]);
+  gs.fertig(gluehKopf);
   const birneMat = new MeshBasicMaterial({ color: 0x6b6450 });
-  mesh(gluehKopf, bs.geometrie("fo-birne", () => new SphereGeometry(0.025, 20, 14)), birneMat, -0.012, 0, 0);
+  mesh(gluehKopf, bs.geometrie("fo-birne", () => drehkoerper([[0, -0.037], [0.012, -0.0345], [0.021, -0.027], [0.025, -0.0145], [0.0225, -0.003], [0.015, 0.006], [0.0118, 0.012], [0.0118, 0.016]], bs.seg(32, 20), { hart: false }).rotateZ(-Math.PI / 2)), birneMat, -0.001, 0, 0);
+  netzleitung(bs, dekoIn(hw), w, [[xL + 0.04, yL + 0.008, -0.012], [xL + 0.075, yL + 0.01, -0.04], [xL + 0.075, yL - 0.09, -0.08], [xL + 0.07, P + 0.02, -0.11], [xL + 0.09, P + 0.004, -0.13], [xL + 0.17, P + 0.003, -0.14], [0.54, P + 0.003, -0.14], [0.58, P - 0.07, -0.14]]);
   const hwFleck = fleck(kopf, 0.11, -0.035, 0, 0.01);
   const lampenSchild = [schild(hw, "Quecksilberlampe", xL + 0.035, yL - 0.05, 0.03, 0.0155), schild(hw, "Glühlampe", xL + 0.035, yL - 0.05, 0.03, 0.0155), schild(hw, "Lampe aus", xL + 0.035, yL - 0.05, 0.03, 0.0155)];
   const lichtMat = new MeshBasicMaterial({ color: 0x8b5cf6, transparent: true, opacity: 0.22, depthWrite: false, blending: AdditiveBlending });
@@ -371,10 +481,18 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   // Glasscheibe im Halter: im Lichtweg oder daneben abgestellt
   const scheibe = new Group();
   hw.add(scheibe);
-  quader(scheibe, 0.006, 0.115, 0.09, bs.material("fo-fenster", () => new MeshStandardMaterial({ color: 0x9fd4ff, metalness: 0.2, roughness: 0.05, transparent: true, opacity: 0.35, depthWrite: false })), 0, 0, 0, 0.001);
-  quader(scheibe, 0.012, 0.01, 0.096, gehaeuse, 0, -0.06, 0);
+  const fenster = bs.material("fo-fenster", () => new MeshStandardMaterial({ color: 0x9fd4ff, metalness: 0.2, roughness: 0.05, transparent: true, opacity: 0.3, depthWrite: false }));
+  mesh(scheibe, bs.geometrie("fo-scheibe", () => kasten(0.005, 0.115, 0.09, 0.001)), fenster);
+  const sc = sammler(bs, "scheibe", merker);
+  const kante = w.std("glaskante", 0x6fae9f, 0.3, 0.2);
+  sc.teil(kante, kasten(0.0054, 0.0018, 0.09, 0.0006), [0, 0.0575, 0]);
+  for (const zz of [-0.045, 0.045]) sc.teil(kante, kasten(0.0054, 0.115, 0.0018, 0.0006), [0, 0, zz]);
+  sc.teil(w.alu, kasten(0.013, 0.012, 0.098, 0.002), [0, -0.0595, 0]);
+  sc.teil(w.schwarz, raendel(0.0042, 0.004, 14).rotateZ(-Q), [0.0065, -0.0595, 0]);
+  sc.fertig(scheibe);
   const glasSchild = schild(hw, "Glasscheibe", 0, 0, 0.05, 0.012);
   const glasStab = zylinder(hw, 0.005, 1, stahl, 0, 0, 0);
+  const glasFuss = mesh(hw, bs.geometrie("fo-glasfuss", () => drehkoerper([[0, 0], [0.03, 0], [0.031, 0.004], [0.027, 0.008], [0.01, 0.012], [0.009, 0.02], [0, 0.02]], bs.seg(32, 20))), w.guss);
   const flugMat = bs.material("fo-hw-elektron", () => new MeshBasicMaterial({ color: 0x60a5fa }));
   const flug = Array.from({ length: 8 }, () => mesh(hw, elGeo, flugMat));
 
@@ -399,9 +517,16 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     hw.visible = z.versuch === 0;
     const schema = modus === "schema";
     B.hintergrund(FARBEN[modus]);
-    deko.visible = !schema;
-    kabelZelle.visible = kabelLed.visible = true;
-    umg.setSchema(schema);
+    for (const d of deko) d.visible = !schema;
+    lab.setSchema(schema);
+    w.setSchema(schema);
+    // Beim LED-Versuch ist es heller als bei den Versuchen mit Lichtstrahl
+    if (!schema && z.versuch === 2) {
+      lab.sonne.intensity *= 1.45;
+      himmel.intensity *= 1.5;
+      scene.environmentIntensity *= 1.25;
+      scene.backgroundIntensity *= 2.2;
+    }
     // Auf hellem Grund verschwindet additives Licht: dort gewöhnlich überblenden
     for (const m of [strahlMat, lichtMat, hwFleck.material, hgFleck.material, ledFleck.material]) {
       const art = schema ? NormalBlending : AdditiveBlending;
@@ -454,7 +579,8 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
       const gy = z.glas ? yPlatte + (yL - yPlatte) * 0.52 : P + 0.066;
       scheibe.position.set(gx, gy, 0);
       scheibe.rotation.z = z.glas ? kopf.rotation.z : 0;
-      glasStab.visible = z.glas;
+      glasStab.visible = glasFuss.visible = z.glas;
+      glasFuss.position.set(gx + 0.02, P, 0);
       glasStab.position.set(gx + 0.02, (gy - 0.06 + P) / 2, 0);
       glasStab.scale.y = Math.max(0.01, gy - 0.06 - P);
       glasSchild.position.set(gx, z.glas ? gy + 0.085 : gy + 0.08, 0.03);

@@ -23,6 +23,9 @@ export const PENDEL_LEVEL: KursLevel[] = [
     titel: "Eine Schwingung beschreiben",
     sim: "pendel",
     aufgabe: "Unter dem Massestück misst ein Sensor die Auslenkung $y$ aus der Ruhelage. Stelle den Anstoß so ein, dass zwischen dem obersten und dem untersten Punkt genau $10\\,\\mathsf{cm}$ liegen. Lies im Diagramm ab.",
+    ablauf: {
+      tun: [{ titel: "Einstellen", text: "Stelle den Anstoß so ein, dass zwischen oberstem und unterstem Punkt der Kurve genau $10\\,\\mathsf{cm}$ liegen.", regler: ["A"], bild: "pd-ty" }],
+    },
     setup: { start: { versuch: 0, feder: 2, m: 0.2, A: 0.02, sensor: 1, verdeckt: 1 }, gesperrt: FEST_SENSOR, schema: false, werkzeuge: [], ohneErklaerung: true },
     anzeigen: ["pd-ty"],
     ziel: { typ: "zustand", bedingungen: [{ groesse: "A", wert: 0.05, tol: 0.0024, beschreibung: "Zwischen oberstem und unterstem Punkt liegen 10 cm" }] },
@@ -46,6 +49,10 @@ export const PENDEL_LEVEL: KursLevel[] = [
     titel: "Vorhersage: doppelter Anstoß",
     sim: "pendel",
     aufgabe: "Das Massestück schwingt mit $2\\,\\mathsf{cm}$ Amplitude. Du stößt es doppelt so stark an. Sage vorher, was mit der Periodendauer passiert. Probiere es dann aus und begründe.",
+    ablauf: {
+      vermuten: "Das Massestück schwingt mit $2\\,\\mathsf{cm}$ Amplitude. Gleich stößt du es doppelt so stark an.",
+      tun: [{ titel: "Anstoßen", text: "Stelle den Anstoß auf $4\\,\\mathsf{cm}$. Vergleiche die neue Kurve mit der gestrichelten alten.", regler: ["A"], bild: "pd-ty" }],
+    },
     setup: { start: { versuch: 0, feder: 2, m: 0.2, A: 0.02, sensor: 1 }, gesperrt: FEST_SENSOR, schema: false, werkzeuge: [], ohneErklaerung: true },
     anzeigen: ["pd-ty"],
     ziel: {
@@ -86,6 +93,10 @@ export const PENDEL_LEVEL: KursLevel[] = [
     titel: "Periodendauer mit der Stoppuhr",
     sim: "pendel",
     aufgabe: "Bestimme $T$. Drücke „Start“, wenn das Stück nach oben an der roten Marke „Mitte“ vorbeigeht, zähle mit und drücke „Stopp“. Übernimm den Wert. Miss mit $5$, $10$ und $20$ Schwingungen.",
+    ablauf: {
+      tun: [{ titel: "Stoppen", text: "Stoppe $5$, $10$ und $20$ Schwingungen. Drücke „Start“ und „Stopp“, wenn das Stück nach oben an der Marke „Mitte“ vorbeigeht. Übernimm jeden Wert.", regler: ["perioden"] }],
+      auswerten: "Bestimme aus deinen Messungen die Periodendauer $T$. Gib sie in $\\mathsf{s}$ ein.",
+    },
     setup: { start: { versuch: 0, feder: 1, m: 0.3, A: 0.04, sensor: 0, perioden: 1 }, gesperrt: [...FEST_UHR, "feder", "m", "A"], ansicht: "nah", schema: false, werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["t-n"], ergebnisVerbergen: true, ohneErklaerung: true },
     anzeigen: ["pd-uhr"],
     ziel: { typ: "ergebnis", groesse: "T", wert: PENDEL_T_STOPPUHR, relTol: 0.03, einheit: "s", auswertung: "t-n", mindest: 3 },
@@ -115,6 +126,10 @@ export const PENDEL_LEVEL: KursLevel[] = [
     titel: "Vorhersage: vierfache Masse",
     sim: "pendel",
     aufgabe: "An der Feder hängen $100\\,\\mathsf{g}$. Du hängst stattdessen $400\\,\\mathsf{g}$ an, die Amplitude bleibt. Sage vorher, was mit $T$ passiert. Probiere es aus und begründe.",
+    ablauf: {
+      vermuten: "An der Feder hängen $100\\,\\mathsf{g}$. Gleich hängst du stattdessen $400\\,\\mathsf{g}$ an, die Amplitude bleibt.",
+      tun: [{ titel: "Umhängen", text: "Stelle die Masse auf $400\\,\\mathsf{g}$. Vergleiche die neue Kurve mit der gestrichelten alten.", regler: ["m"], bild: "pd-ty" }],
+    },
     setup: { start: { versuch: 0, feder: 2, m: 0.1, A: 0.03, sensor: 1 }, gesperrt: ["versuch", "feder", "A", "daempfer", "sensor", "kraft", "energie", "verdeckt"], schema: false, werkzeuge: [], ohneErklaerung: true },
     anzeigen: ["pd-ty"],
     ziel: {
@@ -155,6 +170,12 @@ export const PENDEL_LEVEL: KursLevel[] = [
     titel: "Kontrollexperiment: drei Federn",
     sim: "pendel",
     aufgabe: "Miss $T$ für die Federn A, B und C. Alles andere bleibt gleich, besonders die Masse. Stoppe je $10$ Schwingungen und übernimm den Wert. X und Y brauchst du hier nicht.",
+    ablauf: {
+      tun: [
+        { titel: "Festlegen", text: "Stelle Masse und Anstoß so ein, wie sie bei allen Messungen bleiben sollen.", regler: ["m", "A"] },
+        { titel: "Messen", text: "Miss für die Federn A, B und C: Stoppe je $10$ Schwingungen und tippe „Messwert übernehmen“. X und Y brauchst du nicht.", regler: ["feder", "perioden"] },
+      ],
+    },
     setup: { start: { versuch: 0, feder: 1, m: 0.3, A: 0.04, sensor: 0, perioden: 10 }, gesperrt: FEST_UHR, ansicht: "nah", schema: false, werkzeuge: ["tabelle", "geraetedaten"], auswertungen: [], ohneErklaerung: true },
     anzeigen: ["pd-uhr"],
     ziel: { typ: "kontrollreihe", spalte: "D", von: 5, bis: 50, n: 3, konstant: ["m"], beschreibung: "Drei Federn mit derselben Masse" },
@@ -184,6 +205,10 @@ export const PENDEL_LEVEL: KursLevel[] = [
     sim: "pendel",
     messauftrag: true,
     aufgabe: "Feder X trägt keinen Aufdruck. Bestimme ihre Federkonstante $D$ aus mindestens fünf Messungen mit verschiedenen Massen. Stoppuhr, Massestücke und Tabelle stehen bereit.",
+    ablauf: {
+      tun: [{ titel: "Messen", text: "Miss bei mindestens fünf verschiedenen Massen. Stoppe jeweils mehrere Schwingungen mit „Start“ und „Stopp“ und tippe „Messwert übernehmen“.", regler: ["m", "A", "perioden"] }],
+      auswerten: "Bestimme die Federkonstante $D$ aus der Steigung der Geraden. Es gilt $T = 2\\pi \\cdot \\sqrt{\\frac{m}{D}}$. Gib $D$ in $\\mathsf{N/m}$ ein.",
+    },
     messplan: [
       {
         frage: "Was veränderst du bei deinen Messungen?",
@@ -228,6 +253,10 @@ export const PENDEL_LEVEL: KursLevel[] = [
     titel: "Fadenpendel: schwerere Kugel",
     sim: "pendel",
     aufgabe: "Eine Kugel an einem $60\\,\\mathsf{cm}$ langen Faden wiegt $100\\,\\mathsf{g}$. Du ersetzt sie durch eine mit $400\\,\\mathsf{g}$. Sage vorher, was mit $T$ passiert, prüfe und begründe.",
+    ablauf: {
+      vermuten: "Eine Kugel mit $100\\,\\mathsf{g}$ hängt an einem $60\\,\\mathsf{cm}$ langen Faden. Gleich ersetzt du sie durch eine mit $400\\,\\mathsf{g}$.",
+      tun: [{ titel: "Tauschen", text: "Stelle die Masse der Kugel auf $400\\,\\mathsf{g}$. Vergleiche die neue Kurve mit der gestrichelten alten.", regler: ["m"], bild: "pd-ty" }],
+    },
     setup: { start: { versuch: 1, l: 0.6, m: 0.1, A: 0.04, sensor: 1 }, gesperrt: ["versuch", "l", "A", "sensor", "kraft", "energie", "verdeckt"], schema: false, werkzeuge: [], ohneErklaerung: true },
     anzeigen: ["pd-ty"],
     ziel: {
@@ -264,6 +293,9 @@ export const PENDEL_LEVEL: KursLevel[] = [
     titel: "Einen Takt finden, der das Pendel aufschaukelt",
     sim: "pendel",
     aufgabe: "Ein Motor bewegt den Aufhänger nur um $4\\,\\mathsf{mm}$ auf und ab. Finde eine Erregerfrequenz, bei der die Amplitude mindestens $5{,}6\\,\\mathsf{cm}$ wird. Warte nach jedem Verstellen etwa $10\\,\\mathsf{s}$.",
+    ablauf: {
+      tun: [{ titel: "Takt suchen", text: "Verstelle die Erregerfrequenz und warte jedes Mal etwa $10\\,\\mathsf{s}$. Die Amplitude soll mindestens $5{,}6\\,\\mathsf{cm}$ werden.", regler: ["fE"], bild: "pd-ty" }],
+    },
     setup: { start: { versuch: 2, feder: 2, m: 0.2, fE: 1, daempfer: 1, sensor: 1 }, gesperrt: ["versuch", "feder", "m", "daempfer", "sensor", "kraft", "energie", "verdeckt"], schema: false, werkzeuge: [], ohneErklaerung: true },
     anzeigen: ["pd-ty"],
     ziel: {
@@ -300,6 +332,10 @@ export const PENDEL_LEVEL: KursLevel[] = [
     titel: "Rückstellkraft messen",
     sim: "pendel",
     aufgabe: "An Feder Y hängen $300\\,\\mathsf{g}$. Der Kraftsensor am Arm wurde in der Ruhelage auf null gestellt. Er zeigt so die Summe aus Federkraft und Gewichtskraft, die Rückstellkraft $F$. Nimm sechs Wertepaare bei verschiedenen Auslenkungen auf und bestimme $D$.",
+    ablauf: {
+      tun: [{ titel: "Messen", text: "Lass das Pendel schwingen. Tippe bei sechs verschiedenen Auslenkungen auf „Messwert übernehmen“.", bild: "pd-ty" }],
+      auswerten: "Bestimme die Federkonstante $D$ aus der Steigung der Geraden im Diagramm. Gib $D$ in $\\mathsf{N/m}$ ein.",
+    },
     setup: { start: { versuch: 0, feder: 5, m: 0.3, A: 0.05, sensor: 1, kraft: 1 }, gesperrt: [...FEST_SENSOR, "A"], schema: false, werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["F-y"], ergebnisVerbergen: true, ohneErklaerung: true },
     anzeigen: ["pd-ty"],
     ziel: { typ: "ergebnis", groesse: "D", wert: 25, relTol: 0.05, einheit: "N/m", auswertung: "F-y", mindest: 6 },
@@ -323,6 +359,10 @@ export const PENDEL_LEVEL: KursLevel[] = [
     titel: "Vorhersage: Pendel im Wasser",
     sim: "pendel",
     aufgabe: "Das Massestück schwingt jetzt nicht in Luft, sondern in Wasser. Sage vorher, was mit Amplitude und Periodendauer passiert. Stelle dann um, beobachte die Energiebalken und begründe.",
+    ablauf: {
+      vermuten: "Das Massestück schwingt an der Feder in Luft. Gleich schwingt es in Wasser.",
+      tun: [{ titel: "Ins Wasser", text: "Stelle die Dämpfung auf „Wasserbad“. Beobachte die Kurve und die Energiebalken.", regler: ["daempfer"], bild: "pd-ty" }],
+    },
     setup: { start: { versuch: 0, feder: 2, m: 0.2, A: 0.05, daempfer: 0, sensor: 1, energie: 1 }, gesperrt: ["versuch", "feder", "m", "A", "sensor", "kraft", "energie", "verdeckt"], schema: false, werkzeuge: [], ohneErklaerung: true },
     anzeigen: ["pd-ty"],
     ziel: {
@@ -367,6 +407,9 @@ export const PENDEL_LEVEL: KursLevel[] = [
     titel: "Die Resonanzkurve aufnehmen",
     sim: "pendel",
     aufgabe: "Nimm die Resonanzkurve auf: Amplitude bei $1{,}2$ und $2{,}0\\,\\mathsf{Hz}$ und bei mindestens vier Frequenzen dazwischen, dicht am größten Ausschlag. Warte jeweils, übernimm und lies ab. Die Auswertung zeichnet deine Punkte.",
+    ablauf: {
+      tun: [{ titel: "Kurve messen", text: "Miss bei $1{,}2$, $2{,}0\\,\\mathsf{Hz}$ und mindestens vier Frequenzen dazwischen, dicht am größten Ausschlag. Warte jeweils, übernimm und lies die Amplitude ab.", regler: ["fE"], bild: "pd-ty" }],
+    },
     setup: { start: { versuch: 2, feder: 2, m: 0.2, fE: 1.2, daempfer: 1, sensor: 1 }, gesperrt: ["versuch", "feder", "m", "daempfer", "sensor", "kraft", "energie", "verdeckt"], schema: false, werkzeuge: ["tabelle", "auswertung", "geraetedaten"], auswertungen: ["y-f"], ohneErklaerung: true },
     anzeigen: ["pd-ty"],
     ziel: { typ: "messreihe", spalte: "fE", von: 1.45, bis: 1.75, n: 4, beschreibung: "Vier Frequenzen nahe der Spitze, zwischen 1,45 Hz und 1,75 Hz" },
@@ -391,6 +434,10 @@ export const PENDEL_LEVEL: KursLevel[] = [
     titel: "Frequenz am Diagramm ablesen",
     sim: "pendel",
     aufgabe: "Lass das Pendel schwingen. Halte nach einem Gipfel an, übernimm und lies seine Zeit ab. Nimm so mindestens drei Gipfel auf. Die Steigung in der Auswertung ist $T$. Bestimme daraus die Frequenz $f$.",
+    ablauf: {
+      tun: [{ titel: "Gipfel messen", text: "Tippe kurz nach einem Gipfel auf „Pause“, dann auf „Messwert übernehmen“ und lies seine Zeit ab. Nimm mindestens drei Gipfel auf.", bild: "pd-ty" }],
+      auswerten: "Die Steigung in der Auswertung ist $T$. Bestimme daraus die Frequenz $f$ und gib sie in $\\mathsf{Hz}$ ein.",
+    },
     setup: { start: { versuch: 0, feder: 1, m: 0.3, A: 0.04, sensor: 1, gipfel: 1 }, gesperrt: [...FEST_SENSOR, "A"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["t-k"], ergebnisVerbergen: true, ohneErklaerung: true },
     anzeigen: ["pd-ty"],
     ziel: { typ: "ergebnis", groesse: "f", wert: 1 / periode(normalisiere({ versuch: 0, feder: 1, m: 0.3 })), relTol: 0.05, einheit: "Hz", auswertung: "t-k", mindest: 3 },
@@ -409,6 +456,10 @@ export const PENDEL_LEVEL: KursLevel[] = [
     sim: "pendel",
     messauftrag: true,
     aufgabe: "Bestimme den Ortsfaktor $g$ mit einem Fadenpendel. Miss bei mindestens fünf verschiedenen Längen je $10$ Schwingungen. Die Kugel ist nur wenig ausgelenkt.",
+    ablauf: {
+      tun: [{ titel: "Messen", text: "Miss bei mindestens fünf verschiedenen Fadenlängen. Stoppe je $10$ Schwingungen mit „Start“ und „Stopp“ und tippe „Messwert übernehmen“.", regler: ["l", "perioden"] }],
+      auswerten: "Bestimme den Ortsfaktor $g$ aus der Steigung der Geraden. Es gilt $T = 2\\pi \\cdot \\sqrt{\\frac{l}{g}}$. Gib $g$ in $\\mathsf{m/s^2}$ ein.",
+    },
     messplan: [
       {
         frage: "Was veränderst du bei deinen Messungen?",
@@ -452,6 +503,10 @@ export const PENDEL_LEVEL: KursLevel[] = [
     titel: "Abklingende Amplitude messen",
     sim: "pendel",
     aufgabe: "Eine Pappscheibe bremst das Pendel. Halte nach jedem Gipfel an, übernimm und lies seine Höhe ab, fünfmal nacheinander. Teile dann jede Höhe durch die vorige. Bestimme $\\delta$ aus der Auswertung.",
+    ablauf: {
+      tun: [{ titel: "Gipfel messen", text: "Tippe nach einem Gipfel auf „Pause“, dann auf „Messwert übernehmen“ und lies seine Höhe ab. So bei fünf Gipfeln nacheinander.", bild: "pd-ty" }],
+      auswerten: "Teile jede Höhe durch die vorige. Bestimme dann $\\delta$ aus der Auswertung und gib es in $\\mathsf{\\frac{1}{s}}$ ein.",
+    },
     setup: { start: { versuch: 0, feder: 2, m: 0.2, A: 0.05, daempfer: 1, sensor: 1, gipfel: 2 }, gesperrt: [...FEST_SENSOR, "A"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["y-t"], ergebnisVerbergen: true, ohneErklaerung: true },
     anzeigen: ["pd-ty"],
     ziel: { typ: "ergebnis", groesse: "δ", wert: 0.3, relTol: 0.12, einheit: "1/s", auswertung: "y-t", mindest: 5 },

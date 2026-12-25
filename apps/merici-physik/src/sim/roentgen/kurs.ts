@@ -13,6 +13,12 @@ const L_SPEKTRUM: KursLevel = {
   lernziel: "Du beobachtest, dass ein Kristall Röntgenstrahlung nur bei bestimmten Winkeln stark zurückwirft (eA).",
   anknuepfung: "Für Wellen, die kleiner sind als ein Atom, gibt es kein Lineal und kein feines Gitter. Vielleicht hilft ein Kristall.",
   aufgabe: "Im Röntgengerät trifft ein Strahlenbündel auf einen Kristall. Das Zählrohr zählt, was zurückkommt. Kristall und Zählrohr drehen sich gemeinsam. Sag voraus, wie sich die Zählrate mit dem Winkel ändert. Nimm dann das Spektrum auf und begründe.",
+  ablauf: {
+    vermuten: "Im Röntgengerät trifft ein Strahlenbündel auf einen Kristall. Kristall und Zählrohr drehen sich gemeinsam. Das Zählrohr zählt, was zurückkommt.",
+    tun: [
+      { titel: "Aufnehmen", text: "Drücke „Spektrum aufnehmen“ und lass die Aufnahme mindestens bis $20^{\\circ}$ laufen.", regler: ["theta"], bild: "rx-spektrum" },
+    ],
+  },
   setup: { start: { theta: 2.5 }, gesperrt: [...FEST], schema: false, werkzeuge: [] },
   anzeigen: ["rx-spektrum"],
   ziel: {
@@ -80,6 +86,13 @@ const L_WELLENLAENGE: KursLevel = {
   lernziel: "Du bestimmst die Wellenlänge einer Linie aus ihren Winkeln in mehreren Ordnungen (eA).",
   anknuepfung: "Kennst du $d$, verrät dir der Winkel die Wellenlänge. Für Kochsalz ist $d$ bekannt.",
   aufgabe: "Im Gerät sitzt ein NaCl-Kristall mit $d = 282\\,\\mathsf{pm}$. Bestimme die Wellenlänge der **großen** Spitze. Nimm das Spektrum auf, setze die Marke mitten auf die große Spitze, wähle die Ordnung und übernimm den Messwert. Miss die Spitze in drei Ordnungen.",
+  ablauf: {
+    tun: [
+      { titel: "Aufnehmen", text: "Drücke „Spektrum aufnehmen“ und lass die Aufnahme bis zum Ende laufen.", regler: ["theta", "tor"], bild: "rx-spektrum" },
+      { titel: "Messen", text: "Setze die Marke mitten auf die große Spitze, wähle ihre Ordnung $n$ und drücke „Messwert übernehmen“. Miss sie so in drei Ordnungen.", regler: ["ordnung"], bild: "rx-spektrum" },
+    ],
+    auswerten: "Bestimme aus der Geraden die Wellenlänge $\\lambda$ der großen Spitze in pm. Für NaCl ist $d = 282\\,\\mathsf{pm}$.",
+  },
   setup: { start: { kristall: 1, protokoll: 1, marke: 10 }, gesperrt: ["anode", "kristall", "U", "I", "protokoll"], schema: false, werkzeuge: ["tabelle", "auswertung"], auswertungen: ["lambda"], ergebnisVerbergen: true },
   anzeigen: ["rx-spektrum"],
   ziel: { typ: "ergebnis", groesse: "λ", wert: 71.07e-12, relTol: 0.02, einheit: "m", anzeige: { einheit: "pm", faktor: 1e12 }, auswertung: "lambda", mindest: 3, fehlwerte: [
@@ -110,6 +123,13 @@ const L_SPANNUNG: KursLevel = {
   lernziel: "Du erkennst, dass die Röhrenspannung die kürzeste Wellenlänge festlegt, die Lage der Spitzen aber nicht (eA).",
   anknuepfung: "Neben den Spitzen gibt es einen breiten Untergrund, der bei kleinen Winkeln plötzlich beginnt. Was legt diesen Anfang fest?",
   aufgabe: "Das Spektrum bei $25\\,\\mathsf{kV}$ ist schon aufgenommen (LiF). Sag voraus, was sich bei $35\\,\\mathsf{kV}$ ändert. Stell dann die Spannung ein, nimm das Spektrum neu auf und vergleiche beide Kurven.",
+  ablauf: {
+    vermuten: "Das Spektrum bei $25\\,\\mathsf{kV}$ ist schon aufgenommen (LiF). Jetzt wird die Spannung auf $35\\,\\mathsf{kV}$ erhöht.",
+    tun: [
+      { titel: "Spannung", text: "Stelle die Röhrenspannung auf $35\\,\\mathsf{kV}$.", regler: ["U"], bild: "rx-spektrum", bis: [{ groesse: "U", wert: 35000, tol: 100, beschreibung: "Stelle die Spannung auf 35 kV" }] },
+      { titel: "Aufnehmen", text: "Nimm das Spektrum neu auf, mindestens bis $20^{\\circ}$. Vergleiche beide Kurven.", regler: ["theta"], bild: "rx-spektrum" },
+    ],
+  },
   setup: { start: { U: 25000, ...scan(25000) }, gesperrt: ["anode", "kristall", "I", "tor", "protokoll"], schema: false, werkzeuge: [] },
   anzeigen: ["rx-spektrum"],
   ziel: {
@@ -190,6 +210,13 @@ const L_H: KursLevel = {
   lernziel: "Du bestimmst das plancksche Wirkungsquantum aus Grenzwellenlängen bei verschiedenen Spannungen (eA).",
   anknuepfung: "In der Grenzwellenlänge steckt $h$. Du kannst sie messen.",
   aufgabe: "Bestimme das plancksche Wirkungsquantum $h$ aus der Grenze des Spektrums bei mindestens vier Spannungen. Elementarladung $e = 1{,}602 \\cdot 10^{-19}\\,\\mathsf{C}$, Lichtgeschwindigkeit $c = 2{,}998 \\cdot 10^{8}\\,\\mathsf{\\frac{m}{s}}$. $\\lambda_{g}$ rechnet die Auswertung mit $d$ deines Kristalls aus.",
+  ablauf: {
+    tun: [
+      { titel: "Einrichten", text: "Wähle Anode, Kristall und Röhrenstrom für deine Messreihe.", regler: ["anode", "kristall", "I"], bild: "rx-spektrum" },
+      { titel: "Messen", text: "Stelle eine Spannung ein, nimm das Spektrum auf, setze die Marke an die Grenze und drücke „Messwert übernehmen“. Miss vier Spannungen.", regler: ["U", "theta", "tor"], bild: "rx-spektrum" },
+    ],
+    auswerten: "Bestimme aus der Geraden $h$ in $10^{-34}\\,\\mathsf{Js}$. Es gilt $e = 1{,}602 \\cdot 10^{-19}\\,\\mathsf{C}$ und $c = 2{,}998 \\cdot 10^{8}\\,\\mathsf{\\frac{m}{s}}$.",
+  },
   messplan: [
     {
       frage: "Was veränderst du von Messung zu Messung?",
@@ -236,6 +263,13 @@ const L_ANODE: KursLevel = {
   lernziel: "Du erkennst, dass die Lage der Spitzen vom Anodenmaterial abhängt, die Grenze aber nicht (eA).",
   anknuepfung: "Die Spitzen standen bei jeder Spannung an derselben Stelle. Woran hängen sie dann?",
   aufgabe: "Die Röhre hat bisher eine Molybdän-Anode (Spektrum ist aufgenommen, $35\\,\\mathsf{kV}$). Sag voraus, was bei einer Kupfer-Anode passiert. Wechsle dann die Anode, nimm neu auf und vergleiche.",
+  ablauf: {
+    vermuten: "Das Spektrum der Molybdän-Anode ist aufgenommen ($35\\,\\mathsf{kV}$). Jetzt kommt eine Kupfer-Anode in die Röhre, alles andere bleibt.",
+    tun: [
+      { titel: "Anode tauschen", text: "Wähle die Kupfer-Anode.", regler: ["anode"], bild: "rx-spektrum", bis: [{ groesse: "anode", wert: 1, tol: 0.1, beschreibung: "Wähle die Kupfer-Anode" }] },
+      { titel: "Aufnehmen", text: "Nimm das Spektrum neu auf, mindestens bis $25^{\\circ}$. Vergleiche beide Kurven.", regler: ["theta"], bild: "rx-spektrum" },
+    ],
+  },
   setup: { start: { ...scan(35000) }, gesperrt: ["kristall", "U", "I", "tor", "protokoll"], schema: false, werkzeuge: [] },
   anzeigen: ["rx-spektrum"],
   ziel: {
@@ -317,6 +351,12 @@ const L_MOSELEY: KursLevel = {
   lernziel: "Du berechnest mit Moseley und Bragg, wo die Kα-Linie von Kupfer liegt, und prüfst es (eA).",
   anknuepfung: "Wenn die Niveaus die Linien festlegen, kannst du eine Spitze vorhersagen, bevor du sie siehst.",
   aufgabe: "Die Röhre hat eine Kupfer-Anode, im Gerät sitzt NaCl ($d = 282\\,\\mathsf{pm}$). Rechne für die Kα-Linie von Kupfer ($Z = 29$) in erster Ordnung den Winkel $\\theta$ aus. Lege dich fest, prüfe dann am Zählrohr und begründe. Es gilt:\n\n$E \\approx 10{,}2\\,\\mathsf{eV} \\cdot (Z - 1)^{2}$ und $h \\cdot c = 1240\\,\\mathsf{eV \\cdot nm}$",
+  ablauf: {
+    vermuten: "Kupfer-Anode ($Z = 29$), NaCl ($d = 282\\,\\mathsf{pm}$). Rechne den Winkel der K$\\alpha$-Linie, 1. Ordnung. $E \\approx 10{,}2\\,\\mathsf{eV} \\cdot (Z-1)^{2}$, $h \\cdot c = 1240\\,\\mathsf{eV \\cdot nm}$.",
+    tun: [
+      { titel: "Zählrohr", text: "Stelle den Winkel auf deinen berechneten Wert für die K$\\alpha$-Linie und prüfe in der Nähe am Zählrohr, ob du sie triffst.", regler: ["theta"], bild: "rx-zaehler" },
+    ],
+  },
   setup: { start: { theta: 2.5, anode: 1, kristall: 1, ohneScan: 1 }, gesperrt: ["anode", "kristall", "U", "I", "tor", "protokoll", "ohneScan"], schema: false, werkzeuge: [] },
   anzeigen: ["rx-zaehler"],
   ziel: {
@@ -393,6 +433,14 @@ const L_KRISTALL: KursLevel = {
   lernziel: "Du bestimmst den Netzebenenabstand eines unbekannten Kristalls aus bekannten Linien (eA).",
   anknuepfung: "Bisher war der Kristall bekannt. Jetzt drehst du die Frage um: Die Linien sind der Maßstab.",
   aufgabe: "Im Gerät sitzt „Kristall X“. Bestimme seinen Netzebenenabstand $d$. Wähle zu jeder Spitze, ob sie groß oder klein ist, und ihre Ordnung. Miss mindestens vier verschiedene Spitzen. Die bekannten Wellenlängen stehen in den Gerätedaten.",
+  ablauf: {
+    tun: [
+      { titel: "Einrichten", text: "Wähle Anode, Spannung und Röhrenstrom für deine Messung.", regler: ["anode", "U", "I"], bild: "rx-spektrum" },
+      { titel: "Aufnehmen", text: "Drücke „Spektrum aufnehmen“ und lass die Aufnahme bis zum Ende laufen.", regler: ["theta", "tor"], bild: "rx-spektrum" },
+      { titel: "Messen", text: "Marke auf eine Spitze setzen, groß oder klein und Ordnung wählen, dann „Messwert übernehmen“. Miss vier verschiedene Spitzen.", regler: ["linie", "ordnung"], bild: "rx-spektrum" },
+    ],
+    auswerten: "Bestimme aus der Geraden den Netzebenenabstand $d$ von Kristall X in pm.",
+  },
   messplan: [
     {
       frage: "Welche Wellenlängen nimmst du als Maßstab?",

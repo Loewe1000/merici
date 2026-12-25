@@ -22,6 +22,9 @@ const L_MARKE_U: KursLevel = {
   lernziel: "Du erkennst, dass sich der Kreis über die Spannung und über den Spulenstrom auf eine Marke legen lässt, und erklärst, was bei beiden Wegen mit den Elektronen geschieht (gA).",
   anknuepfung: "Du weißt jetzt, was den Radius bestimmt. Damit kannst du einen Kreis gezielt herstellen.",
   aufgabe: "Lege den Strahl auf einen Kreis mit dem Durchmesser $8\\,\\mathsf{cm}$: Er berührt dann oben die 8-cm-Marke. Dafür darfst du die Spannung $U_B$ oder den Spulenstrom $I$ verändern.",
+  ablauf: {
+    tun: [{ titel: "Einstellen", text: "Lege den Strahl auf einen Kreis mit $8\\,\\mathsf{cm}$ Durchmesser, er berührt dann oben die 8-cm-Marke. Du darfst $U_B$ oder $I$ verändern.", regler: ["U", "I"] }],
+  },
   setup: { start: { heizung: true, U: 150, I: 1, umgepolt: false, winkel: 90 }, gesperrt: ["heizung", "umgepolt", "winkel", ...FEHLERQUELLEN], schema: false, werkzeuge: [] },
   anzeigen: [],
   ziel: {
@@ -59,6 +62,10 @@ const L_EM: KursLevel = {
   lernziel: "Du bestimmst die spezifische Ladung des Elektrons mit einer eigenen Messreihe: Du planst, liest Radien an der Skala ab und wertest $r^{2}$ gegen $U_B$ aus (eA).",
   anknuepfung: "Du weißt, wie aus Spannung, Feld und Radius die spezifische Ladung $\\frac{e}{m}$ folgt. Jetzt bestimmst du sie selbst.",
   aufgabe: "Wie groß ist die spezifische Ladung $\\frac{e}{m}$ des Elektrons? Miss mindestens fünfmal, werte die Messreihe aus und gib $\\frac{e}{m}$ an. Rechne vorher in Grundeinheiten um.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Miss mindestens fünfmal. Tippe auf „Messwert übernehmen“, lies den Durchmesser $d$ an der Skala ab und trage $r = \\frac{d}{2}$ in cm ein.", regler: ["heizung", "U", "I"], bild: "fs-lupe" }],
+    auswerten: "Werte deine Messreihe aus und gib $\\frac{e}{m}$ in $\\mathsf{\\frac{C}{kg}}$ an. Rechne vorher in Grundeinheiten um.",
+  },
   messauftrag: true,
   messplan: [
     {
@@ -79,7 +86,7 @@ const L_EM: KursLevel = {
   ziel: { typ: "ergebnis", groesse: "e/m", wert: FADEN_E_MIT_M, relTol: 0.06, einheit: "C/kg", auswertung: "r2-U", mindest: 5 },
   tipps: [
     "Nimm mehrere Messungen auf, mit verschiedenen Spannungen oder mit verschiedenen Spulenströmen. Lies jedes Mal den Durchmesser an der Skala ab (die Lupe hilft), halbiere ihn und trage den Radius ein. Unter etwa 3 cm Radius wird die Ablesung ungenau.",
-    "Das Magnetfeld $B$ steht in der Tabelle, berechnet aus dem Spulenstrom. Die Formel für Helmholtzspulen steht unter „Spulendaten anzeigen“.",
+    "Das Magnetfeld $B$ steht in der Tabelle, berechnet aus dem Spulenstrom. Die Formel für Helmholtzspulen steht unter „Mehr“ bei „Spulendaten anzeigen“.",
     "Bei $r^{2}$ gegen $U_B$ mit der Steigung $a$ gilt $\\frac{e}{m} = \\frac{2}{a \\cdot B^{2}}$, bei $\\frac{1}{r}$ gegen $B$ mit der Steigung $s$ gilt $\\frac{e}{m} = 2 \\cdot U_B \\cdot s^{2}$. Rechne zuerst um: $1\\,\\mathsf{cm^{2}} = 0{,}0001\\,\\mathsf{m^{2}}$ und $1\\,\\mathsf{mT} = 0{,}001\\,\\mathsf{T}$.",
   ],
   fragen: { nachher: "Notiere dir deinen Wert für $\\frac{e}{m}$, du vergleichst ihn gleich. Welche abgelesene oder eingestellte Größe macht bei deinem Ergebnis die größte Unsicherheit? Bedenke, dass $r$ quadratisch eingeht." },
@@ -104,6 +111,9 @@ const L_SICHTBAR: KursLevel = {
   lernziel: "Du erkennst, dass ein Strahl nur entsteht, wenn Elektronen austreten und schnell genug sind, um das Restgas zum Leuchten zu bringen (gA).",
   anknuepfung: "Ein Elektron passt auf keine Waage. Was es trotzdem verrät, zeigt sich, wenn du es in Bewegung bringst und ablenkst: Dafür brauchst du zuerst einen Strahl.",
   aufgabe: "Vor dir steht das Fadenstrahlrohr: ein Glaskolben mit wenig Wasserstoffgas, darin eine Elektronenkanone. Noch ist nichts zu sehen. Stelle den Versuch so ein, dass ein Strahl leuchtet.",
+  ablauf: {
+    tun: [{ titel: "Einschalten", text: "Stelle den Versuch so ein, dass im Kolben ein Strahl leuchtet.", regler: ["heizung", "U"] }],
+  },
   setup: { start: { heizung: false, U: 0, I: 0, umgepolt: false, winkel: 90 }, gesperrt: ["I", "umgepolt", "winkel", ...FEHLERQUELLEN], schema: false, werkzeuge: [] },
   anzeigen: [],
   ziel: { typ: "zustand", bedingungen: [{ groesse: "sichtbar", ist: true, beschreibung: "Im Kolben soll ein Strahl leuchten" }] },
@@ -135,6 +145,9 @@ const L_KREIS: KursLevel = {
   lernziel: "Du findest heraus, dass die Richtung der Ablenkung von der Stromrichtung in den Spulen abhängt und ein genügend starkes Feld den Strahl auf einen geschlossenen Kreis zwingt (gA).",
   anknuepfung: "Der Strahl lief geradeaus. Jetzt sind Spulen eingeschaltet, aber noch nicht passend: Du musst den Strahl gezielt ablenken.",
   aufgabe: "Zwei Spulen erzeugen ein Magnetfeld, doch der Strahl schließt sich noch nicht zu einem Kreis. Bringe ihn mit dem Spulenstrom $I$ und dem Polwender (er kehrt die Stromrichtung um) auf einen Kreis, der den Kolben nicht verlässt.",
+  ablauf: {
+    tun: [{ titel: "Kreis", text: "Bringe den Strahl mit dem Spulenstrom $I$ und dem Polwender auf einen Kreis, der den Kolben nicht verlässt.", regler: ["I", "umgepolt"] }],
+  },
   setup: { start: { heizung: true, U: 120, I: 0.3, umgepolt: true, winkel: 90 }, gesperrt: ["U", "winkel", "heizung", ...FEHLERQUELLEN], schema: false, werkzeuge: [] },
   anzeigen: [],
   ziel: {
@@ -171,6 +184,10 @@ const L_VORHERSAGE_I: KursLevel = {
   lernziel: "Du sagst vorher, wie sich der Kreis bei stärkerem Magnetfeld verändert, und begründest es mit der Kraft auf die Elektronen (gA).",
   anknuepfung: "Du kannst den Strahl auf einen Kreis zwingen. Aber wie ändert sich dieser Kreis, wenn das Feld stärker wird?",
   aufgabe: "Der Strahl läuft bei $U_B = 100\\,\\mathsf{V}$ und $I = 0{,}8\\,\\mathsf{A}$ auf einem Kreis. Du verdoppelst den Spulenstrom. Entscheide zuerst, was mit dem Kreis passiert. Probiere es dann in der Simulation aus und begründe.",
+  ablauf: {
+    vermuten: "Der Strahl läuft bei $U_B = 100\\,\\mathsf{V}$ und $I = 0{,}8\\,\\mathsf{A}$ auf einem Kreis. Gleich verdoppelst du den Spulenstrom.",
+    tun: [{ titel: "Prüfen", text: "Verdopple den Spulenstrom von $0{,}8\\,\\mathsf{A}$ auf $1{,}6\\,\\mathsf{A}$. Vergleiche den Kreis mit vorher.", regler: ["I"] }],
+  },
   setup: { start: { heizung: true, U: 100, I: 0.8, umgepolt: false, winkel: 90 }, gesperrt: ["U", "umgepolt", "winkel", "heizung", ...FEHLERQUELLEN], schema: false, werkzeuge: [] },
   anzeigen: [],
   ziel: {
@@ -219,6 +236,9 @@ const L_FEHLER_KOLBEN: KursLevel = {
   lernziel: "Du erkennst, dass auf Elektronen, die sich längs der Feldlinien bewegen, keine Kraft wirkt, und dass die Kraft am größten ist, wenn die Geschwindigkeit senkrecht zum Feld steht (gA).",
   anknuepfung: "Du hast den Strahl zum Kreis gebogen. Bei diesem Aufbau ist davon nichts zu sehen, obwohl er leuchtet.",
   aufgabe: "Der Strahl leuchtet, läuft aber geradeaus durch den Kolben, statt sich zu krümmen. Etwas am Aufbau stimmt nicht. Finde den Fehler, behebe ihn und nenne ihn.",
+  ablauf: {
+    tun: [{ titel: "Fehler finden", text: "Der Strahl läuft geradeaus, statt sich zu krümmen. Finde den Fehler und behebe ihn, bis der Strahl auf einem geschlossenen Kreis läuft." }],
+  },
   // Alle Aufbauregler sind frei: Das Kind probiert, was den Strahl nicht verändert. Der Eindeutigkeitstest im Selbsttest sichert, dass nur der Winkel zum Kreis führt.
   setup: { start: { heizung: true, U: 120, I: 1.2, umgepolt: false, winkel: 0 }, gesperrt: [...FEHLERQUELLEN], schema: false, werkzeuge: [] },
   anzeigen: [],
@@ -264,6 +284,9 @@ const L_MARKE_I: KursLevel = {
   lernziel: "Du erkennst, dass der Kreis mit wachsendem Spulenstrom kleiner wird, und erreichst dieselbe Marke auf einem zweiten Weg (gA).",
   anknuepfung: "Eine Marke hast du durch Probieren getroffen. Jetzt rechnest du vorher aus, wohin du drehen musst.",
   aufgabe: "Die Spannung bleibt fest. Bei $I = 1{,}00\\,\\mathsf{A}$ hat der Kreis einen Durchmesser von etwa $9{,}5\\,\\mathsf{cm}$. Rechne zuerst aus, bei welchem Strom er $6\\,\\mathsf{cm}$ hat, und stelle ihn dann ein.",
+  ablauf: {
+    tun: [{ titel: "Einstellen", text: "Bei $1{,}00\\,\\mathsf{A}$ ist der Kreis etwa $9{,}5\\,\\mathsf{cm}$ breit. Rechne aus, bei welchem Strom der Durchmesser $6\\,\\mathsf{cm}$ ist, und stelle ihn ein.", regler: ["I"] }],
+  },
   setup: { start: { heizung: true, U: 120, I: 1, umgepolt: false, winkel: 90 }, gesperrt: ["U", "umgepolt", "winkel", "heizung", ...FEHLERQUELLEN], schema: false, werkzeuge: [] },
   anzeigen: [],
   ziel: {
@@ -290,6 +313,10 @@ const L_VORHERSAGE_U: KursLevel = {
   lernziel: "Du sagst vorher, wie der Radius von $U_B$ abhängt, und begründest es mit dem Energieerhalt $e \\cdot U_B = \\frac{1}{2} m v^{2}$ (gA).",
   anknuepfung: "Mehr Spannung macht den Kreis größer. Aber um wie viel?",
   aufgabe: "Bei $U_B = 100\\,\\mathsf{V}$ und $I = 1{,}5\\,\\mathsf{A}$ läuft der Strahl auf einem Kreis. Die Zahlen an den Marken im Kolben geben den Durchmesser an, der Radius ist die Hälfte. Du verdoppelst die Spannung. Entscheide zuerst, wie sich der Radius verändert. Probiere es dann in der Simulation aus und begründe.",
+  ablauf: {
+    vermuten: "Bei $U_B = 100\\,\\mathsf{V}$ und $I = 1{,}5\\,\\mathsf{A}$ läuft der Strahl auf einem Kreis. Die Marken zeigen den Durchmesser. Gleich verdoppelst du $U_B$.",
+    tun: [{ titel: "Prüfen", text: "Stelle $U_B = 200\\,\\mathsf{V}$ ein. Lies an den Marken ab, wie groß der Kreis jetzt ist.", regler: ["U"] }],
+  },
   setup: { start: { heizung: true, U: 100, I: 1.5, umgepolt: false, winkel: 90 }, gesperrt: ["I", "umgepolt", "winkel", "heizung", ...FEHLERQUELLEN], schema: false, werkzeuge: [] },
   anzeigen: [],
   ziel: {
@@ -339,6 +366,9 @@ const L_FEHLER_HEIZUNG: KursLevel = {
   lernziel: "Du prüfst einen Aufbau systematisch und erkennst, dass ohne glühende Kathode keine Elektronen austreten (gA).",
   anknuepfung: "Du willst den Radius messen. Am echten Gerät läuft aber nicht jeder Aufbau auf Anhieb.",
   aufgabe: "Du willst messen, aber im Kolben ist kein Strahl zu sehen. Prüfe den ganzen Aufbau: Es kann mehr als ein Fehler sein. Am Ende soll ein Kreis stehen, den du an der Skala messen kannst.",
+  ablauf: {
+    tun: [{ titel: "Fehler finden", text: "Kein Strahl zu sehen. Prüfe den ganzen Aufbau, es kann mehr als ein Fehler sein. Am Ende soll ein Kreis stehen, den du an der Skala messen kannst." }],
+  },
   // Alle Aufbauregler sind frei; der Eindeutigkeitstest im Selbsttest sichert, dass nur die Heizung zum Strahl führt.
   setup: { start: { heizung: false, U: 150, I: 1.5, umgepolt: true, winkel: 90 }, gesperrt: [...FEHLERQUELLEN], schema: false, werkzeuge: ["tabelle"] },
   anzeigen: [],
@@ -386,6 +416,13 @@ const L_WOVON: KursLevel = {
   lernziel: "Du planst eine Untersuchung: Du änderst eine Größe, hältst die anderen fest und findest so heraus, wovon der Radius der Kreisbahn abhängt (gA).",
   anknuepfung: "Der Spulenstrom ändert die Größe des Kreises. Ist er der einzige Regler, der das kann?",
   aufgabe: "Welche Regler ändern die Größe des Kreises? Plane zuerst. Erhöhe dann nur $U_B$ auf mindestens $220\\,\\mathsf{V}$ und übernimm Messwerte. Lass $U_B$ oben und erhöhe danach nur $I$ auf mindestens $2\\,\\mathsf{A}$. Erkläre am Ende, was du gesehen hast.",
+  ablauf: {
+    vermuten: "Du untersuchst, welche Regler die Größe des Kreises ändern. Jetzt ist $U_B = 150\\,\\mathsf{V}$ und $I = 1{,}5\\,\\mathsf{A}$.",
+    tun: [
+      { titel: "Spannung", text: "Tippe auf „Messwert übernehmen“. Erhöhe dann nur $U_B$ auf mindestens $220\\,\\mathsf{V}$ und übernimm wieder einen Messwert.", regler: ["U", "heizung"], bis: [{ messung: { spalte: "U", n: 2, spanne: 50, konstant: ["I"] }, beschreibung: "Miss bei zwei Spannungen mit gleichem Spulenstrom (mindestens 50 V Unterschied)" }] },
+      { titel: "Strom", text: "Lass $U_B$ so. Erhöhe nur $I$ auf mindestens $2\\,\\mathsf{A}$ und übernimm wieder einen Messwert.", regler: ["I", "umgepolt"] },
+    ],
+  },
   setup: { start: { heizung: true, U: 150, I: 1.5, umgepolt: false, winkel: 90 }, gesperrt: ["winkel", ...FEHLERQUELLEN], schema: false, werkzeuge: ["tabelle", "spulendaten"] },
   anzeigen: [],
   ziel: {
@@ -440,7 +477,10 @@ const L_MESSREIHE: KursLevel = {
   sim: "fadenstrahlrohr",
   lernziel: "Du nimmst eine Messreihe auf, liest die Radien an der Skala ab und änderst dabei nur $U_B$, alles andere lässt du gleich (gA).",
   anknuepfung: "Die Theorie behauptet eine bestimmte Regel, nach der $r$ mit $U_B$ wächst. Hält sie deinen eigenen Messwerten stand?",
-  aufgabe: "Wie hängt der Radius $r$ von der Spannung $U_B$ ab, und wie genau? Nimm eine Messreihe mit mindestens fünf abgelesenen Radien auf. Prüfe dann in der Auswertung unter der Tabelle, ob $r^{2}$ gegen $U_B$ eine Ursprungsgerade ergibt.",
+  aufgabe: "Wie hängt der Radius $r$ von der Spannung $U_B$ ab, und wie genau? Nimm eine Messreihe mit mindestens fünf abgelesenen Radien auf. Prüfe dann im Reiter „Diagramm“, ob $r^{2}$ gegen $U_B$ eine Ursprungsgerade ergibt.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Miss fünfmal oder öfter nach deinem Plan. „Messwert übernehmen“, $d$ an der Skala ablesen, $r = \\frac{d}{2}$ in cm eintragen. Sieh ins Diagramm.", regler: ["U", "I"], bild: "fs-lupe" }],
+  },
   messauftrag: true,
   messplan: [
     {
@@ -487,6 +527,10 @@ const L_MASSE: KursLevel = {
   lernziel: "Du verbindest die spezifische Ladung mit der Elementarladung und berechnest die Masse des Elektrons (eA).",
   anknuepfung: "Du hast $\\frac{e}{m}$ gemessen, aber noch nicht die Masse allein. Was fehlt?",
   aufgabe: "Wie groß ist die Masse $m$ des Elektrons? Die Elementarladung $e = 1{,}602 \\cdot 10^{-19}\\,\\mathsf{C}$ kennt man aus einem anderen Versuch. Prüfe dabei deinen Wert für $\\frac{e}{m}$: Miss mindestens fünf Radien bei einem anderen Spulenstrom als vorher und gib dann $m$ an.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Nimm einen anderen Spulenstrom als vorher. Miss mindestens fünf Radien. „Messwert übernehmen“, $d$ ablesen, $r = \\frac{d}{2}$ in cm eintragen.", regler: ["heizung", "U", "I"], bild: "fs-lupe" }],
+    auswerten: "Gib die Masse $m$ in $\\mathsf{kg}$ an. Du brauchst deinen Wert für $\\frac{e}{m}$ und $e = 1{,}602 \\cdot 10^{-19}\\,\\mathsf{C}$.",
+  },
   fragen: { nachher: "Welches $\\frac{e}{m}$ folgt aus dieser zweiten Messreihe? Vergleiche es mit deinem notierten Wert. Um wie viel Prozent weichen beide ab, und passt das zu deiner Ablesegenauigkeit?" },
   setup: { start: { heizung: true, U: 100, I: 1.1, umgepolt: false, winkel: 90, ablesen: 2 }, gesperrt: ["umgepolt", "winkel", "erdfeld", "ablesefehler", "ablesen"], schema: false, werkzeuge: ["tabelle", "spulendaten", "auswertung"], auswertungen: ["masse"], ergebnisVerbergen: true },
   anzeigen: ["fs-lupe"],
@@ -513,6 +557,13 @@ const L_SCHRAUBE: KursLevel = {
   lernziel: "Du zerlegst die Geschwindigkeit in einen Anteil senkrecht und einen parallel zum Feld und erklärst damit die Bahn bei schrägem Start (eA).",
   anknuepfung: "Bisher flogen die Elektronen senkrecht zum Feld, und bei $0^{\\circ}$ liefen sie geradeaus. Was geschieht dazwischen?",
   aufgabe: "Du drehst den Kolben, sodass die Elektronen schräg zum Magnetfeld starten. Entscheide zuerst, welche Bahn du erwartest. Stelle dann $\\alpha$ auf etwa $60^{\\circ}$, sieh im Seitenblick nach und begründe.",
+  ablauf: {
+    vermuten: "Gleich drehst du den Kolben, sodass die Elektronen schräg zum Magnetfeld starten.",
+    tun: [
+      { titel: "Drehen", text: "Drehe den Kolben auf etwa $\\alpha = 60^{\\circ}$.", regler: ["winkel"] },
+      { titel: "Seitenblick", text: "Sieh dir die Bahn von der Seite an.", regler: ["winkel"], ansicht: "seite" },
+    ],
+  },
   setup: { start: { heizung: true, U: 100, I: 2.5, umgepolt: false, winkel: 90 }, gesperrt: ["U", "I", "umgepolt", "heizung", ...FEHLERQUELLEN], schema: false, werkzeuge: [] },
   anzeigen: [],
   ziel: {
@@ -549,7 +600,7 @@ const L_SCHRAUBE: KursLevel = {
   },
   tipps: [
     "Zerlege die Anfangsgeschwindigkeit in zwei Teile: einen längs der Feldlinien und einen senkrecht dazu.",
-    "Wähle die Ansicht „Seitenblick“: Dann liegen die Feldlinien waagerecht und du siehst, wie die Bahn vorankommt. Auf den Teil längs der Feldlinien wirkt keine Lorentzkraft. Auf den Teil senkrecht dazu wirkt sie wie beim Kreis.",
+    "Wähle unter „Mehr“ die Ansicht „Seitenblick“: Dann liegen die Feldlinien waagerecht und du siehst, wie die Bahn vorankommt. Auf den Teil längs der Feldlinien wirkt keine Lorentzkraft. Auf den Teil senkrecht dazu wirkt sie wie beim Kreis.",
     "Beide Bewegungen laufen gleichzeitig ab. Was entsteht, wenn sich etwas auf einem Kreis dreht und zugleich gleichmäßig vorankommt?",
   ],
   fragen: { nachher: "Wie verändert sich die Bahn, wenn du $\\alpha$ weiter verkleinerst und gegen $0^{\\circ}$ gehst?" },
@@ -570,6 +621,9 @@ const L_ABLESEN: KursLevel = {
   lernziel: "Du liest den Durchmesser des Kreises an einer Skala mit Millimeterteilung ab und rechnest daraus den Radius (gA).",
   anknuepfung: "Um die Regeln für den Radius zu prüfen, musst du ihn genau messen. Die Marken im Kolben reichen dafür nicht: Du brauchst eine Skala.",
   aufgabe: "Hinter dem Strahl steht eine Skala in cm, ein kleiner Strich ist 1 mm. Übernimm drei verschiedene Spannungen in die Tabelle, lies jeweils den Durchmesser $d$ ab und trage den Radius $r = \\frac{d}{2}$ in cm ein.",
+  ablauf: {
+    tun: [{ titel: "Ablesen", text: "Tippe auf „Messwert übernehmen“, lies $d$ an der Skala ab und trage $r = \\frac{d}{2}$ in cm ein. Mache das bei drei verschiedenen Spannungen.", regler: ["U"], bild: "fs-lupe" }],
+  },
   setup: { start: { heizung: true, U: 100, I: 1.5, umgepolt: false, winkel: 90, ablesen: 1 }, gesperrt: ["I", "umgepolt", "winkel", "heizung", ...FEHLERQUELLEN, "ablesen"], schema: false, werkzeuge: ["tabelle"] },
   anzeigen: ["fs-lupe"],
   ziel: { typ: "messreihe", spalte: "r", von: 0.02, bis: 0.07, n: 3, beschreibung: "Drei abgelesene Radien bei verschiedenen Spannungen" },

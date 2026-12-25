@@ -25,6 +25,9 @@ const L_EFELD: KursLevel = {
   lernziel: "Du erkennst, dass das Feld eines Kondensators einen Elektronenstrahl auf eine gekrümmte Bahn zur positiven Platte lenkt (gA).",
   anknuepfung: "Atome sind viel zu klein für eine Waage. Aber geladene Teilchen lassen sich mit Feldern lenken. Probiere das zuerst mit Elektronen.",
   aufgabe: "Die Elektronenkanone schießt Elektronen waagerecht zwischen zwei Platten. Unten liegt die positive Platte. Stelle die Spannung $U_K$ so ein, dass der Fleck am Schirmende $2\\,\\mathsf{cm}$ unter der Null liegt (auf der Skala $-20\\,\\mathsf{mm}$).",
+  ablauf: {
+    tun: [{ titel: "Ablenken", text: "Stelle $U_K$ so ein, dass der Fleck am Schirmende $2\\,\\mathsf{cm}$ unter der Null liegt, auf der Skala bei $-20\\,\\mathsf{mm}$.", regler: ["UK"], bild: "wf-schirm" }],
+  },
   setup: { start: { versuch: 0, UB: 2000, UK: 0, I: 0 }, gesperrt: [...ROEHRE_FEST, "UB", "I"], werkzeuge: [] },
   anzeigen: ["wf-schirm"],
   ziel: { typ: "zustand", bedingungen: [{ groesse: "yMm", wert: -20, tol: 2, beschreibung: "Der Fleck soll 2 cm unter der Null liegen, also bei −20 mm (auf 2 mm genau)" }] },
@@ -54,6 +57,10 @@ const L_BFELD: KursLevel = {
   lernziel: "Du sagst die Richtung der Ablenkung im Magnetfeld vorher und begründest sie mit der Lorentzkraft (gA).",
   anknuepfung: "Der Kondensator zieht die Elektronen nach unten. Vor und hinter der Röhre stehen aber noch zwei Spulen.",
   aufgabe: "Die Platten sind spannungsfrei. Die Spulen erzeugen ein Magnetfeld, das aus dem Bild auf dich zu zeigt. Wohin wandert der Fleck? Lege dich fest, stelle dann den Spulenstrom auf $0{,}07\\,\\mathsf{A}$ und begründe.",
+  ablauf: {
+    vermuten: "Die Platten sind spannungsfrei. Die Spulen erzeugen ein Magnetfeld, das aus dem Bild auf dich zu zeigt.",
+    tun: [{ titel: "Spulen an", text: "Stelle den Spulenstrom auf $0{,}07\\,\\mathsf{A}$ und beobachte den Fleck.", regler: ["I"], bild: "wf-schirm" }],
+  },
   setup: { start: { versuch: 0, UB: 2000, UK: 0, I: 0 }, gesperrt: [...ROEHRE_FEST, "UB", "UK"], schema: true, werkzeuge: [] },
   anzeigen: ["wf-schirm"],
   ziel: {
@@ -118,6 +125,9 @@ const L_GERADE: KursLevel = {
   lernziel: "Du gleichst die elektrische Kraft und die Lorentzkraft so ab, dass ein Elektronenstrahl unabgelenkt bleibt (gA).",
   anknuepfung: "Die eine Kraft zieht nach oben, die andere nach unten. Kann man sie gegeneinander ausspielen?",
   aufgabe: "Der Spulenstrom ist fest, der Strahl biegt nach oben und trifft die Platte. Stelle die Spannung $U_K$ so ein, dass der Strahl geradeaus läuft und der Fleck auf der Null liegt.",
+  ablauf: {
+    tun: [{ titel: "Abgleichen", text: "Stelle $U_K$ so ein, dass der Strahl geradeaus läuft und der Fleck auf der Null liegt. Der Spulenstrom ist fest.", regler: ["UK"], bild: "wf-schirm" }],
+  },
   setup: { start: { versuch: 0, UB: 2000, UK: 0, I: 0.4 }, gesperrt: [...ROEHRE_FEST, "UB", "I"], schema: false, werkzeuge: ["spulendaten"] },
   anzeigen: ["wf-schirm"],
   ziel: { typ: "zustand", bedingungen: [{ groesse: "yMm", wert: 0, tol: 1, beschreibung: "Der Fleck soll auf der Null liegen (auf 1 mm genau)" }] },
@@ -166,6 +176,10 @@ const L_SCHNELLER: KursLevel = {
   lernziel: "Du sagst vorher, wohin zu schnelle Elektronen im Filter abgelenkt werden (gA).",
   anknuepfung: "Der Strahl läuft jetzt gerade. Dabei hatten die Elektronen immer dasselbe Tempo.",
   aufgabe: "Die Felder bleiben, wie sie sind. Du erhöhst die Beschleunigungsspannung $U_B$ auf $2800\\,\\mathsf{V}$, die Elektronen werden also schneller. Wohin wandert der Fleck? Lege dich fest, probiere es aus und begründe.",
+  ablauf: {
+    vermuten: "Der Strahl läuft gerade. Die Felder bleiben, wie sie sind. Du erhöhst die Beschleunigungsspannung auf $2800\\,\\mathsf{V}$, die Elektronen werden schneller.",
+    tun: [{ titel: "Schneller", text: "Stelle die Beschleunigungsspannung $U_B$ auf $2800\\,\\mathsf{V}$ und beobachte den Fleck.", regler: ["UB"], bild: "wf-schirm" }],
+  },
   setup: { start: { versuch: 0, UB: 2000, UK: 2240, I: 0.4 }, gesperrt: [...ROEHRE_FEST, "UK", "I"], werkzeuge: [] },
   anzeigen: ["wf-schirm"],
   ziel: {
@@ -204,6 +218,9 @@ const L_FILTER: KursLevel = {
   lernziel: "Du stellst einen Geschwindigkeitsfilter auf eine vorgegebene Geschwindigkeit ein (gA).",
   anknuepfung: "Nur ein Tempo fliegt gerade, alle anderen biegen ab. Mit einer Blende kann man die abgelenkten abfangen.",
   aufgabe: "Die Quelle schießt nun drei Elektronensorten ab: $2{,}0$, $2{,}5$ und $3{,}0 \\cdot 10^{7}\\,\\mathsf{\\frac{m}{s}}$. Hinter den Feldern sitzt eine Blende. Nur die schnellsten sollen durchkommen. Rechne zuerst $U_K$ aus (Werte in den Gerätedaten), dann stelle ein.",
+  ablauf: {
+    tun: [{ titel: "Einstellen", text: "Stelle dein berechnetes $U_K$ ein. Nur die schnellsten Elektronen ($3{,}0 \\cdot 10^{7}\\,\\mathsf{\\frac{m}{s}}$) sollen durch die Blende kommen.", regler: ["UK"], bild: "wf-schirm" }],
+  },
   setup: { start: { versuch: 0, quelle: 1, blende: true, UK: 1000, I: 0.4 }, gesperrt: ["versuch", "geheim", "quelle", "blende", "I"], werkzeuge: ["spulendaten"] },
   messplan: [{
     frage: "Rechne mit $I = 0{,}40\\,\\mathsf{A}$: Welche Spannung $U_K$ lässt die schnellsten Elektronen geradeaus fliegen?",
@@ -236,6 +253,10 @@ const L_MESSEN: KursLevel = {
   lernziel: "Du bestimmst die Geschwindigkeit von Elektronen mit gekreuzten Feldern aus einer eigenen Messreihe (gA).",
   anknuepfung: "Der Filter lässt genau eine Geschwindigkeit geradeaus. Damit kann man die Geschwindigkeit auch messen.",
   aufgabe: "Die Spannungsquelle der Elektronenkanone ist nicht beschriftet. Wie schnell sind die Elektronen? Miss mindestens fünfmal und werte aus. Gib die Geschwindigkeit $v$ in $\\mathsf{\\frac{m}{s}}$ an.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Stelle Spannung und Strom so ein, wie du es geplant hast. Drücke „Messwert übernehmen“. Sammle mindestens fünf Messwerte.", regler: ["UK", "I"], bild: "wf-schirm" }],
+    auswerten: "Bestimme aus der Geraden die Geschwindigkeit $v$ und gib sie in $\\mathsf{\\frac{m}{s}}$ ein. Den Plattenabstand findest du in den Gerätedaten.",
+  },
   messauftrag: true,
   messplan: [
     {
@@ -277,6 +298,10 @@ const L_NEON: KursLevel = {
   lernziel: "Du erkennst am Massenspektrometer, dass schwerere Ionen weiter vom Spalt entfernt auftreffen (gA).",
   anknuepfung: "Du kannst Teilchen nach ihrem Tempo auswählen. Ein Gerät, das so beginnt, sortiert Atome.",
   aufgabe: "Die Ionenquelle nimmt Neonatomen ein Elektron weg. So entstehen positiv geladene Ionen. Sie fliegen durch den Filter und im Bogen zum Detektor. Viele Treffer geben eine Spitze (Peak). Die meisten haben die Masse $20\\,\\mathsf{u}$ (u: Masseneinheit für Atome), etwa jedes elfte $22\\,\\mathsf{u}$. Lege dich fest, stelle dann $U_K$ auf $900\\,\\mathsf{V}$.",
+  ablauf: {
+    vermuten: "Neon-Ionen fliegen durch den Filter und im Bogen zum Detektor. Die meisten haben $20\\,\\mathsf{u}$, etwa jedes elfte $22\\,\\mathsf{u}$. Viele Treffer geben eine Spitze.",
+    tun: [{ titel: "Filter", text: "Stelle die Spannung am Filter $U_K$ auf $900\\,\\mathsf{V}$. Schau dir die Spitzen am Detektor an.", regler: ["U2"], bild: "wf-detektor" }],
+  },
   setup: { start: { versuch: 1, probe: 0, U2: 100, Bm: 500 }, gesperrt: [...SPEKTRO_FEST, "Bm"], werkzeuge: [] },
   anzeigen: ["wf-detektor"],
   ziel: {
@@ -355,6 +380,10 @@ const L_DOPPELT: KursLevel = {
   lernziel: "Du sagst vorher, wie sich der Auftreffort ändert, wenn das Magnetfeld in Filter und Kammer verdoppelt wird (eA).",
   anknuepfung: "Im Gerät wirkt dasselbe Magnetfeld im Filter und in der Kammer. Das hat eine Folge.",
   aufgabe: "Neon-Ionen treffen bei $B = 250\\,\\mathsf{mT}$ als Peaks auf den Detektor, der höchste bei etwa $13\\,\\mathsf{cm}$. Du verdoppelst $B$, die Spannung am Filter bleibt gleich. Wohin wandert dieser Peak?",
+  ablauf: {
+    vermuten: "Neon-Ionen: Bei $B = 250\\,\\mathsf{mT}$ liegt der höchste Peak bei etwa $13\\,\\mathsf{cm}$. Du verdoppelst $B$, die Spannung am Filter bleibt gleich.",
+    tun: [{ titel: "Feld doppelt", text: "Stelle das Magnetfeld $B$ auf $500\\,\\mathsf{mT}$ und beobachte den höchsten Peak.", regler: ["Bm"], bild: "wf-detektor" }],
+  },
   setup: { start: { versuch: 1, probe: 0, U2: 200, Bm: 250 }, gesperrt: [...SPEKTRO_FEST, "U2"], werkzeuge: [] },
   anzeigen: ["wf-detektor"],
   ziel: {
@@ -413,6 +442,9 @@ const L_TRENNEN: KursLevel = {
   lernziel: "Du stellst ein Massenspektrometer so ein, dass Isotope deutlich getrennt auftreffen (eA).",
   anknuepfung: "Neon besteht aus Isotopen: Atomen desselben Elements mit verschiedener Masse. Ihre Peaks liegen hier noch dicht beieinander.",
   aufgabe: "Die Peaks von Neon mit $20\\,\\mathsf{u}$ und $22\\,\\mathsf{u}$ sollen mindestens $3\\,\\mathsf{cm}$ Abstand haben. Beide müssen auf dem Detektor bleiben, er endet bei $40\\,\\mathsf{cm}$.",
+  ablauf: {
+    tun: [{ titel: "Trennen", text: "Bringe die Peaks von $20\\,\\mathsf{u}$ und $22\\,\\mathsf{u}$ mindestens $3\\,\\mathsf{cm}$ auseinander. Beide müssen auf dem Detektor bleiben (bis $40\\,\\mathsf{cm}$).", regler: ["U2", "Bm"], bild: "wf-detektor" }],
+  },
   setup: { start: { versuch: 1, probe: 0, U2: 400, Bm: 300 }, gesperrt: SPEKTRO_FEST, werkzeuge: [] },
   anzeigen: ["wf-detektor"],
   ziel: { typ: "zustand", bedingungen: [{ groesse: "abstand", mindest: 3, beschreibung: "Die äußeren Neon-Peaks sollen mindestens 3 cm auseinander liegen, beide auf dem Detektor" }] },
@@ -439,6 +471,10 @@ const L_PROBE: KursLevel = {
   lernziel: "Du bestimmst die Masse der häufigsten Ionen einer unbekannten Probe aus einer eigenen Messreihe (eA).",
   anknuepfung: "Du kannst Isotope trennen. Jetzt bringt jemand eine Probe ohne Etikett.",
   aufgabe: "Welche Masse haben die häufigsten Ionen der unbekannten Probe? Lies die Lage des höchsten Peaks bei mindestens fünf Einstellungen ab und werte aus. Gib die Masse in $\\mathsf{u}$ an.",
+  ablauf: {
+    tun: [{ titel: "Messen", text: "Übernimm mindestens fünf Messwerte bei verschiedenen Einstellungen. Lies jeweils in der Lupe ab, wo der höchste Peak liegt, und trage $x$ ein.", regler: ["U2", "Bm"], bild: "wf-detektor" }],
+    auswerten: "Bestimme aus der Steigung der Geraden die Masse der häufigsten Ionen und gib sie in $\\mathsf{u}$ ein. Die Konstanten stehen in den Gerätedaten.",
+  },
   messauftrag: true,
   messplan: [
     {

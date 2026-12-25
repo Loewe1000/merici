@@ -2,19 +2,20 @@
 // Realansicht: dunkler Raum, leuchtende Spur; Schema: heller Grund, Feldlinien der Spulen, Pfeile v, F_L und B, Radius.
 // Koordinaten wie im Physik-Kern (m): Spulenachse und Magnetfeld in +z, Kolbenmitte im Ursprung, Kanone unten.
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Group, Mesh,
+  AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh,
   MeshBasicMaterial, PlaneGeometry, PointLight, Points, PointsMaterial, SphereGeometry, Sprite, SpriteMaterial, Vector3, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace,
 } from "three";
 import type { SimZustand } from "../kern/typen";
 import { baueBuehne, type Pose } from "../ui/buehne";
 import { alsSchild, beschriftung, SCHILD_FAKTOR } from "../ui/beschriftung";
-import { bausatzVon, drehkoerper, fasenQuader, grundplatte, kabel, kontaktschatten, spule, stecker, verschmelzeFarbig, type SpulenTeile } from "../ui/bausatz";
+import { bausatzVon, drehkoerper, spule, verschmelzeFarbig, type SpulenTeile } from "../ui/bausatz";
 import { glasMaterial, glasStil, glasteil, halsProfil, kolbenProfil, quetschfuss } from "../ui/glas";
 import { kanone as baueKanone } from "../ui/kanone";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { hemisphaerenlicht, materialSatz, umgebung } from "../ui/material";
+import { labor } from "../ui/labor";
+import { materialSatz } from "../ui/material";
 import { Roehre } from "../ui/roehre";
 import type { Modus, SzeneHandle, SzenenBauer } from "../ui/szenentyp";
+import { geraete, Y_TISCH } from "./teile";
 import { K, bahn, feldlinie, normalisiere, type BahnErgebnis, type FadenZustand } from "./physik";
 
 /** Aufbau-Ansicht: Standard und für die Schraubenbahn (von der Seite, damit der Weg entlang der Feldlinien zu sehen ist) */
@@ -195,14 +196,10 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const B = baueBuehne(host, { label: opts.label, poses: posen, start: opts.ansicht, onBewegt: (v) => { vomNutzerBewegt = v; opts.onBewegt(v); }, onVerloren: opts.onVerloren });
   const { scene } = B;
 
-  // ---- Licht: Hemisphärenlicht und Sonne, dazu die gemalte Umgebung (Metall bekommt Glanzlichter). Keine Echtzeitschatten.
+  // ---- Labor: gedimmter Raum, Holztisch, Licht mit weichem Schatten
   const bs = bausatzVon(B);
   const ms = materialSatz(bs);
-  const umg = umgebung(B);
-  scene.add(hemisphaerenlicht({ staerke: 0.5 }));
-  const sonne = new DirectionalLight(0xffffff, 1.1);
-  sonne.position.set(0.6, 1, 1.2);
-  scene.add(sonne);
+  const lab = labor(B, { licht: "gedimmt", helligkeit: 1.3, tisch: { art: "holz", breite: 1.1, tiefe: 0.76, y: Y_TISCH, z: -0.12 }, radius: 0.34, mitte: [0, -0.08, -0.05], sonne: [-0.35, 1.25, 0.6] });
   const heizlicht = new PointLight(0xff8a3c, 0, 0.25, 1.5);
   heizlicht.position.set(K.austritt[0] - 0.02, K.austritt[1], K.austritt[2]);
   scene.add(heizlicht);
@@ -249,7 +246,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
   const koerperMat = bs.material("spule-koerper", () => { const m = ms.kunststoffSchwarz.clone(); m.color.setHex(0x2d3036); return m; });
   const spulen: SpulenTeile[] = [];
   for (const s of [-1, 1]) {
-    const sp = spule(bs, { radius: K.spule.R, breite: 0.034, tiefe: 0.024, anschlussWinkel: -45 });
+    const sp = spule(bs, { radius: K.spule.R, breite: 0.034, tiefe: 0.024, anschlussWinkel: -45, band: 0x30353d });
     sp.koerper.material = koerperMat;
     sp.wicklung.material = kupfer;
     sp.gruppe.position.z = (s * K.spule.R) / 2;
@@ -263,52 +260,11 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     sp.detail.add(bund);
     spulen.push(sp);
   }
-  // Grundplatte mit Fase und Gummifüßen, Kontaktschatten statt Echtzeitschatten; zwei Schienen tragen die Spulen
-  const PLATTE = { b: 0.42, t: 0.26, oben: -0.194 };
-  const gp = grundplatte(bs, PLATTE.b, PLATTE.t);
-  gp.gruppe.position.y = PLATTE.oben - gp.oberseite;
-  traeger.add(gp.gruppe);
-  const schatten = kontaktschatten(bs, PLATTE.b, PLATTE.t, 0.75);
-  schatten.position.y = gp.gruppe.position.y + 0.0004;
-  traeger.add(schatten);
-  const schieneGeo = bs.geometrie("fadenstrahl-schienen", () => mergeGeometries([-0.1, 0.1].map((x) => fasenQuader(0.014, 0.057, 0.21, 0.0015).translate(x, PLATTE.oben + 0.057 / 2, 0).toNonIndexed()))!);
-  traeger.add(new Mesh(schieneGeo, ms.blech(0x2f333a)));
-  // Leitungen: Reihenschaltung der beiden Spulen, die zwei freien Anschlüsse laufen seitlich nach hinten aus dem Bild (nie durch Strahl, Skala oder Schilder)
-  if (!bs.leicht) {
-    const kabelAlle = new Group();
-    const buchsePos = (i: number, j: number) => spulen[i]!.buchsenPunkte[j]!.clone().add(spulen[i]!.gruppe.position);
-    const winkel = (-45 * Math.PI) / 180;
-    const nach = new Vector3(Math.cos(winkel), Math.sin(winkel), 0);
-    const aussen = (p: Vector3, l: number) => p.clone().addScaledVector(nach, l);
-    // Reihenschaltung: Plus (rot) an der vorderen Spule oben, Brücke (blau) von vorn unten nach hinten oben, Minus (schwarz) hinten unten.
-    // Die zwei freien Leitungen laufen hinter dem Aufbau nach hinten aus dem Bild.
-    const bruecke = (a: Vector3, b: Vector3) => {
-      const k = kabel(bs, aussen(a, 0.019), aussen(b, 0.019), "blau", { via: [aussen(a, 0.045), new Vector3(0.205, -0.17, 0.035), new Vector3(0.205, -0.17, -0.035), aussen(b, 0.045)], durchhang: 0.004, stecker: false, radius: 0.0014 });
-      for (const p of [a, b]) {
-        const st = stecker(bs, "blau");
-        st.position.copy(aussen(p, 0.019));
-        st.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), nach.clone().negate());
-        k.add(st);
-      }
-      kabelAlle.add(k);
-    };
-    const lead = (von: Vector3, via: Vector3[], bis: Vector3, farbe: "rot" | "schwarz") => {
-      const k = kabel(bs, aussen(von, 0.019), bis, farbe, { via: [aussen(von, 0.05), ...via], durchhang: 0.003, stecker: false, radius: 0.0014 });
-      const st = stecker(bs, farbe);
-      st.position.copy(aussen(von, 0.019));
-      st.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), nach.clone().negate());
-      k.add(st);
-      kabelAlle.add(k);
-    };
-    bruecke(buchsePos(1, 1), buchsePos(0, 0));
-    lead(buchsePos(1, 0), [new Vector3(0.225, -0.2, 0.06)], new Vector3(0.3, -0.21, -0.6), "rot");
-    lead(buchsePos(0, 1), [new Vector3(0.225, -0.2, -0.1)], new Vector3(0.27, -0.21, -0.6), "schwarz");
-    // alle Leitungen mit Steckern zu einem einzigen Mesh (ein Draw Call)
-    traeger.add(kabelAlle);
-    const kabelBund = verschmelzeFarbig(bs, kabelAlle, "fadenstrahl-leitungen");
-    traeger.remove(kabelAlle);
-    traeger.add(kabelBund);
-  }
+  // Pultsockel, Spulenhalter, Netzgeräte und Leitungen (teile.ts). Reihenschaltung der Spulen, die freien Anschlüsse gehen zum Netzgerät
+  const buchsePos = (i: number, j: number) => spulen[i]!.buchsenPunkte[j]!.clone().add(spulen[i]!.gruppe.position);
+  const winkel = (-45 * Math.PI) / 180;
+  const ger = geraete(bs, K.spule.R / 2, [buchsePos(0, 0), buchsePos(0, 1), buchsePos(1, 0), buchsePos(1, 1)], new Vector3(Math.cos(winkel), Math.sin(winkel), 0));
+  traeger.add(ger.gruppe);
 
   // ---- Skala hinter dem Strahl (Lineal mit Millimeterteilung, Null an der Kanone) und Leuchtmarken (Durchmesser 4, 6, 8, 10 cm) rechts neben der Mittellinie
   const skalaHell = skalaTextur(true), skalaDunkel = skalaTextur(false);
@@ -519,7 +475,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     kupfer.opacity = modus === "real" ? 1 : schraubeZeigen() ? 0.08 : 0.2;
     if (kupfer.transparent !== (modus !== "real")) { kupfer.transparent = modus !== "real"; kupfer.needsUpdate = true; } // OPAQUE-Define: Programm neu bauen
     for (const sp of spulen) sp.koerper.visible = modus === "real"; // Schema: nur der Wickelblock, vereinfacht
-    umg.setSchema(modus === "schema");
+    lab.setSchema(modus === "schema");
     traeger.visible = modus === "real";
     schema.visible = modus === "schema";
     punkte.visible = modus === "real";
@@ -640,6 +596,7 @@ export const baueSzene: SzenenBauer = (host, opts): SzeneHandle => {
     kanone.rotation.y = ((z.winkel - 90) * Math.PI) / 180;
     kn.heizen(z.heizung);
     heizlicht.intensity = z.heizung ? 0.3 : 0;
+    ger.zeige(z.U, z.I, z.heizung);
     // Marken gehören zum Kreis (α = 90°): bei der Schraube würden sie nur stören
     const zeigeMarken = z.winkel >= 80;
     for (const m of markenGruppe) m.visible = zeigeMarken;
