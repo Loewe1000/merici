@@ -160,8 +160,9 @@ export const MODELLE={
   // Die Riemenscheibe zeigt zum Betrachter. Ein Winkelgetriebe lenkt auf die Rotorachse um; sie liegt immer in Windrichtung.
   const b=new Bau();wandhalter(b,0,-12,34,34,-26);b.scheibe(0,-12,13,-27,16,F.teal,'guss',40).reif(0,-12,3.4,10,15,20,F.stahl,'metall');for(let i=0;i<4;i++)b.schraube(Math.cos(i*H+.78)*10.4,-12+Math.sin(i*H+.78)*10.4,15.8,1.3);
   const u=new Bau();fuss(u,0,53,46);u.saeule(0,-4,54,4.5,F.stahl,'metall',-8);const staender=u.netz(stoff);
+  // Der Rotor sitzt so weit vor dem Getriebe, dass die Blätter an Riemenscheibe und Riemen vorbeilaufen.
   // Das Lager dreht sich nur mit der Windrichtung, der Rotor mit seiner Welle läuft darin.
-  const lager=new Bau().scheibe(0,0,9.5,2,13.5,F.teal,'guss',40).reif(0,0,4.3,10.6,12,16,F.stahlDunkel,'metall');
+  const lager=new Bau().scheibe(0,0,10,2,15,F.teal,'guss',40).scheibe(0,0,6.6,14,27,F.teal,'guss',36,8.6).reif(0,0,4.3,8.2,25.5,29,F.stahlDunkel,'metall');
   const r=new Bau();for(let i=0;i<4;i++){
    const a=i*H,c=Math.cos(a),q=Math.sin(a);
    for(const [von,bis,farbe,st]of i?[[8,47,F.holzHell,'holz']]:[[8,40,F.holzHell,'holz'],[40,47,F.koralle,'lack']]){const g=rotorblatt(von,bis);g.rotateZ(a);r.teil(g,farbe,{p:[0,0,2],stoff:st});}
@@ -171,9 +172,9 @@ export const MODELLE={
   r.scheibe(0,0,8.4,-5,9,F.messing,'metall').kugel(0,0,9,8.2,F.messing,'metall',[1,1,.62]).scheibe(0,0,4,12.6,16.8,F.stahl,'metall',6).scheibe(0,0,2,16,18.6,F.stahlDunkel,'metall',16);
   r.scheibe(0,0,4,-24,-4,F.stahl,'glanz',16).reif(0,0,3.8,7.2,-10.4,-6,F.stahl,'metall').stab([0,6,-8.2],[0,9.4,-8.2],1.7,F.koralle,'lack',6);
   for(let i=0;i<4;i++)r.schraube(Math.cos((i+.5)*H)*6.1,Math.sin((i+.5)*H)*6.1,11.6,1.1);
-  const rad=r.netz(stoff),s=scheibenrad(12,stoff),kopf=gruppe(rad,lager.netz(stoff));rad.position.z=27;kopf.position.set(0,-12,0);s.position.set(0,-12,RIEMEN_Z);
-  const pf=new Bau().stab([47,0,0],[60,0,0],1.7,'#236759','matt').teil(new THREE.ConeGeometry(5,9,14),'#236759',{p:[63,0,0],r:[0,0,-H],stoff:'matt'}).netz(stoff),pfeil=gruppe(pf);pfeil.position.set(0,-12,0);
-  const drehe=schwenk(kopf,.9);
+  const rad=r.netz(stoff),s=scheibenrad(12,stoff),kopf=gruppe(rad,lager.netz(stoff));rad.position.z=41;kopf.position.set(0,-12,0);s.position.set(0,-12,RIEMEN_Z);
+  const pf=new Bau().stab([64,0,0],[77,0,0],1.7,'#236759','matt').teil(new THREE.ConeGeometry(5,9,14),'#236759',{p:[80,0,0],r:[0,0,-H],stoff:'matt'}).netz(stoff),pfeil=gruppe(pf);pfeil.position.set(0,-12,0);
+  const drehe=schwenk(kopf,.93);
   // Über einer Kerze weicht der Ständer: Das Rad hängt dann nur am Wandhalter und die warme Luft strömt frei hindurch.
   return {fest:b,knoten:[kopf,staender,s,pfeil],richte(x,y){drehe(x,y);staender.visible=y<.7;},lebe(g){rad.rotation.z=s.rotation.z=g.winkel||0;pfeil.visible=g.windBetrieb==='wind';pfeil.rotation.z=g.drehung||0;pfeil.scale.x=g.spiegel?-1:1;}};
  },
