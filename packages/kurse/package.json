@@ -19,7 +19,7 @@
     "@schule/kern": "*",
     "@types/three": "^0.180.0",
     "acorn": "^8.19.0",
-    "blockly": "^12.5.1",
+    "blockly": "^13.5.1",
     "hono": "^4.13.8",
     "lucide-react": "^0.468.0",
     "react": "^19.3.0",
