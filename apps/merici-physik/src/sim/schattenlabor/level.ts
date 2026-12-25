@@ -294,7 +294,7 @@ export type Ding = "koerper" | "haus" | "kugel" | "dose" | "maus" | "ballon" | "
 /** nur was fest gebaut ist, lässt sich kippen; Gerümpel und Ballon stehen auf ihrem Fuß */
 export const KIPPBAR: readonly Ding[] = ["koerper", "haus", "maus"];
 export function laborGriffe(n: number, ding: Ding): Griff[] {
-  const f = (id: string, name: string, x: number, z: number, z0: number, z1: number): Griff => ({ id, art: "flaeche", achsen: [{ key: `${id}X`, name: `${name}: links und rechts`, min: -3.8, max: 3.8, schritt: 0.1, start: x }, { key: `${id}Z`, name: `${name}: vor und zurück`, min: z0, max: z1, schritt: 0.1, start: z }] });
+  const f = (id: string, name: string, x: number, z: number, weit: number, z0: number, z1: number): Griff => ({ id, art: "flaeche", achsen: [{ key: `${id}X`, name: `${name}: links und rechts`, min: -weit, max: weit, schritt: 0.1, start: x }, { key: `${id}Z`, name: `${name}: vor und zurück`, min: z0, max: z1, schritt: 0.1, start: z }] });
   const winkel = (id: string, name: string, art: Griff["art"], grenzwert: number): Griff => ({ id, art, achsen: [{ key: id, name, min: -grenzwert, max: grenzwert, schritt: 5, start: 0 }] });
-  return [f("ding", "Gegenstand", 0, 4, 1, 6), winkel("dreh", "Gegenstand drehen", "ring", 180), ...(KIPPBAR.includes(ding) ? [winkel("kipp", "Gegenstand kippen", "kippen", 90)] : []), ...[-2, 2, 0].slice(0, n).map((x, i) => f(`l${i}`, `Lampe ${i + 1}`, n === 1 ? -1.2 : x, 8.6, 7.6, 10))];
+  return [f("ding", "Gegenstand", 0, 4, 6, 1, 13), winkel("dreh", "Gegenstand drehen", "ring", 180), ...(KIPPBAR.includes(ding) ? [winkel("kipp", "Gegenstand kippen", "kippen", 90)] : []), ...[-2, 2, 0].slice(0, n).map((x, i) => f(`l${i}`, `Lampe ${i + 1}`, n === 1 ? -1.2 : x, 8.6, 9, 1.5, 17))];
 }

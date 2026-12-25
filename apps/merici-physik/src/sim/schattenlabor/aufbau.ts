@@ -98,14 +98,17 @@ function faerbe(m: Mesh<PlaneGeometry, MeshBasicMaterial>, p: number, auf: numbe
 }
 
 /** Taschenlampe, die mitwandert */
-function lampeStellen(s: Stoffe, welt: Group, l: P3, farbe?: number, bauart = taschenlampe) {
+function lampeStellen(s: Stoffe, welt: Group, l: P3, farbe?: number, bauart = taschenlampe, zielt = false) {
   const g = bauart(s, l.y, farbe);
   g.position.copy(v3(l));
   welt.add(g);
   const birne = g.getObjectByName("birne") as Mesh<SphereGeometry, MeshBasicMaterial> | undefined, hell = birne?.material.color.clone();
-  return (p: P3, an = true) => { g.position.copy(v3(p)); g.getObjectByName("schein")!.visible = an; if (birne) birne.material.color.copy(hell!).multiplyScalar(an ? 1 : 0.12); };
+  return (p: P3, an = true) => { g.position.copy(v3(p)); if (zielt) g.rotation.y = Math.atan2(p.x, p.z); g.getObjectByName("schein")!.visible = an; if (birne) birne.material.color.copy(hell!).multiplyScalar(an ? 1 : 0.12); };
 }
 const lampenPunkt = (l: P3) => v3(l).add(new Vector3(0, 0, 0.8));
+/** Lampen, die überall stehen dürfen, zeigen immer zur Mitte der Leinwand: Griff hinten am Gehäuse und seine Umkehrung */
+const zielPunkt = (l: P3) => { const f = 1 + 0.8 / Math.hypot(l.x, l.z); return new Vector3(l.x * f, l.y, l.z * f); };
+const vomZielPunkt = (x: number, z: number) => { const f = Math.max(0.1, 1 - 0.8 / Math.max(0.01, Math.hypot(x, z))); return { x: x * f, z: z * f }; };
 
 const BAUER: Record<SchattenLevel["id"], (welt: Group, level: SchattenLevel) => Aufbau> = {
   fledermaus: (welt, level) => flederLevel(welt, level, [LAMPE_Z]),
@@ -223,15 +226,15 @@ const BAUER: Record<SchattenLevel["id"], (welt: Group, level: SchattenLevel) => 
   detektiv: (welt, level) => {
     const s = stoffe(), haus = holzhaus(s), [ax, az] = level.griffe[0]!.achsen as [Griff["achsen"][0], Griff["achsen"][0]];
     welt.add(theater().gruppe, haus);
-    const lage = (w: Werte) => lampeHaus(w.lampeX!, w.lampeZ!), lampe = lampeStellen(s, welt, lampeHaus(ax.start, az.start));
+    const lage = (w: Werte) => lampeHaus(w.lampeX!, w.lampeZ!), lampe = lampeStellen(s, welt, lampeHaus(ax.start, az.start), undefined, taschenlampe, true);
     const linie = umriss([haus], [haus], lampeHaus(DETEKTIV.x, DETEKTIV.z));
     welt.add(linie);
     const stelleBlende = blende(haus), lampen = (w: Werte): Lampe[] => [{ pos: lage(w), staerke: (w.lampeZ! / 9) ** 1.75 }];
     return {
       lampen, winkel: 52, nah: 0.8,
       stelle: (w) => { lampe(lage(w)); stelleBlende({ x: 0, y: 0.8, z: (HAUS.z0 + HAUS.z1) / 2 }, lampen(w)); },
-      griff: (_, w) => lampenPunkt(lage(w)),
-      ziehe: (_, x, z) => ({ lampeX: x, lampeZ: z - 0.8 }), bisBildrand: true,
+      griff: (_, w) => zielPunkt(lage(w)),
+      ziehe: (_, x, z) => { const l = vomZielPunkt(x, z); return { lampeX: l.x, lampeZ: l.z }; }, bisBildrand: true,
       rahmen: [...ecken(), new Vector3(-4.1, 0.1, 9.4), new Vector3(4.1, 0.1, 9.4), new Vector3(0, 0.1, 10.9)],
       strahlen: (w) => strahlenZu(lage(w), raender(kanten(HAUS), lage(w)).map((x) => ({ x, y: 1 }))),
       leben: ({ passung, auf, t }) => { faerbe(linie, passung.lampe!, auf * 0.4, t); return false; },
@@ -439,11 +442,13 @@ export const LABOR_BUNT = [0xff1c14, 0x2346ff, 0x1fe038];
 export const baueLabor = (wahl: LaborWahl) => (welt: Group): Aufbau => {
   const s = stoffe(), ding = new Group(), nr = [...Array(wahl.lampen).keys()];
   welt.add(theater().gruppe, ding);
-  const koerper: Object3D = { koerper: () => { const k = dreiformen(0.9); k.position.y = 0.9; return k; }, haus: () => { const h = holzhaus(s); h.position.z = 0; return h; }, maus: () => { const m = maus(); m.scale.setScalar(1.7); return m; },
+  const koerper: Object3D = { koerper: () => { const k = dreiformen(0.8); k.position.y = 1.8; return k; }, haus: () => { const h = holzhaus(s); h.position.z = 0; return h; }, maus: () => { const m = maus(); m.scale.setScalar(1.7); return m; },
     kugel: () => { const g = new Group(), k = kugel(s); k.scale.setScalar(1.5); k.position.y = 1.5; g.add(k, teil(new CylinderGeometry(0.03, 0.03, 1, 12), s.stahl, 0, 0.5, 0), teil(new CylinderGeometry(0.4, 0.44, 0.1, 36), s.messing, 0, 0.05, 0)); return g; },
     ballon: () => { const g = new Group(), b = heissluftballon(s, 0.62); b.position.y = 2.1; g.add(b, teil(new CylinderGeometry(0.02, 0.02, 1, 10), s.stahl, 0, 0.5, 0), teil(new CylinderGeometry(0.4, 0.44, 0.1, 36), s.messing, 0, 0.05, 0)); return g; },
     dose: () => { const g = dose(s); g.position.z = 0; return g; }, katze: () => { const g = geruempel(s).gruppe; g.position.z = 0; return g; }, ente: () => { const g = entenGeruempel(s); g.position.z = 0; return g; } }[wahl.ding]();
-  // um die eigene Mitte kippen und immer auf dem Boden aufsetzen
+  // um die eigene Mitte kippen; der Klotz dreht sich auf einem Ständer, damit sein Schatten ganz auf die Leinwand passt, alles andere setzt auf dem Boden auf
+  const staender = wahl.ding === "koerper";
+  if (staender) ding.add(teil(new CylinderGeometry(0.035, 0.035, 1.8, 12), s.stahl, 0, 0.9, 0), teil(new CylinderGeometry(0.5, 0.55, 0.1, 40), s.messing, 0, 0.05, 0));
   const kippe = new Group(), kasten = new Box3().setFromObject(koerper), mitte = (kasten.min.y + kasten.max.y) / 2, ecke = kanteBox(kasten, mitte), kippbar = KIPPBAR.includes(wahl.ding);
   const lose = new Group(); lose.position.y = -mitte; lose.add(koerper); kippe.position.y = mitte; kippe.add(lose); ding.add(kippe);
   const stelleBlende = blende(koerper);
@@ -459,32 +464,39 @@ export const baueLabor = (wahl: LaborWahl) => (welt: Group): Aufbau => {
   welt.add(griffe);
   const knopf = (w: Werte) => { const a = ((RING_START - (w.dreh ?? 0)) * Math.PI) / 180; return new Vector3(w.dingX! + ringR * Math.cos(a), 0.12, w.dingZ! + ringR * Math.sin(a)); };
   const kippPunkt = (w: Werte) => new Vector3(w.dingX!, kasten.max.y + 0.6 + 0.5 * Math.cos(((w.kipp ?? 0) * Math.PI) / 90), w.dingZ!);
-  const lampen = nr.map((i) => lampeStellen(s, welt, { x: 0, y: LABOR_Y, z: 9 }, wahl.bunt ? LABOR_BUNT[i] : undefined));
+  const lampen = nr.map((i) => lampeStellen(s, welt, { x: 0, y: LABOR_Y, z: 9 }, wahl.bunt ? LABOR_BUNT[i] : undefined, taschenlampe, true));
   const lage = (i: number, w: Werte): P3 => ({ x: w[`l${i}X`]!, y: LABOR_Y, z: w[`l${i}Z`]! });
   const licht = (w: Werte): Lampe[] => nr.map((i) => {
     // dicht am Gegenstand etwas schwächer; der Schatten bleibt gut zu sehen
     const l = lage(i, w), d = Math.hypot(l.x - w.dingX!, l.z - w.dingZ!);
-    return { pos: l, farbe: wahl.bunt ? LABOR_BUNT[i] : undefined, staerke: (wahl.bunt ? [0.8, 1.3, 0.42][i]! : [1, 0.6, 0.42][wahl.lampen - 1]!) * Math.min(1, Math.max(0.6, Math.sqrt(d / 4.5))) };
+    return { pos: l, farbe: wahl.bunt ? LABOR_BUNT[i] : undefined, staerke: (wahl.bunt ? [0.8, 1.3, 0.42][i]! : [1, 0.6, 0.42][wahl.lampen - 1]!) * Math.min(1, Math.max(0.6, Math.sqrt(d / 4.5))) * Math.max(0.08, (Math.hypot(l.x, l.z) / 8.6) ** 1.75) }; /* die Leinwand bleibt aus jeder Entfernung gleich hell */
   });
   return {
     lampen: licht, winkel: 52,
     stelle: (w) => { ding.position.set(w.dingX!, 0, w.dingZ!); ding.rotation.y = ((w.dreh ?? 0) * Math.PI) / 180;
       const k = ((kippbar ? w.kipp ?? 0 : 0) * Math.PI) / 180;
       kippe.rotation.x = k;
-      kippe.position.y = k ? -Math.min(...ecke.map(([y, z]) => y * Math.cos(k) - z * Math.sin(k))) : mitte;
+      kippe.position.y = k && !staender ? -Math.min(...ecke.map(([y, z]) => y * Math.cos(k) - z * Math.sin(k))) : mitte;
       griffe.position.set(w.dingX!, 0, w.dingZ!); drehknopf.position.copy(knopf(w)).sub(griffe.position); kippknopf.position.copy(kippPunkt(w)).sub(griffe.position);
       stelleBlende({ x: w.dingX!, y: mitte, z: w.dingZ! }, licht(w));
       lampen.forEach((f, i) => f(lage(i, w)));
     },
-    griff: (id, w) => (id === "dreh" ? knopf(w) : id === "kipp" ? kippPunkt(w) : id === "ding" ? new Vector3(w.dingX!, 0.8, w.dingZ!) : lampenPunkt(lage(Number(id[1]), w))),
-    ziehe: (id, x, z) => (id === "ding" ? { dingX: x, dingZ: z } : { [`${id}X`]: x, [`${id}Z`]: z - 0.8 }),
+    griff: (id, w) => (id === "dreh" ? knopf(w) : id === "kipp" ? kippPunkt(w) : id === "ding" ? new Vector3(w.dingX!, staender ? 1.5 : 0.8, w.dingZ!) : zielPunkt(lage(Number(id[1]), w))),
+    bisBildrand: true,
+    ziehe: (id, x, z, w) => {
+      // überallhin, nur nicht ineinander
+      const weg = (p: { x: number; z: number }, a: { x: number; z: number }) => { const d = Math.hypot(p.x - a.x, p.z - a.z), f = 1.5 / Math.max(d, 0.01); return d >= 1.5 ? p : { x: a.x + (p.x - a.x) * f, z: a.z + (d < 0.01 ? 1.5 : (p.z - a.z) * f) }; };
+      if (id !== "ding") { const l = weg(vomZielPunkt(x, z), { x: w.dingX!, z: w.dingZ! }); return { [`${id}X`]: l.x, [`${id}Z`]: l.z }; }
+      const o = nr.reduce((p, i) => weg(p, lage(i, w)), { x, z });
+      return { dingX: o.x, dingZ: o.z };
+    },
     rahmen: [...ecken(), new Vector3(-4, 0.3, 9.6), new Vector3(4, 0.3, 9.6)],
     strahlenImmer: true,
     strahlen: (w) => {
       if (!wahl.strahlen) return [];
       ding.updateMatrixWorld();
       const welt3 = punkte.map((p) => p.clone().applyMatrix4(koerper.matrixWorld));
-      return nr.flatMap((i) => { const l = lage(i, w), t = welt3.map((p) => schattenPunkt(p, l)); const links = t.reduce((a, b) => (b.x < a.x ? b : a)), rechts = t.reduce((a, b) => (b.x > a.x ? b : a)); return strahlenZu(l, [links, rechts]); });
+      return nr.flatMap((i) => { const l = lage(i, w), t = welt3.filter((p) => p.z > 0 && p.z < l.z - 0.2).map((p) => schattenPunkt(p, l)); if (t.length < welt3.length) return []; /* Gegenstand nicht ganz zwischen Lampe und Leinwand */ const links = t.reduce((a, b) => (b.x < a.x ? b : a)), rechts = t.reduce((a, b) => (b.x > a.x ? b : a)); return strahlenZu(l, [links, rechts]); });
     },
     leben: () => false,
   };

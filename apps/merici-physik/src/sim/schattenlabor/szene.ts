@@ -101,6 +101,8 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
     camera.updateProjectionMatrix();
     // so nah wie möglich, aber alles Wichtige im Bild; oben bleibt Platz für den Auftrag
     const oben = 1 - (2 * Math.min(breite < 860 ? 200 : 126, hoehe * 0.2)) / hoehe, unten = etappen.length ? -0.95 : (2 * 96) / hoehe - 1; // im Labor Platz für die Leiste
+    // was überallhin geschoben werden kann, bleibt aus jeder Richtung im Bild
+    const rahmen = A.bisBildrand && angefasst ? [...A.rahmen, ...griffe.map((g) => A.griff(g.id, w)).flatMap((q) => [q, new Vector3(q.x, 0, q.z)])] : A.rahmen;
     const richtung = blickrichtung(), blick = A.blick ?? BLICK;
     const versatz = new Vector3(), seitlich = new Vector3(), hoch = new Vector3();
     for (let d = 9; d < 90; d *= kamera ? 1.004 : 1.02) {
@@ -111,8 +113,8 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
         camera.lookAt(p.copy(blick).add(versatz));
         camera.updateMatrixWorld();
         // zu nah: Ein Punkt läge neben oder hinter der Kamera
-        if (A.rahmen.some((r) => p.copy(r).applyMatrix4(camera.matrixWorldInverse).z > -3)) { versatz.set(0, 0, 0); break; }
-        const q = A.rahmen.map((r) => r.clone().project(camera)), xs = q.map((r) => r.x), ys = q.map((r) => r.y);
+        if (rahmen.some((r) => p.copy(r).applyMatrix4(camera.matrixWorldInverse).z > -3)) { versatz.set(0, 0, 0); break; }
+        const q = rahmen.map((r) => r.clone().project(camera)), xs = q.map((r) => r.x), ys = q.map((r) => r.y);
         const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
         gut = x0 > -0.97 && x1 < 0.97 && y0 > unten && y1 < oben;
         const halb = d * Math.tan((camera.fov * Math.PI) / 360);
@@ -121,8 +123,6 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
       }
       if (gut) break;
     }
-    // nach dem Drehen des Geräts nichts außerhalb des Bilds stehen lassen
-    if (A.bisBildrand && angefasst && !fertig) for (const g of griffe) { const q = A.griff(g.id, w); flaeche(g, [q.x, q.z]); wende(); }
     if (!angefasst) meldeGriffe();
   };
   const imBild = (q: Vector3) => { p.copy(q).project(camera); return { x: ((p.x + 1) / 2) * breite, y: ((1 - p.y) / 2) * hoehe }; };
@@ -206,7 +206,7 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
   /** Griff auf dem Boden: Hindernisse beachten und im Feld bleiben */
   const flaeche = (g: Griff, [x, z]: readonly [number, number]) => {
     if (A.bisBildrand) {
-      const y = A.griff(g.id, w).y, o = imBild(new Vector3(x, y, z)), b = aufBoden(grenze(o.x, 44, breite - 44), Math.min(o.y, hoehe - 84), y);
+      const y = A.griff(g.id, w).y, o = imBild(new Vector3(x, y, z)), b = aufBoden(grenze(o.x, 44, breite - 44), Math.min(o.y, hoehe - (etappen.length ? 84 : 130)), y);
       if (b) { x = b.x; z = b.z; }
     }
     const neu = A.ziehe!(g.id, x, z, w);
