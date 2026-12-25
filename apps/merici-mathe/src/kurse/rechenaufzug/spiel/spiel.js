@@ -466,9 +466,9 @@ export function baueSpiel(r, s) {
     void r
       .fuehre([
         {
-          text: `Kür: ${s.klein() ? "Tippe vor der Abfahrt auf das Haus und wähle" : "Tippe vor der Abfahrt am Haus an"}, wo der Aufzug hält. Stimmt alles und fährt ein Gast mit, gibt es einen goldenen Koffer.`,
+          text: `So bekommst du einen goldenen Koffer: ${s.klein() ? "Tippe vor der Abfahrt auf das Haus und wähle" : "Tippe vor der Abfahrt am Haus an"}, wo der Aufzug halten wird. Stimmen alle Halte und fährt ein Gast mit, gehört der Koffer dir.`,
           ziel: () => s.leiste(),
-          weiter: "Gut",
+          weiter: "Weiter",
         },
       ])
       .then(() => {

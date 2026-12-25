@@ -177,7 +177,7 @@ export async function baueRahmen(element, optionen, css = "") {
       w = $("karte-weiter");
     k.hidden = false;
     k.querySelector("p").innerHTML = html;
-    k.querySelector(".schritte").innerHTML = Array.from({ length: von }, (_, i) => `<i class="${i < da ? "da" : ""}"></i>`).join("");
+    k.querySelector(".schritte").innerHTML = Array.from({ length: von > 1 ? von : 0 }, (_, i) => `<i class="${i < da ? "da" : ""}"></i>`).join("");
     w.hidden = !knopf;
     w.textContent = knopf ?? "";
     $("skip").hidden = !skip || (!!knopf && da === von);

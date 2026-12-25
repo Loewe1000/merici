@@ -114,7 +114,7 @@ export function bericht(lage, f, kurz = false) {
   if (erster && stur.gaeste.length && punkt(erster.z)) return `${halt}Punkt vor Strich, also zuerst ${erster.a} ${erster.z} ${erster.b}.`;
   return kurz ? "Niemand fährt mit." : `${halt}Dort wartet niemand.`;
 }
-/** Kür: Was war an der Vorhersage falsch? "" bei genau richtigen Marken, ohne Marken und bei abgebrochener Fahrt */
+/** Goldener Koffer: Was war an der Vorhersage falsch? "" bei genau richtigen Marken, ohne Marken und bei abgebrochener Fahrt */
 export function vorhersage(marken, f) {
   if (!marken.length || f.fehler || f.geist !== null) return "";
   const auf = (a, b) => a - b,
