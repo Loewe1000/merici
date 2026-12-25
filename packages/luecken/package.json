@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@schule/kern": "*",
-    "hono": "^4.13.8",
+    "hono": "^5.0.4",
     "lucide-react": "^0.468.0",
     "mathlive": "0.111.1",
     "react": "^19.3.0",
