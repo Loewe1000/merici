@@ -1,7 +1,7 @@
 // Der Kurs „Schattenlabor“ als Daten: sechs Kapitel, je Level die Griffe (was man anfassen kann), Etappen mit Ziel und kurze Texte.
 // Entwurf ohne Eintrag in kurse.ts, darum für Kinder nicht sichtbar. Zum Ausprobieren im Entwicklungsmodus: #/dev/schattenlabor.
 import {
-  BALLON_Z, HAUS, LAMPE_MITTE, LAMPE_Z, MAUER, MAUS_Z, SCHNEEMANN, fledermausPunkte, figurKoerper, figurPunkte, kanten, kugelSchatten, kugelZiel, lampeHaus, lichtanteil, raender, vergroesserung, vergroesserungSchirm, winkelDiff, type FigurArt,
+  BALLON_Z, HAUS, KETTE, LAMPE_MITTE, LAMPE_Z, MAUER, MAUS_Z, SCHNEEMANN, fledermausPunkte, figurKoerper, figurPunkte, kanten, kettenZahl, kugelSchatten, kugelZiel, lampeHaus, lichtanteil, raender, vergroesserung, vergroesserungSchirm, winkelDiff, type FigurArt,
   type Kugel, type P3,
 } from "./physik";
 
@@ -23,7 +23,7 @@ export interface Etappe {
   /** wie gut es passt, meist je Griff: 1 = passt, 0 = weit weg */
   passung: (w: Werte) => Record<string, number>;
 }
-export type Szene = "fledermaus" | "vampire" | "schneemann" | "maus" | "ballon" | "faeden" | "detektiv" | "dose" | "koerper" | "katze" | "ente" | "zweilampen" | "drei" | "chamaeleon" | "tag" | "mond" | "finsternis";
+export type Szene = "fledermaus" | "vampire" | "schneemann" | "maus" | "ballon" | "faeden" | "detektiv" | "dose" | "koerper" | "katze" | "ente" | "zweilampen" | "drei" | "viele" | "chamaeleon" | "tag" | "mond" | "finsternis";
 export interface SchattenLevel {
   id: Szene;
   titel: string;
@@ -80,6 +80,7 @@ export const DETEKTIV = { x: 1.6, z: 7.2 };
 const DETEKTIV_RAND = raender(kanten(HAUS), lampeHaus(DETEKTIV.x, DETEKTIV.z));
 export const MAUS_LAMPE = 4.75;
 export const BALLON_SCHIRM = 0.6;
+const vieleAn = (w: Werte) => Math.min(1, Math.log2(kettenZahl(w.regler!)) / KETTE.stufen);
 /** nur die Lampen in `soll` treffen das Chamäleon */
 const nurFarben = (soll: readonly [number, number, number]) => (w: Werte) => ({ tier: Math.min(1, (1 - lichtAn(w, "tier", () => "tier", LAMPEN_BUNT).reduce((s, a, i) => s + Math.abs(a - soll[i]!), 0) / 3) / 0.93) });
 
@@ -229,6 +230,21 @@ export const KAPITEL: SchattenKapitel[] = [
         einsicht: "Kommt von keiner Lampe Licht an, bist du im **Kernschatten|kern**. Kommt nur von einer Lampe Licht an, bist du im **Halbschatten|halb**.",
       },
       {
+        id: "viele", titel: "Weicher Rand",
+        griffe: [
+          { id: "regler", art: "quer", achsen: [achse("regler", "Zahl der Lampen", 0, KETTE.stufen, 0, 0.5)], einrasten: true },
+          tief("ding", "Haus zur Leinwand oder zu den Lampen", 0.5, 5, 3.6),
+        ],
+        etappen: [
+          { auftrag: "Der Schatten hat einen scharfen Rand. Schalte immer mehr Lampen ein, bis der Rand ganz weich ist.", loesung: { regler: KETTE.stufen }, passung: (w) => ({ regler: vieleAn(w), ding: naehe(Math.min(0, w.ding! - 2), 0.2) }) },
+          { auftrag: "Alle 32 Lampen bleiben an. Wie wird der Rand trotzdem wieder schärfer?", loesung: { regler: KETTE.stufen, ding: 1 }, passung: (w) => ({ regler: vieleAn(w), ding: naehe(Math.max(0, w.ding! - 1), 0.25) }) },
+        ],
+        tipps: ["Ziehe den Knopf an der Lichterkette nach rechts. Zähle bei zwei und vier Lampen die Stufen am Rand.", "Auch das Haus lässt sich verschieben. Was passiert mit dem Rand, wenn es näher an der Leinwand steht?"],
+        jubel: "Erst weich, dann wieder scharf!",
+        einsicht: "Jede Lampe macht ihren eigenen Schatten. Bei vielen Lampen verschwimmen die Stufen zu einem weichen **Übergang**. Nah an der Leinwand rücken alle Ränder zusammen: Der Schatten wird schärfer.",
+        probier: "Halte deine Hand über den Tisch, erst tief, dann hoch. Wann ist ihr Schatten weich?",
+      },
+      {
         id: "chamaeleon", titel: "Bunte Schatten", freiwillig: true,
         schalter: [{ name: "Rot", farbe: "#ff3b30" }, { name: "Grün", farbe: "#1fe038" }, { name: "Blau", farbe: "#3f63ff" }],
         griffe: [figur("tier", "Chamäleon", 0, 5.8)],
@@ -293,8 +309,10 @@ export const passt = (e: Etappe, w: Werte): boolean => Object.values(e.passung(w
 export type Ding = "koerper" | "haus" | "kugel" | "dose" | "maus" | "ballon" | "katze" | "ente";
 /** nur was fest gebaut ist, lässt sich kippen; Gerümpel und Ballon stehen auf ihrem Fuß */
 export const KIPPBAR: readonly Ding[] = ["koerper", "haus", "maus"];
-export function laborGriffe(n: number, ding: Ding): Griff[] {
+/** 32 steht für die Lichterkette */
+export type Lampenzahl = 1 | 2 | 3 | 32;
+export function laborGriffe(n: Lampenzahl, ding: Ding): Griff[] {
   const f = (id: string, name: string, x: number, z: number, weit: number, z0: number, z1: number): Griff => ({ id, art: "flaeche", achsen: [{ key: `${id}X`, name: `${name}: links und rechts`, min: -weit, max: weit, schritt: 0.1, start: x }, { key: `${id}Z`, name: `${name}: vor und zurück`, min: z0, max: z1, schritt: 0.1, start: z }] });
   const winkel = (id: string, name: string, art: Griff["art"], grenzwert: number): Griff => ({ id, art, achsen: [{ key: id, name, min: -grenzwert, max: grenzwert, schritt: 5, start: 0 }] });
-  return [f("ding", "Gegenstand", 0, 4, 6, 1, 13), winkel("dreh", "Gegenstand drehen", "ring", 180), ...(KIPPBAR.includes(ding) ? [winkel("kipp", "Gegenstand kippen", "kippen", 90)] : []), ...[-2, 2, 0].slice(0, n).map((x, i) => f(`l${i}`, `Lampe ${i + 1}`, n === 1 ? -1.2 : x, 8.6, 9, 1.5, 17))];
+  return [f("ding", "Gegenstand", 0, 4, 6, 1, 13), winkel("dreh", "Gegenstand drehen", "ring", 180), ...(KIPPBAR.includes(ding) ? [winkel("kipp", "Gegenstand kippen", "kippen", 90)] : []), ...(n === 32 ? [f("l0", "Lichterkette", 0, 8.6, 7.5, 1.5, 17), { id: "regler", art: "quer" as const, achsen: [achse("regler", "Zahl der Lampen", 0, KETTE.stufen, KETTE.stufen, 0.5)] }] : []), ...[-2, 2, 0].slice(0, n === 32 ? 0 : n).map((x, i) => f(`l${i}`, `Lampe ${i + 1}`, n === 1 ? -1.2 : x, 8.6, 9, 1.5, 17))];
 }

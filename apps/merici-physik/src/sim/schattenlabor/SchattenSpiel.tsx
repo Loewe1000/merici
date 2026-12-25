@@ -171,7 +171,7 @@ function Labor() {
         {offen && (
           <div className="schatten-fach">
             {offen === "ding" && DINGE.map((d) => wahlknopf(d.name, wahl.ding === d.id, () => aendere({ ding: d.id })))}
-            {offen === "licht" && <>{([1, 2, 3] as const).map((n) => wahlknopf(n === 1 ? "1 Lampe" : `${n} Lampen`, wahl.lampen === n, () => aendere({ lampen: n })))}{wahlknopf("Bunt", wahl.bunt, () => aendere({ bunt: !wahl.bunt }))}{wahlknopf("Randstrahlen", wahl.strahlen, () => aendere({ strahlen: !wahl.strahlen }))}</>}
+            {offen === "licht" && <>{([1, 2, 3] as const).map((n) => wahlknopf(n === 1 ? "1 Lampe" : `${n} Lampen`, wahl.lampen === n, () => aendere({ lampen: n })))}{wahlknopf("Lichterkette", wahl.lampen === 32, () => aendere({ lampen: 32 }))}{wahl.lampen !== 32 && wahlknopf("Bunt", wahl.bunt, () => aendere({ bunt: !wahl.bunt }))}{wahlknopf("Randstrahlen", wahl.strahlen, () => aendere({ strahlen: !wahl.strahlen }))}</>}
             {offen === "blick" && BLICKE.map((b) => wahlknopf(b.name, undefined, () => theater.current?.schaue(b.richtung)))}
           </div>
         )}

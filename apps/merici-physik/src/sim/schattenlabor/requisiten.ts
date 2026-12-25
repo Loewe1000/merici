@@ -3,7 +3,7 @@
 import {
   BufferGeometry, BoxGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, type Object3D, PlaneGeometry, RepeatWrapping, Shape, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, TorusGeometry, TubeGeometry, Vector3, type Material, Float32BufferAttribute,
 } from "three";
-import { HAUS, KUGEL_R, MAUER, LAMPE_MITTE, TELLER_Z, vergroesserung, vorDemSchirm } from "./physik";
+import { HAUS, KETTE, KUGEL_R, MAUER, LAMPE_MITTE, TELLER_Z, kettenLampen, kettenZahl, vergroesserung, vorDemSchirm } from "./physik";
 
 export const SCHIRM = { breite: 10, hoehe: 6 };
 
@@ -100,6 +100,43 @@ export function schiene(s: Stoffe, a: Vector3, b: Vector3, r = 0.045): Mesh {
 }
 
 /** Taschenlampe auf einem Fuß; Ursprung = Glühlampe, sie leuchtet nach −z */
+/** Leiste mit bis zu 32 Lampen, darunter ein Regler und ein Schild mit der Zahl; Nullpunkt am Boden unter der Mitte */
+export function lichterkette(s: Stoffe) {
+  const gruppe = new Group(), { breite, y, stufen } = KETTE, leiste = breite + 0.4, yr = 1.42, zr = 0.16;
+  const glas = new MeshBasicMaterial({ color: 0xfff3c4, toneMapped: false }), kugelGeo = new SphereGeometry(1, 18, 14);
+  const c = document.createElement("canvas"); c.width = 512; c.height = 176;
+  const g = c.getContext("2d")!, tex = new CanvasTexture(c); tex.colorSpace = SRGBColorSpace; tex.anisotropy = 4;
+  const knopf = teil(new SphereGeometry(0.19, 28, 20), new MeshBasicMaterial({ color: 0xffd166, toneMapped: false }));
+  const schild = new Mesh(new PlaneGeometry(1.45, 0.5), new MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
+  schild.position.set(0, 0.86, zr + 0.1);
+  gruppe.add(
+    teil(new BoxGeometry(leiste, 0.1, 0.16), s.dunkel, 0, y - 0.2, 0), teil(new BoxGeometry(leiste, 0.07, 0.07), s.messing, 0, yr, zr),
+    ...[-1, 1].map((r) => teil(new BoxGeometry(0.08, y - 0.1 - yr, 0.1), s.dunkel, r * (leiste / 2 - 0.04), (y - 0.2 + yr) / 2, 0.08)),
+    ...Array.from({ length: stufen + 1 }, (_, i) => teil(new BoxGeometry(0.04, 0.18, 0.09), s.messing, (i / stufen - 0.5) * breite, yr, zr)),
+    teil(new CylinderGeometry(0.06, 0.06, y - 0.2, 14), s.stahl, 0, (y - 0.2) / 2, 0), teil(new CylinderGeometry(0.5, 0.56, 0.12, 40), s.dunkel, 0, 0.06, 0), knopf, schild,
+  );
+  ohneSchatten(gruppe); // die Leiste steht ihrem eigenen Licht nicht im Weg
+  const birnen = Array.from({ length: 2 ** stufen }, () => { const b = new Mesh(kugelGeo, glas); gruppe.add(b); return b; });
+  let zahl = 0;
+  const reglerOrt = (regler: number) => new Vector3((regler / stufen - 0.5) * breite, yr, zr);
+  return {
+    gruppe, reglerOrt,
+    stelle: (m: { x: number; z: number }, regler: number) => {
+      gruppe.position.set(m.x, 0, m.z);
+      knopf.position.copy(reglerOrt(regler));
+      const n = kettenZahl(regler);
+      if (n === zahl) return;
+      zahl = n;
+      const r = Math.min(0.14, n > 1 ? (0.44 * breite) / (n - 1) : 1);
+      kettenLampen(n, { x: 0, z: 0 }).forEach((l, i) => { birnen[i]!.position.set(l.x, l.y, 0); birnen[i]!.scale.setScalar(r); });
+      birnen.forEach((b, i) => { b.visible = i < n; });
+      g.clearRect(0, 0, 512, 176); g.fillStyle = "#17121f"; g.beginPath(); g.roundRect(4, 4, 504, 168, 60); g.fill();
+      g.fillStyle = "#ffd166"; g.font = "700 88px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(n === 1 ? "1 Lampe" : `${n} Lampen`, 256, 92);
+      tex.needsUpdate = true;
+    },
+  };
+}
+
 export function taschenlampe(s: Stoffe, hoehe: number, farbe = 0xfff3c4): Group {
   const g = new Group();
   const quer = (geo: BufferGeometry) => geo.rotateX(Math.PI / 2);

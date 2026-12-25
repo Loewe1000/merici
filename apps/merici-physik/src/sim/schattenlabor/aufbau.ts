@@ -2,12 +2,12 @@
 import { Box3, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, ShapeUtils, SphereGeometry, TorusGeometry, Vector2, Vector3, type Object3D, type PerspectiveCamera } from "three";
 import { chamaeleon, eule, kater, maus, sonnenblume, vampir, type Figur } from "./figuren";
 import { baueHimmel } from "./himmel";
-import { BALLON_SCHIRM, DETEKTIV, LAMPEN_BUNT, LAMPEN_ZWEI, LAMPE_FAEDEN, LAMPE_VAMPIRE, KIPPBAR, MAUS_LAMPE, type Ding, type Griff, type SchattenLevel, type Werte } from "./level";
+import { BALLON_SCHIRM, DETEKTIV, LAMPEN_BUNT, LAMPEN_ZWEI, LAMPE_FAEDEN, LAMPE_VAMPIRE, KIPPBAR, MAUS_LAMPE, type Ding, type Lampenzahl, type Griff, type SchattenLevel, type Werte } from "./level";
 import {
-  BALLON_Z, FLEDERMAUS, FIGUR, HAUS, LAMPE_FERN, LAMPE_MITTE, LAMPE_Z, MAUER, MAUS_Z, SCHNEEMANN, TELLER_Z, kanten, kugelHoehe, kugelZiel, lampeHaus, lampeMaus, platzSuchen, raender, schattenPunkt, vergroesserungSchirm, type P3,
+  BALLON_Z, FLEDERMAUS, FIGUR, HAUS, KETTE, LAMPE_FERN, LAMPE_MITTE, LAMPE_Z, MAUER, MAUS_Z, SCHNEEMANN, TELLER_Z, kanten, kettenLampen, kettenZahl, kugelHoehe, kugelZiel, lampeHaus, lampeMaus, platzSuchen, raender, schattenPunkt, vergroesserungSchirm, type P3,
 } from "./physik";
 import {
-  SCHIRM, ballongesicht, dose, dreiformen, entengesicht, entenGeruempel, fledermaus, geruempel, gluehlampe, heissluftballon, holzhaus, katzengesicht, kugel, mauer, monstergesicht, ohneSchatten, schiene, schlafzeichen, schneemanngesicht, stoffe, taschenlampe, teil, theater, type Gesicht, type Stoffe,
+  SCHIRM, ballongesicht, dose, dreiformen, entengesicht, entenGeruempel, fledermaus, geruempel, gluehlampe, heissluftballon, holzhaus, katzengesicht, kugel, lichterkette, mauer, monstergesicht, ohneSchatten, schiene, schlafzeichen, schneemanngesicht, stoffe, taschenlampe, teil, theater, type Gesicht, type Stoffe,
 } from "./requisiten";
 
 export interface Lampe { pos: P3; farbe?: number; staerke?: number }
@@ -20,6 +20,8 @@ export interface Aufbau {
   winkel: number;
   /** Glühlampen statt Taschenlampen: Licht zu allen Seiten, dunkel ist es nur hinter etwas */
   rundum?: boolean;
+  /** Lichterkette: 1 bis 32 Lampen, die Zahl ändert sich im Betrieb */
+  viele?: boolean;
   /** Beginn der Schattenkarte vor der Lampe (genauer, je größer) */
   nah?: number;
   /** Blickrichtung (vom Geschehen zur Kamera) und Mitte */
@@ -110,12 +112,28 @@ const lampenPunkt = (l: P3) => v3(l).add(new Vector3(0, 0, 0.8));
 const zielPunkt = (l: P3) => { const f = 1 + 0.8 / Math.hypot(l.x, l.z); return new Vector3(l.x * f, l.y, l.z * f); };
 const vomZielPunkt = (x: number, z: number) => { const f = Math.max(0.1, 1 - 0.8 / Math.max(0.01, Math.hypot(x, z))); return { x: x * f, z: z * f }; };
 
+/** Alle Lampen der Kette zusammen sind so hell wie eine */
+const ketteLicht = (regler: number, m: { x: number; z: number }, staerke = 1): Lampe[] => { const n = kettenZahl(regler); return kettenLampen(n, m).map((pos) => ({ pos, staerke: staerke / n })); };
+
 const BAUER: Record<SchattenLevel["id"], (welt: Group, level: SchattenLevel) => Aufbau> = {
   fledermaus: (welt, level) => flederLevel(welt, level, [LAMPE_Z]),
   zweilampen: (welt, level) => flederLevel(welt, level, [LAMPE_Z, LAMPE_Z + 1.3]),
 
   vampire: (welt) => bodenLevel(welt, [LAMPE_VAMPIRE], ["a", "b", "c"].map((id) => ({ id, f: vampir() }))),
   drei: (welt) => bodenLevel(welt, [...LAMPEN_ZWEI], [{ id: "vampir", f: vampir() }, { id: "eule", f: eule() }, { id: "blume", f: sonnenblume() }]),
+  viele: (welt, level) => {
+    const s = stoffe(), kette = lichterkette(s), haus = holzhaus(s), a = level.griffe[1]!.achsen[0]!, m = { x: 0, z: KETTE.z };
+    haus.scale.setScalar(0.85);
+    welt.add(theater().gruppe, kette.gruppe, haus, ohneSchatten(schiene(s, new Vector3(1.35, 0.05, a.min - 0.3), new Vector3(1.35, 0.05, a.max + 0.5))));
+    const lampen = (w: Werte) => ketteLicht(w.regler!, m), stelleBlende = blende(haus);
+    return {
+      lampen, winkel: 42, viele: true, richtung: new Vector3(1, 0.42, 1), // von der Seite, damit das Haus seinen Schatten nicht verdeckt
+      stelle: (w) => { kette.stelle(m, w.regler!); haus.position.z = w.ding!; stelleBlende({ x: 0, y: 0.8, z: w.ding! }, lampen(w)); },
+      griff: (id, w) => (id === "ding" ? new Vector3(0, 0.7, w.ding! + 0.5) : kette.reglerOrt(w.regler!).add(new Vector3(m.x, 0, m.z))),
+      rahmen: [...ecken(), new Vector3(-2, 0.1, m.z + 0.3), new Vector3(2, 0.1, m.z + 0.3)],
+      strahlen: () => [], leben: () => false,
+    };
+  },
   chamaeleon: (welt) => bodenLevel(welt, [...LAMPEN_BUNT], [{ id: "tier", f: chamaeleon() }], [0xff1c14, 0x1fe038, 0x2346ff]),
 
   schneemann: (welt, level) => {
@@ -432,7 +450,7 @@ function tellerLevel(welt: Group, s: Stoffe, teller: Group, gesicht: Gesicht | n
 }
 
 // ---- Freies Labor
-export interface LaborWahl { ding: Ding; lampen: 1 | 2 | 3; bunt: boolean; strahlen: boolean }
+export interface LaborWahl { ding: Ding; lampen: Lampenzahl; bunt: boolean; strahlen: boolean }
 const LABOR_Y = 1.6;
 /** Ecken des Kastens um den Gegenstand in der Kippebene: Höhe über der Mitte, Tiefe */
 const kanteBox = (b: Box3, mitte: number): [number, number][] => [b.min.y, b.max.y].flatMap((y) => [b.min.z, b.max.z].map((z): [number, number] => [y - mitte, z]));
@@ -440,7 +458,7 @@ const kanteBox = (b: Box3, mitte: number): [number, number][] => [b.min.y, b.max
 export const RING_START = 15;
 export const LABOR_BUNT = [0xff1c14, 0x2346ff, 0x1fe038];
 export const baueLabor = (wahl: LaborWahl) => (welt: Group): Aufbau => {
-  const s = stoffe(), ding = new Group(), nr = [...Array(wahl.lampen).keys()];
+  const s = stoffe(), ding = new Group(), viele = wahl.lampen === 32, bunt = wahl.bunt && !viele, nr = viele ? [] : [...Array(wahl.lampen).keys()];
   welt.add(theater().gruppe, ding);
   const koerper: Object3D = { koerper: () => { const k = dreiformen(0.8); k.position.y = 1.8; return k; }, haus: () => { const h = holzhaus(s); h.position.z = 0; return h; }, maus: () => { const m = maus(); m.scale.setScalar(1.7); return m; },
     kugel: () => { const g = new Group(), k = kugel(s); k.scale.setScalar(1.5); k.position.y = 1.5; g.add(k, teil(new CylinderGeometry(0.03, 0.03, 1, 12), s.stahl, 0, 0.5, 0), teil(new CylinderGeometry(0.4, 0.44, 0.1, 36), s.messing, 0, 0.05, 0)); return g; },
@@ -464,15 +482,19 @@ export const baueLabor = (wahl: LaborWahl) => (welt: Group): Aufbau => {
   welt.add(griffe);
   const knopf = (w: Werte) => { const a = ((RING_START - (w.dreh ?? 0)) * Math.PI) / 180; return new Vector3(w.dingX! + ringR * Math.cos(a), 0.12, w.dingZ! + ringR * Math.sin(a)); };
   const kippPunkt = (w: Werte) => new Vector3(w.dingX!, kasten.max.y + 0.6 + 0.5 * Math.cos(((w.kipp ?? 0) * Math.PI) / 90), w.dingZ!);
-  const lampen = nr.map((i) => lampeStellen(s, welt, { x: 0, y: LABOR_Y, z: 9 }, wahl.bunt ? LABOR_BUNT[i] : undefined, taschenlampe, true));
+  const lampen = nr.map((i) => lampeStellen(s, welt, { x: 0, y: LABOR_Y, z: 9 }, bunt ? LABOR_BUNT[i] : undefined, taschenlampe, true));
   const lage = (i: number, w: Werte): P3 => ({ x: w[`l${i}X`]!, y: LABOR_Y, z: w[`l${i}Z`]! });
-  const licht = (w: Werte): Lampe[] => nr.map((i) => {
-    // dicht am Gegenstand etwas schwächer; der Schatten bleibt gut zu sehen
-    const l = lage(i, w), d = Math.hypot(l.x - w.dingX!, l.z - w.dingZ!);
-    return { pos: l, farbe: wahl.bunt ? LABOR_BUNT[i] : undefined, staerke: (wahl.bunt ? [0.8, 1.3, 0.42][i]! : [1, 0.6, 0.42][wahl.lampen - 1]!) * Math.min(1, Math.max(0.6, Math.sqrt(d / 4.5))) * Math.max(0.08, (Math.hypot(l.x, l.z) / 8.6) ** 1.75) }; /* die Leinwand bleibt aus jeder Entfernung gleich hell */
+  const kette = viele ? lichterkette(s) : null;
+  if (kette) welt.add(kette.gruppe);
+  const mitteKette = (w: Werte) => ({ x: w.l0X!, z: w.l0Z! });
+  /** gleich helle Leinwand aus jeder Entfernung, dicht am Gegenstand etwas schwächer */
+  const helligkeit = (l: { x: number; z: number }, w: Werte) => Math.min(1, Math.max(0.6, Math.sqrt(Math.hypot(l.x - w.dingX!, l.z - w.dingZ!) / 4.5))) * Math.max(0.08, (Math.hypot(l.x, l.z) / 8.6) ** 1.75);
+  const licht = (w: Werte): Lampe[] => viele ? ketteLicht(w.regler!, mitteKette(w), helligkeit(mitteKette(w), w)) : nr.map((i) => {
+    const l = lage(i, w);
+    return { pos: l, farbe: bunt ? LABOR_BUNT[i] : undefined, staerke: (bunt ? [0.8, 1.3, 0.42][i]! : [1, 0.6, 0.42][nr.length - 1]!) * helligkeit(l, w) };
   });
   return {
-    lampen: licht, winkel: 52,
+    lampen: licht, winkel: 52, viele,
     stelle: (w) => { ding.position.set(w.dingX!, 0, w.dingZ!); ding.rotation.y = ((w.dreh ?? 0) * Math.PI) / 180;
       const k = ((kippbar ? w.kipp ?? 0 : 0) * Math.PI) / 180;
       kippe.rotation.x = k;
@@ -480,12 +502,20 @@ export const baueLabor = (wahl: LaborWahl) => (welt: Group): Aufbau => {
       griffe.position.set(w.dingX!, 0, w.dingZ!); drehknopf.position.copy(knopf(w)).sub(griffe.position); kippknopf.position.copy(kippPunkt(w)).sub(griffe.position);
       stelleBlende({ x: w.dingX!, y: mitte, z: w.dingZ! }, licht(w));
       lampen.forEach((f, i) => f(lage(i, w)));
+      kette?.stelle(mitteKette(w), w.regler!);
     },
-    griff: (id, w) => (id === "dreh" ? knopf(w) : id === "kipp" ? kippPunkt(w) : id === "ding" ? new Vector3(w.dingX!, staender ? 1.5 : 0.8, w.dingZ!) : zielPunkt(lage(Number(id[1]), w))),
+    griff: (id, w) => (id === "dreh" ? knopf(w) : id === "kipp" ? kippPunkt(w) : id === "ding" ? new Vector3(w.dingX!, staender ? 1.5 : 0.8, w.dingZ!) : kette ? (id === "regler" ? kette.reglerOrt(w.regler!).add(new Vector3(w.l0X!, 0, w.l0Z!)) : new Vector3(w.l0X!, 0.15, w.l0Z!)) : zielPunkt(lage(Number(id[1]), w))),
     bisBildrand: true,
     ziehe: (id, x, z, w) => {
       // überallhin, nur nicht ineinander
       const weg = (p: { x: number; z: number }, a: { x: number; z: number }) => { const d = Math.hypot(p.x - a.x, p.z - a.z), f = 1.5 / Math.max(d, 0.01); return d >= 1.5 ? p : { x: a.x + (p.x - a.x) * f, z: a.z + (d < 0.01 ? 1.5 : (p.z - a.z) * f) }; };
+      if (kette) {
+        // die Kette ist breit: Der Gegenstand steht davor oder dahinter
+        const k = id === "ding" ? mitteKette(w) : { x, z }, o = id === "ding" ? { x, z } : { x: w.dingX!, z: w.dingZ! };
+        const quer = Math.max(0, Math.abs(k.x - o.x) - KETTE.breite / 2), noetig = Math.sqrt(Math.max(0, 1.5 ** 2 - quer ** 2));
+        const neu = Math.abs(k.z - o.z) >= noetig ? z : id === "ding" ? k.z + (o.z > k.z ? noetig : -noetig) : o.z + (k.z < o.z ? -noetig : noetig);
+        return { [`${id}X`]: x, [`${id}Z`]: neu };
+      }
       if (id !== "ding") { const l = weg(vomZielPunkt(x, z), { x: w.dingX!, z: w.dingZ! }); return { [`${id}X`]: l.x, [`${id}Z`]: l.z }; }
       const o = nr.reduce((p, i) => weg(p, lage(i, w)), { x, z });
       return { dingX: o.x, dingZ: o.z };
@@ -496,7 +526,8 @@ export const baueLabor = (wahl: LaborWahl) => (welt: Group): Aufbau => {
       if (!wahl.strahlen) return [];
       ding.updateMatrixWorld();
       const welt3 = punkte.map((p) => p.clone().applyMatrix4(koerper.matrixWorld));
-      return nr.flatMap((i) => { const l = lage(i, w), t = welt3.filter((p) => p.z > 0 && p.z < l.z - 0.2).map((p) => schattenPunkt(p, l)); if (t.length < welt3.length) return []; /* Gegenstand nicht ganz zwischen Lampe und Leinwand */ const links = t.reduce((a, b) => (b.x < a.x ? b : a)), rechts = t.reduce((a, b) => (b.x > a.x ? b : a)); return strahlenZu(l, [links, rechts]); });
+      const quellen = viele ? licht(w).map((l) => l.pos).filter((_, i, a) => i === 0 || i === a.length - 1) : nr.map((i) => lage(i, w));
+      return quellen.flatMap((l) => { const t = welt3.filter((p) => p.z > 0 && p.z < l.z - 0.2).map((p) => schattenPunkt(p, l)); if (t.length < welt3.length) return []; /* Gegenstand nicht ganz zwischen Lampe und Leinwand */ const links = t.reduce((a, b) => (b.x < a.x ? b : a)), rechts = t.reduce((a, b) => (b.x > a.x ? b : a)); return strahlenZu(l, [links, rechts]); });
     },
     leben: () => false,
   };

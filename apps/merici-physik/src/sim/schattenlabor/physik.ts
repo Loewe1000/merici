@@ -122,6 +122,15 @@ export const TELLER_Z = 4.6;
 /** weit entfernte Lampe: Ihr Licht ist fast parallel, deshalb hat der Schatten einer Dose gerade Seiten */
 export const LAMPE_FERN: P3 = { x: 0, y: 1.9, z: 160 };
 
+// ---- Lichterkette: 1, 2, 4 bis 32 Lampen, immer auf dieselbe Breite verteilt
+export const KETTE = { breite: 3.2, y: 1.9, z: 8.5, stufen: 5 };
+/** Stellung des Reglers (0 bis 5) in Lampen */
+export const kettenZahl = (regler: number) => 2 ** Math.round(grenze(regler, 0, KETTE.stufen));
+/** Orte der n Lampen; m ist die Mitte der Kette */
+export const kettenLampen = (n: number, m: { x: number; z: number }): P3[] => Array.from({ length: n }, (_, i) => ({ x: m.x + (n === 1 ? 0 : (i / (n - 1) - 0.5) * KETTE.breite), y: KETTE.y, z: m.z }));
+/** Breite des Übergangs von hell zu dunkel auf der Leinwand, hinter einer Kante im Abstand z */
+export const uebergang = (z: number, lz = KETTE.z) => (KETTE.breite * z) / (lz - z);
+
 // ---- Himmel: Die Sonne steht weit weg in Richtung −x, die Erde im Nullpunkt. Winkel in Grad, 0 = Richtung zur Sonne
 export const BAHN_R = 3.4, ERDE_R = 1, MOND_R = 0.32;
 /** Ort des Mondes; die Bahn ist gekippt (stark übertrieben), beim Vollmond steht er deshalb über dem Erdschatten */

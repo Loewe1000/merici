@@ -1,11 +1,11 @@
 // Bühne des Schattenlabors (three.js): feste Kamera, Lampen mit echtem Schattenwurf, Griffe direkt mit dem Finger, Etappen und Erfolg. Wird erst beim
 // Öffnen geladen. Was auf der Bühne steht, bestimmt aufbau.ts; ob es passt, prüft level.ts mit der Geometrie aus physik.ts.
 import {
-  ACESFilmicToneMapping, AdditiveBlending, Color, CylinderGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Plane, PointLight, Raycaster, Scene, SpotLight, Vector2, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping, AdditiveBlending, Color, CylinderGeometry, DirectionalLight, FramebufferTexture, Group, HemisphereLight, Mesh, MeshBasicMaterial, OrthographicCamera, PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry, PointLight, Raycaster, Scene, ShaderMaterial, SpotLight, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { entsorgeBaum } from "../ui/buehne";
 import { umgebung } from "../ui/material";
-import { baueLabor, baueLevel, RING_START, v3, type Aufbau, type LaborWahl } from "./aufbau";
+import { baueLabor, baueLevel, RING_START, v3, type Aufbau, type LaborWahl, type Lampe } from "./aufbau";
 import { achsen, laborGriffe, passt, startWerte, type Etappe, type Griff, type SchattenLevel, type Werte } from "./level";
 import { grenze, winkelDiff } from "./physik";
 
@@ -44,6 +44,9 @@ const SCHRAEG = new Vector3(0.44, 0.36, 1);
 /** Rahmen des Nebenbilds in px; die Seite zeichnet den Rand darum (schattenlabor.css) */
 export const nebenbildLage = (breite: number, hoehe: number) => ({ links: 18, oben: breite < 860 ? 214 : 84, groesse: Math.round(Math.min(230, breite * 0.24, hoehe * 0.3)) });
 
+/** So viele Lampen mit Schatten rechnet die Grafik auf einmal; mehr werden in Gruppen gezeichnet und die Bilder gemittelt */
+const GRUPPE = 8;
+
 export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
   const renderer = new WebGLRenderer({ antialias: true, powerPreference: "low-power" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -67,6 +70,16 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
   scene.add(himmel, vorn);
   const strahlMat = new MeshBasicMaterial({ color: 0xffc94d, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, toneMapped: false });
   const strahlGeo = new CylinderGeometry(0.028, 0.028, 1, 8);
+
+  // Mitteln der Gruppen: Das bisherige Bild liegt als Textur über dem neuen
+  const mittel = new ShaderMaterial({
+    uniforms: { bild: { value: null }, anteil: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+    vertexShader: "varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+    fragmentShader: "uniform sampler2D bild; uniform float anteil; varying vec2 u; void main() { gl_FragColor = vec4(texture2D(bild, u).rgb, anteil); }",
+  });
+  const mittelBild = new Scene(), mittelKamera = new OrthographicCamera(-1, 1, 1, -1, 0, 1), mittelFlaeche = new Mesh(new PlaneGeometry(2, 2), mittel);
+  mittelFlaeche.frustumCulled = false; mittelBild.add(mittelFlaeche);
+  let puffer: FramebufferTexture | null = null, gruppen = 1, neuZeichnen = true;
 
   let welt = new Group(), A!: Aufbau, griffe: Griff[] = [], etappen: Etappe[] = [], w: Werte = {}, lichter: (SpotLight | PointLight)[] = [], strahlen: Mesh<CylinderGeometry, MeshBasicMaterial>[] = [];
   let angefasst = false, fertig = false, schaltbar = false, vorhersage = false, probe = false, probeSeit = 0, an: boolean[] = [], fertigSeit = 0, passtSeit = 0, stufe = 0;
@@ -93,10 +106,13 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
 
   const passeAn = () => {
     breite = Math.max(1, host.clientWidth); hoehe = Math.max(1, host.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, A?.viele ? 1.5 : 2));
     renderer.setSize(breite, hoehe);
+    neuZeichnen = true;
     if (A) rahme();
   };
   const rahme = () => {
+    neuZeichnen = true;
     camera.aspect = breite / hoehe;
     camera.updateProjectionMatrix();
     // so nah wie möglich, aber alles Wichtige im Bild; oben bleibt Platz für den Auftrag
@@ -151,6 +167,15 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
   const beleuchte = () => {
     const auf = licht(), raum = A.raum?.(auf) ?? 1;
     himmel.intensity = 0.42 * raum; vorn.intensity = 0.35 * raum; scene.environmentIntensity = 0.3 * Math.min(1, raum);
+    neuZeichnen = true;
+    if (A.viele) {
+      // reihum auf die Gruppen verteilt, damit jede fast dasselbe Bild ergibt
+      const l = A.lampen!(w, auf);
+      gruppen = Math.max(1, l.length / GRUPPE);
+      lichter.forEach((s) => { s.position.copy(v3(l[0]!.pos)); s.intensity = 0; });
+      l.forEach((x, i) => { const s = lichter[(i % gruppen) * GRUPPE + Math.floor(i / gruppen)]!; s.position.copy(v3(x.pos)); s.intensity = 260 * (x.staerke ?? 1) * gruppen; });
+      return;
+    }
     A.lampen?.(w, auf).forEach((l, i) => { const s = lichter[i]!; s.position.copy(v3(l.pos)); s.intensity = an[i] === false ? 0 : 260 * (l.staerke ?? 1); });
   };
   const wende = () => { A.stelle(w); beleuchte(); zeigeStrahlen(); renderer.shadowMap.needsUpdate = true; };
@@ -163,9 +188,9 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
     welt = new Group();
     A = baue(welt);
     scene.add(welt);
-    const lampen = A.lampen?.(w, 0) ?? [];
-    const karte = lampen.length === 1 && renderer.capabilities.maxTextureSize >= 8192 ? 4096 : 2048;
-    lichter = lampen.map((l) => {
+    const lampen: Lampe[] = A.viele ? Array.from({ length: 4 * GRUPPE }, () => A.lampen!(w, 0)[0]!) : A.lampen?.(w, 0) ?? [];
+    const karte = lampen.length === 1 && renderer.capabilities.maxTextureSize >= 8192 ? 4096 : A.viele ? 1024 : 2048;
+    lichter = lampen.map((l, nr) => {
       if (A.rundum) {
         const p = new PointLight(l.farbe ?? 0xffe2ab, 260, 0, 1.75);
         p.castShadow = true;
@@ -177,7 +202,7 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
       }
       const s = new SpotLight(l.farbe ?? 0xffe2ab, 260, 0, (A.winkel * Math.PI) / 180, 0.25, 1.75);
       s.castShadow = true;
-      s.shadow.mapSize.set(karte, karte);
+      s.shadow.mapSize.setScalar(A.viele && nr < 4 ? 2048 : karte); // wenige Lampen: Die Ränder sind einzeln zu sehen
       s.shadow.camera.near = A.nah ?? 0.4; s.shadow.camera.far = (A.nah ?? 0) + 30;
       s.shadow.bias = -0.0006; s.shadow.normalBias = 0.01; s.shadow.radius = 2;
       s.target.position.set(0, 2.5, 0);
@@ -318,6 +343,20 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
     wende();
   };
 
+  /** Nur wenn sich etwas geändert hat: Jede Gruppe rechnet ihre Schatten neu */
+  const zeichneGruppen = () => {
+    const [b, h] = [canvas.width, canvas.height];
+    if (gruppen > 1 && (puffer?.image.width !== b || puffer.image.height !== h)) { puffer?.dispose(); puffer = new FramebufferTexture(b, h); mittel.uniforms.bild!.value = puffer; }
+    for (let i = 0; i < gruppen; i++) {
+      lichter.forEach((l, k) => { l.visible = Math.floor(k / GRUPPE) === i; });
+      renderer.shadowMap.needsUpdate = true;
+      renderer.clear();
+      renderer.render(scene, camera);
+      if (i) { mittel.uniforms.anteil!.value = i / (i + 1); renderer.render(mittelBild, mittelKamera); }
+      if (i < gruppen - 1) renderer.copyFramebufferToTexture(puffer!);
+    }
+  };
+
   const ruhig = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let bild = 0, zuletzt = performance.now(), t = 0;
   const male = (jetzt: number) => {
@@ -350,8 +389,9 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
     }
     strahlMat.opacity = A.strahlenImmer ? 0.5 : 0.5 * grenze((fertigSeit - 0.8) / 0.6, 0, 1);
     farbmat.forEach((m) => { m.opacity = 1.8 * strahlMat.opacity; });
-    if (A.leben({ passung: etappen[stufe]?.passung(w) ?? {}, auf: licht(), t, stufe, w })) renderer.shadowMap.needsUpdate = true;
+    if (A.leben({ passung: etappen[stufe]?.passung(w) ?? {}, auf: licht(), t, stufe, w })) renderer.shadowMap.needsUpdate = neuZeichnen = true;
     renderer.setViewport(0, 0, breite, hoehe);
+    if (A.viele) { if (neuZeichnen) zeichneGruppen(); neuZeichnen = false; return; }
     renderer.clear();
     renderer.render(scene, camera);
     if (A.nebenbild) {
@@ -389,6 +429,7 @@ export function baueTheater(host: HTMLElement, opts: TheaterOpts): Theater {
       canvas.removeEventListener("webglcontextlost", verloren);
       aufraeumen.forEach((f) => f());
       entsorgeBaum(scene);
+      puffer?.dispose(); mittel.dispose(); mittelFlaeche.geometry.dispose();
       strahlGeo.dispose(); strahlMat.dispose(); farbmat.forEach((m) => m.dispose());
       lichter.forEach((l) => l.shadow.map?.dispose());
       renderer.dispose();
