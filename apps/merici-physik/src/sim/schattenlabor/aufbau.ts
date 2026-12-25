@@ -212,7 +212,7 @@ const BAUER: Record<SchattenLevel["id"], (welt: Group, level: SchattenLevel) => 
       griff: (id, w) => new Vector3(w[id]!, y, 0.25),
       rahmen: [...eckenOben(), new Vector3(L.x, 0.5, L.z + 1.6)],
       strahlen: () => [],
-      leben: ({ passung, auf }) => { lampe(L, auf > 0); faden.forEach((f) => f.mat.color.set(passung[f.id]! >= 0.999 ? 0x3ddc6d : 0xffb02e)); return false; },
+      leben: ({ passung, auf }) => { lampe(L, auf > 0); faden.forEach((f) => f.mat.color.set(auf > 0 && passung[f.id]! >= 0.999 ? 0x3ddc6d : 0xffb02e)); return false; },
     };
   },
 

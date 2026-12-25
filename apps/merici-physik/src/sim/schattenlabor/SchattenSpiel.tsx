@@ -1,7 +1,7 @@
 // Schattenlabor als Spiel: Übersicht mit Kapiteln, Level über den ganzen Bildschirm (oben der Auftrag, sonst nur der Tipp-Knopf) und freies Labor.
 // Entwurf, nur im Entwicklungsmodus erreichbar (#/dev/schattenlabor, /<Level-id>, /labor). Freigabe und Stand auf dem Server folgen mit dem Eintrag in kurse.ts.
 import { Fragment, useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronLeft, FlaskConical, Lightbulb, Move, MoveHorizontal, RotateCw } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, FlaskConical, Lamp, Lightbulb, Move, MoveHorizontal, RotateCw } from "lucide-react";
 import { ErrorBox, Loading } from "@schule/kern/src/ui/common";
 import type { Ding, LaborWahl } from "./aufbau";
 import { KAPITEL, SCHATTEN_LEVEL, achsen, type SchattenLevel, type Werte } from "./level";
@@ -60,14 +60,14 @@ function Uebersicht({ fertig }: { fertig: readonly string[] }) {
 function useTheater(lade: (t: Theater) => void, rueckrufe: { onEtappe?: (n: number) => void; onGeschafft?: () => void } = {}) {
   const platz = useRef<HTMLDivElement>(null), theater = useRef<Theater | null>(null);
   const [bereit, setBereit] = useState(false), [fehler, setFehler] = useState(false), [anlauf, setAnlauf] = useState(0);
-  const [werte, setWerte] = useState<Werte>({}), [pfeile, setPfeile] = useState<Pfeil[] | null>(null), [an, setAn] = useState<readonly boolean[]>([]);
+  const [werte, setWerte] = useState<Werte>({}), [pfeile, setPfeile] = useState<Pfeil[] | null>(null), [an, setAn] = useState<readonly boolean[]>([]), [probe, setProbe] = useState(false);
   const ruf = useRef({ lade, ...rueckrufe });
   ruf.current = { lade, ...rueckrufe };
   useEffect(() => {
     let weg = false;
     import("./szene").then(({ baueTheater }) => {
       if (weg || !platz.current) return;
-      theater.current = baueTheater(platz.current, { onWerte: setWerte, onLampen: setAn, onGriffe: setPfeile, onEtappe: (n) => ruf.current.onEtappe?.(n), onGeschafft: () => ruf.current.onGeschafft?.(), onVerloren: () => setFehler(true) });
+      theater.current = baueTheater(platz.current, { onWerte: setWerte, onLampen: setAn, onProbe: setProbe, onGriffe: setPfeile, onEtappe: (n) => ruf.current.onEtappe?.(n), onGeschafft: () => ruf.current.onGeschafft?.(), onVerloren: () => setFehler(true) });
       ruf.current.lade(theater.current);
       setBereit(true);
     }).catch((e: unknown) => { console.error(e); if (!weg) setFehler(true); });
@@ -81,7 +81,7 @@ function useTheater(lade: (t: Theater) => void, rueckrufe: { onEtappe?: (n: numb
       {pfeile?.map((g) => { const Zeichen = g.art === "flaeche" ? Move : MoveHorizontal; return <span key={g.id} className={"schatten-pfeil" + (g.art === "drehen" ? "" : " daneben")} aria-hidden="true" style={{ left: g.x, top: g.y }}><Zeichen size={36} strokeWidth={2.6} style={{ rotate: `${g.winkel}deg` }} /></span>; })}
     </>
   );
-  return { theater, bereit, werte, an, buehne };
+  return { theater, bereit, werte, an, probe, buehne };
 }
 
 /** Dieselben Griffe für Tastatur und Bildschirmleser; sichtbar, sobald sie den Fokus haben */
@@ -105,7 +105,7 @@ function Schalter({ level, an, theater }: { level: SchattenLevel; an: readonly b
 function Spiel({ level, nr, onFertig }: { level: SchattenLevel; nr: number; onFertig: () => void }) {
   const [etappe, setEtappe] = useState(0), [tipps, setTipps] = useState(0), [geschafft, setGeschafft] = useState(false);
   const karte = useRef<HTMLElement>(null);
-  const { theater, bereit, werte, an, buehne } = useTheater((t) => t.ladeLevel(level), { onEtappe: setEtappe, onGeschafft: () => { setGeschafft(true); onFertig(); } });
+  const { theater, bereit, werte, an, probe, buehne } = useTheater((t) => t.ladeLevel(level), { onEtappe: setEtappe, onGeschafft: () => { setGeschafft(true); onFertig(); } });
   useEffect(() => { if (geschafft) karte.current?.focus({ preventScroll: true }); }, [geschafft]);
   const neu = () => { setEtappe(0); setTipps(0); setGeschafft(false); theater.current?.ladeLevel(level); };
   const kapitel = KAPITEL.find((k) => k.level.includes(level))!, folge = SCHATTEN_LEVEL[nr + 1];
@@ -131,8 +131,9 @@ function Spiel({ level, nr, onFertig }: { level: SchattenLevel; nr: number; onFe
           <Tasten griffe={level} werte={werte} theater={theater} />
           {level.schalter && <Schalter level={level} an={an} theater={theater} />}
           <div className="schatten-hilfe">
-            {tipps > 0 && <p role="status">{level.tipps[tipps - 1]}</p>}
+            {(probe || tipps > 0) && <p role="status">{probe ? level.probe : level.tipps[tipps - 1]}</p>}
             {tipps < level.tipps.length && <button type="button" className="schatten-knopf" onClick={() => setTipps(tipps + 1)}><Lightbulb size={22} aria-hidden="true" /> {tipps ? "Noch ein Tipp" : "Tipp"}</button>}
+            {level.probe && <button type="button" className="schatten-knopf haupt" disabled={probe || achsen(level).some((a) => (werte[a.key] ?? a.start) === a.start)} onClick={() => theater.current?.pruefe()}><Lamp size={22} aria-hidden="true" /> Licht an</button>}
           </div>
         </footer>
       )}

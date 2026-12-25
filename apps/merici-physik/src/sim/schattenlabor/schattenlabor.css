@@ -29,6 +29,7 @@
 .schatten-hilfe p { margin: 0; max-width: 460px; padding: 12px 18px; border-radius: 16px; background: #fff7df; color: #221a05; font-size: 1.1rem; line-height: 1.35; }
 .schatten-knopf { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 0 22px; border: 2px solid rgb(255 255 255 / .4); border-radius: 18px; background: rgb(12 14 34 / .82); color: #fff; font: inherit; font-size: 1.1rem; font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer; pointer-events: auto; }
 .schatten-knopf:active { transform: scale(.97); }
+.schatten-knopf:disabled { opacity: .5; cursor: default; }
 .schatten-knopf.haupt { background: #ffd166; border-color: #ffd166; color: #221a05; }
 .schatten :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .schatten-tasten { position: absolute; left: 18px; bottom: 16px; display: grid; gap: 8px; max-height: 60vh; padding: 12px 16px; border-radius: 16px; background: rgb(12 14 34 / .9); opacity: 0; }

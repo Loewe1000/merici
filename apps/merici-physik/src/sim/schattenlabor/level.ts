@@ -29,6 +29,8 @@ export interface SchattenLevel {
   freiwillig?: boolean;
   /** Lampen, die man einzeln an- und ausschalten kann */
   schalter?: { name: string; farbe: string }[];
+  /** Vorhersage: Erst der Knopf „Licht an“ prüft; Text, wenn es noch nicht stimmt */
+  probe?: string;
   griffe: Griff[];
   etappen: Etappe[];
   tipps: string[];
@@ -129,9 +131,10 @@ export const KAPITEL: SchattenKapitel[] = [
     level: [
       {
         id: "faeden", titel: "Schatten vorhersagen",
+        probe: "Noch nicht ganz. Vergleiche: Wo enden deine Fäden und wo ist der Schatten? Dann zieh weiter.",
         griffe: [quer("links", "Linker Faden", -4.8, 4.8, -4.4, true), quer("rechts", "Rechter Faden", -4.8, 4.8, 4.4, true)],
-        etappen: [{ auftrag: "Die Lampe ist aus. Wo wird der Schatten sein? Ziehe beide Fäden so, dass sie die Mauer gerade noch berühren.", loesung: { links: FADEN_ZIEL[0], rechts: FADEN_ZIEL[1] }, passung: (w) => ({ links: naehe(w.links! - FADEN_ZIEL[0], 0.17), rechts: naehe(w.rechts! - FADEN_ZIEL[1], 0.17) }) }],
-        tipps: ["Jeder Faden ist ein Lichtstrahl. Er darf nicht durch die Mauer gehen.", "Der linke Faden streift die linke Ecke der Mauer, der rechte Faden die rechte Ecke."],
+        etappen: [{ auftrag: "Wo wird der Schatten auf der Leinwand anfangen und wo aufhören? Ziehe die beiden Fäden dorthin und mach dann das Licht an.", loesung: { links: FADEN_ZIEL[0], rechts: FADEN_ZIEL[1] }, passung: (w) => ({ links: naehe(w.links! - FADEN_ZIEL[0], 0.3), rechts: naehe(w.rechts! - FADEN_ZIEL[1], 0.3) }) }],
+        tipps: ["Licht läuft geradeaus, so wie ein gespannter Faden. Welche Fäden kommen an der Mauer vorbei?", "Der linke Faden streift die linke Ecke der Mauer, der rechte Faden die rechte Ecke."],
         jubel: "Licht an: Stimmt genau!",
         einsicht: "Strahlen, die gerade noch am Rand vorbeikommen, heißen **Randstrahlen**. Zwischen ihnen liegt der Schatten. So kannst du ihn zeichnen, ohne die Lampe anzuschalten.",
       },
