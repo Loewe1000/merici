@@ -1,0 +1,881 @@
+/* Bedienung der Murmelbahn: eine Knopfform (heller Grund, schmale Kante), ein grüner Hauptknopf. Holz gibt es nur am Brett.
+   Steckt in einem Shadow-DOM; „rem“ meint hier die Einheit --rem (index.js). */
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+:host {
+  --rem: clamp(16px, 1.05vw, 26px);
+  color-scheme: light;
+  --papier: #fff8e9;
+  --kante: #dcc9a3;
+  --text: #3a2e22;
+  --leise: #6d5c47;
+  --gruen: #1b7a48;
+  --t: max(44px, 2.75rem);
+  --rund: 0.7rem;
+}
+#blatt {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #2b6f78;
+  font:
+    500 1.1rem/1.3 Jost,
+    system-ui,
+    sans-serif;
+  color: var(--text);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+[hidden] {
+  display: none !important;
+}
+#bild {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+  touch-action: none;
+}
+button:focus-visible {
+  outline: 3px solid #1d5fb4;
+  outline-offset: 2px;
+}
+button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+svg {
+  display: block;
+}
+
+header {
+  position: fixed;
+  inset: 0.6rem 0.8rem auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  pointer-events: none;
+}
+.leiste {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  background: var(--papier);
+  border: 1.5px solid var(--kante);
+  border-radius: var(--rund);
+}
+.leiste button {
+  min-width: var(--t);
+  height: var(--t);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 1.25rem;
+}
+.leiste button:active {
+  background: #f1e3c4;
+}
+.leiste button svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#kopf {
+  border-radius: var(--rund);
+}
+h1 {
+  font:
+    700 1.25rem/1 Jost,
+    system-ui,
+    sans-serif;
+  margin: 0 0.9rem 0 0.3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+h1 svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: #e9a400;
+}
+#zaehler {
+  display: flex;
+  gap: 0.2rem;
+  padding: 0 0.5rem 0 0.8rem;
+}
+#zaehler svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: #b39a6c;
+  stroke-width: 1.6;
+}
+#zaehler .an {
+  fill: #f5b100;
+  stroke: #a86d00;
+}
+#vorschau {
+  padding: 0 0.9rem;
+  font-size: 1.1rem !important;
+  font-weight: 500 !important;
+  border-right: 1.5px solid var(--kante);
+}
+
+#tisch {
+  position: fixed;
+  inset: auto 0.8rem 0.8rem;
+  display: flex;
+  align-items: stretch;
+  gap: 1.1rem;
+  padding: 0.6rem 1rem;
+  background: var(--papier);
+  border: 1.5px solid var(--kante);
+  border-radius: 1rem;
+  min-height: calc(2 * var(--t) + 6.5rem);
+}
+#regal {
+  flex: none;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding-right: 1.1rem;
+  border-right: 1.5px solid var(--kante);
+}
+#mitte {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+#rechts {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+#satz {
+  margin: 0;
+  min-height: 1.45em;
+  font-size: 1.15rem;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--leise);
+}
+#satz.meldung {
+  color: var(--text);
+  font-weight: 700;
+}
+#satz .v,
+#satz .br,
+.neuheit .v {
+  font-weight: 400;
+}
+#satz .br {
+  font-family: "Mathe", serif;
+  font-size: 0.85em;
+  margin: -0.3em 0.1em;
+}
+#los {
+  min-width: 9rem;
+  height: max(52px, 3.4rem);
+  padding: 0 1.3rem;
+  border-radius: var(--rund);
+  background: var(--gruen);
+  color: #fff;
+  font-size: 1.3rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+#los svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: #fff;
+  margin-left: -0.3rem;
+}
+#los:active {
+  background: #14603a;
+}
+#los.stopp {
+  background: #5b4838;
+}
+#los.leer {
+  background: none;
+  color: var(--gruen);
+  border: 1.5px solid var(--gruen);
+}
+#los.leer svg {
+  fill: var(--gruen);
+}
+.taste {
+  height: var(--t);
+  min-width: var(--t);
+  border-radius: var(--rund);
+  border: 1.5px solid var(--kante);
+  background: #fffdf7;
+  display: grid;
+  place-items: center;
+  padding: 0 1rem;
+}
+.taste:active {
+  background: #f1e3c4;
+}
+#muell {
+  padding: 0;
+  flex: none;
+  color: var(--leise);
+}
+#muell svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.teil {
+  width: 6rem;
+  height: 5.2rem;
+  border-radius: var(--rund);
+  border: 1.5px solid var(--kante);
+  background: #fffdf7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  font-size: 0.95rem;
+  line-height: 1.1;
+}
+.teil svg {
+  width: 3.6rem;
+  height: 2.35rem;
+  stroke: var(--f);
+  stroke-width: 5;
+  fill: none;
+  stroke-linecap: round;
+  overflow: visible;
+}
+.teil .v {
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--f);
+}
+.teil.an {
+  border: 3px solid var(--f);
+}
+.teil.neu {
+  border: 2px dashed #a98a5f;
+  background: none;
+}
+
+#term,
+.mathe,
+.heft {
+  font-family: "Mathe", "Latin Modern Math", "Times New Roman", serif;
+  font-weight: 400;
+  color: #26221d;
+}
+.v {
+  font-family: "Mathe", "Latin Modern Math", "Times New Roman", serif;
+  font-style: italic;
+  padding-right: 0.03em;
+}
+.op {
+  margin: 0 0.22em;
+}
+.fn {
+  margin: 0 0.06em 0 0.1em;
+}
+sup,
+sub {
+  font-size: 0.68em;
+  line-height: 0;
+  vertical-align: baseline;
+  position: relative;
+}
+sup {
+  top: -0.55em;
+  margin-left: 0.05em;
+}
+sub {
+  top: 0.25em;
+  font-family: "Mathe", serif;
+}
+.br {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: middle;
+  text-align: center;
+  font-size: 0.72em;
+  line-height: 1.02;
+  margin: 0 0.08em;
+}
+.br span:first-child {
+  border-bottom: 0.07em solid;
+  padding: 0 0.14em 0.04em;
+}
+.br span:last-child {
+  padding: 0.06em 0.14em 0;
+}
+#term {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0 1.1rem;
+}
+.formel {
+  display: flex;
+  align-items: center;
+  font-size: var(--g, 2.1rem);
+  line-height: 1;
+  white-space: nowrap;
+}
+.fuer > span:first-child {
+  font-size: 0.75em;
+  margin-right: 0.4em;
+}
+.stell {
+  position: relative;
+  display: inline-flex;
+}
+.wert {
+  font-size: inherit;
+  line-height: 1;
+  color: var(--f);
+  min-height: 1.5em;
+  display: flex;
+  align-items: center;
+  position: relative;
+  border-radius: 0.2em;
+  padding: 0 0.07em;
+}
+.wert::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 46px);
+  height: max(1.7em, 46px);
+  transform: translate(-50%, -50%);
+}
+.wert::after {
+  content: "";
+  position: absolute;
+  left: 0.1em;
+  right: 0.1em;
+  bottom: -0.02em;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--f);
+  opacity: 0.4;
+}
+.wert:not(:has(.br))::after {
+  bottom: 0.14em;
+}
+.wert .op:first-child {
+  margin-left: 0.12em;
+}
+.laeuft .wert::after {
+  display: none;
+}
+.laeuft #muell {
+  visibility: hidden;
+}
+.laeuft .teil {
+  opacity: 0.45;
+}
+.stell.an .wert {
+  background: color-mix(in srgb, var(--f) 13%, var(--papier));
+}
+.stell.an .wert::after {
+  opacity: 1;
+}
+.oben,
+.unten,
+.paar {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  z-index: 2;
+}
+.oben {
+  bottom: calc(100% + 3px);
+}
+.unten,
+.paar {
+  top: calc(100% + 3px);
+}
+.oben button,
+.unten button,
+.paar button {
+  width: max(48px, 3rem);
+  height: var(--t);
+  border-radius: var(--rund);
+  color: var(--f);
+  background: color-mix(in srgb, var(--f) 13%, var(--papier));
+  display: grid;
+  place-items: center;
+}
+.stell button svg {
+  width: 1.7rem;
+  height: 1.7rem;
+  fill: currentColor;
+}
+.oben button:active,
+.unten button:active,
+.paar button:active {
+  background: var(--f);
+  color: #fff;
+}
+.gegeben {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 1.3rem;
+  padding-right: 1rem;
+  border-right: 1.5px solid var(--kante);
+  color: var(--f);
+}
+.gegeben span {
+  white-space: nowrap;
+}
+.gegeben b {
+  font-weight: 400;
+}
+.gegeben small {
+  font-size: 0.9em;
+  display: block;
+  margin-top: 0.35rem;
+}
+@media (orientation: landscape) {
+  .nebenbei {
+    display: none !important;
+  }
+}
+.leise {
+  font:
+    500 1.2rem/1.3 Jost,
+    system-ui,
+    sans-serif;
+  color: var(--leise);
+  text-align: center;
+}
+
+.fertig #satz {
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--text);
+  text-align: left;
+}
+.fertig #term {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-evenly;
+}
+.fertig #term p {
+  margin: 0;
+  font:
+    500 1.15rem/1.3 Jost,
+    system-ui,
+    sans-serif;
+}
+.heft {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.6rem;
+  font-size: 1.4rem;
+  align-items: center;
+}
+.heft span[style] {
+  color: var(--f);
+  white-space: nowrap;
+}
+.leiser {
+  display: flex;
+  gap: 0.6rem;
+  font:
+    500 1.1rem/1 Jost,
+    system-ui,
+    sans-serif;
+}
+
+#schilder {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.mathe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  line-height: 1;
+  color: var(--f);
+}
+.marke {
+  font-size: min(1.3rem, calc(var(--e, 40px) * 0.8));
+  background: #efe6d2d9;
+  border-radius: 0.25em;
+  padding: 0.06em 0.16em;
+}
+.name {
+  font-size: min(1.75rem, calc(var(--e, 40px) * 1.05));
+}
+.neuheit {
+  font:
+    500 1.05rem/1.3 Jost,
+    system-ui,
+    sans-serif;
+  color: var(--text);
+  background: var(--papier);
+  border: 1.5px solid var(--f);
+  border-radius: var(--rund);
+  padding: 0.5rem 0.8rem;
+  width: max-content;
+  max-width: 21rem;
+  white-space: normal;
+}
+
+#karte {
+  position: fixed;
+  background: var(--papier);
+  border: 1.5px solid var(--kante);
+  border-radius: 1rem;
+  padding: 0.9rem 1.1rem 0.6rem;
+  z-index: 5;
+  box-shadow: 0 0.4rem 1.2rem #0002;
+}
+#karte p {
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+  line-height: 1.4;
+}
+#karte .br {
+  font-family: "Mathe", serif;
+  margin: -0.4em 0.1em;
+}
+.zeichen {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.12em;
+  fill: var(--text);
+}
+#karte footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-height: var(--t);
+}
+#skip {
+  height: var(--t);
+  color: var(--leise);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  order: 3;
+}
+.schritte {
+  display: flex;
+  gap: 0.35rem;
+}
+.schritte i {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #e2d2b0;
+}
+.schritte .da {
+  background: var(--leise);
+}
+#karte .haupt {
+  height: var(--t);
+  padding: 0 1.2rem;
+  border-radius: var(--rund);
+  background: var(--gruen);
+  color: #fff;
+  font-weight: 700;
+  order: 3;
+  white-space: nowrap;
+  margin-left: auto;
+}
+.eng {
+  white-space: nowrap;
+}
+#auswahl {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  display: grid;
+  background: var(--papier);
+  border: 1.5px solid var(--kante);
+  border-radius: var(--rund);
+  z-index: 6;
+}
+#auswahl button {
+  width: 100%;
+  padding: 0 1.2rem;
+  font-size: 1.1rem;
+  font-weight: 500;
+  text-align: left;
+  place-items: center start;
+}
+#auswahl button + button {
+  border-top: 1.5px solid var(--kante);
+}
+#ring {
+  position: fixed;
+  border: 3px solid var(--gruen);
+  border-radius: 0.95rem;
+  pointer-events: none;
+  z-index: 4;
+  animation: hin 0.9s ease-in-out 2;
+}
+@keyframes hin {
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+@media (orientation: portrait) {
+  :host {
+    --rem: clamp(16px, 2.15vw, 26px);
+  }
+}
+@media (orientation: portrait), (max-height: 500px) {
+  #tisch {
+    flex-wrap: wrap;
+    gap: 0.3rem 0.8rem;
+    padding: 0.8rem 1rem;
+  }
+  #mitte {
+    order: 1;
+    flex: 1 0 100%;
+  }
+  #regal {
+    order: 2;
+    flex: 1;
+    border: 0;
+    padding: 0;
+  }
+  #rechts {
+    order: 3;
+    margin-left: auto;
+  }
+  #term {
+    flex-wrap: wrap;
+    gap: 0 1.2rem;
+    position: relative;
+  }
+  .formel {
+    flex: 1 0 100%;
+    justify-content: center;
+    height: calc(2 * var(--t) + 3.9rem);
+  }
+  .formel.fuer {
+    height: 3.2rem;
+  }
+  .fuer .paar {
+    top: auto;
+    bottom: calc(100% + 3px);
+  }
+  .leise {
+    flex: 1 0 100%;
+    height: calc(2 * var(--t) + 7.1rem);
+    display: grid;
+    place-content: center;
+  }
+  .gegeben {
+    flex: 1 0 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.2rem 2.4rem;
+    border: 0;
+    padding: 0.3rem 0;
+  }
+  .gegeben small {
+    display: inline;
+    margin-left: 0.7em;
+  }
+  #muell {
+    position: absolute;
+    right: 0;
+    bottom: 0.2rem;
+  }
+  .teil {
+    height: 4.6rem;
+  }
+  .teil svg {
+    height: 2rem;
+  }
+  .fertig #satz {
+    min-height: 0;
+  }
+  .fertig #term {
+    gap: 1rem;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  #rechts {
+    align-items: flex-end;
+  }
+}
+/* Handy hochkant: Kopfzeile passt nebeneinander, Bauteile und Rollen stehen in einer Zeile */
+@media (orientation: portrait) and (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
+  header {
+    inset: 0.5rem 0.5rem auto;
+    gap: 0.4rem;
+  }
+  #kopf {
+    min-width: 0;
+  }
+  h1 {
+    font-size: 1.1rem;
+    margin: 0 0.6rem 0 0;
+    min-width: 0;
+    overflow: hidden;
+    gap: 0.2em;
+    padding: 0.2em 0;
+  }
+  h1 svg {
+    flex: none;
+    width: 0.95em;
+    height: 0.95em;
+  }
+  .leiste button {
+    flex: none;
+  }
+  .leiste button:not(#vorschau) {
+    min-width: 2.5rem;
+    width: 44px;
+  }
+  .fuer:has(+ #muell) {
+    padding-right: 3.2rem;
+  }
+  #zaehler {
+    display: none;
+  }
+  #vorschau {
+    padding: 0 0.5rem;
+    font-size: 0.95rem !important;
+    white-space: normal;
+    line-height: 1.05;
+  }
+  #tisch {
+    inset: auto 0.5rem 0.5rem;
+    padding: 0.6rem 0.6rem;
+  }
+  #satz {
+    min-height: 2.7em;
+    font-size: 1.05rem;
+    text-wrap: balance;
+  }
+  #regal {
+    gap: 0.35rem;
+  }
+  .teil {
+    width: 4.1rem;
+    height: 3.9rem;
+    font-size: 0.72rem;
+  }
+  .teil svg {
+    width: 2.6rem;
+    height: 1.6rem;
+  }
+  .teil .v {
+    font-size: 1.25rem;
+  }
+  #los {
+    min-width: 6.6rem;
+    padding: 0 0.7rem;
+    font-size: 1.15rem;
+    height: 3.9rem;
+  }
+}
+/* Handy quer: Bedienfeld rechts neben dem Brett */
+@media (orientation: landscape) and (max-height: 500px) {
+  header {
+    inset: 0.4rem calc(21rem + 1rem) auto 0.5rem;
+  }
+  #tisch {
+    inset: 0.4rem 0.4rem 0.4rem auto;
+    width: 21rem;
+    min-height: 0 !important;
+    padding: 0.4rem 0.6rem;
+    align-content: space-between;
+  }
+  #satz {
+    min-height: 0;
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+  #mitte {
+    flex: 1 0 100%;
+  }
+  .formel {
+    height: calc(2 * var(--t) + 3.8rem);
+  }
+  .formel.fuer {
+    height: 2.8rem;
+  }
+  #los,
+  .teil {
+    height: 3.1rem;
+  }
+  .teil {
+    width: 3.7rem;
+    font-size: 0.66rem;
+  }
+  .teil svg {
+    height: 1.1rem;
+  }
+  .teil .v {
+    font-size: 1.05rem;
+  }
+  .gegeben {
+    font-size: 1.05rem;
+    gap: 1rem;
+    padding: 0;
+  }
+  .gegeben small {
+    display: none;
+  }
+  .fertig #satz {
+    font-size: 1.2rem;
+  }
+  .fertig #term {
+    gap: 0.6rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

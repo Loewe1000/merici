@@ -13,8 +13,8 @@ import { config, DEFAULT_CLASS_GROUP_PATTERN, normalizeName } from "../config.ts
 import { catalog as kursKatalog } from "../course-catalog.app.ts";
 import { all, get, openDatabase, run, type Db } from "../db.ts";
 import { provisionUser, type ProvisioningOptions } from "../provisioning.ts";
-import { KURSE, spielLevel } from "../../src/kurse/kurse.ts";
-import { klasse7 } from "../../src/content/catalog7.ts";
+import { KURSE, levelText, spielLevel } from "../../src/kurse/kurse.ts";
+import { books } from "../../src/content/index.ts";
 import type { Level } from "../../src/content/types.ts";
 
 const options: ProvisioningOptions = {
@@ -61,13 +61,18 @@ test("Katalog: ids stehen fest, jedes Level hat Text und Tipp, das Kapitel im Bu
     ["term-kapitel-3", ["term-8", "term-9", "term-10"]],
     ["term-kapitel-4", ["term-11", "term-12", "term-13"]],
   ]);
-  assert.equal(kursKatalog.levels.length, 13);
+  assert.equal(kursKatalog.levels.length, KURSE.flatMap((k) => k.kapitel.flatMap((x) => x.level)).length);
   for (const level of kursKatalog.levels) {
-    assert.equal(spielLevel(level.id).name, level.title);
-    assert.ok(level.concept && level.tips?.length === 1, level.id);
-    assert.equal(kursKatalog.isPflicht(level), true);
+    assert.deepEqual([level.concept, level.tips], [levelText(level.id).text, [levelText(level.id).tipp]], level.id);
+    // freiwillig sind nur die Zufallsbahnen
+    assert.equal(kursKatalog.isPflicht(level), !level.id.endsWith("-zufall"), level.id);
   }
-  for (const k of KURSE) assert.ok(klasse7.chapters.some((c) => c.id === k.thema), k.id);
+  for (const l of kurs.kapitel.flatMap((k) => k.level)) assert.equal(spielLevel(l.id).name, l.titel);
+  for (const k of KURSE) {
+    const thema = books.find((b) => b.grade === k.jahrgang)?.chapters.find((c) => c.id === k.thema);
+    assert.ok(thema, k.id);
+    assert.equal(kursKatalog.worldMeta!(k.id)!.themaTitel, thema.title);
+  }
   assert.equal(kursKatalog.worldMeta!(kurs.id)!.themaTitel, "Gleichungen");
 });
 

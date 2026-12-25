@@ -3,7 +3,9 @@ import { lazy } from "react";
 import { KursSeite, type KursExtra, type LevelAnsichten } from "@schule/kurse/src/ui/kinderkurs/KursSeite";
 import { KURSE } from "./kurse";
 
+const Murmelbahn = lazy(() => import("./murmelbahn/Murmelbahn").then((m) => ({ default: m.Murmelbahn })));
 const ansichten: LevelAnsichten = {
+  ...Object.fromEntries(KURSE.filter((k) => k.id.startsWith("murmelbahn-")).map((k) => [k.id, Murmelbahn])),
   "term-transporter": lazy(() => import("./term-transporter/TermTransporter").then((m) => ({ default: m.TermTransporter }))),
 };
 
