@@ -12,7 +12,8 @@ export interface Ort {
 export interface Spiel { starte(bahn: Bahn, ort?: Ort): void; beende(): void }
 export function starteSpiel(element: HTMLElement, optionen: Rahmen & {
   melde?: {
-    tipp?(): void;
+    /** Stufe 1 bis 3 wurde geöffnet */
+    tipp?(stufe?: number): void;
     /** ein Lauf hat nicht alle Sterne geholt */
     versuch?(): void;
     geschafft?(): void;

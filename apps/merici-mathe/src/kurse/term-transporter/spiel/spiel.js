@@ -1,10 +1,11 @@
 // Eine Halle spielen: Bänder ziehen, Pakete schicken, letztes Paket voraussagen.
 
 import { zahlText, wertBei, ladung } from "./band.js";
-import { baue, mathe } from "./html.js";
+import { baue, gesetzt, mathe } from "./html.js";
 import { konfettiRegen } from "./konfetti.js";
 import { neueZahlen } from "./level.js";
 import { LEER, amTor, anfassen, benutzt, fahrplan, gebaut, lege, loslassen, luecke, nimmWeg, teilBei, teile, ziehe } from "./netz.js";
+import { tipp, tippZurFrage } from "./tipps.js";
 
 const gerade = (t) => t;
 const TEMPO = 200; // Millisekunden je Feld: langsam genug, um jede Rechnung mitzulesen
@@ -16,7 +17,7 @@ const gleich = (p, q) => p && q && p[0] === q[0] && p[1] === q[1];
 export class Hallenspiel {
   /**
    * `blatt` ist das Element mit dem Gerüst aus index.js. `melde` sagt weiter, was
-   * das Kind tut: tipp(level), versuch(level) für jeden Fehlversuch,
+   * das Kind tut: tipp(level, stufe), versuch(level) für jeden Fehlversuch,
    * geschafft(level, { vorhersage }) und weiter(level).
    */
   constructor(blatt, szene, klang, melde) {
@@ -28,7 +29,9 @@ export class Hallenspiel {
     });
     this.waechter = new ResizeObserver(() => szene.passeAn());
     this.waechter.observe(frei);
-    this.$("tippKnopf").addEventListener("click", () => { this.sage(this.level.tipp, "tipp"); this.melde.tipp?.(this.level); });
+    this.karte = baue("div", "", undefined, { id: "tippkarte", role: "status", hidden: true });
+    this.$("spiel").append(this.karte);
+    this.$("tippKnopf").addEventListener("click", () => this.zeigeTipp());
     const flaeche = this.$("szene");
     flaeche.addEventListener("pointerdown", (e) => this.runter(e));
     flaeche.addEventListener("pointermove", (e) => this.bewegt(e));
@@ -48,6 +51,7 @@ export class Hallenspiel {
 
   starte(level) {
     this.lauf++;
+    this.vergissTipp();
     this.unterwegs = false;
     this.schnell = false;
     this.frageAn = level.frage ?? level.ausgaenge[0].name;
@@ -82,6 +86,10 @@ export class Hallenspiel {
   }
 
   setze(zustand) {
+    // Eine neue Lage: Der offene Tipp spricht noch von der alten
+    const lage = (z) => (z === "schritt" ? "fahrt" : z);
+    if (lage(zustand) !== lage(this.zustand)) this.schliesseTipp();
+    if (zustand === "frage") this.stufe = 1;
     this.zustand = zustand;
     this.blatt.dataset.zustand = zustand;
     this.hand.hidden = zustand !== "bau" || this.netz.straenge.length > 0;
@@ -93,6 +101,42 @@ export class Hallenspiel {
     m.className = art;
     m.innerHTML = text ? mathe(text) : "";
   }
+
+  // --- Tipps ---------------------------------------------------------------------------
+
+  /** Öffnet eine Stufe des Tipps, zuerst die, bei der das Kind war. Gerechnet wird aus dem jetzigen Netz. */
+  zeigeTipp(stufe = this.stufe) {
+    const frage = this.zustand === "frage";
+    const von = frage ? 2 : this.zustand === "bau" ? 3 : 1; // während der Fahrt nur der Rat des Levels
+    const n = Math.min(stufe, von);
+    if (von > 1) this.stufe = n;
+    const t = frage ? tippZurFrage(this.level, this.netz, n, this.frageAn) : tipp(this.level, this.netz, n, [...this.gefunden.wege.keys()]);
+    this.melde.tipp?.(this.level, n);
+    this.szene.hebe(t.zeig);
+    this.blatt.classList.add("tippt");
+    const seit = performance.now();
+    const mehr = baue("button", "nochein", "Noch ein Tipp", { type: "button" });
+    // Ein Doppeltipp soll keine Stufe überspringen
+    mehr.addEventListener("click", () => { if (performance.now() - seit > 350) this.zeigeTipp(n + 1); });
+    mehr.classList.toggle("fort", n >= von);
+    const zu = baue("button", "zweit", "Alles klar", { type: "button" });
+    zu.addEventListener("click", () => this.schliesseTipp());
+    const fuss = baue("div", "fuss", von > 1 ? `<span class="stufen" aria-hidden="true">${Array.from({ length: von }, (_, i) => `<i${i < n ? ' class="da"' : ""}></i>`).join("")}</span>` : "");
+    fuss.prepend(mehr);
+    fuss.append(zu);
+    this.karte.replaceChildren(baue("p", "", gesetzt(t.text)), fuss);
+    this.karte.hidden = false;
+  }
+
+  schliesseTipp() {
+    if (this.karte.hidden) return;
+    this.karte.hidden = true;
+    this.blatt.classList.remove("tippt");
+    this.szene.hebe([]);
+  }
+
+  /** Nach einem eigenen Zug beginnen die Tipps von vorn. */
+  vergissTipp() { this.schliesseTipp(); this.stufe = 1; }
 
   // --- Bauen ---------------------------------------------------------------------------
 
@@ -144,6 +188,7 @@ export class Hallenspiel {
   }
 
   uebernimm(netz) {
+    this.vergissTipp();
     this.verlauf.push(this.netz);
     this.netz = netz;
     this.ergebnisse = {};
@@ -169,6 +214,7 @@ export class Hallenspiel {
 
   zurueck() {
     if (!this.verlauf.length) return;
+    this.vergissTipp();
     this.raeumeFahrt();
     this.netz = this.verlauf.pop();
     this.ergebnisse = {};
@@ -261,6 +307,7 @@ export class Hallenspiel {
   async los(schritt = false) {
     const l = this.level;
     this.weg?.();
+    this.schliesseTipp();
     this.raeumeFahrt();
     const fehlt = luecke(l, this.netz);
     if (fehlt) {

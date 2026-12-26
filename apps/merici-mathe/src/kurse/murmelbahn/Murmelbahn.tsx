@@ -31,7 +31,7 @@ export function Murmelbahn(props: LevelAnsichtProps) {
       starte={(element, rahmen) => starteSpiel(element, {
         ...rahmen,
         melde: {
-          tipp: () => jetzt.current.aendere(() => ({ tipps: 1 })),
+          tipp: (stufe = 1) => jetzt.current.aendere((alt) => ({ tipps: Math.max(alt.tipps, Math.min(3, stufe)) })),
           versuch: () => jetzt.current.aendere((alt) => ({ versuche: alt.versuche + 1 })),
           geschafft: () => jetzt.current.aendere((alt) => ({ geschafft: true, versuche: alt.versuche + 1 })),
           weiter: () => jetzt.current.oeffne(jetzt.current.folge ?? undefined),

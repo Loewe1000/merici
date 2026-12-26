@@ -124,8 +124,8 @@ export function baueSzene(canvas) {
         g.stroke();
       }
       const tinte = "#1f1b16",
-        zif = `500 ${grob ? 88 : 56}px Mathe, 'Latin Modern Math', 'Times New Roman', serif`,
-        kur = "italic 60px Mathe, 'Latin Modern Math', 'Times New Roman', serif";
+        zif = `500 ${grob ? 88 : 56}px Mathe, sans-serif`,
+        kur = "italic 60px Mathe, sans-serif";
       g.strokeStyle = g.fillStyle = tinte;
       g.lineWidth = 6;
       g.beginPath();
@@ -728,7 +728,9 @@ export function baueSzene(canvas) {
     E = 50,
     mitteY = 0,
     zug = 0,
-    hochkant = false;
+    hochkant = false,
+    breit = 0,
+    hoch = 0;
   const blick = { x: 0, y: 0, e: 50 }; // wohin die Kamera im Lauf gerückt ist (Einheiten) und ihr Maßstab
   /** seite = Breite des Bedienfelds rechts (Handy quer). Brett frontal einpassen: E = Bildpunkte je Einheit, mitteY = Höhe der Brettmitte auf dem Schirm */
   function groesse(w, h, dock, kopfzeile, seite = 0) {
@@ -736,7 +738,7 @@ export function baueSzene(canvas) {
     H = h;
     MX = (w - seite) / 2;
     hochkant = w < h;
-    re.setSize(w, h, false);
+    if (w !== breit || h !== hoch) re.setSize((breit = w), (hoch = h), false); // legt den Bildspeicher neu an, darum nur wenn nötig
     kam.aspect = w / h;
     const frei = H - dock - kopfzeile,
       br = hochkant ? 17.72 : 18.3;

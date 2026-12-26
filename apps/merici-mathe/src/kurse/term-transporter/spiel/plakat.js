@@ -141,6 +141,19 @@ export const stil = {
     kasten(g, -41, -41, 82, 82, 14, "#5d7f88");
     for (const q of [-d, d]) { kasten(g, q - 21, q - 21, 42, 42, 7, TINTE); kasten(g, q - 16, q - 16, 32, 32, 4, WEISS); }
   },
+  /** Rahmen um ein Teil, von dem ein Tipp spricht; Farbe wie die Tippkarte. `k` blendet ihn ein. */
+  rahmen(g, { k, dach }) {
+    g.globalAlpha = k;
+    g.beginPath();
+    if (dach) g.roundRect(-157, -152, 216, 221, 26); else g.roundRect(-60, -60, 120, 128, 28);
+    g.lineJoin = "round";
+    g.strokeStyle = WEISS;
+    g.lineWidth = 19;
+    g.stroke();
+    g.strokeStyle = "#9d74d1";
+    g.lineWidth = 11;
+    g.stroke();
+  },
   tor(g) {
     form(g, "M-47 55V0A47 47 0 0 1 47 0V55Z", TINTE);
     form(g, "M-47 47V0A47 47 0 0 1 47 0V47Z", X);

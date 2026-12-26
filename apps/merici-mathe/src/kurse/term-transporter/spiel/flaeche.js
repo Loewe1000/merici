@@ -14,7 +14,7 @@ const RAND = { l: 1.55, r: 0.62, o: 0.62, u: 0.62 }; // in Feldern; links warten
 
 export class Flaeche {
   constructor(behaelter, ebene, stil) {
-    Object.assign(this, { behaelter, ebene, stil, bewegungen: [], schilder: new Set(), pakete: [], schlange: [], arbeit: new Map(), wuchs: new Map(), t: 0 });
+    Object.assign(this, { behaelter, ebene, stil, bewegungen: [], schilder: new Set(), pakete: [], schlange: [], arbeit: new Map(), wuchs: new Map(), gehoben: [], t: 0 });
     this.leinwand = document.createElement("canvas");
     this.leinwand.setAttribute("aria-hidden", "true");
     behaelter.appendChild(this.leinwand);
@@ -116,6 +116,7 @@ export class Flaeche {
     this.schlange = [];
     this.arbeit.clear();
     this.wuchs.clear();
+    this.gehoben = [];
   }
 
   baue(level) {
@@ -163,6 +164,13 @@ export class Flaeche {
   }
 
   blinke(id) { this.bewege(1100, (t) => this.wuchs.set(id, 1 + Math.abs(Math.sin(t * Math.PI * 3)) * 0.16)); }
+
+  /** Rahmt Teile ein, bis die Liste wieder leer ist. */
+  hebe(ids) {
+    this.gehoben = ids;
+    this.neu = true;
+    if (ids.length) this.bewege(260, (k) => { this.rahmen = k; });
+  }
 
   // --- Zeichnen --------------------------------------------------------------------------
 
@@ -233,6 +241,13 @@ export class Flaeche {
       if (t.art === "ausgang") { if (s !== 1) stil.ausgang(g, 0, 0, { name: this.level.ausgaenge.length > 1 ? t.name : "" }); }
       else if (t.art === "tor" && this.level.dach) stil.dach(g, this.level.dach.schild, mehr);
       else stil[t.art](g, t.op, mehr);
+      g.restore();
+    }
+    for (const t of alle) {
+      if (!this.gehoben.includes(t.id)) continue;
+      g.save();
+      g.translate(...ort(t));
+      stil.rahmen(g, { k: this.rahmen, dach: t.art === "tor" && !!this.level.dach });
       g.restore();
     }
   }

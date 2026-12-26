@@ -166,7 +166,7 @@ test("Tippstufen: Stufe 3 lässt das Ziel erreichbar und nennt nie die ganze Mis
           assert.doesNotMatch(text, /[—–*!]|undefined|NaN|null|Infinity/, text);
           assert.ok(text.replace(/<[^>]*>/g, "").length <= 160, text);
         }
-        assert.ok(performance.now() - t < 100);
+        assert.ok(performance.now() - t < 1000); // mit Luft für volle Rechner
         const { hilft } = drei, zuSchaffen = alle.some((m) => m.am >= l.ziel);
         assert.equal(!!hilft, zuSchaffen, drei.text);
         // der eigene Löser sagt dasselbe

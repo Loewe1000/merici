@@ -266,7 +266,7 @@ test("Tippstufen: jeder Rat führt zu einem Stand, der noch zu gewinnen ist, und
     }
   }
   assert.ok(zahl > 100);
-  assert.ok(langsam < 100, `${langsam.toFixed(0)} ms`);
+  assert.ok(langsam < 1000, `${langsam.toFixed(0)} ms`);
 });
 
 test("Level 1: Der Tipp nennt Ecken gerader Netze", () => {

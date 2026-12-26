@@ -187,7 +187,7 @@ h1 svg {
   font-weight: 400;
 }
 #satz .br {
-  font-family: "Mathe", serif;
+  font-family: "Mathe", sans-serif;
   font-size: 0.85em;
   margin: -0.3em 0.1em;
 }
@@ -293,12 +293,12 @@ h1 svg {
 #term,
 .mathe,
 .heft {
-  font-family: "Mathe", "Latin Modern Math", "Times New Roman", serif;
+  font-family: "Mathe", sans-serif;
   font-weight: 400;
   color: #26221d;
 }
 .v {
-  font-family: "Mathe", "Latin Modern Math", "Times New Roman", serif;
+  font-family: "Mathe", sans-serif;
   font-style: italic;
   padding-right: 0.03em;
 }
@@ -321,7 +321,7 @@ sup {
 }
 sub {
   top: 0.25em;
-  font-family: "Mathe", serif;
+  font-family: "Mathe", sans-serif;
 }
 .br {
   display: inline-flex;
@@ -576,7 +576,7 @@ sub {
   line-height: 1.4;
 }
 #karte .br {
-  font-family: "Mathe", serif;
+  font-family: "Mathe", sans-serif;
   margin: -0.4em 0.1em;
 }
 .zeichen {
@@ -599,6 +599,16 @@ sub {
   text-decoration: underline;
   text-underline-offset: 0.2em;
   order: 3;
+}
+/* Tipp in Stufen: links „Noch ein Tipp“, dann die Punkte, rechts der Hauptknopf */
+#karte.stufen #skip {
+  order: 0;
+}
+#karte.stufen .schritte {
+  order: 1;
+}
+#karte.stufen {
+  min-width: min(21.5rem, calc(100vw - 16px));
 }
 .schritte {
   display: flex;
@@ -816,6 +826,15 @@ sub {
     padding: 0 0.7rem;
     font-size: 1.15rem;
     height: 3.9rem;
+  }
+  /* Tippkarte flach, damit sie hochkant zwischen Brett und Formel passt */
+  #karte.stufen {
+    padding: 0.4rem 0.8rem 0.1rem;
+  }
+  #karte.stufen p {
+    font-size: 1.05rem;
+    line-height: 1.3;
+    margin: 0;
   }
 }
 /* Handy quer: Bedienfeld rechts neben dem Brett */

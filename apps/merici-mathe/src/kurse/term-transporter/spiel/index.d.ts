@@ -10,7 +10,8 @@ export interface Rahmen {
 }
 export function starteSpiel(element: HTMLElement, optionen: Rahmen & {
   melde?: {
-    tipp?(level: SpielLevel): void;
+    /** `stufe`: 1 bis 3, bei jedem Öffnen */
+    tipp?(level: SpielLevel, stufe: number): void;
     /** ein Lauf oder eine Vorhersage ging daneben */
     versuch?(level: SpielLevel): void;
     geschafft?(level: SpielLevel, ergebnis: { vorhersage: boolean }): void;

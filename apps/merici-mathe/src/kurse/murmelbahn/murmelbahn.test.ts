@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { KURSE, levelText } from "../kurse.ts";
 import { BAHNEN, PROBEBAHN } from "./spiel/level.js";
+import "./tipps.test.ts"; // Tipps in Stufen
 
 // Diese drei Dateien haben keine eigenen Typen (nur das Spiel selbst benutzt sie), darum der Umweg über einen Text als Pfad
 const lade = (datei: string) => import(`./spiel/${datei}`);

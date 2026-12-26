@@ -262,11 +262,12 @@ export function termAn(level, netz, id) {
 /**
  * Der Term so, wie das Netz ihn baut: (x + 3) + (x + 3), nicht gleich 2x + 6.
  * Summen, in denen eine Zahl steckt, behalten beim Zusammenzählen ihre Klammer.
+ * `tor` ist, was aus dem Tor kommt, unter einem Dach also mehr als x.
  */
-export function gebaut(level, netz, id) {
+export function gebaut(level, netz, id, tor = { text: "x", form: "x" }) {
   const lies = (q) => {
     const t = teil(level, netz, q);
-    if (t.art === "tor") return { text: "x", form: "x" };
+    if (t.art === "tor") return tor;
     const rein = kommtRein(netz, q).map((s) => lies(s.von));
     if (t.art === "summe") {
       const [p, r] = rein.sort((v, w) => (v.form === "zahlsumme") - (w.form === "zahlsumme"));

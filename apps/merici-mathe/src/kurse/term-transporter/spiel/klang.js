@@ -24,6 +24,8 @@
 // echten Nutzergeste laufen. Deshalb `entsperre()`, das beim ersten Antippen
 // den Audio-Kontext öffnet und die Dateien im Hintergrund lädt.
 
+import { tonquelle } from "../../spielwerk/tonquelle.js";
+
 // Einzeln aufgeführt, damit der Bau jede Datei findet.
 const DATEIEN = {
   place_belt: new URL("./klaenge/place_belt.mp3", import.meta.url),
@@ -41,6 +43,8 @@ export class Klang {
   constructor() {
     this.stumm = false;
     this.kontext = null;
+    /** überlebt Fensterwechsel */
+    this.quelle = tonquelle(undefined, () => !this.stumm);
     /** Name -> AudioBuffer, sobald dekodiert. */
     this.puffer = new Map();
     /** Name -> laufender Ladevorgang, damit nichts doppelt geholt wird. */
@@ -52,16 +56,15 @@ export class Klang {
    * Öffnet den Audio-Kontext und holt alle Dateien im Hintergrund.
    */
   entsperre() {
-    if (!this.kontext) {
-      const Kontext = window.AudioContext || window.webkitAudioContext;
-      if (!Kontext) return; // ohne Web Audio bleibt es eben still
-      this.kontext = new Kontext();
-      for (const name of Object.keys(DATEIEN)) this.hole(name);
-    }
-    // Safari legt den Kontext gern schlafen, wenn eine Weile nichts kam.
-    if (this.kontext.state === "suspended") {
-      this.kontext.resume().catch(() => {});
-    }
+    // Nach einem Fensterwechsel ist der Kontext neu, die dekodierten Dateien bleiben gültig.
+    if (!this.wach()) return; // ohne Web Audio oder bei „Ton aus“ bleibt es still
+    for (const name of Object.keys(DATEIEN)) this.hole(name);
+  }
+
+  /** Der laufende Audio-Kontext oder null */
+  wach() {
+    this.kontext = this.quelle.hole()?.ac ?? null;
+    return this.kontext;
   }
 
   /** Holt und dekodiert eine Datei. Mehrfachaufrufe teilen sich den Vorgang. */
@@ -100,7 +103,7 @@ export class Klang {
    * Töne dürfen sich überlagern.
    */
   spiele(name) {
-    if (this.stumm || !this.kontext || !DATEIEN[name]) return;
+    if (!DATEIEN[name] || !this.wach()) return;
 
     const puffer = this.puffer.get(name);
     if (!puffer) {
@@ -120,5 +123,5 @@ export class Klang {
   }
 
   /** Beim Verlassen: Browser erlauben nur wenige offene Audio-Kontexte. */
-  beende() { this.kontext?.close().catch(() => {}); this.kontext = null; this.puffer.clear(); this.laden.clear(); }
+  beende() { this.quelle.beende(); this.kontext = null; this.puffer.clear(); this.laden.clear(); }
 }

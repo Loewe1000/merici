@@ -3,6 +3,8 @@ import { FARBEN, ZM } from "./szene.js";
 import { groesstesX0, kurventeile, lauf, optionen, R, STUFE, term, TYPEN, uebergaenge, wert } from "./bahn.js";
 import { PROBEBAHN } from "./level.js";
 import { baueKurve } from "./kurve.js";
+import { plane, tipp } from "./tipps.js";
+import { einlegen } from "./loeser.js";
 import { zufallsbahn } from "./zufall.js";
 import { fx, heft, minus, NAMEN, plus, satz, v as vari, X0, zahl } from "./satz.js";
 
@@ -24,7 +26,7 @@ const LEITER = [523, 587, 659, 784, 880, 1047, 1175, 1319];
 let erklaert = false;
 
 /**
- * Das Spiel in seinem Gerüst (index.js). `melde`: tipp, versuch, geschafft, weiter.
+ * Das Spiel in seinem Gerüst (index.js). `melde`: tipp (Stufe 1 bis 3), versuch, geschafft, weiter.
  * Gibt { starte(bahn, { nummer, letztes, erklaeren }), beende(), probe } zurück.
  */
 export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, merkeTon }) {
@@ -44,7 +46,9 @@ export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, merkeTon 
     letzter = null,
     ergebnis = false,
     neuesTeil = null,
-    uebung = null;
+    uebung = null,
+    tippNr = 0, // Stufe des Tipps, die das Kind zu diesem Bau zuletzt offen hatte (0, 1, 2)
+    tippOffen = false;
   let bildnr = 0,
     waechter = null,
     raffer = 1;
@@ -157,7 +161,7 @@ export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, merkeTon 
         }
       });
       // Neuer Funktionstyp: ein Satz am neuen Teil (auf dem Handy über der Formel, siehe text())
-      if (neuesTeil && g && !klein()) {
+      if (neuesTeil && g && !klein() && !tippOffen) {
         const rem = parseFloat(getComputedStyle($("los")).fontSize) / 1.3,
           b = Math.min(7.4, (21 * rem) / einh),
           ho = (5.4 * rem) / einh;
@@ -368,6 +372,7 @@ export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, merkeTon 
       s.spur(letzter.weg, undefined, true);
     }
     neuesTeil = null;
+    tippNeu();
     zeichne();
     tisch();
     if (uebung) schritt();
@@ -440,6 +445,7 @@ export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, merkeTon 
   };
   function lege(bahn) {
     halteAn();
+    tippNeu();
     ergebnis = false;
     letzter = null;
     L = bahn.kurve ? { ...bahn, kurve: baueKurve(bahn.kurve) } : bahn;
@@ -473,6 +479,7 @@ export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, merkeTon 
     letzter = null;
     neuesTeil = null;
     if (uebung) karte.weg();
+    tippZu();
     sperre();
     rollt = { e, zeit: 0, i: 0, k: 0, n: 0 };
     s.zeigeSterne();
@@ -673,6 +680,93 @@ export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, merkeTon 
     aufbauen();
     zeichne();
   }
+
+  // ---- Tipps in Stufen (tipps.js): Rat zur Bahn, Blick auf den jetzigen Bau, ein Teil der Lösung ----
+  const bau = () => ({ teile, tang: L.kurve ? tang : null });
+  function tippZu() {
+    if (!tippOffen) return;
+    tippOffen = false;
+    karte.weg();
+    if (neuesTeil) zeichne(); // der Satz am neuen Teil hat der Karte Platz gemacht
+  }
+  /** Der Bau ist ein anderer: Ein offener Tipp gilt nicht mehr, der nächste beginnt wieder vorn */
+  function tippNeu() {
+    tippNr = 0;
+    tippZu();
+  }
+  function zeigeTipp(n) {
+    const t = n && tipp(L, bau(), n + 1),
+      seit = performance.now();
+    if (!ergebnis) tippNr = n;
+    tippOffen = true;
+    melde.tipp?.(n + 1);
+    // Das gemeinte Teil auswählen und die Zahl antippen: Dann sieht man am Graphen, was sie bedeutet, und kann sie gleich verstellen
+    if (t && t.teil !== null) {
+      const w = t.teil === "g" ? -2 : t.teil;
+      if (w !== wahl) waehle(w);
+      if (t.zahl) dran = t.teil === "g" && t.zahl === "m" ? "tm" : t.zahl;
+      tisch();
+    }
+    zeichne();
+    karte.zeige({
+      text: t ? t.text : satz(L.tipp),
+      schritt: n + 1,
+      von: ergebnis || t?.los ? 0 : 3,
+      ort: () => tippOrt(t?.ort),
+      ziel: () => (t?.los ? $("los") : t?.ort ? feld(t.ort) : null),
+      mehr: n < 2 && !ergebnis && !t?.los ? "Noch ein Tipp" : "",
+      skip() {
+        if (performance.now() - seit < 350) return; // ein Doppeltipp überspringt keine Stufe
+        klang.pling(520, 0.06, 0.06);
+        zeigeTipp(n + 1);
+      },
+      weiter: "Alles klar",
+      tu: tippZu,
+    });
+    if (!n && !ergebnis) setTimeout(() => tippOffen && !rollt && !ergebnis && plane(L, bau()), 80); // schon einmal rechnen, dann ist die nächste Stufe sofort da
+  }
+  /** Ein Feld des Bretts in Bildpunkten, für den Ring */
+  const feld = ([x, y]) => {
+    const g = Math.max(26, 0.95 * s.einheit()),
+      [a, b] = s.schirm(x, y);
+    return { x: a - g / 2, y: b - g / 2, b: g, h: g };
+  };
+  /** Platz der Tippkarte: dort, wo sie am wenigsten vom Brett verdeckt. Handy: volle Breite, unten vor dem Bedienfeld oder oben */
+  let ecke = 0;
+  function tippOrt(marke) {
+    const std = kartenOrt(),
+      k = $("karte"),
+      schmal = std[1] === null || flach();
+    k.style.width = std[2] + "px";
+    const b = k.offsetWidth, // die Karte hat eine Mindestbreite
+      h = k.offsetHeight,
+      [l, o] = s.schirm(-8.2, 9.2),
+      [r, u] = s.schirm(8.2, 0.1),
+      m = (l + r - b) / 2,
+      drin = ([a, c], [x, y], rand) => {
+        const [p, q] = s.schirm(a, c);
+        return p > x - rand && p < x + b + rand && q > y - rand && q < y + h + rand;
+      },
+      last = (platz) => {
+        const e = s.einheit();
+        let w = marke && drin(marke, platz, feld(marke).b / 2 + 7) ? 200 : 0; // der Ring bleibt frei
+        for (const st of L.sterne) if (drin(st, platz, 0.4 * e)) w += 6;
+        if (drin(L.start, platz, 0.4 * e)) w += 4;
+        if (!blind)
+          for (const t of alleTeile())
+            for (let j = 0; j <= 20; j++) {
+              const x = t.von + ((t.bis - t.von) * j) / 20;
+              if (drin([x, wert(t, x)], platz, 6)) w += 0.6;
+            }
+        return w;
+      };
+    const orte = schmal
+        ? [flach() ? [8, innerHeight - h - 6] : [8, std[3] - h], [8, flach() ? 4 : $("kopfzeile").getBoundingClientRect().bottom + 6], [8, 5]]
+        : [[r - b, o], [l, o], [m, o], [r - b, u - h], [l, u - h], [m, u - h], [m, $("tisch").getBoundingClientRect().top - h - 10]],
+      lasten = orte.map((p, i) => last(p) - (i === ecke ? 3 : 0) - (i ? 0 : 0.5) + (i === (schmal ? 2 : 6) ? 30 : 0)); // über der Kopfzeile oder unter dem Brett nur im Notfall; bleibt stehen, solange es geht
+    ecke = lasten.indexOf(Math.min(...lasten));
+    return [...orte[ecke], std[2]];
+  }
   let letzt = 0;
   function takt(ms) {
     const dt = Math.min(0.05, (ms - letzt) / 1000 || 0);
@@ -800,6 +894,7 @@ export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, merkeTon 
       s.zeigeSterne();
       parke();
       zaehler(0);
+      tippNeu();
       zeichne();
       tisch();
     } else if (b.id === "ohne") {
@@ -812,18 +907,8 @@ export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, merkeTon 
     if (!b || rollt || uebung) return;
     if (b.dataset.neu) {
       const typ = b.dataset.neu,
-        vor = L.neu?.[typ],
         n = NAMEN.findIndex((_, i) => i >= (L.kurve ? 2 : 0) && !teile.some((t) => t.n === i));
-      let t;
-      if (vor) t = structuredClone(vor);
-      else {
-        const p = Object.fromEntries(Object.entries(TYPEN[typ].p).map(([k, v]) => [k, v[3]])),
-          von = teile.length ? Math.min(3, Math.max(...teile.map((t) => t.bis))) : Math.max(-8, Math.floor(L.start[0]) - 1);
-        if (typ === "gerade" && teile.some((t) => t.typ === typ)) Object.assign(p, { m: 0.25, b: 1 });
-        if ("d" in p) p.d = klemme(von + 2, -8, 8, 0.5);
-        t = { typ, von, bis: Math.min(8, von + 5), p };
-      }
-      teile.push({ ...t, n });
+      teile.push({ ...einlegen(L, teile, typ), n });
       waehle(teile.length - 1);
       const hinweis = L.notiz === typ && typ !== "gerade" ? NEU[typ] : L.notiz === "naht" ? NEU.naht : null;
       klang.pling(392, 0.15, 0.12, "triangle");
@@ -943,13 +1028,12 @@ export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, merkeTon 
   $("tipp").onclick = () => {
     auswahl(false);
     if (rollt) stopp();
-    melde.tipp?.();
-    karte.zeige({ text: satz(L.tipp), ort: kartenOrt, weiter: "Alles klar", tu: karte.weg });
+    zeigeTipp(ergebnis ? 0 : tippNr);
   };
   $("erklaerung").onclick = () => {
     auswahl(false);
     halteAn();
-    karte.weg();
+    tippZu();
     erklaere({ L, teile, tang, wahl, dran, blind, versuche, letzter, ergebnis });
   };
   const zeigeTon = () => {
@@ -983,6 +1067,7 @@ export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, merkeTon 
       if (uebung) {
         uebung = null;
       }
+      tippZu();
       karte.weg();
       auswahl(false);
       blind = false;
@@ -1013,6 +1098,8 @@ export function baueSpiel({ wurzel, $, s, klang, karte, hinaus, melde, merkeTon 
         waehle(L.kurve ? -2 : 0);
         geaendert();
       },
+      bau: () => structuredClone(bau()),
+      tipp: (n) => tipp(L, bau(), n),
       stand: () => ({ id: L.id, rollt: !!rollt, ergebnis, uebung: uebung?.i ?? null, versuche, text: $("satz").textContent, sterne: L.sterne }),
     },
   };

@@ -1,5 +1,6 @@
-/* Schriften gelten nur, wenn sie im Dokument stehen, nicht im Shadow-DOM. */
+/* Text: Jost. „Mathe“ für Formeln: Auswahl aus Fira Math (OFL 1.1, schriften/FiraMath-OFL.txt), als „kursiv“ liegen die kursiven
+   Formelbuchstaben auf den gewöhnlichen Tasten. Alle Lernspiele nehmen diese Datei. Schriften gelten nur, wenn sie im Dokument stehen, nicht im Shadow-DOM. */
 @font-face { font-family: "Jost"; font-weight: 500; font-display: swap; src: url("./schriften/jost-latin-500-normal.woff2") format("woff2"); }
 @font-face { font-family: "Jost"; font-weight: 700; font-display: swap; src: url("./schriften/jost-latin-700-normal.woff2") format("woff2"); }
-@font-face { font-family: "Mathe"; font-display: swap; src: url("./schriften/KaTeX_Main-Regular.woff2") format("woff2"); }
-@font-face { font-family: "Mathe"; font-style: italic; font-display: swap; src: url("./schriften/KaTeX_Math-Italic.woff2") format("woff2"); }
+@font-face { font-family: "Mathe"; font-display: swap; src: url("./schriften/mathe.woff") format("woff"); }
+@font-face { font-family: "Mathe"; font-style: italic; font-display: swap; src: url("./schriften/mathe-kursiv.woff") format("woff"); }

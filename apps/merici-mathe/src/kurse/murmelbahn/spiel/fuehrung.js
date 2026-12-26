@@ -13,7 +13,8 @@ export function baueKarte(blatt) {
   blatt.append(karte, ring);
   let jetzt = null;
 
-  /** z: { text, schritt, von (Punkte, fehlen beim Tipp), ort: () => [links, oben, Breite], ziel: () => Element oder null, weiter: Beschriftung, tu, skip } */
+  /** z: { text, schritt, von (Punkte), ort: () => [links, oben, Breite], ziel: () => Element, Rechteck { x, y, b, h } oder null, weiter: Beschriftung, tu, skip,
+   *  mehr: Beschriftung neben „weiter“ (nächste Stufe eines Tipps, ruft skip) } */
   function zeige(z) {
     jetzt = z;
     karte.hidden = false;
@@ -21,11 +22,15 @@ export function baueKarte(blatt) {
     karte.querySelector(".schritte").innerHTML = Array.from({ length: z.von ?? 0 }, (_, i) => `<i class="${i < z.schritt ? "da" : ""}"></i>`).join(
       "",
     );
-    karte.querySelector(".schritte").hidden = !!z.weiter; // am Ende zählt nur noch der Knopf
+    const stufen = z.mehr !== undefined; // Tipp in Stufen: Punkte und beide Knöpfe
+    karte.classList.toggle("stufen", stufen);
+    karte.querySelector(".schritte").hidden = !!z.weiter && !stufen; // am Ende zählt nur noch der Knopf
     const w = karte.querySelector("#karte-weiter");
     w.hidden = !z.weiter;
     w.textContent = z.weiter ?? "";
-    karte.querySelector("#skip").hidden = !!z.weiter;
+    const skip = karte.querySelector("#skip");
+    skip.textContent = z.mehr || "Überspringen";
+    skip.hidden = stufen ? !z.mehr : !!z.weiter;
     lage();
     if (z.weiter) w.focus({ preventScroll: true });
   }
@@ -42,7 +47,8 @@ export function baueKarte(blatt) {
     const e = jetzt.ziel?.();
     ring.hidden = !e;
     if (!e) return;
-    const r = e.getBoundingClientRect(),
+    const q = e.getBoundingClientRect?.(),
+      r = q ?? { left: e.x, top: e.y, width: e.b, height: e.h },
       p = 5;
     Object.assign(ring.style, { left: r.left - p + "px", top: r.top - p + "px", width: r.width + 2 * p + "px", height: r.height + 2 * p + "px" });
   }

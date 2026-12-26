@@ -22,7 +22,7 @@ export function TermTransporter(props: LevelAnsichtProps) {
       starte={(element, rahmen) => starteSpiel(element, {
         ...rahmen,
         melde: {
-          tipp: () => jetzt.current.aendere(() => ({ tipps: 1 })),
+          tipp: (_, stufe) => jetzt.current.aendere((alt) => ({ tipps: Math.max(alt.tipps, stufe) })),
           versuch: () => jetzt.current.aendere((alt) => ({ versuche: alt.versuche + 1 })),
           geschafft: (_, { vorhersage }) => jetzt.current.aendere((alt) => ({ geschafft: true, versuche: alt.versuche + 1, verstanden: vorhersage })),
           weiter: () => jetzt.current.oeffne(jetzt.current.folge ?? undefined),

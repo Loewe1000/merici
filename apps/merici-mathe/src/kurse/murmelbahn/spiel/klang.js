@@ -1,6 +1,9 @@
-// Klänge der Murmelbahn, alle im Browser erzeugt. Der AudioContext entsteht erst beim ersten Ton, also nach einem Tipp.
+// Klänge der Murmelbahn, alle im Browser erzeugt.
+import { tonquelle } from "../../spielwerk/tonquelle.js";
+
 export function baueKlang() {
-  let ac, rauschen, laut;
+  const quelle = tonquelle(() => ({ rauschen: null, laut: null }), () => !klang.stumm);
+  let da = null;
   const klang = {
     stumm: false,
     pling(f, dauer = 0.35, staerke = 0.16, art = "sine") {
@@ -20,33 +23,32 @@ export function baueKlang() {
     rollen(tempo) {
       const c = an();
       if (!c) return klang.ruhe();
-      if (!rauschen) {
+      if (!da.rauschen) {
         const b = c.createBuffer(1, c.sampleRate, c.sampleRate),
           d = b.getChannelData(0);
         for (let i = 0, l = 0; i < d.length; i++) d[i] = 3 * (l = 0.94 * l + 0.06 * (Math.random() * 2 - 1));
-        rauschen = c.createBufferSource();
+        const rauschen = (da.rauschen = c.createBufferSource()),
+          laut = (da.laut = c.createGain());
         rauschen.buffer = b;
         rauschen.loop = true;
-        laut = c.createGain();
         laut.gain.value = 0;
         rauschen.connect(laut).connect(c.destination);
         rauschen.start();
       }
-      laut.gain.setTargetAtTime(Math.min(0.3, tempo * 0.03), c.currentTime, 0.04);
-      rauschen.playbackRate.value = 0.5 + tempo * 0.1;
+      da.laut.gain.setTargetAtTime(Math.min(0.3, tempo * 0.03), c.currentTime, 0.04);
+      da.rauschen.playbackRate.value = 0.5 + tempo * 0.1;
     },
     ruhe() {
-      if (laut) laut.gain.value = 0;
+      if (da?.laut) da.laut.gain.value = 0;
     },
     beende() {
-      void ac?.close();
+      klang.stumm = true;
+      quelle.beende();
     },
   };
   function an() {
-    if (klang.stumm) return null;
-    ac ??= new AudioContext();
-    if (ac.state === "suspended") void ac.resume();
-    return ac;
+    da = quelle.hole();
+    return da?.ac ?? null;
   }
   return klang;
 }

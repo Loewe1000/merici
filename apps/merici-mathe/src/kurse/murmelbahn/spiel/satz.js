@@ -1,4 +1,4 @@
-// Formelsatz ohne Bibliothek: Variablen kursiv, Ziffern gerade, echte Brüche, hochgestellte Exponenten. Schrift: KaTeX.
+// Formelsatz ohne Bibliothek: Variablen kursiv, Ziffern gerade, echte Brüche, hochgestellte Exponenten. Schrift: „Mathe“ (Fira Math).
 export const v = (b) => `<i class="v">${b}</i>`;
 export const MINUS = "−";
 const komma = (w) => String(Math.abs(Math.round(w * 1000) / 1000)).replace(".", ",");
