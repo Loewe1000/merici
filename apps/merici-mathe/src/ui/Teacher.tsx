@@ -1268,7 +1268,7 @@ function ClassSettings({ classInfo, access, studentCount, pastDue, onRoster, onS
         <FreiUebenEinstellung classId={classInfo.id} canEdit={canEdit} />
       </SettingsRow>
 
-      <SettingsRow label="Knobeln und Spielen">
+      <SettingsRow label="Knobeln">
         <KnobelnEinstellung classId={classInfo.id} canEdit={canEdit} />
       </SettingsRow>
 

@@ -1126,7 +1126,7 @@ export const klasse5: Book = {
         {
           "id": "1-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-zahl-ziffernkarten",
@@ -1181,30 +1181,6 @@ export const klasse5: Book = {
                 "3": "vier Ziffern, in der ersten Runde beide Zahlen selbst bilden"
               },
               "typeHint": "Vermutung ohne Wertung, Tabelle mit Zahlenlücken, offene Zahlenlücken",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-zahlenstrahl-zielschuss",
-              "title": "Spiel: Zahlenstrahl-Zielschuss",
-              "description": "Die Inselkanone schießt auf den Zahlenstrahl von 0 bis 1 000 000. Triff die genannte Zahl und hole die Schatztruhe. Je näher, desto mehr Punkte.",
-              "coverage": "new",
-              "levels": {},
-              "typeHint": "Spiel (Stelle auf dem Zahlenstrahl antippen, ab Stufe 3 mit Zoom), allein gegen die App",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-groessen-domino",
-              "title": "Spiel: Einheiten-Domino",
-              "description": "Lege Dominosteine zu einer Kette. Zwei Hälften passen, wenn beide gleich viel sind (1,5 kg und 1 500 g). Ab Stufe 2 ist die Kette ein Ring mit zwei Enden. Ist sie fertig, kippen alle Steine um.",
-              "coverage": "new",
-              "levels": {
-                "1": "Kette aus 6 Steinen, ganze Zahlen und Nachbareinheiten, 1 Stein, der fast passt",
-                "2": "Kreis aus 8 Steinen, Kommaschreibweise und gemischte Angaben (2 h 30 min), 2 Steine, die fast passen",
-                "3": "Kreis aus 10 Steinen, weit entfernte Einheiten und Nullen mitten in der Angabe (4 kg 50 g), 3 Steine, die fast passen"
-              },
-              "typeHint": "Spiel (Steine im Vorrat antippen, Kette legen), allein",
               "digital": "gut",
               "entwurf": true
             }
@@ -2476,7 +2452,7 @@ export const klasse5: Book = {
         {
           "id": "2-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-rech-paeckchen",
@@ -2531,30 +2507,6 @@ export const klasse5: Book = {
                 "3": "Verdopplung alle zwei oder drei Tage, mit Begründung"
               },
               "typeHint": "Vermutung ohne Wertung, Zahlenlücken, Auswahl der Begründung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-wer-sagt-20",
-              "title": "Spiel: Wer sagt 20?",
-              "description": "Abwechselnd 1, 2 oder 3 dazuzählen. Wer genau die 20 sagt, gewinnt. Danach: Welchen Rest lassen die Gewinnzahlen bei der Division durch 4?",
-              "coverage": "new",
-              "levels": {},
-              "typeHint": "Spiel (Zahl antippen oder „+1, +2, +3“), gegen die App oder zu zweit an zwei Tablets, mit Entdeckung nach dem Spiel",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-rechenpfad",
-              "title": "Spiel: Rechenpfad",
-              "description": "Gehe über ein Gitter mit Rechenfeldern von oben links nach unten rechts, nur nach rechts oder unten. Jedes Feld rechnet mit. Am Ziel muss genau die Zielzahl herauskommen, es gibt immer nur einen Weg.",
-              "coverage": "new",
-              "levels": {
-                "1": "3 mal 3 Felder mit +, − und ·, die Zwischenergebnisse erscheinen erst am Ziel",
-                "2": "3 mal 4 Felder, auch :, die Zwischenergebnisse rechnest du selbst und tippst die Ankunftszahl an der Truhe ein",
-                "3": "die Felder bilden einen Term mit Klammerfeldern, es gilt Punkt vor Strich (Falle: von links nach rechts gerechnet käme bei einem anderen Weg das Ziel heraus)"
-              },
-              "typeHint": "Spiel (Felder antippen), allein gegen die App",
               "digital": "gut",
               "entwurf": true
             }
@@ -3220,7 +3172,7 @@ export const klasse5: Book = {
         {
           "id": "3-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-geo-rechtecke",
@@ -3275,34 +3227,6 @@ export const klasse5: Book = {
                 "3": "einen unmöglichen Steckbrief finden, dann gleich lange, senkrechte Diagonalen ohne Quadrat"
               },
               "typeHint": "Auswahl mit Bildkärtchen, Punkt setzen (mehrere Lösungen)",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-faltwerkstatt",
-              "title": "Spiel: Faltwerkstatt",
-              "description": "Ein Netz liegt flach. Sag voraus, welche Fläche gegenüber liegt, welche Ecken oder Kanten sich treffen oder ob es überhaupt ein Netz ist. Dann ziehst du das Netz selbst zu und siehst es in 3D. Am Ende legst du ein eigenes Würfelnetz.",
-              "coverage": "new",
-              "levels": {
-                "1": "Würfel: Gegenfläche finden, Netze erkennen und ein eigenes Netz legen",
-                "2": "Quader: dazu Ecken und Kanten, die sich treffen",
-                "3": "Pyramide und Prisma: Ecken, Kanten und Netze"
-              },
-              "typeHint": "Spiel (vorhersagen, dann falten), allein gegen die App",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-eckenjaeger",
-              "title": "Spiel: Eckenjäger",
-              "description": "Drei Ecken eines Vierecks stehen im Koordinatensystem. Setze die vierte Ecke so, dass die gesuchte Figur entsteht. Die App prüft die Eigenschaften (parallel, senkrecht, gleich lang) am gesetzten Punkt und sagt bei einem Fehler, was für ein Viereck entstanden ist.",
-              "coverage": "new",
-              "levels": {
-                "1": "Rechteck und Quadrat mit Seiten auf den Gitterlinien",
-                "2": "Parallelogramm (mehrere richtige Punkte) und schräges Rechteck, die App zeichnet das Viereck erst nach der Lösung",
-                "3": "schräges Quadrat, Raute, Drachen und ein Parallelogramm mit allen drei Möglichkeiten"
-              },
-              "typeHint": "Spiel (Gitterpunkt antippen oder mit x und y einstellen, dann Prüfen), allein gegen die App",
               "digital": "gut",
               "entwurf": true
             }
@@ -3857,7 +3781,7 @@ export const klasse5: Book = {
         {
           "id": "4-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-flaeche-gleicher-umfang",
@@ -3898,34 +3822,6 @@ export const klasse5: Book = {
                 "3": "Kleinster und größter Umfang, warum immer gerade"
               },
               "typeHint": "Vermutung, Kästchen färben, Zahlenlücken, Auswahl",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-zaunbauer",
-              "title": "Spiel: Zaunbauer",
-              "description": "Mit einem Zaun ein Rechteck bauen. Stelle die Seiten ein und beobachte live, wie sich Fläche und Zaun verändern. Säulen sammeln deine Versuche. Welche Form ist die beste?",
-              "coverage": "new",
-              "levels": {
-                "1": "Zaun fest lang, größte Fläche suchen, die Fläche von 5 Rechtecken messen",
-                "2": "eine Seite ist die Hauswand, die Fläche jedes Versuchs rechnest du selbst",
-                "3": "Fläche fest, die Seiten suchst du selbst und rechnest die Zaunlänge jedes Versuchs"
-              },
-              "typeHint": "Spiel (Zaunecke ziehen oder − und +, Anzeige von Fläche und Zaun), allein gegen die App",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-flaechen-domino",
-              "title": "Spiel: Inselbauer",
-              "description": "Baue Inseln aus Kacheln, die genau die bestellte Fläche und Küstenlänge (Umfang) haben. Ein Boot fährt die Küste ab und zählt nach.",
-              "coverage": "new",
-              "levels": {
-                "1": "Rechteckige Inseln mit bestellter Fläche und Küste, 4 Inseln",
-                "2": "Beliebige Inselformen um Felsen herum, 4 Inseln",
-                "3": "Kürzeste Küste und größte Fläche finden, 4 Inseln"
-              },
-              "typeHint": "Spiel (Kacheln antippen, Insel bauen), allein gegen die App",
               "digital": "gut",
               "entwurf": true
             }
@@ -4537,7 +4433,7 @@ export const klasse5: Book = {
         {
           "id": "5-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-volumen-quader-aus-wuerfeln",
@@ -4578,20 +4474,6 @@ export const klasse5: Book = {
                 "3": "Besten Platz finden und Gleichbleiben schaffen"
               },
               "typeHint": "3D-Bilder, Bauplan, Vermutung, Zahlenlücken, Auswahl",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-bauplan-baumeister",
-              "title": "Spiel: Würfelstadt",
-              "description": "Auf einem Grundstück aus 4 mal 4 Feldern baust du Häuser aus Würfeln nach Auftrag. Das Volumen ist die Zahl der Würfel, die Oberfläche zählt alle Außenflächen. Mit jedem fertigen Haus wächst die Stadt.",
-              "coverage": "new",
-              "levels": {
-                "1": "Bauplan nachbauen, kleine Häuser: Oberfläche möglichst klein, möglichst groß und genau treffen",
-                "2": "größere Häuser mit Höhen- und Feldergrenze: Oberfläche genau treffen, möglichst klein und möglichst groß",
-                "3": "die Oberfläche wird nicht angezeigt, du bestimmst sie selbst"
-              },
-              "typeHint": "Spiel (3D-Baustelle, Feld antippen setzt oder nimmt einen Würfel), allein gegen die App",
               "digital": "gut",
               "entwurf": true
             }
@@ -5062,7 +4944,7 @@ export const klasse5: Book = {
         {
           "id": "6-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-teil-fehlende-ziffer",
@@ -5117,30 +4999,6 @@ export const klasse5: Book = {
                 "3": "Ab welcher Stelle die Folgen weit auseinander liegen"
               },
               "typeHint": "Vermutung, Tabelle, Zahlenlücken",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-teilerjagd",
-              "title": "Spiel: Teilerjagd",
-              "description": "Zahlen von 1 bis N liegen auf der Tafel. Nimm eine Zahl und bekomme sie als Punkte, dein Gegner bekommt ihre Teiler, die noch da sind. Gewählt werden darf nur eine Zahl, zu der noch ein Teiler liegt. Geht kein Zug mehr, zählen die übrigen Zahlen für niemanden. Wer mehr Punkte hat, gewinnt.",
-              "coverage": "new",
-              "levels": {},
-              "typeHint": "Spiel (Zahl antippen und nehmen), gegen die App oder zu zweit an zwei Tablets",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-teiler-bingo",
-              "title": "Spiel: Teiler-Bingo",
-              "description": "Bingo gegen Robo Rudi: Die Trommel ruft Hinweise wie „durch 3 teilbar“. Stempel eine passende Zahl und hab zuerst eine Reihe voll. Passen mehrere, wählst du klug.",
-              "coverage": "new",
-              "levels": {
-                "1": "Endziffernregeln (2, 5, 10) und Stellenzahl",
-                "2": "Quersumme und Endstücke (3, 4, 6, 9)",
-                "3": "vierstellige Zahlen, drei Bedingungen, auch 8 und 12"
-              },
-              "typeHint": "Spiel (Zahl auf der Karte antippen), allein",
               "digital": "gut",
               "entwurf": true
             }
@@ -6271,7 +6129,7 @@ export const klasse5: Book = {
         {
           "id": "7-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-dezimal-dazwischen",
@@ -6340,20 +6198,6 @@ export const klasse5: Book = {
                 "3": "Siebtel: der Ziffernkreis"
               },
               "typeHint": "Zahlenlücken, Kreisbild",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-bruch-memory",
-              "title": "Spiel: Bruch-Memory",
-              "description": "Decke Karten auf und finde, was zusammengehört: Bild, Bruch, Dezimalzahl und Prozent. Jeder Fund zündet ein Fenster im Leuchtturm. Ohne Zeitdruck.",
-              "coverage": "new",
-              "levels": {
-                "1": "Bild und Bruch, 6 Paare",
-                "2": "Bruch und Dezimalzahl, 8 Paare, auch Hundertstel",
-                "3": "Bild, Bruch, Dezimalzahl und Prozent, 5 Vierergruppen"
-              },
-              "typeHint": "Spiel (Memory, Karten antippen)",
               "digital": "gut",
               "entwurf": true
             }

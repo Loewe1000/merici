@@ -4,6 +4,7 @@
 //   POST /api/spiele/raeume/beitreten    {code} → Raum
 //   GET  /api/spiele/raeume/:id?v=       Stand aus eigener Sicht; wartet bis zu 20 s, bis sich die Fassung v ändert
 //   POST /api/spiele/raeume/:id/zug      {zug} → Raum (der Server prüft jeden Zug mit den Spielregeln)
+//   POST /api/spiele/raeume/:id/nochmal  nach dem Ende: Wollen beide, beginnt im selben Raum eine neue Partie
 //   POST /api/spiele/raeume/:id/verlassen
 //   POST /api/spiele/ergebnis            {spiel, variante, modus, stufe, gewonnen} → Bestwerte des Spiels
 //   GET  /api/spiele/bestwerte?spiel=    eigene Sterne je Variante
@@ -12,7 +13,7 @@
 import { Hono, type Context } from "hono";
 import { all, get, newId, nowIso, run, type Db, type UserRow } from "@app/server/db.ts";
 import { SPIELE, spielBekannt, variantenVon } from "../src/spiele/index.ts";
-import type { GegnerStufe, Sitz } from "../src/spiele/types.ts";
+import { anderer, type GegnerStufe, type Sitz } from "../src/spiele/types.ts";
 import { HttpError } from "./errors.ts";
 
 type Env = { Variables: { user: UserRow | null } };
@@ -26,6 +27,10 @@ export interface SpielRaum {
   gastgeber: { id: string; name: string };
   gast: { id: string; name: string } | null;
   stand: unknown;
+  /** Nummer der Partie im Raum, wer sie begonnen hat und wer (je Sitz) nach dem Ende nochmal will */
+  partie: number;
+  beginnt: Sitz;
+  nochmal: [boolean, boolean];
   fassung: number;
   erstellt: number;
   geaendert: number;
@@ -41,6 +46,9 @@ export interface RaumSicht {
   sitz: Sitz;
   gegner: string | null;
   stand: unknown;
+  partie: number;
+  /** Wunsch nach einer neuen Partie: [ich, Gegenüber] */
+  nochmal: [boolean, boolean];
   fassung: number;
   verlassen: boolean;
 }
@@ -82,7 +90,7 @@ export function spieleRouten(deps: { db: Db }): { path: string; app: Hono<Env> }
     const sitz: Sitz = raum.gastgeber.id === userId ? 0 : 1;
     const def = SPIELE[raum.spiel];
     const gegner = sitz === 0 ? raum.gast?.name : raum.gastgeber.name;
-    return { id: raum.id, code: raum.code, spiel: raum.spiel, variante: raum.variante, sitz, gegner: gegner ? vorname(gegner) : null, stand: def.sicht(raum.stand, sitz), fassung: raum.fassung, verlassen: raum.verlassen };
+    return { id: raum.id, code: raum.code, spiel: raum.spiel, variante: raum.variante, sitz, gegner: gegner ? vorname(gegner) : null, stand: def.sicht(raum.stand, sitz), partie: raum.partie, nochmal: [raum.nochmal[sitz], raum.nochmal[anderer(sitz)]], fassung: raum.fassung, verlassen: raum.verlassen };
   };
   const meinRaum = (c: Ctx): { raum: SpielRaum; user: UserRow } => {
     const user = requireUser(c);
@@ -107,7 +115,7 @@ export function spieleRouten(deps: { db: Db }): { path: string; app: Hono<Env> }
     const beginnt: Sitz = Math.random() < 0.5 ? 0 : 1;
     const raum: SpielRaum = {
       id: newId(), code, spiel: def.id, variante, gastgeber: { id: user.id, name: user.name }, gast: null,
-      stand: def.start(variante, Math.random, beginnt), fassung: 1, erstellt: Date.now(), geaendert: Date.now(), verlassen: false,
+      stand: def.start(variante, Math.random, beginnt), partie: 1, beginnt, nochmal: [false, false], fassung: 1, erstellt: Date.now(), geaendert: Date.now(), verlassen: false,
     };
     raeume.set(raum.id, raum);
     return c.json(sicht(raum, user.id));
@@ -170,6 +178,23 @@ export function spieleRouten(deps: { db: Db }): { path: string; app: Hono<Env> }
       for (const [s, p] of [[0, raum.gastgeber], [1, raum.gast]] as const) {
         run(db, "INSERT INTO game_results (id, user_id, game, variant, mode, level, won, created_at) VALUES (?, ?, ?, ?, 'zwei', NULL, ?, ?)", newId(), p.id, raum.spiel, raum.variante, gewonnen[s] ? 1 : 0, nowIso());
       }
+    }
+    melden(raum);
+    return c.json(sicht(raum, user.id));
+  });
+
+  app.post("/raeume/:id/nochmal", (c) => {
+    const { raum, user } = meinRaum(c);
+    if (raum.verlassen) throw new HttpError(409, "Das Spiel wurde beendet.");
+    const def = SPIELE[raum.spiel];
+    // läuft schon wieder eine Partie, ist der Wunsch erledigt
+    if (def.sieger(raum.stand) === null) return c.json(sicht(raum, user.id));
+    raum.nochmal[raum.gastgeber.id === user.id ? 0 : 1] = true;
+    if (raum.nochmal[0] && raum.nochmal[1]) {
+      raum.beginnt = anderer(raum.beginnt);
+      raum.stand = def.start(raum.variante, Math.random, raum.beginnt);
+      raum.partie += 1;
+      raum.nochmal = [false, false];
     }
     melden(raum);
     return c.json(sicht(raum, user.id));

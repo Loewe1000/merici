@@ -6,13 +6,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type
 import { createPortal } from "react-dom";
 import { ArrowLeft, CircleHelp, Volume2, VolumeX } from "lucide-react";
 import { SpielKopfSlot } from "./kopfSlot";
-import { WELTEN } from "./registry";
+import { weltVon } from "./registry";
 import { useDialog } from "./gefuehl/dialog";
 import { useEinpassen } from "./gefuehl/einpassen";
 import { funken } from "./gefuehl/funken";
 import { GefuehlKontext, neueStatistik, type Ereignis, type Statistik } from "./gefuehl/kontext";
 import { klang, useTon, weckeTon } from "./gefuehl/ton";
-import { weltVon } from "./gefuehl/welten";
 import { profil } from "../../shared/profil";
 import "./gefuehl/gefuehl.css";
 
@@ -89,13 +88,13 @@ export function SpielRahmen({ spiel, zurueck, onZurueck, chip, anleitung, lauf, 
   const gefuehl = useMemo(() => ({ melde }), [melde]);
 
   return (
-    <section className="spiel-bereich spiel-laeuft" data-welt={WELTEN[spiel.split(":")[0]] ?? weltVon(spiel)}>
+    <section className="spiel-bereich spiel-laeuft" data-welt={weltVon(spiel.split(":")[0])}>
       <div className="spiel-kopfzeile" ref={kopf}>
         <button type="button" className="spiel-zurueck" onClick={onZurueck}><ArrowLeft size={18} aria-hidden="true" /> {zurueck}</button>
         <span className="spiel-chip">{chip}</span>
         {anleitung && (
           <button type="button" className={"spiel-hilfe" + (offen ? " offen" : "")} aria-expanded={offen} ref={hilfe} onClick={() => { vomKnopf.current = true; setOffen(!offen); }}>
-            <CircleHelp size={18} aria-hidden="true" /> So geht’s
+            <CircleHelp size={18} aria-hidden="true" /> <span>So geht’s</span>
           </button>
         )}
         <button type="button" className="sg-ton" aria-pressed={ton} aria-label={ton ? "Ton ausschalten" : "Ton einschalten"} title={ton ? "Ton ist an" : "Ton ist aus"} onClick={() => setTon(!ton)}>

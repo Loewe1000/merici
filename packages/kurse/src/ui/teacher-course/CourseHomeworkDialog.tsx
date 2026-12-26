@@ -95,7 +95,7 @@ export function CourseHomeworkDialog({ source, classes, classId, onClose, onDone
           <div className="tc-hw-levels">
             {hasKuer && (
               <div className="seg small" role="radiogroup" aria-label="Welche Level">
-                <button type="button" role="radio" aria-checked={pflichtOnly} className={pflichtOnly ? "on" : ""} onClick={() => setPflichtOnly(true)}>Nur Pflicht-Level</button>
+                <button type="button" role="radio" aria-checked={pflichtOnly} className={pflichtOnly ? "on" : ""} onClick={() => setPflichtOnly(true)}>Ohne freiwillige</button>
                 <button type="button" role="radio" aria-checked={!pflichtOnly} className={!pflichtOnly ? "on" : ""} onClick={() => setPflichtOnly(false)}>Alle Level</button>
               </div>
             )}
@@ -104,7 +104,7 @@ export function CourseHomeworkDialog({ source, classes, classId, onClose, onDone
               {levels.map((level) => (
                 <li key={level.id}>
                   <span className="tc-hw-name"><span>{level.title}</span>{level.chapterTitle && <span className="muted small-print">{level.chapterTitle}</span>}</span>
-                  {!level.pflicht && <span className="tag neutral">Kür</span>}
+                  {!level.pflicht && <span className="tag neutral">freiwillig</span>}
                   <button type="button" className="icon-button small" aria-label={`${level.title} entfernen`} title="Entfernen" onClick={() => setRemoved((prev) => new Set(prev).add(level.id))}><X size={18} /></button>
                 </li>
               ))}

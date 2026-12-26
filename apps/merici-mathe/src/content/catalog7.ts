@@ -598,7 +598,7 @@ export const klasse7: Book = {
         {
           "id": "f7-1-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-zuo-tabellen",
@@ -653,20 +653,6 @@ export const klasse7: Book = {
                 "3": "6 Karten, zwei Schwindler"
               },
               "typeHint": "Vermutung, Auswahl im Tabellentext, Gegenbeispiel mit Zahlenlücken",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-zuordnung-memory",
-              "title": "Spiel: Darstellungs-Memory",
-              "description": "Zu jeder Zuordnung gehören vier Karten: Text, Tabelle, Graph und Term. Jede gefundene Gruppe zeichnet eine Linie an den Sternenhimmel.",
-              "coverage": "new",
-              "levels": {
-                "1": "4 proportionale Zuordnungen",
-                "2": "4 Zuordnungen, proportional und antiproportional",
-                "3": "5 Zuordnungen mit Dezimalzahlen und einem Startwert"
-              },
-              "typeHint": "Spiel (Memory, Karten antippen)",
               "digital": "gut",
               "entwurf": true
             }
@@ -1385,7 +1371,7 @@ export const klasse7: Book = {
         {
           "id": "f7-2-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-proz-falle",
@@ -1454,20 +1440,6 @@ export const klasse7: Book = {
                 "3": "auch gemischte Änderungen"
               },
               "typeHint": "Vermutung, Zahlenlücken",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-prozent-bingo",
-              "title": "Spiel: Schnäppchenjagd",
-              "description": "Einkaufen mit Taschengeld: Vergleiche drei Angebote, rechne an der Kasse und prüfe, ob Rabattschilder schwindeln. Am Ende muss es noch für den Wunsch reichen.",
-              "coverage": "new",
-              "levels": {
-                "1": "Angebote mit Prozentrabatt vergleichen (Prozentwert), ein Schild prüfen",
-                "2": "Euro oder Prozent, Schilder prüfen (Prozentsatz), alter Preis (Grundwert)",
-                "3": "zwei Rabatte nacheinander, Preiserhöhung, Rückwärtsrechnen"
-              },
-              "typeHint": "Spiel (Angebot wählen, Preis eintippen), allein",
               "digital": "gut",
               "entwurf": true
             }
@@ -2271,7 +2243,7 @@ export const klasse7: Book = {
         {
           "id": "f7-3-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-rat-muster",
@@ -2336,24 +2308,6 @@ export const klasse7: Book = {
                 "3": "sehr kleine Zahlen, Strategie mit Variable"
               },
               "typeHint": "Vermutung, offene Lücken mit Bedingung, Mehrfachauswahl",
-              "digital": "gut"
-            },
-            {
-              "id": "spiel-rat-nim",
-              "title": "Spiel: Nim auf dem Zahlenstrahl",
-              "description": "Die Figur abwechselnd 1, 2 oder 3 Schritte nach rechts ziehen. Wer genau die 0 erreicht, gewinnt. Finde heraus, wie du immer gewinnst!",
-              "coverage": "new",
-              "levels": {},
-              "typeHint": "Spiel (Zielstelle auf dem Zahlenstrahl antippen), gegen die App oder zu zweit an zwei Tablets",
-              "digital": "gut"
-            },
-            {
-              "id": "spiel-rat-schiffe",
-              "title": "Spiel: Schiffe versenken mit vier Quadranten",
-              "description": "Schiffe liegen im Koordinatensystem mit vier Quadranten. Schieße mit Koordinaten und finde den Schuss des Gegners auf deinem Meer.",
-              "coverage": "new",
-              "levels": {},
-              "typeHint": "Spiel (Koordinaten eintippen und ablesen), gegen die App oder zu zweit an zwei Tablets",
               "digital": "gut"
             }
           ],
@@ -2908,7 +2862,7 @@ export const klasse7: Book = {
         {
           "id": "f7-4-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-kong-reichen",
@@ -2963,20 +2917,6 @@ export const klasse7: Book = {
                 "3": "auch ohne Dreieck, dazu a so wählen, dass es genau eines gibt"
               },
               "typeHint": "Zirkel und Punkte setzen, Geodreieck, Zahlenlücke mit Toleranz, Auswahl",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-staebe-baukasten",
-              "title": "Spiel: Stäbe-Baukasten",
-              "description": "Zielkarten aus Stäben bauen: drei Stäbe wählen, vorhersagen und mit dem Finger zuklappen. Schließt sich das Dreieck, liegt es flach oder bleibt eine Lücke?",
-              "coverage": "new",
-              "levels": {
-                "1": "4 Karten, 5 Stäbe",
-                "2": "5 Karten, 6 Stäbe, auch gleichschenklig und flach",
-                "3": "6 Karten, 7 Stäbe, größere Längen"
-              },
-              "typeHint": "Spiel (Stäbe antippen, vorhersagen, zuklappen, Zielkarten füllen), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }
@@ -3388,7 +3328,7 @@ export const klasse7: Book = {
         {
           "id": "f7-5-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-kons-umkreis",
@@ -3457,34 +3397,6 @@ export const klasse7: Book = {
                 "3": "zwei Schätze finden"
               },
               "typeHint": "Koordinatensystem, Punkte setzen, Auswahl",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-schatzkarte",
-              "title": "Spiel: Schatzkarten-Rallye",
-              "description": "Hinweise wie „vom Brunnen genauso weit wie von der Eiche“ beschreiben geometrische Orte. Konstruiere sie selbst auf der Schatzinsel (Kreis, Mittelsenkrechte, Winkelhalbierende) und grabe den Schatz am Schnittpunkt aus. Münzen gibt es auch für gutes Schätzen und frühes Graben.",
-              "coverage": "new",
-              "levels": {
-                "1": "zwei Hinweise, Mittelsenkrechte und Kreis",
-                "2": "zwei Hinweise, auch die Winkelhalbierende zwischen zwei Wegen",
-                "3": "drei Hinweise, Kreis auch über den Durchmesser"
-              },
-              "typeHint": "Spiel (Orte selbst konstruieren, Schnittpunkt auf der Karte antippen, Münzen für Schätzung und frühes Graben), allein am Tablet",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-konstruktions-werkstatt",
-              "title": "Spiel: Konstruktions-Werkstatt",
-              "description": "Nur mit Zirkel und Lineal konstruieren: von der Mittelsenkrechten bis zum Inkreis und zur Tangente von außen. Jede geschaffte Grundkonstruktion wird ein eigenes Werkzeug, gezählt werden die Schritte.",
-              "coverage": "new",
-              "levels": {
-                "1": "gleichseitiges Dreieck, Mittelsenkrechte, Mittelpunkt, Senkrechte, Lot, Winkelhalbierende",
-                "2": "Parallele, Dreieck aus drei Seiten (sss), Mittelpunkt eines Kreises, Tangente, Winkel von 60°",
-                "3": "Umkreis, Inkreis, Schwerpunkt, Höhenschnittpunkt, Thaleskreis, Tangente von außen"
-              },
-              "typeHint": "Spiel (freie Konstruktion mit Zirkel, Lineal und eigenen Werkzeugen, Ziel wird automatisch erkannt), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }
@@ -3829,7 +3741,7 @@ export const klasse7: Book = {
         {
           "id": "f7-6-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-zufall-summe",
@@ -3884,20 +3796,6 @@ export const klasse7: Book = {
                 "3": "5 bis 7 Türen, dazu 100 Türen"
               },
               "typeHint": "Türenbild, Vermutung, Tabelle mit Auswahl, Zahlenlücken, Auswahl",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-zufalls-detektiv",
-              "title": "Spiel: Zufalls-Detektiv",
-              "description": "Am Tatort liegt ein Säckchen mit Kugeln. Ziehe Kugeln, rechne die Anteile aus, vergleiche sie mit den Mischungen der Verdächtigen und klage die richtige Figur an. Sichere Beweise bringen Punkte, aber jede Kugel kostet eine Münze.",
-              "coverage": "new",
-              "levels": {
-                "1": "drei Verdächtige, zwei Farben, Mischungen in Prozent",
-                "2": "drei Farben, Mischungen als Kugelzahlen",
-                "3": "vier Verdächtige, verschieden große Säckchen mit ähnlichen Anteilen"
-              },
-              "typeHint": "Spiel (Kugeln ziehen, relative Häufigkeiten berechnen und mit Mischungen vergleichen, anklagen), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }
@@ -4531,7 +4429,7 @@ export const klasse7: Book = {
         {
           "id": "f7-7-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-gl-raetsel",
@@ -4600,20 +4498,6 @@ export const klasse7: Book = {
                 "3": "erst eine Waage vervielfachen"
               },
               "typeHint": "Waagenbild, Zahlenlücken mit Einheit",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-waagenmeister",
-              "title": "Spiel: Waagenmeister",
-              "description": "Eine Balkenwaage mit Kisten (x) und Gewichten. Wähle selbst die Umformung für beide Seiten. Geht sie auf einer Seite nicht, kippt die Waage. Am Ende springt die Kiste auf und zeigt x, mit Probe. Wer vorher richtig auf x wettet, gewinnt Münzen dazu.",
-              "coverage": "new",
-              "levels": {
-                "1": "Gewichte und Kisten wegnehmen, ab der zweiten Waage auch teilen",
-                "2": "Teilen mit größeren Zahlen und gemeinsamen Teilern",
-                "3": "Kisten auf beiden Seiten, mehrere Schritte"
-              },
-              "typeHint": "Spiel (Waage mit Zügen auf beiden Seiten, Gleichung wird mitgeschrieben), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }

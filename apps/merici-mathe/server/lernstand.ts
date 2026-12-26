@@ -1911,7 +1911,7 @@ export function sureStateOf(data: Map<string, KidData>, mastered: Map<string, Ma
     const blocks = new Set([...(data.get(id)?.items.keys() ?? []), ...(mastered.get(id)?.keys() ?? [])]);
     for (const blockId of blocks) {
       const b = catalog.get(blockId);
-      // „Knobeln und Spielen“ ist freiwillig: dort gibt es kein „sicher“
+      // „Knobeln“ ist freiwillig: dort gibt es kein „sicher“
       if (!b || b.knobeln) continue;
       const items = data.get(id)?.items.get(blockId) ?? [];
       const m = mastered.get(id)?.get(blockId) ?? 0;
@@ -1929,7 +1929,7 @@ export function sureStateOf(data: Map<string, KidData>, mastered: Map<string, Ma
 /**
  * Die letzten Aufgaben je Stufe einer Übung (älteste zuerst, höchstens RECENT_PER_LEVEL) mit dem, was levelStatus braucht: ok und
  * Runde (Kennung der gespeicherten Runde). Aus denselben Aufgaben wie der Lernstand (loadKidData: ohne ähnliche Aufgaben,
- * nur Übungen des Katalogs, letzte 365 Tage), also keine zweite Zählung. Übungen ohne „sicher“ (Knobeln und Spielen) und ohne Aufgaben: leer.
+ * nur Übungen des Katalogs, letzte 365 Tage), also keine zweite Zählung. Übungen ohne „sicher“ (Knobeln) und ohne Aufgaben: leer.
  */
 export function recentOf(data: KidData | undefined, catalog: BlockCatalog, blockId: string): Partial<Record<Level, RecentItem[]>> | undefined {
   const b = catalog.get(blockId);

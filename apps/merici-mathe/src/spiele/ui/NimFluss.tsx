@@ -31,14 +31,16 @@ export function NimFluss({ partie, revanche }: { partie: Partie<NimStand, NimZug
   const b = Math.max(320, breite || 960);
   const reihen = Math.max(1, Math.ceil((anzahl * MIN_ABSTAND) / b));
   const jeReihe = Math.ceil(anzahl / reihen);
-  const abstand = b / jeReihe;
+  // Platz am Rand, damit der Frosch auch auf der ersten und letzten Seerose ganz zu sehen ist
+  const rand = reihen === 1 ? 24 : 0;
+  const abstand = (b - 2 * rand) / jeReihe;
   const reiheH = reihen === 1 ? 330 : reihen === 2 ? 245 : 200;
   const hoehe = reiheH * reihen + BANK;
   const rx = Math.min(52, abstand * 0.5), ry = rx * (abstand > 56 ? 0.66 : 0.5);
   const skala = Math.min(2.1, Math.max(0.95, abstand / 34));
   const ort = (v: number) => {
     const i = v - unten, r = Math.floor(i / jeReihe);
-    return { x: abstand * (i - r * jeReihe + 0.5), y: r * reiheH + reiheH * 0.7, r };
+    return { x: rand + abstand * (i - r * jeReihe + 0.5), y: r * reiheH + reiheH * 0.7, r };
   };
   const ichDran = amZug === sitz && !sendet && sieger === null;
   const gewinn = [...felderVon(stand)].filter((v) => v !== stand.ziel && v !== stand.start).sort((a, c) => (a - c) * d);

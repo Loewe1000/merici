@@ -329,3 +329,10 @@ test("Kurse: Liste, Kurs, Level, Lehrkraftseite und Lernstand hin und zurück", 
   assert.deepEqual(parseHash(href.teacherCourses("k1")), { name: "teacherCourses", classId: "k1" });
   assert.deepEqual(parseHash(href.lernstand("k1", "kurse", "term-transporter")), { name: "teacherClass", classId: "k1", tab: "lernstand", sub: "kurse", world: "term-transporter" });
 });
+
+test("Alte Links auf Spiele führen auf den Kurs, gestrichene Spiele bleiben eine unbekannte Übung", () => {
+  assert.deepEqual(parseHash("#/block/spiel-rat-nim"), { name: "kurs", kurs: "nim" });
+  assert.deepEqual(parseHash("#/ueben/spiel-rat-schiffe/1/5"), { name: "kurs", kurs: "schiffe-versenken" });
+  assert.deepEqual(parseHash("#/block/spiel-uboot-jagd"), { name: "kurs", kurs: "uboot-jagd" });
+  assert.equal(parseHash("#/block/spiel-bruch-memory").name, "block");
+});

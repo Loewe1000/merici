@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { seedRnd as zufall } from "./zufallslabor";
+import { zufall } from "./zufall";
 import {
   DETEKTIV_FAELLE, BEWEIS_MUENZEN, DETEKTIV_KASSE, KOMPLIZE_AB, PUNKTE_RECHNEN, abstand, anklageHinweis, anteile, anteilText, besteWahl, beweislage,
   detektivFaelle, detektivFall, fallPunkte, haeufigkeiten, nachStrafe, prozentStimmt, reichtFuerFall, restPunkte, sicherheit, summe, zieheKugeln,

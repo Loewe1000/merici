@@ -10,6 +10,7 @@ import { isLevel } from "@schule/kern/server/domain.ts";
 import { all, type Db } from "./db.ts";
 import { applyDrafts, viewableBlock as viewableBlockOf } from "@schule/kern/server/entwurf.ts";
 import type { PublishedSet } from "@schule/kern/src/shared/entwurf.ts";
+import { ALTE_SPIELE } from "../src/content/alte-spiele.ts";
 import { readLog } from "@schule/luecken/server/log-compat.ts";
 
 export interface CatalogBlock {
@@ -44,9 +45,9 @@ export interface CatalogBlock {
   workshop?: boolean;
   /** der Abschnitt stammt aus der Werkstatt (Titel schrieb die Themen-Moderation) – nur gesetzt, wenn true */
   sectionWorkshop?: boolean;
-  /** zurückgezogene Werkstatt-Übung: nicht mehr zu üben (ready = false), aber Titel und frühere Ergebnisse bleiben sichtbar */
+  /** zurückgezogene Werkstatt-Übung oder früheres Spiel: nicht mehr zu üben (ready = false), aber Titel und frühere Ergebnisse bleiben sichtbar */
   withdrawn?: boolean;
-  /** Abschnitt „Knobeln und Spielen“ (freiwillig): zählt nicht für Kapitel-Kennzahlen – nur gesetzt, wenn true */
+  /** Abschnitt „Knobeln“ (freiwillig): zählt nicht für Kapitel-Kennzahlen – nur gesetzt, wenn true */
   knobeln?: boolean;
 }
 
@@ -58,6 +59,7 @@ export type BlockCatalog = ReadonlyMap<string, CatalogBlock>;
 interface BookLike {
   grade?: number;
   chapters: {
+    id?: string;
     number: string;
     title?: string;
     level?: "eA";
@@ -71,6 +73,9 @@ export function buildCatalog(bookOrBooks: BookLike | readonly BookLike[], getDef
   let order = 0;
   const books: readonly BookLike[] = Array.isArray(bookOrBooks) ? bookOrBooks : [bookOrBooks as BookLike];
   for (const book of books) for (const chapter of book.chapters) {
+    // frühere Spiele (heute Kurse): nur noch Titel für alte Daten, am Ende ihres Kapitels
+    const knobeln = chapter.id === undefined ? undefined : chapter.sections.find((s) => s.knobeln);
+    const alte = knobeln ? ALTE_SPIELE.filter((s) => s.kapitel === chapter.id) : [];
     for (const section of chapter.sections) {
       for (const block of section.blocks) {
         const def = getDef(block.id);
@@ -78,6 +83,9 @@ export function buildCatalog(bookOrBooks: BookLike | readonly BookLike[], getDef
         const levels = [...(def?.levels.length ? def.levels : catalogLevels.length ? catalogLevels : [1, 2, 3])].sort() as Level[];
         catalog.set(block.id, { id: block.id, title: block.title ?? block.id, levels, ready: Boolean(def), chapter: chapter.number, section: section.number, grade: book.grade ?? 5, order: order++, chapterTitle: chapter.title ?? "", sectionTitle: section.title ?? "", description: block.description, levelTexts: block.levels, ...(chapter.level === "eA" || section.level === "eA" || block.level === "eA" ? { eaOnly: true } : {}), ...(isWorkshop?.(block.id) ? { workshop: true } : {}), ...(section.id && isWorkshopSection?.(section.id) ? { sectionWorkshop: true } : {}), ...(section.knobeln ? { knobeln: true } : {}) });
       }
+    }
+    for (const { id, titel } of alte) {
+      catalog.set(id, { id, title: titel, levels: [1, 2, 3], ready: false, withdrawn: true, knobeln: true, chapter: chapter.number, section: knobeln!.number, grade: book.grade ?? 5, order: order++, chapterTitle: chapter.title ?? "", sectionTitle: knobeln!.title ?? "", ...(chapter.level === "eA" || knobeln!.level === "eA" ? { eaOnly: true } : {}) });
     }
   }
   return catalog;

@@ -544,16 +544,3 @@ function Akte({ fall, folge, lage }: { fall: DetektivFall; folge: number[]; lage
     </div>
   );
 }
-
-export function DetektivVorschau() {
-  return (
-    <svg className="spiel-vorschau zdk-vorschau" viewBox="0 0 330 120" role="img" aria-label="Vorschau: ein Säckchen, gezogene Kugeln und zwei Verdächtige">
-      <path d="M40 46 C20 66 8 96 30 110 L100 110 C122 96 110 66 90 46 Z" className="zdk-sack-bauch" />
-      <rect x="42" y="40" width="46" height="8" rx="4" className="zdk-sack-band" />
-      <text x="65" y="92" textAnchor="middle" className="zdk-frage">?</text>
-      {["rot", "rot", "blau", "rot", "gelb"].map((f, i) => <circle key={i} cx={128 + i * 20} cy={104 - (i % 2) * 4} r="9" className={`zdk-f-${f}`} />)}
-      <g transform="translate(140 14)"><Gesicht figur="fuchs" groesse={62} /></g>
-      <g transform="translate(232 14)"><Gesicht figur="eule" groesse={62} /></g>
-    </svg>
-  );
-}

@@ -21,11 +21,6 @@
 .ln-letzter { padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); display: grid; gap: 2px; }
 .ln-letzter p { margin: 0; line-height: 1.45; }
 .ln-letzter .gross { font-size: 1.1rem; font-weight: 700; }
-.ln-vorschau .linie { stroke: var(--line-strong); stroke-width: 1; }
-.ln-vorschau .land { stroke-width: 2.5; stroke-linejoin: round; }
-.ln-vorschau .land.ich { fill: color-mix(in srgb, var(--spiel) 30%, transparent); stroke: var(--spiel-stark); }
-.ln-vorschau .land.andere { fill: color-mix(in srgb, var(--accent-2) 30%, transparent); stroke: var(--accent-2-strong); }
-.ln-vorschau text { font-size: 13px; font-weight: 700; fill: var(--ink); text-anchor: middle; }
 .ln-gitter .land.andere { stroke-dasharray: 8 5; }
 
 .ln-gitter .meer { fill: #4aa9d6; }
@@ -76,6 +71,13 @@
 @keyframes ln-beute { 0% { opacity: 0; scale: .5; } 15% { opacity: 1; scale: 1.1; } 25%, 70% { opacity: 1; scale: 1; } 100% { opacity: 0; translate: 0 -40px; } }
 @media (prefers-reduced-motion: reduce) { .ln-gitter .ln-schatz > g { animation: none !important; } .ln-beute { animation: ln-weg 2.2s steps(1, end) both; } }
 @keyframes ln-weg { to { opacity: 0; } }
-@media (orientation: portrait) { .ln-gitter { max-width: min(600px, calc(100dvh - 590px)); align-self: center; } }
+@media (orientation: portrait) { .ln-gitter { max-width: min(600px, calc(var(--spiel-hoehe, 100dvh) - 590px)); align-self: center; } }
 
 .ln .zb-bahn { grid-template-columns: minmax(62px, max-content) 1fr 4.2ch; }
+/* Quer am Tablet: zweispaltig, links Zeichnung, rechts Eingaben */
+@media (orientation: landscape) and (min-width: 1000px) {
+  .sg-feld .ln { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); grid-template-rows: repeat(8, auto) 1fr; column-gap: 16px; row-gap: 0; align-content: start; align-items: start; }
+  .sg-feld .ln > * { grid-column: 2; margin-block: 0 10px; min-width: 0; }
+  .sg-feld .ln > :is(.sm-auftrag, .sm-meldung, .spiel-status, .ln-punkte) { grid-column: 1 / -1; }
+  .sg-feld .ln > .ln-gitter { grid-column: 1; grid-row: 3 / -1; max-width: min(640px, max(440px, calc(var(--spiel-hoehe, 100dvh) - 324px))); }
+}

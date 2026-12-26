@@ -3,11 +3,11 @@
 .sq { display: flex; flex-direction: column; gap: 10px; container-type: inline-size; }
 .sq-spiel { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 .sq-seite { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.sq-gitter { width: 100%; max-width: min(640px, 64dvh); justify-self: center; }
+.sq-gitter { width: 100%; max-width: min(640px, calc(var(--spiel-hoehe, 100dvh) * 0.64)); justify-self: center; }
 @container (min-width: 780px) {
-  .sq-spiel { grid-template-columns: minmax(0, min(62dvh, 560px)) minmax(240px, 1fr); align-items: start; justify-content: center; }
+  .sq-spiel { grid-template-columns: minmax(0, min(calc(var(--spiel-hoehe, 100dvh) * 0.62), 560px)) minmax(240px, 1fr); align-items: start; justify-content: center; }
 }
-@media (orientation: portrait) { .sq-gitter { max-width: min(560px, 48dvh); } .sq-seite { width: 100%; max-width: 640px; justify-self: center; } }
+@media (orientation: portrait) { .sq-gitter { max-width: min(560px, calc(var(--spiel-hoehe, 100dvh) * 0.48)); } .sq-seite { width: 100%; max-width: 640px; justify-self: center; } }
 .sq-gitter svg { width: 100%; height: auto; display: block; touch-action: manipulation; }
 .sq-gitter .holz { fill: #e8c48a; stroke: #9a6a33; stroke-width: 4; }
 .sq-gitter .linie { stroke: #b58c52; stroke-width: 1.5; }
@@ -53,11 +53,4 @@
 @keyframes sq-spannen { from { stroke-dashoffset: 1; fill-opacity: 0; } }
 @keyframes sq-blende { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sq-gitter .quadrat.spannt, .sq-gitter .rahmen, .sq-gitter .katheten { animation: none; } }
-.sq-vorschau .linie { stroke: var(--line-strong); stroke-width: 1; }
-.sq-vorschau .quadrat { fill: color-mix(in srgb, var(--spiel) 22%, transparent); stroke: var(--spiel-stark); stroke-width: 2.5; stroke-linejoin: round; }
-.sq-vorschau .ich { fill: var(--spiel); }
-.sq-vorschau .andere { fill: var(--accent-2); }
-.sq-vorschau .leer { fill: var(--line-strong); }
-.sq-vorschau .dreieck { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: 5 3; }
-.sq-vorschau text { font-size: 13px; font-weight: 700; fill: var(--ink); text-anchor: middle; }
 

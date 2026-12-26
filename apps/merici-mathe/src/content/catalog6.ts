@@ -1154,7 +1154,7 @@ export const klasse6: Book = {
         {
           "id": "f6-1-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-aegypt",
@@ -1237,16 +1237,6 @@ export const klasse6: Book = {
                 "3": "schwarzen und abgeschnittenen Anteil vergleichen"
               },
               "typeHint": "Vermutung, Bild, Zahlenlücken mit Einheit, Bruchlücken, Auswahl der Begründung",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-bruch-zielschuss",
-              "title": "Spiel: Bruch-Zielschuss",
-              "description": "Bogenschießen auf der Festwiese: Triff Brüche, Dezimalzahlen und Prozente auf dem Strahl von 0 bis 1 bzw. 0 bis 2. Nach dem Schuss zählt das Bild die Teile ab.",
-              "coverage": "new",
-              "levels": {},
-              "typeHint": "Spiel (Stelle auf dem Strahl antippen), allein gegen die App",
               "digital": "gut",
               "entwurf": true
             }
@@ -1703,7 +1693,7 @@ export const klasse6: Book = {
         {
           "id": "f6-2-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-bruchmauer",
@@ -1772,34 +1762,6 @@ export const klasse6: Book = {
                 "3": "ab wie vielen Kindern lohnt sich das Klassenticket"
               },
               "typeHint": "Vermutung, Zahlenlücken (Anzahl und Geld)",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-bruch-bingo",
-              "title": "Spiel: Bruch-Bingo",
-              "description": "Bingo gegen Robo Rudi: Rechne mit Brüchen und stempel das Ergebnis. Auf der Karte lauern typische Fehler, manche Werte stehen zweimal in anderer Schreibweise da.",
-              "coverage": "new",
-              "levels": {
-                "1": "gleichnamige Brüche",
-                "2": "ungleichnamige Brüche, ein Nenner passt in den anderen",
-                "3": "beliebige Nenner, gemischte Zahlen als Ergebnis, zwei Reihen"
-              },
-              "typeHint": "Spiel (Ergebnisfeld auf der Karte antippen), allein",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-dezimal-domino",
-              "title": "Spiel: Frachthafen",
-              "description": "Lade Container mit Dezimalgewichten auf ein Schiff (3,4 t + 1,25 t). Die Hafenwaage zeigt erst beim Ablegen, ob das Gewicht stimmt, und rechnet Komma unter Komma vor.",
-              "coverage": "new",
-              "levels": {
-                "1": "Zielgewicht treffen, mit Zehnteln, 4 Schiffe",
-                "2": "Rechts so schwer laden wie links, Zehntel und Hundertstel gemischt, 3 Schiffe",
-                "3": "Umladen mit Plus und Minus, bis zu drei Nachkommastellen, 3 Schiffe"
-              },
-              "typeHint": "Spiel (Container antippen und laden), allein",
               "digital": "gut",
               "entwurf": true
             }
@@ -2105,7 +2067,7 @@ export const klasse6: Book = {
         {
           "id": "f6-3-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-uhrzeiger",
@@ -2160,16 +2122,6 @@ export const klasse6: Book = {
                 "3": "nur Umfang und eine Seite bekannt"
               },
               "typeHint": "Vermutung, Zeichnung mit Kreisen, Zahlenlücken mit Einheit",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-winkel-schaetzmeister",
-              "title": "Spiel: Winkel-Schätzmeister",
-              "description": "Drehe den Lichtstrahl des Leuchtturms nach Gefühl auf den genannten Winkel und rette das Schiff im Nebel. Danach misst ein Winkelmesser nach. Spitze, stumpfe und überstumpfe Winkel.",
-              "coverage": "new",
-              "levels": {},
-              "typeHint": "Spiel (Schenkel drehen oder ziehen, Plus/Minus-Knöpfe), allein gegen die App",
               "digital": "gut",
               "entwurf": true
             }
@@ -3108,7 +3060,7 @@ export const klasse6: Book = {
         {
           "id": "f6-4-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-groesser-kleiner",
@@ -3177,34 +3129,6 @@ export const klasse6: Book = {
                 "3": "drei oder vier Kinder, auch zwei Drittel und drei Viertel"
               },
               "typeHint": "Zahlenlücken, Vermutung, Auswahl",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-bruch-labyrinth",
-              "title": "Spiel: Bruch-Labyrinth",
-              "description": "Jedes Feld rechnet mit deiner Zahl, zum Beispiel mal 1/2 oder geteilt durch 0,1. Finde den Weg vom Start, der genau die Zielzahl trifft.",
-              "coverage": "new",
-              "levels": {
-                "1": "3 × 3 Felder, Stammbrüche und Zehnerpotenzen, nur nach rechts und unten",
-                "2": "4 × 4 Felder mit Dezimalzahlen und Brüchen",
-                "3": "Drittel und Viertel, in alle Richtungen, kein Feld zweimal"
-              },
-              "typeHint": "Spiel (Weg durch ein Feld-Gitter antippen, Zahlen im Kopf rechnen), allein gegen die App",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-zahlenmaschine",
-              "title": "Spiel: Die Zahlenmaschine",
-              "description": "Baue aus Bausteinen wie mal 10 oder geteilt durch 100 eine Kette. Sie soll die Eingangszahl in die Zielzahl verwandeln. Einmal klemmt eine Station und rechnet zweimal.",
-              "coverage": "new",
-              "levels": {
-                "1": "mal und geteilt durch 10 und 100, ab der dritten Aufgabe mit einem festen Baustein",
-                "2": "auch mal und geteilt durch 0,1 und 0,01",
-                "3": "vier Plätze mit zwei Lücken, im Wechsel rückwärts die Eingangszahl zu einer fertigen Kette finden"
-              },
-              "typeHint": "Spiel (Bausteine in eine Kette legen, Maschine starten), allein gegen die App",
               "digital": "gut",
               "entwurf": true
             }
@@ -3609,7 +3533,7 @@ export const klasse6: Book = {
         {
           "id": "f6-5-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-symmetrie-woerter",
@@ -3664,20 +3588,6 @@ export const klasse6: Book = {
                 "3": "zwei Achsen verlangt, es entstehen vier"
               },
               "typeHint": "Vermutung, Kästchen färben, Zahlenlücken",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-mandala-maler",
-              "title": "Spiel: Mandala-Maler",
-              "description": "Baue das Vorbild nach. Die App spiegelt oder dreht jedes Kästchen, das du färbst, mit. Mit der richtigen Symmetrie brauchst du nur wenige Tipps.",
-              "coverage": "new",
-              "levels": {
-                "1": "6 × 6 Kästchen, Wahl zwischen zwei Symmetrien (Achse, zwei Achsen, Punkt)",
-                "2": "8 × 8, fünf Symmetrien zur Wahl, auch Vierteldrehung",
-                "3": "sechs Symmetrien, auch Spiegelung an der Diagonalen"
-              },
-              "typeHint": "Spiel (Kästchen färben mit automatischer Spiegelung und Drehung), allein gegen die App",
               "digital": "gut",
               "entwurf": true
             }
@@ -4083,7 +3993,7 @@ export const klasse6: Book = {
         {
           "id": "f6-6-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-zwei-moeglichkeiten",
@@ -4152,20 +4062,6 @@ export const klasse6: Book = {
                 "3": "zwei gleiche oder drei verschiedene Sorten"
               },
               "typeHint": "Vermutung, Auswahl, Bild, offene Zahlenpaare",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-winkel-detektiv",
-              "title": "Spiel: Winkel-Detektiv",
-              "description": "Eine Skizze zeigt gegebene Winkel und den gesuchten Winkel α. Rechne ihn aus. Die Skizze ist nicht maßstabsgetreu. Hinweiskarten helfen, aber sie kosten. Bei einfachen Fällen wählst du danach den Winkelsatz. Nach jedem Beweis streichst du eine verdächtige Person.",
-              "coverage": "new",
-              "levels": {
-                "1": "Scheitel- und Nebenwinkel, Winkelsumme im Dreieck, ein Fall mit beidem",
-                "2": "Parallelen (Stufen-, Wechselwinkel), gleichschenkliges Dreieck, Viereck, Außenwinkel",
-                "3": "zwei Schritte nacheinander, Zickzack zwischen Parallelen, Außenwinkel, Parallelogramm"
-              },
-              "typeHint": "Spiel (Zahleingabe, Hinweiskarten, Auswahl des Winkelsatzes), allein gegen die App",
               "digital": "gut",
               "entwurf": true
             }
@@ -4557,7 +4453,7 @@ export const klasse6: Book = {
         {
           "id": "f6-7-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-datensatz-vorgaben",
@@ -4598,20 +4494,6 @@ export const klasse6: Book = {
                 "3": "Mindestlohn der Chefin, Wirkung einer Erhöhung"
               },
               "typeHint": "Vermutung, offene Zahlenlücken mit Bedingung, Auswahl",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-kennwert-jaeger",
-              "title": "Spiel: Kennwert-Jäger",
-              "description": "Stelle die Säulen so ein, dass die Kennwerte genau die Zielwerte zeigen. Wenn alle Lämpchen leuchten, hast du den Datensatz gebaut.",
-              "coverage": "new",
-              "levels": {
-                "1": "fünf Werte, Mittelwert und Spannweite, Kennwerte live",
-                "2": "sieben Werte, dazu der Median, die eigenen Kennwerte erst nach Prüfen, ab Runde 3 klemmt eine Säule",
-                "3": "dazu der Modalwert, ohne Zahlen, erst Prüfen zeigt ✓ oder ✗"
-              },
-              "typeHint": "Spiel (Säulen ziehen oder antippen, Lämpchen für Mittelwert, Median, Spannweite, Modalwert), allein gegen die App",
               "digital": "gut",
               "entwurf": true
             }

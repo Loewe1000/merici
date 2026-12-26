@@ -198,7 +198,7 @@ export function CourseLernstand({ classId, world, canEdit }: { classId: string; 
             <span><b className="cl-m cl-h"><Lightbulb size={10} aria-hidden="true" />2</b> höchste Tippstufe</span>
             <span><b className="cl-m cl-c ok">✓</b> <b className="cl-m cl-c no">✗</b> Verständnisfrage richtig / falsch</span>
           </span>}
-          <span className="cl-legend-group cl-legend-extra" role="listitem"><b className="cl-kuer-key">Kür</b> freiwillig</span>
+          <span className="cl-legend-group cl-legend-extra" role="listitem"><b className="cl-kuer-key">*</b> freiwillig</span>
         </div>
         <div className="cl-tools">
           <span className="cl-tools-checks">
@@ -232,9 +232,9 @@ export function CourseLernstand({ classId, world, canEdit }: { classId: string; 
                 <tr>
                   <th className="cl-name cl-kind" scope="col">Schüler:in</th>
                   {chapters.map((c) => (c.isOpen ? c.ch.tasks.map((t, i) => (
-                    <th key={t.id} scope="col" className={"cl-lv" + (i === 0 ? " first" : "") + (t.pflicht ? "" : " kuer") + (t.kind === "erklaeren" ? " cl-erklaeren" : "")} title={`${t.pflicht ? "" : "Kür (freiwillig) · "}${t.kind === "erklaeren" ? "Erklären · " : ""}Level ${i + 1}: ${t.title}${t.knobel ? " · Knobelaufgabe" : ""}`}>
-                      <span aria-hidden="true" className={t.pflicht ? undefined : "cl-kuer-word"}>{t.pflicht ? i + 1 : "Kür"}{t.kind === "erklaeren" && <BookOpen size={11} className="cl-erkl-icon" />}</span>
-                      <span className="visually-hidden">{t.kind === "erklaeren" ? "Erklären · " : ""}Level {i + 1}: {t.title}{t.pflicht ? "" : " (Kür)"}</span>
+                    <th key={t.id} scope="col" className={"cl-lv" + (i === 0 ? " first" : "") + (t.pflicht ? "" : " kuer") + (t.kind === "erklaeren" ? " cl-erklaeren" : "")} title={`${t.pflicht ? "" : "Freiwillig · "}${t.kind === "erklaeren" ? "Erklären · " : ""}Level ${i + 1}: ${t.title}${t.knobel ? " · Knobelaufgabe" : ""}`}>
+                      <span aria-hidden="true" ><span>{i + 1}{!t.pflicht && <sup>*</sup>}</span>{t.kind === "erklaeren" && <BookOpen size={11} className="cl-erkl-icon" />}</span>
+                      <span className="visually-hidden">{t.kind === "erklaeren" ? "Erklären · " : ""}Level {i + 1}: {t.title}{t.pflicht ? "" : " (freiwillig)"}</span>
                     </th>
                   )) : (
                     <th key={c.key} scope="col" className="cl-lv first cl-lv-fold" title={`Kapitel ${c.ch.number} · ${c.ch.title}: geschafft von ${c.ch.tasks.length} Leveln`}>

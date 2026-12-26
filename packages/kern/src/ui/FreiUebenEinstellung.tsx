@@ -17,7 +17,7 @@ export interface FreiUebenInfo {
   ownBook: number | null;
   kapitel: { key: string; number: string; title: string }[];
   zusammenfassung: string;
-  /** Kapitel mit „Knobeln und Spielen“ (eigenes Buch zuerst); fehlt in Apps ohne Knobeln */
+  /** Kapitel mit „Knobeln“ (eigenes Buch zuerst); fehlt in Apps ohne Knobeln */
   knobelKapitel?: { key: string; book: number; number: string; title: string }[];
 }
 
@@ -111,7 +111,7 @@ export function FreiUebenEinstellung({ classId, canEdit }: { classId: string; ca
 }
 
 /**
- * Knobeln und Spielen (Mathe): Kapitel, deren Abschnitt „Knobeln und Spielen“ die Kinder der Klasse öffnen dürfen.
+ * Knobeln (Mathe): Kapitel, deren Abschnitt „Knobeln“ die Kinder der Klasse öffnen dürfen.
  * Eigenes Buch offen, andere Jahrgänge eingeklappt. Ohne solche Kapitel (andere Apps) zeigt die Komponente nichts.
  */
 export function KnobelnEinstellung({ classId, canEdit }: { classId: string; canEdit: boolean }) {
@@ -126,7 +126,7 @@ export function KnobelnEinstellung({ classId, canEdit }: { classId: string; canE
   }, [classId]);
   if (!info) return state?.kind === "error" ? <span className="state-error" role="alert">{state.text}</span> : <span className="muted">…</span>;
   const alle = info.knobelKapitel ?? [];
-  if (!alle.length) return <span className="muted">Für diese Klasse gibt es noch keine Knobelaufgaben und Spiele.</span>;
+  if (!alle.length) return <span className="muted">Für diese Klasse gibt es noch keine Knobelaufgaben.</span>;
   const an = info.einstellung?.knobeln ?? [];
   const save = async (next: string[]) => {
     const ticket = ++latest.current;
@@ -169,7 +169,7 @@ export function KnobelnEinstellung({ classId, canEdit }: { classId: string; canE
           {chips(andere.filter((k) => k.book === book))}
         </details>
       ))}
-      <Hint>Freigeschaltete Kapitel zeigen den Kindern am Kapitelende Knobelaufgaben und Spiele. Sie zählen nicht für „sicher“.</Hint>
+      <Hint>Freigeschaltete Kapitel zeigen den Kindern am Kapitelende Knobelaufgaben. Sie zählen nicht für „sicher“.</Hint>
       {state?.kind === "saved" && <span className="state-ok" role="status"><Check size={16} strokeWidth={3} aria-hidden="true" /> gespeichert</span>}
       {state?.kind === "error" && <span className="state-error" role="alert">{state.text}</span>}
     </div>

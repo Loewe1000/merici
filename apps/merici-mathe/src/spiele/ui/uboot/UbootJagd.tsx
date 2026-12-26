@@ -601,21 +601,3 @@ function Ansicht({ d, titel, quer, hoch, onTipp }: { d: UbootDaten; titel: strin
     </figure>
   );
 }
-
-/** Startbild: U-Boot im Wasser, darüber das Schiff mit Sonar-Gerade */
-export function UbootVorschau() {
-  return (
-    <svg viewBox="0 0 120 80" aria-hidden="true">
-      <rect width="120" height="80" rx="10" fill="#0f4c75" />
-      <path d="M0 18 q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V0 H0 Z" fill="#8fd3f4" />
-      <path d="M0 68 q30 -8 60 0 t60 -2 V80 H0 Z" fill="#c8a865" />
-      <path d="M20 9 h26 l-5 9 h-17 Z" fill="#e8553e" /><rect x="28" y="3" width="10" height="7" rx="1" fill="#fff" />
-      <line x1="34" y1="18" x2="84" y2="55" stroke="#ffd54a" strokeWidth="2.5" strokeDasharray="5 4" />
-      {[9, 16, 23].map((r) => <circle key={r} cx="84" cy="55" r={r} fill="none" stroke="#9be7ff" strokeWidth="1.2" opacity={1 - r / 30} />)}
-      <ellipse cx="84" cy="56" rx="18" ry="8.5" fill="#f4c20d" />
-      <rect x="80" y="42" width="11" height="9" rx="3" fill="#f4c20d" /><path d="M87 42 v-6 h5" fill="none" stroke="#b0bec5" strokeWidth="2" />
-      <path d="M66 56 l-8 -6 v12 Z" fill="#b0bec5" />
-      {[76, 85, 94].map((x) => <circle key={x} cx={x} cy="56" r="2.6" fill="#9be7ff" stroke="#37474f" />)}
-    </svg>
-  );
-}

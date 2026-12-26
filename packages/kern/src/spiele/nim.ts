@@ -47,7 +47,7 @@ export const nim: SpielDef<NimStand, NimZug> = {
   id: "nim-zahlenstrahl",
   titel: "Nim auf dem Zahlenstrahl",
   tippNachNiederlage: "Schau dir an, auf welchen Zahlen die App gern landet. Es kann auch wichtig sein, wer anfängt.",
-  varianten: Object.entries(VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz, ziel: `Wer genau die ${v.ziel} erreicht, gewinnt.`, anleitung: `Tippe die Stelle auf dem Zahlenstrahl an, zu der du ziehen willst. Du darfst nur nach ${v.ziel >= v.start ? "rechts" : "links"} ziehen.` })),
+  varianten: Object.entries(VARIANTEN).map(([id, v]) => ({ id, titel: v.titel, kurz: v.kurz, ziel: `Wer genau die ${fmt(v.ziel)} erreicht, gewinnt.`, anleitung: `Tippe die Stelle auf dem Zahlenstrahl an, zu der du ziehen willst. Du darfst nur nach ${v.ziel >= v.start ? "rechts" : "links"} ziehen.` })),
   start(variante, _rnd, beginnt) {
     const v = VARIANTEN[variante] ?? VARIANTEN.minus15;
     return { variante: VARIANTEN[variante] ? variante : "minus15", start: v.start, ziel: v.ziel, schritte: v.schritte, pos: v.start, amZug: beginnt, verlauf: [], sieger: null };
@@ -82,7 +82,7 @@ export const nim: SpielDef<NimStand, NimZug> = {
   },
 };
 
-const fmt = (n: number) => (n < 0 ? "−" + Math.abs(n) : String(n));
+function fmt(n: number) { return n < 0 ? "−" + Math.abs(n) : String(n); }
 const liste = (xs: number[]) => (xs.length === 1 ? String(xs[0]) : xs.slice(0, -1).join(", ") + " oder " + xs[xs.length - 1]);
 
 /** Rechnung eines Zugs: „−15 + 3 = −12“ */

@@ -61,7 +61,7 @@
 .cl-lv { text-align: center; vertical-align: bottom; padding: 2px 0 4px !important; font-size: .76rem; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; border-left: 1px solid transparent; border-bottom: 1px solid var(--line); }
 .cl-lv.first { border-left-color: var(--line); }
 .cl-lv.kuer { font-style: italic; font-weight: 500; }
-.cl-lv sup { font-size: .6rem; margin-left: 1px; }
+.cl-lv sup { font-size: .72rem; line-height: 0; margin-left: 1px; }
 .cl-lv-fold { color: var(--lv-high); }
 
 .cl-cell { text-align: center; border-top: 1px solid var(--line); border-left: 1px solid transparent; }
@@ -139,14 +139,12 @@
   .cld .dialog-body { padding-left: 14px; padding-right: 14px; }
 }
 
-/* Matrix: Kür-Spalten heller hinterlegt, Zelldetails nur auf Wunsch, Verlauf am rechten Rand deutlicher */
+/* Matrix: freiwillige Level heller hinterlegt, Zelldetails nur auf Wunsch, Verlauf am rechten Rand deutlicher */
 .cl-grid thead th.cl-lv.kuer, .cl-cell.kuer { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
 .cl-lv.kuer { font-style: normal; font-weight: 700; }
 .cl-tools-checks { display: inline-flex; flex-wrap: wrap; gap: 2px 18px; }
 .cl-scroll::after { width: 34px; background: linear-gradient(to left, rgba(0,0,0,.3), transparent); }
 
-/* Kür-Spaltenkopf: das Wort „Kür“ klein und senkrecht statt wiederholtem „K“ */
-.cl-kuer-word { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); font-size: .68rem; letter-spacing: .02em; line-height: 1; padding: 2px 0; }
 .cl-ico { display: inline-flex; vertical-align: middle; }
 
 /* Erklär-Level (Lese-Level mit Abschlussfrage): kleines Buch über der Nummer, Nummer kursiv */

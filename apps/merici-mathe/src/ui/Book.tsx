@@ -13,7 +13,8 @@ import { KidHello } from "@schule/kern/src/ui/WeekGoal";
 import { PraiseTeaser } from "@schule/kern/src/ui/PraiseTeaser";
 import { useEffect, useState, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { BookOpen, Calendar, FileCheck, Pause, ChevronDown, ChevronRight, CircleCheck, ClipboardCheck, Compass, Gamepad2, ListChecks, ListOrdered, Lock, Repeat, Shuffle, TrendingUp } from "lucide-react";
+import { BookOpen, Calendar, FileCheck, Pause, ChevronDown, ChevronRight, CircleCheck, ClipboardCheck, Compass, ListChecks, ListOrdered, Lock, Puzzle, Repeat, Shuffle, TrendingUp } from "lucide-react";
+import { alterSpielTitel } from "../content/alte-spiele";
 import { books, chapterForDrafts, chapterIsDraft, draftsVisible, EMPTY_BOOK, isDraftBlockId, isViewable, isWorkshopBlock, getBlockDef, isReady, LEVEL_LABELS, locateBlock, toolFor, toolSet, type BlockInfo, type Book, type Chapter, type Level, type Section } from "../content";
 import {
   CHILD_COUNTS, entryDone, entryRules, planRows,
@@ -55,9 +56,6 @@ import { assignmentStart, DEFAULT_START_COUNT, isUpperGrade, myGaps, partStart, 
 import "@schule/kern/src/ui/home.css";
 import { expiresInDays, NewRoundLink, ResumeButton, markResume, usePausedList, type PausedSummary } from "@schule/kern/src/ui/player/pause";
 import { profil } from "@schule/kern/src/shared/profil";
-import { spielZuBlock } from "@schule/kern/src/spiele";
-import { SpielBereich } from "@schule/kern/src/ui/spiele/SpielBereich";
-import "../spiele/ui";
 import { KapitelKurse, KursStartKarte } from "@schule/kurse/src/ui/kinderkurs/Einstieg";
 import { openCourseHomework, StudentCourseHomework, useCourseHomework } from "@schule/kurse/src/ui/teacher-course/StudentCourseHomework";
 import { KURSE } from "../kurse/kurse";
@@ -72,14 +70,14 @@ export const DEFAULT_COUNT = 6;
 export const chapterById = (id: string): Chapter | undefined => allChapters.find((chapter) => chapter.id === id);
 /** Übungen eines Abschnitts, die diese Ansicht als fertig zeigt (Lehrkraft-Ansicht: Berechtigte zählen auch Entwürfe mit) */
 export const readyBlocks = (section: Section, role: Role = "student") => section.blocks.filter((block) => (role === "teacher" ? isViewable(block.id) : isReady(block.id)));
-/** Abschnitte, die für den Kapitelfortschritt zählen (ohne „Knobeln und Spielen“) */
+/** Abschnitte, die für den Kapitelfortschritt zählen (ohne „Knobeln“) */
 export const countedSections = (chapter: Chapter) => chapter.sections.filter((section) => !section.knobeln);
 export const chapterReadyCount = (chapter: Chapter, role: Role = "student") => countedSections(chapter).reduce((sum, section) => sum + readyBlocks(section, role).length, 0);
 /** Titel der Übung; zurückgezogene Werkstatt-Übungen (Editoren laden sie) heißen „… (zurückgezogen)“ */
 export const blockTitle = (id: string) => {
   const located = locateBlock(id)?.block.title;
   if (located) return located;
-  const gone = withdrawnTitle(id);
+  const gone = withdrawnTitle(id) ?? alterSpielTitel(id);
   // der Titel aus dem Katalog trägt „(zurückgezogen)“ schon – nicht doppelt anhängen
   return gone ? (gone.endsWith("(zurückgezogen)") ? gone : `${gone} (zurückgezogen)`) : id;
 };
@@ -1031,7 +1029,7 @@ function SectionItem({ chapter, section, role, progress, summary, open, onToggle
   return (
     <details className="section-item" open={open || blocks.some((block) => paused?.has("block:" + block.id)) || undefined} onToggle={(event) => onToggle?.((event.currentTarget as HTMLDetailsElement).open)}>
       <summary>
-        <span className="section-number">{section.number || (section.knobeln ? <Gamepad2 size={20} aria-label="Knobeln und Spielen" /> : <Compass size={20} aria-label="Extra" />)}</span>
+        <span className="section-number">{section.number || (section.knobeln ? <Puzzle size={20} aria-label="Knobeln" /> : <Compass size={20} aria-label="Extra" />)}</span>
         <span className="section-title">
           {section.number ? section.title : section.title.replace(/^Streifzug:\s*/, "")}
           {section.optional && <span className="badge">Extra</span>}
@@ -1157,23 +1155,6 @@ function BlockPageView({ blockId, role, progress, back }: { blockId: string; rol
   // Entwurf: für Kinder, die Kindersicht und Lehrkräfte ohne Recht wie eine unbekannte Übung
   if (!location || (isDraftBlockId(blockId) && !(role === "teacher" && draftsVisible()))) return shell("page narrow", <>{crumbs([{ label: profil.fach, href: href.home() }])}<p className="calm-note">Diese Übung ist gerade nicht verfügbar.</p></>);
   const { book, chapter, section, block } = location;
-  const spiel = spielZuBlock(blockId);
-  if (spiel) {
-    return shell("page" + (role === "student" ? " kid-page" : ""), (
-      <>
-        {crumbs([
-          { label: profil.fach, href: role === "teacher" ? href.tryout() : href.home() },
-          { label: `Kapitel ${chapter.number}`, href: href.chapter(chapter.id) },
-          { label: sectionLabel(section), href: href.chapter(chapter.id) },
-        ])}
-        <div className="spiel-seite">
-          <h1 className="block-title"><RichText text={block.title} /></h1>
-          <p className="block-description"><RichText text={block.description} /></p>
-          <SpielBereich spiel={spiel} angemeldet />
-        </div>
-      </>
-    ));
-  }
   if (role === "student" && location.eaOnly && niveau === "gA") return <main className="page narrow kid-page"><Breadcrumb items={[{ label: profil.fach, href: href.home() }]} /><p className="calm-note">Diese Übung gehört nicht zu deinem Kurs.</p></main>;
   const ready = role === "teacher" ? isViewable(blockId) : isReady(blockId);
   const levels = blockLevels(blockId);

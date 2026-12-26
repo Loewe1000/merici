@@ -1,4 +1,4 @@
-// Lernspiele (Knobeln und Spielen): gemeinsame Spielregeln für das Spiel gegen die App (läuft im Browser) und für zwei
+// Lernspiele: gemeinsame Spielregeln für das Spiel gegen die App (läuft im Browser) und für zwei
 // Tablets (der Server hält den Stand und prüft jeden Zug mit denselben Regeln). Plan: apps/merici-mathe/docs/plan-knobeln/UEBERSICHT.md.
 // Regeln sind reine Funktionen ohne DOM und ohne Server-Abhängigkeit, damit Browser und Server dieselbe Datei nutzen.
 

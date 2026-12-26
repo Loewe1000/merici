@@ -3262,6 +3262,6 @@ html[data-role="teacher"] .ed-entry-icon, html[data-role="teacher"] .ed-cat-icon
 .class-title-link:hover { color: var(--accent-strong, var(--accent)); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .class-title-link:focus-visible { outline: 3px solid var(--focus, var(--accent)); outline-offset: 3px; }
 
-/* Knobeln und Spielen, für die Klasse noch nicht freigeschaltet */
+/* Knobeln, für die Klasse noch nicht freigeschaltet */
 /* Kinder am Handy: Mit „Kurse“ stehen vier Bereiche in der Kopfleiste, sie passen auch auf 360 px */
 @media (max-width: 439px) { .shell.student .kid-nav { gap: 0; } .shell.student .kid-nav .nav-link { padding: 0 6px; font-size: .86rem; } }

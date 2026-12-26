@@ -1,17 +1,13 @@
-/* Lernspiele (SpielBereich, NimBrett, SchiffeBrett); Farben aus den Variablen der App */
+/* Lernspiele (SoloBereich, SpielRahmen, SchiffeBrett); Farben aus den Variablen der App */
 /* Startseite (Einzel- und Zugspiele gleich): Karten, eine ruhige Zeile, ein großer „Los geht’s“ */
 .spiel-bereich { display: flex; flex-direction: column; gap: 16px; margin-top: 8px; }
-.spiel-wahl { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
-.spiel-wahl legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
 .spiel-karte { position: relative; display: flex; flex-direction: column; gap: 4px; min-height: 44px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); cursor: pointer; }
 .spiel-karte input { position: absolute; opacity: 0; pointer-events: none; }
 .spiel-karte.gewaehlt { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .spiel-karte span { color: var(--muted); font-size: .92rem; }
 .spiel-karte:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
-.spiel-sterne { color: var(--star); margin-left: 8px; letter-spacing: 1px; }
-.spiel-wahl.klein { grid-template-columns: repeat(auto-fit, minmax(140px, max-content)); }
-.spiel-wahl.klein .spiel-karte { justify-content: center; }
 .spiel-tipp { align-self: flex-start; max-width: 100%; }
+.sg-finale .spiel-tipp { align-self: center; }
 .spiel-tipp > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-weight: 650; cursor: pointer; list-style: none; }
 .spiel-tipp > summary::-webkit-details-marker { display: none; }
 .spiel-tipp[open] > summary { background: var(--hint-soft); border-color: var(--hint-line); }
@@ -19,9 +15,6 @@
 .spiel-ziel { margin: 0; color: var(--muted); line-height: 1.4; }
 .spiel-los { display: flex; }
 .spiel-los .button.big { min-height: 56px; min-width: 12em; }
-.spiel-modus { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; padding: 14px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); }
-.spiel-modus h2 { margin: 0; font-size: 1.05rem; }
-.spiel-modus .button { min-height: 44px; }
 .spiel-offen { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
 .spiel-offen li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); }
 .spiel-code { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -41,7 +34,16 @@
 .spiel-kopf-rechts:empty { display: none; }
 .spiel-anleitung p { margin: 0; line-height: 1.5; }
 .spiel-anleitung p + p { margin-top: 8px; }
-@media (max-width: 560px) { .spiel-kopf-rechts { margin-left: 0; width: 100%; justify-content: space-between; } }
+/* Handy: „So geht’s“ und Ton als Symbole neben „Zurück“, darunter Chip und Kennzahlen */
+@media (max-width: 560px) {
+  .spiel-kopf-rechts { margin-left: 0; flex: 1 1 auto; justify-content: space-between; }
+  .spiel-kopfzeile { gap: 4px 10px; }
+  .spiel-zurueck { flex: 1 1 calc(100% - 118px); }
+  .spiel-hilfe { justify-content: center; width: 44px; padding: 0; }
+  .spiel-hilfe > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .spiel-hilfe > svg { width: 22px; height: 22px; }
+  .spiel-chip, .sg-serie, .spiel-kopf-rechts { order: 1; }
+}
 /* Statuszeile der Zugspiel-Bretter: gleiche Optik wie die Rückmeldezeile der Einzelspiele (.sm-meldung) */
 .spiel-status { margin: 0; min-height: 2.9em; padding: 8px 12px; border-radius: 12px; font-size: 1.05rem; line-height: 1.4; border: 1px solid transparent; }
 .spiel-status.dran { font-weight: 600; padding-left: 2px; }
@@ -60,25 +62,6 @@
 .spiel-antwort { margin: 0; line-height: 1.45; }
 .spiel-antwort.ja { font-weight: 600; color: var(--good-strong, var(--ink)); }
 .spiel-antwort.nein { font-weight: 600; }
-
-/* Nim */
-.spiel-zahlenstrahl { overflow-x: auto; }
-.spiel-zahlenstrahl svg { width: 100%; min-width: 560px; height: auto; display: block; touch-action: manipulation; }
-.spiel-zahlenstrahl .strahl { stroke: var(--ink); stroke-width: 2; }
-.spiel-zahlenstrahl .strich { stroke: var(--ink); stroke-width: 1.5; }
-.spiel-zahlenstrahl .ziel-strich { stroke: var(--accent-strong); stroke-width: 3; }
-.spiel-zahlenstrahl .zahl { font-size: 15px; fill: var(--ink); }
-.spiel-zahlenstrahl .zahl.ziel { font-weight: 800; fill: var(--accent-strong); }
-.spiel-zahlenstrahl .ziel-fahne { font-size: 13px; font-weight: 700; fill: var(--accent-strong); }
-.spiel-zahlenstrahl .treffer { fill: transparent; }
-.spiel-zahlenstrahl .stelle.frei { cursor: pointer; }
-.spiel-zahlenstrahl .stelle.frei:hover .treffer { fill: var(--accent-soft); }
-.spiel-zahlenstrahl .figur { transition: transform .35s ease; }
-.spiel-zahlenstrahl .figur circle, .spiel-zahlenstrahl .figur path { fill: var(--accent); }
-@media (prefers-reduced-motion: reduce) { .spiel-zahlenstrahl .figur { transition: none; } }
-.spiel-verlauf { margin: 0; padding-left: 1.6em; display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
-.spiel-verlauf li span { display: inline-block; min-width: 5.5em; color: var(--muted); }
-.spiel-verlauf li.ich span { color: var(--accent-strong); font-weight: 600; }
 
 /* Schiffe: Meer als Wasserfläche, eigene Flotte blau, Gegner rot */
 .spiel-schiffe { --meer-wasser: color-mix(in srgb, #3d95dc 17%, var(--surface)); --meer-linie: color-mix(in srgb, #3d95dc 36%, var(--surface)); --meer-blau: #2f6fb3; --meer-rot: #c23b3b; display: flex; flex-direction: column; gap: 12px; }
@@ -137,21 +120,6 @@
 .aufstellen-steuer .button:nth-child(5) { grid-area: u; }
 /* schmal (eine Spalte): beim Suchen steht das eigene Meer oben, Meldungen darunter verschieben es nicht */
 @media (max-width: 700px) { .spiel-meere.suchen-modus > .spiel-meer { order: -1; } }
-/* Vorschau auf Karten */
-.spiel-vorschau { --meer-wasser: color-mix(in srgb, #3d95dc 17%, var(--surface)); --meer-linie: color-mix(in srgb, #3d95dc 36%, var(--surface)); display: block; width: 100%; height: 150px; }
-.spiel-vorschau .wasser { fill: var(--meer-wasser); }
-.spiel-vorschau .gitter { stroke: var(--meer-linie); stroke-width: 1; }
-.spiel-vorschau .achse { stroke: var(--ink); stroke-width: 1.6; }
-.spiel-vorschau image { filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .25)); }
-.spiel-vorschau .v-treffer { fill: #f59e0b; }
-.spiel-vorschau .v-kern { fill: #dc2626; }
-.spiel-vorschau .v-daneben { fill: none; stroke: var(--muted); stroke-width: 1.6; }
-.spiel-vorschau .ziel { stroke: var(--accent-strong); stroke-width: 3; }
-.spiel-vorschau .zahl { font-size: 13px; fill: var(--ink); }
-.spiel-vorschau .zahl.ziel, .spiel-vorschau .fahne { font-weight: 800; fill: var(--accent-strong); stroke: none; font-size: 13px; }
-.spiel-vorschau .figur { fill: var(--accent); }
-.spiel-vorschau .sprung { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 3; }
-.bc-card .spiel-vorschau { background: var(--surface-2); border-radius: 14px; padding: 8px; box-sizing: border-box; }
 
 /* Einzelspiele (SoloBereich) */
 .solo-feld { display: flex; flex-direction: column; gap: 14px; }

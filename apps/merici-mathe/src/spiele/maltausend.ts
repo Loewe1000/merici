@@ -32,7 +32,7 @@ interface Regel { start: number; ziel: number; faktoren: number[]; titel: string
 
 export const MAL_VARIANTEN: Record<string, Regel> = {
   tausend: { start: 1, ziel: 1000, faktoren: [2, 3, 4, 5, 6, 7, 8, 9], titel: "Mal-Tausend", kurz: "Start bei 1, Faktoren 2 bis 9." },
-  hundert: { start: 1, ziel: 150, faktoren: [2, 3, 4, 5, 6, 7, 8, 9], titel: "Mal-Hundertfünfzig", kurz: "Wie Mal-Tausend, nur eine kürzere Runde zum Üben." },
+  hundert: { start: 1, ziel: 150, faktoren: [2, 3, 4, 5, 6, 7, 8, 9], titel: "Mal-Hundertfünfzig", kurz: "Start bei 1, Faktoren 2 bis 9. Eine kurze Runde bis 150." },
   kleine: { start: 1, ziel: 500, faktoren: [2, 3, 4, 5], titel: "Mal-Fünfhundert", kurz: "Nur die Faktoren 2 bis 5, mit anderen sicheren Zahlen." },
 };
 

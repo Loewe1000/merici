@@ -1,5 +1,5 @@
 // Oberfläche der Lernspiele: Bretter der Zugspiele, Einzelspiele und kleine Vorschauen. Apps melden ihre Spiele hier an
-// (Mathe: apps/merici-mathe/src/spiele/ui.ts), die Regeln getrennt in src/spiele/index.ts (registriereSpiele).
+// (Mathe: apps/merici-mathe/src/spiele/ui/index.ts), die Regeln getrennt in src/spiele/index.ts (registriereSpiele).
 import type { ComponentType } from "react";
 import type { Bilanz, GegnerStufe } from "../../spiele/types";
 import type { Welt } from "./gefuehl/welten";
@@ -17,8 +17,8 @@ export type BrettKomponente = ComponentType<{ partie: Partie<any, any> }>;
 export const BRETTER: Record<string, BrettKomponente> = {};
 export const SOLO_UI: Record<string, ComponentType<SoloProps>> = {};
 export const VORSCHAUEN: Record<string, ComponentType> = {};
-/** abweichende Welt je Spiel (sonst gefuehl/welten.ts) */
-export const WELTEN: Record<string, Welt> = {};
+const WELTEN: Record<string, Welt> = {};
+export const weltVon = (spiel: string): Welt => WELTEN[spiel] ?? "insel";
 
 export function registriereSpielUi(id: string, teile: { brett?: BrettKomponente; solo?: ComponentType<SoloProps>; vorschau?: ComponentType; welt?: Welt }): void {
   if (teile.welt) WELTEN[id] = teile.welt;

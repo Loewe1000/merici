@@ -1,16 +1,21 @@
-// Aktivitäten dieser App (Weiche des Kerns, packages/kern/server/activities.ts): die Lernspiele (Knobeln und Spielen) und die Kurse.
+// Aktivitäten dieser App (Weiche des Kerns, packages/kern/server/activities.ts): die Spielregeln (Räume zu zweit, Bestwerte) und die Kurse.
 import { registerActivity } from "@schule/kern/server/activity-registry.ts";
 import { spieleRouten } from "@schule/kern/server/spiele.ts";
 import { registerCourseActivity } from "@schule/kurse/server/course-activity-core.ts";
 import { courseClientRoutes } from "@schule/kurse/server/course-client-progress.ts";
 import type { Config } from "./config.ts";
 import { get, type Db } from "./db.ts";
+import { uebernehmeSpielstaende } from "./spielstand-uebernahme.ts";
 import "../src/spiele/index.ts";
 import "../src/kurse/term-transporter/zu-zweit.ts";
 
 registerActivity({
   id: "spiele",
-  routes: (deps) => spieleRouten({ db: deps.db as Db }),
+  routes: (deps) => {
+    const routen = spieleRouten({ db: deps.db as Db });
+    uebernehmeSpielstaende(deps.db as Db);
+    return routen;
+  },
   // Kennzahlen (Paket 10b): Spieltage zählen als Aktivität (nie als Aufgaben); Spiele haben keine Zuweisungen
   aktivTageSql: "SELECT user_id, date(created_at, 'localtime') AS tag FROM game_results WHERE created_at >= ?",
   genutzt: (db, classId, since) => ({

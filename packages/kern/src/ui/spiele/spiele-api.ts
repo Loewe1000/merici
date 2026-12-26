@@ -9,6 +9,10 @@ export interface RaumSicht {
   sitz: 0 | 1;
   gegner: string | null;
   stand: unknown;
+  /** Nummer der Partie in diesem Raum */
+  partie: number;
+  /** Wunsch nach einer neuen Partie: [ich, Gegenüber] */
+  nochmal: [boolean, boolean];
   fassung: number;
   verlassen: boolean;
 }
@@ -38,6 +42,7 @@ export const spieleApi = {
   beitreten: (ziel: { code?: string; id?: string }) => anfrage<RaumSicht>("POST", "/raeume/beitreten", ziel),
   raum: (id: string, v: number) => anfrage<RaumSicht>("GET", `/raeume/${encodeURIComponent(id)}?v=${v}`),
   zug: (id: string, zug: unknown) => anfrage<RaumSicht>("POST", `/raeume/${encodeURIComponent(id)}/zug`, { zug }),
+  nochmal: (id: string) => anfrage<RaumSicht>("POST", `/raeume/${encodeURIComponent(id)}/nochmal`),
   verlassen: (id: string) => anfrage<{ ok: true }>("POST", `/raeume/${encodeURIComponent(id)}/verlassen`),
   ergebnis: (spiel: string, variante: string, stufe: number, gewonnen: boolean) => anfrage<Bestwerte>("POST", "/ergebnis", { spiel, variante, stufe, gewonnen }),
   bestwerte: (spiel: string) => anfrage<Bestwerte>("GET", "/bestwerte?spiel=" + encodeURIComponent(spiel)),

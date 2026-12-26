@@ -34,3 +34,7 @@
   .zb-anzeige { width: 9em; flex: none; }
   .zb-block { flex: 1; grid-template-columns: repeat(6, minmax(44px, 1fr)); }
 }
+/* Handy hochkant: Anzeige über dem Ziffernblock, sonst läuft der Block aus der Karte */
+@media (max-width: 599px) and (orientation: portrait) {
+  .zb-tasten { flex-direction: column; max-width: none; }
+}

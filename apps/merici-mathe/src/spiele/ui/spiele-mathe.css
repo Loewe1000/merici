@@ -10,12 +10,7 @@
 .sm-meldung.info { color: var(--muted); padding-left: 2px; }
 .sm-herzen .voll { color: var(--bad, #d64545); fill: currentColor; }
 .sm-herzen .leer { color: var(--line-strong); }
-.sm-aufgabe { margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.4; }
-.sm-eingabe { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.sm-eingabe input { width: 8em; min-height: 48px; font-size: 1.3rem; padding: 6px 10px; border: 1.5px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); }
 .sm-knopf { min-height: 48px; min-width: 48px; }
-.sm-brett { width: 100%; max-width: 760px; }
-.sm-brett svg { width: 100%; height: auto; display: block; touch-action: manipulation; }
 
 /* Auftragskarte und Knopfleiste (runden.tsx: Auftrag, Knopfleiste) */
 .sm-auftrag { display: flex; align-items: flex-start; gap: 10px 16px; padding: 12px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }

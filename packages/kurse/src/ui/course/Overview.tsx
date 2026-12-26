@@ -15,11 +15,11 @@ function Bar({ value, total }: { value: number; total: number }) {
   return <span className="meter course-meter" aria-hidden="true"><span style={{ width: (total ? Math.round((value / total) * 100) : 0) + "%" }} /></span>;
 }
 
-/** „Pflicht 3 von 5 geschafft · Kür 1“; Welten ohne Pflicht: „2 von 6 geschafft“ */
+/** „Pflicht 3 von 5 geschafft · freiwillig 1“; Welten ohne Pflicht: „2 von 6 geschafft“ */
 const standText = (card: { pflichtDone: number; pflicht: number; done: number; total: number }, anwenden: boolean) => {
   if (anwenden || card.pflicht === 0) return `${card.done} von ${card.total} geschafft`;
   const kuer = Math.max(0, card.done - card.pflichtDone);
-  return `Pflicht ${card.pflichtDone} von ${card.pflicht} geschafft${card.total > card.pflicht ? ` · Kür ${kuer}` : ""}`;
+  return `Pflicht ${card.pflichtDone} von ${card.pflicht} geschafft${card.total > card.pflicht ? ` · freiwillig ${kuer}` : ""}`;
 };
 
 function WorldCardView({ card }: { card: WorldCard }) {
@@ -55,7 +55,7 @@ export function CoursesPage({ userId }: { userId: string }) {
       <header className="course-head">
         <h1 className="page-title">Kurse</h1>
         <p className="muted">Programmieren in Nutrottos Welten, Schritt für Schritt.</p>
-        <p className="level-legend muted"><span className="tag level-mark pflicht">Pflicht</span> brauchst du zum Weitermachen, <span className="tag level-mark kuer">Kür</span> ist freiwillig.</p>
+        <p className="level-legend muted"><span className="tag level-mark pflicht">Pflicht</span> brauchst du zum Weitermachen, <span className="tag level-mark kuer">freiwillig</span> kannst du zusätzlich lösen.</p>
       </header>
       {error && <ErrorBox message={error} onRetry={reload} />}
       {!catalog || !standing ? (!error && <Loading />) : <Areas catalog={catalog} standing={standing} />}
@@ -147,7 +147,7 @@ const KNOBEL_TEXT = "Knobelaufgabe: besonders knifflig, freiwillig";
 function LevelTileView({ tile }: { tile: LevelTile }) {
   const { task, state } = tile;
   const figur = useFigur();
-  const mark = task.knobel ? "Knobelaufgabe" : tile.pflicht ? "Pflicht" : "Kür";
+  const mark = task.knobel ? "Knobelaufgabe" : tile.pflicht ? "Pflicht" : "freiwillig";
   const markClass = tile.pflicht ? "pflicht" : "kuer";
   const content = (
     <>
@@ -194,7 +194,7 @@ export function ChapterPage({ userId, world, chapterId }: { userId: string; worl
               <Bar value={row.pflichtDone} total={row.pflicht} />
               <span>{standText(row, card.area === "anwenden")}</span>
             </p>
-            <p className="level-legend muted"><span className="tag level-mark pflicht">Pflicht</span> brauchst du für den nächsten Schritt · <span className="tag level-mark kuer">Kür</span> freiwillig{row.tiles.some((tile) => tile.task.knobel) && <> · <span className="tag level-mark kuer">★ Knobelaufgabe</span> besonders knifflig, freiwillig</>}</p>
+            <p className="level-legend muted"><span className="tag level-mark pflicht">Pflicht</span> brauchst du für den nächsten Schritt · <span className="tag level-mark kuer">freiwillig</span> kannst du zusätzlich lösen{row.tiles.some((tile) => tile.task.knobel) && <> · <span className="tag level-mark kuer">★ Knobelaufgabe</span> besonders knifflig, freiwillig</>}</p>
           </header>
           <div className="level-grid">{row.tiles.map((tile) => <LevelTileView key={tile.task.id} tile={tile} />)}</div>
         </>

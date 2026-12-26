@@ -428,18 +428,8 @@ export const klasse11: Book = {
         {
           "id": "k11-1-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
-            {
-              "id": "spiel-kennwert-schmiede",
-              "title": "Spiel: Kennwert-Schmiede",
-              "description": "Punkte auf einem Zahlenstrahl so verschieben, dass Mittelwert, Median, Spannweite und Quartile vorgegebene Zielwerte haben. Erst live mit höchstens zwei bewegten Punkten, dann nur nach dem Prüfen (begrenzte Prüfungen). Am Ende: nach einer Vorhersage dürfen nur zwei Punkte bewegt werden.",
-              "coverage": "new",
-              "levels": {},
-              "typeHint": "Spiel (Punkte verschieben, Kennwerte live, viele richtige Lösungen), allein am Tablet",
-              "digital": "gut",
-              "entwurf": true
-            },
             {
               "id": "knobel-k11-kennwerte",
               "title": "Dosenwerfen: Zahlen zu Kennwerten",
@@ -994,18 +984,8 @@ export const klasse11: Book = {
         {
           "id": "k11-2-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
-            {
-              "id": "spiel-fkt-schuetze",
-              "title": "Spiel: Parameter-Schütze",
-              "description": "Stelle a, d, e und die Hochzahl n von f(x) = a · (x − d)ⁿ + e so ein, dass die Feuerwerksrakete auf ihrem Graphen alle Laternen zündet. Potenz-, Hyperbel- und Wurzelfunktionen, am Ende mit gesperrtem Wert und Mauer.",
-              "coverage": "new",
-              "levels": {},
-              "typeHint": "Spiel (Parameter einstellen, Zielpunkte im Koordinatensystem treffen), allein am Tablet",
-              "digital": "gut",
-              "entwurf": true
-            },
             {
               "id": "knobel-k11-scheitel",
               "title": "Parabeln durch Tor und Punkte",
@@ -1619,18 +1599,8 @@ export const klasse11: Book = {
         {
           "id": "k11-3-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
-            {
-              "id": "spiel-faktor-falle",
-              "title": "Spiel: Faktor-Falle",
-              "description": "Ein Polynom hängt als Schloss im Bild. Aus einer Leiste setzt du Linearfaktoren zur Zerlegung zusammen und misst mit einem Sonar Nullstellen. Doppelte Nullstellen und Leitkoeffizient 2 kommen in den schweren Stufen vor.",
-              "coverage": "new",
-              "levels": {},
-              "typeHint": "Spiel (Karten in eine Produktzeile setzen, Sonar zum Messen von f(x)), allein am Tablet",
-              "digital": "gut",
-              "entwurf": true
-            },
             {
               "id": "knobel-k11-faktor",
               "title": "Welche Gleichung gehört zum Graphen?",
@@ -2311,18 +2281,8 @@ export const klasse11: Book = {
         {
           "id": "k11-4-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
-            {
-              "id": "spiel-tangenten-jagd",
-              "title": "Spiel: Tangenten-Jagd",
-              "description": "Auf einem Graphen liegen drei Zielpunkte. Du stellst die Steigung der Tangente ein und feuerst. Erst mit Graph ohne Vorschau, dann nur mit Funktionsterm, zuletzt nur mit einer Wertetabelle.",
-              "coverage": "new",
-              "levels": {},
-              "typeHint": "Spiel (Steigung einstellen, Tangente anlegen), allein am Tablet",
-              "digital": "gut",
-              "entwurf": true
-            },
             {
               "id": "knobel-k11-gleichsteil",
               "title": "Gleiche Steigung, andere Stelle",
@@ -2948,7 +2908,7 @@ export const klasse11: Book = {
         {
           "id": "k11-5-knobeln",
           "number": "",
-          "title": "Knobeln und Spielen",
+          "title": "Knobeln",
           "blocks": [
             {
               "id": "knobel-k11-gehege",
@@ -3003,16 +2963,6 @@ export const klasse11: Book = {
                 "3": "Graph zur Vase finden und zwei Wendestellen ablesen"
               },
               "typeHint": "Tabelle oder Koordinatensystem mit f′ (Anzeige), Zahlenlücken (bei zwei Wendestellen mit Bedingung, verschieden), Auswahl",
-              "digital": "gut",
-              "entwurf": true
-            },
-            {
-              "id": "spiel-extremwert-werkstatt",
-              "title": "Spiel: Extremwert-Werkstatt",
-              "description": "Schachtelfabrik: Aus einem Karton werden die Ecken ausgeschnitten und die Seiten hochgeklappt. Zielfunktion V(x) aus vier Karten wählen, drei Probeschnitte als Punkte im Diagramm sammeln, den besten Schnitt aus V′(x) = 0 berechnen und damit die Konkurrenz schlagen. In der schwersten Stufe begrenzt die Stanze die Schnitttiefe (Rand oder Innenpunkt).",
-              "coverage": "new",
-              "levels": {},
-              "typeHint": "Spiel (Zielfunktion wählen, probieren, Extremstelle berechnen), allein am Tablet",
               "digital": "gut",
               "entwurf": true
             }

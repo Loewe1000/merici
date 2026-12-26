@@ -19,8 +19,6 @@ export { klasse12 } from "./catalog12";
 import { activeMethodPrefs, resolveMethods } from "@schule/luecken/src/content/methods";
 import { activeNameGuard, guardTask } from "@schule/kern/src/content/names";
 import type { Task } from "./types";
-import { spielZuBlock } from "@schule/kern/src/spiele";
-import "../spiele";
 export { blockDefs, getBlockDef, getBuiltinBlockDef, getBuiltinTemplate, getGeneratorDef, registerBuiltinDef } from "./blocks/index";
 export { applyTextFixes, countTextFixHits, setTextFixes, textFixesOf, withoutTextFixes, type TextFix } from "@schule/luecken/src/content/textfix";
 export { contentKey, generateTask, setTemplateVersionResolver, taskFromSeed, taskKey } from "./blocks/registry";
@@ -86,7 +84,7 @@ export function locateBlock(id: string): BlockLocation | undefined {
   return locations.get(id);
 }
 
-const hasTasks = (id: string): boolean => getBlockDef(id) !== undefined || spielZuBlock(id) !== null;
+const hasTasks = (id: string): boolean => getBlockDef(id) !== undefined;
 
 /** Ist die Übung (oder ihr Kapitel) ein Entwurf, der noch nicht veröffentlicht ist? (Kapitel und Übung tragen `entwurf` im Katalog) */
 export function isDraftBlockId(id: string): boolean {
@@ -108,9 +106,6 @@ export function isViewable(id: string): boolean {
 }
 
 export { chapterForDrafts, chapterIsDraft, chapterShown, blockShown, draftsVisible, setDraftViewer, setPublishedList } from "@schule/kern/src/content/entwurf";
-
-/** Spiel-Übung (Abschnitt „Knobeln und Spielen“): kein Aufgabengenerator, BlockPage zeigt das Spiel; nicht verteilbar */
-export const isGameBlock = (id: string): boolean => spielZuBlock(id) !== null;
 
 /** Niveau-Kennzeichnung eines Blocks (geerbt): "eA" oder undefined (= gA und eA) */
 export function blockNiveau(id: string): ContentLevel | undefined {

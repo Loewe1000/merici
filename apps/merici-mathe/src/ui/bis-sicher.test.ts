@@ -223,7 +223,7 @@ test("Pausierte Runde: beim Fortsetzen zählt der aktuelle Stand (recent) mit ne
   assert.deepEqual(BlockSession.restore(block, snapshot).untilRecent, session.untilRecent);
 });
 
-test("Knobeln und Spielen: keine Zielstufe, keine Leiste, kein Knopf (der Server rechnet dort kein „sicher“)", () => {
+test("Knobeln: keine Zielstufe, keine Leiste, kein Knopf (der Server rechnet dort kein „sicher“)", () => {
   const knobel = books.flatMap((book) => book.chapters).flatMap((chapter) => chapter.sections).filter((section) => section.knobeln).flatMap((section) => section.blocks);
   assert.ok(knobel.length > 0);
   for (const info of knobel) {
