@@ -37,6 +37,10 @@ import { KAPITEL as kaese } from "../kaesezoll/spiel/level.js";
 import { KAPITEL as potenz } from "../turmsabotage/spiel/level.js";
 import { KAPITEL as rad } from "../klecksrad/spiel/level.js";
 import { KAPITEL as hub } from "../hubwerk/spiel/level.js";
+import { KAPITEL as bruchdomino } from "../domino-brueche/spiel/level.js";
+import { KAPITEL as minusdomino } from "../domino-minuszahlen/spiel/level.js";
+import { KAPITEL as termdomino } from "../domino-terme/spiel/level.js";
+import { KAPITEL as potenzdomino } from "../domino-potenzen/spiel/level.js";
 
 const spiel = (id: string, kapitel: readonly Kapitel[], kurs: Pick<KinderKurs, "titel" | "beschreibung" | "jahrgang" | "gebiet" | "thema" | "einstellungen">): KinderKurs => ({
   id,
@@ -122,6 +126,10 @@ export const SPIELE: readonly KinderKurs[] = [
     titel: "Kobold am Tor", beschreibung: "Zieh den Steinling über Platten mit Mal und Geteilt. Nur wenn seine Zahl groß genug ist, geht das Tor auf.",
     jahrgang: 6, gebiet: "Zahlen und Größen", thema: "f6-kapitel-4", einstellungen: [BRUECHE],
   }),
+  spiel("domino-brueche", bruchdomino, {
+    titel: "Maulwurf-Domino: Brüche", beschreibung: "Lege Brüche, Dezimalzahlen und Prozente mit gleichem Wert aneinander. Sei vor dem Maulwurf fertig.",
+    jahrgang: 6, gebiet: "Zahlen und Größen", thema: "f6-kapitel-1", einstellungen: [BRUECHE],
+  }),
   spiel("ballonfahrt", ballon, {
     titel: "Ballonfahrt", beschreibung: "Zeichne die Fahrt als Graph. Der Ballon fliegt genau danach: Hol die Sterne und weich den Krähen aus.",
     jahrgang: 7, gebiet: "Funktionen", thema: "f7-kapitel-1",
@@ -141,6 +149,10 @@ export const SPIELE: readonly KinderKurs[] = [
   spiel("froschtreffen", sprung, {
     titel: "Kängurutreffen", beschreibung: "Stell Start und Sprungweite im Term ein. Nach gleich vielen Sprüngen sollen sich die Kängurus treffen.",
     jahrgang: 7, gebiet: "Terme und Gleichungen", thema: "f7-kapitel-7",
+  }),
+  spiel("domino-minuszahlen", minusdomino, {
+    titel: "Maulwurf-Domino: Minuszahlen", beschreibung: "Rechne über die Null hinweg und lege an, was den gleichen Wert hat. Sei vor dem Maulwurf fertig.",
+    jahrgang: 7, gebiet: "Zahlen und Größen", thema: "f7-kapitel-3",
   }),
   spiel("x-sprung", lava, {
     titel: "x ist dein Sprung", beschreibung: "Bau eine Gleichung aus deinen Karten. Ihre Lösung ist dein Sprung über die Lava.",
@@ -162,12 +174,16 @@ export const SPIELE: readonly KinderKurs[] = [
     titel: "Weichenwerk", beschreibung: "Hunderte Kugeln rollen durch dein Brett. Stell die Weichen so, dass jeder Vogel genug abbekommt.",
     jahrgang: 8, gebiet: "Daten und Zufall", thema: "k8-kapitel-6",
   }),
+  spiel("domino-terme", termdomino, {
+    titel: "Maulwurf-Domino: Terme", beschreibung: "Aneinander passt, was für jedes x gleich ist, von Klammern bis zu den binomischen Formeln.",
+    jahrgang: 8, gebiet: "Terme und Gleichungen", thema: "k8-kapitel-3",
+  }),
   spiel("schleimquadrate", schleim, {
     titel: "Schleimquadrate", beschreibung: "Jeder Schleim ist ein Quadrat. Finde mit Wurzeln heraus, durch welchen Spalt er passt, und bring ihn ins Freie.",
     jahrgang: 9, gebiet: "Zahlen und Größen", thema: "k9-kapitel-1",
   }),
   spiel("maulwurf-domino", domino, {
-    titel: "Maulwurf-Domino", beschreibung: "Domino mit Wurzeln: Aneinander passt, was den gleichen Wert hat. Sei vor dem Maulwurf fertig.",
+    titel: "Maulwurf-Domino: Wurzeln", beschreibung: "Domino mit Wurzeln: Aneinander passt, was den gleichen Wert hat. Sei vor dem Maulwurf fertig.",
     jahrgang: 9, gebiet: "Zahlen und Größen", thema: "k9-kapitel-1",
   }),
   spiel("strandduell", strand, {
@@ -190,12 +206,16 @@ export const SPIELE: readonly KinderKurs[] = [
     titel: "Hubwerk", beschreibung: "Eine Sinusfunktion hebt und senkt die Schiene. Stell sie so ein, dass die Roboter viele Zahnräder holen.",
     jahrgang: 10, gebiet: "Funktionen", thema: "k10-kapitel-6",
   }),
+  spiel("domino-potenzen", potenzdomino, {
+    titel: "Maulwurf-Domino: Potenzen", beschreibung: "Lege Potenzen und Wurzeln mit gleichem Wert aneinander, erst mit Zahlen, dann mit a.",
+    jahrgang: 10, gebiet: "Terme und Gleichungen", thema: "k10-kapitel-2",
+  }),
 ];
 const LEVEL = new Map<string, Level>([
   insel, faehre, aufzug, schachtel, netze, schaefer, flut, monster, blasen,
   floh, krug, fleder, regen, riese, falz, voll, schleuse, kobold,
   ballon, suppe, affe, turm, sprung, lava, fliesen, kristall, lift, weiche, schleim, domino, strand,
-  kaese, potenz, rad, hub,
+  kaese, potenz, rad, hub, bruchdomino, minusdomino, termdomino, potenzdomino,
 ].flat().flatMap((k) => k.level.map((l) => [l.id, l] as const)));
 /** Level eines Lernspiels zur id im Kurs */
 export const lernspielLevel = (levelId: string): Level | undefined => LEVEL.get(levelId);

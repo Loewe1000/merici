@@ -11,7 +11,8 @@ import { irrtum, kette, wert } from "./thema.js";
 import { verbinde } from "./worte.js";
 import { THEMA } from "./wurzeln.js";
 
-pruefe({ thema: THEMA, KAPITEL, kuerzel: "domino", soll: [0.85, 0.83, 0.8, 0.77, 0.74, 0.7, 0.62, 0.56] });
+pruefe({ thema: THEMA, KAPITEL, kuerzel: "domino", soll: [0.85, 0.83, 0.8, 0.77, 0.74, 0.7, 0.62, 0.56],
+  fallen: Array(8).fill("vermischt") });
 
 const fest = KAPITEL.flatMap((k) => k.level).filter((l) => !l.zufall),
   lage = (start, ich, er, rest = []) => R.neuePartie({ start, ich, er, rest });

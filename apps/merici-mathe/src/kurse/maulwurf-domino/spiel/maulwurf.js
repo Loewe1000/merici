@@ -7,9 +7,6 @@ const FELL = 0x46415c,
   ROSA = 0xf0a2a0,
   ROSA_TIEF = 0xd97a80,
   KRALLE = 0xfff1df,
-  WESTE = 0xc9892b,
-  WESTE_TIEF = 0x9a621b,
-  FLIEGE = 0xb8412f,
   MESSING = 0xe0b04a,
   DUNKEL = 0x1a1424,
   WEISS = 0xffffff;
@@ -43,7 +40,8 @@ function hand(s) {
   });
 }
 
-export function baueMaulwurf() {
+/** Farben seiner Weste und Fliege, damit man die Domino-Spiele auseinanderhält */
+export function baueMaulwurf({ weste = 0xc9892b, tief = 0x9a621b, fliege = 0xb8412f } = {}) {
   const g = new THREE.Group(),
     leib = new THREE.Group(),
     kopf = new THREE.Group();
@@ -59,13 +57,13 @@ export function baueMaulwurf() {
       const w = new THREE.LatheGeometry(new THREE.SplineCurve(bauch.slice(1,
         5).map(([x, y]) => new THREE.Vector2(x * 1.035 + 0.012, y))).getPoints(22), 40,
         0.3, Math.PI * 2 - 0.6);
-      b.dazu(w, WESTE_TIEF, { s: [1.08, 1, 0.95], oben: WESTE });
+      b.dazu(w, tief, { s: [1.08, 1, 0.95], oben: weste });
       b.kugel(0.055, MESSING, { p: [-0.4, 0.95, 0.96] }).kugel(0.055, MESSING, { p: [-0.42, 0.62, 1.0] });
     }, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })),
     netz((b) => {
-      for (const s of [-1, 1]) b.dazu(new THREE.ConeGeometry(0.17, 0.34, 18), FLIEGE,
+      for (const s of [-1, 1]) b.dazu(new THREE.ConeGeometry(0.17, 0.34, 18), fliege,
         { p: [s * 0.19, 1.47, 0.72], r: [0, 0, s * Math.PI / 2], s: [1, 1, 0.55] });
-      b.kugel(0.085, 0x8d2c20, { p: [0, 1.47, 0.76] });
+      b.kugel(0.085, new THREE.Color(fliege).multiplyScalar(0.7).getHex(), { p: [0, 1.47, 0.76] });
     }),
   );
   // Kopf: rund, geht in einen spitzen Rüssel über

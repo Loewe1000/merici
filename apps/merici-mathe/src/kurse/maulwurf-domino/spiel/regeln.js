@@ -194,7 +194,7 @@ export function lagen(p, k) {
  * ein Stein, der nicht passte („fehler“), oder ein Irrtum beim Passen („passen“).
  * → { k (Stelle im Verlauf), nr (der wievielte eigene Zug), art, gezogen, vor, war, besser,
  *   er: [passende Steine des Maulwurfs nach war, nach besser],
- *   ich: […], n: Steine des Maulwurfs } oder null
+ *   ich: […], n: Steine des Maulwurfs, spaeter: Nummer des nächsten eigenen Zugs, in dem wirklich nichts ging, oder null } oder null
  */
 export function rueckblick(p) {
   const loeser = baueLoeser(p.steine);
@@ -205,9 +205,12 @@ export function rueckblick(p) {
     if (loeser.lage(vor) <= 0 || loeser.lage(nach) > 0) continue;
     const besser = bester(vor, loeser)[0] ?? null; // null: Passen wäre richtig gewesen
     const endet = (x) => x.wer === "ich" && (x.art === "legen" || (x.gezogen ?? null) === null),
-      nr = 1 + p.verlauf.slice(0, k).filter(endet).length;
+      nummer = (bis) => 1 + p.verlauf.slice(0, bis).filter(endet).length,
+      nr = nummer(k),
+      passte = p.verlauf.findIndex((x, i) => i > k && x.wer === "ich" && x.art === "passen" && !x.verpasst);
     return { k, nr, art: v.art, gezogen: v.gezogen ?? null, vor, war: v.art === "legen" ? { i: v.i, seite: v.seite } : null, besser,
-      er: [passend(nach, "er"), besser?.er], ich: [passend(nach, "ich"), besser?.ich], n: vor.hand.er.length };
+      er: [passend(nach, "er"), besser?.er], ich: [passend(nach, "ich"), besser?.ich], n: vor.hand.er.length,
+      spaeter: passte < 0 ? null : nummer(passte) };
   }
   return null;
 }
@@ -235,7 +238,10 @@ export function rat(p, sieht = true) {
   return { zug, gut: zug.punkte > 0, grund, er, ich, n, neu };
 }
 /** Werte, bei denen der Maulwurf zu Recht gepasst hat. Er zieht nie nach, sie fehlen ihm also bis zum Ende */
-export const fehltIhm = (p) => new Set(p.verlauf.filter((v) => v.wer === "er" && v.art === "passen").flatMap((v) => v.an.map(wert)));
+export const fehltIhm = (p) => new Set(passteEr(p.verlauf).map(wert));
+const passteEr = (verlauf) => verlauf.filter((v) => v.wer === "er" && v.art === "passen").flatMap((v) => v.an);
+/** dieselben als Terme für die Tafel, jeder Wert einmal. verlauf: die ganze Partie oder ihr Anfang */
+export const tafelTerme = (verlauf) => passteEr(verlauf).filter((t, i, l) => l.findIndex((x) => wert(x) === wert(t)) === i);
 
 // ---------- Geben ----------
 /**
@@ -300,7 +306,8 @@ export function andereZahlen(lage, saetze, nr) {
 }
 
 /**
- * Neue Lage für das Zufallslevel: sechs Werte, von denen dem Maulwurf zwei fehlen, dafür hat er weniger Steine. Mit bestem Spiel zu gewinnen,
+ * Neue Lage für das Zufallslevel: sechs Werte, von denen dem Maulwurf zwei fehlen, dafür hat er weniger Steine. level.gruppen: Werte, die
+ * nur zusammen vorkommen, zum Beispiel Zahl und Gegenzahl. Mit bestem Spiel zu gewinnen,
  * am Anfang passen mindestens zwei Steine, wer ohne Plan anlegt, gewinnt etwa die Hälfte der Partien,
  * und wer aus dem Passen schließt, deutlich mehr.
  */
@@ -308,7 +315,7 @@ export function zufallsLage(level, formen, saat) {
   const w = wuerfel(saat);
   let best = null;
   for (let i = 0; i < 40; i++) {
-    const werte = w.mische(Object.keys(formen)).slice(0, 6),
+    const werte = [...new Set(w.mische(level.gruppen ? [...level.gruppen] : Object.keys(formen)).flat())].slice(0, 6),
       lage = gib({ formen: Object.fromEntries(werte.map((v) => [v, formen[v]])), ich: level.steine, er: level.seine, rest: 3, fehlt: level.fehlt },
         w.ganz(1, 1e9)),
       p = neuePartie(lage);

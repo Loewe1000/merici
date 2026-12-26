@@ -17,7 +17,8 @@ export const KINDER = {
   merktUndRaet: (p, w, weg, buch) => w.wahl(passtNach(buch.wert)(p)) ??
     (weg.length ? null : w.wahl(alle(p))) ?? null,
   /** Fehlvorstellung aus dem Thema, „irrt“ ist die erste, „irrt:name“ eine bestimmte */
-  irrt: (p, w, weg, buch, name) => w.wahl(passtNach((t) => irrtum(t, name))(p).filter((z) => !weg.some((x) => x.i === z.i && x.seite === z.seite))) ?? null,
+  irrt: (p, w, weg, buch, name) =>
+    w.wahl(passtNach((t) => irrtum(t, name))(p).filter((z) => !weg.some((x) => x.i === z.i && x.seite === z.seite))) ?? null,
   /** schätzt auf eine halbe Einheit genau */
   schaetzt: (p, w, weg) => w.wahl(alle(p).filter((z) => !weg.some((x) => x.i === z.i && x.seite === z.seite)
     && p.steine[z.i].some((t) => Math.abs(ungefaehr(t) - ungefaehr(R.ende(p, z.seite))) < 0.5))) ?? null,

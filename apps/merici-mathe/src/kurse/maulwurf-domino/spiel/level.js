@@ -1,4 +1,4 @@
-import { auswahl, steine } from "./leveldaten.js";
+import { auswahl, formen, steine } from "./leveldaten.js";
 
 // Nur Daten. Steine als "Term|Term". Feste Level haben feste Steine, der Maulwurf antwortet auf dieselben Züge immer gleich.
 /** Werte und ihre Schreibweisen ab Kapitel 2 */
@@ -22,8 +22,7 @@ export const FORMEN = {
   "2√7": ["√28", "√2·√14", "√63−√7"],
   "3√7": ["√63", "√7+√28", "√3·√21"],
 };
-const satz = (werte, ohne) => auswahl(FORMEN, werte.split(" "), ohne);
-const einfach = (text) => Object.fromEntries(steine(text).map((t) => [t.split(" ").at(-1), t.split(" ")]));
+const satz = (werte, ohne) => auswahl(FORMEN, werte, ohne);
 // „saetze“ sind die Zahlen für jedes weitere Mal: Die Steine passen genauso aneinander, sehen aber anders aus.
 export const KAPITEL = [
   {
@@ -36,9 +35,9 @@ export const KAPITEL = [
         maulwurf: { art: "zufall" },
         saat: 1,
         saetze: [
-          { formen: einfach("√20 2√5  √45 3√5  √50 5√2  √75 5√3") },
-          { formen: einfach("√24 2√6  √54 3√6  √28 2√7  √63 3√7") },
-          { formen: einfach("√12 2√3  √45 3√5  √32 4√2  √50 5√2") },
+          { formen: formen("2√5: √20  2√5 | 3√5: √45  3√5 | 5√2: √50  5√2 | 5√3: √75  5√3") },
+          { formen: formen("2√6: √24  2√6 | 3√6: √54  3√6 | 2√7: √28  2√7 | 3√7: √63  3√7") },
+          { formen: formen("2√3: √12  2√3 | 3√5: √45  3√5 | 4√2: √32  4√2 | 5√2: √50  5√2") },
         ],
         lage: {
           start: "√27|√12",
@@ -56,10 +55,10 @@ export const KAPITEL = [
         saat: 2,
         saetze: [
           { text: "Werde deine 5 Steine zuerst los. 2√10 sieht aus wie √20, ist aber mehr.",
-            formen: einfach("√20 2√5  √40 2√10  √45 3√5  √135 3√15") },
+            formen: formen("2√5: √20  2√5 | 2√10: √40  2√10 | 3√5: √45  3√5 | 3√15: √135  3√15") },
           { text: "Werde deine 5 Steine zuerst los. 2√14 sieht aus wie √28, ist aber mehr.",
-            formen: einfach("√28 2√7  √56 2√14  √50 5√2  √250 5√10") },
-          { formen: einfach("√12 2√3  √24 2√6  √20 2√5  √40 2√10") },
+            formen: formen("2√7: √28  2√7 | 2√14: √56  2√14 | 5√2: √50  5√2 | 5√10: √250  5√10") },
+          { formen: formen("2√3: √12  2√3 | 2√6: √24  2√6 | 2√5: √20  2√5 | 2√10: √40  2√10") },
         ],
         lage: {
           start: "2√6|2√3",
@@ -77,9 +76,10 @@ export const KAPITEL = [
         saat: 3,
         saetze: [
           { text: "Werde deine 6 Steine zuerst los. In 2√45 steckt noch eine Quadratzahl.",
-            formen: einfach("√80 2√20 4√5  √180 2√45 3√20 6√5  √162 3√18 9√2  √200 2√50 5√8 10√2  √300 2√75 5√12 10√3") },
+            formen: formen("4√5: √80  2√20  4√5 | 6√5: √180  2√45  3√20  6√5 | 9√2: √162  3√18  9√2 | " +
+              "10√2: √200  2√50  5√8  10√2 | 10√3: √300  2√75  5√12  10√3") },
           { text: "Werde deine 6 Steine zuerst los. In 2√28 steckt noch eine Quadratzahl.",
-            formen: einfach("√96 2√24 4√6  2√54 3√24 6√6  √128 2√32 4√8 8√2  3√27 9√3  √112 2√28 4√7") },
+            formen: formen("4√6: √96  2√24  4√6 | 6√6: 2√54  3√24  6√6 | 8√2: √128  2√32  4√8  8√2 | 9√3: 3√27  9√3 | 4√7: √112  2√28  4√7") },
         ],
         lage: {
           start: "2√8|2√27",

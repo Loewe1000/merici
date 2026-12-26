@@ -4,18 +4,17 @@ import { test } from "node:test";
 import { wuerfel } from "../../spielwerk/zufall.js";
 import { gesprochen, stuecke, zahlwert } from "./formel.js";
 import { dreiVersuche, partie, quote } from "./kinder.js";
-import { termeVon } from "./leveldaten.js";
+import { haelftenVon, termeVon } from "./leveldaten.js";
 import * as R from "./regeln.js";
 import { irrtum, kette, setzeThema, wert } from "./thema.js";
 import * as W from "./worte.js";
 
 /** Lage der nr-ten Partie im selben Level, ab der zweiten mit anderen Zahlen */
 export const naechste = (l) => (nr) => (nr ? R.andereZahlen(l.lage, l.saetze, nr) : l.lage);
-const nah = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)),
-  steineVon = (x) => [x.start, ...x.ich, ...x.er, ...x.rest].map((s) => (typeof s === "string" ? s.split("|") : s));
+const nah = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 /** Anteil der Hälften im Level, bei denen die Fehlvorstellung einen falschen Wert liefert. Trifft sie wenige, rechnet das Kind dort fast richtig */
 export function anteil(l, name) {
-  const h = l.lage ? steineVon(l.lage).flat() : Object.values(l.formen).flat();
+  const h = l.lage ? haelftenVon(l.lage) : Object.values(l.formen).flat();
   return h.filter((t) => irrtum(t, name) !== wert(t)).length / h.length;
 }
 /** Text aus dem Spiel: vollständig, ohne Gedankenstriche */
@@ -27,11 +26,15 @@ function heil(html, wo) {
 /**
  * kuerzel: Anfang der Level-ids, zum Beispiel „domino“
  * soll: Mindestquoten von „rechnet“ (legt richtig an, ohne Plan) für die festen Level der Reihe nach
- * naiv: höchste Quote in festen Leveln für Kinder ohne Mathematik (rät, sucht gleiche Zeichen, jede Fehlvorstellung des Themas, die im Level mindestens ein Viertel der Hälften trifft)
+ * naiv: höchste Quote in festen Leveln für Kinder ohne Mathematik (rät, sucht gleiche Zeichen, jede Fehlvorstellung
+ *   des Themas, die im Level mindestens ein Viertel der Hälften trifft)
  * sprung: So weit darf die Quote von einem Level zum nächsten höchstens fallen
+ * fallen: je festem Level die Fehlvorstellungen, auf die es zielt, zum Beispiel ["komma", "komma stelle", …]. Sie müssen dort
+ *   ungleiche Hälften für gleich halten oder ein Viertel der Hälften falsch machen
+ *   und auch in den Partien 2 bis 7 mit anderen Zahlen meistens verlieren
  * zufall: { rechnet: Mindestquote, naiv: Höchstquote }, saaten: Zahl der geprüften Zufallslagen
  */
-export function pruefe({ thema, KAPITEL, kuerzel, soll, naiv = 0.25, sprung = 0.15, zufall: z = {}, saaten = 60 }) {
+export function pruefe({ thema, KAPITEL, kuerzel, soll, fallen, naiv = 0.25, sprung = 0.15, zufall: z = {}, saaten = 60 }) {
   setzeThema(thema);
   const alle = KAPITEL.flatMap((k) => k.level),
     fest = alle.filter((l) => !l.zufall),
@@ -57,6 +60,12 @@ export function pruefe({ thema, KAPITEL, kuerzel, soll, naiv = 0.25, sprung = 0.
         }
         for (const n of Object.keys(thema.irrtuemer)) assert.equal(typeof irrtum(t, n), "string", `${n}(${t})`);
       }
+      // Der Tipp zeigt richtige Schritte und nie das Ergebnis, wenn er zum Weiterrechnen auffordert
+      for (const t of terme) {
+        const { teile, offen } = W.anfang(t);
+        for (const g of teile) assert.ok(nah(zahlwert(g), zahlwert(t)), `${l.id}: Tipp ${teile.join(" = ")}`);
+        if (offen) assert.ok(!teile.includes(wert(t)), `${l.id}: Tipp ${teile.join(" = ")}`);
+      }
       // gleicher Text genau bei gleichem Wert
       for (const a of terme) for (const b of terme) {
         assert.equal(wert(a) === wert(b), nah(zahlwert(a), zahlwert(b)), `${l.id}: ${a} und ${b}`);
@@ -80,10 +89,10 @@ export function pruefe({ thema, KAPITEL, kuerzel, soll, naiv = 0.25, sprung = 0.
   test("Andere Zahlen: dieselben Steine passen aneinander, die Werte sind neu", () => {
     for (const l of fest) {
       assert.ok(l.saetze?.length, `${l.id}: saetze fehlen`);
-      const a = steineVon(l.lage).flat().map(wert);
+      const a = haelftenVon(l.lage).map(wert);
       for (const { formen } of l.saetze) assert.ok(Object.keys(formen).length >= new Set(a).size, `${l.id}: zu wenig Werte in saetze`);
       for (let nr = 1; nr < 8; nr++) {
-        const b = steineVon(naechste(l)(nr)).flat().map(wert);
+        const b = haelftenVon(naechste(l)(nr)).map(wert);
         a.forEach((x, i) => a.forEach((y, j) => assert.equal(x === y, b[i] === b[j], `${l.id} ${nr}`)));
         if (nr === 1) assert.ok(new Set([...a, ...b]).size > new Set(a).size + 1, `${l.id}: zu wenig neue Werte`);
       }
@@ -126,6 +135,20 @@ export function pruefe({ thema, KAPITEL, kuerzel, soll, naiv = 0.25, sprung = 0.
     const gemessen = fest.filter((l) => ohneMathe(l).length > 2).map((l) => l.id);
     assert.ok(gemessen.length * 2 >= fest.length, `gemessen nur in: ${gemessen.join(", ") || "keinem"}`);
   });
+
+  if (fallen)
+    test("Jedes Level stellt seine Falle, auch mit anderen Zahlen", () => {
+      assert.equal(fallen.length, fest.length);
+      fest.forEach((l, i) => {
+        const t = [...new Set(haelftenVon(l.lage))];
+        for (const name of fallen[i].split(" ")) {
+          const verwechselt = t.some((a) => t.some((b) => wert(a) !== wert(b) && irrtum(a, name) === irrtum(b, name)));
+          assert.ok(verwechselt || anteil(l, name) >= 0.25, `${l.id}: ${name} trifft nichts`);
+          const q = [1, 2, 3, 4, 5, 6].map((nr) => quote(l, naechste(l)(nr), "irrt:" + name, 100));
+          assert.ok(Math.max(...q) <= 0.35 && q.reduce((a, b) => a + b) / 6 <= 0.2, `${l.id}, ${name}: ${q.join(" ")}`);
+        }
+      });
+    });
 
   test("Gleichheiten merken statt rechnen hilft nicht, auch nicht über drei Partien", () => {
     for (const l of fest)
@@ -224,11 +247,12 @@ export function pruefe({ thema, KAPITEL, kuerzel, soll, naiv = 0.25, sprung = 0.
   test("Texte und ids: kurz, ohne Gedankenstriche und Sternchen, Rechnungen lesbar", () => {
     assert.deepEqual(alle.map((l) => l.id), [...fest.map((_, i) => `${kuerzel}-${i + 1}`), `${kuerzel}-zufall`]);
     assert.ok(zufall.zufall && zufall.formen && Object.keys(zufall.formen).length >= 6);
+    if (zufall.gruppen) assert.deepEqual(new Set(zufall.gruppen.flat()), new Set(Object.keys(zufall.formen)), "Endlos: formen und gruppen");
     assert.equal(KAPITEL.length, 3);
     for (const l of alle) {
       assert.ok(l.name.length <= 16, l.name);
       if (l.karte) heil(W.karte(l.karte), l.id);
-      for (const t of [l.text, l.tipp, ...(l.saetze ?? []).flatMap((s) => s.text ?? [])]) {
+      for (const t of [l.text, l.tipp, ...(l.tippUnecht ? [l.tippUnecht] : []), ...(l.saetze ?? []).flatMap((s) => s.text ?? [])]) {
         assert.ok(t.length <= 112, `${l.id}: ${t.length} Zeichen`);
         assert.ok(!/[—–*]/.test(t), t);
         // Rechnungen im Satz stimmen

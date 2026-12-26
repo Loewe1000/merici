@@ -68,6 +68,7 @@ test("Katalog: ids stehen fest, jedes Level hat Text und Tipp, das Kapitel im Bu
     ballon: [3, 3, 4], suppe: [3, 3, 4], affe: [3, 3, 4], turm: [3, 3, 4], sprung: [3, 3, 4], lava: [3, 3, 4], fliesen: [3, 3, 3], kristall: [3, 3, 4], lift: [3, 3, 4], weiche: [3, 3, 4],
     schleim: [3, 3, 4], domino: [3, 3, 3], strand: [3, 3, 4],
     kaese: [3, 3, 4], potenz: [3, 3, 4], rad: [3, 4, 3], hub: [3, 3, 4],
+    bruchdomino: [3, 3, 3], minusdomino: [3, 3, 3], termdomino: [3, 3, 3], potenzdomino: [3, 3, 3],
   };
   for (const [kuerzel, zahlen] of Object.entries(lernspiele)) {
     const spiel = KURSE.find((k) => k.kapitel[0]!.id === `${kuerzel}-kapitel-1`)!;
@@ -207,5 +208,5 @@ test("Einstellung: falsche Angaben 400, Kinder und fremde Lehrkräfte 403, dann 
   run(w.db, "UPDATE classes SET owner_id = ?", w.ids.s2); // jetzt gehört die Klasse jemand anderem
   await w.json("t", "PUT", url, gut, 403);
   assert.equal(get<{ n: number }>(w.db, "SELECT COUNT(*) AS n FROM course_settings")!.n, 0);
-  assert.deepEqual([...kursKatalog.settings!.keys()], ["flohsprung", "riese-zwerg", "kobold-am-tor"]);
+  assert.deepEqual([...kursKatalog.settings!.keys()], ["flohsprung", "riese-zwerg", "kobold-am-tor", "domino-brueche"]);
 });

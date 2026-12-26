@@ -20,7 +20,8 @@ const L = 3, // Stein: Länge, Tiefe, Dicke
 const BLICK = [0, 1.55, 1],
   NEIG = 0.72; // Steine im Halter lehnen sich zur Kamera
 
-export function baueSzene(r) {
+/** tracht: Farben des Maulwurfs aus dem Thema */
+export function baueSzene(r, tracht) {
   const w = baueWelt(r, {
     himmel: 0x2b1a15,
     umgebung: 0.32,
@@ -32,7 +33,7 @@ export function baueSzene(r) {
   w.sonne.position.set(-7, 17, 1);
   w.sonne.target.position.set(0, 0, -5);
   const hoehle = baueHoehle(w),
-    er = baueMaulwurf();
+    er = baueMaulwurf(tracht);
   er.g.position.set(0, 0, -4.25);
   er.g.userData.y = 0.35;
   w.szene.add(er.g);
@@ -63,7 +64,8 @@ export function baueSzene(r) {
     rueckForm = new THREE.PlaneGeometry(L - 0.3, D - 0.2).rotateX(Math.PI / 2),
     stegNetz = (() => {
       const b = new Bau();
-      b.kugel(0.045, 0x8a5a2c, { p: [0, T / 2, 0], s: [1, 0.5, 1], n: 16 });
+      // Fuge zwischen den Hälften, kein Punkt: Der läse sich wie ein Malzeichen
+      b.kasten(0.035, 0.02, D - 0.24, 0x8a5a2c, { p: [0, T / 2, 0] });
       return b.netz({ schatten: false });
     })();
   const rueckBild = leinwand(590, 176, (g, b, h) => {
@@ -281,8 +283,8 @@ export function baueSzene(r) {
   function schildStoff(term) {
     const wert = sichtbar(term);
     if (!schildLager.has(wert)) {
-      const bild = istHoch(wert) ? leinwand(330, 120 * TURM, (g, b, h) => male(g, wert, b / 2, h / 2, groesse(wert, b, h, 9), "#ffedc9"))
-        : leinwand(330, 120, (g, b, h) => male(g, wert, b / 2, h / 2 + 3, Math.min(98, groesse(wert, b, h, 9)), "#ffedc9"));
+      const bild = istHoch(wert) ? leinwand(330, 120 * TURM, (g, b, h) => male(g, wert, b / 2, h * 0.51, 0.9 * groesse(wert, b, h, 9), "#fff4dc", 0.035))
+        : leinwand(330, 120, (g, b, h) => male(g, wert, b / 2, h / 2 + 3, Math.min(98, groesse(wert, b, h, 9)), "#fff4dc", 0.025));
       schildLager.set(wert, new THREE.MeshBasicMaterial({ map: bild, transparent: true, depthWrite: false }));
     }
     return schildLager.get(wert);
@@ -454,7 +456,19 @@ export function baueSzene(r) {
   /** alles sofort an seinen Platz, zum Beispiel nach dem Drehen des Geräts */
   function ordne() {
     legeAus();
-    if (!steine.length) return;
+    if (!steine.length || !reihe.length) return;
+    gedreht++;
+    schub = Math.max(0, neuerSchub(naechster("rechts")));
+    richte();
+  }
+  let gedreht = 0; // so oft wurde alles neu geordnet
+  /** Bewegungen fliegen auf ein Ziel zu, das vorher feststand. Hat sich die Bühne inzwischen geändert, danach alles an seinen neuen Platz */
+  async function genau(bewege) {
+    const vor = gedreht;
+    await bewege();
+    if (vor !== gedreht && ansicht === "spiel") richte();
+  }
+  function richte() {
     reihe.forEach((q, j) => setze(steine[q.i], lagePlatz(j - mitte, q.dreh)));
     imHalter.forEach((i, n) => i !== null && setze(steine[i], halterPlatz(n, verdeckt)));
     for (const k of klammern) {
@@ -485,10 +499,10 @@ export function baueSzene(r) {
   async function rueckeVor(neu, dauer = 0.4) {
     if (neu === schub) return;
     schub = neu;
-    await Promise.all([
+    await genau(() => Promise.all([
       ...reihe.map((q, j) => w.fahre(steine[q.i].g, { ort: lagePlatz(j - mitte, q.dreh).ort }, dauer)),
       ...klammern.map((k) => w.fahre(k.g, { ort: klammerPlatz(reihe.findIndex((q) => q.i === k.a)) }, dauer)),
-    ]);
+    ]));
   }
   /** wie w.jeBild, endet aber auch beim Abbruch der Partie */
   const begleiter = new Set();
@@ -600,12 +614,12 @@ export function baueSzene(r) {
         s.g.scale.setScalar(0.05);
         return w.fahre(s.g, { ort: q.ort, gross: HALTER, bogen: 0.8 }, 0.34, KURVE.sanft, 0.15 + n * 0.055);
       });
-      await Promise.all([...laeufe, w.lauf(0.36, (k) => ((s0.g.visible = true), (s0.g.position.y = 5 + (ziel.ort[1] - 5) * k)), KURVE.rein,
-        0.3).then(() => r.klang.klack())]);
+      await genau(() => Promise.all([...laeufe, w.lauf(0.36, (k) => ((s0.g.visible = true), (s0.g.position.y = 5 + (ziel.ort[1] - 5) * k)), KURVE.rein,
+        0.3).then(() => r.klang.klack())]));
       zeigeEnden(true);
     },
     /** Schlange und Halter genau auf einen früheren Stand setzen (Rückblick), ohne neue Steine zu bauen */
-    async zurueck(stand, o) {
+    zurueck: (stand, o) => genau(async () => {
       const weg = reihe.filter((q) => !stand.reihe.some((x) => x.i === q.i));
       zeigeEnden(false);
       const links = reihe.findIndex((q) => q.i === stand.reihe[0].i);
@@ -643,7 +657,7 @@ export function baueSzene(r) {
       await zeigeSpiel(0.4);
       stellePlaetze();
       zeigeEnden(true);
-    },
+    }),
     /** Schrift auf Steinen und Klammern erneuern, wenn die Schreibweise der Brüche wechselt */
     beschrifte(terme) {
       steine.forEach((s, i) => s.halb.forEach((h, j) => (h.children[0].material = schriftStoff(terme[i][j]))));
@@ -654,8 +668,8 @@ export function baueSzene(r) {
     /** die Steine des Maulwurfs umdrehen */
     async decke(auf) {
       verdeckt = !auf;
-      await Promise.all(imHalter.map((i, n) => (i === null ? null : w.fahre(steine[i].g,
-        { dreh: halterPlatz(n, !auf).dreh, ort: halterPlatz(n).ort, bogen: 0.35 }, 0.4, KURVE.sanft, n * 0.05))));
+      await genau(() => Promise.all(imHalter.map((i, n) => (i === null ? null : w.fahre(steine[i].g,
+        { dreh: halterPlatz(n, !auf).dreh, ort: halterPlatz(n).ort, bogen: 0.35 }, 0.4, KURVE.sanft, n * 0.05)))));
     },
     plaetze(an, nah = null) {
       for (const p of plaetze) ((p.an = an), (p.nah = nah === p.seite));
@@ -709,7 +723,8 @@ export function baueSzene(r) {
       const k = naechster(seite),
         s = steine[i];
       zeigeEnden(false);
-      const q = lagePlatz(k, dreh);
+      const q = lagePlatz(k, dreh),
+        vorher = gedreht;
       if (von) {
         const a = unter(von, 0.8);
         setze(s, { ort: a.ort, dreh: [0, 0, 0], gross: a.gross });
@@ -733,6 +748,7 @@ export function baueSzene(r) {
       }
       if (seite === "links") (reihe.unshift({ i, dreh }), mitte++);
       else reihe.push({ i, dreh });
+      if (vorher !== gedreht) ordne(); // Gerät im Flug gedreht: Der Platz liegt jetzt woanders
       r.klang.klack();
       void w.lauf(0.16, (x) => s.g.scale.set(1 + 0.05 * Math.sin(x * Math.PI), 1 - 0.18 * Math.sin(x * Math.PI), 1 + 0.05 * Math.sin(x * Math.PI)),
         KURVE.gerade);

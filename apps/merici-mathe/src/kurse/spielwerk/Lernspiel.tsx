@@ -44,6 +44,10 @@ const LADE: Readonly<Record<string, () => Promise<Modul>>> = {
   turmsabotage: () => import("../turmsabotage/spiel/index.js"),
   klecksrad: () => import("../klecksrad/spiel/index.js"),
   hubwerk: () => import("../hubwerk/spiel/index.js"),
+  "domino-brueche": () => import("../domino-brueche/spiel/index.js"),
+  "domino-minuszahlen": () => import("../domino-minuszahlen/spiel/index.js"),
+  "domino-terme": () => import("../domino-terme/spiel/index.js"),
+  "domino-potenzen": () => import("../domino-potenzen/spiel/index.js"),
 };
 /** Sammelhefte und Rekorde bleiben auf dem Gerät */
 const speicher = (spiel: string): NonNullable<Optionen["speicher"]> => {
